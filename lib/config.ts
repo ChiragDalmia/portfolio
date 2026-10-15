@@ -135,35 +135,18 @@ export const siteConfig = {
   home: {
     intro: {
       heading: "Hey, I'm Chirag Dalmia.",
-      // Each entry is one paragraph. See the RichText note above for links.
-      paragraphs: [
-        [
-          "I'm a Frontend Developer in Canada who loves building ",
-          { text: "cool web stuff", href: "/projects" },
-          ", mostly with Next.js, React and TypeScript. These days I'm at ",
-          { text: "We Know Training (WKT)", href: "https://wkt.ca/" },
-          ", working on the team's websites, from responsive UI and animation to analytics and technical SEO.",
-        ],
-        [
-          "On my own projects I go full stack: Next.js or React up front, with Node, FastAPI, Postgres or MongoDB behind it, like the real-time ",
-          { text: "FleetView", href: "/projects/fleetview" },
-          " dashboard and the ",
-          { text: "Photosynth-AI", href: "/projects/photosynthai" },
-          " SaaS. Hackathons are where I get weird with AR in Three.js and AI APIs, and I helped build the ",
-          { text: "HackCanada website", href: "/projects/hackcanada" },
-          " as an organiser.",
-        ],
-        [
-          "Outside work, I'm still obsessed with how large-scale companies design their infra, and always up for building, learning, and contributing to exciting projects.",
-        ],
-        [
-          "Got a fun project in mind? Let's team up. You can find me on ",
-          { text: "linkedin", href: "https://www.linkedin.com/in/chiragdalmia007" },
-          " or drop a message in my ",
-          { text: "guestbook", href: "/guestlog" },
-          ".",
-        ],
-      ] as RichText[],
+      // One short line, then a small row of links. See the RichText note above
+      // for links; the " · " between the links is plain text.
+      summary: [
+        "Frontend developer in Canada, currently at ",
+        { text: "We Know Training", href: "https://wkt.ca/" },
+        ".",
+      ] as RichText,
+      links: [
+        { text: "LinkedIn", href: "https://www.linkedin.com/in/chiragdalmia007" },
+        " · ",
+        { text: "Guestbook", href: "/guestlog" },
+      ] as RichText,
     },
     personalHeading: "Personal Projects",
     hackathonHeading: "Some of My Fav Hackathon Projects",

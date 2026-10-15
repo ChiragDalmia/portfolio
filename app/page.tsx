@@ -46,11 +46,12 @@ const Page = () => {
         <h1 id="intro" className="mt-0">
           {intro.heading}
         </h1>
-        {intro.paragraphs.map((paragraph, i) => (
-          <p key={i}>
-            <RichText content={paragraph} />
-          </p>
-        ))}
+        <p className="mb-2 text-balance">
+          <RichText content={intro.summary} />
+        </p>
+        <p className="text-sm">
+          <RichText content={intro.links} />
+        </p>
       </section>
 
       <Section title={personalHeading}>
