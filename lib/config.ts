@@ -1015,6 +1015,7 @@ export const siteConfig = {
     postingLabel: "Posting...",
     signInLabel: "Sign in",
     signOutLabel: "Sign out",
+    signInError: "GitHub sign-in didn’t finish. Please try again.",
   },
 
   // --- Error page (shown when a page fails to load) --------------------------

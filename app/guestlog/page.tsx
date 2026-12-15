@@ -10,8 +10,8 @@ export const metadata = pageMetadata({
   path: "/guestlog",
 });
 
-export default async function Guestlog() {
-  const session = await auth();
+export default async function Guestlog({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const [session, { error }] = await Promise.all([auth(), searchParams]);
   const { guestbook, guestlog } = siteConfig;
   return (
     <section>
@@ -22,6 +22,7 @@ export default async function Guestlog() {
           label={session?.user ? guestbook.signOutLabel : guestbook.signInLabel}
         />
       </div>
+      {error && <p role="alert">{guestbook.signInError}</p>}
       <CommentSection username={session?.user?.username} />
     </section>
   );

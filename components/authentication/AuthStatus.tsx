@@ -10,7 +10,7 @@ export function AuthStatus({ signedIn, label }: { signedIn: boolean; label: stri
     setStatus("pending");
     try {
       if (signedIn) await signOut();
-      else await signIn();
+      else await signIn("github");
     } catch {
       setStatus("error");
     }

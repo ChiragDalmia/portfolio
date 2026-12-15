@@ -9,6 +9,10 @@ export const config = {
       clientSecret: process.env.AUTH_GITHUB_SECRET,
     }),
   ],
+  // Never serve Auth.js's unbranded sign-in, sign-out or error pages: a bare
+  // "Sign in with GitHub" page on this domain got the site flagged as deceptive
+  // by Google Safe Browsing. The Guestlog is the only sign-in surface.
+  pages: { signIn: "/guestlog", signOut: "/guestlog", error: "/guestlog" },
   callbacks: {
     async jwt({ token, profile }) {
       if (profile) {
