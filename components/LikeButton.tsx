@@ -103,7 +103,7 @@ function RollingCount({ value }: { value: number | null }) {
               : ""
         }
       >
-        {value ?? " "}
+        {value ?? <span className="invisible">0</span>}
       </span>
       {dir !== 0 && prev !== null && (
         <span

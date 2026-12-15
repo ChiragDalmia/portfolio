@@ -5,6 +5,7 @@ import { pageMetadata, person, personId, website, websiteId } from "@/lib/seo";
 import JsonLd from "@/components/JsonLd";
 import ProjectList from "@/components/ProjectList";
 import ExperienceList from "@/components/ExperienceList";
+import ExploreLink from "@/components/ExploreLink";
 import RichText from "@/components/RichText";
 import Section from "@/components/Section";
 
@@ -68,6 +69,12 @@ const Page = () => {
       <Section title={experienceHeading}>
         <ExperienceList items={experience} />
       </Section>
+
+      <div className="relative h-0">
+        <ExploreLink href="/explore" id="explore" className="absolute -top-2 text-sm">
+          Explore
+        </ExploreLink>
+      </div>
     </>
   );
 };

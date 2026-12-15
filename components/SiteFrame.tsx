@@ -13,15 +13,15 @@ type Props = {
 
 export default function SiteFrame({ nav, children, footer }: Props) {
   const path = usePathname();
-  if (path === "/explore" || path.startsWith("/explore/")) return children;
+  if (/^\/explore(?:\/(tour|grand-prix|pit-wall))?$/.test(path)) return children;
 
   return (
     <>
       <div className="grow flex flex-col p-4">
         <header className="max-w-[70ch] mx-auto w-full relative flex items-center justify-between">
-          <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-background focus:p-2">
+          <Link href="#main" prefetch={false} replace className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-background focus:p-2">
             Skip to content
-          </a>
+          </Link>
           <nav aria-label="Main navigation">
             <ul className="flex gap-4 text-sm list-none m-0 p-0">
               {nav.map(({ href, name }) => (

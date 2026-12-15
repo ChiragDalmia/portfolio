@@ -9,6 +9,7 @@ const url = (path: string) => new URL(path, siteConfig.site.url).href;
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     ...siteConfig.nav.map((item) => ({ url: url(item.href) })),
+    ...["/explore", "/explore/tour", "/explore/grand-prix", "/explore/pit-wall"].map((path) => ({ url: url(path) })),
     ...Object.entries(siteConfig.caseStudies).map(([slug, study]) => ({
       url: url(`/projects/${slug}`),
       lastModified: study.updated,
