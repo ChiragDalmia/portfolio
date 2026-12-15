@@ -1,0 +1,153 @@
+import {
+  BoxGeometry, BufferGeometry, Color, ConeGeometry, CylinderGeometry, Euler,
+  EdgesGeometry, Float32BufferAttribute, Group, IcosahedronGeometry, LineSegments, LineBasicMaterial, Matrix4, Mesh,
+  Vector3, type Material,
+} from "three";
+
+export type Point = [number, number, number];
+const box = new BoxGeometry().toNonIndexed();
+const cylinder = new CylinderGeometry(.5, .5, 1, 16).toNonIndexed();
+const cone = new ConeGeometry(.5, 1, 7).toNonIndexed();
+const ball = new IcosahedronGeometry(.5, 1);
+const rock = new IcosahedronGeometry(.5);
+const up = new Vector3(0, 1, 0);
+const matrix = new Matrix4(), position = new Vector3(), tint = new Color();
+const rotation = new Euler(0, 0, 0, "YXZ");
+
+export const ink = "#10142b", ivory = "#fff9dd", red = "#ef3435", gold = "#ffd042";
+
+// Bake static shapes into one vertex-coloured draw call, without thousands of
+// scene nodes. Primitives are centred at the origin and measured in metres.
+export class Batch {
+  coords: number[] = [];
+  colors: number[] = [];
+
+  quad(color: string, a: Point, b: Point, c: Point, d: Point) {
+    this.coords.push(...a, ...b, ...c, ...a, ...c, ...d);
+    tint.set(color);
+    for (let i = 0; i < 6; i++) this.colors.push(tint.r, tint.g, tint.b);
+  }
+
+  shape(kind: "box" | "round" | "cone" | "rock" | "ball", color: string, center: Point,
+        dimensions: Point, yaw = 0, roll = 0, pitch = 0) {
+    const geometry = { box, round: cylinder, cone, rock, ball }[kind];
+    matrix.makeRotationFromEuler(rotation.set(pitch, yaw, roll));
+    matrix.scale(position.set(...dimensions)).setPosition(...center);
+    this.stamp(geometry, color);
+  }
+
+  beam(color: string, from: Point, to: Point, width: number, height = width) {
+    const a = new Vector3(...from), b = new Vector3(...to);
+    matrix.identity().lookAt(a, b, up).scale(position.set(width, height, a.distanceTo(b)));
+    matrix.setPosition(a.lerp(b, .5));
+    this.stamp(box, color);
+  }
+
+  private stamp(shape: BufferGeometry, color: string) {
+    tint.set(color);
+    const pos = shape.getAttribute("position");
+    for (let i = 0; i < pos.count; i++) {
+      position.fromBufferAttribute(pos, i).applyMatrix4(matrix);
+      this.coords.push(position.x, position.y, position.z);
+      this.colors.push(tint.r, tint.g, tint.b);
+    }
+  }
+
+  mesh(material: Material) {
+    const geo = new BufferGeometry();
+    geo.setAttribute("position", new Float32BufferAttribute(this.coords, 3));
+    geo.setAttribute("color", new Float32BufferAttribute(this.colors, 3));
+    geo.computeVertexNormals();
+    return new Mesh(geo, material);
+  }
+}
+
+export function makeCar(color: string, paint: Material, flat: Material) {
+  const group = new Group(), hull = new Batch(), wheel = new Batch();
+  const steel = "#64738c", rubber = "#1e2439";
+  hull.shape("box", ink, [0,.24,.14], [1.91,.18,3.46]);
+  hull.shape("box", color, [0,.55,.2], [1.02,.55,3.45]);
+  hull.shape("ball", color, [0,.67,-.53], [1.08,.7,2.88]);
+  // Tapered nose, racing stripe and front wing.
+  hull.shape("box", color, [0,.51,-1.58], [.58,.38,1.74], 0, 0, -.16);
+  hull.shape("box", ivory, [0,.713,-1.58], [.22,.025,1.73], 0, 0, -.16);
+  hull.shape("box", ink, [0,.17,-2.2], [2.5,.16,.58]);
+  hull.shape("box", color, [0,.29,-2.2], [2.52,.1,.44], 0, 0, -.2);
+  hull.shape("box", ink, [0,.95,.1], [.84,.18,1.02]);
+  hull.shape("ball", gold, [0,1.16,-.02], [.69,.67,.71]);
+  hull.shape("round", ink, [0,1.19,-.1], [.73,.23,.7]);
+  hull.shape("round", "#64d6f7", [0,1.245,-.125], [.72,.038,.68]);
+  hull.shape("box", color, [0,1.14,.65], [.55,.78,.5]);
+  hull.shape("round", color, [0,1.5,.65], [.55,.6,.53], 0, 0, Math.PI/2);
+  hull.shape("box", ink, [0,1.5,.338], [.34,.24,.05]);
+  hull.shape("ball", ivory, [0,1.52,.69], [.17,.52,1.06]);
+  hull.shape("box", gold, [0,1.84,.63], [.41,.08,.15]);
+  hull.shape("box", ink, [0,.52,1.96], [1.3,.54,.21]);
+  hull.shape("box", "#ff1740", [0,.46,2.082], [.28,.19,.04]);
+  for (let i=-3; i<=3; i++) hull.shape("box",ink,[i*.139,.28,2.12],[.038,.2,.27]);
+  hull.shape("box", ink, [0,1.34,1.95], [2.12,.28,.37]);
+  hull.shape("box", color, [0,1.535,1.95], [2.16,.125,.52]);
+  hull.shape("box", ivory, [0,1.54,1.95], [.58,.13,.53]);
+  // The stripes and the number are part of the wing, so they stay sharp
+  // from track level and in a moving replay without shipping a decal atlas.
+  for (const x of [-.7,.7]) {
+    hull.shape("box",color,[x,1.345,2.147],[.57,.067,.015]);
+    hull.shape("box",ivory,[x,1.284,2.147],[.57,.018,.015]);
+  }
+  if (color === "#ff4338") {
+    for (const y of [1.25,1.34,1.43]) hull.shape("box",ivory,[-.09,y,2.15],[.15,.03,.013]);
+    for (const [x,y] of [[-.03,1.39],[-.15,1.29]]) hull.shape("box",ivory,[x,y,2.15],[.03,.11,.013]);
+    hull.shape("box",ivory,[.095,1.43,2.15],[.15,.03,.013]);
+    hull.shape("box",ivory,[.113,1.342,2.15],[.038,.22,.013],0,-.42);
+  }
+  for (const k of [-1, 1]) {
+    hull.shape("box", color, [k*.65,.56,.27], [.63,.51,1.64], k*-.08);
+    hull.shape("box", ivory, [k*.953,.64,.27], [.049,.11,1.66], k*-.08);
+    hull.shape("box", ink, [k*.7,.59,-.56], [.39,.32,.04], k*-.08);
+    hull.shape("box", color, [k*1.22,.28,-2.2], [.07,.36,.72]);
+    hull.shape("box", color, [k*1.04,1.32,1.95], [.105,.68,.62]);
+    hull.shape("box", ink, [k*.31,.98,1.89], [.095,.83,.24]);
+    hull.shape("box", steel, [k*.34,.58,2.1], [.2,.2,.19]);
+    hull.shape("box", ink, [k*.34,.58,2.2], [.13,.13,.02]);
+    hull.beam(ink, [k*.43,.97,.38], [k*.34,1.1,-.58], .075);
+    hull.beam(ink, [k*.34,1.1,-.58], [0,1.08,-.69], .075);
+    hull.beam(ink, [k*.35,.69,-.67], [k*.78,1,-.64], .05);
+    hull.shape("box", color, [k*.81,1.01,-.64], [.28,.14,.17]);
+    for (const z of [-1.48,1.42]) {
+      hull.beam(ink, [0,.38,z-.34], [k*1.05,.48,z], .1);
+      hull.beam(ink, [0,.62,z+.34], [k*1.05,.48,z], .09);
+    }
+    wheel.shape("round", ink, [k*.26,0,0], [.89,.07,.89], 0, Math.PI/2);
+    wheel.shape("round", gold, [k*.30,0,0], [.72,.014,.72], 0, Math.PI/2);
+    wheel.shape("round", rubber, [k*.31,0,0], [.65,.018,.65], 0, Math.PI/2);
+    wheel.shape("round", steel, [k*.32,0,0], [.38,.034,.38], 0, Math.PI/2);
+    wheel.shape("box", ink, [k*.34,0,0], [.03,.08,.38]);
+  }
+  hull.beam(ink, [0,1.08,-.69], [0,.78,-.82], .064);
+  wheel.shape("round", rubber, [0,0,0], [.97,.5,.97], 0, Math.PI/2);
+  for (const x of [-.175,.175]) wheel.shape("round", "#080c1e", [x,0,0], [.979,.032,.979], 0, Math.PI/2);
+  const tire = wheel.mesh(paint);
+  const wheels = [-1, 1].flatMap(side => [-1.48, 1.42].map(z => {
+    const w = tire.clone();
+    w.position.set(side*1.04, .49, z);
+    return w;
+  }));
+  const shadow = new Batch();
+  shadow.shape("round", "#222139", [0,.035,0], [3.05,.025,5.23]);
+  const body = hull.mesh(paint);
+  const outline = new LineSegments(new EdgesGeometry(body.geometry,42), new LineBasicMaterial({ color: "#12162a", transparent:true, opacity:.58 }));
+  body.add(outline);
+  const light = new Batch();
+  for (const k of [-1,1]) light.shape("box","#ff3448",[k*.32,.89,2.05],[.12,.36,.13]);
+  const brakes = light.mesh(flat);
+  group.add(brakes);
+  group.add(shadow.mesh(flat), body, ...wheels);
+  const plume = new Batch();
+  for (const side of [-1,1]) {
+    plume.shape("cone", "#38cdf9", [side*.34,.58,2.95], [.26,1.65,.26], 0, 0, Math.PI/2);
+    plume.shape("cone", ivory, [side*.34,.58,2.59], [.27,.9,.27], 0, 0, Math.PI/2);
+  }
+  const jets = plume.mesh(flat);
+  group.add(jets);
+  return { group, wheels, body, jets, brakes, outline };
+}
