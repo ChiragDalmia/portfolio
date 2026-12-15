@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@source not "./explore";
+@source not "../tests";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -112,12 +114,6 @@
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
 
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-
   --color-primary: hsl(var(--primary));
   --color-primary-foreground: hsl(var(--primary-foreground));
 
@@ -127,21 +123,10 @@
   --color-muted: hsl(var(--muted));
   --color-muted-foreground: hsl(var(--muted-foreground));
 
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-
   --color-destructive: hsl(var(--destructive));
   --color-destructive-foreground: hsl(var(--destructive-foreground));
 
   --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
-
-  --color-chart-1: hsl(var(--chart-1));
-  --color-chart-2: hsl(var(--chart-2));
-  --color-chart-3: hsl(var(--chart-3));
-  --color-chart-4: hsl(var(--chart-4));
-  --color-chart-5: hsl(var(--chart-5));
 
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
@@ -176,23 +161,15 @@
     color-scheme: light;
     --background: 0 0% 100%;
     --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
     --primary: 210 100% 50%;
     --primary-foreground: 0 0% 98%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 210 40% 9%;
     --muted: 0 0% 96.1%;
     --muted-foreground: 210 40% 45.1%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 210 40% 9%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
     --border: 210 40% 89.8%;
-    --input: 210 40% 89.8%;
-    --ring: 210 100% 50%;
     --radius: 0.5rem;
   }
 
@@ -200,23 +177,15 @@
     color-scheme: dark;
     --background: 0 0% 3.9%;
     --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
     --primary: 0 0% 98%;
     --primary-foreground: 0 0% 9%;
     --secondary: 0 0% 14.9%;
     --secondary-foreground: 0 0% 98%;
     --muted: 0 0% 14.9%;
     --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 120 100% 95%;
     --border: 120 30% 20%;
-    --input: 120 30% 20%;
-    --ring: 120 100% 50%;
   }
 }
 
@@ -387,6 +356,26 @@
   }
 }
 
+/* Shared rules keep the same markup small across all project and comment rows. */
+.like {
+  @apply inline-flex items-center gap-1 align-middle bg-transparent text-xs text-muted-foreground select-none transition-opacity duration-200;
+}
+.like-count { @apply relative inline-flex overflow-hidden tabular-nums leading-none py-px; }
+.like svg {
+  @apply size-3.5 stroke-current fill-transparent transition-[fill,stroke,transform] duration-300;
+}
+.like[aria-pressed="true"] svg { fill: #ff3040; stroke: #ff3040; }
+.like:active svg { scale: .9; }
+.project { margin-left: 0; }
+.project .source { @apply text-xs text-muted-foreground whitespace-nowrap; }
+.project .like { margin-left: .5rem; }
+@media (pointer: fine) {
+  .project:not(:hover) .like:not(:focus-visible, [aria-pressed="true"]) { opacity: 0; }
+}
+@media (hover: hover) {
+  .like:hover svg { stroke: #ff3040; }
+}
+
 body:has(#comment-form) .site-footer {
   display: none;
 }
@@ -402,6 +391,21 @@ article h2, main:has(#projects) h2 {
 }
 
 article p { text-wrap: pretty; }
+
+/* Keep the front page's original palette. Add a second link cue on interaction
+   and whenever the visitor requests higher contrast. */
+#main:not(:has(#intro)) :is(article, p, li, nav[aria-label="Breadcrumb"]) a,
+#main :is(p, li):is(:hover, :focus-within) a,
+body:has(:focus-visible) #main a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .19em;
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  #main a { text-decoration: underline; text-underline-offset: .19em; }
+}
+
 article dt, article .text-muted-foreground, main:has(#projects) .text-muted-foreground {
   color: color-mix(in srgb, var(--color-foreground) 70%, var(--color-background));
 }

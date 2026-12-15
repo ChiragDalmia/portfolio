@@ -1,17 +1,17 @@
 # Portfolio
 
-A minimal, fast personal portfolio built with Next.js (App Router), Tailwind CSS v4, NextAuth (GitHub login), and Neon Postgres. It includes a projects showcase, an experience list, a GitHub-authenticated guestbook, and per-item "like" buttons.
+This Next.js App Router site uses Tailwind CSS, NextAuth with GitHub, and Neon Postgres. The home page includes projects, likes and work experience. Visitors can sign the Guestlog and open Explore for a portfolio tour and two games.
 
 ## Make it yours
 
-**Edit one file: [`lib/config.ts`](lib/config.ts).** Every piece of on-screen content — your name, bio, projects, experience, links, navigation, section headings, SEO/Open Graph copy, and page text — lives there. You should not need to touch any component or page.
+Edit [`lib/config.ts`](lib/config.ts) for personal details, navigation, projects, case studies and metadata. The illustrated tour, game rules and artwork live in [`app/explore`](app/explore).
 
 Then replace two images with your own (keep the filenames):
 
 - `app/opengraph-image.jpg` — the social-share preview image
 - `app/favicon.ico` — the browser tab icon
 
-What each section of `lib/config.ts` controls:
+## Content in `lib/config.ts`
 
 | Section | Controls |
 | --- | --- |
@@ -33,13 +33,23 @@ The file is fully typed and commented — the `RichText`, `Project`, and `Experi
 
 ## Local setup
 
-1. `pnpm install`
-2. Copy `.env.example` to `.env.local` and fill in:
+Use Node 24 and the pnpm version pinned in `package.json`. Keep the existing NextAuth v5 beta for Guestlog session compatibility.
+
+1. Run `pnpm install --frozen-lockfile --strict-peer-dependencies`.
+2. Copy `.env.example` to `.env.local` and set the following variables.
    - `AUTH_SECRET` — any random string (`openssl rand -base64 32`)
    - `POSTGRES_URL` — a Neon (or any Postgres) connection string
    - `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` — from a [GitHub OAuth app](https://github.com/settings/developers)
-3. Create the database tables: run [`db/schema.sql`](db/schema.sql) against your `POSTGRES_URL`.
-4. `pnpm dev` and open http://localhost:3000
+3. Create the database tables by running [`db/schema.sql`](db/schema.sql) against your `POSTGRES_URL`.
+4. Run `pnpm dev` and open [localhost](http://localhost:3000).
+
+## Explore
+
+- `/explore/tour` follows FleetView, Quicture and HackCanada with native scrolling and chapter links.
+- `/explore/grand-prix` loads Three.js on the first drive. Use the arrow keys or WASD, Space for boost and P to pause. Touch controls support simultaneous steering and throttle. The race needs WebGL 2.
+- `/explore/pit-wall` uses Canvas and SVG. Pick a tire and pace, check the forecast and run the lap. Keyboard users can Tab between control groups and use the arrow keys to change a selection.
+
+Both games save progress on the device. Grand Prix records completed sessions and Pit Wall records completed laps. With storage disabled the games work until you leave. The site, tour and Pit Wall work without WebGL.
 
 ## Scripts
 
@@ -47,3 +57,5 @@ The file is fully typed and commented — the `RichText`, `Project`, and `Experi
 - `pnpm build` — production build
 - `pnpm start` — run the production build
 - `pnpm lint` — lint with ESLint
+- `pnpm typecheck` — generate route types and check TypeScript
+- `pnpm test` — run the Node tests for portfolio data, redirects, racing and strategy

@@ -80,7 +80,7 @@ export default function Tour() {
         <ExploreLink href="/explore" className="back">Explore</ExploreLink>
         <nav aria-label="Tour chapters">
           {stories.map(({ slug }, i) => (
-            <Link href={`#${slug}`} key={slug} replace prefetch={false} aria-label={siteConfig.caseStudies[slug].name}>
+            <Link href={`#${slug}`} key={slug} replace prefetch={false} aria-label={`${i+1} · ${siteConfig.caseStudies[slug].name}`}>
               <span>{siteConfig.caseStudies[slug].name}</span><b>{i + 1}</b>
             </Link>
           ))}
@@ -114,7 +114,7 @@ export default function Tour() {
         <p>I’m a frontend developer at <a href={siteConfig.author.worksFor.url}>We Know Training</a> in Canada. I work on course websites, from responsive layouts to animated explainers and the analytics behind them.</p>
         <div>
           <ExploreLink id="all-work" href="/projects">All projects</ExploreLink>
-          <Link prefetch={false} href="/guestlog">Sign the Guestlog</Link>
+          <ExploreLink id="tour-guestlog" href="/guestlog">Sign the Guestlog</ExploreLink>
           <ExploreLink href="/explore">Back to Explore</ExploreLink>
         </div>
       </section>

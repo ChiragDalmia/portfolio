@@ -92,7 +92,7 @@ function RollingCount({ value }: { value: number | null }) {
   const { prev, dir } = display;
 
   return (
-    <span className="relative inline-flex overflow-hidden tabular-nums leading-none py-px">
+    <span className="like-count">
       <span
         key={value ?? "pending"}
         className={
@@ -249,7 +249,7 @@ export default function LikeButton({
         aria-label={`${liked ? "Unlike" : "Like"} ${label}${
           unknown ? ", count unavailable" : count === null ? "" : `, ${count} ${count === 1 ? "like" : "likes"}`
         }`}
-        className={`group/like inline-flex items-center gap-1 align-middle bg-transparent text-xs text-muted-foreground cursor-pointer select-none transition-opacity duration-200 ${className}`}
+        className={`like ${className}`}
       >
         <span className="relative inline-flex" aria-hidden="true">
           {burstKey > 0 && (
@@ -278,23 +278,13 @@ export default function LikeButton({
             </span>
           )}
           <svg
-            xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
             onAnimationEnd={() => setAnim(null)}
-            className={`h-3.5 w-3.5 transition-[fill,stroke,transform] duration-300 motion-reduce:transition-none group-active/like:scale-90 ${
-              liked
-                ? "fill-[#ff3040] stroke-[#ff3040]"
-                : "fill-transparent stroke-current group-hover/like:stroke-[#ff3040]"
-            } ${
-              anim === "pop"
-                ? "motion-safe:animate-heart-pop"
-                : anim === "unpop"
-                  ? "motion-safe:animate-heart-unpop"
-                  : ""
-            }`}
+            className={anim === "pop" ? "motion-safe:animate-heart-pop" :
+              anim === "unpop" ? "motion-safe:animate-heart-unpop" : undefined}
           >
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
           </svg>

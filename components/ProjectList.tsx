@@ -14,12 +14,11 @@ export default function ProjectList({ projects }: { projects: Project[] }) {
 }
 
 const external = { target: "_blank", rel: "noopener noreferrer" } as const;
-const muted = "text-xs text-muted-foreground whitespace-nowrap";
 
 function ProjectEntry({ name, url, githubUrl, description, caseStudy }: Project) {
   const showSource = githubUrl && githubUrl !== url;
   return (
-    <li className="ml-0 group">
+    <li className="project">
       {/* With a case study the name links to it, and the live demo moves to
           its own small link; otherwise the name links straight to the demo. */}
       {caseStudy ? (
@@ -33,7 +32,7 @@ function ProjectEntry({ name, url, githubUrl, description, caseStudy }: Project)
       {caseStudy && url !== githubUrl && (
         <>
           {" "}
-          <a href={url} {...external} className={muted} aria-label={`Live demo of ${name}`}>
+          <a href={url} {...external} className="source" aria-label={`Live demo of ${name}`}>
             (Live)
           </a>
         </>
@@ -41,17 +40,14 @@ function ProjectEntry({ name, url, githubUrl, description, caseStudy }: Project)
       {(showSource || (caseStudy && githubUrl)) && (
         <>
           {" "}
-          <a href={githubUrl} {...external} className={muted} aria-label={`${name} on GitHub`}>
+          <a href={githubUrl} {...external} className="source" aria-label={`${name} on GitHub`}>
             (Github)
           </a>
         </>
       )}
       {/* Hidden until hover on pointer devices, but always visible once
           liked, when keyboard-focused, and on touch screens (no hover). */}
-      <LikeButton
-        slug={`project:${name}`}
-        className="ml-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-pressed:opacity-100 pointer-coarse:opacity-100"
-      />
+      <LikeButton slug={`project:${name}`} />
     </li>
   );
 }

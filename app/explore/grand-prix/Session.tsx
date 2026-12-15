@@ -230,7 +230,7 @@ export default function Session({ track, grid, film, sound, setSound, onFinish, 
           </div>
           <div className="gauge">
             <strong>{hud.speed}</strong> km/h
-            <div className="energy" aria-label={`${hud.energy}% boost`}><i style={{width: hud.energy+"%"}} /></div>
+            <div className="energy" role="meter" aria-label="Boost" aria-valuenow={hud.energy} aria-valuemin={0} aria-valuemax={100}><i style={{width: hud.energy+"%"}} /></div>
             <span>Boost</span>
           </div>
           <div className="signal" role="status">
