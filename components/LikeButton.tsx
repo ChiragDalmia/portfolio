@@ -5,9 +5,9 @@ import type { CSSProperties } from "react";
 
 // Every LikeButton mounting in the same render pass shares one
 // GET /api/likes request instead of firing one request per button.
-let pending: Map<string, ((count: number) => void)[]> | null = null;
+let pending: Map<string, ((count: number | null) => void)[]> | null = null;
 
-function getCount(slug: string): Promise<number> {
+function getCount(slug: string): Promise<number | null> {
   return new Promise((resolve) => {
     if (!pending) {
       pending = new Map();
@@ -40,13 +40,13 @@ async function flushCounts() {
           `/api/likes?slugs=${encodeURIComponent(chunk.join(","))}`
         );
         if (res.ok) Object.assign(counts, (await res.json()).counts ?? {});
-      } catch (error) {
-        console.error("Failed to fetch like counts:", error);
+      } catch {
+        // Leave this batch unknown. Zero is a real, distinct count.
       }
     })
   );
   for (const [slug, resolvers] of batch) {
-    for (const resolve of resolvers) resolve(counts[slug] ?? 0);
+    for (const resolve of resolvers) resolve(counts[slug] ?? null);
   }
 }
 
@@ -129,12 +129,16 @@ function RollingCount({ value }: { value: number | null }) {
 
 export default function LikeButton({
   slug,
+  label = slug === "site" ? "this site" : slug.replace("project:", ""),
   className = "",
 }: {
   slug: string;
+  label?: string;
   className?: string;
 }) {
   const [count, setCount] = useState<number | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  const [failure, setFailure] = useState("");
   const [liked, setLiked] = useState(false);
   // Click animations only play on an actual click, not when the liked
   // state is restored from localStorage on mount.
@@ -160,14 +164,23 @@ export default function LikeButton({
     getCount(slug).then((n) => {
       // A click may have set an optimistic (or POST-returned) count before
       // this resolved; never clobber a newer count with a stale fetch.
-      if (active) setCount((c) => (c === null ? n : c));
+      if (!active) return;
+      setUnavailable(n === null);
+      setCount((c) => c ?? n);
     });
     return () => {
       active = false;
     };
   }, [slug]);
 
+  useEffect(() => {
+    if (!failure) return;
+    const timer = setTimeout(() => setFailure(""), 4500);
+    return () => clearTimeout(timer);
+  }, [failure]);
+
   function handleToggle() {
+    setFailure("");
     const unliking = likedRef.current;
     likedRef.current = !unliking;
     setLiked(!unliking);
@@ -195,24 +208,27 @@ export default function LikeButton({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ slug, action: target ? "like" : "unlike" }),
         });
-        if (!res.ok) throw new Error(`POST /api/likes ${res.status}`);
+        if (!res.ok) throw new Error(String(res.status));
         syncedRef.current = target;
         const data: { count?: number } = await res.json();
         // Skip the server count if another toggle is already pending; the
         // follow-up response will carry the up-to-date value.
         if (typeof data.count === "number" && likedRef.current === target) {
+          setUnavailable(false);
           setCount(data.count);
         }
       }
     } catch (error) {
       // Roll back to the last server-acknowledged state so the visitor can
       // retry.
-      console.error("Failed to save like:", error);
+      setFailure(error instanceof Error && error.message === "429"
+        ? "Too many changes. Try again in a minute."
+        : "Couldn’t save your like. Please try again.");
       const delta = (syncedRef.current ? 1 : 0) - (likedRef.current ? 1 : 0);
       likedRef.current = syncedRef.current;
       setLiked(syncedRef.current);
       setAnim(null);
-      if (delta !== 0) setCount((c) => Math.max(0, (c ?? 0) + delta));
+      if (delta !== 0) setCount((c) => unavailable ? null : Math.max(0, (c ?? 0) + delta));
       try {
         if (syncedRef.current) localStorage.setItem(`liked:${slug}`, "1");
         else localStorage.removeItem(`liked:${slug}`);
@@ -222,67 +238,74 @@ export default function LikeButton({
     }
   }
 
+  const unknown = unavailable && count === null;
   return (
-    <button
-      type="button"
-      onClick={handleToggle}
-      aria-pressed={liked}
-      // The label carries the count because aria-label hides the visible
-      // count text from screen readers.
-      aria-label={`${liked ? "Unlike" : "Like"}${
-        count === null ? "" : `, ${count} ${count === 1 ? "like" : "likes"}`
-      }`}
-      className={`group/like inline-flex items-center gap-1 align-middle bg-transparent text-xs text-muted-foreground cursor-pointer select-none transition-opacity duration-200 ${className}`}
-    >
-      <span className="relative inline-flex" aria-hidden="true">
-        {burstKey > 0 && (
-          <span key={burstKey} className="pointer-events-none absolute inset-0">
-            <span
-              className="absolute inset-0 rounded-full border opacity-0 motion-safe:animate-like-ring"
-              style={{ borderColor: HEART }}
-            />
-            {PARTICLES.map((p, i) => (
+    <>
+      <button
+        type="button"
+        onClick={handleToggle}
+        aria-pressed={liked}
+        title={unknown ? "Like count unavailable" : undefined}
+        aria-label={`${liked ? "Unlike" : "Like"} ${label}${
+          unknown ? ", count unavailable" : count === null ? "" : `, ${count} ${count === 1 ? "like" : "likes"}`
+        }`}
+        className={`group/like inline-flex items-center gap-1 align-middle bg-transparent text-xs text-muted-foreground cursor-pointer select-none transition-opacity duration-200 ${className}`}
+      >
+        <span className="relative inline-flex" aria-hidden="true">
+          {burstKey > 0 && (
+            <span key={burstKey} className="pointer-events-none absolute inset-0">
               <span
-                key={i}
-                className="absolute left-1/2 top-1/2 rounded-full opacity-0 motion-safe:animate-like-particle"
-                style={
-                  {
-                    width: p.s,
-                    height: p.s,
-                    marginLeft: -p.s / 2,
-                    marginTop: -p.s / 2,
-                    backgroundColor: HEART,
-                    "--tx": `${p.x}px`,
-                    "--ty": `${p.y}px`,
-                  } as CSSProperties
-                }
+                className="absolute inset-0 rounded-full border opacity-0 motion-safe:animate-like-ring"
+                style={{ borderColor: HEART }}
               />
-            ))}
-          </span>
-        )}
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          onAnimationEnd={() => setAnim(null)}
-          className={`h-3.5 w-3.5 transition-[fill,stroke,transform] duration-300 motion-reduce:transition-none group-active/like:scale-90 ${
-            liked
-              ? "fill-[#ff3040] stroke-[#ff3040]"
-              : "fill-transparent stroke-current group-hover/like:stroke-[#ff3040]"
-          } ${
-            anim === "pop"
-              ? "motion-safe:animate-heart-pop"
-              : anim === "unpop"
-                ? "motion-safe:animate-heart-unpop"
-                : ""
-          }`}
-        >
-          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-        </svg>
-      </span>
-      <RollingCount value={count} />
-    </button>
+              {PARTICLES.map((p, i) => (
+                <span
+                  key={i}
+                  className="absolute left-1/2 top-1/2 rounded-full opacity-0 motion-safe:animate-like-particle"
+                  style={
+                    {
+                      width: p.s,
+                      height: p.s,
+                      marginLeft: -p.s / 2,
+                      marginTop: -p.s / 2,
+                      backgroundColor: HEART,
+                      "--tx": `${p.x}px`,
+                      "--ty": `${p.y}px`,
+                    } as CSSProperties
+                  }
+                />
+              ))}
+            </span>
+          )}
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            onAnimationEnd={() => setAnim(null)}
+            className={`h-3.5 w-3.5 transition-[fill,stroke,transform] duration-300 motion-reduce:transition-none group-active/like:scale-90 ${
+              liked
+                ? "fill-[#ff3040] stroke-[#ff3040]"
+                : "fill-transparent stroke-current group-hover/like:stroke-[#ff3040]"
+            } ${
+              anim === "pop"
+                ? "motion-safe:animate-heart-pop"
+                : anim === "unpop"
+                  ? "motion-safe:animate-heart-unpop"
+                  : ""
+            }`}
+          >
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+        </span>
+        {unknown ? "–" : <RollingCount value={count} />}
+      </button>
+      {failure && (
+        <span role="alert" className="fixed z-20 bottom-24 left-1/2 -translate-x-1/2 bg-foreground text-background text-sm rounded-lg px-4 py-2 w-max max-w-[90vw]">
+          {failure}
+        </span>
+      )}
+    </>
   );
 }

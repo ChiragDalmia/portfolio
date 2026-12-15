@@ -1,22 +1,32 @@
 "use client";
 
-import { useSession, signIn, signOut } from "next-auth/react";
-import { siteConfig } from "@/lib/config";
+import { useState } from "react";
+import { signIn, signOut } from "next-auth/react";
 
-export function AuthStatus() {
-  const { status } = useSession();
-  // Keep the button in the layout while the session loads so it doesn't
-  // pop in and shift the page once auth resolves.
+export function AuthStatus({ signedIn, label }: { signedIn: boolean; label: string }) {
+  const [status, setStatus] = useState<"idle" | "pending" | "error">("idle");
+
+  async function changeSession() {
+    setStatus("pending");
+    try {
+      if (signedIn) await signOut();
+      else await signIn();
+    } catch {
+      setStatus("error");
+    }
+  }
+
   return (
-    <button
-      onClick={() => (status === "authenticated" ? signOut() : signIn())}
-      className={`absolute md:-top-2 top-3 -translate-x-1/2 right-3 ${
-        status === "loading" ? "invisible" : ""
-      }`}
-    >
-      {status === "authenticated"
-        ? siteConfig.guestbook.signOutLabel
-        : siteConfig.guestbook.signInLabel}
-    </button>
+    <div className="text-right">
+      <button
+        type="button"
+        onClick={changeSession}
+        disabled={status === "pending"}
+        className="min-h-10 px-4 text-sm font-medium disabled:opacity-60"
+      >
+        {status === "pending" ? "Connecting…" : label}
+      </button>
+      {status === "error" && <p role="alert" className="text-sm mb-0">Couldn’t connect. Try again.</p>}
+    </div>
   );
 }

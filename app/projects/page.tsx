@@ -18,10 +18,10 @@ export default function ProjectsPage() {
   return (
     <>
       <section aria-labelledby="projects">
-        <h1 id="projects" className="mt-0">
+        <h1 id="projects" className="mt-0 text-3xl font-semibold tracking-tight">
           {heading}
         </h1>
-        <p>
+        <p className="text-pretty">
           <RichText content={intro} />
         </p>
       </section>

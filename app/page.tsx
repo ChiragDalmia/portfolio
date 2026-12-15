@@ -61,7 +61,7 @@ const Page = () => {
       <Section title={hackathonHeading}>
         <ProjectList projects={siteConfig.projects.hackathon} />
         <p className="mt-4 mb-0 text-sm">
-          <Link href="/projects">{allProjectsLabel}</Link>
+          <Link href="/projects" prefetch={false}>{allProjectsLabel}</Link>
         </p>
       </Section>
 

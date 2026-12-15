@@ -1,14 +1,23 @@
-import { getComments, type Comment } from "@/lib/comment-actions";
+import { getComments } from "@/lib/comment-actions";
+import { siteConfig } from "@/lib/config";
 import CommentForm from "./CommentForm";
 import CommentList from "./CommentList";
 
-export default async function CommentSection() {
-  const comments: Comment[] = await getComments();
+export default async function CommentSection({ username }: { username?: string | null }) {
+  const comments = await getComments().catch(() => null);
+  if (!comments) {
+    return (
+      <div role="alert">
+        <p>Comments couldn’t load. Please try again.</p>
+        <form action="/guestlog"><button className="px-4 py-2">Reload Guestlog</button></form>
+      </div>
+    );
+  }
 
   return (
-    <section className="min-h-fit">
-      <CommentList comments={comments} />
-      <CommentForm />
-    </section>
+    <>
+      <CommentList comments={comments} username={username} />
+      {username && <CommentForm copy={siteConfig.guestbook} />}
+    </>
   );
 }

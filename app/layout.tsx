@@ -2,11 +2,9 @@ import "./globals.css";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
-import Link from "next/link";
 
-import ThemeToggle from "@/components/ThemeToggle";
 import Footer from "@/components/Footer";
-import { Providers } from "@/components/providers";
+import SiteFrame from "@/components/SiteFrame";
 import { siteConfig } from "@/lib/config";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -54,27 +52,10 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen flex flex-col">
-        <Providers>
-          <div className="grow flex flex-col p-4">
-            <header className="max-w-[70ch] mx-auto w-full relative flex items-center justify-between">
-              <nav aria-label="Main navigation">
-                <ul className="flex gap-4 text-sm list-none m-0 p-0">
-                  {siteConfig.nav.map((item) => (
-                    <li key={item.href} className="m-0">
-                      <Link href={item.href}>{item.name}</Link>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-              <ThemeToggle />
-            </header>
-            <main className="max-w-[70ch] mx-auto w-full space-y-6 grow pt-4 md:pt-8">
-              {children}
-            </main>
-          </div>
-          <Footer />
-        </Providers>
-        <Analytics />
+        <SiteFrame nav={siteConfig.nav} footer={<Footer />}>
+          {children}
+        </SiteFrame>
+        {process.env.VERCEL && <Analytics />}
       </body>
     </html>
   );

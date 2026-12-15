@@ -49,7 +49,7 @@ export default async function CaseStudyPage({ params }: Props) {
   const url = new URL(path, siteConfig.site.url).href;
 
   return (
-    <article aria-labelledby="case-study">
+    <article aria-labelledby="case-study" className="border-none wrap-anywhere">
       <JsonLd
         graph={[
           {
@@ -72,14 +72,14 @@ export default async function CaseStudyPage({ params }: Props) {
         ]}
       />
       <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground">
-        <Link href="/projects">projects</Link> / {study.name}
+        <Link href="/projects" prefetch={false}>Projects</Link> / <span aria-current="page">{study.name}</span>
       </nav>
-      <h1 id="case-study" className="mt-2">
+      <h1 id="case-study" className="mt-4 text-3xl font-semibold tracking-tight text-balance">
         {study.name}
       </h1>
-      <p>{study.summary}</p>
+      <p className="text-pretty text-lg">{study.summary}</p>
 
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm mb-4">
+      <dl className="grid grid-cols-[fit-content(35%)_1fr] gap-x-5 gap-y-2 text-sm my-6">
         {study.facts.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-muted-foreground">{label}</dt>
@@ -88,7 +88,7 @@ export default async function CaseStudyPage({ params }: Props) {
         ))}
       </dl>
 
-      <ul className="flex flex-wrap gap-x-4 list-none p-0 text-sm">
+      <ul className="flex flex-wrap gap-x-5 gap-y-2 list-none p-0 text-sm font-medium">
         {study.links.map((link) => (
           <li key={link.href} className="m-0">
             <a href={link.href} target="_blank" rel="noopener noreferrer">
@@ -119,8 +119,8 @@ export default async function CaseStudyPage({ params }: Props) {
         <p>{study.stack.join(" · ")}</p>
       </Section>
 
-      <footer className="pt-6 text-sm flex justify-between gap-4">
-        <Link href="/projects">{caseStudyPage.backLabel}</Link>
+      <footer className="pt-6 text-sm border-t border-border flex flex-wrap justify-between gap-4">
+        <Link href="/projects" prefetch={false}>{caseStudyPage.backLabel}</Link>
         <span className="text-muted-foreground">
           {caseStudyPage.updatedLabel}{" "}
           <time dateTime={study.updated}>{formatDate(study.updated)}</time>

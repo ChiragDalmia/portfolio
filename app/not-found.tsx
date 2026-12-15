@@ -8,10 +8,13 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <section>
-      <h1 className="mt-0">{siteConfig.notFound.heading}</h1>
+    <section className="max-w-[70ch] mx-auto py-12 px-4">
+      <h1 className="mt-0 text-3xl font-semibold">{siteConfig.notFound.heading}</h1>
       <p>{siteConfig.notFound.body}</p>
-      <Link href="/">{siteConfig.notFound.backLabel}</Link>
+      <div className="flex gap-6">
+        <Link href="/">{siteConfig.notFound.backLabel}</Link>
+        <Link href="/projects">Projects</Link>
+      </div>
     </section>
   );
 }

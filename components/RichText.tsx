@@ -12,7 +12,7 @@ export default function RichTextRenderer({ content }: { content: RichText }) {
         typeof segment === "string" ? (
           <React.Fragment key={i}>{segment}</React.Fragment>
         ) : (
-          <Link key={i} href={segment.href}>
+          <Link key={i} href={segment.href} prefetch={false}>
             {segment.text}
           </Link>
         )

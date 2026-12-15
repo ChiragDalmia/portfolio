@@ -26,13 +26,14 @@ function ExperienceEntry({
       <div className="flex items-baseline justify-between gap-4">
         <span>
           {prefix}
-          {url ? <Link href={url}>{linkText}</Link> : linkText}
+          {url ? <a href={url}>{linkText}</a> : linkText}
           {suffix}
           {caseStudy && (
             <>
               {" "}
               <Link
                 href={`/projects/${caseStudy}`}
+                prefetch={false}
                 className="text-xs text-muted-foreground whitespace-nowrap"
               >
                 (case study)

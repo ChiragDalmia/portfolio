@@ -195,7 +195,7 @@ export const siteConfig = {
       "Full stack, AI and AR projects by Chirag Dalmia, with case studies on the problem, what he built and the stack: FleetView, Photosynth-AI, HackCanada and more.",
     heading: "Projects",
     intro: [
-      "Things I've built, solo and with hackathon teams: full stack web apps, AI tools and a few AR experiments. Most names open a case study (the problem, what I built, the decisions and the stack); (Live) and (Github) jump straight to the demo and the code.",
+      "I build full-stack apps, AI tools and AR experiments, both on my own and with hackathon teams. Open a case study to see how I made it, or jump straight to the demo and code.",
     ] as RichText,
     personalHeading: "Personal Projects",
     hackathonHeading: "Hackathon Projects",
@@ -1009,7 +1009,7 @@ export const siteConfig = {
   // --- Guestbook UI text -----------------------------------------------------
   guestbook: {
     commentsHeading: "Comments",
-    emptyState: "No comments yet — be the first to say hi!",
+    emptyState: "No comments yet. Be the first to say hi.",
     inputPlaceholder: "Enter your comment...",
     postLabel: "Post",
     postingLabel: "Posting...",
@@ -1020,14 +1020,14 @@ export const siteConfig = {
   // --- Error page (shown when a page fails to load) --------------------------
   errorPage: {
     heading: "Something went wrong",
-    body: "An unexpected error occurred while loading this page. It's probably temporary.",
+    body: "This page couldn’t load. Try again or head back to the homepage.",
     retryLabel: "Try again",
   },
 
   // --- 404 page --------------------------------------------------------------
   notFound: {
     heading: "Page not found",
-    body: "The page you're looking for doesn't exist (or moved).",
-    backLabel: "Back to Home",
+    body: "That address doesn’t lead to a page here. You can find my work in Projects.",
+    backLabel: "Back home",
   },
 } as const;

@@ -1,6 +1,6 @@
 import { AuthStatus } from "@/components/authentication/AuthStatus";
 import CommentSection from "@/components/commentStuff/CommentSection";
-import { unstable_noStore } from "next/cache";
+import { auth } from "@/lib/auth";
 import { siteConfig } from "@/lib/config";
 import { pageMetadata } from "@/lib/seo";
 
@@ -10,17 +10,19 @@ export const metadata = pageMetadata({
   path: "/guestlog",
 });
 
-export default async function Page() {
-  // Opt out of static rendering
-  unstable_noStore();
-
+export default async function Guestlog() {
+  const session = await auth();
+  const { guestbook, guestlog } = siteConfig;
   return (
-    <section className="relative">
-      {/* Visually hidden: gives the page an h1 (the visible content starts at
-          the "Comments" h2) without changing the layout. */}
-      <h1 className="sr-only">{siteConfig.guestlog.metaTitle}</h1>
-      <AuthStatus />
-      <CommentSection />
+    <section>
+      <div className="flex items-center justify-between gap-4 mb-6">
+        <h1 className="m-0 text-2xl font-semibold">{guestlog.metaTitle}</h1>
+        <AuthStatus
+          signedIn={!!session?.user}
+          label={session?.user ? guestbook.signOutLabel : guestbook.signInLabel}
+        />
+      </div>
+      <CommentSection username={session?.user?.username} />
     </section>
   );
 }

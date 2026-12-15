@@ -3,6 +3,7 @@ import type { Project } from "@/lib/config";
 import LikeButton from "@/components/LikeButton";
 
 export default function ProjectList({ projects }: { projects: Project[] }) {
+  if (!projects.length) return <p>No projects in this collection yet.</p>;
   return (
     <ul className="space-y-1">
       {projects.map((project) => (
@@ -22,7 +23,7 @@ function ProjectEntry({ name, url, githubUrl, description, caseStudy }: Project)
       {/* With a case study the name links to it, and the live demo moves to
           its own small link; otherwise the name links straight to the demo. */}
       {caseStudy ? (
-        <Link href={`/projects/${caseStudy}`}>{name}</Link>
+        <Link href={`/projects/${caseStudy}`} prefetch={false}>{name}</Link>
       ) : (
         <a href={url} {...external}>
           {name}
@@ -32,7 +33,7 @@ function ProjectEntry({ name, url, githubUrl, description, caseStudy }: Project)
       {caseStudy && url !== githubUrl && (
         <>
           {" "}
-          <a href={url} {...external} className={muted}>
+          <a href={url} {...external} className={muted} aria-label={`Live demo of ${name}`}>
             (Live)
           </a>
         </>
@@ -40,7 +41,7 @@ function ProjectEntry({ name, url, githubUrl, description, caseStudy }: Project)
       {(showSource || (caseStudy && githubUrl)) && (
         <>
           {" "}
-          <a href={githubUrl} {...external} className={muted}>
+          <a href={githubUrl} {...external} className={muted} aria-label={`${name} on GitHub`}>
             (Github)
           </a>
         </>

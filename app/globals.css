@@ -222,7 +222,7 @@
 
 @layer base {
   html {
-    @apply bg-background text-foreground leading-relaxed transition-all duration-300;
+    @apply bg-background text-foreground leading-relaxed transition-colors duration-300;
   }
 
   ::selection {
@@ -231,6 +231,20 @@
 
   button {
     @apply px-2 bg-foreground text-background rounded-full;
+  }
+
+  button:enabled {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-blue-500);
+    outline-offset: 4px;
+  }
+
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: .2em;
   }
 
   h1,
@@ -370,5 +384,45 @@
 
   video:fullscreen {
     @apply w-screen h-screen max-w-none mx-0 my-0;
+  }
+}
+
+body:has(#comment-form) .site-footer {
+  display: none;
+}
+
+main:has(#projects) > section > ul > li {
+  margin-block: .925rem;
+  text-wrap: pretty;
+}
+
+article h2, main:has(#projects) h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+article p { text-wrap: pretty; }
+article dt, article .text-muted-foreground, main:has(#projects) .text-muted-foreground {
+  color: color-mix(in srgb, var(--color-foreground) 70%, var(--color-background));
+}
+
+@media (pointer: coarse) {
+  button[aria-pressed] > span:first-child::before {
+    content: "";
+    position: absolute;
+    inset: -6px -10px;
+  }
+}
+
+@media (width < 24rem) {
+  .site-footer nav ul { gap: .625rem; }
+  .site-footer > div { justify-content: start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
   }
 }
