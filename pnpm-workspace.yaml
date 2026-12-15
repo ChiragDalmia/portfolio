@@ -1,13 +1,10 @@
 overrides:
-  "@types/react": 19.3.0
+  "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
-
-onlyBuiltDependencies:
-  - sharp
-  - unrs-resolver
 
 minimumReleaseAgeExclude:
   - electron-to-chromium
+  - "@types/react@19.3.4"
 
 allowBuilds:
   sharp: true
