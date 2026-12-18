@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "stop",
+  "id": "stop-exchange",
+  "name": "The Exchange",
+  "x": 615,
+  "z": 46,
+  "yaw": 180,
+  "handler": "transit"
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "lookout",
+  "id": "view-studio",
+  "name": "Workbench light",
+  "x": -81,
+  "z": 236,
+  "handler": "photo",
+  "tags": [
+    "postcard"
+  ],
+  "yaw": 112,
+  "hint": "Face the amber windows at the east end of Studio Row."
+}

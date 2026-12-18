@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "square-scenic",
+  "name": "Fountain mist",
+  "x": 185,
+  "z": 194,
+  "tags": [
+    "scenic"
+  ],
+  "hint": "Find the dry side of the fountain."
+}

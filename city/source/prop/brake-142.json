@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "gate",
+  "id": "brake-142",
+  "name": "Flag 142",
+  "x": -481.93,
+  "z": -563.33,
+  "yaw": 6,
+  "color": "#fc6532"
+}

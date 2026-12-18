@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "building",
+  "prefab": "mast",
+  "id": "radio",
+  "name": "Radio lookout",
+  "x": -813,
+  "z": -695,
+  "yaw": 0,
+  "handler": "radio"
+}

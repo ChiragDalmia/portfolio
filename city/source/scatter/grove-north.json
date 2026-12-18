@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "scatter",
+  "id": "grove-north",
+  "prefab": "grove",
+  "x": -330,
+  "z": -514,
+  "radius": 484,
+  "count": 684,
+  "seed": 965
+}

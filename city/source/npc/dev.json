@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "kind": "npc",
+  "id": "dev",
+  "name": "Dev",
+  "x": 566,
+  "z": -399,
+  "prefab": "resident",
+  "color": "#78599f",
+  "opening": "Shelter night shift here. We’re short on blankets and the cargo bike is free. Can you bring a bundle?",
+  "branch": "How many will fit?",
+  "reply": "Roll them tight and strap them low so they don’t catch the wind.",
+  "ending": "Six warm beds, all before lights out. Thank you.",
+  "after": "The little terrier still sleeps in your striped blanket.",
+  "steps": [
+    {
+      "verb": "board",
+      "target": "ride-cargo",
+      "text": "Take the shelter’s cargo bike.",
+      "vehicle": "cargo"
+    },
+    {
+      "verb": "pickup",
+      "target": "dev",
+      "text": "Strap the blanket roll into the box.",
+      "vehicle": "cargo"
+    },
+    {
+      "verb": "deliver",
+      "target": "door-petrescue",
+      "text": "Deliver the bundle to PetRescue.",
+      "vehicle": "cargo"
+    }
+  ],
+  "vehicle": "cargo",
+  "reward": "shelter-stripes"
+}

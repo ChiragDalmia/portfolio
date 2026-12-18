@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "gate",
+  "id": "glow-4",
+  "name": "Light arch 4",
+  "x": 807,
+  "z": 272,
+  "yaw": 90,
+  "color": "#fc6532"
+}

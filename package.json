@@ -7,12 +7,17 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node tools/city/build.ts && next dev",
+    "build": "node tools/city/build.ts && next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test"
+    "test": "node --test",
+    "city:edit": "node tools/city/edit.ts --loopback",
+    "city:build": "node tools/city/build.ts",
+    "city:types": "node tools/city/types.mjs",
+    "city:budget": "node tools/city/scripts.mjs",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",
@@ -30,13 +35,18 @@
     "three": "0.187.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.11.1",
+    "@electric-sql/pglite": "0.6.3",
+    "@playwright/test": "1.65.0",
     "@types/mdx": "^2.0.14",
     "@types/node": "^26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@types/three": "0.187.0",
+    "esbuild": "0.27.4",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.1",
+    "fake-indexeddb": "6.2.4",
     "postcss": "^8.5.35",
     "typescript": "^6.0.3"
   }

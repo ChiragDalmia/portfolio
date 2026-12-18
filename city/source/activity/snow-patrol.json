@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "job",
+  "id": "snow-patrol",
+  "name": "Last lift",
+  "x": -253,
+  "z": -574,
+  "vehicle": "snowmobile",
+  "brief": "The chairlift operator left a radio at the top station. Bring it back to the trail patrol.",
+  "steps": [
+    {
+      "verb": "board",
+      "target": "ride-snowmobile",
+      "text": "Borrow the patrol snowmobile.",
+      "vehicle": "snowmobile"
+    },
+    {
+      "verb": "pickup",
+      "target": "stop-summit",
+      "text": "Collect the radio at the top station.",
+      "vehicle": "snowmobile"
+    },
+    {
+      "verb": "deliver",
+      "target": "powder-end",
+      "text": "Return the radio at the first turn.",
+      "vehicle": "snowmobile"
+    }
+  ],
+  "ending": "The last riders have checked in. The patrol signs off for the night.",
+  "after": "The last riders have checked in. The patrol signs off for the night.",
+  "reward": "patrol-radio"
+}

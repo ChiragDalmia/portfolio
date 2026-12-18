@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "stop",
+  "id": "stop-market",
+  "name": "Night Market",
+  "x": 164,
+  "z": 330,
+  "yaw": 180,
+  "handler": "transit"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "lift",
+  "id": "campus-lift",
+  "name": "Campus lift",
+  "x": 218,
+  "z": -367,
+  "yaw": 0,
+  "handler": "climb"
+}

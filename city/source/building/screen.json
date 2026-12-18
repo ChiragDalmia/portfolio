@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "building",
+  "prefab": "screen",
+  "id": "screen",
+  "name": "Festival screen",
+  "x": -56,
+  "z": 386,
+  "yaw": 0,
+  "handler": "festival"
+}

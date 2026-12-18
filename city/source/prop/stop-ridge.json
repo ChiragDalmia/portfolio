@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "stop",
+  "id": "stop-ridge",
+  "name": "Aurora Ridge",
+  "x": -251,
+  "z": -425,
+  "yaw": 0,
+  "handler": "transit"
+}

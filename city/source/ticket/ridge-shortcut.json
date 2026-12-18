@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "ridge-shortcut",
+  "name": "Mitten stitch",
+  "x": -248,
+  "z": -435,
+  "tags": [
+    "shortcut"
+  ],
+  "hint": "Trace the wool trail behind the lift."
+}

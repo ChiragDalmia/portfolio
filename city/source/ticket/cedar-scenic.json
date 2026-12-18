@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "cedar-scenic",
+  "name": "Seed packet",
+  "x": 531,
+  "z": -419,
+  "tags": [
+    "scenic"
+  ],
+  "hint": "Check the greenhouse steps."
+}

@@ -1,3 +1,4 @@
+import {commentView} from "@/lib/comment-view";
 import { getComments } from "@/lib/comment-actions";
 import { siteConfig } from "@/lib/config";
 import CommentForm from "./CommentForm";
@@ -16,7 +17,7 @@ export default async function CommentSection({ username }: { username?: string |
 
   return (
     <>
-      <CommentList comments={comments} username={username} />
+      <CommentList comments={commentView(comments,username)} copy={siteConfig.guestbook} />
       {username && <CommentForm copy={siteConfig.guestbook} />}
     </>
   );

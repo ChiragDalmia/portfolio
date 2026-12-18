@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "kind": "road",
+  "id": "walk-west",
+  "prefab": "path",
+  "name": "Pier path",
+  "x": -865,
+  "z": 502,
+  "points": [
+    [
+      -865,
+      502
+    ],
+    [
+      -865,
+      525
+    ]
+  ],
+  "width": 4,
+  "speed": 4
+}

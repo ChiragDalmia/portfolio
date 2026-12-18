@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "rack",
+  "id": "quay-rack",
+  "name": "Bicycle rack",
+  "x": -29,
+  "z": 271,
+  "yaw": 0,
+  "handler": "depot"
+}

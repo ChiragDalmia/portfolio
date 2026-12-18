@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "building",
+  "prefab": "needle",
+  "id": "tower",
+  "name": "Harbour tower",
+  "x": -155,
+  "z": 386,
+  "yaw": 0,
+  "handler": "lookout"
+}

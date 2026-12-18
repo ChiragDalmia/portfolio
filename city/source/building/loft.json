@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "building",
+  "prefab": "loft",
+  "id": "loft",
+  "name": "Chirag’s loft",
+  "x": 155,
+  "z": 117,
+  "yaw": 0,
+  "handler": "desk"
+}

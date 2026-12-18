@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "kind": "building",
+  "id": "door-dataflow-dashboard",
+  "prefab": "tower",
+  "x": 621,
+  "z": 14,
+  "yaw": 0,
+  "name": "Signal tower",
+  "content": "dataflow-dashboard",
+  "handler": "dataflow-dashboard",
+  "primary": true,
+  "brief": "Pin two snapshots and trace a spike."
+}

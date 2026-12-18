@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "marker",
+  "id": "powder-end",
+  "name": "Trail patrol cabin",
+  "x": -214,
+  "z": -570,
+  "handler": "inspect"
+}

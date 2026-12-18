@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "diversion",
+  "id": "rooftop-radio",
+  "name": "Rooftop radio",
+  "x": 201,
+  "z": -362,
+  "brief": "Follow the aerial signs to the roof. The campus station broadcasts on the year the red 510 first ran here, split as 95.1.",
+  "steps": [
+    {
+      "verb": "reach",
+      "target": "campus-lift",
+      "text": "Follow the ramp signs to the campus lift."
+    },
+    {
+      "verb": "choose",
+      "target": "campus-lift",
+      "text": "Choose the platform marked with an aerial.",
+      "options": [
+        "Basement archives",
+        "Roof · lift or stairs"
+      ],
+      "answer": 1,
+      "hint": "The antenna is above the quad."
+    },
+    {
+      "verb": "tune",
+      "target": "campus-lift",
+      "text": "Tune the dial to nine five point one.",
+      "options": [
+        "91.5",
+        "95.1",
+        "105.9"
+      ],
+      "answer": 1,
+      "hint": "Read the painted digits from left to right."
+    }
+  ],
+  "ending": "Campus Radio, 95.1. “The last bus is at the quad. Tonight’s request goes out to the night shift.”",
+  "after": "Campus Radio, 95.1. “The last bus is at the quad. Tonight’s request goes out to the night shift.”",
+  "reward": "campus-radio"
+}

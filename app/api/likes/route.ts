@@ -9,7 +9,7 @@ const MAX_SLUGS_PER_QUERY = 100;
 // Only known entities can be liked: the site footer, a real project, or a comment.
 const PROJECT_SLUGS = new Set(
   [...siteConfig.projects.personal, ...siteConfig.projects.hackathon].map(
-    (p) => `project:${p.name}`
+    (p) => `project:${p.likeKey}`
   )
 );
 const COMMENT_SLUG =
@@ -92,6 +92,13 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "slugs is required" }, { status: 400 });
   }
 
+  // Local and review builds may have no social database. Missing entries
+  // mean "unknown" to LikeButton. Never return a fabricated zero.
+  if (!process.env.POSTGRES_URL) {
+    return NextResponse.json({ counts: {}, unavailable: true }, {
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
   let result;
   try {
     result = await sql`SELECT slug, count FROM likes WHERE slug = ANY(${slugs})`;

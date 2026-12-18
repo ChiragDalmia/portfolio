@@ -57,7 +57,7 @@ export class Batch {
     const geo = new BufferGeometry();
     geo.setAttribute("position", new Float32BufferAttribute(this.coords, 3));
     geo.setAttribute("color", new Float32BufferAttribute(this.colors, 3));
-    geo.computeVertexNormals();
+    if (material.type !== "MeshBasicMaterial") geo.computeVertexNormals();
     return new Mesh(geo, material);
   }
 }
@@ -133,12 +133,20 @@ export function makeCar(color: string, paint: Material, flat: Material) {
     return w;
   }));
   const shadow = new Batch();
-  shadow.shape("round", "#222139", [0,.035,0], [3.05,.025,5.23]);
+  shadow.shape("round", "#323649", [.16,.032,.08], [3.46,.013,5.5]);
+  shadow.shape("round", "#1c2136", [0,.046,0], [3.05,.016,5.23]);
+  for (const x of [-1.04,1.04]) for (const z of [-1.48,1.42]) {
+    shadow.shape("round", "#11182e", [x,.052,z], [.82,.014,1.1]);
+  }
   const body = hull.mesh(paint);
   const outline = new LineSegments(new EdgesGeometry(body.geometry,42), new LineBasicMaterial({ color: "#12162a", transparent:true, opacity:.58 }));
   body.add(outline);
   const light = new Batch();
-  for (const k of [-1,1]) light.shape("box","#ff3448",[k*.32,.89,2.05],[.12,.36,.13]);
+  for (const k of [-1,1]) {
+    light.shape("box","#ff123b",[k*.66,1.34,2.16],[.66,.11,.02]);
+    light.shape("box","#fff6a3",[k*.66,1.34,2.173],[.58,.04,.02]);
+  }
+  light.shape("box","#ffcc98",[0,.46,2.11],[.24,.16,.02]);
   const brakes = light.mesh(flat);
   group.add(brakes);
   group.add(shadow.mesh(flat), body, ...wheels);

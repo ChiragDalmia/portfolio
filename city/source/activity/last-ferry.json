@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "route",
+  "id": "last-ferry",
+  "name": "Last Ferry",
+  "x": -662,
+  "z": 516,
+  "brief": "Escort the passenger ferry at two piers. The launch is free. Stop beside each pier when the ferry arrives.",
+  "steps": [
+    {
+      "verb": "board",
+      "target": "ride-launch",
+      "text": "Borrow the island motor launch.",
+      "vehicle": "launch"
+    },
+    {
+      "verb": "drive",
+      "target": "ferry-a",
+      "text": "Round the outer island mark.",
+      "vehicle": "launch"
+    },
+    {
+      "verb": "drive",
+      "target": "ferry-b",
+      "text": "Turn toward Quay Pier.",
+      "vehicle": "launch"
+    },
+    {
+      "verb": "event",
+      "target": "stop-ferry-quay",
+      "text": "Meet the ferry at Quay Pier. Stop and signal for the next sailing.",
+      "vehicle": "launch"
+    },
+    {
+      "verb": "drive",
+      "target": "ferry-c",
+      "text": "Pass the east channel mark.",
+      "vehicle": "launch"
+    },
+    {
+      "verb": "event",
+      "target": "stop-ferry-east",
+      "text": "Signal the ferry at Lantern Pier.",
+      "vehicle": "launch"
+    }
+  ],
+  "ending": "Both piers have received the night manifest.",
+  "after": "Best time and medal are in City Pass. Both piers have received the night manifest.",
+  "reward": "deck-lantern",
+  "gold": 208,
+  "silver": 343,
+  "vehicle": "launch"
+}

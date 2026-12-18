@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "kind": "building",
+  "id": "proof-room",
+  "name": "The proof room",
+  "prefab": "kiosk",
+  "handler": "visitor",
+  "visible": "draft",
+  "color": "#197897",
+  "x": -155,
+  "z": 289
+}

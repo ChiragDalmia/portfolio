@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "route",
+  "id": "signal-shift",
+  "name": "Signal Shift",
+  "x": 628,
+  "z": 24,
+  "brief": "Read the tower trace and take the failed delivery record to its archive desk.",
+  "steps": [
+    {
+      "verb": "trace",
+      "target": "door-dataflow-dashboard",
+      "text": "Freeze the spike. Samples at 4, 5 and 6 pm show 8, 42 and 7 requests.",
+      "options": [
+        "4 pm",
+        "5 pm",
+        "6 pm"
+      ],
+      "answer": 1,
+      "hint": "Find the peak."
+    },
+    {
+      "verb": "choose",
+      "target": "door-dataflow-dashboard",
+      "text": "The 5 pm trace reads A8 delivered, D7 timeout, C2 delivered. Which failed?",
+      "options": [
+        "D7",
+        "C2",
+        "A8"
+      ],
+      "answer": 0,
+      "hint": "Find the timeout."
+    },
+    {
+      "verb": "pickup",
+      "target": "stop-exchange",
+      "text": "Collect docket D7 at dispatch."
+    },
+    {
+      "verb": "match",
+      "target": "door-docintelligence",
+      "text": "Archive D7 by its letter.",
+      "options": [
+        "Desk A",
+        "Desk C",
+        "Desk D"
+      ],
+      "answer": 2,
+      "hint": "Use the first character."
+    },
+    {
+      "verb": "deliver",
+      "target": "door-docintelligence",
+      "text": "Send D7 through the archive tube."
+    }
+  ],
+  "ending": "D7 is back in the archive. The next trace is clear.",
+  "after": "Best time and medal are in City Pass. D7 is back in the archive. The next trace is clear.",
+  "reward": "docket-stamp",
+  "gold": 88,
+  "silver": 145
+}

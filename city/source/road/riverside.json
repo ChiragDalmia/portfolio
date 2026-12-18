@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "kind": "road",
+  "prefab": "street",
+  "id": "riverside",
+  "name": "Channel Road",
+  "x": -396,
+  "z": -182,
+  "points": [
+    [
+      -396,
+      -182
+    ],
+    [
+      -396,
+      -78
+    ],
+    [
+      -396,
+      34
+    ],
+    [
+      -407,
+      166
+    ]
+  ],
+  "width": 11,
+  "speed": 18
+}

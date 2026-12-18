@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "bay",
+  "name": "Gullwing Bay",
+  "x": -640,
+  "z": 148,
+  "kind": "district",
+  "prefab": "borough",
+  "color": "#ce3d34",
+  "accent": "#ffd24d",
+  "landmark": "The suspension bridge carries the circuit past the paddock and pit garage.",
+  "boundary": [
+    [
+      -1024,
+      -240
+    ],
+    [
+      -420,
+      -240
+    ],
+    [
+      -420,
+      254
+    ],
+    [
+      -1024,
+      254
+    ]
+  ]
+}

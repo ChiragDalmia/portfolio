@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "kind": "building",
+  "id": "door-custom-auth",
+  "prefab": "gatehouse",
+  "x": 94,
+  "z": -368,
+  "yaw": 0,
+  "name": "Campus gatehouse",
+  "content": "custom-auth",
+  "handler": "custom-auth",
+  "primary": true,
+  "brief": "Test the limits of three access badges."
+}

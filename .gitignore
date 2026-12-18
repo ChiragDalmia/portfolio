@@ -36,3 +36,11 @@ env.dev
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Port 510 builds and browser runs
+/public/port510/
+/.port510/
+/test-results/
+/playwright-report/
+__pycache__/
+*.pyc

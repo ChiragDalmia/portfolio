@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "isles-shortcut",
+  "name": "Mooring knot",
+  "x": -856,
+  "z": 528,
+  "tags": [
+    "shortcut"
+  ],
+  "hint": "Take the shortcut from West Pier."
+}

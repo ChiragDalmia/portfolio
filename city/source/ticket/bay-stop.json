@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "bay-stop",
+  "name": "Last bell",
+  "x": -617,
+  "z": 159,
+  "tags": [
+    "stop"
+  ],
+  "hint": "Take a few steps east of the 510 stop."
+}

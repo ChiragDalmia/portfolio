@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "studio-shortcut",
+  "name": "Printer’s notch",
+  "x": -181,
+  "z": 218,
+  "tags": [
+    "shortcut"
+  ],
+  "hint": "Follow the narrow path past the motorcycle."
+}

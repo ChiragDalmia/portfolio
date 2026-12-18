@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "gate",
+  "id": "bmx-b",
+  "name": "Second lip",
+  "x": -70,
+  "z": 390,
+  "handler": "inspect"
+}

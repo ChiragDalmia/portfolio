@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "job",
+  "id": "cargo-care",
+  "name": "Cold delivery",
+  "x": 570,
+  "z": -392,
+  "vehicle": "cargo",
+  "brief": "Pick up a cooler for the rescue crew. Keep the bike steady through the gardens and get it to the shelter.",
+  "steps": [
+    {
+      "verb": "board",
+      "target": "ride-cargo",
+      "text": "Borrow the cargo bike.",
+      "vehicle": "cargo"
+    },
+    {
+      "verb": "pickup",
+      "target": "cooler",
+      "text": "Collect the insulated box.",
+      "vehicle": "cargo"
+    },
+    {
+      "verb": "drive",
+      "target": "dog-run",
+      "text": "Follow the path past the dog run.",
+      "vehicle": "cargo"
+    },
+    {
+      "verb": "deliver",
+      "target": "door-petrescue",
+      "text": "Hand the cooler to the volunteer.",
+      "vehicle": "cargo"
+    }
+  ],
+  "ending": "The shelter has its supplies. The cooler is back in the rack.",
+  "after": "The shelter has its supplies. The cooler is back in the rack.",
+  "reward": "rescue-panniers",
+  "duration": 94
+}

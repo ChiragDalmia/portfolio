@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "job",
+  "id": "service-north",
+  "name": "North loop relief",
+  "x": -166,
+  "z": 175,
+  "vehicle": "bus",
+  "brief": "Run the campus shuttle. Bring the bus to a stop beside each shelter, open the doors and pick up the students. Aim for three minutes.",
+  "steps": [
+    {
+      "verb": "board",
+      "target": "ride-bus",
+      "text": "Borrow the blue bus at Studio Row.",
+      "vehicle": "bus"
+    },
+    {
+      "verb": "brake",
+      "target": "stop-studio",
+      "text": "Open the bus doors for the print crew.",
+      "vehicle": "bus"
+    },
+    {
+      "verb": "brake",
+      "target": "stop-commons",
+      "text": "Reach Sheridan Commons and open the doors.",
+      "vehicle": "bus"
+    },
+    {
+      "verb": "brake",
+      "target": "stop-cedar",
+      "text": "Drop the last passengers at Cedar Park.",
+      "vehicle": "bus"
+    }
+  ],
+  "ending": "The crew pin their prints to the shelter and wave you off.",
+  "after": "The crew pin their prints to the shelter and wave you off.",
+  "reward": "north-loop-badge",
+  "duration": 180
+}

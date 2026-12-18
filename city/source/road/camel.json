@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "kind": "road",
+  "prefab": "street",
+  "id": "camel",
+  "name": "West approach",
+  "x": -411,
+  "z": -264,
+  "points": [
+    [
+      -411,
+      -264
+    ],
+    [
+      -411,
+      -350
+    ],
+    [
+      -411,
+      -518
+    ],
+    [
+      -407,
+      -667
+    ]
+  ],
+  "width": 11,
+  "speed": 18
+}

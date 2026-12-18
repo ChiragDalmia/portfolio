@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "harbour-scenic",
+  "name": "Spoke",
+  "x": 822,
+  "z": 269,
+  "tags": [
+    "scenic"
+  ],
+  "hint": "Look below the eastern gondolas."
+}

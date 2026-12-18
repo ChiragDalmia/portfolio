@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "buoy",
+  "id": "runway",
+  "name": "Clear water runway",
+  "x": -547,
+  "z": 647,
+  "color": "#f76727"
+}

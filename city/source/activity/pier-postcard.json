@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "diversion",
+  "id": "pier-postcard",
+  "name": "Pier postcard",
+  "x": 803,
+  "z": 273,
+  "brief": "Ride a gondola to the top, frame the skyline, then display the print at the pier.",
+  "steps": [
+    {
+      "verb": "board",
+      "target": "wheel",
+      "text": "Board a gondola on the wheel platform."
+    },
+    {
+      "verb": "photo",
+      "target": "wheel",
+      "text": "Photograph the skyline from the upper arc."
+    },
+    {
+      "verb": "deliver",
+      "target": "wheel",
+      "text": "Return to the platform and display the print."
+    }
+  ],
+  "ending": "Your gondola picture lights up the pier.",
+  "after": "Your gondola picture lights up the pier.",
+  "reward": "pier-print"
+}

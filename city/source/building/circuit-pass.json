@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "kind": "building",
+  "prefab": "pit",
+  "id": "circuit-pass",
+  "name": "Maple Pass grid",
+  "x": -689,
+  "z": -272,
+  "yaw": 0,
+  "handler": "grand-prix",
+  "circuit": 1
+}

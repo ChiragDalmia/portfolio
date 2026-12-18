@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "gate",
+  "id": "brake-99",
+  "name": "Flag 99",
+  "x": -539.82,
+  "z": -616.64,
+  "yaw": 86,
+  "color": "#fc6532"
+}

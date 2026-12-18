@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "kind": "npc",
+  "id": "val",
+  "name": "Val",
+  "x": -545,
+  "z": -253,
+  "prefab": "resident",
+  "color": "#c9493d",
+  "opening": "My rear tyre just blew. Could you take me and this wheel to the rack by the repair shop?",
+  "branch": "Where were you heading?",
+  "reply": "I’m riding to the lake. That downhill is much more fun with two tyres.",
+  "ending": "The rack had a patch kit. I can finish the descent!",
+  "after": "Catch me on the lakeside cycle path. I carry a spare tube now.",
+  "steps": [
+    {
+      "verb": "board",
+      "target": "ride-camper",
+      "text": "Borrow the camper to carry Val’s bike.",
+      "vehicle": "camper"
+    },
+    {
+      "verb": "pickup",
+      "target": "val",
+      "text": "Load Val and the damaged wheel.",
+      "vehicle": "camper"
+    },
+    {
+      "verb": "deliver",
+      "target": "repair",
+      "text": "Unload beside the repair rack.",
+      "vehicle": "camper"
+    }
+  ],
+  "vehicle": "camper",
+  "reward": "spare-tube"
+}

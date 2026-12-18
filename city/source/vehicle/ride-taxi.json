@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "vehicle",
+  "id": "ride-taxi",
+  "prefab": "taxi",
+  "x": 48,
+  "z": 270,
+  "yaw": 90,
+  "handler": "borrow"
+}

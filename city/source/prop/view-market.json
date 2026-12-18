@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "lookout",
+  "id": "view-market",
+  "name": "Closing time",
+  "x": 161,
+  "z": 346,
+  "handler": "photo",
+  "tags": [
+    "postcard"
+  ],
+  "yaw": 143,
+  "hint": "Turn northeast towards the dance stage."
+}

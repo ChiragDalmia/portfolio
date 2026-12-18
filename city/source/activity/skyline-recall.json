@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "diversion",
+  "id": "skyline-recall",
+  "name": "Skyline recall",
+  "x": 575,
+  "z": 36,
+  "brief": "Save a three-window snapshot. Rebuild it from left to right without a timer.",
+  "steps": [
+    {
+      "verb": "inspect",
+      "target": "door-dataflow-dashboard",
+      "text": "Save the skyline snapshot. Left star, middle moon, right star."
+    },
+    {
+      "verb": "match",
+      "target": "door-dataflow-dashboard",
+      "text": "Restore the left window.",
+      "options": [
+        "Moon",
+        "Star",
+        "Sun"
+      ],
+      "answer": 1,
+      "hint": "The reference reads star, moon, star."
+    },
+    {
+      "verb": "match",
+      "target": "door-dataflow-dashboard",
+      "text": "Restore the middle window.",
+      "options": [
+        "Moon",
+        "Star",
+        "Sun"
+      ],
+      "answer": 0,
+      "hint": "The reference reads star, moon, star."
+    },
+    {
+      "verb": "match",
+      "target": "door-dataflow-dashboard",
+      "text": "Restore the right window.",
+      "options": [
+        "Moon",
+        "Star",
+        "Sun"
+      ],
+      "answer": 1,
+      "hint": "The reference reads star, moon, star."
+    }
+  ],
+  "ending": "Your skyline matches the saved star, moon, star pattern.",
+  "after": "Your skyline matches the saved star, moon, star pattern.",
+  "reward": "window-print"
+}

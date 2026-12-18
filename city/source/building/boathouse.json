@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "building",
+  "prefab": "boathouse",
+  "id": "boathouse",
+  "name": "Marina",
+  "x": -672,
+  "z": 485,
+  "yaw": 0,
+  "handler": "depot"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "scatter",
+  "id": "flowers-gardens",
+  "prefab": "flowers",
+  "x": 606,
+  "z": -401,
+  "radius": 155,
+  "count": 182,
+  "seed": 971
+}

@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "job",
+  "id": "island-paddle",
+  "name": "Island paddle",
+  "x": -124,
+  "z": 424,
+  "brief": "Take the sea kayak west from the Quay. Glide between the low sandbars to the island launch.",
+  "steps": [
+    {
+      "verb": "board",
+      "target": "ride-kayak",
+      "text": "Borrow the kayak at the Quay steps.",
+      "vehicle": "kayak"
+    },
+    {
+      "verb": "drive",
+      "target": "gap-west",
+      "text": "Paddle west to the first channel float.",
+      "vehicle": "kayak"
+    },
+    {
+      "verb": "drive",
+      "target": "gap-east",
+      "text": "Keep the islands to starboard and pass the second float.",
+      "vehicle": "kayak"
+    },
+    {
+      "verb": "dock",
+      "target": "dock-isles",
+      "text": "Glide to a stop beside the island pier.",
+      "vehicle": "kayak"
+    }
+  ],
+  "ending": "The boathouse crew pulls your bow onto the landing mat.",
+  "after": "The paddlers now follow your line through the narrows.",
+  "reward": "channel-paddle",
+  "vehicle": "kayak"
+}

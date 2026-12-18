@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "id": "pine-one",
+  "name": "Lower pine",
+  "x": -536,
+  "z": -263,
+  "prefab": "marker",
+  "color": "#ef4934"
+}

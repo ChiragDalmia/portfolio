@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "kind": "road",
+  "prefab": "crossing",
+  "id": "step-free",
+  "name": "Quay crossing",
+  "x": -48,
+  "z": 286,
+  "points": [
+    [
+      -48,
+      286
+    ],
+    [
+      -25,
+      286
+    ],
+    [
+      -12,
+      286
+    ],
+    [
+      0,
+      286
+    ],
+    [
+      23,
+      290
+    ]
+  ],
+  "width": 5,
+  "speed": 5
+}

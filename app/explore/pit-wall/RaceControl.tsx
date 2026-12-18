@@ -1,230 +1,229 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ExploreLink from "@/components/ExploreLink";
 import { drivers, type Circuit } from "../circuit";
-import { compounds, paces, ranking, rounds, runLap, simulate, tires, type Call, type Pace, type Timing } from "./strategy";
-import Track from "./Track";
-
-function weather(water: number) {
-  if (water > 65) return "Heavy rain";
-  if (water > 20) return "Light rain";
-  return water ? "Damp" : "Dry";
-}
-
-function WeatherIcon({ water }: { water: number }) {
-  return (
-    <svg viewBox="0 0 28 28" fill="none" strokeLinecap="round" strokeWidth="2" aria-hidden="true">
-      {water <= 20 && <g stroke="#ffd260">
-        <circle cx="14" cy="13" r="5.8" fill="#ffd260" />
-        <path d="M14 2v2m0 18v2M3 13h2m18 0h2M6 5l2 2m12 12 2 2M6 21l2-2M20 7l2-2" />
-      </g>}
-      {water > 0 && <path transform={water <= 20 ? "translate(5,6) scale(.82)" : undefined}
-        fill={water > 65 ? "#9ab8f5" : "#e8f5ff"} d="M7 17a5.5 5.5 0 0 1 0-11A7 7 0 0 1 20 8a4.6 4.6 0 1 1 1 9Z" />}
-      {water > 20 && <path d="M10 20l-2 4m9-4-2 4" stroke="#78d4ff" />}
-      {water > 65 && <path d="M5 20l-2 5m20-5-2 5" stroke="#78d4ff" />}
-    </svg>
-  );
-}
-
-function Forecast({ water, lap }: { water: number[]; lap: number }) {
-  return (
-    <section className="forecast">
-      <h2>Track water <span>{weather(water[lap])} · {water[lap]}%</span></h2>
-      <ol>
-        {water.map((w,i) => (
-          <li key={i} aria-label={`Lap ${i+1}, ${weather(w)}, ${w}% water`} aria-current={i === lap ? "step" : undefined}>
-            L{i+1}<WeatherIcon water={w} /><b>{w}%</b>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-function LapChart({ history }: { history: Timing[][] }) {
-  const laps = history.slice(1);
-  const you = laps.map(field => field[0].last);
-  const rival = laps.map(field => Math.min(...field.slice(1).map(car => car.last)));
-  const min = Math.min(...you, ...rival), max = Math.max(...you, ...rival);
-  const points = (series: number[]) => series.map((time,i) =>
-    [5 + i * 290 / Math.max(1,laps.length-1), 4 + (time-min) * 49 / Math.max(1,max-min)]
-  );
-  return (
-    <section className="splits">
-      <h2>Lap times <span>You <i /> Fastest rival</span></h2>
-      {laps.length ? (
-        <svg viewBox="0 0 300 58" role="img" aria-label={`Lap times in seconds. You ${you.join(", ")}. Fastest rival ${rival.join(", ")}.`}>
-          <path d="M0 5h300M0 29h300M0 53h300" stroke="#ffffff24" />
-          {[rival, you].map((times,i) => (
-            <g key={i} color={i ? "#ffd25b" : "#80d9ff"}>
-              <polyline points={points(times).join(" ")} fill="none" stroke="currentColor" strokeWidth="2" />
-              {points(times).map(([x,y],j) => <circle key={j} fill="currentColor" cx={x} cy={y} r="3" />)}
-            </g>
-          ))}
-        </svg>
-      ) : <p>Complete a lap to compare your times with the field.</p>}
-    </section>
-  );
-}
-
-function advice(round: number, lap: number, next: Timing, stop: boolean) {
-  const { water } = rounds[round];
-  const { min, max, wear } = compounds[next.tire];
-  if (water[lap] > max || water[lap] < min) return `${next.tire} tires lose grip in these conditions. Check the water range.`;
-  if (!next.life) return "This pace wears the tires out before the line. Slow down or fit a new set.";
-  if (lap === water.length - 1) return "Final lap. Use your remaining grip to chase the fastest time.";
-  if (water[lap+1] < min || water[lap+1] > max) return "Conditions change next lap. Plan your stop before the weather turns.";
-  if (next.life < wear) return "You’ll be low on grip next lap. Save the tires or plan a stop.";
-  if (stop) return `Fresh ${next.tire} tires. This estimate includes ${rounds[round].pit} seconds in the pits.`;
-  if (!lap) return round ? rounds[round].tip : "Soft tires are quick. Hard tires last twice as long. A stop costs 7 seconds.";
-  return `At race pace, expect about ${Math.floor(next.life / wear)} more full lap${next.life < wear*2 ? "" : "s"} before the tires wear out.`;
-}
+import { chime, type useSound } from "../sound";
+import { rules as simulator,type Revision } from "../rules";
+import type { GameHost } from "../host";
+import { compounds, paces, ranking, rounds, suggested, suited, tires, weather,
+  type Call, type Pace, type Tire, type Timing } from "./strategy";
+import Track, { type Phase } from "./Track";
+import TimingSheet, { deltaText, WeatherIcon } from "./Timing";
 
 type Props = {
   track: Circuit;
   calls: Call[];
+  host?: GameHost;
+  rules: Revision;
   replay: boolean;
   notice: string;
+  sound: ReturnType<typeof useSound>;
   commit: (call: Call) => void;
   exit: () => void;
 };
 
-export default function RaceControl({ track, calls, replay, notice, commit, exit }: Props) {
-  const { index } = track;
-  const { water, pit } = rounds[index];
-  const [cursor, setCursor] = useState(0);
-  const [moving, setMoving] = useState(() => replay && !matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const [choice, setChoice] = useState<Call>({
-    tire: calls.length ? "Stay out" : water[0] > 20 ? "Inter" : "Hard",
-    pace: calls.at(-1)?.pace ?? "Race",
-  });
+function gap(car: Timing) {
+  return car.ahead < 0 ? "Clear track" :
+    `${car.gap.toFixed(1)}s behind ${drivers[car.ahead].name}${car.gap<1.8 ? " · Traffic" : ""}`;
+}
+
+function Forecast({ water,lap }: { water: number[]; lap: number }) {
+  const change = water.findIndex((w,i)=>i>lap && weather(w)!==weather(water[lap]));
+  return (
+    <div className="conditions">
+      <WeatherIcon water={water[lap]} />
+      <strong>{weather(water[lap])}</strong>
+      <span>{change<0 ? lap === water.length-1 ? "Final lap" : "Holding steady" : `${weather(water[change])} · L${change+1}`}</span>
+    </div>
+  );
+}
+
+export default function RaceControl({ track,calls,replay,notice,sound,commit,exit,host,rules }: Props) {
+  const {simulate,stints,nextLap}=simulator(rules);
+  const Surface=host?"section":"main";
+  const { index } = track, { water,pit } = rounds[index];
+  const [cursor,setCursor] = useState(0);
+  const [moving,setMoving] = useState(() => replay && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [selecting,setSelecting] = useState(!calls.length);
+  const [tire,setTire] = useState<Tire>(()=>suggested(water,calls.length));
+  const [pace,setPace] = useState<Pace>(calls.at(-1)?.pace ?? "Race");
+  const [live,setLive] = useState<{ rank:number; phase:Phase }>({ rank:4,phase:"racing" });
+  const [decision,setDecision] = useState<Call | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const controls = useRef<HTMLElement>(null);
+  const [timing,setTiming] = useState(false);
   const count = replay ? cursor : calls.length;
-  const lap = Math.min(count,water.length - 1);
-  const history = useMemo(() => simulate(index,calls), [index,calls]);
-  const field = history[count];
-  const player = field[0];
-  const board = ranking(field);
-  const projected = runLap(index,lap,player,choice);
-  const options: Call["tire"][] = count ? ["Stay out", ...tires] : tires;
-  const stop = count > 0 && choice.tire !== "Stay out";
-  const target = useMemo(() => {
-    if (replay) return history[count+1];
-    if (moving) return simulate(index,[...calls,choice])[count+1];
-  }, [calls, choice, count, history, index, moving, replay]);
+  const atEnd = count === water.length;
+  const lap = Math.min(count,water.length-1);
+  const history = useMemo(()=>simulate(index,calls),[index,calls,simulate]);
+  const field = history[count], player = field[0];
+  const rank = ranking(field).indexOf(player)+1;
+  const stops = useMemo(()=>stints(index,calls.slice(0,count),history),[index,calls,count,history,stints]);
+  const stint = stops.at(-1);
+  const box = useMemo(()=>nextLap(index,lap,field,{ tire,pace }),[index,lap,field,tire,pace,nextLap]);
+  const stay = useMemo(()=>nextLap(index,lap,field,{ tire:"Stay out",pace }),[index,lap,field,pace,nextLap]);
+  const projected = box[0];
+  const next = replay ? history[count+1] : decision ? decision.tire==="Stay out" ? stay : box : undefined;
+  const badGrip = !suited(player.tire,water[lap]) || !stay[0].life;
+  const fresh = count===0;
+  const preview = !fresh && !decision && !replay;
+  const call = replay ? calls[lap] : decision;
 
   useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-    window.scrollTo({ top: 0, behavior: "instant" });
-  }, []);
+    if (replay && controls.current?.contains(document.activeElement)) return;
+    heading.current?.focus({ preventScroll:true });
+    window.scrollTo({top:0,behavior:"instant"});
+  },[count,replay]);
+
+  useEffect(() => {
+    if (selecting && count && !replay) {
+      controls.current?.querySelector<HTMLInputElement>(".rubber :checked")?.focus({ preventScroll:true });
+    }
+  },[selecting,count,replay]);
+
+  function run(tire: Call["tire"]) {
+    setDecision({tire,pace});
+    setLive({rank,phase:"racing"});
+    setMoving(true);
+    chime(sound.audio,[440]);
+  }
 
   function completeLap() {
     if (replay) {
       setCursor(count+1);
-      if (count+1 === calls.length || matchMedia("(prefers-reduced-motion: reduce)").matches) setMoving(false);
-    } else {
-      commit(choice);
-      setChoice({ ...choice, tire: "Stay out" });
+      if (count+1===calls.length || matchMedia("(prefers-reduced-motion: reduce)").matches) setMoving(false);
+    } else if (decision) {
+      commit(decision);
+      setTire(suggested(water,count+1));
+      setDecision(null);
+      setSelecting(false);
       setMoving(false);
+      chime(sound.audio,count+1===water.length ? [523,659,784,1047] : [659,880]);
     }
   }
 
-  function review() {
-    const atEnd = cursor === calls.length;
-    const call = calls[lap];
+  function split(rank: number, phase: Phase) {
+    setLive({ rank,phase });
+    if (phase==="exit") chime(sound.audio,[554,740]);
+  }
+
+  function running() {
+    const stop = next?.[0];
+    const action = live.phase==="service" ? `Fitting ${stop?.tire}` : live.phase==="pit" ? "In pit lane" :
+      live.phase==="exit" ? `Rejoined P${stop?.rejoin}` : live.phase==="warming"&&rules!=="original" ? "Warming tires" :
+      call?.pace==="Push" ? "Pushing" : call?.pace==="Save" ? "Saving tires" : "Racing";
     return (
-      <div className="film">
-        <h2>{atEnd ? "Chequered flag" : `Replay · Lap ${lap+1}`}</h2>
-        <p>{call.tire === "Stay out" ? `Stayed out on ${player.tire}` : `${lap ? "Pitted for" : "Started on"} ${call.tire}`} · {call.pace} pace</p>
-        <label>Completed laps · {cursor}/{calls.length}
-          <input type="range" min="0" max={calls.length} value={cursor}
-            onChange={e => { setMoving(false); setCursor(+e.target.value); }} />
-        </label>
-        <div className="actions">
-          <button className="go" onClick={() => {
-            if (atEnd) setCursor(0);
-            setMoving(!moving);
-          }}>{moving ? "Pause replay" : atEnd ? "Play again" : "Play replay"}</button>
-          <button className="quiet" onClick={exit}>End replay</button>
-        </div>
+      <div className="running">
+        <span className="kicker">{moving ? "Live" : "Paused"} · Lap {lap+1}</span>
+        <h2>{action}</h2>
+        <p>{stop && (live.phase==="exit" ? gap(stop) :
+          live.phase==="warming" && stop.traffic ? `Traffic +${stop.traffic.toFixed(1)}s` :
+          live.phase==="pit" || live.phase==="service" ? `Pit loss +${pit}s` : `${stop.tire} · ${weather(water[lap])}`)}</p>
       </div>
     );
   }
 
   return (
-    <main className="game pit-wall">
+    <Surface className="game pit-wall">
       <header>
-        <ExploreLink className="back" href="/explore">Explore</ExploreLink>
-        <span>Pit Wall <b>·</b> {replay ? "Replay" : `Round ${index+1} / 3`}</span>
-        <button className="quiet" onClick={exit}>{replay ? "Results" : "Briefing"}</button>
+        {host?<button className="back" onClick={host.leave}>Return to city</button>:<ExploreLink className="back" href="/explore">Explore</ExploreLink>}
+        <div>{sound.button}<button className="quiet" onClick={exit}>{replay ? "Results" : "Briefing"}</button></div>
       </header>
       <div className="desk">
-        <div className="meeting">
-          <h1 tabIndex={-1} ref={heading}>{track.name}</h1>
-          <strong>Lap {lap+1} <span>/ {water.length}</span></strong>
-        </div>
-        <div className="broadcast">
-          <div className="live-feed">
-            <Track track={track} water={water[lap]} field={field} target={target} replay={replay} moving={moving} onFinish={completeLap} />
-            <ol className="tower" aria-label="Running order and gaps to leader">
-              {board.map(({ id, total, tire, stops },rank) => (
-                <li key={id} className={id ? "" : "own-car"}>
-                  <b>{rank+1}</b><i style={{ background: drivers[id].color }} />{drivers[id].name}
-                  <span>{rank ? `+${(total-board[0].total).toFixed(2)}` : count ? "Lead" : "Pole"}</span>
-                  <small>{count ? `${tire} · ${stops} ${stops === 1 ? "stop" : "stops"}` : `Grid · P${rank+1}`}</small>
-                </li>
-              ))}
-            </ol>
+        <section className="broadcast" aria-label="Live race">
+          <div className="meeting">
+            <div>
+              <span className="kicker">Pit Wall · {replay ? "Replay" : `Round 0${index+1}`}</span>
+              <h1 tabIndex={-1} ref={heading}>{track.name}</h1>
+            </div>
+            <TimingSheet classic={rules==="original"} history={history.slice(0,count+1)} water={water} stops={stops} open={timing} onToggle={setTiming} />
           </div>
-          <dl className="readout" aria-live="polite" aria-atomic="true">
-            <div><dt>Position</dt><dd>P{board.indexOf(player)+1}</dd></div>
-            <div><dt>Last lap</dt><dd>{count ? `${player.last.toFixed(2)}s` : "Grid"}</dd></div>
-            <div><dt>{count ? player.tire : "Tire"} life</dt><dd>{Math.round(player.life)}%</dd></div>
-            <div><dt>Pit stops</dt><dd>{player.stops}</dd></div>
-          </dl>
-          <LapChart history={history.slice(0,count+1)} />
-        </div>
-        <div className="calls">
+          <div className="map-stage">
+            <Track track={track} water={water[lap]} field={field} target={next}
+              preview={preview ? projected.rejoin : undefined} replay={replay} moving={moving && !timing}
+              onFinish={completeLap} onSplit={split} />
+          </div>
+          <div className="ticker" aria-live="polite" aria-atomic="true">
+            <b>P{moving || decision ? live.rank : rank}</b>
+            <span>Lap {lap+1} / {water.length}</span>
+            <span>{(moving || decision) && next ? next[0].tire : fresh ? "Grid" :
+              player.pitLoss ? `Rejoined P${player.rejoin}` : `Last ${player.last.toFixed(1)}s`}</span>
+            {stint && !moving && !decision && <span className="payoff" data-gain={stint.gain>0}>{deltaText(stint.gain)} <small>vs staying out</small></span>}
+          </div>
+        </section>
+        <section ref={controls} className="calls" aria-label="Strategy">
           <Forecast water={water} lap={lap} />
-          {replay ? review() : (
-            <>
-              <fieldset disabled={moving}>
-                <legend>{count ? "Pit call" : "Starting tires"} <span>{count ? `Stop +${pit}s` : "First set free"}</span></legend>
-                <div className="rubber">
-                  {options.map(tire => (
-                    <label key={tire}>
-                      <input type="radio" name="tire" value={tire} checked={choice.tire === tire}
-                        onChange={() => setChoice({ ...choice,tire })} />
-                      {tire === "Stay out" ? <i className="keep">→</i> : <i style={{ borderColor: compounds[tire].color }} />}
-                      {tire}
-                      <small>{tire === "Stay out" ? player.tire : `${compounds[tire].min}–${compounds[tire].max}%`}</small>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset disabled={moving}>
-                <legend>Pace <span>{count ? `On ${player.tire} · ${Math.round(player.life)}%` : "Save tires or push"}</span></legend>
-                <div>
-                  {(Object.keys(paces) as Pace[]).map(pace => (
-                    <label key={pace}>
-                      <input type="radio" name="pace" value={pace} checked={choice.pace === pace}
-                        onChange={() => setChoice({ ...choice,pace })} />
-                      {pace}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <div className="prediction">
-                <p>Lap estimate <b>{projected.last.toFixed(2)}s</b> · Tire life <b>{Math.round(projected.life)}%</b></p>
-                <p>{advice(index,lap,projected,stop)}</p>
-              </div>
-              <button className="go" onClick={moving ? completeLap : () => setMoving(true)}>
-                {moving ? "Skip animation" : `${stop ? "Pit & run" : "Run"} lap ${lap+1}`}
+          {replay ? (
+            <div className="film">
+              {moving ? running() : <h2>{atEnd ? "Chequered flag" : `Replay · Lap ${lap+1}`}</h2>}
+              <label>Laps complete · {cursor}/{calls.length}
+                <input type="range" min="0" max={calls.length} value={cursor}
+                  onChange={e=>{ setMoving(false); setCursor(+e.target.value); }} />
+              </label>
+              <button className="go" onClick={()=>{ if (atEnd) setCursor(0); setMoving(!moving); }}>
+                {moving ? "Pause replay" : atEnd ? "Play again" : "Play replay"}
               </button>
+            </div>
+          ) : decision ? (
+            <>
+              {running()}
+              <div className="actions">
+                <button className="quiet" onClick={()=>setMoving(!moving)}>{moving ? "Pause" : "Resume"}</button>
+                <button className="quiet" onClick={completeLap}>Skip lap</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2>{fresh ? "Starting tires" : selecting ? "Choose tires" : "Pit this lap?"}</h2>
+              {selecting ? (
+                <fieldset className="rubber">
+                  <legend className="sr-only">Tires</legend>
+                  {tires.map(type => (
+                    <label key={type}>
+                      <input type="radio" name="tire" value={type} checked={tire===type} onChange={()=>setTire(type)} />
+                      <i style={{borderColor:compounds[type].color}} />
+                      {type}<small>{compounds[type].label}</small>
+                    </label>
+                  ))}
+                </fieldset>
+              ) : (
+                <div className="condition">
+                  <div><i style={{borderColor:compounds[player.tire].color}}/>{player.tire} · {Math.round(player.life)}% left</div>
+                  <div className="wear"><i style={{width:player.life+"%",background:compounds[player.tire].color}} /></div>
+                </div>
+              )}
+              <fieldset className="pace">
+                <legend className="sr-only">Pace</legend>
+                {(Object.keys(paces) as Pace[]).map(p=>(
+                  <label key={p}><input type="radio" name="pace" value={p} checked={pace===p} onChange={()=>setPace(p)} />{p}</label>
+                ))}
+              </fieldset>
+              <p className="cue" role="status">
+                {!suited(selecting?tire:player.tire,water[lap]) ? "Low grip in these conditions" :
+                  !(selecting ? projected : stay[0]).life ? "Tires won’t last this lap" :
+                  `${Math.round((selecting ? projected : stay[0]).life)}% left after lap ${lap+1}`}
+              </p>
+              {!fresh && <div className="prediction" aria-live="polite">
+                <strong>{selecting ? "Rejoin" : "Pit now →"} P{projected.rejoin}</strong><span>+{pit}s</span>
+                <small>{gap(projected)}</small>
+              </div>}
+              <div className="decide">
+                {selecting ? (
+                  <>
+                    <button className="go" onClick={()=>run(tire)}>{fresh ? "Run lap 1" : `Pit for ${tire}`}<i className="arrow" aria-hidden="true" /></button>
+                    {!fresh && <button className="quiet" onClick={()=>setSelecting(false)}>Back</button>}
+                  </>
+                ) : (
+                  <>
+                    <button className={badGrip?"quiet":"go"} onClick={()=>run("Stay out")}>Stay out</button>
+                    <button className={badGrip?"go":"quiet"} onClick={()=>setSelecting(true)}>Pit this lap</button>
+                  </>
+                )}
+              </div>
             </>
           )}
           {notice && <p className="notice">{notice}</p>}
-        </div>
+        </section>
       </div>
-    </main>
+    </Surface>
   );
 }

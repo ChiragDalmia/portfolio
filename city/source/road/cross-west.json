@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "kind": "road",
+  "prefab": "avenue",
+  "id": "cross-west",
+  "name": "Grandstand Avenue",
+  "x": -999,
+  "z": 166,
+  "points": [
+    [
+      -999,
+      166
+    ],
+    [
+      -831,
+      166
+    ],
+    [
+      -704,
+      166
+    ],
+    [
+      -627,
+      166
+    ],
+    [
+      -465,
+      166
+    ]
+  ],
+  "width": 13,
+  "speed": 18
+}

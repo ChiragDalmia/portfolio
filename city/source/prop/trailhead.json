@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "arch",
+  "id": "trailhead",
+  "name": "Snow trail",
+  "x": -154,
+  "z": -478,
+  "yaw": 180,
+  "handler": "depot"
+}

@@ -1,10 +1,18 @@
 "use client";
 
 import { useActionState } from "react";
-import { deleteComment } from "@/lib/comment-actions";
+import { deleteComment,type CommentActionState } from "@/lib/comment-actions";
 
 export default function DeleteComment({ commentId }: { commentId: string }) {
-  const [state, action, pending] = useActionState(deleteComment, {});
+  const [state, action, pending] = useActionState(async(previous:CommentActionState,data:FormData)=>{
+    try{
+      const result=await deleteComment(previous,data);
+      if(result.success)window.dispatchEvent(new Event("guestlog:refresh"));
+      return result;
+    }catch{
+      return {error:"Couldn’t confirm deletion. Refresh and check this message."};
+    }
+  }, {});
   return (
     <form
       action={action}

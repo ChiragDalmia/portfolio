@@ -1,8 +1,11 @@
 import {
-  CanvasTexture, DoubleSide, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace,
+  BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMaterial,
+  PlaneGeometry, RepeatWrapping, SRGBColorSpace,
   type Material, type Scene,
 } from "three";
+import type { GameHost } from "../host";
 import type { Circuit } from "../circuit";
+import type { Race } from "./drive";
 import { Batch, gold, ink, ivory, red, type Point } from "./models";
 
 type Mark = Circuit["samples"][number];
@@ -17,10 +20,64 @@ function ribbon(batch: Batch, a: Mark, b: Mark, color: string, l: number, r: num
   batch.quad(color, position(a,l,h), position(a,r,top), position(b,r,top), position(b,l,h));
 }
 
-function roadway(track: Circuit, flat: Batch) {
+// A single tiled surface. Rubber follows the racing line, with baked shadows
+// from the bridge cables and pools of light under the harbour lamps.
+function asphalt(track: Circuit, line: Race["line"]) {
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 512;
+  const ctx = tile.getContext("2d")!;
+  const pixels = ctx.createImageData(512,512);
+  let seed = 83;
+  for (let i=0; i<pixels.data.length; i+=4) {
+    seed = seed*16807 % 2147483647;
+    const grey = 216 + seed%40;
+    pixels.data.set([grey,grey,grey,255],i);
+  }
+  ctx.putImageData(pixels,0,0);
+  const edge = ctx.createLinearGradient(0,0,512,0);
+  for (const stop of [0,.12,.88,1]) edge.addColorStop(stop,stop===0 || stop===1 ? "#11122950" : "#16183000");
+  ctx.fillStyle = edge;
+  ctx.fillRect(0,0,512,512);
+  for (let i=0; i<90; i++) {
+    ctx.fillStyle = i%3 ? "#14162811" : "#ffffff45";
+    ctx.fillRect(i*143%511,i*87%512,1+i%3,3+i*7%48);
+  }
+  const map = new CanvasTexture(tile);
+  map.wrapT = RepeatWrapping;
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  const geo = new BufferGeometry();
+  const pos: number[] = [], uv: number[] = [], colors: number[] = [], indices: number[] = [];
+  const base = new Color(["#626b7e","#74636b","#454975"][track.index]);
+  const n = track.samples.length;
+  for (let i=0; i<=n; i++) {
+    const p = track.samples[i%n], s = i*track.step;
+    const { lane, speed } = line(s);
+    for (let j=0; j<=8; j++) {
+      const x = j*2-8;
+      const rubber = Math.exp(-((x-lane)**2)/6) * (1-speed/85);
+      const light = track.index === 2 ? .79+.22*Math.cos(i*Math.PI/8) :
+        !track.index && Math.min(i,n-i)<45 ? (i%9 < 2 ? .82 : 1) : 1;
+      const shade = light - rubber*.36;
+      pos.push(...position(p,x));
+      uv.push(j/8,i/n*Math.round(track.length/16));
+      colors.push(base.r*shade,base.g*shade,base.b*shade);
+      if (i<n && j<8) {
+        const k = i*9+j;
+        indices.push(k,k+1,k+9,k+1,k+10,k+9);
+      }
+    }
+  }
+  geo.setIndex(indices);
+  geo.setAttribute("position",new Float32BufferAttribute(pos,3));
+  geo.setAttribute("uv",new Float32BufferAttribute(uv,2));
+  geo.setAttribute("color",new Float32BufferAttribute(colors,3));
+  return new Mesh(geo,new MeshBasicMaterial({ map,vertexColors:true,side:DoubleSide }));
+}
+
+function roadway(track: Circuit, flat: Batch, line: Race["line"]) {
   const { index, samples } = track;
   const night = index === 2;
-  const base = ["#566176", "#705e66", "#333859"][index];
   const edge = ["#e4b66e", "#c28e46", "#464865"][index];
   const paint = [red, "#ec672b", "#25d9dc"][index];
   const grass = ["#99c744", "#dc993b", "#334471"][index];
@@ -28,7 +85,7 @@ function roadway(track: Circuit, flat: Batch) {
     const a = samples[i], b = samples[(i+1) % samples.length];
     const bridge = !index && (i < 56 || i > samples.length - 56);
     const odd = i % 4 < 2;
-    ribbon(flat, a, b, base, -8, 8, 0);
+    const s = i*track.step, path = line(s);
     for (const k of [-1, 1]) {
       const outside = k*a.bend < -.012;
       ribbon(flat, a,b,white,7.68*k,7.89*k,.022);
@@ -43,11 +100,12 @@ function roadway(track: Circuit, flat: Batch) {
       const far = bridge ? 11 : 18;
       ribbon(flat, a,b,bridge ? ink : grass,10.55*k,far*k,-.05,-.5);
       ribbon(flat, a,b,index === 1 ? "#95482c" : "#637186",far*k,far*k,-.5,-24);
-      if (i%5 < 2 && Math.abs(a.bend)<.01) ribbon(flat, a,b,ivory,k*4.65,k*4.77,.019);
-      if (i%17 < 9 && outside) ribbon(flat, a,b,night ? "#232e4a" : "#484655",k*4.3,k*4.56,.024);
-      if (i%13 < 6) {
-        const x = k*(1.25 + ((i/13)|0)%5);
-        ribbon(flat,a,b,["#5c667a","#76636c","#383d60"][index],x,x+.08,.013);
+      if (i%5 < 2 && Math.abs(a.bend)<.006) ribbon(flat, a,b,ivory,k*4.65,k*4.77,.019);
+      if (path.speed - line(s+15).speed > 6) {
+        const x = path.lane + k*.96, y = line(s+track.step).lane + k*.96;
+        flat.quad(night ? "#222b4a" : "#43475a",position(a,x,.017),position(a,x+.22,.017),
+          position(b,y+.22,.017),position(b,y,.017));
+        if (i%3 === 0) ribbon(flat,a,b,gold,k*7.19,k*7.62,.023);
       }
       if (outside && i%7 === 0) {
         const face = (s: number, h: number, offset = 0): Point => [
@@ -180,17 +238,47 @@ function mountain(batch: Batch, x: number, z: number, h: number, snow: boolean, 
   }
 }
 
-function landscape(track: Circuit, batch: Batch, flat: Batch) {
+function neighbourhood(track:Circuit,batch:Batch,flat:Batch,host:GameHost){
+  const r=host.roads.find(road=>road.circuit===track.index)!;
+  const x0=r.points[0][0]-track.samples[0].x,z0=r.points[0][1]-track.samples[0].z,h=r.height??0;
+  const sky=track.index===2;
+  const rand=()=>.3;
+  const corner=(x:number,z:number):Point=>{
+    const y=host.terrain(x+x0,z+z0);
+    return [x,Math.max(0,y)-h-1.7,z];
+  };
+  const tint=sky?"#4e586c":track.index===1?"#b78460":"#85ab82";
+  for(let x=-600;x<600;x+=20)for(let z=-480;z<720;z+=20){
+    const wet=host.terrain(x+x0+10,z+z0+10)<0;
+    const paint=wet?(sky?"#22385e":"#319ec2"):tint;
+    flat.quad(paint,corner(x,z),corner(x+20,z),corner(x+20,z+20),corner(x,z+20));
+  }
+  for(const [x,z,w,d,height,color] of host.skyline){
+    const dx=x-x0,dz=z-z0;
+    if(Math.abs(dx)>545||Math.abs(dz-112)>480||track.samples.some(p=>(p.x-dx)**2+(p.z-dz)**2<(23+Math.max(w,d)*.6)**2))continue;
+    const base=host.terrain(x,z)-h;
+    batch.shape("box",sky?"#393759":color,[dx,base+height*.5-2,dz],[w,height+4,d]);
+    flat.shape("box",sky?"#9e72b6":"#c2ccde",[dx,base+height,dz],[w+1,.86,d+1]);
+    if(sky&&height>18)for(let y=5;y<height;y+=7)flat.shape("box","#e5ac77",[dx,base+y,dz],[w+.3,1.37,d+.3]);
+  }
+  if(track.index===1)for(let k=0;k<13;k++){
+    const x=-270+45*k;
+    if(host.terrain(x0+x,z0-191)>32)mountain(batch,x,-197,90+31*Math.cos(k*3),true,rand);
+  }
+}
+function landscape(track: Circuit, batch: Batch, flat: Batch,host?:GameHost) {
   const night = track.index === 2, autumn = track.index === 1;
   let seed = 131 + track.index;
   const rand = () => ((seed = seed * 16807 % 2147483647) / 2147483647);
   const horizon = ["#3ba5c9", "#905436", "#255382"][track.index];
-  flat.shape("box", horizon, [0,-22,100], [2000,1,2000]);
+  if(host)neighbourhood(track,batch,flat,host);
+  else flat.shape("box", horizon, [0,-22,100], [2000,1,2000]);
   for (let i = 0; i < 52; i++) {
     const angle = i * tau / 52;
     const x = Math.cos(angle)*425, z = 108+Math.sin(angle)*320;
     const h = 44 + rand() * (autumn ? 139 : 60);
-    if (!night) mountain(batch,x,z,h,autumn,rand);
+    if(host){/* The world owns the skyline. Only the moving cloud layer is shared. */}
+    else if (!night) mountain(batch,x,z,h,autumn,rand);
     else if (i % 3 === 0) tower(batch,flat,x,z,80+rand()*60,true,rand);
     if (i%2) continue;
     const y = 64 + rand()*98;
@@ -251,10 +339,10 @@ function landscape(track: Circuit, batch: Batch, flat: Batch) {
   }
 }
 
-export function makeScenery(scene: Scene, track: Circuit, paint: Material, unlit: Material) {
+export function makeScenery(scene: Scene, track: Circuit, paint: Material, unlit: Material, line: Race["line"],host?:GameHost) {
   const batch = new Batch(), flat = new Batch();
-  roadway(track,flat);
-  landscape(track,batch,flat);
+  roadway(track,flat,line);
+  landscape(track,batch,flat,host);
   gantry(scene,track,batch);
-  scene.add(batch.mesh(paint),flat.mesh(unlit));
+  scene.add(asphalt(track,line),batch.mesh(paint),flat.mesh(unlit));
 }

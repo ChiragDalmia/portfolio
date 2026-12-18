@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "kind": "npc",
+  "id": "asha",
+  "name": "Asha",
+  "x": -652,
+  "z": 529,
+  "prefab": "resident",
+  "color": "#cb7448",
+  "opening": "My kayak drifted into the shipping lane. Can you take the little launch and lead me back in?",
+  "branch": "Where’s the safe channel?",
+  "reply": "Turn at the orange float and keep the island on your right.",
+  "ending": "Sheltered water again! I’ll wait for the next group on shore.",
+  "after": "I teach new paddlers your route past the warning float.",
+  "steps": [
+    {
+      "verb": "board",
+      "target": "ride-launch",
+      "text": "Borrow the safety launch.",
+      "vehicle": "launch"
+    },
+    {
+      "verb": "drive",
+      "target": "rescue-buoy",
+      "text": "Pass the orange float ahead of the kayak.",
+      "vehicle": "launch"
+    },
+    {
+      "verb": "follow",
+      "target": "escort-buoy",
+      "text": "Stay by the green buoy until the paddler catches up.",
+      "vehicle": "launch",
+      "values": [
+        3
+      ]
+    },
+    {
+      "verb": "dock",
+      "target": "dock-isles",
+      "text": "Return to the island pier.",
+      "vehicle": "launch"
+    }
+  ],
+  "vehicle": "launch",
+  "reward": "paddle-badge"
+}

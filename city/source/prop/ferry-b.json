@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "buoy",
+  "id": "ferry-b",
+  "name": "Quay channel mark",
+  "x": -241,
+  "z": 522,
+  "color": "#f76727"
+}

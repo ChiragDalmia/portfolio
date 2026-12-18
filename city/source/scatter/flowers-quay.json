@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "scatter",
+  "id": "flowers-quay",
+  "prefab": "flowers",
+  "x": -68,
+  "z": 329,
+  "radius": 211,
+  "count": 128,
+  "seed": 972
+}

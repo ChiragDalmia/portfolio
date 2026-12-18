@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "lookout",
+  "id": "view-exchange",
+  "name": "Ticker tape",
+  "x": 584,
+  "z": 54,
+  "handler": "photo",
+  "tags": [
+    "postcard"
+  ],
+  "yaw": 137,
+  "hint": "Frame the lit windows of the DataFlow tower."
+}

@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "kind": "npc",
+  "id": "omar",
+  "name": "Omar",
+  "x": -39,
+  "z": 308,
+  "prefab": "resident",
+  "color": "#2e9484",
+  "opening": "Someone left a backpack on the 510. The tag says lending desk, lecture hall, north entrance. Which stop?",
+  "branch": "Any other clues?",
+  "reply": "There’s a little blue S on the zipper and a campus guide in the pocket.",
+  "ending": "A student just claimed it at the campus office. Nice detective work!",
+  "after": "The lost property shelf is empty for once.",
+  "steps": [
+    {
+      "verb": "pickup",
+      "target": "stop-quay",
+      "text": "Collect the backpack from the platform."
+    },
+    {
+      "verb": "choose",
+      "target": "stop-quay",
+      "text": "Choose the matching stop.",
+      "options": [
+        "Night Market",
+        "Sheridan Commons",
+        "Gullwing Bay"
+      ],
+      "answer": 1,
+      "hint": "Follow the campus clue."
+    },
+    {
+      "verb": "deliver",
+      "target": "stop-commons",
+      "text": "Leave the backpack at the campus shelter."
+    }
+  ],
+  "reward": "campus-tag"
+}

@@ -1,0 +1,28 @@
+.p-world .p-machines {
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));row-gap:82px;position:relative;
+  padding:14px 2px;background:repeating-linear-gradient(45deg,#2a2853 0 12px,#24244b 12px 24px);
+  border-block:4px solid #8475ab;border-radius:15px;
+}
+.p-world .p-machines button{
+  background:linear-gradient(100deg,#212143 65%,#4c4477);color:var(--paint);
+  box-shadow:inset -4px -4px #0a102b, inset 2px 0 var(--paint);display:flex;flex-direction:column;
+  border-radius:5px;gap:4px;padding:0 3px 4px;justify-content:flex-start;min-width:0;margin:0 2px;
+}
+.p-machines button b{width:100%;background:var(--paint);color:#14162d;font-weight:900;font-size:13px;box-shadow:0 2px 12px color-mix(in srgb,var(--paint),transparent 74%);border-radius:2px}
+.p-machines button svg{width:93%;aspect-ratio:1;background:#0d1027;max-height:60px;border:2px inset #3f4060;border-radius:7px}
+.p-machines button i{display:block;width:92%;border-top:3px solid var(--paint);border-bottom:5px solid #0e1332;font-size:12px}
+.p-machines button[aria-pressed=true]{outline:3px solid #fff;z-index:1;box-shadow:0 0 22px var(--paint)}
+.p-runner{position:absolute;translate:-50% -50%;width:32px;pointer-events:none;filter:drop-shadow(0 4px 0 #121330)}
+.p-interface:not([data-reduce=true]) .p-runner{transition:top .19s,left .19s}
+.p-elevator{display:grid;grid-template-columns:48px 1fr 48px;gap:8px}
+.p-elevator>button:not(.p-main){font-size:1.55em;padding:0}
+.p-cabinet h3{font-style:italic;font-size:1.6em}
+.p-cabinet .p-board{background:#10192f;color:#fdf4cf;padding:16px 12px;border:2px solid #405582;border-radius:14px}
+.p-cabinet .p-board svg{display:block;width:100%;max-height:235px}
+.p-cabinet .p-board text{font:bold 15px system-ui;fill:#ffefc5}
+.p-cabinet .p-board p{font-variant-numeric:tabular-nums;text-align:center}
+.p-world .p-cabinet button[data-lit=true]{background:#ffdc66;color:#121c35;box-shadow:0 0 24px #f8c35b77}
+.p-cabinet .p-blocks{width:min(300px,100%);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:auto}
+.p-world .p-blocks button{font-size:1.25em;aspect-ratio:1;padding:0;border-radius:9px}
+.p-blocks button:disabled{opacity:.72}
+@media(prefers-reduced-motion:reduce){.p-world .p-arcade .p-runner{transition:none}}

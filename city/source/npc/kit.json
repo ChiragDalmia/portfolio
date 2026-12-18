@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "kind": "npc",
+  "id": "kit",
+  "name": "Kit",
+  "x": 198,
+  "z": 316,
+  "prefab": "rival",
+  "color": "#f2ac3b",
+  "opening": "I’ve got a soundcheck in five and no dance partner. Will you mirror my steps?",
+  "branch": "Do I need a camera?",
+  "reply": "Just the arrow buttons. Follow the beat at your own pace.",
+  "ending": "Perfect finish! You’re on the list for the evening show.",
+  "after": "The stage crew are still doing our last step.",
+  "steps": [
+    {
+      "verb": "wave",
+      "target": "kit",
+      "text": "Wave to start the rehearsal."
+    },
+    {
+      "verb": "launch",
+      "target": "canudance",
+      "text": "Mirror Kit’s steps at the dance stage."
+    }
+  ],
+  "reward": "stage-shoes"
+}

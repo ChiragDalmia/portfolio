@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "id": "lens-blue",
+  "name": "Blue lens",
+  "x": -243,
+  "z": -467,
+  "prefab": "marker",
+  "color": "#37b2d4"
+}

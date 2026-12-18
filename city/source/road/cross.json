@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "kind": "road",
+  "prefab": "avenue",
+  "id": "cross",
+  "name": "Race Road",
+  "x": -465,
+  "z": 166,
+  "points": [
+    [
+      -465,
+      166
+    ],
+    [
+      -407,
+      166
+    ],
+    [
+      -304,
+      166
+    ]
+  ],
+  "width": 13,
+  "speed": 18,
+  "hours": [
+    16,
+    19
+  ],
+  "brief": "Race Road resurfacing · use the paddock diversion. The 510 is running."
+}

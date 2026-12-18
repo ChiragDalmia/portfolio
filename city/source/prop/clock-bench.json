@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "bench",
+  "id": "clock-bench",
+  "name": "Clock bench",
+  "x": 63,
+  "z": 188,
+  "yaw": 0,
+  "handler": "rest"
+}

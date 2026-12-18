@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "kind": "road",
+  "prefab": "course",
+  "id": "track-harbour",
+  "name": "Lantern Harbour",
+  "x": 710,
+  "z": 348,
+  "circuit": 2,
+  "width": 16,
+  "speed": 32,
+  "height": 6,
+  "layer": 1
+}

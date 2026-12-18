@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "building",
+  "prefab": "visitor",
+  "id": "visitor",
+  "name": "Visitor centre",
+  "x": 114,
+  "z": 211,
+  "yaw": 180,
+  "handler": "visitor"
+}

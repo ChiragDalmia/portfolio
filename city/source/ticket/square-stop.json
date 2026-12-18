@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "square-stop",
+  "name": "Civic brass",
+  "x": 129,
+  "z": 164,
+  "tags": [
+    "stop"
+  ],
+  "hint": "Check the corner beside Civic clock station."
+}

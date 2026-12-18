@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "kind": "building",
+  "id": "door-wkt",
+  "prefab": "studio",
+  "x": -35,
+  "z": 220,
+  "yaw": 180,
+  "name": "Work desk",
+  "content": "wkt",
+  "handler": "wkt",
+  "primary": true,
+  "brief": "Try the layout, animation, event and search examples."
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "vehicle",
+  "id": "ride-moto",
+  "prefab": "moto",
+  "x": -192,
+  "z": 230,
+  "yaw": 90,
+  "handler": "borrow"
+}

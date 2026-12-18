@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "kind": "road",
+  "prefab": "street",
+  "id": "print",
+  "name": "Print Street",
+  "x": -92,
+  "z": 34,
+  "points": [
+    [
+      -92,
+      34
+    ],
+    [
+      -92,
+      147
+    ],
+    [
+      -92,
+      166
+    ],
+    [
+      -92,
+      249
+    ],
+    [
+      -92,
+      295
+    ]
+  ],
+  "width": 11,
+  "speed": 18
+}

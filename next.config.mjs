@@ -15,6 +15,8 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://avatars.githubusercontent.com",
   "font-src 'self' data:",
+  "worker-src 'self'",
+  "media-src 'self'",
   `connect-src 'self' https://va.vercel-scripts.com${isDev ? " ws:" : ""}`,
   "object-src 'none'",
   "base-uri 'self'",
@@ -24,6 +26,7 @@ const contentSecurityPolicy = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  outputFileTracingIncludes: { "/api/city": ["./city/source/**/*.json"] },
   pageExtensions: ["mdx", "ts", "tsx"],
   experimental: {
     mdxRs: true,
@@ -51,6 +54,14 @@ const nextConfig = {
   },
   async headers() {
     return [
+      {
+        source: "/port510/packs/:file([a-f0-9]{40}\\.(?:bin|js|txt|webp|wav|ogg))",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/port510/current.json",
+        headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
+      },
       {
         source: "/:path*",
         headers: [

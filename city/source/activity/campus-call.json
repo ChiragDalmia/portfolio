@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "route",
+  "id": "campus-call",
+  "name": "Campus Call",
+  "x": 164,
+  "z": -368,
+  "brief": "Collect three maintenance requests. Take the ramps or the stairs to test each repair.",
+  "steps": [
+    {
+      "verb": "pickup",
+      "target": "door-sheridan",
+      "text": "Collect the campus issue list."
+    },
+    {
+      "verb": "choose",
+      "target": "door-custom-auth",
+      "text": "Tab skips the gate control. Replace the clickable text with…",
+      "options": [
+        "A heading",
+        "A button",
+        "A picture"
+      ],
+      "answer": 1,
+      "hint": "Use a control with built-in keyboard support."
+    },
+    {
+      "verb": "choose",
+      "target": "door-anatomyar",
+      "text": "The anatomy link returns 404. Where should it lead?",
+      "options": [
+        "The current lab page",
+        "The deleted PDF"
+      ],
+      "answer": 0,
+      "hint": "Choose the working destination."
+    },
+    {
+      "verb": "choose",
+      "target": "campus-lift",
+      "text": "The map overflows at 320 pixels. Choose a fix.",
+      "options": [
+        "Hide it",
+        "Force 960 pixels",
+        "Fit the available width"
+      ],
+      "answer": 2,
+      "hint": "Keep the map visible."
+    },
+    {
+      "verb": "deliver",
+      "target": "door-sheridan",
+      "text": "Return the three checked fixes to the office."
+    }
+  ],
+  "ending": "All three campus checks are green.",
+  "after": "Best time and medal are in City Pass. All three campus checks are green.",
+  "reward": "campus-pin",
+  "gold": 172,
+  "silver": 284
+}

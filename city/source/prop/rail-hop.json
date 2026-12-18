@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "rail",
+  "id": "rail-hop",
+  "name": "Promenade rail",
+  "x": -111,
+  "z": 398,
+  "yaw": 0,
+  "handler": "vault"
+}

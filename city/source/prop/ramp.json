@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "ramp",
+  "id": "ramp",
+  "name": "Boardwalk ramp",
+  "x": -119,
+  "z": 384,
+  "yaw": 0,
+  "handler": "ramp"
+}

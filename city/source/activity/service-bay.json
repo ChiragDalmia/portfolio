@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "diversion",
+  "id": "service-bay",
+  "name": "Service bay",
+  "x": -576,
+  "z": 111,
+  "brief": "Park the delivery van between the white lines, facing south. Then fit the replacement wheel.",
+  "steps": [
+    {
+      "verb": "board",
+      "target": "ride-van",
+      "text": "Borrow the service van.",
+      "vehicle": "van"
+    },
+    {
+      "verb": "park",
+      "target": "van-bay",
+      "text": "Centre the entire van in the bay and stop facing south.",
+      "vehicle": "van"
+    },
+    {
+      "verb": "align",
+      "target": "van-bay",
+      "text": "The hub marker points up. Align the wheel before tightening.",
+      "options": [
+        "Valve at six",
+        "Valve at twelve",
+        "Valve at three"
+      ],
+      "answer": 1,
+      "hint": "Put the valve above the hub."
+    }
+  ],
+  "ending": "The wheel is flush and the van is cleared for service.",
+  "after": "The wheel is flush and the van is cleared for service.",
+  "reward": "pit-wrench",
+  "vehicle": "van",
+  "yaw": 0
+}

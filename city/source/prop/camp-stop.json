@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "bay",
+  "id": "camp-stop",
+  "name": "Campground turnout",
+  "x": -850,
+  "z": -247,
+  "handler": "inspect"
+}

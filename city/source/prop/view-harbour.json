@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "lookout",
+  "id": "view-harbour",
+  "name": "Wheel at dusk",
+  "x": 774,
+  "z": 282,
+  "handler": "photo",
+  "tags": [
+    "postcard"
+  ],
+  "yaw": 120,
+  "hint": "Face northeast to place the wheel above the pier."
+}

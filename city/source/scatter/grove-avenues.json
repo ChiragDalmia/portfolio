@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "scatter",
+  "id": "grove-avenues",
+  "prefab": "grove",
+  "x": 78,
+  "z": 112,
+  "radius": 444,
+  "count": 637,
+  "seed": 968
+}

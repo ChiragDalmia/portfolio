@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "building",
+  "prefab": "clock",
+  "id": "civic",
+  "name": "Civic clock",
+  "x": 85,
+  "z": 183,
+  "yaw": 180,
+  "handler": "clock"
+}

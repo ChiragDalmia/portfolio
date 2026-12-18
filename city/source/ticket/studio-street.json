@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "studio-street",
+  "name": "Proof sheet",
+  "x": -107,
+  "z": 225,
+  "tags": [
+    "street"
+  ],
+  "hint": "Look along the review shop frontage."
+}

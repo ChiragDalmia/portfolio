@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "isles-scenic",
+  "name": "Lamp glass",
+  "x": -788,
+  "z": 484,
+  "tags": [
+    "scenic"
+  ],
+  "hint": "Walk around the foot of the light."
+}

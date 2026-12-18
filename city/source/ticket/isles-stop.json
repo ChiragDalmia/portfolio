@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "isles-stop",
+  "name": "Island stub",
+  "x": -710,
+  "z": 494,
+  "tags": [
+    "stop"
+  ],
+  "hint": "Check the east side of Breakwater Isles station."
+}

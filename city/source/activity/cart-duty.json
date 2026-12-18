@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "job",
+  "id": "cart-duty",
+  "name": "Before the green",
+  "x": -595,
+  "z": 123,
+  "vehicle": "cart",
+  "brief": "The practice crew need a fresh tyre stack. Bring it to the grid and return the cart before qualifying.",
+  "steps": [
+    {
+      "verb": "board",
+      "target": "ride-cart",
+      "text": "Borrow the pit cart.",
+      "vehicle": "cart"
+    },
+    {
+      "verb": "pickup",
+      "target": "pit-load",
+      "text": "Load the tyre crates.",
+      "vehicle": "cart"
+    },
+    {
+      "verb": "deliver",
+      "target": "circuit-bay",
+      "text": "Unload at the Gullwing Bay entrance.",
+      "vehicle": "cart"
+    },
+    {
+      "verb": "park",
+      "target": "pit-return",
+      "text": "Park the empty cart at check-in.",
+      "vehicle": "cart"
+    }
+  ],
+  "ending": "The garage slides the shutters up. Your kit is ready on the pit wall.",
+  "after": "The garage slides the shutters up. Your kit is ready on the pit wall.",
+  "reward": "pit-kit",
+  "duration": 90
+}

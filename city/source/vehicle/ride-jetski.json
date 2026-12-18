@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "vehicle",
+  "id": "ride-jetski",
+  "prefab": "jetski",
+  "x": 350,
+  "z": 477,
+  "yaw": 0,
+  "handler": "borrow"
+}

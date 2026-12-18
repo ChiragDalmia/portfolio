@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "market-scenic",
+  "name": "Stage pass",
+  "x": 222,
+  "z": 323,
+  "tags": [
+    "scenic"
+  ],
+  "hint": "Look just beyond the stage lights."
+}

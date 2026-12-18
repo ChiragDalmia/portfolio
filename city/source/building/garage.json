@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "building",
+  "prefab": "garage",
+  "id": "garage",
+  "name": "Pit Wall garage",
+  "x": -628,
+  "z": 125,
+  "yaw": 0,
+  "handler": "pit-wall"
+}

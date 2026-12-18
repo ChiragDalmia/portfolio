@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "lookout",
+  "id": "view-cedar",
+  "name": "Solar garden",
+  "x": 645,
+  "z": -399,
+  "handler": "photo",
+  "tags": [
+    "postcard"
+  ],
+  "yaw": 129,
+  "hint": "Frame the solar awnings above the market."
+}

@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent, useRef } from "react";
-import { drivers, type Circuit } from "../circuit";
-import { ranking, rounds, type Timing } from "./strategy";
+import { clamp, drivers, type Circuit } from "../circuit";
+import { pitExit, rounds, type Timing } from "./strategy";
 
-const scale = 3, width = 360, height = 220;
+const width = 360, height = 220;
 const ink = "#0a1734", paper = "#fff9dd";
 const tau = Math.PI * 2;
 type Brush = CanvasRenderingContext2D;
@@ -13,11 +13,11 @@ function rect(ctx: Brush, color: string, x: number, y: number, w: number, h: num
 }
 
 // Paint the miniature once per circuit. The animation only moves the field and rain.
-function landscape(ctx: Brush, track: Circuit) {
+function landscape(ctx: Brush, track: Circuit, scale: number) {
   const road = new Path2D(track.path);
   const autumn = track.index === 1, city = track.index === 2;
-  const water = city ? "#24306c" : "#267eaf";
-  const green = city ? "#39528a" : autumn ? "#c06b44" : "#70b36c";
+  const water = city ? "#24306c" : "#167c9c";
+  const green = city ? "#39528a" : autumn ? "#c06b44" : "#78b875";
   let seed = track.index + 76;
   function random() {
     seed = seed * 16807 % 2147483647;
@@ -30,7 +30,11 @@ function landscape(ctx: Brush, track: Circuit) {
   }
 
   ctx.lineJoin = "round";
-  rect(ctx,autumn ? "#974e57" : water,0,0,width,height);
+  const sea = ctx.createLinearGradient(0,0,0,height);
+  sea.addColorStop(0,autumn ? "#733f57" : city ? "#30337c" : "#106687");
+  sea.addColorStop(1,autumn ? "#b74e42" : city ? "#141f48" : "#29abc0");
+  ctx.fillStyle = sea;
+  ctx.fillRect(0,0,width,height);
   for (let i=0; i<425; i++) {
     const x = random()*width, y = random()*height;
     rect(ctx,i%2 ? "#fff4bb35" : "#06204733",x,y,3 + random()*13,1);
@@ -46,13 +50,21 @@ function landscape(ctx: Brush, track: Circuit) {
       ctx.beginPath(); ctx.moveTo(x-4,y-r+4); ctx.lineTo(x,y-r); ctx.lineTo(x+4,y-r+4); ctx.fill();
     }
   }
-  stroke(autumn ? "#66334f" : "#adf6ef88",44);
+  stroke(autumn ? "#66334f" : "#adf6ef38",56);
+  stroke(autumn ? "#66334f" : "#adf6ef78",46);
   stroke(ink,39);
   stroke(city ? "#bb75c5" : "#ffd68b",36);
   stroke(green,31);
   ctx.fillStyle = green;
   ctx.fill(road);
-  ctx.lineWidth = 14;
+  ctx.lineWidth = 26;
+  ctx.save();
+  ctx.clip(road);
+  for (let i=0; i<23; i++) {
+    ctx.fillStyle = city ? "#1a204340" : "#12494924";
+    ctx.beginPath(); ctx.arc(random()*width,random()*height,random()*25,0,tau); ctx.fill();
+  }
+  ctx.restore();
   for (let i=0; i<500; i++) {
     const x = random()*width, y = random()*height;
     if (!ctx.isPointInPath(road,x*scale,y*scale) || ctx.isPointInStroke(road,x*scale,y*scale)) continue;
@@ -91,12 +103,24 @@ function landscape(ctx: Brush, track: Circuit) {
     }
     for (const side of [-1,1]) rect(ctx,"#f04830",x+5,y+side*8-1,60,2);
   }
-  stroke(ink,16);
+  const lane = new Path2D();
+  for (let n=0; n<=36; n++) {
+    const { x, y } = point(track, pitExit*n/36, pitOffset(n/36));
+    if (!n) lane.moveTo(x,y);
+    else lane.lineTo(x,y);
+  }
+  ctx.strokeStyle = ink; ctx.lineWidth = 10; ctx.stroke(lane);
+  ctx.strokeStyle = "#8291a1"; ctx.lineWidth = 7.4; ctx.stroke(lane);
+  ctx.setLineDash([2,2]); ctx.strokeStyle = paper; ctx.lineWidth = .6; ctx.stroke(lane); ctx.setLineDash([]);
+  const box = point(track,pitExit/2,16);
+  rect(ctx,ink,box.x-11,box.y+4,22,6);
+  for (let i=0;i<5;i++) rect(ctx,i%2 ? "#fb7053" : paper,box.x-10+4*i,box.y+4,3.5,4);
+  stroke(ink,17);
   stroke(paper,13);
   ctx.setLineDash([4,4]);
   stroke(city ? "#13beef" : "#ff5742",13);
   ctx.setLineDash([]);
-  stroke("#364063",9.5);
+  stroke("#28354f",10.5);
   ctx.setLineDash([4,6]); stroke("#f5eabc80",.65); ctx.setLineDash([]);
   if (!track.index) {
     for (const dx of [9,60]) for (const side of [-1,1]) {
@@ -111,17 +135,36 @@ function landscape(ctx: Brush, track: Circuit) {
   }
 }
 
-function car(ctx: Brush, track: Circuit, id: number, fraction: number, lane: number, pitting: boolean) {
+const pitOffset = (u: number) => 16*Math.min(1,u*4,(1-u)*4);
+
+function point(track: Circuit, fraction: number, lane: number) {
   const s = track.length*fraction;
-  const p = track.sample(s), [mx,my] = track.map(s);
-  const x = mx - lane*p.dz, y = my + lane*p.dx;
+  const p = track.sample(s), [x,y] = track.map(s);
+  return { x:x-lane*p.dz, y:y+lane*p.dx, angle:Math.atan2(p.dz,p.dx) };
+}
+
+function tag(ctx: Brush,x: number,y: number,text: string,preview = false) {
+  const above = y > 31;
+  const top = above ? y-27 : y+11;
+  const left = clamp(x - 15,1,width-31);
+  ctx.fillStyle = preview ? "#ffdc65" : ink;
+  ctx.beginPath(); ctx.roundRect(left,top,30,16,3); ctx.fill();
+  ctx.fillStyle = preview ? ink : "white";
+  ctx.textAlign = "center";
+  ctx.font = "bold 10px Arial, sans-serif";
+  ctx.fillText(text,left+15,top+11.5);
+}
+
+function car(ctx: Brush, track: Circuit, id: number, fraction: number, lane: number, pitting: boolean) {
+  const { x,y,angle } = point(track,fraction,lane);
   ctx.save();
   ctx.translate(x,y);
-  ctx.rotate(Math.atan2(p.dz,p.dx));
+  ctx.rotate(angle);
   if (!id) {
     ctx.strokeStyle = paper;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(0,0,8,0,tau); ctx.stroke();
+    ctx.fillStyle = "#091323aa";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(0,0,9,0,tau); ctx.fill(); ctx.stroke();
   }
   const color = drivers[id].color;
   rect(ctx,ink,-5,-3.5,9.5,7);
@@ -132,40 +175,50 @@ function car(ctx: Brush, track: Circuit, id: number, fraction: number, lane: num
   rect(ctx,ink,-1,-1,2,2);
   rect(ctx,paper,-2,-1,1,2);
   ctx.restore();
-  if (id) return;
-  const top = y < 29 ? y + 11 : y - 24;
-  rect(ctx,ink,x-13,top,26,13);
-  rect(ctx,"#f74338",x-12,top+1,24,11);
-  ctx.textAlign = "center";
-  ctx.fillStyle = "white";
-  ctx.font = "bold 9px sans-serif";
-  ctx.fillText(pitting ? "PIT" : "YOU",x,top+10);
+  if (!id) tag(ctx,x,y,pitting ? "PIT" : "YOU");
 }
 
+export type Phase = "racing" | "pit" | "service" | "exit" | "warming";
 type Props = {
   track: Circuit;
   water: number;
   field: Timing[];
   target?: Timing[];
+  preview?: number;
   replay: boolean;
   moving: boolean;
   onFinish: () => void;
+  onSplit: (rank: number, phase: Phase) => void;
 };
 
-export default function Track({ track, water, field, target, replay, moving, onFinish }: Props) {
+// Map gaps to track distance. Compress only large gaps so lapped cars don't
+// jump in front of the leader. Every stop reaches the same timed exit line.
+function phases(field: Timing[], next: Timing[], base: number) {
+  const start = Math.min(...field.map(c=>c.total)), end = Math.min(...next.map(c=>c.total));
+  const span = Math.max(end-start,(Math.max(...next.map(c=>c.exitTime))-start)/.68);
+  const lag = (gap: number) => gap/(base+gap);
+  return next.map((c,i) => ({
+    from: -lag(field[i].total-start), to: 1-lag(c.total-end),
+    entry: (field[i].total-start)/span, exit: (c.exitTime-start)/span,
+    stop: c.pitLoss>0, lane: (i%2 ? 1 : -1)*2,
+  }));
+}
+
+export default function Track({ track,water,field,target,preview,replay,moving,onFinish,onSplit }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const map = useRef<HTMLCanvasElement | null>(null);
-  const finish = useEffectEvent(onFinish);
-  const playhead = useRef({ field, elapsed: 0 });
+  const finish = useEffectEvent(onFinish), split = useEffectEvent(onSplit);
+  const playhead = useRef({ field,elapsed:0 });
 
   useEffect(() => {
     const layer = document.createElement("canvas");
-    layer.width = width * scale;
-    layer.height = height * scale;
+    const scale = clamp(Math.ceil((canvas.current!.clientWidth || width)*devicePixelRatio/width),2,4);
+    layer.width = canvas.current!.width = width*scale;
+    layer.height = canvas.current!.height = height*scale;
     const ctx = layer.getContext("2d");
     if (!ctx) return;
     ctx.scale(scale,scale);
-    landscape(ctx,track);
+    landscape(ctx,track,scale);
     map.current = layer;
     return () => { map.current = null; };
   }, [track]);
@@ -173,52 +226,67 @@ export default function Track({ track, water, field, target, replay, moving, onF
   useEffect(() => {
     const ctx = canvas.current?.getContext("2d"), layer = map.current;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    if (playhead.current.field !== field) playhead.current = { field, elapsed: 0 };
-    let frame = 0, last = 0;
-
-    function positions(cars: Timing[]) {
-      const sorted = ranking(cars);
-      return cars.map(c => ({
-        lag: (c.total-sorted[0].total)/rounds[track.index].base + sorted.indexOf(c)*.008,
-        side: sorted.indexOf(c)%2 ? 2 : -2,
-      }));
-    }
-    const start = positions(field), end = target ? positions(target) : start;
+    if (playhead.current.field !== field) playhead.current = { field,elapsed:0 };
+    if (!target) playhead.current.elapsed = 0;
+    const cars = phases(field,target ?? field,rounds[track.index].base);
+    const positions = cars.map(()=>0);
+    let frame = 0, last = 0, prevRank = 0, prevPhase = "";
     function draw(now: number) {
-      if (!ctx || !layer) {
-        if (target && moving) finish();
-        return;
-      }
-      if (last && !document.hidden) playhead.current.elapsed += Math.min(60,now-last);
+      if (!ctx || !layer) { if (target && moving) finish(); return; }
+      if (last && !document.hidden) playhead.current.elapsed += Math.min(80,now-last);
       last = now;
-      const t = !target ? 0 : moving && motion.matches ? 1 : Math.min(1,playhead.current.elapsed/(replay ? 1750 : 2650));
+      const t = !target ? 0 : moving && motion.matches ? 1 : Math.min(1,playhead.current.elapsed/(replay ? 2400 : 4600));
+      const scale = layer.width/width;
       ctx.setTransform(scale,0,0,scale,0,0);
       ctx.drawImage(layer,0,0,width,height);
       if (water > 20) {
-        rect(ctx,"#0a1b5255",0,0,width,height);
-        ctx.fillStyle = "#c4eaff8c";
-        for (let i=0; i<water*1.6; i++) {
-          const x = (i*43.2 + (1-t)*86) % width;
-          const y = (i*17.7 + t*height*2) % height;
-          ctx.fillRect(x,y,.7,4);
+        rect(ctx,"#07143d55",0,0,width,height);
+        ctx.fillStyle = "#c4eaff85";
+        for (let i=0; i<water*1.9; i++) {
+          const x = (i*43.2 + (1-t)*86) % width, y = (i*17.7+t*height*2) % height;
+          ctx.fillRect(x,y,.65,4);
         }
       }
-      for (let i=field.length-1; i>=0; i--) {
-        const a = start[i], b = end[i];
-        const stop = target && target[i].stops > field[i].stops;
-        const delay = stop ? rounds[track.index].pit / target[i].last : 0;
-        const progress = Math.max(0,(t-delay)/(1-delay));
-        const lane = a.side + (b.side-a.side)*progress;
-        car(ctx,track,i,progress*(1+a.lag-b.lag)-a.lag,lane,t<delay);
+
+      let phase: Phase = "racing";
+      for (let i=cars.length-1; i>=0; i--) {
+        const a = cars[i];
+        let s = a.from, lane = a.lane;
+        const pit = a.stop && t>=a.entry && t<a.exit;
+        if (t>0 && t<a.entry) s = a.from*(1-t/a.entry);
+        else if (t>0 && t<a.exit) {
+          const u = (t-a.entry)/(a.exit-a.entry);
+          const run = pit ? clamp(u*1.5,0,.5) + clamp((u-2/3)*1.5,0,.5) : u;
+          s = run*pitExit;
+          if (pit) {
+            lane = pitOffset(run);
+            if (!i) phase = run===.5 ? "service" : "pit";
+          }
+        } else if (t>0) {
+          s = pitExit + (a.to-pitExit)*(t-a.exit)/(1-a.exit);
+          if (!i && a.stop && t<a.exit+.38) phase = t<a.exit+.18 ? "exit" : "warming";
+        }
+        positions[i] = s;
+        car(ctx,track,i,s,lane,pit);
+      }
+      if (preview) {
+        const {x,y} = point(track,pitExit,0);
+        ctx.lineWidth = 2; ctx.strokeStyle = "#ffdc65"; ctx.setLineDash([3,2]);
+        ctx.beginPath(); ctx.arc(x,y,9,0,tau); ctx.stroke(); ctx.setLineDash([]);
+        tag(ctx,x,y,`P${preview}`,true);
       }
       if (!target || !moving) return;
-      if (t === 1) finish();
-      else frame = requestAnimationFrame(draw);
+      if (t === 1) { finish(); return; }
+      const rank = 1+positions.filter(s=>s>positions[0]).length;
+      if (rank!==prevRank || phase!==prevPhase) {
+        prevPhase = phase; prevRank = rank;
+        split(rank,phase);
+      }
+      frame = requestAnimationFrame(draw);
     }
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [track,water,field,target,replay,moving]);
+  }, [track,water,field,target,preview,replay,moving]);
 
-  return <canvas ref={canvas} width={width*scale} height={height*scale} role="img"
-    aria-label={`Overhead view of ${track.name}. Your car is red.`} />;
+  return <canvas ref={canvas} role="img" aria-label={`Live circuit at ${track.name}. Your car is red.${preview ? " Projected pit exit P"+preview+"." : ""}`} />;
 }

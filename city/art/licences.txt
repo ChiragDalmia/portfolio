@@ -1,0 +1,11 @@
+Port 510 • Chirag Dalmia
+
+Original city models, motion, procedural scenery, vehicle and street designs,
+sound synthesis and game illustrations are provided for this portfolio.
+The five original Explore illustrations remain part of the same project.
+The Explore poster and profile subtitle were generated for this project using
+OpenAI image generation. The existing portrait is retained.
+
+The app uses the project’s Barlow Condensed and Inter fonts under the SIL
+Open Font License 1.1. Three.js is distributed under the MIT licence.
+No remote model, animation, sample, map or game asset is required.

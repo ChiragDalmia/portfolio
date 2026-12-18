@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "buoy",
+  "id": "gap-east",
+  "name": "Narrows float",
+  "x": -594,
+  "z": 567,
+  "color": "#f76727"
+}

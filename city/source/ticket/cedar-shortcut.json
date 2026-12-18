@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "cedar-shortcut",
+  "name": "Paw print",
+  "x": 538,
+  "z": -330,
+  "tags": [
+    "shortcut"
+  ],
+  "hint": "Duck behind the dog run arch."
+}
