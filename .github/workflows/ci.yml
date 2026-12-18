@@ -34,8 +34,6 @@ jobs:
       - run: pnpm test
 
       - run: pnpm build
-        env:
-          PORT510_ENTRY: "on"
 
       - run: pnpm exec playwright install --with-deps chromium
       - run: node tools/qa/local-release.mjs

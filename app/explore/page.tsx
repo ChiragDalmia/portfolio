@@ -18,10 +18,10 @@ export const metadata = pageMetadata({
 });
 
 export default function Explore() {
-  // A hosted production rollout is opt-in until the device and rollback gates
-  // have been signed off. The guide and the three original links always work.
+  // The Git-linked production build opens the city by default.
+  // Keep the directory and direct experiences available in guide-only mode.
   const flags={
-    enabled:process.env.PORT510_ENTRY==="on" || (process.env.PORT510_ENTRY!=="off" && process.env.VERCEL_ENV!=="production"),
+    enabled:process.env.PORT510_ENTRY!=="off",
     editor:process.env.NODE_ENV==="development" ? process.env.PORT510_LOCAL_EDIT==="1" :
       process.env.PORT510_HOSTED_EDIT==="1" && process.env.VERCEL_ENV==="production",
     native:process.env.PORT510_NATIVE!=="off",

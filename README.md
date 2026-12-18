@@ -54,7 +54,7 @@ Use Node 24 and the pinned pnpm version. Run these commands from the repository 
 - `pnpm city:build` validates the records in `city/source` and generates the public manifest and hashed packs. Both `pnpm dev` and `pnpm build` run this first.
 - `pnpm city:edit` starts the local editor on loopback. Review the resulting JSON diff and rebuild. Keep hosted editing disabled by default.
 - `node tools/city/types.mjs --check` checks the generated types. `node tools/qa/check-city.mjs` compiles twice and verifies pack hashes.
-- For a local release build use `$env:PORT510_ENTRY="on"` in PowerShell, then run `pnpm build`. Entry defaults to closed in the production hosting environment. Set `PORT510_ENTRY=off` and rebuild for guide-only mode.
+- Run `pnpm build` to build the project guide with Port 510 entry enabled. Set `PORT510_ENTRY=off` and rebuild for guide-only mode.
 - Install the test browser with `pnpm exec playwright install chromium`. Run `node tools/qa/local-release.mjs` on port 3521 for the route, script size, header and movement checks with an isolated Guestlog. Use `pnpm exec playwright test --project=chromium --project=touch` for browser tests on port 3510. Keep these ports free. The CI smoke subset uses `PORT510_SQL_FIXTURE=memory` for sample wall posts. Leave it unset when testing the offline wall.
 - See the [release and rollback instructions](PORT510-RELEASE.md) for build switches, retained assets and public verification.
 

@@ -16,7 +16,7 @@ These switches take effect at build time. Rebuild and verify the resulting HTML 
 
 | Setting | Release | Fallback |
 | --- | --- | --- |
-| PORT510_ENTRY | on | off keeps the guide and direct games |
+| PORT510_ENTRY | unset or on | off keeps the guide and direct games |
 | PORT510_CLOSED | unset | comma-separated affected district IDs, excluding quay |
 | PORT510_NATIVE | unset | off |
 | PORT510_EFFECTS | unset | off |
@@ -26,7 +26,7 @@ These switches take effect at build time. Rebuild and verify the resulting HTML 
 
 1. Use an isolated database and protected staging origin. Exercise the previous version, switch the same origin to the new build and request another tile in the open old session. In another tab, earn progress on the new build.
 2. Restore the previous version. Verify the guide, direct routes and recovery with the newer save. Return to the candidate and verify progress. Include the guide-only case for a first city launch. Record real deployment IDs, revisions, times and results.
-3. Check the latest PR head, required approvals and checks. Use a single approved production deployment path. For automatic production deploys, set the release switches in production before merging the approved commit. Confirm the resulting deployment, Git commit, revision and domain assignment.
+3. Check the latest PR head, required approvals and checks. Merge the approved commit through GitHub for automatic production deployment. City entry is enabled by default in the build. Ensure no fallback switches are active and confirm the resulting deployment, Git commit, revision and domain assignment.
 4. From a clean session, run the read-only check below using the expected revision from the approved build. It needs Chromium. Verify entry, play, save, return and direct routes on the public domain. Keep the check separate from local fixture and editor tests.
 
 ```powershell
