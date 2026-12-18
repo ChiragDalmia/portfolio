@@ -184,13 +184,30 @@ export function respond(sim:Simulation,answer?:number){
   }
   finishStep(sim,j);return "";
 }
-export function submitPhoto(sim:Simulation,j:Task,direction:number,zoom:number){
+export type FramePoint={x:number;y:number;z:number};
+export function inFrame(points:FramePoint[],zoom:number,x:number,y:number,border:number){
+  if(!points.length||![zoom,x,y,border].every(Number.isFinite)||zoom<1||zoom>2.5||x<0||x>1||y<0||y>1)return false;
+  return points.every(p=>{
+    const u=p.x*zoom-x*(zoom-1),v=p.y*zoom-y*(zoom-1);
+    return p.z>=-1&&p.z<=1&&u>=(border?18/960:0)&&u<=(border?942/960:1)&&
+      v>=(border?18/540:0)&&v<=(border?471/540:1);
+  });
+}
+export function submitPhoto(sim:Simulation,j:Task,direction:number,zoom:number,frame?:{
+  points?:FramePoint[];x:number;y:number;border:number
+}){
   const current=task(sim);
   if(!current||current.state!==j.state||current.step!==j.step||!current.near||!current.validVehicle||j.step.verb!=="photo")return false;
   const name=j.owner.id;
   const desired=name==="pier-postcard"?3:name==="flight-photo"?2:Math.round(((j.target.yaw??0)+360)/90)%4;
   if(direction!==desired||!Number.isFinite(zoom)||zoom<1||zoom>2.5)return false;
-  if((name==="two-in-frame"||name==="bridge-frame")&&zoom>1.1)return false;
+  if(name==="two-in-frame"||name==="bridge-frame"){
+    // An illustrated print uses the same crop as the scene, with the two
+    // sets of landmarks expressed in the illustration's own pixel space.
+    const fallback=name==="two-in-frame"?[[120,323],[545,404],[732,285],[835,430]]:[[188,176],[204,402],[758,176],[774,402]];
+    const points=frame?.points??(j.state.assisted?fallback.map(([x,y])=>({x:x/960,y:y/540,z:0})):[]);
+    if(points.length<4||!inFrame(points,zoom,frame?.x??.5,frame?.y??.5,frame?.border??1))return false;
+  }
   return finishStep(sim,current);
 }
 export function playStep(sim:Simulation,id:string){

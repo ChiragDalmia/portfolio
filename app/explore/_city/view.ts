@@ -443,11 +443,22 @@ export class View {
     this.renderer.info.reset();
     const current=this.current=blend(sim.previous,sim.at,alpha);
     this.cameraAt(current,delta);
-    if(this.shot&&sim.profile.job?.id==="two-in-frame"){
-      this.camera.position.set(-53,12,332);this.camera.lookAt(-53,1,386);this.camera.updateMatrixWorld();
-    }
-    if(this.shot&&sim.profile.job?.id==="bridge-frame"){
-      this.camera.position.set(-720,88,-303);this.camera.lookAt(-720,24,-90);this.camera.updateMatrixWorld();
+    if(this.shot){
+      // A phone captures the same 16:9 field of view as a landscape display.
+      const half=Math.tan(53*rad/2)*Math.max(1,(16/9)/this.camera.aspect);
+      this.camera.fov=2*Math.atan(half)/rad;this.camera.updateProjectionMatrix();
+      const id=sim.profile.job?.id;
+      if(id==="two-in-frame"&&distance(current,sim.map.get("view-quay")!)<8){
+        const target=offset({x:-53,z:332},sim.camera,0,54);
+        this.camera.position.set(-53,12,332);this.camera.lookAt(target.x,1,target.z);
+      }else if(id==="bridge-frame"&&distance(current,sim.map.get("view-pass")!)<8){
+        const target=offset({x:-720,z:-303},sim.camera,0,213);
+        this.camera.position.set(-720,88,-303);this.camera.lookAt(target.x,24,target.z);
+      }else if(sim.wheel&&id==="pier-postcard"){
+        const target=offset(current,sim.camera,0,260);
+        this.camera.position.set(current.x,current.y+1.2,current.z);this.camera.lookAt(target.x,18,target.z);
+      }
+      this.camera.updateMatrixWorld();
     }
     if(this.shot&&sim.profile.unlocks.includes("beacon-panorama")&&distance(current,sim.map.get("beacon")!)<6){
       const target=offset(current,sim.camera,0,120);
@@ -474,20 +485,37 @@ export class View {
   }
   captureFacing(q:Quality,angle:number){
     const previous=this.sim.camera;
-    try{this.sim.camera=angle;this.first=true;return this.capture(q)}
+    try{
+      this.sim.camera=angle;this.first=true;
+      const cam=this.camera.clone(),image=this.capture(q,cam),aspect=cam.aspect/(16/9);
+      const mark=(x:number,y:number,z:number)=>{
+        const v=new T.Vector3(x,y,z).project(cam);
+        return {x:.5+.5*v.x*Math.max(1,aspect),y:.5-.5*v.y*Math.max(1,1/aspect),z:v.z};
+      };
+      const id=this.sim.profile.job?.id;
+      if(id==="two-in-frame"){
+        const s=this.sim.line.path.closest({x:-53,z:359}).s;
+        const ends=[0,4].map(i=>onLine(this.sim.line,s,1,i));
+        return {image,points:[...ends.map(p=>mark(p.x,p.y+1.4,p.z)),mark(-70,17,449),mark(-70,.68,449)]};
+      }
+      if(id==="bridge-frame")return {image,points:[-800,-640].flatMap(x=>[mark(x,48.33,-100),mark(x,9,-100)])};
+      return {image,points:[]};
+    }
     finally{this.sim.camera=previous;this.first=true}
   }
-  capture(q:Quality){
+  capture(q:Quality,projection?:T.PerspectiveCamera){
+    const fov=this.camera.fov;
     this.shot=true;
     try{
       this.draw(1,q);
+      projection?.copy(this.camera);
       const canvas=document.createElement("canvas");
       const w=this.canvas.width,h=this.canvas.height;
       const dw=Math.min(w,h*16/9),dh=dw*9/16;
       canvas.width=960;canvas.height=540;
       canvas.getContext("2d")!.drawImage(this.canvas,(w-dw)/2,(h-dh)/2,dw,dh,0,0,960,540);
       return canvas;
-    }finally{this.shot=false}
+    }finally{this.shot=false;this.camera.fov=fov;this.camera.updateProjectionMatrix()}
   }
   dispose(){
     this.gpu.dispose();this.traffic.dispose();this.workshop.sweep(true);this.landscape.dispose();this.sky.dispose();

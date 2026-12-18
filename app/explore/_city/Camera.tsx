@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import {type Picture} from "../../../city/profile";
 import {distance,hash,rad} from "../../../city/spatial";
-import {submitPhoto} from "../../../city/jobs";
+import {submitPhoto,type FramePoint} from "../../../city/jobs";
 import type {Runtime} from "./runtime";
 import {canvas,frame,illustrated,jpeg} from "./postcard";
 import {exportFile} from "./Settings";
@@ -29,6 +29,7 @@ export default function Camera({r}:{r:Runtime}){
   const desired=wheel?3:task?.owner.id==="flight-photo"?2:Math.round(((spot?.yaw??0)+360)/90)%4;
   const composition=!!spot||task?.step.verb==="photo"&&task.near;
   const [direction,face]=useState(-1);
+  const [subjects,mark]=useState<FramePoint[]>();
   const [source,replace]=useState(()=>{
     if(r.panel?.detail==="delivery"&&r.sent)return r.sent;
     try{if(!r.editor&&r.view?.owned&&!r.contextGone)return r.view.capture(r.quality)}catch{}
@@ -44,16 +45,16 @@ export default function Camera({r}:{r:Runtime}){
   const ref=useRef<HTMLCanvasElement>(null);
   useEffect(()=>{ref.current?.getContext("2d")?.drawImage(image,0,0)},[image]);
   function aim(i:number){
-    face(i);save(undefined);
+    face(i);save(undefined);mark(undefined);report("");
     if(!r.view||r.editor||r.contextGone)return;
-    try{replace(r.view.captureFacing(r.quality,i===desired&&spot&&!wheel?(spot.yaw??0)*rad:i*Math.PI/2))}
+    try{
+      const print=r.view.captureFacing(r.quality,i===desired&&spot&&!wheel?(spot.yaw??0)*rad:i*Math.PI/2);
+      replace(print.image);mark(print.points);
+    }
     catch{replace(illustrated(r,base))}
   }
   function fits(){
     if(composition&&direction!==desired){report("Turn to face "+directions[desired]+" before taking this picture.");return false}
-    if((task?.owner.id==="bridge-frame"||task?.owner.id==="two-in-frame")&&zoom>1.1){
-      report("Zoom out to include both subjects.");return false;
-    }
     return true;
   }
   const stamp=()=>{
@@ -101,7 +102,10 @@ export default function Camera({r}:{r:Runtime}){
       <div className="p-actions">{directions.map((label,i)=><button key={label} aria-pressed={direction===i} onClick={()=>aim(i)}>Face {label}</button>)}</div></>}
     {spot&&<button className="p-main" onClick={stamp}>{r.p.postcards.includes(spot.area)?"Postcard collected":"Collect "+spot.label}</button>}
     {task?.near&&task.validVehicle&&task.step.verb==="photo"&&<button className="p-main" onClick={()=>{
-      if(!fits()||!submitPhoto(sim,task,direction,zoom))return;
+      if(!fits())return;
+      if(!submitPhoto(sim,task,direction,zoom,{points:subjects,x,y,border})){
+        report("Keep both subjects inside the border. Zoom out or recenter the picture.");return;
+      }
       stamp();r.setPhoto(image,kept?.info??info);r.afterTask(task.owner,task.state.assisted);
     }}>Use for {task.owner.label}</button>}
     <div className="p-actions">
