@@ -7,5 +7,7 @@ minimumReleaseAgeExclude:
   - "@types/react@19.3.4"
 
 allowBuilds:
+  # The compiler uses the pinned platform package supplied by the lockfile.
+  esbuild: false
   sharp: true
   unrs-resolver: true
