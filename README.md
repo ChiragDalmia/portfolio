@@ -45,11 +45,26 @@ Use Node 24 and the pnpm version pinned in `package.json`. Keep the existing Nex
 
 ## Explore
 
-- `/explore/tour` follows FleetView, Quicture and HackCanada with native scrolling and chapter links.
-- `/explore/grand-prix` loads Three.js on the first drive. Use the arrow keys or WASD, Space for boost and P to pause. Touch controls support simultaneous steering and throttle. The race needs WebGL 2.
-- `/explore/pit-wall` uses Canvas and SVG. Pick a tire and pace, check the forecast and run the lap. Keyboard users can Tab between control groups and use the arrow keys to change a selection.
+Open `/explore` and choose **Enter Port 510** to walk the city, or **Explore in 2D** to travel by name. Open Phone for the map, invitations, settings and City Pass. The city stores progress and photos in this browser. Exit to the guide before changing devices. The guide and the three standalone experiences remain available separately.
 
-Both games save progress on the device. Grand Prix records completed sessions and Pit Wall records completed laps. With storage disabled the games work until you leave. The site, tour and Pit Wall work without WebGL.
+### Port 510 development
+
+Use Node 24 and the pinned pnpm version. Run these commands from the repository root.
+
+- `pnpm city:build` validates the records in `city/source` and generates the public manifest and hashed packs. Both `pnpm dev` and `pnpm build` run this first.
+- `pnpm city:edit` starts the local editor on loopback. Review the resulting JSON diff and rebuild. Keep hosted editing disabled by default.
+- `node tools/city/types.mjs --check` checks the generated types. `node tools/qa/check-city.mjs` compiles twice and verifies pack hashes.
+- For a local release build use `$env:PORT510_ENTRY="on"` in PowerShell, then run `pnpm build`. Entry defaults to closed in the production hosting environment. Set `PORT510_ENTRY=off` and rebuild for guide-only mode.
+- Install the test browser with `pnpm exec playwright install chromium`. Run `node tools/qa/local-release.mjs` on port 3521 for the route, script size, header and movement checks with an isolated Guestlog. Use `pnpm exec playwright test --project=chromium --project=touch` for browser tests on port 3510. Keep these ports free. The CI smoke subset uses `PORT510_SQL_FIXTURE=memory` for sample wall posts. Leave it unset when testing the offline wall.
+- See the [release and rollback instructions](PORT510-RELEASE.md) for build switches, retained assets and public verification.
+
+### Standalone experiences
+
+- `/explore/tour` loads four scenes into one canvas. Track the 510 in FleetView, send its photo in Quicture, guide the HackCanada sled and try four examples of my work at We Know Training. Drag or use the HTML controls. Arrow keys move sliders and steer the sled, Enter activates a control, and Skip moves to the next chapter. The photo and sample signup stay in the browser.
+- `/explore/grand-prix` loads Three.js on the first drive. Use the arrow keys or WASD, Space for boost and P to pause. Touch controls support simultaneous steering and throttle. Brake before the tighter bends, then accelerate out. The race needs WebGL 2.
+- `/explore/pit-wall` pauses for a call before each lap. Choose a pace and check the forecast in Timing. The yellow marker predicts your position at pit exit. After a stop, the race compares the stint with keeping your previous tires at the same pace. Tab between control groups and use the arrow keys to change a selection.
+
+Both games save progress on the device. Grand Prix records completed sessions and Pit Wall records completed laps. With storage disabled the games work until you leave. The site, tour and Pit Wall work without WebGL. Reduced motion turns the tour into untimed steps, skips animated laps in Pit Wall and steadies the Grand Prix camera.
 
 ## Scripts
 
@@ -58,4 +73,4 @@ Both games save progress on the device. Grand Prix records completed sessions an
 - `pnpm start` — run the production build
 - `pnpm lint` — lint with ESLint
 - `pnpm typecheck` — generate route types and check TypeScript
-- `pnpm test` — run the Node tests for portfolio data, redirects, racing and strategy
+- `pnpm test` — run the Node tests for portfolio data, redirects, city simulation, storage, editing, racing and strategy
