@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "vehicle",
+  "id": "ride-wagon",
+  "prefab": "wagon",
+  "x": 346,
+  "z": -326,
+  "yaw": 90,
+  "handler": "borrow"
+}

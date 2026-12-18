@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "plank-quay",
+  "kind": "road",
+  "prefab": "bridge",
+  "x": -120,
+  "z": 411,
+  "points": [
+    [
+      -120,
+      411,
+      1.1
+    ],
+    [
+      -120,
+      446,
+      0.63
+    ]
+  ],
+  "layer": 1,
+  "width": 4,
+  "height": 1,
+  "speed": 4,
+  "name": "Landing steps"
+}

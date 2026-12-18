@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "job",
+  "id": "taxi-dusk",
+  "name": "Blue hour taxi",
+  "x": 44,
+  "z": 270,
+  "vehicle": "taxi",
+  "brief": "A lighting technician has an evening shift across town. Stop at the square and drop them at the market before the soundcheck. Aim for one minute.",
+  "steps": [
+    {
+      "verb": "board",
+      "target": "ride-taxi",
+      "text": "Take the yellow cab at the quay.",
+      "vehicle": "taxi"
+    },
+    {
+      "verb": "pickup",
+      "target": "stop-square",
+      "text": "Pick up the technician by the red shelter.",
+      "vehicle": "taxi"
+    },
+    {
+      "verb": "deliver",
+      "target": "stop-market",
+      "text": "Pull over at Night Market.",
+      "vehicle": "taxi"
+    }
+  ],
+  "ending": "The stage lights switch on as you pull away. The technician left a set list on your seat.",
+  "after": "The stage lights switch on as you pull away. The technician left a set list on your seat.",
+  "reward": "stage-pass",
+  "duration": 60,
+  "hours": [
+    17,
+    23
+  ]
+}

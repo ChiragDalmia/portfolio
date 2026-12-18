@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "scatter",
+  "id": "block-core",
+  "prefab": "block",
+  "x": -67,
+  "z": 129,
+  "radius": 357,
+  "count": 385,
+  "seed": 960
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "kind": "building",
+  "prefab": "pit",
+  "id": "circuit-bay",
+  "name": "Gullwing Bay grid",
+  "x": -704,
+  "z": 131,
+  "yaw": 0,
+  "handler": "grand-prix",
+  "circuit": 0
+}

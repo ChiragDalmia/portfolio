@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "job",
+  "id": "plough-shift",
+  "name": "First tracks",
+  "x": -284,
+  "z": -402,
+  "vehicle": "plough",
+  "brief": "A snow squall has closed two crossings. Lower your blade, clear each bank at walking pace, then park out of the way.",
+  "steps": [
+    {
+      "verb": "board",
+      "target": "ride-plough",
+      "text": "Borrow the snowplough.",
+      "vehicle": "plough"
+    },
+    {
+      "verb": "clear",
+      "target": "snow-cross",
+      "text": "Lower the blade and clear the first bank below 18 km/h.",
+      "vehicle": "plough"
+    },
+    {
+      "verb": "clear",
+      "target": "snow-turn",
+      "text": "Push through the clinic junction below 18 km/h.",
+      "vehicle": "plough"
+    },
+    {
+      "verb": "park",
+      "target": "stop-ridge",
+      "text": "Park by the chairlift and lift the blade.",
+      "vehicle": "plough"
+    }
+  ],
+  "ending": "The ploughed path is open all the way to the chairlift.",
+  "after": "The ploughed path is open all the way to the chairlift.",
+  "reward": "ridge-beacon",
+  "weather": "snow",
+  "duration": 95
+}

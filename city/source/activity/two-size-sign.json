@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "diversion",
+  "id": "two-size-sign",
+  "name": "Two-size sign",
+  "x": -141,
+  "z": 166,
+  "brief": "Reflow the roadside sign for a wide marquee and a narrow phone.",
+  "steps": [
+    {
+      "verb": "align",
+      "target": "stop-studio",
+      "text": "The wide sign fits 20 letters. Keep the whole direction visible.",
+      "options": [
+        "Studio Row →",
+        "Stu…"
+      ],
+      "answer": 0,
+      "hint": "Spell out the district."
+    },
+    {
+      "verb": "align",
+      "target": "stop-studio",
+      "text": "At six letters per line, break the message at the space.",
+      "options": [
+        "Studio Ro / w →",
+        "Studio / Row →",
+        "S / R"
+      ],
+      "answer": 1,
+      "hint": "Keep each word together."
+    }
+  ],
+  "ending": "The studio stop now has a bright two-line sign.",
+  "after": "The studio stop now has a bright two-line sign.",
+  "reward": "type-block"
+}

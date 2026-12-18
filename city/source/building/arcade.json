@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "building",
+  "prefab": "arcade",
+  "id": "arcade",
+  "name": "Arcade 27",
+  "x": 726,
+  "z": 254,
+  "yaw": 0,
+  "handler": "arcade"
+}

@@ -21,8 +21,10 @@ export type RichText = (string | { text: string; href: string })[];
 // source link — omit it, or set it equal to `url`, to hide the source link.
 // `caseStudy` (optional) is a key of `caseStudies` below: the title then links
 // to /projects/<key> and `url` becomes a small "(Live)" link.
-// Keep `name` stable — like counts are stored against it.
+// Keep the id and original likeKey stable when editing a title or URL.
 export type Project = {
+  id: string;
+  likeKey: string;
   name: string;
   url: string;
   githubUrl?: string;
@@ -37,6 +39,7 @@ export type Project = {
 // `linkText` becomes a link when `url` is set, otherwise it's plain text.
 // `caseStudy` (optional) is a key of `caseStudies` below.
 export type ExperienceItem = {
+  id: string;
   dateRange?: string;
   prefix?: string;
   linkText: string;
@@ -154,6 +157,7 @@ export const siteConfig = {
     experienceHeading: "Experience",
     experience: [
       {
+        id: "wkt",
         dateRange: "Jul. 2026 - Present",
         prefix: "Frontend Developer at ",
         linkText: "We Know Training (WKT)",
@@ -167,6 +171,7 @@ export const siteConfig = {
         ],
       },
       {
+        id: "hackcanada",
         dateRange: "Sep. 2024 - Dec. 2024",
         prefix: "",
         linkText: "HackCanada",
@@ -177,6 +182,7 @@ export const siteConfig = {
           "Helped Organize one of Canada's largest student-run hackathons with designing website, logistics, and everything in between.",
       },
       {
+        id: "sheridan",
         dateRange: "Mar. 2024 - Sep. 2024",
         prefix: "Web Dev Intern at ",
         linkText: "Sheridan College",
@@ -219,6 +225,8 @@ export const siteConfig = {
   projects: {
     personal: [
       {
+        id: "fleetview",
+        likeKey: "FleetView",
         name: "FleetView",
         url: "https://fleetview.chiragdalmia.com/",
         githubUrl: "https://github.com/ChiragDalmia/fleetview",
@@ -227,6 +235,8 @@ export const siteConfig = {
           "Real-time fleet dashboard tracking live TTC streetcars, with geofence and speeding alerts over WebSockets.",
       },
       {
+        id: "codementor-ai",
+        likeKey: "CodeMentor AI",
         name: "CodeMentor AI",
         url: "https://codementor-ai.chiragdalmia.com/",
         githubUrl: "https://github.com/ChiragDalmia/codementor-ai",
@@ -235,12 +245,16 @@ export const siteConfig = {
           "AI mentor that reviews your code: bugs, security, performance and a refactor.",
       },
       {
+        id: "portfolio-v1",
+        likeKey: "Portfolio v1.0",
         name: "Portfolio v1.0",
         url: "https://v1.chiragdalmia.com/",
         githubUrl: "https://github.com/ChiragDalmia/portfolio1.0",
         description: "My original portfolio design, kept alive as an archive.",
       },
       {
+        id: "photosynthai",
+        likeKey: "Photosynth-AI",
         name: "Photosynth-AI",
         url: "https://photosynthai.chiragdalmia.com/",
         githubUrl: "https://github.com/ChiragDalmia/imageGenerator",
@@ -249,6 +263,8 @@ export const siteConfig = {
           "AI-powered SaaS for quick image transformations, with credits and Stripe payments.",
       },
       {
+        id: "custom-auth",
+        likeKey: "Custom Auth",
         name: "Custom Auth",
         url: "https://github.com/ChiragDalmia/fullstack-customAuth",
         githubUrl: "https://github.com/ChiragDalmia/fullstack-customAuth",
@@ -256,6 +272,8 @@ export const siteConfig = {
           "Netflix-style full stack app with email/password and GitHub/Google sign-in (NextAuth, Prisma, MongoDB).",
       },
       {
+        id: "docintelligence",
+        likeKey: "DocIntelligence",
         name: "DocIntelligence",
         caseStudy: "docintelligence",
         url: "https://docintelligence.chiragdalmia.com/",
@@ -264,6 +282,8 @@ export const siteConfig = {
           "AI-powered document analysis and intelligence extraction tool.",
       },
       {
+        id: "dataflow-dashboard",
+        likeKey: "DataFlow Dashboard",
         name: "DataFlow Dashboard",
         caseStudy: "dataflow-dashboard",
         url: "https://dataflow-dashboard.chiragdalmia.com/",
@@ -272,6 +292,8 @@ export const siteConfig = {
           "Real-time analytics dashboard in Angular and NgRx, running on a simulated metrics stream.",
       },
       {
+        id: "petrescue",
+        likeKey: "PetRescue",
         name: "PetRescue",
         url: "https://github.com/ChiragDalmia/petRescue",
         githubUrl: "https://github.com/ChiragDalmia/petRescue",
@@ -281,6 +303,8 @@ export const siteConfig = {
     ],
     hackathon: [
       {
+        id: "anatomyar",
+        likeKey: "AnatomyAR",
         name: "AnatomyAR",
         url: "https://anatomyar.chiragdalmia.com/",
         githubUrl: "https://github.com/ChiragDalmia/anatomyAR",
@@ -288,6 +312,8 @@ export const siteConfig = {
         description: "Teaching human anatomy through immersive AR.",
       },
       {
+        id: "scanterra",
+        likeKey: "ScanTerra",
         name: "ScanTerra",
         url: "https://scanterra.chiragdalmia.com/",
         githubUrl: "https://github.com/ChiragDalmia/scanterra",
@@ -296,6 +322,8 @@ export const siteConfig = {
           "Scan a barcode to evaluate a product's carbon footprint using AI.",
       },
       {
+        id: "archatpet",
+        likeKey: "ARchatPet",
         name: "ARchatPet",
         url: "https://archatpet.chiragdalmia.com/",
         githubUrl: "https://github.com/ChiragDalmia/archatpet",
@@ -304,6 +332,8 @@ export const siteConfig = {
           "Turn a photo of your pet into a 3D model and chat with it in AR.",
       },
       {
+        id: "quicture",
+        likeKey: "Quicture",
         name: "Quicture",
         url: "https://github.com/JasonLovesDoggo/quicture",
         githubUrl: "https://github.com/JasonLovesDoggo/quicture",
@@ -312,6 +342,8 @@ export const siteConfig = {
           "Peer-to-peer image sharing platform on the go, that preserves quality.",
       },
       {
+        id: "canudance",
+        likeKey: "CanUDance",
         name: "CanUDance",
         url: "https://devpost.com/software/canudance",
         githubUrl: "https://github.com/jamesjamcow/starterhacks",

@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "isles",
+  "name": "Breakwater Isles",
+  "x": -712,
+  "z": 468,
+  "kind": "district",
+  "prefab": "borough",
+  "color": "#117682",
+  "accent": "#f9d478",
+  "landmark": "A lighthouse keeps watch over the boathouse and floatplane pontoons.",
+  "boundary": [
+    [
+      -1024,
+      254
+    ],
+    [
+      -420,
+      254
+    ],
+    [
+      -420,
+      768
+    ],
+    [
+      -1024,
+      768
+    ]
+  ]
+}

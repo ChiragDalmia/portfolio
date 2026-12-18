@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "proof-run",
+  "visible": "draft",
+  "kind": "activity",
+  "prefab": "job",
+  "x": -155,
+  "z": 323,
+  "name": "First edition",
+  "brief": "Check the harbour’s new wayfinding sign before the printers leave for the night.",
+  "steps": [
+    {
+      "verb": "inspect",
+      "target": "proof-room",
+      "text": "Check the spelling on the blue proof room sign."
+    },
+    {
+      "verb": "deliver",
+      "target": "kiosk",
+      "text": "Return the corrected proof to the dispatch kiosk."
+    }
+  ],
+  "ending": "The sign is ready for print. The shop and this delivery are visible in the editor preview.",
+  "after": "Thanks for the proof. Want another look?"
+}

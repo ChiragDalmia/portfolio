@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "market-shortcut",
+  "name": "Room key",
+  "x": 37,
+  "z": 306,
+  "tags": [
+    "shortcut"
+  ],
+  "hint": "Take the passage between Room 510 and the bench."
+}

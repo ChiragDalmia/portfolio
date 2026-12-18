@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "stop",
+  "id": "stop-bay",
+  "name": "Gullwing Bay",
+  "x": -623,
+  "z": 156,
+  "yaw": 180,
+  "handler": "transit"
+}

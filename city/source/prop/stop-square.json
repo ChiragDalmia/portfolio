@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "stop",
+  "id": "stop-square",
+  "name": "Dalmia Square",
+  "x": 11,
+  "z": 224,
+  "yaw": 0,
+  "handler": "transit"
+}

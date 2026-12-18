@@ -1,37 +1,30 @@
-import Image from "next/image";
 import Link from "next/link";
-import ExploreLink from "@/components/ExploreLink";
 import { pageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/config";
-import streetcar from "../art/streetcar.webp";
-import quicture from "../art/quicture.webp";
-import winter from "../art/hackcanada.webp";
+import Chapters from "./Chapters";
 import "./tour.css";
 
 export const metadata = pageMetadata({
-  title: "Portfolio tour | Chirag Dalmia",
-  description: "Behind the scenes of FleetView, Quicture and HackCanada, from Toronto streetcar data to a winter sky built for the web.",
+  title: "Playable Portfolio Tour | Chirag Dalmia",
+  description: "Track a Toronto streetcar, send a photo and ride through the northern lights. Then try my frontend, motion, analytics and SEO work at We Know Training.",
   path: "/explore/tour",
 });
 
 const stories = [
   {
-    slug: "fleetview", image: streetcar,
-    alt: "A red streetcar curves along the Toronto waterfront.",
+    slug: "fleetview",
     lead: "I wanted to know how a fleet dashboard knows when a vehicle crosses a boundary. So I put Toronto’s streetcars on a map.",
     title: "A ping every ten seconds.",
     detail: "My FastAPI service sends each new position to the browser over a WebSocket. I remember which side of the boundary the streetcar was on, so a crossing triggers just one alert.",
   },
   {
-    slug: "quicture", image: quicture,
-    alt: "The same sunset fills a phone and laptop on a desk late at night.",
+    slug: "quicture",
     lead: "At 3 a.m. at GDSC Hacks, the first photo landed on another device. Every pixel was still there.",
     title: "A shared room for the originals.",
     detail: "My teammates built the peer-to-peer transfer. I built the room where friends could browse the photos together, pick the ones they wanted and download them at full quality.",
   },
   {
-    slug: "hackcanada", image: winter,
-    alt: "A sled cuts through fresh snow beneath the northern lights.",
+    slug: "hackcanada",
     lead: "For HackCanada, our student organising team needed a site that felt like a Canadian winter.",
     title: "Snowfall on a budget.",
     detail: "I built the aurora, sled and snowy hills. To keep the site quick, I swapped heavy graphics dependencies for small SVGs and let Astro load JavaScript only where we needed it.",
@@ -72,52 +65,33 @@ function Sketch({ slug }: { slug: typeof stories[number]["slug"] }) {
   );
 }
 
+function Details({index}:{index:number}){
+  const {slug,title,lead,detail}=stories[index];
+  return <section id={"detail-"+slug} aria-labelledby={"detail-h-"+slug}>
+    <span className="kicker">{siteConfig.caseStudies[slug].name} · Behind the scenes</span>
+    <h2 id={"detail-h-"+slug}>{title}</h2>
+    <p>{lead}</p>
+    <Sketch slug={slug}/>
+    <p>{detail}</p>
+    {slug==="hackcanada"&&<p>The current HackCanada site has since been redesigned for later events.</p>}
+    <Link href={"/projects/"+slug} prefetch={false}>Read the case study <i className="arrow"/></Link>
+  </section>;
+}
+
 export default function Tour() {
+  const { author,caseStudies } = siteConfig;
+  const projects = [caseStudies.fleetview.name,caseStudies.quicture.name,"HackCanada"];
   return (
-    <main className="tour">
-      <h1 className="sr-only">Chirag Dalmia’s portfolio tour</h1>
-      <header className="tour-bar">
-        <ExploreLink href="/explore" className="back">Explore</ExploreLink>
-        <nav aria-label="Tour chapters">
-          {stories.map(({ slug }, i) => (
-            <Link href={`#${slug}`} key={slug} replace prefetch={false} aria-label={`${i+1} · ${siteConfig.caseStudies[slug].name}`}>
-              <span>{siteConfig.caseStudies[slug].name}</span><b>{i + 1}</b>
-            </Link>
-          ))}
-          <Link href="#now" replace prefetch={false}>Now</Link>
+    <>
+      <Chapters names={projects} employer={author.worksFor} role={author.role} details={stories.map(({slug},index)=><Details key={slug} index={index}/>)} />
+      <noscript>
+        <nav aria-label="Portfolio tour links">
+          <Link prefetch={false} href="/projects/fleetview">FleetView</Link>
+          <Link prefetch={false} href="/projects/quicture">Quicture</Link>
+          <Link prefetch={false} href="/projects/hackcanada">HackCanada</Link>
+          <a href={author.worksFor.url}>{author.worksFor.name}</a>
         </nav>
-      </header>
-      {stories.map(({ slug, image, alt, lead, title, detail }, i) => (
-        <section key={slug} id={slug} className="shot" aria-labelledby={`name-${slug}`}>
-          <div className="scenery">
-            <Image src={image} alt={alt} fill sizes="(orientation: portrait) 145vh, 110vw" loading={i ? "lazy" : "eager"} fetchPriority={i ? "auto" : "high"} />
-          </div>
-          <div className="story">
-            <h2 id={`name-${slug}`}>{siteConfig.caseStudies[slug].name}</h2>
-            <p>{lead}</p>
-            <Link className="down" href={`#detail-${slug}`} replace prefetch={false}>Behind the scenes</Link>
-          </div>
-          <div id={`detail-${slug}`} className="behind">
-            <div>
-              <h3>{title}</h3>
-              <p>{detail}</p>
-              <ExploreLink href={`/projects/${slug}`} id={`study-${slug}`}>
-                Read the {siteConfig.caseStudies[slug].name} case study
-              </ExploreLink>
-            </div>
-            <Sketch slug={slug} />
-          </div>
-        </section>
-      ))}
-      <section id="now">
-        <h2>Where I am now</h2>
-        <p>I’m a frontend developer at <a href={siteConfig.author.worksFor.url}>We Know Training</a> in Canada. I work on course websites, from responsive layouts to animated explainers and the analytics behind them.</p>
-        <div>
-          <ExploreLink id="all-work" href="/projects">All projects</ExploreLink>
-          <ExploreLink id="tour-guestlog" href="/guestlog">Sign the Guestlog</ExploreLink>
-          <ExploreLink href="/explore">Back to Explore</ExploreLink>
-        </div>
-      </section>
-    </main>
+      </noscript>
+    </>
   );
 }

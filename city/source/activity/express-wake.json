@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "job",
+  "id": "express-wake",
+  "name": "Express wake",
+  "x": 340,
+  "z": 421,
+  "brief": "The dispatch office needs a waterproof roll of timetables. Open up in the marked lane, then coast in quietly.",
+  "steps": [
+    {
+      "verb": "pickup",
+      "target": "dock-east",
+      "text": "Take the timetable tube from the east steps."
+    },
+    {
+      "verb": "board",
+      "target": "ride-jetski",
+      "text": "Borrow the water scooter.",
+      "vehicle": "jetski"
+    },
+    {
+      "verb": "drive",
+      "target": "wake-one",
+      "text": "Accelerate past the orange marker above 36 km/h.",
+      "vehicle": "jetski",
+      "values": [
+        27,
+        10
+      ]
+    },
+    {
+      "verb": "drive",
+      "target": "wake-two",
+      "text": "Cut the throttle. Pass the approach below 18 km/h.",
+      "vehicle": "jetski",
+      "values": [
+        5
+      ]
+    },
+    {
+      "verb": "dock",
+      "target": "dock-quay",
+      "text": "Stop beside the Quay steps.",
+      "vehicle": "jetski"
+    },
+    {
+      "verb": "deliver",
+      "target": "dock-quay",
+      "text": "Hand the dry tube to dispatch."
+    }
+  ],
+  "ending": "The first sheets are already on the noticeboard.",
+  "after": "The dispatcher keeps a spare tube at the east steps.",
+  "reward": "express-stripe",
+  "vehicle": "jetski"
+}

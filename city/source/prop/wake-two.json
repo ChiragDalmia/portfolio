@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "buoy",
+  "id": "wake-two",
+  "name": "Quay approach",
+  "x": -92,
+  "z": 492,
+  "color": "#f76727"
+}

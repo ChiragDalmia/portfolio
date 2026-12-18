@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "vehicle",
+  "id": "ride-plane",
+  "prefab": "plane",
+  "x": -547,
+  "z": 560,
+  "yaw": 0,
+  "handler": "borrow"
+}

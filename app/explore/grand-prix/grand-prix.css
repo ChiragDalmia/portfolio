@@ -1,8 +1,6 @@
-.instructions { color: var(--soft); max-width: 45ch; line-height: 1.55; font-size: .96rem; }
-.instructions .touch { display: none; }
-html:has(.drive) { scrollbar-gutter: auto; overflow: hidden; }
+.brief .touch { display: none; }
+html:has(.drive) { overflow: hidden; }
 .game .brief .record { font-size: .9rem; margin-top: 1.25rem; }
-
 .game.drive {
   position: fixed;
   inset: 0;
@@ -12,17 +10,12 @@ html:has(.drive) { scrollbar-gutter: auto; overflow: hidden; }
   outline: none;
   user-select: none;
   touch-action: none;
-  --dash: #071630e8;
-  --pad: clamp(12px, 2vw, 36px);
+  --dash: #07132ae8;
+  --pad: clamp(12px, 2.2vw, 38px);
+  --left: max(var(--pad),env(safe-area-inset-left));
+  --right: max(var(--pad),env(safe-area-inset-right));
 }
-.drive canvas, .speed-ink {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  inset: 0;
-}
-.speed-ink { pointer-events: none; fill: #fffdf1; animation: rush .18s steps(3) infinite; }
-@keyframes rush { from { transform: scale(1.3); } to { transform: scale(1); } }
+.drive canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .drive-actions, .timing, .gauge, .signal, .pads, .replay-strip { position: absolute; }
 .drive:has(.replay-strip)::after {
   content: "";
@@ -33,58 +26,61 @@ html:has(.drive) { scrollbar-gutter: auto; overflow: hidden; }
 }
 .drive:has(.replay-strip) .drive-actions, .replay-strip { z-index: 1; }
 .timing, .drive-actions { top: max(var(--safe-t),var(--pad)); }
-.drive-actions { right: var(--pad); display: flex; gap: .7rem; }
-.drive .drive-actions button { background: var(--dash); border-color: #fff6; min-height: 42px; }
+.drive-actions { right: var(--right); display: flex; gap: .7rem; }
+.drive .pause { background: var(--dash); display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: white; }
+.pause i { border-inline: 4px solid; height: 17px; width: 13px; }
 .timing, .gauge, .replay-strip {
   background: var(--dash);
-  border-radius: .65rem;
-  padding: .75rem 1rem;
-  box-shadow: 0 4px 16px #0002;
+  border-radius: 4px 13px 4px 4px;
+  padding: .65rem 1rem;
+  box-shadow: 0 5px 16px #050c241c;
 }
 .timing {
-  left: var(--pad);
+  left: var(--left);
   display: flex;
-  gap: 16px;
+  gap: .85rem;
   align-items: center;
-  border-left: 5px solid var(--signal);
-  font-size: 1.1rem;
-  line-height: 1.4;
+  border-left: 4px solid var(--signal);
+  line-height: 1;
 }
-.timing-info strong { margin-right: .75rem; font-size: 1.3rem; font-weight: 800; }
-.timing-info span { color: var(--soft); font-size: .84rem; }
-.timing .course-map { width: 114px; }
+.timing strong { font: italic 800 1.65rem/.96 var(--display), sans-serif; }
+.timing span { color: var(--soft); font-size: .94rem; font-weight: 620; }
 .gauge {
-  left: var(--pad);
+  left: var(--left);
   bottom: max(var(--safe-b), var(--pad));
-  width: 172px;
-  font-size: .85rem;
+  width: 156px;
+  font-size: .83rem;
   line-height: 1.15;
 }
-.gauge strong { font: italic 800 3.25rem/.9 var(--display), sans-serif; }
-.gauge span { font-size: .78rem; color: var(--soft); }
-.energy { margin: .65rem 0 .25rem; background: #496080; height: 7px; transform: skewX(-16deg); }
-.energy i { display: block; height: 100%; background: var(--sky); }
+.gauge strong { font: italic 800 3.55rem/.9 var(--display), sans-serif; }
+.gauge span { font-size: .77rem; font-weight: 620; color: var(--soft); }
+.energy { margin: .65rem 0 .25rem; background: #53637d; height: 6px; transform: skewX(-16deg); }
+.energy i { display: block; height: 100%; background: var(--sky); transform-origin: left; }
 .signal {
-  top: 19%;
+  top: max(12%, 76px);
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
   text-align: center;
   pointer-events: none;
 }
-.signal span {
+.signal > span {
   display: block;
-  padding: 5px 18px;
-  border-radius: 3px 14px;
+  padding: .26em 1em .32em;
+  border-radius: 5px;
   background: var(--dash);
-  font-weight: 650;
+  font: italic 800 clamp(1.28rem,2.25vw,1.8rem)/1 var(--display),sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .03em;
 }
-.signal strong {
-  display: block;
-  font: italic 800 clamp(6rem,16vh,12rem)/1 var(--display),sans-serif;
-  color: var(--sun);
-  text-shadow: .04em .05em 0 #11244b, 0 .08em 22px #0006;
+.signal > [data-alert="true"] { background: #bb102d; border-bottom: 3px solid #ffb486; }
+.signal:has(strong) { top: 30%; }
+@media (orientation: portrait) {
+  .signal:has(strong) { top: max(74px, 14svh); }
 }
+.signal strong { display: flex; gap: 10px; padding: 10px 14px; border-radius: 10px; background: #050c1f; }
+.signal strong i { width: clamp(21px,3.3vw,38px); aspect-ratio: 1; border-radius: 50%; background: #31394f; }
+.signal strong [data-lit="true"] { background: #ff393d; box-shadow: 0 0 19px #ff393da6,inset 0 2px 3px #ffc29a; }
 .drive .shade {
   position: absolute;
   inset: 0;
@@ -95,16 +91,16 @@ html:has(.drive) { scrollbar-gutter: auto; overflow: hidden; }
   background: #040c209c;
   touch-action: pan-y;
 }
-.replay-strip { bottom: var(--pad); left: var(--pad); border-left: 5px solid var(--sun); font-weight: 600; }
+.replay-strip { bottom: var(--pad); left: var(--left); border-left: 5px solid var(--sun); font-weight: 600; }
 .pads { display: none; }
-@media (pointer: coarse), (max-width: 850px) {
-  .instructions .touch { display: inline; }
-  .instructions .keyboard { display: none; }
+@media (any-pointer: coarse), (max-width: 920px) {
+  .brief .touch { display: inline; }
+  .brief .keyboard { display: none; }
   .pads {
     display: flex;
-    left: max(var(--pad),env(safe-area-inset-left));
-    right: max(var(--pad),env(safe-area-inset-right));
-    bottom: max(4svh, var(--safe-b));
+    left: var(--left);
+    right: var(--right);
+    bottom: max(3svh,var(--safe-b));
     justify-content: space-between;
     pointer-events: none;
   }
@@ -112,13 +108,13 @@ html:has(.drive) { scrollbar-gutter: auto; overflow: hidden; }
   .game .pads button {
     display: grid;
     place-items: center;
-    min-width: clamp(54px, 18vw, 91px);
+    min-width: clamp(52px, 18vw, 91px);
     height: clamp(64px, 19vw, 92px);
-    border-radius: 30%;
+    border-radius: 32%;
     color: white;
     background: #081634c4;
     border: 2px solid #fffb;
-    box-shadow: 0 4px 0 #030c21a6;
+    box-shadow: 0 3px 0 #030c21a6;
     pointer-events: auto;
     padding: 0;
     font-size: 1rem;
@@ -130,26 +126,22 @@ html:has(.drive) { scrollbar-gutter: auto; overflow: hidden; }
   .game .pads :is(.left, .right) { font-size: 3.25rem; padding-bottom: .13em; }
   .game .pads .gas { background: var(--sun); color: var(--ink); }
   .game .pads .brake { background: #a52237e6; }
-  .game .pads .boost { color: var(--sky); height: 50px; min-width: 100%; position: absolute; bottom: calc(100% + 14px); border-radius: 1rem; }
-  .game .pads button:active { background: var(--paper); color: var(--ink); transform: translateY(3px); box-shadow: none; }
-  .gauge { bottom: calc(max(4svh, var(--safe-b)) + clamp(64px,19vw,92px) + 14px); width: min(38.3vw,196px); padding: .6rem .8rem; }
-  .gauge strong { font-size: 2.2rem; }
-  .energy { margin-top: 6px; }
+  .game .pads .boost { color: var(--sky); height: 45px; min-width: 100%; position: absolute; bottom: calc(100% + 12px); border-radius: 1rem; }
+  .game .pads button[data-held] { background: var(--paper); color: var(--ink); transform: translateY(3px); box-shadow: none; }
+  .gauge { bottom: calc(max(3svh, var(--safe-b)) + clamp(64px,19vw,92px) + 12px); width: min(38vw,155px); padding: .45rem .8rem; }
+  .gauge strong { font-size: 2.1rem; }
+  .energy { margin: 5px 0 0; height: 4px; }
   .gauge span { display: none; }
 }
 @media (max-width: 580px), (max-height: 540px) {
-  .timing { font-size: .88rem; padding: .5rem .65rem; gap: 6px; border-left-width: 3px; }
-  .timing-info strong { display: block; margin: 0; font-size: 1.02rem; }
-  .timing-info span { font-size: .78rem; }
-  .timing .course-map { width: clamp(70px,20vw,94px); }
-  .signal { top: max(105px,16%); font-size: .89rem; }
+  .timing { padding: .65rem .75rem; gap: .6rem; border-left-width: 3px; }
+  .timing strong { font-size: 1.5rem; }
+  .timing span { font-size: .81rem; }
   .drive .drive-actions button { font-size: .9rem; padding: 8px 14px; }
 }
 @media (max-height: 500px) {
   .game .pads button { min-width: 64px; height: 61px; }
-  .game .pads .boost { min-width: 100%; height: 44px; bottom: calc(100% + 8px); }
-  .gauge { width: 130px; bottom: calc(max(4svh, var(--safe-b)) + 69px); }
-  .signal { top: 8%; }
-  .signal strong { font-size: 5rem; }
+  .game .pads .boost { height: 44px; bottom: calc(100% + 8px); }
+  .gauge { width: 130px; bottom: calc(max(3svh,var(--safe-b)) + 69px); }
+  .signal { top: 7%; }
 }
-@media (prefers-reduced-motion: reduce) { .speed-ink { display: none; } }

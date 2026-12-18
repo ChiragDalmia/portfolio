@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "bay",
+  "id": "bmx-c",
+  "name": "Landing strip",
+  "x": -45,
+  "z": 390,
+  "handler": "inspect"
+}

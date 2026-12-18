@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "stop",
+  "id": "stop-west",
+  "name": "West Pier",
+  "x": -880,
+  "z": 534,
+  "yaw": 0,
+  "handler": "transit"
+}

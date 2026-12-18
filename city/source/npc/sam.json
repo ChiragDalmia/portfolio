@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "kind": "npc",
+  "id": "sam",
+  "name": "Sam",
+  "x": -681,
+  "z": 140,
+  "prefab": "resident",
+  "color": "#c9493d",
+  "opening": "One orange cone rode away on a pit cart. Practice can’t start with an open gate.",
+  "branch": "Where did the cart stop?",
+  "reply": "The marshal left it beside the paddock bay. Look by the tyre stack.",
+  "ending": "Gate sealed. We’re clear for practice!",
+  "after": "Your cone survived another qualifying session.",
+  "steps": [
+    {
+      "verb": "pickup",
+      "target": "paddock-bay",
+      "text": "Collect the cone beside the parking line."
+    },
+    {
+      "verb": "deliver",
+      "target": "circuit-bay",
+      "text": "Put the cone back at the grid."
+    },
+    {
+      "verb": "wave",
+      "target": "sam",
+      "text": "Wave the all-clear to Sam."
+    }
+  ],
+  "reward": "marshal-stripe"
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "id": "quay-shortcut",
+  "prefab": "brass",
+  "name": "Punched bicycle transfer",
+  "x": 2.85,
+  "z": 0.1,
+  "parent": "kiosk",
+  "socket": "front",
+  "hint": "The side of the dispatch kiosk catches the evening light.",
+  "tags": [
+    "shortcut"
+  ]
+}

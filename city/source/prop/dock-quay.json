@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "pier",
+  "id": "dock-quay",
+  "name": "Quay steps",
+  "x": -120,
+  "z": 446,
+  "yaw": 0,
+  "handler": "depot"
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "buoy",
+  "id": "ferry-a",
+  "name": "Outer island mark",
+  "x": -594,
+  "z": 580,
+  "color": "#f76727"
+}

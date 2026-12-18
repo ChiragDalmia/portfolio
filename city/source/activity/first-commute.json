@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "id": "first-commute",
+  "name": "The first commute",
+  "prefab": "job",
+  "x": -73,
+  "z": 265.5,
+  "yaw": 90,
+  "color": "#ef4934",
+  "vehicle": "hatch",
+  "tags": [
+    "hatchback",
+    "gullwing",
+    "tram",
+    "detour"
+  ],
+  "brief": "The marshal needs a car at Gullwing Bay. Take the hatchback around the roadworks and bring the red 510 back home.",
+  "steps": [
+    {
+      "verb": "board",
+      "vehicle": "hatch",
+      "target": "ride-hatch",
+      "text": "Take the compact hatchback at the quay."
+    },
+    {
+      "verb": "park",
+      "vehicle": "hatch",
+      "target": "paddock-bay",
+      "text": "Park at Gullwing Bay via the diversion.",
+      "hint": "Turn north at Print Street. Follow the yellow line to the cream parking bay beside the pit garage. Hold the brake in the box."
+    },
+    {
+      "verb": "inspect",
+      "target": "circuit-bay",
+      "text": "Walk to the Gullwing Bay grid.",
+      "hint": "The starting lights are twenty-eight metres west of the bay."
+    },
+    {
+      "verb": "board",
+      "target": "stop-bay",
+      "text": "Board the red 510 for the quay.",
+      "hint": "Look for the stop beside the garage. Choose the quay as your destination."
+    },
+    {
+      "verb": "reach",
+      "target": "stop-quay",
+      "text": "Get off at the quay."
+    }
+  ],
+  "ending": "The marshal has the keys. The last bell echoes across the harbour and the quay lights come on.",
+  "after": "Catch the next 510 or take the hatchback around the bay again.",
+  "reward": "paddock-keyring"
+}

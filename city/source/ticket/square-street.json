@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "square-street",
+  "name": "Clock face",
+  "x": 92,
+  "z": 187,
+  "tags": [
+    "street"
+  ],
+  "hint": "Walk past the clock toward the fountain."
+}

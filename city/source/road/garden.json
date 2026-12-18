@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "kind": "road",
+  "prefab": "path",
+  "id": "garden",
+  "name": "Campus ramp",
+  "x": 169,
+  "z": -350,
+  "points": [
+    [
+      169,
+      -350
+    ],
+    [
+      218,
+      -350
+    ],
+    [
+      218,
+      -366
+    ]
+  ],
+  "width": 4,
+  "speed": 5
+}

@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "job",
+  "id": "flight-photo",
+  "name": "Flight photo",
+  "x": -570,
+  "z": 515,
+  "brief": "Leave the pontoon heading south. Climb over the lake, bank east and photograph the city before returning.",
+  "steps": [
+    {
+      "verb": "board",
+      "target": "ride-plane",
+      "text": "Borrow the floatplane at the island pontoon.",
+      "vehicle": "plane"
+    },
+    {
+      "verb": "lift",
+      "target": "runway",
+      "text": "Taxi south and lift at 15 m/s or faster over the runway float.",
+      "vehicle": "plane",
+      "hint": "Hold Lift as you reach the orange float."
+    },
+    {
+      "verb": "drive",
+      "target": "air-one",
+      "text": "Bank east through the arch at 30 to 95 metres.",
+      "vehicle": "plane",
+      "values": [
+        44,
+        0,
+        30,
+        95
+      ]
+    },
+    {
+      "verb": "photo",
+      "target": "air-two",
+      "text": "Frame the skyline from the second arch above 30 metres.",
+      "vehicle": "plane",
+      "values": [
+        44,
+        0,
+        30,
+        125
+      ]
+    },
+    {
+      "verb": "drive",
+      "target": "air-return",
+      "text": "Approach west between 6 and 40 metres.",
+      "vehicle": "plane",
+      "values": [
+        36,
+        0,
+        6,
+        40
+      ]
+    },
+    {
+      "verb": "dock",
+      "target": "dock-air",
+      "text": "Descend over clear water below 24 m/s and moor at the pontoon.",
+      "vehicle": "plane"
+    }
+  ],
+  "ending": "Your aerial print is hanging in the lighthouse gallery.",
+  "after": "Visit the lighthouse to see the panoramic view again.",
+  "reward": "beacon-panorama",
+  "vehicle": "plane"
+}

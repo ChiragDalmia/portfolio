@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "kind": "npc",
+  "id": "uma",
+  "name": "Uma",
+  "x": 104,
+  "z": 201,
+  "prefab": "resident",
+  "color": "#973462",
+  "opening": "This old sketch shows a lamp, a red scarf and a desk. Is it still here?",
+  "branch": "Where did you get the sketch?",
+  "reply": "It came with a map from the first portfolio. The street names are different now.",
+  "ending": "The same desk, right down to the lamp! I’ll send the sketch home.",
+  "after": "I put your directions on the back of my postcard.",
+  "steps": [
+    {
+      "verb": "pickup",
+      "target": "uma",
+      "text": "Take the folded desk sketch."
+    },
+    {
+      "verb": "launch",
+      "target": "portfolio-v1",
+      "text": "Match the sketch to the old portfolio."
+    },
+    {
+      "verb": "deliver",
+      "target": "loft",
+      "text": "Set the sketch beside the loft lamp."
+    }
+  ],
+  "reward": "desk-sketch"
+}

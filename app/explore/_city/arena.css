@@ -1,0 +1,4 @@
+dialog.p-arena{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100dvh;max-width:none;max-height:none;overflow:auto;background:transparent;color:var(--paper);overscroll-behavior:contain;pointer-events:auto}
+.p-arena::backdrop,.p-arena .game.drive{background:transparent;backdrop-filter:none}
+.p-arena .game.intro{min-height:100dvh}
+.p-arena:focus{outline:0}

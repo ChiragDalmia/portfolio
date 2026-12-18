@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "lookout",
+  "id": "view-square",
+  "name": "Clock and fountain",
+  "x": 133,
+  "z": 211,
+  "handler": "photo",
+  "tags": [
+    "postcard"
+  ],
+  "yaw": -123,
+  "hint": "Look northwest from the fountain towards the civic clock."
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "plank-air",
+  "kind": "road",
+  "prefab": "bridge",
+  "x": -578,
+  "z": 505,
+  "points": [
+    [
+      -578,
+      505,
+      1.1
+    ],
+    [
+      -550,
+      548,
+      0.63
+    ]
+  ],
+  "layer": 1,
+  "width": 4,
+  "height": 1,
+  "speed": 4,
+  "name": "Landing steps"
+}

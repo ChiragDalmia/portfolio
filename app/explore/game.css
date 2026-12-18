@@ -36,18 +36,27 @@
 }
 .game :is(h1,h2,h3) { text-wrap: balance; line-height: 1.12; font-weight: 670; letter-spacing: -.04em; }
 .game .billboard {
-  font: italic 800 clamp(5.5rem, min(13vw, 22svh), 14rem)/.9 var(--display), sans-serif;
+  font: italic 800 clamp(4.5rem, min(9vw, 16svh), 12rem)/.98 var(--display), sans-serif;
   letter-spacing: -.025em;
-  margin: 0 0 1.35rem -.03em;
+  margin: .085em 0 .24em -.03em;
+  white-space: nowrap;
   text-transform: uppercase;
   color: var(--paper);
   text-shadow: .03em .04em 0 #142655;
 }
 .game .brief {
-  margin: auto 0;
-  padding: 28px var(--edge) max(6svh, var(--safe-b));
-  width: min(100%, calc(35rem + 2 * var(--edge)));
+  margin-top: auto;
+  padding: 28px var(--edge) max(8svh, var(--safe-b));
+  width: min(100%, calc(37rem + 2 * var(--edge)));
 }
+.game.preparing { align-items: center; justify-content: center; }
+.game .panel:focus { outline: none; }
+.game .panel .kicker { margin-bottom: .9rem; }
+.game .brief .keys { font-size: .9rem; margin-top: 1.25rem; color: var(--soft); }
+.game .insight { margin-top: .8rem; max-width: 44ch; }
+.game .insight summary { cursor: pointer; width: fit-content; color: var(--sky); font-size: .92rem; padding-block: 10px; font-weight: 590; }
+.game .insight p { color: var(--soft); margin-block: .28rem; font-size: .94rem; }
+.game .insight[open] { background: #071327eb; border-left: 2px solid var(--sky); padding: 0 1rem .65rem; border-radius: .25rem; }
 .game .brief p { max-width: 44ch; font-size: clamp(1rem,1.3vw,1.22rem); line-height: 1.55; text-wrap: pretty; }
 .game .round {
   display: flex;
@@ -76,8 +85,10 @@
 .game .go {
   background: var(--sun);
   color: #0a1531;
+  gap: 18px;
   box-shadow: 0 3px 0 #c68017;
 }
+.game .brief .go { min-height: 52px; padding-inline: 24px; font-size: 1.05rem; }
 .game .quiet { color: var(--paper); background: #0c1b39cc; border: 1px solid #93afd99c; }
 .game .go:enabled:active, .game .quiet:enabled:active { transform: translateY(2px); box-shadow: none; }
 @media (hover: hover) {
@@ -95,7 +106,7 @@
   outline: none;
   margin: auto;
 }
-.game .panel h1, .game .panel > h2 {
+.game .panel h1, .drive .panel > h2 {
   font: italic 800 clamp(2.6rem,5vw,4.35rem)/1 var(--display),sans-serif;
   letter-spacing: -.01em;
   margin-bottom: 1rem;
@@ -122,16 +133,31 @@
   flex: 1;
   background: linear-gradient(transparent, #061027a3);
 }
-@media (max-width: 740px), (max-aspect-ratio: 4/5) {
+@media (max-width: 530px), (max-aspect-ratio: 9/10) {
   .game.intro .poster { max-height: 63svh; }
   .game.intro::before {
     background: linear-gradient(#030b22c9, transparent 15svh, transparent 22svh, #071329e8 54svh, #071329 63svh);
   }
   .game .billboard { font-size: clamp(3.6rem, 18.5vw, 6.6rem); margin-bottom: 1rem; }
-  .game .brief { margin: auto 0 0; padding-top: clamp(110px,24svh,340px); padding-bottom: max(30px, var(--safe-b)); }
+  .game .brief { margin: auto 0 0; padding-top: clamp(82px,19svh,290px); padding-bottom: max(20px, var(--safe-b)); }
   .round .course-map { width: 5.4rem; }
   .game .round { gap: .75rem; }
   .game .panel { padding: 20px; }
   .game .actions { gap: .7rem; margin-top: 1.3rem; }
   .game :is(.go, .quiet) { padding: 10px 14px; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .game > header { padding-block: 5px; }
+  .game .report { padding-block: 4px var(--safe-b); }
+  .game .panel { padding: 18px 24px; }
+  .game .panel .kicker, .game .panel h1 { margin-bottom: .5rem; }
+  .game .panel .actions { margin-top: .75rem; }
+  .game .panel .insight { margin-top: .25rem; }
+  .game .billboard { font-size: min(9vw,15svh); margin-block: .3rem; }
+  .game .brief { padding-block: 6px var(--safe-b); }
+  .game .brief :is(.round,.actions,.insight,.keys) { margin-block: 7px 0; }
+  .game .brief .go { min-height: 44px; padding-block: 6px; }
+  .game .brief .keys { font-size: .8rem; }
+  .game .round .course-map { width: 4.6rem; }
+  .game .brief .insight summary { padding-block: 4px; }
 }

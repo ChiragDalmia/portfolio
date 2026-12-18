@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "parcel",
+  "id": "pit-load",
+  "name": "Tyre crates",
+  "x": -589,
+  "z": 125,
+  "handler": "inspect"
+}

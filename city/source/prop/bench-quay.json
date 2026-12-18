@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "bench",
+  "id": "bench-quay",
+  "name": "Lakeside bench",
+  "x": -33,
+  "z": 304,
+  "yaw": 180,
+  "handler": "rest"
+}

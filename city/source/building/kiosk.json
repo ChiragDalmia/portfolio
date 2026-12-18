@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "kind": "building",
+  "prefab": "kiosk",
+  "id": "kiosk",
+  "name": "Dispatch kiosk",
+  "x": -93,
+  "z": 337,
+  "yaw": 90,
+  "handler": "fleetview",
+  "content": "fleetview"
+}

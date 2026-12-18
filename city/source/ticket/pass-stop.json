@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "pass-stop",
+  "name": "Summit punch",
+  "x": -521,
+  "z": -259,
+  "tags": [
+    "stop"
+  ],
+  "hint": "Walk east from the Maple Pass sign."
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "kind": "building",
+  "id": "door-canudance",
+  "prefab": "stage",
+  "x": 215,
+  "z": 309,
+  "yaw": 0,
+  "name": "Dance stage",
+  "content": "canudance",
+  "handler": "canudance",
+  "primary": true,
+  "brief": "Mirror four poses before soundcheck."
+}

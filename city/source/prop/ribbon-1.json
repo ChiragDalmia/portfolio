@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "gate",
+  "id": "ribbon-1",
+  "name": "Ribbon 1",
+  "x": -214,
+  "z": -570,
+  "yaw": 35,
+  "color": "#fc6532"
+}

@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "kind": "transit",
+  "prefab": "ferry",
+  "id": "line-lake",
+  "name": "Bluewater ferry",
+  "x": -716,
+  "z": 489,
+  "points": [
+    [
+      -716,
+      489
+    ],
+    [
+      -711,
+      604
+    ],
+    [
+      -501,
+      604
+    ],
+    [
+      -150,
+      501
+    ],
+    [
+      -150,
+      438
+    ],
+    [
+      -150,
+      501
+    ],
+    [
+      210,
+      547
+    ],
+    [
+      359,
+      475
+    ],
+    [
+      359,
+      460
+    ]
+  ],
+  "stops": [
+    "stop-isles",
+    "stop-ferry-quay",
+    "stop-ferry-east"
+  ],
+  "speed": 14
+}

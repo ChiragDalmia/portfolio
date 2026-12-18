@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "gate",
+  "id": "marshal-420",
+  "name": "Flag 420",
+  "x": -936.79,
+  "z": 17,
+  "yaw": -179,
+  "color": "#fc6532"
+}

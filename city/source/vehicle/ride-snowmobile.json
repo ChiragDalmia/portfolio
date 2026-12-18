@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "vehicle",
+  "id": "ride-snowmobile",
+  "prefab": "snowmobile",
+  "x": -256,
+  "z": -581,
+  "yaw": 0,
+  "handler": "borrow"
+}

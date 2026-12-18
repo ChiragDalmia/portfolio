@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "studio-stop",
+  "name": "Night shift",
+  "x": -146,
+  "z": 164,
+  "tags": [
+    "stop"
+  ],
+  "hint": "Check the east end of the studio platform."
+}

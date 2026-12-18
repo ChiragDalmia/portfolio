@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "buoy",
+  "id": "air-two",
+  "name": "Skyline arch",
+  "x": -136,
+  "z": 614,
+  "color": "#f76727"
+}

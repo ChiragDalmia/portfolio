@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "buoy",
+  "id": "air-one",
+  "name": "South sound arch",
+  "x": -399,
+  "z": 693,
+  "color": "#f76727"
+}

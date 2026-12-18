@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "vehicle",
+  "id": "ride-launch",
+  "prefab": "launch",
+  "x": -643,
+  "z": 546,
+  "yaw": 0,
+  "handler": "borrow"
+}

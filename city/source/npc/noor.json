@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "kind": "npc",
+  "id": "noor",
+  "name": "Noor",
+  "x": 557,
+  "z": 22,
+  "prefab": "resident",
+  "color": "#78599f",
+  "opening": "The night register is one invoice over. Two dockets might be the same shipment. Can you check?",
+  "branch": "Which number matters?",
+  "reply": "The delivery number. One driver signed twice.",
+  "ending": "One copy in the archive, one in the recycling. The register balances.",
+  "after": "Cut through the document office next time. It opens onto the Exchange.",
+  "steps": [
+    {
+      "verb": "choose",
+      "target": "door-docintelligence",
+      "text": "Compare dockets 18 / A72, 19 / C90 and 20 / A72.",
+      "options": [
+        "18 and 19",
+        "19 and 20",
+        "18 and 20"
+      ],
+      "answer": 2,
+      "hint": "Match the number after the slash."
+    },
+    {
+      "verb": "inspect",
+      "target": "door-docintelligence",
+      "text": "Stamp the extra copy as a duplicate."
+    },
+    {
+      "verb": "talk",
+      "target": "noor",
+      "text": "Report the corrected total."
+    }
+  ],
+  "hours": [
+    19,
+    6
+  ],
+  "reward": "archive-key"
+}

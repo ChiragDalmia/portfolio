@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "studio-scenic",
+  "name": "Amber lens",
+  "x": -47,
+  "z": 231,
+  "tags": [
+    "scenic"
+  ],
+  "hint": "Find the light spilling from the workbench."
+}

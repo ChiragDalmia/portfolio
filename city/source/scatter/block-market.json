@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "scatter",
+  "id": "block-market",
+  "prefab": "block",
+  "x": 326,
+  "z": 142,
+  "radius": 271,
+  "count": 155,
+  "seed": 961
+}

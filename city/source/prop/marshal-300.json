@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "gate",
+  "id": "marshal-300",
+  "name": "Flag 300",
+  "x": -756.9,
+  "z": 30.39,
+  "yaw": -42,
+  "color": "#fc6532"
+}

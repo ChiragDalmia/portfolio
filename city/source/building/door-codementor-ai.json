@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "kind": "building",
+  "id": "door-codementor-ai",
+  "prefab": "review",
+  "x": -125,
+  "z": 220,
+  "yaw": 180,
+  "name": "Review shop",
+  "content": "codementor-ai",
+  "handler": "codementor-ai",
+  "primary": true,
+  "brief": "Find a stale response and choose a refactor."
+}

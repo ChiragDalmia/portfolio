@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "studio",
+  "name": "Studio Row",
+  "x": -154,
+  "z": 190,
+  "kind": "district",
+  "prefab": "borough",
+  "color": "#aa3158",
+  "accent": "#ffd790",
+  "landmark": "Design studios and workshops open their windows onto the lane.",
+  "boundary": [
+    [
+      -420,
+      -240
+    ],
+    [
+      0,
+      -240
+    ],
+    [
+      0,
+      254
+    ],
+    [
+      -420,
+      254
+    ]
+  ]
+}

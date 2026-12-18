@@ -15,7 +15,7 @@ export default function ProjectList({ projects }: { projects: Project[] }) {
 
 const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 
-function ProjectEntry({ name, url, githubUrl, description, caseStudy }: Project) {
+function ProjectEntry({ name, likeKey, url, githubUrl, description, caseStudy }: Project) {
   const showSource = githubUrl && githubUrl !== url;
   return (
     <li className="project">
@@ -47,7 +47,7 @@ function ProjectEntry({ name, url, githubUrl, description, caseStudy }: Project)
       )}
       {/* Hidden until hover on pointer devices, but always visible once
           liked, when keyboard-focused, and on touch screens (no hover). */}
-      <LikeButton slug={`project:${name}`} />
+      <LikeButton slug={`project:${likeKey}`} label={name} />
     </li>
   );
 }

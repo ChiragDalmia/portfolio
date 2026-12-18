@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "scatter",
+  "id": "grove-east",
+  "prefab": "grove",
+  "x": 666,
+  "z": 108,
+  "radius": 360,
+  "count": 285,
+  "seed": 969
+}

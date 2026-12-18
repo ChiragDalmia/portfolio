@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "stop",
+  "id": "stop-ferry-east",
+  "name": "Lantern Pier",
+  "x": 359,
+  "z": 460,
+  "yaw": 0,
+  "handler": "transit"
+}

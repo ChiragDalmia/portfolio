@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "parcel",
+  "id": "cooler",
+  "name": "Cooling box",
+  "x": 551,
+  "z": -389,
+  "handler": "inspect"
+}

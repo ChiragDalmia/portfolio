@@ -1,6 +1,10 @@
 @import 'tailwindcss';
 @source not "./explore";
 @source not "../tests";
+@source not "../city";
+@source not "../tools";
+@source not "../public/port510";
+@source not "../e2e";
 
 @custom-variant dark (&:is(.dark *));
 

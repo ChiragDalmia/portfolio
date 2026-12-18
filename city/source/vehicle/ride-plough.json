@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "vehicle",
+  "id": "ride-plough",
+  "prefab": "plough",
+  "x": -279,
+  "z": -404,
+  "yaw": 90,
+  "handler": "borrow"
+}

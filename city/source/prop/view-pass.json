@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "lookout",
+  "id": "view-pass",
+  "name": "Orange span",
+  "x": -718,
+  "z": -278,
+  "handler": "photo",
+  "tags": [
+    "postcard"
+  ],
+  "yaw": 0,
+  "hint": "Face south. Fit the two vermilion towers between the marks."
+}

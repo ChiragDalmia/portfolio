@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "ridge-street",
+  "name": "Pine needles",
+  "x": -268,
+  "z": -405,
+  "tags": [
+    "street"
+  ],
+  "hint": "Follow the plough tracks east."
+}

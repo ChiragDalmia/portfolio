@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "bay",
+  "id": "pit-return",
+  "name": "Cart check-in",
+  "x": -645,
+  "z": 141,
+  "handler": "inspect"
+}

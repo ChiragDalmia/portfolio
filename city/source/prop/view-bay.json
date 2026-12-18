@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "lookout",
+  "id": "view-bay",
+  "name": "Paddock skyline",
+  "x": -730,
+  "z": 116,
+  "handler": "photo",
+  "tags": [
+    "postcard"
+  ],
+  "yaw": 176,
+  "hint": "Look north to the bridge and the pit straight."
+}

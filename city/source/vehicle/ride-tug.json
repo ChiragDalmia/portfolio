@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "vehicle",
+  "id": "ride-tug",
+  "prefab": "tug",
+  "x": -862,
+  "z": 553,
+  "yaw": 0,
+  "handler": "borrow"
+}

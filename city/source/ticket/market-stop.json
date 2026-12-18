@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "market-stop",
+  "name": "Neon stub",
+  "x": 171,
+  "z": 334,
+  "tags": [
+    "stop"
+  ],
+  "hint": "Walk east past Night Market station."
+}

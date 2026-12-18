@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "vehicle",
+  "id": "ride-cargo",
+  "prefab": "cargo",
+  "x": 563,
+  "z": -396,
+  "yaw": 90,
+  "handler": "borrow"
+}

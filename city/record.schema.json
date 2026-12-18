@@ -1,0 +1,430 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CityRecord",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1,
+      "default": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,51}$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "district",
+        "road",
+        "transit",
+        "building",
+        "prop",
+        "scatter",
+        "npc",
+        "vehicle",
+        "activity",
+        "ticket"
+      ]
+    },
+    "prefab": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,51}$"
+    },
+    "x": {
+      "type": "number",
+      "minimum": -1023.9,
+      "maximum": 1023.9,
+      "default": 0
+    },
+    "z": {
+      "type": "number",
+      "minimum": -767.9,
+      "maximum": 767.9,
+      "default": 0
+    },
+    "yaw": {
+      "type": "number",
+      "minimum": -360,
+      "maximum": 360,
+      "default": 0
+    },
+    "scale": {
+      "type": "number",
+      "minimum": 0.3,
+      "maximum": 3,
+      "default": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[^<>`\\u0000-\\u001F]*$"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,51}$"
+      },
+      "minItems": 1,
+      "maxItems": 12
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "content": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,51}$"
+    },
+    "handler": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,51}$"
+    },
+    "primary": {
+      "type": "boolean"
+    },
+    "brief": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^<>`\\u0000-\\u001F]*$"
+    },
+    "hint": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^<>`\\u0000-\\u001F]*$"
+    },
+    "opening": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^<>`\\u0000-\\u001F]*$"
+    },
+    "branch": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^<>`\\u0000-\\u001F]*$"
+    },
+    "reply": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^<>`\\u0000-\\u001F]*$"
+    },
+    "ending": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^<>`\\u0000-\\u001F]*$"
+    },
+    "after": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^<>`\\u0000-\\u001F]*$"
+    },
+    "weather": {
+      "type": "string",
+      "enum": [
+        "rain",
+        "fog",
+        "clear",
+        "cloud",
+        "snow"
+      ]
+    },
+    "hours": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 24
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "prerequisite": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,51}$"
+    },
+    "vehicle": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,51}$"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "verb": {
+            "type": "string",
+            "enum": [
+              "reach",
+              "enter",
+              "talk",
+              "choose",
+              "pickup",
+              "deliver",
+              "board",
+              "drive",
+              "follow",
+              "align",
+              "photo",
+              "event",
+              "inspect",
+              "launch",
+              "mark",
+              "award",
+              "brake",
+              "park",
+              "clear",
+              "trick",
+              "dock",
+              "lift",
+              "tune",
+              "match",
+              "ring",
+              "trace",
+              "wave",
+              "coast"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[^<>`\\u0000-\\u001F]*$"
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,51}$"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^<>`\\u0000-\\u001F]*$"
+            },
+            "minItems": 2,
+            "maxItems": 6
+          },
+          "answer": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "feedback": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[^<>`\\u0000-\\u001F]*$"
+          },
+          "hint": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[^<>`\\u0000-\\u001F]*$"
+          },
+          "vehicle": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,51}$"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1024,
+              "maximum": 1024
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "success": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 31
+          },
+          "retry": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 31
+          }
+        },
+        "required": [
+          "verb",
+          "text"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 32
+    },
+    "gold": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 3600
+    },
+    "silver": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 3600
+    },
+    "reward": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,51}$"
+    },
+    "points": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "minimum": -1024,
+          "maximum": 1024
+        },
+        "minItems": 2,
+        "maxItems": 3
+      },
+      "minItems": 2,
+      "maxItems": 96
+    },
+    "width": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 48
+    },
+    "speed": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 44
+    },
+    "layer": {
+      "type": "number",
+      "minimum": -2,
+      "maximum": 4,
+      "default": 0
+    },
+    "height": {
+      "type": "number",
+      "minimum": -20,
+      "maximum": 240,
+      "default": 0
+    },
+    "circuit": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "closed": {
+      "type": "boolean"
+    },
+    "stops": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,51}$"
+      },
+      "minItems": 2,
+      "maxItems": 18
+    },
+    "duration": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 3600
+    },
+    "count": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 900
+    },
+    "radius": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "seed": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 1000000000
+    },
+    "boundary": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "minimum": -1024,
+          "maximum": 1024
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 3,
+      "maxItems": 48
+    },
+    "landmark": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^<>`\\u0000-\\u001F]*$"
+    },
+    "theme": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,51}$"
+    },
+    "accent": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "icon": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,51}$"
+    },
+    "socket": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,51}$"
+    },
+    "parent": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,51}$"
+    },
+    "visible": {
+      "type": "string",
+      "enum": [
+        "always",
+        "day",
+        "night",
+        "festival",
+        "draft"
+      ]
+    },
+    "modes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,51}$"
+      },
+      "minItems": 1,
+      "maxItems": 10
+    },
+    "surface": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,51}$"
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "kind",
+    "prefab",
+    "x",
+    "z"
+  ]
+}

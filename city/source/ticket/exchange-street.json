@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "exchange-street",
+  "name": "Counterfoil",
+  "x": 599,
+  "z": 22,
+  "tags": [
+    "street"
+  ],
+  "hint": "Cross the pavement outside the dashboard."
+}

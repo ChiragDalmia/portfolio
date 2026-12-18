@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "buoy",
+  "id": "tow-turn",
+  "name": "Towing circle",
+  "x": -790,
+  "z": 602,
+  "color": "#f76727"
+}

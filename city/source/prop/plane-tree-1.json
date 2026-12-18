@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "plane-tree-1",
+  "kind": "prop",
+  "prefab": "maple",
+  "x": -40,
+  "z": 300,
+  "scale": 1
+}

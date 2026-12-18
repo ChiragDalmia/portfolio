@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "buoy",
+  "id": "gap-west",
+  "name": "Channel entrance",
+  "x": -530,
+  "z": 564,
+  "color": "#f76727"
+}

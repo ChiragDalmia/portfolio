@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "kind": "road",
+  "id": "walk-air",
+  "prefab": "path",
+  "name": "Pier path",
+  "x": -578,
+  "z": 505,
+  "points": [
+    [
+      -578,
+      505
+    ],
+    [
+      -578,
+      534
+    ]
+  ],
+  "width": 4,
+  "speed": 4
+}

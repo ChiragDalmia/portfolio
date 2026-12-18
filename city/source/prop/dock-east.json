@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "pier",
+  "id": "dock-east",
+  "name": "East steps",
+  "x": 344,
+  "z": 466,
+  "yaw": 0,
+  "handler": "depot"
+}

@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "kind": "activity",
+  "prefab": "route",
+  "id": "supply-cycle",
+  "name": "Supply Cycle",
+  "x": 562,
+  "z": -388,
+  "brief": "The shelter needs blankets and the greenhouse needs seed. Check the load and return an empty bike.",
+  "steps": [
+    {
+      "verb": "board",
+      "target": "ride-cargo",
+      "text": "Take the cargo bike.",
+      "vehicle": "cargo"
+    },
+    {
+      "verb": "choose",
+      "target": "cooler",
+      "text": "Match the manifest for two separate recipients.",
+      "options": [
+        "Two blankets",
+        "Seeds and blankets",
+        "Two seed trays"
+      ],
+      "answer": 1,
+      "hint": "Read the two requests."
+    },
+    {
+      "verb": "pickup",
+      "target": "cooler",
+      "text": "Pack the blanket crate.",
+      "vehicle": "cargo"
+    },
+    {
+      "verb": "pickup",
+      "target": "dog-run",
+      "text": "Secure the seed tray behind it.",
+      "vehicle": "cargo"
+    },
+    {
+      "verb": "deliver",
+      "target": "door-petrescue",
+      "text": "Deliver the blanket crate to the shelter.",
+      "vehicle": "cargo"
+    },
+    {
+      "verb": "deliver",
+      "target": "door-archatpet",
+      "text": "Hand over the seeds at the greenhouse.",
+      "vehicle": "cargo"
+    },
+    {
+      "verb": "park",
+      "target": "cooler",
+      "text": "Return the empty carrier to the cooler.",
+      "vehicle": "cargo"
+    }
+  ],
+  "ending": "The shelter beds are warm and the first seeds are planted.",
+  "after": "Best time and medal are in City Pass. The shelter beds are warm and the first seeds are planted.",
+  "reward": "leaf-basket",
+  "gold": 95,
+  "silver": 157,
+  "vehicle": "cargo"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "arch",
+  "id": "alley",
+  "name": "Courier’s alley",
+  "x": -79,
+  "z": 319,
+  "yaw": 180,
+  "handler": "arch"
+}

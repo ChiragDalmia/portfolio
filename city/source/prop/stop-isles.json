@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "stop",
+  "id": "stop-isles",
+  "name": "Breakwater Isles",
+  "x": -716,
+  "z": 489,
+  "yaw": 180,
+  "handler": "transit"
+}

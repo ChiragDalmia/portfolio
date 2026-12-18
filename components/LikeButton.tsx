@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
 
 // Every LikeButton mounting in the same render pass shares one
@@ -48,6 +48,99 @@ async function flushCounts() {
   for (const [slug, resolvers] of batch) {
     for (const resolve of resolvers) resolve(counts[slug] ?? null);
   }
+}
+
+type LikeState = { liked:boolean; count:number|null; unavailable:boolean; failure:string };
+const blank: LikeState = {liked:false,count:null,unavailable:false,failure:""};
+const initial = () => blank;
+const visible = new Map<string,Counter>();
+
+// Share one mutation queue across every surface showing a slug. A reader
+// arriving during a POST observes the same pending intent as the first view.
+class Counter {
+  value=blank;
+  watchers=new Set<()=>void>();
+  sending=false;
+  confirmed=false;
+  count:number|null=null;
+  epoch=0;
+  timer?:ReturnType<typeof setTimeout>;
+  slug:string;
+  constructor(slug:string){this.slug=slug}
+  notify(failure=""){
+    const liked=this.value.liked;
+    const count=this.count===null?null:Math.max(0,this.count+Number(liked)-Number(this.confirmed));
+    this.value={...this.value,liked,count,failure};
+    for(const watch of this.watchers)watch();
+  }
+  store(liked:boolean){
+    this.value={...this.value,liked};
+    try {
+      if(liked)localStorage.setItem("liked:"+this.slug,"1");
+      else localStorage.removeItem("liked:"+this.slug);
+    } catch {}
+  }
+  release(){
+    if(this.watchers.size||this.sending)return;
+    clearTimeout(this.timer);
+    visible.delete(this.slug);
+  }
+  attach(watch:()=>void){
+    this.watchers.add(watch);
+    if(!this.epoch){
+      try{this.confirmed=localStorage.getItem("liked:"+this.slug)==="1"}catch{}
+      this.value={...blank,liked:this.confirmed};
+      const requested=++this.epoch;
+      void getCount(this.slug).then(count=>{
+        if(this.epoch!==requested)return;
+        this.count=count;
+        this.value={...this.value,unavailable:count===null};
+        this.notify();
+      });
+    }
+    return ()=>{this.watchers.delete(watch);queueMicrotask(()=>this.release())};
+  }
+  toggle(){
+    ++this.epoch;
+    clearTimeout(this.timer);
+    this.store(!this.value.liked);
+    this.notify();
+    if(!this.sending)void this.sync();
+  }
+  async sync(){
+    this.sending=true;
+    try{
+      while(this.confirmed!==this.value.liked){
+        const target:boolean=this.value.liked;
+        const res=await fetch("/api/likes",{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({slug:this.slug,action:target?"like":"unlike"}),
+        });
+        if(!res.ok)throw new Error(String(res.status));
+        const data=await res.json();
+        if(!Number.isSafeInteger(data.count)||data.count<0)throw new Error("count");
+        this.confirmed=target;
+        this.count=data.count;
+        this.value={...this.value,unavailable:false};
+        this.notify();
+      }
+    }catch(error){
+      this.store(this.confirmed);
+      this.value={...this.value,unavailable:this.count===null};
+      this.notify(error instanceof Error&&error.message==="429"
+        ?"Too many changes. Try again in a minute."
+        :"Couldn’t save your like. Please try again.");
+      this.timer=setTimeout(()=>this.notify(),4500);
+    }finally{
+      this.sending=false;
+      this.release();
+    }
+  }
+}
+function counter(slug:string){
+  let entry=visible.get(slug);
+  if(!entry){entry=new Counter(slug);visible.set(slug,entry)}
+  return entry;
 }
 
 const HEART = "#ff3040";
@@ -136,108 +229,16 @@ export default function LikeButton({
   label?: string;
   className?: string;
 }) {
-  const [count, setCount] = useState<number | null>(null);
-  const [unavailable, setUnavailable] = useState(false);
-  const [failure, setFailure] = useState("");
-  const [liked, setLiked] = useState(false);
-  // Click animations only play on an actual click, not when the liked
-  // state is restored from localStorage on mount.
-  const [anim, setAnim] = useState<"pop" | "unpop" | null>(null);
-  // Remounting the burst layer with a fresh key restarts its CSS animations.
-  const [burstKey, setBurstKey] = useState(0);
-  // Desired liked state, mirroring `liked` for reads inside async code.
-  const likedRef = useRef(false);
-  // Last liked state the server has acknowledged; syncLiked drives it
-  // toward likedRef.
-  const syncedRef = useRef(false);
-  // Only one POST is ever in flight; further toggles are picked up by the
-  // sync loop when the current request settles.
-  const inFlight = useRef(false);
-
-  useEffect(() => {
-    let active = true;
-    try {
-      likedRef.current = localStorage.getItem(`liked:${slug}`) === "1";
-      syncedRef.current = likedRef.current;
-      setLiked(likedRef.current);
-    } catch {}
-    getCount(slug).then((n) => {
-      // A click may have set an optimistic (or POST-returned) count before
-      // this resolved; never clobber a newer count with a stale fetch.
-      if (!active) return;
-      setUnavailable(n === null);
-      setCount((c) => c ?? n);
-    });
-    return () => {
-      active = false;
-    };
-  }, [slug]);
-
-  useEffect(() => {
-    if (!failure) return;
-    const timer = setTimeout(() => setFailure(""), 4500);
-    return () => clearTimeout(timer);
-  }, [failure]);
-
-  function handleToggle() {
-    setFailure("");
-    const unliking = likedRef.current;
-    likedRef.current = !unliking;
-    setLiked(!unliking);
-    setAnim(unliking ? "unpop" : "pop");
-    if (!unliking) setBurstKey((k) => k + 1);
-    setCount((c) => Math.max(0, (c ?? 0) + (unliking ? -1 : 1)));
-    try {
-      if (unliking) localStorage.removeItem(`liked:${slug}`);
-      else localStorage.setItem(`liked:${slug}`, "1");
-    } catch {}
-    void syncLiked();
+  const subscribe=useMemo(()=>(watch:()=>void)=>counter(slug).attach(watch),[slug]);
+  const {count,unavailable,failure,liked}=useSyncExternalStore(subscribe,()=>visible.get(slug)?.value??blank,initial);
+  const [anim,setAnim]=useState<"pop"|"unpop"|null>(null);
+  const [burstKey,setBurstKey]=useState(0);
+  function handleToggle(){
+    const entry=counter(slug);
+    setAnim(entry.value.liked?"unpop":"pop");
+    if(!entry.value.liked)setBurstKey(k=>k+1);
+    entry.toggle();
   }
-
-  // Coalesces rapid toggles: each response re-checks the desired state and
-  // sends a follow-up request if the user toggled again mid-flight, so a
-  // like immediately followed by an unlike still nets out on the server.
-  async function syncLiked() {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    try {
-      while (syncedRef.current !== likedRef.current) {
-        const target = likedRef.current;
-        const res = await fetch("/api/likes", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ slug, action: target ? "like" : "unlike" }),
-        });
-        if (!res.ok) throw new Error(String(res.status));
-        syncedRef.current = target;
-        const data: { count?: number } = await res.json();
-        // Skip the server count if another toggle is already pending; the
-        // follow-up response will carry the up-to-date value.
-        if (typeof data.count === "number" && likedRef.current === target) {
-          setUnavailable(false);
-          setCount(data.count);
-        }
-      }
-    } catch (error) {
-      // Roll back to the last server-acknowledged state so the visitor can
-      // retry.
-      setFailure(error instanceof Error && error.message === "429"
-        ? "Too many changes. Try again in a minute."
-        : "Couldn’t save your like. Please try again.");
-      const delta = (syncedRef.current ? 1 : 0) - (likedRef.current ? 1 : 0);
-      likedRef.current = syncedRef.current;
-      setLiked(syncedRef.current);
-      setAnim(null);
-      if (delta !== 0) setCount((c) => unavailable ? null : Math.max(0, (c ?? 0) + delta));
-      try {
-        if (syncedRef.current) localStorage.setItem(`liked:${slug}`, "1");
-        else localStorage.removeItem(`liked:${slug}`);
-      } catch {}
-    } finally {
-      inFlight.current = false;
-    }
-  }
-
   const unknown = unavailable && count === null;
   return (
     <>

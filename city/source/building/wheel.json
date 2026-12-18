@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "building",
+  "prefab": "wheel",
+  "id": "wheel",
+  "name": "Lantern wheel",
+  "x": 815,
+  "z": 258,
+  "yaw": 0,
+  "handler": "wheel"
+}

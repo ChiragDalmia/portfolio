@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "pier",
+  "id": "dock-isles",
+  "name": "Marina steps",
+  "x": -651,
+  "z": 536,
+  "yaw": 0,
+  "handler": "depot"
+}

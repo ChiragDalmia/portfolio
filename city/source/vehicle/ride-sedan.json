@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "vehicle",
+  "id": "ride-sedan",
+  "prefab": "sedan",
+  "x": -118,
+  "z": 181,
+  "yaw": 90,
+  "handler": "borrow"
+}

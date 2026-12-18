@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "building",
+  "prefab": "hangar",
+  "id": "hangar",
+  "name": "Seaplane hangar",
+  "x": -580,
+  "z": 541,
+  "yaw": 90,
+  "handler": "depot"
+}

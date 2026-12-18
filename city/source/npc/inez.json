@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "kind": "npc",
+  "id": "inez",
+  "name": "Inez",
+  "x": -143,
+  "z": 229,
+  "prefab": "resident",
+  "color": "#cb7448",
+  "opening": "Our explainer has a whip pan on every word. Can you cut a calmer version?",
+  "branch": "What needs to stay?",
+  "reply": "The order and meaning. Readers need enough time to follow the caption.",
+  "ending": "The new cut is quiet and clear. We’re screening it tonight.",
+  "after": "The edit suite now remembers your reduced-motion cut.",
+  "steps": [
+    {
+      "verb": "choose",
+      "target": "door-wkt",
+      "text": "How should the next instruction appear?",
+      "options": [
+        "Spin in from the edge",
+        "Replace the caption in place"
+      ],
+      "answer": 1,
+      "hint": "Keep the reading position steady."
+    },
+    {
+      "verb": "choose",
+      "target": "door-wkt",
+      "text": "Who advances the instructions?",
+      "options": [
+        "A two-second timer",
+        "The reader"
+      ],
+      "answer": 1,
+      "hint": "Let everyone read at their own pace."
+    },
+    {
+      "verb": "deliver",
+      "target": "inez",
+      "text": "Return the new cue sheet."
+    }
+  ],
+  "reward": "quiet-cut"
+}

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "kind": "road",
+  "prefab": "underpass",
+  "id": "over",
+  "name": "Bay overpass",
+  "x": -729,
+  "z": -153,
+  "points": [
+    [
+      -729,
+      -153
+    ],
+    [
+      -722,
+      -90
+    ],
+    [
+      -715,
+      -32
+    ],
+    [
+      -673,
+      37
+    ],
+    [
+      -704,
+      166
+    ]
+  ],
+  "width": 8,
+  "speed": 12,
+  "layer": 0
+}

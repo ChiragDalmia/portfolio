@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "building",
+  "prefab": "wall",
+  "id": "guestlog",
+  "name": "Guestlog",
+  "x": 28,
+  "z": 235,
+  "yaw": -90,
+  "handler": "wall"
+}

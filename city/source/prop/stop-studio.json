@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "stop",
+  "id": "stop-studio",
+  "name": "Studio Row",
+  "x": -152,
+  "z": 161,
+  "yaw": 0,
+  "handler": "transit"
+}

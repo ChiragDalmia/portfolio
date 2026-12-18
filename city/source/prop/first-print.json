@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "id": "first-print",
+  "prefab": "parcel",
+  "name": "Dispatch print",
+  "x": -43.1,
+  "z": 295.4,
+  "yaw": 90,
+  "handler": "pickup",
+  "brief": "The dispatch desk needs a cyclist to take this print to the kiosk."
+}

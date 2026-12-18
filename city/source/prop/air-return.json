@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "buoy",
+  "id": "air-return",
+  "name": "Pontoon approach",
+  "x": -389,
+  "z": 537,
+  "color": "#f76727"
+}

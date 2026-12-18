@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "gate",
+  "id": "fleet-zone",
+  "name": "FleetView boundary",
+  "x": -12,
+  "z": 258,
+  "yaw": 180,
+  "color": "#fc6532"
+}

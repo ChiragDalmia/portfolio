@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "building",
+  "prefab": "kiosk",
+  "id": "repair",
+  "name": "Repair rack",
+  "x": -489,
+  "z": -274,
+  "yaw": 0,
+  "handler": "depot"
+}

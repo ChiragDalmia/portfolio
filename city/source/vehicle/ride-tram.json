@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "vehicle",
+  "id": "ride-tram",
+  "prefab": "tram",
+  "x": -8,
+  "z": 314,
+  "yaw": 180,
+  "handler": "borrow"
+}

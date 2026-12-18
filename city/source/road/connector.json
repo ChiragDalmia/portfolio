@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "kind": "road",
+  "prefab": "street",
+  "id": "connector",
+  "name": "Bay Link",
+  "x": -465,
+  "z": 166,
+  "points": [
+    [
+      -465,
+      166
+    ],
+    [
+      -441,
+      126
+    ],
+    [
+      -438,
+      -24
+    ],
+    [
+      -453,
+      -187
+    ]
+  ],
+  "width": 11,
+  "speed": 18
+}

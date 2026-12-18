@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "lookout",
+  "id": "view-commons",
+  "name": "Quadrangle glass",
+  "x": 205,
+  "z": -352,
+  "handler": "photo",
+  "tags": [
+    "postcard"
+  ],
+  "yaw": 114,
+  "hint": "Look northeast to the glass anatomy lab."
+}

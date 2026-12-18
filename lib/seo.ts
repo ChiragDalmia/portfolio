@@ -21,12 +21,14 @@ export function pageMetadata({
   path,
   type = "website",
   modifiedTime,
+  image = shareImage,
 }: {
   title: string; // full title, used as-is (no template)
   description: string;
   path: string;
   type?: "website" | "article";
   modifiedTime?: string;
+  image?: typeof shareImage;
 }): Metadata {
   return {
     title: { absolute: title },
@@ -37,7 +39,7 @@ export function pageMetadata({
       url: path,
       title,
       description,
-      images: [shareImage],
+      images: [image],
       ...(type === "article" ? { type, modifiedTime } : { type }),
     },
     twitter: {
@@ -46,7 +48,7 @@ export function pageMetadata({
       creator: seo.twitterHandle,
       title,
       description,
-      images: [shareImage],
+      images: [image],
     },
   };
 }

@@ -1,0 +1,60 @@
+.p-exhibit{padding:clamp(14px,3.3vw,36px);font-size:var(--t)}
+.p-exhibit-head,.ex-portraits,.ex-lines>div{display:flex;align-items:center;justify-content:space-between;gap:.7em}
+.p-exhibit-head{margin-bottom:1.1rem}
+.p-exhibit-head button{font-size:.85em}
+.p-lab{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(17px,3.1vw,39px);align-items:center}
+.p-lab .p-stack{gap:.9em}
+.p-lab .p-stack h3{font:italic 850 2.15em/1.07 var(--display),sans-serif;text-transform:uppercase}
+.p-lab p{margin:0;overflow-wrap:anywhere}
+.p-lab button{font-size:.94em}
+.p-prop{background:linear-gradient(157deg,#1a4064,#0c172d 85%);border-radius:20px;padding:clamp(14px,2.2vw,26px);border:1px solid #416483;display:grid;gap:16px;color:#eff9ff;grid-template-columns:minmax(0,1fr)}
+.p-prop>svg{display:block;width:100%;border-radius:11px;max-height:39vh}
+.p-prop pre,.p-prop output{font-family:ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap;margin:0;font-size:.91em;line-height:1.72;background:#0a1830;color:#daecff;border-radius:10px;padding:.8em}
+.p-prop .ex-add{color:#8dffcd;border-inline-start:4px solid #8dffcd}
+.p-prop .ex-remove{color:#ffb294;border-inline-start:4px solid #ffb294}
+.ex-lines>div{justify-content:start;margin:.7em 0;white-space:nowrap;font-size:.88em}
+.ex-lines span{height:13px;background:#7be6d4;border-radius:8px;min-width:10%}
+.p-prop table{font-size:.84em;width:100%;text-align:left;font-variant-numeric:tabular-nums;border-collapse:collapse}
+.p-prop td,.p-prop th{border-bottom:1px solid #526382;padding:7px 4px;overflow-wrap:anywhere}
+.p-prop th,.p-prop caption{color:#ffda62}
+.ex-badge{display:grid;gap:.7em;background:repeating-linear-gradient(35deg,#fff5da,#fff5da 7px,#f9e8bc 8px);color:#153357;min-height:126px;border-radius:14px;padding:1.3em;transform:rotate(-1.6deg);box-shadow:0 8px 14px #0002}
+.ex-badge strong{font-size:1.85em;letter-spacing:-.04em}
+.ex-badge[data-ready=true]{border-left:14px solid #6cd6c7}
+.ex-badge span,.ex-invoice small,.ex-invoice span{font:650 .89em/1.5 ui-monospace,monospace}
+.ex-invoice{border-radius:3px;background:#fff2d8;padding:1.35em;box-shadow:0 9px 0 -4px #b98f63,0 17px 0 -8px #7b644f;color:#133758;display:grid;gap:.83em;overflow:hidden}
+.ex-invoice>span{padding:.45em .2em;border-bottom:1px dashed #8e765a;white-space:pre-wrap;overflow-wrap:anywhere}
+.ex-invoice [data-lit=true]{background:#ffcd54}
+.ex-path{display:grid;gap:.38em}
+.ex-fit{display:flex;max-width:220px;overflow:hidden;border:2px dashed #ed7048;gap:.7em;padding:.5em}
+.ex-fit strong{min-width:6em}
+.ex-fit.fixed-width{flex-wrap:wrap;border-color:#14795b}
+.ex-puppy{position:relative}
+.ex-puppy>svg{display:block;width:100%;border-radius:14px}
+.ex-puppy>div{position:absolute;bottom:20%;left:22%;width:56%}
+.ex-puppy[data-side="0"]>div{bottom:36%;left:3%;width:40%}
+.ex-puppy[data-side="1"]>div{bottom:11%;left:56%;width:40%}
+.ex-puppy>div :is(canvas,svg){width:100%;aspect-ratio:1.086;display:block}
+.ex-portraits button{display:grid;gap:4px;padding:.44em;flex:1;min-width:0;overflow-wrap:anywhere}
+.ex-portraits svg{width:100%;max-height:80px}
+.ex-list{display:grid;font-variant-numeric:tabular-nums;gap:.35em;padding:0;list-style:none}
+.ex-scan{animation:scan-once .52s ease-out}
+.ex-beat{background:var(--gold);height:6px;transform-origin:left;animation:beat 2.8s linear forwards}
+@keyframes beat{to{transform:scaleX(0)}}
+@keyframes scan-once{from{transform:translateY(-67px)}to{transform:translateY(0)}}
+@media(max-width:740px){
+ .p-lab{grid-template-columns:minmax(0,1fr)}
+ .p-prop{gap:.8em}
+ .p-prop>svg{max-height:31dvh}
+ .p-prop table{font-size:clamp(11px,3.5vw,.84em)}
+ .p-prop td,.p-prop th{padding:6px 2px}
+ .p-lab .p-stack h3{font-size:1.72em}
+ .p-exhibit-head .p-eyebrow{max-width:54%}
+ .ex-portraits svg{max-height:48px}
+ .ex-lines>div{font-size:.8em}
+ .p-lab label{flex-wrap:wrap}
+ .p-lab label select{flex:1}
+}
+
+.p-world .ex-invoice small,.p-world .ex-badge span{color:#26405e}
+.p-world .p-lab :is(button,input,select){scroll-margin-block:110px 22px}
+.p-world .ex-list{font-size:.96em}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "exchange-scenic",
+  "name": "Tower glass",
+  "x": 639,
+  "z": 19,
+  "tags": [
+    "scenic"
+  ],
+  "hint": "Look along the eastern face of the tower."
+}

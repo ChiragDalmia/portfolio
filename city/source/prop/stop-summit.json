@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "prefab": "stop",
+  "id": "stop-summit",
+  "name": "North summit",
+  "x": -251,
+  "z": -623,
+  "yaw": 0,
+  "handler": "transit"
+}

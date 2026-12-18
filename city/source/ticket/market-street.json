@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "kind": "ticket",
+  "prefab": "brass",
+  "id": "market-street",
+  "name": "Silk screen",
+  "x": 119,
+  "z": 317,
+  "tags": [
+    "street"
+  ],
+  "hint": "Check the path west of the print shop."
+}

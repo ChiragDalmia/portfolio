@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "kind": "prop",
+  "id": "rescue-buoy",
+  "name": "Rescue float",
+  "x": -654,
+  "z": 570,
+  "prefab": "buoy",
+  "color": "#eb6426"
+}
