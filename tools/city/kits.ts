@@ -15,16 +15,17 @@ function local(mesh:Mesh,x:number,y:number,z:number,yaw:number){
   function plane(dx:number,dy:number,dz:number,w:number,h:number,c:Paint,glow=0) {
     mesh.quad(at(dx-w/2,dy-h/2,dz),at(dx+w/2,dy-h/2,dz),at(dx+w/2,dy+h/2,dz),at(dx-w/2,dy+h/2,dz),c,.98,glow);
   }
+  const shop=(dx:number,dz:number,w:number,seed=0,theme=0,sill=.53)=>mesh.window(at(dx-w/2,sill,dz),at(dx+w/2,sill,dz),at(dx+w/2,sill+2.5,dz),at(dx-w/2,sill+2.5,dz),w+seed/16,theme);
   const bar=(a:XYZ,b:XYZ,r:number,c:Paint,sides=5,glow=0)=>mesh.rod(at(...a),at(...b),r,c,sides,glow);
   function round(dx:number,dy:number,dz:number,r:number,c:Paint,glow=0,segments=18) {
     const pts:XYZ[]=[];
     for(let i=0;i<segments;i++)pts.push(at(dx+Math.sin(2*i*Math.PI/segments)*r,dy+Math.cos(2*i*Math.PI/segments)*r,dz));
     mesh.face(pts,c,1,glow);
   }
-  return {at,box,plane,bar,round};
+  return {at,box,plane,bar,round,shop};
 }
 function depot(mesh:Mesh,b:Solid,kind:string,paint:string) {
-  const {w,d,h}=b,{box,plane,round,bar,at}=local(mesh,b.x,b.base,b.z,b.yaw);
+  const {w,d,h}=b,{box,plane,round,bar,at,shop}=local(mesh,b.x,b.base,b.z,b.yaw);
   const front=d*.5,loft=kind==="loft",dispatch=kind==="dispatch";
   box(0,h*.5-.35,0,w,h+.7,d,loft?"#a34952":"#e7b173");
   box(0,1.27,0,w+.18,2.58,d+.18,paint);
@@ -86,11 +87,8 @@ function depot(mesh:Mesh,b:Solid,kind:string,paint:string) {
     const x=(w*.25+1.17)*sign;
     plane(x,2.18,front+.38,w*.5-3.32,3.42,ink);
     plane(x,2.32,front+.43,w*.5-3.75,2.85,loft?"#694158":"#34617b",19);
-    for(let k=-1;k<=1;k++)plane(x+k*(w*.5-3.63)/3,2.27,front+.45,.112,3.09,"#cde4cf");
-    for(let k=-2;k<=2;k++){
-      const f=front+.46,xx=x+k*.73;
-      if(!loft||sign<0)plane(xx,2.91,f,.53,.12,cream,145);
-    }
+    if(!loft||sign<0)shop(x,front+.44,w*.5-3.8,sign+2,3,1.08);
+    for(let k=-1;k<=1;k++)plane(x+k*(w*.5-3.63)/3,2.27,front+.46,.09,3.09,ink);
   }
   plane(0,1.8,front+.24,3.03,3.64,steel);
   plane(0,1.73,front+.26,2.5,3.49,loft?"#f99542":"#59a7bc",120);
@@ -112,16 +110,24 @@ function depot(mesh:Mesh,b:Solid,kind:string,paint:string) {
 export function building(mesh:Mesh,p:Place,base:number) {
   const b=outline(p,base)!,{w,d,h,yaw,x,z}=b,f=d/2;
   const color=kitFor(p).color;
-  const {box,plane,bar,round,at}=local(mesh,x,base,z,yaw);
+  const {box,plane,bar,round,at,shop}=local(mesh,x,base,z,yaw);
   const type=p.prefab;
   if(["dispatch","loft"].includes(type)){depot(mesh,b,type,color);return}
   if(type==="wheel"||type==="lodge"){
     // The moving gondolas and authored lodge shell are separate hero assets.
     box(0,.32,0,w+.3,.64,d+.3,steel);
     for(const k of [-1,1])box(k*(w/2-.4),1.67,f-.44,.55,3.25,.55,color);
+    if(type==="wheel"){
+      for(const k of [-1,1])box(k*3.3,2.6,f+.22,.3,5.2,.3,ink);
+      box(0,4.36,f+.24,7,1.7,.5,ink);box(0,5.3,f+.24,7.3,.2,.62,lemon,70);
+    }
     return;
   }
   if(type==="mast"||type==="beacon"||type==="needle"||type==="clock"){
+    // A porch carries the name and gives a round tower a front door.
+    for(const k of [-1,1])box(k*4.7,1.9,f+.1,.34,3.8,.34,ink);
+    box(0,4.36,f+.24,10,1.6,.54,ink);box(0,3.45,f+.5,10.3,.22,1.9,color,0,true);
+    box(0,1.5,f+.02,3.1,3,.2,milk);plane(0,1.45,f+.14,2.5,2.75,lemon,137);plane(0,1.45,f+.15,.1,2.75,ink);
     if(type==="mast"){
       for(let i=0;i<11;i++)for(const k of [-1,1]) {
         const r=2.5-.19*i,y=h*i/11,v=h*(i+1)/11;
@@ -131,6 +137,11 @@ export function building(mesh:Mesh,p:Place,base:number) {
       bar([0,h-2,0],[0,h+1,0],.15,red,6,245);
     } else if(type==="clock"){
       box(0,h*.36,0,w,h*.73,d,color);
+      for(const y of [.24,.42])box(0,h*y,0,w+.4,.34,d+.4,cream);
+      for(let j=0;j<4;j++){
+        const side=local(mesh,x,base,z,yaw+j*Math.PI/2);
+        for(const k of [-1,1])for(const y of [.33,j?.15:.33])side.plane(k*w*.22,h*y,f+.04,w*.13,h*.11,(j+k)%2?cream:glass,(j+k)%2?140:15);
+      }
       box(0,h*.76,0,w+1.1,4,d+1.1,cream);
       for(let j=0;j<4;j++){
         const ring=local(mesh,x,base,z,yaw+j*Math.PI/2);
@@ -185,14 +196,15 @@ export function building(mesh:Mesh,p:Place,base:number) {
     const width=j===2?w:d,t=j===2?d:w;
     for(let i=0;i<Math.floor(width/3);i++){
       const dx=(i-(Math.floor(width/3)-1)/2)*3;
-      g.plane(dx,h*.52,t/2+.045,hi?2.72:1.76,h*.66,glasshouse?"#71b2c3":glass,(i+j)%4===0?88:13);
+      g.plane(dx,h*.52,t/2+.045,hi?2.72:1.76,h*.66,glasshouse?"#71b2c3":glass,hi?11:(i+j)%4===0?88:13);
     }
   }
   const special=["arcade","stage","garage","pit","hangar","boathouse"].includes(type);
-  box(0,3.33,f+.47,w-.84,.39,1.51,special?lemon:cream,22,true);
+  const theme=type==="arcade"||type==="stage"?1:special?2:p.content?3:0;
+  if(h>4.7)box(0,3.33,f+.47,w-.84,.39,1.51,special?lemon:cream,22,true);
   box(0,Math.min(h-.38,4.35),f+.26,Math.min(w-.25,11),1.69,.53,ink);
   for(const k of [-1,1]) {
-    plane(k*(w/4+.53),1.78,f+.24,w/2-2.13,2.5,glass,35);
+    shop(k*(w/4+.53),f+.24,w/2-2.13,k+1,theme);
     plane(k*1.43,1.51,f+.29,.31,3,milk);
     plane(k*.62,1.42,f+.31,1.17,2.89,lemon,137);
   }
@@ -299,33 +311,63 @@ export function prop(mesh:Mesh,p:Place,y:number) {
     box(0,1.38,0,.25,.44,.25,milk,218);
   }else if(k==="marker"||k==="lookout"){
     box(0,.045,0,w,.09,d,wood);
-    bar([0,0,-d*.4],[0,1.56,-d*.4],.073,ink);
-    round(0,1.38,-d*.4,.38,lemon);
+    // The sign stands beside the deck, clear of the view it recommends.
+    const side=k==="lookout"?w*.5+.35:0,back=k==="lookout"?d*.3:-d*.4;
+    bar([side,0,back],[side,1.56,back],.055,ink);
+    round(side,1.38,back+.06,.32,lemon);
+    if(k==="lookout"){round(side,1.38,back+.075,.17,ink);round(side,1.38,back+.09,.09,milk);
+      for(const s of [-1,1])bar([s*w*.48,.05,d*.45],[s*w*.48,.95,d*.45],.045,ink);
+      bar([-w*.48,.95,d*.45],[w*.48,.95,d*.45],.045,ink);bar([-w*.48,.55,d*.45],[w*.48,.55,d*.45],.03,ink)}
   }
 }
 
 export function block(mesh:Mesh,b:Solid,paint:string,glazed:boolean) {
-  const {box,plane}=local(mesh,b.x,b.base,b.z,b.yaw);
+  const {box,plane,shop}=local(mesh,b.x,b.base,b.z,b.yaw);
   const {w,d,h}=b,f=d/2;
   box(0,(h-1)/2,0,w,h+1,d,paint);
   const rand=random(hash(27,b.id));
   box(0,h+.11,0,w+.26,.32,d+.26,glazed?aqua:cream);
   box(0,h+.72,0,w*.48,1.22,d*.57,steel);
+  box(0,.32,0,w+.18,.66,d+.18,shade(paint,.62));
+  if(!glazed){
+    for(let y=6.9;y<h-1;y+=3.6)box(0,y,0,w+.16,.16,d+.16,shade(paint,1.14));
+    box(0,h-.35,0,w+.2,.3,d+.2,shade(paint,.86));
+  }
+  const top=random(hash(81,b.id));
+  for(let i=0;i<3;i++){
+    const u=(top()-.5)*w*.72,v=(top()<.5?-1:1)*d*.37;
+    if(i===2&&top()<.5){
+      mesh.cylinder(...local(mesh,b.x,b.base,b.z,b.yaw).at(u,h+1.6,v),.72,1.7,wood,9,.72);
+      mesh.cylinder(...local(mesh,b.x,b.base,b.z,b.yaw).at(u,h+2.75,v),.82,.6,ink,9,.05);
+    }else{box(u,h+.62,v,1.5,.8,1.1,"#aebdc6");box(u,h+.66,v+.56,1.1,.5,.06,"#54687a")}
+  }
   for(let j=0;j<4;j++){
     const side=local(mesh,b.x,b.base,b.z,b.yaw+j*Math.PI/2);
     const width=j%2?d:w,depth=j%2?w:d;
     for(let i=0;i<Math.floor(width/4);i++){
       const x=(i-(Math.floor(width/4)-1)/2)*4;
-      if(glazed)side.plane(x,h*.52,depth/2+.024,3.61,h*.9,rand()<.25?"#87bdce":glass,rand()<.2?100:12);
+      if(glazed)side.plane(x,h*.52,depth/2+.024,3.61,h*.9,rand()<.25?"#87bdce":glass,11);
       else for(let y=5;y<h-1;y+=3.6){
         const lit=rand()<.27;
-        side.plane(x,y,depth/2+.023,2.16,2.23,lit?cream:glass,lit?113:15);
+        side.plane(x,y,depth/2+.016,2.5,2.57,shade(paint,1.2));
+        side.plane(x,y,depth/2+.03,2.16,2.23,lit?cream:glass,lit?113:15);
+        side.plane(x,y,depth/2+.045,.09,2.23,shade(paint,1.2));side.box(x,y-1.24,depth/2+.12,2.6,.14,.26,shade(paint,1.24));
       }
     }
   }
   if(!glazed){
     plane(0,1.78,f+.026,w*.88,2.7,steel);
     box(0,3.43,f+.45,w*.96,.49,1.51,rand()>.5?brick:lemon,0,true);
-    for(let i=-1;i<2;i++)plane(w*.28*i,1.57,f+.081,w*.233,2.24,rand()>.5?cream:aqua,72);
+    plane(0,1.5,f+.081,1.9,2.6,rand()>.5?cream:aqua,72);
+    for(const i of [-1,1])shop(w*.255*i,f+.081,w*.33,Math.floor(rand()*3));
+    for(let j=1;j<4;j++){
+      const g=local(mesh,b.x,b.base,b.z,b.yaw+j*Math.PI/2),width=j%2?d:w,depth=j%2?w:d,n=Math.floor(width/4.4);
+      for(let i=0;i<n;i++){
+        const x=(i-(n-1)/2)*4.4,door=(i+j)%3===0;
+        g.plane(x,door?1.55:1.95,depth/2+.03,door?1.5:2.5,door?2.5:1.7,steel);
+        g.plane(x,door?1.55:1.95,depth/2+.05,door?1.24:2.2,door?2.3:1.42,door?shade(paint,.7):glass,door?0:17);
+        if(!door&&(i+j)%2)g.box(x,3,depth/2+.42,2.7,.16,.84,rand()>.5?brick:"#3f7f8a",0,true);
+      }
+    }
   }
 }

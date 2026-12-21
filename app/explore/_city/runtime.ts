@@ -1,5 +1,5 @@
 import {finishBook} from "../../../city/progression";
-import {task,begin,abandon,respond,retry,playStep,finishStep} from "../../../city/jobs";
+import {task,pressable,begin,abandon,respond,retry,playStep,finishStep} from "../../../city/jobs";
 import { byId, fleet, resolvePlace, type Atlas, type Place } from "../../../city/atlas";
 import { award, fresh, reconcile, type Action, type Preferences, type Weather, type Profile, type Picture } from "../../../city/profile";
 import { Clock,Quality,Presentation,Samples } from "../../../city/time";
@@ -27,7 +27,11 @@ export const phoneApps:[Page,string][]=[["map","Map & Transit"],["work","Work"],
   ["garage","Garage"],["races","Race Control"],["pass","City Pass"],["radio","Radio & Forecast"],["links","Guestlog & Links"],["settings","Settings"]];
 const isSmall=()=>matchMedia("(pointer:coarse)").matches||Math.min(innerHeight,innerWidth)<=569||navigator.hardwareConcurrency<=4;
 const contextOptions:WebGLContextAttributes={alpha:false,powerPreference:"high-performance",preserveDrawingBuffer:false,stencil:false,depth:true};
-function fps(p:Preferences,small:boolean){return p.cap||p.graphics==="Battery"||small&&p.graphics!=="High"?30:60}
+// Phones start at 30 and move up to 60 once they show room to spare.
+function fps(p:Preferences,small:boolean):[30|60,30|60]{
+  const held=p.cap||p.graphics==="Battery";
+  return [held||small&&p.graphics!=="High"?30:60,held?30:60];
+}
 
 export class Runtime {
   props:SessionProps;
@@ -58,9 +62,21 @@ export class Runtime {
   setSound(sound?:CitySound){
     this.sound?.dispose();
     this.sound=sound;
+    try{localStorage.setItem("port510:sound",sound?"1":"0")}catch{}
     sound?.play(this.setting);
     sound?.cue("chime",this.sim);
     this.edit({audio:!!sound});
+  }
+  async toggleSound(){
+    if(this.sound){this.setSound();this.notify();return}
+    try{
+      const {CitySound}=await import("./audio");
+      if(this.disposed||this.sound)return;
+      const sound=new CitySound();
+      this.setSound(sound);
+      if(!this.active)sound.pause();
+    }catch{this.say("Audio is unavailable. Captions are available in Settings.")}
+    this.notify();
   }
   samples=new Samples();
   quality!:Quality;
@@ -90,6 +106,8 @@ export class Runtime {
   lastFrame=0;
   gate=0;
   toastTimer=0;
+  // A hard knock holds the world still for a few frames.
+  pauseUntil=0;alpha=1;
   countLoss=0;
   contextGone=false;
   listeners=new Set<()=>void>();
@@ -111,7 +129,7 @@ export class Runtime {
     const storage=this.store.open();
     const small=isSmall();
     let gl:WebGL2RenderingContext|null=null;
-    if(!launch.flat)try{gl=this.canvas.getContext("webgl2",{...contextOptions,antialias:!small})}catch{}
+    if(!launch.flat)try{gl=this.canvas.getContext("webgl2",{...contextOptions,antialias:false})}catch{}
     this.flat=!gl;this.blocked=!gl&&!launch.flat;
     const renderer=gl?import("./view").catch(()=>undefined):undefined;
     const manifest=await current(signal);
@@ -140,7 +158,7 @@ export class Runtime {
       sim.profile.route="";sim.clearWeather();sim.profile.automatic=true;
       if(!this.flat)sim.arriveFromTram();
     }
-    this.quality=new Quality(fps(this.setting,small));
+    this.quality=new Quality(...fps(this.setting,small));
     if(!this.flat&&gl&&three){
       try{
         this.view=new three.View(this.canvas,gl,stream,sim);
@@ -169,6 +187,8 @@ export class Runtime {
     window.addEventListener("keydown",this.backKey,opts);
     this.ready=true;
     if(this.p.delivered)void this.restoreDelivery().catch(()=>this.say("Your photo is saved. Reopen the show to load the picture."));
+    else if(this.view)void import("./show").then(m=>{if(!this.disposed&&!this.sent)this.view?.display(m.standby(),["pit-board","screen"])}).catch(()=>{});
+    if(launch.sound)void this.toggleSound();
     this.setRoute();
     this.checkpoint();
     try{
@@ -275,6 +295,7 @@ export class Runtime {
     await this.travel(target,false);
     this.resize();
   }
+  paint(model:string,shade:string){this.p.paints[model]=shade;this.checkpoint();this.notify()}
   applyReward(kind:"paint"|"scarf"){
     if(kind==="paint"&&this.p.unlocks.includes("neon-paint"))this.p.paints.coupe="#e44fd9";
     if(kind==="scarf"&&this.p.unlocks.includes("arcade-scarf"))this.p.scarf="#29dac9";
@@ -326,7 +347,7 @@ export class Runtime {
   edit(prefs:Partial<Preferences>){
     Object.assign(this.setting,prefs);
     this.sound?.adjust(this.setting);
-    this.quality.fps=fps(this.setting,this.small);
+    this.quality.limit(...fps(this.setting,this.small));
     this.resize();this.checkpoint();
   }
   pause(){
@@ -384,7 +405,7 @@ export class Runtime {
       return;
     }
     if(sim.ride){void this.travel(sim.ride.service.line.id==="festival-510"?sim.ride.from:sim.ride.to,false);return}
-    if(this.task?.near&&!sim.seat){this.doTask();return}
+    if(pressable(this.task,sim.at.ride)&&!sim.seat){this.doTask();return}
     if(sim.seat){sim.goto(sim.seat);return}
     if(sim.at.ride){if(sim.dismount())this.setRoute(true);this.notify();return}
     if(sim.prompt)this.visit(sim.prompt.p);
@@ -410,7 +431,7 @@ export class Runtime {
       case "vault":sim.vault(p);break;
       case "transit":this.open("transit",p.id);break;
       case "ticket":
-        if(award(this.p.tickets,p.id)){sim.cue("chime");this.say("Transfer collected · "+p.label);this.checkpoint()}
+        if(award(this.p.tickets,p.id)){sim.cue("chime");sim.feel("collect");this.say("Transfer collected · "+p.label);this.checkpoint()}
         break;
       case "wall":this.open("wall",p.id);break;
       case "wheel":this.open("wheel",p.id);break;
@@ -636,7 +657,11 @@ export class Runtime {
       this.sim.goto(staging);this.pending="";
       if(staging.prefab==="lookout")this.sim.camera=(staging.yaw??0)*rad;
       this.routeFor="";this.setRoute();this.checkpoint();
-      if(this.view){this.view.first=true;this.view.draw(1,this.quality)}
+      if(this.view){
+        this.view.first=true;
+        if(staging.kind==="building")this.view.frame(staging);
+        this.view.draw(1,this.quality);
+      }
       const last=this.key;
       if(keep){this.notify();return}
       if(open&&p.handler)this.visit(p);
@@ -681,6 +706,17 @@ export class Runtime {
       if(this.active)this.sound?.cue(e.cue,this.sim);
       const labels={bell:"Streetcar bell",horn:"Horn",brake:"Braking",shutter:"Camera shutter",chime:"Chime",wave:"Wave",water:"",step:"",click:"",jump:""};
       if(labels[e.cue]&&this.setting.captions){this.caption=labels[e.cue];this.captionUntil=this.sim.elapsed+1.45}
+    }else if(e.type==="feel"){
+      const {kind,force}=e;
+      this.view?.fx.event(kind,force,this.view);
+      if(this.active)this.sound?.feel(kind,force,this.sim);
+      if(kind==="hit"){
+        this.input.rumble(force*.11,force*.07,70+force*13);
+        if(force>4.6&&!this.setting.reduced&&!this.setting.steady)this.pauseUntil=performance.now()+Math.min(85,28+force*4);
+      }else if(kind==="land")this.input.rumble((force-3)*.09,.2,45+force*5);
+      else if(kind==="hop")this.input.rumble(0,.22,32);
+      else if(kind==="collect"||kind==="cheer")this.input.rumble(.12,.5,110);
+      else this.input.rumble(.25,.4,90);
     }else if(e.type==="message")this.say(e.text);
     else if(e.type==="finished")this.open("job",e.id,"complete");
     else if(e.type==="save")this.checkpoint();
@@ -704,7 +740,10 @@ export class Runtime {
     const elapsed=now-this.lastFrame;
     if(!this.cadence.due(now,quality.fps,!this.lastFrame))return;
     const start=performance.now();
-    const alpha=this.clock.run(now,()=>sim.tick(this.input.sample()));
+    if(now<this.pauseUntil)this.clock.previous=now;
+    else this.alpha=this.clock.run(now,()=>sim.tick(this.input.sample()));
+    if(sim.at.ride&&sim.at.drift>.35)this.input.rumble(.08,.16+sim.at.drift*.2,110);
+    const alpha=this.alpha;
     const simCost=performance.now()-start;
     while(sim.events.length)this.dispatch(sim.events.shift()!);
     if(!this.active)return;

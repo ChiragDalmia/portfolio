@@ -31,6 +31,7 @@ export const arrival=17*60+10;
 export const percent=(sorted:number[],fraction:number)=>sorted[Math.max(0,Math.ceil(fraction*sorted.length)-1)]??0;
 export class Quality {
   fps:30|60;
+  roof:30|60;
   level=0;
   elapsed=0;
   cheap=0;
@@ -38,25 +39,48 @@ export class Quality {
   count=0;
   samples=0;
   debt=0;
-  constructor(target:30|60){this.fps=target}
+  late=0;
+  drag=0;
+  spare=0;
+  constructor(target:30|60,roof=target){this.fps=target;this.roof=roof}
+  limit(target:30|60,roof=target){
+    // Keep a rate that a phone has already proved it can hold.
+    if(roof!==this.roof||target===roof)this.fps=target;
+    this.roof=roof;
+  }
   observe(interval:number,cost:number,gpu=0) {
     const budget=1000/this.fps;
     this.count++;
     this.elapsed+=clamp(interval,0,120);
     this.debt=clamp(this.debt+interval-budget,-budget*.47,budget*2);
     const miss=this.debt>budget*.58||interval>budget*1.6;
-    this.samples+=+(cost>budget*.86||miss||gpu>budget*.85);
-    this.cheap+=+(cost<budget*.53&&!miss&&gpu<budget*.55);
+    // A laptop lowers its graphics clock until light work fills the frame, so
+    // a long reading means little unless frames are late as well.
+    this.samples+=+(cost>budget*.86||miss||gpu>budget*1.25);
+    this.cheap+=+(cost<budget*.53&&!miss&&gpu<budget*.97);
     if(miss)this.debt=0;
+    this.late+=+(interval>budget*2.4);this.drag+=Math.min(interval,600);this.spare+=+(cost<8);
+    // Far behind: skip the gentle steps so a weak machine recovers in seconds.
+    if(this.level<5&&this.count>2&&this.drag>1100&&this.late/this.count>.7){
+      this.level=Math.min(5,this.level+2);this.slow=0;this.rest();
+      return true;
+    }
     if(this.elapsed<2000)return false;
     const down=this.samples/this.count>.1;
     this.slow=down||this.cheap/this.count<.97?0:this.slow+this.elapsed;
-    this.elapsed=this.cheap=this.count=this.samples=0;
+    const roomy=this.spare/this.count>.97;
+    this.rest();
     const old=this.level;
-    if(down)this.level=Math.min(5,this.level+1);
-    else if(this.slow>=15000){this.level=Math.max(0,this.level-1);this.slow=0}
+    if(down&&this.fps===60&&this.roof===60&&this.tried){this.fps=this.roof=30;this.slow=0}
+    else if(down)this.level=Math.min(5,this.level+1);
+    else if(this.slow>=(this.level?15000:8000)){
+      if(this.level){this.level--;this.slow=0}
+      else if(this.fps<this.roof&&roomy){this.fps=this.roof;this.tried=true;this.slow=0}
+    }
     return old!==this.level;
   }
+  tried=false;
+  rest(){this.elapsed=this.cheap=this.count=this.samples=this.late=this.drag=this.spare=0}
 }
 
 // Track the deadline of the next presentation. A display with a refresh

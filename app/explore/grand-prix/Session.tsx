@@ -4,8 +4,9 @@ import { ghostHz,passenger } from "./practice";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState, type PointerEvent } from "react";
 import ExploreLink from "@/components/ExploreLink";
-import { clamp, clock, type Circuit } from "../circuit";
+import { clamp, clock, drivers, type Circuit } from "../circuit";
 import { CircuitMap, Panel } from "../game";
+import { controller, rumble } from "../pad";
 import { chime, type useSound } from "../sound";
 import { advance, capture, filmRate, finish, guide, idle, order, replay, startRace, tick,
   type Controls, type Frame, type Race, type RaceResult } from "./drive";
@@ -24,17 +25,29 @@ type Props = {
 };
 
 type Action = Exclude<keyof Controls, "touch">;
+// Triggers and stick are analogue. Keys and thumbs still count beside them.
+function blend(held: Controls, pad: Gamepad): Controls {
+  const x = pad.axes[0] ?? 0, stick = Math.sign(x)*Math.max(0,Math.abs(x)-.12)/.88;
+  const turn = Number(pad.buttons[15]?.pressed)-Number(pad.buttons[14]?.pressed) || stick*(.55+.45*Math.abs(stick));
+  const pull = (i: number) => { const v = pad.buttons[i]?.value ?? 0; return v > .06 ? v : 0; };
+  return {
+    gas: Math.max(Number(held.gas),pull(7)), brake: Math.max(Number(held.brake),pull(6)),
+    left: Math.max(Number(held.left),-turn), right: Math.max(Number(held.right),turn),
+    boost: held.boost || !!pad.buttons[0]?.pressed || !!pad.buttons[5]?.pressed, touch: held.touch,
+  };
+}
 const keys: Record<string, Action> = {
   ArrowUp: "gas", KeyW: "gas", ArrowDown: "brake", KeyS: "brake",
   ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", Space: "boost",
 };
 
 function dashboard(r: Race, delay: number) {
-  const p = r.cars[0];
+  const p = r.cars[0], rank = order(r), place = rank.indexOf(0), rival = r.cars[rank[place-1] ?? rank[1]];
   return {
+    gap: r.qualifying || !r.time || p.finish ? "" : `${place ? "+" : "-"}${(Math.abs(rival.s-p.s)/Math.max(12,p.speed)).toFixed(1)} ${drivers[rival.id].name}`,
     cars: (r.qualifying ? [p] : r.cars).map(c => c.s),
     speed: Math.round(p.speed*3.6), lap: clamp(1+Math.floor(p.s/r.track.length),1,r.laps),
-    position: order(r).indexOf(0)+1, energy: Math.round(r.energy*100), boosting: r.boosting,
+    position: place+1, energy: Math.round(r.energy*100), boosting: r.boosting,
     time: clock(r.time), lights: Math.ceil(delay),
     hint: !r.time ? "" : p.speed < 1 && !p.throttle ? "Hold gas" : guide(r),
   };
@@ -88,7 +101,7 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
   useEffect(() => {
     const surface=host?.surface??canvas.current!;
     const limiter=new Presentation();
-    const budget=host?.quality??new Quality(matchMedia("(pointer: coarse)").matches?30:60);
+    const budget=host?.quality??new Quality(matchMedia("(pointer: coarse)").matches?30:60,60);
     const trace:number[]=[];
     const reduced=()=>motion.matches||!!host?.reduced;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -96,7 +109,11 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
     const tape: Frame[] = [];
     let view: ReturnType<typeof import("./scene").createView> = null;
     let active = true, raf = 0, last = 0, delta = 0, ticks = 0;
-    let delay = film ? 0 : 2.7, elapsed = 0;
+    const countdown = 2.7;
+    let delay = film ? 0 : countdown, elapsed = 0, impact = 0, outro = 0;
+    // The button that started the race should not also spend the boost.
+    let armed = !controller()?.buttons[0]?.pressed;
+    let result: RaceResult | undefined;
     const key = (e: KeyboardEvent) => {
       if (!active || !view || e.altKey || e.ctrlKey || e.metaKey||e.isComposing||e.target instanceof HTMLElement&&e.target.closest("input,select,textarea,[contenteditable=true]")) return;
       if (e.code === "Escape" || e.code === "KeyP") {
@@ -129,7 +146,7 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
       const dt=clamp(interval/1000,0,.1);
       last=now;
 
-      let frame: Frame, shot = 0, phase = 0;
+      let frame: Frame, shot = 0, phase = 0, intro = 0;
       if (film) {
         elapsed += dt;
         const at = elapsed * filmRate * .86;
@@ -140,15 +157,29 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
           shot = [2,3,1,0][Math.floor(cut)];
           phase = cut % 1;
         }
+      } else if (result) {
+        // Coast under the flag before the results come up.
+        outro += dt;
+        if (outro > 1.9) { finishRace(result,tape,trace); return; }
+        for (const c of race.cars) { c.s += c.speed*dt*.75; c.speed *= Math.exp(-dt*.5); c.throttle = 0; }
+        race.impact = 0; race.boosting = false;
+        frame = race; shot = 4; phase = outro/1.9;
       } else {
         const lights = Math.ceil(delay);
         delta += Math.max(0,dt-delay);
         delay = Math.max(0,delay-dt);
-        if (lights !== Math.ceil(delay)) light(!delay);
+        if (lights !== Math.ceil(delay)) {
+          light(!delay);
+          if (!reduced()) rumble(delay ? 0 : .5,.3,delay ? 60 : 180);
+        }
+        intro = delay/countdown;
+        const pad = controller();
+        armed ||= !pad?.buttons[0]?.pressed;
+        const input = pad && armed ? blend(control.current,pad) : control.current;
         while (delta >= tick && !race.cars[0].finish) {
           if(practice&&!host?.passenger&&ticks%Math.round(1/(tick*ghostHz))===0&&trace.length<2160)
             trace.push(+race.cars[0].s.toFixed(2),+race.cars[0].x.toFixed(2));
-          advance(race,host?.passenger?passenger(race):control.current);
+          advance(race,host?.passenger?passenger(race):input);
           delta -= tick;
           if (++ticks % Math.round(1/(tick*filmRate)) === 0) {
             tape.push(capture(race));
@@ -157,16 +188,27 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
         }
         if (race.cars[0].finish) {
           tape.push(capture(race));
-          finishRace(finish(race),tape,trace);
-          return;
+          result = finish(race);
+          if (reduced()) { finishRace(result,tape,trace); return; }
+          view.cheer();
+          rumble(.3,.6,260,control.current.touch);
+          setHud(old => ({ ...old, lights: 0, gap: "", time: clock(result!.time), hint: grid ? `P${result!.order.indexOf(0)+1}` : clock(result!.time) }));
         }
         frame = race;
-        if (now-elapsed >= 75 || !elapsed || lights !== Math.ceil(delay)) {
+        const { x, slip, speed } = race.cars[0];
+        if (!reduced()) {
+          if (race.impact > impact+.05) rumble(.8,.5,170,control.current.touch);
+          else if (Math.abs(x) > 8.8 && speed > 8) rumble(.4,.2,90);
+          else if (Math.abs(x) > 7.9 && speed > 8) rumble(.12,.45,70);
+          else if (slip > .3) rumble(.05,.2+slip*.3,90);
+        }
+        impact = race.impact;
+        if (!result && (now-elapsed >= 75 || !elapsed || lights !== Math.ceil(delay))) {
           setHud(dashboard(race,delay));
           elapsed = now;
         }
       }
-      view.draw(frame,reduced(),shot,phase,dt);
+      view.draw(frame,reduced(),shot,phase,dt,intro);
       if(interval&&budget.observe(interval,performance.now()-work))view.quality(budget.level);
       engine.current?.update(frame);
       raf = requestAnimationFrame(animate);
@@ -178,6 +220,8 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
         if (!active) return;
         view = createView(surface,track,!film ? !grid : film[0].qualifying,race.line,host,film?undefined:ghost);
         if (!view) { setStatus("unavailable"); return; }
+        await Promise.race([view.ready(),new Promise(done => window.setTimeout(done,5000))]);
+        if (!active) return;
         setStatus("running");
         main.current?.focus({ preventScroll: true });
         if (document.hidden) pause(true);
@@ -256,6 +300,7 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
           <div className="timing">
             <strong>{grid ? `P${hud.position}` : host?.passenger?"Passenger":practice?"Practice":"Qualifying"}</strong>
             <span>{grid ? `Lap ${hud.lap}/2` : hud.time}</span>
+            {hud.gap && <span className="gap">{hud.gap}</span>}
           </div>
           <div className="gauge">
             <strong>{hud.speed}</strong> km/h
@@ -305,7 +350,7 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
               </div>
               {!film && <details className="insight"><summary>Controls</summary>
                 <p>↑ Gas · ↓ Brake · ← → Steer · Space Boost</p>
-                <p>WASD also works. On touch, slide between pedals. Follow a rival or brake to recharge boost.</p>
+                <p>WASD also works. On a controller, use the triggers, left stick and A to boost. On touch, slide between pedals. Follow a rival or brake to recharge boost.</p>
               </details>}
               <div className="actions">
                 <button className="quiet" onClick={exit}>{film ? "End replay" : "Back to grid"}</button>

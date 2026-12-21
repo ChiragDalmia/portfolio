@@ -1,22 +1,8 @@
 import { Mesh, shade, type XYZ } from "../../city/mesh.ts";
 import { cell, clamp, corner, distance, hash, mix, nearestOn, offset, random, tile, type Point } from "../../city/spatial.ts";
-import { shore, type Segment, type Terrain } from "../../city/terrain.ts";
+import { publicSquare, soil, type Segment, type Terrain } from "../../city/terrain.ts";
 
 const asphalt="#565d77",lime="#fff3b9",steel="#273854";
-const minerals=["#efd2ab","#edcda8","#f1d5ac","#e8c9a2"];
-export function publicSquare(x:number,z:number) {
-  return (Math.abs(x+12)<99 && z>200&&z<329) || (x>54&&x<217&&z>103&&z<218) ||
-    (x>72&&x<254 && z>270&&z<349) || (x>535&&x<889&&z>195&&z<291) ||
-    (x> -866 && x< -587 && z>85&&z<185) || (x>41&&x<289 && z< -323&&z> -447);
-}
-function color(x:number,z:number,h:number,n:number) {
-  if(h<1.05 || shore(x,z)<9)return "#f2cc84";
-  if(z< -370&&x<0)return ["#e1efff","#deebfa","#e2edff","#e6f2ff"][n];
-  if(publicSquare(x,z))return minerals[n];
-  if(z< -172&&x< -318)return ["#84aa67","#80a466","#88a85c","#90ac68"][n];
-  if(x>=-388&&x<443&&z>=-252&&z<376)return ["#abca8a","#b3cd8a","#acc887","#a8c688"][n];
-  return ["#84c180","#8ac685","#8ac487","#7bbe80"][n];
-}
 export function ground(mesh:Mesh,land:Terrain,id:number) {
   const p=corner(id),size=4;
   const rand=random(hash(id,"stone"));
@@ -24,7 +10,7 @@ export function ground(mesh:Mesh,land:Terrain,id:number) {
   for(let x=p.x;x<p.x+cell;x+=size) for(let z=p.z;z<p.z+cell;z+=size){
     const a=groundPoint(x,z),b=groundPoint(x,z+size),c=groundPoint(x+size,z+size),d=groundPoint(x+size,z);
     if(Math.max(a[1],b[1],c[1],d[1])<-.1)continue;
-    const paint=color(x+size/2,z+size/2,a[1],Math.floor(rand()*4));
+    const paint=soil(x+size/2,z+size/2,a[1],Math.floor(rand()*4));
     const slope=(a[1]-c[1])/size;
     mesh.quad(a,b,c,d,paint,clamp(1+slope*.28,.53,1.1),publicSquare(x+2,z+2)?2:1);
   }

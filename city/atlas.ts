@@ -33,7 +33,7 @@ export type Manifest = {
   tiles:string[]; articles:Record<string,string>; worker:string; models:Record<string,string>;
   licences:string;
 };
-export type TileHeader = { id:number; shade:number; version:number; bounds:Solid[]; refs:number[]; owned:number[]; vertices:number; indices:number; trees:number[][] };
+export type TileHeader = { id:number; shade:number; version:number; bounds:Solid[]; refs:number[]; owned:number[]; vertices:number; indices:number; trees:number[][]; lamps?:number[][] };
 export type TileData = TileHeader & { geometry:ArrayBuffer; mask:ArrayBuffer; bytes:number };
 export function areaAt(areas:Region[],p:Point) {
   return areas.find(a=>contains(a.boundary,p)) ?? areas[0];

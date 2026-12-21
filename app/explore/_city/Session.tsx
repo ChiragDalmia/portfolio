@@ -7,7 +7,8 @@ import Hud from "./Hud";
 import Icon from "./Icon";
 import "./city.css";
 
-const Panels=lazy(()=>import("./Panels"));
+const panels=()=>import("./Panels");
+const Panels=lazy(panels);
 const Arena=lazy(()=>import("./Arena"));
 const Flat=lazy(()=>import("./Flat"));
 const names:Partial<Record<Page,string>>={
@@ -70,16 +71,17 @@ export default function Session(props:SessionProps){
   const [initial]=useState(()=>props);
   useEffect(()=>{
     const r=new Runtime(canvas.current!,initial);
+    let warm=0;
     const timeout=window.setTimeout(()=>{if(!r.ready&&!r.disposed)initial.fail("The city took too long to load. Retry or switch to 2D.")},22000);
     void r.boot().then(()=>{
-      if(!r.disposed){set(r);window.clearTimeout(timeout)}
+      if(!r.disposed){set(r);window.clearTimeout(timeout);warm=window.setTimeout(()=>void panels().catch(()=>{}),4500)}
     }).catch((e:Error)=>{
       if(!r.disposed){
         console.error("Port 510 entry",e);
         initial.fail("The city couldn’t start. Your guide and direct links are still available.");
       }
     });
-    return ()=>{window.clearTimeout(timeout);r.dispose()};
+    return ()=>{window.clearTimeout(timeout);window.clearTimeout(warm);r.dispose()};
   },[initial]);
   return <div className="p-world">
     <canvas className="p-canvas" aria-label="Port 510 street view. Move with WASD or arrows. Press F for the phone, P to pause." tabIndex={0} ref={canvas}/>

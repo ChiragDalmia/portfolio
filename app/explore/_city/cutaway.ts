@@ -1,5 +1,5 @@
 import * as T from "three";
-import {Workshop,lightRig} from "./rig";
+import {Workshop,lightRig,type PaintKit} from "./rig";
 import type {View} from "./view";
 
 export type Angle="room"|"reader"|"object";
@@ -50,7 +50,7 @@ export async function cutaway(view:View,canvas:HTMLCanvasElement,key:string,word
   await Promise.all([view.stream.model(key),...(pet?[view.stream.model("cat")]:[])]);
   if(stale())return;
   const light=lightRig(),scene=new T.Scene();
-  light.haze.value=0;
+  light.haze.value=0;light.casting.value.set(0,0,0,0);
   const shop=new Workshop(view.stream,light);
   shop.begin();
   const room=shop.borrow(key,"room",scene)!;
@@ -84,6 +84,35 @@ export async function cutaway(view:View,canvas:HTMLCanvasElement,key:string,word
   }
 }
 
+export async function portrait(view:View,canvas:HTMLCanvasElement,key:string,kit:PaintKit,car:boolean,stale:()=>boolean){
+  await view.stream.model(key);
+  if(stale())return;
+  const scene=new T.Scene(),light=lightRig(),shop=new Workshop(view.stream,light);
+  light.haze.value=0;
+  shop.begin();
+  const rig=shop.borrow(key,"sitter",scene,kit)!;
+  rig.put({x:0,y:0,z:0,yaw:car?0:.36});
+  if(!car)rig.person("idle",.4,0,true);
+  rig.update();
+  const width=car?720:360,height=car?400:360,camera=new T.OrthographicCamera(-1,1,1,-1,.1,200);
+  if(car){
+    camera.position.set(34,17,44);camera.lookAt(0,0,0);camera.updateMatrixWorld();
+    const eye=camera.matrixWorldInverse,p=new T.Vector3(),box=new T.Box3(),spots=rig.node.geometry.attributes.position;
+    rig.data.joints.forEach((j,n)=>{
+      for(let i=j.first;i<j.first+j.count;i++)box.expandByPoint(p.fromBufferAttribute(spots,i).divideScalar(rig.data.scale).applyMatrix4(rig.joints[n].transform).applyMatrix4(eye));
+    });
+    const middle=box.getCenter(new T.Vector3()),span=box.getSize(p);
+    const half=Math.max(span.x*.5,span.y*.5*width/height)*1.13;
+    camera.left=middle.x-half;camera.right=middle.x+half;
+    camera.top=middle.y+half*height/width;camera.bottom=middle.y-half*height/width;
+  }else{
+    camera.position.set(0,1.8,6);camera.lookAt(0,1.56,0);
+    camera.left=-.62;camera.right=.62;camera.top=.62;camera.bottom=-.62;
+  }
+  camera.updateProjectionMatrix();
+  try{photograph(view,canvas,scene,camera,width,height)}
+  finally{shop.sweep(true)}
+}
 export async function petPortrait(view:View,canvas:HTMLCanvasElement,key:string,yaw:number,stale:()=>boolean){
   await view.stream.model(key);
   if(stale())return;

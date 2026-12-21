@@ -28,6 +28,17 @@ test("a real takeoff run reaches 44 m/s and banks through a half turn above open
   for(let i=0;i<1500&&p.y>.5;i++)move(p,{...neutral(),forward:1,lift:-1},s.ground);
   assert.ok(p.flying);
 });
+test("the edge of the map banks an aircraft home and never stops it in the air",()=>{
+  for(const [x,z,yaw,speed] of [[-547,650,0,26],[900,300,Math.PI/2,44],[-900,-600,-2.4,44],[930,690,.8,30]]){
+    const s=visit();s.goto(s.map.get("ride-plane"));assert.ok(s.mount(s.map.get("ride-plane")));
+    Object.assign(s.at,{x,z,yaw,speed,y:90,flying:true,boarding:0});
+    for(let i=0;i<60*20;i++){
+      s.tick({...neutral(),forward:1});
+      assert.ok(s.at.speed>14&&!s.gate,JSON.stringify([x,z,i,s.at.x,s.at.z]));
+    }
+    assert.ok(s.at.flying);
+  }
+});
 test("reverse never lifts, a fast approach bounces and a slow one settles",()=>{
   const s=visit();
   for(const speed of [-21,32,18]){

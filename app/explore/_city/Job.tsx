@@ -1,9 +1,10 @@
 import {useState} from "react";
 import { byId,fleet,type Place } from "../../../city/atlas";
 import { schedule,convoy } from "../../../city/encounters";
-import { offer,verbs } from "../../../city/jobs";
+import { deed,offer } from "../../../city/jobs";
 import type { Runtime } from "./runtime";
 import Icon from "./Icon";
+import Portrait from "./Portrait";
 
 export function Messages({r}:{r:Runtime}){
   const current=r.task;
@@ -14,8 +15,9 @@ export function Messages({r}:{r:Runtime}){
     <p>Call a resident or replay a completed errand. Choose Meet now to arrange the right time and weather.</p>
     <label>Show<select value={filter} onChange={e=>show(e.target.value)}><option value="all">All invitations</option>
       <option value="npc">Contacts</option><option value="activity">Challenges</option><option value="done">Completed</option></select></label>
-    <div className="p-list">{jobs.map(x=><button key={x.id} onClick={()=>r.open(x.kind==="npc"&&x.id!==current?.owner.id?"talk":"job",x.id)}>
-      <Icon name={r.p.outcomes.includes(x.id)?"done":x.kind==="npc"?"messages":"pin"}/>{x.label}<span>{r.atlas.regions.find(d=>d.id===x.area)?.name}</span><Icon name="next"/></button>)}</div>
+    <div className="p-list p-contacts">{jobs.map(x=><button key={x.id} onClick={()=>r.open(x.kind==="npc"&&x.id!==current?.owner.id?"talk":"job",x.id)}>
+      {x.kind==="npc"?<Portrait r={r} p={x} small/>:<i><Icon name="pin"/></i>}
+      <strong>{x.label}</strong><span>{r.atlas.regions.find(d=>d.id===x.area)?.name}</span><Icon name={r.p.outcomes.includes(x.id)?"done":"next"}/></button>)}</div>
   </div>;
 }
 
@@ -30,6 +32,7 @@ export default function Job({r,p}:{r:Runtime;p:Place}){
   return <div className="p-stack">
     <span className="p-eyebrow">{title} · {active?"Step "+(j.state.stage+1)+" / "+p.steps!.length:complete?"Completed":"Available"}</span>
     {end&&<div className="p-note">
+      {p.kind==="npc"&&<Portrait r={r} p={p} small/>}
       <h3>{p.kind==="npc"?p.label: "Delivered"}</h3>
       <p className="p-lead">{p.ending}</p>
       {p.duration&&r.p.scores["shift-"+p.id]>0&&<p>Best service score · {r.p.scores["shift-"+p.id]} / 1000</p>}
@@ -50,7 +53,7 @@ export default function Job({r,p}:{r:Runtime;p:Place}){
       <div className="p-actions">
         {!r.flat&&!j.state.assisted&&j.step.verb==="board"&&j.step.vehicle&&<button className="p-main" onClick={()=>void r.loan()}>Borrow {j.target.label} at start</button>}
         {j.near&&j.step.options?.map((v,i)=><button key={i} onClick={()=>go(i)}>{v}</button>)}
-        {j.near&&!j.step.options&&<button className="p-main" onClick={()=>go()}>{p.id==="last-ferry"&&j.step.verb==="event"?"Signal next sailing at":verbs[j.step.verb]} {j.target.label}</button>}
+        {j.near&&!j.step.options&&<button className="p-main" onClick={()=>go()}>{p.id==="last-ferry"&&j.step.verb==="event"?"Signal next sailing at "+j.target.label:deed(j)}</button>}
         {!j.near&&<button className="p-main" onClick={()=>void r.assist()}>Go to {j.target.label}</button>}
         {!r.flat&&<button onClick={()=>r.pin(j.target)}>Show directions</button>}
         {!r.flat&&!r.sim.at.ride&&<button onClick={()=>r.pin(j.target,true)}>Walk there</button>}

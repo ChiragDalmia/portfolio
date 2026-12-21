@@ -246,7 +246,8 @@ export class Traffic {
     }
     for(const c of this.vehicles)if(axis(c,w)<4.5&&Math.abs(c.y-w.y)<2.1){
       const q=local(w,c);
-      if(Math.abs(q.z)<3.1&&Math.abs(q.x)<2.5){w.avoid=q.x>0?1.61:-1.61;w.waiting=true}
+      // Walk on around a car that already stands still, or both wait forever.
+      if(Math.abs(q.z)<3.1&&Math.abs(q.x)<2.5){w.avoid=q.x>0?1.61:-1.61;w.waiting||=c.waiting<2}
     }
     const next=offset(w,w.yaw,0,.85);
     if(sim.ground.solid(w).some(b=>axis(next,b)<30&&onSolid(next,b,.44))){

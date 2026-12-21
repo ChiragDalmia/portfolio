@@ -7,25 +7,34 @@ import { green, phase } from "../../../city/lanes";
 import type { Simulation } from "../../../city/sim";
 import { clamp,distance,hash,offset,wrap,type Point,type Pose,type Solid } from "../../../city/spatial";
 import type { View } from "./view";
+import { castMaterial,paintMaterial,type Light } from "./rig";
+import { MIRROR,MOVING,type Caster } from "./daylight";
 
 const coats=["#ec624a","#ea9b32","#14917c","#347298","#494a85","#9e4275","#c5493b","#efe3bb"];
 const base=new T.Vector3(),scale=new T.Vector3(),quaternion=new T.Quaternion();
 const rotation=new T.Euler(),matrix=new T.Matrix4(),colour=new T.Color();
 const sphere=new T.Sphere();
 export class StreetLife{
-  mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({color:0xffffff}),1300);
+  mesh:T.InstancedMesh<T.BoxGeometry,T.ShaderMaterial>&Caster;
   frustum=new T.Frustum();
   n=0;
-  constructor(scene:T.Scene){
+  constructor(scene:T.Scene,light:Light){
+    const g=new T.BoxGeometry(),paint=new Uint8Array(96).fill(255);
+    for(let i=3;i<96;i+=4)paint[i]=0;
+    g.setAttribute("paint",new T.BufferAttribute(paint,4,true));
+    this.mesh=new T.InstancedMesh(g,paintMaterial(light,{},false),1700);
+    this.mesh.shade=castMaterial(light);
+    this.mesh.layers.enable(MIRROR);this.mesh.layers.enable(MOVING);
     this.mesh.count=0;this.mesh.frustumCulled=false;
     this.mesh.setColorAt(0,colour);scene.add(this.mesh);
   }
-  box(p:Point,y:number,yaw:number,w:number,h:number,d:number,tint:string,tilt=0,pitch=0){
+  box(p:Point,y:number,yaw:number,w:number,h:number,d:number,tint:string,tilt=0,pitch=0,glow=0){
     if(this.n>=this.mesh.instanceMatrix.count)return;
     base.set(p.x,y,p.z);scale.set(w,h,d);
     quaternion.setFromEuler(rotation.set(pitch,yaw,tilt,"YXZ"));
     this.mesh.setMatrixAt(this.n,matrix.compose(base,quaternion,scale));
-    this.mesh.setColorAt(this.n++,colour.set(tint));
+    colour.set(tint);if(glow)colour.multiplyScalar(1+glow);
+    this.mesh.setColorAt(this.n++,colour);
   }
   inFrame(p:Pose,r:number){
     sphere.center.set(p.x,p.y+1,p.z);sphere.radius=r;
@@ -41,7 +50,7 @@ export class StreetLife{
       const p=offset(b,yaw,w*.4*sign,0);
       this.box(p,y+.54,yaw,.115,1.12,.12,"#354558");
       this.box(p,y+.123,yaw,.31,.14,.68,"#43506c");
-      this.box(p,y+1.24,yaw,.2,.25,.2,now%1<.5?"#ffc33b":"#a24b23");
+      this.box(p,y+1.24,yaw,.2,.25,.2,now%1<.5?"#ffc33b":"#a24b23",0,0,now%1<.5?3:0);
     }
   }
   lights(sim:Simulation,p:Pose) {
@@ -53,13 +62,15 @@ export class StreetLife{
       for(const e of j.exits){
         const side=e.road.width*.5+1.02;
         const site=offset(j,e.yaw,side,j.crossing?4.86:8.72);
+        // A signal must never stand between the lens and the visitor.
+        if(distance(site,this.eye)<4.2)continue;
         const h=sim.ground.land.ground(site.x,site.z);
         const go=green(j,e.yaw,sim.elapsed,sim.crossing);
         this.box(site,h+1.63,e.yaw,.125,3.2,.125,"#434867");
         this.box(site,h+2.86,e.yaw,.67,1.45,.44,"#23273e");
         for(let k=0;k<3;k++){
           const lit=k===0?go:k===1?state==="hold":!go&&state!=="hold";
-          this.box(offset(site,e.yaw,0,.234),h+2.43+k*.422,e.yaw,.33,.318,.055,lit?["#52ffc2","#ffb342","#ff3936"][k]:"#504757");
+          this.box(offset(site,e.yaw,0,.234),h+2.43+k*.422,e.yaw,.33,.318,.055,lit?["#38ffb4","#ffa22b","#ff2a26"][k]:"#504757",0,0,lit?2.2:0);
         }
       }
       if(!j.crossing){
@@ -130,14 +141,14 @@ export class StreetLife{
       const y=sim.ground.land.ground(fountain.x,fountain.z);
       for(let i=0;i<12;i++){
         const h=1.4+Math.sin(time*3+i)*.58;
-        this.box(offset(fountain,i*Math.PI/6,0,2.3),y+1+h/2,0,.16,h,.16,["#ffc550","#55ffe1","#ff7f9e"][i%3]);
+        this.box(offset(fountain,i*Math.PI/6,0,2.3),y+1+h/2,0,.16,h,.16,["#ffc550","#55ffe1","#ff7f9e"][i%3],0,0,1.4);
       }
     }
     const stage=near("door-canudance");
     if(stage&&profile.outcomes.includes("awning-beat")){
       const y=sim.ground.land.ground(stage.x,stage.z);
       for(let i=0;i<8;i++)this.box(offset(stage,0,2*i-7,1),y+4.2,0,1.61,.19,1.7,
-        i<=(Math.floor(time*3)%10)||sim.settings.reduced?"#ffbb32":"#8e4677");
+        i<=(Math.floor(time*3)%10)||sim.settings.reduced?"#ffbb32":"#8e4677",0,0,1);
     }
     const light=near("beacon");
     if(light&&profile.outcomes.includes("beacon-filters")){
@@ -147,19 +158,22 @@ export class StreetLife{
     if(sim.ride?.service.line.id==="festival-510"||profile.outcomes.includes("opening-night")){
       for(const x of sim.atlas.places)if(x.primary&&distance(p,x)<94&&(sim.ride?.service.line.id==="festival-510"||x.area==="studio")){
         const yaw=(x.yaw??0)*Math.PI/180;
-        this.box(x,sim.ground.land.ground(x.x,x.z)+4.4,yaw,12,.32,.4,"#ffd06d");
+        this.box(x,sim.ground.land.ground(x.x,x.z)+4.4,yaw,12,.32,.4,"#ffd06d",0,0,2);
       }
     }
     if(profile.outcomes.includes("aurora-mirrors")){
       const stage=near("screen");
-      if(stage)for(let i=0;i<24;i++)this.box(offset(stage,0,i-12,0),13+Math.sin(i*.29+time),0,1.08,3,.19,i%2?"#7ce4bf":"#a592ee");
+      if(stage)for(let i=0;i<24;i++)this.box(offset(stage,0,i-12,0),13+Math.sin(i*.29+time),0,1.08,3,.19,i%2?"#7ce4bf":"#a592ee",0,0,1.2);
     }
   }
-  draw(view:View){
-    const {camera,sim,current:p,stream,workshop}=view;
+  eye={x:0,z:0};
+  begin({camera}:View){
+    this.n=0;this.eye.x=camera.position.x;this.eye.z=camera.position.z;
     this.frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  }
+  draw(view:View){
+    const {sim,current:p,stream,workshop}=view;
     const time=sim.elapsed,reduced=sim.settings.reduced;
-    this.n=0;
     this.displays(sim,p,reduced?0:time);
     if(sim.profile.job?.id==="harbour-tow"){
       const float=sim.map.get("drifter");
@@ -169,14 +183,6 @@ export class StreetLife{
         this.box(boat,.67,boat.yaw,1.69,.16,3.4,"#ffeac2");
         for(const end of [-1,1])this.box(offset(boat,boat.yaw,0,end),.82,boat.yaw,1.65,.18,.32,"#774533");
         if(sim.skiff)this.box({x:(p.x+boat.x)/2,z:(p.z+boat.z)/2},.84,Math.atan2(p.x-boat.x,p.z-boat.z),.08,.08,distance(p,boat),"#f3d270");
-      }
-    }
-    const craft=fleet[sim.at.ride];
-    if(craft&&!sim.at.flying&&["water","air"].includes(craft.family)&&Math.abs(sim.at.speed)>1){
-      for(const side of [-1,1])for(let i=0;i<7;i++){
-        const trail=i+(reduced?0:sim.at.stride%1);
-        const q=offset(p,p.yaw,side*(.55+trail*.36),-trail-craft.d*.31);
-        this.box(q,.065,p.yaw-side*.33,.16+.035*i,.05,.83,"#ccf4fa");
       }
     }
     const objective=sim.goal;
@@ -248,7 +254,7 @@ export class StreetLife{
       const rig=view.addCar("lane"+c.id,c.model,c,c.travelled,clamp(wrap(c.yaw-c.lane.yaw),-.4,.4));
       if(!rig)continue;
       if(c.signal&&(reduced||time%.82<.46)){
-        for(const side of [-1,1])this.box(offset(c,c.yaw,c.signal*model.w*.39,side*model.d*.484),c.y+.59,c.yaw,.236,.137,.135,"#ffb524");
+        for(const side of [-1,1])this.box(offset(c,c.yaw,c.signal*model.w*.39,side*model.d*.484),c.y+.59,c.yaw,.236,.137,.135,"#ffb524",0,0,3);
       }
     }
     for(const w of traffic.people){
@@ -266,7 +272,7 @@ export class StreetLife{
     if(this.mesh.instanceColor)this.mesh.instanceColor.needsUpdate=true;
   }
   dispose(){
-    this.mesh.geometry.dispose();this.mesh.material.dispose();this.mesh.dispose();
+    this.mesh.geometry.dispose();this.mesh.material.dispose();this.mesh.shade?.dispose();this.mesh.dispose();
     this.mesh.removeFromParent();
   }
 }

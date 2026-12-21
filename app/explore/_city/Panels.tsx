@@ -9,9 +9,10 @@ import { timeString } from "../../../city/time";
 import {phoneApps,type Runtime} from "./runtime";
 import Screen from "./Screen";
 import Icon from "./Icon";
+import Portrait from "./Portrait";
 import { Find,Fleet,Transit,Visit } from "./Places";
 import Settings,{Controls} from "./Settings";
-import {CitySound,stations} from "./audio";
+import {stations} from "./audio";
 import Job,{Messages} from "./Job";
 import { notices } from "./store";
 
@@ -52,13 +53,7 @@ export function Picture({image}:{image?:HTMLCanvasElement}){
 }
 const Photo=lazy(()=>import("./Camera"));
 function Forecast({r}:{r:Runtime}){
-  const [error,report]=useState("");
   const controls=["volume","music","engine","ambience","ui"] as const;
-  function toggle(){
-    try{
-      r.setSound(r.sound?undefined:new CitySound());report("");
-    }catch{report("Audio is unavailable. Captions are available in Settings.")}
-  }
   return <div className="p-stack">
     <h3>{timeString(r.p.clock)} · {r.sim.weather}</h3>
     <label>Time <input type="range" min={0} max={1439} value={r.p.clock} onChange={e=>r.setTime(+e.target.value)}/></label>
@@ -69,8 +64,8 @@ function Forecast({r}:{r:Runtime}){
     <label>Weather <select value={r.p.automatic?"automatic":r.p.weather} onChange={e=>r.setWeather(e.target.value as Weather|"automatic")}><option value="automatic">Automatic</option>{climates.map(c=><option key={c}>{c}</option>)}</select></label>
     <p>{r.p.automatic?forecast(r.sim.time,r.p.seed).slice(0,3).map(({start,weather})=>timeString(start)+" "+(r.sim.region==="ridge"&&weather==="rain"?"snow":weather)).join(" · "):"Manual forecast until you choose Automatic."}</p>
     <h3>Port 510 radio</h3>
-    <button aria-pressed={!!r.sound} onClick={toggle}>Sound {r.sound?"on":"off"}</button>
-    {error&&<p role="alert">{error}</p>}
+    <button aria-pressed={!!r.sound} onClick={()=>void r.toggleSound()}>Sound {r.sound?"on":"off"}</button>
+    {!r.sound&&r.toast&&<p role="alert">{r.toast}</p>}
     <label>Station<select value={r.setting.station} onChange={e=>r.edit({station:+e.target.value})}>{stations.slice(0,r.p.unlocks.includes("harbour-suite")?6:5).map((label,i)=><option key={i} value={i}>{label}</option>)}</select></label>
     <div className="p-pairs">{controls.map((key,i)=><label key={key}>{["Master","Music","Engine","Ambience","Interface"][i]} · {Math.round(r.setting[key]*100)}%<input type="range" min="0" max="1" step=".05" value={r.setting[key]} onChange={e=>r.edit({[key]:+e.target.value})}/></label>)}</div>
     <p>Enable sound for this visit. Music plays on the street.</p>
@@ -117,7 +112,7 @@ function Talk({r,p}:{r:Runtime;p:Place}){
     <button onClick={()=>r.open("wall")}>Read wall</button>
   </div>;
   return <div className="p-stack">
-    <p className="p-lead">{done?p.after:p.opening}</p>
+    <div className="p-talk"><Portrait r={r} p={p}/><p className="p-lead">{done?p.after:p.opening}</p></div>
     {more?<p>{p.reply}</p>:p.branch&&<button onClick={()=>show(true)}>{p.branch}</button>}
     <div className="p-actions">
       {reason?<><p>{reason}</p><button className="p-main" onClick={()=>{schedule(r.sim,p);r.checkpoint();r.notify()}}>Meet now</button></>:<button className="p-main" onClick={()=>{if(r.p.job&&r.p.job.id!==p.id)r.open("job",p.id);else if(p.id==="mira"&&p.steps?.[0].target){r.beginJob(p,r.flat);void r.travel(byId(r.atlas,p.steps[0].target)!)}else r.beginJob(p,r.flat)}}>{done?"Replay with":"Help"} {p.label}</button>}
@@ -133,7 +128,8 @@ function Pause({r}:{r:Runtime}){
     <div className="p-grid">
       <button onClick={()=>r.open("phone")}>Phone</button><button onClick={()=>r.open("help")}>Controls</button>
       <button onClick={()=>r.open("settings")}>Settings</button><button onClick={()=>void r.recover()}>Recover</button>
-      <button onClick={()=>r.open("work")}>Work</button><button onClick={r.quit}>Exit to guide</button>
+      <button onClick={()=>r.open("work")}>Work</button><button aria-pressed={!!r.sound} onClick={()=>void r.toggleSound()}><Icon name={r.sound?"sound":"mute"} size={19}/>Sound {r.sound?"on":"off"}</button>
+      <button onClick={r.quit}>Exit to guide</button>
     </div>
     {r.editor?.testing?<button className="p-main" onClick={()=>r.editor?.stop()}>Stop playtest</button>:
       r.editAccess&&<button onClick={()=>void r.editCity()}>Edit City</button>}
@@ -194,7 +190,7 @@ export default function Panels({r}:{r:Runtime}){
       <h3>Lantern Harbour · 76 m</h3>
       <p>One rotation takes 51 seconds. Choose a seat, skip ahead or step off at the platform whenever you like.</p>
       {r.flat?<p>Choose the 3D city from the guide to ride above the pier. The postcard collection is also available in the directory.</p>:
-        <div className="p-actions">{["Pier view","Harbour view","Skyline view"].map((label,i)=><button key={i} onClick={()=>{
+        <div className="p-actions">{["Pier view","Harbour view","Skyline view"].map((label,i)=>[i,label] as const).sort((a,b)=>Number(!a[0])-Number(!b[0])).map(([i,label])=><button key={i} className={i===1?"p-main":undefined} onClick={()=>{
           if(!r.sim.wheel)r.sim.boardWheel(p);
           r.sim.wheel!.view=i;if(r.setting.reduced)r.sim.gondola(.5);r.dismiss();
         }}>{label}</button>)}</div>}

@@ -30,12 +30,12 @@ export default function Pass({r}:{r:Runtime}){
   const totals=[48,12,12,12,24,16,12];
   return <div className="p-stack">
     <h3>The 5:10 run</h3>
-    <div className="p-list">{itinerary.map(id=>{
-      const place=byId(atlas,id)!;
-      return <button key={id} onClick={()=>void r.travel(place)}><Icon name={p.stories.includes(id)?"done":"pin"}/>{place.label}<Icon name="next"/></button>;
+    <div className="p-run">{itinerary.map(id=>{
+      const place=byId(atlas,id)!,done=p.stories.includes(id);
+      return <button key={id} data-done={done} onClick={()=>void r.travel(place)}><i><Icon name={done?"done":"tram"}/></i>{place.label}</button>;
     })}</div>
     {sim.complete&&<button className="p-main" onClick={()=>r.open("festival")}>Watch from here</button>}
-    <div className="p-stats">{counts.map((n,i)=><div key={i}><strong>{n} / {totals[i]}</strong><span>{categories[i+1]}</span></div>)}</div>
+    <div className="p-stats">{counts.map((n,i)=><div key={i}><strong>{n} / {totals[i]}</strong><span>{categories[i+1]}</span><meter min={0} max={totals[i]} value={n} aria-hidden/></div>)}</div>
     <div className="p-note">
       <strong>{b.complete?"Book complete · Harbour Suite":"Complete the book to unlock Harbour Suite"}</strong>
       <p>Collect the transfers, views, medals, stories, work and both arcade aisles. Bronze counts. Diversions are optional.</p>

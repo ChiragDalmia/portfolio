@@ -5,14 +5,14 @@ import { lots } from "../tools/city/bake.ts";
 import { Simulation } from "../city/sim.ts";
 import { byId } from "../city/atlas.ts";
 import { fresh } from "../city/profile.ts";
-import { tile,distance } from "../city/spatial.ts";
+import { tile,distance,local } from "../city/spatial.ts";
 import { neutral, start, move } from "../city/motion.ts";
 import { pilot } from "../city/pilot.ts";
 import { directions,nextTurn } from "../city/route.ts";
 import { begin,respond } from "../city/jobs.ts";
 import { cabTrip,nextStation,ticket,onLine,ridePosition } from "../city/transit.ts";
 import { Presentation,Quality } from "../city/time.ts";
-import { phase } from "../city/lanes.ts";
+import { phase,walkingPoint } from "../city/lanes.ts";
 
 const world=compile(),a=world.atlas,grid=lots(world,records);
 const find=id=>byId(a,id);
@@ -97,6 +97,27 @@ test("taxi takes the open road, waits with traffic and reaches the curb",()=>{
   for(let i=0;i<60*231&&trip.elapsed<trip.duration;i++)s.tick(neutral());
   assert.ok(distance(s.at,dest)<10);assert.ok(trip.elapsed>=trip.duration);
   assert.ok(s.events.some(e=>e.type==="place"&&e.id===dest.id));
+});
+
+test("a pedestrian in front of a stopped car walks clear and lets it go",()=>{
+  const s=run();
+  for(let i=0;i<120;i++)s.tick(neutral());
+  const car=s.traffic.vehicles[0],person=s.traffic.people[0],{lanes,walks}=s.traffic.graph;
+  s.traffic.vehicles=[car];s.traffic.people=[person];
+  // A lane and the foot crossing that cuts across it.
+  const [lane,path,t]=lanes.filter(l=>l.length>20).flatMap(l=>walks.filter(w=>w.crossing===l.to).flatMap(w=>[.2,.3,.7,.8].map(t=>[l,w,t])))
+    .find(([l,w,t])=>{const q=local(walkingPoint(w,t),{...l.b,yaw:l.yaw});return Math.abs(q.x)<.6&&q.z<-1&&q.z>-14});
+  const spot=walkingPoint(path,t),along=lane.length+local(spot,{...lane.b,yaw:lane.yaw}).z;
+  s.traffic.seed=()=>{};
+  s.reset(start(lane.a,s.ground.land));
+  s.at.x+=30;
+  for(const gap of [-2,-1,0,1,2])for(const dir of [1,-1]){
+    Object.assign(car,{lane,next:s.traffic.choose(lane),turn:undefined,s:along-gap,speed:0,waiting:0});
+    Object.assign(person,{...spot,path,t,dir,side:0,speed:0,pause:0});
+    let moved=0;
+    for(let i=0;i<60*70;i++){const p={x:car.x,z:car.z};s.traffic.tick(Object.assign(s,{ticks:s.ticks+1,elapsed:s.elapsed+1/60}));moved+=distance(p,car)}
+    assert.ok(moved>20,gap+" m ahead, facing "+dir);
+  }
 });
 
 test("traffic-light phases, missed turns, stops, bridge and lower street remain independent",()=>{

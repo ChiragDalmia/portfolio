@@ -27,13 +27,48 @@ export function motor(context: AudioContext) {
   noise.loop = true;
   noise.connect(band).connect(tires).connect(output);
   noise.start();
+  // The nearest rival sings from its own side of the car, bent by doppler.
+  const other = context.createOscillator(), growl = context.createBiquadFilter(), near = context.createGain(), pan = context.createStereoPanner();
+  other.type = "sawtooth";
+  growl.frequency.value = 520;
+  near.gain.value = 0;
+  other.connect(growl).connect(near).connect(pan).connect(output);
+  other.start();
+  const wind = context.createGain(), air = context.createBiquadFilter();
+  air.type = "lowpass";
+  wind.gain.value = 0;
+  noise.connect(air).connect(wind).connect(output);
+  function burst(pitch: number, level: number, length: number, type: OscillatorType = "sine") {
+    const tone = context.createOscillator(), gain = context.createGain(), t = context.currentTime;
+    tone.type = type;
+    tone.frequency.setValueAtTime(pitch,t);
+    tone.frequency.exponentialRampToValueAtTime(pitch*.4,t+length);
+    gain.gain.setValueAtTime(level,t);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+    tone.connect(gain).connect(output);
+    tone.start(t);
+    tone.stop(t+length);
+  }
   const shifts = [0,16,26,36,47,59,71,88];
-  let gear = 0, shift = -1;
+  let gear = 0, shift = -1, hit = 0, boost = false;
   return {
     update(frame: Frame) {
       const { speed, throttle, slip, x, brake } = frame.cars[0], t = context.currentTime;
-      if (speed > shifts[gear+1]) { gear++; shift = t; }
-      if (speed < shifts[gear]-3) { gear--; shift = t; }
+      if (speed > shifts[gear+1]) { gear++; shift = t; burst(190,.1,.07,"square"); }
+      if (speed < shifts[gear]-3) { gear--; shift = t; burst(120,.12,.09,"square"); }
+      if (frame.impact > hit+.05) burst(130,.9,.28);
+      if (frame.boosting && !boost) burst(900,.16,.4);
+      hit = frame.impact;
+      boost = frame.boosting;
+      const rival = frame.cars.slice(1).reduce<typeof frame.cars[number] | undefined>((a,c) => !a || Math.abs(c.s-frame.cars[0].s) < Math.abs(a.s-frame.cars[0].s) ? c : a,undefined);
+      if (rival) {
+        const gap = rival.s-frame.cars[0].s, closing = speed-rival.speed;
+        other.frequency.setTargetAtTime((96+rival.speed*2.3)*(1+Math.sign(gap)*Math.max(-.12,Math.min(.12,closing/90))),t,.05);
+        near.gain.setTargetAtTime(.13*Math.min(1,rival.speed/8)/(1+gap*gap/90),t,.05);
+        pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,(rival.x-x)/(2.5+Math.abs(gap)*.25))),t,.05);
+      }
+      air.frequency.setTargetAtTime(240+speed*13,t,.1);
+      wind.gain.setTargetAtTime((speed/80)**2*.2,t,.1);
       const rev = (speed-shifts[gear])/(shifts[gear+1]-shifts[gear]);
       const hz = 62 + Math.min(1, gear)*56 + rev*74 + throttle*16 + (frame.boosting ? 18 : 0);
       for (const { tone, ratio } of cylinders) tone.frequency.setTargetAtTime(hz*ratio,t,.038);
@@ -47,6 +82,7 @@ export function motor(context: AudioContext) {
     dispose() {
       output.disconnect();
       noise.stop();
+      other.stop();
       cylinders.forEach(({tone}) => tone.stop());
     },
   };

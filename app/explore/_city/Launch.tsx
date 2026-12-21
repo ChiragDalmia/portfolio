@@ -12,6 +12,7 @@ export default function Launcher({guide,flags,children}:EntryProps & {children:R
   const [loading,setLoading]=useState(false);
   const [saved,setSaved]=useState(false);
   const [error,setError]=useState("");
+  const [sound,setSound]=useState<boolean>();
   const [focus,setFocus]=useState<string>();
   const [query,setQuery]=useState("");
   const [district,setDistrict]=useState("");
@@ -54,7 +55,7 @@ export default function Launcher({guide,flags,children}:EntryProps & {children:R
       }
     };
     const check=()=>{
-      try {setSaved(localStorage.getItem(savedKey)==="1")} catch {}
+      try {setSaved(localStorage.getItem(savedKey)==="1");setSound(localStorage.getItem("port510:sound")==="1")} catch {}
       if(!resumeWall())hash();
     };
     const start=requestAnimationFrame(check);
@@ -97,7 +98,7 @@ export default function Launcher({guide,flags,children}:EntryProps & {children:R
     try {
       const mod=await import("./Session");
       if(current!==generation.current.id) return;
-      setVisit({request,Session:mod.default});
+      setVisit({request:{sound,...request},Session:mod.default});
     } catch {if(current===generation.current.id) failed("Port 510 couldn’t load. Check the connection and try again.")}
   }
   function failed(reason:string){leave();setError(reason)}
@@ -119,6 +120,10 @@ export default function Launcher({guide,flags,children}:EntryProps & {children:R
               </button>
               {saved && !focus && <button className="p-link" onClick={()=>start({resume:false,flat:false})}>Start at the quay</button>}
             </>}
+            {flags.enabled && <button className="p-link" aria-pressed={!!sound} onClick={()=>setSound(!sound)}>
+              <svg aria-hidden width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={"M3 9v6h4l6 5V4L7 9z"+(sound?"M17 8.5a5 5 0 0 1 0 7M19.6 5.6a9 9 0 0 1 0 12.8":"M16.5 9.3l5.4 5.4M21.9 9.3l-5.4 5.4")}/></svg>
+              Sound {sound?"on":"off"}
+            </button>}
             <a className="p-find" href="#directory" onClick={()=>requestAnimationFrame(()=>filter.current?.focus({preventScroll:true}))}>Find a project <span aria-hidden>↓</span></a>
             {title && <span className="p-chosen">{title}</span>}
           </div>

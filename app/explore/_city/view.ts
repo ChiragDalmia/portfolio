@@ -1,13 +1,21 @@
 import * as T from "three";
 import { fleet,type Place } from "../../../city/atlas";
-import { blend,type Quality } from "../../../city/time";
+import { blend,dt,type Quality } from "../../../city/time";
 import { angle,clamp,distance,hash,mix,offset,rad,smooth,wrap,type Point,type Pose } from "../../../city/spatial";
 import { onLine,ridePosition,scheduled } from "../../../city/transit";
 import { canStand,hit } from "../../../city/motion";
 import { Path } from "../../../city/path";
 import type { Simulation } from "../../../city/sim";
 import type { Stream } from "./stream";
-import { lightRig,Workshop,type Rig } from "./rig";
+import { kitFor } from "../../../city/catalogue";
+import { shore } from "../../../city/terrain";
+import { Cinema,look as picture } from "../cinema";
+import { Particles } from "../particles";
+import { Effects } from "./effects";
+import { LAMPS,Shadows,type Caster } from "./daylight";
+import { lightRig,mirrorRig,Workshop,type Rig } from "./rig";
+import { Mirror } from "./mirror";
+import { Meadow } from "./meadow";
 import { StreetLife } from "./StreetLife";
 import { Landscape } from "./landscape";
 import { monitor } from "./monitor";
@@ -16,15 +24,23 @@ import { GpuTimer } from "./gpu";
 import { Sky } from "./sky";
 
 const mat=new T.Matrix4(),rotation=new T.Quaternion(),size=new T.Vector3(),origin=new T.Vector3();
-const rot=new T.Euler(),aim=new T.Vector3();
+const rot=new T.Euler(),aim=new T.Vector3(),ahead=new T.Vector3(),heart=new T.Vector3();
 const screen=new T.Vector3();
 const paintOf=(sim:Simulation,model:string)=>sim.profile.paints[model]??fleet[model]?.color;
 function background(el:HTMLElement) {
   return getComputedStyle(el).getPropertyValue("--display").trim()||"sans-serif";
 }
 const shadowShape=()=>{
-  const geo=new T.CircleGeometry(1,12);geo.rotateX(-Math.PI*.5);return geo;
+  const geo=new T.PlaneGeometry(2.7,2.7);geo.rotateX(-Math.PI*.5);return geo;
 };
+function softDisc(){
+  const n=64,data=new Uint8Array(n*n*4);
+  for(let i=0;i<n*n;i++){
+    const d=Math.hypot(i%n-31.5,Math.floor(i/n)-31.5)/31.5;
+    data[i*4+3]=255*smooth(1-d);
+  }
+  const t=new T.DataTexture(data,n,n);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t;
+}
 function brass(){
   const p=new T.Shape();
   p.moveTo(-.35,.19);p.lineTo(.35,.19);p.lineTo(.35,.061);
@@ -37,6 +53,7 @@ function brass(){
 }
 function solidColor(c:string){return new T.MeshBasicMaterial({color:c})}
 const palettes=["#ffc04a","#df414b","#f4823e","#318abc","#47a688","#af56a7"];
+export const outfit=(p:Place)=>({coat:p.color,scarf:palettes[hash(1,p.id)%palettes.length]});
 export type Metrics={calls:number;triangles:number;memory:number;width:number;height:number;fps:number;gpu:number};
 export type Overlay={x:number;y:number;away:boolean;distance:number;side:number};
 export type CameraMode="follow"|"wide"|"seat";
@@ -48,10 +65,15 @@ export class View {
   tileCost=0;
   canvas:HTMLCanvasElement;
   camera=new T.PerspectiveCamera(53,1,.075,1420);
-  scene=new T.Scene();light=lightRig();sky:Sky;
-  traffic=new StreetLife(this.scene);
+  scene=new T.Scene();light={...lightRig(),...mirrorRig()};sky:Sky;
+  traffic:StreetLife;cinema:Cinema;shade:Shadows;mirrors:Mirror;meadow:Meadow;particles:Particles;fx:Effects;
+  picture=picture();beacons:{x:number;y:number;z:number;w:number}[]=[];lampClock=0;
+  // The lens: how far out the boom is, how long it has been held in, the
+  // eased height it follows, and how hard the last knock was.
+  boom=1;held=0;eyeline=0;lens=52;trauma=0;beat=0;moment=0;leap=0;glance=0;nod=0;close=false;
+  disc=softDisc();
   landscape:Landscape;workshop:Workshop;
-  shadows=new T.InstancedMesh(shadowShape(),new T.MeshBasicMaterial({color:"#2e2447",transparent:true,opacity:.29,depthWrite:false,polygonOffset:true,polygonOffsetUnits:-1,polygonOffsetFactor:-1}),150);
+  shadows=new T.InstancedMesh(shadowShape(),new T.MeshBasicMaterial({color:"#ffffff",map:this.disc,transparent:true,opacity:.5,depthWrite:false,polygonOffset:true,polygonOffsetUnits:-1,polygonOffsetFactor:-1}),150);
   signals=new T.InstancedMesh(new T.SphereGeometry(.148,8,5),solidColor("#ffffff"),16);
   arrows=new T.InstancedMesh(new T.ConeGeometry(.24,.51,4),solidColor("#ffd73e"),64);
   pickups=new T.InstancedMesh(brass(),solidColor("#ffbe29"),92);
@@ -70,17 +92,20 @@ export class View {
   marquee?:T.Texture;
   target?:Point;
   reveal?:{door:Place;body:Pose;camera:number;tilt:number;end:number};
+  // The establishing shot of a doorway, handed over to the follow camera.
+  welcome?:{door:Place;body:Pose;camera:number;tilt:number;until:number;k:number;moved:boolean};
   room?:Place;
   survey?:{centre:Point;range:number;yaw:number;pitch:number};
   practiceRoad?:Path;
   rebind(stream:Stream,sim:Simulation){
     this.workshop.sweep(true);this.landscape.dispose();
-    this.sim=sim;this.stream=stream;this.current=sim.at;this.reveal=undefined;
+    this.sim=sim;this.stream=stream;this.current=sim.at;this.reveal=this.welcome=undefined;
     this.practiceRoad=undefined;
     for(const obj of this.screens.values()){obj.removeFromParent();obj.geometry.dispose();obj.material.dispose()}
     this.screens.clear();this.marquee?.dispose();this.photo?.dispose();this.photo=undefined;
     this.landscape=new Landscape(this.scene,stream,this.light,background(this.canvas));
     this.workshop=new Workshop(stream,this.light);
+    this.meadow.forget();this.lampPosts();this.fx.clear();this.particles.clear();
     this.first=true;
   }
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,stream:Stream,sim:Simulation) {
@@ -90,7 +115,14 @@ export class View {
     this.gpu=new GpuTimer(context);
     this.renderer.info.autoReset=false;this.renderer.setClearColor(0x94d0eb);
     this.workshop=new Workshop(stream,this.light);
-    this.sky=new Sky(this.scene,this.light);
+    this.cinema=new Cinema(renderer,stream.small,this.light);
+    this.light.direct.value=this.cinema.capable?0:1;
+    this.shade=new Shadows(renderer,this.light,stream.small);this.mirrors=new Mirror(this.light);
+    this.traffic=new StreetLife(this.scene,this.light);
+    this.sky=new Sky(this.scene,this.light,!stream.small);
+    this.meadow=new Meadow(this.scene,this.light,stream.small);
+    this.particles=new Particles(this.scene,this.light,stream.small?220:480);
+    this.fx=new Effects(this.scene,stream.small);
     this.landscape=new Landscape(this.scene,stream,this.light,background(canvas));
     this.current=sim.at;
     for(const b of [this.shadows,this.signals,this.arrows,this.pickups]){
@@ -98,13 +130,36 @@ export class View {
     }
     this.signals.setColorAt(0,new T.Color("#ffcd43"));
     this.shadows.renderOrder=2;
+    this.lampPosts();
   }
+  // Everything that glows after dark. The nearest few light their surroundings.
+  lampPosts(){
+    this.beacons=[];
+    for(const p of this.sim.atlas.places){
+      if(p.prefab!=="post"&&p.prefab!=="stop")continue;
+      const y=this.sim.ground.land.ground(p.x,p.z),stop=p.prefab==="stop",q=stop?offset(p,(p.yaw??0)*rad,0,-1.7):p;
+      this.beacons.push({x:q.x,y:y+(stop?2.3:kitFor(p).h),z:q.z,w:stop?.7:1});
+    }
+  }
+  lampLight(p:Point){
+    if(this.light.lamp.value.x<.01||--this.lampClock>0)return;
+    this.lampClock=12;
+    const at=offset(p,this.sim.camera,0,7);
+    const extra=this.landscape.lamps(p);
+    const near=[...this.beacons.filter(b=>distance(b,at)<48),...extra].sort((a,b)=>distance(a,at)-distance(b,at));
+    for(let i=0;i<LAMPS;i++){
+      const b=near[i];
+      if(b)this.light.lamps.value[i].set(b.x,b.y,b.z,b.w);else this.light.lamps.value[i].w=0;
+    }
+  }
+  kick(amount:number){if(!this.sim.settings.reduced&&!this.sim.settings.steady)this.trauma=Math.min(1,this.trauma+amount)}
   size(q:Quality){
     const {clientWidth,clientHeight}=this.canvas;
     const w=Math.max(1,clientWidth),h=Math.max(1,clientHeight);
     const p=this.sim.settings;
     const limit=this.stream.small?948000:2090000;
-    const factor=p.graphics==="Battery"?.73:p.graphics==="High"?1:p.graphics==="Balanced"?.9:1;
+    const battery=p.graphics==="Battery";
+    const factor=battery?.73:p.graphics==="High"?1:p.graphics==="Balanced"?.9:1;
     const ratio=Math.min(window.devicePixelRatio||1,Math.sqrt(limit/(w*h)))*factor*[1,.86,.76,.7,.66,.6][q.level];
     const width=Math.max(2,Math.floor(w*ratio)),height=Math.max(2,Math.floor(h*ratio));
     if(width!==this.canvas.width || height!==this.canvas.height){
@@ -112,7 +167,7 @@ export class View {
       this.camera.aspect=w/h;this.camera.updateProjectionMatrix();
     }
     this.metrics.width=width;this.metrics.height=height;
-    this.level=q.level;
+    this.level=battery?Math.max(3,q.level):q.level;
   }
   reset(){
     this.first=true;this.owned=true;
@@ -123,7 +178,7 @@ export class View {
   }
   monitor(canvas:Drawable){return monitor(this.renderer,canvas)}
   borrow(){
-    this.owned=false;this.renderer.resetState();
+    this.owned=false;this.cinema.release();this.renderer.resetState();
     this.renderer.setRenderTarget(null);this.renderer.info.autoReset=true;
     this.renderer.setPixelRatio(1);
     return this.renderer;
@@ -156,17 +211,22 @@ export class View {
       const w=sim.wheel;
       const centre=w.anchor;
       const y=sim.ground.land.ground(centre.x,centre.z);
+      const turn=w.theta/(Math.PI*2),look=wrap(sim.camera-p.yaw);
       if(w.view===0){
         const away=this.camera.aspect<.9?135:93;
         const focus=offset(centre,p.yaw,0,-4.7);
-        const eye=offset(focus,p.yaw,away*.29,away);
-        this.camera.position.set(eye.x,y+36,eye.z);
+        const eye=offset(focus,p.yaw+look+mix(.1,.72,turn),0,away);
+        this.camera.position.set(eye.x,y+30+12*Math.sin(turn*Math.PI),eye.z);
         this.camera.lookAt(focus.x,y+36,focus.z);
       }else{
-        const eye=offset(p,p.yaw,0,w.view===1?1.67:-1.67);
-        this.camera.position.set(eye.x,p.y+1.22,eye.z);
-        const target=offset(eye,p.yaw,w.view===1?-105:-66,w.view===1?98:-69);
-        this.camera.lookAt(target.x,p.y+1.1-(p.y-y)*(w.view===1?.33:.25),target.z);
+        // Follow the cabin off the platform, take a seat above the trees, and
+        // pan slowly. Looking around works all the way.
+        const out=w.view===1?1:-1,seat=smooth((turn-.045)/.12)*(1-smooth((turn-.9)/.08));
+        const facing=p.yaw+(out>0?0:Math.PI)+mix(-1.05,.85,turn)+look;
+        const cabin=offset(p,p.yaw,0,out*1.67),crane=offset(p,p.yaw,-9,out*15);
+        this.camera.position.set(mix(crane.x,cabin.x,seat),p.y+mix(4.2,1.22,seat),mix(crane.z,cabin.z,seat));
+        const far=offset(cabin,facing,0,140);
+        this.camera.lookAt(mix(p.x,far.x,seat),mix(p.y,p.y+1.1-(p.y-y)*.62-(sim.tilt-.09)*120,seat),mix(p.z,far.z,seat));
       }
       this.camera.updateMatrixWorld();
       return;
@@ -187,16 +247,35 @@ export class View {
     const target=offset(p,seat&&ride?p.yaw:dir,side,seat&&ride?(tram?14.93:bus?6.34:passenger==="chair"?.72:passenger==="ferry"?4.92:passenger==="funicular"?3.41:2.67):-radius*Math.cos(sim.tilt));
     const base=p.y+(f?1.428:1.31);
     const walls=sim.ground.solid(p);
-    const c=hit({...p,y:base},target,walls,.25,.31,ride?.from.id??sim.seat?.id);
-    const t=seat?1:c?clamp(c.t-.032,ride?.87:.09,1):1;
-    const tx=mix(p.x,target.x,t),tz=mix(p.z,target.z,t);
-    const ty=Math.max(sim.ground.land.sample(tx,tz,p.y,a.layer).y+.526,base+(p.y+height-base)*t);
-    const snap=this.first||t<.89||Math.hypot(this.camera.position.x-tx,this.camera.position.z-tz)>radius*.77;
-    const ease=snap||sim.settings.reduced?1:1-Math.exp(-delta*19);
+    const skip=ride?.from.id??sim.seat?.id,from={...p,y:base};
+    const reach=(at:Point,r:number)=>{const c=hit(from,at,walls,r,.31,skip);return c?clamp(c.t-.032,ride?.87:.09,1):1};
+    const clear=seat?1:reach(target,.25),calm=sim.settings.reduced;
+    let t=clear;
+    if(!seat&&!ride){
+      // Feelers either side draw the boom in before the lens meets a corner.
+      const swing=(r:number)=>offset(p,wrap(dir+r),side,-radius*Math.cos(sim.tilt));
+      const soft=Math.min(reach(swing(.3),.12),reach(swing(-.3),.12));
+      t=Math.min(clear,mix(clear,Math.max(soft,.44),.3));
+    }
+    if(this.first||calm){this.boom=calm?clear:t;this.held=0}
+    else if(t<this.boom-.004){this.boom=Math.min(clear+.05,mix(this.boom,t,1-Math.exp(-delta*13)));this.held=.3}
+    else if((this.held-=delta)<=0)this.boom=mix(this.boom,t,1-Math.exp(-delta*2.5));
+    const near=this.boom,tight=1-smooth((near*radius-.7)/2.3);
+    // Kerbs, steps and hops move the body, not the horizon.
+    const direct=this.first||calm||a.flying||!!ride||!!sim.arrival;
+    this.eyeline=direct?p.y:clamp(mix(this.eyeline,p.y,1-Math.exp(-delta*(f?11:7.5))),p.y-1.15,p.y+.7);
+    const level=this.eyeline;
+    const tx=mix(p.x,target.x,near),tz=mix(p.z,target.z,near);
+    const ty=Math.max(sim.ground.land.sample(tx,tz,p.y,a.layer).y+.526,level+base-p.y+(height+p.y-base)*near+tight*(f?1.2:.95),
+      // A boom shorter than the vehicle would leave the lens in the cabin.
+      f&&!seat?level+mix(0,f.w*1.12+1.5,1-smooth((near*radius-f.d*.5-.4)/1.8)):-99);
+    const far=Math.hypot(this.camera.position.x-tx,this.camera.position.z-tz);
+    const ease=this.first||calm||far>radius*.77+3?1:1-Math.exp(-delta*(22-run*6));
     this.camera.position.lerp(aim.set(tx,ty,tz),ease);
+    this.close=!f&&!ride&&!seat&&Math.hypot(this.camera.position.x-p.x,this.camera.position.y-p.y-1.2,this.camera.position.z-p.z)<.86;
     const targetHeight=seat?height:1.425+(portrait?.111:0)+size*.201+speed*.45;
-    const look=offset(p,dir,ride&&!seat?side*.07:side,seat?35:2.62+speed*6);
-    const cameraFocus=seat?targetHeight:targetHeight-radius*Math.sin(sim.tilt)*.172;
+    const look=offset(p,dir,(ride&&!seat?side*.07:side)+(f&&!steady?clamp(a.turn*a.speed*.16,-1.5,1.5):0),seat?35:2.62+speed*6);
+    const cameraFocus=(seat?targetHeight:targetHeight-radius*Math.sin(sim.tilt)*.172)+(seat?0:level-p.y);
     const show=this.reveal;
     const trip=sim.arrival;
     if(show&&(sim.elapsed>show.end||distance(show.body,p)>.12||show.camera!==sim.camera||show.tilt!==sim.tilt||sim.at.ride))this.reveal=undefined;
@@ -207,6 +286,17 @@ export class View {
       const t=sim.settings.reduced?1:smooth((this.reveal.end-sim.elapsed)/.95);
       this.camera.position.lerp(aim.set(site.x,base+2.86,site.z),t);
       this.camera.lookAt(mix(look.x,centre.x,t),mix(p.y+cameraFocus,base+2.62,t),mix(look.z,centre.z,t));
+    }else if(this.welcome&&!this.shot){
+      const w=this.welcome,kit=kitFor(w.door),yaw=(w.door.yaw??0)*rad,ground=sim.ground.land.ground(w.door.x,w.door.z);
+      w.moved||=distance(w.body,p)>.12||w.camera!==sim.camera||w.tilt!==sim.tilt||!!a.ride;
+      if(w.moved||sim.elapsed>w.until)w.k-=delta/(w.moved?.5:1.25);
+      const t=smooth(w.k),out=clamp(Math.max(kit.w*.68/Math.min(1.5,this.camera.aspect),kit.h*1.05),9,portrait?26:21);
+      const site=offset(w.door,wrap(w.camera+Math.PI),0,out),eye=ground+clamp(kit.h*.3,2.4,4.4);
+      const c=hit({...p,y:ground+3.2},site,walls.filter(b=>Math.min(b.w,b.d)>1.3),.35,.4,w.door.id),free=c?clamp(c.t-.05,.35,1):1;
+      this.camera.position.lerp(aim.set(mix(p.x,site.x,free),eye,mix(p.z,site.z,free)),t);
+      const mid=offset(w.door,yaw,0,-1);
+      this.camera.lookAt(mix(look.x,mid.x,t),mix(p.y+cameraFocus,ground+clamp(kit.h*.4,2.6,5.4),t),mix(look.z,mid.z,t));
+      if(w.k<=0)this.welcome=undefined;
     }else if(trip){
       // From the open centre doors, follow the step down and swing behind
       // the jacket. Camera or movement input hands control back on that tick.
@@ -215,8 +305,19 @@ export class View {
       this.camera.position.set(x,mix(p.y+1.84,ty,u)+Math.sin(u*Math.PI)*1.17,z);
       this.camera.lookAt(mix(p.x+.62,look.x,u),p.y+mix(1.26,cameraFocus,u),mix(p.z,look.z,u));
     }else this.camera.lookAt(look.x,p.y+cameraFocus,look.z);
-    const fov=(portrait?61:52)+(steady||sim.settings.reduced?0:run*7);
-    if(Math.abs(this.camera.fov-fov)>.075){this.camera.fov=fov;this.camera.updateProjectionMatrix()}
+    const still=steady||calm;
+    const fov=(portrait?61:52)+(still?0:f?run*9+a.drift*2:!ride?clamp((Math.abs(a.speed)-2.6)/2.9)*4:0);
+    this.lens=this.first||still?fov:mix(this.lens,fov,1-Math.exp(-delta*4.5));
+    if(Math.abs(this.camera.fov-this.lens)>.03){this.camera.fov=this.lens;this.camera.updateProjectionMatrix()}
+    this.trauma=Math.max(0,this.trauma-delta*1.9);
+    if(!still&&!this.shot){
+      const s=this.trauma**2,rush=f&&!a.flying?clamp((Math.abs(a.speed)-19)/14)*.0011:0,k=sim.elapsed*31+this.trauma*17;
+      if(s+rush>.0002){
+        this.camera.rotateX(Math.sin(k*1.13)*Math.cos(k*.37)*(s*.036+rush));
+        this.camera.rotateY(Math.sin(k*.91+2)*Math.cos(k*.43)*(s*.032+rush));
+        this.camera.rotateZ(Math.sin(k*.77+4)*s*.03);
+      }
+    }
     this.camera.updateMatrixWorld();
   }
   near(p:Point,max=108) {return distance(this.current,p)<max}
@@ -226,10 +327,26 @@ export class View {
     if(!forced && d>(this.stream.small?91:140)-this.level*6)return;
     const rig=this.workshop.borrow(model+(d>39&&!forced?"-mid":""),id,this.scene,{body:paintOf(this.sim,model)});
     if(!rig)return;
-    rig.put(p,0,pitch,roll);
+    const calm=this.sim.settings.reduced,wet=v&&["water","air"].includes(v.family);
+    if(model==="plane"&&!(id==="self"&&this.sim.at.flying))roll*=.3;
+    if(!calm&&d<48&&v&&!wet&&v.family!=="wheels"&&v.family!=="rail")rig.settle(p,this.beat,v.family==="utility"?1.35:1,p.y<=this.sim.at.floor+.1||id!=="self");
+    let float=0;
+    if(wet&&!calm&&p.y<.4){
+      const t=this.sim.elapsed+p.x*.31,k=1/(1+v.d*.16);
+      float=Math.sin(t*1.35)*.055;pitch+=Math.sin(t*1.1+1)*.034*k+(id==="self"?clamp(Math.abs(this.sim.at.speed)*.0065,0,.1):0);roll+=Math.sin(t*.92)*.045*k;
+    }
+    rig.put(p,float,pitch,roll);
     if(d<57||forced)rig.drive(travel,steer,this.sim.elapsed,door);
+    rig.gloss.value=v?.family==="wheels"?.35:.8;
     if(v)this.shadow(p,v.w,v.d);
+    if(v&&this.sky.night>.2&&d<120&&!["water","air","wheels","snow"].includes(v.family))this.headlights(p,v.w,v.d,model==="tram"?1.1:.72);
     return rig;
+  }
+  headlights(p:Pose,w:number,d:number,y:number,back=true){
+    for(const side of [-1,1]){
+      this.traffic.box(offset(p,p.yaw,side*w*.34,d*.497),p.y+y,p.yaw,.24,.14,.06,"#fff0cf",0,0,5);
+      if(back)this.traffic.box(offset(p,p.yaw,side*w*.36,-d*.497),p.y+y,p.yaw,.24,.12,.06,"#ff2a1c",0,0,3.4);
+    }
   }
   convoy(id:string,model:string,p:Pose,travel:number,rail?:{s:number;direction:number;open:boolean},force=false){
     if(rail){
@@ -254,7 +371,7 @@ export class View {
     else if(def)vehicle=this.addCar("self",a.ride,p,a.stride,a.turn,roll,a.pitch,sim.doors?.84:a.boarding*2,true);
     if(vehicle&&a.ride==="plough"){vehicle.rotate("Blade",sim.blade?0:-.69);vehicle.update()}
     const ride=sim.ride;
-    if(!this.survey&&!ride&&!sim.wheel&&(!def||def.family==="wheels"||a.ride==="kayak"||a.ride==="jetski"||a.ride==="sled"||a.ride==="convertible")){
+    if(!this.survey&&!ride&&!sim.wheel&&(!def||def.family==="wheels"||a.ride==="kayak"||a.ride==="jetski"||a.ride==="sled"||a.ride==="snowmobile"||a.ride==="cart"||a.ride==="convertible")){
       const person=this.workshop.borrow("avatar","hero",this.scene,{scarf:sim.profile.scarf});
       if(person){
         let current=p,dy=0;
@@ -266,10 +383,27 @@ export class View {
           const y=q.y-(onBoard?.081:.77);
           current={x:q.x,y,z:q.z,yaw:p.yaw+(onBoard&&a.ride==="board"?.91:0)};
         } else if(sim.seat)dy=-.26;
-        else if(a.surface==="water")dy=-.78;
+        else if(a.surface==="water")dy=-.78+(reduced?0:Math.sin(time*1.9)*.04);
         else if(!reduced)dy=.032*Math.abs(Math.sin(a.stride*3.4));
-        person.put(current,dy,a.surface==="water"&&!def?1.05:0,roll);
-        person.person(clip,clip==="walk"?a.stride*.42:time,Math.abs(a.speed),reduced);
+        const walking=!def&&!sim.seat&&a.surface!=="water",up=walking&&p.y>a.floor+.05;
+        this.leap=reduced||!walking?0:mix(this.leap,up?1:0,1-Math.exp(-this.beat*(up?20:14)));
+        let bank=0,pitch=a.surface==="water"&&!def?1.05:0;
+        if(walking&&!reduced){
+          const s=person.sus,turned=this.beat>0&&s.live?clamp(wrap(p.yaw-s.yaw)/this.beat,-5,5):0;
+          s.yaw=p.yaw;s.live=true;
+          this.glance=mix(this.glance,-turned*Math.min(a.speed,5.5)*.012,1-Math.exp(-this.beat*9));
+          bank=this.glance;pitch=-a.speed*.017;
+        }
+        person.put(current,dy,pitch,roll+bank);
+        person.stretch(walking?1+this.fx.squash:1);
+        const near=walking&&a.speed<.15&&sim.gesture<=0?sim.prompt?.p:undefined;
+        const face=near?clamp(wrap(angle(p,near)-p.yaw),-.95,.95):0;
+        person.sus.dive=0;this.nod=mix(this.nod,near&&Math.abs(wrap(angle(p,near)-p.yaw))<1.9?face:0,1-Math.exp(-this.beat*5));
+        person.person(clip,clip==="walk"?a.stride*.42:time,Math.abs(a.speed),reduced,this.beat,reduced||!walking?undefined:()=>{
+          if(this.leap>.01)person.leap(this.leap,a.rise);
+          if(Math.abs(this.nod)>.02)person.bend("Head",.9,.04,this.nod,0);
+        });
+        if(this.close&&!def)person.node.visible=false;
         if(!def&&a.surface!=="water")this.shadow(current,.93,.87,a.floor);
       }
     }
@@ -344,7 +478,7 @@ export class View {
         if(d>86||people>=(this.stream.small?10:20))continue;
         if(sim.profile.contacts.includes(q.id))Object.assign(origin,offset(origin,origin.yaw,-1.45,0));
         else if(q.id!=="mira")Object.assign(origin,{x:q.x,z:q.z});
-        const rig=this.workshop.borrow(d<34?"resident":"resident-mid",q.id,this.scene,{coat:q.color,scarf:palettes[hash(1,q.id)%palettes.length]});
+        const rig=this.workshop.borrow(d<34?"resident":"resident-mid",q.id,this.scene,outfit(q));
         if(!rig)continue;
         if(d<8)origin.yaw=angle(origin,p);
         rig.put(origin);
@@ -399,6 +533,18 @@ export class View {
       this.arrows.setMatrixAt(0,mat);this.arrows.count=1;this.arrows.instanceMatrix.needsUpdate=true;
     }
   }
+  // Arrive on the open side of the entrance, with the whole frontage in view.
+  frame(door:Place){
+    const sim=this.sim,p=sim.at,base={...p,y:p.y+1.4},walls=sim.ground.solid(p);
+    const room=(side:number)=>{
+      const yaw=wrap(p.yaw+side*.58);
+      const c=hit(base,offset(p,yaw,0,-9),walls,.3,.35);
+      return (c?c.t:1)+(sim.shoulder===side?.02:0);
+    };
+    const side=room(1)>=room(-1)?1:-1;
+    sim.camera=wrap(p.yaw+side*.58);sim.tilt=.03;this.first=true;
+    this.welcome=sim.settings.reduced||sim.settings.steady?undefined:{door,body:{...p},camera:sim.camera,tilt:sim.tilt,until:sim.elapsed+1.1,k:1,moved:false};
+  }
   showBoard(){
     const door=this.sim.map.get("door-quicture");
     const {camera,tilt,at,elapsed}=this.sim;
@@ -414,10 +560,10 @@ export class View {
     this.marquee=new T.CanvasTexture(frame);this.marquee.colorSpace=T.SRGBColorSpace;
     item.material.map=this.marquee;
   }
-  display(picture:HTMLCanvasElement){
+  display(picture:HTMLCanvasElement,boards=["door-quicture","pit-board","screen"]){
     this.photo?.dispose();
     const tex=new T.CanvasTexture(picture);tex.colorSpace=T.SRGBColorSpace;this.photo=tex;
-    for(const id of ["door-quicture","pit-board","screen"]){
+    for(const id of boards){
       const p=this.sim.map.get(id);if(!p)continue;
       const w=id==="door-quicture"?4.69:id==="pit-board"?8.4:15;
       let item=this.screens.get(id);
@@ -442,6 +588,9 @@ export class View {
     this.last=stamp;
     this.renderer.info.reset();
     const current=this.current=blend(sim.previous,sim.at,alpha);
+    // Exact simulated time between two pictures, free of timer noise.
+    const moment=sim.elapsed+(alpha-1)*dt;
+    this.beat=this.first?0:clamp(moment-this.moment,0,.1);this.moment=moment;
     this.cameraAt(current,delta);
     if(this.shot){
       // A phone captures the same 16:9 field of view as a landscape display.
@@ -464,24 +613,57 @@ export class View {
       const target=offset(current,sim.camera,0,120);
       this.camera.position.set(current.x,current.y+52,current.z);this.camera.lookAt(target.x,5,target.z);this.camera.updateMatrixWorld();
     }
+    this.light.eye.value.copy(this.camera.position);
+    this.light.subject.value.set(current.x,current.y+1.1,current.z,this.shot?0:1);
     this.sky.draw(sim,this.camera,this.effects,this.level,this.stream.small);
+    this.lampLight(current);
     this.stream.update(current,sim.at.speed,fleet[sim.at.ride]?.brake??15,sim.at.flying?sim.at.y:0,
       [sim.safe,...sim.goal?[sim.goal.approach]:[],...sim.skiff?[sim.skiff]:[],...sim.parked?[sim.parked]:[],...sim.mission?[sim.mission]:[],...sim.ride?[sim.ride.to]:[]],q.level);
     const budget=performance.now();
     this.landscape.draw(sim,current,this.level);
     this.tileCost=performance.now()-budget;
-    this.workshop.begin();this.shadowCount=0;
+    this.meadow.draw(sim,current,this.level,this.first?14:.9);
+    this.workshop.begin();this.shadowCount=0;this.traffic.begin(this);
     this.actors();this.traffic.draw(this);this.fixtures();
     this.workshop.sweep();
+    this.fx.step(this.beat,this);
+    this.particles.step(sim.settings.reduced?1:this.beat);
     this.gpu.begin();
-    try{this.renderer.render(this.scene,this.camera)}finally{this.gpu.end()}
+    try{this.paint(current)}finally{this.gpu.end()}
     this.metrics.gpu=this.gpu.latest;
     this.first=false;
     const {info}=this.renderer;
     this.metrics.calls=info.render.calls;this.metrics.triangles=info.render.triangles;
-    this.metrics.memory=this.stream.allocation+this.canvas.width*this.canvas.height*8+info.memory.textures*1398101;
+    this.metrics.memory=this.stream.allocation+this.canvas.width*this.canvas.height*8+info.memory.textures*700000;
     this.frames++;this.elapsed+=delta;
     if(this.elapsed>1){this.metrics.fps=Math.round(this.frames/this.elapsed);this.frames=0;this.elapsed=0}
+  }
+  *casters():Iterable<Caster>{yield this.traffic.mesh;yield* this.workshop.casters()}
+  paint(p:Pose){
+    const {renderer,scene,camera,light,level,sim}=this,small=this.stream.small;
+    const {width,height}=this.canvas;
+    camera.getWorldDirection(ahead);
+    const high=camera.position.y-p.y>30||p.y>34;
+    heart.set(p.x,p.y+1,p.z);
+    if(this.survey)heart.set(this.survey.centre.x,0,this.survey.centre.z);
+    aim.set(ahead.x,0,ahead.z);if(aim.lengthSq()>.0001)aim.normalize();
+    this.shade.draw(scene,heart,aim,this.landscape.casters(),this.casters(),this.landscape.version,level<4&&!high,high?40:0);
+    // Reflections earn their cost only when there is something to mirror.
+    const wet=light.wet.value>.08&&!high,coast=shore(p.x,p.z)<150||camera.position.y>9;
+    if(!small&&this.effects&&level<3&&(wet||coast))this.mirrors.draw(renderer,scene,camera,wet&&shore(p.x,p.z)>12?p.y-.03:.012,width,height);
+    else this.mirrors.rest();
+    const look=this.picture;
+    if(this.cinema.capable){
+      const night=this.sky.night;
+      look.bloom=level>4?0:mix(.42,.95,night)+this.sky.golden*.16;look.knee=mix(1.05,.62,night);
+      look.occlude=!small&&level<3?.95:0;
+      look.speed=sim.settings.reduced||sim.settings.steady||small||level>2?0:clamp((Math.abs(sim.at.speed)-15)/26)*.055;
+      look.sun=light.sunDir.value.y>0&&this.sky.night<.5?this.sky.uniforms.trueSun.value:undefined;
+      look.shaft.set(.1,.07,.036).multiplyScalar(small||level>2?0:this.sky.golden*(1-light.wet.value));
+      this.cinema.render(scene,camera,width,height,look,level<(small?3:2)?4:level<4?2:0,sim.elapsed);
+    }else{
+      renderer.setRenderTarget(null);renderer.render(scene,camera);
+    }
   }
   captureFacing(q:Quality,angle:number){
     const previous=this.sim.camera;
@@ -518,7 +700,7 @@ export class View {
     }finally{this.shot=false;this.camera.fov=fov;this.camera.updateProjectionMatrix()}
   }
   dispose(){
-    this.gpu.dispose();this.traffic.dispose();this.workshop.sweep(true);this.landscape.dispose();this.sky.dispose();
+    this.gpu.dispose();this.cinema.dispose();this.shade.dispose();this.mirrors.dispose();this.meadow.dispose();this.particles.dispose();this.fx.dispose();this.disc.dispose();this.traffic.dispose();this.workshop.sweep(true);this.landscape.dispose();this.sky.dispose();
     for(const obj of [this.shadows,this.signals,this.arrows,this.pickups]){obj.dispose();obj.geometry.dispose();obj.material.dispose()}
     for(const obj of this.screens.values()){obj.geometry.dispose();obj.material.dispose()}
     this.photo?.dispose();this.marquee?.dispose();

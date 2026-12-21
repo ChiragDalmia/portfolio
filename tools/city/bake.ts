@@ -7,10 +7,11 @@ import { Terrain } from "../../city/terrain.ts";
 import type { World } from "../../city/projection.ts";
 import { block,building,prop } from "./kits.ts";
 import { bakeShade } from "./shade.ts";
+import { dress,furnish,type Item } from "./dressing.ts";
 import { ground,streets } from "./streets.ts";
 
 type Facade={b:Solid;color:string;glass:boolean};
-type Cell={trees:number[][];blocks:Facade[];bounds:Solid[];refs:number[];owned:number[]};
+type Cell={trees:number[][];blocks:Facade[];bounds:Solid[];refs:number[];owned:number[];items:Item[]};
 const nearCell=(id:number,b:Solid,radius:number)=>{
   const c=corner(id),m=Math.hypot(b.w,b.d)*.5+radius;
   return b.x>=c.x-m && b.z>=c.z-m && b.x<c.x+cell+m && b.z<c.z+cell+m;
@@ -19,7 +20,7 @@ const colours=["#f7cd8b","#b9574c","#e48962","#e8b695","#6c9aae","#f3cd8f","#d46
 const windows=["#4188ae","#5382a9","#7aaabe","#68b1ba","#397799"];
 export function lots(world:World,records:CityRecord[]) {
   const {atlas}=world,land=new Terrain(atlas.roads);
-  const cells:Cell[]=Array.from({length:cols*rows},()=>({trees:[],blocks:[],bounds:[],refs:[],owned:[]}));
+  const cells:Cell[]=Array.from({length:cols*rows},()=>({trees:[],blocks:[],bounds:[],refs:[],owned:[],items:[]}));
   const buildings=[...world.bounds];
   const skyline:Skyline[]=[];
   for(const p of atlas.places) {
@@ -74,10 +75,14 @@ export function lots(world:World,records:CityRecord[]) {
       assigned++;
     }
   }
+  const set=dress(atlas,land,buildings,cells.flatMap(c=>c.trees));
+  for(const item of set.items)cells[tile(item.x,item.z)].items.push(item);
+  buildings.push(...set.solids);
   for(let i=0;i<cells.length;i++)cells[i].bounds=buildings.filter(b=>nearCell(i,b,11));
   atlas.skyline=skyline;
-  atlas.barriers=buildings.filter(b=>b.w>=1.2||b.d>=1.2);
-  return {cells,land,buildings,plants:cells.flatMap(c=>c.trees)};
+  atlas.barriers=buildings.filter(b=>(b.w>=1.2||b.d>=1.2)&&!b.id.startsWith("dress."));
+  return {cells,land,buildings,plants:cells.flatMap(c=>c.trees),
+    lamps:set.items.filter(i=>i.kind==="lamp").map(i=>{const p=offset(i,i.yaw,0,1.06);return [p.x,i.y,p.z]})};
 }
 
 function suspensionBridge(m:Mesh,id:number) {
@@ -106,14 +111,16 @@ export function bake(world:World,grid:ReturnType<typeof lots>,id:number) {
   for(let i=3;i<m.colors.length;i+=4)if(m.colors[i]===0)m.colors[i]=1;
   suspensionBridge(m,id);
   for(const f of cell.blocks)block(m,f.b,f.color,f.glass);
+  for(const item of cell.items)furnish(m,item);
   for(const index of cell.owned){
     const p=world.atlas.places[index];
     if(p.kind==="building")building(m,p,land.ground(p.x,p.z));
     if(p.kind==="prop"||p.kind==="activity")prop(m,p,land.sample(p.x,p.z).y);
   }
   const {geometry,vertices,indices}=m.build();
-  const mask=bakeShade(id,grid.buildings,grid.plants,world.atlas.places);
-  const header:TileHeader={id,version:2,shade:mask.length,bounds:cell.bounds,owned:cell.owned,refs:cell.refs,trees:cell.trees,vertices,indices};
+  const mask=bakeShade(id,grid.buildings,grid.plants,world.atlas.places,grid.lamps);
+  const lamps=cell.items.filter(i=>i.kind==="lamp").map(i=>{const p=offset(i,i.yaw,0,1.06);return [p.x,i.y+4.9,p.z].map(n=>Math.round(n*100)/100)});
+  const header:TileHeader={id,version:2,shade:mask.length,bounds:cell.bounds,owned:cell.owned,refs:cell.refs,trees:cell.trees,lamps,vertices,indices};
   const body=new Uint8Array(geometry.byteLength+mask.byteLength);
   body.set(new Uint8Array(delta({geometry,vertices,indices})));body.set(mask,geometry.byteLength);
   return {raw:pack(header,body.buffer),header};

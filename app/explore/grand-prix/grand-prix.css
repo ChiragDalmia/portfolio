@@ -44,7 +44,8 @@ html:has(.drive) { overflow: hidden; }
   line-height: 1;
 }
 .timing strong { font: italic 800 1.65rem/.96 var(--display), sans-serif; }
-.timing span { color: var(--soft); font-size: .94rem; font-weight: 620; }
+.timing span { color: var(--soft); font-size: .94rem; font-weight: 620; font-variant-numeric: tabular-nums; }
+.timing .gap { color: #ffd042; border-left: 1px solid #ffffff2e; padding-left: .85rem; }
 .gauge {
   left: var(--left);
   bottom: max(var(--safe-b), var(--pad));

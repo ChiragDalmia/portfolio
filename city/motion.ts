@@ -16,13 +16,17 @@ export type Body=Pose & {
   layer:number;surface:string;ride:string;along:number;heading:number;
   flying:boolean;float:number;collision:string;stride:number;
   floor:number;stand?:Solid;boarding:number;lastJump:boolean;
+  // Seconds off the ground, a remembered jump press, how far the tail is out,
+  // and this tick's landing and contact speeds. None of it is saved.
+  air:number;wish:number;drift:number;landed:number;impact:number;
 };
 export const pose=(p:Pose):Pose=>({x:p.x,z:p.z,y:p.y,yaw:p.yaw});
 export function start(p:Point,land:Terrain,yaw=0,ride=""):Body {
   const s=land.sample(p.x,p.z);
   return {x:p.x,z:p.z,y:s.y,yaw,layer:s.layer,surface:s.material,ride,
     speed:0,rise:0,slide:0,turn:0,pitch:0,roll:0,along:0,heading:1,collision:"",
-    flying:false,float:0,stride:0,floor:s.y,boarding:0,lastJump:false};
+    flying:false,float:0,stride:0,floor:s.y,boarding:0,lastJump:false,
+    air:0,wish:0,drift:0,landed:0,impact:0};
 }
 export function canStand(p:Point,g:Ground,level:number,except?:string,r=.42) {
   if(!g.ready(p))return false;
@@ -69,8 +73,12 @@ function drive(p:Body,c:Command,s:Surface,g:Ground) {
   let power=(throttle*v.power*(1-.32*clamp(speed/cap)**2));
   if(water){p.float=mix(p.float,power,p.ride==="tug"?.024:p.ride==="jetski"?.135:.061);power=p.float}
   if(load)power/=1+.21*load;
+  // Handbrake and lock together step the tail out and carry speed through
+  // the corner. The handbrake alone still stops the car in a straight line.
+  const slip=c.brake&&c.hop&&!water&&!bike&&speed>4.5&&Math.abs(c.right)>.2;
+  p.drift=slip?Math.min(1,p.drift+dt*5):Math.max(0,p.drift-dt*2.2);
   if(stop){
-    p.speed=approach(p.speed,0,v.brake*(.21+.79*grip)/(1+.16*load)*(c.brake?1.17:1)*dt);
+    p.speed=approach(p.speed,0,v.brake*(.21+.79*grip)/(1+.16*load)*(c.brake?1.17:1)*(slip?.27:1)*dt);
     p.float*=.8;
   } else {
     const resist=(plane&&p.flying?.032:g.towing?.19:water?.08:bike?.025:p.ride==="sedan"?.085:.042)*speed+(.2+speed*speed*(plane&&p.flying?.00095:.0015));
@@ -83,12 +91,12 @@ function drive(p:Body,c:Command,s:Surface,g:Ground) {
   const lock=(v.lock*rad)/(1+(plane&&p.flying?0:water?.0011:.005)*speed*speed);
   p.turn=approach(p.turn,-c.right*lock,(bike?3.2:1.7)*dt);
   const rate=(water?p.turn*(plane&&p.flying?.8:1.6)*clamp(p.speed*.3,-1,1):p.speed*Math.tan(p.turn)/v.axle);
-  const steering=clamp(rate,-1.85,1.85);
+  const steering=clamp(rate*(1+.34*p.drift),-2.1,2.1);
   p.yaw=wrap(p.yaw+steering*dt);
-  const drift=c.brake&&!water?.27:1;
+  const drift=bike&&c.brake?.4:1-.73*p.drift;
   p.slide=(p.slide-steering*p.speed*dt)*Math.exp(-dt*grip*drift*(water?3:12));
   p.slide=clamp(p.slide,-9,9);
-  p.roll=mix(p.roll,clamp(-steering*speed*(bike?.034+load*.014:plane?.044:boat?.018:-.005-load*.004),-.52,.52),.11);
+  p.roll=mix(p.roll,clamp(-steering*speed*(bike?.034+load*.014:plane?.044:boat?.018:-.005-load*.004),bike?-.42:-.52,bike?.42:.52),.11);
   if(plane) {
     if(!p.flying && p.speed>=15 && c.lift>0 && s.material==="water")p.flying=true;
     if(p.flying) {
@@ -133,45 +141,80 @@ function rail(p:Body,c:Command,path:Path) {
   p.floor=p.y;
   p.surface="rail";p.stride+=Math.abs(p.speed)*dt;
 }
-// Approximate long hulls with a chain of swept disks. Rotation also sweeps
-// the bonnet and tail. Walk contacts project the remaining step along a wall.
-function integrate(p:Body,dx:number,dz:number,oldYaw:number,g:Ground) {
+// Approximate long hulls with a chain of swept disks. A body first turns on
+// the spot, then travels, so neither the bonnet nor the tail can pass a wall.
+function sweepBody(p:Body,a:Point,from:number,b:Point,to:number,boxes:Solid[]) {
   const v=fleet[p.ride],radius=v?(p.ride==="plane"?1.28:v.w*.49):.35;
   const length=v?Math.max(0,v.d/2-radius):0,steps=length?Math.ceil(length*2/Math.max(radius*1.27,.4)):0;
-  const boxes=g.solid(p);
+  let first:Contact|undefined;
+  const test=(start:Point,end:Point,y:number,r:number,h:number)=>{
+    const contact=hit({...start,y,yaw:to},end,boxes,r,h,p.stand?.id);
+    if(contact&&(!first||contact.t<first.t))first=contact;
+  };
+  for(let i=0;i<=steps;i++){
+    const d=steps?length*(2*i/steps-1):0;
+    test(offset(a,from,0,d),offset(b,to,0,d),p.y,radius,v?1.48:1.77);
+  }
+  if(p.ride==="plane")for(const side of [-1,1])test(offset(a,from,side*4,0),offset(b,to,side*4,0),p.y+1,1.23,1.7);
+  return first;
+}
+function integrate(p:Body,dx:number,dz:number,oldYaw:number,g:Ground) {
+  const v=fleet[p.ride],boxes=g.solid(p);
+  if(v&&p.yaw!==oldYaw){
+    const touch=sweepBody(p,p,oldYaw,p,p.yaw,boxes);
+    if(touch){
+      // A flank against a wall eases off it so that the wheel still answers.
+      const aside={x:p.x+touch.nx*.05,z:p.z+touch.nz*.05};
+      if(g.ready(aside)&&!sweepBody(p,p,oldYaw,aside,p.yaw,boxes)){p.x=aside.x;p.z=aside.z}
+      else p.yaw=oldYaw;
+    }
+  }
   for(let pass=0;pass<3;pass++){
     const to={x:p.x+dx,z:p.z+dz};
-    if(!g.ready(to)){p.collision="closure";p.speed=0;return}
-    let first:Contact|undefined;
-    for(let i=0;i<=steps;i++){
-      const d=steps?length*(2*i/steps-1):0;
-      const from=offset(p,oldYaw,0,d),end=offset(to,p.yaw,0,d);
-      const contact=hit({...from,y:p.y,yaw:p.yaw},end,boxes,radius,v?1.48:1.77,p.stand?.id);
-      if(contact && (!first||contact.t<first.t))first=contact;
-    }
-    if(p.ride==="plane")for(const side of [-1,1]){
-      const from=offset(p,oldYaw,side*4,0),end=offset(to,p.yaw,side*4,0);
-      if(!g.ready(end)){p.collision="closure";p.speed=0;p.yaw=oldYaw;return}
-      const wing=hit({...from,y:p.y+1,yaw:p.yaw},end,boxes,1.23,1.7);
-      if(wing&&(!first||wing.t<first.t))first=wing;
-    }
+    if(!g.ready(to)||p.ride==="plane"&&[-4,4].some(side=>!g.ready(offset(to,p.yaw,side,0)))){p.collision="closure";p.speed=0;return}
+    const first=sweepBody(p,p,p.yaw,to,p.yaw,boxes);
     if(!first){p.x=to.x;p.z=to.z;return}
-    const t=Math.max(0,first.t-.002);
+    const t=Math.max(0,first.t-.002),{nx,nz}=first;
     p.x+=dx*t;p.z+=dz*t;
     p.collision=first.box.id;
     if(v) {
-      p.yaw=oldYaw;
-      p.speed*=-.09;p.slide*=.25;
-      return;
+      // Keep the speed that runs along the wall and lose only what went in.
+      const u=offset({x:0,z:0},p.yaw,p.slide,p.speed),into=Math.max(0,-(u.x*nx+u.z*nz)),pace=Math.hypot(u.x,u.z);
+      p.impact=Math.max(p.impact,into);
+      const keep=1-.55*into/Math.max(pace,.01),back=into>1.4?into*.15:0;
+      const x=(u.x+nx*into)*keep+nx*back,z=(u.z+nz*into)*keep+nz*back;
+      if(!pass&&Math.hypot(x,z)>.7){
+        const along=Math.atan2(x,z)+(p.speed<0?Math.PI:0);
+        const yaw=wrap(p.yaw+clamp(wrap(along-p.yaw)*.13,-.045,.045));
+        if(!sweepBody(p,p,p.yaw,p,yaw,boxes))p.yaw=yaw;
+      }
+      p.speed=x*Math.sin(p.yaw)+z*Math.cos(p.yaw);
+      p.slide=clamp(x*Math.cos(p.yaw)-z*Math.sin(p.yaw),-9,9);
     }
-    const dot=dx*first.nx+dz*first.nz;
-    dx=(dx-dot*first.nx)*(1-t);dz=(dz-dot*first.nz)*(1-t);
+    const dot=dx*nx+dz*nz;
+    dx=(dx-dot*nx)*(1-t);dz=(dz-dot*nz)*(1-t);
     if(Math.abs(dx)+Math.abs(dz)<.00001)return;
   }
 }
+// A bank, a kerb or a shoreline turns a body along its edge. Only a body
+// with nowhere to go stays where it was.
+function edge(p:Body,previous:Pose,g:Ground,fits:()=>boolean){
+  const now=pose(p),boxes=g.solid(p);
+  const tries:[number,number,number][]=[[now.x,now.z,previous.yaw],[now.x,previous.z,previous.yaw],[previous.x,now.z,previous.yaw],[previous.x,previous.z,now.yaw]];
+  for(const [i,[x,z,yaw]] of tries.entries()){
+    if(!g.ready({x,z})||sweepBody(p,previous,previous.yaw,{x,z},yaw,boxes))continue;
+    p.x=x;p.z=z;p.yaw=yaw;
+    if(!fits())continue;
+    const lost=i===3?1:i?.12:0;
+    p.impact=Math.max(p.impact,Math.abs(p.speed)*lost*.6);p.speed*=1-lost;p.slide*=.5;
+    return true;
+  }
+  p.x=previous.x;p.z=previous.z;p.yaw=previous.yaw;
+  return false;
+}
 
 export function move(p:Body,c:Command,g:Ground) {
-  p.collision="";
+  p.collision="";p.landed=p.impact=0;
   if(p.boarding>0){p.boarding=Math.max(0,p.boarding-dt);return}
   const previous=pose(p),v=fleet[p.ride];
   if(v?.family==="rail"){rail(p,c,g.track);return}
@@ -191,31 +234,48 @@ export function move(p:Body,c:Command,g:Ground) {
       right=Math.sin(desired-p.yaw)*p.speed;
     } else forward=p.speed;
   }
-  const jump=c.hop&&!p.lastJump;
+  // A press counts for a moment before landing, and a moment after a ledge.
+  p.air=p.y<=p.floor+.02?0:p.air+dt;
+  p.wish=c.hop&&!p.lastJump?.13:Math.max(0,p.wish-dt);
   p.lastJump=c.hop;
-  if(jump && (!v||v.family==="wheels") && p.y<=p.floor+.02 && p.surface!=="water")p.rise=p.ride==="bmx"?6.1:5.15;
+  if(p.wish>0 && (!v||v.family==="wheels") && p.air<.11 && p.rise<.5 && p.surface!=="water"){
+    p.rise=p.ride==="bmx"?6.1:5.15;p.wish=0;p.air=1;
+  }
+  if(!v&&!c.hop&&p.air>=1&&p.rise>1.7)p.rise-=17*dt;
   const d=offset({x:0,z:0},p.yaw,right*dt,forward*dt);
   integrate(p,d.x,d.z,previous.yaw,g);
   if(Math.abs(p.x)>east-6||Math.abs(p.z)>south-6){
     p.x=clamp(p.x,-east+6,east-6);p.z=clamp(p.z,-south+6,south-6);
     p.speed*=.28;p.collision="edge";
   }
-  const ground=g.land.sample(p.x,p.z,p.y,p.layer);
   if(p.stand && !onSolid(p,p.stand))p.stand=undefined;
-  const floor=p.stand?p.stand.base+p.stand.h:ground.y;
   const water=v?.family==="water"||v?.family==="air";
-  if(!p.flying&&water&&!clearWater(p,g)){
-    Object.assign(p,previous);p.speed=0;p.slide=0;p.collision="shore";return;
+  const under=()=>g.land.sample(p.x,p.z,p.y,p.layer);
+  const fits=()=>{
+    if(p.flying)return true;
+    if(water)return clearWater(p,g);
+    const s=under(),y=p.stand?p.stand.base+p.stand.h:s.y;
+    return !(!p.stand&&y-p.y>.34&&y-p.floor>.33)&&!(v&&s.material==="water");
+  };
+  if(!fits()){
+    const at=pose(p),hull=Object.assign({...p},previous);
+    // A hull that already overlaps the bank may always work itself free.
+    const wedged=water&&!clearWater(hull,g);
+    if(wedged&&under().material==="water"&&!sweepBody(p,previous,previous.yaw,at,at.yaw,g.solid(p)))p.speed=clamp(p.speed,-3,3);
+    else if(!edge(p,previous,g,fits)){
+      p.impact=Math.max(p.impact,Math.abs(p.speed));
+      p.speed*=v?-.12:0;p.slide=0;p.collision=water?"shore":"slope";
+      return;
+    }else p.collision=water?"shore":"slope";
   }
-  if(!p.flying && ((!p.stand && floor-p.y>.34 && floor-p.floor>.33) ||
-     (v && water!==(ground.material==="water")))) {
-    p.x=previous.x;p.z=previous.z;p.speed=0;p.slide=0;p.collision=water?"shore":"slope";
-    return;
-  }
+  const ground=under(),floor=p.stand?p.stand.base+p.stand.h:ground.y;
   if(!p.flying) {
     p.rise-=14*dt;
     p.y+=p.rise*dt;
-    if(p.y<=floor||p.rise<0&&Math.abs(p.y-floor)<.16&&p.floor-p.y<.22){p.y=floor;p.rise=0}
+    if(p.y<=floor||p.rise<0&&Math.abs(p.y-floor)<.16&&p.floor-p.y<.22){
+      if(p.air>.05)p.landed=Math.max(0,-p.rise);
+      p.y=floor;p.rise=0;
+    }
     p.floor=floor;
     p.surface=p.stand?"roof":ground.material;
     p.layer=ground.layer;

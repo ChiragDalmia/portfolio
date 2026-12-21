@@ -71,7 +71,15 @@ export function sweep(a:Point,b:Point,box:Solid,r:number) {
     if(near>entry) { entry=near; nx=axis==="x"?-Math.sign(d):0; nz=axis==="z"?-Math.sign(d):0; }
     exit=Math.min(exit,(Math.sign(d)*half-pa[axis])/d);
   }
-  if(exit<Math.max(entry,0)||entry>1||entry<-.0001) return;
+  if(exit<Math.max(entry,0)||entry>1) return;
+  if(entry<-.0001) {
+    // Already touching. A shallow overlap may leave but never go deeper.
+    const dx=box.w*.5+r-Math.abs(pa.x),dz=box.d*.5+r-Math.abs(pa.z);
+    if(Math.min(dx,dz)>.24)return;
+    nx=dx<=dz?Math.sign(pa.x):0;nz=dx<=dz?0:Math.sign(pa.z);
+    if((pb.x-pa.x)*nx+(pb.z-pa.z)*nz>=-1e-9)return;
+    entry=0;
+  }
   const normal=offset({x:0,z:0},box.yaw,nx,nz);
   return {t:Math.max(0,entry),nx:normal.x,nz:normal.z,box};
 }

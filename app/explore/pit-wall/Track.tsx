@@ -93,14 +93,6 @@ function landscape(ctx: Brush, track: Circuit, scale: number) {
     ctx.strokeStyle = "#ffdc89"; ctx.lineWidth = 4; ctx.stroke();
     ctx.fillStyle = water; ctx.fill();
     for (let i=0; i<15; i++) rect(ctx,"#8fe2ee",x+10+random()*36,y+random()*36,8,.8);
-    for (const [sx,sy] of [[x+24,y+37],[139,182],[277,17],[316,199]]) {
-      rect(ctx,"#145075",sx-9,sy,18,2);
-      rect(ctx,paper,sx-7,sy-2,14,2);
-      ctx.fillStyle = "#ffe197";
-      ctx.beginPath(); ctx.moveTo(sx-6,sy-4); ctx.lineTo(sx,sy-15); ctx.lineTo(sx,sy-4); ctx.fill();
-      ctx.fillStyle = "#fc7647";
-      ctx.beginPath(); ctx.moveTo(sx+1,sy-13); ctx.lineTo(sx+6,sy-4); ctx.lineTo(sx+1,sy-4); ctx.fill();
-    }
     for (const side of [-1,1]) rect(ctx,"#f04830",x+5,y+side*8-1,60,2);
   }
   const lane = new Path2D();
@@ -132,6 +124,32 @@ function landscape(ctx: Brush, track: Circuit, scale: number) {
   for (let n=0; n<6; n++) rect(ctx,n%2 ? "#c4d4e4" : "#fff8da",x-22+7*n,y-16,6,4);
   for (let i=0; i<2; i++) for (let j=0; j<7; j++) {
     rect(ctx,(i+j)%2 ? paper : ink,x+i*1.5,y-5+j*1.5,1.5,1.5);
+  }
+}
+
+// What moves around the race: boats on the bay, leaves over the pass and
+// lit windows in the harbour, then cloud shadows over everything.
+function ambience(ctx: Brush, track: Circuit, time: number, water: number) {
+  if (!track.index) {
+    const [x,y] = track.map(0);
+    for (const [i,[bx,by]] of [[x+24,y+37],[139,182],[277,17],[316,199]].entries()) {
+      const sx = bx+Math.sin(time*.23+i*2)*(i ? 7 : 3), sy = by+Math.sin(time*1.1+i)*.7;
+      rect(ctx,"#145075",sx-9,sy,18,2);
+      rect(ctx,paper,sx-7,sy-2,14,2);
+      ctx.fillStyle = "#ffe197";
+      ctx.beginPath(); ctx.moveTo(sx-6,sy-4); ctx.lineTo(sx,sy-15); ctx.lineTo(sx,sy-4); ctx.fill();
+      ctx.fillStyle = "#fc7647";
+      ctx.beginPath(); ctx.moveTo(sx+1,sy-13); ctx.lineTo(sx+6,sy-4); ctx.lineTo(sx+1,sy-4); ctx.fill();
+    }
+  } else for (let i=0; i<(track.index === 1 ? 26 : 18); i++) {
+    const x = (i*61.7+time*(track.index === 1 ? 9+i%5 : 0))%width, y = (i*37.3+(track.index === 1 ? time*6+Math.sin(time+i)*5 : 0))%height;
+    if (track.index === 1) rect(ctx,["#ffca3a","#ed632f","#ffe2a0"][i%3],x,y,2,1.3);
+    else if (Math.sin(time*1.3+i*2.1)>.2) rect(ctx,i%2 ? "#ffd98a" : "#7ff0ff",x,y,1.4,1.4);
+  }
+  if (water<21) for (let i=0; i<3; i++) {
+    const x = (i*150+time*5)%(width+120)-60, y = 40+i*62;
+    ctx.fillStyle = "#061a3a17";
+    for (const [dx,dy,r] of [[0,0,22],[21,5,17],[-20,6,15]]) { ctx.beginPath(); ctx.ellipse(x+dx,y+dy,r,r*.55,0,0,tau); ctx.fill(); }
   }
 }
 
@@ -188,8 +206,9 @@ type Props = {
   replay: boolean;
   moving: boolean;
   onFinish: () => void;
-  onSplit: (rank: number, phase: Phase) => void;
+  onSplit: (rank: number, phase: Phase, running: Running[]) => void;
 };
+export type Running = { id: number; gap: number; pit: boolean };
 
 // Map gaps to track distance. Compress only large gaps so lapped cars don't
 // jump in front of the leader. Every stop reaches the same timed exit line.
@@ -230,7 +249,7 @@ export default function Track({ track,water,field,target,preview,replay,moving,o
     if (!target) playhead.current.elapsed = 0;
     const cars = phases(field,target ?? field,rounds[track.index].base);
     const positions = cars.map(()=>0);
-    let frame = 0, last = 0, prevRank = 0, prevPhase = "";
+    let frame = 0, last = 0, told = -1, prevOrder = "", prevPhase = "";
     function draw(now: number) {
       if (!ctx || !layer) { if (target && moving) finish(); return; }
       if (last && !document.hidden) playhead.current.elapsed += Math.min(80,now-last);
@@ -239,6 +258,7 @@ export default function Track({ track,water,field,target,preview,replay,moving,o
       const scale = layer.width/width;
       ctx.setTransform(scale,0,0,scale,0,0);
       ctx.drawImage(layer,0,0,width,height);
+      ambience(ctx,track,motion.matches ? 0 : now/1000,water);
       if (water > 20) {
         rect(ctx,"#07143d55",0,0,width,height);
         ctx.fillStyle = "#c4eaff85";
@@ -249,6 +269,7 @@ export default function Track({ track,water,field,target,preview,replay,moving,o
       }
 
       let phase: Phase = "racing";
+      const stopped = cars.map(a => a.stop && t>=a.entry && t<a.exit);
       for (let i=cars.length-1; i>=0; i--) {
         const a = cars[i];
         let s = a.from, lane = a.lane;
@@ -267,6 +288,16 @@ export default function Track({ track,water,field,target,preview,replay,moving,o
           if (!i && a.stop && t<a.exit+.38) phase = t<a.exit+.18 ? "exit" : "warming";
         }
         positions[i] = s;
+        if (t>0 && t<1 && !pit) for (let k=1; k<9; k++) {
+          const p = point(track,s-k*.0032,lane);
+          ctx.fillStyle = (water>20 ? "#dff2ff" : drivers[i].color)+(48-k*5).toString(16).padStart(2,"0");
+          ctx.beginPath(); ctx.arc(p.x,p.y,(water>20 ? 1.3+k*.34 : 2.1-k*.14),0,tau); ctx.fill();
+        }
+        if (pit && lane>14) for (let k=0; k<3; k++) {
+          const p = point(track,s,lane+3), u = (now/420+k/3)%1;
+          ctx.fillStyle = "#ffffff"+Math.round((1-u)*110).toString(16).padStart(2,"0");
+          ctx.beginPath(); ctx.arc(p.x+(k-1)*4,p.y-u*9,1.5+u*3,0,tau); ctx.fill();
+        }
         car(ctx,track,i,s,lane,pit);
       }
       if (preview) {
@@ -277,10 +308,12 @@ export default function Track({ track,water,field,target,preview,replay,moving,o
       }
       if (!target || !moving) return;
       if (t === 1) { finish(); return; }
-      const rank = 1+positions.filter(s=>s>positions[0]).length;
-      if (rank!==prevRank || phase!==prevPhase) {
-        prevPhase = phase; prevRank = rank;
-        split(rank,phase);
+      const running = positions.map((_,i)=>i).sort((a,b)=>positions[b]-positions[a]);
+      const order = running.join(""), beat = Math.floor(t*18);
+      if (order!==prevOrder || phase!==prevPhase || beat!==told) {
+        prevPhase = phase; prevOrder = order; told = beat;
+        const base = rounds[track.index].base;
+        split(1+running.indexOf(0),phase,running.map(id=>({ id,gap:(positions[running[0]]-positions[id])*base,pit:stopped[id] })));
       }
       frame = requestAnimationFrame(draw);
     }

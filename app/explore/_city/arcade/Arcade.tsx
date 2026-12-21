@@ -2,6 +2,7 @@ import {lazy,useEffect,useRef,useState,type ComponentType} from "react";
 import {cabinets,key,numberOf,stamp} from "../../../../city/cabinets";
 import {itinerary} from "../../../../city/sim";
 import type {Runtime} from "../runtime";
+import {beat} from "./juice";
 import type {Controls,Round} from "./types";
 import "./arcade.css";
 
@@ -45,6 +46,7 @@ function Game({r,n}:{r:Runtime;n:number}){
   const finish=(score:number,won:boolean,text:string)=>{
     if(done.current)return;
     done.current=true;
+    beat(r,won?"win":"lose");
     if(won){stamp(r.p,n,score,step&&timed);r.checkpoint();r.notify()}
     ended({score,text,won});
   };
@@ -55,18 +57,18 @@ function Game({r,n}:{r:Runtime;n:number}){
       const elapsed=(performance.now()-start.current)/1000;
       update(elapsed);
       if(elapsed>=limit&&!done.current){
-        done.current=true;
+        done.current=true;beat(r,"lose");
         ended({won:false,score:0,text:"The shift ended. Try step mode to play without a clock."});
       }
     },100);
     return ()=>clearInterval(timer);
-  },[playing,round,step,timed,limit]);
+  },[playing,round,step,timed,limit,r]);
   const playAgain=()=>{reset(i=>i+1);done.current=false;play(false);ended(undefined);update(0);start.current=0};
-  return <div className="p-stack p-cabinet">
-    <span className="p-eyebrow">Machine {numberOf(n)} · {info[2]} · {best(r,n)}</span>
-    <h3>{info[0]}</h3>
+  return <div className="p-stack p-cabinet" style={{"--paint":colors[n-1]} as React.CSSProperties}>
+    <div className="p-marquee"><b>{numberOf(n)}</b><h3>{info[0]}</h3><span>{info[2]}<br/>{best(r,n)}</span></div>
     <p>{info[1]}</p>
-    {round?<div className="p-note" role="status">
+    {round?<div className="p-verdict" data-won={round.won} role="status">
+      {round.won&&<div className="p-confetti" aria-hidden>{Array.from({length:22},(_,i)=><i key={i} style={{"--i":i,background:colors[i%12]} as React.CSSProperties}/>)}</div>}
       <h3>{round.won?"Round complete":"Try again"} · {round.score}</h3>
       <p>{round.text}</p>
       {round.won&&r.p.unlocks.includes("neon-paint")&&<p>East aisle lit · Neon paint available in the garage.</p>}
@@ -137,5 +139,5 @@ function Floor({r}:{r:Runtime}){
 }
 export default function Arcade({r}:{r:Runtime}){
   const n=Number(r.panel?.detail);
-  return n>6&&n<=12?<Game n={n} r={r}/>:<Floor r={r}/>;
+  return n>6&&n<=12?<Game key={n} n={n} r={r}/>:<Floor r={r}/>;
 }
