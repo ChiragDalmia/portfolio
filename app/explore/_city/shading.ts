@@ -241,7 +241,7 @@ void main(){
       // Leaves in front of the lens, or between it and the player, thin out.
       vec3 sight=subject.xyz-cameraPosition;
       float along=dot(away,sight)/dot(sight,sight);
-      float veil=max(1.-smoothstep(1.4,3.6,dist),(1.-smoothstep(.8,2.1,length(away-sight*along)))*.86*step(along,.93)*step(0.,along));
+      float veil=max(gl_FrontFacing?1.-smoothstep(2.2,4.4,dist):1.-smoothstep(7.,9.,dist),(1.-smoothstep(.8,2.1,length(away-sight*along)))*.86*step(along,.93)*step(0.,along));
       if(veil*subject.w>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;
       n=normalize(mix(n,puff,.62));
     #endif
