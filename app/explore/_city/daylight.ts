@@ -105,6 +105,8 @@ export class Shadows {
     const depthTexture=new T.DepthTexture(side,side,T.UnsignedIntType);
     depthTexture.compareFunction=T.LessEqualCompare;depthTexture.minFilter=depthTexture.magFilter=T.LinearFilter;
     const target=new T.WebGLRenderTarget(side,side,{depthTexture,format:T.RedFormat,generateMipmaps:false});
+    // Low quality may never draw this map, yet its sampler still needs a texture.
+    this.renderer.initRenderTarget(target);
     const camera=new T.OrthographicCamera(-1,1,1,-1,0,1);
     camera.layers.disableAll();for(const l of layers)camera.layers.enable(l);
     return {target,camera,key:""};
