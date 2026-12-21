@@ -13,7 +13,8 @@ import { byId, type Manifest } from "../../city/atlas.ts";
 import { modelLibrary } from "./models.ts";
 import { bake,lots,access } from "./bake.ts";
 import { format } from "../../city/transport.ts";
-import {retain} from "../qa/releases.mjs";
+import {restore,retain} from "../qa/releases.mjs";
+import previous from "../../city/previous.json" with { type:"json" };
 import release from "../../city/release.json" with { type:"json" };
 
 export const compiler="1.0.0";
@@ -96,4 +97,7 @@ export async function bundle(options:{root?:string;blocked?:string[];draft?:bool
   if(!options.silent)console.log("Port 510",manifest.revision.slice(0,12),"·",atlas.places.length,"addresses ·",tiles.length,"tiles ·",stats.bytes,"packed bytes · largest",stats.largest,"· index + manifest",init);
   return {manifest,stats,files,world};
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await bundle();
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  if(process.env.VERCEL_ENV==="production")process.env.PORT510_PREVIOUS_REVISION??=await restore(previous,"https://www.chiragdalmia.com",resolve(".port510","previous"));
+  await bundle();
+}

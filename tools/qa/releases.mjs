@@ -14,6 +14,24 @@ export function files(m,expected){
   for(const key of keys)assert.ok(validName.test(key)&&typeof key==="string");
   return [...keys];
 }
+// Fetches a published city from the live site by content hash. The manifest is
+// committed, so nothing the host returns is trusted until its hash matches.
+export async function restore(m,origin,root){
+  const keys=files(m,m.revision),dir=join(root,"packs");
+  mkdirSync(dir,{recursive:true});
+  const load=async()=>{
+    for(let name=keys.pop();name;name=keys.pop()){
+      const response=await fetch(origin+"/port510/packs/"+name,{signal:AbortSignal.timeout(20_000)});
+      assert.ok(response.ok,"Previous pack "+name+" returned "+response.status);
+      const body=Buffer.from(await response.arrayBuffer());
+      assert.equal(digest(body),name.slice(0,40),"Previous pack hash mismatch");
+      writeFileSync(join(dir,name),body);
+    }
+  };
+  await Promise.all(Array.from({length:12},load));
+  writeFileSync(join(root,"current.json"),JSON.stringify(m));
+  return m.revision;
+}
 export function validateIndex(body){
   const index=JSON.parse(gunzipSync(body));
   assert.ok(!index.places.some(p=>["proof-room","proof-run"].includes(p.id)||p.visible==="draft"));
