@@ -45,16 +45,21 @@ test("old settings land on the nearest new one and progress starts over",()=>{
   assert.deepEqual(own.settings,{sound:1,music:0,captions:0,motion:0,chosen:true,graphics:1,text:0,keys:{...keys,act:"KeyF",run:"ControlLeft"},deadzone:.4,leftHand:true,contrast:true,look:1,invert:false});
   assert.equal(own.mission,0);
 });
+test("a save from the last story keeps its settings, starts the new one and forgets the old bowling record",()=>{
+  const settings={...fresh().settings,sound:1,music:3,text:2,chosen:true,leftHand:true,keys:{...keys,act:"KeyF"}},{reset,...before}=settings.keys;assert.ok(reset);
+  const old=verify({version:4,mission:4,done:true,cash:9000,parcels:[2,5],best:{bowl:10,flat:14},at:{x:90,z:-340,yaw:1},settings:{...settings,keys:before}});
+  assert.deepEqual(old,{...fresh(),settings});
+});
 test("any odd save reads as something playable",()=>{
-  for(const raw of [undefined,null,7,"save",[],{},{version:9},{version:4},{version:3},{version:1,preferences:7},{version:4,settings:[],best:"x",at:null,parcels:{}}])assert.deepEqual(verify(raw).settings.keys,keys);
-  const wild=verify({version:4,mission:99,done:"yes",cash:-3,parcels:[4,4,1.5,-2,"x",900,0],best:{air:88,box:NaN,flat:-1,extra:3,sky:"9"},at:{x:1e9,z:-1e9,yaw:7},
+  for(const raw of [undefined,null,7,"save",[],{},{version:9},{version:4},{version:3},{version:1,preferences:7},{version:5,settings:[],best:"x",at:null,parcels:{},shops:[],name:{},owned:"plane"}])assert.deepEqual(verify(raw).settings.keys,keys);
+  const wild=verify({version:5,mission:99,done:"yes",cash:-3,name:"  <b>Too long a name",owned:["moto","tank"],certs:["cones",7],shops:{mango:{stock:1e9,price:8,staff:"yes",till:-4},bank:{stock:4}},parcels:[4,4,1.5,-2,"x",900,0],best:{air:88,box:NaN,flat:-1,extra:3,sky:"9"},at:{x:1e9,z:-1e9,yaw:7},
     settings:{sound:9,music:-1,text:1.4,graphics:NaN,look:50,deadzone:0,invert:1,keys:{up:"KeyS",act:"Escape",hop:"<img>"}}});
-  assert.deepEqual([wild.mission,wild.done,wild.cash,wild.parcels,wild.best],[5,false,0,[0,4],{air:88}]);
+  assert.deepEqual([wild.mission,wild.done,wild.cash,wild.parcels,wild.best],[missions.length-1,false,0,[0,4],{air:88}]);
+  assert.deepEqual([wild.owned,wild.certs,Object.keys(wild.shops),wild.shops.mango.till,wild.shops.mango.price],[["moto"],["cones"],["mango"],0,2]);assert.ok(wild.name.length<=12);
   assert.ok(wild.at.x<700&&wild.at.z>-700&&wild.at.yaw<Math.PI*2);
   assert.deepEqual(wild.settings,{...fresh().settings,sound:3,music:0,look:3,deadzone:.05});
-  assert.equal(verify({version:4,at:{x:1,z:null,yaw:0}}).at,undefined);
-  assert.equal(verify({version:4,mission:99}).mission,missions.length-1);
-  const good={...fresh({sound:1,keys:{...keys,act:"KeyF"}}),mission:3,cash:420,parcels:[2,5],best:{flat:14.2},at:{x:90,z:-340,yaw:1}};
+  assert.equal(verify({version:5,at:{x:1,z:null,yaw:0}}).at,undefined);
+  const good={...fresh({sound:1,keys:{...keys,act:"KeyF"}}),name:"Ada",mission:3,cash:420,parcels:[2,5],best:{flat:14.2},certs:["labels"],owned:["moto"],kit:["shoes"],look:2,shops:{mango:{stock:4,price:1,staff:true,till:12,got:90}},at:{x:90,z:-340,yaw:1}};
   assert.deepEqual(verify(good),good);
 });
 test("a first visit saves, comes back, and marks the front page",async()=>{
@@ -67,10 +72,10 @@ test("a first visit saves, comes back, and marks the front page",async()=>{
 test("an old city is copied aside before the first new save replaces it",async()=>{
   for(const old of [first(),second(),third({captions:false})]){
     globalThis.indexedDB=new IDBFactory();disk.clear();await seed(old);
-    const s=new Tab(),save=await s.open();assert.deepEqual([save.version,save.mission,save.settings.sound],[4,0,old.version===1?3:2]);
+    const s=new Tab(),save=await s.open();assert.deepEqual([save.version,save.mission,save.settings.sound],[5,0,old.version===1?3:2]);
     assert.equal(await row(s.db,"original"),undefined);assert.deepEqual((await row(s.db,"current")).data,old);
     await s.save(save);await s.save({...save,cash:5});await s.save({...save,cash:9});
-    assert.deepEqual((await row(s.db,"original")).data,old);assert.equal((await row(s.db,"current")).data.version,4);assert.equal((await row(s.db,"previous")).data.cash,5);
+    assert.deepEqual((await row(s.db,"original")).data,old);assert.equal((await row(s.db,"current")).data.version,5);assert.equal((await row(s.db,"previous")).data.cash,5);
     await s.close();
   }
   globalThis.indexedDB=new IDBFactory();await seed(third());disk.set("port510:sound","0");
@@ -96,7 +101,7 @@ test("a tab opened in the background waits until it is looked at",async()=>{
   c.version=a.version;assert.equal(await c.back(),false);await c.save({...fresh(),cash:4});assert.deepEqual([c.state,(await row(c.db,"current")).data.cash],["saved",4]);
 });
 test("a newer save is left alone and a broken one is kept",async()=>{
-  const later={version:5,cash:1};await seed(later);
+  const later={version:6,cash:1};await seed(later);
   const a=new Tab();assert.equal(await a.open(),undefined);assert.equal(a.state,"newer");
   await a.save(fresh());assert.deepEqual((await row(a.db,"current")).data,later);await a.close();
   await seed("garbage",{previous:{version:6,data:{...fresh(),cash:33}}});

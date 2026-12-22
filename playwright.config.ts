@@ -12,7 +12,8 @@ export default defineConfig({
   timeout:65000,
   projects:[
     {name:"chromium",use:{browserName:"chromium",launchOptions:{args:["--enable-unsafe-swiftshader"]}}},
-    {name:"touch",use:{browserName:"chromium",viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true,launchOptions:{args:["--enable-unsafe-swiftshader"]}}},
+    // Thumbs only matter in the game itself.
+    {name:"touch",testMatch:"port510.spec.ts",use:{browserName:"chromium",viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true,launchOptions:{args:["--enable-unsafe-swiftshader"]}}},
     {name:"firefox",use:{browserName:"firefox"}},
     {name:"webkit",use:{browserName:"webkit",viewport:{width:375,height:667},isMobile:true,hasTouch:true,deviceScaleFactor:2}},
   ],
