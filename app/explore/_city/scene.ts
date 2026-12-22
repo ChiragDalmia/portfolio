@@ -48,10 +48,10 @@ class Skids {
   }
 }
 export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works:{title:string;x:number;z:number}[];level:number};
-export type Beat={shake:number;strong:number;weak:number;ms:number};
+export type Beat={strong:number;weak:number;ms:number};
 export class Scene {
   gone=false;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;
-  plate:Plate;pack:Plate;price:Plate;canopy:T.Mesh&{shade?:T.Material};box:T.Mesh&{shade?:T.Material};taken=-9;look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;counted=0;loss=0;dear=0;dawn=0;wake=0;rocket=0;stop=0;beat:Beat={shake:0,strong:0,weak:0,ms:0};level=0;frame=0;rode?:string;ghost?:T.MeshBasicMaterial;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;sirens=0;
+  plate:Plate;pack:Plate;price:Plate;canopy:T.Mesh&{shade?:T.Material};box:T.Mesh&{shade?:T.Material};taken=-9;look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;loss=0;dear=0;dawn=0;stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;
   jobs:(()=>unknown)[]=[];weak:boolean;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,game:Game,models:Map<string,ModelData>,chunks:Chunk[]|undefined,o:Options){
     this.small=o.small;this.calm=o.calm;this.level=o.level;this.weak=emulated(context);
@@ -64,7 +64,7 @@ export class Scene {
     this.plate=new Plate(scene,light);this.pack=new Plate(scene,light,"#9dffb0");this.price=new Plate(scene,light,"#ff5fa8");this.chart=new Chart(scene,light,game.plan,o.stamps,o.works,o.small);
     this.canopy=new T.Mesh(geometry(parachute()),this.scenery.paint);this.canopy.scale.setScalar(.01);this.canopy.shade=this.scenery.cast;this.canopy.layers.enable(3);this.canopy.visible=false;scene.add(this.canopy);
     this.box=new T.Mesh(geometry(parcel()),this.scenery.paint);this.box.scale.setScalar(.01);this.box.shade=this.scenery.cast;this.box.layers.enable(3);this.box.visible=false;scene.add(this.box);
-    this.lens=new Lens(game);if(chunks)this.lay(chunks);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);this.cash=this.counted=game.cash;
+    this.lens=new Lens(game);if(chunks)this.lay(chunks);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);this.cash=game.cash;
     for(const name of [...this.players.roster.keys()].reverse())this.jobs.push(()=>this.players.crew(name));
     this.jobs.push(()=>this.chart.fit(this.eye.aspect));
     // The shaders write finished colour themselves, so drawing straight to the glass needs no second set.
@@ -95,7 +95,7 @@ export class Scene {
   // Whatever could wait for the first picture, one piece a frame.
   later(){if(this.frame>7)this.jobs.shift()?.()}
   size(w:number,h:number,ratio:number){this.w=Math.max(2,Math.round(w*ratio));this.h=Math.max(2,Math.round(h*ratio));this.renderer.setPixelRatio(1);this.renderer.setSize(this.w,this.h,false);if(Math.abs(this.eye.aspect-w/h)>.05)this.lens.still=true;this.eye.aspect=w/h;this.talk.low=760/h}
-  knock(strong:number,weak:number,ms:number,shake=strong){this.lens.hit(shake);if(strong+weak>this.beat.strong+this.beat.weak)this.beat={shake,strong,weak,ms}}
+  knock(strong:number,weak:number,ms:number,shake=strong){this.lens.hit(shake);if(strong+weak>this.beat.strong+this.beat.weak)this.beat={strong,weak,ms}}
   // Fireworks go up where you are looking.
   show(n:number,at:{x:number;y:number;z:number}){for(let i=0;i<n;i++){const a=this.lens.yaw+(Math.random()-.5)*1.3,d=48+Math.random()*55;this.booms.push({t:this.time+.2+i*.3,x:at.x+Math.sin(a)*d,y:at.y+15+Math.random()*24,z:at.z+Math.cos(a)*d,n:1})}}
   comic(list:string[],p:{x:number;y:number;z:number},big=1){if(this.time-this.words<.16)return;this.words=this.time;const i=Math.floor(Math.random()*3);this.talk.say(list[Math.floor(Math.random()*list.length)],inks[i],{x:p.x,y:p.y+1.2,z:p.z},this.time,.75,{big:big*1.5,drift:1.5})}
@@ -132,7 +132,7 @@ export class Scene {
       case "honk":if(this.chart.stamps.captions&&d<45)this.talk.say("HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},this.time,.8,{big:.8,drift:.6});break;
       case "say":{const a=game.actor(e.who!);if(a&&(d<70||cast.has(a.id)))this.speak(a,game);break}
       // Losing drains the colour out of the day until you are back on the line.
-      case "fail":this.loss=1.7;this.lens.spin=0;dust(10,1.6,"#6d6a75");this.knock(.25,.7,420,.2);break;
+      case "fail":this.loss=1.7;dust(10,1.6,"#6d6a75");this.knock(.25,.7,420,.2);break;
       case "start":if(e.what==="retry"){this.loss=0;this.lens.yaw=h.yaw;this.lens.hold=0;this.lens.still=true;dust(14,1.6);if(own)this.knock(.3,.5,120,.2)}
         else if(e.what==="race"){
           // The flag drops far enough ahead to be driven through.
@@ -140,7 +140,7 @@ export class Scene {
           air.burst(this.small?40:90,i=>({x:x+r()*17,y:h.y+4+Math.random()*4,z:z+r()*17,vx:r()*6,vy:Math.random()*4,vz:r()*6,life:1.6+Math.random(),size:.16,color:["#ffd23f","#ff5a3c","#fff7e8"][i%3],alpha:1,gravity:5,drag:1.2,shape:2,spin:9,floor:h.y+.05}));
           if(!calm)for(let i=0;i<4;i++)this.booms.push({t:this.time+.1+i*.2,x:x+Math.sin(h.yaw)*50+r()*50,y:h.y+24+Math.random()*12,z:z+Math.cos(h.yaw)*50+r()*50,n:1});
         }
-        else if(e.what==="siren"){this.sirens=this.time;if(this.chart.stamps.captions)this.talk.say("WEE-OO!","#5fb8ff",{x:e.x,y:e.y+2.4,z:e.z},this.time,1.4,{big:.9,hold:true})}else{sparks(16,.9);if(own)this.knock(.2,.6,120,.1)}break;
+        else if(e.what==="siren"){if(this.chart.stamps.captions)this.talk.say("WEE-OO!","#5fb8ff",{x:e.x,y:e.y+2.4,z:e.z},this.time,1.4,{big:.9,hold:true})}else{sparks(16,.9);if(own)this.knock(.2,.6,120,.1)}break;
     }
   }
   speak(a:Actor,game:Game){
@@ -188,7 +188,7 @@ export class Scene {
   // The aircraft over the bay at the start tows the only advert Duke does not own.
   tow(game:Game,time:number){
     const w=3.72-time*.11,x=222+Math.cos(w)*116,z=-190+Math.sin(w)*230,yaw=Math.atan2(Math.sin(w)*116,-Math.cos(w)*230),y=25+Math.sin(time*.4)*1.2;
-    const b=this.players.body("tow","plane",{body:"#f0483e",scarf:"#fff7e8"});b.p.drive(0,1,time);
+    const b=this.players.body("tow","plane",{body:"#f0483e",scarf:"#fff7e8"});b.p.rotate("Propeller",0,0,time*40);b.p.update();
     m.compose(v.set(x,y,z),q.setFromEuler(e.set(0,yaw,-.12,"YXZ")),one);this.players.crew("plane")!.add(b.p,m);
     const s=this.scenery;s.kite.position.set(x-Math.sin(yaw)*19.5,y+1.2,z-Math.cos(yaw)*19.5);s.kite.rotation.set(0,yaw-Math.PI/2,0);
     s.shout(game.time<1?"SAVE PELICAN PIER":this.advert);

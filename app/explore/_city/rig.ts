@@ -126,26 +126,6 @@ export class Puppet {
     this.bend("ElbowL",weight,-.8);this.bend("ElbowR",weight,-.7);
     this.bend("Chest",weight,.18-up*.14);
   }
-  drive(travel:number,steer:number,time:number,doors=0) {
-    const {heave,dive,lean}=this.sus;
-    for(const j of this.joints){
-      if(j.name.startsWith("Wheel")){
-        const v=this.data.joints[this.joints.indexOf(j)].offset;
-        const angle=travel/Math.max(.064,v[1]);
-        j.q.setFromEuler(rotate.set(angle,j.name.includes("Front")?steer:0,0,"YXZ"));
-        j.at.y=v[1]-heave-v[2]*dive-v[0]*lean;
-      }
-      if(j.name.startsWith("Door")){
-        if(this.data.name==="bellows"||this.data.name==="tram"){
-          const offset=this.data.joints[this.joints.indexOf(j)].offset;
-          j.at.z=offset[2]-clamp(doors/.52)*1.12;
-        }else this.rotate(j.name,0,(j.name.endsWith("L")?1:-1)*doors);
-      }
-    }
-    this.rotate("Propeller",0,0,time*(7+Math.abs(steer)*33));
-    this.rotate("Paddle",0,.42*Math.sin(time*4),.58*Math.cos(time*4));
-    this.update();
-  }
   update(){
     for(let i=0;i<this.joints.length;i++){
       const j=this.joints[i],parent=this.data.joints[i].parent;

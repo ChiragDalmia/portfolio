@@ -180,7 +180,7 @@ export class Play {
     this.sketch();c.prepare(this.game,this.story,this.games,this.goal,t,this.roamed>1.6);
     this.sound?.update(this.game,this.story,this.games,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},c.hour%24,t);
     c.draw(this.game,this.story);this.between.restore();c.later();
-    const b=c.beat;if(b.strong+b.weak>0){this.rumble(b.strong,b.weak,b.ms);c.beat={shake:0,strong:0,weak:0,ms:0}}
+    const b=c.beat;if(b.strong+b.weak>0){this.rumble(b.strong,b.weak,b.ms);c.beat={strong:0,weak:0,ms:0}}
     this.cost=performance.now()-begin;
     if((this.saved-=t)<=0){this.saved=6;this.keep()}
     this.gaps.push(gap);if(this.gaps.length>600)this.gaps.shift();

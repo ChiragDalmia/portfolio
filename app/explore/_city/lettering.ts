@@ -40,7 +40,7 @@ export function signage(signs:Sign[],light:Light,{spots,H,map}:ReturnType<typeof
 }
 
 // Speech and comic knocks hang in the air above whoever made them.
-type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;t:T.CanvasTexture;born:number;until:number;w:number;who?:object;text:string;at:T.Vector3;big:number;tall:number;drift:number;hold:boolean;rank:number;dim:number};
+type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;t:T.CanvasTexture;born:number;until:number;w:number;who?:object;at:T.Vector3;big:number;tall:number;drift:number;hold:boolean;rank:number;dim:number};
 const right=new T.Vector3(),toward=new T.Vector3();
 // Rank 2 is the story, 1 is anything the player caused, 0 is small talk.
 export class Talk {
@@ -51,7 +51,7 @@ export class Talk {
       const mesh=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{map:{value:t},alpha:{value:1},wide:{value:1},high:{value:1}},
         vertexShader:"uniform float wide,high;varying vec2 uv0;void main(){uv0=vec2(.5+(uv.x-.5)*wide,1.-(1.-uv.y)*high);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
         fragmentShader:"uniform sampler2D map;uniform float alpha;varying vec2 uv0;void main(){vec4 c=texture2D(map,uv0);if(c.a<.02)discard;gl_FragColor=vec4(c.rgb/max(c.a,.01),c.a*alpha);}"}));
-      mesh.renderOrder=20;mesh.visible=false;mesh.frustumCulled=false;this.scene.add(mesh);this.pool.push({mesh,c,t,born:0,until:0,w:1,text:"",at:new T.Vector3(),big:1,tall:1,drift:0,hold:false,rank:0,dim:1});
+      mesh.renderOrder=20;mesh.visible=false;mesh.frustumCulled=false;this.scene.add(mesh);this.pool.push({mesh,c,t,born:0,until:0,w:1,at:new T.Vector3(),big:1,tall:1,drift:0,hold:false,rank:0,dim:1});
     }
   }
   say(text:string,tint:string,at:{x:number;y:number;z:number},now:number,seconds:number,o:{who?:object;big?:number;drift?:number;hold?:boolean;rank?:number}={}){
@@ -92,7 +92,6 @@ export class Talk {
       m.scale.set(s*b.w,s*b.tall,1);m.material.uniforms.wide.value=b.w*112/768;m.material.uniforms.high.value=b.tall>1?1:112/196;m.material.uniforms.alpha.value=Math.min(1,(b.until-now)*5)*b.dim;
     }
   }
-  clear(){for(const b of this.pool)b.until=0}
   dispose(){for(const b of this.pool){b.mesh.geometry.dispose();b.mesh.material.dispose();b.t.dispose()}}
 }
 // An amber dot display. One on the backpack, one on whatever you are driving.

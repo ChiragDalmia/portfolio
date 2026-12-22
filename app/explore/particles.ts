@@ -97,6 +97,5 @@ export class Particles {
     this.mesh.geometry.instanceCount=this.n;this.mesh.visible=this.n>0;
     if(this.n)for(const a of [this.at,this.look,this.tint]){a.clearUpdateRanges();a.addUpdateRange(0,this.n*4);a.needsUpdate=true}
   }
-  clear(){this.n=0;this.mesh.geometry.instanceCount=0}
   dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose()}
 }

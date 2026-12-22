@@ -7,7 +7,7 @@ type Host={
   settings:()=>Settings;live:()=>boolean;riding:()=>string|undefined;fresh:()=>boolean;slow:()=>boolean;near:()=>boolean;view:()=>number;reading:()=>boolean;
   look:(x:number,y:number)=>void;map:(on?:boolean)=>void;aim:(x:number,y:number)=>void;nudge:(x:number,y:number)=>void;turn:(n:number)=>void;off:()=>boolean;press:()=>void;wake:()=>void;self:(x:number,y:number)=>boolean;
 };
-type Finger={side:"move"|"look";x:number;y:number;x0:number;y0:number;at:number;far:number;id:number};
+type Finger={side:"move"|"look";x:number;y:number;x0:number;y0:number;at:number;far:number};
 const arrows:Record<string,string>={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",ShiftRight:"run"};
 const held=["up","down","left","right","run","hop"];
 const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&!!t.closest('input,select,textarea,[contenteditable="true"],[role="textbox"]');
@@ -48,7 +48,7 @@ export class Controls {
   // One thumb walks and any other looks. The first to walk may land on either side, and keeps that side.
   hold(e:PointerEvent){
     const b=this.el.getBoundingClientRect(),walking=[...this.fingers.values()].some(f=>f.side==="move"),side=!walking&&(this.host.fresh()||e.clientX-b.left<b.width*.46!==this.host.settings().leftHand)?"move":"look";
-    this.fingers.set(e.pointerId,{side,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,at:performance.now(),far:0,id:e.pointerId});
+    this.fingers.set(e.pointerId,{side,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,at:performance.now(),far:0});
   }
   press=(e:PointerEvent)=>{
     const live=this.host.live();if(live){this.host.wake();this.el.focus({preventScroll:true})}
