@@ -43,7 +43,7 @@ const marks=(s:Settings)=>({sound:s.sound,music:s.music,captions:s.captions,moti
 const keepsake=(c:Scene)=>({hour:c.hour,cash:c.cash,counted:c.counted,yaw:c.lens.yaw,pitch:c.lens.pitch,pin:c.chart.pin,left:c.sand.left,at:c.sand.at});
 const wear=(c:Scene,k:ReturnType<typeof keepsake>)=>{const {hour,cash,counted,yaw,pitch,pin,left,at}=k;Object.assign(c,{hour,cash,counted});Object.assign(c.lens,{yaw,pitch,still:true});c.chart.pin=pin;Object.assign(c.sand,{left,at})};
 // The city holds its breath while you read about a project, then carries on from the same second.
-let nap:{game:Game;story:Story;games:Games;chunks?:ReturnType<typeof shape>;tips:Set<string>;roamed:number;look:ReturnType<typeof keepsake>}|undefined;
+let nap:{save:Save;game:Game;story:Story;games:Games;chunks?:ReturnType<typeof shape>;tips:Set<string>;roamed:number;look:ReturnType<typeof keepsake>}|undefined;
 export class Play {
   props:SessionProps;canvas:HTMLCanvasElement;off=new AbortController();store=new Store();save:Save=fresh();game!:Game;story!:Story;games!:Games;scene!:Scene;controls!:Controls;sound?:Sound;
   clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;next?:keyof typeof venues;ready=false;gone=false;lost=false;leaving=false;
@@ -57,8 +57,8 @@ export class Play {
     const parts=Promise.all([models(),import("./scene")]),opened=this.store.open(),laid=nap?undefined:plan(this.props.works);
     if(laid&&!await Promise.race([parts,new Promise(r=>setTimeout(r,20))]))this.chunks=shape(laid);
     const [fleet,view]=await parts,saved=await opened;await document.fonts?.ready;if(this.gone)return;
-    this.fleet=fleet;this.save=saved??fresh({motion:matchMedia("(prefers-reduced-motion: reduce)").matches?0:1,contrast:matchMedia("(prefers-contrast: more)").matches});
-    const s=this.save,rest=nap&&nap.game.cash===s.cash&&nap.story.done===s.done&&Math.min(5,nap.story.index)===s.mission?nap:undefined;nap=undefined;
+    this.fleet=fleet;this.save=(this.store.state==="visit"?nap?.save:undefined)??saved??nap?.save??fresh({motion:matchMedia("(prefers-reduced-motion: reduce)").matches?0:1,contrast:matchMedia("(prefers-contrast: more)").matches});
+    const s=this.save,rest=nap&&nap.save.cash===s.cash&&nap.save.done===s.done&&nap.save.mission===s.mission?nap:undefined;
     const p=rest?.game.plan??laid??plan(this.props.works),g=this.game=rest?.game??new Game(p,this.small);g.events.length=0;
     if(rest){Object.assign(this,{story:rest.story,games:rest.games,chunks:rest.chunks,tips:rest.tips,roamed:rest.roamed})}
     else{g.cash=s.cash;for(const i of s.parcels)g.parcels.add(i);this.story=new Story(g,s.done?6:s.mission);this.games=new Games(g,s.best)}
@@ -77,7 +77,7 @@ export class Play {
     },o);
     // The shaders compile elsewhere, which leaves time for the shape of the city.
     const c=this.scene,warm=c.warm(g,this.story,this.games,this.goal);if(!this.chunks)c.lay(this.chunks=shape(p));await warm;if(this.gone)return;
-    this.ready=true;this.frame(performance.now());this.last=this.cost=0;this.props.ready();this.canvas.focus({preventScroll:true});
+    nap=undefined;this.ready=true;this.frame(performance.now());this.last=this.cost=0;this.props.ready();this.canvas.focus({preventScroll:true});
   }
   // A lost picture gets eight seconds of somebody looking before the game gives up.
   patience(){clearTimeout(this.drop);if(!document.hidden)this.drop=window.setTimeout(()=>{if(this.lost&&!this.gone)this.props.fail("graphics")},8000)}
@@ -183,5 +183,5 @@ export class Play {
     void this.store.save(s,now);
   }
   leave(place?:string){if(this.leaving)return;this.leaving=true;this.keep(true);if(document.pointerLockElement)document.exitPointerLock();this.canvas.style.transition=this.calm?"none":"opacity .32s ease";this.canvas.style.opacity="0";setTimeout(()=>this.props.exit(place),this.calm?0:330)}
-  dispose(){this.gone=true;if(this.ready){const {game,story,games,chunks,tips,roamed}=this;nap={game,story,games,chunks,tips,roamed,look:keepsake(this.scene)}}clearTimeout(this.drop);this.off.abort();cancelAnimationFrame(this.raf);this.controls?.dispose();this.sound?.dispose();this.scene?.dispose();void this.store.close()}
+  dispose(){this.keep(true);this.gone=true;if(this.ready){const {save,game,story,games,chunks,tips,roamed}=this;nap={save,game,story,games,chunks,tips,roamed,look:keepsake(this.scene)}}clearTimeout(this.drop);this.off.abort();cancelAnimationFrame(this.raf);this.controls?.dispose();this.sound?.dispose();this.scene?.dispose();void this.store.close()}
 }

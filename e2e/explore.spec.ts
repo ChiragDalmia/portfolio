@@ -47,6 +47,21 @@ test("the newest tab keeps the game, and an older one catches up when it is look
   const again=page.waitForEvent("load");await page.evaluate(()=>dispatchEvent(new Event("focus")));await again;await ready(page);
   expect(await purse(page)).toEqual([500,false]);
 });
+for(const refused of [false,true])test("leaving in the middle of a job and coming back carries on"+(refused?", even with storage refused":""),async({page})=>{
+  test.setTimeout(240000);if(refused)await page.addInitScript(()=>{indexedDB.open=()=>{throw new DOMException("Refused","SecurityError")}});
+  await page.goto("/");await page.locator('a[href="/explore"]').first().click();await expect(page.locator(".p-canvas")).toBeVisible();await page.goBack();await expect(page).toHaveURL(/\/$/);
+  await enter(page);await page.evaluate(()=>{const p=window.port510;p.story.index=2;p.story.resume();p.story.begin();p.story.count=3;p.game.cash=640;p.settings.text=2});
+  const same=()=>page.evaluate(()=>{const p=window.port510;return [p.story.index,p.story.count,p.game.cash>=640,p.settings.text]}),play=page.locator(".p-play"),back=()=>page.waitForFunction(()=>window.port510.ready&&!window.port510.gone,null,{timeout:60000});
+  await page.locator(".p-skip").evaluate(a=>(a as HTMLElement).click());await guide(page);await expect(page.locator(".p-canvas")).toHaveCount(0);
+  // Left again while it still loads, once by the skip link and once by Back.
+  for(const how of ["skip","back"]){
+    expect(await page.evaluate(async how=>{const was=window.port510;document.querySelector<HTMLElement>(".p-play")!.click();while(window.port510===was)await new Promise(r=>setTimeout(r));const early=!window.port510.ready;if(how==="back")history.back();else document.querySelector<HTMLElement>(".p-skip")!.click();return early},how)).toBe(true);
+    await guide(page);await expect(page.locator(".p-canvas")).toHaveCount(0);
+  }
+  await play.click();await back();expect(await same()).toEqual([2,3,true,2]);
+  // By Back in the middle of play, with money earned since the last save.
+  await page.evaluate(()=>{window.port510.game.cash+=7;window.port510.story.count=4});await page.goBack();await guide(page);await play.click();await back();expect(await same()).toEqual([2,4,true,2]);
+});
 test("the last moments before leaving are kept",async({page,context},info)=>{
   test.setTimeout(150000);await enter(page);await earn(page,70,false);await page.reload();await ready(page);expect((await purse(page))[0]).toBe(70);
   await earn(page,80,false);await page.goto("/");await page.goto("/explore?qa");await ready(page);expect((await purse(page))[0]).toBe(80);
