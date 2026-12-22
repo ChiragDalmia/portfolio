@@ -8,6 +8,7 @@ import type { Runtime } from "./runtime";
 import MapCanvas,{metres} from "./Map";
 import Icon from "./Icon";
 import Screen from "./Screen";
+import Portrait from "./Portrait";
 
 export function Find({r,workOnly=false,flat=false}:{r:Runtime;workOnly?:boolean;flat?:boolean}){
   const [term,setTerm]=useState(""),[filter,setFilter]=useState(workOnly?"work":"all"),[where,area]=useState("");
@@ -151,22 +152,24 @@ export function Transit({r,p}:{r:Runtime;p:Place}){
     <div className="p-actions"><button onClick={()=>r.open("map")}>Find a destination</button><button onClick={()=>r.open("garage",p.id)}>Borrow a vehicle</button></div>
   </div>;
 }
+const yards:Record<string,string[]>={All:[],Pedal:["wheels"],Road:["street","utility","race"],Water:["water"],Air:["air"],Snow:["snow"],Rail:["rail"]};
 export function Fleet({r}:{r:Runtime}){
+  const [yard,show]=useState("All");
   const bay=r.place??r.atlas.places.filter(p=>p.handler==="depot"||p.prefab==="stop").sort((a,b)=>distance(a,r.sim.at)-distance(b,r.sim.at))[0];
   return <div className="p-stack">
-    <p>{r.flat?"City driving requires WebGL2. You can still travel by name or use a stop.":"Borrow any parked vehicle. Find the nearest stop, dock or trail on your map."}</p>
-    {bay&&!r.flat&&<p>Request a vehicle at {bay.label} or borrow one at its home.</p>}
+    <p>{r.flat?"City driving requires WebGL2. You can still travel by name or use a stop.":bay?"Borrow a vehicle where it is parked, or have one brought to "+bay.label+".":"Borrow any parked vehicle. Find the nearest stop, dock or trail on your map."}</p>
     {r.toast&&<p role="status">{r.toast}</p>}
-    <button onClick={()=>void r.recover()}>Recover to safe ground</button>
-    <div className="p-list">{r.atlas.places.filter(p=>p.kind==="vehicle").map(p=>{
+    <div className="p-tabs" role="group" aria-label="Vehicle type">{Object.keys(yards).map(k=><button key={k} aria-pressed={yard===k} onClick={()=>show(k)}>{k}</button>)}</div>
+    <div className="p-fleet">{r.atlas.places.filter(p=>p.kind==="vehicle"&&(yard==="All"||yards[yard].includes(fleet[p.prefab].family))).map(p=>{
       const v=fleet[p.prefab];
-      return <div key={p.id}><span>{v.family} · {v.seats} {v.seats>1?"seats":"seat"}</span>
-        <strong>{p.label}</strong><p>{v.tip}</p><div className="p-actions">
-          {!r.flat&&<button onClick={()=>void r.travel(p)}>Borrow {v.name}</button>}
+      return <div key={p.id}><Portrait r={r} p={p} paint={r.p.paints[p.prefab]??v.color}/>
+        <strong>{p.label}</strong><p>{v.tip} {v.seats} {v.seats>1?"seats":"seat"}.</p><div className="p-actions">
+          {!r.flat&&<button className="p-main" onClick={()=>void r.travel(p)}>Borrow {v.name}</button>}
           {!r.flat&&bay&&accepts(bay,p.prefab)&&<button onClick={()=>void r.requestVehicle(bay,p)}>Request here</button>}
           <button onClick={()=>r.open("map",p.id)}>Locate</button>
-          <label>Paint <input type="color" value={r.p.paints[p.prefab]??v.color} onChange={e=>{r.p.paints[p.prefab]=e.target.value;r.checkpoint();r.notify()}}/></label>
+          <label className="p-paint" title="Paint"><span className="sr-only">Paint {v.name}</span><input type="color" value={r.p.paints[p.prefab]??v.color} onChange={e=>r.paint(p.prefab,e.target.value)}/></label>
         </div></div>;
     })}</div>
+    <button onClick={()=>void r.recover()}>Recover to safe ground</button>
   </div>;
 }

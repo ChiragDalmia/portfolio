@@ -20,12 +20,13 @@ export class Input {
   using:"keys"|"pad"|"touch"="keys";
   held=new Set<Action>();
   consumed=new Set<string>();
-  pad=new Set<number>();
+  pad=new Set<number>();stale=false;
   touches=new Map<number,Touch>();
   toggled=false;
   stick={x:0,y:0};
   gamepad=neutral();
   controller?:number;
+  buzzed=0;
   pan=0;
   pitch=0;
   tracking=0;
@@ -120,6 +121,8 @@ export class Input {
     };
     const pressed=(i:number)=>!!pad.buttons[i]?.pressed;
     const active=this.active();
+    // A button still held from another screen is not a new press here.
+    if(this.stale){this.stale=false;pad.buttons.forEach(({pressed},i)=>{if(pressed)this.pad.add(i)})}
     pad.buttons.forEach(({pressed},i)=>{
       if(pressed&&!this.pad.has(i)){
         this.using="pad";
@@ -138,7 +141,20 @@ export class Input {
       right:axes[0]??0,run:pressed(10)&&!this.sim.settings.toggleRun,brake:pressed(0),hop:pressed(0),
       lift:+pressed(4)-+pressed(13),view:0,
     };
-    this.lookPad(axes[2]??0,axes[3]??0);
+    // A gentle curve near the centre, full speed at the rim.
+    const curve=(n:number)=>n*(.35+.65*Math.abs(n));
+    this.lookPad(curve(axes[2]??0),curve(axes[3]??0));
+  }
+  // A short knock through whichever hand is playing. Off with reduced motion.
+  rumble(strong:number,weak:number,ms:number){
+    const {reduced,steady}=this.sim.settings,now=performance.now();
+    if(reduced||steady||now<this.buzzed)return;
+    this.buzzed=now+ms*.6;
+    try{
+      if(this.using==="pad"&&this.controller!==undefined)
+        void navigator.getGamepads()[this.controller]?.vibrationActuator?.playEffect("dual-rumble",{duration:ms,strongMagnitude:clamp(strong),weakMagnitude:clamp(weak)}).catch(()=>{});
+      else if(this.using==="touch")navigator.vibrate?.(Math.round(clamp(ms*Math.max(strong,weak*.6),6,60)));
+    }catch{}
   }
   lookPad(x:number,y:number){this.stick.x=x;this.stick.y=y}
   menu(index:number){
@@ -167,8 +183,15 @@ export class Input {
     sim.camera=wrap(sim.camera+this.pan);sim.tilt=clamp(sim.tilt+this.pitch,-.32,1.03);
     this.pan=this.pitch=0;
     if((sim.at.ride||sim.ride)&&!sim.settings.reduced && sim.elapsed>this.tracking){
-      const aim=sim.at.yaw+(sim.at.speed< -1&&sim.settings.steering?Math.PI:0);
-      sim.camera=wrap(sim.camera+wrap(aim-sim.camera)*(sim.settings.lock?.26:.086));
+      // Swing in behind, a little toward where the car is really going.
+      const {speed,slide}=sim.at,flow=sim.at.ride&&speed>3?clamp(Math.atan2(slide,speed)*.55,-.42,.42):0;
+      const aim=sim.at.yaw+flow+(speed< -1&&sim.settings.steering?Math.PI:0);
+      const pull=sim.settings.lock?.26:sim.ride?.086:.03+.05*clamp(Math.abs(speed)/11);
+      sim.camera=wrap(sim.camera+wrap(aim-sim.camera)*pull);
+    }else if(sim.onFoot&&!sim.arrival&&!sim.seat&&!sim.settings.reduced&&!sim.settings.lock&&sim.at.speed>.6&&sim.elapsed>this.tracking){
+      // On foot the lens drifts round only while walking across it.
+      const off=wrap(sim.at.yaw-sim.camera);
+      sim.camera=wrap(sim.camera+(sim.guided?.length?off*.05:Math.sin(off)*.0105*Math.min(1,sim.at.speed/2.2)));
     }
     const handbrake=!!down("hop")||pad.brake;
     return {forward:clamp(forward,-1,1),right:clamp(right,-1,1),run:!!down("run")||pad.run||this.toggled||sim.settings.autoRun,
@@ -178,7 +201,7 @@ export class Input {
     for(const [id,t] of this.touches)this.release(t,id);
     this.touches.clear();this.held.clear();
     this.pan=this.pitch=this.stick.x=this.stick.y=0;this.gamepad=neutral();
-    this.consumed.clear();this.toggled=false;
+    this.consumed.clear();this.toggled=false;this.stale=true;
   }
   disconnect=(e:GamepadEvent)=>{if(e.gamepad.index===this.controller){this.controller=undefined;this.pad.clear();this.lost()}};
   lost=()=>{this.clear();if(this.active())this.interrupt()};

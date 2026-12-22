@@ -6,7 +6,7 @@ import { rules as simulator,type Revision } from "../rules";
 import type { GameHost } from "../host";
 import { compounds, paces, ranking, rounds, suggested, suited, tires, weather,
   type Call, type Pace, type Tire, type Timing } from "./strategy";
-import Track, { type Phase } from "./Track";
+import Track, { type Phase, type Running } from "./Track";
 import TimingSheet, { deltaText, WeatherIcon } from "./Timing";
 
 type Props = {
@@ -46,7 +46,7 @@ export default function RaceControl({ track,calls,replay,notice,sound,commit,exi
   const [selecting,setSelecting] = useState(!calls.length);
   const [tire,setTire] = useState<Tire>(()=>suggested(water,calls.length));
   const [pace,setPace] = useState<Pace>(calls.at(-1)?.pace ?? "Race");
-  const [live,setLive] = useState<{ rank:number; phase:Phase }>({ rank:4,phase:"racing" });
+  const [live,setLive] = useState<{ rank:number; phase:Phase; running:Running[] }>({ rank:4,phase:"racing",running:[] });
   const [decision,setDecision] = useState<Call | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const controls = useRef<HTMLElement>(null);
@@ -82,7 +82,7 @@ export default function RaceControl({ track,calls,replay,notice,sound,commit,exi
 
   function run(tire: Call["tire"]) {
     setDecision({tire,pace});
-    setLive({rank,phase:"racing"});
+    setLive({rank,phase:"racing",running:[]});
     setMoving(true);
     chime(sound.audio,[440]);
   }
@@ -101,9 +101,10 @@ export default function RaceControl({ track,calls,replay,notice,sound,commit,exi
     }
   }
 
-  function split(rank: number, phase: Phase) {
-    setLive({ rank,phase });
-    if (phase==="exit") chime(sound.audio,[554,740]);
+  function split(rank: number, phase: Phase, running: Running[]) {
+    if (phase==="exit" && live.phase!=="exit") chime(sound.audio,[554,740]);
+    else if (live.running.length && rank!==live.rank) chime(sound.audio,rank<live.rank ? [659,988] : [392,294]);
+    setLive({ rank,phase,running });
   }
 
   function running() {
@@ -118,6 +119,15 @@ export default function RaceControl({ track,calls,replay,notice,sound,commit,exi
         <p>{stop && (live.phase==="exit" ? gap(stop) :
           live.phase==="warming" && stop.traffic ? `Traffic +${stop.traffic.toFixed(1)}s` :
           live.phase==="pit" || live.phase==="service" ? `Pit loss +${pit}s` : `${stop.tire} · ${weather(water[lap])}`)}</p>
+        {next && <div className="live-order" aria-hidden="true">{next.map((car,id) => {
+          const place = live.running.findIndex(v=>v.id===id), now = live.running[place];
+          const spot = place<0 ? ranking(field).indexOf(field[id]) : place;
+          return <div key={id} data-you={!id} style={{ transform:`translateY(${spot*100}%)` }}>
+            <b>{spot+1}</b><i style={{ background:drivers[id].color }} /><span>{drivers[id].name}</span>
+            <u style={{ borderColor:compounds[car.tire].color }} />
+            <small>{now?.pit ? "In pit" : spot ? now ? `+${now.gap.toFixed(1)}` : "" : "Leader"}</small>
+          </div>;
+        })}</div>}
       </div>
     );
   }

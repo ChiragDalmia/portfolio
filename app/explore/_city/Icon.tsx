@@ -22,6 +22,7 @@ const art:Partial<Record<Page,string>>&Record<string,string>={
   cycle:"M3 8h17m-4-4 4 4-4 4M21 16H4m4-4-4 4 4 4",
   search:"M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0zm-2 5 7 7",
   tram:"M6 3h12l2 3v11H4V6zm-2 9h16M12 3v9m-5 3h1m8 0h1M8 17l-3 5m11-5 3 5M8 20h8M9 1h6",
+  sound:"M3 9v6h4l6 5V4L7 9zM17 8.5a5 5 0 0 1 0 7M19.6 5.6a9 9 0 0 1 0 12.8",mute:"M3 9v6h4l6 5V4L7 9zM16.5 9.3l5.4 5.4M21.9 9.3l-5.4 5.4",
   play:"M6 3 20 12 6 21Z",bell:"M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20a2 2 0 0 0 4 0",done:"M4 12l6 6L21 6",
   help:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0zM9 9a3 3 0 1 1 4.2 2.75c-.8.3-1.2.8-1.2 1.75V14m0 3v.3",
 };

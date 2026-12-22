@@ -4,12 +4,12 @@
   "prefab": "ferry",
   "id": "line-lake",
   "name": "Bluewater ferry",
-  "x": -716,
-  "z": 489,
+  "x": -714,
+  "z": 546,
   "points": [
     [
-      -716,
-      489
+      -714,
+      546
     ],
     [
       -711,

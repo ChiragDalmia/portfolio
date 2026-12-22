@@ -5,14 +5,17 @@ import { tickJob } from "./jobs.ts";
 import { areaAt,byId,fleet,type Atlas,type Place } from "./atlas.ts";
 import { Terrain } from "./terrain.ts";
 import { arrival, dt } from "./time.ts";
-import { canStand, exitPoint, move, pose, start, visible, type Body,type Command,type Ground } from "./motion.ts";
-import { angle, clamp, distance, mix, smooth, offset, rad, wrap, type Pose,type Point,type Solid } from "./spatial.ts";
+import { canStand, exitPoint, hit, move, pose, start, visible, type Body,type Command,type Ground } from "./motion.ts";
+import { angle, clamp, distance, east, mix, smooth, south, offset, rad, wrap, type Pose,type Point,type Solid } from "./spatial.ts";
 import { award,climates,type Profile,type Weather } from "./profile.ts";
 import { onLine,ridePosition,scheduled,ticket,timetable,type Rider,type Service } from "./transit.ts";
 
 export type Cue="bell"|"chime"|"wave"|"horn"|"step"|"jump"|"click"|"water"|"brake"|"shutter";
+// Physical moments. Sound, particles, the lens and the controller all answer
+// the same event, so they can never disagree about how hard it was.
+export type Feel="land"|"hit"|"splash"|"hop"|"collect"|"cheer";
 export type Event={type:"save"|"turn"|"recover"|"place"|"job"|"finished"|"repair"|"pause";text?:string;id?:string}|
-  {type:"sound";cue:Cue}|{type:"message";text:string};
+  {type:"sound";cue:Cue}|{type:"feel";kind:Feel;force:number}|{type:"message";text:string};
 export type WorldGate={ready:(p:Point)=>boolean;solids:(p:Point)=>Solid[];failed?:(p:Point)=>boolean};
 export type Prompt={p:Place;score:number;verb:string;subject:string;metres:number};
 export type Parked=Pose & {model:string;origin:string};
@@ -43,8 +46,8 @@ export class Simulation {
   wheel?:{anchor:Place;elapsed:number;view:number;theta:number};
   boardWheel(anchor:Place){
     this.goto(anchor);
-    this.wheel={anchor,elapsed:0,view:0,theta:0};
-    this.gondola(0);
+    this.wheel={anchor,elapsed:0,view:1,theta:0};
+    this.gondola(0);this.camera=this.at.yaw;
     this.cue("bell");
   }
   gondola(progress:number){
@@ -62,7 +65,7 @@ export class Simulation {
     this.message("Back at the wheel platform.");
   }
   skiff?:Pose;
-  parked?:Parked;mission?:Parked;origin="";blade=false;lastImpact=-4;
+  parked?:Parked;mission?:Parked;origin="";blade=false;lastImpact=-4;lastHit=-1;
   elapsed=0;ticks=0;seen=new Set<string>();transitPaused=false;
   seat?:Place;gesture=0;cross=0;signal=0;laneClear=true;swimming=0;
   clockFrozen=false;region="";weather:Weather="clear";blend=1;
@@ -86,7 +89,7 @@ export class Simulation {
   lastSafe=0;
   lastWave=0;
   handoff=0;
-  doors=0;
+  doors=0;leaving=0;
   get platform(){
     const id=this.at.ride;
     if(!["tram","bus","taxi"].includes(id))return;
@@ -117,6 +120,7 @@ export class Simulation {
   gate?:Solid;
   failed?:(p:Point)=>boolean;
   notifiedGate=false;
+  turning=0;
   guided?:Point[];
   pilot?:Pilot;
   constructor(a:Atlas,profile:Profile,gate:WorldGate,landing?:Place) {
@@ -132,7 +136,7 @@ export class Simulation {
     this.ground={land,solid:p=>this.solids(gate.solids(p)),ready:p=>gate.ready(p),wet:0,track:this.line.path};
     this.at=start(profile.anchor,land,profile.anchor.yaw);
     this.weather=profile.weather;
-    if(landing)this.at=this.spawn(landing);
+    if(landing)this.at=this.spawn(landing,true);
     this.camera=this.at.yaw;
     this.safe=pose(this.at);this.previous=pose(this.at);
     this.district();this.conditions(true);
@@ -170,7 +174,7 @@ export class Simulation {
     if(p.id==="val"&&this.profile.contacts.includes("val"))return {x:-489,z:-266};
     if(p.id==="mira"&&this.region!=="bay"){
       if(this.profile.stories.includes("quicture"))return {x:25.6,z:232.5};
-      if(this.region==="quay")return {x:-27.11,z:281.38};
+      if(this.region==="quay")return {x:-32.5,z:281.6};
     }
     const current=this.parked?.origin===p.id?this.parked:this.mission?.origin===p.id?this.mission:undefined;
     if(current){
@@ -187,8 +191,20 @@ export class Simulation {
     if(p.prefab!=="buoy")return p;
     return this.atlas.places.filter(q=>q.prefab==="pier"&&this.canSee(q)).sort((a,b)=>distance(a,p)-distance(b,p))[0];
   }
-  spawn(p:Place) {
-    const q=this.place(p);
+  // Turns a new arrival until there is room behind them for the camera.
+  outlook(b:Pose){
+    const eye={...b,y:b.y+1.31},boxes=this.ground.solid(b);
+    const room=(turn:number)=>hit(eye,offset(b,b.yaw+turn,.42,-5.51),boxes,.75,.31)?.t??1;
+    let best=0,most=room(0);
+    for(const turn of [.55,-.55,1.1,-1.1,1.57,-1.57,2.3,-2.3]){
+      if(most>.85)break;
+      const t=room(turn);if(t>most+.12){best=turn;most=t}
+    }
+    return wrap(b.yaw+best);
+  }
+  spawn(p:Place,first=false) {
+    // Newcomers step off past the shelter, facing FleetView.
+    const q=first&&p.id==="stop-quay"?offset(p,-1.326,1.5,5.7):this.place(p);
     const yaw=p.id==="stop-quay"?-1.326:p.kind==="building"?wrap((p.yaw??0)*rad+Math.PI):distance(p,q)>.5?angle(q,p):0;
     return start(q,this.ground.land,yaw);
   }
@@ -235,10 +251,10 @@ export class Simulation {
     return true;
   }
   reset(b:Body){
-    this.arrival=undefined;this.pilot=undefined;this.doors=0;
+    this.arrival=undefined;this.pilot=undefined;this.doors=0;this.leaving=0;
     this.at=b;this.previous=pose(b);
     this.wheel=undefined;this.seat=undefined;this.ride=undefined;this.swimming=0;this.guided=undefined;
-    this.camera=b.yaw;this.tilt=.09;this.district();this.conditions(true);this.scan();
+    this.camera=b.yaw=this.outlook(b);this.tilt=.09;this.district();this.conditions(true);this.scan();
     if(distance(b,this.safe??b)>300)this.traffic.activated=false;
   }
   district(){
@@ -267,6 +283,7 @@ export class Simulation {
   }
   message(text:string){this.events.push({type:"message",text})}
   cue(cue:Cue){this.events.push({type:"sound",cue})}
+  feel(kind:Feel,force=1){this.events.push({type:"feel",kind,force})}
   scan(){
     const a=this.at,old=this.prompt?.p,goal=this.goal;
     const list:Prompt[]=[];
@@ -324,7 +341,9 @@ export class Simulation {
     if(!this.at.ride)return true;
     const dock=this.atlas.places.find(p=>(p.prefab==="pier"||p.prefab==="stop")&&distance(p,this.at)<18);
     const point=exitPoint(this.at,this.ground,dock);
-    if(!point){this.message(Math.abs(this.at.speed)>1?"Slow to a stop to get out.":"No safe exit here. Try a curb, dock or Recover.");return false}
+    if(!point&&Math.abs(this.at.speed)>1&&!this.at.flying){this.leaving=this.elapsed;return false}
+    this.leaving=0;
+    if(!point){this.message("No safe exit here. Try a curb, dock or Recover.");return false}
     this.leaveRide();
     this.reset(start(point,this.ground.land,this.at.yaw));
     this.safe=pose(this.at);
@@ -364,6 +383,18 @@ export class Simulation {
       const body=start(q,this.ground.land,wrap(yaw+Math.PI));body.y+=1.04;body.rise=1.25;
       this.reset(body);this.cue("jump");
     }
+  }
+  // The sky has no fence. Near the edge of the map the aircraft banks along
+  // the shore and hands the controls straight back.
+  turnBack(c:Command){
+    const a=this.at,zone=30+Math.abs(a.speed)*2,dx=Math.sin(a.yaw),dz=Math.cos(a.yaw);
+    const side=a.x*dx>0&&east-Math.abs(a.x)<zone&&Math.abs(dx)>.05,end=a.z*dz>0&&south-Math.abs(a.z)<zone&&Math.abs(dz)>.05;
+    if(!a.flying||!side&&!end){this.turning=0;return}
+    const along=(v:number,p:number,steer:number)=>Math.abs(v)>.2?Math.sign(v):steer||-Math.sign(p)||1;
+    const goal=Math.atan2(side?-.3*Math.sign(a.x):along(dx,a.x,Math.sign(c.right*dz)*-1),end?-.3*Math.sign(a.z):along(dz,a.z,Math.sign(c.right*dx)));
+    if(!this.turning){this.turning=Math.sign(wrap(goal-a.yaw))||1;this.message("Harbour control: turning you back over the lake.")}
+    c.right=-this.turning;c.forward=Math.max(c.forward,.4);c.brake=false;
+    a.yaw=wrap(a.yaw+this.turning*.4*dt);
   }
   checkAhead(c:Command){
     const a=this.at,v=fleet[a.ride],speed=Math.abs(a.speed);
@@ -473,6 +504,13 @@ export class Simulation {
           }
         }
       }
+      // Asking to get out of a moving vehicle brakes first. Fresh throttle cancels it.
+      if(this.leaving){
+        const waited=this.elapsed-this.leaving;
+        if(!a.ride||waited>5||waited>.6&&cmd.forward)this.leaving=0;
+        else if(Math.abs(a.speed)<=1){if(this.dismount())this.events.push({type:"turn"});return}
+        else{controls.forward=0;controls.brake=true}
+      }
       if(this.doors>0){
         this.doors=Math.max(0,this.doors-dt);controls.forward=0;controls.brake=true;
         if(!this.doors)this.cue("click");
@@ -480,10 +518,15 @@ export class Simulation {
       this.ground.load=Math.min(2,p.job?.items.length??0);
       this.ground.blade=this.blade;
       this.ground.towing=!!this.skiff&&a.ride==="tug";
-      const speed=Math.abs(a.speed);
+      const surface=a.surface;
+      this.turnBack(controls);
       this.checkAhead(controls);
       move(a,controls,this.ground);
-      if(a.ride&&p.job&&a.collision&&speed>5&&this.elapsed>this.lastImpact+2){
+      if(a.air===1&&a.rise>0)this.feel("hop");
+      if(a.landed>2.4)this.feel("land",a.landed);
+      if(a.impact>1.3&&this.elapsed>this.lastHit+.28){this.lastHit=this.elapsed;this.feel("hit",a.impact)}
+      if(!a.ride&&a.surface==="water"&&surface!=="water")this.feel("splash",3);
+      if(a.ride&&p.job&&a.collision&&a.impact>4.2&&this.elapsed>this.lastImpact+2){
         this.lastImpact=this.elapsed;p.job.faults++;
         this.cue("brake");this.message("Hard stop. The clean run has ended. Continue from here or retry.");
       }

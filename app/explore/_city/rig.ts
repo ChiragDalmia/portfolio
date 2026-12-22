@@ -1,15 +1,12 @@
 import * as T from "three";
 import type { Geometry } from "../../../city/mesh";
 import type { ModelData } from "../../../city/model";
-import { clamp, type Pose } from "../../../city/spatial";
+import { clamp,smooth,wrap,type Pose } from "../../../city/spatial";
 import type { Stream } from "./stream";
+import { color,lightRig,MIRROR,MOVING,type Light } from "./daylight";
+import { depthFragment,fragment,vertex } from "./shading";
 
-export const color=(hex:string)=>new T.Color(hex).convertLinearToSRGB();
-export const lightRig=()=>({
-  sun:{value:1},mist:{value:new T.Color(.92,.84,.74)},haze:{value:1},
-  tint:{value:new T.Vector3(1,.96,.92)},wet:{value:0},snow:{value:0},time:{value:0},
-});
-export type Light=ReturnType<typeof lightRig>;
+export { color,lightRig,type Light };
 export function geometry(data:Geometry) {
   const g=new T.BufferGeometry(),n=data.vertices;
   g.setAttribute("position",new T.BufferAttribute(new Int16Array(data.geometry,0,n*3),3));
@@ -18,104 +15,19 @@ export function geometry(data:Geometry) {
   g.computeBoundingSphere();
   return g;
 }
-const vertex=`
-attribute vec4 paint;
-uniform float sun;
-uniform vec3 tint;
-uniform float haze;
-uniform float wet;
-varying vec3 ink;
-varying float fog;
-#ifdef DISTRICT
-  uniform vec2 corner;
-  varying vec2 streetUV;
-  varying float street;
-#endif
-#ifdef RIG
-  attribute float joint;
-  attribute float dye;
-  uniform float ratio;
-  uniform mat4 bones[32];
-  uniform vec3 dyes[6];
-#endif
-void main() {
-  vec3 pigment=paint.rgb;
-  vec4 local=vec4(position,1.);
-  #ifdef RIG
-    local=bones[int(joint+0.1)]*vec4(position*ratio,1.);
-    if(dye>.1){
-      vec3 replacement=dyes[int(dye+.1)];
-      float k=max(pigment.r,max(pigment.g,pigment.b));
-      pigment=replacement*(.64+.47*k);
-    }
-  #endif
-  #ifdef USE_INSTANCING
-    local=instanceMatrix*local;
-  #endif
-  vec4 world=modelMatrix*local;
-  #ifdef DISTRICT
-    streetUV=(world.xz-corner)/128.;
-    street=paint.a*255.;
-  #endif
-  vec4 view=viewMatrix*world;
-  gl_Position=projectionMatrix*view;
-  vec3 sky=vec3(.27,.34,.55);
-  vec3 day=vec3(1.,.99,.97)*tint;
-  float lit=(1.-sun)*paint.a;
-  ink=mix(pigment*mix(sky,day,sun)+vec3(.043,.05,.115)*(1.-sun),pigment*(1.4+.11*sun),lit);
-  ink*=1.-wet*.083;
-  float depth=length(view.xyz)*haze;
-  fog=clamp(1.-exp(-.000016*depth*depth),0.,.99);
-}
-`;
-const fragment=`
-uniform vec3 mist;
-varying vec3 ink;
-varying float fog;
-#ifdef DISTRICT
-  uniform float sun;
-  uniform float wet;
-  uniform float snow;
-  uniform sampler2D groundShade;
-  varying vec2 streetUV;
-  varying float street;
-#endif
-void main(){
-  vec3 lit=ink;
-  #ifdef DISTRICT
-    if(street>.5 && street<2.5){
-      vec2 mask=texture2D(groundShade,streetUV).rg;
-      float shadow=mask.r;
-      lit*=1.-shadow*mix(vec3(.34,.34,.25),vec3(.78,.75,.47),sun);
-      lit+=vec3(1.,.65,.26)*mask.g*.52*(1.-sun);
-      if(wet>.006){
-        vec2 uv=streetUV*vec2(231.,54.);
-        float bars=fract(sin(dot(floor(uv),vec2(19.71,123.31)))*826.37);
-        float shine=smoothstep(.63,.96,bars)*(1.-abs(fract(uv.y)*2.-1.));
-        lit=mix(lit,lit*vec3(.77,.84,.94)+mist*shine*.39+vec3(.49,.27,.09)*mask.g,wet);
-      }
-      if(snow>.01){
-        float dust=.55+.24*sin(streetUV.x*91.)*sin(streetUV.y*73.);
-        lit=mix(lit,vec3(.88,.937,1.)*(.41+.59*sun)*(1.-shadow*.45),dust*snow);
-      }
-      if(street>1.5&&fog<.09){
-        vec2 tile=streetUV*64.;
-        vec2 seam=abs(fract(tile-.5)-.5);
-        vec2 width=max(fwidth(tile)*.85,vec2(.003));
-        vec2 edge=1.-smoothstep(vec2(0.),width,seam);
-        lit-=vec3(.13,.138,.117)*max(edge.x,edge.y)*(1.-smoothstep(.001,.03,fog));
-      }
-    }
-  #endif
-  gl_FragColor=vec4(mix(lit,mist,fog),1.);
-}
-`;
-export function streetsMaterial(light:Light,at:{x:number;z:number},mask:T.DataTexture) {
+export const soft=(on:boolean):Record<string,number>=>on?{SOFT:1}:{};
+export const mirrorRig=()=>({mirror:{value:null as T.Texture|null},mirrorMat:{value:new T.Matrix4()},mirrorOn:{value:0}});
+export type Mirrored=ReturnType<typeof mirrorRig>;
+export function streetsMaterial(light:Light&Mirrored,at:{x:number;z:number},mask:T.DataTexture,fine=true) {
   return new T.ShaderMaterial({uniforms:{...light,corner:{value:new T.Vector2(at.x,at.z)},groundShade:{value:mask}},
-    defines:{DISTRICT:1},side:T.DoubleSide,vertexShader:vertex,fragmentShader:fragment});
+    defines:{DISTRICT:1,...soft(fine)},side:T.DoubleSide,vertexShader:vertex,fragmentShader:fragment});
 }
-export function paintMaterial(light:Light) {
-  return new T.ShaderMaterial({uniforms:light,side:T.DoubleSide,vertexShader:vertex,fragmentShader:fragment});
+export function paintMaterial(light:Light,defines:Record<string,number|string>={},fine=true) {
+  return new T.ShaderMaterial({uniforms:light,side:T.DoubleSide,defines:{...soft(fine),...defines},vertexShader:vertex,fragmentShader:fragment});
+}
+export function castMaterial(light:Light,defines:Record<string,number|string>={}) {
+  return new T.ShaderMaterial({uniforms:light,side:T.DoubleSide,defines,vertexShader:vertex,fragmentShader:depthFragment,
+    colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.4,polygonOffsetUnits:2});
 }
 type Resource={g:T.BufferGeometry;data:ModelData;users:number};
 type Joint={at:T.Vector3;q:T.Quaternion;transform:T.Matrix4;name:string};
@@ -127,20 +39,27 @@ const quat=(array:number[],frame:number,q:T.Quaternion)=>{
 };
 export type PaintKit={body?:string;scarf?:string;skin?:string;hair?:string;coat?:string};
 export class Rig {
-  data:ModelData;node:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;
+  data:ModelData;node:T.Mesh<T.BufferGeometry,T.ShaderMaterial>&{shade?:T.ShaderMaterial};
+  gloss={value:0};flash={value:new T.Vector3()};
   joints:Joint[];byName:Map<string,Joint>;dyes:T.Color[];
   ref:Resource;
   frame=-1;
-  constructor(shared:Resource,light:Light){
+  // A sprung body over wheels that stay on the road.
+  sus={x:0,z:0,y:0,yaw:0,speed:0,rise:0,heave:0,dive:0,lean:0,vh:0,vd:0,vl:0,live:false};
+  clipName="";was=new Float32Array(128);mixed=1;
+  constructor(shared:Resource,light:Light,fine=true){
     this.ref=shared;shared.users++;
     const data=this.data=shared.data;
     this.joints=data.joints.map(j=>({at:new T.Vector3(...j.offset),q:new T.Quaternion(),transform:new T.Matrix4(),name:j.name}));
     this.byName=new Map(this.joints.map(j=>[j.name,j]));
     this.dyes=["#ffffff","#ef4934","#ef332e","#ce7e53","#392632","#34639b"].map(color);
-    const mat=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:vertex,fragmentShader:fragment,defines:{RIG:1},
-      uniforms:{...light,dyes:{value:this.dyes},bones:{value:Array.from({length:32},(_,i)=>this.joints[i]?.transform??this.joints[0].transform)},ratio:{value:1/data.scale}}});
-    this.node=new T.Mesh(shared.g,mat);
-    this.node.frustumCulled=false;
+    const uniforms={...light,dyes:{value:this.dyes},bones:{value:Array.from({length:32},(_,i)=>this.joints[i]?.transform??this.joints[0].transform)},ratio:{value:1/data.scale},
+      gloss:this.gloss,flash:this.flash};
+    const mat=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:vertex,fragmentShader:fragment,defines:{RIG:1,BONES:1,...soft(fine)},uniforms});
+    this.node=new T.Mesh(shared.g,mat) as Rig["node"];
+    this.node.shade=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:vertex,fragmentShader:depthFragment,defines:{BONES:1},uniforms,
+      colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.2,polygonOffsetUnits:2});
+    this.node.layers.enable(MOVING);this.node.layers.enable(MIRROR);
     this.update();
   }
   lastKit: (string|undefined)[]=[];
@@ -162,7 +81,26 @@ export class Rig {
       if(weight>=1)q.copy(a);else q.slerp(a,weight);
     }
   }
-  person(clip:string,seconds:number,speed=0,reduced=false) {
+  settle(p:Pose,dt:number,weight=1,grounded=true){
+    const s=this.sus;
+    if(dt<=0)return;
+    const dx=p.x-s.x,dz=p.z-s.z;
+    const reset=!s.live||dt>.12||dx*dx+dz*dz>16||Math.abs(p.y-s.y)>2;
+    const speed=reset?0:(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))/dt,turn=reset?0:clamp(wrap(p.yaw-s.yaw)/dt,-2.6,2.6);
+    const rise=reset?0:(p.y-s.y)/dt,gain=reset?0:clamp((speed-s.speed)/dt,-15,15);
+    if(reset)s.heave=s.dive=s.lean=s.vh=s.vd=s.vl=0;
+    s.x=p.x;s.y=p.y;s.z=p.z;s.yaw=p.yaw;s.speed=speed;s.live=true;
+    const h=Math.min(dt,.034),pull=112/weight,damp=9.4/Math.sqrt(weight);
+    s.vd+=(pull*(gain*.0041*weight-s.dive)-damp*s.vd)*h;s.dive=clamp(s.dive+s.vd*h,-.09,.09);
+    s.vl+=(pull*(clamp(speed*turn,-17,17)*.0042*weight-s.lean)-damp*s.vl)*h;s.lean=clamp(s.lean+s.vl*h,-.12,.12);
+    s.vh+=(-pull*1.5*s.heave-damp*1.1*s.vh)*h-(grounded?clamp(rise-s.rise,-3,3)*.55:0);s.heave=clamp(s.heave+s.vh*h,-.11,.11);
+    s.rise=rise;
+  }
+  person(clip:string,seconds:number,speed=0,reduced=false,beat=0,pose?:()=>void) {
+    if(clip!==this.clipName){
+      if(this.clipName&&beat&&!reduced){this.joints.forEach((j,i)=>j.q.toArray(this.was,i*4));this.mixed=0}
+      this.clipName=clip;
+    }
     this.clip("idle",reduced?0:seconds);
     if(clip!=="idle"){
       this.clip(clip,seconds,clip==="walk"?clamp(speed*.85,.15,1):1);
@@ -172,14 +110,35 @@ export class Rig {
       this.rotate("Scarf",-.84);this.rotate("Hem",-.25);
       if(clip==="idle")this.rotate("Chest",0);
     }
+    pose?.();
+    if(this.mixed<1){
+      this.mixed=Math.min(1,this.mixed+beat*7);
+      const t=smooth(this.mixed);
+      this.joints.forEach((j,i)=>{b.copy(j.q);j.q.slerpQuaternions(a.fromArray(this.was,i*4),b,t)});
+    }
     this.update();
   }
+  // Ease a joint toward an angle on top of the current clip.
+  bend(name:string,weight:number,x:number,y=0,z=0){
+    const j=this.byName.get(name);
+    if(j&&weight>0)j.q.slerp(a.setFromEuler(rotate.set(x,y,z)),clamp(weight));
+  }
+  leap(weight:number,rise:number){
+    const up=clamp(rise*.24+.5);
+    this.bend("ThighL",weight,-1.12*up-.24);this.bend("KneeL",weight,.5+up*.92);
+    this.bend("ThighR",weight,.42*up-.4);this.bend("KneeR",weight,.4+up*.46);
+    this.bend("ArmL",weight,-.6-up*.7,0,-.72+up*.3);this.bend("ArmR",weight,.3-up*1.1,0,.82-up*.2);
+    this.bend("ElbowL",weight,-.8);this.bend("ElbowR",weight,-.7);
+    this.bend("Chest",weight,.18-up*.14);
+  }
   drive(travel:number,steer:number,time:number,doors=0) {
+    const {heave,dive,lean}=this.sus;
     for(const j of this.joints){
       if(j.name.startsWith("Wheel")){
         const v=this.data.joints[this.joints.indexOf(j)].offset;
         const angle=travel/Math.max(.064,v[1]);
         j.q.setFromEuler(rotate.set(angle,j.name.includes("Front")?steer:0,0,"YXZ"));
+        j.at.y=v[1]-heave-v[2]*dive-v[0]*lean;
       }
       if(j.name.startsWith("Door")){
         if(this.data.name==="bellows"||this.data.name==="tram"){
@@ -203,13 +162,16 @@ export class Rig {
     const local=new T.Vector3().setFromMatrixPosition(this.byName.get(name)?.transform??this.joints[0].transform);
     return this.node.localToWorld(local);
   }
+  // Volume-preserving squash and stretch around the feet.
+  stretch(k=1){this.node.scale.set(1/Math.sqrt(k),k,1/Math.sqrt(k))}
   put(p:Pose,extra=0,pitch=0,roll=0) {
-    this.node.position.set(p.x,p.y+extra,p.z);
-    this.node.rotation.set(-pitch,p.yaw,roll,"YXZ");
+    const {heave,dive,lean}=this.sus;
+    this.node.position.set(p.x,p.y+extra+heave,p.z);
+    this.node.rotation.set(-pitch-dive,p.yaw,roll+lean,"YXZ");
     this.node.visible=true;
   }
   dispose(){
-    this.node.removeFromParent();this.node.material.dispose();this.ref.users--;
+    this.node.removeFromParent();this.node.material.dispose();this.node.shade?.dispose();this.ref.users--;
   }
 }
 export class Workshop {
@@ -224,6 +186,7 @@ export class Workshop {
     this.start=performance.now();
     for(const rig of this.active.values())rig.node.visible=false;
   }
+  *casters(){for(const rig of this.active.values())if(rig.node.visible)yield rig.node}
   borrow(key:string,id:string,parent:T.Object3D,kit?:PaintKit) {
     const old=this.active.get(id);
     if(old&&old.data.name+(old.data.lod?"-mid":"")===key) {
@@ -249,9 +212,11 @@ export class Workshop {
       data.joints.forEach((j,i)=>joint.fill(i,j.first,j.first+j.count));
       g.setAttribute("joint",new T.BufferAttribute(joint,1));
       g.setAttribute("dye",new T.BufferAttribute(data.dye,1));
+      // Vertices are fixed-point. Leave room for a swinging limb or door.
+      const ball=g.boundingSphere!;ball.center.divideScalar(data.scale);ball.radius=ball.radius/data.scale*1.35+.4;
       shared={g,data,users:0};this.shared.set(key,shared);
     }
-    const rig=new Rig(shared,this.light);
+    const rig=new Rig(shared,this.light,!this.stream.small);
     if(kit)rig.set(kit);
     this.active.set(id,rig);this.touched.set(id,this.start);
     parent.add(rig.node);

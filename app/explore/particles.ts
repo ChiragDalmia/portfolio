@@ -1,0 +1,100 @@
+import * as T from "three";
+import { finish } from "./cinema";
+
+// One pooled, instanced draw for every puff, spark, drop and leaf in a scene.
+export type Puff={x:number;y:number;z:number;vx?:number;vy?:number;vz?:number;life?:number;size?:number;grow?:number;
+  color?:string;alpha?:number;gravity?:number;drag?:number;shape?:0|1|2;glow?:number;spin?:number;floor?:number};
+const paint=new T.Color();
+const palette=new Map<string,[number,number,number]>();
+const rgb=(hex:string)=>{
+  let c=palette.get(hex);
+  if(!c){paint.set(hex);c=[paint.r,paint.g,paint.b];palette.set(hex,c)}
+  return c;
+};
+export type Air={key:{value:T.Vector3};skyTop:{value:T.Vector3};direct:{value:number}}&Record<"exposure"|"shadeTint"|"lightTint",T.IUniform>;
+export class Particles {
+  max:number;n=0;next=0;
+  state:Float32Array;// x y z vx vy vz age life size grow gravity drag alpha spin floor
+  at:T.InstancedBufferAttribute;look:T.InstancedBufferAttribute;tint:T.InstancedBufferAttribute;
+  mesh:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;
+  base:Float32Array;kind:Float32Array;
+  constructor(scene:T.Scene,light:Air,max=420){
+    this.max=max;this.state=new Float32Array(max*15);this.base=new Float32Array(max*4);this.kind=new Float32Array(max);
+    const g=new T.InstancedBufferGeometry();
+    g.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
+    const dynamic=(size:number)=>{const a=new T.InstancedBufferAttribute(new Float32Array(max*size),size);a.setUsage(T.DynamicDrawUsage);return a};
+    this.at=dynamic(4);this.look=dynamic(4);this.tint=dynamic(4);
+    g.setAttribute("spot",this.at);g.setAttribute("look",this.look);g.setAttribute("tint",this.tint);
+    const {key,skyTop,direct,exposure,shadeTint,lightTint}=light;
+    this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,
+      uniforms:{key,skyTop,direct,exposure,shadeTint,lightTint},
+      vertexShader:`
+        attribute vec4 spot;attribute vec4 look;attribute vec4 tint;
+        varying vec2 uv0;varying vec4 ink;varying vec2 kind;varying float soft;
+        void main(){
+          uv0=position.xy;ink=tint;kind=look.xy;
+          vec4 eye=viewMatrix*vec4(spot.xyz,1.);
+          float c=cos(look.z),s=sin(look.z);
+          vec2 p=vec2(position.x*c-position.y*s,position.x*s+position.y*c);
+          if(look.x>1.5)p.x*=.55+.45*sin(look.z*2.3);
+          eye.xy+=p*spot.w;
+          gl_Position=projectionMatrix*eye;
+          ink.a*=smoothstep(.35,1.4,-eye.z);
+          // Smoke thins out where it meets the ground instead of being cut.
+          float up=spot.y+(p.x*viewMatrix[1][0]+p.y*viewMatrix[1][1])*spot.w-look.w;
+          soft=look.x<.5?up/(spot.w*.9+.02):1.;
+        }`,
+      fragmentShader:`
+        varying vec2 uv0;varying vec4 ink;varying vec2 kind;varying float soft;
+        uniform vec3 key;uniform vec3 skyTop;uniform float direct;
+        ${finish}
+        void main(){
+          float d=length(uv0),a=ink.a*smoothstep(0.,1.,soft);
+          if(kind.x<.5)a*=smoothstep(1.,.15,d);
+          else if(kind.x<1.5)a*=smoothstep(1.,.72,d);
+          else a*=step(abs(uv0.y),.6);
+          if(a<.004)discard;
+          float form=.72+.28*clamp(uv0.y*.8+.4,0.,1.);
+          vec3 c=ink.rgb*((key*.72+skyTop)*form*(1.-min(1.,kind.y))+kind.y*3.4);
+          gl_FragColor=vec4(direct>.5?finish(c):c,a);
+        }`}));
+    this.mesh.frustumCulled=false;this.mesh.renderOrder=5;g.instanceCount=0;scene.add(this.mesh);
+  }
+  add(p:Puff){
+    const i=this.n<this.max?this.n++:this.next++%this.max;
+    const s=this.state,j=i*15;
+    s[j]=p.x;s[j+1]=p.y;s[j+2]=p.z;s[j+3]=p.vx??0;s[j+4]=p.vy??0;s[j+5]=p.vz??0;
+    s[j+6]=0;s[j+7]=p.life??.7;s[j+8]=p.size??.12;s[j+9]=p.grow??0;s[j+10]=p.gravity??0;s[j+11]=p.drag??1.5;s[j+12]=p.alpha??.6;s[j+13]=p.spin??0;s[j+14]=p.floor??-1e4;
+    const [r,g,b]=rgb(p.color??"#e8d8bd");
+    this.base[i*4]=r;this.base[i*4+1]=g;this.base[i*4+2]=b;this.base[i*4+3]=p.glow??0;this.kind[i]=p.shape??0;
+  }
+  burst(count:number,make:(i:number,rand:()=>number)=>Puff){for(let i=0;i<count;i++)this.add(make(i,Math.random))}
+  step(dt:number){
+    const s=this.state,at=this.at.array as Float32Array,look=this.look.array as Float32Array,tint=this.tint.array as Float32Array;
+    for(let i=0;i<this.n;){
+      const j=i*15;
+      s[j+6]+=dt;
+      if(s[j+6]>=s[j+7]){
+        const last=--this.n;
+        if(last!==i){
+          s.copyWithin(j,last*15,last*15+15);this.base.copyWithin(i*4,last*4,last*4+4);this.kind[i]=this.kind[last];
+        }
+        continue;
+      }
+      const f=Math.exp(-s[j+11]*dt);
+      s[j+3]*=f;s[j+4]=s[j+4]*f-s[j+10]*dt;s[j+5]*=f;
+      s[j]+=s[j+3]*dt;s[j+1]+=s[j+4]*dt;s[j+2]+=s[j+5]*dt;
+      if(s[j+1]<s[j+14]){s[j+1]=s[j+14];s[j+4]*=-.32;s[j+3]*=.6;s[j+5]*=.6}
+      const u=s[j+6]/s[j+7],k=i*4;
+      at[k]=s[j];at[k+1]=s[j+1];at[k+2]=s[j+2];at[k+3]=s[j+8]+s[j+9]*Math.sqrt(u);
+      look[k]=this.kind[i];look[k+1]=this.base[k+3];look[k+2]=i*2.4+s[j+13]*s[j+6];look[k+3]=s[j+14];
+      tint[k]=this.base[k];tint[k+1]=this.base[k+1];tint[k+2]=this.base[k+2];
+      tint[k+3]=s[j+12]*Math.min(1,u*9)*(1-u)*(1+u*.6);
+      i++;
+    }
+    this.mesh.geometry.instanceCount=this.n;this.mesh.visible=this.n>0;
+    if(this.n)for(const a of [this.at,this.look,this.tint]){a.clearUpdateRanges();a.addUpdateRange(0,this.n*4);a.needsUpdate=true}
+  }
+  clear(){this.n=0;this.mesh.geometry.instanceCount=0}
+  dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose()}
+}

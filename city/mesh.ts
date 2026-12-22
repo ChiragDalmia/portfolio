@@ -31,6 +31,16 @@ export class Mesh {
     }
     for(let n=1;n<points.length-1;n++)this.indices.push(i,i+n,i+n+1);
   }
+  // A shop window. Its colour bytes carry position and width in metres, and
+  // the shader builds the room behind the glass.
+  window(a:XYZ,b:XYZ,c:XYZ,d:XYZ,width:number,theme=0){
+    const i=this.positions.length/3,size=clamp(Math.round(width*16),1,255);
+    for(const [[x,y,z],u,v] of [[a,0,0],[b,255,0],[c,255,255],[d,0,255]] as [XYZ,number,number][]){
+      this.positions.push((x-this.origin.x)*this.scale,y*this.scale,(z-this.origin.z)*this.scale);
+      this.colors.push(u,v,size,36+theme);
+    }
+    this.indices.push(i,i+1,i+2,i,i+2,i+3);
+  }
   quad(a:XYZ,b:XYZ,c:XYZ,d:XYZ,color:Paint,k=1,glow=0){this.face([a,b,c,d],color,k,glow)}
   // yaw in radians, +Z is the front. A closed underside is only useful
   // where the player can actually look up from below the object.

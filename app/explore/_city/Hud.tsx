@@ -1,5 +1,5 @@
 import { nextStation } from "../../../city/transit";
-import {verbs} from "../../../city/jobs";
+import {deed,pressable} from "../../../city/jobs";
 import type { PointerEvent as Pointer } from "react";
 import { fleet } from "../../../city/atlas";
 import { night } from "../../../city/sim";
@@ -13,7 +13,7 @@ import MapCanvas,{metres} from "./Map";
 function Key({r,action}:{r:Runtime;action:Action}){
   const key=r.setting.keys[action].replace(/^(Key|Digit)/,"").replace(/(Left|Right)$/,"");
   if(r.input.using==="touch")return null;
-  const pad:Partial<Record<Action,string>>={act:"X",phone:"↑",map:"View",pause:"☰",next:"RB",hop:"A",photo:"→",run:"LS"};
+  const pad:Partial<Record<Action,string>>={act:"X",phone:"↑",map:"View",pause:"☰",next:"RB",hop:"A",photo:"→",run:"LS",lift:"LB"};
   return <kbd aria-hidden>{r.input.using==="pad"?pad[action]??key:key}</kbd>;
 }
 function Touch({r}:{r:Runtime}){
@@ -49,9 +49,9 @@ export default function Hud({r}:{r:Runtime}){
   const auto=car&&(car.family==="street"||car.family==="utility");
   const help=r.input.using!=="touch"&&sim.elapsed<28&&!car&&!ride;
   const status=r.store.state==="visit"?"This visit only":r.store.state==="locked"||r.store.state==="conflict"?"Read-only":null;
-  const j=r.task,offer=sim.encounters.invitation;
+  const j=r.task,offer=sim.encounters.invitation?.id===prompt?.p.id?undefined:sim.encounters.invitation;
   const wheel=sim.wheel;
-  const action=wheel?(j?.near&&j.step.verb==="photo"?"Photograph skyline":"Skip to platform"):ride?ride.service.line.id==="festival-510"?"Return to 510 Quay":"Skip to "+ride.to.label:j?.near?verbs[j.step.verb]+" "+j.target.label:car?"Exit "+car.name:sim.seat?"Stand up":prompt?prompt.verb+" "+prompt.subject:"";
+  const action=wheel?(j?.near&&j.step.verb==="photo"?"Photograph skyline":"Skip to platform"):ride?ride.service.line.id==="festival-510"?"Return to 510 Quay":"Skip to "+ride.to.label:pressable(j,sim.at.ride)?deed(j):car?"Exit "+car.name:sim.seat?"Stand up":prompt?prompt.verb+" "+prompt.subject:"";
   const focus=ride?"Next stop":car?"Driving":task?"Tracked job":sim.complete?"Explore":"The 5:10 run";
   const route=task?r.atlas.places.find(t=>t.id===task.id)?.steps?.[task.stage]?.text:undefined;
   const next=ride?nextStation(ride):undefined;
@@ -87,6 +87,9 @@ export default function Hud({r}:{r:Runtime}){
         {status&&!r.editor&&<button className="p-status" onClick={()=>r.open("settings")}>{status}</button>}
       </div>
       <div className="p-tools">
+        <button className="p-sound" aria-label={r.sound?"Turn sound off":"Turn sound on"} data-hint={!r.sound&&sim.elapsed<26&&!car} onClick={()=>void r.toggleSound()}>
+          <Icon name={r.sound?"sound":"mute"}/><span aria-hidden>Sound</span>
+        </button>
         <button aria-label="Open phone" onClick={()=>r.open("phone")}><Icon name="phone"/><Key action="phone" r={r}/></button>
         <button aria-label="Take a photo" onClick={()=>r.open("photo")}><Icon name="photo"/><Key action="photo" r={r}/></button>
         <button aria-label="Pause" onClick={()=>r.pause()}><Icon name="pause"/><Key action="pause" r={r}/></button>
@@ -103,20 +106,22 @@ export default function Hud({r}:{r:Runtime}){
         </button>
         {!wheel&&s.directions&&dest&&r.nextTurn&&<div className="p-turn" aria-live="off"><Icon name={r.nextTurn.turn==="Left"?"back":r.nextTurn.turn==="Right"?"next": "pin"} size={15}/>{r.nextTurn.turn} · {metres(r.nextTurn.metres)}</div>}
       </div>}
-      {car&&<div className="p-speed"><strong>{Math.round(Math.abs(sim.at.speed*3.6))}</strong> km/h <b>{sim.at.speed<-.1?"R":sim.at.speed<.1?"P":"D"}</b>{["air","water"].includes(car.family)&&<span>{Math.round((180-sim.at.yaw*180/Math.PI+360)%360)}°</span>}{sim.at.flying&&<span>{Math.round(sim.at.y)} m · {sim.at.speed>=24?"Slow to land":"Descend over water"}</span>}</div>}
+      {car&&<div className="p-speed"><strong>{Math.round(Math.abs(sim.at.speed*3.6))}</strong> km/h <b>{sim.at.speed<-.1?"R":sim.at.speed<.1?"P":"D"}</b>{["air","water"].includes(car.family)&&<span>{Math.round((180-sim.at.yaw*180/Math.PI+360)%360)}°</span>}{car.family==="air"&&!sim.at.flying&&<span className="p-lift">{sim.at.speed<15?"Lift off above 54":<><Key r={r} action="lift"/> Hold to lift off</>}</span>}{sim.at.flying&&<span>{Math.round(sim.at.y)} m · {sim.at.speed>=24?"Slow to land":"Descend over water"}</span>}</div>}
+      <div className="p-notice">
+        {!r.toast&&r.caption&&s.captions&&<div className="p-toast" role="status">♪ {r.caption}</div>}
+        {r.toast&&<div className="p-toast" role="status" key={r.toast}>{r.toast}</div>}
+      </div>
       <div className="p-command">
         {offer&&!r.toast&&<div className="p-context">
           <button className="p-secondary" onClick={()=>r.acceptInvitation(offer.id)}>Talk to {offer.label}</button>
           <button className="p-secondary" onClick={()=>{sim.encounters.defer(sim,offer);r.notify()}}>Later</button>
         </div>}
-        {sim.traffic.trackBlock&&<button className="p-secondary" onClick={()=>sim.returnVehicle()}>Clear tracks · Return vehicle</button>}
+        {sim.traffic.trackBlock&&sim.at.ride!=="tram"&&<button className="p-secondary" onClick={()=>sim.returnVehicle()}>Clear tracks · Return vehicle</button>}
         {sim.at.ride==="plough"&&<button className="p-secondary" onClick={()=>r.command("special")}>{sim.blade?"Raise":"Lower"} blade <Key r={r} action="special"/></button>}
         {car&&sim.platform&&<button className="p-secondary" onClick={()=>r.command("special")}>{sim.doors?"Close doors":"Open doors"} · {sim.platform.label} <Key r={r} action="special"/></button>}
-        {!r.toast&&r.caption&&s.captions&&<div className="p-toast" role="status">♪ {r.caption}</div>}
-        {r.toast&&<div className="p-toast" role="status">{r.toast}</div>}
         <div className="p-context">
-          {action&&<button className="p-primary" onClick={()=>r.action()}><Key r={r} action="act"/>{action}</button>}
-          {car&&j?.near&&<button className="p-secondary" onClick={()=>r.command("next")}>Exit <Key r={r} action="next"/></button>}
+          {action&&<button className="p-primary" data-quiet={!!car&&!pressable(j,sim.at.ride)} onClick={()=>r.action()}><Key r={r} action="act"/>{action}</button>}
+          {car&&pressable(j,sim.at.ride)&&<button className="p-secondary" onClick={()=>r.command("next")}>Exit <Key r={r} action="next"/></button>}
           {wheel&&<button className="p-secondary" onClick={()=>r.advanceWheel()}>Advance</button>}
           {(ride||wheel)&&<button className="p-secondary" onClick={()=>r.command("special")}>View</button>}
           {!wheel&&!car&&!ride&&sim.candidates.length>1&&<button className="p-secondary" aria-label="Next nearby action" onClick={()=>r.command("next")}><Icon name="cycle" size={20}/><Key r={r} action="next"/></button>}

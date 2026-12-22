@@ -5,7 +5,7 @@ export const tick = 1 / 120;
 export const raceLaps = 2;
 export const filmRate = 15;
 export type Controls = {
-  gas: boolean; brake: boolean; left: boolean; right: boolean; boost: boolean; touch?: boolean;
+  gas: boolean | number; brake: boolean | number; left: boolean | number; right: boolean | number; boost: boolean; touch?: boolean;
 };
 export const idle: Controls = { gas: false, brake: false, left: false, right: false, boost: false };
 
@@ -90,7 +90,7 @@ function drive(r: Race, input: Controls, p: Car) {
   const release = !turn || turn * p.wheel < 0;
   p.wheel = approach(p.wheel, turn, release ? 9.5 : input.touch ? 4.3 : 5.7);
   p.brake = approach(p.brake, Number(input.brake), input.brake ? (input.touch ? 4.4 : 5.6) : 8);
-  p.throttle = approach(p.throttle, input.brake ? 0 : Number(input.gas || input.boost), input.touch ? 6 : 8);
+  p.throttle = approach(p.throttle, input.brake ? 0 : Math.max(Number(input.gas),Number(input.boost)), input.touch ? 6 : 8);
   const off = Math.abs(p.x) > 7.5;
   r.drafting = !r.qualifying && towFactor(p.speed)>0 && !off && r.cars.some(c =>
     !c.finish && c.s > p.s + 4.8 && c.s < p.s + 32 && Math.abs(c.x - p.x) < 2.2

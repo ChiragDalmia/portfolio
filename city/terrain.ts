@@ -10,6 +10,20 @@ export function shore(x:number,z:number) {
   const oval=(cx:number,cz:number,w:number,d:number)=>(1-Math.hypot((x-cx)/w,(z-cz)/d))*Math.min(w,d);
   return Math.max(mainland,oval(-732,457,210,79),oval(-886,516,71,25),oval(-600,512,56,38),oval(-384,620,70,38),oval(119,644,58,33));
 }
+export function publicSquare(x:number,z:number) {
+  return (Math.abs(x+12)<99 && z>200&&z<329) || (x>54&&x<217&&z>103&&z<218) ||
+    (x>72&&x<254 && z>270&&z<349) || (x>535&&x<889&&z>195&&z<291) ||
+    (x> -866 && x< -587 && z>85&&z<185) || (x>41&&x<289 && z< -323&&z> -447);
+}
+const minerals=["#efd2ab","#edcda8","#f1d5ac","#e8c9a2"];
+export function soil(x:number,z:number,h:number,n:number) {
+  if(h<1.05 || shore(x,z)<9)return "#f2cc84";
+  if(z< -370&&x<0)return ["#e1efff","#deebfa","#e2edff","#e6f2ff"][n];
+  if(publicSquare(x,z))return minerals[n];
+  if(z< -172&&x< -318)return ["#84aa67","#80a466","#88a85c","#90ac68"][n];
+  if(x>=-388&&x<443&&z>=-252&&z<376)return ["#abca8a","#b3cd8a","#acc887","#a8c688"][n];
+  return ["#84c180","#8ac685","#8ac487","#7bbe80"][n];
+}
 export function baseGround(x:number,z:number) {
   const d=shore(x,z);
   const sea=clamp(d*.23,-4,1.1);

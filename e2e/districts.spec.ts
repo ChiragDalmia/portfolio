@@ -3,7 +3,7 @@ import {test,expect} from "./driver";
 test("the 510 and sail must both fit the postcard on screen",async({city,page})=>{
   await city.enter();await city.click("Open phone");await city.click("Messages");await city.click(/Two in frame/);
   await city.click("Tour by name");await city.click("Go to Lake and line");
-  await city.click("Check in Lake and line");await city.click("Photograph Lake and line");
+  await city.click("Check in at Lake and line");await city.click("Photograph Lake and line");
   await city.click("Face south");
   const slider=page.getByRole("slider",{name:"Zoom"});
   await slider.press("End");await city.click("Use for Two in frame");

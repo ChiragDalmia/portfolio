@@ -4,8 +4,8 @@
   "prefab": "brass",
   "id": "isles-stop",
   "name": "Island stub",
-  "x": -710,
-  "z": 494,
+  "x": -710.5,
+  "z": 526,
   "tags": [
     "stop"
   ],

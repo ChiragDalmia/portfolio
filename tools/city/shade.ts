@@ -1,13 +1,13 @@
 import { cell,corner,offset,rad,clamp,type Point,type Solid } from "../../city/spatial.ts";
 import type { Place } from "../../city/atlas.ts";
 
-// A ground-only, quarter-metre mask. The first channel records
-// graphic shade and contact occlusion. An optional second channel encodes pools of
+// A ground-only, quarter-metre mask. The first channel records contact
+// occlusion. The sun's own shadows move with the clock and are drawn live. An optional second channel encodes pools of
 // lamplight. Rasterizing in world coordinates gives adjacent tiles the same
-// texel origins. No shadow pass, scene traversal or runtime drawing is needed.
+// texel origins.
 const rate=4,side=cell*rate;
 type Tree=number[];
-export function bakeShade(id:number,bounds:Solid[],plants:Tree[],props:Place[]){
+export function bakeShade(id:number,bounds:Solid[],plants:Tree[],props:Place[],lamps:number[][]=[]){
   const shadows=new Uint8Array(side*side),origin=corner(id);
   let pixels=shadows,pools:Uint8Array<ArrayBuffer>|undefined;
   const east=origin.x+cell,south=origin.z+cell;
@@ -41,48 +41,34 @@ export function bakeShade(id:number,bounds:Solid[],plants:Tree[],props:Place[]){
       span(j,x-w,x+w,v);
     }
   };
-  const cast=(x:number,z:number,w:number,d:number,yaw:number,h:number,strength=76)=>{
+  const cast=(x:number,z:number,w:number,d:number,yaw:number,deep=150)=>{
     const c={x,z};
     const box=(e:number)=>[[-1,-1],[-1,1],[1,1],[1,-1]].map(([a,b])=>offset(c,yaw,a*(w/2+e),b*(d/2+e)));
-    const high=box(0),low=high.map(({x,z})=>({x:x-h*.72,z:z-h*.54}));
-    // Footprints and the swept silhouette of each visible roof edge.
-    mask(low,strength);
-    for(let k=0;k<4;k++){
-      const next=(k+1)%4;mask([high[k],high[next],low[next],low[k]],strength);
-    }
-    mask(box(.45),45);mask(box(.21),118);
+    for(const [e,v] of [[1.9,.14],[1.45,.25],[1.05,.38],[.7,.54],[.4,.74],[.17,1]])mask(box(e*Math.min(1,.3+Math.max(w,d)*.08)),v*deep);
   };
+  function pool(x:number,z:number){
+    pixels=pools??=new Uint8Array(side*side);
+    for(let n=16;n>=1;n--)oval(x,z,n*.5,n*.5,255*(1-n/17)**1.7);
+    pixels=shadows;
+  }
   for(const b of bounds){
-    const height=Math.min(23,b.h);
-    if(!range(b,(b.w+b.d)*.5+height+1)||Math.max(b.w,b.d)<1)continue;
-    cast(b.x,b.z,b.w,b.d,b.yaw,height);
+    if(!range(b,(b.w+b.d)*.5+3)||Math.max(b.w,b.d)<.2)continue;
+    cast(b.x,b.z,b.w,b.d,b.yaw);
   }
   for(const [x,,z,size,k] of plants) {
     if(!range({x,z},13)||k===3)continue;
-    oval(x,z,.85*size,.63*size,112);
-    mask([{x:x-.19,z:z+.17},{x:x+.18,z:z-.17},{x:x-3.6*size+.2,z:z-2.9*size-.17},{x:x-3.6*size-.2,z:z-2.9*size+.18}],88);
-    const s=k===2?size*.7:size;
-    for(const [dx,dz,r] of [[0,0,2.02],[-1.67,.4,1.34],[1.05,-1.12,1.35],[-.5,-1.7,1.18]]){
-      oval(x+size*(dx-3.4),z+size*(dz-2.57),r*s*1.05,r*s*.95,74);
-    }
+    for(const [r,v] of [[2.6,18],[2,32],[1.3,52],[.75,92],[.45,135]])oval(x,z,r*size,r*size,v);
   }
   for(const p of props) {
     if(!range(p,10))continue;
     const k=p.prefab;
-    if(k==="post"||k==="switch"||k==="flag"){
-      const h=k==="switch"?2.51:5;
-      cast(p.x,p.z,.23,.23,0,h,104);
-      oval(p.x-h*.72,p.z-h*.54,.51,.39,91);
-    }
-    if(k==="post"){
-      pixels=pools??=new Uint8Array(side*side);
-      for(let n=6;n>=1;n--)oval(p.x,p.z,n*.53,n*.52,(7-n)*39);
-      pixels=shadows;
-    }
+    if(k==="post"||k==="switch"||k==="flag")cast(p.x,p.z,.23,.23,0,110);
+    if(k==="post")pool(p.x,p.z);
     if(k==="stop"){
-      const a=(p.yaw??0)*rad,q=offset(p,a,0,-2.5);cast(q.x,q.z,5.29,2.75,a,3.25);
+      const a=(p.yaw??0)*rad,q=offset(p,a,0,-2.5);cast(q.x,q.z,5.29,2.75,a,120);
     }
   }
+  for(const [x,,z] of lamps)if(range({x,z},9))pool(x,z);
   if(!pools)return pixels.some(v=>v)?pixels:new Uint8Array();
   const combined=new Uint8Array(side*side*2);
   for(let i=0;i<pixels.length;i++){combined[i*2]=shadows[i];combined[i*2+1]=pools[i]}

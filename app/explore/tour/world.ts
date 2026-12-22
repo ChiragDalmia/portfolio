@@ -111,6 +111,8 @@ export function createWorld(canvas:HTMLCanvasElement,update:(s:Status)=>void,ran
     if (context) {
       try {
         const factory=(await scenes[chapter]()).default;
+        // A cached scene can arrive before its dialog has a size.
+        while (!view && !disposed && id===ticket) await new Promise(requestAnimationFrame);
         if (disposed || id!==ticket) return;
         const target=scene?.target;
         let frame:HTMLCanvasElement|undefined;

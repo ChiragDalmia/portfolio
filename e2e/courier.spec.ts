@@ -14,7 +14,7 @@ test("a courier can follow the named stops, reload and hand in one original tran
   await city.click(/Ride through the striped/);
   await expect(page.getByText("Carrying Dispatch print")).toBeVisible();
   await city.click(/Go to Courier.s alley/);await city.click(/Pass gate Courier.s alley/);
-  await city.click("Go to Dispatch kiosk");await city.click("Hand over Dispatch kiosk");
+  await city.click("Go to Dispatch kiosk");await city.click("Hand over at Dispatch kiosk");
   if(await city.button(/Go to Punched/).isVisible())await city.click(/Go to Punched/);
   await city.click("Inspect Punched bicycle transfer");
   await expect(page.getByText(/punched into one corner/)).toBeVisible();

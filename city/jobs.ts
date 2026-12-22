@@ -15,6 +15,10 @@ export const verbs:Record<Step["verb"],string>={
   lift:"Take off",tune:"Tune",match:"Match",ring:"Ring bell",trace:"Trace",wave:"Wave",coast:"Coast",
 };
 export type Task={owner:Place;target:Place;step:Step;state:JobState;near:boolean;validVehicle:boolean};
+const spots=["stop","pier","bench","arch","lift"],there=["reach","deliver","brake","park","dock","trick","lift","coast","wave","ring","event","clear"];
+export const deed=({step,target}:Task)=>verbs[step.verb]+(there.includes(step.verb)||["pickup","choose","tune","match","align","trace"].includes(step.verb)&&(target.kind==="building"||spots.includes(target.prefab))?" at ":" ")+target.label;
+// Gates count as the vehicle rolls through them. There is nothing to press.
+export const pressable=(j:Task|undefined,riding:string):j is Task=>!!j?.near&&!(j.step.verb==="drive"&&riding&&!j.state.assisted);
 export function task(sim:Simulation):Task|undefined{
   const state=sim.profile.job;if(!state)return;
   const owner=sim.map.get(state.id),step=owner?.steps?.[state.stage];
@@ -114,6 +118,7 @@ export function finishStep(sim:Simulation,j:Task){
     p.job=undefined;
     sim.events.push({type:"finished",id:owner.id,text:fresh?"first":"replay"});
   }else if(step.feedback)sim.message(step.feedback);
+  sim.feel(next?"collect":"cheer");
   sim.cue("chime");sim.scan();sim.events.push({type:"turn"},{type:"save"});
   return true;
 }

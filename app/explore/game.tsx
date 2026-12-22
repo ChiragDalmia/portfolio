@@ -20,6 +20,11 @@ export function useProgress<T>(key:string,initial:T,valid:(value:T)=>boolean,iso
     });
     return ()=>cancelAnimationFrame(frame);
   },[key,initial,valid,isolated]);
+  useEffect(()=>{
+    let active=true,stop:(()=>void)|undefined;
+    void import("./pad").then(m=>{if(active)stop=m.menus()}).catch(()=>{});
+    return ()=>{active=false;stop?.()};
+  },[]);
   const save=(next:T,rules?:Revision,confirm=false)=>{
     const before=current.current;
     if(!before||!valid(next))return false;

@@ -7,12 +7,20 @@ export function exportFile(name:string,data:Blob) {
   const link=document.createElement("a"),url=URL.createObjectURL(data);
   link.download=name;link.href=url;link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1200);
 }
+const cap=(code:string)=>code.replace(/^(Key|Digit)/,"").replace(/^Shift.*/,"Shift");
+const moves:[string,Action[],string][]=[
+  ["Move and steer",["up","left","down","right"],"Left stick"],["Look around",["orbitL","orbitR"],"Right stick"],
+  ["Run",["run"],"Left stick press"],["Jump or handbrake",["hop"],"A"],["Accelerate, reverse",["up","down"],"Triggers"],
+  ["Use, talk, board",["act"],"X"],["Next action",["next"],"RB"],["Climb, descend in the air",["lift","dive"],"LB, D-pad down"],
+  ["Phone",["phone"],"D-pad up"],["Map",["map"],"View"],["Camera",["photo"],"D-pad right"],["Wave",["wave"],""],
+];
 export function Controls({r}:{r:Runtime}){
   const [error,set]=useState("");
   return <div className="p-stack">
-    <p>Move with WASD or the arrow keys. Drag to turn the camera. Use E at a marked door and Q to change the selected action. F opens the phone. Escape pauses or goes back.</p>
-    <p>On a controller, move and look with the sticks. Press X to interact, A to jump or brake, and D-pad up to open the phone. The triggers accelerate and reverse.</p>
-    <p>On touchscreens drag the left stick to move, drag the street to look and tap the running figure to toggle a sprint. Slide across the pedals to change direction.</p>
+    <table className="p-keys"><thead><tr><th scope="col">Action</th><th scope="col">Keyboard</th><th scope="col">Controller</th></tr></thead>
+      <tbody>{moves.map(([label,keys,pad])=><tr key={label}><th scope="row">{label}</th>
+        <td>{keys.map(k=><kbd key={k}>{cap(r.setting.keys[k])}</kbd>)}{label==="Look around"&&" or drag"}</td><td>{pad}</td></tr>)}</tbody></table>
+    <p>Escape pauses or goes back. On a touchscreen, drag the left stick to move, drag the street to look and tap the running figure to sprint.</p>
     <details><summary>Remap keyboard controls</summary>
       <p>Focus a key, then press the replacement. Escape and browser shortcuts stay available.</p>
       <div className="p-pairs">
@@ -50,16 +58,20 @@ export default function Settings({r}:{r:Runtime}){
       <button onClick={()=>void r.recover()}>Recover</button>
       <button onClick={r.quit}>Exit to guide</button>
     </div>
-    <h3>Display & movement</h3>
+    <h3>Display and comfort</h3>
     <div className="p-pairs"><label>Graphics<select value={s.graphics} onChange={e=>r.edit({graphics:e.target.value as Preferences["graphics"]})}>
       {["Auto","Battery","Balanced","High"].map(v=><option key={v}>{v}</option>)}</select></label>
       <label>Text size · {Math.round(s.text*100)}%<input type="range" min=".85" max="1.5" step=".05" value={s.text} onChange={e=>r.edit({text:+e.target.value})}/></label>
       <label>Stick dead zone<input type="range" min=".05" max=".6" step=".01" value={s.deadzone} onChange={e=>r.edit({deadzone:+e.target.value})}/></label>
     </div>
     {toggles({cap:"Limit to 30 fps",reduced:"Reduce motion",steady:"Steady high camera",lock:"Lock camera",highContrast:"High contrast",
-      patient:"Untimed activities",leftHand:"Left-handed layout",oneHand:"One-hand driving",autoRun:"Always run",toggleRun:"Toggle run",autoBrake:"Brake assist",
-      steering:"Steering assist",captions:"Sound captions",minimap:"Show minimap",north:"Keep north up",directions:"Directions",arrows:"Show destination arrows",
-      invitations:"Nearby invitations",showGuide:"Track the 5:10 run",plain:"Plain HTML screens"})}
+      captions:"Sound captions",plain:"Plain HTML screens"})}
+    <h3>Running and driving</h3>
+    {toggles({autoRun:"Always run",toggleRun:"Toggle run",steering:"Steering assist",autoBrake:"Brake assist",oneHand:"One-hand driving",leftHand:"Left-handed layout",
+      patient:"Untimed activities"})}
+    <h3>Map and guidance</h3>
+    {toggles({showGuide:"Track the 5:10 run",minimap:"Show minimap",north:"Keep north up",directions:"Directions",arrows:"Show destination arrows",
+      invitations:"Nearby invitations"})}
     {r.p.pet&&<label>Walk with my companion<input type="checkbox" checked={r.p.companion} onChange={e=>r.adopt(e.target.checked?r.p.pet:undefined)}/></label>}
     <h3>Local save</h3><p role="status">{notices[store.state]}</p>
     <div className="p-actions">

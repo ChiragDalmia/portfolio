@@ -100,6 +100,26 @@ export function paintShow(canvas:HTMLCanvasElement,photo:HTMLCanvasElement,t:num
   c.restore();
 }
 
+// What the big screens play before anyone has sent a photo.
+export function standby(){
+  const canvas=document.createElement("canvas");canvas.width=960;canvas.height=540;
+  const c=canvas.getContext("2d")!;
+  rect(c,grad(c,0,455,"#0b1a4d","#383477","#eb688e","#ffc456"),0,0,960,540);
+  skyline(c,2.4);scarf(c,9);
+  c.save();c.translate(70,96);c.rotate(-.045);
+  c.font="bold 27px monospace";c.fillStyle=sea;c.fillText("TONIGHT  5:10  PM",6,34);
+  for(const [i,title] of ["PORT 510","FESTIVAL"].entries()){
+    c.font='italic 1000 118px "Arial Black",Arial,sans-serif';
+    c.fillStyle=navy;c.fillText(title,7,152+i*112,620);
+    c.fillStyle=i?gold:paper;c.fillText(title,0,144+i*112,620);
+  }
+  c.restore();
+  rect(c,navy,0,484,960,56);
+  c.textAlign="center";c.font="bold 23px monospace";c.fillStyle=paper;
+  c.fillText("SEND A PHOTO FROM ROOM 510 AND SEE IT UP HERE",480,520,900);
+  return canvas;
+}
+
 export function wheelShow(canvas:HTMLCanvasElement,cards:HTMLCanvasElement[],scarf:string,t:number){
   const c=canvas.getContext("2d")!;
   if(canvas.width!==960||canvas.height!==540){canvas.width=960;canvas.height=540}
