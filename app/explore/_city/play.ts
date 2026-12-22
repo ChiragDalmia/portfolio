@@ -118,11 +118,11 @@ export class Play {
   }
   rumble(strong:number,weak:number,ms:number){if(!this.calm)this.controls.rumble(strong,weak,ms)}
   aim(fn:()=>void){const c=this.scene.chart,was=c.over;fn();if(c.over&&c.over!==was)this.sound?.cue("over")}
-  // The bag on Zip's back holds the map, and so does the whole car once he sits in one. Early taps on Zip are only taps.
+  // The bag on Zip's back holds the map, and so does the car once he sits in one: all of it at a stop, the upper half at speed, clear of a resting thumb. Early taps on Zip are only taps.
   self=(x:number,y:number)=>{
     if(this.roamed<6&&!this.story.index)return false;const {hero:h,riding:c}=this.game,{clientWidth:w,clientHeight:t}=this.canvas,[a,b]=this.scene.where(h.x,h.y+(c?1.1:1.15),h.z);
     if(c&&specs[c.model].kind!=="bike"){
-      const {spots,r,tall}=specs[c.model],l=spots[spots.length-1]+r,all=[-r,r].flatMap(i=>[-l,l].flatMap(k=>[0,tall].map(e=>{const p=offset(c,c.yaw,i,k);return this.scene.where(p.x,c.y+e,p.z)}))),within=(n:number,k:0|1,pad:number)=>n>Math.min(...all.map(p=>p[k]))-pad&&n<Math.max(...all.map(p=>p[k]))+pad;
+      const {spots,r,tall}=specs[c.model],l=spots[spots.length-1]+r,all=[-r,r].flatMap(i=>[-l,l].flatMap(k=>[speed(c)<6?0:tall/2,tall].map(e=>{const p=offset(c,c.yaw,i,k);return this.scene.where(p.x,c.y+e,p.z)}))),within=(n:number,k:0|1,pad:number)=>n>Math.min(...all.map(p=>p[k]))-pad&&n<Math.max(...all.map(p=>p[k]))+pad;
       return within(x,0,16/w)&&within(y,1,16/t);
     }
     return Math.abs(x-a)*w/2<Math.max(26,t*.038)&&Math.abs(y-b)*t/2<Math.max(32,t*.05);
@@ -152,7 +152,7 @@ export class Play {
     for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="parcel"||e.kind==="win"||e.kind==="start")this.saved=0}
     g.events.length=0;this.hints(cmd);this.huts();
     // A pin comes out when you reach it, or when the story moves on.
-    const c=this.scene.chart,job=this.story.index+"."+this.story.step;if(c.pin&&(job!==this.job||Math.hypot(c.pin.x-g.hero.x,c.pin.z-g.hero.z)<(g.riding?13:5))){c.pin=undefined;this.sound?.cue("pin")}this.job=job;
+    const c=this.scene.chart,job=this.story.index+"."+this.story.step;if(c.pin&&(job!==this.job||Math.hypot(c.pin.x-g.hero.x,c.pin.z-g.hero.z)<(g.riding?13:5))){c.pin=undefined;this.sound?.cue("pin")}this.job=job;Object.assign(this.story,{pin:c.pin});
   };
   // Zip mutters the one control you have not found yet, and only when it matters.
   hints(cmd:Command){
