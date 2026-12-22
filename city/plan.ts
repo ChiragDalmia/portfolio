@@ -298,7 +298,7 @@ export function plan(works:Work[]=[]):Plan{
     const x=-380+rng()*560,z=-540+rng()*1040;
     if(x>40||kept(x,z,2,2)||!clear(x,z,5.5))continue;
     const slope=Math.abs(ground(x+3,z)-ground(x-3,z))+Math.abs(ground(x,z+3)-ground(x,z-3)),up=ground(x,z)>4;
-    if(up)put(slope>5?"rock":pick(["tree","bush","tree","cactus","rock"] as PropKind[]),x,z,rng()*6,{size:.8+rng()*.6});
+    if(up){const kind=slope>5?"rock":pick(["tree","bush","tree","cactus","rock"] as PropKind[]);if(put(kind,x,z,rng()*6,{size:.8+rng()*.6})&&kind==="rock"&&!clear(x,z,14))Object.assign(list[list.length-1],{kind:"bush",tint:shrubs[0]})}
     else put(pick(["tree","bush","flower","crate","palm","barrel","bin","cactus"] as PropKind[]),x,z,rng()*6,{gap:.6});
   }
   for(let i=0;i<70;i++){const a=rng()*6.283,r=.35+rng()*.52,x=isle.x+Math.sin(a)*isle.rx*r,z=isle.z+Math.cos(a)*isle.rz*r;if(Math.abs(x-478)>16&&Math.hypot(x-430,z-66)>14)put(rng()<.6?"palm":pick(["bush","rock","cactus"] as PropKind[]),x,z,rng()*6,{size:.8+rng()*.4})}

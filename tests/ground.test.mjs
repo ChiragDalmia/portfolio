@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { along,coast,hill,junctions,nearestAlong,shore } from "../city/land.ts";
-import { plan } from "../city/plan.ts";
+import { plan,props } from "../city/plan.ts";
 import { Game,idle } from "../city/game.ts";
 import { house } from "../city/games.ts";
 import { body,ride } from "../city/ride.ts";
@@ -236,4 +236,8 @@ test("every jump at sea throws a boat, and the lane to the yacht is clear",()=>{
     for(let i=0;i<150;i++){g.step(dt,{...idle,y:1,view:r.yaw});top=Math.max(top,c.y)}assert.ok(top>3.5,`${model} at ${r.x.toFixed()},${r.z.toFixed()} only rises ${top.toFixed(1)} m`);
   }
   const yaw=Math.atan2(170,-269);for(let s=0;s<288;s+=2)for(const u of [-4,0,4]){const x=182+Math.sin(yaw)*s+Math.cos(yaw)*u,z=440+Math.cos(yaw)*s-Math.sin(yaw)*u;assert.ok(!world.hit(x,z,1.4,0,2,.2)&&!made.parked.some(c=>Math.hypot(c.x-x,c.z-z)<7),`${x.toFixed()},${z.toFixed()}`)}
+});
+test("nothing beside the ring road stops a car that runs wide",()=>{
+  const ring=made.tracks.filter(t=>t.way.kind==="loop");assert.ok(ring.length);
+  assert.deepEqual(made.props.filter(p=>props[p.kind][2]>=99&&ring.some(t=>nearestAlong(t,p).d<t.way.width/2+13)).map(p=>`${p.kind} at ${p.x.toFixed()},${p.z.toFixed()}`),[]);
 });

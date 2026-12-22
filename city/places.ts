@@ -511,12 +511,12 @@ function kink(k:Tools,site:Kit){
   jump(1622,true);
   const w=side(1690,-23);mark(1690,18);w.rod([0,9.6,-13],[0,9.9,8],.5,"#fff4e0");w.rod([0,9.9,8],[0,1.2,17],.44,"#fff4e0");for(let i=0;i<7;i++){const z=-12+i*3.4,q=5.4-Math.abs(i-2)*.5;for(const e of [-1,1]){w.rod([0,9.6,z],[e*q,7,z],.34,"#fff4e0");w.rod([e*q,7,z],[e*q,0,z+.3],.3,"#f0e0c4");const p=w.at(e*q,z);k.block("wall",p.x,p.z,.5,.5,w.yaw,0,8).plain=true}}w.bit("ball",0,.2,-17.4,3.4,5.4,0,"#fff4e0",{sides:8});for(const e of [-1,1])w.bit("ball",e*2.3,2.6,-19.6,.8,1.4,0,"#24304a");w.hide(0,-4);
   bill(1748,"END OF ROAD. KIDDING.","#1f6f73","#ffe08a");
-  // Cactus, rock and rubbish everywhere else.
+  // Cactus and rubbish everywhere else, nothing a car running wide cannot knock over.
   for(let at=70,i=0;at<t.length-50;at+=13,i++)for(const e of [-1,1]){
     const near=taken.some(([a,b])=>at>a-3&&at<b+3);if(e<0&&near||e>0&&i%2)continue;
-    const dx=e*(16+(i*7)%5),s=side(at,dx),kind=(["cactus","rock","cactus","tyres","cactus","rock","fence","barrel"] as PropKind[])[(i*3+(e>0?1:0))%8];
+    const dx=e*(16+(i*7)%5),s=side(at,dx),kind=(["cactus","bush","cactus","tyres","cactus","bush","fence","barrel"] as PropKind[])[(i*3+(e>0?1:0))%8];
     const c=s.at(0,0);if(!k.open(c.x,c.z,3)||k.tracks.some(o=>{if(o===t)return false;const r=(o.way.width/2+o.way.walk+4)**2;for(let n=0;n<o.n;n++)if((o.x[n]-c.x)**2+(o.z[n]-c.z)**2<r)return true;return false}))continue;
-    if(kind==="fence")for(let j=0;j<4;j++)s.put("fence",0,j*2.2-3.3,half);else{s.put(kind,0,0,i,{size:1+(i*5)%4*.2});if(kind==="cactus"){s.put("cactus",e*2.4,2.2,i,{size:.7});s.put("rock",e*1.6,-1.6,i,{size:.5})}if(kind==="barrel"||kind==="tyres")s.put(kind,1.1,.9,i)}
+    if(kind==="fence")for(let j=0;j<4;j++)s.put("fence",0,j*2.2-3.3,half);else{s.put(kind,0,0,i,{size:1+(i*5)%4*.2});if(kind==="cactus"){s.put("cactus",e*2.4,2.2,i,{size:.7});s.put("bush",e*1.6,-1.6,i,{size:.6})}if(kind==="barrel"||kind==="tyres")s.put(kind,1.1,.9,i)}
   }
 }
 // Every open square and back lane gets one idea of its own, a clear way through at speed and something to hit on the way.
@@ -576,7 +576,7 @@ export function squares(k:Tools,buildings:Building[]){
   // Behind the hotels: shade, and a ramp towards the long jump.
   const u=site(146,231);u.pad(0,0,30,13,pink,4);u.ramp(6,0,half,5,8,2);for(let i=0;i<4;i++){u.put("parasol",-13+i*4,-4);u.put("lounger",-12+i*4,-4.6)}lay(u,[["flamingo",-14,3],["flamingo",-12.6,4],["palm",-9,5],["cafe",-3,5],["flower",13,5]]);u.cast("retiree",-7,1,2);
   // The quiet corners.
-  lay(site(-342,-438),[["tree",-20,0],["bench",-13,2,Math.PI],["flower",-7,0],["tree",0,1],["cafe",7,0],["bush",12,1],["tree",18,0],["flamingo",24,1]]);lay(site(-368,34),[["tree",-5,-9],["cactus",3,-6],["rock",-3,0],["bench",4,4,-half],["tree",-4,9],["flower",3,11]]);lay(site(-404,410),[["cactus",-8,-26],["rock",4,-18],["cactus",-4,-6,0,1.4],["rock",8,4,0,1.3],["cactus",0,14],["barrel",9,18],["rock",-9,22]]);
+  lay(site(-342,-438),[["tree",-20,0],["bench",-13,2,Math.PI],["flower",-7,0],["tree",0,1],["cafe",7,0],["bush",12,1],["tree",18,0],["flamingo",24,1]]);lay(site(-368,34),[["tree",-5,-9],["cactus",3,-6],["rock",-3,0],["bench",4,4,-half],["tree",-4,9],["flower",3,11]]);lay(site(-404,410),[["cactus",-8,-26],["bush",4,-18],["cactus",-4,-6,0,1.4],["rock",8,4,0,1.3],["cactus",0,14],["barrel",9,18],["rock",-9,22]]);
   lay(site(54,-120),[["bench",3,-16,-half],["flower",-4,-10],["bin",3,-4],["stall",-2,3,half],["bench",3,10,-half],["flower",-4,17]]);site(54,-120).cast("foodie",0,3,0,-half);
   // Back lanes: washing, paddling pools, a hedge to clear, and never more than two seconds of nothing.
   for(const [x,z0,yaw,long,w,n] of lanes){
