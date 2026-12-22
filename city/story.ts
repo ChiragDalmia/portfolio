@@ -47,6 +47,8 @@ export class Story {
     cast("moxie",91.5,-344.5,2.6);cast("skeet",-300,480,0);cast("duke",spots.duke.x,spots.duke.z,spots.duke.yaw,spots.duke.y);
     cast("nana",spots.nana.x,spots.nana.z,spots.nana.yaw);cast("ferro",spots.ferro.x,spots.ferro.z,spots.ferro.yaw);
     if(!this.index)game.put(this.go("first"),96.3,-342.6,.4);
+    // Draw the road map now, while nothing is moving yet.
+    route(game.plan,spots.nana,spots.tower);
     if(this.index>=missions.length)this.finish();
   }
   get mission(){return missions[this.index] as Mission|undefined}
@@ -123,7 +125,7 @@ export class Story {
   lane(){
     const g=this.game,h=g.hero,c=g.riding,to=this.goal,kind=c&&specs[c.model].kind;if(!to||!c||kind==="boat"||kind==="plane"){this.path=[];return undefined}
     if(!this.path.length||g.tick%20===0)this.path=[h,...route(g.plan,h,to)].map(p=>[p.x,p.z]);
-    const me=abreast(this.path,h);return me.d<22?ahead(this.path,me.s+8+speed(c)*.3):undefined;
+    const me=abreast(this.path,h),d=Math.max(me.d,abreast(this.path.length>2?this.path.slice(1):this.path,h).d);return d<25?{...ahead(this.path,me.s+8+speed(c)*.3),d}:undefined;
   }
   // Too far to walk is a reason to find wheels first.
   lift(to:Point){const h=this.game.hero;return h.state==="ride"||near(h,to,40)?to:this.wheels()??to}
@@ -189,7 +191,7 @@ export const missions:Mission[]=[
       const c=s.go("skeet"),h=g.hero,k=s.who("skeet"),d=Math.hypot(c.x-h.x,c.z-h.z),riding=h.state==="ride",me=abreast(chaseLine,h,true),him=abreast(chaseLine,c,true),since=s.time-s.mark;
       let gap=him.s-me.s;gap-=Math.round(gap/me.total)*me.total;if(me.d>30)gap=d;
       const v=Math.hypot(h.vx,h.vz),want=Math.max(3,24+s.count*7-Math.max(0,since)*2.7);s.flag+=riding?dt:0;
-      if(riding&&me.d<26)g.lead=ahead(chaseLine,me.s+12+v*.4,true);
+      if(riding&&me.d<25)g.lead={...ahead(chaseLine,me.s+12+v*.4,true),d:me.d};
       c.goal={...ahead(chaseLine,him.s+9+speed(c)*.42,true),v:riding?clamp(d>75?9:v+(want-gap)*.8,since<2&&s.count?30:13,since<2&&s.count?70:52-s.count*3):d>34?2:11};
       // Look over your shoulder long enough and you end up on somebody's bumper.
       // Lose sight of him and he comes to find you, because what is a getaway with nobody watching?
@@ -209,6 +211,8 @@ export const missions:Mission[]=[
   {id:"gold",hour:18.3,pay:500,steps:[
     {goal:s=>s.lift(s.go("gold")),begin:s=>{s.say("skeet","He's up on Sugar Hill!",.6)},tick:(s,g)=>{
       if(!s.flag&&near(g.hero,s.who("duke"),46)){s.flag=1;s.say("duke","That pier? Parking. By sunrise.")}
+      // The hill keeps throwing you off? Then the car comes down to you.
+      if(!s.count&&s.time>75&&g.hero.y<9&&!near(g.hero,{x:-130,z:-130},55)&&g.flow.unseen(-130,-130,0)){const r=g.world.road(-130,-130)!;s.count=1;g.put(s.go("gold"),r.x,r.z,r.yaw,g.world.floor(r.x,r.z,6));s.say("nana","Valet's bringing it down! Go!")}
       return g.hero.ride==="gold";
     }},
     {...arrive("garage",9,"gold"),begin:(s,g)=>{
@@ -307,7 +311,7 @@ export const missions:Mission[]=[
       if(s.lost){s.lost+=dt;c.goal={x:c.x+9,z:c.z,v:0};for(const o of [c,g.riding])if(o){const k=Math.exp(-5*dt);o.vx*=k;o.vz*=k}return s.lost>1.7?"fail":false}
       // Any way round counts as long as it touches the far side of town.
       const gate=total*.46;if(me.d<26&&me.s>s.far&&(me.s<s.far+200||s.far>=gate||me.s<gate+60))s.far=me.s;
-      if(riding&&me.d<26)g.lead=ahead(line,me.s+10+v*.4);
+      if(riding&&me.d<25)g.lead={...ahead(line,me.s+10+v*.4),d:me.d};
       const run=s.far/total,lead=him.s-s.far,last=run>.84,want=wave(run)-(last?s.tries*5:0);
       if(s.count<1&&run>.44){s.count=1;c.turbo=2;s.say("duke","Rules are for couriers!");for(const k of [0,1]){const p=ahead(line,s.far-46-k*9);s.tail(p.x+(k?3:-3),p.z,h.yaw,k?"coupe":"sedan")}}
       if(want>lead+9&&v>40)c.turbo=Math.max(c.turbo,.3);

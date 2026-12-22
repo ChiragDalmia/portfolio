@@ -5,12 +5,13 @@ import { specs,speed } from "./ride.ts";
 import { angle,clamp,wrap,type Point } from "./spatial.ts";
 import { route } from "./trail.ts";
 
-type Tail={side:number;late:number;ram:number;met:boolean;rest:number;at?:Point;until:number;swap:number;near:number};
+type Tail={side:number;late:number;ram:number;met:boolean;rest:number;at?:Point;until:number;swap:number;near:number;look:number};
+const fresh=(side:number,late:number):Tail=>({side,late,ram:0,met:false,rest:0,until:0,swap:0,near:0,look:0});
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 // Cars that want you. They catch up, draw level, lean on the horn and swerve in one at a time. Shake one off and it is
 // waiting round a corner further along.
 export class Hunt {
-  game:Game;tails=new Map<string,Tail>();crumbs:Point[]=[];way:Point[]=[];time=0;ram=0;word=0;mouth?:Vehicle;rams=0;lives=2;wrecks:{c:Vehicle;t:number}[]=[];was={x:0,z:0};bump=0;
+  game:Game;tails=new Map<string,Tail>();crumbs:Point[]=[];way:Point[]=[];time=0;ram=0;word=0;mouth?:Vehicle;rams=0;lives=2;wrecks:{c:Vehicle;t:number;m?:Tail}[]=[];was={x:0,z:0};bump=0;
   constructor(game:Game){this.game=game}
   // How far along the road ahead, following the job if you are and your nose if you are not.
   along(far:number){
@@ -19,18 +20,19 @@ export class Hunt {
     return this.game.world.road(h.x+h.vx/v*far,h.z+h.vz/v*far);
   }
   free(a:Point,b:Point,y:number){const n=Math.ceil(gap(a,b)/2.4);for(let i=0;i<=n;i++){const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;if(this.game.world.hit(x,z,1.3,this.game.world.floor(x,z,y+1.5),1.5,.75))return false}return true}
+  // One distance a step, so the search never costs a frame.
   ambush(c:Vehicle,m:Tail){
-    const g=this.game,h=g.hero;
-    for(const far of [82,100,118,136,150]){
-      const p=this.along(far);if(!p)continue;const q=this.along(far+6)??p,a=angle(p,q);
+    const g=this.game,h=g.hero,far=[82,100,118,136,150][m.look++%5],p=this.along(far);
+    if(p){
+      const q=this.along(far+6)??p,a=angle(p,q);
       for(const [side,l] of [[1,34],[-1,34],[1,24],[-1,24],[1,46],[-1,46],[0,0]]){
         const t=g.world.road(p.x+Math.cos(a)*side*l,p.z-Math.sin(a)*side*l);if(!t||gap(t,h)<58||side&&gap(t,p)<14||!g.flow.unseen(t.x,t.z,t.yaw)||g.cars.some(o=>o!==c&&gap(o,t)<8))continue;
         const y=g.world.floor(t.x,t.z,t.y+1);if(Math.abs(y-g.world.floor(p.x,p.z,h.y+2))>4||!this.free(t,p,y))continue;
         const yaw=side?angle(t,p):a+Math.PI;if(!g.flow.unseen(t.x,t.z,yaw))continue;
-        g.put(c,t.x,t.z,yaw,y);c.driver="goon";m.at=p;m.near=gap(p,h);m.until=g.time+7;m.late=0;return;
+        g.put(c,t.x,t.z,yaw,y);c.driver="goon";m.at=p;m.near=gap(p,h);m.until=g.time+7;m.late=m.look=0;return;
       }
     }
-    m.late=1.2;
+    if(m.look%5===0)m.late=1.2;
   }
   // Bends a car's speed towards what it wants. Tyres on the road, please.
   push(c:Vehicle,x:number,z:number,k:number,dt:number,yaw=Math.atan2(x,z)){
@@ -51,12 +53,12 @@ export class Hunt {
     }
     if(own)this.was={x:own.vx,z:own.vz};
     // Wreck one and another is on its way, twice a job at most.
-    const w=this.wrecks[0];if(w&&w.c.driver)this.wrecks.shift();else if(w&&lurk&&wheels&&this.lives&&g.time>w.t&&gap(w.c,h)>60&&g.flow.unseen(w.c.x,w.c.z,w.c.yaw)){const m:Tail={side:1,late:0,ram:0,met:false,rest:0,until:0,swap:0,near:0};this.ambush(w.c,m);if(m.at){this.lives--;this.wrecks.shift();this.tails.set(w.c.id,m);cars=[...cars,w.c]}else w.t=g.time+.5}
+    const w=this.wrecks[0];if(w&&w.c.driver)this.wrecks.shift();else if(w&&lurk&&wheels&&this.lives&&g.time>w.t&&gap(w.c,h)>60&&g.flow.unseen(w.c.x,w.c.z,w.c.yaw)){const m=w.m??=fresh(1,0);this.ambush(w.c,m);if(m.at){this.lives--;this.wrecks.shift();this.tails.set(w.c.id,m);cars=[...cars,w.c]}else w.t=g.time+(m.look%5?0:.5)}
     return cars.filter((c,i)=>{
       if(c.id===h.ride)return false;
-      const s=specs[c.model],d=gap(c,h),boat=s.kind==="boat";let m=this.tails.get(c.id);if(!m)this.tails.set(c.id,m={side:i%2?-1:1,late:i%2?0:1.4,ram:0,met:false,rest:0,until:0,swap:0,near:0});
+      const s=specs[c.model],d=gap(c,h),boat=s.kind==="boat";let m=this.tails.get(c.id);if(!m)this.tails.set(c.id,m=fresh(i%2?-1:1,i%2?0:1.4));
       if(c.harm>7||c.sunk&&!boat){c.driver="";c.goal=c.way=undefined;c.left=g.time;c.vy+=6;g.spill(c,60,0,0);g.emit("crash",c,1,c.model);this.tails.delete(c.id);this.wrecks.push({c,t:g.time+4});return false}
-      const w=on?clamp(v+(d>25?14:4),d>45?34:14,Math.max(s.top*pace,v+14,34)):d>30?22:13;
+      const w=on?clamp(v+(d>25?14:9),d>45?34:14,Math.max(s.top*pace,v+14,34)):d>30?22:13;
       if(boat){const k=d<22?0:clamp(d/w,0,1.6);c.goal={x:h.x+h.vx*k+m.side*5,z:h.z+h.vz*k,v:Math.min(w,s.top*pace)};return true}
       if(!wheels||v<7){g.pursue(c,i,w,!on||wheels);return true}
       const f=(c.x-h.x)*fx+(c.z-h.z)*fz,same=c.vx*h.vx+c.vz*h.vz>0,level=Math.abs(c.y-h.y)<4;
@@ -72,7 +74,7 @@ export class Hunt {
         // Level with you, a car's width off, nose just in front of yours. Then the swerve.
         const ramming=g.time<m.ram;let ahead=i<2?3.6:-5.5,lat=ramming?0:g.time<m.rest?5.2:3.9;const spot=()=>({x:h.x+fx*ahead+fz*m.side*lat,z:h.z+fz*ahead-fx*m.side*lat});let p=spot();
         if(!ramming&&(g.world.hit(p.x,p.z,1.1,h.y+.2,1.5,.75)||g.world.hit(p.x+h.vx*.25,p.z+h.vz*.25,1.1,h.y+.2,1.5,.75)||cars.some((o,j)=>j<i&&gap(o,p)<3.2))){if(g.time>m.swap){m.swap=g.time+1;m.side*=-1;p=spot()}else{ahead=-9;lat=0;p=spot()}}
-        const px=p.x-c.x,pz=p.z-c.z,l=Math.hypot(px,pz)||1,k=Math.min(l*(ramming?3.6:2.1),16)/l;c.goal={x:p.x+h.vx*.4,z:p.z+h.vz*.4,v};this.push(c,h.vx+px*k,h.vz+pz*k,same?7:3,dt);
+        const px=p.x-c.x,pz=p.z-c.z,l=Math.hypot(px,pz)||1,k=Math.min(l*(ramming?3.6:2.4),20)/l;c.goal={x:p.x+h.vx*.4,z:p.z+h.vz*.4,v};this.push(c,h.vx+px*k,h.vz+pz*k,same?7:3,dt);
         if(l<4&&!m.met){m.met=true;this.say(c)}
         if(l<3.4&&!ramming&&g.time>this.ram&&i<2){this.ram=g.time+2.2;m.ram=g.time+.9;this.say(c)}
         return true;

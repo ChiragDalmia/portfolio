@@ -26,7 +26,7 @@ export const walk=5.4,run=11;
 export class Game {
   zip:Actor;heavy:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
-  cash=0;parcels=new Set<number>();linger=0;sat=0;target="";cool="";offer="";lead?:Point;view=0;pace=0;
+  cash=0;parcels=new Set<number>();linger=0;sat=0;target="";cool="";offer="";lead?:Point&{d:number};lean=0;view=0;pace=0;
   traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;leapt=false;keen=0;acted=false;held=false;steer=0;shunt=0;eager=false;rise=0;eject=false;mercy=0;asked=0;won=false;small:boolean;jam=0;jx=0;jz=0;
   constructor(plan:Plan,small=false){
     this.plan=plan;this.small=small;this.world=new World(plan);this.crowd=new Crowd(this);
@@ -231,7 +231,7 @@ export class Game {
       const p=this.spare();if(p){const side=c.yaw+Math.PI/2;Object.assign(p,{x:c.x+Math.sin(side)*1.9,z:c.z+Math.cos(side)*1.9,y:c.y,vx:Math.sin(side)*4,vz:Math.cos(side)*4,vy:3,sore:this.time+75});this.fell(p,1.2);this.react(p,"swipe")}
     }
     if(c.price){this.cash-=c.price;c.price=0;this.emit("coin",c);this.crowd.mutter("bought")}
-    this.sat=this.time;c.driver="hero";c.track=c.goal=c.way=undefined;c.left=c.daze=c.harm=c.door=0;this.linger=0;this.target=this.offer="";
+    this.sat=this.time;this.lean=0;c.driver="hero";c.track=c.goal=c.way=undefined;c.left=c.daze=c.harm=c.door=0;this.linger=0;this.target=this.offer="";
     h.state="ride";h.ride=c.id;h.vx=h.vy=h.vz=0;this.emit("door",c,1,c.model);
     const seen=!taken&&!c.keep&&this.actors.find(a=>a.state==="stroll"&&!a.fixed&&Math.hypot(a.x-c.x,a.z-c.z)<9&&this.time>a.hush);if(seen)this.react(seen,"swipe");
   }
@@ -252,6 +252,21 @@ export class Game {
     Object.assign(h,{x,z,y,yaw:c.yaw,vx:c.vx*.86,vz:c.vz*.86,vy:v>7||force?4.4:1,ground:false,roll:0,air:0,peak:c.y});this.leapt=false;
     if(high>7){h.state="chute";h.vy=5;this.emit("chute",h)}else if(v>7||force){h.state="tumble";h.stun=.35;h.safe=1;this.emit("bail",h,clamp(v/50))}else{h.state="foot";this.emit("door",c,.6,c.model)}
   }
+  // The help a driver never notices.
+  assist(dt:number,c:Vehicle,drive:Drive,input:Command){
+    const side=Math.abs(input.x)>.5?Math.sign(input.x):0,to=this.lead,v=speed(c);this.lean=side&&side===Math.sign(this.lean)?this.lean+side*dt:side*dt;if(!to||drive.go<=0)return;
+    if(v>9&&shore(c.x+c.vx*.8,c.z+c.vz*.8)<3&&shore(c.x,c.z)>0){
+      // Close to the water it lines you up with the shore and no further. Hold the wheel over and it lets you in.
+      const nx=shore(c.x+2,c.z)-shore(c.x-2,c.z),nz=shore(c.x,c.z+2)-shore(c.x,c.z-2),fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),k=fx*nz-fz*nx<0?-1:1,par=wrap(Math.atan2(nz*k,-nx*k)-c.yaw),meant=Math.abs(this.lean)>.45&&drive.steer*par<0;
+      if(fx*nx+fz*nz<0&&Math.abs(par)<1&&!meant){const help=clamp(par*3,-1,1);if(drive.steer*par<=0||Math.abs(drive.steer)<Math.abs(help))drive.steer=help;return}
+      if(meant)return;
+    }
+    const off=wrap(angle(c,to)-c.yaw),wide=Math.abs(off);
+    // Hands off the bars, the bike still follows the line it was shown. Out on the sand it leaves you alone.
+    if(Math.abs(input.x)<.08){if((to.d<11||shore(c.x,c.z)>25)&&wide<.9){drive.steer=clamp(off*2.6,-.7,.7);if(!input.sprint&&wide>.34&&v>20)drive.go=0}}
+    // Turning onto the road, the wheel goes light as the nose comes round, so nobody swings past it.
+    else if(v>7&&!input.jump&&off*drive.steer>0){if(wide<.55)drive.steer*=Math.max(.35,Math.min(1,wide*4));else if(wide>.8&&wide<1.9&&v>16&&!input.sprint)drive.go=0}
+  }
   drive(dt:number,input:Command,press:boolean){
     const h=this.hero,c=this.riding;if(!c){h.state="foot";h.ride="";return}
     // Hammering the button to get in must not throw you straight back out.
@@ -263,11 +278,7 @@ export class Game {
     this.steer=input.x;
     const drive:Drive={go:input.y,steer:-input.x,boost:input.sprint,hop:input.jump,rise:this.rise};
     if(input.sprint&&input.y>=0&&!drive.go)drive.go=1;this.eager=drive.go>.3;this.shunt=Math.max(0,this.shunt-dt*.5);
-    // Hands off the bars, the bike still follows the line it was shown.
-    // It knows the waterline too, and will not follow a wobble into the sea.
-    if(this.lead&&drive.go>0){const off=wrap(angle(c,this.lead)-c.yaw),surf=speed(c)>9&&shore(c.x+c.vx*.8,c.z+c.vz*.8)<3&&shore(c.x,c.z)>0;if(surf)drive.steer=clamp(off*3,-1,1);else if(Math.abs(input.x)<.08&&Math.abs(off)<.9){drive.steer=clamp(off*2.6,-.7,.7);if(!input.sprint&&Math.abs(off)>.34&&speed(c)>20)drive.go=0}
-      // Turning onto the road, the wheel goes light as the nose comes round, so nobody swings past it.
-      else if(speed(c)>7&&!input.jump&&off*drive.steer>0){if(Math.abs(off)<.55)drive.steer*=Math.max(.35,Math.min(1,Math.abs(off)*4));else if(Math.abs(off)>.8&&speed(c)>16&&!input.sprint)drive.go=0}}
+    this.assist(dt,c,drive,input);
     // Coming up to the one you want, the brakes know it.
     if(next&&!next.driver&&!input.sprint&&drive.go>0&&speed(c)>12&&Math.hypot(next.x-c.x,next.z-c.z)<6+speed(c)*.8)drive.go=-.5;
     ride(c,this.world,drive,dt);

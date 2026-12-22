@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { plan } from "../city/plan.ts";
 import { Game,idle } from "../city/game.ts";
 import { Story,abreast,ahead,chaseLine,lap,missions } from "../city/story.ts";
+import { shore } from "../city/land.ts";
 import { World } from "../city/world.ts";
 import { specs } from "../city/ride.ts";
 import { route,sail } from "../city/trail.ts";
@@ -47,7 +48,7 @@ function race(seed,style,limit=260){
   const g=new Game(city);for(let i=0;i<seed*7;i++)g.rng();const s=new Story(g,5),memo={},line=lap(city);s.resume();let t=0,fails=0,swaps=0,was=0,lead=0,go=0,n=0,seen=0;
   while(s.index===5&&s.step<2&&t<limit){
     const cmd=pilot(g,s,memo),v=Math.hypot(g.hero.vx,g.hero.vz);if(style==="bold"&&g.riding&&Math.abs(cmd.x)<.4){cmd.sprint=v<60;cmd.y=1}if(style==="still"&&g.riding&&s.flag)Object.assign(cmd,idle);
-    g.step(dt,cmd);s.update(dt);t+=dt;for(const e of g.events){if(e.kind==="fail")fails++;if(e.kind==="start"&&e.what==="race")go=t}g.events.length=0;
+    g.step(dt,cmd);s.update(dt);t+=dt;for(const e of g.events){if(e.kind==="fail")fails++;if(e.kind==="start"&&e.what==="race")go||=t}g.events.length=0;
     if(s.flag&&s.step===1){lead=abreast(line,g.vehicle("duke")).s-s.far;const k=lead>3?1:lead<-3?-1:was,h=g.hero,c=g.vehicle("duke"),off=Math.atan2(c.x-h.x+Math.sin(h.yaw)*7,c.z-h.z+Math.cos(h.yaw)*7)-h.yaw;n++;if(Math.hypot(c.x-h.x,c.z-h.z)<60&&Math.cos(off)>.76)seen++;if(was&&k!==was)swaps++;was=k}
   }
   return {won:s.step===2,fails,swaps,lead,time:t-go,seen:seen/n};
@@ -68,6 +69,18 @@ test("losing the race says so, and two seconds later you sit in the gold car on 
     assert.equal(h.ride,"gold",how);assert.ok(Math.hypot(h.x-23.5,h.z-168)<2&&Math.abs(h.yaw)<.1,`${how} ${h.x},${h.z}`);
     const z=duke.z;go(4);assert.ok(Math.abs(duke.z-z)<2&&!s.flag,`${how}: Duke did not wait`);assert.ok(g.actor("duke").say.startsWith("Again?"),how);go(3,()=>({y:1}));assert.ok(duke.z-z>20,how);
   }
+});
+test("the shore help keeps you dry, leaves the sand to you and gives way when you mean it",()=>{
+  // A bike on the sand, a few metres from the water, with a job calling it inland.
+  const surf=(room,yaw)=>{const g=new Game(city),c=g.vehicle("first");g.cars=[c];g.actors=[];c.price=0;let x=90;while(shore(x,-200)>room)x+=.25;g.put(c,x,-200,yaw,g.world.floor(x,-200,3));g.enter(c);Object.assign(c,{vx:Math.sin(yaw)*22,vz:Math.cos(yaw)*22});
+    return {c,go:(seconds,x)=>{let least=99,turned=0;for(let i=0;i<seconds*60;i++){g.lead={x:c.x-14,z:c.z+20,d:14};const was=c.yaw;g.step(dt,{...idle,y:1,x:x(i/60)});g.events.length=0;const s=shore(c.x,c.z);least=Math.min(least,s);if(s<25)turned+=c.yaw-was}return {least,turned:Math.abs(turned)*57.3}}}};
+  for(const [room,yaw] of [[8,0],[14,0],[8,.25],[12,.4]]){const r=surf(room,yaw).go(5,t=>Math.sin(t*5)*.12);assert.ok(r.least>0&&r.turned<yaw*57.3+15,`${room} m, ${yaw}: ${r.least.toFixed(1)} m, turned ${r.turned.toFixed()}`)}
+  const o=surf(8,0),wet=Math.min(o.go(1,()=>-1).least,o.go(.6,()=>0).least);assert.ok(wet<0,`still ${wet.toFixed(1)} m ashore`);
+});
+test("whoever keeps falling off the hill gets the gold car brought down, out of sight",()=>{
+  const g=new Game(city),s=new Story(g,1),h=g.hero,c=g.vehicle("gold");s.resume();Object.assign(h,{x:28,z:100,y:1.2});g.step(dt,idle);s.update(dt);const top=c.y;assert.ok(top>30);
+  s.time=70;for(let i=0;i<60*4;i++){g.step(dt,idle);s.update(dt);g.events.length=0}assert.equal(c.y,top);for(let i=0;i<60*4;i++){g.step(dt,idle);s.update(dt);g.events.length=0}
+  assert.ok(c.y<9&&Math.hypot(c.x-h.x,c.z-h.z)>100&&!g.world.hit(c.x,c.z,1,c.y+.3,1),`${c.x.toFixed()},${c.y.toFixed()},${c.z.toFixed()}`);g.enter(c);s.update(dt);assert.equal(s.step,1);
 });
 test("losing on the last stretch starts you on the last stretch",()=>{
   const {g,s,h,all,go,gold,duke}=racing(),line=lap(city),total=abreast(line,h).total;g.enter(gold);go(3,()=>({y:1}));
