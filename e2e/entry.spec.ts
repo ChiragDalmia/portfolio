@@ -67,6 +67,7 @@ test("a cancelled launch stays cancelled and standalone links still work",async(
   await city.guide();
   await page.locator(".p-go").click();
   await expect(page.locator(".p-loading")).toBeVisible();
+  await expect(page).toHaveURL(/\/explore$/);
   await page.goBack();finish();
   await expect(page.locator(".p-world")).toHaveCount(0);
   await expect(page.locator(".p-go")).toBeFocused();
@@ -115,6 +116,8 @@ test("first block has one worker, bounded transfer and the same delivered pixels
     }
     return sizes;
   };
+  // The page's own scripts have a budget of their own in the audit above.
+  for(const [,src] of (await (await page.request.get("/explore")).text()).matchAll(/<script[^>]+src="([^"?]+)/g))urls.delete(src);
   const start=count();
   expect(start.js).toBeLessThanOrEqual(340*1024);
   expect(start.total).toBeLessThanOrEqual(1.2*1024*1024);
