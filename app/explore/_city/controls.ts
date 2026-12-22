@@ -14,8 +14,8 @@ const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&!!t.closest('input,
 // Keys and mouse, thumbs on glass, or a pad. Whatever was touched last is the hand in use.
 export class Controls {
   el:HTMLCanvasElement;host:Host;using:Hand=matchMedia("(pointer: coarse)").matches?"touch":"keys";
-  down=new Set<string>();fingers=new Map<number,Finger>();pad=new Set<number>();buttons:number[]=[];stick={x:0,y:0,run:false};axes=[0,0,0,0];controller?:number;
-  act=0;hop=0;stale=true;spent=false;tapped=0;paper?:{id:number;x:number;y:number};buzzed=0;letters?:Map<string,string>;drag?:{x:number;y:number};asked=false;off=new AbortController();
+  down=new Set<string>();fingers=new Map<number,Finger>();pad=new Set<number>();buttons:number[]=[];stick:{x:number;y:number;run:boolean;push?:boolean}={x:0,y:0,run:false};axes=[0,0,0,0];controller?:number;
+  act=0;hop=0;stale=true;spent=false;tapped=0;paper?:{id:number;x:number;y:number};buzzed=0;power=0;letters?:Map<string,string>;drag?:{x:number;y:number};asked=false;off=new AbortController();
   constructor(el:HTMLCanvasElement,host:Host){
     this.el=el;this.host=host;const o={signal:this.off.signal};
     addEventListener("keydown",this.key,o);addEventListener("keyup",this.up,o);addEventListener("blur",this.clear,o);
@@ -55,7 +55,7 @@ export class Controls {
     if(e.pointerType==="touch"){
       e.preventDefault();this.using="touch";
       // Paper answers when the finger lifts. A touch beside it puts the map away and walks on.
-      if(live&&this.host.reading()){this.host.aim(...this.at(e));if(!this.host.off()){this.paper=this.paper?{...this.paper,x:1e9}:{id:e.pointerId,x:e.clientX,y:e.clientY};return}this.host.map(false)}
+      if(live&&this.host.reading()){this.host.aim(...this.at(e));if(!this.host.off()){this.paper=this.paper?{...this.paper,x:1e9}:{id:e.pointerId,x:e.clientX,y:e.clientY};return}this.host.map(false);this.hold(e);this.fingers.get(e.pointerId)!.far=99;return}
       this.hold(e);return;
     }
     if(!live)return;this.using="keys";
@@ -74,7 +74,7 @@ export class Controls {
         f.x=e.clientX;f.y=e.clientY;if(f.far>9)this.host.look(-dx*.0062*s.look,dy*.0042*s.look*flip);return;
       }
       // The stick floats under the thumb and follows it past the rim.
-      const r=52,x=e.clientX-f.x0,y=e.clientY-f.y0,d=Math.hypot(x,y);if(d>24&&this.host.fresh())s.leftHand=f.x0>innerWidth/2;this.stick={x:clamp(x/r,-1,1),y:clamp(-y/r,-1,1),run:d>r*1.35};if(d>r*1.8){f.x0+=x*(1-r*1.8/d);f.y0+=y*(1-r*1.8/d)}return;
+      const r=52,x=e.clientX-f.x0,y=e.clientY-f.y0,d=Math.hypot(x,y);if(d>24&&this.host.fresh())s.leftHand=f.x0>innerWidth/2;this.stick={x:clamp(x/r,-1,1),y:clamp(-y/r,-1,1),run:d>r*1.35,push:-y>r*1.35};if(d>r*1.8){f.x0+=x*(1-r*1.8/d);f.y0+=y*(1-r*1.8/d)}return;
     }
     if(!this.host.live())return;
     if(this.locked){if(Math.abs(e.movementX)+Math.abs(e.movementY)>400)return;if(this.host.reading())this.host.nudge(e.movementX*1.5,e.movementY*1.5);else this.host.look(-e.movementX*.0023*s.look,e.movementY*.0019*s.look*flip)}
@@ -91,7 +91,7 @@ export class Controls {
     const now=performance.now(),dx=e.clientX-f.x0,dy=e.clientY-f.y0;if(now-f.at>280||!this.host.live())return;
     if(f.side==="look"&&dy<-34&&Math.abs(dx)<-dy){this.hop=now+130;return}
     if(f.far>12)return;const riding=this.host.riding(),near=!riding&&this.host.near();
-    const bag=this.host.self(...this.at(e));if(riding?now-this.tapped<380||this.host.slow()&&!bag:near)this.act=1;else if(bag)this.host.map(true);else if(!riding&&f.side==="look")this.act=1;
+    const bag=this.host.self(...this.at(e));if(riding?now-this.tapped<380||this.host.slow()&&!bag&&f.side==="look":near)this.act=1;else if(bag)this.host.map(true);else if(!riding&&f.side==="look")this.act=1;
     this.tapped=now;
   };
   cancel=(e:PointerEvent)=>{if(this.paper?.id===e.pointerId)this.paper=undefined;const f=this.fingers.get(e.pointerId);this.fingers.delete(e.pointerId);if(f?.side==="move")this.stick={x:0,y:0,run:false}};
@@ -119,10 +119,10 @@ export class Controls {
     const still=!!riding&&[...this.fingers.values()].some(f=>f.side==="look"&&f.far<14&&now-f.at>170)&&(riding==="plane"||Math.abs(x)>.3);
     // A second thumb at rest climbs in a plane and slides on wheels. Only a flick or a button hops.
     const act=this.act>0;this.act=0;
-    return {x:clamp(x,-1,1),y:clamp(y,-1,1),sprint:!!on("run")||b(10)>0||b(5)>0||this.stick.run,jump:!reading&&(!!on("hop")||b(0)>0&&!this.spent||this.hop>now||still&&riding==="plane"),slide:still&&riding!=="plane",act:act&&!reading,view:this.host.view()};
+    return {x:clamp(x,-1,1),y:clamp(y,-1,1),sprint:!!on("run")||b(10)>0||b(5)>0||!!(riding?this.stick.push:this.stick.run),jump:!reading&&(!!on("hop")||b(0)>0&&!this.spent||this.hop>now||still&&riding==="plane"),slide:still&&riding!=="plane",act:act&&!reading,view:this.host.view()};
   }
   rumble(strong:number,weak:number,ms:number){
-    const now=performance.now();if(now<this.buzzed)return;this.buzzed=now+ms*.5;
+    const now=performance.now(),power=strong+weak;if(now<this.buzzed&&power<=this.power)return;this.buzzed=now+ms*.5;this.power=power;
     try{
       if(this.using==="pad"&&this.controller!==undefined)void navigator.getGamepads()[this.controller]?.vibrationActuator?.playEffect("dual-rumble",{duration:ms,strongMagnitude:clamp(strong),weakMagnitude:clamp(weak)}).catch(()=>{});
       else if(this.using==="touch")navigator.vibrate?.(Math.round(clamp(ms*Math.max(strong,weak*.6)*.4,5,55)));

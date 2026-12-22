@@ -22,7 +22,7 @@ function bend(line:Point[]):Bend|undefined{
 }
 // The way there is painted on the road itself, and a flare burns where it ends.
 export class Guide {
-  marks:T.InstancedMesh<T.BufferGeometry,T.ShaderMaterial>;flare:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;path:Point[]=[];corner?:Bend;key="";aged=9;tint=new T.Color();from:Point={x:0,z:0};
+  marks:T.InstancedMesh<T.BufferGeometry,T.ShaderMaterial>;flare:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;path:Point[]=[];corner?:Bend;key="";aged=9;tint=new T.Color();from:Point={x:0,z:0};high=0;
   constructor(scene:T.Scene,light:Light){
     const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([0,0,2,1.45,0,.1,1.45,0,-1.5, 0,0,.5,-1.45,0,-1.5,-1.45,0,.1],3));g.setIndex([0,1,2,0,2,3,0,3,4,0,4,5]);
     this.marks=new T.InstancedMesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8,uniforms:{...light,tint:{value:this.tint},time:light.time},
@@ -39,9 +39,9 @@ export class Guide {
     this.marks.visible=this.flare.visible=!!to;if(!to){this.key="";this.path=[];return}
     this.tint.set(own?"#35e0ff":"#ff4f7d");
     const h=game.hero,c=game.riding,kind=c?specs[c.model].kind:"foot",key=Math.round(to.x/12)+","+Math.round(to.z/12)+kind+own,moved=Math.hypot(h.x-this.from.x,h.z-this.from.z);this.aged+=dt;
-    if(key!==this.key||this.aged>.35&&moved>7){this.key=key;this.aged=0;this.from={x:h.x,z:h.z};this.path=kind==="boat"?sail(h,to):kind==="plane"?[to]:route(game.plan,h,to);this.corner=kind==="bike"||kind==="car"?bend([{x:h.x,z:h.z},...this.path]):undefined}
+    if(key!==this.key||this.aged>.35&&(moved>(c?7:3)||Math.abs(h.y-this.high)>1.2&&h.ground)){this.key=key;this.aged=0;this.from={x:h.x,z:h.z};this.high=h.y;this.path=kind==="boat"?sail(h,to):kind==="plane"?[to]:route(game.plan,h,to);this.corner=kind==="bike"||kind==="car"?bend([{x:h.x,z:h.z},...this.path]):undefined}
     // At speed the first corner is behind you before the way is worked out again.
-    while(this.path.length>1){const [a,b]=this.path;if((h.x-a.x)*(b.x-a.x)+(h.z-a.z)*(b.z-a.z)<=0||Math.hypot(h.x-a.x,h.z-a.z)>2+Math.hypot(h.vx,h.vz)*.6)break;this.path.shift()}
+    while(this.path.length>1){const [a,b]=this.path;if((h.x-a.x)*(b.x-a.x)+(h.z-a.z)*(b.z-a.z)<=0||Math.hypot(h.x-a.x,h.z-a.z)>(c?2+Math.hypot(h.vx,h.vz)*.6:1.2))break;this.path.shift()}
     // Straight on where there is no road to follow.
     const line:Point[]=[{x:h.x,z:h.z},...this.path];let n=0,carry=3,go=0;
     for(let i=1;i<line.length&&n<count-3;i++){
