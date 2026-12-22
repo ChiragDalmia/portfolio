@@ -40,18 +40,18 @@ export function signage(signs:Sign[],light:Light,{spots,H,map}:ReturnType<typeof
 }
 
 // Speech and comic knocks hang in the air above whoever made them.
-type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;t:T.CanvasTexture;born:number;until:number;w:number;who?:object;text:string;at:T.Vector3;big:number;drift:number;hold:boolean;rank:number;dim:number};
+type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;t:T.CanvasTexture;born:number;until:number;w:number;who?:object;text:string;at:T.Vector3;big:number;tall:number;drift:number;hold:boolean;rank:number;dim:number};
 const right=new T.Vector3(),toward=new T.Vector3();
 // Rank 2 is the story, 1 is anything the player caused, 0 is small talk.
 export class Talk {
-  last=0;pool:Balloon[]=[];name=face();scene=new T.Scene();size=1;low=1;bold=false;
+  last=0;slim=false;pool:Balloon[]=[];name=face();scene=new T.Scene();size=1;low=1;bold=false;
   constructor(count=9){
     for(let i=0;i<count;i++){
-      const c=sheet(768,112),t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
-      const mesh=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{map:{value:t},alpha:{value:1},wide:{value:1}},
-        vertexShader:"uniform float wide;varying vec2 uv0;void main(){uv0=vec2(.5+(uv.x-.5)*wide,uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      const c=sheet(768,196),t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
+      const mesh=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{map:{value:t},alpha:{value:1},wide:{value:1},high:{value:1}},
+        vertexShader:"uniform float wide,high;varying vec2 uv0;void main(){uv0=vec2(.5+(uv.x-.5)*wide,1.-(1.-uv.y)*high);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
         fragmentShader:"uniform sampler2D map;uniform float alpha;varying vec2 uv0;void main(){vec4 c=texture2D(map,uv0);if(c.a<.02)discard;gl_FragColor=vec4(c.rgb/max(c.a,.01),c.a*alpha);}"}));
-      mesh.renderOrder=20;mesh.visible=false;mesh.frustumCulled=false;this.scene.add(mesh);this.pool.push({mesh,c,t,born:0,until:0,w:1,text:"",at:new T.Vector3(),big:1,drift:0,hold:false,rank:0,dim:1});
+      mesh.renderOrder=20;mesh.visible=false;mesh.frustumCulled=false;this.scene.add(mesh);this.pool.push({mesh,c,t,born:0,until:0,w:1,text:"",at:new T.Vector3(),big:1,tall:1,drift:0,hold:false,rank:0,dim:1});
     }
   }
   say(text:string,tint:string,at:{x:number;y:number;z:number},now:number,seconds:number,o:{who?:object;big?:number;drift?:number;hold?:boolean;rank?:number}={}){
@@ -61,13 +61,16 @@ export class Talk {
     // And two strangers: a crowd that all talks at once says nothing.
     if(rank===1&&o.who){const some=this.pool.filter(p=>p.rank===1&&p.who&&p.until>now&&p.who!==o.who).sort((p,q)=>p.born-q.born);if(some.length>1)some[0].until=Math.min(some[0].until,now+.2)}
     const b=(o.who&&this.pool.find(p=>p.who===o.who&&p.until>now))||this.pool.reduce((a,p)=>p.until<a.until?p:a),g=b.c.getContext("2d")!;
-    let px=74;g.letterSpacing="3px";g.font=font(px,this.name);const full=g.measureText(text).width;if(full>720){px*=720/full;g.font=font(px,this.name)}
-    g.clearRect(0,0,768,112);g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
-    g.strokeStyle=this.bold?"#000":"#16203a";g.lineWidth=this.bold?30:17;g.strokeText(text,384,60);g.fillStyle=this.bold?"#fff":tint;g.fillText(text,384,60);
-    b.w=(Math.min(720,full)+40)/112;b.t.needsUpdate=true;Object.assign(b,{born:now,until:now+seconds,who:o.who,text,big:o.big??1,drift:o.drift??0,hold:!!o.hold,rank,dim:rank?1:0});b.at.set(at.x,at.y,at.z);
+    // A long line breaks in two at the middle, so its letters stay as big as anyone's.
+    const px=74,size=(s:string)=>g.measureText(s).width;g.letterSpacing="3px";g.font=font(px,this.name);let rows=[text];
+    if(size(text)>(this.slim?430:720)){const gap=[...text.matchAll(/ /g)].map(m=>m.index).sort((p,q)=>Math.abs(p-text.length/2)-Math.abs(q-text.length/2))[0];if(gap)rows=[text.slice(0,gap),text.slice(gap+1)]}
+    const full=Math.max(...rows.map(size));if(full>720)g.font=font(px*720/full,this.name);
+    g.clearRect(0,0,768,196);g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
+    g.strokeStyle=this.bold?"#000":"#16203a";g.lineWidth=this.bold?30:17;rows.forEach((s,i)=>g.strokeText(s,384,60+i*82));g.fillStyle=this.bold?"#fff":tint;rows.forEach((s,i)=>g.fillText(s,384,60+i*82));
+    b.w=(Math.min(720,full)+40)/112;b.t.needsUpdate=true;Object.assign(b,{born:now,until:now+seconds,who:o.who,text,tall:rows.length>1?1.75:1,big:o.big??1,drift:o.drift??0,hold:!!o.hold,rank,dim:rank?1:0});b.at.set(at.x,at.y,at.z);
   }
   update(now:number,eye:T.PerspectiveCamera){
-    right.setFromMatrixColumn(eye.matrixWorld,0);const tall=Math.tan(eye.fov*Math.PI/360),rows:number[][]=[],ease=Math.min(1,Math.max(0,now-this.last)*9);this.last=now;
+    right.setFromMatrixColumn(eye.matrixWorld,0);const tall=Math.tan(eye.fov*Math.PI/360),rows:number[][]=[],ease=Math.min(1,Math.max(0,now-this.last)*9);this.last=now;this.slim=eye.aspect<1;
     const loud=this.pool.some(b=>b.rank>1&&now<b.until);let chat:Balloon|undefined,near=24;
     if(!loud)for(const b of this.pool)if(!b.rank&&now<b.until){const d=b.at.distanceTo(eye.position);if(d<near){near=d;chat=b}}
     for(const b of this.pool.sort((p,q)=>q.rank-p.rank)){
@@ -80,12 +83,13 @@ export class Talk {
       // Words from someone out of shot wait at the edge of the picture.
       let nx=toward.x,ny=toward.y;const h=(b.big*(d<9?.075:Math.max(.05,.075-.0006*(d-9)))*this.size*Math.max(1,this.low,1.35/Math.max(.55,eye.aspect)*.75))*2,half=b.w*h/eye.aspect/2;
       if(b.hold){if(!ahead){nx=-Math.sign(nx)*.9;ny=.25}ny=Math.max(-.55,Math.min(.8,ny))}
-      const k=half>.94?.94/half:1;nx=Math.max(-.97+half*k,Math.min(.97-half*k,nx));
-      for(const r of rows)if(Math.abs(r[0]-nx)<r[2]+half*k&&Math.abs(r[1]-ny)<(h+r[3])*.31)ny=r[1]+(h+r[3])*.33;
-      rows.push([nx,ny,half*k,h]);rows.sort((p,q)=>p[1]-q[1]);
+      const k=half>.94?.94/half:1,full=h*b.tall;ny+=(full-h)*k/4;nx=Math.max(-.97+half*k,Math.min(.97-half*k,nx));
+      for(const r of rows)if(Math.abs(r[0]-nx)<r[2]+half*k&&Math.abs(r[1]-ny)<(full+r[3])*.31)ny=r[1]+(full+r[3])*.33;
+      if(b.rank<2&&ny+full*k/4>1){m.visible=false;continue}
+      rows.push([nx,ny,half*k,full]);rows.sort((p,q)=>p[1]-q[1]);
       const z=2.2;m.position.set(nx*tall*eye.aspect*z,ny*tall*z,-z).applyMatrix4(eye.matrixWorld);m.quaternion.copy(eye.quaternion);
       const pop=age<.14?.6+age/.14*.52:age<.22?1.12-(age-.14)*1.5:1,s=h*tall*z*k/2*pop*2/2;
-      m.scale.set(s*b.w*1,s,1);m.material.uniforms.wide.value=b.w*112/768;m.material.uniforms.alpha.value=Math.min(1,(b.until-now)*5)*b.dim;
+      m.scale.set(s*b.w,s*b.tall,1);m.material.uniforms.wide.value=b.w*112/768;m.material.uniforms.high.value=b.tall>1?1:112/196;m.material.uniforms.alpha.value=Math.min(1,(b.until-now)*5)*b.dim;
     }
   }
   clear(){for(const b of this.pool)b.until=0}

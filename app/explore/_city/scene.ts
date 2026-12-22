@@ -17,9 +17,10 @@ import { Guide } from "./guide";
 import { Lens,Walls } from "./lens";
 import { Plate,Talk } from "./lettering";
 import { Players,flame } from "./players";
-import { geometry,mirrorRig } from "./rig";
+import { geometry,mirrorRig,type Light } from "./rig";
 import { Scenery,coastMap } from "./scenery";
 import { Notes,Sand } from "./sand";
+import { common } from "./shading";
 import { heavens } from "./sky";
 
 const m=new T.Matrix4(),v=new T.Vector3(),fwd=new T.Vector3(),focus=new T.Vector3(),ahead=new T.Vector3();
@@ -27,26 +28,30 @@ const words={punch:["POW!","BAM!","WHAP!"],crash:["CRUNCH!","KRASH!","WHAM!"],hi
 const warm=color("#ffc48a"),teal=color("#1f84c9");
 const cast=new Set(["zip","moxie","skeet","duke","nana","ferro"]);
 const inks=["#ffd23f","#ff7a5c","#5fe3ff"];
-// Two black ribbons that remember where the tyres let go.
+const froth={
+  vertexShader:"attribute float born;uniform float time;varying float old;varying vec3 spot;varying float over;void main(){int k=gl_VertexID%4;over=k==0||k==3?-1.:1.;old=time-born;spot=vec3(position.x,.07,position.z)+vec3(cos(position.y),0.,-sin(position.y))*over*min(2.2,old*.75);gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}",
+  fragmentShader:`varying float old;varying vec3 spot;varying float over;${common} void main(){float t=old/4.5;if(t>1.)discard;float f=texture2D(grain,spot.xz*.11).r*.6+texture2D(grain,spot.zx*.37+old*.02).r*.4,w=abs(over),e=mix(.34,.6,sqrt(t))-.13*smoothstep(.3,.75,w);float a=smoothstep(e,e+.2,f)*(1.-t)*(1.-smoothstep(.72,1.,w))*mix(.5,.8,w)*smoothstep(0.,.12,old);if(a<.01)discard;gl_FragColor=vec4(emit(vec3(.88,.97,1.)*(skyTop*1.1+key*.62),1.).rgb,a);}`};
+// Ribbons that remember where the tyres let go, or where a hull cut the water. Foam keeps its heading in place of a height, so it can spread.
 class Skids {
   n=0;max=360;mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;pos:T.BufferAttribute;born:T.BufferAttribute;last:(number[]|undefined)[]=[];
-  constructor(scene:T.Scene,time:{value:number}){
-    const g=new T.BufferGeometry(),i:number[]=[];this.pos=new T.BufferAttribute(new Float32Array(this.max*12),3);this.born=new T.BufferAttribute(new Float32Array(this.max*4).fill(-99),1);
+  foam?:Light;
+  constructor(scene:T.Scene,time:{value:number},foam?:Light){
+    this.foam=foam;const g=new T.BufferGeometry(),i:number[]=[];this.pos=new T.BufferAttribute(new Float32Array(this.max*12),3);this.born=new T.BufferAttribute(new Float32Array(this.max*4).fill(-99),1);
     for(let k=0;k<this.max;k++)i.push(k*4,k*4+1,k*4+2,k*4,k*4+2,k*4+3);g.setAttribute("position",this.pos);g.setAttribute("born",this.born);g.setIndex(i);
-    this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,uniforms:{time},vertexShader:"attribute float born;uniform float time;varying float a;void main(){a=1.-smoothstep(5.,14.,time-born);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}",fragmentShader:"varying float a;void main(){if(a<.01)discard;gl_FragColor=vec4(.012,.012,.02,a*.5);}"}));
+    this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,uniforms:foam?{...foam,time}:{time},...foam?froth:{vertexShader:"attribute float born;uniform float time;varying float a;void main(){a=1.-smoothstep(5.,14.,time-born);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}",fragmentShader:"varying float a;void main(){if(a<.01)discard;gl_FragColor=vec4(.012,.012,.02,a*.5);}"}}));
     this.mesh.frustumCulled=false;this.mesh.renderOrder=1;scene.add(this.mesh);
   }
   lay(k:number,x:number,y:number,z:number,yaw:number,w:number,time:number,on:boolean){
-    const px=Math.cos(yaw)*w,pz=-Math.sin(yaw)*w,now=[x-px,y+.035,z-pz,x+px,y+.035,z+pz],old=this.last[k];if(!on){this.last[k]=undefined;return}
-    if(old){const d=Math.hypot(old[0]-now[0],old[2]-now[2]);if(d<.5)return;if(d<5){const i=this.n++%this.max,p=this.pos.array as Float32Array;p.set([old[0],old[1],old[2],old[3],old[4],old[5],now[3],now[4],now[5],now[0],now[1],now[2]],i*12);(this.born.array as Float32Array).fill(time,i*4,i*4+4);for(const a of [this.pos,this.born]){a.needsUpdate=true}}}
+    const px=Math.cos(yaw)*w,pz=-Math.sin(yaw)*w,now=[x-px,y+.035,z-pz,x+px,y+.035,z+pz,time],old=this.last[k];if(!on){this.last[k]=undefined;return}
+    if(old){const d=Math.hypot(old[0]-now[0],old[2]-now[2]);if(d<(this.foam?1.6:.5))return;if(d<(this.foam?9:5)){const i=this.n++%this.max,p=this.pos.array as Float32Array;p.set([old[0],old[1],old[2],old[3],old[4],old[5],now[3],now[4],now[5],now[0],now[1],now[2]],i*12);(this.born.array as Float32Array).set([old[6],old[6],time,time],i*4);for(const a of [this.pos,this.born]){a.needsUpdate=true}}}
     this.last[k]=now;
   }
 }
 export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works:{title:string;x:number;z:number}[];level:number};
 export type Beat={shake:number;strong:number;weak:number;ms:number};
 export class Scene {
-  gone=false;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;
-  plate:Plate;pack:Plate;price:Plate;canopy:T.Mesh&{shade?:T.Material};box:T.Mesh&{shade?:T.Material};taken=-9;look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;counted=0;loss=0;dear=0;dawn=0;wake=0;rocket=0;stop=0;beat:Beat={shake:0,strong:0,weak:0,ms:0};level=0;frame=0;ghost?:T.MeshBasicMaterial;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;sirens=0;
+  gone=false;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;
+  plate:Plate;pack:Plate;price:Plate;canopy:T.Mesh&{shade?:T.Material};box:T.Mesh&{shade?:T.Material};taken=-9;look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;counted=0;loss=0;dear=0;dawn=0;wake=0;rocket=0;stop=0;beat:Beat={shake:0,strong:0,weak:0,ms:0};level=0;frame=0;rode?:string;ghost?:T.MeshBasicMaterial;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;sirens=0;
   jobs:(()=>unknown)[]=[];weak:boolean;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,game:Game,models:Map<string,ModelData>,chunks:Chunk[]|undefined,o:Options){
     this.small=o.small;this.calm=o.calm;this.level=o.level;this.weak=emulated(context);
@@ -55,7 +60,7 @@ export class Scene {
     this.sky=heavens(light,o.fine,true,coastMap());scene.add(this.sky.dome,this.sky.water);
     this.cinema=new Cinema(this.renderer,o.small,light);this.shadows=new Shadows(this.renderer,light,o.small);light.direct.value=this.cinema.capable&&o.level<4?0:1;
     this.scenery=new Scenery(scene,light,game.plan,o.small,o.fine);this.players=new Players(scene,light,models,game,o.small,o.fine);
-    this.guide=new Guide(scene,light);this.air=new Particles(scene,light,o.small?260:620);this.skids=new Skids(scene,light.time);this.talk=new Talk(9);
+    this.guide=new Guide(scene,light);this.air=new Particles(scene,light,o.small?260:620);this.skids=new Skids(scene,light.time);this.foam=new Skids(scene,light.time,light);this.talk=new Talk(9);
     this.plate=new Plate(scene,light);this.pack=new Plate(scene,light,"#9dffb0");this.price=new Plate(scene,light,"#ff5fa8");this.chart=new Chart(scene,light,game.plan,o.stamps,o.works,o.small);
     this.canopy=new T.Mesh(geometry(parachute()),this.scenery.paint);this.canopy.scale.setScalar(.01);this.canopy.shade=this.scenery.cast;this.canopy.layers.enable(3);this.canopy.visible=false;scene.add(this.canopy);
     this.box=new T.Mesh(geometry(parcel()),this.scenery.paint);this.box.scale.setScalar(.01);this.box.shade=this.scenery.cast;this.box.layers.enable(3);this.box.visible=false;scene.add(this.box);
@@ -107,10 +112,10 @@ export class Scene {
       case "land":if(e.what){dust(16,1.4);this.knock(.35*e.force+.15,.3,110,e.force*.7)}else{dust(6+e.force*10,.6+e.force*.5);if(own){this.players.squash=.8-.18*e.force;if(e.force>.6)this.knock(.4,.2,90,.35)}}break;
       case "splash":spray(26,1+e.force);if(own)this.knock(.2,.4,140,.2);break;
       case "swing":if(own)this.knock(0,.12,30,0);break;
-      case "punch":sparks(7,.5);dust(5,.4,"#fff7e8");this.comic(words.punch,e,e.force);this.stop=e.force>.8?.085:.05;this.knock(.55,.5,90,.4);break;
+      case "punch":sparks(7,.5);dust(5,.4,"#fff7e8");this.comic(words.punch,e,e.force);this.stop=e.force>.8?.085:.05;this.knock(.15+.65*e.force,.1+.6*e.force,60+80*e.force,.4);break;
       case "hit":if(e.what==="snatch"){this.taken=this.time;this.players.reel=.55;paper(16,["#fff7e8","#ffb52e","#ff5a3c"],1.2,6);this.knock(.6,.6,160,.5);break}dust(8,.8);this.comic(words.hit,e,.9);if(own)this.knock(.25+.45*e.force,.5*e.force,160,.6);break;
       // The dust rolls away from the wreck so the hit itself stays in view.
-      case "crash":sparks(8+e.force*30,.6+e.force);air.burst((this.small?.5:1)*(6+e.force*14),i=>{const a=i*2.4,k=1.2+e.force*1.2;return {x:e.x+Math.sin(a)*k,y:e.y+.12,z:e.z+Math.cos(a)*k,vx:Math.sin(a)*(3+e.force*4),vy:.5+Math.random(),vz:Math.cos(a)*(3+e.force*4),life:.4+Math.random()*.4,size:.13,grow:.5,color:"#a9a3a8",alpha:.28,drag:3}});if(own&&e.force>.12)this.bump=this.time;if(e.force>.3)this.comic(words.crash,e,.9+e.force*.7);if(d<9){this.knock(e.force,e.force*.9,80+e.force*180,.25+e.force*.9);if(e.force>.35)this.stop=.04+e.force*.06}break;
+      case "crash":if(own&&e.force>.3)air.hush(h.x,h.z,8,.1);sparks(8+e.force*30,.6+e.force);air.burst((this.small?.5:1)*(6+e.force*14),i=>{const a=i*2.4,k=1.2+e.force*1.2;return {x:e.x+Math.sin(a)*k,y:e.y+.12,z:e.z+Math.cos(a)*k,vx:Math.sin(a)*(3+e.force*4),vy:.5+Math.random(),vz:Math.cos(a)*(3+e.force*4),life:.4+Math.random()*.4,size:.13,grow:.5,color:"#a9a3a8",alpha:.28,drag:3}});if(own&&e.force>.12)this.bump=this.time;if(e.force>.3)this.comic(words.crash,e,.9+e.force*.7);if(d<9){this.knock(e.force,e.force*.9,80+e.force*180,.25+e.force*.9);if(e.force>.35)this.stop=.04+e.force*.06}break;
       case "break":{const c=e.what==="melon"?["#e8343f","#2f8f4a"]:e.what==="castle"||e.what==="cactus"?["#f3d9a4"]:e.what==="parasol"||e.what==="flamingo"?["#ff7fa5","#fff7e8"]:e.what==="crate"||e.what==="bench"||e.what==="lounger"?["#c98f5a","#e8c08a"]:["#cfd6dc","#ffb52e"];paper(9,c,.8,4);dust(5,.6);if(e.what==="hydrant")this.booms.push({t:this.time,x:e.x,y:e.y,z:e.z,n:-1});if(d<7)this.knock(.25+e.force*.3,.4,70,.18+e.force*.25);break}
       case "coin":paper(10,["#7be08a","#ffe08a"],.7,5);if(own)this.knock(0,.3,50,0);break;
       case "short":this.dear=1;this.knock(.1,.5,90,.08);break;
@@ -144,8 +149,8 @@ export class Scene {
   }
   // Smoke, sand, foam, flame and wind that last as long as their cause.
   trails(game:Game,dt:number){
-    const {air,calm}=this,r=()=>Math.random()-.5,often=(rate:number)=>Math.random()<rate*dt*(this.small?.55:1);
-    for(const c of game.cars){
+    if(game.hero.ride)this.rode=game.hero.ride;const {air,calm}=this,r=()=>Math.random()-.5,often=(rate:number)=>Math.random()<rate*dt*(this.small?.55:1);
+    for(const [i,c] of game.cars.entries()){
       const x=c.x-this.lens.x,z=c.z-this.lens.z;if(x*x+z*z>8100)continue;const s=specs[c.model],f=speed(c),own=c.id===game.hero.ride,half=s.spots[s.spots.length-1]||.8,sin=Math.sin(c.yaw),cos=Math.cos(c.yaw),bx=c.x-sin*half,bz=c.z-cos*half;
       const slip=Math.abs(c.vx*cos-c.vz*sin),dirt=c.ground&&s.kind!=="boat"&&s.kind!=="plane"&&!game.world.road(c.x,c.z)&&c.y<4;
       if(c.sunk){
@@ -155,16 +160,16 @@ export class Scene {
         continue;
       }
       if(s.kind==="boat"){
-        if(f>3)for(const k of [-1,1])if(often(f*1.6))air.add({x:bx+cos*k*.7,y:.12,z:bz-sin*k*.7,vx:cos*k*(1+f*.07)+r()*2,vy:1+f*.075+Math.random(),vz:-sin*k*(1+f*.07)+r()*2,life:.9,size:.2,grow:1,color:"#f1fdff",alpha:.62,gravity:6,drag:.9,floor:.02});
-        if(f>3&&often(18))air.add({x:bx,y:.05,z:bz,life:2.6,size:.7,grow:2,color:"#e4fbff",alpha:.3,drag:3,floor:.04});continue;
+        if(f>3)for(const k of [-1,1])for(let n=this.small?1:3;n--;)if(often(f*1.6)){const t=Math.random()*dt;air.add({x:bx+cos*k*.7-c.vx*t,y:.12,z:bz-sin*k*.7-c.vz*t,vx:cos*k*(1+f*.07)+r()*2,vy:1+f*.075+Math.random(),vz:-sin*k*(1+f*.07)+r()*2,life:.42,size:.04+Math.random()*.06,grow:.2,color:"#f1fdff",alpha:this.small?.3:.5,gravity:8,drag:.9,floor:.02})}
+        this.foam.lay(i,bx,c.yaw,bz,c.yaw,half>1.5?.8:.45,this.time,f>3&&c.y<.6);continue;
       }
       if(s.kind==="plane"){if(!c.ground)for(const k of [-1,1])if(often(28))air.add({x:c.x+cos*k*5-sin,y:c.y+2.4-k*Math.sin(c.roll)*5,z:c.z-sin*k*5-cos,life:1.3,size:.09,grow:.5,color:"#ffffff",alpha:.32,drag:0});continue}
-      const sliding=!(own&&(f<8||this.time-this.bump<.7))&&c.ground&&(s.kind==="bike"?slip>5:slip>4.5||c.drift>.55&&f>8);
+      const sliding=!(own&&f<8||c.id===this.rode&&this.time-this.bump<.7)&&c.ground&&(s.kind==="bike"?slip>5:slip>4.5||c.drift>.55&&f>8);
       if(own&&!dirt){const w=s.kind==="bike"?0:.72;for(const k of [0,1])this.skids.lay(k,bx+cos*(k*2-1)*w,c.y,bz-sin*(k*2-1)*w,c.yaw,s.kind==="bike"?.07:.13,this.time,sliding&&(w>0||k===0))}
       // Tyre smoke rides along behind you and takes the colour of the boost you have saved.
       const {charge,turbo}=c,ripe=charge>=1?"#ffb3e6":charge>=.7?"#ffd9a0":charge>=.35?"#bfeaff":"#f1ecee";
-      if(sliding)for(const k of [-1,1])for(let i=own&&!this.small?2:1;i--;)if(often(own?58:34))air.add({x:bx+cos*k*.7+r()*.4-c.vx*dt*i*.5,y:c.y+.2,z:bz-sin*k*.7+r()*.4-c.vz*dt*i*.5,vx:c.vx*(own?.36:.12)+r()*2,vy:.9+Math.random()*.8,vz:c.vz*(own?.36:.12)+r()*2,life:.7+Math.random()*.4,size:own?.34:.28,grow:own?1.7:1.35,color:dirt?"#efd29a":own?ripe:"#e9e4e8",alpha:own?.36:.42,drag:1.5});
-      if(dirt&&f>7&&often(f*.8))air.add({x:bx+r(),y:c.y+.12,z:bz+r(),vx:-sin*f*.1+r()*2,vy:1.2+f*.045,vz:-cos*f*.1+r()*2,life:.85,size:.2,grow:.95,color:"#f0d6a0",alpha:.5,gravity:1.6,drag:1.3});
+      if(sliding)for(const k of [-1,1])for(let i=own&&!this.small?2:1;i--;)if(often(own?58:34))air.add({x:bx+cos*k*.7+r()*.4-c.vx*dt*i*.5,y:c.y+.2,z:bz-sin*k*.7+r()*.4-c.vz*dt*i*.5,vx:c.vx*(own?.36:.12)+r()*2,vy:.9+Math.random()*.8,vz:c.vz*(own?.36:.12)+r()*2,life:.7+Math.random()*.4,size:own?.34:.28,grow:own?1.7:1.35,color:dirt?"#efd29a":own?ripe:"#e9e4e8",alpha:own?.36:.42,drag:1.5,floor:c.y});
+      if(dirt&&f>7&&often(f*.8))air.add({x:bx+r(),y:c.y+.12,z:bz+r(),vx:-sin*f*.1+r()*2,vy:1.2+f*.045,vz:-cos*f*.1+r()*2,life:.85,size:.2,grow:.95,color:"#f0d6a0",alpha:.5,gravity:1.6,drag:1.3,floor:c.y});
       if(own&&charge>=.35&&sliding)for(const k of [-1,1])if(often(70))air.add({x:bx+cos*k*.72,y:c.y+.1,z:bz-sin*k*.72,vx:c.vx*.35+r()*5,vy:1.5+Math.random()*3.5,vz:c.vz*.35+r()*5,life:.28+Math.random()*.2,size:.05+charge*.03,color:charge>=1?"#ff5fd0":charge>=.7?"#ffb02e":"#5fd4ff",alpha:1,gravity:9,shape:1,glow:1,drag:.4,floor:c.y});
       if(own&&(turbo>0||f>s.top*1.02)&&!calm)for(const k of s.kind==="bike"?[.4]:[-1,1])air.add({x:bx+cos*k*.62-sin*.25,y:c.y+.32+r()*.06,z:bz-sin*k*.62-cos*.25,vx:c.vx*.9-sin*3,vy:.2,vz:c.vz*.9-cos*3,life:.1+Math.random()*.09,size:.13,grow:-.1,color:Math.random()<.5?"#58c8ff":"#ffb55a",alpha:.95,shape:1,glow:1,drag:0});
     }
