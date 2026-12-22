@@ -171,7 +171,7 @@ export const missions:Mission[]=[
       if(near(c,{x:path[s.count][0],z:path[s.count][1]},s.count>2?7:14)&&s.count<path.length-1)s.count++;
       // Duke drives to be beaten, but never kindly.
       const own=nearTo(c),you=nearTo(h),v=h.state==="ride"?Math.hypot(h.vx,h.vz):20,to=path[s.count];
-      c.goal=s.flag?{x:to[0],z:to[1],v:s.count>2&&s.count<5?20:clamp(own<you-20?v*.8:v*.97+3,24,58)}:{x:c.x,z:c.z-3,v:0};
+      c.goal=s.flag?{x:to[0],z:to[1],v:s.count>2&&s.count<5?20:clamp(own<you-20?v*.8:v*.92,18,58)}:{x:c.x,z:c.z-3,v:0};
       if(near(h,g.plan.spots.pierEnd,17)&&h.y>4)return true;
       return own<14&&s.count===path.length-1?"fail":false;
     },fail:(s,g)=>{
