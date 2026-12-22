@@ -163,3 +163,10 @@ test("the tower roof and the yacht's top deck stay clear where the fights happen
   for(let x=-4;x<=4;x++)for(let z=-7;z<=-.5;z++)assert.ok(!world.hit(safe.x+x,safe.z+z,.4,safe.y,1.7),`deck ${x},${z}`);
   assert.ok(world.hit(safe.x,safe.z+1.4,.4,safe.y,1.7),"no safe to crack");
 });
+test("a painted floor always has something to stand on",()=>{
+  for(const p of made.pads)for(let u=-.4;u<=.4;u+=.1)for(let v=-.4;v<=.4;v+=.1){
+    if(p.round&&u*u+v*v>.2)continue;
+    const c=Math.cos(p.yaw),s=Math.sin(p.yaw),x=p.x+u*p.w*c+v*p.d*s,z=p.z-u*p.w*s+v*p.d*c,y=world.floor(x,z,p.y+.4);
+    assert.ok(p.y-y<.48,`${x.toFixed()},${z.toFixed()} drawn ${p.y.toFixed(2)}, stands ${y.toFixed(2)}`);
+  }
+});

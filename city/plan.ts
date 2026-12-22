@@ -35,7 +35,7 @@ const hotels=["The Conch","Starfish","La Brisa","The Avalon Bay","Coral Court","
 const shops=["Mango Records","Hot Dang Dogs","Wax & Fin","Taco Volcano","Pawn Stars Moon","Cup O' Sun","Lucky Laundry","Neon Nails","Big Fish Sushi","Bao Down","Vinyl Fantasy","Rent-a-Raft","Dr. Donut","Cash 4 Clams","Snorkel Shack","The Pickle Bar","Flip Flop Shop","Guava Grill","Tiki Tattoo","Paradise Pawn"];
 type Work={id:string;title:string};
 
-const slab:Record<string,number>={shop:.32,deco:.4,tower:.4};
+const slab:Record<string,number>={shop:.32,deco:.4,tower:.4,mansion:.45};
 export function plan(works:Work[]=[]):Plan{
   const rng=random(5105),pick=<V,>(l:V[],r=rng())=>l[Math.floor(r*l.length)];
   const tracks=ways.map(w=>track(w)),h=heights(tracks);
@@ -75,6 +75,7 @@ export function plan(works:Work[]=[]):Plan{
     if(style==="mansion")for(let i=-2;i<3;i++)up(i*5,d/2+2.6,1,1,base-1,roof);
     // Pitched roofs are solid too, so a good jump can end on one.
     if(style==="house")for(const s of [-1,1]){const p=offset({x,z},yaw,0,s*d/4),rise=2.4*d/(d+1.4);block("ramp",p.x,p.z,w,d/2,yaw+(s>0?Math.PI:0),base-3,base+height+2.3-rise/2,rise).plain=true}
+    if(style==="shack"||style==="hut")for(const s of [-1,1]){const p=offset({x,z},yaw,0,s*d/4),rise=1.9*d/(d+1.6);block("ramp",p.x,p.z,w,d/2,yaw+(s>0?Math.PI:0),base-3,roof+1.8-rise/2,rise).plain=true}
     if(style==="shed")block("ramp",x,z,w,d,yaw+Math.PI,base-3,base+height+.75,1.5).plain=true;
     return b;
   };
@@ -115,7 +116,7 @@ export function plan(works:Work[]=[]):Plan{
   const garage={x:-262,z:402};
   raise("garage",garage.x,garage.z,26,20,8.6,Math.PI,"#e8694f","Nana Bolt's",false);
   for(const s of [-1,1])block("wall",garage.x+s*12.6,garage.z,.8,20,0,0,street+8.6);
-  block("wall",garage.x,garage.z+9.7,26,.8,0,0,street+8.6);block("deck",garage.x,garage.z,26,20.6,0,street+7.4,street+8.6);
+  block("wall",garage.x,garage.z+9.7,26,.8,0,0,street+8.6);block("deck",garage.x,garage.z,26,20.6,0,street+7.4,street+9);
   block("wall",garage.x-9,garage.z+7,5,2.4,0,0,street+2.2);block("wall",garage.x+10,garage.z+6.4,1.2,1.2,0,0,street+2.6);spot("garage",garage.x,garage.z-1,0);spot("nana",garage.x-6.5,garage.z-12,Math.PI);hold(garage.x,garage.z-14,14);
   sign("NANA BOLT",garage.x,street+7.2,garage.z-10.4,Math.PI,2.1,"#fff0c2",1.6,"#24304a");
   const top=hill.top;
@@ -129,10 +130,10 @@ export function plan(works:Work[]=[]):Plan{
   spot("ferro",118,382,0);
   // The yacht: a low stern to board from and a ramp to the main deck.
   const yacht={x:352,z:196};
-  block("deck",yacht.x,yacht.z-26,10,8,0,-1,.7);block("deck",yacht.x,yacht.z+4,12,44,0,-1,2.7);block("ramp",yacht.x,yacht.z-20.5,10,7,0,-1,1.7,2);
+  block("deck",yacht.x,yacht.z-26,10,8,0,-1,.7);block("deck",yacht.x,yacht.z+1,12,38,0,-1,2.7);for(const [z,w,d] of [[22,10.2,4],[26,6.6,4],[30.2,2.9,4.4]])block("ramp",yacht.x,yacht.z+z,w,d,0,-1,2.7+(z-20)*.6/13,d*.6/13).plain=true;block("ramp",yacht.x,yacht.z-20.5,10,7,0,-1,1.7,2);
   block("wall",yacht.x,yacht.z+12,8,18,0,2.7,5.7);block("ramp",yacht.x-4.8,yacht.z-3,2.4,13,0,2.7,4.2,3);block("deck",yacht.x,yacht.z+12.8,9.6,18.4,0,5.5,5.8).plain=true;
   block("wall",yacht.x,yacht.z+20.4,5,3.2,0,5.8,8.2);block("wall",yacht.x,yacht.z+18.25,1.5,1.1,0,5.8,7.2);glows.push({x:yacht.x,y:7.6,z:yacht.z+16.6,color:"#ffd08a",r:8});
-  for(const s of [-1,1]){block("rail",yacht.x+s*5.9,yacht.z+15,.2,22,0,2.7,3.5);block("deck",yacht.x+s*6.7,yacht.z+3,1.5,42,0,-.2,.9)}
+  for(const s of [-1,1]){block("rail",yacht.x+s*5.9,yacht.z+12,.2,16,0,2.7,3.5);block("deck",yacht.x+s*6.7,yacht.z+1,1.5,38,0,-.2,.9)}
   buildings.push({style:"yacht",x:yacht.x,z:yacht.z,w:12,d:58,h:9,yaw:0,base:0,color:"#fdf8ee",seed:9});
   spot("yacht",yacht.x,yacht.z-25,0,.7);spot("deck",yacht.x,yacht.z-12,0,2.7);spot("safe",yacht.x,yacht.z+16.5,0,5.8);
   // The drawbridge stands open. Take it fast.
@@ -326,7 +327,7 @@ export function plan(works:Work[]=[]):Plan{
   // Lost parcels, one for every corner worth finding.
   const hide=(x:number,z:number,y=ground(x,z))=>parcels.push({x,z,y,yaw:0});
   for(const [x,z] of [[60,-484],[-33,-214],[-120,-209],[-380,-520],[-270,-544],[-236,-92],[-330,-100],[430,50],[478,-126],[500,40],[-150,52],[-300,480],[-340,300],[8,505],[-60,-520],[72,-52],[117,300],[-372,-330]])hide(x,z);
-  hide(108,-284,street+7.4);hide(249,-30,rise+10);hide(276,-250,pier.y);hide(71,190,tower.base+tower.h);hide(-146,300,deckY);hide(-262,404,street+8.6);hide(yacht.x,yacht.z+30,2.7);
+  hide(108,-284,street+7.4);hide(249,-30,rise+10);hide(276,-250,pier.y);hide(71,190,tower.base+tower.h);hide(-146,300,deckY);hide(-262,404,street+9);hide(yacht.x,yacht.z+30,3.16);
   hide(130,430,.75);hide(196,-140,5);hide(-170,-92,hill.top-14);hide(hill.x+120,hill.z-9,hill.top+4);hide(park.x,park.z,4.6);
 
   // The cast. A home, a habit and a temper each.

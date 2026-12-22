@@ -153,10 +153,10 @@ export function building(m:Mesh,b:Building){
     }
   };
   if(style==="deco"){
-    box(0,h/2-1.5,0,w,h+3,d,color);box(0,.35,0,w+.2,.7,d+.2,shade(color,.7));box(0,h+.2,0,w+.3,.4,d+.3,milk);
-    const trim=["#ff7fa5","#2fa6a0","#ffb52e","#f4efe2"][b.seed%4],fin=2.2+b.seed%3;
+    box(0,h/2-1.5,0,w,h+3,d,color);box(0,.35,0,w+.2,.7,d+.2,shade(color,.7));
+    const trim=["#ff7fa5","#2fa6a0","#ffb52e","#f4efe2"][b.seed%4],fin=2.2+b.seed%3;box(0,h+.2,0,w+.3,.4,d+.3,trim);
     box(0,h/2+1.4,f+.35,2.4,h+2.8,.9,shade(color,1.1));box(0,h+fin,f-.6,1.5,fin*2,1.5,trim);box(0,h/2+5.1,f+.86,.34,h-4.2,.12,"#ff9ad0",226);
-    for(let y=4.4;y<h;y+=3.4){box(0,y+2.55,0,w+.5,.16,d+.5,trim);for(const s of [-1,1])box(s*(w/4+.6),y+2.7,f+.45,w/2-2,.14,1.1,milk,0,true)}
+    for(let y=4.4;y<h;y+=3.4){const e=Math.min(y+2.55,h-.12);box(0,e,0,w+.5,.16,d+.5,e<y+2.55?milk:trim);for(const s of [-1,1])box(s*(w/4+.6),e+.15,f+.45,w/2-2,.14,1.1,milk,0,true)}
     for(const s of [-1,1]){const n=Math.max(1,Math.floor((w/2-1.6)/2.7));for(let y=5.9;y<h-1;y+=3.4)for(let i=0;i<n;i++){const x=s*(2+(i+.5)*(w/2-2.2)/n),on=lit(rand,.35);plane(x,y,f+.03,2,2,milk);plane(x,y,f+.05,1.7,1.72,on?cream:glass,on?120:15)}}
     for(let j=1;j<4;j++)windows(j,5.9,3.4,3.3,1.5,1.6,milk);
     for(const s of [-1,1]){shop(s*(w/4+.7),f+.06,w/2-2.2,s>0?0:3);box(s*(w/4+.7),3.5,f+.8,w/2-1.4,.22,1.8,trim,0,true)}
