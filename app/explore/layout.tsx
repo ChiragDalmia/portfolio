@@ -7,7 +7,6 @@ const display = Barlow_Condensed({
   style: "italic",
   weight: "800",
   variable: "--display",
-  preload: false,
 });
 
 export default function ExploreLayout({ children }: { children: ReactNode }) {

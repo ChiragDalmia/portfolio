@@ -1,60 +1,78 @@
+import Image from "next/image";
+import Link from "next/link";
+import type { Viewport } from "next";
 import ExploreLink from "@/components/ExploreLink";
 import ThemeToggle from "@/components/ThemeToggle";
 import { pageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/config";
-import { makeGuide } from "../../city/guide";
-import Marquee from "./Marquee";
-import Launcher from "./_city/Launch";
-import smallWebp from "./art/port-800.webp";
-import fallback from "./art/port-1440.webp";
+import { rows,works } from "../../city/guide";
+import Launch from "./_city/Launch";
+import tour from "./art/streetcar.webp";
+import race from "./art/grand-prix.webp";
+import pit from "./art/pit-wall.webp";
+import tall from "./art/poster-tall.webp";
+import wide from "./art/poster-wide.webp";
 import "./guide.css";
 
 const {author}=siteConfig;
-export const metadata = pageMetadata({
-  title: "Port 510 · Explore | "+author.name,
-  description: "Explore "+author.name+"’s frontend work across a playable Canadian waterfront. Catch the 510, drive the circuits, or go straight to a case study.",
-  path: "/explore",
-  image: {url:"/explore/opengraph-image.jpg",width:1200,height:630,alt:"Port 510 at golden hour, with a red streetcar, a suspension bridge and a harbour wheel."},
+export const metadata=pageMetadata({
+  title:"Port 510, a beach city you can play | "+author.name,
+  description:"Outrun the beach patrol, borrow a supercar and save Pelican Pier. A playable beach city by "+author.name+", with a real project in every beach hut.",
+  path:"/explore",
+  image:{url:"/explore/opengraph-image.jpg",width:1200,height:630,alt:"A courier with a glowing backpack rides a motorbike along a palm-lined beach strip at golden hour, with a big wheel and the Port 510 skyline ahead."},
 });
+export const viewport:Viewport={viewportFit:"cover",themeColor:"#9db9c9"};
 
-export default function Explore() {
-  // The Git-linked production build opens the city by default.
-  // Keep the directory and direct experiences available in guide-only mode.
-  const flags={
-    enabled:process.env.PORT510_ENTRY!=="off",
-    editor:process.env.NODE_ENV==="development" ? process.env.PORT510_LOCAL_EDIT==="1" :
-      process.env.PORT510_HOSTED_EDIT==="1" && process.env.VERCEL_ENV==="production",
-    native:process.env.PORT510_NATIVE!=="off",
-    effects:process.env.PORT510_EFFECTS!=="off",
-  };
-  const poster=(
-    <picture className="p-poster">
-      <source type="image/avif" media="(max-width: 600px)" srcSet="/harbour/port-800-f7a286c84ddca5352d2d.avif"/>
-      <source type="image/avif" srcSet="/harbour/port-1440-951282346a859169aa20.avif"/>
-      <source type="image/webp" media="(max-width: 600px)" srcSet={smallWebp.src}/>
-      {/* Pre-sized offline, with a hard cap on bytes even at high DPR. */}
-      <img src={fallback.src} alt="A red 510 streetcar rolls past the harbour at sunset." width="1440" height="810" fetchPriority="high"/>
-    </picture>
-  );
-  return (
-    <Launcher guide={makeGuide()} flags={flags} poster={poster}>
-      <header id="quayside">
-        <ExploreLink href="/" className="back">Portfolio</ExploreLink>
-        <div className="p-clock">
-          <svg aria-hidden viewBox="0 0 28 24" width="26" height="24" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2">
-            <path d="M7 16a7 7 0 1 1 14 0M2 16h24M6 20h16M10 23h8M14 3V1M3 6l2 2M25 6l-2 2M1 12h2M27 12h-2"/>
-          </svg>5:10 PM
-        </div>
-        <ThemeToggle />
-      </header>
-      <div className="p-copy">
-        <h1><span className="kicker">{author.name}’s</span><span className="p-name">Port <em>510</em></span></h1>
-        <svg aria-hidden="true" viewBox="0 0 480 31" fill="currentColor">
-          <path d="M2 17 106 9 65 9 234 4 189 1 480 4 320 8 421 9 142 17 0 30 53 20Z" />
-        </svg>
-        <p>I’m a {author.role.toLowerCase()} in {author.location}. Take the 510 through my projects, from a live streetcar map to a shared photo room.</p>
+const more=[
+  {href:"/explore/tour",title:"Portfolio Tour",text:"Play four chapters",image:tour},
+  {href:"/explore/grand-prix",title:"Grand Prix",text:"Race in 3D",image:race},
+  {href:"/explore/pit-wall",title:"Pit Wall",text:"Call the strategy",image:pit},
+];
+const slug=(name:string)=>name.toLowerCase().replaceAll(" ","-");
+
+export default function Explore(){
+  return <Launch works={works}
+    poster={<>
+      <picture>
+        <source media="(max-aspect-ratio: 4/5)" srcSet={tall.src}/>
+        <img src={wide.src} alt="" width={wide.width} height={wide.height} fetchPriority="high"/>
+      </picture>
+      <i aria-hidden/>
+    </>}
+    bar={<><ExploreLink href="/" className="back">Portfolio</ExploreLink><ThemeToggle/></>}>
+    <div className="p-top">
+      <h1 id="directory" tabIndex={-1}>A project in every hut</h1>
+    </div>
+    <div className="p-shore">
+      <p className="p-intro">I’m a {author.role.toLowerCase()} in {author.location}, and Port 510 is a beach city I made to play in. Every hut on its boardwalk holds something I built or somewhere I worked. Here they all are, to read in your own time.</p>
+      <noscript><p className="p-intro">The game needs JavaScript. Everything on this page works without it.</p></noscript>
+      <nav className="p-index" aria-label="Projects">
+        {rows.map(row=><div key={row.name}><p id={slug(row.name)+"-list"}>{row.name}</p><ul aria-labelledby={slug(row.name)+"-list"}>{row.huts.map(h=><li key={h.id}><a href={"#"+h.id}>{h.title}</a></li>)}</ul></div>)}
+      </nav>
+      <div className="p-huts">
+        {rows.map(row=><section key={row.name} aria-labelledby={slug(row.name)}>
+          <h2 id={slug(row.name)}>{row.name}</h2>
+          {row.huts.map(h=>{const i=works.findIndex(w=>w.id===h.id);return <article key={h.id} id={h.id} tabIndex={-1} aria-labelledby={h.id+"-name"}>
+            <div className="p-hut" style={{backgroundPosition:`${i%4/3*100}% ${Math.floor(i/4)/3*100}%`}}/>
+            <div>
+              <h3 id={h.id+"-name"}>{h.title}</h3>
+              <p>{h.text}</p>
+              {h.points&&<ul>{h.points.map(p=><li key={p}>{p}</li>)}</ul>}
+              {(h.facts.length>0||h.stack)&&<dl>{[...h.facts,...h.stack?[["Stack",h.stack.join(", ")]]:[]].map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>}
+              <p className="p-links">{h.links.map(({text,href})=>href.startsWith("/")?
+                <Link key={href} href={href} prefetch={false}>{text}<span className="sr-only"> on {h.title}</span></Link>:
+                <a key={href} href={href}>{text}<span className="sr-only"> for {h.title}</span></a>)}</p>
+            </div>
+          </article>})}
+        </section>)}
+        <section aria-labelledby="more">
+          <h2 id="more">More to play</h2>
+          <ul className="p-more">{more.map(m=><li key={m.href}><ExploreLink href={m.href}>
+            <Image src={m.image} alt="" sizes="(max-width: 700px) 92vw, 300px"/><strong>{m.title}</strong><span>{m.text}</span>
+          </ExploreLink></li>)}</ul>
+        </section>
+        <footer><Link href="/" prefetch={false}>Portfolio</Link><Link href="/projects" prefetch={false}>All projects</Link><Link href="/guestlog" prefetch={false}>Guestlog</Link></footer>
       </div>
-      <Marquee compact/>
-    </Launcher>
-  );
+    </div>
+  </Launch>;
 }
