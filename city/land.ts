@@ -35,7 +35,7 @@ export function rawHeight(x:number,z:number){
   if(h<1)y+=(hill.top-street)*smooth((1-h)/.72);
   // Ridges close the city off to the north and the west.
   const edge=Math.max(-452-x-14*Math.sin(z*.013),(-574-z)*1.2-10*Math.sin(x*.017));
-  if(edge>0&&x<20)y+=Math.min(74,edge*1.25*(1+.25*wave(x,z)))*(z>470?clamp((575-z)/90):1);
+  if(edge>0&&x<84)y+=Math.min(74,edge*1.25*(1+.25*wave(x,z)))*(z>470?clamp((575-z)/90):1)*smooth((84-x)/150);
   if(x>300){
     y+=2.2*smooth(d/40);
     y+=5.5*smooth(1-Math.hypot(x-430,z-66)/34);

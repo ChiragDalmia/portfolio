@@ -286,7 +286,7 @@ export function platform(m:Mesh,b:Block){
     m.quad(at(-hw,y0+.03,z0),at(-hw,y1+.03,z1),at(hw,y1+.03,z1),at(hw,y0+.03,z0),bridge?"#4d536b":b.w>16||b.w===9||b.w<5?plank:i%2?"#ff8a3c":milk,1,bridge?1:0);
     if(bridge&&i%3===0)m.quad(at(-.1,y0+.05,z0),at(-.1,y1+.05,z1),at(.1,y1+.05,z1),at(.1,y0+.05,z0),"#ffc64a");
   }
-  const skin=bridge?"#d5563f":shade(wood,.9);
+  const skin=bridge?"#d5563f":b.w===9&&b.d>60?"#2fa6a0":shade(wood,.9);
   for(const s of [-1,1])m.quad(at(s*hw,b.hang?lo-1.2:floor,-hd),at(s*hw,b.hang?hi-1.2:floor,hd),at(s*hw,hi+.03,hd),at(s*hw,lo+.03,-hd),skin,s>0?1:.8);
   const end=hi>lo?hd:-hd;m.quad(at(-hw,b.hang?Math.max(lo,hi)-1.2:floor,end),at(hw,b.hang?Math.max(lo,hi)-1.2:floor,end),at(hw,Math.max(lo,hi)+.03,end),at(-hw,Math.max(lo,hi)+.03,end),skin,.86);
   if(b.hang){m.quad(at(-hw,lo-1.2,-hd),at(-hw,hi-1.2,hd),at(hw,hi-1.2,hd),at(hw,lo-1.2,-hd),skin,.6);if(b.d>70)for(const t of [-.3,.1,.42]){const p=at(0,0,t*b.d),y=b.top+t*b.rise-1.2;m.box(p[0],(y-8)/2,p[2],15,y+8,2,"#c7b299",b.yaw)}}

@@ -43,7 +43,7 @@ export type Site=ReturnType<Kit>;
 
 export function places(k:Tools){
   const site=kit(k);
-  opening(site);pier(site);climb(k,site);sundial(k,site);plaza(site);
+  opening(site);pier(site);climb(k,site);sundial(k,site);plaza(site);island(site);marina(k,site);yard(site);works(k,site);lots(k,site);skate(site);drivein(k,site);meadow(k,site);corner(k,site);
   run(k,site,-144,-142,0,3,[["Mango Records","#e8694f"],["Hot Dang Dogs","#57b0a8"],["Tiki Tattoo","#f7d488"],["Pawn Stars Moon","#ef8f8f"],["Neon Nails","#7a9fd6"],["Guava Grill","#f2a65a"]]);
   run(k,site,-143,-15,Math.PI,2,[["Bongo Bikes","#7a9fd6"],["Disco Dentist","#ef8f8f"],["Lime Lounge","#57b0a8"],["Taco Tuesday","#f2a65a"]]);
 }
@@ -238,4 +238,119 @@ export function tops(k:Tools,list:Building[]){
     else{cooler(s,x,-d*.2);cooler(s,x+q*3.4,-d*.2);s.box(x,.1,d*.12,.7,.7,d*.4,"#9fb0b8",{soft:true});s.rod([x,0,d*.38],[x,6.5,d*.38],.07,"#d5563f");s.box(x,6.4,d*.38,.3,.3,.3,"#ff3b2f",{soft:true,glow:240})}
     for(const a of [.3,.42])s.drum(-q*w*a,0,d*.42,.28,.7,"#9fb0b8",{top:.36,sides:7,soft:true});
   }
+}
+// Gull Gas and the Flamingo Motel, on the first corner off the beach.
+function corner(k:Tools,site:Kit){
+  k.claim(-79,-489,13,-431);const s=site(-12,-460);
+  s.pad(0,0,50,57,"#d8cabb",5);s.box(3,5,6,25,.9,13.4,"#f0483e");s.box(3,5.3,6,25.3,.34,13.7,"#fff1ce",{soft:true,glow:70});
+  for(const x of [-6.5,12.5]){s.box(x,0,6,.6,5,.6,"#fff1ce");s.pad(x+(x<0?3.5:-3.5),6,1.7,9,"#fff4e0",6,2);for(const z of [3,9])s.put("pump",x+(x<0?3.5:-3.5),z,half);for(const z of [2.5,9.5])s.box(x+(x<0?6:-6),4.88,z,2.6,.12,1.1,"#fff1ce",{soft:true,glow:240})}
+  s.sign("GULL GAS",3,5.45,12.9,0,1.25,"#fff7e8",2.2);s.sign("GULL GAS",3,5.45,-.9,Math.PI,1.25,"#fff7e8",2.2);s.sign("GULL GAS",15.8,5.45,6,half,1.25,"#fff7e8",2.2);
+  s.box(21,0,23,.7,9,.7,"#2fa6a0");s.box(21,6.4,23,4.8,3.6,.7,"#24304a",{soft:true});for(const e of [0,Math.PI]){s.sign("GULL",21,9.1,23+(e?-.4:.4),e,1.5,"#ffe08a",2.6);s.sign("5.10",21,7.4,23+(e?-.4:.4),e,1.3,"#ff5f57",2.8)}
+  s.raise("shop",-15,-15,17,11,4.4,0,"#57b0a8");s.sign("SNACKS & ICE",-15,4.2,-8.7,0,1.05,"#fff0c2",1.5,"#b3372f");
+  // Straight through the car wash.
+  for(const x of [-3,3])s.box(9+x,0,-15,.6,3.8,15,"#3a6fd0");s.box(9,3.8,-15,6.6,.6,15,"#fff1ce");for(let i=0;i<5;i++)for(const x of [-1,1])s.drum(9+x*2.35,.1,-20+i*2.6,.34,3.2,["#ff7fa5","#ffb52e","#4fe3ff"][i%3],{soft:true,glow:i%2?90:0});
+  for(const e of [0,Math.PI])s.sign("CAR WASH",9,5.1,-15+(e?-7.7:7.7),e,1.1,"#4fe3ff",2.4,"#24304a");s.bit("ball",9,4.6,-15,1.1,1.9,0,"#bff4ff",{glow:120});s.glow(9,3,-15,"#8fd8ff",12);s.glow(3,4,6,"#fff0c4",16);
+  s.car("pickup",1,6,0,"#2fa6a0");s.car("wagon",9,-3.4,0,"#ffb52e");s.ramp(-21,8,Math.PI,6,10,2.6);s.hide(3,6,5.9);
+  for(const [x,z] of [[-22,-6],[-22,-4.6],[20,-24],[21.4,-24],[-4,-22]])s.put("tyres",x,z);for(const [x,z] of [[-4,-20],[-3,-20],[-23,-24],[-22,-23]])s.put("drum",x,z);hedges(s,-23,27,8,27);palms(s,[[23,-10],[23,4],[-24,20]]);s.cast("retiree",-10,-7,3);
+  const m=site(-60,-460);m.pad(0,0,39,57,"#eccbb4",5);
+  const w=site(-74,-461,half);w.box(0,0,0,50,6.6,9,"#ff9ec0");w.box(0,6.6,0,50.6,.4,9.6,"#fff1ce");w.box(0,3.2,5.6,50,.24,2.4,"#fff1ce");
+  for(let i=0;i<9;i++)for(const y of [0,3.4]){const x=(i-4)*5.4;w.bit("pane",x-1,y+.05,4.54,1.1,2.4,0,["#2fa6a0","#ffb52e","#ff6f61"][i%3]);w.bit("pane",x+.9,y+.9,4.54,1.9,1.4,0,(i*7+y)%3<1?"#ffd28e":"#24506e",{glow:(i*7+y)%3<1?120:16});if(!y&&i)w.box(x-2.7,0,6.6,.16,3.2,.16,"#fff1ce",{soft:true})}
+  w.rail(0,6.7,50,half,3.44);w.ramp(21,7.8,half,2,9,3.4);w.rod([-8,7,1],[-8,9,1],.1,"#24304a");w.rod([8,7,1],[8,9,1],.1,"#24304a");w.sign("FLAMINGO MOTEL",0,9,1.2,0,2,"#ff5fa8",3,"#24304a");w.hide(14,0,7);w.glow(0,5,9,"#ff9ad0",16);
+  m.pool(3,-6,11,17);m.put("duck",2,-10,.8);m.put("duck",5,-1,2.4,{size:.8});for(let i=0;i<5;i++){m.put("lounger",11.4,-13+i*3.2,-half);if(i%2)m.put("parasol",12.6,-11.6+i*3.2)}hedges(m,15,-18,15,6);palms(m,[[-5,-17],[-5,5],[12,8],[16,-24],[-5,22]]);
+  m.box(17,0,24,.4,8,.4,"#ffb52e");m.box(17,4.6,24,4.6,3.4,.6,"#24304a",{soft:true});for(const e of [0,Math.PI]){m.sign("MOTEL",17,7.1,24+(e?-.36:.36),e,1.35,"#ff5fa8",3);m.sign("VACANCY",17,5.4,24+(e?-.36:.36),e,.8,"#4fe3ff",2.6)}
+  m.car("convertible",-3,14,half,"#ff7fa5");m.car("camper",0,20,half,"#ffb52e");m.car("moto",-5,26,1.2,"#f0483e");m.cast("influencer",9,-14,0,-half);m.cast("tourist",8,4,5);m.cast("dancer",-1.6,3.2,0,1);
+}
+// North of the hill: crazy golf on one side, courts on the other.
+function meadow(k:Tools,site:Kit){
+  k.claim(-384,-289,-208,-222);const s=site(-340,-257),grass="#69b88c",rim="#fff4e0";
+  s.pad(0,0,70,58,"#e9c9a2",2);
+  const green=(x:number,z:number,w:number,d:number,turn=0,round=0)=>{s.pad(x,z,w+.9,d+.9,rim,6,1.6,turn,round);s.pad(x,z,w,d,grass,6,2.6,turn,round)};
+  const cup=(x:number,z:number,c:string)=>{s.pad(x,z,.7,.7,"#24304a",6,3,0,10);s.rod([x,0,z],[x,2.6,z],.05,"#fff1ce");s.box(x+.6,1.9,z,1.1,.7,.05,c,{soft:true})};
+  green(-22,14,6,24);cup(-22,4,"#f0483e");green(-4,16,16,6);green(1,8,6,18);cup(1,2,"#ffb52e");green(20,14,14,14,0,12);cup(20,14,"#3a6fd0");green(-18,-16,22,7);cup(-27,-16,"#ff7fa5");green(12,-15,8,22);cup(12,-23,"#9a6be0");green(27,-14,6,26);cup(27,-25,"#f0483e");
+  // Windmill, pineapple, volcano and a very hungry shark.
+  s.drum(-12,0,-3,3.4,9.5,"#fff4e0",{top:2.3});s.drum(-12,9.5,-3,2.7,2.4,"#f0483e",{top:.3,soft:true});for(let i=0;i<4;i++){const a=i*half+.4,x=Math.cos(a),y=Math.sin(a);s.rod([-12,8.4,0],[-12+x*6.4,8.4+y*6.4,.1],.13,"#24304a");for(let j=1;j<6;j++)s.rod([-12+x*j*1.1-y*.1,8.4+y*j*1.1+x*.1,.05],[-12+x*j*1.1-y*1.5,8.4+y*j*1.1+x*1.5,.05],.16,j%2?"#ff7fa5":"#fff7e8")}s.bit("ball",-12,7.8,-.2,.7,1.2,0,"#ffb52e");s.bit("pane",-12,0,.36,1.5,2.4,0,"#2fa6a0");
+  s.bit("ball",20,.5,20,2.2,5.2,0,"#ffb52e",{sides:9});for(let i=0;i<7;i++){const a=i*.9;s.rod([20,5.3,20],[20+Math.sin(a)*1.7,8,20+Math.cos(a)*1.7],.28,"#3f8f74")}s.box(20,0,20,3,5,3,"#ffb52e",{soft:false});
+  s.drum(32,0,8,5,5.4,"#b9674a",{top:1.7,sides:9});s.drum(32,5.4,8,1.4,.3,"#ff7a2e",{glow:235,soft:true});for(let i=0;i<3;i++)s.rod([32+Math.sin(i*2.1)*1.6,5.5,8+Math.cos(i*2.1)*1.6],[32+Math.sin(i*2.1)*4.6,.6,8+Math.cos(i*2.1)*4.6],.3,"#ff8a3c",190);s.glow(32,6,8,"#ff8a3c",12);
+  s.box(-22,0,9,5,2.6,2.4,"#5b93b5");s.bit("gable",-22,2.6,9,5,2,2.4,"#5b93b5");for(const e of [-1,1])s.box(-22+e*1.4,1.9,10.3,.5,.5,.2,"#fff7e8",{soft:true});for(let i=0;i<5;i++)s.bit("wedge",-24+i,.9,10.2,.7,.7,.4,"#fff7e8");
+  s.pool(-30,-4,9,9,10);s.put("duck",-30,-4);s.sign("PUTT PARADISE",0,5.2,-27,Math.PI,1.9,"#ffe08a",2.4,"#1f6f73");for(const x of [-7,7])s.box(x,0,-26.7,.4,6,.4,"#fff1ce");
+  hedges(s,-33,28,33,28);hedges(s,-34,-24,-34,26);for(const [x,z] of [[-10,-26],[14,-27],[-28,-26],[33,-26],[8,26],[-13,24]])s.put("flower",x,z);palms(s,[[-6,2],[7,-4],[-32,20],[34,24],[-34,-27]]);
+  s.cast("retiree",-19,7,2);s.cast("kid",3,4,3);s.cast("tourist",15,14,2);s.put("ball",4,-20,0,{size:.5,tint:"#fff7e8"});s.hide(-12,-3,11.9);s.ramp(20,-1,Math.PI,6,9,2.4);
+  const c=site(-252,-266);c.pad(6,8,76,46,"#d9d2c4",5);const b=site(-272,-262);court(b,15,26,"#ff7a5c","#2fa6a0");hoop(b,0,-14.4,0);hoop(b,0,14.4,Math.PI);b.put("ball",2,3,0,{size:.32,tint:"#ff8a3c"});b.cast("gym",-2,6,4);b.cast("skater",3,-5,4);b.cast("kid",0,1,4);
+  const t=site(-240,-262);t.pad(0,0,15,28,"#5a86c9",6,1);t.pad(0,0,9,24,"#e77f97",6,2);for(const e of [-1,1]){t.pad(e*4.5,0,.12,24,"#fff7e8",6,3);t.pad(0,e*12,9,.12,"#fff7e8",6,3);t.pad(0,e*6,9,.12,"#fff7e8",6,3)}t.pad(0,0,.12,12,"#fff7e8",6,3);t.box(0,0,0,11,1,.1,"#fff7e8");t.cast("influencer",1,9,2);t.cast("retiree",-1,-9,2);
+  stand(site(-256,-262),0,0,half,20,4);const g=site(-256.4,-262);g.bit("mural",-2.6,.1,0,20,3.6,0,"#ffffff",{sides:2,turn:-half});
+  truck(site,-222,-272,-half,"BIG FISH","#4fb3c9","#f0483e");for(const [x,z] of [[-226,-250],[-230,-240],[-262,-240],[-250,-240],[-216,-238]])site(x,z).put("tree",0,0);hedges(site(-248,-241),-30,0,22,0);site(-248,-236).ramp(0,2,Math.PI,8,10,2.6);
+}
+// The Starlite drive-in and the duck pond, under the south face of the hill.
+function drivein(k:Tools,site:Kit){
+  k.claim(-384,34,-206,108);const s=site(-338,72);
+  s.pad(0,2,74,68,"#8f868c",5);s.box(0,3,-31,31,14.4,1,"#24304a");for(const x of [-12,0,12]){s.box(x,0,-31.6,.9,3,.9,"#24304a");s.rod([x,0,-37],[x,11,-31.6],.22,"#24304a")}
+  s.bit("mural",0,3.7,-30.42,29.6,13,0,"#ffffff",{sides:4,glow:150});s.sign("STARLITE",0,18.6,-31,0,2.6,"#ff5fa8",3);s.bit("mural",0,3.2,-31.56,30,14,0,"#ffffff",{sides:0,turn:Math.PI});s.glow(0,7,-22,"#9fc4ff",26);
+  const models=["sedan","convertible","wagon","pickup","coupe","hatch","camper","van"];let n=0;
+  for(let r=0;r<3;r++)for(let i=0;i<7;i++){const x=(i-3)*9.6+(r%2?4.8:0),z=-14+r*12;if(x>33)continue;s.pad(x,z+3.4,.16,6.4,"#fff4e0",6,2);s.put("speaker",x,z);if((i*3+r*5)%4<2&&Math.abs(x)>3)s.car(models[n++%8],x+4.3,z+3.4,Math.PI)}
+  s.ramp(0,30,Math.PI,8,13,3.6);s.box(-20,0,30,13,3.6,7,"#ffb52e");s.box(-20,3.6,30,14,.5,8,"#fff1ce");s.bit("shop",-20,1,26.44,9,2,0,"#ffffff",{sides:3,turn:Math.PI});s.sign("POPCORN",-20,5.1,26.6,Math.PI,1.5,"#fff0c2",2.4,"#b3372f");s.glow(-20,3,24,"#ffb35a",11);s.box(20,0,31,4,3.4,4,"#5d5f70");s.box(20,2.3,28.9,.5,.5,.3,"#fff1ce",{glow:250,soft:true});
+  for(const x of [-9,9])s.box(x,0,38,.5,7,.5,"#2fa6a0");s.box(0,6.6,38,19,2.2,.6,"#24304a",{soft:true});for(const e of [0,Math.PI])s.sign("DRIVE-IN",0,7.7,38+(e?-.36:.36),e,1.6,"#4fe3ff",2.8);
+  for(let i=0;i<5;i++)s.put(i%2?"cafe":"bin",-28+i*3.4,23.6);hedges(s,-37,-30,-37,30,2.6);palms(s,[[28,34],[-34,34],[35,-26],[35,10]]);s.cast("foodie",-17,24,1,0);s.cast("dancer",8,16,0,0);s.cast("mime",-4,-20,2);s.hide(0,-30.9,17.5);
+  const p=site(-248,72);p.pool(0,-4,34,26,14);p.box(0,.02,-4,3,.5,30,"#d99a62");for(const e of [-1,1])p.rail(e*1.4,-4,26,0,.5);for(const [x,z] of [[-9,-7],[-6,0],[8,-9],[10,1],[-11,2]])p.put("duck",x,z,x,{size:.55+Math.abs(z)*.05});
+  p.box(-26,0,22,1.4,3,1.4,"#ff6f61");p.box(-26,3,22,3,.3,3,"#ffb52e",{soft:true});p.bit("wedge",-26,.1,26,1.2,2.9,5,"#2fa6a0",{turn:Math.PI});for(let i=0;i<3;i++)p.rod([-16+i*1.8,2.7,24],[-16+i*1.8,.7,24.3],.03,"#24304a");for(const x of [-17.4,-11])p.rod([x,0,24],[x,2.8,24],.09,"#ff6f61");p.rod([-17.4,2.8,24],[-11,2.8,24],.09,"#ff6f61");
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i*5+j*3)%4)p.put("hedge",12+i*4.2,20+j*3.6,(i+j)%2*half);p.put("flower",20,25);for(const [x,z] of [[-20,10],[20,8],[22,-16],[-20,-20],[4,14],[-30,4]])p.put("tree",x,z);for(const [x,z] of [[-8,13],[6,12.4]])p.put("bench",x,z,Math.PI);p.cast("kid",-24,28,4);p.cast("retiree",-8,11.6,0,Math.PI);p.cast("yogi",16,14,0);p.cast("kid",-12,27,3);p.hide(20,27.5);truck(site,-224,97,Math.PI,"CUP O' SUN","#fff1ce","#ff8a3c");
+}
+// Concrete, paint and as many ways into the air as will fit.
+function skate(site:Kit){
+  const s=site(-296,-476);s.pad(3,-9,104,84,"#d6cdc4",5);s.pad(0,0,34,62,"#ff9ec0",6,1.6);s.pad(0,0,30,58,"#d6cdc4",5,2.2);
+  for(const e of [-1,1]){s.bit("mural",e*13.06,.1,0,15.6,4.4,0,"#ffffff",{sides:e>0?1:3,turn:e*half});s.pad(e*30,28,12,12,["#ffb52e","#2fa6a0"][e>0?1:0],6,1.6,0,14);s.pad(e*30,28,9,9,"#d6cdc4",5,2.4,0,14)}
+  // Two banks face to face, with a rail to grind between them.
+  for(const e of [-1,1])s.ramp(-34+e*9,-26,e*half,18,7,3);s.box(-34,0,-26,.5,.55,12,"#ffb52e");s.box(24,0,8,9,.5,2.2,"#ff6f61");s.box(24,0,14,2.2,.5,8,"#2fa6a0");s.box(34,0,24,7,.9,3,"#fff1ce");
+  stand(s,44,-16,-half,26,4);s.bit("mural",50.2,.1,-16,26,3.4,0,"#ffffff",{sides:3,turn:half});truck(site,-258,-444,Math.PI,"THE PICKLE BAR","#58a06a","#24304a");
+  for(let i=0;i<7;i++)s.put(["cone","tyres","crate"][i%3] as PropKind,-44+i*4.4,14+(i%2)*3);palms(s,[[-46,-40],[-46,0],[48,18],[-20,-46],[20,-46]]);s.glow(0,6,14,"#ff9ad0",18);s.glow(-34,4,-26,"#4fe3ff",14);s.cast("skater",-30,-12,5);s.cast("skater",30,16,5);s.cast("dancer",38,-10,0,-1);s.wire([-13,7.5,9],[30,6,26],"#ffe08a");s.rod([30,0,26],[30,6.1,26],.09,"#24304a");s.rod([-13,4.6,9],[-13,7.6,9],.08,"#24304a");
+}
+// Around the car park: a wash of paint, a lunch crowd and a way through.
+function lots(k:Tools,site:Kit){
+  k.claim(-189,240,-101,340);const s=site(-146,290);s.pad(0,0,86,96,"#cfc4bb",5);
+  for(const [i,x] of [-22.5,-7.5,7.5,22.5].entries())s.bit("mural",x,.4,17.35,14.4,9.6,0,"#ffffff",{sides:[0,2,3,1][i]});
+  truck(site,-172,331,Math.PI,"SOUP DREAMS","#ff6f61","#24304a");truck(site,-152,331,Math.PI,"WOK STAR","#2fa6a0","#ffb52e");truck(site,-120,331,Math.PI,"DR. DONUT","#ff9ec0","#6a3b7c");
+  for(let i=0;i<8;i++)s.put(i%3===2?"flower":"cafe",-38+i*10.6,26+(i%2)*4);for(const x of [-42,-14,14,42])s.rod([x,0,24],[x,5,24],.1,"#24304a");for(let i=0;i<3;i++){s.wire([-42+i*28,5,24],[-14+i*28,5,24]);s.wire([-42+i*28,5,24],[-14+i*28,5,24.2],"#ff9ec0")}s.cast("foodie",-10,30,3);s.cast("suit",4,28,3);s.cast("tourist",24,31,3);s.cast("kid",-30,28,4);
+  const b=site(-170,257);b.pad(0,0,17,22,"#2fa6a0",6,1.6);b.pad(0,0,15,20,"#5a86c9",6,2.4);hoop(b,0,-10.4,0);b.put("ball",2,2,0,{size:.32,tint:"#ff8a3c"});b.cast("gym",1,-3,3);b.cast("skater",-3,4,3);
+  const t=site(-120,257);for(let i=0;i<4;i++)t.pad(-10+i*6.6,0,.16,12,"#fff4e0",6,2);t.car("taxi",-6.6,0,0,"#ffb52e");t.car("taxi",0,1,0,"#ffb52e");t.car("van",6.6,-1,Math.PI,"#fff1ce");t.box(13.4,0,0,3,3,9,"#ffb52e");t.sign("TAXI!",11.8,3.9,0,-half,1.3,"#24304a",.6,"#ffd34a");t.ramp(-12,7,Math.PI,5,9,2.6);t.put("tree",16,-10);for(const [x,z] of [[-14,-11],[-12.8,-11],[-13.4,-10]])t.put("crate",x,z);palms(s,[[-40,38],[40,40],[-40,-42],[42,-40]]);
+}
+// The working end of town: a crane, a maze of boxes and the water tower everyone steers by.
+function works(k:Tools,site:Kit){
+  k.claim(-187,436,-101,512);k.claim(-60,420,-26,462);const s=site(-144,474),coats=["#e8694f","#2fa6a0","#3a6fd0","#ffb52e","#f4efe2","#ff9ec0"];
+  s.pad(0,0,86,76,"#c9beb4",5);let n=0;
+  const tin=(x:number,z:number,turn:number,h:number)=>{for(let i=0;i<h;i++)s.box(x,i*2.7,z,2.6,2.66,11,coats[(n+i*2)%6],{turn});for(const e of [-1,1])for(let i=0;i<h;i++){s.bit("pane",x+Math.sin(turn)*5.53*e,i*2.7+.1,z+Math.cos(turn)*5.53*e,2.3,2.4,0,"#24304a",{turn:turn+(e<0?Math.PI:0)})}n++};
+  // Stairs of boxes, up to a jump off the top.
+  for(const [x,z,t,h] of [[-34,-24,0,2],[-31,-24,0,3],[-34,-10,0,1],[-36,20,half,1],[-36,23.2,half,2],[-22,26,0,2],[-19,26,0,3],[30,-26,half,2],[30,-23,half,1],[34,-6,0,3],[31,-6,0,2],[34,8,0,1],[24,26,half,2],[24,29,half,3],[4,30,half,1]])tin(x,z,t,h);
+  s.ramp(-32.5,.6,Math.PI,6,10,2.66);s.ramp(4,20,Math.PI,8,11,3);
+  for(const x of [-16,18])for(const z of [-14,14]){s.box(x,0,z,1.2,17,1.2,"#ffb52e");s.rod([x,2,z],[x,16,-z],.16,"#ffb52e")}for(const x of [-16,18])s.box(x,17,0,1.6,1.4,32,"#ffb52e");s.box(1,18.4,0,52,1.5,2,"#ff8a3c");s.box(8,16.2,0,3.4,2.2,3.4,"#24304a",{soft:true});for(const e of [-1,1])s.rod([8+e*1.2,16.4,0],[8+e*1.2,9.9,0],.05,"#24304a");s.box(8,7.2,0,2.6,2.7,11,"#ff6f61",{turn:half});s.sign("PORT 510 CARGO",1,19.2,1.1,0,1.2,"#fff1ce",1.4);s.glow(1,12,0,"#ffc070",24);
+  for(let i=0;i<14;i++)s.put(["barrel","crate","drum","cone","tyres"][i%5] as PropKind,-10+(i*23)%36,-32+(i*17)%30+(i%3)*8,i);s.car("van",12,-30,half,"#f4efe2");s.car("pickup",-4,8,.3,"#ff8a3c");s.cast("gym",0,-20,4);s.cast("detector",14,4,4);s.hide(24,29,8.1);s.hide(-31,-24,8.1);
+  const t=site(-44,441);t.pad(0,0,30,36,"#c9beb4",5);for(const x of [-1,1])for(const z of [-1,1]){t.rod([x*7,0,z*7],[x*4,25,z*4],.42,"#fff1ce");t.box(x*7,0,z*7,1.6,1.2,1.6,"#d3c6b2");t.rod([x*6.2,7,z*6.2],[-x*5.2,15,z*5.2],.12,"#ff6f61");t.rod([x*6.2,7,z*6.2],[x*5.2,15,-z*5.2],.12,"#ff6f61")}
+  t.drum(0,24.6,0,7.4,.5,"#24304a",{sides:18});t.drum(0,25.1,0,6.6,7.6,"#4fbdb4",{sides:18});for(const y of [26,30.6])t.drum(0,y,0,6.72,.7,"#fff1ce",{sides:18,soft:true});t.drum(0,32.7,0,7,3.8,"#ff6f61",{sides:18,top:.6,soft:true});t.bit("ball",0,36.3,0,.8,1.6,0,"#ffd873",{glow:230});t.drum(0,0,0,.8,24.6,"#d3c6b2");
+  for(let i=0;i<4;i++)t.sign("PORT 510",Math.sin(i*half)*6.95,29.4,Math.cos(i*half)*6.95,i*half,2.5,"#fff1ce",1.8);t.glow(0,4,10,"#ffc987",14);t.hide(0,7.2,25.1);for(const [x,z] of [[-10,14],[-9,13],[11,-13],[10,14]])t.put("barrel",x,z);t.cast("tourist",3,12,3);
+}
+// Nana's front yard: tyres, half a dozen dead cars and a magnet for the rest.
+function yard(site:Kit){
+  const s=site(-262,420);s.pad(0,0,80,96,"#cdbfb1",5);s.pad(0,-38,30,20,"#ffcf8a",4,1.6);const coats=["#f0483e","#3a6fd0","#ffb52e","#2fa6a0","#ff9ec0","#f4efe2"];
+  for(const [x,z,h] of [[24,-34,3],[27.4,-34,2],[24,-30.6,1],[30,-8,4],[30,-11.6,2],[-34,-32,3],[-34,-28.6,2],[-30.4,-32,1]])for(let i=0;i<h;i++){const c=coats[(Math.abs(x)+i*5+h)%6|0];s.box(x,i*1.15,z,3.1,1.1,3,c,{turn:(i%3-1)*.12});s.box(x,i*1.15+.42,z,3.16,.3,3.06,"#24304a",{turn:(i%3-1)*.12,soft:true})}
+  s.box(33,0,8,2.4,9,2.4,"#ffb52e");s.rod([33,9,8],[20,13.6,2],.4,"#ffb52e");s.rod([33,12.6,8],[20,13.6,2],.12,"#24304a");s.rod([33,8.8,8],[33,12.8,8],.3,"#ffb52e");s.rod([20,13.6,2],[20,7.4,2],.05,"#24304a");s.drum(20,6.8,2,1.5,.6,"#f0483e",{soft:true});s.box(20,5.5,2,3.6,1.2,1.9,"#3a6fd0",{soft:true});
+  for(const [x,z] of [[-20,-40],[-18.6,-40],[-20,-38.6],[16,-26],[17.4,-26],[-16,-24],[36,-24],[36,-22.6],[-36,-16],[-36,-14.6]])s.put("tyres",x,z);for(const [x,z] of [[18,-41],[19,-41.6],[-22,-24],[-23,-24.6],[22,-14]])s.put("drum",x,z);for(let i=0;i<6;i++)s.put("fence",-38+i*2.2,-45);for(let i=0;i<8;i++)s.put("fence",18+i*2.2,-45);
+  s.sign("HONK IF BROKE",30,3.4,-44.4,Math.PI,1.1,"#fff0c2",1.4,"#b3372f");s.rod([26.6,0,-44.2],[26.6,3.8,-44.2],.1,"#24304a");s.rod([33.4,0,-44.2],[33.4,3.8,-44.2],.1,"#24304a");s.car("wagon",-13,-37,.4,"#7a9fd6");s.car("hatch",12,-36,-.5,"#ffb52e");s.ramp(-28,-4,0,7,11,2.8);palms(s,[[-38,-38],[38,-40]]);s.glow(0,5,-30,"#ffb35a",18);s.cast("skater",-24,-34,4);s.cast("detector",26,-22,3);s.put("flamingo",8,-43,1,{tint:"#ff7fa5"});s.put("flamingo",9.2,-43.4,2,{tint:"#ff7fa5"});
+}
+// The quay: mosaic underfoot, today's catch on ice and yesterday's boats in the racks.
+function marina(k:Tools,site:Kit){
+  k.soil(5,40,476,180,600);k.claim(43,358,168,392);k.claim(42,356,66,472);const s=site(105,373);s.pad(0,.5,124,20,"#f8e9cc",3);s.pad(-52,42,18,104,"#f8e9cc",3);
+  for(let i=0;i<5;i++){const x=-30+i*9;s.put("stall",x,-4,Math.PI,{tint:["#2fa6a0","#ff6f61","#ffb52e"][i%3]});s.put("crate",x+2.6,-4.4);s.put("melon",x+2.6,-4.4,0,{y:.9})}for(const x of [-34,10])s.rod([x,0,-6],[x,5.6,-6],.12,"#24304a");s.sign("FISH MARKET",-12,5,-6,Math.PI,1.7,"#4fe3ff",2.4,"#24304a");s.sign("FISH MARKET",-12,5,-5.9,0,1.7,"#4fe3ff",2.4,"#24304a");s.wire([-34,5.4,-5],[10,5.4,-5]);
+  const r=site(150,368,Math.PI);r.box(0,0,0,18,4.4,9,"#ff6f61");r.bit("gable",0,4.4,0,20,3,11,"#fff1ce");r.bit("shop",0,.6,4.54,13,2.6,0,"#ffffff",{sides:3});r.sign("THE SALTY PELICAN",0,5.2,5.7,0,1.3,"#ffe08a",2.4,"#24304a");r.glow(0,3,8,"#ffb35a",12);for(const x of [-6,0,6])r.put("cafe",x,-7.4);
+  // Hulls stacked three high.
+  const h=site(52,436);for(const z of [-9,9]){for(const x of [-3.4,3.4])h.box(x,0,z,.4,8.4,.4,"#3a6fd0");h.box(0,8.4,z,7.6,.4,.6,"#3a6fd0")}for(let i=0;i<3;i++){h.box(0,.6+i*2.7,0,2.8,1,14,["#fff7e8","#ff6f61","#2fa6a0"][i]);h.bit("wedge",0,.6+i*2.7,8.6,2.8,1,3.2,["#fff7e8","#ff6f61","#2fa6a0"][i]);h.box(0,1.6+i*2.7,-2,1.7,.8,4,"#24506e",{soft:true})}
+  for(let z=0;z<9;z++)site(49,372+z*11).put(["palm","bench","lamp"][z%3] as PropKind,z===5||z===6?-4:0,0,half);palms(s,[[-46,5],[-20,6],[6,6],[32,6],[58,5]]);for(const x of [-34,-8,18])s.put("bench",x,7,0);s.put("flower",30,-5);s.put("flower",22,-5);
+  s.cast("foodie",-20,-1,3);s.cast("retiree",-8,5.6,0,0);s.cast("foodie",6,-1,3);s.cast("tourist",36,2,4);s.car("cart",-44,-4,half,"#fff1ce");s.ramp(26,3,half,6,9,2.4);s.hide(-53,63,9.6);
+  // What the last storm left behind.
+  const w=site(84,508,.7);w.box(0,-.6,0,7,2.6,17,"#8a5a3c",{turn:.06});w.bit("wedge",0,-.4,11,7,3.4,5.4,"#9a6642");w.box(0,2,-6,6.4,1.8,4.6,"#a9784f");for(const x of [-1,1])for(let i=0;i<4;i++)w.rod([x*3.5,1,-3+i*3.4],[x*3.9,4.2,-3+i*3.4],.16,"#7a4d33");w.rod([0,1.4,2],[2.4,12,3.4],.26,"#7a4d33");w.rod([-2.4,8,2.4],[5.4,9.4,3.4],.15,"#7a4d33");w.box(2,8.2,3.2,4.4,3,.08,"#f4efe2",{soft:true});w.hide(0,-6,3.9);w.put("barrel",7,3);w.put("crate",-6,6);w.put("crate",6,-8);w.cast("detector",9,8,5);for(const [x,z] of [[12,-14],[-12,10],[-14,-12]])w.put("palm",x,z,x);
+}
+// Lantern Key: a control tower, a lounge under thatch and a balloon you can see from the pier.
+function island(site:Kit){
+  const s=site(428,-92);s.drum(0,0,0,2.6,9,"#fff4e0",{top:2.1});for(const y of [2.4,5.4])s.drum(0,y,0,2.6-y*.05,.8,"#ff6f61",{soft:true});s.drum(0,9,0,3.7,.5,"#24304a");s.drum(0,9.5,0,3.2,2.3,"#24506e",{top:3.6,glow:20});s.drum(0,11.8,0,4,.5,"#ff6f61");s.rod([0,12.3,0],[0,15.5,0],.08,"#24304a");s.box(0,15.5,0,.4,.4,.4,"#ff3b2f",{soft:true,glow:250});s.glow(0,10,5,"#8fd8ff",14);
+  const l=site(440,6,half);l.pad(0,4,26,22,"#d99a62",2);l.box(0,0,-3,12,3,6,"#2fa6a0");l.bit("gable",0,3,-2,15,3.2,11,"#e3b266");l.bit("gable",0,5,-2,10,2.4,7,"#d99a52");l.bit("shop",0,.9,.04,9,1.7,0,"#ffffff",{sides:3});l.sign("LANTERN LOUNGE",0,4.6,4,0,1.4,"#ffe08a",2.4,"#24304a");l.glow(0,3,6,"#ffa850",14);for(const [x,z] of [[-8,6],[-2,8],[5,6],[9,10]])l.put("cafe",x,z);for(const x of [-12,12]){l.rod([x,0,13],[x,4,13],.1,"#8a5a3c");l.wire([x,4,13],[x/2,3.4,3])}l.wire([-12,4,13],[12,4,13]);l.cast("dancer",0,10,0);l.cast("tourist",-6,9,3);l.cast("influencer",7,8,2);l.cast("mime",3,12,2);
+  // Tethered, for now.
+  const b=site(400,34);b.box(0,2.2,0,2,1.3,2,"#c07a4a");for(const x of [-1,1])for(const z of [-1,1])b.rod([x*.9,3.4,z*.9],[x*2,7.4,z*2],.04,"#24304a");b.drum(0,7.2,0,1.8,5,"#ff6f61",{top:6.2,soft:true,sides:14,glow:30});b.drum(0,12.2,0,6.2,3.4,"#fff1ce",{top:6.6,soft:true,sides:14,glow:30});b.drum(0,15.6,0,6.6,3,"#ffb52e",{top:5,soft:true,sides:14,glow:30});b.drum(0,18.6,0,5,2,"#2fa6a0",{top:1,soft:true,sides:14,glow:30});for(const [x,z] of [[-4,-4],[4,-4],[0,5]]){b.rod([0,2.4,0],[x,0,z],.04,"#24304a");b.box(x,0,z,.5,.5,.5,"#3c4058")}b.pad(0,0,14,14,"#fff1ce",4,1,0,16);b.cast("tourist",3,4,2);b.hide(0,0,3.6);b.ramp(9,0,-half,5,9,2.8);
+  const w=site(496,-88);w.rod([0,0,0],[0,6,0],.1,"#fff1ce");for(let i=0;i<4;i++)w.drum(.5+i*.9,5.4-i*.12,0,.5-i*.07,.7,i%2?"#fff7e8":"#ff6f61",{soft:true});const c=site(462,82);c.drum(0,0,0,.9,.3,"#6d625c");c.drum(0,.3,0,.5,1.3,"#ff8a3c",{top:.05,soft:true,glow:245});c.glow(0,1.4,0,"#ff8a3c",14);for(let i=0;i<4;i++){const a=i*1.57+.5;c.box(Math.sin(a)*3.2,0,Math.cos(a)*3.2,2.6,.5,.6,"#8a5a3c",{turn:a})}for(const x of [-7,7])c.bit("gable",x,0,-4,3.6,2.6,4.4,x<0?"#ffb52e":"#ff9ec0");c.cast("surfer",2,4,1);c.cast("retiree",-3,3.6,0,2.4);
 }
