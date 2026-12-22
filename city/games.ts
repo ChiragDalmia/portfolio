@@ -10,7 +10,7 @@ export type Ring=Point&{y:number;yaw:number;taken:number};
 const start={x:28,z:-478},finish={x:28,z:462};
 const near=(a:Point,b:Point,r:number)=>(a.x-b.x)**2+(a.z-b.z)**2<r*r;
 export class Games {
-  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;rings:Ring[]=[];buoys:Prop[];pins:Prop[];foe?:Actor;round=0;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];lost=0;caught=0;
+  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;stood=false;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];pins:Prop[];foe?:Actor;round=0;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];lost=0;caught=0;
   constructor(game:Game,best:Records={}){
     this.game=game;this.best=best;const {plan}=game;
     this.buoys=plan.props.filter(p=>p.kind==="buoy");this.pins=plan.props.filter(p=>p.kind==="pin");
@@ -22,32 +22,33 @@ export class Games {
   record(id:keyof Records,value:number,low=false){const old=this.best[id];if(old!==undefined&&(low?value>=old:value<=old))return false;this.best[id]=value;return old!==undefined||!low}
   pay(cash:number,big=false){this.game.cash+=cash;this.game.emit("coin",this.game.hero,clamp(cash/300));if(big)this.game.emit("cheer",this.game.hero)}
   end(){this.now="";this.score=0;this.time=0}
-  update(dt:number,busy=false){
+  update(dt:number,busy=false,between=false){
     this.time+=dt;
-    // A job has the whole stage. Nothing else starts, counts or pays until it is done.
-    if(busy){this.halt();return}
+    // A job has the whole stage once it is under way. On the road to one, only the ring is open.
+    if(busy){if(between&&(!this.now||this.now==="box")){this.box();if(this.now)return}this.halt();return}
     this.air();this.bowl();this.flat();this.buoy();this.sky();this.box();this.patrol(dt);
   }
   halt(){
     if(this.now==="buoy")this.reset();if(this.foe){const f=this.foe;this.game.actors=this.game.actors.filter(a=>a!==f);this.foe=undefined}
-    if(this.now)this.end();this.until=0;this.leap=undefined;if(this.cops.length)this.stand();this.heat=0;
+    if(this.now)this.end();this.until=0;this.leap=undefined;this.stood=false;if(this.cops.length)this.stand();this.heat=0;
   }
   air(){
     const g=this.game,c=g.riding;
     if(!c||specs[c.model].kind==="plane"){this.leap=undefined;return}
-    if(!c.ground){this.leap??={x:c.x,z:c.z,t:g.time};return}
-    const l=this.leap;this.leap=undefined;if(!l||g.time-l.t<.85)return;
+    // Ramps, roofs and hills pay. The jump button is its own reward.
+    if(!c.ground){this.leap??={x:c.x,z:c.z,t:c.hopped?Infinity:g.time};return}
+    const l=this.leap;this.leap=undefined;if(!l||!(g.time-l.t>=.85))return;
     const m=Math.round(Math.hypot(c.x-l.x,c.z-l.z));if(m<18)return;
     const top=this.record("air",m);this.show(m+" M"+(top?" !":""),2.6);this.pay(m*2,top);
   }
   bowl(){
-    const g=this.game,down=this.pins.filter(p=>g.gone.has(p)).length;
+    const g=this.game,down=this.pins.filter(p=>g.gone.has(p)).length,fresh=this.stood;this.stood=!down;
     if(this.now==="bowl"){
       if(down>this.score){this.score=down;this.until=g.time+3;this.shown=down===10?"STRIKE":String(down)}
       if(this.time>4.5){const all=this.score===10;this.record("bowl",this.score);this.pay(this.score*20+(all?300:0),all);this.end()}
-    }else if(down&&!this.now&&near(g.hero,{x:96,z:-455},45)&&this.time>1){this.now="bowl";this.time=0;this.score=0}
-    // The pins are set up again as soon as you turn for another go.
-    else if(down&&this.time>6&&!near(g.hero,{x:96,z:-455},17)){for(const p of this.pins)g.gone.delete(p);g.loose=g.loose.filter(p=>p.kind!=="pin")}
+    }else if(down&&fresh&&!this.now&&near(g.hero,{x:96,z:-455},45)){this.now="bowl";this.time=0;this.score=0}
+    // One throw, one score. The pins are set up again as soon as you turn for another go.
+    else if(down&&this.time>2&&!near(g.hero,{x:96,z:-455},17)){for(const p of this.pins)g.gone.delete(p);g.loose=g.loose.filter(p=>p.kind!=="pin");this.stood=true}
   }
   flat(){
     const g=this.game,h=g.hero,c=g.riding;
@@ -58,7 +59,8 @@ export class Games {
     }else if(!this.now&&c&&h.vz>9&&Math.abs(h.x-28)<13&&h.z>start.z&&h.z<start.z+6){this.now="flat";this.time=0;g.emit("start",h)}
   }
   buoy(){
-    const g=this.game,c=g.riding,hit=this.buoys.filter(p=>g.gone.has(p)).length;
+    const g=this.game,c=g.riding;for(const p of this.buoys)if(g.gone.has(p))this.struck.add(p);else if(this.now==="buoy"&&this.struck.has(p))g.gone.add(p);else this.struck.delete(p);
+    const hit=this.struck.size;
     if(this.now==="buoy"){
       if(!c||specs[c.model].kind!=="boat"){this.reset();this.end();return}
       if(hit>this.score){this.score=hit;this.pay(60)}
@@ -66,7 +68,7 @@ export class Games {
       if(hit===this.buoys.length||this.time>70){const all=hit===this.buoys.length,top=all&&this.record("buoy",Math.round(this.time*10)/10,true);this.show(all?this.time.toFixed(1)+(top?" !":""):"TIME",3);if(all)this.pay(700,true);this.reset();this.end()}
     }else if(!this.now&&hit&&c&&specs[c.model].kind==="boat"){this.now="buoy";this.time=0;this.score=0;g.emit("start",c)}
   }
-  reset(){const g=this.game;for(const p of this.buoys)g.gone.delete(p);g.loose=g.loose.filter(p=>p.kind!=="buoy")}
+  reset(){const g=this.game;this.struck.clear();for(const p of this.buoys)g.gone.delete(p);g.loose=g.loose.filter(p=>p.kind!=="buoy")}
   sky(){
     const g=this.game,h=g.hero;
     for(const r of this.rings){
@@ -82,13 +84,13 @@ export class Games {
     if(f&&f.hp>0){if(f.state==="stroll"||f.state==="film"||f.state==="flee"){f.state="fight";f.until=g.time+60}return}
     if(f&&f.state==="down"){if(this.score<this.round){this.score=this.round;this.pay(80*this.round,this.round>=4);this.record("box",this.round);this.show("K.O. "+this.round,2.6);this.time=0}f.until=g.time+2;if(this.time<1.6)return;g.actors=g.actors.filter(a=>a!==f)}
     if(!inside)return;
-    this.round++;const a=g.person("foe"+this.round,["Tiny","Mrs. Gupta","Jab Jones","The Dentist","Big Lou"][(this.round-1)%5],["kid","retiree","surfer","suit","gym"][(this.round-1)%5]==="kid"?"skater":["","retiree","surfer","suit","gym"][(this.round-1)%5],ring.x+3,ring.z+3,0,0);
+    this.round++;const a=g.person("foe"+this.round,["Tiny","Mrs. Gupta","Jab Jones","The Dentist","Big Lou"][(this.round-1)%5],["kid","retiree","surfer","suit","gym"][(this.round-1)%5]==="kid"?"skater":["","retiree","surfer","suit","gym"][(this.round-1)%5],ring.x+2.6,ring.z+2.6,0,0);
     a.floor=undefined;a.hp=1+Math.min(4,this.round);a.state="fight";a.until=g.time+60;a.cash=0;g.actors.push(a);this.foe=a;g.speak(a,["Ding ding, tiny!","I brought my own gloves.","Float like a taco!","This won't hurt. Much.","You're in my light."][(this.round-1)%5]);g.emit("start",a);
   }
   // Enough chaos in public and the beach patrol comes for a word.
   patrol(dt:number){
     const g=this.game,h=g.hero;
-    for(const e of g.events)if(e.kind==="punch"&&e.force>.9||e.kind==="hit"&&g.riding&&e.force>.3)this.heat=Math.min(8,this.heat+1);
+    if(this.now==="box")this.heat=0;else for(const e of g.events)if(e.kind==="punch"&&e.force>.9||e.kind==="hit"&&g.riding&&e.force>.3)this.heat=Math.min(8,this.heat+1);
     this.heat=Math.max(0,this.heat-dt*(this.cops.length?0:.07));
     if(this.heat>=4&&!this.cops.length){
       this.lost=this.caught=0;const p=g.world.road(h.x-h.vx*2-Math.sin(g.view)*60,h.z-h.vz*2-Math.cos(g.view)*60);if(!p)return;

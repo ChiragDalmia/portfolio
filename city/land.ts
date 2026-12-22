@@ -31,7 +31,7 @@ const wave=(x:number,z:number)=>Math.sin(x*.043+z*.021)*.5+Math.sin(z*.057-x*.01
 export function rawHeight(x:number,z:number){
   const d=shore(x,z);
   if(d<0)return Math.max(-7,d*.17);
-  const quay=x>basin.x0-6&&x<basin.x1&&z>basin.z0-8&&z<basin.z1+8&&coast(z)-x>6;
+  const quay=x>basin.x0-24&&x<basin.x1&&z>basin.z0-24&&z<basin.z1+24&&coast(z)>x;
   let y=quay?street*smooth(d/3):street*Math.sin(clamp(d/22)*Math.PI/2);
   const h=Math.sqrt((x-hill.x)**2+((z-hill.z)*1.04)**2)/hill.r;
   if(h<1)y+=(hill.top-street)*smooth((1-h)/.72);
@@ -113,7 +113,7 @@ export const ways:Way[]=[
   {id:"spiral",name:"Sugar Hill Road",kind:"hill",width:13,walk:0,marks:2,traffic:false,points:spiral()},
   {id:"z30",name:"Causeway Street",kind:"street",width:16,walk:4,marks:2,traffic:true,points:[[28,-30],[-90,-30]]},
   {id:"z30w",name:"Causeway Street",kind:"street",width:14,walk:4,marks:2,traffic:false,points:[[-90,-30],[-134,-30]]},
-  {id:"causeway",name:"Lantern Causeway",kind:"bridge",width:16,walk:0,marks:2,traffic:false,points:[[28,-30],[366,-30]]},
+  {id:"causeway",name:"Lantern Causeway",kind:"bridge",width:16,walk:0,marks:2,traffic:false,points:[[28,-30],[40,-30,1.2],[90,-30,5.4],[210,-30,9.4],[236,-30,13.8],[262,-30,13.8],[288,-30,9.4],[366,-30,3.2]]},
   {id:"pier",name:"Pelican Pier",kind:"bridge",width:18,walk:0,marks:0,traffic:false,points:[[28,-250],[44,-250,1.24],[70,-250,4.1],[90,-250,5.3],[270,-250,5.3]]},
   {id:"z120",name:"Crown Avenue",kind:"street",width:15,walk:5,marks:2,traffic:true,points:[[112,120],[-388,120]]},
   {id:"z230",name:"Ledger Street",kind:"street",width:14,walk:5,marks:2,traffic:true,points:[[112,230],[-396,230]]},
@@ -141,6 +141,8 @@ export function heights(tracks:Track[]){
     }
   }
   for(let n=0;n<h.length;n++)if(best[n]<1&&h[n]>-.4)h[n]=mix(bed[n],h[n],smooth(Math.max(0,best[n])));
+  // The sand dips where the beach runs on under the pier and the causeway.
+  for(const [mid,edge] of [[-252,124],[-32,109]])for(let z=mid-28;z<=mid+32;z+=cellSize)for(let x=84;x<=124;x+=cellSize)h[(z-north)/cellSize*nx+(x-west)/cellSize]-=.7*smooth((30-Math.abs(z-mid-2))/18)*smooth((x-84)/5)*smooth((edge-x)/14);
   return h;
 }
 

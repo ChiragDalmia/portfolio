@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { along,junctions } from "../city/land.ts";
+import { along,junctions,shore } from "../city/land.ts";
 import { plan } from "../city/plan.ts";
 import { Game,idle } from "../city/game.ts";
 import { body,ride } from "../city/ride.ts";
 import { shape } from "../city/shape.ts";
+import { random } from "../city/spatial.ts";
+import { route } from "../city/trail.ts";
 import { World } from "../city/world.ts";
 
 const made=plan(Array.from({length:6},(_,i)=>({id:"w"+i,title:"Work "+i}))),chunks=shape(made),world=new World(made),cell=4,dt=1/60,grid=new Map();
@@ -106,4 +108,35 @@ test("every road can be driven flat out in either lane without a surprise wall",
     }
   }
   assert.equal(bad.size,0,[...bad].join("\n"));
+});
+test("holding forward in the red car by the start is ten seconds flat out along the beach",()=>{
+  for(const nudge of [-.01,0,.01]){
+    const g=new Game(made),c=g.vehicle("comet");g.cars=[c];g.enter(c);c.yaw+=nudge;let far=0,hard=0;
+    for(let i=0;i<600;i++){const {x,z}=c;g.step(dt,{...idle,y:1});far+=Math.hypot(c.x-x,c.z-z);for(const e of g.events)if(e.kind==="crash"&&far<450)hard=Math.max(hard,e.force);g.events.length=0;assert.equal(g.riding,c,`out of the car at ${c.x.toFixed()},${c.z.toFixed()} after ${(i/60).toFixed(1)} s`)}
+    assert.ok(far>480&&hard<.3,`${far.toFixed()} m, hit ${hard.toFixed(2)}`);
+  }
+});
+const strolling=()=>{const g=new Game(made);g.cars=[];g.actors=[];return g},put=(g,x,z,y)=>Object.assign(g.hero,{x,z,y,vx:0,vz:0,vy:0,state:"foot",stun:0,ground:true});
+test("the painted trail can be walked to every place in the city",()=>{
+  const g=strolling(),h=g.hero,rng=random(9),bad=[],goals=Object.entries(made.spots).filter(([k])=>!["roof","spawn","yacht","deck","safe","wheel"].includes(k));goals.push(["boat",{x:119,z:398,y:.8}]);
+  for(const [name,to] of goals)for(let i=0;i<4;i++){
+    let x=0,z=0,y=0,k=0;do{const a=rng()*6.28,d=30+rng()*110;x=to.x+Math.sin(a)*d;z=to.z+Math.cos(a)*d;y=world.floor(x,z,world.land(x,z)+.3)}while(k++<200&&(shore(x,z)<3||world.hit(x,z,.5,y,1.7,.62)));
+    if(shore(x,z)<3)continue;put(g,x,z,y);let path,still=0;
+    for(k=0;k<60*160;k++){
+      if(k%30===0)path=route(made,h,to);const a=path.find(p=>Math.hypot(p.x-h.x,p.z-h.z)>1.6)??to,px=h.x,pz=h.z;if(Math.hypot(to.x-h.x,to.z-h.z)<4&&(to.y===undefined||Math.abs(h.y-to.y)<2.5))break;
+      g.step(dt,{...idle,y:1,sprint:true,view:Math.atan2(a.x-h.x,a.z-h.z)});g.events.length=0;still=Math.hypot(h.x-px,h.z-pz)<.01?still+1:Math.max(0,still-1);if(still>90||h.state==="swim")break;
+    }
+    if(still>90||h.state==="swim"||k>=60*160)bad.push(`${name} from ${x.toFixed()},${z.toFixed()}: ${h.state} at ${h.x.toFixed(1)},${h.z.toFixed(1)}`);
+  }
+  assert.deepEqual(bad,[]);
+});
+test("Zip walks straight up onto the marina quay",()=>{
+  const g=strolling();for(let x=70;x<=160;x+=9)if(Math.abs(x-131)>6)for(const sprint of [false,true]){put(g,x,374,world.floor(x,374,1.5));for(let i=0;i<480;i++){g.step(dt,{...idle,y:1,sprint,view:0});g.events.length=0}assert.ok(g.hero.z>385,`${x}: stopped at ${g.hero.z.toFixed(1)}`)}
+});
+test("the trail never turns back on a bridge, leaves the sand for no reason or points at a wall on the yacht",()=>{
+  const ahead=(x,z,to)=>{const y=world.floor(x,z,14),p=route(made,{x,y,z},to),a=p.find(q=>Math.hypot(q.x-x,q.z-z)>6)??p[0];assert.ok(Math.sign(a.x-x)===Math.sign(to.x-x)&&Math.abs(a.z-z)<3,`${x},${z} to ${to.x},${to.z} points at ${a.x.toFixed()},${a.z.toFixed()}`)};
+  for(const x of [45,70,90,120,150,200,270,300,350]){ahead(x,-30,{x:478,z:-60});ahead(x,-30,{x:-100,z:-30})}
+  for(const x of [45,70,90,150,220]){ahead(x,-250,made.spots.pierEnd);ahead(x,-250,{x:28,z:0})}
+  for(const p of route(made,{x:93,y:world.floor(93,-352,2),z:-352},made.spots.ring))assert.ok(p.x>70,`the beach trail leaves the sand at ${p.x.toFixed()},${p.z.toFixed()}`);
+  const s=made.spots.safe,rng=random(5);let n=0;for(let i=0;i<900;i++){const x=343+rng()*18,z=186+rng()*37,y=world.floor(x,z,3.2);if(y<2.4||y>3||world.hit(x,z,.42,y,1.7,.75))continue;n++;assert.ok(route(made,{x,y,z},{x:s.x,y:s.y,z:s.z}).length>1,`straight at the cabin from ${x.toFixed(1)},${z.toFixed(1)}`)}assert.ok(n>200);
 });

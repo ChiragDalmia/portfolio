@@ -1,5 +1,5 @@
 import { clamp,hash,mix,offset,random,smooth,type Point,type Rng } from "./spatial.ts";
-import { places,tops,type Late,type Tools } from "./places.ts";
+import { places,shows,tops,type Late,type Tools } from "./places.ts";
 import { along,basin,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,street,junctions,track,ways,west,type Track } from "./land.ts";
 
 // Everything that stands in the city, from one seed. The page and its worker
@@ -146,14 +146,14 @@ export function plan(works:Work[]=[]):Plan{
   for(const b of blocks.slice(-3))if(b.kind==="wall"){b.base=-1;b.top=1.4}
   // Ramps out at sea, a stunt park up north and the first jump on the beach.
   for(const [x,z,yaw] of [[196,-150,2.9],[232,36,.3],[210,-372,2.4],[300,-120,1.2],[290,96,3.6]]){block("ramp",x,z,7,13,yaw,-1.4,.9,3.4);ramps.push({x,z,yaw,y:0})}
-  kicker(108,-297,-.1,7,11,2.7);kicker(98,-186,Math.PI,8,12,3);kicker(96,-96,.05,8,12,3.1);
+  kicker(108,-297,-.1,7,11,2.7);hold(96,-96,7.5);
   const park={x:-296,z:-476};
   block("deck",park.x,park.z,26,16,0,0,4.6);block("ramp",park.x,park.z-19,12,22,0,0,2.4,3.5+.9);block("ramp",park.x,park.z+19,12,22,Math.PI,0,2.4,4.4);
   kicker(park.x+34,park.z-8,Math.PI/2,9,13,3.4);kicker(park.x-36,park.z+12,-Math.PI/2+.5,8,12,3.2);kicker(park.x+20,park.z+30,1.1,8,12,2.8);hold(park.x,park.z,42);spot("park",park.x,park.z+36,Math.PI);
   sign("SEND IT",park.x,street+2.3,park.z+8.1,0,2.2,"#ffe08a",1.3);
   // The car park downtown: one long ramp to the roof, and a way off it.
   const deckY=12;
-  raise("parking",-146,290,60,34,deckY-street,0,"#c9b8a2","Park It");block("ramp",-146,266.5,9,70,Math.PI/2,0,(street+deckY)/2,deckY-street);
+  raise("parking",-146,290,60,34,deckY-street,0,"#c9b8a2","Park It");block("ramp",-156,268.6,9,61,Math.PI/2,0,(street+deckY)/2,deckY-street);block("deck",-119.8,268.6,12,9,0,deckY-1,deckY);
   kicker(-125,298,Math.PI/2,8,10,3,deckY);hold(-146,284,36);spot("parking",-160,292,Math.PI/2,deckY);
   // Lights where the streets meet, each facing the lane it stops.
   for(const j of junctions(tracks))if(j.arms.length>2)for(const a of j.arms){
@@ -278,8 +278,10 @@ export function plan(works:Work[]=[]):Plan{
   }
   put("ball",101,-321,0,{force:true,tint:"#ff5f57"});
   for(let r=0;r<4;r++)for(let k=0;k<=r;k++)put("pin",96+(k-r/2)*2.3,-452-r*2.1,0,{force:true,tint:"#fff7e8"});
-  spot("bowling",96,-420,Math.PI);spot("ring",100,-182,0);sign("STRIKE!",96,street+4.4,-466,0,3,"#ff5f57",1.4);
-  block("wall",96,-467,14,.6,0,0,street+2.6);
+  spot("bowling",96,-420,Math.PI);spot("ring",84,-182,0,street+.5);
+  // One long straight from the red car: under the pier, past the ropes and down the tide line. Only light things stand on it.
+  for(let i=list.length;i--;){const p=list[i];if((p.x-84)**2+(p.z+182)**2<169||p.z>-342&&p.z<110&&Math.abs(p.x-88-(p.z+336)*.058)<3.4&&props[p.kind][2]>1.1&&props[p.kind][1]<3)list.splice(i,1)}
+  shows(tools);
   // Market clutter, parks and the island.
   for(let i=0;i<340;i++){
     const x=-380+rng()*560,z=-540+rng()*1040;
@@ -293,7 +295,7 @@ export function plan(works:Work[]=[]):Plan{
   for(const [x,z] of [[178,-346],[186,-318],[182,-196],[166,-120],[170,-70],[250,140],[300,60],[210,420]])put("buoy",x,z,0,{force:true,y:0});
 
   // Things to ride. The first few are the opening picture.
-  car("moto",96.2,-345.5,.35,"#ffb52e",{id:"first"});car("comet",82,-336,.75,"#f0332e",{id:"comet"});car("buggy",72,-352,.2,"#2fa6a0");
+  car("moto",96.2,-345.5,.35,"#ffb52e",{id:"first"});car("comet",88,-336,.058,"#f0332e",{id:"comet"});car("buggy",72,-352,.2,"#2fa6a0");
   car("launch",129,-275.6,Math.PI/2,"#ff3f7a",{y:0});car("jetski",135.6,-275.4,1.4,"#ffb52e",{y:0});car("jetski",134,-268.6,1.7,"#4fe3ff",{y:0});
   car("plane",303,-226,.15,"#f0483e",{y:0});car("launch",297,-240,.2,"#f4efe2",{y:0});
   car("gold",hill.x+13,hill.z+4,.9,"#ffc22e",{id:"gold"});car("launch",119,404,0,"#24304a",{id:"boat",y:0});car("tug",121,436,Math.PI,"#2fa6a0",{y:0});car("jetski",98,440,Math.PI,"#ffb52e",{y:0});
@@ -324,7 +326,7 @@ export function plan(works:Work[]=[]):Plan{
   const names="Ace Bea Cleo Dex Echo Fitz Gigi Hugo Iggy Juno Kiki Lars Mabel Nico Opal Pip Quinn Rosa Sunny Tito Uma Vito Wanda Xander Yara Ziggy Alma Bruno Coco Dot Enzo Fern Gus Hattie Ivo Jazz Koa Lulu Milo Nell Otis Penny Ray Sable Tash Ugo Vera Wes Yves Zora Archie Birdie Chip Della Earl Fifi Goldie Hank Inez Jojo Knox Lola Moe Nina Olive Poppy Rex Sal Tina Ulla Van Willa Zed Bess Cass Duffy Etta Flo Greer Hal Ida Jude Kip Lou Mona Ned Oona Pax Rhea Stig Thea".split(" ");
   const cast=(kind:string,x:number,z:number,walk=0,yaw=rng()*6.283,y?:number)=>people.push({kind,x,z,yaw,walk,y,name:names[people.length%names.length],seed:hash(people.length*31+7,kind)});
   const beach=["surfer","influencer","kid","gym","retiree","lifeguard","tourist","detector","yogi","dancer"],town=["suit","tourist","foodie","retiree","influencer","skater","preacher","dancer","mime","gym"];
-  for(const [k,x,z,w,yaw] of [["dancer",84,-331,0,2.4],["influencer",80.2,-333.4,0,.9],["surfer",101,-333,5,0],["kid",90,-324,4,0],["gym",76,-343,0,1.4],["retiree",104.5,-340,0,2.8],["lifeguard",78,-319,5,0],["dancer",86,-333.5,0,3.4],["tourist",68,-338,6,0],["yogi",108,-326,0,3]] as [string,number,number,number,number][])cast(k,x,z,w,yaw);
+  for(const [k,x,z,w,yaw] of [["dancer",84.4,-334.4,0,1.6],["influencer",91.6,-332.6,0,-2.1],["surfer",101,-333,5,0],["kid",90,-324,4,0],["gym",76,-343,0,1.4],["retiree",104.5,-340,0,2.8],["lifeguard",78,-319,5,0],["dancer",84.2,-337.2,0,1.2],["tourist",68,-338,6,0],["yogi",108,-326,0,3]] as [string,number,number,number,number][])cast(k,x,z,w,yaw);
   for(let i=0;i<26;i++){const z=-440+rng()*400,x=76+rng()*(coast(z)-90);if(Math.abs(z+250)>14&&!lane(x,z))cast(beach[i%beach.length],x,z,i%3?7:0)}
   for(let i=0;i<16;i++){const z=-470+i*27;if(Math.abs(z+250)>18)cast(town[i%town.length],61+rng()*4,z,9)}
   for(let i=0;i<15;i++){const k=i%2?1:-1;cast(town[(i*3+1)%town.length],106+i*9.4,pier.z+k*(5.9+rng()*1.4),1.5,k>0?Math.PI:0,pier.y)}

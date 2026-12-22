@@ -164,11 +164,11 @@ function sundial(k:Tools,site:Kit){
   const d=site(72,90);d.pad(0,0,30,30,"#f7dcc0",4,1,0,28);d.pad(0,0,20,20,"#2fa6a0",6,2,0,28);d.pad(0,0,18.6,18.6,"#fff1ce",4,2.6,0,28);
   d.bit("wedge",0,.6,-1,1,9,11,"#ffb52e",{turn:Math.PI});k.block("ramp",72,89,1.4,11,Math.PI,0,d.level+5.1,9).plain=true;d.drum(0,0,0,3,.6,"#ff6f61",{sides:16});for(let i=0;i<12;i++){const a=i*Math.PI/6;d.box(Math.sin(a)*12,0,Math.cos(a)*12,.9,i%3?.5:1.1,i%3?1.4:2.4,i%3?"#ff9ec0":"#ff6f61",{turn:a})}
   d.sign("SUNDIAL",-16,1.7,0,-half,1.7,"#ff7a4d",1.6,"#fff1ce");palms(d,[[-14,-14],[14,-13],[-14,14],[14,14]]);d.cast("yogi",7,6,0);d.cast("tourist",-7,8,3);d.glow(0,3,8,"#ffc987",16);
-  const t=site(108,84,-half);t.box(0,0,0,9,3,6,"#c07a4a");t.bit("gable",0,3,0,12,2.6,9.4,"#e3b266");t.bit("gable",0,4.6,0,8,2.2,6,"#d99a52");t.bit("shop",0,1,3.04,6.4,1.6,0,"#ffffff",{sides:3});t.box(0,.9,3.5,7,.12,1,"#fff1ce",{soft:true});t.sign("TIKI TOM'S",0,4.1,5,0,1.4,"#ffe08a",2.4,"#b3372f");t.glow(0,3,7,"#ffa850",13);
+  const t=site(102,84,-half);t.box(0,0,0,9,3,6,"#c07a4a");t.bit("gable",0,3,0,12,2.6,9.4,"#e3b266");t.bit("gable",0,4.6,0,8,2.2,6,"#d99a52");t.bit("shop",0,1,3.04,6.4,1.6,0,"#ffffff",{sides:3});t.box(0,.9,3.5,7,.12,1,"#fff1ce",{soft:true});t.sign("TIKI TOM'S",0,4.1,5,0,1.4,"#ffe08a",2.4,"#b3372f");t.glow(0,3,7,"#ffa850",13);
   for(let i=0;i<5;i++)t.put("chair",-3+i*1.5,4.6,Math.PI);for(const [x,z] of [[-7,8],[-1,10],[6,8]])t.put("cafe",x,z);for(const x of [-10,10]){t.rod([x,0,9],[x,2.6,9],.1,"#8a5a3c");t.drum(x,2.6,9,.24,.5,"#ff8a3c",{top:.04,soft:true,glow:240})}t.cast("foodie",-2,6,0,Math.PI);t.cast("surfer",3,5.8,0,Math.PI);t.cast("preacher",-8,12,3);
   k.block("deck",137,62,3.4,24,half,-.6,.75);k.car("jetski",145,58.4,half,"#ffb52e",{y:0});k.car("jetski",146,65.4,half,"#ff7fa5",{y:0});k.car("buggy",92,64,.6,"#2fa6a0");site(92,-1).ramp(0,0,0,8,12,3);
   // Two banks face to face, and nowhere to be until dark.
-  const h=site(132,95,half);h.pad(0,0,13,24,"#2fa6a0",6,1);h.pad(0,0,11.6,8,"#fff1ce",5,2);for(const e of [-1,1]){h.ramp(0,e*4.4,e>0?0:Math.PI,12,3.6,.8);h.ramp(0,e*7.9,e>0?0:Math.PI,12,3.6,1.55,.75);h.box(0,0,e*11.1,12,2.3,2.9,e>0?"#ff6f61":"#ffb52e");h.bit("mural",0,.1,e*12.54,11.6,2.8,0,"#ffffff",{sides:e>0?2:3,turn:e>0?0:Math.PI});h.rod([-5.8,3,e*12.3],[-5.8,4,e*12.3],.06,"#fff7e8");h.rod([5.8,3,e*12.3],[5.8,4,e*12.3],.06,"#fff7e8");h.rod([-5.8,4,e*12.3],[5.8,4,e*12.3],.06,"#fff7e8")}
+  const h=site(138,95,half);h.pad(0,0,13,24,"#2fa6a0",6,1);h.pad(0,0,11.6,8,"#fff1ce",5,2);for(const e of [-1,1]){h.ramp(0,e*4.4,e>0?0:Math.PI,12,3.6,.8);h.ramp(0,e*7.9,e>0?0:Math.PI,12,3.6,1.55,.75);h.box(0,0,e*11.1,12,2.3,2.9,e>0?"#ff6f61":"#ffb52e");h.bit("mural",0,.1,e*12.54,11.6,2.8,0,"#ffffff",{sides:e>0?2:3,turn:e>0?0:Math.PI});h.rod([-5.8,3,e*12.3],[-5.8,4,e*12.3],.06,"#fff7e8");h.rod([5.8,3,e*12.3],[5.8,4,e*12.3],.06,"#fff7e8");h.rod([-5.8,4,e*12.3],[5.8,4,e*12.3],.06,"#fff7e8")}
   h.sign("HALF PIPE",0,4.5,12.3,0,1.3,"#ffe08a",2,"#24304a");h.cast("skater",0,0,6);h.cast("skater",-3,11.2,0,Math.PI,3);h.cast("dancer",3,11.2,0,Math.PI,3);h.hide(0,-11.2,3);
   const o=site(90,27);o.drum(0,0,0,1.2,.35,"#6d625c",{soft:true});for(let i=0;i<5;i++){const a=i*1.257;o.rod([Math.sin(a)*.9,.1,Math.cos(a)*.9],[-Math.sin(a)*.15,1.5,-Math.cos(a)*.15],.13,"#7a4d33")}o.drum(0,.3,0,.7,1.9,"#ff8a3c",{top:.06,soft:true,glow:248});o.drum(.1,.3,.1,.4,1.3,"#ffe08a",{top:.04,soft:true,glow:250});o.glow(0,1.6,0,"#ff8a3c",16);
   for(let i=0;i<6;i++){const a=i*1.047+.3;o.box(Math.sin(a)*4,0,Math.cos(a)*4,2.7,.5,.6,"#8a5a3c",{turn:a})}for(const [kind,a] of [["surfer",.3],["dancer",1.6],["preacher",3.2],["kid",4.6]] as const)o.cast(kind,Math.sin(a)*2.9,Math.cos(a)*2.9,0,a+Math.PI);
@@ -177,6 +177,27 @@ function sundial(k:Tools,site:Kit){
   for(const [x,z,a,c] of [[119,2,.9,"#ff6f61"],[121,24,1.3,"#ffb52e"],[123.5,38,.7,"#2fa6a0"]] as const){const b=site(x,z,a);b.box(0,.05,0,1.7,.55,3.4,c,{soft:true});b.bit("wedge",0,.05,2.4,1.7,.55,1.5,c);b.box(0,.6,0,1.3,.04,3,"#fff1ce",{soft:true});b.box(0,.5,-.6,1.7,.12,.4,"#b9794c",{soft:true});b.rod([-.9,.7,-1],[1.3,.62,.6],.05,"#fff7e8")}k.car("launch",134,30,half+.3,"#3a6fd0",{y:0});
   for(let i=0;i<16;i++){const x=88+(i*37)%34,z=20+(i*53)%80;if(Math.hypot(x-72,z-90)>19&&Math.hypot(x-108,z-84)>14&&Math.abs(z-10)>10&&Math.abs(z-42)>10)site(x,z).put(["parasol","lounger","board","castle"][i%4] as PropKind,0,0,i)}
   for(let z=-8;z<106;z+=11)site(49,z).put(z%2?"palm":"bench",0,0,-half);
+}
+// The bowling alley and the boxing ring, laid once the beach is down.
+export function shows(k:Tools){
+  const site=kit(k),b=site(96,-466,0,1.2);
+  for(const e of [-1,1]){b.drum(e*8.6,0,0,.42,6.2,"#fff1ce",{sides:8});b.bit("ball",e*8.6,6.2,0,.6,1.1,0,"#ffe08a",{glow:215});b.box(e*5,0,30,.3,.34,46,e>0?"#ff6f61":"#2fa6a0")}
+  b.box(0,3.1,0,16.4,3,.3,"#24304a",{soft:true});for(const y of [2.95,6.05])b.box(0,y,0,16.8,.2,.5,"#ffb52e",{soft:true});for(const e of [0,Math.PI])b.sign("STRIKE!",0,4.6,e?-.2:.2,e,2.5,"#ff5f57",2.2);b.glow(0,3,6,"#ffb08a",14);
+  const s=site(84,-182,0,1.2),red="#ff6f61",sea="#2fa6a0",milk="#fff1ce";
+  s.pad(0,0,24,24,"#f2a77e",6,1,0,24);s.pad(0,0,21,21,milk,6,1.6,0,24);s.pad(0,0,20,20,"#f2a77e",6,2.2,0,24);
+  s.box(0,0,0,9.6,.5,9.6,"#24304a");s.box(0,.5,0,9.2,.05,9.2,milk,{soft:true});for(const [q,c] of [[2,red],[1.5,milk],[.9,sea]] as const)s.drum(0,.54+(2-q)*.01,0,q,.02,c,{soft:true,sides:20});s.box(-5.5,0,0,1.4,.25,2.8,"#ffb52e");
+  // Three ropes a side. The way in faces the boardwalk.
+  for(const x of [-1,1])for(const z of [-1,1]){const c=x*z>0?red:sea;s.drum(x*4.5,.5,z*4.5,.2,1.7,c,{sides:8});s.rod([x*4.5,2.2,z*4.5],[x*4.5,6.2,z*4.5],.07,milk);s.bit("ball",x*4.5,6.2,z*4.5,.3,.55,0,"#ffe08a",{glow:220});s.wire([x*4.5,6.2,z*4.5],[x>0?z*4.5:-z*4.5,6.2,x>0?-4.5*z:4.5*z],"#ffe08a")}
+  const rope=(ax:number,az:number,bx:number,bz:number)=>{for(const [y,c] of [[.95,red],[1.35,milk],[1.75,sea]] as const)s.rod([ax,y,az],[bx,y,bz],.045,c);const p=s.at((ax+bx)/2,(az+bz)/2);k.block("rail",p.x,p.z,.2,Math.hypot(bx-ax,bz-az),Math.atan2(bx-ax,bz-az),s.level-.5,s.level+2).plain=true};
+  rope(-4.5,-4.5,4.5,-4.5);rope(-4.5,4.5,4.5,4.5);rope(4.5,-4.5,4.5,4.5);rope(-4.5,-4.5,-4.5,-1.4);rope(-4.5,1.4,-4.5,4.5);
+  s.box(5.5,0,2.6,.7,.9,1.6,"#3a6fd0");s.drum(5.5,.9,2.6,.3,.3,"#ffd873",{top:.08,soft:true});
+  for(const z of [-5.6,5.6])s.rod([5.6,0,z],[5.6,7.4,z],.12,"#24304a");s.box(5.6,5.6,0,.24,1.9,11.6,"#24304a",{soft:true});for(const e of [-1,1])s.sign("BEACH BRAWL",5.6+e*.15,6.6,0,e*half,1.5,"#ffe08a",2.6);s.sign("NO BITING",0,.62,-4.84,Math.PI,.42,"#ffe08a",.6);
+  stand(s,0,8.4,Math.PI,11,3);for(const [kind,x,z] of [["gym",7.4,-2.6],["surfer",7.6,.2],["kid",7.2,4.4],["influencer",-3.2,-7],["foodie",.6,-7.4],["tourist",3.8,-7]] as const)s.cast(kind,x,z,0,Math.atan2(-x,-z));
+  for(const [kind,x,row] of [["retiree",-3.6,0],["dancer",-1,1],["skater",1.8,0],["suit",4,2]] as const)s.cast(kind,x,8.4+row*.95,0,Math.PI,.5*(row+1));
+  s.put("speaker",-6.4,-5.6,.8,{tint:"#24304a"});s.put("speaker",-6.4,5.8,2.2,{tint:"#24304a"});s.put("barrel",7.4,-6,0,{tint:sea});s.glow(0,4.6,0,"#ffd28e",13);
+  // Off this one a car clears the ropes and lands facing the way under the pier.
+  k.kicker(80,-146,Math.PI-.13,8,12,3);k.kicker(89,-96,.05,8,12,3.1);const u=site(97,-250,0,.5);for(const e of [-1,1])u.sign(e>0?"LOW PIER. DUCK!":"DUCK!",0,5.6,e*12.6,e>0?0:Math.PI,1.1,"#24304a",.8,"#ffd873");for(const z of [-7,7])u.glow(-3,2.6,z,"#ffb35a",12);
+  for(const e of [-1,1])for(const x of [90,100])k.block("wall",x,-250+e*11.6,.5,.5,0,-3,4.8).plain=true;
 }
 // Crown Tower's front garden, tiled like a chessboard and gold wherever it can be.
 function plaza(site:Kit){
@@ -310,7 +331,7 @@ function lots(k:Tools,site:Kit){
   truck(site,-172,331,Math.PI,"SOUP DREAMS","#ff6f61","#24304a");truck(site,-152,331,Math.PI,"WOK STAR","#2fa6a0","#ffb52e");truck(site,-120,331,Math.PI,"DR. DONUT","#ff9ec0","#6a3b7c");
   for(let i=0;i<8;i++)s.put(i%3===2?"flower":"cafe",-38+i*10.6,26+(i%2)*4);for(const x of [-42,-14,14,42])s.rod([x,0,24],[x,5,24],.1,"#24304a");for(let i=0;i<3;i++){s.wire([-42+i*28,5,24],[-14+i*28,5,24]);s.wire([-42+i*28,5,24],[-14+i*28,5,24.2],"#ff9ec0")}s.cast("foodie",-10,30,3);s.cast("suit",4,28,3);s.cast("tourist",24,31,3);s.cast("kid",-30,28,4);
   const b=site(-170,257);b.pad(0,0,17,22,"#2fa6a0",6,1.6);b.pad(0,0,15,20,"#5a86c9",6,2.4);hoop(b,0,-10.4,0);b.put("ball",2,2,0,{size:.32,tint:"#ff8a3c"});b.cast("gym",1,-3,3);b.cast("skater",-3,4,3);
-  const t=site(-120,257);for(let i=0;i<4;i++)t.pad(-10+i*6.6,0,.16,12,"#fff4e0",6,2);t.car("taxi",-6.6,0,0,"#ffb52e");t.car("taxi",0,1,0,"#ffb52e");t.car("van",6.6,-1,Math.PI,"#fff1ce");t.box(13.4,0,0,3,3,9,"#ffb52e");t.sign("TAXI!",11.8,3.9,0,-half,1.3,"#24304a",.6,"#ffd34a");t.ramp(-12,7,Math.PI,5,9,2.6);t.put("tree",16,-10);for(const [x,z] of [[-14,-11],[-12.8,-11],[-13.4,-10]])t.put("crate",x,z);palms(s,[[-40,38],[40,40],[-40,-42],[42,-40]]);
+  const t=site(-120,257);for(let i=0;i<4;i++)t.pad(-10+i*6.6,0,.16,12,"#fff4e0",6,2);t.car("taxi",-6.6,0,0,"#ffb52e");t.car("taxi",0,1,0,"#ffb52e");t.car("van",6.6,-1,Math.PI,"#fff1ce");t.box(13.4,0,0,3,3,9,"#ffb52e");t.sign("TAXI!",11.8,3.9,0,-half,1.3,"#24304a",.6,"#ffd34a");t.ramp(-12,-2,Math.PI,5,9,2.6);t.put("tree",16,-10);for(const [x,z] of [[-14,-11],[-12.8,-11],[-13.4,-10]])t.put("crate",x,z);palms(s,[[-40,38],[40,40],[-40,-42],[42,-40]]);
 }
 // The working end of town: a crane, a maze of boxes and the water tower everyone steers by.
 function works(k:Tools,site:Kit){

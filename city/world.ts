@@ -11,7 +11,10 @@ export const surface=(b:Block,x:number,z:number)=>{
 };
 export class World {
   grid=new Map<number,Block[]>();slopes=new Map<number,[Track,number][]>();heights:Float32Array;tracks:Track[];
+  static made=new WeakMap<object,World>();
+  static of(plan:Pick<Plan,"heights"|"blocks">&{tracks?:Track[]}){return World.made.get(plan)??new World(plan)}
   constructor(plan:Pick<Plan,"heights"|"blocks">&{tracks?:Track[]}){
+    if(!World.made.has(plan))World.made.set(plan,this);
     this.heights=plan.heights;this.tracks=plan.tracks??[];
     for(const t of this.tracks)if(t.way.kind==="hill"||t.way.kind==="track")for(let i=0;i<t.n-1;i++)for(const a of [-9,0,9])for(const b of [-9,0,9]){
       const k=key(t.x[i]+a,t.z[i]+b),list=this.slopes.get(k)??[];if(!list.some(o=>o[0]===t&&o[1]===i))list.push([t,i]);this.slopes.set(k,list);
