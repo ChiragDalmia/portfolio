@@ -15,9 +15,10 @@ export const sands=[lane("sand",[[108,-440],[108,-275],[119,-262],[119,-238],[10
 const off=(line:number[][],p:Point)=>{let d=Infinity;for(let i=1;i<line.length;i++){const [ax,az]=line[i-1],dx=line[i][0]-ax,dz=line[i][1]-az,k=clamp(((p.x-ax)*dx+(p.z-az)*dz)/(dx*dx+dz*dz||1));d=Math.min(d,Math.hypot(ax+dx*k-p.x,az+dz*k-p.z))}return d};
 // The city is always busy where you are. Everyone arrives from somewhere you cannot see.
 export class Flow {
-  game:Game;slots=new Map<number,Slot[]>();roads:Track[];people:number;cars:number;was:Point;folk:Actor[]=[];hill:Track;ring:Track;paved=new Set<number>();yards=new Set<number>();trail?:()=>number[][];
+  game:Game;slots=new Map<number,Slot[]>();roads:Track[];people:number;cars:number;was:Point;folk:Actor[]=[];hill:Track;ring:Track;reach=new Map<Track,number[]>();paved=new Set<number>();yards=new Set<number>();trail?:()=>number[][];
   constructor(game:Game,small:boolean){
     this.game=game;this.people=small?14:26;this.cars=small?4:7;this.was={...game.hero};const of=(kind:string)=>game.plan.tracks.find(t=>t.way.kind===kind)!;this.hill=of("hill");this.ring=of("loop");this.roads=[...game.plan.tracks.filter(t=>t.way.traffic),...sands,this.hill];
+    for(const t of this.roads)this.reach.set(t,[Math.min(...t.x)-55,Math.max(...t.x)+55,Math.min(...t.z)-55,Math.max(...t.z)+55]);
     const w=game.world,add=(x:number,z:number,y:number,sand:boolean,yaw?:number)=>{const f=w.floor(x,z,y,.7);if(Math.abs(f-y)>1.2||w.hit(x,z,.6,f,1.7)||this.flight(x,z))return;const k=key(x,z),l=this.slots.get(k),s={x,z,y:f,yaw,sand};if(l)l.push(s);else this.slots.set(k,[s])};
     // Where two streets meet, the pavement of one is the middle of the other.
     const lanes=new Set<number>(),cut=(x:number,z:number)=>Math.floor(x/1.5+800)*4000+Math.floor(z/1.5+800);for(const t of this.roads)for(let s=0;s<t.length;s+=1.2)for(let p=along(t,s),l=.3-t.way.width/2;l<t.way.width/2;l+=1.2)lanes.add(cut(p.x+Math.cos(p.yaw)*l,p.z-Math.sin(p.yaw)*l));
@@ -103,7 +104,7 @@ export class Flow {
     }
     if(!spare.length||close>=this.cars&&round>=this.cars*2)return;
     spare.sort((a,b)=>Math.hypot(b.x-h.x,b.z-h.z)-Math.hypot(a.x-h.x,a.z-h.z));
-    const near=this.roads.map(t=>({t,...nearestAlong(t,at)})).filter(o=>o.d<54).sort((a,b)=>a.d-b.d);
+    const near=this.roads.filter(t=>{const [x0,x1,z0,z1]=this.reach.get(t)!;return at.x>x0&&at.x<x1&&at.z>z0&&at.z<z1}).map(t=>({t,...nearestAlong(t,at)})).filter(o=>o.d<54).sort((a,b)=>a.d-b.d);
     // Two or three find their way up the hill, unless a job is on its way there.
     let room=near.some(o=>o.t===this.hill)?3-g.cars.filter(c=>c.track===this.hill&&c.driver==="npc").length:0;
     for(const o of near)for(const gap of close<this.cars?[26,40,52,70,100,186]:[100,140,186])for(const side of g.rng()<.5?[-1,1]:[1,-1]){
