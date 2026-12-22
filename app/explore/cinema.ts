@@ -77,7 +77,7 @@ void main(){
 }`;
 const composite=`
 uniform sampler2D map;uniform sampler2D glow;uniform sampler2D shade;uniform vec2 shadeTexel;
-uniform float bloom;uniform float occlude;uniform vec3 sun;uniform vec3 shaft;uniform float speed;uniform float aspect;uniform float time;
+uniform float bloom;uniform float occlude;uniform vec3 sun;uniform vec3 shaft;uniform float speed;uniform float mute;uniform float aspect;uniform float time;
 varying vec2 uv0;
 ${finish}
 void main(){
@@ -105,12 +105,13 @@ void main(){
   }
   c=finish(c);
   vec2 q=(uv-.5)*vec2(mix(1.,aspect,.35),1.);
-  c*=1.-smoothstep(.38,1.1,length(q))*.2;
+  c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(.86,.9,1.02),mute*smoothstep(-.1,.6,length(q)));
+  c*=1.-smoothstep(.38,1.1,length(q))*(.2+mute*.5);
   c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+time*61.,vec2(.06711056,.00583715))))-.5)/170.;
   gl_FragColor=vec4(c,1.);
 }`;
 
-export type Look={bloom:number;occlude:number;speed:number;shaft:T.Vector3;sun?:T.Vector3;knee:number};
+export type Look={bloom:number;occlude:number;speed:number;mute?:number;shaft:T.Vector3;sun?:T.Vector3;knee:number};
 export const look=():Look=>({bloom:.55,occlude:1,speed:0,shaft:new T.Vector3(.1,.075,.04),knee:.92});
 const camera=new T.OrthographicCamera(-1,1,1,-1,0,1);
 const project=new T.Vector3();
@@ -143,7 +144,7 @@ export class Cinema {
       down:pass(down,{map:{value:null},texel:{value:new T.Vector2()},knee:{value:0}}),
       up:pass(up,{map:{value:null},texel:{value:new T.Vector2()}}),
       mix:pass(composite,{map:{value:null},glow:{value:null},shade:{value:null},shadeTexel:{value:new T.Vector2()},bloom:{value:0},occlude:{value:0},
-        sun:{value:new T.Vector3()},shaft:{value:new T.Vector3()},speed:{value:0},aspect:{value:1},time:{value:0},
+        sun:{value:new T.Vector3()},shaft:{value:new T.Vector3()},speed:{value:0},mute:{value:0},aspect:{value:1},time:{value:0},
         exposure:light.exposure,shadeTint:light.shadeTint,lightTint:light.lightTint}),
     };
     this.passes.up.blending=T.AdditiveBlending;this.passes.up.transparent=true;
@@ -198,7 +199,7 @@ export class Cinema {
     mix.bloom.value=options.bloom/this.chain.length*1.6;
     mix.shade.value=this.shade?.texture??null;mix.occlude.value=this.shade?options.occlude:0;
     if(this.shade)mix.shadeTexel.value.set(1/this.shade.width,1/this.shade.height);
-    mix.speed.value=options.speed;mix.aspect.value=width/height;mix.time.value=time%7;
+    mix.speed.value=options.speed;mix.mute.value=options.mute??0;mix.aspect.value=width/height;mix.time.value=time%7;
     mix.shaft.value.copy(options.shaft);
     mix.sun.value.set(0,0,0);
     if(options.sun){

@@ -36,6 +36,10 @@ class Between {
   }
   restore(){this.list.forEach((o,i)=>{const b=this.now,k=i*6;o.x=b[k];o.y=b[k+1];o.z=b[k+2];o.yaw=b[k+3];if(o.pitch!==undefined)o.pitch=b[k+4];if(o.roll!==undefined)o.roll=b[k+5]})}
 }
+const keepsake=(c:Scene)=>({hour:c.hour,cash:c.cash,counted:c.counted,yaw:c.lens.yaw,pitch:c.lens.pitch,pin:c.chart.pin,left:c.sand.left,at:c.sand.at});
+const wear=(c:Scene,k:ReturnType<typeof keepsake>)=>{const {hour,cash,counted,yaw,pitch,pin,left,at}=k;Object.assign(c,{hour,cash,counted});Object.assign(c.lens,{yaw,pitch,still:true});c.chart.pin=pin;Object.assign(c.sand,{left,at})};
+// The city holds its breath while you read about a project, then carries on from the same second.
+let nap:{game:Game;story:Story;games:Games;chunks?:ReturnType<typeof shape>;tips:Set<string>;roamed:number;look:ReturnType<typeof keepsake>}|undefined;
 export class Play {
   props:SessionProps;canvas:HTMLCanvasElement;off=new AbortController();store=new Store();save:Save=fresh();game!:Game;story!:Story;games!:Games;scene!:Scene;controls!:Controls;sound?:Sound;
   clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;ready=false;gone=false;lost=false;leaving=false;
@@ -47,11 +51,13 @@ export class Play {
     const gl=this.canvas.getContext("webgl2",{alpha:false,antialias:false,stencil:false,depth:true,powerPreference:"high-performance"});if(!gl)throw new Error("webgl");this.gl=gl;
     const [fleet,saved,view]=await Promise.all([models(),this.store.open(),import("./scene"),document.fonts?.ready]);if(this.gone)return;
     this.fleet=fleet;this.save=saved??fresh({motion:matchMedia("(prefers-reduced-motion: reduce)").matches?0:1,contrast:matchMedia("(prefers-contrast: more)").matches});
-    const p=plan(this.props.works),g=this.game=new Game(p,this.small),s=this.save;
-    g.cash=s.cash;for(const i of s.parcels)g.parcels.add(i);this.story=new Story(g,s.done?6:s.mission);this.games=new Games(g,s.best);
-    if(s.mission>0||s.done){this.story.resume();if(s.at&&!this.story.mission)Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,60)})}
-    if(this.props.at){const hut=p.works.find(w=>w.id===this.props.at);if(hut)Object.assign(g.hero,{x:hut.x+4.5,z:hut.z,y:g.world.floor(hut.x+4.5,hut.z,9),yaw:Math.PI/2})}
-    this.chunks=shape(p);this.build(view.Scene);
+    const s=this.save,rest=nap&&nap.game.cash===s.cash&&nap.story.done===s.done&&Math.min(5,nap.story.index)===s.mission?nap:undefined;nap=undefined;
+    const p=rest?.game.plan??plan(this.props.works),g=this.game=rest?.game??new Game(p,this.small);g.events.length=0;
+    if(rest){Object.assign(this,{story:rest.story,games:rest.games,chunks:rest.chunks,tips:rest.tips,roamed:rest.roamed});if(this.props.at)g.leave(true)}
+    else{g.cash=s.cash;for(const i of s.parcels)g.parcels.add(i);this.story=new Story(g,s.done?6:s.mission);this.games=new Games(g,s.best)}
+    if(!rest&&(s.mission>0||s.done)){this.story.resume();if(s.at&&!this.story.mission)Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,60)})}
+    if(this.props.at){const hut=p.works.find(w=>w.id===this.props.at);if(hut)Object.assign(g.hero,{x:hut.x+4.5,z:hut.z,y:g.world.floor(hut.x+4.5,hut.z,9),yaw:Math.PI/2,vx:0,vy:0,vz:0,state:"foot"})}
+    this.chunks??=shape(p);this.build(view.Scene);if(rest){wear(this.scene,rest.look);if(this.props.at)this.scene.lens.yaw=g.hero.yaw}
     this.controls=new Controls(this.canvas,{
       settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},fresh:()=>this.roamed<.6,slow:()=>{const c=this.game.riding;return !!c&&speed(c)<6},near:this.near,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
       look:(x,y)=>this.scene.lens.look(x,y),map:this.map,aim:(x,y)=>this.aim(()=>this.scene.chart.aim(x,y)),nudge:(x,y)=>this.aim(()=>this.scene.chart.nudge(x,y)),turn:n=>this.aim(()=>this.scene.chart.turn(n)),off:()=>this.scene.chart.away,press:this.press,wake:this.wake,self:this.self,
@@ -59,7 +65,7 @@ export class Play {
     this.sketch();const o={signal:this.off.signal};
     addEventListener("resize",this.size,o);addEventListener("pagehide",()=>this.keep(true),o);document.addEventListener("visibilitychange",()=>{this.sound?.pause(document.hidden);this.clock.clear();this.last=0;if(document.hidden)this.keep(true);if(this.lost)this.patience()},o);
     this.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();this.lost=true;this.patience()},o);this.canvas.addEventListener("webglcontextrestored",()=>{
-      clearTimeout(this.drop);const was=this.scene,{hour,cash,counted}=was,{yaw,pitch}=was.lens,{pin}=was.chart,{left,at}=was.sand;was.dispose();this.build(view.Scene);const c=this.scene;Object.assign(c,{hour,cash,counted});Object.assign(c.lens,{yaw,pitch,still:true});c.chart.pin=pin;Object.assign(c.sand,{left,at});this.sketch();
+      clearTimeout(this.drop);const look=keepsake(this.scene);this.scene.dispose();this.build(view.Scene);const c=this.scene;wear(c,look);this.sketch();
       void c.warm(g,this.story,this.games,this.goal).then(()=>{if(c===this.scene){this.lost=false;this.last=0;this.clock.clear()}});
     },o);
     // The road net is worked out while the shaders compile, never in the middle of a chase.
@@ -123,7 +129,7 @@ export class Play {
     const say=(id:string,keys:string,pad:string,touch:string)=>{if(this.tips.has(id))return;this.tips.add(id);const line=u==="pad"?pad:u==="touch"?touch:keys,node=document.getElementById("p-live");this.scene.talk.say(line,"#9dffb0",g.hero,this.scene.time,2.6,{who:g.hero,big:1});if(node)node.textContent=this.spoken=line};
     const name=(k:string)=>this.controls.label(k);this.rest=c&&speed(c)<2?this.rest+dt:0;this.swum=g.hero.state==="swim"?this.swum+dt:0;
     if(c&&this.rode>2.6)say("boost","Hold "+name("run")+"! Floor it!","Squeeze that bumper! Floor it!","Push further! Floor it!");
-    if(c&&this.rode>5&&this.rest>1.6)say("off",name("act")+" and I'm out!","B and I'm out!","One tap and I'm out!");
+    if(c&&this.rode>5&&this.rest>2.4&&this.story.index!==5)say("off",name("act")+" and I'm out!","B and I'm out!","One tap and I'm out!");
     if(this.swum>2.5)say("leap",name("hop")+" and I'll leap!","A and I'll leap!","Flick up and I'll leap!");
     if(!this.story.mission||this.story.index>0)if(this.roamed>40&&(!c||speed(c)<4))say("map","Map's in my bag. "+name("map")+".","Map's in my bag. Press Y.","Map's in my bag. Tap it.");
   }
@@ -154,5 +160,5 @@ export class Play {
     void this.store.save(s,now);
   }
   leave(place?:string){if(this.leaving)return;this.leaving=true;this.keep(true);if(document.pointerLockElement)document.exitPointerLock();this.canvas.style.transition=this.calm?"none":"opacity .32s ease";this.canvas.style.opacity="0";setTimeout(()=>this.props.exit(place),this.calm?0:330)}
-  dispose(){this.gone=true;clearTimeout(this.drop);this.off.abort();cancelAnimationFrame(this.raf);this.controls?.dispose();this.sound?.dispose();this.scene?.dispose();void this.store.close()}
+  dispose(){this.gone=true;if(this.ready){const {game,story,games,chunks,tips,roamed}=this;nap={game,story,games,chunks,tips,roamed,look:keepsake(this.scene)}}clearTimeout(this.drop);this.off.abort();cancelAnimationFrame(this.raf);this.controls?.dispose();this.sound?.dispose();this.scene?.dispose();void this.store.close()}
 }
