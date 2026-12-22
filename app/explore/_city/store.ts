@@ -7,6 +7,9 @@ const ask=<T>(r:IDBRequest<T>)=>new Promise<T>((resolve,reject)=>{r.onsuccess=()
 const finish=(t:IDBTransaction)=>new Promise<void>((resolve,reject)=>{t.oncomplete=()=>resolve();t.onabort=t.onerror=()=>reject(t.error??new Error("Interrupted save"))});
 const note=(key:"continue"|"sound",value:string)=>{try{localStorage.setItem("port510:"+key,value)}catch{}};
 const asked=()=>{try{return localStorage.getItem("port510:sound")!==null}catch{return true}};
+// What a closing page had no time to store waits here for the next visit.
+const late=(row?:Snapshot)=>{try{if(row)localStorage.setItem("port510:late",JSON.stringify(row));else localStorage.removeItem("port510:late")}catch{}};
+const kept=():Snapshot|undefined=>{try{return JSON.parse(localStorage.getItem("port510:late")??"null")??undefined}catch{}};
 // A reload keeps its name, so it never waits for its own lease to run out.
 function name(){
   let id="";try{id=sessionStorage.getItem("port510:tab")??""}catch{}
@@ -28,8 +31,9 @@ export class Store {
       const [lease,current,previous]=await Promise.all([ask<Lease>(rows.get("lease")),ask<Snapshot|undefined>(rows.get("current")),ask<Snapshot|undefined>(rows.get("previous"))]);
       this.version=current?.version??0;this.lease=!this.taken(lease);if(this.lease)rows.put(this.claim,"lease");
       if(!this.gone)this.timer=setInterval(()=>void this.renew(),6000);
-      const ahead=Number(current?.data?.version)>latest,good=[current,previous].find(s=>s&&readable(s.data));
-      this.set(ahead?"newer":!this.lease?"locked":current&&good!==current?"invalid":"saved");
+      const ahead=Number(current?.data?.version)>latest,sound=[current,previous].find(s=>s&&readable(s.data)),last=kept();
+      this.set(ahead?"newer":!this.lease?"locked":current&&sound!==current?"invalid":"saved");
+      const good=!ahead&&last&&last.version+1>=this.version&&readable(last.data)?last:sound;
       if(!good)return;
       // The first city opened silent. Only a player who chose silence keeps it.
       const save=verify(good.data);if(good.data.version!==latest&&!save.settings.sound&&!asked())save.settings.sound=fresh().settings.sound;
@@ -38,11 +42,12 @@ export class Store {
   }
   connect(){
     return new Promise<IDBDatabase>((resolve,reject)=>{
-      const r=indexedDB.open("port510",1);let late=false;
-      const fail=()=>{late=true;reject(new Error("No local storage"))},timer=setTimeout(fail,1500);
+      const r=indexedDB.open("port510",1);let gone=false;
+      // The second wait lets an answer through that a busy start had queued behind the first.
+      const fail=()=>{gone=true;reject(new Error("No local storage"))},timer=setTimeout(()=>setTimeout(fail,200),1500);
       r.onupgradeneeded=()=>{r.result.createObjectStore("state");r.result.createObjectStore("album",{keyPath:"id"})};
       r.onblocked=r.onerror=()=>{clearTimeout(timer);fail()};
-      r.onsuccess=()=>{clearTimeout(timer);if(late||this.gone){r.result.close();fail()}else resolve(r.result)};
+      r.onsuccess=()=>{clearTimeout(timer);if(gone||this.gone){r.result.close();fail()}else resolve(r.result)};
     });
   }
   async renew(){
@@ -55,9 +60,10 @@ export class Store {
   // Pass now when the page may be about to go. Otherwise a busy store skips a turn.
   save(data:Save,now=false):Promise<void>{
     if(!this.db||this.gone||this.state==="newer"||this.state==="conflict"||this.busy&&!now)return this.chain;
-    const next=verify(data),text=JSON.stringify(next);if(text===this.last)return this.chain;
+    const next=verify(data),text=JSON.stringify(next);if(now&&this.lease&&(this.busy||text!==this.last))late({version:this.version,data:next});
+    if(text===this.last)return this.chain;
     this.last=text;this.busy=true;
-    return this.chain=this.chain.then(()=>this.write(next)).then(ok=>{this.busy=false;if(!ok)this.last=""});
+    return this.chain=this.chain.then(()=>this.write(next)).then(ok=>{this.busy=false;if(!ok)this.last="";if(this.last===text||!this.lease)late()});
   }
   async write(data:Save){
     if(!this.db)return false;

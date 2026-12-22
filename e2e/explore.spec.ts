@@ -4,7 +4,7 @@ import {works} from "../city/guide";
 import type {Play} from "../app/explore/_city/play";
 declare global {interface Window {port510:Play}}
 
-const enter=async(page:Page,path="/explore?qa")=>{await page.goto(path);await page.waitForFunction(()=>window.port510?.ready,null,{timeout:60000})};
+const enter=async(page:Page,path="/explore?qa")=>{await page.goto("about:blank");await page.goto(path);await page.waitForFunction(()=>window.port510?.ready,null,{timeout:60000})};
 const guide=(page:Page)=>expect(page.locator(".p-guide h1")).toBeInViewport();
 
 test("the guide lists every project without loading the game",async({page})=>{
@@ -38,7 +38,7 @@ test("a second tab plays without touching the save",async({page,context})=>{
   const other=await context.newPage();await enter(other);
   expect(await other.evaluate(()=>[window.port510.game.cash,window.port510.store.state])).toEqual([420,"locked"]);
   await other.evaluate(()=>{const p=window.port510;p.game.cash=9;p.keep(true)});await other.close();await enter(page);
-  expect(await page.evaluate(()=>[window.port510.game.cash,window.port510.store.state])).toEqual([420,"saved"]);
+  await expect.poll(()=>page.evaluate(()=>[window.port510.game.cash,window.port510.store.state])).toEqual([420,"saved"]);
 });
 test("a dropped download offers another try",async({page})=>{
   await page.route("**/port510/packs/*",route=>route.abort());

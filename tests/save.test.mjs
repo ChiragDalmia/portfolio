@@ -7,7 +7,7 @@ import {missions} from "../city/story.ts";
 import {Store} from "../app/explore/_city/store.ts";
 
 const disk=new Map();
-Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v)}});
+Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v),removeItem:k=>disk.delete(k)}});
 Object.defineProperty(globalThis,"sessionStorage",{configurable:true,value:{getItem:()=>null,setItem(){}}});
 const open=new Set();
 class Tab extends Store {constructor(){super();open.add(this)}}
@@ -110,4 +110,13 @@ test("leaving early never holds the lease",async()=>{
   const a=new Tab(),opening=a.open();await a.close();assert.equal(await opening,undefined);
   const b=new Tab();await b.open();assert.equal(b.state,"saved");await b.save({...fresh(),cash:4});const saving=b.save({...fresh(),cash:5},true);await b.close();await saving;
   const c=new Tab();assert.equal((await c.open()).cash,5);assert.equal(c.state,"saved");await c.close();
+});
+test("a page that closes mid save hands its last moments to the next visit",async()=>{
+  const cut=s=>{s.write=()=>new Promise(()=>{});s.close=async()=>{};s.db.close();clearInterval(s.timer)};
+  const a=new Tab();await a.open();await a.save({...fresh(),cash:1});assert.equal(disk.has("port510:late"),false);
+  const tab=a.tab;cut(a);void a.save({...fresh(),cash:2},true);
+  const b=new Tab();b.tab=tab;assert.equal((await b.open()).cash,2);assert.equal(b.state,"saved");
+  await b.save({...fresh(),cash:3});assert.equal(disk.has("port510:late"),false);assert.equal((await row(b.db,"current")).data.cash,3);
+  disk.set("port510:late",JSON.stringify({version:0,data:{...fresh(),cash:9}}));await b.close();
+  const c=new Tab();assert.equal((await c.open()).cash,3);await c.close();
 });
