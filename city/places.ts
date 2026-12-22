@@ -447,7 +447,7 @@ function island(site:Kit){
 // The long way round: a desert highway with something daft on the shoulder every few seconds.
 function kink(k:Tools,site:Kit){
   const t=k.tracks.find(t=>t.way.id==="loop")!,paint=["#ff6f61","#2fa6a0","#ffb52e","#ff9ec0","#7a9fd6","#fff1ce"],side=(s:number,dx:number)=>{const q=along(t,s),p=offset(q,q.yaw,dx,0);return site(p.x,p.z,q.yaw)};
-  for(let at=0;at<t.length-60;at+=3.5)for(let dx=-8;dx>-110;dx-=3.5){const {x,z}=side(at,dx).at(0,0);k.soil(5,x-2.1,z-2.1,x+2.1,z+2.1)}
+  for(let at=0;at<t.length-60;at+=3.5)for(let dx=-8;dx>-110;dx-=3.5){const {x,z}=side(at,dx).at(0,0),r=2.1-dx*.04;k.soil(5,x-r,z-r,x+r,z+r)}
   const taken:number[][]=[],mark=(s:number,r:number)=>{taken.push([s-r,s+r])};
   const bill=(at:number,text:string,back:string,ink="#fff7e8",dx=-21)=>{
     const s=side(at,dx),long=Math.max(9,text.length*.86);mark(at,8);for(const e of [-1,1])s.box(e*long*.36,0,0,.4,3.4,.4,"#fff1ce");s.box(0,3.2,0,long,2.8,.44,back,{soft:true});s.box(0,6,0,long+.4,.3,.7,"#ffe08a",{soft:true,glow:150});

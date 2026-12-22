@@ -50,7 +50,7 @@ export function ground(plan:Plan,sink:Sink){
     for(let i=0;i<nx-1;i++){
       const x=west+i*cellSize,a=Y(i,j),b=Y(i+1,j),c=Y(i,j+1),d=Y(i+1,j+1),lo=Math.min(a,b,c,d),hi=Math.max(a,b,c,d);
       if(hi<-5){flush(i);continue}
-      const zone=plan.zone[j*nx+i],[p,s]=zone&&hi-lo<2.6?soils[zone]:tone(x+2,z+2,(a+d)/2,hi-lo);
+      const zone=plan.zone[j*nx+i],[p,s]=zone&&hi-lo<(zone===5?3.11:2.6)?soils[zone]:tone(x+2,z+2,(a+d)/2,hi-lo);
       if(hi-lo<.004){if(from>=0&&(p!==paint||s!==skin||Math.abs(a-level)>.004))flush(i);if(from<0){from=i;paint=p;skin=s;level=a}continue}
       flush(i);
       const m=sink.at(x+2,z+2,"ground"),k=(q:number,r:number,s:number)=>1-clamp((Math.max(q,r,s)-Math.min(q,r,s))*.03,0,.16);
