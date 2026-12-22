@@ -4,7 +4,7 @@ type Take={buffer:AudioBuffer;uses:number};
 type Shelf={takes:Take[];want:number;serial:number;last:number;used:number;tries:number};
 type Wait={run:(buffer:AudioBuffer)=>void;until:number};
 // A note in a song may come round often. A crash may not.
-const played=/^(pan|bass|brass|steel|nylon|tine|vibe|kit):/,tired=(key:string)=>played.test(key)?48:5;
+const played=/^(pad|bass|tine|steel|lead|brass|kit):/,tired=(key:string)=>played.test(key)?48:5;
 const airy=["wind","city","surf","murmur","wash","rustle","cheer"];
 // Keeps finished sounds. A worker draws one at a time, most urgent first, and
 // a take that has played a few times is swapped for one never heard before.

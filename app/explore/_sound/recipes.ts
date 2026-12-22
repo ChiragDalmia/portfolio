@@ -3,7 +3,7 @@ import {hash} from "../../../city/spatial.ts";
 import {footstep,grounds,parts} from "./steps.ts";
 import {lap,surf,wash} from "./water.ts";
 import {hall,halls,type Hall} from "./space.ts";
-import {bar,bass,brass,kit,pan,pluck,tine} from "./band.ts";
+import {bar,bass,brass,kit,lead,pad,pluck,tine} from "./band.ts";
 import {hits} from "./hits.ts";
 import {honk,honks,ringer,whistle} from "./horns.ts";
 import {screech,steady} from "./loops.ts";
@@ -32,7 +32,7 @@ for(const id of Object.keys(passing)){
 }
 for(const name of Object.keys(kit))recipes["kit:"+name]=kit[name];
 const makers:Record<Tuned,(note:number,r:Rng,rate:number,seconds:number)=>Float32Array[]>={
-  bass,brass,pan,tine,steel:(...a)=>pluck("steel",...a),nylon:(...a)=>pluck("nylon",...a),vibe:(...a)=>bar(...a,true),bar:(...a)=>bar(...a,false),
+  bass,brass,pad,lead,tine,bar,steel:pluck,
 };
 for(const kind of Object.keys(ranges) as Tuned[])for(let note:number=ranges[kind][0];note<=ranges[kind][1];note+=3)recipes[kind+":"+note]=(r,rate,small)=>makers[kind](note,r,rate,ring[kind]*(small?.72:1));
 export function render(key:string,take:number,rate:number,small=false){

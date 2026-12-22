@@ -3,6 +3,7 @@ import type {Event} from "../../../city/game.ts";
 import type {PropKind} from "../../../city/plan.ts";
 import {specs} from "../../../city/ride.ts";
 import type {Sting} from "./groove.ts";
+import {nearest} from "./tuning.ts";
 import type {Bus} from "./stage.ts";
 
 // One event in layers: the edge, then the body of whatever was hit, then what it left behind.
@@ -39,7 +40,6 @@ export function hear(e:Event,own:boolean,ground:string,seat="",r=Math.random):He
     case "punch":return out([{key:"punch",level:.6+.35*f,rate:1.14-.2*f},...(f>.9?[{key:"land:body",level:.6,rate:.8,delay:.012},{key:"break:soft",level:.35,rate:.8,delay:.02}]:[])],{range:70,dip:f>.9?[.62,.1]:undefined});
     case "swing":return out([{key:"swing",level:1.1},{key:"cloth",level:.4}],{size:6,range:40});
     case "hit":
-      if(e.what==="snatch")return out([{key:"swing",level:1,rate:1.3},{key:"cloth",level:1},{key:"paper:move",level:.8,delay:.05}]);
       return out([{key:"punch",level:.5+.4*f,rate:.86-.12*f},{key:"crash:body",level:.4+.5*f,delay:.004},...(f>.5?[{key:"break:soft",level:.55*f,rate:.7,delay:.03}]:[])],{dip:own?[.6,.18]:undefined});
     case "crash":{
       const k=f**.75,big=f>.42;
@@ -67,15 +67,17 @@ export function hear(e:Event,own:boolean,ground:string,seat="",r=Math.random):He
     case "start":
       if(e.what==="siren")return out([{key:"siren",level:.34}],{size:22,range:260});
       if(e.what==="firework")return out([{key:"firework",level:.55+.6*f,rate:vary(.12)},{key:"break:drum",level:.4*f,rate:.6}],{size:60,range:600});
-      // A ring in the sky answers higher each time. The boxing bell and a starter's whistle do the rest.
-      if(specs[seat]?.kind==="plane")return out([0,1,2].map(i=>({key:"pan:"+(66+3*Math.min(6,Math.round(f*9)-1)+[0,3,9][i]),level:.42,delay:i*.06,bus:"ui" as Bus,echo:.4})),{size:60,range:400});
-      return out(seat?[{key:"whistle",level:.7,bus:"ui"},{key:"kit:block",level:.7,delay:.4,bus:"ui"}]:[{key:"lap-bell",level:.9},{key:"lap-bell",level:.7,delay:.24}],{size:24,range:160});
+      if(e.what==="job")return out([{key:"stamp",level:.8,bus:"ui"},{key:"paper:move",level:.9,delay:.09,bus:"ui"}],{size:20});
+      if(e.what==="piano")return out([50,62,65,69,72,76].map((n,i)=>({...nearest("tine",n),level:.8,delay:i*.11,bus:"ui" as Bus,echo:.4})),{size:30});
+      // A ring in the sky answers higher each time. The gym bell and a starter's whistle do the rest.
+      if(specs[seat]?.kind==="plane")return out([0,1,2].map(i=>({key:"tine:"+(60+3*Math.min(6,Math.round(f*9)-1)+[0,3,9][i]),level:.9,delay:i*.06,bus:"ui" as Bus,echo:.4})),{size:60,range:400});
+      return out(seat?[{key:"whistle",level:.7,bus:"ui"},{key:"kit:tom",level:.7,delay:.4,bus:"ui"}]:[{key:"lap-bell",level:.9},{key:"lap-bell",level:.7,delay:.24}],{size:24,range:160});
     case "blast":
       if(e.what==="sign")return out([{key:"firework",level:.8},{key:"break:glass",level:.4,rate:1.3},{key:"cheer",level:1.1,delay:.3}],{size:60,range:600,dip:[.6,.4]});
       return out([{key:"blast",level:.65+.4*f,rate:e.what==="safe"?1.35:1.06-.16*f},{key:e.what==="safe"?"break:metal":"break:wood",level:.7,rate:.8,delay:.03},...(e.what==="safe"?[0,1,2].map(i=>({key:"coin",level:.4,delay:.35+i*.09})):[]),...(e.what==="duke"?[{key:"smash",level:.8,rate:.8,delay:.05},{key:"splash",level:1.1,rate:.6,delay:.5},{key:"blast",level:.6,rate:.8,delay:.62}]:[])],{size:46,range:500,dip:[.25,.5],drop:1.1});
     case "say":return out([{key:"cloth",level:.45}],{size:6,range:30});
     case "rescue":return out([{key:"swing",level:.9,rate:.7},{key:"land:"+(of==="body"?"car":of),level:.4,rate:1.1,delay:.12}]);
     case "honk":return out([{key:horns[e.what??""]??"honk:car",level:.5}],{size:own?20:12,range:140});
-    case "short":return out([{key:"coin",level:.35,rate:.7,bus:"ui"},{key:"heel:wood",level:.6,rate:.8,delay:.05}],{size:12,range:60});
+    case "shut":return out([{key:"coin",level:.35,rate:.7,bus:"ui"},{key:"heel:wood",level:.6,rate:.8,delay:.05}],{size:12,range:60});
   }
 }
