@@ -21,7 +21,7 @@ const path=new Path(loop);
 const profile=fresh("listening",510,false),prefs=profile.preferences;
 const sim={
   at:{x:0,y:1,z:250,yaw:0,speed:0,slide:0,drift:0,surface:"asphalt",ride:"",layer:0,floor:1,flying:false,along:0},
-  camera:0,elapsed:0,hour:12,region:"quay",weather:"clear",complete:false,crossing:false,ride:undefined as unknown,doors:0,
+  camera:0,elapsed:0,hour:12,region:"quay",weather:"clear",wheel:undefined,blade:false,complete:false,crossing:false,ride:undefined as unknown,doors:0,
   line:{path,line:{model:"tram"},visits:[]},tram:{s:0,waiting:false,direction:1,due:9,at:{}},
   ground:{wet:0,land:{sample:()=>({material:sim.at.surface})}},traffic:{vehicles:[]},services:[],
   atlas:{regions:[{id:"quay"}]},level:0,intensity:(k:string)=>k==="rain"?sim.level:0,
@@ -35,16 +35,21 @@ const memory:Record<string,State>={};
 let sync=()=>{};
 const chart=new Chart();
 
-// Only the sound on show is left connected, so nothing else colours it.
+// Only the sound on show is left running, so nothing else colours it.
+type Old={wind:{out:GainNode};hum:{out:GainNode};creatures:()=>void;buses:Record<string,AudioNode>};
+function air(){
+  const on=key==="city",now=builds.new?.sound.scene,was=builds.old?.sound as unknown as Old|undefined;
+  if(now){for(const part of [now.ambience,now.passers])if(on)delete (part as {update?:unknown}).update;else part.update=()=>{};if(!on)for(const b of [now.ambience.wind,now.ambience.leaves,now.ambience.city])b.set(0)}
+  if(was){if(on)delete (was as {creatures?:unknown}).creatures;else was.creatures=()=>{};for(const l of [was.wind,was.hum]){l.out.disconnect();if(on)l.out.connect(was.buses.ambience)}}
+}
 async function build(which:Side):Promise<Build>{
   const have=builds[which];
   if(have)return have;
   const sound:CitySound=which==="new"?new CitySound({render:"/render.js",live:"/live.js"},matchMedia("(pointer:coarse)").matches):new (await import("/old.js" as string)).CitySound();
   const a=sound.audio,tap=a.createAnalyser(),trim=a.createGain(),out=which==="new"?sound.stage.main:(sound as unknown as {main:GainNode}).main;
-  sound.creatures=()=>{};
-  for(const l of [sound.wind,sound.hum])l.out.disconnect();
   tap.fftSize=8192;tap.smoothingTimeConstant=0;out.connect(tap);
-  return builds[which]={sound,tap,trim};
+  builds[which]={sound,tap,trim};air();
+  return builds[which]!;
 }
 async function listen(which?:Side){
   if(side)builds[side]?.sound.pause();
@@ -97,7 +102,7 @@ function dial(k:Knob){
 function show(next:string){
   memory[key]=state;key=next;act=-1;
   const s=sounds[key];
-  state=memory[key]??{...s.start};chart.clear("new");chart.clear("old");s.place(sim);
+  state=memory[key]??{...s.start};chart.clear("new");chart.clear("old");s.place(sim);air();
   nav.querySelectorAll("button").forEach(b=>b.setAttribute("aria-current",String(b.value===key)));
   const dials=s.knobs.map(dial),note=make("p",{className:"note"});
   sync=()=>{for(const d of dials)d.sync();note.textContent=s.note?.(state)??""};
@@ -107,12 +112,13 @@ function show(next:string){
   };
   const acts=s.acts.map((a,i)=>{const b=make("button",{type:"button",textContent:a.label,onclick:()=>run(i)});b.setAttribute("aria-pressed","false");return b});
   const extra=(s.cues??[]).map(([label,c])=>make("button",{type:"button",textContent:label,onclick:()=>{if(side)cue(c);else void listen("new").then(()=>cue(c))}}));
+  const single=(s.singles??[]).map(([label,play])=>make("button",{type:"button",textContent:label,onclick:()=>void (side==="new"?Promise.resolve():listen("new")).then(()=>play(builds.new!.sound,world))}));
   main.replaceChildren(
     make("h2",{textContent:s.title}),make("p",{className:"about",textContent:s.about}),
     make("div",{className:"play"},pick("old","Old","The game as it was"),pick("new","New","Rebuilt from the physics")),
-    make("div",{className:"acts"},...acts,...extra),
-    make("section",{className:"panel"},make("div",{className:"dials"},...dials.map(d=>d.box)),note),
-    make("section",{className:"panel"},chart.figure(s.source)),
+    make("div",{className:"acts"},...acts,...extra,...single),
+    ...(dials.length?[make("section",{className:"panel"},make("div",{className:"dials"},...dials.map(d=>d.box)),note)]:[]),
+    ...(s.source?[make("section",{className:"panel"},chart.figure(s.source))]:[]),
   );
   sync();requestAnimationFrame(()=>chart.draw(s.target?.(state),s.bright?.(state)));
 }

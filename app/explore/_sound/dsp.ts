@@ -63,10 +63,11 @@ export function match(bank:Filter[],centres:number[],goal:number[],rate:number,b
 }
 // One natural resonance of a struck object. A unit push rings at `gain`.
 export class Mode {
-  p:number;q:number;g:number;y=0;z=0;
-  constructor(hz:number,t60:number,gain:number,rate:number){
+  p=0;q=0;g=0;y=0;z=0;
+  constructor(hz:number,t60:number,gain:number,rate:number){this.tune(hz,t60,gain,rate)}
+  tune(hz:number,t60:number,gain:number,rate:number){
     const r=10**(-3/(t60*rate)),w=TAU*Math.min(hz,rate*.46)/rate;
-    this.p=2*r*Math.cos(w);this.q=-r*r;this.g=gain*Math.sin(w);
+    this.p=2*r*Math.cos(w);this.q=-r*r;this.g=gain*Math.sin(w);this.y=this.z=0;
   }
   run(x:number){
     const y=this.g*x+this.p*this.y+this.q*this.z;

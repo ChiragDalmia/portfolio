@@ -1,11 +1,14 @@
+import {fleet} from "../../../city/atlas.ts";
 import type {Simulation} from "../../../city/sim.ts";
 import {clamp,distance,local,offset,wrap,type Point} from "../../../city/spatial.ts";
 import {shore} from "../../../city/terrain.ts";
 import {onLine,ridePosition} from "../../../city/transit.ts";
-import {motors} from "./car.ts";
+import {Ambience} from "./ambience.ts";
 import {Bank} from "./bank.ts";
 import {Drive} from "./drive.ts";
-import {Bed,follow,Mover,Stage} from "./stage.ts";
+import {crew,motors} from "./motors.ts";
+import {Passers} from "./passers.ts";
+import {Bed,Mover,type Stage} from "./stage.ts";
 import type {Hall} from "./space.ts";
 
 export type Files={render:string;live:string};
@@ -13,37 +16,30 @@ type Placed={d:number;pan:number;level:number;cut:number};
 const vary=(by:number)=>1+by*(Math.random()*2-1);
 const soles:Record<string,string>={kerb:"pavement"};
 const hard=["asphalt","kerb","roof","rail"],green=["commons","cedar","summit","isles","ridge"];
-const places:Hall[]=["street","open","tunnel"],joints=18,axles=[-7.5,-5.7,-.9,.9,5.7,7.5];
+const cabins=["bus","taxi","funicular"],afloat=["water","air"];
+const places:Hall[]=["street","open","tunnel","room"],joints=18,axles=[-7.5,-5.7,-.9,.9,5.7,7.5];
 
 // Reads the simulation and decides what should be heard, from where.
 export class Scene {
   stage:Stage;bank:Bank;now=0;gap=.05;
-  engine?:AudioWorkletNode;motor:Mover;drive=new Drive(motors.hatch);surface="";
+  engine?:AudioWorkletNode;motor:Mover;drive=new Drive(motors.hatch);id="";model="hatch";surface="";stroke=0;theta=0;tower=0;passers:Passers;ambience:Ambience;room:Bed;
   train?:AudioWorkletNode;rail:Mover;pace=0;tug=0;along=NaN;waiting=true;shut=0;near=false;
-  street:Bed;leaves:Bed;roof:Bed;wash:Bed;drops=0;laps=0;foot=1;edge?:Point;look=0;fitted=0;ready=false;
+  street:Bed;leaves:Bed;roof:Bed;wash:Bed;drops=0;laps=0;foot=1;edge?:Point;look=0;fitted=0;
   constructor(stage:Stage,files:Files){
     this.stage=stage;
     this.bank=new Bank(stage.audio,files.render,stage.small);
     this.motor=new Mover(stage);this.rail=new Mover(stage);
     [this.street,this.leaves,this.roof]=["street","leaves","roof"].map(k=>new Bed(stage,this.bank,"rain:"+k));
-    this.wash=new Bed(stage,this.bank,"wash");
-    void stage.audio.audioWorklet.addModule(files.live).then(()=>{this.ready=stage.audio.state!=="closed"}).catch(()=>{});
-  }
-  node(name:string,into:Mover){
-    const n=new AudioWorkletNode(this.stage.audio,name,{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1]});
-    n.connect(into.wire);return n;
-  }
-  // The browser keeps running a processor until it says it has finished.
-  retire(node?:AudioWorkletNode){node?.port.postMessage("end");node?.disconnect();return undefined}
-  turn(node:AudioWorkletNode,values:Record<string,number>){
-    for(const [name,v] of Object.entries(values)){const p=node.parameters.get(name);if(p)follow(p,v,this.now,.03)}
+    this.wash=new Bed(stage,this.bank,"wash");this.room=new Bed(stage,this.bank,"room","ui");
+    this.passers=new Passers(stage,this.bank);this.ambience=new Ambience(stage,this.bank);
+    void stage.load(files.live);
   }
   // Loudness, side and dullness of something at `p`. `size` is how far away
   // it stays close to full loudness, in metres.
-  place(p:Point,sim:Simulation,size:number,range:number):Placed{
+  place=(p:Point,sim:Simulation,size:number,range:number):Placed=>{
     const d=distance(p,sim.at),q=local(p,{x:sim.at.x,z:sim.at.z,yaw:sim.camera}),behind=clamp(-q.z/(d+3));
     return {d,pan:clamp(-q.x/(4+d*.8),-.92,.92),level:size/(size+d)*clamp((range-d)/(range*.35)),cut:18000/(1+(d/34)**1.3)*(1-.35*behind)};
-  }
+  };
   step(surface:string,force:number,sim:Simulation,echo=.14){
     const {bank,stage}=this,kind=soles[surface]??surface,run=clamp((Math.abs(sim.at.speed)-2.4)/2.6);
     this.foot*=-1;
@@ -63,8 +59,10 @@ export class Scene {
   aboard(sim:Simulation){return sim.ride?.service===sim.line||sim.at.ride==="tram"}
   update(sim:Simulation,now:number,enclosed:boolean){
     this.gap=clamp(now-this.now,.01,.3);this.now=now;
-    this.ahead(sim);this.car(sim);this.tram(sim);this.rain(sim,enclosed);this.harbour(sim,enclosed);
-    const kind=sim.at.layer<0?"tunnel":green.includes(sim.region)||shore(sim.at.x,sim.at.z)<4?"open":"street";
+    const land=shore(sim.at.x,sim.at.z);
+    this.ahead(sim);this.vehicle(sim);this.tram(sim);this.rain(sim,enclosed);this.harbour(sim,enclosed,land);
+    this.passers.update(sim,now,this.gap,this.place);this.ambience.update(sim,now,clamp(1-land/95),enclosed,this.place);
+    const kind=sim.at.layer<0?"tunnel":green.includes(sim.region)||land<4?"open":"street";
     this.furnish(kind);this.stage.space(kind);
   }
   furnish(here:Hall){
@@ -86,37 +84,69 @@ export class Scene {
     const turn=this.look++*2.4,reach=3+this.look%7*2.5;
     steps(sim.ground.land.sample(at.x+Math.sin(turn)*reach,at.z+Math.cos(turn)*reach,at.y,at.layer).material,3);
   }
-  car(sim:Simulation){
-    const {at}=sim,{drive}=this,seated=at.ride==="hatch",speed=Math.abs(at.speed),up=at.y>at.floor+.1;
+  // Whatever you are sitting in, whether you or somebody else is driving it.
+  vehicle(sim:Simulation){
+    const {at}=sim,{stage,now}=this,line=sim.ride?.service.line.model,id=sim.wheel?"wheel":line??at.ride,seated=!!motors[id],family=fleet[id]?.family??"";
+    if(id!==this.id){
+      if(seated&&id!==this.model){
+        // The old engine fades while the new one starts.
+        const old=this.engine;
+        if(old){stage.turn(old,{rpm:0,speed:0,load:0,slip:0});setTimeout(()=>stage.retire(old),400)}
+        this.engine=undefined;this.surface="";this.model=id;this.drive=new Drive(motors[id],fleet[id]??crew[id]);
+      }
+      this.boarded(this.id,id);this.id=id;
+    }
+    const {drive,model}=this,turn=sim.wheel?.theta??0,speed=sim.wheel?Math.abs(wrap(turn-this.theta))*35/this.gap:Math.abs(at.speed),up=!line&&!sim.wheel&&!afloat.includes(family)&&at.y>at.floor+.1;
+    this.theta=turn;
     drive.step(this.gap,seated?speed:0,seated,up);
     if(!this.engine){
-      if(!seated||!this.ready)return;
-      this.engine=this.node("port510-engine",this.motor);
+      if(!seated||!stage.ready)return;
+      this.engine=stage.node("port510-engine",this.motor,{id:model});
     }
-    const wheels=seated&&!up,slip=wheels&&speed>1.5?clamp(Math.max(Math.abs(at.slide)-.9,at.drift*2.4,0)*.26):0;
-    if(this.surface!==at.surface&&seated){this.surface=at.surface;this.engine.port.postMessage(at.surface)}
-    this.turn(this.engine,{rpm:drive.rpm,load:drive.load,speed:wheels?speed:0,slip,wet:sim.ground.wet});
-    this.motor.move(0,0,1.25+.8*clamp(1-drive.rpm/2000),18000,this.now);
+    const m=motors[model],wheels=seated&&!up,slip=wheels&&m.cry[1]&&speed>1.5?clamp(Math.max(Math.abs(at.slide)-.9,at.drift*2.4,0)*.26):0,surface=at.flying?"air":line==="ferry"?"water":at.surface;
+    if(this.surface!==surface&&seated){this.surface=surface;this.engine.port.postMessage(surface)}
+    stage.turn(this.engine,{rpm:drive.rpm,load:drive.load,speed:wheels?speed:0,slip,wet:sim.ground.wet,work:model==="plough"?+sim.blade:drive.load});
+    this.motor.move(0,0,(1.25+.8*clamp(1-drive.rpm/(m.idle*2.41)))*(line?.8:1),cabins.includes(line??"")?2600:line==="ferry"?6500:18000,now);
+    if(seated)this.effort(sim,model,speed);
     // Nothing left to hear, so give the audio thread its time back.
-    if(!seated&&drive.rpm===0&&drive.age>1.5){this.engine=this.retire(this.engine);this.surface=""}
+    if(!seated&&drive.rpm===0&&drive.age>1.5){this.engine=stage.retire(this.engine);this.surface=""}
+  }
+  // Getting in or out.
+  boarded(from:string,to:string){
+    const {bank,stage}=this,id=to||from,family=fleet[id]?.family??"",key=family==="street"||family==="utility"?"door":["taxi","bus","funicular","chair","wheel"].includes(id)?"latch":id==="tram"?"":"cloth";
+    if(key)bank.soon(key,b=>stage.play(b,{level:.6*vary(.15),rate:vary(.05),cut:14000,echo:.18}),.8,2);
+  }
+  // Paddles, pushing feet and the rollers on lift towers come one at a time.
+  effort(sim:Simulation,model:string,speed:number){
+    const {bank,stage,now,drive}=this,legs=["board","scooter"].includes(model);
+    if(model==="chair"&&speed>1&&now>this.tower){
+      this.tower=now+7+Math.random()*5;
+      bank.soon("tower",b=>stage.play(b,{bus:"engine",level:.5*vary(.2),rate:vary(.05),cut:9000,echo:.2}),2,2);
+    }
+    if(!legs&&model!=="kayak")return;
+    const key=legs?"scuff:"+(soles[sim.at.surface]??sim.at.surface):"paddle";
+    bank.ask(key,3,2);
+    if(drive.load<.3||now<this.stroke)return;
+    this.stroke=now+(legs?.62:.92)*vary(.14);this.foot*=-1;
+    stage.play(bank.pick(key),{level:(legs?.9:.7)*vary(.3),pan:this.foot*(legs?.06:.3),rate:vary(.08),cut:15000,echo:.1});
   }
   tram(sim:Simulation){
     const {bank,stage,now}=this,riding=this.aboard(sim),own=sim.at.ride==="tram",t=sim.tram,path=sim.line.path;
     const s=own?sim.at.along:riding&&sim.ride?ridePosition(sim.ride):t.s;
     const middle=riding?sim.at:onLine(sim.line,t.s,t.direction,2),q=this.place(middle,sim,riding?1e4:9,riding?1e5:130);
     if(q.level<.004){
-      if(this.train)this.train=this.retire(this.train);
+      if(this.train)this.train=stage.retire(this.train);
       this.along=NaN;this.near=false;return;
     }
     if(!this.near){this.near=true;for(const k of ["joint","gong","air","open","close"])bank.ask(k,k==="joint"?8:2,2)}
-    if(!this.train&&this.ready)this.train=this.node("port510-tram",this.rail);
+    if(!this.train&&stage.ready)this.train=stage.node("port510-tram",this.rail);
     const moved=Math.abs(wrap((s-this.along)*Math.PI*2/path.total)*path.total/Math.PI/2);
     const pace=riding?Math.abs(sim.at.speed):Number.isNaN(this.along)||moved>6?this.pace:moved/this.gap;
     const before=this.pace;
     this.along=s;this.pace+=(Math.min(pace,22)-this.pace)*.3;this.tug+=(clamp((this.pace-before)/this.gap*.9,-1,1)-this.tug)*.09;
     const direction=own?Math.sign(sim.at.speed)||1:riding&&sim.ride?sim.ride.direction:t.direction;
     const bend=Math.abs(wrap(path.on(s+4).yaw-path.on(s-4).yaw))/8,curve=clamp((bend-.012)*28);
-    if(this.train)this.turn(this.train,{speed:this.pace,load:this.pace<.1?0:clamp(this.tug+.12,-1,1),curve,wet:sim.ground.wet});
+    if(this.train)stage.turn(this.train,{speed:this.pace,load:this.pace<.1?0:clamp(this.tug+.12,-1,1),curve,wet:sim.ground.wet});
     const inside=riding&&!own;
     this.rail.move(q.d,q.pan,(riding?1.5:q.level*3.8),inside?2600:q.cut,now);
     // Wheels cross the rail joints in the next stretch of time.
@@ -145,8 +175,8 @@ export class Scene {
     bank.ask("drop:"+under,16,2);
     stage.play(bank.pick("drop:"+under),{level:level*(enclosed?.9:.8)*Math.random()**1.6,pan:Math.random()*1.7-.85,rate:vary(.22),delay:Math.random()*.05,cut:enclosed?6000:16000,echo:.03});
   }
-  harbour(sim:Simulation,enclosed:boolean){
-    const {at}=sim,{stage,bank,now}=this,land=shore(at.x,at.z),afloat=land<0,d=Math.abs(land),close=afloat?1:clamp(1-d/110)**1.5;
+  harbour(sim:Simulation,enclosed:boolean,land:number){
+    const {at}=sim,{stage,bank,now}=this,afloat=land<0,d=Math.abs(land),close=afloat?1:clamp(1-d/110)**1.5;
     this.wash.set(clamp((110-d)/50)/(1+(afloat?0:d/16))*.55*(enclosed?.5:1),enclosed?1600:afloat?14000:14000/(1+d/26),.5);
     if(close<.25)return;
     bank.ask("lap",5,2);
@@ -158,5 +188,11 @@ export class Scene {
     const p=offset(at,facing,along,away),q=this.place(p,sim,7,70),drop=clamp(at.y-.4,0,8);
     if(q.level>.02)stage.play(bank.pick("lap"),{level:q.level*.7*vary(.35)*(enclosed?.4:1),pan:q.pan,rate:vary(.13),delay:Math.random()*.3,cut:Math.min(q.cut,enclosed?1800:18000)/(1+drop*.12),echo:.08});
   }
-  dispose(){this.retire(this.engine);this.retire(this.train);this.bank.dispose()}
+  // Indoors the street stops, and only the room is left.
+  indoors(level:number){
+    this.passers.clear();this.engine=this.stage.retire(this.engine);this.train=this.stage.retire(this.train);
+    this.surface="";this.near=false;this.along=NaN;
+    this.room.set(level,9000,.3);
+  }
+  dispose(){this.stage.retire(this.engine);this.stage.retire(this.train);this.bank.dispose()}
 }

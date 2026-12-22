@@ -1,14 +1,18 @@
 import type {CitySound} from "../../../app/explore/_city/audio.ts";
-import type {Cue} from "../../../city/sim.ts";
+import {fleet} from "../../../city/atlas.ts";
+import {fresh} from "../../../city/profile.ts";
+import type {Cue,Simulation} from "../../../city/sim.ts";
 import {clamp,mix} from "../../../city/spatial.ts";
 import {carAt,rain,steps,tram,water,type Target} from "../published.ts";
 import type {Side} from "./chart.ts";
 import type {World} from "./page.ts";
+import {once,props} from "../../../app/explore/_sound/cues.ts";
+import {honks} from "../../../app/explore/_sound/horns.ts";
 
 export type State=Record<string,number|string>;
 export type Knob={name:string;label:string}&({picks:[string,string][]}|{min:number;max:number;step?:number;say:(v:number,s:State)=>string;moved?:(s:State)=>void});
 export type Sound={
-  title:string;about:string;start:State;knobs:Knob[];cues?:[string,Cue][];source:{text:string;link:string};
+  title:string;about:string;start:State;knobs:Knob[];cues?:[string,Cue][];source?:{text:string;link:string};singles?:[string,(sound:CitySound,w:Simulation)=>void][];
   acts:{label:string;seconds:number;play:(s:State,t:number)=>void}[];
   place:(w:World)=>void;apply:(s:State,w:World,dt:number,cue:(c:Cue)=>void)=>void;after?:(s:State,sound:CitySound,side:Side)=>void;
   target?:(s:State)=>Target|undefined;bright?:(s:State)=>[number,number]|undefined;note?:(s:State)=>string;
@@ -29,6 +33,8 @@ const quiet=(w:World)=>{
 const floors:[string,string][]=[["kerb","Pavement"],["asphalt","Road"],["grass","Grass"],["path","Gravel path"],["sand","Sand"],["snow","Snow"],["roof","Roof"],["rail","Tram track"],["water","Shallow water"]];
 const extra:[string,string][]=[["wood","Wood"],["metal","Metal"]];
 let stride=0,held=0,along=0,stopping=0;
+const hear=(keys:string[],level=.8):[string,(sound:CitySound)=>void][]=>keys.map(k=>[k.replace(":"," on "),sound=>once(sound.stage,sound.scene.bank,k,{level,echo:.2},2)]);
+const prefs=fresh("radio",510,false).preferences;
 const near=(s:State)=>s.from==="bend"?160+35:80;
 
 export const sounds:Record<string,Sound>={
@@ -118,5 +124,37 @@ export const sounds:Record<string,Sound>={
     apply:(s,w)=>{w.at.z=432-+s.distance;w.at.y=w.at.floor=+s.distance<0?.2:1.2},
     target:()=>water,
     source:{text:water.source,link:water.link},
+  },
+  fleet:{
+    title:"Every vehicle",about:"Each one has its own cylinders, pipes, gears and tyres, or its own motor, chain, hull or board.",
+    start:{ride:"coupe",speed:0,slip:0},
+    knobs:[{name:"ride",label:"Vehicle",picks:Object.entries(fleet).filter(([id])=>id!=="tram").map(([id,v])=>[id,v.name])},
+      {name:"speed",label:"Share of top speed",min:0,max:1,say:(v,s)=>percent(v)+", "+kmh(v*fleet[String(s.ride)].max*3.6)},{name:"slip",label:"Skid",min:0,max:1,say:percent}],
+    cues:[["Sound the horn","horn"]],
+    acts:[{label:"Go for a drive",seconds:24,play:(s,t)=>{s.speed=line([[0,0],[3,0],[13,.95],[17,1],[21,0],[24,0]],t)}}],
+    place:quiet,
+    apply:(s,w)=>{
+      const id=String(s.ride),v=fleet[id];
+      Object.assign(w.at,{ride:id,speed:+s.speed*v.max,slide:+s.slip?+s.slip*3.9+.9:0,flying:v.family==="air"&&+s.speed>.6,surface:["water","air"].includes(v.family)?"water":v.family==="snow"?"snow":"asphalt"});
+    },
+  },
+  city:{
+    title:"City air",about:"Wind, leaves, distant streets, whistling birds by day and crickets by night.",
+    start:{hour:12,region:"commons",height:1,snow:0},
+    knobs:[{name:"region",label:"Where you are",picks:[["commons","Park"],["exchange","Downtown"],["quay","Quay"],["ridge","Mountain"]]},{name:"hour",label:"Hour",min:0,max:24,step:.5,say:v=>v.toFixed(1)},{name:"height",label:"Height",min:1,max:80,say:v=>Math.round(v)+" m"}],
+    acts:[],place:quiet,apply:(s,w)=>{w.hour=+s.hour;w.region=String(s.region);w.at.y=w.at.floor=+s.height;w.at.surface="grass"},
+  },
+  radio:{
+    title:"Radio",about:"Plucked strings, struck tines and bars, and a small drum kit.",
+    start:{station:"1"},knobs:[{name:"station",label:"Station",picks:[["1","Overhead wires"],["2","Midnight ferry"],["3","Cedar FM"],["4","Festival platform"],["5","Harbour Suite"]]}],
+    acts:[],place:quiet,apply:()=>{},after:(s,sound,side)=>{const on=side==="new"?sound.radio.station:(sound as unknown as {station:number}).station;if(on!==+s.station)sound.adjust({...prefs,volume:.6,station:+s.station})},
+  },
+  knocks:{
+    title:"Knocks and crashes",about:"Doors, landings, crashes, coins and applause.",start:{},knobs:[],acts:[],place:quiet,apply:()=>{},
+    singles:[...hear(["door","latch","switch","shutter","cloth","coin","land:body","land:car","land:wheels","crash:body","crash:car","crash:wheels","crash:boat","splash","paddle","tower","screech","tick","cheer"]),...Object.keys(honks).map(k=>hear(["honk:"+k])[0]),...hear(["ringer","whistle","sleigh"])],
+  },
+  games:{
+    title:"Games",about:"The arcade, the Grand Prix, the pit wall and the switchyard.",start:{},knobs:[],acts:[],place:quiet,apply:()=>{},
+    singles:[...hear(props),...hear(["shift","pop","boost","lamp"]),["Good",s=>s.beat("good")],["Bad",s=>s.beat("bad")],["Win",s=>s.beat("win")],["Lose",s=>s.beat("lose")]],
   },
 };

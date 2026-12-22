@@ -69,6 +69,11 @@ export class Runtime {
     sound?.cue("chime",this.sim);
     this.edit({audio:!!sound});
   }
+  // Rooms keep a little of their own sound. A game on its own stage brings its own.
+  quiet(){
+    const page=this.panel?.page??"";
+    this.sound?.enter(this.staged?"none":["visit","play","arcade"].includes(page)?"room":"menu");
+  }
   // Browsers hold sound until the first gesture, and the city can open without one.
   wakeSound(){
     if(navigator.userActivation?.hasBeenActive!==false){void this.toggleSound();return}
@@ -85,9 +90,10 @@ export class Runtime {
       const {CitySound}=await import("./audio");
       if(this.disposed||this.sound)return;
       const {sound:files}=this.stream.manifest;
-      const sound=new CitySound(files&&{render:address(files.render),live:address(files.live)},this.small);
+      if(!files)throw new Error("This city has no sound files");
+      const sound=new CitySound({render:address(files.render),live:address(files.live)},this.small);
       this.setSound(sound);
-      if(!this.active)sound.pause();
+      if(!this.active)this.quiet();
     }catch{this.say("Audio is unavailable. Captions are available in Settings.")}
     this.notify();
   }
@@ -242,9 +248,8 @@ export class Runtime {
       this.savedFocus=document.activeElement instanceof HTMLElement?document.activeElement:undefined;
       history.pushState({port510:"overlay"},"");
     }
-    this.sound?.pause();
     if(replace)this.stack.pop();
-    this.stack.push({page,id,detail,key:++this.key});
+    this.stack.push({page,id,detail,key:++this.key});this.quiet();
     this.input?.clear();this.clock.clear();this.lastFrame=0;
     this.checkpoint();this.notify();
   }
@@ -269,7 +274,7 @@ export class Runtime {
   back=()=>{
     if(this.pending){this.cancelTravel();return}
     if(this.stack.length<=1){this.dismiss();return}
-    this.sound?.pause();this.stack.pop();this.notify();
+    this.stack.pop();this.quiet();this.notify();
   };
   dismiss=(historyChange=true)=>{
     if(!this.stack.length)return;
