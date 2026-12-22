@@ -276,11 +276,12 @@ export function plan(works:Work[]=[]):Plan{
     if(r<.4)put("stall",55.2,z,Math.PI/2);else if(r<.6)put("cafe",55.6,z);else if(r<.75)put("bench",54,z,Math.PI/2);else if(r<.86)put("bin",66,z);
     put("palm",69.5,z+6,rng()*6,{size:.8+rng()*.35});
   }
-  put("ball",101,-321,0,{force:true,tint:"#ff5f57"});
+  put("ball",103.2,-331.5,0,{force:true,tint:"#ff5f57"});
   for(let r=0;r<4;r++)for(let k=0;k<=r;k++)put("pin",96+(k-r/2)*2.3,-452-r*2.1,0,{force:true,tint:"#fff7e8"});
   spot("bowling",96,-420,Math.PI);spot("ring",84,-182,0,street+.5);
   // One long straight from the red car: under the pier, past the ropes and down the tide line. Only light things stand on it.
-  for(let i=list.length;i--;){const p=list[i];if((p.x-84)**2+(p.z+182)**2<169||p.z>-342&&p.z<110&&Math.abs(p.x-88-(p.z+336)*.058)<3.4&&props[p.kind][2]>1.1&&props[p.kind][1]<3)list.splice(i,1)}
+  // Nothing stands in the red car's lane, in the ring, or between the first step and the first ramp.
+  for(let i=list.length;i--;){const p=list[i];if(p.kind==="board"&&p.z>-345&&p.z<-303&&Math.abs(p.x-92.4-(p.z+358)*.22)<4||(p.x-84)**2+(p.z+182)**2<169||p.z>-342&&p.z<110&&Math.abs(p.x-88-(p.z+336)*.058)<3.4&&props[p.kind][2]>1.1&&props[p.kind][1]<3)list.splice(i,1)}
   shows(tools);
   // Market clutter, parks and the island.
   for(let i=0;i<340;i++){

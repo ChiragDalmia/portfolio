@@ -273,7 +273,7 @@ export function platform(m:Mesh,b:Block){
     for(const k of [0,.45])m.rod(at(0,lo-k,-hd),at(0,hi-k,hd),.06,milk,4);
     return;
   }
-  const stripes=Math.max(3,Math.round(b.d/2)),bridge=b.w===17,floor=Math.min(b.base,lo-.3);
+  const stripes=Math.max(3,Math.round(b.d/2)),bridge=b.w===17,stunt=b.w>=5&&b.w<=16&&b.w!==9,floor=Math.min(b.base,lo-.3);
   if(b.w===24){
     const n=Math.round(b.d/1.1),q=(x0:number,x1:number,a:number,c:number,up:number,col:Paint)=>m.quad(at(x0,lo+(hi-lo)*a+up,-hd+a*b.d),at(x0,lo+(hi-lo)*c+up,-hd+c*b.d),at(x1,lo+(hi-lo)*c+up,-hd+c*b.d),at(x1,lo+(hi-lo)*a+up,-hd+a*b.d),col);
     for(let i=0;i<n;i++)for(let j=0;j<3;j++)q(-hw+j*8+.03,-hw+j*8+7.97,i/n+.0025,(i+1)/n-.0025,.005,["#e3a86e",plank,"#cf8f58","#eab67c"][(i*3+j*5+i*j)%4]);
@@ -281,12 +281,19 @@ export function platform(m:Mesh,b:Block){
     for(const s of [-1,1]){q(s*10.7-.12,s*10.7+.12,0,1,.035,milk);for(let k=1;k<b.d/2-1;k+=2)q(s*3.6-.1,s*3.6+.1,k*2/b.d,(k*2+2)/b.d,.035,milk)}
     // Chevrons point the way up.
     for(let z=2;z<b.d-3;z+=6)for(const s of [-1,1]){const p=(x:number,f:number)=>at(x,lo+(hi-lo)*(z+f)/b.d+.04,-hd+z+f);m.quad(p(0,2.4),p(0,1),p(s*2.4,0),p(s*2.4,1.4),z%12<6?"#ff6f61":lemon)}
+  }else if(stunt){
+    // A stunt ramp says so from the far end of the beach: two fat chevrons, a striped lip and a flag on each corner.
+    const y=(z:number)=>lo+(hi-lo)*z/b.d+.03,q=(x0:number,x1:number,a:number,c:number,k:number,up:number,col:Paint)=>m.quad(at(x0,y(a)+up,-hd+a),at(x0,y(c)+up,-hd+c),at(x1,y(c+k)+up,-hd+c+k),at(x1,y(a+k)+up,-hd+a+k),col),u=b.d/11,rim=b.d-1.1*u;
+    q(-hw,hw,0,b.d,0,0,"#f2452f");
+    for(const z of [.5,4.6])for(const s of [-1,1]){const z0=z*u,drop=-1.9*u,p=[at(0,y(z0+3.9*u)+.02,-hd+z0+3.9*u),at(0,y(z0+1.9*u)+.02,-hd+z0+1.9*u),at(s*(hw-.5),y(z0+1.9*u+drop)+.02,-hd+z0+1.9*u+drop),at(s*(hw-.5),y(z0+3.9*u+drop)+.02,-hd+z0+3.9*u+drop)] as [XYZ,XYZ,XYZ,XYZ];if(s<0)p.reverse();m.quad(...p,milk,1.12)}
+    for(let i=0;i<8;i++)q(-hw+i*b.w/8,-hw+(i+1)*b.w/8,rim,b.d,0,.025,i%2?"#24304a":"#ffd23f");
+    for(const s of [-1,1]){const p=at(s*(hw+.3),hi-2.4,hd-.4),t=hi+2.5,o=(x:number,h:number)=>at(s*(hw+.3)+x,h,hd-.4),a=o(0,t),c=o(0,t-1.3),e=o(s*2,t-.65);m.rod(p,o(0,t),.08,milk,4);m.face([a,c,e],s>0?"#ffd23f":"#2fa6a0",1);m.face([a,e,c],s>0?"#ffd23f":"#2fa6a0",1)}
   }else for(let i=0;i<stripes;i++){
     const a=i/stripes,c=(i+1)/stripes,z0=-hd+a*b.d,z1=-hd+c*b.d,y0=lo+(hi-lo)*a,y1=lo+(hi-lo)*c;
-    m.quad(at(-hw,y0+.03,z0),at(-hw,y1+.03,z1),at(hw,y1+.03,z1),at(hw,y0+.03,z0),bridge?"#4d536b":b.w>16||b.w===9||b.w<5?plank:i%2?"#ff8a3c":milk,1,bridge?1:0);
+    m.quad(at(-hw,y0+.03,z0),at(-hw,y1+.03,z1),at(hw,y1+.03,z1),at(hw,y0+.03,z0),bridge?"#4d536b":plank,1,bridge?1:0);
     if(bridge&&i%3===0)m.quad(at(-.1,y0+.05,z0),at(-.1,y1+.05,z1),at(.1,y1+.05,z1),at(.1,y0+.05,z0),"#ffc64a");
   }
-  const skin=bridge?"#d5563f":b.w===9&&b.d>60?"#2fa6a0":shade(wood,.9);
+  const skin=bridge?"#d5563f":b.w===9&&b.d>60?"#2fa6a0":stunt?"#ffb52e":shade(wood,.9);
   for(const s of [-1,1])m.quad(at(s*hw,b.hang?lo-1.2:floor,-hd),at(s*hw,b.hang?hi-1.2:floor,hd),at(s*hw,hi+.03,hd),at(s*hw,lo+.03,-hd),skin,s>0?1:.8);
   const end=hi>lo?hd:-hd;m.quad(at(-hw,b.hang?Math.max(lo,hi)-1.2:floor,end),at(hw,b.hang?Math.max(lo,hi)-1.2:floor,end),at(hw,Math.max(lo,hi)+.03,end),at(-hw,Math.max(lo,hi)+.03,end),skin,.86);
   if(b.hang){m.quad(at(-hw,lo-1.2,-hd),at(-hw,hi-1.2,hd),at(hw,hi-1.2,hd),at(hw,lo-1.2,-hd),skin,.6);if(b.d>70)for(const t of [-.3,.1,.42]){const p=at(0,0,t*b.d),y=b.top+t*b.rise-1.2;m.box(p[0],(y-8)/2,p[2],15,y+8,2,"#c7b299",b.yaw)}}
