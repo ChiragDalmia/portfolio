@@ -167,10 +167,11 @@ export class Game {
   exits(x:number,z:number,y:number){let n=0;for(let i=0;i<8;i++){const a=i*Math.PI/4,px=x+Math.sin(a)*.9,pz=z+Math.cos(a)*.9;if(!this.world.hit(px,pz,.36,y,1.7,.62)&&Math.abs(this.world.floor(px,pz,y,.62)-y)<1.6)n++}return n}
   // Pushing a wall is your business. Being walled in is ours.
   unjam(dt:number,mx:number,mz:number,push:boolean){
-    const h=this.hero,far=Math.hypot(h.x-this.jx,h.z-this.jz)>.5;if(far){this.jx=h.x;this.jz=h.z}if(!push||far&&this.pace>2){this.jam=0;return}
-    this.jam+=dt;const c=this.jam>.8?this.world.hit(h.x,h.z,.6,h.y,1.7,.62):undefined;
-    // Lean on a wall you could reach the top of and up you go.
-    if(c&&c.block.kind!=="rail"&&h.ground&&mx*c.nx+mz*c.nz<-.5){const x=h.x-c.nx*1.1,z=h.z-c.nz*1.1,top=this.world.floor(x,z,h.y+6.4,0),up=top-h.y;if(up>.6&&!this.world.hit(x,z,.36,top+.05,1.7,.3)&&!this.world.hit(h.x,h.z,.3,h.y+1,up+.7,.7)){this.jam=0;h.vy=Math.sqrt(2*gravity*(up+.7));h.ground=false;h.y+=.02;this.leapt=false;this.emit("jump",h);return}}
+    const h=this.hero,far=Math.hypot(h.x-this.jx,h.z-this.jz)>.5;if(far){this.jx=h.x;this.jz=h.z}if(far&&this.pace>2){this.jam=0;return}if(!push){this.jam=Math.max(0,this.jam-dt/2);return}
+    this.jam+=dt;const swim=h.state==="swim",c=this.jam>(swim?.35:.8)?this.world.hit(h.x,h.z,.6,h.y,1.7,.62):undefined;
+    // Lean on a wall you could reach the top of and up you go, out of the water too.
+    const flat=!!c&&mx*c.nx+mz*c.nz<-.5;
+    if(c&&c.block.kind!=="rail"&&h.ground&&(flat||swim)){const x=h.x+(flat?-c.nx:mx)*1.1,z=h.z+(flat?-c.nz:mz)*1.1,top=this.world.floor(x,z,h.y+(swim?7:6.4),0),up=top-h.y;if(up>.6&&(up>2.4||this.jam>.8)&&!this.world.hit(x,z,.36,top+.05,1.7,.3)&&!this.world.hit(h.x,h.z,.3,h.y+1,up+.7,.7)){this.jam=0;h.vy=Math.sqrt(2*gravity*(up+.7));h.ground=false;h.y+=.02;this.leapt=false;if(swim)h.state="foot";this.emit("jump",h);return}}
     if(this.jam<1.5)return;this.jam=0;
     if(c&&mx*c.nx+mz*c.nz<-.3&&this.exits(h.x,h.z,h.y)>2)return;
     for(let r=.8;r<9;r+=.8)for(let i=0;i<12;i++){

@@ -256,6 +256,12 @@ test("whoever a passing car knocks over blames Zip only if Zip was driving",()=>
     let down=false,fought=false;for(let t=0;t<7;t+=dt){g.step(dt,idle);g.events.length=0;down||=a.state==="down";if(down&&t>1.5&&h.ride){g.leave(true);Object.assign(h,{x:a.x+3,z:a.z,y:a.y})}fought||=a.state==="fight"}
     assert.ok(down,"never hit");assert.equal(fought,yours,yours?"does not mind being run over":"attacks a bystander")}
 });
+test("fall off the yacht on any side and pressing forward gets you out of the water",()=>{
+  const g=new Game(city),h=g.hero,w=g.world,{x:sx,z:sz}=city.spots.safe,stuck=[];g.cars=[];g.actors=[];let tried=0;
+  for(let i=0;i<36;i++){const a=i/36*Math.PI*2,sin=Math.sin(a),cos=Math.cos(a);let r=60;while(r>2&&!w.hit(sx+sin*r,sz-8+cos*r,.4,-1,1.7,.3))r-=.25;
+    for(const to of [sz,sz-8]){tried++;Object.assign(h,{x:sx+sin*(r+.3),z:sz-8+cos*(r+.3),y:-1.05,vx:0,vy:0,vz:0,state:"swim",ground:true,stun:0,ride:""});g.jam=0;let t=0;for(;t<14&&!(h.ground&&h.y>.6);t+=dt){g.step(dt,{...idle,view:Math.atan2(sx-h.x,to-h.z),y:1});g.events.length=0}if(t>=14)stuck.push(`${h.x.toFixed(1)},${h.z.toFixed(1)}`)}}
+  assert.ok(tried===72&&!stuck.length,`${stuck.length} of ${tried} never out: ${stuck.slice(0,6).join(" ")}`);
+});
 test("nothing shakes in a corner, however narrow",()=>{
   const rng=random(99),bare=new World({...city,blocks:[]}),nooks=[],blocks=[];
   while(nooks.length<200){const x=-470+rng()*760,z=-590+rng()*1150,y=bare.floor(x,z,30);if(y<.6||shore(x,z)<30||nooks.some(n=>Math.hypot(n.x-x,n.z-z)<42)||[...Array(24)].some((_,i)=>Math.abs(bare.floor(x+Math.sin(i*.785)*[7,15,22][i%3],z+Math.cos(i*.785)*[7,15,22][i%3],30)-y)>(nooks.length%4?.3:2.2)))continue;
