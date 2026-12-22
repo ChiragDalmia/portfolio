@@ -53,10 +53,10 @@ export class Play {
     this.fleet=fleet;this.save=saved??fresh({motion:matchMedia("(prefers-reduced-motion: reduce)").matches?0:1,contrast:matchMedia("(prefers-contrast: more)").matches});
     const s=this.save,rest=nap&&nap.game.cash===s.cash&&nap.story.done===s.done&&Math.min(5,nap.story.index)===s.mission?nap:undefined;nap=undefined;
     const p=rest?.game.plan??plan(this.props.works),g=this.game=rest?.game??new Game(p,this.small);g.events.length=0;
-    if(rest){Object.assign(this,{story:rest.story,games:rest.games,chunks:rest.chunks,tips:rest.tips,roamed:rest.roamed});if(this.props.at)g.leave(true)}
+    if(rest){Object.assign(this,{story:rest.story,games:rest.games,chunks:rest.chunks,tips:rest.tips,roamed:rest.roamed})}
     else{g.cash=s.cash;for(const i of s.parcels)g.parcels.add(i);this.story=new Story(g,s.done?6:s.mission);this.games=new Games(g,s.best)}
     if(!rest&&(s.mission>0||s.done)){this.story.resume();if(s.at&&!this.story.mission)Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,60)})}
-    if(this.props.at){const hut=p.works.find(w=>w.id===this.props.at);if(hut)Object.assign(g.hero,{x:hut.x+4.5,z:hut.z,y:g.world.floor(hut.x+4.5,hut.z,9),yaw:Math.PI/2,vx:0,vy:0,vz:0,state:"foot"})}
+    if(this.props.at){const hut=p.works.find(w=>w.id===this.props.at);if(hut&&g.riding)g.leave(true);if(hut)Object.assign(g.hero,{x:hut.x+4.5,z:hut.z,y:g.world.floor(hut.x+4.5,hut.z,9),yaw:Math.PI/2,vx:0,vy:0,vz:0,state:"foot"})}
     this.chunks??=shape(p);this.build(view.Scene);if(rest){wear(this.scene,rest.look);if(this.props.at)this.scene.lens.yaw=g.hero.yaw}
     this.controls=new Controls(this.canvas,{
       settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},fresh:()=>this.roamed<.6,slow:()=>{const c=this.game.riding;return !!c&&speed(c)<6},near:this.near,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
