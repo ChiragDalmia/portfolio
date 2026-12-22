@@ -99,7 +99,7 @@ export class Flow {
   drive(at:Point,fresh:boolean){
     const g=this.game,h=g.hero;let close=0,round=0;const spare:Vehicle[]=[];
     for(const c of g.cars){
-      if(c.driver!=="npc"||!c.track)continue;const d=Math.hypot(c.x+c.vx*1.4-at.x,c.z+c.vz*1.4-at.z),e=Math.hypot(c.x-h.x,c.z-h.z);
+      if(c.driver!=="npc"||!c.track||c.keep)continue;const d=Math.hypot(c.x+c.vx*1.4-at.x,c.z+c.vz*1.4-at.z),e=Math.hypot(c.x-h.x,c.z-h.z);
       if(d<54&&speed(c)>1.5)close++;if(d<150)round++;else if(e>105&&(e>230||this.hidden(c.x,c.z,190)))spare.push(c);
     }
     if(!spare.length||close>=this.cars&&round>=this.cars*2)return;

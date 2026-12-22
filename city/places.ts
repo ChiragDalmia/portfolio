@@ -285,7 +285,7 @@ export function extras(k:Tools){
   w.box(-1.4,1.9,-7.6,1.3,.7,.9,"#8a5a3c");w.box(-1.4,2.6,-7.6,1.1,.16,.7,gold,{soft:true,glow:120});w.hide(.8,-7,1.9);w.glow(0,3,-5,"#ffcf7a",9);w.cast("detector",6.6,3,5);w.cast("retiree",-6,-5,0,.8);w.cast("tourist",5.4,-9,3);
   const f=site(192,322,0,.9);f.car("jetski",7,4,half,sun,{y:0});f.hide(0,0);f.put("flamingo",1.4,.6,.4);f.put("flamingo",-1.2,.9,-.5);
   // Up on the kerb, over the ramp, box at the end of the flight.
-  for(const [x,z,yaw] of [[16.1,-222,0],[16.1,300,0],[-98,416,0],[-207.6,-378,0],[-393.8,364,.27],[8.6,-526.5,-2.42],[-399.6,104,.1],[-70,543.8,1.54],[401.4,-32.8,2.44]]){const s=site(...aside(x,z,2.6),yaw);for(const d of [-6,0,6,12,17]){const p=s.at(0,d);wipe(p.x,p.z,2.4)}s.ramp(0,0,0,3.4,5.2,1.35);s.hide(0,13,2.2);for(const e of [-1,1])s.put("cone",e*2.1,-2.8)}
+  for(const [x,z,yaw] of [[16.1,-222,0],[16.1,284,0],[-98,416,0],[-207.6,-378,0],[-393.8,364,.27],[8.6,-526.5,-2.42],[-399.6,104,.1],[-70,543.8,1.54],[401.4,-32.8,2.44]]){const s=site(...aside(x,z,2.6),yaw);for(const d of [-6,0,6,12,17]){const p=s.at(0,d);wipe(p.x,p.z,2.4)}s.ramp(0,0,0,3.4,5.2,1.35);s.hide(0,13,2.2);for(const e of [-1,1])s.put("cone",e*2.1,-2.8)}
   for(const [i,[x,z]] of [[16.4,-95.2],[16.4,-138],[16.4,462],[39.6,-430],[-98,-397],[-207.6,-474],[-397.4,-14],[-406.4,236],[-337,-530],[-17,-308],[-32,-39.6],[113.4,-412],[124,-231],[-300.5,-105],[-196.6,-38.8],[-289,-33.8],[-338,-173],[-215.4,-174.6],[-374.8,-98],[-290.6,-187.4],[-218.5,-41],[-170,-96.2],[-295.8,-137],[-246.4,-144.6],[-98,-147],[-82,214],[-357,-428],[-401.4,163],[16.4,80],[16.4,-340],[-201.5,3],[-271.4,24],[-237,-428],[-38,221.2]].entries()){
     const s=site(...aside(x,z,2),i);wipe(s.at(0,0).x,s.at(0,0).z,1.6);if(i%3===0){s.box(0,0,0,1.5,1,1.5,"#d99a62");s.box(0,.4,0,1.56,.16,1.56,"#c07a4a",{soft:true});s.hide(0,0,1);s.put("crate",1.6,.4,.3)}else{s.hide(0,0);if(i%3===1){s.put("flower",1.5,0);s.put("flower",-1.5,0)}else{s.put("cone",1.2,.5);s.put("cone",-1.1,.7);s.put("cone",0,-1.3)}}
   }
@@ -369,7 +369,7 @@ function corner(k:Tools,site:Kit){
   for(const x of [-6.5,12.5]){s.box(x,0,6,.6,5,.6,"#fff1ce");s.pad(x+(x<0?3.5:-3.5),6,1.7,9,"#fff4e0",6,2);for(const z of [3,9])s.put("pump",x+(x<0?3.5:-3.5),z,half);for(const z of [2.5,9.5])s.box(x+(x<0?6:-6),4.88,z,2.6,.12,1.1,"#fff1ce",{soft:true,glow:240})}
   s.sign("GULL GAS",3,5.45,12.9,0,1.25,"#fff7e8",2.2);s.sign("GULL GAS",3,5.45,-.9,Math.PI,1.25,"#fff7e8",2.2);s.sign("GULL GAS",15.8,5.45,6,half,1.25,"#fff7e8",2.2);
   s.box(21,0,23,.7,9,.7,"#2fa6a0");s.box(21,6.4,23,4.8,3.6,.7,"#24304a",{soft:true});for(const e of [0,Math.PI]){s.sign("GULL",21,9.1,23+(e?-.4:.4),e,1.5,"#ffe08a",2.6);s.sign("5.10",21,7.4,23+(e?-.4:.4),e,1.3,"#ff5f57",2.8)}
-  s.raise("shop",-15,-15,17,11,4.4,0,"#57b0a8");s.sign("SNACKS & ICE",-15,4.2,-8.7,0,1.05,"#fff0c2",1.5,"#b3372f");
+  s.raise("shop",-15,-15,17,11,4.4,0,"#57b0a8");s.sign("SHUT TILL SUMMER",-15,4.2,-8.7,0,1.05,"#fff0c2",1.5,"#b3372f");
   // Straight through the car wash.
   for(const x of [-3,3])s.box(9+x,0,-15,.6,3.8,15,"#3a6fd0");s.box(9,3.8,-15,6.6,.6,15,"#fff1ce");for(let i=0;i<5;i++)for(const x of [-1,1])s.drum(9+x*2.66,.1,-20+i*2.6,.34,3.2,["#ff7fa5","#ffb52e","#4fe3ff"][i%3],{soft:true,glow:i%2?90:0});
   for(const e of [0,Math.PI])s.sign("CAR WASH",9,5.1,-15+(e?-7.7:7.7),e,1.1,"#4fe3ff",2.4,"#24304a");s.bit("ball",9,4.6,-15,1.1,1.9,0,"#bff4ff",{glow:120});s.glow(9,3,-15,"#8fd8ff",12);s.glow(3,4,6,"#fff0c4",16);
@@ -459,7 +459,7 @@ function yard(site:Kit){
 }
 // The quay: mosaic underfoot, today's catch on ice and yesterday's boats in the racks.
 function marina(k:Tools,site:Kit){
-  k.soil(5,40,476,180,600);k.claim(43,358,168,392);k.claim(42,356,66,472);const s=site(105,373);s.pad(0,.5,124,20,"#f8e9cc",3);s.deck(52,.5,20,20,0,-3);s.pad(-52,42,18,104,"#f8e9cc",3);
+  k.soil(5,40,476,180,600);k.claim(43,358,168,392);k.claim(42,356,66,472);const s=site(105,373);s.pad(0,.5,124,20,"#f8e9cc",3);s.deck(52,1,20,21,0,-3);s.pad(-52,42,18,104,"#f8e9cc",3);
   for(let i=0;i<5;i++){const x=-30+i*9;s.put("stall",x,-4,Math.PI,{tint:["#2fa6a0","#ff6f61","#ffb52e"][i%3]});s.put("crate",x+2.6,-4.4);s.put("melon",x+2.6,-4.4,0,{y:.9})}for(const x of [-34,-17.2,-6.8,10])s.rod([x,0,-5.95],[x,5.6,-5.95],.12,"#24304a");s.sign("FISH MARKET",-12,5,-6,Math.PI,1.7,"#4fe3ff",2.4,"#24304a");s.sign("FISH MARKET",-12,5,-5.9,0,1.7,"#4fe3ff",2.4,"#24304a");s.wire([-34,5.4,-5],[10,5.4,-5]);
   const r=site(150,368,Math.PI);r.box(0,0,0,18,4.4,9,"#ff6f61");r.bit("gable",0,4.4,0,20,3,11,"#fff1ce");r.bit("shop",0,.6,4.54,13,2.6,0,"#ffffff",{sides:3});r.sign("THE SALTY PELICAN",0,5.2,5.7,0,1.3,"#ffe08a",2.4,"#24304a");r.glow(0,3,8,"#ffb35a",12);for(const x of [-6,0,6])r.put("cafe",x,-7.4);
   // Hulls stacked three high.

@@ -1,4 +1,5 @@
 import { clamp,hash,mix,offset,random,type Point,type Rng } from "./spatial.ts";
+import { step } from "./rooms.ts";
 import { extras,places,shows,squares,tops,type Late,type Tools } from "./places.ts";
 import { along,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,street,junctions,track,ways,west,type Track } from "./land.ts";
 
@@ -8,7 +9,7 @@ export type Building=Point&{style:string;w:number;d:number;h:number;yaw:number;b
 export type Prop=Point&{kind:PropKind;y:number;yaw:number;size:number;tint:string};
 export type Sign=Point&{text:string;y:number;yaw:number;h:number;color:string;back?:string;glow:number;wide?:number;face?:string};
 export type Glow=Point&{color:string;r:number;y:number};
-export type Parked=Point&{model:string;yaw:number;color:string;id?:string;price?:number;y?:number};
+export type Parked=Point&{model:string;yaw:number;color:string;id?:string;y?:number};
 // Radius, height, and the speed in metres a second that knocks it flying.
 export const props={
   lamp:[.22,6.2,9],palm:[.3,9,17],tree:[.4,7,17],parasol:[.12,2.4,1.5],lounger:[.55,.6,1.5],bin:[.32,1.05,2],bench:[.7,.9,6],hydrant:[.28,.9,7],
@@ -29,6 +30,8 @@ const stucco=["#f2a65a","#e8694f","#f7d488","#57b0a8","#ef8f8f","#7a9fd6","#f0c3
 const glassy=["#3f7fa6","#2f6a8c","#5b93b5","#446a9e","#3d8a94"];
 const homes=["#ffe2b8","#b9e2d2","#ffb9a3","#cfd9ff","#f9f0dc","#ffd26f"];
 export const paints=["#f0483e","#ffb52e","#2fa6a0","#3a6fd0","#f4efe2","#ff7fa5","#24304a","#8ccf5a","#ff8a3c","#9a6be0"];
+// Beside the long pontoon, close enough to step aboard.
+export const mooring={x:111.8,z:402};
 const leaves=["#58a06a","#58a06a","#6aa95e","#3f8f74","#ff8f8a","#ffb04a"],shrubs=["#4f9a6c","#5fa662","#ff8fa8","#4f9a6c"];
 const hotels=["The Conch","Starfish","La Brisa","The Avalon Bay","Coral Court","The Tide","Hotel Papaya","The Sunset 8","Casa Neón","The Lido","Saltwater","The Gull"];
 const shops=["Mango Records","Hot Dang Dogs","Wax & Fin","Taco Volcano","Pawn Stars Moon","Cup O' Sun","Lucky Laundry","Neon Nails","Big Fish Sushi","Bao Down","Vinyl Fantasy","Rent-a-Raft","Dr. Donut","Cash 4 Clams","Snorkel Shack","The Pickle Bar","Flip Flop Shop","Guava Grill","Tiki Tattoo","Paradise Pawn"];
@@ -286,8 +289,9 @@ export function plan(works:Work[]=[]):Plan{
     put("palm",69.5,z+6,rng()*6,{size:.8+rng()*.35});
   }
   put("ball",103.2,-331.5,0,{force:true,tint:"#ff5f57"});
-  for(let r=0;r<4;r++)for(let k=0;k<=r;k++)put("pin",96+(k-r/2)*2.3,-452-r*2.1,0,{force:true,tint:"#fff7e8"});
-  spot("bowling",96,-420,Math.PI);spot("ring",77,-182,Math.PI/2);
+  // One lane of planks on the sand, with a gutter and a kerb either side.
+  pads.push({x:96,z:-446,w:4.2,d:24,yaw:0,y:ground(96,-446)+.05,color:"#d9a566",skin:0});for(const s of [-1,1]){pads.push({x:96+s*2.45,z:-446,w:.7,d:24,yaw:0,y:ground(96,-446)+.03,color:"#24304a",skin:0});block("wall",96+s*3,-446,.4,24,0,-1,ground(96,-446)+.34)}
+  spot("bowling",96,-432,Math.PI);spot("ring",77,-182,Math.PI/2);
   // Nothing heavy stands in the red car's lane, in the ring, or between the first step and the first ramp.
   for(let i=list.length;i--;){const p=list[i];if(p.kind==="board"&&p.z>-345&&p.z<-303&&Math.abs(p.x-92.4-(p.z+358)*.22)<4||(p.x-84)**2+(p.z+182)**2<169||p.z>-342&&p.z<110&&Math.abs(p.x-88-(p.z+336)*.058)<3.4&&props[p.kind][2]>1.1&&props[p.kind][1]<3)list.splice(i,1)}
   shows(tools);
@@ -307,9 +311,9 @@ export function plan(works:Work[]=[]):Plan{
   car("moto",96.2,-345.5,.35,"#ffb52e",{id:"first"});car("comet",88,-336,.058,"#f0332e",{id:"comet"});car("buggy",72,-352,.2,"#2fa6a0");
   car("launch",129,-275.6,Math.PI/2,"#ff3f7a",{y:0});car("jetski",135.6,-275.4,1.4,"#ffb52e",{y:0});car("jetski",134,-268.6,1.7,"#4fe3ff",{y:0});
   car("plane",303,-226,.15,"#f0483e",{y:0});car("launch",297,-240,.2,"#f4efe2",{y:0});
-  car("gold",hill.x+13,hill.z+4,.9,"#ffc22e",{id:"gold"});car("launch",119,404,0,"#24304a",{id:"boat",y:0});car("tug",125.4,434,Math.PI,"#2fa6a0",{y:0});car("jetski",98,440,Math.PI,"#ffb52e",{y:0});
+  car("gold",hill.x+13,hill.z+4,.9,"#ffc22e",{id:"gold"});car("launch",mooring.x,mooring.z,0,"#24304a",{id:"boat",y:0});car("tug",125.4,434,Math.PI,"#2fa6a0",{y:0});car("jetski",98,440,Math.PI,"#ffb52e",{y:0});
   car("plane",330,173,-Math.PI/2,"#ffb52e",{id:"wings",y:0});car("launch",341,164,0,"#f4efe2",{y:0});
-  car("plane",478,-104,0,"#9a6be0",{});car("racer",466,-86,0,"#3a6fd0",{price:2500});car("bmx",62,-300,.4);car("bmx",61,-298,.6);car("bmx",-95,-60,.3);car("moto",-250,416,.5,"#24304a");car("cart",120,300,1.2);
+  car("plane",478,-104,0,"#9a6be0",{id:"trainer-plane"});car("racer",466,-86,0,"#3a6fd0");car("bmx",62,-300,.4);car("bmx",61,-298,.6);car("bmx",-95,-60,.3);car("moto",-250,416,.5,"#24304a");car("cart",120,300,1.2);
   car("bus",-300,356.5+10,-Math.PI/2,"#ff8a3c");car("moto",park.x+8,park.z+34,2,"#ff7fa5");car("bmx",park.x-6,park.z+35,3);car("buggy",96,-120,.2,"#ff8a3c");car("moto",-100,40,.2,"#9a6be0");car("buggy",416,24,2.2,"#f4efe2");
   car("comet",-160,292,Math.PI/2,"#3a6fd0",{y:deckY});car("camper",72,-398,.3,"#33a7a0");
 
@@ -317,6 +321,8 @@ export function plan(works:Work[]=[]):Plan{
   boards.forEach(([x,z,yaw],i)=>{spot("board"+i,x,z,yaw)});
   // Projects live in the row of beach huts behind the boardwalk.
   const huts=works.map((w,i)=>{
+    // We Know Training has outgrown a hut.
+    if(w.id==="wkt"){const b=raise("school",47.8,-196,16,6.6,8.6,Math.PI/2,"#f4f8f7",w.title);sign("WE KNOW TRAINING",51.3,b.base+6.9,-196,Math.PI/2,1.5,"#fff7e8",1.4,"#1f6f73",{wide:14.6});spot("school",52.4,-196,Math.PI/2);return {id:w.id,title:w.title,x:52.4,z:-196,yaw:Math.PI/2}}
     const z=-478+i*12+(i>=10?46:0)+(i>=4?6:0)+(i>=14?26:0),b=raise("hut",47.6,z,6.4,5.4,3.7,Math.PI/2,deco[(i*3+1)%deco.length],w.title);
     sign(w.title.toUpperCase(),51.1,b.base+3.5,z,Math.PI/2,.62,"#24304a",0,"#fff7e8",{wide:5.2});
     return {id:w.id,title:w.title,x:51.6,z,yaw:Math.PI/2};
@@ -370,6 +376,8 @@ export function plan(works:Work[]=[]):Plan{
     if(on.some(o=>!o.rise&&Math.abs(o.top-b.y)<.5)&&!on.some(o=>o.top>high-.4&&o.base<b.y+.5))block("wall",b.x,b.z,w,d,b.yaw,b.y-.2,high);
   }
   for(let i=blocks.length;i--;){const b=blocks[i];if(b.kind==="wall"&&b.w<.1)blocks.splice(i,1)}
+  // Nothing stands on a doorstep.
+  for(const b of buildings)if(b.name){const p=step(b);for(let i=list.length;i--;)if(Math.hypot(list[i].x-p.x,list[i].z-p.z)<1.7&&!placed.has(list[i]))list.splice(i,1)}
   blocks.push(...footings(blocks,ground));
   return {tracks,heights:h,zone,pads,bits,signals,blocks,buildings,props:list,signs,glows,parked,people,spots,ramps,parcels,works:huts,rng};
 }
