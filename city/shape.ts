@@ -117,7 +117,6 @@ export function roads(plan:Plan,sink:Sink){
       for(const s of [-1,1])strip(i,s*(half-.6),s*(half-.42),up,line,6);
       // Every bend worth braking for gets a painted kerb.
       if(t.way.kind==="loop"&&Math.abs(bend)>.022)for(const s of [-1,1])if(!crosses(t,...q2(p(i,s*(half+1),0)),1.5))strip(i,s*(half-.2),s*(half+.9),up+.02,i%2?"#f0573e":"#fff3e0",6);
-      if(t.way.kind==="hill"&&i%2===0){const q=p(i,-(half+.5),.45);sink.at(q[0],q[2]).box(...q,.3,.9,3.4,i%4?red:milk,t.yaw[i])}
     }
   }
   for(const j of joints){
@@ -311,9 +310,9 @@ export function piece(m:Mesh,b:Bit){
 // Big flat paintings for the walls nobody built a window in.
 function mural(m:Mesh,b:Bit){
   const {w,h}=b,{at}=local(m,b.x,b.y,b.z,b.yaw),kind=b.sides%5;
-  const quad=(x0:number,y0:number,x1:number,y1:number,c:Paint,z=0)=>m.quad(at(x0*w,y0*h,z),at(x1*w,y0*h,z),at(x1*w,y1*h,z),at(x0*w,y1*h,z),c);
-  const poly=(c:Paint,z:number,...a:number[])=>{const p:XYZ[]=[];for(let i=0;i<a.length;i+=2)p.push(at(a[i]*w,a[i+1]*h,z));m.face(p,c)};
-  const disc=(x:number,y:number,k:number,c:Paint,z:number,from=0,to=6.2832)=>m.face(Array.from({length:17},(_,i)=>{const a=from+(to-from)*i/16;return at(clamp(x*w+Math.cos(a)*k*h,-w/2,w/2),clamp(y*h+Math.sin(a)*k*h,0,h),z)}),c);
+  const quad=(x0:number,y0:number,x1:number,y1:number,c:Paint,z=0)=>m.quad(at(x0*w,y0*h,z),at(x1*w,y0*h,z),at(x1*w,y1*h,z),at(x0*w,y1*h,z),c,1,b.glow);
+  const poly=(c:Paint,z:number,...a:number[])=>{const p:XYZ[]=[];for(let i=0;i<a.length;i+=2)p.push(at(a[i]*w,a[i+1]*h,z));m.face(p,c,1,b.glow)};
+  const disc=(x:number,y:number,k:number,c:Paint,z:number,from=0,to=6.2832)=>m.face(Array.from({length:17},(_,i)=>{const a=from+(to-from)*i/16;return at(clamp(x*w+Math.cos(a)*k*h,-w/2,w/2),clamp(y*h+Math.sin(a)*k*h,0,h),z)}),c,1,b.glow);
   if(kind===0){["#ff6f61","#ff9a5a","#ffc56b"].forEach((c,i)=>quad(-.5,.3+i*.23,.5,.55+i*.23,c));disc(.08,.3,.42,"#fff1ce",.02,0,Math.PI);for(let i=0;i<3;i++)quad(-.2,.36+i*.1,.36,.385+i*.1,"#ff8a5c",.04);quad(-.5,0,.5,.3,"#1f8f93",.05);for(let i=0;i<4;i++)quad(-.42+i*.24,.06+(i%2)*.1,-.28+i*.24,.1+(i%2)*.1,"#bff4ff",.07);poly("#24304a",.08,-.4,0,-.37,0,-.33,.66,-.36,.66);for(let i=0;i<5;i++){const a=.3+i*.62;poly("#24304a",.09,-.345,.66,-.345+Math.cos(a)*.13,.66+Math.sin(a)*.22,-.345+Math.cos(a+.3)*.09,.62+Math.sin(a+.3)*.13)}}
   else if(kind===1){for(let i=0;i<7;i++)disc(-.5,0,1.5-i*.2,["#24304a","#f0483e","#ff8a3c","#ffc64a","#fff1ce","#2fa6a0","#1f6f73"][i],.01+i*.012,0,Math.PI/2)}
   else if(kind===2){quad(-.5,0,.5,1,"#2fa6a0");for(let r=0;r<3;r++)for(let i=0;i<7;i++)disc(-.5+i/6,.02+r*.26,.24,["#fff1ce","#ff7a5c","#24304a"][r],.05-r*.015,0,Math.PI);disc(.24,.8,.15,"#ffc64a",.03)}

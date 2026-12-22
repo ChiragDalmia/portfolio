@@ -1,4 +1,4 @@
-import type { Track } from "./land.ts";
+import { along,hill,type Track } from "./land.ts";
 import { props,type Bit,type Block,type Building,type Glow,type Pad,type Parked,type Prop,type PropKind,type Sign,type Spot } from "./plan.ts";
 import { offset,type Rng } from "./spatial.ts";
 
@@ -43,7 +43,7 @@ export type Site=ReturnType<Kit>;
 
 export function places(k:Tools){
   const site=kit(k);
-  opening(site);pier(site);
+  opening(site);pier(site);climb(k,site);
 }
 const party=["#ff6f61","#2fa6a0","#ffb52e","#ff9ec0","#fff1ce"];
 // The first thing anyone sees: a morning's worth of clutter in the sand and a boat with the key in it.
@@ -63,6 +63,7 @@ function opening(site:Kit){
   for(const x of [-2.4,6.4])d.rod([x,-.8,2.1],[x,4.6,2.1],.13,"#ff6f61");d.box(2,2.5,2.1,9.6,2.3,.2,"#24304a",{soft:true});for(const e of [0,Math.PI])d.sign("FAST BOATS",2,3.65,e?1.96:2.24,e,1.75,"#ffe08a",2.8);d.put("crate",15.6,3.6);d.put("barrel",16.4,2.2);d.glow(0,2,0,"#ffc987",13);
 }
 const half=Math.PI/2;
+const palms=(s:Site,list:number[][])=>{for(const [x,z] of list)s.put("palm",x,z,x*3+z,{size:.85+Math.abs(Math.sin(x+z))*.35})};
 // Pelican Pier: the gate, the lights and the fairground on the way to the end.
 function pier(site:Kit){
   const g=site(44.8,-250,-Math.PI/2,1.2);
@@ -96,4 +97,33 @@ function pier(site:Kit){
   const n=site(260,-234.8,Math.PI,5.3);
   n.drum(0,0,0,4.2,3,"#bfeadf",{sides:14});n.bit("ball",0,1.4,0,4.3,6,0,"#ff9ec0",{sides:14});n.box(0,2.2,4,6,.3,1.8,"#fff1ce",{soft:true});n.bit("shop",0,.8,4.22,3.8,1.4,0,"#ffffff",{sides:3});n.sign("SHRIMP DOME",0,3.6,4.3,0,.95,"#ffe08a",2,"#24304a");n.glow(0,3,6,"#ffb35a",12);
   for(const s of [-1,1]){n.put("cafe",s*6.5,2.5);n.cast(s>0?"foodie":"retiree",s*5,5.4,1,0,0)}
+}
+// Sugar Hill, one thing after another all the way up to the gate.
+function climb(k:Tools,site:Kit){
+  const t=k.tracks.find(o=>o.way.kind==="hill")!,out=t.way.width/2,by=(s:number,side:number,f=0,turn=0)=>{const p=along(t,s),q=offset(p,p.yaw,side,f);return site(q.x,q.z,p.yaw+turn,p.y)};
+  // The drop is on the left going up. White rails there, with a gap wherever there is something better than safety.
+  const gaps=[[92,118],[205,222],[318,344],[430,450],[539,557],[575,593]],tight=(s:number)=>gaps.some(([a,b])=>s>a-1.5&&s<b+1.5);
+  for(let s=52;s<t.length-6;s+=2.2)if(!tight(s))by(s,out+.75,0,half).put("fence",0,0);
+  const plants:PropKind[]=["cactus","flower","bush","palm","cactus","tree","bush"];
+  for(let s=30,i=0;s<t.length-10;s+=9,i++){by(s,-(out+2.4)).put(plants[i%7],0,(i%3-1)*1.4,i,{size:.8+(i%4)*.12});if(!tight(s)&&i%2)by(s,out+2.6).put(plants[(i+3)%7],0,0,i,{size:.8})}
+  for(let s=70;s<t.length-20;s+=58)for(let i=0;i<3;i++){const c=by(s+i*4,-(out+1.1),0,Math.PI);c.rod([0,0,0],[0,1.2,0],.07,"#fff1ce");c.sign(">>",0,1.6,0,0,1,"#24304a",.6,"#ffb52e",{wide:1.7})}
+  // Two decks over the edge, with a view and nobody checking the time.
+  for(const [s,name] of [[105,"SEE THE SEA"],[331,"KISSING POINT"]] as const){
+    const o=by(s,out+6.2);o.deck(0,0,11,24,.06,-.5);for(const e of [-1,1])o.rail(0,e*12,11,half,.06);o.rail(5.4,0,24,0,.06);for(const z of [-7,0,7])o.put("bench",3.6,z,-half,{y:.06});o.rod([4.4,0,3.4],[4.4,1.3,3.4],.07,"#24304a");o.rod([4,1.2,3.4],[5.2,1.6,3.4],.13,"#2fa6a0");
+    o.car(s<200?"convertible":"camper",-2.6,-7,.1,s<200?"#ff9ec0":"#33a7a0",{y:o.level+.06});o.sign(name,4.9,2.1,0,-half,.85,"#24304a",.6,"#ffe08a");o.cast("influencer",2.4,2,0,half,.06);o.cast("tourist",1.4,-2.4,2,0,.06);o.glow(1,3,0,"#ffc987",11);o.put("cafe",0,8,0,{y:.06});
+  }
+  // Off the edge on purpose: down to the road below.
+  for(const s of [213.5,440,584]){const o=by(s,out+3,0,half);o.ramp(0,.6,0,8,9,2.2,-.18);for(const e of [-1,1]){o.rod([e*4.7,0,3],[e*4.7,4.6,3],.12,"#24304a");o.put("cone",e*4.6,-5)}o.box(0,4.4,3,10,1.4,.3,"#24304a",{soft:true});o.sign("SHORT CUT",0,5.1,2.8,Math.PI,1.05,"#ffe08a",2.4)}
+  for(const [s,kind] of [[62,"gym"],[84,"dancer"],[150,"gym"],[184,"yogi"],[260,"skater"],[285,"gym"],[372,"retiree"],[400,"detector"],[470,"gym"]] as const)by(s,out-1).cast(kind,0,0,s%4?9:0);
+  // Roadside trade.
+  const v=by(160,-(out+3.2),0,half);v.put("stall",0,0);v.put("melon",2,.6);v.put("melon",2.6,-.3);v.put("melon",-2,.5);v.sign("ICE COLD MANGO",0,3.4,.4,0,.8,"#24304a",.6,"#ffd34a");v.cast("foodie",0,1.8,0,Math.PI);const m=by(268,-(out+3),0,half);m.box(0,0,0,1.6,5,1.6,"#ff6f61");m.drum(0,5,0,1.5,.4,"#fff1ce",{sides:8});m.bit("ball",0,5.4,0,1,2,0,"#ffd873",{glow:180});m.sign("KM 1",0,2.6,.85,0,.7,"#fff1ce",.8);const p=by(388,-(out+3.4));p.car("pickup",0,0,.06,"#ffb52e");p.put("crate",0,4);p.put("crate",.4,5.2);p.cast("retiree",1.8,2.4,0,half);
+  // The name of the hill, in letters the airport can read.
+  const g=site(-184,-83,half);g.sign("SUGAR HILL",0,5.6,0,0,9.5,"#fff7e8",1.3);for(let i=0;i<9;i++){const x=-26+i*6.5,q=g.at(x,-.4);g.rod([x,k.ground(q.x,q.z)-g.level-.5,-.4],[x,8,-.4],.2,"#24304a")}
+  // A hundred steps straight up, for anyone who left the car at home.
+  const u=site(-168.2,-122,-half),run=33,top=31;u.ramp(0,run/2,0,4.4,run,top);u.deck(0,run+2.4,4.4,5,top,top-.5);for(let i=0;i<78;i++)u.box(0,i*top/78,(i+.5)*run/78,4.2,top/78,run/78+.02,i%2?"#fff1ce":["#ff6f61","#ffb52e","#2fa6a0"][Math.floor(i/26)],{soft:true});
+  for(const x of [-2.1,2.1])for(let i=0;i<12;i++){const a=i/12,b=(i+1)/12;u.rod([x,a*top,a*run],[x,a*top+1.1,a*run],.06,"#24304a");u.rod([x,a*top+1.1,a*run],[x,b*top+1.1,b*run],.05,"#ffe08a",150)}
+  const foot=site(-150,-118.6,half,u.level);for(const x of [-3.2,3.2])foot.rod([x,0,0],[x,4,0],.1,"#24304a");foot.box(0,2.6,0,7.4,1.5,.2,"#24304a",{soft:true});for(const e of [0,Math.PI])foot.sign("STAIRS OF REGRET",0,3.35,e?-.14:.14,e,.8,"#ffe08a",2.4);u.cast("gym",1,-3,0,1.6);u.cast("retiree",-1,run+2,0,Math.PI,top);u.put("bench",-4,-2,.4);u.put("bin",3.4,-1);u.hide(0,run+3.6,top);
+  // The gate, the hedge and the garden of a man with too much parking.
+  const e=along(t,t.length-4),a=site(e.x,e.z,e.yaw,hill.top);for(const x of [-1,1]){a.box(x*8.4,0,0,1.8,4.4,1.8,"#fff1ce");a.bit("ball",x*8.4,4.4,0,.9,1.8,0,"#ffd873",{glow:200})}a.box(0,5.6,0,18.6,1.7,.5,"#e2b04a",{soft:true});for(const x of [-1,1])a.rod([x*8.4,4.4,0],[x*8.4,5.8,0],.3,"#e2b04a");for(const q of [0,Math.PI])a.sign("NO MAIL",0,6.5,q?-.3:.3,q,1.2,"#24304a",.8);
+  const h=site(hill.x,hill.z,0,hill.top);for(let i=0;i<14;i++){const q=2.3+i*.24;h.put("hedge",Math.sin(q)*31,Math.cos(q)*31,q)}for(const [x,z] of [[20,20],[26,8],[4,25],[-6,-26]])h.put("flower",x,z,0,{size:1.3});palms(h,[[24,16],[12,26],[-2,28],[-10,-28],[8,-28]]);for(const [x,z] of [[13,-17],[13,19]]){h.drum(x,0,z,1.1,1.6,"#fff1ce");h.box(x,1.6,z,.9,1.7,.7,"#ffc22e",{soft:true});h.bit("ball",x,3.2,z,.5,1,0,"#ffd873")}h.car("convertible",20,12,2.6,"#fff1ce");h.car("racer",6,22,1.2,"#f0483e");h.cast("mime",8,16,2);h.glow(6,4,6,"#ffd28e",20);
 }

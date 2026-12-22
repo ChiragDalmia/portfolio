@@ -84,7 +84,7 @@ export function plan(works:Work[]=[]):Plan{
   block("deck",262,pier.z,42,36,Math.PI/2,pier.y-.6,pier.y);
   for(const s of [-1,1]){
     const e=pier.z+s*11.76,i=pier.z+s*8.7;
-    bumper(44,e,70,e,street+.04,4.1,-1);bumper(70,e,88,e,4.1,5.18,-1);bumper(87.8,e,100.6,i);
+    bumper(39.2,pier.z+s*25,43.6,pier.z+s*12.8,street+.04,street+.04,-1);bumper(44,e,70,e,street+.04,4.1,-1);bumper(70,e,88,e,4.1,5.18,-1);bumper(87.8,e,100.6,i);
     for(const [x0,x1] of s<0?[[100.4,152.2],[153.2,163.5],[164.5,174.8],[175.8,244.3]]:[[100.4,244.3]])bumper(x0,i,x1,i);
     bumper(244.3,i,244.3,pier.z+s*20.7);bumper(244.3,pier.z+s*20.7,280,pier.z+s*20.7);
   }
@@ -229,7 +229,7 @@ export function plan(works:Work[]=[]):Plan{
   // Trees, lamps and the clutter that makes a street worth driving through.
   for(let z=-496,i=0;z<476;z+=15,i++)for(const s of [-1,1]){
     const x=28+s*12.6;
-    if([-420,-300,-130,-30,120,230,350].some(c=>Math.abs(z-c)<13)||Math.abs(z+250)<19)continue;
+    if([-420,-300,-130,-30,120,230,350].some(c=>Math.abs(z-c)<13)||Math.abs(z+250)<28)continue;
     put(i%2?"palm":"lamp",x,z,s>0?-Math.PI/2:Math.PI/2,{size:i%2?.92+rng()*.25:1,force:true});hold(x,z,.7);
   }
   for(const t of tracks){
