@@ -19,7 +19,7 @@ export class Game {
   plan:Plan;world:World;rng=random(9127);time=0;tick=0;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];gone=new Set<Prop>();events:Event[]=[];
   cash=0;parcels=new Set<number>();linger=0;target="";cool="";view=0;
-  boost=1;traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;acted=false;held=false;
+  boost=1;traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;acted=false;held=false;steer=0;
   constructor(plan:Plan,small=false){
     this.plan=plan;this.world=new World(plan);
     const s=plan.spots.spawn;
@@ -171,6 +171,7 @@ export class Game {
     const h=this.hero,c=this.riding;if(!c){h.state="foot";h.ride="";return}
     if(press){this.leave();return}
     const s=specs[c.model],was=c.ground,air=c.air,vy=c.vy;
+    this.steer=input.x;
     const drive:Drive={go:input.y,steer:-input.x,boost:input.sprint,hop:input.jump};
     if(input.sprint&&input.y>=0&&!drive.go)drive.go=1;
     ride(c,this.world,drive,dt);
@@ -257,6 +258,7 @@ export class Game {
     const h=this.hero;
     for(const c of this.cars){
       if(c.id===h.ride)continue;
+      if(named.has(c.driver)){const a=this.actor(c.driver);if(a)Object.assign(a,{x:c.x,y:c.y+.4,z:c.z,yaw:c.yaw,vx:0,vy:0,vz:0,state:"drive"})}
       const d=Math.hypot(c.x-h.x,c.z-h.z);c.fuse=Math.max(0,c.fuse-dt);
       if(!c.driver){
         if(speed(c)>.05||!c.ground||c.vy)ride(c,this.world,still,dt);
@@ -364,4 +366,5 @@ export class Game {
     this.plan.parcels.forEach((p,i)=>{if(this.parcels.has(i)||Math.abs(p.x-h.x)>3.2||Math.abs(p.z-h.z)>3.2||Math.abs(p.y-h.y)>3.4)return;this.parcels.add(i);this.cash+=100;this.emit("parcel",{x:p.x,y:p.y+1,z:p.z},1)});
   }
 }
+const named=new Set(["skeet","duke"]);
 const still:Drive={go:0,steer:0,boost:false,hop:true};
