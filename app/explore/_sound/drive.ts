@@ -5,17 +5,21 @@ import type {Motor} from "./motors.ts";
 export class Drive {
   m:Motor;max:number;pull:number;rpm=0;load=0;gear=0;on=false;shifts=0;
   age=0;shift=0;held=0;last=0;push=0;sway=0;
-  constructor(m:Motor,v={max:22,power:5.8}){this.m=m;this.max=v.max;this.pull=v.power*1.07}
+  // A gearbox is stretched until its last gear can reach the top speed.
+  constructor(m:Motor,v={max:22,power:5.8}){
+    const last=m.gears.at(-1),k=last?Math.min(1,m.top*.98/(v.max*3.6*last)):1;
+    this.m=k<1?{...m,gears:m.gears.map(g=>g*k)}:m;this.max=v.max;this.pull=v.power*1.07;
+  }
   step(dt:number,speed:number,seated:boolean,flying=false,pedal?:number){
     const {m}=this,kmh=speed*3.6;
     if(seated!==this.on){this.on=seated;this.age=0;this.gear=0;this.last=speed}
     this.age+=dt;
     const pull=(speed-this.last)/Math.max(dt,.001);
     this.last=speed;
-    this.push+=(clamp(pull,-9,9)-this.push)*(1-Math.exp(-dt/.09));
+    this.push+=(clamp(pull,-60,60)-this.push)*(1-Math.exp(-dt/.09));
     this.sway+=(Math.random()*2-1-this.sway)*(1-Math.exp(-dt/.4));
     if(!seated){this.load=0;return this.toward(0,dt,.24)}
-    const ratio=clamp(speed/this.max),drag=m.gears.length?.3*(kmh/100)**2:.62*ratio**2;
+    const ratio=clamp(speed/this.max),drag=.62*ratio**2;
     const want=pedal??(this.push<-.35?0:clamp(.07+drag+this.push/this.pull));
     if(!m.fire.length){this.load+=(want-this.load)*(1-Math.exp(-dt/.12));return}
     // Key: the starter turns it over, it catches, flares, then settles.
@@ -33,7 +37,7 @@ export class Drive {
       else if(turning<down&&this.gear>0)this.change(-1);
     }
     // The clutch slips from rest, so revs lead the wheels.
-    const slip=this.gear?0:this.load*1500*k*clamp(1-kmh/16);
+    const slip=this.gear?0:this.load*1500*k*clamp(1-ratio*5);
     const goal=Math.min(m.top,Math.max(rest,kmh*m.gears[this.gear]+slip+(flying?900*k:0)));
     this.toward(goal,dt,this.shift?.11:this.age<1.2?.06:.045);
   }

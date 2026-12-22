@@ -5,7 +5,7 @@ import type {Rng} from "./dsp.ts";
 // A vehicle at a steady pace, cut so that it can run for ever.
 export function steady(id:string,moving:boolean,r:Rng,rate:number,seconds:number){
   const m=motors[id],{pace,gear=0,surface="asphalt"}=passing[id],v=moving?pace:0,car=new Car(m,rate,Math.floor(r()*1e6));
-  const rpm=!m.fire.length?0:!moving?m.idle:m.direct?m.idle+(m.top-m.idle)*(m.direct[0]*.85+m.direct[1]*.5):v*3.6*m.gears[gear];
+  const rpm=!m.fire.length?0:moving?v*3.6*m.gears[gear]:m.idle;
   // End on a whole engine cycle, so the beat carries across the join.
   const cycle=rpm?60*m.turns/rpm*rate:1,n=Math.round(Math.max(1,Math.round(seconds*rate/cycle))*cycle),blend=Math.round(rate*.12),warm=Math.round(rate*.35);
   Object.assign(car,{rpm,load:moving?.28:.07,speed:v,surface});Object.assign(car.smooth,{rpm,load:.2,speed:v});

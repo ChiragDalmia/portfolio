@@ -125,5 +125,11 @@ export function fade(out:Float32Array,rate:number,head=.0004,tail=.012){
   for(let i=0;i<b&&i<n;i++)out[n-1-i]*=.5-.5*Math.cos(Math.PI*i/b);
   return out;
 }
+// Runs filters twice round a looping buffer so its start matches its end.
+export function settle(data:Float32Array,chain:Filter[]){
+  for(const f of chain){for(let i=Math.max(0,data.length-9000);i<data.length;i++)f.run(data[i]);f.over(data)}
+  return data;
+}
 export const peak=(d:Float32Array)=>d.reduce((m,v)=>Math.max(m,Math.abs(v)),0);
 export const power=(d:Float32Array)=>Math.sqrt(d.reduce((s,v)=>s+v*v,0)/d.length);
+export function level(d:Float32Array,top:number){const k=top/(peak(d)||1);for(let i=0;i<d.length;i++)d[i]*=k;return d}

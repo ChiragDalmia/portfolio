@@ -1,5 +1,5 @@
-import {between,fade,Filter,gauss,Mode,noise,press,TAU,type Rng} from "./dsp.ts";
-import {strike} from "./hits.ts";
+import {between,fade,Filter,gauss,level,Mode,noise,press,TAU,type Rng} from "./dsp.ts";
+import {strike,thump} from "./hits.ts";
 
 export const pitch=(midi:number)=>440*2**((midi-69)/12);
 // A plucked string: a kink runs both ways and loses a little top each time it
@@ -7,9 +7,8 @@ export const pitch=(midi:number)=>440*2**((midi-69)/12);
 // agree, which is what makes the note breathe. The wooden body adds its own.
 type Wood={dull:number;long:number;at:number;soft:number;body:[number,number,number][];level:number};
 const strings:Record<string,Wood>={
-  steel:{dull:.2,long:2.7,at:.16,soft:5200,body:[[102,2.4,4],[204,2.6,5],[430,2,2],[2600,.7,3]],level:.5},
+  steel:{dull:.16,long:2.7,at:.09,soft:6400,body:[[210,1.6,3],[1250,.9,3],[2900,.8,5]],level:.5},
   nylon:{dull:.42,long:1.9,at:.24,soft:2300,body:[[96,2.4,5],[190,2.4,6],[390,2,3]],level:.62},
-  bass:{dull:.55,long:1.5,at:.3,soft:900,body:[[62,2,5],[108,2.2,5],[190,2,3],[700,.8,2]],level:.8},
 };
 export function pluck(kind:string,midi:number,r:Rng,rate:number,seconds:number){
   const w=strings[kind],hz=pitch(midi)*(1+.0006*gauss(r)),n=Math.round(seconds*rate),out=new Float32Array(n);
@@ -32,7 +31,55 @@ export function pluck(kind:string,midi:number,r:Rng,rate:number,seconds:number){
   for(let i=0;i<n;i++){let y=floor.run(out[i]);for(const b of body)y=b.run(y);out[i]=y*w.level*.3}
   // Skin and nail leave the string a moment before it speaks.
   strike(out,1,[[180,.02,.5],[420,.015,.4],[1300,.006,.3]],2.4,.05*w.level,r,rate);
-  return [fade(out,rate,.0015,Math.min(.4,seconds*.3))];
+  return [fade(level(out,.5),rate,.0015,Math.min(.4,seconds*.3))];
+}
+// Two saws and a sine through a filter that snaps shut. The bend at the end
+// adds the overtones a phone can still play when the bottom is missing.
+export function bass(midi:number,r:Rng,rate:number,seconds:number){
+  const hz=pitch(midi),n=Math.round(seconds*rate),out=new Float32Array(n),low=new Filter(),two=new Filter();
+  let a=r(),b=r(),c=0;
+  const saw=(p:number,step:number)=>{let y=2*p-1;if(p<step){const t=p/step;y-=t+t-t*t-1}else if(p>1-step){const t=(p-1)/step;y-=t*t+t+t+1}return y};
+  for(let i=0;i<n;i++){
+    const t=i/rate,s1=hz*1.0018/rate,s2=hz*.9982/rate;
+    if(i%32===0){const f=hz*(1.7+6.2*Math.exp(-t/.055)+2*Math.exp(-t/.3));low.set("low",f,1.15,rate);two.set("low",f*1.7,.6,rate)}
+    a=(a+s1)%1;b=(b+s2)%1;c=(c+hz/rate)%1;
+    const x=two.run(low.run((saw(a,s1)+saw(b,s2))*.42))+Math.sin(TAU*c)*.62;
+    out[i]=Math.tanh(x*1.7)*Math.min(1,t/.0035)*Math.exp(-t/.62);
+  }
+  return [fade(level(out,.72),rate,.001,.08)];
+}
+// A tenor pan: hammered from an oil drum, each note a dent whose octave wakes
+// a moment after the strike and beats against its neighbours.
+export function pan(midi:number,r:Rng,rate:number,seconds:number){
+  const hz=pitch(midi)*(1+.0006*gauss(r)),n=Math.round(seconds*rate),out=new Float32Array(n),long=.5*(523/hz)**.3;
+  const parts:[number,number,number,number][]=[[1,1,1,.002],[1.0035,.35,.8,.004],[2.003,.62,.72,.016],[2.996,.2,.42,.012],[4.02,.13,.3,.008],[5.1,.05,.16,.003],[.5,.07,.5,.01]];
+  for(const [ratio,level,life,wake] of parts){
+    if(hz*ratio>rate*.44)continue;
+    const w=TAU*hz*ratio*(1+.0008*gauss(r))/rate,k=Math.exp(-1/(long*life*rate)),up=Math.exp(-1/(wake*rate)),lv=level*between(r,.82,1.15);
+    let g=1,q=1,p=0;
+    // The metal is stiffer while it moves far, so the note settles from above.
+    for(let i=0;i<n;i++){out[i]+=Math.sin(p)*g*(1-q)*lv;p+=w*(1+.006*g*g);g*=k;q*=up}
+  }
+  strike(out,2,[[410,.02,.6],[930,.012,.5],[2350,.007,.35]],.9,.16,r,rate);
+  return [fade(level(out,.6),rate,.0012,Math.min(.3,seconds*.35))];
+}
+// A small horn section: three players who never quite start together.
+export function brass(midi:number,r:Rng,rate:number,seconds:number){
+  const hz=pitch(midi),n=Math.round(seconds*rate),out=new Float32Array(n),bell=new Filter("peak",1250,.9,rate,5),floor=new Filter("high",hz*.7,.6,rate);
+  for(let v=0;v<3;v++){
+    const own=hz*(1+(v-1)*.0032+.0006*gauss(r)),late=v*between(r,.003,.009),low=new Filter(),bite=between(r,.85,1.15);
+    let p=r();
+    for(let i=0;i<n;i++){
+      const t=i/rate-late;if(t<0)continue;
+      const lip=Math.min(1,t/.028),step=own*(.978+.022*lip+.0035*Math.sin(TAU*5.3*t)*Math.min(1,t/.3))/rate;
+      if(i%32===0)low.set("low",hz*(1.3+5.4*bite*lip*Math.exp(-t/.34)+1.4*lip),.8,rate);
+      p=(p+step)%1;let y=2*p-1;
+      if(p<step){const u=p/step;y-=u+u-u*u-1}else if(p>1-step){const u=(p-1)/step;y-=u*u+u+u+1}
+      out[i]+=low.run(y)*lip*Math.exp(-t/.85);
+    }
+  }
+  for(let i=0;i<n;i++)out[i]=floor.run(bell.run(out[i]));
+  return [fade(level(out,.6),rate,.002,.09)];
 }
 // An electric piano: a hammer, a stiff steel tine and a pickup that bends the
 // wave more the harder it swings.
@@ -65,6 +112,17 @@ export function bar(midi:number,r:Rng,rate:number,seconds:number,cut:boolean){
   if(cut){const turn=between(r,4.6,5.4),from=r();for(let i=0;i<n;i++)out[i]*=.88+.12*Math.sin(TAU*(from+turn*i/rate))}
   return [fade(out,rate,.0012,Math.min(.5,seconds*.35))];
 }
+const skin=(hz:number,long:number,slap:number)=>(r:Rng,rate:number)=>{
+  const n=Math.round((long*4+.05)*rate),out=new Float32Array(n),f=hz*between(r,.985,1.015);
+  thump(out,1,f*1.16,f,long,.6,()=>.5,rate,.9);strike(out,2,[[f*1.59,long*.8,.6],[f*2.3,long*.45,.35],[f*3.6,.02,.3]],1.6,.3,r,rate);
+  strike(out,1,[[1250,.012,.8],[2500,.008,.7],[4300,.005,.5]],.5,slap,r,rate);
+  return [fade(level(out,.7),rate,.0008,.05)];
+};
+const dust=(seconds:number,hz:number,fall:number,top:number,soft=.002)=>(r:Rng,rate:number)=>{
+  const n=Math.round(seconds*rate),out=noise(n,r),band=new Filter("band",hz*between(r,.94,1.06),.6,rate),high=new Filter("high",hz*.55,.7,rate);
+  for(let i=0;i<n;i++){const t=i/rate;out[i]=high.run(band.run(out[i]))*Math.min(1,t/soft)*Math.exp(-t/fall)}
+  return [fade(level(out,top),rate,.0008,.02)];
+};
 // Skins, wires and cymbals. The skin starts tight and slackens as it rings.
 export const kit:Record<string,(r:Rng,rate:number)=>Float32Array[]>={
   kick(r,rate){
@@ -92,5 +150,24 @@ export const kit:Record<string,(r:Rng,rate:number)=>Float32Array[]>={
     // Two thin plates have too many resonances to count.
     for(let k=0;k<34;k++)strike(out,2+r()*rate*.0015,[[4200*(2.9**r()),.018+.05*r(),1]],.12,.045*between(r,.4,1),r,rate);
     return [fade(new Filter("high",5200,.7,rate).over(out),rate,.0006,.05)];
+  },
+  shaker:dust(.13,6400,.026,.4,.016),conga:skin(196,.13,.16),tumba:skin(147,.17,.1),slap:skin(300,.045,.7),tom:skin(98,.22,.24),
+  clap(r,rate){
+    const n=Math.round(.32*rate),out=new Float32Array(n),air=noise(n,r),band=new Filter("band",1350,.75,rate),high=new Filter("high",620,.6,rate),hands=[0,between(r,.009,.012),between(r,.02,.025),between(r,.031,.036)];
+    for(let i=0;i<n;i++){const t=i/rate;let g=0;for(const [k,h] of hands.entries())if(t>=h)g=Math.max(g,Math.exp(-(t-h)/(k===3?.062:.0055)));out[i]=high.run(band.run(air[i]))*g}
+    return [fade(level(out,.6),rate,.0006,.05)];
+  },
+  open(r,rate){
+    const n=Math.round(.5*rate),out=noise(n,r),band=new Filter("band",8200,.8,rate),high=new Filter("high",5600,.7,rate);
+    for(let i=0;i<n;i++){const t=i/rate;out[i]=high.run(band.run(out[i]))*Math.min(1,t/.0015)*(.55*Math.exp(-t/.05)+.45*Math.exp(-t/.17))}
+    for(let k=0;k<16;k++)strike(out,2,[[4600*(2.2**r()),.12+.1*r(),1]],.15,.02,r,rate);
+    return [fade(level(out,.42),rate,.0008,.08)];
+  },
+  block(r,rate){const n=Math.round(.13*rate),out=new Float32Array(n);strike(out,2,[[1080,.034,1],[1690,.02,.6],[2850,.01,.3]],.6,1,r,rate);return [fade(level(out,.5),rate,.0006,.03)]},
+  cymbal(r,rate){
+    const n=Math.round(2.1*rate),out=noise(n,r),band=new Filter("band",6800,.45,rate),high=new Filter("high",2600,.6,rate);
+    for(let i=0;i<n;i++){const t=i/rate;out[i]=high.run(band.run(out[i]))*Math.min(1,t/.003)*(.5*Math.exp(-t/.09)+.5*Math.exp(-t/.62))*.5}
+    for(let k=0;k<26;k++)strike(out,2+r()*rate*.002,[[2700*(3.6**r()),.4+.9*r(),1]],.2,.022,r,rate);
+    return [fade(level(out,.5),rate,.0008,.5)];
   },
 };

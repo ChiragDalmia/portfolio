@@ -6,7 +6,7 @@ import {nearest} from "./tuning.ts";
 const vary=(by:number)=>1+by*(Math.random()*2-1);
 // Things on the desk and in the garage that have a sound of their own.
 // Anything else sounds like a tap on whatever it is made of.
-export const props=["lever","plunger","tram-home","tram-held","clock","ticket-tear","tire","pit-board","pace-lever","stopwatch","wheel-gun","car-drop","place-gained","place-lost","lap-bell","chequered-flag","clipboard"];
+export const props=["tire","pit-board","pace-lever","stopwatch","wheel-gun","car-drop","place-gained","place-lost","lap-bell","chequered-flag","clipboard"];
 export function once(stage:Stage,bank:Bank,key:string,cast:Cast={},patience=.9){
   const {level=1,rate=1}=cast;
   bank.soon(key,buffer=>stage.play(buffer,{bus:"ui",...cast,level:level*vary(.12),rate:rate*vary(.03),cut:(cast.cut??17000)*vary(.12)}),patience);

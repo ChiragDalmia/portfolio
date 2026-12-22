@@ -1,5 +1,5 @@
 import {db,Filter,gauss,match,Mode,random,TAU,type Rng} from "./dsp.ts";
-import {fit,type Working} from "./extras.ts";
+import {fit,Ribs,type Working} from "./extras.ts";
 import type {Motor} from "./motors.ts";
 
 // Rolling and engine noise of a light vehicle by octave from 63 Hz, from the
@@ -9,8 +9,7 @@ export const rolling=[[79.7,30],[85.7,41.5],[84.5,38.9],[90.2,25.7],[97.3,32.5],
 export const propulsion=[[94.5,-1.3],[89.2,7.2],[88,7.7],[85.9,8],[84.2,8],[86.9,8],[83.3,8],[76.1,8]];
 // How other ground changes that spectrum in dB, then stones thrown each second.
 const ground:Record<string,[number[],number]>={
-  asphalt:[[0,0,0,0,0,0,0,0],0],kerb:[[3,3,2,1,0,-1,-1,-1],0],path:[[8,9,8,5,-1,-1,4,6],240],grass:[[8,6,2,-5,-11,-9,-6,-6],10],
-  sand:[[5,3,-1,-5,-9,-4,1,2],70],snow:[[3,3,2,0,-6,-7,-4,-5],190],rail:[[8,8,7,6,2,1,0,0],30],water:[[4,4,2,0,2,6,9,10],0],
+  asphalt:[[0,0,0,0,0,0,0,0],0],wood:[[7,8,6,3,-2,-5,-6,-8],0],grass:[[8,6,2,-5,-11,-9,-6,-6],10],sand:[[5,3,-1,-5,-9,-4,1,2],70],water:[[4,4,2,0,2,6,9,10],0],
 };
 class Pipe {
   data:Float32Array;at=0;last=0;
@@ -26,7 +25,7 @@ class Pipe {
 }
 export class Car {
   rate:number;r:Rng;m:Motor;
-  // `work` is what the rider or a tool adds: pedalling, a lowered blade, a boost.
+  // `work` is what the rider adds: pedalling, or a boost.
   rpm=0;load=0;speed=0;slip=0;wet=0;work=0;surface="asphalt";
   phase=0;turn=0;amps:number[];before:number[];
   runners:Pipe[];main:Pipe;tail:Pipe;boxes:Pipe[];
@@ -52,7 +51,7 @@ export class Car {
     this.spray=new Filter("band",3900,.5,rate);this.scrub=new Filter("band",1500,.7,rate);
     this.squeals=[628,797].map(hz=>({phase:r(),hz:hz*m.cry[0],drift:0,gate:0,aim:0}));
     this.voice=[[900,2.2],[1750,3],[2700,3.4]].map(([f,q])=>new Filter("band",f*m.cry[0]**.5,q,rate));
-    this.extra=m.extra.map(e=>fit(e,this));
+    this.extra=m.extra.map(e=>fit(e,this));if(m.tyre)this.extra.push(new Ribs(this));
   }
   aim(){
     const log=Math.log10(Math.max(1,this.speed*3.6)/50),moving=Math.min(1,this.speed/2.2)**1.5;
@@ -71,7 +70,7 @@ export class Car {
   run(out:Float32Array){
     this.aim();
     const {m,r,rate,smooth:s}=this,fires=m.fire.length,ease=1-Math.exp(-1/(rate*.012)),slow=1-Math.exp(-1/(rate*.05));
-    const [,rateOfStones]=ground[this.surface]??ground.asphalt,firm=["asphalt","kerb"].includes(this.surface);
+    const [,rateOfStones]=ground[this.surface]??ground.asphalt,firm=!["grass","sand","water"].includes(this.surface);
     for(let i=0;i<out.length;i++){
       s.rpm+=(this.rpm-s.rpm)*ease;s.load+=(this.load-s.load)*slow;s.slip+=(this.slip-s.slip)*slow;s.speed+=(this.speed-s.speed)*slow;
       const white=r()*2-1;

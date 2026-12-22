@@ -1,6 +1,6 @@
 import {between,fade,Filter,noise,type Rng} from "./dsp.ts";
 
-export const halls={street:[1.35,17,.2],open:[.7,42,.5],room:[.5,5,.3],tunnel:[2.6,7,.12]} as const;
+export const halls={street:[1.35,17,.2],open:[.7,42,.5]} as const;
 export type Hall=keyof typeof halls;
 // First echoes come off the two facing walls, further and duller each time,
 // then smear into a tail that loses its top first.

@@ -1,6 +1,5 @@
 import {between,crackle,Filter,noise,ping,scaled,TAU,type Rng} from "./dsp.ts";
 import {strike} from "./hits.ts";
-import {settle} from "./rain.ts";
 
 const lead=9000;
 // Slow swells that come back to where they began, so a loop has no seam.
@@ -26,7 +25,7 @@ export function wind(r:Rng,rate:number,seconds:number){
     return out;
   });
 }
-// Leaves knocking together, more of them in every gust.
+// Palm fronds knocking together, more of them in every gust.
 export function rustle(r:Rng,rate:number,seconds:number){
   const n=Math.round(seconds*rate),gust=swell(r,n,Math.round(seconds*.8),1.7),sides=[new Float32Array(n),new Float32Array(n)];
   for(let i=0;i<seconds*2400;i++){
@@ -71,16 +70,21 @@ export function city(r:Rng,rate:number,seconds:number){
   }
   return sides;
 }
-// A quiet room: air through a grille, a transformer in the wall.
-export function room(r:Rng,rate:number,seconds:number){
-  const n=Math.round(seconds*rate),turns=Math.round(120*seconds);
-  return [0,1].map(ch=>{
-    const out=noise(n,r),slow=swell(r,n,4,.4);
-    settle(out,[new Filter("low",310,.5,rate),new Filter("high",52,.6,rate)]);
-    const grille=settle(noise(n,r),[new Filter("band",900,.5,rate)]);
-    for(let i=0;i<n;i++){const p=TAU*turns*i/n;out[i]=out[i]*(.24+.1*slow(i))+grille[i]*.02+(Math.sin(p+ch)*.5+Math.sin(2*p+1)*.35+Math.sin(4*p+2)*.16)*.0022}
-    return out;
-  });
+// A canopy overhead: nylon that never stops snapping, and lines that hum.
+export function flutter(r:Rng,rate:number,seconds:number){
+  const n=Math.round(seconds*rate),out=new Float32Array(n),air=noise(n,r),band=new Filter("band",620,.5,rate),top=new Filter("band",2100,.6,rate);
+  const flaps:{at:number;size:number;long:number}[]=[];
+  for(let t=0;t<seconds-.03;t+=between(r,.045,.105))flaps.push({at:t*rate,size:between(r,.25,1),long:between(r,.012,.034)*rate});
+  let k=0,snap=0,fall=.999;
+  for(let i=-lead;i<n;i++){
+    const at=(i+n)%n;
+    if(at===0)k=0;
+    while(k<flaps.length&&at>=flaps[k].at){snap=Math.max(snap,flaps[k].size);fall=Math.exp(-1/flaps[k].long);k++}
+    snap*=fall;
+    const x=air[at],y=band.run(x)*(.12+snap*.85)+top.run(x)*snap*snap*.42;
+    if(i>=0)out[i]=y*.6;
+  }
+  return [out];
 }
 // A crowd clapping. Each pair of hands traps its own pocket of air, claps in
 // its own time, and tires at its own moment.
