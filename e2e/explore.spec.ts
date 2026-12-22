@@ -1,3 +1,4 @@
+import Axe from "@axe-core/playwright";
 import type {Page} from "@playwright/test";
 import {test,expect} from "./driver";
 import {works} from "../city/guide";
@@ -20,6 +21,10 @@ test("the guide lists every project without loading the game",async({page})=>{
     await page.goto("/explore#more");await page.locator('.p-more a[href="/explore/'+child+'"]').click();
     await expect(page).toHaveURL(new RegExp("/explore/"+child+"$"));await expect(page.locator("main")).toBeVisible();
   }
+});
+test("the guide has no accessibility faults",async({page})=>{
+  await page.goto("/explore#directory");await guide(page);
+  expect((await new Axe({page}).analyze()).violations.map(v=>v.id+" "+v.nodes.map(n=>n.target).join(", "))).toEqual([]);
 });
 test("arriving plays, Back leaves and an exit opens the guide",async({page})=>{
   test.setTimeout(150000);
