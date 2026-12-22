@@ -4,8 +4,9 @@ import { grade } from "../cinema";
 
 export const LAMPS=8;
 // Layers: 0 the main view, 1 still objects that cast a shadow, 2 anything
-// worth seeing in water, 3 moving objects that cast a shadow.
-export const STILL=1,MIRROR=2,MOVING=3;
+// worth seeing in water, 3 moving objects that cast a shadow, 4 still objects
+// too many to redraw every frame.
+export const STILL=1,MIRROR=2,MOVING=3,FAR=4;
 export const color=(hex:string)=>new T.Color(hex).convertLinearToSRGB();
 const linear=(hex:string)=>new T.Color(hex);
 
@@ -98,7 +99,7 @@ export class Shadows {
   dir=new T.Vector3();
   constructor(renderer:T.WebGLRenderer,light:Light,small:boolean){
     this.renderer=renderer;this.light=light;this.small=small;
-    this.near=this.cascade(small?1024:2048,[STILL,MOVING]);this.far=this.cascade(small?1024:2048,[STILL]);
+    this.near=this.cascade(small?1024:2048,[STILL,MOVING]);this.far=this.cascade(small?1024:2048,[STILL,FAR]);
     light.nearMap.value=this.near.target.depthTexture;light.farMap.value=this.far.target.depthTexture;
   }
   private cascade(side:number,layers:number[]):Cascade{

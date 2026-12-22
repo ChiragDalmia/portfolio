@@ -69,6 +69,9 @@ varying float mark;
   #endif
 #endif
 #ifdef SWAY
+  #ifndef CROWN
+    #define CROWN 430.
+  #endif
   uniform float time;uniform float wind;uniform vec3 eye;uniform float reach;
   varying vec3 puff;
 #endif
@@ -102,7 +105,7 @@ void main(){
         puff=vec3(0.,1.,0.);
         float tall=position.y*.05;
       #else
-        puff=normalize(position-vec3(0.,430.,0.)+vec3(.001));
+        puff=normalize(position-vec3(0.,CROWN,0.)+vec3(.001));
         float tall=max(0.,position.y*.01-.7);
       #endif
       // Foliage grows in at the edge of its range. Nothing pops.
@@ -300,6 +303,38 @@ void main(){
   #else
     if(n.y>.45&&snow>.01)base=mix(base,vec3(.76,.85,.95),snow*.62*smoothstep(.45,.8,n.y));
   #endif
+  #ifdef EARTH
+    // Sand, lawn, tar and paving, from the same grain at four scales.
+    float shine=0.;
+    if(face.y>.5){
+      vec4 g=texture2D(grain,spot.xz*.021),f=texture2D(grain,spot.zx*.173),h=texture2D(grain,spot.xz*.71);
+      float near=1.-smoothstep(16.,85.,dist),close=1.-smoothstep(5.,26.,dist);
+      if(mark>.5){
+        if(mark>1.5){
+          vec2 tile=spot.xz*.5,cell=floor(tile);
+          base*=.94+.12*fract(sin(dot(cell,vec2(12.98,78.23)))*4375.5);
+          vec2 seam=abs(fract(tile-.5)-.5),width=max(fwidth(tile)*.9,vec2(.012)),edge=1.-smoothstep(vec2(0.),width,seam);
+          base*=1.-.22*max(edge.x,edge.y)*near;
+        }else{base*=.86+.3*g.r+(h.g-.5)*.34*close+(f.r-.5)*.16*near;shine=.05;}
+      }else{
+        float lawn=smoothstep(.0,.05,base.g-max(base.r,base.b)*1.04);
+        if(lawn>.5)base*=mix(vec3(.7,.8,.6),vec3(1.2,1.12,.86),smoothstep(.3,.72,g.r+(f.g-.5)*.4))*(1.+(h.g-.5)*.5*near);
+        else{
+          float damp=1.-smoothstep(.1,.5,spot.y+(g.g-.5)*.3);
+          vec2 q=spot.xz*mat2(.94,-.34,.34,.94);
+          float ripple=sin(q.x*7.4+g.r*21.+f.r*5.);
+          base*=.94+.2*(g.b-.5)+(h.r-.5)*.24*close+(f.g-.5)*.12*near;
+          n=normalize(n+vec3(.94,0.,.34)*ripple*.15*near*(1.-damp)+vec3(f.r-.5,0.,f.b-.5)*.42*near);
+          // Footprints, in pairs, wandering between the towels.
+          vec2 c=floor(spot.xz/1.15),o=fract(spot.xz/1.15)-.5;float r=rnd(c),turn=r*6.28+g.a*3.;
+          o=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*(o+vec2(fract(r*7.)-.5,fract(r*13.)-.5)*.3);o.x-=.09*(o.y>0.?1.:-1.);o.y=abs(o.y)-.17;
+          float dent=smoothstep(.012,.004,dot(o*vec2(1.7,.8),o*vec2(1.7,.8)))*step(r,.62)*close*(1.-damp*.5);
+          base*=1.-.2*dent;
+          base*=mix(vec3(1.),vec3(.6,.57,.6),damp);shine=damp*.34;
+        }
+      }
+    }
+  #endif
   float ndl=dot(n,sunDir);
   // Two-tone cel light with a soft shoulder, never a hard black side.
   float form=smoothstep(-.03,.2,ndl)*(.66+.34*clamp(ndl*1.25,0.,1.));
@@ -317,6 +352,9 @@ void main(){
     extra+=base*key*pow(max(dot(v,sunDir),0.),3.)*.5*cover*step(2.5,spot.y);
   #endif
   vec3 c=base*(key*lit+ambient);
+  #ifdef EARTH
+    if(shine>.01)c=mix(c,skyColor(reflect(v,vec3(0.,1.,0.))),shine*(.12+pow(1.-max(0.,-v.y),4.)));
+  #endif
   float glass=0.;
   #ifndef RIG
     glass=(1.-step(50.,mark))*step(9.5,mark);
