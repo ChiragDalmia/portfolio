@@ -1,7 +1,7 @@
 import * as T from "three";
 import { tempers } from "../../../city/cast";
 import type { Actor,Game,Hero,Vehicle } from "../../../city/game";
-import { badges,garage,mounts } from "../../../city/garage";
+import { badges,garage,mounts,type Mount } from "../../../city/garage";
 import type { ModelData } from "../../../city/model";
 import { specs } from "../../../city/ride";
 import { clamp,mix,smooth,wrap } from "../../../city/spatial";
@@ -90,28 +90,41 @@ export class Players {
   }
   // Wheels, springs and hulls, then whoever is sitting on them.
   machine(c:Vehicle,game:Game,story:Story,dt:number,time:number,calm:boolean,d:number){
-    const own=c.id===game.hero.ride,spec=specs[c.model],b=this.body(c.id,c.model,{body:c.color,scarf:"#fff7e8"}),p=b.p,f=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),wet=spec.kind==="boat",bike=spec.kind==="bike",fly=spec.kind==="plane",u=p.sus;
+    const own=c.id===game.hero.ride,spec=specs[c.model],b=this.body(c.id,c.model,{body:c.color,scarf:"#fff7e8"}),p=b.p,f=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),wet=spec.kind==="boat",bike=spec.kind==="bike",car=spec.kind==="car",live=!calm&&spec.kind!=="plane"&&d<70,u=p.sus;
     if(p.lastKit[0]!==c.color)p.set({body:c.color,scarf:p.lastKit[1]});
     // Past a certain speed spokes only blur, so the eye is given a slower wheel.
     b.travel+=clamp(f,-13,13)*dt;
-    if(d<70){if(!calm&&!fly)p.settle(c,dt,bike?1.1:wet?1.7:clamp(spec.mass,.6,2.4),c.ground);p.drive(b.travel,clamp(c.spin*(bike?.13:.24)-(own?game.steer*(bike?.14:.22):0),-.5,.5),c.driver?time:0,c.door*1.05)}
-    const live=!calm&&!fly&&d<70,idle=wet?clamp(1-Math.abs(f)/12):0,bob=wet&&!calm?Math.sin(time*1.3+c.home.x)*.09*(.35+idle*.65):0,chop=wet&&!calm&&c.ground?clamp(Math.abs(f)/30)*Math.sin(time*9.5+c.home.z)*.022:0;
-    place(m,c.x,c.y+bob+(live?u.heave*(wet?1.6:1):0)+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0),c.z,c.yaw,c.pitch-(live?u.dive*(bike?.8:wet?.9:1.5):0)+chop,c.roll+(live&&!bike?u.lean*(wet?-1.4:1.5):0)+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035));
+    if(live)p.settle(c,dt,bike?1.1:wet?1.7:clamp(spec.mass,.6,2.4),c.ground);
+    const heave=live?u.heave*(wet?1.6:1):0,dive=live?u.dive*(bike?.8:wet?.9:1.5):0,lean=live&&!bike?u.lean*(wet?-1.4:1.5):0;
+    const steer=clamp(c.spin*(bike?.11:.24)-(own?game.steer*(bike?.12:.22):0),-.5,.5);
+    if(d<70)this.roll(b,mounts[c.model],steer,heave,dive,lean+(car&&c.ground?c.roll:0),c.driver?time:0,c.door*1.05);
+    const idle=wet?clamp(1-Math.abs(f)/12):0,bob=wet&&!calm?Math.sin(time*1.3+c.home.x)*.09*(.35+idle*.65):0,chop=wet&&!calm&&c.ground?clamp(Math.abs(f)/30)*Math.sin(time*9.5+c.home.z)*.022:0;
+    place(m,c.x,c.y+bob+heave+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0),c.z,c.yaw,c.pitch-dive+chop,c.roll+lean+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035));
     this.crews.get(c.model)?.add(p,m,d<60);
-    if(own){
-      const [y,z,wide,tilt]=badges[c.model]??[.62,-p.data.size[2]/2-.012,.72,0];this.plated=c.model;
-      this.badge.multiplyMatrices(m,n.compose(v.set(0,y,z),q.setFromEuler(e.set(tilt,Math.PI,0,"XYZ")),s.setScalar(wide)));
+    if(own){const [y,z,wide,tilt]=badges[c.model];this.plated=c.model;this.badge.multiplyMatrices(m,n.compose(v.set(0,y,z),q.setFromEuler(e.set(tilt,Math.PI,0,"XYZ")),s.setScalar(wide)))}
+    if(c.driver&&(own||d<90)&&mounts[c.model])this.rider(c,m,own,f,p,game,story,dt,time,calm,d);
+  }
+  // The body heaves and rolls while every wheel stays on the road.
+  roll(b:Body,mount:Mount|undefined,steer:number,heave:number,dive:number,lean:number,time:number,doors:number){
+    const {joints,data}=b.p;
+    for(let i=1;i<joints.length;i++){
+      const j=joints[i],{offset:[x,y,z],parent}=data.joints[i],[,up,on]=parent?data.joints[parent].offset:[0,0,0];
+      if(j.name.startsWith("Wheel")){j.q.setFromEuler(e.set(b.travel/(y+up),j.name.includes("Front")&&!parent?steer:0,0,"YXZ"));j.at.y=y-heave-(z+on)*dive-x*lean}
+      else if((j.name==="Fork"||j.name==="Helm")&&mount)j.q.setFromAxisAngle(pole.set(0,Math.cos(mount.rake),-Math.sin(mount.rake)),steer*mount.turns);
+      else if(j.name==="Crank")j.q.setFromEuler(e.set(b.travel*1.5,0,0,"XYZ"));
+      else if(j.name==="Propeller")j.q.setFromEuler(e.set(0,0,time*31,"XYZ"));
+      else if(j.name.startsWith("Door"))j.q.setFromEuler(e.set(0,(j.name.endsWith("L")?1:-1)*doors,0,"XYZ"));
     }
-    if(c.driver&&(own||d<90)&&mounts[c.model])this.rider(c,m,own,f,game,story,dt,time,calm,d);
+    b.p.update();
   }
   // Hips on the seat, hands on the bars, feet on the pegs, and a spine that feels the road.
-  rider(c:Vehicle,at:T.Matrix4,own:boolean,f:number,game:Game,story:Story,dt:number,time:number,calm:boolean,d:number){
+  rider(c:Vehicle,at:T.Matrix4,own:boolean,f:number,ride:Puppet,game:Game,story:Story,dt:number,time:number,calm:boolean,d:number){
     const mount=mounts[c.model],h=game.hero,bike=specs[c.model].kind==="bike"||c.model==="jetski",pedal=c.model==="bmx",who=c.driver,kind=own?"zip":outfits[who]?who:["surfer","dancer","tourist","suit","skater","foodie"][hash(c.id)%6];
     const b=this.body(own?"zip":"rider:"+c.id+kind,kind,this.kit(own?"zip":named.has(kind)?kind:c.id,kind)),p=pose,B=b.bones,t=time+b.seed,ox=mount.seat[0],oy=mount.seat[1]-this.hip(b),oz=mount.seat[2];
     n.multiplyMatrices(at,k.makeTranslation(ox,oy,oz));
     if(d<45||own||!b.key){
       const gain=calm?0:clamp((f-b.was)/Math.max(dt,.004),-40,40);b.was=f;b.kick+=((-gain*.0075-b.sway)*120-b.kick*11)*dt;b.sway=calm?0:clamp(b.sway+b.kick*dt,-.3,.35);
-      const fast=clamp(f/specs[c.model].top),lean=mount.lean+(bike?fast*.34:0),air=!c.ground&&c.air>.35&&!calm,free=air&&c.air>.55&&own&&bike,slide=clamp(c.spin*fast*.5,-1,1),steer=clamp(c.spin*.13-(own?game.steer*.14:0),-.4,.4);
+      const fast=clamp(f/specs[c.model].top),lean=mount.lean+(bike?fast*.34:0),air=!c.ground&&c.air>.35&&!calm,free=air&&c.air>.55&&own&&bike,slide=clamp(c.spin*fast*.5,-1,1);
       this.fit(b);p.start();
       if(mount.stand){stand(p,t,{calm:true});p.shift(0,-.07-Math.abs(b.sway)*.2,-.02);p.plant(.1,.1);p.set(0,.08-b.sway*.5);p.set(1,.1+fast*.1-b.sway*.8,0,slide*.12);p.set(2,-.1)}
       else{
@@ -123,14 +136,11 @@ export class Players {
       if(!snatch&&gap<60&&Math.sin(t*1.3)>-.2){const y=Math.abs(mark)<1.2?mark:side*2.3;p.add(1,0,y*.32);p.add(2,-.1,y*.5)}
       if(snatch){const near=smooth((11-gap)/6);p.add(1,.1*near,-side*.2*near,-side*.5*near);p.add(2,0,clamp(mark,-1,1)*.6)}
       this.finish(b,bike?"ride":"drive",dt,.22,calm);
-      const [gx,gy,gz]=mount.hands,[fx,fy,fz]=mount.feet,sn=Math.sin(steer),cs=Math.cos(steer),wheel=-steer*2.4;
+      const [gx,gy,gz]=mount.hands,[fx,fy,fz]=mount.feet,column=ride.byName.get("Fork")??ride.byName.get("Helm")!,{at:pivot,transform:turned}=column,wide=bike?0:ox;
       for(const i of [-1,1]){
         const arm=i<0?6:12,leg=i<0?3:9,raise=free&&i<0||snatch&&i===side;
         if(raise){v.set(i*(snatch?1.4:.55),snatch?1.05:2.25+.08*Math.sin(t*11),snatch?.35:-.05+.15*Math.sin(t*9));pole.set(i,0,-.6)}
-        else{
-          if(mount.bar!==undefined){const z=gz-mount.bar;v.set(i*gx*cs+z*sn,gy,mount.bar+z*cs-i*gx*sn)}else v.set(ox+Math.cos(wheel)*i*gx,gy+Math.sin(wheel)*i*gx,gz);
-          v.x-=ox;v.y-=oy-.03;v.z-=oz+.075;pole.set(i*(bike?.9:.55),-.7,-.35);
-        }
+        else{v.set(wide+i*gx-pivot.x,gy-pivot.y,gz-pivot.z).applyMatrix4(turned);v.x-=ox;v.y-=oy-.03;v.z-=oz+.075;pole.set(i*(bike?.9:.55),-.7,-.35)}
         reach(B[1],B[arm],B[arm+1],B[arm+2],.23,v,pole,false,raise?-2.4:bike?-1.25:-1.05);
         if(mount.stand)continue;
         const crank=b.travel*1.5+(i<0?0:Math.PI);
@@ -229,9 +239,5 @@ export class Players {
   }
   // The cash counter sits flush in the back of the courier box.
   anchor(b:Body,at:T.Matrix4){this.tag.multiplyMatrices(at,b.p.byName.get("Pack")!.transform).multiply(k.compose(pole.set(0,-.02,-.2555),q.setFromEuler(e.set(0,Math.PI,0,"XYZ")),s.setScalar(.395)))}
-  // Undoes the offsets the scene still adds, until it reads tag and badge.
-  head={y:1,z:1};
-  get pack(){return n.copy(this.tag).multiply(k.compose(v.set(0,.25,-.438),q.setFromEuler(e.set(0,Math.PI,0,"XYZ")),s.setScalar(.38)).invert())}
-  get plate(){const kind=specs[this.plated]?.kind,b=kind==="bike";return n.copy(this.badge).multiply(k.compose(v.set(0,b?.98:kind==="plane"?2.05:kind==="boat"?.75:.5,b?-.86:kind==="plane"?-3.1:-.53),q.setFromEuler(e.set(b?-.3:0,Math.PI,0,"XYZ")),s.setScalar(b?.62:kind==="boat"||kind==="plane"?1.5:1.02)).invert())}
   dispose(){for(const c of this.crews.values())c.dispose();this.group.removeFromParent()}
 }

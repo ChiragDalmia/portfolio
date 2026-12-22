@@ -80,11 +80,11 @@ export function squash(p:Pose,k:number){
 // Coil, then a hook that sweeps wide or a haymaker that finishes high. Both read from behind.
 export function punch(p:Pose,x:number,s:number,running=false){
   const coil=smooth(x/.14)*(1-smooth((x-.14)/.16)),hit=smooth((x-.14)/.16)*(1-smooth((x-.58)/.42)),high=s>0;
-  if(!running){p.shift(0,-.1*coil-.13*hit,.2*hit-.1*coil);p.set(HIPS,.1*hit,s*(-(s>0?.5:.75)*hit+.4*coil));p.foot(-s,.3*hit+.08,0,0,.06);p.foot(s,-.34*hit-.1,.05*hit,.55*hit,.06)}
-  p.set(CHEST,.1+.16*hit-.12*coil,s*(-(high?.42:.8)*hit+.5*coil),s*(high?.24:-.05)*hit);p.set(HEAD,-.12,s*((high?.7:1.15)*hit-.6*coil));
-  if(high)p.arm(s,mix(-.75*coil+.35,2.42,hit),mix(.55,.3,hit),mix(1.95,.3,hit),.1*hit);
-  else p.arm(s,mix(.4,1.5,hit),mix(.95,.62,hit),mix(1.8,.34,hit),mix(0,.5,hit));
-  p.arm(-s,.75-.5*hit,.32,2.05,.35);p.fist(s,1+.6*hit);
+  if(!running){p.shift(-s*.05*hit,-.1*coil-.13*hit,.2*hit-.1*coil);p.set(HIPS,.1*hit,s*(-.42*hit+.4*coil));p.foot(-s,.3*hit+.08,0,0,.08);p.foot(s,-.34*hit-.1,.05*hit,.55*hit,.08)}
+  p.set(CHEST,.1+.16*hit-.12*coil,s*(-.45*hit+.55*coil),s*(high?-.1:-.22)*hit);p.set(HEAD,-.12,s*(.7*hit-.6*coil),s*.1*hit);
+  if(high)p.arm(s,mix(-.7*coil+.35,2.15,hit),mix(.6,.62,hit),mix(1.95,.12,hit),.1*hit);
+  else p.arm(s,mix(.2,1.35,hit),mix(1.15,.95,hit),mix(1.7,.3,hit),mix(0,.35,hit));
+  p.arm(-s,.75-.5*hit,.32,2.05,.35);p.fist(s,1+.7*hit);
 }
 export function swim(p:Pose,t:number,go:number){
   const beat=t*5.2;
