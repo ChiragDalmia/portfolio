@@ -1,9 +1,10 @@
 import { clamp,hash,mix,offset,random,smooth,type Point,type Rng } from "./spatial.ts";
-import { along,basin,coast,heights,hill,isle,rawHeight,sample,shore,street,track,ways,type Track } from "./land.ts";
+import { places,type Late } from "./places.ts";
+import { along,basin,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,street,junctions,track,ways,west,type Track } from "./land.ts";
 
 // Everything that stands in the city, from one seed. The page and its worker
 // both run this, so nothing about the map has to be downloaded.
-export type Block=Point&{w:number;d:number;yaw:number;base:number;top:number;rise:number;kind:"wall"|"deck"|"ramp"|"rail"};
+export type Block=Point&{w:number;d:number;yaw:number;base:number;top:number;rise:number;kind:"wall"|"deck"|"ramp"|"rail"|"pool";plain?:boolean};
 export type Building=Point&{style:string;w:number;d:number;h:number;yaw:number;base:number;color:string;seed:number;name?:string};
 export type Prop=Point&{kind:PropKind;y:number;yaw:number;size:number;tint:string};
 export type Sign=Point&{text:string;y:number;yaw:number;h:number;color:string;back?:string;glow:number;wide?:number;face?:string};
@@ -14,17 +15,22 @@ export const props={
   lamp:[.22,6.2,9],palm:[.3,9,17],tree:[.4,7,17],parasol:[.12,2.4,1.5],lounger:[.55,.6,1.5],bin:[.32,1.05,2],bench:[.7,.9,6],hydrant:[.28,.9,7],
   meter:[.14,1.4,3],crate:[.5,.9,2],cone:[.22,.7,.5],stall:[1.15,2.5,7],cafe:[.6,2.5,3],barrel:[.42,1.1,3],board:[.25,2.3,1.5],castle:[.7,.8,1],
   bush:[.5,1,3],flower:[.6,.8,4],box:[.36,1.2,3],buoy:[.5,1.3,2],pin:[.62,3.4,2],tyres:[.65,1.2,4],flamingo:[.3,1.5,1.5],fence:[.95,1.05,2.5],
-  mast:[.18,9,99],rock:[1.1,1.4,99],cactus:[.34,2.2,3],ball:[1.1,2.2,99],drum:[.4,1,2],melon:[.4,.5,.5],
+  signal:[.2,5.6,9],hedge:[.8,1.1,4],pump:[.5,1.9,6],speaker:[.16,1.3,2],chair:[.3,.9,1.5],duck:[.9,1.5,2],mast:[.18,9,99],rock:[1.1,1.4,99],cactus:[.34,2.2,3],ball:[1.1,2.2,99],drum:[.4,1,2],melon:[.4,.5,.5],
 } satisfies Record<string,[number,number,number]>;
 export type PropKind=keyof typeof props;
 export type Spot=Point&{y:number;yaw:number};
 export type Person=Point&{yaw:number;y?:number;kind:string;name:string;walk:number;seed:number};
-export type Plan={tracks:Track[];heights:Float32Array;blocks:Block[];buildings:Building[];props:Prop[];signs:Sign[];glows:Glow[];parked:Parked[];people:Person[];spots:Record<string,Spot>;ramps:Spot[];parcels:Spot[];works:{id:string;title:string;x:number;z:number;yaw:number}[];rng:Rng};
+// Loose pieces a set is built from. Width, height and depth mean what the kind needs them to.
+export type Bit=Point&{kind:"box"|"drum"|"ball"|"gable"|"wedge"|"pane"|"mural"|"shop"|"rod"|"wire";y:number;yaw:number;w:number;h:number;d:number;color:string;glow:number;sides:number};
+export type Signal=Prop&{axis:0|1};
+export type Pad=Point&{w:number;d:number;yaw:number;y:number;color:string;skin:number;round?:number};
+export type Plan={tracks:Track[];heights:Float32Array;zone:Uint8Array;pads:Pad[];bits:Bit[];signals:Signal[];blocks:Block[];buildings:Building[];props:Prop[];signs:Sign[];glows:Glow[];parked:Parked[];people:Person[];spots:Record<string,Spot>;ramps:Spot[];parcels:Spot[];works:{id:string;title:string;x:number;z:number;yaw:number}[];rng:Rng};
 const deco=["#ffd9c7","#bfeadf","#ffc2cf","#fff0c2","#c9dcff","#ffb59b","#d8f0c6","#e6cffa"];
 const stucco=["#f2a65a","#e8694f","#f7d488","#57b0a8","#ef8f8f","#7a9fd6","#f0c35a","#c96a86","#8cc084","#fbe3c0"];
 const glassy=["#3f7fa6","#2f6a8c","#5b93b5","#446a9e","#3d8a94"];
 const homes=["#ffe2b8","#b9e2d2","#ffb9a3","#cfd9ff","#f9f0dc","#ffd26f"];
 export const paints=["#f0483e","#ffb52e","#2fa6a0","#3a6fd0","#f4efe2","#ff7fa5","#24304a","#8ccf5a","#ff8a3c","#9a6be0"];
+const leaves=["#58a06a","#58a06a","#6aa95e","#3f8f74","#ff8f8a","#ffb04a"],shrubs=["#4f9a6c","#5fa662","#ff8fa8","#4f9a6c"];
 const hotels=["The Conch","Starfish","La Brisa","The Avalon Bay","Coral Court","The Tide","Hotel Papaya","The Sunset 8","Casa Neón","The Lido","Saltwater","The Gull"];
 const shops=["Mango Records","Hot Dang Dogs","Wax & Fin","Taco Volcano","Pawn Stars Moon","Cup O' Sun","Lucky Laundry","Neon Nails","Big Fish Sushi","Bao Down","Vinyl Fantasy","Rent-a-Raft","Dr. Donut","Cash 4 Clams","Snorkel Shack","The Pickle Bar","Flip Flop Shop","Guava Grill","Tiki Tattoo","Paradise Pawn"];
 type Work={id:string;title:string};
@@ -51,8 +57,9 @@ export function plan(works:Work[]=[]):Plan{
   const put=(kind:PropKind,x:number,z:number,yaw=0,o:{size?:number;tint?:string;y?:number;force?:boolean;gap?:number}={})=>{
     const r=props[kind][0]+(o.gap??.25);
     if(!o.force&&(!open(x,z,r)||!clear(x,z,r+.3)||shore(x,z)<1))return false;
-    list.push({kind,x,z,y:o.y??ground(x,z),yaw,size:o.size??1,tint:o.tint??pick(paints)});if(!o.force)hold(x,z,r);return true;
+    list.push({kind,x,z,y:o.y??ground(x,z),yaw,size:o.size??1,tint:o.tint??tint(kind)});if(!o.force)hold(x,z,r);return true;
   };
+  const tint=(kind:PropKind)=>pick(kind==="tree"?leaves:kind==="bush"||kind==="hedge"?shrubs:paints);
   const car=(model:string,x:number,z:number,yaw:number,color=pick(paints),more:Partial<Parked>={})=>{parked.push({model,x,z,yaw,color,...more});hold(x,z,2.6)};
   const raise=(style:string,x:number,z:number,w:number,d:number,height:number,yaw:number,color:string,name?:string,solid=true)=>{
     const base=Math.min(ground(x-w/2,z-d/2),ground(x+w/2,z-d/2),ground(x-w/2,z+d/2),ground(x+w/2,z+d/2),ground(x,z));
@@ -61,15 +68,25 @@ export function plan(works:Work[]=[]):Plan{
   };
   const kicker=(x:number,z:number,yaw:number,w:number,d:number,rise:number,base=ground(x,z))=>{block("ramp",x,z,w,d,yaw,base-.6,base+rise/2,rise);ramps.push({x,z,yaw,y:base});hold(x,z,Math.max(w,d)*.62)};
 
+  const zone=new Uint8Array(nx*nz),pads:Pad[]=[];
+  const soil=(k:number,x0:number,z0:number,x1:number,z1:number)=>{for(let j=Math.ceil((z0-north)/cellSize-.5);j<(z1-north)/cellSize-.5;j++)for(let i=Math.ceil((x0-west)/cellSize-.5);i<(x1-west)/cellSize-.5;i++)zone[j*nx+i]=k};
+  soil(3,-400,-544,-101,-300);soil(1,-190,-300,34,520);soil(1,-80,-540,34,-300);soil(3,-396,108,-300,356);soil(1,-300,108,-190,356);soil(2,-190,352,-60,520);soil(2,-388,352,-190,500);soil(1,34,108,140,356);soil(7,42,-512,54,104);
+  const bits:Bit[]=[],signals:Signal[]=[],reserve:number[][]=[];
+  const claim=(x0:number,z0:number,x1:number,z1:number)=>{reserve.push([x0,x1,z0,z1])};
+  const late:Late[]=[];
   // Boardwalk, pier and jetties.
   for(const [z0,z1] of [[-486,-262],[-238,-48]])block("deck",60,(z0+z1)/2,15,z1-z0,0,.2,street+.24);
   const pier={z:-250,w:18,y:5.3};
-  block("ramp",70,pier.z,pier.w,46,Math.PI/2,.4,(street+pier.y)/2+.02,pier.y-street-.04);
-  block("deck",171,pier.z,pier.w,157,Math.PI/2,pier.y-.6,pier.y);
+  // Up from the road in two easy climbs, wide at the mouth, with bumpers a car cannot get over or under.
+  const bumper=(x0:number,z0:number,x1:number,z1:number,y0=pier.y,y1=y0,base=Math.min(y0,y1)-.6)=>block("rail",(x0+x1)/2,(z0+z1)/2,.6,Math.hypot(x1-x0,z1-z0),Math.atan2(x1-x0,z1-z0),base,(y0+y1)/2+2.2,y1-y0);
+  block("ramp",57,pier.z,24,26,Math.PI/2,-1,(street+.04+4.1)/2,4.06-street);block("ramp",80,pier.z,24,20,Math.PI/2,-1,(4.1+pier.y)/2,pier.y-4.1);
+  block("deck",95,pier.z,24,11,Math.PI/2,pier.y-.6,pier.y);block("deck",174.9,pier.z,pier.w,149.2,Math.PI/2,pier.y-.6,pier.y);
   block("deck",262,pier.z,42,36,Math.PI/2,pier.y-.6,pier.y);
-  for(const side of [-1,1]){
-    for(const [x,w] of side<0?[[137.5,29],[207.5,63]]:[[181,116]])block("rail",x,pier.z+side*(pier.w/2-.12),.24,w,Math.PI/2,pier.y,pier.y+1);
-    block("rail",262,pier.z+side*20.9,.24,36,Math.PI/2,pier.y,pier.y+1);
+  for(const s of [-1,1]){
+    const e=pier.z+s*11.76,i=pier.z+s*8.7;
+    bumper(44,e,70,e,street+.04,4.1,-1);bumper(70,e,88,e,4.1,5.18,-1);bumper(87.8,e,100.6,i);
+    for(const [x0,x1] of s<0?[[100.4,152.2],[153.2,163.5],[164.5,174.8],[175.8,244.3]]:[[100.4,244.3]])bumper(x0,i,x1,i);
+    bumper(244.3,i,244.3,pier.z+s*20.7);bumper(244.3,pier.z+s*20.7,280,pier.z+s*20.7);
   }
   for(const s of [-1,1])block("rail",164+s*11.8,pier.z-17,.24,16,0,pier.y,pier.y+1);block("rail",164,pier.z-24.8,.24,24,Math.PI/2,pier.y,pier.y+1);
   spot("pier",196,pier.z,-Math.PI/2,pier.y);spot("pierEnd",268,pier.z,-Math.PI/2,pier.y);spot("wheel",164,pier.z-17,0,pier.y);
@@ -101,7 +118,7 @@ export function plan(works:Work[]=[]):Plan{
   const yacht={x:352,z:196};
   block("deck",yacht.x,yacht.z-26,10,8,0,-1,.7);block("deck",yacht.x,yacht.z+4,12,44,0,-1,2.7);block("ramp",yacht.x,yacht.z-20.5,10,7,0,-1,1.7,2);
   block("wall",yacht.x,yacht.z+12,8,18,0,2.7,5.7);block("ramp",yacht.x-5,yacht.z-3,1.8,13,0,2.7,4.2,3);block("deck",yacht.x,yacht.z+11,9.6,22,0,5.5,5.8);
-  for(const s of [-1,1])block("rail",yacht.x+s*5.9,yacht.z+5,.2,40,0,2.7,3.5);
+  for(const s of [-1,1]){block("rail",yacht.x+s*5.9,yacht.z+15,.2,22,0,2.7,3.5);block("deck",yacht.x+s*6.7,yacht.z+3,1.5,42,0,-.2,.9)}
   buildings.push({style:"yacht",x:yacht.x,z:yacht.z,w:12,d:58,h:9,yaw:0,base:0,color:"#fdf8ee",seed:9});
   spot("yacht",yacht.x,yacht.z-25,0,.7);spot("deck",yacht.x,yacht.z-12,0,2.7);spot("safe",yacht.x,yacht.z+17,0,5.8);
   // The drawbridge stands open. Take it fast.
@@ -130,7 +147,14 @@ export function plan(works:Work[]=[]):Plan{
   const deckY=12;
   raise("parking",-146,290,60,34,deckY-street,0,"#c9b8a2","Park It");block("ramp",-146,266.5,9,70,Math.PI/2,0,(street+deckY)/2,deckY-street);
   kicker(-125,298,Math.PI/2,8,10,3,deckY);hold(-146,284,36);spot("parking",-160,292,Math.PI/2,deckY);
-  const reserve=[[43,100,133,218],[-300,-222,372,470],[-189,-101,255,309],[-346,-240,-534,-436]];
+  // Lights where the streets meet, each facing the lane it stops.
+  for(const j of junctions(tracks))if(j.arms.length>2)for(const a of j.arms){
+    if(a.t.way.kind==="bridge")continue;
+    const q=offset(j,a.yaw,a.half+.9,a.gap+4.6),p:Signal={kind:"signal",x:q.x,z:q.z,y:ground(q.x,q.z),yaw:a.yaw,size:1,tint:"#ffffff",axis:Math.abs(Math.sin(a.yaw))>.5?1:0};
+    list.push(p);signals.push(p);hold(q.x,q.z,.9);
+  }
+  reserve.push([43,100,133,218],[-300,-222,372,470],[-189,-101,255,309],[-346,-240,-534,-436]);
+  places({tracks,ground,block,sign,hold,kicker,raise,car,tint,claim,soil,rng,pick,list,pads,bits,glows,parcels,late});
   const boards:[number,number,number][]=[[44,112,-Math.PI/2],[-14,238.6,0],[-99.6,206,Math.PI/2],[-206,262,-Math.PI/2],[60,360,Math.PI]];
   for(const [x,z] of boards){reserve.push([x-7,x+7,z-7,z+7]);hold(x,z,5)}
   const kept=(x:number,z:number,w:number,d:number)=>reserve.some(([a,b,c,e])=>x+w/2>a&&x-w/2<b&&z+d/2>c&&z-d/2<e);
@@ -205,7 +229,7 @@ export function plan(works:Work[]=[]):Plan{
   // Trees, lamps and the clutter that makes a street worth driving through.
   for(let z=-496,i=0;z<476;z+=15,i++)for(const s of [-1,1]){
     const x=28+s*12.6;
-    if([-420,-300,-130,-30,120,230,350].some(c=>Math.abs(z-c)<13)||(s>0&&Math.abs(z+250)<12))continue;
+    if([-420,-300,-130,-30,120,230,350].some(c=>Math.abs(z-c)<13)||Math.abs(z+250)<19)continue;
     put(i%2?"palm":"lamp",x,z,s>0?-Math.PI/2:Math.PI/2,{size:i%2?.92+rng()*.25:1,force:true});hold(x,z,.7);
   }
   for(const t of tracks){
@@ -248,7 +272,7 @@ export function plan(works:Work[]=[]):Plan{
   // Market clutter, parks and the island.
   for(let i=0;i<340;i++){
     const x=-380+rng()*560,z=-540+rng()*1040;
-    if(x>40||!clear(x,z,5.5))continue;
+    if(x>40||kept(x,z,2,2)||!clear(x,z,5.5))continue;
     const slope=Math.abs(ground(x+3,z)-ground(x-3,z))+Math.abs(ground(x,z+3)-ground(x,z-3)),up=ground(x,z)>4;
     if(up)put(slope>5?"rock":pick(["tree","bush","tree","cactus","rock"] as PropKind[]),x,z,rng()*6,{size:.8+rng()*.6});
     else put(pick(["tree","bush","flower","crate","palm","barrel","bin","cactus"] as PropKind[]),x,z,rng()*6,{gap:.6});
@@ -292,13 +316,14 @@ export function plan(works:Work[]=[]):Plan{
   for(const [k,x,z,w,yaw] of [["dancer",84,-331,0,2.4],["influencer",80.2,-333.4,0,.9],["surfer",101,-333,5,0],["kid",90,-324,4,0],["gym",76,-343,0,1.4],["retiree",104.5,-340,0,2.8],["lifeguard",78,-319,5,0],["dancer",86,-333.5,0,3.4],["tourist",68,-338,6,0],["yogi",108,-326,0,3]] as [string,number,number,number,number][])cast(k,x,z,w,yaw);
   for(let i=0;i<26;i++){const z=-440+rng()*400,x=76+rng()*(coast(z)-90);if(Math.abs(z+250)>14&&!lane(x,z))cast(beach[i%beach.length],x,z,i%3?7:0)}
   for(let i=0;i<16;i++){const z=-470+i*27;if(Math.abs(z+250)>18)cast(town[i%town.length],61+rng()*4,z,9)}
-  for(let i=0;i<9;i++)cast(town[(i*3+1)%town.length],112+i*18,pier.z+(rng()-.5)*11,5,undefined,pier.y);
+  for(let i=0;i<15;i++){const k=i%2?1:-1;cast(town[(i*3+1)%town.length],106+i*9.4,pier.z+k*(5.9+rng()*1.4),1.5,k>0?Math.PI:0,pier.y)}
   for(const t of tracks)if(t.way.walk)for(let s=22;s<t.length-15;s+=t.way.id==="strip"?46:62){
     const p=along(t,s),k=rng()<.5?-1:1,q=offset(p,p.yaw,k*(t.way.width/2+t.way.walk-1.1),0);
     if(open(q.x,q.z,.5)&&clear(q.x,q.z,.6))cast(pick(q.z>90?["suit","suit","tourist","foodie","preacher","mime"]:town),q.x,q.z,10,p.yaw);
   }
+  for(const [k,x,z,w,yaw,y] of late)cast(k,x,z,w,yaw,y);
   for(const [k,x,z] of [["gym",470,-40],["tourist",434,44],["surfer",400,-60],["suit",hill.x+4,hill.z-20],["foodie",80,392],["tourist",104,390],["skater",park.x+14,park.z+33],["skater",park.x-10,park.z+33],["skater",park.x+26,park.z+22]] as [string,number,number][])cast(k,x,z,4);
   for(let i=blocks.length;i--;){const b=blocks[i];if(b.kind==="wall"&&b.w<.1)blocks.splice(i,1)}
-  void rawHeight;void smooth;
-  return {tracks,heights:h,blocks,buildings,props:list,signs,glows,parked,people,spots,ramps,parcels,works:huts,rng};
+  void smooth;
+  return {tracks,heights:h,zone,pads,bits,signals,blocks,buildings,props:list,signs,glows,parked,people,spots,ramps,parcels,works:huts,rng};
 }

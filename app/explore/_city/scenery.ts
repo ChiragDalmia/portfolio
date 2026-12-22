@@ -17,7 +17,9 @@ import { common } from "./shading";
 type Field={kind:PropKind;list:Prop[];far:number;tall:number;base:Float32Array;ink:Float32Array;seen:T.InstancedMesh<T.BufferGeometry,T.ShaderMaterial>&{shade?:T.ShaderMaterial};cast:T.InstancedMesh};
 const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),s=new T.Vector3(),view=new T.Frustum(),ball=new T.Sphere(),ink=new T.Color();
 const at=(x:number,y:number,z:number,rx=0,ry=0,rz=0,k=1)=>m.compose(v.set(x,y,z),q.setFromEuler(e.set(rx,ry,rz,"YXZ")),s.set(k,k,k));
-const cm=.01;
+const cm=.01,bulb=["#ff3b2f","#ffb52e","#3fe08a"];
+// 0 red, 1 amber, 2 green. The two streets of a junction take turns.
+export const phase=(time:number,axis:0|1)=>{const t=(time+axis*11)%22;return t<9?2:t<11?1:0};
 
 // Metres to the waterline for every point of the bay, small enough to sample in a shader.
 export function coastMap(){
@@ -29,7 +31,7 @@ export class Scenery {
   light:Light;plan:Plan;group=new T.Group();still:Caster[]=[];moving:Caster[]=[];fields:Field[]=[];small:boolean;
   wheel=new T.Group();cabins:T.InstancedMesh;rings:T.InstancedMesh;parcels:T.InstancedMesh;gulls:T.InstancedMesh;
   boards:{node:T.Group;fall:number;spin:number;down:boolean}[]=[];before:T.Mesh;after:T.Mesh;party:T.Mesh;
-  kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;lampAt:T.Vector4[]=[];paint:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};
+  kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;bulbs:T.InstancedMesh;lampAt:T.Vector4[]=[];paint:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};beat=-1;
   constructor(scene:T.Scene,light:Light,plan:Plan,chunks:Chunk[],small:boolean,fine:boolean){
     this.light=light;this.plan=plan;this.small=small;this.reach.value=small?230:400;
     const paint=this.paint=paintMaterial(light,{RESORT:1},fine),earth=paintMaterial(light,{EARTH:1},fine),cast=this.cast=castMaterial(light);
@@ -49,7 +51,7 @@ export class Scenery {
     this.wheel.position.set(w.x,hub,w.z);this.group.add(this.wheel);
     this.cabins=this.many(this.cabin(),12,["#f0483e","#ffb52e","#2fa6a0","#ff7fa5","#3a6fd0","#f4efe2"]);
     this.rings=this.many(this.hoop(),9,["#ffb52e"]);this.parcels=this.many(this.parcel(),plan.parcels.length,["#ffffff"]);
-    this.gulls=this.gull();this.group.add(this.gulls);
+    this.bulbs=this.lights();this.gulls=this.gull();this.group.add(this.gulls);
     for(let i=0;i<5;i++)this.boards.push(this.board(plan.spots["board"+i]));
     this.banner=this.ribbon();this.kite.add(this.banner);this.group.add(this.kite);
     for(const p of plan.props)if(p.kind==="lamp")this.lampAt.push(new T.Vector4(p.x+Math.sin(p.yaw)*2.1,p.y+5.7,p.z+Math.cos(p.yaw)*2.1,1));
@@ -70,7 +72,7 @@ export class Scenery {
       const g=geometry(clutter(kind)),leafy=kind==="palm"||kind==="tree"||kind==="bush",n=list.length+(kind==="pin"?0:0);
       const more={...light,reach:this.reach,eye,wind},def:Record<string,string|number>=leafy?{SWAY:kind==="palm"?".8":".5",RAMP:"60.",CROWN:kind==="palm"?"790.":kind==="tree"?"340.":"40."}:{};
       const seen=new T.InstancedMesh(g,leafy?paintMaterial(more as Light,def,fine):this.paint,n) as Field["seen"],cast=new T.InstancedMesh(g,leafy?castMaterial(more as Light,def):this.cast,n);
-      seen.shade=leafy?castMaterial(more as Light,def):this.cast;seen.frustumCulled=cast.frustumCulled=false;seen.layers.enable(MOVING);cast.layers.set(FAR);
+      seen.shade=leafy?castMaterial(more as Light,def):this.cast;seen.frustumCulled=cast.frustumCulled=false;seen.layers.enable(MOVING);cast.layers.set(FAR);cast.visible=props[kind][1]>1.6;
       const base=new Float32Array(n*16),tint=new Float32Array(n*3),dyed=tinted.has(kind);
       list.forEach((p,i)=>{at(p.x,p.y,p.z,0,p.yaw,0,cm*p.size).toArray(base,i*16);cast.setMatrixAt(i,m);const c=dyed?color(p.tint):color("#ffffff");ink.setRGB(c.r**2.2,c.g**2.2,c.b**2.2).toArray(tint,i*3)});
       if(dyed)seen.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3);
@@ -110,7 +112,7 @@ export class Scenery {
     games.rings.forEach((r,i)=>{const fresh=game.time-r.taken>20;this.rings.setMatrixAt(i,at(r.x,r.y,r.z,0,r.yaw,calm?0:time*.5,fresh?cm:cm*.35));this.rings.setColorAt(i,ink.set(fresh?"#ffb52e":"#4fe3ff").multiplyScalar(fresh?2.1+Math.sin(time*3+i)*.4:.8))});
     this.rings.instanceMatrix.needsUpdate=true;this.rings.instanceColor!.needsUpdate=true;
     this.plan.parcels.forEach((p,i)=>this.parcels.setMatrixAt(i,game.parcels.has(i)?m.makeScale(0,0,0):at(p.x,p.y+1+Math.sin(time*2.2+i)*.16,p.z,0,time*1.4+i,0,cm*1.25)));this.parcels.instanceMatrix.needsUpdate=true;
-    const mission=story.mission?.id??"";
+    this.change(game,time);const mission=story.mission?.id??"";
     this.boards.forEach((b,i)=>{
       const hit=story.boards.has(i)||story.index>2;if(hit&&!b.down){b.down=true;b.spin=story.index>2?0:1.6;b.fall=story.index>2?1.45:0}else if(!hit&&b.down){b.down=false;b.fall=b.spin=0}
       if(b.down&&b.fall<1.45){b.spin+=dt*7;b.fall=Math.min(1.45,b.fall+b.spin*dt)}else if(!b.down&&mission==="signs")b.fall=Math.sin(time*2.4+i)*.02;
@@ -118,6 +120,16 @@ export class Scenery {
     });
     this.before.visible=!story.lit;this.after.visible=story.lit&&Math.sin(time*9)>-.94;
     (this.gulls.material as T.ShaderMaterial).uniforms.flap.value=calm?.2:time;
+  }
+  // Red, amber and green for every signal, on the arm and on the post.
+  lights(){
+    const k=new Mesh();k.disc(0,0,0,.3,.3,"#ffffff",8,90);const mesh=new T.InstancedMesh(geometry(k.build()),this.paint,this.plan.signals.length*6) as T.InstancedMesh&{shade?:T.Material};mesh.shade=this.cast;mesh.frustumCulled=false;
+    this.plan.signals.forEach((p,i)=>{for(let j=0;j<6;j++){const x=j<3?-4.6:-.02,y=(j<3?5.35:3.4)+(1-j%3)*.38;mesh.setMatrixAt(i*6+j,at(p.x+Math.cos(p.yaw)*x+Math.sin(p.yaw)*.34,p.y+y,p.z-Math.sin(p.yaw)*x+Math.cos(p.yaw)*.34,Math.PI/2,p.yaw,0,cm));mesh.setColorAt(i*6+j,ink.setRGB(0,0,0))}});
+    this.group.add(mesh);return mesh;
+  }
+  change(game:Game,time:number){
+    const beat=Math.floor(time*2);if(beat===this.beat)return;this.beat=beat;
+    this.plan.signals.forEach((p,i)=>{const on=phase(time,p.axis),out=game.gone.has(p);for(let j=0;j<6;j++)this.bulbs.setColorAt(i*6+j,ink.set(bulb[j%3]).multiplyScalar(out?0:j%3===on?3.2:.1))});this.bulbs.instanceColor!.needsUpdate=true;
   }
   // Two uprights and a beam over the longest straight in town.
   arches(){

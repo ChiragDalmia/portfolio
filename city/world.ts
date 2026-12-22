@@ -13,7 +13,7 @@ export class World {
   grid=new Map<number,Block[]>();slopes=new Map<number,[Track,number][]>();heights:Float32Array;tracks:Track[];
   constructor(plan:Pick<Plan,"heights"|"blocks">&{tracks?:Track[]}){
     this.heights=plan.heights;this.tracks=plan.tracks??[];
-    for(const t of this.tracks)if(t.way.kind==="hill")for(let i=0;i<t.n-1;i++)for(const a of [-9,0,9])for(const b of [-9,0,9]){
+    for(const t of this.tracks)if(t.way.kind==="hill"||t.way.kind==="track")for(let i=0;i<t.n-1;i++)for(const a of [-9,0,9])for(const b of [-9,0,9]){
       const k=key(t.x[i]+a,t.z[i]+b),list=this.slopes.get(k)??[];if(!list.some(o=>o[0]===t&&o[1]===i))list.push([t,i]);this.slopes.set(k,list);
     }
     for(const b of plan.blocks){
@@ -26,9 +26,10 @@ export class World {
   // A road up a hill is flatter across than the land it is cut into.
   paved(x:number,z:number,top:number){
     for(const [t,i] of this.slopes.get(key(x,z))??[]){
-      const s=Math.sin(t.yaw[i]),c=Math.cos(t.yaw[i]),dx=x-t.x[i],dz=z-t.z[i],go=dx*s+dz*c,step=t.s[i+1]-t.s[i];
-      if(go<-.3||go>step+.3||Math.abs(dx*c-dz*s)>t.way.width/2+.6)continue;
-      top=Math.max(top,t.y[i]+(t.y[i+1]-t.y[i])*Math.max(0,Math.min(1,go/step))+.05);
+      const w=t.way.width/2+.1,ax=Math.cos(t.yaw[i])*w,az=-Math.sin(t.yaw[i])*w,bx=Math.cos(t.yaw[i+1])*w,bz=-Math.sin(t.yaw[i+1])*w,dx=t.x[i+1]-t.x[i],dz=t.z[i+1]-t.z[i],px=x-t.x[i],pz=z-t.z[i];
+      // The same two triangles the road is drawn with, from the left kerb to the far right one.
+      const go=slope(px+ax,pz+az,2*ax,2*az,dx+bx+ax,dz+bz+az)??slope2(px+ax,pz+az,dx+bx+ax,dz+bz+az,dx-bx+ax,dz-bz+az);
+      if(go!==undefined)top=Math.max(top,t.y[i]+(t.y[i+1]-t.y[i])*go+(t.way.kind==="hill"?.06:.02));
     }
     return top;
   }
@@ -76,3 +77,9 @@ export class World {
   water(x:number,z:number){return shore(x,z)<0}
 }
 const none:Block[]=[];
+// How far a point lies up a triangle whose near side, or near corner, is at the bottom of a climb.
+function weights(x:number,z:number,ux:number,uz:number,vx:number,vz:number){
+  const n=ux*vz-uz*vx,u=(x*vz-z*vx)/n,v=(ux*z-uz*x)/n;return u<-.002||v<-.002||u+v>1.002?undefined:[u,v];
+}
+const slope=(x:number,z:number,ux:number,uz:number,vx:number,vz:number)=>weights(x,z,ux,uz,vx,vz)?.[1];
+const slope2=(x:number,z:number,ux:number,uz:number,vx:number,vz:number)=>{const w=weights(x,z,ux,uz,vx,vz);return w&&w[0]+w[1]};

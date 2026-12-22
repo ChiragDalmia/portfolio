@@ -129,6 +129,10 @@ void main(){
     pigment*=instanceColor;
   #endif
   gl_Position=projectionMatrix*viewMatrix*world;
+  #ifdef EARTH
+    // Paint sits on tar and tar on turf at any distance.
+    gl_Position.z-=gl_Position.w*3e-6*(mark<.5||mark>6.5&&mark<7.5?0.:mark<1.5?2.:mark<5.5?1.:mark<6.5?4.:3.);
+  #endif
 }
 `;
 export const depthFragment=`void main(){gl_FragColor=vec4(1.);}`;
@@ -304,21 +308,36 @@ void main(){
     if(n.y>.45&&snow>.01)base=mix(base,vec3(.76,.85,.95),snow*.62*smoothstep(.45,.8,n.y));
   #endif
   #ifdef EARTH
-    // Sand, lawn, tar and paving, from the same grain at four scales.
+    // Skins: 0 wild ground, 1 tar, 2 paving, 3 wave mosaic, 4 checks, 5 concrete, 6 line paint, 7 rock, 8 water.
     float shine=0.;
-    if(face.y>.5){
+    if(mark>6.5&&mark<7.5){
+      vec4 g=texture2D(grain,vec2(spot.x+spot.z,spot.y*2.3)*.009),f=texture2D(grain,vec2(spot.x-spot.z*.7,spot.y*3.)*.05);
+      float y=spot.y*.19+g.r*2.6+g.b*.7,band=fract(y),r=rnd(vec2(floor(y),3.));
+      base=mix(base,mix(vec3(.72,.27,.17),mix(vec3(.93,.62,.36),vec3(.62,.2,.19),step(.72,r)),smoothstep(.2,.55,r)),.8);
+      base*=(.86+.2*smoothstep(0.,.16,band)+.1*smoothstep(1.,.7,band))*(.9+.24*f.g);
+      base=mix(base,vec3(.93,.72,.5),.3*smoothstep(.35,.9,n.y));
+    }else if(face.y>.5){
       vec4 g=texture2D(grain,spot.xz*.021),f=texture2D(grain,spot.zx*.173),h=texture2D(grain,spot.xz*.71);
       float near=1.-smoothstep(16.,85.,dist),close=1.-smoothstep(5.,26.,dist);
-      if(mark>.5){
-        if(mark>1.5){
-          vec2 tile=spot.xz*.5,cell=floor(tile);
-          base*=.94+.12*fract(sin(dot(cell,vec2(12.98,78.23)))*4375.5);
-          vec2 seam=abs(fract(tile-.5)-.5),width=max(fwidth(tile)*.9,vec2(.012)),edge=1.-smoothstep(vec2(0.),width,seam);
-          base*=1.-.22*max(edge.x,edge.y)*near;
-        }else{base*=.86+.3*g.r+(h.g-.5)*.34*close+(f.r-.5)*.16*near;shine=.05;}
-      }else{
-        float lawn=smoothstep(.0,.05,base.g-max(base.r,base.b)*1.04);
-        if(lawn>.5)base*=mix(vec3(.7,.8,.6),vec3(1.2,1.12,.86),smoothstep(.3,.72,g.r+(f.g-.5)*.4))*(1.+(h.g-.5)*.5*near);
+      if(mark>7.5){
+        vec2 w=vec2(sin(time*.9+spot.x*1.7+g.r*9.),cos(time*.8+spot.z*1.9+g.g*9.));
+        float net=abs(sin(spot.x*2.3+w.y*1.1+time*.4)+sin(spot.z*2.7+w.x*1.1-time*.5));
+        base*=.9+.55*smoothstep(.34,.0,net)*near;n=normalize(vec3(w.x*.05,1.,w.y*.05));shine=.62;
+      }else if(mark>5.5){base*=.92+.1*f.r+(h.g-.5)*.12*close;shine=.03;}
+      else if(mark>1.5){
+        float size=mark>4.5?.25:.5;
+        vec2 tile=spot.xz*size,cell=floor(tile),seam=abs(fract(tile-.5)-.5),width=max(fwidth(tile)*.9,vec2(.024*size)),edge=1.-smoothstep(vec2(0.),width,seam);
+        if(mark>4.5)base*=.86+.2*g.g+.1*f.r+(h.g-.5)*.1*close;
+        else if(mark>3.5)base*=mix(1.,.72,mod(cell.x+cell.y,2.))*(.95+.1*f.r);
+        else if(mark>2.5){
+          float k=sin(spot.z*.785)*.55+spot.x*.5,q=fract(k),aa=max(fwidth(k),.01);
+          base=mix(base,vec3(.045,.23,.24),smoothstep(.0,aa,q)*smoothstep(.5+aa,.5,q)*(1.-smoothstep(120.,330.,dist)*.5));
+        }else base*=.93+.13*fract(sin(dot(cell,vec2(12.98,78.23)))*4375.5);
+        if(mark<2.5||mark>4.5)base*=1.-.2*max(edge.x,edge.y)*near;
+      }else if(mark>.5){base*=.88+.26*g.r+(h.g-.5)*.3*close+(f.r-.5)*.14*near;shine=.05;}
+      else{
+        float lawn=smoothstep(.0,.04,base.g-max(base.r,base.b)*1.04);
+        if(lawn>.5)base*=mix(vec3(.74,.8,.78),vec3(1.16,1.08,1.02),smoothstep(.3,.72,g.r+(f.g-.5)*.4))*(1.+(h.g-.5)*.42*near);
         else{
           float damp=1.-smoothstep(.1,.5,spot.y+(g.g-.5)*.3);
           vec2 q=spot.xz*mat2(.94,-.34,.34,.94);

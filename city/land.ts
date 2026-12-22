@@ -92,28 +92,27 @@ export function nearestAlong(t:Track,p:Point){
 const spiral=()=>{
   // The road winds one and a half times round Sugar Hill.
   const out:number[][]=[];
-  for(let i=0;i<=30;i++){
+  for(let i=2;i<=30;i++){
     const t=i/30,a=1.93-t*Math.PI*2.86,r=mix(118,34,t**.92);
-    out.push([hill.x+Math.sin(a)*r,hill.z+Math.cos(a)*r/1.04,mix(9.5,hill.top,t)]);
+    out.push([hill.x+Math.sin(a)*r,hill.z+Math.cos(a)*r/1.04,mix(4.5,hill.top,t)]);
   }
-  return out;
+  return [[-114,-130,street],[-121,-130,1.5],[-131,-128.6,2.9],[-142,-122.6,4.8],[-150,-112,6.4],...out];
 };
-const turns=spiral();
 export const ways:Way[]=[
   {id:"strip",name:"Flamingo Drive",kind:"strip",width:20,walk:5,marks:4,traffic:true,points:[[28,-505],[28,486]]},
-  {id:"loop",name:"The Kink",kind:"loop",width:22,walk:0,marks:4,traffic:true,points:[[28,-505],[12,-538],[-24,-550],[-90,-552],[-200,-552],[-292,-540],[-366,-494],[-402,-420],[-410,-300],[-404,-180],[-410,-60],[-400,60],[-388,120],[-396,230],[-388,350],[-352,440],[-290,496],[-200,522],[-90,532],[-20,532],[14,516],[28,486]]},
+  {id:"loop",name:"The Kink",kind:"loop",width:22,walk:0,marks:4,traffic:true,points:[[28,-484],[28,-505],[12,-538],[-24,-550],[-90,-552],[-200,-552],[-292,-540],[-366,-494],[-402,-420],[-410,-300],[-404,-180],[-410,-60],[-400,60],[-388,120],[-396,230],[-388,350],[-352,440],[-290,496],[-200,522],[-90,532],[-20,532],[14,516],[28,486],[28,462]]},
   {id:"market",name:"Mango Street",kind:"street",width:13,walk:4,marks:2,traffic:true,points:[[-90,-552],[-90,532]]},
   {id:"west-n",name:"Orchard Row",kind:"street",width:12,walk:4,marks:2,traffic:true,points:[[-200,-552],[-200,-300]]},
   {id:"west-s",name:"Copper Lane",kind:"street",width:12,walk:4,marks:2,traffic:true,points:[[-200,120],[-200,522]]},
   {id:"crown",name:"Crown Row",kind:"street",width:14,walk:5,marks:2,traffic:true,points:[[112,120],[112,350]]},
   {id:"z420",name:"Pineapple Way",kind:"street",width:13,walk:4,marks:2,traffic:true,points:[[28,-420],[-402,-420]]},
   {id:"z300",name:"Coral Street",kind:"street",width:13,walk:4,marks:2,traffic:true,points:[[28,-300],[-410,-300]]},
-  {id:"z130",name:"Sugar Hill Road",kind:"street",width:13,walk:4,marks:2,traffic:false,points:[[28,-130],[-90,-130],[-106,-130],[-122,-130,4.8],[-134,-130,4.8],[turns[0][0]+6,turns[0][1]-2,9.5]]},
-  {id:"spiral",name:"Sugar Hill Road",kind:"hill",width:13,walk:0,marks:2,traffic:false,points:turns},
+  {id:"z130",name:"Sugar Hill Road",kind:"street",width:13,walk:4,marks:2,traffic:false,points:[[28,-130],[-114,-130]]},
+  {id:"spiral",name:"Sugar Hill Road",kind:"hill",width:13,walk:0,marks:2,traffic:false,points:spiral()},
   {id:"z30",name:"Causeway Street",kind:"street",width:16,walk:4,marks:2,traffic:true,points:[[28,-30],[-90,-30]]},
   {id:"z30w",name:"Causeway Street",kind:"street",width:14,walk:4,marks:2,traffic:false,points:[[-90,-30],[-134,-30]]},
   {id:"causeway",name:"Lantern Causeway",kind:"bridge",width:16,walk:0,marks:2,traffic:false,points:[[28,-30],[366,-30]]},
-  {id:"pier",name:"Pelican Pier",kind:"bridge",width:18,walk:0,marks:0,traffic:false,points:[[28,-250],[47,-250,1.24],[93,-250,5.3],[270,-250,5.3]]},
+  {id:"pier",name:"Pelican Pier",kind:"bridge",width:18,walk:0,marks:0,traffic:false,points:[[28,-250],[44,-250,1.24],[70,-250,4.1],[90,-250,5.3],[270,-250,5.3]]},
   {id:"z120",name:"Crown Avenue",kind:"street",width:15,walk:5,marks:2,traffic:true,points:[[112,120],[-388,120]]},
   {id:"z230",name:"Ledger Street",kind:"street",width:14,walk:5,marks:2,traffic:true,points:[[112,230],[-396,230]]},
   {id:"z350",name:"Harbour Road",kind:"street",width:14,walk:4,marks:2,traffic:true,points:[[112,350],[-388,350]]},
@@ -128,15 +127,37 @@ export function heights(tracks:Track[]){
   const best=new Float32Array(nx*nz).fill(1e9),bed=new Float32Array(nx*nz);
   for(const t of tracks){
     if(t.way.kind==="bridge")continue;
-    const inner=t.way.width/2+t.way.walk+4,reach=inner+(t.way.kind==="hill"?9:16);
-    for(let k=0;k<t.n;k++){
-      const i0=Math.floor((t.x[k]-reach-west)/cellSize),i1=Math.ceil((t.x[k]+reach-west)/cellSize),j0=Math.floor((t.z[k]-reach-north)/cellSize),j1=Math.ceil((t.z[k]+reach-north)/cellSize);
+    const inner=t.way.width/2+t.way.walk+4,reach=inner+(t.way.kind==="hill"?12:16),flat=t.y.every(y=>y===t.y[0]);
+    for(let k=0;k<t.n-1;k++){
+      const ax=t.x[k],az=t.z[k],dx=t.x[k+1]-ax,dz=t.z[k+1]-az,l=dx*dx+dz*dz||1;
+      const i0=Math.floor((Math.min(ax,ax+dx)-reach-west)/cellSize),i1=Math.ceil((Math.max(ax,ax+dx)+reach-west)/cellSize),j0=Math.floor((Math.min(az,az+dz)-reach-north)/cellSize),j1=Math.ceil((Math.max(az,az+dz)+reach-north)/cellSize);
       for(let j=Math.max(0,j0);j<=Math.min(nz-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(nx-1,i1);i++){
-        const d=Math.max(0,Math.hypot(west+i*cellSize-t.x[k],north+j*cellSize-t.z[k])-inner)/(reach-inner),n=j*nx+i;
-        if(d<best[n]){best[n]=d;bed[n]=t.y[k]}
+        const x=west+i*cellSize-ax,z=north+j*cellSize-az,g=clamp((x*dx+z*dz)/l),d=(Math.hypot(x-dx*g,z-dz*g)-inner)/(reach-inner),n=j*nx+i;
+        // The closest road wins, so a climb is level across and never lags behind itself.
+        if(d<best[n]){best[n]=d;bed[n]=flat?t.y[0]:mix(t.y[k],t.y[k+1],g)-.05}
       }
     }
   }
-  for(let n=0;n<h.length;n++)if(best[n]<1&&h[n]>-.4)h[n]=mix(bed[n],h[n],smooth(best[n]));
+  for(let n=0;n<h.length;n++)if(best[n]<1&&h[n]>-.4)h[n]=mix(bed[n],h[n],smooth(Math.max(0,best[n])));
   return h;
+}
+
+// Where two straight streets meet. An arm points away from the middle; cars come in along its positive side.
+export type Arm={yaw:number;half:number;gap:number;walk:number;t:Track};
+export type Junction=Point&{hv:number;hh:number;wv:number;wh:number;arms:Arm[]};
+export const straight=(t:Track)=>(t.way.kind==="street"||t.way.kind==="strip")&&t.y.every(y=>Math.abs(y-street)<.01);
+export function junctions(tracks:Track[]):Junction[]{
+  const list=tracks.filter(straight),out:Junction[]=[];
+  for(const v of list)for(const h of list){
+    if(Math.abs(v.x[0]-v.x[v.n-1])>1||Math.abs(h.z[0]-h.z[h.n-1])>1)continue;
+    const x=v.x[0],z=h.z[0],z0=Math.min(v.z[0],v.z[v.n-1]),z1=Math.max(v.z[0],v.z[v.n-1]),x0=Math.min(h.x[0],h.x[h.n-1]),x1=Math.max(h.x[0],h.x[h.n-1]);
+    if(x<x0-1||x>x1+1||z<z0-1||z>z1+1)continue;
+    let j=out.find(o=>o.x===x&&o.z===z);if(!j)out.push(j={x,z,hv:v.way.width/2,hh:h.way.width/2,wv:v.way.walk,wh:h.way.walk,arms:[]});
+    const arm=(t:Track,o:Track,yaw:number)=>{if(!j.arms.some(a=>a.yaw===yaw))j.arms.push({yaw,half:t.way.width/2,gap:o.way.width/2,walk:t.way.walk,t})};
+    if(z1>z+20)arm(v,h,0);if(x1>x+20)arm(h,v,Math.PI/2);if(z0<z-20)arm(v,h,Math.PI);if(x0<x-20)arm(h,v,-Math.PI/2);
+  }
+  // The pier opens straight off the strip, wider than any street.
+  const strip=tracks.find(t=>t.way.kind==="strip"),pier=tracks.find(t=>t.way.id==="pier");
+  if(strip&&pier)out.push({x:pier.x[0],z:pier.z[0],hv:strip.way.width/2,hh:12,wv:strip.way.walk,wh:0,arms:[0,Math.PI].map((yaw):Arm=>({yaw,half:10,gap:12,walk:5,t:strip})).concat({yaw:Math.PI/2,half:12,gap:10,walk:0,t:pier})});
+  return out;
 }
