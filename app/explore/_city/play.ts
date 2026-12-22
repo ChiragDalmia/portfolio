@@ -2,6 +2,7 @@ import { Game,type Command,type Event } from "../../../city/game";
 import { Games } from "../../../city/games";
 import { plan } from "../../../city/plan";
 import { fresh,type Save,type Settings } from "../../../city/save";
+import { speed } from "../../../city/ride";
 import { shape } from "../../../city/shape";
 import { clamp,wrap,type Point } from "../../../city/spatial";
 import { Story } from "../../../city/story";
@@ -107,7 +108,7 @@ export class Play {
     const say=(id:string,keys:string,pad:string,touch:string)=>{if(this.tips.has(id))return;this.tips.add(id);this.scene.talk.say(u==="pad"?pad:u==="touch"?touch:keys,"#9dffb0",g.hero,this.scene.time,2.6,{who:g.hero,big:1})};
     const name=(k:string)=>(this.settings.keys[k]??"").replace(/^Key|^Digit/,"").replace(/(Left|Right)$/,"").replace("Control","Ctrl");
     if(c&&this.rode>2.6)say("boost","Hold "+name("run")+"! Floor it!","Squeeze that bumper! Floor it!","Push further! Floor it!");
-    if(!this.story.mission||this.story.index>0)if(this.roamed>40)say("map","Map's in my bag. "+name("map")+".","Map's in my bag. Press Y.","Map's in my bag. Tap it.");
+    if(!this.story.mission||this.story.index>0)if(this.roamed>40&&(!c||speed(c)<4))say("map","Map's in my bag. "+name("map")+".","Map's in my bag. Press Y.","Map's in my bag. Tap it.");
   }
   // Linger in a doorway and the project behind it opens.
   huts(){

@@ -39,7 +39,7 @@ test("the map rises with one key, one click sets the way and stamps change setti
 test("a hut opens its project, and coming back lands at its door",async({page,city})=>{
   void city;await enter(page);const w=await hut(page,2);await put(page,w.x+9,w.z);await run(page,.2);await put(page,w.x+.5,w.z);await run(page,1.4);
   await expect(page).toHaveURL(new RegExp("#"+w.id+"$"));await expect(page.locator("#"+w.id)).toBeInViewport();
-  await page.goto("/explore?qa#place/"+w.id);await page.reload();await page.waitForFunction(()=>(window as never as {port510?:{ready:boolean}}).port510?.ready,null,{timeout:45000});
+  await page.goto("about:blank");await enter(page,"/explore?qa#place/"+w.id);
   const h=(await peek(page)).hero;expect(Math.hypot(h.x-w.x,h.z-w.z)).toBeLessThan(9);
 });
 test("progress and settings survive a reload",async({page,city})=>{
