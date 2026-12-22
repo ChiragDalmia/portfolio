@@ -38,13 +38,15 @@ export class World {
   // The highest thing to stand on that a step can reach.
   floor(x:number,z:number,y:number,step=.6){
     let top=this.land(x,z);if(this.slopes.has(key(x,z)))top=this.paved(x,z,top);
+    let wade=0;
     for(const b of this.near(x,z)){
       if(b.kind==="rail")continue;
       const dx=x-b.x,dz=z-b.z,s=Math.sin(b.yaw),c=Math.cos(b.yaw);
       if(Math.abs(dx*c-dz*s)>b.w/2||Math.abs(dx*s+dz*c)>b.d/2)continue;
+      if(b.kind==="pool"){wade=b.top;continue}
       const t=surface(b,x,z);if(t>top&&t<=y+step)top=t;
     }
-    return top;
+    return wade&&Math.abs(top-wade)<.1?top-.4:top;
   }
   // Pushes an upright round body out of the deepest thing it touches.
   hit(x:number,z:number,r:number,y:number,tall:number,step=.6):Hit|undefined{
