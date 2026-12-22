@@ -17,8 +17,8 @@ class Kit{
   fill(v:number){while(this.dye.length<this.count)this.dye.push(v)}
   as(v:number,make:()=>void){this.fill(0);make();this.fill(v)}
   // A face whose corners are painted one by one, for baked shade and reflections.
-  blend(points:XYZ[],colors:Paint[],k:number[]|number=1,glow=0){
-    const {m}=this,i=this.count;points.forEach(([x,y,z],j)=>{m.positions.push(x*1000,y*1000,z*1000);m.colors.push(...shade(colors[j%colors.length],typeof k==="number"?k:k[j]),glow)});
+  blend(points:XYZ[],colors:Paint[],k:number[]|number=1){
+    const {m}=this,i=this.count;points.forEach(([x,y,z],j)=>{m.positions.push(x*1000,y*1000,z*1000);m.colors.push(...shade(colors[j%colors.length],typeof k==="number"?k:k[j]),0)});
     for(let n=1;n<points.length-1;n++)m.indices.push(i,i+n,i+n+1);
   }
   both(make:(s:number)=>void){make(-1);make(1)}

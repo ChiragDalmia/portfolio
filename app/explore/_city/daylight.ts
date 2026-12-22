@@ -59,7 +59,6 @@ export function sunAt(hour:number,out=new T.Vector3(),sea=false){
   const t=(hour-rise)/(set-rise),a=t*Math.PI;
   const high=t>=0&&t<=1?.94*Math.sin(a)**1.25:-.5*Math.min(1,(t<0?-t:t-1)*3.2);
   const flat=Math.cos(high);
-  // Evening light rakes the front of the Quay rather than hiding behind it.
   return out.set((sea?Math.abs(Math.cos(a)):-Math.cos(a))*flat,Math.sin(high),Math.max(sea&&t<.5?.16:.34,Math.sin(a))*flat).normalize();
 }
 const real=new T.Vector3(),moon=new T.Vector3(-.42,.68,.6).normalize();

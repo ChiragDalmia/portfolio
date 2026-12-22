@@ -1,12 +1,12 @@
 import type {Game,Vehicle} from "../../../city/game.ts";
 import {specs} from "../../../city/ride.ts";
 import {clamp} from "../../../city/spatial.ts";
+import {vary} from "./dsp.ts";
 import type {Bank} from "./bank.ts";
 import {Drive} from "./drive.ts";
 import {motors} from "./motors.ts";
 import {Mover,type Stage} from "./stage.ts";
 
-const vary=(by:number)=>1+by*(Math.random()*2-1);
 // Loudness of each engine at your own ears, set so none drowns the tune.
 const weight:Record<string,number>={racer:.55,buggy:.85,bus:.55,launch:.62,jetski:.6,tug:.8,plane:.8,cart:1.4,bmx:1.5};
 // Whatever you are sitting in, and your own body when you are not.

@@ -3,11 +3,11 @@ import {basin,shore} from "../../../city/land.ts";
 import {specs} from "../../../city/ride.ts";
 import type {Story} from "../../../city/story.ts";
 import {clamp} from "../../../city/spatial.ts";
+import {vary} from "./dsp.ts";
 import type {Bank} from "./bank.ts";
 import type {Ear} from "./ear.ts";
 import {Bed,type Stage} from "./stage.ts";
 
-const vary=(by:number)=>1+by*(Math.random()*2-1);
 type Singer={pan:number;level:number;rate:number;gap:number;next:number;cut:number};
 // What is there when nothing is happening: sea, air, people, streets, animals.
 export class Beach {
@@ -41,11 +41,11 @@ export class Beach {
     }
     this.crowd.set(this.people*.95*(1-high),7000,.5);
     if(story.party&&story.party<70&&now>this.cheer){this.cheer=now+2.6+Math.random()*3.4;bank.soon("cheer",b=>stage.play(b,{level:.7*vary(.3),pan:Math.random()-.5,rate:vary(.08),cut:11000,echo:.3}),3,3)}
-    if(Math.abs(d)<16&&y<5||afloat&&!speed)this.lap(ear,d,now);
+    if(Math.abs(d)<16&&y<5||afloat&&!speed)this.lap(d,now);
     this.animals(now,night,clamp(1-(d-20)/130),ground==="grass");
   }
   // Small water, one lick at a time, along the nearest stretch of the edge.
-  lap(ear:Ear,d:number,now:number){
+  lap(d:number,now:number){
     const {bank,stage}=this;bank.ask("lap",4,2.4);
     if(now<this.laps)return;this.laps=now+.7-Math.log(1-Math.random())*1.5;
     stage.play(bank.pick("lap"),{level:.5*vary(.35)/(1+Math.max(0,d)/7),pan:Math.random()*1.5-.75,rate:vary(.13),cut:15000/(1+Math.abs(d)*.08),echo:.08});
@@ -72,5 +72,4 @@ export class Beach {
     if(sea)bank.soon("gull",b=>stage.play(b,{level:.2*far*(.35+.65*coast),pan,rate:vary(.09),cut:2600+far*8000,echo:.6-.3*far}),3,4);
     else for(let i=0,at=0,n=2+Math.floor(Math.random()*4);i<n;i++,at+=.26+Math.random()*.4){const delay=at;bank.soon("chirp",b=>stage.play(b,{level:.1*far*vary(.3),pan,rate:vary(.02),delay,cut:4500+far*12000,echo:.4}),3,4)}
   }
-  stop(){for(const b of [this.surf,this.wash,this.wind,this.leaves,this.city,this.crowd,this.silk])b.stop()}
 }

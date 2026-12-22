@@ -1,7 +1,6 @@
 import {between,bubble,bubbleSize,fade,Filter,noise,settle,TAU,type Rng} from "./dsp.ts";
 
-// One small wave meeting the quay wall: it swells, slaps, breaks into
-// bubbles, then drains back through the stones.
+// One small wave: it swells, slaps, breaks into bubbles, then drains back.
 export function lap(r:Rng,rate:number){
   const seconds=between(r,2.1,2.9),n=Math.round(seconds*rate),out=new Float32Array(n);
   const hit=between(r,.24,.5),force=between(r,.55,1),air=noise(n,r);
@@ -32,7 +31,7 @@ export function lap(r:Rng,rate:number){
   }
   return [fade(out,rate,.02,.35)];
 }
-// The open harbour behind the near waves: many distant laps, none distinct.
+// The open sea behind the near waves: many distant laps, none distinct.
 export function wash(r:Rng,rate:number,seconds:number){
   const n=Math.round(seconds*rate),sides=[new Float32Array(n),new Float32Array(n)];
   const waves=Array.from({length:7},()=>({turns:2+Math.floor(r()*5),phase:r()*TAU,side:between(r,-1,1)}));

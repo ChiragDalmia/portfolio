@@ -76,11 +76,11 @@ export class Mode {
   }
 }
 // The push of two surfaces meeting for `ms`, with a total of one.
-export function press(out:Float32Array,at:number,ms:number,amount:number,rate:number,lean=.38){
+export function press(out:Float32Array,at:number,ms:number,amount:number,rate:number){
   const n=Math.max(3,Math.round(ms*rate/1000)),start=Math.round(at);
   let sum=0;
-  for(let i=0;i<n;i++){const t=(i+.5)/n;sum+=Math.sin(Math.PI*t**(lean<.5?.75:1))**1.5}
-  for(let i=0;i<n&&start+i<out.length;i++){const t=(i+.5)/n;out[start+i]+=amount*Math.sin(Math.PI*t**(lean<.5?.75:1))**1.5/sum}
+  for(let i=0;i<n;i++){const t=(i+.5)/n;sum+=Math.sin(Math.PI*t**.75)**1.5}
+  for(let i=0;i<n&&start+i<out.length;i++){const t=(i+.5)/n;out[start+i]+=amount*Math.sin(Math.PI*t**.75)**1.5/sum}
 }
 // Adds a decaying tone. `bend` is the fractional pitch rise each second and
 // `soft` how many cycles it takes to speak.
@@ -131,5 +131,5 @@ export function settle(data:Float32Array,chain:Filter[]){
   return data;
 }
 export const peak=(d:Float32Array)=>d.reduce((m,v)=>Math.max(m,Math.abs(v)),0);
-export const power=(d:Float32Array)=>Math.sqrt(d.reduce((s,v)=>s+v*v,0)/d.length);
+export const vary=(by:number)=>1+by*(Math.random()*2-1);
 export function level(d:Float32Array,top:number){const k=top/(peak(d)||1);for(let i=0;i<d.length;i++)d[i]*=k;return d}

@@ -41,10 +41,10 @@ export class Stage {
     // Music has voices of its own, so it never takes one from the street.
     this.slots=voices(small?16:30);this.band=voices(small?13:24);
   }
-  adjust(p:Levels,silent:boolean){
+  adjust(p:Levels){
     const now=this.audio.currentTime;
     for(const bus of buses){follow(this.buses[bus].gain,p[bus],now);follow(this.sends[bus].gain,p[bus],now)}
-    follow(this.main.gain,silent?0:p.volume*1.25,now);
+    follow(this.main.gain,p.volume*1.25,now);
   }
   async load(url:string){
     try{await this.audio.audioWorklet.addModule(url);this.ready=this.audio.state!=="closed"}catch{}
@@ -99,16 +99,15 @@ export class Stage {
     this.hall=kind;next.connect(this.duck);follow(next.gain,1,now,.3);
     if(old){follow(old.gain,0,now,.3);setTimeout(()=>{if(this.halls.get(this.hall!)!==old)old.disconnect()},1900)}
   }
-  halt(){for(const s of [...this.slots,...this.band]){try{s.source?.stop()}catch{}s.until=0;s.level=0}}
 }
 // A looping texture. Two copies run at slightly different speeds, so the
 // pair takes many minutes to line up again.
 export class Bed {
-  stage:Stage;bank:Bank;key:string;shape:BiquadFilterNode;out:GainNode;side:StereoPannerNode;loops:AudioBufferSourceNode[]=[];quiet=0;bus:Bus;
-  constructor(stage:Stage,bank:Bank,key:string,bus:Bus="ambience"){
-    this.stage=stage;this.bank=bank;this.key=key;this.bus=bus;
+  stage:Stage;bank:Bank;key:string;shape:BiquadFilterNode;out:GainNode;side:StereoPannerNode;loops:AudioBufferSourceNode[]=[];quiet=0;
+  constructor(stage:Stage,bank:Bank,key:string){
+    this.stage=stage;this.bank=bank;this.key=key;
     this.shape=stage.audio.createBiquadFilter();this.shape.type="lowpass";this.shape.Q.value=.4;this.shape.frequency.value=18000;
-    this.out=stage.audio.createGain();this.out.gain.value=0;this.side=stage.audio.createStereoPanner();this.shape.connect(this.out).connect(this.side).connect(stage.buses[bus]);
+    this.out=stage.audio.createGain();this.out.gain.value=0;this.side=stage.audio.createStereoPanner();this.shape.connect(this.out).connect(this.side).connect(stage.buses.ambience);
   }
   set(level:number,cut=18000,ease=.4,pan=0){
     const a=this.stage.audio,now=a.currentTime;
@@ -129,11 +128,11 @@ export class Bed {
 // passing by bends the pitch the way it does in the street.
 export class Mover {
   wire:DelayNode;shape:BiquadFilterNode;out:GainNode;pan:StereoPannerNode;echo:GainNode;far=0;settled=0;
-  constructor(stage:Stage,bus:Bus="engine"){
+  constructor(stage:Stage){
     const a=stage.audio;
     this.wire=a.createDelay(.5);this.shape=a.createBiquadFilter();this.shape.type="lowpass";this.shape.Q.value=.4;
     this.out=a.createGain();this.out.gain.value=0;this.pan=a.createStereoPanner();this.echo=a.createGain();this.echo.gain.value=.1;
-    this.wire.connect(this.shape).connect(this.out).connect(this.pan).connect(stage.buses[bus]);this.out.connect(this.echo).connect(stage.sends[bus]);
+    this.wire.connect(this.shape).connect(this.out).connect(this.pan).connect(stage.buses.engine);this.out.connect(this.echo).connect(stage.sends.engine);
   }
   move(d:number,pan:number,level:number,cut:number,now:number){
     const lag=Math.min(.45,d/343);

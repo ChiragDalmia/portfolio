@@ -13,7 +13,7 @@ export class Kit {
   constructor(context:AudioContext,render:string,live:string){
     this.stage=new Stage(context,matchMedia("(pointer:coarse)").matches||navigator.hardwareConcurrency<=4);
     this.bank=new Bank(context,render,this.stage.small);
-    this.stage.adjust(levels,false);
+    this.stage.adjust(levels);
     void this.stage.load(live);
     const {signal}=this.ends;
     addEventListener("port510:cue",e=>prop(this.stage,this.bank,(e as CustomEvent<Cue>).detail),{signal});

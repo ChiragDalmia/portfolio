@@ -46,7 +46,7 @@ export class Sound {
   }
   set(levels:{sound:Volume;music:Volume}){
     this.levels={...levels};const s=steps[levels.sound],m=steps[levels.music];
-    this.mix?.stage.adjust({volume:.8,music:m*.42,engine:s*.8,ambience:s*.62,ui:s*.66},false);
+    this.mix?.stage.adjust({volume:.8,music:m*.42,engine:s*.8,ambience:s*.62,ui:s*.66});
   }
   // Plays a set of layers from one place, each a little different every time.
   put({layers,size,range,dip,drop}:Heard,p:{x:number;y:number;z:number},own:boolean){
@@ -88,7 +88,7 @@ export class Sound {
       groove.update(mode,clamp(Math.max(mode==="chase"?.55+.45*heat:0,pace*.85+busy+(c?.turbo?.12:0),race?.75:0,mode==="party"?.85:0,h.state==="chute"?.4:0)),dt,this.levels.music>0);
       if(now<this.slow)return;this.slow=now+.045;
       beach.update(game,story,this.ear,hour,now,this.ground);
-      traffic.update(game,this.ear,now,[...story.chasers,...games.cops].map(v=>v.id));traffic.siren(game,this.ear,now,games.cops);
+      traffic.update(game,this.ear,now,[...story.chasers,...games.cops].map(v=>v.id));traffic.siren(this.ear,now,games.cops);
       this.job(story,now);
       // Music and world sink behind the paper while the map is up.
       follow(stage.tone.frequency,this.map?1100:h.state==="swim"?2600:18000,now,.12);follow(stage.room.frequency,this.map?2400:18000,now,.12);

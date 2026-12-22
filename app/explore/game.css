@@ -13,7 +13,7 @@
   color-scheme: dark;
   letter-spacing: -.01em;
 }
-.game > header, .game-bar {
+.game > header {
   padding: var(--safe-t) var(--edge) 12px;
   display: flex;
   align-items: center;

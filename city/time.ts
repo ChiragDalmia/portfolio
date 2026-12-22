@@ -4,7 +4,6 @@ export const dt=1/60;
 export class Clock {
   previous?:number;
   debt=0;
-  dropped=0;
   clear(){this.previous=undefined;this.debt=0}
   run(now:number,step:()=>void) {
     this.debt+=clamp((now-(this.previous??now))/1000,0,.25);
@@ -15,10 +14,7 @@ export class Clock {
       step();
       ticks++;
     }
-    if(this.debt>=dt) {
-      this.dropped+=Math.floor(this.debt/dt);
-      this.debt%=dt;
-    }
+    this.debt%=dt;
     return this.debt/dt;
   }
 }
@@ -46,12 +42,8 @@ export class Quality {
   wait=1;
   risen=1e9;
   constructor(target:30|60,roof=target){this.fps=target;this.roof=roof}
-  limit(target:30|60,roof=target){
-    // Keep a rate that a phone has already proved it can hold.
-    if(roof!==this.roof||target===roof)this.fps=target;
-    this.roof=roof;
-  }
-  observe(interval:number,cost:number,gpu=0) {
+  limit(target:30|60){this.fps=this.roof=target}
+  observe(interval:number,cost:number) {
     const budget=1000/this.fps;
     this.count++;
     this.elapsed+=clamp(interval,0,120);
@@ -59,8 +51,8 @@ export class Quality {
     const miss=this.debt>budget*.58||interval>budget*1.6;
     // A laptop lowers its graphics clock until light work fills the frame, so
     // a long reading means little unless frames are late as well.
-    this.samples+=+(cost>budget*.86||miss||gpu>budget*1.25);
-    this.cheap+=+(cost<budget*.53&&!miss&&gpu<budget*.97);
+    this.samples+=+(cost>budget*.86||miss);
+    this.cheap+=+(cost<budget*.53&&!miss);
     if(miss)this.debt=0;
     this.late+=+(interval>budget*2.4);this.drag+=Math.min(interval,600);this.spare+=+(cost<8);
     // Far behind: skip the gentle steps so a weak machine recovers in seconds.

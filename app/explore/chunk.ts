@@ -1,7 +1,7 @@
-import { createElement, useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { createElement, useEffect, useState, type ComponentType } from "react";
 
 // Suspense holds each nested reveal back 300 ms, so games that load in ten arrive through state.
-export function chunk<P extends object>(load: () => Promise<{ default: ComponentType<P> }>, wait?: (props: P) => ReactNode) {
+export function chunk<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
   return function Chunk(props: P) {
     const [{ part, error }, set] = useState<{ part?: ComponentType<P>; error?: unknown }>({});
     useEffect(() => {
@@ -10,6 +10,6 @@ export function chunk<P extends object>(load: () => Promise<{ default: Component
       return () => { live = false; };
     }, []);
     if (error) throw error;
-    return part ? createElement(part, props) : wait?.(props);
+    return part ? createElement(part, props) : null;
   };
 }

@@ -1,5 +1,4 @@
-// World X points east, Z south. Yaw zero faces south, positive rotation
-// turns towards east. A frontage pivot is the public approach to the door.
+// X points east, Z south. Yaw zero faces south and grows towards east.
 export type Point = { x: number; z: number };
 export type Pose = Point & { y: number; yaw: number };
 export type Pair = [number, number];

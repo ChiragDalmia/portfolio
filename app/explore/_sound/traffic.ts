@@ -1,5 +1,6 @@
 import type {Game} from "../../../city/game.ts";
 import {clamp} from "../../../city/spatial.ts";
+import {vary} from "./dsp.ts";
 import type {Bank} from "./bank.ts";
 import type {Ear,Placed} from "./ear.ts";
 import {passing} from "./motors.ts";
@@ -8,7 +9,6 @@ import {follow,Mover,type Stage} from "./stage.ts";
 type Other={who:string;model:string;speed:number;q:Placed};
 type Part={gain:GainNode;source:AudioBufferSourceNode;still:boolean};
 type Lane={move:Mover;who:string;parts:Part[];gone:number};
-const vary=(by:number)=>1+by*(Math.random()*2-1);
 const loud:Record<string,number>={bus:1.35,moto:1.2,buggy:1.25,comet:1.15,gold:1.15};
 // The nearest few vehicles that are not yours. Each one keeps its own pair of
 // loops, one rolling and one idling, until it has driven out of earshot.
@@ -40,7 +40,7 @@ export class Traffic {
     for(const lane of this.lanes)if(!lane.who&&near.length)this.fill(lane,near.shift()!,now);
   }
   // Whoever is after you leans on a cheap siren, one at a time.
-  siren(game:Game,ear:Ear,now:number,cops:{x:number;y:number;z:number}[]){
+  siren(ear:Ear,now:number,cops:{x:number;y:number;z:number}[]){
     if(!cops.length||now<this.wail)return;
     const q=cops.map(c=>ear.place(c,20,240)).sort((a,b)=>b.level-a.level)[0];this.wail=now+1.46;
     if(q.level>.03)this.bank.soon("siren",b=>this.stage.play(b,{level:.26*q.level,pan:q.pan,rate:.985+Math.random()*.03,cut:q.cut,echo:.3}),.3,2);
@@ -66,5 +66,4 @@ export class Traffic {
     lane.move.move(o.q.d,o.q.pan,o.q.level*1.9,o.q.cut,now);
   }
   empty(lane:Lane){for(const p of lane.parts){p.source.stop();p.gain.disconnect()}lane.parts=[];lane.who="";lane.gone=0}
-  clear(){for(const l of this.lanes){l.move.out.gain.value=0;this.empty(l)}}
 }

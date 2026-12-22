@@ -45,7 +45,6 @@ export function rawHeight(x:number,z:number){
   }
   return y;
 }
-export type Heights={data:Float32Array};
 const at=(h:Float32Array,i:number,j:number)=>h[j*nx+i];
 // Two triangles per cell, split the same way as the drawn ground.
 export function sample(h:Float32Array,x:number,z:number){
