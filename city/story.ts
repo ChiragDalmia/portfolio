@@ -131,15 +131,17 @@ export class Story {
   }
   // Long enough on foot, and no nearer to any wheels? Moxie always has some.
   mount(dt:number){
-    const g=this.game,h=g.hero,to=this.goal,swim=h.state==="swim";if(h.state==="ride"){this.walk=this.slow=0;this.best=1e9;return}
+    const g=this.game,h=g.hero,to=this.goal,swim=h.state==="swim";if(h.state==="ride"){this.walk=this.slow=this.brought=0;this.best=1e9;return}
     const d=to?Math.hypot(to.x-h.x,to.z-h.z):1e9;if(d<this.best-1.5){this.best=d;this.slow=0}else this.slow+=dt;
     this.walk=swim?Math.min(1.2,this.walk+dt):h.ground&&h.y<60&&h.state==="foot"?this.walk+dt:this.walk;if(g.haul||swim||this.walk<1.8||h.state!=="foot"||!h.ground)return;
     const free=(c:Vehicle)=>!c.driver&&!c.sunk&&!c.price&&specs[c.model].kind!=="boat"&&specs[c.model].kind!=="plane"&&Math.abs(c.y-h.y)<6;
-    if(g.cars.some(c=>free(c)&&g.gap(c,h)<14)?this.walk<4.2||this.slow<1.2||g.time<this.brought:this.walk<4.2&&d<40&&this.slow<.6)return;
+    // A stroller gets his ride later and beside him, and nobody comes for a while after he gets off by choice.
+    const roam=!!g.parted||this.index%5>0&&g.pace>2.5,close=g.cars.some(c=>free(c)&&g.gap(c,h)<14);if(g.time<Math.max(this.brought-(roam||close?0:12),g.quit+20)||roam&&this.slow>1.2&&this.walk<10)return;
+    if(close?this.walk<4.2||this.slow<1.2:this.walk<4.2&&d<40&&this.slow<.6)return;
     const yaw=this.index?to?angle(h,to):h.yaw:angle(ahead(chaseLine,abreast(chaseLine,h,true).s,true),ahead(chaseLine,abreast(chaseLine,h,true).s+12,true)),away=(c:Vehicle)=>free(c)&&c.y<60&&g.flow.hidden(c.x,c.z,150,14);
     const c=[this.go("first"),...g.cars.filter(o=>!o.keep&&specs[o.model].top>45&&specs[o.model].top<80&&!near(o,h,60)).sort((a,b)=>specs[b.model].top-specs[a.model].top)].find(away),m=this.who("moxie");if(!c)return;
-    this.walk=-1;this.brought=g.time+18;const her=m.state!=="drive"&&g.flow.hidden(m.x,m.z,90,14);
-    if(!g.bring(c,yaw,her?m:undefined,her?g.crowd.word(rides):undefined)){g.ready(h,yaw,c.id,1,g.view+Math.PI);g.emit("honk",c,1,c.model)}
+    this.walk=-1;this.brought=g.time+20;const her=m.state!=="drive"&&g.flow.hidden(m.x,m.z,90,14);
+    if(!g.bring(c,yaw,her?m:undefined,her?g.crowd.word(rides):undefined,roam)){g.ready(h,yaw,c.id,1,g.view+Math.PI);g.emit("honk",c,1,c.model)}
   }
   // Slip off the hill road and you are back on it, a little before where you left.
   climb(){
@@ -218,7 +220,7 @@ export const missions:Mission[]=[
   // Chase: Skeet snatches the parcel on the beach.
   {id:"snatch",hour:17.6,pay:250,steps:[
     {goal:s=>s.flag?s.wheels():undefined,begin:(s,g)=>{
-      const k=s.who("skeet"),c=g.car("skeet","moto",98.5,-370,-.1,"#24304a");c.driver="skeet";c.keep=true;c.vz=26;c.goal={x:95,z:-346,v:24};g.hero.safe=3;g.lost="first";k.x=c.x;k.z=c.z;s.say("moxie","Zip! The parcel's here!",.05);
+      const k=s.who("skeet"),c=g.car("skeet","moto",98.5,-370,-.1,"#24304a");c.driver="skeet";c.keep=true;c.vz=26;c.goal={x:95,z:-346,v:24};g.hero.safe=3;g.lost=g.easy="first";k.x=c.x;k.z=c.z;s.say("moxie","Zip! The parcel's here!",.05);
     },tick:(s,g)=>{
       const c=s.go("skeet"),h=g.hero;
       // Nobody else drives across his first seconds.

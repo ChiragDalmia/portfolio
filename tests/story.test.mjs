@@ -48,6 +48,10 @@ function lazy(seed,seconds,see){
     see(g,s,i*dt);g.events.length=0;
   }
 }
+test("get off by choice in the middle of a job and nobody brings you a ride for twenty seconds",()=>{
+  for(const job of [1,2]){const g=new Game(city),s=new Story(g,job),h=g.hero;s.resume();s.begin();const r=g.world.road(28,-60),c=g.vehicle("first");g.put(c,r.x,r.z,r.yaw,r.y);if(h.ride)g.leave(true);g.enter(c);const go=(n,o)=>{for(let i=0;i<n*60;i++){g.step(dt,{...idle,...o});s.update(dt);g.events.length=0}};go(1.2,{});g.step(dt,{...idle,act:true});
+    let view=0,t=0;for(;t<19&&!h.ride&&!g.haul;t+=dt){if(g.pace<1.5&&t>1)view+=.1;go(1/60,{view,y:1})}assert.ok(t>=19,`job ${job}: ${h.ride||"brought"} after ${t.toFixed(1)} s`)}
+});
 test("a player who only holds forward is never long without wheels and wins the first job",()=>{
   let won=0;for(let seed=0;seed<10;seed++){let foot=0,most=0,where="",first=0,wet=0;
     lazy(seed,60,(g,s,t)=>{const h=g.hero;foot=h.ride||s.index?0:foot+dt;if(foot>most){most=foot;where=`${h.x.toFixed()},${h.z.toFixed()} at ${t.toFixed()} s`}if(t<15&&h.state==="swim")wet++;if(!first&&s.index)first=t});

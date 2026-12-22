@@ -18,7 +18,7 @@ export type Loose=Prop&{vx:number;vy:number;vz:number;spin:number;tilt:number;go
 export type Drop=Point&{y:number;vx:number;vy:number;vz:number;value:number;spin:number;born:number;until:number};
 export type Hero={x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;state:"foot"|"ride"|"swim"|"tumble"|"chute";ground:boolean;ride:string;swing:number;roll:number;stun:number;safe:number;air:number;peak:number;combo:number};
 // A ride on its way to you: thrown clear along with you, or brought by somebody.
-export type Haul={c:Vehicle;t:number;x:number;y:number;z:number;yaw:number;side:number;who?:Actor;line?:string;at?:{x:number;y:number;z:number};down:number};
+export type Haul={c:Vehicle;t:number;x:number;y:number;z:number;yaw:number;side:number;who?:Actor;line?:string;at?:{x:number;y:number;z:number};down:number;turn?:number};
 const gravity=26,reach=1.15,settle=.45;
 // What the street furniture is hiding.
 const loot:Partial<Record<Prop["kind"],number>>={meter:20,box:15,stall:40,crate:10,castle:5,barrel:10,bin:5};
@@ -29,7 +29,7 @@ export class Game {
   zip:Actor;heavy:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
   cash=0;parcels=new Set<number>();pinch:number[][]=[];linger=0;sat=0;target="";cool="";offer="";lost="";lead?:Point&{d:number;v?:number};lean=0;view=0;pace=0;
-  traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;leapt=false;keen=0;acted=false;held=false;steer=0;shunt=0;eager=false;rise=0;eject=false;mercy=0;asked=0;won=false;small:boolean;jam=0;jx=0;jz=0;haul?:Haul;aim=0;dry=0;egg=0;
+  traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;leapt=false;keen=0;acted=false;held=false;parted="";quit=-99;easy="";thrown=-99;steer=0;shunt=0;eager=false;rise=0;eject=false;mercy=0;asked=0;won=false;small:boolean;jam=0;jx=0;jz=0;haul?:Haul;aim=0;dry=0;egg=0;
   constructor(plan:Plan,small=false){
     this.plan=plan;this.small=small;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;
@@ -85,9 +85,9 @@ export class Game {
   foot(dt:number,input:Command){
     const h=this.hero,w=this.world,fx=Math.sin(input.view),fz=Math.cos(input.view),x0=h.x,z0=h.z;
     let mx=fx*input.y-fz*input.x,mz=fz*input.y+fx*input.x;const m=Math.hypot(mx,mz);if(m>1){mx/=m;mz/=m}this.aim=m>.3?Math.atan2(mx,mz):input.view;
-    // Head roughly for the ride the job offers and your feet find it.
-    const ride=this.offer&&this.offer!==this.cool&&h.state==="foot"&&m>.3?this.vehicle(this.offer):undefined;
-    if(ride){const dx=ride.x-h.x,dz=ride.z-h.z,d=Math.hypot(dx,dz)||1,k=Math.min(1,m);if(d<13&&Math.abs(ride.y-h.y)<2&&(dx*mx+dz*mz)/(d*k)>(ride.id===this.lost&&d<7?-.5:.7)){mx=dx/d*k;mz=dz/d*k}}
+    // Head roughly for the first bike, or the ride that just threw you, and your feet find it. Any other ride the job offers has to be right in front of you.
+    const ride=this.offer&&this.offer!==this.cool&&this.offer!==this.parted&&h.state==="foot"&&m>.3?this.vehicle(this.offer):undefined;
+    if(ride){const dx=ride.x-h.x,dz=ride.z-h.z,d=Math.hypot(dx,dz)||1,k=Math.min(1,m),first=this.sure(ride.id);if(d<(first?13:6)&&Math.abs(ride.y-h.y)<2&&(dx*mx+dz*mz)/(d*k)>(first?d<7?-.5:.7:.92)){mx=dx/d*k;mz=dz/d*k}}
     const wet=shore(h.x,h.z)<-3&&w.floor(h.x,h.z,h.y+.3)<-.75&&h.y<.2&&h.vy<=0;
     if(h.state==="foot"&&wet){h.state="swim";if(h.vy<-4)this.emit("splash",h,clamp(-h.vy/14));h.vy=0}
     if(h.state==="swim"&&!wet&&w.floor(h.x,h.z,h.y+1.2)>-.85)h.state="foot";
@@ -112,7 +112,7 @@ export class Game {
       const px=h.x,py=h.y,pz=h.z;h.x+=h.vx*dt/n;h.z+=h.vz*dt/n;h.y+=h.vy*dt/n;this.pinch=this.pinch.filter(j=>(j[2]-=dt/n)>0);this.obstruct(h,px,pz,this.pinch);
       // Your head slides round an overhang and stops at a ceiling.
       const head=h.vy>0?w.hit(h.x,h.z,.3,h.y,1.7,.3):undefined;if(head&&!w.hit(h.x,h.z,.3,h.y-h.vy*dt/n,1.7,.3)){const x=h.x+head.nx*(head.depth+.07),z=h.z+head.nz*(head.depth+.07);if(head.depth<.35&&!w.hit(x,z,.3,h.y,1.7,.3)){h.x=x;h.z=z}else{h.y-=h.vy*dt/n;h.vy=0}}
-      h.x=clamp(h.x,west+8,easternmost-8);h.z=clamp(h.z,north+8,southern-8);
+      const ex=clamp(h.x,west+8,easternmost-8),ez=clamp(h.z,north+8,southern-8),rim=ex!==h.x||ez!==h.z;if(ex!==h.x){h.x=ex;h.vx=0}if(ez!==h.z){h.z=ez;h.vz=0}if(rim)this.jam=0;
       for(let k=0,from:{nx:number;nz:number}|undefined;;k++){const c=w.hit(h.x,h.z,.36,h.y,1.7,h.state==="swim"?2.5:h.ground?.62:.25);if(!c)break;
         // Two walls that close in on him are a corner. He stops where he was, or steps back out.
         if(from&&from.nx*c.nx+from.nz*c.nz<-.25&&(w.hit(px,pz,.36,py,1.7,.62)?.depth??0)<=c.depth){
@@ -230,11 +230,11 @@ export class Game {
       if(Math.abs(c.x-h.x)>9||Math.abs(c.z-h.z)>9||Math.abs(c.y-h.y)>2.6||c.sunk||c===this.haul?.c||c.driver&&(c.keep||sure)||speed(c)>(c.id===this.offer?14:6))continue;
       const s=specs[c.model],half=s.spots[s.spots.length-1],u=clamp((h.x-c.x)*Math.sin(c.yaw)+(h.z-c.z)*Math.cos(c.yaw),-half,half),dx=c.x+Math.sin(c.yaw)*u-h.x,dz=c.z+Math.cos(c.yaw)*u-h.z,l=Math.hypot(dx,dz)||1,d=l-s.r,lean=(dx*mx+dz*mz)/l;
       if(c.id===this.cool){if(d>2.2||this.time-c.left>.9&&m>.2&&lean>0)this.cool="";continue}
-      const own=c.id===this.offer,easy=own||h.state==="swim";if(c.price>this.cash){if(d<2&&lean>.3&&m>.2&&this.time>this.asked){this.asked=this.time+1;this.emit("short",c,1,c.id);if(this.time>this.zip.hush)this.crowd.mutter("broke")}continue}
+      const own=c.id===this.offer&&c.id!==this.parted,first=own&&this.sure(c.id),easy=first||h.state==="swim",stuck=this.jam>.6&&(own||c.id===this.lost&&c.id!==this.parted);if(c.price>this.cash){if(d<2&&lean>.3&&m>.2&&this.time>this.asked){this.asked=this.time+1;this.emit("short",c,1,c.id);if(this.time>this.zip.hush)this.crowd.mutter("broke")}continue}
       if(d>(own?1.7:h.state==="swim"?2:c.driver?1.5:reach))continue;
-      if(m>.2?lean/Math.min(1,m)<(easy?.1:c.driver?this.time<(c.hold??0)?.7:.9:.55):c.driver||d>.9||(dx*fx+dz*fz)/l<.86)continue;
+      if(m>.2?lean/Math.min(1,m)<(stuck?-1:easy?.1:c.driver?this.time<(c.hold??0)?.7:.9:.55):c.driver||d>.9||(dx*fx+dz*fz)/l<.86)continue;
       if(c.driver&&(dx*Math.sin(c.yaw)+dz*Math.cos(c.yaw))/l>.8)continue;
-      if(d<near){near=d;best=c;wait=m>.2?own?.1:c.driver?.35:settle:1.2}
+      if(d<near){near=d;best=c;wait=m>.2?first?.1:own?.3:c.driver?.35:settle:1.2}
     }
     if(best&&best.id===this.target)this.linger+=dt;else this.linger=Math.max(0,this.linger-dt*3);
     if(best&&best.id!==this.target){this.target=best.id;this.linger=0}else if(!best&&!this.linger)this.target="";
@@ -247,7 +247,7 @@ export class Game {
       const p=this.spare();if(p){const side=c.yaw+Math.PI/2;Object.assign(p,{x:c.x+Math.sin(side)*1.9,z:c.z+Math.cos(side)*1.9,y:c.y,vx:Math.sin(side)*4,vz:Math.cos(side)*4,vy:3,sore:this.time+75});this.fell(p,1.2);this.react(p,"swipe")}
     }
     if(c.price){this.cash-=c.price;c.price=0;this.emit("coin",c);this.crowd.mutter("bought")}
-    this.sat=this.time;this.lean=0;c.driver="hero";c.track=c.goal=c.way=undefined;c.left=c.daze=c.harm=c.door=0;this.linger=0;this.target=this.offer=this.lost="";if(this.haul?.c===c)this.haul=undefined;
+    this.sat=this.time;this.lean=0;c.driver="hero";c.track=c.goal=c.way=undefined;c.left=c.daze=c.harm=c.door=0;this.linger=0;this.target=this.offer=this.lost=this.parted=this.easy="";if(this.haul?.c===c)this.haul=undefined;
     h.state="ride";h.ride=c.id;h.vx=h.vy=h.vz=0;this.emit("door",c,1,c.model);
     const seen=!taken&&!c.keep&&this.actors.find(a=>a.state==="stroll"&&!a.fixed&&Math.hypot(a.x-c.x,a.z-c.z)<9&&this.time>a.hush);if(seen)this.react(seen,"swipe");
   }
@@ -258,7 +258,7 @@ export class Game {
   leave(force=false){
     const h=this.hero,c=this.riding;if(!c)return;
     const v=speed(c),s=specs[c.model],high=c.y-Math.max(0,this.world.floor(c.x,c.z,c.y)),half=s.spots[s.spots.length-1];
-    h.ride="";c.driver="";c.left=this.time;this.cool=force?"":c.id;this.linger=this.keen=0;
+    h.ride="";c.driver="";c.left=this.time;this.cool=force?"":c.id;if(!force){this.parted=c.id;this.quit=this.time}this.linger=this.keen=0;
     let x=c.x,z=c.z,y=c.y+s.tall,score=0;
     // Step out where there is room, and onto a jetty before the water.
     for(const a of [Math.PI/2,-Math.PI/2,Math.PI,0])for(const far of [.5,1.7]){
@@ -270,7 +270,8 @@ export class Game {
   }
   // The help a driver never notices.
   // Thrown off, the ride goes tumbling on with you and ends up just ahead of where you stand up.
-  toss(c:Vehicle){this.lost=c.id;this.haul={c,t:0,x:c.x,y:c.y,z:c.z,yaw:c.yaw,side:1,down:0};Object.assign(c,{vx:0,vy:0,vz:0,spin:0,turbo:0,stuck:0})}
+  sure(id:string){return id===this.easy||id===this.lost&&this.time<this.thrown+8}
+  toss(c:Vehicle){this.lost=c.id;this.thrown=this.time;this.haul={c,t:0,x:c.x,y:c.y,z:c.z,yaw:c.yaw,side:1,down:0};Object.assign(c,{vx:0,vy:0,vz:0,spin:0,turbo:0,stuck:0})}
   // Open ground a few steps ahead of him, on his side of every wall.
   spot(c:Vehicle,dir:number,yaw:number){
     const h=this.hero,s=specs[c.model],long=s.spots[s.spots.length-1],y0=this.world.floor(h.x,h.z,h.y+.3);
@@ -280,20 +281,20 @@ export class Game {
     }
   }
   // Somebody rides one up from behind you and hops off.
-  bring(c:Vehicle,yaw:number,who?:Actor,line?:string){
+  bring(c:Vehicle,yaw:number,who?:Actor,line?:string,beside=false){
     const h=this.hero,s=specs[c.model],back=this.view+Math.PI;
     for(const r of [36,30,24,18,13])for(let i=0;i<7;i++){
       const a=back+(i%2?-1:1)*Math.ceil(i/2)*.32,x=h.x+Math.sin(a)*r,z=h.z+Math.cos(a)*r,y=this.fits(c,x,z,a+Math.PI,h.y);if(y===undefined)continue;
       let q=0,f=y;for(;q<r-3;q+=1.5){const px=x-Math.sin(a)*q,pz=z-Math.cos(a)*q;f=this.world.floor(px,pz,f,.75);if(shore(px,pz)<1||this.world.hit(px,pz,s.r+.3,f,s.tall,.75))break}if(q<r-3)continue;
-      this.put(c,x,z,a+Math.PI,y);c.driver=who?who.id:"npc";this.haul={c,t:0,x,y,z,yaw,side:i%2?-1:1,who,line,down:0};this.emit("honk",c,1,c.model);return true;
+      this.put(c,x,z,a+Math.PI,y);c.driver=who?who.id:"npc";this.haul={c,t:0,x,y,z,yaw,side:i%2?-1:1,who,line,down:0,turn:beside?.8:0};this.emit("honk",c,1,c.model);return true;
     }
     return false;
   }
   carry(dt:number){
     const f=this.haul,h=this.hero,c=f?.c;if(!f||!c)return;f.t+=dt;
     if(h.state==="chute"||h.state==="ride"||f.t>5){this.haul=undefined;c.driver="";c.ground=false;this.drop(f);return}
-    if(!f.at||this.tick%6===0)f.at=this.spot(c,this.aim,f.yaw)??f.at;
-    const x0=c.x,z0=c.z,at=f.at??{x:h.x,y:h.y,z:h.z};let done=false;
+    if(!f.at||this.tick%6===0)f.at=this.spot(c,this.aim+(f.turn??0)*f.side,f.yaw)??f.at;
+    const x0=c.x,z0=c.z,l=Math.hypot(f.x-h.x,f.z-h.z)||1,at=f.at??{x:h.x+(f.x-h.x)/l*4,y:h.y,z:h.z+(f.z-h.z)/l*4};let done=false;
     if(f.who||c.driver){
       // In a curve past his shoulder, braking hard.
       const u=Math.min(1,f.t/1.5),e=1-(1-u)*(1-u),px=h.x+Math.cos(this.aim)*2.8*f.side,pz=h.z-Math.sin(this.aim)*2.8*f.side,a=(1-e)*(1-e),b=2*e*(1-e),k=e*e;
@@ -308,7 +309,9 @@ export class Game {
       f.down=down?0:f.down+dt;done=f.down>.05&&Math.hypot(at.x-c.x,at.z-c.z)<.3||f.down>.45;
     }
     if(!done){c.vx=c.vz=0;return}
-    this.haul=undefined;if(!f.at){if(f.who)c.driver="";this.ready(h,f.yaw,c.id,1.5,this.aim);this.drop(f);return}
+    // No room beside him? What was brought stops short, on the way it came.
+    this.haul=undefined;if(!f.at&&c.driver){this.put(c,c.x,c.z,c.yaw,c.y);this.drop(f);return}
+    if(!f.at){this.ready(h,f.yaw,c.id,1.5,this.aim);this.drop(f);return}
     const {x,z}=c;this.put(c,at.x,at.z,f.yaw,at.y);if(Math.hypot(x-c.x,z-c.z)<.6)Object.assign(c,{x,z});this.lost=c.id;this.drop(f);
   }
   // Whoever brought it steps off on the far side.

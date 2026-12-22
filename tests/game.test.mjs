@@ -286,6 +286,21 @@ test("every ride, and Zip, survive being thrown at everything",()=>{
   }
   assert.ok(steps>60*60*12,`only ${(steps/3600).toFixed(1)} minutes`);assert.ok(count.stuck<=1&&count.jitter<=1&&count.slow<=count.crash*.1+1,JSON.stringify(count));
 });
+test("get off by choice and the ride leaves you alone until you walk straight into it",()=>{
+  for(const id of ["first","v0"])for(const side of [-6,-4,-2.5,2.5,4,6]){
+    const g=new Game(city),h=g.hero,c=g.vehicle(id),r=g.world.road(28,40);g.cars=[c];g.put(c,r.x,r.z,r.yaw,r.y);c.price=0;g.enter(c);run(g,1.2);g.step(dt,{...idle,act:true});run(g,.6);assert.equal(h.state,"foot");
+    const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);Object.assign(h,{x:c.x+fz*side-fx*9,z:c.z-fx*side-fz*9,vx:0,vz:0});const x=h.x,z=h.z;
+    for(let i=0;i<60*3;i++){g.offer=id;g.step(dt,{...idle,view:c.yaw,y:1});assert.notEqual(h.state,"ride",`${id} took him from ${side} m to the side`)}assert.ok(Math.abs((h.x-x)*fz-(h.z-z)*fx)<.6,`${id} ${side}: his path was bent`);
+    Object.assign(h,{x:c.x+fz*side,z:c.z-fx*side,vx:0,vz:0});let t=0;for(;t<3&&!h.ride;t+=dt){g.offer=id;g.step(dt,toward(g,c))}assert.equal(h.ride,id,"walking into it gets him on");
+  }
+});
+test("walk past the ride a job offers and you keep walking, but head for it and you are on",()=>{
+  for(const off of [25,35,43,60])for(const k of [-1,1]){
+    const g=new Game(city),h=g.hero,c=g.vehicle("first"),r=g.world.road(28,40);g.cars=[c];g.put(c,r.x,r.z,r.yaw,r.y);Object.assign(h,{x:c.x-Math.sin(c.yaw)*12,z:c.z-Math.cos(c.yaw)*12,y:r.y});
+    for(let i=0;i<60*4;i++){g.offer="first";g.step(dt,{...idle,view:c.yaw+k*off/57.3,y:1})}assert.equal(h.ride,"",`${off*k} degrees`);
+    Object.assign(h,{x:c.x-Math.sin(c.yaw)*12,z:c.z-Math.cos(c.yaw)*12});let t=0;for(;t<4&&!h.ride;t+=dt){g.offer="first";g.step(dt,{...idle,view:c.yaw+k*.1,y:1})}assert.equal(h.ride,"first");
+  }
+});
 test("hammering the button to get in does not throw you back out, and a later press still does",()=>{
   const g=new Game(city),c=g.vehicle("first");c.price=0;Object.assign(g.hero,{x:c.x+1.6,y:c.y,z:c.z});g.enter(c);run(g,.6,(_,t)=>({...idle,act:Math.floor(t*8)%2===0}));assert.equal(g.hero.ride,c.id);
   run(g,.6);run(g,.1,{act:true});assert.notEqual(g.hero.ride,c.id);
