@@ -22,7 +22,7 @@ type Mix={stage:Stage;bank:Bank;beach:Beach;traffic:Traffic;rider:Rider;groove:G
 // The whole city by ear. Without a sound card or a worklet it says nothing.
 export class Sound {
   small:boolean;audio?:AudioContext;mix?:Mix;levels:{sound:Volume;music:Volume}={sound:2,music:2};ear=new Ear();
-  hour=17.6;ground="sand";look=0;at={x:1e9,z:0};slow=0;paused=false;gone=false;index=-1;step=0;greet=0;map=false;lull=0;foot=1;full=0;last=0;
+  ground="sand";look=0;at={x:1e9,z:0};slow=0;paused=false;gone=false;index=-1;step=0;greet=0;map=false;lull=0;foot=1;full=0;last=0;
   constructor(small:boolean){this.small=small}
   start(){
     if(this.gone)return;
@@ -74,31 +74,26 @@ export class Sound {
       if(heard.sting){mix.groove.sting(heard.sting,!this.levels.music);if(heard.sting==="win")this.greet=mix.stage.audio.currentTime+4.2}
     }catch{}
   }
-  update(game:Game,story:Story,games:Games,eye:{x:number;y:number;z:number;yaw:number},dt:number){
+  update(game:Game,story:Story,games:Games,eye:{x:number;y:number;z:number;yaw:number},hour:number,dt:number){
     const {mix}=this;if(!mix||this.paused||mix.stage.audio.state!=="running")return;
     try{
       const {stage,bank,beach,traffic,rider,groove}=mix,now=stage.audio.currentTime,h=game.hero,c=game.riding,at=c??h;
-      this.ear.set(at,eye);this.time(story,dt);
+      this.ear.set(at,eye);
       const speed=Math.hypot(at.vx,at.vz),moved=Math.hypot(at.x-this.at.x,at.z-this.at.z);
       if(now>this.look&&moved>.8){this.look=now+.1;this.at={x:at.x,z:at.z};this.ground=footing(game,at.x,at.y,at.z)}
       rider.update(game,Math.min(dt,.1),now,this.ground);rider.body(game,now);
       const heat=Math.max(clamp(story.chasers.length/2),clamp((games.heat-2)/3),games.now==="box"?.7:0),chase=story.chasers.length>0||games.cops.length>0;
-      const race=games.now==="flat"||games.now==="buoy",mode:Mode=story.party&&story.party<150?"party":chase||games.now==="box"?"chase":this.hour%24>20.7||this.hour%24<5.2?"night":"day";
+      const race=games.now==="flat"||games.now==="buoy",mode:Mode=story.party&&story.party<150?"party":chase||games.now==="box"?"chase":hour>20.7||hour<5.2?"night":"day";
       const pace=c?clamp(speed/specs[c.model].top):clamp(speed/14)*.3,busy=story.started&&story.index>0?.08:0;
       groove.update(mode,clamp(Math.max(mode==="chase"?.55+.45*heat:0,pace*.85+busy+(c?.turbo?.12:0),race?.75:0,mode==="party"?.85:0,h.state==="chute"?.4:0)),dt,this.levels.music>0);
       if(now<this.slow)return;this.slow=now+.045;
-      beach.update(game,story,this.ear,this.hour%24,now,this.ground);
+      beach.update(game,story,this.ear,hour,now,this.ground);
       traffic.update(game,this.ear,now,[...story.chasers,...games.cops].map(v=>v.id));traffic.siren(game,this.ear,now,games.cops);
       this.job(story,now);
       // Music and world sink behind the paper while the map is up.
       follow(stage.tone.frequency,this.map?1100:h.state==="swim"?2600:18000,now,.12);follow(stage.room.frequency,this.map?2400:18000,now,.12);
       this.room(stage,bank);
     }catch{}
-  }
-  // The same slow clock the sky runs on.
-  time(story:Story,dt:number){
-    const want=story.done?this.hour+dt/70:story.mission?.hour??17.6;
-    if(story.done)this.hour=want>53.9?want-24:want;else this.hour+=clamp(want-this.hour,-1,1)*Math.min(1,dt*.09)+Math.sign(want-this.hour)*Math.min(Math.abs(want-this.hour),dt*.012);
   }
   // A new job counts you in. A new step of it only nods.
   job(story:Story,now:number){

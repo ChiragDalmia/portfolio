@@ -170,7 +170,7 @@ export class Play {
     // A step in quality clears the glass, so it comes before the picture and never after.
     if(this.settings.graphics===0&&this.cost)this.settle(gap,this.cost);
     this.sketch();c.prepare(this.game,this.story,this.games,this.goal,t,this.roamed>1.6);
-    this.sound?.update(this.game,this.story,this.games,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},t);
+    this.sound?.update(this.game,this.story,this.games,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},c.hour%24,t);
     c.draw(this.game,this.story);this.between.restore();c.later();
     const b=c.beat;if(b.strong+b.weak>0){this.rumble(b.strong,b.weak,b.ms);c.beat={shake:0,strong:0,weak:0,ms:0}}
     this.cost=performance.now()-begin;
