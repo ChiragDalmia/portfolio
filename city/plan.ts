@@ -36,6 +36,8 @@ const shops=["Mango Records","Hot Dang Dogs","Wax & Fin","Taco Volcano","Pawn St
 type Work={id:string;title:string};
 
 const slab:Record<string,number>={shop:.32,deco:.4,tower:.4,mansion:.45};
+// The smallest box round a road.
+export const box=(t:Track)=>{let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(let i=0;i<t.n;i++){a=Math.min(a,t.x[i]);b=Math.max(b,t.x[i]);c=Math.min(c,t.z[i]);d=Math.max(d,t.z[i])}return [a,b,c,d]};
 export function plan(works:Work[]=[]):Plan{
   const rng=random(5105),pick=<V,>(l:V[],r=rng())=>l[Math.floor(r*l.length)];
   const tracks=ways.map(w=>track(w)),h=heights(tracks);
@@ -49,9 +51,10 @@ export function plan(works:Work[]=[]):Plan{
   const spot=(id:string,x:number,z:number,yaw:number,y=ground(x,z))=>{spots[id]={x,z,yaw,y}};
   const sign=(text:string,x:number,y:number,z:number,yaw:number,size:number,color:string,glow=1,back?:string,extra:Partial<Sign>={})=>signs.push({text,x,y,z,yaw,h:size,color,glow,back,...extra});
   // Roads by nearest sample, so scenery keeps off the asphalt.
+  const spans=new Map(tracks.map(t=>[t,box(t)])),far=(t:Track,x:number,z:number,w:number,d:number)=>{const b=spans.get(t)!;return x+w<b[0]||x-w>b[1]||z+d<b[2]||z-d>b[3]};
   const clear=(x:number,z:number,r:number)=>tracks.every(t=>{
     if(t.way.kind==="bridge")return Math.abs(z-t.z[0])>8+r||x<40;
-    const near=t.way.width/2+r;
+    const near=t.way.width/2+r;if(far(t,x,z,near,near))return true;
     for(let k=0;k<t.n;k+=2){const dx=t.x[k]-x,dz=t.z[k]-z;if(dx*dx+dz*dz<near*near)return false}
     return true;
   });
@@ -176,7 +179,7 @@ export function plan(works:Work[]=[]):Plan{
   const kept=(x:number,z:number,w:number,d:number)=>reserve.some(([a,b,c,e])=>x+w/2>a&&x-w/2<b&&z+d/2>c&&z-d/2<e);
 
   const offRoad=(x:number,z:number,w:number,d:number)=>tracks.every(t=>{
-    const near=(t.way.width/2+Math.max(t.way.walk-.5,2))**2;
+    const edge=t.way.width/2+Math.max(t.way.walk-.5,2),near=edge**2;if(far(t,x,z,w/2+edge,d/2+edge))return true;
     for(let k=0;k<t.n;k++)if(Math.max(Math.abs(t.x[k]-x)-w/2,0)**2+Math.max(Math.abs(t.z[k]-z)-d/2,0)**2<near)return false;
     return true;
   });
@@ -285,7 +288,7 @@ export function plan(works:Work[]=[]):Plan{
   }
   put("ball",103.2,-331.5,0,{force:true,tint:"#ff5f57"});
   for(let r=0;r<4;r++)for(let k=0;k<=r;k++)put("pin",96+(k-r/2)*2.3,-452-r*2.1,0,{force:true,tint:"#fff7e8"});
-  spot("bowling",96,-420,Math.PI);spot("ring",84,-182,0,street+.5);
+  spot("bowling",96,-420,Math.PI);spot("ring",77,-182,Math.PI/2);
   // One long straight from the red car: under the pier, past the ropes and down the tide line. Only light things stand on it.
   // Nothing stands in the red car's lane, in the ring, or between the first step and the first ramp.
   for(let i=list.length;i--;){const p=list[i];if(p.kind==="board"&&p.z>-345&&p.z<-303&&Math.abs(p.x-92.4-(p.z+358)*.22)<4||(p.x-84)**2+(p.z+182)**2<169||p.z>-342&&p.z<110&&Math.abs(p.x-88-(p.z+336)*.058)<3.4&&props[p.kind][2]>1.1&&props[p.kind][1]<3)list.splice(i,1)}
@@ -345,6 +348,11 @@ export function plan(works:Work[]=[]):Plan{
   extras(tools);
   for(const [k,x,z,w,yaw,y] of late)cast(k,x,z,w,yaw,y);
   for(const [k,x,z] of [["gym",470,-40],["tourist",434,44],["surfer",400,-60],["suit",hill.x+4,hill.z-20],["foodie",80,392],["tourist",104,390],["skater",park.x+14,park.z+33],["skater",park.x-10,park.z+33],["skater",park.x+26,park.z+22]] as [string,number,number][])cast(k,x,z,4);
+  // Every hotel has an entrance tower, and planters that ease a slide along the wall past it.
+  for(const b of buildings)if(b.style==="deco"){
+    const p=offset(b,b.yaw,0,b.d/2+.35);block("wall",p.x,p.z,2.4,.9,b.yaw,b.base-3,b.base+b.h+2.8);
+    for(const s of [-1,1]){const e=planter(b,s),q=offset(b,b.yaw,e.x,e.z);block("wall",q.x,q.z,e.w,.5,b.yaw+e.turn,b.base-3,b.base+1.5)}
+  }
   // Whatever nothing holds up settles on the ground, and whatever ended up inside something solid goes.
   for(let i=list.length;i--;){
     const p=list[i];if(placed.has(p)||p.kind==="buoy")continue;let held=false,lost=false;
@@ -365,6 +373,11 @@ export function plan(works:Work[]=[]):Plan{
   for(let i=blocks.length;i--;){const b=blocks[i];if(b.kind==="wall"&&b.w<.1)blocks.splice(i,1)}
   blocks.push(...footings(blocks,ground));
   return {tracks,heights:h,zone,pads,bits,signals,blocks,buildings,props:list,signs,glows,parked,people,spots,ramps,parcels,works:huts,rng};
+}
+// Where the planter on one side of a hotel's entrance tower stands, from the middle of the hotel.
+export function planter(b:Building,side:number){
+  const from=1.2,to=Math.min(3,b.w/2-.1),w=Math.hypot(to-from,.8),turn=Math.atan2(.8,to-from);
+  return {x:side*((from+to)/2-Math.sin(turn)*.25),z:b.d/2+.4-Math.cos(turn)*.25,w,turn:side*turn};
 }
 // Nobody fits under the low end of a deck, so a wall closes it off until there is headroom for a camera too.
 export function footings(blocks:Block[],ground:(x:number,z:number)=>number){

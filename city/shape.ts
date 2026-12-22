@@ -1,6 +1,6 @@
 import { Mesh,shade,type Geometry,type Paint,type XYZ } from "./mesh.ts";
 import { cellSize,coast,isle,junctions,north,nx,nz,shore,straight,street,west,type Track } from "./land.ts";
-import type { Bit,Block,Building,Plan,PropKind } from "./plan.ts";
+import { planter,type Bit,type Block,type Building,type Plan,type PropKind } from "./plan.ts";
 import { clamp,hash,offset,random } from "./spatial.ts";
 
 const ink="#25344e",steel="#20344c",milk="#fff1ce",cream="#ffd28e",glass="#24506e",aqua="#7fcfe1",lemon="#ffb72f",red="#f0483e",wood="#c07a4a",plank="#d99a62",dark="#3c4058",sand="#f6dda6";
@@ -161,6 +161,7 @@ export function building(m:Mesh,b:Building){
     for(let j=1;j<4;j++)windows(j,5.9,3.4,3.3,1.5,1.6,milk);
     for(const s of [-1,1]){shop(s*(w/4+.7),f+.06,w/2-2.2,s>0?0:3);box(s*(w/4+.7),3.5,f+.8,w/2-1.4,.22,1.8,trim,0,true)}
     plane(0,1.5,f+.82,1.9,2.8,cream,140);box(0,3.3,f+1.4,4,.3,2.4,trim,30,true);
+    for(const s of [-1,1]){const e=planter(b,s);m.box(...at(e.x,.45,e.z),e.w,1,.5,trim,yaw+e.turn);m.box(...at(e.x,1.22,e.z),e.w-.2,.56,.38,"#4f8f5a",yaw+e.turn)}
   }else if(style==="shop"){
     box(0,h/2-1.5,0,w,h+3,d,color);box(0,h+.15,0,w+.3,.34,d+.3,shade(color,.72));box(0,.3,0,w+.14,.6,d+.14,shade(color,.6));
     for(let j=0;j<4;j++)windows(j,5.9,3.3,3.2,1.6,1.8,shade(color,1.18));
@@ -243,14 +244,14 @@ export function building(m:Mesh,b:Building){
 }
 export function platform(m:Mesh,b:Block){
   const {box,at}=local(m,b.x,0,b.z,b.yaw),hw=b.w/2,hd=b.d/2;
-  if(b.kind==="wall"&&b.fill){
+  if(b.kind==="wall"&&b.fill&&b.fill!=="padded"){
     // Brick piers and arches, one bay after another.
     const n=Math.max(1,Math.round(b.d/4)),y=(z:number)=>b.top+b.rise*z/b.d;
-    for(let i=0;i<n;i++){const z0=-hd+i*b.d/n,z1=z0+b.d/n;for(const s of [-1,1]){m.quad(at(s*hw,b.base,z0),at(s*hw,b.base,z1),at(s*hw,y(z1),z1),at(s*hw,y(z0),z0),i%2?b.fill:shade(b.fill,.9),s>0?1:.85)}}
-    for(const s of [-1,1])m.quad(at(-hw,b.base,s*hd),at(hw,b.base,s*hd),at(hw,y(s*hd),s*hd),at(-hw,y(s*hd),s*hd),b.fill,.8);
+    for(let i=0;i<n;i++){const z0=-hd+i*b.d/n,z1=z0+b.d/n;for(const s of [-1,1]){const p=s>0?z1:z0,q=s>0?z0:z1;m.quad(at(s*hw,b.base,p),at(s*hw,b.base,q),at(s*hw,y(q),q),at(s*hw,y(p),p),i%2?b.fill:shade(b.fill,.9),s>0?1:.85)}}
+    for(const s of [-1,1])m.quad(at(-s*hw,b.base,s*hd),at(s*hw,b.base,s*hd),at(s*hw,y(s*hd),s*hd),at(-s*hw,y(s*hd),s*hd),b.fill,.8);
     return;
   }
-  if(b.kind==="wall"||b.kind==="pool")return;
+  if(b.kind==="wall"&&!b.fill||b.kind==="pool")return;
   if(b.kind==="deck"){
     const boards=Math.min(60,Math.round(b.d/1.6)),thick=b.top-b.base>1.6?b.top-b.base:Math.min(.5,b.top-b.base);
     box(0,b.top-thick/2-.03,0,b.w,thick,b.d,shade(wood,.8),0,true);
@@ -259,16 +260,16 @@ export function platform(m:Mesh,b:Block){
     return;
   }
   const lo=b.top-b.rise/2,hi=b.top+b.rise/2;
-  if(b.kind==="rail"&&b.w>.5){
+  if(b.kind==="rail"&&b.w>.5||b.fill==="padded"){
     // A padded wall with a rope of light along the top.
     const n=Math.max(1,Math.round(b.d/3)),y=(t:number,up:number)=>lo+(hi-lo)*t-2.2+up;
     for(let i=0;i<n;i++){
       const t=i/n,k=(i+1)/n,z0=-hd+t*b.d,z1=-hd+k*b.d,c=i%2?milk:"#ff6f61",p=at(0,y(t,1.1),z0);
-      for(const s of [-1,1])m.quad(at(s*hw,y(t,-.5),z0),at(s*hw,y(k,-.5),z1),at(s*hw,y(k,1),z1),at(s*hw,y(t,1),z0),c,s>0?1:.9);
+      for(const s of [-1,1]){const g=s>0?k:t,h=s>0?t:k,p=s>0?z1:z0,q=s>0?z0:z1;m.quad(at(s*hw,y(g,-.5),p),at(s*hw,y(h,-.5),q),at(s*hw,y(h,1),q),at(s*hw,y(g,1),p),c,s>0?1:.9)}
       m.quad(at(-hw,y(t,1),z0),at(-hw,y(k,1),z1),at(hw,y(k,1),z1),at(hw,y(t,1),z0),"#2fa6a0",1.1);m.box(...p,.2,2.2,.2,milk,b.yaw);m.box(p[0],p[1]+1.16,p[2],.34,.3,.34,"#ffe08a",b.yaw,235);
     }
     for(const q of [1.55,2.15])m.rod(at(0,y(0,q),-hd),at(0,y(1,q),hd),.05,q>2?"#ffe08a":milk,4,q>2?160:0);
-    for(const e of [-1,1])m.quad(at(-hw,y(e<0?0:1,-.5),e*hd),at(hw,y(e<0?0:1,-.5),e*hd),at(hw,y(e<0?0:1,1),e*hd),at(-hw,y(e<0?0:1,1),e*hd),"#2fa6a0");
+    for(const e of [-1,1]){const g=e<0?0:1;m.quad(at(-e*hw,y(g,-.5),e*hd),at(e*hw,y(g,-.5),e*hd),at(e*hw,y(g,1),e*hd),at(-e*hw,y(g,1),e*hd),"#2fa6a0")}
     return;
   }
   if(b.kind==="rail"){
@@ -298,8 +299,8 @@ export function platform(m:Mesh,b:Block){
     if(bridge&&i%3===0)m.quad(at(-.1,y0+.05,z0),at(-.1,y1+.05,z1),at(.1,y1+.05,z1),at(.1,y0+.05,z0),"#ffc64a");
   }
   const skin=bridge?"#d5563f":b.w===9&&b.d>60?"#2fa6a0":stunt?"#ffb52e":shade(wood,.9);
-  for(const s of [-1,1])m.quad(at(s*hw,b.hang?lo-1.2:floor,-hd),at(s*hw,b.hang?hi-1.2:floor,hd),at(s*hw,hi+.03,hd),at(s*hw,lo+.03,-hd),skin,s>0?1:.8);
-  const end=hi>lo?hd:-hd;m.quad(at(-hw,b.hang?Math.max(lo,hi)-1.2:floor,end),at(hw,b.hang?Math.max(lo,hi)-1.2:floor,end),at(hw,Math.max(lo,hi)+.03,end),at(-hw,Math.max(lo,hi)+.03,end),skin,.86);
+  for(const s of [-1,1]){const y=(z:number)=>z>0?hi:lo,u=s*hd;m.quad(at(s*hw,b.hang?y(u)-1.2:floor,u),at(s*hw,b.hang?y(-u)-1.2:floor,-u),at(s*hw,y(-u)+.03,-u),at(s*hw,y(u)+.03,u),skin,s>0?1:.8)}
+  const end=hi>lo?hd:-hd;const e=hi>lo?hw:-hw,high=Math.max(lo,hi);m.quad(at(-e,b.hang?high-1.2:floor,end),at(e,b.hang?high-1.2:floor,end),at(e,high+.03,end),at(-e,high+.03,end),skin,.86);
   if(b.hang){m.quad(at(-hw,lo-1.2,-hd),at(-hw,hi-1.2,hd),at(hw,hi-1.2,hd),at(hw,lo-1.2,-hd),skin,.6);if(b.d>70)for(const t of [-.3,.1,.42]){const p=at(0,0,t*b.d),y=b.top+t*b.rise-1.2;m.box(p[0],(y-8)/2,p[2],15,y+8,2,"#c7b299",b.yaw)}}
 }
 // Loose pieces: walls, posts, roofs, paintings and strings of lights.
@@ -309,7 +310,7 @@ export function piece(m:Mesh,b:Bit){
   else if(b.kind==="drum")drum(0,h/2,0,w,h,color,b.sides||12,d,glow);
   else if(b.kind==="ball"){const n=b.sides||10,p=(i:number,j:number):XYZ=>at(Math.sin(j*Math.PI/5)*Math.sin(i*6.2832/n)*w,(1-Math.cos(j*Math.PI/5))*h/2,Math.sin(j*Math.PI/5)*Math.cos(i*6.2832/n)*w);for(let j=0;j<5;j++)for(let i=0;i<n;i++)m.quad(p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),color,.72+j*.09,glow)}
   else if(b.kind==="gable"){for(const s of [-1,1]){m.quad(at(-w/2,0,s*d/2),at(w/2,0,s*d/2),at(w/2,h,0),at(-w/2,h,0),color,s>0?1.04:.84,glow);m.face([at(s*w/2,0,d/2),at(s*w/2,0,-d/2),at(s*w/2,h,0)],shade(color,1.12),.95,glow)}}
-  else if(b.kind==="wedge"){m.quad(at(-w/2,0,-d/2),at(w/2,0,-d/2),at(w/2,h,d/2),at(-w/2,h,d/2),color,1.06,glow);m.quad(at(-w/2,0,d/2),at(w/2,0,d/2),at(w/2,h,d/2),at(-w/2,h,d/2),color,.82,glow);for(const s of [-1,1])m.face([at(s*w/2,0,-d/2),at(s*w/2,0,d/2),at(s*w/2,h,d/2)],color,.8,glow)}
+  else if(b.kind==="wedge"){m.quad(at(w/2,0,-d/2),at(-w/2,0,-d/2),at(-w/2,h,d/2),at(w/2,h,d/2),color,1.06,glow);m.quad(at(-w/2,0,d/2),at(w/2,0,d/2),at(w/2,h,d/2),at(-w/2,h,d/2),color,.82,glow);for(const s of [-1,1])m.face([at(s*w/2,0,-s*-d/2),at(s*w/2,0,s*-d/2),at(s*w/2,h,d/2)],color,.8,glow)}
   else if(b.kind==="pane")plane(0,h/2,0,w,h,color,glow);
   else if(b.kind==="shop")shop(0,0,w,b.sides,0,h);
   else if(b.kind==="rod")m.rod([b.x,b.y,b.z],[b.x+w,b.y+h,b.z+d],b.sides,color,6,glow);

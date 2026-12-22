@@ -61,6 +61,15 @@ test("cars glance off the pier walls and never climb or slip between them",()=>{
     assert.ok(b.x>x+12||b.x<46||Math.abs(b.z+250)>8.4,`${say} got no further than ${b.x.toFixed(1)},${b.z.toFixed(1)}`);
   }
 });
+test("Sugar Hill Road holds a ride at full tilt, and only its openings let go",()=>{
+  const t=made.tracks.find(t=>t.way.kind==="hill"),side=p=>{let best={d:1e9};for(let s=0;s<=t.length;s+=1){const c=along(t,s),d=Math.hypot(p.x-c.x,p.z-c.z);if(d<best.d)best={d,s,u:(p.x-c.x)*Math.cos(c.yaw)-(p.z-c.z)*Math.sin(c.yaw)}}return best};
+  const cuts=[213.5,440,584],open=[105,331,...cuts],from=(model,s,u,turn,v)=>{const c=along(t,s),x=c.x+Math.cos(c.yaw)*u,z=c.z-Math.sin(c.yaw)*u,b=body(model,x,world.floor(x,z,c.y+.6),z,c.yaw+turn);b.vx=Math.sin(b.yaw)*v;b.vz=Math.cos(b.yaw)*v;return b};
+  for(const model of ["moto","bmx","comet","gold","van"])for(const v of [25,40,60])for(const turn of [.1,.35,.7])for(let s=66;s<t.length-30;s+=7){
+    if(open.some(o=>s>o-60&&s<o+22))continue;const b=from(model,s,3,turn,v);
+    for(let i=0;i<40;i++){ride(b,world,{go:1,steer:0,boost:false,hop:i%17===0},dt);if(i%8===7){const p=side(b);assert.ok(p.u<7,`${model} at ${v} m/s from ${s} is ${p.u.toFixed(1)} m out at ${p.s}`)}}
+  }
+  for(const s of cuts)for(const model of ["moto","gold"]){const b=from(model,s,-3,Math.PI/2,16);for(let i=0;i<90;i++)ride(b,world,{go:1,steer:0,boost:false,hop:false},dt);const c=along(t,s);assert.ok((b.x-c.x)*Math.cos(c.yaw)-(b.z-c.z)*Math.sin(c.yaw)>40,`${model} could not take the short cut at ${s}`)}
+});
 test("the first ramp throws you over the pier from any decent run-up",()=>{
   for(const back of [30,45,60,80])for(const off of [-2,0,2])for(const boost of [false,true]){
     const yaw=.1,x=108-Math.sin(yaw)*back+off,z=-297-Math.cos(yaw)*back,b=body("moto",x,world.floor(x,z,5),z,yaw);let hit=0,top=0;
@@ -147,6 +156,11 @@ test("the trail never turns back on a bridge, leaves the sand for no reason or p
   for(const x of [45,70,90,150,220]){ahead(x,-250,made.spots.pierEnd);ahead(x,-250,{x:28,z:0})}
   for(const p of route(made,{x:93,y:world.floor(93,-352,2),z:-352},made.spots.ring))assert.ok(p.x>70,`the beach trail leaves the sand at ${p.x.toFixed()},${p.z.toFixed()}`);
   const s=made.spots.safe,rng=random(5);let n=0;for(let i=0;i<900;i++){const x=343+rng()*18,z=186+rng()*37,y=world.floor(x,z,3.2);if(y<2.4||y>3||world.hit(x,z,.42,y,1.7,.75))continue;n++;assert.ok(route(made,{x,y,z},{x:s.x,y:s.y,z:s.z}).length>1,`straight at the cabin from ${x.toFixed(1)},${z.toFixed(1)}`)}assert.ok(n>200);
+});
+test("the trail swims for a boat instead of walking a kilometre round, and points back aboard from the yacht's side steps",()=>{
+  const long=(from,to)=>{let d=0,at=from;for(const p of route(made,from,to)){d+=Math.hypot(p.x-at.x,p.z-at.z);at=p}return d};
+  for(const x of [160,180,196,230]){const y=world.floor(x,-250,8),d=Math.hypot(303-x,24);assert.ok(long({x,y,z:-250},{x:303,z:-226})<d*1.5,`from the pier at ${x}`)}
+  const s=made.spots.safe,to={x:s.x,y:s.y,z:s.z};for(const x of [345.2,358.8])for(const z of [184,190,196]){const from={x,y:.9,z};assert.ok(long(from,to)<90,`from ${x},${z} the way is ${long(from,to).toFixed()} m`)}
 });
 test("no stretch of road is ever 45 metres from something to do",()=>{
   const things=[...made.parcels,...made.parked,...made.ramps,...made.people.filter(p=>!p.walk),...Object.values(made.spots)],bare=[];

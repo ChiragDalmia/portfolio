@@ -11,7 +11,7 @@ export type Records=Partial<Record<"bowl"|"box"|"air"|"flat"|"buoy"|"sky",number
 // Who holds each record until Zip does.
 export const house:Record<keyof Records,[string,number]>={bowl:["MOXIE",7],box:["NANA",2],air:["FERRO",40],flat:["DUKE",19],buoy:["MOXIE",55],sky:["FERRO",5]};
 export type Ring=Point&{y:number;yaw:number;taken:number};
-const start={x:28,z:-478},finish={x:28,z:462};
+const start={x:28,z:-478},finish={x:28,z:462},canvas={x:84,z:-182};
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),near=(a:Point,b:Point,r:number)=>gap(a,b)<r;
 export class Games {
   game:Game;now="";score=0;time=0;shown="";until=0;best:Records;stood=false;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];pins:Prop[];foe?:Actor;round=0;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;chase=0;lost=0;caught=0;
@@ -28,8 +28,9 @@ export class Games {
   end(){this.now="";this.score=0;this.time=0}
   update(dt:number,busy=false,between=false){
     this.time+=dt;this.depart();
-    // A job has the whole stage once it is under way. On the road to one, only the ring is open.
-    if(busy){if(between&&(!this.now||this.now==="box")){this.box();if(this.now)return}this.halt();return}
+    // A job has the whole stage once it is under way. On the road to one, whatever needs no clock and no police is open.
+    if(busy&&!between||busy&&(this.now==="flat"||this.now==="buoy"||this.cops.length)){this.halt();return}
+    if(busy){this.heat=0;this.air();this.bowl();this.sky();this.box();return}
     this.air();this.bowl();this.flat();this.buoy();this.sky();this.box();this.patrol(dt);
   }
   halt(){
@@ -81,14 +82,14 @@ export class Games {
     }
   }
   box(){
-    const g=this.game,h=g.hero,ring=g.plan.spots.ring,inside=near(h,ring,6)&&h.state!=="ride";
+    const g=this.game,h=g.hero,inside=Math.max(Math.abs(h.x-canvas.x),Math.abs(h.z-canvas.z))<4.4&&h.y>1.55&&h.state!=="ride";
     if(this.now!=="box"){if(this.now||!inside||this.time<2)return;this.now="box";this.round=0;this.score=0}
-    if(!near(h,ring,15)){if(this.foe)g.actors=g.actors.filter(a=>a!==this.foe);this.foe=undefined;this.end();return}
+    if(!near(h,canvas,15)){if(this.foe)g.actors=g.actors.filter(a=>a!==this.foe);this.foe=undefined;this.end();return}
     const f=this.foe;
     if(f&&f.hp>0){if(f.state==="stroll"||f.state==="film"||f.state==="flee"){f.state="fight";f.until=g.time+60}return}
     if(f&&f.state==="down"){if(this.score<this.round){this.score=this.round;this.pay(80*this.round,this.round>=4);this.record("box",this.round);this.show("K.O. "+this.round,2.6);this.time=0}f.until=g.time+2;if(this.time<1.6)return;g.actors=g.actors.filter(a=>a!==f)}
     if(!inside)return;
-    this.round++;const a=g.person("foe"+this.round,["Tiny","Mrs. Gupta","Jab Jones","The Dentist","Big Lou"][(this.round-1)%5],["kid","retiree","surfer","suit","gym"][(this.round-1)%5]==="kid"?"skater":["","retiree","surfer","suit","gym"][(this.round-1)%5],ring.x+2.6,ring.z+2.6,0,0);
+    this.round++;const a=g.person("foe"+this.round,["Tiny","Mrs. Gupta","Jab Jones","The Dentist","Big Lou"][(this.round-1)%5],["kid","retiree","surfer","suit","gym"][(this.round-1)%5]==="kid"?"skater":["","retiree","surfer","suit","gym"][(this.round-1)%5],canvas.x+2.6,canvas.z+2.6,0,0);
     a.floor=undefined;a.hp=1+Math.min(4,this.round);a.state="fight";a.until=g.time+60;a.cash=0;g.actors.push(a);this.foe=a;g.speak(a,["Ding ding, tiny!","I brought my own gloves.","Float like a taco!","This won't hurt. Much.","You're in my light."][(this.round-1)%5]);g.emit("start",a);
   }
   // Enough chaos in public and the beach patrol comes for a word.

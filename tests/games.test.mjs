@@ -4,7 +4,7 @@ import { plan } from "../city/plan.ts";
 import { Game,idle } from "../city/game.ts";
 import { Games } from "../city/games.ts";
 
-const city=plan([]),dt=1/60;
+const city=plan([]),dt=1/60,canvas={x:84,z:-182};
 const make=()=>{const g=new Game(city),p=new Games(g);g.time=5;p.time=9;return {g,p,run(s,f=()=>idle){for(let i=0;i<s*60;i++){g.step(dt,{...idle,...f(i)});p.update(dt);g.events.length=0}}}};
 const seat=(g,id,at)=>{const c=g.vehicle(id);g.enter(c);Object.assign(c,{vx:0,vz:0,vy:0,...at});return c};
 
@@ -28,15 +28,28 @@ test("a jet-ski run ends when you step off, and leaves the buoys standing",()=>{
   g.leave();run(.2);assert.equal(p.now,"");assert.equal(p.buoys.filter(o=>g.gone.has(o)).length,0);
 });
 test("stepping into the ring starts a bout and stepping out ends it",()=>{
-  const {g,p,run}=make();Object.assign(g.hero,{...city.spots.ring,y:1.8});run(.2);assert.equal(p.now,"box");assert.equal(p.foe.state,"fight");
+  const {g,p,run}=make();Object.assign(g.hero,{...canvas,y:1.8});run(.2);assert.equal(p.now,"box");assert.equal(p.foe.state,"fight");
   Object.assign(g.hero,{x:100,z:-150,state:"foot"});run(.2);assert.equal(p.now,"");
 });
 test("the ring has a way in and holds the fight, brings no police and opens between jobs",()=>{
-  const {g,p,run}=make(),{x,z}=city.spots.ring;Object.assign(g.hero,{x:x-9,z,y:1.2,state:"foot"});run(1.6,()=>({y:1,view:Math.PI/2}));assert.ok(Math.hypot(g.hero.x-x,g.hero.z-z)<4,"Zip could not walk in");assert.equal(p.now,"box");
+  const {g,p,run}=make(),{x,z}=canvas;Object.assign(g.hero,{x:x-9,z,y:1.2,state:"foot"});run(1.6,()=>({y:1,view:Math.PI/2}));assert.ok(Math.hypot(g.hero.x-x,g.hero.z-z)<4,"Zip could not walk in");assert.equal(p.now,"box");
   for(const side of [0,Math.PI/2,Math.PI]){Object.assign(g.hero,{x,z,y:1.75,vx:0,vz:0,state:"foot"});run(2,()=>({y:1,view:side}));assert.ok(Math.hypot(g.hero.x-x,g.hero.z-z)<6,"out through the ropes")}
   p.heat=3.9;for(let i=0;i<20;i++){g.emit("punch",g.hero,1);p.update(dt);g.events.length=0}assert.equal(p.cops.length,0);assert.equal(p.heat,0);
   const q=make();Object.assign(q.g.hero,{x,z,y:1.75,state:"foot"});for(let i=0;i<30;i++){q.g.step(dt,idle);q.p.update(dt,true,true);q.g.events.length=0}assert.equal(q.p.now,"box");
   q.p.update(dt,true);assert.equal(q.p.now,"");assert.equal(q.p.foe,undefined);
+});
+test("nobody boxes from the sand, and a hop clears the ropes from every side",()=>{
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8,{g,p,run}=make(),from={x:canvas.x-Math.sin(a)*8.6,z:canvas.z-Math.cos(a)*8.6};if(g.world.hit(from.x,from.z,.4,1.2,1.7))continue;Object.assign(g.hero,{...from,y:1.2,state:"foot"});g.actors=[];
+    for(let k=0;k<3&&!p.now;k+=dt)run(dt,()=>({y:1,view:Math.atan2(canvas.x-g.hero.x,canvas.z-g.hero.z),jump:k%.8>.4}));assert.equal(p.now,"box",`no way in from ${i}`);
+    assert.ok(g.hero.y>1.55&&Math.max(Math.abs(g.hero.x-canvas.x),Math.abs(g.hero.z-canvas.z))<4.4,`a bout from the sand at ${i}`);
+  }
+});
+test("between jobs a throw, a jump and a sky ring pay, and nothing with a clock starts",()=>{
+  const {g,p}=make(),free=(s,f=()=>idle)=>{for(let i=0;i<s*60;i++){g.step(dt,{...idle,...f(i)});p.update(dt,true,true);assert.ok(p.now!=="flat"&&p.now!=="buoy"&&!p.cops.length);g.events.length=0}};
+  seat(g,"comet",{x:96,z:-405,y:1.4,yaw:Math.PI});free(8,i=>({y:i<150?1:0}));assert.ok(p.best.bowl>=3&&g.cash>=60);const cash=g.cash;
+  for(const r of p.rings.slice(0,2)){Object.assign(g.riding,{x:r.x,y:r.y,z:r.z});free(.05)}assert.equal(p.best.sky,2);assert.equal(g.cash,cash+150);
+  p.heat=8;free(.5);assert.equal(p.heat,0);
 });
 test("a ramp pays for airtime and the jump button does not",()=>{
   const {g,p,run}=make();g.cars=g.cars.filter(c=>!c.driver);const b=g.car("hopper","buggy",28,-470,0,"#fff");seat(g,"hopper",{x:28,z:-470,y:1.4,yaw:0});
@@ -51,7 +64,7 @@ test("no side game starts, shows a number or pays while a job is running",()=>{
   const {g,p}=make(),busy=(s,f=()=>idle)=>{for(let i=0;i<s*60;i++){g.step(dt,{...idle,...f(i)});p.update(dt,true);assert.equal(p.now,"");assert.equal(p.text,"");assert.equal(p.cops.length,0);g.events.length=0}};
   seat(g,"gold",{x:28,z:-490,y:1.4,yaw:0});busy(3,()=>({y:1,sprint:true}));Object.assign(g.riding,{x:96,z:-405,y:1.4,vx:0,vz:0,yaw:Math.PI});busy(2.6,()=>({y:1}));
   p.heat=8;busy(.5);for(const r of p.rings){Object.assign(g.riding,{x:r.x,y:r.y,z:r.z});busy(.05)}
-  g.leave();Object.assign(g.hero,{...city.spots.ring,y:1.4,state:"foot"});busy(1);assert.equal(g.cash,0);assert.deepEqual(p.best,{});
+  g.leave();Object.assign(g.hero,{...canvas,y:1.75,state:"foot"});busy(1);assert.equal(g.cash,0);assert.deepEqual(p.best,{});
   p.show("9",9);p.now="flat";p.update(dt,true);assert.equal(p.text+p.now,"");
 });
 test("trouble brings the patrol, and outrunning it pays",()=>{
