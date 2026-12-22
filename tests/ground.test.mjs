@@ -230,3 +230,10 @@ test("every open square can be crossed at speed, and its high parcel caught",()=
     assert.ok(far>=long&&g.riding===c,`${name} stops after ${far.toFixed()} m`);if(parcel)assert.ok(g.parcels.size,`${name} parcel missed`);
   }
 });
+test("every jump at sea throws a boat, and the lane to the yacht is clear",()=>{
+  for(const r of made.ramps.filter(r=>r.y<1&&shore(r.x,r.z)<-6))for(const model of ["launch","jetski"]){
+    const g=new Game(made),c=g.cars.find(c=>c.model===model);g.cars=[c];g.put(c,r.x-Math.sin(r.yaw)*30,r.z-Math.cos(r.yaw)*30,r.yaw,0);c.price=0;g.enter(c);Object.assign(c,{vx:Math.sin(r.yaw)*26,vz:Math.cos(r.yaw)*26});let top=0;
+    for(let i=0;i<150;i++){g.step(dt,{...idle,y:1,view:r.yaw});top=Math.max(top,c.y)}assert.ok(top>3.5,`${model} at ${r.x.toFixed()},${r.z.toFixed()} only rises ${top.toFixed(1)} m`);
+  }
+  const yaw=Math.atan2(170,-269);for(let s=0;s<288;s+=2)for(const u of [-4,0,4]){const x=182+Math.sin(yaw)*s+Math.cos(yaw)*u,z=440+Math.cos(yaw)*s-Math.sin(yaw)*u;assert.ok(!world.hit(x,z,1.4,0,2,.2)&&!made.parked.some(c=>Math.hypot(c.x-x,c.z-z)<7),`${x.toFixed()},${z.toFixed()}`)}
+});

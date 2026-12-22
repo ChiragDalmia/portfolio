@@ -315,7 +315,7 @@ export function piece(m:Mesh,b:Bit){
   const {w,h,d,color,glow}=b,{at,box,plane,shop,drum}=local(m,b.x,b.y,b.z,b.yaw);
   if(b.kind==="box")box(0,h/2,0,w,h,d,color,glow,b.y>1.9);
   else if(b.kind==="drum")drum(0,h/2,0,w,h,color,b.sides||12,d,glow);
-  else if(b.kind==="ball"){const n=b.sides||10,p=(i:number,j:number):XYZ=>at(Math.sin(j*Math.PI/5)*Math.sin(i*6.2832/n)*w,(1-Math.cos(j*Math.PI/5))*h/2,Math.sin(j*Math.PI/5)*Math.cos(i*6.2832/n)*w);for(let j=0;j<5;j++)for(let i=0;i<n;i++)m.quad(p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),color,.72+j*.09,glow)}
+  else if(b.kind==="ball"){const n=b.sides||(w<.6?7:10),p=(i:number,j:number):XYZ=>at(Math.sin(j*Math.PI/5)*Math.sin(i*6.2832/n)*w,(1-Math.cos(j*Math.PI/5))*h/2,Math.sin(j*Math.PI/5)*Math.cos(i*6.2832/n)*w);for(let j=0;j<5;j++)for(let i=0;i<n;i++)m.quad(p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),color,.72+j*.09,glow)}
   else if(b.kind==="gable"){for(const s of [-1,1]){m.quad(at(-w/2,0,s*d/2),at(w/2,0,s*d/2),at(w/2,h,0),at(-w/2,h,0),color,s>0?1.04:.84,glow);m.face([at(s*w/2,0,d/2),at(s*w/2,0,-d/2),at(s*w/2,h,0)],shade(color,1.12),.95,glow)}}
   else if(b.kind==="wedge"){m.quad(at(w/2,0,-d/2),at(-w/2,0,-d/2),at(-w/2,h,d/2),at(w/2,h,d/2),color,1.06,glow);m.quad(at(-w/2,0,d/2),at(w/2,0,d/2),at(w/2,h,d/2),at(-w/2,h,d/2),color,.82,glow);for(const s of [-1,1])m.face([at(s*w/2,0,-s*-d/2),at(s*w/2,0,s*-d/2),at(s*w/2,h,d/2)],color,.8,glow)}
   else if(b.kind==="pane")plane(0,h/2,0,w,h,color,glow);

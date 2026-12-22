@@ -4,7 +4,7 @@ import { along,basin,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,s
 
 // Everything that stands in the city, from one seed. The page and its worker
 // both run this, so nothing about the map has to be downloaded.
-export type Block=Point&{w:number;d:number;yaw:number;base:number;top:number;rise:number;kind:"wall"|"deck"|"ramp"|"rail"|"pool";plain?:boolean;hang?:number;fill?:string};
+export type Block=Point&{w:number;d:number;yaw:number;base:number;top:number;rise:number;kind:"wall"|"deck"|"ramp"|"rail"|"pool";plain?:boolean;hang?:number;fill?:string;wave?:boolean};
 export type Building=Point&{style:string;w:number;d:number;h:number;yaw:number;base:number;color:string;seed:number;name?:string};
 export type Prop=Point&{kind:PropKind;y:number;yaw:number;size:number;tint:string};
 export type Sign=Point&{text:string;y:number;yaw:number;h:number;color:string;back?:string;glow:number;wide?:number;face?:string};
@@ -82,7 +82,7 @@ export function plan(works:Work[]=[]):Plan{
     if(style==="shed")block("ramp",x,z,w,d,yaw+Math.PI,base-3,base+height+.75,1.5).plain=true;
     return b;
   };
-  const kicker=(x:number,z:number,yaw:number,w:number,d:number,rise:number,base=ground(x,z))=>{block("ramp",x,z,w,d,yaw,base-.6,base+rise/2,rise);ramps.push({x,z,yaw,y:base});hold(x,z,Math.max(w,d)*.62)};
+  const kicker=(x:number,z:number,yaw:number,w:number,d:number,rise:number,base=ground(x,z))=>{const b=block("ramp",x,z,w,d,yaw,base-.6,base+rise/2,rise);if(base<0)b.wave=true;ramps.push({x,z,yaw,y:base});hold(x,z,Math.max(w,d)*.62)};
 
   const zone=new Uint8Array(nx*nz),pads:Pad[]=[];
   const soil=(k:number,x0:number,z0:number,x1:number,z1:number)=>{for(let j=Math.ceil((z0-north)/cellSize-.5);j<(z1-north)/cellSize-.5;j++)for(let i=Math.ceil((x0-west)/cellSize-.5);i<(x1-west)/cellSize-.5;i++)zone[j*nx+i]=k};
@@ -152,10 +152,10 @@ export function plan(works:Work[]=[]):Plan{
   ramps.push({x:223,z:-30,yaw:Math.PI/2,y:rise},{x:275,z:-30,yaw:-Math.PI/2,y:rise});spot("bridge",40,-30,Math.PI/2);
   // Marina quays and jetties.
   block("deck",62,427,8,78,0,-3,street+.1);block("deck",112,388,108,8,0,-3,street+.1);block("deck",112,466,108,8,0,-3,street+.1);
-  for(const [i,x] of [86,108,130].entries()){block("deck",x,412,3.6,42,0,-.6,.75);block("ramp",x,390.6,3.4,4,0,-1,.98,-.5);if(i<2)raise("sail",x+9,410+i*6,3.4,11,9,0,pick(paints),undefined,true).base=0}
+  for(const [i,x] of [86,108,130].entries()){block("deck",x,412,3.6,42,0,-.6,.75);block("ramp",x,390.6,3.4,4,0,-1,.98,-.5);if(i<2)raise("sail",x+5.4,410+i*6,3.4,11,9,0,pick(paints),undefined,true).base=0}
   for(const b of blocks.slice(-3))if(b.kind==="wall"){b.base=-1;b.top=1.4}
   // Ramps out at sea, a stunt park up north and the first jump on the beach.
-  for(const [x,z,yaw] of [[196,-150,2.9],[232,36,.3],[210,-372,2.4],[300,-120,1.2],[290,96,3.6]]){block("ramp",x,z,7,13,yaw,-1.4,.9,3.4);ramps.push({x,z,yaw,y:0})}
+  for(const [x,z,yaw] of [[196,-150,2.9],[232,36,.3],[210,-372,2.4],[300,-120,1.2],[290,96,3.6]]){block("ramp",x,z,7,13,yaw,-1.4,.9,3.4).wave=true;ramps.push({x,z,yaw,y:0})}
   kicker(108,-297,-.1,7,11,2.7);hold(96,-96,7.5);
   const park={x:-296,z:-476};
   block("deck",park.x,park.z,26,16,0,0,4.6);block("ramp",park.x,park.z-19,12,22,0,0,2.4,3.5+.9);block("ramp",park.x,park.z+19,12,22,Math.PI,0,2.4,4.4);
@@ -309,8 +309,8 @@ export function plan(works:Work[]=[]):Plan{
   car("moto",96.2,-345.5,.35,"#ffb52e",{id:"first"});car("comet",88,-336,.058,"#f0332e",{id:"comet"});car("buggy",72,-352,.2,"#2fa6a0");
   car("launch",129,-275.6,Math.PI/2,"#ff3f7a",{y:0});car("jetski",135.6,-275.4,1.4,"#ffb52e",{y:0});car("jetski",134,-268.6,1.7,"#4fe3ff",{y:0});
   car("plane",303,-226,.15,"#f0483e",{y:0});car("launch",297,-240,.2,"#f4efe2",{y:0});
-  car("gold",hill.x+13,hill.z+4,.9,"#ffc22e",{id:"gold"});car("launch",119,404,0,"#24304a",{id:"boat",y:0});car("tug",121,436,Math.PI,"#2fa6a0",{y:0});car("jetski",98,440,Math.PI,"#ffb52e",{y:0});
-  car("plane",331,198,-Math.PI/2,"#ffb52e",{id:"wings",y:0});car("launch",341,164,0,"#f4efe2",{y:0});
+  car("gold",hill.x+13,hill.z+4,.9,"#ffc22e",{id:"gold"});car("launch",119,404,0,"#24304a",{id:"boat",y:0});car("tug",125.4,434,Math.PI,"#2fa6a0",{y:0});car("jetski",98,440,Math.PI,"#ffb52e",{y:0});
+  car("plane",330,173,-Math.PI/2,"#ffb52e",{id:"wings",y:0});car("launch",341,164,0,"#f4efe2",{y:0});
   car("plane",478,-104,0,"#9a6be0",{});car("racer",466,-86,0,"#3a6fd0",{price:2500});car("bmx",62,-300,.4);car("bmx",61,-298,.6);car("bmx",-95,-60,.3);car("moto",-250,416,.5,"#24304a");car("cart",120,300,1.2);
   car("bus",-300,356.5+10,-Math.PI/2,"#ff8a3c");car("moto",park.x+8,park.z+34,2,"#ff7fa5");car("bmx",park.x-6,park.z+35,3);car("buggy",96,-120,.2,"#ff8a3c");car("moto",-100,40,.2,"#9a6be0");car("buggy",416,24,2.2,"#f4efe2");
   car("comet",-160,292,Math.PI/2,"#3a6fd0",{y:deckY});car("camper",72,-398,.3,"#33a7a0");

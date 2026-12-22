@@ -591,9 +591,21 @@ export function squares(k:Tools,buildings:Building[]){
     }
     const p=s.at(w/4,long*.45);k.late.push([["kid","retiree","yogi","dancer"][n%4],p.x,p.z,3,yaw]);
   }
-  alleys(k,site,buildings);
+  alleys(k,site,buildings);crossing(site);
 }
 // Gaps between buildings: coins and lights in the tight ones, something to dodge or jump in the rest.
+// The night ride to the yacht: a clear lane 11 m wide, jumps and cargo beside it, and one jump out where fast boats swing wide.
+function crossing(site:Kit){
+  const way=2.578,s=site(182,440,way,0),red="#ff6f61",sun="#ffb52e",milk="#fff1ce",ink="#24304a",pink="#ff9ec0";
+  for(const [x,z] of [[-9.2,62],[9.2,120],[-9.2,180],[-37,128]])s.ramp(x,z,0,7,13,3.4,-.8);
+  for(const [x,z,turn,c] of [[20,58,.6,red],[-72,104,-2.3,sun],[20,168,2.4,"#2fa6a0"],[-66,204,.5,pink]] as const){
+    const p=s.at(x,z),b=site(p.x,p.z,way+turn,0);
+    b.box(0,-.6,-.4,3,1.7,6.4,c);b.bit("wedge",0,-.6,3.7,3,1.7,1.8,c);b.box(0,1.1,-.4,3.2,.12,6.6,milk,{soft:true});b.box(0,1.2,-1.6,2,1.6,2.2,milk);b.box(0,1.9,-1.6,2.06,.5,1.5,"#ffd873",{soft:true,glow:190});b.box(0,2.8,-1.6,2.5,.14,2.7,c,{soft:true});
+    b.rod([0,2.9,-1.6],[0,6.4,-1.6],.1,ink);b.wire([0,6.3,-1.6],[0,1.4,4.2],sun);b.glow(0,4,1,"#ffc987",12);
+  }
+  for(const [x,z] of [[8,88],[-8.4,146],[9,206],[-33,84],[-27,196]])for(let i=0;i<3;i++)s.put(i>1?"barrel":"crate",x+(i%2)*1.5,z+i*1.4,i,{y:-.35});
+  for(let z=34;z<240;z+=24)for(const e of [-1,1]){s.bit("drum",e*14.4,-.2,z,.42,.4,.42,red,{sides:5});s.bit("drum",e*14.4,.2,z,.3,.5,.18,"#ffd873",{glow:220,sides:5})}
+}
 function alleys(k:Tools,site:Kit,list:Building[]){
   const flat=list.filter(b=>b.x<130&&["shop","deco","tower","shed"].includes(b.style)).map(b=>{const t=Math.abs(Math.sin(b.yaw))>.7,w=(t?b.d:b.w)/2,d=(t?b.w:b.d)/2;return [b.x-w,b.x+w,b.z-d,b.z+d,+(b.style==="deco")]});let n=0;
   const piles:PropKind[][]=[["bin","crate","crate"],["barrel","tyres","drum"],["cone","crate","bin"],["crate","box","bin"]];
