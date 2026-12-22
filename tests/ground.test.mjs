@@ -95,15 +95,15 @@ test("the first boat can be reached from the sand without a swim",()=>{
   assert.equal(g.riding,boat,h.state+" at "+h.x.toFixed(1)+","+h.z.toFixed(1));
 });
 test("nobody can walk under a deck or a ramp and stay there",()=>{
-  const g=new Game(made),h=g.hero,w=g.world,bad=[],turns=[0,1,2,3,4,5,6,7].map(i=>i*Math.PI/4),done=new Set();g.cars=[];
-  const push=(x,y,z,view,n)=>{Object.assign(h,{x,y,z,vx:0,vz:0,vy:0,state:"foot",ground:true,stun:0});for(let i=0;i<n;i++){g.tick++;g.foot(dt,{...idle,y:1,view})}return [h.x,h.y,h.z]};
+  const g=new Game(made),h=g.hero,w=g.world,bad=[],turns=[0,1,2,3,4,5,6,7].map(i=>i*Math.PI/4),done=new Set();g.cars=[];g.actors=[];
+  const push=(x,y,z,view,n,room=99)=>{Object.assign(h,{x,y,z,vx:0,vz:0,vy:0,state:"foot",ground:true,stun:0});for(let i=0;i<n&&Math.hypot(h.x-x,h.z-z)<room;i++){g.tick++;g.foot(dt,{...idle,y:1,view})}return [h.x,h.y,h.z]};
   for(const b of made.blocks)if(b.kind==="deck"||b.kind==="ramp"||b.fill){
     const s=Math.abs(Math.sin(b.yaw)),c=Math.abs(Math.cos(b.yaw)),rx=(b.w*c+b.d*s)/2+3,rz=(b.w*s+b.d*c)/2+3;
     for(let x=Math.ceil((b.x-rx)/2)*2;x<b.x+rx;x+=2)for(let z=Math.ceil((b.z-rz)/2)*2;z<b.z+rz;z+=2){
       const y=w.land(x,z);if(y<-.4||done.has(x+","+z)||w.hit(x,z,.36,y,1.7,.62))continue;done.add(x+","+z);
       for(const view of turns){
         const at=push(x,y,z,view,120);let far=0;
-        for(const k of [4,3,5,2,6,1,7,0]){const [ex,,ez]=push(...at,view+turns[k],72);far=Math.max(far,Math.hypot(ex-at[0],ez-at[2]));if(far>=3)break}
+        for(const k of [4,3,5,2,6,1,7,0]){const [ex,,ez]=push(...at,view+turns[k],72,3);far=Math.max(far,Math.hypot(ex-at[0],ez-at[2]));if(far>=3)break}
         if(far<3)bad.push(`from ${x},${z} heading ${view.toFixed(1)}: held at ${at.map(v=>v.toFixed(1))}, ${far.toFixed(1)} m of room (${b.kind} ${b.x.toFixed(0)},${b.z.toFixed(0)})`);
       }
     }
