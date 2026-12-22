@@ -42,7 +42,7 @@ type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;
 const right=new T.Vector3(),toward=new T.Vector3();
 // Rank 2 is the story, 1 is anything the player caused, 0 is small talk.
 export class Talk {
-  last=0;pool:Balloon[]=[];name=face();group=new T.Group();size=1;bold=false;
+  last=0;pool:Balloon[]=[];name=face();group=new T.Group();size=1;low=1;bold=false;
   constructor(scene:T.Scene,light:Light,count=9){
     for(let i=0;i<count;i++){
       const c=sheet(768,112),t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
@@ -75,7 +75,7 @@ export class Talk {
       const ahead=toward.z<1,d=Math.max(1.5,b.at.distanceTo(eye.position));
       if(!b.hold&&(!ahead||d>60)){m.visible=false;continue}
       // Words from someone out of shot wait at the edge of the picture.
-      let nx=toward.x,ny=toward.y;const h=(b.big*(d<9?.075:Math.max(.05,.075-.0006*(d-9)))*this.size*Math.max(1,1.35/Math.max(.55,eye.aspect)*.75))*2,half=b.w*h/eye.aspect/2;
+      let nx=toward.x,ny=toward.y;const h=(b.big*(d<9?.075:Math.max(.05,.075-.0006*(d-9)))*this.size*Math.max(1,this.low,1.35/Math.max(.55,eye.aspect)*.75))*2,half=b.w*h/eye.aspect/2;
       if(b.hold){if(!ahead){nx=-Math.sign(nx)*.9;ny=.25}ny=Math.max(-.55,Math.min(.8,ny))}
       const k=half>.94?.94/half:1;nx=Math.max(-.97+half*k,Math.min(.97-half*k,nx));
       for(const r of rows)if(Math.abs(r[0]-nx)<r[2]+half*k&&Math.abs(r[1]-ny)<(h+r[3])*.31)ny=r[1]+(h+r[3])*.33;

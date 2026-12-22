@@ -54,7 +54,7 @@ export class Scene {
     this.cinema=new Cinema(this.renderer,o.small,light);this.shadows=new Shadows(this.renderer,light,o.small);light.direct.value=this.cinema.capable&&o.level<4?0:1;
     this.scenery=new Scenery(scene,light,game.plan,chunks,o.small,o.fine);this.players=new Players(scene,light,models,game,o.small,o.fine);
     this.guide=new Guide(scene,light);this.air=new Particles(scene,light,o.small?260:620);this.skids=new Skids(scene,light.time);this.talk=new Talk(scene,light,9);
-    this.plate=new Plate(scene,light);this.pack=new Plate(scene,light,"#9dffb0");this.chart=new Chart(scene,light,game.plan,o.stamps,o.works);
+    this.plate=new Plate(scene,light);this.pack=new Plate(scene,light,"#9dffb0");this.chart=new Chart(scene,light,game.plan,o.stamps,o.works,o.small);
     this.canopy=new T.Mesh(geometry(parachute()),this.scenery.paint);this.canopy.scale.setScalar(.01);this.canopy.shade=this.scenery.cast;this.canopy.layers.enable(3);this.canopy.visible=false;scene.add(this.canopy);
     this.lens=new Lens(game);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);this.cash=this.counted=game.cash;
     scene.matrixWorldAutoUpdate=true;
@@ -71,7 +71,7 @@ export class Scene {
     while(left.size&&performance.now()<end){for(const p of left)if(p.isReady()){p.getUniforms();left.delete(p)}if(left.size)await new Promise(done=>setTimeout(done,4))}
     this.version++;this.draw(game,story);
   }
-  size(w:number,h:number,ratio:number){this.w=Math.max(2,Math.round(w*ratio));this.h=Math.max(2,Math.round(h*ratio));this.renderer.setPixelRatio(1);this.renderer.setSize(this.w,this.h,false);if(Math.abs(this.eye.aspect-w/h)>.05)this.lens.still=true;this.eye.aspect=w/h}
+  size(w:number,h:number,ratio:number){this.w=Math.max(2,Math.round(w*ratio));this.h=Math.max(2,Math.round(h*ratio));this.renderer.setPixelRatio(1);this.renderer.setSize(this.w,this.h,false);if(Math.abs(this.eye.aspect-w/h)>.05)this.lens.still=true;this.eye.aspect=w/h;this.talk.low=760/h}
   knock(strong:number,weak:number,ms:number,shake=strong){this.lens.hit(shake);if(strong+weak>this.beat.strong+this.beat.weak)this.beat={shake,strong,weak,ms}}
   comic(list:string[],p:{x:number;y:number;z:number},big=1){if(this.time-this.words<.16)return;this.words=this.time;const i=Math.floor(Math.random()*3);this.talk.say(list[Math.floor(Math.random()*list.length)],inks[i],{x:p.x,y:p.y+1.2,z:p.z},this.time,.75,{big:big*1.15,drift:1.5})}
   // Every event in the simulation has a look.
@@ -167,7 +167,7 @@ export class Scene {
     players.squash+=(1-players.squash)*Math.min(1,dt*13);if(h.vy>3&&h.state==="foot")players.squash=Math.max(players.squash,1.07);
     fwd.set(Math.sin(lens.yaw),0,Math.cos(lens.yaw));
     this.tow(game,this.time);this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
-    players.update(game,story,eye,dt,this.time,this.calm,Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);
+    players.worn=false;players.update(game,story,eye,dt,this.time,this.calm,Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
     this.scenery.update(game,story,games,this.time,dt,this.calm);this.scenery.sift(game,eye,this.spin);this.scenery.lamps(v.set(h.x,h.y,h.z),fwd,day.nightly);
     this.trails(game,dt);this.air.step(dt);this.talk.update(this.time,eye);this.guide.update(game,this.chart.pin??goal,!!this.chart.pin,dt,eye);
@@ -183,7 +183,7 @@ export class Scene {
       this.plate.mesh.matrixAutoUpdate=false;this.plate.mesh.matrix.copy(players.badge);this.plate.mesh.matrixWorldNeedsUpdate=true;
       this.plate.set(text||Math.round(speed(c)*3.6)+" KM/H");
     }
-    this.pack.mesh.visible=h.state!=="tumble";this.pack.mesh.matrixAutoUpdate=false;this.pack.mesh.matrix.copy(players.tag);this.pack.mesh.matrixWorldNeedsUpdate=true;
+    this.pack.mesh.visible=h.state!=="tumble"&&players.worn;this.pack.mesh.matrixAutoUpdate=false;this.pack.mesh.matrix.copy(players.tag);this.pack.mesh.matrixWorldNeedsUpdate=true;
     this.pack.set(!c&&text?text:"$"+this.cash);
     const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.3)-l.speed)*Math.min(1,dt*4);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly);l.shaft.set(.13,.085,.045).multiplyScalar(day.golden*.8+.15);
     return day;

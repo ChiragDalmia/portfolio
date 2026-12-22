@@ -17,7 +17,7 @@ export class Lens {
       const back=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw)<-1.5,flow=Math.atan2(h.vx,h.vz),aim=back?flow:c.yaw+clamp(wrap(flow-c.yaw)*.5,-.5,.5);
       this.yaw=wrap(this.yaw+wrap(aim-this.yaw)*(1-Math.exp(-dt*mix(2.2,5.2,clamp(v/26)))));
       this.pitch+=((kind==="plane"?.13:.115)-this.pitch)*(1-Math.exp(-dt*1.6));
-    }else if(!c&&free&&v>1.5&&h.state!=="tumble"&&!calm)this.yaw=wrap(this.yaw+Math.sin(wrap(h.yaw-this.yaw))*Math.min(1,v/7)*dt*1.15);
+    }else if(!c&&free&&v>1.5&&h.state!=="tumble")this.yaw=wrap(this.yaw+Math.sin(wrap(h.yaw-this.yaw))*Math.min(1,v/7)*dt*(calm?.7:1.15));
     const pace=clamp(v/(s?.top??11)),high=h.state==="chute"?1:0,narrow=clamp((1.25-aspect)/.75);
     const want=kind==="foot"?h.state==="chute"?8.5:mix(4.5,5.5,pace):kind==="bike"?mix(4.9,6,pace):kind==="car"?mix(6.3,7.6,pace)+((s!.spots[2]??1)-1.35)*2.3:kind==="boat"?mix(7.4,9,pace)+(s!.mass>3?4:0):mix(12,14.5,pace);
     this.far+=(want*(1+narrow*.24)-this.far)*(cut?1:1-Math.exp(-dt*3));

@@ -2,13 +2,14 @@ import { Game,type Command,type Event } from "../../../city/game";
 import { Games } from "../../../city/games";
 import { plan } from "../../../city/plan";
 import { fresh,type Save,type Settings } from "../../../city/save";
-import { speed } from "../../../city/ride";
+import { speed,specs } from "../../../city/ride";
 import { shape } from "../../../city/shape";
 import { clamp,wrap,type Point } from "../../../city/spatial";
 import { Story } from "../../../city/story";
 import { Clock,dt,Presentation,Quality } from "../../../city/time";
+import { route } from "../../../city/trail";
 import { models } from "../../../city/transport";
-import type { Stamp } from "./chart";
+import { onto,type Stamp } from "./chart";
 import { Controls } from "./controls";
 import type { SessionProps } from "./entry";
 import type { Scene } from "./scene";
@@ -38,30 +39,36 @@ class Between {
 export class Play {
   props:SessionProps;canvas:HTMLCanvasElement;off=new AbortController();store=new Store();save:Save=fresh();game!:Game;story!:Story;games!:Games;scene!:Scene;controls!:Controls;sound?:Sound;
   clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;ready=false;gone=false;lost=false;leaving=false;
-  door=0;armed=false;saved=0;loud=false;roamed=0;tips=new Set<string>();rode=0;behind=0;spoken="";gaps:number[]=[];chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
+  door=0;armed=false;saved=0;loud=false;roamed=0;tips=new Set<string>();rode=0;rest=0;swum=0;pace=1;world=0;job="";drop=0;behind=0;spoken="";gaps:number[]=[];chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
   constructor(canvas:HTMLCanvasElement,props:SessionProps){this.canvas=canvas;this.props=props}
   get settings():Settings{return this.save.settings}
   get calm(){return !this.settings.motion}
   async boot(){
     const gl=this.canvas.getContext("webgl2",{alpha:false,antialias:false,stencil:false,depth:true,powerPreference:"high-performance"});if(!gl)throw new Error("webgl");this.gl=gl;
     const [fleet,saved,view]=await Promise.all([models(),this.store.open(),import("./scene"),document.fonts?.ready]);if(this.gone)return;
-    this.fleet=fleet;this.save=saved??fresh({motion:matchMedia("(prefers-reduced-motion: reduce)").matches?0:1});
+    this.fleet=fleet;this.save=saved??fresh({motion:matchMedia("(prefers-reduced-motion: reduce)").matches?0:1,contrast:matchMedia("(prefers-contrast: more)").matches});
     const p=plan(this.props.works),g=this.game=new Game(p,this.small),s=this.save;
     g.cash=s.cash;for(const i of s.parcels)g.parcels.add(i);this.story=new Story(g,s.done?6:s.mission);this.games=new Games(g,s.best);
     if(s.mission>0||s.done){this.story.resume();if(s.at&&!this.story.mission)Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,60)})}
     if(this.props.at){const hut=p.works.find(w=>w.id===this.props.at);if(hut)Object.assign(g.hero,{x:hut.x+4.5,z:hut.z,y:g.world.floor(hut.x+4.5,hut.z,9),yaw:Math.PI/2})}
     this.chunks=shape(p);this.build(view.Scene);
     this.controls=new Controls(this.canvas,{
-      settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>!!this.game.riding,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
-      look:(x,y)=>this.scene.lens.look(x,y),map:this.map,aim:(x,y)=>this.aim(()=>this.scene.chart.aim(x,y)),nudge:(x,y)=>this.aim(()=>this.scene.chart.nudge(x,y)),press:this.press,wake:this.wake,self:this.self,
+      settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},fresh:()=>this.roamed<.6,slow:()=>{const c=this.game.riding;return !!c&&speed(c)<6},near:this.near,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
+      look:(x,y)=>this.scene.lens.look(x,y),map:this.map,aim:(x,y)=>this.aim(()=>this.scene.chart.aim(x,y)),nudge:(x,y)=>this.aim(()=>this.scene.chart.nudge(x,y)),turn:n=>this.aim(()=>this.scene.chart.turn(n)),off:()=>this.scene.chart.away,press:this.press,wake:this.wake,self:this.self,
     });
-    this.scene.sand.draw(this.controls.using,this.settings.keys);
-    const o={signal:this.off.signal};
-    addEventListener("resize",this.size,o);addEventListener("pagehide",()=>this.keep(true),o);document.addEventListener("visibilitychange",()=>{this.sound?.pause(document.hidden);this.clock.clear();this.last=0;if(document.hidden)this.keep(true)},o);
-    this.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();this.lost=true;setTimeout(()=>{if(this.lost&&!this.gone)this.props.fail("graphics")},8000)},o);this.canvas.addEventListener("webglcontextrestored",()=>{this.scene.dispose();this.build(view.Scene);void this.scene.warm(this.game,this.story,this.games).then(()=>{this.lost=false})},o);
-    await this.scene.warm(g,this.story,this.games,this.goal);if(this.gone)return;
+    this.sketch();const o={signal:this.off.signal};
+    addEventListener("resize",this.size,o);addEventListener("pagehide",()=>this.keep(true),o);document.addEventListener("visibilitychange",()=>{this.sound?.pause(document.hidden);this.clock.clear();this.last=0;if(document.hidden)this.keep(true);if(this.lost)this.patience()},o);
+    this.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();this.lost=true;this.patience()},o);this.canvas.addEventListener("webglcontextrestored",()=>{
+      clearTimeout(this.drop);const was=this.scene,{hour,cash,counted}=was,{yaw,pitch}=was.lens,{pin}=was.chart,{left,at}=was.sand;was.dispose();this.build(view.Scene);const c=this.scene;Object.assign(c,{hour,cash,counted});Object.assign(c.lens,{yaw,pitch,still:true});c.chart.pin=pin;Object.assign(c.sand,{left,at});this.sketch();
+      void c.warm(g,this.story,this.games,this.goal).then(()=>{if(c===this.scene){this.lost=false;this.last=0;this.clock.clear()}});
+    },o);
+    // The road net is worked out while the shaders compile, never in the middle of a chase.
+    const warm=this.scene.warm(g,this.story,this.games,this.goal);route(p,{x:28,y:1,z:0},{x:-280,y:1,z:240});await warm;if(this.gone)return;
     this.ready=true;this.props.ready();this.canvas.focus({preventScroll:true});this.raf=requestAnimationFrame(this.frame);
   }
+  // A lost picture gets eight seconds of somebody looking before the game gives up.
+  patience(){clearTimeout(this.drop);if(!document.hidden)this.drop=window.setTimeout(()=>{if(this.lost&&!this.gone)this.props.fail("graphics")},8000)}
+  sketch(){const c=this.controls;this.scene.sand.draw(c.using,["up","left","down","right"].map(k=>c.label(k)),this.settings.leftHand)}
   build(Make:typeof Scene){
     const g=this.settings.graphics;this.quality=new Quality(g===1?30:60);this.quality.level=this.rank(g);
     this.scene=new Make(this.canvas,this.gl,this.game,this.fleet!,this.chunks!,{small:this.small,fine:!this.small,calm:this.calm,stamps:{sound:this.settings.sound,music:this.settings.music,captions:this.settings.captions,motion:this.settings.motion,graphics:g,text:this.settings.text},works:this.game.plan.works,level:this.quality.level});
@@ -82,10 +89,16 @@ export class Play {
   };
   get goal():(Point&{y?:number})|undefined{return this.story.goal as (Point&{y?:number})|undefined}
   aim(fn:()=>void){const c=this.scene.chart,was=c.over;fn();if(c.over&&c.over!==was)this.sound?.cue("over")}
-  self=(x:number,y:number)=>{const h=this.game.hero,[a,b]=this.scene.where(h.x,h.y+(this.game.riding?1.1:1.15),h.z);return Math.abs(x-a)*this.scene.eye.aspect<.2&&Math.abs(y-b)<.24};
-  map=(on=!this.scene.chart.open)=>{const c=this.scene.chart;if(on===c.open)return;c.open=on;this.tips.add("map");if(on&&!this.controls.locked){c.over=undefined}this.sound?.cue(on?"open":"close");this.controls.rumble(0,.25,40)};
+  // The bag on Zip's back holds the map. Early taps on Zip are only taps.
+  self=(x:number,y:number)=>{
+    if(this.roamed<6&&!this.story.index)return false;const h=this.game.hero,{clientWidth:w,clientHeight:t}=this.canvas,[a,b]=this.scene.where(h.x,h.y+(this.game.riding?1.1:1.15),h.z);
+    return Math.abs(x-a)*w/2<Math.max(26,t*.038)&&Math.abs(y-b)*t/2<Math.max(32,t*.05);
+  };
+  // Somebody a punch would reach.
+  near=()=>{const g=this.game,h=g.hero;return g.actors.some(a=>{const x=a.x-h.x,z=a.z-h.z,d=Math.hypot(x,z);return d<2.7&&a.state!=="drive"&&Math.abs(a.y-h.y)<1.4&&(d<.8||(x*Math.sin(h.yaw)+z*Math.cos(h.yaw))/d>.2)})};
+  map=(on=!this.scene.chart.open)=>{const c=this.scene.chart;if(on===c.open)return;c.open=on;this.tips.add("map");if(on){c.over=undefined;c.away=false;const [x,y]=onto(this.game.hero);c.cursor={x,y}}this.sound?.cue(on?"open":"close");this.controls.rumble(0,.25,40)};
   press=()=>{
-    const c=this.scene.chart,hit=c.press(),s=this.settings;if(!hit){this.map(false);return}
+    const c=this.scene.chart,hit=c.press(),s=this.settings;if(!hit)return;if(hit==="away"){this.map(false);return}
     if(hit==="pin"){this.sound?.cue("pin");this.controls.rumble(.2,.5,70);setTimeout(()=>{if(!this.gone)this.map(false)},380);return}
     this.sound?.cue(hit==="lift"?"move":"stamp");if(hit==="lift")return;if(hit==="exit"){this.leave();return}
     this.stamp(hit,s);
@@ -101,28 +114,34 @@ export class Play {
     if(Math.abs(cmd.x)+Math.abs(cmd.y)>.2)this.roamed+=dt;
     for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="parcel"||e.kind==="win"||e.kind==="start")this.saved=0}
     g.events.length=0;this.hints(cmd);this.huts();
+    // A pin comes out when you reach it, or when the story moves on.
+    const c=this.scene.chart,job=this.story.index+"."+this.story.step;if(c.pin&&(job!==this.job||Math.hypot(c.pin.x-g.hero.x,c.pin.z-g.hero.z)<(g.riding?13:5))){c.pin=undefined;this.sound?.cue("pin")}this.job=job;
   };
   // Zip mutters the one control you have not found yet, and only when it matters.
   hints(cmd:Command){
     const g=this.game,c=g.riding,u=this.controls.using;if(c&&cmd.sprint)this.tips.add("boost");if(c)this.rode+=dt;
-    const say=(id:string,keys:string,pad:string,touch:string)=>{if(this.tips.has(id))return;this.tips.add(id);this.scene.talk.say(u==="pad"?pad:u==="touch"?touch:keys,"#9dffb0",g.hero,this.scene.time,2.6,{who:g.hero,big:1})};
-    const name=(k:string)=>(this.settings.keys[k]??"").replace(/^Key|^Digit/,"").replace(/(Left|Right)$/,"").replace("Control","Ctrl");
+    const say=(id:string,keys:string,pad:string,touch:string)=>{if(this.tips.has(id))return;this.tips.add(id);const line=u==="pad"?pad:u==="touch"?touch:keys,node=document.getElementById("p-live");this.scene.talk.say(line,"#9dffb0",g.hero,this.scene.time,2.6,{who:g.hero,big:1});if(node)node.textContent=this.spoken=line};
+    const name=(k:string)=>this.controls.label(k);this.rest=c&&speed(c)<2?this.rest+dt:0;this.swum=g.hero.state==="swim"?this.swum+dt:0;
     if(c&&this.rode>2.6)say("boost","Hold "+name("run")+"! Floor it!","Squeeze that bumper! Floor it!","Push further! Floor it!");
+    if(c&&this.rode>5&&this.rest>1.6)say("off",name("act")+" and I'm out!","B and I'm out!","One tap and I'm out!");
+    if(this.swum>2.5)say("leap",name("hop")+" and I'll leap!","A and I'll leap!","Flick up and I'll leap!");
     if(!this.story.mission||this.story.index>0)if(this.roamed>40&&(!c||speed(c)<4))say("map","Map's in my bag. "+name("map")+".","Map's in my bag. Press Y.","Map's in my bag. Tap it.");
   }
-  // Linger in a doorway and the project behind it opens.
+  // Linger in a doorway, facing in, and the project behind it opens.
   huts(){
     const g=this.game,h=g.hero;let near:{id:string}|undefined,close=99;for(const w of g.plan.works){const d=Math.hypot(w.x+.5-h.x,w.z-h.z);if(d<close){close=d;near=w}}
-    if(close>5)this.armed=true;if(this.armed&&near&&close<1.7&&h.state==="foot"&&Math.hypot(h.vx,h.vz)<1.2){this.door+=dt;if(this.door>.85){this.door=0;this.armed=false;this.leave(near.id)}}else this.door=0;
+    if(close>5)this.armed=true;if(this.armed&&near&&close<1.7&&h.state==="foot"&&Math.sin(h.yaw)<-.4&&!this.scene.chart.open&&Math.hypot(h.vx,h.vz)<1.2){this.door+=dt;if(this.door>.85){this.door=0;this.armed=false;this.leave(near.id)}}else this.door=0;
   }
   tell(e:Event){const node=document.getElementById("p-live");if(!node||!e.what||e.what===this.spoken)return;const h=this.game.hero;if(Math.hypot(e.x-h.x,e.z-h.z)>16&&!/^(Moxie|Skeet|Duke|Nana|Cap)/.test(e.what))return;this.spoken=e.what;node.textContent=e.what}
   frame=(now:number)=>{
     if(this.gone)return;this.raf=requestAnimationFrame(this.frame);if(this.lost||document.hidden)return;
     if(!this.cadence.due(now,this.quality.fps,!this.last))return;const gap=this.last?now-this.last:16.7,t=clamp(gap/1000,.001,.05),begin=performance.now();this.last=now;
     const c=this.scene;this.controls.poll(t);let alpha=1;
-    if(c.stop>0){c.stop-=t;this.clock.clear();this.clock.previous=now}else{alpha=this.clock.run(now,this.step)}
+    // While you read the map the world all but holds its breath.
+    this.pace+=((c.chart.open?.1:1)-this.pace)*(1-Math.exp(-t*14));this.world+=gap*this.pace;
+    if(c.stop>0){c.stop-=t;this.clock.clear();this.clock.previous=this.world}else{alpha=this.clock.run(this.world,this.step)}
     this.between.blend(alpha);
-    c.sand.draw(this.controls.using,this.settings.keys);c.prepare(this.game,this.story,this.games,this.goal,t,this.roamed>1.6);
+    this.sketch();c.prepare(this.game,this.story,this.games,this.goal,t,this.roamed>1.6);
     this.sound?.update(this.game,this.story,this.games,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},t);
     c.draw(this.game,this.story);this.between.restore();
     const b=c.beat;if(b.strong+b.weak>0){if(!this.calm)this.controls.rumble(b.strong,b.weak,b.ms);c.beat={shake:0,strong:0,weak:0,ms:0}}
@@ -135,5 +154,5 @@ export class Play {
     void this.store.save(s,now);
   }
   leave(place?:string){if(this.leaving)return;this.leaving=true;this.keep(true);if(document.pointerLockElement)document.exitPointerLock();this.canvas.style.transition=this.calm?"none":"opacity .32s ease";this.canvas.style.opacity="0";setTimeout(()=>this.props.exit(place),this.calm?0:330)}
-  dispose(){this.gone=true;this.off.abort();cancelAnimationFrame(this.raf);this.controls?.dispose();this.sound?.dispose();this.scene?.dispose();void this.store.close()}
+  dispose(){this.gone=true;clearTimeout(this.drop);this.off.abort();cancelAnimationFrame(this.raf);this.controls?.dispose();this.sound?.dispose();this.scene?.dispose();void this.store.close()}
 }

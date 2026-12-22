@@ -30,7 +30,7 @@ export class Players {
   group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
   light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero={x:0,y:0,z:0};
   // Where the cash counter and the speed plate are fixed, ready to hand to a mesh.
-  tag=new T.Matrix4();badge=new T.Matrix4();plated="";
+  tag=new T.Matrix4();worn=false;badge=new T.Matrix4();plated="";
   constructor(scene:T.Scene,light:Light,models:Map<string,ModelData>,game:Game,small:boolean,fine:boolean){
     this.light=light;this.models=models;this.fine=fine;this.small=small;scene.add(this.group);
     const count=new Map<string,number>(),add=(id:string,by=1)=>count.set(id,(count.get(id)??0)+by);
@@ -238,6 +238,6 @@ export class Players {
     this.anchor(b,m);if(seen)this.crews.get("zip")!.add(b.p,m);
   }
   // The cash counter sits flush in the back of the courier box.
-  anchor(b:Body,at:T.Matrix4){this.tag.multiplyMatrices(at,b.p.byName.get("Pack")!.transform).multiply(k.compose(pole.set(0,-.02,-.2555),q.setFromEuler(e.set(0,Math.PI,0,"XYZ")),s.setScalar(.395)))}
+  anchor(b:Body,at:T.Matrix4){this.worn=true;this.tag.multiplyMatrices(at,b.p.byName.get("Pack")!.transform).multiply(k.compose(pole.set(0,-.02,-.2555),q.setFromEuler(e.set(0,Math.PI,0,"XYZ")),s.setScalar(.395)))}
   dispose(){for(const c of this.crews.values())c.dispose();this.group.removeFromParent()}
 }

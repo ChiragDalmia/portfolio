@@ -6,18 +6,20 @@ import { common } from "./shading";
 
 // Somebody has drawn in the sand at your feet. It washes out once you are off.
 export class Sand {
-  mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;hand?:Hand;left=1;
+  mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;drawn="";left=1;at={x:0,y:0,z:0,yaw:0};
   constructor(scene:T.Scene,light:Light){
     this.mesh=new T.Mesh(new T.PlaneGeometry(3.6,2.4),new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,uniforms:{...light,map:{value:null as T.Texture|null},alpha:{value:1}},
       vertexShader:"varying vec2 uv0;varying vec3 spot;void main(){uv0=uv;spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}",
       fragmentShader:`varying vec2 uv0;varying vec3 spot;uniform sampler2D map;uniform float alpha;${common} void main(){vec2 d=vec2(.006,.009);float a=texture2D(map,uv0).a,b=texture2D(map,uv0+d).a,g=texture2D(grain,spot.xz*.9).r;float cut=a*(.55+.45*g),lip=max(0.,b-a);if(cut+lip<.02)discard;vec3 c=mix(vec3(.3,.15,.06)*(skyTop+key*.1),vec3(1.,.86,.6)*(skyTop*.9+key*.9),step(cut,lip));gl_FragColor=vec4(emit(c,1.).rgb,max(cut*.95,lip*.85)*alpha);}`}));
     this.mesh.renderOrder=1;scene.add(this.mesh);
   }
-  lay(x:number,y:number,z:number,yaw:number){const s=Math.sin(yaw),c=Math.cos(yaw),tall=innerHeight>innerWidth,ahead=tall?-1.1:1.5,side=tall?.75:2.3;this.mesh.position.set(x+s*ahead-c*side,y+.03,z+c*ahead+s*side);this.mesh.scale.setScalar(tall?.62:1);this.mesh.rotation.set(-Math.PI/2,0,yaw+Math.PI)}
-  draw(hand:Hand,keys:Record<string,string>){
-    if(hand===this.hand)return;this.hand=hand;const c=sheet(768,512),g=c.getContext("2d")!;g.strokeStyle=g.fillStyle="#fff";g.lineWidth=20;g.lineCap=g.lineJoin="round";g.textAlign="center";g.textBaseline="middle";
+  lay(x:number,y:number,z:number,yaw:number){this.at={x,y,z,yaw}}
+  // A stick is drawn under the thumb that will use it.
+  place(thumb:number){const {x,y,z,yaw}=this.at,s=Math.sin(yaw),c=Math.cos(yaw),tall=innerHeight>innerWidth,ahead=tall?-1.1:1.5,side=thumb?thumb*(tall?.62:3.1):tall?.75:2.3;this.mesh.position.set(x+s*ahead-c*side,y+.03,z+c*ahead+s*side);this.mesh.scale.setScalar(tall?.62:1);this.mesh.rotation.set(-Math.PI/2,0,yaw+Math.PI)}
+  draw(hand:Hand,keys:string[],left:boolean){
+    const now=hand+keys+left+(innerHeight>innerWidth);if(now===this.drawn||!this.left)return;this.drawn=now;this.place(hand==="touch"?left?1:-1:0);const c=sheet(768,512),g=c.getContext("2d")!;g.strokeStyle=g.fillStyle="#fff";g.lineWidth=20;g.lineCap=g.lineJoin="round";g.textAlign="center";g.textBaseline="middle";
     const cap=(k:string,x:number,y:number)=>{g.beginPath();g.roundRect(x-66,y-62,132,124,26);g.stroke();g.font=font(84).replace("italic ","");g.fillText(k,x,y+6)},arrow=(a:number,x:number,y:number,r:number)=>{g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(0,-r);g.lineTo(0,-r-58);g.moveTo(-26,-r-32);g.lineTo(0,-r-60);g.lineTo(26,-r-32);g.stroke();g.restore()};
-    if(hand==="keys"){const n=(k:string)=>(keys[k]??"").replace(/^Key|^Digit|^Arrow/,"").slice(0,1)||"?";cap(n("up"),384,150);cap(n("left"),226,302);cap(n("down"),384,302);cap(n("right"),542,302)}
+    if(hand==="keys"){const n=(i:number)=>keys[i].slice(0,1)||"?";cap(n(0),384,150);cap(n(1),226,302);cap(n(2),384,302);cap(n(3),542,302)}
     else{g.beginPath();g.arc(384,256,96,0,7);g.stroke();g.beginPath();g.arc(384,256,42,0,7);g.fill();for(let i=0;i<4;i++)arrow(i*Math.PI/2,384,256,118)}
     const u=this.mesh.material.uniforms.map;(u.value as T.Texture|null)?.dispose();u.value=picture(c);
   }

@@ -9,40 +9,51 @@ import type { Light } from "./rig";
 export type Stamp="sound"|"music"|"captions"|"motion"|"graphics"|"text"|"exit";
 export type Stamps=Record<Exclude<Stamp,"exit">,number>;
 const order:Stamp[]=["sound","music","captions","motion","graphics","text","exit"];
-const W=1536,H=1280,edge=56,strip=236,paper="#f6e7c4",ink="#24304a",sea="#7fcfd0";
-const span={x:W-edge*2-strip,z:H-edge*2},k=Math.min(span.x/(easternmost-west),span.z/(southern-north)),left=edge+(span.x-(easternmost-west)*k)/2,top=edge+(span.z-(southern-north)*k)/2;
+const edge=56,span={x:1188,z:1168},paper="#f6e7c4",ink="#24304a",sea="#7fcfd0";
+const k=Math.min(span.x/(easternmost-west),span.z/(southern-north)),left=edge+(span.x-(easternmost-west)*k)/2,top=edge+(span.z-(southern-north)*k)/2;
 export const onto=(p:Point)=>[left+(p.x-west)*k,top+(p.z-north)*k] as const;
 const places:[string,string,number][]=[["PELICAN PIER","wheel",0],["SUGAR HILL","mansion",-34],["CROWN TOWER","tower",-30],["NANA'S","garage",30],["MARINA","ferro",34],["AIRSTRIP","hangar",-34],["BOWLING","bowling",28],["BOXING","ring",26],["THE BOSS","yacht",36]];
+// The same map on three sheets: stamps down the side, under it on an upright phone, or in two columns on one held sideways.
+type Sheet={W:number;H:number;u:number;title:[number,number];box:(i:number)=>{x:number;y:number;r:number}};
+const sheets:Record<"desk"|"tall"|"wide",Sheet>={
+  desk:{W:1536,H:1280,u:1,title:[1410,104],box:i=>({x:1410,y:214+i*146,r:54})},
+  tall:{W:1300,H:1850,u:1.72,title:[796,1684],box:i=>({x:204+(i<4?i:i<6?i-4:3)*297,y:i<4?1372:1684,r:102})},
+  wide:{W:1950,H:1280,u:1.8,title:[1596,112],box:i=>({x:i%2&&i<6||i===6?1770:1422,y:i<6?296+Math.floor(i/2)*238:1130,r:104})},
+};
 // A folded paper map, held up in both hands. Tap it and the pin goes in.
 export class Chart {
-  node=new T.Group();mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;base:HTMLCanvasElement;c=sheet(W,H);t:T.CanvasTexture;up=0;open=false;pin?:Point;cursor={x:W*.42,y:H*.5};drawn=-1;stamps:Stamps;box=new T.Vector4();aspect=1.6;over?:Stamp;first=true;plan:Plan;
-  constructor(scene:T.Scene,light:Light,plan:Plan,stamps:Stamps,works:{title:string;x:number;z:number}[]){
-    this.stamps=stamps;this.plan=plan;this.base=this.draw(plan,works);this.t=new T.CanvasTexture(this.c);this.t.colorSpace=T.NoColorSpace;this.t.anisotropy=4;
-    const g=new T.PlaneGeometry(W/H,1,24,16);
-    this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthFunc:T.AlwaysDepth,side:T.DoubleSide,uniforms:{map:{value:this.t},direct:light.direct,exposure:light.exposure,fold:{value:1},time:light.time},
+  node=new T.Group();mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;base!:HTMLCanvasElement;c!:HTMLCanvasElement;t!:T.CanvasTexture;s!:Sheet;small:boolean;works:{title:string;x:number;z:number}[];up=0;open=false;away=false;pin?:Point;cursor={x:645,y:640};drawn=-1;stamps:Stamps;box=new T.Vector4();aspect=1.6;over?:Stamp;first=true;plan:Plan;
+  constructor(scene:T.Scene,light:Light,plan:Plan,stamps:Stamps,works:{title:string;x:number;z:number}[],small:boolean){
+    this.stamps=stamps;this.plan=plan;this.works=works;this.small=small;
+    const g=new T.PlaneGeometry(1,1,24,16);
+    this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthFunc:T.AlwaysDepth,side:T.DoubleSide,uniforms:{map:{value:null as T.Texture|null},direct:light.direct,exposure:light.exposure,fold:{value:1},time:light.time},
       vertexShader:`uniform float fold;uniform float time;varying vec2 uv0;varying float lit;
         float zig(float x){return abs(fract(x)-.5)*2.;}
         void main(){uv0=uv;vec3 p=position;float a=zig(uv.x*2.),b=zig(uv.y*1.5+.25);p.z+=(a-.5)*(.035+fold*.34)+(b-.5)*(.02+fold*.1);p.x*=1.-fold*.55;p.y*=1.-fold*.25;p.z+=sin(uv.x*5.+time*1.7)*.006;
         float sx=fract(uv.x*2.)<.5?-1.:1.,sy=fract(uv.y*1.5+.25)<.5?-1.:1.;lit=1.+sx*(.045+fold*.2)+sy*.028;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
       fragmentShader:`uniform sampler2D map;uniform float direct;uniform float exposure;varying vec2 uv0;varying float lit;void main(){vec4 t=texture2D(map,uv0);if(t.a<.5)discard;vec3 c=t.rgb*lit;gl_FragColor=vec4(direct>.5?c:pow(c,vec3(2.2))*.8/exposure,1.);}`}));
-    this.mesh.renderOrder=30;this.mesh.frustumCulled=false;this.node.add(this.mesh);this.node.visible=false;scene.add(this.node);
+    this.mesh.renderOrder=30;this.mesh.frustumCulled=false;this.node.add(this.mesh);this.node.visible=false;scene.add(this.node);this.fit(1.6);
+  }
+  fit(aspect:number){
+    const s=sheets[aspect<1?"tall":this.small?"wide":"desk"];if(s===this.s)return;this.s=s;this.c=sheet(s.W,s.H);this.base=this.draw(this.plan,this.works);
+    this.t?.dispose();this.t=new T.CanvasTexture(this.c);this.t.colorSpace=T.NoColorSpace;this.t.anisotropy=4;this.mesh.material.uniforms.map.value=this.t;
   }
   draw(plan:Plan,works:{title:string;x:number;z:number}[]){
-    const c=sheet(W,H),g=c.getContext("2d")!,label=(t:string,x:number,y:number,px:number,color=ink,line=paper)=>{g.font=font(px);g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";g.lineWidth=px*.28;g.strokeStyle=line;g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y)};
+    const {W,H,u,title}=this.s,c=sheet(W,H),g=c.getContext("2d")!,label=(t:string,x:number,y:number,px:number,color=ink,line=paper)=>{g.font=font(px);g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";g.lineWidth=px*.28;g.strokeStyle=line;g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y)};
     g.fillStyle=paper;g.fillRect(0,0,W,H);g.save();g.beginPath();g.rect(edge,edge,span.x,span.z);g.clip();g.fillStyle=sea;g.fillRect(edge,edge,span.x,span.z);
     const cell=6;for(let z=north;z<southern;z+=cell)for(let x=west;x<easternmost;x+=cell){const d=shore(x+cell/2,z+cell/2);if(d<-26)continue;const [a,b]=onto({x,z});g.fillStyle=d<-9?"#93dad6":d<0?"#b4e6dc":d<20&&x>0?"#fbe3a6":Math.hypot(x+268,z+92)<120?"#c9dc9a":"#f0dcae";g.fillRect(a,b,cell*k+1,cell*k+1)}
     g.strokeStyle="#5db6ba";g.lineWidth=2;for(let i=0;i<46;i++){const x=coast(-500+i*22)+50+(i*97)%420,z=-560+(i*173)%1120;if(shore(x,z)>-40)continue;const [a,b]=onto({x,z});g.beginPath();g.moveTo(a,b);g.quadraticCurveTo(a+6,b-7,a+12,b);g.quadraticCurveTo(a+18,b+7,a+24,b);g.stroke()}
     for(const pass of [0,1])for(const t of plan.tracks){g.beginPath();for(let i=0;i<t.n;i++){const [a,b]=onto({x:t.x[i],z:t.z[i]});if(i)g.lineTo(a,b);else g.moveTo(a,b)};g.lineCap=g.lineJoin="round";g.lineWidth=t.way.width*k+(pass?0:5);g.strokeStyle=pass?(t.way.id==="strip"?"#ffc05a":t.way.id==="runway"?"#c9c2b4":t.way.id==="pier"?"#d9a066":"#fffaf0"):"#8d7a5c";g.stroke()}
     for(const s of plan.buildings){const [a,b]=onto(s);g.save();g.translate(a,b);g.rotate(-s.yaw);g.fillStyle=s.h>45?"#d9674a":"#d8b98a";g.fillRect(-s.w*k/2,-s.d*k/2,s.w*k,s.d*k);g.restore()}
-    for(const [text,id,dy] of places){const s=plan.spots[id];if(!s)continue;const [a,b]=onto(s);g.fillStyle="#f0483e";g.beginPath();g.arc(a,b,7,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=3;g.stroke();label(text,clamp(a,edge+90,edge+span.x-90),b+dy,25)}
-    label("SUNDIAL BEACH",...onto({x:262,z:-352}),34,"#c23a2c");
-    if(works.length){const [a,b]=onto(works[Math.floor(works.length/2)]);label("BEACH HUTS",a+100,b,25)}
+    for(const [text,id,dy] of places){const s=plan.spots[id];if(!s)continue;const [a,b]=onto(s);g.fillStyle="#f0483e";g.beginPath();g.arc(a,b,7,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=3;g.stroke();label(text,clamp(a,edge+90*u,edge+span.x-90*u),b+dy*u,25*u)}
+    label("SUNDIAL BEACH",...onto(u>1?{x:300,z:-515}:{x:262,z:-352}),34*u,"#c23a2c");
+    if(works.length){const [a,b]=onto(works[Math.floor(works.length/2)]);label("BEACH HUTS",a+100*u,b,25*u)}
     g.restore();g.strokeStyle=ink;g.lineWidth=5;g.strokeRect(edge,edge,span.x,span.z);
-    label("PORT 510",W-strip/2-8,104,56,"#f0483e");return c;
+    label("PORT 510",...title,56*(1+(u-1)*.75),"#f0483e");return c;
   }
-  stampBox(i:number){return {x:W-strip/2-8,y:214+i*146,r:54}}
   icon(g:CanvasRenderingContext2D,id:Stamp,x:number,y:number,r:number,on:number){
-    const hot=this.over===id;g.save();g.translate(x,y);g.rotate((order.indexOf(id)%2?1:-1)*.05);if(hot)g.scale(1.12,1.12);
+    const hot=this.over===id;g.save();g.translate(x,y);g.rotate((order.indexOf(id)%2?1:-1)*.05);g.scale(r/54*(hot?1.14:1),r/54*(hot?1.14:1));r=54;
+    if(hot){g.strokeStyle=ink;g.lineWidth=7;g.beginPath();g.arc(0,0,r+9,0,7);g.stroke()}
     g.fillStyle=id==="exit"?"#24304a":on?"#f0483e":"#b9ab8b";g.beginPath();for(let i=0;i<28;i++){const a=i/28*Math.PI*2,q=r*(i%2?1:.91);g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}g.closePath();g.fill();
     g.strokeStyle=g.fillStyle="#fff7e8";g.lineWidth=6;g.lineCap=g.lineJoin="round";const p=(...a:number[])=>{g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1])};
     if(id==="sound"){p(-26,-9,-13,-9,2,-22,2,22,-13,9,-26,9);g.fill();if(on)for(let i=1;i<=on;i++){g.beginPath();g.arc(4,0,6+i*8,-.8,.8);g.stroke()}}
@@ -56,30 +67,32 @@ export class Chart {
   }
   // Everything that moves is drawn over the printed sheet.
   paint(game:Game,goal:Point|undefined,time:number){
-    const g=this.c.getContext("2d")!;g.drawImage(this.base,0,0);
-    order.forEach((id,i)=>{const b=this.stampBox(i);this.icon(g,id,b.x,b.y,b.r,id==="exit"?1:this.stamps[id])});
+    const g=this.c.getContext("2d")!,{u}=this.s;g.drawImage(this.base,0,0);
+    order.forEach((id,i)=>{const b=this.s.box(i);this.icon(g,id,b.x,b.y,b.r,id==="exit"?1:this.stamps[id])});
     this.plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i))return;const [a,b]=onto(p);g.fillStyle="#35a3c0";g.fillRect(a-5,b-5,10,10)});
-    if(goal){const [a,b]=onto(goal),r=20+Math.sin(time*5)*4;g.strokeStyle="#ff2f63";g.lineWidth=7;g.beginPath();g.arc(a,b,r,0,7);g.stroke();g.beginPath();g.moveTo(a-9,b-9);g.lineTo(a+9,b+9);g.moveTo(a+9,b-9);g.lineTo(a-9,b+9);g.stroke()}
+    if(goal){const [a,b]=onto(goal),r=(20+Math.sin(time*5)*4)*u,q=9*u;g.strokeStyle="#ff2f63";g.lineWidth=7*u;g.beginPath();g.arc(a,b,r,0,7);g.stroke();g.beginPath();g.moveTo(a-q,b-q);g.lineTo(a+q,b+q);g.moveTo(a+q,b-q);g.lineTo(a-q,b+q);g.stroke()}
     if(this.pin){const [a,b]=onto(this.pin);this.needle(g,a,b,"#1fb6d8")}
-    const h=game.hero,[a,b]=onto(h);g.save();g.translate(a,b);g.rotate(Math.PI-h.yaw);g.fillStyle=ink;g.strokeStyle="#fff";g.lineWidth=5;g.beginPath();g.moveTo(0,-19);g.lineTo(13,14);g.lineTo(0,7);g.lineTo(-13,14);g.closePath();g.stroke();g.fill();g.restore();
+    const h=game.hero,[a,b]=onto(h);g.save();g.translate(a,b);g.scale(u,u);g.rotate(Math.PI-h.yaw);g.fillStyle=ink;g.strokeStyle="#fff";g.lineWidth=5;g.beginPath();g.moveTo(0,-19);g.lineTo(13,14);g.lineTo(0,7);g.lineTo(-13,14);g.closePath();g.stroke();g.fill();g.restore();
     if(!this.over)this.needle(g,this.cursor.x,this.cursor.y,"#1fb6d8",.62);
     this.t.needsUpdate=true;
   }
-  needle(g:CanvasRenderingContext2D,x:number,y:number,color:string,alpha=1){g.save();g.globalAlpha=alpha;g.strokeStyle=ink;g.lineWidth=5;g.beginPath();g.moveTo(x,y);g.lineTo(x+7,y-28);g.stroke();g.fillStyle=color;g.strokeStyle="#fff";g.lineWidth=4;g.beginPath();g.arc(x+10,y-40,14,0,7);g.fill();g.stroke();g.restore()}
+  needle(g:CanvasRenderingContext2D,x:number,y:number,color:string,alpha=1){g.save();g.translate(x,y);g.scale(this.s.u,this.s.u);g.globalAlpha=alpha;g.strokeStyle=ink;g.lineWidth=5;g.beginPath();g.moveTo(0,0);g.lineTo(7,-28);g.stroke();g.fillStyle=color;g.strokeStyle="#fff";g.lineWidth=4;g.beginPath();g.arc(10,-40,14,0,7);g.fill();g.stroke();g.restore()}
   // Screen position, both axes from -1 to 1, to a point on the sheet.
-  aim(nx:number,ny:number){const b=this.box;this.cursor.x=clamp((nx-b.x)/b.z,0,1)*W;this.cursor.y=clamp((b.y-ny)/b.w,0,1)*H;this.feel()}
-  nudge(x:number,y:number){this.cursor.x=clamp(this.cursor.x+x,20,W-20);this.cursor.y=clamp(this.cursor.y+y,20,H-20);this.feel()}
-  feel(){this.over=order.find((_,i)=>{const b=this.stampBox(i);return Math.hypot(b.x-this.cursor.x,b.y-this.cursor.y)<b.r*1.32})}
+  aim(nx:number,ny:number){const b=this.box,x=(nx-b.x)/b.z,y=(b.y-ny)/b.w;this.away=Math.abs(x-.5)>.53||Math.abs(y-.5)>.53;this.cursor={x:clamp(x)*this.s.W,y:clamp(y)*this.s.H};this.feel()}
+  // The cursor stops at the last row of stamps, so running along the edge meets every one.
+  nudge(x:number,y:number){const {W,H,box}=this.s,end=box(6);this.away=false;this.cursor.x=clamp(this.cursor.x+x,20,Math.min(W-20,end.x));this.cursor.y=clamp(this.cursor.y+y,20,Math.max(end.y,Math.min(H-20,1224)));this.feel()}
+  turn(n:number){const at=this.over?order.indexOf(this.over)+n:n>0?0:-1,{x,y}=this.s.box((at+order.length)%order.length);this.away=false;this.cursor={x,y};this.feel()}
+  feel(){this.over=this.away?undefined:order.find((_,i)=>{const b=this.s.box(i);return Math.hypot(b.x-this.cursor.x,b.y-this.cursor.y)<b.r*(i<6?1.32:1)})}
   // One press: a stamp turns, or the pin goes in.
-  press():Stamp|"pin"|"lift"|undefined{
-    if(this.over)return this.over;const {x,y}=this.cursor;if(x<edge||x>edge+span.x||y<edge||y>edge+span.z)return;
-    const p={x:(x-left)/k+west,z:(y-top)/k+north};if(this.pin){const [a,b]=onto(this.pin);if(Math.hypot(a-x,b-y)<24){this.pin=undefined;return "lift"}}
+  press():Stamp|"pin"|"lift"|"away"|undefined{
+    if(this.away)return "away";if(this.over)return this.over;const {x,y}=this.cursor;if(x<edge||x>edge+span.x||y<edge||y>edge+span.z)return;
+    const p={x:(x-left)/k+west,z:(y-top)/k+north};if(this.pin){const [a,b]=onto(this.pin);const {u}=this.s,near=this.small?70:26;if(Math.min(Math.hypot(a-x,b-y),Math.hypot(a+10*u-x,b-40*u-y))<near){this.pin=undefined;return "lift"}}
     this.pin=p;return "pin";
   }
   update(game:Game,goal:Point|undefined,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean){
     this.up=calm?+this.open:clamp(this.up+(this.open?dt*5.2:-dt*6.5));this.node.visible=this.up>.002;if(!this.node.visible){this.drawn=-1;return}
-    const u=1-(1-this.up)**3,z=1.5,tall=Math.tan(eye.fov*Math.PI/360)*z*2,wide=tall*eye.aspect,size=Math.min(tall*.93,wide*.96*H/W);
-    v.set(0,-(1-u)*tall*1.05,-z).applyMatrix4(eye.matrixWorld);this.node.position.copy(v);this.node.quaternion.copy(eye.quaternion).multiply(q.setFromAxisAngle(axis,-(1-u)*.9));this.node.scale.setScalar(size);
+    this.fit(eye.aspect);const {W,H}=this.s,u=1-(1-this.up)**3,z=1.5,tall=Math.tan(eye.fov*Math.PI/360)*z*2,wide=tall*eye.aspect,size=Math.min(tall*.93,wide*.96*H/W);
+    v.set(0,-(1-u)*tall*1.05,-z).applyMatrix4(eye.matrixWorld);this.node.position.copy(v);this.node.quaternion.copy(eye.quaternion).multiply(q.setFromAxisAngle(axis,-(1-u)*.9));this.node.scale.set(size*W/H,size,size);
     this.mesh.material.uniforms.fold.value=1-u;const sy=size/tall,sx=size*W/H/wide;this.box.set(-sx,sy,sx*2,sy*2);
     if(time-this.drawn>.033||this.drawn<0){this.drawn=time;this.paint(game,goal,time)}
   }
