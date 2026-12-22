@@ -64,7 +64,9 @@ export async function bundle(options:{root?:string;blocked?:string[];draft?:bool
   const details=work.map(w=>article(w));
   const articles=Object.fromEntries(details.map(item=>[item.id,put(compressed(item))]));
   const content=sha(json(details));
-  const worker=put((await build({entryPoints:["tools/city/worker.ts"],bundle:true,write:false,format:"esm",target:"es2022",minify:true})).outputFiles[0].contents,"js");
+  const script=async(entry:string)=>put((await build({entryPoints:[entry],bundle:true,write:false,format:"esm",target:"es2022",minify:true})).outputFiles[0].contents,"js");
+  const worker=await script("tools/city/worker.ts");
+  const sound={render:await script("app/explore/_sound/worker.ts"),live:await script("app/explore/_sound/live.ts")};
   const report=grid.cells.map((cell,id)=>{
     const {raw,header}=bake(world,grid,id);
     const packed=gzipSync(raw,{level:8});
@@ -80,7 +82,7 @@ export async function bundle(options:{root?:string;blocked?:string[];draft?:bool
   // Quantize world measurements to centimetres. Keep text and simulation
   // constants intact. No article body or source-only record enters the index.
   const index=put(gzipSync(JSON.stringify(atlas,(_,v)=>typeof v==="number"?Math.round(v*100)/100:v),{level:9}));
-  const manifest:Manifest={format,compiler,revision:"",content,index,tiles,worker,models,articles,licences};
+  const manifest:Manifest={format,compiler,revision:"",content,index,tiles,worker,models,articles,licences,sound};
   manifest.revision=sha(json(manifest));
   const init=sizes[index]+gzipSync(json(manifest)).length;
   if(init>96*1024)throw new Error("Essential manifest and atlas exceed 96 KiB ("+init+").");

@@ -31,7 +31,7 @@ export type Atlas = {
 export type Manifest = {
   format:number; compiler:string; revision:string; content:string; index:string;
   tiles:string[]; articles:Record<string,string>; worker:string; models:Record<string,string>;
-  licences:string;
+  licences:string;sound?:{render:string;live:string};
 };
 export type TileHeader = { id:number; shade:number; version:number; bounds:Solid[]; refs:number[]; owned:number[]; vertices:number; indices:number; trees:number[][]; lamps?:number[][] };
 export type TileData = TileHeader & { geometry:ArrayBuffer; mask:ArrayBuffer; bytes:number };

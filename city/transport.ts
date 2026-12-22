@@ -14,7 +14,7 @@ export async function current(signal?:AbortSignal):Promise<Manifest>{
   if(!response.ok)throw new Error("The port is temporarily closed.");
   const manifest:Manifest=await response.json();
   if(manifest.format!==format||manifest.tiles?.length!==192||!manifest.revision ||
-    ![manifest.index,manifest.worker,...manifest.tiles,...Object.values(manifest.models),...Object.values(manifest.articles)].every(k=>validName.test(k)))throw new Error("There is a new city release. Refresh Explore to use it.");
+    ![manifest.index,manifest.worker,...manifest.tiles,...Object.values(manifest.models),...Object.values(manifest.articles),...Object.values(manifest.sound??{})].every(k=>validName.test(k)))throw new Error("There is a new city release. Refresh Explore to use it.");
   return manifest;
 }
 export async function bytes(key:string,signal?:AbortSignal,attempt=0):Promise<ArrayBuffer> {

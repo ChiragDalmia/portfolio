@@ -27,7 +27,7 @@ test("draft playtests leave player progress and public records alone",async({pag
     if(req.method()==="POST"&&req.url().includes("/api/city"))writes.push(req.postDataJSON().op);
   });
   await page.goto("http://127.0.0.1:3511/explore");
-  await city.click("Enter Port 510");await city.click("Pause");await city.click("Edit City");
+  await city.click("Pause");await city.click("Edit City");
   await expect(page.locator(".ed-viewport")).toBeVisible();
   await page.getByRole("searchbox",{name:"Search",exact:true}).fill("dispatch kiosk");
   await city.click(/Dispatch kiosk.*kiosk/i);

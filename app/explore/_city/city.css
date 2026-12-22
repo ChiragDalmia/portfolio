@@ -231,7 +231,7 @@ html:has(.p-world),body:has(.p-world){overflow:hidden;overscroll-behavior:none}
 .p-flat-head{padding-inline:0;flex-wrap:wrap}
 .p-flat-head h1 span{color:var(--gold)}
 @media(hover:hover){
-  .p-world :is(button,a):not(:disabled):hover{background:#345781}
+  .p-world :is(button,a):not(:disabled,.theatre *):hover{background:#345781}
   .p-world :is(button.p-primary,button.p-main):hover,.p-world .p-tools button:hover{background:#ffe795;color:#0b1b34}
   .p-world .p-destination:hover{background:none!important}
 }

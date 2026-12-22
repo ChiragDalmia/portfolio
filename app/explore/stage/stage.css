@@ -1,0 +1,15 @@
+.theatre { position: fixed; inset: 0; overflow: hidden; color: #fff1cf; font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; touch-action: none; }
+.theatre > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: opacity .2s; }
+.theatre[data-ready=false] > canvas { opacity: 0; }
+.theatre .hold {
+  position: absolute; left: 0; top: 0; min-height: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit;
+  cursor: grab; touch-action: none; will-change: transform; transition: none; -webkit-tap-highlight-color: transparent;
+}
+.theatre .hold::before { content: none; }
+.theatre .hold[data-held] { cursor: grabbing; }
+.theatre .hold:disabled { opacity: 1; cursor: default; }
+.theatre .hold:active { scale: none; }
+.theatre .hold:focus-visible { outline: 3px solid #ffc53d; outline-offset: 2px; box-shadow: 0 0 0 7px #10142bcc; }
+.theatre .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.theatre .curtain { position: absolute; inset: 0; display: grid; place-content: center; }
+.theatre .curtain p { font: italic 800 2rem/1 var(--display), sans-serif; text-transform: uppercase; }

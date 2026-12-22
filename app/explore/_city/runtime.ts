@@ -7,7 +7,7 @@ import { Simulation,activeWeather,type Event } from "../../../city/sim";
 import { distance,rad,type Point } from "../../../city/spatial";
 import { pilot } from "../../../city/pilot";
 import { cabTrip,festivalRide,onLine } from "../../../city/transit";
-import { current,payload } from "../../../city/transport";
+import { address,current,payload } from "../../../city/transport";
 import { nextTurn,type Directions } from "../../../city/route";
 import { canStand,start } from "../../../city/motion";
 import { Stream } from "./stream";
@@ -48,6 +48,8 @@ export class Runtime {
   cadence=new Presentation();
   arcadeSpot=0;
   selectCabinet(i:number){this.arcadeSpot=i}
+  // Games that take the whole screen and run their own frames.
+  get staged(){const p=this.panel;return p?.page==="gp"||p?.page==="pit"||p?.page==="arcade"&&p.detail==="7"}
   acceptInvitation(id:string){
     this.sim.encounters.invitation=undefined;
     this.open("talk",id);
@@ -67,12 +69,23 @@ export class Runtime {
     sound?.cue("chime",this.sim);
     this.edit({audio:!!sound});
   }
+  // Browsers hold sound until the first gesture, and the city can open without one.
+  wakeSound(){
+    if(navigator.userActivation?.hasBeenActive!==false){void this.toggleSound();return}
+    const gestures=["keydown","pointerup"] as const,opts={capture:true,signal:this.signal.signal};
+    const wake=(e:KeyboardEvent|PointerEvent)=>{
+      for(const type of gestures)window.removeEventListener(type,wake,true);
+      if(!this.sound&&!(e.target instanceof Element&&e.target.closest(".p-sound")))void this.toggleSound();
+    };
+    for(const type of gestures)window.addEventListener(type,wake,opts);
+  }
   async toggleSound(){
     if(this.sound){this.setSound();this.notify();return}
     try{
       const {CitySound}=await import("./audio");
       if(this.disposed||this.sound)return;
-      const sound=new CitySound();
+      const {sound:files}=this.stream.manifest;
+      const sound=new CitySound(files&&{render:address(files.render),live:address(files.live)},this.small);
       this.setSound(sound);
       if(!this.active)sound.pause();
     }catch{this.say("Audio is unavailable. Captions are available in Settings.")}
@@ -188,7 +201,7 @@ export class Runtime {
     this.ready=true;
     if(this.p.delivered)void this.restoreDelivery().catch(()=>this.say("Your photo is saved. Reopen the show to load the picture."));
     else if(this.view)void import("./show").then(m=>{if(!this.disposed&&!this.sent)this.view?.display(m.standby(),["pit-board","screen"])}).catch(()=>{});
-    if(launch.sound)void this.toggleSound();
+    if(launch.sound)this.wakeSound();
     this.setRoute();
     this.checkpoint();
     try{
@@ -211,7 +224,7 @@ export class Runtime {
     this.notify();
   };
   backKey=(e:KeyboardEvent)=>{
-    if(this.panel?.page==="gp"||this.panel?.page==="pit"||document.querySelector(".p-arena dialog[open]"))return;
+    if(this.staged||document.querySelector(".p-arena dialog[open]"))return;
     if(!this.panel||e.key!=="Escape"||e.isComposing||e.defaultPrevented||e.repeat)return;
     e.preventDefault();this.back();
   };
@@ -443,7 +456,8 @@ export class Runtime {
       case "task":this.open("job",p.id);break;
       case "depot":this.open("garage",p.id);break;
       case "festival":this.open("festival",p.id);break;
-      case "grand-prix":case "pit-wall":this.open("races",p.id);break;
+      case "grand-prix":this.open("races",p.id);break;
+      case "pit-wall":this.open("pit",p.id);break;
       case "radio":case "clock":this.open("radio",p.id);break;
       case "photo":this.open("photo",p.id);break;
       default:this.open("visit",p.id);
@@ -733,7 +747,7 @@ export class Runtime {
     if(this.disposed||!this.ready)return;
     this.raf=requestAnimationFrame(this.frame);
     if(document.hidden)return;
-    if(this.panel?.page==="gp"||this.panel?.page==="pit")return;
+    if(this.staged)return;
     this.input.poll();
     if(!this.active||this.flat)return;
     const {sim,quality,view}=this;
