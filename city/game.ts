@@ -490,6 +490,8 @@ export class Game {
         const sb=specs[b.model];let deep=0,nx=0,nz=0,ka=0,kb=0;
         for(const p of sa.spots)for(const q of sb.spots){const dx=a.x+Math.sin(a.yaw)*p-b.x-Math.sin(b.yaw)*q,dz=a.z+Math.cos(a.yaw)*p-b.z-Math.cos(b.yaw)*q,d=Math.hypot(dx,dz)||.01,o=sa.r+sb.r-d;if(o>deep){deep=o;nx=dx/d;nz=dz/d;ka=p;kb=q}}
         if(!deep)continue;
+        // Deep inside each other they part along the line between them, the same way every step.
+        if(deep>.7){const x=a.x-b.x,z=a.z-b.z,d=Math.hypot(x,z);if(d>.05){nx=x/d;nz=z/d}}
         // Traffic bounces off anyone the story needs on the road.
         const lead=(c:Vehicle,o:Vehicle)=>c.id===h.ride?1.7:named.has(c.driver)&&o.driver==="npc"?14:1,into=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz,ma=sa.mass*lead(a,b),mb=sb.mass*lead(b,a),all=ma+mb;
         // Whoever has room gives way. A wall behind you means the other one moves.

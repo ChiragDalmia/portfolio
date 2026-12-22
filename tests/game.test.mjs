@@ -230,6 +230,15 @@ test("nothing shakes in a corner, however narrow",()=>{
         const deep=c?wedged(c,g.world):g.world.hit(h.x,h.z,.36,h.y,1.7,.62)?.depth??0;assert.ok(deep<.05,`${at}: ${(deep*100).toFixed()} cm into a wall`)}
     })}
 });
+// A hundred pairs of vehicles thrown together in the air, one inside the other.
+test("two rides thrown inside each other part at once, the same way every step",()=>{
+  const rng=random(7),empty={...city,blocks:[],props:[],people:[],parked:[],parcels:[]},w=new World(empty);
+  for(let i=0;i<100;i++){const g=new Game(empty,true),yaw=rng()*6.283,q=rng()*6.283,v=4+rng()*40,far=rng()*1.6,x=28,z=0,y=w.floor(x,z,30),c=g.car("test",i%2?"bmx":"comet",x,z,0,"#fff"),o=g.car("other","coupe",x,z,0,"#fff");g.cars=[c,o];c.keep=true;
+    const both={vx:Math.sin(yaw)*v,vz:Math.cos(yaw)*v,ground:false};Object.assign(c,both,{y:y+6,yaw,vy:9});Object.assign(o,both,{x:x+Math.sin(q)*far,z:z+Math.cos(q)*far,y:y+5.2,yaw:q,vy:10});g.enter(c);let last={x:0,z:0},prev=0,inside=0;
+    for(let t=0;t<120&&g.hero.ride;t++){const b={x:c.x,z:c.z};g.step(dt,{...idle,y:1,view:yaw});g.events.length=0;const m={x:c.x-b.x,z:c.z-b.z},back=m.x*last.x+m.z*last.z<0?Math.min(Math.hypot(m.x,m.z),Math.hypot(last.x,last.z)):0;
+      assert.ok(Math.min(back,prev)<.06,`pair ${i} step ${t}: ${(Math.min(back,prev)*100).toFixed()} cm to and fro`);prev=back;last=m;if(Math.hypot(c.x-o.x,c.z-o.z)<1.3&&Math.abs(c.y-o.y)<1.4)inside++}
+    assert.ok(inside<18,`pair ${i}: ${(inside/60).toFixed(2)} s inside each other`)}
+});
 // Flat out, reversing, drifting and flailing, aimed at walls, ramps, water, corners and the edge of the map.
 test("every ride, and Zip, survive being thrown at everything",()=>{
   const g=new Game(city,true),w=g.world,h=g.hero,rng=random(11),walls=city.blocks.filter(b=>b.kind==="wall"&&b.top>3),spots=Object.values(city.spots),count={stuck:0,jitter:0,slow:0,crash:0};let steps=0;
