@@ -82,7 +82,17 @@ test("instruments are in tune",()=>{
     assert.ok(Math.abs(12*Math.log2(got/hz))<.2,key+" sounds at "+got.toFixed(1)+" Hz");
   }
 });
-const kinds=[["step"],["jump"],["land"],["land","hatch"],["land","moto"],["splash"],["splash","launch"],["punch"],["swing"],["hit"],["hit","snatch"],["crash","hatch"],["crash","bmx"],["crash","jetski"],["crash","plane"],["coin"],["door","hatch"],["door","bmx"],["door","launch"],["bail"],["chute"],["boost","comet"],["jump","moto"],["cheer"],["parcel"],["fail"],["win","m1"],["start"],["start","siren"],["start","firework"],["blast","board0"],["blast","safe"],["blast","sign"],["blast","duke"],["say","Moxie: Hi"],["rescue"],...Object.keys(specs).map(m=>["honk",m]),...Object.keys(things).map(k=>["break",k])];
+test("horns and crickets sit where they should",()=>{
+  // European rules want most of a car horn's sound between 1800 and 3550 Hz.
+  const [low,mid]=bands(render("honk:car",0,rate)[0],rate,[600,2528],1);
+  assert.ok(mid>low,"car horn is dull");
+  for(let take=0;take<3;take++){
+    const d=render("cricket",take,rate)[0];let best=0,at=0;
+    for(let hz=3000;hz<7000;hz*=1.002){let a=0,b=0;for(let i=0;i<d.length;i++){const w=2*Math.PI*hz*i/rate;a+=d[i]*Math.cos(w);b+=d[i]*Math.sin(w)}if(a*a+b*b>best){best=a*a+b*b;at=hz}}
+    assert.ok(at>4500&&at<4900,"cricket at "+Math.round(at));
+  }
+});
+const kinds=[["step"],["jump"],["jump","hatch"],["land"],["land","hatch"],["land","moto"],["splash"],["splash","launch"],["punch"],["swing"],["hit"],["hit","snatch"],["crash","hatch"],["crash","bmx"],["crash","jetski"],["crash","plane"],["coin"],["door","hatch"],["door","bmx"],["door","launch"],["bail"],["chute"],["boost","comet"],["jump","moto"],["cheer"],["parcel"],["fail"],["win","m1"],["start"],["start","siren"],["start","firework"],["blast","board0"],["blast","safe"],["blast","sign"],["blast","duke"],["say","Moxie: Hi"],["rescue"],...Object.keys(specs).map(m=>["honk",m]),...Object.keys(things).map(k=>["break",k])];
 test("everything that can happen makes a sound, and harder is louder",()=>{
   for(const [kind,what] of kinds)for(const seat of kind==="start"&&!what?["","hatch","plane"]:[""]){
     const [soft,hard]=[.15,1].map(force=>{

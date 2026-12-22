@@ -13,7 +13,7 @@ export class Bank {
   bytes=0;limit:number;small:boolean;rate:number;
   audio:AudioContext;worker:Worker;busy="";held=false;
   constructor(audio:AudioContext,url:string,small:boolean){
-    this.audio=audio;this.small=small;this.limit=(small?14:32)*2**20;this.rate=Math.min(small?32000:48000,audio.sampleRate);
+    this.audio=audio;this.small=small;this.limit=(small?22:34)*2**20;this.rate=Math.min(small?32000:48000,audio.sampleRate);
     this.worker=new Worker(url,{type:"module",name:"Port 510 sounds"});
     this.worker.onmessage=(e:MessageEvent<Parcel>)=>this.store(e.data);
     this.worker.onerror=e=>{e.preventDefault();this.ranks.clear()};
@@ -58,7 +58,7 @@ export class Bank {
     this.worker.postMessage({key,take:shelf.serial++,rate:this.pace(key),small:this.small} satisfies Order);
   }
   // An echo has to match the speakers. Distant air has no treble to keep.
-  pace(key:string){return key.startsWith("hall:")?this.audio.sampleRate:airy.includes(key)?24000:/^(pass|idle):/.test(key)||played.test(key)?Math.min(this.rate,32000):this.rate}
+  pace(key:string){return key.startsWith("hall:")?this.audio.sampleRate:airy.includes(key)||this.small&&played.test(key)&&!key.startsWith("kit:")?24000:/^(pass|idle):/.test(key)||played.test(key)?Math.min(this.rate,32000):this.rate}
   store({key,sides}:Parcel){
     this.busy="";
     const shelf=this.shelves.get(key);
