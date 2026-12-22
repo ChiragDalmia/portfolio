@@ -100,7 +100,7 @@ export class Scene {
       case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0");paper(24,["#ffb52e","#fff7e8","#24304a"],2.2,11);this.comic(["BOOM!"],e,1.8);this.knock(1,1,320,.9);this.stop=.09;break;
       case "rescue":dust(12,1.4,"#fff7e8");break;
       case "honk":if(this.chart.stamps.captions&&d<45)this.talk.say("HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},this.time,.8,{big:.8,drift:.6});break;
-      case "say":{const a=game.actors.find(o=>o.say===e.what?.slice(o.name.length+2)&&o.said>game.time);if(a&&d<70)this.speak(a,game);break}
+      case "say":{const a=game.actor(e.who!);if(a&&d<70)this.speak(a,game);break}
       case "start":if(e.what==="siren"){this.sirens=this.time;if(this.chart.stamps.captions)this.talk.say("WEE-OO!","#5fb8ff",{x:e.x,y:e.y+2.4,z:e.z},this.time,1.4,{big:.9,hold:true})}else{sparks(16,.9);if(own)this.knock(.2,.6,120,.1)}break;
     }
   }
