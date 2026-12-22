@@ -217,6 +217,14 @@ test("standing in the road stops the traffic but never steals a car",()=>{
   const g=new Game(city),h=g.hero;for(const x of [28,34,40])for(const z of [-60,140]){if(h.ride)g.leave();Object.assign(h,{x,z,y:g.world.floor(x,z,3),vx:0,vy:0,vz:0,state:"foot"});run(g,14);assert.equal(h.ride,"",`took a car at ${x},${z}`)}
 });
 // Two hundred corners with walls at narrow angles, and whoever is held flat out into one stands still or slides out.
+test("a car that stops for you waits while you walk round to the door, then drives on",()=>{
+  for(const id of ["t1","t2","t5","t11"])for(const side of [-1,1]){
+    const set=()=>{const g=new Game(city),h=g.hero,c=g.vehicle(id),t=city.tracks.find(t=>t.way.id==="strip");g.cars=[c];g.place(c,t,300,1);const q=along(t,300+34),lane=t.way.width/(t.way.marks===4?8:4)*(t.way.marks===4?(c.id.length%2?1:3):1);
+      Object.assign(h,{x:q.x-Math.cos(c.yaw)*lane,z:q.z+Math.sin(c.yaw)*lane,y:g.world.floor(q.x,q.z,q.y+1)});let t0=0;for(;t0<12&&!(speed(c)<3&&Math.hypot(c.x-h.x,c.z-h.z)<9);t0+=dt)g.step(dt,{...idle,view:c.yaw+Math.PI});assert.ok(t0<12,id+" never stopped");return {g,h,c}};
+    {const {g,h,c}=set(),half=specs[c.model].r+1.1;let t=0,door=false;for(;t<8&&!h.ride;t+=dt){const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),al=(h.x-c.x)*fx+(h.z-c.z)*fz,l=(h.x-c.x)*fz-(h.z-c.z)*fx,out=Math.abs(l)>half-.3;door||=out&&Math.abs(al)<.6;const to=door?c:out?{x:c.x+fz*side*half,z:c.z-fx*side*half}:{x:h.x+fz*side,z:h.z-fx*side};g.step(dt,toward(g,to))}assert.equal(h.ride,id,`${id} from side ${side}`)}
+    {const {g,h,c}=set();const x=c.x,z=c.z;Object.assign(h,{x:h.x+Math.cos(c.yaw)*side*3,z:h.z-Math.sin(c.yaw)*side*3});let t=0;for(;t<20&&Math.hypot(c.x-x,c.z-z)<25;t+=dt)g.step(dt,{...idle,view:c.yaw});assert.ok(t<20,id+" never drove on")}
+  }
+});
 test("nothing shakes in a corner, however narrow",()=>{
   const rng=random(99),bare=new World({...city,blocks:[]}),nooks=[],blocks=[];
   while(nooks.length<200){const x=-470+rng()*760,z=-590+rng()*1150,y=bare.floor(x,z,30);if(y<.6||shore(x,z)<30||nooks.some(n=>Math.hypot(n.x-x,n.z-z)<42)||[...Array(24)].some((_,i)=>Math.abs(bare.floor(x+Math.sin(i*.785)*[7,15,22][i%3],z+Math.cos(i*.785)*[7,15,22][i%3],30)-y)>(nooks.length%4?.3:2.2)))continue;

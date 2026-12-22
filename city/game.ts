@@ -13,7 +13,7 @@ export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
 export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"short";x:number;y:number;z:number;force:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower";
 export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;look?:number;role?:string;pal?:Actor;stay?:boolean;wet?:number;size?:number};
-export type Vehicle=Body&{id:string;color:string;driver:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;goal?:Point&{v?:number};way?:Point[];price:number;fuse:number;daze:number;harm:number;keep:boolean;honk:number;door:number;run?:Point&{t:number;out:boolean;rest:boolean}};
+export type Vehicle=Body&{id:string;color:string;driver:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;goal?:Point&{v?:number};way?:Point[];price:number;fuse:number;daze:number;harm:number;keep:boolean;honk:number;hold?:number;door:number;run?:Point&{t:number;out:boolean;rest:boolean}};
 export type Loose=Prop&{vx:number;vy:number;vz:number;spin:number;tilt:number;gone:number;at:Prop};
 export type Drop=Point&{y:number;vx:number;vy:number;vz:number;value:number;spin:number;born:number;until:number};
 export type Hero={x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;state:"foot"|"ride"|"swim"|"tumble"|"chute";ground:boolean;ride:string;swing:number;roll:number;stun:number;safe:number;air:number;peak:number;combo:number};
@@ -232,7 +232,7 @@ export class Game {
       if(c.id===this.cool){if(d>2.2||this.time-c.left>.9&&m>.2&&lean>0)this.cool="";continue}
       const own=c.id===this.offer,easy=own||h.state==="swim";if(c.price>this.cash){if(d<2&&lean>.3&&m>.2&&this.time>this.asked){this.asked=this.time+1;this.emit("short",c,1,c.id);if(this.time>this.zip.hush)this.crowd.mutter("broke")}continue}
       if(d>(own?1.7:h.state==="swim"?2:c.driver?1.5:reach))continue;
-      if(m>.2?lean/Math.min(1,m)<(easy?.1:c.driver?.9:.55):c.driver||d>.9||(dx*fx+dz*fz)/l<.86)continue;
+      if(m>.2?lean/Math.min(1,m)<(easy?.1:c.driver?this.time<(c.hold??0)?.7:.9:.55):c.driver||d>.9||(dx*fx+dz*fz)/l<.86)continue;
       if(c.driver&&(dx*Math.sin(c.yaw)+dz*Math.cos(c.yaw))/l>.8)continue;
       if(d<near){near=d;best=c;wait=m>.2?own?.1:c.driver?.35:settle:1.2}
     }
@@ -433,11 +433,13 @@ export class Game {
         const full=want;for(const o of this.cars)if(o!==c&&Math.abs(o.x-c.x)<26&&Math.abs(o.z-c.z)<26)block(o.x,o.z,1.9);
         // People in the road get a wide berth, and a full stop only from up close.
         // Stand your ground in front of one and it stops for you.
-        let side=0;const mind=(x:number,z:number,firm=false)=>{const dx=x-c.x,dz=z-c.z,f=dx*fx+dz*fz,l=dx*fz-dz*fx;if(f<0||f>8+v*1.2||Math.abs(l)>2.3)return;if(firm&&Math.abs(l)<1.7){want=Math.min(want,Math.max(0,(f-4.4)*.9));return}want=Math.min(want,f<5&&Math.abs(l)<1.6?0:Math.max(4.5,f*.7));if(!side)side=l>0?-1:1};
+        let side=0;const mind=(x:number,z:number,firm=false)=>{const dx=x-c.x,dz=z-c.z,f=dx*fx+dz*fz,l=dx*fz-dz*fx;if(f<0||f>8+v*1.2||Math.abs(l)>2.3)return;if(firm&&Math.abs(l)<1.7){want=Math.min(want,Math.max(0,(f-4.4)*.9));if(v<4&&!c.hold)c.hold=this.time+6;return}want=Math.min(want,f<5&&Math.abs(l)<1.6?0:Math.max(4.5,f*.7));if(!side)side=l>0?-1:1};
         if(h.state!=="ride"&&Math.abs(h.y-c.y)<1.6)mind(h.x,h.z,Math.hypot(h.vx,h.vz)<9);
         if(d<75)for(const a of this.flow.folk)if(a.state!=="down"&&Math.abs(a.y-c.y)<1.5&&Math.abs(a.x-c.x)<26&&Math.abs(a.z-c.z)<26)mind(a.x,a.z);
+        // Once it has stopped for you it waits while you walk round to the door.
+        const by=h.state==="foot"&&Math.abs(h.y-c.y)<1.6?this.gap(c,h):9,hold=by<4&&this.time<(c.hold??0);if(by>7)c.hold=0;if(hold){want=side=0;const k=Math.exp(-4*dt);c.vx*=k;c.vz*=k}
         if(side)aim={x:aim.x+fz*side*3.4,z:aim.z-fx*side*3.4};
-        if(want<1&&full>1){c.honk+=dt;if(c.honk>1.6){c.honk=-1;c.fuse=1;c.dir*=-1;if(d<40){this.emit("honk",c,1,c.model);const a=this.actors.find(p=>p.state==="stroll"&&!p.fixed&&Math.hypot(p.x-c.x,p.z-c.z)<9);if(a)this.crowd.react(a,"honk",false)}else if(d>90&&this.flow.hidden(c.x,c.z,150))this.respawn(c)}}else c.honk=Math.max(0,c.honk-dt);
+        if(want<1&&full>1&&!hold){c.honk+=dt;if(c.honk>1.6){c.honk=-1;c.fuse=1;c.dir*=-1;if(d<40){this.emit("honk",c,1,c.model);const a=this.actors.find(p=>p.state==="stroll"&&!p.fixed&&Math.hypot(p.x-c.x,p.z-c.z)<9);if(a)this.crowd.react(a,"honk",false)}else if(d>90&&this.flow.hidden(c.x,c.z,150))this.respawn(c)}}else c.honk=Math.max(0,c.honk-dt);
       }
       else if(v>5)for(const o of this.cars){
         // Anyone in a hurry goes round whatever is in the way.
