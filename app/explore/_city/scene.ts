@@ -96,6 +96,7 @@ export class Scene {
   later(){if(this.frame>7)this.jobs.shift()?.()}
   size(w:number,h:number,ratio:number){this.w=Math.max(2,Math.round(w*ratio));this.h=Math.max(2,Math.round(h*ratio));this.renderer.setPixelRatio(1);this.renderer.setSize(this.w,this.h,false);if(Math.abs(this.eye.aspect-w/h)>.05)this.lens.still=true;this.eye.aspect=w/h;this.talk.low=760/h}
   knock(strong:number,weak:number,ms:number,shake=strong){this.lens.hit(shake);if(strong+weak>this.beat.strong+this.beat.weak)this.beat={strong,weak,ms}}
+  behind(yaw:number){Object.assign(this.lens,{yaw,hold:0,still:true})}
   // Fireworks go up where you are looking.
   show(n:number,at:{x:number;y:number;z:number}){for(let i=0;i<n;i++){const a=this.lens.yaw+(Math.random()-.5)*1.3,d=48+Math.random()*55;this.booms.push({t:this.time+.2+i*.3,x:at.x+Math.sin(a)*d,y:at.y+15+Math.random()*24,z:at.z+Math.cos(a)*d,n:1})}}
   comic(list:string[],p:{x:number;y:number;z:number},big=1){if(this.time-this.words<.16)return;this.words=this.time;const i=Math.floor(Math.random()*3);this.talk.say(list[Math.floor(Math.random()*list.length)],inks[i],{x:p.x,y:p.y+1.2,z:p.z},this.time,.75,{big:big*1.5,drift:1.5})}
@@ -128,12 +129,12 @@ export class Scene {
       case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0");paper(24,["#ffb52e","#fff7e8","#24304a"],2.2,11);this.comic(["BOOM!"],e,1.8);this.knock(1,1,320,.9);this.stop=.09;
         // Duke is out, and the sunrise he promised comes up on your side.
         if(e.what==="duke"){this.dawn=5;if(!calm)this.show(18,e)}break;
-      case "rescue":dust(12,1.4,"#fff7e8");break;
+      case "rescue":dust(12,1.4,"#fff7e8");if(own&&game.riding)this.behind(game.riding.yaw);break;
       case "honk":if(this.chart.stamps.captions&&d<45)this.talk.say("HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},this.time,.8,{big:.8,drift:.6});break;
       case "say":{const a=game.actor(e.who!);if(a&&(d<70||cast.has(a.id)))this.speak(a,game);break}
       // Losing drains the colour out of the day until you are back on the line.
       case "fail":this.loss=1.7;dust(10,1.6,"#6d6a75");this.knock(.25,.7,420,.2);break;
-      case "start":if(e.what==="retry"){this.loss=0;this.lens.yaw=h.yaw;this.lens.hold=0;this.lens.still=true;dust(14,1.6);if(own)this.knock(.3,.5,120,.2)}
+      case "start":if(e.what==="retry"){this.loss=0;this.behind(h.yaw);dust(14,1.6);if(own)this.knock(.3,.5,120,.2)}
         else if(e.what==="race"){
           // The flag drops far enough ahead to be driven through.
           const far=16+Math.hypot(h.vx,h.vz)*.55,x=h.x+Math.sin(h.yaw)*far,z=h.z+Math.cos(h.yaw)*far;this.words=0;this.comic(["GO!"],{x,y:h.y+2.2,z},4);this.knock(.6,.8,260,.4);
