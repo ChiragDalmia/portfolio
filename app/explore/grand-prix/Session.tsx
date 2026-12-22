@@ -101,7 +101,7 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
   useEffect(() => {
     const surface=host?.surface??canvas.current!;
     const limiter=new Presentation();
-    const budget=host?.quality??new Quality(matchMedia("(pointer: coarse)").matches?30:60,60);
+    const own=new Quality(matchMedia("(pointer: coarse)").matches?30:60,60),budget=host?.quality??own;
     const trace:number[]=[];
     const reduced=()=>motion.matches||!!host?.reduced;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -220,6 +220,7 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
         if (!active) return;
         view = createView(surface,track,!film ? !grid : film[0].qualifying,race.line,host,film?undefined:ghost);
         if (!view) { setStatus("unavailable"); return; }
+        own.level = view.level;
         await Promise.race([view.ready(),new Promise(done => window.setTimeout(done,5000))]);
         if (!active) return;
         setStatus("running");

@@ -1,7 +1,11 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import { existsSync,mkdtempSync,readFileSync,rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { bundle, sha } from "../tools/city/build.ts";
+import { files,restore } from "../tools/qa/releases.mjs";
 import { article } from "../city/content.ts";
 import { tileFrom } from "../city/binary.ts";
 import { byId } from "../city/atlas.ts";
@@ -50,4 +54,13 @@ test("car and walking routes respect a closure and supply an itinerary",()=>{
   const normal=directions(atlas,q),detour=directions(atlas,{...q,avoid:["cross"]});
   assert.ok(normal.streets.includes("Race Road"));
   assert.ok(!detour.streets.includes("Race Road"));assert.ok(detour.total>normal.total);
+});
+test("the last public city is restored only when every byte matches its hash",async t=>{
+  const previous=JSON.parse(readFileSync("city/previous.json"));
+  assert.ok(files(previous,previous.revision).length>200);
+  const root=mkdtempSync(join(tmpdir(),"port510-"));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  t.mock.method(globalThis,"fetch",async()=>new Response("altered"));
+  await assert.rejects(restore(previous,"https://example.test",root),/hash mismatch/);
+  assert.equal(existsSync(join(root,"current.json")),false);
 });
