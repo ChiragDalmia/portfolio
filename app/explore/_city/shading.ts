@@ -155,7 +155,7 @@ uniform vec4 lamps[${LAMPS}];uniform vec3 lamp;uniform vec4 beam;uniform vec3 be
   uniform sampler2D mirror;uniform mat4 mirrorMat;uniform float mirrorOn;
   varying vec2 streetUV;
 #endif
-#ifdef SWAY
+#if defined(SWAY)||defined(PROP)
   varying vec3 puff;
   uniform vec4 subject;
 #endif
@@ -262,6 +262,12 @@ void main(){
   vec3 n=normalize(cross(dFdx(spot),dFdy(spot)));
   if(dot(n,v)>0.)n=-n;
   vec3 face=n;
+  #ifdef PROP
+    // A parasol never comes between the lens and the player.
+    vec3 sight=subject.xyz-cameraPosition;
+    float along=dot(away,sight)/dot(sight,sight);
+    if(max(1.-smoothstep(1.4,2.8,dist),(1.-smoothstep(.7,1.5,length(away-sight*along)))*.9*step(along,.88)*step(0.,along))*subject.w>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;
+  #endif
   #ifdef SWAY
     #ifdef GRASS
       n=vec3(0.,1.,0.);
