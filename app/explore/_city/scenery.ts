@@ -120,7 +120,7 @@ export class Scenery {
       if(!b.down)b.fall=mission==="signs"?Math.sin(time*2.4+i)*.02:0;
       else if(b.still)b.still+=dt;
       else{b.spin+=dt*16;b.fall+=b.spin*b.side*dt;if(Math.abs(b.fall)>flat){b.fall=flat*b.side;if(b.spin>3)b.spin*=-.22;else b.still=dt}}
-      b.node.visible=b.still<3;b.node.position.y=b.y+(b.down?.24*Math.min(1,Math.abs(b.fall))-Math.max(0,b.still-2.2)*.7:0);
+      b.node.visible=b.still<3&&(b.node.position.x-game.hero.x)**2+(b.node.position.z-game.hero.z)**2<1e5;b.node.position.y=b.y+(b.down?.24*Math.min(1,Math.abs(b.fall))-Math.max(0,b.still-2.2)*.7:0);
       b.node.rotation.x=b.fall;
     });
     this.before.visible=!story.lit;this.after.visible=story.lit&&Math.sin(time*9)>-.94;
