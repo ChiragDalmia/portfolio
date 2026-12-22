@@ -16,9 +16,9 @@ export async function smoke(origin,worker){
         const button=page.getByRole("button",{name,exact:true}).first();
         if(mobile)await button.tap();else await button.click();
       };
-      for(const path of ["/","/projects/fleetview","/explore"])await page.goto(path);
+      for(const path of ["/","/projects/fleetview","/explore#directory"])await page.goto(path);
       expect(packs).toEqual([]);
-      await click("Enter Port 510");
+      await page.goto("/explore");
       await expect(page.locator(".p-hud .p-primary")).toBeVisible({timeout:20000});
       await expect.poll(()=>workers).toContain(origin+"/port510/packs/"+worker);
       const scene=page.locator(".p-canvas");

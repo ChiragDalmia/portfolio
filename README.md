@@ -45,7 +45,7 @@ Use Node 24 and the pnpm version pinned in `package.json`. Keep the existing Nex
 
 ## Explore
 
-Open `/explore` and choose **Enter Port 510** to walk the city, or **Explore in 2D** to travel by name. Open Phone for the map, invitations, settings and City Pass. The city stores progress and photos in this browser. Exit to the guide before changing devices. The guide and the three standalone experiences remain available separately.
+Open `/explore` to go straight into the city. Exit to the guide, or open `/explore#directory`, to search the projects or choose **Explore in 2D** and travel by name. Open Phone for the map, invitations, settings and City Pass. The city stores progress and photos in this browser. The guide and the three standalone experiences remain available separately.
 
 ### Port 510 development
 

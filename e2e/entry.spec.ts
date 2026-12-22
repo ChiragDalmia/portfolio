@@ -6,7 +6,7 @@ import {gzipSync} from "node:zlib";
 test("directory opens all articles in two selections without a city request",async({page,city,baseURL},info)=>{
   const urls:string[]=[];
   page.on("request",r=>urls.push(r.url()));
-  await city.goto();
+  await city.guide();
   await page.getByRole("link",{name:/Find a project/}).first().click();
   const cards=page.locator(".p-results article");
   await expect(cards).toHaveCount(16);
@@ -38,21 +38,43 @@ test("home, Projects, studies and Guestlog stay independent on idle and hover",a
   expect(urls.filter(url=>/\/(?:port510|harbour|explore)\b/.test(new URL(url).pathname))).toEqual([]);
   expect(await page.evaluate(()=>performance.getEntriesByType("resource").filter(e=>e.name.endsWith(".wasm")))).toEqual([]);
 });
-test("a cancelled launch stays cancelled and standalone links still work",async({page,city})=>{
+test("arriving opens the city, Back leaves it and only an exit shows the guide",async({page,city})=>{
+  await city.goto("/");
+  await page.locator("a#explore").click();
+  await expect(page.locator(".p-loading,.p-hud").first()).toBeVisible();
+  await expect(page.locator(".p-go")).not.toBeInViewport();
+  await page.locator(".p-hud").waitFor();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("a#explore")).toBeVisible();
   await city.goto("/explore#place/fleetview");
-  await expect(page.locator('article[id="place/fleetview"]')).toHaveAttribute("data-selected","true");
+  await page.locator(".p-hud,.p-dialog").first().waitFor();
+  await expect(page.locator(".p-guide")).toBeHidden();
+  await page.keyboard.press("Escape");
+  if(await page.locator(".p-dialog").count())await page.keyboard.press("Escape");
+  await city.click("Pause");await city.click("Exit to guide");
+  await expect(page).toHaveURL(/\/explore#directory$/);
+  await page.getByRole("link",{name:"Case study",exact:true}).first().click();
+  await expect(page).toHaveURL(/\/projects\//);
+  await page.goBack();
+  await expect(page.locator(".p-directory")).toBeVisible();
+  await expect(page.locator(".p-world")).toHaveCount(0);
+});
+test("a cancelled launch stays cancelled and standalone links still work",async({page,city})=>{
   let finish!:()=>void;
   const waiting=new Promise<void>(resolve=>finish=resolve);
   await page.route("**/port510/current.json*",async route=>{await waiting;await route.continue().catch(()=>{})});
+  await city.guide();
   await page.locator(".p-go").click();
-  await city.click("Cancel");finish();
+  await expect(page.locator(".p-loading")).toBeVisible();
+  await page.goBack();finish();
   await expect(page.locator(".p-world")).toHaveCount(0);
   await expect(page.locator(".p-go")).toBeFocused();
   for(const child of ["tour","grand-prix","pit-wall"]){
     const link=page.locator('.p-guide a[href="/explore/'+child+'"]').first();
     await expect(link).toBeVisible();
     await link.click();await expect(page).toHaveURL(new RegExp("/explore/"+child));
-    await city.goto();
+    await city.guide();
   }
 });
 test("blocked WebGL retains both activities and the real reader",async({page,city})=>{
@@ -74,12 +96,11 @@ test("blocked WebGL retains both activities and the real reader",async({page,cit
 });
 test("first block has one worker, bounded transfer and the same delivered pixels",async({page,city},info)=>{
   if(info.project.name==="firefox"||info.project.name==="webkit"){test.skip();return}
-  await city.goto();
   const urls=new Set<string>(),workers=new Set<string>();
   page.on("worker",worker=>workers.add(worker.url()));
   page.on("request",request=>urls.add(new URL(request.url()).pathname));
   const begin=Date.now();
-  await city.click("Enter Port 510");
+  await city.goto();
   await expect(page.locator(".p-primary")).toBeVisible();
   const time=Date.now()-begin;
   const count=()=>{

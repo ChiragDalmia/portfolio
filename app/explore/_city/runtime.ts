@@ -69,6 +69,16 @@ export class Runtime {
     sound?.cue("chime",this.sim);
     this.edit({audio:!!sound});
   }
+  // Browsers hold sound until the first gesture, and the city can open without one.
+  wakeSound(){
+    if(navigator.userActivation?.hasBeenActive!==false){void this.toggleSound();return}
+    const gestures=["keydown","pointerup"] as const,opts={capture:true,signal:this.signal.signal};
+    const wake=(e:KeyboardEvent|PointerEvent)=>{
+      for(const type of gestures)window.removeEventListener(type,wake,true);
+      if(!this.sound&&!(e.target instanceof Element&&e.target.closest(".p-sound")))void this.toggleSound();
+    };
+    for(const type of gestures)window.addEventListener(type,wake,opts);
+  }
   async toggleSound(){
     if(this.sound){this.setSound();this.notify();return}
     try{
@@ -191,7 +201,7 @@ export class Runtime {
     this.ready=true;
     if(this.p.delivered)void this.restoreDelivery().catch(()=>this.say("Your photo is saved. Reopen the show to load the picture."));
     else if(this.view)void import("./show").then(m=>{if(!this.disposed&&!this.sent)this.view?.display(m.standby(),["pit-board","screen"])}).catch(()=>{});
-    if(launch.sound)void this.toggleSound();
+    if(launch.sound)this.wakeSound();
     this.setRoute();
     this.checkpoint();
     try{

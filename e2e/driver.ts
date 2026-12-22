@@ -20,10 +20,11 @@ export class City {
   }
   async goto(path="/explore"){await this.page.goto(path);await this.page.waitForLoadState("load")}
   async enter(){
-    await this.goto();await this.click(/^(?:Enter Port 510|Continue)$/);
+    await this.goto();
     await this.page.locator(".p-hud,.p-flat").first().waitFor();
   }
-  async flat(){await this.goto();await this.click(/Explore in 2D/);await this.page.locator(".p-flat").waitFor()}
+  async guide(){await this.goto("/explore#directory")}
+  async flat(){await this.guide();await this.click(/Explore in 2D/);await this.page.locator(".p-flat").waitFor()}
   async now(name:string){
     if(!await this.page.locator(".p-flat").count())await this.click("Map and transit");
     const field=this.page.locator(".p-filters input").first();

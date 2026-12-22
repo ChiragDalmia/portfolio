@@ -10,7 +10,7 @@ test("private wall, escaped tiles, real SQL, sign-in return, rate limits, likes 
     const privacy:string[]=[];
     page.on("request",req=>{if(req.headers()["next-action"])reads++});
     page.on("response",res=>{if(res.request().headers()["next-action"])privacy.push(res.headers()["cache-control"]??"")});
-    await city.goto(sql.base+"/explore");await city.click(/Explore in 2D/);
+    await city.goto(sql.base+"/explore#directory");await city.click(/Explore in 2D/);
     await page.locator(".p-flat").waitFor();
     expect(reads).toBe(0);
     await city.click("Guestlog");

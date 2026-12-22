@@ -27,16 +27,17 @@ export default function Explore() {
     native:process.env.PORT510_NATIVE!=="off",
     effects:process.env.PORT510_EFFECTS!=="off",
   };
+  const poster=(
+    <picture className="p-poster">
+      <source type="image/avif" media="(max-width: 600px)" srcSet="/harbour/port-800-f7a286c84ddca5352d2d.avif"/>
+      <source type="image/avif" srcSet="/harbour/port-1440-951282346a859169aa20.avif"/>
+      <source type="image/webp" media="(max-width: 600px)" srcSet={smallWebp.src}/>
+      {/* Pre-sized offline, with a hard cap on bytes even at high DPR. */}
+      <img src={fallback.src} alt="A red 510 streetcar rolls past the harbour at sunset." width="1440" height="810" fetchPriority="high"/>
+    </picture>
+  );
   return (
-    <Launcher guide={makeGuide()} flags={flags}>
-      <picture className="p-poster">
-        <source type="image/avif" media="(max-width: 600px)" srcSet="/harbour/port-800-f7a286c84ddca5352d2d.avif"/>
-        <source type="image/avif" srcSet="/harbour/port-1440-951282346a859169aa20.avif"/>
-        <source type="image/webp" media="(max-width: 600px)" srcSet={smallWebp.src}/>
-        {/* Pre-sized offline, with a hard cap on bytes even at high DPR. */}
-
-        <img src={fallback.src} alt="A red 510 streetcar rolls past the harbour at sunset." width="1440" height="810" fetchPriority="high"/>
-      </picture>
+    <Launcher guide={makeGuide()} flags={flags} poster={poster}>
       <header id="quayside">
         <ExploreLink href="/" className="back">Portfolio</ExploreLink>
         <div className="p-clock">
