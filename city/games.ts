@@ -5,61 +5,53 @@ import { clamp,type Point } from "./spatial.ts";
 import { along,nearestAlong } from "./land.ts";
 import { route } from "./trail.ts";
 
-// Side games begin when you arrive and end when you leave. The score is on your plate or the board beside the game.
+// Side games begin when you arrive and end when you leave. The score is on the screen or the board beside the game.
 export type Records=Partial<Record<"bowl"|"box"|"air"|"flat"|"buoy"|"sky",number>>;
-// Who holds each record until Zip does.
-export const house:Record<keyof Records,[string,number]>={bowl:["MOXIE",7],box:["NANA",2],air:["FERRO",40],flat:["DUKE",19],buoy:["MOXIE",55],sky:["FERRO",5]};
+// Who holds each record until you do.
+export const house:Record<keyof Records,[string,number]>={bowl:["MOXIE",70],box:["NANA",14],air:["FERRO",40],flat:["DUKE",19],buoy:["MOXIE",55],sky:["FERRO",5]};
 export type Ring=Point&{y:number;yaw:number;taken:number};
 const start={x:28,z:-478},finish={x:28,z:462},canvas={x:84,z:-182};
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),near=(a:Point,b:Point,r:number)=>gap(a,b)<r;
 export class Games {
-  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;stood=false;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];pins:Prop[];foe?:Actor;round=0;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;chase=0;lost=0;caught=0;seen=false;
+  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];foe?:Actor;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;chase=0;lost=0;caught=0;seen=false;warned=0;
   constructor(game:Game,best:Records={}){
     this.game=game;this.best=best;const {plan}=game;
-    this.buoys=plan.props.filter(p=>p.kind==="buoy");this.pins=plan.props.filter(p=>p.kind==="pin");
+    this.buoys=plan.props.filter(p=>p.kind==="buoy");
     [[438,-60,24],[392,-128,46],[300,-172,66],[196,-150,82],[120,-66,96],[128,70,104],[214,150,84],[322,132,58],[410,60,36]].forEach(([x,z,y],i,l)=>{const n=l[(i+1)%l.length];this.rings.push({x,z,y,yaw:Math.atan2(n[0]-x,n[1]-z),taken:-99})});
   }
   show(text:string,seconds=2.2){this.shown=text;this.until=this.game.time+seconds}
   // What the plate or the board reads right now.
   get text(){return this.game.time<this.until?this.shown:""}
   record(id:keyof Records,value:number,low=false){const old=this.best[id],beats=(n:number)=>low?value<n:value>n;if(old!==undefined&&!beats(old))return false;this.best[id]=value;return beats(house[id][1])}
-  pay(cash:number,big=false){this.game.cash+=cash;this.game.emit("coin",this.game.hero,clamp(cash/300));if(big)this.game.emit("cheer",this.game.hero)}
+  // A new best pays properly. After that it is mostly for the fun of it.
+  pay(cash:number,big=false){cash=Math.round(big?cash:cash*.2);this.game.cash+=cash;this.game.emit("coin",this.game.hero,clamp(cash/300));if(big)this.game.emit("cheer",this.game.hero)}
   end(){this.now="";this.score=0;this.time=0}
   update(dt:number,busy=false,between=false){
     this.time+=dt;this.depart();
     // A job has the whole stage once it is under way. On the road to one, whatever needs no clock and no police is open.
     if(busy&&!between||busy&&(this.now==="flat"||this.now==="buoy"||this.cops.length)){this.halt();return}
-    if(busy){this.heat=0;this.air();this.bowl();this.sky();this.box();return}
-    this.air();this.bowl();this.flat();this.buoy();this.sky();this.box();this.patrol(dt);
+    if(busy){this.heat=0;this.air();this.sky();this.box();return}
+    this.air();this.flat();this.buoy();this.sky();this.box();this.patrol(dt);
   }
   halt(){
     if(this.now==="buoy")this.reset();if(this.foe){const f=this.foe;this.game.actors=this.game.actors.filter(a=>a!==f);this.foe=undefined}
-    if(this.now)this.end();this.until=0;this.leap=undefined;this.stood=false;if(this.cops.length)this.stand();this.heat=0;
+    if(this.now)this.end();this.until=0;this.leap=undefined;if(this.cops.length)this.stand();this.heat=0;
   }
   air(){
     const g=this.game,c=g.riding;
     if(!c||specs[c.model].kind==="plane"){this.leap=undefined;return}
-    // Ramps, roofs and hills pay. The jump button is its own reward.
+    // Ramps, roofs and hills pay. A hop is its own reward.
     if(!c.ground){this.leap??={x:c.x,z:c.z,t:c.hopped?Infinity:g.time};return}
     const l=this.leap;this.leap=undefined;if(!l||!(g.time-l.t>=.85))return;
     const m=Math.round(Math.hypot(c.x-l.x,c.z-l.z));if(m<18)return;
-    const top=this.record("air",m);this.show(m+" M"+(top?" !":""),2.6);this.pay(m*2,top);
-  }
-  bowl(){
-    const g=this.game,down=this.pins.filter(p=>g.gone.has(p)).length,fresh=this.stood;this.stood=!down;
-    if(this.now==="bowl"){
-      if(down>this.score){this.score=down;this.until=g.time+3;this.shown=down===10?"STRIKE":String(down)}
-      if(this.time>4.5){const all=this.score===10;this.record("bowl",this.score);this.pay(this.score*20+(all?300:0),all);this.end()}
-    }else if(down&&fresh&&!this.now&&near(g.hero,{x:96,z:-455},45)){this.now="bowl";this.time=0;this.score=0}
-    // One throw, one score. The pins are set up again as soon as you turn for another go.
-    else if(down&&this.time>2&&!near(g.hero,{x:96,z:-455},17)){for(const p of this.pins)g.gone.delete(p);g.loose=g.loose.filter(p=>p.kind!=="pin");this.stood=true}
+    const top=this.record("air",m);this.show(m+" M"+(top?" !":""),2.6);this.pay(m*3,top);
   }
   flat(){
     const g=this.game,h=g.hero,c=g.riding;
     if(this.now==="flat"){
       if(!c||Math.abs(h.x-28)>75){this.end();return}
       this.show(this.time.toFixed(1),.4);
-      if(h.z>finish.z&&Math.abs(h.x-28)<16){const t=Math.round(this.time*10)/10,top=this.record("flat",t,true);this.show(t.toFixed(1)+(top?" !":""),4);this.pay(Math.max(50,Math.round(900-t*28)),top||t<16);this.end()}
+      if(h.z>finish.z&&Math.abs(h.x-28)<16){const t=Math.round(this.time*10)/10,top=this.record("flat",t,true);this.show(t.toFixed(1)+(top?" !":""),4);this.pay(250,top);this.end()}
     }else if(!this.now&&c&&h.vz>9&&Math.abs(h.x-28)<13&&h.z>start.z&&h.z<start.z+6){this.now="flat";this.time=0;g.emit("start",h)}
   }
   buoy(){
@@ -67,9 +59,9 @@ export class Games {
     const hit=this.struck.size;
     if(this.now==="buoy"){
       if(!c||specs[c.model].kind!=="boat"){this.reset();this.end();return}
-      if(hit>this.score){this.score=hit;this.pay(60)}
+      if(hit>this.score){this.score=hit;g.emit("coin",c,.3)}
       this.show(hit+"/"+this.buoys.length+" "+Math.max(0,70-this.time).toFixed(0),.4);
-      if(hit===this.buoys.length||this.time>70){const all=hit===this.buoys.length,top=all&&this.record("buoy",Math.round(this.time*10)/10,true);this.show(all?this.time.toFixed(1)+(top?" !":""):"TIME",3);if(all)this.pay(700,true);this.reset();this.end()}
+      if(hit===this.buoys.length||this.time>70){const all=hit===this.buoys.length,top=all&&this.record("buoy",Math.round(this.time*10)/10,true);this.show(all?this.time.toFixed(1)+(top?" !":""):"TIME",3);if(all)this.pay(300,!!top);this.reset();this.end()}
     }else if(!this.now&&hit&&c&&specs[c.model].kind==="boat"){this.now="buoy";this.time=0;this.score=0;g.emit("start",c)}
   }
   reset(){const g=this.game;this.struck.clear();for(const p of this.buoys)g.gone.delete(p);g.loose=g.loose.filter(p=>p.kind!=="buoy")}
@@ -79,24 +71,27 @@ export class Games {
       if(g.time-r.taken<20||Math.abs(r.x-h.x)>9||Math.abs(r.z-h.z)>9||Math.abs(r.y-h.y)>9)continue;
       // Half a minute to find the next one, and the whole run counts until then.
       r.taken=g.time;let n=0;for(const o of this.rings)if(g.time-o.taken<20){o.taken=g.time+10;n++}
-      this.show(n+"/"+this.rings.length,2.4);this.record("sky",n);this.pay(50*n,n===this.rings.length);g.emit("start",r,n/9);
+      this.show(n+"/"+this.rings.length,2.4);const top=this.record("sky",n);this.pay(30*n,top);g.emit("start",r,n/9);
     }
   }
+  // Pad work: thirty seconds, one partner who ducks and weaves and never swings back.
   box(){
     const g=this.game,h=g.hero,inside=Math.max(Math.abs(h.x-canvas.x),Math.abs(h.z-canvas.z))<4.4&&h.y>1.55&&h.state!=="ride";
-    if(this.now!=="box"){if(this.now||!inside||this.time<2)return;this.now="box";this.round=0;this.score=0}
-    if(!near(h,canvas,15)){if(this.foe)g.actors=g.actors.filter(a=>a!==this.foe);this.foe=undefined;this.end();return}
-    const f=this.foe;
-    if(f&&f.hp>0){if(f.state==="stroll"||f.state==="film"||f.state==="flee"){f.state="fight";f.until=g.time+60}return}
-    if(f&&f.state==="down"){if(this.score<this.round){this.score=this.round;this.pay(80*this.round,this.round>=4);this.record("box",this.round);this.show("K.O. "+this.round,2.6);this.time=0}f.until=g.time+2;if(this.time<1.6)return;g.actors=g.actors.filter(a=>a!==f)}
-    if(!inside)return;
-    this.round++;const a=g.person("foe"+this.round,["Tiny","Mrs. Gupta","Jab Jones","The Dentist","Big Lou"][(this.round-1)%5],["kid","retiree","surfer","suit","gym"][(this.round-1)%5]==="kid"?"skater":["","retiree","surfer","suit","gym"][(this.round-1)%5],canvas.x+2.6,canvas.z+2.6,0,0);
-    a.floor=undefined;a.hp=1+Math.min(4,this.round);a.state="fight";a.until=g.time+60;a.cash=0;g.actors.push(a);this.foe=a;g.speak(a,["Ding ding, tiny!","I brought my own gloves.","Float like a taco!","This won't hurt. Much.","You're in my light."][(this.round-1)%5]);g.emit("start",a);
+    if(this.now!=="box"){
+      if(this.now||!inside||this.time<4)return;this.now="box";this.score=0;this.time=0;const a=this.foe=g.person("foe","Mrs. Gupta","retiree",canvas.x+2,canvas.z+2,0,0);Object.assign(a,{floor:undefined,role:"pads",state:"follow",pace:4,cash:0});g.actors.push(a);g.speak(a,"Hit the pads, not me!");g.emit("start",a);
+    }
+    const f=this.foe!;for(const e of g.events)if(e.kind==="punch"&&e.what==="pads")this.score++;
+    const left=30-this.time;if(left<=0||!near(h,canvas,9)){
+      g.actors=g.actors.filter(a=>a!==f);this.foe=undefined;if(left<=0){const top=this.record("box",this.score);this.show(this.score+(top?" !":" HITS"),4);this.pay(this.score*8,top)}this.end();return;
+    }
+    this.show(this.score+"  "+Math.ceil(left),.4);
+    // She is never where she was a moment ago.
+    f.state="follow";f.until=g.time+9;if(!f.goal||near(f,f.goal,.7)||near(f,h,1.3)&&g.tick%24===0){const a=Math.atan2(h.x-canvas.x,h.z-canvas.z)+Math.PI+(g.rng()-.5)*2.6;f.goal={x:canvas.x+Math.sin(a)*3,z:canvas.z+Math.cos(a)*3}}
   }
-  // Enough chaos in public and the beach patrol comes for a word.
+  // Enough chaos in public and the beach patrol comes for a word. A word is all it ever is.
   patrol(dt:number){
     const g=this.game,h=g.hero;
-    if(this.now==="box")this.heat=0;else for(const e of g.events)if(e.kind==="punch"&&e.force>.9||e.kind==="hit"&&g.riding&&e.force>.3)this.heat=Math.min(8,this.heat+1);
+    if(this.now==="box")this.heat=0;else for(const e of g.events)if(e.kind==="punch"&&e.force>.9||e.kind==="hit"&&g.riding&&e.force>.3)this.heat=Math.min(8,this.heat+1);else if(e.kind==="door"&&e.who==="theft")this.heat=Math.min(8,this.heat+2);
     this.heat=Math.max(0,this.heat-dt*(this.cops.length?0:.07));
     if(this.heat>=4&&!this.cops.length){
       this.lost=this.caught=this.chase=0;this.seen=false;if(this.leaving.length){this.cops=this.leaving;this.leaving=[]}
@@ -123,10 +118,10 @@ export class Games {
     // Nobody has shaken off a patrol that never came near him.
     this.seen||=close<75;this.lost=this.seen&&close>75?this.lost+dt:0;if(!slow||close>13)this.chase+=dt;
     this.caught=close<13&&slow?this.caught+dt:Math.max(0,this.caught-dt);
-    if(this.lost>2.5||this.chase>25){if(this.seen||!slow){this.pay(150);this.show("GONE",2)}this.stand()}
+    if(this.lost>2.5||this.chase>25){if(this.seen||!slow)this.show("GONE",2);this.stand()}
     else if(this.caught>3){
-      const fine=Math.min(g.cash,60);g.cash-=fine;g.emit("coin",h,.2);const o=this.officer&&gap(this.officer,h)<14&&this.officer.state!=="down"?this.officer:g.actors.filter(o=>!o.fixed&&o.state!=="down").sort((p,q)=>gap(p,h)-gap(q,h))[0];
-      if(o)g.speak(o,o!==this.officer?"Ooh, busted!":fine?`Busted! That's ${fine} bucks.`:"Busted! Broke? Just go home.");this.stand();
+      const o=this.officer&&gap(this.officer,h)<14&&this.officer.state!=="down"?this.officer:g.actors.filter(o=>!o.fixed&&o.state!=="down").sort((p,q)=>gap(p,h)-gap(q,h))[0],lines=["That's a warning. Behave!","Again? Last warning. Probably.","I'm writing this down!"];
+      if(o)g.speak(o,o!==this.officer?"Ooh, busted!":lines[Math.min(2,this.warned++)]);this.stand();
     }
   }
   // A patrol car the hero takes is a car like any other.
@@ -147,7 +142,10 @@ export class Games {
       if(!c.track){
         const on=g.plan.tracks.filter(t=>t.way.traffic).map(t=>({t,...nearestAlong(t,c)})).find(n=>n.d<n.t.way.width/2);
         if(on){c.track=on.t;c.dir=Math.cos(along(on.t,on.s).yaw-c.yaw)<0?-1:1;c.goal=c.way=undefined}
-        else{if(!c.way||(g.tick+i*17)%45===0){const p=g.world.road(c.x+(c.x-h.x)*.6,c.z+(c.z-h.z)*.6);c.way=p?route(g.plan,c,p):[]}c.goal={...c.way.find(p=>gap(p,c)>9)??{x:c.x+Math.sin(c.yaw)*30,z:c.z+Math.cos(c.yaw)*30},v:12}}
+        else{
+          // To the closest street with traffic on it, and the same one until he is there.
+          if(!c.way?.length||(g.tick+i*17)%45===0){const p=c.way?.at(-1)??g.plan.tracks.filter(t=>t.way.traffic).map(t=>{const n=nearestAlong(t,c);return {...along(t,n.s),d:n.d}}).sort((a,b)=>a.d-b.d)[0];c.way=route(g.plan,{...c,ride:c.model},p)}
+          c.goal={...c.way.find(p=>gap(p,c)>9)??{x:c.x+Math.sin(c.yaw)*30,z:c.z+Math.cos(c.yaw)*30},v:12}}
       }
       return true;
     });

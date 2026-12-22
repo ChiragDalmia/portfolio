@@ -7,7 +7,7 @@ import type { Point } from "./spatial.ts";
 // The shortest way along the roads. Junctions are found once and kept.
 type Link={a:number;b:number;t:Track;from:number;to:number;d:number};
 type Spot=Point&{y?:number;ride?:string};
-type Ride=Spot&{model:string;price?:number;driver?:string;sunk?:number};
+type Ride=Spot&{model:string;driver?:string;sunk?:number};
 type Net={at:Point[];links:Link[][]};
 const land=(plan:Plan)=>World.of(plan);
 // The open sand is a way too, with paths up to the strip where nothing stands in between.
@@ -106,7 +106,7 @@ function ledge(w:World,from:Spot,to:Point,y:number){
 function lift(from:Spot,here:number,rides:Ride[]){
   let best:Ride|undefined,least=here?Infinity:(from.y??0)>.3?90:45;
   for(const r of rides){
-    const s=specs[r.model],wheels=s.kind==="car"||s.kind==="bike",at=side(r);if(r.price||r.driver||r.sunk||at!==here&&(at||wheels||shore(r.x,r.z)<-40)||wheels&&s.top<42)continue;
+    const s=specs[r.model],wheels=s.kind==="car"||s.kind==="bike",at=side(r);if(r.driver||r.sunk||at!==here&&(at||wheels||shore(r.x,r.z)<-40)||wheels&&s.top<42)continue;
     const d=Math.hypot(r.x-from.x,r.z-from.z)*(here&&!at?2:1);if(d<least){least=d;best=r}
   }
   return best;

@@ -1,12 +1,8 @@
 import Axe from "@axe-core/playwright";
 import type {Page} from "@playwright/test";
-import {test,expect} from "./driver";
+import {enter,expect,ready,test} from "./driver";
 import {works} from "../city/guide";
-import type {Play} from "../app/explore/_city/play";
-declare global {interface Window {port510:Play}}
 
-const ready=(page:Page)=>page.waitForFunction(()=>window.port510?.ready,null,{timeout:60000});
-const enter=async(page:Page,path="/explore?qa")=>{await page.goto("about:blank");await page.goto(path);await ready(page)};
 const purse=(page:Page)=>page.evaluate(()=>[window.port510.game.cash,window.port510.store.stuck]);
 const earn=(page:Page,cash:number,now=true)=>page.evaluate(async([cash,now])=>{const p=window.port510;p.game.cash=cash as number;if(now){p.keep(true);await p.store.chain}},[cash,now]);
 const guide=(page:Page)=>expect(page.locator(".p-guide h1")).toBeInViewport();
@@ -33,11 +29,12 @@ test("Back from a case study returns to its place in the list",async({page})=>{
   await page.goBack();await expect(page).toHaveURL(/#directory$/);await guide(page);
 });
 test("the guide has no accessibility faults",async({page})=>{
-  await page.goto("/explore#directory");await guide(page);
-  expect((await new Axe({page}).analyze()).violations.map(v=>v.id+" "+v.nodes.map(n=>n.target).join(", "))).toEqual([]);
+  for(const [width,height] of [[1280,800],[390,844]]){
+    await page.setViewportSize({width,height});await page.goto("/explore#directory");await guide(page);
+    expect((await new Axe({page}).analyze()).violations.map(v=>v.id+" "+v.nodes.map(n=>n.target).join(", "))).toEqual([]);
+  }
 });
 test("arriving plays, Back leaves and an exit opens the guide",async({page})=>{
-  test.setTimeout(150000);
   await page.goto("/");await page.locator('a[href="/explore"]').first().click();
   await expect(page.locator(".p-canvas")).toBeVisible();await expect(page.locator(".p-guide")).not.toBeInViewport();
   await page.goBack();await expect(page).toHaveURL(/\/$/);await expect(page.locator(".p-canvas")).toHaveCount(0);
@@ -48,17 +45,17 @@ test("arriving plays, Back leaves and an exit opens the guide",async({page})=>{
   await expect(page).toHaveURL(new RegExp("#"+works[1].id+"$"));await expect(page.locator("#"+works[1].id)).toBeInViewport();
 });
 test("the newest tab keeps the game, and an older one catches up when it is looked at",async({page,context})=>{
-  test.setTimeout(150000);await enter(page);await earn(page,420);
+  await enter(page);await earn(page,420);
   const other=await context.newPage();await enter(other);expect(await purse(other)).toEqual([420,false]);await earn(other,500);
   await earn(page,9);expect(await purse(page)).toEqual([9,true]);
   const again=page.waitForEvent("load");await page.evaluate(()=>dispatchEvent(new Event("focus")));await again;await ready(page);
   expect(await purse(page)).toEqual([500,false]);
 });
 for(const refused of [false,true])test("leaving in the middle of a job and coming back carries on"+(refused?", even with storage refused":""),async({page})=>{
-  test.setTimeout(240000);if(refused)await page.addInitScript(()=>{indexedDB.open=()=>{throw new DOMException("Refused","SecurityError")}});
+  if(refused)await page.addInitScript(()=>{indexedDB.open=()=>{throw new DOMException("Refused","SecurityError")}});
   await page.goto("/");await page.locator('a[href="/explore"]').first().click();await expect(page.locator(".p-canvas")).toBeVisible();await page.goBack();await expect(page).toHaveURL(/\/$/);
   await enter(page);await page.evaluate(()=>{const p=window.port510;p.story.index=2;p.story.resume();p.story.begin();p.story.count=3;p.game.cash=640;p.settings.text=2});
-  const same=()=>page.evaluate(()=>{const p=window.port510;return [p.story.index,p.story.count,p.game.cash>=640,p.settings.text]}),play=page.locator(".p-play"),back=()=>page.waitForFunction(()=>window.port510.ready&&!window.port510.gone,null,{timeout:60000});
+  const same=()=>page.evaluate(()=>{const p=window.port510;return [p.story.index,p.story.count,p.game.cash>=640,p.settings.text]}),play=page.locator(".p-play"),back=()=>ready(page);
   await page.locator(".p-skip").evaluate(a=>(a as HTMLElement).click());await guide(page);await expect(page.locator(".p-canvas")).toHaveCount(0);
   // Left again while it still loads, once by the skip link and once by Back.
   for(const how of ["skip","back"]){
@@ -70,10 +67,10 @@ for(const refused of [false,true])test("leaving in the middle of a job and comin
   await page.evaluate(()=>{window.port510.game.cash+=7;window.port510.story.count=4});await page.goBack();await guide(page);await play.click();await back();expect(await same()).toEqual([2,4,true,2]);
 });
 test("the last moments before leaving are kept",async({page,context},info)=>{
-  test.setTimeout(150000);await enter(page);await earn(page,70,false);await page.reload();await ready(page);expect((await purse(page))[0]).toBe(70);
+  await enter(page);await earn(page,70,false);await page.reload();await ready(page);expect((await purse(page))[0]).toBe(70);
   await earn(page,80,false);await page.goto("/");await page.goto("/explore?qa");await ready(page);expect((await purse(page))[0]).toBe(80);
   // A tab busy with a slow frame is closed without a word, so drawing stops first.
-  if(info.project.name==="webkit")return;await page.goto("/");const other=await context.newPage();await enter(other);await earn(other,90,false);await other.evaluate(()=>cancelAnimationFrame(window.port510.raf));await Promise.all([other.waitForEvent("close"),other.close({runBeforeUnload:true})]);
+  if(info.project.name==="webkit")return;await page.goto("/");const other=await context.newPage();await enter(other);await earn(other,90,false);await Promise.all([other.waitForEvent("close"),other.close({runBeforeUnload:true})]);
   await enter(page);expect((await purse(page))[0]).toBe(90);
 });
 test("a dropped download offers another try",async({page})=>{

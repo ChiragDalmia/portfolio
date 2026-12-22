@@ -4,7 +4,7 @@ import { props } from "./plan.ts";
 import { angle,clamp,wrap,type Point } from "./spatial.ts";
 
 const lively=["dancer","surfer","skater","influencer","kid","lifeguard","foodie","tourist","gym","retiree","mime","yogi"];
-const words:[number,string,string][]=[[3,"moxie","You saved the pier, Zip!"],[5.7,"skeet","I bet on Duke. Twice."],[8.4,"ferro","Forty years. Best splash yet!"],[11.1,"nana","City's yours, dear. Break every record."],[13.9,"zip","Next stop: everywhere."]];
+const words:[number,string,string][]=[[2,"moxie","It's yours, Zip! The whole pier!"],[5,"skeet","I bet on Duke. Twice."],[8,"ferro","Forty years. Best splash yet!"],[11,"nana","From a borrowed bike to this, dear."],[14,"zip","Moxie, you can have it back now."]];
 const stage=270,far=-250,hold=40,jetty={x:290.4,z:-237.5,y:.72},ladder={x:294.3,z:-237.5};
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 // The whole town turns up on the end of the pier. Some of it never leaves.
@@ -12,15 +12,13 @@ export class Party {
   game:Game;guests:Actor[]=[];spots=new Map<Actor,Point>();at?:Point;start=0;said=0;rain=0;shout=0;state:""|"waiting"|"rush"|"over"="";climb=0;home=false;
   constructor(game:Game){this.game=game}
   get size(){return this.game.small?14:28}
-  // True while Zip is up on the roof of his car.
-  get stand(){return !!this.game.stage}
   who(id:string){return this.game.actor(id)!}
   clear(x:number,z:number,r=.5){
     const g=this.game;if(x<246||x>279.4||z<-267.6||z>-232.4||g.world.floor(x,z,6)<5||g.world.hit(x,z,r,5.4,1.7,.5)||g.plan.parcels.some(p=>Math.hypot(p.x-x,p.z-z)<2.4))return false;
     for(const p of g.near(x,z))if(Math.hypot(p.x-x,p.z-z)<props[p.kind][0]+.6)return false;
     return !g.cars.some(c=>Math.abs(c.x-x)<9&&Math.abs(c.z-z)<9&&g.gap(c,{x,z})<r+.4);
   }
-  // Two wings in front of the car, with the way home between them and the sea left open behind.
+  // Two wings in front of you, with the way home between them and the sea left open behind.
   ring(c:Point,n:number,taken:Point[]=[]){
     const g=this.game,all:[number,Point][]=[],out:Point[]=[];
     for(let x=-12;x<=12;x+=1.2)for(let z=-14;z<=14;z+=1.2){
@@ -52,7 +50,7 @@ export class Party {
     ["moxie","nana","skeet","ferro"].forEach((id,i)=>{const p=line.splice(i%2,1)[0];if(p)this.put(this.who(id),p.x,p.z,west)});
     for(const a of this.pickup(Math.round(this.size*.45),100)){const p=line.shift();if(!p)break;this.put(a,p.x,p.z,west);a.state="cheer";a.until=1e9;this.guests.push(a)}
   }
-  // Duke is in the air. Everybody runs.
+  // The ink is dry. Everybody runs.
   rush(){
     const g=this.game,h=g.hero;this.state="rush";this.start=g.time;this.said=this.rain=this.climb=0;this.shout=.6;this.at=undefined;
     for(const a of g.actors)if(!a.fixed&&a.state!=="drive"&&a.x>205&&a.x<281&&a.z<-231&&a.z>-269&&a.y>4&&!this.guests.includes(a)){Object.assign(a,{stay:true,walk:0,axis:undefined,...alone});this.guests.push(a)}
@@ -71,14 +69,13 @@ export class Party {
     if(this.state==="rush"){
       if(!this.at&&(t>.7&&Math.hypot(h.vx,h.vz)<2||t>2.2))this.seat(h);
       while(this.said<words.length&&t>words[this.said][0]){const [,id,text]=words[this.said++];if(gap(h,this.at??h)<40)g.speak(this.who(id),text,2.5)}
-      // Somebody up there is emptying his boot.
-      if(t>1.1+this.rain*.9&&this.rain<8){const a=this.rain++*2.4,r=3.6+g.rng()*2.4;g.spill({x:clamp(h.x+Math.cos(a)*r,246,279),y:h.y+5,z:h.z+Math.sin(a)*r},50,0,0)}
+      if(t>1.1+this.rain*.9&&this.rain<8){const a=this.rain++*2.4,r=3.6+g.rng()*2.4;g.spill({x:clamp(h.x+Math.cos(a)*r,246,279),y:h.y+5,z:h.z+Math.sin(a)*r},25,0,0)}
       if(this.at)for(const [a,p] of this.spots)if(a.state==="follow"&&(gap(a,p)<1.4||t>12)){a.goal=undefined;if(a.fixed)a.state="still";else{const i=this.guests.indexOf(a);a.state=a.kind==="dancer"?"stroll":i%4?"cheer":"greet";a.until=this.start+hold}}
       if(t>this.shout){this.shout=t+(t<4?.7:2.5+g.rng()*2);const a=this.guests[Math.floor(g.rng()*this.guests.length)];if(a)g.crowd.react(a,"cheer",false)}
       if(t>hold||t>7&&gap(h,this.at??h)>45)this.clearout();
     }
     if(this.at)for(const id of ["moxie","skeet","nana","ferro"]){const a=this.who(id);if(a.state==="still"&&gap(a,h)<30)a.yaw+=wrap(angle(a,h)-a.yaw)*Math.min(1,dt*6)}
-    this.wash(duke,t);
+    this.wash(duke,t+9);
     // Back to the garage and the boat, once nobody is looking.
     if(this.state==="over"&&!this.home&&gap(h,{x:stage,z:far})>150){this.home=true;for(const id of ["nana","ferro"]){const s=g.plan.spots[id],a=this.who(id);if(gap(h,s)>60)this.put(a,s.x,s.z,s.yaw,g.world.floor(s.x,s.z,s.y+1));else this.home=false}}
   }

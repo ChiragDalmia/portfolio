@@ -5,7 +5,7 @@ import {Car} from "../app/explore/_sound/car.ts";
 import {props} from "../app/explore/_sound/cues.ts";
 import {Drive} from "../app/explore/_sound/drive.ts";
 import {hear,stuff} from "../app/explore/_sound/events.ts";
-import {score,stings,tempo} from "../app/explore/_sound/groove.ts";
+import {parts,score,stings,tempo} from "../app/explore/_sound/groove.ts";
 import {motors,passing} from "../app/explore/_sound/motors.ts";
 import {recipes,render} from "../app/explore/_sound/recipes.ts";
 import {grounds} from "../app/explore/_sound/steps.ts";
@@ -13,8 +13,12 @@ import {tune,voice} from "../app/explore/_sound/talk.ts";
 import {nearest} from "../app/explore/_sound/tuning.ts";
 import {bands,centroid,likeness,loudness} from "../tools/sound/analyse.ts";
 import {carAt,steps,water} from "../tools/sound/published.ts";
-import {props as things} from "../city/plan.ts";
+import {idle} from "../city/game.ts";
+import {plan,props as things} from "../city/plan.ts";
+import {Pulse} from "../city/pulse.ts";
 import {specs} from "../city/ride.ts";
+import {Town} from "../city/town.ts";
+import {Bot} from "./bot.mjs";
 
 const rate=48000,loops=/^(pass:|idle:)|^(surf|wash|wind|rustle|city|murmur|flutter)$/;
 const top=d=>d.reduce((m,v)=>Math.max(m,Math.abs(v)),0);
@@ -58,7 +62,7 @@ test("no two takes match, and the same take is always the same",()=>{
     const [a]=render(key,1,32000,true),[b]=render(key,2,32000,true);
     assert.deepEqual(a,render(key,1,32000,true)[0]);
     // One bar or string always gives nearly one wave. The player varies the rest.
-    assert.ok(likeness(a,b,60)<(/^(steel|nylon|bass|tine|vibe|bar|pan|brass|kit):/.test(key)?.99999:.985),key+" repeats itself");
+    assert.ok(likeness(a,b,60)<(/^(steel|bass|tine|bar|pad|lead|brass|kit):/.test(key)?.99999:.985),key+" repeats itself");
   }
 });
 test("tone follows published measurements",()=>{
@@ -77,7 +81,7 @@ const pitchOf=(d,rate,low,high)=>{
   return rate/at;
 };
 test("instruments are in tune",()=>{
-  for(const [key,hz] of [["bar:69",440],["steel:57",220],["pan:69",440],["bass:45",110],["brass:57",220],["vibe:69",440]]){
+  for(const [key,hz] of [["bar:69",440],["steel:57",220],["bass:45",110],["brass:57",220],["tine:69",440],["lead:69",440]]){
     const got=pitchOf(render(key,0,rate)[0],rate,hz*.8,hz*1.25);
     assert.ok(Math.abs(12*Math.log2(got/hz))<.2,key+" sounds at "+got.toFixed(1)+" Hz");
   }
@@ -92,7 +96,7 @@ test("horns and crickets sit where they should",()=>{
     assert.ok(at>4500&&at<4900,"cricket at "+Math.round(at));
   }
 });
-const kinds=[["step"],["jump"],["jump","hatch"],["land"],["land","hatch"],["land","moto"],["splash"],["splash","launch"],["punch"],["swing"],["hit"],["hit","snatch"],["crash","hatch"],["crash","bmx"],["crash","jetski"],["crash","plane"],["coin"],["door","hatch"],["door","bmx"],["door","launch"],["bail"],["chute"],["boost","comet"],["boost","moto"],["jump","moto"],["cheer"],["parcel"],["fail"],["win","m1"],["start"],["start","siren"],["start","firework"],["blast","board0"],["blast","safe"],["blast","sign"],["blast","duke"],["say","Moxie: Hi"],["rescue"],...Object.keys(specs).map(m=>["honk",m]),...Object.keys(things).map(k=>["break",k])];
+const kinds=[["step"],["jump"],["jump","hatch"],["land"],["land","hatch"],["land","moto"],["splash"],["splash","launch"],["punch"],["swing"],["hit"],["crash","hatch"],["crash","bmx"],["crash","jetski"],["crash","plane"],["coin"],["door","hatch"],["door","bmx"],["door","launch"],["bail"],["chute"],["boost","comet"],["boost","moto"],["jump","moto"],["cheer"],["parcel"],["fail"],["win","m1"],["start"],["start","siren"],["start","firework"],["blast","board0"],["blast","safe"],["blast","sign"],["blast","duke"],["say","Moxie: Hi"],["rescue"],...Object.keys(specs).map(m=>["honk",m]),...Object.keys(things).map(k=>["break",k])];
 test("everything that can happen makes a sound, and harder is louder",()=>{
   for(const [kind,what] of kinds)for(const seat of kind==="start"&&!what?["","hatch","plane"]:[""]){
     const [soft,hard]=[.15,1].map(force=>{
@@ -109,20 +113,31 @@ test("everything that can happen makes a sound, and harder is louder",()=>{
   assert.deepEqual(Object.keys(stuff).sort(),Object.keys(things).sort());
   for(const ground of Object.keys(grounds))assert.ok(top(mix(hear({kind:"step",x:0,y:0,z:0,force:1},true,ground).layers,1))>.02);
 });
-test("the tune holds together in every mood",()=>{
-  for(const mode of Object.keys(tempo))for(const drive of [0,.4,1]){
-    const tick=15/tempo[mode],hits=[];
-    for(let bar=0;bar<8;bar++)for(let i=0;i<16;i++)for(const h of score(mode,bar,i,drive))hits.push({...h,delay:(bar*16+i)*tick+h.late});
+test("the score holds together from a stroll to a chase, and gets louder, quicker and fuller on the way",()=>{
+  let before=-99,few=0;
+  for(const level of [0,.3,.6,1]){
+    const tick=15/tempo(level),hits=[];
+    for(let bar=0;bar<8;bar++)for(let i=0;i<16;i++)for(const h of score(bar,i,level))hits.push({...h,delay:(bar*16+i)*tick+h.late});
     const out=mix(hits,128*tick),loud=loudness(out,32000);
-    assert.ok(top(out)<1.5,mode+" peaks at "+top(out).toFixed(2));
-    assert.ok(loud>-46&&loud<-20,mode+" averages "+loud.toFixed(1));
-    assert.ok(hits.some(h=>h.key.startsWith("bass")),mode+" has no floor");
+    assert.ok(top(out)<1.7,level+" peaks at "+top(out).toFixed(2));assert.ok(loud>before+1,level+" averages "+loud.toFixed(1)+" after "+before.toFixed(1));
+    assert.ok(hits.length>few,level+" adds nothing");before=loud;few=hits.length;
   }
-  assert.ok(score("day",0,0,1).length>=score("day",0,0,0).length);
+  assert.ok(tempo(1)>tempo(0)*1.2);for(const [key] of parts())take(key);
   for(const {score:notes} of Object.values(stings))for(const [,kind,note] of notes)take(kind==="kit"?"kit:"+note:nearest(kind,note).key);
 });
+test("the score rises within a second or so of a fast ride and settles over several on a calm walk",()=>{
+  const city=plan([]),town=new Town(city,{name:"Zip"}),g=town.game,pulse=new Pulse(),c=g.vehicle("comet");town.step(1/60,idle);
+  const play=(seconds,cmd)=>{for(let i=0;i<seconds*60;i++){g.events.length=0;town.step(1/60,{...idle,...cmd});pulse.step(1/60,town.signs)}return pulse.level};
+  g.put(c,28,-440,0,1.2);g.enter(c);const still=play(1,{}),quick=play(6,{y:1,sprint:true}),top=pulse.level;assert.ok(quick>still+.3,still+" then "+quick);
+  const p=new Pulse(),all={speed:1,chase:1,time:1,danger:1};p.step(1,all);assert.ok(p.level>.8,"slow to build: "+p.level);
+  g.put(c,28,-440,0,1.2);g.leave(true);const soon=play(.8,{y:1,view:0});assert.ok(soon>top*.55,"dropped at once: "+soon);assert.ok(play(12,{y:1,view:0})<.12,"never settled: "+pulse.level);
+});
+test("the opening chase is never scored like a stroll",()=>{
+  const town=new Town(plan([]),{name:"Zip"}),b=new Bot(town),pulse=new Pulse();b.watch.push(t=>pulse.step(1/60,t.signs));
+  b.board("first");let low=1;for(let i=0;i<60*8;i++){b.step(b.steer(town.goal));if(i>90)low=Math.min(low,pulse.level)}assert.ok(low>.45,"fell to "+low.toFixed(2));
+});
 test("people sound like themselves and stop talking",()=>{
-  for(const text of ["Zip! The parcel's here!","Which way to the pier?","Hey","I've held this since Monday, and I will hold it."]){
+  for(const text of ["Hey! The parcel's here!","Which way to the pier?","Hey","I've held this since Monday, and I will hold it."]){
     const beats=tune(text);
     assert.ok(beats.length>=2&&beats.length<=8&&beats.at(-1).at<1.4,text);
     assert.ok(beats.every((b,i)=>!i||b.at>beats[i-1].at));

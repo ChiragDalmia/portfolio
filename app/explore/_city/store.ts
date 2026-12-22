@@ -38,7 +38,7 @@ export class Store {
       }
       if(!good)return;
       // The first city opened silent. Only a player who chose silence keeps it.
-      const save=verify(good.data);if(good.data.version!==latest&&!save.settings.sound){if(asked())save.settings.music=0;else save.settings.sound=fresh().settings.sound}
+      const save=verify(good.data);if(Number(good.data.version)<4&&!save.settings.sound){if(asked())save.settings.music=0;else save.settings.sound=fresh().settings.sound}
       return save;
     }catch{this.state="visit"}
   }

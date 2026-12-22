@@ -1,14 +1,13 @@
 import type {Event,Game} from "../../../city/game.ts";
-import type {Games} from "../../../city/games.ts";
 import {clamp} from "../../../city/spatial.ts";
-import {specs} from "../../../city/ride.ts";
 import type {Story} from "../../../city/story.ts";
+import type {Town} from "../../../city/town.ts";
 import {address,current} from "../../../city/transport.ts";
 import {Bank} from "../_sound/bank.ts";
 import {Beach} from "../_sound/beach.ts";
 import {Ear,footing} from "../_sound/ear.ts";
 import {hear,type Heard} from "../_sound/events.ts";
-import {Groove,type Mode} from "../_sound/groove.ts";
+import {Groove} from "../_sound/groove.ts";
 import {Rider} from "../_sound/rider.ts";
 import {follow,Stage,type Cast} from "../_sound/stage.ts";
 import {Talk} from "../_sound/talk.ts";
@@ -40,7 +39,7 @@ export class Sound {
       this.mix={stage,bank,beach:new Beach(stage,bank),traffic:new Traffic(stage,bank),rider:new Rider(stage,bank),groove:new Groove(stage,bank),talk:new Talk(stage,bank)};
       this.set(this.levels);void stage.load(address(m.sound.live));
       // The things that happen first, drawn while the opening bars play.
-      for(const [key,n] of [["heel:sand",4],["toe:sand",4],["jump",2],["swing",2],["punch",3],["land:body",2],["cloth",2],["crash:car",2],["latch",1],["door",1],["heel:wood",3],["toe:wood",3],["heel:pavement",3],["toe:pavement",3],["break:wood",2],["break:soft",2],["coin",2],["paper:open",1],["paper:close",1],["paper:move",2],["break:metal",2],["smash",1],["splash",2],["pan:78",1],["pan:84",1],["pan:87",1],["pan:90",1]] as const)bank.ask(key,n,1.2);
+      for(const [key,n] of [["heel:sand",4],["toe:sand",4],["jump",2],["swing",2],["punch",3],["land:body",2],["cloth",2],["crash:car",2],["latch",1],["door",1],["heel:wood",3],["toe:wood",3],["heel:pavement",3],["toe:pavement",3],["break:wood",2],["break:soft",2],["coin",2],["paper:open",1],["paper:close",1],["paper:move",2],["break:metal",2],["smash",1],["splash",2],["tine:75",1],["tine:81",1]] as const)bank.ask(key,n,1.2);
     }).catch(()=>{});
   }
   set(levels:{sound:Volume;music:Volume}){
@@ -73,24 +72,22 @@ export class Sound {
       if(heard.sting){mix.groove.sting(heard.sting,!this.levels.music);if(heard.sting==="win")this.greet=mix.stage.audio.currentTime+4.2}
     }catch{}
   }
-  update(game:Game,story:Story,games:Games,eye:{x:number;y:number;z:number;yaw:number},hour:number,dt:number){
+  update({game,story,games,pulse,room}:Town,eye:{x:number;y:number;z:number;yaw:number},hour:number,dt:number){
     const {mix}=this;if(!mix||this.paused||mix.stage.audio.state!=="running")return;
     try{
       const {stage,bank,beach,traffic,rider,groove}=mix,now=stage.audio.currentTime,h=game.hero,c=game.riding,at=c??h;
       this.ear.set(at,eye);
-      const speed=Math.hypot(at.vx,at.vz),moved=Math.hypot(at.x-this.at.x,at.z-this.at.z);
+      const moved=Math.hypot(at.x-this.at.x,at.z-this.at.z);
       if(now>this.look&&moved>.8){this.look=now+.1;this.at={x:at.x,z:at.z};this.ground=footing(game,at.x,at.y,at.z)}
       rider.update(game,Math.min(dt,.1),now,this.ground);rider.body(game,now);
-      const heat=Math.max(clamp(story.chasers.length/2),clamp((games.heat-2)/3),games.now==="box"?.7:0),chase=story.chasers.length>0||games.cops.length>0;
-      const race=games.now==="flat"||games.now==="buoy",mode:Mode=story.party&&story.party<150?"party":chase||games.now==="box"?"chase":hour>20.7||hour<5.2?"night":"day";
-      const pace=c?clamp(speed/specs[c.model].top):clamp(speed/14)*.3,busy=story.started&&story.index>0?.08:0;
-      groove.update(mode,clamp(Math.max(mode==="chase"?.55+.45*heat:0,pace*.85+busy+(c?.turbo?.12:0),race?.75:0,mode==="party"?.85:0,h.state==="chute"?.4:0)),dt,this.levels.music>0);
+      // The party on the pier lifts the floor. Everything else is the pulse of the game.
+      groove.update(Math.max(pulse.level,story.party&&story.party<150?.6:0),this.levels.music>0);
       if(now<this.slow)return;this.slow=now+.045;
       beach.update(game,story,this.ear,hour,now,this.ground);
       traffic.update(game,this.ear,now,[...story.chasers,...games.cops].map(v=>v.id));traffic.siren(this.ear,now,games.cops);
       this.job(story,now);
       // Music and world sink behind the paper while the map is up.
-      follow(stage.tone.frequency,this.map?1100:h.state==="swim"?2600:18000,now,.12);follow(stage.room.frequency,this.map?2400:18000,now,.12);
+      follow(stage.tone.frequency,this.map?1100:h.state==="swim"?2600:18000,now,.12);follow(stage.room.frequency,this.map?2400:room&&room.kind!=="yard"?520:18000,now,.12);
       this.room(stage,bank);
     }catch{}
   }

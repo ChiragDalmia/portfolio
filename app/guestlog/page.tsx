@@ -1,4 +1,3 @@
-import ReturnLink from "@/components/commentStuff/ReturnLink";
 import { AuthStatus } from "@/components/authentication/AuthStatus";
 import CommentSection from "@/components/commentStuff/CommentSection";
 import { auth } from "@/lib/auth";
@@ -23,7 +22,6 @@ export default async function Guestlog({ searchParams }: { searchParams: Promise
           label={session?.user ? guestbook.signOutLabel : guestbook.signInLabel}
         />
       </div>
-      <ReturnLink/>
       {error && <p role="alert">{guestbook.signInError}</p>}
       <CommentSection username={session?.user?.username} />
     </section>

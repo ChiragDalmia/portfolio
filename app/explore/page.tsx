@@ -5,7 +5,7 @@ import ExploreLink from "@/components/ExploreLink";
 import ThemeToggle from "@/components/ThemeToggle";
 import { pageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/config";
-import { rows,works } from "../../city/guide";
+import { rows } from "../../city/guide";
 import Launch from "./_city/Launch";
 import tour from "./art/streetcar.webp";
 import race from "./art/grand-prix.webp";
@@ -17,7 +17,7 @@ import "./guide.css";
 const {author}=siteConfig;
 export const metadata=pageMetadata({
   title:"Port 510, a beach city you can play | "+author.name,
-  description:"Outrun the beach patrol, borrow a supercar and save Pelican Pier. A playable beach city by "+author.name+", with a real project in every beach hut.",
+  description:"Start with $0 and a borrowed bike, build up your own businesses and buy Pelican Pier. A playable beach city by "+author.name+", with a real project in every beach hut.",
   path:"/explore",
   image:{url:"/explore/opengraph-image.jpg",width:1200,height:630,alt:"A courier with a glowing backpack pulls a wheelie on a motorbike along a golden beach, with a big wheel, a pier and the Port 510 skyline ahead."},
 });
@@ -28,6 +28,7 @@ const more=[
   {href:"/explore/grand-prix",title:"Grand Prix",text:"Race in 3D",image:race},
   {href:"/explore/pit-wall",title:"Pit Wall",text:"Call the strategy",image:pit},
 ];
+const works=rows.flatMap(r=>r.huts);
 const slug=(name:string)=>name.toLowerCase().replaceAll(" ","-");
 
 export default function Explore(){
@@ -44,7 +45,7 @@ export default function Explore(){
       <h1 id="directory" tabIndex={-1}>A project in every hut</h1>
     </div>
     <div className="p-shore">
-      <p className="p-intro">I’m a {author.role.toLowerCase()} in {author.location}, and Port 510 is a beach city I made to play in. Every hut on its boardwalk holds something I built or somewhere I worked. Here they all are, to read in your own time.</p>
+      <p className="p-intro">I’m a {author.role.toLowerCase()} in {author.location}, and Port 510 is a beach city I made to play in. Every hut on its boardwalk holds something I built or somewhere I worked, and We Know Training has a building of its own. Here they all are, to read in your own time.</p>
       <noscript><p className="p-intro">The game needs JavaScript. Everything on this page works without it.</p></noscript>
       <nav className="p-index" aria-label="Projects">
         {rows.map(row=><div key={row.name}><p id={slug(row.name)+"-list"}>{row.name}</p><ul aria-labelledby={slug(row.name)+"-list"}>{row.huts.map(h=><li key={h.id}><a href={"#"+h.id}>{h.title}</a></li>)}</ul></div>)}

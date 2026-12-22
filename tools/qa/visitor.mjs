@@ -22,7 +22,9 @@ export async function smoke(origin,models){
       expect(bytes).toBeLessThan(limit);
       const canvas=page.locator(".p-canvas"),spot=()=>page.evaluate(()=>{const {x,z}=window.port510.game.hero;return [x,z]});
       await expect(page.locator(".p-poster")).toHaveAttribute("data-gone","true");
-      const [x,z]=await spot();
+      // The game asks for a name first, and nothing moves until it has one.
+      const done=page.getByRole("button",{name:"That's me"});if(phone)await done.tap();else await page.keyboard.press("Enter");
+      await expect(done).toBeHidden();const [x,z]=await spot();
       if(phone){
         const touch=await context.newCDPSession(page),send=(type,y)=>touch.send("Input.dispatchTouchEvent",{type,touchPoints:y?[{x:90,y}]:[]});
         await send("touchStart",640);await send("touchMove",560);

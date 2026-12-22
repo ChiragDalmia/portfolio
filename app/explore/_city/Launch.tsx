@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import { Component,Suspense,useEffect,useEffectEvent,useRef,useState,useSyncExternalStore,type ComponentType,type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import type { SessionProps,Work } from "./entry";
+import type { Hut } from "../../../city/guide";
+import type { SessionProps } from "./entry";
 
 const trouble={
   graphics:["This browser can’t draw the beach","It needs WebGL 2, which is missing or switched off here. Every project below works without it."],
@@ -27,7 +28,7 @@ class Net extends Component<{on:boolean;fail:()=>void;children:ReactNode}>{
   componentDidUpdate(was:{on:boolean}){if(this.state.down&&this.props.on&&!was.on)this.setState({down:false})}
   render(){return this.state.down?null:this.props.children}
 }
-function Stage({works,at,poster,met,fail}:{works:Work[];at?:string;poster:ReactNode;met:()=>void;fail:Fail}){
+function Stage({works,at,poster,met,fail}:{works:Hut[];at?:string;poster:ReactNode;met:()=>void;fail:Fail}){
   const stage=useRef<HTMLElement>(null),[Session,setSession]=useState<ComponentType<SessionProps>>(),[ready,setReady]=useState(false),lost=useEffectEvent(fail);
   useEffect(()=>{
     if(!plays(read()))return;
@@ -56,7 +57,7 @@ function Stage({works,at,poster,met,fail}:{works:Work[];at?:string;poster:ReactN
     <div id="p-live" className="sr-only" aria-live="polite" aria-atomic="true"/>
   </section>;
 }
-export default function Launch({works,poster,bar,children}:{works:Work[];poster:ReactNode;bar:ReactNode;children:ReactNode}){
+export default function Launch({works,poster,bar,children}:{works:Hut[];poster:ReactNode;bar:ReactNode;children:ReactNode}){
   const hash=useSyncExternalStore(watch,read,()=>""),playing=plays(hash),at=works.find(w=>w.id===hash.replace(place,""))?.id;
   const [played,setPlayed]=useState(false),[fault,setFault]=useState<keyof typeof trouble>();
   const fail:Fail=reason=>{setFault(reason);location.replace("#directory")};
