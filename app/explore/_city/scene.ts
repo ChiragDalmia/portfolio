@@ -45,7 +45,7 @@ export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works
 export type Beat={shake:number;strong:number;weak:number;ms:number};
 export class Scene {
   renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;
-  plate:Plate;pack:Plate;price:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;counted=0;loss=0;wake=0;rocket=0;stop=0;beat:Beat={shake:0,strong:0,weak:0,ms:0};level=0;frame=0;ghost?:T.MeshBasicMaterial;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;sirens=0;
+  plate:Plate;pack:Plate;price:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;counted=0;loss=0;dear=0;dawn=0;wake=0;rocket=0;stop=0;beat:Beat={shake:0,strong:0,weak:0,ms:0};level=0;frame=0;ghost?:T.MeshBasicMaterial;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;sirens=0;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,game:Game,models:Map<string,ModelData>,chunks:Chunk[],o:Options){
     this.small=o.small;this.calm=o.calm;this.level=o.level;
     this.renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false});this.renderer.info.autoReset=false;
@@ -73,6 +73,8 @@ export class Scene {
   }
   size(w:number,h:number,ratio:number){this.w=Math.max(2,Math.round(w*ratio));this.h=Math.max(2,Math.round(h*ratio));this.renderer.setPixelRatio(1);this.renderer.setSize(this.w,this.h,false);if(Math.abs(this.eye.aspect-w/h)>.05)this.lens.still=true;this.eye.aspect=w/h;this.talk.low=760/h}
   knock(strong:number,weak:number,ms:number,shake=strong){this.lens.hit(shake);if(strong+weak>this.beat.strong+this.beat.weak)this.beat={shake,strong,weak,ms}}
+  // Fireworks go up where you are looking.
+  show(n:number,at:{x:number;y:number;z:number}){for(let i=0;i<n;i++){const a=this.lens.yaw+(Math.random()-.5)*1.3,d=48+Math.random()*55;this.booms.push({t:this.time+.2+i*.3,x:at.x+Math.sin(a)*d,y:at.y+15+Math.random()*24,z:at.z+Math.cos(a)*d,n:1})}}
   comic(list:string[],p:{x:number;y:number;z:number},big=1){if(this.time-this.words<.16)return;this.words=this.time;const i=Math.floor(Math.random()*3);this.talk.say(list[Math.floor(Math.random()*list.length)],inks[i],{x:p.x,y:p.y+1.2,z:p.z},this.time,.75,{big:big*1.15,drift:1.5})}
   // Every event in the simulation has a look.
   play(e:Event,game:Game){
@@ -92,12 +94,15 @@ export class Scene {
       case "crash":sparks(8+e.force*30,.6+e.force);dust(6+e.force*14,.8+e.force,"#a9a3a8");if(e.force>.3)this.comic(words.crash,e,.9+e.force*.7);if(d<9){this.knock(e.force,.5+e.force*.4,80+e.force*180,.25+e.force*.9);if(e.force>.35)this.stop=.04+e.force*.06}break;
       case "break":{const c=e.what==="melon"?["#e8343f","#2f8f4a"]:e.what==="castle"||e.what==="cactus"?["#f3d9a4"]:e.what==="parasol"||e.what==="flamingo"?["#ff7fa5","#fff7e8"]:e.what==="crate"||e.what==="bench"||e.what==="lounger"?["#c98f5a","#e8c08a"]:["#cfd6dc","#ffb52e"];paper(9,c,.8,4);dust(5,.6);if(e.what==="hydrant")this.booms.push({t:this.time,x:e.x,y:e.y,z:e.z,n:-1});if(d<7)this.knock(.25+e.force*.3,.4,70,.18+e.force*.25);break}
       case "coin":paper(10,["#7be08a","#ffe08a"],.7,5);if(own)this.knock(0,.3,50,0);break;
+      case "short":this.dear=1;this.knock(.1,.5,90,.08);break;
       case "parcel":paper(26,["#4fe3ff","#ffe08a","#ff7fa5"],1.2,8);sparks(12,.6);this.talk.say("+$100","#7dffa0",{x:e.x,y:e.y+.6,z:e.z},this.time,1.1,{big:1.3,drift:1.6});this.knock(.2,.7,160,.15);break;
       case "door":if(own){dust(6,.7);this.knock(.25,.4,80,.12)}break;
       case "bail":dust(14,1);this.knock(.5,.5,150,.4);break;
       case "chute":this.knock(.3,.5,160,.3);break;
-      case "cheer":case "win":for(let i=0;i<4;i++)paper(this.small?8:16,["#ff5a3c","#ffd23f","#4fe3ff","#ff7fa5","#fff7e8"],2.4,8+i*2.5);if(e.kind==="win"&&!calm)for(let i=0;i<5;i++)this.booms.push({t:this.time+.2+i*.28,x:e.x+r()*70,y:e.y+34+Math.random()*16,z:e.z+r()*70,n:1});this.knock(.3,.8,260,.12);break;
-      case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0");paper(24,["#ffb52e","#fff7e8","#24304a"],2.2,11);this.comic(["BOOM!"],e,1.8);this.knock(1,1,320,.9);this.stop=.09;break;
+      case "cheer":case "win":for(let i=0;i<4;i++)paper(this.small?8:16,["#ff5a3c","#ffd23f","#4fe3ff","#ff7fa5","#fff7e8"],2.4,8+i*2.5);if(e.kind==="win"&&!calm)this.show(5,e);this.knock(.3,.8,260,.12);break;
+      case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0");paper(24,["#ffb52e","#fff7e8","#24304a"],2.2,11);this.comic(["BOOM!"],e,1.8);this.knock(1,1,320,.9);this.stop=.09;
+        // Duke is out, and the sunrise he promised comes up on your side.
+        if(e.what==="duke"){this.dawn=5;if(!calm)this.show(18,e)}break;
       case "rescue":dust(12,1.4,"#fff7e8");break;
       case "honk":if(this.chart.stamps.captions&&d<45)this.talk.say("HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},this.time,.8,{big:.8,drift:.6});break;
       case "say":{const a=game.actor(e.who!);if(a&&d<70)this.speak(a,game);break}
@@ -166,8 +171,9 @@ export class Scene {
   prepare(game:Game,story:Story,games:Games,goal:Point&{y?:number}|undefined,dt:number,moved=false){
     const {eye,lens,light,players}=this,h=game.hero,c=game.riding;this.time+=dt;this.frame++;light.time.value=this.time;
     // Time of day follows the story, then drifts on its own once it is over.
-    const want=story.done?this.hour+dt/70:story.mission?.hour??17.6;if(story.done)this.hour=want>53.9?want-24:want;else this.hour+=clamp(want-this.hour,-1,1)*Math.min(1,dt*.09)+Math.sign(want-this.hour)*Math.min(Math.abs(want-this.hour),dt*.012);
-    const hour=this.hour%24,day=daylight(light,hour,{cover:.03,fog:0,rain:0,snow:0}),u=this.sky.uniforms;
+    if(this.dawn>0){const k=Math.min(1,dt/this.dawn);this.hour+=(30.45-this.hour)*k;this.dawn-=dt}
+    const want=this.dawn>0?this.hour:story.done?this.hour+dt/70:story.mission?.hour??17.6;if(story.done)this.hour=want>53.9?want-24:want;else this.hour+=clamp(want-this.hour,-1,1)*Math.min(1,dt*.09)+Math.sign(want-this.hour)*Math.min(Math.abs(want-this.hour),dt*.012);
+    const hour=this.hour%24,day=daylight(light,hour,{cover:.03,fog:0,rain:0,snow:0,sea:true}),u=this.sky.uniforms;
     light.mist.value.lerp(warm,.55*day.golden*light.sun.value);light.zenith.value.lerp(teal,.6*light.sun.value);
     u.trueSun.value.copy(day.real);u.cover.value=.17;u.night.value=day.nightly;
     lens.update(game,dt,eye.aspect,this.calm);
@@ -195,7 +201,7 @@ export class Scene {
     }
     // What a car costs turns on its roof, the way dealers do it.
     const sale=game.cars.find(o=>o.price>0&&o.price<1e4&&!o.driver&&!o.sunk&&Math.hypot(o.x-h.x,o.z-h.z)<70);this.price.mesh.visible=!!sale;
-    if(sale){this.price.set("$"+sale.price);this.price.mesh.position.set(sale.x,sale.y+specs[sale.model].tall+.62+(this.calm?0:Math.sin(this.time*1.7)*.05),sale.z);this.price.mesh.scale.setScalar(1.7);this.price.mesh.rotation.y=Math.atan2(eye.position.x-sale.x,eye.position.z-sale.z)}
+    if(sale){this.price.set("$"+sale.price);this.price.mesh.position.set(sale.x,sale.y+specs[sale.model].tall+.62+(this.calm?0:Math.sin(this.time*1.7)*.05),sale.z);this.dear=Math.max(0,this.dear-dt*1.6);this.price.mesh.scale.setScalar(1.7*(1+.55*this.dear*Math.abs(Math.cos(this.dear*9))));this.price.mesh.rotation.y=Math.atan2(eye.position.x-sale.x,eye.position.z-sale.z)}
     this.pack.mesh.visible=h.state!=="tumble"&&players.worn;this.pack.mesh.matrixAutoUpdate=false;this.pack.mesh.matrix.copy(players.tag);this.pack.mesh.matrixWorldNeedsUpdate=true;
     this.pack.set(!c&&text?text:"$"+this.cash);
     const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.3)-l.speed)*Math.min(1,dt*4);this.loss=Math.max(0,this.loss-dt);l.mute=Math.min(1,this.loss*2.2);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly);l.shaft.set(.13,.085,.045).multiplyScalar(day.golden*.8+.15);

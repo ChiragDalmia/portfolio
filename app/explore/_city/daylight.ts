@@ -55,17 +55,17 @@ const day=linear("#a5d2ee"),dusk=linear("#ffb27c"),dark=linear("#141f45"),grey=l
 const noon=linear("#1674cf"),even=linear("#3f6fc0"),night=linear("#060b22"),cover=linear("#6e87a3");
 const amber=linear("#ff8a3a"),pale=linear("#fff0cd"),tmp=new T.Color();
 export const rise=5.9,set=18.9;
-export function sunAt(hour:number,out=new T.Vector3()){
+export function sunAt(hour:number,out=new T.Vector3(),sea=false){
   const t=(hour-rise)/(set-rise),a=t*Math.PI;
   const high=t>=0&&t<=1?.94*Math.sin(a)**1.25:-.5*Math.min(1,(t<0?-t:t-1)*3.2);
   const flat=Math.cos(high);
   // Evening light rakes the front of the Quay rather than hiding behind it.
-  return out.set(-Math.cos(a)*flat,Math.sin(high),Math.max(.34,Math.sin(a))*flat).normalize();
+  return out.set((sea?Math.abs(Math.cos(a)):-Math.cos(a))*flat,Math.sin(high),Math.max(.34,Math.sin(a))*flat).normalize();
 }
 const real=new T.Vector3(),moon=new T.Vector3(-.42,.68,.6).normalize();
 // Sets every light in the scene from the clock and the weather.
-export function daylight(u:Light,hour:number,weather:{cover:number;fog:number;rain:number;snow:number}){
-  sunAt(hour,real);
+export function daylight(u:Light,hour:number,weather:{cover:number;fog:number;rain:number;snow:number;sea?:boolean}){
+  sunAt(hour,real,weather.sea);
   const h=real.y,up=smooth((h+.06)/.2),low=1-smooth((h-.1)/.52),golden=smooth((h+.16)/.2)*low;
   const c=weather.cover,clear=1-c;
   u.sun.value=smooth((h+.15)/.3);

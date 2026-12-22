@@ -133,7 +133,7 @@ export class Play {
     const say=(id:string,keys:string,pad:string,touch:string)=>{if(this.tips.has(id))return;this.tips.add(id);const line=u==="pad"?pad:u==="touch"?touch:keys,node=document.getElementById("p-live");this.scene.talk.say(line,"#9dffb0",g.hero,this.scene.time,2.6,{who:g.hero,big:1});if(node)node.textContent=this.spoken=line};
     const name=(k:string)=>this.controls.label(k);this.rest=c&&speed(c)<2?this.rest+dt:0;this.swum=g.hero.state==="swim"?this.swum+dt:0;
     if(c&&this.rode>2.6)say("boost","Hold "+name("run")+"! Floor it!","Squeeze that bumper! Floor it!","Push further! Floor it!");
-    if(c&&this.rode>5&&this.rest>2.4&&this.story.index!==5)say("off",name("act")+" and I'm out!","B and I'm out!","One tap and I'm out!");
+    if(c&&this.rode>5&&this.rest>2.4&&this.story.index!==5&&!(this.story.party&&this.story.party<30))say("off",name("act")+" and I'm out!","B and I'm out!","One tap and I'm out!");
     if(c&&this.rode>22&&Math.abs(cmd.x)>.6&&speed(c)>24&&/car|bike/.test(specs[c.model].kind))say("drift","Hold "+name("hop")+"! Swing it!","Hold A! Swing it!","Other thumb down! Swing it!");
     if(this.swum>2.5)say("leap",name("hop")+" and I'll leap!","A and I'll leap!","Flick up and I'll leap!");
     if(this.store.stuck&&this.roamed>12)say("stuck","This tab won't save!","This tab won't save!","This tab won't save!");
