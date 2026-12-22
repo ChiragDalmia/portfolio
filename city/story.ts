@@ -58,6 +58,8 @@ export class Story {
   say(who:string,text:string,after=0){this.lines.push([this.time+after,who,text])}
   who(id:string){return this.game.actor(id)!}
   go(id:string){return this.game.vehicle(id)!}
+  // Who has the parcel in his hands.
+  get parcel():"hero"|"skeet"|""{return this.index||!this.started?"":this.step===1||!this.step&&this.flag?"skeet":"hero"}
   begin(){this.game.rise=0;this.game.eject=false;this.flag=this.count=this.mark=0;this.time=0;this.lines=[];this.started=true;this.mission?.steps[this.step]?.begin?.(this,this.game)}
   update(dt:number){
     if(this.party)this.party+=dt;
