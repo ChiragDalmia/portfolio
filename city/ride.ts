@@ -17,11 +17,11 @@ export const specs:Record<string,Spec>={
   plane:{kind:"plane",top:62,boost:1.32,accel:22,brake:16,grip:3.4,slide:3.4,turn:1.5,mass:1,hop:0,r:1.1,spots:[-2.4,0,2.4],tall:2.6},
 };
 export type Drive={go:number;steer:number;boost:boolean;hop:boolean;slide?:boolean;rise?:number};
-export type Body={model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;charge:number;turbo:number;paid:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;side:number;stuck:number;px:number;pz:number;rescued:boolean;sunk:number;slip?:{x:number;z:number}};
+export type Body={model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;charge:number;turbo:number;paid:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;side:number;stuck:number;px:number;pz:number;rescued:boolean;sunk:number;slip?:{x:number;z:number};walls?:number[][]};
 export const body=(model:string,x:number,y:number,z:number,yaw:number):Body=>({model,x,y,z,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,drift:0,charge:0,turbo:0,paid:0,wheel:0,air:0,crash:0,held:false,hopped:false,nx:0,nz:0,touch:0,side:0,stuck:0,px:x,pz:z,rescued:false,sunk:0});
 export const speed=(b:Body)=>Math.hypot(b.vx,b.vz);
 export const wheels=(s:Spec)=>s.kind==="car"||s.kind==="bike";
-const gravity=22,afloat=-.35,paddle=21,edge=14;
+const gravity=22,afloat=-.35,paddle=21,edge=14,press:number[][]=[];
 
 // Which way the ground falls when it is too steep to climb.
 export function bank(world:World,x:number,z:number,y:number,steep=1.15){
@@ -37,6 +37,18 @@ export const wedged=(b:Body,world:World,s=specs[b.model])=>{
 export function shove(b:Body,world:World,dx:number,dz:number){
   const old=wedged(b,world);b.x+=dx;b.z+=dz;const now=wedged(b,world);if(now>.04&&now>old-1e-6){b.x-=dx;b.z-=dz;return false}return true;
 }
+// Two walls that face each other are one corner. Nothing is ever pushed out of one and into the other.
+function corner(b:Body,s:Spec,world:World,pose:{x:number;y:number;z:number;yaw:number},back:boolean,deep:number,dt:number){
+  const old=(b.walls??[]).filter(p=>(p[2]-=dt)>0);let pair:number[][]|undefined,both=false;
+  for(const p of press)for(const q of [...press,...old])if(!pair&&p[0]*q[0]+p[1]*q[1]<-.25){pair=[p,q];both=press.includes(q)}
+  b.walls=[...press,...old.filter(o=>!press.some(p=>p[0]*o[0]+p[1]*o[1]>.98))];if(!pair)return;
+  let ox=pair[0][0]+pair[1][0],oz=pair[0][1]+pair[1][1];const l=Math.hypot(ox,oz),lane=l<.12;if(lane){ox=-pair[0][1];oz=pair[0][0]}else{ox/=l;oz/=l}
+  // What is left runs along the way out. Reversing may squeeze through what it came in by.
+  const go=b.vx*ox+b.vz*oz,most=Math.max(deep,back?.06:.01)+1e-6;b.vx=ox*go;b.vz=oz*go;if(!both)return;
+  b.x=pose.x+b.vx*dt;b.z=pose.z+b.vz*dt;if(b.ground)b.y=pose.y;if(wedged(b,world,s)<=most)return;
+  b.yaw=pose.yaw;b.spin=0;if(wedged(b,world,s)<=most)return;
+  b.x=pose.x;b.z=pose.z;b.vx=b.vz=0;
+}
 // One fixed step. Fast bodies split it so nothing moves further than it can feel.
 export function ride(b:Body,world:World,input:Drive,dt:number){
   const s=specs[b.model];b.crash=b.paid=0;b.rescued=b.hopped=false;
@@ -50,7 +62,7 @@ export function ride(b:Body,world:World,input:Drive,dt:number){
   steer(b,s,input,dt);
   const n=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vy,b.vz)*dt/Math.min(.4,s.r*.7)));
   for(let i=0;i<n;i++){
-    const ux=b.vx,uz=b.vz;move(b,s,world,input,dt/n);
+    const ux=b.vx,uz=b.vz;press.length=0;move(b,s,world,input,dt/n);if(press.length||b.walls?.length)corner(b,s,world,{x,y,z,yaw},input.go<0,deep,dt/n);
     // Two walls can squeeze a body. The last clear pose always wins.
     let now=wedged(b,world,s);
     // The side of a ramp can turn solid all at once. Stop there, never hop across.
@@ -92,7 +104,7 @@ function free(b:Body,s:Spec,world:World,input:Drive,deep:number,dt:number){
   const was=b.stuck;if(input.go||deep>.5)b.stuck+=dt;
   if(was<1.1&&b.stuck>=1.1&&b.ground){
     let best=-1,at=b.yaw;
-    for(let i=0;i<12;i++){const a=b.yaw+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/6;let r=0;while(r<9&&!world.hit(b.x+Math.sin(a)*(r+1),b.z+Math.cos(a)*(r+1),s.r,b.y,s.tall,.75)&&(s.kind!=="boat"||shore(b.x+Math.sin(a)*(r+1),b.z+Math.cos(a)*(r+1))<-1.5))r++;if(r>best){best=r;at=a}}
+    for(let i=0;i<12;i++){const a=b.yaw+(input.go<0?Math.PI:0)+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/6;let r=0;while(r<9&&!world.hit(b.x+Math.sin(a)*(r+1),b.z+Math.cos(a)*(r+1),s.r,b.y,s.tall,.75)&&(s.kind!=="boat"||shore(b.x+Math.sin(a)*(r+1),b.z+Math.cos(a)*(r+1))<-1.5))r++;if(r>best){best=r;at=a}}
     b.vx=Math.sin(at)*9;b.vz=Math.cos(at)*9;b.vy=s.kind==="boat"?2:4.5;b.ground=false;
   }
   if(b.stuck>1.6&&was<=1.6)loosen(b,s,world);
@@ -143,7 +155,7 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
   b.x+=b.vx*dt;b.z+=b.vz*dt;
   for(let pass=0;pass<3;pass++){let any=false;for(const k of s.spots){
     const h=world.hit(b.x+Math.sin(b.yaw)*k,b.z+Math.cos(b.yaw)*k,s.r,b.y,s.tall,boat?.2:.75);
-    if(h){bounce(b,h.nx,h.nz,h.depth,k,s);any=true}
+    if(h){bounce(b,h.nx,h.nz,h.depth,k,s);press.push([h.nx,h.nz,.05]);any=true}
   }if(!any)break}
   // Boats stop at the sand and the map has an edge.
   const d=shore(b.x,b.z);

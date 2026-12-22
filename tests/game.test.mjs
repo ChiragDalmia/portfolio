@@ -5,9 +5,10 @@ import { Game,idle } from "../city/game.ts";
 import { shouts,tempers } from "../city/cast.ts";
 import { Games } from "../city/games.ts";
 import { along,coast,nearestAlong,north,shore,southern,west } from "../city/land.ts";
-import { specs,speed } from "../city/ride.ts";
+import { specs,speed,wedged } from "../city/ride.ts";
 import { random } from "../city/spatial.ts";
 import { route } from "../city/trail.ts";
+import { World } from "../city/world.ts";
 
 const dt=1/60,city=plan([]),run=(g,seconds,input={})=>{for(let i=0;i<seconds*60;i++)g.step(dt,typeof input==="function"?input(g,i/60):{...idle,...input})};
 const toward=(g,p,extra={})=>({...idle,view:Math.atan2(p.x-g.hero.x,p.z-g.hero.z),y:1,...extra});
@@ -215,6 +216,20 @@ test("a moving car can be taken from the kerb and from in front",()=>{
 test("standing in the road stops the traffic but never steals a car",()=>{
   const g=new Game(city),h=g.hero;for(const x of [28,34,40])for(const z of [-60,140]){if(h.ride)g.leave();Object.assign(h,{x,z,y:g.world.floor(x,z,3),vx:0,vy:0,vz:0,state:"foot"});run(g,14);assert.equal(h.ride,"",`took a car at ${x},${z}`)}
 });
+// Two hundred corners with walls at narrow angles, and whoever is held flat out into one stands still or slides out.
+test("nothing shakes in a corner, however narrow",()=>{
+  const rng=random(99),bare=new World({...city,blocks:[]}),nooks=[],blocks=[];
+  while(nooks.length<200){const x=-470+rng()*760,z=-590+rng()*1150,y=bare.floor(x,z,30);if(y<.6||shore(x,z)<30||nooks.some(n=>Math.hypot(n.x-x,n.z-z)<42)||[...Array(24)].some((_,i)=>Math.abs(bare.floor(x+Math.sin(i*.785)*[7,15,22][i%3],z+Math.cos(i*.785)*[7,15,22][i%3],30)-y)>(nooks.length%4?.3:2.2)))continue;
+    const out=rng()*6.283,half=(4+rng()*32)/57.3,gap=rng()<.4?0:rng()*.95;nooks.push({x,z,y,out,half});
+    for(const k of [-1,1]){const a=out+half*k,l=8+rng()*8,sin=Math.sin(a),cos=Math.cos(a);blocks.push({x:x+Math.cos(out)*k*gap+sin*l/2+cos*k*.45,z:z-Math.sin(out)*k*gap+cos*l/2-sin*k*.45,w:.9,d:l,yaw:a,base:y-3,top:y+5,rise:0,kind:"wall"})}}
+  for(const model of ["bmx","comet","foot"]){const g=new Game({...city,blocks,props:[],people:[],parked:[],parcels:[]},true),h=g.hero,c=model==="foot"?undefined:g.car("test",model,0,0,0,"#fff"),o=c??h;g.cars=c?[c]:[];if(c)c.keep=true;
+    nooks.forEach((n,i)=>{if(h.ride)g.leave(true);const a=n.out+(rng()-.5)*n.half,d=16+rng()*4,yaw=a+Math.PI+(rng()-.5)*.12,v=c?[0,.35,.7,1.15][i%4]*specs[model].top:0,x=n.x+Math.sin(a)*d,z=n.z+Math.cos(a)*d;
+      Object.assign(o,{x,z,y:g.world.floor(x,z,n.y+1),yaw,vx:Math.sin(yaw)*v,vz:Math.cos(yaw)*v,vy:0,state:"foot",spin:0,stuck:0,sunk:0,px:x,pz:z,ground:true,side:0,touch:0});if(c)g.enter(c);let last={x:0,z:0},prev=0,flips=0;
+      for(let t=0;t<540;t++){const b={x:o.x,z:o.z};g.step(dt,{...idle,y:1,sprint:true,view:yaw});const put=g.events.some(e=>e.kind==="rescue");g.events.length=0;const m={x:o.x-b.x,z:o.z-b.z},dot=m.x*last.x+m.z*last.z,back=dot<0&&!put?Math.min(Math.hypot(m.x,m.z),Math.hypot(last.x,last.z)):0,at=`${model} in corner ${i}, ${(n.half*114.6).toFixed()} degrees, step ${t}`;
+        assert.ok(Math.min(back,prev)<.04,`${at}: ${(Math.min(back,prev)*100).toFixed(1)} cm to and fro`);prev=back;flips=dot<-1e-4?flips+1:Math.max(0,flips-.34);assert.ok(flips<7,`${at}: shakes`);last=m;
+        const deep=c?wedged(c,g.world):g.world.hit(h.x,h.z,.36,h.y,1.7,.62)?.depth??0;assert.ok(deep<.05,`${at}: ${(deep*100).toFixed()} cm into a wall`)}
+    })}
+});
 // Flat out, reversing, drifting and flailing, aimed at walls, ramps, water, corners and the edge of the map.
 test("every ride, and Zip, survive being thrown at everything",()=>{
   const g=new Game(city,true),w=g.world,h=g.hero,rng=random(11),walls=city.blocks.filter(b=>b.kind==="wall"&&b.top>3),spots=Object.values(city.spots),count={stuck:0,jitter:0,slow:0,crash:0};let steps=0;
@@ -233,7 +248,7 @@ test("every ride, and Zip, survive being thrown at everything",()=>{
     for(let run=0;run<5;run++){
       if(h.ride)g.leave(true);let s;for(let i=0;i<90;i++){s=start(kind,run);Object.assign(c??h,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,state:"foot"});if(inside(c)<.05)break}
       const v=c&&run%2===0?specs[model].top*1.2:0,o=c??h;Object.assign(o,{vx:Math.sin(s.yaw)*v,vz:Math.cos(s.yaw)*v,vy:0,ground:!s.air,px:s.x,pz:s.z,stuck:0,spin:0,sunk:0});if(c)g.enter(c);else h.stun=0;
-      let input={...idle,y:1,sprint:true,view:s.yaw},from={...s},push=0,flips=0,shook=false,last={x:0,z:0},hurt=-1;
+      let input={...idle,y:1,sprint:true,view:s.yaw},from={...s},push=0,flips=0,last={x:0,z:0},hurt=-1;
       for(let i=0;i<60*9;i++){
         if(run===1&&i%25===0)input={x:rng()*2-1,y:rng()<.75?1:-1,sprint:rng()<.6,jump:rng()<.25,act:false,view:rng()*6.283};
         if(run===3&&i%50===0)input={...input,x:rng()<.5?-1:1,jump:rng()<.7};
@@ -245,7 +260,7 @@ test("every ride, and Zip, survive being thrown at everything",()=>{
         const floor=w.floor(o.x,o.z,o.y,.4);assert.ok(o.y>(shore(o.x,o.z)<0?Math.max(-1.3,Math.min(floor,-1.3)):floor)-.25,`under the ground: ${at()}`);
         assert.ok(inside(c)<(c?.3:.13),`inside something: ${at()}`);if(kind!=="plane")assert.ok(o.y<w.land(o.x,o.z)+150,`launched: ${at()}`);
         if(Math.hypot(o.x-from.x,o.z-from.z)>1.5||Math.abs(o.y-from.y)>2){from={x:o.x,y:o.y,z:o.z};push=0}else if(c&&++push===150)count.stuck++;
-        const m={x:o.x-b.x,z:o.z-b.z};flips=m.x*last.x+m.z*last.z<-1e-4?flips+1:Math.max(0,flips-.34);last=m;if(flips>7&&!shook){count.jitter++;shook=true}
+        const m={x:o.x-b.x,z:o.z-b.z};flips=m.x*last.x+m.z*last.z<-1e-4?flips+1:Math.max(0,flips-.34);last=m;if(flips>7){count.jitter++;flips=-60}
         if(c&&hurt<0&&g.events.some(e=>e.kind==="crash"&&e.force>.35&&Math.hypot(e.x-c.x,e.z-c.z)<4)){hurt=i;count.crash++}
         if(hurt>=0&&i-hurt>6&&speed(o)>5)hurt=-1;else if(hurt>=0&&i-hurt>90){count.slow++;hurt=-1}
       }

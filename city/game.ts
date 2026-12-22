@@ -28,7 +28,7 @@ export const walk=5.4,run=11;
 export class Game {
   zip:Actor;heavy:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
-  cash=0;parcels=new Set<number>();linger=0;sat=0;target="";cool="";offer="";lost="";lead?:Point&{d:number;v?:number};lean=0;view=0;pace=0;
+  cash=0;parcels=new Set<number>();pinch:number[][]=[];linger=0;sat=0;target="";cool="";offer="";lost="";lead?:Point&{d:number;v?:number};lean=0;view=0;pace=0;
   traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;leapt=false;keen=0;acted=false;held=false;steer=0;shunt=0;eager=false;rise=0;eject=false;mercy=0;asked=0;won=false;small:boolean;jam=0;jx=0;jz=0;haul?:Haul;aim=0;dry=0;egg=0;
   constructor(plan:Plan,small=false){
     this.plan=plan;this.small=small;this.world=new World(plan);this.crowd=new Crowd(this);
@@ -109,13 +109,17 @@ export class Game {
     if(chute){const sink=fast?-18:-8;if(h.vy<sink)h.vy+=(sink-h.vy)*(1-Math.exp(-5*dt))}
     const n=Math.max(1,Math.ceil(Math.hypot(h.vx,h.vy,h.vz)*dt/.28));
     for(let i=0;i<n;i++){
-      const px=h.x,py=h.y,pz=h.z;h.x+=h.vx*dt/n;h.z+=h.vz*dt/n;h.y+=h.vy*dt/n;this.obstruct(h);
+      const px=h.x,py=h.y,pz=h.z;h.x+=h.vx*dt/n;h.z+=h.vz*dt/n;h.y+=h.vy*dt/n;this.pinch=this.pinch.filter(j=>(j[2]-=dt/n)>0);this.obstruct(h,px,pz,this.pinch);
       // Your head slides round an overhang and stops at a ceiling.
       const head=h.vy>0?w.hit(h.x,h.z,.3,h.y,1.7,.3):undefined;if(head&&!w.hit(h.x,h.z,.3,h.y-h.vy*dt/n,1.7,.3)){const x=h.x+head.nx*(head.depth+.07),z=h.z+head.nz*(head.depth+.07);if(head.depth<.35&&!w.hit(x,z,.3,h.y,1.7,.3)){h.x=x;h.z=z}else{h.y-=h.vy*dt/n;h.vy=0}}
       h.x=clamp(h.x,west+8,easternmost-8);h.z=clamp(h.z,north+8,southern-8);
-      for(let k=0;;k++){const c=w.hit(h.x,h.z,.36,h.y,1.7,h.state==="swim"?2.5:h.ground?.62:.25);if(!c)break;
+      for(let k=0,from:{nx:number;nz:number}|undefined;;k++){const c=w.hit(h.x,h.z,.36,h.y,1.7,h.state==="swim"?2.5:h.ground?.62:.25);if(!c)break;
+        // Two walls that close in on him are a corner. He stops where he was, or steps back out.
+        if(from&&from.nx*c.nx+from.nz*c.nz<-.25&&(w.hit(px,pz,.36,py,1.7,.62)?.depth??0)<=c.depth){
+          const ox=from.nx+c.nx,oz=from.nz+c.nz,l=Math.hypot(ox,oz);if(l>.12){const go=Math.max(0,(h.vx*ox+h.vz*oz)/l);h.x=px;h.z=pz;h.vx=ox/l*go;h.vz=oz/l*go;break}}
+        from??=c;
         // Pinned between two things. The last clear spot wins.
-        if(k>3){if(c.depth>.3&&!w.hit(px,pz,.34,py,1.7,.62)){h.x=px;h.y=py;h.z=pz;h.vx=h.vz=0;h.vy=Math.min(h.vy,0)}break}
+        if(k>3){if(c.depth>.12&&(w.hit(px,pz,.36,py,1.7,.62)?.depth??0)<c.depth){h.x=px;h.y=py;h.z=pz;h.vx=h.vz=0;h.vy=Math.min(h.vy,0)}break}
         // Close to the top of a wall, momentum carries you over it.
         const lip=surface(c.block,h.x-c.nx*.5,h.z-c.nz*.5);
         if(!h.ground&&c.block.kind!=="rail"&&push&&mx*c.nx+mz*c.nz<-.3&&lip-h.y<(chute?8:1.4)&&!w.hit(h.x-c.nx*.6,h.z-c.nz*.6,.3,lip,1.7))h.vy=Math.max(h.vy,chute?11:6.6);
@@ -192,8 +196,13 @@ export class Game {
     for(let r=3.6;r<=9;r+=.9)for(let i=0;i<14;i++){const a=from+(i%2?-1:1)*Math.ceil(i/2)*.45,x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r,y=this.fits(c,x,z,yaw,p.y);if(y!==undefined)return this.put(c,x,z,yaw,y)}
     return this.tow(c,p);
   }
-  // Cars and solid street furniture stop a walker.
-  obstruct(h:{x:number;y:number;z:number;vx:number;vz:number}){
+  // Cars and solid street furniture stop a walker. Caught between two cars he slips out, never passed to and fro.
+  obstruct(h:{x:number;y:number;z:number;vx:number;vz:number},px=h.x,pz=h.z,pinch?:number[][]){
+    const x=h.x-px,z=h.z-pz;let out:number[]|undefined;
+    const push=(nx:number,nz:number,by:number)=>{
+      const o=pinch?.find(j=>j[0]*nx+j[1]*nz<-.25);pinch?.push([nx,nz,.05]);if(!o){press(h,nx,nz,by);return}
+      const l=Math.hypot(o[0]+nx,o[1]+nz);out=l>.12?[(o[0]+nx)/l,(o[1]+nz)/l]:[0,0];
+    };
     for(const p of this.near(h.x,h.z)){
       const [r,tall]=props[p.kind];if(this.gone.has(p)||h.y>p.y+tall-.15)continue;
       const dx=h.x-p.x,dz=h.z-p.z,d=Math.hypot(dx,dz),need=r*.8+.34;if(d<need&&d>1e-4)press(h,dx/d,dz/d,need-d);
@@ -202,8 +211,9 @@ export class Game {
       if(Math.abs(c.x-h.x)>7||Math.abs(c.z-h.z)>7||c.id===this.hero.ride)continue;
       const s=specs[c.model];if(h.y>c.y+s.tall-.1||h.y+1.7<c.y)continue;
       const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),half=s.spots[s.spots.length-1],u=clamp((h.x-c.x)*fx+(h.z-c.z)*fz,-half,half),dx=h.x-c.x-fx*u,dz=h.z-c.z-fz*u,d=Math.hypot(dx,dz),need=s.r*.92+.3;
-      if(d<need)if(d>1e-4)press(h,dx/d,dz/d,need-d);else press(h,fz,-fx,need);
+      if(d<need)if(d>1e-4)push(dx/d,dz/d,need-d);else push(fz,-fx,need);
     }
+    if(out){const k=Math.max(0,x*out[0]+z*out[1]),go=Math.max(0,h.vx*out[0]+h.vz*out[1]);h.x=px+out[0]*k;h.z=pz+out[1]*k;h.vx=out[0]*go;h.vz=out[1]*go}
   }
   near(x:number,z:number,r=1.6):readonly Prop[]{
     const a=this.key(x-r,z-r),b=this.key(x+r,z+r);if(a===b)return this.grid.get(a)??none;
@@ -324,7 +334,7 @@ export class Game {
   surf(c:Vehicle,dt:number){
     const d=shore(c.x,c.z);if(Math.abs(this.lean)>1.4&&this.dry<2||d>12||d<-60||c.y>2)return;
     const {nx,nz}=inland(c);
-    if(!c.sunk){const out=c.vx*nx+c.vz*nz,want=clamp((12-d)/3,0,6);if(!c.ground||out>=want)return;const add=(want-out)*(1-Math.exp(-5*clamp((12-d)/10)*dt)),was=Math.atan2(c.vx,c.vz);c.vx+=nx*add;c.vz+=nz*add;c.yaw+=wrap(Math.atan2(c.vx,c.vz)-was);return}
+    if(!c.sunk){const out=c.vx*nx+c.vz*nz,want=clamp((12-d)/3,0,6);if(!c.ground||out>=want)return;const add=(want-out)*(1-Math.exp(-5*clamp((12-d)/10)*dt)),was=Math.atan2(c.vx,c.vz);c.vx+=nx*add;c.vz+=nz*add;if(!c.touch)c.yaw+=wrap(Math.atan2(c.vx,c.vz)-was)*clamp(speed(c)/6-.3);return}
     const s=specs[c.model],k=c.vx*nz-c.vz*nx<0?-1:1;let x=c.x,z=c.z,far=0;while(far<70&&shore(x,z)<7){const n=inland({x,z});x+=n.nx*2;z+=n.nz*2;far+=2}
     for(let i=0;i<9;i++){
       const side=(i%2?-1:1)*Math.ceil(i/2)*5*k+4*k,px=x+nz*side,pz=z-nx*side,y=this.world.floor(px,pz,this.world.land(px,pz)+1),l=Math.hypot(px-c.x,pz-c.z)||1,t=clamp(l/30,.6,1.05);
