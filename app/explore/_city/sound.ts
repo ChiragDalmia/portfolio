@@ -22,18 +22,18 @@ type Mix={stage:Stage;bank:Bank;beach:Beach;traffic:Traffic;rider:Rider;groove:G
 // The whole city by ear. Without a sound card or a worklet it says nothing.
 export class Sound {
   small:boolean;audio?:AudioContext;mix?:Mix;levels:{sound:Volume;music:Volume}={sound:2,music:2};ear=new Ear();
-  ground="sand";look=0;at={x:1e9,z:0};slow=0;paused=false;gone=false;index=-1;step=0;greet=0;map=false;lull=0;full=0;last=0;
-  constructor(small:boolean){this.small=small}
+  ground="sand";look=0;at={x:1e9,z:0};slow=0;paused=false;filled=false;gone=false;index=-1;step=0;greet=0;map=false;lull=0;full=0;last=0;
+  constructor(small:boolean,audio?:AudioContext){this.small=small;this.audio=audio}
   start(){
     if(this.gone)return;
     try{
-      this.audio??=this.open();
-      if(this.audio&&this.audio.state!=="running"&&!this.paused)void this.audio.resume().catch(()=>{});
+      if(typeof AudioContext==="undefined")return;
+      const audio=this.audio??=new AudioContext({latencyHint:"interactive"});
+      if(audio.state!=="running"&&!this.paused)void audio.resume().catch(()=>{});
+      if(!this.filled){this.filled=true;this.fill(audio)}
     }catch{}
   }
-  open(){
-    if(typeof AudioContext==="undefined")return;
-    const audio=new AudioContext({latencyHint:"interactive"});
+  fill(audio:AudioContext){
     void current().catch(()=>new Promise(r=>setTimeout(r,3000)).then(()=>current())).then(m=>{
       if(this.gone)return;
       const stage=new Stage(audio,this.small),bank=new Bank(audio,address(m.sound.render),this.small);
@@ -42,7 +42,6 @@ export class Sound {
       // The things that happen first, drawn while the opening bars play.
       for(const [key,n] of [["heel:sand",4],["toe:sand",4],["jump",2],["swing",2],["punch",3],["land:body",2],["cloth",2],["crash:car",2],["latch",1],["door",1],["heel:wood",3],["toe:wood",3],["heel:pavement",3],["toe:pavement",3],["break:wood",2],["break:soft",2],["coin",2],["paper:open",1],["paper:close",1],["paper:move",2],["break:metal",2],["smash",1],["splash",2],["pan:78",1],["pan:84",1],["pan:87",1],["pan:90",1]] as const)bank.ask(key,n,1.2);
     }).catch(()=>{});
-    return audio;
   }
   set(levels:{sound:Volume;music:Volume}){
     this.levels={...levels};const s=steps[levels.sound],m=steps[levels.music];

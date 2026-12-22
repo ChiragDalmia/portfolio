@@ -6,6 +6,7 @@ type Snapshot={version:number;tab?:string;data:{version?:unknown}};
 const ask=<T>(r:IDBRequest<T>)=>new Promise<T>((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
 const finish=(t:IDBTransaction)=>new Promise<void>((resolve,reject)=>{t.oncomplete=()=>resolve();t.onabort=t.onerror=()=>reject(t.error??new Error("Interrupted save"))});
 const note=(key:"continue"|"sound",value:string)=>{try{localStorage.setItem("port510:"+key,value)}catch{}};
+export const hushed=()=>{try{return localStorage.getItem("port510:sound")==="0"}catch{return false}};
 const asked=()=>{try{return localStorage.getItem("port510:sound")!==null}catch{return true}};
 // What a closing page had no time to store waits here for the next visit.
 const kept=():Snapshot|undefined=>{try{return JSON.parse(localStorage.getItem("port510:late")??"null")??undefined}catch{}};
