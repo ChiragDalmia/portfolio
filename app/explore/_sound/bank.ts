@@ -2,15 +2,16 @@ import type {Order,Parcel} from "./worker.ts";
 
 type Take={buffer:AudioBuffer;uses:number};
 type Shelf={takes:Take[];want:number;serial:number;last:number;used:number;tries:number};
+type Wait={run:(buffer:AudioBuffer)=>void;until:number};
 const tired=5;
 // Keeps finished sounds. A worker draws one at a time, most urgent first, and
 // a take that has played a few times is swapped for one never heard before.
 export class Bank {
-  shelves=new Map<string,Shelf>();ranks=new Map<string,number>();
+  shelves=new Map<string,Shelf>();ranks=new Map<string,number>();waits=new Map<string,Wait[]>();
   bytes=0;limit:number;small:boolean;rate:number;
   audio:AudioContext;worker:Worker;busy="";held=false;
   constructor(audio:AudioContext,url:string,small:boolean){
-    this.audio=audio;this.small=small;this.limit=(small?9:26)*2**20;this.rate=Math.min(small?32000:48000,audio.sampleRate);
+    this.audio=audio;this.small=small;this.limit=(small?11:32)*2**20;this.rate=Math.min(small?32000:48000,audio.sampleRate);
     this.worker=new Worker(url,{type:"module",name:"Port 510 sounds"});
     this.worker.onmessage=(e:MessageEvent<Parcel>)=>this.store(e.data);
     this.worker.onerror=e=>{e.preventDefault();this.ranks.clear()};
@@ -36,6 +37,14 @@ export class Bank {
     if(++take.uses===tired&&!this.ranks.has(key)){this.ranks.set(key,9);this.next()}
     return take.buffer;
   }
+  // Plays now if a take is ready, or as soon as one is, unless it is too late.
+  soon(key:string,run:Wait["run"],patience=1.2,want=3){
+    this.ask(key,want,-1);
+    const buffer=this.pick(key);
+    if(buffer)return run(buffer);
+    const list=this.waits.get(key)??[];
+    list.push({run,until:performance.now()+patience*1000});this.waits.set(key,list.slice(-4));
+  }
   next():void{
     if(this.busy||this.held||!this.ranks.size)return;
     let key="",best=Infinity;
@@ -46,8 +55,8 @@ export class Bank {
     this.busy=key;
     this.worker.postMessage({key,take:shelf.serial++,rate:this.pace(key),small:this.small} satisfies Order);
   }
-  // An echo has to match the speakers. Everything else can be lighter.
-  pace(key:string){return key.startsWith("hall:")?this.audio.sampleRate:this.rate}
+  // An echo has to match the speakers. Distant air has no treble to keep.
+  pace(key:string){return key.startsWith("hall:")?this.audio.sampleRate:["wind","city","room"].includes(key)?24000:this.rate}
   store({key,sides}:Parcel){
     this.busy="";
     const shelf=this.shelves.get(key);
@@ -62,6 +71,9 @@ export class Bank {
       if(shelf.takes.length<shelf.want&&!this.ranks.has(key))this.ranks.set(key,2.5+shelf.takes.length*.1);
       this.trim();
     }
+    const waits=this.waits.get(key);
+    this.waits.delete(key);
+    for(const w of waits??[])if(performance.now()<w.until){const buffer=this.pick(key);if(buffer)w.run(buffer)}
     this.next();
   }
   // Sounds nobody has needed for a while go first when space runs short.
@@ -78,6 +90,6 @@ export class Bank {
     this.shelves.delete(key);this.ranks.delete(key);
   }
   hold(on:boolean){this.held=on;if(!on)this.next()}
-  dispose(){this.worker.terminate();this.shelves.clear();this.ranks.clear()}
+  dispose(){this.worker.terminate();this.shelves.clear();this.ranks.clear();this.waits.clear()}
 }
 const size=(b:AudioBuffer)=>b.length*b.numberOfChannels*4;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Kit } from "./_sound/kit";
 
 // Create the context inside a real gesture, including on iOS. Leaving an
 // experience releases its entire graph. No audio or samples load by default.
@@ -35,17 +36,13 @@ export function useSound() {
   return { audio, button, toggle };
 }
 
+// One mixer for each context, fetched only once there is something to hear.
+const kits = new WeakMap<AudioContext, Promise<Kit>>();
+export function kit(context: AudioContext) {
+  let ready = kits.get(context);
+  if (!ready) kits.set(context, ready = import("./_sound/kit").then(m => m.open(context)));
+  return ready;
+}
 export function chime(context: AudioContext | null, notes: number[]) {
-  if (!context || context.state !== "running") return;
-  notes.forEach((pitch,i) => {
-    const t = context.currentTime + i*.078;
-    const tone = context.createOscillator(), gain = context.createGain();
-    tone.frequency.value = pitch;
-    gain.gain.setValueAtTime(0,t);
-    gain.gain.linearRampToValueAtTime(.048,t+.012);
-    gain.gain.exponentialRampToValueAtTime(.0001,t+.34);
-    tone.connect(gain).connect(context.destination);
-    tone.start(t);
-    tone.stop(t+.35);
-  });
+  if (context?.state === "running") void kit(context).then(k => k.ring(notes)).catch(() => {});
 }

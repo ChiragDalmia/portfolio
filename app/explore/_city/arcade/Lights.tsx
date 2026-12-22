@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from "react";
+import {audioContext,chime} from "../../sound";
 import {beat} from "./juice";
 import type {Controls} from "./types";
 
@@ -10,20 +11,10 @@ export default function Lights({finish,r}:Controls){
   const [hit,flash]=useState<{i:number;n:number}>({i:-1,n:0});
   const [ready,enable]=useState(false),[best,record]=useState(0),[audio,toggle]=useState(false);
   const index=watch<0?-1:sequence[watch];
-  const sound=useRef<AudioContext|null>(null),owns=useRef(false);
-  useEffect(()=>()=>{
-    if(owns.current)void sound.current?.close();
-    else if(!r.disposed)r.sound?.pause();
-  },[r]);
+  const own=useRef<AudioContext|null>(null);
+  useEffect(()=>()=>{void own.current?.close()},[]);
   const play=useCallback((n:number)=>{
-    const a=sound.current;if(!a||a.state==="closed")return;
-    const osc=a.createOscillator(),gain=a.createGain();
-    osc.frequency.value=tones[n];osc.connect(gain);
-    if(r.sound?.audio===a)gain.connect(r.sound.buses.ui);else gain.connect(a.destination);
-    const t=a.currentTime;
-    gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.067,t+.015);
-    gain.gain.exponentialRampToValueAtTime(.0001,t+.391);
-    osc.start(t);osc.stop(t+.41);
+    if(r.sound)r.sound.ring([tones[n]],.5);else chime(own.current,[tones[n]]);
   },[r]);
   const manual=r.setting.reduced||r.setting.patient;
   useEffect(()=>{
@@ -31,12 +22,13 @@ export default function Lights({finish,r}:Controls){
     const timer=window.setTimeout(()=>{
       const i=watch+1;
       if(i>=sequence.length){show(-1);enable(true)}
-      else {show(i);play(sequence[i])}
+      else {show(i);if(audio)play(sequence[i])}
     },810);
     return ()=>clearTimeout(timer);
-  },[watch,sequence,manual,play]);
+  },[watch,sequence,manual,play,audio]);
   function guess(i:number){
-    play(i);flash({i,n:hit.n+1});
+    if(audio)play(i);
+    flash({i,n:hit.n+1});
     if(i!==sequence[guesses.length]){
       beat(r,"bad");finish(best,false,"The sequence was "+sequence.map(n=>lamps[n]).join(", ")+".");return;
     }
@@ -65,20 +57,17 @@ export default function Lights({finish,r}:Controls){
     </div>
     <div className="p-grid">{lamps.map((v,i)=><button key={v} disabled={!ready} onClick={()=>guess(i)}>{symbols[i]} {v}</button>)}</div>
     <div className="p-actions">
-      {watch<0&&<button className="p-main" onClick={()=>{enable(false);remember([]);show(0);play(sequence[0])}}>{ready?"Show again":"Show pattern"}</button>}
+      {watch<0&&<button className="p-main" onClick={()=>{enable(false);remember([]);show(0);if(audio)play(sequence[0])}}>{ready?"Show again":"Show pattern"}</button>}
       {manual&&watch>=0&&<button onClick={()=>{
         if(watch+1===sequence.length){show(-1);enable(true)}
-        else{show(watch+1);play(sequence[watch+1])}
+        else{show(watch+1);if(audio)play(sequence[watch+1])}
       }}>Next lamp</button>}
       <button aria-pressed={audio} onClick={()=>{
-        if(audio){
-          if(owns.current)void sound.current?.close();else r.sound?.pause();
-          sound.current=null;owns.current=false;toggle(false);return;
-        }
+        if(audio){void own.current?.close();own.current=null;toggle(false);return}
         try{
-          if(r.sound){r.sound.play(r.setting);sound.current=r.sound.audio}
-          else{sound.current=new AudioContext();owns.current=true;void sound.current.resume()}
-          toggle(true);play(0);
+          if(!r.sound)own.current=audioContext();
+          toggle(true);void own.current?.resume().then(()=>play(0));
+          if(r.sound)play(0);
         }catch{r.say("Audio unavailable. Use the symbols.")}
       }}>Lamp tones</button>
     </div>
