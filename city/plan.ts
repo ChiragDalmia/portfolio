@@ -2,8 +2,7 @@ import { clamp,hash,mix,offset,random,smooth,type Point,type Rng } from "./spati
 import { extras,places,shows,squares,tops,type Late,type Tools } from "./places.ts";
 import { along,basin,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,street,junctions,track,ways,west,type Track } from "./land.ts";
 
-// Everything that stands in the city, from one seed. The page and its worker
-// both run this, so nothing about the map has to be downloaded.
+// Everything that stands in the city, from one seed, so nothing about the map has to be downloaded.
 export type Block=Point&{w:number;d:number;yaw:number;base:number;top:number;rise:number;kind:"wall"|"deck"|"ramp"|"rail"|"pool";plain?:boolean;hang?:number;fill?:string;wave?:boolean};
 export type Building=Point&{style:string;w:number;d:number;h:number;yaw:number;base:number;color:string;seed:number;name?:string};
 export type Prop=Point&{kind:PropKind;y:number;yaw:number;size:number;tint:string};
@@ -289,8 +288,7 @@ export function plan(works:Work[]=[]):Plan{
   put("ball",103.2,-331.5,0,{force:true,tint:"#ff5f57"});
   for(let r=0;r<4;r++)for(let k=0;k<=r;k++)put("pin",96+(k-r/2)*2.3,-452-r*2.1,0,{force:true,tint:"#fff7e8"});
   spot("bowling",96,-420,Math.PI);spot("ring",77,-182,Math.PI/2);
-  // One long straight from the red car: under the pier, past the ropes and down the tide line. Only light things stand on it.
-  // Nothing stands in the red car's lane, in the ring, or between the first step and the first ramp.
+  // Nothing heavy stands in the red car's lane, in the ring, or between the first step and the first ramp.
   for(let i=list.length;i--;){const p=list[i];if(p.kind==="board"&&p.z>-345&&p.z<-303&&Math.abs(p.x-92.4-(p.z+358)*.22)<4||(p.x-84)**2+(p.z+182)**2<169||p.z>-342&&p.z<110&&Math.abs(p.x-88-(p.z+336)*.058)<3.4&&props[p.kind][2]>1.1&&props[p.kind][1]<3)list.splice(i,1)}
   shows(tools);
   // Market clutter, parks and the island.
