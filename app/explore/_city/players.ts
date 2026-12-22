@@ -27,7 +27,7 @@ const place=(out:T.Matrix4,x:number,y:number,z:number,yaw:number,pitch=0,roll=0,
   out.compose(v.set(x,y+lift*grow,z),q.setFromEuler(e.set(pitch,yaw,roll,"YXZ")),s.set(grow,grow,grow)).multiply(k.makeTranslation(0,-pivot,0));
 
 export class Players {
-  group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
+  group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();roster=new Map<string,[number,number]>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
   light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero={x:0,y:0,z:0};
   // Where the cash counter and the speed plate are fixed, ready to hand to a mesh.
   tag=new T.Matrix4();worn=false;badge=new T.Matrix4();plated="";screened=0;
@@ -39,17 +39,21 @@ export class Players {
     for(const a of game.actors)add(outfits[a.id]?a.id:a.kind);
     for(const id of ["zip",...named])count.set(id,1);add("goon",5);add("cop",3);for(const id of ["skater","retiree","surfer","suit","gym"])add(id,2);
     for(const id of Object.keys(outfits))if(tempers[id])add(id,small?2:3);
-    for(const [id,c] of count)this.crew(id,c,0);
+    for(const [id,c] of count)this.roster.set(id,[c,0]);
     count.clear();for(const c of game.cars)add(c.model);add("sedan",4);add("coupe",3);add("comet",1);add("buggy",2);add("moto",1);
     for(const id of ["hatch","sedan","taxi","coupe","pickup","wagon","van","convertible","bus","moto"])add(id,3);
-    for(const [id,c] of count)this.crew(id,c,garage[id]?.8:.3);
+    for(const [id,c] of count)this.roster.set(id,[c,garage[id]?.8:.3]);
   }
   model(name:string){
     let d=this.data.get(name);if(d)return d;
     d=outfits[name]?tailor(name):garage[name]?garage[name]():this.models.get(name);
     if(!d)throw new Error("Missing model "+name);this.data.set(name,d);return d;
   }
-  crew(name:string,max:number,gloss:number){const c=new Troupe(this.model(name),this.light,max,gloss,this.fine);this.crews.set(name,c);this.group.add(c.mesh);this.casters.push(c.mesh);return c}
+  // An outfit or a car is made when somebody first comes into range in it, or in a spare moment before that.
+  crew(name:string){
+    let c=this.crews.get(name);const r=this.roster.get(name);if(c||!r)return c;
+    c=new Troupe(this.model(name),this.light,r[0],r[1],this.fine);this.crews.set(name,c);this.group.add(c.mesh);this.casters.push(c.mesh);return c;
+  }
   body(id:string,name:string,kit:PaintKit):Body{
     let b=this.bodies.get(id);const data=this.model(name);if(b&&b.p.data===data)return b;
     const p=new Puppet(data),h=hash(id);
@@ -90,7 +94,7 @@ export class Players {
       b.fresh+=dt;if(d<34||(game.tick+i)%3===0||!b.key){this.act(a,b,game,b.fresh,time,calm);b.fresh=0}
       const tall=a.size??build[a.id]??(a.kind==="kid"?.74:.95+(hash(a.id)%9)*.012);
       place(m,a.x,a.y-(a.y<-.9?.05:0),a.z,a.yaw,b.tilt,0,.9,b.lift,tall);
-      this.crews.get(name)?.add(b.p,m,d<48,d<14||b.veil?this.veil(b,a.x,a.y,a.z,dt):0);
+      this.crew(name)?.add(b.p,m,d<48,d<14||b.veil?this.veil(b,a.x,a.y,a.z,dt):0);
     }
     if(h.state!=="ride")this.zip(game,dt,time,calm,seen);
     for(const c of this.crews.values())c.end();
@@ -107,7 +111,7 @@ export class Players {
     if(d<70)this.roll(b,mounts[c.model],steer,heave,dive,car?sway:lean,c.driver?time:0,c.door*1.05);
     const idle=wet?clamp(1-Math.abs(f)/12):0,bob=wet&&!calm?Math.sin(time*1.3+c.home.x)*.09*(.35+idle*.65):0,chop=wet&&!calm&&c.ground?clamp(Math.abs(f)/30)*Math.sin(time*9.5+c.home.z)*.022:0;
     place(m,c.x,c.y+bob+heave+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0),c.z,c.yaw,c.pitch-dive+chop,sway+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035));
-    this.screened=own||d>16&&!b.veil?0:this.screen(b,c.x,c.y,c.z,dt);this.crews.get(c.model)?.add(p,m,d<60,this.screened);
+    this.screened=own||d>16&&!b.veil?0:this.screen(b,c.x,c.y,c.z,dt);this.crew(c.model)?.add(p,m,d<60,this.screened);
     if(own){const [y,z,wide,tilt]=badges[c.model];this.plated=c.model;this.badge.multiplyMatrices(m,n.compose(v.set(0,y,z),q.setFromEuler(e.set(tilt,Math.PI,0,"XYZ")),s.setScalar(wide)))}
     if(c.driver&&(own||d<90)&&mounts[c.model])this.rider(c,m,own,f,p,game,story,dt,time,calm,d);
   }
@@ -156,7 +160,7 @@ export class Players {
       }
       this.trim(b,f,time,thief&&!early);
     }
-    if(own)this.anchor(b,n);this.crews.get(kind)?.add(b.p,n,d<60,own||d>14&&!b.veil?0:Math.max(this.screened,this.veil(b,n.elements[12],n.elements[13],n.elements[14],dt)));
+    if(own)this.anchor(b,n);this.crew(kind)?.add(b.p,n,d<60,own||d>14&&!b.veil?0:Math.max(this.screened,this.veil(b,n.elements[12],n.elements[13],n.elements[14],dt)));
   }
   hip(b:Body){return b.p.data.joints[1].offset[1]}
   fit(b:Body){pose.thigh=-b.bones[4].at.y;pose.shin=-b.bones[5].at.y;pose.hip=this.hip(b);pose.ankle=pose.hip-pose.thigh-pose.shin}
@@ -245,7 +249,7 @@ export class Players {
     place(m,h.x,y,h.z,h.yaw,pitch+b.tilt,roll,pivot,lift);
     if(this.squash!==1){const w=mix(1,this.squash,.6);m.multiply(k.makeScale(1/Math.sqrt(w),w,1/Math.sqrt(w)))}
     this.held.multiplyMatrices(m,b.bones[1].transform).multiply(k.makeTranslation(0,1.2,.04));
-    this.anchor(b,m);if(seen)this.crews.get("zip")!.add(b.p,m);
+    this.anchor(b,m);if(seen)this.crew("zip")!.add(b.p,m);
   }
   // The cash counter sits flush in the back of the courier box.
   anchor(b:Body,at:T.Matrix4){this.worn=true;this.tag.multiplyMatrices(at,b.p.byName.get("Pack")!.transform).multiply(k.compose(pole.set(0,-.02,-.2555),q.setFromEuler(e.set(0,Math.PI,0,"XYZ")),s.setScalar(.395)))}

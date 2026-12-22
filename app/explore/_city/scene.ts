@@ -47,33 +47,48 @@ export type Beat={shake:number;strong:number;weak:number;ms:number};
 export class Scene {
   gone=false;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;
   plate:Plate;pack:Plate;price:Plate;canopy:T.Mesh&{shade?:T.Material};box:T.Mesh&{shade?:T.Material};taken=-9;look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;counted=0;loss=0;dear=0;dawn=0;wake=0;rocket=0;stop=0;beat:Beat={shake:0,strong:0,weak:0,ms:0};level=0;frame=0;ghost?:T.MeshBasicMaterial;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;sirens=0;
-  constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,game:Game,models:Map<string,ModelData>,chunks:Chunk[],o:Options){
+  jobs:(()=>unknown)[]=[];
+  constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,game:Game,models:Map<string,ModelData>,chunks:Chunk[]|undefined,o:Options){
     this.small=o.small;this.calm=o.calm;this.level=o.level;
     this.renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false});this.renderer.info.autoReset=false;this.renderer.capabilities.getMaxAnisotropy();this.renderer.debug.checkShaderErrors=process.env.NODE_ENV!=="production"||location.search.includes("qa");
     const {light,scene}=this;light.haze.value=.34;light.wind.value=.42;
     this.sky=heavens(light,o.fine,true,coastMap());scene.add(this.sky.dome,this.sky.water);
     this.cinema=new Cinema(this.renderer,o.small,light);this.shadows=new Shadows(this.renderer,light,o.small);light.direct.value=this.cinema.capable&&o.level<4?0:1;
-    this.scenery=new Scenery(scene,light,game.plan,chunks,o.small,o.fine);this.players=new Players(scene,light,models,game,o.small,o.fine);
+    this.scenery=new Scenery(scene,light,game.plan,o.small,o.fine);this.players=new Players(scene,light,models,game,o.small,o.fine);
     this.guide=new Guide(scene,light);this.air=new Particles(scene,light,o.small?260:620);this.skids=new Skids(scene,light.time);this.talk=new Talk(9);
     this.plate=new Plate(scene,light);this.pack=new Plate(scene,light,"#9dffb0");this.price=new Plate(scene,light,"#ff5fa8");this.chart=new Chart(scene,light,game.plan,o.stamps,o.works,o.small);
     this.canopy=new T.Mesh(geometry(parachute()),this.scenery.paint);this.canopy.scale.setScalar(.01);this.canopy.shade=this.scenery.cast;this.canopy.layers.enable(3);this.canopy.visible=false;scene.add(this.canopy);
     this.box=new T.Mesh(geometry(parcel()),this.scenery.paint);this.box.scale.setScalar(.01);this.box.shade=this.scenery.cast;this.box.layers.enable(3);this.box.visible=false;scene.add(this.box);
-    this.lens=new Lens(game);this.lens.walls=new Walls(chunks);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);this.cash=this.counted=game.cash;
+    this.lens=new Lens(game);if(chunks)this.lay(chunks);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);this.cash=this.counted=game.cash;
+    for(const name of [...this.players.roster.keys()].reverse())this.jobs.push(()=>this.players.crew(name));
+    this.jobs.push(()=>this.chart.fit(this.eye.aspect));
     // The shaders write finished colour themselves, so drawing straight to the glass needs no second set.
     scene.matrixWorldAutoUpdate=true;this.renderer.outputColorSpace=T.LinearSRGBColorSpace;
   }
+  lay(chunks:Chunk[]){this.scenery.lay(chunks);this.lens.walls=new Walls(chunks);this.lens.still=true}
   rank(level:number){this.level=level;this.light.direct.value=this.cinema.capable&&level<4?0:1}
   // Where a point of the world falls on the glass, both axes from -1 to 1.
   where(x:number,y:number,z:number){v.set(x,y,z).project(this.eye);return [v.x,v.y] as const}
-  // Every shader is started together and waited for before anybody looks.
+  // Every shader is started together, and each is drawn once out of sight the moment it is ready, because Windows finishes a shader on its first draw.
   async warm(game:Game,story:Story,games:Games,goal?:Point){
-    const r=this.renderer,draw=r.render,end=performance.now()+6000;if(emulated(r.getContext() as WebGL2RenderingContext))this.rank(5);
-    r.render=(s,c)=>{r.compile(s,c)};this.prepare(game,story,games,goal,1/60);const shy:T.Object3D[]=[];this.scene.traverse(o=>{if(!o.visible){o.visible=true;shy.push(o)}});
-    try{this.draw(game,story)}finally{r.render=draw;for(const o of shy)o.visible=false}
-    const left=new Set((r.info.programs??[]) as unknown as {isReady():boolean;getUniforms():unknown}[]);
-    while(!this.gone&&left.size&&performance.now()<end){for(const p of left)if(p.isReady()){p.getUniforms();left.delete(p)}if(left.size)await new Promise(done=>setTimeout(done,4))}
-    if(this.gone)return;this.version++;this.draw(game,story);
+    const r=this.renderer,draw=r.render,end=performance.now()+6000,met=new Set<string>();let left:[T.Mesh,{isReady():boolean}][]=[];if(emulated(r.getContext() as WebGL2RenderingContext))this.rank(5);
+    // Two hundred buildings share three materials, so one mesh of each kind stands in for all of them.
+    const meet=(o:T.Object3D)=>{
+      const {material:a,instanceColor:b}=o as T.InstancedMesh,id=a&&(a as T.Material).uuid+(b===undefined?0:b?2:1);if(!id||met.has(id))return;met.add(id);
+      const one=o.clone(false) as T.Mesh;one.scale.setScalar(0);one.visible=true;one.frustumCulled=false;one.layers.set(0);r.compile(one,this.eye);left.push([one,(r.properties.get(a) as {currentProgram:{isReady():boolean}}).currentProgram]);
+    };
+    r.render=s=>s.traverse(meet);this.prepare(game,story,games,goal,1/60);const shy:T.Object3D[]=[];this.scene.traverse(o=>{if(!o.visible){o.visible=true;shy.push(o)}});
+    try{meet(new T.Mesh(this.canopy.geometry,this.scenery.earth));this.draw(game,story)}finally{r.render=draw;for(const o of shy)o.visible=false}
+    const dot=new T.WebGLRenderTarget(4,4),stage=new T.Scene();
+    while(!this.gone&&left.length&&performance.now()<end){
+      const now=left.filter(([,p])=>p.isReady());left=left.filter(l=>!now.includes(l));
+      if(now.length){stage.children=now.map(([one])=>one);r.setRenderTarget(dot);r.render(stage,this.eye);for(const [one] of now)(one as T.InstancedMesh).dispose?.()}
+      if(left.length)await new Promise(done=>setTimeout(done,4));
+    }
+    dot.dispose();this.version++;
   }
+  // Whatever could wait for the first picture, one piece a frame.
+  later(){if(this.frame>7)this.jobs.shift()?.()}
   size(w:number,h:number,ratio:number){this.w=Math.max(2,Math.round(w*ratio));this.h=Math.max(2,Math.round(h*ratio));this.renderer.setPixelRatio(1);this.renderer.setSize(this.w,this.h,false);if(Math.abs(this.eye.aspect-w/h)>.05)this.lens.still=true;this.eye.aspect=w/h;this.talk.low=760/h}
   knock(strong:number,weak:number,ms:number,shake=strong){this.lens.hit(shake);if(strong+weak>this.beat.strong+this.beat.weak)this.beat={shake,strong,weak,ms}}
   // Fireworks go up where you are looking.
@@ -169,7 +184,7 @@ export class Scene {
   tow(game:Game,time:number){
     const w=3.72-time*.11,x=222+Math.cos(w)*116,z=-190+Math.sin(w)*230,yaw=Math.atan2(Math.sin(w)*116,-Math.cos(w)*230),y=25+Math.sin(time*.4)*1.2;
     const b=this.players.body("tow","plane",{body:"#f0483e",scarf:"#fff7e8"});b.p.drive(0,1,time);
-    m.compose(v.set(x,y,z),q.setFromEuler(e.set(0,yaw,-.12,"YXZ")),one);this.players.crews.get("plane")!.add(b.p,m);
+    m.compose(v.set(x,y,z),q.setFromEuler(e.set(0,yaw,-.12,"YXZ")),one);this.players.crew("plane")!.add(b.p,m);
     const s=this.scenery;s.kite.position.set(x-Math.sin(yaw)*19.5,y+1.2,z-Math.cos(yaw)*19.5);s.kite.rotation.set(0,yaw-Math.PI/2,0);
     s.shout(game.time<1?"SAVE PELICAN PIER":this.advert);
   }

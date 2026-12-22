@@ -9,7 +9,7 @@ import { Mesh,type Geometry } from "../../../city/mesh";
 import { props,type Plan,type Prop,type PropKind,type Sign } from "../../../city/plan";
 import { clutter,tinted,type Chunk } from "../../../city/shape";
 import { FAR,LAMPS,MOVING,STILL,color,type Caster } from "./daylight";
-import { font,picture,sheet,signage } from "./lettering";
+import { font,picture,sheet,signage,wording } from "./lettering";
 import { specs } from "../../../city/ride";
 import { castMaterial,geometry,paintMaterial,type Light } from "./rig";
 import { common } from "./shading";
@@ -28,9 +28,7 @@ export function coastMap(){
   const map=new T.DataTexture(data,n,n,T.RedFormat);map.minFilter=map.magFilter=T.LinearFilter;map.needsUpdate=true;return {map,box};
 }
 // Every sign reads from behind as well, and an arrow still points the way the road goes.
-function letters(signs:Sign[],light:Light){
-  const mesh=signage(signs.flatMap(s=>[s,{...s,yaw:s.yaw+Math.PI,text:s.text.replace(/[<>]/g,c=>c==="<"?">":"<")}]),light);mesh.material.side=T.FrontSide;return mesh;
-}
+const twice=(signs:Sign[])=>signs.flatMap(s=>[s,{...s,yaw:s.yaw+Math.PI,text:s.text.replace(/[<>]/g,c=>c==="<"?">":"<")}]);
 const titles:Record<keyof Records,string>={bowl:"BOWLING",box:"KNOCKOUTS",air:"LONGEST JUMP",flat:"FLAT OUT",buoy:"BUOY RUN",sky:"SKY RINGS"},games=Object.keys(titles) as (keyof Records)[];
 const mark=(id:keyof Records,n:number)=>id==="air"?n+" M":id==="flat"||id==="buoy"?n.toFixed(1)+" S":id==="sky"?n+" OF 9":String(n);
 // One sheet, a row for each board: the game, and the name and number at the top of it.
@@ -44,9 +42,10 @@ class Tally {
       fragmentShader:`varying vec2 uv0;varying vec3 spot;uniform sampler2D map;${common} void main(){vec3 c=pow(texture2D(map,uv0).rgb,vec3(2.2));gl_FragColor=emit(fogged(c*(1.1+sun*.5),spot),1.);}`}));this.mesh.frustumCulled=false;
   }
   update(now:Games){
+    // A row a frame, so the whole board is never lettered at once.
     const g=this.c.getContext("2d")!;let fresh=false;
     games.forEach((id,i)=>{
-      const own=now.best[id],[who,n]=house[id],low=id==="flat"||id==="buoy",mine=own!==undefined&&(low?own<n:own>n),live=now.now===id&&!low&&now.text,text=live||(mine?"ZIP ":who+" ")+mark(id,mine?own:n);if(this.text[i]===text)return;
+      const own=now.best[id],[who,n]=house[id],low=id==="flat"||id==="buoy",mine=own!==undefined&&(low?own<n:own>n),live=now.now===id&&!low&&now.text,text=live||(mine?"ZIP ":who+" ")+mark(id,mine?own:n);if(fresh||this.text[i]===text)return;
       this.text[i]=text;fresh=true;const y=i*256,fit=(t:string,px:number)=>{g.font=font(px);const w=g.measureText(t).width;if(w>470)g.font=font(px*470/w)};g.fillStyle="#141c30";g.fillRect(0,y,512,256);g.textAlign="center";g.textBaseline="middle";
       g.fillStyle="#7fd6d8";fit(titles[id],62);g.fillText(titles[id],256,y+62);g.fillStyle=live?"#ffffff":mine?"#ffd34a":"#ff8a5c";fit(text,124);g.fillText(text,256,y+164);
     });
@@ -56,19 +55,15 @@ class Tally {
 export class Scenery {
   light:Light;plan:Plan;group=new T.Group();still:Caster[]=[];moving:Caster[]=[];fields:Field[]=[];small:boolean;
   wheel=new T.Group();cabins:T.InstancedMesh;rings:T.InstancedMesh;parcels:T.InstancedMesh;gulls:T.InstancedMesh;
-  boards:{node:T.Group;y:number;fall:number;spin:number;still:number;side:number;down:boolean}[]=[];before:T.Mesh;after:T.Mesh;party:T.Mesh;
-  kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;bulbs:T.InstancedMesh;lampAt:T.Vector4[]=[];paint:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};beat=-1;tally:Tally;
-  constructor(scene:T.Scene,light:Light,plan:Plan,chunks:Chunk[],small:boolean,fine:boolean){
+  boards:{node:T.Group;y:number;fall:number;spin:number;still:number;side:number;down:boolean}[]=[];before:T.Mesh;after:T.Mesh;
+  kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;bulbs:T.InstancedMesh;lampAt:T.Vector4[]=[];paint:T.ShaderMaterial;earth:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};beat=-1;tally:Tally;
+  constructor(scene:T.Scene,light:Light,plan:Plan,small:boolean,fine:boolean){
     this.light=light;this.plan=plan;this.small=small;this.reach.value=small?230:400;
-    const paint=this.paint=paintMaterial(light,{RESORT:1},fine),earth=paintMaterial(light,{EARTH:1},fine),cast=this.cast=castMaterial(light);
-    for(const c of chunks){
-      const mesh=new T.Mesh(geometry(c),c.layer==="ground"?earth:paint) as Caster;mesh.position.set(c.x,0,c.z);mesh.scale.setScalar(cm);mesh.shade=cast;
-      mesh.matrixAutoUpdate=false;mesh.updateMatrix();this.group.add(mesh);if(c.layer!=="ground"){mesh.layers.enable(STILL);this.still.push(mesh)}
-    }
+    this.paint=paintMaterial(light,{RESORT:1},fine);this.earth=paintMaterial(light,{EARTH:1},fine);this.cast=castMaterial(light);
     this.clutter(fine);
     const tower=plan.signs.filter(o=>o.text==="PALOMAR"),free:Sign[]=tower.map(o=>({...o,text:"SAVE THE PIER",color:"#4fe3ff",glow:3,wide:o.h*4.9}));
-    this.group.add(letters(plan.signs.filter(o=>o.text!=="PALOMAR"),light),this.before=letters(tower,light),this.after=letters(free,light),
-      this.party=signage([{text:"FLAT OUT",x:start.x,y:8.7,z:start.z-.7,yaw:Math.PI,h:1.9,color:"#ffe08a",glow:2},{text:"FLAT OUT",x:start.x,y:8.7,z:start.z+.7,yaw:0,h:1.9,color:"#ffe08a",glow:2},{text:"THE END (OF THE ROAD)",x:finish.x,y:8.7,z:finish.z-.7,yaw:Math.PI,h:1.5,color:"#ffe08a",glow:2}],light));
+    const sets=[twice(plan.signs.filter(o=>o.text!=="PALOMAR")),twice(tower),twice(free),[{text:"FLAT OUT",x:start.x,y:8.7,z:start.z-.7,yaw:Math.PI,h:1.9,color:"#ffe08a",glow:2},{text:"FLAT OUT",x:start.x,y:8.7,z:start.z+.7,yaw:0,h:1.9,color:"#ffe08a",glow:2},{text:"THE END (OF THE ROAD)",x:finish.x,y:8.7,z:finish.z-.7,yaw:Math.PI,h:1.5,color:"#ffe08a",glow:2}]],words=wording(sets.flat()),signs=sets.map(s=>signage(s,light,words));
+    for(const s of signs.slice(0,3))s.material.side=T.FrontSide;this.group.add(...signs);[,this.before,this.after]=signs;
     this.arches();
     // The big wheel turns on its own axle at the end of the pier.
     const w=plan.spots.wheel,hub=w.y+20.5;
@@ -85,6 +80,12 @@ export class Scenery {
     for(const g of plan.glows)this.lampAt.push(new T.Vector4(g.x,g.y,g.z,.8));
     scene.add(this.group);
   }
+  lay(chunks:Chunk[]){
+    for(const c of chunks){
+      const mesh=new T.Mesh(geometry(c),c.layer==="ground"?this.earth:this.paint) as Caster;mesh.position.set(c.x,0,c.z);mesh.scale.setScalar(cm);mesh.shade=this.cast;
+      mesh.matrixAutoUpdate=false;mesh.updateMatrix();this.group.add(mesh);if(c.layer!=="ground"){mesh.layers.enable(STILL);this.still.push(mesh)}
+    }
+  }
   solid(g:Geometry,x:number,y:number,z:number,parent:T.Object3D=this.group){
     const mesh=new T.Mesh(geometry(g),this.paint) as Caster;mesh.position.set(x,y,z);mesh.scale.setScalar(cm);mesh.shade=this.cast;mesh.layers.enable(STILL);this.still.push(mesh);parent.add(mesh);return mesh;
   }
@@ -93,15 +94,15 @@ export class Scenery {
     for(let i=0;i<n;i++)mesh.setColorAt(i,color(tints[i%tints.length]));this.moving.push(mesh);this.group.add(mesh);return mesh;
   }
   clutter(fine:boolean){
-    const {light,plan}=this,eye=light.eye,wind=light.wind,loose=paintMaterial(light,{RESORT:1,PROP:1},fine);
+    const {light,plan}=this,loose=paintMaterial(light,{RESORT:1,PROP:1},fine);
     for(const kind of Object.keys(props) as PropKind[]){
       const list=plan.props.filter(p=>p.kind===kind);if(!list.length)continue;
-      const g=geometry(clutter(kind)),leafy=kind==="palm"||kind==="tree"||kind==="bush",n=list.length+(kind==="pin"?0:0);
-      const more={...light,reach:this.reach,eye,wind,leaf:{value:kind==="palm"?new T.Vector2(.8,790):new T.Vector2(.5,kind==="tree"?340:40)}},def={SWAY:1};
+      const g=geometry(clutter(kind)),leafy=kind==="palm"||kind==="tree"||kind==="bush",n=list.length;
+      const more={...light,reach:this.reach,leaf:{value:kind==="palm"?new T.Vector2(.8,790):new T.Vector2(.5,kind==="tree"?340:40)}},def={SWAY:1};
       const seen=new T.InstancedMesh(g,leafy?paintMaterial(more as Light,def,fine):loose,n) as Field["seen"],cast=new T.InstancedMesh(g,leafy?castMaterial(more as Light,def):this.cast,n);
       seen.shade=leafy?castMaterial(more as Light,def):this.cast;seen.frustumCulled=cast.frustumCulled=false;seen.layers.enable(MOVING);cast.layers.set(FAR);cast.visible=props[kind][1]>1.6;
-      const base=new Float32Array(n*16),tint=new Float32Array(n*3),dyed=tinted.has(kind);
-      list.forEach((p,i)=>{at(p.x,p.y,p.z,0,p.yaw,0,cm*p.size).toArray(base,i*16);cast.setMatrixAt(i,m);const c=dyed?color(p.tint):color("#ffffff");ink.setRGB(c.r**2.2,c.g**2.2,c.b**2.2).toArray(tint,i*3)});
+      const base=new Float32Array(n*16),tint=new Float32Array(n*3).fill(1),dyed=tinted.has(kind);
+      list.forEach((p,i)=>{at(p.x,p.y,p.z,0,p.yaw,0,cm*p.size).toArray(base,i*16);cast.setMatrixAt(i,m);if(dyed){const c=color(p.tint);ink.setRGB(c.r**2.2,c.g**2.2,c.b**2.2).toArray(tint,i*3)}});
       seen.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3);
       this.fields.push({kind,list,far:leafy||kind==="lamp"||kind==="mast"||kind==="pin"||kind==="buoy"?this.reach.value:this.small?85:props[kind][1]<1.3?85:112,tall:props[kind][1],base,ink:tint,seen,cast});this.group.add(seen,cast);
     }

@@ -35,7 +35,7 @@ function Stage({works,at,poster,met,fail}:{works:Work[];at?:string;poster:ReactN
     return ()=>{here=false};
   },[]);
   function open(){
-    setReady(true);met();const node=stage.current;
+    flushSync(()=>{setReady(true);met()});const node=stage.current;
     if(location.hash)history.replaceState(null,"",location.pathname+location.search);
     if(node&&!node.contains(document.activeElement))node.querySelector("canvas")?.focus({preventScroll:true});
   }

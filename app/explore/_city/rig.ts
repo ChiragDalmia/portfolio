@@ -7,12 +7,19 @@ import { color,lightRig,MIRROR,MOVING,type Light } from "./daylight";
 import { depthFragment,fragment,vertex } from "./shading";
 
 export { color,lightRig,type Light };
+// The ball three would work out, straight from the whole numbers.
+function bound(data:Geometry){
+  const p=new Int16Array(data.geometry,0,data.vertices*3);let a=Infinity,b=a,c=a,d=-a,e=d,f=d,far=0;
+  for(let i=0;i<p.length;i+=3){const x=p[i],y=p[i+1],z=p[i+2];if(x<a)a=x;if(x>d)d=x;if(y<b)b=y;if(y>e)e=y;if(z<c)c=z;if(z>f)f=z}
+  const x=(a+d)/2,y=(b+e)/2,z=(c+f)/2;for(let i=0;i<p.length;i+=3)far=Math.max(far,(p[i]-x)**2+(p[i+1]-y)**2+(p[i+2]-z)**2);
+  return new T.Sphere(new T.Vector3(x,y,z),Math.sqrt(far));
+}
 export function geometry(data:Geometry) {
   const g=new T.BufferGeometry(),n=data.vertices;
   g.setAttribute("position",new T.BufferAttribute(new Int16Array(data.geometry,0,n*3),3));
   g.setAttribute("paint",new T.BufferAttribute(new Uint8Array(data.geometry,n*6,n*4),4,true));
   g.setIndex(new T.BufferAttribute(new Uint16Array(data.geometry,n*10),1));
-  g.computeBoundingSphere();
+  g.boundingSphere=bound(data);
   return g;
 }
 export const soft=(on:boolean):Record<string,number>=>on?{SOFT:1}:{};

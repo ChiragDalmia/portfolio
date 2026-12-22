@@ -7,7 +7,6 @@ import { shape } from "../../../city/shape";
 import { clamp,wrap,type Point } from "../../../city/spatial";
 import { Story } from "../../../city/story";
 import { Clock,dt,Presentation,Quality } from "../../../city/time";
-import { route } from "../../../city/trail";
 import { models } from "../../../city/transport";
 import { onto,venues,type Stamp } from "./chart";
 import { Controls } from "./controls";
@@ -16,6 +15,8 @@ import type { Scene } from "./scene";
 import type { Sound } from "./sound";
 import { Store } from "./store";
 
+// Asked for at once, so the models travel while the city is being planned.
+models().catch(()=>{});
 const small=()=>matchMedia("(pointer:coarse)").matches||Math.min(innerHeight,innerWidth)<=569||navigator.hardwareConcurrency<=4;
 // How many pixels each step of quality may spend.
 const pixels=[2.9e6,2.1e6,1.5e6,1.05e6,.72e6,.46e6];
@@ -52,9 +53,10 @@ export class Play {
   get calm(){return !this.settings.motion}
   async boot(){
     const gl=this.canvas.getContext("webgl2",{alpha:false,antialias:false,stencil:false,depth:true,powerPreference:"high-performance"});if(!gl)throw new Error("webgl");this.gl=gl;
-    // The city is laid out while the rest is still on its way.
-    const load=Promise.all([models(),this.store.open(),import("./scene"),document.fonts?.ready]),laid=nap?undefined:plan(this.props.works);if(laid)this.chunks=shape(laid);
-    const [fleet,saved,view]=await load;if(this.gone)return;
+    // The city is planned while the rest is still on its way, and takes shape then too if the line is slow.
+    const parts=Promise.all([models(),import("./scene")]),opened=this.store.open(),laid=nap?undefined:plan(this.props.works);
+    if(laid&&!await Promise.race([parts,new Promise(r=>setTimeout(r,20))]))this.chunks=shape(laid);
+    const [fleet,view]=await parts,saved=await opened;await document.fonts?.ready;if(this.gone)return;
     this.fleet=fleet;this.save=saved??fresh({motion:matchMedia("(prefers-reduced-motion: reduce)").matches?0:1,contrast:matchMedia("(prefers-contrast: more)").matches});
     const s=this.save,rest=nap&&nap.game.cash===s.cash&&nap.story.done===s.done&&Math.min(5,nap.story.index)===s.mission?nap:undefined;nap=undefined;
     const p=rest?.game.plan??laid??plan(this.props.works),g=this.game=rest?.game??new Game(p,this.small);g.events.length=0;
@@ -62,7 +64,7 @@ export class Play {
     else{g.cash=s.cash;for(const i of s.parcels)g.parcels.add(i);this.story=new Story(g,s.done?6:s.mission);this.games=new Games(g,s.best)}
     if(!rest&&(s.mission>0||s.done)){this.story.resume();if(s.at&&!this.story.mission)Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,60)})}
     if(this.props.at){const hut=p.works.find(w=>w.id===this.props.at);if(hut&&g.riding)g.leave(true);if(hut)Object.assign(g.hero,{x:hut.x+4.5,z:hut.z,y:g.world.floor(hut.x+4.5,hut.z,9),yaw:Math.PI/2,vx:0,vy:0,vz:0,state:"foot"})}
-    this.chunks??=shape(p);this.build(view.Scene);if(rest){wear(this.scene,rest.look);if(this.props.at)this.scene.lens.yaw=g.hero.yaw}
+    this.build(view.Scene);if(rest){wear(this.scene,rest.look);if(this.props.at)this.scene.lens.yaw=g.hero.yaw}
     this.controls=new Controls(this.canvas,{
       settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},fresh:()=>this.roamed<.6,slow:()=>{const c=this.game.riding;return !!c&&speed(c)<6},near:this.near,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
       look:(x,y)=>this.scene.lens.look(x,y),map:this.map,aim:(x,y)=>this.aim(()=>this.scene.chart.aim(x,y)),nudge:(x,y)=>this.aim(()=>this.scene.chart.nudge(x,y)),turn:n=>this.aim(()=>this.scene.chart.turn(n)),off:()=>this.scene.chart.away,press:this.press,wake:this.wake,self:this.self,
@@ -73,16 +75,16 @@ export class Play {
       clearTimeout(this.drop);const look=keepsake(this.scene);this.scene.dispose();this.build(view.Scene);const c=this.scene;wear(c,look);this.sketch();
       void c.warm(g,this.story,this.games,this.goal).then(()=>{if(c===this.scene){this.lost=false;this.last=0;this.clock.clear()}});
     },o);
-    // The road net is worked out while the shaders compile, never in the middle of a chase.
-    const warm=this.scene.warm(g,this.story,this.games,this.goal);route(p,{x:28,y:1,z:0},{x:-280,y:1,z:240});await warm;if(this.gone)return;
-    this.ready=true;this.props.ready();this.canvas.focus({preventScroll:true});this.raf=requestAnimationFrame(this.frame);
+    // The shaders compile elsewhere, which leaves time for the shape of the city.
+    const c=this.scene,warm=c.warm(g,this.story,this.games,this.goal);if(!this.chunks)c.lay(this.chunks=shape(p));await warm;if(this.gone)return;
+    this.ready=true;this.frame(performance.now());this.last=this.cost=0;this.props.ready();this.canvas.focus({preventScroll:true});
   }
   // A lost picture gets eight seconds of somebody looking before the game gives up.
   patience(){clearTimeout(this.drop);if(!document.hidden)this.drop=window.setTimeout(()=>{if(this.lost&&!this.gone)this.props.fail("graphics")},8000)}
   sketch(){const c=this.controls;this.scene.sand.draw(c.using,["up","left","down","right"].map(k=>c.label(k)),this.lefty??=this.settings.leftHand)}
   build(Make:typeof Scene){
     const g=this.settings.graphics;this.quality=new Quality(g===1?30:60);this.quality.level=this.rank(g);
-    this.scene=new Make(this.canvas,this.gl,this.game,this.fleet!,this.chunks!,{small:this.small,fine:!this.small,calm:this.calm,stamps:marks(this.settings),works:this.game.plan.works,level:this.quality.level});
+    this.scene=new Make(this.canvas,this.gl,this.game,this.fleet!,this.chunks,{small:this.small,fine:!this.small,calm:this.calm,stamps:marks(this.settings),works:this.game.plan.works,level:this.quality.level});
     this.tune();this.size();
   }
   rank(g:number){return [this.small?3:0,4,this.small?3:2,0][g]}
@@ -168,7 +170,7 @@ export class Play {
     if(this.settings.graphics===0&&this.cost)this.settle(gap,this.cost);
     this.sketch();c.prepare(this.game,this.story,this.games,this.goal,t,this.roamed>1.6);
     this.sound?.update(this.game,this.story,this.games,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},t);
-    c.draw(this.game,this.story);this.between.restore();
+    c.draw(this.game,this.story);this.between.restore();c.later();
     const b=c.beat;if(b.strong+b.weak>0){if(!this.calm)this.controls.rumble(b.strong,b.weak,b.ms);c.beat={shake:0,strong:0,weak:0,ms:0}}
     this.cost=performance.now()-begin;
     if((this.saved-=t)<=0){this.saved=6;this.keep()}

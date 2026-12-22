@@ -17,19 +17,19 @@ export function noise(){
   const n=128,data=new Uint8Array(n*n*4);
   let seed=5107;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
-  const layer=(cells:number)=>{
-    const g=Array.from({length:cells*cells},rand);
-    return (x:number,y:number)=>{
-      const u=x/n*cells,v=y/n*cells,i=Math.floor(u),j=Math.floor(v);
-      const a=smooth(u-i),b=smooth(v-j),at=(p:number,q:number)=>g[(q%cells)*cells+p%cells];
-      return mix(mix(at(i,j),at(i+1,j),a),mix(at(i,j+1),at(i+1,j+1),a),b);
-    };
-  };
-  const sets=[[4,8,16,32],[8,16,32,64],[16,32,64,128],[4,16,64,128]].map(c=>c.map(layer));
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++)for(let k=0;k<4;k++){
-    const [a,b,c,d]=sets[k];
-    data[(y*n+x)*4+k]=clamp((a(x,y)*.5+b(x,y)*.27+c(x,y)*.15+d(x,y)*.08-.5)*1.5+.5)*255;
-  }
+  const sum=new Float64Array(n*n),ease=new Float64Array(n);
+  // Each channel is four sizes of blotch laid over one another.
+  [[4,8,16,32],[8,16,32,64],[16,32,64,128],[4,16,64,128]].forEach((sizes,k)=>{
+    sum.fill(0);
+    sizes.forEach((cells,l)=>{
+      const g=Float64Array.from({length:cells*cells},rand),wide=n/cells,part=[.5,.27,.15,.08][l];for(let i=0;i<n;i++)ease[i]=smooth(i/wide%1);
+      for(let y=0;y<n;y++){
+        const j=Math.floor(y/wide),p=j*cells,q=(j+1)%cells*cells;
+        for(let x=0;x<n;x++){const i=Math.floor(x/wide),e=(i+1)%cells,a=ease[x];sum[y*n+x]+=mix(mix(g[p+i],g[p+e],a),mix(g[q+i],g[q+e],a),ease[y])*part}
+      }
+    });
+    for(let i=0;i<n*n;i++)data[i*4+k]=clamp((sum[i]-.5)*1.5+.5)*255;
+  });
   grain=new T.DataTexture(data,n,n);
   grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.magFilter=T.LinearFilter;grain.minFilter=T.LinearMipmapLinearFilter;
   grain.generateMipmaps=true;grain.needsUpdate=true;

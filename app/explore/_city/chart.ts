@@ -25,7 +25,7 @@ const sheets:Record<"desk"|"tall"|"wide",Sheet>={
 };
 // A folded paper map, held up in both hands. Tap it and the pin goes in.
 export class Chart {
-  node=new T.Group();mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;base!:HTMLCanvasElement;c!:HTMLCanvasElement;t!:T.CanvasTexture;s!:Sheet;small:boolean;works:{title:string;x:number;z:number}[];best:Partial<Record<string,number>>={};won=false;up=0;open=false;away=false;pin?:Point;cursor={x:645,y:640};drawn=-1;stamps:Stamps;box=new T.Vector4();aspect=1.6;over?:Stamp;first=true;plan:Plan;
+  node=new T.Group();mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;base!:HTMLCanvasElement;c?:HTMLCanvasElement;t!:T.CanvasTexture;s:Sheet=sheets.desk;small:boolean;works:{title:string;x:number;z:number}[];best:Partial<Record<string,number>>={};won=false;up=0;open=false;away=false;pin?:Point;cursor={x:645,y:640};drawn=-1;stamps:Stamps;box=new T.Vector4();aspect=1.6;over?:Stamp;first=true;plan:Plan;
   constructor(scene:T.Scene,light:Light,plan:Plan,stamps:Stamps,works:{title:string;x:number;z:number}[],small:boolean){
     this.stamps=stamps;this.plan=plan;this.works=works;this.small=small;
     const g=new T.PlaneGeometry(1,1,24,16);
@@ -35,11 +35,12 @@ export class Chart {
         void main(){uv0=uv;vec3 p=position;float a=zig(uv.x*2.),b=zig(uv.y*1.5+.25);p.z+=(a-.5)*(.035+fold*.34)+(b-.5)*(.02+fold*.1);p.x*=1.-fold*.55;p.y*=1.-fold*.25;p.z+=sin(uv.x*5.+time*1.7)*.006;
         float sx=fract(uv.x*2.)<.5?-1.:1.,sy=fract(uv.y*1.5+.25)<.5?-1.:1.;lit=1.+sx*(.045+fold*.2)+sy*.028;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
       fragmentShader:`uniform sampler2D map;uniform float direct;uniform float exposure;varying vec2 uv0;varying float lit;void main(){vec4 t=texture2D(map,uv0);if(t.a<.5)discard;vec3 c=t.rgb*lit;gl_FragColor=vec4(direct>.5?c:pow(c,vec3(2.2))*.8/exposure,1.);}`}));
-    this.mesh.renderOrder=30;this.mesh.frustumCulled=false;this.node.add(this.mesh);this.node.visible=false;scene.add(this.node);this.fit(1.6);
+    this.mesh.renderOrder=30;this.mesh.frustumCulled=false;this.node.add(this.mesh);this.node.visible=false;scene.add(this.node);
   }
+  // Printed once the game is running, or when it is first opened.
   fit(aspect:number){
-    const s=sheets[aspect<1?"tall":this.small?"wide":"desk"];if(s===this.s)return;this.s=s;this.c=sheet(s.W,s.H);this.base=this.draw(this.plan,this.works);
-    this.t?.dispose();this.t=new T.CanvasTexture(this.c);this.t.colorSpace=T.NoColorSpace;this.t.anisotropy=4;this.mesh.material.uniforms.map.value=this.t;
+    const s=sheets[aspect<1?"tall":this.small?"wide":"desk"];if(s===this.s&&this.c)return false;this.s=s;this.c=sheet(s.W,s.H);this.base=this.draw(this.plan,this.works);
+    this.t?.dispose();this.t=new T.CanvasTexture(this.c);this.t.colorSpace=T.NoColorSpace;this.t.anisotropy=4;this.mesh.material.uniforms.map.value=this.t;return true;
   }
   draw(plan:Plan,works:{title:string;x:number;z:number}[]){
     const {W,H,u,title}=this.s,c=sheet(W,H),g=c.getContext("2d")!,label=(t:string,x:number,y:number,px:number,color=ink,line=paper,align:CanvasTextAlign="center")=>{g.font=font(px);g.textAlign=align;g.textBaseline="middle";g.lineJoin="round";g.lineWidth=px*.28;g.strokeStyle=line;g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y)};
@@ -71,10 +72,10 @@ export class Chart {
     g.restore();
   }
   // The boss leaves the map with the city won.
-  know(best:Partial<Record<string,number>>,won:boolean){this.best=best;if(won!==this.won){this.won=won;this.base=this.draw(this.plan,this.works)}}
+  know(best:Partial<Record<string,number>>,won:boolean){this.best=best;if(won!==this.won){this.won=won;if(this.c)this.base=this.draw(this.plan,this.works)}}
   // Everything that moves is drawn over the printed sheet.
   paint(game:Game,goal:Point|undefined,time:number){
-    const g=this.c.getContext("2d")!,{u}=this.s;g.drawImage(this.base,0,0);
+    const g=this.c!.getContext("2d")!,{u}=this.s;g.drawImage(this.base,0,0);
     order.forEach((id,i)=>{const b=this.s.box(i);this.icon(g,id,b.x,b.y,b.r,id==="exit"?1:this.stamps[id])});
     this.plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i))return;const [a,b]=onto(p);g.fillStyle="#35a3c0";g.fillRect(a-5,b-5,10,10)});
     // A game you hold a record in turns gold.
@@ -107,6 +108,6 @@ export class Chart {
     this.mesh.material.uniforms.fold.value=1-u;const sy=size/tall,sx=size*W/H/wide;this.box.set(-sx,sy,sx*2,sy*2);
     if(time-this.drawn>.033||this.drawn<0){this.drawn=time;this.paint(game,goal,time)}
   }
-  dispose(){this.node.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose();this.t.dispose()}
+  dispose(){this.node.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose();this.t?.dispose()}
 }
 const v=new T.Vector3(),q=new T.Quaternion(),axis=new T.Vector3(1,0,0);

@@ -10,14 +10,16 @@ export const font=(px:number,name=face())=>name.replace("@",String(px));
 export function sheet(w:number,h:number){const c=document.createElement("canvas");c.width=w;c.height=h;return c}
 export function picture(c:HTMLCanvasElement){const t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4;return t}
 
-// Every painted or neon sign in the city, in one atlas and one draw.
-export function signage(signs:Sign[],light:Light){
-  const W=2048,row=64,c=sheet(W,W),g=c.getContext("2d")!,name=font(54);g.font=name;g.textBaseline="middle";g.fillStyle="#fff";
-  const spots=new Map<string,[number,number,number]>();let x=4,y=0;
-  for(const {text} of signs){
-    if(spots.has(text))continue;const w=Math.ceil(g.measureText(text).width)+14;if(x+w>W){x=4;y+=row}
-    g.fillText(text,x+6,y+row/2+3);spots.set(text,[x,y,w]);x+=w+6;
-  }
+const W=2048,row=64;
+// Every painted or neon word in the city, on one sheet no taller than it has to be.
+export function wording(signs:Sign[]){
+  const c=sheet(1,1),g=c.getContext("2d")!,name=font(54),spots=new Map<string,[number,number,number]>();let x=4,y=0;g.font=name;
+  for(const {text} of signs){if(spots.has(text))continue;const w=Math.ceil(g.measureText(text).width)+14;if(x+w>W){x=4;y+=row}spots.set(text,[x,y,w]);x+=w+6}
+  c.width=W;c.height=y+row;g.font=name;g.textBaseline="middle";g.fillStyle="#fff";
+  for(const [text,[a,b]] of spots)g.fillText(text,a+6,b+row/2+3);
+  return {spots,H:y+row,map:picture(c)};
+}
+export function signage(signs:Sign[],light:Light,{spots,H,map}:ReturnType<typeof wording>){
   const pos:number[]=[],uv:number[]=[],ink:number[]=[],index:number[]=[];
   const quad=(s:Sign,w:number,h:number,out:number,u:[number,number,number,number],tint:T.Color,glow:number)=>{
     const i=pos.length/3;for(const [a,b,p,q] of [[-.5,-.5,u[0],u[3]],[.5,-.5,u[2],u[3]],[.5,.5,u[2],u[1]],[-.5,.5,u[0],u[1]]]){const e=offset(s,s.yaw,a*w,out);pos.push(e.x,s.y+b*h,e.z);uv.push(p,q);ink.push(tint.r,tint.g,tint.b,glow)}
@@ -26,10 +28,10 @@ export function signage(signs:Sign[],light:Light){
   for(const s of signs){
     const [a,b,w]=spots.get(s.text)!;let h=s.h,wide=h*w/row*1.18;if(s.wide&&wide>s.wide){h*=s.wide/wide;wide=s.wide}
     if(s.back)quad(s,(s.wide??wide)+h*.5,s.h*1.45,.02,[-1,-1,-1,-1],color(s.back),0);
-    quad(s,wide,h*1.18,.07,[a/W,1-b/W,(a+w)/W,1-(b+row)/W],color(s.color),s.glow);
+    quad(s,wide,h*1.18,.07,[a/W,1-b/H,(a+w)/W,1-(b+row)/H],color(s.color),s.glow);
   }
   const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(pos,3));geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));geo.setAttribute("ink",new T.Float32BufferAttribute(ink,4));geo.setIndex(index);
-  const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,uniforms:{...light,map:{value:picture(c)}},
+  const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,uniforms:{...light,map:{value:map}},
     vertexShader:`attribute vec4 ink;varying vec4 tint;varying vec2 uv0;varying vec3 spot;void main(){uv0=uv;tint=vec4(pow(ink.rgb,vec3(2.2)),ink.a);spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}`,
     fragmentShader:`varying vec4 tint;varying vec2 uv0;varying vec3 spot;uniform sampler2D map;${common}
       void main(){float a=uv0.x<-.5?1.:texture2D(map,uv0).a;if(a<.03)discard;
