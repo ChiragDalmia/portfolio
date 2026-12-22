@@ -168,8 +168,8 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
   const cliff=boat?undefined:bank(world,b.x,b.z,b.y);
   if(cliff){const into=-(b.vx*cliff.nx+b.vz*cliff.nz);if(into>0)bounce(b,cliff.nx,cliff.nz,into*dt,0,s,.1);b.vx+=cliff.nx*16*dt;b.vz+=cliff.nz*16*dt}
   const v=Math.hypot(b.vx,b.vz),solid=world.floor(b.x,b.z,b.y,.75),floor=Math.max(boat||plane?0:afloat,solid);
-  // The sky has an edge as well. A plane comes round long before it gets there.
-  if(plane&&!was){
+  // The sky and the sea have an edge as well. A plane or a boat comes round long before it gets there.
+  if(plane&&!was||boat){
     const e=95,ix=clamp((west+edge+e-b.x)/e)-clamp((b.x-easternmost+edge+e)/e),iz=clamp((north+edge+e-b.z)/e)-clamp((b.z-southern+edge+e)/e),off=wrap(Math.atan2(ix,iz)-Math.atan2(b.vx,b.vz)),k=Math.hypot(ix,iz);
     if(k&&Math.abs(off)>1.2){const a=Math.sign(off||1)*Math.min(1,.35+k*2)*2.4*dt,c=Math.cos(a),n=Math.sin(a),vx=b.vx;b.vx=vx*c+b.vz*n;b.vz=b.vz*c-vx*n;b.yaw+=a}
   }
@@ -208,7 +208,7 @@ function tilt(b:Body,s:Spec,world:World,v:number,dt:number){
   else if(b.ground){const a=world.floor(b.x+sx,b.z+sz,b.y,1.1),c=world.floor(b.x-sx,b.z-sz,b.y,1.1);pitch=-Math.atan2(clamp(a-c,-reach*2,reach*2),reach*2)-b.wheel*.62}
   else pitch=-Math.atan2(b.vy,Math.max(v,12))*(plane?.7:.8);
   b.pitch+=(pitch-b.pitch)*Math.min(1,dt*(b.ground?16:4));
-  const lean=s.kind==="bike"?-b.spin*clamp(v/22)*.42:boat?-b.spin*pace*.22:plane&&!b.ground?-b.spin*.62:b.spin*pace*.06;
+  const lean=s.kind==="bike"?clamp(-b.spin*clamp(v/22)*.42,-.75,.75):boat?-b.spin*pace*.22:plane&&!b.ground?-b.spin*.62:b.spin*pace*.06;
   b.roll+=(lean-b.roll)*Math.min(1,dt*9);
 }
 export function bounce(b:Body,nx:number,nz:number,depth:number,arm:number,s:Spec,give=.28){
