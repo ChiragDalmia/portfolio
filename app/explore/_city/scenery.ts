@@ -30,7 +30,7 @@ export function coastMap(){
 export class Scenery {
   light:Light;plan:Plan;group=new T.Group();still:Caster[]=[];moving:Caster[]=[];fields:Field[]=[];small:boolean;
   wheel=new T.Group();cabins:T.InstancedMesh;rings:T.InstancedMesh;parcels:T.InstancedMesh;gulls:T.InstancedMesh;
-  boards:{node:T.Group;fall:number;spin:number;down:boolean}[]=[];before:T.Mesh;after:T.Mesh;party:T.Mesh;
+  boards:{node:T.Group;y:number;fall:number;spin:number;still:number;side:number;down:boolean}[]=[];before:T.Mesh;after:T.Mesh;party:T.Mesh;
   kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;bulbs:T.InstancedMesh;lampAt:T.Vector4[]=[];paint:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};beat=-1;
   constructor(scene:T.Scene,light:Light,plan:Plan,chunks:Chunk[],small:boolean,fine:boolean){
     this.light=light;this.plan=plan;this.small=small;this.reach.value=small?230:400;
@@ -114,8 +114,13 @@ export class Scenery {
     this.plan.parcels.forEach((p,i)=>this.parcels.setMatrixAt(i,game.parcels.has(i)?m.makeScale(0,0,0):at(p.x,p.y+1+Math.sin(time*2.2+i)*.16,p.z,0,time*1.4+i,0,cm*1.25)));this.parcels.instanceMatrix.needsUpdate=true;
     this.change(game,time);const mission=story.mission?.id??"";
     this.boards.forEach((b,i)=>{
-      const hit=story.boards.has(i)||story.index>2;if(hit&&!b.down){b.down=true;b.spin=story.index>2?0:1.6;b.fall=story.index>2?1.45:0}else if(!hit&&b.down){b.down=false;b.fall=b.spin=0}
-      if(b.down&&b.fall<1.45){b.spin+=dt*7;b.fall=Math.min(1.45,b.fall+b.spin*dt)}else if(!b.down&&mission==="signs")b.fall=Math.sin(time*2.4+i)*.02;
+      // A broken board drops flat the way you were going, lies there a moment and is gone.
+      const hit=story.boards.has(i)||story.index>2,flat=Math.PI/2;
+      if(hit&&!b.down){const p=this.plan.spots["board"+i],h=game.hero;b.down=true;b.spin=5;b.fall=0;b.still=story.index>2?9:0;b.side=(h.x-p.x)*Math.sin(p.yaw)+(h.z-p.z)*Math.cos(p.yaw)>0?-1:1}else if(!hit&&b.down){b.down=false;b.fall=b.spin=b.still=0}
+      if(!b.down)b.fall=mission==="signs"?Math.sin(time*2.4+i)*.02:0;
+      else if(b.still)b.still+=dt;
+      else{b.spin+=dt*16;b.fall+=b.spin*b.side*dt;if(Math.abs(b.fall)>flat){b.fall=flat*b.side;if(b.spin>3)b.spin*=-.22;else b.still=dt}}
+      b.node.visible=b.still<3;b.node.position.y=b.y+(b.down?.24*Math.min(1,Math.abs(b.fall))-Math.max(0,b.still-2.2)*.7:0);
       b.node.rotation.x=b.fall;
     });
     this.before.visible=!story.lit;this.after.visible=story.lit&&Math.sin(time*9)>-.94;
@@ -164,9 +169,10 @@ export class Scenery {
     const node=new T.Group(),k=new Mesh();for(const x of [-2.6,2.6])k.box(x,1.6,-.16,.26,3.2,.26,"#3c4058");k.box(0,4.6,-.1,8.2,4.9,.24,"#c98f2e");for(const x of [-2,0,2])k.box(x,7.2,.5,.4,.12,.9,"#fff7e8",0,240);
     const back=new T.Mesh(geometry(k.build()),this.paint) as Caster;back.scale.setScalar(cm);back.shade=this.cast;back.layers.enable(MOVING);this.moving.push(back);
     poster??=picture(portrait());
-    const face=new T.Mesh(new T.PlaneGeometry(7.8,4.5),new T.ShaderMaterial({uniforms:{...this.light,map:{value:poster}},vertexShader:"varying vec2 uv0;varying vec3 spot;void main(){uv0=uv;spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}",
+    const both=new T.BufferGeometry(),w=3.9,h=2.25;both.setAttribute("position",new T.Float32BufferAttribute([-w,h,0,w,h,0,-w,-h,0,w,-h,0,w,h,-.28,-w,h,-.28,w,-h,-.28,-w,-h,-.28],3));both.setAttribute("uv",new T.Float32BufferAttribute([0,1,1,1,0,0,1,0,0,1,1,1,0,0,1,0],2));both.setIndex([0,2,1,2,3,1,4,6,5,6,7,5]);
+    const face=new T.Mesh(both,new T.ShaderMaterial({uniforms:{...this.light,map:{value:poster}},vertexShader:"varying vec2 uv0;varying vec3 spot;void main(){uv0=uv;spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}",
       fragmentShader:`varying vec2 uv0;varying vec3 spot;uniform sampler2D map;${common} void main(){vec3 c=pow(texture2D(map,uv0).rgb,vec3(2.2));gl_FragColor=emit(fogged(c*(skyTop*1.2+key*.7+vec3(1.,.85,.6)*(1.-sun)*.9),spot),1.);}`}));
-    face.position.set(0,4.6,.04);node.add(back,face);node.position.set(p.x,p.y,p.z);node.rotation.set(0,p.yaw,0,"YXZ");this.group.add(node);return {node,fall:0,spin:0,down:false};
+    face.position.set(0,4.6,.04);node.add(back,face);node.position.set(p.x,p.y,p.z);node.rotation.set(0,p.yaw,0,"YXZ");this.group.add(node);return {node,y:p.y,fall:0,spin:0,still:0,side:1,down:false};
   }
   ribbon(){
     const mesh=new T.Mesh(new T.PlaneGeometry(26,2.7,40,1),new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...this.light,map:{value:null as T.Texture|null}},
@@ -191,6 +197,6 @@ function portrait(){
   p("#f1bf94",185,190,365,190,372,320,330,392,220,392,178,320);p("#e8b04a",165,215,180,110,250,70,360,80,395,130,378,220,360,180,195,182);p("#f6cd6a",200,118,262,82,352,92,372,128,240,140);
   for(const x of [192,284])p("#141b2c",x,226,x+80,226,x+72,272,x+12,272);p("#5fd0ff",202,234,232,234,220,260,206,260);p("#5fd0ff",294,234,324,234,312,260,298,260);p("#141b2c",262,232,292,232,292,240,262,240);
   p("#fff",226,322,330,318,320,350,240,352);p("#7b2f33",222,318,334,313,331,322,226,327);p("#8a5230",320,340,392,352,390,364,318,352);p("#ff5a2e",392,350,404,352,402,368,390,366);
-  g.fillStyle="#24304a";g.font=font(150);g.fillText("PALOMAR",486,250);g.font=font(66);g.fillStyle="#fff7e8";g.fillText("IT'S ALL PARKING NOW",490,346);return c;
+  g.fillStyle="#24304a";g.font=font(150);g.fillText("PALOMAR",486,250,500);g.font=font(66);g.fillStyle="#fff7e8";g.fillText("IT'S ALL PARKING NOW",490,346,496);return c;
 }
 
