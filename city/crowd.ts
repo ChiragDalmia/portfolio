@@ -5,6 +5,8 @@ import { specs,speed } from "./ride.ts";
 import { clamp,wrap } from "./spatial.ts";
 
 const gravity=26;
+// Nobody to walk with and nowhere special to look.
+export const alone={look:undefined,role:undefined,pal:undefined};
 // Everyone on foot: what they notice, what they say and where they run.
 export class Crowd {
   game:Game;said:Said={};later:{t:number;a:Actor;text:string}[]=[];talking=0;gossip=2;horn=0;
@@ -87,10 +89,16 @@ export class Crowd {
       }else if(a.state==="cower"){face=true;if(g.time>a.until)a.state="stroll"}
       else if(a.state==="follow"&&a.goal){tx=a.goal.x-a.x;tz=a.goal.z-a.z;pace=Math.hypot(tx,tz)>1.2?a.pace:0;face=!pace}
       else if(a.state==="stroll"&&!a.fixed){
-        if(a.walk){
+        if(a.pal&&(a.stay||a.pal.stay||a.pal.state==="down"||a.pal.state==="flee"||Math.hypot(a.pal.x-a.x,a.pal.z-a.z)>14))a.pal=undefined;
+        if(a.pal){
+          // In step with a friend, on whichever side is nearer.
+          const p=a.pal,ex=Math.cos(p.yaw),ez=-Math.sin(p.yaw),k=(a.x-p.x)*ex+(a.z-p.z)*ez<0?-.95:.95;tx=p.vx+(p.x+ex*k-a.x)*2.2;tz=p.vz+(p.z+ez*k-a.z)*2.2;pace=Math.min(a.pace*1.9,Math.hypot(tx,tz));if(pace<.3)pace=0;
+        }else if(a.walk){
           if(!a.goal||Math.hypot(a.goal.x-a.x,a.goal.z-a.z)<.8||g.time>a.until){const s=(g.rng()-.5)*a.walk*2,q=a.axis===undefined?undefined:(g.rng()-.5)*1.4;a.goal=q===undefined?{x:a.home.x+s,z:a.home.z+(g.rng()-.5)*a.walk*2}:{x:a.home.x+Math.sin(a.axis!)*s+Math.cos(a.axis!)*q,z:a.home.z+Math.cos(a.axis!)*s-Math.sin(a.axis!)*q};a.until=g.time+4+g.rng()*7}
           tx=a.goal.x-a.x;tz=a.goal.z-a.z;pace=d<3&&foot?0:a.pace;
         }else if(Math.hypot(a.home.x-a.x,a.home.z-a.z)>1.5){tx=a.home.x-a.x;tz=a.home.z-a.z;pace=Math.max(1.6,a.pace)}
+        // Whoever stands with others joins in now and then.
+        else if(a.role&&d<45&&a.look!==undefined&&(g.tick+i*53)%(a.role==="talk"?290:430)===0){if(a.role==="talk"){this.pose(a,"chat",2.6);a.goal={x:a.x+Math.sin(a.look),z:a.z+Math.cos(a.look)}}else if(a.role==="watch")this.pose(a,"cheer",1.1)}
         if(foot&&level&&d<6&&a.sore>g.time&&g.time>a.hush){this.react(a,"again");this.temper(a)}
         else if(foot&&level&&d<(brisk?8:5.5)&&g.time>a.hush&&this.talking<3){if(!brisk)this.pose(a,"greet",2.2);this.react(a,"near")}
       }
@@ -112,14 +120,15 @@ export class Crowd {
         const l=Math.hypot(tx,tz),k=1-Math.exp(-9*step),wade=a.y<-.8?.45:1;
         a.vx+=((l>.01?tx/l*pace*wade:0)-a.vx)*k;a.vz+=((l>.01?tz/l*pace*wade:0)-a.vz)*k;
         const look=a.state==="chat"&&a.goal?Math.atan2(a.goal.x-a.x,a.goal.z-a.z):Math.atan2(dx,dz);
-        if(pace&&l>.1&&!(face&&a.state==="fight"))a.yaw+=wrap(Math.atan2(tx,tz)-a.yaw)*Math.min(1,step*9);else if(face)a.yaw+=wrap(look-a.yaw)*Math.min(1,step*(a.state==="fight"?12:6));
+        if(pace&&l>.1&&!(face&&a.state==="fight"))a.yaw+=wrap(Math.atan2(tx,tz)-a.yaw)*Math.min(1,step*9);else if(face)a.yaw+=wrap(look-a.yaw)*Math.min(1,step*(a.state==="fight"?12:6));else if(a.look!==undefined&&a.state==="stroll")a.yaw+=wrap(a.look-a.yaw)*Math.min(1,step*4);
         if(d<.75&&level&&(foot||h.state==="tumble")){
           const push=d>.01?d:1;
           if(brisk&&!a.fixed&&a.state!=="fight"){a.vx=h.vx*.8;a.vz=h.vz*.8;a.vy=3.2;this.fell(a,.9);this.react(a,"bump");g.emit("hit",a,.4);h.vx*=.75;h.vz*=.75}
           else{a.x-=dx/push*(.75-d);a.z-=dz/push*(.75-d);if(g.pace>1.5&&g.time>a.hush-3&&a.state!=="fight")this.react(a,"bump")}
         }
       }else if(a.y<=this.floor(a)+.02){const k=Math.exp(-3*step);a.vx*=k;a.vz*=k}
-      if(d>60&&!a.vx&&!a.vz&&!a.vy)continue;
+      // Whoever stands still needs no looking after.
+      if(!pace&&Math.abs(a.vx)+Math.abs(a.vz)<.02)a.vx=a.vz=0;if(!a.vx&&!a.vz&&!a.vy&&(d>60||d>6&&(g.tick+i)%12))continue;
       a.x+=a.vx*step;a.z+=a.vz*step;a.vy-=gravity*step;a.y+=a.vy*step;
       if(a.state!=="down"&&d<45&&!(a.stay&&a.state==="follow"))g.obstruct(a);
       const hit=w.hit(a.x,a.z,.34,a.y,1.6);if(hit){a.x+=hit.nx*hit.depth;a.z+=hit.nz*hit.depth;if(a.state==="stroll")a.goal=undefined}

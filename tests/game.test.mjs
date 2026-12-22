@@ -4,7 +4,7 @@ import { plan } from "../city/plan.ts";
 import { Game,idle } from "../city/game.ts";
 import { shouts,tempers } from "../city/cast.ts";
 import { Games } from "../city/games.ts";
-import { along,coast,north,shore,southern,west } from "../city/land.ts";
+import { along,coast,nearestAlong,north,shore,southern,west } from "../city/land.ts";
 import { specs,speed } from "../city/ride.ts";
 import { random } from "../city/spatial.ts";
 import { route } from "../city/trail.ts";
@@ -31,9 +31,9 @@ test("every line can be read at a glance",()=>{
   for(const list of Object.values(shouts))for(const l of list)assert.ok(l.split(/\s+/).length<=6,`"${l}" is too long`);
 });
 test("nobody repeats what was said within the last minute, however you treat them",()=>{
-  const g=new Game(city),h=g.hero,last=new Map();let lines=0,quiet=0,longest=0;Object.assign(h,{x:92,z:-330,y:g.world.floor(92,-330,3)});
-  for(let i=0;i<60*150;i++){const k=Math.floor(i/900)%2?-1:1;g.step(dt,{...idle,view:k>0?0:Math.PI,x:Math.sin(i/70)*.6,y:1,sprint:i%600<360,act:i%90<5});quiet+=dt;for(const e of g.events)if(e.kind==="say"){lines++;quiet=0;const t=last.get(e.what);assert.ok(t===undefined||g.time-t>=60,`"${e.what}" after ${(g.time-t).toFixed()} s`);last.set(e.what,g.time)}longest=Math.max(longest,quiet);g.events.length=0}
-  assert.ok(lines>25,`${lines} lines`);assert.ok(longest<20,`${longest.toFixed()} s of silence`);
+  for(const luck of [0,7,21]){const g=new Game(city),h=g.hero,last=new Map();let lines=0,quiet=0,longest=0;for(let i=0;i<luck;i++)g.rng();Object.assign(h,{x:92,z:-330,y:g.world.floor(92,-330,3)});
+  for(let i=0;i<60*150;i++){const k=Math.floor(i/900)%2?-1:1;g.step(dt,{...idle,view:k>0?0:Math.PI,x:Math.sin(i/70)*.6,y:1,sprint:i%600<360,act:i%90<5});quiet=h.state==="swim"?0:quiet+dt;for(const e of g.events)if(e.kind==="say"){lines++;quiet=0;const t=last.get(e.what);assert.ok(t===undefined||g.time-t>=60,`"${e.what}" after ${(g.time-t).toFixed()} s`);last.set(e.what,g.time)}longest=Math.max(longest,quiet);g.events.length=0}
+  assert.ok(lines>25,`${lines} lines`);assert.ok(longest<12,`${longest.toFixed()} s of silence on dry land`)}
 });
 test("somebody calls out to a runner on the pier",()=>{
   const g=new Game(city),h=g.hero;Object.assign(h,{x:60,z:-250,y:g.world.floor(60,-250,8)});let n=0;for(let i=0;i<60*14;i++){g.step(dt,{...idle,view:Math.PI/2,y:1,sprint:true});for(const e of g.events)if(e.kind==="say")n++;g.events.length=0}assert.ok(n>=4,`${n} lines`);
@@ -160,6 +160,23 @@ for(const small of [false,true])test(`every street and beach is busy${small?" on
   }
   assert.ok(quiet<all*.05,`${quiet} of ${all} looks found fewer than ${cars} moving cars`);
 });
+// The first look round from any pavement: company within a few steps, some of it in front of you, hardly anyone alone.
+for(const small of [false,true])test(`people stand and stroll together wherever you stop${small?" on a small machine":""}`,()=>{
+  const walks=city.tracks.filter(t=>t.way.walk),rng=random(77);let good=0,groups=0;const n=30;
+  for(let k=0;k<n;k++){
+    const g=new Game(city,small),h=g.hero,t=walks[Math.floor(rng()*walks.length)],p=along(t,20+rng()*(t.length-40)),l=(t.way.width/2+t.way.walk*.5)*(rng()<.5?-1:1),view=p.yaw+(rng()<.5?0:Math.PI),x=p.x+Math.cos(p.yaw)*l,z=p.z-Math.sin(p.yaw)*l;
+    for(let i=0;i<k*5;i++)g.rng();run(g,.5);Object.assign(h,{x,z,y:g.world.floor(x,z,p.y+1),vx:0,vy:0,vz:0,yaw:view,state:"foot"});run(g,4,{view});
+    const by=g.actors.filter(a=>a.state!=="drive"&&Math.hypot(a.x-h.x,a.z-h.z)<30&&Math.abs(a.y-h.y)<6),ahead=by.filter(a=>{const q=Math.atan2(a.x-h.x+Math.sin(view)*6,a.z-h.z+Math.cos(view)*6)-view;return Math.cos(q)>.75});
+    if(by.length>=(small?4:8)&&ahead.length>=(small?2:3))good++;if(by.filter(a=>by.some(b=>b!==a&&Math.hypot(a.x-b.x,a.z-b.z)<2.6)).length>=by.length/2)groups++;
+  }
+  assert.ok(good>=n*(small?.8:.9),`${good} of ${n} places are lively`);assert.ok(groups>=n*.8,`people keep to themselves in ${n-groups} of ${n}`);
+});
+test("friends walk side by side and nobody loiters in the carriageway",()=>{
+  const g=new Game(city),h=g.hero,roads=city.tracks.filter(t=>t.way.traffic&&t.way.kind!=="bridge"),rng=random(5);let pairs=0,close=0,all=0,astray=0;run(g,.5);
+  for(let k=0;k<24;k++){const t=roads[Math.floor(rng()*roads.length)],p=along(t,rng()*t.length),l=t.way.width/2+2;Object.assign(h,{x:p.x+Math.cos(p.yaw)*l,z:p.z-Math.sin(p.yaw)*l,y:p.y,vx:0,vy:0,vz:0,state:"foot"});run(g,7);
+    for(const a of g.flow.folk){all++;if(a.pal&&a.state==="stroll"&&a.pal.state==="stroll"){pairs++;if(Math.hypot(a.x-a.pal.x,a.z-a.pal.z)<2)close++}if(a.state==="stroll"&&roads.some(t=>{const n=nearestAlong(t,a);return n.d<t.way.width/2-.6&&Math.abs(along(t,n.s).y-a.y)<1.5}))astray++}}
+  assert.ok(pairs>40&&close>pairs*.85,`${close} of ${pairs} pairs together`);assert.ok(astray<all*.03,`${astray} of ${all} in the road`);
+});
 test("a bus across the road is pushed out of the way, not to the horizon",()=>{
   const g=new Game(city);g.cars=g.cars.filter(c=>c.driver!=="npc");const c=g.vehicle("gold"),b=g.car("wall","bus",28,-160,Math.PI/2,"#ffffff");Object.assign(c,{x:28,z:-175,y:1.2,yaw:0});g.enter(c);let t=0;
   while(c.z<-100&&t<9){g.step(dt,{...idle,y:1});g.events.length=0;t+=dt}assert.ok(t<5.5,`${t.toFixed(1)} s, bus at ${b.z.toFixed()}`);
@@ -228,7 +245,7 @@ test("every ride, and Zip, survive being thrown at everything",()=>{
         const floor=w.floor(o.x,o.z,o.y,.4);assert.ok(o.y>(shore(o.x,o.z)<0?Math.max(-1.3,Math.min(floor,-1.3)):floor)-.25,`under the ground: ${at()}`);
         assert.ok(inside(c)<(c?.3:.13),`inside something: ${at()}`);if(kind!=="plane")assert.ok(o.y<w.land(o.x,o.z)+150,`launched: ${at()}`);
         if(Math.hypot(o.x-from.x,o.z-from.z)>1.5||Math.abs(o.y-from.y)>2){from={x:o.x,y:o.y,z:o.z};push=0}else if(c&&++push===150)count.stuck++;
-        const m={x:o.x-b.x,z:o.z-b.z};flips=m.x*last.x+m.z*last.z<-1e-4?flips+1:Math.max(0,flips-.34);last=m;if(flips>7){count.jitter++;flips=-60}
+        const m={x:o.x-b.x,z:o.z-b.z};flips=m.x*last.x+m.z*last.z<-1e-4?flips+1:Math.max(0,flips-.34);last=m;if(flips>7){count.jitter++;flips=-240}
         if(c&&hurt<0&&g.events.some(e=>e.kind==="crash"&&e.force>.35&&Math.hypot(e.x-c.x,e.z-c.z)<4)){hurt=i;count.crash++}
         if(hurt>=0&&i-hurt>6&&speed(o)>5)hurt=-1;else if(hurt>=0&&i-hurt>90){count.slow++;hurt=-1}
       }

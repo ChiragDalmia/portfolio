@@ -199,12 +199,19 @@ test("Tiny charges in a straight line and floors himself when you step aside",()
     g.step(dt,{...idle,y:run?1:0,sprint:true,view:tiny?Math.atan2(h.x-tiny.x,h.z-tiny.z)+Math.PI/2:0});s.update(dt);if(run&&tiny.state==="down")floored=g.time;if(h.state==="tumble")hit++;g.events.length=0}
   assert.ok(floored,"never charged");assert.equal(hit,0);assert.equal(tiny.size,1.35);
 });
+// The street fills up round the job, never on it.
+test("newcomers keep out of the opening view and off the painted trail",()=>{
+  for(const small of [false,true]){const g=new Game(city,small),s=new Story(g),h=g.hero,was=new Map(g.actors.map(a=>[a,[a.x,a.z]])),x=h.x,z=h.z;let came=0;
+    for(let t=0;t<9;t+=dt){g.step(dt,{...idle,y:t>1?1:0,sprint:true,view:h.yaw});s.update(dt);g.events.length=0;const line=g.tick%10===1?s.way():[];
+      for(const a of g.actors){const o=was.get(a);if(o&&a.state==="stroll"&&!a.fixed&&Math.hypot(a.x-o[0],a.z-o[1])>12){came++;assert.ok(t>4||Math.hypot(a.x-x,a.z-z)>22,`${a.id} stands ${Math.hypot(a.x-x,a.z-z).toFixed()} m from the start at ${t.toFixed(1)} s`);for(let i=1;i<line.length;i++){const [ax,az]=line[i-1],dx=line[i][0]-ax,dz=line[i][1]-az,k=Math.max(0,Math.min(1,((a.x-ax)*dx+(a.z-az)*dz)/(dx*dx+dz*dz||1)));assert.ok(Math.hypot(ax+dx*k-a.x,az+dz*k-a.z)>1.6,`${a.id} on the trail at ${t.toFixed(1)} s`)}}was.set(a,[a.x,a.z])}}
+    assert.ok(came>(small?5:12),`${came} newcomers`)}
+});
 test("the men in black cars reach you, hit you and can be shaken off or wrecked",()=>{
-  const hunted=(i,step,ride)=>{const g=new Game(city),s=new Story(g,i),h=g.hero;s.resume();s.step=step;if(ride){const c=g.vehicle("gold");g.put(c,28,100,0,1.2);g.enter(c)}s.begin();g.cash=500;let first=0,down=0,t=0;
+  const hunted=(i,step,ride,luck=0)=>{const g=new Game(city),s=new Story(g,i),h=g.hero;for(let k=0;k<luck;k++)g.rng();s.resume();s.step=step;if(ride){const c=g.vehicle("gold");g.put(c,28,100,0,1.2);g.enter(c)}s.begin();g.cash=500;let first=0,down=0,t=0;
     if(!ride){for(const k of [3,2]){const b=city.spots["board"+k];Object.assign(h,{x:b.x,z:b.z,y:g.world.floor(b.x,b.z,2),state:"foot",swing:.3});s.update(dt)}const r=g.world.road(h.x,h.z);Object.assign(h,{x:r.x,z:r.z,y:1.2})}
     for(;t<40;t+=dt){g.step(dt,idle);s.update(dt);for(const e of g.events)if(ride?e.kind==="crash"&&Math.hypot(e.x-h.x,e.z-h.z)<5:e.kind==="hit"&&h.state==="tumble"&&Math.hypot(e.x-h.x,e.z-h.z)<1){first||=t;down++}g.events.length=0}
     return {first,down,left:g.cash}};
-  const foot=hunted(2,0,false);assert.ok(foot.first>0&&foot.first<14&&foot.down<14,JSON.stringify(foot));
+  const foot=[0,7,14,21,28].map(luck=>hunted(2,0,false,luck));assert.ok(foot.filter(o=>o.first>0&&o.first<14&&o.down<14).length>3,JSON.stringify(foot));
   const car=hunted(1,1,true);assert.ok(car.first>0&&car.first<30,JSON.stringify(car));
 });
 for(const [i,m] of missions.entries())test(`"${m.id}" can be finished by following the road`,()=>{

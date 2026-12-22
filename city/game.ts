@@ -4,7 +4,7 @@ import { Crowd } from "./crowd.ts";
 import { Flow } from "./flow.ts";
 import { props,paints,type Plan,type Prop } from "./plan.ts";
 import { bank,body,bounce,ride,shove,specs,speed,wedged,type Body,type Drive } from "./ride.ts";
-import { angle,clamp,random,wrap,type Point } from "./spatial.ts";
+import { angle,clamp,hash,random,wrap,type Point } from "./spatial.ts";
 import { route } from "./trail.ts";
 import { surface,World } from "./world.ts";
 
@@ -12,7 +12,7 @@ export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;v
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
 export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"short";x:number;y:number;z:number;force:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower";
-export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;stay?:boolean;wet?:number;size?:number};
+export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;look?:number;role?:string;pal?:Actor;stay?:boolean;wet?:number;size?:number};
 export type Vehicle=Body&{id:string;color:string;driver:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;goal?:Point&{v?:number};way?:Point[];price:number;fuse:number;daze:number;harm:number;keep:boolean;honk:number;door:number;run?:Point&{t:number;out:boolean;rest:boolean}};
 export type Loose=Prop&{vx:number;vy:number;vz:number;spin:number;tilt:number;gone:number;at:Prop};
 export type Drop=Point&{y:number;vx:number;vy:number;vz:number;value:number;spin:number;born:number;until:number};
@@ -49,7 +49,7 @@ export class Game {
   key(x:number,z:number){return (Math.floor(x/12)+512)*2048+Math.floor(z/12)+512}
   person(id:string,name:string,kind:string,x:number,z:number,yaw=0,walk=0,y?:number):Actor{
     const floor=y??this.world.floor(x,z,this.world.land(x,z)+.4),t=tempers[kind];
-    return {id,name,kind,x,z,y:floor,vx:0,vy:0,vz:0,yaw,home:{x,z},walk,state:"stroll",until:0,say:"",said:-9,hush:0,hp:2,cash:t?.cash??0,swing:0,wait:0,sore:0,spin:0,pace:t?.pace??2,roll:this.rng(),fixed:false,floor:y,axis:walk===10?yaw:undefined};
+    return {id,name,kind,x,z,y:floor,vx:0,vy:0,vz:0,yaw,home:{x,z},walk,state:"stroll",until:0,say:"",said:-9,hush:0,hp:2,cash:t?.cash??0,swing:0,wait:0,sore:0,spin:0,pace:t?.pace??2,roll:hash(1,id)%997/997,fixed:false,floor:y,axis:walk===10?yaw:undefined};
   }
   car(id:string,model:string,x:number,z:number,yaw:number,color:string,y?:number):Vehicle{
     const at=y??(specs[model].kind==="boat"||shore(x,z)<-4?0:this.world.floor(x,z,this.world.land(x,z)+.8)),b=body(model,x,at,z,yaw);
@@ -409,7 +409,7 @@ export class Game {
       if(c.goal){aim=c.goal;want=c.goal.v??specs[c.model].top*.8}
       else if(c.track){
         if(d>240||this.time<.05){if(d>240&&(this.tick+c.id.length*7)%20===0)this.respawn(c);if(d>240)continue}
-        const t=c.track,v=speed(c);if(d<60||(this.tick+c.id.length*3+c.id.charCodeAt(c.id.length-1))%6===0)c.s=nearestAlong(t,c).s;else c.s=clamp(c.s+c.dir*v*dt,0,t.length);
+        const t=c.track,v=speed(c);if((this.tick+c.id.length*3+c.id.charCodeAt(c.id.length-1))%(d<60?3:6)===0)c.s=nearestAlong(t,c).s;else c.s=clamp(c.s+c.dir*v*dt,0,t.length);
         const ahead=c.s+c.dir*(7+v*.55),lane=t.way.width/(t.way.marks===4?8:4)*(t.way.marks===4?(c.id.length%2?1:3):1);
         if(ahead<3||ahead>t.length-3){this.turn(c);continue}
         const p=along(t,ahead),yaw=p.yaw+(c.dir<0?Math.PI:0);aim={x:p.x-Math.cos(yaw)*lane,z:p.z+Math.sin(yaw)*lane};want=t.way.id==="strip"||t.way.id==="loop"?15:t.way.kind==="track"?8:11;
@@ -507,7 +507,7 @@ export class Game {
           break;
         }
       }
-      if(a.id===h.ride||a.driver)for(const p of this.actors){
+      if(a.id===h.ride||a.driver&&Math.abs(a.x-h.x)<76&&Math.abs(a.z-h.z)<76)for(const p of this.flow.folk){
         if(p.state==="down"||p.fixed||Math.abs(p.x-a.x)>6||Math.abs(p.z-a.z)>6||Math.abs(p.y-a.y)>1.6||this.gap(a,p)>.3)continue;
         this.crowd.bowl(p,a.vx,a.vz);
       }

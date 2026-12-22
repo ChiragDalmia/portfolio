@@ -1,4 +1,5 @@
 import type { Actor,Game } from "./game.ts";
+import { alone } from "./crowd.ts";
 import { props } from "./plan.ts";
 import { angle,clamp,wrap,type Point } from "./spatial.ts";
 
@@ -42,7 +43,7 @@ export class Party {
     const h=this.game.hero,free=this.game.actors.filter(a=>!a.fixed&&!a.stay&&a.floor===undefined&&lively.includes(a.kind)&&a.state==="stroll"&&gap(a,h)>far);
     return free.map((a,i):[number,Actor]=>[lively.indexOf(a.kind)+i%7*1.3,a]).sort((a,b)=>a[0]-b[0]).slice(0,n).map(o=>o[1]);
   }
-  put(a:Actor,x:number,z:number,yaw:number,y=5.3){Object.assign(a,{x,y,z,yaw,vx:0,vy:0,vz:0,goal:undefined,home:{x,z}});if(!a.fixed)Object.assign(a,{walk:0,axis:undefined,stay:true,hp:2,sore:0})}
+  put(a:Actor,x:number,z:number,yaw:number,y=5.3){Object.assign(a,{x,y,z,yaw,vx:0,vy:0,vz:0,goal:undefined,home:{x,z}});if(!a.fixed)Object.assign(a,{walk:0,axis:undefined,...alone,stay:true,hp:2,sore:0})}
   // The first of them line the rails before you get there.
   wait(){
     if(this.state)return;this.state="waiting";const west=-Math.PI/2,line:Point[]=[];for(let x=277;x>247;x-=2.6)for(const z of [-265.6,-234.6,-262.9])if(this.clear(x,z))line.push({x,z});
@@ -52,7 +53,7 @@ export class Party {
   // Duke is in the air. Everybody runs.
   rush(){
     const g=this.game,h=g.hero;this.state="rush";this.start=g.time;this.said=this.rain=this.climb=0;this.shout=.6;this.at=undefined;
-    for(const a of g.actors)if(!a.fixed&&a.state!=="drive"&&a.x>205&&a.x<281&&a.z<-231&&a.z>-269&&a.y>4&&!this.guests.includes(a)){Object.assign(a,{stay:true,walk:0,axis:undefined});this.guests.push(a)}
+    for(const a of g.actors)if(!a.fixed&&a.state!=="drive"&&a.x>205&&a.x<281&&a.z<-231&&a.z>-269&&a.y>4&&!this.guests.includes(a)){Object.assign(a,{stay:true,walk:0,axis:undefined,...alone});this.guests.push(a)}
     this.pickup(this.size-this.guests.length,60).forEach((a,i)=>{this.put(a,Math.max(108,h.x-19-i*1.25),far+(i%2?1:-1)*(2.5+i%3*1.7),Math.PI/2);this.guests.push(a)});
     for(const a of this.guests){a.state="follow";a.goal={x:Math.min(h.x,stage),z:a.z}}
   }
