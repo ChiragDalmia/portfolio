@@ -143,7 +143,7 @@ export const missions:Mission[]=[
       s.release();s.say("ferro","Deed's aboard his yacht. Go!");const y=g.plan.spots.deck;for(const [x,z] of [[-3,0],[3,4],[-3,9],[2,-4]])s.goon(y.x+x,y.z+z,2.7);
     },tick:(s,g)=>near(g.hero,g.plan.spots.yacht,8)||g.hero.y>1.8&&near(g.hero,g.plan.spots.deck,16)},
     {goal:s=>s.crew.find(a=>a.hp>0)??s.game.plan.spots.deck,begin:s=>{const a=s.crew[0];if(a)s.game.speak(a,"Hey! Private party!")},tick:(s,g)=>{
-      const h=g.hero;for(const a of s.crew){if(a.hp>0&&a.state==="stroll"&&Math.hypot(a.x-h.x,a.z-h.z)<13&&h.y>1.8){a.state="fight";a.until=g.time+30}if(a.hp<=0&&a.state==="down")a.until=g.time+9}
+      const h=g.hero;for(const a of s.crew){if(a.hp>0&&a.state==="stroll"&&Math.hypot(a.x-h.x,a.z-h.z)<13&&h.y>1.8){a.state="fight";a.until=g.time+30}if(a.hp>0&&a.y<0){a.hp=0;g.fell(a,9);g.emit("splash",a,.7)}if(a.hp<=0&&a.state==="down")a.until=g.time+9}
       return s.crew.every(a=>a.hp<=0);
     }},
     {goal:s=>s.game.plan.spots.safe,tick:(s,g)=>{const p=g.plan.spots.safe;if(near(g.hero,p,2.6)&&g.hero.y>4.6){s.open=true;g.emit("blast",{x:p.x,y:p.y+1,z:p.z},.4,"safe");return true}return false}},

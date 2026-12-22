@@ -9,11 +9,11 @@ const make=()=>{const g=new Game(city),p=new Games(g);g.time=5;p.time=9;return {
 const seat=(g,id,at)=>{const c=g.vehicle(id);g.enter(c);Object.assign(c,{vx:0,vz:0,vy:0,...at});return c};
 
 test("driving into the pins bowls, pays and sets them up again",()=>{
-  const {g,p,run}=make();seat(g,"comet",{x:96,z:-405,y:1.4,yaw:Math.PI});run(4,()=>({y:1}));assert.ok(p.score>=3,`only ${p.score} pins`);
+  const {g,p,run}=make();seat(g,"comet",{x:96,z:-405,y:1.4,yaw:Math.PI});run(2.6,()=>({y:1}));assert.ok(p.score>=3,`only ${p.score} pins`);
   Object.assign(g.riding,{x:96,z:-405,y:1.4,vx:0,vz:0});run(12);assert.ok(g.cash>0);assert.equal(p.pins.filter(o=>g.gone.has(o)).length,0);
 });
 test("the strip times itself between the arches",()=>{
-  const {g,p,run}=make();for(const c of g.cars)if(c.driver)Object.assign(c,{x:-600,z:600,driver:"",track:undefined});
+  const {g,p,run}=make();g.cars=g.cars.filter(c=>!c.driver);
   seat(g,"gold",{x:28,z:-505,y:1.4,yaw:0});run(1.6,()=>({y:1}));assert.equal(p.now,"flat");
   for(let i=0;i<60*40&&p.now;i++){const c=g.riding;run(1/60,()=>({y:1,sprint:true,x:Math.max(-1,Math.min(1,(c.x-28)*.05+c.yaw*2))}))}
   assert.ok(p.best.flat>5&&p.best.flat<30,`${p.best.flat}`);

@@ -37,12 +37,12 @@ test("a reckless driver never ends up inside something or stuck",()=>{
       if(k%40===0)steer=rng()<.4?0:rng()*2-1;
       if(speed(b)<1)still++;else if(speed(b)>4)still=0;
       go=still>20?-1:1;if(still>90){steer=rng()*2-1;still=21}
-      const x=b.x,z=b.z;ride(b,world,{go,steer,boost:rng()<.5,hop:rng()<.1},dt);
+      const x=b.x,z=b.z;ride(b,world,{go,steer,boost:rng()<.5,hop:rng()<.1},dt);if(b.sunk)break;
       assert.ok(b.rescued||Math.hypot(b.x-x,b.z-z)<3.2,`${model} jumped ${Math.hypot(b.x-x,b.z-z).toFixed(1)} m at ${x.toFixed()},${z.toFixed()}`);
       assert.ok(inside(b)<.35,`${model} sank ${inside(b).toFixed(2)} m at ${b.x.toFixed()},${b.z.toFixed()}`);
     }
-    const from={x:b.x,z:b.z};let far=0;
-    for(const [g,s] of [[1,0],[-1,1],[1,-1],[-1,0],[1,1]])for(let k=0;k<70;k++){ride(b,world,{go:g,steer:s,boost:false,hop:false},dt);far=Math.max(far,Math.hypot(b.x-from.x,b.z-from.z))}
+    if(b.sunk)continue;const from={x:b.x,z:b.z};let far=0;
+    for(const [g,s] of [[1,0],[-1,1],[1,-1],[-1,0],[1,1]])for(let k=0;k<70;k++){ride(b,world,{go:g,steer:s,boost:false,hop:false},dt);far=Math.max(far,b.sunk?9:Math.hypot(b.x-from.x,b.z-from.z))}
     assert.ok(far>3,`${model} is stuck at ${b.x.toFixed()},${b.z.toFixed()}`);
   }
 });

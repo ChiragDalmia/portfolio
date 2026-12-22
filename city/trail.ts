@@ -1,9 +1,11 @@
 import { along,nearestAlong,type Track } from "./land.ts";
 import type { Plan } from "./plan.ts";
+import { World } from "./world.ts";
 import type { Point } from "./spatial.ts";
 
 // The shortest way along the roads. Junctions are found once and kept.
 type Link={a:number;b:number;t:Track;from:number;to:number;d:number};
+type Spot=Point&{y?:number};
 type Net={at:Point[];links:Link[][]};
 const nets=new WeakMap<Plan,Net>();
 function net(plan:Plan):Net{
@@ -20,7 +22,8 @@ function net(plan:Plan):Net{
   for(const [t,l] of stops){l.sort((a,b)=>a.s-b.s);for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i],d=b.s-a.s;links[a.n].push({a:a.n,b:b.n,t,from:a.s,to:b.s,d});links[b.n].push({a:b.n,b:a.n,t,from:b.s,to:a.s,d})}}
   const made={at,links};nets.set(plan,made);return made;
 }
-const entry=(plan:Plan,p:Point)=>{let best={t:plan.tracks[0],s:0,d:Infinity};for(const t of plan.tracks){const n=nearestAlong(t,p);if(n.d<best.d)best={t,...n}}return best};
+// A road overhead or underfoot is not the road you are on.
+const entry=(plan:Plan,p:Spot)=>{let best={t:plan.tracks[0],s:0,d:Infinity},least=Infinity;for(const t of plan.tracks){const n=nearestAlong(t,p),k=n.d+(p.y!==undefined&&n.d<30&&Math.abs(along(t,n.s).y-p.y)>1.8?500:0);if(k<least){least=k;best={t,...n}}}return best};
 // Boats leave the marina by its mouth before they turn for anywhere else.
 export function sail(from:Point,to:Point):Point[]{
   const out:Point[]=[],inside=(p:Point)=>p.x>62&&p.x<172&&p.z>385&&p.z<470;
@@ -28,11 +31,51 @@ export function sail(from:Point,to:Point):Point[]{
   if(inside(to)&&!inside(from))out.push({x:182,z:440});
   return [...out,{x:to.x,z:to.z}];
 }
-export function route(plan:Plan,from:Point,to:Point):Point[]{
+const paved=new WeakMap<Plan,Map<number,number>>(),square=(x:number,z:number)=>(Math.floor(x/3)+900)*2000+Math.floor(z/3)+900;
+function streets(plan:Plan){
+  const old=paved.get(plan);if(old)return old;const m=new Map<number,number>();
+  for(const t of plan.tracks)if(t.way.kind!=="bridge")for(let s=0;s<t.length;s+=1.5){const p=along(t,s);for(let l=0;l<t.way.width/2-1;l+=1.5)for(const k of [-l,l])m.set(square(p.x+Math.cos(p.yaw)*k,p.z-Math.sin(p.yaw)*k),p.y)}
+  paved.set(plan,m);return m;
+}
+const lands=new WeakMap<Plan,World>(),land=(plan:Plan)=>{let w=lands.get(plan);if(!w)lands.set(plan,w=new World(plan));return w};
+// One stride: the height you end up at, or nothing when a wall, a ledge or deep water is in the way.
+const stride=(w:World,x:number,z:number,y:number,r:number)=>{const f=w.floor(x,z,y,.6);return f>y+1.1||f<-.7||w.hit(x,z,r,f,1.7,.62)?undefined:f};
+function clear(w:World,a:Spot,b:Spot,r=.9){
+  let y=a.y??w.floor(a.x,a.z,9);const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(d/.9);
+  for(let i=1;i<n;i++){const f=stride(w,a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n,y,i<3?.4:r);if(f===undefined)return false;y=f}
+  return b.y===undefined||Math.abs(y-b.y)<1.4;
+}
+// Feeling the way out from under a pier or round a building, a pace at a time.
+function feel(w:World,from:Spot,done:(x:number,z:number,y:number)=>boolean,pace:number,r:number,span:number):Spot[]|undefined{
+  const size=span*2+1,seen=new Int32Array(size*size).fill(-1),y0=from.y??w.floor(from.x,from.z,9),queue=[{i:span,j:span,y:y0,from:-1}];seen[span*size+span]=0;
+  for(let q=0;q<queue.length;q++){
+    const c=queue[q],x=from.x+(c.i-span)*pace,z=from.z+(c.j-span)*pace;
+    if(q&&done(x,z,c.y)){const out:Spot[]=[];for(let k=q;k>0;k=queue[k].from)out.unshift({x:from.x+(queue[k].i-span)*pace,z:from.z+(queue[k].j-span)*pace,y:queue[k].y});return out}
+    for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+      const i=c.i+di,j=c.j+dj;if(i<0||j<0||i>=size||j>=size||seen[i*size+j]>=0)continue;
+      const mid=stride(w,x+di*pace/2,z+dj*pace/2,c.y,q?r:.4),y=mid===undefined?undefined:stride(w,x+di*pace,z+dj*pace,mid,r);if(y===undefined)continue;
+      seen[i*size+j]=q;queue.push({i,j,y,from:q});
+    }
+  }
+}
+// Cut the corners the search left behind.
+const pull=(w:World,from:Spot,path:Spot[],r:number)=>{const out:Spot[]=[];let at=from,i=0;while(i<path.length){let k=path.length-1;while(k>i&&!clear(w,at,path[k],r))k-=Math.max(1,(k-i)>>2);out.push(at=path[k]);i=k+1}return out};
+export function route(plan:Plan,from:Spot,to:Spot):Point[]{
+  const w=land(plan),afoot=(from.y??0)>-.8&&Math.abs((from.y??0)-w.floor(from.x,from.z,(from.y??9)+.3))<2,path=roads(plan,from,to),first=path[0];
+  if(!afoot||clear(w,from,first))return path;
+  const on=streets(plan),close=path.length===1,done=(x:number,z:number,y:number)=>{
+    if(close&&Math.hypot(x-to.x,z-to.z)<2.6&&(to.y===undefined||Math.abs(to.y-y)<1.4))return true;
+    const s=close?undefined:on.get(square(x,z));return s!==undefined&&Math.abs(s-y)<1;
+  };
+  let r=1.05,way=feel(w,from,done,2,r,46);if(!way)way=feel(w,from,done,1,r=.42,34);if(!way)return path;
+  const out=pull(w,from,way,r*.9),end=way[way.length-1];
+  return close?[...out,{x:to.x,z:to.z}]:[...out,...roads(plan,end,to)];
+}
+function roads(plan:Plan,from:Spot,to:Spot):Spot[]{
   const straight=Math.hypot(from.x-to.x,from.z-to.z),a=entry(plan,from),b=entry(plan,to);
   if(straight<45||a.d+b.d>straight)return [{x:to.x,z:to.z}];
-  const {at,links}=net(plan),out:Point[]=[];
-  const lay=(t:Track,s0:number,s1:number)=>{const n=Math.max(1,Math.round(Math.abs(s1-s0)/6));for(let i=0;i<=n;i++){const p=along(t,s0+(s1-s0)*i/n);out.push({x:p.x,z:p.z})}};
+  const {at,links}=net(plan),out:Spot[]=[];
+  const lay=(t:Track,s0:number,s1:number)=>{const n=Math.max(1,Math.round(Math.abs(s1-s0)/6));for(let i=0;i<=n;i++){const p=along(t,s0+(s1-s0)*i/n);out.push({x:p.x,z:p.z,y:p.y})}};
   const ends=(e:typeof a)=>{const l:{n:number;s:number;d:number}[]=[];for(const list of links)for(const k of list)if(k.t===e.t&&Math.min(k.from,k.to)<=e.s+.01&&Math.max(k.from,k.to)>=e.s-.01&&!l.some(o=>o.n===k.a))l.push({n:k.a,s:k.from,d:Math.abs(k.from-e.s)});return l};
   const start=ends(a),stop=ends(b),cost=new Array(at.length).fill(Infinity),via:(Link|undefined)[]=[],done=new Set<number>();
   for(const s of start)cost[s.n]=s.d;

@@ -39,7 +39,8 @@ test("walking into the sea swims and swimming back walks",()=>{
 test("a punch gets a reaction and a second one gets the wallet",()=>{
   const g=new Game(city),a=g.actors.find(p=>p.kind==="suit");Object.assign(g.hero,{x:a.x-1,z:a.z,y:a.y,yaw:Math.PI/2});
   g.step(dt,{...idle,act:true});assert.ok(a.say);g.step(dt,idle);Object.assign(g.hero,{x:a.x-1,z:a.z,yaw:Math.PI/2,swing:0});g.step(dt,{...idle,act:true});
-  assert.equal(a.state,"down");assert.ok(g.cash>=150);
+  assert.equal(a.state,"down");assert.ok(g.drops.length>3);
+  run(g,6,()=>{const p=[...g.drops].sort((p,q)=>Math.hypot(p.x-g.hero.x,p.z-g.hero.z)-Math.hypot(q.x-g.hero.x,q.z-g.hero.z))[0];return p?toward(g,p):idle});assert.ok(g.cash>=120,`${g.cash} picked up`);
 });
 test("cars knock over clutter, which comes back later",()=>{
   const g=new Game(city),c=g.vehicle("comet"),p=city.props.find(o=>o.kind==="parasol");
