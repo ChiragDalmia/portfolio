@@ -155,7 +155,7 @@ export class Story {
   // Where the trail of this job runs, so that nobody is put down on it.
   way():number[][]{
     const g=this.game,h=g.hero,to=this.goal;if(this.done||!this.mission)return [];if(!this.index&&this.step<2)return [...chaseLine,chaseLine[0]];if(this.index===5&&this.step)return lap(g.plan);
-    if(!to||h.ride)return this.path;if(g.time>=this.drawn){this.drawn=g.time+2;this.trod=[h,...route(g.plan,h,to)].map(p=>[p.x,p.z])}return this.trod;
+    if(!to||h.ride)return this.path;if(g.time>=this.drawn){this.drawn=g.time+2;this.trod=[h,...route(g.plan,h,to,g.cars)].map(p=>[p.x,p.z])}return this.trod;
   }
   // Take a hand off the wheel and it keeps to the road you were shown.
   lane(){
@@ -163,7 +163,7 @@ export class Story {
     if(!this.path.length||g.tick%20===0){
       // On wheels the way up is the road, all the way to the top, and never the short cut across the grass.
       const hill=g.plan.tracks.find(t=>t.way.id==="spiral")!,n=nearestAlong(hill,h),up=(to as Partial<Vehicle>).y!>50&&n.d<12&&n.s<hill.length-3&&Math.abs(h.y-along(hill,n.s).y)<3,road=[];
-      if(up)for(let s=n.s;s<hill.length;s+=8)road.push(along(hill,s));this.path=[h,...up?[...road,along(hill,hill.length),to]:route(g.plan,h,to)].map(p=>[p.x,p.z]);
+      if(up)for(let s=n.s;s<hill.length;s+=8)road.push(along(hill,s));this.path=[h,...up?[...road,along(hill,hill.length),to]:route(g.plan,h,to,g.cars)].map(p=>[p.x,p.z]);
     }
     const me=abreast(this.path,h),rest=this.path.length>2?this.path.slice(1):this.path,on=abreast(rest,h),d=Math.max(me.d,on.d);return d<25?{...ahead(this.path,me.s+8+speed(c)*.3),d,v:limit(rest,on.s,speed(c))*1.1}:undefined;
   }
@@ -305,7 +305,7 @@ export const missions:Mission[]=[
     // The alarm goes, more of them come by sea, and the quickest way out has wings.
     {goal:s=>s.game.hero.ride==="wings"?s.game.plan.spots.roof:s.go("wings"),begin:(s,g)=>{
       const y=g.plan.spots.deck;s.say("zip","Got the deed! Time to fly!",.2);for(const k of [-1,1]){const c=s.tail(y.x+k*26,y.z-105,0,"jetski");c.y=0;c.vz=30}
-      const c=s.go("wings");if(c.driver||c.sunk||!near(c,y,60))g.put(c,331,198,-Math.PI/2,0);
+      const c=s.go("wings");if(c.driver||c.sunk||!near(c,y,60))g.put(c,330,173,-Math.PI/2,0);
     },tick:(s,g,dt)=>{
       const c=s.go("wings"),h=g.hero,p=g.plan.spots.safe;s.hunt(.86);s.fetch("wings",g.plan.spots.roof,dt);g.rise=60;
       if(h.ride!==c.id||c.y<16)return false;g.emit("blast",{x:p.x,y:p.y+2,z:p.z},1,"yacht");s.say("zip","Oops. Was that the engine?",.7);return true;
