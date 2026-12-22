@@ -5,7 +5,7 @@ import {submitPhoto,type FramePoint} from "../../../city/jobs";
 import type {Runtime} from "./runtime";
 import {canvas,frame,illustrated,jpeg} from "./postcard";
 import {exportFile} from "./Settings";
-import type {Shot} from "./store";
+import type {Shot} from "./shelf";
 
 function Thumb({shot}:{shot:Shot}){
   const ref=useRef<HTMLCanvasElement>(null);

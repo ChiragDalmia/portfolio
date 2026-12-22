@@ -11,7 +11,7 @@ import { address,current,payload } from "../../../city/transport";
 import { nextTurn,type Directions } from "../../../city/route";
 import { canStand,start } from "../../../city/motion";
 import { Stream } from "./stream";
-import { Store } from "./store";
+import { Store } from "./shelf";
 import { Input } from "./input";
 import { placeFromHash,type SessionProps } from "./entry";
 import type { Studio } from "./editor/studio";

@@ -1,150 +1,84 @@
-import { type Profile,type Picture, verify } from "../../../city/profile.ts";
+import { fresh,readable,verify,version as latest,type Save } from "../../../city/save.ts";
 
-const limit=12*1024*1024;
-type Lease={tab:string;until:number};
-type Snapshot={version:number;data:Profile};
-export type Shot={id:string;name:string;at:number;image:Blob;thumb:Blob;info?:Picture};
 export type State="saved"|"visit"|"locked"|"invalid"|"newer"|"conflict"|"saving";
-export const notices:Record<State,string>={
-  saved:"Saved on this device",saving:"Saving…",visit:"This visit only",locked:"Another tab is saving. This visit is read-only.",
-  invalid:"The saved city could not be read. Its original is preserved.",newer:"Newer save preserved. This visit is read-only.",
-  conflict:"Progress changed in another tab. Reload or export this visit.",
-};
-const database="port510";
-const request=<T>(r:IDBRequest<T>)=>new Promise<T>((resolve,reject)=>{
-  r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
-});
-function complete(t:IDBTransaction) {
-  return new Promise<void>((resolve,reject)=>{
-    t.oncomplete=()=>resolve();t.onabort=t.onerror=()=>reject(t.error??new Error("Interrupted save"));
-  });
+type Lease={tab:string;until:number};
+type Snapshot={version:number;data:{version?:unknown}};
+const ask=<T>(r:IDBRequest<T>)=>new Promise<T>((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+const finish=(t:IDBTransaction)=>new Promise<void>((resolve,reject)=>{t.oncomplete=()=>resolve();t.onabort=t.onerror=()=>reject(t.error??new Error("Interrupted save"))});
+const note=(key:"continue"|"sound",value:string)=>{try{localStorage.setItem("port510:"+key,value)}catch{}};
+const asked=()=>{try{return localStorage.getItem("port510:sound")!==null}catch{return true}};
+// A reload keeps its name, so it never waits for its own lease to run out.
+function name(){
+  let id="";try{id=sessionStorage.getItem("port510:tab")??""}catch{}
+  if(!id){id=globalThis.crypto?.randomUUID?.()??Math.random().toString(36).slice(2);try{sessionStorage.setItem("port510:tab",id)}catch{}}
+  return id;
 }
-const index=(key:"continue"|"revision",value:string)=>{try{localStorage.setItem("port510:"+key,value)}catch{}};
-
+// One tab writes at a time. Any other tab plays on without saving.
 export class Store {
-  tab=globalThis.crypto?.randomUUID?.()??Math.random().toString(36).slice(2);
-  db?:IDBDatabase;
-  state:State="visit";
-  version=0;
-  data?:Profile;
-  old?:Profile;
-  raw?:Snapshot;
-  lease=false;
-  closed=false;
-  timer?:ReturnType<typeof setInterval>;
-  chain:Promise<void>=Promise.resolve();
-  change?:()=>void;
-  shots:Shot[]=[];
-  get usage(){return this.shots.reduce((n,v)=>n+v.image.size+v.thumb.size,0)}
-  set(state:State){if(this.state!==state){this.state=state;this.change?.()}}
-  async open() {
-    try {
-      const req=indexedDB.open(database,1);
-      req.onupgradeneeded=()=>{
-        const db=req.result;
-        db.createObjectStore("state");
-        db.createObjectStore("album",{keyPath:"id"});
-      };
-      const db=await new Promise<IDBDatabase>((resolve,reject)=>{
-        let late=false;
-        const timer=setTimeout(()=>{late=true;reject(new Error("Storage timed out"))},1500);
-        req.onblocked=req.onerror=()=>{clearTimeout(timer);late=true;reject(new Error("No local storage"))};
-        req.onsuccess=()=>{clearTimeout(timer);if(late||this.closed)req.result.close();else resolve(req.result)};
-      });
-      this.db=db;
-      db.onversionchange=()=>{db.close();this.set("visit");this.db=undefined};
-      await this.acquire(false);
-      this.shots=await request(db.transaction("album").objectStore("album").getAll());
-      this.timer=setInterval(()=>{if(this.lease)void this.renew()},6000);
+  state:State="visit";change?:(state:State)=>void;tab=name();db?:IDBDatabase;version=0;lease=false;gone=false;busy=false;last="";timer?:ReturnType<typeof setInterval>;chain:Promise<void>=Promise.resolve();
+  set(state:State){if(this.state!==state){this.state=state;this.change?.(state)}}
+  taken(l?:Lease){return !!l&&l.tab!==this.tab&&l.until>Date.now()}
+  get claim():Lease{return {tab:this.tab,until:Date.now()+18000}}
+  // The saved game, or nothing on a first visit or when storage is off.
+  async open():Promise<Save|undefined>{
+    try{
+      const db=this.db=await this.connect();
+      const drop=()=>{db.close();this.db=undefined;this.set("visit")};db.onversionchange=drop;db.onclose=drop;
+      const t=db.transaction("state","readwrite"),rows=t.objectStore("state");
+      const [lease,current,previous]=await Promise.all([ask<Lease>(rows.get("lease")),ask<Snapshot|undefined>(rows.get("current")),ask<Snapshot|undefined>(rows.get("previous"))]);
+      this.version=current?.version??0;this.lease=!this.taken(lease);if(this.lease)rows.put(this.claim,"lease");
+      if(!this.gone)this.timer=setInterval(()=>void this.renew(),6000);
+      const ahead=Number(current?.data?.version)>latest,good=[current,previous].find(s=>s&&readable(s.data));
+      this.set(ahead?"newer":!this.lease?"locked":current&&good!==current?"invalid":"saved");
+      if(!good)return;
+      // The first city opened silent. Only a player who chose silence keeps it.
+      const save=verify(good.data);if(good.data.version!==latest&&!save.settings.sound&&!asked())save.settings.sound=fresh().settings.sound;
+      return save;
     }catch{this.set("visit")}
-    return this.data;
   }
-  async acquire(takeover:boolean) {
-    if(!this.db)return;
-    const t=this.db.transaction("state","readwrite");
-    const rows=t.objectStore("state");
-    const [lease,snap,previous]=await Promise.all([
-      request<Lease>(rows.get("lease")),request<Snapshot>(rows.get("current")),request<Snapshot>(rows.get("previous"))
-    ]);
-    this.raw=snap;
-    try {this.old=previous?verify(previous.data):undefined}catch{this.old=undefined}
-    this.version=snap?.version??0;
-    if(snap){
-      try{this.data=verify(snap.data)}catch{
-        this.data=this.old;this.set(snap.data?.version>3?"newer":"invalid");return;
-      }
-    }
-    if(!takeover&&lease?.tab!==this.tab&&lease?.until>Date.now()){
-      this.lease=false;this.set("locked");return;
-    }
-    const done=complete(t);
-    rows.put({tab:this.tab,until:Date.now()+18000},"lease");
-    await done;
-    this.lease=true;this.set("saved");
+  connect(){
+    return new Promise<IDBDatabase>((resolve,reject)=>{
+      const r=indexedDB.open("port510",1);let late=false;
+      const fail=()=>{late=true;reject(new Error("No local storage"))},timer=setTimeout(fail,1500);
+      r.onupgradeneeded=()=>{r.result.createObjectStore("state");r.result.createObjectStore("album",{keyPath:"id"})};
+      r.onblocked=r.onerror=()=>{clearTimeout(timer);fail()};
+      r.onsuccess=()=>{clearTimeout(timer);if(late||this.gone){r.result.close();fail()}else resolve(r.result)};
+    });
   }
   async renew(){
     if(!this.db||!this.lease)return;
     try{
-      const tx=this.db.transaction("state","readwrite"),s=tx.objectStore("state");
-      const l=await request<Lease>(s.get("lease"));
-      if(l?.tab!==this.tab){this.set("conflict");this.lease=false;return}
-      await request(s.put({tab:this.tab,until:Date.now()+18000},"lease"));
+      const rows=this.db.transaction("state","readwrite").objectStore("state");
+      if(this.taken(await ask<Lease>(rows.get("lease")))){this.lease=false;this.set("conflict")}else await ask(rows.put(this.claim,"lease"));
     }catch{this.set("visit")}
   }
-  save(value:Profile,force=false) {
-    if(!this.db||this.closed||(!this.lease&&!force)||this.state==="newer")return Promise.resolve();
-    const data=structuredClone(value);
-    this.chain=this.chain.then(async()=>{
-      if(!this.db||!this.lease&&!force)return;
-      try {
-        const verified=verify(data);
-        this.set("saving");
-        const tx=this.db.transaction("state","readwrite"),rows=tx.objectStore("state");
-        const [lease,prev]=await Promise.all([request<Lease>(rows.get("lease")),request<Snapshot>(rows.get("current"))]);
-        if((lease?.tab!==this.tab&&(!force||lease?.until>Date.now()))||(prev?.version??0)!==this.version){
-          this.lease=false;this.set("conflict");return;
-        }
-        const done=complete(tx);
-        if(prev){
-          try{this.old=verify(prev.data);rows.put(prev,"previous")}
-          catch{rows.put(prev,"unreadable")}
-        }
-        rows.put({tab:this.tab,until:Date.now()+18000},"lease");
-        const snap={version:this.version+1,data:verified};
-        rows.put(snap,"current");
-        await done;
-        this.data=verified;this.raw=snap;this.lease=true;this.version++;
-        index("continue","1");index("revision",String(this.version));
-        this.set("saved");
-      }catch{this.set("visit")}
-    });
-    return this.chain;
+  // Pass now when the page may be about to go. Otherwise a busy store skips a turn.
+  save(data:Save,now=false):Promise<void>{
+    if(!this.db||this.gone||this.state==="newer"||this.state==="conflict"||this.busy&&!now)return this.chain;
+    const next=verify(data),text=JSON.stringify(next);if(text===this.last)return this.chain;
+    this.last=text;this.busy=true;
+    return this.chain=this.chain.then(()=>this.write(next)).then(ok=>{this.busy=false;if(!ok)this.last=""});
   }
-  async album(image?:Shot,remove?:string){
-    if(!this.db||!this.lease)throw new Error("A writable local profile is needed to keep photos. You can export the image.");
-    if(image && (this.usage+image.thumb.size+image.image.size>limit||this.shots.length>=120))throw new Error("Album full. Export or remove a photo before adding more.");
-    const tx=this.db.transaction(["state","album"],"readwrite");
-    const lease=await request<Lease>(tx.objectStore("state").get("lease"));
-    if(lease?.tab!==this.tab)throw new Error("The album is open in another tab.");
-    const done=complete(tx),s=tx.objectStore("album");
-    if(image)s.add(image);
-    else if(remove)s.delete(remove);
-    else s.clear();
-    await done;
-    this.shots=image?[...this.shots,image]:remove?this.shots.filter(x=>x.id!==remove):[];
-    this.change?.();
+  async write(data:Save){
+    if(!this.db)return false;
+    try{
+      const t=this.db.transaction("state","readwrite"),rows=t.objectStore("state");
+      const [lease,current]=await Promise.all([ask<Lease>(rows.get("lease")),ask<Snapshot|undefined>(rows.get("current"))]);
+      if(this.taken(lease)&&!this.lease){this.set("locked");return false}
+      if(this.taken(lease)||(current?.version??0)!==this.version){this.lease=false;this.set("conflict");return false}
+      this.set("saving");const done=finish(t);
+      // A save from the first city is kept whole beside the new one.
+      if(current)rows.put(current,current.data?.version===latest?"previous":"original");
+      rows.put(this.claim,"lease");rows.put({version:this.version+1,data} satisfies Snapshot,"current");await done;
+      this.version++;this.lease=true;note("continue","1");note("sound",data.settings.sound?"1":"0");this.set("saved");return true;
+    }catch{this.set("visit");return false}
   }
   async close(){
-    this.closed=true;clearInterval(this.timer);
-    await this.chain;
-    const db=this.db;
-    if(!db)return;
+    if(this.gone)return;this.gone=true;clearInterval(this.timer);await this.chain;
+    const db=this.db;this.db=undefined;if(!db)return;
     try{
-      if(this.lease){
-        const rows=db.transaction("state","readwrite").objectStore("state");
-        const lease=await request<Lease>(rows.get("lease"));
-        if(lease?.tab===this.tab)await request(rows.delete("lease"));
-      }
-    }finally{db.close();this.db=undefined;this.lease=false}
+      const rows=db.transaction("state","readwrite").objectStore("state"),lease=await ask<Lease>(rows.get("lease"));
+      if(this.lease&&lease?.tab===this.tab)await ask(rows.delete("lease"));
+    }catch{}finally{this.lease=false;db.close()}
   }
 }

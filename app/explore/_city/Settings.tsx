@@ -1,6 +1,6 @@
 import {useState} from "react";
 import { controls,fresh,labels,parseExport,type Action,type Preferences,type Profile } from "../../../city/profile";
-import { notices } from "./store";
+import { notices } from "./shelf";
 import type { Runtime } from "./runtime";
 
 export function exportFile(name:string,data:Blob) {

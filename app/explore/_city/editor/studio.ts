@@ -11,7 +11,7 @@ import { Simulation } from "../../../../city/sim";
 import { start,canStand } from "../../../../city/motion";
 import type { Weather } from "../../../../city/profile";
 import type { Runtime } from "../runtime";
-import { Store } from "../store";
+import { Store } from "../shelf";
 import { Stream } from "../stream";
 import { newId,stamp } from "./presets";
 

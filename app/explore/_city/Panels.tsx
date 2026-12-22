@@ -14,7 +14,7 @@ import { Find,Fleet,Transit,Visit } from "./Places";
 import Settings,{Controls} from "./Settings";
 import {stations} from "./stations";
 import Job,{Messages} from "./Job";
-import { notices } from "./store";
+import { notices } from "./shelf";
 
 const Arcade=lazy(()=>import("./arcade/Arcade"));
 const Wall=lazy(()=>import("./Wall"));
