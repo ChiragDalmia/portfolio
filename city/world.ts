@@ -50,11 +50,10 @@ export class World {
   hit(x:number,z:number,r:number,y:number,tall:number,step=.6):Hit|undefined{
     let best:Hit|undefined;
     for(const b of this.near(x,z)){
-      if(b.base>y+tall)continue;
       const dx=x-b.x,dz=z-b.z,s=Math.sin(b.yaw),c=Math.cos(b.yaw),lx=dx*c-dz*s,lz=dx*s+dz*c,w=b.w/2,d=b.d/2;
       if(Math.abs(lx)>w+r||Math.abs(lz)>d+r)continue;
       const qx=Math.max(-w,Math.min(w,lx)),qz=Math.max(-d,Math.min(d,lz));
-      if(b.top+(b.rise?b.rise*qz/b.d:0)<=y+step)continue;
+      const top=b.top+(b.rise?b.rise*qz/b.d:0);if(top<=y+step||(b.hang?top-b.hang:b.base)>y+tall)continue;
       let nx=lx-qx,nz=lz-qz,depth:number;
       const far=Math.hypot(nx,nz);
       if(far>1e-6){if(far>=r)continue;nx/=far;nz/=far;depth=r-far}

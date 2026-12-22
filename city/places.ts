@@ -43,9 +43,26 @@ export type Site=ReturnType<Kit>;
 
 export function places(k:Tools){
   const site=kit(k);
-  pier(site);
+  opening(site);pier(site);
 }
 const party=["#ff6f61","#2fa6a0","#ffb52e","#ff9ec0","#fff1ce"];
+// The first thing anyone sees: a morning's worth of clutter in the sand and a boat with the key in it.
+function opening(site:Kit){
+  const s=site(93,-352),dent="#d9b274",way=(a:number[],b:number[],c:number[],t:number)=>[(1-t)**2*a[0]+2*t*(1-t)*b[0]+t*t*c[0],(1-t)**2*a[1]+2*t*(1-t)*b[1]+t*t*c[1]];
+  for(let i=0;i<44;i++){const p=way([3.4,-7],[1.7,-.5],[3,5.6],i/44),q=way([3.4,-7],[1.7,-.5],[3,5.6],(i+1)/44),turn=Math.atan2(q[0]-p[0],q[1]-p[1]);for(const e of [-1,1])s.pad(p[0]+e*.09,p[1],.1,.2,dent,6,1,turn+e*.5)}
+  const steps=(a:number[],b:number[],c:number[],n:number)=>{for(let i=0;i<n;i++){const p=way(a,b,c,i/n),q=way(a,b,c,(i+1)/n),turn=Math.atan2(q[0]-p[0],q[1]-p[1]),e=i%2?.15:-.15;s.pad(p[0]+Math.cos(turn)*e,p[1]-Math.sin(turn)*e,.17,.36,dent,6,1,turn,7)}};
+  steps([9.4,-7],[5.6,-2],[7.6,3.4],16);steps([2.4,7.4],[-.6,8.6],[-3.6,8.2],11);steps([-7.6,-4],[-5.4,1],[-8.4,7],16);
+  for(const [x,z,turn,a,b] of [[7.2,3.6,.5,"#ff6f61","#fff7e8"],[9,5.4,.2,"#2fa6a0","#ffd873"]] as const){s.pad(x,z,1.15,2.3,a,6,1,turn);for(let i=0;i<3;i++){const f=(i-1)*.72;s.pad(x+Math.sin(turn)*f,z+Math.cos(turn)*f,1.15,.3,b,6,2,turn)}}
+  s.box(9.2,0,8.4,.9,.5,.56,"#3a6fd0",{turn:.4,soft:true});s.box(9.2,.5,8.4,.94,.12,.6,"#fff7e8",{turn:.4,soft:true});
+  for(let i=0;i<11;i++)s.box(10.3,i*.23,9,.64*Math.sqrt(Math.max(.05,1-((i-3.6)/6.9)**2)),.232,.09,i===3||i===5?"#2fa6a0":i===4?"#ffd873":"#fff7e8",{turn:Math.PI-.25,soft:true});s.pad(10.3,8.9,.9,.5,dent,6,1,0,8);
+  for(const [x,z,c] of [[2.1,-1.6,"#ff9ec0"],[5.2,.6,"#fff7e8"],[-1.9,5.2,"#ffb59b"],[-5.6,2.2,"#fff7e8"],[6.2,-3.4,"#ffb59b"],[-7.4,-.6,"#ff9ec0"]] as const)s.drum(x,.01,z,.13,.12,c,{top:.03,sides:6,soft:true});
+  for(const [x,z] of [[4.5,2.4],[-6.4,4.6]])for(let i=0;i<5;i++)s.pad(x+Math.sin(i*1.2566)*.12,z+Math.cos(i*1.2566)*.12,.1,.3,"#ff7a5c",6,1.5,i*1.2566,6);
+  for(const [x,z] of [[10.6,1],[11.2,8],[-8.8,3.4],[-6.9,8.8],[4.4,-5.4],[-9.6,-2.4]])for(let i=0;i<6;i++){const a=i*1.05+x;s.rod([x+Math.sin(a)*.08,0,z+Math.cos(a)*.08],[x+Math.sin(a)*.34,.34+(i%3)*.12,z+Math.cos(a)*.34],.03,i%2?"#7fa35a":"#a9b765")}
+  const d=site(126.5,-272,0,.78);for(let i=0;i<5;i++){const x=-11.4+i*5.7;for(const e of [-1,1]){d.drum(x,-2.4,e*2.45,.2,3.4,i%2?"#fff7e8":"#ff6f61",{soft:true,sides:7});d.bit("ball",x,1,e*2.45,.26,.44,0,"#ffe08a",{glow:200,sides:7})}}
+  for(const x of [.2,4.2])d.rod([x,.7,-2.4],[x+.2,.2,-3],.045,"#fff7e8");for(const e of [-1,1])d.rod([-9,-.9,e*2.2],[-9,3.6,e*2.2],.09,"#2fa6a0");d.box(-9,3.4,0,.24,1.1,5.4,"#24304a",{soft:true});for(const e of [-1,1])d.sign("BOATS",-9+e*.14,4,0,e*half,.85,"#ffe08a",2.2);
+  for(const x of [-2.4,6.4])d.rod([x,-.8,2.1],[x,4.6,2.1],.13,"#ff6f61");d.box(2,2.5,2.1,9.6,2.3,.2,"#24304a",{soft:true});for(const e of [0,Math.PI])d.sign("FAST BOATS",2,3.65,e?1.96:2.24,e,1.75,"#ffe08a",2.8);d.put("crate",15.6,3.6);d.put("barrel",16.4,2.2);d.glow(0,2,0,"#ffc987",13);
+}
+const half=Math.PI/2;
 // Pelican Pier: the gate, the lights and the fairground on the way to the end.
 function pier(site:Kit){
   const g=site(44.8,-250,-Math.PI/2,1.2);

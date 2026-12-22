@@ -240,9 +240,16 @@ export function building(m:Mesh,b:Building){
 }
 export function platform(m:Mesh,b:Block){
   const {box,at}=local(m,b.x,0,b.z,b.yaw),hw=b.w/2,hd=b.d/2;
+  if(b.kind==="wall"&&b.fill){
+    // Brick piers and arches, one bay after another.
+    const n=Math.max(1,Math.round(b.d/4)),y=(z:number)=>b.top+b.rise*z/b.d;
+    for(let i=0;i<n;i++){const z0=-hd+i*b.d/n,z1=z0+b.d/n;for(const s of [-1,1]){m.quad(at(s*hw,b.base,z0),at(s*hw,b.base,z1),at(s*hw,y(z1),z1),at(s*hw,y(z0),z0),i%2?b.fill:shade(b.fill,.9),s>0?1:.85)}}
+    for(const s of [-1,1])m.quad(at(-hw,b.base,s*hd),at(hw,b.base,s*hd),at(hw,y(s*hd),s*hd),at(-hw,y(s*hd),s*hd),b.fill,.8);
+    return;
+  }
   if(b.kind==="wall"||b.kind==="pool")return;
   if(b.kind==="deck"){
-    const boards=Math.min(60,Math.round(b.d/1.6)),thick=Math.min(.5,b.top-b.base);
+    const boards=Math.min(60,Math.round(b.d/1.6)),thick=b.top-b.base>1.6?b.top-b.base:Math.min(.5,b.top-b.base);
     box(0,b.top-thick/2-.03,0,b.w,thick,b.d,shade(wood,.8),0,true);
     for(let i=0;i<boards;i++){const z0=-hd+i*b.d/boards,z1=z0+b.d/boards-.07;m.quad(at(-hw,b.top,z0),at(-hw,b.top,z1),at(hw,b.top,z1),at(hw,b.top,z0),i%3===0?"#e3a86e":i%3===1?plank:"#cf8f58")}
     if(b.base>1||b.base<-.3)for(let i=0;i<=Math.floor(b.d/9);i++)for(const s of [-1,1]){const p=at(s*(hw-.4),0,-hd+.5+i*(b.d-1)/Math.max(1,Math.floor(b.d/9)));m.cylinder(p[0],(b.top-6)/2,p[2],.32,b.top+6,"#8d5a3c",6)}
@@ -281,9 +288,9 @@ export function platform(m:Mesh,b:Block){
     if(bridge&&i%3===0)m.quad(at(-.1,y0+.05,z0),at(-.1,y1+.05,z1),at(.1,y1+.05,z1),at(.1,y0+.05,z0),"#ffc64a");
   }
   const skin=bridge?"#d5563f":shade(wood,.9);
-  for(const s of [-1,1])m.quad(at(s*hw,bridge?lo-1.2:floor,-hd),at(s*hw,bridge?hi-1.2:floor,hd),at(s*hw,hi+.03,hd),at(s*hw,lo+.03,-hd),skin,s>0?1:.8);
-  const end=hi>lo?hd:-hd;m.quad(at(-hw,bridge?Math.max(lo,hi)-1.2:floor,end),at(hw,bridge?Math.max(lo,hi)-1.2:floor,end),at(hw,Math.max(lo,hi)+.03,end),at(-hw,Math.max(lo,hi)+.03,end),skin,.86);
-  if(bridge){m.quad(at(-hw,lo-1.2,-hd),at(-hw,hi-1.2,hd),at(hw,hi-1.2,hd),at(hw,lo-1.2,-hd),skin,.6);if(b.d>70)for(const t of [-.3,.1,.42]){const p=at(0,0,t*b.d),y=b.top+t*b.rise-1.2;m.box(p[0],(y-8)/2,p[2],15,y+8,2,"#c7b299",b.yaw)}}
+  for(const s of [-1,1])m.quad(at(s*hw,b.hang?lo-1.2:floor,-hd),at(s*hw,b.hang?hi-1.2:floor,hd),at(s*hw,hi+.03,hd),at(s*hw,lo+.03,-hd),skin,s>0?1:.8);
+  const end=hi>lo?hd:-hd;m.quad(at(-hw,b.hang?Math.max(lo,hi)-1.2:floor,end),at(hw,b.hang?Math.max(lo,hi)-1.2:floor,end),at(hw,Math.max(lo,hi)+.03,end),at(-hw,Math.max(lo,hi)+.03,end),skin,.86);
+  if(b.hang){m.quad(at(-hw,lo-1.2,-hd),at(-hw,hi-1.2,hd),at(hw,hi-1.2,hd),at(hw,lo-1.2,-hd),skin,.6);if(b.d>70)for(const t of [-.3,.1,.42]){const p=at(0,0,t*b.d),y=b.top+t*b.rise-1.2;m.box(p[0],(y-8)/2,p[2],15,y+8,2,"#c7b299",b.yaw)}}
 }
 // Loose pieces: walls, posts, roofs, paintings and strings of lights.
 export function piece(m:Mesh,b:Bit){

@@ -4,7 +4,7 @@ import { clamp,mix,smooth,type Point } from "./spatial.ts";
 export const west=-520,easternmost=640,north=-620,southern=620,cellSize=4;
 export const nx=(easternmost-west)/cellSize+1,nz=(southern-north)/cellSize+1;
 export const street=1.2;
-const line=[[-620,40],[-520,96],[-430,122],[-330,132],[-230,130],[-130,124],[-30,120],[50,130],[100,170],[150,206],[210,226],[270,220],[325,190],[365,160],[420,150],[480,146],[540,118],[620,60]];
+const line=[[-620,40],[-520,96],[-430,122],[-352,130],[-308,120],[-262,129],[-230,130],[-130,124],[-30,120],[50,130],[100,170],[150,206],[210,226],[270,220],[325,190],[365,160],[420,150],[480,146],[540,118],[620,60]];
 export function coast(z:number){
   let i=1;
   while(i<line.length-2&&line[i+1][0]<z)i++;

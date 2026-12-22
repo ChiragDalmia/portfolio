@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { along,junctions } from "../city/land.ts";
 import { plan } from "../city/plan.ts";
+import { Game,idle } from "../city/game.ts";
 import { body,ride } from "../city/ride.ts";
 import { shape } from "../city/shape.ts";
 import { World } from "../city/world.ts";
@@ -61,7 +62,33 @@ test("a car on the beach slides along the pier ramp without catching on it",()=>
   for(const model of ["comet","buggy","moto"])for(const s of [-1,1])for(const x of [58,72,86,91])for(const a of [-.5,0,.5]){
     const z=-250+s*34,b=body(model,x,world.floor(x,z,4),z,(s>0?Math.PI:0)+a);b.vx=Math.sin(b.yaw)*30;b.vz=Math.cos(b.yaw)*30;
     for(let i=0;i<60*3;i++){ride(b,world,{go:1,steer:i>70?.8:0,boost:false,hop:false},dt);if(b.x>46&&b.x<89)assert.ok(Math.abs(b.z+250)>11.4,`${model} from ${x} climbed on at ${b.x.toFixed(1)},${b.y.toFixed(1)},${b.z.toFixed(1)}`)}
+    if(b.wet)continue;
     const from={x:b.x,z:b.z};let far=0;for(const [g,t] of [[-1,1],[1,-1],[-1,-1],[1,1]])for(let i=0;i<60;i++){ride(b,world,{go:g,steer:t,boost:false,hop:false},dt);far=Math.max(far,Math.hypot(b.x-from.x,b.z-from.z))}
     assert.ok(far>3,`${model} is stuck at ${b.x.toFixed(1)},${b.z.toFixed(1)}`);
   }
+});
+test("the first boat can be reached from the sand without a swim",()=>{
+  const g=new Game(made),h=g.hero,boat=g.cars.find(c=>c.model==="launch"&&Math.hypot(c.x-h.x,c.z-h.z)<100);
+  for(const [x,z] of [[113,-272],[boat.x,-273.2]])for(let i=0;i<60*25&&Math.hypot(x-h.x,z-h.z)>.7;i++){g.step(dt,{...idle,y:1,sprint:true,view:Math.atan2(x-h.x,z-h.z)});assert.equal(h.state,"foot","at "+h.x.toFixed(1)+","+h.z.toFixed(1))}
+  for(let i=0;i<60*3&&h.state==="foot";i++)g.step(dt,{...idle,y:i<20?.4:0,view:Math.PI});
+  for(let i=0;i<60*4;i++)g.step(dt,{...idle,y:1,view:Math.PI/2});
+  assert.ok(boat.x>150,"boat stopped at "+boat.x.toFixed(1)+","+boat.z.toFixed(1));
+  assert.equal(g.riding,boat,h.state+" at "+h.x.toFixed(1)+","+h.z.toFixed(1));
+});
+test("nobody can walk under a deck or a ramp and stay there",()=>{
+  const g=new Game(made),h=g.hero,w=g.world,bad=[],turns=[0,1,2,3,4,5,6,7].map(i=>i*Math.PI/4),done=new Set();g.cars=[];
+  const push=(x,y,z,view,n)=>{Object.assign(h,{x,y,z,vx:0,vz:0,vy:0,state:"foot",ground:true,stun:0});for(let i=0;i<n;i++){g.tick++;g.foot(dt,{...idle,y:1,view})}return [h.x,h.y,h.z]};
+  for(const b of made.blocks)if(b.kind==="deck"||b.kind==="ramp"||b.fill){
+    const s=Math.abs(Math.sin(b.yaw)),c=Math.abs(Math.cos(b.yaw)),rx=(b.w*c+b.d*s)/2+3,rz=(b.w*s+b.d*c)/2+3;
+    for(let x=Math.ceil((b.x-rx)/2)*2;x<b.x+rx;x+=2)for(let z=Math.ceil((b.z-rz)/2)*2;z<b.z+rz;z+=2){
+      const y=w.land(x,z);if(y<-.4||done.has(x+","+z)||w.hit(x,z,.36,y,1.7,.62))continue;done.add(x+","+z);
+      for(const view of turns){
+        const at=push(x,y,z,view,120);let far=0;
+        for(const k of [4,3,5,2,6,1,7,0]){const [ex,,ez]=push(...at,view+turns[k],72);far=Math.max(far,Math.hypot(ex-at[0],ez-at[2]));if(far>=3)break}
+        if(far<3)bad.push(`from ${x},${z} heading ${view.toFixed(1)}: held at ${at.map(v=>v.toFixed(1))}, ${far.toFixed(1)} m of room (${b.kind} ${b.x.toFixed(0)},${b.z.toFixed(0)})`);
+      }
+    }
+  }
+  assert.ok(done.size>400,"only "+done.size+" starts");
+  assert.equal(bad.length,0,bad.length+" of "+done.size*8+"\n"+bad.slice(0,40).join("\n"));
 });

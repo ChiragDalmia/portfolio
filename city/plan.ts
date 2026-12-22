@@ -4,7 +4,7 @@ import { along,basin,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,s
 
 // Everything that stands in the city, from one seed. The page and its worker
 // both run this, so nothing about the map has to be downloaded.
-export type Block=Point&{w:number;d:number;yaw:number;base:number;top:number;rise:number;kind:"wall"|"deck"|"ramp"|"rail"|"pool";plain?:boolean};
+export type Block=Point&{w:number;d:number;yaw:number;base:number;top:number;rise:number;kind:"wall"|"deck"|"ramp"|"rail"|"pool";plain?:boolean;hang?:number;fill?:string};
 export type Building=Point&{style:string;w:number;d:number;h:number;yaw:number;base:number;color:string;seed:number;name?:string};
 export type Prop=Point&{kind:PropKind;y:number;yaw:number;size:number;tint:string};
 export type Sign=Point&{text:string;y:number;yaw:number;h:number;color:string;back?:string;glow:number;wide?:number;face?:string};
@@ -41,7 +41,7 @@ export function plan(works:Work[]=[]):Plan{
   const ground=(x:number,z:number)=>sample(h,x,z);
   const blocks:Block[]=[],buildings:Building[]=[],list:Prop[]=[],signs:Sign[]=[],glows:Glow[]=[],parked:Parked[]=[],people:Person[]=[],ramps:Spot[]=[],parcels:Spot[]=[];
   const spots:Record<string,Spot>={},taken:{x:number;z:number;r:number}[]=[];
-  const block=(kind:Block["kind"],x:number,z:number,w:number,d:number,yaw:number,base:number,top:number,rise=0)=>{const b={kind,x,z,w,d,yaw,base,top,rise};blocks.push(b);return b};
+  const block=(kind:Block["kind"],x:number,z:number,w:number,d:number,yaw:number,base:number,top:number,rise=0)=>{const b:Block={kind,x,z,w,d,yaw,base,top,rise};blocks.push(b);return b};
   const spot=(id:string,x:number,z:number,yaw:number,y=ground(x,z))=>{spots[id]={x,z,yaw,y}};
   const sign=(text:string,x:number,y:number,z:number,yaw:number,size:number,color:string,glow=1,back?:string,extra:Partial<Sign>={})=>signs.push({text,x,y,z,yaw,h:size,color,glow,back,...extra});
   // Roads by nearest sample, so scenery keeps off the asphalt.
@@ -91,9 +91,9 @@ export function plan(works:Work[]=[]):Plan{
   for(const s of [-1,1])block("rail",164+s*11.8,pier.z-17,.24,16,0,pier.y,pier.y+1);block("rail",164,pier.z-24.8,.24,24,Math.PI/2,pier.y,pier.y+1);
   spot("pier",196,pier.z,-Math.PI/2,pier.y);spot("pierEnd",268,pier.z,-Math.PI/2,pier.y);spot("wheel",164,pier.z-17,0,pier.y);
   block("deck",164,pier.z-17,24,16,0,pier.y-.6,pier.y);
-  block("deck",134,-296,5,56,Math.PI/2,-.6,.72);block("deck",160,-308,5,24,0,-.6,.72);
+  block("deck",126.5,-272,4.6,25,Math.PI/2,-.6,.78);block("deck",141.4,-270.7,4.8,7.2,0,-.6,.78);
   block("deck",290,-232,6,20,0,-.6,.72);block("ramp",286,-243,4,14,0,-.6,3,-4.55);
-  hold(134,-296,4);
+  hold(113,-272,5);hold(121,-277,5);
 
   // Buildings that carry the story, placed before anything else can take the ground.
   const tower=raise("crown",71,176,36,36,112,-Math.PI/2,"#e0b04a","Crown Tower");
@@ -124,8 +124,8 @@ export function plan(works:Work[]=[]):Plan{
   // The drawbridge stands open. Take it fast.
   const rise=9.4,gap=[236,262];
   block("ramp",59,-30,17,62,Math.PI/2,-9,(street+5.4)/2+.02,4.2);
-  block("ramp",150,-30,17,120,Math.PI/2,3.4,(5.4+rise)/2,rise-5.4);block("ramp",(210+gap[0])/2,-30,17,gap[0]-210,Math.PI/2,rise-1.2,rise+2.2,4.4);
-  block("ramp",(gap[1]+288)/2,-30,17,288-gap[1],-Math.PI/2,rise-1.2,rise+2.2,4.4);
+  block("ramp",150,-30,17,120,Math.PI/2,3.4,(5.4+rise)/2,rise-5.4).hang=1.2;block("ramp",(210+gap[0])/2,-30,17,gap[0]-210,Math.PI/2,rise-1.2,rise+2.2,4.4).hang=1.2;
+  block("ramp",(gap[1]+288)/2,-30,17,288-gap[1],-Math.PI/2,rise-1.2,rise+2.2,4.4).hang=1.2;
   block("ramp",329,-30,17,82,-Math.PI/2,-6,(rise+3.2)/2,rise-3.2);
   for(const s of [-1,1]){
     block("rail",150,-30+s*8.3,.4,120,Math.PI/2,4,(5.4+rise)/2+.9,rise-5.4);block("rail",329,-30+s*8.3,.4,82,-Math.PI/2,0,(rise+3.2)/2+.9,rise-3.2);
@@ -283,7 +283,7 @@ export function plan(works:Work[]=[]):Plan{
 
   // Things to ride. The first few are the opening picture.
   car("moto",96.2,-345.5,.35,"#ffb52e",{id:"first"});car("comet",82,-336,.75,"#f0332e",{id:"comet"});car("buggy",72,-352,.2,"#2fa6a0");
-  car("launch",141.5,-291,1.45,"#ff8a3c",{y:0});car("jetski",139,-300.5,1.3,"#ff7fa5",{y:0});car("jetski",145,-301,1.3,"#8ccf5a",{y:0});
+  car("launch",129,-275.6,Math.PI/2,"#ff3f7a",{y:0});car("jetski",135.6,-275.4,1.4,"#ffb52e",{y:0});car("jetski",134,-268.6,1.7,"#4fe3ff",{y:0});
   car("plane",303,-226,.15,"#f0483e",{y:0});car("launch",297,-240,.2,"#f4efe2",{y:0});
   car("gold",hill.x+13,hill.z+4,.9,"#ffc22e",{id:"gold"});car("launch",119,404,0,"#24304a",{id:"boat",y:0});car("tug",121,436,Math.PI,"#2fa6a0",{y:0});car("jetski",98,440,Math.PI,"#ffb52e",{y:0});
   car("plane",331,198,-Math.PI/2,"#ffb52e",{id:"wings",y:0});car("launch",341,164,0,"#f4efe2",{y:0});
@@ -324,6 +324,21 @@ export function plan(works:Work[]=[]):Plan{
   for(const [k,x,z,w,yaw,y] of late)cast(k,x,z,w,yaw,y);
   for(const [k,x,z] of [["gym",470,-40],["tourist",434,44],["surfer",400,-60],["suit",hill.x+4,hill.z-20],["foodie",80,392],["tourist",104,390],["skater",park.x+14,park.z+33],["skater",park.x-10,park.z+33],["skater",park.x+26,park.z+22]] as [string,number,number][])cast(k,x,z,4);
   for(let i=blocks.length;i--;){const b=blocks[i];if(b.kind==="wall"&&b.w<.1)blocks.splice(i,1)}
-  void smooth;
+  blocks.push(...footings(blocks,ground));
   return {tracks,heights:h,zone,pads,bits,signals,blocks,buildings,props:list,signs,glows,parked,people,spots,ramps,parcels,works:huts,rng};
+}
+// Nobody fits under the low end of a deck, so a wall closes it off until there is headroom for a camera too.
+export function footings(blocks:Block[],ground:(x:number,z:number)=>number){
+  const out:Block[]=[];
+  for(const b of blocks){
+    if(b.kind!=="deck"&&b.kind!=="ramp"||b.base<-.9)continue;
+    const n=Math.ceil(b.d),s=Math.sin(b.yaw),c=Math.cos(b.yaw),under=(t:number)=>b.hang?b.top+b.rise*t-b.hang:b.base;let from=-1,last=-1;
+    const close=()=>{if(from<0)return;const a=from/n-.5,e=(last+1)/n-.5,m=(a+e)/2*b.d,x=b.x+s*m,z=b.z+c*m,rise=under(e)-under(a);out.push({kind:"wall",x,z,w:b.w-.3,d:(e-a)*b.d-.1,yaw:b.yaw,base:ground(x,z)-3,top:under((a+e)/2),rise,fill:b.w===17?"#e9a25c":"#b98a63"});from=-1};
+    for(let i=0;i<n;i++){
+      const t=(i+.5)/n-.5;let low=Infinity,high=-Infinity;for(const k of [-.5,-.25,0,.25,.5]){const y=ground(b.x+s*t*b.d+c*k*b.w,b.z+c*t*b.d-s*k*b.w);low=Math.min(low,y);high=Math.max(high,y)}
+      const room=under(t)-Math.max(high,-1);if(under(t)-low>.3&&room<3.6&&!(high<-.8&&room<1.8)){if(from<0)from=i;last=i}else if(i-last>3)close();
+    }
+    close();
+  }
+  return out;
 }
