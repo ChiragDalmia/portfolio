@@ -200,7 +200,7 @@ export const missions:Mission[]=[
     {goal:s=>s.who("duke"),tick:(s,g)=>near(g.hero,s.who("duke"),11)&&g.hero.y<8},
     // Once round the whole city, then out along the pier. Duke leads, Duke cheats, Duke gets caught.
     {goal:s=>s.game.hero.state==="ride"?s.flag?ahead(lap(s.game.plan),s.far+150):undefined:s.game.vehicle("gold")&&near(s.go("gold"),s.game.hero,60)?s.go("gold"):s.wheels(),begin:(s,g)=>{
-      const c=g.vehicle("duke")??g.car("duke","comet",32,172,0,"#ffc22e"),gold=s.go("gold");c.keep=true;g.put(c,31.5,183,0,1.2);c.driver="duke";
+      const c=g.vehicle("duke")??g.car("duke","comet",32,172,0,"#f7f3ea"),gold=s.go("gold");c.keep=true;g.put(c,31.5,183,0,1.2);c.driver="duke";
       if(g.hero.ride!=="gold")g.put(gold,23.5,168,0,1.2);gold.price=0;s.far=s.draft=s.flap=s.jabs=0;s.say("duke","Once round town, mailbag!");s.gather();
     },tick:(s,g,dt)=>{
       const line=lap(g.plan),c=s.go("duke"),h=g.hero,riding=h.state==="ride",me=abreast(line,h),him=abreast(line,c),total=me.total,v=Math.hypot(h.vx,h.vz);

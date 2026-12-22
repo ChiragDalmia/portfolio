@@ -192,11 +192,11 @@ export class Game {
     for(const a of [-r,r])for(const b of [-r,r]){const k=this.key(x+a,z+b);if(seen.has(k))continue;seen.add(k);const l=this.grid.get(k);if(l)yield* l}
   }
   gap(c:Vehicle,p:Point){let d=Infinity;const s=specs[c.model];for(const k of s.spots)d=Math.min(d,Math.hypot(p.x-c.x-Math.sin(c.yaw)*k,p.z-c.z-Math.cos(c.yaw)*k)-s.r);return d}
-  // Standing at a door for half a second is how you ask for the keys. Walking past never does.
+  // Standing at a door for half a second is how you ask for the keys. Walking past never does, and someone else's you have to push for.
   board(dt:number,mx:number,mz:number,m:number){
     const h=this.hero,fx=Math.sin(h.yaw),fz=Math.cos(h.yaw);let best:Vehicle|undefined,near=9;
     for(const c of this.cars){
-      if(Math.abs(c.x-h.x)>9||Math.abs(c.z-h.z)>9||Math.abs(c.y-h.y)>2.6||c.sunk||speed(c)>(c.id===this.offer?14:5))continue;
+      if(Math.abs(c.x-h.x)>9||Math.abs(c.z-h.z)>9||Math.abs(c.y-h.y)>2.6||c.sunk||speed(c)>(c.id===this.offer?14:5)||c.driver==="npc"&&m<.2)continue;
       const d=this.gap(c,h);if(c.id===this.cool){if(d>2.2||this.time-c.left>.9&&m>.2&&(c.x-h.x)*mx+(c.z-h.z)*mz>0)this.cool="";continue}
       if(c.price>this.cash||d>(c.id===this.offer?1.7:h.state==="swim"?2:reach))continue;
       // Leaning on it or facing it counts. Passing alongside does not.
@@ -315,7 +315,7 @@ export class Game {
       }else continue;
       const v=speed(c),fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);
       if(!c.goal){
-        // Keep a gap to whatever is in front, and lean on the horn.
+        // Keep a gap to whatever is in front, lean on the horn, then give up and turn round.
         const block=(x:number,z:number,r:number)=>{const dx=x-c.x,dz=z-c.z,f=dx*fx+dz*fz,l=Math.abs(dx*fz-dz*fx);if(f>0&&f<5+v*1.1&&l<r)want=Math.min(want,Math.max(0,(f-5.5)*1.1))};
         const full=want;for(const o of this.cars)if(o!==c&&Math.abs(o.x-c.x)<26&&Math.abs(o.z-c.z)<26)block(o.x,o.z,1.9);
         // People in the road get a wide berth, and a full stop only from up close.
@@ -323,7 +323,7 @@ export class Game {
         if(h.state!=="ride"&&Math.abs(h.y-c.y)<1.6)mind(h.x,h.z);
         if(d<75)for(const a of this.flow.folk)if(a.state!=="down"&&Math.abs(a.y-c.y)<1.5&&Math.abs(a.x-c.x)<26&&Math.abs(a.z-c.z)<26)mind(a.x,a.z);
         if(side)aim={x:aim.x+fz*side*3.4,z:aim.z-fx*side*3.4};
-        if(want<1&&full>1){c.honk+=dt;if(c.honk>1.6&&d<40){c.honk=-4;this.emit("honk",c,1,c.model);const a=this.actors.find(p=>p.state==="stroll"&&!p.fixed&&Math.hypot(p.x-c.x,p.z-c.z)<9);if(a)this.crowd.react(a,"honk",false)}if(c.honk>1.8&&d>90&&this.flow.hidden(c.x,c.z,150))this.respawn(c)}else c.honk=Math.max(0,c.honk-dt);
+        if(want<1&&full>1){c.honk+=dt;if(c.honk>1.6){c.honk=-1;c.fuse=1;c.dir*=-1;if(d<40){this.emit("honk",c,1,c.model);const a=this.actors.find(p=>p.state==="stroll"&&!p.fixed&&Math.hypot(p.x-c.x,p.z-c.z)<9);if(a)this.crowd.react(a,"honk",false)}else if(d>90&&this.flow.hidden(c.x,c.z,150))this.respawn(c)}}else c.honk=Math.max(0,c.honk-dt);
       }
       else if(v>5)for(const o of this.cars){
         // Anyone in a hurry goes round whatever is in the way.

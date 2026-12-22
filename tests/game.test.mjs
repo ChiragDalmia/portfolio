@@ -56,7 +56,7 @@ test("traffic keeps moving and the simulation stays fast",()=>{
 for(const small of [false,true])test(`every street and beach is busy${small?" on a small machine":""}`,()=>{
   const g=new Game(city,small),h=g.hero,rng=random(small?8:3),walks=city.tracks.filter(t=>t.way.walk||t.way.kind==="loop"),was=new Map(),crowd=small?5:8,cars=small?2:3;let quiet=0,all=0;
   for(let k=0;k<40;k++){
-    let x,z;if(k%3){const t=walks[Math.floor(rng()*walks.length)],p=along(t,rng()*t.length),l=t.way.width/2+1;x=p.x+Math.cos(p.yaw)*l;z=p.z-Math.sin(p.yaw)*l}else{z=-470+rng()*530;x=66+rng()*(coast(z)-74)}
+    let x,z;const street=k%3>0;if(street){const t=walks[Math.floor(rng()*walks.length)],p=along(t,rng()*t.length),l=t.way.width/2+1;x=p.x+Math.cos(p.yaw)*l;z=p.z-Math.sin(p.yaw)*l}else{z=-470+rng()*530;x=66+rng()*(coast(z)-74)}
     const y=g.world.floor(x,z,4);if(g.world.hit(x,z,.5,y,1.7)){k--;continue}
     if(h.ride)g.leave();Object.assign(h,{x,y,z,vx:0,vy:0,vz:0,state:"foot"});was.clear();const at=`${x.toFixed()},${z.toFixed()}`;
     for(let i=0;i<360;i++){
@@ -64,10 +64,13 @@ for(const small of [false,true])test(`every street and beach is busy${small?" on
       for(const o of [...g.actors,...g.cars]){const q=was.get(o);if(q&&i>60&&o.state!=="drive"&&Math.hypot(o.x-q[0],o.z-q[1])>5){const to=Math.atan2(o.x-h.x,o.z-h.z)-g.view;assert.ok(Math.cos(to)<.62||g.flow.hidden(o.x,o.z,100),`${o.id} popped up near ${at}`)}was.set(o,[o.x,o.z])}
       if(i<60||i%30)continue;
       const people=g.actors.filter(a=>a.state!=="drive"&&Math.hypot(a.x-h.x,a.z-h.z)<60).length,moving=g.cars.filter(c=>c.driver&&Math.hypot(c.vx,c.vz)>1&&Math.hypot(c.x-h.x,c.z-h.z)<60).length;
-      assert.ok(people>=crowd,`${people} people at ${at}`);all++;if(moving<cars)quiet++;
+      assert.ok(people>=crowd,`${people} people at ${at}`);if(!street)continue;all++;if(moving<cars)quiet++;
     }
   }
-  assert.ok(quiet<all*.1,`${quiet} of ${all} looks found fewer than ${cars} moving cars`);
+  assert.ok(quiet<all*.05,`${quiet} of ${all} looks found fewer than ${cars} moving cars`);
+});
+test("standing in the road stops the traffic but never steals a car",()=>{
+  const g=new Game(city),h=g.hero;for(const x of [28,34,40])for(const z of [-60,140]){if(h.ride)g.leave();Object.assign(h,{x,z,y:g.world.floor(x,z,3),vx:0,vy:0,vz:0,state:"foot"});run(g,14);assert.equal(h.ride,"",`took a car at ${x},${z}`)}
 });
 test("ten minutes of random play never breaks the world",()=>{
   const g=new Game(city),rng=random(5);let c={...idle};

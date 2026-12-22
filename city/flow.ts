@@ -9,7 +9,7 @@ type Slot=Point&{y:number;yaw?:number;sand:boolean};
 const sandy=new Set(["surfer","influencer","kid","gym","lifeguard","detector","yogi","dancer","retiree"]),cell=60,key=(x:number,z:number)=>(Math.floor(x/cell)+99)*999+Math.floor(z/cell)+99;
 // Buggies have the run of the wet sand and carts the promenade.
 const rough=new Set(["buggy","moto","pickup","cart","convertible"]);
-const lane=(id:string,points:number[][])=>track({id,name:id,kind:"track",width:6,walk:0,marks:0,traffic:true,points});
+const lane=(id:string,points:number[][])=>track({id,name:id,kind:"track",width:9,walk:0,marks:0,traffic:true,points});
 export const sands=[lane("sand",[[108,-440],[108,-275],[119,-262],[119,-238],[107,-224],[107,-50],[110,-38],[110,-22],[107,-8],[108,60]]),lane("prom",[[178,118],[185,130],[189,142],[191,160],[192,200],[192,240],[193,285],[192,308],[184,320],[176,332],[168,342]])];
 // The city is always busy where you are. Everyone arrives from somewhere you cannot see.
 export class Flow {
