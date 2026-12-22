@@ -92,7 +92,7 @@ test("horns and crickets sit where they should",()=>{
     assert.ok(at>4500&&at<4900,"cricket at "+Math.round(at));
   }
 });
-const kinds=[["step"],["jump"],["jump","hatch"],["land"],["land","hatch"],["land","moto"],["splash"],["splash","launch"],["punch"],["swing"],["hit"],["hit","snatch"],["crash","hatch"],["crash","bmx"],["crash","jetski"],["crash","plane"],["coin"],["door","hatch"],["door","bmx"],["door","launch"],["bail"],["chute"],["boost","comet"],["jump","moto"],["cheer"],["parcel"],["fail"],["win","m1"],["start"],["start","siren"],["start","firework"],["blast","board0"],["blast","safe"],["blast","sign"],["blast","duke"],["say","Moxie: Hi"],["rescue"],...Object.keys(specs).map(m=>["honk",m]),...Object.keys(things).map(k=>["break",k])];
+const kinds=[["step"],["jump"],["jump","hatch"],["land"],["land","hatch"],["land","moto"],["splash"],["splash","launch"],["punch"],["swing"],["hit"],["hit","snatch"],["crash","hatch"],["crash","bmx"],["crash","jetski"],["crash","plane"],["coin"],["door","hatch"],["door","bmx"],["door","launch"],["bail"],["chute"],["boost","comet"],["boost","moto"],["jump","moto"],["cheer"],["parcel"],["fail"],["win","m1"],["start"],["start","siren"],["start","firework"],["blast","board0"],["blast","safe"],["blast","sign"],["blast","duke"],["say","Moxie: Hi"],["rescue"],...Object.keys(specs).map(m=>["honk",m]),...Object.keys(things).map(k=>["break",k])];
 test("everything that can happen makes a sound, and harder is louder",()=>{
   for(const [kind,what] of kinds)for(const seat of kind==="start"&&!what?["","hatch","plane"]:[""]){
     const [soft,hard]=[.15,1].map(force=>{
@@ -104,7 +104,7 @@ test("everything that can happen makes a sound, and harder is louder",()=>{
       assert.ok(!sting||stings[sting]);
       return loudness(out,32000);
     });
-    if(["crash","break","splash","punch","land"].includes(kind))assert.ok(hard>soft+2,kind+" "+what+" is as loud soft as hard");
+    if(["crash","break","splash","punch","land","boost"].includes(kind))assert.ok(hard>soft+2,kind+" "+what+" is as loud soft as hard");
   }
   assert.deepEqual(Object.keys(stuff).sort(),Object.keys(things).sort());
   for(const ground of Object.keys(grounds))assert.ok(top(mix(hear({kind:"step",x:0,y:0,z:0,force:1},true,ground).layers,1))>.02);

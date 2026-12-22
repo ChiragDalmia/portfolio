@@ -11,15 +11,16 @@ const vary=(by:number)=>1+by*(Math.random()*2-1);
 const weight:Record<string,number>={racer:.55,buggy:.85,bus:.55,launch:.62,jetski:.6,tug:.8,plane:.8,cart:1.4,bmx:1.5};
 // Whatever you are sitting in, and your own body when you are not.
 export class Rider {
-  stage:Stage;bank:Bank;engine?:AudioWorkletNode;motor:Mover;drive=new Drive(motors.hatch);id="";model="";surface="";shifts=0;slap=0;stroke=0;roll=0;steady=0;
+  stage:Stage;bank:Bank;engine?:AudioWorkletNode;motor:Mover;drive=new Drive(motors.hatch);id="";model="";surface="";shifts=0;slap=0;stroke=0;roll=0;steady=0;heat=0;left?:Vehicle;
   constructor(stage:Stage,bank:Bank){this.stage=stage;this.bank=bank;this.motor=new Mover(stage)}
   one(key:string,level:number,cast:Parameters<Stage["play"]>[1]={}){this.bank.soon(key,b=>this.stage.play(b,{bus:"engine",...cast,level:level*vary(.14),rate:(cast.rate??1)*vary(.04)}),.3,3)}
   update(game:Game,dt:number,now:number,ground:string){
     const c=game.riding;
     if(c&&(c.id!==this.id||c.model!==this.model))this.swap(c);
-    if(!c)this.id="";
+    if(!c)this.id="";else this.left=c;
     if(!this.model)return;
-    const {stage,drive}=this,m=motors[this.model],s=specs[this.model],speed=c?Math.hypot(c.vx,c.vz):0,seated=!!c,air=seated&&!c.ground;
+    // An engine you swam away from drowns behind you.
+    const {stage,drive}=this,sunk=!c&&!!this.left?.sunk,m=motors[this.model],s=specs[this.model],speed=c?Math.hypot(c.vx,c.vz):0,seated=!!c,air=seated&&!c.ground;
     // The engine has to climb the same hill the car does, boost and all.
     const extra=clamp(c?.turbo??0)*.5;
     drive.step(dt,speed,seated,air&&s.kind!=="plane",s.kind==="plane"&&seated?clamp(.45+speed/s.top*.5):undefined);
@@ -31,7 +32,7 @@ export class Rider {
     stage.turn(this.engine,{rpm:drive.rpm*(1+.06*extra),load:Math.max(drive.load,extra),speed:air?0:speed<12?speed:12+(speed-12)*.12,slip,wet:0,work:Math.max(drive.load,extra)});
     // A held note tires the ear, so cruising sinks back and any change of pace returns.
     this.steady+=((speed>8&&Math.abs(drive.push)<2.2&&!slip?1:0)-this.steady)*(1-Math.exp(-dt/(Math.abs(drive.push)<2.2?1.6:.15)));
-    this.motor.move(0,0,(weight[this.model]??.9)*(1-.34*this.steady)*(1.3+.4*clamp(1-drive.rpm/(m.idle*2.4)))*(c?.wet?.6:1),c?.wet?2200:18000,now);
+    this.motor.move(0,0,(weight[this.model]??.9)*(1-.34*this.steady)*(1.3+.4*clamp(1-drive.rpm/(m.idle*2.4)))*(c?.wet||sunk?.6:1),sunk?420:c?.wet?2200:18000,now);
     if(c)this.effort(c,s.kind,speed,now);
     // Nothing left to hear, so give the audio thread its time back.
     if(!seated&&drive.rpm===0&&drive.age>1.5)this.mute();
@@ -46,6 +47,10 @@ export class Rider {
   }
   effort(c:Vehicle,kind:string,speed:number,now:number){
     const {drive}=this;
+    // A slide spits sparks the moment it is worth letting go, then at each step up.
+    const heat=[.3,.65,1].filter(v=>c.charge>=v).length;
+    if(heat>this.heat)this.one("spark",.2+.1*heat,{rate:.8+.2*heat,echo:.1});
+    this.heat=heat;
     if(drive.shifts!==this.shifts){
       const up=drive.shifts>this.shifts;this.shifts=drive.shifts;this.one("shift",.34,{echo:.05});
       if(up&&drive.load>.6||!up&&speed>18)this.one("pop",up?.26:.4,{rate:motors[this.model].roar>1.2?1.15:.95,echo:.25});

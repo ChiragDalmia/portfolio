@@ -60,7 +60,7 @@ export function hear(e:Event,own:boolean,ground:string,seat="",r=Math.random):He
       return out(f>.8?[{key:"latch",level:.5},{key:"door",level:.95,delay:.09}]:[{key:"latch",level:.4,rate:1.08},{key:"door",level:.7,rate:1.06,delay:.05}],{size:8,range:60});
     case "bail":return out([{key:"swing",level:1,rate:.8},{key:"cloth",level:.9},{key:"door",level:.5+.3*f,rate:1.12,delay:.03},{key:"land:body",level:.5*f,delay:.2}]);
     case "chute":return out([{key:"chute",level:1},{key:"cloth",level:.6,rate:.8}],{size:16});
-    case "boost":return out([{key:"boost",level:1.1+.5*f,rate:1.08-.12*f},{key:"pop",level:.5,rate:.9}],{size:12});
+    case "boost":return out([{key:"boost",level:1.4+1.1*f,rate:1.1-.16*f},{key:"pop",level:.4+.4*f,rate:.9},...(f>.6?[{key:"boost",level:.9*f,rate:.7,delay:.05}]:[])],{size:12});
     case "cheer":return out([{key:"cheer",level:1.5},{key:"cheer",level:1,rate:.9,delay:.18}],{size:30,range:200});
     case "parcel":return out([{key:"pin",level:.6},{key:"paper:move",level:.8}],{size:30,sting:"parcel"});
     case "fail":return out([{key:"break:drum",level:.4,rate:.7}],{size:40,sting:"fail"});

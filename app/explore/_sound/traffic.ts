@@ -8,11 +8,12 @@ import {follow,Mover,type Stage} from "./stage.ts";
 type Other={who:string;model:string;speed:number;q:Placed};
 type Part={gain:GainNode;source:AudioBufferSourceNode;still:boolean};
 type Lane={move:Mover;who:string;parts:Part[];gone:number};
+const vary=(by:number)=>1+by*(Math.random()*2-1);
 const loud:Record<string,number>={bus:1.35,moto:1.2,buggy:1.25,comet:1.15,gold:1.15};
 // The nearest few vehicles that are not yours. Each one keeps its own pair of
 // loops, one rolling and one idling, until it has driven out of earshot.
 export class Traffic {
-  stage:Stage;bank:Bank;lanes:Lane[];wail=0;
+  stage:Stage;bank:Bank;lanes:Lane[];wail=0;gulp=0;
   constructor(stage:Stage,bank:Bank){
     this.stage=stage;this.bank=bank;
     this.lanes=Array.from({length:stage.small?2:4},()=>({move:new Mover(stage),who:"",parts:[],gone:0}));
@@ -20,6 +21,10 @@ export class Traffic {
   update(game:Game,ear:Ear,now:number,chasers:string[]){
     const near:Other[]=[];
     for(const c of game.cars){
+      if(c.sunk&&now>this.gulp){
+        const q=ear.place(c,9,70);this.gulp=now+.55*vary(.3);
+        if(q.level>.05)this.bank.soon("glug",b=>this.stage.play(b,{bus:"engine",level:.42*q.level*Math.max(.25,1-c.sunk/3.4),pan:q.pan,rate:vary(.12)*(1.1-.1*c.sunk),cut:q.cut}),.3,3);
+      }
       if(c.id===game.hero.ride||!passing[c.model]||!c.driver||Math.abs(c.x-ear.x)>115||Math.abs(c.z-ear.z)>115)continue;
       const speed=Math.hypot(c.vx,c.vz),q=ear.place(c,8,115);q.level*=loud[c.model]??1;if(chasers.includes(c.id))q.level*=1.35;
       if(q.level>.04)near.push({who:c.id,model:c.model,speed,q});

@@ -85,7 +85,7 @@ export class Sound {
       const heat=Math.max(clamp(story.chasers.length/2),clamp((games.heat-2)/3),games.now==="box"?.7:0),chase=story.chasers.length>0||games.cops.length>0;
       const race=games.now==="flat"||games.now==="buoy",mode:Mode=story.party&&story.party<150?"party":chase||games.now==="box"?"chase":this.hour%24>20.7||this.hour%24<5.2?"night":"day";
       const pace=c?clamp(speed/specs[c.model].top):clamp(speed/14)*.3,busy=story.started&&story.index>0?.08:0;
-      groove.update(mode,clamp(Math.max(mode==="chase"?.55+.45*heat:0,pace*.85+busy,race?.75:0,mode==="party"?.85:0,h.state==="chute"?.4:0)),dt,this.levels.music>0);
+      groove.update(mode,clamp(Math.max(mode==="chase"?.55+.45*heat:0,pace*.85+busy+(c?.turbo?.12:0),race?.75:0,mode==="party"?.85:0,h.state==="chute"?.4:0)),dt,this.levels.music>0);
       if(now<this.slow)return;this.slow=now+.045;
       beach.update(game,story,this.ear,this.hour%24,now,this.ground);
       traffic.update(game,this.ear,now,[...story.chasers,...games.cops].map(v=>v.id));traffic.siren(game,this.ear,now,games.cops);

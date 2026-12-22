@@ -11,7 +11,7 @@ const vary=(by:number)=>1+by*(Math.random()*2-1);
 type Singer={pan:number;level:number;rate:number;gap:number;next:number;cut:number};
 // What is there when nothing is happening: sea, air, people, streets, animals.
 export class Beach {
-  stage:Stage;bank:Bank;surf:Bed;wash:Bed;wind:Bed;leaves:Bed;city:Bed;crowd:Bed;silk:Bed;look=0;people=0;laps=0;song=0;move=0;cheer=0;choir:Singer[]=[];
+  stage:Stage;bank:Bank;surf:Bed;wash:Bed;wind:Bed;leaves:Bed;city:Bed;crowd:Bed;silk:Bed;look=0;people=0;laps=0;song=0;move=0;cheer=0;hail=0;choir:Singer[]=[];
   constructor(stage:Stage,bank:Bank){
     this.stage=stage;this.bank=bank;
     [this.surf,this.wash,this.wind,this.leaves,this.city,this.crowd,this.silk]=["surf","wash","wind","rustle","city","murmur","flutter"].map(k=>new Bed(stage,bank,k));
@@ -29,8 +29,14 @@ export class Beach {
     this.leaves.set((ground==="grass"?.34:.08)*(1-high),11000,.7);
     this.city.set(clamp((d-10)/90)*(night?.24:.36)*(1-.55*high)+.03,4600,.8);
     if(now>this.look){
-      this.look=now+.2;let sum=0;
-      for(const a of game.actors){const r=Math.hypot(a.x-x,a.z-z);if(r<42&&a.state!=="down")sum+=(1-r/42)/(1+r/9)}
+      this.look=now+.2;let sum=0,joy=0,side=0;
+      for(const a of game.actors){
+        const r=Math.hypot(a.x-x,a.z-z);if(r>42||a.state==="down")continue;
+        // People in a conversation, or on their toes for you, carry further than a stroll.
+        const n=(1-r/42)/(1+r/9);sum+=n*(a.state==="chat"?1.8:a.state==="flee"?1.5:1);
+        if(a.state==="cheer"){joy+=n;side+=n*ear.place(a,8,46).pan}
+      }
+      if(joy>.12&&now>this.hail){this.hail=now+2.2+Math.random();const pan=side/joy;bank.soon("cheer",b=>stage.play(b,{level:.9*clamp(.25+joy*.6),pan,rate:1.12*vary(.07),hold:.5+1.2*clamp(joy),cut:12000,echo:.15}),.5,3)}
       this.people+=(clamp(sum*.34)-this.people)*.25;
     }
     this.crowd.set(this.people*.95*(1-high),7000,.5);
