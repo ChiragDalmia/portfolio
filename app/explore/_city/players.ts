@@ -90,16 +90,16 @@ export class Players {
   }
   // Wheels, springs and hulls, then whoever is sitting on them.
   machine(c:Vehicle,game:Game,story:Story,dt:number,time:number,calm:boolean,d:number){
-    const own=c.id===game.hero.ride,spec=specs[c.model],b=this.body(c.id,c.model,{body:c.color,scarf:"#fff7e8"}),p=b.p,f=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),wet=spec.kind==="boat",bike=spec.kind==="bike",car=spec.kind==="car",live=!calm&&spec.kind!=="plane"&&d<70,u=p.sus;
+    const own=c.id===game.hero.ride,spec=specs[c.model],b=this.body(c.id,c.model,{body:c.color,scarf:"#ff4a48"}),p=b.p,f=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),wet=spec.kind==="boat",bike=spec.kind==="bike",car=spec.kind==="car",live=!calm&&spec.kind!=="plane"&&d<70,u=p.sus;
     if(p.lastKit[0]!==c.color)p.set({body:c.color,scarf:p.lastKit[1]});
     // Past a certain speed spokes only blur, so the eye is given a slower wheel.
     b.travel+=clamp(f,-13,13)*dt;
     if(live)p.settle(c,dt,bike?1.1:wet?1.7:clamp(spec.mass,.6,2.4),c.ground);
-    const heave=live?u.heave*(wet?1.6:1):0,dive=live?u.dive*(bike?.8:wet?.9:1.5):0,lean=live&&!bike?u.lean*(wet?-1.4:1.5):0;
+    const heave=live?u.heave*(wet?1.6:1):0,dive=live?u.dive*(bike?.8:wet?.9:1.5):0,lean=live&&!bike?u.lean*(wet?-1.4:1.5):0,sway=car?.085*Math.tanh((c.roll+lean)/.085):c.roll+lean;
     const steer=clamp(c.spin*(bike?.11:.24)-(own?game.steer*(bike?.12:.22):0),-.5,.5);
-    if(d<70)this.roll(b,mounts[c.model],steer,heave,dive,lean+(car&&c.ground?c.roll:0),c.driver?time:0,c.door*1.05);
+    if(d<70)this.roll(b,mounts[c.model],steer,heave,dive,car?sway:lean,c.driver?time:0,c.door*1.05);
     const idle=wet?clamp(1-Math.abs(f)/12):0,bob=wet&&!calm?Math.sin(time*1.3+c.home.x)*.09*(.35+idle*.65):0,chop=wet&&!calm&&c.ground?clamp(Math.abs(f)/30)*Math.sin(time*9.5+c.home.z)*.022:0;
-    place(m,c.x,c.y+bob+heave+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0),c.z,c.yaw,c.pitch-dive+chop,c.roll+lean+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035));
+    place(m,c.x,c.y+bob+heave+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0),c.z,c.yaw,c.pitch-dive+chop,sway+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035));
     this.crews.get(c.model)?.add(p,m,d<60);
     if(own){const [y,z,wide,tilt]=badges[c.model];this.plated=c.model;this.badge.multiplyMatrices(m,n.compose(v.set(0,y,z),q.setFromEuler(e.set(tilt,Math.PI,0,"XYZ")),s.setScalar(wide)))}
     if(c.driver&&(own||d<90)&&mounts[c.model])this.rider(c,m,own,f,p,game,story,dt,time,calm,d);
