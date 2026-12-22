@@ -10,7 +10,7 @@ export type Ring=Point&{y:number;yaw:number;taken:number};
 const start={x:28,z:-478},finish={x:28,z:462};
 const near=(a:Point,b:Point,r:number)=>(a.x-b.x)**2+(a.z-b.z)**2<r*r;
 export class Games {
-  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;rings:Ring[]=[];buoys:Prop[];pins:Prop[];foe?:Actor;round=0;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];lost=0;caught=0;quiet=false;
+  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;rings:Ring[]=[];buoys:Prop[];pins:Prop[];foe?:Actor;round=0;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];lost=0;caught=0;
   constructor(game:Game,best:Records={}){
     this.game=game;this.best=best;const {plan}=game;
     this.buoys=plan.props.filter(p=>p.kind==="buoy");this.pins=plan.props.filter(p=>p.kind==="pin");
@@ -23,7 +23,14 @@ export class Games {
   pay(cash:number,big=false){this.game.cash+=cash;this.game.emit("coin",this.game.hero,clamp(cash/300));if(big)this.game.emit("cheer",this.game.hero)}
   end(){this.now="";this.score=0;this.time=0}
   update(dt:number,busy=false){
-    this.time+=dt;this.quiet=busy;this.air();this.bowl();this.flat();this.buoy();this.sky();if(!busy)this.box();this.patrol(dt);
+    this.time+=dt;
+    // A job has the whole stage. Nothing else starts, counts or pays until it is done.
+    if(busy){this.halt();return}
+    this.air();this.bowl();this.flat();this.buoy();this.sky();this.box();this.patrol(dt);
+  }
+  halt(){
+    if(this.now==="buoy")this.reset();if(this.foe){const f=this.foe;this.game.actors=this.game.actors.filter(a=>a!==f);this.foe=undefined}
+    if(this.now)this.end();this.until=0;this.leap=undefined;if(this.cops.length)this.stand();this.heat=0;
   }
   air(){
     const g=this.game,c=g.riding;
@@ -81,10 +88,9 @@ export class Games {
   // Enough chaos in public and the beach patrol comes for a word.
   patrol(dt:number){
     const g=this.game,h=g.hero;
-    for(const e of g.events)if(!this.quiet&&(e.kind==="punch"&&e.force>.9||e.kind==="hit"&&g.riding&&e.force>.3))this.heat=Math.min(8,this.heat+1);
+    for(const e of g.events)if(e.kind==="punch"&&e.force>.9||e.kind==="hit"&&g.riding&&e.force>.3)this.heat=Math.min(8,this.heat+1);
     this.heat=Math.max(0,this.heat-dt*(this.cops.length?0:.07));
-    if(this.quiet&&this.cops.length)this.stand();
-    if(this.heat>=4&&!this.cops.length&&!this.quiet){
+    if(this.heat>=4&&!this.cops.length){
       this.lost=this.caught=0;const p=g.world.road(h.x-h.vx*2-Math.sin(g.view)*60,h.z-h.vz*2-Math.cos(g.view)*60);if(!p)return;
       for(const k of [0,1]){const id="cop"+k,c=g.vehicle(id)??g.car(id,"buggy",0,0,0,"#f4efe2");Object.assign(c,{x:p.x+k*4,z:p.z+k*4,y:g.world.floor(p.x,p.z,p.y+1),yaw:p.yaw,vx:0,vz:0,driver:"cop",left:0});this.cops.push(c)}
       g.emit("start",p,1,"siren");
