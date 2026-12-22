@@ -1,12 +1,13 @@
-import { along,nearestAlong,track,type Track } from "./land.ts";
+import { along,coast,isle,nearestAlong,shore,track,type Track } from "./land.ts";
 import type { Plan } from "./plan.ts";
 import { World } from "./world.ts";
-import { bank } from "./ride.ts";
+import { bank,specs } from "./ride.ts";
 import type { Point } from "./spatial.ts";
 
 // The shortest way along the roads. Junctions are found once and kept.
 type Link={a:number;b:number;t:Track;from:number;to:number;d:number};
-type Spot=Point&{y?:number};
+type Spot=Point&{y?:number;ride?:string};
+type Ride=Spot&{model:string;price?:number;driver?:string;sunk?:number};
 type Net={at:Point[];links:Link[][]};
 const land=(plan:Plan)=>World.of(plan);
 // The open sand is a way too, with paths up to the strip where nothing stands in between.
@@ -84,8 +85,45 @@ function feel(w:World,from:Spot,done:(x:number,z:number,y:number)=>boolean,pace:
 }
 // Cut the corners the search left behind.
 const pull=(w:World,from:Spot,path:Spot[],r:number)=>{const out:Spot[]=[];let at=from,i=0;while(i<path.length){let k=path.length-1;while(k>i&&!clear(w,at,path[k],r))k-=Math.max(1,(k-i)>>2);out.push(at=path[k]);i=k+1}return out};
-export function route(plan:Plan,from:Spot,to:Spot):Point[]{
-  const w=land(plan),afoot=(from.y??0)>-.8&&Math.abs((from.y??0)-w.floor(from.x,from.z,(from.y??9)+.3))<2;let path=roads(plan,from,to);
+// The drawbridge stands open, so on foot the key and the mainland are two shores with the sea between them.
+const gap=249,cut=(t:Track,a:number,b:number)=>t.way.id==="causeway"&&along(t,a).x<gap!==along(t,b).x<gap;
+const side=(p:Spot)=>{
+  const y=p.y??9,pier=p.x<296&&Math.abs(p.z+250)<30;
+  return shore(p.x,p.z)>-45||y>.3&&(pier||Math.abs(p.z+30)<9)?p.x>gap&&!pier?2:1:0;
+};
+// The nearest beach with nothing but water on the way.
+function landfall(w:World,from:Spot,key:boolean):Spot|undefined{
+  const all:Point[]=[];if(key)for(let a=0;a<6.28;a+=.13)all.push({x:isle.x+Math.sin(a)*(isle.rx-4),z:isle.z+Math.cos(a)*(isle.rz-5)});else for(let z=-520;z<520;z+=8)all.push({x:coast(z)-3,z});
+  const far=(p:Point)=>Math.hypot(p.x-from.x,p.z-from.z);
+  return all.filter(p=>shore(p.x,p.z)>1).sort((a,b)=>far(a)-far(b)).find(p=>{const n=Math.ceil(far(p)/1.5);for(let i=2;i<n;i++)if(w.hit(from.x+(p.x-from.x)*i/n,from.z+(p.z-from.z)*i/n,.5,-1.05,1.7,2.5))return false;return true});
+}
+// Whether a straight run ends in thin air before it ends at a wall.
+function ledge(w:World,from:Spot,to:Point,y:number){
+  const d=Math.hypot(to.x-from.x,to.z-from.z);
+  for(let s=.5;s<d;s+=.5){const x=from.x+(to.x-from.x)*s/d,z=from.z+(to.z-from.z)*s/d,f=w.floor(x,z,y);if(f<y-3)return true;if(w.hit(x,z,.42,f,1.7,.62))return false;y=f}
+  return true;
+}
+// Something to cross with: wheels fast enough for the jump, or whatever floats or flies.
+function lift(from:Spot,here:number,rides:Ride[]){
+  let best:Ride|undefined,least=here?Infinity:(from.y??0)>.3?90:45;
+  for(const r of rides){
+    const s=specs[r.model],wheels=s.kind==="car"||s.kind==="bike",at=side(r);if(r.price||r.driver||r.sunk||at!==here&&(at||wheels||shore(r.x,r.z)<-40)||wheels&&s.top<42)continue;
+    const d=Math.hypot(r.x-from.x,r.z-from.z)*(here&&!at?2:1);if(d<least){least=d;best=r}
+  }
+  return best;
+}
+export function route(plan:Plan,from:Spot,to:Spot,rides:Ride[]=plan.parked):Point[]{
+  const w=land(plan);
+  if(from.ride===""){
+    const y=from.y??0,drop=y-(to.y??w.floor(to.x,to.z,2)),here=side(from),there=side(to);
+    // From a roof the quickest way to something close below is over the edge.
+    if(drop>6&&y-w.land(from.x,from.z)>5&&Math.abs(from.z+30)>9&&Math.hypot(to.x-from.x,to.z-from.z)<45+drop*.5&&ledge(w,from,to,y))return [{x:to.x,z:to.z}];
+    if(there&&here!==there){
+      const c=lift(from,here,rides);if(c)return route(plan,from,{x:c.x,z:c.z,y:c.y});
+      const p=landfall(w,from,there===2);if(p)return [p,...route(plan,{...p,y:w.land(p.x,p.z),ride:""},to,rides)];
+    }
+  }
+  const afoot=(from.y??0)>-.8&&Math.abs((from.y??0)-w.floor(from.x,from.z,(from.y??9)+.3))<2;let path=roads(plan,from,to);
   if(!afoot||clear(w,from,path[0]))return path;
   const on=streets(plan),far=Math.max(Math.abs(to.x-from.x),Math.abs(to.z-from.z)),there=(x:number,z:number,y:number)=>Math.hypot(x-to.x,z-to.z)<2.6&&(to.y===undefined||Math.abs(to.y-y)<1.4),road=(x:number,z:number,y:number)=>Math.abs((on.get(square(x,z))??99)-y)<1;
   const wet=w.land(to.x,to.z)<-.4&&(to.y===undefined||to.y<1.2),find=(done:typeof there,fine:boolean)=>{for(const [pace,r,span] of fine?[[2,1.05,46],[1,.42,34],[.5,.42,60]]:[[2,1.05,46],[1,.42,34]]){const way=feel(w,from,done,pace,r,span,wet&&done===there?to:undefined);if(way)return {end:way[way.length-1],way:pull(w,from,way,r*.9)}}};
@@ -99,23 +137,23 @@ export function route(plan:Plan,from:Spot,to:Spot):Point[]{
   if(near){const k=next.findLastIndex(p=>Math.hypot(p.x-near.end.x,p.z-near.end.z)<2);return [...near.way,...path.slice(k+1)]}
   // No way across from here, so go round by the road.
   const out=find(road,false);if(!out)return path;
-  return [...out.way,...roads(plan,out.end,to,true)];
+  return [...out.way,...roads(plan,{...out.end,ride:from.ride},to,true)];
 }
 function roads(plan:Plan,from:Spot,to:Spot,round=false):Spot[]{
   const straight=Math.hypot(from.x-to.x,from.z-to.z),a=entry(plan,from),b=entry(plan,to);
   if(!round&&(straight<45||a.d+b.d>straight))return [{x:to.x,z:to.z}];
-  const {at,links}=net(plan),out:Spot[]=[];
+  const {at,links}=net(plan),out:Spot[]=[],shut=(t:Track,s0:number,s1:number)=>from.ride===""&&cut(t,s0,s1);
   const lay=(t:Track,s0:number,s1:number)=>{const n=Math.max(1,Math.round(Math.abs(s1-s0)/6));for(let i=0;i<=n;i++){const p=along(t,s0+(s1-s0)*i/n);out.push({x:p.x,z:p.z,y:p.y})}};
-  const ends=(e:typeof a)=>{const l:{n:number;s:number;d:number}[]=[];for(const list of links)for(const k of list)if(k.t===e.t&&Math.min(k.from,k.to)<=e.s+.01&&Math.max(k.from,k.to)>=e.s-.01&&!l.some(o=>o.n===k.a))l.push({n:k.a,s:k.from,d:Math.abs(k.from-e.s)});return l};
+  const ends=(e:typeof a)=>{const l:{n:number;s:number;d:number}[]=[];for(const list of links)for(const k of list)if(k.t===e.t&&Math.min(k.from,k.to)<=e.s+.01&&Math.max(k.from,k.to)>=e.s-.01&&!shut(k.t,k.from,e.s)&&!l.some(o=>o.n===k.a))l.push({n:k.a,s:k.from,d:Math.abs(k.from-e.s)});return l};
   const start=ends(a),stop=ends(b),cost=new Array(at.length).fill(Infinity),via:(Link|undefined)[]=[],done=new Set<number>();
   for(const s of start)cost[s.n]=s.d;
   for(;;){
     let u=-1;for(let i=0;i<cost.length;i++)if(!done.has(i)&&cost[i]<(u<0?Infinity:cost[u]))u=i;
     if(u<0)break;done.add(u);
-    for(const l of links[u])if(cost[u]+l.d<cost[l.b]){cost[l.b]=cost[u]+l.d;via[l.b]=l}
+    for(const l of links[u])if(cost[u]+l.d<cost[l.b]&&!shut(l.t,l.from,l.to)){cost[l.b]=cost[u]+l.d;via[l.b]=l}
   }
-  const end=stop.reduce((m,s)=>cost[s.n]+s.d<cost[m.n]+m.d?s:m,stop[0]);
-  if(a.t===b.t&&Math.abs(a.s-b.s)<=(end?cost[end.n]+end.d:Infinity))lay(a.t,a.s,b.s);
+  const end=stop.filter(s=>cost[s.n]<Infinity).reduce<typeof stop[0]|undefined>((m,s)=>m&&cost[m.n]+m.d<=cost[s.n]+s.d?m:s,undefined);
+  if(a.t===b.t&&!shut(a.t,a.s,b.s)&&Math.abs(a.s-b.s)<=(end?cost[end.n]+end.d:Infinity))lay(a.t,a.s,b.s);
   else if(end){const legs:Link[]=[];let n=end.n;while(via[n]){legs.unshift(via[n]!);n=via[n]!.a}
     lay(a.t,a.s,start.find(s=>s.n===n)?.s??a.s);for(const l of legs)lay(l.t,l.from,l.to);lay(b.t,end.s,b.s)}
   out.push({x:to.x,z:to.z});

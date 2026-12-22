@@ -162,6 +162,21 @@ test("the trail swims for a boat instead of walking a kilometre round, and point
   for(const x of [160,180,196,230]){const y=world.floor(x,-250,8),d=Math.hypot(303-x,24);assert.ok(long({x,y,z:-250},{x:303,z:-226})<d*1.5,`from the pier at ${x}`)}
   const s=made.spots.safe,to={x:s.x,y:s.y,z:s.z};for(const x of [345.2,358.8])for(const z of [184,190,196]){const from={x,y:.9,z};assert.ok(long(from,to)<90,`from ${x},${z} the way is ${long(from,to).toFixed()} m`)}
 });
+test("on foot the open drawbridge is no road, and a boat, a plane or a beach is the way over",()=>{
+  for(const id of ["buoys","bowling","ring","jump","flat"])for(const [x,z,wet] of [[366,-30],[300,-30],[430,30],[478,-60],[254,-30,1],[270,-30,1],[424,-232,1]]){
+    const g=new Game(made),h=g.hero,to=made.spots[id],from=`${id} from ${x},${z}`;g.actors=[];put(g,x,z,wet?-1.05:world.floor(x,z,12));let path=[],k=0;
+    for(;k<60*90&&!h.ride&&(world.land(h.x,h.z)<1||h.x>290);k++){if(k%30===0)path=route(g.plan,h,to,g.cars);const a=path.find(p=>Math.hypot(p.x-h.x,p.z-h.z)>1.6)??path.at(-1);g.step(dt,{...idle,y:1,sprint:true,view:Math.atan2(a.x-h.x,a.z-h.z)});assert.ok(wet||h.state!=="swim",`${from}: off the bridge at ${h.x.toFixed()},${h.z.toFixed()}`);g.events.length=0}
+    assert.ok(k<60*90,`${from}: still at ${h.x.toFixed()},${h.z.toFixed()}`);
+  }
+});
+test("from the tower roof the trail goes over the edge on the side Duke is on",()=>{
+  const {tower,roof}=made.spots,to={x:tower.x-3,z:tower.z-6,y:1.2};
+  for(const [x,z] of [[0,0],[9,-1],[-11,-6],[13,12],[-13,14]]){
+    const g=strolling(),h=g.hero;put(g,roof.x+x,roof.z+z,roof.y);let path=[],k=0;
+    for(;k<60*12&&Math.hypot(to.x-h.x,to.z-h.z)>3;k++){if(k%30===0)path=route(g.plan,h,to);const a=path.find(p=>Math.hypot(p.x-h.x,p.z-h.z)>1.6)??to;g.step(dt,{...idle,y:1,sprint:true,view:Math.atan2(a.x-h.x,a.z-h.z)});g.events.length=0}
+    assert.ok(k<60*12,`from ${x},${z} he is still at ${h.x.toFixed()},${h.z.toFixed()}`);
+  }
+});
 test("no stretch of road is ever 45 metres from something to do",()=>{
   const things=[...made.parcels,...made.parked,...made.ramps,...made.people.filter(p=>!p.walk),...Object.values(made.spots)],bare=[];
   for(const t of made.tracks)if(!["runway","spiral"].includes(t.way.id))for(let s=0;s<t.length;s+=12){const p=along(t,s);if(shore(p.x,p.z)>0&&!things.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<46))bare.push(`${t.way.id} ${p.x.toFixed()},${p.z.toFixed()}`)}
