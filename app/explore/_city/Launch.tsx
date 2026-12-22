@@ -18,13 +18,13 @@ class Net extends Component<{on:boolean;fail:()=>void;children:ReactNode}>{
 // The address decides: a bare /explore plays, and any anchor in the guide reads.
 export default function Launch({works,poster,bar,children}:{works:Work[];poster:ReactNode;bar:ReactNode;children:ReactNode}){
   const stage=useRef<HTMLElement>(null),[Session,setSession]=useState<ComponentType<SessionProps>>();
-  const [playing,setPlaying]=useState(true),[at,setAt]=useState<string>(),[ready,setReady]=useState(false),[slow,setSlow]=useState(false),[fault,setFault]=useState<keyof typeof trouble>();
+  const [playing,setPlaying]=useState(true),[at,setAt]=useState<string>(),[ready,setReady]=useState(false),[fault,setFault]=useState<keyof typeof trouble>();
   const sync=useEffectEvent(()=>{
     const hash=location.hash.slice(1),known=(id:string)=>works.some(w=>w.id===id),place=hash.replace("place/","");
     if(known(place))setAt(place);
     if(hash&&document.getElementById(hash)){setPlaying(false);return hash}
     if(hash)history.replaceState(null,"",location.pathname);
-    setFault(undefined);setReady(false);setSlow(false);setPlaying(true);
+    setFault(undefined);setReady(false);setPlaying(true);
   });
   const fail=(reason:keyof typeof trouble)=>{setFault(reason);location.replace("#directory")},lost=useEffectEvent(fail);
   useLayoutEffect(()=>{sync()},[]);
@@ -35,10 +35,10 @@ export default function Launch({works,poster,bar,children}:{works:Work[];poster:
   },[]);
   useEffect(()=>{
     if(!playing)return;
-    let here=true;const late=window.setTimeout(()=>setSlow(true),8000),face=getComputedStyle(stage.current!).getPropertyValue("--display").split(",")[0];
+    let here=true;const face=getComputedStyle(stage.current!).getPropertyValue("--display").split(",")[0];
     // Signs and speech are drawn with the display face, so it has to arrive first.
     Promise.all([import("./Session"),document.fonts.load("italic 800 1em "+face).catch(()=>{})]).then(([m])=>{if(here)setSession(()=>m.default)},()=>{if(here)lost("network")});
-    return ()=>{here=false;window.clearTimeout(late)};
+    return ()=>{here=false};
   },[playing]);
   function open(){
     setReady(true);const node=stage.current;
@@ -53,13 +53,13 @@ export default function Launch({works,poster,bar,children}:{works:Work[];poster:
       <div className="p-poster" data-gone={ready||undefined}>
         {poster}
         <p role="status" className="sr-only">{ready?"":"Loading the beach"}</p>
-        {slow&&!ready&&<div className="p-slow"><p>Slow connection. The beach is still on its way.</p><a href="#directory">Read the project list</a><a href="/explore">Try again</a></div>}
+        <div className="p-slow"><p>The beach is taking its time.</p><a href="#directory">Read the project list</a><a href="/explore">Try again</a></div>
       </div>
       <a className="p-skip" href="#directory">Read the project list</a>
       <div id="p-live" className="sr-only" aria-live="polite" aria-atomic="true"/>
     </section>
     <div className="p-guide">
-      <header>{bar}<a className="p-play" href={"#"+(at?"place/"+at:"play")}>{Session?"Back to the beach":"Play Port 510"}</a></header>
+      <header>{bar}{!fault&&<a className="p-play" href={"#"+(at?"place/"+at:"play")}>{Session?"Back to the beach":"Play Port 510"}</a>}</header>
       {fault&&<div role="alert" className="p-fault"><p><strong>{trouble[fault][0]}</strong>{trouble[fault][1]}</p><a href="/explore">Try again</a></div>}
       {children}
     </div>
