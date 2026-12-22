@@ -10,7 +10,7 @@ export class Lens {
   look(x:number,y:number){this.yaw=wrap(this.yaw+x);this.pitch=clamp(this.pitch+y,-.42,1.05);this.hold=2.2}
   hit(force:number){this.shake=Math.min(1,Math.max(this.shake,force))}
   update(game:Game,dt:number,aspect:number,calm:boolean){
-    const h=game.hero,c=game.riding,v=Math.hypot(h.vx,h.vz),kind=c?specs[c.model].kind:"foot",s=c?specs[c.model]:undefined;
+    const h=game.hero,c=game.riding,v=Math.hypot(h.vx,h.vz),kind=c?specs[c.model].kind:"foot",s=c?specs[c.model]:undefined,cut=this.still;
     this.hold=Math.max(0,this.hold-dt);const free=this.hold<=0;
     if(c&&v>2.5&&free){
       // Look where the car is going, not only where it points.
@@ -20,7 +20,7 @@ export class Lens {
     }else if(!c&&free&&v>1.5&&h.state!=="tumble"&&!calm)this.yaw=wrap(this.yaw+Math.sin(wrap(h.yaw-this.yaw))*Math.min(1,v/7)*dt*1.15);
     const pace=clamp(v/(s?.top??11)),high=h.state==="chute"?1:0,narrow=clamp((1.25-aspect)/.75);
     const want=kind==="foot"?h.state==="chute"?8.5:mix(4.5,5.5,pace):kind==="bike"?mix(4.9,6,pace):kind==="car"?mix(6.3,7.6,pace)+((s!.spots[2]??1)-1.35)*2.3:kind==="boat"?mix(7.4,9,pace)+(s!.mass>3?4:0):mix(12,14.5,pace);
-    this.far+=(want*(1+narrow*.24)-this.far)*(1-Math.exp(-dt*3));
+    this.far+=(want*(1+narrow*.24)-this.far)*(cut?1:1-Math.exp(-dt*3));
     const rise=kind==="foot"?h.state==="swim"?1.7:h.state==="tumble"?1:1.52:kind==="plane"?2.4:s!.tall>2.2?s!.tall*.85:kind==="bike"?1.35:1.42;
     // The point the camera watches eases after the hero, tight sideways and soft in height.
     const lead=calm?0:kind==="foot"?.07:.045,tx=h.x+h.vx*lead,tz=h.z+h.vz*lead,ty=h.y+rise+high*.4;
@@ -42,7 +42,7 @@ export class Lens {
     const floor=Math.max(.35,w.floor(this.x,this.z,this.y+.6,.6))+.38;if(this.y<floor)this.y=floor;
     const boost=c&&v>s!.top*1.03?1:0;this.kick+=(boost-this.kick)*(1-Math.exp(-dt*4));
     const base=kind==="foot"?57:kind==="plane"?60:58,fast=calm?0:kind==="foot"?clamp((v-5)/6)*5:pace*pace*15+this.kick*7;
-    this.fov+=((base+fast)*(1+narrow*.32)-this.fov)*(1-Math.exp(-dt*5));
+    this.fov+=((base+fast)*(1+narrow*.32)-this.fov)*(cut?1:1-Math.exp(-dt*5));
     this.roll+=((calm?0:c&&kind!=="boat"?clamp(c.spin*pace*.03,-.05,.05):0)-this.roll)*(1-Math.exp(-dt*5));
     this.shake=calm?0:Math.max(0,this.shake-dt*2.6);
   }

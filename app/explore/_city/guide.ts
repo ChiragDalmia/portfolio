@@ -44,7 +44,7 @@ export class Guide {
     const line:Point[]=[{x:h.x,z:h.z},...this.path];let n=0,carry=3,go=0;
     for(let i=1;i<line.length&&n<count-3;i++){
       const a=line[i-1],b=line[i],d=Math.hypot(b.x-a.x,b.z-a.z);if(d<.01)continue;const yaw=Math.atan2(b.x-a.x,b.z-a.z);
-      for(let t=carry;t<d&&n<count-3;t+=6){
+      let t=carry;for(;t<d&&n<count-3;t+=6){
         const x=a.x+(b.x-a.x)*t/d,z=a.z+(b.z-a.z)*t/d,dist=Math.hypot(x-h.x,z-h.z),floor=kind==="plane"?h.y-2.6:Math.max(kind==="boat"?0:-.4,game.world.floor(x,z,h.y+1.5+dist*.24,.8));
         if(kind==="plane"&&go+t>90)break;const y=Math.max(floor,.02)+(kind==="boat"?.3:.09),at=(dx:number,dz:number)=>Math.max(.02,game.world.floor(x+dx,z+dz,floor+1,.8)),fx=Math.sin(yaw)*1.4,fz=Math.cos(yaw)*1.4,flat=kind==="plane"||kind==="boat",slope=flat?0:Math.atan2(at(-fx,-fz)-at(fx,fz),2.8),bank=flat?0:Math.atan2(at(fz,-fx)-at(-fz,fx),2.8);
         const size=(kind==="foot"?.62:kind==="boat"?1.5:1.12)*(.6+.4*clamp(dist/14));
@@ -52,7 +52,7 @@ export class Guide {
         // The second column carries the distance so the pulse can run ahead.
         const el=this.marks.instanceMatrix.array as Float32Array;el[n*16+5]=go+t;n++;
       }
-      carry=Math.max(.1,6-(d-carry)%6);go+=d;
+      carry=t-d;go+=d;
     }
     const b=this.corner;
     if(b)for(let i=0;i<3&&n<count;i++){
