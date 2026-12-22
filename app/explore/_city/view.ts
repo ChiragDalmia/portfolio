@@ -9,7 +9,7 @@ import type { Simulation } from "../../../city/sim";
 import type { Stream } from "./stream";
 import { kitFor } from "../../../city/catalogue";
 import { shore } from "../../../city/terrain";
-import { Cinema,look as picture } from "../cinema";
+import { Cinema,emulated,look as picture } from "../cinema";
 import { Particles } from "../particles";
 import { Effects } from "./effects";
 import { LAMPS,Shadows,type Caster } from "./daylight";
@@ -578,6 +578,7 @@ export class View {
     }
   }
   async prepare(q:Quality) {
+    if(emulated(this.renderer.getContext() as WebGL2RenderingContext))q.level=5;
     this.size(q);
     // Rehearse the first frame so every pass starts its shaders together,
     // then wait for them. Drawn cold, each one would stall for the last.

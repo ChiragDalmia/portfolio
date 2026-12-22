@@ -115,6 +115,12 @@ export const look=():Look=>({bloom:.55,occlude:1,speed:0,shaft:new T.Vector3(.1,
 const camera=new T.OrthographicCamera(-1,1,1,-1,0,1);
 const project=new T.Vector3();
 
+// Without a graphics card the processor draws every pixel, so start at the lowest quality.
+export function emulated(gl:WebGL2RenderingContext){
+  const name=String(gl.getParameter(gl.RENDERER)),info=name==="WebKit WebGL"&&gl.getExtension("WEBGL_debug_renderer_info");
+  return /swiftshader|llvmpipe|softpipe|basic render/i.test(info?String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)):name);
+}
+
 export class Cinema {
   renderer:T.WebGLRenderer;
   capable:boolean;

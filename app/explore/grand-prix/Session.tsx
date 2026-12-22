@@ -220,6 +220,7 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
         if (!active) return;
         view = createView(surface,track,!film ? !grid : film[0].qualifying,race.line,host,film?undefined:ghost);
         if (!view) { setStatus("unavailable"); return; }
+        budget.level = view.level;
         await Promise.race([view.ready(),new Promise(done => window.setTimeout(done,5000))]);
         if (!active) return;
         setStatus("running");
