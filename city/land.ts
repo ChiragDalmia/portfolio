@@ -113,6 +113,7 @@ export const ways:Way[]=[
   {id:"z30",name:"Causeway Street",kind:"street",width:16,walk:4,marks:2,traffic:true,points:[[28,-30],[-90,-30]]},
   {id:"z30w",name:"Causeway Street",kind:"street",width:14,walk:4,marks:2,traffic:false,points:[[-90,-30],[-134,-30]]},
   {id:"causeway",name:"Lantern Causeway",kind:"bridge",width:16,walk:0,marks:2,traffic:false,points:[[28,-30],[366,-30]]},
+  {id:"pier",name:"Pelican Pier",kind:"bridge",width:18,walk:0,marks:0,traffic:false,points:[[28,-250],[47,-250,1.24],[93,-250,5.3],[270,-250,5.3]]},
   {id:"z120",name:"Crown Avenue",kind:"street",width:15,walk:5,marks:2,traffic:true,points:[[112,120],[-388,120]]},
   {id:"z230",name:"Ledger Street",kind:"street",width:14,walk:5,marks:2,traffic:true,points:[[112,230],[-396,230]]},
   {id:"z350",name:"Harbour Road",kind:"street",width:14,walk:4,marks:2,traffic:true,points:[[112,350],[-388,350]]},

@@ -3,7 +3,7 @@ import { lineOf,tempers,type Mood } from "./cast.ts";
 import { props,paints,type Plan,type Prop } from "./plan.ts";
 import { body,bounce,ride,specs,speed,type Body,type Drive } from "./ride.ts";
 import { angle,clamp,random,wrap,type Point } from "./spatial.ts";
-import { World } from "./world.ts";
+import { surface,World } from "./world.ts";
 
 export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;view:number};
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
@@ -87,8 +87,14 @@ export class Game {
     const n=Math.max(1,Math.ceil(Math.hypot(h.vx,h.vy,h.vz)*dt/.28));
     for(let i=0;i<n;i++){
       h.x+=h.vx*dt/n;h.z+=h.vz*dt/n;h.y+=h.vy*dt/n;
-      for(let k=0;k<3;k++){const c=w.hit(h.x,h.z,.36,h.y,1.7,h.ground?.62:.25);if(!c)break;h.x+=c.nx*c.depth;h.z+=c.nz*c.depth;const into=h.vx*c.nx+h.vz*c.nz;if(into<0){h.vx-=c.nx*into;h.vz-=c.nz*into}}
+      for(let k=0;k<3;k++){const c=w.hit(h.x,h.z,.36,h.y,1.7,h.state==="swim"?2.5:h.ground?.62:.25);if(!c)break;
+        // Close to the top of a wall, momentum carries you over it.
+        const top=surface(c.block,h.x-c.nx*.5,h.z-c.nz*.5);
+        if(!h.ground&&c.block.kind!=="rail"&&m>.2&&mx*c.nx+mz*c.nz<-.3&&top-h.y<(h.state==="chute"?8:1.3)&&!w.hit(h.x-c.nx*.6,h.z-c.nz*.6,.3,top,1.7)){h.x-=c.nx*.6;h.z-=c.nz*.6;h.y=top+.02;h.vy=0;break}
+        h.x+=c.nx*c.depth;h.z+=c.nz*c.depth;const into=h.vx*c.nx+h.vz*c.nz;if(into<0){h.vx-=c.nx*into;h.vz-=c.nz*into}}
       this.obstruct(h);
+      // Swimmers haul themselves out at any jetty or quay.
+      if(h.state==="swim"){const up=w.floor(h.x,h.z,h.y,2.5);if(up>-.5){h.y=up;h.state="foot";h.ground=true;h.vy=0;break}}
       const floor=h.state==="swim"?-1.05:w.floor(h.x,h.z,h.y,h.ground?.62:.3);
       if(h.y<=floor||h.ground&&h.vy<=0&&h.y-floor<.45){
         if(!h.ground&&h.vy<-6){this.emit(h.state==="swim"?"splash":"land",h,clamp(-h.vy/22));if(h.state==="chute")h.state="foot";if(h.vy<-24&&h.state==="foot"){h.state="tumble";h.stun=.5}}
@@ -129,7 +135,7 @@ export class Game {
     const h=this.hero;let best:Vehicle|undefined,near=reach;
     for(const c of this.cars){
       if(Math.abs(c.x-h.x)>9||Math.abs(c.z-h.z)>9||Math.abs(c.y-h.y)>2.6||speed(c)>5)continue;
-      const d=this.gap(c,h);if(c.id===this.cool){if(d>2.2)this.cool="";continue}
+      const d=this.gap(c,h);if(c.id===this.cool){if(d>2.2||this.time-c.left>.9&&m>.2&&(c.x-h.x)*mx+(c.z-h.z)*mz>0)this.cool="";continue}
       if(c.price>this.cash)continue;if(d<near){near=d;best=c}
     }
     const away=best&&m>.2&&(best.x-h.x)*mx+(best.z-h.z)*mz<-.35;
@@ -170,6 +176,8 @@ export class Game {
     ride(c,this.world,drive,dt);
     if(c.rescued)this.emit("rescue",c);
     if(c.crash>.02){this.emit("crash",c,c.crash,c.model);if(c.crash>.5)for(const a of this.actors)if(this.time>a.hush&&Math.hypot(a.x-c.x,a.z-c.z)<16){this.react(a,"crash");break}}
+    // Flying into a building is survivable, if undignified.
+    if(s.kind==="plane"&&c.crash>.35&&c.y-this.world.floor(c.x,c.z,c.y)>8){this.leave(true);h.vx*=-.6;h.vz*=-.6;return}
     // A hard stop throws the rider off two wheels. Everyone else keeps the car.
     if(s.kind==="bike"&&c.crash>.72){this.leave(true);h.vy=7;h.stun=.7;return}
     if(!was&&c.ground&&air>.25)this.emit(s.kind==="boat"?"splash":"land",c,clamp(-vy/20),c.model);

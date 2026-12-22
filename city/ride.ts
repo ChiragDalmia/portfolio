@@ -14,7 +14,7 @@ export const specs:Record<string,Spec>={
   camper:car(38,12,4.6,1,1.8,2.6,2.2,1.2,2.8),bus:car(40,11,5.4,1.2,1.5,6,4,1.28,3),cart:car(24,14,8,1.6,3,.5,.7,.78),buggy:car(52,28,4.6,.8,2.8,.7,1,.95,1.6),
   moto:bike(68,34,8,1.8,2.9,.3),bmx:bike(23,16,10,2.4,3.4,.15),
   launch:boat(46,17,1.9,1.8,1.2,1.6,1.1),jetski:boat(50,24,2.6,2.5,.4,.8,.62),tug:boat(22,7,1.6,1.1,5,2.3,1.6),
-  plane:{kind:"plane",top:72,boost:1.3,accel:20,brake:16,grip:3.4,slide:3.4,turn:1.35,mass:1,r:1.1,spots:[-2.4,0,2.4],tall:2.6},
+  plane:{kind:"plane",top:60,boost:1.3,accel:20,brake:16,grip:3.4,slide:3.4,turn:1.35,mass:1,r:1.1,spots:[-2.4,0,2.4],tall:2.6},
 };
 export type Drive={go:number;steer:number;boost:boolean;hop:boolean};
 export type Body={model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;drift:number;air:number;crash:number;sx:number;sy:number;sz:number;px:number;pz:number;fore:number;back:number;rescued:boolean};
@@ -90,7 +90,7 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
   const floor=boat||plane?Math.max(0,world.floor(b.x,b.z,b.y,.75)):Math.max(-.7,world.floor(b.x,b.z,b.y,.75));
   if(plane&&(!was||speed(b)>24)){
     const lift=clamp((speed(b)-20)/14);
-    const want=input.hop?25:input.go<0?-12:speed(b)<24?-9:was?0:-1.2;
+    const want=input.hop?31:input.go<0?-12:speed(b)<24?-9:was?0:-1.2;
     b.vy+=(want-b.vy)*Math.min(1,dt*1.9*lift)-gravity*(1-lift)*dt;
   }else b.vy-=gravity*dt;
   const y=b.y;b.y+=b.vy*dt;
