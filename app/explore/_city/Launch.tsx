@@ -23,7 +23,7 @@ export default function Launch({works,poster,bar,children}:{works:Work[];poster:
     const hash=location.hash.slice(1),known=(id:string)=>works.some(w=>w.id===id),place=hash.replace("place/","");
     if(known(place))setAt(place);
     if(hash&&document.getElementById(hash)){setPlaying(false);return hash}
-    if(hash)history.replaceState(null,"",location.pathname);
+    if(hash)history.replaceState(null,"",location.pathname+location.search);
     setFault(undefined);setReady(false);setPlaying(true);
   });
   const fail=(reason:keyof typeof trouble)=>{setFault(reason);location.replace("#directory")},lost=useEffectEvent(fail);
