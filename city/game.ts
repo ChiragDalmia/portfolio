@@ -29,7 +29,7 @@ export class Game {
   zip:Actor;heavy:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
   cash=0;parcels=new Set<number>();pinch:number[][]=[];linger=0;sat=0;target="";cool="";offer="";lost="";lead?:Point&{d:number;v?:number};lean=0;view=0;pace=0;
-  traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;leapt=false;keen=0;acted=false;held=false;parted="";quit=-99;easy="";thrown=-99;steer=0;shunt=0;eager=false;rise=0;eject=false;mercy=0;asked=0;won=false;small:boolean;jam=0;jx=0;jz=0;haul?:Haul;aim=0;dry=0;egg=0;
+  traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;leapt=false;keen=0;acted=false;held=false;parted="";quit=-99;easy="";thrown=-99;stirred=false;steer=0;shunt=0;eager=false;rise=0;eject=false;mercy=0;asked=0;won=false;small:boolean;jam=0;jx=0;jz=0;haul?:Haul;aim=0;dry=0;egg=0;
   constructor(plan:Plan,small=false){
     this.plan=plan;this.small=small;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;
@@ -84,7 +84,7 @@ export class Game {
   // On foot, in the water, tumbling or under a parachute.
   foot(dt:number,input:Command){
     const h=this.hero,w=this.world,fx=Math.sin(input.view),fz=Math.cos(input.view),x0=h.x,z0=h.z;
-    let mx=fx*input.y-fz*input.x,mz=fz*input.y+fx*input.x;const m=Math.hypot(mx,mz);if(m>1){mx/=m;mz/=m}this.aim=m>.3?Math.atan2(mx,mz):input.view;
+    let mx=fx*input.y-fz*input.x,mz=fz*input.y+fx*input.x;const m=Math.hypot(mx,mz);if(m>1){mx/=m;mz/=m}this.aim=m>.3?Math.atan2(mx,mz):input.view;if(m>.3)this.stirred=true;
     // Head roughly for the first bike, or the ride that just threw you, and your feet find it. Any other ride the job offers has to be right in front of you.
     const ride=this.offer&&this.offer!==this.cool&&this.offer!==this.parted&&h.state==="foot"&&m>.3?this.vehicle(this.offer):undefined;
     if(ride){const dx=ride.x-h.x,dz=ride.z-h.z,d=Math.hypot(dx,dz)||1,k=Math.min(1,m),first=this.sure(ride.id);if(d<13&&Math.abs(ride.y-h.y)<2&&(dx*mx+dz*mz)/(d*k)>(first?d<7?-.5:.7:.94)){mx=dx/d*k;mz=dz/d*k}}

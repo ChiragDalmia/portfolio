@@ -129,9 +129,9 @@ export class Story {
     const g=this.game;g.actors=g.actors.filter(a=>!this.crew.includes(a));this.crew=[];
     for(const c of this.chasers){if(g.hero.ride===c.id){c.driver="hero";continue}c.driver="";c.goal=undefined;c.left=g.time;c.home={x:c.x,y:c.y,z:c.z,yaw:c.yaw}}this.chasers=[];this.pack.wrecks=[];this.pack.lives=2;
   }
-  // Long enough on foot, and no nearer to any wheels? Moxie always has some.
+  // Long enough on foot, and no nearer to any wheels? Moxie always has some, once you have taken a first step.
   mount(dt:number){
-    const g=this.game,h=g.hero,to=this.goal,swim=h.state==="swim";if(h.state==="ride"){this.walk=this.slow=this.brought=0;this.best=1e9;return}
+    if(!this.index&&!this.game.stirred)return;const g=this.game,h=g.hero,to=this.goal,swim=h.state==="swim";if(h.state==="ride"){this.walk=this.slow=this.brought=0;this.best=1e9;return}
     const d=to?Math.hypot(to.x-h.x,to.z-h.z):1e9;if(d<this.best-1.5){this.best=d;this.slow=0}else this.slow+=dt;
     this.walk=swim?Math.min(1.2,this.walk+dt):h.ground&&h.y<60&&h.state==="foot"?this.walk+dt:this.walk;if(g.haul||swim||this.walk<1.8||h.state!=="foot"||!h.ground)return;
     const free=(c:Vehicle)=>!c.driver&&!c.sunk&&!c.price&&specs[c.model].kind!=="boat"&&specs[c.model].kind!=="plane"&&Math.abs(c.y-h.y)<6;
