@@ -62,7 +62,7 @@ for(const refused of [false,true])test("leaving in the middle of a job and comin
   await page.locator(".p-skip").evaluate(a=>(a as HTMLElement).click());await guide(page);await expect(page.locator(".p-canvas")).toHaveCount(0);
   // Left again while it still loads, once by the skip link and once by Back.
   for(const how of ["skip","back"]){
-    expect(await page.evaluate(async how=>{const was=window.port510;document.querySelector<HTMLElement>(".p-play")!.click();while(window.port510===was)await new Promise(r=>setTimeout(r));const early=!window.port510.ready;if(how==="back")history.back();else document.querySelector<HTMLElement>(".p-skip")!.click();return early},how)).toBe(true);
+    expect(await page.evaluate(async how=>{let now=window.port510;const born=new Promise<void>(r=>Object.defineProperty(window,"port510",{configurable:true,get:()=>now,set(p){now=p;r()}}));document.querySelector<HTMLElement>(".p-play")!.click();await born;const early=!window.port510.ready;if(how==="back")history.back();else document.querySelector<HTMLElement>(".p-skip")!.click();return early},how)).toBe(true);
     await guide(page);await expect(page.locator(".p-canvas")).toHaveCount(0);
   }
   await play.click();await back();expect(await same()).toEqual([2,3,true,2]);
