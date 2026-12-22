@@ -156,7 +156,7 @@ function shower(light:Light){
     vertexShader:`
       attribute vec3 seed;
       uniform float time;uniform float snowy;uniform vec4 lamps[LAMPS];uniform vec3 lamp;
-      varying float veil;varying vec2 at;varying vec3 glow;
+      varying float veil;varying vec2 at;varying vec3 lit;
       void main(){
         at=position.xy;
         float phase=seed.y*37.+time;
@@ -171,11 +171,11 @@ function shower(light:Light){
         gl_Position=projectionMatrix*mix(streak,eye,step(.5,snowy));
         float z=length(q);
         veil=(1.-smoothstep(8.,14.,z))*smoothstep(.5,2.2,z);
-        glow=vec3(0.);
-        for(int i=0;i<LAMPS;i++){vec3 d=lamps[i].xyz-cameraPosition-q;glow+=lamp*lamps[i].w/(3.+dot(d,d)*.6);}
+        lit=vec3(0.);
+        for(int i=0;i<LAMPS;i++){vec3 d=lamps[i].xyz-cameraPosition-q;lit+=lamp*lamps[i].w/(3.+dot(d,d)*.6);}
       }`,
     fragmentShader:`
-      varying float veil;varying vec2 at;varying vec3 glow;
+      varying float veil;varying vec2 at;varying vec3 lit;
       uniform float snowy;uniform float amount;
       ${common}
       void main(){
@@ -183,7 +183,7 @@ function shower(light:Light){
         float streak=(1.-abs(at.x)*2.)*smoothstep(0.,.25,at.y)*smoothstep(1.,.5,at.y);
         float a=veil*amount*mix(streak*.62,flake*.94,step(.5,snowy));
         if(a<.004)discard;
-        gl_FragColor=emit(mix(skyTop*1.5+mist*.6+.012,skyTop*1.7+key*.35,snowy)+glow,a);
+        gl_FragColor=emit(mix(skyTop*1.5+mist*.6+.012,skyTop*1.7+key*.35,snowy)+lit,a);
       }`,
   });
   const mesh=new T.Mesh(g,m);

@@ -5,7 +5,7 @@ import { tickJob } from "./jobs.ts";
 import { areaAt,byId,fleet,type Atlas,type Place } from "./atlas.ts";
 import { Terrain } from "./terrain.ts";
 import { arrival, dt } from "./time.ts";
-import { canStand, exitPoint, move, pose, start, visible, type Body,type Command,type Ground } from "./motion.ts";
+import { canStand, exitPoint, hit, move, pose, start, visible, type Body,type Command,type Ground } from "./motion.ts";
 import { angle, clamp, distance, east, mix, smooth, south, offset, rad, wrap, type Pose,type Point,type Solid } from "./spatial.ts";
 import { award,climates,type Profile,type Weather } from "./profile.ts";
 import { onLine,ridePosition,scheduled,ticket,timetable,type Rider,type Service } from "./transit.ts";
@@ -191,6 +191,17 @@ export class Simulation {
     if(p.prefab!=="buoy")return p;
     return this.atlas.places.filter(q=>q.prefab==="pier"&&this.canSee(q)).sort((a,b)=>distance(a,p)-distance(b,p))[0];
   }
+  // Turns a new arrival until there is room behind them for the camera.
+  outlook(b:Pose){
+    const eye={...b,y:b.y+1.31},boxes=this.ground.solid(b);
+    const room=(turn:number)=>hit(eye,offset(b,b.yaw+turn,.42,-5.51),boxes,.75,.31)?.t??1;
+    let best=0,most=room(0);
+    for(const turn of [.55,-.55,1.1,-1.1,1.57,-1.57,2.3,-2.3]){
+      if(most>.85)break;
+      const t=room(turn);if(t>most+.12){best=turn;most=t}
+    }
+    return wrap(b.yaw+best);
+  }
   spawn(p:Place,first=false) {
     // Newcomers step off past the shelter, facing FleetView.
     const q=first&&p.id==="stop-quay"?offset(p,-1.326,1.5,5.7):this.place(p);
@@ -243,7 +254,7 @@ export class Simulation {
     this.arrival=undefined;this.pilot=undefined;this.doors=0;this.leaving=0;
     this.at=b;this.previous=pose(b);
     this.wheel=undefined;this.seat=undefined;this.ride=undefined;this.swimming=0;this.guided=undefined;
-    this.camera=b.yaw;this.tilt=.09;this.district();this.conditions(true);this.scan();
+    this.camera=b.yaw=this.outlook(b);this.tilt=.09;this.district();this.conditions(true);this.scan();
     if(distance(b,this.safe??b)>300)this.traffic.activated=false;
   }
   district(){

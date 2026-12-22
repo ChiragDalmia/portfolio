@@ -9,7 +9,7 @@ import type { Simulation } from "../../../city/sim";
 import type { Stream } from "./stream";
 import { kitFor } from "../../../city/catalogue";
 import { shore } from "../../../city/terrain";
-import { Cinema,look as picture } from "../cinema";
+import { Cinema,emulated,look as picture } from "../cinema";
 import { Particles } from "../particles";
 import { Effects } from "./effects";
 import { LAMPS,Shadows,type Caster } from "./daylight";
@@ -578,8 +578,24 @@ export class View {
     }
   }
   async prepare(q:Quality) {
-    this.size(q);this.draw(1,q);
-    if(this.renderer.compileAsync)await this.renderer.compileAsync(this.scene,this.camera);
+    if(emulated(this.renderer.getContext() as WebGL2RenderingContext))q.level=5;
+    this.size(q);
+    // Rehearse the first frame so every pass starts its shaders together,
+    // then wait for them. Drawn cold, each one would stall for the last.
+    const renderer=this.renderer,render=renderer.render,end=performance.now()+6000;
+    renderer.render=(scene,camera)=>{renderer.compile(scene,camera)};
+    // Stands in for the city's picture screens, which arrive a moment later.
+    const board=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:new T.Texture(),side:T.DoubleSide}));
+    this.scene.add(board);
+    try{this.draw(1,q)}finally{renderer.render=render;board.removeFromParent()}
+    const programs=(renderer.info.programs??[]) as unknown as {isReady():boolean;getUniforms():unknown}[];
+    const left=new Set(programs),rest=()=>new Promise(done=>setTimeout(done,4));
+    while(left.size&&performance.now()<end){
+      const p=[...left].find(p=>p.isReady());
+      if(p){p.getUniforms();left.delete(p)}
+      await rest();
+    }
+    this.first=true;this.shade.far.key="";this.draw(1,q);
     this.warm=true;
   }
   draw(alpha:number,q:Quality) {

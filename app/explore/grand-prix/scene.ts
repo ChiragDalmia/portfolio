@@ -1,6 +1,6 @@
 import { InstancedMesh, Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type BufferGeometry, type Material } from "three";
 import type { GameHost } from "../host";
-import { Cinema, look as picture } from "../cinema";
+import { Cinema, emulated, look as picture } from "../cinema";
 import { Particles } from "../particles";
 import { LAMPS, Shadows, daylight, lightRig } from "../_city/daylight";
 import { Mirror } from "../_city/mirror";
@@ -58,7 +58,7 @@ export function createView(canvas: HTMLCanvasElement, track: Circuit, solo: bool
   const casters = cars.map(({ body, wheels }) => [body,...wheels]);
   for (const car of cars) scene.add(car.group);
 
-  let width = 0, height = 0, level = host?.quality.level ?? 0;
+  let width = 0, height = 0, level = host?.quality.level ?? (emulated(gl) ? 5 : 0);
   function resize() {
     width = canvas.clientWidth || 1;
     height = canvas.clientHeight || 1;
@@ -233,6 +233,7 @@ export function createView(canvas: HTMLCanvasElement, track: Circuit, solo: bool
       renderer.setRenderTarget(null);
       await compiled;
     },
+    level,
     quality(next: number) { level = next; resize(); },
     dispose() {
       observer.disconnect();
