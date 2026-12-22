@@ -110,15 +110,15 @@ test("stopping beside a parked car never takes it and pushing at it always does"
 });
 test("a moving car can be taken from the kerb and from in front",()=>{
   for(const front of [false,true]){
-    const g=new Game(city),h=g.hero;let n=0,took=0;run(g,3);
-    for(let k=0;k<200&&n<12;k++){
+    let n=0,took=0;for(let day=0;day<3;day++){const g=new Game(city),h=g.hero;run(g,3+day*4);
+    for(let k=0;k<200&&n<12*(day+1);k++){
       const cars=g.cars.filter(c=>c.driver==="npc"&&specs[c.model].kind==="car"&&speed(c)>6),c=cars[k%cars.length],fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),far=front?26:11,off=front?0:-6,x=c.x+fx*far+fz*off,z=c.z+fz*far-fx*off,y=g.world.floor(x,z,c.y+1);
       if(g.world.hit(x,z,.6,y,1.7)||Math.abs(y-c.y)>.6||!g.world.road(x,z)){g.step(dt,idle);continue}
       g.cool=g.target="";Object.assign(h,{x,y,z,vx:0,vy:0,vz:0,state:"foot",ride:"",safe:0});n++;
       for(let t=0;t<6&&!h.ride;t+=dt)g.step(dt,{...idle,view:Math.atan2(c.x+c.vx*.25-h.x,c.z+c.vz*.25-h.z),y:front&&speed(c)>3&&t<4?0:1,sprint:!front});
       if(h.ride){took++;g.leave(true)}g.events.length=0;
-    }
-    assert.ok(n>8&&took>=n*(front?.6:.75),`${took} of ${n} ${front?"from in front":"from the kerb"}`);
+    }}
+    assert.ok(n>30&&took>=n*(front?.6:.75),`${took} of ${n} ${front?"from in front":"from the kerb"}`);
   }
 });
 test("standing in the road stops the traffic but never steals a car",()=>{

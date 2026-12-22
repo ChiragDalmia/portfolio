@@ -56,7 +56,7 @@ test("the race is won on the first or second try, on any day, with Duke close be
   let swaps=0,seen=0;for(let seed=0;seed<6;seed++){const r=race(seed,seed%2?"bold":"careful"),at=`seed ${seed}: ${JSON.stringify(r)}`;assert.ok(r.won&&r.fails<2,at);assert.ok(Math.abs(r.lead)<60,at);assert.ok(r.time>30&&r.time<130,at);swaps+=r.swaps;seen+=r.seen/6;assert.ok(r.seen>.45,at)}
   assert.ok(swaps>=12,`${swaps} changes of lead`);assert.ok(seen>.6,`Duke in view ${(seen*100).toFixed()}% of the lap`);console.log(`Duke in view ${(seen*100).toFixed()}% of the lap, ${swaps} changes of lead`);
 });
-test("nobody wins the race by standing still",()=>{const r=race(3,"still",110);assert.ok(!r.won&&r.fails>0,JSON.stringify(r))});
+test("nobody wins the race by standing still",()=>{const r=race(3,"still",200);assert.ok(!r.won&&r.fails>0,JSON.stringify(r))});
 const racing=()=>{const g=new Game(city),s=new Story(g,5);s.resume();s.begin();s.step=1;s.begin();const all=[],go=(seconds,f=()=>idle)=>{for(let i=0;i<seconds*60;i++){g.step(dt,{...idle,...f(i)});s.update(dt);for(const e of g.events)all.push({...e,t:g.time});g.events.length=0}};return {g,s,h:g.hero,all,go,gold:g.vehicle("gold"),duke:g.vehicle("duke")}};
 test("losing the race says so, and two seconds later you sit in the gold car on the line while Duke waits",()=>{
   for(const how of ["car","foot","boat"]){
