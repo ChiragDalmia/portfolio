@@ -233,8 +233,7 @@ export class Game {
   // One when it is right in the way of the bumper, nothing when it is alongside.
   ahead(c:Vehicle,p:Point){const s=specs[c.model],half=s.spots[s.spots.length-1],u=clamp((p.x-c.x)*Math.sin(c.yaw)+(p.z-c.z)*Math.cos(c.yaw),-half,half),dx=p.x-c.x-Math.sin(c.yaw)*u,dz=p.z-c.z-Math.cos(c.yaw)*u;return (dx*c.vx+dz*c.vz)/((Math.hypot(dx,dz)||1)*(speed(c)||1))}
   gap(c:Vehicle,p:Point){let d=Infinity;const s=specs[c.model];for(const k of s.spots)d=Math.min(d,Math.hypot(p.x-c.x-Math.sin(c.yaw)*k,p.z-c.z-Math.cos(c.yaw)*k)-s.r);return d}
-  // Push at the side of something for a moment and you are in. Walking past it, or stopping beside it, never counts.
-  // A car with somebody in it has to be nearly stopped, and nobody climbs in over the boot.
+  // Push at the side of something for a moment and you are in. Walking past it never counts.
   board(dt:number,mx:number,mz:number,m:number){
     const h=this.hero,fx=Math.sin(h.yaw),fz=Math.cos(h.yaw),want=this.offer?this.vehicle(this.offer):undefined,sure=!!want&&Math.hypot(want.x-h.x,want.z-h.z)<40;let best:Vehicle|undefined,near=9,wait=settle;
     for(const c of this.cars){
@@ -279,8 +278,7 @@ export class Game {
     Object.assign(h,{x,z,y,yaw:c.yaw,vx:c.vx*.86,vz:c.vz*.86,vy:v>7||force?4.4:1,ground:false,roll:0,air:0,peak:c.y});this.leapt=false;
     if(high>7){h.state="chute";h.vy=5;this.emit("chute",h)}else if(v>7||force){h.state="tumble";h.stun=.35;h.safe=1;this.emit("bail",h,clamp(v/50))}else{h.state="foot";this.emit("door",c,.6,c.model)}
   }
-  // The help a driver never notices.
-  // Thrown off, the ride goes tumbling on with you and ends up just ahead of where you stand up.
+  // Thrown off, the ride tumbles on with you and ends up just ahead of where you stand up.
   sure(id:string){return id===this.easy||id===this.lost&&this.time<this.thrown+8}
   toss(c:Vehicle){this.lost=c.id;this.thrown=this.time;this.haul={c,t:0,x:c.x,y:c.y,z:c.z,yaw:c.yaw,side:1,down:0};Object.assign(c,{vx:0,vy:0,vz:0,spin:0,turbo:0,stuck:0})}
   // Open ground a few steps ahead of him, on his side of every wall.
@@ -445,8 +443,7 @@ export class Game {
         // Keep a gap to whatever is in front, lean on the horn, then give up and turn round.
         const block=(x:number,z:number,r:number)=>{const dx=x-c.x,dz=z-c.z,f=dx*fx+dz*fz,l=Math.abs(dx*fz-dz*fx);if(f>0&&f<5+v*1.1&&l<r)want=Math.min(want,Math.max(0,(f-5.5)*1.1))};
         const full=want;for(const o of this.cars)if(o!==c&&Math.abs(o.x-c.x)<26&&Math.abs(o.z-c.z)<26)block(o.x,o.z,1.9);
-        // People in the road get a wide berth, and a full stop only from up close.
-        // Stand your ground in front of one and it stops for you.
+        // People in the road get a wide berth. Stand your ground in front of a car and it stops for you.
         let side=0;const mind=(x:number,z:number,firm=false)=>{const dx=x-c.x,dz=z-c.z,f=dx*fx+dz*fz,l=dx*fz-dz*fx;if(f<0||f>8+v*1.2||Math.abs(l)>2.3)return;if(firm&&Math.abs(l)<1.7){want=Math.min(want,Math.max(0,(f-4.4)*.9));if(v<4&&!c.hold)c.hold=this.time+6;return}want=Math.min(want,f<5&&Math.abs(l)<1.6?0:Math.max(4.5,f*.7));if(!side)side=l>0?-1:1};
         if(h.state!=="ride"&&Math.abs(h.y-c.y)<1.6)mind(h.x,h.z,Math.hypot(h.vx,h.vz)<9);
         if(d<75)for(const a of this.flow.folk)if(a.state!=="down"&&Math.abs(a.y-c.y)<1.5&&Math.abs(a.x-c.x)<26&&Math.abs(a.z-c.z)<26)mind(a.x,a.z);
@@ -466,8 +463,7 @@ export class Game {
       if(!back&&go>0&&v<1&&want>4){c.honk+=dt*2;if(c.honk>2){c.fuse=.8;c.honk=0}}
     }
   }
-  // Pursuers take the roads until they can see you, then fan out either side. Told to ram, they make one run at a time at
-  // anyone on foot: straight through where you stand, out the other side, round and again.
+  // Pursuers take the roads until they see you, then fan out. Told to ram, they run at you one pass at a time.
   pursue(c:Vehicle,i:number,v:number,ram=false){
     const h=this.hero,d=Math.hypot(c.x-h.x,c.z-h.z),side=(i%2?1:-1)*2.6;let to:Point={x:h.x+Math.cos(h.yaw)*side+h.vx*.25,z:h.z-Math.sin(h.yaw)*side+h.vz*.25};
     if(d>45){if(!c.way||(this.tick+i*17)%45===0)c.way=route(this.plan,c,h);to=c.way.find(p=>Math.hypot(p.x-c.x,p.z-c.z)>11)??to}else c.way=undefined;
@@ -537,7 +533,7 @@ export class Game {
       }
       if(a.id===h.ride||a.driver&&Math.abs(a.x-h.x)<76&&Math.abs(a.z-h.z)<76)for(const p of this.flow.folk){
         if(p.state==="down"||p.fixed||Math.abs(p.x-a.x)>6||Math.abs(p.z-a.z)>6||Math.abs(p.y-a.y)>1.6||this.gap(a,p)>.3)continue;
-        this.crowd.bowl(p,a.vx,a.vz);
+        this.crowd.bowl(p,a.vx,a.vz,a.id===h.ride);
       }
       if(a.driver&&a.id!==h.ride&&h.state!=="ride"&&va>6&&Math.abs(h.y-a.y)<1.4&&this.gap(a,h)<.36&&this.ahead(a,h)>.45)this.hurt(a.vx*.8,a.vz*.8,clamp(va/40,.2));
     }

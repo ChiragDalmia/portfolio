@@ -148,7 +148,7 @@ export class Crowd {
     this.witness("fight",a.x,a.z,15,2,a);
   }
   // Knocked flying by something with wheels.
-  bowl(a:Actor,vx:number,vz:number){
-    const g=this.game,v=Math.hypot(vx,vz);a.vx=vx*.75;a.vz=vz*.75;a.vy=4+v*.14;a.sore=g.time+75;this.fell(a,2.2);this.react(a,"bump");g.emit("hit",a,clamp(v/40));
+  bowl(a:Actor,vx:number,vz:number,blame:boolean){
+    const g=this.game,v=Math.hypot(vx,vz);a.vx=vx*.75;a.vz=vz*.75;a.vy=4+v*.14;if(blame)a.sore=g.time+75;this.fell(a,2.2);this.react(a,"bump");g.emit("hit",a,clamp(v/40));
   }
 }

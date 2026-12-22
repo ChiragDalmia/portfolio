@@ -32,7 +32,7 @@ test("the first job starts by itself within three seconds",()=>{
   assert.ok(t<3,`${t.toFixed(1)} s`);assert.ok(s.goal);
 });
 test("nobody parks a car on the first screen before you have taken a step",()=>{
-  const g=new Game(city),s=new Story(g),h=g.hero,x=h.x,z=h.z;for(let t=0;t<45;t+=dt){g.step(dt,idle);s.update(dt);g.events.length=0;assert.ok(!g.haul,`${g.haul?.c.id} comes after ${t.toFixed(1)} s`)}assert.ok(Math.hypot(h.x-x,h.z-z)<20,"pushed about");
+  const g=new Game(city),s=new Story(g),h=g.hero,x=h.x,z=h.z;for(let t=0;t<45;t+=dt){g.step(dt,idle);s.update(dt);g.events.length=0;assert.ok(!g.haul,`${g.haul?.c.id} comes after ${t.toFixed(1)} s`)}assert.ok(Math.hypot(h.x-x,h.z-z)<2,"pushed about");
   let t=0;for(;t<9&&!h.ride;t+=dt){const to=s.goal??h;g.step(dt,{...idle,y:1,view:Math.atan2(to.x-h.x,to.z-h.z)});s.update(dt);g.events.length=0}assert.equal(h.ride,"first");
 });
 test("holding forward from the first frame puts Zip on the bike and down the beach",()=>{

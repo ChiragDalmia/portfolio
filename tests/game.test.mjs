@@ -251,6 +251,11 @@ test("the hill road, the marina quay and the island have people about, and nobod
     for(const l of g.flow.slots.values())for(const o of l){const id=o.x+","+o.z;if(done.has(id))continue;done.add(id);const at=`a place to stand at ${o.x.toFixed()},${o.z.toFixed()}`;for(const [t,edge] of [[strip,10],[ring,0]])assert.ok(nearestAlong(t,o).d>t.way.width/2+edge,at+" on the "+t.way.id);assert.ok(o.queue||!city.ramps.some(r=>{const y=r.yaw??0,x=o.x-r.x,z=o.z-r.z,f=x*Math.sin(y)+z*Math.cos(y);return f>0&&f<70&&Math.abs(x*Math.cos(y)-z*Math.sin(y))<4}),at+" under a jump")}}
   assert.ok(driven>1,driven+" cars on the hill road");
 });
+test("whoever a passing car knocks over blames Zip only if Zip was driving",()=>{
+  for(const yours of [false,true]){const g=new Game(city),h=g.hero,a=g.actors.find(a=>a.kind==="lifeguard"&&!a.fixed),c=g.vehicle("gold");if(h.ride)g.leave(true);c.price=0;g.actors=[a];g.cars=[c];g.put(c,28,-200,0,g.world.floor(28,-200,2));Object.assign(a,{x:28,z:-195.5,y:c.y,home:{x:28,z:-195.5},vx:0,vz:0,walk:0,state:"stroll",sore:0});Object.assign(h,{x:22,z:-190,y:c.y,vx:0,vz:0,state:"foot"});if(yours)g.enter(c);else Object.assign(c,{driver:"npc",goal:{x:28,z:0,v:16}});c.vz=16;
+    let down=false,fought=false;for(let t=0;t<7;t+=dt){g.step(dt,idle);g.events.length=0;down||=a.state==="down";if(down&&t>1.5&&h.ride){g.leave(true);Object.assign(h,{x:a.x+3,z:a.z,y:a.y})}fought||=a.state==="fight"}
+    assert.ok(down,"never hit");assert.equal(fought,yours,yours?"does not mind being run over":"attacks a bystander")}
+});
 test("nothing shakes in a corner, however narrow",()=>{
   const rng=random(99),bare=new World({...city,blocks:[]}),nooks=[],blocks=[];
   while(nooks.length<200){const x=-470+rng()*760,z=-590+rng()*1150,y=bare.floor(x,z,30);if(y<.6||shore(x,z)<30||nooks.some(n=>Math.hypot(n.x-x,n.z-z)<42)||[...Array(24)].some((_,i)=>Math.abs(bare.floor(x+Math.sin(i*.785)*[7,15,22][i%3],z+Math.cos(i*.785)*[7,15,22][i%3],30)-y)>(nooks.length%4?.3:2.2)))continue;
