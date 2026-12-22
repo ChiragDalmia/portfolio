@@ -40,9 +40,9 @@ test("old settings land on the nearest new one and progress starts over",()=>{
   assert.deepEqual(verify(third()),fresh({sound:0}));
   assert.deepEqual(verify(second({audio:true})),fresh());
   const old=verify(first());
-  assert.deepEqual(old,fresh({sound:3,motion:0,graphics:3,text:2}));
+  assert.deepEqual(old,fresh({sound:3,motion:0,chosen:true,graphics:3,text:2}));
   const own=verify(third({audio:true,volume:.1,music:0,captions:false,steady:true,cap:true,text:.85,deadzone:.4,leftHand:true,highContrast:true,keys:{...usual.keys,act:"KeyF",phone:"KeyE",run:"ControlLeft"}}));
-  assert.deepEqual(own.settings,{sound:1,music:0,captions:0,motion:0,graphics:1,text:0,keys:{...keys,act:"KeyF",run:"ControlLeft"},deadzone:.4,leftHand:true,contrast:true,look:1,invert:false});
+  assert.deepEqual(own.settings,{sound:1,music:0,captions:0,motion:0,chosen:true,graphics:1,text:0,keys:{...keys,act:"KeyF",run:"ControlLeft"},deadzone:.4,leftHand:true,contrast:true,look:1,invert:false});
   assert.equal(own.mission,0);
 });
 test("any odd save reads as something playable",()=>{

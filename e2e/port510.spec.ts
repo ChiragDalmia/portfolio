@@ -92,7 +92,10 @@ test("a gamepad walks, hits and reads the map",async({page,city},info)=>{
 });
 test("quiet motion follows the system, and the list needs no script or graphics",async({browser,baseURL},info)=>{
   test.skip(info.project.name!=="chromium");
-  const calm=await browser.newContext({baseURL,reducedMotion:"reduce"}),page=await calm.newPage();await enter(page);expect((await peek(page)).settings.motion).toBe(0);await calm.close();
+  const calm=await browser.newContext({baseURL,reducedMotion:"reduce"}),page=await calm.newPage();await enter(page);expect((await peek(page)).settings.motion).toBe(0);
+  // A save follows the system too, until the stamp on the map says otherwise.
+  await page.emulateMedia({reducedMotion:"no-preference"});await enter(page);expect((await peek(page)).settings.motion).toBe(1);
+  await page.evaluate(()=>window.port510.stamp("motion",window.port510.settings));await enter(page);expect((await peek(page)).settings.motion).toBe(0);await calm.close();
   const plain=await browser.newContext({baseURL,javaScriptEnabled:false}),list=await plain.newPage();await list.goto("/explore");await expect(list.locator(".p-huts article")).toHaveCount(16);await expect(list.locator(".p-huts article h3").first()).toBeVisible();await plain.close();
   const blind=await browser.newContext({baseURL,...devices["Desktop Chrome"]}),p=await blind.newPage();
   await p.addInitScript(()=>{const real=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(this:HTMLCanvasElement,kind:string,...rest:unknown[]){return kind.startsWith("webgl")?null:Reflect.apply(real,this,[kind,...rest])} as never});

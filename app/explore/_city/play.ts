@@ -57,7 +57,8 @@ export class Play {
     const parts=Promise.all([models(),import("./scene")]),opened=this.store.open(),laid=nap?undefined:plan(this.props.works);
     if(laid&&!await Promise.race([parts,new Promise(r=>setTimeout(r,20))]))this.chunks=shape(laid);
     const [fleet,view]=await parts,saved=await opened;await document.fonts?.ready;if(this.gone)return;
-    this.fleet=fleet;this.save=(this.store.state==="visit"?nap?.save:undefined)??saved??nap?.save??fresh({motion:matchMedia("(prefers-reduced-motion: reduce)").matches?0:1,contrast:matchMedia("(prefers-contrast: more)").matches});
+    this.fleet=fleet;this.save=(this.store.state==="visit"?nap?.save:undefined)??saved??nap?.save??fresh({contrast:matchMedia("(prefers-contrast: more)").matches});
+    if(!this.settings.chosen)this.settings.motion=matchMedia("(prefers-reduced-motion: reduce)").matches?0:1;
     const s=this.save,rest=nap&&nap.save.cash===s.cash&&nap.save.done===s.done&&nap.save.mission===s.mission?nap:undefined;
     const p=rest?.game.plan??laid??plan(this.props.works),g=this.game=rest?.game??new Game(p,this.small);g.events.length=0;
     if(rest){Object.assign(this,{story:rest.story,games:rest.games,chunks:rest.chunks,tips:rest.tips,roamed:rest.roamed})}
@@ -127,7 +128,7 @@ export class Play {
   };
   stamp(k:Exclude<Stamp,"exit">,s:Settings){
     const next=(n:number,of:number)=>(n+1)%of;
-    if(k==="sound")s.sound=([1,2,3,0] as const)[s.sound];else if(k==="music")s.music=([1,2,3,0] as const)[s.music];else if(k==="captions")s.captions=next(s.captions,2) as 0|1;else if(k==="motion")s.motion=next(s.motion,2) as 0|1;
+    if(k==="sound")s.sound=([1,2,3,0] as const)[s.sound];else if(k==="music")s.music=([1,2,3,0] as const)[s.music];else if(k==="captions")s.captions=next(s.captions,2) as 0|1;else if(k==="motion"){s.motion=next(s.motion,2) as 0|1;s.chosen=true}
     else if(k==="look")s.look=paces[pace(s.look)%3];else if(k==="invert")s.invert=!s.invert;
     else if(k==="text")s.text=next(s.text,3) as 0|1|2;else{s.graphics=next(s.graphics,4) as 0|1|2|3;this.quality.limit(s.graphics===1?30:60);this.quality.level=this.rank(s.graphics);this.size()}
     if((k==="sound"||k==="music")&&!this.sound)this.wake();this.tune();this.keep(true);

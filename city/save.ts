@@ -3,7 +3,7 @@ import { easternmost,north,southern,west } from "./land.ts";
 import { clamp } from "./spatial.ts";
 
 export type Settings={
-  sound:0|1|2|3;music:0|1|2|3;captions:0|1;motion:0|1;graphics:0|1|2|3;text:0|1|2;
+  sound:0|1|2|3;music:0|1|2|3;captions:0|1;motion:0|1;chosen:boolean;graphics:0|1|2|3;text:0|1|2;
   keys:Record<string,string>;deadzone:number;leftHand:boolean;contrast:boolean;look:number;invert:boolean;
 };
 export type Save={
@@ -20,7 +20,7 @@ const flag=(v:unknown,other:boolean)=>typeof v==="boolean"?v:other;
 
 export function fresh(settings:Partial<Settings>={}):Save {
   return {version,mission:0,done:false,cash:0,parcels:[],best:{},settings:{
-    sound:2,music:2,captions:1,motion:1,graphics:0,text:1,keys:{...keys},deadzone:.16,leftHand:false,contrast:false,look:1,invert:false,...settings,
+    sound:2,music:2,captions:1,motion:1,chosen:false,graphics:0,text:1,keys:{...keys},deadzone:.16,leftHand:false,contrast:false,look:1,invert:false,...settings,
   }};
 }
 // Two actions on one key would leave one of them out of reach.
@@ -31,7 +31,7 @@ function bindings(v:unknown){
 function settle(v:unknown){
   const s=loose(v),d=fresh().settings;
   return {
-    sound:whole(s.sound,3,d.sound),music:whole(s.music,3,d.music),captions:whole(s.captions,1,d.captions),motion:whole(s.motion,1,d.motion),
+    sound:whole(s.sound,3,d.sound),music:whole(s.music,3,d.music),captions:whole(s.captions,1,d.captions),motion:whole(s.motion,1,d.motion),chosen:flag(s.chosen,s.motion===0),
     graphics:whole(s.graphics,3,d.graphics),text:whole(s.text,2,d.text),keys:bindings(s.keys),deadzone:number(s.deadzone,.05,.6,d.deadzone),
     leftHand:flag(s.leftHand,d.leftHand),contrast:flag(s.contrast,d.contrast),look:number(s.look,.3,3,d.look),invert:flag(s.invert,d.invert),
   } as Settings;
