@@ -1,19 +1,23 @@
 import { devices,type Page } from "@playwright/test";
+import type { Play } from "../app/explore/_city/play";
 import { expect,test } from "./driver";
+declare global {interface Window {port510:Play;pad:{axes:number[];buttons:{pressed:boolean;value:number}[]}}}
 
-type Peek={hero:{x:number;y:number;z:number;state:string;ride:string};mission:number;step:number;cash:number;map:boolean;pin?:{x:number;z:number};settings:Record<string,number>;yaw:number;swing:number};
+const enter=async(page:Page,path="/explore?qa")=>{await page.goto(path);await page.waitForFunction(()=>window.port510?.ready,null,{timeout:45000})};
 // The world is stepped by hand, so a slow graphics card cannot change the result.
-const enter=async(page:Page,path="/explore?qa")=>{await page.goto(path);await page.waitForFunction(()=>(window as never as {port510?:{ready:boolean}}).port510?.ready,null,{timeout:45000})};
-const run=(page:Page,seconds:number)=>page.evaluate(n=>{const p=(window as never as {port510:{step:()=>void}}).port510;for(let i=0;i<n;i++)p.step()},Math.round(seconds*60));
-const peek=(page:Page)=>page.evaluate(()=>{const p=(window as never as {port510:Record<string,never>}).port510 as never as {game:{hero:Peek["hero"]&{swing:number};cash:number};story:{index:number;step:number};scene:{chart:{open:boolean;pin?:{x:number;z:number}};lens:{yaw:number}};settings:Record<string,number>},{x,y,z,state,ride,swing}=p.game.hero;
-  return {hero:{x,y,z,state,ride},swing,mission:p.story.index,step:p.story.step,cash:p.game.cash,map:p.scene.chart.open,pin:p.scene.chart.pin,settings:{...p.settings},yaw:p.scene.lens.yaw} as Peek});
-const put=(page:Page,x:number,z:number,yaw=0)=>page.evaluate(([x,z,yaw])=>{const p=(window as never as {port510:{game:{hero:Record<string,number>;world:{floor:(x:number,z:number,y:number)=>number}}}}).port510,h=p.game.hero;Object.assign(h,{x,z,yaw,vx:0,vz:0,y:p.game.world.floor(x,z,9)})},[x,z,yaw]);
-const hut=(page:Page,i:number)=>page.evaluate(i=>(window as never as {port510:{game:{plan:{works:{id:string;x:number;z:number}[]}}}}).port510.game.plan.works[i],i);
-const stamp=async(page:Page,name:string)=>{
-  const at=await page.evaluate(name=>{const c=(window as never as {port510:{scene:{chart:{stampBox:(i:number)=>{x:number;y:number};box:{x:number;y:number;z:number;w:number}}}}}).port510.scene.chart,i=["sound","music","captions","motion","graphics","text","exit"].indexOf(name),s=c.stampBox(i),b=c.box;
-    return {x:(b.x+s.x/1536*b.z+1)/2*innerWidth,y:(1-(b.y-s.y/1280*b.w))/2*innerHeight}},name);
-  await page.mouse.click(at.x,at.y);
-};
+const run=(page:Page,seconds:number)=>page.evaluate(n=>{for(let i=0;i<n;i++)window.port510.step()},Math.round(seconds*60));
+const peek=(page:Page)=>page.evaluate(()=>{const p=window.port510,{x,y,z,state,swing}=p.game.hero,c=p.scene.chart;return {x,y,z,state,swing,mission:p.story.index,count:p.story.count,cash:p.game.cash,map:c.open,pin:c.pin&&{x:c.pin.x,z:c.pin.z},settings:{...p.settings},yaw:p.scene.lens.yaw}});
+const put=(page:Page,x:number,z:number,yaw=0)=>page.evaluate(([x,z,yaw])=>{const g=window.port510.game;Object.assign(g.hero,{x,z,yaw,vx:0,vz:0,y:g.world.floor(x,z,9)})},[x,z,yaw]);
+const hut=(page:Page,i:number)=>page.evaluate(i=>{const {id,x,z}=window.port510.game.plan.works[i];return {id,x,z}},i);
+const moved=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(b.x-a.x,b.z-a.z);
+const stamp=(page:Page,name:string)=>page.evaluate(name=>{
+  const {s,box:b}=window.port510.scene.chart,q=s.box(["sound","music","captions","motion","graphics","text","exit"].indexOf(name));
+  return [(b.x+q.x/s.W*b.z+1)/2*innerWidth,(1-(b.y-q.y/s.H*b.w))/2*innerHeight,q.r*b.z/s.W*innerWidth/2] as const;
+},name);
+const touch=(page:Page,type:"down"|"move"|"up",id:number,x:number,y:number)=>page.evaluate(([type,id,x,y])=>{(type==="down"?document.querySelector("canvas")!:window).dispatchEvent(new PointerEvent("pointer"+type,{pointerId:id as number,pointerType:"touch",clientX:x as number,clientY:y as number,bubbles:true,cancelable:true}))},[type,id,x,y] as const);
+const tap=async(page:Page,x:number,y:number)=>{await touch(page,"down",9,x,y);await touch(page,"up",9,x,y)};
+const where=(page:Page,y:number,id?:string)=>page.evaluate(([y,id])=>{const p=window.port510,a=id?p.game.actor(id as string)!:p.game.hero,[u,v]=p.scene.where(a.x,a.y+(y as number),a.z);return [(u+1)/2*innerWidth,(1-v)/2*innerHeight] as const},[y,id] as const);
+const thumbs=(name:string)=>name==="touch"||name==="webkit";
 
 test("loading ends in play, and holding one key is enough to steal the show",async({page,city})=>{
   void city;await enter(page);
@@ -21,46 +25,59 @@ test("loading ends in play, and holding one key is enough to steal the show",asy
   await expect(page.locator("canvas.p-canvas")).toBeFocused();
   expect(await page.locator("dialog,[role=dialog],.p-stage button").count()).toBe(0);
   await page.keyboard.down("KeyW");let on=0;
-  for(;on<8;on+=.25){await run(page,.25);if((await peek(page)).hero.state==="ride")break}
+  for(;on<8;on+=.25){await run(page,.25);if((await peek(page)).state==="ride")break}
   await page.keyboard.up("KeyW");expect(on).toBeLessThan(4);
   await expect(page.locator("#p-live")).not.toBeEmpty();
 });
 test("the map rises with one key, one click sets the way and stamps change settings",async({page,city},info)=>{
-  test.skip(info.project.name==="touch"||info.project.name==="webkit");void city;await enter(page);
-  const before=await peek(page);await page.keyboard.press("KeyM");await expect.poll(async()=>(await peek(page)).map).toBe(true);await page.waitForTimeout(700);
-  await stamp(page,"motion");await expect.poll(async()=>(await peek(page)).settings.motion).toBe(1-before.settings.motion);
+  test.skip(thumbs(info.project.name));void city;await enter(page);
+  const before=await peek(page),click=async(name:string)=>{const [x,y]=await stamp(page,name);await page.mouse.click(x,y)};
+  await page.keyboard.press("KeyM");await expect.poll(async()=>(await peek(page)).map).toBe(true);await page.waitForTimeout(700);
+  await click("motion");await expect.poll(async()=>(await peek(page)).settings.motion).toBe(1-before.settings.motion);
   const {width,height}=page.viewportSize()!;await page.mouse.click(width*.42,height*.6);
   await expect.poll(async()=>(await peek(page)).pin).toBeTruthy();await expect.poll(async()=>(await peek(page)).map).toBe(false);
-  await page.keyboard.press("KeyM");await page.waitForTimeout(700);await stamp(page,"exit");
+  const {x,z}=(await peek(page)).pin!;await put(page,x,z);await run(page,.1);expect((await peek(page)).pin).toBeUndefined();
+  await page.keyboard.press("KeyM");await page.waitForTimeout(700);await click("exit");
   await expect(page).toHaveURL(/#directory$/);await expect(page.locator(".p-guide")).toBeVisible();await expect(page.locator("canvas.p-canvas")).toHaveCount(0);
-  await page.goBack();await page.waitForFunction(()=>(window as never as {port510?:{ready:boolean;gone:boolean}}).port510?.ready&&!(window as never as {port510:{gone:boolean}}).port510.gone);
+  await page.goBack();await page.waitForFunction(()=>window.port510?.ready&&!window.port510.gone);
   expect((await peek(page)).settings.motion).toBe(1-before.settings.motion);
 });
-test("a hut opens its project, and coming back lands at its door",async({page,city})=>{
-  void city;await enter(page);const w=await hut(page,2);await put(page,w.x+9,w.z);await run(page,.2);await put(page,w.x+.5,w.z);await run(page,1.4);
+test("a hut opens to someone facing it, and coming back carries on at its door",async({page,city})=>{
+  void city;await enter(page);const w=await hut(page,2);
+  await page.evaluate(()=>{const p=window.port510;p.story.index=2;p.story.resume();p.story.begin();p.story.count=3});
+  await put(page,w.x+9,w.z);await run(page,.2);await put(page,w.x+.5,w.z,0);await run(page,1.4);expect(await page.evaluate(()=>window.port510.leaving)).toBe(false);
+  await put(page,w.x+.5,w.z,-Math.PI/2);await run(page,1.4);
   await expect(page).toHaveURL(new RegExp("#"+w.id+"$"));await expect(page.locator("#"+w.id)).toBeInViewport();
-  await page.goto("about:blank");await enter(page,"/explore?qa#place/"+w.id);
-  const h=(await peek(page)).hero;expect(Math.hypot(h.x-w.x,h.z-w.z)).toBeLessThan(9);
+  await page.locator(".p-play").click();await page.waitForFunction(()=>window.port510?.ready&&!window.port510.gone);
+  const back=await peek(page);expect(back.count).toBe(3);expect(moved(back,w)).toBeLessThan(9);
+  await page.goto("about:blank");await enter(page,"/explore?qa#place/"+w.id);expect(moved(await peek(page),w)).toBeLessThan(9);
 });
 test("progress and settings survive a reload",async({page,city})=>{
   void city;await enter(page);
-  await page.evaluate(async()=>{const p=(window as never as {port510:{story:{index:number;resume:()=>void};game:{cash:number};settings:{text:number};keep:(now:boolean)=>void}}).port510;p.story.index=3;p.story.resume();p.game.cash=1234;p.settings.text=2;p.keep(true);await new Promise(done=>setTimeout(done,900))});
+  await page.evaluate(async()=>{const p=window.port510;p.story.index=3;p.story.resume();p.game.cash=1234;p.settings.text=2;p.keep(true);await p.store.chain});
   await enter(page);const now=await peek(page);expect(now.mission).toBe(3);expect(now.cash).toBeGreaterThanOrEqual(1234);expect(now.settings.text).toBe(2);
 });
 test("two thumbs are enough",async({page,city},info)=>{
-  test.skip(info.project.name!=="touch"&&info.project.name!=="webkit");void city;await enter(page);
-  const {width:w,height:h}=page.viewportSize()!,fire=(type:string,id:number,x:number,y:number)=>page.evaluate(([type,id,x,y])=>{(type==="pointerdown"?document.querySelector("canvas")!:window).dispatchEvent(new PointerEvent(type as string,{pointerId:id as number,pointerType:"touch",clientX:x as number,clientY:y as number,bubbles:true,cancelable:true}))},[type,id,x,y] as const);
-  const a=await peek(page);await fire("pointerdown",1,w*.2,h*.75);await fire("pointermove",1,w*.2,h*.75-90);await run(page,.8);const b=await peek(page);
-  expect(Math.hypot(b.hero.x-a.hero.x,b.hero.z-a.hero.z)).toBeGreaterThan(4);await fire("pointerup",1,w*.2,h*.75-90);
-  await fire("pointerdown",2,w*.8,h*.5);await page.waitForTimeout(240);for(let i=1;i<8;i++)await fire("pointermove",2,w*.8-i*14,h*.5);await fire("pointerup",2,w*.5,h*.5);
+  test.skip(!thumbs(info.project.name));void city;await enter(page);
+  const {width:w,height:h}=page.viewportSize()!,a=await peek(page);
+  await touch(page,"down",1,w*.2,h*.75);await touch(page,"move",1,w*.2,h*.75-90);await run(page,.8);const b=await peek(page);expect(moved(a,b)).toBeGreaterThan(4);
+  await touch(page,"up",1,w*.2,h*.75-90);
+  await touch(page,"down",2,w*.8,h*.5);await page.waitForTimeout(240);for(let i=1;i<8;i++)await touch(page,"move",2,w*.8-i*14,h*.5);await touch(page,"up",2,w*.5,h*.5);
   expect(Math.abs((await peek(page)).yaw-b.yaw)).toBeGreaterThan(.2);
+});
+test("a tap hits whoever it lands on, and a tap on the bag raises a map big enough for thumbs",async({page,city},info)=>{
+  test.skip(!thumbs(info.project.name));void city;await enter(page);
+  const mate=await page.evaluate(()=>{const p=window.port510,g=p.game,h=g.hero,y=g.world.floor(90,-300,9);p.roamed=9;Object.assign(h,{x:90,y,z:-300,yaw:Math.PI,vx:0,vz:0,state:"foot"});const a=g.actors.find(a=>a.state==="stroll"&&!a.fixed)!;Object.assign(a,{x:90,y,z:-301.4,vx:0,vz:0});p.scene.lens.yaw=Math.PI;p.scene.lens.snap(g);return a.id});
+  await page.waitForTimeout(200);await tap(page,...await where(page,1.1,mate));await run(page,.05);expect((await peek(page)).map).toBe(false);expect((await peek(page)).swing).toBeGreaterThan(0);
+  await put(page,140,-120,Math.PI);await page.evaluate(()=>{const p=window.port510;p.scene.lens.yaw=Math.PI;p.scene.lens.snap(p.game)});await page.waitForTimeout(400);
+  await tap(page,...await where(page,1.15));await expect.poll(async()=>(await peek(page)).map).toBe(true);await page.waitForTimeout(700);
+  const [x,y,wide]=await stamp(page,"text"),text=(await peek(page)).settings.text;expect(wide).toBeGreaterThan(44);await tap(page,x,y);await expect.poll(async()=>(await peek(page)).settings.text).not.toBe(text);
 });
 test("a gamepad walks, hits and reads the map",async({page,city},info)=>{
   test.skip(info.project.name!=="chromium");void city;
   await page.addInitScript(()=>{const pad={index:0,connected:true,mapping:"standard",axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};Object.assign(window,{pad});navigator.getGamepads=()=>[pad] as never});
-  await enter(page);const a=await peek(page),set=(i:number,on:boolean)=>page.evaluate(([i,on])=>{(window as never as {pad:{buttons:object[]}}).pad.buttons[i as number]={pressed:on,value:+on}},[i,on] as const);
-  await page.evaluate(()=>{(window as never as {pad:{axes:number[]}}).pad.axes[1]=-1});await page.waitForTimeout(600);await run(page,.8);const b=await peek(page);
-  expect(Math.hypot(b.hero.x-a.hero.x,b.hero.z-a.hero.z)).toBeGreaterThan(3);
+  await enter(page);const a=await peek(page),set=(i:number,on:boolean)=>page.evaluate(([i,on])=>{window.pad.buttons[i as number]={pressed:!!on,value:+on}},[i,on] as const);
+  await page.evaluate(()=>{window.pad.axes[1]=-1});await page.waitForTimeout(600);await run(page,.8);expect(moved(a,await peek(page))).toBeGreaterThan(3);
   await set(3,true);await expect.poll(async()=>(await peek(page)).map).toBe(true);await set(3,false);await page.waitForTimeout(400);await set(0,true);await expect.poll(async()=>(await peek(page)).pin).toBeTruthy();
 });
 test("quiet motion follows the system, and the list needs no script or graphics",async({browser,baseURL},info)=>{

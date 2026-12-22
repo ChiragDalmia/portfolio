@@ -5,7 +5,10 @@ import {works} from "../city/guide";
 import type {Play} from "../app/explore/_city/play";
 declare global {interface Window {port510:Play}}
 
-const enter=async(page:Page,path="/explore?qa")=>{await page.goto("about:blank");await page.goto(path);await page.waitForFunction(()=>window.port510?.ready,null,{timeout:60000})};
+const ready=(page:Page)=>page.waitForFunction(()=>window.port510?.ready,null,{timeout:60000});
+const enter=async(page:Page,path="/explore?qa")=>{await page.goto("about:blank");await page.goto(path);await ready(page)};
+const purse=(page:Page)=>page.evaluate(()=>[window.port510.game.cash,window.port510.store.stuck]);
+const earn=(page:Page,cash:number,now=true)=>page.evaluate(async([cash,now])=>{const p=window.port510;p.game.cash=cash as number;if(now){p.keep(true);await p.store.chain}},[cash,now]);
 const guide=(page:Page)=>expect(page.locator(".p-guide h1")).toBeInViewport();
 
 test("the guide lists every project without loading the game",async({page})=>{
@@ -37,13 +40,18 @@ test("arriving plays, Back leaves and an exit opens the guide",async({page})=>{
   await page.evaluate(id=>window.port510.leave(id),works[1].id);
   await expect(page).toHaveURL(new RegExp("#"+works[1].id+"$"));await expect(page.locator("#"+works[1].id)).toBeInViewport();
 });
-test("a second tab plays without touching the save",async({page,context})=>{
-  test.setTimeout(150000);await enter(page);
-  await page.evaluate(()=>{const p=window.port510;p.game.cash=420;p.keep(true)});
-  const other=await context.newPage();await enter(other);
-  expect(await other.evaluate(()=>[window.port510.game.cash,window.port510.store.state])).toEqual([420,"locked"]);
-  await other.evaluate(()=>{const p=window.port510;p.game.cash=9;p.keep(true)});await other.close();await enter(page);
-  await expect.poll(()=>page.evaluate(()=>[window.port510.game.cash,window.port510.store.state])).toEqual([420,"saved"]);
+test("the newest tab keeps the game, and an older one catches up when it is looked at",async({page,context})=>{
+  test.setTimeout(150000);await enter(page);await earn(page,420);
+  const other=await context.newPage();await enter(other);expect(await purse(other)).toEqual([420,false]);await earn(other,500);
+  await earn(page,9);expect(await purse(page)).toEqual([9,true]);
+  const again=page.waitForEvent("load");await page.evaluate(()=>dispatchEvent(new Event("focus")));await again;await ready(page);
+  expect(await purse(page)).toEqual([500,false]);
+});
+test("the last moments before leaving are kept",async({page,context})=>{
+  test.setTimeout(150000);await enter(page);await earn(page,70,false);await page.reload();await ready(page);expect((await purse(page))[0]).toBe(70);
+  await earn(page,80,false);await page.goto("/");await page.goto("/explore?qa");await ready(page);expect((await purse(page))[0]).toBe(80);
+  await page.goto("/");const other=await context.newPage();await enter(other);await earn(other,90,false);await Promise.all([other.waitForEvent("close"),other.close({runBeforeUnload:true})]);
+  await enter(page);expect((await purse(page))[0]).toBe(90);
 });
 test("a dropped download offers another try",async({page})=>{
   await page.route("**/port510/packs/*",route=>route.abort());

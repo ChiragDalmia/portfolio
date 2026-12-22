@@ -62,8 +62,8 @@ export class Play {
       settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},fresh:()=>this.roamed<.6,slow:()=>{const c=this.game.riding;return !!c&&speed(c)<6},near:this.near,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
       look:(x,y)=>this.scene.lens.look(x,y),map:this.map,aim:(x,y)=>this.aim(()=>this.scene.chart.aim(x,y)),nudge:(x,y)=>this.aim(()=>this.scene.chart.nudge(x,y)),turn:n=>this.aim(()=>this.scene.chart.turn(n)),off:()=>this.scene.chart.away,press:this.press,wake:this.wake,self:this.self,
     });
-    this.sketch();const o={signal:this.off.signal};
-    addEventListener("resize",this.size,o);addEventListener("pagehide",()=>this.keep(true),o);document.addEventListener("visibilitychange",()=>{this.sound?.pause(document.hidden);this.clock.clear();this.last=0;if(document.hidden)this.keep(true);if(this.lost)this.patience()},o);
+    this.sketch();const o={signal:this.off.signal};this.back();
+    addEventListener("resize",this.size,o);addEventListener("pagehide",()=>this.keep(true),o);addEventListener("pageshow",this.back,o);addEventListener("focus",this.back,o);document.addEventListener("visibilitychange",()=>{this.sound?.pause(document.hidden);this.clock.clear();this.last=0;if(document.hidden)this.keep(true);else this.back();if(this.lost)this.patience()},o);
     this.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();this.lost=true;this.patience()},o);this.canvas.addEventListener("webglcontextrestored",()=>{
       clearTimeout(this.drop);const look=keepsake(this.scene);this.scene.dispose();this.build(view.Scene);const c=this.scene;wear(c,look);this.sketch();
       void c.warm(g,this.story,this.games,this.goal).then(()=>{if(c===this.scene){this.lost=false;this.last=0;this.clock.clear()}});
@@ -131,6 +131,7 @@ export class Play {
     if(c&&this.rode>2.6)say("boost","Hold "+name("run")+"! Floor it!","Squeeze that bumper! Floor it!","Push further! Floor it!");
     if(c&&this.rode>5&&this.rest>2.4&&this.story.index!==5)say("off",name("act")+" and I'm out!","B and I'm out!","One tap and I'm out!");
     if(this.swum>2.5)say("leap",name("hop")+" and I'll leap!","A and I'll leap!","Flick up and I'll leap!");
+    if(this.store.stuck&&this.roamed>12)say("stuck","This tab won't save!","This tab won't save!","This tab won't save!");
     if(!this.story.mission||this.story.index>0)if(this.roamed>40&&(!c||speed(c)<4))say("map","Map's in my bag. "+name("map")+".","Map's in my bag. Press Y.","Map's in my bag. Tap it.");
   }
   // Linger in a doorway, facing in, and the project behind it opens.
@@ -155,6 +156,8 @@ export class Play {
     if((this.saved-=t)<=0){this.saved=6;this.keep()}
     this.gaps.push(gap);if(this.gaps.length>600)this.gaps.shift();
   };
+  // The game went on in another tab, so this one catches up.
+  back=()=>void this.store.back().then(stale=>{if(stale&&!this.gone)location.reload()});
   keep(now=false){
     if(!this.ready)return;const g=this.game,s=this.save,h=g.hero,foot=h.state==="foot"&&h.ground;s.mission=Math.min(5,this.story.index);s.done=this.story.done;s.cash=g.cash;s.parcels=[...g.parcels];s.best=this.games.best;if(foot)s.at={x:h.x,z:h.z,yaw:h.yaw};
     void this.store.save(s,now);
