@@ -44,7 +44,7 @@ export class Controls {
   up=(e:KeyboardEvent)=>{const name=this.name(e.code,e.key);if(name){this.down.delete(name);this.down.delete("point:"+name)}};
   lock=()=>{if(!this.locked&&this.asked&&this.host.live()&&document.hasFocus()&&!this.host.reading())this.host.map(true);this.asked=this.locked};
   at(e:PointerEvent){const b=this.el.getBoundingClientRect();return [(e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2] as const}
-  // One thumb walks and any other looks. Until you have found your feet, the first may land anywhere.
+  // One thumb walks and any other looks. The first to walk may land on either side, and keeps that side.
   hold(e:PointerEvent){
     const b=this.el.getBoundingClientRect(),walking=[...this.fingers.values()].some(f=>f.side==="move"),side=!walking&&(this.host.fresh()||e.clientX-b.left<b.width*.46!==this.host.settings().leftHand)?"move":"look";
     this.fingers.set(e.pointerId,{side,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,at:performance.now(),far:0,id:e.pointerId});
@@ -73,7 +73,7 @@ export class Controls {
         f.x=e.clientX;f.y=e.clientY;if(f.far>9)this.host.look(-dx*.0062*s.look,dy*.0042*s.look*flip);return;
       }
       // The stick floats under the thumb and follows it past the rim.
-      const r=52,x=e.clientX-f.x0,y=e.clientY-f.y0,d=Math.hypot(x,y);this.stick={x:clamp(x/r,-1,1),y:clamp(-y/r,-1,1),run:d>r*1.35};if(d>r*1.8){f.x0+=x*(1-r*1.8/d);f.y0+=y*(1-r*1.8/d)}return;
+      const r=52,x=e.clientX-f.x0,y=e.clientY-f.y0,d=Math.hypot(x,y);if(d>24&&this.host.fresh())s.leftHand=f.x0>innerWidth/2;this.stick={x:clamp(x/r,-1,1),y:clamp(-y/r,-1,1),run:d>r*1.35};if(d>r*1.8){f.x0+=x*(1-r*1.8/d);f.y0+=y*(1-r*1.8/d)}return;
     }
     if(!this.host.live())return;
     if(this.locked){if(Math.abs(e.movementX)+Math.abs(e.movementY)>400)return;if(this.host.reading())this.host.nudge(e.movementX*1.5,e.movementY*1.5);else this.host.look(-e.movementX*.0023*s.look,e.movementY*.0019*s.look*flip)}

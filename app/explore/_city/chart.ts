@@ -6,9 +6,9 @@ import { clamp,type Point } from "../../../city/spatial";
 import { font,sheet } from "./lettering";
 import type { Light } from "./rig";
 
-export type Stamp="sound"|"music"|"captions"|"motion"|"graphics"|"text"|"exit";
+export type Stamp="sound"|"music"|"captions"|"motion"|"graphics"|"text"|"look"|"invert"|"exit";
 export type Stamps=Record<Exclude<Stamp,"exit">,number>;
-const order:Stamp[]=["sound","music","captions","motion","graphics","text","exit"];
+const order:Stamp[]=["sound","music","captions","motion","graphics","text","look","invert","exit"],exit=order.length-1;
 const edge=56,span={x:1188,z:1168},paper="#f6e7c4",ink="#24304a",sea="#7fcfd0";
 const k=Math.min(span.x/(easternmost-west),span.z/(southern-north)),left=edge+(span.x-(easternmost-west)*k)/2,top=edge+(span.z-(southern-north)*k)/2;
 export const onto=(p:Point)=>[left+(p.x-west)*k,top+(p.z-north)*k] as const;
@@ -16,9 +16,9 @@ const places:[string,string,number][]=[["PELICAN PIER","wheel",0],["SUGAR HILL",
 // The same map on three sheets: stamps down the side, under it on an upright phone, or in two columns on one held sideways.
 type Sheet={W:number;H:number;u:number;title:[number,number];box:(i:number)=>{x:number;y:number;r:number}};
 const sheets:Record<"desk"|"tall"|"wide",Sheet>={
-  desk:{W:1536,H:1280,u:1,title:[1410,104],box:i=>({x:1410,y:214+i*146,r:54})},
-  tall:{W:1300,H:1850,u:1.72,title:[796,1684],box:i=>({x:204+(i<4?i:i<6?i-4:3)*297,y:i<4?1372:1684,r:102})},
-  wide:{W:1950,H:1280,u:1.8,title:[1596,112],box:i=>({x:i%2&&i<6||i===6?1770:1422,y:i<6?296+Math.floor(i/2)*238:1130,r:104})},
+  desk:{W:1536,H:1280,u:1,title:[1410,104],box:i=>({x:1410,y:206+i*122,r:47})},
+  tall:{W:1300,H:1812,u:1.72,title:[897,1658],box:i=>({x:156+(i<exit?i%5:4)*247,y:i<5?1364:1658,r:94})},
+  wide:{W:1950,H:1280,u:1.8,title:[1596,112],box:i=>({x:i%2||i===exit?1770:1422,y:i<exit?250+Math.floor(i/2)*206:1150,r:92})},
 };
 // A folded paper map, held up in both hands. Tap it and the pin goes in.
 export class Chart {
@@ -62,6 +62,8 @@ export class Chart {
     else if(id==="motion"){g.beginPath();g.arc(13,-20,7,0,7);g.fill();p(6,-9,-6,6,6,14,0,30);g.stroke();p(-6,6,-20,18);g.stroke();p(6,-9,20,0);g.stroke();if(on){p(-30,-12,-14,-12);g.stroke();p(-32,0,-20,0);g.stroke()}}
     else if(id==="graphics"){for(let i=0;i<4;i++){g.globalAlpha=on===0?.95:i<on?1:.35;g.fillRect(-26+i*14,16-i*11,10,10+i*11)}g.globalAlpha=1;if(on===0){g.font=font(24);g.textAlign="center";g.fillText("AUTO",0,-14)}}
     else if(id==="text"){g.textAlign="center";g.textBaseline="middle";g.font=font([30,40,52][on]??40);g.fillText("Aa",0,2)}
+    else if(id==="look"){g.beginPath();g.ellipse(0,-9,27,15,0,0,7);g.stroke();g.beginPath();g.arc(0,-9,6,0,7);g.fill();for(let i=0;i<3;i++){g.globalAlpha=i<on?1:.35;p(-21+i*15,16,-13+i*15,23,-21+i*15,30);g.stroke()}g.globalAlpha=1}
+    else if(id==="invert"){p(-13,24,-13,-22);g.stroke();p(-24,-10,-13,-22,-2,-10);g.stroke();p(13,-24,13,22);g.stroke();p(2,10,13,22,24,10);g.stroke()}
     else{p(-24,-26,8,-26,8,26,-24,26);g.closePath();g.stroke();p(-6,0,30,0);g.stroke();p(18,-12,30,0,18,12);g.stroke()}
     g.restore();
   }
@@ -80,9 +82,11 @@ export class Chart {
   // Screen position, both axes from -1 to 1, to a point on the sheet.
   aim(nx:number,ny:number){const b=this.box,x=(nx-b.x)/b.z,y=(b.y-ny)/b.w;this.away=Math.abs(x-.5)>.53||Math.abs(y-.5)>.53;this.cursor={x:clamp(x)*this.s.W,y:clamp(y)*this.s.H};this.feel()}
   // The cursor stops at the last row of stamps, so running along the edge meets every one.
-  nudge(x:number,y:number){const {W,H,box}=this.s,end=box(6);this.away=false;this.cursor.x=clamp(this.cursor.x+x,20,Math.min(W-20,end.x));this.cursor.y=clamp(this.cursor.y+y,20,Math.max(end.y,Math.min(H-20,1224)));this.feel()}
+  nudge(x:number,y:number){const {W,H,box}=this.s,end=box(exit);this.away=false;this.cursor.x=clamp(this.cursor.x+x,20,Math.min(W-20,end.x));this.cursor.y=clamp(this.cursor.y+y,20,Math.max(end.y,Math.min(H-20,1224)));this.feel()}
   turn(n:number){const at=this.over?order.indexOf(this.over)+n:n>0?0:-1,{x,y}=this.s.box((at+order.length)%order.length);this.away=false;this.cursor={x,y};this.feel()}
-  feel(){this.over=this.away?undefined:order.find((_,i)=>{const b=this.s.box(i);return Math.hypot(b.x-this.cursor.x,b.y-this.cursor.y)<b.r*(i<6?1.32:1)})}
+  feel(){
+    let best=1.3;this.over=undefined;if(!this.away)order.forEach((id,i)=>{const b=this.s.box(i),d=Math.hypot(b.x-this.cursor.x,b.y-this.cursor.y)/b.r*(i<exit?1:1.3);if(d<best){best=d;this.over=id}});
+  }
   // One press: a stamp turns, or the pin goes in.
   press():Stamp|"pin"|"lift"|"away"|undefined{
     if(this.away)return "away";if(this.over)return this.over;const {x,y}=this.cursor;if(x<edge||x>edge+span.x||y<edge||y>edge+span.z)return;

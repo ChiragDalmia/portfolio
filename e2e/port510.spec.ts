@@ -11,7 +11,7 @@ const put=(page:Page,x:number,z:number,yaw=0)=>page.evaluate(([x,z,yaw])=>{const
 const hut=(page:Page,i:number)=>page.evaluate(i=>{const {id,x,z}=window.port510.game.plan.works[i];return {id,x,z}},i);
 const moved=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(b.x-a.x,b.z-a.z);
 const stamp=(page:Page,name:string)=>page.evaluate(name=>{
-  const {s,box:b}=window.port510.scene.chart,q=s.box(["sound","music","captions","motion","graphics","text","exit"].indexOf(name));
+  const {s,box:b}=window.port510.scene.chart,q=s.box(["sound","music","captions","motion","graphics","text","look","invert","exit"].indexOf(name));
   return [(b.x+q.x/s.W*b.z+1)/2*innerWidth,(1-(b.y-q.y/s.H*b.w))/2*innerHeight,q.r*b.z/s.W*innerWidth/2] as const;
 },name);
 const touch=(page:Page,type:"down"|"move"|"up",id:number,x:number,y:number)=>page.evaluate(([type,id,x,y])=>{(type==="down"?document.querySelector("canvas")!:window).dispatchEvent(new PointerEvent("pointer"+type,{pointerId:id as number,pointerType:"touch",clientX:x as number,clientY:y as number,bubbles:true,cancelable:true}))},[type,id,x,y] as const);
