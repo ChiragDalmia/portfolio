@@ -2,21 +2,24 @@
 
 ## Before the merge
 
-1. Note the live deployment in the hosting dashboard and the revision in `https://www.chiragdalmia.com/port510/current.json`. That deployment is the rollback.
-2. In a clean checkout of the approved commit, use Node 24 and the pinned pnpm, then run `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and `node tools/qa/local-release.mjs`. CI runs the same steps.
-3. Confirm the build left `city/pack.ts` unchanged. The same source gives the same revision on Windows and Linux.
+1. Note the live deployment in the hosting dashboard, its commit, and the revision in `https://www.chiragdalmia.com/port510/current.json`. That deployment is the rollback.
+2. In a clean checkout of the approved commit, use Node 24 and the pinned pnpm, then run `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and `node tools/qa/local-release.mjs`. CI runs the same steps and the browser tests.
+3. The build prints the start of its revision. CI must print the same one, on Windows and Linux alike.
 
 ## Publish
 
-Merge the approved commit. The host builds and deploys main by itself. Then check the live site from a clean session, with the revision your own build produced:
+Merge the approved commit. The host builds and deploys main by itself. Once the hosting dashboard says it is ready, check the live site from that checkout, with the revision your own build produced:
 
 ```powershell
+pnpm exec playwright install chromium
 $revision = (Get-Content -Raw public/port510/current.json | ConvertFrom-Json).revision
 node tools/qa/verify-live.mjs https://www.chiragdalmia.com $revision
 ```
 
-It reads every public page, checks each pack against its name, plays a first visit on a laptop and a phone, and changes nothing.
+It reads every public page, checks each pack against its name, plays a first visit on a laptop and a phone, and changes nothing. Run it once and do not poll the site, because many scripted requests in a row make the host answer 403.
+
+A page opened before the release still runs the old game. Anything it has yet to load will fail until a reload brings the new one.
 
 ## Roll back
 
-If the game will not start, saves fail or an ordinary page breaks, restore the noted deployment in the hosting dashboard and run the check again with the old commit and its revision. Leave browser data alone. The first save on this version keeps a copy of an older city save, and an older version of the site will not overwrite a newer save.
+If the game will not start, saves fail or an ordinary page breaks, restore the noted deployment in the hosting dashboard, then run the check from a checkout of its commit with its revision. Leave browser data alone. The first save on this version keeps a copy of an older city save, and an older version of the site will not overwrite a newer save.
