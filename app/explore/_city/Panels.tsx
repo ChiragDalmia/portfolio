@@ -12,7 +12,7 @@ import Icon from "./Icon";
 import Portrait from "./Portrait";
 import { Find,Fleet,Transit,Visit } from "./Places";
 import Settings,{Controls} from "./Settings";
-import {stations} from "./audio";
+import {stations} from "./stations";
 import Job,{Messages} from "./Job";
 import { notices } from "./store";
 

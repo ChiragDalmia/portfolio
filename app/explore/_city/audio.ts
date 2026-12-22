@@ -5,8 +5,9 @@ import {onLine,scheduled} from "../../../city/transit";
 import {shore} from "../../../city/terrain";
 import type {Preferences} from "../../../city/profile";
 import {audioContext} from "../sound";
+import {Scene,type Files} from "../_sound/scene";
+import {follow,Stage,type Bus} from "../_sound/stage";
 
-type Bus="music"|"engine"|"ambience"|"ui";
 type Note={source:AudioScheduledSourceNode;gain:GainNode;bus:Bus};
 type Loop={shape:BiquadFilterNode;out:GainNode};
 type Voice={tone:OscillatorNode;roll:GainNode;shape:BiquadFilterNode;out:GainNode;pan:StereoPannerNode};
@@ -20,50 +21,30 @@ const scores=[
 const gain=(audio:AudioContext,value=0)=>{
   const g=audio.createGain();g.gain.value=value;return g;
 };
-const follow=(v:AudioParam,value:number,now:number,ease=.06)=>v.setTargetAtTime(value,now,ease);
-// Foot and wheel surfaces: filter pitch, sharpness, length, level, low thud.
-const treads:Record<string,[number,number,number,number,number]>={
-  asphalt:[1900,.8,.05,.2,118],kerb:[2300,.9,.045,.22,138],roof:[1500,1,.06,.24,96],rail:[2600,2,.06,.18,150],
-  path:[3100,.7,.085,.24,92],grass:[820,.6,.1,.23,74],sand:[620,.5,.13,.26,58],snow:[1280,1.5,.12,.34,66],water:[940,.7,.19,.34,0],
-};
-export const stations=["Radio off","Overhead wires","Midnight ferry","Cedar FM","Festival platform","Harbour Suite"];
 export class CitySound {
   audio=audioContext();
-  main=gain(this.audio);
-  buses={music:gain(this.audio),engine:gain(this.audio),ambience:gain(this.audio),ui:gain(this.audio)};
+  stage:Stage;scene?:Scene;
+  buses:Record<Bus,GainNode>;
   notes=new Set<Note>();
   noise:AudioBuffer;
   tone:OscillatorNode;
   sub:OscillatorNode;
   drive:GainNode;
-  intake:Loop;tyres:Loop;skid:Loop;wind:Loop;rain:Loop;sea:Loop;hum:Loop;
+  intake:Loop;tyres:Loop;skid:Loop;wind:Loop;hum:Loop;
   traffic:Voice[];
-  tram:Voice;
-  hall:ConvolverNode;send:GainNode;
+  send:GainNode;
   filter:BiquadFilterNode;
-  room:BiquadFilterNode;
   beat=0;next=0;tick=0;cross=0;ferry=0;area="";station=0;
-  life=0;foot=1;last=0;pull=0;
+  life=0;last=0;pull=0;
   suspended=false;
-  constructor(){
+  constructor(files?:Files,small=false){
     const a=this.audio;
-    this.room=a.createBiquadFilter();
-    this.room.type="lowpass";this.room.frequency.value=9000;
-    const glue=a.createDynamicsCompressor();
-    glue.threshold.value=-16;glue.knee.value=14;glue.ratio.value=3.2;glue.attack.value=.006;glue.release.value=.19;
-    this.room.connect(this.main);this.main.connect(glue).connect(a.destination);
-    for(const [bus,g] of Object.entries(this.buses))g.connect(bus==="ambience"||bus==="engine"?this.room:this.main);
+    this.stage=new Stage(a,small);this.buses=this.stage.buses;
+    if(files)this.scene=new Scene(this.stage,files);
     const buffer=this.noise=a.createBuffer(1,2*a.sampleRate,a.sampleRate);
     const samples=buffer.getChannelData(0),rng=random(510);
     for(let i=0;i<samples.length;i++)samples[i]=rng()*2-1;
-    // A short street echo, drawn from the same noise.
-    const tail=Math.floor(a.sampleRate*1.3),echo=a.createBuffer(2,tail,a.sampleRate);
-    for(const c of [0,1]){
-      const d=echo.getChannelData(c);
-      for(let i=0;i<tail;i++)d[i]=(rng()*2-1)*(1-i/tail)**3.4*(i<a.sampleRate*.012?0:1);
-    }
-    this.hall=a.createConvolver();this.hall.buffer=echo;this.send=gain(a,.2);
-    this.send.connect(this.hall).connect(this.room);
+    this.send=gain(a,.2);this.send.connect(this.stage.send);
     this.filter=a.createBiquadFilter();this.filter.type="lowpass";this.filter.Q.value=1.6;
     this.drive=gain(a);this.filter.connect(this.drive).connect(this.buses.engine);
     this.tone=a.createOscillator();this.tone.type="sawtooth";
@@ -73,11 +54,8 @@ export class CitySound {
     this.tyres=this.loop("bandpass",820,.5,"engine");
     this.skid=this.loop("bandpass",1240,5,"engine");
     this.wind=this.loop("lowpass",420,.4,"ambience");
-    this.rain=this.loop("highpass",2300,.3,"ambience");
-    this.sea=this.loop("lowpass",560,.3,"ambience");
     this.hum=this.loop("lowpass",150,.4,"ambience");
     this.traffic=[0,1,2].map(()=>this.voice("triangle",400));
-    this.tram=this.voice("sine",260);
   }
   loop(type:BiquadFilterType,hz:number,q:number,bus:Bus):Loop{
     const a=this.audio,n=a.createBufferSource(),shape=a.createBiquadFilter(),out=gain(a);
@@ -97,8 +75,7 @@ export class CitySound {
   }
   adjust(settings:Preferences){
     const now=this.audio.currentTime;
-    for(const name of Object.keys(this.buses) as Bus[])follow(this.buses[name].gain,settings[name],now);
-    follow(this.main.gain,this.suspended?0:settings.volume*1.25,now);
+    this.stage.adjust(settings,this.suspended);
     if(this.station!==settings.station){this.station=settings.station;this.beat=0;this.next=now}
   }
   place(p:Point,sim:Simulation,range=60){
@@ -134,24 +111,15 @@ export class CitySound {
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
     source.connect(shape).connect(g);this.start(source,g,bus,t,duration,pan,echo);
   }
-  step(surface:string,force=1,pan=0){
-    const [hz,q,length,level,thud]=treads[surface]??treads.asphalt,vary=.88+Math.random()*.24;
-    this.burst(hz*vary,q,length,level*force,"ambience",0,.62,pan,.25);
-    if(["snow","path"].includes(surface))this.burst(hz*1.5*vary,q,length*.6,level*.6*force,"ambience",.035,.8,pan);
-    if(thud)this.note(thud*vary,.075,.17*force,"ambience","sine",0,.5,pan);
-  }
   cue(cue:Cue,sim:Simulation){
     const at=sim.at,quick=clamp(Math.abs(at.speed)/5.5,.45,1);
     if(cue==="step"||cue==="water"){
-      this.foot*=-1;this.step(cue==="water"?"water":at.surface,quick,this.foot*.1);
-      if(cue==="water")this.note(330,.12,.1,"ambience","sine",.03,1.7,this.foot*.2);
+      this.scene?.step(cue==="water"?"water":at.surface,quick,sim);
     }else if(cue==="horn"){
       const pair=at.ride==="tug"||at.ride==="launch"?[139,175]:["bike","bmx","cargo","board","scooter"].includes(at.ride)?[1480,1865]:[349,440];
       for(const f of pair)this.note(f,.42,.17,"ui",f>1000?"sine":"square",0,.99,0,.7);
-    }else if(cue==="bell"){
-      const t=sim.ride||at.ride==="tram"?{pan:0}:this.place(this.car(sim),sim,90);
-      for(const delay of [0,.193]){this.note(1175,.8,.22,"ui","sine",delay,1,t.pan,.6);this.note(2388,.36,.085,"ui","sine",delay,1,t.pan,.5);this.note(3140,.12,.04,"ui","triangle",delay,1,t.pan)}
-    }else if(cue==="shutter"||cue==="click"){
+    }else if(cue==="bell")this.scene?.gong(sim);
+    else if(cue==="shutter"||cue==="click"){
       this.burst(3400,1.4,.028,.24,"ui");this.note(618,.04,.05,"ui","square",0,.3);
       if(cue==="shutter"){this.burst(2100,1.2,.05,.27,"ui",.085);this.note(214,.07,.1,"ui","square",.1,.41)}
     }else if(cue==="brake"){
@@ -162,10 +130,10 @@ export class CitySound {
   }
   feel(kind:Feel,force:number,sim:Simulation){
     const surface=sim.at.surface;
-    if(kind==="hop"){this.burst(700,.7,.13,.16,"ambience",0,2.1);this.step(surface,.6)}
+    if(kind==="hop"){this.burst(700,.7,.13,.16,"ambience",0,2.1);this.scene?.step(surface,.6,sim)}
     if(kind==="land"){
       const k=clamp(force/9,.3,1);
-      this.note(sim.at.ride?74:96,.17,.42*k,"ambience","sine",0,.45,0,.2);this.step(surface,.7+k*.6);
+      this.note(sim.at.ride?74:96,.17,.42*k,"ambience","sine",0,.45,0,.2);this.scene?.step(surface,.7+k*.6,sim);
       if(sim.at.ride)this.burst(2700,3,.12,.13*k,"ambience",.03,.8);
     }
     if(kind==="hit"){
@@ -181,7 +149,6 @@ export class CitySound {
       for(let i=0;i<9;i++)this.burst(1500+Math.random()*900,1.8,.05,.11,"ui",.3+i*.045+Math.random()*.05,.8,Math.random()*1.6-.8,.4);
     }
   }
-  car(sim:Simulation){return onLine(sim.line,sim.tram.s,sim.tram.direction,2)}
   // Birds by day, crickets by night, gulls where there is water.
   creatures(sim:Simulation,now:number,coast:number){
     if(now<this.life)return;
@@ -211,10 +178,6 @@ export class CitySound {
       follow(v.roll.gain,.06+c.speed*.034+sim.ground.wet*c.speed*.04,now,.1);
       follow(v.out.gain,q.level*(.07+c.speed*.013),now,.1);follow(v.pan.pan,q.pan,now,.08);
     });
-    const riding=sim.ride?.service===sim.line||sim.at.ride==="tram",t=sim.tram,q=riding?{pan:0,level:.62}:this.place(this.car(sim),sim,78);
-    const pace=riding?Math.abs(sim.at.speed):t.waiting?0:7;
-    follow(this.tram.tone.frequency,96+pace*21,now,.14);follow(this.tram.shape.frequency,190+pace*34,now,.14);
-    follow(this.tram.roll.gain,.2+pace*.11,now,.14);follow(this.tram.out.gain,q.level*(.05+Math.min(pace,12)*.026),now,.14);follow(this.tram.pan.pan,q.pan,now,.1);
   }
   update(sim:Simulation){
     const a=this.audio,now=a.currentTime;
@@ -223,7 +186,7 @@ export class CitySound {
     const at=sim.at,id=sim.ride?.service.line.model??at.ride,v=fleet[id],speed=Math.abs(at.speed);
     const family=v?.family??(id==="ferry"?"water":id==="funicular"?"rail":"");
     const electric=["sedan","cart","scooter","tram","funicular"].includes(id);
-    const free=["","bike","board","bmx","cargo","kayak","sled","chair","tram"].includes(id);
+    const free=["","bike","board","bmx","cargo","kayak","sled","chair","tram","hatch"].includes(id);
     const top=v?.max??13,ratio=clamp(speed/top),surge=clamp((speed-this.last)*1.6);
     this.last=speed;this.pull+=(surge-this.pull)*.22;
     // Four gears: the note climbs, drops back and climbs again.
@@ -234,7 +197,7 @@ export class CitySound {
     follow(this.filter.frequency,(electric?150:230)+ratio*420+this.pull*(electric?160:520),now);
     follow(this.drive.gain,free?0:.06+.055*ratio+this.pull*.055,now);
     follow(this.intake.shape.frequency,260+pitch*3,now);follow(this.intake.out.gain,free||electric?0:.02+this.pull*.1+ratio*.04,now);
-    const grounded=!!id&&!at.flying&&family!=="water"&&at.y<at.floor+.1,slip=Math.max(Math.abs(at.slide)-.9,at.drift*2.4,0);
+    const grounded=!!id&&!["hatch","tram"].includes(id)&&!at.flying&&family!=="water"&&at.y<at.floor+.1,slip=Math.max(Math.abs(at.slide)-.9,at.drift*2.4,0);
     const loose=["grass","sand","path","snow"].includes(at.surface);
     follow(this.tyres.shape.frequency,(loose?430:760)+speed*24,now);
     follow(this.tyres.out.gain,family==="water"&&!at.flying?clamp(speed*.03)*.24:grounded?clamp(speed*.045)*(.06+sim.ground.wet*.13+(loose?.12:0)):0,now);
@@ -244,10 +207,9 @@ export class CitySound {
     const inside=!!sim.ride||family==="street"||family==="utility";
     follow(this.wind.out.gain,.016+speed*.0042*(inside?.5:1)+height*.17+sim.intensity("snow")*.07+sim.intensity("fog")*.02,now,.3);
     follow(this.wind.shape.frequency,300+speed*16+Math.sin(now*.37)*90+height*220,now,.3);
-    follow(this.rain.out.gain,sim.intensity("rain")*(inside?.05:.1),now,.4);
-    follow(this.sea.out.gain,coast*(.062+.05*Math.sin(now*.83)+.02*Math.sin(now*1.9)),now,.3);
     follow(this.hum.out.gain,["ridge","isles","cedar"].includes(sim.region)?.05:.15*(1-height),now,.6);
-    follow(this.room.frequency,inside?1700:9800,now,.12);
+    follow(this.stage.room.frequency,inside?3200:16000,now,.12);
+    this.scene?.update(sim,now,inside);
     follow(this.send.gain,["square","exchange","market","studio"].includes(sim.region)?.34:.17,now,.5);
     this.street(sim,now);this.creatures(sim,now,coast);
     const crossing=distance(at,{x:-12,z:286});
@@ -283,14 +245,15 @@ export class CitySound {
   }
   pause(){
     if(this.suspended||this.audio.state==="closed")return;
-    this.suspended=true;this.main.gain.cancelScheduledValues(this.audio.currentTime);this.main.gain.value=0;
+    this.suspended=true;this.scene?.bank.hold(true);this.stage.halt();
+    this.stage.main.gain.cancelScheduledValues(this.audio.currentTime);this.stage.main.gain.value=0;
     for(const n of this.notes){n.source.stop();n.gain.disconnect()}
     this.notes.clear();
     void this.audio.suspend().catch(()=>{});
   }
   play(p:Preferences){
-    this.suspended=false;this.adjust(p);
+    this.suspended=false;this.scene?.bank.hold(false);this.adjust(p);
     void this.audio.resume().catch(()=>this.pause());
   }
-  dispose(){this.pause();void this.audio.close().catch(()=>{})}
+  dispose(){this.pause();this.scene?.dispose();void this.audio.close().catch(()=>{})}
 }

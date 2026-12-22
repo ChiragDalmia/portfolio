@@ -10,7 +10,7 @@ export function files(m,expected){
   assert.equal(m.revision,expected);
   assert.equal(digest(JSON.stringify({...m,revision:""})),expected,"Manifest hash mismatch");
   assert.equal(m.tiles.length,192);
-  const keys=new Set([m.worker,m.index,m.licences,...Object.values(m.articles),...Object.values(m.models),...m.tiles]);
+  const keys=new Set([m.worker,m.index,m.licences,...Object.values(m.articles),...Object.values(m.models),...m.tiles,...Object.values(m.sound??{})]);
   for(const key of keys)assert.ok(validName.test(key)&&typeof key==="string");
   return [...keys];
 }

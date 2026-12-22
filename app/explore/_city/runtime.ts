@@ -7,7 +7,7 @@ import { Simulation,activeWeather,type Event } from "../../../city/sim";
 import { distance,rad,type Point } from "../../../city/spatial";
 import { pilot } from "../../../city/pilot";
 import { cabTrip,festivalRide,onLine } from "../../../city/transit";
-import { current,payload } from "../../../city/transport";
+import { address,current,payload } from "../../../city/transport";
 import { nextTurn,type Directions } from "../../../city/route";
 import { canStand,start } from "../../../city/motion";
 import { Stream } from "./stream";
@@ -72,7 +72,8 @@ export class Runtime {
     try{
       const {CitySound}=await import("./audio");
       if(this.disposed||this.sound)return;
-      const sound=new CitySound();
+      const {sound:files}=this.stream.manifest;
+      const sound=new CitySound(files&&{render:address(files.render),live:address(files.live)},this.small);
       this.setSound(sound);
       if(!this.active)sound.pause();
     }catch{this.say("Audio is unavailable. Captions are available in Settings.")}
