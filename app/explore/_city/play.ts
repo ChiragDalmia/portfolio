@@ -45,10 +45,10 @@ export class Play {
     const gl=this.canvas.getContext("webgl2",{alpha:false,antialias:false,stencil:false,depth:true,powerPreference:"high-performance"});if(!gl)throw new Error("webgl");this.gl=gl;
     const [fleet,saved,view]=await Promise.all([models(),this.store.open(),import("./scene"),document.fonts?.ready]);if(this.gone)return;
     this.fleet=fleet;this.save=saved??fresh({motion:matchMedia("(prefers-reduced-motion: reduce)").matches?0:1});
-    const p=plan(this.props.guide.work.map(w=>({id:w.id,title:w.title}))),g=this.game=new Game(p,this.small),s=this.save;
+    const p=plan(this.props.works),g=this.game=new Game(p,this.small),s=this.save;
     g.cash=s.cash;for(const i of s.parcels)g.parcels.add(i);this.story=new Story(g,s.done?6:s.mission);this.games=new Games(g,s.best);
     if(s.mission>0||s.done){this.story.resume();if(s.at&&!this.story.mission)Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,60)})}
-    if(this.props.launch.at){const hut=p.works.find(w=>w.id===this.props.launch.at);if(hut)Object.assign(g.hero,{x:hut.x+4.5,z:hut.z,y:g.world.floor(hut.x+4.5,hut.z,9),yaw:Math.PI/2})}
+    if(this.props.at){const hut=p.works.find(w=>w.id===this.props.at);if(hut)Object.assign(g.hero,{x:hut.x+4.5,z:hut.z,y:g.world.floor(hut.x+4.5,hut.z,9),yaw:Math.PI/2})}
     this.chunks=shape(p);this.build(view.Scene);
     this.controls=new Controls(this.canvas,{
       settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>!!this.game.riding,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
@@ -57,7 +57,7 @@ export class Play {
     this.scene.sand.draw(this.controls.using,this.settings.keys);
     const o={signal:this.off.signal};
     addEventListener("resize",this.size,o);addEventListener("pagehide",()=>this.keep(true),o);document.addEventListener("visibilitychange",()=>{this.sound?.pause(document.hidden);this.clock.clear();this.last=0;if(document.hidden)this.keep(true)},o);
-    this.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();this.lost=true},o);this.canvas.addEventListener("webglcontextrestored",()=>{this.scene.dispose();this.build(view.Scene);void this.scene.warm(this.game,this.story,this.games).then(()=>{this.lost=false})},o);
+    this.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();this.lost=true;setTimeout(()=>{if(this.lost&&!this.gone)this.props.fail("graphics")},8000)},o);this.canvas.addEventListener("webglcontextrestored",()=>{this.scene.dispose();this.build(view.Scene);void this.scene.warm(this.game,this.story,this.games).then(()=>{this.lost=false})},o);
     await this.scene.warm(g,this.story,this.games,this.goal);if(this.gone)return;
     this.ready=true;this.props.ready();this.canvas.focus({preventScroll:true});this.raf=requestAnimationFrame(this.frame);
   }

@@ -12,14 +12,14 @@ const order:Stamp[]=["sound","music","captions","motion","graphics","text","exit
 const W=1536,H=1280,edge=56,strip=236,paper="#f6e7c4",ink="#24304a",sea="#7fcfd0";
 const span={x:W-edge*2-strip,z:H-edge*2},k=Math.min(span.x/(easternmost-west),span.z/(southern-north)),left=edge+(span.x-(easternmost-west)*k)/2,top=edge+(span.z-(southern-north)*k)/2;
 export const onto=(p:Point)=>[left+(p.x-west)*k,top+(p.z-north)*k] as const;
-const places:[string,string,number][]=[["PELICAN PIER","wheel",0],["SUGAR HILL","mansion",-34],["CROWN TOWER","tower",-30],["NANA'S","garage",30],["MARINA","ferro",34],["AIRSTRIP","hangar",-34],["BOWLING","bowling",-26],["BOXING","ring",26],["THE BOSS","yacht",36]];
+const places:[string,string,number][]=[["PELICAN PIER","wheel",0],["SUGAR HILL","mansion",-34],["CROWN TOWER","tower",-30],["NANA'S","garage",30],["MARINA","ferro",34],["AIRSTRIP","hangar",-34],["BOWLING","bowling",28],["BOXING","ring",26],["THE BOSS","yacht",36]];
 // A folded paper map, held up in both hands. Tap it and the pin goes in.
 export class Chart {
   node=new T.Group();mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;base:HTMLCanvasElement;c=sheet(W,H);t:T.CanvasTexture;up=0;open=false;pin?:Point;cursor={x:W*.42,y:H*.5};drawn=-1;stamps:Stamps;box=new T.Vector4();aspect=1.6;over?:Stamp;first=true;plan:Plan;
   constructor(scene:T.Scene,light:Light,plan:Plan,stamps:Stamps,works:{title:string;x:number;z:number}[]){
     this.stamps=stamps;this.plan=plan;this.base=this.draw(plan,works);this.t=new T.CanvasTexture(this.c);this.t.colorSpace=T.NoColorSpace;this.t.anisotropy=4;
     const g=new T.PlaneGeometry(W/H,1,24,16);
-    this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide,uniforms:{map:{value:this.t},direct:light.direct,exposure:light.exposure,fold:{value:1},time:light.time},
+    this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthFunc:T.AlwaysDepth,side:T.DoubleSide,uniforms:{map:{value:this.t},direct:light.direct,exposure:light.exposure,fold:{value:1},time:light.time},
       vertexShader:`uniform float fold;uniform float time;varying vec2 uv0;varying float lit;
         float zig(float x){return abs(fract(x)-.5)*2.;}
         void main(){uv0=uv;vec3 p=position;float a=zig(uv.x*2.),b=zig(uv.y*1.5+.25);p.z+=(a-.5)*(.035+fold*.34)+(b-.5)*(.02+fold*.1);p.x*=1.-fold*.55;p.y*=1.-fold*.25;p.z+=sin(uv.x*5.+time*1.7)*.006;
@@ -35,8 +35,8 @@ export class Chart {
     for(const pass of [0,1])for(const t of plan.tracks){g.beginPath();for(let i=0;i<t.n;i++){const [a,b]=onto({x:t.x[i],z:t.z[i]});if(i)g.lineTo(a,b);else g.moveTo(a,b)};g.lineCap=g.lineJoin="round";g.lineWidth=t.way.width*k+(pass?0:5);g.strokeStyle=pass?(t.way.id==="strip"?"#ffc05a":t.way.id==="runway"?"#c9c2b4":t.way.id==="pier"?"#d9a066":"#fffaf0"):"#8d7a5c";g.stroke()}
     for(const s of plan.buildings){const [a,b]=onto(s);g.save();g.translate(a,b);g.rotate(-s.yaw);g.fillStyle=s.h>45?"#d9674a":"#d8b98a";g.fillRect(-s.w*k/2,-s.d*k/2,s.w*k,s.d*k);g.restore()}
     for(const [text,id,dy] of places){const s=plan.spots[id];if(!s)continue;const [a,b]=onto(s);g.fillStyle="#f0483e";g.beginPath();g.arc(a,b,7,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=3;g.stroke();label(text,clamp(a,edge+90,edge+span.x-90),b+dy,25)}
-    label("SUNDIAL BEACH",onto({x:150,z:-420})[0],onto({x:150,z:-420})[1],30,"#c23a2c");
-    if(works.length){const [a,b]=onto(works[Math.floor(works.length/2)]);label("BEACH HUTS",a+74,b,25)}
+    label("SUNDIAL BEACH",...onto({x:262,z:-352}),34,"#c23a2c");
+    if(works.length){const [a,b]=onto(works[Math.floor(works.length/2)]);label("BEACH HUTS",a+100,b,25)}
     g.restore();g.strokeStyle=ink;g.lineWidth=5;g.strokeRect(edge,edge,span.x,span.z);
     label("PORT 510",W-strip/2-8,104,56,"#f0483e");return c;
   }
