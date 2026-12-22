@@ -2,15 +2,17 @@ import type { Actor,Game,Vehicle } from "./game.ts";
 import type { Prop } from "./plan.ts";
 import { specs } from "./ride.ts";
 import { clamp,type Point } from "./spatial.ts";
+import { along,nearestAlong } from "./land.ts";
+import { route } from "./trail.ts";
 
 // Side games begin when you arrive and end when you leave. The score is always
 // on something real: the plate on your vehicle, or the board beside the game.
 export type Records=Partial<Record<"bowl"|"box"|"air"|"flat"|"buoy"|"sky",number>>;
 export type Ring=Point&{y:number;yaw:number;taken:number};
 const start={x:28,z:-478},finish={x:28,z:462};
-const near=(a:Point,b:Point,r:number)=>(a.x-b.x)**2+(a.z-b.z)**2<r*r;
+const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),near=(a:Point,b:Point,r:number)=>gap(a,b)<r;
 export class Games {
-  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;stood=false;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];pins:Prop[];foe?:Actor;round=0;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];lost=0;caught=0;
+  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;stood=false;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];pins:Prop[];foe?:Actor;round=0;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle};calls=0;chase=0;lost=0;caught=0;
   constructor(game:Game,best:Records={}){
     this.game=game;this.best=best;const {plan}=game;
     this.buoys=plan.props.filter(p=>p.kind==="buoy");this.pins=plan.props.filter(p=>p.kind==="pin");
@@ -23,7 +25,7 @@ export class Games {
   pay(cash:number,big=false){this.game.cash+=cash;this.game.emit("coin",this.game.hero,clamp(cash/300));if(big)this.game.emit("cheer",this.game.hero)}
   end(){this.now="";this.score=0;this.time=0}
   update(dt:number,busy=false,between=false){
-    this.time+=dt;
+    this.time+=dt;this.depart();
     // A job has the whole stage once it is under way. On the road to one, only the ring is open.
     if(busy){if(between&&(!this.now||this.now==="box")){this.box();if(this.now)return}this.halt();return}
     this.air();this.bowl();this.flat();this.buoy();this.sky();this.box();this.patrol(dt);
@@ -93,18 +95,56 @@ export class Games {
     if(this.now==="box")this.heat=0;else for(const e of g.events)if(e.kind==="punch"&&e.force>.9||e.kind==="hit"&&g.riding&&e.force>.3)this.heat=Math.min(8,this.heat+1);
     this.heat=Math.max(0,this.heat-dt*(this.cops.length?0:.07));
     if(this.heat>=4&&!this.cops.length){
-      this.lost=this.caught=0;const p=g.world.road(h.x-h.vx*2-Math.sin(g.view)*60,h.z-h.vz*2-Math.cos(g.view)*60);if(!p)return;
-      for(const k of [0,1]){const id="cop"+k,c=g.vehicle(id)??g.car(id,"buggy",0,0,0,"#f4efe2");Object.assign(c,{x:p.x+k*4,z:p.z+k*4,y:g.world.floor(p.x,p.z,p.y+1),yaw:p.yaw,vx:0,vz:0,driver:"cop",left:0});this.cops.push(c)}
-      g.emit("start",p,1,"siren");
+      this.lost=this.caught=this.chase=0;if(this.leaving.length){this.cops=this.leaving;this.leaving=[]}
+      else{
+        // They come from out of sight, by whichever stretch of road is the shortest drive.
+        const at={x:h.x-h.vx*2,z:h.z-h.vz*2},all=g.plan.tracks.filter(t=>t.way.kind!=="bridge").flatMap(t=>Array.from({length:Math.floor(t.length/14)},(_,i)=>{const q=along(t,7+i*14);return {...q,cost:gap(q,at)+Math.abs(q.y-h.y)*6}}));
+        let p:typeof all[number]|undefined,least=Infinity;
+        for(const q of all.filter(q=>gap(q,at)>42).sort((a,b)=>a.cost-b.cost).filter((_,i)=>i%2===0).slice(0,14)){
+          let l=g.flow.unseen(q.x,q.z,q.yaw)?0:80,o:Point=q;for(const n of route(g.plan,q,h)){l+=gap(n,o);o=n}if(l<least){least=l;p=q}
+        }
+        if(!p)return;const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);
+        for(const k of [-3.5,3.5]){const c=g.car("cop"+this.calls++,"buggy",p.x+fx*k,p.z+fz*k,p.yaw,"#f4efe2",g.world.floor(p.x+fx*k,p.z+fz*k,p.y+1));c.driver="cop";this.cops.push(c)}
+      }
+      g.emit("start",this.cops[0],1,"siren");
     }
-    if(!this.cops.length)return;
-    let close=1e9;this.cops.forEach((c,i)=>{const d=Math.hypot(c.x-h.x,c.z-h.z);close=Math.min(close,d);if(g.hero.ride===c.id){this.cops=this.cops.filter(o=>o!==c);return}
-      c.goal={x:h.x+Math.cos(h.yaw)*(i?3:-3)+h.vx*.3,z:h.z-Math.sin(h.yaw)*(i?3:-3)+h.vz*.3,v:h.state==="ride"?clamp(Math.hypot(h.vx,h.vz)+(d>30?7:-1),12,42):d>12?15:0}});
-    this.lost=close>95?this.lost+dt:0;
-    this.caught=close<13&&(h.state==="foot"||h.state==="ride"&&Math.hypot(h.vx,h.vz)<2)?this.caught+dt:Math.max(0,this.caught-dt);
-    if(this.lost>5){this.stand();this.pay(150);this.show("GONE",2)}
-    else if(this.caught>3){const fine=Math.min(g.cash,60);g.cash-=fine;g.emit("coin",h,.2);const a=g.actors.filter(o=>!o.fixed&&o.state!=="down").sort((p,q)=>Math.hypot(p.x-h.x,p.z-h.z)-Math.hypot(q.x-h.x,q.z-h.z))[0];if(a)g.speak(a,"Ooh, busted! Sixty bucks!");this.stand()}
+    this.cops=this.cops.filter(c=>this.mine(c));if(!this.cops.length)return;
+    let close=1e9;const slow=h.state==="foot"||h.state==="ride"&&Math.hypot(h.vx,h.vz)<2;
+    this.cops.forEach((c,i)=>{
+      const d=g.pursue(c,i,h.state==="ride"?clamp(Math.hypot(h.vx,h.vz)+(gap(c,h)>30?9:-1),12,42):gap(c,h)>40?28:gap(c,h)>11?14:0);close=Math.min(close,d);
+      if(!this.officer&&slow&&d<13&&Math.hypot(c.vx,c.vz)<2.5&&Math.abs(c.y-h.y)<3){
+        const side=Math.sign((h.x-c.x)*Math.cos(c.yaw)-(h.z-c.z)*Math.sin(c.yaw))||1,o=g.person("officer"+this.calls,"Officer Sandy","cop",c.x+Math.cos(c.yaw)*side*1.8,c.z-Math.sin(c.yaw)*side*1.8,c.yaw,0,c.y+.5);
+        o.floor=undefined;o.hp=3;o.pace=3.4;o.cash=0;g.actors.push(o);this.officer=Object.assign(o,{car:c});c.driver="";g.emit("door",c,1,c.model)}
+    });
+    this.lost=close>95?this.lost+dt:0;this.chase=close>13?this.chase+dt:0;
+    this.caught=close<13&&slow?this.caught+dt:Math.max(0,this.caught-dt);
+    if(this.lost>5||this.chase>25){this.stand();this.pay(150);this.show("GONE",2)}
+    else if(this.caught>3){
+      const fine=Math.min(g.cash,60);g.cash-=fine;g.emit("coin",h,.2);const o=this.officer&&gap(this.officer,h)<14&&this.officer.state!=="down"?this.officer:g.actors.filter(o=>!o.fixed&&o.state!=="down").sort((p,q)=>gap(p,h)-gap(q,h))[0];
+      if(o)g.speak(o,o!==this.officer?"Ooh, busted!":fine?`Busted! That's ${fine} bucks.`:"Busted! Broke? Just go home.");this.stand();
+    }
   }
-  stand(){for(const c of this.cops){c.driver="";c.goal=undefined;c.left=this.game.time-30;c.home={x:c.x,y:c.y,z:c.z,yaw:c.yaw}}this.cops=[];this.heat=0;this.lost=this.caught=0}
+  // A patrol car the hero takes is a car like any other.
+  mine(c:Vehicle){if(this.game.hero.ride!==c.id)return true;c.home={x:c.x,y:c.y,z:c.z,yaw:c.yaw};return false}
+  // Afterwards they get back in and drive off like anybody else, and are only taken away once out of sight.
+  depart(){
+    const g=this.game,h=g.hero,o=this.officer;
+    if(o){
+      const c=o.car,home=this.leaving.includes(c)||gap(c,h)>20||h.ride===c.id;
+      if(o.state!=="down"&&o.state!=="fight"){o.state="follow";o.until=g.time+9;const to=home?c:h;o.goal={x:to.x,z:to.z}}
+      const gone=h.ride===c.id;if(home&&(gone?gap(o,h)>60||g.flow.hidden(o.x,o.z,60):gap(o,c)<2.3||g.flow.hidden(o.x,o.z,60))){g.actors=g.actors.filter(a=>a!==o);this.officer=undefined;if(!gone&&!c.driver){c.driver="cop";g.emit("door",c,.6,c.model)}}
+    }
+    this.leaving=this.leaving.filter((c,i)=>{
+      if(!this.mine(c))return false;if(this.officer?.car===c)return true;
+      if(gap(c,h)>90||g.flow.hidden(c.x,c.z,90)){g.cars=g.cars.filter(k=>k!==c);return false}
+      if(!c.track){
+        const on=g.plan.tracks.filter(t=>t.way.traffic).map(t=>({t,...nearestAlong(t,c)})).find(n=>n.d<n.t.way.width/2);
+        if(on){c.track=on.t;c.dir=Math.cos(along(on.t,on.s).yaw-c.yaw)<0?-1:1;c.goal=c.way=undefined}
+        else{if(!c.way||(g.tick+i*17)%45===0){const p=g.world.road(c.x+(c.x-h.x)*.6,c.z+(c.z-h.z)*.6);c.way=p?route(g.plan,c,p):[]}c.goal={...c.way.find(p=>gap(p,c)>9)??{x:c.x+Math.sin(c.yaw)*30,z:c.z+Math.cos(c.yaw)*30},v:12}}
+      }
+      return true;
+    });
+  }
+  stand(){for(const c of this.cops){c.goal=c.way=c.track=undefined;this.leaving.push(c)}this.cops=[];this.heat=0;this.lost=this.caught=this.chase=0}
 }
 export { finish,start };

@@ -58,3 +58,18 @@ test("trouble brings the patrol, and outrunning it pays",()=>{
   const {g,p,run}=make();p.heat=6;run(.1);assert.ok(p.cops.length);for(const c of p.cops)Object.assign(c,{x:-300,z:560});for(let i=0;i<7;i++){run(1);for(const c of p.cops)Object.assign(c,{x:-300,z:560})}
   assert.equal(p.cops.length,0);assert.ok(g.cash>0);
 });
+test("officers reach you anywhere on land, say it themselves and drive off afterwards",()=>{
+  for(const [x,z,view] of [[80,-300,Math.PI],[100,40,0],[150,-250,1.6],[52,-200,0],[-259,-80,3],[478,-30,0]]){
+    const {g,p}=make(),h=g.hero,at=`${x},${z}`;Object.assign(h,{x,z,y:g.world.floor(x,z,99),vx:0,vz:0,vy:0,state:"foot",ground:true});g.view=view;g.cash=100;p.heat=5;
+    let near=0,line="",seated=true,t=0;for(;t<60&&(!line||p.cops.length||p.leaving.length||p.officer);t+=1/60){
+      const cars=[...p.cops,...p.leaving];g.step(1/60,{...idle,view});p.update(1/60);g.events.length=0;if(!near&&p.cops.some(c=>Math.hypot(c.x-x,c.z-z)<13))near=t;
+      const a=g.actors.find(a=>/usted/.test(a.say)&&g.time<a.said);if(a&&!line)line=a.kind;if(cars.some(c=>!c.driver&&p.officer?.car!==c&&g.cars.includes(c)))seated=false;
+      for(const c of cars)if(!g.cars.includes(c))assert.ok(Math.hypot(c.x-h.x,c.z-h.z)>23,`${at}: a patrol car vanished in plain sight`);
+    }
+    assert.ok(near>0&&near<9,`${at}: arrived after ${near.toFixed(1)} s`);assert.equal(line,"cop",at);assert.ok(seated,`${at}: an empty patrol car`);assert.ok(t<60&&g.cash<100,at);assert.ok(!g.cars.some(c=>c.driver==="cop"),at);
+  }
+});
+test("officers who cannot get near give up, and a patrol car you take is yours",()=>{
+  const {g,p,run}=make();p.heat=5;run(.1);for(let i=0;i<24&&p.cops.length;i++){run(1);for(const c of p.cops)Object.assign(c,{x:g.hero.x,z:g.hero.z+60,vx:0,vz:0})}assert.ok(p.cops.length);run(1.4);assert.equal(p.cops.length,0);assert.ok(g.cash>0);
+  const c=p.leaving[0],n=p.leaving.length;g.enter(c);run(.1);assert.equal(p.leaving.length,n-1);assert.ok(g.cars.includes(c)&&c.driver==="hero"&&c.home.x);
+});
