@@ -13,7 +13,7 @@ export class Sand {
       fragmentShader:`varying vec2 uv0;varying vec3 spot;uniform sampler2D map;uniform float alpha;${common} void main(){vec2 d=vec2(.006,.009);float a=texture2D(map,uv0).a,b=texture2D(map,uv0+d).a,g=texture2D(grain,spot.xz*.9).r;float cut=a*(.55+.45*g),lip=max(0.,b-a);if(cut+lip<.02)discard;vec3 c=mix(vec3(.3,.15,.06)*(skyTop+key*.1),vec3(1.,.86,.6)*(skyTop*.9+key*.9),step(cut,lip));gl_FragColor=vec4(emit(c,1.).rgb,max(cut*.95,lip*.85)*alpha);}`}));
     this.mesh.renderOrder=1;scene.add(this.mesh);
   }
-  lay(x:number,y:number,z:number,yaw:number){this.mesh.position.set(x+Math.sin(yaw)*1.9,y+.03,z+Math.cos(yaw)*1.9);this.mesh.rotation.set(-Math.PI/2,0,yaw+Math.PI)}
+  lay(x:number,y:number,z:number,yaw:number){const s=Math.sin(yaw),c=Math.cos(yaw),tall=innerHeight>innerWidth,ahead=tall?-1.1:1.5,side=tall?.75:2.3;this.mesh.position.set(x+s*ahead-c*side,y+.03,z+c*ahead+s*side);this.mesh.scale.setScalar(tall?.62:1);this.mesh.rotation.set(-Math.PI/2,0,yaw+Math.PI)}
   draw(hand:Hand,keys:Record<string,string>){
     if(hand===this.hand)return;this.hand=hand;const c=sheet(768,512),g=c.getContext("2d")!;g.strokeStyle=g.fillStyle="#fff";g.lineWidth=20;g.lineCap=g.lineJoin="round";g.textAlign="center";g.textBaseline="middle";
     const cap=(k:string,x:number,y:number)=>{g.beginPath();g.roundRect(x-66,y-62,132,124,26);g.stroke();g.font=font(84).replace("italic ","");g.fillText(k,x,y+6)},arrow=(a:number,x:number,y:number,r:number)=>{g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(0,-r);g.lineTo(0,-r-58);g.moveTo(-26,-r-32);g.lineTo(0,-r-60);g.lineTo(26,-r-32);g.stroke();g.restore()};
