@@ -35,7 +35,7 @@ export function ground(plan:Plan,sink:Sink){
   const h=plan.heights,Y=(i:number,j:number)=>h[j*nx+i];
   const tone=(x:number,z:number,y:number,slope:number):[string,number]=>{
     const d=shore(x,z),n=noise(x,z),east=x>49&&z<108&&z>-512,key=x>330&&Math.hypot((x-isle.x)/isle.rx,(z-isle.z)/isle.rz)>.72;
-    if(d<3)return [y<-.6?"#8fc9bd":"#e3c48b",0];
+    if(d<3&&y<-.6)return ["#8fc9bd",0];
     if(east||key||d<11)return [n>.9?"#fbe6b4":sand,0];
     if(slope>3.1)return ["#d98a62",7];
     return [["#83a884","#90b08a","#779f80"][n>.6?1:n<-.7?2:0],0];
