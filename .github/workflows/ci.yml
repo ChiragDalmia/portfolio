@@ -1,15 +1,18 @@
 name: CI
 
+# Once per change, on the pull request. Merging does not run it again.
 on:
-  push:
-    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.head_ref }}
+  cancel-in-progress: true
+
 jobs:
-  checks:
+  rules:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -30,11 +33,25 @@ jobs:
 
       - run: pnpm test
 
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --strict-peer-dependencies
+
       - run: pnpm build
 
       - run: pnpm exec playwright install --with-deps chromium
       - run: node tools/qa/local-release.mjs
-      - run: pnpm exec playwright test e2e/port510.spec.ts e2e/explore.spec.ts e2e/ordinary.spec.ts --project=chromium --project=touch
+      - run: pnpm exec playwright test --project=chromium --project=touch
         env:
           PORT510_TEST_PORT: "3520"
           PORT510_SQL_FIXTURE: "memory"
