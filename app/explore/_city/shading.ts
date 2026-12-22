@@ -324,8 +324,13 @@ void main(){
       vec3 crag=normalize(vec3(hill.x/apart,.5,hill.y/apart)+(vec3(f.r,f.g,g.b)-.5)*vec3(1.1,.7,1.1));
       n=normalize(mix(n,crag,smoothstep(.93,.74,n.y)*smoothstep(190.,170.,apart)));
       base=mix(base,vec3(.93,.72,.5),.3*smoothstep(.35,.9,n.y));
-      // Grass climbs the foot of the rock in tongues, so the edge never follows the ground's own triangles.
-      base=mix(base,vec3(.231,.4,.236)*(.84+.32*f.g),smoothstep(-.6,.6,max(4.2,4.4+16.*(g.r-.4)+6.*(f.r-.5))-spot.y)*smoothstep(190.,170.,apart));
+      // Grass climbs the foot of the rock in tongues, painted and lit like the lawn it grows out of, so no triangle shows.
+      float turf=smoothstep(-.6,.6,max(4.2,4.4+16.*(g.r-.4)+6.*(f.r-.5))-spot.y)*smoothstep(190.,170.,apart);
+      if(turf>.01){
+        vec3 lawn=mix(vec3(.74,.8,.78),vec3(1.16,1.08,1.02),smoothstep(.3,.72,texture2D(grain,spot.xz*.021).r+(texture2D(grain,spot.zx*.173).g-.5)*.4));
+        base=mix(base,vec3(.212,.368,.217)*lawn*(1.+(texture2D(grain,spot.xz*.71).g-.5)*.42*(1.-smoothstep(16.,85.,dist))),turf);
+        n=normalize(mix(n,vec3(hill.x/apart*.4,1.,hill.y/apart*.4),turf));
+      }
     }else if(face.y>.5){
       vec4 g=texture2D(grain,spot.xz*.021),f=texture2D(grain,spot.zx*.173),h=texture2D(grain,spot.xz*.71);
       float near=1.-smoothstep(16.,85.,dist),close=1.-smoothstep(5.,26.,dist);
