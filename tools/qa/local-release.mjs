@@ -8,7 +8,7 @@ import {audit} from "../city/scripts.mjs";
 
 const port=3521,base="http://127.0.0.1:"+port;
 const env={...process.env,NODE_ENV:"production",AUTH_SECRET:randomBytes(32).toString("hex"),AUTH_URL:base,AUTH_TRUST_HOST:"true",
- AUTH_GITHUB_ID:"",AUTH_GITHUB_SECRET:"",PORT510_SQL_FIXTURE:"memory",PORT510_HOSTED_EDIT:"",PORT510_LOCAL_EDIT:"",
+ AUTH_GITHUB_ID:"",AUTH_GITHUB_SECRET:"",PORT510_SQL_FIXTURE:"memory",
  POSTGRES_URL:"postgresql://pilot:pilot@demo.test.invalid/port",NEXT_TELEMETRY_DISABLED:"1"};
 const server=spawn(process.execPath,["--import","./tools/qa/guestlog.mjs","node_modules/next/dist/bin/next","start","-H","127.0.0.1","-p",String(port)],
  {env,windowsHide:true,stdio:["ignore","pipe","inherit"]});
@@ -19,7 +19,7 @@ try{
  assert.ok(ready&&server.exitCode===null,"Could not start isolated Next server on 3521");
  for(const path of ["/explore","/guestlog"]){
    const page=await fetch(base+path);assert.equal(page.status,200);
-   assert.match(await page.text(),path==="/explore"?/Enter Port 510/:/Guestlog/i);
+   assert.match(await page.text(),path==="/explore"?/Play Port 510/:/Guestlog/i);
  }
  const results=await audit(base);
  writeFileSync(".port510/scripts.json",JSON.stringify(results,null,2));

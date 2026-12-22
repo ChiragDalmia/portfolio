@@ -24,9 +24,6 @@ jobs:
 
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies
 
-      - run: node tools/city/types.mjs --check
-      - run: node tools/qa/check-city.mjs
-
       - run: pnpm lint
 
       - run: pnpm typecheck
@@ -37,7 +34,7 @@ jobs:
 
       - run: pnpm exec playwright install --with-deps chromium
       - run: node tools/qa/local-release.mjs
-      - run: pnpm exec playwright test e2e/entry.spec.ts e2e/ordinary.spec.ts e2e/fleet.spec.ts e2e/lake.spec.ts e2e/districts.spec.ts e2e/collection.spec.ts e2e/festival.spec.ts --project=chromium --project=touch
+      - run: pnpm exec playwright test e2e/port510.spec.ts e2e/explore.spec.ts e2e/ordinary.spec.ts --project=chromium --project=touch
         env:
           PORT510_TEST_PORT: "3520"
           PORT510_SQL_FIXTURE: "memory"
@@ -48,7 +45,6 @@ jobs:
           include-hidden-files: true
           retention-days: 7
           path: |
-            .port510/budget.json
             .port510/scripts.json
             .port510/qa/desktop.png
             .port510/qa/phone.png

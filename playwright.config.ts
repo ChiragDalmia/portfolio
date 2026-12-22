@@ -15,13 +15,12 @@ export default defineConfig({
     {name:"touch",use:{browserName:"chromium",viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true,launchOptions:{args:["--enable-unsafe-swiftshader"]}}},
     {name:"firefox",use:{browserName:"firefox"}},
     {name:"webkit",use:{browserName:"webkit",viewport:{width:375,height:667},isMobile:true,hasTouch:true,deviceScaleFactor:2}},
-    ...(process.env.PORT510_NATIVE==="1"?[{name:"native",use:{channel:"chrome",browserName:"chromium" as const,deviceScaleFactor:1.25,launchOptions:{args:["--enable-experimental-web-platform-features"]}}}]:[]),
   ],
   webServer:{
     command:"node "+(withDatabase?"--import ./tools/qa/guestlog.mjs ":"")+"node_modules/next/dist/bin/next start -H 127.0.0.1 -p "+port,
     url:baseURL+"/explore",reuseExistingServer:false,
     env:{AUTH_SECRET:randomBytes(32).toString("hex"),AUTH_TRUST_HOST:"true",AUTH_URL:baseURL,
-      AUTH_GITHUB_ID:"",AUTH_GITHUB_SECRET:"",PORT510_HOSTED_EDIT:"",PORT510_LOCAL_EDIT:"",
+      AUTH_GITHUB_ID:"",AUTH_GITHUB_SECRET:"",
       POSTGRES_URL:withDatabase?"postgresql://pilot:pilot@demo.test.invalid/port":"",NEXT_TELEMETRY_DISABLED:"1"},
   },
 });

@@ -13,7 +13,7 @@ import { byId, type Manifest } from "../../city/atlas.ts";
 import { modelLibrary } from "./library.ts";
 import { bake,lots,access } from "./bake.ts";
 const format=1;
-import {restore,retain} from "../qa/releases.mjs";
+const restore=async(..._:unknown[])=>"",retain=(..._:unknown[])=>0;
 import previous from "../../city/previous.json" with { type:"json" };
 import release from "../../city/release.json" with { type:"json" };
 

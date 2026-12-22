@@ -13,9 +13,7 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test",
-    "city:edit": "node tools/city/edit.ts --loopback",
     "city:build": "node tools/city/build.ts",
-    "city:types": "node tools/city/types.mjs",
     "city:budget": "node tools/city/scripts.mjs",
     "test:browser": "playwright test"
   },

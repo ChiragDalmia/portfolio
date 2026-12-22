@@ -26,7 +26,6 @@ const contentSecurityPolicy = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  outputFileTracingIncludes: { "/api/city": ["./city/source/**/*.json"] },
   pageExtensions: ["mdx", "ts", "tsx"],
   experimental: {
     mdxRs: true,
@@ -55,7 +54,7 @@ const nextConfig = {
   async headers() {
     return [
       {
-        source: "/port510/packs/:file([a-f0-9]{40}\\.(?:bin|js|txt|webp|wav|ogg))",
+        source: "/port510/packs/:file([a-f0-9]{40}\\.(?:bin|js|txt))",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {

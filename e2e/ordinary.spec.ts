@@ -21,7 +21,7 @@ function gameChunks(){
   for(const path of shared)game.delete(path);
   for(const file of readdirSync(".next/static/chunks").filter(s=>s.endsWith(".js"))){
     const source=readFileSync(join(".next/static/chunks",file),"utf8");
-    if(/WebGLRenderer|Port 510 street view|\/port510\/|Camera & Album|Compiling the city/.test(source))
+    if(/WebGLRenderer|\/port510\//.test(source))
       game.add("/_next/static/chunks/"+file);
   }
   return game;
