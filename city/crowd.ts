@@ -1,4 +1,4 @@
-import { help,lineOf,pick,replies,tempers,type Mood } from "./cast.ts";
+import { asides,help,leads,lineOf,pick,replies,tempers,type Mood } from "./cast.ts";
 import type { Actor,Game } from "./game.ts";
 import { shore } from "./land.ts";
 import { specs,speed } from "./ride.ts";
@@ -14,7 +14,9 @@ export class Crowd {
     this.said.push(text);if(this.said.length>24)this.said.shift();g.emit("say",a,1,a.name+": "+text,a.id);
   }
   // Small talk waits its turn. A yelp never does.
-  react(a:Actor,mood:Mood,yelp=true){const g=this.game;if(!yelp&&(this.talking>2||g.time<a.hush))return;this.speak(a,lineOf(a.kind,mood,g.rng(),this.said))}
+  react(a:Actor,mood:Mood,yelp=true){const g=this.game,own=leads[a.id]?.[mood];if(!yelp&&(this.talking>2||g.time<a.hush))return;this.speak(a,own?pick(own,g.rng(),this.said):lineOf(a.kind,mood,g.rng(),this.said))}
+  // Zip thinks out loud.
+  mutter(what:string){this.speak(this.game.zip,pick(asides[what],this.game.rng(),this.said))}
   pose(a:Actor,state:Actor["state"],seconds:number){a.state=state;a.until=this.game.time+seconds;a.goal=undefined}
   fell(a:Actor,seconds:number){a.state="down";a.until=this.game.time+seconds;a.spin=5+this.game.rng()*5}
   temper(a:Actor){
@@ -59,7 +61,7 @@ export class Crowd {
       let tx=0,tz=0,pace=0,face=d<4.5&&!c;
       if(a.state==="down"){
         a.roll+=a.spin*step*(a.vy||Math.hypot(a.vx,a.vz)>1?1:0);
-        if(g.time>a.until){a.state="stroll";a.hp=Math.max(a.hp,2);if(a.sore>g.time)this.temper(a)}
+        if(g.time>a.until){a.state=a.fixed?"still":"stroll";a.hp=Math.max(a.hp,2);if(a.sore>g.time)this.temper(a)}
       }else if(a.state==="fight"){
         // Two at a time. The rest circle, talk and wait for a turn.
         const turn=front<2&&d<30;if(turn)front++;face=d<8;
@@ -89,6 +91,7 @@ export class Crowd {
         if(foot&&level&&d<6&&a.sore>g.time&&g.time>a.hush){this.react(a,"again");this.temper(a)}
         else if(foot&&level&&d<3.4&&g.time>a.hush&&this.talking<3){if(!brisk)this.pose(a,"greet",2.2);this.react(a,"near")}
       }
+      else if(a.state==="still"&&foot&&level&&d<3.4&&!brisk&&g.time>a.hush&&this.talking<2){this.react(a,"near");a.hush+=5}
       // Anyone in the path of a fast car dives aside. A slow one gets the horn first.
       if(c&&!busy&&d<24&&Math.abs(dy)<2.4&&cv>1.5){
         const ahead=(-dx*c.vx-dz*c.vz)/cv,side=(-dx*c.vz+dz*c.vx)/cv,k=side>=0?1:-1;
@@ -123,7 +126,7 @@ export class Crowd {
   floor(a:Actor){const f=this.game.world.floor(a.x,a.z,a.y,.7);return shore(a.x,a.z)<0?Math.max(f,-1.05):f}
   strike(a:Actor,x:number,z:number,power:number){
     const g=this.game,yaw=Math.atan2(a.x-x,a.z-z),sin=Math.sin(yaw),cos=Math.cos(yaw),down=a.state==="down";
-    if(a.fixed){a.vx=sin*3;a.vz=cos*3;g.emit("punch",{x:a.x,y:a.y+1.1,z:a.z},.4);this.react(a,"punch",g.time>a.said);return}
+    if(a.fixed&&a.state!=="still"&&!down)return;if(a.fixed)power=2.5;
     a.hp--;a.sore=g.time+75;a.swing=Math.min(a.swing,.6);const out=down||a.hp<=0;
     g.emit("punch",{x:a.x,y:a.y+1.1,z:a.z},out?1:.6);
     if(out){

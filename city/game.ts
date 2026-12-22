@@ -10,10 +10,10 @@ import { surface,World } from "./world.ts";
 
 export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;view:number};
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
-export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk";x:number;y:number;z:number;force:number;what?:string;who?:string};
+export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"short";x:number;y:number;z:number;force:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower";
 export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number};
-export type Vehicle=Body&{id:string;color:string;driver:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;goal?:Point&{v?:number};way?:Point[];price:number;fuse:number;daze:number;harm:number;keep:boolean;honk:number;door:number};
+export type Vehicle=Body&{id:string;color:string;driver:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;goal?:Point&{v?:number};way?:Point[];price:number;fuse:number;daze:number;harm:number;keep:boolean;honk:number;door:number;run?:Point&{t:number;out:boolean;rest:boolean}};
 export type Loose=Prop&{vx:number;vy:number;vz:number;spin:number;tilt:number;gone:number;at:Prop};
 export type Drop=Point&{y:number;vx:number;vy:number;vz:number;value:number;spin:number;born:number;until:number};
 export type Hero={x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;state:"foot"|"ride"|"swim"|"tumble"|"chute";ground:boolean;ride:string;swing:number;roll:number;stun:number;safe:number;air:number;peak:number;combo:number};
@@ -23,14 +23,15 @@ const loot:Partial<Record<Prop["kind"],number>>={meter:20,box:15,stall:40,crate:
 const heft=(p:Prop)=>p.kind==="ball"?.2:props[p.kind][2];
 export const walk=5.4,run=11;
 export class Game {
-  plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
+  zip:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
-  cash=0;parcels=new Set<number>();linger=0;target="";cool="";offer="";short="";lead?:Point;view=0;pace=0;
-  traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;leapt=false;keen=0;acted=false;held=false;steer=0;shunt=0;eager=false;jam=0;jx=0;jz=0;
+  cash=0;parcels=new Set<number>();linger=0;target="";cool="";offer="";lead?:Point;view=0;pace=0;
+  traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;leapt=false;keen=0;acted=false;held=false;steer=0;shunt=0;eager=false;rise=0;eject=false;mercy=0;asked=0;jam=0;jx=0;jz=0;
   constructor(plan:Plan,small=false){
     this.plan=plan;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;
     this.hero={x:s.x,y:s.y,z:s.z,vx:0,vy:0,vz:0,yaw:s.yaw,state:"foot",ground:true,ride:"",swing:0,roll:0,stun:0,safe:0,air:0,peak:0,combo:0};
+    this.zip=this.person("zip","Zip","courier",s.x,s.z,s.yaw);
     for(const p of plan.props){const k=this.key(p.x,p.z),l=this.grid.get(k);if(l)l.push(p);else this.grid.set(k,[p])}
     plan.people.forEach((p,i)=>this.actors.push(this.person("p"+i,p.name,p.kind,p.x,p.z,p.yaw,p.walk,p.y)));
     plan.parked.forEach((p,i)=>{const c=this.car(p.id??"v"+i,p.model,p.x,p.z,p.yaw,p.color,p.y);c.price=p.price??0;c.keep=!!p.id});
@@ -52,7 +53,7 @@ export class Game {
     const v:Vehicle={...b,id,color,driver:"",dir:1,s:0,home:{x,y:at,z,yaw},left:0,price:0,fuse:0,daze:0,harm:0,keep:false,honk:0,door:0};
     this.cars.push(v);return v;
   }
-  actor(id:string){return this.actors.find(a=>a.id===id)}
+  actor(id:string){return id==="zip"?this.zip:this.actors.find(a=>a.id===id)}
   vehicle(id:string){return this.cars.find(c=>c.id===id)}
   get riding(){return this.hero.ride?this.vehicle(this.hero.ride):undefined}
   emit(kind:Event["kind"],p:{x:number;y:number;z:number},force=1,what?:string,who?:string){if(this.events.length<96)this.events.push({kind,x:p.x,y:p.y,z:p.z,force,what,who})}
@@ -72,7 +73,8 @@ export class Game {
     const jump=input.jump&&!this.held;this.held=input.jump;
     this.buffered=jump?.14:Math.max(0,this.buffered-dt);this.keen=press?.16:Math.max(0,this.keen-dt);
     const h=this.hero;h.swing=Math.max(0,h.swing-dt);h.stun=Math.max(0,h.stun-dt);h.safe=Math.max(0,h.safe-dt);
-    if(h.state==="ride")this.drive(dt,input,press);else this.foot(dt,input);
+    if(h.state==="ride")this.drive(dt,input,press||jump&&this.eject);else this.foot(dt,input);
+    this.zip.x=h.x;this.zip.y=h.y;this.zip.z=h.z;
     this.flow.step();this.crowd.step(dt);this.motor(dt);this.clash();this.fly(dt);this.collect();
   }
   // On foot, in the water, tumbling or under a parachute.
@@ -208,7 +210,7 @@ export class Game {
       if(Math.abs(c.x-h.x)>9||Math.abs(c.z-h.z)>9||Math.abs(c.y-h.y)>2.6||c.sunk||c.keep&&c.driver||speed(c)>(c.id===this.offer?14:c.driver?13:5))continue;
       const s=specs[c.model],half=s.spots[s.spots.length-1],u=clamp((h.x-c.x)*Math.sin(c.yaw)+(h.z-c.z)*Math.cos(c.yaw),-half,half),dx=c.x+Math.sin(c.yaw)*u-h.x,dz=c.z+Math.cos(c.yaw)*u-h.z,l=Math.hypot(dx,dz)||1,d=l-s.r,lean=(dx*mx+dz*mz)/l;
       if(c.id===this.cool){if(d>2.2||this.time-c.left>.9&&m>.2&&lean>0)this.cool="";continue}
-      const own=c.id===this.offer,easy=own||h.state==="swim";if(c.price>this.cash){if(d<1.6&&lean>.3&&m>.2)this.short=c.id;continue}
+      const own=c.id===this.offer,easy=own||h.state==="swim";if(c.price>this.cash){if(d<2&&lean>.3&&m>.2&&this.time>this.asked){this.asked=this.time+1;this.emit("short",c,1,c.id);if(this.time>this.zip.hush)this.crowd.mutter("broke")}continue}
       if(d>(own?1.7:h.state==="swim"?2:c.driver?1.5:reach))continue;
       if(m>.2?lean/Math.min(1,m)<(easy?.1:c.driver?.75:.55):c.driver||d>.9||(dx*fx+dz*fz)/l<.86)continue;
       if(d<near){near=d;best=c;wait=m>.2?own?.1:c.driver?.17:settle:1.2}
@@ -223,7 +225,7 @@ export class Game {
     if(taken){
       const p=this.spare();if(p){const side=c.yaw+Math.PI/2;Object.assign(p,{x:c.x+Math.sin(side)*1.9,z:c.z+Math.cos(side)*1.9,y:c.y,vx:Math.sin(side)*4,vz:Math.cos(side)*4,vy:3,sore:this.time+75});this.fell(p,1.2);this.react(p,"swipe")}
     }
-    if(c.price){this.cash-=c.price;c.price=0;this.emit("coin",c)}
+    if(c.price){this.cash-=c.price;c.price=0;this.emit("coin",c);this.crowd.mutter("bought")}
     c.driver="hero";c.track=c.goal=c.way=undefined;c.left=c.daze=c.harm=c.door=0;this.linger=0;this.target=this.offer="";
     h.state="ride";h.ride=c.id;h.vx=h.vy=h.vz=0;this.emit("door",c,1,c.model);
     const seen=!taken&&!c.keep&&this.actors.find(a=>a.state==="stroll"&&!a.fixed&&Math.hypot(a.x-c.x,a.z-c.z)<9&&this.time>a.hush);if(seen)this.react(seen,"swipe");
@@ -253,7 +255,7 @@ export class Game {
     if(next&&!next.driver&&!next.sunk&&next.price<=this.cash&&speed(c)<20&&Math.abs(next.y-c.y)<2&&this.gap(next,c)<specs[c.model].r+1.1){c.driver="";c.left=this.time;this.enter(next);this.cool=c.id;return}
     const s=specs[c.model],was=c.ground,air=c.air,vy=c.vy,wet=c.wet;
     this.steer=input.x;
-    const drive:Drive={go:input.y,steer:-input.x,boost:input.sprint,hop:input.jump};
+    const drive:Drive={go:input.y,steer:-input.x,boost:input.sprint,hop:input.jump,rise:this.rise};
     if(input.sprint&&input.y>=0&&!drive.go)drive.go=1;this.eager=drive.go>.3;this.shunt=Math.max(0,this.shunt-dt*.5);
     // Hands off the bars, the bike still follows the line it was shown.
     if(this.lead&&Math.abs(input.x)<.08&&drive.go>0){const off=wrap(angle(c,this.lead)-c.yaw);if(Math.abs(off)<.9)drive.steer=clamp(off*2.6,-.7,.7)}
@@ -287,7 +289,7 @@ export class Game {
   // Nobody dies here. You go down, some of your cash goes flying, and you can pick it up again.
   hurt(vx:number,vz:number,force:number){
     const h=this.hero;if(h.safe>0||h.state==="tumble"||h.state==="ride"||h.state==="chute")return;
-    const lost=Math.min(this.cash,Math.round(force*60));Object.assign(h,{vx,vz,vy:3.6+force*3,ground:false,state:"tumble",stun:.15+force*.3,safe:1.4});
+    const lost=Math.min(this.cash,Math.round(force*60));Object.assign(h,{vx,vz,vy:3.6+force*3,ground:false,state:"tumble",stun:.15+force*.3,safe:1.4});this.mercy=this.time+2.6;
     if(lost){this.cash-=lost;this.spill(h,lost,0,0)}this.emit("hit",h,force);
   }
   // Notes flutter out and lie there until somebody walks over them.
@@ -311,7 +313,7 @@ export class Game {
       if(!c.driver){
         if(speed(c)>.05||!c.ground||c.vy){ride(c,this.world,still,dt);if(c.ground&&specs[c.model].kind!=="boat"){const k=Math.exp(-1.6*dt);c.vx*=k;c.vz*=k}}
         // Borrowed cars find their own way home once nobody is looking.
-        if(c.left&&this.time-c.left>45&&d>130){Object.assign(c,{...c.home,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,left:0,sunk:0,ground:true})}
+        if(c.left&&this.time-c.left>45&&d>130){if(c.id[0]==="t"&&!c.keep&&c.home.x===0&&c.home.z===0){c.driver="npc";c.left=c.harm=c.daze=0;this.respawn(c);continue}Object.assign(c,{...c.home,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,left:0,sunk:0,ground:true})}
         continue;
       }
       if(c.daze>0){ride(c,this.world,still,dt);continue}
@@ -348,11 +350,19 @@ export class Game {
       if(!back&&go>0&&v<1&&want>4){c.honk+=dt*2;if(c.honk>2){c.fuse=.8;c.honk=0}}
     }
   }
-  // Pursuers take the roads until they can see you, then fan out either side.
-  pursue(c:Vehicle,i:number,v:number){
+  // Pursuers take the roads until they can see you, then fan out either side. Told to ram, they make one run at a time at
+  // anyone on foot: straight through where you stand, out the other side, round and again.
+  pursue(c:Vehicle,i:number,v:number,ram=false){
     const h=this.hero,d=Math.hypot(c.x-h.x,c.z-h.z),side=(i%2?1:-1)*2.6;let to:Point={x:h.x+Math.cos(h.yaw)*side+h.vx*.25,z:h.z-Math.sin(h.yaw)*side+h.vz*.25};
     if(d>45){if(!c.way||(this.tick+i*17)%45===0)c.way=route(this.plan,c,h);to=c.way.find(p=>Math.hypot(p.x-c.x,p.z-c.z)>11)??to}else c.way=undefined;
-    c.goal={...to,v};return d;
+    c.goal={...to,v};
+    if(ram&&h.state!=="ride"&&d<34){
+      const l=d||1,rest=this.time<this.mercy,last=c.run;let run=last;
+      if(!run||this.time>run.t||Math.hypot(c.x-run.x,c.z-run.z)<4||rest!==run.rest){const out=!!last&&!last.out&&!rest||d<9,a=out?c.yaw:angle(c,h),r=out?20:l+13,q={x:c.x+Math.sin(a)*r,z:c.z+Math.cos(a)*r},p=out?this.world.road(q.x,q.z):undefined,at=p&&Math.hypot(p.x-q.x,p.z-q.z)<16?p:q;run={x:at.x+(rest?Math.cos(a)*9:0),z:at.z-(rest?Math.sin(a)*9:0),t:this.time+(out?1.8:2.4),out,rest}}
+      if(!run.out&&!rest&&d>5){run.x=h.x+h.vx*d*.03+(h.x-c.x)/l*13;run.z=h.z+h.vz*d*.03+(h.z-c.z)/l*13}
+      c.run=run;c.goal={x:run.x,z:run.z,v:rest?8:run.out?12:15};
+    }else c.run=undefined;
+    return d;
   }
   respawn(c:Vehicle){
     const roads=this.plan.tracks.filter(t=>t.way.traffic),h=this.hero;

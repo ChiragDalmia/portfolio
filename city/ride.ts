@@ -16,7 +16,7 @@ export const specs:Record<string,Spec>={
   launch:boat(46,17,1.9,1.8,1.2,3.6,1.6,1.1),jetski:boat(52,27,2.8,2.6,.4,6.4,.8,.62),tug:boat(22,7,1.6,1.1,5,1.4,2.3,1.6),
   plane:{kind:"plane",top:62,boost:1.32,accel:22,brake:16,grip:3.4,slide:3.4,turn:1.5,mass:1,hop:0,r:1.1,spots:[-2.4,0,2.4],tall:2.6},
 };
-export type Drive={go:number;steer:number;boost:boolean;hop:boolean};
+export type Drive={go:number;steer:number;boost:boolean;hop:boolean;rise?:number};
 export type Body={model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;charge:number;turbo:number;paid:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;side:number;stuck:number;px:number;pz:number;rescued:boolean;sunk:number};
 export const body=(model:string,x:number,y:number,z:number,yaw:number):Body=>({model,x,y,z,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,drift:0,charge:0,turbo:0,paid:0,wheel:0,air:0,crash:0,held:false,hopped:false,nx:0,nz:0,touch:0,side:0,stuck:0,px:x,pz:z,rescued:false,sunk:0});
 export const speed=(b:Body)=>Math.hypot(b.vx,b.vz);
@@ -156,7 +156,7 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
   if(plane&&(!was||v>24)){
     // Forward flies level by itself, jump climbs, back comes down and flares.
     const lift=clamp((v-18)/12),clear=b.y-floor;let want=input.hop?30:input.go<0?-Math.min(15,1.4+clear*.8):was?7:0;
-    if(input.go>=0){let need=floor+9;for(const t of [.5,1.1,1.8])need=Math.max(need,world.floor(b.x+b.vx*t,b.z+b.vz*t,b.y+8,30)+7);want=Math.max(want,clamp((need-b.y)*1.6,0,26))}
+    if(input.go>=0){let need=floor+9;for(const t of [.5,1.1,1.8])need=Math.max(need,world.floor(b.x+b.vx*t,b.z+b.vz*t,b.y+8,30)+7);const rise=input.rise??0;want=Math.max(want,clamp((need-b.y)*1.6,0,26),rise?clamp((rise-b.y)*1.4,0,38):0)}
     if(b.y>260)want=Math.min(want,-2);
     b.vy+=(want-b.vy)*Math.min(1,dt*2.6*lift)-gravity*(1-lift)*dt;
   }else b.vy-=gravity*(input.hop&&!was&&b.air>.12&&b.vy<9?.6:1)*dt;

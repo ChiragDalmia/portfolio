@@ -1,4 +1,4 @@
-import { along,nearestAlong } from "./land.ts";
+import { along,nearestAlong,shore } from "./land.ts";
 import type { Actor,Game,Vehicle } from "./game.ts";
 import type { Plan } from "./plan.ts";
 import { specs,speed } from "./ride.ts";
@@ -37,7 +37,7 @@ export function ahead(line:number[][],s:number,ring=false):Point{
   return {x:line[0][0],z:line[0][1]};
 }
 export class Story {
-  game:Game;index=0;step=0;time=0;flag=0;count=0;mark=0;far=0;draft=0;flap=0;jabs=0;tries=0;lost=0;mercy=0;bump=0;runs=new Map<string,Point&{t:number;out:boolean;rest:boolean}>();fans:Actor[]=[];walk=0;done=false;started=false;lines:[number,string,string][]=[];crew:Actor[]=[];chasers:Vehicle[]=[];boards=new Set<number>();open=false;party=0;lit=false;
+  game:Game;index=0;step=0;time=0;flag=0;count=0;mark=0;far=0;draft=0;flap=0;jabs=0;tries=0;lost=0;bump=0;fans:Actor[]=[];walk=0;done=false;started=false;away=0;sent=0;serial=0;lines:[number,string,string][]=[];crew:Actor[]=[];chasers:Vehicle[]=[];boards=new Set<number>();open=false;party=0;lit=false;
   constructor(game:Game,index=0){
     this.game=game;this.index=clamp(index,0,missions.length);const {spots}=game.plan;
     const cast=(id:string,x:number,z:number,yaw:number,y?:number)=>{const [name,kind]=lead[id],a=game.person(id,name,kind,x,z,yaw,0,y);a.fixed=true;a.state="still";a.floor=undefined;game.actors.push(a);return a};
@@ -53,7 +53,7 @@ export class Story {
   say(who:string,text:string,after=0){this.lines.push([this.time+after,who,text])}
   who(id:string){return this.game.actor(id)!}
   go(id:string){return this.game.vehicle(id)!}
-  begin(){this.flag=this.count=this.mark=0;this.time=0;this.lines=[];this.started=true;this.mission?.steps[this.step]?.begin?.(this,this.game)}
+  begin(){this.game.rise=0;this.game.eject=false;this.flag=this.count=this.mark=0;this.time=0;this.lines=[];this.started=true;this.mission?.steps[this.step]?.begin?.(this,this.game)}
   update(dt:number){
     if(this.party)this.party+=dt;
     const m=this.mission;if(!m||this.done)return;
@@ -69,26 +69,22 @@ export class Story {
     this.release();for(const a of this.fans)a.until=0;this.fans=[];this.game.cash+=m.pay;this.game.emit("win",this.game.hero,1,m.id);this.index++;this.step=0;
     if(this.index>=missions.length)this.finish();else this.begin();
   }
-  finish(){this.done=true;this.started=false;this.party=1;this.lit=true;const gold=this.game.vehicle("gold");if(gold)gold.price=0}
+  finish(){this.game.rise=0;this.game.eject=false;this.done=true;this.started=false;this.party=1;this.lit=true;const gold=this.game.vehicle("gold");if(gold)gold.price=0}
   // Goons on foot and on wheels belong to one job and leave with it.
-  goon(x:number,z:number,y?:number){const g=this.game,a=g.person("goon"+this.crew.length+"."+this.index,"Goon","goon",x,z,0,2,y);a.floor=undefined;a.hp=2;g.actors.push(a);this.crew.push(a);return a}
-  tail(x:number,z:number,yaw:number,model="sedan"){const g=this.game,c=g.car("tail"+this.chasers.length+"."+this.index,model,x,z,yaw,"#24304a");c.driver="goon";this.chasers.push(c);return c}
-  // By road until they see you, then straight at you. On foot you had better jump. Every solid knock shakes cash loose,
-  // and whoever you wreck stays wrecked.
+  goon(x:number,z:number,y?:number){const g=this.game,a=g.person("goon"+this.serial++,"Goon","goon",x,z,0,2,y);a.floor=undefined;a.hp=2;g.actors.push(a);this.crew.push(a);return a}
+  tail(x:number,z:number,yaw:number,model="sedan"){const g=this.game,old=g.cars.find(o=>o.id.startsWith("tail")&&!o.driver&&o.model===model&&!near(o,g.hero,120)),c=old?g.put(old,x,z,yaw):g.car("tail"+this.serial++,model,x,z,yaw,"#24304a");c.driver="goon";this.chasers.push(c);return c}
+  // Every solid knock shakes cash loose, and whoever you wreck stays wrecked.
   hunt(pace:number){
-    const g=this.game,h=g.hero,on=h.state==="ride",v=Math.hypot(h.vx,h.vz);if(h.state==="tumble")this.mercy=g.time+2.6;
+    const g=this.game,h=g.hero,on=h.state==="ride",v=Math.hypot(h.vx,h.vz);
     this.chasers=this.chasers.filter((c,i)=>{
       if(c.id===h.ride)return false;
-      if(c.harm>2.2||c.sunk){c.driver="";c.goal=c.way=undefined;c.left=g.time;c.vy+=6;g.spill(c,60,0,0);g.emit("crash",c,1,c.model);if(this.chasers.length===1)this.say("duke","You're fired! All of you!",this.time+.6);return false}
-      const d=g.pursue(c,i,on?clamp(v+(d0(c,h)>45?16:d0(c,h)<9?0:7),14,specs[c.model].top*pace):d0(c,h)>30?22:13);
-      // One run at a time: straight through where you stand, out the other side, round and again.
-      if(!on&&d<34){const l=d||1,rest=g.time<this.mercy,last=this.runs.get(c.id);let run=last;
-        if(!run||g.time>run.t||near(c,run,4)||rest!==run.rest){const out=!!last&&!last.out&&!rest||d<9,a=out?c.yaw:Math.atan2(h.x-c.x,h.z-c.z),far=out?20:l+13,p=g.world.road(c.x+Math.sin(a)*far,c.z+Math.cos(a)*far),q={x:c.x+Math.sin(a)*far,z:c.z+Math.cos(a)*far},to=out&&p&&near(p,q,16)?p:q;run={x:to.x+(rest?Math.cos(a)*9:0),z:to.z-(rest?Math.sin(a)*9:0),t:g.time+(out?1.8:2.4),out,rest}}
-        if(!run.out&&!rest&&d>5){run.x=h.x+h.vx*d*.03+(h.x-c.x)/l*13;run.z=h.z+h.vz*d*.03+(h.z-c.z)/l*13}
-        this.runs.set(c.id,run);c.goal={x:run.x,z:run.z,v:rest?8:run.out?12:15}}
+      const s=specs[c.model],boat=s.kind==="boat",d=d0(c,h);
+      if(c.harm>2.2||c.sunk&&!boat){c.driver="";c.goal=c.way=undefined;c.left=g.time;c.vy+=6;g.spill(c,60,0,0);g.emit("crash",c,1,c.model);return false}
+      const w=on?clamp(v+(d>45?16:d<9?0:7),14,s.top*pace):d>30?22:13;
+      if(boat){const k=d<22?0:clamp(d/w,0,1.6),side=(i%2?1:-1)*5;c.goal={x:h.x+h.vx*k+side,z:h.z+h.vz*k,v:w}}else g.pursue(c,i,w,true);
       if(on&&d<7&&g.time>this.bump&&g.events.some(e=>e.kind==="crash"&&e.force>.12&&near(e,h,6))){this.bump=g.time+1.2;const cash=Math.min(g.cash,25);if(cash){g.cash-=cash;g.spill(h,cash,0,0)}}
       // Lose them completely and they turn up again further along, never in plain sight.
-      if(d>130&&g.tick%30===i){const a=(on?h.yaw:g.view)+Math.PI+(i-1)*.5,t=g.world.road(h.x+Math.sin(a)*70,h.z+Math.cos(a)*70);
+      if(!boat&&d>130&&g.tick%30===i){const a=(on?h.yaw:g.view)+Math.PI+(i-1)*.5,t=g.world.road(h.x+Math.sin(a)*70,h.z+Math.cos(a)*70);
         if(t&&!near(t,h,38)&&near(t,h,115)&&g.flow.unseen(t.x,t.z,t.yaw)&&!g.cars.some(o=>o!==c&&near(o,t,9))){const yaw=t.yaw+(Math.cos(t.yaw-angle(t,h))<0?Math.PI:0);Object.assign(c,{x:t.x,z:t.z,y:g.world.floor(t.x,t.z,t.y+1),yaw,vx:Math.sin(yaw)*v*.8,vz:Math.cos(yaw)*v*.8,vy:0,spin:0,way:undefined})}}
       return true;
     });
@@ -123,10 +119,25 @@ export class Story {
     for(const c of this.game.cars){const k=specs[c.model].kind;if(k==="boat"||k==="plane"||c.price||c.driver&&c.driver!=="npc"||c.y>9)continue;const q=Math.hypot(c.x-h.x,c.z-h.z)*(c.id==="first"?.6:1)+speed(c)*6;if(q<d){d=q;best=c}}
     return best;
   }
-  // Whatever the job needs turns up on the nearest road, pointing the right way.
-  bring(id:string,way:string,turn=0,ahead=14){
-    const g=this.game,c=this.go(id),h=g.hero,t=g.plan.tracks.find(o=>o.way.id===way)!,p=along(t,nearestAlong(t,h).s);p.yaw+=turn;
-    Object.assign(c,{x:p.x+Math.sin(p.yaw)*ahead,z:p.z+Math.cos(p.yaw)*ahead,yaw:p.yaw,vx:0,vy:0,vz:0,spin:0,ground:true});c.y=g.world.floor(c.x,c.z,p.y+1);g.emit("rescue",c);
+  // Whatever the job cannot do without comes to you, on the nearest open water or the nearest road, and only when you are far from it.
+  fetch(id:string,to:Point,dt:number,far=70){
+    const g=this.game,c=this.go(id),h=g.hero;if(h.state==="ride"||h.state==="chute"||near(h,c,far)&&!c.sunk){this.away=0;return}
+    this.away+=dt;if(this.away<1.2||g.time<this.sent)return;this.away=0;this.sent=g.time+12;
+    const road=g.world.road(h.x,h.z),yaw=(p:Point)=>angle(p,to);let at:{x:number;z:number;yaw:number;y:number}|undefined;
+    for(let r=9;r<64&&!at;r+=5)for(let i=0;i<14&&!at;i++){const a=g.view+(i%2?-1:1)*Math.ceil(i/2)*.45,x=h.x+Math.sin(a)*r,z=h.z+Math.cos(a)*r;if([[0,0],[7,0],[-7,0],[0,7],[0,-7]].every(([p,q])=>shore(x+p,z+q)<-3&&!g.world.hit(x+p,z+q,3,0,3)))at={x,z,y:0,yaw:yaw({x,z})}}
+    if(specs[c.model].kind!=="boat"&&road&&(!at||near(road,h,d0(at,h))))at={x:road.x,z:road.z,y:g.world.floor(road.x,road.z,road.y+1),yaw:road.yaw+(Math.cos(road.yaw-yaw(road))<0?Math.PI:0)};
+    if(at){g.put(c,at.x,at.z,at.yaw,at.y);g.emit("rescue",c)}
+  }
+  // Any boat will do, and there is always one.
+  float(){
+    const g=this.game,h=g.hero;let best=this.go("boat"),d=1e9;for(const c of g.cars){if(specs[c.model].kind!=="boat"||c.driver||c.sunk||c.price)continue;const q=d0(c,h);if(q<d){d=q;best=c}}
+    return best;
+  }
+  // Close enough to touch his yacht and you are over the rail.
+  aboard(){
+    const g=this.game,h=g.hero,c=g.riding,y=g.plan.spots.deck;if(!c||specs[c.model].kind!=="boat")return;
+    const dx=Math.max(0,Math.abs(c.x-y.x)-6),dz=Math.max(0,166-c.z,c.z-224),reach=specs[c.model].r+2.6;if(Math.hypot(dx,dz)>reach||speed(c)>16&&!c.touch)return;
+    c.vx*=.2;c.vz*=.2;g.leave(true);const stern=c.z<175;Object.assign(h,{state:"foot",stun:0,x:clamp(h.x,y.x-4,y.x+4),z:stern?clamp(c.z,167.5,172):clamp(c.z,181,196),y:stern?.8:2.8,yaw:0,vx:0,vz:3,vy:5});g.emit("jump",h);
   }
   // A new visit starts where the last job left off, beside whatever it needs.
   resume(){
@@ -184,12 +195,12 @@ export const missions:Mission[]=[
     beat(3,[["nana","Palomar's car? Oh, I'm grinning.",.2]]),
   ]},
   // Demolition: his face is on five billboards downtown.
-  {id:"signs",hour:19.2,pay:750,steps:[
+  {id:"signs",hour:19.2,pay:1250,steps:[
     {goal:s=>{let best:Point|undefined,d=1e9;for(let i=0;i<5;i++){if(s.boards.has(i))continue;const p=s.game.plan.spots["board"+i],q=(p.x-s.game.hero.x)**2+(p.z-s.game.hero.z)**2;if(q<d){d=q;best=p}}return best&&s.lift(best)},
       begin:(s,g)=>{s.boards.clear();if(g.hero.state!=="ride")g.ready(g.hero,g.hero.yaw);s.say("nana","Now wreck his ugly billboards!",.1)},tick:(s,g)=>{
         const c=g.riding??g.hero,v=Math.hypot(c.vx,c.vz);
         for(let i=0;i<5;i++){const p=g.plan.spots["board"+i];if(s.boards.has(i)||!near(c,p,g.riding?5.8:4.6)||(g.riding?v<4.5:g.hero.swing<.15))continue;
-          s.boards.add(i);g.emit("blast",{x:p.x,y:p.y+3,z:p.z},.7,"board"+i);g.cash+=100;
+          s.boards.add(i);const n=s.boards.size;g.emit("blast",{x:p.x,y:p.y+3,z:p.z},n===5?1:.7,"board"+i);s.say("zip",["One face down. Four left!","That was his good side!","Nose job. No charge!","One Duke left. Big one!","Return to sender!"][n-1],.25);if(n===5)g.emit("cheer",g.hero);
           if(s.boards.size===2){const q=g.world.road(c.x-Math.sin(g.hero.yaw)*55,c.z-Math.cos(g.hero.yaw)*55);if(q)for(const k of [-1,1])s.tail(q.x+k*3,q.z,q.yaw,k>0?"coupe":"sedan")}}
         if(s.chasers.length)s.hunt(.86);return s.boards.size===5;
       }},
@@ -197,24 +208,53 @@ export const missions:Mission[]=[
   // Boarding: the real deed is in the safe on the yacht.
   {id:"yacht",hour:20.1,pay:1000,steps:[
     {...arrive("ferro",9),tick:(s,g)=>{s.hunt(.8);return near(g.hero,g.plan.spots.ferro,9)}},
-    {goal:s=>s.game.hero.state==="ride"&&specs[s.game.riding!.model].kind==="boat"?s.game.plan.spots.yacht:s.go("boat"),begin:(s,g)=>{
-      s.release();s.say("ferro","Deed's aboard his yacht. Go!");const y=g.plan.spots.deck;for(const [x,z] of [[-3,0],[3,4],[-3,9],[2,-4]])s.goon(y.x+x,y.z+z,2.7);
-    },tick:(s,g)=>near(g.hero,g.plan.spots.yacht,8)||g.hero.y>1.8&&near(g.hero,g.plan.spots.deck,16)},
-    {goal:s=>s.crew.find(a=>a.hp>0)??s.game.plan.spots.deck,begin:s=>{const a=s.crew[0];if(a)s.game.speak(a,"Hey! Private party!")},tick:(s,g)=>{
-      const h=g.hero;for(const a of s.crew){if(a.hp>0&&a.state==="stroll"&&Math.hypot(a.x-h.x,a.z-h.z)<13&&h.y>1.8){a.state="fight";a.until=g.time+30}if(a.hp>0&&a.y<0){a.hp=0;g.fell(a,9);g.emit("splash",a,.7)}if(a.hp<=0&&a.state==="down")a.until=g.time+9}
-      return s.crew.every(a=>a.hp<=0);
+    {goal:s=>s.game.hero.state==="ride"&&specs[s.game.riding!.model].kind==="boat"?s.game.plan.spots.yacht:s.float(),begin:(s,g)=>{
+      s.release();s.say("ferro","Deed's aboard his yacht. Go!");if(!near(s.float(),g.hero,45))g.put(s.go("boat"),119,404,0,0);
+      const y=g.plan.spots.deck;for(const [x,z,up] of [[-3,0,0],[3,4,0],[-3,9,0],[1,25,1],[-2,31,1]])s.goon(y.x+x,y.z+z,up?5.8:2.7);
+    },tick:(s,g,dt)=>{
+      const h=g.hero,y=g.plan.spots.deck,wet=specs[g.riding?.model??"hatch"].kind==="boat";if(h.state==="swim"&&!near(h,s.float(),45))s.fetch("boat",y,dt,45);
+      if(!s.flag&&wet&&near(h,y,120)){s.flag=1;s.say("zip","Knock knock. Special delivery.")}
+      s.aboard();return h.state!=="ride"&&h.y>.5&&near(h,y,h.y>1.8?44:20);
     }},
-    {goal:s=>s.game.plan.spots.safe,tick:(s,g)=>{const p=g.plan.spots.safe;if(near(g.hero,p,2.6)&&g.hero.y>4.6){s.open=true;g.emit("blast",{x:p.x,y:p.y+1,z:p.z},.4,"safe");return true}return false}},
+    // His men hold the main deck, then the one above it. The sea is a perfectly good way to win an argument.
+    {goal:s=>s.crew.find(a=>a.hp>0&&a.y<4)??s.crew.find(a=>a.hp>0)??s.game.plan.spots.deck,begin:s=>{const a=s.crew[0];if(a)s.game.speak(a,"Hey! Private party!")},tick:(s,g)=>{
+      const h=g.hero;for(const a of s.crew){if(a.hp>0&&a.state==="stroll"&&Math.hypot(a.x-h.x,a.z-h.z)<13&&h.y>1.8&&Math.abs(a.y-h.y)<1.6){a.state="fight";a.until=g.time+30}if(a.hp>0&&a.y<0){a.hp=0;g.fell(a,9);g.emit("splash",a,.7)}if(a.hp<=0&&a.state==="down")a.until=g.time+9}
+      if(!s.flag&&s.crew.every(a=>a.hp<=0||a.y>4)){s.flag=1;const a=s.crew.find(o=>o.hp>0);if(a)g.speak(a,"Not the safe! Anything but!")}
+      s.aboard();return s.crew.every(a=>a.hp<=0);
+    }},
+    {goal:s=>s.game.plan.spots.safe,tick:(s,g)=>{const p=g.plan.spots.safe;s.aboard();if(near(g.hero,p,2.6)&&g.hero.y>4.6){s.open=true;g.emit("blast",{x:p.x,y:p.y+1,z:p.z},.4,"safe");return true}return false}},
+    // The alarm goes, more of them come by sea, and the quickest way out has wings.
+    {goal:s=>s.game.hero.ride==="wings"?s.game.plan.spots.roof:s.go("wings"),begin:(s,g)=>{
+      const y=g.plan.spots.deck;s.say("zip","Got the deed! Time to fly!",.2);for(const k of [-1,1]){const c=s.tail(y.x+k*26,y.z-105,0,"jetski");c.y=0;c.vz=30}
+      const c=s.go("wings");if(c.driver||c.sunk||!near(c,y,60))g.put(c,331,198,-Math.PI/2,0);
+    },tick:(s,g,dt)=>{
+      const c=s.go("wings"),h=g.hero,p=g.plan.spots.safe;s.hunt(.86);s.fetch("wings",g.plan.spots.roof,dt);g.rise=60;
+      if(h.ride!==c.id||c.y<16)return false;g.emit("blast",{x:p.x,y:p.y+2,z:p.z},1,"yacht");s.say("zip","Oops. Was that the engine?",.7);return true;
+    }},
   ]},
   // Skydive: tell the whole city from the top of Crown Tower.
   {id:"tower",hour:21.3,pay:1500,steps:[
     board("wings"),
-    {goal:s=>s.game.hero.state==="foot"&&s.game.hero.y<90?s.go("wings"):s.game.plan.spots.roof,tick:(s,g,dt)=>{const p=g.plan.spots.roof,h=g.hero;
-      s.count=h.state==="foot"&&h.y<90&&!near(h,s.go("wings"),70)?s.count+dt:0;if(s.count>1.2){s.count=0;s.bring("wings","strip",Math.PI)}
-      if(!s.flag&&h.state==="ride"&&h.y>p.y&&near(h,p,120)){s.flag=1;s.say("ferro","Jump! Aim for the red!")}
-      return near(h,p,17)&&h.y>p.y-1&&h.state!=="ride"&&h.ground},
-    },
-    {goal:s=>s.game.plan.spots.roof,begin:(s,g)=>{s.lit=true;g.emit("blast",g.plan.spots.roof,1,"sign");g.emit("cheer",g.hero);s.await()},tick:s=>s.time>1.6},
+    // The plane climbs by itself, tells you when to jump, and somebody is already up there.
+    {goal:s=>{const h=s.game.hero,p=s.game.plan.spots.roof;return h.ride==="wings"||h.y>p.y-9?h.ride?p:s.crew.find(a=>a.hp>0)??p:s.go("wings")},begin:(s,g)=>{
+      const p=g.plan.spots.roof;for(const [x,z] of [[-5,-4],[-4,5],[6,1]])s.goon(p.x+x,p.z+z,p.y);
+    },tick:(s,g,dt)=>{
+      const p=g.plan.spots.roof,h=g.hero,flying=h.ride==="wings",d=d0(h,p),v=Math.hypot(h.vx,h.vz),to=flying&&(h.vx*(p.x-h.x)+h.vz*(p.z-h.z))/(v*d||1)>.6;
+      g.rise=p.y+26;s.fetch("wings",p,dt);const now=flying&&h.y>p.y+9&&d<120&&to;g.eject=now||g.eject&&flying&&h.y>p.y&&d<150;
+      if(now&&g.time>s.mark){s.mark=g.time+9;g.speak(g.zip,"That's my roof! Jump!",2.4)}
+      // The canopy drifts towards the roof for anyone who left it a little late.
+      if(h.state==="chute"&&h.y>p.y-6&&d>7&&d<130){const k=Math.min(1,dt*6),q=clamp(d*.9,8,36);h.vx+=((p.x-h.x)/d*q-h.vx)*k;h.vz+=((p.z-h.z)/d*q-h.vz)*k;if(d>12)h.vy=Math.max(h.vy,-Math.max(0,h.y-p.y-3)*q/d)}
+      const up=h.state!=="ride"&&h.y>p.y-1&&d<27;
+      if(up&&h.ground&&!s.flag){s.flag=1;const a=s.crew.find(o=>o.hp>0);if(a)g.speak(a,"Roof's closed, mailbag!")}
+      for(const a of s.crew){if(a.hp>0&&a.state==="stroll"&&up&&h.ground){a.state="fight";a.until=g.time+30}if(a.hp>0&&a.y<p.y-3){a.hp=0;g.fell(a,9)}if(a.hp<=0&&a.state==="down")a.until=g.time+9}
+      // The lift is out. Two more took the stairs and come over the parapet furious.
+      if(s.flag&&!s.count&&s.crew.every(a=>a.hp<=0)){
+        s.count=1;for(const k of [-1,1]){const x=p.x+(h.x>p.x?-19:19),z=p.z+k*5,a=s.goon(x,z,p.y-1.6);a.hp=3;a.vy=10;a.vx=(p.x-x)/19*8;a.state="fight";a.until=g.time+40;a.wait=g.time+1.6;if(k>0)g.speak(a,"Forty floors! On FOOT!")}
+        return false;
+      }
+      return !!s.count&&up&&h.ground&&s.crew.every(a=>a.hp<=0)&&near(h,p,6);
+    }},
+    {goal:s=>s.game.plan.spots.roof,begin:(s,g)=>{s.lit=true;g.emit("blast",g.plan.spots.roof,1,"sign");g.emit("cheer",g.hero);s.await();s.say("zip","Rise and shine, Port 510!",.3)},tick:s=>s.time>2},
   ]},
   // Race: first one to the end of the pier keeps it.
   {id:"race",hour:29.6,pay:5000,steps:[

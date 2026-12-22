@@ -20,9 +20,7 @@ function pilot(g,s,memo){
   if(!c){out.view=yaw;out.y=1;out.sprint=d>7;out.act=s.crew.some(a=>a.hp>0&&Math.hypot(a.x-h.x,a.z-h.z)<2)&&memo.t%22===0;if(memo.t%240>225)out.jump=true;if(s.mission.id==="signs"&&d<4)out.act=memo.t%30===0;return out}
   out.x=-Math.max(-1,Math.min(1,off*2.6));out.y=Math.abs(off)>1&&h.vx*Math.sin(h.yaw)+h.vz*Math.cos(h.yaw)>13||kind==="car"&&v>42?-.4:1;
   if(v<1.2)memo.still=(memo.still??0)+1;else if(v>5)memo.still=0;if(memo.still>70){out.y=-1;out.x*=-1;if(memo.still>140)memo.still=0}
-  if(kind==="plane"){out.jump=h.y<136;if(h.y<70)out.x=0;if(d<34&&h.y>112)out.act=true}
-  if(kind==="boat"&&d<(s.crew.length&&s.step===2?22:7))out.act=memo.t%30===0;
-  if(s.mission.id==="yacht"&&kind!=="boat"&&s.step===1&&d<14)out.act=memo.t%60===0;
+  if(kind==="plane"&&g.eject)out.jump=memo.t%20===0;
   return out;
 }
 test("no line of the story is longer than six words",()=>{
