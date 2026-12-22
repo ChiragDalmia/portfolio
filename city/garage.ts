@@ -310,8 +310,7 @@ function plane():ModelData{
 }
 export const garage:Record<string,()=>ModelData>={comet:()=>comet(false),gold:()=>comet(true),buggy,convertible,cart,racer,moto,bmx,jetski,launch,plane};
 
-// Where a driver's hips go, where hands and feet reach, how far the back leans,
-// and the steering column: how far it leans back and how far it turns.
+// Where a driver's hips, hands and feet go, and how far the back and the steering column lean.
 export type Mount={seat:XYZ;hands:XYZ;feet:XYZ;lean:number;rake:number;turns:number;stand?:boolean};
 export const mounts:Record<string,Mount>={
   moto:{seat:[0,.96,-.26],hands:[.27,1.105,.225],feet:[.22,.38,-.14],lean:.52,rake:.5,turns:1},

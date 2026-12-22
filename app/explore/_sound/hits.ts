@@ -145,8 +145,7 @@ export const hits:Record<string,Hit>={
   // Tyres catching for a moment before they grip.
   pop:make(.5,.5,(o,r,s)=>{for(let i=0,t=.002;i<2+r()*3;i++,t+=between(r,.035,.09)){strike(o,t*s,[[92,.03,1],[184,.026,.9],[372,.02,.8],[810,.012,.6],[1650,.008,.4]],1.6,.95*.75**i,r,s,between(r,.8,1.25));rub(o,t*s,.05,1500,600,.5,.3*.7**i,r,s,.06)}}),
   shift:make(.16,.5,(o,r,s)=>{strike(o,.002*s,steel,.7,.6,r,s,1.2);strike(o,.012*s,body,3,.5,r,s,1.6)}),
-  // Compressed air let go behind the driver's head.
-  // Hot rubber spitting as a slide builds, and the last air leaving a car on its way down.
+  // Air let go behind the driver's head, hot rubber spitting in a slide, the last air leaving a sinking car.
   spark:make(.26,.5,(o,r,s)=>{crackles(o,.001*s,.12,46,2600,9000,.9,.5,r,s);strike(o,.002*s,steel,1.4,.5,r,s,1.5)}),
   glug:make(1.3,.55,(o,r,s)=>{for(let i=0,t=.01;i<9+r()*5;i++,t+=between(r,.03,.13))bubble(o,t*s,between(r,.0045,.017),between(r,.4,1),s,between(r,.06,.16));for(let i=0;i<260;i++)bubble(o,s*(.02+r()*.95),bubbleSize(r,.0008,.005),.07,s,.1);rub(o,.01*s,1,300,170,.7,.2,r,s,.3)},.2),
   boost:make(.9,.5,(o,r,s)=>{rub(o,.004*s,.7,420,2600,.7,.5,r,s,.3);rub(o,.02*s,.8,5200,3100,1.4,.1,r,s,.15);strike(o,.003*s,body,5,.4,r,s,1.3)},.1),

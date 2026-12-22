@@ -8,8 +8,7 @@ import { specs,speed } from "./ride.ts";
 import { angle,clamp,mix,wrap,type Point } from "./spatial.ts";
 import { route } from "./trail.ts";
 
-// Zip delivers parcels. Duke Palomar has stolen the deed to Pelican Pier and
-// flattens it at sunrise. Six jobs, one night, each a different verb.
+// Duke Palomar has the deed to Pelican Pier and flattens it at sunrise. Six jobs, one night, each a different verb.
 type Result=boolean|"fail"|void;
 export type Step={goal?:(s:Story)=>Point|undefined;begin?:(s:Story,g:Game)=>void;tick:(s:Story,g:Game,dt:number)=>Result;fail?:(s:Story,g:Game)=>void};
 export type Mission={id:string;steps:Step[];hour:number;pay:number};
@@ -31,8 +30,7 @@ const jabs:[number,string][]=[[.12,"My chauffeur drives faster!"],[.36,"Smell th
 const wave=(run:number)=>{const i=Math.max(1,tide.findIndex(p=>p[0]>=run)),[a,b]=[tide[i-1],tide[i]];return mix(a[1],b[1],clamp((run-a[0])/(b[0]-a[0])))};
 // What Moxie shouts as she hops off.
 const rides=["Lost something? Take mine!","Fresh wheels, Zip! GO!","You drop it, I fetch it!","Walking? You? Hop on!"];
-// Where you are along a line of points, and the point some way further on.
-// Where a line crosses itself, the place you were a moment ago says which branch you are on.
+// The point some way further along a line. Where it crosses itself, your last place says which branch you are on.
 export function abreast(line:number[][],p:Point,ring=false,was=-1){
   let best=Infinity,cost=Infinity,at=0,s=0;const n=line.length-(ring?0:1),total=was<0?0:line.reduce((q,a,i)=>i<n?q+Math.hypot(line[(i+1)%line.length][0]-a[0],line[(i+1)%line.length][1]-a[1]):q,0);
   for(let i=0;i<n;i++){const a=line[i],b=line[(i+1)%line.length],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,k=clamp(((p.x-a[0])*dx+(p.z-a[1])*dz)/l/l),d=Math.hypot(a[0]+dx*k-p.x,a[1]+dz*k-p.z);const off=Math.abs(s+l*k-was),q=d+(was<0||Math.min(off,Math.abs(off-total))<90?0:25);if(q<cost){cost=q;best=d;at=s+l*k}s+=l}
@@ -112,7 +110,6 @@ export class Story {
       const k=(d+6)/d;this.far=g.time+1.85;a.state="follow";a.pace=.2;a.goal={x:clamp(a.x+(h.x-a.x)*k,p.x-15,p.x+15),z:clamp(a.z+(h.z-a.z)*k,p.z-15,p.z+15)};g.speak(a,g.crowd.word(["Hold still! I'm short-sighted!","Here comes Tiny!","Marco! Say Polo!"]),1.5);
     }
   }
-  // Two cars on the line below the tower, noses south.
   // Lose late and you pick it up late, just before it went wrong.
   grid(seated=false,far=0){
     const g=this.game,c=g.vehicle("duke")??g.car("duke","comet",32,172,0,"#f7f3ea"),gold=this.go("gold"),spot=(o:Vehicle,ahead:number,side:number)=>{const p=this.line(far+ahead,side);g.put(o,p.x,p.z,p.yaw,1.2)};c.keep=true;
@@ -237,8 +234,7 @@ export const missions:Mission[]=[
       const v=Math.hypot(h.vx,h.vz),want=Math.max(3,24+s.count*7-Math.max(0,since)*2.7);s.flag+=riding?dt:0;
       if(riding&&me.d<25)g.lead={...ahead(chaseLine,me.s+12+v*.4,true),d:me.d,v:limit(chaseLine,me.s,v,true)};
       c.goal={...ahead(chaseLine,him.s+9+speed(c)*.42,true),v:Math.min(limit(chaseLine,him.s,speed(c),true),riding?gap<-8?clamp(v+16,30,80):clamp(d>75?9:v+(want-gap)*.8,since<2&&s.count?30:13,since<2&&s.count?74:62-s.count*2):d>34?2:11)};
-      // Look over your shoulder long enough and you end up on somebody's bumper.
-      // Lose sight of him and he comes to find you, because what is a getaway with nobody watching?
+      // Lose sight of him and he comes to find you.
       s.lost=riding&&d>(s.lost>4?18:45)?s.lost+dt:0;if(s.lost>4&&s.flag>6)g.pursue(c,1,clamp(v+12,20,48));
       else if(riding&&since>8.5&&d<18&&s.flag>3)c.goal={x:h.x+h.vx*.3+Math.sin(h.yaw)*6,z:h.z+h.vz*.3+Math.cos(h.yaw)*6,v:(c.x-h.x)*Math.sin(h.yaw)+(c.z-h.z)*Math.cos(h.yaw)>3?Math.max(7,v*.7):v+8};
       if(me.d<140&&(d>170||(c.wet||c.sunk||gap<-60||him.d>16&&speed(c)<3)&&g.flow.hidden(c.x,c.z,60,14))){let at=me.s+46+v;while(at<me.s+190&&!g.flow.hidden(ahead(chaseLine,at,true).x,ahead(chaseLine,at,true).z,90,14))at+=12;const p=ahead(chaseLine,at,true),yaw=angle(p,ahead(chaseLine,at+4,true)),go=Math.min(34,v);g.put(c,p.x,p.z,yaw,g.world.floor(p.x,p.z,3)).driver="skeet";c.s=at%me.total;c.vx=Math.sin(yaw)*go;c.vz=Math.cos(yaw)*go;s.say("skeet",g.crowd.word(["Lost? I'm over here!","Wrong way, Zip! Again!","Yoo-hoo! Parcel's over here!"]),.4)}

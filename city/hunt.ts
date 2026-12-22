@@ -8,8 +8,7 @@ import { route } from "./trail.ts";
 type Tail={side:number;late:number;ram:number;met:boolean;rest:number;at?:Point;until:number;swap:number;near:number;look:number};
 const fresh=(side:number,late:number):Tail=>({side,late,ram:0,met:false,rest:0,until:0,swap:0,near:0,look:0});
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
-// Cars that want you. They catch up, draw level, lean on the horn and swerve in one at a time. Shake one off and it is
-// waiting round a corner further along.
+// Cars that want you draw level and swerve in one at a time. Shake one off and it waits round a later corner.
 export class Hunt {
   game:Game;tails=new Map<string,Tail>();crumbs:Point[]=[];way:Point[]=[];time=0;ram=0;word=0;mouth?:Vehicle;rams=0;lives=2;wrecks:{c:Vehicle;t:number;m?:Tail}[]=[];was={x:0,z:0};bump=0;
   constructor(game:Game){this.game=game}

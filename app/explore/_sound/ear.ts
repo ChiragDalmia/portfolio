@@ -10,8 +10,7 @@ export type Placed={d:number;pan:number;level:number;cut:number};
 export class Ear {
   x=0;y=0;z=0;yaw=0;
   set(at:Spot,eye:Spot&{yaw:number}){const k=.3;this.x=at.x+(eye.x-at.x)*k;this.y=at.y+(eye.y-at.y)*k;this.z=at.z+(eye.z-at.z)*k;this.yaw=eye.yaw}
-  // Loudness, side and dullness of something at `p`. `size` is how far away it
-  // stays close to full loudness, in metres.
+  // How loud, how far to the side and how dull. It stays near full loudness within `size` metres.
   place(p:Spot,size:number,range:number):Placed{
     const dx=p.x-this.x,dy=p.y-this.y,dz=p.z-this.z,d=Math.hypot(dx,dy,dz),s=Math.sin(this.yaw),c=Math.cos(this.yaw),behind=clamp(-(dx*s+dz*c)/(d+3));
     return {d,pan:clamp((dz*s-dx*c)/(4+d*.8),-.92,.92),level:size/(size+d)*clamp((range-d)/(range*.35)),cut:18000/(1+(d/34)**1.3)*(1-.35*behind)};

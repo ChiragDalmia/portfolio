@@ -6,8 +6,7 @@ export type Clip={duration:number;frames:number;tracks:[number,number[]][]};
 export type ModelInfo={name:string;lod:number;scale:number;vertices:number;indices:number;
   joints:Joint[];clips:Record<string,Clip>;size:XYZ;bound:XYZ};
 export type ModelData=ModelInfo & Geometry & {dye:Uint8Array};
-// One pack holds every model. Steps between neighbouring corners and indices
-// are zigzag coded, one axis at a time, with the low bytes before the high ones.
+// Steps between neighbouring corners are zigzag coded, one axis at a time, low bytes before high ones.
 export function readModels(data:ArrayBuffer) {
   const at=new DataView(data).getUint32(0,true)+4,list=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,at-4))) as ModelInfo[];
   const corners=list.reduce((n,m)=>n+m.vertices,0),steps=list.reduce((n,m)=>n+m.indices,corners*3),body=new Uint8Array(data,at);

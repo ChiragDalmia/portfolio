@@ -5,8 +5,7 @@ import {specs} from "../../../city/ride.ts";
 import type {Sting} from "./groove.ts";
 import type {Bus} from "./stage.ts";
 
-// What one event is made of. The first thing heard is the edge, then the body
-// of whatever was hit, then what it left behind.
+// One event in layers: the edge, then the body of whatever was hit, then what it left behind.
 export type Layer={key:string;level:number;rate?:number;delay?:number;cut?:number;bus?:Bus;echo?:number};
 // `size` is how far it stays loud and `range` how far it carries, in metres.
 export type Heard={layers:Layer[];size:number;range:number;dip?:[number,number];drop?:number;sting?:Sting};

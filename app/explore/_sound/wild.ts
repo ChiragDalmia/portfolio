@@ -22,8 +22,7 @@ const lay=(seconds:number,rate:number,notes:[number,Float32Array,number][])=>{
   for(const [at,note,level] of notes){const s=Math.round(at*rate);for(let i=0;i<note.length&&s+i<out.length;i++)out[s+i]+=note[i]*level}
   return [fade(out,rate,.001,.02)];
 };
-// A herring gull: a long mew that cracks upwards, then a run of shorter ones
-// falling away. The rasp is the voice box flapping some seventy times a second.
+// A herring gull: a long mew that cracks upwards, then shorter ones falling away, rasping seventy times a second.
 export function gull(r:Rng,rate:number){
   const calls=1+Math.floor(r()*4.2),base=between(r,780,960),notes:[number,Float32Array,number][]=[];
   let t=.01;

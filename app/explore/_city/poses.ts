@@ -1,8 +1,7 @@
 import * as T from "three";
 import { clamp,mix,smooth } from "../../../city/spatial";
 
-// Every way a body in the city moves, written as joint angles. Side -1 is the
-// limb at negative x. Forward, outward and bent are always positive here.
+// Every pose is a set of joint angles. Side -1 is at negative x. Forward, outward and bent are positive.
 export const slots=["Hips","Chest","Head","ThighL","KneeL","FootL","ArmL","ElbowL","HandL","ThighR","KneeR","FootR","ArmR","ElbowR","HandR"];
 export const width=50;
 const HIPS=0,CHEST=1,HEAD=2,sin=Math.sin,cos=Math.cos,PI=Math.PI,turn=PI*2;

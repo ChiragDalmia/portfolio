@@ -33,8 +33,7 @@ export function pluck(kind:string,midi:number,r:Rng,rate:number,seconds:number){
   strike(out,1,[[180,.02,.5],[420,.015,.4],[1300,.006,.3]],2.4,.05*w.level,r,rate);
   return [fade(level(out,.5),rate,.0015,Math.min(.4,seconds*.3))];
 }
-// Two saws and a sine through a filter that snaps shut. The bend at the end
-// adds the overtones a phone can still play when the bottom is missing.
+// Two saws and a sine through a filter that snaps shut, bent at the end so a phone still plays its overtones.
 export function bass(midi:number,r:Rng,rate:number,seconds:number){
   const hz=pitch(midi),n=Math.round(seconds*rate),out=new Float32Array(n),low=new Filter(),two=new Filter();
   let a=r(),b=r(),c=0;
@@ -48,8 +47,7 @@ export function bass(midi:number,r:Rng,rate:number,seconds:number){
   }
   return [fade(level(out,.72),rate,.001,.08)];
 }
-// A tenor pan: hammered from an oil drum, each note a dent whose octave wakes
-// a moment after the strike and beats against its neighbours.
+// A tenor pan: the octave of each note wakes a moment after the strike and beats against its neighbours.
 export function pan(midi:number,r:Rng,rate:number,seconds:number){
   const hz=pitch(midi)*(1+.0006*gauss(r)),n=Math.round(seconds*rate),out=new Float32Array(n),long=.5*(523/hz)**.3;
   const parts:[number,number,number,number][]=[[1,1,1,.002],[1.0035,.35,.8,.004],[2.003,.62,.72,.016],[2.996,.2,.42,.012],[4.02,.13,.3,.008],[5.1,.05,.16,.003],[.5,.07,.5,.01]];

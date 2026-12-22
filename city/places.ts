@@ -204,9 +204,7 @@ function tally(k:Tools,s:Site,id:string,dx:number,dz:number,turn:number,color:st
   const p=s.at(dx,dz),u=Math.cos(turn)*1.5,v=-Math.sin(turn)*1.5;for(const e of [-1,1])s.rod([dx+e*u,0,dz+e*v],[dx+e*u,2.1,dz+e*v],.09,"#24304a");
   s.box(dx,1.7,dz,3.9,1.9,.16,color,{turn,soft:true});s.box(dx,3.6,dz,4.1,.14,.4,"#fff1ce",{turn,soft:true});k.spot("score-"+id,p.x,p.z,s.yaw+turn,s.level);
 }
-// The last pass: wherever the next thing to do was a long run away, there is one now. Beside the road, never on it.
-// Duke's private roof. The middle is clear to fight in, and so are the two sides his men climb over.
-// Sugar Hill's outer edge: a padded wall to slide along at any speed, open only where leaving is the idea. Halfway up, fruit for anyone who jumps.
+// Sugar Hill's outer edge: a padded wall to slide along at any speed, open only where leaving is the idea.
 function guard(k:Tools,site:Kit){
   const t=k.tracks.find(o=>o.way.kind==="hill")!,out=t.way.width/2+.9,at=(s:number,side:number)=>{const p=along(t,s);return {...offset(p,p.yaw,side,0),y:p.y,yaw:p.yaw}};
   const laid:{x:number;z:number}[]=[],wall=(a:number,b:number,side:(v:number)=>number)=>{const n=Math.ceil((b-a)/4.4);for(let i=0;i<n;i++){

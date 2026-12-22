@@ -5,8 +5,7 @@ import { clamp,type Point } from "./spatial.ts";
 import { along,nearestAlong } from "./land.ts";
 import { route } from "./trail.ts";
 
-// Side games begin when you arrive and end when you leave. The score is always
-// on something real: the plate on your vehicle, or the board beside the game.
+// Side games begin when you arrive and end when you leave. The score is on your plate or the board beside the game.
 export type Records=Partial<Record<"bowl"|"box"|"air"|"flat"|"buoy"|"sky",number>>;
 // Who holds each record until Zip does.
 export const house:Record<keyof Records,[string,number]>={bowl:["MOXIE",7],box:["NANA",2],air:["FERRO",40],flat:["DUKE",19],buoy:["MOXIE",55],sky:["FERRO",5]};

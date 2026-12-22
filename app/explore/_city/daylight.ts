@@ -3,9 +3,7 @@ import { clamp,mix,smooth } from "../../../city/spatial";
 import { grade } from "../cinema";
 
 export const LAMPS=8;
-// Layers: 0 the main view, 1 still objects that cast a shadow, 2 anything
-// worth seeing in water, 3 moving objects that cast a shadow, 4 still objects
-// too many to redraw every frame.
+// Layers: 0 the view, 1 still casters, 2 seen in water, 3 moving casters, 4 still casters too many to redraw every frame.
 export const STILL=1,MIRROR=2,MOVING=3,FAR=4;
 export const color=(hex:string)=>new T.Color(hex).convertLinearToSRGB();
 const linear=(hex:string)=>new T.Color(hex);

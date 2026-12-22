@@ -3,8 +3,7 @@ import {gauss} from "./dsp.ts";
 import type {Bus,Stage} from "./stage.ts";
 import {nearest,type Tuned} from "./tuning.ts";
 
-// One tune, four rooms. Steel pan and off-beat guitar over a rolling bass by
-// day, electric piano at night, surf guitar in a chase, horns at the party.
+// One tune, four rooms: steel pan by day, electric piano at night, surf guitar in a chase, horns at the party.
 export type Mode="day"|"night"|"chase"|"party";
 export type Hit={key:string;rate:number;level:number;pan:number;late:number;cut:number;echo:number;hold?:number};
 type Chord=[number,number[]];type Line=[number,number][];
@@ -128,8 +127,7 @@ export class Groove {
     this.bank.ask(h.key,1,.5);
     this.stage.play(this.bank.pick(h.key),{bus,level:h.level*(1+.09*gauss(Math.random)),rate:h.rate*(1+.0011*gauss(Math.random)),delay:Math.max(0,at+h.late-audio.currentTime+.003*Math.random()),pan:h.pan,hold:h.hold,echo:h.echo,cut:h.cut});
   }
-  // A hole where the music was. It comes back in on the next beat it can.
-  // One wreck earns it. A string of them does not.
+  // One wreck stops the music until the next beat. A string of them does not.
   drop(seconds:number,crash=true,force=false){
     const now=this.stage.audio.currentTime;if(!force&&now<this.calm)return;
     this.rest=Math.max(this.rest,now+seconds);this.calm=this.rest+7;this.crash||=crash;

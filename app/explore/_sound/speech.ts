@@ -1,7 +1,6 @@
 import {between,fade,Filter,level,noise,scaled,settle,TAU,type Rng} from "./dsp.ts";
 
-// Nobody here speaks a language. They hum the shape of one: a buzz through
-// three resonances that slide from vowel to vowel, opened by a consonant.
+// Nobody speaks a language here: a buzz slides through three resonances from vowel to vowel, opened by a consonant.
 const vowels=[[730,1090,2440],[530,1840,2480],[340,2190,2900],[570,840,2410],[360,900,2240],[500,1420,1960],[640,1250,2300]];
 // Pitch of the folds and size of the head, against an ordinary one.
 export const throats:Record<string,[number,number]>={deep:[96,.84],mid:[138,.97],high:[205,1.14],thin:[258,1.3]};

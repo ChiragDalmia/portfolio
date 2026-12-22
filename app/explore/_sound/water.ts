@@ -59,8 +59,7 @@ export function wash(r:Rng,rate:number,seconds:number){
   for(const side of sides)settle(side,[new Filter("low",3300,.6,rate)]);
   return sides;
 }
-// Waves rolling in on open sand. Each one gathers, curls over somewhere along
-// the beach, tears down the line, then fizzes back through the grains.
+// Waves on open sand: each gathers, curls over, tears down the line and fizzes back through the grains.
 export function surf(r:Rng,rate:number,seconds:number,waves:number){
   const n=Math.round(seconds*rate),gap=seconds/waves,sets=Array.from({length:waves},(_,i)=>({at:(i+between(r,-.14,.14))*gap,size:between(r,.6,1),run:between(r,.12,.42)*(r()<.5?-1:1),peel:between(r,.5,1.1)}));
   return [0,1].map(ch=>{

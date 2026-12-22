@@ -65,8 +65,7 @@ function clear(w:World,a:Spot,b:Spot,r=.9){
   for(let i=1;i<n;i++){const f=stride(w,a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n,y,i<3?.4:r);if(f===undefined)return false;y=f}
   return b.y===undefined||Math.abs(y-b.y)<1.4;
 }
-// Feeling the way out from under a pier or round a building, a pace at a time.
-// The squares stay put as you move, so the way does not flicker.
+// The way out from under a pier or round a building. Its squares stay put as you move, so it does not flicker.
 function feel(w:World,from:Spot,done:(x:number,z:number,y:number)=>boolean,pace:number,r:number,span:number,afloat?:Spot):Spot[]|undefined{
   const size=span*2+1,seen=new Int32Array(size*size).fill(-1),y0=from.y??w.floor(from.x,from.z,9),ox=Math.round(from.x/pace)*pace,oz=Math.round(from.z/pace)*pace,queue=[{i:span,j:span,y:y0,from:-1}];seen[span*size+span]=0;
   const back=(q:number)=>{const out:Spot[]=[];for(let k=q;k>0;k=queue[k].from)out.unshift({x:ox+(queue[k].i-span)*pace,z:oz+(queue[k].j-span)*pace,y:queue[k].y});return out};let last=0,least=Infinity;
