@@ -1,4 +1,4 @@
-import { along,hill,type Track } from "./land.ts";
+import { along,hill,nearestAlong,type Track } from "./land.ts";
 import { props,type Bit,type Block,type Building,type Glow,type Pad,type Parked,type Prop,type PropKind,type Sign,type Spot } from "./plan.ts";
 import { offset,type Rng } from "./spatial.ts";
 
@@ -7,8 +7,8 @@ export type Tools={
   tracks:Track[];ground:(x:number,z:number)=>number;block:(kind:Block["kind"],x:number,z:number,w:number,d:number,yaw:number,base:number,top:number,rise?:number)=>Block;
   sign:(text:string,x:number,y:number,z:number,yaw:number,size:number,color:string,glow?:number,back?:string,extra?:Partial<Sign>)=>void;hold:(x:number,z:number,r:number)=>void;
   kicker:(x:number,z:number,yaw:number,w:number,d:number,rise:number,base?:number)=>void;raise:(style:string,x:number,z:number,w:number,d:number,h:number,yaw:number,color:string,name?:string,solid?:boolean)=>Building;
-  car:(model:string,x:number,z:number,yaw:number,color?:string,more?:Partial<Parked>)=>void;tint:(kind:PropKind)=>string;claim:(x0:number,z0:number,x1:number,z1:number)=>void;soil:(k:number,x0:number,z0:number,x1:number,z1:number)=>void;
-  rng:Rng;pick:<V>(l:V[],r?:number)=>V;list:Prop[];pads:Pad[];bits:Bit[];glows:Glow[];parcels:Spot[];late:Late[];dressed:Set<Building>;open:(x:number,z:number,r:number)=>boolean;
+  car:(model:string,x:number,z:number,yaw:number,color?:string,more?:Partial<Parked>)=>void;tint:(kind:PropKind)=>string;spot:(id:string,x:number,z:number,yaw:number,y?:number)=>void;claim:(x0:number,z0:number,x1:number,z1:number)=>void;soil:(k:number,x0:number,z0:number,x1:number,z1:number)=>void;
+  rng:Rng;pick:<V>(l:V[],r?:number)=>V;list:Prop[];placed:Set<Prop>;pads:Pad[];bits:Bit[];glows:Glow[];parcels:Spot[];late:Late[];dressed:Set<Building>;open:(x:number,z:number,r:number)=>boolean;
 };
 function kit(k:Tools){
   // A corner of the map with its own axes: right, up and forward.
@@ -26,7 +26,7 @@ function kit(k:Tools){
       deck:(dx:number,dz:number,w:number,d:number,top:number,base=top-.5,turn=0)=>{const p=at(dx,dz);block("deck",p.x,p.z,w,d,yaw+turn,level+base,level+top)},
       rail:(dx:number,dz:number,d:number,turn=0,y=0)=>{const p=at(dx,dz);block("rail",p.x,p.z,.2,d,yaw+turn,level+y,level+y+1)},
       pool:(dx:number,dz:number,w:number,d:number,round=0,lift=2)=>{const p=at(dx,dz);s.pad(dx,dz,w+1.6,d+1.6,"#fff4e0",6,lift-1,0,round);s.pad(dx,dz,w,d,"#5cc9d6",8,lift,0,round);block("pool",p.x,p.z,w*(round?.8:1),d*(round?.8:1),yaw,level-.55,level)},
-      put:(kind:PropKind,dx:number,dz:number,turn=0,e:{size?:number;tint?:string;y?:number}={})=>{const p=at(dx,dz);list.push({kind,...p,y:level+(e.y??0),yaw:yaw+turn,size:e.size??1,tint:e.tint??tint(kind)});hold(p.x,p.z,props[kind][0]+.3)},
+      put:(kind:PropKind,dx:number,dz:number,turn=0,e:{size?:number;tint?:string;y?:number}={})=>{const p={kind,...at(dx,dz),y:level+(e.y??0),yaw:yaw+turn,size:e.size??1,tint:e.tint??tint(kind)};list.push(p);if(e.y!==undefined)k.placed.add(p);hold(p.x,p.z,props[kind][0]+.3)},
       sign:(text:string,dx:number,y:number,dz:number,turn:number,size:number,color:string,glow=1,back?:string,extra:Partial<Sign>={})=>{const p=at(dx,dz);k.sign(text,p.x,level+y,p.z,yaw+turn,size,color,glow,back,extra)},
       glow:(dx:number,y:number,dz:number,color:string,r:number)=>{glows.push({...at(dx,dz),y:level+y,color,r})},
       raise:(style:string,dx:number,dz:number,w:number,d:number,h:number,turn:number,color:string,name?:string)=>{const p=at(dx,dz);return k.raise(style,p.x,p.z,w,d,h,yaw+turn,color,name)},
@@ -199,6 +199,51 @@ export function shows(k:Tools){
   k.kicker(80,-146,Math.PI-.13,8,12,3);k.kicker(89,-96,.05,8,12,3.1);const u=site(97,-250,0,.5);for(const e of [-1,1])u.sign(e>0?"LOW PIER. DUCK!":"DUCK!",0,5.6,e*12.6,e>0?0:Math.PI,1.1,"#24304a",.8,"#ffd873");for(const z of [-7,7])u.glow(-3,2.6,z,"#ffb35a",12);
   for(const e of [-1,1])for(const x of [90,100])k.block("wall",x,-250+e*11.6,.5,.5,0,-3,4.8).plain=true;
 }
+// A board beside each small game with the mark to beat on it.
+function tally(k:Tools,s:Site,id:string,dx:number,dz:number,turn:number,color:string){
+  const p=s.at(dx,dz),u=Math.cos(turn)*1.5,v=-Math.sin(turn)*1.5;for(const e of [-1,1])s.rod([dx+e*u,0,dz+e*v],[dx+e*u,2.1,dz+e*v],.09,"#24304a");
+  s.box(dx,1.7,dz,3.9,1.9,.16,color,{turn,soft:true});s.box(dx,3.6,dz,4.1,.14,.4,"#fff1ce",{turn,soft:true});k.spot("score-"+id,p.x,p.z,s.yaw+turn,s.level);
+}
+// The last pass: wherever the next thing to do was a long run away, there is one now. Beside the road, never on it.
+export function extras(k:Tools){
+  const site=kit(k),red="#ff6f61",sea="#2fa6a0",sun="#ffb52e",milk="#fff1ce",ink="#24304a",pale="#f3dca6",gold="#ffd873";
+  const wipe=(x:number,z:number,r:number)=>{for(let i=k.list.length;i--;){const p=k.list[i];if(p.kind!=="lamp"&&p.kind!=="signal"&&p.kind!=="buoy"&&p.kind!=="pin"&&(p.x-x)**2+(p.z-z)**2<(r+props[p.kind][0])**2)k.list.splice(i,1)}};
+  const aside=(x:number,z:number,r:number)=>{for(const t of k.tracks){if(t.way.kind==="bridge")continue;const n=nearestAlong(t,{x,z}),p=along(t,n.s),f=(t.way.width/2+r)/(n.d||1);if(f>1){x=p.x+(x-p.x)*f;z=p.z+(z-p.z)*f}}return [x,z] as const};
+  // Long jump: a run, a ramp and numbers on the grass.
+  const j=site(197,200,0,1.2);for(let z=-44;z<62;z+=4){const p=j.at(0,z);wipe(p.x,p.z,5.6)}
+  j.pad(0,-24,7,36,"#e8c98f",6,1);j.ramp(0,0,0,8,11,2.6);for(const [i,d] of [20,30,40,50].entries()){j.pad(0,5.5+d,9,.6,i%2?milk:red,6,2);for(const e of [-1,1]){j.rod([e*5.2,0,5.5+d],[e*5.2,1.3,5.5+d],.06,ink);j.sign(String(d),e*5.2,1.5,5.5+d,Math.PI,.8,ink,.6,gold,{wide:1.2})}}
+  for(const e of [-1,1]){j.rod([e*5.4,0,-9],[e*5.4,5.6,-9],.14,sea);j.bit("ball",e*5.4,5.6,-9,.3,.6,0,gold,{glow:200})}j.box(0,4.3,-9,11,1.3,.2,sea,{soft:true});for(const e of [0,Math.PI])j.sign("LONG JUMP",0,4.95,e?-9.14:-8.86,e,1.05,milk,1.6);
+  j.car("moto",-2.4,-39,0,sun);j.car("buggy",2.2,-40,0,red);tally(k,j,"air",8.6,-11,Math.PI,sea);k.spot("jump",197,163,0,1.2);j.hide(0,37,.6);j.cast("retiree",7.4,24,0,-half);j.cast("kid",-7.2,31,4);j.cast("influencer",7.8,-3,0,-half);j.glow(0,3,-9,"#ffd28e",11);
+  // Castle cup: the big one has a way up, the small ones have a short future.
+  const c=site(195,287,-half,1.2);wipe(195,287,14);c.pad(0,0,25,25,pale,6,1,0,20);c.drum(0,0,0,3.4,2.2,"#e9c885",{sides:10,top:3.1});c.drum(0,2.2,0,1.9,1.1,"#f3dca6",{sides:10});c.drum(0,3.3,0,2.1,.24,"#e9c885",{sides:10,soft:true});
+  for(const a of [-1,1])for(const b of [-1,1]){c.drum(a*3.1,0,b*3.1,.95,2.9,pale,{sides:8});c.drum(a*3.1,2.9,b*3.1,1.15,1.3,red,{sides:8,top:.05,soft:true});c.rod([a*3.1,4.1,b*3.1],[a*3.1,5.2,b*3.1],.04,milk);c.box(a*3.1+.4,4.8,b*3.1,.8,.4,.04,a*b>0?sun:sea,{soft:true})}
+  c.ramp(0,-6.4,0,4,6.4,2.2);c.hide(0,0,3.3);for(let i=0;i<9;i++){const a=i*.7;if(Math.abs(Math.sin(a/2))>.98)continue;c.put("castle",Math.sin(a)*9.4,Math.cos(a)*9.4,a,{size:.9+(i%3)*.3})}
+  for(const e of [-1,1])c.rod([e*2.8,0,-11.4],[e*2.8,3.6,-11.4],.1,ink);c.sign("CASTLE CUP",0,3.1,-11.4,Math.PI,1,ink,.6,sun,{wide:5.4});c.cast("retiree",3.6,-10.2,0,.4);c.cast("kid",-6,6.6,3);c.cast("foodie",6.6,-6,0,-1);c.cast("tourist",-8,-6,2);
+  // A boat that got all the way up the beach. Nobody has filed the paperwork.
+  const w=site(190,142,.5,1);wipe(190,142,12);w.pad(0,0,11,24,pale,6,1,0,14);
+  const side=(z:number)=>3*Math.sqrt(Math.max(.04,1-(Math.max(-3,z)/11)**2)),rib=(e:number,z:number,y:number)=>[e*side(z)*(.72+y*.12),y,z];
+  w.rod([0,.1,-10],[0,.1,10.6],.22,"#8a5a3c");w.rod([0,.1,10.6],[0,3.4,12.2],.2,"#8a5a3c");for(let z=-10;z<=10;z+=2)for(const e of [-1,1]){w.rod([0,.1,z],rib(e,z,1),.12,"#8a5a3c");w.rod(rib(e,z,1),rib(e,z,2.5),.12,"#8a5a3c")}
+  for(const e of [-1,1])for(const [i,y] of [.7,1.2,1.7,2.2,2.6].entries())for(let z=-10;z<10;z+=2)if((z*7+i*5+(e>0?3:0))%11>(z<-1?-9:e>0?5:-2))w.rod(rib(e,z,y),rib(e,z+2,y),.15,i%2?"#c07a4a":red);
+  w.deck(0,-6.4,5.4,7.4,1.9,1.5);w.ramp(0,1.4,Math.PI,2.6,8.2,1.9);w.box(0,1.9,-9,4.6,1.5,.3,milk);w.sign("S.S. REFUND",0,1.4,-10.4,Math.PI,.9,milk,.8,ink,{wide:5});w.rod([0,1.5,-3.4],[1.9,10.4,-1.6],.2,"#8a5a3c");w.rod([-1.4,7.4,-2.6],[4.4,8.2,-2],.1,"#8a5a3c");w.box(2.9,8.6,-2,2,1.3,.05,ink,{soft:true});
+  w.box(-1.4,1.9,-7.6,1.3,.7,.9,"#8a5a3c");w.box(-1.4,2.6,-7.6,1.1,.16,.7,gold,{soft:true,glow:120});w.hide(.8,-7,1.9);w.glow(0,3,-5,"#ffcf7a",9);w.cast("detector",6.6,3,5);w.cast("retiree",-6,-5,0,.8);w.cast("tourist",5.4,-9,3);
+  const f=site(192,322,0,.9);f.car("jetski",7,4,half,sun,{y:0});f.hide(0,0);f.put("flamingo",1.4,.6,.4);f.put("flamingo",-1.2,.9,-.5);
+  // Up on the kerb, over the ramp, box at the end of the flight.
+  for(const [x,z,yaw] of [[16.1,-222,0],[16.1,300,0],[-98,416,0],[-207.6,-378,0],[-393.8,364,.27],[8.6,-526.5,-2.42],[-399.6,104,.1],[-70,543.8,1.54],[401.4,-32.8,2.44]]){const s=site(...aside(x,z,2.6),yaw);for(const d of [-6,0,6,12,17]){const p=s.at(0,d);wipe(p.x,p.z,2.4)}s.ramp(0,0,0,3.4,5.2,1.35);s.hide(0,13,2.2);for(const e of [-1,1])s.put("cone",e*2.1,-2.8)}
+  for(const [i,[x,z]] of [[16.4,-86],[16.4,-138],[16.4,462],[39.6,-430],[-98,-397],[-207.6,-474],[-397.4,-14],[-406.4,236],[-337,-530],[-17,-308],[-32,-39.6],[113.4,-412],[124,-231],[-300.5,-105],[-196.6,-38.8],[-289,-33.8],[-338,-173],[-215.4,-174.6],[-374.8,-98],[-290.6,-187.4],[-218.5,-41],[-170,-96.2],[-295.8,-137],[-246.4,-144.6],[-98,-147],[-82,214],[-357,-428],[-401.4,163],[16.4,80],[16.4,-340],[-201.5,3],[-271.4,24],[-237,-428],[-38,221.2]].entries()){
+    const s=site(...aside(x,z,2),i);wipe(s.at(0,0).x,s.at(0,0).z,1.6);if(i%3===0){s.box(0,0,0,1.5,1,1.5,"#d99a62");s.box(0,.4,0,1.56,.16,1.56,"#c07a4a",{soft:true});s.hide(0,0,1);s.put("crate",1.6,.4,.3)}else{s.hide(0,0);if(i%3===1){s.put("flower",1.5,0);s.put("flower",-1.5,0)}else{s.put("cone",1.2,.5);s.put("cone",-1.1,.7);s.put("cone",0,-1.3)}}
+  }
+  for(const [m,x,z,yaw,tint] of [["moto",16.4,-385,.2,red],["bmx",16.4,36,.3,sun],["bmx",16.4,400,-.2,sea],["moto",-98,123,.1,"#9a6be0"],["bmx",-98,468,.4,red],["moto",-416.6,-394,-.1,sun],["bmx",-320,1.4,1.2,"#4fe3ff"],["moto",-182.4,-563.1,-1.5,sea],["bmx",12,221.1,-1.5,red],["bmx",16.4,166,.2,sun]] as const){const p=aside(x,z,1.4);wipe(...p,1.8);k.car(m,...p,yaw,tint)}
+  // Someone's whole holiday, one lay-by at a time.
+  const h=site(-424.5,-267,half);wipe(-424.5,-267,7);h.car("camper",-3.4,0,0,"#33a7a0");h.put("cafe",1.6,.6);h.put("chair",.2,1.4,2);h.put("chair",3,1.2,-2);h.cast("retiree",.4,2.4,0,2);h.rod([2.6,.1,-2.4],[3.6,.3,-2],.12,"#8a5a3c");h.rod([3.4,.1,-2.6],[2.8,.3,-1.8],.12,"#8a5a3c");h.bit("ball",3.1,.2,-2.2,.3,.7,0,"#ff9a4a",{glow:250});h.glow(3.1,.8,-2.2,"#ff9a4a",9);h.hide(4.6,1);
+  const v=site(-122,-564,0);wipe(-122,-564,6);v.car("pickup",-3,0,half,red);v.put("stall",2.6,0);for(let i=0;i<5;i++)v.put("melon",.6+i*.8,1.7+(i%2)*.4);v.sign("MELONS. MOSTLY.",2.6,3,.5,0,.7,ink,.6,"#9ad16a",{wide:4.4});v.cast("foodie",3,2.6,0,Math.PI);v.hide(6,.6);
+  const a=site(466,-37,half);wipe(466,-37,4);a.car("cart",0,-1.6,0,milk);a.put("cone",2.2,.6);a.put("cone",-2.2,.6);a.hide(0,1.6);
+  // Halfway along the pier, where the band plays for whoever is walking past.
+  const b=site(190,-243.9,Math.PI,k.tracks.find(t=>t.way.id==="pier")!.y[40]);wipe(b.at(0,0).x,b.at(0,0).z,4);b.pad(0,0,6,3.4,red,6,2);b.put("speaker",-2.7,-.8,.3,{y:0});b.put("speaker",2.7,-.8,-.3,{y:0});b.put("drum",-.9,-.6,0,{tint:sun,y:0});b.put("drum",.1,-.8,0,{tint:milk,y:0});b.cast("dancer",1.4,-.2,0,0,0);b.cast("mime",-1.8,.3,0,0,0);b.hide(3.9,.6);b.glow(0,2.6,0,"#ff9ec0",10);
+  // The best seat for the jump over the pier.
+  site(103,-252.4,Math.PI,b.level).cast("influencer",0,0,0,0,0);
+  tally(k,site(88,-430,0,1.2),"bowl",0,0,0,red);tally(k,site(75.2,-178.6,0,1.2),"box",0,0,-half,sea);tally(k,site(43.6,-484),"flat",0,0,Math.PI,sun);tally(k,site(122,-264),"buoy",0,0,-half,"#3a6fd0");tally(k,site(468,-114),"sky",0,0,half,"#9a6be0");
+  k.spot("flat",28,-496,0,1.2);k.spot("buoys",128,-272,half);
+}
 // Crown Tower's front garden, tiled like a chessboard and gold wherever it can be.
 function plaza(site:Kit){
   const s=site(71.5,175.5);s.pad(0,0,56,84,"#f4d9bd",4);s.pad(0,-30,30,18,"#fff1ce",6,1.6);s.pad(0,-30,28.6,16.6,"#f4d9bd",4,2.2);
@@ -221,7 +266,7 @@ function run(k:Tools,site:Kit,x:number,z:number,yaw:number,rows:number,shops:str
     for(const f of [-9,0,9])for(const t of [-1,1])roof.pad(t*.9,f,.7,3,"#fff7e8",6,2,t*.6);
     top4(roof,i,e);
   }
-  s.ramp(0,-17,Math.PI,11.8,34,deck);s.deck(0,-48.5,12.4,29,deck,deck-.8);s.sign("ROOF RUN",0,2.2,2.2,0,1.2,"#ffe08a",2,"#24304a");for(const e of [-1,1]){s.rod([e*2.6,0,2],[e*2.6,2.8,2],.08,"#24304a");s.put("cone",e*5.4,1.4)}
+  s.ramp(0,-17,Math.PI,11.8,34,deck);s.deck(0,-48.5,12.4,29,deck,deck-.8);s.sign("ROOF RUN",0,2.2,2.2,0,1.2,"#ffe08a",2,"#24304a");for(const e of [-1,1]){s.rod([e*2.6,0,2],[e*2.6,2.8,2],.08,"#24304a");s.put("cone",e*6.6,1.4)}
   up.deck(-20,-66.5,12,8.4,.02,-.3);up.ramp(20,-57,Math.PI,13,10,1.9);
   if(rows>2){up.ramp(-22,-98,Math.PI,13,10,1.9);up.deck(20,-107.5,12,8.4,.02,-.3);up.deck(0,-87,13,5,.02,-.3);for(const e of [-1,1])up.ramp(e*22,end+7.4,Math.PI,13,12,3)}
   else{up.deck(0,-66.5,12.4,7.2,0,-.8);s.ramp(0,-87,0,11.8,34,deck);up.deck(10,-96,9,5,.02,-.3);up.deck(-10,-96,9,5,.02,-.3)}

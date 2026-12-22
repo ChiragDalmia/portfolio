@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { along,junctions,shore } from "../city/land.ts";
 import { plan } from "../city/plan.ts";
 import { Game,idle } from "../city/game.ts";
+import { house } from "../city/games.ts";
 import { body,ride } from "../city/ride.ts";
 import { shape } from "../city/shape.ts";
 import { random } from "../city/spatial.ts";
@@ -53,11 +54,18 @@ test("cars glance off the pier walls and never climb or slip between them",()=>{
     const say=`${model} from ${x},${off} at ${a.toFixed(2)}`;
     for(let i=0;i<60*4&&b.x<279;i++){
       ride(b,world,{go:1,steer:0,boost:i%50<25,hop:i%37===0},dt);
-      if(b.x<44||b.x>279)break;
+      if(b.x<44||b.x>279||b.x>103&&b.x<127&&Math.abs(b.z+250)>8.4)break;
       const bay=b.x>150&&b.x<178&&b.z<-258;
       assert.ok(Math.abs(b.z+250)<(b.x<101?12:b.x<244?9:21)&&!bay,`${say} left the deck at ${b.x.toFixed(1)},${b.y.toFixed(1)},${b.z.toFixed(1)}`);
     }
-    assert.ok(b.x>x+12||b.x<46,`${say} got no further than ${b.x.toFixed(1)},${b.z.toFixed(1)}`);
+    assert.ok(b.x>x+12||b.x<46||Math.abs(b.z+250)>8.4,`${say} got no further than ${b.x.toFixed(1)},${b.z.toFixed(1)}`);
+  }
+});
+test("the first ramp throws you over the pier from any decent run-up",()=>{
+  for(const back of [30,45,60,80])for(const off of [-2,0,2])for(const boost of [false,true]){
+    const yaw=.1,x=108-Math.sin(yaw)*back+off,z=-297-Math.cos(yaw)*back,b=body("moto",x,world.floor(x,z,5),z,yaw);let hit=0,top=0;
+    for(let i=0;i<60*8&&b.z<-215;i++){ride(b,world,{go:1,steer:0,boost,hop:false},dt);hit=Math.max(hit,b.crash);b.crash=0;top=Math.max(top,b.y)}
+    assert.ok(b.z>=-215&&hit<.3&&top>5.8,`from ${back} m, ${off} off, boost ${boost}: reached ${b.x.toFixed()},${b.z.toFixed()}, hit ${hit.toFixed(2)}, top ${top.toFixed(1)}`);
   }
 });
 test("a car on the beach slides along the pier ramp without catching on it",()=>{
@@ -139,4 +147,12 @@ test("the trail never turns back on a bridge, leaves the sand for no reason or p
   for(const x of [45,70,90,150,220]){ahead(x,-250,made.spots.pierEnd);ahead(x,-250,{x:28,z:0})}
   for(const p of route(made,{x:93,y:world.floor(93,-352,2),z:-352},made.spots.ring))assert.ok(p.x>70,`the beach trail leaves the sand at ${p.x.toFixed()},${p.z.toFixed()}`);
   const s=made.spots.safe,rng=random(5);let n=0;for(let i=0;i<900;i++){const x=343+rng()*18,z=186+rng()*37,y=world.floor(x,z,3.2);if(y<2.4||y>3||world.hit(x,z,.42,y,1.7,.75))continue;n++;assert.ok(route(made,{x,y,z},{x:s.x,y:s.y,z:s.z}).length>1,`straight at the cabin from ${x.toFixed(1)},${z.toFixed(1)}`)}assert.ok(n>200);
+});
+test("no stretch of road is ever 45 metres from something to do",()=>{
+  const things=[...made.parcels,...made.parked,...made.ramps,...made.people.filter(p=>!p.walk),...Object.values(made.spots)],bare=[];
+  for(const t of made.tracks)if(!["runway","spiral"].includes(t.way.id))for(let s=0;s<t.length;s+=12){const p=along(t,s);if(shore(p.x,p.z)>0&&!things.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<46))bare.push(`${t.way.id} ${p.x.toFixed()},${p.z.toFixed()}`)}
+  assert.deepEqual(bare,[]);
+});
+test("every small game has a place, a house record and a board that shows it",()=>{
+  for(const id of Object.keys(house)){const s=made.spots["score-"+id];assert.ok(s,id);assert.ok(house[id][1]>0);const p={x:s.x,z:s.z};assert.ok(!made.buildings.some(b=>{const dx=p.x-b.x,dz=p.z-b.z;return Math.abs(dx*Math.cos(b.yaw)-dz*Math.sin(b.yaw))<b.w/2&&Math.abs(dx*Math.sin(b.yaw)+dz*Math.cos(b.yaw))<b.d/2}),`${id} board in a building`)}
 });

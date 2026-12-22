@@ -1,5 +1,5 @@
 import { clamp,hash,mix,offset,random,smooth,type Point,type Rng } from "./spatial.ts";
-import { places,shows,tops,type Late,type Tools } from "./places.ts";
+import { extras,places,shows,tops,type Late,type Tools } from "./places.ts";
 import { along,basin,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,street,junctions,track,ways,west,type Track } from "./land.ts";
 
 // Everything that stands in the city, from one seed. The page and its worker
@@ -93,7 +93,8 @@ export function plan(works:Work[]=[]):Plan{
   for(const s of [-1,1]){
     const e=pier.z+s*11.76,i=pier.z+s*8.7;
     bumper(39.2,pier.z+s*25,43.6,pier.z+s*12.8,street+.04,street+.04,-1);bumper(44,e,70,e,street+.04,4.1,-1);bumper(70,e,88,e,4.1,5.18,-1);bumper(87.8,e,100.6,i);
-    for(const [x0,x1] of s<0?[[100.4,152.2],[153.2,163.5],[164.5,174.8],[175.8,244.3]]:[[100.4,244.3]])bumper(x0,i,x1,i);
+    // Open where the first ramp throws you clean over the deck.
+    for(const [x0,x1] of s<0?[[100.4,105],[125,152.2],[153.2,163.5],[164.5,174.8],[175.8,244.3]]:[[100.4,105],[125,244.3]])bumper(x0,i,x1,i);
     bumper(244.3,i,244.3,pier.z+s*20.7);bumper(244.3,pier.z+s*20.7,280,pier.z+s*20.7);
   }
   for(const s of [-1,1])block("rail",164+s*11.8,pier.z-17,.24,16,0,pier.y,pier.y+1);block("rail",164,pier.z-24.8,.24,24,Math.PI/2,pier.y,pier.y+1);
@@ -162,7 +163,7 @@ export function plan(works:Work[]=[]):Plan{
     list.push(p);signals.push(p);hold(q.x,q.z,.9);
   }
   reserve.push([43,100,133,218],[-300,-222,372,470],[-189,-101,255,309],[-346,-240,-534,-436]);
-  const tools:Tools={tracks,ground,block,sign,hold,kicker,raise,car,tint,claim,soil,rng,pick,list,pads,bits,glows,parcels,late,dressed,open};
+  const placed=new Set<Prop>(),tools:Tools={spot,placed,tracks,ground,block,sign,hold,kicker,raise,car,tint,claim,soil,rng,pick,list,pads,bits,glows,parcels,late,dressed,open};
   places(tools);
   const boards:[number,number,number][]=[[44,112,-Math.PI/2],[-14,238.6,0],[-99.6,206,Math.PI/2],[-206,262,-Math.PI/2],[60,360,Math.PI]];
   for(const [x,z] of boards){reserve.push([x-7,x+7,z-7,z+7]);hold(x,z,5)}
@@ -319,7 +320,7 @@ export function plan(works:Work[]=[]):Plan{
 
   // Lost parcels, one for every corner worth finding.
   const hide=(x:number,z:number,y=ground(x,z))=>parcels.push({x,z,y,yaw:0});
-  for(const [x,z] of [[60,-484],[-33,-214],[-120,-215],[-380,-520],[-270,-544],[-236,-92],[-330,-100],[430,50],[478,-126],[500,40],[-144,70],[-300,480],[-340,300],[8,505],[-60,-520],[72,-52],[130,300],[-372,-330]])hide(x,z);
+  for(const [x,z] of [[60,-484],[-33,-214],[-120,-209],[-380,-520],[-270,-544],[-236,-92],[-330,-100],[430,50],[478,-126],[500,40],[-150,52],[-300,480],[-340,300],[8,505],[-60,-520],[72,-52],[117,300],[-372,-330]])hide(x,z);
   hide(108,-284,street+7.4);hide(249,-30,rise+10);hide(276,-250,pier.y);hide(71,190,tower.base+tower.h);hide(-146,300,deckY);hide(-262,404,street+8.6);hide(yacht.x,yacht.z+30,2.7);
   hide(130,430,.75);hide(196,-140,5);hide(-170,-92,hill.top-14);hide(hill.x+120,hill.z-9,hill.top+4);hide(park.x,park.z,4.6);
 
@@ -335,8 +336,18 @@ export function plan(works:Work[]=[]):Plan{
     const p=along(t,s),k=rng()<.5?-1:1,q=offset(p,p.yaw,k*(t.way.width/2+t.way.walk-1.1),0);
     if(open(q.x,q.z,.5)&&clear(q.x,q.z,.6))cast(pick(q.z>90?["suit","suit","tourist","foodie","preacher","mime"]:town),q.x,q.z,10,p.yaw);
   }
+  extras(tools);
   for(const [k,x,z,w,yaw,y] of late)cast(k,x,z,w,yaw,y);
   for(const [k,x,z] of [["gym",470,-40],["tourist",434,44],["surfer",400,-60],["suit",hill.x+4,hill.z-20],["foodie",80,392],["tourist",104,390],["skater",park.x+14,park.z+33],["skater",park.x-10,park.z+33],["skater",park.x+26,park.z+22]] as [string,number,number][])cast(k,x,z,4);
+  // Whatever nothing holds up settles on the ground, and whatever ended up inside something solid goes.
+  for(let i=list.length;i--;){
+    const p=list[i];if(placed.has(p)||p.kind==="buoy")continue;let held=false,lost=false;
+    for(const b of cells.get(square(p.x,p.z))?.blocks??[]){
+      if(!within(b,p.x,p.z,0)||b.kind==="rail")continue;const top=b.top+b.rise*((p.x-b.x)*Math.sin(b.yaw)+(p.z-b.z)*Math.cos(b.yaw))/b.d-p.y;
+      if(b.kind==="pool"||Math.abs(top)<.4)held=true;else if(top>0&&b.base<p.y+.3&&within(b,p.x,p.z,-.2))lost=true;
+    }
+    const y=ground(p.x,p.z);if(lost)list.splice(i,1);else if(!held&&Math.abs(y-p.y)>(p.kind==="fence"?.5:.12))p.y=y;
+  }
   for(let i=blocks.length;i--;){const b=blocks[i];if(b.kind==="wall"&&b.w<.1)blocks.splice(i,1)}
   blocks.push(...footings(blocks,ground));
   return {tracks,heights:h,zone,pads,bits,signals,blocks,buildings,props:list,signs,glows,parked,people,spots,ramps,parcels,works:huts,rng};
