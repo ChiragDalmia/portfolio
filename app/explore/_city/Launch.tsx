@@ -14,9 +14,10 @@ type Fail=SessionProps["fail"];
 const place="place/";
 const read=()=>{const hash=location.hash.slice(1);return hash&&(hash.startsWith(place)||document.getElementById(hash))?hash:""};
 const plays=(hash:string)=>!hash||hash.startsWith(place);
-// Next names the files behind these two in the page, so the game sets off before any script runs. They draw nothing.
-const none={default:()=>null},reads=()=>typeof window!=="undefined"&&!plays(read());
-const early=[dynamic(async()=>{if(!reads())await import("./Session");return none}),dynamic(async()=>{if(!reads())await import("./scene");return none})];
+// Next names the files behind these two in the page, so the game sets off before any script runs. They draw nothing, and the game loads through them.
+let session!:()=>Promise<typeof import("./Session")>,scene!:SessionProps["scene"];
+const ahead=(load:()=>Promise<unknown>)=>async()=>{if(typeof window==="undefined"||plays(read()))await load();return {default:()=>null}};
+const early=[dynamic(ahead(session=()=>import("./Session"))),dynamic(ahead(scene=()=>import("./scene")))];
 const watch=(turn:()=>void)=>{window.addEventListener("hashchange",turn);return ()=>window.removeEventListener("hashchange",turn)};
 
 class Net extends Component<{on:boolean;fail:()=>void;children:ReactNode}>{
@@ -32,7 +33,7 @@ function Stage({works,at,poster,met,fail}:{works:Work[];at?:string;poster:ReactN
     if(!plays(read()))return;
     let here=true;const face=getComputedStyle(stage.current!).getPropertyValue("--display").split(",")[0];
     // Signs and speech are drawn with the display face, so it has to arrive first.
-    Promise.all([import("./Session"),document.fonts.load("italic 800 1em "+face).catch(()=>{})]).then(([m])=>{if(here)setSession(()=>m.default)},()=>{if(here)lost("network")});
+    Promise.all([session(),document.fonts.load("italic 800 1em "+face).catch(()=>{})]).then(([m])=>{if(here)setSession(()=>m.default)},()=>{if(here)lost("network")});
     return ()=>{here=false};
   },[]);
   function open(){
@@ -43,7 +44,7 @@ function Stage({works,at,poster,met,fail}:{works:Work[];at?:string;poster:ReactN
   return <section ref={stage} className="p-stage" aria-label="Port 510">
     {Session&&<>
       <h1 className="sr-only">Port 510</h1>
-      <Session works={works} at={at} exit={to=>{location.hash=to&&works.some(w=>w.id===to)?to:"directory"}} ready={open} fail={fail}/>
+      <Session works={works} at={at} scene={scene} exit={to=>{location.hash=to&&works.some(w=>w.id===to)?to:"directory"}} ready={open} fail={fail}/>
     </>}
     <div className="p-poster" data-gone={ready||undefined}>
       {poster}

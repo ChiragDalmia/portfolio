@@ -57,7 +57,7 @@ export class Play {
     const gl=this.canvas.getContext("webgl2",{alpha:false,antialias:false,stencil:false,depth:true,powerPreference:"high-performance"});if(!gl)throw new Error("webgl");this.gl=gl;
     const awake=hushed()?undefined:rouse();
     // The city is planned while the rest is still on its way, and takes shape then too if the line is slow.
-    const parts=Promise.all([models(),import("./scene")]),opened=this.store.open(),laid=nap?undefined:plan(this.props.works);
+    const parts=Promise.all([models(),this.props.scene()]),opened=this.store.open(),laid=nap?undefined:plan(this.props.works);
     if(laid&&!await Promise.race([parts,new Promise(r=>setTimeout(r,20))]))this.chunks=shape(laid);
     const [fleet,view]=await parts,saved=await opened;await document.fonts?.ready;if(this.gone)return;
     this.fleet=fleet;this.save=(this.store.state==="visit"?nap?.save:undefined)??saved??nap?.save??fresh({contrast:matchMedia("(prefers-contrast: more)").matches});
