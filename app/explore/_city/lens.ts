@@ -1,3 +1,4 @@
+import { line,type Bowl } from "../../../city/bowl";
 import type { Game } from "../../../city/game";
 import { specs } from "../../../city/ride";
 import type { Chunk } from "../../../city/shape";
@@ -40,13 +41,19 @@ export class Walls {
 
 // One camera for every body. It leads fast things, frames slow ones and never enters a wall.
 export class Lens {
-  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;still=true;inside=false;star=false;
+  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;still=true;inside=false;star=false;lane=false;
   walls?:Walls;
   constructor(game:Game){this.yaw=game.hero.yaw;this.snap(game)}
   snap(game:Game){this.still=true;this.update(game,1/60,16/9,false)}
   look(x:number,y:number){this.yaw=wrap(this.yaw+x);this.pitch=clamp(this.pitch+y,-.42,1.05);this.hold=2.2}
   hit(force:number){this.shake=Math.min(1,Math.max(this.shake,force))}
-  update(game:Game,dt:number,aspect:number,calm:boolean){
+  // Bowling is watched from behind the line, and from further down the lane while the ball runs.
+  watch(lane:Bowl,game:Game,dt:number,aspect:number,calm:boolean){
+    const h=game.hero,z=line.z+5.6-(calm?0:clamp(lane.z*.6,0,9.5)),k=this.lane?1-Math.exp(-dt*(lane.phase==="aim"?3:6)):1;this.lane=true;this.still=true;
+    this.x+=(line.x-this.x)*k;this.y+=(h.y+2.7-this.y)*k;this.z+=(z-this.z)*k;this.yaw=Math.PI;this.pitch=.14;this.roll=this.shake=0;this.fov=aspect<1?72:52;this.inside=false;
+  }
+  update(game:Game,dt:number,aspect:number,calm:boolean,indoors=false){
+    if(this.lane){this.lane=false;this.still=true}
     const h=game.hero,c=game.riding,v=Math.hypot(h.vx,h.vz),kind=c?specs[c.model].kind:"foot",s=c?specs[c.model]:undefined,cut=this.still;
     this.hold=Math.max(0,this.hold-dt);const free=this.hold<=0;
     if(c&&v>2.5&&free){
@@ -55,10 +62,12 @@ export class Lens {
       this.yaw=wrap(this.yaw+wrap(aim-this.yaw)*(1-Math.exp(-dt*mix(2.2,5.2,clamp(v/26)))));
       this.pitch+=((kind==="plane"?.13:.115)-this.pitch)*(1-Math.exp(-dt*1.6));
     }else if(!c&&free&&v>1.5&&h.state!=="tumble")this.yaw=wrap(this.yaw+Math.sin(wrap(h.yaw-this.yaw))*Math.min(1,v/7)*dt*(calm?.7:1.15));
+    // Walls hide nothing from inside a room, so the camera stands back and looks down a little.
+    if(indoors){if(free)this.pitch+=(.44-this.pitch)*(cut?1:1-Math.exp(-dt*3));this.pitch=Math.max(.16,this.pitch)}
     // The winner is seen from the front, a little from below.
     if(this.star&&free){const k=calm?1:1-Math.exp(-dt*1.5);this.yaw=wrap(this.yaw+wrap(h.yaw+Math.PI-1.05-this.yaw)*k);this.pitch+=(-.02-this.pitch)*k}
     const pace=clamp(v/(s?.top??11)),high=h.state==="chute"?1:0,narrow=clamp((1.25-aspect)/.75);
-    const want=kind==="foot"?h.state==="chute"?8.5:this.star?7.6:mix(4.5,5.5,pace):kind==="bike"?mix(4.9,6,pace):kind==="car"?mix(6.3,7.6,pace)+((s!.spots[2]??1)-1.35)*2.3:kind==="boat"?mix(7.4,9,pace)+(s!.mass>3?4:0):mix(12,14.5,pace);
+    const want=indoors?6.6:kind==="foot"?h.state==="chute"?8.5:this.star?7.6:mix(4.5,5.5,pace):kind==="bike"?mix(4.9,6,pace):kind==="car"?mix(6.3,7.6,pace)+((s!.spots[2]??1)-1.35)*2.3:kind==="boat"?mix(7.4,9,pace)+(s!.mass>3?4:0):mix(12,14.5,pace);
     this.far+=(want*(1+narrow*.24)-this.far)*(cut?1:1-Math.exp(-dt*3));
     const rise=kind==="foot"?h.state==="swim"?1.7:h.state==="tumble"?1:1.52:kind==="plane"?2.4:s!.tall>2.2?s!.tall*.85:kind==="bike"?1.35:1.42;
     // The point the camera watches eases after the hero, tight sideways and soft in height.
@@ -71,13 +80,13 @@ export class Lens {
     // A foot of shoulder keeps the horizon and the road in view.
     const side=kind==="foot"&&h.state!=="swim"?.42:0,sx=-Math.cos(this.yaw)*side,sz=Math.sin(this.yaw)*side;
     let open=1;const w=game.world,n=Math.ceil(this.far/.45);
-    for(let i=1;i<=n;i++){
+    for(let i=1;i<=n&&!indoors;i++){
       const t=i/n,x=this.ax+sx*t-Math.sin(this.yaw)*flat*t,z=this.az+sz*t-Math.cos(this.yaw)*flat*t,y=this.ay+up*t,k=w.hit(x,z,.26,y-.3,.6,.0);
       if(k&&k.block.kind!=="ramp"){open=(i-1.2)/n;break}
     }
     // Two metres is close enough. Nearer than that it backs into the wall, whose far side is not drawn, unless something really is in the way.
     const near=Math.min(1,(c?2.8:2)/this.far);
-    if(!c&&this.walls){
+    if(!c&&this.walls&&!indoors){
       const o=this.walls,dx=sx-Math.sin(this.yaw)*flat,dz=sz-Math.cos(this.yaw)*flat,rx=-Math.cos(this.yaw)*.22,rz=Math.sin(this.yaw)*.22;if(Math.hypot(h.x-o.x,h.z-o.z)>3||Math.abs(h.y-o.y)>3)o.gather(h.x,h.y,h.z);
       // A pole may cross the view. Whatever hides both shoulders, or a shoulder and the head, brings the camera in.
       const wall=(k:number,hides:boolean)=>[o.ray(this.ax,this.ay,this.az,dx*k,up*k,dz*k,hides),o.ray(this.ax+rx,this.ay-.45,this.az+rz,dx*k-rx,up*k+.45,dz*k-rz,hides),o.ray(this.ax-rx,this.ay-.45,this.az-rz,dx*k+rx,up*k+.45,dz*k+rz,hides)].sort((a,b)=>a-b)[1];
@@ -87,7 +96,7 @@ export class Lens {
     const g=Math.min(this.gap,open+.06);
     this.x=this.ax+sx*g-Math.sin(this.yaw)*flat*g;this.z=this.az+sz*g-Math.cos(this.yaw)*flat*g;this.y=this.ay+up*g;
     const floor=Math.max(.35,w.land(this.x,this.z),w.floor(this.x,this.z,this.y+(c?.6:0),c?.6:0))+.38;if(this.y<floor)this.y=floor;
-    this.inside=!!w.hit(this.x,this.z,.15,this.y-.1,.2,0);
+    this.inside=!indoors&&!!w.hit(this.x,this.z,.15,this.y-.1,.2,0);
     const boost=c&&v>s!.top*1.03?1:0;this.kick+=(boost-this.kick)*(1-Math.exp(-dt*4));
     const base=kind==="foot"?57:kind==="plane"?60:58,fast=calm?0:kind==="foot"?clamp((v-5)/6)*5:pace*pace*15+this.kick*7;
     this.fov+=((base+fast)*(1+narrow*.32)-this.fov)*(cut?1:1-Math.exp(-dt*5));

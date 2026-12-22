@@ -2,9 +2,9 @@ import * as T from "three";
 import { clamp,offset } from "../../../city/spatial";
 import { coast,north,shore,southern,west,easternmost } from "../../../city/land";
 import { finish,house,start } from "../../../city/games";
-import type { Games,Records } from "../../../city/games";
+import type { Records } from "../../../city/games";
 import type { Game } from "../../../city/game";
-import type { Story } from "../../../city/story";
+import type { Town } from "../../../city/town";
 import { Mesh,type Geometry } from "../../../city/mesh";
 import { props,type Plan,type Prop,type PropKind,type Sign } from "../../../city/plan";
 import { clutter,tinted,type Chunk } from "../../../city/shape";
@@ -18,6 +18,8 @@ type Field={kind:PropKind;list:Prop[];far:number;tall:number;base:Float32Array;i
 const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),s=new T.Vector3(),view=new T.Frustum(),ball=new T.Sphere(),ink=new T.Color();
 const at=(x:number,y:number,z:number,rx=0,ry=0,rz=0,k=1)=>m.compose(v.set(x,y,z),q.setFromEuler(e.set(rx,ry,rz,"YXZ")),s.set(k,k,k));
 const cm=.01,bulb=["#ff3b2f","#ffb52e","#3fe08a"];
+// Room for the things a job or a game puts out: pins, the ball, drums and cones.
+const extra:Partial<Record<PropKind,number>>={pin:10,ball:1,drum:12,cone:64};
 // 0 red, 1 amber, 2 green. The two streets of a junction take turns.
 export const phase=(time:number,axis:0|1)=>{const t=(time+axis*11)%22;return t<9?2:t<11?1:0};
 
@@ -29,7 +31,7 @@ export function coastMap(){
 }
 // Every sign reads from behind as well, and an arrow still points the way the road goes.
 const twice=(signs:Sign[])=>signs.flatMap(s=>[s,{...s,yaw:s.yaw+Math.PI,text:s.text.replace(/[<>]/g,c=>c==="<"?">":"<")}]);
-const titles:Record<keyof Records,string>={bowl:"BOWLING",box:"KNOCKOUTS",air:"LONGEST JUMP",flat:"FLAT OUT",buoy:"BUOY RUN",sky:"SKY RINGS"},games=Object.keys(titles) as (keyof Records)[];
+const titles:Record<keyof Records,string>={bowl:"BOWLING",box:"PAD WORK",air:"LONGEST JUMP",flat:"FLAT OUT",buoy:"BUOY RUN",sky:"SKY RINGS"},games=Object.keys(titles) as (keyof Records)[];
 const mark=(id:keyof Records,n:number)=>id==="air"?n+" M":id==="flat"||id==="buoy"?n.toFixed(1)+" S":id==="sky"?n+" OF 9":String(n);
 // One sheet, a row for each board: the game, and the name and number at the top of it.
 class Tally {
@@ -41,11 +43,11 @@ class Tally {
     this.mesh=new T.Mesh(g,new T.ShaderMaterial({uniforms:{...light,map:{value:this.t}},vertexShader:"varying vec2 uv0;varying vec3 spot;void main(){uv0=uv;spot=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}",
       fragmentShader:`varying vec2 uv0;varying vec3 spot;uniform sampler2D map;${common} void main(){vec3 c=pow(texture2D(map,uv0).rgb,vec3(2.2));gl_FragColor=emit(fogged(c*(1.1+sun*.5),spot),1.);}`}));this.mesh.frustumCulled=false;
   }
-  update(now:Games){
+  update({games:now,name}:Town){
     // A row a frame, so the whole board is never lettered at once.
     const g=this.c.getContext("2d")!;let fresh=false;
     games.forEach((id,i)=>{
-      const own=now.best[id],[who,n]=house[id],low=id==="flat"||id==="buoy",mine=own!==undefined&&(low?own<n:own>n),live=now.now===id&&!low&&now.text,text=live||(mine?"ZIP ":who+" ")+mark(id,mine?own:n);if(fresh||this.text[i]===text)return;
+      const own=now.best[id],[who,n]=house[id],low=id==="flat"||id==="buoy",mine=own!==undefined&&(low?own<n:own>n),live=now.now===id&&!low&&now.text,text=live||(mine?name.toUpperCase()+" ":who+" ")+mark(id,mine?own:n);if(fresh||this.text[i]===text)return;
       this.text[i]=text;fresh=true;const y=i*256,fit=(t:string,px:number)=>{g.font=font(px);const w=g.measureText(t).width;if(w>470)g.font=font(px*470/w)};g.fillStyle="#141c30";g.fillRect(0,y,512,256);g.textAlign="center";g.textBaseline="middle";
       g.fillStyle="#7fd6d8";fit(titles[id],62);g.fillText(titles[id],256,y+62);g.fillStyle=live?"#ffffff":mine?"#ffd34a":"#ff8a5c";fit(text,124);g.fillText(text,256,y+164);
     });
@@ -53,7 +55,7 @@ class Tally {
   }
 }
 export class Scenery {
-  light:Light;plan:Plan;group=new T.Group();still:Caster[]=[];moving:Caster[]=[];fields:Field[]=[];small:boolean;
+  light:Light;plan:Plan;group=new T.Group();loose=new T.Group();still:Caster[]=[];moving:Caster[]=[];fields:Field[]=[];small:boolean;
   wheel=new T.Group();cabins:T.InstancedMesh;rings:T.InstancedMesh;parcels:T.InstancedMesh;gulls:T.InstancedMesh;
   boards:{node:T.Group;y:number;fall:number;spin:number;still:number;side:number;down:boolean}[]=[];before:T.Mesh;after:T.Mesh;
   kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;bulbs:T.InstancedMesh;lampAt:{at:T.Vector4;of?:Prop}[]=[];hung:Float32Array;hid=new Set<Prop>();paint:T.ShaderMaterial;earth:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};beat=-1;tally:Tally;
@@ -78,7 +80,7 @@ export class Scenery {
     this.banner=this.ribbon();this.kite.add(this.banner);this.group.add(this.kite);
     for(const p of plan.props)if(p.kind==="lamp")this.lampAt.push({at:new T.Vector4(p.x+Math.sin(p.yaw)*2.1,p.y+5.7,p.z+Math.cos(p.yaw)*2.1,1),of:p});
     for(const g of plan.glows)this.lampAt.push({at:new T.Vector4(g.x,g.y,g.z,.8)});
-    scene.add(this.group);
+    scene.add(this.group,this.loose);
   }
   lay(chunks:Chunk[]){
     for(const c of chunks){
@@ -96,15 +98,15 @@ export class Scenery {
   clutter(fine:boolean){
     const {light,plan}=this,loose=paintMaterial(light,{RESORT:1,PROP:1},fine);
     for(const kind of Object.keys(props) as PropKind[]){
-      const list=plan.props.filter(p=>p.kind===kind);if(!list.length)continue;
-      const g=geometry(clutter(kind)),leafy=kind==="palm"||kind==="tree"||kind==="bush",n=list.length;
+      const list=plan.props.filter(p=>p.kind===kind),spare=extra[kind]??0;if(!list.length&&!spare)continue;
+      const g=geometry(clutter(kind)),leafy=kind==="palm"||kind==="tree"||kind==="bush",n=list.length,room=n+spare;
       const more={...light,reach:this.reach,leaf:{value:kind==="palm"?new T.Vector2(.8,790):new T.Vector2(.5,kind==="tree"?340:40)}},def={SWAY:1};
-      const seen=new T.InstancedMesh(g,leafy?paintMaterial(more as Light,def,fine):loose,n) as Field["seen"],cast=new T.InstancedMesh(g,leafy?castMaterial(more as Light,def):this.cast,n);
+      const seen=new T.InstancedMesh(g,leafy?paintMaterial(more as Light,def,fine):loose,room) as Field["seen"],cast=new T.InstancedMesh(g,leafy?castMaterial(more as Light,def):this.cast,Math.max(1,n));if(!n)cast.count=0;
       seen.shade=leafy?castMaterial(more as Light,def):this.cast;seen.frustumCulled=cast.frustumCulled=false;seen.layers.enable(MOVING);cast.layers.set(FAR);cast.visible=props[kind][1]>1.6;
       const base=new Float32Array(n*16),tint=new Float32Array(n*3).fill(1),dyed=tinted.has(kind);
       list.forEach((p,i)=>{at(p.x,p.y,p.z,0,p.yaw,0,cm*p.size).toArray(base,i*16);cast.setMatrixAt(i,m);if(dyed){const c=color(p.tint);ink.setRGB(c.r**2.2,c.g**2.2,c.b**2.2).toArray(tint,i*3)}});
-      seen.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3);
-      this.fields.push({kind,list,far:leafy||kind==="lamp"||kind==="mast"||kind==="pin"||kind==="buoy"?this.reach.value:this.small?85:props[kind][1]<1.3?85:112,tall:props[kind][1],base,ink:tint,seen,cast});this.group.add(seen,cast);
+      seen.instanceColor=new T.InstancedBufferAttribute(new Float32Array(room*3),3);
+      this.fields.push({kind,list,far:leafy||kind==="lamp"||kind==="mast"||kind==="pin"||kind==="buoy"?this.reach.value:this.small?85:props[kind][1]<1.3?85:112,tall:props[kind][1],base,ink:tint,seen,cast});this.loose.add(seen);this.group.add(cast);
     }
   }
   // Whatever is knocked over takes its shadow, its bulbs and its pool of light with it until it stands again.
@@ -122,14 +124,16 @@ export class Scenery {
     view.setFromProjectionMatrix(m.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse));const {x,z}=eye.position;
     for(const f of this.fields){
       const to=f.seen.instanceMatrix.array as Float32Array,tint=f.seen.instanceColor?.array as Float32Array|undefined,far=f.far*f.far;let n=0;
-      for(let i=0;i<f.list.length;i++){
+      for(let i=0;i<f.list.length&&!game.city;i++){
         const p=f.list[i],dx=p.x-x,dz=p.z-z,d=dx*dx+dz*dz;if(d>far)continue;
         if(d>1600){ball.center.set(p.x,p.y+f.tall*.5,p.z);ball.radius=f.tall*.6+1.2;if(!view.intersectsSphere(ball))continue}
         if(game.gone.has(p))continue;
         to.set(f.base.subarray(i*16,i*16+16),n*16);tint?.set(f.ink.subarray(i*3,i*3+3),n*3);n++;
       }
+      const most=f.seen.instanceMatrix.count;
+      for(const o of game.items)if(o.kind===f.kind&&n<most){at(o.x,o.y,o.z,o.tilt,o.yaw,0,cm*o.size).toArray(to,n*16);const c=color(o.tint);if(tint)ink.setRGB(c.r**2.2,c.g**2.2,c.b**2.2).toArray(tint,n*3);n++}
       for(const l of game.loose){
-        if(l.kind!==f.kind||n>=f.list.length)continue;const i=f.list.indexOf(l.at),mid=f.tall*.4*Math.min(1,Math.abs(l.tilt)*2);
+        if(l.kind!==f.kind||n>=most)continue;const i=f.list.indexOf(l.at);if(i<0)continue;const mid=f.tall*.4*Math.min(1,Math.abs(l.tilt)*2);
         at(l.x,l.y+mid*(1-Math.min(1,Math.abs(Math.cos(l.tilt))))*.3,l.z,l.tilt,l.yaw+(spin.get(l.at)??0),0,cm*l.size).toArray(to,n*16);tint?.set(f.ink.subarray(i*3,i*3+3),n*3);n++;
       }
       f.seen.count=n;f.seen.visible=n>0;
@@ -143,18 +147,19 @@ export class Scenery {
     for(const {at:l,of} of this.lampAt){const d=(l.x-x)**2+(l.z-z)**2;if(d>1700||of&&this.hid.has(of))continue;best.push({l,d})}
     best.sort((a,b)=>a.d-b.d);for(let i=0;i<LAMPS;i++){const b=best[i];if(b)list[i].set(b.l.x,b.l.y,b.l.z,b.l.w*(1-smoothTo(b.d)));else list[i].w=0}
   }
-  update(game:Game,story:Story,games:Games,time:number,dt:number,calm:boolean){
+  update(town:Town,time:number,dt:number,calm:boolean){
+    const {game,story,games}=town;
     const w=this.plan.spots.wheel,turn=time*.16;this.wheel.rotation.z=turn;
     for(let i=0;i<12;i++){const a=turn+i*Math.PI/6;this.cabins.setMatrixAt(i,at(w.x+Math.sin(a)*-17,w.y+20.5+Math.cos(a)*17,w.z,0,0,Math.sin(time*.9+i)*.04,cm))}this.cabins.instanceMatrix.needsUpdate=true;
     this.rings.visible=!!game.riding&&!game.riding.ground&&specs[game.riding.model].kind==="plane"||game.hero.state==="chute";
     games.rings.forEach((r,i)=>{const fresh=game.time-r.taken>20;this.rings.setMatrixAt(i,at(r.x,r.y,r.z,0,r.yaw,calm?0:time*.5,fresh?cm:cm*.35));this.rings.setColorAt(i,ink.set(fresh?"#ffb52e":"#4fe3ff").multiplyScalar(fresh?2.1+Math.sin(time*3+i)*.4:.8))});
     this.rings.instanceMatrix.needsUpdate=true;this.rings.instanceColor!.needsUpdate=true;
     this.plan.parcels.forEach((p,i)=>this.parcels.setMatrixAt(i,game.parcels.has(i)?m.makeScale(0,0,0):at(p.x,p.y+1+Math.sin(time*2.2+i)*.16,p.z,0,time*1.4+i,0,cm*1.25)));this.parcels.instanceMatrix.needsUpdate=true;
-    this.tally.update(games);this.change(time);const mission=story.mission?.id??"";
+    this.tally.update(town);this.change(time);const mission=story.mission?.id??"";
     this.boards.forEach((b,i)=>{
       // A broken board drops flat the way you were going, lies there a moment and is gone.
-      const hit=story.boards.has(i)||story.index>2,flat=Math.PI/2;
-      if(hit&&!b.down){const p=this.plan.spots["board"+i],h=game.hero;b.down=true;b.spin=5;b.fall=0;b.still=story.index>2?9:0;b.side=(h.x-p.x)*Math.sin(p.yaw)+(h.z-p.z)*Math.cos(p.yaw)>0?-1:1}else if(!hit&&b.down){b.down=false;b.fall=b.spin=b.still=0}
+      const hit=story.boards.has(i)||story.index>4,flat=Math.PI/2;
+      if(hit&&!b.down){const p=this.plan.spots["board"+i],h=game.hero;b.down=true;b.spin=5;b.fall=0;b.still=story.index>4?9:0;b.side=(h.x-p.x)*Math.sin(p.yaw)+(h.z-p.z)*Math.cos(p.yaw)>0?-1:1}else if(!hit&&b.down){b.down=false;b.fall=b.spin=b.still=0}
       if(!b.down)b.fall=mission==="signs"?Math.sin(time*2.4+i)*.02:0;
       else if(b.still)b.still+=dt;
       else{b.spin+=dt*16;b.fall+=b.spin*b.side*dt;if(Math.abs(b.fall)>flat){b.fall=flat*b.side;if(b.spin>3)b.spin*=-.22;else b.still=dt}}
@@ -223,7 +228,7 @@ export class Scenery {
     let px=124;g.font=font(px);const w=g.measureText(text).width;if(w>1470){px*=1470/w;g.font=font(px)}g.textAlign="center";g.textBaseline="middle";g.fillStyle="#24304a";g.fillText(text,768,88);
     const u=this.banner.material.uniforms.map;(u.value as T.Texture|null)?.dispose();u.value=picture(c);
   }
-  dispose(){this.group.removeFromParent();this.group.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();for(const k of [o.material].flat() as T.ShaderMaterial[]){(k.uniforms?.map?.value as T.Texture|undefined)?.dispose?.();k.dispose()}}});poster=undefined}
+  dispose(){this.group.add(this.loose);this.group.removeFromParent();this.group.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();for(const k of [o.material].flat() as T.ShaderMaterial[]){(k.uniforms?.map?.value as T.Texture|undefined)?.dispose?.();k.dispose()}}});poster=undefined}
 }
 const smoothTo=(d:number)=>clamp((d-900)/800);
 let poster:T.Texture|undefined;

@@ -121,14 +121,14 @@ export class Shadows {
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
     matrix.multiplyMatrices(bias,look.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
   }
-  draw(scene:T.Scene,focus:T.Vector3,ahead:T.Vector3,still:Iterable<Caster>,moving:Iterable<Caster>,version:number,near:boolean,high:number){
+  draw(scene:T.Scene,focus:T.Vector3,ahead:T.Vector3,still:Iterable<Caster>,moving:Iterable<Caster>,version:number,near:boolean,high:number,room=0){
     const {light,renderer}=this,on=light.key.value.length()>.02;
     light.casting.value.set(0,0,1/this.near.target.width,1/this.far.target.width);
     if(!on)return;
     // Quantized light. A second of game time moves it by less than a texel.
     const d=light.sunDir.value;
     this.dir.set(Math.round(d.x*700)/700,Math.max(.11,Math.round(d.y*700)/700),Math.round(d.z*700)/700).normalize();
-    const reach=high>27?430:this.small?150:225;
+    const reach=room?room*2.4:high>27?430:this.small?150:225;
     const fx=Math.round(focus.x/40)*40,fz=Math.round(focus.z/40)*40;
     const key=[this.dir.x,this.dir.y,this.dir.z].map(n=>n.toFixed(4)).join()+"/"+fx+"/"+fz+"/"+version+"/"+reach;
     const drawFar=this.far.key!==key;
@@ -141,12 +141,12 @@ export class Shadows {
     try{
       if(drawFar){
         this.far.key=key;
-        this.aim(this.far,centre.set(fx,Math.min(40,focus.y),fz).clone(),reach,900,light.farMat.value);
+        this.aim(this.far,centre.set(room?focus.x:fx,room?focus.y:Math.min(40,focus.y),room?focus.z:fz).clone(),reach,900,light.farMat.value);
         renderer.setRenderTarget(this.far.target);renderer.render(scene,this.far.camera);
       }
       if(near){
-        const half=this.small?25:34;
-        this.aim(this.near,centre.copy(focus).addScaledVector(ahead,half*.62).clone(),half,460,light.nearMat.value);
+        const half=room||(this.small?25:34);
+        this.aim(this.near,centre.copy(focus).addScaledVector(ahead,room?0:half*.62).clone(),half,460,light.nearMat.value);
         renderer.setRenderTarget(this.near.target);renderer.render(scene,this.near.camera);
       }
     }finally{for(const [m,old] of swapped)m.material=old;renderer.autoClear=clear}

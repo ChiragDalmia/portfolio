@@ -13,7 +13,7 @@ const edge=56,span={x:1188,z:1168},paper="#f6e7c4",ink="#24304a",sea="#7fcfd0";
 const k=Math.min(span.x/(easternmost-west),span.z/(southern-north)),left=edge+(span.x-(easternmost-west)*k)/2,top=edge+(span.z-(southern-north)*k)/2;
 export const onto=(p:Point)=>[left+(p.x-west)*k,top+(p.z-north)*k] as const;
 // Name, spot, and the side of its dot with room for the name. Games have their own colour.
-const places:[string,string,"n"|"s"|"e",boolean?][]=[["PELICAN PIER","wheel","e"],["SUGAR HILL","mansion","n"],["CROWN TOWER","tower","n"],["NANA'S","garage","s"],["MARINA","ferro","e"],["AIRSTRIP","hangar","n"],["THE BOSS","yacht","n"],["BOWLING","bowling","e",true],["BOXING","ring","e",true],["LONG JUMP","jump","s",true],["FLAT OUT","flat","n",true],["BUOY RUN","buoys","n",true]];
+const places:[string,string,"n"|"s"|"e"|"w",boolean?][]=[["PELICAN PIER","wheel","e"],["SUGAR HILL","mansion","n"],["CROWN TOWER","tower","w"],["NANA'S","garage","s"],["MARINA","ferro","e"],["AIRSTRIP","hangar","n"],["WE KNOW TRAINING","school","w"],["THE BOSS","yacht","n"],["BOWLING","bowling","e",true],["PAD WORK","ring","e",true],["LONG JUMP","jump","s",true],["FLAT OUT","flat","n",true],["BUOY RUN","buoys","n",true]];
 // Where each game you can hold a record in is played.
 export const venues={bowl:"bowling",box:"ring",air:"jump",flat:"flat",buoy:"buoys"} as const;
 // The same map on three sheets: stamps down the side, under it on an upright phone, or in two columns on one held sideways.
@@ -49,7 +49,7 @@ export class Chart {
     g.strokeStyle="#5db6ba";g.lineWidth=2;for(let i=0;i<46;i++){const x=coast(-500+i*22)+50+(i*97)%420,z=-560+(i*173)%1120;if(shore(x,z)>-40)continue;const [a,b]=onto({x,z});g.beginPath();g.moveTo(a,b);g.quadraticCurveTo(a+6,b-7,a+12,b);g.quadraticCurveTo(a+18,b+7,a+24,b);g.stroke()}
     for(const pass of [0,1])for(const t of plan.tracks){g.beginPath();for(let i=0;i<t.n;i++){const [a,b]=onto({x:t.x[i],z:t.z[i]});if(i)g.lineTo(a,b);else g.moveTo(a,b)};g.lineCap=g.lineJoin="round";g.lineWidth=t.way.width*k+(pass?0:5);g.strokeStyle=pass?(t.way.id==="strip"?"#ffc05a":t.way.id==="runway"?"#c9c2b4":t.way.id==="pier"?"#d9a066":"#fffaf0"):"#8d7a5c";g.stroke()}
     for(const s of plan.buildings){const [a,b]=onto(s);g.save();g.translate(a,b);g.rotate(-s.yaw);g.fillStyle=s.h>45?"#d9674a":"#d8b98a";g.fillRect(-s.w*k/2,-s.d*k/2,s.w*k,s.d*k);g.restore()}
-    for(const [text,id,side,game] of places){const s=plan.spots[id];if(!s||id==="yacht"&&this.won)continue;const [a,b]=onto(s);const r=5+u*2;g.fillStyle=game?"#12807c":"#f0483e";g.beginPath();g.arc(a,b,r,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=3;g.stroke();if(side==="e")label(text,a+r+8*u,b+2*u,25*u,ink,paper,"left");else label(text,clamp(a,edge+90*u,edge+span.x-90*u),b+(side==="n"?-27:29)*u,25*u)}
+    for(const [text,id,side,game] of places){const s=plan.spots[id];if(!s||id==="yacht"&&this.won)continue;const [a,b]=onto(s);const r=5+u*2;g.fillStyle=game?"#12807c":"#f0483e";g.beginPath();g.arc(a,b,r,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=3;g.stroke();if(side==="e")label(text,a+r+8*u,b+2*u,25*u,ink,paper,"left");else if(side==="w")label(text,a-r-8*u,b+2*u,25*u,ink,paper,"right");else label(text,clamp(a,edge+90*u,edge+span.x-90*u),b+(side==="n"?-27:29)*u,25*u)}
     label("SUNDIAL BEACH",...onto(u>1?{x:300,z:-534}:{x:262,z:-352}),34*u,"#c23a2c");
     if(works.length){const [a,b]=onto({x:works[0].x,z:-476});label("BEACH HUTS",a+24*u,b,25*u,ink,paper,"left")}
     g.restore();g.strokeStyle=ink;g.lineWidth=5;g.strokeRect(edge,edge,span.x,span.z);
