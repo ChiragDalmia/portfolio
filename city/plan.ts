@@ -1,5 +1,5 @@
 import { clamp,hash,mix,offset,random,smooth,type Point,type Rng } from "./spatial.ts";
-import { places,type Late } from "./places.ts";
+import { places,tops,type Late,type Tools } from "./places.ts";
 import { along,basin,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,street,junctions,track,ways,west,type Track } from "./land.ts";
 
 // Everything that stands in the city, from one seed. The page and its worker
@@ -35,6 +35,7 @@ const hotels=["The Conch","Starfish","La Brisa","The Avalon Bay","Coral Court","
 const shops=["Mango Records","Hot Dang Dogs","Wax & Fin","Taco Volcano","Pawn Stars Moon","Cup O' Sun","Lucky Laundry","Neon Nails","Big Fish Sushi","Bao Down","Vinyl Fantasy","Rent-a-Raft","Dr. Donut","Cash 4 Clams","Snorkel Shack","The Pickle Bar","Flip Flop Shop","Guava Grill","Tiki Tattoo","Paradise Pawn"];
 type Work={id:string;title:string};
 
+const slab:Record<string,number>={shop:.32,deco:.4,tower:.4};
 export function plan(works:Work[]=[]):Plan{
   const rng=random(5105),pick=<V,>(l:V[],r=rng())=>l[Math.floor(r*l.length)];
   const tracks=ways.map(w=>track(w)),h=heights(tracks);
@@ -64,7 +65,11 @@ export function plan(works:Work[]=[]):Plan{
   const raise=(style:string,x:number,z:number,w:number,d:number,height:number,yaw:number,color:string,name?:string,solid=true)=>{
     const base=Math.min(ground(x-w/2,z-d/2),ground(x+w/2,z-d/2),ground(x-w/2,z+d/2),ground(x+w/2,z+d/2),ground(x,z));
     const b:Building={style,x,z,w,d,h:height,yaw,base,color,seed:hash(buildings.length*77+5,style),name};
-    buildings.push(b);if(solid)block("wall",x,z,w,d,yaw,base-3,base+height);return b;
+    buildings.push(b);if(solid)block("wall",x,z,w,d,yaw,base-3,base+height+(slab[style]??0));
+    // Pitched roofs are solid too, so a good jump can end on one.
+    if(style==="house")for(const s of [-1,1]){const p=offset({x,z},yaw,0,s*d/4),rise=2.4*d/(d+1.4);block("ramp",p.x,p.z,w,d/2,yaw+(s>0?Math.PI:0),base-3,base+height+2.3-rise/2,rise).plain=true}
+    if(style==="shed")block("ramp",x,z,w,d,yaw+Math.PI,base-3,base+height+.75,1.5).plain=true;
+    return b;
   };
   const kicker=(x:number,z:number,yaw:number,w:number,d:number,rise:number,base=ground(x,z))=>{block("ramp",x,z,w,d,yaw,base-.6,base+rise/2,rise);ramps.push({x,z,yaw,y:base});hold(x,z,Math.max(w,d)*.62)};
 
@@ -73,7 +78,7 @@ export function plan(works:Work[]=[]):Plan{
   soil(3,-400,-544,-101,-300);soil(1,-190,-300,34,520);soil(1,-80,-540,34,-300);soil(3,-396,108,-300,356);soil(1,-300,108,-190,356);soil(2,-190,352,-60,520);soil(2,-388,352,-190,500);soil(1,34,108,140,356);soil(7,42,-512,54,104);
   const bits:Bit[]=[],signals:Signal[]=[],reserve:number[][]=[];
   const claim=(x0:number,z0:number,x1:number,z1:number)=>{reserve.push([x0,x1,z0,z1])};
-  const late:Late[]=[];
+  const late:Late[]=[],dressed=new Set<Building>();
   // Boardwalk, pier and jetties.
   for(const [z0,z1] of [[-486,-262],[-238,-48]])block("deck",60,(z0+z1)/2,15,z1-z0,0,.2,street+.24);
   const pier={z:-250,w:18,y:5.3};
@@ -154,7 +159,8 @@ export function plan(works:Work[]=[]):Plan{
     list.push(p);signals.push(p);hold(q.x,q.z,.9);
   }
   reserve.push([43,100,133,218],[-300,-222,372,470],[-189,-101,255,309],[-346,-240,-534,-436]);
-  places({tracks,ground,block,sign,hold,kicker,raise,car,tint,claim,soil,rng,pick,list,pads,bits,glows,parcels,late});
+  const tools:Tools={tracks,ground,block,sign,hold,kicker,raise,car,tint,claim,soil,rng,pick,list,pads,bits,glows,parcels,late,dressed};
+  places(tools);
   const boards:[number,number,number][]=[[44,112,-Math.PI/2],[-14,238.6,0],[-99.6,206,Math.PI/2],[-206,262,-Math.PI/2],[60,360,Math.PI]];
   for(const [x,z] of boards){reserve.push([x-7,x+7,z-7,z+7]);hold(x,z,5)}
   const kept=(x:number,z:number,w:number,d:number)=>reserve.some(([a,b,c,e])=>x+w/2>a&&x-w/2<b&&z+d/2>c&&z-d/2<e);
@@ -215,6 +221,8 @@ export function plan(works:Work[]=[]):Plan{
   for(const [a,b] of [[-408,-312],[-538,-431]]){fill(-300,a,-212,b,()=>"house",17,10);fill(-388,a,-306,b,()=>"house",17,10)}
   for(const [a,b] of [[132,218],[242,338]]){fill(-290,a,-212,b,()=>"shop",18,7);fill(-374,a,-296,b,()=>"house",17,9)}
   fill(-370,362,-306,440,()=>"shed",22,9);
+
+  tops(tools,buildings);
 
   // Containers and scrap jumps round Nana's yard.
   const tins=["#e8694f","#2fa6a0","#3a6fd0","#ffb52e","#f4efe2"];

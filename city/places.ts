@@ -8,7 +8,7 @@ export type Tools={
   sign:(text:string,x:number,y:number,z:number,yaw:number,size:number,color:string,glow?:number,back?:string,extra?:Partial<Sign>)=>void;hold:(x:number,z:number,r:number)=>void;
   kicker:(x:number,z:number,yaw:number,w:number,d:number,rise:number,base?:number)=>void;raise:(style:string,x:number,z:number,w:number,d:number,h:number,yaw:number,color:string,name?:string,solid?:boolean)=>Building;
   car:(model:string,x:number,z:number,yaw:number,color?:string,more?:Partial<Parked>)=>void;tint:(kind:PropKind)=>string;claim:(x0:number,z0:number,x1:number,z1:number)=>void;soil:(k:number,x0:number,z0:number,x1:number,z1:number)=>void;
-  rng:Rng;pick:<V>(l:V[],r?:number)=>V;list:Prop[];pads:Pad[];bits:Bit[];glows:Glow[];parcels:Spot[];late:Late[];
+  rng:Rng;pick:<V>(l:V[],r?:number)=>V;list:Prop[];pads:Pad[];bits:Bit[];glows:Glow[];parcels:Spot[];late:Late[];dressed:Set<Building>;
 };
 function kit(k:Tools){
   // A corner of the map with its own axes: right, up and forward.
@@ -44,6 +44,8 @@ export type Site=ReturnType<Kit>;
 export function places(k:Tools){
   const site=kit(k);
   opening(site);pier(site);climb(k,site);sundial(k,site);plaza(site);
+  run(k,site,-144,-142,0,3,[["Mango Records","#e8694f"],["Hot Dang Dogs","#57b0a8"],["Tiki Tattoo","#f7d488"],["Pawn Stars Moon","#ef8f8f"],["Neon Nails","#7a9fd6"],["Guava Grill","#f2a65a"]]);
+  run(k,site,-143,-15,Math.PI,2,[["Bongo Bikes","#7a9fd6"],["Disco Dentist","#ef8f8f"],["Lime Lounge","#57b0a8"],["Taco Tuesday","#f2a65a"]]);
 }
 const party=["#ff6f61","#2fa6a0","#ffb52e","#ff9ec0","#fff1ce"];
 // The first thing anyone sees: a morning's worth of clutter in the sand and a boat with the key in it.
@@ -184,4 +186,56 @@ function plaza(site:Kit){
   const d=site(71.5,144,Math.PI);d.drum(0,3.2,0,1.3,1,"#fff1ce",{soft:true});for(const e of [-1,1]){d.box(e*.42,4.2,0,.6,1.9,.7,"#e2a52e",{soft:true});d.rod([e*.9,7.5,0],[e*2.1,9.4,.1],.3,"#ffc22e")}d.box(0,6.1,0,1.7,2,.95,"#ffc22e",{soft:true});d.bit("ball",0,8.1,.05,.7,1.4,0,"#ffd873");d.box(0,9.1,-.05,1.1,.45,1.2,"#ffe9a8",{soft:true});d.box(0,8.8,.7,.95,.22,.12,"#24304a",{soft:true});d.sign("MODEST",0,2.35,.75,0,.62,"#24304a",.6,"#ffd873");
   for(const x of [-24,24])for(const e of [-1,1])hedges(s,x,e*24,x,e*36);for(const [x,z] of [[-12,-38],[12,-38],[-12,38],[12,38]])s.put("flower",x,z,0,{size:1.2});palms(s,[[-25,-39],[25,-39],[-25,39],[25,39],[25,0],[25,14],[25,-14]]);
   s.car("convertible",14,-24,half,"#ffc22e");s.car("coupe",-12,25,-half,"#24304a");s.cast("suit",8,-26,3);s.cast("mime",-8,-26,1);s.cast("tourist",4,-37,2);s.cast("preacher",-9,27,3);s.cast("influencer",10,37,0,Math.PI);s.ramp(-14,33,-half,6,8,2.4);for(const [x,z] of [[18,30],[21,-32]])s.put("cafe",x,z);
+}
+// A roof run: up the ramp, plank on one side, leap on the other, then a flight over the street or a slope back down.
+function run(k:Tools,site:Kit,x:number,z:number,yaw:number,rows:number,shops:string[][]){
+  const s=site(x,z,yaw,1.2),top=7.8,deck=top+.32,up=site(x,z,yaw,s.level+deck),long=rows*41+24,a=s.at(-43,1),b=s.at(43,-long),end=-(rows*41+23);
+  k.claim(Math.min(a.x,b.x),Math.min(a.z,b.z),Math.max(a.x,b.x),Math.max(a.z,b.z));
+  for(let i=0;i<rows*2;i++){
+    const e=i%2?1:-1,dz=-46-Math.floor(i/2)*41,dx=e*24,[name,coat]=shops[i],roof=site(s.at(dx,dz).x,s.at(dx,dz).z,yaw,up.level);
+    k.dressed.add(s.raise("shop",dx,dz,34,36,top,e*half,coat,name));s.sign(name.toUpperCase(),dx+e*18.8,4.35,dz,e*half,1.15,"#fff0c2",1.6,["#b3372f","#1f6f73","#24304a"][i%3],{wide:26});s.glow(dx+e*21,3,dz,"#ffb35a",10);
+    for(const f of [-1,1])s.bit("mural",dx,.2,dz+f*17.12,30,6.8,0,"#ffffff",{sides:i+(f<0?2:0),turn:f>0?0:Math.PI});
+    roof.pad(0,0,34.6,32.6,["#d98b6a","#5fa79f","#e6c27a"][i%3],[4,5,6][i%3],1);
+    // Arrows down the racing line.
+    for(const f of [-9,0,9])for(const t of [-1,1])roof.pad(t*.9,f,.7,3,"#fff7e8",6,2,t*.6);
+    top4(roof,i,e);
+  }
+  s.ramp(0,-17,Math.PI,11.8,34,deck);s.deck(0,-48.5,12.4,29,deck,deck-.8);s.sign("ROOF RUN",0,2.2,2.2,0,1.2,"#ffe08a",2,"#24304a");for(const e of [-1,1]){s.rod([e*2.6,0,2],[e*2.6,2.8,2],.08,"#24304a");s.put("cone",e*5.4,1.4)}
+  up.deck(-20,-66.5,12,8.4,.02,-.3);up.ramp(20,-57,Math.PI,13,10,1.9);
+  if(rows>2){up.ramp(-22,-98,Math.PI,13,10,1.9);up.deck(20,-107.5,12,8.4,.02,-.3);up.deck(0,-87,13,5,.02,-.3);for(const e of [-1,1])up.ramp(e*22,end+7.4,Math.PI,13,12,3)}
+  else{up.deck(0,-66.5,12.4,7.2,0,-.8);s.ramp(0,-87,0,11.8,34,deck);up.deck(10,-96,9,5,.02,-.3);up.deck(-10,-96,9,5,.02,-.3)}
+  // Back alleys, wide enough for a car and full of rubbish worth hitting.
+  for(let q=1;q<rows;q++)for(const [dx,kind] of [[-33,"crate"],[-31.8,"crate"],[-14,"bin"],[-7,"cone"],[12,"barrel"],[13,"barrel"],[31,"crate"],[34,"bin"]] as [number,PropKind][])s.put(kind,dx,-25.5-q*41+(dx%2?1.6:-1.4),dx);
+  for(const dx of [-37,37])for(const dz of [-6,-18])s.put("tree",dx,dz);for(const dx of [-30,-18,18,30])s.put(dx%4?"cafe":"flower",dx,-22);for(const dx of [-10,10])s.put("bench",dx,-24);
+  const l=s.at(-25,-11),r=s.at(25,-11);truck(site,l.x,l.z,yaw,rows>2?"BAO DOWN":"SOUP DREAMS",rows>2?"#ff9ec0":"#ff6f61","#24304a");truck(site,r.x,r.z,yaw,rows>2?"TACO VOLCANO":"DR. DONUT",rows>2?"#ffb52e":"#4fbdb4","#b3372f");
+  up.hide(rows>2?24:-34,rows>2?-87:-96);
+}
+// Something different on every roof along a run, kept clear of the racing line down the middle.
+function top4(s:Site,i:number,e:number){
+  if(i===2){s.pool(-e*-10,0,8,13,0,3);s.put("duck",e*10,3);for(let j=0;j<3;j++)s.put("lounger",e*15.4,-4+j*2.8,-half*e);s.put("parasol",e*15.6,5);s.cast("dancer",e*5.6,-8,0,1,0);s.cast("influencer",e*6,9,0,2,0)}
+  else if(i===1||i===5)garden(s,e*11,0,9,22);
+  else if(i===3){for(const z of [-8,-2,4])line(s,e*6.5,z,e*16,z);s.put("chair",e*12,9,1)}
+  else tank(s,e*12,-6);
+  cooler(s,e*11,i===0||i===4?7:-13);s.put("crate",-e*12,12);s.put("crate",-e*13.2,12.6);s.put("drum",-e*12,-12);
+}
+function tank(s:Site,x:number,z:number){for(const a of [-1,1])for(const b of [-1,1])s.rod([x+a*1.2,0,z+b*1.2],[x+a,1.7,z+b],.11,"#24304a");s.drum(x,1.6,z,1.7,2.7,"#b9794c",{sides:10});for(const y of [2,3.6])s.drum(x,y,z,1.76,.16,"#24304a",{sides:10,soft:true});s.drum(x,4.3,z,1.95,1.1,"#ff6f61",{top:.1,sides:10,soft:true})}
+function cooler(s:Site,x:number,z:number){s.box(x,0,z,2.4,1.3,1.8,"#c3ced3");s.drum(x,1.3,z,.7,.14,"#24304a",{sides:10,soft:true});s.box(x-1.9,.1,z,1.4,.5,.5,"#9fb0b8",{soft:true})}
+function line(s:Site,x0:number,z0:number,x1:number,z1:number){for(const [x,z] of [[x0,z0],[x1,z1]]){s.rod([x,0,z],[x,2.4,z],.07,"#fff1ce")}s.rod([x0,2.3,z0],[x1,2.3,z1],.02,"#fff1ce");const n=Math.max(2,Math.floor(Math.hypot(x1-x0,z1-z0)/1.5)),turn=Math.atan2(z0-z1,x1-x0);for(let i=0;i<n;i++){const t=(i+.5)/n,h=i%3?1.2:.8;s.box(x0+(x1-x0)*t,2.3-h,z0+(z1-z0)*t,i%3?.95:.6,h,.05,party[(i*2+n)%5],{turn,soft:true})}}
+function garden(s:Site,x:number,z:number,w:number,d:number){s.pad(x,z,w,d,"#6fb287",6,2);s.pad(x,z,1.4,d,"#f0d3ad",5,3);for(const a of [-1,1]){for(let i=0;i<Math.floor(d/4.4);i++)s.put("hedge",x+a*(w/2-.6),z-d/2+2.2+i*4.4,half);s.put("flower",x+a*w*.24,z+a*d*.22)}s.put("tree",x-w*.24,z+d*.2,1,{size:.6});s.put("bench",x+w*.2,z-d*.3,-half)}
+// Every other flat roof gets a stair hut and one good reason to land on it.
+export function tops(k:Tools,list:Building[]){
+  const site=kit(k);
+  for(const b of list){
+    const lift=b.style==="shop"?.32:b.style==="deco"?.4:0;if(!lift||k.dressed.has(b)||b.w<8||b.d<8)continue;
+    const s=site(b.x,b.z,b.yaw,b.base+b.h+lift),w=b.w-1.6,d=b.d-1.8,n=b.seed,q=n%2?1:-1,kind=Math.floor(n/2)%6,hx=q*(w/2-1.5),hz=1.5-d/2,x=-q*w*.2;
+    s.pad(0,0,w,d,["#d98b6a","#e6c9a0","#6fa9a2","#cbbfb4","#c98f9c"][n%5],[4,5,5,2,6][n%5],1);
+    s.box(hx,0,hz,2.5,2.4,2.5,b.color);s.box(hx,2.4,hz,2.9,.2,2.9,"#fff1ce",{soft:true});s.bit("pane",hx,.05,hz+1.28,1.1,1.95,0,"#24304a");
+    if(kind===0)tank(s,x,-d*.18);
+    else if(kind===1&&w>13&&d>13){s.pool(x*.7,d*.06,Math.min(7,w*.4),Math.min(9,d*.45),0,3);for(let i=0;i<3;i++)s.put("lounger",q*w*.24,d*.06-2.6+i*2.6,-half*q);s.put("parasol",q*w*.36,d*.06)}
+    else if(kind===2||kind===1)garden(s,x*.6,d*.08,Math.min(8,w*.5),d*.6);
+    else if(kind===3){for(const z of [-.1,.12,.32])line(s,-w*.36,z*d,w*.2,z*d);s.put("chair",w*.3,d*.2,1)}
+    else if(kind===4){for(let i=0;i<Math.min(4,Math.floor(d/3.4));i++)for(const a of [-.22,.12])s.bit("wedge",a*w,.05,d*.38-i*3,w*.28,1,1.7,"#2f5fb0");cooler(s,x,hz+.6)}
+    else{cooler(s,x,-d*.2);cooler(s,x+q*3.4,-d*.2);s.box(x,.1,d*.12,.7,.7,d*.4,"#9fb0b8",{soft:true});s.rod([x,0,d*.38],[x,6.5,d*.38],.07,"#d5563f");s.box(x,6.4,d*.38,.3,.3,.3,"#ff3b2f",{soft:true,glow:240})}
+    for(const a of [.3,.42])s.drum(-q*w*a,0,d*.42,.28,.7,"#9fb0b8",{top:.36,sides:7,soft:true});
+  }
 }

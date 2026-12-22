@@ -168,7 +168,6 @@ export function building(m:Mesh,b:Building){
     const sw=w/2+w/4-1.6;shop(w/2-sw/2-.4,f+.06,sw,b.seed%4);
     const n=Math.max(4,Math.round(w/1.1)),a=[red,"#2fa6a0","#ffb52e","#3a6fd0"][b.seed%4];
     for(let i=0;i<n;i++){const l=(i/n-.5)*(w-.3),r=((i+1)/n-.5)*(w-.3),c=i%2?milk:a;m.quad(at(l,3.05,f+1.7),at(r,3.05,f+1.7),at(r,3.75,f+.05),at(l,3.75,f+.05),c)}
-    if(b.seed%3===0){drum(w*.2,h+2.2,-d*.15,1.1,2,wood,9);drum(w*.2,h+3.6,-d*.15,1.25,.9,ink,9,.05)}else box(w*.2,h+.7,-d*.1,2,1,1.6,"#aebdc6");
   }else if(style==="tower"||style==="crown"){
     const gold=style==="crown",step=gold?4:3.6,skin=gold?"#e0962a":"#2a5f85";
     box(0,h/2-1.5,0,w,h+3,d,color,gold?0:11);box(0,2.4,0,w+.5,4.8,d+.5,gold?"#7b4a22":ink);
@@ -197,7 +196,8 @@ export function building(m:Mesh,b:Building){
       box(0,6.9,-2,14,.16,.5,milk,240,true);m.disc(b.x,base+.08,b.z,11,11,"#5a5f75",18);m.disc(b.x,base+.1,b.z,9.8,9.8,"#e8b04a",18);m.disc(b.x,base+.12,b.z,9,9,"#5a5f75",18);
     }else{
       box(0,h/2-1.5,0,w,h+3,d,color);
-      const n=Math.max(2,Math.round(w/6));for(let i=0;i<n;i++){const l=(i/n-.5)*w,r=((i+1)/n-.5)*w;m.quad(at(l,h,f),at(r,h,f),at(r,h,-f),at(l,h+1.7,-f),shade(color,1.15));m.face([at(l,h,f),at(l,h+1.7,-f),at(l,h,-f)],shade(color,.8));m.quad(at(l,h,-f),at(r,h,-f),at(r,h+.01,-f),at(l,h+1.7,-f),color,.7)}
+      const n=Math.max(3,Math.round(w/2.4));for(let i=0;i<n;i++){const l=(i/n-.5)*w,r=((i+1)/n-.5)*w;m.quad(at(l,h,f),at(r,h,f),at(r,h+1.5,-f),at(l,h+1.5,-f),shade(color,i%2?1.18:1.05))}
+      for(const s of [-1,1])m.face([at(s*w/2,h,f),at(s*w/2,h+1.5,-f),at(s*w/2,h,-f)],shade(color,.8));m.quad(at(-w/2,h,-f),at(w/2,h,-f),at(w/2,h+1.5,-f),at(-w/2,h+1.5,-f),color,.7);
       plane(0,2.3,f+.05,Math.min(w*.6,7),4.6,ink);for(let i=0;i<5;i++)plane(0,.6+i*.86,f+.08,Math.min(w*.6,7)-.4,.7,"#c8d2d8");for(let j=1;j<4;j++)windows(j,h-1.6,9,4.4,2.6,1,shade(color,.7));
     }
   }else if(style==="container"){
