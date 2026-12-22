@@ -87,7 +87,7 @@ export class Game {
     let mx=fx*input.y-fz*input.x,mz=fz*input.y+fx*input.x;const m=Math.hypot(mx,mz);if(m>1){mx/=m;mz/=m}this.aim=m>.3?Math.atan2(mx,mz):input.view;
     // Head roughly for the first bike, or the ride that just threw you, and your feet find it. Any other ride the job offers has to be right in front of you.
     const ride=this.offer&&this.offer!==this.cool&&this.offer!==this.parted&&h.state==="foot"&&m>.3?this.vehicle(this.offer):undefined;
-    if(ride){const dx=ride.x-h.x,dz=ride.z-h.z,d=Math.hypot(dx,dz)||1,k=Math.min(1,m),first=this.sure(ride.id);if(d<(first?13:6)&&Math.abs(ride.y-h.y)<2&&(dx*mx+dz*mz)/(d*k)>(first?d<7?-.5:.7:.92)){mx=dx/d*k;mz=dz/d*k}}
+    if(ride){const dx=ride.x-h.x,dz=ride.z-h.z,d=Math.hypot(dx,dz)||1,k=Math.min(1,m),first=this.sure(ride.id);if(d<13&&Math.abs(ride.y-h.y)<2&&(dx*mx+dz*mz)/(d*k)>(first?d<7?-.5:.7:.94)){mx=dx/d*k;mz=dz/d*k}}
     const wet=shore(h.x,h.z)<-3&&w.floor(h.x,h.z,h.y+.3)<-.75&&h.y<.2&&h.vy<=0;
     if(h.state==="foot"&&wet){h.state="swim";if(h.vy<-4)this.emit("splash",h,clamp(-h.vy/14));h.vy=0}
     if(h.state==="swim"&&!wet&&w.floor(h.x,h.z,h.y+1.2)>-.85)h.state="foot";
@@ -320,7 +320,7 @@ export class Game {
     Object.assign(a,{x:free?x:c.x,z:free?z:c.z,y:free?y:c.y+.4,vx:0,vy:4,vz:0,state:"still",yaw:angle(c,this.hero)});if(f.line)this.speak(a,f.line,2.4);this.emit("door",c,.6,c.model);
   }
   assist(dt:number,c:Vehicle,drive:Drive,input:Command){
-    const side=Math.abs(input.x)>.5?Math.sign(input.x):0,to=this.lead,v=speed(c);this.lean=side&&side===Math.sign(this.lean)?this.lean+side*dt:side*dt;if(!to||drive.go<=0)return;
+    const side=Math.sign(input.x)*clamp((Math.abs(input.x)-.3)/.35),to=this.lead,v=speed(c);this.lean=side&&Math.sign(side)===Math.sign(this.lean)?this.lean+side*dt:side*dt;if(!to||drive.go<=0)return;
     if(v>9&&shore(c.x+c.vx*.8,c.z+c.vz*.8)<3&&shore(c.x,c.z)>0){
       // Close to the water it lines you up with the shore and no further. Hold the wheel over and it lets you in.
       const {nx,nz}=inland(c),fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),k=fx*nz-fz*nx<0?-1:1,par=wrap(Math.atan2(nz*k,-nx*k)-c.yaw),meant=Math.abs(this.lean)>.45&&drive.steer*par<0;
@@ -329,9 +329,9 @@ export class Game {
     }
     const off=wrap(angle(c,to)-c.yaw),wide=Math.abs(off);
     // Turning onto the road, the wheel goes light as the nose comes round, so nobody swings past it.
-    const slack=Math.abs(input.x),loose=input.jump||input.slide;if(slack>.08&&v>7&&!loose&&off*drive.steer>0){if(wide<.55)drive.steer*=Math.max(.35,Math.min(1,wide*4));else if(wide>.8&&wide<1.9&&v>16&&!input.sprint)drive.go=0}
+    const slack=Math.abs(input.x),loose=input.jump||input.slide;if(slack>.08&&v>7&&!loose&&off*drive.steer>0){if(wide<.55)drive.steer*=Math.max(.35,Math.min(1,wide*4));else if(wide>.8&&wide<1.9&&v>16)drive.go=0}
     // The bike follows the line it was shown, hands off or with a light touch. Mean it, and it is all yours.
-    if((to.d<11||shore(c.x,c.z)>25)&&wide<.9&&!loose){const k=(1-.6*slack)*(1-clamp((Math.abs(this.lean)-.3)/.4));drive.steer=clamp(drive.steer*(1-.4*k)+clamp(off*3,-1,1)*k,-1,1);if(slack<.3&&!input.sprint){const top=to.v??99;if(v>top+8)drive.go=-1;else if(v>top+2||wide>.34&&v>20)drive.go=0}}
+    if((to.d<11||shore(c.x,c.z)>25)&&wide<.9&&!loose){const k=(1-.6*slack)*(1-clamp((Math.abs(this.lean)-.3)/.4));drive.steer=clamp(drive.steer*(1-.4*k)+clamp(off*3,-1,1)*k,-1,1);const top=(to.v??99)+(input.sprint?6:0);if(v>top+8){drive.go=-1;drive.boost=false}else if(v>top+2||slack<.3&&wide>.34&&v>20){drive.go=0;drive.boost=false}}
   }
   // The backwash carries wheels up the beach, and a wave throws them out of the shallows. Keep the wheel over and the sea lets you in.
   surf(c:Vehicle,dt:number){

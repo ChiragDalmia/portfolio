@@ -356,7 +356,7 @@ export const missions:Mission[]=[
       if(s.lost){s.lost+=dt;c.goal={x:c.x+9,z:c.z,v:0};for(const o of [c,g.riding])if(o){const k=Math.exp(-5*dt);o.vx*=k;o.vz*=k}return s.lost>1.7?"fail":false}
       // Any way round counts as long as it touches the far side of town.
       const gate=total*.46;if(me.d<26&&me.s>s.far&&(me.s<s.far+200||s.far>=gate||me.s<gate+60))s.far=me.s;
-      if(riding&&me.d<25)g.lead={...ahead(line,me.s+10+v*.4),d:me.d};
+      if(riding&&me.d<25)g.lead={...ahead(line,me.s+10+v*.4),d:me.d,v:limit(line,me.s,v)*1.1};
       const run=s.far/total,lead=him.s-s.far,last=run>.84,want=wave(run)-(last?s.tries*5:0);
       if(s.count<1&&run>.44){s.count=1;c.turbo=2;s.say("duke","Rules are for couriers!");for(const k of [0,1]){const p=ahead(line,s.far-46-k*9);s.tail(p.x+(k?3:-3),p.z,h.yaw,k?"coupe":"sedan")}}
       if(want>lead+9&&v>40)c.turbo=Math.max(c.turbo,.3);

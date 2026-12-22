@@ -6,7 +6,7 @@ import { Game,idle } from "../city/game.ts";
 import { Story,abreast,ahead,chaseLine,lap,missions } from "../city/story.ts";
 import { along,nearestAlong,shore } from "../city/land.ts";
 import { World } from "../city/world.ts";
-import { specs } from "../city/ride.ts";
+import { specs,speed } from "../city/ride.ts";
 import { route,sail } from "../city/trail.ts";
 
 const city=plan([]),dt=1/60;
@@ -157,6 +157,16 @@ test("miss the roof once and the second time he jumps by himself",()=>{
   const g=new Game(city),s=new Story(g,4),h=g.hero,p=city.spots.roof,c=g.vehicle("wings");s.resume();s.begin();s.step=1;s.begin();g.put(c,p.x-200,p.z,Math.PI/2,p.y+30);c.price=0;g.enter(c);Object.assign(c,{vx:45,ground:false});let t=0,up=0;
   for(;t<60&&h.ride;t+=dt){const off=Math.atan2(p.x-h.x,p.z-h.z)-h.yaw;g.step(dt,{...idle,y:1,x:-Math.max(-1,Math.min(1,Math.atan2(Math.sin(off),Math.cos(off))*2))});s.update(dt);g.events.length=0}
   assert.ok(t<60&&h.state==="chute",`still flying after ${t.toFixed()} s`);for(let i=0;i<60*14&&!up;i++){g.step(dt,{...idle,view:Math.atan2(p.x-h.x,p.z-h.z),y:1});s.update(dt);g.events.length=0;if(h.ground&&h.y>p.y-1)up=1}assert.ok(up,`came down at ${h.y.toFixed()} m`);
+});
+test("the last bend of the race never throws a flat-out driver into the beach huts",()=>{
+  const line=lap(city),at=abreast(line,{x:30,z:-478}).s,near=Math.PI*2;
+  for(const [name,keys,sprint,look] of [["keys",1,1,26],["thumb",0,0,26],["thumb",0,1,26],["late thumb",0,1,14]])for(const v0 of [62,78,86]){
+    const g=new Game(city),s=new Story(g,5),h=g.hero,c=g.vehicle("gold"),lag=[];s.resume();s.begin();s.step=1;s.begin();g.cars=[c,g.vehicle("duke")];g.enter(c);const p=ahead(line,at-420),q=ahead(line,at-410),yaw=Math.atan2(q.x-p.x,q.z-p.z);
+    g.put(c,p.x,p.z,yaw,g.world.floor(p.x,p.z,3));c.driver="hero";c.vx=Math.sin(yaw)*v0;c.vz=Math.cos(yaw)*v0;Object.assign(h,{x:c.x,y:c.y,z:c.z});s.flag=s.count=1;s.far=at-420;s.jabs=9;g.vehicle("duke").x=-400;let v=v0,t=0;
+    for(;t<14;t+=dt){const me=abreast(line,h);if(me.s>at+170)break;const to=ahead(line,me.s+look+speed(c)*.35),off=(Math.atan2(to.x-h.x,to.z-h.z)-c.yaw)%near,turn=off>Math.PI?off-near:off<-Math.PI?off+near:off;
+      lag.push({...idle,y:1,sprint:!!sprint,x:keys?Math.abs(turn)>.07?-Math.sign(turn):0:Math.max(-1,Math.min(1,-turn*1.7))});g.step(dt,lag.length>8?lag.shift():idle);s.update(dt);g.events.length=0;const now=speed(c);assert.ok(h.ride&&(now>v-14||v<45),`${name} at ${v0}: ${v.toFixed()} to ${now.toFixed()} m/s at ${h.x.toFixed()},${h.z.toFixed()}`);v=now}
+    assert.ok(t<14,`${name} at ${v0}: never came round`);
+  }
 });
 test("nobody takes Duke's car during the race",()=>{
   const {h,duke,go}=racing();for(const side of [-1,1]){Object.assign(h,{x:duke.x+side*2.2,z:duke.z,y:1.2,yaw:-side*Math.PI/2,state:"foot"});go(1.5,()=>({y:1,view:-side*Math.PI/2}));assert.notEqual(h.ride,"duke")}

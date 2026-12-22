@@ -87,6 +87,12 @@ test("a hand on the stick keeps the help, and a hard turn is all yours",()=>{
   const g=new Game(city),c=g.vehicle("gold");g.cars=[c];g.actors=[];c.price=0;const go=x=>{if(!g.hero.ride){g.put(c,34,-330,0,1.2);g.enter(c)}Object.assign(c,{x:34,z:-300,y:1.2,yaw:0,vx:0,vz:20,spin:0,drift:0});g.lean=0;for(let i=0;i<54;i++){g.lead={x:c.x+6,z:c.z+20,d:3};g.step(dt,{...idle,y:.6,x});g.events.length=0}return c.yaw};
   const free=go(0),light=go(.18),hard=go(1);assert.ok(free>.15,`no help: ${free.toFixed(2)}`);assert.ok(light>free*.35,`gone at a touch: ${light.toFixed(2)} of ${free.toFixed(2)}`);assert.ok(hard<-.3,`fights you: ${hard.toFixed(2)}`);
 });
+test("a little more stick always turns a little more, and boosting keeps the help before a bend",()=>{
+  const nose=x=>{const g=new Game(city),c=g.vehicle("gold");g.cars=[c];g.actors=[];c.price=0;g.put(c,28,-300,0,1.2);g.enter(c);c.vz=24;let yaw=0;for(let i=0;i<150;i++){Object.assign(c,{x:28,z:-300});g.lead={x:28,z:-270,d:0,v:99};const was=c.yaw;g.step(dt,{...idle,y:.6,x});yaw+=Math.atan2(Math.sin(c.yaw-was),Math.cos(c.yaw-was));g.events.length=0}return -yaw};
+  let was=nose(.2),first=was;for(let x=.24;x<=.8;x+=.04){const now=nose(x);assert.ok(now>was-.03,`${x.toFixed(2)} turns less than ${(x-.04).toFixed(2)}`);assert.ok(now-was<.75,`a jump of ${((now-was)*57.3).toFixed()} degrees at ${x.toFixed(2)}`);was=now}assert.ok(first<.1&&was>1.5,`${first.toFixed(2)} to ${was.toFixed(2)}`);
+  const top=(sprint,x)=>{const g=new Game(city),c=g.vehicle("gold");g.cars=[c];g.actors=[];c.price=0;g.put(c,28,-300,0,1.2);g.enter(c);c.vz=40;for(let i=0;i<60;i++){Object.assign(c,{x:28,z:-300});g.lead={x:28,z:-260,d:0,v:20};g.step(dt,{...idle,y:1,x,sprint});g.events.length=0}return speed(c)};
+  assert.ok(top(true,0)<32,`${top(true,0).toFixed()} m/s into the bend`);assert.ok(top(true,.5)<=top(false,.5)+7,"boosts into the bend");
+});
 test("the car a job offers wins over any that passes by",()=>{
   const g=new Game(city),h=g.hero,first=g.vehicle("first");first.price=0;let took=0;for(let k=0;k<12;k++){const r=g.world.road(28,-120+k*24);if(!r)continue;if(h.ride)g.leave(true);Object.assign(h,{x:r.x+3,z:r.z,y:g.world.floor(r.x+3,r.z,3),state:"foot",vx:0,vy:0,vz:0});g.put(first,r.x+3,r.z+18,0,h.y);const n=g.car("pass"+k,"taxi",r.x+1,r.z-9,0,"#fff");n.driver="npc";n.vz=8;
     for(let t=0;t<6&&!h.ride;t+=dt){g.offer="first";g.step(dt,toward(g,first));g.events.length=0}if(h.ride==="first")took++;else if(h.ride)assert.fail(`got into ${h.ride}`)}
