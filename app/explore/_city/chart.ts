@@ -12,7 +12,8 @@ const order:Stamp[]=["sound","music","captions","motion","graphics","text","look
 const edge=56,span={x:1188,z:1168},paper="#f6e7c4",ink="#24304a",sea="#7fcfd0";
 const k=Math.min(span.x/(easternmost-west),span.z/(southern-north)),left=edge+(span.x-(easternmost-west)*k)/2,top=edge+(span.z-(southern-north)*k)/2;
 export const onto=(p:Point)=>[left+(p.x-west)*k,top+(p.z-north)*k] as const;
-const places:[string,string,number][]=[["PELICAN PIER","wheel",0],["SUGAR HILL","mansion",-34],["CROWN TOWER","tower",-30],["NANA'S","garage",30],["MARINA","ferro",34],["AIRSTRIP","hangar",-34],["BOWLING","bowling",28],["BOXING","ring",26],["THE BOSS","yacht",36]];
+// Name, spot, and the side of its dot with room for the name. Games have their own colour.
+const places:[string,string,"n"|"s"|"e",boolean?][]=[["PELICAN PIER","wheel","e"],["SUGAR HILL","mansion","n"],["CROWN TOWER","tower","n"],["NANA'S","garage","s"],["MARINA","ferro","e"],["AIRSTRIP","hangar","n"],["THE BOSS","yacht","n"],["BOWLING","bowling","e",true],["BOXING","ring","e",true],["LONG JUMP","jump","s",true],["FLAT OUT","flat","n",true],["BUOY RUN","buoys","n",true]];
 // The same map on three sheets: stamps down the side, under it on an upright phone, or in two columns on one held sideways.
 type Sheet={W:number;H:number;u:number;title:[number,number];box:(i:number)=>{x:number;y:number;r:number}};
 const sheets:Record<"desk"|"tall"|"wide",Sheet>={
@@ -39,15 +40,15 @@ export class Chart {
     this.t?.dispose();this.t=new T.CanvasTexture(this.c);this.t.colorSpace=T.NoColorSpace;this.t.anisotropy=4;this.mesh.material.uniforms.map.value=this.t;
   }
   draw(plan:Plan,works:{title:string;x:number;z:number}[]){
-    const {W,H,u,title}=this.s,c=sheet(W,H),g=c.getContext("2d")!,label=(t:string,x:number,y:number,px:number,color=ink,line=paper)=>{g.font=font(px);g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";g.lineWidth=px*.28;g.strokeStyle=line;g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y)};
+    const {W,H,u,title}=this.s,c=sheet(W,H),g=c.getContext("2d")!,label=(t:string,x:number,y:number,px:number,color=ink,line=paper,align:CanvasTextAlign="center")=>{g.font=font(px);g.textAlign=align;g.textBaseline="middle";g.lineJoin="round";g.lineWidth=px*.28;g.strokeStyle=line;g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y)};
     g.fillStyle=paper;g.fillRect(0,0,W,H);g.save();g.beginPath();g.rect(edge,edge,span.x,span.z);g.clip();g.fillStyle=sea;g.fillRect(edge,edge,span.x,span.z);
     const cell=6;for(let z=north;z<southern;z+=cell)for(let x=west;x<easternmost;x+=cell){const d=shore(x+cell/2,z+cell/2);if(d<-26)continue;const [a,b]=onto({x,z});g.fillStyle=d<-9?"#93dad6":d<0?"#b4e6dc":d<20&&x>0?"#fbe3a6":Math.hypot(x+268,z+92)<120?"#c9dc9a":"#f0dcae";g.fillRect(a,b,cell*k+1,cell*k+1)}
     g.strokeStyle="#5db6ba";g.lineWidth=2;for(let i=0;i<46;i++){const x=coast(-500+i*22)+50+(i*97)%420,z=-560+(i*173)%1120;if(shore(x,z)>-40)continue;const [a,b]=onto({x,z});g.beginPath();g.moveTo(a,b);g.quadraticCurveTo(a+6,b-7,a+12,b);g.quadraticCurveTo(a+18,b+7,a+24,b);g.stroke()}
     for(const pass of [0,1])for(const t of plan.tracks){g.beginPath();for(let i=0;i<t.n;i++){const [a,b]=onto({x:t.x[i],z:t.z[i]});if(i)g.lineTo(a,b);else g.moveTo(a,b)};g.lineCap=g.lineJoin="round";g.lineWidth=t.way.width*k+(pass?0:5);g.strokeStyle=pass?(t.way.id==="strip"?"#ffc05a":t.way.id==="runway"?"#c9c2b4":t.way.id==="pier"?"#d9a066":"#fffaf0"):"#8d7a5c";g.stroke()}
     for(const s of plan.buildings){const [a,b]=onto(s);g.save();g.translate(a,b);g.rotate(-s.yaw);g.fillStyle=s.h>45?"#d9674a":"#d8b98a";g.fillRect(-s.w*k/2,-s.d*k/2,s.w*k,s.d*k);g.restore()}
-    for(const [text,id,dy] of places){const s=plan.spots[id];if(!s)continue;const [a,b]=onto(s);g.fillStyle="#f0483e";g.beginPath();g.arc(a,b,7,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=3;g.stroke();label(text,clamp(a,edge+90*u,edge+span.x-90*u),b+dy*u,25*u)}
-    label("SUNDIAL BEACH",...onto(u>1?{x:300,z:-515}:{x:262,z:-352}),34*u,"#c23a2c");
-    if(works.length){const [a,b]=onto(works[Math.floor(works.length/2)]);label("BEACH HUTS",a+100*u,b,25*u)}
+    for(const [text,id,side,game] of places){const s=plan.spots[id];if(!s)continue;const [a,b]=onto(s);const r=5+u*2;g.fillStyle=game?"#12807c":"#f0483e";g.beginPath();g.arc(a,b,r,0,7);g.fill();g.strokeStyle="#fff";g.lineWidth=3;g.stroke();if(side==="e")label(text,a+r+8*u,b+2*u,25*u,ink,paper,"left");else label(text,clamp(a,edge+90*u,edge+span.x-90*u),b+(side==="n"?-27:29)*u,25*u)}
+    label("SUNDIAL BEACH",...onto(u>1?{x:300,z:-534}:{x:262,z:-352}),34*u,"#c23a2c");
+    if(works.length){const [a,b]=onto({x:works[0].x,z:-476});label("BEACH HUTS",a+24*u,b,25*u,ink,paper,"left")}
     g.restore();g.strokeStyle=ink;g.lineWidth=5;g.strokeRect(edge,edge,span.x,span.z);
     label("PORT 510",...title,56*(1+(u-1)*.75),"#f0483e");return c;
   }
