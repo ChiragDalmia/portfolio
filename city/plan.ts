@@ -1,6 +1,6 @@
-import { clamp,hash,mix,offset,random,smooth,type Point,type Rng } from "./spatial.ts";
+import { clamp,hash,mix,offset,random,type Point,type Rng } from "./spatial.ts";
 import { extras,places,shows,squares,tops,type Late,type Tools } from "./places.ts";
-import { along,basin,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,street,junctions,track,ways,west,type Track } from "./land.ts";
+import { along,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,street,junctions,track,ways,west,type Track } from "./land.ts";
 
 // Everything that stands in the city, from one seed, so nothing about the map has to be downloaded.
 export type Block=Point&{w:number;d:number;yaw:number;base:number;top:number;rise:number;kind:"wall"|"deck"|"ramp"|"rail"|"pool";plain?:boolean;hang?:number;fill?:string;wave?:boolean};
@@ -345,7 +345,7 @@ export function plan(works:Work[]=[]):Plan{
   }
   extras(tools);
   const settle=()=>{for(const [k,x,z,w,yaw,y] of late.splice(0))cast(k,x,z,w,yaw,y)};settle();
-  for(const [k,x,z] of [["gym",470,-40],["tourist",434,44],["surfer",400,-60],["suit",hill.x+4,hill.z-20],["foodie",80,392],["tourist",104,390],["skater",park.x+14,park.z+33],["skater",park.x-10,park.z+33],["skater",park.x+26,park.z+22]] as [string,number,number][])cast(k,x,z,4);
+  for(const [k,x,z] of [["gym",460,-40],["tourist",434,44],["surfer",400,-60],["suit",hill.x+4,hill.z-20],["foodie",80,392],["tourist",104,390],["skater",park.x+14,park.z+33],["skater",park.x-10,park.z+33],["skater",park.x+26,park.z+22]] as [string,number,number][])cast(k,x,z,4);
   squares(tools,buildings);settle();
   // Every hotel has an entrance tower, and planters that ease a slide along the wall past it.
   for(const b of buildings)if(b.style==="deco"){
