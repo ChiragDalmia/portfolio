@@ -25,11 +25,11 @@ export class Walls {
       }
     }
   }
-  // The first wall along a line, as a share of its length.
-  ray(ox:number,oy:number,oz:number,x:number,y:number,z:number){
+  // The first wall along a line, as a share of its length. Backs are not drawn, so only a side that faces the far end can hide this one.
+  ray(ox:number,oy:number,oz:number,x:number,y:number,z:number,hides=false){
     const n=this.near;let best=Infinity;ox=(ox-this.x)*100;oy=(oy-this.y)*100;oz=(oz-this.z)*100;x*=100;y*=100;z*=100;
     for(let i=0;i<n.length;i+=9){
-      const ax=n[i+3],ay=n[i+4],az=n[i+5],bx=n[i+6],by=n[i+7],bz=n[i+8],hx=y*bz-z*by,hy=z*bx-x*bz,hz=x*by-y*bx,det=ax*hx+ay*hy+az*hz;if(Math.abs(det)<1e-6)continue;
+      const ax=n[i+3],ay=n[i+4],az=n[i+5],bx=n[i+6],by=n[i+7],bz=n[i+8],hx=y*bz-z*by,hy=z*bx-x*bz,hz=x*by-y*bx,det=ax*hx+ay*hy+az*hz;if(Math.abs(det)<1e-6||hides&&det>0)continue;
       const sx=ox-n[i],sy=oy-n[i+1],sz=oz-n[i+2],u=(sx*hx+sy*hy+sz*hz)/det;if(u<0||u>1)continue;
       const cx=sy*az-sz*ay,cy=sz*ax-sx*az,cz=sx*ay-sy*ax,v=(x*cx+y*cy+z*cz)/det;if(v<0||u+v>1)continue;
       const t=(bx*cx+by*cy+bz*cz)/det;if(t>0&&t<best)best=t;
@@ -70,19 +70,21 @@ export class Lens {
     const side=kind==="foot"&&h.state!=="swim"?.42:0,sx=-Math.cos(this.yaw)*side,sz=Math.sin(this.yaw)*side;
     let open=1;const w=game.world,n=Math.ceil(this.far/.45);
     for(let i=1;i<=n;i++){
-      const t=i/n,x=this.ax+sx*t-Math.sin(this.yaw)*flat*t,z=this.az+sz*t-Math.cos(this.yaw)*flat*t,y=this.ay+up*t;
-      if(w.hit(x,z,.26,y-.3,.6,.0)){open=Math.max(.14,(i-1.2)/n);break}
+      const t=i/n,x=this.ax+sx*t-Math.sin(this.yaw)*flat*t,z=this.az+sz*t-Math.cos(this.yaw)*flat*t,y=this.ay+up*t,k=w.hit(x,z,.26,y-.3,.6,.0);
+      if(k&&k.block.kind!=="ramp"){open=(i-1.2)/n;break}
     }
-    // A pole may cross the view. Whatever hides both shoulders, or a shoulder and the head, brings the camera in.
+    // Two metres is close enough. Nearer than that it backs into the wall, whose far side is not drawn, unless something really is in the way.
+    const near=Math.min(1,(c?2.8:2)/this.far);
     if(!c&&this.walls){
       const o=this.walls,dx=sx-Math.sin(this.yaw)*flat,dz=sz-Math.cos(this.yaw)*flat,rx=-Math.cos(this.yaw)*.22,rz=Math.sin(this.yaw)*.22;if(Math.hypot(h.x-o.x,h.z-o.z)>3||Math.abs(h.y-o.y)>3)o.gather(h.x,h.y,h.z);
-      const wall=[o.ray(this.ax,this.ay,this.az,dx,up,dz),o.ray(this.ax+rx,this.ay-.45,this.az+rz,dx-rx,up+.45,dz-rz),o.ray(this.ax-rx,this.ay-.45,this.az-rz,dx+rx,up+.45,dz+rz)].sort((a,b)=>a-b)[1];
-      if(wall<1)open=Math.min(open,Math.max(.14,wall-.35/this.far));
-    }
+      // A pole may cross the view. Whatever hides both shoulders, or a shoulder and the head, brings the camera in.
+      const wall=(k:number,hides:boolean)=>[o.ray(this.ax,this.ay,this.az,dx*k,up*k,dz*k,hides),o.ray(this.ax+rx,this.ay-.45,this.az+rz,dx*k-rx,up*k+.45,dz*k-rz,hides),o.ray(this.ax-rx,this.ay-.45,this.az-rz,dx*k+rx,up*k+.45,dz*k+rz,hides)].sort((a,b)=>a-b)[1];
+      open=Math.max(near,Math.min(open,wall(1,false)-.35/this.far));for(let i=0;i<2;i++){const t=wall(open,true);if(t<1)open=Math.max(.14,open*t-.2/this.far)}
+    }else open=Math.max(near,open);
     this.gap+=(open-this.gap)*(cut?1:open<this.gap?1-Math.exp(-dt*26):1-Math.exp(-dt*3.2));
     const g=Math.min(this.gap,open+.06);
     this.x=this.ax+sx*g-Math.sin(this.yaw)*flat*g;this.z=this.az+sz*g-Math.cos(this.yaw)*flat*g;this.y=this.ay+up*g;
-    const floor=Math.max(.35,w.floor(this.x,this.z,this.y+.6,.6))+.38;if(this.y<floor)this.y=floor;
+    const floor=Math.max(.35,w.land(this.x,this.z),w.floor(this.x,this.z,this.y+(c?.6:0),c?.6:0))+.38;if(this.y<floor)this.y=floor;
     const boost=c&&v>s!.top*1.03?1:0;this.kick+=(boost-this.kick)*(1-Math.exp(-dt*4));
     const base=kind==="foot"?57:kind==="plane"?60:58,fast=calm?0:kind==="foot"?clamp((v-5)/6)*5:pace*pace*15+this.kick*7;
     this.fov+=((base+fast)*(1+narrow*.32)-this.fov)*(cut?1:1-Math.exp(-dt*5));

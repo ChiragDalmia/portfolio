@@ -30,7 +30,7 @@ export class Players {
   group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
   light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero={x:0,y:0,z:0};
   // Where the cash counter and the speed plate are fixed, ready to hand to a mesh.
-  tag=new T.Matrix4();worn=false;badge=new T.Matrix4();plated="";
+  tag=new T.Matrix4();worn=false;badge=new T.Matrix4();plated="";screened=0;
   constructor(scene:T.Scene,light:Light,models:Map<string,ModelData>,game:Game,small:boolean,fine:boolean){
     this.light=light;this.models=models;this.fine=fine;this.small=small;scene.add(this.group);
     const count=new Map<string,number>(),add=(id:string,by=1)=>count.set(id,(count.get(id)??0)+by);
@@ -66,6 +66,11 @@ export class Players {
     const lens=a.y-y,near=Math.hypot(x-a.x,z-a.z,lens>1.8?lens-1.8:Math.min(0,lens))<2.4,blocks=off<.7&&high>-.4&&high<2.2&&t*Math.hypot(dx,dz)<Math.hypot(dx,dz)-1.1;
     b.veil=clamp(b.veil+(near||blocks?dt:-dt)/.2);return b.veil;
   }
+  // So does any car that parks itself in front of yours.
+  screen(b:Body,x:number,y:number,z:number,dt:number){
+    const a=this.lens,h=this.hero,dx=h.x-a.x,dz=h.z-a.z,far=Math.hypot(dx,dz)||1,on=((x-a.x)*dx+(z-a.z)*dz)/far,off=Math.abs((x-a.x)*dz-(z-a.z)*dx)/far;
+    b.veil=clamp(b.veil+(off<1.9&&on>-2.5&&on<far-2&&Math.abs(y-h.y)<2.6?dt:-dt)/.2);return b.veil;
+  }
   // Everyone in range is posed, placed and handed to one draw per outfit.
   update(game:Game,story:Story,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,seen=true){
     const h=game.hero,at=this.lens.copy(eye.position),look=eye.getWorldDirection(ahead),far=this.small?62:105,wheels=this.small?150:260;this.hero=h;
@@ -100,7 +105,7 @@ export class Players {
     if(d<70)this.roll(b,mounts[c.model],steer,heave,dive,car?sway:lean,c.driver?time:0,c.door*1.05);
     const idle=wet?clamp(1-Math.abs(f)/12):0,bob=wet&&!calm?Math.sin(time*1.3+c.home.x)*.09*(.35+idle*.65):0,chop=wet&&!calm&&c.ground?clamp(Math.abs(f)/30)*Math.sin(time*9.5+c.home.z)*.022:0;
     place(m,c.x,c.y+bob+heave+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0),c.z,c.yaw,c.pitch-dive+chop,sway+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035));
-    this.crews.get(c.model)?.add(p,m,d<60);
+    this.screened=own||d>16&&!b.veil?0:this.screen(b,c.x,c.y,c.z,dt);this.crews.get(c.model)?.add(p,m,d<60,this.screened);
     if(own){const [y,z,wide,tilt]=badges[c.model];this.plated=c.model;this.badge.multiplyMatrices(m,n.compose(v.set(0,y,z),q.setFromEuler(e.set(tilt,Math.PI,0,"XYZ")),s.setScalar(wide)))}
     if(c.driver&&(own||d<90)&&mounts[c.model])this.rider(c,m,own,f,p,game,story,dt,time,calm,d);
   }
@@ -149,7 +154,7 @@ export class Players {
       }
       this.trim(b,f,time,thief&&!early);
     }
-    if(own)this.anchor(b,n);this.crews.get(kind)?.add(b.p,n,d<60,own||d>14&&!b.veil?0:this.veil(b,n.elements[12],n.elements[13],n.elements[14],dt));
+    if(own)this.anchor(b,n);this.crews.get(kind)?.add(b.p,n,d<60,own||d>14&&!b.veil?0:Math.max(this.screened,this.veil(b,n.elements[12],n.elements[13],n.elements[14],dt)));
   }
   hip(b:Body){return b.p.data.joints[1].offset[1]}
   fit(b:Body){pose.thigh=-b.bones[4].at.y;pose.shin=-b.bones[5].at.y;pose.hip=this.hip(b);pose.ankle=pose.hip-pose.thigh-pose.shin}

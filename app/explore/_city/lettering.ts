@@ -42,16 +42,15 @@ type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;
 const right=new T.Vector3(),toward=new T.Vector3();
 // Rank 2 is the story, 1 is anything the player caused, 0 is small talk.
 export class Talk {
-  last=0;pool:Balloon[]=[];name=face();group=new T.Group();size=1;low=1;bold=false;
-  constructor(scene:T.Scene,light:Light,count=9){
+  last=0;pool:Balloon[]=[];name=face();scene=new T.Scene();size=1;low=1;bold=false;
+  constructor(count=9){
     for(let i=0;i<count;i++){
       const c=sheet(768,112),t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
-      const mesh=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{map:{value:t},alpha:{value:1},wide:{value:1},direct:light.direct,exposure:light.exposure},
+      const mesh=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{map:{value:t},alpha:{value:1},wide:{value:1}},
         vertexShader:"uniform float wide;varying vec2 uv0;void main(){uv0=vec2(.5+(uv.x-.5)*wide,uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-        fragmentShader:"uniform sampler2D map;uniform float alpha;uniform float direct;uniform float exposure;varying vec2 uv0;void main(){vec4 c=texture2D(map,uv0);if(c.a<.02)discard;vec3 k=c.rgb/max(c.a,.01);gl_FragColor=vec4(direct>.5?k:pow(k,vec3(2.2))*.86/exposure,c.a*alpha);}"}));
-      mesh.renderOrder=20;mesh.visible=false;mesh.frustumCulled=false;this.group.add(mesh);this.pool.push({mesh,c,t,born:0,until:0,w:1,text:"",at:new T.Vector3(),big:1,drift:0,hold:false,rank:0,dim:1});
+        fragmentShader:"uniform sampler2D map;uniform float alpha;varying vec2 uv0;void main(){vec4 c=texture2D(map,uv0);if(c.a<.02)discard;gl_FragColor=vec4(c.rgb/max(c.a,.01),c.a*alpha);}"}));
+      mesh.renderOrder=20;mesh.visible=false;mesh.frustumCulled=false;this.scene.add(mesh);this.pool.push({mesh,c,t,born:0,until:0,w:1,text:"",at:new T.Vector3(),big:1,drift:0,hold:false,rank:0,dim:1});
     }
-    scene.add(this.group);
   }
   say(text:string,tint:string,at:{x:number;y:number;z:number},now:number,seconds:number,o:{who?:object;big?:number;drift?:number;hold?:boolean;rank?:number}={}){
     const rank=o.rank??1;
@@ -86,7 +85,7 @@ export class Talk {
     }
   }
   clear(){for(const b of this.pool)b.until=0}
-  dispose(){for(const b of this.pool){b.mesh.geometry.dispose();b.mesh.material.dispose();b.t.dispose()}this.group.removeFromParent()}
+  dispose(){for(const b of this.pool){b.mesh.geometry.dispose();b.mesh.material.dispose();b.t.dispose()}}
 }
 // An amber dot display. One on the backpack, one on whatever you are driving.
 const dots:Record<string,string>=Object.fromEntries("0ehjlphe14c4444e2eh1248v3v2421he426aiv225vgu11he668guhhe7v1248888ehhehhe9ehhf12cAehhvhhhBuhhuhhuCehghgheDsihhhisEvgguggvFvggugggGehgnhhfHhhhvhhhIe44444eJ72222icKhikokihLggggggvMhrllhhhNhhpljhhOehhhhhePuhhugggQehhhlidRuhhukihSfgge11uTv444444UhhhhhheVhhhhha4WhhhlllaXhha4ahhYhhha444Zv1248gv$4fke5u4/01248g0:0cc0cc0.00000cc!4444004-000v000+044v440%op248j3?eh12404'c480000,0000c48 0000000".match(/.{8}/g)!.map(s=>[s[0],s.slice(1)]));

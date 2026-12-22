@@ -45,7 +45,7 @@ const wear=(c:Scene,k:ReturnType<typeof keepsake>)=>{const {hour,cash,counted,ya
 let nap:{game:Game;story:Story;games:Games;chunks?:ReturnType<typeof shape>;tips:Set<string>;roamed:number;look:ReturnType<typeof keepsake>}|undefined;
 export class Play {
   props:SessionProps;canvas:HTMLCanvasElement;off=new AbortController();store=new Store();save:Save=fresh();game!:Game;story!:Story;games!:Games;scene!:Scene;controls!:Controls;sound?:Sound;
-  clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;ready=false;gone=false;lost=false;leaving=false;
+  clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;ready=false;gone=false;lost=false;leaving=false;
   door=0;armed=false;saved=0;loud=false;roamed=0;tips=new Set<string>();rode=0;rest=0;swum=0;pace=1;world=0;job="";drop=0;behind=0;spoken="";lefty?:boolean;gaps:number[]=[];chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
   constructor(canvas:HTMLCanvasElement,props:SessionProps){this.canvas=canvas;this.props=props}
   get settings():Settings{return this.save.settings}
@@ -135,7 +135,7 @@ export class Play {
   // Zip mutters the one control you have not found yet, and only when it matters.
   hints(cmd:Command){
     const g=this.game,c=g.riding,u=this.controls.using;if(c&&cmd.sprint)this.tips.add("boost");if(c&&c.charge>.2)this.tips.add("drift");if(c)this.rode+=dt;
-    const say=(id:string,keys:string,pad:string,touch:string)=>{if(this.tips.has(id))return;this.tips.add(id);const line=u==="pad"?pad:u==="touch"?touch:keys,node=document.getElementById("p-live");this.scene.talk.say(line,"#9dffb0",g.hero,this.scene.time,2.6,{who:g.hero,big:1});if(node)node.textContent=this.spoken=line};
+    const say=(id:string,keys:string,pad:string,touch:string)=>{if(this.tips.has(id))return;this.tips.add(id);const line=u==="pad"?pad:u==="touch"?touch:keys,node=document.getElementById("p-live");this.scene.talk.say(line,"#9dffb0",g.hero,this.scene.time,2.6,{who:g.hero,big:1.3,rank:2});if(node)node.textContent=this.spoken=line};
     const {index,party}=this.story,finale=index===5||party>0&&party<30,name=(k:string)=>this.controls.label(k);this.rest=c&&speed(c)<2?this.rest+dt:0;this.swum=g.hero.state==="swim"?this.swum+dt:0;
     if(c&&this.rode>2.6)say("boost","Hold "+name("run")+"! Floor it!","Squeeze that bumper! Floor it!","Push further! Floor it!");
     if(c&&this.rode>5&&this.rest>2.4&&!finale)say("off",name("act")+" and I'm out!","B and I'm out!","One tap and I'm out!");
@@ -158,11 +158,13 @@ export class Play {
     this.pace+=((c.chart.open?.1:1)-this.pace)*(1-Math.exp(-t*14));this.world+=gap*this.pace;
     if(c.stop>0){c.stop-=t;this.clock.clear();this.clock.previous=this.world}else{alpha=this.clock.run(this.world,this.step)}
     this.between.blend(alpha);
+    // A step in quality clears the glass, so it comes before the picture and never after.
+    if(this.settings.graphics===0&&this.cost)this.settle(gap,this.cost);
     this.sketch();c.prepare(this.game,this.story,this.games,this.goal,t,this.roamed>1.6);
     this.sound?.update(this.game,this.story,this.games,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},t);
     c.draw(this.game,this.story);this.between.restore();
     const b=c.beat;if(b.strong+b.weak>0){if(!this.calm)this.controls.rumble(b.strong,b.weak,b.ms);c.beat={shake:0,strong:0,weak:0,ms:0}}
-    if(this.settings.graphics===0)this.settle(gap,performance.now()-begin);
+    this.cost=performance.now()-begin;
     if((this.saved-=t)<=0){this.saved=6;this.keep()}
     this.gaps.push(gap);if(this.gaps.length>600)this.gaps.shift();
   };

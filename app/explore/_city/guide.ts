@@ -40,6 +40,8 @@ export class Guide {
     this.tint.set(own?"#35e0ff":"#ff4f7d");
     const h=game.hero,c=game.riding,kind=c?specs[c.model].kind:"foot",key=Math.round(to.x/12)+","+Math.round(to.z/12)+kind+own,moved=Math.hypot(h.x-this.from.x,h.z-this.from.z);this.aged+=dt;
     if(key!==this.key||this.aged>.35&&moved>7){this.key=key;this.aged=0;this.from={x:h.x,z:h.z};this.path=kind==="boat"?sail(h,to):kind==="plane"?[to]:route(game.plan,h,to);this.corner=kind==="bike"||kind==="car"?bend([{x:h.x,z:h.z},...this.path]):undefined}
+    // At speed the first corner is behind you before the way is worked out again.
+    while(this.path.length>1){const [a,b]=this.path;if((h.x-a.x)*(b.x-a.x)+(h.z-a.z)*(b.z-a.z)<=0||Math.hypot(h.x-a.x,h.z-a.z)>2+Math.hypot(h.vx,h.vz)*.6)break;this.path.shift()}
     // Straight on where there is no road to follow.
     const line:Point[]=[{x:h.x,z:h.z},...this.path];let n=0,carry=3,go=0;
     for(let i=1;i<line.length&&n<count-3;i++){

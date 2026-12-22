@@ -85,7 +85,8 @@ void main(){
   vec3 c;
   if(speed>.004){
     vec2 v=(uv-.5)*speed*smoothstep(.16,.75,length((uv-.5)*vec2(min(1.,aspect),1.)))*smoothstep(.16,.5,length((uv-vec2(.5,.22))*vec2(aspect,1.)));
-    c=(texture2D(map,uv).rgb*2.+texture2D(map,uv-v*.35).rgb+texture2D(map,uv-v*.7).rgb+texture2D(map,uv-v).rgb)*.2;
+    float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+    c=(texture2D(map,uv).rgb*2.+texture2D(map,uv-v*.333*j).rgb+texture2D(map,uv-v*(.333+.333*j)).rgb+texture2D(map,uv-v*(.667+.333*j)).rgb)*.2;
   }else c=texture2D(map,uv).rgb;
   if(occlude>0.){
     vec2 s=shadeTexel;

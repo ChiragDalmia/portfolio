@@ -15,7 +15,7 @@ const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&!!t.closest('input,
 export class Controls {
   el:HTMLCanvasElement;host:Host;using:Hand=matchMedia("(pointer: coarse)").matches?"touch":"keys";
   down=new Set<string>();fingers=new Map<number,Finger>();pad=new Set<number>();buttons:number[]=[];stick={x:0,y:0,run:false};axes=[0,0,0,0];controller?:number;
-  act=0;hop=0;stale=true;spent=false;tapped=0;paper?:number;buzzed=0;letters?:Map<string,string>;drag?:{x:number;y:number};asked=false;off=new AbortController();
+  act=0;hop=0;stale=true;spent=false;tapped=0;paper?:{id:number;x:number;y:number};buzzed=0;letters?:Map<string,string>;drag?:{x:number;y:number};asked=false;off=new AbortController();
   constructor(el:HTMLCanvasElement,host:Host){
     this.el=el;this.host=host;const o={signal:this.off.signal};
     addEventListener("keydown",this.key,o);addEventListener("keyup",this.up,o);addEventListener("blur",this.clear,o);
@@ -54,7 +54,7 @@ export class Controls {
     if(e.pointerType==="touch"){
       e.preventDefault();this.using="touch";
       // Paper answers when the finger lifts. A touch beside it puts the map away and walks on.
-      if(live&&this.host.reading()){this.host.aim(...this.at(e));if(!this.host.off()){this.paper=e.pointerId;return}this.host.map(false)}
+      if(live&&this.host.reading()){this.host.aim(...this.at(e));if(!this.host.off()){this.paper=this.paper?{...this.paper,x:1e9}:{id:e.pointerId,x:e.clientX,y:e.clientY};return}this.host.map(false)}
       this.hold(e);return;
     }
     if(!live)return;this.using="keys";
@@ -65,7 +65,7 @@ export class Controls {
   move=(e:PointerEvent)=>{
     const s=this.host.settings(),flip=s.invert?-1:1;
     if(e.pointerType==="touch"){
-      if(this.paper===e.pointerId){this.host.aim(...this.at(e));return}
+      if(this.paper?.id===e.pointerId){this.host.aim(...this.at(e));return}
       const f=this.fingers.get(e.pointerId);if(!f){if(e.target===this.el&&!this.host.reading())this.hold(e);return}const dx=e.clientX-f.x,dy=e.clientY-f.y;f.far=Math.max(f.far,Math.hypot(e.clientX-f.x0,e.clientY-f.y0));
       if(f.side==="look"){
         // A flick is a jump, so a fast stroke up or down leaves the camera alone.
@@ -82,15 +82,17 @@ export class Controls {
   };
   // A tap acts and a flick up jumps, on foot and at the wheel. At speed it takes two taps to bail out.
   lift=(e:PointerEvent)=>{
-    this.drag=undefined;if(this.paper===e.pointerId){this.paper=undefined;if(this.host.live()&&this.host.reading()){this.host.aim(...this.at(e));this.host.press()}return}
+    this.drag=undefined;const paper=this.paper;
+    // Only a tap marks the paper. A drag or a pinch is somebody looking around.
+    if(paper?.id===e.pointerId){this.paper=undefined;if(this.host.live()&&this.host.reading()&&Math.hypot(e.clientX-paper.x,e.clientY-paper.y)<14){this.host.aim(...this.at(e));this.host.press()}return}
     const f=this.fingers.get(e.pointerId);if(!f)return;this.fingers.delete(e.pointerId);if(f.side==="move")this.stick={x:0,y:0,run:false};
     const now=performance.now(),dx=e.clientX-f.x0,dy=e.clientY-f.y0;if(now-f.at>280||!this.host.live())return;
     if(f.side==="look"&&dy<-34&&Math.abs(dx)<-dy){this.hop=now+130;return}
     if(f.far>12)return;const riding=this.host.riding(),near=!riding&&this.host.near();
-    if(riding?this.host.slow()||now-this.tapped<380:near)this.act=1;else if(this.host.self(...this.at(e)))this.host.map(true);else if(!riding&&f.side==="look")this.act=1;
+    const bag=this.host.self(...this.at(e));if(riding?now-this.tapped<380||this.host.slow()&&!bag:near)this.act=1;else if(bag)this.host.map(true);else if(!riding&&f.side==="look")this.act=1;
     this.tapped=now;
   };
-  cancel=(e:PointerEvent)=>{if(this.paper===e.pointerId)this.paper=undefined;const f=this.fingers.get(e.pointerId);this.fingers.delete(e.pointerId);if(f?.side==="move")this.stick={x:0,y:0,run:false}};
+  cancel=(e:PointerEvent)=>{if(this.paper?.id===e.pointerId)this.paper=undefined;const f=this.fingers.get(e.pointerId);this.fingers.delete(e.pointerId);if(f?.side==="move")this.stick={x:0,y:0,run:false}};
   poll(dt:number){
     if(this.host.reading()){const on=(k:string)=>+this.down.has("point:"+k),x=on("right")-on("left"),y=on("down")-on("up");if(x||y)this.host.nudge(x*660*dt,y*660*dt)}
     let list:(Gamepad|null)[]=[];try{list=navigator.getGamepads?[...navigator.getGamepads()]:[]}catch{}
