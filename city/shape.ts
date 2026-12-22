@@ -231,10 +231,17 @@ export function building(m:Mesh,b:Building){
     for(const s of [-1,1])m.face([at(s*.2,-.4,3),at(0,1.1,5.4),at(s*1.5,1,2.6)],milk,.9);m.quad(at(-1.5,1,-4.8),at(1.5,1,-4.8),at(1.5,1,2.6),at(-1.5,1,2.6),plank);
     box(0,1.4,-1,1.8,.8,3,color);bar([0,1,.6],[0,9,.6],.09,milk);m.face([at(0,1.9,.4),at(0,1.9,-4),at(0,8.6,.5)],color);m.face([at(0,1.4,5),at(0,1.9,.8),at(0,7.6,.7)],milk);
   }else if(style==="yacht"){
-    for(const s of [-1,1]){m.quad(at(s*4.6,-1,-30),at(s*4.6,-1,18),at(s*6,2.7,20),at(s*6,2.7,-19),milk,s>0?1:.84);m.face([at(s*4.6,-1,18),at(0,3.3,33),at(s*6,2.7,20)],milk,.92);m.quad(at(s*6,2.05,-19),at(s*6,2.05,20),at(s*6.05,2.4,20),at(s*6.05,2.4,-19),"#d8a63a")}
-    m.face([at(-6,2.7,20),at(0,3.3,33),at(6,2.7,20)],plank);m.quad(at(-6,2.68,-18),at(6,2.68,-18),at(6,2.68,20),at(-6,2.68,20),plank);box(0,.2,-26,10,.9,8,plank);
-    box(0,4.2,12,8,3,18,milk);box(0,4.4,12,8.06,1.3,15,glass,20);box(0,4.4,12,6.6,1.3,18.06,glass,20);box(0,5.65,12.8,9.6,.3,18.4,milk,0,true);
-    box(0,7,20.4,5,2.4,3.2,milk);box(0,7.3,20.4,5.1,.9,2.6,glass,20);box(0,7.52,20.4,4.4,.7,3.3,glass,20);box(0,8.32,20.2,6,.24,4.4,milk);bar([0,8.4,20.6],[0,12,20.6],.12,ink);box(0,10.6,20.6,3,.3,.4,milk);
+    for(const s of [-1,1]){m.quad(at(s*5.6,-1,-30),at(s*5.6,-1,18),at(s*6,2.7,20),at(s*6,2.7,-18),milk,s>0?1:.84);m.quad(at(s*5.6,-1,18),at(s*3.4,-1,26),at(s*4.9,2.95,25.4),at(s*6,2.7,20),milk,.92);m.quad(at(s*3.4,-1,26),at(s*2,-1,30),at(s*3.6,3.2,30.8),at(s*4.9,2.95,25.4),milk,.96);m.face([at(s*2,-1,30),at(0,3.3,33.4),at(s*3.6,3.2,30.8)],milk);m.quad(at(s*6,2.05,-19),at(s*6,2.05,20),at(s*6.05,2.4,20),at(s*6.05,2.4,-19),"#d8a63a")}
+    m.face([at(-2,-1,30),at(2,-1,30),at(0,3.3,33.4)],milk);m.face([at(-6,2.7,20),at(-4.9,2.95,25.4),at(-3.6,3.2,30.8),at(0,3.3,33.4),at(3.6,3.2,30.8),at(4.9,2.95,25.4),at(6,2.7,20)],plank);for(let i=0;i<10;i++)m.quad(at(-6,2.69,-18+i*1.6),at(-6,2.69,-16.4+i*1.6),at(6,2.69,-16.4+i*1.6),at(6,2.69,-18+i*1.6),i%2?plank:"#e3a86e");box(0,.2,-26,10,.9,8,plank);
+    box(0,4.2,13.5,12,3,15,milk);box(0,4.2,23.2,9.4,3,4.4,milk);box(0,4.4,13.8,12.06,1.3,12.6,glass,20);box(0,4.4,23.2,9.46,1.3,3.2,glass,20);box(0,5.65,13.5,12,.3,15,milk);box(0,5.65,23.2,9.4,.3,4.4,milk);
+    // Two stairs, planked, with a lit edge on the wide one so it reads from the stern at night.
+    const stair=(w:number,z0:number,y0:number,z1:number,y1:number)=>{
+      const n=Math.round(Math.abs(z1-z0)/.95),k=Math.sign(z1-z0),y=(t:number)=>y0+(y1-y0)*t+.02,z=(t:number)=>z0+(z1-z0)*t;
+      for(let i=0;i<n;i++)m.quad(at(-w/2*k,y(i/n),z(i/n)),at(-w/2*k,y((i+1)/n),z((i+1)/n)),at(w/2*k,y((i+1)/n),z((i+1)/n)),at(w/2*k,y(i/n),z(i/n)),i%2?plank:"#e3a86e");
+      for(const s of [-1,1]){m.face(s*k>0?[at(s*w/2,y0,z0),at(s*w/2,y0,z1),at(s*w/2,y1,z1)]:[at(s*w/2,y0,z0),at(s*w/2,y1,z1),at(s*w/2,y0,z1)],milk,s>0?1:.85);bar([s*(w/2-.12),y0+.06,z0],[s*(w/2-.12),y1+.06,z1],.09,"#ffe2a0",4,200)}
+    };
+    stair(12,-2.6,2.7,6,5.8);stair(7,30.8,3.2,25.4,5.8);
+    box(0,7,19.9,5,2.4,2.2,milk);box(0,7.3,19.9,5.1,.9,1.7,glass,20);box(0,7.52,19.9,4.4,.7,2.3,glass,20);box(0,8.32,19.9,6,.24,3.4,milk);bar([0,8.4,20.2],[0,12,20.2],.12,ink);box(0,10.6,20.2,3,.3,.4,milk);
     // The safe: gold edges, a dial and a wheel, with a lamp of its own.
     const gold="#ffc23d",front=17.68;box(0,6.52,18.3,1.5,1.3,1.1,"#2fa6a0",36);for(const y of [5.9,7.18])box(0,y,18.28,1.64,.12,1.2,gold,90);for(const s of [-1,1])box(s*.76,6.52,18.28,.12,1.36,1.2,gold,90);
     box(0,6.54,front+.03,1.2,1,.1,"#3fc4bb",60);bar([-.24,6.62,front],[-.24,6.62,front-.12],.25,milk,14,120);bar([-.24,6.62,front-.12],[-.24,6.62,front-.2],.1,red,10,120);

@@ -131,12 +131,12 @@ export function plan(works:Work[]=[]):Plan{
   raise("lighthouse",430,66,9,9,30,0,"#f4efe2","Lantern Light");
   raise("hangar",447,-98,22,18,8,Math.PI/2,"#7a9fd6","Ferro Air");spot("hangar",464,-98,Math.PI/2);sign("FERRO AIR",458.3,ground(447,-98)+6.2,-98,Math.PI/2,2,"#fff0c2",1);
   spot("ferro",118,382,0);
-  // The yacht: a low stern to board from and a ramp to the main deck.
+  // The yacht: a low stern to board from, a stair as wide as the deck up to the safe, and another from the bow.
   const yacht={x:352,z:196};
-  block("deck",yacht.x,yacht.z-26,10,8,0,-1,.7);block("deck",yacht.x,yacht.z+1,12,38,0,-1,2.7);for(const [z,w,d] of [[22,10.2,4],[26,6.6,4],[30.2,2.9,4.4]])block("ramp",yacht.x,yacht.z+z,w,d,0,-1,2.7+(z-20)*.6/13,d*.6/13).plain=true;block("ramp",yacht.x,yacht.z-20.5,10,7,0,-1,1.7,2);
-  block("wall",yacht.x,yacht.z+12,8,18,0,2.7,5.7);block("ramp",yacht.x-4.8,yacht.z-3,2.4,13,0,2.7,4.2,3);block("deck",yacht.x,yacht.z+12.8,9.6,18.4,0,5.5,5.8).plain=true;
-  block("wall",yacht.x,yacht.z+20.4,5,3.2,0,5.8,8.2);block("wall",yacht.x,yacht.z+18.25,1.5,1.1,0,5.8,7.2);glows.push({x:yacht.x,y:7.6,z:yacht.z+16.6,color:"#ffd08a",r:8});
-  for(const s of [-1,1]){block("rail",yacht.x+s*5.9,yacht.z+12,.2,16,0,2.7,3.5);block("deck",yacht.x+s*6.7,yacht.z+1,1.5,38,0,-.2,.9)}
+  block("deck",yacht.x,yacht.z-26,10,8,0,-1,.7);block("deck",yacht.x,yacht.z+1,12,38,0,-1,2.7).plain=true;block("ramp",yacht.x,yacht.z+31.6,1.8,1.6,0,-1,3.2,.06).plain=true;block("ramp",yacht.x,yacht.z-20.5,10,7,0,-1,1.7,2);
+  for(const [z,w,d] of [[13.5,12,15],[23.2,9.4,4.4]]){block("wall",yacht.x,yacht.z+z,w,d,0,-1,5.7);block("deck",yacht.x,yacht.z+z,w,d,0,5.5,5.8).plain=true}block("ramp",yacht.x,yacht.z+1.7,12,8.6,0,-1,4.25,3.1).plain=true;block("ramp",yacht.x,yacht.z+28.1,7,5.4,Math.PI,-1,4.5,2.6).plain=true;
+  block("wall",yacht.x,yacht.z+19.9,5,2.2,0,5.8,8.2);block("wall",yacht.x,yacht.z+18.25,1.5,1.1,0,5.8,7.2);glows.push({x:yacht.x,y:7.6,z:yacht.z+16.6,color:"#ffd08a",r:8});
+  for(const s of [-1,1])block("deck",yacht.x+s*6.7,yacht.z-8,1.5,20,0,-.2,.9);
   buildings.push({style:"yacht",x:yacht.x,z:yacht.z,w:12,d:58,h:9,yaw:0,base:0,color:"#fdf8ee",seed:9});
   spot("yacht",yacht.x,yacht.z-25,0,.7);spot("deck",yacht.x,yacht.z-12,0,2.7);spot("safe",yacht.x,yacht.z+16.5,0,5.8);
   // The drawbridge stands open. Take it fast.
@@ -330,7 +330,7 @@ export function plan(works:Work[]=[]):Plan{
   // Lost parcels, one for every corner worth finding.
   const hide=(x:number,z:number,y=ground(x,z))=>parcels.push({x,z,y,yaw:0});
   for(const [x,z] of [[60,-484],[-33,-214],[-120,-209],[-380,-520],[-270,-544],[-236,-92],[-330,-100],[430,50],[478,-126],[500,40],[-150,52],[-300,480],[-340,300],[8,505],[-60,-520],[72,-52],[117,300],[-372,-330]])hide(x,z);
-  hide(108,-284,street+7.4);hide(249,-30,rise+10);hide(276,-250,pier.y);hide(71,190,tower.base+tower.h);hide(-146,300,deckY);hide(-262,404,street+9);hide(yacht.x,yacht.z+30,3.16);
+  hide(108,-284,street+7.4);hide(249,-30,rise+10);hide(276,-250,pier.y);hide(71,190,tower.base+tower.h);hide(-146,300,deckY);hide(-262,404,street+9);hide(yacht.x,yacht.z+31.4,3.2);
   hide(130,430,.75);hide(196,-140,5);hide(-170,-92,hill.top-14);hide(hill.x+120,hill.z-9,hill.top+4);hide(park.x,park.z,4.6);
 
   // The cast. A home, a habit and a temper each.

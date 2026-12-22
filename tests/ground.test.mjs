@@ -150,12 +150,11 @@ test("the painted trail can be walked to every place in the city",()=>{
 test("Zip walks straight up onto the marina quay",()=>{
   const g=strolling();for(let x=70;x<=160;x+=9)if(Math.abs(x-131)>6)for(const sprint of [false,true]){put(g,x,374,world.floor(x,374,1.5));for(let i=0;i<480;i++){g.step(dt,{...idle,y:1,sprint,view:0});g.events.length=0}assert.ok(g.hero.z>385,`${x}: stopped at ${g.hero.z.toFixed(1)}`)}
 });
-test("the trail never turns back on a bridge, leaves the sand for no reason or points at a wall on the yacht",()=>{
+test("the trail never turns back on a bridge and never leaves the sand for no reason",()=>{
   const ahead=(x,z,to)=>{const y=world.floor(x,z,14),p=route(made,{x,y,z},to),a=p.find(q=>Math.hypot(q.x-x,q.z-z)>6)??p[0];assert.ok(Math.sign(a.x-x)===Math.sign(to.x-x)&&Math.abs(a.z-z)<3,`${x},${z} to ${to.x},${to.z} points at ${a.x.toFixed()},${a.z.toFixed()}`)};
   for(const x of [45,70,90,120,150,200,270,300,350]){ahead(x,-30,{x:478,z:-60});ahead(x,-30,{x:-100,z:-30})}
   for(const x of [45,70,90,150,220]){ahead(x,-250,made.spots.pierEnd);ahead(x,-250,{x:28,z:0})}
   for(const p of route(made,{x:93,y:world.floor(93,-352,2),z:-352},made.spots.ring))assert.ok(p.x>70,`the beach trail leaves the sand at ${p.x.toFixed()},${p.z.toFixed()}`);
-  const s=made.spots.safe,rng=random(5);let n=0;for(let i=0;i<900;i++){const x=343+rng()*18,z=186+rng()*37,y=world.floor(x,z,3.2);if(y<2.4||y>3||world.hit(x,z,.42,y,1.7,.75))continue;n++;assert.ok(route(made,{x,y,z},{x:s.x,y:s.y,z:s.z}).length>1,`straight at the cabin from ${x.toFixed(1)},${z.toFixed(1)}`)}assert.ok(n>200);
 });
 test("the trail swims for a boat instead of walking a kilometre round, and points back aboard from the yacht's side steps",()=>{
   const long=(from,to)=>{let d=0,at=from;for(const p of route(made,from,to)){d+=Math.hypot(p.x-at.x,p.z-at.z);at=p}return d};
@@ -163,9 +162,9 @@ test("the trail swims for a boat instead of walking a kilometre round, and point
   const s=made.spots.safe,to={x:s.x,y:s.y,z:s.z};for(const x of [345.2,358.8])for(const z of [184,190,196]){const from={x,y:.9,z};assert.ok(long(from,to)<90,`from ${x},${z} the way is ${long(from,to).toFixed()} m`)}
 });
 test("on foot the open drawbridge is no road, and a boat, a plane or a beach is the way over",()=>{
-  for(const id of ["buoys","bowling","ring","jump","flat"])for(const [x,z,wet] of [[366,-30],[300,-30],[430,30],[478,-60],[254,-30,1],[270,-30,1],[424,-232,1]]){
+  for(const id of ["buoys","bowling","ring","jump","flat"])for(const [x,z,wet] of [[366,-30],[300,-30],[430,30],[478,-60],[254,-30,1],[270,-30,1],[424,-232,1],[352,190]]){
     const g=new Game(made),h=g.hero,to=made.spots[id],from=`${id} from ${x},${z}`;g.actors=[];put(g,x,z,wet?-1.05:world.floor(x,z,12));let path=[],k=0;
-    for(;k<60*90&&!h.ride&&(world.land(h.x,h.z)<1||h.x>290);k++){if(k%30===0)path=route(g.plan,h,to,g.cars);const a=path.find(p=>Math.hypot(p.x-h.x,p.z-h.z)>1.6)??path.at(-1);g.step(dt,{...idle,y:1,sprint:true,view:Math.atan2(a.x-h.x,a.z-h.z)});assert.ok(wet||h.state!=="swim",`${from}: off the bridge at ${h.x.toFixed()},${h.z.toFixed()}`);g.events.length=0}
+    for(;k<60*90&&!h.ride&&(world.land(h.x,h.z)<1||h.x>290);k++){if(k%30===0)path=route(g.plan,h,to,g.cars);const a=path.find(p=>Math.hypot(p.x-h.x,p.z-h.z)>1.6)??path.at(-1);g.step(dt,{...idle,y:1,sprint:true,view:Math.atan2(a.x-h.x,a.z-h.z)});assert.ok(wet||x===352||h.state!=="swim",`${from}: off the bridge at ${h.x.toFixed()},${h.z.toFixed()}`);g.events.length=0}
     assert.ok(k<60*90,`${from}: still at ${h.x.toFixed()},${h.z.toFixed()}`);
   }
 });
@@ -175,6 +174,18 @@ test("from the tower roof the trail goes over the edge on the side Duke is on",(
     const g=strolling(),h=g.hero;put(g,roof.x+x,roof.z+z,roof.y);let path=[],k=0;
     for(;k<60*12&&Math.hypot(to.x-h.x,to.z-h.z)>3;k++){if(k%30===0)path=route(g.plan,h,to);const a=path.find(p=>Math.hypot(p.x-h.x,p.z-h.z)>1.6)??to;g.step(dt,{...idle,y:1,sprint:true,view:Math.atan2(a.x-h.x,a.z-h.z)});g.events.length=0}
     assert.ok(k<60*12,`from ${x},${z} he is still at ${h.x.toFixed()},${h.z.toFixed()}`);
+  }
+});
+test("whoever follows the trail on the yacht reaches the safe in seconds, however far ahead he looks",()=>{
+  const {safe}=made.spots;
+  for(const [x,z,y] of [[349.5,193,3],[349.7,190.5,3],[354,190,3],[347,199,4],[357,199,4],[347,186,3],[357,180,3],[352,168,1],[353.4,226.4,4],[352,227.4,4]])for(const look of [1.5,3,5,8])for(const sprint of [false,true]){
+    const g=strolling(),h=g.hero;put(g,x,z,world.floor(x,z,y,1.5));let path=[],view=0,k=0;
+    for(;k<60*9&&Math.hypot(h.x-safe.x,h.z-safe.z)>2.5;k++){
+      if(k%20===0)path=route(g.plan,h,safe);while(path.length>1&&Math.hypot(path[0].x-h.x,path[0].z-h.z)<1.2)path.shift();
+      let left=look,a=h,to=h;for(const b of path){const d=Math.hypot(b.x-a.x,b.z-a.z);if(d>=left){to={x:a.x+(b.x-a.x)*left/d,z:a.z+(b.z-a.z)*left/d};break}left-=d;a=to=b}
+      const want=Math.atan2(to.x-h.x,to.z-h.z);view+=Math.atan2(Math.sin(want-view),Math.cos(want-view))*(k?7*dt:1);g.step(dt,{...idle,y:1,sprint,view});g.events.length=0;
+    }
+    assert.ok(k<60*9&&h.y>5,`from ${x},${z} looking ${look} m he is at ${h.x.toFixed(1)},${h.y.toFixed(1)},${h.z.toFixed(1)}`);
   }
 });
 test("no stretch of road is ever 45 metres from something to do",()=>{
