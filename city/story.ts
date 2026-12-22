@@ -48,7 +48,7 @@ export function limit(line:number[][],s:number,v:number,ring=false){
   return top;
 }
 export class Story {
-  game:Game;pack:Hunt;fete:Party;index=0;step=0;time=0;flag=0;count=0;mark=0;far=0;draft=0;flap=0;jabs=0;tries=0;lost=0;fans:Actor[]=[];walk=0;done=false;started=false;pick="";path:number[][]=[];hold=0;away=0;sent=0;serial=0;best=1e9;slow=0;trod:number[][]=[];drawn=0;brought=0;perch=0;over=false;loops=0;circling=0;held=false;lines:[number,string,string][]=[];crew:Actor[]=[];chasers:Vehicle[]=[];boards=new Set<number>();open=false;party=0;lit=false;
+  game:Game;pack:Hunt;fete:Party;index=0;step=0;time=0;flag=0;count=0;mark=0;far=0;draft=0;flap=0;jabs=0;tries=0;lost=0;fans:Actor[]=[];walk=0;done=false;started=false;pick="";path:number[][]=[];hold=0;away=0;sent=0;serial=0;best=1e9;slow=0;trod:number[][]=[];drawn=0;brought=0;perch=0;over=false;high=false;loops=0;circling=0;held=false;lines:[number,string,string][]=[];crew:Actor[]=[];chasers:Vehicle[]=[];boards=new Set<number>();open=false;party=0;lit=false;
   constructor(game:Game,index=0){
     this.game=game;this.pack=new Hunt(game);this.fete=new Party(game);game.flow.trail=()=>this.way();this.index=clamp(index,0,missions.length);const {spots}=game.plan;
     const cast=(id:string,x:number,z:number,yaw:number,y?:number)=>{const [name,kind]=lead[id],a=game.person(id,name,kind,x,z,yaw,0,y);a.fixed=true;a.state="still";a.floor=undefined;game.actors.push(a);return a};
@@ -68,7 +68,7 @@ export class Story {
   go(id:string){return this.game.vehicle(id)!}
   // Who has the parcel in his hands.
   get parcel():"hero"|"skeet"|""{return this.index||!this.started?"":this.step===1||!this.step&&this.flag?"skeet":"hero"}
-  begin(){this.over=false;this.loops=this.circling=this.perch=0;this.game.rise=0;this.game.eject=false;this.flag=this.count=this.mark=0;this.time=0;this.lines=[];this.started=true;this.mission?.steps[this.step]?.begin?.(this,this.game)}
+  begin(){this.over=this.high=false;this.loops=this.circling=this.perch=0;this.game.rise=0;this.game.eject=false;this.flag=this.count=this.mark=0;this.time=0;this.lines=[];this.started=true;this.mission?.steps[this.step]?.begin?.(this,this.game)}
   update(dt:number){
     if(this.party)this.party+=dt;
     if(this.done){
@@ -318,6 +318,9 @@ export const missions:Mission[]=[
       const p=g.plan.spots.roof;for(const [x,z] of [[-5,-4],[-4,5],[6,1]])s.goon(p.x+x,p.z+z,p.y);
     },tick:(s,g,dt)=>{
       const p=g.plan.spots.roof,h=g.hero,flying=h.ride==="wings",d=d0(h,p),v=Math.hypot(h.vx,h.vz),to=flying&&(h.vx*(p.x-h.x)+h.vz*(p.z-h.z))/(v*d||1)>.6;
+      // Down off the roof, or out of the plane? Straight back in it, high over the sea and facing the tower.
+      if(h.state==="ride")s.high=false;else if(h.y>p.y-4&&d<150)s.high=true;
+      if(h.state!=="ride"&&h.y<p.y-7&&(s.high||g.lost==="wings")){const c=s.go("wings");g.haul=undefined;g.put(c,p.x+140,p.z,-Math.PI/2,p.y+18);g.enter(c);Object.assign(c,{vx:-46,vz:0,vy:0,ground:false});Object.assign(h,{x:c.x,y:c.y,z:c.z,yaw:c.yaw,ground:false});s.over=false;s.loops=1;g.emit("rescue",c);g.speak(g.zip,g.crowd.word(["Nobody saw that.","Take two!","I meant to do that."]),2);return false}
       g.rise=p.y+26;s.fetch("wings",p,dt);const now=flying&&h.y>p.y+9&&d<120&&to;g.eject=now||g.eject&&flying&&h.y>p.y&&d<150;
       if(now&&g.time>s.mark){s.mark=g.time+9;g.speak(g.zip,g.crowd.word(["That's my roof! Jump!","Roof! Now! Jump!","It's only forty floors. Jump!"]),2.4)}
       // Went past it once already? Then he goes by himself.

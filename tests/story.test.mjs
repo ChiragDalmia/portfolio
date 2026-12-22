@@ -168,6 +168,13 @@ test("the last bend of the race never throws a flat-out driver into the beach hu
     assert.ok(t<14,`${name} at ${v0}: never came round`);
   }
 });
+test("fall off Crown Tower and you stand on it again within seven seconds",()=>{
+  const p=city.spots.roof,turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  for(const side of [0,.8,2.4,4]){const g=new Game(city),s=new Story(g,4),h=g.hero;s.resume();s.begin();s.step=1;s.begin();if(h.ride)g.leave(true);Object.assign(h,{x:p.x,z:p.z,y:p.y,state:"foot",vx:0,vy:0,vz:0});g.actors=g.actors.filter(a=>!s.crew.includes(a));s.crew=s.crew.slice(0,1);
+    let t=0;const go=cmd=>{g.step(dt,cmd);s.update(dt);g.events.length=0;t+=dt};while(t<8&&h.y>p.y-6&&!h.ride)go({...idle,view:side,y:1,sprint:true});assert.ok(t<8,"never fell");t=0;let facing=0;
+    while(t<7&&!(h.ground&&!h.ride&&h.y>p.y-.5)){const to=s.goal,off=turn(Math.atan2(to.x-h.x,to.z-h.z)-h.yaw);if(h.ride&&!facing)facing=Math.cos(off);go(h.ride?{...idle,y:1,x:Math.max(-1,Math.min(1,-off*2))}:{...idle,view:Math.atan2(to.x-h.x,to.z-h.z),y:1})}
+    assert.ok(t<7,`side ${side}: ${h.state} at ${h.x.toFixed()},${h.y.toFixed()},${h.z.toFixed()}`);assert.ok(facing>.9,"faces away from the tower")}
+});
 test("nobody takes Duke's car during the race",()=>{
   const {h,duke,go}=racing();for(const side of [-1,1]){Object.assign(h,{x:duke.x+side*2.2,z:duke.z,y:1.2,yaw:-side*Math.PI/2,state:"foot"});go(1.5,()=>({y:1,view:-side*Math.PI/2}));assert.notEqual(h.ride,"duke")}
 });
