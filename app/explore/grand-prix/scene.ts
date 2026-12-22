@@ -31,8 +31,8 @@ export function createView(canvas: HTMLCanvasElement, track: Circuit, solo: bool
   const scene = new Scene();
   const camera = new PerspectiveCamera(61,1,.25,1500);
   const light = { ...lightRig(), ...mirrorRig() }, plane = { value: 0 };
-  const sky = heavens(light,fine,true), u = sky.uniforms;
-  const day = daylight(light,mood.hour,{ cover: mood.cover, fog: 0, rain: 0, snow: 0 });
+  const sky = heavens(light,fine), u = sky.uniforms;
+  const day = daylight(light,mood.hour,{ cover: mood.cover });
   u.trueSun.value.copy(day.real);
   u.cover.value = mood.cover;
   u.night.value = day.nightly;

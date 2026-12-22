@@ -4,7 +4,7 @@ import { LAMPS } from "./daylight";
 export const common=`
 uniform float sun;uniform vec3 sunDir;uniform vec3 key;uniform vec3 skyTop;uniform vec3 skyLow;
 uniform vec3 mist;uniform vec3 glow;uniform vec3 zenith;uniform float haze;
-uniform float wet;uniform float snow;uniform float time;uniform sampler2D grain;
+uniform float wet;uniform float time;uniform sampler2D grain;
 uniform sampler2DShadow nearMap;uniform sampler2DShadow farMap;uniform mat4 nearMat;uniform mat4 farMat;uniform vec4 casting;
 uniform float direct;
 ${finish}
@@ -51,21 +51,12 @@ attribute vec4 paint;
 varying vec3 pigment;
 varying vec3 spot;
 varying float mark;
-#ifdef DISTRICT
-  uniform vec2 corner;
-  varying vec2 streetUV;
-#endif
 #ifdef BONES
   attribute float joint;
   attribute float dye;
   uniform float ratio;
-  #ifdef CROWD
-    uniform highp sampler2D troupe;
-    vec4 cell(int i){return texelFetch(troupe,ivec2(i,gl_InstanceID),0);}
-  #else
-    uniform mat4 bones[32];
-    uniform vec3 dyes[6];
-  #endif
+  uniform highp sampler2D troupe;
+  vec4 cell(int i){return texelFetch(troupe,ivec2(i,gl_InstanceID),0);}
 #endif
 #ifdef SWAY
   #ifndef RAMP
@@ -79,19 +70,11 @@ void main(){
   mark=paint.a*255.;
   vec4 local=vec4(position,1.);
   #ifdef BONES
-    #ifdef CROWD
-      int b=int(joint+.1)*3;
-      vec4 at=vec4(position*ratio,1.);
-      local=vec4(dot(cell(b),at),dot(cell(b+1),at),dot(cell(b+2),at),1.);
-    #else
-      local=bones[int(joint+0.1)]*vec4(position*ratio,1.);
-    #endif
+    int b=int(joint+.1)*3;
+    vec4 at=vec4(position*ratio,1.);
+    local=vec4(dot(cell(b),at),dot(cell(b+1),at),dot(cell(b+2),at),1.);
     if(dye>.1){
-      #ifdef CROWD
-        vec3 replacement=cell(96+int(dye+.1)).rgb;
-      #else
-        vec3 replacement=dyes[int(dye+.1)];
-      #endif
+      vec3 replacement=cell(96+int(dye+.1)).rgb;
       float k=max(ink.r,max(ink.g,ink.b));
       ink=replacement*(.64+.47*k);
     }
@@ -118,9 +101,6 @@ void main(){
   #endif
   vec4 world=modelMatrix*local;
   spot=world.xyz;
-  #ifdef DISTRICT
-    streetUV=(world.xz-corner)/128.;
-  #endif
   // Paint is stored as display colour. Light works on linear values.
   pigment=pow(ink,vec3(2.2));
   #ifdef USE_INSTANCING_COLOR
@@ -142,11 +122,6 @@ ${common}
 uniform vec4 lamps[${LAMPS}];uniform vec3 lamp;uniform vec4 beam;uniform vec3 beamDir;
 #ifdef RIG
   uniform float gloss;
-#endif
-#ifdef DISTRICT
-  uniform sampler2D groundShade;
-  uniform sampler2D mirror;uniform mat4 mirrorMat;uniform float mirrorOn;
-  varying vec2 streetUV;
 #endif
 #if defined(SWAY)||defined(PROP)
   varying vec3 puff;
@@ -274,38 +249,8 @@ void main(){
     #endif
   #endif
   vec3 base=pigment;
-  float night=1.-sun,contact=1.,spec=0.;
+  float night=1.-sun;
   vec3 extra=vec3(0.);
-  bool street=false;
-  #ifdef DISTRICT
-    street=mark>.5&&mark<2.5;
-    if(street){
-      vec2 mask=texture2D(groundShade,streetUV).rg;
-      contact=1.-mask.r*.72;
-      vec4 g=texture2D(grain,spot.xz*.021),f=texture2D(grain,spot.zx*.173);
-      float lawn=smoothstep(.0,.05,base.g-max(base.r,base.b)*1.04);
-      float speckle=(f.g-.5)*(1.-smoothstep(18.,70.,dist));
-      vec3 meadow=mix(base*vec3(.6,.74,.52),base*vec3(1.17,1.1,.8),smoothstep(.3,.72,g.r+speckle*.35));
-      base=mix(base*(1.+(g.g-.5)*.22+speckle*.16),meadow*(1.+speckle*.42),lawn);
-      extra+=base*lamp*mask.g*.92;
-      if(mark>1.5){
-        vec2 tile=spot.xz*.5;
-        vec2 cell=floor(tile);
-        base*=.95+.1*fract(sin(dot(cell,vec2(12.98,78.23)))*4375.5);
-        vec2 seam=abs(fract(tile-.5)-.5),width=max(fwidth(tile)*.9,vec2(.012));
-        vec2 edge=1.-smoothstep(vec2(0.),width,seam);
-        base*=1.-.24*max(edge.x,edge.y)*(1.-smoothstep(16.,64.,dist));
-      }
-      if(snow>.01)base=mix(base,vec3(.74,.83,.94),smoothstep(.18,.62,g.r*.6+f.r*.4+snow*.55-.2)*snow);
-      if(wet>.01){
-        float pool=smoothstep(.47,.6,g.b*.55+g.r*.45)*(1.-lawn*.86);
-        base*=mix(1.,.55-.1*pool,wet);
-        spec=wet*mix(.3,1.,pool)*(1.-lawn*.8);
-      }
-    }else if(face.y>.7&&snow>.01)base=mix(base,vec3(.76,.85,.95),snow*.85);
-  #else
-    if(n.y>.45&&snow>.01)base=mix(base,vec3(.76,.85,.95),snow*.62*smoothstep(.45,.8,n.y));
-  #endif
   #ifdef EARTH
     // Skins: 0 wild ground, 1 tar, 2 paving, 3 wave mosaic, 4 checks, 5 concrete, 6 line paint, 7 rock, 8 water.
     float shine=0.;
@@ -373,7 +318,7 @@ void main(){
   #endif
   float cover=form>.003?shadowAt(spot,face):0.;
   float lit=form*cover;
-  vec3 ambient=mix(skyLow,skyTop,n.y*.5+.5)*contact;
+  vec3 ambient=mix(skyLow,skyTop,n.y*.5+.5);
   #ifdef SWAY
     #ifndef GRASS
       ambient*=.74+.36*clamp(puff.y+.35,0.,1.);
@@ -389,7 +334,7 @@ void main(){
   #ifndef RIG
     glass=(1.-step(50.,mark))*step(9.5,mark);
     float lamplit=step(49.5,mark);
-    if(mark>9.5&&!street){
+    if(mark>9.5){
       float a=mark/255.;
       if(mark>35.5&&mark<39.5){
         vec3 r=reflect(v,n);r.y=abs(r.y)*.9+.04;
@@ -419,7 +364,7 @@ void main(){
     if(gloss>.001){
       vec3 r=reflect(v,n);
       float fres=pow(1.-clamp(-dot(v,n),0.,1.),3.);
-      c+=skyColor(normalize(vec3(r.x,abs(r.y),r.z)))*gloss*(.06+.5*fres)*(.3+.7*contact);
+      c+=skyColor(normalize(vec3(r.x,abs(r.y),r.z)))*gloss*(.06+.5*fres);
       c+=key*pow(max(dot(r,sunDir),0.),42.)*cover*gloss*1.8;
     }
     extra+=(mark/255.)*pigment*night*2.2;
@@ -427,7 +372,7 @@ void main(){
     float rim=pow(1.-clamp(-dot(v,n),0.,1.),3.2);
     c+=(key*(.35+.65*cover)*smoothstep(-.5,.6,dot(v,sunDir)+.35)*.42+skyTop*.16)*rim*(base*.6+.25);
   #endif
-  if(lamp.r>.01&&!street)for(int i=0;i<${LAMPS};i++){
+  if(lamp.r>.01)for(int i=0;i<${LAMPS};i++){
     vec4 l=lamps[i];if(l.w<=0.)break;
     vec3 d=l.xyz-spot;float q=dot(d,d);
     if(q<196.){
@@ -444,20 +389,6 @@ void main(){
   }
   #ifdef USE_INSTANCING_COLOR
     extra+=max(vec3(0.),pigment-1.)*1.6;
-  #endif
-  #ifdef DISTRICT
-    if(spec>.01){
-      vec3 r=reflect(v,vec3(0.,1.,0.));
-      vec3 image=skyColor(r);
-      vec2 ripple=(texture2D(grain,spot.xz*.31+time*.13).rg-.5)*.035*wet;
-      if(mirrorOn>.5){
-        vec4 m=mirrorMat*vec4(spot,1.);
-        vec2 uv=m.xy/m.w+ripple;
-        image=(texture2D(mirror,uv).rgb*2.+texture2D(mirror,uv+vec2(0.,.016)).rgb+texture2D(mirror,uv-vec2(0.,.016)).rgb)*.25;
-      }
-      float fres=.1+.72*pow(1.-max(0.,-v.y),3.);
-      c=mix(c,image,spec*fres);
-    }
   #endif
   gl_FragColor=emit(fogged(c+extra,spot),1.);
 }

@@ -38,7 +38,7 @@ export const lightRig=()=>({
   skyTop:{value:new T.Vector3(.42,.47,.56)},skyLow:{value:new T.Vector3(.3,.27,.25)},
   mist:{value:new T.Color(.6,.7,.8)},glow:{value:new T.Color(1,.7,.4)},haze:{value:1},
   zenith:{value:new T.Color(.1,.3,.7)},
-  wet:{value:0},snow:{value:0},time:{value:0},wind:{value:.4},
+  wet:{value:0},time:{value:0},wind:{value:.4},
   grain:{value:noise() as T.Texture},
   nearMap:{value:null as T.Texture|null},farMap:{value:null as T.Texture|null},
   nearMat:{value:new T.Matrix4()},farMat:{value:new T.Matrix4()},casting:{value:new T.Vector4(0,0,0,0)},
@@ -61,7 +61,7 @@ export function sunAt(hour:number,out=new T.Vector3(),sea=false){
 }
 const real=new T.Vector3(),moon=new T.Vector3(-.42,.68,.6).normalize();
 // Sets every light in the scene from the clock and the weather.
-export function daylight(u:Light,hour:number,weather:{cover:number;fog:number;rain:number;snow:number;sea?:boolean}){
+export function daylight(u:Light,hour:number,weather:{cover:number;sea?:boolean}){
   sunAt(hour,real,weather.sea);
   const h=real.y,up=smooth((h+.06)/.2),low=1-smooth((h-.1)/.52),golden=smooth((h+.16)/.2)*low;
   const c=weather.cover,clear=1-c;
@@ -83,10 +83,10 @@ export function daylight(u:Light,hour:number,weather:{cover:number;fog:number;ra
   u.exposure.value=mix(1.32,1.02+.03*golden,u.sun.value);
   u.shadeTint.value.set(mix(.93,mix(.975,.985,golden),up),mix(.97,.985,up),mix(1.1,1.045,up));
   u.lightTint.value.set(1.012+.022*golden,1-.004*golden,.985-.035*golden);
-  return {up,golden,nightly,height:h,real};
+  return {up,golden,nightly,real};
 }
 
-const size=new T.Vector3(),look=new T.Matrix4(),q=new T.Quaternion(),centre=new T.Vector3(),back=new T.Vector3(),upward=new T.Vector3(0,1,0),origin=new T.Vector3();
+const look=new T.Matrix4(),q=new T.Quaternion(),centre=new T.Vector3(),back=new T.Vector3(),upward=new T.Vector3(0,1,0),origin=new T.Vector3();
 const bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
 type Cascade={target:T.WebGLRenderTarget;camera:T.OrthographicCamera;key:string};
 export type Caster=T.Mesh&{shade?:T.Material};
@@ -119,10 +119,9 @@ export class Shadows {
     cam.position.copy(centre).addScaledVector(this.dir,depth*.72);cam.quaternion.copy(q);
     cam.left=cam.bottom=-half;cam.right=cam.top=half;cam.near=0;cam.far=depth;
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
-    matrix.multiplyMatrices(bias,size.length()?look.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse):look);
+    matrix.multiplyMatrices(bias,look.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
   }
   draw(scene:T.Scene,focus:T.Vector3,ahead:T.Vector3,still:Iterable<Caster>,moving:Iterable<Caster>,version:number,near:boolean,high:number){
-    size.set(1,1,1);
     const {light,renderer}=this,on=light.key.value.length()>.02;
     light.casting.value.set(0,0,1/this.near.target.width,1/this.far.target.width);
     if(!on)return;

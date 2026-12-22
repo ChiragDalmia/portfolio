@@ -57,7 +57,7 @@ export class Scene {
     this.small=o.small;this.calm=o.calm;this.level=o.level;this.weak=emulated(context);
     this.renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false});this.renderer.info.autoReset=false;this.renderer.capabilities.getMaxAnisotropy();this.renderer.debug.checkShaderErrors=process.env.NODE_ENV!=="production"||location.search.includes("qa");
     const {light,scene}=this;light.haze.value=.34;light.wind.value=.42;
-    this.sky=heavens(light,o.fine,true,coastMap());scene.add(this.sky.dome,this.sky.water);
+    this.sky=heavens(light,o.fine,coastMap());scene.add(this.sky.dome,this.sky.water);
     this.cinema=new Cinema(this.renderer,o.small,light);this.shadows=new Shadows(this.renderer,light,o.small);light.direct.value=this.cinema.capable&&o.level<4?0:1;
     this.scenery=new Scenery(scene,light,game.plan,o.small,o.fine);this.players=new Players(scene,light,models,game,o.small,o.fine);
     this.guide=new Guide(scene,light);this.air=new Particles(scene,light,o.small?260:620);this.skids=new Skids(scene,light.time);this.foam=new Skids(scene,light.time,light);this.talk=new Talk(9);
@@ -200,7 +200,7 @@ export class Scene {
     // Time of day follows the story, then drifts on its own once it is over.
     if(this.dawn>0){const k=Math.min(1,dt/this.dawn);this.hour+=(30.45-this.hour)*k;this.dawn-=dt}
     const want=this.dawn>0?this.hour:story.done?this.hour+dt/70:story.mission?.hour??17.6;if(story.done)this.hour=want>53.9?want-24:want;else this.hour+=clamp(want-this.hour,-1,1)*Math.min(1,dt*.09)+Math.sign(want-this.hour)*Math.min(Math.abs(want-this.hour),dt*.012);
-    const hour=this.hour%24,day=daylight(light,hour,{cover:.03,fog:0,rain:0,snow:0,sea:true}),u=this.sky.uniforms;
+    const hour=this.hour%24,day=daylight(light,hour,{cover:.03,sea:true}),u=this.sky.uniforms;
     light.mist.value.lerp(warm,.55*day.golden*light.sun.value);light.zenith.value.lerp(teal,.6*light.sun.value);
     u.trueSun.value.copy(day.real);u.cover.value=.17;u.night.value=day.nightly;
     lens.star=!!story.fete.stand;lens.update(game,dt,eye.aspect,this.calm);
