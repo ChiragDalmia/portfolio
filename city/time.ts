@@ -42,6 +42,9 @@ export class Quality {
   late=0;
   drag=0;
   spare=0;
+  // Each step up that does not hold doubles the wait before the next.
+  wait=1;
+  risen=1e9;
   constructor(target:30|60,roof=target){this.fps=target;this.roof=roof}
   limit(target:30|60,roof=target){
     // Keep a rate that a phone has already proved it can hold.
@@ -67,14 +70,16 @@ export class Quality {
     }
     if(this.elapsed<2000)return false;
     const down=this.samples/this.count>.1;
-    this.slow=down||this.cheap/this.count<.97?0:this.slow+this.elapsed;
+    const calm=this.cheap/this.count>.85&&this.samples/this.count<.05;
+    this.slow=down?0:calm?this.slow+this.elapsed:this.slow;this.risen+=this.elapsed;
+    if(down&&this.risen<12000){this.wait=Math.min(32,this.wait*2);this.risen=1e9}
     const roomy=this.spare/this.count>.97;
     this.rest();
     const old=this.level;
     if(down&&this.fps===60&&this.roof===60&&this.tried){this.fps=this.roof=30;this.slow=0}
     else if(down)this.level=Math.min(5,this.level+1);
-    else if(this.slow>=(this.level?15000:8000)){
-      if(this.level){this.level--;this.slow=0}
+    else if(this.slow>=(this.level?15000*this.wait:8000)){
+      if(this.level){this.level--;this.slow=this.risen=0}
       else if(this.fps<this.roof&&roomy){this.fps=this.roof;this.tried=true;this.slow=0}
     }
     return old!==this.level;
