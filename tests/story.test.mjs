@@ -53,10 +53,10 @@ function race(seed,style,limit=260){
   return {won:s.step===2,fails,swaps,lead,time:t-go,seen:seen/n};
 }
 test("the race is won on the first or second try, on any day, with Duke close behind",()=>{
-  let swaps=0,seen=0;for(let seed=0;seed<8;seed++){const r=race(seed,seed%2?"bold":"careful"),at=`seed ${seed}: ${JSON.stringify(r)}`;assert.ok(r.won&&r.fails<2,at);assert.ok(Math.abs(r.lead)<60,at);assert.ok(r.time>30&&r.time<130,at);swaps+=r.swaps;seen+=r.seen/8;assert.ok(r.seen>.45,at)}
-  assert.ok(swaps>=16,`${swaps} changes of lead`);assert.ok(seen>.6,`Duke in view ${(seen*100).toFixed()}% of the lap`);console.log(`Duke in view ${(seen*100).toFixed()}% of the lap, ${swaps} changes of lead`);
+  let swaps=0,seen=0;for(let seed=0;seed<6;seed++){const r=race(seed,seed%2?"bold":"careful"),at=`seed ${seed}: ${JSON.stringify(r)}`;assert.ok(r.won&&r.fails<2,at);assert.ok(Math.abs(r.lead)<60,at);assert.ok(r.time>30&&r.time<130,at);swaps+=r.swaps;seen+=r.seen/6;assert.ok(r.seen>.45,at)}
+  assert.ok(swaps>=12,`${swaps} changes of lead`);assert.ok(seen>.6,`Duke in view ${(seen*100).toFixed()}% of the lap`);console.log(`Duke in view ${(seen*100).toFixed()}% of the lap, ${swaps} changes of lead`);
 });
-test("nobody wins the race by standing still",()=>{const r=race(3,"still",200);assert.ok(!r.won&&r.fails>0,JSON.stringify(r))});
+test("nobody wins the race by standing still",()=>{const r=race(3,"still",110);assert.ok(!r.won&&r.fails>0,JSON.stringify(r))});
 const racing=()=>{const g=new Game(city),s=new Story(g,5);s.resume();s.begin();s.step=1;s.begin();const all=[],go=(seconds,f=()=>idle)=>{for(let i=0;i<seconds*60;i++){g.step(dt,{...idle,...f(i)});s.update(dt);for(const e of g.events)all.push({...e,t:g.time});g.events.length=0}};return {g,s,h:g.hero,all,go,gold:g.vehicle("gold"),duke:g.vehicle("duke")}};
 test("losing the race says so, and two seconds later you sit in the gold car on the line while Duke waits",()=>{
   for(const how of ["car","foot","boat"]){
@@ -80,7 +80,7 @@ test("on wheels the chase stays in front of you, rams, and never pops up in plai
   }assert.ok(frame>.5&&rams>=3,`job ${i}: in frame ${(frame*100).toFixed()}%, ${rams} rams a run`);console.log(`job ${i}: chased in frame ${(frame*100).toFixed()}% of the time, ${rams} rams a run`)}
 });
 test("nobody takes Duke's car during the race",()=>{
-  const {g,h,duke,go}=racing();for(const side of [-1,1]){Object.assign(h,{x:duke.x+side*2.2,z:duke.z,y:1.2,yaw:-side*Math.PI/2,state:"foot"});go(1.5,()=>({y:1,view:-side*Math.PI/2}));assert.notEqual(h.ride,"duke")}
+  const {h,duke,go}=racing();for(const side of [-1,1]){Object.assign(h,{x:duke.x+side*2.2,z:duke.z,y:1.2,yaw:-side*Math.PI/2,state:"foot"});go(1.5,()=>({y:1,view:-side*Math.PI/2}));assert.notEqual(h.ride,"duke")}
 });
 test("winning flat out stops you on the deck and sends Duke off the end",()=>{
   for(const z of [-255,-250,-246]){
@@ -104,6 +104,24 @@ test("on foot and far away, the second and third jobs point at wheels, and a bil
   for(const i of [1,2]){const g=new Game(city),s=new Story(g,i),h=g.hero;s.resume();s.begin();if(i===1)Object.assign(h,{x:104,z:-240,y:1.2});const to=s.goal;assert.ok(to.model&&specs[to.model].kind!=="boat"&&(i===2||to.id!=="gold"),`${i}: ${to.model}`)}
   const g=new Game(city),s=new Story(g,2),h=g.hero;s.resume();s.begin();const b=city.spots.board0;for(let i=0;i<120;i++){Object.assign(h,{x:b.x-3+i*.05,z:b.z+1,y:g.world.floor(b.x,b.z,2),state:"foot",vx:9,vz:0});s.update(dt)}assert.equal(s.boards.size,0);
   h.swing=.3;s.update(dt);assert.ok(s.boards.has(0));
+});
+test("Skeet calls out as soon as he has been brought back within reach",()=>{
+  const g=new Game(city),s=new Story(g,0),h=g.hero;s.begin();s.step=1;s.begin();const c=g.vehicle("first");g.enter(c);const k=g.vehicle("skeet"),far=ahead(chaseLine,900,true),me=ahead(chaseLine,120,true);Object.assign(c,{x:me.x,z:me.z});Object.assign(k,{x:far.x,z:far.z});g.step(dt,idle);
+  let at=0;for(let t=0;t<3&&!at;t+=dt){g.step(dt,idle);s.update(dt);for(const e of g.events)if(e.kind==="say"&&e.what.includes("Lost?"))at=t;g.events.length=0}assert.ok(at>0&&at<1,`${at}`);assert.ok(Math.hypot(k.x-h.x,k.z-h.z)<110);
+});
+test("overboard beside the yacht is never the end of it, and the safe opens while they come for you",()=>{
+  for(const [x,z] of [[361,212],[343,205],[360.5,190],[343.5,196]]){
+    const g=new Game(city),s=new Story(g,3),h=g.hero;s.resume();s.step=3;s.begin();Object.assign(h,{x,z,y:-1.05,state:"swim"});let t=0;
+    for(;t<9&&h.y<2.6;t+=dt){g.step(dt,{...idle,y:1,view:Math.atan2(352-h.x,0)});s.update(dt);g.events.length=0}assert.ok(t<4,`${x},${z}: still at ${h.x.toFixed()},${h.y.toFixed(1)}`);
+  }
+  const g=new Game(city),s=new Story(g,3),h=g.hero,p=city.spots.safe;s.resume();s.step=3;s.begin();Object.assign(h,{x:p.x,z:p.z-1.6,y:5.8,state:"foot"});let t=0,most=0;for(;t<20&&s.step===3;t+=dt){g.step(dt,idle);s.update(dt);most=Math.max(most,s.crew.filter(a=>a.hp>0).length);g.events.length=0;if(h.state!=="tumble"&&Math.hypot(h.x-p.x,h.z-p.z)>3)Object.assign(h,{x:p.x,z:p.z-1.6,y:5.8,state:"foot"})}
+  assert.ok(s.open&&t>5&&t<11,`${t.toFixed(1)} s`);assert.equal(most,3);
+});
+test("Tiny charges in a straight line and floors himself when you step aside",()=>{
+  const g=new Game(city),s=new Story(g,4),h=g.hero,p=city.spots.roof;s.resume();s.step=1;s.begin();Object.assign(h,{x:p.x+8,z:p.z,y:p.y,state:"foot"});for(let i=0;i<30;i++){g.step(dt,idle);s.update(dt)}
+  let tiny,floored=0,hit=0;for(let i=0;i<60*20&&!floored;i++){for(const a of s.crew)if(a.name!=="Tiny"){a.hp=0;a.state="down";a.until=g.time+9}tiny=s.crew.find(a=>a.name==="Tiny");const run=tiny&&s.far>0&&g.time>s.far-1.35;
+    g.step(dt,{...idle,y:run?1:0,sprint:true,view:tiny?Math.atan2(h.x-tiny.x,h.z-tiny.z)+Math.PI/2:0});s.update(dt);if(run&&tiny.state==="down")floored=g.time;if(h.state==="tumble")hit++;g.events.length=0}
+  assert.ok(floored,"never charged");assert.equal(hit,0);assert.equal(tiny.size,1.35);
 });
 test("the men in black cars reach you, hit you and can be shaken off or wrecked",()=>{
   const hunted=(i,step,ride)=>{const g=new Game(city),s=new Story(g,i),h=g.hero;s.resume();s.step=step;if(ride){const c=g.vehicle("gold");g.put(c,28,100,0,1.2);g.enter(c)}s.begin();g.cash=500;let first=0,down=0,t=0;

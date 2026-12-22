@@ -66,7 +66,7 @@ export class Crowd {
         // Two at a time. The rest circle, talk and wait for a turn.
         const turn=front<2&&d<30;if(turn)front++;face=d<8;
         if(d>(turn?1.35:3.6)){tx=dx;tz=dz;pace=turn?5.9:4.6}else if(!turn){const k=i%2?1:-1;tx=-dz*k;tz=dx*k;pace=1.5}
-        if(turn&&d<1.75&&level&&foot&&h.safe<=0&&a.swing<=0&&g.time>a.wait){a.swing=1;a.wait=g.time+1.7+g.rng()*.9}
+        if(turn&&d<1.75&&level&&foot&&h.safe<=0&&a.swing<=0&&g.time>Math.max(a.wait,g.mercy-1.1)){a.swing=1;a.wait=g.time+1.7+g.rng()*.9}
         if(swung>.7&&a.swing<=.7&&d<2&&level)g.hurt(dx/(d||1)*7,dz/(d||1)*7,.6);
         if(g.time>a.until||d>28)a.state="stroll";else if(d<12)this.react(a,"fight",false);
       }else if(a.state==="flee"){

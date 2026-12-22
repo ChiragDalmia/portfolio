@@ -74,9 +74,25 @@ export class Story {
   }
   finish(){this.game.rise=0;this.game.eject=false;this.done=true;this.started=false;this.party=1;this.lit=true;const gold=this.game.vehicle("gold");if(gold)gold.price=0;this.game.won=true;if(this.fete.state!=="rush")this.fete.settle()}
   // Goons on foot and on wheels belong to one job and leave with it.
-  goon(x:number,z:number,y?:number){const g=this.game,a=g.person("goon"+this.serial++,"Goon","goon",x,z,0,2,y);a.floor=undefined;a.hp=2;g.actors.push(a);this.crew.push(a);return a}
+  goon(x:number,z:number,y?:number){
+    const g=this.game,down=this.crew.filter(o=>o.hp<=0).sort((p,q)=>d0(q,g.hero)-d0(p,g.hero));while(this.crew.length>4&&down.length){const o=down.shift()!;this.crew=this.crew.filter(c=>c!==o);g.actors=g.actors.filter(c=>c!==o)}
+    const a=g.person("goon"+this.serial++,"Goon","goon",x,z,0,2,y);a.floor=undefined;a.hp=2;g.actors.push(a);this.crew.push(a);return a;
+  }
   tail(x:number,z:number,yaw:number,model="sedan"){const g=this.game,old=g.cars.find(o=>o.id.startsWith("tail")&&!o.driver&&o.model===model&&!near(o,g.hero,120)),c=old?g.put(old,x,z,yaw):g.car("tail"+this.serial++,model,x,z,yaw,"#24304a");c.driver="goon";this.chasers.push(c);return c}
   hunt(pace:number,lurk=true){if(this.chasers.length||this.pack.wrecks.length)this.chasers=this.pack.step(this.chasers,pace,this.goal,lurk)}
+  // Head down, count to nothing, run. If you are not there any more he meets the floor.
+  brute(a:Actor,p:Point){
+    const g=this.game,h=g.hero,d=d0(a,h);
+    if(a.hp<=0){if(this.far>=0){this.far=-1;a.vy=11;g.speak(a,"Tell Mum I was brave!",2.4)}return}
+    if(a.state==="down"||this.far<0){this.far=0;return}
+    if(this.far){
+      if(g.time<this.far-1.3)return;a.pace=13;
+      if(d<1.5&&Math.abs(a.y-h.y)<1.1&&h.state==="foot"&&h.safe<=0){g.hurt(a.vx*.8,a.vz*.8,.8);this.far=0;this.mark=g.time+3.4;Object.assign(a,{state:"fight",until:g.time+90,wait:g.time+1.4})}
+      else if(g.time>this.far||d0(a,a.goal??a)<1.5){this.far=0;this.mark=g.time+4;g.fell(a,1.7);a.spin=0;g.emit("land",a,1);g.speak(a,"Floor. We meet again.",1.6)}
+    }else if(a.state==="fight"&&g.time>this.mark&&d>2.6&&d<30&&h.state==="foot"){
+      const k=(d+6)/d;this.far=g.time+1.85;a.state="follow";a.pace=.2;a.goal={x:clamp(a.x+(h.x-a.x)*k,p.x-15,p.x+15),z:clamp(a.z+(h.z-a.z)*k,p.z-15,p.z+15)};g.speak(a,"Hold still! I'm short-sighted!",1.5);
+    }
+  }
   // Two cars on the line below the tower, noses south.
   grid(seated=false){
     const g=this.game,c=g.vehicle("duke")??g.car("duke","comet",32,172,0,"#f7f3ea"),gold=this.go("gold");c.keep=true;g.put(c,31.5,183,0,1.2);c.driver="duke";
@@ -123,7 +139,10 @@ export class Story {
   }
   // Close enough to touch his yacht and you are over the rail.
   aboard(){
-    const g=this.game,h=g.hero,c=g.riding,y=g.plan.spots.deck;if(!c||specs[c.model].kind!=="boat")return;
+    const g=this.game,h=g.hero,c=g.riding,y=g.plan.spots.deck,off=h.x-y.x;
+    // Thrown overboard? One heave from the rubbing strake and you are back in it.
+    if(!c&&h.state==="foot"&&Math.abs(off)>5.4&&Math.abs(off)<8.2&&h.z>178&&h.z<222){if(h.ground&&h.y<1.6){h.vy=13;h.vx=0;h.ground=false;g.emit("jump",h)}else if(!h.ground&&h.y>2.9)h.vx=-Math.sign(off)*6}
+    if(!c||specs[c.model].kind!=="boat")return;
     const dx=Math.max(0,Math.abs(c.x-y.x)-6),dz=Math.max(0,166-c.z,c.z-224),reach=specs[c.model].r+2.6;if(Math.hypot(dx,dz)>reach||speed(c)>16&&!c.touch)return;
     c.vx*=.2;c.vz*=.2;g.leave(true);const stern=c.z<175;Object.assign(h,{state:"foot",stun:0,x:clamp(h.x,y.x-4,y.x+4),z:stern?clamp(c.z,167.5,172):clamp(c.z,181,196),y:stern?.8:2.8,yaw:0,vx:0,vz:3,vy:5});g.emit("jump",h);
   }
@@ -210,7 +229,16 @@ export const missions:Mission[]=[
       if(!s.flag&&s.crew.every(a=>a.hp<=0||a.y>4)){s.flag=1;const a=s.crew.find(o=>o.hp>0);if(a)g.speak(a,"Not the safe! Anything but!")}
       s.aboard();return s.crew.every(a=>a.hp<=0);
     }},
-    {goal:s=>s.game.plan.spots.safe,tick:(s,g)=>{const p=g.plan.spots.safe;s.aboard();if(near(g.hero,p,2.6)&&g.hero.y>4.6){s.open=true;g.emit("blast",{x:p.x,y:p.y+1,z:p.z},.4,"safe");return true}return false}},
+    // Six digits take a moment, and the rest of his men know exactly where you are. Punching it helps.
+    {goal:s=>s.game.plan.spots.safe,tick:(s,g,dt)=>{
+      const p=g.plan.spots.safe,h=g.hero,d=d0(h,p);s.aboard();
+      for(const a of s.crew){if(a.hp>0&&a.y<4.5&&g.time>a.wait+1){a.hp=0;g.fell(a,9);if(a.y<0)g.emit("splash",a,.7)}if(a.hp<=0&&a.state==="down")a.until=g.time+9}
+      if(d<2.6&&h.y>4.6&&!s.flag){s.flag=1;s.far=0;s.say("zip","His own birthday. Of course.")}
+      if(!s.flag||d>9||h.y<4)return false;
+      s.mark+=dt;if(d<2.6&&h.swing>.25&&g.time>s.far){s.far=g.time+.4;s.mark+=.6;g.emit("punch",{x:p.x,y:p.y+1.1,z:p.z},.8)}
+      if(s.count<2&&s.mark>(s.count?2.4:.5)){const k=s.count++?-1:1;for(const z of k>0?[-4]:[-7,-1]){const a=s.goon(p.x+k*6.4,p.z+z,p.y-.6);Object.assign(a,{vx:-k*7,vy:9,state:"fight",until:g.time+30,wait:g.time+1.2})}g.speak(s.crew[s.crew.length-1],k>0?"Step away from the birthday!":"He's got my locker code too!")}
+      if(s.mark<6.8)return false;s.open=true;g.emit("blast",{x:p.x,y:p.y+1,z:p.z},.4,"safe");return true;
+    }},
     // The alarm goes, more of them come by sea, and the quickest way out has wings.
     {goal:s=>s.game.hero.ride==="wings"?s.game.plan.spots.roof:s.go("wings"),begin:(s,g)=>{
       const y=g.plan.spots.deck;s.say("zip","Got the deed! Time to fly!",.2);for(const k of [-1,1]){const c=s.tail(y.x+k*26,y.z-105,0,"jetski");c.y=0;c.vz=30}
@@ -237,10 +265,13 @@ export const missions:Mission[]=[
       for(const a of s.crew){if(a.hp>0&&a.state==="stroll"&&up&&h.ground){a.state="fight";a.until=g.time+30}if(a.hp>0&&a.y<p.y-3){a.hp=0;g.fell(a,9)}if(a.hp<=0&&a.state==="down")a.until=g.time+9}
       // The lift is out. Two more took the stairs and come over the parapet furious.
       if(s.flag&&!s.count&&s.crew.every(a=>a.hp<=0)){
-        s.count=1;for(const k of [-1,1]){const x=p.x+(h.x>p.x?-19:19),z=p.z+k*5,a=s.goon(x,z,p.y-1.6);a.hp=3;a.vy=10;a.vx=(p.x-x)/19*8;a.state="fight";a.until=g.time+40;a.wait=g.time+1.6;if(k>0)g.speak(a,"Forty floors! On FOOT!")}
+        s.count=1;for(const k of [-1,0,1]){const x=p.x+(h.x>p.x?-19:19),z=p.z+k*5,a=s.goon(x,z,p.y-1.6);a.vy=10;a.vx=(p.x-x)/19*8;a.state="fight";a.until=g.time+40;a.wait=g.time+1.6;if(k>0)g.speak(a,"Forty floors! On FOOT!")}
         return false;
       }
-      return !!s.count&&up&&h.ground&&s.crew.every(a=>a.hp<=0)&&near(h,p,6);
+      // The one the others are scared of. Step aside and the floor does the work.
+      const tiny=s.crew.find(a=>a.name==="Tiny");if(tiny)s.brute(tiny,p);
+      else if(s.count&&up&&h.ground&&s.crew.every(a=>a.hp<=0)){const k=h.x>p.x?-1:1,a=s.goon(p.x+k*19,p.z,p.y-1.6);Object.assign(a,{id:"tiny",name:"Tiny",size:1.35,hp:6,vx:-k*8,vy:11,state:"fight",until:g.time+90,wait:g.time+1.6});s.far=0;s.mark=g.time+1.6;g.speak(a,"I'm Tiny. Nobody laugh.",2.4)}
+      return !!tiny&&tiny.hp<=0&&up;
     }},
     {goal:s=>s.game.plan.spots.roof,begin:(s,g)=>{s.lit=true;g.emit("blast",g.plan.spots.roof,1,"sign");g.emit("cheer",g.hero);s.await();s.say("zip","Rise and shine, Port 510!",.3)},tick:s=>s.time>2},
   ]},

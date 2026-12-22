@@ -45,7 +45,7 @@ export class Party {
   put(a:Actor,x:number,z:number,yaw:number,y=5.3){Object.assign(a,{x,y,z,yaw,vx:0,vy:0,vz:0,goal:undefined,home:{x,z}});if(!a.fixed)Object.assign(a,{walk:0,axis:undefined,stay:true,hp:2,sore:0})}
   // The first of them line the rails before you get there.
   wait(){
-    if(this.state)return;this.state="waiting";const g=this.game,west=-Math.PI/2,line:Point[]=[];for(let x=277;x>247;x-=2.6)for(const z of [-265.6,-234.6,-262.9])if(this.clear(x,z))line.push({x,z});
+    if(this.state)return;this.state="waiting";const west=-Math.PI/2,line:Point[]=[];for(let x=277;x>247;x-=2.6)for(const z of [-265.6,-234.6,-262.9])if(this.clear(x,z))line.push({x,z});
     ["moxie","nana","skeet","ferro"].forEach((id,i)=>{const p=line.splice(i%2,1)[0];if(p)this.put(this.who(id),p.x,p.z,west)});
     for(const a of this.pickup(Math.round(this.size*.45),100)){const p=line.shift();if(!p)break;this.put(a,p.x,p.z,west);a.state="cheer";a.until=1e9;this.guests.push(a)}
   }

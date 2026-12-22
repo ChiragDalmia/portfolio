@@ -3,13 +3,29 @@ import assert from "node:assert/strict";
 import { plan } from "../city/plan.ts";
 import { Game,idle } from "../city/game.ts";
 import { tempers } from "../city/cast.ts";
+import { Games } from "../city/games.ts";
 import { along,coast } from "../city/land.ts";
 import { specs,speed } from "../city/ride.ts";
 import { random } from "../city/spatial.ts";
+import { route } from "../city/trail.ts";
 
 const dt=1/60,city=plan([]),run=(g,seconds,input={})=>{for(let i=0;i<seconds*60;i++)g.step(dt,typeof input==="function"?input(g,i/60):{...idle,...input})};
 const toward=(g,p,extra={})=>({...idle,view:Math.atan2(p.x-g.hero.x,p.z-g.hero.z),y:1,...extra});
 
+test("keep driving and the beach patrol gives up",()=>{
+  const roads=city.tracks.filter(t=>t.way.traffic),took=[];
+  for(const model of ["first","v0"])for(let seed=0;seed<3;seed++){
+    const g=new Game(city),m=new Games(g,{}),h=g.hero,c=g.vehicle(model),r=g.world.road(28,[-60,60,200,-200][seed]);for(let i=0;i<seed*13;i++)g.rng();g.put(c,r.x,r.z,r.yaw,1.2);c.price=0;g.enter(c);for(let i=0;i<60;i++){g.step(dt,idle);m.update(dt);g.events.length=0}
+    m.heat=5;m.update(dt);assert.ok(m.cops.length,"nobody came");let t=0,path=[],to;
+    for(let k=0;t<60&&m.cops.length;t+=dt,k++){
+      if(k%30===0){if(!to||Math.hypot(to.x-h.x,to.z-h.z)<30){const q=roads[Math.floor(g.rng()*roads.length)];to=along(q,g.rng()*q.length)}path=route(city,h,to)}
+      const p=path.find(p=>Math.hypot(p.x-h.x,p.z-h.z)>11)??to,yaw=Math.atan2(p.x-h.x,p.z-h.z),off=Math.atan2(Math.sin(yaw-h.yaw),Math.cos(yaw-h.yaw));
+      g.step(dt,{...idle,view:h.yaw,x:-Math.max(-1,Math.min(1,off*2.6)),y:Math.abs(off)>1&&Math.hypot(h.vx,h.vz)>13?-.4:1});m.update(dt);g.events.length=0;
+    }
+    took.push(t);assert.ok(t<35,`${model} ${seed}: still chased after ${t.toFixed()} s`);
+  }
+  const mean=took.reduce((a,b)=>a+b,0)/took.length;assert.ok(mean<22,`${mean.toFixed(1)} s on average`);
+});
 test("every line can be read at a glance",()=>{
   for(const [kind,t] of Object.entries(tempers))for(const [mood,list] of Object.entries(t.lines)){assert.ok(list.length,`${kind} ${mood}`);for(const l of list)assert.ok(l.split(/\s+/).length<=6,`"${l}" is too long`)}
 });
