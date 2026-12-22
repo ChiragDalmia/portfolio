@@ -104,7 +104,10 @@ export class Scene {
       case "start":if(e.what==="siren"){this.sirens=this.time;if(this.chart.stamps.captions)this.talk.say("WEE-OO!","#5fb8ff",{x:e.x,y:e.y+2.4,z:e.z},this.time,1.4,{big:.9,hold:true})}else{sparks(16,.9);if(own)this.knock(.2,.6,120,.1)}break;
     }
   }
-  speak(a:Actor,game:Game){const own=["moxie","skeet","duke","nana","ferro"].includes(a.id);this.talk.say(a.say,own?"#fff3c4":"#ffffff",a,this.time,Math.max(1.5,a.said-game.time),{who:a,hold:own,big:own?1.08:.86})}
+  speak(a:Actor,game:Game){
+    const own=["moxie","skeet","duke","nana","ferro"].includes(a.id),h=game.hero,met=a.state!=="stroll"&&a.state!=="chat"&&Math.hypot(a.x-h.x,a.z-h.z)<9;
+    this.talk.say(a.say,own?"#fff3c4":"#ffffff",a,this.time,Math.max(1.5,a.said-game.time),{who:a,hold:own,big:own?1.08:met?.86:.66,rank:own?2:met?1:0});
+  }
   // Smoke, sand, foam, flame and wind that last as long as their cause.
   trails(game:Game,dt:number){
     const {air,calm}=this,r=()=>Math.random()-.5,often=(rate:number)=>Math.random()<rate*dt*(this.small?.55:1);

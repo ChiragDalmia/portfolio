@@ -38,43 +38,51 @@ export function signage(signs:Sign[],light:Light){
 }
 
 // Speech and comic knocks hang in the air above whoever made them.
-type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;t:T.CanvasTexture;born:number;until:number;w:number;who?:object;text:string;at:T.Vector3;big:number;drift:number;hold:boolean};
+type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;t:T.CanvasTexture;born:number;until:number;w:number;who?:object;text:string;at:T.Vector3;big:number;drift:number;hold:boolean;rank:number;dim:number};
 const right=new T.Vector3(),toward=new T.Vector3();
+// Rank 2 is the story, 1 is anything the player caused, 0 is small talk.
 export class Talk {
-  pool:Balloon[]=[];name=face();group=new T.Group();size=1;bold=false;
+  last=0;pool:Balloon[]=[];name=face();group=new T.Group();size=1;bold=false;
   constructor(scene:T.Scene,light:Light,count=9){
     for(let i=0;i<count;i++){
       const c=sheet(768,112),t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
       const mesh=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{map:{value:t},alpha:{value:1},wide:{value:1},direct:light.direct,exposure:light.exposure},
         vertexShader:"uniform float wide;varying vec2 uv0;void main(){uv0=vec2(.5+(uv.x-.5)*wide,uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
         fragmentShader:"uniform sampler2D map;uniform float alpha;uniform float direct;uniform float exposure;varying vec2 uv0;void main(){vec4 c=texture2D(map,uv0);if(c.a<.02)discard;vec3 k=c.rgb/max(c.a,.01);gl_FragColor=vec4(direct>.5?k:pow(k,vec3(2.2))*.86/exposure,c.a*alpha);}"}));
-      mesh.renderOrder=20;mesh.visible=false;mesh.frustumCulled=false;this.group.add(mesh);this.pool.push({mesh,c,t,born:0,until:0,w:1,text:"",at:new T.Vector3(),big:1,drift:0,hold:false});
+      mesh.renderOrder=20;mesh.visible=false;mesh.frustumCulled=false;this.group.add(mesh);this.pool.push({mesh,c,t,born:0,until:0,w:1,text:"",at:new T.Vector3(),big:1,drift:0,hold:false,rank:0,dim:1});
     }
     scene.add(this.group);
   }
-  say(text:string,tint:string,at:{x:number;y:number;z:number},now:number,seconds:number,o:{who?:object;big?:number;drift?:number;hold?:boolean}={}){
+  say(text:string,tint:string,at:{x:number;y:number;z:number},now:number,seconds:number,o:{who?:object;big?:number;drift?:number;hold?:boolean;rank?:number}={}){
+    const rank=o.rank??1;
+    // Two story lines at most: a new one hurries out the oldest.
+    if(rank>1){const cast=this.pool.filter(p=>p.rank>1&&p.until>now&&p.who!==o.who).sort((p,q)=>p.born-q.born);if(cast.length>1)cast[0].until=Math.min(cast[0].until,now+.25)}
     const b=(o.who&&this.pool.find(p=>p.who===o.who&&p.until>now))||this.pool.reduce((a,p)=>p.until<a.until?p:a),g=b.c.getContext("2d")!;
     let px=74;g.letterSpacing="3px";g.font=font(px,this.name);const full=g.measureText(text).width;if(full>720){px*=720/full;g.font=font(px,this.name)}
     g.clearRect(0,0,768,112);g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
     g.strokeStyle=this.bold?"#000":"#16203a";g.lineWidth=this.bold?30:17;g.strokeText(text,384,60);g.fillStyle=this.bold?"#fff":tint;g.fillText(text,384,60);
-    b.w=(Math.min(720,full)+40)/112;b.t.needsUpdate=true;Object.assign(b,{born:now,until:now+seconds,who:o.who,text,big:o.big??1,drift:o.drift??0,hold:!!o.hold});b.at.set(at.x,at.y,at.z);
+    b.w=(Math.min(720,full)+40)/112;b.t.needsUpdate=true;Object.assign(b,{born:now,until:now+seconds,who:o.who,text,big:o.big??1,drift:o.drift??0,hold:!!o.hold,rank,dim:rank?1:0});b.at.set(at.x,at.y,at.z);
   }
   update(now:number,eye:T.PerspectiveCamera){
-    right.setFromMatrixColumn(eye.matrixWorld,0);const tall=Math.tan(eye.fov*Math.PI/360),rows:number[][]=[];
-    for(const b of this.pool){
+    right.setFromMatrixColumn(eye.matrixWorld,0);const tall=Math.tan(eye.fov*Math.PI/360),rows:number[][]=[],ease=Math.min(1,Math.max(0,now-this.last)*9);this.last=now;
+    const loud=this.pool.some(b=>b.rank>1&&now<b.until);let chat:Balloon|undefined,near=24;
+    if(!loud)for(const b of this.pool)if(!b.rank&&now<b.until){const d=b.at.distanceTo(eye.position);if(d<near){near=d;chat=b}}
+    for(const b of this.pool.sort((p,q)=>q.rank-p.rank)){
       const m=b.mesh;m.visible=now<b.until;if(!m.visible){b.who=undefined;continue}
       const w=b.who as {x:number;y:number;z:number}|undefined;if(w)b.at.set(w.x,w.y+2.35,w.z);
       const age=now-b.born;toward.copy(b.at);toward.y+=b.drift*Math.sqrt(age);toward.project(eye);
+      b.dim+=((b.rank||b===chat?1:0)-b.dim)*ease;if(b.dim<.02){m.visible=false;continue}
       const ahead=toward.z<1,d=Math.max(1.5,b.at.distanceTo(eye.position));
       if(!b.hold&&(!ahead||d>60)){m.visible=false;continue}
       // Words from someone out of shot wait at the edge of the picture.
       let nx=toward.x,ny=toward.y;const h=(b.big*(d<9?.075:Math.max(.05,.075-.0006*(d-9)))*this.size*Math.max(1,1.35/Math.max(.55,eye.aspect)*.75))*2,half=b.w*h/eye.aspect/2;
       if(b.hold){if(!ahead){nx=-Math.sign(nx)*.9;ny=.25}ny=Math.max(-.55,Math.min(.8,ny))}
       const k=half>.94?.94/half:1;nx=Math.max(-.97+half*k,Math.min(.97-half*k,nx));
-      for(const r of rows)if(Math.abs(r[0]-nx)<r[2]+half*k&&Math.abs(r[1]-ny)<h*.62)ny=r[1]+h*.66;rows.push([nx,ny,half*k]);
+      for(const r of rows)if(Math.abs(r[0]-nx)<r[2]+half*k&&Math.abs(r[1]-ny)<(h+r[3])*.31)ny=r[1]+(h+r[3])*.33;
+      rows.push([nx,ny,half*k,h]);rows.sort((p,q)=>p[1]-q[1]);
       const z=2.2;m.position.set(nx*tall*eye.aspect*z,ny*tall*z,-z).applyMatrix4(eye.matrixWorld);m.quaternion.copy(eye.quaternion);
       const pop=age<.14?.6+age/.14*.52:age<.22?1.12-(age-.14)*1.5:1,s=h*tall*z*k/2*pop*2/2;
-      m.scale.set(s*b.w*1,s,1);m.material.uniforms.wide.value=b.w*112/768;m.material.uniforms.alpha.value=Math.min(1,(b.until-now)*5);
+      m.scale.set(s*b.w*1,s,1);m.material.uniforms.wide.value=b.w*112/768;m.material.uniforms.alpha.value=Math.min(1,(b.until-now)*5)*b.dim;
     }
   }
   clear(){for(const b of this.pool)b.until=0}
