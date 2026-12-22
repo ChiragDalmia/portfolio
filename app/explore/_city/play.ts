@@ -152,7 +152,7 @@ export class Play {
     for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="parcel"||e.kind==="win"||e.kind==="start")this.saved=0}
     g.events.length=0;this.hints(cmd);this.huts();
     // A pin comes out when you reach it, or when the story moves on.
-    const c=this.scene.chart,job=this.story.index+"."+this.story.step;if(c.pin&&(job!==this.job||Math.hypot(c.pin.x-g.hero.x,c.pin.z-g.hero.z)<(g.riding?13:5))){c.pin=undefined;this.sound?.cue("pin")}this.job=job;Object.assign(this.story,{pin:c.pin});
+    const c=this.scene.chart,job=this.story.index+"."+this.story.step;if(c.pin&&(job!==this.job||Math.hypot(c.pin.x-g.hero.x,c.pin.z-g.hero.z)<(g.riding?13:5))){c.pin=undefined;this.sound?.cue("pin")}this.job=job;this.story.pin=c.pin;
   };
   // Zip mutters the one control you have not found yet, and only when it matters.
   hints(cmd:Command){
