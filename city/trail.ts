@@ -89,7 +89,11 @@ export function route(plan:Plan,from:Spot,to:Spot):Point[]{
   if(!afoot||clear(w,from,path[0]))return path;
   const on=streets(plan),far=Math.max(Math.abs(to.x-from.x),Math.abs(to.z-from.z)),there=(x:number,z:number,y:number)=>Math.hypot(x-to.x,z-to.z)<2.6&&(to.y===undefined||Math.abs(to.y-y)<1.4),road=(x:number,z:number,y:number)=>Math.abs((on.get(square(x,z))??99)-y)<1;
   const wet=w.land(to.x,to.z)<-.4&&(to.y===undefined||to.y<1.2),find=(done:typeof there,fine:boolean)=>{for(const [pace,r,span] of fine?[[2,1.05,46],[1,.42,34],[.5,.42,60]]:[[2,1.05,46],[1,.42,34]]){const way=feel(w,from,done,pace,r,span,wet&&done===there?to:undefined);if(way)return {end:way[way.length-1],way:pull(w,from,way,r*.9)}}};
-  if(path.length===1){const near=far<92?find(there,far<30):undefined;if(near)return [...near.way,{x:to.x,z:to.z}];path=roads(plan,from,to,true);if(clear(w,from,path[0]))return path}
+  if(path.length===1){const near=far<92?find(there,far<30):undefined;if(near)return [...near.way,{x:to.x,z:to.z}];
+    // Out over the sea, down by the water or with something afloat a long way round by road, swim for it.
+    const round=roads(plan,from,to,true);let long=0,at=from;for(const p of round){long+=Math.hypot(p.x-at.x,p.z-at.z);at=p}
+    if(w.land(from.x,from.z)<-1.5&&((from.y??0)<1.2||wet&&long>3*Math.hypot(to.x-from.x,to.z-from.z)))return path;
+    path=round;if(clear(w,from,path[0]))return path}
   // Step round what is in the way and pick the road up further on.
   const next=path.slice(0,Math.min(6,path.length-1)),near=next.length?find((x,z,y)=>next.some(p=>Math.hypot(p.x-x,p.z-z)<2&&Math.abs((p.y??y)-y)<1.4),false):undefined;
   if(near){const k=next.findLastIndex(p=>Math.hypot(p.x-near.end.x,p.z-near.end.z)<2);return [...near.way,...path.slice(k+1)]}
