@@ -27,7 +27,8 @@ export function hash(seed:number,name:string) {
   for (let i=0;i<name.length;i++) x = Math.imul(x^name.charCodeAt(i),16777619);
   return x >>> 0;
 }
-export function random(seed:number) {
+export type Rng=()=>number;
+export function random(seed:number):Rng {
   let n=seed|0;
   return () => {
     n=(n+0x6D2B79F5)|0;

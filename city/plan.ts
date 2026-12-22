@@ -1,0 +1,297 @@
+import { clamp,hash,mix,offset,random,smooth,type Point,type Rng } from "./spatial.ts";
+import { along,basin,coast,heights,hill,isle,rawHeight,sample,shore,street,track,ways,type Track } from "./land.ts";
+
+// Everything that stands in the city, from one seed. The page and its worker
+// both run this, so nothing about the map has to be downloaded.
+export type Block=Point&{w:number;d:number;yaw:number;base:number;top:number;rise:number;kind:"wall"|"deck"|"ramp"|"rail"};
+export type Building=Point&{style:string;w:number;d:number;h:number;yaw:number;base:number;color:string;seed:number;name?:string};
+export type Prop=Point&{kind:PropKind;y:number;yaw:number;size:number;tint:string};
+export type Sign=Point&{text:string;y:number;yaw:number;h:number;color:string;back?:string;glow:number;wide?:number;face?:string};
+export type Glow=Point&{color:string;r:number;y:number};
+export type Parked=Point&{model:string;yaw:number;color:string;id?:string;price?:number;y?:number};
+// Radius, height, and the speed in metres a second that knocks it flying.
+export const props={
+  lamp:[.22,6.2,9],palm:[.3,9,17],tree:[.4,7,17],parasol:[.12,2.4,1.5],lounger:[.55,.6,1.5],bin:[.32,1.05,2],bench:[.7,.9,6],hydrant:[.28,.9,7],
+  meter:[.14,1.4,3],crate:[.5,.9,2],cone:[.22,.7,.5],stall:[1.15,2.5,7],cafe:[.6,2.5,3],barrel:[.42,1.1,3],board:[.25,2.3,1.5],castle:[.7,.8,1],
+  bush:[.5,1,3],flower:[.6,.8,4],box:[.36,1.2,3],buoy:[.5,1.3,2],pin:[.62,3.4,2],tyres:[.65,1.2,4],flamingo:[.3,1.5,1.5],fence:[.95,1.05,2.5],
+  mast:[.18,9,99],rock:[1.1,1.4,99],cactus:[.34,2.2,3],ball:[1.1,2.2,99],drum:[.4,1,2],melon:[.4,.5,.5],
+} satisfies Record<string,[number,number,number]>;
+export type PropKind=keyof typeof props;
+export type Spot=Point&{y:number;yaw:number};
+export type Person=Point&{yaw:number;y?:number;kind:string;name:string;walk:number;seed:number};
+export type Plan={tracks:Track[];heights:Float32Array;blocks:Block[];buildings:Building[];props:Prop[];signs:Sign[];glows:Glow[];parked:Parked[];people:Person[];spots:Record<string,Spot>;ramps:Spot[];parcels:Spot[];works:{id:string;title:string;x:number;z:number;yaw:number}[];rng:Rng};
+const deco=["#ffd9c7","#bfeadf","#ffc2cf","#fff0c2","#c9dcff","#ffb59b","#d8f0c6","#e6cffa"];
+const stucco=["#f2a65a","#e8694f","#f7d488","#57b0a8","#ef8f8f","#7a9fd6","#f0c35a","#c96a86","#8cc084","#fbe3c0"];
+const glassy=["#3f7fa6","#2f6a8c","#5b93b5","#446a9e","#3d8a94"];
+const homes=["#ffe2b8","#b9e2d2","#ffb9a3","#cfd9ff","#f9f0dc","#ffd26f"];
+export const paints=["#f0483e","#ffb52e","#2fa6a0","#3a6fd0","#f4efe2","#ff7fa5","#24304a","#8ccf5a","#ff8a3c","#9a6be0"];
+const hotels=["The Conch","Starfish","La Brisa","The Avalon Bay","Coral Court","The Tide","Hotel Papaya","The Sunset 8","Casa Neón","The Lido","Saltwater","The Gull"];
+const shops=["Mango Records","Hot Dang Dogs","Wax & Fin","Taco Volcano","Pawn Stars Moon","Cup O' Sun","Lucky Laundry","Neon Nails","Big Fish Sushi","Bao Down","Vinyl Fantasy","Rent-a-Raft","Dr. Donut","Cash 4 Clams","Snorkel Shack","The Pickle Bar","Flip Flop Shop","Guava Grill","Tiki Tattoo","Paradise Pawn"];
+type Work={id:string;title:string};
+
+export function plan(works:Work[]=[]):Plan{
+  const rng=random(5105),pick=<V,>(l:V[],r=rng())=>l[Math.floor(r*l.length)];
+  const tracks=ways.map(w=>track(w)),h=heights(tracks);
+  const ground=(x:number,z:number)=>sample(h,x,z);
+  const blocks:Block[]=[],buildings:Building[]=[],list:Prop[]=[],signs:Sign[]=[],glows:Glow[]=[],parked:Parked[]=[],people:Person[]=[],ramps:Spot[]=[],parcels:Spot[]=[];
+  const spots:Record<string,Spot>={},taken:{x:number;z:number;r:number}[]=[];
+  const block=(kind:Block["kind"],x:number,z:number,w:number,d:number,yaw:number,base:number,top:number,rise=0)=>{const b={kind,x,z,w,d,yaw,base,top,rise};blocks.push(b);return b};
+  const spot=(id:string,x:number,z:number,yaw:number,y=ground(x,z))=>{spots[id]={x,z,yaw,y}};
+  const sign=(text:string,x:number,y:number,z:number,yaw:number,size:number,color:string,glow=1,back?:string,extra:Partial<Sign>={})=>signs.push({text,x,y,z,yaw,h:size,color,glow,back,...extra});
+  // Roads by nearest sample, so scenery keeps off the asphalt.
+  const clear=(x:number,z:number,r:number)=>tracks.every(t=>{
+    if(t.way.kind==="bridge")return Math.abs(z+30)>8+r||x<40;
+    const near=t.way.width/2+r;
+    for(let k=0;k<t.n;k+=2){const dx=t.x[k]-x,dz=t.z[k]-z;if(dx*dx+dz*dz<near*near)return false}
+    return true;
+  });
+  const within=(b:Block,x:number,z:number,m:number)=>{const s=Math.sin(b.yaw),c=Math.cos(b.yaw),dx=x-b.x,dz=z-b.z;return Math.abs(dx*c-dz*s)<b.w/2+m&&Math.abs(dx*s+dz*c)<b.d/2+m};
+  const open=(x:number,z:number,r:number,low=0)=>!blocks.some(b=>Math.abs(b.x-x)<b.w+b.d&&b.top>low+.5&&within(b,x,z,r))&&!taken.some(t=>(t.x-x)**2+(t.z-z)**2<(t.r+r)**2);
+  const hold=(x:number,z:number,r:number)=>taken.push({x,z,r});
+  const put=(kind:PropKind,x:number,z:number,yaw=0,o:{size?:number;tint?:string;y?:number;force?:boolean;gap?:number}={})=>{
+    const r=props[kind][0]+(o.gap??.25);
+    if(!o.force&&(!open(x,z,r)||!clear(x,z,r+.3)||shore(x,z)<1))return false;
+    list.push({kind,x,z,y:o.y??ground(x,z),yaw,size:o.size??1,tint:o.tint??pick(paints)});if(!o.force)hold(x,z,r);return true;
+  };
+  const car=(model:string,x:number,z:number,yaw:number,color=pick(paints),more:Partial<Parked>={})=>{parked.push({model,x,z,yaw,color,...more});hold(x,z,2.6)};
+  const raise=(style:string,x:number,z:number,w:number,d:number,height:number,yaw:number,color:string,name?:string,solid=true)=>{
+    const base=Math.min(ground(x-w/2,z-d/2),ground(x+w/2,z-d/2),ground(x-w/2,z+d/2),ground(x+w/2,z+d/2),ground(x,z));
+    const b:Building={style,x,z,w,d,h:height,yaw,base,color,seed:hash(buildings.length*77+5,style),name};
+    buildings.push(b);if(solid)block("wall",x,z,w,d,yaw,base-3,base+height);return b;
+  };
+  const kicker=(x:number,z:number,yaw:number,w:number,d:number,rise:number,base=ground(x,z))=>{block("ramp",x,z,w,d,yaw,base-.6,base+rise/2,rise);ramps.push({x,z,yaw,y:base});hold(x,z,Math.max(w,d)*.62)};
+
+  // Boardwalk, pier and jetties.
+  for(const [z0,z1] of [[-486,-262],[-238,-48]])block("deck",60,(z0+z1)/2,15,z1-z0,0,.2,street+.24);
+  const pier={z:-250,w:18,y:5.3};
+  block("ramp",70,pier.z,pier.w,46,Math.PI/2,.4,(street+pier.y)/2+.02,pier.y-street-.04);
+  block("deck",171,pier.z,pier.w,157,Math.PI/2,pier.y-.6,pier.y);
+  block("deck",262,pier.z,42,36,Math.PI/2,pier.y-.6,pier.y);
+  for(const side of [-1,1]){
+    block("rail",166,pier.z+side*(pier.w/2-.12),.24,146,Math.PI/2,pier.y,pier.y+1);
+    block("rail",262,pier.z+side*20.9,.24,36,Math.PI/2,pier.y,pier.y+1);
+  }
+  spot("pier",196,pier.z,-Math.PI/2,pier.y);spot("pierEnd",268,pier.z,-Math.PI/2,pier.y);spot("wheel",262,pier.z+9,Math.PI/2,pier.y);
+  block("deck",134,-310,5,56,Math.PI/2,-.6,.72);block("deck",160,-300,5,24,0,-.6,.72);
+  block("deck",290,-232,6,20,0,-.6,.72);block("ramp",286,-243,4,14,0,-.6,3,-4.55);
+  hold(134,-310,4);
+
+  // Buildings that carry the story, placed before anything else can take the ground.
+  const tower=raise("crown",71,176,36,36,112,-Math.PI/2,"#e0b04a","Crown Tower");
+  spot("roof",71,176,-Math.PI/2,tower.base+tower.h);spot("tower",38,176,Math.PI/2);
+  sign("PALOMAR",71-18.3,tower.base+92,176,-Math.PI/2,7,"#ffd873",2);sign("PALOMAR",71,tower.base+92,176-18.3,Math.PI,7,"#ffd873",2);
+  const garage={x:-262,z:402};
+  raise("garage",garage.x,garage.z,26,20,8.6,Math.PI,"#e8694f","Nana Bolt's",false);
+  for(const s of [-1,1])block("wall",garage.x+s*12.6,garage.z,.8,20,0,0,street+8.6);
+  block("wall",garage.x,garage.z+9.7,26,.8,0,0,street+8.6);block("deck",garage.x,garage.z,26,20.6,0,street+7.4,street+8.6);
+  spot("garage",garage.x,garage.z-1,0);spot("nana",garage.x-6.5,garage.z-12,Math.PI);hold(garage.x,garage.z-14,14);
+  sign("NANA BOLT",garage.x,street+7.2,garage.z-10.4,Math.PI,2.1,"#fff0c2",1.6,"#24304a");
+  const top=hill.top;
+  raise("mansion",hill.x-17,hill.z+2,22,34,10,Math.PI/2,"#fff3e0","Casa Palomar");
+  spot("mansion",hill.x+9,hill.z+12,Math.PI/2,top);spot("duke",hill.x-2,hill.z+4,Math.PI/2,top);
+  kicker(hill.x+32,hill.z-9,Math.PI/2,13,26,8.5,top-.5);
+  sign("CASA PALOMAR",hill.x-5.8,top+8.1,hill.z+2,Math.PI/2,1.9,"#24304a",0);hold(hill.x+8,hill.z,34);
+  raise("shack",82,-279,12,9,4.6,-Math.PI/2,"#33a7a0","Moxie's",true);sign("MOXIE'S SURF",75.4,street+4.9,-279,-Math.PI/2,1.5,"#ffe08a",1.2,"#d5443c");
+  raise("lighthouse",430,66,9,9,30,0,"#f4efe2","Lantern Light");
+  raise("hangar",447,-98,22,18,8,Math.PI/2,"#7a9fd6","Ferro Air");spot("hangar",464,-98,Math.PI/2);sign("FERRO AIR",458.3,ground(447,-98)+6.2,-98,Math.PI/2,2,"#fff0c2",1);
+  spot("ferro",118,382,0);
+  // The yacht: a low stern to board from and a ramp to the main deck.
+  const yacht={x:352,z:196};
+  block("deck",yacht.x,yacht.z-26,10,8,0,-1,.7);block("deck",yacht.x,yacht.z+4,12,44,0,-1,2.7);block("ramp",yacht.x+3.6,yacht.z-20.5,2.6,7,0,-1,1.7,2);
+  block("wall",yacht.x,yacht.z+12,8,18,0,2.7,5.7);block("ramp",yacht.x-5,yacht.z-3,1.8,13,0,2.7,4.2,3);block("deck",yacht.x,yacht.z+11,9.6,22,0,5.5,5.8);
+  for(const s of [-1,1])block("rail",yacht.x+s*5.9,yacht.z+5,.2,40,0,2.7,3.5);
+  buildings.push({style:"yacht",x:yacht.x,z:yacht.z,w:12,d:58,h:9,yaw:0,base:0,color:"#fdf8ee",seed:9});
+  spot("yacht",yacht.x,yacht.z-25,0,.7);spot("deck",yacht.x,yacht.z-12,0,2.7);spot("safe",yacht.x,yacht.z+17,0,5.8);
+  // The drawbridge stands open. Take it fast.
+  const rise=9.4,gap=[236,262];
+  block("ramp",59,-30,17,62,Math.PI/2,-9,(street+5.4)/2+.02,4.2);
+  block("ramp",150,-30,17,120,Math.PI/2,3.4,(5.4+rise)/2,rise-5.4);block("ramp",(210+gap[0])/2,-30,17,gap[0]-210,Math.PI/2,rise-1.2,rise+2.2,4.4);
+  block("ramp",(gap[1]+288)/2,-30,17,288-gap[1],-Math.PI/2,rise-1.2,rise+2.2,4.4);
+  block("ramp",329,-30,17,82,-Math.PI/2,-6,(rise+3.2)/2,rise-3.2);
+  for(const s of [-1,1]){
+    block("rail",150,-30+s*8.3,.4,120,Math.PI/2,4,(5.4+rise)/2+.9,rise-5.4);block("rail",329,-30+s*8.3,.4,82,-Math.PI/2,0,(rise+3.2)/2+.9,rise-3.2);
+    block("rail",59,-30+s*8.3,.4,60,Math.PI/2,-6,(street+5.4)/2+.9,4.2);
+  }
+  ramps.push({x:223,z:-30,yaw:Math.PI/2,y:rise},{x:275,z:-30,yaw:-Math.PI/2,y:rise});spot("bridge",40,-30,Math.PI/2);
+  // Marina quays and jetties.
+  block("deck",62,427,8,78,0,-3,street+.1);block("deck",112,388,108,8,0,-3,street+.1);block("deck",112,466,108,8,0,-3,street+.1);
+  for(const [i,x] of [86,108,130].entries()){block("deck",x,412,3.6,42,0,-.6,.75);block("ramp",x,390.6,3.4,4,0,-1,.98,-.5);if(i<2)raise("sail",x+9,410+i*6,3.4,11,9,0,pick(paints),undefined,true).base=0}
+  for(const b of blocks.slice(-3))if(b.kind==="wall"){b.base=-1;b.top=1.4}
+  // Ramps out at sea, a stunt park up north and the first jump on the beach.
+  for(const [x,z,yaw] of [[196,-150,2.9],[232,36,.3],[210,-372,2.4],[300,-120,1.2],[290,96,3.6]]){block("ramp",x,z,7,13,yaw,-1.4,.9,3.4);ramps.push({x,z,yaw,y:0})}
+  kicker(108,-297,-.1,7,11,2.7);kicker(98,-186,Math.PI,8,12,3);kicker(96,-96,.05,8,12,3.1);
+  const park={x:-296,z:-476};
+  block("deck",park.x,park.z,26,16,0,0,4.6);block("ramp",park.x,park.z-19,12,22,0,0,2.4,3.5+.9);block("ramp",park.x,park.z+19,12,22,Math.PI,0,2.4,4.4);
+  kicker(park.x+34,park.z-8,Math.PI/2,9,13,3.4);kicker(park.x-36,park.z+12,-Math.PI/2+.5,8,12,3.2);kicker(park.x+20,park.z+30,1.1,8,12,2.8);hold(park.x,park.z,42);spot("park",park.x,park.z+36,Math.PI);
+  sign("SEND IT",park.x,street+2.3,park.z+8.1,0,2.2,"#ffe08a",1.3);
+  // The car park downtown: one long ramp to the roof, and a way off it.
+  const deckY=12;
+  raise("parking",-146,290,60,34,deckY-street,0,"#c9b8a2","Park It");block("ramp",-146,266.5,9,70,Math.PI/2,0,(street+deckY)/2,deckY-street);
+  kicker(-125,298,Math.PI/2,8,10,3,deckY);hold(-146,284,36);spot("parking",-160,292,Math.PI/2,deckY);
+  const reserve=[[43,100,133,218],[-300,-222,372,470],[-189,-101,255,309],[-346,-240,-534,-436]];
+  const kept=(x:number,z:number,w:number,d:number)=>reserve.some(([a,b,c,e])=>x+w/2>a&&x-w/2<b&&z+d/2>c&&z-d/2<e);
+
+  // Everything between the streets.
+  function lot(style:string,x:number,z:number,w:number,d:number,yaw:number){
+    if(kept(x,z,w,d)||shore(x,z)<16)return;
+    const lo=Math.min(ground(x-w/2,z-d/2),ground(x+w/2,z+d/2),ground(x-w/2,z+d/2),ground(x+w/2,z-d/2)),hi=Math.max(ground(x-w/2,z-d/2),ground(x+w/2,z+d/2),ground(x-w/2,z+d/2),ground(x+w/2,z-d/2));
+    if(hi-lo>.8)return;
+    const turned=Math.abs(Math.sin(yaw))>.5,fw=turned?d:w,fd=turned?w:d,f=(k:number)=>offset({x,z},yaw,0,fd/2+k);
+    if(style==="deco"){
+      const name=hotels[buildings.length%hotels.length],tall=13+Math.floor(rng()*4)*3.4,b=raise("deco",x,z,fw,fd,tall,yaw,pick(deco),name),neon=pick(["#ff5fa8","#4fe3ff","#ffd34a","#9dff8a"]),q=f(.95);
+      sign(name.toUpperCase(),q.x,b.base+5.6,q.z,yaw,1.55,neon,2.4);glows.push({...f(5),y:3,color:neon,r:13});
+    }else if(style==="shop"){
+      const name=shops[buildings.length%shops.length],b=raise("shop",x,z,fw,fd,7.4+Math.floor(rng()*4)*3.3,yaw,pick(stucco),name),q=f(.78);
+      if(rng()<.72)sign(name.toUpperCase(),q.x,b.base+4.35,q.z,yaw,1.05,pick(["#fff0c2","#ffe08a","#bff4ff"]),1.4,pick(["#24304a","#b3372f","#1f6f73","#6a3b7c"]),{wide:fw*.86});
+      glows.push({...f(3),y:3,color:"#ffb35a",r:9});
+    }else if(style==="tower"){
+      const near=clamp(1-Math.hypot(x-20,z-190)/300),b=raise("tower",x,z,fw,fd,24+near*52+rng()*30,yaw,pick(glassy));
+      glows.push({...f(4),y:3,color:pick(["#ffc987","#8fd8ff"]),r:12});void b;
+    }else if(style==="house"){
+      raise("house",x,z,Math.min(fw,14),Math.min(fd,11),4.2+(rng()<.35?3.2:0),yaw,pick(homes));
+      const p=f(2.4);if(rng()<.7)put("bush",p.x+3.5,p.z+2);if(rng()<.5)put("flamingo",p.x-2,p.z+1.5,rng()*6,{tint:"#ff7fa5"});
+    }else raise("shed",x,z,fw,fd,6+rng()*4,yaw,pick(["#7a9fd6","#c96a86","#9aa7ad","#e0a04a"]));
+  }
+  function fill(x0:number,z0:number,x1:number,z1:number,style:(x:number,z:number)=>string,size:number,alley=6,cx=(x0+x1)/2,cz=(z0+z1)/2,edges=[x0,z0,x1,z1]){
+    const w=x1-x0,d=z1-z0,depth=style((x0+x1)/2,(z0+z1)/2)==="tower"?34:22;
+    if(w<9||d<9)return;
+    if(Math.min(w,d)>depth*1.55){
+      const m=.5+(rng()-.5)*.12;
+      if(w>d){const c=mix(x0,x1,m);fill(x0,z0,c-alley/2,z1,style,size,alley,cx,cz,edges);fill(c+alley/2,z0,x1,z1,style,size,alley,cx,cz,edges)}
+      else{const c=mix(z0,z1,m);fill(x0,z0,x1,c-alley/2,style,size,alley,cx,cz,edges);fill(x0,c+alley/2,x1,z1,style,size,alley,cx,cz,edges)}
+      return;
+    }
+    const down=d>=w,total=down?d:w;let s=0;
+    while(s<total-7){
+      let n=size*(.8+rng()*.5);if(total-s-n<8)n=total-s;
+      const mid=s+n/2,x=down?(x0+x1)/2:x0+mid,z=down?z0+mid:(z0+z1)/2,g=rng()<.34?alley*.75:.25;
+      const bw=(down?w:n-g),bd=(down?n-g:d),near=[x-edges[0],z-edges[1],edges[2]-x,edges[3]-z];
+      let yaw=down?(near[0]<near[2]?-Math.PI/2:Math.PI/2):(near[1]<near[3]?Math.PI:0);
+      if(Math.min(near[0],near[2])<bw/2+1&&!down&&rng()<.5)yaw=near[0]<near[2]?-Math.PI/2:Math.PI/2;
+      lot(style(x,z),x,z,bw,bd,yaw);s+=n;
+    }
+  }
+  const rows=[[-489,-431],[-408,-312],[-288,-142],[-118,-42]];
+  for(const [a,b] of rows){
+    fill(-79,a,13,b,x=>x>-28?"deco":"shop",a<-430?17:20);
+    fill(-187,a===-489?-538:a,-101,b,()=>a<-300?"house":"shop",a<-300?17:15,a<-300?9:5);
+  }
+  fill(-79,-18,13,108,x=>x>-26?"deco":"shop",19);fill(-187,-18,-101,108,()=>"shop",15,5);
+  for(const [a,b] of [[132,218],[242,338]]){fill(-79,a,13,b,()=>"tower",30,9);fill(-187,a,-101,b,()=>"tower",28,8);fill(43,a,100,b,()=>"tower",30,8);fill(124,a,coast((a+b)/2)-34,b,()=>"deco",26,9)}
+  fill(-79,362,13,470,x=>x>-26?"deco":"shed",20,8);fill(-187,362,-101,510,()=>"shed",24,8);fill(-79,-540,8,-500,()=>"house",18,9);
+  for(const [a,b] of [[-408,-312],[-538,-431]]){fill(-300,a,-212,b,()=>"house",17,10);fill(-388,a,-306,b,()=>"house",17,10)}
+  for(const [a,b] of [[132,218],[242,338]]){fill(-290,a,-212,b,()=>"shop",18,7);fill(-374,a,-296,b,()=>"house",17,9)}
+  fill(-370,362,-306,440,()=>"shed",22,9);
+
+  // Containers and scrap jumps round Nana's yard.
+  const tins=["#e8694f","#2fa6a0","#3a6fd0","#ffb52e","#f4efe2"];
+  for(let i=0;i<16;i++){
+    const x=-232-(i%8)*9.4,z=i<8?452:436,n=1+Math.floor(rng()*3);
+    if(!clear(x,z,8))continue;
+    for(let k=0;k<n;k++)buildings.push({style:"container",x,z,w:2.6,d:11,h:2.7,yaw:0,base:street+k*2.7,color:pick(tins),seed:i*9+k});
+    block("wall",x,z,2.6,11,0,0,street+n*2.7);
+  }
+  kicker(-222,418,Math.PI,8,11,2.7);
+
+  // Trees, lamps and the clutter that makes a street worth driving through.
+  for(let z=-496,i=0;z<476;z+=15,i++)for(const s of [-1,1]){
+    const x=28+s*12.6;
+    if([-420,-300,-130,-30,120,230,350].some(c=>Math.abs(z-c)<13)||(s>0&&Math.abs(z+250)<12))continue;
+    put(i%2?"palm":"lamp",x,z,s>0?-Math.PI/2:Math.PI/2,{size:i%2?.92+rng()*.25:1,force:true});hold(x,z,.7);
+  }
+  for(const t of tracks){
+    if(t.way.kind==="bridge"||t.way.id==="strip"||t.way.id==="runway")continue;
+    const side=t.way.width/2+(t.way.walk?1:1.8),wild=t.way.kind!=="street";
+    for(let s=14,i=0;s<t.length-12;s+=wild?30:19,i++){
+      const p=along(t,s),k=i%2?1:-1,q=offset(p,p.yaw,k*side,0);
+      put(i%5===3&&!wild?pick(["tree","palm"] as PropKind[]):"lamp",q.x,q.z,p.yaw+(k>0?-Math.PI/2:Math.PI/2),{y:ground(q.x,q.z)});
+      if(!wild&&i%2){const e=offset(p,p.yaw,k*(side+.5),6+rng()*3);put(pick(["bin","hydrant","meter","box","bench","flower","meter","cafe"] as PropKind[]),e.x,e.z,p.yaw+(k>0?-Math.PI/2:Math.PI/2))}
+      // Cars wait at the kerb, ready to borrow.
+      if(!wild&&i%4===2&&rng()<.75){
+        const e=offset(p,p.yaw,-k*(t.way.width/2+1.35),0);
+        if(open(e.x,e.z,2.8)&&tracks.every(o=>o===t||clearOf(o,e.x,e.z,6)))car(pick(["hatch","sedan","coupe","pickup","wagon","van","convertible","taxi"]),e.x,e.z,p.yaw+(k>0?Math.PI:0));
+      }
+    }
+  }
+  function clearOf(t:Track,x:number,z:number,r:number){for(let k=0;k<t.n;k++)if((t.x[k]-x)**2+(t.z[k]-z)**2<(t.way.width/2+r)**2)return false;return true}
+  // The beach.
+  spot("spawn",93,-352,0);
+  const lane=(x:number,z:number)=>Math.abs(x-104)<4.5&&z>-350&&z<70||Math.hypot(x-93,z+344)<7||(x>70&&x<112&&z>-350&&z<-318&&Math.abs(x-90)<6);
+  for(let i=0;i<190;i++){
+    const z=-478+rng()*528,edge=coast(z),x=73+rng()*(edge-73-14);
+    if(Math.abs(z+250)<14||Math.abs(z+30)<14||lane(x,z)||Math.hypot(x-100,z+182)<17||z<-406&&Math.abs(x-96)<9)continue;
+    const r=rng(),yaw=-Math.PI/2+(rng()-.5)*.5;
+    if(r<.42){if(put("parasol",x,z,rng()*6,{gap:1.2})){for(const s of [-1,1])if(rng()<.8)list.push({kind:"lounger",x:x+.3,z:z+s*1.25,y:ground(x+.3,z+s*1.25),yaw:yaw+Math.PI,size:1,tint:pick(paints)})}}
+    else if(r<.6)put("lounger",x,z,yaw+Math.PI);else if(r<.74)put("board",x,z,rng()*6);else if(r<.84)put("castle",x,z,rng()*6,{tint:"#f0cf8e"});
+    else if(r<.9)put("cone",x,z);else put("melon",x,z,rng()*6);
+  }
+  for(const z of [-388,-318,-206,-120])raise("guard",74,z,3.4,3.4,4.2,Math.PI/2,pick(["#ffb52e","#ff7fa5","#33a7a0"]));
+  for(let z=-480;z<-52;z+=13){
+    if(Math.abs(z+250)<17)continue;
+    const r=rng();
+    if(r<.4)put("stall",55.2,z,Math.PI/2);else if(r<.6)put("cafe",55.6,z);else if(r<.75)put("bench",54,z,Math.PI/2);else if(r<.86)put("bin",66,z);
+    put("palm",69.5,z+6,rng()*6,{size:.8+rng()*.35});
+  }
+  put("ball",86,-322,0,{force:true,tint:"#ff5f57"});
+  for(let r=0;r<4;r++)for(let k=0;k<=r;k++)put("pin",96+(k-r/2)*2.3,-452-r*2.1,0,{force:true,tint:"#fff7e8"});
+  spot("bowling",96,-420,Math.PI);spot("ring",100,-182,0);sign("STRIKE!",96,street+4.4,-466,0,3,"#ff5f57",1.4);
+  block("wall",96,-467,14,.6,0,0,street+2.6);
+  // Market clutter, parks and the island.
+  for(let i=0;i<340;i++){
+    const x=-380+rng()*560,z=-540+rng()*1040;
+    if(x>40||!clear(x,z,5.5))continue;
+    const slope=Math.abs(ground(x+3,z)-ground(x-3,z))+Math.abs(ground(x,z+3)-ground(x,z-3)),up=ground(x,z)>4;
+    if(up)put(slope>5?"rock":pick(["tree","bush","tree","cactus","rock"] as PropKind[]),x,z,rng()*6,{size:.8+rng()*.6});
+    else put(pick(["tree","bush","flower","crate","palm","barrel","bin","cactus"] as PropKind[]),x,z,rng()*6,{gap:.6});
+  }
+  for(let i=0;i<70;i++){const a=rng()*6.283,r=.35+rng()*.52,x=isle.x+Math.sin(a)*isle.rx*r,z=isle.z+Math.cos(a)*isle.rz*r;if(Math.abs(x-478)>16&&Math.hypot(x-430,z-66)>14)put(rng()<.6?"palm":pick(["bush","rock","cactus"] as PropKind[]),x,z,rng()*6,{size:.8+rng()*.4})}
+  for(let i=0;i<60;i++){const z=95+rng()*250,x=coast(z)-6-rng()*22;if(clear(x,z,4))put(pick(["palm","bench","cafe","flower","palm"] as PropKind[]),x,z,Math.PI/2)}
+  for(const [x,z] of [[178,-346],[186,-318],[182,-196],[166,-120],[170,-70],[250,140],[300,60],[210,420]])put("buoy",x,z,0,{force:true,y:0});
+
+  // Things to ride. The first few are the opening picture.
+  car("moto",96.2,-345.5,.35,"#ffb52e",{id:"first"});car("comet",82,-336,.75,"#f0332e",{id:"comet"});car("buggy",72,-352,.2,"#2fa6a0");
+  car("launch",150.5,-303.5,.1,"#ff8a3c",{y:0});car("jetski",141,-316,1.8,"#ff7fa5",{y:0});car("jetski",145,-316.5,1.9,"#8ccf5a",{y:0});
+  car("plane",303,-226,.15,"#f0483e",{y:0});car("launch",297,-240,.2,"#f4efe2",{y:0});
+  car("gold",hill.x+13,hill.z+4,.9,"#ffc22e",{id:"gold"});car("launch",119,404,Math.PI,"#24304a",{id:"boat",y:0});car("tug",121,436,Math.PI,"#2fa6a0",{y:0});car("jetski",98,440,Math.PI,"#ffb52e",{y:0});
+  car("plane",366,170,.4,"#ffb52e",{id:"wings",y:0});car("launch",341,164,0,"#f4efe2",{y:0});
+  car("plane",478,-104,0,"#9a6be0",{});car("racer",466,-86,0,"#3a6fd0",{price:2500});car("bmx",62,-300,.4);car("bmx",61,-298,.6);car("bmx",-95,-60,.3);car("moto",-250,416,.5,"#24304a");car("cart",120,300,1.2);
+  car("bus",-300,356.5+10,-Math.PI/2,"#ff8a3c");car("moto",park.x+8,park.z+34,2,"#ff7fa5");car("bmx",park.x-6,park.z+35,3);car("buggy",96,-120,.2,"#ff8a3c");car("moto",-100,40,.2,"#9a6be0");car("buggy",416,24,2.2,"#f4efe2");
+  car("comet",-160,292,Math.PI/2,"#3a6fd0",{y:deckY});car("camper",72,-398,.3,"#33a7a0");
+
+  // Billboards of the man himself. Five of them stand in the way downtown.
+  const faces=[[-30,132.4,0],[-12,-141,0],[-101,176,Math.PI/2],[20,-60,0],[-60,340,Math.PI],[104,352,0]];void faces;
+  const boards:[number,number,number][]=[[44,112,-Math.PI/2],[-14,226,0],[-105,206,Math.PI/2],[-206,262,-Math.PI/2],[60,360,Math.PI]];
+  boards.forEach(([x,z,yaw],i)=>{spot("board"+i,x,z,yaw)});
+  // Projects live in the row of beach huts behind the boardwalk.
+  const huts=works.map((w,i)=>{
+    const z=-478+i*12+(i>=10?46:0)+(i>=4?6:0),b=raise("hut",47.6,z,6.4,5.4,3.7,Math.PI/2,deco[(i*3+1)%deco.length],w.title);
+    sign(w.title.toUpperCase(),51.1,b.base+3.5,z,Math.PI/2,.62,"#24304a",0,"#fff7e8",{wide:5.2});
+    return {id:w.id,title:w.title,x:51.6,z,yaw:Math.PI/2};
+  });
+  const gate={x:47,z:-352};sign("SUNDIAL BEACH",51,street+6.6,gate.z,Math.PI/2,2.2,"#ff7a4d",1.6);
+  for(const s of [-1,1])put("mast",51,gate.z+s*8,0,{force:true});
+  sign("LANTERN KEY  ▲  JUMP",42.4,street+6.5,-30,-Math.PI/2,1.4,"#fff0c2",1,"#1f6f73");
+
+  // Lost parcels, one for every corner worth finding.
+  const hide=(x:number,z:number,y=ground(x,z))=>parcels.push({x,z,y,yaw:0});
+  for(const [x,z] of [[60,-484],[-33,-214],[-120,-215],[-380,-520],[-270,-544],[-236,-92],[-330,-100],[430,50],[478,-126],[500,40],[-144,70],[-300,480],[-340,300],[8,505],[-60,-520],[72,-52],[130,300],[-372,-330]])hide(x,z);
+  hide(108,-284,street+7.4);hide(249,-30,rise+10);hide(262,-262,pier.y);hide(71,190,tower.base+tower.h);hide(-146,300,deckY);hide(-262,404,street+8.6);hide(yacht.x,yacht.z+30,2.7);
+  hide(130,430,.75);hide(196,-140,5);hide(-170,-92,hill.top-14);hide(hill.x+120,hill.z-9,hill.top+4);hide(park.x,park.z,4.6);
+
+  // The cast. A home, a habit and a temper each.
+  const names="Ace Bea Cleo Dex Echo Fitz Gigi Hugo Iggy Juno Kiki Lars Mabel Nico Opal Pip Quinn Rosa Sunny Tito Uma Vito Wanda Xander Yara Ziggy Alma Bruno Coco Dot Enzo Fern Gus Hattie Ivo Jazz Koa Lulu Milo Nell Otis Penny Ray Sable Tash Ugo Vera Wes Yves Zora Archie Birdie Chip Della Earl Fifi Goldie Hank Inez Jojo Knox Lola Moe Nina Olive Poppy Rex Sal Tina Ulla Van Willa Zed Bess Cass Duffy Etta Flo Greer Hal Ida Jude Kip Lou Mona Ned Oona Pax Rhea Stig Thea".split(" ");
+  const cast=(kind:string,x:number,z:number,walk=0,yaw=rng()*6.283,y?:number)=>people.push({kind,x,z,yaw,walk,y,name:names[people.length%names.length],seed:hash(people.length*31+7,kind)});
+  const beach=["surfer","influencer","kid","gym","retiree","lifeguard","tourist","detector","yogi","dancer"],town=["suit","tourist","foodie","retiree","influencer","skater","preacher","dancer","mime","gym"];
+  for(const [k,x,z,w,yaw] of [["dancer",84,-331,0,2.4],["influencer",80.2,-333.4,0,.9],["surfer",101,-333,5,0],["kid",90,-324,4,0],["gym",76,-343,0,1.4],["retiree",104.5,-340,0,2.8],["lifeguard",78,-319,5,0],["dancer",86,-333.5,0,3.4],["tourist",68,-338,6,0],["yogi",108,-326,0,3]] as [string,number,number,number,number][])cast(k,x,z,w,yaw);
+  for(let i=0;i<26;i++){const z=-440+rng()*400,x=76+rng()*(coast(z)-90);if(Math.abs(z+250)>14&&!lane(x,z))cast(beach[i%beach.length],x,z,i%3?7:0)}
+  for(let i=0;i<16;i++){const z=-470+i*27;if(Math.abs(z+250)>18)cast(town[i%town.length],61+rng()*4,z,9)}
+  for(let i=0;i<9;i++)cast(town[(i*3+1)%town.length],112+i*18,pier.z+(rng()-.5)*11,5,undefined,pier.y);
+  for(const t of tracks)if(t.way.walk)for(let s=22;s<t.length-15;s+=t.way.id==="strip"?46:62){
+    const p=along(t,s),k=rng()<.5?-1:1,q=offset(p,p.yaw,k*(t.way.width/2+t.way.walk-1.1),0);
+    if(open(q.x,q.z,.5)&&clear(q.x,q.z,.6))cast(pick(q.z>90?["suit","suit","tourist","foodie","preacher","mime"]:town),q.x,q.z,10,p.yaw);
+  }
+  for(const [k,x,z] of [["gym",470,-40],["tourist",434,44],["surfer",400,-60],["suit",hill.x+4,hill.z-20],["foodie",80,392],["tourist",104,390],["skater",park.x+14,park.z+33],["skater",park.x-10,park.z+33],["skater",park.x+26,park.z+22]] as [string,number,number][])cast(k,x,z,4);
+  for(let i=blocks.length;i--;){const b=blocks[i];if(b.kind==="wall"&&b.w<.1)blocks.splice(i,1)}
+  void rawHeight;void smooth;
+  return {tracks,heights:h,blocks,buildings,props:list,signs,glows,parked,people,spots,ramps,parcels,works:huts,rng};
+}

@@ -1,0 +1,141 @@
+import { clamp,mix,smooth,type Point } from "./spatial.ts";
+
+// The shape of the coast. X points out to sea, Z runs south along the beach.
+export const west=-520,easternmost=640,north=-620,southern=620,cellSize=4;
+export const nx=(easternmost-west)/cellSize+1,nz=(southern-north)/cellSize+1;
+export const street=1.2;
+const line=[[-620,40],[-520,96],[-430,122],[-330,132],[-230,130],[-130,124],[-30,120],[50,130],[100,170],[150,206],[210,226],[270,220],[325,190],[365,160],[420,150],[480,146],[540,118],[620,60]];
+export function coast(z:number){
+  let i=1;
+  while(i<line.length-2&&line[i+1][0]<z)i++;
+  const [p,a,b,q]=[line[i-1],line[i],line[i+1],line[Math.min(line.length-1,i+2)]],t=clamp((z-a[0])/(b[0]-a[0]));
+  const m0=(b[1]-p[1])/(b[0]-p[0])*(b[0]-a[0]),m1=(q[1]-a[1])/(q[0]-a[0]||1)*(b[0]-a[0]),u=t*t,v=u*t;
+  return (2*v-3*u+1)*a[1]+(v-2*u+t)*m0+(3*u-2*v)*b[1]+(v-u)*m1;
+}
+export const isle={x:452,z:-30,rx:96,rz:132};
+export const basin={x0:66,x1:170,z0:392,z1:462};
+export const hill={x:-268,z:-92,r:124,top:54};
+const box=(x:number,z:number,b:typeof basin)=>{
+  const dx=Math.max(b.x0-x,x-b.x1),dz=Math.max(b.z0-z,z-b.z1);
+  return Math.hypot(Math.max(dx,0),Math.max(dz,0))+Math.min(Math.max(dx,dz),0);
+};
+// Metres to the waterline. Positive is dry land.
+export function shore(x:number,z:number){
+  const main=Math.min(coast(z)-x,box(x,z,basin),578+8*Math.sin(x*.03)-z);
+  const key=(1-Math.hypot((x-isle.x)/isle.rx,(z-isle.z)/isle.rz))*isle.rx;
+  return Math.max(main,key);
+}
+const wave=(x:number,z:number)=>Math.sin(x*.043+z*.021)*.5+Math.sin(z*.057-x*.018+2)*.5;
+export function rawHeight(x:number,z:number){
+  const d=shore(x,z);
+  if(d<0)return Math.max(-7,d*.17);
+  const quay=x>basin.x0-6&&x<basin.x1&&z>basin.z0-8&&z<basin.z1+8&&coast(z)-x>6;
+  let y=quay?street*smooth(d/3):street*Math.sin(clamp(d/22)*Math.PI/2);
+  const h=Math.hypot(x-hill.x,(z-hill.z)*1.04)/hill.r;
+  if(h<1)y+=(hill.top-street)*smooth((1-h)/.72);
+  // Ridges close the city off to the north and the west.
+  const edge=Math.max(-452-x-14*Math.sin(z*.013),(-574-z)*1.2-10*Math.sin(x*.017));
+  if(edge>0&&x<20)y+=Math.min(74,edge*1.25*(1+.25*wave(x,z)))*(z>470?clamp((575-z)/90):1);
+  if(x>300){
+    y+=2.2*smooth(d/40);
+    y+=5.5*smooth(1-Math.hypot(x-430,z-66)/34);
+  }
+  return y;
+}
+export type Heights={data:Float32Array};
+const at=(h:Float32Array,i:number,j:number)=>h[j*nx+i];
+// Two triangles per cell, split the same way as the drawn ground.
+export function sample(h:Float32Array,x:number,z:number){
+  const u=clamp((x-west)/cellSize,0,nx-1.001),v=clamp((z-north)/cellSize,0,nz-1.001),i=Math.floor(u),j=Math.floor(v),s=u-i,t=v-j;
+  const a=at(h,i,j),b=at(h,i+1,j),c=at(h,i,j+1),d=at(h,i+1,j+1);
+  return s+t<1?a+(b-a)*s+(c-a)*t:d+(c-d)*(1-s)+(b-d)*(1-t);
+}
+export type Way={id:string;name:string;width:number;walk:number;points:number[][];kind:"street"|"strip"|"loop"|"hill"|"bridge"|"track";traffic:boolean;marks:number};
+export type Track={way:Way;x:Float32Array;z:Float32Array;y:Float32Array;s:Float32Array;yaw:Float32Array;n:number;length:number};
+// Resamples a road every three metres. Bends are rounded, straights stay straight.
+export function track(way:Way,step=3):Track{
+  const p=way.points,out:number[][]=[],curved=way.kind==="loop"||way.kind==="hill"||way.kind==="track";
+  for(let i=0;i<p.length-1;i++){
+    const a=p[i],b=p[i+1],o=p[i-1]??a,q=p[i+2]??b,len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(len/step));
+    for(let k=0;k<n;k++){
+      const t=k/n;
+      if(!curved){out.push([mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2]??street,b[2]??street,t)]);continue}
+      const f=(j:number,d:number)=>{const A=a[j]??d,B=b[j]??d,O=o[j]??d,Q=q[j]??d,u=t*t,v=u*t;return .5*(2*A+(B-O)*t+(2*O-5*A+4*B-Q)*u+(3*A-O-3*B+Q)*v)};
+      out.push([f(0,0),f(1,0),f(2,street)]);
+    }
+  }
+  const last=p[p.length-1];out.push([last[0],last[1],last[2]??street]);
+  const n=out.length,r:Track={way,x:new Float32Array(n),z:new Float32Array(n),y:new Float32Array(n),s:new Float32Array(n),yaw:new Float32Array(n),n,length:0};
+  for(let i=0;i<n;i++){
+    r.x[i]=out[i][0];r.z[i]=out[i][1];r.y[i]=out[i][2];
+    if(i)r.s[i]=r.s[i-1]+Math.hypot(out[i][0]-out[i-1][0],out[i][1]-out[i-1][1]);
+    const a=out[Math.max(0,i-1)],b=out[Math.min(n-1,i+1)];r.yaw[i]=Math.atan2(b[0]-a[0],b[1]-a[1]);
+  }
+  r.length=r.s[n-1];
+  return r;
+}
+export function along(t:Track,s:number){
+  let lo=0,hi=t.n-1;s=clamp(s,0,t.length);
+  while(hi-lo>1){const m=(lo+hi)>>1;if(t.s[m]<=s)lo=m;else hi=m}
+  const f=(s-t.s[lo])/(t.s[hi]-t.s[lo]||1),turn=Math.atan2(Math.sin(t.yaw[hi]-t.yaw[lo]),Math.cos(t.yaw[hi]-t.yaw[lo]));
+  return {x:mix(t.x[lo],t.x[hi],f),z:mix(t.z[lo],t.z[hi],f),y:mix(t.y[lo],t.y[hi],f),yaw:t.yaw[lo]+turn*f};
+}
+export function nearestAlong(t:Track,p:Point){
+  let best=Infinity,s=0;
+  for(let i=0;i<t.n-1;i++){
+    const dx=t.x[i+1]-t.x[i],dz=t.z[i+1]-t.z[i],l=dx*dx+dz*dz||1,k=clamp(((p.x-t.x[i])*dx+(p.z-t.z[i])*dz)/l),d=(t.x[i]+dx*k-p.x)**2+(t.z[i]+dz*k-p.z)**2;
+    if(d<best){best=d;s=t.s[i]+(t.s[i+1]-t.s[i])*k}
+  }
+  return {s,d:Math.sqrt(best)};
+}
+
+const spiral=()=>{
+  // The road winds one and a half times round Sugar Hill.
+  const out:number[][]=[];
+  for(let i=0;i<=30;i++){
+    const t=i/30,a=1.93-t*Math.PI*2.86,r=mix(118,34,t**.92);
+    out.push([hill.x+Math.sin(a)*r,hill.z+Math.cos(a)*r/1.04,mix(9.5,hill.top,t)]);
+  }
+  return out;
+};
+const turns=spiral();
+export const ways:Way[]=[
+  {id:"strip",name:"Flamingo Drive",kind:"strip",width:20,walk:5,marks:4,traffic:true,points:[[28,-505],[28,486]]},
+  {id:"loop",name:"The Kink",kind:"loop",width:22,walk:0,marks:4,traffic:true,points:[[28,-505],[12,-538],[-24,-550],[-90,-552],[-200,-552],[-292,-540],[-366,-494],[-402,-420],[-410,-300],[-404,-180],[-410,-60],[-400,60],[-388,120],[-396,230],[-388,350],[-352,440],[-290,496],[-200,522],[-90,532],[-20,532],[14,516],[28,486]]},
+  {id:"market",name:"Mango Street",kind:"street",width:13,walk:4,marks:2,traffic:true,points:[[-90,-552],[-90,532]]},
+  {id:"west-n",name:"Orchard Row",kind:"street",width:12,walk:4,marks:2,traffic:true,points:[[-200,-552],[-200,-300]]},
+  {id:"west-s",name:"Copper Lane",kind:"street",width:12,walk:4,marks:2,traffic:true,points:[[-200,120],[-200,522]]},
+  {id:"crown",name:"Crown Row",kind:"street",width:14,walk:5,marks:2,traffic:true,points:[[112,120],[112,350]]},
+  {id:"z420",name:"Pineapple Way",kind:"street",width:13,walk:4,marks:2,traffic:true,points:[[28,-420],[-402,-420]]},
+  {id:"z300",name:"Coral Street",kind:"street",width:13,walk:4,marks:2,traffic:true,points:[[28,-300],[-410,-300]]},
+  {id:"z130",name:"Sugar Hill Road",kind:"street",width:13,walk:4,marks:2,traffic:false,points:[[28,-130],[-90,-130],[-106,-130],[-122,-130,4.8],[-134,-130,4.8],[turns[0][0]+6,turns[0][1]-2,9.5]]},
+  {id:"spiral",name:"Sugar Hill Road",kind:"hill",width:13,walk:0,marks:2,traffic:false,points:turns},
+  {id:"z30",name:"Causeway Street",kind:"street",width:16,walk:4,marks:2,traffic:true,points:[[28,-30],[-90,-30]]},
+  {id:"z30w",name:"Causeway Street",kind:"street",width:14,walk:4,marks:2,traffic:false,points:[[-90,-30],[-134,-30]]},
+  {id:"causeway",name:"Lantern Causeway",kind:"bridge",width:16,walk:0,marks:2,traffic:false,points:[[28,-30],[366,-30]]},
+  {id:"z120",name:"Crown Avenue",kind:"street",width:15,walk:5,marks:2,traffic:true,points:[[112,120],[-388,120]]},
+  {id:"z230",name:"Ledger Street",kind:"street",width:14,walk:5,marks:2,traffic:true,points:[[112,230],[-396,230]]},
+  {id:"z350",name:"Harbour Road",kind:"street",width:14,walk:4,marks:2,traffic:true,points:[[112,350],[-388,350]]},
+  {id:"runway",name:"Lantern Strip",kind:"track",width:20,walk:0,marks:1,traffic:false,points:[[478,-122,3.4],[478,64,3.4]]},
+  {id:"key",name:"Lighthouse Lane",kind:"track",width:9,walk:0,marks:0,traffic:false,points:[[366,-30,3.2],[392,-28,3.4],[414,0,3.4],[420,34,4],[430,50,6.4]]},
+  {id:"key-n",name:"Hangar Lane",kind:"track",width:9,walk:0,marks:0,traffic:false,points:[[392,-28,3.4],[424,-60,3.4],[466,-70,3.4]]},
+];
+export function heights(tracks:Track[]){
+  const h=new Float32Array(nx*nz);
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)h[j*nx+i]=rawHeight(west+i*cellSize,north+j*cellSize);
+  // Every road presses a level bed into the ground it crosses.
+  const best=new Float32Array(nx*nz).fill(1e9),bed=new Float32Array(nx*nz);
+  for(const t of tracks){
+    if(t.way.kind==="bridge")continue;
+    const inner=t.way.width/2+t.way.walk+4,reach=inner+(t.way.kind==="hill"?9:16);
+    for(let k=0;k<t.n;k++){
+      const i0=Math.floor((t.x[k]-reach-west)/cellSize),i1=Math.ceil((t.x[k]+reach-west)/cellSize),j0=Math.floor((t.z[k]-reach-north)/cellSize),j1=Math.ceil((t.z[k]+reach-north)/cellSize);
+      for(let j=Math.max(0,j0);j<=Math.min(nz-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(nx-1,i1);i++){
+        const d=Math.max(0,Math.hypot(west+i*cellSize-t.x[k],north+j*cellSize-t.z[k])-inner)/(reach-inner),n=j*nx+i;
+        if(d<best[n]){best[n]=d;bed[n]=t.y[k]}
+      }
+    }
+  }
+  for(let n=0;n<h.length;n++)if(best[n]<1&&h[n]>-.4)h[n]=mix(bed[n],h[n],smooth(best[n]));
+  return h;
+}
