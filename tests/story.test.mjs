@@ -69,6 +69,14 @@ test("the parcel changes hands within a second or two, walking or waiting, and n
     assert.ok(at>.3&&at<1.6&&near<3&&!fell,`y ${y} wait ${wait}: ${at.toFixed(2)} s, ${near.toFixed(1)} m, ${fell}`);
   }
 });
+test("nobody brings a ride to the door of a hut",()=>{
+  const p=plan([{id:"a",title:"A"}]),w=p.works[0];
+  for(const [far,comes] of [[.5,false],[14,true]]){
+    const g=new Game(p),s=new Story(g,2);s.resume();s.begin();const h=g.hero;Object.assign(h,{x:w.x+far,z:w.z,yaw:-Math.PI/2,vx:0,vz:0,y:g.world.floor(w.x+far,w.z,9)});let came=false;
+    for(let i=0;i<360;i++){g.step(dt,idle);s.update(dt);came||=!!g.haul}
+    assert.equal(came,comes,`${far} m from the door`);if(!comes)assert.ok(Math.hypot(h.x-w.x-far,h.z-w.z)<1);
+  }
+});
 test("lose your ride on a job and somebody brings you another from out of sight",()=>{
   for(const at of [{x:28,z:-60},{x:-90,z:320},{x:-404,z:120}]){
     const g=new Game(city),s=new Story(g,2),h=g.hero;s.resume();s.begin();for(let i=0;i<30;i++){g.step(dt,idle);s.update(dt)}g.cars=g.cars.filter(c=>c.keep||Math.hypot(c.x-at.x,c.z-at.z)>70);const r=g.world.road(at.x,at.z)??at;if(h.ride)g.leave(true);

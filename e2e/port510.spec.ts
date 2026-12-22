@@ -16,7 +16,9 @@ const stamp=(page:Page,name:string)=>page.evaluate(name=>{
 },name);
 const cursor=(page:Page)=>page.evaluate(()=>{const {s,box:b,cursor:c}=window.port510.scene.chart;return [(b.x+c.x/s.W*b.z+1)/2*innerWidth,(1-(b.y-c.y/s.H*b.w))/2*innerHeight] as const});
 const touch=(page:Page,type:"down"|"move"|"up",id:number,x:number,y:number)=>page.evaluate(([type,id,x,y])=>{(type==="down"?document.querySelector("canvas")!:window).dispatchEvent(new PointerEvent("pointer"+type,{pointerId:id as number,pointerType:"touch",clientX:x as number,clientY:y as number,bubbles:true,cancelable:true}))},[type,id,x,y] as const);
-const tap=async(page:Page,x:number,y:number)=>{await touch(page,"down",9,x,y);await touch(page,"up",9,x,y)};
+// Down and up go together: a slow machine would otherwise turn a tap into a hold.
+const tap=(page:Page,x:number,y:number)=>page.evaluate(([x,y])=>{const o={pointerId:9,pointerType:"touch",clientX:x,clientY:y,bubbles:true,cancelable:true};document.querySelector("canvas")!.dispatchEvent(new PointerEvent("pointerdown",o));dispatchEvent(new PointerEvent("pointerup",o))},[x,y] as const);
+const drawn=(page:Page)=>page.evaluate(()=>new Promise<void>(done=>{let n=0;const f=()=>{if(++n>5)done();else requestAnimationFrame(f)};f()}));
 const where=(page:Page,y:number)=>page.evaluate(y=>{const p=window.port510,h=p.game.hero,[u,v]=p.scene.where(h.x,h.y+y,h.z);return [(u+1)/2*innerWidth,(1-v)/2*innerHeight] as const},y);
 const thumbs=(name:string)=>name==="touch"||name==="webkit";
 
@@ -77,8 +79,8 @@ test("a tap hits whoever is in a fight with Zip, and a tap on the bag raises a m
     p.canvas.dispatchEvent(new PointerEvent("pointerdown",o));p.canvas.dispatchEvent(new PointerEvent("pointerup",o));for(let i=0;i<3;i++)p.step();return {map:p.scene.chart.open,swing:h.swing};
   },[mate,state] as const);
   expect(await poke("greet")).toEqual({map:true,swing:0});const hit=await poke("fight");expect(hit.map).toBe(false);expect(hit.swing).toBeGreaterThan(0);
-  await put(page,140,-120,Math.PI);await page.evaluate(()=>{const p=window.port510;p.scene.lens.yaw=Math.PI;p.scene.lens.snap(p.game)});await page.waitForTimeout(400);
-  await tap(page,...await where(page,1.15));await expect.poll(async()=>(await peek(page)).map).toBe(true);await page.waitForTimeout(700);
+  await put(page,140,-120,Math.PI);await page.evaluate(()=>{const p=window.port510;p.scene.lens.yaw=Math.PI;p.scene.lens.snap(p.game)});await drawn(page);
+  await tap(page,...await where(page,1.15));await expect.poll(async()=>(await peek(page)).map).toBe(true);await page.waitForTimeout(700);await drawn(page);
   const [x,y,wide]=await stamp(page,"text"),text=(await peek(page)).settings.text;expect(wide).toBeGreaterThan(44);await tap(page,x,y);await expect.poll(async()=>(await peek(page)).settings.text).not.toBe(text);
 });
 test("with the city won the way leads to a ride, then to the next record, and from buoy to buoy in a boat",async({page,city},info)=>{
