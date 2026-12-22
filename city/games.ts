@@ -78,7 +78,9 @@ export class Games {
     const g=this.game,h=g.hero;
     for(const r of this.rings){
       if(g.time-r.taken<20||Math.abs(r.x-h.x)>9||Math.abs(r.z-h.z)>9||Math.abs(r.y-h.y)>9)continue;
-      r.taken=g.time;const n=this.rings.filter(o=>g.time-o.taken<20).length;this.show(n+"/"+this.rings.length,2.4);this.record("sky",n);this.pay(50*n,n===this.rings.length);g.emit("start",r,n/9);
+      // Half a minute to find the next one, and the whole run counts until then.
+      r.taken=g.time;let n=0;for(const o of this.rings)if(g.time-o.taken<20){o.taken=g.time+10;n++}
+      this.show(n+"/"+this.rings.length,2.4);this.record("sky",n);this.pay(50*n,n===this.rings.length);g.emit("start",r,n/9);
     }
   }
   box(){

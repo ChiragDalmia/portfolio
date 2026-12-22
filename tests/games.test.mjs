@@ -51,6 +51,10 @@ test("between jobs a throw, a jump and a sky ring pay, and nothing with a clock 
   for(const r of p.rings.slice(0,2)){Object.assign(g.riding,{x:r.x,y:r.y,z:r.z});free(.05)}assert.equal(p.best.sky,2);assert.equal(g.cash,cash+150);
   p.heat=8;free(.5);assert.equal(p.heat,0);
 });
+test("the count of sky rings never drops during a run, however slowly you fly it",()=>{
+  for(const gap of [3,9,25]){const {g,p,run}=make(),h=g.hero,seen=[];for(const r of p.rings){for(let i=0;i<gap*60;i++){Object.assign(h,{x:r.x+60,y:r.y,z:r.z,vy:0});g.time+=dt;p.update(dt)}Object.assign(h,{x:r.x,y:r.y,z:r.z});p.update(dt);p.update(dt);seen.push(p.text)}
+    assert.deepEqual(seen,p.rings.map((_,i)=>`${i+1}/9`),`${gap} s apart`);assert.equal(p.best.sky,9);run(32,()=>{Object.assign(h,{x:80,z:-330,y:2});return {}});const r=p.rings[0];Object.assign(h,{x:r.x,y:r.y,z:r.z});p.update(dt);assert.equal(p.text,"1/9")}
+});
 test("a ramp pays for airtime and the jump button does not",()=>{
   const {g,p,run}=make();g.cars=g.cars.filter(c=>!c.driver);const b=g.car("hopper","buggy",28,-470,0,"#fff");seat(g,"hopper",{x:28,z:-470,y:1.4,yaw:0});
   run(9,i=>({y:1,sprint:true,jump:i%70>60}));assert.equal(p.best.air,undefined);assert.equal(g.cash,0);assert.ok(b.z>-300);
