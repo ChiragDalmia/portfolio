@@ -74,13 +74,13 @@ export function ride(b:Body,world:World,input:Drive,dt:number){
 const home=(b:Body,world:World)=>{const p=world.road(b.x,b.z);if(!p)return;Object.assign(b,{x:p.x,z:p.z,yaw:p.yaw,y:world.floor(p.x,p.z,p.y+1),vx:0,vy:0,vz:0,spin:0,stuck:0,touch:0,px:p.x,pz:p.z,ground:true,rescued:true})};
 // The nearest place with room to turn.
 function loosen(b:Body,s:Spec,world:World){
-  const {x,z,yaw}=b;
+  const {x,y,z,yaw}=b;
   for(let r=1.5;r<11;r+=1.5)for(let i=0;i<12;i++){
-    const a=yaw+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/6;b.x=x+Math.sin(a)*r;b.z=z+Math.cos(a)*r;const f=world.floor(b.x,b.z,b.y,.75),d=shore(b.x,b.z);
-    if(s.kind==="boat"?d>-3:d<1&&f<0||Math.abs(f-b.y)>1.6||bank(world,b.x,b.z,f,.7))continue;
-    b.yaw=a;if(!wedged(b,world,s)&&!world.hit(b.x+Math.sin(a)*3.4,b.z+Math.cos(a)*3.4,s.r,b.y,s.tall,.75)){Object.assign(b,{y:s.kind==="boat"?0:f,vx:Math.sin(a)*4,vz:Math.cos(a)*4,vy:0,spin:0,px:b.x,pz:b.z,stuck:0,touch:0,rescued:true});return}
+    const a=yaw+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/6;b.x=x+Math.sin(a)*r;b.y=y;b.z=z+Math.cos(a)*r;const f=world.floor(b.x,b.z,y,.75),d=shore(b.x,b.z);
+    if(s.kind==="boat"?d>-3:d<1&&f<0||Math.abs(f-y)>1.6||bank(world,b.x,b.z,f,.7))continue;
+    b.yaw=a;b.y=s.kind==="boat"?0:f;if(!wedged(b,world,s)&&!world.hit(b.x+Math.sin(a)*3.4,b.z+Math.cos(a)*3.4,s.r,b.y,s.tall,.75)){Object.assign(b,{vx:Math.sin(a)*4,vz:Math.cos(a)*4,vy:0,spin:0,px:b.x,pz:b.z,stuck:0,touch:0,rescued:true});return}
   }
-  Object.assign(b,{x,z,yaw});
+  Object.assign(b,{x,y,z,yaw});
 }
 // Pushing and going nowhere: first a kick towards open space, then the nearest road.
 function free(b:Body,s:Spec,world:World,input:Drive,deep:number,dt:number){
