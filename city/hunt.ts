@@ -1,4 +1,4 @@
-import { asides,pick } from "./cast.ts";
+import { asides } from "./cast.ts";
 import type { Game,Vehicle } from "./game.ts";
 import type { Plan } from "./plan.ts";
 import { specs,speed } from "./ride.ts";
@@ -39,7 +39,7 @@ export class Hunt {
     c.daze=Math.min(c.daze,.25);if(!c.ground||c.daze||c.sunk)return;const e=1-Math.exp(-k*dt);c.vx+=(x-c.vx)*e;c.vz+=(z-c.vz)*e;c.yaw+=wrap(yaw-c.yaw)*(1-Math.exp(-(k+2)*dt));
   }
   say(c:Vehicle){
-    const g=this.game;if(g.time<this.word)return;this.word=g.time+5;this.mouth=c;Object.assign(g.heavy,{x:c.x,y:c.y,z:c.z});g.emit("honk",c,1,c.model);g.crowd.speak(g.heavy,pick(asides.chase,g.rng(),g.crowd.said),2);
+    const g=this.game;if(g.time<this.word)return;this.word=g.time+5;this.mouth=c;Object.assign(g.heavy,{x:c.x,y:c.y,z:c.z});g.emit("honk",c,1,c.model);g.crowd.speak(g.heavy,g.crowd.word(asides.chase),2);
   }
   step(cars:Vehicle[],pace:number,goal?:Point&{y?:number},lurk=true):Vehicle[]{
     const g=this.game,h=g.hero,own=g.riding,dt=clamp(g.time-this.time,0,.05),on=!!own,wheels=!!own&&/car|bike/.test(specs[own.model].kind),v=Math.hypot(h.vx,h.vz),fx=v>3?h.vx/v:Math.sin(h.yaw),fz=v>3?h.vz/v:Math.cos(h.yaw);this.time=g.time;if(this.mouth)Object.assign(g.heavy,{x:this.mouth.x,y:this.mouth.y,z:this.mouth.z});

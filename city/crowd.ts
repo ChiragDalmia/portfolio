@@ -1,4 +1,4 @@
-import { after,asides,help,leads,lineOf,pick,replies,tempers,type Mood } from "./cast.ts";
+import { after,asides,help,leads,lineOf,pick,replies,tempers,type Mood,type Said } from "./cast.ts";
 import type { Actor,Game } from "./game.ts";
 import { shore } from "./land.ts";
 import { specs,speed } from "./ride.ts";
@@ -7,16 +7,19 @@ import { clamp,wrap } from "./spatial.ts";
 const gravity=26;
 // Everyone on foot: what they notice, what they say and where they run.
 export class Crowd {
-  game:Game;said:string[]=[];later:{t:number;a:Actor;text:string}[]=[];talking=0;gossip=2;horn=0;
+  game:Game;said:Said={};later:{t:number;a:Actor;text:string}[]=[];talking=0;gossip=2;horn=0;
   constructor(game:Game){this.game=game}
   speak(a:Actor,text:string,seconds=2.1){
-    const g=this.game;if(!text)return;a.say=text;a.said=g.time+seconds;a.hush=g.time+seconds+2.5+g.rng()*4;this.talking++;
-    this.said.push(text);if(this.said.length>24)this.said.shift();g.emit("say",a,1,a.name+": "+text,a.id);
+    const g=this.game;if(!text||g.time-this.said[text]<60){a.hush=Math.max(a.hush,g.time+3);return}a.say=text;a.said=g.time+seconds;a.hush=g.time+seconds+2.5+g.rng()*4;this.talking++;
+    this.said[text]=g.time;g.emit("say",a,1,a.name+": "+text,a.id);
   }
+  // Something nobody has said for a minute, or nothing at all.
+  word(list:string[]){return pick(list,this.game.rng(),this.said,this.game.time)}
+  line(kind:string,mood:Mood){return lineOf(kind,mood,this.game.rng(),this.said,this.game.time)}
   // Small talk waits its turn. A yelp never does.
-  react(a:Actor,mood:Mood,yelp=true){const g=this.game,own=this.game.won&&after[a.id]?.[mood]||leads[a.id]?.[mood];if(!yelp&&(this.talking>2||g.time<a.hush))return;this.speak(a,own?pick(own,g.rng(),this.said):lineOf(a.kind,mood,g.rng(),this.said))}
+  react(a:Actor,mood:Mood,yelp=true){const g=this.game,own=this.game.won&&after[a.id]?.[mood]||leads[a.id]?.[mood];if(!yelp&&(this.talking>2||g.time<a.hush))return;this.speak(a,own?this.word(own):this.line(a.kind,mood))}
   // Zip thinks out loud.
-  mutter(what:string){this.speak(this.game.zip,pick(asides[what],this.game.rng(),this.said))}
+  mutter(what:string){this.speak(this.game.zip,this.word(asides[what]))}
   pose(a:Actor,state:Actor["state"],seconds:number){a.state=state;a.until=this.game.time+seconds;a.goal=undefined}
   fell(a:Actor,seconds:number){a.state="down";a.until=this.game.time+seconds;a.spin=5+this.game.rng()*5}
   temper(a:Actor){
@@ -29,10 +32,10 @@ export class Crowd {
     for(const a of g.actors){if(a===victim||a.fixed||a.state!=="stroll"&&a.state!=="greet"&&a.state!=="chat"&&a.state!=="film")continue;const d=Math.hypot(a.x-x,a.z-z);if(d<r&&Math.abs(a.y-g.hero.y)<12)seen.push([d,a])}
     seen.sort((p,q)=>p[0]-q[0]);
     seen.slice(0,14).forEach(([d,a],i)=>{
-      const kind=tempers[a.kind]?.react??"flee",ours=victim?.kind==="goon";let text=lineOf(a.kind,mood,g.rng(),this.said);
+      const kind=tempers[a.kind]?.react??"flee",ours=victim?.kind==="goon";let text=i<loud?this.line(a.kind,mood):"";
       if(mood!=="fight")this.pose(a,mood==="crash"&&kind==="film"?"film":"cheer",mood==="crash"?1.1:1.8);
       else if(ours)this.pose(a,kind==="film"?"film":"cheer",2.4);
-      else if(kind==="flee"){this.pose(a,"flee",3.5);if(i%2)text=pick(help,g.rng(),this.said)}
+      else if(kind==="flee"){this.pose(a,"flee",3.5);if(i%2&&i<loud)text=this.word(help)||text}
       else if(kind==="fight"&&(a.kind==="lifeguard"||a.kind==="gym")&&d<9&&g.rng()<.5)this.pose(a,"fight",6);
       else this.pose(a,kind==="freeze"?"cower":"film",3.5);
       if(i<loud)this.later.push({t:g.time+.12+i*.5,a,text});
@@ -45,7 +48,7 @@ export class Crowd {
     for(let k=0;k<4&&idle.length;k++){
       const a=idle[Math.floor(g.rng()*idle.length)],b=idle.find(o=>o!==a&&Math.hypot(o.x-a.x,o.z-a.z)<8);if(!b)continue;
       this.pose(a,"chat",3.4);this.pose(b,"chat",4.2);a.goal={x:b.x,z:b.z};b.goal={x:a.x,z:a.z};
-      this.speak(a,lineOf(a.kind,"chat",g.rng(),this.said),2.2);this.later.push({t:g.time+2,a:b,text:b.kind==="mime"?lineOf("mime","near",g.rng(),this.said):pick(replies,g.rng(),this.said)});return;
+      this.speak(a,this.line(a.kind,"chat"),2.2);this.later.push({t:g.time+2,a:b,text:b.kind==="mime"?this.line("mime","near"):this.word(replies)});return;
     }
   }
   step(dt:number){
@@ -79,7 +82,7 @@ export class Crowd {
       else if(a.state==="cheer"){face=true;if(!a.vy&&(g.tick+i*7)%26===0)a.vy=3.2;if(g.time>a.until)a.state="stroll"}
       else if(a.state==="greet"||a.state==="chat"){
         face=true;if(g.time>a.until){
-          if(!a.goal&&foot&&d<2.8&&g.pace<1.5&&level){this.pose(a,"chat",3.6);this.speak(a,lineOf(a.kind,"chat",g.rng(),this.said),2.6)}else{a.state="stroll";a.goal=undefined}
+          if(!a.goal&&foot&&d<2.8&&g.pace<1.5&&level){this.pose(a,"chat",3.6);this.speak(a,this.line(a.kind,"chat"),2.6)}else{a.state="stroll";a.goal=undefined}
         }
       }else if(a.state==="cower"){face=true;if(g.time>a.until)a.state="stroll"}
       else if(a.state==="follow"&&a.goal){tx=a.goal.x-a.x;tz=a.goal.z-a.z;pace=Math.hypot(tx,tz)>1.2?a.pace:0;face=!pace}
@@ -89,7 +92,7 @@ export class Crowd {
           tx=a.goal.x-a.x;tz=a.goal.z-a.z;pace=d<3&&foot?0:a.pace;
         }else if(Math.hypot(a.home.x-a.x,a.home.z-a.z)>1.5){tx=a.home.x-a.x;tz=a.home.z-a.z;pace=Math.max(1.6,a.pace)}
         if(foot&&level&&d<6&&a.sore>g.time&&g.time>a.hush){this.react(a,"again");this.temper(a)}
-        else if(foot&&level&&d<3.4&&g.time>a.hush&&this.talking<3){if(!brisk)this.pose(a,"greet",2.2);this.react(a,"near")}
+        else if(foot&&level&&d<(brisk?8:5.5)&&g.time>a.hush&&this.talking<3){if(!brisk)this.pose(a,"greet",2.2);this.react(a,"near")}
       }
       else if(a.state==="still"&&foot&&level&&d<3.4&&!brisk&&g.time>a.hush&&this.talking<2){this.react(a,"near");a.hush+=5}
       // Anyone in the path of a fast car dives aside. A slow one gets the horn first.
@@ -118,7 +121,7 @@ export class Crowd {
       }else if(a.y<=this.floor(a)+.02){const k=Math.exp(-3*step);a.vx*=k;a.vz*=k}
       if(d>60&&!a.vx&&!a.vz&&!a.vy)continue;
       a.x+=a.vx*step;a.z+=a.vz*step;a.vy-=gravity*step;a.y+=a.vy*step;
-      if(a.state!=="down"&&d<45)g.obstruct(a);
+      if(a.state!=="down"&&d<45&&!(a.stay&&a.state==="follow"))g.obstruct(a);
       const hit=w.hit(a.x,a.z,.34,a.y,1.6);if(hit){a.x+=hit.nx*hit.depth;a.z+=hit.nz*hit.depth;if(a.state==="stroll")a.goal=undefined}
       const floor=this.floor(a);if(a.y<=floor){a.y=floor;a.vy=0}if(a.y<-.8)a.wet=g.time+25;
     }
