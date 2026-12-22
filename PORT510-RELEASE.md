@@ -3,7 +3,7 @@
 ## Before the merge
 
 1. Note the live deployment in the hosting dashboard, its commit, and the revision in `https://www.chiragdalmia.com/port510/current.json`. That deployment is the rollback.
-2. In a clean checkout of the approved commit, use Node 24 and the pinned pnpm, then run `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and `node tools/qa/local-release.mjs`. CI runs the same steps and the browser tests.
+2. In a clean checkout of the approved commit, use Node 24 and the pinned pnpm, then run `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and `node tools/qa/local-release.mjs`. CI runs the same steps and the browser tests once, on the pull request, and not again after the merge.
 3. The build prints the start of its revision. CI must print the same one, on Windows and Linux alike.
 
 ## Publish
@@ -22,4 +22,4 @@ A page opened before the release still runs the old game. Anything it has yet to
 
 ## Roll back
 
-If the game will not start, saves fail or an ordinary page breaks, restore the noted deployment in the hosting dashboard, then run the check from a checkout of its commit with its revision. Leave browser data alone. The first save on this version keeps a copy of an older city save, and an older version of the site will not overwrite a newer save.
+If the game will not start, saves fail or an ordinary page breaks, restore the noted deployment in the hosting dashboard, then run the check from a checkout of its commit with its revision. Leave browser data alone. The first save on this version keeps a copy of an older city save. Version 5 holds the new story, so an older save keeps its settings and starts from the beach, and an older version of the site will not overwrite a newer save.
