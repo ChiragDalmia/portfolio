@@ -77,5 +77,6 @@ export function hear(e:Event,own:boolean,ground:string,seat="",r=Math.random):He
     case "say":return out([{key:"cloth",level:.45}],{size:6,range:30});
     case "rescue":return out([{key:"swing",level:.9,rate:.7},{key:"land:"+(of==="body"?"car":of),level:.4,rate:1.1,delay:.12}]);
     case "honk":return out([{key:horns[e.what??""]??"honk:car",level:.5}],{size:own?20:12,range:140});
+    case "short":return out([{key:"coin",level:.35,rate:.7,bus:"ui"},{key:"heel:wood",level:.6,rate:.8,delay:.05}],{size:12,range:60});
   }
 }

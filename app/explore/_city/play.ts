@@ -108,7 +108,10 @@ export class Play {
   map=(on=!this.scene.chart.open)=>{const c=this.scene.chart;if(on===c.open)return;c.open=on;this.tips.add("map");if(on){c.over=undefined;c.away=false;const [x,y]=onto(this.game.hero);c.cursor={x,y}}this.sound?.cue(on?"open":"close");this.controls.rumble(0,.25,40)};
   press=()=>{
     const c=this.scene.chart,hit=c.press(),s=this.settings;if(!hit)return;if(hit==="away"){this.map(false);return}
-    if(hit==="pin"){this.sound?.cue("pin");this.controls.rumble(.2,.5,70);setTimeout(()=>{if(!this.gone)this.map(false)},380);return}
+    if(hit==="pin"){
+      // Nobody can walk into a tower, so a pin on one slides to its street.
+      const w=this.game.world,p=c.pin!,y=w.land(p.x,p.z),r=w.hit(p.x,p.z,.6,y+.3,1.6)&&w.road(p.x,p.z);if(r)c.pin={x:r.x,z:r.z};
+      this.sound?.cue("pin");this.controls.rumble(.2,.5,70);setTimeout(()=>{if(!this.gone)this.map(false)},380);return}
     this.sound?.cue(hit==="lift"?"move":"stamp");if(hit==="lift")return;if(hit==="exit"){this.leave();return}
     this.stamp(hit,s);
   };
