@@ -258,7 +258,7 @@ export class Game {
   leave(force=false){
     const h=this.hero,c=this.riding;if(!c)return;
     const v=speed(c),s=specs[c.model],high=c.y-Math.max(0,this.world.floor(c.x,c.z,c.y)),half=s.spots[s.spots.length-1];
-    h.ride="";c.driver="";c.left=this.time;this.cool=force?"":c.id;this.linger=0;
+    h.ride="";c.driver="";c.left=this.time;this.cool=force?"":c.id;this.linger=this.keen=0;
     let x=c.x,z=c.z,y=c.y+s.tall,score=0;
     // Step out where there is room, and onto a jetty before the water.
     for(const a of [Math.PI/2,-Math.PI/2,Math.PI,0])for(const far of [.5,1.7]){

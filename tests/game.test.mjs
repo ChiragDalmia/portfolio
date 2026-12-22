@@ -282,6 +282,11 @@ test("hammering the button to get in does not throw you back out, and a later pr
   const g=new Game(city),c=g.vehicle("first");c.price=0;Object.assign(g.hero,{x:c.x+1.6,y:c.y,z:c.z});g.enter(c);run(g,.6,(_,t)=>({...idle,act:Math.floor(t*8)%2===0}));assert.equal(g.hero.ride,c.id);
   run(g,.6);run(g,.1,{act:true});assert.notEqual(g.hero.ride,c.id);
 });
+test("the press that gets you off a ride is not a punch as well",()=>{
+  for(const id of ["first","v0","boat"]){const g=new Game(city),h=g.hero,c=g.vehicle(id);if(id==="v0"){const r=g.world.road(28,40);g.put(c,r.x,r.z,r.yaw,r.y);c.price=0}g.enter(c);run(g,1.2);const a=g.actors.find(a=>!a.fixed&&a.state==="stroll");
+    Object.assign(a,{x:c.x+Math.cos(c.yaw)*2.6,z:c.z-Math.sin(c.yaw)*2.6,y:c.y,vx:0,vz:0,walk:0});const hp=a.hp;g.events.length=0;g.step(dt,{...idle,act:true});assert.notEqual(h.state,"ride",id);run(g,.5,{act:true});run(g,.3);
+    assert.ok(!g.events.some(e=>e.kind==="swing"||e.kind==="punch"),id);assert.equal(a.hp,hp);g.step(dt,{...idle,act:true});if(id!=="boat"){run(g,.1);assert.ok(g.events.some(e=>e.kind==="swing"||e.kind==="punch"),id)}}
+});
 test("a plane penned in by houses climbs straight out",()=>{
   const g=new Game(city),c=g.vehicle("wings");const wall=(x,z,y)=>g.world.hit(x,z,2,y+1,8);let best;for(let x=-240;x<0&&!best;x+=3)for(let z=-420;z<420&&!best;z+=3){const y=g.world.land(x,z);if(y<2&&[-4,-2,0,2,4].every(k=>!wall(x,z+k,y))&&wall(x,z+11,y)&&wall(x,z-11,y))best={x,z,y}}
   assert.ok(best,"no yard to test");g.put(c,best.x,best.z,0,best.y);g.enter(c);run(g,9,{y:1,sprint:true,jump:true});assert.ok(c.y>best.y+14,`still at ${(c.y-best.y).toFixed(1)} m`);
