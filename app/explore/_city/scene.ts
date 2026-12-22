@@ -47,9 +47,9 @@ export type Beat={shake:number;strong:number;weak:number;ms:number};
 export class Scene {
   gone=false;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;
   plate:Plate;pack:Plate;price:Plate;canopy:T.Mesh&{shade?:T.Material};box:T.Mesh&{shade?:T.Material};taken=-9;look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;counted=0;loss=0;dear=0;dawn=0;wake=0;rocket=0;stop=0;beat:Beat={shake:0,strong:0,weak:0,ms:0};level=0;frame=0;ghost?:T.MeshBasicMaterial;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;sirens=0;
-  jobs:(()=>unknown)[]=[];
+  jobs:(()=>unknown)[]=[];weak:boolean;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,game:Game,models:Map<string,ModelData>,chunks:Chunk[]|undefined,o:Options){
-    this.small=o.small;this.calm=o.calm;this.level=o.level;
+    this.small=o.small;this.calm=o.calm;this.level=o.level;this.weak=emulated(context);
     this.renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false});this.renderer.info.autoReset=false;this.renderer.capabilities.getMaxAnisotropy();this.renderer.debug.checkShaderErrors=process.env.NODE_ENV!=="production"||location.search.includes("qa");
     const {light,scene}=this;light.haze.value=.34;light.wind.value=.42;
     this.sky=heavens(light,o.fine,true,coastMap());scene.add(this.sky.dome,this.sky.water);
@@ -71,7 +71,7 @@ export class Scene {
   where(x:number,y:number,z:number){v.set(x,y,z).project(this.eye);return [v.x,v.y] as const}
   // Every shader is started together, and each is drawn once out of sight the moment it is ready, because Windows finishes a shader on its first draw.
   async warm(game:Game,story:Story,games:Games,goal?:Point){
-    const r=this.renderer,draw=r.render,end=performance.now()+6000,met=new Set<string>();let left:[T.Mesh,{isReady():boolean}][]=[];if(emulated(r.getContext() as WebGL2RenderingContext))this.rank(5);
+    const r=this.renderer,draw=r.render,end=performance.now()+6000,met=new Set<string>();let left:[T.Mesh,{isReady():boolean}][]=[];
     // Two hundred buildings share three materials, so one mesh of each kind stands in for all of them.
     const meet=(o:T.Object3D)=>{
       const {material:a,instanceColor:b}=o as T.InstancedMesh,id=a&&(a as T.Material).uuid+(b===undefined?0:b?2:1);if(!id||met.has(id))return;met.add(id);
@@ -206,7 +206,7 @@ export class Scene {
     this.tow(game,this.time);this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
     players.worn=false;players.update(game,story,eye,dt,this.time,this.calm,Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
-    this.scenery.update(game,story,games,this.time,dt,this.calm);this.scenery.sift(game,eye,this.spin);this.scenery.lamps(v.set(h.x,h.y,h.z),fwd,day.nightly);
+    this.scenery.update(game,story,games,this.time,dt,this.calm);if(this.scenery.fell(game)&&!this.small)this.version++;this.scenery.sift(game,eye,this.spin);this.scenery.lamps(v.set(h.x,h.y,h.z),fwd,day.nightly);
     this.trails(game,dt);this.air.step(dt);this.talk.update(this.time,eye);this.guide.update(game,this.chart.pin??goal,!!this.chart.pin,dt,eye);
     this.chart.know(games.best,story.done);this.chart.update(game,goal,eye,dt,this.time,this.calm);
     // Headlights once it is dark enough to want them.
@@ -214,7 +214,7 @@ export class Scene {
     if(games.cops.length&&!this.calm){const o=games.cops[Math.floor(this.time*2)%games.cops.length],on=Math.floor(this.time*9)%2;this.air.add({x:o.x+(on?.3:-.3)*Math.cos(o.yaw),y:o.y+1.95,z:o.z-(on?.3:-.3)*Math.sin(o.yaw),vx:o.vx,vz:o.vz,life:.12,size:.75,color:on?"#ff3b3b":"#3b7bff",alpha:.6,glow:1,drag:0})}
     this.canopy.visible=h.state==="chute";if(this.canopy.visible){this.canopy.position.set(h.x,h.y+2.1,h.z);this.canopy.rotation.set(clamp(Math.hypot(h.vx,h.vz)*.018,0,.24),h.yaw,Math.sin(this.time*1.6)*.05,"YXZ")}
     // The parcel sits in Zip's hands until it is torn out of them.
-    const grab=(this.time-this.taken)/.2,thief=grab<1&&game.vehicle("skeet");this.box.visible=!!thief||players.parcel==="hero"&&h.state==="foot";
+    const grab=(this.time-this.taken)/.2,thief=grab<1&&game.vehicle("skeet");this.box.visible=!!thief||players.parcel==="hero"&&h.state==="foot"&&players.worn;
     if(this.box.visible){this.box.position.setFromMatrixPosition(players.held);this.box.rotation.set(0,h.yaw,0);if(thief){this.box.position.lerp(v.set(thief.x,thief.y+1.35,thief.z),clamp(grab));this.box.position.y+=Math.sin(clamp(grab)*Math.PI)*.5;this.box.rotation.x=grab*4}}
     // The numbers live on the box you wear and the plate you drive.
     const lag=game.cash-this.cash;if(lag){this.cash+=Math.sign(lag)*Math.min(Math.abs(lag),Math.max(1,Math.ceil(Math.abs(lag)*dt*5)))}

@@ -86,7 +86,7 @@ export class Play {
   build(Make:typeof Scene){
     const g=this.settings.graphics;this.quality=new Quality(g===1?30:60);this.quality.level=this.rank(g);
     this.scene=new Make(this.canvas,this.gl,this.game,this.fleet!,this.chunks,{small:this.small,fine:!this.small,calm:this.calm,stamps:marks(this.settings),works:this.game.plan.works,level:this.quality.level});
-    this.tune();this.size();
+    if(!g&&this.scene.weak)this.quality.level=5;this.tune();this.size();
   }
   rank(g:number){return [this.small?3:0,4,this.small?3:2,0][g]}
   // A machine that cannot hold sixty at the last step holds a steady thirty one step richer.

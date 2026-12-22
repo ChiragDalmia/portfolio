@@ -40,7 +40,7 @@ export class Players {
     for(const id of ["zip",...named])count.set(id,1);add("goon",5);add("cop",3);for(const id of ["skater","retiree","surfer","suit","gym"])add(id,2);
     for(const id of Object.keys(outfits))if(tempers[id])add(id,small?2:3);
     for(const [id,c] of count)this.roster.set(id,[c,0]);
-    count.clear();for(const c of game.cars)add(c.model);add("sedan",4);add("coupe",3);add("comet",1);add("buggy",2);add("moto",1);
+    count.clear();for(const c of game.cars)add(c.model);add("plane");add("sedan",4);add("coupe",3);add("comet",1);add("buggy",2);add("moto",1);
     for(const id of ["hatch","sedan","taxi","coupe","pickup","wagon","van","convertible","bus","moto"])add(id,3);
     for(const [id,c] of count)this.roster.set(id,[c,garage[id]?.8:.3]);
   }
@@ -249,7 +249,7 @@ export class Players {
     place(m,h.x,y,h.z,h.yaw,pitch+b.tilt,roll,pivot,lift);
     if(this.squash!==1){const w=mix(1,this.squash,.6);m.multiply(k.makeScale(1/Math.sqrt(w),w,1/Math.sqrt(w)))}
     this.held.multiplyMatrices(m,b.bones[1].transform).multiply(k.makeTranslation(0,1.2,.04));
-    this.anchor(b,m);if(seen)this.crew("zip")!.add(b.p,m);
+    if(seen){this.anchor(b,m);this.crew("zip")!.add(b.p,m)}
   }
   // The cash counter sits flush in the back of the courier box.
   anchor(b:Body,at:T.Matrix4){this.worn=true;this.tag.multiplyMatrices(at,b.p.byName.get("Pack")!.transform).multiply(k.compose(pole.set(0,-.02,-.2555),q.setFromEuler(e.set(0,Math.PI,0,"XYZ")),s.setScalar(.395)))}

@@ -56,7 +56,7 @@ export class Scenery {
   light:Light;plan:Plan;group=new T.Group();still:Caster[]=[];moving:Caster[]=[];fields:Field[]=[];small:boolean;
   wheel=new T.Group();cabins:T.InstancedMesh;rings:T.InstancedMesh;parcels:T.InstancedMesh;gulls:T.InstancedMesh;
   boards:{node:T.Group;y:number;fall:number;spin:number;still:number;side:number;down:boolean}[]=[];before:T.Mesh;after:T.Mesh;
-  kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;bulbs:T.InstancedMesh;lampAt:T.Vector4[]=[];paint:T.ShaderMaterial;earth:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};beat=-1;tally:Tally;
+  kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;bulbs:T.InstancedMesh;lampAt:{at:T.Vector4;of?:Prop}[]=[];hung:Float32Array;hid=new Set<Prop>();paint:T.ShaderMaterial;earth:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};beat=-1;tally:Tally;
   constructor(scene:T.Scene,light:Light,plan:Plan,small:boolean,fine:boolean){
     this.light=light;this.plan=plan;this.small=small;this.reach.value=small?230:400;
     this.paint=paintMaterial(light,{RESORT:1},fine);this.earth=paintMaterial(light,{EARTH:1},fine);this.cast=castMaterial(light);
@@ -72,12 +72,12 @@ export class Scenery {
     this.wheel.position.set(w.x,hub,w.z);this.group.add(this.wheel);
     this.cabins=this.many(this.cabin(),12,["#f0483e","#ffb52e","#2fa6a0","#ff7fa5","#3a6fd0","#f4efe2"]);
     this.rings=this.many(this.hoop(),9,["#ffb52e"]);this.parcels=this.many(this.parcel(),plan.parcels.length,["#ffffff"]);
-    this.bulbs=this.lights();this.gulls=this.gull();this.group.add(this.gulls);
+    this.bulbs=this.lights();this.hung=(this.bulbs.instanceMatrix.array as Float32Array).slice();this.gulls=this.gull();this.group.add(this.gulls);
     for(let i=0;i<5;i++)this.boards.push(this.board(plan.spots["board"+i]));
     this.tally=new Tally(plan,light);this.group.add(this.tally.mesh);
     this.banner=this.ribbon();this.kite.add(this.banner);this.group.add(this.kite);
-    for(const p of plan.props)if(p.kind==="lamp")this.lampAt.push(new T.Vector4(p.x+Math.sin(p.yaw)*2.1,p.y+5.7,p.z+Math.cos(p.yaw)*2.1,1));
-    for(const g of plan.glows)this.lampAt.push(new T.Vector4(g.x,g.y,g.z,.8));
+    for(const p of plan.props)if(p.kind==="lamp")this.lampAt.push({at:new T.Vector4(p.x+Math.sin(p.yaw)*2.1,p.y+5.7,p.z+Math.cos(p.yaw)*2.1,1),of:p});
+    for(const g of plan.glows)this.lampAt.push({at:new T.Vector4(g.x,g.y,g.z,.8)});
     scene.add(this.group);
   }
   lay(chunks:Chunk[]){
@@ -107,6 +107,16 @@ export class Scenery {
       this.fields.push({kind,list,far:leafy||kind==="lamp"||kind==="mast"||kind==="pin"||kind==="buoy"?this.reach.value:this.small?85:props[kind][1]<1.3?85:112,tall:props[kind][1],base,ink:tint,seen,cast});this.group.add(seen,cast);
     }
   }
+  // Whatever is knocked over takes its shadow, its bulbs and its pool of light with it until it stands again.
+  fell(game:Game){
+    const {hid}=this,turned=[...[...game.gone].filter(p=>!hid.has(p)),...[...hid].filter(p=>!game.gone.has(p))];
+    for(const p of turned){
+      const out=!hid.delete(p),f=this.fields.find(f=>f.kind===p.kind)!,i=f.list.indexOf(p),s=this.plan.signals.findIndex(o=>o===p);if(out)hid.add(p);
+      const set=(mesh:T.InstancedMesh,from:Float32Array,i:number)=>{mesh.setMatrixAt(i,out?m.makeScale(0,0,0):m.fromArray(from,i*16));mesh.instanceMatrix.needsUpdate=true};
+      set(f.cast,f.base,i);if(s>=0)for(let j=0;j<6;j++)set(this.bulbs,this.hung,s*6+j);
+    }
+    return turned.some(p=>props[p.kind][1]>1.6);
+  }
   // Only what the lens can see, or could cast a shadow into it, is sent on.
   sift(game:Game,eye:T.PerspectiveCamera,spin:Map<Prop,number>){
     view.setFromProjectionMatrix(m.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse));const {x,z}=eye.position;
@@ -130,7 +140,7 @@ export class Scenery {
   lamps(p:T.Vector3,ahead:T.Vector3,night:number){
     const list=this.light.lamps.value;if(night<.05){list[0].w=0;return}
     const x=p.x+ahead.x*9,z=p.z+ahead.z*9,best:{l:T.Vector4;d:number}[]=[];
-    for(const l of this.lampAt){const d=(l.x-x)**2+(l.z-z)**2;if(d>1700)continue;best.push({l,d})}
+    for(const {at:l,of} of this.lampAt){const d=(l.x-x)**2+(l.z-z)**2;if(d>1700||of&&this.hid.has(of))continue;best.push({l,d})}
     best.sort((a,b)=>a.d-b.d);for(let i=0;i<LAMPS;i++){const b=best[i];if(b)list[i].set(b.l.x,b.l.y,b.l.z,b.l.w*(1-smoothTo(b.d)));else list[i].w=0}
   }
   update(game:Game,story:Story,games:Games,time:number,dt:number,calm:boolean){
@@ -140,7 +150,7 @@ export class Scenery {
     games.rings.forEach((r,i)=>{const fresh=game.time-r.taken>20;this.rings.setMatrixAt(i,at(r.x,r.y,r.z,0,r.yaw,calm?0:time*.5,fresh?cm:cm*.35));this.rings.setColorAt(i,ink.set(fresh?"#ffb52e":"#4fe3ff").multiplyScalar(fresh?2.1+Math.sin(time*3+i)*.4:.8))});
     this.rings.instanceMatrix.needsUpdate=true;this.rings.instanceColor!.needsUpdate=true;
     this.plan.parcels.forEach((p,i)=>this.parcels.setMatrixAt(i,game.parcels.has(i)?m.makeScale(0,0,0):at(p.x,p.y+1+Math.sin(time*2.2+i)*.16,p.z,0,time*1.4+i,0,cm*1.25)));this.parcels.instanceMatrix.needsUpdate=true;
-    this.tally.update(games);this.change(game,time);const mission=story.mission?.id??"";
+    this.tally.update(games);this.change(time);const mission=story.mission?.id??"";
     this.boards.forEach((b,i)=>{
       // A broken board drops flat the way you were going, lies there a moment and is gone.
       const hit=story.boards.has(i)||story.index>2,flat=Math.PI/2;
@@ -160,9 +170,9 @@ export class Scenery {
     this.plan.signals.forEach((p,i)=>{for(let j=0;j<6;j++){const x=j<3?-4.6:-.02,y=(j<3?5.35:3.4)+(1-j%3)*.38;mesh.setMatrixAt(i*6+j,at(p.x+Math.cos(p.yaw)*x+Math.sin(p.yaw)*.34,p.y+y,p.z-Math.sin(p.yaw)*x+Math.cos(p.yaw)*.34,Math.PI/2,p.yaw,0,cm));mesh.setColorAt(i*6+j,ink.setRGB(0,0,0))}});
     this.group.add(mesh);return mesh;
   }
-  change(game:Game,time:number){
+  change(time:number){
     const beat=Math.floor(time*2);if(beat===this.beat)return;this.beat=beat;
-    this.plan.signals.forEach((p,i)=>{const on=phase(time,p.axis),out=game.gone.has(p);for(let j=0;j<6;j++)this.bulbs.setColorAt(i*6+j,ink.set(bulb[j%3]).multiplyScalar(out?0:j%3===on?3.2:.1))});this.bulbs.instanceColor!.needsUpdate=true;
+    this.plan.signals.forEach((p,i)=>{const on=phase(time,p.axis);for(let j=0;j<6;j++)this.bulbs.setColorAt(i*6+j,ink.set(bulb[j%3]).multiplyScalar(j%3===on?3.2:.1))});this.bulbs.instanceColor!.needsUpdate=true;
   }
   // Two uprights and a beam over the longest straight in town.
   arches(){
