@@ -1,7 +1,8 @@
 import { along,nearestAlong } from "./land.ts";
 import type { Actor,Game,Vehicle } from "./game.ts";
+import type { Plan } from "./plan.ts";
 import { specs,speed } from "./ride.ts";
-import { clamp,type Point } from "./spatial.ts";
+import { angle,clamp,mix,type Point } from "./spatial.ts";
 
 // Zip delivers parcels. Duke Palomar has stolen the deed to Pelican Pier and
 // flattens it at sunrise. Six jobs, one night, each a different verb.
@@ -10,15 +11,38 @@ export type Step={goal?:(s:Story)=>Point|undefined;begin?:(s:Story,g:Game)=>void
 export type Mission={id:string;steps:Step[];hour:number;pay:number};
 const near=(a:Point,b:Point,r:number)=>(a.x-b.x)**2+(a.z-b.z)**2<r*r;
 const lead:Record<string,[string,string]>={moxie:["Moxie","surfer"],skeet:["Skeet","goon"],duke:["Duke","suit"],nana:["Nana Bolt","retiree"],ferro:["Cap Ferro","tourist"]};
-export const chaseLine:[number,number][]=[[104,-320],[108,-297],[106,-262],[100,-215],[98,-186],[97,-150],[96,-96],[88,-58],[42,-50],[28,-20],[28,90],[28,215],[28,330],[10,350],[-80,350],[-90,235],[-90,125],[10,120],[28,60],[28,-120],[28,-290]];
+export const chaseLine:[number,number][]=[[105.5,-321],[115.5,-299],[119,-268],[119,-236],[112,-208],[111,-165],[107,-140],[107,-60],[111,-32],[106,0],[94,34],[42,44],[28,66],[28,215],[28,328],[12,350],[-74,350],[-90,332],[-90,235],[-90,136],[-76,120],[10,120],[28,102],[28,-120],[28,-288],[42,-314],[94,-330]];
 
+// The long way round: south past the towers, right round The Kink and back down the strip to the pier.
+const laps=new WeakMap<Plan,number[][]>();
+export function lap(plan:Plan){
+  let l=laps.get(plan);if(l)return l;l=[];
+  const loop=plan.tracks.find(t=>t.way.id==="loop")!;for(let z=160;z<440;z+=40)l.push([28,z]);
+  for(let s=loop.length-12;s>12;s-=13){const p=along(loop,s);l.push([p.x,p.z])}
+  l.push([28,-440],[28,-360],[28,-292],[37,-263],[51,-251],[68,-250],[266,-250]);laps.set(plan,l);return l;
+}
+// How far ahead Duke means to be. He leads, he is caught, he cheats, he is caught again, and the pier decides it.
+const tide=[[0,16],[.1,20],[.17,20],[.27,-14],[.42,-14],[.47,46],[.55,46],[.68,-14],[.78,-14],[.84,15],[.9,14],[.965,-13],[1,-13]];
+const wave=(run:number)=>{const i=Math.max(1,tide.findIndex(p=>p[0]>=run)),[a,b]=[tide[i-1],tide[i]];return mix(a[1],b[1],clamp((run-a[0])/(b[0]-a[0])))};
+// Where you are along a line of points, and the point some way further on.
+export function abreast(line:number[][],p:Point,ring=false){
+  let best=Infinity,at=0,s=0;const n=line.length-(ring?0:1);
+  for(let i=0;i<n;i++){const a=line[i],b=line[(i+1)%line.length],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,k=clamp(((p.x-a[0])*dx+(p.z-a[1])*dz)/l/l),d=Math.hypot(a[0]+dx*k-p.x,a[1]+dz*k-p.z);if(d<best){best=d;at=s+l*k}s+=l}
+  return {s:at,d:best,total:s};
+}
+export function ahead(line:number[][],s:number,ring=false):Point{
+  const n=line.length-(ring?0:1);if(ring){const total=abreast(line,{x:0,z:0},true).total;s=(s%total+total)%total}
+  for(let i=0;i<n;i++){const a=line[i],b=line[(i+1)%line.length],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;if(s<=l||i===n-1){const k=Math.min(1,s/l);return {x:a[0]+(b[0]-a[0])*k,z:a[1]+(b[1]-a[1])*k}}s-=l}
+  return {x:line[0][0],z:line[0][1]};
+}
 export class Story {
-  game:Game;index=0;step=0;time=0;flag=0;count=0;done=false;started=false;lines:[number,string,string][]=[];crew:Actor[]=[];chasers:Vehicle[]=[];boards=new Set<number>();open=false;party=0;lit=false;
+  game:Game;index=0;step=0;time=0;flag=0;count=0;mark=0;far=0;keep=0;walk=0;done=false;started=false;lines:[number,string,string][]=[];crew:Actor[]=[];chasers:Vehicle[]=[];boards=new Set<number>();open=false;party=0;lit=false;
   constructor(game:Game,index=0){
     this.game=game;this.index=clamp(index,0,missions.length);const {spots}=game.plan;
     const cast=(id:string,x:number,z:number,yaw:number,y?:number)=>{const [name,kind]=lead[id],a=game.person(id,name,kind,x,z,yaw,0,y);a.fixed=true;a.state="still";a.floor=undefined;game.actors.push(a);return a};
     cast("moxie",91.5,-344.5,2.6);cast("skeet",-300,480,0);cast("duke",spots.duke.x,spots.duke.z,spots.duke.yaw,spots.duke.y);
     cast("nana",spots.nana.x,spots.nana.z,spots.nana.yaw);cast("ferro",spots.ferro.x,spots.ferro.z,spots.ferro.yaw);
+    if(!this.index)game.put(this.go("first"),96.3,-342.6,.4);
     if(this.index>=missions.length)this.finish();
   }
   get mission(){return missions[this.index] as Mission|undefined}
@@ -28,15 +52,16 @@ export class Story {
   say(who:string,text:string,after=0){this.lines.push([this.time+after,who,text])}
   who(id:string){return this.game.actor(id)!}
   go(id:string){return this.game.vehicle(id)!}
-  begin(){this.flag=this.count=0;this.time=0;this.lines=[];this.started=true;this.mission?.steps[this.step]?.begin?.(this,this.game)}
+  begin(){this.flag=this.count=this.mark=0;this.time=0;this.lines=[];this.started=true;this.mission?.steps[this.step]?.begin?.(this,this.game)}
   update(dt:number){
     if(this.party)this.party+=dt;
     const m=this.mission;if(!m||this.done)return;
     if(!this.started)this.begin();
+    const h=this.game.hero,want=this.index||this.step>1?this.goal as Partial<Vehicle>|undefined:this.go("first");this.game.offer=h.state!=="ride"&&want?.model&&!want.driver?want.id!:"";this.game.lead=undefined;if([0,1,2,5].includes(this.index)&&(this.step||this.index%5))this.mount(dt);
     this.time+=dt;
     for(let i=this.lines.length;i--;){const [t,id,text]=this.lines[i];if(this.time<t)continue;const a=this.game.actor(id);if(a)this.game.speak(a,text,2.4);this.lines.splice(i,1)}
     const s=m.steps[this.step],r=s.tick(this,this.game,dt);
-    if(r==="fail"){this.game.emit("fail",this.game.hero);this.lines=[];s.fail?.(this,this.game);this.flag=0;this.time=0;return}
+    if(r==="fail"){this.game.emit("fail",this.game.hero);this.lines=[];this.keep=0;s.fail?.(this,this.game);this.flag=this.keep;this.time=0;return}
     if(!r)return;
     this.step++;
     if(this.step<m.steps.length){this.begin();return}
@@ -57,6 +82,11 @@ export class Story {
     const g=this.game;g.actors=g.actors.filter(a=>!this.crew.includes(a));this.crew=[];
     for(const c of this.chasers){if(g.hero.ride===c.id){c.driver="hero";continue}c.driver="";c.goal=undefined;c.left=g.time;c.home={x:c.x,y:c.y,z:c.z,yaw:c.yaw}}this.chasers=[];
   }
+  // Long enough on foot and something turns up behind you.
+  mount(dt:number){
+    const g=this.game,h=g.hero;this.walk=h.state==="foot"&&h.ground&&h.y<60?this.walk+dt:Math.min(0,this.walk+dt);if(this.walk<1.8)return;this.walk=-9;
+    if(!g.cars.some(c=>!c.driver&&!c.sunk&&!c.price&&specs[c.model].kind!=="boat"&&specs[c.model].kind!=="plane"&&g.gap(c,h)<14))g.ready(h,h.yaw,undefined,6,g.view+Math.PI);
+  }
   // Something with wheels, close by, that nobody will miss.
   wheels(){
     const h=this.game.hero;let best:Vehicle|undefined,d=1e9;
@@ -70,7 +100,7 @@ export class Story {
   }
   // A new visit starts where the last job left off, beside whatever it needs.
   resume(){
-    const at=[undefined,[-100,-128,-1.57],[-262,384,3.14],[112,384,0],[352,186,-1.57],[38,150,0],[196,-250,-1.57]][this.index] as number[]|undefined;if(!at)return;
+    const at=[undefined,[-100,-128,-1.57],[-262,384,3.14],[112,384,0],[352,186,-1.57],[37,158,0],[196,-250,-1.57]][this.index] as number[]|undefined;if(!at)return;
     const h=this.game.hero;h.x=at[0];h.z=at[1];h.yaw=at[2];h.y=this.game.world.floor(at[0],at[1],7);
     if(this.index===5)this.await();
     if([1,2,5].includes(this.index)){const c=this.go(this.index===1?"first":"gold"),q=this.game.world.road(h.x,h.z)!;Object.assign(c,{x:q.x,z:q.z,y:this.game.world.floor(q.x,q.z,q.y+1),yaw:h.yaw,price:0})}
@@ -91,25 +121,23 @@ export const missions:Mission[]=[
       const k=s.who("skeet"),c=g.car("skeet","moto",101,-368,.02,"#24304a");c.driver="skeet";c.keep=true;c.vz=26;c.goal={x:98.5,z:-346,v:24};k.x=c.x;k.z=c.z;s.say("moxie","Zip! The parcel's here!",.05);
     },tick:(s,g)=>{
       const c=s.go("skeet"),h=g.hero;
-      if(!s.flag){c.goal={x:h.x+3.1,z:h.z+2,v:23};if(near(c,h,4.4)||s.time>1.6){s.flag=1;s.count=s.time;g.emit("hit",{x:h.x,y:h.y+1.2,z:h.z},.35,"snatch");s.say("skeet","Mine now, Zip!");s.say("moxie","Take my bike! GO!",.9);c.goal={x:chaseLine[0][0],z:chaseLine[0][1],v:17}}}
-      else return s.time>s.count+.9;
+      if(!s.flag){c.goal={x:h.x+3.1,z:h.z+2,v:23};if(near(c,h,4.4)||s.time>1.6){s.flag=1;s.count=s.time;g.emit("hit",{x:h.x,y:h.y+1.2,z:h.z},.35,"snatch");s.say("skeet","Mine now, Zip!");s.say("moxie","Take my bike! GO!",.9);c.goal={x:102.5,z:-334,v:20}}}
+      else{if(c.z>-340)c.goal={x:109,z:-314,v:21};return s.time>s.count+.9}
     }},
-    {goal:s=>s.game.hero.state==="ride"?s.go("skeet"):s.wheels(),begin:s=>{s.count=0},tick:(s,g,dt)=>{
-      const c=s.go("skeet"),h=g.hero,d=Math.hypot(c.x-h.x,c.z-h.z);
-      if(near(c,{x:chaseLine[s.count][0],z:chaseLine[s.count][1]},9))s.count=(s.count+1)%chaseLine.length;
-      const [x,z]=chaseLine[s.count],riding=h.state==="ride";
-      // Skeet shows off until you mount up, then slowly runs out of road.
-      s.flag+=riding?dt:0;const tired=clamp((s.flag-9)/26);
-      c.goal={x,z,v:riding?clamp((riding?Math.hypot(h.vx,h.vz):0)+(d<16?5-tired*13:d>60?-16:-2-tired*7),15,50):d>38?3:12};
-      if(riding&&s.time>4&&s.lines.length===0&&g.time>s.who("skeet").hush&&d<40)s.say("skeet",["Too slow, Zip!","Nice bike. Shame.","Duke pays better!","You brake like Nana!"][Math.floor(g.rng()*4)]);
-      if(d<(riding?3.1:2)&&s.flag>1.5||riding&&s.flag>4&&g.gap(c,h)<1.3||c.crash>.8&&d<14&&s.flag>6){
-        c.driver="";c.goal=undefined;c.left=g.time;const k=s.who("skeet");Object.assign(k,{x:c.x,z:c.z,y:c.y+1,vx:c.vx*.6,vz:c.vz*.6,vy:6});g.fell(k,1.6);g.emit("crash",c,.7,"moto");g.emit("coin",c);return true;
-      }
-      return d>230?"fail":false;
-    },fail:(s,g)=>{
-      const p=g.world.road(g.hero.x+Math.sin(g.view)*45,g.hero.z+Math.cos(g.view)*45),c=s.go("skeet");if(!p)return;
-      Object.assign(c,{x:p.x,z:p.z,y:g.world.floor(p.x,p.z,p.y+1),yaw:p.yaw,vx:0,vz:0,vy:0});s.say("skeet","Lost? I'm over here!",.4);
-      let best=1e9;chaseLine.forEach(([x,z],i)=>{const d=(x-p.x)**2+(z-p.z)**2;if(d<best){best=d;s.count=i}});
+    // Three good knocks and he is off. Each one costs him cash and buys him a burst.
+    {goal:s=>s.game.hero.state==="ride"?s.go("skeet"):s.wheels(),begin:s=>{s.count=0;s.mark=-3},tick:(s,g,dt)=>{
+      const c=s.go("skeet"),h=g.hero,k=s.who("skeet"),d=Math.hypot(c.x-h.x,c.z-h.z),riding=h.state==="ride",me=abreast(chaseLine,h,true),him=abreast(chaseLine,c,true),since=s.time-s.mark;
+      let gap=him.s-me.s;gap-=Math.round(gap/me.total)*me.total;if(me.d>30)gap=d;
+      const v=Math.hypot(h.vx,h.vz),want=24+s.count*7-Math.max(0,since)*2.7;s.flag+=riding?dt:0;
+      if(riding&&me.d<26)g.lead=ahead(chaseLine,me.s+12+v*.4,true);
+      c.goal={...ahead(chaseLine,him.s+9+speed(c)*.42,true),v:riding?clamp(d>75?9:v+(want-gap)*.8,since<2&&s.count?30:13,since<2&&s.count?70:52-s.count*3):d>34?2:11};
+      if(d>170&&me.d<140){const p=ahead(chaseLine,me.s+46,true),q=ahead(chaseLine,me.s+50,true);Object.assign(c,{x:p.x,z:p.z,y:g.world.floor(p.x,p.z,3),yaw:Math.atan2(q.x-p.x,q.z-p.z),vx:0,vz:0,vy:0});s.say("skeet","Lost? I'm over here!",.4)}
+      if(s.flag>4&&since>3.4&&!s.lines.length&&g.time>k.hush&&d<40)s.say("skeet",["Too slow, Zip!","Nice bike. Shame.","Duke pays better!","You brake like Nana!","Eat my sand!"][Math.floor(g.rng()*5)]);
+      const knock=riding?d<3.1||g.gap(c,h)<1.2:d<2.6&&h.swing>.15;
+      if(since<2.4&&s.count||!(knock&&s.flag>1||knock&&!riding||c.crash>.8&&d<16&&s.flag>3))return false;
+      s.count++;s.mark=s.time;g.spill(c,60+s.count*20,c.vx*.05,c.vz*.05);g.emit("hit",{x:c.x,y:c.y+1,z:c.z},.8,"tag");
+      if(s.count<3){c.turbo=1.6;c.crash=0;s.lines=[];s.say("skeet",["Hey! My paint!","Quit it, mailbag!"][s.count-1]);return false}
+      c.driver="";c.goal=undefined;c.left=g.time;Object.assign(k,{x:c.x,z:c.z,y:c.y+1,vx:c.vx*.6,vz:c.vz*.6,vy:6});g.fell(k,1.6);g.emit("crash",c,.7,"moto");g.emit("coin",c);return true;
     }},
     beat(3.6,[["skeet","Okay! It's the pier's deed!",.5],["skeet","Duke flattens it at sunrise!",2.5]]),
   ]},
@@ -161,22 +189,35 @@ export const missions:Mission[]=[
   // Race: first one to the end of the pier keeps it.
   {id:"race",hour:29.6,pay:5000,steps:[
     {goal:s=>s.who("duke"),tick:(s,g)=>near(g.hero,s.who("duke"),11)&&g.hero.y<8},
-    {goal:s=>s.game.hero.state==="ride"?s.game.plan.spots.pierEnd:s.wheels(),begin:(s,g)=>{
-      const c=g.vehicle("duke")??g.car("duke","comet",28,150,Math.PI,"#ffc22e"),t=g.plan.spots.tower;c.keep=true;Object.assign(c,{x:33,z:t.z-14,y:g.world.floor(33,t.z-14,3),yaw:Math.PI,vx:0,vz:0,driver:"duke"});
-      const near=g.cars.find(o=>o.id==="gold")!;if(g.hero.ride!=="gold"&&Math.hypot(near.x-t.x,near.z-t.z)>60)Object.assign(near,{x:23,z:t.z-8,y:g.world.floor(23,t.z-8,3),yaw:Math.PI,vx:0,vz:0,vy:0,driver:"",left:0});
-      s.say("duke","Race me to the pier, mailbag!");
-    },tick:(s,g)=>{
-      const c=s.go("duke"),h=g.hero,path=[[28,60],[28,-120],[28,-205],[34,-240],[56,-250],[150,-250],[262,-250]] as [number,number][];
-      if(!s.flag&&(h.state==="ride"||s.time>6))s.flag=s.time;
-      if(near(c,{x:path[s.count][0],z:path[s.count][1]},s.count>2?7:14)&&s.count<path.length-1)s.count++;
-      // Duke drives to be beaten, but never kindly.
-      const own=nearTo(c),you=nearTo(h),v=h.state==="ride"?Math.hypot(h.vx,h.vz):20,to=path[s.count];
-      c.goal=s.flag?{x:to[0],z:to[1],v:s.count>2&&s.count<5?20:clamp(own<you-20?v*.8:v*.92,18,58)}:{x:c.x,z:c.z-3,v:0};
-      if(near(h,g.plan.spots.pierEnd,17)&&h.y>4)return true;
-      return own<14&&s.count===path.length-1?"fail":false;
+    // Once round the whole city, then out along the pier. Duke leads, Duke cheats, Duke gets caught.
+    {goal:s=>s.game.hero.state==="ride"?s.flag?ahead(lap(s.game.plan),s.far+150):undefined:s.game.vehicle("gold")&&near(s.go("gold"),s.game.hero,60)?s.go("gold"):s.wheels(),begin:(s,g)=>{
+      const c=g.vehicle("duke")??g.car("duke","comet",32,172,0,"#ffc22e"),gold=s.go("gold");c.keep=true;g.put(c,32,176,0,1.2);c.driver="duke";
+      if(g.hero.ride!=="gold")g.put(gold,23.5,168,0,1.2);gold.price=0;s.far=0;s.say("duke","Once round town, mailbag!");
+    },tick:(s,g,dt)=>{
+      const line=lap(g.plan),c=s.go("duke"),h=g.hero,riding=h.state==="ride",me=abreast(line,h),him=abreast(line,c),total=me.total,v=Math.hypot(h.vx,h.vz);
+      if(!s.flag){
+        c.goal={x:c.x,z:c.z+6,v:0};s.mark=riding?s.mark+dt:0;if(!riding&&s.time>8&&!s.lines.length&&g.time>s.who("duke").hush+6)s.say("duke","Take my gold one. Pity.");
+        if(s.mark>.9){s.flag=1;s.mark=0;s.say("duke","Eat my exhaust!");g.emit("start",h,1,"race")}return false;
+      }
+      // Any way round counts as long as it touches the far side of town.
+      const gate=total*.46;if(me.d<26&&me.s>s.far&&(me.s<s.far+200||s.far>=gate||me.s<gate+60))s.far=me.s;
+      const run=s.far/total,lead=him.s-s.far,want=wave(run),last=run>.84;
+      if(s.count<1&&run>.44){s.count=1;c.turbo=2;s.say("duke","Rules are for couriers!");for(const k of [0,1]){const p=ahead(line,s.far-46-k*9);s.tail(p.x+(k?3:-3),p.z,h.yaw,k?"coupe":"sedan")}}
+      if(want>lead+9&&v>40)c.turbo=Math.max(c.turbo,.3);
+      if(s.count===1&&run>.8){s.count=2;s.say("duke","That pier is mine!")}
+      if(s.chasers.length){s.hunt(.8);if(run>.74)s.release()}
+      if(last&&lead>45&&!s.lines.length&&g.time>s.who("duke").hush+3)s.say("duke",["Take your time, mailbag!","I could nap here!"][Math.floor(g.rng()*2)]);
+      if(me.d>70){s.mark+=dt;if(s.mark>3&&!s.lines.length){s.mark=-9;s.say("duke","Wrong way, mailbag!")}}else s.mark=Math.min(0,s.mark+dt);
+      // Nobody wins by waiting. He eases off for a slow driver but he never stops.
+      const pace=clamp((riding?v:0)+(want-lead)*.6,lead>32&&last?8:last?24:14,92),far=ahead(line,him.s+9+speed(c)*.42);c.goal={...far,v:pace};
+      if(lead<-45&&(c.x-h.x)*Math.sin(g.view)+(c.z-h.z)*Math.cos(g.view)<0){const p=ahead(line,s.far-28),q=ahead(line,s.far-20),yaw=angle(p,q);Object.assign(c,{x:p.x,z:p.z,y:g.world.floor(p.x,p.z,h.y+1),yaw,vx:Math.sin(yaw)*v,vz:Math.cos(yaw)*v,vy:0,spin:0,sunk:0,daze:0})}
+      if(near(h,g.plan.spots.pierEnd,19)&&h.y>4&&run>.9)return true;
+      return him.s>total-8?"fail":false;
     },fail:(s,g)=>{
-      s.count=0;const c=s.go("duke"),t=g.plan.spots.tower,r=g.riding;Object.assign(c,{x:33,z:t.z-14,y:g.world.floor(33,t.z-14,3),yaw:Math.PI,vx:0,vz:0,vy:0});
-      const m=r??g.hero;Object.assign(m,{x:23,z:t.z-8,y:g.world.floor(23,t.z-8,3),yaw:Math.PI,vx:0,vz:0,vy:0});s.say("duke","Again? I love winning!",.3);
+      const line=lap(g.plan),total=abreast(line,g.hero).total,at=[.8,.62,.45,.25,0].find(f=>f*total<=s.far)!*total,c=s.go("duke"),k=s.flag;s.far=at;
+      const set=(o:Vehicle,q:number,side:number)=>{const p=ahead(line,q),yaw=angle(p,ahead(line,q+8));Object.assign(o,{x:p.x+Math.cos(yaw)*side,z:p.z-Math.sin(yaw)*side,yaw,vx:Math.sin(yaw)*13,vz:Math.cos(yaw)*13,vy:0,spin:0,pitch:0,roll:0,sunk:0,daze:0,fuse:0,harm:0});o.y=g.world.floor(o.x,o.z,g.world.land(o.x,o.z)+1.5)};
+      if(!g.riding||specs[g.riding.model].kind==="boat"||specs[g.riding.model].kind==="plane"){if(g.riding)g.leave(true);const o=s.go("gold");set(o,at,-3);g.enter(o)}
+      set(g.riding!,at,-3);set(c,at+15,3.5);c.driver="duke";Object.assign(g.hero,{x:g.riding!.x,y:g.riding!.y,z:g.riding!.z});s.release();s.say("duke","Again? I love winning!",.3);s.keep=k;
     }},
     {begin:(s,g)=>{
       const c=s.go("duke"),d=s.who("duke");Object.assign(c,{x:232,z:-250,y:5.4,yaw:Math.PI/2,vx:46,vz:3,vy:0,driver:"",goal:undefined,left:g.time});Object.assign(d,{x:285,z:-247,y:12,vx:15,vz:0,vy:13});g.fell(d,7);
@@ -184,4 +225,3 @@ export const missions:Mission[]=[
     },tick:s=>s.time>4.4},
   ]},
 ];
-const nearTo=(p:Point)=>Math.hypot(p.x-262,p.z+250);

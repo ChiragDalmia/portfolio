@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { plan } from "../city/plan.ts";
 import { Game,idle } from "../city/game.ts";
-import { Story,missions } from "../city/story.ts";
+import { Story,abreast,ahead,chaseLine,lap,missions } from "../city/story.ts";
+import { World } from "../city/world.ts";
 import { specs } from "../city/ride.ts";
 import { route,sail } from "../city/trail.ts";
 
@@ -31,6 +32,33 @@ test("the first job starts by itself within three seconds",()=>{
   const g=new Game(city),s=new Story(g);let t=0;while(s.step===0&&t<5){g.step(dt,idle);s.update(dt);t+=dt}
   assert.ok(t<3,`${t.toFixed(1)} s`);assert.ok(s.goal);
 });
+test("holding forward from the first frame puts Zip on the bike and down the beach",()=>{
+  for(const sprint of [false,true])for(const drift of [-.35,0,.35])for(const wait of [0,120]){
+    const g=new Game(city),s=new Story(g),h=g.hero,at=`sprint ${sprint} drift ${drift} wait ${wait}`;let on=0,off=0;
+    for(let i=0;i<wait+300;i++){g.step(dt,{...idle,view:h.ride?g.riding.yaw:city.spots.spawn.yaw+drift,y:i<wait?0:1,sprint:sprint&&i>=wait});s.update(dt);if(h.ride&&!on)on=(i-wait)*dt;for(const e of g.events)if(e.kind==="bail")off++;g.events.length=0}
+    assert.equal(h.ride,"first",at);assert.ok(on>0&&on<2.5,`${at}: ${on.toFixed(2)} s`);assert.equal(off,0,at);
+  }
+});
+test("Skeet and the race never run through a wall or into the sea",()=>{
+  const w=new World(city);
+  for(const [line,ring] of [[chaseLine,true],[lap(city),false]]){const {total}=abreast(line,{x:0,z:0},ring);let y=1.2;
+    for(let i=0;i<total;i+=1.5){const p=ahead(line,i,ring);y=w.floor(p.x,p.z,y,.7);const c=w.hit(p.x,p.z,.9,y,1.6,.7);assert.ok(!c,`${c?.block.kind} at ${p.x.toFixed()},${p.z.toFixed()}`);assert.ok(y>.2,`water at ${p.x.toFixed()},${p.z.toFixed()}`)}}
+});
+// Eight different days in the city: a careful driver and a bold one both win, and Duke is never far off.
+function race(seed,style,limit=260){
+  const g=new Game(city);for(let i=0;i<seed*7;i++)g.rng();const s=new Story(g,5),memo={},line=lap(city);s.resume();let t=0,fails=0,swaps=0,was=0,lead=0,go=0;
+  while(s.index===5&&s.step<2&&t<limit){
+    const cmd=pilot(g,s,memo),v=Math.hypot(g.hero.vx,g.hero.vz);if(style==="bold"&&g.riding&&Math.abs(cmd.x)<.4){cmd.sprint=v<60;cmd.y=1}if(style==="still"&&g.riding)Object.assign(cmd,idle);
+    g.step(dt,cmd);s.update(dt);t+=dt;for(const e of g.events){if(e.kind==="fail")fails++;if(e.what==="race")go=t}g.events.length=0;
+    if(s.flag&&s.step===1){lead=abreast(line,g.vehicle("duke")).s-s.far;const k=lead>3?1:lead<-3?-1:was;if(was&&k!==was)swaps++;was=k}
+  }
+  return {won:s.step===2,fails,swaps,lead,time:t-go};
+}
+test("the race is won on the first or second try, on any day, with Duke close behind",()=>{
+  let swaps=0;for(let seed=0;seed<8;seed++){const r=race(seed,seed%2?"bold":"careful"),at=`seed ${seed}: ${JSON.stringify(r)}`;assert.ok(r.won&&r.fails<2,at);assert.ok(Math.abs(r.lead)<60,at);assert.ok(r.time>30&&r.time<130,at);swaps+=r.swaps}
+  assert.ok(swaps>=16,`${swaps} changes of lead`);
+});
+test("nobody wins the race by standing still",()=>{const r=race(3,"still",200);assert.ok(!r.won&&r.fails>0,JSON.stringify(r))});
 for(const [i,m] of missions.entries())test(`"${m.id}" can be finished by following the road`,()=>{
   const g=new Game(city),s=new Story(g,i),memo={};s.resume();let t=0,fails=0;
   while(s.index===i&&t<300){g.step(dt,pilot(g,s,memo));s.update(dt);t+=dt;for(const e of g.events)if(e.kind==="fail")fails++;g.events.length=0}
