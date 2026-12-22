@@ -27,6 +27,10 @@ export function coastMap(){
   for(let j=0;j<n;j++)for(let i=0;i<n;i++)data[j*n+i]=clamp((shore(west-80+(i+.5)/n*w,north-80+(j+.5)/n*d)+64)/128)*255;
   const map=new T.DataTexture(data,n,n,T.RedFormat);map.minFilter=map.magFilter=T.LinearFilter;map.needsUpdate=true;return {map,box};
 }
+// Every sign reads from behind as well, and an arrow still points the way the road goes.
+function letters(signs:Sign[],light:Light){
+  const mesh=signage(signs.flatMap(s=>[s,{...s,yaw:s.yaw+Math.PI,text:s.text.replace(/[<>]/g,c=>c==="<"?">":"<")}]),light);mesh.material.side=T.FrontSide;return mesh;
+}
 export class Scenery {
   light:Light;plan:Plan;group=new T.Group();still:Caster[]=[];moving:Caster[]=[];fields:Field[]=[];small:boolean;
   wheel=new T.Group();cabins:T.InstancedMesh;rings:T.InstancedMesh;parcels:T.InstancedMesh;gulls:T.InstancedMesh;
@@ -41,7 +45,7 @@ export class Scenery {
     }
     this.clutter(fine);
     const tower=plan.signs.filter(o=>o.text==="PALOMAR"),free:Sign[]=tower.map(o=>({...o,text:"SAVE THE PIER",color:"#4fe3ff",glow:3,wide:34}));
-    this.group.add(signage(plan.signs.filter(o=>o.text!=="PALOMAR"),light),this.before=signage(tower,light),this.after=signage(free,light),
+    this.group.add(letters(plan.signs.filter(o=>o.text!=="PALOMAR"),light),this.before=letters(tower,light),this.after=letters(free,light),
       this.party=signage([{text:"FLAT OUT",x:start.x,y:8.7,z:start.z-.7,yaw:Math.PI,h:1.9,color:"#ffe08a",glow:2},{text:"FLAT OUT",x:start.x,y:8.7,z:start.z+.7,yaw:0,h:1.9,color:"#ffe08a",glow:2},{text:"THE END (OF THE ROAD)",x:finish.x,y:8.7,z:finish.z-.7,yaw:Math.PI,h:1.5,color:"#ffe08a",glow:2}],light));
     this.arches();
     // The big wheel turns on its own axle at the end of the pier.
