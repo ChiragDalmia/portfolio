@@ -75,7 +75,7 @@ export class Talk {
     if(!loud)for(const b of this.pool)if(!b.rank&&now<b.until){const d=b.at.distanceTo(eye.position);if(d<near){near=d;chat=b}}
     for(const b of this.pool.sort((p,q)=>q.rank-p.rank)){
       const m=b.mesh;m.visible=now<b.until;if(!m.visible){b.who=undefined;continue}
-      const w=b.who as {x:number;y:number;z:number;size?:number}|undefined;if(w)b.at.set(w.x,w.y+2.35*(w.size??1),w.z);
+      const w=b.who as {x:number;y:number;z:number;size?:number;lift?:number}|undefined;if(w)b.at.set(w.x,w.y+2.35*(w.size??1)+(w.lift??0),w.z);
       const age=now-b.born;toward.copy(b.at);toward.y+=b.drift*Math.sqrt(age);toward.project(eye);
       b.dim+=((b.rank||b===chat?1:0)-b.dim)*ease;if(b.dim<.02){m.visible=false;continue}
       const ahead=toward.z<1,d=Math.max(1.5,b.at.distanceTo(eye.position));
