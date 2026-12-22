@@ -179,6 +179,10 @@ test("fall off Crown Tower and you stand on it again within seven seconds",()=>{
     while(t<7&&!(h.ground&&!h.ride&&h.y>p.y-.5)){const to=s.goal,off=turn(Math.atan2(to.x-h.x,to.z-h.z)-h.yaw);if(h.ride&&!facing)facing=Math.cos(off);go(h.ride?{...idle,y:1,x:Math.max(-1,Math.min(1,-off*2))}:{...idle,view:Math.atan2(to.x-h.x,to.z-h.z),y:1})}
     assert.ok(t<7,`side ${side}: ${h.state} at ${h.x.toFixed()},${h.y.toFixed()},${h.z.toFixed()}`);assert.ok(facing>.9,"faces away from the tower")}
 });
+test("drop a pin and the steering help follows the pin's road, on a job and after the last one",()=>{
+  for(const job of [2,6]){const g=new Game(city),s=new Story(g,job),h=g.hero,c=g.vehicle("gold");c.price=0;if(job<6){s.resume();s.begin()}g.cars=[c];const steer=pin=>{if(h.ride)g.leave(true);g.put(c,-262,350,Math.PI/2,g.world.floor(-262,350,3));g.enter(c);c.vx=40;s.pin=pin;s.path=[];for(let t=0;t<2.6;t+=dt){g.step(dt,{...idle,y:1});s.update(dt);g.events.length=0;if(!pin&&Math.cos(c.yaw-Math.PI/2)<.6)return "turned"}return Math.cos(c.yaw-Math.PI/2)>.9&&c.x>-190?"straight":`${c.x.toFixed()},${c.z.toFixed()} heading ${(c.yaw*57.3).toFixed()}`};
+    if(job<6)assert.equal(steer(),"turned","the job's road no longer leaves here");assert.equal(steer({x:100,z:400}),"straight",`job ${job}`);assert.ok(g.lead,"no help");s.pin=undefined;g.step(dt,idle);s.update(dt);if(job===6)assert.ok(!g.lead,"still steers")}
+});
 test("nobody takes Duke's car during the race",()=>{
   const {h,duke,go}=racing();for(const side of [-1,1]){Object.assign(h,{x:duke.x+side*2.2,z:duke.z,y:1.2,yaw:-side*Math.PI/2,state:"foot"});go(1.5,()=>({y:1,view:-side*Math.PI/2}));assert.notEqual(h.ride,"duke")}
 });

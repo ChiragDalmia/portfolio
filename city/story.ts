@@ -48,7 +48,7 @@ export function limit(line:number[][],s:number,v:number,ring=false){
   return top;
 }
 export class Story {
-  game:Game;pack:Hunt;fete:Party;index=0;step=0;time=0;flag=0;count=0;mark=0;far=0;draft=0;flap=0;jabs=0;tries=0;lost=0;fans:Actor[]=[];walk=0;done=false;started=false;pick="";path:number[][]=[];hold=0;away=0;sent=0;serial=0;best=1e9;slow=0;trod:number[][]=[];drawn=0;brought=0;perch=0;over=false;high=false;loops=0;circling=0;held=false;lines:[number,string,string][]=[];crew:Actor[]=[];chasers:Vehicle[]=[];boards=new Set<number>();open=false;party=0;lit=false;
+  game:Game;pack:Hunt;fete:Party;index=0;step=0;time=0;flag=0;count=0;mark=0;far=0;draft=0;flap=0;jabs=0;tries=0;lost=0;fans:Actor[]=[];walk=0;done=false;started=false;pick="";path:number[][]=[];hold=0;away=0;sent=0;serial=0;best=1e9;slow=0;trod:number[][]=[];drawn=0;brought=0;perch=0;over=false;pin?:Point;high=false;loops=0;circling=0;held=false;lines:[number,string,string][]=[];crew:Actor[]=[];chasers:Vehicle[]=[];boards=new Set<number>();open=false;party=0;lit=false;
   constructor(game:Game,index=0){
     this.game=game;this.pack=new Hunt(game);this.fete=new Party(game);game.flow.trail=()=>this.way();this.index=clamp(index,0,missions.length);const {spots}=game.plan;
     const cast=(id:string,x:number,z:number,yaw:number,y?:number)=>{const [name,kind]=lead[id],a=game.person(id,name,kind,x,z,yaw,0,y);a.fixed=true;a.state="still";a.floor=undefined;game.actors.push(a);return a};
@@ -75,7 +75,7 @@ export class Story {
       // Up on the roof for the crowd. Still leaning on the throttle in anything else? It waits until you let go.
       const c=this.game.riding;if(this.held&&c&&this.fete.state==="rush"&&c.ground&&c.y>4&&speed(c)<3){this.held=false;this.game.perform(c,angle(c,{x:225,z:-250}))}
       else if(this.held&&c&&this.game.eager){c.x-=c.vx*dt;c.z-=c.vz*dt;c.vx=c.vz=c.stuck=0}else this.held=false;
-      this.fete.step(dt);return;
+      this.game.lead=this.pin&&this.lane();this.fete.step(dt);return;
     }
     const m=this.mission;if(!m)return;
     if(!this.started)this.begin();
@@ -159,7 +159,7 @@ export class Story {
   }
   // Take a hand off the wheel and it keeps to the road you were shown.
   lane(){
-    const g=this.game,h=g.hero,c=g.riding,to=this.goal,kind=c&&specs[c.model].kind;if(!to||!c||kind==="boat"||kind==="plane"){this.path=[];return undefined}
+    const g=this.game,h=g.hero,c=g.riding,to=this.pin??this.goal,kind=c&&specs[c.model].kind;if(!to||!c||kind==="boat"||kind==="plane"){this.path=[];return undefined}
     if(!this.path.length||g.tick%20===0){
       // On wheels the way up is the road, all the way to the top, and never the short cut across the grass.
       const hill=g.plan.tracks.find(t=>t.way.id==="spiral")!,n=nearestAlong(hill,h),up=(to as Partial<Vehicle>).y!>50&&n.d<12&&n.s<hill.length-3&&Math.abs(h.y-along(hill,n.s).y)<3,road=[];
@@ -235,7 +235,7 @@ export const missions:Mission[]=[
       const c=s.go("skeet"),h=g.hero,k=s.who("skeet"),d=Math.hypot(c.x-h.x,c.z-h.z),riding=h.state==="ride",me=abreast(chaseLine,h,true,s.far),him=abreast(chaseLine,c,true,c.s),since=s.time-s.mark;s.far=me.s;c.s=him.s;
       let gap=him.s-me.s;gap-=Math.round(gap/me.total)*me.total;if(me.d>30)gap=d;
       const v=Math.hypot(h.vx,h.vz),want=Math.max(3,24+s.count*7-Math.max(0,since)*2.7);s.flag+=riding?dt:0;
-      if(riding&&me.d<25)g.lead={...ahead(chaseLine,me.s+12+v*.4,true),d:me.d,v:limit(chaseLine,me.s,v,true)};
+      if(riding&&me.d<25&&!s.pin)g.lead={...ahead(chaseLine,me.s+12+v*.4,true),d:me.d,v:limit(chaseLine,me.s,v,true)};
       c.goal={...ahead(chaseLine,him.s+9+speed(c)*.42,true),v:Math.min(limit(chaseLine,him.s,speed(c),true),riding?gap<-8?clamp(v+16,30,80):clamp(d>75?9:v+(want-gap)*.8,since<2&&s.count?30:13,since<2&&s.count?74:62-s.count*2):d>34?2:11)};
       // Lose sight of him and he comes to find you.
       s.lost=riding&&d>(s.lost>4?18:45)?s.lost+dt:0;if(s.lost>4&&s.flag>6)g.pursue(c,1,clamp(v+12,20,48));
@@ -360,7 +360,7 @@ export const missions:Mission[]=[
       if(s.lost){s.lost+=dt;c.goal={x:c.x+9,z:c.z,v:0};for(const o of [c,g.riding])if(o){const k=Math.exp(-5*dt);o.vx*=k;o.vz*=k}return s.lost>1.7?"fail":false}
       // Any way round counts as long as it touches the far side of town.
       const gate=total*.46;if(me.d<26&&me.s>s.far&&(me.s<s.far+200||s.far>=gate||me.s<gate+60))s.far=me.s;
-      if(riding&&me.d<25)g.lead={...ahead(line,me.s+10+v*.4),d:me.d,v:limit(line,me.s,v)*1.1};
+      if(riding&&me.d<25&&!s.pin)g.lead={...ahead(line,me.s+10+v*.4),d:me.d,v:limit(line,me.s,v)*1.1};
       const run=s.far/total,lead=him.s-s.far,last=run>.84,want=wave(run)-(last?s.tries*5:0);
       if(s.count<1&&run>.44){s.count=1;c.turbo=2;s.say("duke","Rules are for couriers!");for(const k of [0,1]){const p=ahead(line,s.far-46-k*9);s.tail(p.x+(k?3:-3),p.z,h.yaw,k?"coupe":"sedan")}}
       if(want>lead+9&&v>40)c.turbo=Math.max(c.turbo,.3);
