@@ -97,12 +97,12 @@ export class Scenery {
     for(const kind of Object.keys(props) as PropKind[]){
       const list=plan.props.filter(p=>p.kind===kind);if(!list.length)continue;
       const g=geometry(clutter(kind)),leafy=kind==="palm"||kind==="tree"||kind==="bush",n=list.length+(kind==="pin"?0:0);
-      const more={...light,reach:this.reach,eye,wind},def:Record<string,string|number>=leafy?{SWAY:kind==="palm"?".8":".5",RAMP:"60.",CROWN:kind==="palm"?"790.":kind==="tree"?"340.":"40."}:{};
+      const more={...light,reach:this.reach,eye,wind,leaf:{value:kind==="palm"?new T.Vector2(.8,790):new T.Vector2(.5,kind==="tree"?340:40)}},def={SWAY:1};
       const seen=new T.InstancedMesh(g,leafy?paintMaterial(more as Light,def,fine):loose,n) as Field["seen"],cast=new T.InstancedMesh(g,leafy?castMaterial(more as Light,def):this.cast,n);
       seen.shade=leafy?castMaterial(more as Light,def):this.cast;seen.frustumCulled=cast.frustumCulled=false;seen.layers.enable(MOVING);cast.layers.set(FAR);cast.visible=props[kind][1]>1.6;
       const base=new Float32Array(n*16),tint=new Float32Array(n*3),dyed=tinted.has(kind);
       list.forEach((p,i)=>{at(p.x,p.y,p.z,0,p.yaw,0,cm*p.size).toArray(base,i*16);cast.setMatrixAt(i,m);const c=dyed?color(p.tint):color("#ffffff");ink.setRGB(c.r**2.2,c.g**2.2,c.b**2.2).toArray(tint,i*3)});
-      if(dyed)seen.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3);
+      seen.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3);
       this.fields.push({kind,list,far:leafy||kind==="lamp"||kind==="mast"||kind==="pin"||kind==="buoy"?this.reach.value:this.small?85:props[kind][1]<1.3?85:112,tall:props[kind][1],base,ink:tint,seen,cast});this.group.add(seen,cast);
     }
   }

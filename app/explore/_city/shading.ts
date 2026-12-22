@@ -69,10 +69,7 @@ varying float mark;
   #endif
 #endif
 #ifdef SWAY
-  #ifndef CROWN
-    #define CROWN 430.
-  #endif
-  uniform float time;uniform float wind;uniform vec3 eye;uniform float reach;
+  uniform float time;uniform float wind;uniform vec3 eye;uniform float reach;uniform vec2 leaf;
   varying vec3 puff;
 #endif
 void main(){
@@ -105,14 +102,14 @@ void main(){
         puff=vec3(0.,1.,0.);
         float tall=position.y*.05;
       #else
-        puff=normalize(position-vec3(0.,CROWN,0.)+vec3(.001));
+        puff=normalize(position-vec3(0.,leaf.y,0.)+vec3(.001));
         float tall=max(0.,position.y*.01-.7);
       #endif
       // Foliage grows in at the edge of its range. Nothing pops.
-      local.xyz*=1.-smoothstep(reach-RAMP,reach,distance(root.xz,eye.xz));
+      local.xyz*=1.-smoothstep(reach-60.,reach,distance(root.xz,eye.xz));
       float gust=sin(time*1.1+root.x*.07+root.z*.05)*.6+sin(time*2.7+root.x*.31+position.y*.004)*.3;
       local=instanceMatrix*local;
-      local.xz+=vec2(.05,.028)*gust*wind*tall*SWAY;
+      local.xz+=vec2(.05,.028)*gust*wind*tall*leaf.x;
       local.y+=.018*sin(time*3.1+position.x*.03+root.z)*wind*step(.01,tall);
     #else
       local=instanceMatrix*local;

@@ -25,7 +25,8 @@ function net(plan:Plan):Net{
   const box=(t:Track)=>[Math.min(...t.x)-14,Math.max(...t.x)+14,Math.min(...t.z)-14,Math.max(...t.z)+14],all=ways(plan).map(t=>({t,b:box(t)}));
   for(const {t,b:c} of all)for(const {t:o,b} of all){
     if(t===o||c[0]>b[1]||c[1]<b[0]||c[2]>b[3]||c[3]<b[2])continue;let last=-99;const level=(p:{y:number},s:number)=>Math.abs(along(o,s).y-p.y)<2;
-    for(let s=0;s<=t.length;s+=3){const p=along(t,s);if(p.x<b[0]||p.x>b[1]||p.z<b[2]||p.z>b[3])continue;const q=nearestAlong(o,p);if(q.d<2.6&&s-last>30&&level(p,q.s)){last=s;const n=node(p);stop(t,s,n);stop(o,q.s,n)}}
+    // Nothing can be closer than the last gap allows, so the walk skips ahead by it.
+    for(let s=0,on=3;s<=t.length;s+=on){on=3;const p=along(t,s);if(p.x<b[0]||p.x>b[1]||p.z<b[2]||p.z>b[3])continue;const q=nearestAlong(o,p);on=Math.max(1,Math.ceil((q.d-2.6)/3))*3;if(q.d<2.6&&s-last>30&&level(p,q.s)){last=s;const n=node(p);stop(t,s,n);stop(o,q.s,n)}}
     for(const s of [0,t.length]){const p=along(t,s),q=nearestAlong(o,p);if(q.d<14&&level(p,q.s)){const n=node(p);stop(o,q.s,n)}}
   }
   const links:Link[][]=at.map(()=>[]);

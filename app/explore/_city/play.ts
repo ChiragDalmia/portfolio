@@ -52,10 +52,12 @@ export class Play {
   get calm(){return !this.settings.motion}
   async boot(){
     const gl=this.canvas.getContext("webgl2",{alpha:false,antialias:false,stencil:false,depth:true,powerPreference:"high-performance"});if(!gl)throw new Error("webgl");this.gl=gl;
-    const [fleet,saved,view]=await Promise.all([models(),this.store.open(),import("./scene"),document.fonts?.ready]);if(this.gone)return;
+    // The city is laid out while the rest is still on its way.
+    const load=Promise.all([models(),this.store.open(),import("./scene"),document.fonts?.ready]),laid=nap?undefined:plan(this.props.works);if(laid)this.chunks=shape(laid);
+    const [fleet,saved,view]=await load;if(this.gone)return;
     this.fleet=fleet;this.save=saved??fresh({motion:matchMedia("(prefers-reduced-motion: reduce)").matches?0:1,contrast:matchMedia("(prefers-contrast: more)").matches});
     const s=this.save,rest=nap&&nap.game.cash===s.cash&&nap.story.done===s.done&&Math.min(5,nap.story.index)===s.mission?nap:undefined;nap=undefined;
-    const p=rest?.game.plan??plan(this.props.works),g=this.game=rest?.game??new Game(p,this.small);g.events.length=0;
+    const p=rest?.game.plan??laid??plan(this.props.works),g=this.game=rest?.game??new Game(p,this.small);g.events.length=0;
     if(rest){Object.assign(this,{story:rest.story,games:rest.games,chunks:rest.chunks,tips:rest.tips,roamed:rest.roamed})}
     else{g.cash=s.cash;for(const i of s.parcels)g.parcels.add(i);this.story=new Story(g,s.done?6:s.mission);this.games=new Games(g,s.best)}
     if(!rest&&(s.mission>0||s.done)){this.story.resume();if(s.at&&!this.story.mission)Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,60)})}

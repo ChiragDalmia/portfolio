@@ -13,6 +13,8 @@ type Fail=SessionProps["fail"];
 const place="place/";
 const read=()=>{const hash=location.hash.slice(1);return hash.startsWith(place)||document.getElementById(hash)?hash:""};
 const plays=(hash:string)=>!hash||hash.startsWith(place);
+// The game sets off while the page around it is still waking up.
+const ahead=()=>{if(typeof window!=="undefined"&&plays(read()))for(const part of [import("./Session"),import("./scene")])part.catch(()=>{})};
 const watch=(turn:()=>void)=>{window.addEventListener("hashchange",turn);return ()=>window.removeEventListener("hashchange",turn)};
 
 class Net extends Component<{on:boolean;fail:()=>void;children:ReactNode}>{
@@ -24,6 +26,7 @@ class Net extends Component<{on:boolean;fail:()=>void;children:ReactNode}>{
 }
 function Stage({works,at,poster,met,fail}:{works:Work[];at?:string;poster:ReactNode;met:()=>void;fail:Fail}){
   const stage=useRef<HTMLElement>(null),[Session,setSession]=useState<ComponentType<SessionProps>>(),[ready,setReady]=useState(false),lost=useEffectEvent(fail);
+  useState(ahead);
   useEffect(()=>{
     if(!plays(read()))return;
     let here=true;const face=getComputedStyle(stage.current!).getPropertyValue("--display").split(",")[0];

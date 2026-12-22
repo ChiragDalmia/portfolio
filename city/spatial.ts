@@ -16,8 +16,10 @@ export const point = ([x,z]:number[]): Point => ({x,z});
 export const tile = (x:number,z:number) => Math.floor((z+south)/cell)*cols+Math.floor((x+east)/cell);
 export const corner = (id:number) => ({ x: (id%cols)*cell-east, z: Math.floor(id/cols)*cell-south });
 export const inside = (x:number,z:number,margin=0) => Math.abs(x)<east-margin && Math.abs(z)<south-margin;
+let turned=0,sin=0,cos=1;
 export function offset(p:Point, yaw:number, right:number, forward:number):Point {
-  return { x:p.x+Math.cos(yaw)*right+Math.sin(yaw)*forward, z:p.z-Math.sin(yaw)*right+Math.cos(yaw)*forward };
+  if(yaw!==turned){turned=yaw;sin=Math.sin(yaw);cos=Math.cos(yaw)}
+  return { x:p.x+cos*right+sin*forward, z:p.z-sin*right+cos*forward };
 }
 export function local(p: Point, box:Point & {yaw:number}):Point {
   return offset({x:0,z:0},-box.yaw,p.x-box.x,p.z-box.z);

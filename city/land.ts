@@ -129,9 +129,9 @@ export function heights(tracks:Track[]){
   const best=new Float32Array(nx*nz).fill(1e9),bed=new Float32Array(nx*nz);
   for(const t of tracks){
     if(t.way.kind==="bridge")continue;
-    const inner=t.way.width/2+t.way.walk+4,reach=inner+(t.way.kind==="hill"?12:16),flat=t.y.every(y=>y===t.y[0]);
-    for(let k=0;k<t.n-1;k++){
-      const ax=t.x[k],az=t.z[k],dx=t.x[k+1]-ax,dz=t.z[k+1]-az,l=dx*dx+dz*dz||1;
+    const inner=t.way.width/2+t.way.walk+4,reach=inner+(t.way.kind==="hill"?12:16),flat=t.y.every(y=>y===t.y[0]),hop=flat&&t.way.points.length===2?t.n-1:1;
+    for(let k=0;k<t.n-1;k+=hop){
+      const ax=t.x[k],az=t.z[k],dx=t.x[k+hop]-ax,dz=t.z[k+hop]-az,l=dx*dx+dz*dz||1;
       const i0=Math.floor((Math.min(ax,ax+dx)-reach-west)/cellSize),i1=Math.ceil((Math.max(ax,ax+dx)+reach-west)/cellSize),j0=Math.floor((Math.min(az,az+dz)-reach-north)/cellSize),j1=Math.ceil((Math.max(az,az+dz)+reach-north)/cellSize);
       for(let j=Math.max(0,j0);j<=Math.min(nz-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(nx-1,i1);i++){
         const x=west+i*cellSize-ax,z=north+j*cellSize-az,g=clamp((x*dx+z*dz)/l),d=(Math.sqrt((x-dx*g)**2+(z-dz*g)**2)-inner)/(reach-inner),n=j*nx+i;
