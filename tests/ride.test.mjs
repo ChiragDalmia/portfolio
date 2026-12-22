@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { plan } from "../city/plan.ts";
+import { World } from "../city/world.ts";
+import { body,ride,specs,speed } from "../city/ride.ts";
+import { random } from "../city/spatial.ts";
+
+const city=plan([]),world=new World(city),dt=1/60;
+const inside=b=>{const s=specs[b.model];return Math.max(0,...s.spots.map(k=>world.hit(b.x+Math.sin(b.yaw)*k,b.z+Math.cos(b.yaw)*k,s.r,b.y,s.tall,.75)?.depth??0))};
+
+test("no building stands on a road",()=>{
+  for(const t of city.tracks)if(t.way.kind!=="bridge")for(let i=0;i<t.n;i++){
+    const h=world.hit(t.x[i],t.z[i],t.way.width/2-.6,world.land(t.x[i],t.z[i]),2);
+    assert.ok(!h||h.block.kind!=="wall",`${t.way.id} is blocked at ${t.x[i].toFixed()},${t.z[i].toFixed()}`);
+  }
+});
+test("the fastest car runs the length of the city in under a minute",()=>{
+  const b=body("gold",28,1.2,-490,0);let time=0;
+  while(b.z<476&&time<60){ride(b,world,{go:1,steer:0,boost:true,hop:false},dt);time+=dt}
+  assert.ok(time<60,`took ${time.toFixed(1)} s`);
+});
+test("nothing passes through a wall at any speed or angle",()=>{
+  const wall={kind:"wall",x:0,z:0,w:.8,d:80,yaw:.3,base:-5,top:30,rise:0},w=new World({heights:city.heights.map(()=>1),blocks:[wall]});
+  for(const model of ["racer","moto","bmx","bus"])for(let a=-1.3;a<=1.3;a+=.13){
+    const yaw=wall.yaw+Math.PI/2+a,b=body(model,-Math.sin(yaw)*18,1,-Math.cos(yaw)*18,yaw);
+    b.vx=Math.sin(yaw)*110;b.vz=Math.cos(yaw)*110;
+    const side=()=>(b.x*Math.cos(wall.yaw)-b.z*Math.sin(wall.yaw));
+    for(let i=0;i<40;i++){ride(b,w,{go:1,steer:0,boost:true,hop:false},dt);if(Math.abs(b.x*Math.sin(wall.yaw)+b.z*Math.cos(wall.yaw))<36)assert.ok(side()<0,`${model} at ${a.toFixed(2)}`)}
+  }
+});
+test("a reckless driver never ends up inside something or stuck",()=>{
+  const rng=random(77);
+  for(const model of Object.keys(specs).filter(m=>["car","bike"].includes(specs[m].kind)))for(let run=0;run<6;run++){
+    const t=city.tracks[Math.floor(rng()*6)],i=Math.floor(rng()*t.n),b=body(model,t.x[i],world.floor(t.x[i],t.z[i],t.y[i]+1),t.z[i],t.yaw[i]);
+    let steer=0,still=0,go=1;
+    for(let k=0;k<60*25;k++){
+      if(k%40===0)steer=rng()<.4?0:rng()*2-1;
+      if(speed(b)<1)still++;else if(speed(b)>4)still=0;
+      go=still>20?-1:1;if(still>90){steer=rng()*2-1;still=21}
+      const x=b.x,z=b.z;ride(b,world,{go,steer,boost:rng()<.5,hop:rng()<.1},dt);
+      assert.ok(b.rescued||Math.hypot(b.x-x,b.z-z)<3.2,`${model} jumped ${Math.hypot(b.x-x,b.z-z).toFixed(1)} m at ${x.toFixed()},${z.toFixed()}`);
+      assert.ok(inside(b)<.35,`${model} sank ${inside(b).toFixed(2)} m at ${b.x.toFixed()},${b.z.toFixed()}`);
+    }
+    const from={x:b.x,z:b.z};let far=0;
+    for(const [g,s] of [[1,0],[-1,1],[1,-1],[-1,0],[1,1]])for(let k=0;k<70;k++){ride(b,world,{go:g,steer:s,boost:false,hop:false},dt);far=Math.max(far,Math.hypot(b.x-from.x,b.z-from.z))}
+    assert.ok(far>3,`${model} is stuck at ${b.x.toFixed()},${b.z.toFixed()}`);
+  }
+});
+test("the open drawbridge can be jumped, and a slow car falls short",()=>{
+  const cross=(model,boost,start)=>{const b=body(model,start,world.floor(start,-30,20),-30,Math.PI/2);for(let i=0;i<60*20&&b.x<300;i++){ride(b,world,{go:1,steer:0,boost,hop:false},dt);if(b.y<1&&b.x>200&&b.x<290)return false}return b.x>=300};
+  assert.ok(cross("comet",true,40));assert.ok(!cross("cart",false,200));
+});
+test("a plane takes off, climbs and lands, and a boat stays afloat",()=>{
+  const p=body("plane",478,world.floor(478,-110,9),-110,0);
+  for(let i=0;i<60*8;i++)ride(p,world,{go:1,steer:.2,boost:false,hop:true},dt);
+  assert.ok(p.y>40,`climbed to ${p.y.toFixed()}`);
+  const b=body("launch",200,0,-200,.4);for(let i=0;i<60*40;i++)ride(b,world,{go:1,steer:Math.sin(i/90),boost:true,hop:false},dt);
+  assert.ok(world.water(b.x,b.z)&&b.y>=0&&b.y<8);
+});

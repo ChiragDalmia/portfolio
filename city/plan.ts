@@ -131,9 +131,14 @@ export function plan(works:Work[]=[]):Plan{
   const reserve=[[43,100,133,218],[-300,-222,372,470],[-189,-101,255,309],[-346,-240,-534,-436]];
   const kept=(x:number,z:number,w:number,d:number)=>reserve.some(([a,b,c,e])=>x+w/2>a&&x-w/2<b&&z+d/2>c&&z-d/2<e);
 
+  const offRoad=(x:number,z:number,w:number,d:number)=>tracks.every(t=>{
+    const near=(t.way.width/2+Math.max(t.way.walk-.5,2))**2;
+    for(let k=0;k<t.n;k++)if(Math.max(Math.abs(t.x[k]-x)-w/2,0)**2+Math.max(Math.abs(t.z[k]-z)-d/2,0)**2<near)return false;
+    return true;
+  });
   // Everything between the streets.
   function lot(style:string,x:number,z:number,w:number,d:number,yaw:number){
-    if(kept(x,z,w,d)||shore(x,z)<16)return;
+    if(kept(x,z,w,d)||shore(x,z)<16||!offRoad(x,z,w,d))return;
     const lo=Math.min(ground(x-w/2,z-d/2),ground(x+w/2,z+d/2),ground(x-w/2,z+d/2),ground(x+w/2,z-d/2)),hi=Math.max(ground(x-w/2,z-d/2),ground(x+w/2,z+d/2),ground(x-w/2,z+d/2),ground(x+w/2,z-d/2));
     if(hi-lo>.8)return;
     const turned=Math.abs(Math.sin(yaw))>.5,fw=turned?d:w,fd=turned?w:d,f=(k:number)=>offset({x,z},yaw,0,fd/2+k);
@@ -264,7 +269,7 @@ export function plan(works:Work[]=[]):Plan{
   boards.forEach(([x,z,yaw],i)=>{spot("board"+i,x,z,yaw)});
   // Projects live in the row of beach huts behind the boardwalk.
   const huts=works.map((w,i)=>{
-    const z=-478+i*12+(i>=10?46:0)+(i>=4?6:0),b=raise("hut",47.6,z,6.4,5.4,3.7,Math.PI/2,deco[(i*3+1)%deco.length],w.title);
+    const z=-478+i*12+(i>=10?46:0)+(i>=4?6:0)+(i>=14?26:0),b=raise("hut",47.6,z,6.4,5.4,3.7,Math.PI/2,deco[(i*3+1)%deco.length],w.title);
     sign(w.title.toUpperCase(),51.1,b.base+3.5,z,Math.PI/2,.62,"#24304a",0,"#fff7e8",{wide:5.2});
     return {id:w.id,title:w.title,x:51.6,z,yaw:Math.PI/2};
   });
