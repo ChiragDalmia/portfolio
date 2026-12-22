@@ -36,7 +36,7 @@ function Stage({works,at,poster,met,fail}:{works:Work[];at?:string;poster:ReactN
   },[]);
   function open(){
     flushSync(()=>{setReady(true);met()});const node=stage.current;
-    if(location.hash)history.replaceState(null,"",location.pathname+location.search);
+    if(location.hash&&plays(read()))history.replaceState(history.state,"",location.pathname+location.search);
     if(node&&!node.contains(document.activeElement))node.querySelector("canvas")?.focus({preventScroll:true});
   }
   return <section ref={stage} className="p-stage" aria-label="Port 510">
@@ -57,10 +57,12 @@ export default function Launch({works,poster,bar,children}:{works:Work[];poster:
   const hash=useSyncExternalStore(watch,read,()=>""),playing=plays(hash),at=works.find(w=>w.id===hash.replace(place,""))?.id;
   const [played,setPlayed]=useState(false),[fault,setFault]=useState<keyof typeof trouble>();
   const fail:Fail=reason=>{setFault(reason);location.replace("#directory")};
-  useEffect(()=>watch(()=>{
+  useEffect(()=>{let mine=history.state;return watch(()=>{
     flushSync(()=>{});const el=document.getElementById(location.hash.slice(1));
     if(el){el.scrollIntoView();el.focus({preventScroll:true})}
-  }),[]);
+    // The router skips a history entry it did not make, so a plain anchor borrows the state of the one before.
+    if(history.state)mine=history.state;else if(mine)history.replaceState(mine,"");
+  })},[]);
   return <main className="port">
     <Net on={playing} fail={()=>fail("network")}>{playing&&<Stage works={works} at={at} poster={poster} met={()=>{setPlayed(true);setFault(undefined)}} fail={fail}/>}</Net>
     <div className="p-guide">

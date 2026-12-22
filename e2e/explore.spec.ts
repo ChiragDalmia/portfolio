@@ -25,6 +25,13 @@ test("the guide lists every project without loading the game",async({page})=>{
     await expect(page).toHaveURL(new RegExp("/explore/"+child+"$"));await expect(page.locator("main")).toBeVisible();
   }
 });
+test("Back from a case study returns to its place in the list",async({page})=>{
+  const work=works.find(w=>w.id==="fleetview")!;await page.goto("/explore#directory");await guide(page);
+  await page.locator('.p-index a[href="#'+work.id+'"]').click();await expect(page.locator("#"+work.id)).toBeInViewport();
+  await page.locator("#"+work.id+' a[href^="/projects/"]').first().click();await expect(page).toHaveURL(/\/projects\//);await expect(page.locator(".port")).toHaveCount(0);
+  await page.goBack();await expect(page).toHaveURL(new RegExp("#"+work.id+"$"));await expect(page.locator("#"+work.id)).toBeInViewport();
+  await page.goBack();await expect(page).toHaveURL(/#directory$/);await guide(page);
+});
 test("the guide has no accessibility faults",async({page})=>{
   await page.goto("/explore#directory");await guide(page);
   expect((await new Axe({page}).analyze()).violations.map(v=>v.id+" "+v.nodes.map(n=>n.target).join(", "))).toEqual([]);
