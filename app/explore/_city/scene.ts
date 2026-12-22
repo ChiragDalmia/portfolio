@@ -136,9 +136,10 @@ export class Scene {
       if(s.kind==="plane"){if(!c.ground)for(const k of [-1,1])if(often(28))air.add({x:c.x+cos*k*5-sin,y:c.y+2.4-k*Math.sin(c.roll)*5,z:c.z-sin*k*5-cos,life:1.3,size:.09,grow:.5,color:"#ffffff",alpha:.32,drag:0});continue}
       const sliding=c.ground&&(slip>4.5||c.drift>.55&&f>8)&&s.kind!=="bike"||c.ground&&s.kind==="bike"&&slip>5;
       if(own&&!dirt){const w=s.kind==="bike"?0:.72;for(const k of [0,1])this.skids.lay(k,bx+cos*(k*2-1)*w,c.y,bz-sin*(k*2-1)*w,c.yaw,s.kind==="bike"?.07:.13,this.time,sliding&&(w>0||k===0))}
-      if(sliding)for(const k of [-1,1])if(often(34))air.add({x:bx+cos*k*.7,y:c.y+.15,z:bz-sin*k*.7,vx:c.vx*.12+r(),vy:.7,vz:c.vz*.12+r(),life:1.1,size:.28,grow:1.35,color:dirt?"#efd29a":"#e9e4e8",alpha:.42,drag:1.6});
+      // Tyre smoke rides along behind you and takes the colour of the boost you have saved.
+      const {charge,turbo}=c,ripe=charge>=1?"#ffb3e6":charge>=.7?"#ffd9a0":charge>=.35?"#bfeaff":"#f1ecee";
+      if(sliding)for(const k of [-1,1])for(let i=own&&!this.small?2:1;i--;)if(often(own?58:34))air.add({x:bx+cos*k*.7+r()*.4-c.vx*dt*i*.5,y:c.y+.2,z:bz-sin*k*.7+r()*.4-c.vz*dt*i*.5,vx:c.vx*(own?.36:.12)+r()*2,vy:.9+Math.random()*.8,vz:c.vz*(own?.36:.12)+r()*2,life:.7+Math.random()*.4,size:own?.34:.28,grow:own?1.7:1.35,color:dirt?"#efd29a":own?ripe:"#e9e4e8",alpha:own?.36:.42,drag:1.5});
       if(dirt&&f>7&&often(f*.8))air.add({x:bx+r(),y:c.y+.12,z:bz+r(),vx:-sin*f*.1+r()*2,vy:1.2+f*.045,vz:-cos*f*.1+r()*2,life:.85,size:.2,grow:.95,color:"#f0d6a0",alpha:.5,gravity:1.6,drag:1.3});
-      const {charge,turbo}=c;
       if(own&&charge>=.35&&sliding)for(const k of [-1,1])if(often(70))air.add({x:bx+cos*k*.72,y:c.y+.1,z:bz-sin*k*.72,vx:c.vx*.35+r()*5,vy:1.5+Math.random()*3.5,vz:c.vz*.35+r()*5,life:.28+Math.random()*.2,size:.05+charge*.03,color:charge>=1?"#ff5fd0":charge>=.7?"#ffb02e":"#5fd4ff",alpha:1,gravity:9,shape:1,glow:1,drag:.4,floor:c.y});
       if(own&&(turbo>0||f>s.top*1.02)&&!calm)for(const k of s.kind==="bike"?[.4]:[-1,1])air.add({x:bx+cos*k*.62-sin*.25,y:c.y+.32+r()*.06,z:bz-sin*k*.62-cos*.25,vx:c.vx*.9-sin*3,vy:.2,vz:c.vz*.9-cos*3,life:.1+Math.random()*.09,size:.13,grow:-.1,color:Math.random()<.5?"#58c8ff":"#ffb55a",alpha:.95,shape:1,glow:1,drag:0});
     }
