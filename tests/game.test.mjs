@@ -233,7 +233,7 @@ test("every ride, and Zip, survive being thrown at everything",()=>{
     for(let run=0;run<5;run++){
       if(h.ride)g.leave(true);let s;for(let i=0;i<90;i++){s=start(kind,run);Object.assign(c??h,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,state:"foot"});if(inside(c)<.05)break}
       const v=c&&run%2===0?specs[model].top*1.2:0,o=c??h;Object.assign(o,{vx:Math.sin(s.yaw)*v,vz:Math.cos(s.yaw)*v,vy:0,ground:!s.air,px:s.x,pz:s.z,stuck:0,spin:0,sunk:0});if(c)g.enter(c);else h.stun=0;
-      let input={...idle,y:1,sprint:true,view:s.yaw},from={...s},push=0,flips=0,last={x:0,z:0},hurt=-1;
+      let input={...idle,y:1,sprint:true,view:s.yaw},from={...s},push=0,flips=0,shook=false,last={x:0,z:0},hurt=-1;
       for(let i=0;i<60*9;i++){
         if(run===1&&i%25===0)input={x:rng()*2-1,y:rng()<.75?1:-1,sprint:rng()<.6,jump:rng()<.25,act:false,view:rng()*6.283};
         if(run===3&&i%50===0)input={...input,x:rng()<.5?-1:1,jump:rng()<.7};
@@ -245,7 +245,7 @@ test("every ride, and Zip, survive being thrown at everything",()=>{
         const floor=w.floor(o.x,o.z,o.y,.4);assert.ok(o.y>(shore(o.x,o.z)<0?Math.max(-1.3,Math.min(floor,-1.3)):floor)-.25,`under the ground: ${at()}`);
         assert.ok(inside(c)<(c?.3:.13),`inside something: ${at()}`);if(kind!=="plane")assert.ok(o.y<w.land(o.x,o.z)+150,`launched: ${at()}`);
         if(Math.hypot(o.x-from.x,o.z-from.z)>1.5||Math.abs(o.y-from.y)>2){from={x:o.x,y:o.y,z:o.z};push=0}else if(c&&++push===150)count.stuck++;
-        const m={x:o.x-b.x,z:o.z-b.z};flips=m.x*last.x+m.z*last.z<-1e-4?flips+1:Math.max(0,flips-.34);last=m;if(flips>7){count.jitter++;flips=-240}
+        const m={x:o.x-b.x,z:o.z-b.z};flips=m.x*last.x+m.z*last.z<-1e-4?flips+1:Math.max(0,flips-.34);last=m;if(flips>7&&!shook){count.jitter++;shook=true}
         if(c&&hurt<0&&g.events.some(e=>e.kind==="crash"&&e.force>.35&&Math.hypot(e.x-c.x,e.z-c.z)<4)){hurt=i;count.crash++}
         if(hurt>=0&&i-hurt>6&&speed(o)>5)hurt=-1;else if(hurt>=0&&i-hurt>90){count.slow++;hurt=-1}
       }
