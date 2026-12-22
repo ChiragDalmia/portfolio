@@ -7,7 +7,7 @@ export const slots=["Hips","Chest","Head","ThighL","KneeL","FootL","ArmL","Elbow
 export const width=50;
 const HIPS=0,CHEST=1,HEAD=2,sin=Math.sin,cos=Math.cos,PI=Math.PI,turn=PI*2;
 const leg=(s:number)=>s<0?3:9,limb=(s:number)=>s<0?6:12,sides=[-1,1] as const;
-export type Gait={stride?:number;arms?:number;out?:number;bounce?:number;lean?:number;sway?:number;lift?:number;stoop?:number};
+type Gait={stride?:number;arms?:number;out?:number;bounce?:number;lean?:number;sway?:number;lift?:number;stoop?:number};
 
 export class Pose {
   a=new Float32Array(width);thigh=.37;shin=.34;hip=.83;ankle=.12;

@@ -6,7 +6,7 @@ type Hair="none"|"short"|"long"|"bun"|"afro"|"mohawk"|"pomp"|"bob"|"tail";
 type Hat=""|"cap"|"back"|"sun"|"bucket"|"captain"|"visor"|"band"|"straw";
 // Shape: shoulders, waist, belly, hips, limbs, leg length, head.
 type Shape=[number,number,number,number,number,number,number];
-export type Outfit={top:"bare"|"tee"|"tank"|"suit"|"aloha"|"bikini"|"coat"|"overall"|"robe";legs:"shorts"|"trousers"|"skirt"|"robe";hair:Hair;hat?:Hat;wear?:string[];shape?:Shape;mood?:"grin"|"scowl"|"flat"|"oh";feet?:Paint};
+type Outfit={top:"bare"|"tee"|"tank"|"suit"|"aloha"|"bikini"|"coat"|"overall"|"robe";legs:"shorts"|"trousers"|"skirt"|"robe";hair:Hair;hat?:Hat;wear?:string[];shape?:Shape;mood?:"grin"|"scowl"|"flat"|"oh";feet?:Paint};
 export const outfits:Record<string,Outfit>={
   zip:{top:"tee",legs:"shorts",hair:"short",hat:"back",wear:["pack","shades","socks","watch"],shape:[1.02,.95,0,1,1.04,1,1],mood:"grin",feet:"#ff5a3c"},
   moxie:{top:"tank",legs:"shorts",hair:"tail",hat:"band",wear:["gloves","shades2","boots","belt"],shape:[.9,.82,0,1.04,.94,1.06,1],mood:"grin",feet:"#24304a"},

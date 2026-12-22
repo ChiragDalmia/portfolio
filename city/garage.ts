@@ -85,7 +85,6 @@ class Kit{
     return {...g,name,lod:0,scale:1000,joints:this.joints,clips:{},size,bound:size,dye:Uint8Array.from(this.dye)};
   }
 }
-const span=(a:number,b:number,n:number)=>Array.from({length:n+1},(_,i)=>a+(b-a)*i/n);
 
 // The Comet, and Duke's idea of an improvement on it.
 function comet(gold:boolean):ModelData{
@@ -98,7 +97,7 @@ function comet(gold:boolean):ModelData{
     m.box(0,.27,-.02,1.3,.2,4.3,"#0c0f18");
     // Canopy: a visor of glass, a painted spine and an engine under slats.
     const A=(s:number):XYZ=>[s*.68,.775,.98],B=(s:number):XYZ=>[s*.5,1.135,.12],C=(s:number):XYZ=>[s*.46,1.16,-.52],D=(s:number):XYZ=>[s*.44,.93,-1.72],M=(s:number):XYZ=>[s*.775,.8,-.05],N=(s:number):XYZ=>[s*.74,.87,-.86];
-    const a0:XYZ=[0,.79,1.12],b0:XYZ=[0,1.17,.18],c0:XYZ=[0,1.2,-.5],d0:XYZ=[0,.96,-1.76];
+    const a0:XYZ=[0,.79,1.12],b0:XYZ=[0,1.17,.18],c0:XYZ=[0,1.2,-.5];
     k.both(s=>{
       k.blend([a0,A(s),B(s),b0],[glass[0],glass[0],glass[1],glass[2]]);k.blend([A(s),M(s),B(s)],[glass[0],glass[1],glass[2]]);k.blend([M(s),N(s),C(s),B(s)],[glass[0],glass[0],glass[1],glass[2]]);
       m.face([[s*.12,.86,1.0],[s*.2,.86,.98],[s*.37,1.1,.24],[s*.27,1.11,.24]],"#a9d8ea",1);
@@ -256,7 +255,7 @@ function jetski():ModelData{
     k.both(s=>{k.patch(line,[[1.1,1,.55],[-1.3,1,.5],[-1.3,1,.72],[.95,1,.78]],cream);m.quad([s*.2,.42,.35],[s*.48,.42,.3],[s*.5,.4,-1.2],[s*.2,.4,-1.2],coal,1.15);m.box(s*.3,.3,-1.41,.13,.08,.03,red,0,255)});
     k.as(1,()=>{k.tube([[1.25,.6,.24,.12],[.85,.68,.5,.3],[.42,.74,.52,.42],[.18,.7,.4,.42]],"#ffffff");k.tube([[-.72,.62,.36,.34],[-1.02,.62,.42,.36]],"#ffffff")});
     k.tube([[.2,.66,.24,.36],[-.1,.63,.34,.42],[-.6,.66,.36,.44],[-.86,.72,.34,.36]],"#2a2030",{k:1.1});k.tube([[-.56,.86,.26,.06],[-.84,.9,.28,.08]],"#ff8a3c");
-    m.quad([-.2,.8,.92],[.2,.8,.92],[.16,.98,.62],[-.16,.98,.62],"#26405c",1.3);m.quad([-.3,.77,-1.026],[.3,.77,-1.026],[.3,.5,-1.026],[-.3,.5,-1.026],ink);m.rod([0,.0,-1.38],[0,.0,-1.55],.1,ink,8);
+    m.quad([-.2,.8,.92],[.2,.8,.92],[.16,.98,.62],[-.16,.98,.62],"#26405c",1.3);m.box(0,.66,-1.02,.86,.29,.04,ink);m.rod([0,.0,-1.38],[0,.0,-1.55],.1,ink,8);
   });
   k.joint("Fork",[0,.92,.34],()=>{m.rod([0,-.1,.06],[0,.08,-.04],.05,ink,6);k.as(1,()=>m.box(0,.09,-.03,.2,.07,.12,"#ffffff"));k.both(s=>{m.rod([s*.08,.09,-.04],[s*.34,.12,-.12],.018,steel,5);m.rod([s*.2,.105,-.076],[s*.35,.121,-.123],.028,"#ff8a3c",6)})});
   return k.done("jetski",[1.3,1.15,3.1]);
@@ -328,6 +327,6 @@ export const mounts:Record<string,Mount>={
 // The speed plate on every ride: height, distance back, width, and tilt from upright.
 export const badges:Record<string,[number,number,number,number]>={
   comet:[.565,-2.378,.86,0],gold:[.565,-2.378,.86,0],convertible:[.67,-2.225,.88,0],buggy:[.57,-1.59,.76,0],cart:[.5,-1.235,.7,0],racer:[1.0,-2.44,.68,0],
-  moto:[.783,-1.046,.46,.233],bmx:[.693,-.58,.38,.245],jetski:[.635,-1.032,.58,0],launch:[.925,-1.7,.96,.3],plane:[2.07,-4.33,1.76,0],
-  coupe:[.383,-2.262,.78,0],sedan:[.493,-2.392,.78,0],hatch:[.493,-2.037,.78,0],taxi:[.493,-2.507,.78,0],wagon:[.493,-2.592,.78,0],pickup:[.607,-2.637,.84,0],camper:[.834,-3.242,.9,0],van:[.736,-3.012,.9,0],bus:[.914,-5.317,1.1,0],tug:[.8,-3.7,1.1,0],
+  moto:[.783,-1.046,.46,.233],bmx:[.693,-.58,.38,.245],jetski:[.66,-1.045,.8,0],launch:[.925,-1.7,.96,.3],plane:[2.07,-4.33,1.76,0],
+  coupe:[.383,-2.262,.78,0],sedan:[.493,-2.392,.78,0],hatch:[.493,-2.037,.78,0],taxi:[.493,-2.507,.78,0],wagon:[.493,-2.592,.78,0],pickup:[.607,-2.637,.84,0],camper:[.99,-3.242,.9,0],van:[.736,-3.012,.9,0],bus:[.914,-5.317,1.1,0],tug:[1.24,-1.785,1.5,0],
 };
