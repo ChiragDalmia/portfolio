@@ -13,7 +13,7 @@ export const baseline = {
   "/explore/grand-prix": 157083,
   "/explore/pit-wall": 160028,
 };
-export const explore=165*1024;
+export const explore=157*1024;
 export function bytes(path){
   if(!path.startsWith("/_next/static/") || path.includes(".."))throw new Error("Unexpected asset path");
   return gzipSync(readFileSync(join(".next",path.slice(7)))).length;

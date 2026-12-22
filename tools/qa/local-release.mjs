@@ -1,6 +1,6 @@
 import {randomBytes} from "node:crypto";
 import {spawn} from "node:child_process";
-import {readFileSync,writeFileSync} from "node:fs";
+import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
 import {once} from "node:events";
 import {setTimeout as wait} from "node:timers/promises";
 import assert from "node:assert/strict";
@@ -22,7 +22,7 @@ try{
    assert.match(await page.text(),path==="/explore"?/Play Port 510/:/Guestlog/i);
  }
  const results=await audit(base);
- writeFileSync(".port510/scripts.json",JSON.stringify(results,null,2));
+ mkdirSync(".port510",{recursive:true});writeFileSync(".port510/scripts.json",JSON.stringify(results,null,2));
  assert.deepEqual(results.filter(r=>!r.ok),[]);
  const {revision}=JSON.parse(readFileSync("public/port510/current.json"));
  const check=spawn(process.execPath,["tools/qa/verify-live.mjs",base,revision],{env,windowsHide:true,stdio:"inherit"});

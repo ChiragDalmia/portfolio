@@ -1,7 +1,10 @@
 import {chromium,expect} from "@playwright/test";
 import {mkdirSync} from "node:fs";
+import {gzipSync} from "node:zlib";
 
-export const limit=956*1024;
+export const limit=700*1024;
+// Gzipped here, because some computers unpack responses before the browser counts them.
+const weigh=async r=>{const body=await r?.body().catch(()=>undefined);return body?Math.min(body.length,gzipSync(body).length):0};
 // A first visit on a laptop and on a phone. The qa address exposes the running game.
 export async function smoke(origin,models){
   const browser=await chromium.launch(origin.startsWith("http://127.0.0.1:")?{args:["--enable-unsafe-swiftshader"]}:{}),visits=[];
@@ -11,11 +14,7 @@ export async function smoke(origin,models){
       const phone=name==="phone",context=await browser.newContext({baseURL:origin,isMobile:phone,hasTouch:phone,viewport:phone?{width:390,height:844}:{width:1280,height:800}});
       const page=await context.newPage(),errors=[],packs=[],sizes=[];
       page.on("pageerror",e=>errors.push(e.message));
-      page.on("requestfinished",q=>{sizes.push(q.sizes().then(s=>s.responseBodySize,()=>0));if(q.url().includes("/port510/"))packs.push(q.url())});
-      for(const path of ["/","/projects/fleetview","/explore?qa#directory"])await page.goto(path);
-      await expect(page.locator(".p-guide h1")).toBeVisible();
-      expect(packs).toEqual([]);
-      await page.goto("about:blank");sizes.length=0;
+      page.on("requestfinished",q=>{sizes.push(q.response().then(weigh));if(q.url().includes("/port510/"))packs.push(q.url())});
       const begin=Date.now();await page.goto("/explore?qa");
       await page.waitForFunction(()=>window.port510?.ready,null,{timeout:60000});
       const ready=Date.now()-begin,bytes=(await Promise.all(sizes)).reduce((a,b)=>a+b,0);
@@ -42,6 +41,10 @@ export async function smoke(origin,models){
       await expect(page.locator(".p-guide h1")).toBeVisible();
       await expect(page).toHaveURL(/#directory$/);
       await expect(canvas).toHaveCount(0);
+      packs.length=0;
+      for(const path of ["/","/projects/fleetview","/explore?qa#directory"])await page.goto(path);
+      await expect(page.locator(".p-guide h1")).toBeVisible();
+      expect(packs).toEqual([]);
       expect(errors).toEqual([]);
       visits.push({name,ready,bytes});
       await context.close();
