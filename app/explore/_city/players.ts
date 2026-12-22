@@ -31,6 +31,8 @@ export class Players {
   light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero={x:0,y:0,z:0};
   // Where the cash counter and the speed plate are fixed, ready to hand to a mesh.
   tag=new T.Matrix4();worn=false;badge=new T.Matrix4();plated="";screened=0;
+  // The parcel Zip holds up for all to see, and how long he reels once it is gone.
+  held=new T.Matrix4();parcel="";reel=0;
   constructor(scene:T.Scene,light:Light,models:Map<string,ModelData>,game:Game,small:boolean,fine:boolean){
     this.light=light;this.models=models;this.fine=fine;this.small=small;scene.add(this.group);
     const count=new Map<string,number>(),add=(id:string,by=1)=>count.set(id,(count.get(id)??0)+by);
@@ -76,7 +78,7 @@ export class Players {
     const h=game.hero,at=this.lens.copy(eye.position),look=eye.getWorldDirection(ahead),far=this.small?62:105,wheels=this.small?150:260;this.hero=h;
     const shown=(x:number,y:number,z:number,d:number,r:number)=>{const dx=x-at.x,dy=y-at.y,dz=z-at.z;return d<20||dx*look.x+dy*look.y+dz*look.z>-r};
     const seats=new Set<string>();for(const c of game.cars)if(c.driver)seats.add(c.driver);
-    this.plated="";
+    this.plated="";this.parcel=story.parcel;this.reel=Math.max(0,this.reel-dt);
     for(const c of game.cars){
       const d=Math.hypot(c.x-at.x,c.y-at.y,c.z-at.z);if(d>wheels||!shown(c.x,c.y,c.z,d,8))continue;
       this.machine(c,game,story,dt,time,calm,d);
@@ -233,6 +235,8 @@ export class Players {
       }
       if(go>.6||air||strike>=0)b.rest=0;
       if(b.thud>0&&!air)squash(p,b.thud*(go>6?.45:1));
+      const w=smooth(this.reel/.55);if(this.parcel==="hero")for(const i of [-1,1])p.arm(i,2.62,.3,.34,.2);
+      if(w>0&&!calm){key="reel";ease=.07;for(const i of [-1,1])p.arm(i,1.5,.75,.5);p.add(1,-.28*w,1.15*w);p.add(2,0,-.7*w);pitch-=.16*w;roll+=.2*w}
       if(strike>=0){punch(p,strike,h.combo?1:-1,go>6||air);key="hit"+h.combo;ease=.09;pitch*=.4}
       b.gaze=0;
     }
@@ -240,6 +244,7 @@ export class Players {
     this.finish(b,key,dt,ease,calm);this.trim(b,h.state==="foot"?go:0,time);
     place(m,h.x,y,h.z,h.yaw,pitch+b.tilt,roll,pivot,lift);
     if(this.squash!==1){const w=mix(1,this.squash,.6);m.multiply(k.makeScale(1/Math.sqrt(w),w,1/Math.sqrt(w)))}
+    this.held.multiplyMatrices(m,b.bones[1].transform).multiply(k.makeTranslation(0,1.2,.04));
     this.anchor(b,m);if(seen)this.crews.get("zip")!.add(b.p,m);
   }
   // The cash counter sits flush in the back of the courier box.

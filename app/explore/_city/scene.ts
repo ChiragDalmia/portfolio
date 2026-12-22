@@ -25,6 +25,7 @@ import { heavens } from "./sky";
 const m=new T.Matrix4(),v=new T.Vector3(),fwd=new T.Vector3(),focus=new T.Vector3(),ahead=new T.Vector3();
 const words={punch:["POW!","BAM!","WHAP!"],crash:["CRUNCH!","KRASH!","WHAM!"],hit:["OOF!","BONK!"]};
 const warm=color("#ffc48a"),teal=color("#1f84c9");
+const cast=new Set(["zip","moxie","skeet","duke","nana","ferro"]);
 const inks=["#ffd23f","#ff7a5c","#5fe3ff"];
 // Two black ribbons that remember where the tyres let go.
 class Skids {
@@ -45,7 +46,7 @@ export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works
 export type Beat={shake:number;strong:number;weak:number;ms:number};
 export class Scene {
   gone=false;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;
-  plate:Plate;pack:Plate;price:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;counted=0;loss=0;dear=0;dawn=0;wake=0;rocket=0;stop=0;beat:Beat={shake:0,strong:0,weak:0,ms:0};level=0;frame=0;ghost?:T.MeshBasicMaterial;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;sirens=0;
+  plate:Plate;pack:Plate;price:Plate;canopy:T.Mesh&{shade?:T.Material};box:T.Mesh&{shade?:T.Material};taken=-9;look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;counted=0;loss=0;dear=0;dawn=0;wake=0;rocket=0;stop=0;beat:Beat={shake:0,strong:0,weak:0,ms:0};level=0;frame=0;ghost?:T.MeshBasicMaterial;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;sirens=0;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,game:Game,models:Map<string,ModelData>,chunks:Chunk[],o:Options){
     this.small=o.small;this.calm=o.calm;this.level=o.level;
     this.renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false});this.renderer.info.autoReset=false;this.renderer.capabilities.getMaxAnisotropy();this.renderer.debug.checkShaderErrors=process.env.NODE_ENV!=="production"||location.search.includes("qa");
@@ -56,6 +57,7 @@ export class Scene {
     this.guide=new Guide(scene,light);this.air=new Particles(scene,light,o.small?260:620);this.skids=new Skids(scene,light.time);this.talk=new Talk(9);
     this.plate=new Plate(scene,light);this.pack=new Plate(scene,light,"#9dffb0");this.price=new Plate(scene,light,"#ff5fa8");this.chart=new Chart(scene,light,game.plan,o.stamps,o.works,o.small);
     this.canopy=new T.Mesh(geometry(parachute()),this.scenery.paint);this.canopy.scale.setScalar(.01);this.canopy.shade=this.scenery.cast;this.canopy.layers.enable(3);this.canopy.visible=false;scene.add(this.canopy);
+    this.box=new T.Mesh(geometry(parcel()),this.scenery.paint);this.box.scale.setScalar(.01);this.box.shade=this.scenery.cast;this.box.layers.enable(3);this.box.visible=false;scene.add(this.box);
     this.lens=new Lens(game);this.lens.walls=new Walls(chunks);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);this.cash=this.counted=game.cash;
     // The shaders write finished colour themselves, so drawing straight to the glass needs no second set.
     scene.matrixWorldAutoUpdate=true;this.renderer.outputColorSpace=T.LinearSRGBColorSpace;
@@ -80,7 +82,7 @@ export class Scene {
   // Every event in the simulation has a look.
   play(e:Event,game:Game){
     const {air,calm}=this,h=game.hero,d=Math.hypot(e.x-h.x,e.z-h.z),own=d<4,r=()=>Math.random()-.5,sand=shore(e.x,e.z)<30&&e.y<2;
-    if(d>150&&e.kind!=="blast")return;
+    if(d>150&&e.kind!=="blast"&&e.kind!=="say")return;
     const dust=(n:number,k:number,c=sand?"#f3d9a4":"#cfc4b4")=>air.burst(this.small?Math.ceil(n*.5):n,()=>({x:e.x+r()*k,y:e.y+.12,z:e.z+r()*k,vx:r()*k*5,vy:.6+Math.random()*k*1.6,vz:r()*k*5,life:.45+Math.random()*.5,size:.14*k+.08,grow:.55*k,color:c,alpha:.5,drag:3.2}));
     const sparks=(n:number,k:number)=>air.burst(this.small?Math.ceil(n*.5):n,()=>({x:e.x+r(),y:e.y+.7,z:e.z+r(),vx:r()*13*k,vy:2+Math.random()*6*k,vz:r()*13*k,life:.35+Math.random()*.5,size:.045,color:flame[Math.floor(Math.random()*3)],alpha:1,gravity:14,drag:.7,shape:1,glow:1,floor:e.y}));
     const paper=(n:number,colors:string[],k=1,up=5)=>air.burst(n,i=>({x:e.x+r()*k,y:e.y+.9,z:e.z+r()*k,vx:r()*7*k,vy:up*(.6+Math.random()*.6),vz:r()*7*k,life:1.1+Math.random()*1.1,size:.12,color:colors[i%colors.length],alpha:1,gravity:7,drag:1.5,shape:2,spin:9,floor:e.y+.05}));
@@ -91,7 +93,7 @@ export class Scene {
       case "splash":spray(26,1+e.force);if(own)this.knock(.2,.4,140,.2);break;
       case "swing":if(own)this.knock(0,.12,30,0);break;
       case "punch":sparks(7,.5);dust(5,.4,"#fff7e8");this.comic(words.punch,e,e.force);this.stop=e.force>.8?.085:.05;this.knock(.55,.5,90,.4);break;
-      case "hit":if(e.what==="snatch"){paper(16,["#fff7e8","#ffb52e","#ff5a3c"],1.2,6);this.knock(.6,.6,160,.5);break}dust(8,.8);this.comic(words.hit,e,.9);if(own)this.knock(.25+.45*e.force,.5*e.force,160,.6);break;
+      case "hit":if(e.what==="snatch"){this.taken=this.time;this.players.reel=.55;paper(16,["#fff7e8","#ffb52e","#ff5a3c"],1.2,6);this.knock(.6,.6,160,.5);break}dust(8,.8);this.comic(words.hit,e,.9);if(own)this.knock(.25+.45*e.force,.5*e.force,160,.6);break;
       // The dust rolls away from the wreck so the hit itself stays in view.
       case "crash":sparks(8+e.force*30,.6+e.force);air.burst((this.small?.5:1)*(6+e.force*14),i=>{const a=i*2.4,k=1.2+e.force*1.2;return {x:e.x+Math.sin(a)*k,y:e.y+.12,z:e.z+Math.cos(a)*k,vx:Math.sin(a)*(3+e.force*4),vy:.5+Math.random(),vz:Math.cos(a)*(3+e.force*4),life:.4+Math.random()*.4,size:.13,grow:.5,color:"#a9a3a8",alpha:.28,drag:3}});if(own&&e.force>.12)this.bump=this.time;if(e.force>.3)this.comic(words.crash,e,.9+e.force*.7);if(d<9){this.knock(e.force,e.force*.9,80+e.force*180,.25+e.force*.9);if(e.force>.35)this.stop=.04+e.force*.06}break;
       case "break":{const c=e.what==="melon"?["#e8343f","#2f8f4a"]:e.what==="castle"||e.what==="cactus"?["#f3d9a4"]:e.what==="parasol"||e.what==="flamingo"?["#ff7fa5","#fff7e8"]:e.what==="crate"||e.what==="bench"||e.what==="lounger"?["#c98f5a","#e8c08a"]:["#cfd6dc","#ffb52e"];paper(9,c,.8,4);dust(5,.6);if(e.what==="hydrant")this.booms.push({t:this.time,x:e.x,y:e.y,z:e.z,n:-1});if(d<7)this.knock(.25+e.force*.3,.4,70,.18+e.force*.25);break}
@@ -108,7 +110,7 @@ export class Scene {
         if(e.what==="duke"){this.dawn=5;if(!calm)this.show(18,e)}break;
       case "rescue":dust(12,1.4,"#fff7e8");break;
       case "honk":if(this.chart.stamps.captions&&d<45)this.talk.say("HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},this.time,.8,{big:.8,drift:.6});break;
-      case "say":{const a=game.actor(e.who!);if(a&&d<70)this.speak(a,game);break}
+      case "say":{const a=game.actor(e.who!);if(a&&(d<70||cast.has(a.id)))this.speak(a,game);break}
       // Losing drains the colour out of the day until you are back on the line.
       case "fail":this.loss=1.7;this.lens.spin=0;dust(10,1.6,"#6d6a75");this.knock(.25,.7,420,.2);break;
       case "start":if(e.what==="retry"){this.loss=0;this.lens.yaw=h.yaw;this.lens.hold=0;this.lens.still=true;dust(14,1.6);if(own)this.knock(.3,.5,120,.2)}
@@ -122,7 +124,7 @@ export class Scene {
     }
   }
   speak(a:Actor,game:Game){
-    const own=["zip","moxie","skeet","duke","nana","ferro"].includes(a.id),h=game.hero,d=Math.hypot(a.x-h.x,a.z-h.z),met=a.state!=="stroll"&&a.state!=="chat"&&d<9;
+    const own=cast.has(a.id),h=game.hero,d=Math.hypot(a.x-h.x,a.z-h.z),met=a.state!=="stroll"&&a.state!=="chat"&&d<9;
     this.talk.say(a.say,own?"#fff3c4":"#ffffff",a,this.time,Math.max(1.5,a.said-game.time),{who:a,hold:own,big:own?1.35:d<5?1.1:met?1:.8,rank:own?2:met?1:0});
   }
   // Smoke, sand, foam, flame and wind that last as long as their cause.
@@ -191,11 +193,14 @@ export class Scene {
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
     this.scenery.update(game,story,games,this.time,dt,this.calm);this.scenery.sift(game,eye,this.spin);this.scenery.lamps(v.set(h.x,h.y,h.z),fwd,day.nightly);
     this.trails(game,dt);this.air.step(dt);this.talk.update(this.time,eye);this.guide.update(game,this.chart.pin??goal,!!this.chart.pin,dt,eye);
-    this.chart.update(game,goal,eye,dt,this.time,this.calm);
+    this.chart.know(games.best,story.done);this.chart.update(game,goal,eye,dt,this.time,this.calm);
     // Headlights once it is dark enough to want them.
     const b=light.beam.value,s=c&&specs[c.model];if(s&&s.kind!=="boat"&&day.nightly>.1)b.set(c.x+Math.sin(c.yaw)*1.6,c.y+.8,c.z+Math.cos(c.yaw)*1.6,day.nightly*1.15);else b.w=0;if(c)light.beamDir.value.set(Math.sin(c.yaw),-.1,Math.cos(c.yaw)).normalize();
     if(games.cops.length&&!this.calm){const o=games.cops[Math.floor(this.time*2)%games.cops.length],on=Math.floor(this.time*9)%2;this.air.add({x:o.x+(on?.3:-.3)*Math.cos(o.yaw),y:o.y+1.95,z:o.z-(on?.3:-.3)*Math.sin(o.yaw),vx:o.vx,vz:o.vz,life:.12,size:.75,color:on?"#ff3b3b":"#3b7bff",alpha:.6,glow:1,drag:0})}
     this.canopy.visible=h.state==="chute";if(this.canopy.visible){this.canopy.position.set(h.x,h.y+2.1,h.z);this.canopy.rotation.set(clamp(Math.hypot(h.vx,h.vz)*.018,0,.24),h.yaw,Math.sin(this.time*1.6)*.05,"YXZ")}
+    // The parcel sits in Zip's hands until it is torn out of them.
+    const grab=(this.time-this.taken)/.2,thief=grab<1&&game.vehicle("skeet");this.box.visible=!!thief||players.parcel==="hero"&&h.state==="foot";
+    if(this.box.visible){this.box.position.setFromMatrixPosition(players.held);this.box.rotation.set(0,h.yaw,0);if(thief){this.box.position.lerp(v.set(thief.x,thief.y+1.35,thief.z),clamp(grab));this.box.position.y+=Math.sin(clamp(grab)*Math.PI)*.5;this.box.rotation.x=grab*4}}
     // The numbers live on the box you wear and the plate you drive.
     const lag=game.cash-this.cash;if(lag){this.cash+=Math.sign(lag)*Math.min(Math.abs(lag),Math.max(1,Math.ceil(Math.abs(lag)*dt*5)))}
     const text=games.text;this.plate.mesh.visible=!!players.plated;
@@ -219,10 +224,11 @@ export class Scene {
     // Words go on last, where no glow or sun can wash them out.
     if(this.chart.up<.01){r.autoClear=false;r.setRenderTarget(null);r.render(this.talk.scene,this.eye);r.autoClear=true}
   }
-  *casters():Generator<Caster>{yield* this.scenery.moving;for(const f of this.scenery.fields)yield f.seen as unknown as Caster;yield* this.players.casters;yield this.canopy as Caster}
+  *casters():Generator<Caster>{yield* this.scenery.moving;for(const f of this.scenery.fields)yield f.seen as unknown as Caster;yield* this.players.casters;yield this.canopy as Caster;yield this.box as Caster}
   dispose(){this.gone=true;this.scenery.dispose();this.players.dispose();this.guide.dispose();this.talk.dispose();this.plate.dispose();this.pack.dispose();this.price.dispose();this.chart.dispose();this.sand.dispose();this.notes.dispose();this.air.dispose();this.cinema.dispose();this.shadows.dispose();this.renderer.dispose()}
 }
 const q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1);
+function parcel(){const k=new Mesh();k.box(0,-.17,0,.52,.36,.4,"#ffd08a",0,.35);k.box(0,-.175,0,.1,.37,.41,"#ff5a3c",0,.35);k.box(0,-.175,0,.53,.1,.41,"#ff5a3c",0,.35);return k.build()}
 function parachute(){
   const k=new Mesh(),n=12,r=3.1,p=(i:number,a:number):[number,number,number]=>{const t=i/n*Math.PI*2,q=Math.sin(a)*r*(a>1.2?1+.03*Math.cos(t*n/2*2):1);return [Math.sin(t)*q*1.18,1.6+Math.cos(a)*r*.78,Math.cos(t)*q*.86]};
   for(let i=0;i<n;i++){const c=i%2?"#ff5a3c":"#fff3d6";for(const [a,b] of [[0,.5],[.5,.95],[.95,1.32]])k.quad(p(i,b),p(i+1,b),p(i+1,a),p(i,a),c,1);if(i%2===0)k.rod(p(i,1.32),[i<n/2?.25:-.25,-.3,0],.018,"#fff7e8",3)}

@@ -313,12 +313,19 @@ void main(){
   #ifdef EARTH
     // Skins: 0 wild ground, 1 tar, 2 paving, 3 wave mosaic, 4 checks, 5 concrete, 6 line paint, 7 rock, 8 water.
     float shine=0.;
+    vec2 hill=spot.xz-vec2(-268.,-92.);float apart=length(hill);
+    if(mark<.5&&n.y<.985)n=normalize(mix(n,vec3(hill.x/apart*.4,1.,hill.y/apart*.4),smoothstep(.985,.93,n.y)*smoothstep(190.,170.,apart)));
     if(mark>6.5&&mark<7.5){
       vec4 g=texture2D(grain,vec2(spot.x+spot.z,spot.y*2.3)*.009),f=texture2D(grain,vec2(spot.x-spot.z*.7,spot.y*3.)*.05);
       float y=spot.y*.19+g.r*2.6+g.b*.7,band=fract(y),r=rnd(vec2(floor(y),3.));
       base=mix(base,mix(vec3(.72,.27,.17),mix(vec3(.93,.62,.36),vec3(.62,.2,.19),step(.72,r)),smoothstep(.2,.55,r)),.8);
       base*=(.86+.2*smoothstep(0.,.16,band)+.1*smoothstep(1.,.7,band))*(.9+.24*f.g);
+      // Sugar Hill is lit as one round rock with crags in it, not as the triangles it is made of.
+      vec3 crag=normalize(vec3(hill.x/apart,.5,hill.y/apart)+(vec3(f.r,f.g,g.b)-.5)*vec3(1.1,.7,1.1));
+      n=normalize(mix(n,crag,smoothstep(.93,.74,n.y)*smoothstep(190.,170.,apart)));
       base=mix(base,vec3(.93,.72,.5),.3*smoothstep(.35,.9,n.y));
+      // Grass climbs the foot of the rock in tongues, so the edge never follows the ground's own triangles.
+      base=mix(base,vec3(.231,.4,.236)*(.84+.32*f.g),smoothstep(-.6,.6,max(4.2,4.4+16.*(g.r-.4)+6.*(f.r-.5))-spot.y)*smoothstep(190.,170.,apart));
     }else if(face.y>.5){
       vec4 g=texture2D(grain,spot.xz*.021),f=texture2D(grain,spot.zx*.173),h=texture2D(grain,spot.xz*.71);
       float near=1.-smoothstep(16.,85.,dist),close=1.-smoothstep(5.,26.,dist);

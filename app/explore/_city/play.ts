@@ -9,7 +9,7 @@ import { Story } from "../../../city/story";
 import { Clock,dt,Presentation,Quality } from "../../../city/time";
 import { route } from "../../../city/trail";
 import { models } from "../../../city/transport";
-import { onto,type Stamp } from "./chart";
+import { onto,venues,type Stamp } from "./chart";
 import { Controls } from "./controls";
 import type { SessionProps } from "./entry";
 import type { Scene } from "./scene";
@@ -45,7 +45,7 @@ const wear=(c:Scene,k:ReturnType<typeof keepsake>)=>{const {hour,cash,counted,ya
 let nap:{game:Game;story:Story;games:Games;chunks?:ReturnType<typeof shape>;tips:Set<string>;roamed:number;look:ReturnType<typeof keepsake>}|undefined;
 export class Play {
   props:SessionProps;canvas:HTMLCanvasElement;off=new AbortController();store=new Store();save:Save=fresh();game!:Game;story!:Story;games!:Games;scene!:Scene;controls!:Controls;sound?:Sound;
-  clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;ready=false;gone=false;lost=false;leaving=false;
+  clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;next?:keyof typeof venues;ready=false;gone=false;lost=false;leaving=false;
   door=0;armed=false;saved=0;loud=false;roamed=0;tips=new Set<string>();rode=0;rest=0;swum=0;pace=1;world=0;job="";drop=0;behind=0;spoken="";lefty?:boolean;gaps:number[]=[];chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
   constructor(canvas:HTMLCanvasElement,props:SessionProps){this.canvas=canvas;this.props=props}
   get settings():Settings{return this.save.settings}
@@ -98,7 +98,12 @@ export class Play {
     if(this.sound){this.sound.start();return}if(this.loud||!this.settings.sound&&!this.settings.music)return;this.loud=true;
     void import("./sound").then(m=>{if(this.gone)return;this.sound=new m.Sound(this.small);this.sound.set({sound:this.settings.sound,music:this.settings.music});this.sound.start()}).catch(()=>{});
   };
-  get goal():(Point&{y?:number})|undefined{return this.story.goal as (Point&{y?:number})|undefined}
+  // With the city won, the way leads to the nearest game nobody has a record in yet.
+  get goal():(Point&{y?:number})|undefined{
+    const s=this.story,best=this.games.best,h=this.game.hero,{spots}=this.game.plan;if(!s.done||s.party>0&&s.party<30)return s.goal as (Point&{y?:number})|undefined;
+    const left=(Object.keys(venues) as (keyof typeof venues)[]).filter(k=>best[k]===undefined),d=(k:keyof typeof venues)=>Math.hypot(spots[venues[k]].x-h.x,spots[venues[k]].z-h.z);if(this.games.now||!left.length)return;
+    const near=left.reduce((a,b)=>d(b)<d(a)?b:a);if(!this.next||!left.includes(this.next)||d(near)<d(this.next)-60)this.next=near;return spots[venues[this.next]];
+  }
   aim(fn:()=>void){const c=this.scene.chart,was=c.over;fn();if(c.over&&c.over!==was)this.sound?.cue("over")}
   // The bag on Zip's back holds the map. Early taps on Zip are only taps.
   self=(x:number,y:number)=>{
@@ -140,6 +145,7 @@ export class Play {
     if(c&&this.rode>2.6)say("boost","Hold "+name("run")+"! Floor it!","Squeeze that bumper! Floor it!","Push further! Floor it!");
     if(c&&this.rode>5&&this.rest>2.4&&!finale)say("off",name("act")+" and I'm out!","B and I'm out!","One tap and I'm out!");
     if(c&&this.rode>22&&Math.abs(cmd.x)>.6&&speed(c)>24&&/car|bike/.test(specs[c.model].kind))say("drift","Hold "+name("hop")+"! Swing it!","Hold A! Swing it!","Other thumb down! Swing it!");
+    if(g.eject)say("drop",name("hop")+" and I drop in!","A and I drop in!","Flick up and I drop in!");
     if(this.swum>2.5)say("leap",name("hop")+" and I'll leap!","A and I'll leap!","Flick up and I'll leap!");
     if(this.store.stuck&&this.roamed>12)say("stuck","This tab won't save!","This tab won't save!","This tab won't save!");
     if(!finale&&(!this.story.mission||this.story.index>0)&&this.roamed>40&&(!c||speed(c)<4))say("map","Map's in my bag. "+name("map")+".","Map's in my bag. Press Y.","Map's in my bag. Tap it.");

@@ -56,6 +56,8 @@ export class Talk {
     const rank=o.rank??1;
     // Two story lines at most: a new one hurries out the oldest.
     if(rank>1){const cast=this.pool.filter(p=>p.rank>1&&p.until>now&&p.who!==o.who).sort((p,q)=>p.born-q.born);if(cast.length>1)cast[0].until=Math.min(cast[0].until,now+.25)}
+    // And two strangers: a crowd that all talks at once says nothing.
+    if(rank===1&&o.who){const some=this.pool.filter(p=>p.rank===1&&p.who&&p.until>now&&p.who!==o.who).sort((p,q)=>p.born-q.born);if(some.length>1)some[0].until=Math.min(some[0].until,now+.2)}
     const b=(o.who&&this.pool.find(p=>p.who===o.who&&p.until>now))||this.pool.reduce((a,p)=>p.until<a.until?p:a),g=b.c.getContext("2d")!;
     let px=74;g.letterSpacing="3px";g.font=font(px,this.name);const full=g.measureText(text).width;if(full>720){px*=720/full;g.font=font(px,this.name)}
     g.clearRect(0,0,768,112);g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
