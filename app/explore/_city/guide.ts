@@ -11,15 +11,15 @@ const count=72,m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Ve
 export class Guide {
   marks:T.InstancedMesh<T.BufferGeometry,T.ShaderMaterial>;flare:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;path:Point[]=[];key="";aged=9;tint=new T.Color();from:Point={x:0,z:0};
   constructor(scene:T.Scene,light:Light){
-    const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([0,0,1.05,1.25,0,-.15,1.25,0,-1, 0,0,.2,-1.25,0,-1,-1.25,0,-.15],3));g.setIndex([0,1,2,0,2,3,0,3,4,0,4,5]);
+    const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([0,0,2,1.45,0,.1,1.45,0,-1.5, 0,0,.5,-1.45,0,-1.5,-1.45,0,.1],3));g.setIndex([0,1,2,0,2,3,0,3,4,0,4,5]);
     this.marks=new T.InstancedMesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8,uniforms:{...light,tint:{value:this.tint},time:light.time},
       vertexShader:"varying vec3 spot;varying float s;void main(){vec4 w=instanceMatrix*vec4(position,1.);s=instanceMatrix[1].y;spot=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
-      fragmentShader:`varying vec3 spot;varying float s;uniform vec3 tint;${common} void main(){float p=fract(s*.11-time*1.25),w=smoothstep(.55,1.,p)+.42;float a=smoothstep(2.5,7.,length(spot-cameraPosition));gl_FragColor=vec4(emit(tint*(.75+w*1.5),1.).rgb,a*min(1.,w)*.92);}`}),count);
+      fragmentShader:`varying vec3 spot;varying float s;uniform vec3 tint;${common} void main(){float p=fract(s*.11-time*1.25),w=smoothstep(.55,1.,p)+.68;float a=smoothstep(2.5,7.,length(spot-cameraPosition));gl_FragColor=vec4(emit(tint*(.9+w*1.9),1.).rgb,a*min(1.,w)*.92);}`}),count);
     this.marks.frustumCulled=false;this.marks.renderOrder=3;
     const c=new T.CylinderGeometry(1,1,1,18,1,true);c.translate(0,.5,0);
     this.flare=new T.Mesh(c,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{...light,tint:{value:this.tint}},
       vertexShader:"varying vec3 spot;varying float up;varying vec3 nn;void main(){up=position.y;nn=normalize(vec3(position.x,0.,position.z));spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}",
-      fragmentShader:`varying vec3 spot;varying float up;varying vec3 nn;uniform vec3 tint;${common} void main(){vec3 v=normalize(spot-cameraPosition);float d=length(spot-cameraPosition),rim=abs(dot(normalize(v*vec3(1.,0.,1.)),nn)),band=.75+.25*sin(spot.y*.9-time*5.);float a=pow(1.-up,2.2)*(.25+.75*rim)*band*smoothstep(3.,9.,d);gl_FragColor=vec4(tint*a*(direct>.5?.7:1.7),a);}`}));
+      fragmentShader:`varying vec3 spot;varying float up;varying vec3 nn;uniform vec3 tint;${common} void main(){vec3 v=normalize(spot-cameraPosition);float d=length(spot-cameraPosition),rim=abs(dot(normalize(v*vec3(1.,0.,1.)),nn)),band=.75+.25*sin(spot.y*.9-time*5.);float a=pow(max(0.,1.-up),2.2)*(.25+.75*rim)*band*smoothstep(6.,15.,d);gl_FragColor=vec4(tint*a*(direct>.5?.7:1.7),a);}`}));
     this.flare.frustumCulled=false;this.flare.renderOrder=4;scene.add(this.marks,this.flare);
   }
   update(game:Game,to:Point&{y?:number}|undefined,own:boolean,dt:number,eye:T.PerspectiveCamera){
@@ -33,9 +33,9 @@ export class Guide {
       const a=line[i-1],b=line[i],d=Math.hypot(b.x-a.x,b.z-a.z);if(d<.01)continue;const yaw=Math.atan2(b.x-a.x,b.z-a.z);
       for(let t=carry;t<d&&n<count;t+=6){
         const x=a.x+(b.x-a.x)*t/d,z=a.z+(b.z-a.z)*t/d,dist=Math.hypot(x-h.x,z-h.z),floor=kind==="plane"?h.y-2.6:Math.max(kind==="boat"?0:-.4,game.world.floor(x,z,h.y+1.5+dist*.24,.8));
-        if(kind==="plane"&&go+t>90)break;const y=Math.max(floor,.02)+(kind==="boat"?.3:.09),slope=kind==="plane"?0:Math.atan2(Math.max(floor,.02)-Math.max(.02,game.world.floor(x+Math.sin(yaw),z+Math.cos(yaw),floor+1,.8)),1);
+        if(kind==="plane"&&go+t>90)break;const y=Math.max(floor,.02)+(kind==="boat"?.3:.09),at=(dx:number,dz:number)=>Math.max(.02,game.world.floor(x+dx,z+dz,floor+1,.8)),fx=Math.sin(yaw)*1.4,fz=Math.cos(yaw)*1.4,flat=kind==="plane"||kind==="boat",slope=flat?0:Math.atan2(at(-fx,-fz)-at(fx,fz),2.8),bank=flat?0:Math.atan2(at(fz,-fx)-at(-fz,fx),2.8);
         const size=(kind==="foot"?.62:kind==="boat"?1.5:1.12)*(.6+.4*clamp(dist/14));
-        this.marks.setMatrixAt(n,m.compose(v.set(x,y,z),q.setFromEuler(e.set(clamp(slope,-.7,.7),yaw,0,"YXZ")),s.set(size,1,size)));
+        this.marks.setMatrixAt(n,m.compose(v.set(x,y,z),q.setFromEuler(e.set(clamp(slope,-.7,.7),yaw,clamp(bank,-.5,.5),"YXZ")),s.set(size,1,size)));
         // The second column carries the distance so the pulse can run ahead.
         const el=this.marks.instanceMatrix.array as Float32Array;el[n*16+5]=go+t;n++;
       }
