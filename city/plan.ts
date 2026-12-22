@@ -222,11 +222,11 @@ export function plan(works:Work[]=[]):Plan{
   // The beach.
   spot("spawn",93,-352,0);
   const lane=(x:number,z:number)=>Math.abs(x-104)<4.5&&z>-350&&z<70||Math.hypot(x-93,z+344)<7||(x>70&&x<112&&z>-350&&z<-318&&Math.abs(x-90)<6);
-  for(let i=0;i<190;i++){
+  for(let i=0;i<330;i++){
     const z=-478+rng()*528,edge=coast(z),x=73+rng()*(edge-73-14);
     if(Math.abs(z+250)<14||Math.abs(z+30)<14||lane(x,z)||Math.hypot(x-100,z+182)<17||z<-406&&Math.abs(x-96)<9)continue;
     const r=rng(),yaw=-Math.PI/2+(rng()-.5)*.5;
-    if(r<.42){if(put("parasol",x,z,rng()*6,{gap:1.2})){for(const s of [-1,1])if(rng()<.8)list.push({kind:"lounger",x:x+.3,z:z+s*1.25,y:ground(x+.3,z+s*1.25),yaw:yaw+Math.PI,size:1,tint:pick(paints)})}}
+    if(r<.42){if(put("parasol",x,z,rng()*6,{gap:1.2})){for(const s of [-1,1])if(rng()<.8&&!lane(x+.3,z+s*1.25))list.push({kind:"lounger",x:x+.3,z:z+s*1.25,y:ground(x+.3,z+s*1.25),yaw:yaw+Math.PI,size:1,tint:pick(paints)})}}
     else if(r<.6)put("lounger",x,z,yaw+Math.PI);else if(r<.74)put("board",x,z,rng()*6);else if(r<.84)put("castle",x,z,rng()*6,{tint:"#f0cf8e"});
     else if(r<.9)put("cone",x,z);else put("melon",x,z,rng()*6);
   }
