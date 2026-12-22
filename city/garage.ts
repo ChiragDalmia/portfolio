@@ -42,9 +42,10 @@ class Kit{
         const lip=()=>{this.m.quad(f(at(i,1,.022)),f(at(i+1,1,.022)),f(at(i+1,1.12,.012)),f(at(i,1.12,.012)),o.lip??"#ffffff",1.05);this.m.quad(f(at(i,1,.022)),f(at(i+1,1,.022)),f(at(i+1,1,-.03)),f(at(i,1,-.03)),o.lip??"#ffffff",.6)};if(o.lip)lip();else this.as(1,lip)});
     }
   }
-  // A patch laid on the bodywork. Each corner is [z, which panel, how far across it].
+  // A patch laid on the bodywork, in short steps so it follows the curve. Each corner is [z, which panel, how far across it].
   patch(line:Line,corners:[number,number,number][],c:Paint,glow=0,off=.014,sides=[-1,1]){
-    for(const s of sides)this.m.face(corners.map(([z,j,f])=>{const p=line(z),[a,b]=[p[j],p[j+1]],dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1;return [s*(a[0]+dx*f+dy/n*off),a[1]+dy*f-dx/n*off,z] as XYZ}),c,1,glow);
+    const [a,b,q,d]=corners,n=Math.ceil(Math.max(Math.abs(a[0]-b[0]),Math.abs(q[0]-d[0]))/.4),on=(u:typeof a,v:typeof a,t:number)=>u.map((e,i)=>e+(v[i]-e)*t) as typeof a;
+    for(let i=0;i<n;i++)for(const s of sides)this.m.face([on(a,b,i/n),on(a,b,(i+1)/n),on(d,q,(i+1)/n),on(d,q,i/n)].map(([z,j,f])=>{const p=line(z),[a,b]=[p[j],p[j+1]],dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1;return [s*(a[0]+dx*f+dy/n*off),a[1]+dy*f-dx/n*off,z] as XYZ}),c,1,glow);
   }
   tube(rings:Ring[],c:Paint="#ffffff",o:{cap?:boolean;k?:number}={}){
     const p=rings.map(([z,y,w,h,cut=.3])=>{const a=w/2,b=h/2,c=Math.min(a,b)*cut*1.8;return ([[a-c,b],[a,b-c],[a,-b+c],[a-c,-b],[-a+c,-b],[-a,-b+c],[-a,b-c],[-a+c,b]] as [number,number][]).map(([q,r])=>[q,y+r,z] as XYZ)}),k=o.k??1;
@@ -265,9 +266,9 @@ function launch():ModelData{
   const line:Line=z=>[[0,low(z)],[w(z)*.74,low(z)+(top(z)-low(z))*.32],[w(z),top(z)-.08],[w(z)+.03,top(z)+.02],[w(z)*.82,top(z)+.045],[0,top(z)+.06]];
   k.joint("Root",[0,0,0],()=>{
     k.shell(line,[2.75,2.5,2.1,1.7,1.25,.85,.4,0,-.6,-1.2,-1.55,-1.9,-2.2],[],{open:[-1.56,.86],paint:j=>j===0?cream:j===2?coal:j===3||j===4?"#fdf4e3":undefined,tone:[.7,.92,1,1,1,1],tail:"#fdf4e3"});
-    m.quad([-1.1,.34,.85],[1.1,.34,.85],[1.1,.34,-1.55],[-1.1,.34,-1.55],"#c98a52",1.05);for(let i=-4;i<5;i++)m.quad([i*.22-.008,.345,.85],[i*.22+.008,.345,.85],[i*.22+.008,.345,-1.55],[i*.22-.008,.345,-1.55],"#8a5a3c");
-    m.quad([-.86,.9,.85],[.86,.9,.85],[.9,.34,.85],[-.9,.34,.85],"#fdf4e3",.8);m.quad([-.92,.8,-1.55],[.92,.8,-1.55],[.92,.34,-1.55],[-.92,.34,-1.55],"#fdf4e3",.9);
-    k.both(s=>{m.quad([s*w(.85)*.82,.89,.85],[s*w(-1.55)*.82,.8,-1.55],[s*w(-1.55)*.82,.34,-1.55],[s*w(.85)*.82,.34,.85],"#fdf4e3",.82);k.patch(line,[[2.1,1,.5],[-2.1,1,.5],[-2.1,1,.68],[2.0,1,.72]],cream);k.patch(line,[[2.0,1,.34],[-2.1,1,.36],[-2.1,1,.42],[1.94,1,.4]],"#ffc22e");
+    m.quad([-.84,.34,.85],[.84,.34,.85],[.84,.34,-1.55],[-.84,.34,-1.55],"#c98a52",1.05);for(let i=-3;i<4;i++)m.quad([i*.22-.008,.345,.85],[i*.22+.008,.345,.85],[i*.22+.008,.345,-1.55],[i*.22-.008,.345,-1.55],"#8a5a3c");
+    m.quad([-.86,.9,.85],[.86,.9,.85],[.82,.34,.85],[-.82,.34,.85],"#fdf4e3",.8);m.quad([-.92,.8,-1.55],[.92,.8,-1.55],[.84,.34,-1.55],[-.84,.34,-1.55],"#fdf4e3",.9);
+    k.both(s=>{m.quad([s*w(.85)*.82,.89,.85],[s*w(-1.55)*.82,.8,-1.55],[s*w(-1.55)*.75,.34,-1.55],[s*w(.85)*.75,.34,.85],"#fdf4e3",.82);k.patch(line,[[2.1,1,.5],[-2.1,1,.5],[-2.1,1,.68],[2.0,1,.72]],cream);k.patch(line,[[2.0,1,.34],[-2.1,1,.36],[-2.1,1,.42],[1.94,1,.4]],"#ffc22e");
       m.rod([s*.1,1.12,2.5],[s*.8,1.08,1.3],.02,steel,5);m.rod([s*.8,1.08,1.3],[s*.8,.92,1.24],.018,steel,4);m.rod([s*.42,1.1,1.95],[s*.42,.96,1.95],.016,steel,4);
       m.rod([s*.8,.88,.9],[s*.68,1.26,.56],.02,steel,5);k.blend([[s*.02,.9,1.0],[s*.78,.88,.88],[s*.68,1.24,.58],[s*.02,1.28,.7]],[glass[1],glass[1],"#8cc6de","#a9dcee"]);
       // Twin outboards, set wide so the plate has the transom to itself.
