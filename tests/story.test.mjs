@@ -24,7 +24,7 @@ function pilot(g,s,memo){
   return out;
 }
 test("no line of the story is longer than six words",()=>{
-  for(const [,text] of readFileSync(new URL("../city/story.ts",import.meta.url),"utf8").matchAll(/"([^"\n{}=]*[ ][^"\n{}=]*[.!?])"/g))assert.ok(text.split(/\s+/).length<=6,text);
+  for(const file of ["story","party","cast"])for(const [,text] of readFileSync(new URL(`../city/${file}.ts`,import.meta.url),"utf8").matchAll(/"([^"\n{}=]*[ ][^"\n{}=]*[.!?])"/g))for(const line of text.split("|"))assert.ok(line.split(/\s+/).length<=6,line);
 });
 test("the first job starts by itself within three seconds",()=>{
   const g=new Game(city),s=new Story(g);let t=0;while(s.step===0&&t<5){g.step(dt,idle);s.update(dt);t+=dt}
@@ -87,6 +87,18 @@ test("winning flat out stops you on the deck and sends Duke off the end",()=>{
     const {g,s,h,all,go,gold}=racing();g.enter(gold);s.flag=s.count=1;s.far=abreast(lap(city),h).total*.97;Object.assign(gold,{x:225,z,y:5.4,yaw:Math.PI/2,vx:88,vz:0});Object.assign(g.vehicle("duke"),{x:212,z:-250,y:5.4,yaw:Math.PI/2,vx:60,vz:0});
     go(5,()=>({y:1,sprint:true}));assert.equal(s.step,2,"not won");assert.ok(h.ride==="gold"&&h.x<281&&h.y>4.5,`${h.ride} at ${h.x.toFixed()},${h.y.toFixed()}`);assert.ok(all.some(e=>e.what==="duke"&&e.x>280));go(1);assert.ok(s.done);
   }
+});
+test("the whole town runs to the pier end, leaves the sea in view, and some of it stays",()=>{
+  for(const [z,small,total] of [[-250,false,24],[-257,false,24],[-244,false,24],[-250,true,12]]){
+    const g=new Game(city,small),s=new Story(g,5),h=g.hero,at=`z ${z} small ${small}`,said=[];s.resume();s.begin();s.step=1;s.begin();const gold=g.vehicle("gold"),go=(seconds,f=()=>{})=>{for(let i=0;i<seconds*60;i++){g.step(dt,{...idle,view:Math.PI/2});s.update(dt);for(const e of g.events)if(e.kind==="say")said.push(e.who);f();g.events.length=0}};g.enter(gold);go(2);
+    s.flag=s.count=1;s.far=abreast(lap(city),h).total*.97;Object.assign(gold,{x:200,z,y:5.4,yaw:Math.PI/2,vx:80,vz:0});for(let i=0;i<600&&s.fete.state!=="rush";i++)go(dt);said.length=0;go(7);assert.ok(g.drops.length>5,`${at}: ${g.drops.length} notes`);
+    const ring=()=>s.fete.guests.filter(a=>{const d=Math.hypot(a.x-h.x,a.z-h.z);return d>5&&d<15}).length;assert.ok(ring()>=total,`${at}: ${ring()} came`);
+    go(30,()=>{for(const a of g.actors)if(a.y>4&&a.x>h.x+1.5&&a.x<284&&Math.abs(a.z-h.z)<3.4)assert.fail(`${at}: ${a.id} ${a.kind} stands in front of the sunrise`)});assert.ok(ring()>=total,`${at}: ${ring()} came`);
+    for(const id of ["moxie","skeet","ferro","nana","zip","duke"])assert.ok(said.includes(id),`${at}: ${id} never spoke`);assert.ok(s.done,at);
+    const d=g.actor("duke");assert.ok(d.y>.6&&d.y<1&&d.x>287&&d.x<293&&d.wet>0,`${at}: Duke at ${d.x.toFixed()},${d.y.toFixed(1)}`);
+    go(12);const left=s.fete.guests.length;assert.ok(left>=5&&left<total,`${at}: ${left} stayed`);Object.assign(gold,{x:28,z:0,y:1.2,vx:0,vz:0});Object.assign(h,{x:28,z:0});go(20);for(const a of [...s.fete.guests,g.actor("moxie")])assert.ok(a.x>245&&a.z<-230&&a.y>5,`${at}: ${a.id} left the party`);
+  }
+  const g=new Game(city),s=new Story(g,6);for(let i=0;i<300;i++){g.step(dt,idle);s.update(dt)}assert.ok(s.done&&s.fete.guests.length>=8);for(const a of [...s.fete.guests,g.actor("moxie"),g.actor("skeet")])assert.ok(a.x>245&&a.z<-230&&a.y>5,a.id);
 });
 test("on foot and far away, the second and third jobs point at wheels, and a billboard takes a punch",()=>{
   for(const i of [1,2]){const g=new Game(city),s=new Story(g,i),h=g.hero;s.resume();s.begin();if(i===1)Object.assign(h,{x:104,z:-240,y:1.2});const to=s.goal;assert.ok(to.model&&specs[to.model].kind!=="boat"&&(i===2||to.id!=="gold"),`${i}: ${to.model}`)}

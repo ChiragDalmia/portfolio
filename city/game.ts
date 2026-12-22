@@ -12,7 +12,7 @@ export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;v
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
 export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"short";x:number;y:number;z:number;force:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower";
-export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number};
+export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;stay?:boolean;wet?:number};
 export type Vehicle=Body&{id:string;color:string;driver:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;goal?:Point&{v?:number};way?:Point[];price:number;fuse:number;daze:number;harm:number;keep:boolean;honk:number;door:number;run?:Point&{t:number;out:boolean;rest:boolean}};
 export type Loose=Prop&{vx:number;vy:number;vz:number;spin:number;tilt:number;gone:number;at:Prop};
 export type Drop=Point&{y:number;vx:number;vy:number;vz:number;value:number;spin:number;born:number;until:number};
@@ -26,9 +26,9 @@ export class Game {
   zip:Actor;heavy:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
   cash=0;parcels=new Set<number>();linger=0;target="";cool="";offer="";lead?:Point;view=0;pace=0;
-  traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;leapt=false;keen=0;acted=false;held=false;steer=0;shunt=0;eager=false;rise=0;eject=false;mercy=0;asked=0;jam=0;jx=0;jz=0;
+  traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;leapt=false;keen=0;acted=false;held=false;steer=0;shunt=0;eager=false;rise=0;eject=false;mercy=0;asked=0;won=false;small:boolean;jam=0;jx=0;jz=0;
   constructor(plan:Plan,small=false){
-    this.plan=plan;this.world=new World(plan);this.crowd=new Crowd(this);
+    this.plan=plan;this.small=small;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;
     this.hero={x:s.x,y:s.y,z:s.z,vx:0,vy:0,vz:0,yaw:s.yaw,state:"foot",ground:true,ride:"",swing:0,roll:0,stun:0,safe:0,air:0,peak:0,combo:0};
     this.zip=this.person("zip","Zip","courier",s.x,s.z,s.yaw);this.heavy=this.person("heavy","Goon","goon",s.x,s.z);

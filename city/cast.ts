@@ -29,6 +29,14 @@ export const leads:Record<string,Partial<Record<Mood,string[]>>>={
   ferro:{near:["She flies. Mostly.","Forty years. Two landings.","Fair winds, little courier."],punch:["Mutiny!","I've been hit by whales!"],bump:["Steady as she goes!","Man overboard! Nearly!"],rob:["Pirates! In my marina!","My fuel money!"]},
   duke:{near:["Touch the suit. Lose the hand.","I own your shoelaces, courier.","This pier? Forty parking spaces."],punch:["This is Italian wool!","Somebody sue him!"],bump:["Peasant!","Unhand my sleeve!"],rob:["My pocket change!","That's a yacht payment!"]},
 };
+// And new ones once the pier is safe.
+export const after:Record<string,Partial<Record<Mood,string[]>>>={
+  moxie:{near:["Best sunrise ever. Dance!","Waves can stop waiting now.","Whole town's here because of you."]},
+  skeet:{near:["I deliver for Nana now.","I cried. Tell nobody.","Going straight. Mostly. On weekdays."]},
+  nana:{near:["I hold the ring record, dear.","Flat out before breakfast. Go on.","Boxing's on. Bring your left."]},
+  ferro:{near:["Yacht's gone. Fish love it.","Buoys are out. Race you!","She's all yours, captain."]},
+  duke:{near:["Got a towel? Any towel?","I valet cars now. Tips?","My shoes were Italian. Were.","The pigeons call me Kevin."],punch:["Fair. That's fair.","I have nothing left to hit!"],bump:["Careful. I squelch.","Mind the last dry sock!"],rob:["That was my bus fare!","It's all wet anyway!"]},
+};
 export const asides:Record<string,string[]>={broke:["Can't afford her. Yet.","I need way more cash!","One day, gorgeous. One day."],bought:["Mine! Every last dollar!"],chase:["Pull over, mailbag!","Boss wants a word!","Nice driving. Now stop!","Brake! Please! I'm new here!","You're making me look bad!","Return to sender, buddy!"]};
 // What a bystander shouts, and what a friend says back.
 export const help=["Help! Somebody!","Call the patrol!","Somebody stop him!","That's the courier! Get him!"];

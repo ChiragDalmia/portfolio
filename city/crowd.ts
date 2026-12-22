@@ -1,4 +1,4 @@
-import { asides,help,leads,lineOf,pick,replies,tempers,type Mood } from "./cast.ts";
+import { after,asides,help,leads,lineOf,pick,replies,tempers,type Mood } from "./cast.ts";
 import type { Actor,Game } from "./game.ts";
 import { shore } from "./land.ts";
 import { specs,speed } from "./ride.ts";
@@ -14,7 +14,7 @@ export class Crowd {
     this.said.push(text);if(this.said.length>24)this.said.shift();g.emit("say",a,1,a.name+": "+text,a.id);
   }
   // Small talk waits its turn. A yelp never does.
-  react(a:Actor,mood:Mood,yelp=true){const g=this.game,own=leads[a.id]?.[mood];if(!yelp&&(this.talking>2||g.time<a.hush))return;this.speak(a,own?pick(own,g.rng(),this.said):lineOf(a.kind,mood,g.rng(),this.said))}
+  react(a:Actor,mood:Mood,yelp=true){const g=this.game,own=this.game.won&&after[a.id]?.[mood]||leads[a.id]?.[mood];if(!yelp&&(this.talking>2||g.time<a.hush))return;this.speak(a,own?pick(own,g.rng(),this.said):lineOf(a.kind,mood,g.rng(),this.said))}
   // Zip thinks out loud.
   mutter(what:string){this.speak(this.game.zip,pick(asides[what],this.game.rng(),this.said))}
   pose(a:Actor,state:Actor["state"],seconds:number){a.state=state;a.until=this.game.time+seconds;a.goal=undefined}
@@ -120,7 +120,7 @@ export class Crowd {
       a.x+=a.vx*step;a.z+=a.vz*step;a.vy-=gravity*step;a.y+=a.vy*step;
       if(a.state!=="down"&&d<45)g.obstruct(a);
       const hit=w.hit(a.x,a.z,.34,a.y,1.6);if(hit){a.x+=hit.nx*hit.depth;a.z+=hit.nz*hit.depth;if(a.state==="stroll")a.goal=undefined}
-      const floor=this.floor(a);if(a.y<=floor){a.y=floor;a.vy=0}
+      const floor=this.floor(a);if(a.y<=floor){a.y=floor;a.vy=0}if(a.y<-.8)a.wet=g.time+25;
     }
   }
   floor(a:Actor){const f=this.game.world.floor(a.x,a.z,a.y,.7);return shore(a.x,a.z)<0?Math.max(f,-1.05):f}

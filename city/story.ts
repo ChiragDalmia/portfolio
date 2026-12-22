@@ -1,6 +1,7 @@
 import { along,nearestAlong,shore } from "./land.ts";
 import type { Actor,Game,Vehicle } from "./game.ts";
 import { Hunt } from "./hunt.ts";
+import { Party } from "./party.ts";
 import type { Plan } from "./plan.ts";
 import { specs,speed } from "./ride.ts";
 import { angle,clamp,mix,wrap,type Point } from "./spatial.ts";
@@ -38,9 +39,9 @@ export function ahead(line:number[][],s:number,ring=false):Point{
   return {x:line[0][0],z:line[0][1]};
 }
 export class Story {
-  game:Game;pack:Hunt;index=0;step=0;time=0;flag=0;count=0;mark=0;far=0;draft=0;flap=0;jabs=0;tries=0;lost=0;fans:Actor[]=[];walk=0;done=false;started=false;away=0;sent=0;serial=0;lines:[number,string,string][]=[];crew:Actor[]=[];chasers:Vehicle[]=[];boards=new Set<number>();open=false;party=0;lit=false;
+  game:Game;pack:Hunt;fete:Party;index=0;step=0;time=0;flag=0;count=0;mark=0;far=0;draft=0;flap=0;jabs=0;tries=0;lost=0;fans:Actor[]=[];walk=0;done=false;started=false;away=0;sent=0;serial=0;lines:[number,string,string][]=[];crew:Actor[]=[];chasers:Vehicle[]=[];boards=new Set<number>();open=false;party=0;lit=false;
   constructor(game:Game,index=0){
-    this.game=game;this.pack=new Hunt(game);this.index=clamp(index,0,missions.length);const {spots}=game.plan;
+    this.game=game;this.pack=new Hunt(game);this.fete=new Party(game);this.index=clamp(index,0,missions.length);const {spots}=game.plan;
     const cast=(id:string,x:number,z:number,yaw:number,y?:number)=>{const [name,kind]=lead[id],a=game.person(id,name,kind,x,z,yaw,0,y);a.fixed=true;a.state="still";a.floor=undefined;game.actors.push(a);return a};
     cast("moxie",91.5,-344.5,2.6);cast("skeet",-300,480,0);cast("duke",spots.duke.x,spots.duke.z,spots.duke.yaw,spots.duke.y);
     cast("nana",spots.nana.x,spots.nana.z,spots.nana.yaw);cast("ferro",spots.ferro.x,spots.ferro.z,spots.ferro.yaw);
@@ -57,7 +58,8 @@ export class Story {
   begin(){this.game.rise=0;this.game.eject=false;this.flag=this.count=this.mark=0;this.time=0;this.lines=[];this.started=true;this.mission?.steps[this.step]?.begin?.(this,this.game)}
   update(dt:number){
     if(this.party)this.party+=dt;
-    const m=this.mission;if(!m||this.done)return;
+    if(this.done){this.fete.step(dt);return}
+    const m=this.mission;if(!m)return;
     if(!this.started)this.begin();
     const h=this.game.hero,want=this.index||this.step>1?this.goal as Partial<Vehicle>|undefined:this.go("first");this.game.offer=want?.model&&!want.driver&&want.id!==h.ride?want.id!:"";this.game.lead=undefined;if([0,1,2,5].includes(this.index)&&(this.step||this.index%5))this.mount(dt);
     this.time+=dt;
@@ -70,7 +72,7 @@ export class Story {
     this.release();for(const a of this.fans)a.until=0;this.fans=[];this.game.cash+=m.pay;this.game.emit("win",this.game.hero,1,m.id);this.index++;this.step=0;
     if(this.index>=missions.length)this.finish();else this.begin();
   }
-  finish(){this.game.rise=0;this.game.eject=false;this.done=true;this.started=false;this.party=1;this.lit=true;const gold=this.game.vehicle("gold");if(gold)gold.price=0}
+  finish(){this.game.rise=0;this.game.eject=false;this.done=true;this.started=false;this.party=1;this.lit=true;const gold=this.game.vehicle("gold");if(gold)gold.price=0;this.game.won=true;if(this.fete.state!=="rush")this.fete.settle()}
   // Goons on foot and on wheels belong to one job and leave with it.
   goon(x:number,z:number,y?:number){const g=this.game,a=g.person("goon"+this.serial++,"Goon","goon",x,z,0,2,y);a.floor=undefined;a.hp=2;g.actors.push(a);this.crew.push(a);return a}
   tail(x:number,z:number,yaw:number,model="sedan"){const g=this.game,old=g.cars.find(o=>o.id.startsWith("tail")&&!o.driver&&o.model===model&&!near(o,g.hero,120)),c=old?g.put(old,x,z,yaw):g.car("tail"+this.serial++,model,x,z,yaw,"#24304a");c.driver="goon";this.chasers.push(c);return c}
@@ -247,12 +249,12 @@ export const missions:Mission[]=[
     {goal:s=>s.who("duke"),tick:(s,g)=>near(g.hero,s.who("duke"),11)&&g.hero.y<8},
     // Once round the whole city, then out along the pier. Duke leads, Duke cheats, Duke gets caught.
     {goal:s=>s.game.hero.state==="ride"?ahead(lap(s.game.plan),s.far+150):s.game.vehicle("gold")&&near(s.go("gold"),s.game.hero,60)?s.go("gold"):s.wheels(),begin:(s,g)=>{
-      s.grid(g.hero.ride==="gold");s.tries=0;s.say("duke","Once round town, mailbag!");s.gather();const m=s.who("moxie");Object.assign(m,{x:277,z:-250,y:5.3,yaw:-Math.PI/2,home:{x:277,z:-250}});
+      s.grid(g.hero.ride==="gold");s.tries=0;s.say("duke","Once round town, mailbag!");s.gather();s.fete.wait();
     },tick:(s,g,dt)=>{
       const line=lap(g.plan),c=s.go("duke"),h=g.hero,riding=h.state==="ride",me=abreast(line,h),him=abreast(line,c),total=me.total,v=Math.hypot(h.vx,h.vz);
       if(!s.flag){
         Object.assign(c,{x:31.5,z:183,yaw:0,vx:0,vz:0,spin:0,daze:0,goal:{x:31.5,z:189,v:0}});s.mark=riding?s.mark+dt:0;if(!riding&&s.time>8&&!s.lines.length&&g.time>s.who("duke").hush+6)s.say("duke","Take my gold one. Pity.");
-        if(s.mark>.9&&v>2){s.flag=1;s.mark=0;s.say("duke","Eat my exhaust!");g.emit("start",h,1,"race")}return false;
+        if(s.mark>.9&&v>2&&g.eager){s.flag=1;s.mark=0;s.say("duke","Eat my exhaust!");g.emit("start",h,1,"race")}return false;
       }
       // He has the pier. You get a moment to take that in.
       if(s.lost){s.lost+=dt;c.goal={x:c.x+9,z:c.z,v:0};for(const o of [c,g.riding])if(o){const k=Math.exp(-5*dt);o.vx*=k;o.vz*=k}return s.lost>1.7?"fail":false}
@@ -290,11 +292,11 @@ export const missions:Mission[]=[
     {begin:(s,g)=>{
       const c=s.go("duke"),h=g.hero,z=h.z>-250?-255.5:-244.5;s.mark=Math.hypot(h.vx,h.vz);
       Object.assign(c,{x:Math.min(c.x>205?c.x:232,h.x-9),z,y:5.4,yaw:Math.PI/2,vx:46,vz:0,vy:0,spin:0,sunk:0,daze:0,driver:"",goal:undefined,left:g.time});g.emit("cheer",h);
-    },tick:(s,g)=>{
-      const c=s.go("duke"),d=s.who("duke"),m=g.riding;
+    },tick:(s,g,dt)=>{
+      const c=s.go("duke"),d=s.who("duke"),m=g.riding;s.fete.step(dt);
       if(m){const v=speed(m),cap=Math.max(0,s.mark-Math.max(30,s.mark**2/34)*s.time);if(v>cap){m.vx*=cap/v;m.vz*=cap/v}}
       if(!s.flag){if(c.x<284){c.vx=46;c.vz=0}
-        if(c.x>=284||s.time>2){s.flag=1;Object.assign(d,{x:c.x,z:c.z,y:c.y+3,vx:15,vz:0,vy:13});g.fell(d,7);g.emit("blast",{x:c.x,y:6,z:c.z},1,"duke");g.speak(d,"THIS WAS ITALIAN LEATHER!",2.6);s.say("moxie","You saved the pier, Zip!",s.time+1.6)}}
+        if(c.x>=284||s.time>2){s.flag=1;Object.assign(d,{x:c.x,z:c.z,y:c.y+3,vx:15,vz:0,vy:13});g.fell(d,7);g.emit("blast",{x:c.x,y:6,z:c.z},1,"duke");g.speak(d,"THIS WAS ITALIAN LEATHER!",2.6);s.fete.rush()}}
       return s.time>5.4;
     }},
   ]},

@@ -42,7 +42,7 @@ export class Flow {
     if(near>=this.people)return;
     const free:Slot[]=[];for(const dx of [-cell,0,cell])for(const dz of [-cell,0,cell])for(const s of this.slots.get(key(at.x+dx,at.z+dz))??[]){const d=Math.hypot(s.x-at.x,s.z-at.z);if(d<52&&(fresh?Math.hypot(s.x-h.x,s.z-h.z)>9:this.hidden(s.x,s.z,105)))free.push(s)}
     if(!free.length)return;
-    const idle=g.actors.filter(a=>!a.fixed&&a.floor===undefined&&a.kind!=="goon"&&a.state==="stroll"&&Math.hypot(a.x-h.x,a.z-h.z)>110&&Math.hypot(a.x-at.x,a.z-at.z)>70);
+    const idle=g.actors.filter(a=>!a.fixed&&!a.stay&&a.floor===undefined&&a.kind!=="goon"&&a.state==="stroll"&&Math.hypot(a.x-h.x,a.z-h.z)>110&&Math.hypot(a.x-at.x,a.z-at.z)>70);
     for(let n=fresh?this.people-near:3;n--&&idle.length&&free.length;){
       const s=free.splice(Math.floor(g.rng()*free.length),1)[0];if(g.actors.some(a=>Math.abs(a.x-s.x)<3&&Math.abs(a.z-s.z)<3)){n++;continue}
       let best=0,most=-1;idle.forEach((a,i)=>{const k=Math.min(400,Math.hypot(a.x-h.x,a.z-h.z))+(sandy.has(a.kind)===s.sand?500:0);if(k>most){most=k;best=i}});
