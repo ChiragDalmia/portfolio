@@ -45,9 +45,9 @@ const wear=(c:Scene,k:ReturnType<typeof keepsake>)=>{const {hour,cash,yaw,pitch,
 // The city holds its breath while you read about a project, then carries on from the same second.
 let nap:{save:Save;game:Game;story:Story;games:Games;chunks?:ReturnType<typeof shape>;tips:Set<string>;roamed:number;look:ReturnType<typeof keepsake>}|undefined;
 // Opening a sleeping sound card stops a page on Windows for a third of a second, so a silent clip wakes it first.
-const rouse=async()=>{if(!/Windows/.test(navigator.userAgent))return false;try{const hush=new Audio(new URL("../_sound/hush.wav",import.meta.url).href);hush.muted=true;await hush.play();return true}catch{return false}};
+const rouse=async()=>{if(!/Windows/.test(navigator.userAgent))return false;try{const hush=new Audio(new URL("../_sound/hush.wav",import.meta.url).href);hush.muted=true;return await Promise.race([hush.play().then(()=>true),new Promise<boolean>(r=>setTimeout(r,1500,false))])}catch{return false}};
 export class Play {
-  props:SessionProps;canvas:HTMLCanvasElement;off=new AbortController();store=new Store();save:Save=fresh();game!:Game;story!:Story;games!:Games;scene!:Scene;controls!:Controls;sound?:Sound;audio?:AudioContext;
+  props:SessionProps;canvas:HTMLCanvasElement;off=new AbortController();store=new Store();save:Save=fresh();game!:Game;story!:Story;games!:Games;scene!:Scene;controls!:Controls;sound?:Sound;audio?:AudioContext;awake?:Promise<boolean>;
   clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;next?:keyof typeof venues;ready=false;gone=false;lost=false;leaving=false;
   door=0;armed=false;saved=0;loud=false;roamed=0;tips=new Set<string>();rode=0;rest=0;swum=0;pace=1;world=0;job="";drop=0;behind=0;spoken="";lefty?:boolean;gaps:number[]=[];chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
   constructor(canvas:HTMLCanvasElement,props:SessionProps){this.canvas=canvas;this.props=props}
@@ -55,7 +55,7 @@ export class Play {
   get calm(){return !this.settings.motion}
   async boot(){
     const gl=this.canvas.getContext("webgl2",{alpha:false,antialias:false,stencil:false,depth:true,powerPreference:"high-performance"});if(!gl)throw new Error("webgl");this.gl=gl;
-    const awake=hushed()?undefined:rouse();
+    if(!hushed())this.awake=rouse();
     // The city is planned while the rest is still on its way, and takes shape then too if the line is slow.
     const parts=Promise.all([models(),this.props.scene()]),opened=this.store.open(),laid=nap?undefined:plan(this.props.works);
     if(laid&&!await Promise.race([parts,new Promise(r=>setTimeout(r,20))]))this.chunks=shape(laid);
@@ -81,7 +81,7 @@ export class Play {
     },o);
     // The shaders compile elsewhere, which leaves time for the shape of the city.
     const c=this.scene,warm=c.warm(g,this.story,this.games,this.goal);if(!this.chunks)c.lay(this.chunks=shape(p));
-    if(this.settings.sound||this.settings.music)void awake?.then(up=>{if(!up||this.ready||this.gone||this.loud)return;this.audio=new AudioContext({latencyHint:"interactive"});return this.audio.suspend()}).catch(()=>{});
+    if(this.settings.sound||this.settings.music)void this.awake?.then(up=>{if(!up||this.ready||this.gone||this.loud)return;this.audio=new AudioContext({latencyHint:"interactive"});return this.audio.suspend()}).catch(()=>{});
     await warm;if(this.gone)return;
     nap=undefined;this.ready=true;this.frame(performance.now());this.last=this.cost=0;this.props.ready();this.canvas.focus({preventScroll:true});
   }
@@ -105,7 +105,7 @@ export class Play {
   wake=()=>{
     if(this.sound){this.sound.start();return}if(this.loud||!this.settings.sound&&!this.settings.music)return;this.loud=true;
     const {audio}=this;void audio?.resume().catch(()=>{});
-    void import("./sound").then(m=>{if(this.gone)return;this.sound=new m.Sound(this.small,audio);this.sound.set({sound:this.settings.sound,music:this.settings.music});this.sound.start()}).catch(()=>{setTimeout(()=>{this.loud=false},3000)});
+    void Promise.all([import("./sound"),this.awake]).then(([m])=>{if(this.gone)return;this.sound=new m.Sound(this.small,audio);this.sound.set({sound:this.settings.sound,music:this.settings.music});this.sound.start()}).catch(()=>{setTimeout(()=>{this.loud=false},3000)});
   };
   // With the city won, the way leads to the nearest game nobody has a record in yet, by way of something to ride if it takes one.
   get goal():(Point&{y?:number})|undefined{
