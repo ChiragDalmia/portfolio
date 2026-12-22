@@ -38,9 +38,9 @@ export function ride(b:Body,world:World,input:Drive,dt:number){
   if(b.ground&&!b.crash&&speed(b)>2){b.sx=b.x;b.sy=b.y;b.sz=b.z}
   // Forwards and backwards both tried and nothing gave: back to the road.
   b.rescued=false;
-  if(Math.hypot(b.x-b.px,b.z-b.pz)>1.5){b.px=b.x;b.pz=b.z;b.fore=b.back=0}
+  if(Math.hypot(b.x-b.px,b.z-b.pz)>3){b.px=b.x;b.pz=b.z;b.fore=b.back=0}
   else if(input.go>0)b.fore+=dt;else if(input.go<0)b.back+=dt;
-  if(b.fore>.6&&b.back>.6&&s.kind!=="boat"&&s.kind!=="plane"){
+  if(b.fore>1&&b.back>1&&s.kind!=="boat"&&s.kind!=="plane"){
     const p=world.road(b.x,b.z);
     if(p){b.x=p.x;b.z=p.z;b.yaw=p.yaw;b.y=world.floor(p.x,p.z,p.y+1);b.vx=b.vy=b.vz=b.spin=b.fore=b.back=0;b.rescued=true}
   }
