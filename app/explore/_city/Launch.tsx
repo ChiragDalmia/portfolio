@@ -1,6 +1,6 @@
 "use client";
 
-import { Component,useEffect,useEffectEvent,useLayoutEffect,useRef,useState,type ComponentType,type ReactNode } from "react";
+import { Component,useEffect,useEffectEvent,useRef,useState,useSyncExternalStore,type ComponentType,type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { SessionProps,Work } from "./entry";
 
@@ -8,6 +8,13 @@ const trouble={
   graphics:["This browser can’t draw the beach","It needs WebGL 2, which is missing or switched off here. Every project below works without it."],
   network:["The beach didn’t load","Something dropped out on the way. Try again, or read the projects below."],
 };
+type Fail=SessionProps["fail"];
+// The address decides: any anchor in the guide reads, and everything else plays.
+const place="place/";
+const read=()=>{const hash=location.hash.slice(1);return hash.startsWith(place)||document.getElementById(hash)?hash:""};
+const plays=(hash:string)=>!hash||hash.startsWith(place);
+const watch=(turn:()=>void)=>{window.addEventListener("hashchange",turn);return ()=>window.removeEventListener("hashchange",turn)};
+
 class Net extends Component<{on:boolean;fail:()=>void;children:ReactNode}>{
   state={down:false};
   static getDerivedStateFromError(){return {down:true}}
@@ -15,51 +22,46 @@ class Net extends Component<{on:boolean;fail:()=>void;children:ReactNode}>{
   componentDidUpdate(was:{on:boolean}){if(this.state.down&&this.props.on&&!was.on)this.setState({down:false})}
   render(){return this.state.down?null:this.props.children}
 }
-// The address decides: a bare /explore plays, and any anchor in the guide reads.
-export default function Launch({works,poster,bar,children}:{works:Work[];poster:ReactNode;bar:ReactNode;children:ReactNode}){
-  const stage=useRef<HTMLElement>(null),[Session,setSession]=useState<ComponentType<SessionProps>>();
-  const [playing,setPlaying]=useState(true),[at,setAt]=useState<string>(),[ready,setReady]=useState(false),[fault,setFault]=useState<keyof typeof trouble>();
-  const sync=useEffectEvent(()=>{
-    const hash=location.hash.slice(1),known=(id:string)=>works.some(w=>w.id===id),place=hash.replace("place/","");
-    if(known(place))setAt(place);
-    if(hash&&document.getElementById(hash)){setPlaying(false);return hash}
-    if(hash)history.replaceState(null,"",location.pathname+location.search);
-    setFault(undefined);setReady(false);setPlaying(true);
-  });
-  const fail=(reason:keyof typeof trouble)=>{setFault(reason);location.replace("#directory")},lost=useEffectEvent(fail);
-  useLayoutEffect(()=>{sync()},[]);
+function Stage({works,at,poster,met,fail}:{works:Work[];at?:string;poster:ReactNode;met:()=>void;fail:Fail}){
+  const stage=useRef<HTMLElement>(null),[Session,setSession]=useState<ComponentType<SessionProps>>(),[ready,setReady]=useState(false),lost=useEffectEvent(fail);
   useEffect(()=>{
-    const turn=()=>{let id:string|undefined;flushSync(()=>{id=sync()});const el=id&&document.getElementById(id);if(el){el.scrollIntoView();el.focus({preventScroll:true})}};
-    window.addEventListener("hashchange",turn);
-    return ()=>window.removeEventListener("hashchange",turn);
-  },[]);
-  useEffect(()=>{
-    if(!playing)return;
+    if(!plays(read()))return;
     let here=true;const face=getComputedStyle(stage.current!).getPropertyValue("--display").split(",")[0];
     // Signs and speech are drawn with the display face, so it has to arrive first.
     Promise.all([import("./Session"),document.fonts.load("italic 800 1em "+face).catch(()=>{})]).then(([m])=>{if(here)setSession(()=>m.default)},()=>{if(here)lost("network")});
     return ()=>{here=false};
-  },[playing]);
+  },[]);
   function open(){
-    setReady(true);const node=stage.current;
+    setReady(true);met();const node=stage.current;
+    if(location.hash)history.replaceState(null,"",location.pathname+location.search);
     if(node&&!node.contains(document.activeElement))node.querySelector("canvas")?.focus({preventScroll:true});
   }
+  return <section ref={stage} className="p-stage" aria-label="Port 510">
+    {Session&&<>
+      <h1 className="sr-only">Port 510</h1>
+      <Session works={works} at={at} exit={to=>{location.hash=to&&works.some(w=>w.id===to)?to:"directory"}} ready={open} fail={fail}/>
+    </>}
+    <div className="p-poster" data-gone={ready||undefined}>
+      {poster}
+      <p role="status" className="sr-only">{ready?"":"Loading the beach"}</p>
+      <div className="p-slow"><p>The beach is taking its time.</p><a href="#directory">Read the project list</a><a href="/explore">Try again</a></div>
+    </div>
+    <a className="p-skip" href="#directory">Read the project list</a>
+    <div id="p-live" className="sr-only" aria-live="polite" aria-atomic="true"/>
+  </section>;
+}
+export default function Launch({works,poster,bar,children}:{works:Work[];poster:ReactNode;bar:ReactNode;children:ReactNode}){
+  const hash=useSyncExternalStore(watch,read,()=>""),playing=plays(hash),at=works.find(w=>w.id===hash.replace(place,""))?.id;
+  const [played,setPlayed]=useState(false),[fault,setFault]=useState<keyof typeof trouble>();
+  const fail:Fail=reason=>{setFault(reason);location.replace("#directory")};
+  useEffect(()=>watch(()=>{
+    flushSync(()=>{});const el=document.getElementById(location.hash.slice(1));
+    if(el){el.scrollIntoView();el.focus({preventScroll:true})}
+  }),[]);
   return <main className="port">
-    <section ref={stage} className="p-stage" aria-label="Port 510" hidden={!playing}>
-      <Net on={playing} fail={()=>fail("network")}>{playing&&Session&&<>
-        <h1 className="sr-only">Port 510</h1>
-        <Session works={works} at={at} exit={place=>{location.hash=place&&works.some(w=>w.id===place)?place:"directory"}} ready={open} fail={fail}/>
-      </>}</Net>
-      <div className="p-poster" data-gone={ready||undefined}>
-        {poster}
-        <p role="status" className="sr-only">{ready?"":"Loading the beach"}</p>
-        <div className="p-slow"><p>The beach is taking its time.</p><a href="#directory">Read the project list</a><a href="/explore">Try again</a></div>
-      </div>
-      <a className="p-skip" href="#directory">Read the project list</a>
-      <div id="p-live" className="sr-only" aria-live="polite" aria-atomic="true"/>
-    </section>
+    <Net on={playing} fail={()=>fail("network")}>{playing&&<Stage works={works} at={at} poster={poster} met={()=>{setPlayed(true);setFault(undefined)}} fail={fail}/>}</Net>
     <div className="p-guide">
-      <header>{bar}{!fault&&<a className="p-play" href={"#"+(at?"place/"+at:"play")}>{Session?"Back to the beach":"Play Port 510"}</a>}</header>
+      <header>{bar}{!fault&&<a className="p-play" href={"#"+(at?place+at:"play")}>{played?"Back to the beach":"Play Port 510"}</a>}</header>
       {fault&&<div role="alert" className="p-fault"><p><strong>{trouble[fault][0]}</strong>{trouble[fault][1]}</p><a href="/explore">Try again</a></div>}
       {children}
     </div>

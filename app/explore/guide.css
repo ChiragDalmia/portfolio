@@ -17,7 +17,7 @@
 html:has(.port) { scrollbar-gutter:auto; scroll-padding-top:88px; }
 
 .p-stage { position:fixed; inset:0; z-index:20; overflow:hidden; background:#101a3c; }
-.p-stage[hidden],.port:has(:target) .p-stage { display:none; }
+.port:has(:target) .p-stage { display:none; }
 .p-poster { position:absolute; inset:0; overflow:hidden; container-type:size; background:linear-gradient(#8fb2cc,#f3cfae 40%,#f0c987 48%); transition:opacity .45s var(--quick),visibility 0s .45s; }
 .p-poster[data-gone] { opacity:0; visibility:hidden; pointer-events:none; }
 .p-poster:not([data-gone]) { transition:none; }
@@ -121,6 +121,6 @@ html:has(.port) { scrollbar-gutter:auto; scroll-padding-top:88px; }
   .explore .p-shore noscript p { margin-top:14px; color:var(--soft); font-size:1.0625rem; }
 }
 @media (scripting:enabled) {
-  html:has(.p-stage:not([hidden])):not(:has(.p-guide :target)) { overflow:hidden; overscroll-behavior:none; }
-  .port:has(> .p-stage:not([hidden])):not(:has(:target)) .p-guide { display:none; }
+  html:has(.p-stage):not(:has(.p-guide :target)) { overflow:hidden; overscroll-behavior:none; }
+  .port:has(> .p-stage):not(:has(:target)) .p-guide { display:none; }
 }
