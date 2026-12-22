@@ -60,8 +60,10 @@ export class World {
       const far=Math.hypot(nx,nz);
       if(far>1e-6){if(far>=r)continue;nx/=far;nz/=far;depth=r-far}
       else{
-        const px=w-Math.abs(lx),pz=d-Math.abs(lz);
-        if(px<pz){nx=lx<0?-1:1;nz=0;depth=px+r}else{nx=0;nz=lz<0?-1:1;depth=pz+r}
+        const px=w-Math.abs(lx),pz=d-Math.abs(lz),down=b.kind==="ramp"&&b.rise?(top-y-step)*b.d/Math.abs(b.rise):Infinity;
+        // Partway up a slope the short way out is back down it.
+        if(down<Math.min(px,pz)){nx=0;nz=b.rise>0?-1:1;depth=down+.01}
+        else if(px<pz){nx=lx<0?-1:1;nz=0;depth=px+r}else{nx=0;nz=lz<0?-1:1;depth=pz+r}
       }
       if(!best||depth>best.depth)best={nx:nx*c+nz*s,nz:nz*c-nx*s,depth,block:b};
     }

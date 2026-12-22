@@ -162,7 +162,7 @@ export function plan(works:Work[]=[]):Plan{
     list.push(p);signals.push(p);hold(q.x,q.z,.9);
   }
   reserve.push([43,100,133,218],[-300,-222,372,470],[-189,-101,255,309],[-346,-240,-534,-436]);
-  const tools:Tools={tracks,ground,block,sign,hold,kicker,raise,car,tint,claim,soil,rng,pick,list,pads,bits,glows,parcels,late,dressed};
+  const tools:Tools={tracks,ground,block,sign,hold,kicker,raise,car,tint,claim,soil,rng,pick,list,pads,bits,glows,parcels,late,dressed,open};
   places(tools);
   const boards:[number,number,number][]=[[44,112,-Math.PI/2],[-14,238.6,0],[-99.6,206,Math.PI/2],[-206,262,-Math.PI/2],[60,360,Math.PI]];
   for(const [x,z] of boards){reserve.push([x-7,x+7,z-7,z+7]);hold(x,z,5)}

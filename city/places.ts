@@ -8,7 +8,7 @@ export type Tools={
   sign:(text:string,x:number,y:number,z:number,yaw:number,size:number,color:string,glow?:number,back?:string,extra?:Partial<Sign>)=>void;hold:(x:number,z:number,r:number)=>void;
   kicker:(x:number,z:number,yaw:number,w:number,d:number,rise:number,base?:number)=>void;raise:(style:string,x:number,z:number,w:number,d:number,h:number,yaw:number,color:string,name?:string,solid?:boolean)=>Building;
   car:(model:string,x:number,z:number,yaw:number,color?:string,more?:Partial<Parked>)=>void;tint:(kind:PropKind)=>string;claim:(x0:number,z0:number,x1:number,z1:number)=>void;soil:(k:number,x0:number,z0:number,x1:number,z1:number)=>void;
-  rng:Rng;pick:<V>(l:V[],r?:number)=>V;list:Prop[];pads:Pad[];bits:Bit[];glows:Glow[];parcels:Spot[];late:Late[];dressed:Set<Building>;
+  rng:Rng;pick:<V>(l:V[],r?:number)=>V;list:Prop[];pads:Pad[];bits:Bit[];glows:Glow[];parcels:Spot[];late:Late[];dressed:Set<Building>;open:(x:number,z:number,r:number)=>boolean;
 };
 function kit(k:Tools){
   // A corner of the map with its own axes: right, up and forward.
@@ -43,7 +43,7 @@ export type Site=ReturnType<Kit>;
 
 export function places(k:Tools){
   const site=kit(k);
-  opening(site);pier(site);climb(k,site);sundial(k,site);plaza(site);island(site);marina(k,site);yard(site);works(k,site);lots(k,site);skate(site);drivein(k,site);meadow(k,site);corner(k,site);
+  opening(site);pier(site);climb(k,site);sundial(k,site);plaza(site);island(site);kink(k,site);marina(k,site);yard(site);works(k,site);lots(k,site);skate(site);drivein(k,site);meadow(k,site);corner(k,site);
   run(k,site,-144,-142,0,3,[["Mango Records","#e8694f"],["Hot Dang Dogs","#57b0a8"],["Tiki Tattoo","#f7d488"],["Pawn Stars Moon","#ef8f8f"],["Neon Nails","#7a9fd6"],["Guava Grill","#f2a65a"]]);
   run(k,site,-143,-15,Math.PI,2,[["Bongo Bikes","#7a9fd6"],["Disco Dentist","#ef8f8f"],["Lime Lounge","#57b0a8"],["Taco Tuesday","#f2a65a"]]);
 }
@@ -168,7 +168,7 @@ function sundial(k:Tools,site:Kit){
   for(let i=0;i<5;i++)t.put("chair",-3+i*1.5,4.6,Math.PI);for(const [x,z] of [[-7,8],[-1,10],[6,8]])t.put("cafe",x,z);for(const x of [-10,10]){t.rod([x,0,9],[x,2.6,9],.1,"#8a5a3c");t.drum(x,2.6,9,.24,.5,"#ff8a3c",{top:.04,soft:true,glow:240})}t.cast("foodie",-2,6,0,Math.PI);t.cast("surfer",3,5.8,0,Math.PI);t.cast("preacher",-8,12,3);
   k.block("deck",137,62,3.4,24,half,-.6,.75);k.car("jetski",145,58.4,half,"#ffb52e",{y:0});k.car("jetski",146,65.4,half,"#ff7fa5",{y:0});k.car("buggy",92,64,.6,"#2fa6a0");site(92,-1).ramp(0,0,0,8,12,3);
   // Two banks face to face, and nowhere to be until dark.
-  const h=site(132,95,half);h.pad(0,0,13,24,"#2fa6a0",6,1);h.pad(0,0,11.6,8,"#fff1ce",5,2);for(const e of [-1,1]){h.ramp(0,e*5.4,e>0?0:Math.PI,12,3,.9);h.ramp(0,e*8.4,e>0?0:Math.PI,12,3,2.1,.9);h.box(0,0,e*11.2,12,3,2.6,e>0?"#ff6f61":"#ffb52e");h.bit("mural",0,.1,e*12.54,11.6,2.8,0,"#ffffff",{sides:e>0?2:3,turn:e>0?0:Math.PI});h.rod([-5.8,3,e*12.3],[-5.8,4,e*12.3],.06,"#fff7e8");h.rod([5.8,3,e*12.3],[5.8,4,e*12.3],.06,"#fff7e8");h.rod([-5.8,4,e*12.3],[5.8,4,e*12.3],.06,"#fff7e8")}
+  const h=site(132,95,half);h.pad(0,0,13,24,"#2fa6a0",6,1);h.pad(0,0,11.6,8,"#fff1ce",5,2);for(const e of [-1,1]){h.ramp(0,e*4.4,e>0?0:Math.PI,12,3.6,.8);h.ramp(0,e*7.9,e>0?0:Math.PI,12,3.6,1.55,.75);h.box(0,0,e*11.1,12,2.3,2.9,e>0?"#ff6f61":"#ffb52e");h.bit("mural",0,.1,e*12.54,11.6,2.8,0,"#ffffff",{sides:e>0?2:3,turn:e>0?0:Math.PI});h.rod([-5.8,3,e*12.3],[-5.8,4,e*12.3],.06,"#fff7e8");h.rod([5.8,3,e*12.3],[5.8,4,e*12.3],.06,"#fff7e8");h.rod([-5.8,4,e*12.3],[5.8,4,e*12.3],.06,"#fff7e8")}
   h.sign("HALF PIPE",0,4.5,12.3,0,1.3,"#ffe08a",2,"#24304a");h.cast("skater",0,0,6);h.cast("skater",-3,11.2,0,Math.PI,3);h.cast("dancer",3,11.2,0,Math.PI,3);h.hide(0,-11.2,3);
   const o=site(90,27);o.drum(0,0,0,1.2,.35,"#6d625c",{soft:true});for(let i=0;i<5;i++){const a=i*1.257;o.rod([Math.sin(a)*.9,.1,Math.cos(a)*.9],[-Math.sin(a)*.15,1.5,-Math.cos(a)*.15],.13,"#7a4d33")}o.drum(0,.3,0,.7,1.9,"#ff8a3c",{top:.06,soft:true,glow:248});o.drum(.1,.3,.1,.4,1.3,"#ffe08a",{top:.04,soft:true,glow:250});o.glow(0,1.6,0,"#ff8a3c",16);
   for(let i=0;i<6;i++){const a=i*1.047+.3;o.box(Math.sin(a)*4,0,Math.cos(a)*4,2.7,.5,.6,"#8a5a3c",{turn:a})}for(const [kind,a] of [["surfer",.3],["dancer",1.6],["preacher",3.2],["kid",4.6]] as const)o.cast(kind,Math.sin(a)*2.9,Math.cos(a)*2.9,0,a+Math.PI);
@@ -296,12 +296,12 @@ function drivein(k:Tools,site:Kit){
 }
 // Concrete, paint and as many ways into the air as will fit.
 function skate(site:Kit){
-  const s=site(-296,-476);s.pad(3,-9,104,84,"#d6cdc4",5);s.pad(0,0,34,62,"#ff9ec0",6,1.6);s.pad(0,0,30,58,"#d6cdc4",5,2.2);
+  const s=site(-296,-476);s.pad(14,1,88,62,"#d6cdc4",5);s.pad(-37,16,15,32,"#d6cdc4",5);s.pad(0,0,34,62,"#ff9ec0",6,1.6);s.pad(0,0,30,58,"#d6cdc4",5,2.2);
   for(const e of [-1,1]){s.bit("mural",e*13.06,.1,0,15.6,4.4,0,"#ffffff",{sides:e>0?1:3,turn:e*half});s.pad(e*30,28,12,12,["#ffb52e","#2fa6a0"][e>0?1:0],6,1.6,0,14);s.pad(e*30,28,9,9,"#d6cdc4",5,2.4,0,14)}
   // Two banks face to face, with a rail to grind between them.
-  for(const e of [-1,1])s.ramp(-34+e*9,-26,e*half,18,7,3);s.box(-34,0,-26,.5,.55,12,"#ffb52e");s.box(24,0,8,9,.5,2.2,"#ff6f61");s.box(24,0,14,2.2,.5,8,"#2fa6a0");s.box(34,0,24,7,.9,3,"#fff1ce");
+  for(const e of [-1,1])s.ramp(25+e*9,-31,e*half,16,7,3);s.box(25,0,-31,.5,.55,12,"#ffb52e");s.box(24,0,8,9,.5,2.2,"#ff6f61");s.box(24,0,14,2.2,.5,8,"#2fa6a0");s.box(34,0,24,7,.9,3,"#fff1ce");
   stand(s,44,-16,-half,26,4);s.bit("mural",50.2,.1,-16,26,3.4,0,"#ffffff",{sides:3,turn:half});truck(site,-258,-444,Math.PI,"THE PICKLE BAR","#58a06a","#24304a");
-  for(let i=0;i<7;i++)s.put(["cone","tyres","crate"][i%3] as PropKind,-44+i*4.4,14+(i%2)*3);palms(s,[[-46,-40],[-46,0],[48,18],[-20,-46],[20,-46]]);s.glow(0,6,14,"#ff9ad0",18);s.glow(-34,4,-26,"#4fe3ff",14);s.cast("skater",-30,-12,5);s.cast("skater",30,16,5);s.cast("dancer",38,-10,0,-1);s.wire([-13,7.5,9],[30,6,26],"#ffe08a");s.rod([30,0,26],[30,6.1,26],.09,"#24304a");s.rod([-13,4.6,9],[-13,7.6,9],.08,"#24304a");
+  for(let i=0;i<7;i++)s.put(["cone","tyres","crate"][i%3] as PropKind,-44+i*4.4,14+(i%2)*3);palms(s,[[-28,-24],[-46,0],[48,18],[-10,-38],[46,-38]]);s.glow(0,6,14,"#ff9ad0",18);s.glow(25,4,-31,"#4fe3ff",14);s.cast("skater",25,-26,5);s.cast("skater",30,16,5);s.cast("dancer",38,-10,0,-1);s.wire([-13,7.5,9],[30,6,26],"#ffe08a");s.rod([30,0,26],[30,6.1,26],.09,"#24304a");s.rod([-13,4.6,9],[-13,7.6,9],.08,"#24304a");
 }
 // Around the car park: a wash of paint, a lunch crowd and a way through.
 function lots(k:Tools,site:Kit){
@@ -353,4 +353,46 @@ function island(site:Kit){
   // Tethered, for now.
   const b=site(400,34);b.box(0,2.2,0,2,1.3,2,"#c07a4a");for(const x of [-1,1])for(const z of [-1,1])b.rod([x*.9,3.4,z*.9],[x*2,7.4,z*2],.04,"#24304a");b.drum(0,7.2,0,1.8,5,"#ff6f61",{top:6.2,soft:true,sides:14,glow:30});b.drum(0,12.2,0,6.2,3.4,"#fff1ce",{top:6.6,soft:true,sides:14,glow:30});b.drum(0,15.6,0,6.6,3,"#ffb52e",{top:5,soft:true,sides:14,glow:30});b.drum(0,18.6,0,5,2,"#2fa6a0",{top:1,soft:true,sides:14,glow:30});for(const [x,z] of [[-4,-4],[4,-4],[0,5]]){b.rod([0,2.4,0],[x,0,z],.04,"#24304a");b.box(x,0,z,.5,.5,.5,"#3c4058")}b.pad(0,0,14,14,"#fff1ce",4,1,0,16);b.cast("tourist",3,4,2);b.hide(0,0,3.6);b.ramp(9,0,-half,5,9,2.8);
   const w=site(496,-88);w.rod([0,0,0],[0,6,0],.1,"#fff1ce");for(let i=0;i<4;i++)w.drum(.5+i*.9,5.4-i*.12,0,.5-i*.07,.7,i%2?"#fff7e8":"#ff6f61",{soft:true});const c=site(462,82);c.drum(0,0,0,.9,.3,"#6d625c");c.drum(0,.3,0,.5,1.3,"#ff8a3c",{top:.05,soft:true,glow:245});c.glow(0,1.4,0,"#ff8a3c",14);for(let i=0;i<4;i++){const a=i*1.57+.5;c.box(Math.sin(a)*3.2,0,Math.cos(a)*3.2,2.6,.5,.6,"#8a5a3c",{turn:a})}for(const x of [-7,7])c.bit("gable",x,0,-4,3.6,2.6,4.4,x<0?"#ffb52e":"#ff9ec0");c.cast("surfer",2,4,1);c.cast("retiree",-3,3.6,0,2.4);
+}
+// The long way round: a desert highway with something daft on the shoulder every few seconds.
+function kink(k:Tools,site:Kit){
+  const t=k.tracks.find(t=>t.way.id==="loop")!,paint=["#ff6f61","#2fa6a0","#ffb52e","#ff9ec0","#7a9fd6","#fff1ce"],side=(s:number,dx:number)=>{const q=along(t,s),p=offset(q,q.yaw,dx,0);return site(p.x,p.z,q.yaw)};
+  for(let at=0;at<t.length-60;at+=3.5)for(let dx=-8;dx>-110;dx-=3.5){const {x,z}=side(at,dx).at(0,0);k.soil(5,x-2.1,z-2.1,x+2.1,z+2.1)}
+  const taken:number[][]=[],mark=(s:number,r:number)=>{taken.push([s-r,s+r])};
+  const bill=(at:number,text:string,back:string,ink="#fff7e8",dx=-21)=>{
+    const s=side(at,dx),long=Math.max(9,text.length*.86);mark(at,8);for(const e of [-1,1])s.box(e*long*.36,0,0,.4,3.4,.4,"#fff1ce");s.box(0,3.2,0,long,2.8,.44,back,{soft:true});s.box(0,6,0,long+.4,.3,.7,"#ffe08a",{soft:true,glow:150});
+    for(const turn of [0,Math.PI])s.sign(text,0,4.6,turn?-.28:.28,turn,1.6,ink,1.6,undefined,{wide:long-1});
+  };
+  const jump=(at:number,back=false,dx=-18)=>{const s=side(at,dx),d=back?-1:1;mark(at+d*14,22);s.ramp(0,0,back?Math.PI:0,7,11,2.7);for(let i=0;i<6;i++)s.put(i%2?"crate":"barrel",(i%3-1)*1.7,d*(24+Math.floor(i/3)*2));return s};
+  bill(372,"PORT 510. MOSTLY LEGAL.","#1f6f73","#ffe08a");
+  // A flamingo big enough to be a landmark.
+  const f=side(432,-30);mark(432,8);for(const x of [-1,1]){f.rod([x,0,0],[x*1.2,8,.4],.24,"#ffb52e");f.box(x,0,.5,1.4,.3,2.4,"#ffb52e")}f.bit("ball",0,7,-.6,3.3,5.4,0,"#ff7fa5");f.rod([0,9.6,1.8],[0,13,4.6],.75,"#ff7fa5");f.rod([0,13,4.6],[0,17,3],.7,"#ff7fa5");f.bit("ball",0,16.2,3.6,1.3,2.5,0,"#ff9ec0");f.rod([0,17.4,4.6],[0,16.4,7],.44,"#fff7e8");f.rod([0,16.4,7],[0,15.4,7.2],.4,"#24304a");for(const e of [-1,1])f.bit("ball",e*1,17.4,4.1,.26,.5,0,"#24304a");
+  jump(480);bill(556,"BEST PIE AHEAD","#b3372f");bill(596,"PIE IN 100 M","#b3372f");bill(636,"PIE IN 50 M","#b3372f");bill(706,"YOU MISSED PIE","#24304a","#ffe08a");
+  const pie=side(672,-19);mark(672,9);truck(site,pie.at(0,0).x,pie.at(0,0).z,pie.yaw+half,"PIE","#ffb52e","#b3372f");
+  // Rex guards the gravel.
+  const x=side(764,-27),skin="#4fae8f";mark(764,9);x.box(0,0,0,9,.5,11,"#fff1ce",{soft:true});for(const e of [-1,1]){x.box(e*1.5,.5,0,1.3,3.6,1.6,skin);x.box(e*1.5,.5,.7,1.5,.6,2.6,skin,{soft:true})}x.bit("ball",0,3.4,-.2,2.2,4.4,0,skin);x.rod([0,5.2,-1.4],[0,3,-6.4],.9,skin);x.rod([0,3,-6.4],[0,3.4,-8.6],.4,skin);x.rod([0,6.6,.8],[0,9.6,2.4],1.15,skin);x.box(0,9.2,3.4,2.2,1.5,3.6,skin,{soft:true});x.box(0,8.4,3.2,1.9,.7,3,"#3f8f74",{soft:true});for(let i=0;i<5;i++)for(const e of [-1,1])x.box(e*.9,8.95,2.4+i*.55,.16,.34,.2,"#fff7e8",{soft:true});for(const e of [-1,1]){x.bit("ball",e*1,10.2,3,.36,.7,0,"#ffe08a",{glow:140});x.rod([e*1.6,6,1.4],[e*1.8,5,2.8],.24,skin)}x.hide(0,3.6,.5);
+  // Through the hole or straight into the icing.
+  const o=jump(812);const ring=site(o.at(0,17).x,o.at(0,17).z,o.yaw);for(let i=0;i<14;i++){const a=i*.4488,b=a+.4488,p=(v:number)=>[Math.cos(v)*5,6.6+Math.sin(v)*5,0];ring.rod(p(a),p(b),1.5,"#e3a86e");const q=(v:number)=>[Math.cos(v)*5,6.6+Math.sin(v)*5,-.5];ring.rod(q(a),q(b),1.3,"#ff9ec0");ring.box(Math.cos(a)*5,6.4+Math.sin(a)*5,-1.75,.7,.24,.24,paint[i%5],{turn:i,soft:true,glow:60})}for(const e of [-1,1])ring.box(e*6.6,0,0,.6,5,.6,"#fff1ce");ring.glow(0,6.6,-3,"#ff9ec0",12);
+  const camp=side(888,-26);mark(888,13);camp.car("camper",-3,-8,.3,"#fff1ce");camp.car("wagon",7,9,.1,"#ff6f61");for(const [cx,cz,c] of [[-5,3,"#ffb52e"],[-3,8,"#2fa6a0"]] as const)camp.bit("gable",cx,0,cz,3.6,2.5,4.2,c,{turn:.4});camp.drum(2,0,1,.9,.3,"#6d625c",{soft:true});camp.drum(2,.3,1,.5,1.3,"#ff8a3c",{top:.05,soft:true,glow:246});camp.glow(2,1.4,1,"#ff8a3c",14);for(let i=0;i<4;i++)camp.put("chair",2+Math.sin(i*1.5)*2.6,1+Math.cos(i*1.5)*2.6,i*1.5+Math.PI);camp.cast("retiree",4,3.4,0,-2.4);camp.cast("tourist",0,-1.6,0,.6);camp.cast("detector",-9,0,5);
+  // Turbines along the foot of the cliffs.
+  for(const [i,at] of [944,1000,1056].entries()){const w=side(at,-36),spin=i*.7+.3;w.drum(0,0,0,1.3,26,"#fff7e8",{top:.7});w.box(0,25.6,.6,1.6,1.6,4,"#fff1ce",{soft:true});for(let j=0;j<3;j++){const a=spin+j*2.0944;w.rod([Math.cos(a)*.8,26.4+Math.sin(a)*.8,2.8],[Math.cos(a)*12,26.4+Math.sin(a)*12,2.9],.34,j?"#fff7e8":"#ff6f61")}w.bit("ball",0,25.7,2.9,.8,1.5,0,"#ff6f61")}
+  jump(1024,true);bill(1090,"SLOW DOWN. OR DON'T.","#1f6f73","#ffe08a");
+  // Painted boulders, balanced by somebody very patient.
+  for(const [i,[at,dx,n]] of ([[1148,-25,6],[1160,-31,4],[1172,-24,5]] as [number,number,number][]).entries()){const b=side(at,dx);mark(at,8);let y=0;for(let j=0;j<n;j++){const w=2.3-j*.16+(i+j)%2*.4,h=2.5-j*.12;b.bit("ball",Math.sin(j*2+i)*.4,y-.25,Math.cos(j*3+i)*.4,w,h+.4,0,["#ff5f7e","#2fc4b2","#ffb52e","#ff8a3c","#7a7fe0","#ffe08a"][(i*2+j)%6],{sides:7,turn:j});y+=h}const q=b.at(0,0);k.block("wall",q.x,q.z,3.4,3.4,b.yaw,0,y).plain=true}
+  bill(1214,"NICE ROCKS. PLEASE HONK.","#6a3b7c","#ffe08a");jump(1252);
+  const g=side(1322,-24);mark(1322,8);g.drum(0,0,0,1.7,13,"#3f8f74",{top:1.4,sides:10});g.bit("ball",0,12,0,1.4,2.6,0,"#3f8f74");for(const e of [-1,1]){g.rod([0,4.6+e,0],[e*4,4.6+e,0],.9,"#3f8f74");g.rod([e*4,4.2+e,0],[e*4,9.4+e,0],.9,"#3f8f74")}g.bit("ball",0,14.2,0,1,1.2,0,"#ff7fa5");bill(1342,"WORLD'S OKAYEST CACTUS","#b3372f");
+  const stop=side(1410,-24);mark(1410,16);stop.car("bus",-4,-9,.1,"#ffb52e");stop.car("van",-4,4,-.1,"#fff1ce");stop.car("pickup",3,12,.2,"#ff6f61");truck(site,stop.at(4,0).x,stop.at(4,0).z,stop.yaw+half,"LAST TACO","#ff6f61","#24304a");
+  jump(1476);
+  // Somebody's surf trip, and somebody much bigger who never left.
+  const surf=side(1560,-24);mark(1560,14);surf.car("camper",0,-8,.2,"#4fbdb4");surf.car("camper",1,3,-.2,"#ff9ec0");surf.car("buggy",7,10,.4,"#ffb52e");for(let i=0;i<4;i++)surf.box(-5.4,i%2*.1,-7+i*2.4,.1,2.6,.6,paint[i],{soft:true});for(let i=0;i<3;i++){surf.put("parasol",-9,-6+i*5);surf.put("lounger",-7.6,-6+i*5,half)}surf.cast("surfer",-6,8,4);surf.cast("dancer",-7,-2,0,2);
+  jump(1622,true);
+  const w=side(1690,-23);mark(1690,18);w.rod([0,9.6,-13],[0,9.9,8],.5,"#fff4e0");w.rod([0,9.9,8],[0,1.2,17],.44,"#fff4e0");for(let i=0;i<7;i++){const z=-12+i*3.4,q=5.4-Math.abs(i-2)*.5;for(const e of [-1,1]){w.rod([0,9.6,z],[e*q,7,z],.34,"#fff4e0");w.rod([e*q,7,z],[e*q,0,z+.3],.3,"#f0e0c4");const p=w.at(e*q,z);k.block("wall",p.x,p.z,.5,.5,w.yaw,0,8).plain=true}}w.bit("ball",0,.2,-17.4,3.4,5.4,0,"#fff4e0",{sides:8});for(const e of [-1,1])w.bit("ball",e*2.3,2.6,-19.6,.8,1.4,0,"#24304a");w.hide(0,-4);
+  bill(1748,"END OF ROAD. KIDDING.","#1f6f73","#ffe08a");
+  // Cactus, rock and rubbish everywhere else.
+  for(let at=70,i=0;at<t.length-50;at+=13,i++)for(const e of [-1,1]){
+    const near=taken.some(([a,b])=>at>a-3&&at<b+3);if(e<0&&near||e>0&&i%2)continue;
+    const dx=e*(16+(i*7)%5),s=side(at,dx),kind=(["cactus","rock","cactus","tyres","cactus","rock","fence","barrel"] as PropKind[])[(i*3+(e>0?1:0))%8];
+    if(!k.open(s.at(0,0).x,s.at(0,0).z,3)||k.tracks.some(o=>o!==t&&o.x.some((v,n)=>(v-s.at(0,0).x)**2+(o.z[n]-s.at(0,0).z)**2<(o.way.width/2+o.way.walk+4)**2)))continue;
+    if(kind==="fence")for(let j=0;j<4;j++)s.put("fence",0,j*2.2-3.3,half);else{s.put(kind,0,0,i,{size:1+(i*5)%4*.2});if(kind==="cactus"){s.put("cactus",e*2.4,2.2,i,{size:.7});s.put("rock",e*1.6,-1.6,i,{size:.5})}if(kind==="barrel"||kind==="tyres")s.put(kind,1.1,.9,i)}
+  }
 }
