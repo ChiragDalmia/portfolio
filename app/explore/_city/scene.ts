@@ -160,7 +160,7 @@ export class Scene {
         continue;
       }
       if(s.kind==="boat"){
-        if(f>3)for(const k of [-1,1])for(let n=this.small?1:3;n--;)if(often(f*1.6)){const t=Math.random()*dt;air.add({x:bx+cos*k*.7-c.vx*t,y:.12,z:bz-sin*k*.7-c.vz*t,vx:cos*k*(1+f*.07)+r()*2,vy:1+f*.075+Math.random(),vz:-sin*k*(1+f*.07)+r()*2,life:.42,size:.04+Math.random()*.06,grow:.2,color:"#f1fdff",alpha:this.small?.3:.5,gravity:8,drag:.9,floor:.02})}
+        if(f>3)for(const k of [-1,1])for(let n=this.small?1:4;n--;)if(often(f*1.6)){const t=Math.random()*dt*1.3,w=k*(.45+Math.random()*.6);air.add({x:bx+cos*w-c.vx*t,y:.1+Math.random()*.25,z:bz-sin*w-c.vz*t,vx:cos*k*Math.random()*(1+f*.09)+r()*2,vy:.6+Math.random()*(1+f*.06),vz:-sin*k*Math.random()*(1+f*.09)+r()*2,life:.25+Math.random()*.35,size:.025+Math.random()*.07,grow:.1+Math.random()*.2,color:"#f1fdff",alpha:.18+Math.random()*(this.small?.14:.3),gravity:8,drag:.9,floor:.02})}
         this.foam.lay(i,bx,c.yaw,bz,c.yaw,half>1.5?.8:.45,this.time,f>3&&c.y<.6);continue;
       }
       if(s.kind==="plane"){if(!c.ground)for(const k of [-1,1])if(often(28))air.add({x:c.x+cos*k*5-sin,y:c.y+2.4-k*Math.sin(c.roll)*5,z:c.z-sin*k*5-cos,life:1.3,size:.09,grow:.5,color:"#ffffff",alpha:.32,drag:0});continue}
