@@ -4,7 +4,7 @@ import { plan } from "../../../city/plan";
 import { fresh,type Save,type Settings } from "../../../city/save";
 import { speed,specs } from "../../../city/ride";
 import { shape } from "../../../city/shape";
-import { clamp,wrap,type Point } from "../../../city/spatial";
+import { clamp,offset,wrap,type Point } from "../../../city/spatial";
 import { Story } from "../../../city/story";
 import { Clock,dt,Presentation,Quality } from "../../../city/time";
 import { models } from "../../../city/transport";
@@ -112,19 +112,23 @@ export class Play {
   }
   rumble(strong:number,weak:number,ms:number){if(!this.calm)this.controls.rumble(strong,weak,ms)}
   aim(fn:()=>void){const c=this.scene.chart,was=c.over;fn();if(c.over&&c.over!==was)this.sound?.cue("over")}
-  // The bag on Zip's back holds the map. Early taps on Zip are only taps.
+  // The bag on Zip's back holds the map, and so does the whole car once he sits in one. Early taps on Zip are only taps.
   self=(x:number,y:number)=>{
-    if(this.roamed<6&&!this.story.index)return false;const h=this.game.hero,{clientWidth:w,clientHeight:t}=this.canvas,[a,b]=this.scene.where(h.x,h.y+(this.game.riding?1.1:1.15),h.z);
+    if(this.roamed<6&&!this.story.index)return false;const {hero:h,riding:c}=this.game,{clientWidth:w,clientHeight:t}=this.canvas,[a,b]=this.scene.where(h.x,h.y+(c?1.1:1.15),h.z);
+    if(c&&specs[c.model].kind!=="bike"){
+      const {spots,r,tall}=specs[c.model],l=spots[spots.length-1]+r,all=[-r,r].flatMap(i=>[-l,l].flatMap(k=>[0,tall].map(e=>{const p=offset(c,c.yaw,i,k);return this.scene.where(p.x,c.y+e,p.z)}))),within=(n:number,k:0|1,pad:number)=>n>Math.min(...all.map(p=>p[k]))-pad&&n<Math.max(...all.map(p=>p[k]))+pad;
+      return within(x,0,16/w)&&within(y,1,16/t);
+    }
     return Math.abs(x-a)*w/2<Math.max(26,t*.038)&&Math.abs(y-b)*t/2<Math.max(32,t*.05);
   };
-  // Somebody a punch would reach.
-  near=()=>{const g=this.game,h=g.hero;return g.actors.some(a=>{const x=a.x-h.x,z=a.z-h.z,d=Math.hypot(x,z);return d<2.7&&a.state!=="drive"&&Math.abs(a.y-h.y)<1.4&&(d<.8||(x*Math.sin(h.yaw)+z*Math.cos(h.yaw))/d>.2)})};
+  // Somebody in a fight with Zip, near enough to punch.
+  near=()=>{const g=this.game,h=g.hero;return g.actors.some(a=>{const x=a.x-h.x,z=a.z-h.z,d=Math.hypot(x,z);return d<2.7&&a.state==="fight"&&Math.abs(a.y-h.y)<1.4&&(d<.8||(x*Math.sin(h.yaw)+z*Math.cos(h.yaw))/d>.2)})};
   map=(on=!this.scene.chart.open)=>{const c=this.scene.chart;if(on===c.open)return;c.open=on;this.tips.add("map");if(on){c.over=undefined;c.away=false;const [x,y]=onto(this.game.hero);c.cursor={x,y}}this.sound?.cue(on?"open":"close");this.rumble(0,.25,40)};
   press=()=>{
     const c=this.scene.chart,hit=c.press(),s=this.settings;if(!hit)return;if(hit==="away"){this.map(false);return}
     if(hit==="pin"){
-      // Nobody can walk into a tower, so a pin on one slides to its street.
-      const w=this.game.world,p=c.pin!,y=w.land(p.x,p.z),r=w.hit(p.x,p.z,.6,y+.3,1.6)&&w.road(p.x,p.z);if(r)c.pin={x:r.x,z:r.z};
+      // A pin beside a named place goes to its door. Nobody can walk into a tower, so a pin on one slides to its street.
+      const w=this.game.world,p=c.pin!,y=w.land(p.x,p.z),b=w.hit(p.x,p.z,.6,y+.3,1.6)?.block,r=c.place(p)??(b?.kind==="wall"&&b.top>y+3?w.road(p.x,p.z):undefined);if(r)c.pin={x:r.x,z:r.z};
       this.sound?.cue("pin");this.rumble(.2,.5,70);setTimeout(()=>{if(!this.gone)this.map(false)},380);return}
     this.sound?.cue(hit==="lift"?"move":"stamp");if(hit==="lift")return;if(hit==="exit"){this.leave();return}
     this.stamp(hit,s);
@@ -155,7 +159,7 @@ export class Play {
     if(g.eject)say("drop",name("hop")+" and I drop in!","A and I drop in!","Flick up and I drop in!");
     if(this.swum>2.5)say("leap",name("hop")+" and I'll leap!","A and I'll leap!","Flick up and I'll leap!");
     if(this.store.stuck&&this.roamed>12)say("stuck","This tab won't save!","This tab won't save!","This tab won't save!");
-    if(!finale&&(!this.story.mission||this.story.index>0)&&this.roamed>40&&(!c||speed(c)<4))say("map","Map's in my bag. "+name("map")+".","Map's in my bag. Press Y.","Map's in my bag. Tap it.");
+    if(!finale&&(!this.story.mission||this.story.index>0)&&this.roamed>40&&(!c||specs[c.model].kind==="bike"&&speed(c)<4))say("map","Map's in my bag. "+name("map")+".","Map's in my bag. Press Y.","Map's in my bag. Tap it.");
   }
   // Linger in a doorway, facing in, and the project behind it opens.
   huts(){

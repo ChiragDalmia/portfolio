@@ -71,6 +71,8 @@ export class Chart {
     else{p(-24,-26,8,-26,8,26,-24,26);g.closePath();g.stroke();p(-6,0,30,0);g.stroke();p(18,-12,30,0,18,12);g.stroke()}
     g.restore();
   }
+  // The named place a pin all but touches.
+  place(p:Point){return places.map(([,id])=>this.plan.spots[id]).find(s=>s&&Math.hypot(s.x-p.x,s.z-p.z)<14)}
   // The boss leaves the map with the city won.
   know(best:Partial<Record<string,number>>,won:boolean){this.best=best;if(won!==this.won){this.won=won;if(this.c)this.base=this.draw(this.plan,this.works)}}
   // Everything that moves is drawn over the printed sheet.

@@ -67,16 +67,16 @@ test("two thumbs are enough",async({page,city},info)=>{
   await touch(page,"down",2,w*.8,h*.5);await page.waitForTimeout(240);for(let i=1;i<8;i++)await touch(page,"move",2,w*.8-i*14,h*.5);await touch(page,"up",2,w*.5,h*.5);
   expect(Math.abs((await peek(page)).yaw-b.yaw)).toBeGreaterThan(.2);
 });
-test("a tap hits whoever it lands on, and a tap on the bag raises a map big enough for thumbs",async({page,city},info)=>{
+test("a tap hits whoever is in a fight with Zip, and a tap on the bag raises a map big enough for thumbs",async({page,city},info)=>{
   test.skip(!thumbs(info.project.name));void city;await enter(page);
   const mate=await page.evaluate(()=>{const p=window.port510,g=p.game,h=g.hero,y=g.world.floor(90,-300,9);p.roamed=9;Object.assign(h,{x:90,y,z:-300,yaw:Math.PI,vx:0,vz:0,state:"foot"});const a=g.actors.find(a=>a.state==="stroll"&&!a.fixed)!;Object.assign(a,{x:90,y,z:-301.4,vx:0,vz:0});p.scene.lens.yaw=Math.PI;p.scene.lens.snap(g);return a.id});
   await page.waitForTimeout(200);
-  const hit=await page.evaluate(id=>{
-    const p=window.port510,h=p.game.hero,a=p.game.actor(id)!;Object.assign(h,{x:90,z:-300,yaw:Math.PI,vx:0,vz:0});Object.assign(a,{x:90,z:-301.4,vx:0,vz:0});
+  const poke=(state:"greet"|"fight")=>page.evaluate(([id,state])=>{
+    const p=window.port510,h=p.game.hero,a=p.game.actor(id)!;p.map(false);Object.assign(h,{x:90,z:-300,yaw:Math.PI,vx:0,vz:0,swing:0});Object.assign(a,{x:90,z:-301.4,vx:0,vz:0,state,until:1e9,wait:1e9});
     const [u,v]=p.scene.where(a.x,a.y+1.1,a.z),o={pointerId:9,pointerType:"touch",clientX:(u+1)/2*innerWidth,clientY:(1-v)/2*innerHeight,bubbles:true,cancelable:true};
     p.canvas.dispatchEvent(new PointerEvent("pointerdown",o));p.canvas.dispatchEvent(new PointerEvent("pointerup",o));for(let i=0;i<3;i++)p.step();return {map:p.scene.chart.open,swing:h.swing};
-  },mate);
-  expect(hit.map).toBe(false);expect(hit.swing).toBeGreaterThan(0);
+  },[mate,state] as const);
+  expect(await poke("greet")).toEqual({map:true,swing:0});const hit=await poke("fight");expect(hit.map).toBe(false);expect(hit.swing).toBeGreaterThan(0);
   await put(page,140,-120,Math.PI);await page.evaluate(()=>{const p=window.port510;p.scene.lens.yaw=Math.PI;p.scene.lens.snap(p.game)});await page.waitForTimeout(400);
   await tap(page,...await where(page,1.15));await expect.poll(async()=>(await peek(page)).map).toBe(true);await page.waitForTimeout(700);
   const [x,y,wide]=await stamp(page,"text"),text=(await peek(page)).settings.text;expect(wide).toBeGreaterThan(44);await tap(page,x,y);await expect.poll(async()=>(await peek(page)).settings.text).not.toBe(text);
@@ -92,6 +92,8 @@ test("with the city won the way leads to a ride, then to the next record, and fr
   expect(await way(96,-420)).toMatchObject({ride:true});expect(await way(80,-400,"sedan")).toMatchObject({lane:true});
   const first=(await way(170,-300,"launch"))!.buoy;expect(first).toBeGreaterThanOrEqual(0);
   await page.evaluate(i=>{const p=window.port510;p.game.gone.add(p.games.buoys[i])},first);const next=(await way(170,-300,"launch"))!.buoy;expect(next).toBeGreaterThanOrEqual(0);expect(next).not.toBe(first);
+  // A pin beside the ring or the boats lands on their own doorstep.
+  for(const spot of ["ring","buoys"])expect(await page.evaluate(spot=>{const p=window.port510,s=p.game.plan.spots[spot];if(p.game.riding)p.game.leave(true);Object.assign(p.game.hero,{x:s.x+5,z:s.z-6});p.map(true);p.press();const {x,z}=p.scene.chart.pin!;p.scene.chart.pin=undefined;p.map(false);return Math.hypot(x-s.x,z-s.z)},spot)).toBe(0);
 });
 test("a gamepad walks, hits and reads the map",async({page,city},info)=>{
   test.skip(info.project.name!=="chromium");void city;
