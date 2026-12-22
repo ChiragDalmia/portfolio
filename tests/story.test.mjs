@@ -64,9 +64,9 @@ test("the parcel changes hands within a second or two, walking or waiting, and n
 test("lose your ride on a job and somebody brings you another from out of sight",()=>{
   for(const at of [{x:28,z:-60},{x:-90,z:320},{x:-404,z:120}]){
     const g=new Game(city),s=new Story(g,2),h=g.hero;s.resume();s.begin();for(let i=0;i<30;i++){g.step(dt,idle);s.update(dt)}g.cars=g.cars.filter(c=>c.keep||Math.hypot(c.x-at.x,c.z-at.z)>70);const r=g.world.road(at.x,at.z)??at;if(h.ride)g.leave(true);
-    Object.assign(h,{x:r.x,z:r.z,y:g.world.floor(r.x,r.z,3),vx:0,vy:0,vz:0,state:"foot"});g.put(g.vehicle("first"),119,404,0,0);let t=0,honk=0,said="",seen=0;const was=new Map();
+    Object.assign(h,{x:r.x,z:r.z,y:g.world.floor(r.x,r.z,3),vx:0,vy:0,vz:0,state:"foot"});g.put(g.vehicle("first"),119,404,0,0);let t=0,honk=0,seen=0;const was=new Map();
     for(;t<12&&!h.ride;t+=dt){const to=s.goal??h;g.step(dt,{...idle,view:t<4?0:Math.atan2(to.x-h.x,to.z-h.z),y:t<4?0:1});s.update(dt);
-      for(const e of g.events){if(e.kind==="honk")honk||=t;if(e.kind==="say"&&e.who==="moxie")said=e.what}g.events.length=0;
+      for(const e of g.events){if(e.kind==="honk")honk||=t}g.events.length=0;
       for(const c of g.cars){const q=was.get(c.id),d=Math.hypot(c.x-h.x,c.z-h.z);if(q&&d<60&&!c.driver&&Math.hypot(c.x-q.x,c.z-q.z)>6&&(c.x-h.x)*Math.sin(g.view)+(c.z-h.z)*Math.cos(g.view)>8)seen++;was.set(c.id,{x:c.x,z:c.z})}}
     assert.ok(h.ride&&t<9,`${at.x},${at.z}: on foot for ${t.toFixed(1)} s, honk ${honk.toFixed(1)}`);assert.equal(seen,0,"it appeared in plain sight");
   }
