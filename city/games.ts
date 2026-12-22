@@ -8,11 +8,13 @@ import { route } from "./trail.ts";
 // Side games begin when you arrive and end when you leave. The score is always
 // on something real: the plate on your vehicle, or the board beside the game.
 export type Records=Partial<Record<"bowl"|"box"|"air"|"flat"|"buoy"|"sky",number>>;
+// Who holds each record until Zip does.
+export const house:Record<keyof Records,[string,number]>={bowl:["MOXIE",7],box:["NANA",2],air:["FERRO",40],flat:["DUKE",19],buoy:["MOXIE",55],sky:["FERRO",5]};
 export type Ring=Point&{y:number;yaw:number;taken:number};
 const start={x:28,z:-478},finish={x:28,z:462};
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),near=(a:Point,b:Point,r:number)=>gap(a,b)<r;
 export class Games {
-  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;stood=false;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];pins:Prop[];foe?:Actor;round=0;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle};calls=0;chase=0;lost=0;caught=0;
+  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;stood=false;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];pins:Prop[];foe?:Actor;round=0;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;chase=0;lost=0;caught=0;
   constructor(game:Game,best:Records={}){
     this.game=game;this.best=best;const {plan}=game;
     this.buoys=plan.props.filter(p=>p.kind==="buoy");this.pins=plan.props.filter(p=>p.kind==="pin");
@@ -21,7 +23,7 @@ export class Games {
   show(text:string,seconds=2.2){this.shown=text;this.until=this.game.time+seconds}
   // What the plate or the board reads right now.
   get text(){return this.game.time<this.until?this.shown:""}
-  record(id:keyof Records,value:number,low=false){const old=this.best[id];if(old!==undefined&&(low?value>=old:value<=old))return false;this.best[id]=value;return old!==undefined||!low}
+  record(id:keyof Records,value:number,low=false){const old=this.best[id],beats=(n:number)=>low?value<n:value>n;if(old!==undefined&&!beats(old))return false;this.best[id]=value;return beats(house[id][1])}
   pay(cash:number,big=false){this.game.cash+=cash;this.game.emit("coin",this.game.hero,clamp(cash/300));if(big)this.game.emit("cheer",this.game.hero)}
   end(){this.now="";this.score=0;this.time=0}
   update(dt:number,busy=false,between=false){
@@ -111,14 +113,14 @@ export class Games {
     this.cops=this.cops.filter(c=>this.mine(c));if(!this.cops.length)return;
     let close=1e9;const slow=h.state==="foot"||h.state==="ride"&&Math.hypot(h.vx,h.vz)<2;
     this.cops.forEach((c,i)=>{
-      const d=g.pursue(c,i,h.state==="ride"?clamp(Math.hypot(h.vx,h.vz)+(gap(c,h)>30?9:-1),12,42):gap(c,h)>40?28:gap(c,h)>11?14:0);close=Math.min(close,d);
+      const d=g.pursue(c,i,h.state==="ride"?clamp(Math.hypot(h.vx,h.vz)+(gap(c,h)>30?9:-1),12,Math.max(24,44-this.chase*1.3)):gap(c,h)>40?28:gap(c,h)>11?14:0);close=Math.min(close,d);
       if(!this.officer&&slow&&d<13&&Math.hypot(c.vx,c.vz)<2.5&&Math.abs(c.y-h.y)<3){
         const side=Math.sign((h.x-c.x)*Math.cos(c.yaw)-(h.z-c.z)*Math.sin(c.yaw))||1,o=g.person("officer"+this.calls,"Officer Sandy","cop",c.x+Math.cos(c.yaw)*side*1.8,c.z-Math.sin(c.yaw)*side*1.8,c.yaw,0,c.y+.5);
-        o.floor=undefined;o.hp=3;o.pace=3.4;o.cash=0;g.actors.push(o);this.officer=Object.assign(o,{car:c});c.driver="";g.emit("door",c,1,c.model)}
+        o.floor=undefined;o.hp=3;o.pace=3.4;o.cash=0;g.actors.push(o);this.officer=Object.assign(o,{car:c,due:Infinity});c.driver="";g.emit("door",c,1,c.model)}
     });
-    this.lost=close>95?this.lost+dt:0;this.chase=close>13?this.chase+dt:0;
+    this.lost=close>75?this.lost+dt:0;if(!slow||close>13)this.chase+=dt;
     this.caught=close<13&&slow?this.caught+dt:Math.max(0,this.caught-dt);
-    if(this.lost>5||this.chase>25){this.stand();this.pay(150);this.show("GONE",2)}
+    if(this.lost>2.5||this.chase>25){this.stand();this.pay(150);this.show("GONE",2)}
     else if(this.caught>3){
       const fine=Math.min(g.cash,60);g.cash-=fine;g.emit("coin",h,.2);const o=this.officer&&gap(this.officer,h)<14&&this.officer.state!=="down"?this.officer:g.actors.filter(o=>!o.fixed&&o.state!=="down").sort((p,q)=>gap(p,h)-gap(q,h))[0];
       if(o)g.speak(o,o!==this.officer?"Ooh, busted!":fine?`Busted! That's ${fine} bucks.`:"Busted! Broke? Just go home.");this.stand();
@@ -130,12 +132,14 @@ export class Games {
   depart(){
     const g=this.game,h=g.hero,o=this.officer;
     if(o){
+      // No patrol car runs into its own officer.
+      for(const c of [...this.cops,...this.leaving]){const v=Math.hypot(c.vx,c.vz),top=Math.max(2,(gap(c,o)-4)*3);if(v>top&&h.ride!==c.id){c.vx*=top/v;c.vz*=top/v}}
       const c=o.car,home=this.leaving.includes(c)||gap(c,h)>20||h.ride===c.id;
       if(o.state!=="down"&&o.state!=="fight"){o.state="follow";o.until=g.time+9;const to=home?c:h;o.goal={x:to.x,z:to.z}}
       const gone=h.ride===c.id;if(home&&(gone?gap(o,h)>60||g.flow.hidden(o.x,o.z,60):gap(o,c)<2.3||g.flow.hidden(o.x,o.z,60))){g.actors=g.actors.filter(a=>a!==o);this.officer=undefined;if(!gone&&!c.driver){c.driver="cop";g.emit("door",c,.6,c.model)}}
     }
     this.leaving=this.leaving.filter((c,i)=>{
-      if(!this.mine(c))return false;if(this.officer?.car===c)return true;
+      if(!this.mine(c))return false;if(this.officer&&(this.officer.car===c||g.time<this.officer.due))return true;
       if(gap(c,h)>90||g.flow.hidden(c.x,c.z,90)){g.cars=g.cars.filter(k=>k!==c);return false}
       if(!c.track){
         const on=g.plan.tracks.filter(t=>t.way.traffic).map(t=>({t,...nearestAlong(t,c)})).find(n=>n.d<n.t.way.width/2);
@@ -145,6 +149,6 @@ export class Games {
       return true;
     });
   }
-  stand(){for(const c of this.cops){c.goal=c.way=c.track=undefined;this.leaving.push(c)}this.cops=[];this.heat=0;this.lost=this.caught=this.chase=0}
+  stand(){for(const c of this.cops){c.goal=c.way=c.track=undefined;this.leaving.push(c)}this.cops=[];this.heat=0;this.lost=this.caught=this.chase=0;if(this.officer)this.officer.due=this.game.time+12}
 }
 export { finish,start };
