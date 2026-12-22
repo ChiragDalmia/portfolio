@@ -76,7 +76,7 @@ export class Scenery {
       const base=new Float32Array(n*16),tint=new Float32Array(n*3),dyed=tinted.has(kind);
       list.forEach((p,i)=>{at(p.x,p.y,p.z,0,p.yaw,0,cm*p.size).toArray(base,i*16);cast.setMatrixAt(i,m);const c=dyed?color(p.tint):color("#ffffff");ink.setRGB(c.r**2.2,c.g**2.2,c.b**2.2).toArray(tint,i*3)});
       if(dyed)seen.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3);
-      this.fields.push({kind,list,far:leafy||kind==="lamp"||kind==="mast"||kind==="pin"||kind==="buoy"?this.reach.value:this.small?85:130,tall:props[kind][1],base,ink:tint,seen,cast});this.group.add(seen,cast);
+      this.fields.push({kind,list,far:leafy||kind==="lamp"||kind==="mast"||kind==="pin"||kind==="buoy"?this.reach.value:this.small?85:props[kind][1]<1.3?100:130,tall:props[kind][1],base,ink:tint,seen,cast});this.group.add(seen,cast);
     }
   }
   // Only what the lens can see, or could cast a shadow into it, is sent on.
