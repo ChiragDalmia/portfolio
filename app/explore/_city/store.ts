@@ -14,7 +14,7 @@ const hidden=()=>!!globalThis.document?.hidden;
 const read=(rows:IDBObjectStore)=>Promise.all([ask<Lease|undefined>(rows.get("lease")),ask<Snapshot|undefined>(rows.get("current")),ask<Snapshot|undefined>(rows.get("previous"))]);
 // The tab in front owns the save. Opening the game takes it over, and so does coming back to it.
 export class Store {
-  state:State="opening";tab=Date.now().toString(36)+Math.random().toString(36).slice(2);db?:IDBDatabase;version=0;gone=false;busy=false;last="";chain:Promise<void>=Promise.resolve();
+  state:State="opening";tab=Date.now().toString(36)+Math.random().toString(36).slice(2);db?:IDBDatabase;version=0;gone=false;busy=false;last="";took="";chain:Promise<void>=Promise.resolve();
   // True while nothing the player does can be kept.
   get stuck(){return this.state==="away"||this.state==="newer"||this.state==="visit"}
   // Tabs still running the first city look at the time to see that the save is taken.
@@ -28,13 +28,16 @@ export class Store {
       const last=waiting&&waiting.tab===lease?.tab&&waiting.version+1>=this.version&&readable(waiting.data)?waiting:undefined,good=last??[current,previous].find(s=>s&&readable(s.data));
       // Opened behind another tab, it only looks. Coming to the front takes the save.
       if(hidden())this.state="away";
-      else{
+      else try{
         const done=finish(t);if(last)this.put(rows,current,last.data);
         rows.put(this.claim,"lease");await done;if(last?.tab)late(last.tab);this.state=good===current||last?"saved":"invalid";
+      }catch{
+        // A full disk can still be read, so the game goes on from there.
+        this.state="visit";this.version=current?.version??0;this.took=last?.tab??"";
       }
       if(!good)return;
       // The first city opened silent. Only a player who chose silence keeps it.
-      const save=verify(good.data);if(good.data.version!==latest&&!save.settings.sound&&!asked())save.settings.sound=fresh().settings.sound;
+      const save=verify(good.data);if(good.data.version!==latest&&!save.settings.sound){if(asked())save.settings.music=0;else save.settings.sound=fresh().settings.sound}
       return save;
     }catch{this.state="visit"}
   }
@@ -60,9 +63,9 @@ export class Store {
       this.state="away";
       // The tab just left may still be storing its last moments.
       await new Promise(done=>setTimeout(done,250));if(this.gone||hidden())return false;
-      const rows=db.transaction("state","readwrite").objectStore("state"),[lease,current]=await read(rows),waiting=kept();
-      if((current?.version??0)!==this.version||waiting&&waiting.tab===lease?.tab)return true;
-      await ask(rows.put(this.claim,"lease"));this.last="";this.state="saved";return false;
+      const t=db.transaction("state","readwrite"),rows=t.objectStore("state"),[lease,current]=await read(rows),waiting=kept();
+      if((current?.version??0)!==this.version||waiting&&waiting.tab===lease?.tab&&waiting.tab!==this.took)return true;
+      const done=finish(t);rows.put(this.claim,"lease");await done;this.last="";this.state="saved";return false;
     }catch{this.state="visit";return false}
   }
   // Pass now when the page may be about to go. Otherwise a busy store skips a turn.

@@ -74,7 +74,7 @@ test("an old city is copied aside before the first new save replaces it",async()
     await s.close();
   }
   globalThis.indexedDB=new IDBFactory();await seed(third());disk.set("port510:sound","0");
-  const quiet=new Tab();assert.equal((await quiet.open()).settings.sound,0);await quiet.close();
+  const quiet=new Tab(),{settings}=await quiet.open();assert.deepEqual([settings.sound,settings.music],[0,0]);await quiet.close();
 });
 test("the newest tab saves, and an older one never writes over it",async()=>{
   const a=new Tab(),b=new Tab(),held=async()=>(await row(b.db,"current")).data.cash;
@@ -121,4 +121,16 @@ test("a page that closes mid save hands its last moments to the next visit",asyn
   const b=new Tab();assert.equal((await b.open()).cash,2);assert.deepEqual([b.state,disk.has("port510:late"),(await row(b.db,"current")).data.cash],["saved",false,2]);
   await b.save({...fresh(),cash:3});await b.close();disk.set("port510:late",left);
   const c=new Tab();assert.equal((await c.open()).cash,3);await c.close();
+});
+test("a full disk never costs the save, nor loads the page over and over",async()=>{
+  const {put}=IDBObjectStore.prototype;let full=false;
+  // The browser takes the row and then refuses to keep it.
+  IDBObjectStore.prototype.put=function(...a){const r=put.apply(this,a);if(full)r.addEventListener("success",()=>queueMicrotask(()=>{try{this.transaction.abort()}catch{}}));return r};
+  try{
+    const a=new Tab();await a.open();await a.save({...fresh(),mission:3,cash:900});full=true;
+    await a.save({...fresh(),mission:4,cash:1400},true);assert.equal(a.state,"visit");assert.ok(disk.has("port510:late"));await a.close();
+    const b=new Tab();assert.equal((await b.open()).cash,1400);assert.deepEqual([b.state,await b.back()],["visit",false]);
+    full=false;assert.equal(await b.back(),false);await b.save({...fresh(),mission:4,cash:1500});await b.close();
+    const c=new Tab();assert.equal((await c.open()).cash,1500);
+  }finally{IDBObjectStore.prototype.put=put}
 });

@@ -69,6 +69,9 @@ varying float mark;
   #endif
 #endif
 #ifdef SWAY
+  #ifndef RAMP
+    #define RAMP 60.
+  #endif
   uniform float time;uniform float wind;uniform vec3 eye;uniform float reach;uniform vec2 leaf;
   varying vec3 puff;
 #endif
@@ -106,7 +109,7 @@ void main(){
         float tall=max(0.,position.y*.01-.7);
       #endif
       // Foliage grows in at the edge of its range. Nothing pops.
-      local.xyz*=1.-smoothstep(reach-60.,reach,distance(root.xz,eye.xz));
+      local.xyz*=1.-smoothstep(reach-RAMP,reach,distance(root.xz,eye.xz));
       float gust=sin(time*1.1+root.x*.07+root.z*.05)*.6+sin(time*2.7+root.x*.31+position.y*.004)*.3;
       local=instanceMatrix*local;
       local.xz+=vec2(.05,.028)*gust*wind*tall*leaf.x;
@@ -397,7 +400,7 @@ void main(){
       float a=mark/255.;
       if(mark>35.5&&mark<39.5){
         vec3 r=reflect(v,n);r.y=abs(r.y)*.9+.04;
-        float fres=.1+.8*pow(1.-max(0.,-dot(v,n)),4.);
+        float fres=.1+.8*pow(1.-clamp(-dot(v,n),0.,1.),4.);
         float lights=smoothstep(.02,.3,night);
         c=mix(shopfront(face,v,lights,dist,mark-36.),skyColor(normalize(r)),fres*(.45+.55*sun));
         c+=key*pow(max(dot(reflect(v,n),sunDir),0.),380.)*cover*3.;
@@ -405,7 +408,7 @@ void main(){
       }else if(glass>.5||mark>84.&&mark<166.){
         vec3 r=reflect(v,n);
         r.y=abs(r.y)*.9+.06;
-        float fres=.26+.74*pow(1.-max(0.,-dot(v,n)),4.);
+        float fres=.26+.74*pow(1.-clamp(-dot(v,n),0.,1.),4.);
         #ifdef RESORT
           fres*=.5;
         #endif
@@ -422,13 +425,13 @@ void main(){
   #else
     if(gloss>.001){
       vec3 r=reflect(v,n);
-      float fres=pow(1.-max(0.,-dot(v,n)),3.);
+      float fres=pow(1.-clamp(-dot(v,n),0.,1.),3.);
       c+=skyColor(normalize(vec3(r.x,abs(r.y),r.z)))*gloss*(.06+.5*fres)*(.3+.7*contact);
       c+=key*pow(max(dot(r,sunDir),0.),42.)*cover*gloss*1.8;
     }
     extra+=(mark/255.)*pigment*night*2.2;
     // A thin back light separates people from the street behind them.
-    float rim=pow(1.-max(0.,-dot(v,n)),3.2);
+    float rim=pow(1.-clamp(-dot(v,n),0.,1.),3.2);
     c+=(key*(.35+.65*cover)*smoothstep(-.5,.6,dot(v,sunDir)+.35)*.42+skyTop*.16)*rim*(base*.6+.25);
     c=mix(c,flash,flash.r>0.?.55:0.);
   #endif

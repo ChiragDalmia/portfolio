@@ -1,6 +1,6 @@
 import {
   CanvasTexture, Color, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, PlaneGeometry, SRGBColorSpace, BufferGeometry,
-  Vector3, type IUniform, type Object3D, type Scene, type ShaderMaterial, type Texture,
+  Vector2, Vector3, type IUniform, type Object3D, type Scene, type ShaderMaterial, type Texture,
 } from "three";
 import type { GameHost } from "../host";
 import type { Circuit } from "../circuit";
@@ -526,8 +526,9 @@ export function makeScenery(scene: Scene, track: Circuit, line: Race["line"], li
   const fine = !small, batch = new Batch(), land = landform(track,host), lamps: Point[] = [], seats: Seat[][] = [];
   const paint = paintMaterial(light,{},fine), shade = castMaterial(light), textures: Texture[] = [];
   const reach = { value: small ? 260 : 430 };
-  const leaves = paintMaterial({ ...light, reach },{ SWAY: "1.", RAMP: "70." },fine), leafShade = castMaterial({ ...light, reach },{ SWAY: "1.", RAMP: "70." });
-  const cloth = paintMaterial({ ...light, reach: { value: small ? 110 : 190 } },{ SWAY: ".5", GRASS: 1, RAMP: "30." },fine);
+  const crown = { ...light, reach, leaf: { value: new Vector2(1,430) } }, crowd = { ...light, reach: { value: small ? 110 : 190 }, leaf: { value: new Vector2(.5,0) } };
+  const leaves = paintMaterial(crown,{ SWAY: 1, RAMP: "70." },fine), leafShade = castMaterial(crown,{ SWAY: 1, RAMP: "70." });
+  const cloth = paintMaterial(crowd,{ SWAY: 1, GRASS: 1, RAMP: "30." },fine);
   roadway(track,batch,line);
   stands(track,batch,seats,line,land);
   furniture(track,batch,lamps);

@@ -34,7 +34,7 @@ export class Sound {
   open(){
     if(typeof AudioContext==="undefined")return;
     const audio=new AudioContext({latencyHint:"interactive"});
-    void current().then(m=>{
+    void current().catch(()=>new Promise(r=>setTimeout(r,3000)).then(()=>current())).then(m=>{
       if(this.gone)return;
       const stage=new Stage(audio,this.small),bank=new Bank(audio,address(m.sound.render),this.small);
       this.mix={stage,bank,beach:new Beach(stage,bank),traffic:new Traffic(stage,bank),rider:new Rider(stage,bank),groove:new Groove(stage,bank),talk:new Talk(stage,bank)};
@@ -131,7 +131,7 @@ export class Sound {
   }
   dispose(){
     this.gone=true;const {audio,mix}=this;this.mix=undefined;
-    if(mix){try{follow(mix.stage.main.gain,0,audio!.currentTime,.03);mix.rider.mute()}catch{}mix.bank.dispose()}
+    if(mix){try{follow(mix.stage.main.gain,0,audio!.currentTime,.03)}catch{}mix.bank.dispose()}
     if(audio)setTimeout(()=>void audio.close().catch(()=>{}),160);
   }
 }

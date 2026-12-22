@@ -30,7 +30,7 @@ export function hear(e:Event,own:boolean,ground:string,seat="",r=Math.random):He
       return out([{key:"heel:"+ground,level:push},{key:"toe:"+ground,level:push*(.6+.35*f),delay:roll},...(r()<.4?[{key:"scuff:"+ground,level:push*.5,delay:.12}]:[])],{size:5,range:35});
     }
     case "jump":
-      if(e.what)return out([{key:"hop",level:.8},{key:"land:"+of,level:.25,rate:1.3}],{size:9,range:60});
+      if(e.what)return out([{key:"hop",level:.8},{key:of==="boat"?"break:wet":"land:"+of,level:.25,rate:1.3}],{size:9,range:60});
       return out([{key:"jump",level:.62},{key:"toe:"+ground,level:.5},{key:"cloth",level:.3,delay:.02}],{size:6,range:40});
     case "land":{
       if(!e.what)return out([{key:"land:body",level:.4+.6*f},{key:"heel:"+ground,level:.5+.5*f,rate:.86},{key:"scuff:"+ground,level:.5*f,delay:.05}],{size:8,range:50});

@@ -25,8 +25,8 @@ export class Controls {
     void (navigator as {keyboard?:{getLayoutMap?:()=>Promise<Map<string,string>>}}).keyboard?.getLayoutMap?.().then(m=>{this.letters=m}).catch(()=>{});
   }
   get locked(){return document.pointerLockElement===this.el}
-  // The map and the action also answer to their printed letter, wherever the keyboard puts it.
-  name(code:string,key=""){const {keys}=this.host.settings();return Object.keys(keys).find(k=>keys[k]===code)??arrows[code]??["map","act"].find(k=>keys[k]==="Key"+key.toUpperCase())}
+  // A key with no job of its own does what the letter printed on it says.
+  name(code:string,key=""){const {keys}=this.host.settings();return Object.keys(keys).find(k=>keys[k]===code)??arrows[code]??Object.keys(keys).find(k=>keys[k]==="Key"+key.toUpperCase())}
   // What is printed on the key.
   label(name:string){
     const {keys}=this.host.settings(),code=keys[name]??"",plain=code.replace(/^Key|^Digit|^Arrow/,"").replace(/(Left|Right)$/,"").replace("Control","Ctrl"),own=this.letters?.get(code);
@@ -41,7 +41,8 @@ export class Controls {
     if(!name||e.code==="Tab")return;e.preventDefault();this.host.wake();if(link)this.el.focus({preventScroll:true});if(e.repeat&&!steer)return;this.using="keys";
     if(name==="map")this.host.map();else if(name==="act")this.act=1;else{if(name==="hop")this.hop=performance.now()+130;this.down.add(reading&&e.code.startsWith("Arrow")?"point:"+name:name)}
   };
-  up=(e:KeyboardEvent)=>{const name=this.name(e.code,e.key);if(name){this.down.delete(name);this.down.delete("point:"+name)}};
+  // A Mac never says that a key went up while Cmd was down.
+  up=(e:KeyboardEvent)=>{if(e.key==="Meta"){this.down.clear();return}const name=this.name(e.code,e.key);if(name){this.down.delete(name);this.down.delete("point:"+name)}};
   lock=()=>{if(!this.locked&&this.asked&&this.host.live()&&document.hasFocus()&&!this.host.reading())this.host.map(true);this.asked=this.locked};
   at(e:PointerEvent){const b=this.el.getBoundingClientRect();return [(e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2] as const}
   // One thumb walks and any other looks. The first to walk may land on either side, and keeps that side.
@@ -82,7 +83,8 @@ export class Controls {
   };
   // A tap acts and a flick up jumps, on foot and at the wheel. At speed it takes two taps to bail out.
   lift=(e:PointerEvent)=>{
-    this.drag=undefined;const paper=this.paper;
+    // On a phone sound may only start as a finger lifts.
+    if(this.host.live())this.host.wake();this.drag=undefined;const paper=this.paper;
     // Only a tap marks the paper. A drag or a pinch is somebody looking around.
     if(paper?.id===e.pointerId){this.paper=undefined;if(this.host.live()&&this.host.reading()&&Math.hypot(e.clientX-paper.x,e.clientY-paper.y)<14){this.host.aim(...this.at(e));this.host.press()}return}
     const f=this.fingers.get(e.pointerId);if(!f)return;this.fingers.delete(e.pointerId);if(f.side==="move")this.stick={x:0,y:0,run:false};
