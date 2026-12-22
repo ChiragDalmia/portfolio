@@ -593,8 +593,7 @@ export function squares(k:Tools,buildings:Building[]){
   }
   alleys(k,site,buildings);crossing(site);
 }
-// Gaps between buildings: coins and lights in the tight ones, something to dodge or jump in the rest.
-// The night ride to the yacht: a clear lane 11 m wide, jumps and cargo beside it, and one jump out where fast boats swing wide.
+// The night ride to the yacht: a clear lane 11 m wide, with jumps and cargo beside it.
 function crossing(site:Kit){
   const way=2.578,s=site(182,440,way,0),red="#ff6f61",sun="#ffb52e",milk="#fff1ce",ink="#24304a",pink="#ff9ec0";
   for(const [x,z] of [[-9.2,62],[9.2,120],[-9.2,180],[-37,128]])s.ramp(x,z,0,7,13,3.4,-.8);
@@ -606,6 +605,7 @@ function crossing(site:Kit){
   for(const [x,z] of [[8,88],[-8.4,146],[9,206],[-33,84],[-27,196]])for(let i=0;i<3;i++)s.put(i>1?"barrel":"crate",x+(i%2)*1.5,z+i*1.4,i,{y:-.35});
   for(let z=34;z<240;z+=24)for(const e of [-1,1]){s.bit("drum",e*14.4,-.2,z,.42,.4,.42,red,{sides:5});s.bit("drum",e*14.4,.2,z,.3,.5,.18,"#ffd873",{glow:220,sides:5})}
 }
+// Gaps between buildings: coins and lights in the tight ones, something to dodge or jump in the rest.
 function alleys(k:Tools,site:Kit,list:Building[]){
   const flat=list.filter(b=>b.x<130&&["shop","deco","tower","shed"].includes(b.style)).map(b=>{const t=Math.abs(Math.sin(b.yaw))>.7,w=(t?b.d:b.w)/2,d=(t?b.w:b.d)/2;return [b.x-w,b.x+w,b.z-d,b.z+d,+(b.style==="deco")]});let n=0;
   const piles:PropKind[][]=[["bin","crate","crate"],["barrel","tyres","drum"],["cone","crate","bin"],["crate","box","bin"]];
