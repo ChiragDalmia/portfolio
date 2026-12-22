@@ -111,8 +111,14 @@ export class Scene {
     for(const c of game.cars){
       const x=c.x-this.lens.x,z=c.z-this.lens.z;if(x*x+z*z>8100)continue;const s=specs[c.model],f=speed(c),own=c.id===game.hero.ride,half=s.spots[s.spots.length-1]||.8,sin=Math.sin(c.yaw),cos=Math.cos(c.yaw),bx=c.x-sin*half,bz=c.z-cos*half;
       const slip=Math.abs(c.vx*cos-c.vz*sin),dirt=c.ground&&s.kind!=="boat"&&s.kind!=="plane"&&!game.world.road(c.x,c.z)&&c.y<4;
+      if(c.sunk){
+        const far=1.2+Math.min(1,c.sunk)*1.4;
+        if(often(c.sunk<1?90:34)){const a=Math.random()*6.283;air.add({x:c.x+Math.cos(a)*far*Math.random(),y:.06,z:c.z+Math.sin(a)*far*Math.random(),vx:Math.cos(a)*.7,vy:1.2+Math.random()*(c.sunk<1?3.4:1.2),vz:Math.sin(a)*.7,life:.8,size:.17,grow:.6,color:"#f1fdff",alpha:.62,gravity:5,drag:1,floor:.02})}
+        if(often(16)){const a=Math.random()*6.283;air.add({x:c.x+Math.cos(a)*far,y:.05,z:c.z+Math.sin(a)*far,vx:Math.cos(a)*.5,vz:Math.sin(a)*.5,life:2.4,size:.6,grow:1.5,color:"#e4fbff",alpha:.34,drag:1.5,floor:.04})}
+        continue;
+      }
       if(s.kind==="boat"){
-        if(f>3)for(const k of [-1,1])if(often(f*1.6))air.add({x:bx+cos*k*.7,y:.12,z:bz-sin*k*.7,vx:cos*k*(1+f*.07)+r()*2,vy:1+f*.075+Math.random(),vz:-sin*k*(1+f*.07)+r()*2,life:.9,size:.2,grow:1,color:"#f1fdff",alpha:.62,gravity:6,drag:.9});
+        if(f>3)for(const k of [-1,1])if(often(f*1.6))air.add({x:bx+cos*k*.7,y:.12,z:bz-sin*k*.7,vx:cos*k*(1+f*.07)+r()*2,vy:1+f*.075+Math.random(),vz:-sin*k*(1+f*.07)+r()*2,life:.9,size:.2,grow:1,color:"#f1fdff",alpha:.62,gravity:6,drag:.9,floor:.02});
         if(f>3&&often(18))air.add({x:bx,y:.05,z:bz,life:2.6,size:.7,grow:2,color:"#e4fbff",alpha:.3,drag:3,floor:.04});continue;
       }
       if(s.kind==="plane"){if(!c.ground)for(const k of [-1,1])if(often(28))air.add({x:c.x+cos*k*5-sin,y:c.y+2.4-k*Math.sin(c.roll)*5,z:c.z-sin*k*5-cos,life:1.3,size:.09,grow:.5,color:"#ffffff",alpha:.32,drag:0});continue}
@@ -120,13 +126,13 @@ export class Scene {
       if(own&&!dirt){const w=s.kind==="bike"?0:.72;for(const k of [0,1])this.skids.lay(k,bx+cos*(k*2-1)*w,c.y,bz-sin*(k*2-1)*w,c.yaw,s.kind==="bike"?.07:.13,this.time,sliding&&(w>0||k===0))}
       if(sliding)for(const k of [-1,1])if(often(34))air.add({x:bx+cos*k*.7,y:c.y+.15,z:bz-sin*k*.7,vx:c.vx*.12+r(),vy:.7,vz:c.vz*.12+r(),life:1.1,size:.28,grow:1.35,color:dirt?"#efd29a":"#e9e4e8",alpha:.42,drag:1.6});
       if(dirt&&f>7&&often(f*.8))air.add({x:bx+r(),y:c.y+.12,z:bz+r(),vx:-sin*f*.1+r()*2,vy:1.2+f*.045,vz:-cos*f*.1+r()*2,life:.85,size:.2,grow:.95,color:"#f0d6a0",alpha:.5,gravity:1.6,drag:1.3});
-      const {charge=0,turbo=0}=c as {charge?:number;turbo?:number};
+      const {charge,turbo}=c;
       if(own&&charge>=.35&&sliding)for(const k of [-1,1])if(often(70))air.add({x:bx+cos*k*.72,y:c.y+.1,z:bz-sin*k*.72,vx:c.vx*.35+r()*5,vy:1.5+Math.random()*3.5,vz:c.vz*.35+r()*5,life:.28+Math.random()*.2,size:.05+charge*.03,color:charge>=1?"#ff5fd0":charge>=.7?"#ffb02e":"#5fd4ff",alpha:1,gravity:9,shape:1,glow:1,drag:.4,floor:c.y});
       if(own&&(turbo>0||f>s.top*1.02)&&!calm)for(const k of s.kind==="bike"?[.4]:[-1,1])air.add({x:bx+cos*k*.62-sin*.25,y:c.y+.32+r()*.06,z:bz-sin*k*.62-cos*.25,vx:c.vx*.9-sin*3,vy:.2,vz:c.vz*.9-cos*3,life:.1+Math.random()*.09,size:.13,grow:-.1,color:Math.random()<.5?"#58c8ff":"#ffb55a",alpha:.95,shape:1,glow:1,drag:0});
     }
     const h=game.hero,p=Math.hypot(h.vx,h.vz);
     if(h.state==="foot"&&h.ground&&p>3){this.steps+=p*dt;if(this.steps>(p>7?2.1:1.5)){this.steps=0;const beach=shore(h.x,h.z)<32&&h.y<1;game.emit("step",h,clamp(p/11),beach?"sand":"stone");if(beach||p>7)air.burst(beach?3:1,()=>({x:h.x+r()*.3,y:h.y+.06,z:h.z+r()*.3,vx:-h.vx*.12+r(),vy:.7+Math.random(),vz:-h.vz*.12+r(),life:.42,size:.07,grow:.28,color:beach?"#f6dfae":"#ddd3c4",alpha:.5,gravity:3,drag:2}))}}
-    if(h.state==="swim"){if(often(p*3+3))air.add({x:h.x+r()*.9,y:.06,z:h.z+r()*.9,vx:r()*1.6,vy:p*.2+.4,vz:r()*1.6,life:.8,size:.12,grow:.7,color:"#f1fdff",alpha:.5,gravity:4,drag:1})}
+    if(h.state==="swim"){if(often(p*3+3))air.add({x:h.x+r()*.9,y:.06,z:h.z+r()*.9,vx:r()*1.6,vy:p*.2+.4,vz:r()*1.6,life:.8,size:.12,grow:.7,color:"#f1fdff",alpha:.5,gravity:4,drag:1,floor:.02})}
     for(let i=this.booms.length;i--;){
       const b=this.booms[i],age=this.time-b.t;if(age<0)continue;
       if(b.n<0){if(age>9||Math.hypot(b.x-h.x,b.z-h.z)>70)this.booms.splice(i,1);else if(often(60))air.add({x:b.x+r()*.2,y:b.y+.3,z:b.z+r()*.2,vx:r()*2.4,vy:9+Math.random()*3,vz:r()*2.4,life:1.2,size:.16,grow:.55,color:"#e2f8ff",alpha:.6,gravity:11,drag:.3,floor:b.y});continue}
@@ -157,7 +163,7 @@ export class Scene {
     this.sky.dome.position.copy(eye.position);light.eye.value.copy(eye.position);light.subject.value.set(h.x,h.y+1,h.z,1);
     players.squash+=(1-players.squash)*Math.min(1,dt*13);if(h.vy>3&&h.state==="foot")players.squash=Math.max(players.squash,1.07);
     fwd.set(Math.sin(lens.yaw),0,Math.cos(lens.yaw));
-    this.tow(game,this.time);this.sand.update(dt,moved);this.notes.update((game as {drops?:Parameters<Notes["update"]>[0]}).drops,game.time,this.time);
+    this.tow(game,this.time);this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
     players.update(game,story,eye,dt,this.time,this.calm,Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
     this.scenery.update(game,story,games,this.time,dt,this.calm);this.scenery.sift(game,eye,this.spin);this.scenery.lamps(v.set(h.x,h.y,h.z),fwd,day.nightly);
