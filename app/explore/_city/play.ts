@@ -70,10 +70,10 @@ export class Play {
       look:(x,y)=>this.scene.lens.look(x,y),map:this.map,aim:(x,y)=>this.aim(()=>this.scene.chart.aim(x,y)),nudge:(x,y)=>this.aim(()=>this.scene.chart.nudge(x,y)),turn:n=>this.aim(()=>this.scene.chart.turn(n)),off:()=>this.scene.chart.away,press:this.press,wake:this.wake,self:this.self,
     });
     this.sketch();const o={signal:this.off.signal};this.back();
-    addEventListener("resize",this.size,o);addEventListener("pagehide",()=>this.keep(true),o);addEventListener("pageshow",this.back,o);addEventListener("focus",this.back,o);document.addEventListener("visibilitychange",()=>{this.sound?.pause(document.hidden);this.clock.clear();this.last=0;if(document.hidden)this.keep(true);else this.back();if(this.lost)this.patience()},o);
-    this.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();this.lost=true;this.patience()},o);this.canvas.addEventListener("webglcontextrestored",()=>{
+    addEventListener("resize",this.size,o);addEventListener("pagehide",()=>this.keep(true),o);addEventListener("pageshow",this.back,o);addEventListener("focus",this.back,o);document.addEventListener("visibilitychange",()=>{this.sound?.pause(document.hidden||this.lost);this.clock.clear();this.last=0;if(document.hidden)this.keep(true);else this.back();if(this.lost)this.patience()},o);
+    this.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();this.lost=true;this.sound?.pause(true);this.patience()},o);this.canvas.addEventListener("webglcontextrestored",()=>{
       clearTimeout(this.drop);const look=keepsake(this.scene);this.scene.dispose();this.build(view.Scene);const c=this.scene;wear(c,look);this.sketch();
-      void c.warm(g,this.story,this.games,this.goal).then(()=>{if(c===this.scene){this.lost=false;this.last=0;this.clock.clear()}});
+      void c.warm(g,this.story,this.games,this.goal).then(()=>{if(c===this.scene){this.lost=false;this.last=0;this.clock.clear();this.sound?.pause(document.hidden)}});
     },o);
     // The shaders compile elsewhere, which leaves time for the shape of the city.
     const c=this.scene,warm=c.warm(g,this.story,this.games,this.goal);if(!this.chunks)c.lay(this.chunks=shape(p));await warm;if(this.gone)return;
@@ -98,7 +98,7 @@ export class Play {
   // Sound waits for the first touch, as browsers insist.
   wake=()=>{
     if(this.sound){this.sound.start();return}if(this.loud||!this.settings.sound&&!this.settings.music)return;this.loud=true;
-    void import("./sound").then(m=>{if(this.gone)return;this.sound=new m.Sound(this.small);this.sound.set({sound:this.settings.sound,music:this.settings.music});this.sound.start()}).catch(()=>{});
+    void import("./sound").then(m=>{if(this.gone)return;this.sound=new m.Sound(this.small);this.sound.set({sound:this.settings.sound,music:this.settings.music});this.sound.start()}).catch(()=>{setTimeout(()=>{this.loud=false},3000)});
   };
   // With the city won, the way leads to the nearest game nobody has a record in yet.
   get goal():(Point&{y?:number})|undefined{
@@ -106,6 +106,7 @@ export class Play {
     const left=(Object.keys(venues) as (keyof typeof venues)[]).filter(k=>best[k]===undefined),d=(k:keyof typeof venues)=>Math.hypot(spots[venues[k]].x-h.x,spots[venues[k]].z-h.z);if(this.games.now||!left.length)return;
     const near=left.reduce((a,b)=>d(b)<d(a)?b:a);if(!this.next||!left.includes(this.next)||d(near)<d(this.next)-60)this.next=near;return spots[venues[this.next]];
   }
+  rumble(strong:number,weak:number,ms:number){if(!this.calm)this.controls.rumble(strong,weak,ms)}
   aim(fn:()=>void){const c=this.scene.chart,was=c.over;fn();if(c.over&&c.over!==was)this.sound?.cue("over")}
   // The bag on Zip's back holds the map. Early taps on Zip are only taps.
   self=(x:number,y:number)=>{
@@ -114,13 +115,13 @@ export class Play {
   };
   // Somebody a punch would reach.
   near=()=>{const g=this.game,h=g.hero;return g.actors.some(a=>{const x=a.x-h.x,z=a.z-h.z,d=Math.hypot(x,z);return d<2.7&&a.state!=="drive"&&Math.abs(a.y-h.y)<1.4&&(d<.8||(x*Math.sin(h.yaw)+z*Math.cos(h.yaw))/d>.2)})};
-  map=(on=!this.scene.chart.open)=>{const c=this.scene.chart;if(on===c.open)return;c.open=on;this.tips.add("map");if(on){c.over=undefined;c.away=false;const [x,y]=onto(this.game.hero);c.cursor={x,y}}this.sound?.cue(on?"open":"close");this.controls.rumble(0,.25,40)};
+  map=(on=!this.scene.chart.open)=>{const c=this.scene.chart;if(on===c.open)return;c.open=on;this.tips.add("map");if(on){c.over=undefined;c.away=false;const [x,y]=onto(this.game.hero);c.cursor={x,y}}this.sound?.cue(on?"open":"close");this.rumble(0,.25,40)};
   press=()=>{
     const c=this.scene.chart,hit=c.press(),s=this.settings;if(!hit)return;if(hit==="away"){this.map(false);return}
     if(hit==="pin"){
       // Nobody can walk into a tower, so a pin on one slides to its street.
       const w=this.game.world,p=c.pin!,y=w.land(p.x,p.z),r=w.hit(p.x,p.z,.6,y+.3,1.6)&&w.road(p.x,p.z);if(r)c.pin={x:r.x,z:r.z};
-      this.sound?.cue("pin");this.controls.rumble(.2,.5,70);setTimeout(()=>{if(!this.gone)this.map(false)},380);return}
+      this.sound?.cue("pin");this.rumble(.2,.5,70);setTimeout(()=>{if(!this.gone)this.map(false)},380);return}
     this.sound?.cue(hit==="lift"?"move":"stamp");if(hit==="lift")return;if(hit==="exit"){this.leave();return}
     this.stamp(hit,s);
   };
@@ -171,7 +172,7 @@ export class Play {
     this.sketch();c.prepare(this.game,this.story,this.games,this.goal,t,this.roamed>1.6);
     this.sound?.update(this.game,this.story,this.games,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},t);
     c.draw(this.game,this.story);this.between.restore();c.later();
-    const b=c.beat;if(b.strong+b.weak>0){if(!this.calm)this.controls.rumble(b.strong,b.weak,b.ms);c.beat={shake:0,strong:0,weak:0,ms:0}}
+    const b=c.beat;if(b.strong+b.weak>0){this.rumble(b.strong,b.weak,b.ms);c.beat={shake:0,strong:0,weak:0,ms:0}}
     this.cost=performance.now()-begin;
     if((this.saved-=t)<=0){this.saved=6;this.keep()}
     this.gaps.push(gap);if(this.gaps.length>600)this.gaps.shift();
@@ -182,6 +183,6 @@ export class Play {
     if(!this.ready)return;const g=this.game,s=this.save,h=g.hero,foot=h.state==="foot"&&h.ground;s.mission=Math.min(5,this.story.index);s.done=this.story.done;s.cash=g.cash;s.parcels=[...g.parcels];s.best=this.games.best;if(foot)s.at={x:h.x,z:h.z,yaw:h.yaw};
     void this.store.save(s,now);
   }
-  leave(place?:string){if(this.leaving)return;this.leaving=true;this.keep(true);if(document.pointerLockElement)document.exitPointerLock();this.canvas.style.transition=this.calm?"none":"opacity .32s ease";this.canvas.style.opacity="0";setTimeout(()=>this.props.exit(place),this.calm?0:330)}
+  leave(place?:string){if(this.leaving)return;this.leaving=true;this.keep(true);if(document.pointerLockElement)document.exitPointerLock();this.canvas.style.transition=this.calm?"none":"opacity .32s ease";this.canvas.style.opacity="0";setTimeout(()=>{if(!this.gone)this.props.exit(place)},this.calm?0:330)}
   dispose(){this.keep(true);this.gone=true;if(this.ready){const {save,game,story,games,chunks,tips,roamed}=this;nap={save,game,story,games,chunks,tips,roamed,look:keepsake(this.scene)}}clearTimeout(this.drop);this.off.abort();cancelAnimationFrame(this.raf);this.controls?.dispose();this.sound?.dispose();this.scene?.dispose();void this.store.close()}
 }

@@ -133,7 +133,7 @@ export class Scene {
           // The flag drops far enough ahead to be driven through.
           const far=16+Math.hypot(h.vx,h.vz)*.55,x=h.x+Math.sin(h.yaw)*far,z=h.z+Math.cos(h.yaw)*far;this.words=0;this.comic(["GO!"],{x,y:h.y+2.2,z},4);this.knock(.6,.8,260,.4);
           air.burst(this.small?40:90,i=>({x:x+r()*17,y:h.y+4+Math.random()*4,z:z+r()*17,vx:r()*6,vy:Math.random()*4,vz:r()*6,life:1.6+Math.random(),size:.16,color:["#ffd23f","#ff5a3c","#fff7e8"][i%3],alpha:1,gravity:5,drag:1.2,shape:2,spin:9,floor:h.y+.05}));
-          for(let i=0;i<4;i++)this.booms.push({t:this.time+.1+i*.2,x:x+Math.sin(h.yaw)*50+r()*50,y:h.y+24+Math.random()*12,z:z+Math.cos(h.yaw)*50+r()*50,n:1});
+          if(!calm)for(let i=0;i<4;i++)this.booms.push({t:this.time+.1+i*.2,x:x+Math.sin(h.yaw)*50+r()*50,y:h.y+24+Math.random()*12,z:z+Math.cos(h.yaw)*50+r()*50,n:1});
         }
         else if(e.what==="siren"){this.sirens=this.time;if(this.chart.stamps.captions)this.talk.say("WEE-OO!","#5fb8ff",{x:e.x,y:e.y+2.4,z:e.z},this.time,1.4,{big:.9,hold:true})}else{sparks(16,.9);if(own)this.knock(.2,.6,120,.1)}break;
     }
