@@ -68,7 +68,11 @@ export function plan(works:Work[]=[]):Plan{
   const raise=(style:string,x:number,z:number,w:number,d:number,height:number,yaw:number,color:string,name?:string,solid=true)=>{
     const base=Math.min(ground(x-w/2,z-d/2),ground(x+w/2,z-d/2),ground(x-w/2,z+d/2),ground(x+w/2,z+d/2),ground(x,z));
     const b:Building={style,x,z,w,d,h:height,yaw,base,color,seed:hash(buildings.length*77+5,style),name};
-    buildings.push(b);if(solid)block("wall",x,z,w,d,yaw,base-3,base+height+(slab[style]??0));
+    const lip=style==="tower"||style==="crown"?.5:0,roof=base+height,up=(dx:number,dz:number,bw:number,bd:number,from:number,to:number)=>{const p=offset({x,z},yaw,dx,dz);block("wall",p.x,p.z,bw,bd,yaw,from,to)};
+    buildings.push(b);if(solid)block("wall",x,z,w+lip,d+lip,yaw,base-3,roof+(slab[style]??0));
+    // The parts that stand proud of the box: roof housings, fins, a porch.
+    if(style==="tower")up(0,0,w*.6,d*.5,roof,roof+1.8);if(style==="deco")up(0,d/2-.6,1.5,1.5,roof,roof+4.4+b.seed%3*2);
+    if(style==="mansion")for(let i=-2;i<3;i++)up(i*5,d/2+2.6,1,1,base-1,roof);
     // Pitched roofs are solid too, so a good jump can end on one.
     if(style==="house")for(const s of [-1,1]){const p=offset({x,z},yaw,0,s*d/4),rise=2.4*d/(d+1.4);block("ramp",p.x,p.z,w,d/2,yaw+(s>0?Math.PI:0),base-3,base+height+2.3-rise/2,rise).plain=true}
     if(style==="shed")block("ramp",x,z,w,d,yaw+Math.PI,base-3,base+height+.75,1.5).plain=true;
@@ -107,12 +111,12 @@ export function plan(works:Work[]=[]):Plan{
   // Buildings that carry the story, placed before anything else can take the ground.
   const tower=raise("crown",71,176,36,36,112,-Math.PI/2,"#e0b04a","Crown Tower");
   spot("roof",71,176,-Math.PI/2,tower.base+tower.h);spot("tower",38,176,Math.PI/2);
-  sign("PALOMAR",71-18.3,tower.base+92,176,-Math.PI/2,7,"#ffd873",2);sign("PALOMAR",71,tower.base+92,176-18.3,Math.PI,7,"#ffd873",2);
+  sign("PALOMAR",71-18.3,tower.base+92,176,-Math.PI/2,7,"#ffd873",2);sign("PALOMAR",71,tower.base+tower.h+7.4,176-16.9,Math.PI,6,"#ffd873",2);
   const garage={x:-262,z:402};
   raise("garage",garage.x,garage.z,26,20,8.6,Math.PI,"#e8694f","Nana Bolt's",false);
   for(const s of [-1,1])block("wall",garage.x+s*12.6,garage.z,.8,20,0,0,street+8.6);
   block("wall",garage.x,garage.z+9.7,26,.8,0,0,street+8.6);block("deck",garage.x,garage.z,26,20.6,0,street+7.4,street+8.6);
-  spot("garage",garage.x,garage.z-1,0);spot("nana",garage.x-6.5,garage.z-12,Math.PI);hold(garage.x,garage.z-14,14);
+  block("wall",garage.x-9,garage.z+7,5,2.4,0,0,street+2.2);block("wall",garage.x+10,garage.z+6.4,1.2,1.2,0,0,street+2.6);spot("garage",garage.x,garage.z-1,0);spot("nana",garage.x-6.5,garage.z-12,Math.PI);hold(garage.x,garage.z-14,14);
   sign("NANA BOLT",garage.x,street+7.2,garage.z-10.4,Math.PI,2.1,"#fff0c2",1.6,"#24304a");
   const top=hill.top;
   raise("mansion",hill.x-17,hill.z+2,22,34,10,Math.PI/2,"#fff3e0","Casa Palomar");
@@ -126,10 +130,11 @@ export function plan(works:Work[]=[]):Plan{
   // The yacht: a low stern to board from and a ramp to the main deck.
   const yacht={x:352,z:196};
   block("deck",yacht.x,yacht.z-26,10,8,0,-1,.7);block("deck",yacht.x,yacht.z+4,12,44,0,-1,2.7);block("ramp",yacht.x,yacht.z-20.5,10,7,0,-1,1.7,2);
-  block("wall",yacht.x,yacht.z+12,8,18,0,2.7,5.7);block("ramp",yacht.x-4.8,yacht.z-3,2.4,13,0,2.7,4.2,3);block("deck",yacht.x,yacht.z+12.8,9.6,18.4,0,5.5,5.8);
+  block("wall",yacht.x,yacht.z+12,8,18,0,2.7,5.7);block("ramp",yacht.x-4.8,yacht.z-3,2.4,13,0,2.7,4.2,3);block("deck",yacht.x,yacht.z+12.8,9.6,18.4,0,5.5,5.8).plain=true;
+  block("wall",yacht.x,yacht.z+20.4,5,3.2,0,5.8,8.2);block("wall",yacht.x,yacht.z+18.25,1.5,1.1,0,5.8,7.2);glows.push({x:yacht.x,y:7.6,z:yacht.z+16.6,color:"#ffd08a",r:8});
   for(const s of [-1,1]){block("rail",yacht.x+s*5.9,yacht.z+15,.2,22,0,2.7,3.5);block("deck",yacht.x+s*6.7,yacht.z+3,1.5,42,0,-.2,.9)}
   buildings.push({style:"yacht",x:yacht.x,z:yacht.z,w:12,d:58,h:9,yaw:0,base:0,color:"#fdf8ee",seed:9});
-  spot("yacht",yacht.x,yacht.z-25,0,.7);spot("deck",yacht.x,yacht.z-12,0,2.7);spot("safe",yacht.x,yacht.z+17,0,5.8);
+  spot("yacht",yacht.x,yacht.z-25,0,.7);spot("deck",yacht.x,yacht.z-12,0,2.7);spot("safe",yacht.x,yacht.z+16.5,0,5.8);
   // The drawbridge stands open. Take it fast.
   const rise=9.4,gap=[236,262];
   block("ramp",65,-30,17,50,Math.PI/2,-9,(street+5.4)/2+.02,4.2);
@@ -163,7 +168,7 @@ export function plan(works:Work[]=[]):Plan{
     list.push(p);signals.push(p);hold(q.x,q.z,.9);
   }
   reserve.push([43,100,133,218],[-300,-222,372,470],[-189,-101,255,309],[-346,-240,-534,-436]);
-  const placed=new Set<Prop>(),tools:Tools={spot,placed,tracks,ground,block,sign,hold,kicker,raise,car,tint,claim,soil,rng,pick,list,pads,bits,glows,parcels,late,dressed,open};
+  const placed=new Set<Prop>(),tools:Tools={spot,spots,placed,tracks,ground,block,sign,hold,kicker,raise,car,tint,claim,soil,rng,pick,list,pads,bits,glows,parcels,late,dressed,open};
   places(tools);
   const boards:[number,number,number][]=[[44,112,-Math.PI/2],[-14,238.6,0],[-99.6,206,Math.PI/2],[-206,262,-Math.PI/2],[60,360,Math.PI]];
   for(const [x,z] of boards){reserve.push([x-7,x+7,z-7,z+7]);hold(x,z,5)}
@@ -348,6 +353,14 @@ export function plan(works:Work[]=[]):Plan{
     }
     const y=ground(p.x,p.z);if(lost)list.splice(i,1);else if(!held&&Math.abs(y-p.y)>(p.kind==="fence"?.5:.12))p.y=y;
   }
+  for(const b of [...blocks])if(b.hang&&b.d>70)for(const t of [-.3,.1,.42])block("wall",b.x+Math.sin(b.yaw)*t*b.d,b.z+Math.cos(b.yaw)*t*b.d,15,2,b.yaw,-8,b.top+t*b.rise-1.2);
+  // Anything chunky drawn on top of a block is as solid as the block.
+  for(const b of bits){
+    const round=b.kind==="drum"||b.kind==="ball",w=round?b.w*1.7:b.w,d=round?b.w*1.7:b.d,high=b.y+b.h;
+    if(b.kind==="rod"||b.kind==="pane"||b.kind==="mural"||b.h<.7||Math.min(w,d)<.55||w*d>60)continue;
+    const on=(cells.get(square(b.x,b.z))?.blocks??[]).filter(o=>o.kind==="wall"&&within(o,b.x,b.z,0));
+    if(on.some(o=>!o.rise&&Math.abs(o.top-b.y)<.5)&&!on.some(o=>o.top>high-.4&&o.base<b.y+.5))block("wall",b.x,b.z,w,d,b.yaw,b.y-.2,high);
+  }
   for(let i=blocks.length;i--;){const b=blocks[i];if(b.kind==="wall"&&b.w<.1)blocks.splice(i,1)}
   blocks.push(...footings(blocks,ground));
   return {tracks,heights:h,zone,pads,bits,signals,blocks,buildings,props:list,signs,glows,parked,people,spots,ramps,parcels,works:huts,rng};
@@ -358,7 +371,7 @@ export function footings(blocks:Block[],ground:(x:number,z:number)=>number){
   for(const b of blocks){
     if(b.kind!=="deck"&&b.kind!=="ramp"||b.base<-.9)continue;
     const n=Math.ceil(b.d),s=Math.sin(b.yaw),c=Math.cos(b.yaw),under=(t:number)=>b.hang?b.top+b.rise*t-b.hang:b.base;let from=-1,last=-1;
-    const close=()=>{if(from<0)return;const a=from/n-.5,e=(last+1)/n-.5,m=(a+e)/2*b.d,x=b.x+s*m,z=b.z+c*m,rise=under(e)-under(a);out.push({kind:"wall",x,z,w:b.w-.3,d:(e-a)*b.d-.1,yaw:b.yaw,base:ground(x,z)-3,top:under((a+e)/2),rise,fill:b.w===17?"#e9a25c":"#b98a63"});from=-1};
+    const close=()=>{if(from<0)return;const a=from/n-.5,e=(last+1)/n-.5,m=(a+e)/2*b.d,x=b.x+s*m,z=b.z+c*m,rise=under(e)-under(a),low=Math.min(...[-1,1].flatMap(p=>[a,e].map(q=>ground(b.x+s*q*b.d+c*p*b.w/2,b.z+c*q*b.d-s*p*b.w/2))));out.push({kind:"wall",x,z,w:b.w-.3,d:(e-a)*b.d-.1,yaw:b.yaw,base:Math.min(low,ground(x,z))-3,top:under((a+e)/2),rise,fill:b.w===17?"#e9a25c":"#b98a63"});from=-1};
     for(let i=0;i<n;i++){
       const t=(i+.5)/n-.5;let low=Infinity,high=-Infinity;for(const k of [-.5,-.25,0,.25,.5]){const y=ground(b.x+s*t*b.d+c*k*b.w,b.z+c*t*b.d-s*k*b.w);low=Math.min(low,y);high=Math.max(high,y)}
       const room=under(t)-Math.max(high,-1);if(under(t)-low>.3&&room<3.6&&!(high<-.8&&room<1.8)){if(from<0)from=i;last=i}else if(i-last>3)close();

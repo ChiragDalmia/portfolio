@@ -156,3 +156,10 @@ test("no stretch of road is ever 45 metres from something to do",()=>{
 test("every small game has a place, a house record and a board that shows it",()=>{
   for(const id of Object.keys(house)){const s=made.spots["score-"+id];assert.ok(s,id);assert.ok(house[id][1]>0);const p={x:s.x,z:s.z};assert.ok(!made.buildings.some(b=>{const dx=p.x-b.x,dz=p.z-b.z;return Math.abs(dx*Math.cos(b.yaw)-dz*Math.sin(b.yaw))<b.w/2&&Math.abs(dx*Math.sin(b.yaw)+dz*Math.cos(b.yaw))<b.d/2}),`${id} board in a building`)}
 });
+test("the tower roof and the yacht's top deck stay clear where the fights happen",()=>{
+  const {roof,safe}=made.spots;
+  for(let a=0;a<6.28;a+=.2)for(const r of [0,3,6,9.6])assert.ok(!world.hit(roof.x+Math.sin(a)*r,roof.z+Math.cos(a)*r,.4,roof.y,1.7),`roof ${a.toFixed(1)},${r}`);
+  for(const e of [-1,1])for(const z of [-5,0,5])for(let x=11;x<19;x++)assert.ok(!world.hit(roof.x+e*x,roof.z+z,.4,roof.y+.1,1.7),`side ${e*x},${z}`);
+  for(let x=-4;x<=4;x++)for(let z=-7;z<=-.5;z++)assert.ok(!world.hit(safe.x+x,safe.z+z,.4,safe.y,1.7),`deck ${x},${z}`);
+  assert.ok(world.hit(safe.x,safe.z+1.4,.4,safe.y,1.7),"no safe to crack");
+});

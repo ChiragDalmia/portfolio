@@ -8,7 +8,7 @@ export type Tools={
   sign:(text:string,x:number,y:number,z:number,yaw:number,size:number,color:string,glow?:number,back?:string,extra?:Partial<Sign>)=>void;hold:(x:number,z:number,r:number)=>void;
   kicker:(x:number,z:number,yaw:number,w:number,d:number,rise:number,base?:number)=>void;raise:(style:string,x:number,z:number,w:number,d:number,h:number,yaw:number,color:string,name?:string,solid?:boolean)=>Building;
   car:(model:string,x:number,z:number,yaw:number,color?:string,more?:Partial<Parked>)=>void;tint:(kind:PropKind)=>string;spot:(id:string,x:number,z:number,yaw:number,y?:number)=>void;claim:(x0:number,z0:number,x1:number,z1:number)=>void;soil:(k:number,x0:number,z0:number,x1:number,z1:number)=>void;
-  rng:Rng;pick:<V>(l:V[],r?:number)=>V;list:Prop[];placed:Set<Prop>;pads:Pad[];bits:Bit[];glows:Glow[];parcels:Spot[];late:Late[];dressed:Set<Building>;open:(x:number,z:number,r:number)=>boolean;
+  rng:Rng;pick:<V>(l:V[],r?:number)=>V;list:Prop[];placed:Set<Prop>;pads:Pad[];bits:Bit[];glows:Glow[];parcels:Spot[];late:Late[];dressed:Set<Building>;spots:Record<string,Spot>;open:(x:number,z:number,r:number)=>boolean;
 };
 function kit(k:Tools){
   // A corner of the map with its own axes: right, up and forward.
@@ -117,7 +117,7 @@ function pier(site:Kit){
   d.pad(72.5,0,2.6,16.8,"#fff1ce",4,1);
   // The end of the pier: a carousel on one side, a snack dome on the other.
   const c=site(260,-265.2,0,5.3);
-  c.drum(0,0,0,4.6,.5,"#ff6f61",{sides:16});c.drum(0,.5,0,.8,3.6,"#fff1ce",{glow:60});for(let i=0;i<16;i++){const a=i*Math.PI/8,x=Math.sin(a),z=Math.cos(a);if(i%2){c.rod([x*3.5,.5,z*3.5],[x*3.5,4.1,z*3.5],.05,"#ffd873");c.box(x*3.5,1.1+(i%4)*.18,z*3.5,.5,.6,1.3,party[i%5],{turn:a+Math.PI/2,soft:true});c.box(x*3.5+z*.7,1.6+(i%4)*.18,z*3.5-x*.7,.34,.7,.4,party[i%5],{turn:a+Math.PI/2,soft:true})}c.box(x*4.5,4.2,z*4.5,.3,.3,.3,"#ffe08a",{soft:true,glow:235})}
+  c.drum(0,0,0,4.6,.5,"#ff6f61",{sides:16});c.drum(0,.5,0,.8,3.6,"#fff1ce",{glow:60});for(let i=0;i<16;i++){const a=i*Math.PI/8,x=Math.sin(a),z=Math.cos(a);if(i%2){c.rod([x*3.5,.5,z*3.5],[x*3.5,4.1,z*3.5],.05,"#ffd873");c.box(x*3.5,1.1+(i%4)*.18,z*3.5,.5,.6,1.3,party[i%5],{turn:a+Math.PI/2});c.box(x*3.5+z*.7,1.6+(i%4)*.18,z*3.5-x*.7,.34,.7,.4,party[i%5],{turn:a+Math.PI/2,soft:true})}c.box(x*4.5,4.2,z*4.5,.3,.3,.3,"#ffe08a",{soft:true,glow:235})}
   c.drum(0,4.1,0,5,.7,"#2fa6a0",{sides:16,soft:true});c.drum(0,4.8,0,4.9,2.4,"#ffb52e",{sides:16,top:.3,soft:true,glow:24});c.bit("ball",0,7.1,0,.5,1,0,"#ffd873",{glow:220});
   const n=site(260,-234.8,Math.PI,5.3);
   n.drum(0,0,0,4.2,3,"#bfeadf",{sides:14});n.bit("ball",0,1.4,0,4.3,6,0,"#ff9ec0",{sides:14});n.box(0,2.2,4,6,.3,1.8,"#fff1ce",{soft:true});n.bit("shop",0,.8,4.22,3.8,1.4,0,"#ffffff",{sides:3});n.sign("SHRIMP DOME",0,3.6,4.3,0,.95,"#ffe08a",2,"#24304a");n.glow(0,3,6,"#ffb35a",12);
@@ -205,10 +205,34 @@ function tally(k:Tools,s:Site,id:string,dx:number,dz:number,turn:number,color:st
   s.box(dx,1.7,dz,3.9,1.9,.16,color,{turn,soft:true});s.box(dx,3.6,dz,4.1,.14,.4,"#fff1ce",{turn,soft:true});k.spot("score-"+id,p.x,p.z,s.yaw+turn,s.level);
 }
 // The last pass: wherever the next thing to do was a long run away, there is one now. Beside the road, never on it.
+// Duke's private roof. The middle is clear to fight in, and so are the two sides his men climb over.
+function rooftop(k:Tools,site:Kit){
+  const s=site(71,176,0,k.spots.roof!.y),gold="#ffc93d",ink="#24304a",milk="#fff4e0",teal="#2fa6a0",red="#f0483e",half=Math.PI/2;
+  for(const [x,z,q] of [[-16,-16,1.2],[16,-16,1.2],[-16,16,1.2],[16,16,1.2],[-8.4,17,.9],[8.4,17,.9],[-17,-9.6,.8],[-17,9.6,.8],[17,-9.6,.8],[17,7.6,.8]] as const){s.drum(x,0,z,1.9*q,6.4*q,gold,{sides:4,top:0,glow:110,soft:true});const p=s.at(x,z);k.block("wall",p.x,p.z,2.1*q,2.1*q,0,s.level-1,s.level+4*q)}
+  for(const [a,b,x,z,u,v] of [[-16,16,-8.4,17,1,.9],[-8.4,17,8.4,17,.9,.9],[8.4,17,16,16,.9,1],[-16,-16,-16,16,1,1],[16,-16,16,16,1,1]])s.wire([a,7.4*u,b],[x,7.4*v,z]);
+  for(let i=0;i<24;i++){const a=i*Math.PI/12;s.bit("ball",Math.sin(a)*11.3,.02,Math.cos(a)*11.3,.2,.3,0,i%2?"#ff5a48":milk,{glow:235})}
+  for(const e of [-1,1])s.pad(e*2.2,0,1.3,8,red,6,8);s.pad(0,0,3.2,1.3,red,6,8);
+  // The frame that holds the letters up.
+  for(let x=-14;x<=14;x+=7){s.rod([x,0,-17.4],[x,10.8,-17.4],.12,ink);s.rod([x,0,-15],[x,4,-17.4],.09,ink)}for(const y of [4.1,10.8])s.rod([-14.6,y,-17.4],[14.6,y,-17.4],.1,ink);
+  for(const [x,z,w,d] of [[-13,-12.6,7.4,7],[13,-13.4,7,6],[-12.4,13.4,7.6,6.4],[3.3,15,6.4,4.6]])s.pad(x,z,w,d,"#d98f5c",6,8);
+  // Duke, by Duke.
+  s.box(0,0,-13.4,2.6,.9,2,ink);s.box(0,.9,-13.4,2.2,.12,1.6,gold,{soft:true,glow:60});s.sign("ME",0,.46,-12.37,0,.6,"#ffe08a",2);
+  for(const e of [-1,1]){s.box(e*.3,1,-13.4,.42,1.05,.5,gold,{soft:true,glow:70});s.box(e*.34,1,-13.3,.46,.2,.76,gold,{soft:true,glow:70})}
+  s.box(0,2,-13.4,1.3,1.15,.76,gold,{glow:70});s.box(0,2.2,-13,.34,.8,.06,milk,{soft:true,glow:90});s.box(0,3.2,-13.4,.72,.74,.7,gold,{soft:true,glow:80});s.box(0,3.84,-13.44,.84,.26,.84,"#ffe08a",{soft:true,glow:110});s.box(.12,3.98,-13.2,.6,.2,.5,"#ffe08a",{soft:true,glow:110});
+  s.rod([.72,3,-13.4],[1.5,4.2,-13],.2,gold,70);s.rod([-.72,3,-13.4],[-1.2,2.45,-13.3],.2,gold,70);s.rod([-1.2,2.45,-13.3],[-.64,2.2,-13],.18,gold,70);
+  // A tub that glows, a bar that never closes, and somewhere to lie down.
+  s.drum(-13,0,-12.4,2.5,.95,"#b9794c",{sides:14});s.drum(-13,.95,-12.4,2.6,.12,milk,{sides:14,soft:true});s.drum(-13,1.04,-12.4,2.15,.07,"#5fe3ff",{sides:14,soft:true,glow:200});for(let i=0;i<7;i++)s.bit("ball",-13+Math.sin(i*2.4)*(.5+i*.2),1.06,-12.4+Math.cos(i*2.4)*(.5+i*.2),.16+i%3*.05,.26,0,"#e8fbff",{glow:200});s.put("duck",-12.4,-12,.6,{y:1.05,size:.6});s.glow(-13,2,-12.4,"#5fe3ff",11);
+  s.box(-12.4,0,12.6,4.6,1.1,.9,"#7b3f8c");s.box(-12.4,1.1,12.6,4.9,.14,1.2,gold,{soft:true,glow:60});s.box(-12.4,.12,12.1,4.4,.1,.06,"#ff7fc4",{soft:true,glow:230});s.box(-12.4,0,15.1,4.6,2.5,.5,ink);for(const [y,n] of [[1.2,7],[1.9,6]])for(let i=0;i<n;i++)s.box(-12.4+(i-(n-1)/2)*.6,y,14.78,.2,.46,.16,["#5fe3ff","#ff7fc4","#ffe08a","#8ccf5a"][(i+n)%4],{soft:true,glow:190});
+  for(let i=-1;i<2;i++){s.drum(-12.4+i*1.4,0,11.2,.12,.7,ink,{sides:6,soft:true});s.drum(-12.4+i*1.4,.7,11.2,.36,.16,red,{sides:10,soft:true})}s.sign("DUKE'S. NOT YOURS.",-12.4,3.1,14.8,Math.PI,.62,"#ffd0e4",2.6,ink);s.glow(-12.4,2.2,12.4,"#ff7fc4",11);
+  for(const [x,z,t] of [[12,-14,.1],[14.6,-13.4,-.1],[4.4,15,Math.PI],[2.2,15,Math.PI]] as const)s.put("lounger",x,z,t,{y:0,tint:x>5?teal:red});s.put("parasol",13.3,-15.2,0,{y:0,tint:"#ffb52e"});s.put("parasol",3.3,16.2,0,{y:0,tint:"#ff7fa5"});s.glow(13,2.4,-12,"#ffd08a",9);
+  // The quick way down, with something to ride.
+  s.ramp(14.4,12.4,half,3.4,7,2.6);s.sign("NO DIVING",14.6,1.1,10.66,Math.PI,.8,milk,1.4,red);const p=s.at(6.6,12.6);k.car("bmx",p.x,p.z,half,"#4fe3ff",{y:s.level});
+}
 export function extras(k:Tools){
   const site=kit(k),red="#ff6f61",sea="#2fa6a0",sun="#ffb52e",milk="#fff1ce",ink="#24304a",pale="#f3dca6",gold="#ffd873";
   const wipe=(x:number,z:number,r:number)=>{for(let i=k.list.length;i--;){const p=k.list[i];if(p.kind!=="lamp"&&p.kind!=="signal"&&p.kind!=="buoy"&&p.kind!=="pin"&&(p.x-x)**2+(p.z-z)**2<(r+props[p.kind][0])**2)k.list.splice(i,1)}};
   const aside=(x:number,z:number,r:number)=>{for(const t of k.tracks){if(t.way.kind==="bridge")continue;const n=nearestAlong(t,{x,z}),p=along(t,n.s),f=(t.way.width/2+r)/(n.d||1);if(f>1){x=p.x+(x-p.x)*f;z=p.z+(z-p.z)*f}}return [x,z] as const};
+  rooftop(k,site);
   // Long jump: a run, a ramp and numbers on the grass.
   const j=site(197,200,0,1.2);for(let z=-44;z<62;z+=4){const p=j.at(0,z);wipe(p.x,p.z,5.6)}
   j.pad(0,-24,7,36,"#e8c98f",6,1);j.ramp(0,0,0,8,11,2.6);for(const [i,d] of [20,30,40,50].entries()){j.pad(0,5.5+d,9,.6,i%2?milk:red,6,2);for(const e of [-1,1]){j.rod([e*5.2,0,5.5+d],[e*5.2,1.3,5.5+d],.06,ink);j.sign(String(d),e*5.2,1.5,5.5+d,Math.PI,.8,ink,.6,gold,{wide:1.2})}}
@@ -388,7 +412,7 @@ function works(k:Tools,site:Kit){
   s.ramp(-32.5,.6,Math.PI,6,10,2.66);s.ramp(4,20,Math.PI,8,11,3);
   for(const x of [-16,18])for(const z of [-14,14]){s.box(x,0,z,1.2,17,1.2,"#ffb52e");s.rod([x,2,z],[x,16,-z],.16,"#ffb52e")}for(const x of [-16,18])s.box(x,17,0,1.6,1.4,32,"#ffb52e");s.box(1,18.4,0,52,1.5,2,"#ff8a3c");s.box(8,16.2,0,3.4,2.2,3.4,"#24304a",{soft:true});for(const e of [-1,1])s.rod([8+e*1.2,16.4,0],[8+e*1.2,9.9,0],.05,"#24304a");s.box(8,7.2,0,2.6,2.7,11,"#ff6f61",{turn:half});s.sign("PORT 510 CARGO",1,19.2,1.1,0,1.2,"#fff1ce",1.4);s.glow(1,12,0,"#ffc070",24);
   for(let i=0;i<14;i++)s.put(["barrel","crate","drum","cone","tyres"][i%5] as PropKind,-10+(i*23)%36,-32+(i*17)%30+(i%3)*8,i);s.car("van",12,-30,half,"#f4efe2");s.car("pickup",-4,8,.3,"#ff8a3c");s.cast("gym",0,-20,4);s.cast("detector",14,4,4);s.hide(24,29,8.1);s.hide(-31,-24,8.1);
-  const t=site(-44,441);t.pad(0,0,30,36,"#c9beb4",5);for(const x of [-1,1])for(const z of [-1,1]){t.rod([x*7,0,z*7],[x*4,25,z*4],.42,"#fff1ce");t.box(x*7,0,z*7,1.6,1.2,1.6,"#d3c6b2");t.rod([x*6.2,7,z*6.2],[-x*5.2,15,z*5.2],.12,"#ff6f61");t.rod([x*6.2,7,z*6.2],[x*5.2,15,-z*5.2],.12,"#ff6f61")}
+  const t=site(-44,441);t.pad(0,0,30,36,"#c9beb4",5);for(const x of [-1,1])for(const z of [-1,1]){t.rod([x*7,0,z*7],[x*4,25,z*4],.42,"#fff1ce");t.box(x*7,0,z*7,1.6,1.2,1.6,"#d3c6b2");k.block("wall",-44+x*6.6,441+z*6.6,1.7,1.7,0,1.2,8);t.rod([x*6.2,7,z*6.2],[-x*5.2,15,z*5.2],.12,"#ff6f61");t.rod([x*6.2,7,z*6.2],[x*5.2,15,-z*5.2],.12,"#ff6f61")}
   t.drum(0,24.6,0,7.4,.5,"#24304a",{sides:18});t.drum(0,25.1,0,6.6,7.6,"#4fbdb4",{sides:18});for(const y of [26,30.6])t.drum(0,y,0,6.72,.7,"#fff1ce",{sides:18,soft:true});t.drum(0,32.7,0,7,3.8,"#ff6f61",{sides:18,top:.6,soft:true});t.bit("ball",0,36.3,0,.8,1.6,0,"#ffd873",{glow:230});t.drum(0,0,0,.8,24.6,"#d3c6b2");
   for(let i=0;i<4;i++)t.sign("PORT 510",Math.sin(i*half)*6.95,29.4,Math.cos(i*half)*6.95,i*half,2.5,"#fff1ce",1.8);t.glow(0,4,10,"#ffc987",14);t.hide(0,7.2,25.1);for(const [x,z] of [[-10,14],[-9,13],[11,-13],[10,14]])t.put("barrel",x,z);t.cast("tourist",3,12,3);
 }

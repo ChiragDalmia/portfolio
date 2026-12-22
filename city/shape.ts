@@ -178,7 +178,7 @@ export function building(m:Mesh,b:Building){
       for(let y=step+3.6;y<h-1;y+=step)for(let i=0;i<n;i++){const on=lit(rand,gold?.4:.2);if(on||gold)g.plane((i+.5)/n*(width-.4)-(width-.4)/2,y,deep+.06,width/n-1,step-1.1,on?cream:skin,on?124:gold?0:11)}
       for(let i=0;i<n;i++)g.shop((i+.5)/n*(width-1)-(width-1)/2,deep+.3,width/n-1.2,i%2?0:3,.6,3);
     }
-    if(gold){for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?16.8:17.2;drum(Math.sin(a)*r,h+3.6,Math.cos(a)*r,2.1,7.2,"#ffd873",4,0,120)}box(0,h+.03,0,w-1,.06,d-1,"#e9d7b4");m.disc(b.x,base+h+.09,b.z,16,16,"#d5443c",20);m.disc(b.x,base+h+.12,b.z,12.6,12.6,"#fff1ce",20)}
+    if(gold){box(0,h+.03,0,w-1,.06,d-1,"#e9d7b4");m.disc(b.x,base+h+.09,b.z,11,11,"#d5443c",24);m.disc(b.x,base+h+.12,b.z,9.6,9.6,"#fff1ce",24)}
     else{box(0,h+.9,0,w*.6,1.8,d*.5,ink);if(b.seed%2)bar([0,h+1,0],[0,h+9,0],.14,red,5,220);box(0,h+.2,0,w+.5,.4,d+.5,milk)}
   }else if(style==="house"){
     const roof=["#d5563f","#2f8f8c","#e08a3c","#4a6fa8"][b.seed%4];
@@ -233,7 +233,11 @@ export function building(m:Mesh,b:Building){
     for(const s of [-1,1]){m.quad(at(s*4.6,-1,-30),at(s*4.6,-1,18),at(s*6,2.7,20),at(s*6,2.7,-19),milk,s>0?1:.84);m.face([at(s*4.6,-1,18),at(0,3.3,33),at(s*6,2.7,20)],milk,.92);m.quad(at(s*6,2.05,-19),at(s*6,2.05,20),at(s*6.05,2.4,20),at(s*6.05,2.4,-19),"#d8a63a")}
     m.face([at(-6,2.7,20),at(0,3.3,33),at(6,2.7,20)],plank);m.quad(at(-6,2.68,-18),at(6,2.68,-18),at(6,2.68,20),at(-6,2.68,20),plank);box(0,.2,-26,10,.9,8,plank);
     box(0,4.2,12,8,3,18,milk);box(0,4.4,12,8.06,1.3,15,glass,20);box(0,4.4,12,6.6,1.3,18.06,glass,20);box(0,5.65,12.8,9.6,.3,18.4,milk,0,true);
-    box(0,7,18,5,2.4,6,milk);box(0,7.3,18,5.1,.9,6.1,glass,20);box(0,8.4,17.6,6,.24,7.4,milk);bar([0,8.4,16],[0,12,16],.12,ink);box(0,10.6,16,3,.3,.4,milk);
+    box(0,7,20.4,5,2.4,3.2,milk);box(0,7.3,20.4,5.1,.9,2.6,glass,20);box(0,7.52,20.4,4.4,.7,3.3,glass,20);box(0,8.32,20.2,6,.24,4.4,milk);bar([0,8.4,20.6],[0,12,20.6],.12,ink);box(0,10.6,20.6,3,.3,.4,milk);
+    // The safe: gold edges, a dial and a wheel, with a lamp of its own.
+    const gold="#ffc23d",front=17.68;box(0,6.52,18.3,1.5,1.3,1.1,"#2fa6a0",36);for(const y of [5.9,7.18])box(0,y,18.28,1.64,.12,1.2,gold,90);for(const s of [-1,1])box(s*.76,6.52,18.28,.12,1.36,1.2,gold,90);
+    box(0,6.54,front+.03,1.2,1,.1,"#3fc4bb",60);bar([-.24,6.62,front],[-.24,6.62,front-.12],.25,milk,14,120);bar([-.24,6.62,front-.12],[-.24,6.62,front-.2],.1,red,10,120);
+    for(const a of [0,1.05,2.09])bar([.32+Math.cos(a)*.22,6.5+Math.sin(a)*.22,front-.12],[.32-Math.cos(a)*.22,6.5-Math.sin(a)*.22,front-.12],.045,gold,6,120);bar([.32,6.5,front],[.32,6.5,front-.16],.07,gold,8,120);box(0,8.02,18.6,.9,.14,.3,"#ffe2a0",240);
   }
   void aqua;void bar;
 }

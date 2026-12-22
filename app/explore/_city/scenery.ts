@@ -66,7 +66,7 @@ export class Scenery {
       mesh.matrixAutoUpdate=false;mesh.updateMatrix();this.group.add(mesh);if(c.layer!=="ground"){mesh.layers.enable(STILL);this.still.push(mesh)}
     }
     this.clutter(fine);
-    const tower=plan.signs.filter(o=>o.text==="PALOMAR"),free:Sign[]=tower.map(o=>({...o,text:"SAVE THE PIER",color:"#4fe3ff",glow:3,wide:34}));
+    const tower=plan.signs.filter(o=>o.text==="PALOMAR"),free:Sign[]=tower.map(o=>({...o,text:"SAVE THE PIER",color:"#4fe3ff",glow:3,wide:o.h*4.9}));
     this.group.add(letters(plan.signs.filter(o=>o.text!=="PALOMAR"),light),this.before=letters(tower,light),this.after=letters(free,light),
       this.party=signage([{text:"FLAT OUT",x:start.x,y:8.7,z:start.z-.7,yaw:Math.PI,h:1.9,color:"#ffe08a",glow:2},{text:"FLAT OUT",x:start.x,y:8.7,z:start.z+.7,yaw:0,h:1.9,color:"#ffe08a",glow:2},{text:"THE END (OF THE ROAD)",x:finish.x,y:8.7,z:finish.z-.7,yaw:Math.PI,h:1.5,color:"#ffe08a",glow:2}],light));
     this.arches();
