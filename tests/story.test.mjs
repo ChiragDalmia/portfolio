@@ -186,7 +186,9 @@ test("winning flat out stops you on the deck and sends Duke off the end",()=>{
   for(const z of [-255,-250,-246]){
     const {g,s,h,all,go,gold}=racing();g.enter(gold);s.flag=s.count=1;s.far=abreast(lap(city),h).total*.97;Object.assign(gold,{x:225,z,y:5.4,yaw:Math.PI/2,vx:88,vz:0});Object.assign(g.vehicle("duke"),{x:212,z:-250,y:5.4,yaw:Math.PI/2,vx:60,vz:0});
     go(5,()=>({y:1,sprint:true}));assert.equal(s.step,2,"not won");assert.ok(h.ride==="gold"&&h.x<281&&h.y>4.5,`${h.ride} at ${h.x.toFixed()},${h.y.toFixed()}`);assert.ok(all.some(e=>e.what==="duke"&&e.x>280));go(1,()=>({y:1}));assert.ok(s.done);assert.ok(all.filter(e=>e.t<all.find(o=>o.what==="duke").t).every(e=>e.kind!=="bail"||e.who!=="duke"));
-    const x=h.x,y=h.y;let top=0;go(8,()=>{top=Math.max(top,h.y);return {y:1}});assert.ok(h.ride==="gold"&&Math.abs(h.x-x)<1.5&&top<y+.4,`${z}: drove on to ${h.x.toFixed()}, hopped to ${top.toFixed(1)}`);go(1);go(2,()=>({y:1}));assert.ok(h.x>x+4||h.x<x-4||Math.hypot(h.vx,h.vz)>3,"never lets him drive again");
+    const x=h.x,y=h.y;let top=0;go(8,()=>{top=Math.max(top,h.y);return {y:1}});assert.ok(s.fete.stand&&h.y>gold.y+1&&h.x>250&&Math.sin(h.yaw)<-.9&&Math.abs(h.x-x)<1.5&&top<y+.4,`${z}: drove on to ${h.x.toFixed()}, hopped to ${top.toFixed(1)}`);
+    // Letting go and looking round keep him up there. A new press puts him back at the wheel, facing the town.
+    go(1);go(1,i=>({view:i*.05}));assert.ok(s.fete.stand,"a look ends it");go(.05,()=>({y:1}));assert.ok(!s.fete.stand&&h.ride==="gold","a press does not");go(2,()=>({y:1}));assert.ok(h.x<x-20,`${z}: at ${h.x.toFixed()}`);assert.ok(h.x>x+4||h.x<x-4||Math.hypot(h.vx,h.vz)>3,"never lets him drive again");
   }
 });
 test("the whole town runs to the pier end, leaves the sea in view, and some of it stays",()=>{
@@ -195,6 +197,7 @@ test("the whole town runs to the pier end, leaves the sea in view, and some of i
     s.flag=s.count=1;s.far=abreast(lap(city),h).total*.97;Object.assign(gold,{x:200,z,y:5.4,yaw:Math.PI/2,vx:80,vz:0});for(let i=0;i<600&&s.fete.state!=="rush";i++)go(dt);said.length=0;go(7);assert.ok(g.drops.length>5,`${at}: ${g.drops.length} notes`);
     const ring=()=>s.fete.guests.filter(a=>{const d=Math.hypot(a.x-h.x,a.z-h.z);return d>5&&d<15}).length;assert.ok(ring()>=total,`${at}: ${ring()} came`);
     go(30,()=>{for(const a of g.actors)if(a.y>4&&a.x>h.x+1.5&&a.x<284&&Math.abs(a.z-h.z)<3.4)assert.fail(`${at}: ${a.id} ${a.kind} stands in front of the sunrise`)});assert.ok(ring()>=total,`${at}: ${ring()} came`);
+    const front=s.fete.guests.filter(a=>a.x<h.x-1);assert.ok(front.length>=total*.8,`${at}: ${front.length} in front`);assert.ok(!front.some(a=>a.x>h.x-14&&Math.abs(a.z-h.z)<1.8),`${at}: somebody in his way`);
     for(const id of ["moxie","skeet","ferro","nana","zip","duke"])assert.ok(said.includes(id),`${at}: ${id} never spoke`);assert.ok(s.done,at);
     const d=g.actor("duke");assert.ok(d.y>.6&&d.y<1&&d.x>287&&d.x<293&&d.wet>0,`${at}: Duke at ${d.x.toFixed()},${d.y.toFixed(1)}`);
     go(12);const left=s.fete.guests.length;assert.ok(left>=5&&left<total,`${at}: ${left} stayed`);Object.assign(gold,{x:28,z:0,y:1.2,vx:0,vz:0});Object.assign(h,{x:28,z:0});go(20);for(const a of [...s.fete.guests,g.actor("moxie")])assert.ok(a.x>245&&a.z<-230&&a.y>5,`${at}: ${a.id} left the party`);

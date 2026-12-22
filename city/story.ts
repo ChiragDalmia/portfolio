@@ -72,8 +72,9 @@ export class Story {
   update(dt:number){
     if(this.party)this.party+=dt;
     if(this.done){
-      // Still leaning on the throttle from the finish? The car waits until you let go.
-      const c=this.game.riding;if(this.held&&c&&this.game.eager){c.x-=c.vx*dt;c.z-=c.vz*dt;c.vx=c.vz=c.stuck=0}else this.held=false;
+      // Up on the roof for the crowd. Still leaning on the throttle in anything else? It waits until you let go.
+      const c=this.game.riding;if(this.held&&c&&this.fete.state==="rush"&&c.ground&&c.y>4&&speed(c)<3){this.held=false;this.game.perform(c,angle(c,{x:225,z:-250}))}
+      else if(this.held&&c&&this.game.eager){c.x-=c.vx*dt;c.z-=c.vz*dt;c.vx=c.vz=c.stuck=0}else this.held=false;
       this.fete.step(dt);return;
     }
     const m=this.mission;if(!m)return;
@@ -397,7 +398,7 @@ export const missions:Mission[]=[
       const c=s.go("duke"),d=s.who("duke"),m=g.riding;s.fete.step(dt);
       if(m){const v=speed(m),cap=Math.max(0,s.mark-Math.max(30,s.mark**2/34)*s.time);if(v>cap){m.vx*=cap/v;m.vz*=cap/v}m.stuck=0}
       if(!s.flag){if(c.x<284){c.vx=46;c.vz=0}
-        if(c.x>=284||s.time>2){s.flag=1;c.driver="";c.goal=undefined;Object.assign(d,{x:c.x,z:c.z,y:c.y+3,vx:15,vz:0,vy:13});g.fell(d,7);g.emit("blast",{x:c.x,y:6,z:c.z},1,"duke");g.speak(d,"THIS WAS ITALIAN LEATHER!",2.6);s.fete.rush()}}
+        if(c.x>=284||s.time>2){s.flag=1;c.driver="";c.goal=undefined;Object.assign(d,{x:c.x,z:c.z,y:c.y+3,vx:15,vz:0,vy:13});g.fell(d,7);g.emit("blast",{x:c.x,y:6,z:c.z},1,"duke");d.lift=.9;g.speak(d,"THIS WAS ITALIAN LEATHER!",2.6);s.fete.rush()}}
       return s.time>5.4;
     }},
   ]},

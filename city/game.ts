@@ -12,7 +12,7 @@ export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;v
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
 export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"short";x:number;y:number;z:number;force:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower";
-export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;look?:number;role?:string;pal?:Actor;stay?:boolean;wet?:number;size?:number};
+export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;look?:number;role?:string;pal?:Actor;stay?:boolean;wet?:number;size?:number;lift?:number};
 export type Vehicle=Body&{id:string;color:string;driver:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;goal?:Point&{v?:number};way?:Point[];price:number;fuse:number;daze:number;harm:number;keep:boolean;honk:number;hold?:number;door:number;run?:Point&{t:number;out:boolean;rest:boolean}};
 export type Loose=Prop&{vx:number;vy:number;vz:number;spin:number;tilt:number;gone:number;at:Prop};
 export type Drop=Point&{y:number;vx:number;vy:number;vz:number;value:number;spin:number;born:number;until:number};
@@ -29,7 +29,7 @@ export class Game {
   zip:Actor;heavy:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
   cash=0;parcels=new Set<number>();pinch:number[][]=[];linger=0;sat=0;target="";cool="";offer="";lost="";lead?:Point&{d:number;v?:number};lean=0;view=0;pace=0;
-  traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;leapt=false;keen=0;acted=false;held=false;parted="";quit=-99;easy="";thrown=-99;stirred=false;steer=0;shunt=0;eager=false;rise=0;eject=false;mercy=0;asked=0;won=false;small:boolean;jam=0;jx=0;jz=0;haul?:Haul;aim=0;dry=0;egg=0;
+  traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;leapt=false;keen=0;acted=false;held=false;parted="";quit=-99;easy="";thrown=-99;stirred=false;stage?:{c:Vehicle;until:number;was?:boolean[]};steer=0;shunt=0;eager=false;rise=0;eject=false;mercy=0;asked=0;won=false;small:boolean;jam=0;jx=0;jz=0;haul?:Haul;aim=0;dry=0;egg=0;
   constructor(plan:Plan,small=false){
     this.plan=plan;this.small=small;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;
@@ -76,10 +76,21 @@ export class Game {
     const jump=input.jump&&!this.held;this.held=input.jump;
     this.buffered=jump?.14:Math.max(0,this.buffered-dt);this.keen=press?.16:Math.max(0,this.keen-dt);
     const h=this.hero;h.swing=Math.max(0,h.swing-dt);h.stun=Math.max(0,h.stun-dt);h.safe=Math.max(0,h.safe-dt);
-    if(h.state==="ride")this.drive(dt,input,press||jump&&this.eject);else this.foot(dt,input);
+    if(this.stage)this.bow(input);else if(h.state==="ride")this.drive(dt,input,press||jump&&this.eject);else this.foot(dt,input);
     this.carry(dt);
     this.zip.x=h.x;this.zip.y=h.y;this.zip.z=h.z;
-    this.flow.step();this.crowd.step(dt);this.motor(dt);this.clash();this.fly(dt);this.collect();
+    this.flow.step();this.crowd.step(dt);this.motor(dt);this.clash();this.fly(dt);this.collect();if(this.stage)this.pin(this.stage.c);
+  }
+  // Up on the roof for the crowd, with the car already turned for the way home.
+  perform(c:Vehicle,yaw:number){
+    Object.assign(c,{yaw,vx:0,vy:0,vz:0,spin:0,turbo:0,charge:0,drift:0,wheel:0,driver:"",left:this.time});Object.assign(this.hero,{state:"foot",ride:"",ground:true,air:0,stun:0,swing:0});this.stage={c,until:this.time+12};this.pin(c);this.emit("jump",this.hero);
+  }
+  pin(c:Vehicle){const s=specs[c.model],h=this.hero,y=c.y+(s.kind==="bike"?.95:s.tall-.2);Object.assign(h,{x:c.x-Math.sin(c.yaw)*.35,z:c.z-Math.cos(c.yaw)*.35,y,vx:0,vy:0,vz:0,yaw:c.yaw,peak:y,safe:1})}
+  // Any new press puts him back at the wheel. A key still down from the finish has to come up first, or wait a while.
+  bow(input:Command){
+    const s=this.stage!,{x,y}=input,now=[x>.5,x<-.5,y>.3,y<-.3,input.jump,input.act,input.sprint],was=s.was??now;s.was=now;
+    if(!now.some((n,i)=>n&&(!was[i]||this.time>s.until)))return;
+    this.stage=undefined;this.buffered=this.keen=0;if(!s.c.sunk)this.enter(s.c);
   }
   // On foot, in the water, tumbling or under a parachute.
   foot(dt:number,input:Command){

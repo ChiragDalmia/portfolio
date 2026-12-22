@@ -12,18 +12,20 @@ export class Party {
   game:Game;guests:Actor[]=[];spots=new Map<Actor,Point>();at?:Point;start=0;said=0;rain=0;shout=0;state:""|"waiting"|"rush"|"over"="";climb=0;home=false;
   constructor(game:Game){this.game=game}
   get size(){return this.game.small?14:28}
+  // True while Zip is up on the roof of his car.
+  get stand(){return !!this.game.stage}
   who(id:string){return this.game.actor(id)!}
   clear(x:number,z:number,r=.5){
     const g=this.game;if(x<246||x>279.4||z<-267.6||z>-232.4||g.world.floor(x,z,6)<5||g.world.hit(x,z,r,5.4,1.7,.5)||g.plan.parcels.some(p=>Math.hypot(p.x-x,p.z-z)<2.4))return false;
     for(const p of g.near(x,z))if(Math.hypot(p.x-x,p.z-z)<props[p.kind][0]+.6)return false;
     return !g.cars.some(c=>Math.abs(c.x-x)<9&&Math.abs(c.z-z)<9&&g.gap(c,{x,z})<r+.4);
   }
-  // Both sides of you, a loose crowd deep, with the sea left open in front.
+  // Two wings in front of the car, with the way home between them and the sea left open behind.
   ring(c:Point,n:number,taken:Point[]=[]){
     const g=this.game,all:[number,Point][]=[],out:Point[]=[];
     for(let x=-12;x<=12;x+=1.2)for(let z=-14;z<=14;z+=1.2){
       const p={x:c.x+x+(g.rng()-.5)*.7,z:c.z+z+(g.rng()-.5)*.7},d=gap(p,c),dx=p.x-c.x,side=Math.abs(p.z-c.z);
-      if(d<7||d>14||side<(dx>-2?5+Math.max(0,dx)*.3:4)||!this.clear(p.x,p.z))continue;all.push([Math.abs(d-9)*.4+Math.max(0,-dx-2)*.45+g.rng()*2.4,p]);
+      if(d<6.5||d>14||side<(dx>-2?5+Math.max(0,dx)*.3:3.2)||!this.clear(p.x,p.z))continue;all.push([Math.abs(d-9)*.4+Math.max(0,dx+3)*.6+g.rng()*2,p]);
     }
     all.sort((a,b)=>a[0]-b[0]);for(const [,p] of all){if(out.length>=n)break;if(![...taken,...out].some(o=>gap(o,p)<1.25))out.push(p)}
     return out;
@@ -31,7 +33,7 @@ export class Party {
   // The five who matter get the best places, a step in front of everybody else.
   front(c:Point){
     const out=new Map<Actor,Point>(),used:Point[]=[];
-    for(const [id,x,z] of [["moxie",3.6,-4.9],["skeet",3.4,5],["nana",1,-5.7],["ferro",.8,5.8]] as const){
+    for(const [id,x,z] of [["moxie",-5,-4.2],["skeet",-4.8,4.3],["nana",-2.8,-5.2],["ferro",-2.6,5.3]] as const){
       let best:Point={x:clamp(c.x+x,250,279),z:c.z+z},most=1e9;
       for(let i=-6;i<=6;i++)for(let k=-5;k<=5;k++){const p={x:c.x+x+i*.6,z:c.z+z+k*.6*Math.sign(z)},d=gap(p,c),q=Math.hypot(i,k);if(q<most&&d>5.2&&d<9.5&&(p.z-c.z)*z>0&&Math.abs(p.z-c.z)>4&&this.clear(p.x,p.z)&&!used.some(o=>gap(o,p)<1.5)){most=q;best=p}}
       used.push(best);out.set(this.who(id),best);
@@ -94,7 +96,7 @@ export class Party {
       this.climb=1;Object.assign(d,{x:ladder.x,z:ladder.z,vy:9,vx:0,vz:0,state:"still",goal:undefined});this.game.emit("splash",d,.5);return;
     }
     if(d.vy>0&&d.y<jetty.y+.3)return;
-    this.climb=2;Object.assign(d,{x:jetty.x+1.6,z:jetty.z,y:jetty.y+.2,vy:2.5,yaw:-Math.PI/2,home:{x:jetty.x,z:jetty.z}});if(gap(d,this.game.hero)<60)this.game.speak(d,"My lawyers can't swim!",2.6);
+    this.climb=2;Object.assign(d,{x:jetty.x+1.6,z:jetty.z,y:jetty.y+.2,vy:2.5,lift:0,yaw:-Math.PI/2,home:{x:jetty.x,z:jetty.z}});if(gap(d,this.game.hero)<60)this.game.speak(d,"My lawyers can't swim!",2.6);
   }
   // Come back tomorrow and they are still at it.
   settle(){
