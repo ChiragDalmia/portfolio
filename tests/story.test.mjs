@@ -17,8 +17,8 @@ function pilot(g,s,memo){
   if(kind!=="boat"&&kind!=="plane"){if(!memo.path||memo.t%30===0)memo.path=route(city,h,goal);to=memo.path.find(p=>Math.hypot(p.x-h.x,p.z-h.z)>(c?11:2.5))??goal}
   if(kind==="boat")to=sail(h,goal)[0];
   const yaw=Math.atan2(to.x-h.x,to.z-h.z),off=Math.atan2(Math.sin(yaw-h.yaw),Math.cos(yaw-h.yaw)),v=Math.hypot(h.vx,h.vz),d=Math.hypot(goal.x-h.x,goal.z-h.z);
-  if(!c){out.view=yaw;out.y=1;out.sprint=d>7;out.act=s.crew.some(a=>a.hp>0&&Math.hypot(a.x-h.x,a.z-h.z)<2)&&memo.t%22===0;if(memo.t%240>225)out.jump=true;return out}
-  out.x=-Math.max(-1,Math.min(1,off*2.6));out.y=Math.abs(off)>1&&v>13||kind==="car"&&v>42?-.4:1;
+  if(!c){out.view=yaw;out.y=1;out.sprint=d>7;out.act=s.crew.some(a=>a.hp>0&&Math.hypot(a.x-h.x,a.z-h.z)<2)&&memo.t%22===0;if(memo.t%240>225)out.jump=true;if(s.mission.id==="signs"&&d<4)out.act=memo.t%30===0;return out}
+  out.x=-Math.max(-1,Math.min(1,off*2.6));out.y=Math.abs(off)>1&&h.vx*Math.sin(h.yaw)+h.vz*Math.cos(h.yaw)>13||kind==="car"&&v>42?-.4:1;
   if(v<1.2)memo.still=(memo.still??0)+1;else if(v>5)memo.still=0;if(memo.still>70){out.y=-1;out.x*=-1;if(memo.still>140)memo.still=0}
   if(kind==="plane"){out.jump=h.y<136;if(h.y<70)out.x=0;if(d<34&&h.y>112)out.act=true}
   if(kind==="boat"&&d<(s.crew.length&&s.step===2?22:7))out.act=memo.t%30===0;
@@ -79,6 +79,19 @@ test("winning flat out stops you on the deck and sends Duke off the end",()=>{
     const {g,s,h,all,go,gold}=racing();g.enter(gold);s.flag=s.count=1;s.far=abreast(lap(city),h).total*.97;Object.assign(gold,{x:225,z,y:5.4,yaw:Math.PI/2,vx:88,vz:0});Object.assign(g.vehicle("duke"),{x:212,z:-250,y:5.4,yaw:Math.PI/2,vx:60,vz:0});
     go(5,()=>({y:1,sprint:true}));assert.equal(s.step,2,"not won");assert.ok(h.ride==="gold"&&h.x<281&&h.y>4.5,`${h.ride} at ${h.x.toFixed()},${h.y.toFixed()}`);assert.ok(all.some(e=>e.what==="duke"&&e.x>280));go(1);assert.ok(s.done);
   }
+});
+test("on foot and far away, the second and third jobs point at wheels, and a billboard takes a punch",()=>{
+  for(const i of [1,2]){const g=new Game(city),s=new Story(g,i),h=g.hero;s.resume();s.begin();if(i===1)Object.assign(h,{x:104,z:-240,y:1.2});const to=s.goal;assert.ok(to.model&&specs[to.model].kind!=="boat"&&(i===2||to.id!=="gold"),`${i}: ${to.model}`)}
+  const g=new Game(city),s=new Story(g,2),h=g.hero;s.resume();s.begin();const b=city.spots.board0;for(let i=0;i<120;i++){Object.assign(h,{x:b.x-3+i*.05,z:b.z+1,y:g.world.floor(b.x,b.z,2),state:"foot",vx:9,vz:0});s.update(dt)}assert.equal(s.boards.size,0);
+  h.swing=.3;s.update(dt);assert.ok(s.boards.has(0));
+});
+test("the men in black cars reach you, hit you and can be shaken off or wrecked",()=>{
+  const hunted=(i,step,ride)=>{const g=new Game(city),s=new Story(g,i),h=g.hero;s.resume();s.step=step;if(ride)g.enter(g.vehicle("gold"));s.begin();g.cash=500;let first=0,down=0,t=0;
+    if(!ride){for(const k of [3,2]){const b=city.spots["board"+k];Object.assign(h,{x:b.x,z:b.z,y:g.world.floor(b.x,b.z,2),state:"foot",swing:.3});s.update(dt)}const r=g.world.road(h.x,h.z);Object.assign(h,{x:r.x,z:r.z,y:1.2})}
+    for(;t<40;t+=dt){g.step(dt,idle);s.update(dt);for(const e of g.events)if(ride?e.kind==="crash"&&Math.hypot(e.x-h.x,e.z-h.z)<5:e.kind==="hit"&&h.state==="tumble"&&Math.hypot(e.x-h.x,e.z-h.z)<1){first||=t;down++}g.events.length=0}
+    return {first,down,left:g.cash}};
+  const foot=hunted(2,0,false);assert.ok(foot.first>0&&foot.first<14&&foot.down<14,JSON.stringify(foot));
+  const car=hunted(1,1,true);assert.ok(car.first>0&&car.first<30,JSON.stringify(car));
 });
 for(const [i,m] of missions.entries())test(`"${m.id}" can be finished by following the road`,()=>{
   const g=new Game(city),s=new Story(g,i),memo={};s.resume();let t=0,fails=0;

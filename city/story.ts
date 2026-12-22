@@ -9,7 +9,7 @@ import { angle,clamp,mix,wrap,type Point } from "./spatial.ts";
 type Result=boolean|"fail"|void;
 export type Step={goal?:(s:Story)=>Point|undefined;begin?:(s:Story,g:Game)=>void;tick:(s:Story,g:Game,dt:number)=>Result;fail?:(s:Story,g:Game)=>void};
 export type Mission={id:string;steps:Step[];hour:number;pay:number};
-const near=(a:Point,b:Point,r:number)=>(a.x-b.x)**2+(a.z-b.z)**2<r*r;
+const near=(a:Point,b:Point,r:number)=>(a.x-b.x)**2+(a.z-b.z)**2<r*r,d0=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 const lead:Record<string,[string,string]>={moxie:["Moxie","surfer"],skeet:["Skeet","goon"],duke:["Duke","suit"],nana:["Nana Bolt","retiree"],ferro:["Cap Ferro","tourist"]};
 export const chaseLine:[number,number][]=[[105.5,-321],[115.5,-299],[119,-268],[119,-236],[112,-208],[111,-165],[107,-140],[107,-60],[111,-32],[106,0],[94,34],[42,44],[28,66],[28,215],[28,328],[12,350],[-74,350],[-90,332],[-90,235],[-90,136],[-76,120],[10,120],[28,102],[28,-120],[28,-288],[42,-314],[94,-330]];
 
@@ -37,7 +37,7 @@ export function ahead(line:number[][],s:number,ring=false):Point{
   return {x:line[0][0],z:line[0][1]};
 }
 export class Story {
-  game:Game;index=0;step=0;time=0;flag=0;count=0;mark=0;far=0;draft=0;flap=0;jabs=0;tries=0;lost=0;fans:Actor[]=[];walk=0;done=false;started=false;lines:[number,string,string][]=[];crew:Actor[]=[];chasers:Vehicle[]=[];boards=new Set<number>();open=false;party=0;lit=false;
+  game:Game;index=0;step=0;time=0;flag=0;count=0;mark=0;far=0;draft=0;flap=0;jabs=0;tries=0;lost=0;mercy=0;bump=0;runs=new Map<string,Point&{t:number;out:boolean;rest:boolean}>();fans:Actor[]=[];walk=0;done=false;started=false;lines:[number,string,string][]=[];crew:Actor[]=[];chasers:Vehicle[]=[];boards=new Set<number>();open=false;party=0;lit=false;
   constructor(game:Game,index=0){
     this.game=game;this.index=clamp(index,0,missions.length);const {spots}=game.plan;
     const cast=(id:string,x:number,z:number,yaw:number,y?:number)=>{const [name,kind]=lead[id],a=game.person(id,name,kind,x,z,yaw,0,y);a.fixed=true;a.state="still";a.floor=undefined;game.actors.push(a);return a};
@@ -58,7 +58,7 @@ export class Story {
     if(this.party)this.party+=dt;
     const m=this.mission;if(!m||this.done)return;
     if(!this.started)this.begin();
-    const h=this.game.hero,want=this.index||this.step>1?this.goal as Partial<Vehicle>|undefined:this.go("first");this.game.offer=h.state!=="ride"&&want?.model&&!want.driver?want.id!:"";this.game.lead=undefined;if([0,1,2,5].includes(this.index)&&(this.step||this.index%5))this.mount(dt);
+    const h=this.game.hero,want=this.index||this.step>1?this.goal as Partial<Vehicle>|undefined:this.go("first");this.game.offer=want?.model&&!want.driver&&want.id!==h.ride?want.id!:"";this.game.lead=undefined;if([0,1,2,5].includes(this.index)&&(this.step||this.index%5))this.mount(dt);
     this.time+=dt;
     for(let i=this.lines.length;i--;){const [t,id,text]=this.lines[i];if(this.time<t)continue;const a=this.game.actor(id);if(a)this.game.speak(a,text,2.4);this.lines.splice(i,1)}
     const s=m.steps[this.step],r=s.tick(this,this.game,dt);
@@ -73,11 +73,25 @@ export class Story {
   // Goons on foot and on wheels belong to one job and leave with it.
   goon(x:number,z:number,y?:number){const g=this.game,a=g.person("goon"+this.crew.length+"."+this.index,"Goon","goon",x,z,0,2,y);a.floor=undefined;a.hp=2;g.actors.push(a);this.crew.push(a);return a}
   tail(x:number,z:number,yaw:number,model="sedan"){const g=this.game,c=g.car("tail"+this.chasers.length+"."+this.index,model,x,z,yaw,"#24304a");c.driver="goon";this.chasers.push(c);return c}
+  // By road until they see you, then straight at you. On foot you had better jump. Every solid knock shakes cash loose,
+  // and whoever you wreck stays wrecked.
   hunt(pace:number){
-    const h=this.game.hero;
-    this.chasers.forEach((c,i)=>{const d=Math.hypot(c.x-h.x,c.z-h.z),side=(i%2?1:-1)*2.4;
-      c.goal={x:h.x+Math.cos(h.yaw)*side+h.vx*.25,z:h.z-Math.sin(h.yaw)*side+h.vz*.25,v:h.state==="ride"?clamp(Math.hypot(h.vx,h.vz)+(d>45?13:d<9?-1:5),14,specs[c.model].top*pace):d>16?16:0};
-      if(d>190){const t=this.game.world.road(h.x-h.vx*2.4,h.z-h.vz*2.4);if(t&&Math.hypot(t.x-h.x,t.z-h.z)>40)Object.assign(c,{x:t.x,z:t.z,y:this.game.world.floor(t.x,t.z,t.y+1),yaw:t.yaw,vx:0,vz:0})}});
+    const g=this.game,h=g.hero,on=h.state==="ride",v=Math.hypot(h.vx,h.vz);if(h.state==="tumble")this.mercy=g.time+2.6;
+    this.chasers=this.chasers.filter((c,i)=>{
+      if(c.id===h.ride)return false;
+      if(c.harm>2.2||c.sunk){c.driver="";c.goal=c.way=undefined;c.left=g.time;c.vy+=6;g.spill(c,60,0,0);g.emit("crash",c,1,c.model);if(this.chasers.length===1)this.say("duke","You're fired! All of you!",this.time+.6);return false}
+      const d=g.pursue(c,i,on?clamp(v+(d0(c,h)>45?16:d0(c,h)<9?0:7),14,specs[c.model].top*pace):d0(c,h)>30?22:13);
+      // One run at a time: straight through where you stand, out the other side, round and again.
+      if(!on&&d<34){const l=d||1,rest=g.time<this.mercy,last=this.runs.get(c.id);let run=last;
+        if(!run||g.time>run.t||near(c,run,4)||rest!==run.rest){const out=!!last&&!last.out&&!rest||d<9,a=out?c.yaw:Math.atan2(h.x-c.x,h.z-c.z),far=out?20:l+13,p=g.world.road(c.x+Math.sin(a)*far,c.z+Math.cos(a)*far),q={x:c.x+Math.sin(a)*far,z:c.z+Math.cos(a)*far},to=out&&p&&near(p,q,16)?p:q;run={x:to.x+(rest?Math.cos(a)*9:0),z:to.z-(rest?Math.sin(a)*9:0),t:g.time+(out?1.8:2.4),out,rest}}
+        if(!run.out&&!rest&&d>5){run.x=h.x+h.vx*d*.03+(h.x-c.x)/l*13;run.z=h.z+h.vz*d*.03+(h.z-c.z)/l*13}
+        this.runs.set(c.id,run);c.goal={x:run.x,z:run.z,v:rest?8:run.out?12:15}}
+      if(on&&d<7&&g.time>this.bump&&g.events.some(e=>e.kind==="crash"&&e.force>.12&&near(e,h,6))){this.bump=g.time+1.2;const cash=Math.min(g.cash,25);if(cash){g.cash-=cash;g.spill(h,cash,0,0)}}
+      // Lose them completely and they turn up again further along, never in plain sight.
+      if(d>130&&g.tick%30===i){const a=(on?h.yaw:g.view)+Math.PI+(i-1)*.5,t=g.world.road(h.x+Math.sin(a)*70,h.z+Math.cos(a)*70);
+        if(t&&!near(t,h,38)&&near(t,h,115)&&g.flow.unseen(t.x,t.z,t.yaw)&&!g.cars.some(o=>o!==c&&near(o,t,9))){const yaw=t.yaw+(Math.cos(t.yaw-angle(t,h))<0?Math.PI:0);Object.assign(c,{x:t.x,z:t.z,y:g.world.floor(t.x,t.z,t.y+1),yaw,vx:Math.sin(yaw)*v*.8,vz:Math.cos(yaw)*v*.8,vy:0,spin:0,way:undefined})}}
+      return true;
+    });
   }
   // Two cars on the line below the tower, noses south.
   grid(seated=false){
@@ -101,6 +115,8 @@ export class Story {
     const g=this.game,h=g.hero;this.walk=h.state==="foot"&&h.ground&&h.y<60?this.walk+dt:Math.min(0,this.walk+dt);if(this.walk<1.8)return;this.walk=-9;
     if(!g.cars.some(c=>!c.driver&&!c.sunk&&!c.price&&specs[c.model].kind!=="boat"&&specs[c.model].kind!=="plane"&&g.gap(c,h)<14))g.ready(h,h.yaw,undefined,6,g.view+Math.PI);
   }
+  // Too far to walk is a reason to find wheels first.
+  lift(to:Point){const h=this.game.hero;return h.state==="ride"||near(h,to,40)?to:this.wheels()??to}
   // Something with wheels, close by, that nobody will miss.
   wheels(){
     const h=this.game.hero;let best:Vehicle|undefined,d=1e9;
@@ -157,7 +173,7 @@ export const missions:Mission[]=[
   ]},
   // Theft: take the gold car off the top of Sugar Hill.
   {id:"gold",hour:18.3,pay:500,steps:[
-    {goal:s=>s.go("gold"),begin:s=>{s.say("skeet","He's up on Sugar Hill!",.6)},tick:(s,g)=>{
+    {goal:s=>s.lift(s.go("gold")),begin:s=>{s.say("skeet","He's up on Sugar Hill!",.6)},tick:(s,g)=>{
       if(!s.flag&&near(g.hero,s.who("duke"),46)){s.flag=1;s.say("duke","That pier? Parking. By sunrise.")}
       return g.hero.ride==="gold";
     }},
@@ -169,10 +185,10 @@ export const missions:Mission[]=[
   ]},
   // Demolition: his face is on five billboards downtown.
   {id:"signs",hour:19.2,pay:750,steps:[
-    {goal:s=>{let best:Point|undefined,d=1e9;for(let i=0;i<5;i++){if(s.boards.has(i))continue;const p=s.game.plan.spots["board"+i],q=(p.x-s.game.hero.x)**2+(p.z-s.game.hero.z)**2;if(q<d){d=q;best=p}}return best},
-      begin:s=>{s.boards.clear();s.say("nana","Now wreck his ugly billboards!",.1)},tick:(s,g)=>{
+    {goal:s=>{let best:Point|undefined,d=1e9;for(let i=0;i<5;i++){if(s.boards.has(i))continue;const p=s.game.plan.spots["board"+i],q=(p.x-s.game.hero.x)**2+(p.z-s.game.hero.z)**2;if(q<d){d=q;best=p}}return best&&s.lift(best)},
+      begin:(s,g)=>{s.boards.clear();if(g.hero.state!=="ride")g.ready(g.hero,g.hero.yaw);s.say("nana","Now wreck his ugly billboards!",.1)},tick:(s,g)=>{
         const c=g.riding??g.hero,v=Math.hypot(c.vx,c.vz);
-        for(let i=0;i<5;i++){const p=g.plan.spots["board"+i];if(s.boards.has(i)||!near(c,p,4.6)||v<4.5&&!(g.hero.swing>.2))continue;
+        for(let i=0;i<5;i++){const p=g.plan.spots["board"+i];if(s.boards.has(i)||!near(c,p,g.riding?5.8:4.6)||(g.riding?v<4.5:g.hero.swing<.15))continue;
           s.boards.add(i);g.emit("blast",{x:p.x,y:p.y+3,z:p.z},.7,"board"+i);g.cash+=100;
           if(s.boards.size===2){const q=g.world.road(c.x-Math.sin(g.hero.yaw)*55,c.z-Math.cos(g.hero.yaw)*55);if(q)for(const k of [-1,1])s.tail(q.x+k*3,q.z,q.yaw,k>0?"coupe":"sedan")}}
         if(s.chasers.length)s.hunt(.86);return s.boards.size===5;

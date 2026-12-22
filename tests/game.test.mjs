@@ -4,6 +4,7 @@ import { plan } from "../city/plan.ts";
 import { Game,idle } from "../city/game.ts";
 import { tempers } from "../city/cast.ts";
 import { along,coast } from "../city/land.ts";
+import { specs,speed } from "../city/ride.ts";
 import { random } from "../city/spatial.ts";
 
 const dt=1/60,city=plan([]),run=(g,seconds,input={})=>{for(let i=0;i<seconds*60;i++)g.step(dt,typeof input==="function"?input(g,i/60):{...idle,...input})};
@@ -34,7 +35,7 @@ test("bailing out at speed tumbles, from the air it opens a parachute, and both 
   assert.equal(g.hero.state,"chute");run(g,20);assert.ok(["swim","foot"].includes(g.hero.state));
 });
 test("walking into the sea swims and swimming back walks",()=>{
-  const g=new Game(city);Object.assign(g.hero,{x:118,z:-200});run(g,4,{y:1,view:Math.PI/2});assert.equal(g.hero.state,"swim");
+  const g=new Game(city);g.cars=[];Object.assign(g.hero,{x:118,z:-200});run(g,4,{y:1,view:Math.PI/2});assert.equal(g.hero.state,"swim");
   run(g,7,{y:1,sprint:true,view:-Math.PI/2});assert.equal(g.hero.state,"foot");
 });
 test("a punch gets a reaction and a second one gets the wallet",()=>{
@@ -72,6 +73,37 @@ for(const small of [false,true])test(`every street and beach is busy${small?" on
 test("a bus across the road is pushed out of the way, not to the horizon",()=>{
   const g=new Game(city);g.cars=g.cars.filter(c=>c.driver!=="npc");const c=g.vehicle("gold"),b=g.car("wall","bus",28,-160,Math.PI/2,"#ffffff");Object.assign(c,{x:28,z:-175,y:1.2,yaw:0});g.enter(c);let t=0;
   while(c.z<-100&&t<9){g.step(dt,{...idle,y:1});g.events.length=0;t+=dt}assert.ok(t<5.5,`${t.toFixed(1)} s, bus at ${b.z.toFixed()}`);
+});
+test("Zip can run straight up Sugar Hill from any side",()=>{
+  const g=new Game(city),h=g.hero,to={x:-255,z:-88};g.cars=[];
+  for(const a of [0,.35,.7,1.05,1.4,2.4,2.75,3.1,5.6,5.95]){
+    const x=to.x+Math.sin(a)*130,z=to.z+Math.cos(a)*130;Object.assign(h,{x,z,y:g.world.floor(x,z,g.world.land(x,z)+1),vx:0,vy:0,vz:0,state:"foot"});let t=0,slow=0,most=0;
+    for(;t<30&&h.y<50;t+=dt){g.step(dt,{...idle,...toward(g,to),sprint:true});g.events.length=0;slow=g.pace<1.5?slow+dt:0;most=Math.max(most,slow)}
+    assert.ok(h.y>=50&&most<2.2,`from ${x.toFixed()},${z.toFixed()}: ${h.y.toFixed()} m up after ${t.toFixed(1)} s, ${most.toFixed(1)} s stuck at ${h.x.toFixed()},${h.z.toFixed()}`);
+  }
+});
+test("stopping beside a parked car never takes it and pushing at it always does",()=>{
+  const g=new Game(city),h=g.hero;let tried=0;
+  for(const c of g.cars.filter(c=>!c.driver&&!c.price&&specs[c.model].kind==="car"))for(const side of [-1,1]){
+    const r=specs[c.model].r+.9,px=Math.cos(c.yaw)*side,pz=-Math.sin(c.yaw)*side,x=c.x+px*r-Math.sin(c.yaw)*3,z=c.z+pz*r-Math.cos(c.yaw)*3,y=g.world.floor(x,z,c.y+.6),was={...c};if(g.world.hit(x,z,.5,y,1.7))continue;
+    const from=(x,z)=>{g.cool=g.target="";g.linger=0;Object.assign(h,{x,z,y,vx:0,vy:0,vz:0,state:"foot",ride:""});Object.assign(c,was)};tried++;
+    from(x,z);for(let i=0;i<150;i++)g.step(dt,{...idle,view:c.yaw,y:i<33?1:0});assert.equal(h.ride,"",`stopping beside ${c.id} took it`);
+    from(c.x+px*(r+1),c.z+pz*(r+1));for(let i=0;i<75&&!h.ride;i++)g.step(dt,{...idle,view:Math.atan2(-px,-pz),y:1});if(h.ride)g.leave(true);else assert.fail(`pushing at ${c.id} did nothing`);Object.assign(c,was);g.events.length=0;
+  }
+  assert.ok(tried>12,`${tried} tried`);
+});
+test("a moving car can be taken from the kerb and from in front",()=>{
+  for(const front of [false,true]){
+    const g=new Game(city),h=g.hero;let n=0,took=0;run(g,3);
+    for(let k=0;k<200&&n<12;k++){
+      const cars=g.cars.filter(c=>c.driver==="npc"&&specs[c.model].kind==="car"&&speed(c)>6),c=cars[k%cars.length],fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),far=front?26:11,off=front?0:-6,x=c.x+fx*far+fz*off,z=c.z+fz*far-fx*off,y=g.world.floor(x,z,c.y+1);
+      if(g.world.hit(x,z,.6,y,1.7)||Math.abs(y-c.y)>.6||!g.world.road(x,z)){g.step(dt,idle);continue}
+      g.cool=g.target="";Object.assign(h,{x,y,z,vx:0,vy:0,vz:0,state:"foot",ride:"",safe:0});n++;
+      for(let t=0;t<6&&!h.ride;t+=dt)g.step(dt,{...idle,view:Math.atan2(c.x+c.vx*.25-h.x,c.z+c.vz*.25-h.z),y:front&&speed(c)>3&&t<4?0:1,sprint:!front});
+      if(h.ride){took++;g.leave(true)}g.events.length=0;
+    }
+    assert.ok(n>8&&took>=n*(front?.6:.75),`${took} of ${n} ${front?"from in front":"from the kerb"}`);
+  }
 });
 test("standing in the road stops the traffic but never steals a car",()=>{
   const g=new Game(city),h=g.hero;for(const x of [28,34,40])for(const z of [-60,140]){if(h.ride)g.leave();Object.assign(h,{x,z,y:g.world.floor(x,z,3),vx:0,vy:0,vz:0,state:"foot"});run(g,14);assert.equal(h.ride,"",`took a car at ${x},${z}`)}

@@ -99,7 +99,7 @@ export class Crowd {
       }
       // Sailing over somebody's head is worth a word, and so is landing on it.
       if(!h.ground&&!busy&&dy>1.1&&d<(c?4:1.1)&&dy<(c?14:5)){
-        if(!c&&foot&&h.vy<-1&&dy<2.1&&d<.8){h.vy=11;h.air=0;a.vy=0;this.fell(a,1.4);a.spin=0;g.emit("punch",{x:a.x,y:a.y+1.6,z:a.z},.7);this.react(a,"jump")}
+        if(!c&&foot&&h.vy<-1&&dy<2.1&&d<.8){h.vy=11;h.air=0;a.vy=0;if(a.state==="fight")a.hp-=2;this.fell(a,1.4);a.spin=0;g.emit("punch",{x:a.x,y:a.y+1.6,z:a.z},.7);this.react(a,"jump")}
         else if(a.state==="stroll"||a.state==="greet"||a.state==="chat"){this.pose(a,"cheer",1.6);this.react(a,"jump")}
       }
       if(a.state!=="down"){
