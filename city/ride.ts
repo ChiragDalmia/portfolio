@@ -17,11 +17,11 @@ export const specs:Record<string,Spec>={
   plane:{kind:"plane",top:62,boost:1.32,accel:22,brake:16,grip:3.4,slide:3.4,turn:1.5,mass:1,hop:0,r:1.1,spots:[-2.4,0,2.4],tall:2.6},
 };
 export type Drive={go:number;steer:number;boost:boolean;hop:boolean;rise?:number};
-export type Body={model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;charge:number;turbo:number;paid:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;side:number;stuck:number;px:number;pz:number;rescued:boolean;sunk:number};
+export type Body={model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;charge:number;turbo:number;paid:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;side:number;stuck:number;px:number;pz:number;rescued:boolean;sunk:number;slip?:{x:number;z:number}};
 export const body=(model:string,x:number,y:number,z:number,yaw:number):Body=>({model,x,y,z,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,drift:0,charge:0,turbo:0,paid:0,wheel:0,air:0,crash:0,held:false,hopped:false,nx:0,nz:0,touch:0,side:0,stuck:0,px:x,pz:z,rescued:false,sunk:0});
 export const speed=(b:Body)=>Math.hypot(b.vx,b.vz);
 export const wheels=(s:Spec)=>s.kind==="car"||s.kind==="bike";
-const gravity=22,afloat=-.35,paddle=21;
+const gravity=22,afloat=-.35,paddle=21,edge=14;
 
 // Which way the ground falls when it is too steep to climb.
 export function bank(world:World,x:number,z:number,y:number,steep=1.15){
@@ -46,20 +46,22 @@ export function ride(b:Body,world:World,input:Drive,dt:number){
     const c=world.hit(b.x,b.z,s.r,b.y,s.tall,.3);if(c){b.x+=c.nx*c.depth;b.z+=c.nz*c.depth;const into=Math.min(0,b.vx*c.nx+b.vz*c.nz);b.vx-=c.nx*into;b.vz-=c.nz*into}
     b.y=Math.max(world.floor(b.x,b.z,b.y,.3),b.y-(b.sunk<.4?.3:2.2)*dt);b.pitch+=(.55-b.pitch)*Math.min(1,dt*1.6);b.ground=false;return;
   }
-  let deep=wedged(b,world,s),{x,y,z,yaw}=b;
+  let deep=wedged(b,world,s),{x,y,z,yaw}=b;if(b.ground)b.slip=undefined;
   steer(b,s,input,dt);
   const n=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vy,b.vz)*dt/Math.min(.4,s.r*.7)));
   for(let i=0;i<n;i++){
     const ux=b.vx,uz=b.vz;move(b,s,world,input,dt/n);
     // Two walls can squeeze a body. The last clear pose always wins.
     let now=wedged(b,world,s);
-    // Jumping up into the underside of a deck only bumps the roof.
-    if(now>.12&&b.y>y){const up=b.y;b.y=y;const flat=wedged(b,world,s);if(flat<now){now=flat;b.vy=Math.min(b.vy,-1)}else b.y=up}
+    // The side of a ramp can turn solid all at once. Stop there, never hop across.
+    if(deep<.12&&Math.hypot(b.x-x,b.z-z)>Math.hypot(ux,uz)*dt/n+.4){Object.assign(b,{x,y,z,yaw,vx:ux*-.2,vz:uz*-.2,spin:b.spin*-.2});break}
+    // Jumping up into the underside of a deck only bumps the roof. Driving uphill into one is a crash.
+    if(now>.12&&b.y>y&&world.floor(b.x,b.z,y,.75)<y+.02){const up=b.y;b.y=y;const flat=wedged(b,world,s);if(flat<now){now=flat;b.vy=Math.min(b.vy,-1)}else b.y=up}
     if(now>.12&&now>deep-1e-6){
       const drop=b.y<y;b.y=Math.max(b.y,y);b.yaw=yaw;b.x=x+ux*dt/n;b.z=z+uz*dt/n;now=wedged(b,world,s);
       // Backing out of a tight gap is always allowed. So is sliding off whatever it landed across.
-      if(now<=deep+1e-6){b.vx=ux;b.vz=uz}else{b.x=x;b.z=z;b.vx*=-.2;b.vz*=-.2;b.spin*=-.2;now=deep}
-      if(drop){const c=world.hit(b.x,b.z,s.r,y-.35,s.tall,.75);const mx=(c?.nx??b.nx)*7*dt,mz=(c?.nz??b.nz)*7*dt;if(!shove(b,world,mx,mz))shove(b,world,-mx,-mz);b.vy=Math.max(b.vy,-1);now=wedged(b,world,s)}
+      if(now<=deep+1e-6){b.vx=ux;b.vz=uz}else{b.x=x;b.y=y;b.z=z;b.vx*=-.2;b.vz*=-.2;b.spin*=-.2;now=deep}
+      if(drop){const c=world.hit(b.x,b.z,s.r,y-.35,s.tall,.75);let mx=(c?.nx??b.nx)*7*dt,mz=(c?.nz??b.nz)*7*dt;if(b.slip&&b.slip.x*mx+b.slip.z*mz<0){mx*=-1;mz*=-1}if(!shove(b,world,mx,mz)&&shove(b,world,-mx,-mz)){mx*=-1;mz*=-1}b.slip={x:mx,z:mz};b.vy=Math.max(b.vy,-1);now=wedged(b,world,s)}
       deep=now;break;
     }
     deep=now;({x,y,z,yaw}=b);
@@ -79,14 +81,14 @@ function loosen(b:Body,s:Spec,world:World){
   const {x,y,z,yaw}=b;
   for(let r=1.5;r<11;r+=1.5)for(let i=0;i<12;i++){
     const a=yaw+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/6;b.x=x+Math.sin(a)*r;b.y=y;b.z=z+Math.cos(a)*r;const f=world.floor(b.x,b.z,y,.75),d=shore(b.x,b.z);
-    if(s.kind==="boat"?d>-3:d<1&&f<0||Math.abs(f-y)>1.6||bank(world,b.x,b.z,f,.7))continue;
+    if(b.x<west+edge||b.x>easternmost-edge||b.z<north+edge||b.z>southern-edge||(s.kind==="boat"?d>-3:d<1&&f<0)||Math.abs(f-y)>1.6||bank(world,b.x,b.z,f,.7))continue;
     b.yaw=a;b.y=s.kind==="boat"?0:f;if(!wedged(b,world,s)&&!world.hit(b.x+Math.sin(a)*3.4,b.z+Math.cos(a)*3.4,s.r,b.y,s.tall,.75)){Object.assign(b,{vx:Math.sin(a)*4,vz:Math.cos(a)*4,vy:0,spin:0,px:b.x,pz:b.z,stuck:0,touch:0,rescued:true});return}
   }
   Object.assign(b,{x,y,z,yaw});
 }
 // Pushing and going nowhere: first a kick towards open space, then the nearest road.
 function free(b:Body,s:Spec,world:World,input:Drive,deep:number,dt:number){
-  if(Math.hypot(b.x-b.px,b.z-b.pz)>1.6){b.px=b.x;b.pz=b.z;b.stuck=0;return}
+  if(Math.hypot(b.x-b.px,b.z-b.pz)>1.6||s.kind==="plane"&&b.vy>2){b.px=b.x;b.pz=b.z;b.stuck=0;return}
   const was=b.stuck;if(input.go||deep>.5)b.stuck+=dt;
   if(was<1.1&&b.stuck>=1.1&&b.ground){
     let best=-1,at=b.yaw;
@@ -123,7 +125,7 @@ function steer(b:Body,s:Spec,input:Drive,dt:number){
     // Nose against a wall: turn along it, always the same way round.
     if(b.touch>0&&input.go&&!flying&&Math.abs(f)<9){
       const g=Math.sign(input.go),into=-(fx*b.nx+fz*b.nz)*g;
-      if(into>.08){const k=(fx*b.nz-fz*b.nx)*g;b.side||=Math.abs(k)<.35&&Math.abs(input.steer)>.2?Math.sign(input.steer)*g:k>0?-1:1;turn=b.side*2.5}
+      if(into>.08){const k=(fx*b.nz-fz*b.nx)*g;b.side||=Math.abs(k)<.35&&Math.abs(input.steer)>.2?Math.sign(input.steer)*g:k>0?-1:1;turn=b.side*Math.min(2.5,6/(s.spots[s.spots.length-1]+.5))}
     }else b.side=0;
     b.spin+=(turn-b.spin)*Math.min(1,dt*(boat?4:flying?3:11));
     if(tap&&s.hop&&b.ground){b.vy=Math.max(b.vy,0)+s.hop;b.ground=false;b.hopped=true}
@@ -149,15 +151,15 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
     const e=.5,nx=shore(b.x-e,b.z)-shore(b.x+e,b.z),nz=shore(b.x,b.z-e)-shore(b.x,b.z+e),n=Math.hypot(nx,nz)||1;
     bounce(b,nx/n,nz/n,Math.min(d+1.5,.4),0,s,.15);
   }
-  const edge=14;
   if(b.x<west+edge)bounce(b,1,0,Math.min(1,west+edge-b.x),0,s);if(b.x>easternmost-edge)bounce(b,-1,0,Math.min(1,b.x-easternmost+edge),0,s);
   if(b.z<north+edge)bounce(b,0,1,Math.min(1,north+edge-b.z),0,s);if(b.z>southern-edge)bounce(b,0,-1,Math.min(1,b.z-southern+edge),0,s);
   const cliff=boat?undefined:bank(world,b.x,b.z,b.y);
   if(cliff){const into=-(b.vx*cliff.nx+b.vz*cliff.nz);if(into>0)bounce(b,cliff.nx,cliff.nz,into*dt,0,s,.1);b.vx+=cliff.nx*16*dt;b.vz+=cliff.nz*16*dt}
   const v=Math.hypot(b.vx,b.vz),solid=world.floor(b.x,b.z,b.y,.75),floor=Math.max(boat||plane?0:afloat,solid);
-  if(plane&&(!was||v>24)){
-    // Forward flies level by itself, jump climbs, back comes down and flares.
-    const lift=clamp((v-18)/12),clear=b.y-floor;let want=input.hop?30:input.go<0?-Math.min(15,1.4+clear*.8):was?7:0;
+  const up=plane&&input.go>0&&(input.hop||b.touch>0||!!input.rise&&was&&b.stuck>.3);
+  if(plane&&(!was||v>24||up)){
+    // Forward flies level by itself, jump climbs, back comes down and flares. Boxed in, it goes straight up.
+    const lift=up?1:clamp((v-18)/12),clear=b.y-floor;let want=input.hop?30:input.go<0?-Math.min(15,1.4+clear*.8):was?7:0;
     if(input.go>=0){let need=floor+9;for(const t of [.5,1.1,1.8])need=Math.max(need,world.floor(b.x+b.vx*t,b.z+b.vz*t,b.y+8,30)+7);const rise=input.rise??0;want=Math.max(want,clamp((need-b.y)*1.6,0,26),rise?clamp((rise-b.y)*1.4,0,38):0)}
     if(b.y>260)want=Math.min(want,-2);
     b.vy+=(want-b.vy)*Math.min(1,dt*2.6*lift)-gravity*(1-lift)*dt;

@@ -69,6 +69,17 @@ test("losing the race says so, and two seconds later you sit in the gold car on 
     const z=duke.z;go(4);assert.ok(Math.abs(duke.z-z)<2&&!s.flag,`${how}: Duke did not wait`);assert.ok(g.actor("duke").say.startsWith("Again?"),how);go(3,()=>({y:1}));assert.ok(duke.z-z>20,how);
   }
 });
+test("losing on the last stretch starts you on the last stretch",()=>{
+  const {g,s,h,all,go,gold,duke}=racing(),line=lap(city),total=abreast(line,h).total;g.enter(gold);go(3,()=>({y:1}));
+  s.far=total*.9;const p=ahead(line,total-30);Object.assign(duke,{x:p.x,z:p.z,y:5.4,vx:20,vz:0});for(let i=0;i<500&&!all.some(e=>e.what==="retry");i++)go(dt);
+  const at=abreast(line,h);assert.equal(h.ride,"gold");assert.ok(at.d<5&&Math.abs(at.s-total*.76)<4,`put down at ${(at.s/total*100).toFixed()}%`);
+  go(3);assert.ok(Math.hypot(duke.x-h.x,duke.z-h.z)<34&&Math.hypot(duke.vx,duke.vz)<1,"Duke did not wait");go(2,()=>({y:1}));assert.ok(s.flag&&Math.hypot(h.vx,h.vz)>12);
+});
+test("hands off the wheel, a car keeps to the road it was shown",()=>{
+  const g=new Game(city),s=new Story(g,2),h=g.hero;s.resume();const c=g.vehicle("first"),r=g.world.road(-400,100);c.price=0;g.put(c,r.x,r.z,0,1.2);g.enter(c);let off=0,t=0;
+  for(;t<20&&!s.boards.has(0);t+=dt){g.step(dt,{...idle,y:1});s.update(dt);g.events.length=0;const r=g.world.road(h.x,h.z);off=Math.max(off,Math.hypot(r.x-h.x,r.z-h.z))}
+  assert.ok(t<14&&off<10,`${t.toFixed(1)} s, ${off.toFixed(1)} m off the road`);
+});
 test("on wheels the chase stays in front of you, rams, and never pops up in plain sight",()=>{
   for(const i of [1,2]){let frame=0,rams=0;for(let seed=1;seed<=5;seed++){
     const g=new Game(city),s=new Story(g,i),memo={},h=g.hero,was=new Map();s.resume();for(let k=0;k<seed*20;k++){g.step(dt,idle);g.events.length=0}
@@ -100,10 +111,10 @@ test("the whole town runs to the pier end, leaves the sea in view, and some of i
   }
   const g=new Game(city),s=new Story(g,6);for(let i=0;i<300;i++){g.step(dt,idle);s.update(dt)}assert.ok(s.done&&s.fete.guests.length>=8);for(const a of [...s.fete.guests,g.actor("moxie"),g.actor("skeet")])assert.ok(a.x>245&&a.z<-230&&a.y>5,a.id);
 });
-test("on foot and far away, the second and third jobs point at wheels, and a billboard takes a punch",()=>{
+test("on foot and far away, the second and third jobs point at wheels, and a billboard takes a punch or a shoulder",()=>{
   for(const i of [1,2]){const g=new Game(city),s=new Story(g,i),h=g.hero;s.resume();s.begin();if(i===1)Object.assign(h,{x:104,z:-240,y:1.2});const to=s.goal;assert.ok(to.model&&specs[to.model].kind!=="boat"&&(i===2||to.id!=="gold"),`${i}: ${to.model}`)}
-  const g=new Game(city),s=new Story(g,2),h=g.hero;s.resume();s.begin();const b=city.spots.board0;for(let i=0;i<120;i++){Object.assign(h,{x:b.x-3+i*.05,z:b.z+1,y:g.world.floor(b.x,b.z,2),state:"foot",vx:9,vz:0});s.update(dt)}assert.equal(s.boards.size,0);
-  h.swing=.3;s.update(dt);assert.ok(s.boards.has(0));
+  const g=new Game(city),s=new Story(g,2),h=g.hero;s.resume();s.begin();const b=city.spots.board0;for(let i=0;i<120;i++){Object.assign(h,{x:b.x-3+i*.05,z:b.z+3,y:g.world.floor(b.x,b.z,2),state:"foot",vx:9,vz:0});s.update(dt)}assert.equal(s.boards.size,0);
+  h.swing=.3;s.update(dt);assert.ok(s.boards.has(0));const p=city.spots.board1;Object.assign(h,{x:p.x+2,z:p.z,swing:0,vx:0,vz:0});s.update(dt);assert.ok(!s.boards.has(1));h.vx=-8;s.update(dt);assert.ok(s.boards.has(1));
 });
 test("Skeet calls out as soon as he has been brought back within reach",()=>{
   const g=new Game(city),s=new Story(g,0),h=g.hero;s.begin();s.step=1;s.begin();const c=g.vehicle("first");g.enter(c);const k=g.vehicle("skeet"),far=ahead(chaseLine,900,true),me=ahead(chaseLine,120,true);Object.assign(c,{x:me.x,z:me.z});Object.assign(k,{x:far.x,z:far.z});g.step(dt,idle);
