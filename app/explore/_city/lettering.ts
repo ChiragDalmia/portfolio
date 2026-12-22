@@ -41,7 +41,7 @@ export function signage(signs:Sign[],light:Light){
 type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;t:T.CanvasTexture;born:number;until:number;w:number;who?:object;text:string;at:T.Vector3;big:number;drift:number;hold:boolean};
 const right=new T.Vector3(),toward=new T.Vector3();
 export class Talk {
-  pool:Balloon[]=[];name=face();group=new T.Group();size=1;
+  pool:Balloon[]=[];name=face();group=new T.Group();size=1;bold=false;
   constructor(scene:T.Scene,light:Light,count=9){
     for(let i=0;i<count;i++){
       const c=sheet(768,112),t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
@@ -56,7 +56,7 @@ export class Talk {
     const b=(o.who&&this.pool.find(p=>p.who===o.who&&p.until>now))||this.pool.reduce((a,p)=>p.until<a.until?p:a),g=b.c.getContext("2d")!;
     let px=74;g.letterSpacing="3px";g.font=font(px,this.name);const full=g.measureText(text).width;if(full>720){px*=720/full;g.font=font(px,this.name)}
     g.clearRect(0,0,768,112);g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
-    g.strokeStyle="#16203a";g.lineWidth=17;g.strokeText(text,384,60);g.fillStyle=tint;g.fillText(text,384,60);
+    g.strokeStyle=this.bold?"#000":"#16203a";g.lineWidth=this.bold?30:17;g.strokeText(text,384,60);g.fillStyle=this.bold?"#fff":tint;g.fillText(text,384,60);
     b.w=(Math.min(720,full)+40)/112;b.t.needsUpdate=true;Object.assign(b,{born:now,until:now+seconds,who:o.who,text,big:o.big??1,drift:o.drift??0,hold:!!o.hold});b.at.set(at.x,at.y,at.z);
   }
   update(now:number,eye:T.PerspectiveCamera){

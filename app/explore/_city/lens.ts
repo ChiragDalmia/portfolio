@@ -18,9 +18,9 @@ export class Lens {
       this.yaw=wrap(this.yaw+wrap(aim-this.yaw)*(1-Math.exp(-dt*mix(2.2,5.2,clamp(v/26)))));
       this.pitch+=((kind==="plane"?.13:.115)-this.pitch)*(1-Math.exp(-dt*1.6));
     }else if(!c&&free&&v>1.5&&h.state!=="tumble"&&!calm)this.yaw=wrap(this.yaw+Math.sin(wrap(h.yaw-this.yaw))*Math.min(1,v/7)*dt*1.15);
-    const pace=clamp(v/(s?.top??11)),high=clamp((h.y-h.peak)*0+(h.state==="chute"?1:0));
+    const pace=clamp(v/(s?.top??11)),high=h.state==="chute"?1:0,narrow=clamp((1.25-aspect)/.75);
     const want=kind==="foot"?h.state==="chute"?8.5:mix(4.5,5.5,pace):kind==="bike"?mix(4.9,6,pace):kind==="car"?mix(6.3,7.6,pace)+((s!.spots[2]??1)-1.35)*2.3:kind==="boat"?mix(7.4,9,pace)+(s!.mass>3?4:0):mix(12,14.5,pace);
-    const wide=aspect<.8?1.24:1;this.far+=(want*wide-this.far)*(1-Math.exp(-dt*3));
+    this.far+=(want*(1+narrow*.24)-this.far)*(1-Math.exp(-dt*3));
     const rise=kind==="foot"?h.state==="swim"?1.7:h.state==="tumble"?1:1.52:kind==="plane"?2.4:s!.tall>2.2?s!.tall*.85:kind==="bike"?1.35:1.42;
     // The point the camera watches eases after the hero, tight sideways and soft in height.
     const lead=calm?0:kind==="foot"?.07:.045,tx=h.x+h.vx*lead,tz=h.z+h.vz*lead,ty=h.y+rise+high*.4;
@@ -28,7 +28,7 @@ export class Lens {
     if(this.still||Math.hypot(tx-this.ax,tz-this.az)>40){this.ax=tx;this.ay=ty;this.az=tz;this.still=false;this.gap=1}
     this.ax+=(tx-this.ax)*quick;this.ay+=(ty-this.ay)*soft;this.az+=(tz-this.az)*quick;
     const dx=h.x-this.ax,dz=h.z-this.az,off=Math.hypot(dx,dz),most=kind==="foot"?1:1.5;if(off>most){this.ax+=dx*(1-most/off);this.az+=dz*(1-most/off)}
-    const p=this.pitch+(kind==="foot"&&h.state!=="chute"?0:0),flat=Math.cos(p)*this.far,up=Math.sin(p)*this.far+(kind==="foot"?.35:.75);
+    const flat=Math.cos(this.pitch)*this.far,up=Math.sin(this.pitch)*this.far+(kind==="foot"?.35:.75);
     // A foot of shoulder keeps the horizon and the road in view.
     const side=kind==="foot"&&h.state!=="swim"?.42:0,sx=-Math.cos(this.yaw)*side,sz=Math.sin(this.yaw)*side;
     let open=1;const w=game.world,n=Math.ceil(this.far/.45);
@@ -42,7 +42,7 @@ export class Lens {
     const floor=Math.max(.35,w.floor(this.x,this.z,this.y+.6,.6))+.38;if(this.y<floor)this.y=floor;
     const boost=c&&v>s!.top*1.03?1:0;this.kick+=(boost-this.kick)*(1-Math.exp(-dt*4));
     const base=kind==="foot"?57:kind==="plane"?60:58,fast=calm?0:kind==="foot"?clamp((v-5)/6)*5:pace*pace*15+this.kick*7;
-    this.fov+=((base+fast)*(aspect<.8?1.17:1)-this.fov)*(1-Math.exp(-dt*5));
+    this.fov+=((base+fast)*(1+narrow*.32)-this.fov)*(1-Math.exp(-dt*5));
     this.roll+=((calm?0:c&&kind!=="boat"?clamp(c.spin*pace*.03,-.05,.05):0)-this.roll)*(1-Math.exp(-dt*5));
     this.shake=calm?0:Math.max(0,this.shake-dt*2.6);
   }

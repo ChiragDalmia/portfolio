@@ -37,7 +37,7 @@ class Between {
 export class Play {
   props:SessionProps;canvas:HTMLCanvasElement;off=new AbortController();store=new Store();save:Save=fresh();game!:Game;story!:Story;games!:Games;scene!:Scene;controls!:Controls;sound?:Sound;
   clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;ready=false;gone=false;lost=false;leaving=false;
-  door=0;armed=false;saved=0;loud=false;roamed=0;tips=new Set<string>();rode=0;spoken="";gaps:number[]=[];chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
+  door=0;armed=false;saved=0;loud=false;roamed=0;tips=new Set<string>();rode=0;behind=0;spoken="";gaps:number[]=[];chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
   constructor(canvas:HTMLCanvasElement,props:SessionProps){this.canvas=canvas;this.props=props}
   get settings():Settings{return this.save.settings}
   get calm(){return !this.settings.motion}
@@ -62,12 +62,18 @@ export class Play {
     this.ready=true;this.props.ready();this.canvas.focus({preventScroll:true});this.raf=requestAnimationFrame(this.frame);
   }
   build(Make:typeof Scene){
-    const g=this.settings.graphics,cap=this.small&&g!==3;this.quality=new Quality(g===1||cap?30:60,g===1?30:60);this.quality.level=[this.small?2:0,4,this.small?3:2,0][g];
+    const g=this.settings.graphics;this.quality=new Quality(g===1?30:60);this.quality.level=this.rank(g);
     this.scene=new Make(this.canvas,this.gl,this.game,this.fleet!,this.chunks!,{small:this.small,fine:!this.small,calm:this.calm,stamps:{sound:this.settings.sound,music:this.settings.music,captions:this.settings.captions,motion:this.settings.motion,graphics:g,text:this.settings.text},works:this.game.plan.works,level:this.quality.level});
     this.tune();this.size();
   }
+  rank(g:number){return [this.small?3:0,4,this.small?3:2,0][g]}
+  // A machine that cannot hold sixty at the last step holds a steady thirty one step richer.
+  settle(gap:number,cost:number){
+    const q=this.quality,was=q.level;if(q.observe(gap,cost))this.size();
+    if(q.fps===60&&was===5&&q.level===5&&(this.behind+=gap>21?1:-.2)>90){q.limit(30);q.level=4;q.rest();this.size()}else this.behind=Math.max(0,this.behind);
+  }
   size=()=>{const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight),r=Math.min(devicePixelRatio||1,this.small?2:3,Math.sqrt(pixels[this.quality.level]*(this.small?.62:1)/(w*h)));this.scene.rank(this.quality.level);this.scene.size(w,h,r)};
-  tune(){const s=this.settings,c=this.scene;c.calm=this.calm;c.talk.size=[.84,1,1.32][s.text];Object.assign(c.chart.stamps,{sound:s.sound,music:s.music,captions:s.captions,motion:s.motion,graphics:s.graphics,text:s.text});this.sound?.set({sound:s.sound,music:s.music})}
+  tune(){const s=this.settings,c=this.scene;c.calm=this.calm;c.talk.size=[.84,1,1.32][s.text];c.talk.bold=s.contrast;Object.assign(c.chart.stamps,{sound:s.sound,music:s.music,captions:s.captions,motion:s.motion,graphics:s.graphics,text:s.text});this.sound?.set({sound:s.sound,music:s.music})}
   // Sound waits for the first touch, as browsers insist.
   wake=()=>{
     if(this.sound){this.sound.start();return}if(this.loud||!this.settings.sound&&!this.settings.music)return;this.loud=true;
@@ -86,7 +92,7 @@ export class Play {
   stamp(k:Exclude<Stamp,"exit">,s:Settings){
     const next=(n:number,of:number)=>(n+1)%of;
     if(k==="sound")s.sound=([1,2,3,0] as const)[s.sound];else if(k==="music")s.music=([1,2,3,0] as const)[s.music];else if(k==="captions")s.captions=next(s.captions,2) as 0|1;else if(k==="motion")s.motion=next(s.motion,2) as 0|1;
-    else if(k==="text")s.text=next(s.text,3) as 0|1|2;else{s.graphics=next(s.graphics,4) as 0|1|2|3;const q=this.quality,cap=this.small&&s.graphics!==3;q.limit(s.graphics===1||cap?30:60,s.graphics===1?30:60);q.level=[this.small?2:0,4,this.small?3:2,0][s.graphics];this.size()}
+    else if(k==="text")s.text=next(s.text,3) as 0|1|2;else{s.graphics=next(s.graphics,4) as 0|1|2|3;this.quality.limit(s.graphics===1?30:60);this.quality.level=this.rank(s.graphics);this.size()}
     if((k==="sound"||k==="music")&&!this.sound)this.wake();this.tune();this.keep(true);
   }
   step=()=>{
@@ -119,7 +125,7 @@ export class Play {
     this.sound?.update(this.game,this.story,this.games,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},t);
     c.draw(this.game,this.story);this.between.restore();
     const b=c.beat;if(b.strong+b.weak>0){if(!this.calm)this.controls.rumble(b.strong,b.weak,b.ms);c.beat={shake:0,strong:0,weak:0,ms:0}}
-    if(this.settings.graphics===0&&this.quality.observe(gap,performance.now()-begin))this.size();
+    if(this.settings.graphics===0)this.settle(gap,performance.now()-begin);
     if((this.saved-=t)<=0){this.saved=6;this.keep()}
     this.gaps.push(gap);if(this.gaps.length>600)this.gaps.shift();
   };

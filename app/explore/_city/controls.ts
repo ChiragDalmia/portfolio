@@ -42,7 +42,7 @@ export class Controls {
     if(e.pointerType==="touch"){
       e.preventDefault();this.using="touch";const now=performance.now(),b=this.el.getBoundingClientRect();
       if(this.host.reading()){this.host.aim(...this.at(e));this.host.press();return}
-      const side=e.clientX-b.left<b.width*.46?"move":"look";if([...this.fingers.values()].some(f=>f.side===side&&f.side==="move"))return;
+      const side=e.clientX-b.left<b.width*.46!==this.host.settings().leftHand?"move":"look";if([...this.fingers.values()].some(f=>f.side===side&&f.side==="move"))return;
       this.fingers.set(e.pointerId,{side,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,at:now,far:0,id:e.pointerId});return;
     }
     this.using="keys";
@@ -54,7 +54,11 @@ export class Controls {
     if(!this.host.live())return;const s=this.host.settings(),flip=s.invert?-1:1;
     if(e.pointerType==="touch"){
       const f=this.fingers.get(e.pointerId);if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y;f.far=Math.max(f.far,Math.hypot(e.clientX-f.x0,e.clientY-f.y0));
-      if(f.side==="look"){f.x=e.clientX;f.y=e.clientY;if(f.far>9)this.host.look(-dx*.0062*s.look,dy*.0042*s.look*flip);return}
+      if(f.side==="look"){
+        // A flick is a jump, so a fast stroke up or down leaves the camera alone.
+        if(performance.now()-f.at<170&&Math.abs(e.clientY-f.y0)>Math.abs(e.clientX-f.x0)*1.4)return;
+        f.x=e.clientX;f.y=e.clientY;if(f.far>9)this.host.look(-dx*.0062*s.look,dy*.0042*s.look*flip);return;
+      }
       // The stick floats under the thumb and follows it past the rim.
       const r=52,x=e.clientX-f.x0,y=e.clientY-f.y0,d=Math.hypot(x,y);this.stick={x:clamp(x/r,-1,1),y:clamp(-y/r,-1,1),run:d>r*1.35};if(d>r*1.8){f.x0+=x*(1-r*1.8/d);f.y0+=y*(1-r*1.8/d)}return;
     }
