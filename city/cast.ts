@@ -29,7 +29,7 @@ export const leads:Record<string,Partial<Record<Mood,string[]>>>={
   ferro:{near:["She flies. Mostly.","Forty years. Two landings.","Fair winds, little courier."],punch:["Mutiny!","I've been hit by whales!"],bump:["Steady as she goes!","Man overboard! Nearly!"],rob:["Pirates! In my marina!","My fuel money!"]},
   duke:{near:["Touch the suit. Lose the hand.","I own your shoelaces, courier.","This pier? Forty parking spaces."],punch:["This is Italian wool!","Somebody sue him!"],bump:["Peasant!","Unhand my sleeve!"],rob:["My pocket change!","That's a yacht payment!"]},
 };
-export const asides:Record<string,string[]>={broke:["Can't afford her. Yet.","I need way more cash!","One day, gorgeous. One day."],bought:["Mine! Every last dollar!"]};
+export const asides:Record<string,string[]>={broke:["Can't afford her. Yet.","I need way more cash!","One day, gorgeous. One day."],bought:["Mine! Every last dollar!"],chase:["Pull over, mailbag!","Boss wants a word!","Nice driving. Now stop!","Brake! Please! I'm new here!","You're making me look bad!","Return to sender, buddy!"]};
 // What a bystander shouts, and what a friend says back.
 export const help=["Help! Somebody!","Call the patrol!","Somebody stop him!","That's the courier! Get him!"];
 export const replies=["No way!","Tell me more.","Ha! Right?","Classic Tuesday.","You didn't hear that.","Shut UP.","And then what?","I said that yesterday.","Speak for yourself.","Again? Really?"];

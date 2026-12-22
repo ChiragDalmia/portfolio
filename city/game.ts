@@ -23,7 +23,7 @@ const loot:Partial<Record<Prop["kind"],number>>={meter:20,box:15,stall:40,crate:
 const heft=(p:Prop)=>p.kind==="ball"?.2:props[p.kind][2];
 export const walk=5.4,run=11;
 export class Game {
-  zip:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
+  zip:Actor;heavy:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
   cash=0;parcels=new Set<number>();linger=0;target="";cool="";offer="";lead?:Point;view=0;pace=0;
   traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;leapt=false;keen=0;acted=false;held=false;steer=0;shunt=0;eager=false;rise=0;eject=false;mercy=0;asked=0;jam=0;jx=0;jz=0;
@@ -31,7 +31,7 @@ export class Game {
     this.plan=plan;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;
     this.hero={x:s.x,y:s.y,z:s.z,vx:0,vy:0,vz:0,yaw:s.yaw,state:"foot",ground:true,ride:"",swing:0,roll:0,stun:0,safe:0,air:0,peak:0,combo:0};
-    this.zip=this.person("zip","Zip","courier",s.x,s.z,s.yaw);
+    this.zip=this.person("zip","Zip","courier",s.x,s.z,s.yaw);this.heavy=this.person("heavy","Goon","goon",s.x,s.z);
     for(const p of plan.props){const k=this.key(p.x,p.z),l=this.grid.get(k);if(l)l.push(p);else this.grid.set(k,[p])}
     plan.people.forEach((p,i)=>this.actors.push(this.person("p"+i,p.name,p.kind,p.x,p.z,p.yaw,p.walk,p.y)));
     plan.parked.forEach((p,i)=>{const c=this.car(p.id??"v"+i,p.model,p.x,p.z,p.yaw,p.color,p.y);c.price=p.price??0;c.keep=!!p.id});
@@ -53,7 +53,7 @@ export class Game {
     const v:Vehicle={...b,id,color,driver:"",dir:1,s:0,home:{x,y:at,z,yaw},left:0,price:0,fuse:0,daze:0,harm:0,keep:false,honk:0,door:0};
     this.cars.push(v);return v;
   }
-  actor(id:string){return id==="zip"?this.zip:this.actors.find(a=>a.id===id)}
+  actor(id:string){return id==="zip"?this.zip:id==="heavy"?this.heavy:this.actors.find(a=>a.id===id)}
   vehicle(id:string){return this.cars.find(c=>c.id===id)}
   get riding(){return this.hero.ride?this.vehicle(this.hero.ride):undefined}
   emit(kind:Event["kind"],p:{x:number;y:number;z:number},force=1,what?:string,who?:string){if(this.events.length<96)this.events.push({kind,x:p.x,y:p.y,z:p.z,force,what,who})}
@@ -356,7 +356,7 @@ export class Game {
     const h=this.hero,d=Math.hypot(c.x-h.x,c.z-h.z),side=(i%2?1:-1)*2.6;let to:Point={x:h.x+Math.cos(h.yaw)*side+h.vx*.25,z:h.z-Math.sin(h.yaw)*side+h.vz*.25};
     if(d>45){if(!c.way||(this.tick+i*17)%45===0)c.way=route(this.plan,c,h);to=c.way.find(p=>Math.hypot(p.x-c.x,p.z-c.z)>11)??to}else c.way=undefined;
     c.goal={...to,v};
-    if(ram&&h.state!=="ride"&&d<34){
+    if(ram&&d<34){
       const l=d||1,rest=this.time<this.mercy,last=c.run;let run=last;
       if(!run||this.time>run.t||Math.hypot(c.x-run.x,c.z-run.z)<4||rest!==run.rest){const out=!!last&&!last.out&&!rest||d<9,a=out?c.yaw:angle(c,h),r=out?20:l+13,q={x:c.x+Math.sin(a)*r,z:c.z+Math.cos(a)*r},p=out?this.world.road(q.x,q.z):undefined,at=p&&Math.hypot(p.x-q.x,p.z-q.z)<16?p:q;run={x:at.x+(rest?Math.cos(a)*9:0),z:at.z-(rest?Math.sin(a)*9:0),t:this.time+(out?1.8:2.4),out,rest}}
       if(!run.out&&!rest&&d>5){run.x=h.x+h.vx*d*.03+(h.x-c.x)/l*13;run.z=h.z+h.vz*d*.03+(h.z-c.z)/l*13}
