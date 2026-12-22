@@ -81,7 +81,7 @@ export class Players {
       const d=Math.hypot(a.x-at.x,a.z-at.z);if(d>far&&!a.fixed||d>170||!shown(a.x,a.y,a.z,d,3))continue;
       const name=outfits[a.id]?a.id:a.kind,b=this.body(a.id,name,this.kit(a.id,a.kind));
       b.fresh+=dt;if(d<34||(game.tick+i)%3===0||!b.key){this.act(a,b,game,b.fresh,time,calm);b.fresh=0}
-      const tall=build[a.id]??(a.kind==="kid"?.74:.95+(hash(a.id)%9)*.012);
+      const tall=a.size??build[a.id]??(a.kind==="kid"?.74:.95+(hash(a.id)%9)*.012);
       place(m,a.x,a.y-(a.y<-.9?.05:0),a.z,a.yaw,b.tilt,0,.9,b.lift,tall);
       this.crews.get(name)?.add(b.p,m,d<48,d<14||b.veil?this.veil(b,a.x,a.y,a.z,dt):0);
     }
