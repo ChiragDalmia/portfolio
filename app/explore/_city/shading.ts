@@ -324,7 +324,7 @@ void main(){
           vec2 q=spot.xz*mat2(.94,-.34,.34,.94);
           float ripple=sin(q.x*7.4+g.r*21.+f.r*5.);
           base*=.94+.2*(g.b-.5)+(h.r-.5)*.24*close+(f.g-.5)*.12*near;
-          n=normalize(n+vec3(.94,0.,.34)*ripple*.15*near*(1.-damp)+vec3(f.r-.5,0.,f.b-.5)*.42*near);
+          n=normalize(n+vec3(.94,0.,.34)*ripple*.09*near*(1.-damp)+vec3(f.r-.5,0.,f.b-.5)*.2*near);
           // Footprints, in pairs, wandering between the towels.
           vec2 c=floor(spot.xz/1.15),o=fract(spot.xz/1.15)-.5;float r=rnd(c),turn=r*6.28+g.a*3.;
           o=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*(o+vec2(fract(r*7.)-.5,fract(r*13.)-.5)*.3);o.x-=.09*(o.y>0.?1.:-1.);o.y=abs(o.y)-.17;
@@ -372,6 +372,9 @@ void main(){
         vec3 r=reflect(v,n);
         r.y=abs(r.y)*.9+.06;
         float fres=.26+.74*pow(1.-max(0.,-dot(v,n)),4.);
+        #ifdef RESORT
+          fres*=.5;
+        #endif
         vec3 pane=mix(base*.32*(ambient+key*lit*.5),skyColor(normalize(r)),fres*(.7+.3*sun));
         float glint=pow(max(dot(normalize(reflect(v,n)+(texture2D(grain,(spot.xy+spot.z)*.09).rgb-.5)*.09),sunDir),0.),420.)*cover;
         pane+=key*glint*3.6;

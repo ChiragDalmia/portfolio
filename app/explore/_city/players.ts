@@ -17,7 +17,7 @@ const kits:Record<string,string[]>={
 };
 const cloth=["#ff7fa5","#2fa6a0","#ffb52e","#f0483e","#3a6fd0","#f4efe2","#9a6be0","#8ccf5a"],denim=["#3a6fd0","#f4efe2","#ff8a3c","#2b3b63","#f0483e","#2fa6a0"];
 const hash=(s:string)=>{let h=7;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h};
-export const open=new Set(["moto","bmx","bike","scooter","jetski","launch","convertible","buggy","cart","plane","comet","gold","racer"]);
+export const open=new Set(["moto","bmx","bike","scooter","jetski","launch","convertible","buggy","cart","plane","racer"]);
 const two=new Set(["moto","bmx","bike","scooter","jetski"]);
 export const flame=["#ffb52e","#ff7a3c","#ffe08a"];
 type Body={p:Puppet;phase:number;fresh:number;clip:number;travel:number;flat:number};
@@ -71,7 +71,7 @@ export class Players {
       stand(m,c.x,c.y+bob+(live?u.heave:0)-(wet?.12:0),c.z,c.yaw,c.pitch-(live?u.dive*1.4:0),c.roll+(live?u.lean*1.5:0)+sway,0);
       this.crews.get(c.model)?.add(b.p,m);
       if(own){const size=b.p.data.size;this.plated=c.model;this.plate.copy(m);v.set(0,0,0);this.head.set(size[0],size[1],size[2])}
-      if(c.driver&&(own||d<90)&&(own||open.has(c.model)))this.rider(c,m,own,game,dt,time,calm,d);
+      if(c.driver&&(own||d<90)&&open.has(c.model))this.rider(c,m,own,game,dt,time,calm,d);
     }
     for(let i=0;i<game.actors.length;i++){
       const a=game.actors[i];if(seats.has(a.id))continue;

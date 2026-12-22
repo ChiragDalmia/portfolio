@@ -10,9 +10,12 @@ export const surface=(b:Block,x:number,z:number)=>{
   return b.top+b.rise*Math.max(-.5,Math.min(.5,along/b.d));
 };
 export class World {
-  grid=new Map<number,Block[]>();heights:Float32Array;tracks:Track[];
+  grid=new Map<number,Block[]>();slopes=new Map<number,[Track,number][]>();heights:Float32Array;tracks:Track[];
   constructor(plan:Pick<Plan,"heights"|"blocks">&{tracks?:Track[]}){
     this.heights=plan.heights;this.tracks=plan.tracks??[];
+    for(const t of this.tracks)if(t.way.kind==="hill")for(let i=0;i<t.n-1;i++)for(const a of [-9,0,9])for(const b of [-9,0,9]){
+      const k=key(t.x[i]+a,t.z[i]+b),list=this.slopes.get(k)??[];if(!list.some(o=>o[0]===t&&o[1]===i))list.push([t,i]);this.slopes.set(k,list);
+    }
     for(const b of plan.blocks){
       const s=Math.abs(Math.sin(b.yaw)),c=Math.abs(Math.cos(b.yaw)),w=(b.w*c+b.d*s)/2+3,d=(b.w*s+b.d*c)/2+3;
       for(let x=Math.floor((b.x-w)/cell);x<=Math.floor((b.x+w)/cell);x++)for(let z=Math.floor((b.z-d)/cell);z<=Math.floor((b.z+d)/cell);z++){
@@ -20,11 +23,20 @@ export class World {
       }
     }
   }
+  // A road up a hill is flatter across than the land it is cut into.
+  paved(x:number,z:number,top:number){
+    for(const [t,i] of this.slopes.get(key(x,z))??[]){
+      const s=Math.sin(t.yaw[i]),c=Math.cos(t.yaw[i]),dx=x-t.x[i],dz=z-t.z[i],go=dx*s+dz*c,step=t.s[i+1]-t.s[i];
+      if(go<-.3||go>step+.3||Math.abs(dx*c-dz*s)>t.way.width/2+.6)continue;
+      top=Math.max(top,t.y[i]+(t.y[i+1]-t.y[i])*Math.max(0,Math.min(1,go/step))+.05);
+    }
+    return top;
+  }
   near(x:number,z:number){return this.grid.get(key(x,z))??none}
   land(x:number,z:number){return sample(this.heights,x,z)}
   // The highest thing to stand on that a step can reach.
   floor(x:number,z:number,y:number,step=.6){
-    let top=this.land(x,z);
+    let top=this.land(x,z);if(this.slopes.has(key(x,z)))top=this.paved(x,z,top);
     for(const b of this.near(x,z)){
       if(b.kind==="rail")continue;
       const dx=x-b.x,dz=z-b.z,s=Math.sin(b.yaw),c=Math.cos(b.yaw);

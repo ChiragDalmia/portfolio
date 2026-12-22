@@ -116,10 +116,17 @@ void main(){
   }
   float shoal=smoothstep(-34.,-1.,s);
   vec3 light=key*max(0.,sunDir.y)*.8+skyTop*.9;
-  vec3 deep=mix(vec3(.004,.05,.105),vec3(.02,.27,.3),shoal*.85)*light;
+  #ifdef COAST
+    vec3 deep=mix(vec3(.005,.085,.16),mix(vec3(.012,.3,.36),vec3(.12,.62,.55),smoothstep(-14.,-.5,s)),smoothstep(-95.,-3.,s))*light;
+  #else
+    vec3 deep=mix(vec3(.004,.05,.105),vec3(.02,.27,.3),shoal*.85)*light;
+  #endif
   // Crests carry a little light through the wave.
   deep+=vec3(.01,.16,.14)*light*smoothstep(.02,.3,a.x+b.y)*(1.-shoal*.3);
   float shade=shadowAt(vec3(world.x,.05,world.z),vec3(0.,1.,0.));
+  #ifdef COAST
+    fres*=.74;
+  #endif
   vec3 c=mix(deep*(.55+.45*shade),image,fres*.93);
   vec3 h=normalize(sunDir-v);
   float glint=pow(max(dot(n,h),0.),mix(620.,140.,smoothstep(30.,500.,d)))*step(.02,sunDir.y);

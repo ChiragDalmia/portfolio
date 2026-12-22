@@ -54,7 +54,7 @@ export class Talk {
   }
   say(text:string,tint:string,at:{x:number;y:number;z:number},now:number,seconds:number,o:{who?:object;big?:number;drift?:number;hold?:boolean}={}){
     const b=(o.who&&this.pool.find(p=>p.who===o.who&&p.until>now))||this.pool.reduce((a,p)=>p.until<a.until?p:a),g=b.c.getContext("2d")!;
-    let px=78;g.font=font(px,this.name);const full=g.measureText(text).width;if(full>720){px*=720/full;g.font=font(px,this.name)}
+    let px=74;g.letterSpacing="3px";g.font=font(px,this.name);const full=g.measureText(text).width;if(full>720){px*=720/full;g.font=font(px,this.name)}
     g.clearRect(0,0,768,112);g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
     g.strokeStyle="#16203a";g.lineWidth=17;g.strokeText(text,384,60);g.fillStyle=tint;g.fillText(text,384,60);
     b.w=(Math.min(720,full)+40)/112;b.t.needsUpdate=true;Object.assign(b,{born:now,until:now+seconds,who:o.who,text,big:o.big??1,drift:o.drift??0,hold:!!o.hold});b.at.set(at.x,at.y,at.z);
@@ -81,18 +81,21 @@ export class Talk {
   dispose(){for(const b of this.pool){b.mesh.geometry.dispose();b.mesh.material.dispose();b.t.dispose()}this.group.removeFromParent()}
 }
 // An amber dot display. One on the backpack, one on whatever you are driving.
+const dots:Record<string,string>=Object.fromEntries("0ehjlphe14c4444e2eh1248v3v2421he426aiv225vgu11he668guhhe7v1248888ehhehhe9ehhf12cAehhvhhhBuhhuhhuCehghgheDsihhhisEvgguggvFvggugggGehgnhhfHhhhvhhhIe44444eJ72222icKhikokihLggggggvMhrllhhhNhhpljhhOehhhhhePuhhugggQehhhlidRuhhukihSfgge11uTv444444UhhhhhheVhhhhha4WhhhlllaXhha4ahhYhhha444Zv1248gv$4fke5u4/01248g0:0cc0cc0.00000cc!4444004-000v000+044v440%op248j3?eh12404'c480000,0000c48 0000000".match(/.{8}/g)!.map(s=>[s[0],s.slice(1)]));
 export class Plate {
-  c=sheet(256,72);t:T.CanvasTexture;mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;text="";name=face();
+  c=sheet(32,9);t:T.CanvasTexture;mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;text="";
   constructor(scene:T.Scene,light:Light,tint="#ffb52e"){
-    this.t=new T.CanvasTexture(this.c);this.t.colorSpace=T.NoColorSpace;this.t.generateMipmaps=false;this.t.minFilter=T.LinearFilter;
-    this.mesh=new T.Mesh(new T.PlaneGeometry(1,.28),new T.ShaderMaterial({uniforms:{map:{value:this.t},direct:light.direct,tint:{value:new T.Color(tint)}},
+    this.t=new T.CanvasTexture(this.c);this.t.colorSpace=T.NoColorSpace;this.t.generateMipmaps=false;this.t.minFilter=this.t.magFilter=T.NearestFilter;
+    this.mesh=new T.Mesh(new T.PlaneGeometry(1,.28),new T.ShaderMaterial({uniforms:{map:{value:this.t},direct:light.direct,tint:{value:color(tint)},cells:{value:new T.Vector2(32,9)}},
       vertexShader:"varying vec2 uv0;void main(){uv0=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader:"uniform sampler2D map;uniform vec3 tint;uniform float direct;varying vec2 uv0;void main(){vec2 g=uv0*vec2(64.,18.),f=fract(g)-.5;float on=texture2D(map,(floor(g)+.5)/vec2(64.,18.)).r,dot=smoothstep(.5,.3,length(f));vec3 c=vec3(.012,.014,.03)+tint*dot*(.035+on*2.3);gl_FragColor=vec4(direct>.5?pow(min(c,1.),vec3(.4545)):c,1.);}"}));
+      fragmentShader:"uniform sampler2D map;uniform vec3 tint;uniform vec2 cells;uniform float direct;varying vec2 uv0;void main(){vec2 g=uv0*cells,f=fract(g)-.5;float px=1./max(.001,fwidth(g.x)),on=texture2D(map,(floor(g)+.5)/cells).r,dot=mix(1.,smoothstep(.56,.36,length(f)),smoothstep(2.5,6.,px));vec3 c=vec3(.012,.014,.03)+tint*dot*(.02+on*1.35);gl_FragColor=vec4(direct>.5?pow(min(c,1.),vec3(.4545)):c,1.);}"}));
     this.mesh.visible=false;scene.add(this.mesh);
   }
   set(text:string){
-    if(text===this.text)return;this.text=text;const g=this.c.getContext("2d")!;g.fillStyle="#000";g.fillRect(0,0,256,72);g.fillStyle="#fff";g.textAlign="center";g.textBaseline="middle";
-    let px=74;g.font=font(px,this.name).replace("italic ","");const w=g.measureText(text).width;if(w>240){px*=240/w;g.font=font(px,this.name).replace("italic ","")}g.fillText(text,128,40);this.t.needsUpdate=true;
+    if(text===this.text)return;this.text=text;text=text.toUpperCase();const w=Math.max(32,text.length*6+3),h=Math.max(9,Math.round(w*.28));if(w!==this.c.width){this.c.width=w;this.c.height=h;this.t.dispose()}
+    const g=this.c.getContext("2d")!,x0=Math.round((w-text.length*6+1)/2),y0=Math.round((h-7)/2);g.fillStyle="#000";g.fillRect(0,0,w,h);g.fillStyle="#fff";
+    [...text].forEach((s,i)=>[...dots[s]??dots["?"]].forEach((r,y)=>{const n=parseInt(r,32);for(let x=0;x<5;x++)if(n>>4-x&1)g.fillRect(x0+i*6+x,y0+y,1,1)}));
+    (this.mesh.material.uniforms.cells.value as T.Vector2).set(w,h);this.t.needsUpdate=true;
   }
   dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose();this.t.dispose()}
 }

@@ -68,13 +68,15 @@ export function plan(works:Work[]=[]):Plan{
   block("deck",171,pier.z,pier.w,157,Math.PI/2,pier.y-.6,pier.y);
   block("deck",262,pier.z,42,36,Math.PI/2,pier.y-.6,pier.y);
   for(const side of [-1,1]){
-    block("rail",181,pier.z+side*(pier.w/2-.12),.24,116,Math.PI/2,pier.y,pier.y+1);
+    for(const [x,w] of side<0?[[137.5,29],[207.5,63]]:[[181,116]])block("rail",x,pier.z+side*(pier.w/2-.12),.24,w,Math.PI/2,pier.y,pier.y+1);
     block("rail",262,pier.z+side*20.9,.24,36,Math.PI/2,pier.y,pier.y+1);
   }
-  spot("pier",196,pier.z,-Math.PI/2,pier.y);spot("pierEnd",268,pier.z,-Math.PI/2,pier.y);spot("wheel",262,pier.z+9,Math.PI/2,pier.y);
-  block("deck",134,-310,5,56,Math.PI/2,-.6,.72);block("deck",160,-300,5,24,0,-.6,.72);
+  for(const s of [-1,1])block("rail",164+s*11.8,pier.z-17,.24,16,0,pier.y,pier.y+1);block("rail",164,pier.z-24.8,.24,24,Math.PI/2,pier.y,pier.y+1);
+  spot("pier",196,pier.z,-Math.PI/2,pier.y);spot("pierEnd",268,pier.z,-Math.PI/2,pier.y);spot("wheel",164,pier.z-17,0,pier.y);
+  block("deck",164,pier.z-17,24,16,0,pier.y-.6,pier.y);
+  block("deck",134,-296,5,56,Math.PI/2,-.6,.72);block("deck",160,-308,5,24,0,-.6,.72);
   block("deck",290,-232,6,20,0,-.6,.72);block("ramp",286,-243,4,14,0,-.6,3,-4.55);
-  hold(134,-310,4);
+  hold(134,-296,4);
 
   // Buildings that carry the story, placed before anything else can take the ground.
   const tower=raise("crown",71,176,36,36,112,-Math.PI/2,"#e0b04a","Crown Tower");
@@ -222,8 +224,8 @@ export function plan(works:Work[]=[]):Plan{
   }
   function clearOf(t:Track,x:number,z:number,r:number){for(let k=0;k<t.n;k++)if((t.x[k]-x)**2+(t.z[k]-z)**2<(t.way.width/2+r)**2)return false;return true}
   // The beach.
-  spot("spawn",93,-352,0);
-  const lane=(x:number,z:number)=>Math.abs(x-104)<4.5&&z>-350&&z<70||Math.hypot(x-93,z+344)<7||(x>70&&x<112&&z>-350&&z<-318&&Math.abs(x-90)<6);
+  spot("spawn",93,-352,.1);
+  const lane=(x:number,z:number)=>Math.abs(x-104)<4.5&&z>-350&&z<70||Math.hypot(x-93,z+346)<11||(x>70&&x<112&&z>-350&&z<-318&&Math.abs(x-90)<6);
   for(let i=0;i<330;i++){
     const z=-478+rng()*528,edge=coast(z),x=73+rng()*(edge-73-14);
     if(Math.abs(z+250)<14||Math.abs(z+30)<14||lane(x,z)||Math.hypot(x-100,z+182)<17||z<-406&&Math.abs(x-96)<9)continue;
@@ -239,7 +241,7 @@ export function plan(works:Work[]=[]):Plan{
     if(r<.4)put("stall",55.2,z,Math.PI/2);else if(r<.6)put("cafe",55.6,z);else if(r<.75)put("bench",54,z,Math.PI/2);else if(r<.86)put("bin",66,z);
     put("palm",69.5,z+6,rng()*6,{size:.8+rng()*.35});
   }
-  put("ball",86,-322,0,{force:true,tint:"#ff5f57"});
+  put("ball",101,-321,0,{force:true,tint:"#ff5f57"});
   for(let r=0;r<4;r++)for(let k=0;k<=r;k++)put("pin",96+(k-r/2)*2.3,-452-r*2.1,0,{force:true,tint:"#fff7e8"});
   spot("bowling",96,-420,Math.PI);spot("ring",100,-182,0);sign("STRIKE!",96,street+4.4,-466,0,3,"#ff5f57",1.4);
   block("wall",96,-467,14,.6,0,0,street+2.6);
@@ -257,7 +259,7 @@ export function plan(works:Work[]=[]):Plan{
 
   // Things to ride. The first few are the opening picture.
   car("moto",96.2,-345.5,.35,"#ffb52e",{id:"first"});car("comet",82,-336,.75,"#f0332e",{id:"comet"});car("buggy",72,-352,.2,"#2fa6a0");
-  car("launch",150.5,-303.5,.1,"#ff8a3c",{y:0});car("jetski",141,-316,1.8,"#ff7fa5",{y:0});car("jetski",145,-316.5,1.9,"#8ccf5a",{y:0});
+  car("launch",141.5,-291,1.45,"#ff8a3c",{y:0});car("jetski",139,-300.5,1.3,"#ff7fa5",{y:0});car("jetski",145,-301,1.3,"#8ccf5a",{y:0});
   car("plane",303,-226,.15,"#f0483e",{y:0});car("launch",297,-240,.2,"#f4efe2",{y:0});
   car("gold",hill.x+13,hill.z+4,.9,"#ffc22e",{id:"gold"});car("launch",119,404,0,"#24304a",{id:"boat",y:0});car("tug",121,436,Math.PI,"#2fa6a0",{y:0});car("jetski",98,440,Math.PI,"#ffb52e",{y:0});
   car("plane",331,198,-Math.PI/2,"#ffb52e",{id:"wings",y:0});car("launch",341,164,0,"#f4efe2",{y:0});
@@ -280,7 +282,7 @@ export function plan(works:Work[]=[]):Plan{
   // Lost parcels, one for every corner worth finding.
   const hide=(x:number,z:number,y=ground(x,z))=>parcels.push({x,z,y,yaw:0});
   for(const [x,z] of [[60,-484],[-33,-214],[-120,-215],[-380,-520],[-270,-544],[-236,-92],[-330,-100],[430,50],[478,-126],[500,40],[-144,70],[-300,480],[-340,300],[8,505],[-60,-520],[72,-52],[130,300],[-372,-330]])hide(x,z);
-  hide(108,-284,street+7.4);hide(249,-30,rise+10);hide(262,-262,pier.y);hide(71,190,tower.base+tower.h);hide(-146,300,deckY);hide(-262,404,street+8.6);hide(yacht.x,yacht.z+30,2.7);
+  hide(108,-284,street+7.4);hide(249,-30,rise+10);hide(276,-250,pier.y);hide(71,190,tower.base+tower.h);hide(-146,300,deckY);hide(-262,404,street+8.6);hide(yacht.x,yacht.z+30,2.7);
   hide(130,430,.75);hide(196,-140,5);hide(-170,-92,hill.top-14);hide(hill.x+120,hill.z-9,hill.top+4);hide(park.x,park.z,4.6);
 
   // The cast. A home, a habit and a temper each.

@@ -36,7 +36,7 @@ export function ground(plan:Plan,sink:Sink){
     if(d<3)return y<-.6?"#8fc9bd":"#e3c48b";
     if(east||key||d<11)return noise(x,z)>.9?"#fbe6b4":sand;
     if(slope>3.1)return noise(x*2,z*2)>.3?"#b08f78":"#9c7d6c";
-    return ["#86bd5e","#93c766","#7fb35c"][noise(x,z)>.6?1:noise(x,z)<-.7?2:0];
+    return ["#7faa5c","#8bb364","#749f58"][noise(x,z)>.6?1:noise(x,z)<-.7?2:0];
   };
   for(let j=0;j<nz-1;j++){
     const z=north+j*cellSize;let from=-1,paint="",level=0;
@@ -116,16 +116,16 @@ export function building(m:Mesh,b:Building){
     for(let i=0;i<n;i++){const l=(i/n-.5)*(w-.3),r=((i+1)/n-.5)*(w-.3),c=i%2?milk:a;m.quad(at(l,3.05,f+1.7),at(r,3.05,f+1.7),at(r,3.75,f+.05),at(l,3.75,f+.05),c)}
     if(b.seed%3===0){drum(w*.2,h+2.2,-d*.15,1.1,2,wood,9);drum(w*.2,h+3.6,-d*.15,1.25,.9,ink,9,.05)}else box(w*.2,h+.7,-d*.1,2,1,1.6,"#aebdc6");
   }else if(style==="tower"||style==="crown"){
-    const gold=style==="crown",step=gold?4:3.6,skin=gold?"#c98f2e":"#2a5f85";
+    const gold=style==="crown",step=gold?4:3.6,skin=gold?"#e0962a":"#2a5f85";
     box(0,h/2-1.5,0,w,h+3,d,color,gold?0:11);box(0,2.4,0,w+.5,4.8,d+.5,gold?"#7b4a22":ink);
     for(let y=step+2;y<h;y+=step)box(0,y,0,w+.22,.34,d+.22,gold?cream:shade(color,1.35));
     for(let j=0;j<4;j++){
       const {g,width,deep}=side(j),n=Math.floor(width/(gold?6:5));
-      for(let i=0;i<=n;i++)g.box((i/n-.5)*(width-.4),h/2,deep+.12,.34,h,.3,gold?"#fff0c2":shade(color,1.2));
-      for(let y=step+3.6;y<h-1;y+=step)for(let i=0;i<n;i++){const on=lit(rand,gold?.4:.2);if(on||gold)g.plane((i+.5)/n*(width-.4)-(width-.4)/2,y,deep+.06,width/n-1,step-1.1,on?cream:skin,on?124:11)}
+      for(let i=0;i<=n;i++)g.box((i/n-.5)*(width-.4),h/2,deep+.12,.34,h,.3,gold?"#ffd873":shade(color,1.2));
+      for(let y=step+3.6;y<h-1;y+=step)for(let i=0;i<n;i++){const on=lit(rand,gold?.4:.2);if(on||gold)g.plane((i+.5)/n*(width-.4)-(width-.4)/2,y,deep+.06,width/n-1,step-1.1,on?cream:skin,on?124:gold?0:11)}
       for(let i=0;i<n;i++)g.shop((i+.5)/n*(width-1)-(width-1)/2,deep+.3,width/n-1.2,i%2?0:3,.6,3);
     }
-    if(gold){for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?16.8:17.2;drum(Math.sin(a)*r,h+1.4,Math.cos(a)*r,.9,2.8,"#ffd873",4,0,90)}box(0,h+.03,0,w-1,.06,d-1,"#e9d7b4");m.disc(b.x,base+h+.09,b.z,16,16,"#d5443c",20);m.disc(b.x,base+h+.12,b.z,12.6,12.6,"#fff1ce",20)}
+    if(gold){for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?16.8:17.2;drum(Math.sin(a)*r,h+3.6,Math.cos(a)*r,2.1,7.2,"#ffd873",4,0,120)}box(0,h+.03,0,w-1,.06,d-1,"#e9d7b4");m.disc(b.x,base+h+.09,b.z,16,16,"#d5443c",20);m.disc(b.x,base+h+.12,b.z,12.6,12.6,"#fff1ce",20)}
     else{box(0,h+.9,0,w*.6,1.8,d*.5,ink);if(b.seed%2)bar([0,h+1,0],[0,h+9,0],.14,red,5,220);box(0,h+.2,0,w+.5,.4,d+.5,milk)}
   }else if(style==="house"){
     const roof=["#d5563f","#2f8f8c","#e08a3c","#4a6fa8"][b.seed%4];

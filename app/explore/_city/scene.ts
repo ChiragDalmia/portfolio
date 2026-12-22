@@ -12,7 +12,7 @@ import { Mesh } from "../../../city/mesh";
 import { Cinema,look } from "../cinema";
 import { Particles } from "../particles";
 import { Chart,type Stamps } from "./chart";
-import { Shadows,daylight,lightRig,type Caster } from "./daylight";
+import { Shadows,color,daylight,lightRig,type Caster } from "./daylight";
 import { Guide } from "./guide";
 import { Lens } from "./lens";
 import { Plate,Talk } from "./lettering";
@@ -23,6 +23,7 @@ import { heavens } from "./sky";
 
 const m=new T.Matrix4(),v=new T.Vector3(),fwd=new T.Vector3(),focus=new T.Vector3(),ahead=new T.Vector3();
 const words={punch:["POW!","BAM!","WHAP!"],crash:["CRUNCH!","KRASH!","WHAM!"],hit:["OOF!","BONK!"]};
+const warm=color("#ffc48a"),teal=color("#1f84c9");
 const inks=["#ffd23f","#ff7a5c","#5fe3ff"];
 // Two black ribbons that remember where the tyres let go.
 class Skids {
@@ -47,7 +48,7 @@ export class Scene {
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,game:Game,models:Map<string,ModelData>,chunks:Chunk[],o:Options){
     this.small=o.small;this.calm=o.calm;this.level=o.level;
     this.renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false});this.renderer.info.autoReset=false;
-    const {light,scene}=this;light.haze.value=.5;light.wind.value=.42;
+    const {light,scene}=this;light.haze.value=.34;light.wind.value=.42;
     this.sky=heavens(light,o.fine,true,coastMap());scene.add(this.sky.dome,this.sky.water);
     this.cinema=new Cinema(this.renderer,o.small,light);this.shadows=new Shadows(this.renderer,light,o.small);light.direct.value=this.cinema.capable&&o.level<4?0:1;
     this.scenery=new Scenery(scene,light,game.plan,chunks,o.small,o.fine);this.players=new Players(scene,light,models,game,o.small,o.fine);
@@ -106,7 +107,7 @@ export class Scene {
       if(own&&!dirt){const w=s.kind==="bike"?0:.72;for(const k of [0,1])this.skids.lay(k,bx+cos*(k*2-1)*w,c.y,bz-sin*(k*2-1)*w,c.yaw,s.kind==="bike"?.07:.13,this.time,sliding&&(w>0||k===0))}
       if(sliding)for(const k of [-1,1])if(often(34))air.add({x:bx+cos*k*.7,y:c.y+.15,z:bz-sin*k*.7,vx:c.vx*.12+r(),vy:.7,vz:c.vz*.12+r(),life:1.1,size:.28,grow:1.35,color:dirt?"#efd29a":"#e9e4e8",alpha:.42,drag:1.6});
       if(dirt&&f>7&&often(f*.8))air.add({x:bx+r(),y:c.y+.12,z:bz+r(),vx:-sin*f*.1+r()*2,vy:1.2+f*.045,vz:-cos*f*.1+r()*2,life:.85,size:.2,grow:.95,color:"#f0d6a0",alpha:.5,gravity:1.6,drag:1.3});
-      if(own&&f>s.top*1.02&&!calm)for(let i=0;i<2;i++)air.add({x:bx-sin*.3+r()*.3,y:c.y+.42,z:bz-cos*.3+r()*.3,vx:c.vx*.86,vy:.3,vz:c.vz*.86,life:.16+Math.random()*.12,size:.17,color:i?"#58c8ff":"#ffb55a",alpha:.9,shape:1,glow:1,drag:0});
+      if(own&&f>s.top*1.02&&!calm)for(const k of s.kind==="bike"?[.4]:[-1,1])air.add({x:bx+cos*k*.62-sin*.25,y:c.y+.32+r()*.06,z:bz-sin*k*.62-cos*.25,vx:c.vx*.9-sin*3,vy:.2,vz:c.vz*.9-cos*3,life:.1+Math.random()*.09,size:.13,grow:-.1,color:Math.random()<.5?"#58c8ff":"#ffb55a",alpha:.95,shape:1,glow:1,drag:0});
     }
     const h=game.hero,p=Math.hypot(h.vx,h.vz);
     if(h.state==="foot"&&h.ground&&p>3){this.steps+=p*dt;if(this.steps>(p>7?2.1:1.5)){this.steps=0;const beach=shore(h.x,h.z)<32&&h.y<1;game.emit("step",h,clamp(p/11),beach?"sand":"stone");if(beach||p>7)air.burst(beach?3:1,()=>({x:h.x+r()*.3,y:h.y+.06,z:h.z+r()*.3,vx:-h.vx*.12+r(),vy:.7+Math.random(),vz:-h.vz*.12+r(),life:.42,size:.07,grow:.28,color:beach?"#f6dfae":"#ddd3c4",alpha:.5,gravity:3,drag:2}))}}
@@ -121,7 +122,7 @@ export class Scene {
   }
   // The aircraft over the bay at the start tows the only advert Duke does not own.
   tow(game:Game,time:number){
-    const w=time*.055-1.15,x=250+Math.cos(w)*165,z=-250+Math.sin(w)*225,yaw=Math.atan2(-Math.sin(w)*165,Math.cos(w)*225),y=39+Math.sin(time*.4)*1.6;
+    const w=3.72-time*.11,x=222+Math.cos(w)*116,z=-190+Math.sin(w)*230,yaw=Math.atan2(Math.sin(w)*116,-Math.cos(w)*230),y=25+Math.sin(time*.4)*1.2;
     const b=this.players.body("tow","plane",{body:"#f0483e",scarf:"#fff7e8"});b.p.drive(0,1,time);
     m.compose(v.set(x,y,z),q.setFromEuler(e.set(0,yaw,-.12,"YXZ")),one);this.players.crews.get("plane")!.add(b.p,m);
     const s=this.scenery;s.kite.position.set(x-Math.sin(yaw)*19.5,y+1.2,z-Math.cos(yaw)*19.5);s.kite.rotation.set(0,yaw-Math.PI/2,0);
@@ -132,7 +133,8 @@ export class Scene {
     const {eye,lens,light,players}=this,h=game.hero,c=game.riding;this.time+=dt;this.frame++;light.time.value=this.time;
     // Time of day follows the story, then drifts on its own once it is over.
     const want=story.done?this.hour+dt/70:story.mission?.hour??17.6;if(story.done)this.hour=want>53.9?want-24:want;else this.hour+=clamp(want-this.hour,-1,1)*Math.min(1,dt*.09)+Math.sign(want-this.hour)*Math.min(Math.abs(want-this.hour),dt*.012);
-    const hour=this.hour%24,day=daylight(light,hour,{cover:.16,fog:0,rain:0,snow:0}),u=this.sky.uniforms;
+    const hour=this.hour%24,day=daylight(light,hour,{cover:.03,fog:0,rain:0,snow:0}),u=this.sky.uniforms;
+    light.mist.value.lerp(warm,.55*day.golden*light.sun.value);light.zenith.value.lerp(teal,.6*light.sun.value);
     u.trueSun.value.copy(day.real);u.cover.value=.17;u.night.value=day.nightly;
     lens.update(game,dt,eye.aspect,this.calm);
     const k=lens.shake*lens.shake,t=this.time*41;eye.position.set(lens.x+Math.sin(t)*k*.16,lens.y+Math.sin(t*1.3+2)*k*.18,lens.z+Math.cos(t*.9)*k*.16);
@@ -160,7 +162,7 @@ export class Scene {
     }
     this.pack.mesh.visible=h.state!=="tumble";this.pack.mesh.matrixAutoUpdate=false;this.pack.mesh.matrix.copy(players.pack).multiply(m.compose(v.set(0,.25,-.438),q.setFromEuler(e.set(0,Math.PI,0)),sc.setScalar(.38)));this.pack.mesh.matrixWorldNeedsUpdate=true;
     this.pack.set(!c&&text?text:"$"+this.cash);
-    const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.85)-l.speed)*Math.min(1,dt*4);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly);l.shaft.set(.13,.085,.045).multiplyScalar(day.golden*.8+.15);
+    const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.3)-l.speed)*Math.min(1,dt*4);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly);l.shaft.set(.13,.085,.045).multiplyScalar(day.golden*.8+.15);
     return day;
   }
   draw(game:Game,story:Story){

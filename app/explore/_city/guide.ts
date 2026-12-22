@@ -19,7 +19,7 @@ export class Guide {
     const c=new T.CylinderGeometry(1,1,1,18,1,true);c.translate(0,.5,0);
     this.flare=new T.Mesh(c,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{...light,tint:{value:this.tint}},
       vertexShader:"varying vec3 spot;varying float up;varying vec3 nn;void main(){up=position.y;nn=normalize(vec3(position.x,0.,position.z));spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}",
-      fragmentShader:`varying vec3 spot;varying float up;varying vec3 nn;uniform vec3 tint;${common} void main(){vec3 v=normalize(spot-cameraPosition);float d=length(spot-cameraPosition),rim=abs(dot(normalize(v*vec3(1.,0.,1.)),nn)),band=.75+.25*sin(spot.y*.9-time*5.);float a=pow(1.-up,2.2)*(.25+.75*rim)*band*smoothstep(3.,9.,d);gl_FragColor=vec4(tint*a*(direct>.5?.55:1.05),a);}`}));
+      fragmentShader:`varying vec3 spot;varying float up;varying vec3 nn;uniform vec3 tint;${common} void main(){vec3 v=normalize(spot-cameraPosition);float d=length(spot-cameraPosition),rim=abs(dot(normalize(v*vec3(1.,0.,1.)),nn)),band=.75+.25*sin(spot.y*.9-time*5.);float a=pow(1.-up,2.2)*(.25+.75*rim)*band*smoothstep(3.,9.,d);gl_FragColor=vec4(tint*a*(direct>.5?.7:1.7),a);}`}));
     this.flare.frustumCulled=false;this.flare.renderOrder=4;scene.add(this.marks,this.flare);
   }
   update(game:Game,to:Point&{y?:number}|undefined,own:boolean,dt:number,eye:T.PerspectiveCamera){
@@ -42,7 +42,7 @@ export class Guide {
       carry=Math.max(.1,6-(d-carry)%6);go+=d;
     }
     this.marks.count=n;this.marks.instanceMatrix.needsUpdate=true;
-    const y=to.y??Math.max(0,game.world.floor(to.x,to.z,60)),d=Math.hypot(to.x-eye.position.x,to.z-eye.position.z),wide=clamp(d/90,.42,3.4);
+    const y=to.y??Math.max(0,game.world.floor(to.x,to.z,60)),d=Math.hypot(to.x-eye.position.x,to.z-eye.position.z),wide=clamp(d/60,.95,3.6);
     this.flare.position.set(to.x,y,to.z);this.flare.scale.set(wide,clamp(d*.42,7,120),wide);
   }
   dispose(){for(const o of [this.marks,this.flare]){o.removeFromParent();o.geometry.dispose();o.material.dispose()}}

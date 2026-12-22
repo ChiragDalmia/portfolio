@@ -1,6 +1,6 @@
 import * as T from "three";
 import { clamp } from "../../../city/spatial";
-import { basin,coast,isle,north,shore,southern,west,easternmost } from "../../../city/land";
+import { coast,north,shore,southern,west,easternmost } from "../../../city/land";
 import { finish,start } from "../../../city/games";
 import type { Games } from "../../../city/games";
 import type { Game } from "../../../city/game";
@@ -10,6 +10,7 @@ import { props,type Plan,type Prop,type PropKind,type Sign } from "../../../city
 import { clutter,tinted,type Chunk } from "../../../city/shape";
 import { FAR,LAMPS,MOVING,STILL,color,type Caster } from "./daylight";
 import { font,picture,sheet,signage } from "./lettering";
+import { specs } from "../../../city/ride";
 import { castMaterial,geometry,paintMaterial,type Light } from "./rig";
 import { common } from "./shading";
 
@@ -31,7 +32,7 @@ export class Scenery {
   kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;lampAt:T.Vector4[]=[];paint:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};
   constructor(scene:T.Scene,light:Light,plan:Plan,chunks:Chunk[],small:boolean,fine:boolean){
     this.light=light;this.plan=plan;this.small=small;this.reach.value=small?230:400;
-    const paint=this.paint=paintMaterial(light,{},fine),earth=paintMaterial(light,{EARTH:1},fine),cast=this.cast=castMaterial(light);
+    const paint=this.paint=paintMaterial(light,{RESORT:1},fine),earth=paintMaterial(light,{EARTH:1},fine),cast=this.cast=castMaterial(light);
     for(const c of chunks){
       const mesh=new T.Mesh(geometry(c),c.layer==="ground"?earth:paint) as Caster;mesh.position.set(c.x,0,c.z);mesh.scale.setScalar(cm);mesh.shade=cast;
       mesh.matrixAutoUpdate=false;mesh.updateMatrix();this.group.add(mesh);if(c.layer!=="ground"){mesh.layers.enable(STILL);this.still.push(mesh)}
@@ -105,6 +106,7 @@ export class Scenery {
   update(game:Game,story:Story,games:Games,time:number,dt:number,calm:boolean){
     const w=this.plan.spots.wheel,turn=time*.16;this.wheel.rotation.z=turn;
     for(let i=0;i<12;i++){const a=turn+i*Math.PI/6;this.cabins.setMatrixAt(i,at(w.x+Math.sin(a)*-17,w.y+20.5+Math.cos(a)*17,w.z,0,0,Math.sin(time*.9+i)*.04,cm))}this.cabins.instanceMatrix.needsUpdate=true;
+    this.rings.visible=!!game.riding&&!game.riding.ground&&specs[game.riding.model].kind==="plane"||game.hero.state==="chute";
     games.rings.forEach((r,i)=>{const fresh=game.time-r.taken>20;this.rings.setMatrixAt(i,at(r.x,r.y,r.z,0,r.yaw,calm?0:time*.5,fresh?cm:cm*.35));this.rings.setColorAt(i,ink.set(fresh?"#ffb52e":"#4fe3ff").multiplyScalar(fresh?2.1+Math.sin(time*3+i)*.4:.8))});
     this.rings.instanceMatrix.needsUpdate=true;this.rings.instanceColor!.needsUpdate=true;
     this.plan.parcels.forEach((p,i)=>this.parcels.setMatrixAt(i,game.parcels.has(i)?m.makeScale(0,0,0):at(p.x,p.y+1+Math.sin(time*2.2+i)*.16,p.z,0,time*1.4+i,0,cm*1.25)));this.parcels.instanceMatrix.needsUpdate=true;
@@ -179,4 +181,4 @@ function portrait(){
   p("#fff",226,322,330,318,320,350,240,352);p("#7b2f33",222,318,334,313,331,322,226,327);p("#8a5230",320,340,392,352,390,364,318,352);p("#ff5a2e",392,350,404,352,402,368,390,366);
   g.fillStyle="#24304a";g.font=font(150);g.fillText("PALOMAR",486,250);g.font=font(66);g.fillStyle="#fff7e8";g.fillText("IT'S ALL PARKING NOW",490,346);return c;
 }
-void basin;void isle;
+

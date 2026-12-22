@@ -84,12 +84,12 @@ void main(){
   vec2 uv=uv0;
   vec3 c;
   if(speed>.004){
-    vec2 v=(uv-.5)*speed*smoothstep(.16,.75,length((uv-.5)*vec2(min(1.,aspect),1.)));
+    vec2 v=(uv-.5)*speed*smoothstep(.16,.75,length((uv-.5)*vec2(min(1.,aspect),1.)))*smoothstep(.16,.5,length((uv-vec2(.5,.22))*vec2(aspect,1.)));
     c=(texture2D(map,uv).rgb*2.+texture2D(map,uv-v*.35).rgb+texture2D(map,uv-v*.7).rgb+texture2D(map,uv-v).rgb)*.2;
   }else c=texture2D(map,uv).rgb;
   if(occlude>0.){
     vec2 s=shadeTexel;
-    float ao=(texture2D(shade,uv+s*vec2(-1.,-1.)).r+texture2D(shade,uv+s*vec2(1.,-1.)).r+texture2D(shade,uv+s*vec2(-1.,1.)).r+texture2D(shade,uv+s*vec2(1.,1.)).r)*.25;
+    float ao=0.;for(int i=0;i<9;i++)ao+=texture2D(shade,uv+s*(vec2(float(i%3),float(i/3))-1.)*1.34).r;ao/=9.;
     float lum=dot(c,vec3(.3,.59,.11));
     ao=mix(ao,1.,smoothstep(.55,1.7,lum)*.7);
     c*=mix(vec3(1.),mix(vec3(.2,.17,.34),vec3(1.),ao),occlude);
