@@ -1,0 +1,132 @@
+import { Game,type Command,type Event } from "../../../city/game";
+import { Games } from "../../../city/games";
+import { plan } from "../../../city/plan";
+import { fresh,type Save,type Settings } from "../../../city/save";
+import { shape } from "../../../city/shape";
+import { clamp,wrap,type Point } from "../../../city/spatial";
+import { Story } from "../../../city/story";
+import { Clock,dt,Presentation,Quality } from "../../../city/time";
+import { models } from "../../../city/transport";
+import type { Stamp } from "./chart";
+import { Controls } from "./controls";
+import type { SessionProps } from "./entry";
+import type { Scene } from "./scene";
+import type { Sound } from "./sound";
+import { Store } from "./store";
+
+const small=()=>matchMedia("(pointer:coarse)").matches||Math.min(innerHeight,innerWidth)<=569||navigator.hardwareConcurrency<=4;
+// How many pixels each step of quality may spend.
+const pixels=[2.9e6,2.1e6,1.5e6,1.05e6,.72e6,.46e6];
+type Moving={x:number;y:number;z:number;yaw:number;pitch?:number;roll?:number};
+// The world ticks sixty times a second. Pictures fall between ticks.
+class Between {
+  list:Moving[]=[];was=new Float32Array(0);now=new Float32Array(0);
+  mark(game:Game){
+    this.list=[game.hero,...game.cars,...game.actors];const n=this.list.length*6;if(this.was.length<n){this.was=new Float32Array(n+120);this.now=new Float32Array(n+120)}
+    this.list.forEach((o,i)=>{const a=this.was,k=i*6;a[k]=o.x;a[k+1]=o.y;a[k+2]=o.z;a[k+3]=o.yaw;a[k+4]=o.pitch??0;a[k+5]=o.roll??0});
+  }
+  blend(t:number){
+    this.list.forEach((o,i)=>{
+      const a=this.was,b=this.now,k=i*6;b[k]=o.x;b[k+1]=o.y;b[k+2]=o.z;b[k+3]=o.yaw;b[k+4]=o.pitch??0;b[k+5]=o.roll??0;
+      if(Math.abs(a[k]-o.x)+Math.abs(a[k+2]-o.z)>6)return;
+      o.x=a[k]+(o.x-a[k])*t;o.y=a[k+1]+(o.y-a[k+1])*t;o.z=a[k+2]+(o.z-a[k+2])*t;o.yaw=a[k+3]+wrap(o.yaw-a[k+3])*t;if(o.pitch!==undefined)o.pitch=a[k+4]+(o.pitch-a[k+4])*t;if(o.roll!==undefined)o.roll=a[k+5]+wrap(o.roll-a[k+5])*t;
+    });
+  }
+  restore(){this.list.forEach((o,i)=>{const b=this.now,k=i*6;o.x=b[k];o.y=b[k+1];o.z=b[k+2];o.yaw=b[k+3];if(o.pitch!==undefined)o.pitch=b[k+4];if(o.roll!==undefined)o.roll=b[k+5]})}
+}
+export class Play {
+  props:SessionProps;canvas:HTMLCanvasElement;off=new AbortController();store=new Store();save:Save=fresh();game!:Game;story!:Story;games!:Games;scene!:Scene;controls!:Controls;sound?:Sound;
+  clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;ready=false;gone=false;lost=false;leaving=false;
+  door=0;armed=false;saved=0;loud=false;roamed=0;tips=new Set<string>();rode=0;spoken="";gaps:number[]=[];chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
+  constructor(canvas:HTMLCanvasElement,props:SessionProps){this.canvas=canvas;this.props=props}
+  get settings():Settings{return this.save.settings}
+  get calm(){return !this.settings.motion}
+  async boot(){
+    const gl=this.canvas.getContext("webgl2",{alpha:false,antialias:false,stencil:false,depth:true,powerPreference:"high-performance"});if(!gl)throw new Error("webgl");this.gl=gl;
+    const [fleet,saved,view]=await Promise.all([models(),this.store.open(),import("./scene"),document.fonts?.ready]);if(this.gone)return;
+    this.fleet=fleet;this.save=saved??fresh({motion:matchMedia("(prefers-reduced-motion: reduce)").matches?0:1});
+    const p=plan(this.props.guide.work.map(w=>({id:w.id,title:w.title}))),g=this.game=new Game(p,this.small),s=this.save;
+    g.cash=s.cash;for(const i of s.parcels)g.parcels.add(i);this.story=new Story(g,s.done?6:s.mission);this.games=new Games(g,s.best);
+    if(s.mission>0||s.done){this.story.resume();if(s.at&&!this.story.mission)Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,60)})}
+    if(this.props.launch.at){const hut=p.works.find(w=>w.id===this.props.launch.at);if(hut)Object.assign(g.hero,{x:hut.x+4.5,z:hut.z,y:g.world.floor(hut.x+4.5,hut.z,9),yaw:Math.PI/2})}
+    this.chunks=shape(p);this.build(view.Scene);
+    this.controls=new Controls(this.canvas,{
+      settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>!!this.game.riding,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
+      look:(x,y)=>this.scene.lens.look(x,y),map:this.map,aim:(x,y)=>this.aim(()=>this.scene.chart.aim(x,y)),nudge:(x,y)=>this.aim(()=>this.scene.chart.nudge(x,y)),press:this.press,wake:this.wake,self:this.self,
+    });
+    this.scene.sand.draw(this.controls.using,this.settings.keys);
+    const o={signal:this.off.signal};
+    addEventListener("resize",this.size,o);addEventListener("pagehide",()=>this.keep(true),o);document.addEventListener("visibilitychange",()=>{this.sound?.pause(document.hidden);this.clock.clear();this.last=0;if(document.hidden)this.keep(true)},o);
+    this.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();this.lost=true},o);this.canvas.addEventListener("webglcontextrestored",()=>{this.scene.dispose();this.build(view.Scene);void this.scene.warm(this.game,this.story,this.games).then(()=>{this.lost=false})},o);
+    await this.scene.warm(g,this.story,this.games,this.goal);if(this.gone)return;
+    this.ready=true;this.props.ready();this.canvas.focus({preventScroll:true});this.raf=requestAnimationFrame(this.frame);
+  }
+  build(Make:typeof Scene){
+    const g=this.settings.graphics,cap=this.small&&g!==3;this.quality=new Quality(g===1||cap?30:60,g===1?30:60);this.quality.level=[this.small?2:0,4,this.small?3:2,0][g];
+    this.scene=new Make(this.canvas,this.gl,this.game,this.fleet!,this.chunks!,{small:this.small,fine:!this.small,calm:this.calm,stamps:{sound:this.settings.sound,music:this.settings.music,captions:this.settings.captions,motion:this.settings.motion,graphics:g,text:this.settings.text},works:this.game.plan.works,level:this.quality.level});
+    this.tune();this.size();
+  }
+  size=()=>{const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight),r=Math.min(devicePixelRatio||1,this.small?2:3,Math.sqrt(pixels[this.quality.level]*(this.small?.62:1)/(w*h)));this.scene.rank(this.quality.level);this.scene.size(w,h,r)};
+  tune(){const s=this.settings,c=this.scene;c.calm=this.calm;c.talk.size=[.84,1,1.32][s.text];Object.assign(c.chart.stamps,{sound:s.sound,music:s.music,captions:s.captions,motion:s.motion,graphics:s.graphics,text:s.text});this.sound?.set({sound:s.sound,music:s.music})}
+  // Sound waits for the first touch, as browsers insist.
+  wake=()=>{
+    if(this.sound){this.sound.start();return}if(this.loud||!this.settings.sound&&!this.settings.music)return;this.loud=true;
+    void import("./sound").then(m=>{if(this.gone)return;this.sound=new m.Sound(this.small);this.sound.set({sound:this.settings.sound,music:this.settings.music});this.sound.start()}).catch(()=>{});
+  };
+  get goal():(Point&{y?:number})|undefined{return this.story.goal as (Point&{y?:number})|undefined}
+  aim(fn:()=>void){const c=this.scene.chart,was=c.over;fn();if(c.over&&c.over!==was)this.sound?.cue("over")}
+  self=(x:number,y:number)=>{const h=this.game.hero,[a,b]=this.scene.where(h.x,h.y+(this.game.riding?1.1:1.15),h.z);return Math.abs(x-a)*this.scene.eye.aspect<.2&&Math.abs(y-b)<.24};
+  map=(on=!this.scene.chart.open)=>{const c=this.scene.chart;if(on===c.open)return;c.open=on;this.tips.add("map");if(on&&!this.controls.locked){c.over=undefined}this.sound?.cue(on?"open":"close");this.controls.rumble(0,.25,40)};
+  press=()=>{
+    const c=this.scene.chart,hit=c.press(),s=this.settings;if(!hit){this.map(false);return}
+    if(hit==="pin"){this.sound?.cue("pin");this.controls.rumble(.2,.5,70);setTimeout(()=>{if(!this.gone)this.map(false)},380);return}
+    this.sound?.cue(hit==="lift"?"move":"stamp");if(hit==="lift")return;if(hit==="exit"){this.leave();return}
+    this.stamp(hit,s);
+  };
+  stamp(k:Exclude<Stamp,"exit">,s:Settings){
+    const next=(n:number,of:number)=>(n+1)%of;
+    if(k==="sound")s.sound=([1,2,3,0] as const)[s.sound];else if(k==="music")s.music=([1,2,3,0] as const)[s.music];else if(k==="captions")s.captions=next(s.captions,2) as 0|1;else if(k==="motion")s.motion=next(s.motion,2) as 0|1;
+    else if(k==="text")s.text=next(s.text,3) as 0|1|2;else{s.graphics=next(s.graphics,4) as 0|1|2|3;const q=this.quality,cap=this.small&&s.graphics!==3;q.limit(s.graphics===1||cap?30:60,s.graphics===1?30:60);q.level=[this.small?2:0,4,this.small?3:2,0][s.graphics];this.size()}
+    if((k==="sound"||k==="music")&&!this.sound)this.wake();this.tune();this.keep(true);
+  }
+  step=()=>{
+    const g=this.game;this.between.mark(g);const cmd:Command=this.controls.sample();g.step(dt,cmd);this.story.update(dt);this.games.update(dt,!!this.story.mission);
+    if(Math.abs(cmd.x)+Math.abs(cmd.y)>.2)this.roamed+=dt;
+    for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="parcel"||e.kind==="win"||e.kind==="start")this.saved=0}
+    g.events.length=0;this.hints(cmd);this.huts();
+  };
+  // Zip mutters the one control you have not found yet, and only when it matters.
+  hints(cmd:Command){
+    const g=this.game,c=g.riding,u=this.controls.using;if(c&&cmd.sprint)this.tips.add("boost");if(c)this.rode+=dt;
+    const say=(id:string,keys:string,pad:string,touch:string)=>{if(this.tips.has(id))return;this.tips.add(id);this.scene.talk.say(u==="pad"?pad:u==="touch"?touch:keys,"#9dffb0",g.hero,this.scene.time,2.6,{who:g.hero,big:1})};
+    const name=(k:string)=>(this.settings.keys[k]??"").replace(/^Key|^Digit/,"").replace(/(Left|Right)$/,"").replace("Control","Ctrl");
+    if(c&&this.rode>2.6)say("boost","Hold "+name("run")+"! Floor it!","Squeeze that bumper! Floor it!","Push further! Floor it!");
+    if(!this.story.mission||this.story.index>0)if(this.roamed>40)say("map","Map's in my bag. "+name("map")+".","Map's in my bag. Press Y.","Map's in my bag. Tap it.");
+  }
+  // Linger in a doorway and the project behind it opens.
+  huts(){
+    const g=this.game,h=g.hero;let near:{id:string}|undefined,close=99;for(const w of g.plan.works){const d=Math.hypot(w.x+.5-h.x,w.z-h.z);if(d<close){close=d;near=w}}
+    if(close>5)this.armed=true;if(this.armed&&near&&close<1.7&&h.state==="foot"&&Math.hypot(h.vx,h.vz)<1.2){this.door+=dt;if(this.door>.85){this.door=0;this.armed=false;this.leave(near.id)}}else this.door=0;
+  }
+  tell(e:Event){const node=document.getElementById("p-live");if(!node||!e.what||e.what===this.spoken)return;const h=this.game.hero;if(Math.hypot(e.x-h.x,e.z-h.z)>16&&!/^(Moxie|Skeet|Duke|Nana|Cap)/.test(e.what))return;this.spoken=e.what;node.textContent=e.what}
+  frame=(now:number)=>{
+    if(this.gone)return;this.raf=requestAnimationFrame(this.frame);if(this.lost||document.hidden)return;
+    if(!this.cadence.due(now,this.quality.fps,!this.last))return;const gap=this.last?now-this.last:16.7,t=clamp(gap/1000,.001,.05),begin=performance.now();this.last=now;
+    const c=this.scene;this.controls.poll(t);let alpha=1;
+    if(c.stop>0){c.stop-=t;this.clock.clear();this.clock.previous=now}else{alpha=this.clock.run(now,this.step)}
+    this.between.blend(alpha);
+    c.sand.draw(this.controls.using,this.settings.keys);c.prepare(this.game,this.story,this.games,this.goal,t,this.roamed>1.6);
+    this.sound?.update(this.game,this.story,this.games,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},t);
+    c.draw(this.game,this.story);this.between.restore();
+    const b=c.beat;if(b.strong+b.weak>0){if(!this.calm)this.controls.rumble(b.strong,b.weak,b.ms);c.beat={shake:0,strong:0,weak:0,ms:0}}
+    if(this.settings.graphics===0&&this.quality.observe(gap,performance.now()-begin))this.size();
+    if((this.saved-=t)<=0){this.saved=6;this.keep()}
+    this.gaps.push(gap);if(this.gaps.length>600)this.gaps.shift();
+  };
+  keep(now=false){
+    if(!this.ready)return;const g=this.game,s=this.save,h=g.hero,foot=h.state==="foot"&&h.ground;s.mission=Math.min(5,this.story.index);s.done=this.story.done;s.cash=g.cash;s.parcels=[...g.parcels];s.best=this.games.best;if(foot)s.at={x:h.x,z:h.z,yaw:h.yaw};
+    void this.store.save(s,now);
+  }
+  leave(place?:string){if(this.leaving)return;this.leaving=true;this.keep(true);if(document.pointerLockElement)document.exitPointerLock();this.canvas.style.transition=this.calm?"none":"opacity .32s ease";this.canvas.style.opacity="0";setTimeout(()=>this.props.exit(place),this.calm?0:330)}
+  dispose(){this.gone=true;this.off.abort();cancelAnimationFrame(this.raf);this.controls?.dispose();this.sound?.dispose();this.scene?.dispose();void this.store.close()}
+}

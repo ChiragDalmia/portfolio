@@ -9,7 +9,7 @@ import type { Chunk } from "../../../city/shape";
 import { clamp,mix,type Point } from "../../../city/spatial";
 import type { Story } from "../../../city/story";
 import { Mesh } from "../../../city/mesh";
-import { Cinema,look } from "../cinema";
+import { Cinema,emulated,look } from "../cinema";
 import { Particles } from "../particles";
 import { Chart,type Stamps } from "./chart";
 import { Shadows,color,daylight,lightRig,type Caster } from "./daylight";
@@ -19,6 +19,7 @@ import { Plate,Talk } from "./lettering";
 import { Players,flame } from "./players";
 import { geometry,mirrorRig } from "./rig";
 import { Scenery,coastMap } from "./scenery";
+import { Sand } from "./sand";
 import { heavens } from "./sky";
 
 const m=new T.Matrix4(),v=new T.Vector3(),fwd=new T.Vector3(),focus=new T.Vector3(),ahead=new T.Vector3();
@@ -43,7 +44,7 @@ class Skids {
 export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works:{title:string;x:number;z:number}[];level:number};
 export type Beat={shake:number;strong:number;weak:number;ms:number};
 export class Scene {
-  renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;chart:Chart;lens:Lens;
+  renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;chart:Chart;lens:Lens;sand:Sand;
   plate:Plate;pack:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;counted=0;wake=0;rocket=0;stop=0;beat:Beat={shake:0,strong:0,weak:0,ms:0};level=0;frame=0;ghost?:T.MeshBasicMaterial;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;sirens=0;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,game:Game,models:Map<string,ModelData>,chunks:Chunk[],o:Options){
     this.small=o.small;this.calm=o.calm;this.level=o.level;
@@ -55,8 +56,20 @@ export class Scene {
     this.guide=new Guide(scene,light);this.air=new Particles(scene,light,o.small?260:620);this.skids=new Skids(scene,light.time);this.talk=new Talk(scene,light,9);
     this.plate=new Plate(scene,light);this.pack=new Plate(scene,light,"#9dffb0");this.chart=new Chart(scene,light,game.plan,o.stamps,o.works);
     this.canopy=new T.Mesh(geometry(parachute()),this.scenery.paint);this.canopy.scale.setScalar(.01);this.canopy.shade=this.scenery.cast;this.canopy.layers.enable(3);this.canopy.visible=false;scene.add(this.canopy);
-    this.lens=new Lens(game);this.cash=this.counted=game.cash;
+    this.lens=new Lens(game);this.sand=new Sand(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);this.cash=this.counted=game.cash;
     scene.matrixWorldAutoUpdate=true;
+  }
+  rank(level:number){this.level=level;this.light.direct.value=this.cinema.capable&&level<4?0:1}
+  // Where a point of the world falls on the glass, both axes from -1 to 1.
+  where(x:number,y:number,z:number){v.set(x,y,z).project(this.eye);return [v.x,v.y] as const}
+  // Every shader is started together and waited for before anybody looks.
+  async warm(game:Game,story:Story,games:Games,goal?:Point){
+    const r=this.renderer,draw=r.render,end=performance.now()+6000;if(emulated(r.getContext() as WebGL2RenderingContext))this.rank(5);
+    r.render=(s,c)=>{r.compile(s,c)};this.prepare(game,story,games,goal,1/60);const shy:T.Object3D[]=[];this.scene.traverse(o=>{if(!o.visible){o.visible=true;shy.push(o)}});
+    try{this.draw(game,story)}finally{r.render=draw;for(const o of shy)o.visible=false}
+    const left=new Set((r.info.programs??[]) as unknown as {isReady():boolean;getUniforms():unknown}[]);
+    while(left.size&&performance.now()<end){for(const p of left)if(p.isReady()){p.getUniforms();left.delete(p)}if(left.size)await new Promise(done=>setTimeout(done,4))}
+    this.version++;this.draw(game,story);
   }
   size(w:number,h:number,ratio:number){this.w=Math.max(2,Math.round(w*ratio));this.h=Math.max(2,Math.round(h*ratio));this.renderer.setPixelRatio(1);this.renderer.setSize(this.w,this.h,false);this.eye.aspect=w/h}
   knock(strong:number,weak:number,ms:number,shake=strong){this.lens.hit(shake);if(strong+weak>this.beat.strong+this.beat.weak)this.beat={shake,strong,weak,ms}}
@@ -129,7 +142,7 @@ export class Scene {
     s.shout(game.time<1?"SAVE PELICAN PIER":this.advert);
   }
   advert="SAVE PELICAN PIER";
-  prepare(game:Game,story:Story,games:Games,goal:Point&{y?:number}|undefined,dt:number,hidden=false){
+  prepare(game:Game,story:Story,games:Games,goal:Point&{y?:number}|undefined,dt:number,moved=false){
     const {eye,lens,light,players}=this,h=game.hero,c=game.riding;this.time+=dt;this.frame++;light.time.value=this.time;
     // Time of day follows the story, then drifts on its own once it is over.
     const want=story.done?this.hour+dt/70:story.mission?.hour??17.6;if(story.done)this.hour=want>53.9?want-24:want;else this.hour+=clamp(want-this.hour,-1,1)*Math.min(1,dt*.09)+Math.sign(want-this.hour)*Math.min(Math.abs(want-this.hour),dt*.012);
@@ -142,7 +155,7 @@ export class Scene {
     this.sky.dome.position.copy(eye.position);light.eye.value.copy(eye.position);light.subject.value.set(h.x,h.y+1,h.z,1);
     players.squash+=(1-players.squash)*Math.min(1,dt*13);if(h.vy>3&&h.state==="foot")players.squash=Math.max(players.squash,1.07);
     fwd.set(Math.sin(lens.yaw),0,Math.cos(lens.yaw));
-    if(!hidden){this.tow(game,this.time)}
+    this.tow(game,this.time);this.sand.update(dt,moved);
     players.update(game,story,eye,dt,this.time,this.calm,Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
     this.scenery.update(game,story,games,this.time,dt,this.calm);this.scenery.sift(game,eye,this.spin);this.scenery.lamps(v.set(h.x,h.y,h.z),fwd,day.nightly);
@@ -172,7 +185,7 @@ export class Scene {
     else{this.look.occlude=this.level<2?1:0;this.cinema.render(this.scene,this.eye,this.w,this.h,this.look,this.level>1?0:this.samples,this.time)}
   }
   *casters():Generator<Caster>{yield* this.scenery.moving;for(const f of this.scenery.fields)yield f.seen as unknown as Caster;yield* this.players.casters;yield this.canopy as Caster}
-  dispose(){this.scenery.dispose();this.players.dispose();this.guide.dispose();this.talk.dispose();this.plate.dispose();this.pack.dispose();this.chart.dispose();this.air.dispose();this.cinema.dispose();this.shadows.dispose();this.renderer.dispose()}
+  dispose(){this.scenery.dispose();this.players.dispose();this.guide.dispose();this.talk.dispose();this.plate.dispose();this.pack.dispose();this.chart.dispose();this.sand.dispose();this.air.dispose();this.cinema.dispose();this.shadows.dispose();this.renderer.dispose()}
 }
 const q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1),sc=new T.Vector3();
 function parachute(){
