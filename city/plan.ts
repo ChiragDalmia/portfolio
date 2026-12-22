@@ -117,7 +117,7 @@ export function plan(works:Work[]=[]):Plan{
   // The yacht: a low stern to board from and a ramp to the main deck.
   const yacht={x:352,z:196};
   block("deck",yacht.x,yacht.z-26,10,8,0,-1,.7);block("deck",yacht.x,yacht.z+4,12,44,0,-1,2.7);block("ramp",yacht.x,yacht.z-20.5,10,7,0,-1,1.7,2);
-  block("wall",yacht.x,yacht.z+12,8,18,0,2.7,5.7);block("ramp",yacht.x-5,yacht.z-3,1.8,13,0,2.7,4.2,3);block("deck",yacht.x,yacht.z+11,9.6,22,0,5.5,5.8);
+  block("wall",yacht.x,yacht.z+12,8,18,0,2.7,5.7);block("ramp",yacht.x-4.8,yacht.z-3,2.4,13,0,2.7,4.2,3);block("deck",yacht.x,yacht.z+12.8,9.6,18.4,0,5.5,5.8);
   for(const s of [-1,1]){block("rail",yacht.x+s*5.9,yacht.z+15,.2,22,0,2.7,3.5);block("deck",yacht.x+s*6.7,yacht.z+3,1.5,42,0,-.2,.9)}
   buildings.push({style:"yacht",x:yacht.x,z:yacht.z,w:12,d:58,h:9,yaw:0,base:0,color:"#fdf8ee",seed:9});
   spot("yacht",yacht.x,yacht.z-25,0,.7);spot("deck",yacht.x,yacht.z-12,0,2.7);spot("safe",yacht.x,yacht.z+17,0,5.8);

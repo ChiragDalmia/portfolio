@@ -233,7 +233,7 @@ export function building(m:Mesh,b:Building){
   }else if(style==="yacht"){
     for(const s of [-1,1]){m.quad(at(s*4.6,-1,-30),at(s*4.6,-1,18),at(s*6,2.7,20),at(s*6,2.7,-19),milk,s>0?1:.84);m.face([at(s*4.6,-1,18),at(0,3.3,33),at(s*6,2.7,20)],milk,.92);m.quad(at(s*6,2.05,-19),at(s*6,2.05,20),at(s*6.05,2.4,20),at(s*6.05,2.4,-19),"#d8a63a")}
     m.face([at(-6,2.7,20),at(0,3.3,33),at(6,2.7,20)],plank);m.quad(at(-6,2.68,-18),at(6,2.68,-18),at(6,2.68,20),at(-6,2.68,20),plank);box(0,.2,-26,10,.9,8,plank);
-    box(0,4.2,12,8,3,18,milk);for(let j=0;j<4;j++){const {g}=side(j);g.plane(0,4.4,(j%2?4:j?-3:21)+.05,j%2?15:7,1.3,glass,20)}box(0,5.65,11,9.6,.3,22,milk,0,true);
+    box(0,4.2,12,8,3,18,milk);box(0,4.4,12,8.06,1.3,15,glass,20);box(0,4.4,12,6.6,1.3,18.06,glass,20);box(0,5.65,12.8,9.6,.3,18.4,milk,0,true);
     box(0,7,18,5,2.4,6,milk);box(0,7.3,18,5.1,.9,6.1,glass,20);box(0,8.4,17.6,6,.24,7.4,milk);bar([0,8.4,16],[0,12,16],.12,ink);box(0,10.6,16,3,.3,.4,milk);
   }
   void aqua;void bar;
