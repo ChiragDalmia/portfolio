@@ -14,7 +14,7 @@ import { Particles } from "../particles";
 import { Chart,type Stamps } from "./chart";
 import { Shadows,color,daylight,lightRig,type Caster } from "./daylight";
 import { Guide } from "./guide";
-import { Lens } from "./lens";
+import { Lens,Walls } from "./lens";
 import { Plate,Talk } from "./lettering";
 import { Players,flame } from "./players";
 import { geometry,mirrorRig } from "./rig";
@@ -56,7 +56,7 @@ export class Scene {
     this.guide=new Guide(scene,light);this.air=new Particles(scene,light,o.small?260:620);this.skids=new Skids(scene,light.time);this.talk=new Talk(scene,light,9);
     this.plate=new Plate(scene,light);this.pack=new Plate(scene,light,"#9dffb0");this.price=new Plate(scene,light,"#ff5fa8");this.chart=new Chart(scene,light,game.plan,o.stamps,o.works,o.small);
     this.canopy=new T.Mesh(geometry(parachute()),this.scenery.paint);this.canopy.scale.setScalar(.01);this.canopy.shade=this.scenery.cast;this.canopy.layers.enable(3);this.canopy.visible=false;scene.add(this.canopy);
-    this.lens=new Lens(game);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);this.cash=this.counted=game.cash;
+    this.lens=new Lens(game);this.lens.walls=new Walls(chunks);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);this.cash=this.counted=game.cash;
     scene.matrixWorldAutoUpdate=true;
   }
   rank(level:number){this.level=level;this.light.direct.value=this.cinema.capable&&level<4?0:1}

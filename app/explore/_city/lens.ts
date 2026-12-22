@@ -1,10 +1,47 @@
 import type { Game } from "../../../city/game";
 import { specs } from "../../../city/ride";
+import type { Chunk } from "../../../city/shape";
 import { clamp,mix,wrap } from "../../../city/spatial";
+
+// The walls as drawn, gathered a few metres around the hero, so trim and awnings count too.
+export class Walls {
+  x=1e9;y=0;z=1e9;near:number[]=[];all;
+  constructor(chunks:Chunk[]){
+    this.all=chunks.filter(c=>c.layer==="solid").map(c=>{
+      const p=new Int16Array(c.geometry,0,c.vertices*3),box=[1e9,-1e9,1e9,-1e9];
+      for(let i=0;i<p.length;i+=3){box[0]=Math.min(box[0],p[i]);box[1]=Math.max(box[1],p[i]);box[2]=Math.min(box[2],p[i+2]);box[3]=Math.max(box[3],p[i+2])}
+      return {p,ix:new Uint16Array(c.geometry,c.vertices*10,c.indices),x:c.x,z:c.z,box};
+    });
+  }
+  gather(x:number,y:number,z:number){
+    this.x=x;this.y=y;this.z=z;this.near.length=0;const r=1300;
+    for(const c of this.all){
+      const {p,ix,box}=c,u=(x-c.x)*100,v=(z-c.z)*100,h=y*100;if(u+r<box[0]||u-r>box[1]||v+r<box[2]||v-r>box[3])continue;
+      for(let i=0;i<ix.length;i+=3){
+        const a=ix[i]*3,b=ix[i+1]*3,d=ix[i+2]*3,ax=p[a]-u,bx=p[b]-u,dx=p[d]-u;if(ax>r&&bx>r&&dx>r||ax<-r&&bx<-r&&dx<-r)continue;
+        const az=p[a+2]-v,bz=p[b+2]-v,dz=p[d+2]-v;if(az>r&&bz>r&&dz>r||az<-r&&bz<-r&&dz<-r)continue;
+        const ay=p[a+1]-h,by=p[b+1]-h,dy=p[d+1]-h;if(ay>r&&by>r&&dy>r||ay<-r&&by<-r&&dy<-r)continue;
+        this.near.push(ax,ay,az,bx-ax,by-ay,bz-az,dx-ax,dy-ay,dz-az);
+      }
+    }
+  }
+  // The first wall along a line, as a share of its length.
+  ray(ox:number,oy:number,oz:number,x:number,y:number,z:number){
+    const n=this.near;let best=Infinity;ox=(ox-this.x)*100;oy=(oy-this.y)*100;oz=(oz-this.z)*100;x*=100;y*=100;z*=100;
+    for(let i=0;i<n.length;i+=9){
+      const ax=n[i+3],ay=n[i+4],az=n[i+5],bx=n[i+6],by=n[i+7],bz=n[i+8],hx=y*bz-z*by,hy=z*bx-x*bz,hz=x*by-y*bx,det=ax*hx+ay*hy+az*hz;if(Math.abs(det)<1e-6)continue;
+      const sx=ox-n[i],sy=oy-n[i+1],sz=oz-n[i+2],u=(sx*hx+sy*hy+sz*hz)/det;if(u<0||u>1)continue;
+      const cx=sy*az-sz*ay,cy=sz*ax-sx*az,cz=sx*ay-sy*ax,v=(x*cx+y*cy+z*cz)/det;if(v<0||u+v>1)continue;
+      const t=(bx*cx+by*cy+bz*cz)/det;if(t>0&&t<best)best=t;
+    }
+    return best;
+  }
+}
 
 // One camera for every body. It leads fast things, frames slow ones and never enters a wall.
 export class Lens {
   yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;still=true;spin=0;
+  walls?:Walls;
   constructor(game:Game){this.yaw=game.hero.yaw;this.snap(game)}
   snap(game:Game){this.still=true;this.update(game,1/60,16/9,false)}
   look(x:number,y:number){this.yaw=wrap(this.yaw+x);this.pitch=clamp(this.pitch+y,-.42,1.05);this.hold=2.2}
@@ -36,8 +73,14 @@ export class Lens {
       const t=i/n,x=this.ax+sx*t-Math.sin(this.yaw)*flat*t,z=this.az+sz*t-Math.cos(this.yaw)*flat*t,y=this.ay+up*t;
       if(w.hit(x,z,.26,y-.3,.6,.0)){open=Math.max(.14,(i-1.2)/n);break}
     }
-    this.gap+=(open-this.gap)*(open<this.gap?1-Math.exp(-dt*26):1-Math.exp(-dt*3.2));
-    const g=Math.min(this.gap,open+.12);
+    // A pole may cross the view. Whatever hides both shoulders, or a shoulder and the head, brings the camera in.
+    if(!c&&this.walls){
+      const o=this.walls,dx=sx-Math.sin(this.yaw)*flat,dz=sz-Math.cos(this.yaw)*flat,rx=-Math.cos(this.yaw)*.22,rz=Math.sin(this.yaw)*.22;if(Math.hypot(h.x-o.x,h.z-o.z)>3||Math.abs(h.y-o.y)>3)o.gather(h.x,h.y,h.z);
+      const wall=[o.ray(this.ax,this.ay,this.az,dx,up,dz),o.ray(this.ax+rx,this.ay-.45,this.az+rz,dx-rx,up+.45,dz-rz),o.ray(this.ax-rx,this.ay-.45,this.az-rz,dx+rx,up+.45,dz+rz)].sort((a,b)=>a-b)[1];
+      if(wall<1)open=Math.min(open,Math.max(.14,wall-.35/this.far));
+    }
+    this.gap+=(open-this.gap)*(cut?1:open<this.gap?1-Math.exp(-dt*26):1-Math.exp(-dt*3.2));
+    const g=Math.min(this.gap,open+.06);
     this.x=this.ax+sx*g-Math.sin(this.yaw)*flat*g;this.z=this.az+sz*g-Math.cos(this.yaw)*flat*g;this.y=this.ay+up*g;
     const floor=Math.max(.35,w.floor(this.x,this.z,this.y+.6,.6))+.38;if(this.y<floor)this.y=floor;
     const boost=c&&v>s!.top*1.03?1:0;this.kick+=(boost-this.kick)*(1-Math.exp(-dt*4));
