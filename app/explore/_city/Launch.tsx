@@ -1,6 +1,7 @@
 "use client";
 
-import { Component,useEffect,useEffectEvent,useRef,useState,useSyncExternalStore,type ComponentType,type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { Component,Suspense,useEffect,useEffectEvent,useRef,useState,useSyncExternalStore,type ComponentType,type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { SessionProps,Work } from "./entry";
 
@@ -11,10 +12,11 @@ const trouble={
 type Fail=SessionProps["fail"];
 // The address decides: any anchor in the guide reads, and everything else plays.
 const place="place/";
-const read=()=>{const hash=location.hash.slice(1);return hash.startsWith(place)||document.getElementById(hash)?hash:""};
+const read=()=>{const hash=location.hash.slice(1);return hash&&(hash.startsWith(place)||document.getElementById(hash))?hash:""};
 const plays=(hash:string)=>!hash||hash.startsWith(place);
-// The game sets off while the page around it is still waking up.
-const ahead=()=>{if(typeof window!=="undefined"&&plays(read()))for(const part of [import("./Session"),import("./scene")])part.catch(()=>{})};
+// Next names the files behind these two in the page, so the game sets off before any script runs. They draw nothing.
+const none={default:()=>null},reads=()=>typeof window!=="undefined"&&!plays(read());
+const early=[dynamic(async()=>{if(!reads())await import("./Session");return none}),dynamic(async()=>{if(!reads())await import("./scene");return none})];
 const watch=(turn:()=>void)=>{window.addEventListener("hashchange",turn);return ()=>window.removeEventListener("hashchange",turn)};
 
 class Net extends Component<{on:boolean;fail:()=>void;children:ReactNode}>{
@@ -26,7 +28,6 @@ class Net extends Component<{on:boolean;fail:()=>void;children:ReactNode}>{
 }
 function Stage({works,at,poster,met,fail}:{works:Work[];at?:string;poster:ReactNode;met:()=>void;fail:Fail}){
   const stage=useRef<HTMLElement>(null),[Session,setSession]=useState<ComponentType<SessionProps>>(),[ready,setReady]=useState(false),lost=useEffectEvent(fail);
-  useState(ahead);
   useEffect(()=>{
     if(!plays(read()))return;
     let here=true;const face=getComputedStyle(stage.current!).getPropertyValue("--display").split(",")[0];
@@ -50,6 +51,7 @@ function Stage({works,at,poster,met,fail}:{works:Work[];at?:string;poster:ReactN
       <div className="p-slow"><p>The beach is taking its time.</p><a href="#directory">Read the project list</a><a href="/explore">Try again</a></div>
     </div>
     <a className="p-skip" href="#directory">Read the project list</a>
+    {early.map((Part,i)=><Suspense key={i}><Part/></Suspense>)}
     <div id="p-live" className="sr-only" aria-live="polite" aria-atomic="true"/>
   </section>;
 }
