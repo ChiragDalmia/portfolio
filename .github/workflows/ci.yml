@@ -33,6 +33,20 @@ jobs:
 
       - run: pnpm test
 
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: node tools/qa/local-release.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: port510-release
+          include-hidden-files: true
+          retention-days: 7
+          path: |
+            .port510/scripts.json
+            .port510/qa/desktop.png
+            .port510/qa/phone.png
+
   browser:
     runs-on: ubuntu-latest
     steps:
@@ -50,7 +64,6 @@ jobs:
       - run: pnpm build
 
       - run: pnpm exec playwright install --with-deps chromium
-      - run: node tools/qa/local-release.mjs
       - run: pnpm exec playwright test --project=chromium --project=touch
         env:
           PORT510_TEST_PORT: "3520"
@@ -58,11 +71,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: port510-ci
-          include-hidden-files: true
+          name: port510-browser
           retention-days: 7
-          path: |
-            .port510/scripts.json
-            .port510/qa/desktop.png
-            .port510/qa/phone.png
-            test-results/**/trace.zip
+          if-no-files-found: ignore
+          path: test-results/**/trace.zip

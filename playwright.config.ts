@@ -6,7 +6,8 @@ const withDatabase=process.env.PORT510_SQL_FIXTURE==="memory";
 const baseURL="http://127.0.0.1:"+port;
 export default defineConfig({
   testDir:"e2e",
-  fullyParallel:false,workers:1,
+  // Every test opens its own page and turns its own frames, so two files can run side by side.
+  fullyParallel:false,workers:2,
   use:{baseURL,viewport:{width:1280,height:800},trace:"retain-on-failure",screenshot:"only-on-failure",actionTimeout:12000},
   expect:{timeout:10000},
   timeout:65000,
