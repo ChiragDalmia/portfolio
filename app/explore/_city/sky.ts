@@ -78,6 +78,10 @@ uniform sampler2D mirror;uniform mat4 mirrorMat;uniform float mirrorOn;
 uniform float rainfall;uniform float calm;uniform vec4 lamps[LAMPS];uniform vec3 lamp;
 ${common}
 float oval(vec2 p,vec2 c,vec2 r){return (1.-length((p-c)/r))*min(r.x,r.y);}
+#ifdef COAST
+  uniform sampler2D coast;uniform vec4 coastBox;
+  float shore(vec2 p){vec2 uv=(p-coastBox.xy)/coastBox.zw;vec2 e=abs(uv-.5);return max(e.x,e.y)>.499?-60.:texture2D(coast,uv).r*128.-64.;}
+#else
 float shore(vec2 p){
   #ifdef OPEN
     return -60.;
@@ -88,6 +92,7 @@ float shore(vec2 p){
   land=max(land,max(oval(p,vec2(-732.,457.),vec2(210.,79.)),oval(p,vec2(-886.,516.),vec2(71.,25.))));
   return max(land,max(oval(p,vec2(-600.,512.),vec2(56.,38.)),max(oval(p,vec2(-384.,620.),vec2(70.,38.)),oval(p,vec2(119.,644.),vec2(58.,33.)))));
 }
+#endif
 void main(){
   vec2 p=world.xz;
   vec3 away=world-cameraPosition;float d=length(away);vec3 v=away/d;
@@ -192,10 +197,10 @@ function shower(light:Light){
 }
 
 // The dome and the sea, for the city and for every circuit.
-export function heavens(light:Light&Mirrored,fine:boolean,open=false){
+export function heavens(light:Light&Mirrored,fine:boolean,open=false,coast?:{map:T.Texture;box:T.Vector4}){
   const uniforms={...light,cover:{value:0},overcast:{value:0},aurora:{value:0},night:{value:0},rainfall:{value:0},calm:{value:1},
-    moonDir:{value:new T.Vector3(-.42,.68,.6).normalize()},trueSun:{value:new T.Vector3(0,1,0)}};
-  const defines:Record<string,number>={LAMPS:8,...fine?{SOFT:1}:{},...open?{OPEN:1}:{}};
+    moonDir:{value:new T.Vector3(-.42,.68,.6).normalize()},trueSun:{value:new T.Vector3(0,1,0)},coast:{value:coast?.map??null},coastBox:{value:coast?.box??new T.Vector4()}};
+  const defines:Record<string,number>={LAMPS:8,...coast?{COAST:1}:{},...fine?{SOFT:1}:{},...open?{OPEN:1}:{}};
   const dome=new T.Mesh(new T.SphereGeometry(983,32,18),new T.ShaderMaterial({vertexShader:v,fragmentShader:sky,uniforms,defines,
     depthWrite:false,side:T.BackSide}));
   dome.renderOrder=-4;dome.frustumCulled=false;dome.layers.enable(MIRROR);

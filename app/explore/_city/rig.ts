@@ -38,28 +38,17 @@ const quat=(array:number[],frame:number,q:T.Quaternion)=>{
   return q.set(array[j],array[j+1],array[j+2],array[j+3]).normalize();
 };
 export type PaintKit={body?:string;scarf?:string;skin?:string;hair?:string;coat?:string};
-export class Rig {
-  data:ModelData;node:T.Mesh<T.BufferGeometry,T.ShaderMaterial>&{shade?:T.ShaderMaterial};
-  gloss={value:0};flash={value:new T.Vector3()};
-  joints:Joint[];byName:Map<string,Joint>;dyes:T.Color[];
-  ref:Resource;
-  frame=-1;
+export class Puppet {
+  data:ModelData;joints:Joint[];byName:Map<string,Joint>;dyes:T.Color[];
+  flash={value:new T.Vector3()};
   // A sprung body over wheels that stay on the road.
   sus={x:0,z:0,y:0,yaw:0,speed:0,rise:0,heave:0,dive:0,lean:0,vh:0,vd:0,vl:0,live:false};
   clipName="";was=new Float32Array(128);mixed=1;
-  constructor(shared:Resource,light:Light,fine=true){
-    this.ref=shared;shared.users++;
-    const data=this.data=shared.data;
+  constructor(data:ModelData){
+    this.data=data;
     this.joints=data.joints.map(j=>({at:new T.Vector3(...j.offset),q:new T.Quaternion(),transform:new T.Matrix4(),name:j.name}));
     this.byName=new Map(this.joints.map(j=>[j.name,j]));
     this.dyes=["#ffffff","#ef4934","#ef332e","#ce7e53","#392632","#34639b"].map(color);
-    const uniforms={...light,dyes:{value:this.dyes},bones:{value:Array.from({length:32},(_,i)=>this.joints[i]?.transform??this.joints[0].transform)},ratio:{value:1/data.scale},
-      gloss:this.gloss,flash:this.flash};
-    const mat=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:vertex,fragmentShader:fragment,defines:{RIG:1,BONES:1,...soft(fine)},uniforms});
-    this.node=new T.Mesh(shared.g,mat) as Rig["node"];
-    this.node.shade=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:vertex,fragmentShader:depthFragment,defines:{BONES:1},uniforms,
-      colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.2,polygonOffsetUnits:2});
-    this.node.layers.enable(MOVING);this.node.layers.enable(MIRROR);
     this.update();
   }
   lastKit: (string|undefined)[]=[];
@@ -158,6 +147,21 @@ export class Rig {
       if(parent>=0)j.transform.premultiply(this.joints[parent].transform);
     }
   }
+}
+export class Rig extends Puppet {
+  node:T.Mesh<T.BufferGeometry,T.ShaderMaterial>&{shade?:T.ShaderMaterial};
+  gloss={value:0};
+  ref:Resource;
+  constructor(shared:Resource,light:Light,fine=true){
+    super(shared.data);this.ref=shared;shared.users++;
+    const data=shared.data,uniforms={...light,dyes:{value:this.dyes},bones:{value:Array.from({length:32},(_,i)=>this.joints[i]?.transform??this.joints[0].transform)},ratio:{value:1/data.scale},
+      gloss:this.gloss,flash:this.flash};
+    const mat=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:vertex,fragmentShader:fragment,defines:{RIG:1,BONES:1,...soft(fine)},uniforms});
+    this.node=new T.Mesh(shared.g,mat) as Rig["node"];
+    this.node.shade=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:vertex,fragmentShader:depthFragment,defines:{BONES:1},uniforms,
+      colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.2,polygonOffsetUnits:2});
+    this.node.layers.enable(MOVING);this.node.layers.enable(MIRROR);
+  }
   socket(name:string) {
     const local=new T.Vector3().setFromMatrixPosition(this.byName.get(name)?.transform??this.joints[0].transform);
     return this.node.localToWorld(local);
@@ -173,6 +177,13 @@ export class Rig {
   dispose(){
     this.node.removeFromParent();this.node.material.dispose();this.node.shade?.dispose();this.ref.users--;
   }
+}
+// Vertex data for a model, with the joint and dye each vertex follows.
+export function jointed(data:ModelData){
+  const g=geometry(data),joint=new Uint8Array(data.vertices);
+  data.joints.forEach((j,i)=>joint.fill(i,j.first,j.first+j.count));
+  g.setAttribute("joint",new T.BufferAttribute(joint,1));g.setAttribute("dye",new T.BufferAttribute(data.dye,1));
+  return g;
 }
 export class Workshop {
   stream:Stream;light:Light;

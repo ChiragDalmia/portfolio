@@ -59,8 +59,14 @@ varying float mark;
   attribute float joint;
   attribute float dye;
   uniform float ratio;
-  uniform mat4 bones[32];
-  uniform vec3 dyes[6];
+  #ifdef CROWD
+    uniform highp sampler2D troupe;
+    varying vec3 flash;
+    vec4 cell(int i){return texelFetch(troupe,ivec2(i,gl_InstanceID),0);}
+  #else
+    uniform mat4 bones[32];
+    uniform vec3 dyes[6];
+  #endif
 #endif
 #ifdef SWAY
   uniform float time;uniform float wind;uniform vec3 eye;uniform float reach;
@@ -71,9 +77,20 @@ void main(){
   mark=paint.a*255.;
   vec4 local=vec4(position,1.);
   #ifdef BONES
-    local=bones[int(joint+0.1)]*vec4(position*ratio,1.);
+    #ifdef CROWD
+      int b=int(joint+.1)*3;
+      vec4 at=vec4(position*ratio,1.);
+      local=vec4(dot(cell(b),at),dot(cell(b+1),at),dot(cell(b+2),at),1.);
+      flash=cell(96).rgb;
+    #else
+      local=bones[int(joint+0.1)]*vec4(position*ratio,1.);
+    #endif
     if(dye>.1){
-      vec3 replacement=dyes[int(dye+.1)];
+      #ifdef CROWD
+        vec3 replacement=cell(96+int(dye+.1)).rgb;
+      #else
+        vec3 replacement=dyes[int(dye+.1)];
+      #endif
       float k=max(ink.r,max(ink.g,ink.b));
       ink=replacement*(.64+.47*k);
     }
@@ -120,7 +137,11 @@ ${common}
 uniform vec4 lamps[${LAMPS}];uniform vec3 lamp;uniform vec4 beam;uniform vec3 beamDir;
 #ifdef RIG
   uniform float gloss;
-  uniform vec3 flash;
+  #ifdef CROWD
+    varying vec3 flash;
+  #else
+    uniform vec3 flash;
+  #endif
 #endif
 #ifdef DISTRICT
   uniform sampler2D groundShade;
