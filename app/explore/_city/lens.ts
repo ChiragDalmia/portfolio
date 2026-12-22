@@ -40,7 +40,7 @@ export class Walls {
 
 // One camera for every body. It leads fast things, frames slow ones and never enters a wall.
 export class Lens {
-  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;still=true;inside=false;
+  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;still=true;inside=false;star=false;
   walls?:Walls;
   constructor(game:Game){this.yaw=game.hero.yaw;this.snap(game)}
   snap(game:Game){this.still=true;this.update(game,1/60,16/9,false)}
@@ -55,8 +55,10 @@ export class Lens {
       this.yaw=wrap(this.yaw+wrap(aim-this.yaw)*(1-Math.exp(-dt*mix(2.2,5.2,clamp(v/26)))));
       this.pitch+=((kind==="plane"?.13:.115)-this.pitch)*(1-Math.exp(-dt*1.6));
     }else if(!c&&free&&v>1.5&&h.state!=="tumble")this.yaw=wrap(this.yaw+Math.sin(wrap(h.yaw-this.yaw))*Math.min(1,v/7)*dt*(calm?.7:1.15));
+    // The winner is seen from the front, a little from below.
+    if(this.star&&free){const k=calm?1:1-Math.exp(-dt*1.5);this.yaw=wrap(this.yaw+wrap(h.yaw+Math.PI-1.05-this.yaw)*k);this.pitch+=(-.02-this.pitch)*k}
     const pace=clamp(v/(s?.top??11)),high=h.state==="chute"?1:0,narrow=clamp((1.25-aspect)/.75);
-    const want=kind==="foot"?h.state==="chute"?8.5:mix(4.5,5.5,pace):kind==="bike"?mix(4.9,6,pace):kind==="car"?mix(6.3,7.6,pace)+((s!.spots[2]??1)-1.35)*2.3:kind==="boat"?mix(7.4,9,pace)+(s!.mass>3?4:0):mix(12,14.5,pace);
+    const want=kind==="foot"?h.state==="chute"?8.5:this.star?7.6:mix(4.5,5.5,pace):kind==="bike"?mix(4.9,6,pace):kind==="car"?mix(6.3,7.6,pace)+((s!.spots[2]??1)-1.35)*2.3:kind==="boat"?mix(7.4,9,pace)+(s!.mass>3?4:0):mix(12,14.5,pace);
     this.far+=(want*(1+narrow*.24)-this.far)*(cut?1:1-Math.exp(-dt*3));
     const rise=kind==="foot"?h.state==="swim"?1.7:h.state==="tumble"?1:1.52:kind==="plane"?2.4:s!.tall>2.2?s!.tall*.85:kind==="bike"?1.35:1.42;
     // The point the camera watches eases after the hero, tight sideways and soft in height.

@@ -203,7 +203,7 @@ export class Scene {
     const hour=this.hour%24,day=daylight(light,hour,{cover:.03,fog:0,rain:0,snow:0,sea:true}),u=this.sky.uniforms;
     light.mist.value.lerp(warm,.55*day.golden*light.sun.value);light.zenith.value.lerp(teal,.6*light.sun.value);
     u.trueSun.value.copy(day.real);u.cover.value=.17;u.night.value=day.nightly;
-    lens.update(game,dt,eye.aspect,this.calm);
+    lens.star=!!story.fete.stand;lens.update(game,dt,eye.aspect,this.calm);
     // From inside a wall you see out of it.
     this.scenery.paint.side=lens.inside?T.FrontSide:T.DoubleSide;
     const k=lens.shake*lens.shake,t=this.time*41;eye.position.set(lens.x+Math.sin(t)*k*.16,lens.y+Math.sin(t*1.3+2)*k*.18,lens.z+Math.cos(t*.9)*k*.16);

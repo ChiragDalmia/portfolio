@@ -233,6 +233,7 @@ export class Players {
       const strike=h.swing>0?1-h.swing/.32:-1;
       if(air){leap(p,h.vy,b.phase<.5?1:-1,h.air,time);key="air"+(b.phase<.5);ease=.12}
       else if(go>.6){walk(p,b.phase,go);key="run"}
+      else if(game.stage){if(calm){stand(p,time,{calm});p.arms(2.75,.3,1.2)}else cheer(p,time,1);key="won";b.rest=0}
       else{
         stand(p,time,{calm});b.rest+=dt;
         if(!calm&&b.rest>5){const i=Math.floor(b.rest/2.6)%4;key+=i;if(i===0){for(const w of [-1,1])p.arm(w,.95,.12,2.25,-.12);p.shift(0,.02*Math.max(0,Math.sin(time*7)))}else if(i===1){p.arm(1,.85,.1,1.85,.75);p.look(-.1,.36)}else if(i===2){p.arms(2.75,.3,1.2);p.add(1,-.22);p.look(0,-.2)}else{p.arm(1,-.42,.78,1.55,.9);p.arm(-1,-.42,.78,1.55,.9)}}
