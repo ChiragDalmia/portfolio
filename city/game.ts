@@ -26,7 +26,7 @@ export class Game {
   plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
   cash=0;parcels=new Set<number>();linger=0;target="";cool="";offer="";lead?:Point;view=0;pace=0;
-  traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;leapt=false;keen=0;acted=false;held=false;steer=0;jam=0;jx=0;jz=0;
+  traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;leapt=false;keen=0;acted=false;held=false;steer=0;shunt=0;eager=false;jam=0;jx=0;jz=0;
   constructor(plan:Plan,small=false){
     this.plan=plan;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;
@@ -196,7 +196,7 @@ export class Game {
   board(dt:number,mx:number,mz:number,m:number){
     const h=this.hero,fx=Math.sin(h.yaw),fz=Math.cos(h.yaw);let best:Vehicle|undefined,near=9;
     for(const c of this.cars){
-      if(Math.abs(c.x-h.x)>9||Math.abs(c.z-h.z)>9||Math.abs(c.y-h.y)>2.6||c.sunk||speed(c)>(c.id===this.offer?14:5)||c.driver==="npc"&&m<.2)continue;
+      if(Math.abs(c.x-h.x)>9||Math.abs(c.z-h.z)>9||Math.abs(c.y-h.y)>2.6||c.sunk||c.keep&&c.driver||speed(c)>(c.id===this.offer?14:5)||c.driver==="npc"&&m<.2)continue;
       const d=this.gap(c,h);if(c.id===this.cool){if(d>2.2||this.time-c.left>.9&&m>.2&&(c.x-h.x)*mx+(c.z-h.z)*mz>0)this.cool="";continue}
       if(c.price>this.cash||d>(c.id===this.offer?1.7:h.state==="swim"?2:reach))continue;
       // Leaning on it or facing it counts. Passing alongside does not.
@@ -243,7 +243,7 @@ export class Game {
     const s=specs[c.model],was=c.ground,air=c.air,vy=c.vy,wet=c.wet;
     this.steer=input.x;
     const drive:Drive={go:input.y,steer:-input.x,boost:input.sprint,hop:input.jump};
-    if(input.sprint&&input.y>=0&&!drive.go)drive.go=1;
+    if(input.sprint&&input.y>=0&&!drive.go)drive.go=1;this.eager=drive.go>.3;this.shunt=Math.max(0,this.shunt-dt*.5);
     // Hands off the bars, the bike still follows the line it was shown.
     if(this.lead&&Math.abs(input.x)<.08&&drive.go>0){const off=wrap(angle(c,this.lead)-c.yaw);if(Math.abs(off)<.9)drive.steer=clamp(off*2.6,-.7,.7)}
     ride(c,this.world,drive,dt);
@@ -373,7 +373,9 @@ export class Game {
         deep=Math.min(deep,.5);const free=shove(a,this.world,nx*deep*mb/all,nz*deep*mb/all),k=free?ma/all:1;if(!shove(b,this.world,-nx*deep*k,-nz*deep*k)&&free)shove(a,this.world,nx*deep*ma/all,nz*deep*ma/all);
         // Lean on something and it slides out of your way.
         const own=a.id===h.ride?a:b.id===h.ride?b:undefined;
-        if(own&&speed(own)<16&&!own.wet){const o=own===a?b:a,px=Math.cos(own.yaw),pz=-Math.sin(own.yaw),s=(o.x-own.x)*px+(o.z-own.z)*pz<0?-1:1;if((o.vx*px+o.vz*pz)*s<8){const k=.9/Math.max(1,specs[o.model].mass*.5);o.vx+=px*s*k;o.vz+=pz*s*k;if(o.driver==="npc")o.daze=Math.max(o.daze,.3)}}
+        if(own&&speed(own)<16&&!own.wet){const o=own===a?b:a,px=Math.cos(own.yaw),pz=-Math.sin(own.yaw),s=(o.x-own.x)*px+(o.z-own.z)*pz<0?-1:1;if((o.vx*px+o.vz*pz)*s<8){const k=.9/Math.max(1,specs[o.model].mass*.5);o.vx+=px*s*k;o.vz+=pz*s*k;if(o.driver==="npc")o.daze=Math.max(o.daze,.3)}
+          // Keep pushing and it hops clean over you.
+          if(this.eager&&!o.keep&&(this.shunt+=.04)>1.2){this.shunt=0;o.vx*=.2;o.vz*=.2;o.vy=11;o.ground=false;o.spin+=s*3;o.daze=Math.max(o.daze,1);this.emit("crash",o,.5,o.model)}}
         if(into<0){
           const p=-into*1.35/all,hard=clamp((-into-3)/38);
           a.vx+=nx*p*mb;a.vz+=nz*p*mb;b.vx-=nx*p*ma;b.vz-=nz*p*ma;

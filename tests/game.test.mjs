@@ -69,6 +69,10 @@ for(const small of [false,true])test(`every street and beach is busy${small?" on
   }
   assert.ok(quiet<all*.05,`${quiet} of ${all} looks found fewer than ${cars} moving cars`);
 });
+test("a bus across the road is pushed out of the way, not to the horizon",()=>{
+  const g=new Game(city);g.cars=g.cars.filter(c=>c.driver!=="npc");const c=g.vehicle("gold"),b=g.car("wall","bus",28,-160,Math.PI/2,"#ffffff");Object.assign(c,{x:28,z:-175,y:1.2,yaw:0});g.enter(c);let t=0;
+  while(c.z<-100&&t<9){g.step(dt,{...idle,y:1});g.events.length=0;t+=dt}assert.ok(t<5.5,`${t.toFixed(1)} s, bus at ${b.z.toFixed()}`);
+});
 test("standing in the road stops the traffic but never steals a car",()=>{
   const g=new Game(city),h=g.hero;for(const x of [28,34,40])for(const z of [-60,140]){if(h.ride)g.leave();Object.assign(h,{x,z,y:g.world.floor(x,z,3),vx:0,vy:0,vz:0,state:"foot"});run(g,14);assert.equal(h.ride,"",`took a car at ${x},${z}`)}
 });

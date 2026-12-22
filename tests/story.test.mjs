@@ -48,8 +48,8 @@ test("Skeet and the race never run through a wall or into the sea",()=>{
 function race(seed,style,limit=260){
   const g=new Game(city);for(let i=0;i<seed*7;i++)g.rng();const s=new Story(g,5),memo={},line=lap(city);s.resume();let t=0,fails=0,swaps=0,was=0,lead=0,go=0,n=0,seen=0;
   while(s.index===5&&s.step<2&&t<limit){
-    const cmd=pilot(g,s,memo),v=Math.hypot(g.hero.vx,g.hero.vz);if(style==="bold"&&g.riding&&Math.abs(cmd.x)<.4){cmd.sprint=v<60;cmd.y=1}if(style==="still"&&g.riding)Object.assign(cmd,idle);
-    g.step(dt,cmd);s.update(dt);t+=dt;for(const e of g.events){if(e.kind==="fail")fails++;if(e.what==="race")go=t}g.events.length=0;
+    const cmd=pilot(g,s,memo),v=Math.hypot(g.hero.vx,g.hero.vz);if(style==="bold"&&g.riding&&Math.abs(cmd.x)<.4){cmd.sprint=v<60;cmd.y=1}if(style==="still"&&g.riding&&s.flag)Object.assign(cmd,idle);
+    g.step(dt,cmd);s.update(dt);t+=dt;for(const e of g.events){if(e.kind==="fail")fails++;if(e.kind==="start"&&e.what==="race")go=t}g.events.length=0;
     if(s.flag&&s.step===1){lead=abreast(line,g.vehicle("duke")).s-s.far;const k=lead>3?1:lead<-3?-1:was,h=g.hero,c=g.vehicle("duke"),off=Math.atan2(c.x-h.x+Math.sin(h.yaw)*7,c.z-h.z+Math.cos(h.yaw)*7)-h.yaw;n++;if(Math.hypot(c.x-h.x,c.z-h.z)<60&&Math.cos(off)>.76)seen++;if(was&&k!==was)swaps++;was=k}
   }
   return {won:s.step===2,fails,swaps,lead,time:t-go,seen:seen/n};
@@ -59,6 +59,27 @@ test("the race is won on the first or second try, on any day, with Duke close be
   assert.ok(swaps>=16,`${swaps} changes of lead`);assert.ok(seen>.6,`Duke in view ${(seen*100).toFixed()}% of the lap`);console.log(`Duke in view ${(seen*100).toFixed()}% of the lap, ${swaps} changes of lead`);
 });
 test("nobody wins the race by standing still",()=>{const r=race(3,"still",200);assert.ok(!r.won&&r.fails>0,JSON.stringify(r))});
+const racing=()=>{const g=new Game(city),s=new Story(g,5);s.resume();s.begin();s.step=1;s.begin();const all=[],go=(seconds,f=()=>idle)=>{for(let i=0;i<seconds*60;i++){g.step(dt,{...idle,...f(i)});s.update(dt);for(const e of g.events)all.push({...e,t:g.time});g.events.length=0}};return {g,s,h:g.hero,all,go,gold:g.vehicle("gold"),duke:g.vehicle("duke")}};
+test("losing the race says so, and two seconds later you sit in the gold car on the line while Duke waits",()=>{
+  for(const how of ["car","foot","boat"]){
+    const {g,s,h,all,go,gold,duke}=racing();g.enter(gold);go(3,()=>({y:1}));assert.ok(s.flag,"never started");
+    if(how!=="car")g.leave(true);if(how==="boat"){const b=g.vehicle("boat");Object.assign(h,{x:b.x,z:b.z,state:"foot"});g.enter(b)}
+    go(2);const p=ahead(lap(city),abreast(lap(city),duke).total-30);Object.assign(duke,{x:p.x,z:p.z,y:5.4,vx:20,vz:0});
+    for(let i=0;i<240&&!all.some(e=>e.what==="retry");i++)go(dt);
+    const lost=all.find(e=>e.kind==="fail"),back=all.find(e=>e.what==="retry");assert.equal(lost?.what,"race",how);assert.ok(back.t-lost.t<2,how);
+    assert.equal(h.ride,"gold",how);assert.ok(Math.hypot(h.x-23.5,h.z-168)<2&&Math.abs(h.yaw)<.1,`${how} ${h.x},${h.z}`);
+    const z=duke.z;go(4);assert.ok(Math.abs(duke.z-z)<2&&!s.flag,`${how}: Duke did not wait`);assert.ok(g.actor("duke").say.startsWith("Again?"),how);go(3,()=>({y:1}));assert.ok(duke.z-z>20,how);
+  }
+});
+test("nobody takes Duke's car during the race",()=>{
+  const {g,h,duke,go}=racing();for(const side of [-1,1]){Object.assign(h,{x:duke.x+side*2.2,z:duke.z,y:1.2,yaw:-side*Math.PI/2,state:"foot"});go(1.5,()=>({y:1,view:-side*Math.PI/2}));assert.notEqual(h.ride,"duke")}
+});
+test("winning flat out stops you on the deck and sends Duke off the end",()=>{
+  for(const z of [-255,-250,-246]){
+    const {g,s,h,all,go,gold}=racing();g.enter(gold);s.flag=s.count=1;s.far=abreast(lap(city),h).total*.97;Object.assign(gold,{x:225,z,y:5.4,yaw:Math.PI/2,vx:88,vz:0});Object.assign(g.vehicle("duke"),{x:212,z:-250,y:5.4,yaw:Math.PI/2,vx:60,vz:0});
+    go(5,()=>({y:1,sprint:true}));assert.equal(s.step,2,"not won");assert.ok(h.ride==="gold"&&h.x<281&&h.y>4.5,`${h.ride} at ${h.x.toFixed()},${h.y.toFixed()}`);assert.ok(all.some(e=>e.what==="duke"&&e.x>280));go(1);assert.ok(s.done);
+  }
+});
 for(const [i,m] of missions.entries())test(`"${m.id}" can be finished by following the road`,()=>{
   const g=new Game(city),s=new Story(g,i),memo={};s.resume();let t=0,fails=0;
   while(s.index===i&&t<300){g.step(dt,pilot(g,s,memo));s.update(dt);t+=dt;for(const e of g.events)if(e.kind==="fail")fails++;g.events.length=0}

@@ -37,7 +37,7 @@ export function ahead(line:number[][],s:number,ring=false):Point{
   return {x:line[0][0],z:line[0][1]};
 }
 export class Story {
-  game:Game;index=0;step=0;time=0;flag=0;count=0;mark=0;far=0;draft=0;flap=0;jabs=0;fans:Actor[]=[];keep=0;walk=0;done=false;started=false;lines:[number,string,string][]=[];crew:Actor[]=[];chasers:Vehicle[]=[];boards=new Set<number>();open=false;party=0;lit=false;
+  game:Game;index=0;step=0;time=0;flag=0;count=0;mark=0;far=0;draft=0;flap=0;jabs=0;tries=0;lost=0;fans:Actor[]=[];walk=0;done=false;started=false;lines:[number,string,string][]=[];crew:Actor[]=[];chasers:Vehicle[]=[];boards=new Set<number>();open=false;party=0;lit=false;
   constructor(game:Game,index=0){
     this.game=game;this.index=clamp(index,0,missions.length);const {spots}=game.plan;
     const cast=(id:string,x:number,z:number,yaw:number,y?:number)=>{const [name,kind]=lead[id],a=game.person(id,name,kind,x,z,yaw,0,y);a.fixed=true;a.state="still";a.floor=undefined;game.actors.push(a);return a};
@@ -62,7 +62,7 @@ export class Story {
     this.time+=dt;
     for(let i=this.lines.length;i--;){const [t,id,text]=this.lines[i];if(this.time<t)continue;const a=this.game.actor(id);if(a)this.game.speak(a,text,2.4);this.lines.splice(i,1)}
     const s=m.steps[this.step],r=s.tick(this,this.game,dt);
-    if(r==="fail"){this.game.emit("fail",this.game.hero);this.lines=[];this.keep=0;s.fail?.(this,this.game);this.flag=this.keep;this.time=0;return}
+    if(r==="fail"){this.lines=[];this.time=this.flag=this.count=this.mark=0;s.fail?.(this,this.game);this.game.emit("start",this.game.hero,1,"retry");return}
     if(!r)return;
     this.step++;
     if(this.step<m.steps.length){this.begin();return}
@@ -78,6 +78,11 @@ export class Story {
     this.chasers.forEach((c,i)=>{const d=Math.hypot(c.x-h.x,c.z-h.z),side=(i%2?1:-1)*2.4;
       c.goal={x:h.x+Math.cos(h.yaw)*side+h.vx*.25,z:h.z-Math.sin(h.yaw)*side+h.vz*.25,v:h.state==="ride"?clamp(Math.hypot(h.vx,h.vz)+(d>45?13:d<9?-1:5),14,specs[c.model].top*pace):d>16?16:0};
       if(d>190){const t=this.game.world.road(h.x-h.vx*2.4,h.z-h.vz*2.4);if(t&&Math.hypot(t.x-h.x,t.z-h.z)>40)Object.assign(c,{x:t.x,z:t.z,y:this.game.world.floor(t.x,t.z,t.y+1),yaw:t.yaw,vx:0,vz:0})}});
+  }
+  // Two cars on the line below the tower, noses south.
+  grid(seated=false){
+    const g=this.game,c=g.vehicle("duke")??g.car("duke","comet",32,172,0,"#f7f3ea"),gold=this.go("gold");c.keep=true;g.put(c,31.5,183,0,1.2);c.driver="duke";
+    if(!seated)g.put(gold,23.5,168,0,1.2);gold.price=0;this.far=this.draft=this.flap=this.jabs=this.lost=0;
   }
   // Word gets out. People line the road before the race comes by.
   gather(){
@@ -199,18 +204,19 @@ export const missions:Mission[]=[
   {id:"race",hour:29.6,pay:5000,steps:[
     {goal:s=>s.who("duke"),tick:(s,g)=>near(g.hero,s.who("duke"),11)&&g.hero.y<8},
     // Once round the whole city, then out along the pier. Duke leads, Duke cheats, Duke gets caught.
-    {goal:s=>s.game.hero.state==="ride"?s.flag?ahead(lap(s.game.plan),s.far+150):undefined:s.game.vehicle("gold")&&near(s.go("gold"),s.game.hero,60)?s.go("gold"):s.wheels(),begin:(s,g)=>{
-      const c=g.vehicle("duke")??g.car("duke","comet",32,172,0,"#f7f3ea"),gold=s.go("gold");c.keep=true;g.put(c,31.5,183,0,1.2);c.driver="duke";
-      if(g.hero.ride!=="gold")g.put(gold,23.5,168,0,1.2);gold.price=0;s.far=s.draft=s.flap=s.jabs=0;s.say("duke","Once round town, mailbag!");s.gather();
+    {goal:s=>s.game.hero.state==="ride"?ahead(lap(s.game.plan),s.far+150):s.game.vehicle("gold")&&near(s.go("gold"),s.game.hero,60)?s.go("gold"):s.wheels(),begin:(s,g)=>{
+      s.grid(g.hero.ride==="gold");s.tries=0;s.say("duke","Once round town, mailbag!");s.gather();const m=s.who("moxie");Object.assign(m,{x:277,z:-250,y:5.3,yaw:-Math.PI/2,home:{x:277,z:-250}});
     },tick:(s,g,dt)=>{
       const line=lap(g.plan),c=s.go("duke"),h=g.hero,riding=h.state==="ride",me=abreast(line,h),him=abreast(line,c),total=me.total,v=Math.hypot(h.vx,h.vz);
       if(!s.flag){
-        c.goal={x:c.x,z:c.z+6,v:0};s.mark=riding?s.mark+dt:0;if(!riding&&s.time>8&&!s.lines.length&&g.time>s.who("duke").hush+6)s.say("duke","Take my gold one. Pity.");
-        if(s.mark>.9){s.flag=1;s.mark=0;s.say("duke","Eat my exhaust!");g.emit("start",h,1,"race")}return false;
+        Object.assign(c,{x:31.5,z:183,yaw:0,vx:0,vz:0,spin:0,daze:0,goal:{x:31.5,z:189,v:0}});s.mark=riding?s.mark+dt:0;if(!riding&&s.time>8&&!s.lines.length&&g.time>s.who("duke").hush+6)s.say("duke","Take my gold one. Pity.");
+        if(s.mark>.9&&v>2){s.flag=1;s.mark=0;s.say("duke","Eat my exhaust!");g.emit("start",h,1,"race")}return false;
       }
+      // He has the pier. You get a moment to take that in.
+      if(s.lost){s.lost+=dt;c.goal={x:c.x+9,z:c.z,v:0};for(const o of [c,g.riding])if(o){const k=Math.exp(-5*dt);o.vx*=k;o.vz*=k}return s.lost>1.7?"fail":false}
       // Any way round counts as long as it touches the far side of town.
       const gate=total*.46;if(me.d<26&&me.s>s.far&&(me.s<s.far+200||s.far>=gate||me.s<gate+60))s.far=me.s;
-      const run=s.far/total,lead=him.s-s.far,want=wave(run),last=run>.84;
+      const run=s.far/total,lead=him.s-s.far,last=run>.84,want=wave(run)-(last?s.tries*5:0);
       if(s.count<1&&run>.44){s.count=1;c.turbo=2;s.say("duke","Rules are for couriers!");for(const k of [0,1]){const p=ahead(line,s.far-46-k*9);s.tail(p.x+(k?3:-3),p.z,h.yaw,k?"coupe":"sedan")}}
       if(want>lead+9&&v>40)c.turbo=Math.max(c.turbo,.3);
       // Sit in his slipstream and it slings you past.
@@ -231,16 +237,23 @@ export const missions:Mission[]=[
       c.daze=Math.min(c.daze,.3);if(c.ground&&!c.daze&&him.d<16&&!c.sunk){const to=angle(c,far),k=Math.min(1,dt*2.4),turn=wrap(to-c.yaw);c.yaw+=turn*Math.min(1,dt*5);if(Math.abs(turn)<1){c.vx+=(Math.sin(c.yaw)*pace-c.vx)*k;c.vz+=(Math.cos(c.yaw)*pace-c.vz)*k}}
       if(lead<-45&&(c.x-h.x)*Math.sin(g.view)+(c.z-h.z)*Math.cos(g.view)<0){const p=ahead(line,s.far-28),q=ahead(line,s.far-20),yaw=angle(p,q);Object.assign(c,{x:p.x,z:p.z,y:g.world.floor(p.x,p.z,h.y+1),yaw,vx:Math.sin(yaw)*v,vz:Math.cos(yaw)*v,vy:0,spin:0,sunk:0,daze:0})}
       if(near(h,g.plan.spots.pierEnd,19)&&h.y>4&&run>.9)return true;
-      return him.s>total-8?"fail":false;
+      if(him.s>total-8){s.lost=dt;s.tries++;s.lines=[];s.release();g.speak(s.who("duke"),"Too slow! Parking it is!",1.6);g.emit("fail",c,1,"race")}
+      return false;
     },fail:(s,g)=>{
-      const line=lap(g.plan),total=abreast(line,g.hero).total,at=[.8,.62,.45,.25,0].find(f=>f*total<=s.far)!*total,c=s.go("duke"),k=s.flag;s.far=at;
-      const set=(o:Vehicle,q:number,side:number)=>{const p=ahead(line,q),yaw=angle(p,ahead(line,q+8));Object.assign(o,{x:p.x+Math.cos(yaw)*side,z:p.z-Math.sin(yaw)*side,yaw,vx:Math.sin(yaw)*13,vz:Math.cos(yaw)*13,vy:0,spin:0,pitch:0,roll:0,sunk:0,daze:0,fuse:0,harm:0});o.y=g.world.floor(o.x,o.z,g.world.land(o.x,o.z)+1.5)};
-      if(!g.riding||specs[g.riding.model].kind==="boat"||specs[g.riding.model].kind==="plane"){if(g.riding)g.leave(true);const o=s.go("gold");set(o,at,-3);g.enter(o)}
-      set(g.riding!,at,-3);set(c,at+15,3.5);c.driver="duke";Object.assign(g.hero,{x:g.riding!.x,y:g.riding!.y,z:g.riding!.z});s.release();s.say("duke","Again? I love winning!",.3);s.keep=k;
+      // Straight back into the gold car on the line. Duke waits until you move, and each time he is a little kinder.
+      const o=g.riding,gold=s.go("gold");if(o&&o!==gold){o.driver="";o.left=g.time}
+      s.release();s.grid();g.enter(gold);Object.assign(g.hero,{x:gold.x,y:gold.y,z:gold.z,yaw:gold.yaw,ground:true});s.say("duke","Again? I love winning!",.3);
     }},
+    // You stop with room to spare. Duke does not.
     {begin:(s,g)=>{
-      const c=s.go("duke"),d=s.who("duke");Object.assign(c,{x:232,z:-250,y:5.4,yaw:Math.PI/2,vx:46,vz:3,vy:0,driver:"",goal:undefined,left:g.time});Object.assign(d,{x:285,z:-247,y:12,vx:15,vz:0,vy:13});g.fell(d,7);
-      g.emit("blast",{x:282,y:6,z:-248},1,"duke");g.emit("cheer",g.hero);const m=s.who("moxie");Object.assign(m,{x:256,z:-245,y:5.3,home:{x:256,z:-245}});g.speak(d,"THIS WAS ITALIAN LEATHER!",2.6);s.say("moxie","You saved the pier, Zip!",2);
-    },tick:s=>s.time>4.4},
+      const c=s.go("duke"),h=g.hero,z=h.z>-250?-255.5:-244.5;s.mark=Math.hypot(h.vx,h.vz);
+      Object.assign(c,{x:Math.min(c.x>205?c.x:232,h.x-9),z,y:5.4,yaw:Math.PI/2,vx:46,vz:0,vy:0,spin:0,sunk:0,daze:0,driver:"",goal:undefined,left:g.time});g.emit("cheer",h);
+    },tick:(s,g)=>{
+      const c=s.go("duke"),d=s.who("duke"),m=g.riding;
+      if(m){const v=speed(m),cap=Math.max(0,s.mark-Math.max(30,s.mark**2/34)*s.time);if(v>cap){m.vx*=cap/v;m.vz*=cap/v}}
+      if(!s.flag){if(c.x<284){c.vx=46;c.vz=0}
+        if(c.x>=284||s.time>2){s.flag=1;Object.assign(d,{x:c.x,z:c.z,y:c.y+3,vx:15,vz:0,vy:13});g.fell(d,7);g.emit("blast",{x:c.x,y:6,z:c.z},1,"duke");g.speak(d,"THIS WAS ITALIAN LEATHER!",2.6);s.say("moxie","You saved the pier, Zip!",s.time+1.6)}}
+      return s.time>5.4;
+    }},
   ]},
 ];
