@@ -3,7 +3,7 @@ import { cellSize,coast,isle,junctions,north,nx,nz,shore,straight,street,west,ty
 import { planter,type Bit,type Block,type Building,type Plan,type PropKind } from "./plan.ts";
 import { clamp,hash,offset,random } from "./spatial.ts";
 
-const ink="#25344e",steel="#20344c",milk="#fff1ce",cream="#ffd28e",glass="#24506e",aqua="#7fcfe1",lemon="#ffb72f",red="#f0483e",wood="#c07a4a",plank="#d99a62",dark="#3c4058",sand="#f6dda6";
+const ink="#25344e",milk="#fff1ce",cream="#ffd28e",glass="#24506e",aqua="#7fcfe1",lemon="#ffb72f",red="#f0483e",wood="#c07a4a",plank="#d99a62",dark="#3c4058",sand="#f6dda6";
 export type Chunk=Geometry&{x:number;z:number;layer:"ground"|"solid"};
 const tile={ground:320,solid:160};
 // Hands out a fresh mesh before one can overflow its 16-bit indices.

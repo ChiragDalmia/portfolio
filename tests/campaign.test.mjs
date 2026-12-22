@@ -66,39 +66,23 @@ test("a corrupt cup is untouched on open, and records, classifications and stale
   assert.equal(JSON.parse(d.getItem(gpKey+":original")).raw,"{not valid");
 });
 
-test("all three circuit translations preserve samples, heights, metre scale, gates and a driving line",async t=>{
-  const {buildCircuit}=await import("../app/explore/circuit.ts");
-  const {atlas}=await import("./city-fixture.mjs");
-  const {passenger}=await import("../app/explore/grand-prix/practice.ts");
+test("all three circuits keep their length and can be driven to the flag without leaving the road",async t=>{
+  const {buildCircuit,clamp}=await import("../app/explore/circuit.ts");
   const {startRace,advance}=await import("../app/explore/grand-prix/drive.ts");
+  const drive=r=>{
+    const car=r.cars[0],target=r.line(car.s+15),error=car.x+car.side*.18-clamp(target.bend*145,-2.72,2.72),speed=Math.min(51,target.speed*.95);
+    return {gas:car.speed<speed,brake:car.speed>speed+2,left:error>.2,right:error<-.2,boost:false};
+  };
   let sum=0;
-  for(const [i,[x,z]] of [[-720,-90],[-720,-570],[710,348]].entries()){
-    const track=buildCircuit(i),road=atlas.roads.find(r=>r.circuit===i);
+  for(const i of [0,1,2]){
+    const track=buildCircuit(i);
     const race=startRace(track);sum+=track.length;
-    assert.equal(road.points.length,track.samples.length+1);
-    for(const [j,p] of track.samples.entries()){
-      assert.deepEqual(road.points[j],[p.x+x,p.z+z,p.y+road.height]);
-    }
-    assert.deepEqual(road.points.at(-1),road.points[0]);
-    assert.equal(atlas.places.filter(p=>p.handler==="grand-prix"&&p.circuit===i).length,1);
     while(!race.cars[0].finish&&race.time<115){
-      advance(race,passenger(race));
+      advance(race,drive(race));
       assert.ok(Math.abs(race.cars[0].x)<10.1);
     }
     assert.ok(race.cars[0].finish);
     t.diagnostic(track.name+" · "+track.length.toFixed(2)+" m, demo "+race.cars[0].finish.toFixed(3)+" s");
   }
   assert.ok(Math.abs(sum-4015.9)<.13);
-});
-test("standalone completions reconcile into the trophy shelf exactly once",async()=>{
-  const {fresh}=await import("../city/profile.ts");
-  const {restoreTrophies}=await import("../app/explore/_city/trophies.ts");
-  const d=memory(),p=fresh("world",1);
-  const r={time:47,bestLap:23,order:[0,1,2,3,4,5]};
-  write(d,gpKey,read(d,gpKey,emptyCup,validCup),{races:[r,r,r],records:[23,23,23],qualifying:null},validCup);
-  assert.ok(await restoreTrophies(d,p));
-  const snapshot=JSON.stringify(p);
-  assert.equal(await restoreTrophies(d,p),false);
-  assert.equal(JSON.stringify(p),snapshot);assert.equal(p.scores["cup:grand-prix"],1);
-  assert.equal(p.unlocks.filter(k=>k==="trophy-grand-prix").length,1);
 });

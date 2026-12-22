@@ -5,7 +5,6 @@ import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { format, type Manifest } from "../../city/transport.ts";
 import { names, packModels, readGlb } from "./models.ts";
-import { bridge } from "./bridge.ts";
 
 export const digest=(data:Uint8Array|string)=>createHash("sha256").update(data).digest("hex").slice(0,40);
 // Packs are named after what they unpack to, so every system agrees on the name.
@@ -29,7 +28,6 @@ export async function publish(root="public/port510") {
   writeFileSync(root+"/current.json",JSON.stringify(manifest));
   const line="export const pack="+JSON.stringify(manifest.models)+";\n";
   if(readFileSync("city/pack.ts","utf8")!==line)writeFileSync("city/pack.ts",line);
-  bridge(root);
   return {manifest,files};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

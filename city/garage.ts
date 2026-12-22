@@ -82,7 +82,7 @@ class Kit{
   }
   done(name:string,size:XYZ):ModelData{
     this.fill(0);const g=this.m.build();
-    return {...g,name,lod:0,scale:1000,joints:this.joints,clips:{},size,bound:size,dye:Uint8Array.from(this.dye)};
+    return {...g,name,scale:1000,joints:this.joints,size,dye:Uint8Array.from(this.dye)};
   }
 }
 

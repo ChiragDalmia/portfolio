@@ -7,19 +7,17 @@ import type { Revision } from "./rules";
 import "./game.css";
 export {validResult} from "./cup";
 
-// Both standalone routes and city hosts mount this hook. Practice does
-// not even open the championship slot.
-export function useProgress<T>(key:string,initial:T,valid:(value:T)=>boolean,isolated=false){
+export function useProgress<T>(key:string,initial:T,valid:(value:T)=>boolean){
   const [state,set]=useState<Campaign<T>|null>(null);
   const current=useRef<Campaign<T>|null>(null);
   useEffect(()=>{
     const frame=requestAnimationFrame(()=>{
       let data=empty(initial);
-      if(!isolated)try{data=read(localStorage,key,initial,valid)}catch{data.unavailable=true}
+      try{data=read(localStorage,key,initial,valid)}catch{data.unavailable=true}
       current.current=data;set(data);
     });
     return ()=>cancelAnimationFrame(frame);
-  },[key,initial,valid,isolated]);
+  },[key,initial,valid]);
   useEffect(()=>{
     let active=true,stop:(()=>void)|undefined;
     void import("./pad").then(m=>{if(active)stop=m.menus()}).catch(()=>{});
@@ -29,7 +27,7 @@ export function useProgress<T>(key:string,initial:T,valid:(value:T)=>boolean,iso
     const before=current.current;
     if(!before||!valid(next))return false;
     let result=empty(next);
-    if(!isolated)try{result=write(localStorage,key,before,next,valid,rules,confirm)}
+    try{result=write(localStorage,key,before,next,valid,rules,confirm)}
     catch{result={...before,value:next,unavailable:true}}
     current.current=result;set(result);
     return !result.conflict&&!result.invalid&&!result.choose;
@@ -48,7 +46,7 @@ export function useProgress<T>(key:string,initial:T,valid:(value:T)=>boolean,iso
   }
   const canPlay=!!state&&!state.invalid&&!state.conflict&&!state.choose;
   const backup=state?.invalid||state?.conflict?state.raw:state?.previous??state?.raw;
-  const tools=state&&!isolated&&(backup!=null||state.unavailable||state.conflict)?
+  const tools=state&&(backup!=null||state.unavailable||state.conflict)?
     <details className="insight campaign-tools" open={state.invalid||state.conflict}>
       <summary>Save &amp; recovery</summary>
       <div className="actions">
@@ -58,7 +56,7 @@ export function useProgress<T>(key:string,initial:T,valid:(value:T)=>boolean,iso
           if(window.confirm("Replace this campaign with its previous checkpoint?"))restore();
         }}>Restore previous</button>}
         {!state.conflict&&!state.choose&&<button className="quiet" onClick={()=>{
-          if(window.confirm("Reset this campaign? Your city and the other championship are separate."))save(initial,"traffic",true);
+          if(window.confirm("Reset this campaign? Port 510 and the other championship are separate."))save(initial,"traffic",true);
         }}>Reset campaign</button>}
         {state.conflict&&<button className="quiet" onClick={()=>location.reload()}>Reload save</button>}
       </div>

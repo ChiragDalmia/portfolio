@@ -1,6 +1,5 @@
 import { readModels, type ModelData } from "./model.ts";
 import { pack } from "./pack.ts";
-export * from "./legacy.ts";
 
 export type Manifest={format:number;revision:string;models:string;sound:{render:string;live:string};licences:string};
 export const base="/port510/",format=2;

@@ -7,7 +7,7 @@ import {bar,bass,brass,kit,pan,pluck,tine} from "./band.ts";
 import {hits} from "./hits.ts";
 import {honk,honks,ringer,whistle} from "./horns.ts";
 import {screech,steady} from "./loops.ts";
-import {motors,passing} from "./motors.ts";
+import {passing} from "./motors.ts";
 import {murmur,syllable,throats} from "./speech.ts";
 import {ranges,ring,type Tuned} from "./tuning.ts";
 import {chirp,cricket,gull} from "./wild.ts";

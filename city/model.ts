@@ -1,10 +1,8 @@
 import type { Geometry, XYZ } from "./mesh.ts";
-export { readModel } from "./binary.ts";
 
 export type Joint={name:string;parent:number;offset:XYZ;first:number;count:number};
-export type Clip={duration:number;frames:number;tracks:[number,number[]][]};
-export type ModelInfo={name:string;lod:number;scale:number;vertices:number;indices:number;
-  joints:Joint[];clips:Record<string,Clip>;size:XYZ;bound:XYZ};
+export type ModelInfo={name:string;scale:number;vertices:number;indices:number;
+  joints:Joint[];size:XYZ};
 export type ModelData=ModelInfo & Geometry & {dye:Uint8Array};
 // Steps between neighbouring corners are zigzag coded, one axis at a time, low bytes before high ones.
 export function readModels(data:ArrayBuffer) {

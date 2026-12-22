@@ -44,7 +44,7 @@ export function readGlb(name:string):ModelData {
   for(const joint of ["Camera","EntryL","Seat"])if(!joints.some(j=>j.name===joint))fail("Missing joint "+joint);
   const built=mesh.build();
   if(joints.length>32||built.indices/3>12000)fail("Too detailed");
-  return {...built,name,lod:0,scale,joints,clips:{},size:high.map((v,k)=>v-low[k]) as XYZ,bound:low as XYZ,dye:Uint8Array.from(dye)};
+  return {...built,name,scale,joints,size:high.map((v,k)=>v-low[k]) as XYZ,dye:Uint8Array.from(dye)};
 }
 export function packModels(list:ModelData[]) {
   const head=new TextEncoder().encode(JSON.stringify(list,(key,value)=>key==="geometry"||key==="dye"?undefined:value));

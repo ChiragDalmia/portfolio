@@ -65,7 +65,7 @@ export interface Show {
   frame(dt: number, time: number): boolean;
 }
 export type Rect = { x: number; y: number; w: number; h: number };
-type Options = { canvas: HTMLCanvasElement; borrow?: () => T.WebGLRenderer; quality?: Quality; small: boolean; reduced: boolean; flat: boolean };
+type Options = { canvas: HTMLCanvasElement; small: boolean; reduced: boolean; flat: boolean };
 
 const corner = new T.Vector3(), goal = new T.Vector3(), focus = new T.Vector3();
 
@@ -97,13 +97,12 @@ export class Stage {
   canvas: HTMLCanvasElement;
   small: boolean;
   reduced: boolean;
-  options: Options;
   renderer?: T.WebGLRenderer;
   painter?: Painter;
   cinema?: Cinema;
   world?: T.WebGLRenderTarget;
   picture = look();
-  quality: Quality;
+  quality = new Quality(60);
   cadence = new Presentation();
   show?: Show;
   home = shot([0, 5, 20], [0, 0, 0], 32);
@@ -124,13 +123,11 @@ export class Stage {
   observer: ResizeObserver;
 
   constructor(options: Options) {
-    const { canvas, small, reduced, borrow } = this.options = options;
+    const { canvas, small, reduced, flat } = options;
     this.canvas = canvas;
     this.small = small;
     this.reduced = reduced;
-    this.quality = options.quality ?? new Quality(60);
-    if (borrow) this.renderer = borrow();
-    else if (!options.flat) {
+    if (!flat) {
       const context = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true });
       if (context) this.renderer = new T.WebGLRenderer({ canvas, context, alpha: false });
     }
@@ -295,12 +292,8 @@ export class Stage {
     this.world?.dispose();
     this.cinema?.dispose();
     if (this.renderer) {
-      this.renderer.shadowMap.enabled = false;
-      if (this.options.borrow) this.renderer.renderLists.dispose();
-      else {
-        this.renderer.dispose();
-        if (!this.renderer.getContext().isContextLost()) this.renderer.forceContextLoss();
-      }
+      this.renderer.dispose();
+      if (!this.renderer.getContext().isContextLost()) this.renderer.forceContextLoss();
     }
   }
 }

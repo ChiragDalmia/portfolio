@@ -1,8 +1,6 @@
 import * as T from "three";
-import { clamp,mix,random,smooth } from "../../../city/spatial";
-import type { Simulation } from "../../../city/sim";
 import type { Light } from "./rig";
-import { daylight,MIRROR } from "./daylight";
+import { MIRROR } from "./daylight";
 import { common } from "./shading";
 import type { Mirrored } from "./rig";
 
@@ -154,54 +152,6 @@ void main(){
   gl_FragColor=emit(fogged(c,world),1.);
 }
 `;
-// Camera-centred streaks and flakes are animated in one GPU pass. World-space
-// wrapping keeps a shower fixed relative to the street as the camera turns.
-function shower(light:Light){
-  const g=new T.InstancedBufferGeometry(),rng=random(1225);
-  const n=2600,points=new Float32Array(n*3);
-  for(let i=0;i<points.length;i++)points[i]=rng();
-  g.setAttribute("position",new T.Float32BufferAttribute([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0],3));
-  g.setIndex([0,1,2,0,2,3]);
-  g.setAttribute("seed",new T.InstancedBufferAttribute(points,3));
-  const m=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,side:T.DoubleSide,defines:{LAMPS:8},uniforms:{...light,snowy:{value:0},amount:{value:0}},
-    vertexShader:`
-      attribute vec3 seed;
-      uniform float time;uniform float snowy;uniform vec4 lamps[LAMPS];uniform vec3 lamp;
-      varying float veil;varying vec2 at;varying vec3 lit;
-      void main(){
-        at=position.xy;
-        float phase=seed.y*37.+time;
-        vec3 wind=vec3(2.6*time+snowy*(sin(phase)*.8-1.4*time),-time*mix(21.,1.9,snowy)*(1.+.25*seed.x),1.1*time);
-        vec3 q=mod(seed*28.+wind-cameraPosition,28.)-14.;
-        vec3 fall=normalize(vec3(2.6,-21.,1.1));
-        vec3 side=normalize(cross(fall,normalize(q)));
-        vec3 rain=q+side*position.x*.017*(1.+length(q)*.09)-fall*position.y*(.62+seed.x*.3);
-        vec4 eye=viewMatrix*vec4(cameraPosition+q,1.);
-        eye.xy+=(vec2(position.x,position.y-.5))*(.045+.05*seed.z);
-        vec4 streak=viewMatrix*vec4(cameraPosition+rain,1.);
-        gl_Position=projectionMatrix*mix(streak,eye,step(.5,snowy));
-        float z=length(q);
-        veil=(1.-smoothstep(8.,14.,z))*smoothstep(.5,2.2,z);
-        lit=vec3(0.);
-        for(int i=0;i<LAMPS;i++){vec3 d=lamps[i].xyz-cameraPosition-q;lit+=lamp*lamps[i].w/(3.+dot(d,d)*.6);}
-      }`,
-    fragmentShader:`
-      varying float veil;varying vec2 at;varying vec3 lit;
-      uniform float snowy;uniform float amount;
-      ${common}
-      void main(){
-        float flake=1.-smoothstep(.2,.5,length(at-vec2(0.,.5)));
-        float streak=(1.-abs(at.x)*2.)*smoothstep(0.,.25,at.y)*smoothstep(1.,.5,at.y);
-        float a=veil*amount*mix(streak*.62,flake*.94,step(.5,snowy));
-        if(a<.004)discard;
-        gl_FragColor=emit(mix(skyTop*1.5+mist*.6+.012,skyTop*1.7+key*.35,snowy)+lit,a);
-      }`,
-  });
-  const mesh=new T.Mesh(g,m);
-  mesh.frustumCulled=false;mesh.renderOrder=6;
-  return mesh;
-}
 
 // The dome and the sea, for the city and for every circuit.
 export function heavens(light:Light&Mirrored,fine:boolean,open=false,coast?:{map:T.Texture;box:T.Vector4}){
@@ -214,48 +164,4 @@ export function heavens(light:Light&Mirrored,fine:boolean,open=false,coast?:{map
   const water=new T.Mesh(new T.PlaneGeometry(4600,3700),new T.ShaderMaterial({vertexShader:v,fragmentShader:sea,uniforms,defines}));
   water.rotation.x=-Math.PI/2;water.position.y=.012;water.renderOrder=3;
   return {uniforms,dome,water};
-}
-
-export class Sky {
-  drops:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;
-  dome:T.Mesh<T.SphereGeometry,T.ShaderMaterial>;
-  water:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;
-  light:Light;
-  golden=0;night=0;rain=0;
-  uniforms:ReturnType<typeof heavens>["uniforms"];
-  constructor(scene:T.Scene,light:Light&Mirrored,fine:boolean){
-    this.light=light;
-    this.drops=shower(light);
-    const {uniforms,dome,water}=heavens(light,fine);
-    this.uniforms=uniforms;this.dome=dome;this.water=water;scene.add(this.drops,dome,water);
-  }
-  draw(sim:Simulation,camera:T.Camera,effects:boolean,level:number,small:boolean) {
-    const u=this.uniforms;
-    this.dome.position.copy(camera.position);
-    const rain=sim.intensity("rain"),snow=sim.intensity("snow"),fog=sim.intensity("fog");
-    const cover=clamp(rain*.95+sim.intensity("cloud")*.68+.8*(snow+fog));
-    const amount=rain+snow,particles=this.drops;
-    particles.visible=effects&&amount>.015&&!sim.settings.reduced&&level<5;
-    if(particles.visible){
-      particles.geometry.instanceCount=Math.floor((small?900:2600)/(level*.6+1));
-      const uniforms=particles.material.uniforms;
-      uniforms.amount.value=amount;uniforms.snowy.value=snow/amount;
-    }
-    const day=daylight(u,sim.hour,{cover,fog,rain,snow});
-    this.golden=day.golden;this.night=day.nightly;this.rain=rain;
-    u.trueSun.value.copy(day.real);
-    u.snow.value=snow;u.cover.value=cover;u.overcast.value=smooth((cover-.45)/.5);
-    u.night.value=day.nightly;
-    u.haze.value=1+cover*.55+fog*3.1+day.golden*.2;
-    if(sim.at.flying||sim.wheel)u.haze.value*=sim.wheel?.4:.5;
-    u.aurora.value=day.nightly*day.nightly*(1-cover)*(sim.region==="ridge"?1.25:.75)*(sim.profile.stories.includes("hackcanada")?1.2:.6);
-    u.wet.value=effects?clamp(rain*1.1):0;
-    u.rainfall.value=effects&&!sim.settings.reduced?rain:0;
-    u.calm.value=mix(1,1.5,Math.max(rain,fog*-.6+snow*.3));
-    u.wind.value=sim.settings.reduced?0:mix(.55,1.6,Math.max(rain,cover*.5));
-    u.time.value=sim.settings.reduced?0:sim.elapsed;
-  }
-  dispose(){
-    for(const m of [this.dome,this.water,this.drops]){m.removeFromParent();m.geometry.dispose();m.material.dispose()}
-  }
 }

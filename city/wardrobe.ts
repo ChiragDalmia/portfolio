@@ -207,6 +207,6 @@ export function tailor(name:string):ModelData{
   // A bigger head is worn by the bone, so every hat still fits.
   const g=m.build(),pos=new Int16Array(g.geometry,0,g.vertices*3);for(const j of joints)if(j.name==="Head"||j.name==="Tail")for(let i=j.first*3;i<(j.first+j.count)*3;i++)pos[i]*=hd;
   const long=joints.find(j=>j.name==="Tail");if(long)long.offset=long.offset.map(v=>v*hd) as XYZ;
-  const size:XYZ=[far*2+.2,hip+.54+.46*hd,.6];return {...g,name,lod:0,scale:6000,joints,clips:{},size,bound:[-size[0]/2,0,-.3],dye:Uint8Array.from(dye)};
+  const size:XYZ=[far*2+.2,hip+.54+.46*hd,.6];return {...g,name,scale:6000,joints,size,dye:Uint8Array.from(dye)};
 }
 const mixed=(a:number,b:number,k:number)=>a+(b-a)*Math.min(1,Math.max(0,k));

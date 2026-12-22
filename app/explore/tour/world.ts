@@ -36,19 +36,18 @@ function camera(c:Brush,view:View,cut:Cut) {
   c.restore();
 }
 
-export type ChapterHost={chapter:number;photo?:HTMLCanvasElement;reduced:boolean};
-export async function crossingPhoto(seed=.92) {
+async function crossingPhoto() {
   const fleet=(await scenes[0]()).default;
-  const trip={...start(0),value:seed,step:1,age:1};
+  const trip={...start(0),value:.92,step:1,age:1};
   return layer(900,620,1,c=>fleet({w:900,h:620,small:true,pixel:1,reduced:false}).draw(c,trip));
 }
 
-export function createWorld(canvas:HTMLCanvasElement,update:(s:Status)=>void,range:()=>HTMLInputElement|null,audio:()=>AudioContext|null,host?:ChapterHost) {
+export function createWorld(canvas:HTMLCanvasElement,update:(s:Status)=>void,range:()=>HTMLInputElement|null,audio:()=>AudioContext|null) {
   const context=canvas.getContext("2d",{alpha:false});
   const motion=matchMedia("(prefers-reduced-motion: reduce)");
-  let state=start(host?.chapter??hashChapter(),(host?.reduced??motion.matches));
+  let state=start(hashChapter(),motion.matches);
   let view:View, build:Build|undefined, scene:Scene|undefined;
-  let photo:HTMLCanvasElement|undefined=host?.photo, cut:Cut|undefined;
+  let photo:HTMLCanvasElement|undefined, cut:Cut|undefined;
   let paused=false;
   let ticket=0, disposed=false, loading=true, failed=false;
   let raf=0, timer=0, last=0, drawn=0, slow=0, samples=0, low=navigator.hardwareConcurrency<=4;
@@ -70,10 +69,10 @@ export function createWorld(canvas:HTMLCanvasElement,update:(s:Status)=>void,ran
     const dpr=Math.min(devicePixelRatio,2,Math.sqrt((low?940000:2340000)/(w*h)));
     // The observer also fires on mount. Avoid rasterizing every layer twice.
     if (view?.w===w/scale && view.h===h/scale && view.pixel===dpr*scale &&
-        view.small===low && view.reduced===(host?.reduced??motion.matches)) return;
+        view.small===low && view.reduced===motion.matches) return;
     canvas.width=Math.round(w*dpr);
     canvas.height=Math.round(h*dpr);
-    view={layers:view?.layers,w:w/scale,h:h/scale,pixel:dpr*scale,small:low,reduced:(host?.reduced??motion.matches)};
+    view={w:w/scale,h:h/scale,pixel:dpr*scale,small:low,reduced:motion.matches};
     cut=undefined;
     if (build) {
       mount(build);
@@ -104,7 +103,7 @@ export function createWorld(canvas:HTMLCanvasElement,update:(s:Status)=>void,ran
     pointer=-1; origin=null; cut=undefined;
     loading=true; failed=false;
     if (!follow) {
-      state=start(chapter,(host?.reduced??motion.matches));
+      state=start(chapter,motion.matches);
       scene=build=undefined;
       signal();
     }
@@ -116,7 +115,7 @@ export function createWorld(canvas:HTMLCanvasElement,update:(s:Status)=>void,ran
         if (disposed || id!==ticket) return;
         const target=scene?.target;
         let frame:HTMLCanvasElement|undefined;
-        if (follow && (!(host?.reduced??motion.matches) || previous===0)) {
+        if (follow && (!motion.matches || previous===0)) {
           frame=layer(view.w,view.h,view.pixel,c=>c.drawImage(canvas,0,0,view.w,view.h));
           if (!previous) photo=frame;
         }
@@ -126,26 +125,26 @@ export function createWorld(canvas:HTMLCanvasElement,update:(s:Status)=>void,ran
           if (disposed || id!==ticket) return;
         }
         if (!chapter || chapter>1) photo=undefined;
-        state=start(chapter,(host?.reduced??motion.matches));
+        state=start(chapter,motion.matches);
         mount(factory);
         const box=previous===1 ? target : (scene as Scene|undefined)?.source;
         // The scene clock starts after the camera move. Composite its
         // opening frame once, so opacity applies to the whole image.
-        if (frame && box && !(host?.reduced??motion.matches)) {
+        if (frame && box && !motion.matches) {
           const next=layer(view.w,view.h,view.pixel,c=>scene!.draw(c,state));
           cut={frame,next,box,elapsed:0,zoomIn:previous===1};
         }
       } catch {
         if (disposed || id!==ticket) return;
         // Navigation and case studies stay available if a scene chunk fails.
-        state=start(chapter,(host?.reduced??motion.matches));
+        state=start(chapter,motion.matches);
         scene=build=undefined;
         failed=true;
       }
     } else failed=true;
     oldStep=0; prepared=false;
     loading=false; last=drawn=0;
-    if (!host && (chapter || location.hash)&&location.hash!=="#detail-"+slugs[chapter]) history.replaceState(history.state,"","#"+slugs[chapter]);
+    if ((chapter || location.hash)&&location.hash!=="#detail-"+slugs[chapter]) history.replaceState(history.state,"","#"+slugs[chapter]);
     signal(); wake();
   }
 
@@ -172,7 +171,7 @@ export function createWorld(canvas:HTMLCanvasElement,update:(s:Status)=>void,ran
       }
       oldStep=state.step;
     }
-    if (!host && !prepared && state.chapter<3 && (state.value>.16 || state.step)) {
+    if (!prepared && state.chapter<3 && (state.value>.16 || state.step)) {
       prepared=true;
       void scenes[state.chapter+1]().catch(()=>{});
     }
@@ -186,10 +185,9 @@ export function createWorld(canvas:HTMLCanvasElement,update:(s:Status)=>void,ran
       else scene.draw(context,state);
       drawn=now;
     }
-    if (!host && cleared(state) && state.chapter<3 && !loading && state.age>.94) {
+    if (cleared(state) && state.chapter<3 && !loading && state.age>.94) {
       void open(state.chapter+1,true); return;
     }
-    if (host && cleared(state)) return;
     if (state.reduced) {
       const delay=state.settled ? 760 : cleared(state) && state.chapter<3 ? 990 : state.chapter===3 && (state.step===3 || state.step===5) ? 1950 : 0;
       if (delay) timer=window.setTimeout(()=>{state.age=delay/1000;wake();},delay);
@@ -256,8 +254,8 @@ export function createWorld(canvas:HTMLCanvasElement,update:(s:Status)=>void,ran
   }
 
   function change() {
-    state.reduced=(host?.reduced??motion.matches);
-    if ((host?.reduced??motion.matches)) { state.lift=false; state.auto=false; }
+    state.reduced=motion.matches;
+    if (state.reduced) { state.lift=false; state.auto=false; }
     resize();
   }
   function visibility() {
@@ -286,14 +284,11 @@ export function createWorld(canvas:HTMLCanvasElement,update:(s:Status)=>void,ran
   canvas.addEventListener("pointercancel",release);
   motion.addEventListener("change",change);
   document.addEventListener("visibilitychange",visibility);
-  if (!host) window.addEventListener("hashchange",hash);
+  window.addEventListener("hashchange",hash);
   resize();
-  if (host) void open(host.chapter); else hash();
+  hash();
   return {
     pause(value:boolean){paused=value;visibility()},
-    layers(mask:number){if(view){view.layers=mask;drawn=0;wake()}},
-    picture:()=>photo,
-    position:()=>state.value,
     send, jump: (chapter:number) => { void open(chapter); },
     skip() {
       if (state.chapter<3) void open(state.chapter+1);
@@ -301,7 +296,7 @@ export function createWorld(canvas:HTMLCanvasElement,update:(s:Status)=>void,ran
         // A late scene import must never take the visitor back to the task.
         ticket++; loading=failed=false; cut=undefined;
         pointer=-1; origin=null;
-        state={...start(3,(host?.reduced??motion.matches)),step:6};
+        state={...start(3,motion.matches),step:6};
         wake(); signal();
       }
     },

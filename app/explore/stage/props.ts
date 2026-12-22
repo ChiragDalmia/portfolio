@@ -1,16 +1,5 @@
 import * as T from "three";
 import { Build, block, drum, enamel, metal, paper, poster, sheet, words } from "./build";
-
-export function plate(text: string, color: string, w = 512, h = 160, ink = poster.ink) {
-  return paper(w, h, c => {
-    c.fillStyle = poster.cream; c.fillRect(0, 0, w, h);
-    c.fillStyle = color; c.fillRect(10, 10, w-20, h-20);
-    c.strokeStyle = poster.cream; c.lineWidth = 5; c.strokeRect(22, 22, w-44, h-44);
-    words(c, text.toUpperCase(), w/2, h/2, h*.72, ink, "center", w-70);
-    c.fillStyle = "#10142b66";
-    for (const x of [32, w-32]) { c.beginPath(); c.arc(x, h/2, 6, 0, 7); c.fill(); }
-  });
-}
 // The hanging enamel sign that leads out of every game.
 export function wayOut(text: string) {
   const node = new T.Group(), plank = new Build(), brass = metal(poster.brass);

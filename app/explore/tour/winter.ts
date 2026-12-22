@@ -150,11 +150,8 @@ const build:Build = (v) => {
     const { travel,time:t,step }=s;
     const scroll=reduced?0:travel*w;
     c.drawImage(sky,0,0,w,h);
-    const layers=v.layers??7;
-    if(layers&1){
     curtain(c,w,h,t+travel,1,small,violet);
     curtain(c,w,h,t+travel,0,small,green);
-    }
     c.drawImage(peaks,-scroll*.116,0,w*1.42,h*.8);
     c.drawImage(trees,-scroll*.21,h*.35,w*1.66,h*.5);
     const snow = h*.802;
@@ -171,7 +168,7 @@ const build:Build = (v) => {
     const y=mix(ground,Math.min(ground,altitude(s.value)+scale*26),fly);
     const lift = (low-y)/h;
     oval(c,"#283f833e",riderX,low,84*scale*(1-lift),8*scale);
-    if ((layers&4)&&!reduced && s.auto) {
+    if (!reduced && s.auto) {
       for(let i=0;i<76;i++) {
         const p=(i*.293+t*(i%2?.88:.69))%1;
         const x=riderX-35*scale-p*w*.29;
@@ -183,16 +180,16 @@ const build:Build = (v) => {
       const nextY=altitude(gates[step]);
       const dx = reduced?gap:gap*(step+1-travel);
       const nextX=riderX+dx;
-      if((layers&4)&&dx>w*.13) {
+      if(dx>w*.13) {
         for(let i=1;i<14;i++) {
           const a=i/14;
           const py=mix(y-25*scale,nextY,ease(a));
           oval(c,"#fff5bcaf",riderX+dx*a,py,1.5+Math.sin(i-t*4)*.8);
         }
       }
-      light(c,nextX,nextY,Math.min(49*scale+8,w*.081),layers&4?t:0,true);
+      light(c,nextX,nextY,Math.min(49*scale+8,w*.081),t,true);
     }
-    if ((layers&4)&&step && !reduced) burst(c,riderX-gap*(travel-step),altitude(gates[step-1]),s.age/.79,"#a0ffed");
+    if (step && !reduced) burst(c,riderX-gap*(travel-step),altitude(gates[step-1]),s.age/.79,"#a0ffed");
     c.save(); c.translate(riderX,y); c.scale(scale,scale);
     rider(c,t,mix(slope,clamp(-s.speed*.18,-.25,.23),fly)); c.restore();
 
@@ -200,7 +197,7 @@ const build:Build = (v) => {
       const x=(i*w*.196-scroll*.72+w*4)%(w*1.5)-w*.24;
       pine(c,x,h*1.08,(.151+.16*((i*17%12)/12))*h,"#0b183c","#31528c");
     }
-    if(layers&2)motes(c,v,t,"#d9f9ff",198,86);
+    motes(c,v,t,"#d9f9ff",198,86);
   }};
 };
 export default build;

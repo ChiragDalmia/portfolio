@@ -1,4 +1,4 @@
-import { clamp, mix, wrap, type Pose } from "./spatial.ts";
+import { clamp } from "./spatial.ts";
 
 export const dt=1/60;
 export class Clock {
@@ -18,13 +18,6 @@ export class Clock {
     return this.debt/dt;
   }
 }
-export function blend(a:Pose,b:Pose,alpha:number) {
-  return {x:mix(a.x,b.x,alpha),z:mix(a.z,b.z,alpha),y:mix(a.y,b.y,alpha),yaw:a.yaw+wrap(b.yaw-a.yaw)*alpha};
-}
-export const timeString=(time:number)=>Math.floor(time/60%12||12)+":"+Math.floor(time%60).toString().padStart(2,"0")+(time%1440<720?" am":" pm");
-export const clock24=(time:number)=>Math.floor(time%1440/60).toString().padStart(2,"0")+":"+Math.floor(time%60).toString().padStart(2,"0");
-export const arrival=17*60+10;
-export const percent=(sorted:number[],fraction:number)=>sorted[Math.max(0,Math.ceil(fraction*sorted.length)-1)]??0;
 export class Quality {
   fps:30|60;
   roof:30|60;
@@ -90,22 +83,5 @@ export class Presentation {
     if(now+.93<this.deadline)return false;
     this.deadline+=span;
     return true;
-  }
-}
-const fields=["interval","cpu","simulation","gpu","tiles","calls","triangles","pixels","gpuBytes","cpuBytes"] as const;
-export class Samples {
-  count=0;
-  stride=fields.length;
-  values=new Float32Array(720*this.stride);
-  push(interval:number,cpu:number,simulation:number,gpu:number,tiles:number,calls:number,triangles:number,pixels:number,gpuBytes:number,cpuBytes:number){
-    const i=(this.count++%720)*this.stride,v=this.values;
-    v[i]=interval;v[i+1]=cpu;v[i+2]=simulation;v[i+3]=gpu;v[i+4]=tiles;
-    v[i+5]=calls;v[i+6]=triangles;v[i+7]=pixels;v[i+8]=gpuBytes;v[i+9]=cpuBytes;
-  }
-  summary(){
-    return Object.fromEntries(fields.map((name,j)=>{
-      const a=Array.from({length:Math.min(this.count,720)},(_,i)=>this.values[i*this.stride+j]).sort((x,y)=>x-y);
-      return [name,{p50:percent(a,.5),p95:percent(a,.95),peak:a.at(-1)??0}];
-    }));
   }
 }
