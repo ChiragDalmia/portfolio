@@ -19,7 +19,7 @@ export const metadata=pageMetadata({
   title:"Port 510, a beach city you can play | "+author.name,
   description:"Outrun the beach patrol, borrow a supercar and save Pelican Pier. A playable beach city by "+author.name+", with a real project in every beach hut.",
   path:"/explore",
-  image:{url:"/explore/opengraph-image.jpg",width:1200,height:630,alt:"A courier with a glowing backpack rides a motorbike along a palm-lined beach strip at golden hour, with a big wheel and the Port 510 skyline ahead."},
+  image:{url:"/explore/opengraph-image.jpg",width:1200,height:630,alt:"A courier with a glowing backpack pulls a wheelie on a motorbike along a golden beach, with a big wheel, a pier and the Port 510 skyline ahead."},
 });
 export const viewport:Viewport={viewportFit:"cover",themeColor:"#9db9c9"};
 

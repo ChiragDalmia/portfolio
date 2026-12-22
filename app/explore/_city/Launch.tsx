@@ -8,10 +8,11 @@ const trouble={
   graphics:["This browser can’t draw the beach","It needs WebGL 2, which is missing or switched off here. Every project below works without it."],
   network:["The beach didn’t load","Something dropped out on the way. Try again, or read the projects below."],
 };
-class Net extends Component<{fail:()=>void;children:ReactNode}>{
+class Net extends Component<{on:boolean;fail:()=>void;children:ReactNode}>{
   state={down:false};
   static getDerivedStateFromError(){return {down:true}}
-  componentDidCatch(){this.props.fail()}
+  componentDidCatch(){if(this.props.on)this.props.fail()}
+  componentDidUpdate(was:{on:boolean}){if(this.state.down&&this.props.on&&!was.on)this.setState({down:false})}
   render(){return this.state.down?null:this.props.children}
 }
 // The address decides: a bare /explore plays, and any anchor in the guide reads.
@@ -45,10 +46,10 @@ export default function Launch({works,poster,bar,children}:{works:Work[];poster:
   }
   return <main className="port">
     <section ref={stage} className="p-stage" aria-label="Port 510" hidden={!playing}>
-      {playing&&Session&&<>
+      <Net on={playing} fail={()=>fail("network")}>{playing&&Session&&<>
         <h1 className="sr-only">Port 510</h1>
-        <Net fail={()=>fail("network")}><Session works={works} at={at} exit={place=>{location.hash=place&&works.some(w=>w.id===place)?place:"directory"}} ready={open} fail={fail}/></Net>
-      </>}
+        <Session works={works} at={at} exit={place=>{location.hash=place&&works.some(w=>w.id===place)?place:"directory"}} ready={open} fail={fail}/>
+      </>}</Net>
       <div className="p-poster" data-gone={ready||undefined}>
         {poster}
         <p role="status" className="sr-only">{ready?"":"Loading the beach"}</p>
