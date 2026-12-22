@@ -120,7 +120,7 @@ export class Play {
     if((k==="sound"||k==="music")&&!this.sound)this.wake();this.tune();this.keep(true);
   }
   step=()=>{
-    const g=this.game;this.between.mark(g);const cmd:Command=this.controls.sample();g.step(dt,cmd);this.story.update(dt);this.games.update(dt,!!this.story.mission);
+    const g=this.game,s=this.story;this.between.mark(g);const cmd:Command=this.controls.sample();g.step(dt,cmd);s.update(dt);this.games.update(dt,!!s.mission,s.index>0&&!s.step&&!s.chasers.length&&!s.boards.size);
     if(Math.abs(cmd.x)+Math.abs(cmd.y)>.2)this.roamed+=dt;
     for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="parcel"||e.kind==="win"||e.kind==="start")this.saved=0}
     g.events.length=0;this.hints(cmd);this.huts();
