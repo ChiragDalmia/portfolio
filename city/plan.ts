@@ -1,5 +1,5 @@
 import { clamp,hash,mix,offset,random,smooth,type Point,type Rng } from "./spatial.ts";
-import { extras,places,shows,tops,type Late,type Tools } from "./places.ts";
+import { extras,places,shows,squares,tops,type Late,type Tools } from "./places.ts";
 import { along,basin,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,street,junctions,track,ways,west,type Track } from "./land.ts";
 
 // Everything that stands in the city, from one seed. The page and its worker
@@ -346,8 +346,9 @@ export function plan(works:Work[]=[]):Plan{
     if(open(q.x,q.z,.5)&&clear(q.x,q.z,.6))cast(pick(q.z>90?["suit","suit","tourist","foodie","preacher","mime"]:town),q.x,q.z,10,p.yaw);
   }
   extras(tools);
-  for(const [k,x,z,w,yaw,y] of late)cast(k,x,z,w,yaw,y);
+  const settle=()=>{for(const [k,x,z,w,yaw,y] of late.splice(0))cast(k,x,z,w,yaw,y)};settle();
   for(const [k,x,z] of [["gym",470,-40],["tourist",434,44],["surfer",400,-60],["suit",hill.x+4,hill.z-20],["foodie",80,392],["tourist",104,390],["skater",park.x+14,park.z+33],["skater",park.x-10,park.z+33],["skater",park.x+26,park.z+22]] as [string,number,number][])cast(k,x,z,4);
+  squares(tools,buildings);settle();
   // Every hotel has an entrance tower, and planters that ease a slide along the wall past it.
   for(const b of buildings)if(b.style==="deco"){
     const p=offset(b,b.yaw,0,b.d/2+.35);block("wall",p.x,p.z,2.4,.9,b.yaw,b.base-3,b.base+b.h+2.8);

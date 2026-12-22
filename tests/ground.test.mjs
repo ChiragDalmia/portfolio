@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { along,junctions,shore } from "../city/land.ts";
+import { along,coast,hill,junctions,nearestAlong,shore } from "../city/land.ts";
 import { plan } from "../city/plan.ts";
 import { Game,idle } from "../city/game.ts";
 import { house } from "../city/games.ts";
@@ -182,5 +182,25 @@ test("a painted floor always has something to stand on",()=>{
     if(p.round&&u*u+v*v>.2)continue;
     const c=Math.cos(p.yaw),s=Math.sin(p.yaw),x=p.x+u*p.w*c+v*p.d*s,z=p.z-u*p.w*s+v*p.d*c,y=world.floor(x,z,p.y+.4);
     assert.ok(p.y-y<.48,`${x.toFixed()},${z.toFixed()} drawn ${p.y.toFixed(2)}, stands ${y.toFixed(2)}`);
+  }
+});
+test("no open ground in town is left bare",()=>{
+  const near=new Map(),key=(x,z)=>Math.floor(x/12)+","+Math.floor(z/12),bare=new Set(),step=6;
+  for(const o of [...made.props,...made.parked,...made.signs,...made.people,...made.bits]){const k=key(o.x,o.z);near.set(k,[...near.get(k)??[],o])}
+  for(let x=-420;x<200;x+=step)for(let z=-440;z<440;z+=step){
+    if(x>60&&x>coast(z)-60||Math.hypot(x-hill.x,z-hill.z)<150)continue;
+    const y=world.floor(x,z,40);if(y>8||world.hit(x,z,8,y,1.6)||[-12,0,12].some(a=>[-12,0,12].some(b=>near.get(key(x+a,z+b))?.some(o=>Math.hypot(o.x-x,o.z-z)<10))))continue;
+    if(made.tracks.every(t=>nearestAlong(t,{x,z}).d>=t.way.width/2+(t.way.walk||1)))bare.add(x+","+z);
+  }
+  for(const first of bare){
+    const patch=[first];bare.delete(first);for(const c of patch){const [x,z]=c.split(",").map(Number);for(const [a,b] of [[step,0],[-step,0],[0,step],[0,-step]]){const n=x+a+","+(z+b);if(bare.delete(n))patch.push(n)}}
+    assert.ok(patch.length*step*step<=300,`${patch.length*step*step} m2 at ${first}`);
+  }
+});
+test("every open square can be crossed at speed, and its high parcel caught",()=>{
+  for(const [name,model,x,z,yaw,long,parcel] of [["market","comet",-206,152,Math.PI/2,90],["fountain","moto",-114,236,Math.PI,110,true],["stage","moto",-146,96,Math.PI/2,56],["art","comet",-205,124,Math.PI,90,true],["car show","comet",-52,274,Math.PI/2,72],["bumps","moto",-205,-218,Math.PI,76],["maze","comet",-294,-234,Math.PI,56],["yards","comet",-330,256,0,80]]){
+    const g=new Game(made),c=g.cars.find(o=>o.model===model);g.cars=[c];Object.assign(c,{x,z,yaw,y:world.floor(x,z,5),vx:Math.sin(yaw)*15,vz:Math.cos(yaw)*15,price:0});Object.assign(g.hero,{x,z,y:c.y});g.enter(c);
+    let far=0;for(let i=0;i<240&&far<long;i++){g.step(dt,{...idle,view:Math.atan2(x+Math.sin(yaw)*(far+9)-c.x,z+Math.cos(yaw)*(far+9)-c.z),y:1});far=Math.max(far,(c.x-x)*Math.sin(yaw)+(c.z-z)*Math.cos(yaw))}
+    assert.ok(far>=long&&g.riding===c,`${name} stops after ${far.toFixed()} m`);if(parcel)assert.ok(g.parcels.size,`${name} parcel missed`);
   }
 });
