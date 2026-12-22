@@ -10,6 +10,7 @@ export type GameHost={
   passenger?:boolean;
   small:boolean;
   reduced:boolean;
+  flat:boolean;
   quality:Quality;
   skyline:Skyline[];
   terrain:(x:number,z:number)=>number;

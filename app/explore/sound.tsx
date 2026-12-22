@@ -32,7 +32,7 @@ export function useSound() {
       Sound {failed ? "unavailable" : audio ? "on" : "off"}
     </button>
   );
-  return { audio, button };
+  return { audio, button, toggle };
 }
 
 export function chime(context: AudioContext | null, notes: number[]) {

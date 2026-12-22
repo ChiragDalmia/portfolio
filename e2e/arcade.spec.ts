@@ -16,7 +16,7 @@ test("the east aisle runs all six independent rounds in 2D, permits replay and a
   if(await city.button(/^Timed/).count())await press(/^Timed/);
   for(const point of ["B","A","B","A","AB"]){
     for(const p of point)await press(new RegExp("^Point "+p));
-    await press("Release tram");
+    await press(/^Release tram/);
   }
   await won();await cabinet("08");
   for(let i=1;i<=3;i++){await press(i+" column"+(i>1?"s":""));await press("Check layout")}

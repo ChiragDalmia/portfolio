@@ -38,7 +38,7 @@
 .p-world .p-blocks button[data-block=Bus]{background:#2f6fbd;color:#fff}
 .p-world .p-blocks button[data-block=Depot]{background:#8a4b33}
 .p-plough{position:absolute;inset:0 auto auto 0;width:25%;aspect-ratio:1;padding:5%;box-sizing:border-box;pointer-events:none;filter:drop-shadow(0 3px 3px #0006)}
-.p-plough g,.p-lever{transform-box:fill-box;transform-origin:center}
+.p-plough g{transform-box:fill-box;transform-origin:center}
 .p-verdict{position:relative;overflow:hidden;display:grid;justify-items:center;align-content:center;text-align:center;gap:12px;min-height:290px;padding:34px 24px;border-radius:20px;border:9px solid #070d1f;
   background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--paint),#101c3d 58%),#0c1530 78%)}
 .p-cabinet .p-verdict h3{font:italic 800 2.7em/1 var(--display),sans-serif}
@@ -47,12 +47,10 @@
 .p-confetti i{position:absolute;top:-14px;left:calc(var(--i)*4.6%);width:9px;height:14px;opacity:0}
 .p-interface:not([data-reduce=true]) .p-window,.p-interface:not([data-reduce=true]) :is(.p-plough,.p-van){transition:transform .34s cubic-bezier(.3,1.25,.5,1)}
 .p-interface:not([data-reduce=true]) .p-van{transition-duration:.55s;transition-timing-function:cubic-bezier(.5,0,.2,1)}
-.p-interface:not([data-reduce=true]) :is(.p-plough g,.p-lever,.p-crew){transition:rotate .24s,translate .24s}
+.p-interface:not([data-reduce=true]) :is(.p-plough g,.p-crew){transition:rotate .24s,translate .24s}
 .p-interface:not([data-reduce=true]) .p-lamp{transition:fill .12s}
 .p-interface:not([data-reduce=true]) .p-spin{animation:p-spin 26s linear infinite;transform-origin:140px 89px}
-.p-interface:not([data-reduce=true]) .p-flow{animation:p-flow .8s linear infinite}
 .p-interface:not([data-reduce=true]) .p-pop{animation:p-pop .42s cubic-bezier(.3,1.5,.5,1);transform-box:fill-box;transform-origin:center}
-.p-interface:not([data-reduce=true]) .p-arrive{animation:p-arrive .4s cubic-bezier(.2,.8,.3,1)}
 .p-interface:not([data-reduce=true]) .p-busy{animation:p-busy .3s ease-in-out infinite alternate}
 .p-interface:not([data-reduce=true]) .p-ring{animation:p-ring .5s ease-out forwards}
 .p-interface:not([data-reduce=true]) .p-confetti i{animation:p-fall calc(1.5s + mod(var(--i)*7,9)*.13s) calc(mod(var(--i)*5,7)*.07s) cubic-bezier(.3,.2,.7,1) forwards}
@@ -60,22 +58,15 @@
 .p-interface:not([data-reduce=true]) .p-board[data-jolt="1"]{animation:p-jolt .3s linear}
 .p-interface:not([data-reduce=true]) .p-board[data-jolt="0"]{animation:p-jolt-again .3s linear}
 .p-interface:not([data-reduce=true]) .p-rainy::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.5;background:repeating-linear-gradient(101deg,#0000 0 21px,#bfe0ff44 21px 22px,#0000 22px 37px);animation:p-rain .5s linear infinite}
-.p-depart{animation:p-depart .95s cubic-bezier(.45,0,.4,1) forwards}
-.p-recall{animation:p-recall .8s ease-in-out forwards}
 .p-ring{opacity:0}
-[data-reduce=true] :is(.p-depart,.p-recall){display:none}
 @keyframes p-spin{to{rotate:360deg}}
-@keyframes p-flow{to{stroke-dashoffset:-20}}
 @keyframes p-pop{0%{scale:.4;opacity:.2}60%{scale:1.16}100%{scale:1;opacity:1}}
-@keyframes p-arrive{from{translate:-70px}}
 @keyframes p-busy{to{scale:1 .94}}
 @keyframes p-ring{from{opacity:1;scale:.8}to{opacity:0;scale:1.9}}
 @keyframes p-fall{0%{opacity:1;translate:0 0;rotate:0deg}80%{opacity:1}100%{opacity:0;translate:14px 330px;rotate:620deg}}
 @keyframes p-jolt{25%{translate:-6px}50%{translate:5px}75%{translate:-3px}}
 @keyframes p-jolt-again{25%{translate:-6px}50%{translate:5px}75%{translate:-3px}}
 @keyframes p-rain{to{background-position:-7px 37px}}
-@keyframes p-depart{0%{offset-distance:0%}85%{opacity:1}100%{offset-distance:100%;opacity:0}}
-@keyframes p-recall{0%{offset-distance:0%}45%{offset-distance:38%}100%{offset-distance:0%;opacity:1}}
 @media(max-width:560px){
   .p-marquee{gap:10px;padding:11px 13px}.p-cabinet .p-marquee h3{font-size:1.6em}.p-marquee span{font-size:.72em}
   .p-cabinet .p-board{border-width:6px;padding:11px 9px}.p-verdict{min-height:250px;padding:26px 14px}

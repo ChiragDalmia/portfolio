@@ -87,7 +87,7 @@
   border-width: 2px 2px 0 0;
   transform: translateY(-50%) rotate(45deg);
 }
-html:has(.lobby, .game, .tour) { scrollbar-gutter: auto; }
+html:has(.lobby, .game, .tour, .pit-wall) { scrollbar-gutter: auto; }
 .lobby {
   min-height: 100svh;
   min-height: 100dvh;
