@@ -1,4 +1,4 @@
-import { Game,type Command,type Event } from "../../../city/game";
+import { Game,type Command,type Event,type Vehicle } from "../../../city/game";
 import { Games } from "../../../city/games";
 import { plan } from "../../../city/plan";
 import { fresh,type Save,type Settings } from "../../../city/save";
@@ -101,11 +101,14 @@ export class Play {
     if(this.sound){this.sound.start();return}if(this.loud||!this.settings.sound&&!this.settings.music)return;this.loud=true;
     void import("./sound").then(m=>{if(this.gone)return;this.sound=new m.Sound(this.small);this.sound.set({sound:this.settings.sound,music:this.settings.music});this.sound.start()}).catch(()=>{setTimeout(()=>{this.loud=false},3000)});
   };
-  // With the city won, the way leads to the nearest game nobody has a record in yet.
+  // With the city won, the way leads to the nearest game nobody has a record in yet, by way of something to ride if it takes one.
   get goal():(Point&{y?:number})|undefined{
-    const s=this.story,best=this.games.best,h=this.game.hero,{spots}=this.game.plan;if(!s.done||s.party>0&&s.party<30)return s.goal as (Point&{y?:number})|undefined;
-    const left=(Object.keys(venues) as (keyof typeof venues)[]).filter(k=>best[k]===undefined),d=(k:keyof typeof venues)=>Math.hypot(spots[venues[k]].x-h.x,spots[venues[k]].z-h.z);if(this.games.now||!left.length)return;
-    const near=left.reduce((a,b)=>d(b)<d(a)?b:a);if(!this.next||!left.includes(this.next)||d(near)<d(this.next)-60)this.next=near;return spots[venues[this.next]];
+    const s=this.story,g=this.game,h=g.hero,c=g.riding,{best,now,buoys}=this.games;if(!s.done||s.party>0&&s.party<30&&s.fete.said<4)return s.goal as (Point&{y?:number})|undefined;
+    const far=(p:Point)=>Math.hypot(p.x-h.x,p.z-h.z),close=<P extends Point>(list:P[])=>list.sort((a,b)=>far(a)-far(b)).at(0),afloat=(v:Vehicle)=>specs[v.model].kind==="boat",at=(k:keyof typeof venues)=>g.plan.spots[venues[k]];
+    if(c&&afloat(c))return now==="buoy"||best.buoy===undefined?close(buoys.filter(p=>!g.gone.has(p))):undefined;
+    const left=(Object.keys(venues) as (keyof typeof venues)[]).filter(k=>best[k]===undefined);if(now||!left.length)return;
+    const near=left.reduce((a,b)=>far(at(b))<far(at(a))?b:a);if(!this.next||!left.includes(this.next)||far(at(near))<far(at(this.next))-60)this.next=near;
+    const {next}=this;return (c||next==="box"?undefined:close(g.cars.filter(v=>!v.driver&&!v.sunk&&!v.price&&(next==="buoy"?afloat(v):/car|bike/.test(specs[v.model].kind)&&specs[v.model].top>30&&v.y-g.world.land(v.x,v.z)<2))))??at(next);
   }
   rumble(strong:number,weak:number,ms:number){if(!this.calm)this.controls.rumble(strong,weak,ms)}
   aim(fn:()=>void){const c=this.scene.chart,was=c.over;fn();if(c.over&&c.over!==was)this.sound?.cue("over")}

@@ -81,6 +81,18 @@ test("a tap hits whoever it lands on, and a tap on the bag raises a map big enou
   await tap(page,...await where(page,1.15));await expect.poll(async()=>(await peek(page)).map).toBe(true);await page.waitForTimeout(700);
   const [x,y,wide]=await stamp(page,"text"),text=(await peek(page)).settings.text;expect(wide).toBeGreaterThan(44);await tap(page,x,y);await expect.poll(async()=>(await peek(page)).settings.text).not.toBe(text);
 });
+test("with the city won the way leads to a ride, then to the next record, and from buoy to buoy in a boat",async({page,city},info)=>{
+  test.skip(info.project.name==="touch");void city;await enter(page);
+  await page.evaluate(()=>{const p=window.port510;p.story.index=6;p.story.resume();p.story.done=true;Object.assign(p.games.best,{air:40,box:4,flat:20})});
+  const way=(x:number,z:number,model="")=>page.evaluate(([x,z,model])=>{
+    const p=window.port510,g=p.game,y=g.world.floor(+x,+z,9);if(g.riding)g.leave(true);Object.assign(g.hero,{x,y,z,vx:0,vy:0,vz:0,state:"foot"});
+    if(model){const c=g.cars.find(c=>c.model===model&&!c.driver)!;Object.assign(c,{x,y,z,vx:0,vz:0});g.enter(c)}
+    const {goal}=p,{bowling:b}=g.plan.spots;return goal&&{ride:g.cars.some(c=>c===goal&&!c.driver),lane:goal.x===b.x&&goal.z===b.z,buoy:p.games.buoys.indexOf(goal as never)};
+  },[x,z,model]);
+  expect(await way(96,-420)).toMatchObject({ride:true});expect(await way(80,-400,"sedan")).toMatchObject({lane:true});
+  const first=(await way(170,-300,"launch"))!.buoy;expect(first).toBeGreaterThanOrEqual(0);
+  await page.evaluate(i=>{const p=window.port510;p.game.gone.add(p.games.buoys[i])},first);const next=(await way(170,-300,"launch"))!.buoy;expect(next).toBeGreaterThanOrEqual(0);expect(next).not.toBe(first);
+});
 test("a gamepad walks, hits and reads the map",async({page,city},info)=>{
   test.skip(info.project.name!=="chromium");void city;
   await page.addInitScript(()=>{const pad={index:0,connected:true,mapping:"standard",axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};Object.assign(window,{pad});navigator.getGamepads=()=>[pad] as never});
