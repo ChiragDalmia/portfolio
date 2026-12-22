@@ -236,6 +236,13 @@ test("a car that stops for you waits while you walk round to the door, then driv
     {const {g,h,c}=set();const x=c.x,z=c.z;Object.assign(h,{x:h.x+Math.cos(c.yaw)*side*3,z:h.z-Math.sin(c.yaw)*side*3});let t=0;for(;t<20&&Math.hypot(c.x-x,c.z-z)<25;t+=dt)g.step(dt,{...idle,view:c.yaw});assert.ok(t<20,id+" never drove on")}
   }
 });
+test("Zip never hops at a wall with something solid over his head",()=>{
+  const g=new Game(city),h=g.hero;g.cars=[];g.actors=[];let tried=0;
+  for(const b of city.blocks){if(b.kind!=="wall"&&b.kind!=="ramp"||b.top-b.base<.6||b.top>9)continue;for(let k=0;k<4;k++){const half=(k%2?b.w:b.d)/2+.45,a=b.yaw+k*Math.PI/2,x=b.x+Math.sin(a)*half,z=b.z+Math.cos(a)*half,y=g.world.floor(x,z,b.top-.7);
+    if(b.top-y<.6||b.top-y>6.4||y<.3||g.world.hit(x,z,.36,y,1.7,.62)||!g.world.hit(x,z,.25,y+1.8,b.top-y+1.4,0))continue;tried++;Object.assign(h,{x,z,y,vx:0,vy:0,vz:0,state:"foot",ground:true,air:0,stun:0});g.jam=0;let hops=0,up=false;
+    for(let i=0;i<240;i++){g.step(dt,{...idle,view:a+Math.PI,y:1});hops+=g.events.filter(e=>e.kind==="jump").length;g.events.length=0;up||=h.ground&&h.y>y+.5}assert.ok(up||hops<3,`${b.kind} at ${x.toFixed()},${y.toFixed(1)},${z.toFixed()}: ${hops} hops`)}}
+  assert.ok(tried>12,tried+" places");
+});
 test("nothing shakes in a corner, however narrow",()=>{
   const rng=random(99),bare=new World({...city,blocks:[]}),nooks=[],blocks=[];
   while(nooks.length<200){const x=-470+rng()*760,z=-590+rng()*1150,y=bare.floor(x,z,30);if(y<.6||shore(x,z)<30||nooks.some(n=>Math.hypot(n.x-x,n.z-z)<42)||[...Array(24)].some((_,i)=>Math.abs(bare.floor(x+Math.sin(i*.785)*[7,15,22][i%3],z+Math.cos(i*.785)*[7,15,22][i%3],30)-y)>(nooks.length%4?.3:2.2)))continue;

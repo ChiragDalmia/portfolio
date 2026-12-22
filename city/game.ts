@@ -159,7 +159,7 @@ export class Game {
     const h=this.hero,far=Math.hypot(h.x-this.jx,h.z-this.jz)>.5;if(far){this.jx=h.x;this.jz=h.z}if(!push||far&&this.pace>2){this.jam=0;return}
     this.jam+=dt;const c=this.jam>.8?this.world.hit(h.x,h.z,.6,h.y,1.7,.62):undefined;
     // Lean on a wall you could reach the top of and up you go.
-    if(c&&c.block.kind!=="rail"&&h.ground&&mx*c.nx+mz*c.nz<-.5){const x=h.x-c.nx*1.1,z=h.z-c.nz*1.1,top=this.world.floor(x,z,h.y+6.4,0),up=top-h.y;if(up>.6&&!this.world.hit(x,z,.36,top+.05,1.7,.3)&&!this.world.hit(h.x,h.z,.3,h.y+up,1.7,.3)){this.jam=0;h.vy=Math.sqrt(2*gravity*(up+.7));h.ground=false;h.y+=.02;this.leapt=false;this.emit("jump",h);return}}
+    if(c&&c.block.kind!=="rail"&&h.ground&&mx*c.nx+mz*c.nz<-.5){const x=h.x-c.nx*1.1,z=h.z-c.nz*1.1,top=this.world.floor(x,z,h.y+6.4,0),up=top-h.y;if(up>.6&&!this.world.hit(x,z,.36,top+.05,1.7,.3)&&!this.world.hit(h.x,h.z,.3,h.y+1,up+.7,.7)){this.jam=0;h.vy=Math.sqrt(2*gravity*(up+.7));h.ground=false;h.y+=.02;this.leapt=false;this.emit("jump",h);return}}
     if(this.jam<1.5)return;this.jam=0;
     if(c&&mx*c.nx+mz*c.nz<-.3&&this.exits(h.x,h.z,h.y)>2)return;
     for(let r=.8;r<9;r+=.8)for(let i=0;i<12;i++){
