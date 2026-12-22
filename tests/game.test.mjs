@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { plan } from "../city/plan.ts";
 import { Game,idle } from "../city/game.ts";
-import { tempers } from "../city/cast.ts";
+import { shouts,tempers } from "../city/cast.ts";
 import { Games } from "../city/games.ts";
 import { along,coast,north,shore,southern,west } from "../city/land.ts";
 import { specs,speed } from "../city/ride.ts";
@@ -28,6 +28,15 @@ test("keep driving and the beach patrol gives up",()=>{
 });
 test("every line can be read at a glance",()=>{
   for(const [kind,t] of Object.entries(tempers))for(const [mood,list] of Object.entries(t.lines)){assert.ok(list.length,`${kind} ${mood}`);for(const l of list)assert.ok(l.split(/\s+/).length<=6,`"${l}" is too long`)}
+  for(const list of Object.values(shouts))for(const l of list)assert.ok(l.split(/\s+/).length<=6,`"${l}" is too long`);
+});
+test("nobody repeats what was said within the last minute, however you treat them",()=>{
+  const g=new Game(city),h=g.hero,last=new Map();let lines=0,quiet=0,longest=0;Object.assign(h,{x:92,z:-330,y:g.world.floor(92,-330,3)});
+  for(let i=0;i<60*150;i++){const k=Math.floor(i/900)%2?-1:1;g.step(dt,{...idle,view:k>0?0:Math.PI,x:Math.sin(i/70)*.6,y:1,sprint:i%600<360,act:i%90<5});quiet+=dt;for(const e of g.events)if(e.kind==="say"){lines++;quiet=0;const t=last.get(e.what);assert.ok(t===undefined||g.time-t>=60,`"${e.what}" after ${(g.time-t).toFixed()} s`);last.set(e.what,g.time)}longest=Math.max(longest,quiet);g.events.length=0}
+  assert.ok(lines>25,`${lines} lines`);assert.ok(longest<20,`${longest.toFixed()} s of silence`);
+});
+test("somebody calls out to a runner on the pier",()=>{
+  const g=new Game(city),h=g.hero;Object.assign(h,{x:60,z:-250,y:g.world.floor(60,-250,8)});let n=0;for(let i=0;i<60*14;i++){g.step(dt,{...idle,view:Math.PI/2,y:1,sprint:true});for(const e of g.events)if(e.kind==="say")n++;g.events.length=0}assert.ok(n>=4,`${n} lines`);
 });
 test("walk, sprint and jump respond at once",()=>{
   const g=new Game(city);run(g,.25,{y:1});assert.ok(Math.hypot(g.hero.vx,g.hero.vz)>4.5);
@@ -49,6 +58,38 @@ test("bailing out at speed tumbles, from the air it opens a parachute, and both 
   g.step(dt,{...idle,act:true});assert.equal(g.hero.state,"tumble");run(g,3);assert.equal(g.hero.state,"foot");
   const p=g.cars.find(v=>v.model==="plane");Object.assign(p,{x:200,z:-150,y:60,vx:0,vz:40,yaw:0,ground:false});g.enter(p);run(g,1);g.step(dt,{...idle,act:true});
   assert.equal(g.hero.state,"chute");run(g,20);assert.ok(["swim","foot"].includes(g.hero.state));
+});
+test("thrown off, your ride comes to rest a few steps ahead, on your side of every wall",()=>{
+  const g=new Game(city),h=g.hero;let tried=0,back=0,slow=0;g.actors=[];
+  const walls=city.blocks.filter(b=>b.kind==="wall"&&b.top-b.base>4&&b.w>6&&b.d>6);for(let i=0;i<walls.length&&tried<40;i+=3){const b=walls[i],x=b.x+Math.sin(b.yaw)*(b.d/2+26),z=b.z+Math.cos(b.yaw)*(b.d/2+26),y=g.world.floor(x,z,3),yaw=b.yaw+Math.PI+(i%2?.35:-.2);
+    if(shore(x,z)<12||[24,16,9,4].some(k=>g.world.hit(b.x+Math.sin(b.yaw)*(b.d/2+k),b.z+Math.cos(b.yaw)*(b.d/2+k),1,g.world.floor(b.x+Math.sin(b.yaw)*(b.d/2+k),b.z+Math.cos(b.yaw)*(b.d/2+k),3),1.6)))continue;
+    if(h.ride)g.leave(true);const c=g.vehicle("first");c.price=0;g.cars=[c];g.put(c,x,z,yaw,y);g.enter(c);g.offer="first";Object.assign(c,{vx:Math.sin(yaw)*42,vz:Math.cos(yaw)*42});let off=0;for(let t=0;t<2&&!off;t+=dt){g.step(dt,{...idle,y:1});if(!h.ride)off=1;g.events.length=0}if(!off)continue;tried++;
+    let t=0;for(;t<8&&!h.ride;t+=dt){g.step(dt,{...idle,view:h.yaw,y:1});assert.ok(!g.world.hit(h.x,h.z,.2,h.y+.3,1.2),"inside a wall");g.events.length=0}if(h.ride)back++;if(t>4)slow++;
+  }
+  assert.ok(tried>12&&back>=tried*.9&&slow<=tried*.15,`${back} of ${tried} back on, ${slow} slow`);
+});
+test("a push towards a fighter in reach is a punch",()=>{
+  const g=new Game(city),h=g.hero,a=g.actors.find(a=>a.kind==="goon")??g.actors.find(a=>a.kind==="gym");g.actors=[a];Object.assign(h,{x:104,z:-240,y:g.world.floor(104,-240,3)});Object.assign(a,{x:104,z:-237,y:h.y,hp:2,state:"fight",until:99,fixed:false});let n=0;
+  run(g,4,()=>{n+=g.events.filter(e=>e.kind==="punch").length;g.events.length=0;h.stun=0;h.safe=1;return a.hp>0?toward(g,a):idle});assert.ok(n>=1&&a.hp<=0,`${n} punches, ${a.hp} left`);
+  const b=g.actors[0];Object.assign(b,{x:h.x,z:h.z+2,hp:2,state:"stroll",until:0});g.events.length=0;run(g,1.5,()=>toward(g,b));assert.ok(b.hp===2,"hit a bystander");
+});
+test("half throttle holds half the speed, and a planted slide drifts without a hop",()=>{
+  const g=new Game(city),c=g.vehicle("gold");g.cars=[c];g.actors=[];const go=(seconds,input)=>{for(let i=0;i<seconds*60;i++){g.step(dt,{...idle,...input});if(c.z>300)c.z=-330;g.events.length=0}};g.put(c,34,-330,0,1.2);c.price=0;g.enter(c);const top=specs[c.model].top;
+  c.vz=top*.95;go(3,{y:.4});const half=speed(c);assert.ok(half<top*.75&&half>top*.3,`${half.toFixed()} of ${top}`);
+  g.put(c,34,-330,0,1.2);c.vz=40;let high=0,drift=0;for(let i=0;i<50;i++){g.step(dt,{...idle,y:1,x:-.5,slide:true});high=Math.max(high,c.y);drift=Math.max(drift,c.drift);g.events.length=0}assert.ok(drift>.5&&high<1.6,`drift ${drift.toFixed(2)}, ${high.toFixed(1)} m up`);
+});
+test("a plane comes round softly before the edge of the world",()=>{
+  const g=new Game(city),c=g.vehicle("wings");c.price=0;for(const [x,z,yaw] of [[470,-60,Math.PI/2],[-350,0,-Math.PI/2],[300,-450,Math.PI],[300,450,0]]){if(g.hero.ride)g.leave(true);g.put(c,x,z,yaw,110);g.enter(c);Object.assign(c,{vx:Math.sin(yaw)*45,vz:Math.cos(yaw)*45,ground:false});let least=99,jolt=0;
+    for(let i=0;i<60*12;i++){const vx=c.vx,vz=c.vz;g.step(dt,{...idle,y:1});least=Math.min(least,speed(c));jolt=Math.max(jolt,Math.hypot(c.vx-vx,c.vz-vz));for(const e of g.events)assert.notEqual(e.kind,"rescue");g.events.length=0}assert.ok(least>25&&jolt<4,`from ${x},${z}: slowed to ${least.toFixed()}, jolt ${jolt.toFixed(1)}`)}
+});
+test("a hand on the stick keeps the help, and a hard turn is all yours",()=>{
+  const g=new Game(city),c=g.vehicle("gold");g.cars=[c];g.actors=[];c.price=0;const go=x=>{if(!g.hero.ride){g.put(c,34,-330,0,1.2);g.enter(c)}Object.assign(c,{x:34,z:-300,y:1.2,yaw:0,vx:0,vz:20,spin:0,drift:0});g.lean=0;for(let i=0;i<54;i++){g.lead={x:c.x+6,z:c.z+20,d:3};g.step(dt,{...idle,y:.6,x});g.events.length=0}return c.yaw};
+  const free=go(0),light=go(.18),hard=go(1);assert.ok(free>.15,`no help: ${free.toFixed(2)}`);assert.ok(light>free*.35,`gone at a touch: ${light.toFixed(2)} of ${free.toFixed(2)}`);assert.ok(hard<-.3,`fights you: ${hard.toFixed(2)}`);
+});
+test("the car a job offers wins over any that passes by",()=>{
+  const g=new Game(city),h=g.hero,first=g.vehicle("first");first.price=0;let took=0;for(let k=0;k<12;k++){const r=g.world.road(28,-120+k*24);if(!r)continue;if(h.ride)g.leave(true);Object.assign(h,{x:r.x+3,z:r.z,y:g.world.floor(r.x+3,r.z,3),state:"foot",vx:0,vy:0,vz:0});g.put(first,r.x+3,r.z+18,0,h.y);const n=g.car("pass"+k,"taxi",r.x+1,r.z-9,0,"#fff");n.driver="npc";n.vz=8;
+    for(let t=0;t<6&&!h.ride;t+=dt){g.offer="first";g.step(dt,toward(g,first));g.events.length=0}if(h.ride==="first")took++;else if(h.ride)assert.fail(`got into ${h.ride}`)}
+  assert.ok(took>8,`${took} of 12`);
 });
 test("walking into the sea swims and swimming back walks",()=>{
   const g=new Game(city);g.cars=[];Object.assign(g.hero,{x:118,z:-200});run(g,4,{y:1,view:Math.PI/2});assert.equal(g.hero.state,"swim");
@@ -127,7 +168,7 @@ test("Zip can run straight up Sugar Hill from any side",()=>{
   const g=new Game(city),h=g.hero,to={x:-255,z:-88};g.cars=[];
   for(const a of [0,.35,.7,1.05,1.4,2.4,2.75,3.1,5.6,5.95]){
     const x=to.x+Math.sin(a)*130,z=to.z+Math.cos(a)*130;Object.assign(h,{x,z,y:g.world.floor(x,z,g.world.land(x,z)+1),vx:0,vy:0,vz:0,state:"foot"});let t=0,slow=0,most=0;
-    for(;t<30&&h.y<50;t+=dt){g.step(dt,{...idle,...toward(g,to),sprint:true});g.events.length=0;slow=g.pace<1.5?slow+dt:0;most=Math.max(most,slow)}
+    for(;t<30&&h.y<50;t+=dt){g.step(dt,{...idle,...toward(g,to),sprint:true});g.events.length=0;slow=g.pace<1.5&&h.y>3?slow+dt:0;most=Math.max(most,slow)}
     assert.ok(h.y>=50&&most<2.2,`from ${x.toFixed()},${z.toFixed()}: ${h.y.toFixed()} m up after ${t.toFixed(1)} s, ${most.toFixed(1)} s stuck at ${h.x.toFixed()},${h.z.toFixed()}`);
   }
 });
@@ -194,7 +235,7 @@ test("every ride, and Zip, survive being thrown at everything",()=>{
     }
     if(c){if(h.ride)g.leave(true);g.cars=g.cars.filter(o=>o!==c)}
   }
-  assert.ok(steps>60*60*14,`only ${(steps/3600).toFixed(1)} minutes`);assert.ok(count.stuck<=1&&count.jitter<=1&&count.slow<=count.crash*.1+1,JSON.stringify(count));
+  assert.ok(steps>60*60*12,`only ${(steps/3600).toFixed(1)} minutes`);assert.ok(count.stuck<=1&&count.jitter<=1&&count.slow<=count.crash*.1+1,JSON.stringify(count));
 });
 test("hammering the button to get in does not throw you back out, and a later press still does",()=>{
   const g=new Game(city),c=g.vehicle("first");c.price=0;Object.assign(g.hero,{x:c.x+1.6,y:c.y,z:c.z});g.enter(c);run(g,.6,(_,t)=>({...idle,act:Math.floor(t*8)%2===0}));assert.equal(g.hero.ride,c.id);

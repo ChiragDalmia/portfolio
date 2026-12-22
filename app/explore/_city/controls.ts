@@ -115,8 +115,9 @@ export class Controls {
     const [px,py]=reading?[0,0]:[this.axes[0],-this.axes[1]];
     const x=on("right")-on("left")+px+this.stick.x,y=on("up")-on("down")+(riding&&(b(7)||b(6))?b(7)-b(6):py)+this.stick.y;
     const still=!!riding&&[...this.fingers.values()].some(f=>f.side==="look"&&f.far<14&&now-f.at>170)&&(riding==="plane"||Math.abs(x)>.3);
+    // A second thumb at rest climbs in a plane and slides on wheels. Only a flick or a button hops.
     const act=this.act>0;this.act=0;
-    return {x:clamp(x,-1,1),y:clamp(y,-1,1),sprint:!!on("run")||b(10)>0||b(5)>0||this.stick.run,jump:!reading&&(!!on("hop")||b(0)>0&&!this.spent||this.hop>now||still),act:act&&!reading,view:this.host.view()};
+    return {x:clamp(x,-1,1),y:clamp(y,-1,1),sprint:!!on("run")||b(10)>0||b(5)>0||this.stick.run,jump:!reading&&(!!on("hop")||b(0)>0&&!this.spent||this.hop>now||still&&riding==="plane"),slide:still&&riding!=="plane",act:act&&!reading,view:this.host.view()};
   }
   rumble(strong:number,weak:number,ms:number){
     const now=performance.now();if(now<this.buzzed)return;this.buzzed=now+ms*.5;

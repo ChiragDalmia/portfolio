@@ -16,7 +16,7 @@ export const specs:Record<string,Spec>={
   launch:boat(46,17,1.9,1.8,1.2,3.6,1.6,1.1),jetski:boat(52,27,2.8,2.6,.4,6.4,.8,.62),tug:boat(22,7,1.6,1.1,5,1.4,2.3,1.6),
   plane:{kind:"plane",top:62,boost:1.32,accel:22,brake:16,grip:3.4,slide:3.4,turn:1.5,mass:1,hop:0,r:1.1,spots:[-2.4,0,2.4],tall:2.6},
 };
-export type Drive={go:number;steer:number;boost:boolean;hop:boolean;rise?:number};
+export type Drive={go:number;steer:number;boost:boolean;hop:boolean;slide?:boolean;rise?:number};
 export type Body={model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;charge:number;turbo:number;paid:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;side:number;stuck:number;px:number;pz:number;rescued:boolean;sunk:number;slip?:{x:number;z:number}};
 export const body=(model:string,x:number,y:number,z:number,yaw:number):Body=>({model,x,y,z,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,drift:0,charge:0,turbo:0,paid:0,wheel:0,air:0,crash:0,held:false,hopped:false,nx:0,nz:0,touch:0,side:0,stuck:0,px:x,pz:z,rescued:false,sunk:0});
 export const speed=(b:Body)=>Math.hypot(b.vx,b.vz);
@@ -110,10 +110,10 @@ function steer(b:Body,s:Spec,input:Drive,dt:number){
     else if(go<0)f+=f>.5?Math.max(go*s.brake*dt,-f):Math.max(go*s.accel*.7*dt,-s.top*.26-f);
     if(flying&&input.go<0&&f>27)f-=Math.min(f-27,14*dt);
     // Coasting and overspeed both bleed away.
-    const drag=go===0?.55:f>top?b.wet?1.5:.8:.02;f-=f*Math.min(1,drag*dt);
+    const drag=go===0?.55:f>top?b.wet?1.5:.8:.02+(flying?0:.53*clamp((f/top-Math.abs(go)/.75)*4));f-=f*Math.min(1,drag*dt);
     if(go===0&&Math.abs(f)<.4&&!flying)f=0;
     // Holding the jump button through a bend slides, and a long slide pays out as a boost.
-    const loose=input.hop&&!plane&&!boat&&!b.wet&&f>9&&(Math.abs(input.steer)>.15||b.drift>.4),stunt=s.kind==="bike"&&input.hop&&!loose&&f>5;
+    const loose=(input.hop||input.slide)&&!plane&&!boat&&!b.wet&&f>9&&(Math.abs(input.steer)>.15||b.drift>.4),stunt=s.kind==="bike"&&input.hop&&!loose&&f>5;
     if(loose||stunt)b.charge=Math.min(1,b.charge+dt*(stunt?.55:.35+.45*Math.abs(input.steer)));
     else if(b.charge){if(b.charge>.3&&!b.wet){b.paid=b.charge;b.turbo=.45+b.charge*1.15;f+=s.top*.07*b.charge}b.charge=0}
     b.drift+=((loose||Math.abs(l)>7?1:0)-b.drift)*Math.min(1,dt*(loose?9:4));
@@ -156,6 +156,11 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
   const cliff=boat?undefined:bank(world,b.x,b.z,b.y);
   if(cliff){const into=-(b.vx*cliff.nx+b.vz*cliff.nz);if(into>0)bounce(b,cliff.nx,cliff.nz,into*dt,0,s,.1);b.vx+=cliff.nx*16*dt;b.vz+=cliff.nz*16*dt}
   const v=Math.hypot(b.vx,b.vz),solid=world.floor(b.x,b.z,b.y,.75),floor=Math.max(boat||plane?0:afloat,solid);
+  // The sky has an edge as well. A plane comes round long before it gets there.
+  if(plane&&!was){
+    const e=95,ix=clamp((west+edge+e-b.x)/e)-clamp((b.x-easternmost+edge+e)/e),iz=clamp((north+edge+e-b.z)/e)-clamp((b.z-southern+edge+e)/e),off=wrap(Math.atan2(ix,iz)-Math.atan2(b.vx,b.vz)),k=Math.hypot(ix,iz);
+    if(k&&Math.abs(off)>1.2){const a=Math.sign(off||1)*Math.min(1,.35+k*2)*2.4*dt,c=Math.cos(a),n=Math.sin(a),vx=b.vx;b.vx=vx*c+b.vz*n;b.vz=b.vz*c-vx*n;b.yaw+=a}
+  }
   const up=plane&&input.go>0&&(input.hop||b.touch>0||!!input.rise&&was&&b.stuck>.3);
   if(plane&&(!was||v>24||up)){
     // Forward flies level by itself, jump climbs, back comes down and flares. Boxed in, it goes straight up.

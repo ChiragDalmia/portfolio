@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { plan } from "../city/plan.ts";
 import { Game,idle } from "../city/game.ts";
 import { Story,abreast,ahead,chaseLine,lap,missions } from "../city/story.ts";
-import { shore } from "../city/land.ts";
+import { along,nearestAlong,shore } from "../city/land.ts";
 import { World } from "../city/world.ts";
 import { specs } from "../city/ride.ts";
 import { route,sail } from "../city/trail.ts";
@@ -25,7 +25,7 @@ function pilot(g,s,memo){
   return out;
 }
 test("no line of the story is longer than six words",()=>{
-  for(const file of ["story","party","cast"])for(const [,text] of readFileSync(new URL(`../city/${file}.ts`,import.meta.url),"utf8").matchAll(/"([^"\n{}=]*[ ][^"\n{}=]*[.!?])"/g))for(const line of text.split("|"))assert.ok(line.split(/\s+/).length<=6,line);
+  for(const file of ["story","party","cast","hunt"])for(const [,text] of readFileSync(new URL(`../city/${file}.ts`,import.meta.url),"utf8").matchAll(/"([^"\n{}=]*[ ][^"\n{}=]*[.!?])"/g))for(const line of text.split("|"))assert.ok(line.split(/\s+/).length<=6,line);
 });
 test("the first job starts by itself within three seconds",()=>{
   const g=new Game(city),s=new Story(g);let t=0;while(s.step===0&&t<5){g.step(dt,idle);s.update(dt);t+=dt}
@@ -36,6 +36,39 @@ test("holding forward from the first frame puts Zip on the bike and down the bea
     const g=new Game(city),s=new Story(g),h=g.hero,at=`sprint ${sprint} drift ${drift} wait ${wait}`;let on=0,off=0;
     for(let i=0;i<wait+300;i++){g.step(dt,{...idle,view:h.ride?g.riding.yaw:city.spots.spawn.yaw+drift,y:i<wait?0:1,sprint:sprint&&i>=wait});s.update(dt);if(h.ride&&!on)on=(i-wait)*dt;for(const e of g.events)if(e.kind==="bail")off++;g.events.length=0}
     assert.equal(h.ride,"first",at);assert.ok(on>0&&on<2.5,`${at}: ${on.toFixed(2)} s`);assert.equal(off,0,at);
+  }
+});
+// Forward and nothing else, with the camera swinging in behind him as it does in the game.
+function lazy(seed,seconds,see){
+  const g=new Game(city),s=new Story(g),h=g.hero;for(let k=0;k<seed*13;k++)g.rng();let view=h.yaw;const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  for(let i=0;i<seconds*60;i++){
+    g.step(dt,{...idle,view,y:i<seed*7?0:1});s.update(dt);const c=g.riding,v=Math.hypot(h.vx,h.vz);
+    if(c&&v>2.5){const flow=Math.atan2(h.vx,h.vz),back=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw)<-1.5,aim=back?flow:c.yaw+Math.max(-.5,Math.min(.5,wrap(flow-c.yaw)*.5));view=wrap(view+wrap(aim-view)*(1-Math.exp(-dt*(2.2+3*Math.min(1,v/26)))))}
+    else if(!c&&v>1.5&&h.state!=="tumble")view=wrap(view+Math.sin(h.yaw-view)*Math.min(1,v/7)*dt*1.15);
+    see(g,s,i*dt);g.events.length=0;
+  }
+}
+test("a player who only holds forward is never long without wheels and wins the first job",()=>{
+  let won=0;for(let seed=0;seed<10;seed++){let foot=0,most=0,where="",first=0,wet=0;
+    lazy(seed,60,(g,s,t)=>{const h=g.hero;foot=h.ride||s.index?0:foot+dt;if(foot>most){most=foot;where=`${h.x.toFixed()},${h.z.toFixed()} at ${t.toFixed()} s`}if(t<15&&h.state==="swim")wet++;if(!first&&s.index)first=t});
+    assert.ok(most<8,`seed ${seed}: ${most.toFixed(1)} s on foot, ${where}`);assert.equal(wet,0,`seed ${seed} swims`);if(first)won++;
+  }
+  assert.ok(won===10,`${won} of 10 caught him`);
+});
+test("the parcel changes hands within a second or two, walking or waiting, and nobody is knocked over",()=>{
+  for(const y of [0,1])for(const wait of [0,20]){const g=new Game(city),s=new Story(g),h=g.hero;let at=0,fell=0,near=99;assert.equal(s.parcel,"");
+    for(let i=0;i<200;i++){g.step(dt,{...idle,view:h.yaw,y:i<wait?0:y});s.update(dt);if(!at)near=Math.min(near,Math.hypot(g.vehicle("skeet").x-h.x,g.vehicle("skeet").z-h.z));if(h.state==="tumble")fell++;if(!at&&s.parcel==="skeet"){at=i*dt;assert.ok(g.events.some(e=>e.what==="snatch"))}g.events.length=0}
+    assert.ok(at>.3&&at<1.6&&near<3&&!fell,`y ${y} wait ${wait}: ${at.toFixed(2)} s, ${near.toFixed(1)} m, ${fell}`);
+  }
+});
+test("lose your ride on a job and somebody brings you another from out of sight",()=>{
+  for(const at of [{x:28,z:-60},{x:-90,z:320},{x:-404,z:120}]){
+    const g=new Game(city),s=new Story(g,2),h=g.hero;s.resume();s.begin();for(let i=0;i<30;i++){g.step(dt,idle);s.update(dt)}g.cars=g.cars.filter(c=>c.keep||Math.hypot(c.x-at.x,c.z-at.z)>70);const r=g.world.road(at.x,at.z)??at;if(h.ride)g.leave(true);
+    Object.assign(h,{x:r.x,z:r.z,y:g.world.floor(r.x,r.z,3),vx:0,vy:0,vz:0,state:"foot"});g.put(g.vehicle("first"),119,404,0,0);let t=0,honk=0,said="",seen=0;const was=new Map();
+    for(;t<12&&!h.ride;t+=dt){const to=s.goal??h;g.step(dt,{...idle,view:t<4?0:Math.atan2(to.x-h.x,to.z-h.z),y:t<4?0:1});s.update(dt);
+      for(const e of g.events){if(e.kind==="honk")honk||=t;if(e.kind==="say"&&e.who==="moxie")said=e.what}g.events.length=0;
+      for(const c of g.cars){const q=was.get(c.id),d=Math.hypot(c.x-h.x,c.z-h.z);if(q&&d<60&&!c.driver&&Math.hypot(c.x-q.x,c.z-q.z)>6&&(c.x-h.x)*Math.sin(g.view)+(c.z-h.z)*Math.cos(g.view)>8)seen++;was.set(c.id,{x:c.x,z:c.z})}}
+    assert.ok(h.ride&&t<9,`${at.x},${at.z}: on foot for ${t.toFixed(1)} s, honk ${honk.toFixed(1)}`);assert.equal(seen,0,"it appeared in plain sight");
   }
 });
 test("Skeet and the race never run through a wall or into the sea",()=>{
@@ -58,14 +91,14 @@ test("the race is won on the first or second try, on any day, with Duke close be
   assert.ok(swaps>=12,`${swaps} changes of lead`);assert.ok(seen>.6,`Duke in view ${(seen*100).toFixed()}% of the lap`);console.log(`Duke in view ${(seen*100).toFixed()}% of the lap, ${swaps} changes of lead`);
 });
 test("nobody wins the race by standing still",()=>{const r=race(3,"still",200);assert.ok(!r.won&&r.fails>0,JSON.stringify(r))});
-const racing=()=>{const g=new Game(city),s=new Story(g,5);s.resume();s.begin();s.step=1;s.begin();const all=[],go=(seconds,f=()=>idle)=>{for(let i=0;i<seconds*60;i++){g.step(dt,{...idle,...f(i)});s.update(dt);for(const e of g.events)all.push({...e,t:g.time});g.events.length=0}};return {g,s,h:g.hero,all,go,gold:g.vehicle("gold"),duke:g.vehicle("duke")}};
+const racing=()=>{const g=new Game(city),s=new Story(g,5);s.resume();s.begin();s.step=1;s.begin();const all=[],go=(seconds,f=()=>idle)=>{for(let i=0;i<seconds*60;i++){g.step(dt,{...idle,...f(i)});s.update(dt);for(const e of g.events)all.push({...e,t:g.time,hx:g.hero.x,hz:g.hero.z});g.events.length=0}};return {g,s,h:g.hero,all,go,gold:g.vehicle("gold"),duke:g.vehicle("duke")}};
 test("losing the race says so, and two seconds later you sit in the gold car on the line while Duke waits",()=>{
   for(const how of ["car","foot","boat"]){
     const {g,s,h,all,go,gold,duke}=racing();g.enter(gold);go(3,()=>({y:1}));assert.ok(s.flag,"never started");
     if(how!=="car")g.leave(true);if(how==="boat"){const b=g.vehicle("boat");Object.assign(h,{x:b.x,z:b.z,state:"foot"});g.enter(b)}
     go(2);const p=ahead(lap(city),abreast(lap(city),duke).total-30);Object.assign(duke,{x:p.x,z:p.z,y:5.4,vx:20,vz:0});
     for(let i=0;i<240&&!all.some(e=>e.what==="retry");i++)go(dt);
-    const lost=all.find(e=>e.kind==="fail"),back=all.find(e=>e.what==="retry");assert.equal(lost?.what,"race",how);assert.ok(back.t-lost.t<2,how);
+    const lost=all.find(e=>e.kind==="fail"),back=all.find(e=>e.what==="retry");assert.equal(lost?.what,"race",how);assert.ok(Math.hypot(lost.x-lost.hx,lost.z-lost.hz)<3,`${how}: lost where nobody looks`);assert.ok(back.t-lost.t<2,how);
     assert.equal(h.ride,"gold",how);assert.ok(Math.hypot(h.x-23.5,h.z-168)<2&&Math.abs(h.yaw)<.1,`${how} ${h.x},${h.z}`);
     const z=duke.z;go(4);assert.ok(Math.abs(duke.z-z)<2&&!s.flag,`${how}: Duke did not wait`);assert.ok(g.actor("duke").say.startsWith("Again?"),how);go(3,()=>({y:1}));assert.ok(duke.z-z>20,how);
   }
@@ -90,7 +123,7 @@ test("losing on the last stretch starts you on the last stretch",()=>{
 });
 test("hands off the wheel, a car keeps to the road it was shown",()=>{
   const g=new Game(city),s=new Story(g,2),h=g.hero;s.resume();const c=g.vehicle("first"),r=g.world.road(-400,100);c.price=0;g.put(c,r.x,r.z,0,1.2);g.enter(c);let off=0,t=0;
-  for(;t<20&&!s.boards.has(0);t+=dt){g.step(dt,{...idle,y:1});s.update(dt);g.events.length=0;const r=g.world.road(h.x,h.z);off=Math.max(off,Math.hypot(r.x-h.x,r.z-h.z))}
+  for(;t<20&&!s.boards.size;t+=dt){g.step(dt,{...idle,y:1});s.update(dt);g.events.length=0;const r=g.world.road(h.x,h.z);off=Math.max(off,Math.hypot(r.x-h.x,r.z-h.z))}
   assert.ok(t<14&&off<10,`${t.toFixed(1)} s, ${off.toFixed(1)} m off the road`);
 });
 test("on wheels the chase stays in front of you, rams, and never pops up in plain sight",()=>{
@@ -103,13 +136,32 @@ test("on wheels the chase stays in front of you, rams, and never pops up in plai
     frame+=seen/ride/5;rams+=s.pack.rams/5;assert.ok(s.index>i&&t<90&&seen/ride>.35&&s.pack.rams>1,`job ${i} seed ${seed}: ${t.toFixed()} s, in frame ${(seen/ride*100).toFixed()}% of ${ride.toFixed()} s, ${s.pack.rams} rams`);
   }assert.ok(frame>.5&&rams>=3,`job ${i}: in frame ${(frame*100).toFixed()}%, ${rams} rams a run`);console.log(`job ${i}: chased in frame ${(frame*100).toFixed()}% of the time, ${rams} rams a run`)}
 });
+test("slip off the hill road and you are back on it, facing up",()=>{
+  const hill=city.tracks.find(t=>t.way.id==="spiral");
+  for(const share of [.35,.6,.85]){
+    const g=new Game(city),s=new Story(g,1),h=g.hero;s.resume();const c=g.vehicle("first"),at=along(hill,hill.length*share),side=at.yaw+Math.PI/2;g.put(c,at.x,at.z,at.yaw,at.y);g.enter(c);for(let i=0;i<20;i++){g.step(dt,idle);s.update(dt)}
+    const down=k=>g.world.floor(at.x+Math.sin(side)*k*20,at.z+Math.cos(side)*k*20,at.y+4),out=down(1)<down(-1)?1:-1;let back=0;Object.assign(c,{x:at.x+Math.sin(side)*out*14,z:at.z+Math.cos(side)*out*14,vx:Math.sin(side)*out*12,vz:Math.cos(side)*out*12,ground:false});
+    for(let t=0;t<8&&!back;t+=dt){g.step(dt,{...idle,y:1});s.update(dt);if(g.events.some(e=>e.kind==="rescue"))back=t;g.events.length=0}
+    const n=nearestAlong(hill,h),q=along(hill,n.s);assert.ok(back&&back<6,`${share}: never came back`);assert.ok(n.d<4&&Math.abs(h.y-q.y)<1.5&&n.s<hill.length*share&&n.s>hill.length*share-25&&h.ride,`${share}: ${n.d.toFixed(1)} m off, ${n.s.toFixed()} of ${(hill.length*share).toFixed()}`);assert.ok(Math.cos(c.yaw-q.yaw)>.9,"facing down");
+  }
+});
+test("the wheels you are sent to are on your level and never under water",()=>{
+  const g=new Game(city),s=new Story(g,1),h=g.hero,first=g.vehicle("first"),c=g.cars.find(o=>o!==first&&!o.driver&&!o.keep&&!o.price&&specs[o.model].kind==="car");s.resume();s.begin();const p=along(city.tracks.find(t=>t.way.id==="spiral"),300);
+  g.cars=[first,c,g.vehicle("gold")];Object.assign(h,{x:p.x,z:p.z,y:p.y,state:"foot"});Object.assign(first,{x:p.x+16,z:p.z,y:p.y-14});Object.assign(c,{x:p.x-60,z:p.z,y:p.y,sunk:0});assert.equal(s.wheels().id,c.id);c.sunk=1;assert.equal(s.wheels().id,"first");
+});
+test("miss the roof once and the second time he jumps by himself",()=>{
+  const g=new Game(city),s=new Story(g,4),h=g.hero,p=city.spots.roof,c=g.vehicle("wings");s.resume();s.begin();s.step=1;s.begin();g.put(c,p.x-200,p.z,Math.PI/2,p.y+30);c.price=0;g.enter(c);Object.assign(c,{vx:45,ground:false});let t=0,up=0;
+  for(;t<60&&h.ride;t+=dt){const off=Math.atan2(p.x-h.x,p.z-h.z)-h.yaw;g.step(dt,{...idle,y:1,x:-Math.max(-1,Math.min(1,Math.atan2(Math.sin(off),Math.cos(off))*2))});s.update(dt);g.events.length=0}
+  assert.ok(t<60&&h.state==="chute",`still flying after ${t.toFixed()} s`);for(let i=0;i<60*14&&!up;i++){g.step(dt,{...idle,view:Math.atan2(p.x-h.x,p.z-h.z),y:1});s.update(dt);g.events.length=0;if(h.ground&&h.y>p.y-1)up=1}assert.ok(up,`came down at ${h.y.toFixed()} m`);
+});
 test("nobody takes Duke's car during the race",()=>{
   const {h,duke,go}=racing();for(const side of [-1,1]){Object.assign(h,{x:duke.x+side*2.2,z:duke.z,y:1.2,yaw:-side*Math.PI/2,state:"foot"});go(1.5,()=>({y:1,view:-side*Math.PI/2}));assert.notEqual(h.ride,"duke")}
 });
 test("winning flat out stops you on the deck and sends Duke off the end",()=>{
   for(const z of [-255,-250,-246]){
     const {g,s,h,all,go,gold}=racing();g.enter(gold);s.flag=s.count=1;s.far=abreast(lap(city),h).total*.97;Object.assign(gold,{x:225,z,y:5.4,yaw:Math.PI/2,vx:88,vz:0});Object.assign(g.vehicle("duke"),{x:212,z:-250,y:5.4,yaw:Math.PI/2,vx:60,vz:0});
-    go(5,()=>({y:1,sprint:true}));assert.equal(s.step,2,"not won");assert.ok(h.ride==="gold"&&h.x<281&&h.y>4.5,`${h.ride} at ${h.x.toFixed()},${h.y.toFixed()}`);assert.ok(all.some(e=>e.what==="duke"&&e.x>280));go(1);assert.ok(s.done);
+    go(5,()=>({y:1,sprint:true}));assert.equal(s.step,2,"not won");assert.ok(h.ride==="gold"&&h.x<281&&h.y>4.5,`${h.ride} at ${h.x.toFixed()},${h.y.toFixed()}`);assert.ok(all.some(e=>e.what==="duke"&&e.x>280));go(1,()=>({y:1}));assert.ok(s.done);assert.ok(all.filter(e=>e.t<all.find(o=>o.what==="duke").t).every(e=>e.kind!=="bail"||e.who!=="duke"));
+    const x=h.x,y=h.y;let top=0;go(8,()=>{top=Math.max(top,h.y);return {y:1}});assert.ok(h.ride==="gold"&&Math.abs(h.x-x)<1.5&&top<y+.4,`${z}: drove on to ${h.x.toFixed()}, hopped to ${top.toFixed(1)}`);go(1);go(2,()=>({y:1}));assert.ok(h.x>x+4||h.x<x-4||Math.hypot(h.vx,h.vz)>3,"never lets him drive again");
   }
 });
 test("the whole town runs to the pier end, leaves the sea in view, and some of it stays",()=>{
@@ -131,7 +183,7 @@ test("on foot and far away, the second and third jobs point at wheels, and a bil
 });
 test("Skeet calls out as soon as he has been brought back within reach",()=>{
   const g=new Game(city),s=new Story(g,0),h=g.hero;s.begin();s.step=1;s.begin();const c=g.vehicle("first");g.enter(c);const k=g.vehicle("skeet"),far=ahead(chaseLine,900,true),me=ahead(chaseLine,120,true);Object.assign(c,{x:me.x,z:me.z});Object.assign(k,{x:far.x,z:far.z});g.step(dt,idle);
-  let at=0;for(let t=0;t<3&&!at;t+=dt){g.step(dt,idle);s.update(dt);for(const e of g.events)if(e.kind==="say"&&e.what.includes("Lost?"))at=t;g.events.length=0}assert.ok(at>0&&at<1,`${at}`);assert.ok(Math.hypot(k.x-h.x,k.z-h.z)<110);
+  let at=0;for(let t=0;t<3&&!at;t+=dt){g.step(dt,idle);s.update(dt);for(const e of g.events)if(e.kind==="say"&&e.who==="skeet")at||=t;g.events.length=0}assert.ok(at>0&&at<1,`${at}`);assert.ok(Math.hypot(k.x-h.x,k.z-h.z)<110);
 });
 test("overboard beside the yacht is never the end of it, and the safe opens while they come for you",()=>{
   for(const [x,z] of [[361,212],[343,205],[360.5,190],[343.5,196]]){
