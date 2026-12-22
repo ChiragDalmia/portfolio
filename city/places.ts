@@ -530,7 +530,7 @@ export function squares(k:Tools,buildings:Building[]){
   // Whatever was scattered here before makes room, in one pass.
   const lanes=[[-368,163,half,62,10,0],[-333,175,0,34,11,2],[-330,262,0,72,17,4],[-299,240,0,98,12,1],[-296,-365,half,84,8,3],[-348,-356,half,44,7,5],[-352,-400,0,40,9,0],[-157,-356,half,30,7,2]];
   const room=[[-194,143,-124,161],[-185,163,-136,177],[-129,132,-99,219],[-132,93,-102,107],[-188,93,-154,107],[-217,50,-194,104],[-300,60,-272,102],[-46,241,15,284],[-246,242,-211,271],[-214,-287,-196,-227],[-304,-285,-284,-241],[-36,407,-11,440],[-370,362,-344,392],...lanes.map(([x,z,yaw,long,w])=>yaw?[x,z-w/2,x+long,z+w/2]:[x-w/2,z,x+w/2,z+long])];
-  for(let i=k.list.length;i--;){const p=k.list[i];if((p.kind!=="lamp"||p.x===-193&&p.z===153)&&room.some(([a,b,c,d])=>p.x>a&&p.x<c&&p.z>b&&p.z<d))k.list.splice(i,1)}
+  for(let i=k.list.length;i--;){const {x,z,kind}=k.list[i];if((kind!=="lamp"||x===-193&&z===153)&&room.some(r=>x>r[0]&&x<r[2]&&z>r[1]&&z<r[3]))k.list.splice(i,1)}
   const strings=(s:Site,x:number,z0:number,z1:number,w:number,y=5)=>{const n=Math.round((z1-z0)/11),d=(z1-z0)/n;for(let i=0;i<=n;i++){for(const e of [-1,1])s.rod([x+e*w,0,z0+i*d],[x+e*w,y,z0+i*d],.09,ink);if(i<n)for(const e of [-1,1])s.wire([x+e*w,y,z0+i*d],[x-e*w,y,z0+i*d+d],e>0?milk:pink)}};
   const gate=(s:Site,text:string,x:number,z:number,w:number,y:number,back:string)=>{for(const e of [-1,1]){s.rod([x+e*w,0,z],[x+e*w,y+.9,z],.16,milk);s.bit("ball",x+e*w,y+1,z,.3,.6,0,"#ffd873",{glow:200})}s.box(x,y-.8,z,w*2,1.6,.2,back,{soft:true});for(const e of [0,Math.PI])s.sign(text,x,y,z+(e?-.16:.16),e,1.15,"#fff0c2",2)};
   // Sunday market, down the middle of the tower square.

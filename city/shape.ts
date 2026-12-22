@@ -8,15 +8,15 @@ export type Chunk=Geometry&{x:number;z:number;layer:"ground"|"solid"};
 const tile={ground:320,solid:160};
 // Hands out a fresh mesh before one can overflow its 16-bit indices.
 export class Sink {
-  open=new Map<string,Mesh>();done:Chunk[]=[];
+  open=new Map<number,Mesh>();done:Chunk[]=[];
   at(x:number,z:number,layer:Chunk["layer"]="solid"){
-    const size=tile[layer],i=Math.floor(x/size),j=Math.floor(z/size),k=layer+i+","+j;let m=this.open.get(k);
+    const size=tile[layer],i=Math.floor(x/size),j=Math.floor(z/size),k=(i*4096+j)*2+(layer==="ground"?1:0);let m=this.open.get(k);
     if(m&&m.positions.length>3*52000){this.close(m,layer);m=undefined}
     if(!m){m=new Mesh({x:(i+.5)*size,z:(j+.5)*size});this.open.set(k,m)}
     return m;
   }
   close(m:Mesh,layer:Chunk["layer"]){if(m.indices.length)this.done.push({...m.build(),x:m.origin.x,z:m.origin.z,layer})}
-  finish(){for(const [k,m] of this.open)this.close(m,k.startsWith("ground")?"ground":"solid");this.open.clear();return this.done}
+  finish(){for(const [k,m] of this.open)this.close(m,k&1?"ground":"solid");this.open.clear();return this.done}
 }
 function local(m:Mesh,x:number,y:number,z:number,yaw:number){
   const at=(dx:number,dy:number,dz:number):XYZ=>{const p=offset({x,z},yaw,dx,dz);return [p.x,y+dy,p.z]};
@@ -34,11 +34,11 @@ export const soils:[string,number][]=[["",0],["#ecd3ad",2],["#d3c6b2",5],["#8fb1
 export function ground(plan:Plan,sink:Sink){
   const h=plan.heights,Y=(i:number,j:number)=>h[j*nx+i];
   const tone=(x:number,z:number,y:number,slope:number):[string,number]=>{
-    const d=shore(x,z),east=x>49&&z<108&&z>-512,key=x>330&&Math.hypot((x-isle.x)/isle.rx,(z-isle.z)/isle.rz)>.72;
+    const d=shore(x,z),n=noise(x,z),east=x>49&&z<108&&z>-512,key=x>330&&Math.hypot((x-isle.x)/isle.rx,(z-isle.z)/isle.rz)>.72;
     if(d<3)return [y<-.6?"#8fc9bd":"#e3c48b",0];
-    if(east||key||d<11)return [noise(x,z)>.9?"#fbe6b4":sand,0];
+    if(east||key||d<11)return [n>.9?"#fbe6b4":sand,0];
     if(slope>3.1)return ["#d98a62",7];
-    return [["#83a884","#90b08a","#779f80"][noise(x,z)>.6?1:noise(x,z)<-.7?2:0],0];
+    return [["#83a884","#90b08a","#779f80"][n>.6?1:n<-.7?2:0],0];
   };
   for(let j=0;j<nz-1;j++){
     const z=north+j*cellSize;let from=-1,paint="",skin=0,level=0;
