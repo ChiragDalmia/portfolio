@@ -13,7 +13,7 @@ export type Ring=Point&{y:number;yaw:number;taken:number};
 const start={x:28,z:-478},finish={x:28,z:462},canvas={x:84,z:-182};
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),near=(a:Point,b:Point,r:number)=>gap(a,b)<r;
 export class Games {
-  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;stood=false;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];pins:Prop[];foe?:Actor;round=0;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;chase=0;lost=0;caught=0;
+  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;stood=false;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];pins:Prop[];foe?:Actor;round=0;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;chase=0;lost=0;caught=0;seen=false;
   constructor(game:Game,best:Records={}){
     this.game=game;this.best=best;const {plan}=game;
     this.buoys=plan.props.filter(p=>p.kind==="buoy");this.pins=plan.props.filter(p=>p.kind==="pin");
@@ -99,7 +99,7 @@ export class Games {
     if(this.now==="box")this.heat=0;else for(const e of g.events)if(e.kind==="punch"&&e.force>.9||e.kind==="hit"&&g.riding&&e.force>.3)this.heat=Math.min(8,this.heat+1);
     this.heat=Math.max(0,this.heat-dt*(this.cops.length?0:.07));
     if(this.heat>=4&&!this.cops.length){
-      this.lost=this.caught=this.chase=0;if(this.leaving.length){this.cops=this.leaving;this.leaving=[]}
+      this.lost=this.caught=this.chase=0;this.seen=false;if(this.leaving.length){this.cops=this.leaving;this.leaving=[]}
       else{
         // They come from out of sight, by whichever stretch of road is the shortest drive.
         const at={x:h.x-h.vx*2,z:h.z-h.vz*2},all=g.plan.tracks.filter(t=>t.way.kind!=="bridge").flatMap(t=>Array.from({length:Math.floor(t.length/14)},(_,i)=>{const q=along(t,7+i*14);return {...q,cost:gap(q,at)+Math.abs(q.y-h.y)*6}}));
@@ -120,9 +120,10 @@ export class Games {
         const side=Math.sign((h.x-c.x)*Math.cos(c.yaw)-(h.z-c.z)*Math.sin(c.yaw))||1,o=g.person("officer"+this.calls,"Officer Sandy","cop",c.x+Math.cos(c.yaw)*side*1.8,c.z-Math.sin(c.yaw)*side*1.8,c.yaw,0,c.y+.5);
         o.floor=undefined;o.hp=3;o.pace=3.4;o.cash=0;g.actors.push(o);this.officer=Object.assign(o,{car:c,due:Infinity});c.driver="";g.emit("door",c,1,c.model)}
     });
-    this.lost=close>75?this.lost+dt:0;if(!slow||close>13)this.chase+=dt;
+    // Nobody has shaken off a patrol that never came near him.
+    this.seen||=close<75;this.lost=this.seen&&close>75?this.lost+dt:0;if(!slow||close>13)this.chase+=dt;
     this.caught=close<13&&slow?this.caught+dt:Math.max(0,this.caught-dt);
-    if(this.lost>2.5||this.chase>25){this.stand();this.pay(150);this.show("GONE",2)}
+    if(this.lost>2.5||this.chase>25){if(this.seen||!slow){this.pay(150);this.show("GONE",2)}this.stand()}
     else if(this.caught>3){
       const fine=Math.min(g.cash,60);g.cash-=fine;g.emit("coin",h,.2);const o=this.officer&&gap(this.officer,h)<14&&this.officer.state!=="down"?this.officer:g.actors.filter(o=>!o.fixed&&o.state!=="down").sort((p,q)=>gap(p,h)-gap(q,h))[0];
       if(o)g.speak(o,o!==this.officer?"Ooh, busted!":fine?`Busted! That's ${fine} bucks.`:"Busted! Broke? Just go home.");this.stand();

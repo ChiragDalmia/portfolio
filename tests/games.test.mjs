@@ -71,6 +71,11 @@ test("no side game starts, shows a number or pays while a job is running",()=>{
   g.leave();Object.assign(g.hero,{...canvas,y:1.75,state:"foot"});busy(1);assert.equal(g.cash,0);assert.deepEqual(p.best,{});
   p.show("9",9);p.now="flat";p.update(dt,true);assert.equal(p.text+p.now,"");
 });
+test("the patrol comes all the way out along the pier, and standing still out there pays nothing",()=>{
+  for(const x of [186,264]){const {g,p}=make(),h=g.hero;Object.assign(h,{x,z:-247,y:g.world.floor(x,-247,6)});p.heat=6;let near=1e9,t=0,called=false;
+    for(;t<30&&!(called&&!p.cops.length);t+=1/60){g.step(1/60,idle);p.update(1/60);called||=p.cops.length>0;assert.notEqual(p.shown,"GONE","paid for standing still");for(const c of p.cops)near=Math.min(near,Math.hypot(c.x-h.x,c.z-h.z));g.events.length=0}
+    assert.ok(called&&near<13,`nearest ${near.toFixed()} m from ${x}`)}
+});
 test("trouble brings the patrol, and outrunning it pays",()=>{
   const {g,p,run}=make();p.heat=6;run(.1);assert.ok(p.cops.length);for(const c of p.cops)Object.assign(c,{x:-300,z:560});for(let i=0;i<7;i++){run(1);for(const c of p.cops)Object.assign(c,{x:-300,z:560})}
   assert.equal(p.cops.length,0);assert.ok(g.cash>0);
