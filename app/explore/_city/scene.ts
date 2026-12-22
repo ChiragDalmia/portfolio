@@ -171,11 +171,10 @@ export class Scene {
     const lag=game.cash-this.cash;if(lag){this.cash+=Math.sign(lag)*Math.min(Math.abs(lag),Math.max(1,Math.ceil(Math.abs(lag)*dt*5)))}
     const text=games.text;this.plate.mesh.visible=!!players.plated;
     if(c&&players.plated){
-      const kind=specs[c.model].kind,[,tall,long]=[0,players.head.y,players.head.z],bike=kind==="bike",wide=kind==="boat"||kind==="plane"?1.5:bike?.62:1.02,y=bike?.98:kind==="plane"?2.05:kind==="boat"?.75:Math.min(.92,tall*.5),z=bike?-.86:kind==="plane"?-3.1:-long/2-.03;
-      this.plate.mesh.matrixAutoUpdate=false;this.plate.mesh.matrix.copy(players.plate).multiply(m.compose(v.set(0,y,z),q.setFromEuler(e.set(bike?-.3:0,Math.PI,0)),sc.setScalar(wide)));this.plate.mesh.matrixWorldNeedsUpdate=true;
+      this.plate.mesh.matrixAutoUpdate=false;this.plate.mesh.matrix.copy(players.badge);this.plate.mesh.matrixWorldNeedsUpdate=true;
       this.plate.set(text||Math.round(speed(c)*3.6)+" KM/H");
     }
-    this.pack.mesh.visible=h.state!=="tumble";this.pack.mesh.matrixAutoUpdate=false;this.pack.mesh.matrix.copy(players.pack).multiply(m.compose(v.set(0,.25,-.438),q.setFromEuler(e.set(0,Math.PI,0)),sc.setScalar(.38)));this.pack.mesh.matrixWorldNeedsUpdate=true;
+    this.pack.mesh.visible=h.state!=="tumble";this.pack.mesh.matrixAutoUpdate=false;this.pack.mesh.matrix.copy(players.tag);this.pack.mesh.matrixWorldNeedsUpdate=true;
     this.pack.set(!c&&text?text:"$"+this.cash);
     const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.3)-l.speed)*Math.min(1,dt*4);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly);l.shaft.set(.13,.085,.045).multiplyScalar(day.golden*.8+.15);
     return day;
@@ -189,7 +188,7 @@ export class Scene {
   *casters():Generator<Caster>{yield* this.scenery.moving;for(const f of this.scenery.fields)yield f.seen as unknown as Caster;yield* this.players.casters;yield this.canopy as Caster}
   dispose(){this.scenery.dispose();this.players.dispose();this.guide.dispose();this.talk.dispose();this.plate.dispose();this.pack.dispose();this.chart.dispose();this.sand.dispose();this.notes.dispose();this.air.dispose();this.cinema.dispose();this.shadows.dispose();this.renderer.dispose()}
 }
-const q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1),sc=new T.Vector3();
+const q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1);
 function parachute(){
   const k=new Mesh(),n=12,r=3.1,p=(i:number,a:number):[number,number,number]=>{const t=i/n*Math.PI*2,q=Math.sin(a)*r*(a>1.2?1+.03*Math.cos(t*n/2*2):1);return [Math.sin(t)*q*1.18,1.6+Math.cos(a)*r*.78,Math.cos(t)*q*.86]};
   for(let i=0;i<n;i++){const c=i%2?"#ff5a3c":"#fff3d6";for(const [a,b] of [[0,.5],[.5,.95],[.95,1.32]])k.quad(p(i,b),p(i+1,b),p(i+1,a),p(i,a),c,1);if(i%2===0)k.rod(p(i,1.32),[i<n/2?.25:-.25,-.3,0],.018,"#fff7e8",3)}
