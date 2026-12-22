@@ -151,6 +151,7 @@ export class Scene {
     const h=game.hero,p=Math.hypot(h.vx,h.vz);
     if(h.state==="foot"&&h.ground&&p>3){this.steps+=p*dt;if(this.steps>(p>7?2.1:1.5)){this.steps=0;const beach=shore(h.x,h.z)<32&&h.y<1;game.emit("step",h,clamp(p/11),beach?"sand":"stone");if(beach||p>7)air.burst(beach?3:1,()=>({x:h.x+r()*.3,y:h.y+.06,z:h.z+r()*.3,vx:-h.vx*.12+r(),vy:.7+Math.random(),vz:-h.vz*.12+r(),life:.42,size:.07,grow:.28,color:beach?"#f6dfae":"#ddd3c4",alpha:.5,gravity:3,drag:2}))}}
     if(h.state==="swim"){if(often(p*3+3))air.add({x:h.x+r()*.9,y:.06,z:h.z+r()*.9,vx:r()*1.6,vy:p*.2+.4,vz:r()*1.6,life:.8,size:.12,grow:.7,color:"#f1fdff",alpha:.5,gravity:4,drag:1,floor:.02})}
+    for(const a of game.actors)if((a.wet??0)>game.time&&often(16))air.add({x:a.x+r()*.7,y:a.y+.5+Math.random()*1.1,z:a.z+r()*.7,life:.6,size:.035,color:"#c9f3ff",alpha:.85,gravity:9,drag:.2,floor:a.y+.02});
     for(let i=this.booms.length;i--;){
       const b=this.booms[i],age=this.time-b.t;if(age<0)continue;
       if(b.n<0){if(age>9||Math.hypot(b.x-h.x,b.z-h.z)>70)this.booms.splice(i,1);else if(often(60))air.add({x:b.x+r()*.2,y:b.y+.3,z:b.z+r()*.2,vx:r()*2.4,vy:9+Math.random()*3,vz:r()*2.4,life:1.2,size:.16,grow:.55,color:"#e2f8ff",alpha:.6,gravity:11,drag:.3,floor:b.y});continue}
