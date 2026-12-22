@@ -15,25 +15,30 @@ export const sands=[lane("sand",[[108,-440],[108,-275],[119,-262],[119,-238],[10
 const off=(line:number[][],p:Point)=>{let d=Infinity;for(let i=1;i<line.length;i++){const [ax,az]=line[i-1],dx=line[i][0]-ax,dz=line[i][1]-az,k=clamp(((p.x-ax)*dx+(p.z-az)*dz)/(dx*dx+dz*dz||1));d=Math.min(d,Math.hypot(ax+dx*k-p.x,az+dz*k-p.z))}return d};
 // The city is always busy where you are. Everyone arrives from somewhere you cannot see.
 export class Flow {
-  game:Game;slots=new Map<number,Slot[]>();roads:Track[];people:number;cars:number;was:Point;folk:Actor[]=[];paved=new Set<number>();yards=new Set<number>();trail?:()=>number[][];
+  game:Game;slots=new Map<number,Slot[]>();roads:Track[];people:number;cars:number;was:Point;folk:Actor[]=[];hill:Track;ring:Track;paved=new Set<number>();yards=new Set<number>();trail?:()=>number[][];
   constructor(game:Game,small:boolean){
-    this.game=game;this.people=small?14:26;this.cars=small?4:7;this.was={...game.hero};this.roads=[...game.plan.tracks.filter(t=>t.way.traffic),...sands];
-    const w=game.world,add=(x:number,z:number,y:number,sand:boolean,yaw?:number)=>{const f=w.floor(x,z,y,.7);if(Math.abs(f-y)>1.2||w.hit(x,z,.6,f,1.7))return;const k=key(x,z),l=this.slots.get(k),s={x,z,y:f,yaw,sand};if(l)l.push(s);else this.slots.set(k,[s])};
+    this.game=game;this.people=small?14:26;this.cars=small?4:7;this.was={...game.hero};const of=(kind:string)=>game.plan.tracks.find(t=>t.way.kind===kind)!;this.hill=of("hill");this.ring=of("loop");this.roads=[...game.plan.tracks.filter(t=>t.way.traffic),...sands,this.hill];
+    const w=game.world,add=(x:number,z:number,y:number,sand:boolean,yaw?:number)=>{const f=w.floor(x,z,y,.7);if(Math.abs(f-y)>1.2||w.hit(x,z,.6,f,1.7)||this.flight(x,z))return;const k=key(x,z),l=this.slots.get(k),s={x,z,y:f,yaw,sand};if(l)l.push(s);else this.slots.set(k,[s])};
     // Where two streets meet, the pavement of one is the middle of the other.
     const lanes=new Set<number>(),cut=(x:number,z:number)=>Math.floor(x/1.5+800)*4000+Math.floor(z/1.5+800);for(const t of this.roads)for(let s=0;s<t.length;s+=1.2)for(let p=along(t,s),l=.3-t.way.width/2;l<t.way.width/2;l+=1.2)lanes.add(cut(p.x+Math.cos(p.yaw)*l,p.z-Math.sin(p.yaw)*l));
-    for(const t of game.plan.tracks)if(t.way.walk||t.way.kind==="loop")for(let s=6;s<t.length-6;s+=7)for(const k of [-1,1]){const p=along(t,s),l=(t.way.width/2+(t.way.walk?t.way.walk*.55:2))*k,x=p.x+Math.cos(p.yaw)*l,z=p.z-Math.sin(p.yaw)*l;if(!lanes.has(cut(x,z)))add(x,z,p.y,false,p.yaw)}
+    for(const t of game.plan.tracks)if(t.way.walk||t===this.ring||t===this.hill||t.way.id.startsWith("key"))for(let s=6;s<t.length-6;s+=7)for(const k of [-1,1]){const p=along(t,s),l=(t.way.width/2+(t.way.walk?t.way.walk*.55:2))*k,x=p.x+Math.cos(p.yaw)*l,z=p.z-Math.sin(p.yaw)*l;if(!lanes.has(cut(x,z)))add(x,z,p.y,false,p.yaw)}
     for(const t of game.plan.tracks)for(let s=0,r=t.way.width/2+(t.way.walk??0)+1;s<t.length;s+=2.5){const p=along(t,s);for(let l=-r;l<=r;l+=2.5)this.paved.add(road(p.x+Math.cos(p.yaw)*l,p.z-Math.sin(p.yaw)*l))}
-    for(const p of game.plan.props)if(p.kind==="stall"){const yaw=p.yaw??0,x=p.x+Math.sin(yaw)*1.5,z=p.z+Math.cos(yaw)*1.5,k=key(x,z),l=this.slots.get(k),s={x,z,y:p.y,yaw,sand:false,queue:true};if(l)l.push(s);else this.slots.set(k,[s])}
+    for(const p of game.plan.props)if(p.kind==="stall"){const yaw=p.yaw??0,x=p.x+Math.sin(yaw)*1.5,z=p.z+Math.cos(yaw)*1.5,k=key(x,z),l=this.slots.get(k),s={x,z,y:p.y,yaw,sand:false,queue:true};if(nearestAlong(this.ring,s).d<this.ring.way.width/2+3)continue;if(l)l.push(s);else this.slots.set(k,[s])}
+    // The marina quay, and the island well clear of the runway.
+    const spread=(x0:number,x1:number,z0:number,z1:number,gap:number)=>{for(let z=z0,i=0;z<=z1;z+=gap,i++)for(let x=x0+i%2*gap/2;x<=x1;x+=gap){const y=w.floor(x,z,w.land(x,z),1.5);if(y>.7&&!this.paved.has(road(x,z)))add(x,z,y,false)}};
+    spread(64,122,392,470,9);spread(390,455,-126,86,11);spread(501,512,-110,60,11);
     for(let z=-480,i=0;z<70;z+=11,i++)for(let x=63+i%2*5;x<coast(z)-7;x+=11)if(Math.abs(x-107)>4)add(x,z,w.land(x,z),true);
     for(let z=104,i=0;z<345;z+=11,i++)for(let x=128+i%2*5;x<coast(z)-5;x+=11)if(Math.abs(x-190)>4)add(x,z,w.land(x,z),true);
   }
+  // Under the way through the air off a ramp, or where it comes down.
+  flight(x:number,z:number){return this.game.plan.ramps.some(r=>{const dx=x-r.x,dz=z-r.z;if(dx*dx+dz*dz>6500)return false;const s=Math.sin(r.yaw??0),c=Math.cos(r.yaw??0),f=dx*s+dz*c;return f>-12&&f<80&&Math.abs(dx*c-dz*s)<5.5})}
   // The squares and everything else that is paved between the streets, worked out the first time you come near.
   around(x:number,z:number):readonly Slot[]{
     const n=key(x,z);let l=this.slots.get(n);if(this.yards.has(n))return l??[];this.yards.add(n);if(!l)this.slots.set(n,l=[]);
     const w=this.game.world,{zone,spots,ramps}=this.game.plan,x0=Math.floor(x/cell)*cell,z0=Math.floor(z/cell)*cell,busy=[spots.bowling,spots.ring,spots.jump,spots.flat,spots.garage,spots.tower,...ramps];
     for(let i=0;i<7;i++)for(let j=0;j<7;j++){
       const px=x0+4+i*8.6+j%2*3,pz=z0+4+j*8.6,k=zone[Math.floor((pz-north)/cellSize)*nx+Math.floor((px-west)/cellSize)];if(!k||k===5||this.paved.has(road(px,pz)))continue;
-      const y=w.land(px,pz);if(y<.2||Math.abs(w.land(px+3,pz)-y)+Math.abs(w.land(px,pz+3)-y)>.8||Math.abs(w.floor(px,pz,y,.7)-y)>.6||w.hit(px,pz,1.3,y,1.7)||busy.some(p=>Math.hypot(p.x-px,p.z-pz)<11))continue;
+      const y=w.land(px,pz);if(y<.2||Math.abs(w.land(px+3,pz)-y)+Math.abs(w.land(px,pz+3)-y)>.8||Math.abs(w.floor(px,pz,y,.7)-y)>.6||w.hit(px,pz,1.3,y,1.7)||busy.some(p=>Math.hypot(p.x-px,p.z-pz)<11)||this.flight(px,pz)||nearestAlong(this.ring,{x:px,z:pz}).d<this.ring.way.width/2+1)continue;
       l.push({x:px,z:pz,y:w.floor(px,pz,y,.7),sand:false});
     }
     return l;
@@ -50,7 +55,7 @@ export class Flow {
     const g=this.game,h=g.hero;if(g.tick%10!==1)return;
     const fresh=g.tick<3||Math.hypot(h.x-this.was.x,h.z-this.was.z)>40;this.was={x:h.x,z:h.z};
     this.folk=g.actors.filter(a=>a.state!=="drive"&&Math.abs(a.x-h.x)<70&&Math.abs(a.z-h.z)<70);
-    if(h.y>30)return;
+    if(h.y-g.world.land(h.x,h.z)>30)return;
     const v=Math.hypot(h.vx,h.vz),reach=v>14?Math.min(1.5,80/v):0,at={x:h.x+h.vx*reach,z:h.z+h.vz*reach};
     this.fill(v>14||fresh?at:{x:h.x+Math.sin(g.view)*14,z:h.z+Math.cos(g.view)*14},fresh,this.people);
     // On foot the street ahead fills up long before you can make anyone out.
@@ -80,10 +85,12 @@ export class Flow {
       const s=from.splice(pick,1)[0];if(!fresh&&!this.hidden(s.x,s.z,105)||g.actors.some(a=>Math.abs(a.x-s.x)<4&&Math.abs(a.z-s.z)<4)||g.cars.some(c=>Math.abs(c.x-s.x)<4.5&&Math.abs(c.z-s.z)<4.5))continue;
       line??=this.trail?.()??[];if(line.length>1&&off(line,s)<4.5)continue;
       let lead:Actor|undefined;
+      // Whose stroll would lead across the ring road stays where he is.
+      const far=nearestAlong(this.ring,s).d,roam=far>30||s.yaw!==undefined&&[-12,-6,6,12].every(k=>nearestAlong(this.ring,{x:s.x+Math.sin(s.yaw!)*k,z:s.z+Math.cos(s.yaw!)*k}).d>this.ring.way.width/2+1);
       for(const p of this.knot(s)){
         const y=w.floor(p.x,p.z,p.y,.7);if(!idle.length||Math.abs(y-p.y)>.6||w.hit(p.x,p.z,.45,y,1.7)||g.near(p.x,p.z).some(q=>Math.hypot(q.x-p.x,q.z-p.z)<props[q.kind][0]*q.size+.45)||!fresh&&!this.hidden(p.x,p.z,105)){if(!lead)break;continue}
         let best=0,most=-1;idle.forEach((a,i)=>{const k=Math.min(400,Math.hypot(a.x-h.x,a.z-h.z))+(sandy.has(a.kind)===s.sand?500:0)+(p.role==="act"&&acts[s.sand?"sand":"town"].includes(a.kind)?900:0);if(k>most){most=k;best=i}});
-        const a=idle.splice(best,1)[0];Object.assign(a,{x:p.x,y,z:p.z,home:{x:p.x,z:p.z},axis:s.queue?undefined:s.yaw,walk:p.walk,yaw:p.look??0,look:p.walk?undefined:p.look,role:p.role,pal:p.role==="pal"?lead:undefined,vx:0,vy:0,vz:0,goal:undefined,until:0,hush:0,sore:0,hp:2,cash:tempers[a.kind]?.cash??0});
+        const a=idle.splice(best,1)[0];Object.assign(a,{x:p.x,y,z:p.z,home:{x:p.x,z:p.z},axis:s.queue?undefined:s.yaw,walk:roam?p.walk:0,yaw:p.look??0,look:p.walk&&roam?undefined:p.look,role:p.role,pal:p.role==="pal"?lead:undefined,vx:0,vy:0,vz:0,goal:undefined,until:0,hush:0,sore:0,hp:2,cash:tempers[a.kind]?.cash??0});
         lead??=a;n--;if(Math.hypot(a.x-at.x,a.z-at.z)<28)close++;
       }
     }
@@ -97,12 +104,15 @@ export class Flow {
     if(!spare.length||close>=this.cars&&round>=this.cars*2)return;
     spare.sort((a,b)=>Math.hypot(b.x-h.x,b.z-h.z)-Math.hypot(a.x-h.x,a.z-h.z));
     const near=this.roads.map(t=>({t,...nearestAlong(t,at)})).filter(o=>o.d<54).sort((a,b)=>a.d-b.d);
+    // Two or three find their way up the hill, unless a job is on its way there.
+    let room=near.some(o=>o.t===this.hill)?3-g.cars.filter(c=>c.track===this.hill&&c.driver==="npc").length:0;
     for(const o of near)for(const gap of close<this.cars?[26,40,52,70,100,186]:[100,140,186])for(const side of g.rng()<.5?[-1,1]:[1,-1]){
-      const s=o.s+side*(gap+g.rng()*8);if(s<8||s>o.t.length-8)continue;const p=along(o.t,s),e=Math.hypot(p.x-h.x,p.z-h.z);
+      const s=o.s+side*(gap+g.rng()*8);if(s<8||s>o.t.length-8||o.t===this.hill&&room<1)continue;const p=along(o.t,s),e=Math.hypot(p.x-h.x,p.z-h.z);
       if(e<(fresh?18:24)||!fresh&&!this.unseen(p.x,p.z,p.yaw)||g.cars.some(c=>Math.abs(c.x-p.x)<13&&Math.abs(c.z-p.z)<13))continue;
+      if(o.t===this.hill&&this.trail?.().some(([x,z])=>nearestAlong(this.hill,{x,z}).d<9))break;
       // Always on the way past you.
       const i=sands.includes(o.t)?spare.findIndex(q=>rough.has(q.model)):0;if(i<0)break;
-      const c=spare.splice(i,1)[0];c.color=paints[Math.floor(g.rng()*paints.length)];g.place(c,o.t,s,-side);if(gap<56)close++;if(!spare.length||!fresh||close>=this.cars)return;
+      const c=spare.splice(i,1)[0];c.color=paints[Math.floor(g.rng()*paints.length)];g.place(c,o.t,s,-side);if(o.t===this.hill)room--;if(gap<56)close++;if(!spare.length||!fresh||close>=this.cars)return;
     }
   }
 }

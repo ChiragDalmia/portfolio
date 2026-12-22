@@ -243,6 +243,14 @@ test("Zip never hops at a wall with something solid over his head",()=>{
     for(let i=0;i<240;i++){g.step(dt,{...idle,view:a+Math.PI,y:1});hops+=g.events.filter(e=>e.kind==="jump").length;g.events.length=0;up||=h.ground&&h.y>y+.5}assert.ok(up||hops<3,`${b.kind} at ${x.toFixed()},${y.toFixed(1)},${z.toFixed()}: ${hops} hops`)}}
   assert.ok(tried>12,tried+" places");
 });
+test("the hill road, the marina quay and the island have people about, and nobody stands on the ring road, the runway or a landing",()=>{
+  const hill=city.tracks.find(t=>t.way.kind==="hill"),strip=city.tracks.find(t=>t.way.id==="runway"),ring=city.tracks.find(t=>t.way.kind==="loop"),done=new Set();let driven=0;
+  for(const small of [false,true])for(const [name,x,z,view] of [["hill",-350,-67,2],["hilltop",-241,-149,1],["marina",75,395,1.6],["island",410,-20,2],["island",440,40,3.6]]){const g=new Game(city,small),h=g.hero,go=sec=>{for(let t=0;t<sec;t+=dt){g.step(dt,{...idle,view:view+t*.4});g.events.length=0}};
+    go(.2);if(h.ride)g.leave(true);Object.assign(h,{x,z,y:g.world.floor(x,z,g.world.land(x,z)+1),vx:0,vy:0,vz:0,state:"foot",ground:true});go(20);
+    const near=g.actors.filter(a=>a.state!=="drive"&&Math.hypot(a.x-h.x,a.z-h.z)<60).length,cars=g.cars.filter(c=>c.track===hill&&c.driver==="npc");assert.ok(near>=(small?6:10),`${name} small ${small}: ${near} people`);assert.ok(cars.length<4,cars.length+" cars on the hill");if(name==="hill")driven+=cars.length;
+    for(const l of g.flow.slots.values())for(const o of l){const id=o.x+","+o.z;if(done.has(id))continue;done.add(id);const at=`a place to stand at ${o.x.toFixed()},${o.z.toFixed()}`;for(const [t,edge] of [[strip,10],[ring,0]])assert.ok(nearestAlong(t,o).d>t.way.width/2+edge,at+" on the "+t.way.id);assert.ok(o.queue||!city.ramps.some(r=>{const y=r.yaw??0,x=o.x-r.x,z=o.z-r.z,f=x*Math.sin(y)+z*Math.cos(y);return f>0&&f<70&&Math.abs(x*Math.cos(y)-z*Math.sin(y))<4}),at+" under a jump")}}
+  assert.ok(driven>1,driven+" cars on the hill road");
+});
 test("nothing shakes in a corner, however narrow",()=>{
   const rng=random(99),bare=new World({...city,blocks:[]}),nooks=[],blocks=[];
   while(nooks.length<200){const x=-470+rng()*760,z=-590+rng()*1150,y=bare.floor(x,z,30);if(y<.6||shore(x,z)<30||nooks.some(n=>Math.hypot(n.x-x,n.z-z)<42)||[...Array(24)].some((_,i)=>Math.abs(bare.floor(x+Math.sin(i*.785)*[7,15,22][i%3],z+Math.cos(i*.785)*[7,15,22][i%3],30)-y)>(nooks.length%4?.3:2.2)))continue;
