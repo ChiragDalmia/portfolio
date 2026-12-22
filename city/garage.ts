@@ -74,3 +74,13 @@ function buggy():ModelData{
   return k.done("buggy",[2.05,1.9,3.5]);
 }
 export const garage:Record<string,()=>ModelData>={comet:()=>comet(false),gold:()=>comet(true),buggy};
+// Where a driver's hips go, how hands and feet reach from there, and how far the back leans.
+export type Mount={seat:XYZ;hands:XYZ;feet:XYZ;lean:number;bar?:number;stand?:boolean};
+export const mounts:Record<string,Mount>={
+  moto:{seat:[0,.92,-.23],hands:[.29,1.03,.23],feet:[.2,.32,-.12],lean:.5,bar:.35},bmx:{seat:[0,.92,-.23],hands:[.22,1.03,.23],feet:[.13,.3,.02],lean:.4,bar:.3},
+  jetski:{seat:[0,.75,-.34],hands:[.26,1.1,.2],feet:[.3,.3,-.1],lean:.35,bar:.15},launch:{seat:[0,1.3,-.34],hands:[.2,1.4,.15],feet:[.1,.4,0],lean:.1,stand:true},
+  convertible:{seat:[.36,.5,-.2],hands:[.17,.92,.3],feet:[.12,.25,.75],lean:-.1},buggy:{seat:[.3,.62,-.28],hands:[.17,1,.25],feet:[.12,.4,.6],lean:-.05},
+  cart:{seat:[.27,.6,-.2],hands:[.15,.98,.25],feet:[.12,.25,.5],lean:0},plane:{seat:[-.21,1.58,.4],hands:[.13,1.8,.8],feet:[.12,1.3,1.2],lean:0},racer:{seat:[0,.42,0],hands:[.14,.72,.5],feet:[.1,.4,1.1],lean:-.45},
+};
+// The speed plate: height, how far back, width, and tilt from upright.
+export const badges:Record<string,[number,number,number,number]>={moto:[.9,-.9,.5,-.3],bmx:[.8,-.85,.4,-.3],jetski:[.6,-1.45,.6,0],launch:[.7,-2.7,1.2,0],plane:[1.7,-4.4,1,0]};

@@ -1,160 +1,237 @@
 import * as T from "three";
 import { tempers } from "../../../city/cast";
-import type { Actor,Game,Vehicle } from "../../../city/game";
-import { garage } from "../../../city/garage";
+import type { Actor,Game,Hero,Vehicle } from "../../../city/game";
+import { badges,garage,mounts } from "../../../city/garage";
 import type { ModelData } from "../../../city/model";
 import { specs } from "../../../city/ride";
-import { clamp,mix } from "../../../city/spatial";
+import { clamp,mix,smooth,wrap } from "../../../city/spatial";
 import type { Story } from "../../../city/story";
 import { manes,outfits,skins,tailor } from "../../../city/wardrobe";
 import type { Caster } from "./daylight";
+import { acts,boxing,carry,cheer,cower,film,flail,gaits,greet,hang,leap,phase,Pose,punch,reach,slots,speech,sprawl,squash,stand,strides,swim,talk,tuck,walk,width,type Bone } from "./poses";
 import { Puppet,type Light,type PaintKit } from "./rig";
 import { Troupe } from "./troupe";
 
 const kits:Record<string,string[]>={
-  zip:["#33c3b2","#ff5a3c","#c98357","#392632","#2b3b63"],moxie:["#ffb52e","#f0483e","#8a5230","#ff7fa5","#3a6fd0"],skeet:["#3b2f4f","#8ccf5a","#d9966a","#8ccf5a","#24304a"],
-  duke:["#fff7e8","#ffc22e","#f1bf94","#e8b04a","#fff7e8"],nana:["#ff7fa5","#ffb52e","#b8733f","#f4efe2","#2f6f9e"],ferro:["#24457a","#24304a","#d9966a","#f4efe2","#f4efe2"],goon:["#24304a","#ffc22e"],
+  zip:["#33c3b2","#ff5a3c","#c98357","#392632","#2b3b63"],moxie:["#ffb52e","#f0483e","#8a5230","#ff6f9f","#3a6fd0"],skeet:["#3b2f4f","#8ccf5a","#d9966a","#8ccf5a","#24304a"],
+  duke:["#fff7e8","#ffc22e","#f1bf94","#e8b04a","#fff7e8"],nana:["#ff7fa5","#ffb52e","#b8733f","#f4efe2","#2f6f9e"],ferro:["#24457a","#24304a","#d9966a","#f4efe2","#f4efe2"],goon:["#24304a","#ffc22e"],cop:["#5f93d8","#24304a"],
 };
-const cloth=["#ff7fa5","#2fa6a0","#ffb52e","#f0483e","#3a6fd0","#f4efe2","#9a6be0","#8ccf5a"],denim=["#3a6fd0","#f4efe2","#ff8a3c","#2b3b63","#f0483e","#2fa6a0"];
+const cloth=["#ff7fa5","#2fa6a0","#ffb52e","#f0483e","#3a6fd0","#f4efe2","#9a6be0","#8ccf5a"],denim=["#3a6fd0","#f4efe2","#ff8a3c","#2b3b63","#f0483e","#2fa6a0"],named=new Set(["moxie","skeet","duke","nana","ferro"]),dark=new Set(["goon","suit","mime","cop"]),grey=new Set(["retiree","preacher","detector"]);
+const build:Record<string,number>={duke:1.13,skeet:1.05,ferro:1.07,nana:.92,moxie:1};
 const hash=(s:string)=>{let h=7;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h};
-export const open=new Set(["moto","bmx","bike","scooter","jetski","launch","convertible","buggy","cart","plane","racer"]);
-const two=new Set(["moto","bmx","bike","scooter","jetski"]);
 export const flame=["#ffb52e","#ff7a3c","#ffe08a"];
-type Body={p:Puppet;phase:number;fresh:number;clip:number;travel:number;flat:number};
-const m=new T.Matrix4(),k=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),s=new T.Vector3(1,1,1);
+type Body={p:Puppet;bones:Bone[];seed:number;size:number;key:string;off:Float32Array;out:Float32Array;fade:number;ease:number;phase:number;fresh:number;travel:number;tilt:number;lift:number;gaze:number;rest:number;thud:number;sway:number;kick:number;was:number;phone:boolean;veil:number};
+const pose=new Pose(),m=new T.Matrix4(),n=new T.Matrix4(),k=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),pole=new T.Vector3(),s=new T.Vector3(1,1,1),ahead=new T.Vector3();
 // Turn a body about its middle, so a fall tumbles rather than swings from the feet.
-export const stand=(out:T.Matrix4,x:number,y:number,z:number,yaw:number,pitch=0,roll=0,pivot=0,squash=1)=>
-  out.compose(v.set(x,y+pivot,z),q.setFromEuler(e.set(pitch,yaw,roll,"YXZ")),s.set(1/Math.sqrt(squash),squash,1/Math.sqrt(squash))).multiply(k.makeTranslation(0,-pivot,0));
+const place=(out:T.Matrix4,x:number,y:number,z:number,yaw:number,pitch=0,roll=0,pivot=0,lift=pivot,grow=1)=>
+  out.compose(v.set(x,y+lift*grow,z),q.setFromEuler(e.set(pitch,yaw,roll,"YXZ")),s.set(grow,grow,grow)).multiply(k.makeTranslation(0,-pivot,0));
 
 export class Players {
   group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
-  light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;was={vx:0,vz:0,yaw:0};pack=new T.Matrix4();plate=new T.Matrix4();plated="";head=new T.Vector3();
+  light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero={x:0,y:0,z:0};
+  // Where the cash counter and the speed plate are fixed, ready to hand to a mesh.
+  tag=new T.Matrix4();badge=new T.Matrix4();plated="";
   constructor(scene:T.Scene,light:Light,models:Map<string,ModelData>,game:Game,small:boolean,fine:boolean){
     this.light=light;this.models=models;this.fine=fine;this.small=small;scene.add(this.group);
-    const count=new Map<string,number>(),add=(n:string,by=1)=>count.set(n,(count.get(n)??0)+by);
+    const count=new Map<string,number>(),add=(id:string,by=1)=>count.set(id,(count.get(id)??0)+by);
     for(const a of game.actors)add(outfits[a.id]?a.id:a.kind);
-    for(const n of ["zip","moxie","skeet","duke","nana","ferro"])count.set(n,1);add("goon",5);for(const n of ["skater","retiree","surfer","suit","gym"])add(n,2);
-    for(const o of Object.keys(outfits))if(tempers[o])add(o,small?2:3);
-    for(const [n,c] of count)this.crew(n,c,0);
+    for(const id of ["zip",...named])count.set(id,1);add("goon",5);add("cop",3);for(const id of ["skater","retiree","surfer","suit","gym"])add(id,2);
+    for(const id of Object.keys(outfits))if(tempers[id])add(id,small?2:3);
+    for(const [id,c] of count)this.crew(id,c,0);
     count.clear();for(const c of game.cars)add(c.model);add("sedan",4);add("coupe",3);add("comet",1);add("buggy",2);add("moto",1);
-    for(const n of ["hatch","sedan","taxi","coupe","pickup","wagon","van","convertible","bus","moto"])add(n,3);
-    for(const [n,c] of count)this.crew(n,c,garage[n]?.8:.3);
+    for(const id of ["hatch","sedan","taxi","coupe","pickup","wagon","van","convertible","bus","moto"])add(id,3);
+    for(const [id,c] of count)this.crew(id,c,garage[id]?.8:.3);
   }
   model(name:string){
     let d=this.data.get(name);if(d)return d;
-    d=outfits[name]?tailor(name,this.models.get("resident")!):garage[name]?garage[name]():this.models.get(name);
+    d=outfits[name]?tailor(name):garage[name]?garage[name]():this.models.get(name);
     if(!d)throw new Error("Missing model "+name);this.data.set(name,d);return d;
   }
   crew(name:string,max:number,gloss:number){const c=new Troupe(this.model(name),this.light,max,gloss,this.fine);this.crews.set(name,c);this.group.add(c.mesh);this.casters.push(c.mesh);return c}
   body(id:string,name:string,kit:PaintKit):Body{
-    let b=this.bodies.get(id);if(b&&b.p.data.name===this.model(name).name)return b;
-    b={p:new Puppet(this.model(name)),phase:hash(id)%100/9,fresh:0,clip:0,travel:0,flat:0};b.p.set(kit);this.bodies.set(id,b);return b;
+    let b=this.bodies.get(id);const data=this.model(name);if(b&&b.p.data===data)return b;
+    const p=new Puppet(data),h=hash(id);
+    b={p,bones:slots.map(i=>p.byName.get(i)!),seed:h%997/9,size:1,key:"",off:new Float32Array(width),out:new Float32Array(width),fade:0,ease:.2,phase:h%100/100,fresh:0,travel:0,tilt:0,lift:.9,gaze:0,rest:0,thud:0,sway:0,kick:0,was:0,phone:false,veil:0};
+    if(b.bones[0])b.size=-(b.bones[4].at.y+b.bones[5].at.y)/.71;
+    p.set(kit);this.bodies.set(id,b);return b;
   }
   kit(id:string,kind:string):PaintKit{
     const own=kits[id],h=hash(id),look=tempers[kind]?.look??cloth,job=kits[kind];
-    const l=own??[job?.[0]??(h%3?cloth[(h>>3)%8]:look[0]),job?.[1]??(h%2?look[1]:cloth[(h>>6)%8]),skins[(h>>5)%6],manes[kind==="retiree"||kind==="preacher"||kind==="detector"?5:(h>>9)%8],kind==="goon"||kind==="suit"||kind==="mime"?"#24304a":denim[(h>>12)%6]];
+    const l=own??[job?.[0]??(h%3?cloth[(h>>3)%8]:look[0]),job?.[1]??(h%2?look[1]:cloth[(h>>6)%8]),skins[(h>>5)%6],manes[grey.has(kind)?5:(h>>9)%(dark.has(kind)?4:8)],dark.has(kind)?"#24304a":denim[(h>>12)%6]];
     return {body:l[0],scarf:l[1],skin:l[2],hair:l[3],coat:l[4]};
+  }
+  // Anyone between the lens and the courier fades out of the shot.
+  veil(b:Body,x:number,y:number,z:number,dt:number){
+    const a=this.lens,h=this.hero,dx=h.x-a.x,dz=h.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)),high=a.y+(h.y+1-a.y)*t-y,off=Math.hypot(x-a.x-dx*t,z-a.z-dz*t);
+    const lens=a.y-y,near=Math.hypot(x-a.x,z-a.z,lens>1.8?lens-1.8:Math.min(0,lens))<2.4,blocks=off<.7&&high>-.4&&high<2.2&&t*Math.hypot(dx,dz)<Math.hypot(dx,dz)-1.1;
+    b.veil=clamp(b.veil+(near||blocks?dt:-dt)/.2);return b.veil;
   }
   // Everyone in range is posed, placed and handed to one draw per outfit.
   update(game:Game,story:Story,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,seen=true){
-    const h=game.hero,at=eye.position,look=eye.getWorldDirection(new T.Vector3()),far=this.small?62:105,wheels=this.small?150:260;
+    const h=game.hero,at=this.lens.copy(eye.position),look=eye.getWorldDirection(ahead),far=this.small?62:105,wheels=this.small?150:260;this.hero=h;
     const shown=(x:number,y:number,z:number,d:number,r:number)=>{const dx=x-at.x,dy=y-at.y,dz=z-at.z;return d<20||dx*look.x+dy*look.y+dz*look.z>-r};
-    const seats=new Map<string,Vehicle>();for(const c of game.cars)if(c.driver)seats.set(c.driver,c);
+    const seats=new Set<string>();for(const c of game.cars)if(c.driver)seats.add(c.driver);
     this.plated="";
     for(const c of game.cars){
       const d=Math.hypot(c.x-at.x,c.y-at.y,c.z-at.z);if(d>wheels||!shown(c.x,c.y,c.z,d,8))continue;
-      const own=c.id===h.ride,spec=specs[c.model],b=this.body(c.id,c.model,{body:c.color,scarf:c.model==="moto"?"#24304a":"#fff7e8"}),f=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw);
-      if(b.p.lastKit[0]!==c.color)b.p.set({body:c.color,scarf:b.p.lastKit[1]});
-      b.travel+=f*dt;const wet=spec.kind==="boat",bob=wet?Math.sin(time*1.3+c.home.x)*.09:0,sway=wet&&Math.abs(f)<9?Math.sin(time*1.1+c.home.z)*.035:0;
-      if(d<70){if(spec.kind==="car"&&!calm)b.p.settle(c,dt,clamp(spec.mass,.6,2.4),c.ground);b.p.drive(b.travel,clamp(c.spin*.24+(own?-game.steer*.22:0),-.5,.5),time*(c.driver?1:0),c.door*1.05)}
-      const u=b.p.sus,live=spec.kind==="car"&&!calm;
-      stand(m,c.x,c.y+bob+(live?u.heave:0)-(wet?.12:0),c.z,c.yaw,c.pitch-(live?u.dive*1.4:0),c.roll+(live?u.lean*1.5:0)+sway,0);
-      this.crews.get(c.model)?.add(b.p,m);
-      if(own){const size=b.p.data.size;this.plated=c.model;this.plate.copy(m);v.set(0,0,0);this.head.set(size[0],size[1],size[2])}
-      if(c.driver&&(own||d<90)&&open.has(c.model))this.rider(c,m,own,game,dt,time,calm,d);
+      this.machine(c,game,story,dt,time,calm,d);
     }
     for(let i=0;i<game.actors.length;i++){
       const a=game.actors[i];if(seats.has(a.id))continue;
-      const dx=a.x-at.x,dz=a.z-at.z,d=Math.hypot(dx,dz);if(d>far&&!a.fixed||d>170||!shown(a.x,a.y,a.z,d,3))continue;
+      const d=Math.hypot(a.x-at.x,a.z-at.z);if(d>far&&!a.fixed||d>170||!shown(a.x,a.y,a.z,d,3))continue;
       const name=outfits[a.id]?a.id:a.kind,b=this.body(a.id,name,this.kit(a.id,a.kind));
-      b.fresh+=dt;if(d<34||(game.tick+i)%3===0||!b.travel){this.act(a,b,b.fresh,time,calm);b.fresh=0;b.travel=1}
-      const down=a.state==="down",air=a.vy!==0;b.flat+=((down&&!air?1:0)-b.flat)*Math.min(1,dt*10);
-      const tall=(a.kind==="kid"?.74:.95+(hash(a.id)%9)*.012)*(a.state==="cower"?.92:1);
-      stand(m,a.x,a.y+(a.y<-.9?-.05:0),a.z,a.yaw,down?air?-a.roll:-1.5*b.flat:0,0,down?mix(.9,.16,b.flat):0,1);
-      m.scale(s.set(tall,tall,tall));this.crews.get(name)?.add(b.p,m);
+      b.fresh+=dt;if(d<34||(game.tick+i)%3===0||!b.key){this.act(a,b,game,b.fresh,time,calm);b.fresh=0}
+      const tall=build[a.id]??(a.kind==="kid"?.74:.95+(hash(a.id)%9)*.012);
+      place(m,a.x,a.y-(a.y<-.9?.05:0),a.z,a.yaw,b.tilt,0,.9,b.lift,tall);
+      this.crews.get(name)?.add(b.p,m,d<48,d<14||b.veil?this.veil(b,a.x,a.y,a.z,dt):0);
     }
     if(h.state!=="ride")this.zip(game,dt,time,calm,seen);
     for(const c of this.crews.values())c.end();
   }
-  // Seated, astride or standing at a tiller.
-  rider(c:Vehicle,at:T.Matrix4,own:boolean,game:Game,dt:number,time:number,calm:boolean,d:number){
-    const seat=this.model(c.model).joints.find(j=>j.name==="Seat");if(!seat)return;
-    const kind=own?"zip":kits[c.driver]&&outfits[c.driver]?c.driver:c.driver==="goon"?"goon":c.driver==="cop"?"lifeguard":["surfer","dancer","tourist","suit","skater","foodie"][hash(c.id)%6];
-    const b=this.body(own?"zip":"rider:"+c.id+kind,kind,this.kit(own?"zip":kind==="goon"||kits[kind]?kind:c.id,kind)),bike=two.has(c.model),f=Math.hypot(c.vx,c.vz);
-    if(d<40||own){
-      b.phase+=dt*(c.model==="bmx"?Math.min(3.4,f*.16):1);
-      b.p.person(bike?"cycle":"drive",c.model==="bmx"?b.phase:.2,0,calm,dt,()=>{
-        if(bike&&c.model!=="bmx"){b.p.bend("ThighL",1,-1.24,0,.16);b.p.bend("ThighR",1,-1.24,0,-.16);b.p.bend("KneeL",1,1.6);b.p.bend("KneeR",1,1.6)}
-        const tuck=clamp(f/60)*.34;b.p.bend("Chest",bike?1:.4,bike?.42+tuck:0,-c.spin*.12,0);b.p.bend("Head",.8,bike?-.34-tuck*.7:0,clamp(c.spin*.24,-.5,.5));
-        if(!c.ground&&c.air>.5&&own&&!calm){b.p.bend("ArmL",.9,-2.7,0,-.5);b.p.bend("ElbowL",.9,-.3)}
-      });
+  // Wheels, springs and hulls, then whoever is sitting on them.
+  machine(c:Vehicle,game:Game,story:Story,dt:number,time:number,calm:boolean,d:number){
+    const own=c.id===game.hero.ride,spec=specs[c.model],b=this.body(c.id,c.model,{body:c.color,scarf:"#fff7e8"}),p=b.p,f=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),wet=spec.kind==="boat",bike=spec.kind==="bike",fly=spec.kind==="plane",u=p.sus;
+    if(p.lastKit[0]!==c.color)p.set({body:c.color,scarf:p.lastKit[1]});
+    // Past a certain speed spokes only blur, so the eye is given a slower wheel.
+    b.travel+=clamp(f,-13,13)*dt;
+    if(d<70){if(!calm&&!fly)p.settle(c,dt,bike?1.1:wet?1.7:clamp(spec.mass,.6,2.4),c.ground);p.drive(b.travel,clamp(c.spin*(bike?.13:.24)-(own?game.steer*(bike?.14:.22):0),-.5,.5),c.driver?time:0,c.door*1.05)}
+    const live=!calm&&!fly&&d<70,idle=wet?clamp(1-Math.abs(f)/12):0,bob=wet&&!calm?Math.sin(time*1.3+c.home.x)*.09*(.35+idle*.65):0,chop=wet&&!calm&&c.ground?clamp(Math.abs(f)/30)*Math.sin(time*9.5+c.home.z)*.022:0;
+    place(m,c.x,c.y+bob+(live?u.heave*(wet?1.6:1):0)+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0),c.z,c.yaw,c.pitch-(live?u.dive*(bike?.8:wet?.9:1.5):0)+chop,c.roll+(live&&!bike?u.lean*(wet?-1.4:1.5):0)+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035));
+    this.crews.get(c.model)?.add(p,m,d<60);
+    if(own){
+      const [y,z,wide,tilt]=badges[c.model]??[.62,-p.data.size[2]/2-.012,.72,0];this.plated=c.model;
+      this.badge.multiplyMatrices(m,n.compose(v.set(0,y,z),q.setFromEuler(e.set(tilt,Math.PI,0,"XYZ")),s.setScalar(wide)));
     }
-    m.copy(at);m.multiply(k.makeTranslation(seat.offset[0],seat.offset[1]-.77,seat.offset[2]));
-    if(own)this.carry(b.p,m);
-    this.crews.get(kind)?.add(b.p,m);m.copy(at);
+    if(c.driver&&(own||d<90)&&mounts[c.model])this.rider(c,m,own,f,game,story,dt,time,calm,d);
   }
-  act(a:Actor,b:Body,dt:number,time:number,calm:boolean){
-    const p=b.p,v=Math.hypot(a.vx,a.vz),t=time+hash(a.id)%17,mood=tempers[a.kind]?.clip??"idle";
-    b.phase+=dt*Math.min(v*.42,.9+v*.085);
-    if(a.y<-.9){p.person("swim",t,0,calm,dt);return}
-    if(a.state==="down"){p.person("idle",t,0,calm,dt,()=>{const w=Math.sin(t*16)*.35;p.bend("ArmL",1,-1.6+w,0,-.9);p.bend("ArmR",1,-1.4-w,0,.9);p.bend("ThighL",1,-.5-w*.5);p.bend("KneeL",1,.7);p.bend("ThighR",1,-.15+w*.4)});return}
-    if(v>.5){p.person("walk",b.phase,v,calm,dt,()=>{if(a.state==="flee"&&!calm){const w=Math.sin(t*19)*.3;p.bend("ArmL",1,-2.7+w,0,-.35);p.bend("ArmR",1,-2.7-w,0,.35)}else if(a.state==="fight"){p.bend("ArmR",.8,-1.9);p.bend("ElbowR",.8,-1.2)}});return}
-    p.person("idle",t,0,calm,dt,()=>{
-      const swing=a.swing>.7?1-(a.swing-.7)/.3:0;
-      if(a.state==="fight"){p.bend("ArmL",1,-1.15,0,.2);p.bend("ElbowL",1,-1.9);p.bend("ArmR",1,swing?-1.5:-1.05,0,-.2);p.bend("ElbowR",1,swing?-.1:-1.9);p.bend("Chest",1,.14,swing?.6:-.15);p.bend("ThighL",1,-.32);p.bend("KneeL",1,.4);return}
-      if(a.state==="film"){p.bend("ArmR",1,-1.45,.2,0);p.bend("ElbowR",1,-.5);p.bend("ArmL",1,-1.3,-.3,0);p.bend("ElbowL",1,-.8);return}
-      if(a.state==="cower"){p.bend("ArmL",1,-2.5,0,.3);p.bend("ElbowL",1,-1.7);p.bend("ArmR",1,-2.5,0,-.3);p.bend("ElbowR",1,-1.7);p.bend("Chest",1,.55);p.bend("ThighL",1,-.7);p.bend("KneeL",1,1.2);p.bend("ThighR",1,-.6);p.bend("KneeR",1,1.1);return}
-      if(calm)return;
-      const talk=a.said>time-0&&a.fixed,beat=t*Math.PI*2*1.05;
-      if(a.id==="moxie"&&talk||mood==="wave"&&(talk||(t*.21)%1<.34)){p.bend("ArmR",1,-2.75,0,.35+Math.sin(t*9)*.3);p.bend("ElbowR",1,-.35);return}
-      if(mood==="dance"){
-        const w=Math.sin(beat),u=Math.cos(beat*.5);p.bend("Hips",1,0,w*.4,w*.09);p.bend("Chest",1,.05,-w*.5,-w*.12);p.bend("ArmL",1,-1.7-u*1.1,0,-.5);p.bend("ElbowL",1,-.9+w*.5);p.bend("ArmR",1,-1.7+u*1.1,0,.5);p.bend("ElbowR",1,-.9-w*.5);
-        p.bend("ThighL",1,-.35-Math.max(0,w)*.5);p.bend("KneeL",1,.5+Math.max(0,w)*.8);p.bend("ThighR",1,-.35-Math.max(0,-w)*.5);p.bend("KneeR",1,.5+Math.max(0,-w)*.8);p.bend("Head",1,.12*Math.sin(beat*2),w*.2);return;
+  // Hips on the seat, hands on the bars, feet on the pegs, and a spine that feels the road.
+  rider(c:Vehicle,at:T.Matrix4,own:boolean,f:number,game:Game,story:Story,dt:number,time:number,calm:boolean,d:number){
+    const mount=mounts[c.model],h=game.hero,bike=specs[c.model].kind==="bike"||c.model==="jetski",pedal=c.model==="bmx",who=c.driver,kind=own?"zip":outfits[who]?who:["surfer","dancer","tourist","suit","skater","foodie"][hash(c.id)%6];
+    const b=this.body(own?"zip":"rider:"+c.id+kind,kind,this.kit(own?"zip":named.has(kind)?kind:c.id,kind)),p=pose,B=b.bones,t=time+b.seed,ox=mount.seat[0],oy=mount.seat[1]-this.hip(b),oz=mount.seat[2];
+    n.multiplyMatrices(at,k.makeTranslation(ox,oy,oz));
+    if(d<45||own||!b.key){
+      const gain=calm?0:clamp((f-b.was)/Math.max(dt,.004),-40,40);b.was=f;b.kick+=((-gain*.0075-b.sway)*120-b.kick*11)*dt;b.sway=calm?0:clamp(b.sway+b.kick*dt,-.3,.35);
+      const fast=clamp(f/specs[c.model].top),lean=mount.lean+(bike?fast*.34:0),air=!c.ground&&c.air>.35&&!calm,free=air&&c.air>.55&&own&&bike,slide=clamp(c.spin*fast*.5,-1,1),steer=clamp(c.spin*.13-(own?game.steer*.14:0),-.4,.4);
+      this.fit(b);p.start();
+      if(mount.stand){stand(p,t,{calm:true});p.shift(0,-.07-Math.abs(b.sway)*.2,-.02);p.plant(.1,.1);p.set(0,.08-b.sway*.5);p.set(1,.1+fast*.1-b.sway*.8,0,slide*.12);p.set(2,-.1)}
+      else{
+        p.shift(bike?slide*.13:0,bike?(air?.13:0)+(pedal&&f>7&&own?.05:0):0,bike?-.06*fast-(air?.08:0):0);
+        p.set(0,lean*.5-b.sway*.25,0,bike?-slide*.1:0);p.set(1,lean*.55-b.sway+(bike&&!calm?.02*Math.sin(t*2):0),-slide*.12,-slide*.14);p.set(2,-lean*(bike?.95:.7)+b.sway*.5,clamp(slide*.5,-.5,.5),slide*.12);
       }
-      if(mood==="flex"){const w=.5+.5*Math.sin(t*1.7);p.bend("ArmL",1,-.2,0,-1.45);p.bend("ElbowL",1,-.2,0,1.5+w*.6);p.bend("ArmR",1,-.2,0,1.45);p.bend("ElbowR",1,-.2,0,-1.5-w*.6);p.bend("Chest",1,-.12,w*.3-.15);p.bend("Head",1,0,w*1.1-.5);return}
-      if(mood==="yoga"){const w=Math.sin(t*.7)*.04;p.bend("ArmL",1,-3.05,0,.16);p.bend("ArmR",1,-3.05,0,-.16);p.bend("ElbowL",1,-.12);p.bend("ElbowR",1,-.12);p.bend("ThighR",1,-.5,0,.95);p.bend("KneeR",1,2.1);p.bend("Chest",1,0,0,w);return}
-      if(a.id==="duke"){p.bend("ArmL",1,.35,0,-.62);p.bend("ElbowL",1,-.4,0,1.5);p.bend("ArmR",1,talk?-1.6:-.7,0,.25+Math.sin(t*4)*.1);p.bend("ElbowR",1,-1.25);p.bend("Chest",1,-.13)}
-      if(a.id==="nana"){p.bend("ArmL",1,.4,0,-.6);p.bend("ElbowL",1,-.5,0,1.4);p.bend("ArmR",1,.4,0,.6);p.bend("ElbowR",1,-.5,0,-1.4)}
-    });
+      // A thief keeps checking behind him, and reaches for the parcel when it is close.
+      const thief=who==="skeet",mark=thief?wrap(Math.atan2(h.x-c.x,h.z-c.z)-c.yaw):0,gap=thief?Math.hypot(h.x-c.x,h.z-c.z):99,early=thief&&!story.index&&!story.step&&!story.flag,snatch=early&&gap<11,side=mark<0?-1:1;
+      if(!snatch&&gap<60&&Math.sin(t*1.3)>-.2){const y=Math.abs(mark)<1.2?mark:side*2.3;p.add(1,0,y*.32);p.add(2,-.1,y*.5)}
+      if(snatch){const near=smooth((11-gap)/6);p.add(1,.1*near,-side*.2*near,-side*.5*near);p.add(2,0,clamp(mark,-1,1)*.6)}
+      this.finish(b,bike?"ride":"drive",dt,.22,calm);
+      const [gx,gy,gz]=mount.hands,[fx,fy,fz]=mount.feet,sn=Math.sin(steer),cs=Math.cos(steer),wheel=-steer*2.4;
+      for(const i of [-1,1]){
+        const arm=i<0?6:12,leg=i<0?3:9,raise=free&&i<0||snatch&&i===side;
+        if(raise){v.set(i*(snatch?1.4:.55),snatch?1.05:2.25+.08*Math.sin(t*11),snatch?.35:-.05+.15*Math.sin(t*9));pole.set(i,0,-.6)}
+        else{
+          if(mount.bar!==undefined){const z=gz-mount.bar;v.set(i*gx*cs+z*sn,gy,mount.bar+z*cs-i*gx*sn)}else v.set(ox+Math.cos(wheel)*i*gx,gy+Math.sin(wheel)*i*gx,gz);
+          v.x-=ox;v.y-=oy-.03;v.z-=oz+.075;pole.set(i*(bike?.9:.55),-.7,-.35);
+        }
+        reach(B[1],B[arm],B[arm+1],B[arm+2],.23,v,pole,false,raise?-2.4:bike?-1.25:-1.05);
+        if(mount.stand)continue;
+        const crank=b.travel*1.5+(i<0?0:Math.PI);
+        v.set(i*fx+(bike?0:ox)-ox,fy-oy+.1+(pedal?Math.cos(crank)*.15:0)+(free?.1:0),fz-oz-.05+(pedal?Math.sin(crank)*.15:0)-(free?.22:0));pole.set(i*(bike?.42:.12),.35,1);
+        reach(B[0],B[leg],B[leg+1],B[leg+2],-B[leg+2].at.y,v,pole,true,bike?.12:-.5);
+      }
+      this.trim(b,f,time,thief&&!early);
+    }
+    if(own)this.anchor(b,n);this.crews.get(kind)?.add(b.p,n,d<60,own||d>14&&!b.veil?0:this.veil(b,n.elements[12],n.elements[13],n.elements[14],dt));
+  }
+  hip(b:Body){return b.p.data.joints[1].offset[1]}
+  fit(b:Body){pose.thigh=-b.bones[4].at.y;pose.shin=-b.bones[5].at.y;pose.hip=this.hip(b);pose.ankle=pose.hip-pose.thigh-pose.shin}
+  // A change of pose keeps the old one's offset and lets it die away, so nothing ever snaps.
+  finish(b:Body,key:string,dt:number,ease:number,calm:boolean){
+    const a=pose.a;
+    if(b.key!==key){if(b.key&&!calm){for(let i=0;i<width;i++){const o=b.out[i]-a[i];b.off[i]=i<45?wrap(o):o}b.fade=1;b.ease=ease}b.key=key}
+    else if(b.fade>0)b.fade=Math.max(0,b.fade-dt/b.ease);
+    if(b.fade>0){const w=smooth(b.fade);for(let i=0;i<width;i++)a[i]+=b.off[i]*w}
+    b.out.set(a);
+    for(let i=0;i<15;i++)b.bones[i].q.setFromEuler(e.set(a[i*3],a[i*3+1],a[i*3+2],"XYZ"));
+    b.bones[0].at.set(a[45],this.hip(b)+a[46],a[47]);b.p.update();
+  }
+  // Things that follow the body: ponytail, skirt, box, fists and whatever is in hand.
+  trim(b:Body,speed:number,time:number,parcel=false){
+    const j=b.p.byName,a=b.out,tail=j.get("Tail"),skirt=j.get("Skirt"),pack=j.get("Pack"),phone=j.get("Phone"),loot=j.get("Parcel"),fast=Math.abs(speed),t=time+b.seed;
+    if(tail){tail.q.setFromEuler(e.set(clamp(.1+fast*.085+a[6]*-.5-a[3]*.5,.02,1.35)+(fast>1?.13:.03)*Math.sin(t*(fast>1?12:1.8)),0,.1*Math.sin(t*(fast>1?6:1.1)),"XYZ"));tail.transform.compose(tail.at,tail.q,s.set(1,1,1)).premultiply(b.bones[2].transform)}
+    if(skirt){const l=-a[9],r=-a[27],open=Math.abs(l-r);skirt.q.setFromEuler(e.set(-(l+r)*.32,0,0,"XYZ"));skirt.transform.compose(skirt.at,skirt.q,s.set(1+open*.05,1-open*.05,1+open*.62)).premultiply(b.bones[0].transform)}
+    if(pack){pack.q.setFromEuler(e.set(b.sway,0,0,"XYZ"));pack.transform.compose(pole.copy(pack.at).setY(pack.at.y-Math.abs(b.sway)*.09),pack.q,s.set(1,1,1)).premultiply(b.bones[1].transform)}
+    if(phone&&!b.phone)phone.transform.scale(s.setScalar(0));if(loot&&!parcel)loot.transform.scale(s.setScalar(0));
+    if(a[48]!==1)b.bones[8].transform.scale(s.setScalar(a[48]));if(a[49]!==1)b.bones[14].transform.scale(s.setScalar(a[49]));
+  }
+  act(a:Actor,b:Body,game:Game,dt:number,time:number,calm:boolean){
+    const p=pose,go=Math.hypot(a.vx,a.vz),t=time+b.seed,kind=named.has(a.id)?a.id:a.kind,g=gaits[kind]??{},h=game.hero,state=a.state as string,odd=Math.floor(b.seed*9),said=a.said>game.time;
+    this.fit(b);p.start();b.phase=(b.phase+dt*strides(go,b.size,g.stride))%1;b.phone=state==="film"||kind==="suit"||kind==="influencer";
+    const down=state==="down",flying=down&&Math.abs(a.vy)>.4,rising=down&&a.until-game.time<.42;
+    if(flying){b.tilt-=a.spin*dt;b.lift=.9}else if(down&&!rising){b.tilt+=wrap(-1.52-b.tilt)*Math.min(1,dt*15);b.lift+=(.2-b.lift)*Math.min(1,dt*15)}else{b.tilt+=wrap(-b.tilt)*Math.min(1,dt*8);b.lift+=(.9-b.lift)*Math.min(1,dt*9);if(Math.abs(b.tilt)<.01){b.tilt=0;b.lift=.9}}
+    let key=kind,ease=.24;
+    if(a.y<-.9&&!down){swim(p,t,clamp(go/2));key="swim"}
+    else if(rising){p.shift(0,-.4);p.plant(.12,.06);p.set(1,.5);p.arms(.6,.3,.8);key="rise"}
+    else if(down){sprawl(p,t,flying);key=flying?"fly":"lie";ease=.12}
+    else if(go>.35){
+      walk(p,b.phase,go,calm?{}:g);key="go"+state;
+      if(state==="flee"){if(!calm)flail(p,t,odd);p.shift(0,-.02)}else if(state==="fight"){p.arm(-1,1.05,.22,2.05,.3);p.arm(1,.95,.24,2,.25)}else if(state==="film")film(p,t);else if(said&&!carry[kind]){const u=Math.sin(t*5.3);p.arm(1,.75+.25*u,.25,1.4+.3*u)}else carry[kind]?.(p,t,b.phase);
+      this.glance(a,b,h,dt,.8);
+    }else if(state==="fight"){boxing(p,t,a.swing);key="fight";ease=.12}
+    else if(state==="cower"){cower(p,calm?0:t);key="cower"}
+    else{
+      stand(p,t,{stoop:g.stoop,calm});const turn=Math.floor(t/(phase[kind]??5));
+      if(state==="film"){p.shift(0,-.06);p.plant(.1,.08);film(p,calm?0:t);key="film"}
+      else if(calm)key="calm";
+      else if(state==="greet"){greet(p,t,odd);key="greet"}
+      else if(state==="cheer"){cheer(p,t,odd);key="cheer"}
+      else if(said||state==="chat"){(speech[kind]??talk)(p,t);key+="says"}
+      else if(acts[kind]){acts[kind](p,t,turn);key+=turn}
+      this.glance(a,b,h,dt,kind==="gym"||kind==="dancer"||kind==="yogi"?.25:1);
+    }
+    this.finish(b,key,dt,ease,calm);this.trim(b,go,time,a.id==="skeet"&&!down&&a.hp>9);
+  }
+  // Eyes find the courier long before the body bothers to turn.
+  glance(a:Actor,b:Body,h:Hero,dt:number,much:number){
+    const dx=h.x-a.x,dz=h.z-a.z,off=wrap(Math.atan2(dx,dz)-a.yaw),want=dx*dx+dz*dz<90&&Math.abs(off)<1.9?clamp(off,-1.05,1.05)*much:0;
+    b.gaze+=(want-b.gaze)*Math.min(1,dt*7);pose.a[7]=mix(pose.a[7],b.gaze,Math.min(1,Math.abs(b.gaze)*3));
   }
   zip(game:Game,dt:number,time:number,calm:boolean,seen:boolean){
-    const h=game.hero,b=this.body("zip","zip",this.kit("zip","zip")),p=b.p,v=Math.hypot(h.vx,h.vz);
-    b.phase+=dt*(h.ground?Math.min(v*.42,.9+v*.085):.35);
-    const lead=calm?0:clamp((v-(this.was.vx||0))/Math.max(dt,.004)*.006,-.16,.2);this.was.vx=v;this.lean+=(lead-this.lean)*Math.min(1,dt*9);
-    let turn=h.yaw-this.was.yaw;turn=Math.atan2(Math.sin(turn),Math.cos(turn));this.was.yaw=h.yaw;this.was.vz+=(clamp(-turn/Math.max(dt,.004)*v*.0032,-.22,.22)-this.was.vz)*Math.min(1,dt*10);
-    let pitch=this.lean+(h.state==="foot"&&h.ground?clamp(v-5)*.12:0),pivot=0,y=h.y,squash=this.squash;
+    const h=game.hero,b=this.body("zip","zip",this.kit("zip","zip")),p=pose,go=Math.hypot(h.vx,h.vz),air=!h.ground&&h.state==="foot",was=this.was,step=Math.max(dt,.004);
+    this.fit(b);p.start();
+    const lead=calm?0:clamp((go-was.v)/step*.0065,-.24,.2);was.v=go;this.lean+=(lead-this.lean)*Math.min(1,dt*10);
+    const turn=wrap(h.yaw-was.yaw)/step;was.yaw=h.yaw;this.bank+=((calm?0:clamp(-turn*go*.0036,-.3,.3))-this.bank)*Math.min(1,dt*9);
+    b.phase=(b.phase+dt*(air?.3:strides(go,b.size)))%1;
+    // The box is heavy: it lags a jump and lands after you do.
+    b.kick+=clamp((h.vy-b.was)*.012,-.35,.35)*18-(b.sway*190+b.kick*12)*dt;b.was=h.vy;b.sway=calm?0:clamp(b.sway+b.kick*dt,-.16,.3);
+    if(this.squash<.95&&h.ground)b.thud=Math.max(b.thud,clamp((1-this.squash)*2.9));b.thud=Math.max(0,b.thud-dt*4.6);
+    let key="idle",ease=.17,pitch=this.lean,roll=this.bank,pivot=.88,lift=.88,y=h.y;
     if(h.state==="swim"){
-      const go=clamp(v/3);b.flat+=(go-b.flat)*Math.min(1,dt*6);p.person("swim",time*(v>5?1.4:1),0,calm,dt);pitch=1.28*b.flat;pivot=1;y=h.y+mix(-.32,-.12,b.flat)+Math.sin(time*2.2)*.04;squash=1;
-    }else{
-      b.flat*=Math.exp(-dt*9);
-      const air=!h.ground,strike=h.swing>0?1-h.swing/.32:-1;
-      p.person(v>.5&&!air?"walk":"idle",v>.5&&!air?b.phase:time,v,calm,dt,()=>{
-        if(h.state==="chute"){for(const [n,x] of [["L",-.22],["R",.22]] as const){p.bend("Arm"+n,1,-2.9,0,x);p.bend("Elbow"+n,1,-.2);p.bend("Thigh"+n,1,-.35-x+Math.sin(time*2+x*9)*.12);p.bend("Knee"+n,1,.5)}return}
-        if(h.state==="tumble"){p.bend("ThighL",1,-1.5);p.bend("KneeL",1,1.9);p.bend("ThighR",1,-1.2);p.bend("KneeR",1,1.7);p.bend("ArmL",1,-1.4,0,-.3);p.bend("ArmR",1,-1.2,0,.3);p.bend("ElbowL",1,-1.4);p.bend("ElbowR",1,-1.4);p.bend("Chest",1,.5);return}
-        if(air)p.leap(clamp(h.air*9),h.vy);
-        if(strike>=0){
-          const arm=h.combo?"R":"L",off=h.combo?"L":"R",out=strike<.25?strike*4:1-clamp((strike-.45)/.55),w=h.combo?1:-1;
-          p.bend("Arm"+arm,1,mix(-.7,-1.62,out),w*-.25*out,0);p.bend("Elbow"+arm,1,mix(-2,-.05,out));p.bend("Arm"+off,1,-.9,0,-w*.2);p.bend("Elbow"+off,1,-2);p.bend("Chest",1,.16+.1*out,w*.75*out);p.bend("Head",1,-.1,-w*.5*out);
-        }
-      });
-      if(h.state==="tumble"){pitch=h.roll;pivot=.62;squash=1}
-      if(h.state==="chute"){pitch=clamp(v*.02,0,.3);pivot=1.4}
+      const kick=clamp(go/3);b.gaze+=(kick-b.gaze)*Math.min(1,dt*6);swim(p,time*(go>5?1.35:1),b.gaze);key="swim";pitch=1.36*b.gaze;y+=mix(-.34,-.02,b.gaze)+(calm?0:Math.sin(time*2.2)*.045);roll=0;pivot=lift=1;ease=.25;
+    }else if(h.state==="chute"){hang(p,calm?0:time,go);key="chute";ease=.3;pivot=lift=2;pitch=clamp(go*.022,0,.3)+(calm?0:Math.sin(time*1.6)*.05);roll=this.bank*1.6+(calm?0:Math.sin(time*1.1)*.05)}
+    else if(h.state==="tumble"){tuck(p);key="tumble";ease=.1;b.tilt=h.roll;b.lift+=(.5-b.lift)*Math.min(1,dt*12);roll=0}
+    else{
+      const strike=h.swing>0?1-h.swing/.32:-1;
+      if(air){leap(p,h.vy,b.phase<.5?1:-1,h.air,time);key="air"+(b.phase<.5);ease=.12}
+      else if(go>.6){walk(p,b.phase,go);key="run"}
+      else{
+        stand(p,time,{calm});b.rest+=dt;
+        if(!calm&&b.rest>5){const i=Math.floor(b.rest/2.6)%4;key+=i;if(i===0){for(const w of [-1,1])p.arm(w,.95,.12,2.25,-.12);p.shift(0,.02*Math.max(0,Math.sin(time*7)))}else if(i===1){p.arm(1,.85,.1,1.85,.75);p.look(-.1,.36)}else if(i===2){p.arms(2.75,.3,1.2);p.add(1,-.22);p.look(0,-.2)}else{p.arm(1,-.42,.78,1.55,.9);p.arm(-1,-.42,.78,1.55,.9)}}
+      }
+      if(go>.6||air||strike>=0)b.rest=0;
+      if(b.thud>0&&!air)squash(p,b.thud*(go>6?.45:1));
+      if(strike>=0){punch(p,strike,h.combo?1:-1,go>6||air);key="hit"+h.combo;ease=.09;pitch*=.4}
+      b.gaze=0;
     }
-    stand(m,h.x,y,h.z,h.yaw,pitch,h.state==="foot"?this.was.vz:0,pivot,squash);
-    this.carry(p,m);if(seen)this.crews.get("zip")!.add(p,m);
+    if(h.state!=="tumble"){b.tilt+=wrap(-b.tilt)*Math.min(1,dt*12);b.lift+=(.88-b.lift)*Math.min(1,dt*10);if(b.lift<.87)lift=Math.min(lift,b.lift)}else lift=b.lift;
+    this.finish(b,key,dt,ease,calm);this.trim(b,h.state==="foot"?go:0,time);
+    place(m,h.x,y,h.z,h.yaw,pitch+b.tilt,roll,pivot,lift);
+    if(this.squash!==1){const w=mix(1,this.squash,.6);m.multiply(k.makeScale(1/Math.sqrt(w),w,1/Math.sqrt(w)))}
+    this.anchor(b,m);if(seen)this.crews.get("zip")!.add(b.p,m);
   }
-  // The cash counter rides on the back of the courier box.
-  carry(p:Puppet,at:T.Matrix4){this.pack.multiplyMatrices(at,p.byName.get("Chest")!.transform)}
-  forget(ids:Set<string>){for(const id of this.bodies.keys())if(!ids.has(id)&&!id.startsWith("rider")&&id!=="zip")this.bodies.delete(id)}
+  // The cash counter sits flush in the back of the courier box.
+  anchor(b:Body,at:T.Matrix4){this.tag.multiplyMatrices(at,b.p.byName.get("Pack")!.transform).multiply(k.compose(pole.set(0,-.02,-.2555),q.setFromEuler(e.set(0,Math.PI,0,"XYZ")),s.setScalar(.395)))}
+  // Undoes the offsets the scene still adds, until it reads tag and badge.
+  head={y:1,z:1};
+  get pack(){return n.copy(this.tag).multiply(k.compose(v.set(0,.25,-.438),q.setFromEuler(e.set(0,Math.PI,0,"XYZ")),s.setScalar(.38)).invert())}
+  get plate(){const kind=specs[this.plated]?.kind,b=kind==="bike";return n.copy(this.badge).multiply(k.compose(v.set(0,b?.98:kind==="plane"?2.05:kind==="boat"?.75:.5,b?-.86:kind==="plane"?-3.1:-.53),q.setFromEuler(e.set(b?-.3:0,Math.PI,0,"XYZ")),s.setScalar(b?.62:kind==="boat"||kind==="plane"?1.5:1.02)).invert())}
   dispose(){for(const c of this.crews.values())c.dispose();this.group.removeFromParent()}
 }
