@@ -5,7 +5,7 @@ import {editorEndpoint} from "../lib/city-editor.ts";
 import {CityRepository,DraftError,installationRequest,draftBranch,repository} from "../lib/city-repository.ts";
 import {diff,combine,pathFor,serialize} from "../city/revision.ts";
 import {records} from "./city-fixture.mjs";
-import {bundle} from "../tools/city/build.ts";
+import {bundle} from "../tools/city/legacy.ts";
 import {siteConfig} from "../lib/config.ts";
 
 const env={PORT510_HOSTED_EDIT:"1",VERCEL_ENV:"production",PORT510_OWNER_IDS:"51,52",AUTH_SECRET:"only-in-test",

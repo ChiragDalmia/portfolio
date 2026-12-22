@@ -1,122 +1,72 @@
-import interiors from "../../city/interiors.json" with {type:"json"};
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { gzipSync } from "node:zlib";
-import { fleet } from "../../city/atlas.ts";
-import { delta, pack } from "../../city/binary.ts";
 import { Mesh, type XYZ } from "../../city/mesh.ts";
-import { type Clip,type Joint,type ModelInfo,readModel } from "../../city/model.ts";
+import type { Clip, Joint, ModelData } from "../../city/model.ts";
 
-type Node={name:string;mesh?:number;translation:XYZ;children?:number[]};
 type Document={
-  asset:{version:string};extras:{model:string;lod:number;axis:string;units:string;licence:string;assetVersion:number;sockets:string[]};
-  nodes:Node[];materials:unknown[];textures?:unknown[];buffers:{byteLength:number;uri?:string}[];
-  meshes:{primitives:{attributes:{POSITION:number;COLOR_0:number;_DYE:number};indices:number;material:number}[]}[];
+  extras:{model:string;axis:string;units:string;licence:string};
+  nodes:{name:string;mesh?:number;translation:XYZ;children?:number[]}[];
+  meshes:{primitives:{attributes:Record<string,number>;indices:number}[]}[];
   animations?:{name:string;channels:{sampler:number;target:{node:number;path:string}}[];samplers:{input:number;output:number}[]}[];
   accessors:{bufferView:number;type:string;componentType:number;count:number}[];
-  bufferViews:{byteOffset:number;byteLength:number;buffer:number}[];
+  bufferViews:{byteOffset:number}[];
 };
+export const names=["resident","hatch","sedan","taxi","convertible","coupe","wagon","pickup","camper","van","racer","moto","bike","bmx","launch","jetski","plane","tug","cart","bus"];
 export const motions=["idle","walk","sprint","wave","sit","drive","cycle","paddle","swim","board"];
-export const models=[...Object.keys(fleet),"bellows","avatar","resident",...Object.values(interiors).map(v=>v[0]),"ferry","funicular","chair","cat","pup","bun","lodge","wheel"];
-// This is a deliberately closed subset of GLB 2. Files with external
-// buffers, textures, extra channels or third-party provenance cannot ship.
-export function modelPack(file:Buffer,name:string,lod:number) {
+export function readGlb(name:string):ModelData {
+  const file=readFileSync("city/art/glb/"+name+".glb"),length=file.readUInt32LE(12),doc:Document=JSON.parse(file.toString("utf8",20,20+length));
   const fail=(why:string):never=>{throw new Error(name+" · "+why)};
-  if(file.toString("ascii",0,4)!=="glTF"||file.readUInt32LE(4)!==2||file.readUInt32LE(8)!==file.length ||
-    file.toString("ascii",16,20)!=="JSON")fail("Bad glTF header");
-  const length=file.readUInt32LE(12);
-  const doc:Document=JSON.parse(file.toString("utf8",20,20+length));
-  const binary=file.subarray(28+length);
-  if(file.toString("ascii",24+length,28+length)!=="BIN\0"||doc.buffers.length!==1||doc.buffers[0].byteLength!==binary.length||
-    doc.buffers[0].uri||doc.textures?.length||doc.materials.length!==1)fail("Unsupported textures, materials or dependencies");
-  const info=doc.extras;
-  if(info.licence!=="Port 510 original"||info.model!==name||info.lod!==lod||info.units!=="m"||
-     info.axis!=="+Y up, +Z forward"||info.assetVersion!==1||doc.asset.version!=="2.0")fail("Check provenance, version, dimensions and axes");
-  function read(index:number,type:string,component:number){
-    const a=doc.accessors[index],view=doc.bufferViews[a.bufferView];
-    const width=type==="VEC4"?4:type==="VEC3"?3:1,bytes=component===5126?4:component===5123?2:1;
-    if(a.type!==type||a.componentType!==component||view.buffer!==0||view.byteLength!==a.count*width*bytes||
-      view.byteOffset+view.byteLength>binary.length)fail("Invalid accessor "+index);
-    const start=binary.byteOffset+view.byteOffset;
-    const output=component===5126?new Float32Array(binary.buffer,start,a.count*width):
-      component===5123?new Uint16Array(binary.buffer,start,a.count*width):new Uint8Array(binary.buffer,start,a.count*width);
-    if(output.some(n=>!Number.isFinite(n)))fail("Non-finite accessor");
-    return output;
-  }
-  const character=name==="avatar"||name==="resident";
-  const scale=character?6000:name==="wheel"?370:1200;
-  const mesh=new Mesh(undefined,scale);
-  const dye:number[]=[],joints:Joint[]=[],bind:XYZ[]=[],mins=[Infinity,Infinity,Infinity],maxs=[-Infinity,-Infinity,-Infinity];
-  const clips:Record<string,Clip>={};
-  let hullWidth=0;
+  const {licence,model,units,axis}=doc.extras;
+  if(licence!=="Port 510 original"||model!==name||units!=="m"||axis!=="+Y up, +Z forward")fail("Check the licence, name, units and axes");
+  const read=(index:number)=>{
+    const a=doc.accessors[index],size=a.count*({VEC4:4,VEC3:3}[a.type]??1),start=file.byteOffset+28+length+doc.bufferViews[a.bufferView].byteOffset;
+    return new ({5126:Float32Array,5123:Uint16Array,5121:Uint8Array}[a.componentType]??fail("Unknown number type"))(file.buffer.slice(start) as ArrayBuffer,0,size);
+  };
+  const person=name==="resident",scale=person?6000:1200,mesh=new Mesh(undefined,scale);
+  const dye:number[]=[],joints:Joint[]=[],bind:XYZ[]=[],low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity],clips:Record<string,Clip>={};
   for(const [i,node] of doc.nodes.entries()){
-    const parent=doc.nodes.findIndex(n=>n.children?.includes(i));
-    if(parent>=i || i&&parent<0 || joints.some(j=>j.name===node.name))fail("Bad hierarchy at "+node.name);
-    const offset=node.translation;
+    const parent=doc.nodes.findIndex(n=>n.children?.includes(i)),offset=node.translation,first=dye.length;
+    if(parent>=i||i&&parent<0)fail("Bad hierarchy at "+node.name);
     bind.push(offset.map((v,k)=>v+(bind[parent]?.[k]??0)) as XYZ);
-    const first=dye.length;
-    if(node.mesh!==undefined)for(const part of doc.meshes[node.mesh].primitives) {
-      const attrs=part.attributes;
-      const pos=read(attrs.POSITION,"VEC3",5126),colour=read(attrs.COLOR_0,"VEC4",5121);
-      const swap=read(attrs._DYE,"SCALAR",5121),index=read(part.indices,"SCALAR",5123);
-      if(part.material!==0 || swap.length*3!==pos.length || swap.length*4!==colour.length || swap.some(n=>n>5))fail("Paint attribute mismatch");
-      const base=dye.length;
-      // Coalesce identical corners within each rigid part, retaining hard
-      // shading boundaries, material selection and warm-light values.
-      const unique=new Map<string,number>();
-      for(const n of index){
-        if(n>=swap.length)fail("Triangle outside mesh");
-        const xyz=[0,1,2].map(k=>Math.round(pos[3*n+k]*scale));
-        const rgba=colour.subarray(n*4,n*4+4);
-        const key=xyz.join("/")+"-"+rgba.join("/")+"-"+swap[n];
-        let v=unique.get(key);
+    for(const part of node.mesh===undefined?[]:doc.meshes[node.mesh].primitives){
+      const position=read(part.attributes.POSITION),colour=read(part.attributes.COLOR_0),swap=read(part.attributes._DYE);
+      // Equal corners inside one rigid part become a single vertex.
+      const seen=new Map<string,number>(),start=dye.length;
+      for(const n of read(part.indices)){
+        const at=[0,1,2].map(k=>Math.round(position[3*n+k]*scale)),paint=[...colour.subarray(n*4,n*4+4)],key=[...at,...paint,swap[n]].join();
+        let v=seen.get(key);
         if(v===undefined){
-          v=base+unique.size;unique.set(key,v);
-          mesh.positions.push(...xyz);mesh.colors.push(...rgba);dye.push(swap[n]);
-          for(let k=0;k<3;k++){
-            const coordinate=xyz[k]/scale+bind[i][k];
-            if(k===0 && node.name!=="Paddle")hullWidth=Math.max(hullWidth,2*Math.abs(coordinate));
-            mins[k]=Math.min(mins[k],coordinate);maxs[k]=Math.max(maxs[k],coordinate);
-          }
+          seen.set(key,v=start+seen.size);mesh.positions.push(...at);mesh.colors.push(...paint);dye.push(swap[n]);
+          at.forEach((c,k)=>{const world=c/scale+bind[i][k];low[k]=Math.min(low[k],world);high[k]=Math.max(high[k],world)});
         }
         mesh.indices.push(v);
       }
     }
     joints.push({name:node.name,parent,offset,first,count:dye.length-first});
   }
-  for(const anim of doc.animations??[]){
-    if(!motions.includes(anim.name))fail("Animation is not registered");
-    const tracks:Clip["tracks"]=[];
-    let duration=0,frames=0;
-    for(const channel of anim.channels){
-      const sampler=anim.samplers[channel.sampler];
-      const times=read(sampler.input,"SCALAR",5126),q=read(sampler.output,"VEC4",5126);
-      if(q.length!==times.length*4||times[0]!==0||times.length<2||channel.target.path!=="rotation")fail("Malformed clip");
-      frames=times.length;duration=times[frames-1];
-      tracks.push([channel.target.node,Array.from(q,v=>Math.round(v*32767))]);
-    }
-    clips[anim.name]={duration,frames,tracks};
+  for(const clip of doc.animations??[]){
+    const times=read(clip.samplers[0].input),frames=times.length;
+    if(clip.channels.some(c=>c.target.path!=="rotation"||read(clip.samplers[c.sampler].output).length!==frames*4))fail("Malformed clip "+clip.name);
+    clips[clip.name]={duration:times[frames-1],frames,tracks:clip.channels.map(c=>[c.target.node,Array.from(read(clip.samplers[c.sampler].output),v=>Math.round(v*32767))])};
   }
-  const sockets=["Camera",...character?["HandL","HandR","Seat"]:["EntryL"],...fleet[name]?["Seat"]:[]];
-  for(const key of sockets)if(!info.sockets.includes(key)||!joints.some(j=>j.name===key))fail("Missing socket "+key);
-  if(character&&motions.some(id=>!clips[id]))fail("Missing character clip");
-  const {vertices,indices,geometry}=mesh.build();
-  const size=maxs.map((v,i)=>v-mins[i]) as XYZ;
-  if(size.some(v=>v<=0||v>90)||character&&(size[1]<1.6||size[1]>2.1))fail("Scale outside collision proxy");
-  const v=fleet[name];
-  if(v&&name!=="tram"&&(hullWidth>v.w*1.8||size[2]>v.d*1.52||size[2]<v.d*.7))fail("Model does not fit its vehicle hull");
-  if(indices/3>(character?name==="avatar"?8000:3000:12000))fail("Triangle ceiling");
-  const meta:ModelInfo={name,lod,scale,vertices,indices,joints,clips,size,bound:mins as XYZ};
-  const body=Buffer.concat([new Uint8Array(delta({vertices,indices,geometry})),Uint8Array.from(dye)]);
-  const packed=pack(meta,body.buffer.slice(body.byteOffset,body.byteOffset+body.byteLength) as ArrayBuffer);
-  readModel(Uint8Array.from(packed).buffer);
-  return gzipSync(packed,{level:9});
+  for(const joint of person?["Camera","HandL","HandR","Seat"]:["Camera","EntryL","Seat"])if(!joints.some(j=>j.name===joint))fail("Missing joint "+joint);
+  if(person&&motions.some(m=>!clips[m]))fail("Missing clip");
+  const built=mesh.build();
+  if(joints.length>32||built.indices/3>(person?3000:12000))fail("Too detailed");
+  return {...built,name,lod:0,scale,joints,clips,size:high.map((v,k)=>v-low[k]) as XYZ,bound:low as XYZ,dye:Uint8Array.from(dye)};
 }
-export function modelLibrary(put:(body:Uint8Array)=>string) {
-  const result:Record<string,string>={};
-  for(const model of models)for(const lod of [0,1]){
-    const key=model+(lod?"-mid":"");
-    result[key]=put(modelPack(readFileSync(join("city/art/glb",key+".glb")),model,lod));
+export function packModels(list:ModelData[]) {
+  const head=new TextEncoder().encode(JSON.stringify(list,(key,value)=>key==="geometry"||key==="dye"?undefined:value));
+  const steps:number[]=[],paint:number[]=[],dye:number[]=[],walk=(values:ArrayLike<number>,from:number,by:number)=>{
+    for(let i=from,last=0;i<values.length;last=values[i],i+=by){const d=(values[i]-last)<<16>>16;steps.push((d<<1^d>>31)&65535)}
+  };
+  for(let axis=0;axis<3;axis++)for(const m of list)walk(new Int16Array(m.geometry,0,m.vertices*3),axis,3);
+  for(const m of list){
+    walk(new Uint16Array(m.geometry,m.vertices*10,m.indices),0,1);
+    paint.push(...new Uint8Array(m.geometry,m.vertices*6,m.vertices*4));dye.push(...m.dye);
   }
-  return result;
+  const out=new Uint8Array(4+head.length+steps.length*2+paint.length+dye.length);
+  new DataView(out.buffer).setUint32(0,head.length,true);out.set(head,4);
+  let at=4+head.length;
+  for(const part of [steps.map(n=>n&255),steps.map(n=>n>>8),paint,dye]){out.set(part,at);at+=part.length}
+  return out;
 }

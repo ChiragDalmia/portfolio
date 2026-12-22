@@ -1,5 +1,6 @@
 import type { TileData, TileHeader } from "./atlas.ts";
 import type { Geometry } from "./mesh.ts";
+import type { ModelInfo } from "./model.ts";
 
 export function pack(header:object,body:ArrayBuffer):Uint8Array {
   const string=new TextEncoder().encode(JSON.stringify(header));
@@ -41,4 +42,14 @@ export function tileFrom(id:number,data:ArrayBuffer):TileData {
   delta(tile,true);
   verifyGeometry(tile);
   return tile;
+}
+export function readModel(data:ArrayBuffer) {
+  const {meta,geometry:all}=unpack<ModelInfo>(data);
+  const size=meta.vertices*10+meta.indices*2;
+  const geometry=all.slice(0,size),dye=new Uint8Array(all,size);
+  if(meta.vertices!==dye.length||meta.joints.length>32 || meta.joints.some((j,i)=>j.parent>=i||j.first+j.count>meta.vertices))throw new Error("Invalid model rig");
+  const out={...meta,geometry,dye};
+  delta(out,true);
+  verifyGeometry(out);
+  return out;
 }

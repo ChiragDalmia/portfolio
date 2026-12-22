@@ -4,7 +4,7 @@ import { createServer,type IncomingMessage,type ServerResponse } from "node:http
 import { randomBytes } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { LocalSource,Stale } from "./local.ts";
-import { bundle } from "./build.ts";
+import { bundle } from "./legacy.ts";
 import { checkBatch } from "../../city/revision.ts";
 
 const secret=()=>randomBytes(32).toString("hex");
