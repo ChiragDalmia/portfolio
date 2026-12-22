@@ -42,7 +42,9 @@ export function ride(b:Body,world:World,input:Drive,dt:number){
   const s=specs[b.model];b.crash=b.paid=0;b.rescued=b.hopped=false;
   if(b.sunk){
     // Glug.
-    const k=Math.exp(-2.6*dt);b.sunk+=dt;b.vx*=k;b.vz*=k;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y=Math.max(world.floor(b.x,b.z,b.y,.3),b.y-(b.sunk<.4?.3:2.2)*dt);b.pitch+=(.55-b.pitch)*Math.min(1,dt*1.6);b.ground=false;return;
+    const k=Math.exp(-2.6*dt);b.sunk+=dt;b.vx*=k;b.vz*=k;b.x+=b.vx*dt;b.z+=b.vz*dt;
+    const c=world.hit(b.x,b.z,s.r,b.y,s.tall,.3);if(c){b.x+=c.nx*c.depth;b.z+=c.nz*c.depth;const into=Math.min(0,b.vx*c.nx+b.vz*c.nz);b.vx-=c.nx*into;b.vz-=c.nz*into}
+    b.y=Math.max(world.floor(b.x,b.z,b.y,.3),b.y-(b.sunk<.4?.3:2.2)*dt);b.pitch+=(.55-b.pitch)*Math.min(1,dt*1.6);b.ground=false;return;
   }
   let deep=wedged(b,world,s),{x,y,z,yaw}=b;
   steer(b,s,input,dt);
