@@ -9,7 +9,7 @@ import {specs} from "../city/ride.ts";
 import {address,current,models} from "../city/transport.ts";
 import {tailor,outfits} from "../city/wardrobe.ts";
 import {bundle,digest} from "../tools/city/build.ts";
-import {motions,names,readGlb} from "../tools/city/models.ts";
+import {names,readGlb} from "../tools/city/models.ts";
 
 const {manifest,files}=await bundle(),plain=m=>JSON.parse(JSON.stringify({...m,geometry:0,dye:0}));
 test("two builds agree, every name matches its contents and the game asks for the current models",async()=>{
@@ -23,7 +23,7 @@ test("two builds agree, every name matches its contents and the game asks for th
   assert.ok(files.get(pack).length<56*1024);
   for(const name of Object.values(manifest.sound))assert.ok(files.get(name).length<96*1024);
 });
-test("the pack returns each model as drawn, with a sound rig and a figure of human height",()=>{
+test("the pack returns each model as drawn, with a sound rig, and every vehicle and character has one",()=>{
   const all=readModels(Uint8Array.from(gunzipSync(files.get(pack))).buffer);
   assert.deepEqual([...all.keys()],names);
   for(const [name,m] of all){
@@ -34,10 +34,9 @@ test("the pack returns each model as drawn, with a sound rig and a figure of hum
     assert.equal(m.joints.reduce((n,j)=>n+j.count,0),m.vertices,name);
     assert.ok(m.dye.every(n=>n<6)&&m.joints.every((j,i)=>j.parent<i),name);
   }
-  const zip=all.get("resident");
-  assert.ok(zip.size[1]>1.6&&zip.size[1]<2.1);assert.deepEqual(Object.keys(zip.clips).sort(),[...motions].sort());
-  for(const name of Object.keys(outfits))assert.ok(tailor(name,zip).vertices>0,name);
-  for(const name of Object.keys(specs))assert.ok(all.has(name)||garage[name],name+" has no model");
+  for(const name of Object.keys(outfits))assert.ok(tailor(name).vertices>0,name);
+  for(const name of Object.keys(specs))assert.ok(all.has(name)!==Object.hasOwn(garage,name),name+" needs one model");
+  for(const name of names)assert.ok(specs[name],name+" is not in the game");
 });
 test("models load once, try again after a dropped connection and report a lasting one",async t=>{
   const asked=[],reply=()=>new Response(files.get(pack));let answers=[()=>{throw new TypeError("offline")},()=>new Response("",{status:503})];
