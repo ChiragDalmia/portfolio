@@ -134,9 +134,8 @@ export class Cinema {
   chain:T.WebGLRenderTarget[]=[];
   key="";
   passes:Record<"ao"|"down"|"up"|"mix",T.ShaderMaterial>;
-  grade:Grade;
   constructor(renderer:T.WebGLRenderer,small:boolean,light:Grade=grade()){
-    this.renderer=renderer;this.small=small;this.grade=light;
+    this.renderer=renderer;this.small=small;
     const gl=renderer.getContext();
     this.capable=!!gl.getExtension("EXT_color_buffer_float")||!!gl.getExtension("EXT_color_buffer_half_float");
     const pass=(fragmentShader:string,uniforms:Record<string,T.IUniform>,defines={})=>new T.ShaderMaterial({vertexShader:triangle,fragmentShader,uniforms,defines,depthTest:false,depthWrite:false,toneMapped:false});

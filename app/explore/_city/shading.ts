@@ -61,7 +61,6 @@ varying float mark;
   uniform float ratio;
   #ifdef CROWD
     uniform highp sampler2D troupe;
-    varying vec3 flash;
     vec4 cell(int i){return texelFetch(troupe,ivec2(i,gl_InstanceID),0);}
   #else
     uniform mat4 bones[32];
@@ -84,7 +83,6 @@ void main(){
       int b=int(joint+.1)*3;
       vec4 at=vec4(position*ratio,1.);
       local=vec4(dot(cell(b),at),dot(cell(b+1),at),dot(cell(b+2),at),1.);
-      flash=cell(96).rgb;
     #else
       local=bones[int(joint+0.1)]*vec4(position*ratio,1.);
     #endif
@@ -144,11 +142,6 @@ ${common}
 uniform vec4 lamps[${LAMPS}];uniform vec3 lamp;uniform vec4 beam;uniform vec3 beamDir;
 #ifdef RIG
   uniform float gloss;
-  #ifdef CROWD
-    varying vec3 flash;
-  #else
-    uniform vec3 flash;
-  #endif
 #endif
 #ifdef DISTRICT
   uniform sampler2D groundShade;
@@ -433,7 +426,6 @@ void main(){
     // A thin back light separates people from the street behind them.
     float rim=pow(1.-clamp(-dot(v,n),0.,1.),3.2);
     c+=(key*(.35+.65*cover)*smoothstep(-.5,.6,dot(v,sunDir)+.35)*.42+skyTop*.16)*rim*(base*.6+.25);
-    c=mix(c,flash,flash.r>0.?.55:0.);
   #endif
   if(lamp.r>.01&&!street)for(int i=0;i<${LAMPS};i++){
     vec4 l=lamps[i];if(l.w<=0.)break;

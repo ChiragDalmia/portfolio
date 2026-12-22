@@ -47,7 +47,7 @@ export function createView(canvas: HTMLCanvasElement, track: Circuit, solo: bool
   sky.water.position.y = scenery.water;
   const particles = new Particles(scene,light,small ? 200 : 420);
 
-  const power = { value: 4 }, coat = { ...light, gloss: { value: .95 }, flash: { value: new Vector3() } };
+  const power = { value: 4 }, coat = { ...light, gloss: { value: .95 } };
   const paint = paintMaterial(coat,{ RIG: 1 },fine), glow = glowMaterial(light,power), shade = castMaterial(light);
   const spirit = ghost?.length ? makeCar("#8bf2ff",ghostMaterial(light),glow) : undefined;
   if (spirit) {

@@ -202,16 +202,16 @@ export const carry:Record<string,(p:Pose,t:number,u:number)=>void>={
 };
 
 export type Bone={at:T.Vector3;q:T.Quaternion;transform:T.Matrix4};
-const inv=new T.Matrix4(),d=new T.Vector3(),e1=new T.Vector3(),e2=new T.Vector3(),e3=new T.Vector3(),f1=new T.Vector3(),f2=new T.Vector3(),f3=new T.Vector3(),from=new T.Matrix4(),to=new T.Matrix4(),q=new T.Quaternion(),r=new T.Quaternion(),one=new T.Vector3(1,1,1);
+const inv=new T.Matrix4(),d=new T.Vector3(),e1=new T.Vector3(),e2=new T.Vector3(),e3=new T.Vector3(),f1=new T.Vector3(),f2=new T.Vector3(),f3=new T.Vector3(),from=new T.Matrix4(),to=new T.Matrix4(),q=new T.Quaternion(),one=new T.Vector3(1,1,1);
 const across=(out:T.Vector3,v:T.Vector3,axis:T.Vector3)=>out.copy(v).addScaledVector(axis,-v.dot(axis)).normalize();
 // Two bones reach for a point with the elbow or knee held toward a pole. Hand or foot then keeps the pitch it is given.
-export function reach(parent:Bone,upper:Bone,lower:Bone,end:Bone,b:number,target:T.Vector3,pole:T.Vector3,knee:boolean,pitch:number,yaw=0){
+export function reach(parent:Bone,upper:Bone,lower:Bone,end:Bone,b:number,target:T.Vector3,pole:T.Vector3,knee:boolean,pitch:number){
   const a=lower.at.length();inv.copy(parent.transform).invert();d.copy(target).applyMatrix4(inv).sub(upper.at);
   const n=clamp(d.length(),Math.abs(a-b)+.02,a+b-.001),bend=(PI-Math.acos(clamp((a*a+b*b-n*n)/(2*a*b),-1,1)))*(knee?1:-1);
   e1.set(0,-a-b*cos(bend),-b*sin(bend)).normalize();across(e2,e3.set(0,-1,0),e1);e3.crossVectors(e1,e2);
   f1.copy(d).normalize();d.copy(pole).transformDirection(inv);across(f2,d,f1);f3.crossVectors(f1,f2);
   from.makeBasis(e1,e2,e3);to.makeBasis(f1,f2,f3).multiply(from.transpose());upper.q.setFromRotationMatrix(to);lower.q.setFromAxisAngle(d.set(1,0,0),bend);
   upper.transform.compose(upper.at,upper.q,one).premultiply(parent.transform);lower.transform.compose(lower.at,lower.q,one).premultiply(upper.transform);
-  end.q.setFromRotationMatrix(from.extractRotation(lower.transform)).invert().multiply(r.setFromAxisAngle(d.set(0,1,0),yaw).multiply(q.setFromAxisAngle(e3.set(1,0,0),pitch)));
+  end.q.setFromRotationMatrix(from.extractRotation(lower.transform)).invert().multiply(q.setFromAxisAngle(d.set(1,0,0),pitch));
   end.transform.compose(end.at,end.q,one).premultiply(lower.transform);
 }

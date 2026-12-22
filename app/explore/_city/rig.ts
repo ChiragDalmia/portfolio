@@ -47,7 +47,6 @@ const quat=(array:number[],frame:number,q:T.Quaternion)=>{
 export type PaintKit={body?:string;scarf?:string;skin?:string;hair?:string;coat?:string};
 export class Puppet {
   data:ModelData;joints:Joint[];byName:Map<string,Joint>;dyes:T.Color[];
-  flash={value:new T.Vector3()};
   // A sprung body over wheels that stay on the road.
   sus={x:0,z:0,y:0,yaw:0,speed:0,rise:0,heave:0,dive:0,lean:0,vh:0,vd:0,vl:0,live:false};
   clipName="";was=new Float32Array(128);mixed=1;

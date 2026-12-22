@@ -22,7 +22,7 @@ type Mix={stage:Stage;bank:Bank;beach:Beach;traffic:Traffic;rider:Rider;groove:G
 // The whole city by ear. Without a sound card or a worklet it says nothing.
 export class Sound {
   small:boolean;audio?:AudioContext;mix?:Mix;levels:{sound:Volume;music:Volume}={sound:2,music:2};ear=new Ear();
-  ground="sand";look=0;at={x:1e9,z:0};slow=0;paused=false;gone=false;index=-1;step=0;greet=0;map=false;lull=0;foot=1;full=0;last=0;
+  ground="sand";look=0;at={x:1e9,z:0};slow=0;paused=false;gone=false;index=-1;step=0;greet=0;map=false;lull=0;full=0;last=0;
   constructor(small:boolean){this.small=small}
   start(){
     if(this.gone)return;
@@ -67,7 +67,7 @@ export class Sound {
     try{
       const h=game.hero,c=game.riding,at=c??h,own=Math.hypot(e.x-at.x,e.y-at.y,e.z-at.z)<(e.kind==="punch"||e.kind==="hit"?.1:c?3.2:1.4);
       if(e.kind==="say"){mix.talk.say(e,this.ear,game.time);return}
-      if(e.kind==="step"){this.foot*=-1;this.put(hear(e,true,this.ground),{x:e.x,y:e.y,z:e.z},true);return}
+      if(e.kind==="step"){this.put(hear(e,true,this.ground),{x:e.x,y:e.y,z:e.z},true);return}
       if(!own&&this.ear.place(e,40,600).level<.02)return;
       const heard=hear(e,own,this.ground,c?.model);
       this.put(heard,e,own||heard.sting==="win"||heard.sting==="fail");
