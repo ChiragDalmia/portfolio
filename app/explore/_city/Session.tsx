@@ -2,6 +2,7 @@
 
 import { Component,lazy,Suspense,useEffect,useRef,useState,useSyncExternalStore,type CSSProperties,type ReactNode } from "react";
 import { Runtime,phoneApps,type Page } from "./runtime";
+import { chunk } from "../chunk";
 import type { SessionProps } from "./entry";
 import Hud from "./Hud";
 import Icon from "./Icon";
@@ -9,7 +10,7 @@ import "./city.css";
 
 const panels=()=>import("./Panels");
 const Panels=lazy(panels);
-const Arena=lazy(()=>import("./Arena"));
+const Arena=chunk(()=>import("./Arena"),()=><p role="status">Opening the track…</p>);
 const Flat=lazy(()=>import("./Flat"));
 const names:Partial<Record<Page,string>>={
   ...Object.fromEntries(phoneApps),shelf:"Trophy shelf",phone:"Port 510",pause:"Paused",lost:"Graphics interrupted",rescue:"Road closed",
@@ -62,7 +63,7 @@ function Interface({r}:{r:Runtime}){
   return <div className="p-interface" data-reduce={s.reduced} data-contrast={s.highContrast}
     style={{"--text":s.text} as CSSProperties}>
     {r.flat?<Suspense fallback={<p>Opening the directory…</p>}><Flat r={r}/></Suspense>:!r.panel&&<Hud r={r}/>}
-    {r.panel?.page==="gp"||r.panel?.page==="pit"?<Boundary r={r}><Suspense fallback={<p role="status">Opening the track…</p>}><Arena r={r}/></Suspense></Boundary>:r.panel?<Dialog r={r}/>:r.pending&&<Transfer r={r}/>}
+    {r.staged?<Boundary r={r}><Arena r={r}/></Boundary>:r.panel?<Dialog r={r}/>:r.pending&&<Transfer r={r}/>}
   </div>;
 }
 export default function Session(props:SessionProps){

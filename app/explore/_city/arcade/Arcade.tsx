@@ -1,14 +1,18 @@
 import {lazy,useEffect,useRef,useState,type ComponentType} from "react";
-import {cabinets,key,numberOf,stamp} from "../../../../city/cabinets";
+import {cabinets,key,numberOf} from "../../../../city/cabinets";
 import {itinerary} from "../../../../city/sim";
 import type {Runtime} from "../runtime";
-import {beat} from "./juice";
-import type {Controls,Round} from "./types";
+import {useRound} from "./round";
+import type {Controls} from "./types";
 import "./arcade.css";
 
 const machines:Record<number,ComponentType<Controls>>={
-  7:lazy(()=>import("./Switchyard")),8:lazy(()=>import("./Breakpoint")),9:lazy(()=>import("./WheelCrew")),
+  8:lazy(()=>import("./Breakpoint")),9:lazy(()=>import("./WheelCrew")),
   10:lazy(()=>import("./SnowDay")),11:lazy(()=>import("./Lights")),12:lazy(()=>import("./Parcel")),
+};
+const ahead:Record<number,()=>Promise<unknown>>={
+  1:()=>Promise.all([import("../Arena"),import("../../pit-wall/PitWall"),import("../../pit-wall/Desk")]),
+  6:()=>Promise.all([import("../Arena"),import("./switchyard/Switchyard")]),
 };
 const colors=["#ef5350","#fab63c","#de4a36","#55d9bf","#96b7ff","#f47b94","#66ddb4","#ff9971","#ffcc43","#76d5fd","#db94f8","#8bdb90"];
 const art=[
@@ -37,33 +41,8 @@ function directory(r:Runtime){
 }
 function Game({r,n}:{r:Runtime;n:number}){
   const Game=machines[n],info=cabinets[n-1];
-  const [step,mode]=useState(r.setting.reduced||r.setting.patient),[playing,play]=useState(false);
-  const [round,ended]=useState<Round>();
-  const [attempt,reset]=useState(0),[now,update]=useState(0);
-  const start=useRef(0),done=useRef(false);
-  const timed=n===7||n===9;
-  const limit=n===7?36:24;
-  const finish=(score:number,won:boolean,text:string)=>{
-    if(done.current)return;
-    done.current=true;
-    beat(r,won?"win":"lose");
-    if(won){stamp(r.p,n,score,step&&timed);r.checkpoint();r.notify()}
-    ended({score,text,won});
-  };
-  useEffect(()=>{
-    if(!playing||round||step||!timed)return;
-    const timer=window.setInterval(()=>{
-      if(document.hidden){start.current+=100;return}
-      const elapsed=(performance.now()-start.current)/1000;
-      update(elapsed);
-      if(elapsed>=limit&&!done.current){
-        done.current=true;beat(r,"lose");
-        ended({won:false,score:0,text:"The shift ended. Try step mode to play without a clock."});
-      }
-    },100);
-    return ()=>clearInterval(timer);
-  },[playing,round,step,timed,limit,r]);
-  const playAgain=()=>{reset(i=>i+1);done.current=false;play(false);ended(undefined);update(0);start.current=0};
+  const timed=n===9,limit=24;
+  const {step,mode,playing,round,attempt,now,start,finish,again}=useRound(r,n,timed?limit:0);
   return <div className="p-stack p-cabinet" style={{"--paint":colors[n-1]} as React.CSSProperties}>
     <div className="p-marquee"><b>{numberOf(n)}</b><h3>{info[0]}</h3><span>{info[2]}<br/>{best(r,n)}</span></div>
     <p>{info[1]}</p>
@@ -72,26 +51,31 @@ function Game({r,n}:{r:Runtime;n:number}){
       <h3>{round.won?"Round complete":"Try again"} · {round.score}</h3>
       <p>{round.text}</p>
       {round.won&&r.p.unlocks.includes("neon-paint")&&<p>East aisle lit · Neon paint available in the garage.</p>}
-      <button className="p-main" onClick={playAgain}>Play again</button>
+      <button className="p-main" onClick={again}>Play again</button>
     </div>:<>
       {timed&&(!playing?<button aria-pressed={step} onClick={()=>mode(!step)}>{step?"Step mode · Switch to timed":"Timed · Switch to step mode"}</button>:
         <span className="p-eyebrow">{step?"Step mode":Math.max(0,limit-Math.floor(now))+" s remaining"}</span>)}
-      <Game key={attempt} step={step} r={r} finish={finish} start={()=>{if(!playing){start.current=performance.now();play(true)}}}/>
+      <Game key={attempt} step={step} r={r} finish={finish} start={start}/>
     </>}
     <div className="p-actions"><button onClick={()=>directory(r)}>Back to arcade</button>
-      {!round&&<button onClick={playAgain}>Restart round</button>}
+      {!round&&<button onClick={again}>Restart round</button>}
       <button onClick={()=>r.dismiss()}>Leave arcade</button></div>
   </div>;
 }
 function Floor({r}:{r:Runtime}){
-  const [spot,set]=useState(r.arcadeSpot),[seated,sit]=useState(false);
+  const [spot,set]=useState(r.arcadeSpot),[seated,sit]=useState(false),aisle=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const frame=requestAnimationFrame(()=>aisle.current?.querySelector<HTMLElement>("[aria-pressed=true]")?.focus({preventScroll:true}));
+    return ()=>cancelAnimationFrame(frame);
+  },[]);
   const play=(i:number)=>{
     r.selectCabinet(i);
-    if(i<2)r.open("races",i?"garage":undefined);
+    if(!i)r.open("races");
+    else if(i===1)r.open("pit");
     else if(i<6)r.open("play",itinerary[i-2]);
     else r.open("arcade",undefined,String(i+1));
   };
-  const move=(i:number)=>{r.selectCabinet(i);set(i)};
+  const move=(i:number)=>{r.selectCabinet(i);set(i);void ahead[i]?.().catch(()=>{})};
   const row=(side:number)=>r.p.unlocks.includes(side?"neon-paint":"arcade-scarf");
   return <div className="p-stack p-arcade">
     <div className="p-actions">
@@ -102,7 +86,7 @@ function Floor({r}:{r:Runtime}){
       <button onClick={()=>play(i)}>{numberOf(i+1)} · {name}</button>
       <p>{info}</p><span>{best(r,i+1)}</span>
     </div>)}</div>:<>
-      <div className="p-machines" onKeyDown={e=>{
+      <div ref={aisle} className="p-machines" onKeyDown={e=>{
         const delta=({ArrowLeft:-1,ArrowRight:1,ArrowUp:-6,ArrowDown:6} as Record<string,number>)[e.key];
         if(delta){
           e.preventDefault();const id=(spot+delta+12)%12;move(id);e.currentTarget.querySelectorAll("button")[id].focus();
@@ -139,5 +123,5 @@ function Floor({r}:{r:Runtime}){
 }
 export default function Arcade({r}:{r:Runtime}){
   const n=Number(r.panel?.detail);
-  return n>6&&n<=12?<Game key={n} n={n} r={r}/>:<Floor r={r}/>;
+  return n>7&&n<=12?<Game key={n} n={n} r={r}/>:<Floor r={r}/>;
 }

@@ -59,6 +59,8 @@ test("Pit Wall accepts a partial final race and rejects incomplete or invalid sa
   assert.ok(validSeason([[]]));
   assert.ok(validSeason([season[0],season[1].slice(0,2)]));
   assert.ok(validSeason(season));
+  for (const [i, calls] of season.entries()) assert.ok(validSeason([calls], i));
+  assert.ok(!validSeason([season[1]]));
   for (const save of [null, [], [[],[]], [[null]], [[stay]], [[{ ...race, pace: "Fly" }]],
     [[{ ...race, tire: "Ice" }]], [[...season[0],stay]], [...season,[]]]) {
     assert.ok(!validSeason(save));

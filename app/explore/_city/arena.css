@@ -2,3 +2,5 @@ dialog.p-arena{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;hei
 .p-arena::backdrop,.p-arena .game.drive{background:transparent;backdrop-filter:none}
 .p-arena .game.intro{min-height:100dvh}
 .p-arena:focus{outline:0}
+.p-arena > .preparing{animation:p-late .2s .5s backwards}
+@keyframes p-late{from{opacity:0}}

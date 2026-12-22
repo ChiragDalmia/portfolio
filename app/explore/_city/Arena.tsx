@@ -1,5 +1,6 @@
-import {lazy,Suspense,useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
+import {chunk} from "../chunk";
 import type { GameHost } from "../host";
 import {register} from "./trophies";
 import type { Runtime } from "./runtime";
@@ -7,8 +8,14 @@ import { stamp } from "../../../city/cabinets";
 import { playStep } from "../../../city/jobs";
 import "./arena.css";
 
-const GrandPrix=lazy(()=>import("../grand-prix/GrandPrix"));
-const PitWall=lazy(()=>import("../pit-wall/PitWall"));
+const opening=(path:string)=>function Opening({host}:{host?:GameHost}){
+  return <div className="game preparing"><p role="status">Opening the circuit…</p>
+    <button className="quiet" onClick={host?.leave}>Return to city</button>
+    <a className="quiet" href={path} target="_blank" rel="noopener noreferrer">Open standalone</a></div>;
+};
+const GrandPrix=chunk(()=>import("../grand-prix/GrandPrix"),opening("/explore/grand-prix"));
+const PitWall=chunk(()=>import("../pit-wall/PitWall"),opening("/explore/pit-wall"));
+const Switchyard=chunk(()=>import("./arcade/switchyard/Switchyard"),()=><div className="theatre"/>);
 
 function gameHost(r:Runtime):GameHost{
   const panel=r.panel!,practice=panel.detail?.split("-")[1];
@@ -23,7 +30,7 @@ function gameHost(r:Runtime):GameHost{
   };
   return {
     surface:r.canvas,isolated:!!r.editor,practice:practice===undefined?undefined:Number(practice),
-    passenger:panel.detail?.startsWith("ride-"),small:r.small,reduced:r.setting.reduced,
+    passenger:panel.detail?.startsWith("ride-"),small:r.small,reduced:r.setting.reduced,flat:r.flat,
     quality:r.quality,skyline:r.atlas.skyline,roads:r.atlas.roads,terrain:(x,z)=>r.sim.ground.land.ground(x,z),
     borrow(){
       if(!r.view||r.disposed||r.contextGone)throw Error("The circuit needs WebGL2.");
@@ -47,19 +54,19 @@ function gameHost(r:Runtime):GameHost{
 export default function Arena({r}:{r:Runtime}){
   const [host]=useState(()=>gameHost(r));
   const ref=useRef<HTMLDialogElement>(null);
-  const pit=r.panel?.page==="pit";
+  const pit=r.panel?.page==="pit",cabinet=r.panel?.page==="arcade";
   useEffect(()=>{
     const el=ref.current!;
     el.showModal();el.focus();
     return ()=>{el.close();host.release();r.input.clear();r.clock.clear();r.lastFrame=0};
   },[host,r]);
-  const path=pit?"/explore/pit-wall":"/explore/grand-prix";
-  return createPortal(<dialog ref={ref} className="p-arena" aria-label={pit?"Pit Wall":"Grand Prix"}
-    onCancel={e=>{e.preventDefault();if(r.view?.owned!==false)host.leave()}}>
-    <Suspense fallback={<div className="game preparing"><p role="status">Opening the circuit…</p>
-      <button className="quiet" onClick={host.leave}>Return to city</button>
-      <a className="quiet" href={path} target="_blank" rel="noopener noreferrer">Open standalone</a></div>}>
-      {pit?<PitWall host={host}/>:<GrandPrix host={host}/>}
-    </Suspense>
-  </dialog>,r.canvas.parentElement!.parentElement!);
+  return createPortal(<dialog ref={ref} className="p-arena" aria-label={cabinet?"Switchyard":pit?"Pit Wall":"Grand Prix"}
+    onCancel={e=>{
+      if(e.target!==ref.current)return;
+      e.preventDefault();
+      const back=ref.current!.querySelector<HTMLElement>(".theatre .back");
+      if(back)back.click();else if(r.view?.owned!==false)host.leave();
+    }}>
+    {cabinet?<Switchyard r={r} host={host}/>:pit?<PitWall host={host}/>:<GrandPrix host={host}/>}
+  </dialog>,document.querySelector(".p-world")!);
 }

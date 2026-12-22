@@ -25,10 +25,10 @@ export type Season = Call[][];
 export const tires = Object.keys(compounds) as Tire[];
 export const pitExit = .075;
 
-export function validSeason(save: Season) {
-  return Array.isArray(save) && save.length > 0 && save.length <= rounds.length &&
+export function validSeason(save: Season, first = 0) {
+  return Array.isArray(save) && save.length > 0 && first+save.length <= rounds.length &&
     save.every((calls, i) => Array.isArray(calls) &&
-      (i === save.length - 1 ? calls.length <= rounds[i].water.length : calls.length === rounds[i].water.length) &&
+      (i === save.length - 1 ? calls.length <= rounds[first+i].water.length : calls.length === rounds[first+i].water.length) &&
       calls.every((call, lap) => call && typeof call.pace === "string" && Object.hasOwn(paces, call.pace) &&
         (call.tire === "Stay out" ? lap > 0 : tires.includes(call.tire))));
 }

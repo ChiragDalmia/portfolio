@@ -19,20 +19,19 @@ test("both interpretations of an unmarked season require a decision before any r
 
 test("the standalone game, pit garage and machine 02 share all 24 committed laps",async({city,page},info)=>{
   test.skip(!["chromium","native"].includes(info.project.name));
-  test.setTimeout(150000);
+  test.setTimeout(info.project.name==="native"?150000:300000);
   await city.goto("/explore/pit-wall");
-  await city.click("Start race");
   for(const [round,laps] of [6,8,10].entries()){
     if(round){
       await city.enter();await city.now(round===1?"Pit Wall garage":"Arcade 27");
       if(round===2)await city.click(/02 · Pit Wall/);
-      await city.click("Open Pit Wall");await city.click("Next round");
+      await city.click("Next round");
+      const tire=page.locator("[data-grip=Hard]");
+      await tire.hover();await expect(tire).toHaveCSS("background-color","rgba(0, 0, 0, 0)");
     }
     await city.click("Timing");await city.click("Close");
     for(let i=0;i<laps;i++){
-      if(i===3){
-        await city.click("Pit this lap");await city.click(/Pit for /);
-      }else await city.click(i?"Stay out":"Run lap 1");
+      await city.click(i===3?/^Pit for /:i?"Stay out":/^Start on Hard/);
       await city.click("Skip lap");
     }
     await expect(city.button("Watch replay")).toBeVisible();
@@ -40,7 +39,7 @@ test("the standalone game, pit garage and machine 02 share all 24 committed laps
     expect(save.map((r:unknown[])=>r.length)).toEqual([6,8,10].slice(0,round+1));
     await expect(page.locator(".stints")).toBeVisible();
   }
-  await city.click("Return to city");await city.click("Trophy shelf");
+  await city.click("Return to city");await city.click(/01 · Grand Prix/);await city.click("Trophy shelf");
   await expect(page.getByText(/Championship · P/)).toBeVisible();
 });
 

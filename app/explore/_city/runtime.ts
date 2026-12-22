@@ -48,6 +48,8 @@ export class Runtime {
   cadence=new Presentation();
   arcadeSpot=0;
   selectCabinet(i:number){this.arcadeSpot=i}
+  // Games that take the whole screen and run their own frames.
+  get staged(){const p=this.panel;return p?.page==="gp"||p?.page==="pit"||p?.page==="arcade"&&p.detail==="7"}
   acceptInvitation(id:string){
     this.sim.encounters.invitation=undefined;
     this.open("talk",id);
@@ -212,7 +214,7 @@ export class Runtime {
     this.notify();
   };
   backKey=(e:KeyboardEvent)=>{
-    if(this.panel?.page==="gp"||this.panel?.page==="pit"||document.querySelector(".p-arena dialog[open]"))return;
+    if(this.staged||document.querySelector(".p-arena dialog[open]"))return;
     if(!this.panel||e.key!=="Escape"||e.isComposing||e.defaultPrevented||e.repeat)return;
     e.preventDefault();this.back();
   };
@@ -444,7 +446,8 @@ export class Runtime {
       case "task":this.open("job",p.id);break;
       case "depot":this.open("garage",p.id);break;
       case "festival":this.open("festival",p.id);break;
-      case "grand-prix":case "pit-wall":this.open("races",p.id);break;
+      case "grand-prix":this.open("races",p.id);break;
+      case "pit-wall":this.open("pit",p.id);break;
       case "radio":case "clock":this.open("radio",p.id);break;
       case "photo":this.open("photo",p.id);break;
       default:this.open("visit",p.id);
@@ -734,7 +737,7 @@ export class Runtime {
     if(this.disposed||!this.ready)return;
     this.raf=requestAnimationFrame(this.frame);
     if(document.hidden)return;
-    if(this.panel?.page==="gp"||this.panel?.page==="pit")return;
+    if(this.staged)return;
     this.input.poll();
     if(!this.active||this.flat)return;
     const {sim,quality,view}=this;
