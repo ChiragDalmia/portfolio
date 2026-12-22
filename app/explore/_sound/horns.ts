@@ -12,7 +12,6 @@ export const honks:Record<string,Horn>={
   truck:{notes:[262,311,392],width:.17,throat:[[300,.6,1],[860,1.3,.9],[1500,2,.6],[2350,2.6,.3]],rise:.075,fall:.07,long:[.55,.75],breath:.05,level:.24},
   boat:{notes:[372,466],width:.15,throat:[[400,.7,1],[1150,1.5,.9],[2050,2.2,.6]],rise:.05,fall:.05,long:[.5,.7],breath:.05,level:.3},
   tug:{notes:[181,228],width:.22,throat:[[190,.6,1],[520,1.1,.9],[980,1.8,.5],[1700,2,.22]],rise:.11,fall:.12,long:[.9,1.15],breath:.07,level:.42},
-  ferry:{notes:[139],width:.26,throat:[[150,.7,1],[330,1.1,.85],[640,1.7,.45],[1150,2,.18]],rise:.22,fall:.3,long:[2.9,3.4],breath:.08,level:.56},
 };
 export function honk(kind:string,r:Rng,rate:number){
   const h=honks[kind],held=between(r,...h.long),n=Math.round((held+h.fall*5+.03)*rate),out=new Float32Array(n),air=noise(n,r);
@@ -55,10 +54,4 @@ export function whistle(r:Rng,rate:number){
     out[i]=((Math.sin(TAU*p)+.08*Math.sin(2*TAU*p))*(.25+.75*chop)+(Math.sin(TAU*q)+.06*Math.sin(2*TAU*q))*(1-.7*chop)*.8+jet.run(air[i])*1.1)*blow**1.3*.17;
   }
   return [fade(out,rate,.001,.03)];
-}
-// Loose steel balls shaken in a strap of small round bells.
-export function sleigh(r:Rng,rate:number){
-  const n=Math.round(1.05*rate),out=new Float32Array(n);
-  for(const beat of [.004,.2,.41])for(let i=0;i<9;i++)strike(out,(beat+between(r,0,.075))*rate,[[3260,.28,1],[4180,.24,.9],[6120,.14,.6],[8900,.07,.3]],.15,.1*between(r,.3,1),r,rate,between(r,.86,1.22));
-  return [fade(out,rate,.0008,.2)];
 }

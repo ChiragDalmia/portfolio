@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
-import type { GameHost } from "../host";
 import { prepare } from "./build";
 import { Stage, type Show } from "./stage";
 import "./stage.css";
@@ -67,18 +66,16 @@ export function Hold({ grip, label, onPress, onDrag, onPull, onAim, pressed, dis
   );
 }
 
-export default function Theatre<S extends Show>({ host, make, onShow, children, label }: {
-  host?: Pick<GameHost, "surface" | "borrow" | "release" | "small" | "reduced" | "quality" | "flat">;
+export default function Theatre<S extends Show>({ make, onShow, children, label }: {
   make: (stage: Stage) => S; onShow: (show: S, stage: Stage) => void; children: ReactNode; label: string;
 }) {
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
-  const [stage, set] = useState<Stage>(), [lost, lose] = useState(false);
-  const flat = lost || !!host?.flat, own = !host || flat;
+  const [stage, set] = useState<Stage>(), [flat, lose] = useState(false);
   const build = useEffectEvent(async (alive: () => boolean, keep: (stage: Stage) => void) => {
     await prepare(root.current!, flat);
     if (!alive()) return;
-    const next = new Stage({ canvas: own ? canvas.current! : host.surface, borrow: own ? undefined : host.borrow, quality: host?.quality, flat,
-      small: host?.small ?? matchMedia("(pointer: coarse)").matches, reduced: host?.reduced ?? matchMedia("(prefers-reduced-motion: reduce)").matches });
+    const next = new Stage({ canvas: canvas.current!, flat,
+      small: matchMedia("(pointer: coarse)").matches, reduced: matchMedia("(prefers-reduced-motion: reduce)").matches });
     keep(next);
     const show = make(next);
     next.moved = () => {
@@ -108,9 +105,8 @@ export default function Theatre<S extends Show>({ host, make, onShow, children, 
       live = false;
       screen?.removeEventListener("webglcontextlost", gone);
       held?.dispose();
-      if (!own) host?.release();
     };
-  }, [host, own, flat]);
+  }, [flat]);
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -123,7 +119,7 @@ export default function Theatre<S extends Show>({ host, make, onShow, children, 
   return (
     <div ref={root} className="theatre" data-ready={!!stage} aria-label={label} role="group"
       onPointerMove={e => { if (e.pointerType === "mouse") stage?.point(e.clientX/innerWidth*2-1, 1-e.clientY/innerHeight*2); }}>
-      {own && <canvas key={String(flat)} ref={canvas} aria-hidden="true" />}
+      <canvas key={String(flat)} ref={canvas} aria-hidden="true" />
       {!stage && <div className="curtain"><p role="status">{label}</p></div>}
       <Boards value={stage}>{stage && children}</Boards>
     </div>

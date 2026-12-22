@@ -68,6 +68,8 @@ export class Particles {
     const [r,g,b]=rgb(p.color??"#e8d8bd");
     this.base[i*4]=r;this.base[i*4+1]=g;this.base[i*4+2]=b;this.base[i*4+3]=p.glow??0;this.kind[i]=p.shape??0;
   }
+  // Clears the smoke round a point so what happens there is seen.
+  hush(x:number,z:number,r:number,life:number){const s=this.state;for(let i=0;i<this.n;i++){const j=i*15;if(!this.kind[i]&&Math.hypot(s[j]-x,s[j+2]-z)<r)s[j+7]=Math.min(s[j+7],s[j+6]+life)}}
   burst(count:number,make:(i:number,rand:()=>number)=>Puff){for(let i=0;i<count;i++)this.add(make(i,Math.random))}
   step(dt:number){
     const s=this.state,at=this.at.array as Float32Array,look=this.look.array as Float32Array,tint=this.tint.array as Float32Array;
@@ -95,6 +97,5 @@ export class Particles {
     this.mesh.geometry.instanceCount=this.n;this.mesh.visible=this.n>0;
     if(this.n)for(const a of [this.at,this.look,this.tint]){a.clearUpdateRanges();a.addUpdateRange(0,this.n*4);a.needsUpdate=true}
   }
-  clear(){this.n=0;this.mesh.geometry.instanceCount=0}
   dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose()}
 }

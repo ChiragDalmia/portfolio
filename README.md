@@ -1,6 +1,6 @@
 # Portfolio
 
-This Next.js App Router site uses Tailwind CSS, NextAuth with GitHub, and Neon Postgres. The home page includes projects, likes and work experience. Visitors can sign the Guestlog and open Explore for a portfolio tour and two games.
+This Next.js App Router site uses Tailwind CSS, NextAuth with GitHub, and Neon Postgres. The home page includes projects, likes and work experience. Visitors can sign the Guestlog and open Explore for a beach city, a portfolio tour and two racing games.
 
 ## Make it yours
 
@@ -45,18 +45,17 @@ Use Node 24 and the pnpm version pinned in `package.json`. Keep the existing Nex
 
 ## Explore
 
-Open `/explore` to go straight into the city. Exit to the guide, or open `/explore#directory`, to search the projects or choose **Explore in 2D** and travel by name. Open Phone for the map, invitations, settings and City Pass. The city stores progress and photos in this browser. The guide and the three standalone experiences remain available separately.
+Open `/explore` to play Port 510, a small open beach city. `/explore#directory` lists every project, reads without JavaScript, and has links to the three standalone experiences. Move with WASD or the arrow keys, Shift to sprint, Space to jump, E or a click to hit, and M for the map, which also holds the settings. Touch and gamepads work too. The game saves in this browser.
 
 ### Port 510 development
 
 Use Node 24 and the pinned pnpm version. Run these commands from the repository root.
 
-- `pnpm city:build` validates the records in `city/source` and generates the public manifest and hashed packs. Both `pnpm dev` and `pnpm build` run this first.
-- `pnpm city:edit` starts the local editor on loopback. Review the resulting JSON diff and rebuild. Keep hosted editing disabled by default.
-- `node tools/city/types.mjs --check` checks the generated types. `node tools/qa/check-city.mjs` compiles twice and verifies pack hashes.
-- Run `pnpm build` to build the project guide with Port 510 entry enabled. Set `PORT510_ENTRY=off` and rebuild for guide-only mode.
-- Install the test browser with `pnpm exec playwright install chromium`. Run `node tools/qa/local-release.mjs` on port 3521 for the route, script size, header and movement checks with an isolated Guestlog. Use `pnpm exec playwright test --project=chromium --project=touch` for browser tests on port 3510. Keep these ports free. The CI smoke subset uses `PORT510_SQL_FIXTURE=memory` for sample wall posts. Leave it unset when testing the offline wall.
-- See the [release and rollback instructions](PORT510-RELEASE.md) for build switches, retained assets and public verification.
+- The city is made from code when the game starts. `city/plan.ts` lays it out, `city/game.ts` runs it and `app/explore/_city` draws it.
+- `pnpm city:build` packs the models in `city/art/glb` and the sound scripts into `public/port510`, and writes the name of the model pack to `city/pack.ts`. Commit that file when it changes. `pnpm dev` and `pnpm build` run this first.
+- Install the test browser with `pnpm exec playwright install chromium`. After `pnpm build`, `node tools/qa/local-release.mjs` checks the routes, script sizes, headers and a first visit on port 3521, and `pnpm exec playwright test --project=chromium --project=touch` runs the browser tests on port 3510.
+- Add `?qa` to `/explore` to reach the running game as `window.port510` in the console.
+- See the [release and rollback instructions](PORT510-RELEASE.md).
 
 ### Standalone experiences
 
@@ -73,4 +72,4 @@ Both games save progress on the device. Grand Prix records completed sessions an
 - `pnpm start` — run the production build
 - `pnpm lint` — lint with ESLint
 - `pnpm typecheck` — generate route types and check TypeScript
-- `pnpm test` — run the Node tests for portfolio data, redirects, city simulation, storage, editing, racing and strategy
+- `pnpm test` — run the Node tests for portfolio data, redirects, the city, saves, sound, racing and strategy

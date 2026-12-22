@@ -4,7 +4,7 @@ import { LAMPS } from "./daylight";
 export const common=`
 uniform float sun;uniform vec3 sunDir;uniform vec3 key;uniform vec3 skyTop;uniform vec3 skyLow;
 uniform vec3 mist;uniform vec3 glow;uniform vec3 zenith;uniform float haze;
-uniform float wet;uniform float snow;uniform float time;uniform sampler2D grain;
+uniform float wet;uniform float time;uniform sampler2D grain;
 uniform sampler2DShadow nearMap;uniform sampler2DShadow farMap;uniform mat4 nearMat;uniform mat4 farMat;uniform vec4 casting;
 uniform float direct;
 ${finish}
@@ -51,19 +51,18 @@ attribute vec4 paint;
 varying vec3 pigment;
 varying vec3 spot;
 varying float mark;
-#ifdef DISTRICT
-  uniform vec2 corner;
-  varying vec2 streetUV;
-#endif
 #ifdef BONES
   attribute float joint;
   attribute float dye;
   uniform float ratio;
-  uniform mat4 bones[32];
-  uniform vec3 dyes[6];
+  uniform highp sampler2D troupe;
+  vec4 cell(int i){return texelFetch(troupe,ivec2(i,gl_InstanceID),0);}
 #endif
 #ifdef SWAY
-  uniform float time;uniform float wind;uniform vec3 eye;uniform float reach;
+  #ifndef RAMP
+    #define RAMP 60.
+  #endif
+  uniform float time;uniform float wind;uniform vec3 eye;uniform float reach;uniform vec2 leaf;
   varying vec3 puff;
 #endif
 void main(){
@@ -71,9 +70,11 @@ void main(){
   mark=paint.a*255.;
   vec4 local=vec4(position,1.);
   #ifdef BONES
-    local=bones[int(joint+0.1)]*vec4(position*ratio,1.);
+    int b=int(joint+.1)*3;
+    vec4 at=vec4(position*ratio,1.);
+    local=vec4(dot(cell(b),at),dot(cell(b+1),at),dot(cell(b+2),at),1.);
     if(dye>.1){
-      vec3 replacement=dyes[int(dye+.1)];
+      vec3 replacement=cell(96+int(dye+.1)).rgb;
       float k=max(ink.r,max(ink.g,ink.b));
       ink=replacement*(.64+.47*k);
     }
@@ -85,14 +86,14 @@ void main(){
         puff=vec3(0.,1.,0.);
         float tall=position.y*.05;
       #else
-        puff=normalize(position-vec3(0.,430.,0.)+vec3(.001));
+        puff=normalize(position-vec3(0.,leaf.y,0.)+vec3(.001));
         float tall=max(0.,position.y*.01-.7);
       #endif
       // Foliage grows in at the edge of its range. Nothing pops.
       local.xyz*=1.-smoothstep(reach-RAMP,reach,distance(root.xz,eye.xz));
       float gust=sin(time*1.1+root.x*.07+root.z*.05)*.6+sin(time*2.7+root.x*.31+position.y*.004)*.3;
       local=instanceMatrix*local;
-      local.xz+=vec2(.05,.028)*gust*wind*tall*SWAY;
+      local.xz+=vec2(.05,.028)*gust*wind*tall*leaf.x;
       local.y+=.018*sin(time*3.1+position.x*.03+root.z)*wind*step(.01,tall);
     #else
       local=instanceMatrix*local;
@@ -100,15 +101,16 @@ void main(){
   #endif
   vec4 world=modelMatrix*local;
   spot=world.xyz;
-  #ifdef DISTRICT
-    streetUV=(world.xz-corner)/128.;
-  #endif
   // Paint is stored as display colour. Light works on linear values.
   pigment=pow(ink,vec3(2.2));
   #ifdef USE_INSTANCING_COLOR
     pigment*=instanceColor;
   #endif
   gl_Position=projectionMatrix*viewMatrix*world;
+  #ifdef EARTH
+    // Paint sits on tar and tar on turf at any distance.
+    gl_Position.z-=gl_Position.w*3e-6*(mark<.5||mark>6.5&&mark<7.5?0.:mark<1.5?2.:mark<5.5?1.:mark<6.5?4.:3.);
+  #endif
 }
 `;
 export const depthFragment=`void main(){gl_FragColor=vec4(1.);}`;
@@ -120,14 +122,8 @@ ${common}
 uniform vec4 lamps[${LAMPS}];uniform vec3 lamp;uniform vec4 beam;uniform vec3 beamDir;
 #ifdef RIG
   uniform float gloss;
-  uniform vec3 flash;
 #endif
-#ifdef DISTRICT
-  uniform sampler2D groundShade;
-  uniform sampler2D mirror;uniform mat4 mirrorMat;uniform float mirrorOn;
-  varying vec2 streetUV;
-#endif
-#ifdef SWAY
+#if defined(SWAY)||defined(PROP)
   varying vec3 puff;
   uniform vec4 subject;
 #endif
@@ -234,6 +230,12 @@ void main(){
   vec3 n=normalize(cross(dFdx(spot),dFdy(spot)));
   if(dot(n,v)>0.)n=-n;
   vec3 face=n;
+  #ifdef PROP
+    // A parasol never comes between the lens and the player.
+    vec3 sight=subject.xyz-cameraPosition;
+    float along=dot(away,sight)/dot(sight,sight);
+    if(max(1.-smoothstep(1.4,2.8,dist),(1.-smoothstep(.7,1.5,length(away-sight*along)))*.9*step(along,.88)*step(0.,along))*subject.w>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;
+  #endif
   #ifdef SWAY
     #ifdef GRASS
       n=vec3(0.,1.,0.);
@@ -247,37 +249,66 @@ void main(){
     #endif
   #endif
   vec3 base=pigment;
-  float night=1.-sun,contact=1.,spec=0.;
+  float night=1.-sun;
   vec3 extra=vec3(0.);
-  bool street=false;
-  #ifdef DISTRICT
-    street=mark>.5&&mark<2.5;
-    if(street){
-      vec2 mask=texture2D(groundShade,streetUV).rg;
-      contact=1.-mask.r*.72;
-      vec4 g=texture2D(grain,spot.xz*.021),f=texture2D(grain,spot.zx*.173);
-      float lawn=smoothstep(.0,.05,base.g-max(base.r,base.b)*1.04);
-      float speckle=(f.g-.5)*(1.-smoothstep(18.,70.,dist));
-      vec3 meadow=mix(base*vec3(.6,.74,.52),base*vec3(1.17,1.1,.8),smoothstep(.3,.72,g.r+speckle*.35));
-      base=mix(base*(1.+(g.g-.5)*.22+speckle*.16),meadow*(1.+speckle*.42),lawn);
-      extra+=base*lamp*mask.g*.92;
-      if(mark>1.5){
-        vec2 tile=spot.xz*.5;
-        vec2 cell=floor(tile);
-        base*=.95+.1*fract(sin(dot(cell,vec2(12.98,78.23)))*4375.5);
-        vec2 seam=abs(fract(tile-.5)-.5),width=max(fwidth(tile)*.9,vec2(.012));
-        vec2 edge=1.-smoothstep(vec2(0.),width,seam);
-        base*=1.-.24*max(edge.x,edge.y)*(1.-smoothstep(16.,64.,dist));
+  #ifdef EARTH
+    // Skins: 0 wild ground, 1 tar, 2 paving, 3 wave mosaic, 4 checks, 5 concrete, 6 line paint, 7 rock, 8 water.
+    float shine=0.;
+    vec2 hill=spot.xz-vec2(-268.,-92.);float apart=length(hill);
+    if(mark<.5&&n.y<.985)n=normalize(mix(n,vec3(hill.x/apart*.4,1.,hill.y/apart*.4),smoothstep(.985,.93,n.y)*smoothstep(190.,170.,apart)));
+    if(mark>6.5&&mark<7.5){
+      vec4 g=texture2D(grain,vec2(spot.x+spot.z,spot.y*2.3)*.009),f=texture2D(grain,vec2(spot.x-spot.z*.7,spot.y*3.)*.05);
+      float y=spot.y*.19+g.r*2.6+g.b*.7,band=fract(y),r=rnd(vec2(floor(y),3.));
+      base=mix(base,mix(vec3(.72,.27,.17),mix(vec3(.93,.62,.36),vec3(.62,.2,.19),step(.72,r)),smoothstep(.2,.55,r)),.8);
+      base*=(.86+.2*smoothstep(0.,.16,band)+.1*smoothstep(1.,.7,band))*(.9+.24*f.g);
+      // Sugar Hill is lit as one round rock with crags in it, not as the triangles it is made of.
+      vec3 crag=normalize(vec3(hill.x/apart,.5,hill.y/apart)+(vec3(f.r,f.g,g.b)-.5)*vec3(1.1,.7,1.1));
+      n=normalize(mix(n,crag,smoothstep(.93,.74,n.y)*smoothstep(190.,170.,apart)));
+      base=mix(base,vec3(.93,.72,.5),.3*smoothstep(.35,.9,n.y));
+      // Grass climbs the foot of the rock in tongues, painted and lit like the lawn it grows out of, so no triangle shows.
+      float turf=smoothstep(-.6,.6,max(4.2,4.4+16.*(g.r-.4)+6.*(f.r-.5))-spot.y)*smoothstep(190.,170.,apart);
+      if(turf>.01){
+        vec3 lawn=mix(vec3(.74,.8,.78),vec3(1.16,1.08,1.02),smoothstep(.3,.72,texture2D(grain,spot.xz*.021).r+(texture2D(grain,spot.zx*.173).g-.5)*.4));
+        base=mix(base,vec3(.212,.368,.217)*lawn*(1.+(texture2D(grain,spot.xz*.71).g-.5)*.42*(1.-smoothstep(16.,85.,dist))),turf);
+        n=normalize(mix(n,vec3(hill.x/apart*.4,1.,hill.y/apart*.4),turf));
       }
-      if(snow>.01)base=mix(base,vec3(.74,.83,.94),smoothstep(.18,.62,g.r*.6+f.r*.4+snow*.55-.2)*snow);
-      if(wet>.01){
-        float pool=smoothstep(.47,.6,g.b*.55+g.r*.45)*(1.-lawn*.86);
-        base*=mix(1.,.55-.1*pool,wet);
-        spec=wet*mix(.3,1.,pool)*(1.-lawn*.8);
+    }else if(face.y>.5){
+      vec4 g=texture2D(grain,spot.xz*.021),f=texture2D(grain,spot.zx*.173),h=texture2D(grain,spot.xz*.71);
+      float near=1.-smoothstep(16.,85.,dist),close=1.-smoothstep(5.,26.,dist);
+      if(mark>7.5){
+        vec2 w=vec2(sin(time*.9+spot.x*1.7+g.r*9.),cos(time*.8+spot.z*1.9+g.g*9.));
+        float net=abs(sin(spot.x*2.3+w.y*1.1+time*.4)+sin(spot.z*2.7+w.x*1.1-time*.5));
+        base*=.9+.55*smoothstep(.34,.0,net)*near;n=normalize(vec3(w.x*.05,1.,w.y*.05));shine=.62;
+      }else if(mark>5.5){base*=.92+.1*f.r+(h.g-.5)*.12*close;shine=.03;}
+      else if(mark>1.5){
+        float size=mark>4.5?.25:.5;
+        vec2 tile=spot.xz*size,cell=floor(tile),seam=abs(fract(tile-.5)-.5),width=max(fwidth(tile)*.9,vec2(.024*size)),edge=1.-smoothstep(vec2(0.),width,seam);
+        if(mark>4.5)base*=.86+.2*g.g+.1*f.r+(h.g-.5)*.1*close;
+        else if(mark>3.5)base*=mix(1.,.72,mod(cell.x+cell.y,2.))*(.95+.1*f.r);
+        else if(mark>2.5){
+          float k=sin(spot.z*.785)*.55+spot.x*.5,q=fract(k),aa=max(fwidth(k),.01);
+          base=mix(base,vec3(.045,.23,.24),smoothstep(.0,aa,q)*smoothstep(.5+aa,.5,q)*(1.-smoothstep(120.,330.,dist)*.5));
+        }else base*=.93+.13*fract(sin(dot(cell,vec2(12.98,78.23)))*4375.5);
+        if(mark<2.5||mark>4.5)base*=1.-.2*max(edge.x,edge.y)*near;
+      }else if(mark>.5){base*=.88+.26*g.r+(h.g-.5)*.3*close+(f.r-.5)*.14*near;shine=.05;}
+      else{
+        float lawn=smoothstep(.0,.04,base.g-max(base.r,base.b)*1.04);
+        if(lawn>.5)base*=mix(vec3(.74,.8,.78),vec3(1.16,1.08,1.02),smoothstep(.3,.72,g.r+(f.g-.5)*.4))*(1.+(h.g-.5)*.42*near);
+        else{
+          float damp=1.-smoothstep(.1,.5,spot.y+(g.g-.5)*.3);
+          vec2 q=spot.xz*mat2(.94,-.34,.34,.94);
+          float ripple=sin(q.x*7.4+g.r*21.+f.r*5.);
+          base*=.94+.2*(g.b-.5)+(h.r-.5)*.24*close+(f.g-.5)*.12*near;
+          n=normalize(n+vec3(.94,0.,.34)*ripple*.09*near*(1.-damp)+vec3(f.r-.5,0.,f.b-.5)*.2*near);
+          // Footprints, in pairs, wandering between the towels.
+          vec2 c=floor(spot.xz/1.15),o=fract(spot.xz/1.15)-.5;float r=rnd(c),turn=r*6.28+g.a*3.;
+          o=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*(o+vec2(fract(r*7.)-.5,fract(r*13.)-.5)*.3);o.x-=.09*(o.y>0.?1.:-1.);o.y=abs(o.y)-.17;
+          float dent=smoothstep(.012,.004,dot(o*vec2(1.7,.8),o*vec2(1.7,.8)))*step(r,.62)*close*(1.-damp*.5);
+          base*=1.-.2*dent;
+          base*=mix(vec3(1.),vec3(.6,.57,.6),damp);shine=damp*.34;
+        }
       }
-    }else if(face.y>.7&&snow>.01)base=mix(base,vec3(.76,.85,.95),snow*.85);
-  #else
-    if(n.y>.45&&snow>.01)base=mix(base,vec3(.76,.85,.95),snow*.62*smoothstep(.45,.8,n.y));
+    }
   #endif
   float ndl=dot(n,sunDir);
   // Two-tone cel light with a soft shoulder, never a hard black side.
@@ -287,7 +318,7 @@ void main(){
   #endif
   float cover=form>.003?shadowAt(spot,face):0.;
   float lit=form*cover;
-  vec3 ambient=mix(skyLow,skyTop,n.y*.5+.5)*contact;
+  vec3 ambient=mix(skyLow,skyTop,n.y*.5+.5);
   #ifdef SWAY
     #ifndef GRASS
       ambient*=.74+.36*clamp(puff.y+.35,0.,1.);
@@ -296,15 +327,18 @@ void main(){
     extra+=base*key*pow(max(dot(v,sunDir),0.),3.)*.5*cover*step(2.5,spot.y);
   #endif
   vec3 c=base*(key*lit+ambient);
+  #ifdef EARTH
+    if(shine>.01)c=mix(c,skyColor(reflect(v,vec3(0.,1.,0.))),shine*(.12+pow(1.-max(0.,-v.y),4.)));
+  #endif
   float glass=0.;
   #ifndef RIG
     glass=(1.-step(50.,mark))*step(9.5,mark);
     float lamplit=step(49.5,mark);
-    if(mark>9.5&&!street){
+    if(mark>9.5){
       float a=mark/255.;
       if(mark>35.5&&mark<39.5){
         vec3 r=reflect(v,n);r.y=abs(r.y)*.9+.04;
-        float fres=.1+.8*pow(1.-max(0.,-dot(v,n)),4.);
+        float fres=.1+.8*pow(1.-clamp(-dot(v,n),0.,1.),4.);
         float lights=smoothstep(.02,.3,night);
         c=mix(shopfront(face,v,lights,dist,mark-36.),skyColor(normalize(r)),fres*(.45+.55*sun));
         c+=key*pow(max(dot(reflect(v,n),sunDir),0.),380.)*cover*3.;
@@ -312,7 +346,10 @@ void main(){
       }else if(glass>.5||mark>84.&&mark<166.){
         vec3 r=reflect(v,n);
         r.y=abs(r.y)*.9+.06;
-        float fres=.26+.74*pow(1.-max(0.,-dot(v,n)),4.);
+        float fres=.26+.74*pow(1.-clamp(-dot(v,n),0.,1.),4.);
+        #ifdef RESORT
+          fres*=.5;
+        #endif
         vec3 pane=mix(base*.32*(ambient+key*lit*.5),skyColor(normalize(r)),fres*(.7+.3*sun));
         float glint=pow(max(dot(normalize(reflect(v,n)+(texture2D(grain,(spot.xy+spot.z)*.09).rgb-.5)*.09),sunDir),0.),420.)*cover;
         pane+=key*glint*3.6;
@@ -326,17 +363,16 @@ void main(){
   #else
     if(gloss>.001){
       vec3 r=reflect(v,n);
-      float fres=pow(1.-max(0.,-dot(v,n)),3.);
-      c+=skyColor(normalize(vec3(r.x,abs(r.y),r.z)))*gloss*(.06+.5*fres)*(.3+.7*contact);
+      float fres=pow(1.-clamp(-dot(v,n),0.,1.),3.);
+      c+=skyColor(normalize(vec3(r.x,abs(r.y),r.z)))*gloss*(.06+.5*fres);
       c+=key*pow(max(dot(r,sunDir),0.),42.)*cover*gloss*1.8;
     }
     extra+=(mark/255.)*pigment*night*2.2;
     // A thin back light separates people from the street behind them.
-    float rim=pow(1.-max(0.,-dot(v,n)),3.2);
+    float rim=pow(1.-clamp(-dot(v,n),0.,1.),3.2);
     c+=(key*(.35+.65*cover)*smoothstep(-.5,.6,dot(v,sunDir)+.35)*.42+skyTop*.16)*rim*(base*.6+.25);
-    c=mix(c,flash,flash.r>0.?.55:0.);
   #endif
-  if(lamp.r>.01&&!street)for(int i=0;i<${LAMPS};i++){
+  if(lamp.r>.01)for(int i=0;i<${LAMPS};i++){
     vec4 l=lamps[i];if(l.w<=0.)break;
     vec3 d=l.xyz-spot;float q=dot(d,d);
     if(q<196.){
@@ -353,20 +389,6 @@ void main(){
   }
   #ifdef USE_INSTANCING_COLOR
     extra+=max(vec3(0.),pigment-1.)*1.6;
-  #endif
-  #ifdef DISTRICT
-    if(spec>.01){
-      vec3 r=reflect(v,vec3(0.,1.,0.));
-      vec3 image=skyColor(r);
-      vec2 ripple=(texture2D(grain,spot.xz*.31+time*.13).rg-.5)*.035*wet;
-      if(mirrorOn>.5){
-        vec4 m=mirrorMat*vec4(spot,1.);
-        vec2 uv=m.xy/m.w+ripple;
-        image=(texture2D(mirror,uv).rgb*2.+texture2D(mirror,uv+vec2(0.,.016)).rgb+texture2D(mirror,uv-vec2(0.,.016)).rgb)*.25;
-      }
-      float fres=.1+.72*pow(1.-max(0.,-v.y),3.);
-      c=mix(c,image,spec*fres);
-    }
   #endif
   gl_FragColor=emit(fogged(c+extra,spot),1.);
 }

@@ -2,7 +2,6 @@ import type { CaseStudy } from "@/lib/config";
 import RichText from "./RichText";
 import Section from "./Section";
 
-// The canonical page and the on-demand city reader always show the same work.
 export default function StudyBody({ study, stackHeading }: { study: CaseStudy; stackHeading: string }) {
   return (
     <>

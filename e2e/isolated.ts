@@ -53,9 +53,9 @@ export async function isolated(env:Record<string,string>={},preload="./tools/qa/
       await new Promise(r=>setTimeout(r,150));
     }
   }catch(err){await stop();throw err}
-  async function login(context:BrowserContext,username:string,githubId?:string){
+  async function login(context:BrowserContext,username:string){
     const name="authjs.session-token";
-    const value=await encode({secret,salt:name,token:{sub:"test-"+username,username,name:username,githubId},maxAge:600});
+    const value=await encode({secret,salt:name,token:{sub:"test-"+username,username,name:username},maxAge:600});
     await context.addCookies([{name,value,url:base,httpOnly:true,sameSite:"Lax"}]);
   }
   return {base,login,stop,logs:()=>log.slice(-16000)};

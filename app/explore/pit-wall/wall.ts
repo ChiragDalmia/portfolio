@@ -58,7 +58,7 @@ export class Wall implements Show {
   onLap?: () => void;
   onSplit?: (place: number, phase: Phase, running: Running[]) => void;
 
-  constructor(stage: Stage, track: Circuit, home: string) {
+  constructor(stage: Stage, track: Circuit) {
     this.stage = stage;
     const { scene } = stage, { desk } = this;
     const red = enamel("#b3231c", .4), cream = enamel(poster.cream, .4), ink = enamel(poster.ink, .42), brass = metal(poster.brass), steel = metal(poster.steel, .22), black = matte("#17181f"), dark = matte("#141a33");
@@ -142,7 +142,7 @@ export class Wall implements Show {
     }));
     lines.position.set(0, -.08, .06);
     this.sheetNode.add(pad.group(), lines);
-    this.exit = wayOut(home);
+    this.exit = wayOut("Explore");
     const horn = new Build();
     horn.add(brass, turned([[.08, 0], [.1, .3], [.2, .55], [.52, .8], [.5, .82], [.17, .58], [0, .55]], 24), [0, 0, -.3], [Math.PI/2, 0, 0]).add(ink, block(.4, .5, .4, .06), [0, 0, -.45]);
     const bead = new T.Mesh(ball(.09, 12), this.hornLamp);

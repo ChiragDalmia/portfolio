@@ -1,54 +1,54 @@
 import {chromium,expect} from "@playwright/test";
 import {mkdirSync} from "node:fs";
+import {gzipSync} from "node:zlib";
 
-export async function smoke(origin,worker){
-  const browser=await chromium.launch(origin.startsWith("http://127.0.0.1:")?{args:["--enable-unsafe-swiftshader"]}:{});
+export const limit=700*1024;
+// Gzipped here, because some computers unpack responses before the browser counts them.
+const weigh=async r=>{const body=await r?.body().catch(()=>undefined);return body?Math.min(body.length,gzipSync(body).length):0};
+// A first visit on a laptop and on a phone. The qa address exposes the running game.
+export async function smoke(origin,models){
+  const browser=await chromium.launch(origin.startsWith("http://127.0.0.1:")?{args:["--enable-unsafe-swiftshader"]}:{}),visits=[];
   mkdirSync(".port510/qa",{recursive:true});
   try{
-    for(const mobile of [false,true]){
-      const context=await browser.newContext({baseURL:origin,isMobile:mobile,hasTouch:mobile,
-        viewport:mobile?{width:390,height:844}:{width:1280,height:800}});
-      const page=await context.newPage(),errors=[],workers=[],packs=[];
+    for(const name of ["desktop","phone"]){
+      const phone=name==="phone",context=await browser.newContext({baseURL:origin,isMobile:phone,hasTouch:phone,viewport:phone?{width:390,height:844}:{width:1280,height:800}});
+      const page=await context.newPage(),errors=[],packs=[],sizes=[];
       page.on("pageerror",e=>errors.push(e.message));
-      page.on("worker",w=>workers.push(w.url()));
-      page.on("request",q=>{if(q.url().includes("/port510/"))packs.push(q.url())});
-      const click=async name=>{
-        const button=page.getByRole("button",{name,exact:true}).first();
-        if(mobile)await button.tap();else await button.click();
-      };
-      for(const path of ["/","/projects/fleetview","/explore#directory"])await page.goto(path);
-      expect(packs).toEqual([]);
-      await page.goto("/explore");
-      await expect(page.locator(".p-hud .p-primary")).toBeVisible({timeout:20000});
-      await expect.poll(()=>workers).toContain(origin+"/port510/packs/"+worker);
-      const scene=page.locator(".p-canvas");
-      await expect(scene).toBeVisible();
-      const shot=await scene.screenshot({path:".port510/qa/"+(mobile?"phone":"desktop")+".png"});
-      expect(shot.length).toBeGreaterThan(12000);
-      const walk=page.locator(".p-destination");
-      await expect(walk).toBeVisible();
-      // Measure player input after the introductory walk has settled.
-      await page.waitForTimeout(3500);
-      const before=await walk.innerText();
-      const touch=mobile?await context.newCDPSession(page):null;
-      if(touch){
-        const pad=await page.locator(".p-stick").boundingBox();
-        expect(pad).toBeTruthy();
-        await touch.send("Input.dispatchTouchEvent",{type:"touchStart",
-          touchPoints:[{x:pad.x+pad.width/2,y:pad.y+pad.height*.15}]});
-      }else{await scene.focus();await page.keyboard.down("w")}
-      try{await expect.poll(()=>walk.innerText(),{timeout:8000}).not.toBe(before)}
-      finally{
-        if(touch)await touch.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
-        else await page.keyboard.up("w");
+      page.on("requestfinished",q=>{sizes.push(q.response().then(weigh));if(q.url().includes("/port510/"))packs.push(q.url())});
+      const begin=Date.now();await page.goto("/explore?qa");
+      await page.waitForFunction(()=>window.port510?.ready,null,{timeout:60000});
+      const ready=Date.now()-begin,bytes=(await Promise.all(sizes)).reduce((a,b)=>a+b,0);
+      expect(packs).toEqual([origin+"/port510/packs/"+models]);
+      expect(bytes).toBeLessThan(limit);
+      const canvas=page.locator(".p-canvas"),spot=()=>page.evaluate(()=>{const {x,z}=window.port510.game.hero;return [x,z]});
+      await expect(page.locator(".p-poster")).toHaveAttribute("data-gone","true");
+      const [x,z]=await spot();
+      if(phone){
+        const touch=await context.newCDPSession(page),send=(type,y)=>touch.send("Input.dispatchTouchEvent",{type,touchPoints:y?[{x:90,y}]:[]});
+        await send("touchStart",640);await send("touchMove",560);
+        await expect.poll(async()=>{const [a,b]=await spot();return Math.hypot(a-x,b-z)},{timeout:20000}).toBeGreaterThan(1);
+        await send("touchEnd");
+      }else{
+        await page.keyboard.down("w");
+        await expect.poll(async()=>{const [a,b]=await spot();return Math.hypot(a-x,b-z)},{timeout:20000}).toBeGreaterThan(1);
+        await page.keyboard.up("w");
       }
-      await click("Pause");await click("Exit to guide");
-      await expect(page.locator(".p-go")).toHaveText(/Continue/);
-      await click("Explore in 2D");
-      await expect(page.locator(".p-flat")).toBeVisible();
-      await click("Exit to guide");
+      const shot=await canvas.screenshot({path:".port510/qa/"+name+".png"});
+      expect(shot.length).toBeGreaterThan(phone?60000:200000);
+      await page.evaluate(()=>window.port510.map());
+      await page.waitForFunction(()=>window.port510.scene.chart.open);
+      await page.evaluate(()=>window.port510.leave());
+      await expect(page.locator(".p-guide h1")).toBeVisible();
+      await expect(page).toHaveURL(/#directory$/);
+      await expect(canvas).toHaveCount(0);
+      packs.length=0;
+      for(const path of ["/","/projects/fleetview","/explore?qa#directory"])await page.goto(path);
+      await expect(page.locator(".p-guide h1")).toBeVisible();
+      expect(packs).toEqual([]);
       expect(errors).toEqual([]);
+      visits.push({name,ready,bytes});
       await context.close();
     }
   }finally{await browser.close()}
+  return visits;
 }

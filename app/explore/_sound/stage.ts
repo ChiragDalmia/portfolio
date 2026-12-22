@@ -1,11 +1,10 @@
-import type {Preferences} from "../../../city/profile.ts";
 import {clamp} from "../../../city/spatial.ts";
 import type {Bank} from "./bank.ts";
 import type {Hall} from "./space.ts";
 
 export type Bus="music"|"engine"|"ambience"|"ui";
 export const buses:Bus[]=["music","engine","ambience","ui"];
-export type Levels=Pick<Preferences,Bus|"volume">;
+export type Levels=Record<Bus|"volume",number>;
 export type Cast={bus?:Bus;level?:number;pan?:number;rate?:number;delay?:number;cut?:number;echo?:number;hold?:number};
 type Slot={shape:BiquadFilterNode;out:GainNode;pan:StereoPannerNode;echo:GainNode;source?:AudioBufferSourceNode;bus?:Bus;level:number;until:number};
 export const follow=(v:AudioParam,value:number,now:number,ease=.06)=>v.setTargetAtTime(value,now,ease);
@@ -13,15 +12,16 @@ export const follow=(v:AudioParam,value:number,now:number,ease=.06)=>v.setTarget
 // Buses, room, limiter and a fixed set of reusable voices.
 export class Stage {
   audio:AudioContext;small:boolean;
-  buses:Record<Bus,GainNode>;main:GainNode;room:BiquadFilterNode;duck:GainNode;send:GainNode;
-  sends:Record<Bus,GainNode>;slots:Slot[];band:Slot[];hall?:Hall;halls=new Map<Hall,GainNode>();ready=false;menu=false;
+  buses:Record<Bus,GainNode>;main:GainNode;room:BiquadFilterNode;tone:BiquadFilterNode;duck:GainNode;send:GainNode;
+  sends:Record<Bus,GainNode>;slots:Slot[];band:Slot[];hall?:Hall;halls=new Map<Hall,GainNode>();ready=false;
   constructor(audio:AudioContext,small:boolean){
     this.audio=audio;this.small=small;
     const a=audio,gain=(v=0)=>{const g=a.createGain();g.gain.value=v;return g};
     this.main=gain();this.duck=gain(1);this.send=gain(1);
-    this.room=a.createBiquadFilter();this.room.type="lowpass";this.room.frequency.value=16000;this.room.Q.value=.5;
+    // The world and the music can each be heard through a wall.
+    [this.room,this.tone]=[0,1].map(()=>{const f=a.createBiquadFilter();f.type="lowpass";f.frequency.value=18000;f.Q.value=.5;return f});
     this.buses={music:gain(),engine:gain(),ambience:gain(),ui:gain()};
-    this.buses.ambience.connect(this.room).connect(this.duck);this.buses.music.connect(this.duck);
+    this.buses.ambience.connect(this.room).connect(this.duck);this.buses.music.connect(this.tone).connect(this.duck);
     this.duck.connect(this.main);this.buses.engine.connect(this.main);this.buses.ui.connect(this.main);
     // Slow glue, then a fast ceiling, then a curve that cannot pass full scale.
     const glue=a.createDynamicsCompressor(),cap=a.createDynamicsCompressor(),lid=a.createWaveShaper();
@@ -39,12 +39,12 @@ export class Stage {
       return {shape,out,pan,echo,level:0,until:0};
     });
     // Music has voices of its own, so it never takes one from the street.
-    this.slots=voices(small?14:28);this.band=voices(small?7:12);
+    this.slots=voices(small?16:30);this.band=voices(small?13:24);
   }
-  adjust(p:Levels,silent:boolean){
+  adjust(p:Levels){
     const now=this.audio.currentTime;
-    for(const bus of buses){const v=this.menu&&bus!=="ui"?0:p[bus];follow(this.buses[bus].gain,v,now);follow(this.sends[bus].gain,v,now)}
-    follow(this.main.gain,silent?0:p.volume*1.25,now);
+    for(const bus of buses){follow(this.buses[bus].gain,p[bus],now);follow(this.sends[bus].gain,p[bus],now)}
+    follow(this.main.gain,p.volume*1.25,now);
   }
   async load(url:string){
     try{await this.audio.audioWorklet.addModule(url);this.ready=this.audio.state!=="closed"}catch{}
@@ -77,7 +77,8 @@ export class Stage {
     source.start(at);source.onended=()=>source.disconnect();
     slot.source=source;slot.level=level;slot.until=at+buffer.duration/rate+.01;
     // A finger or a pedal stops the note early.
-    if(hold&&at+hold+.4<slot.until){slot.out.gain.setTargetAtTime(0,at+hold,.07);source.stop(at+hold+.42);slot.until=at+hold+.43}
+    const fall=Math.min(.07,.02+(hold??0)*.25);
+    if(hold&&at+hold+fall*6<slot.until){slot.out.gain.setTargetAtTime(0,at+hold,fall);source.stop(at+hold+fall*6);slot.until=at+hold+fall*6+.01}
     return true;
   }
   // Lets something important through, then eases back.
@@ -98,18 +99,17 @@ export class Stage {
     this.hall=kind;next.connect(this.duck);follow(next.gain,1,now,.3);
     if(old){follow(old.gain,0,now,.3);setTimeout(()=>{if(this.halls.get(this.hall!)!==old)old.disconnect()},1900)}
   }
-  halt(){for(const s of [...this.slots,...this.band]){try{s.source?.stop()}catch{}s.until=0;s.level=0}}
 }
 // A looping texture. Two copies run at slightly different speeds, so the
 // pair takes many minutes to line up again.
 export class Bed {
-  stage:Stage;bank:Bank;key:string;shape:BiquadFilterNode;out:GainNode;loops:AudioBufferSourceNode[]=[];quiet=0;bus:Bus;
-  constructor(stage:Stage,bank:Bank,key:string,bus:Bus="ambience"){
-    this.stage=stage;this.bank=bank;this.key=key;this.bus=bus;
+  stage:Stage;bank:Bank;key:string;shape:BiquadFilterNode;out:GainNode;side:StereoPannerNode;loops:AudioBufferSourceNode[]=[];quiet=0;
+  constructor(stage:Stage,bank:Bank,key:string){
+    this.stage=stage;this.bank=bank;this.key=key;
     this.shape=stage.audio.createBiquadFilter();this.shape.type="lowpass";this.shape.Q.value=.4;this.shape.frequency.value=18000;
-    this.out=stage.audio.createGain();this.out.gain.value=0;this.shape.connect(this.out).connect(stage.buses[bus]);
+    this.out=stage.audio.createGain();this.out.gain.value=0;this.side=stage.audio.createStereoPanner();this.shape.connect(this.out).connect(this.side).connect(stage.buses.ambience);
   }
-  set(level:number,cut=18000,ease=.4){
+  set(level:number,cut=18000,ease=.4,pan=0){
     const a=this.stage.audio,now=a.currentTime;
     if(level>.0015){
       this.quiet=now;this.bank.ask(this.key,1,1);
@@ -120,7 +120,7 @@ export class Bed {
         return s;
       });
     }else if(this.loops.length&&now-this.quiet>12)this.stop();
-    follow(this.out.gain,this.loops.length?level*.72:0,now,ease);follow(this.shape.frequency,cut,now,ease);
+    follow(this.out.gain,this.loops.length?level*.72:0,now,ease);follow(this.shape.frequency,cut,now,ease);follow(this.side.pan,pan,now,.15);
   }
   stop(){for(const s of this.loops){s.stop();s.disconnect()}this.loops=[];if(this.quiet)this.bank.drop(this.key)}
 }
@@ -128,11 +128,11 @@ export class Bed {
 // passing by bends the pitch the way it does in the street.
 export class Mover {
   wire:DelayNode;shape:BiquadFilterNode;out:GainNode;pan:StereoPannerNode;echo:GainNode;far=0;settled=0;
-  constructor(stage:Stage,bus:Bus="engine"){
+  constructor(stage:Stage){
     const a=stage.audio;
     this.wire=a.createDelay(.5);this.shape=a.createBiquadFilter();this.shape.type="lowpass";this.shape.Q.value=.4;
     this.out=a.createGain();this.out.gain.value=0;this.pan=a.createStereoPanner();this.echo=a.createGain();this.echo.gain.value=.1;
-    this.wire.connect(this.shape).connect(this.out).connect(this.pan).connect(stage.buses[bus]);this.out.connect(this.echo).connect(stage.sends[bus]);
+    this.wire.connect(this.shape).connect(this.out).connect(this.pan).connect(stage.buses.engine);this.out.connect(this.echo).connect(stage.sends.engine);
   }
   move(d:number,pan:number,level:number,cut:number,now:number){
     const lag=Math.min(.45,d/343);

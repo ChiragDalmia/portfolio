@@ -4,7 +4,7 @@ import type { Mirrored } from "./rig";
 
 const normal=new T.Vector3(0,1,0),target=new T.Vector3(),forward=new T.Vector3(),plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4();
 const bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
-// One planar reflection feeds the harbour and, in rain, the streets.
+// One planar reflection feeds the sea and, in rain, the streets.
 export class Mirror {
   target?:T.WebGLRenderTarget;
   camera=new T.PerspectiveCamera();

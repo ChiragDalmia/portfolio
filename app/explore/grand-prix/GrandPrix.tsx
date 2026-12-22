@@ -4,9 +4,8 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import ExploreLink from "@/components/ExploreLink";
-import type { GameHost } from "../host";
 import {emptyCup as empty,validCup} from "../cup";
-import {record,trial,trialKey,type Trial} from "./practice";
+import {record,trial,type Trial} from "./practice";
 import { buildCircuit, circuits, clock, points } from "../circuit";
 import { CircuitMap, Panel, Results, useProgress } from "../game";
 import { useSound } from "../sound";
@@ -18,13 +17,12 @@ const Session = dynamic(() => import("./Session"), {
   loading: () => <div className="game preparing" role="status">Loading circuit…</div>,
 });
 
-export default function GrandPrix({host}:{host?:GameHost}={}) {
-  const { progress,save,notice,canPlay,tools }=useProgress("grand-prix:1",empty,validCup,host?.isolated||host?.practice!==undefined);
-  const [practice,select]=useState<number|undefined>(host?.practice);
+export default function GrandPrix() {
+  const { progress,save,notice,canPlay,tools }=useProgress("grand-prix:1",empty,validCup);
+  const [practice,select]=useState<number>();
   const [ghost,showGhost]=useState(false);
   const [trialData,setTrial]=useState<Trial>();
   const [confirm,ask]=useState(false);
-  const Surface=host?"section":"main";
   const training=practice!==undefined;
   const { races, qualifying, records } = progress ?? empty;
   const [mode, setMode] = useState<"drive" | "replay" | "menu">("menu");
@@ -38,11 +36,7 @@ export default function GrandPrix({host}:{host?:GameHost}={}) {
 
   function finishSession(stats: RaceResult, film: Frame[],trace:number[]) {
     if(training){
-      if(!host?.passenger){
-        if(!host?.isolated)setTrial(record(index,stats.time,trace));
-        host?.record(trialKey(index),stats.time,trace);
-        host?.result("practice",stats,index);
-      }
+      setTrial(record(index,stats.time,trace));
       setRecap({index,film,stats});setMode("menu");return;
     }
     const best = [...records];
@@ -52,7 +46,6 @@ export default function GrandPrix({host}:{host?:GameHost}={}) {
     const stored=save(qualifying
       ? { races: [...races, result], qualifying: null, records: best }
       : { races, qualifying: result, records: best });
-    if(stored)host?.result(qualifying?"grand-prix":"qualifying",result,index,qualifying?[...races,result]:undefined);
     if(stored)setRecap({ index, film, stats });
     setMode("menu");
   }
@@ -69,7 +62,7 @@ export default function GrandPrix({host}:{host?:GameHost}={}) {
   const practiceMenu=<details className="insight">
     <summary>Practice any circuit</summary>
     <div className="actions">{circuits.map((venue,i)=><button className="quiet" key={venue.name}
-      onClick={()=>{select(i);setTrial(host?.isolated?undefined:trial(i));setRecap(null)}}>{venue.name}</button>)}</div>
+      onClick={()=>{select(i);setTrial(trial(i));setRecap(null)}}>{venue.name}</button>)}</div>
   </details>;
   const approval=confirm&&<div className="actions">
     <p>{complete?"Clear the cup and keep personal bests?":"Replace the current qualifying result?"}</p>
@@ -79,8 +72,8 @@ export default function GrandPrix({host}:{host?:GameHost}={}) {
   if (mode !== "menu") {
     return (
       <Session
-        track={course} grid={training?undefined:qualifying?.order} host={host} practice={training}
-        ghost={training&&ghost&&!host?.passenger?trialData?.ghost:undefined}
+        track={course} grid={training?undefined:qualifying?.order} practice={training}
+        ghost={training&&ghost?trialData?.ghost:undefined}
         film={mode === "replay" ? recap?.film : undefined}
         sound={sound} onFinish={finishSession} exit={() => setMode("menu")}
       />
@@ -88,26 +81,26 @@ export default function GrandPrix({host}:{host?:GameHost}={}) {
   }
 
   return (
-    <Surface className="game intro">
+    <main className="game intro">
       <Image className="poster" src={poster} alt="" fill placeholder="blur" sizes="(orientation: portrait) 100vh, 100vw" loading="eager" fetchPriority="high" />
       <header>
-        {host?<button className="back" onClick={host.leave}>Return to city</button>:<ExploreLink className="back" href="/explore">Explore</ExploreLink>}
+        <ExploreLink className="back" href="/explore">Explore</ExploreLink>
         {sound.button}
       </header>
       {training?<div className="report">
         <Panel label="Practice session">
-          <span className="kicker">{host?.passenger?"Passenger lap":"Free practice"} · {course.name}</span>
+          <span className="kicker">Free practice · {course.name}</span>
           <h1>{recap?clock(recap.stats.time):course.name}</h1>
           <div className="round"><CircuitMap track={course}/><p>{course.tip}</p></div>
-          <p>{host?.passenger?"Ride along with the demonstration driver.":"One lap without a time limit. Practice keeps a separate personal best."}</p>
-          {trialData&&!host?.passenger&&<p>Practice best · {clock(trialData.time)}</p>}
+          <p>One lap without a time limit. Practice keeps a separate personal best.</p>
+          {trialData&&<p>Practice best · {clock(trialData.time)}</p>}
           <div className="actions">
             <button className="go" onClick={()=>{
-              setTrial(host?.isolated?undefined:trial(index));setRecap(null);setMode("drive");
-            }}>{recap?"Another lap":host?.passenger?"Take a passenger lap":"Start practice"}</button>
-            {!host?.passenger&&<button className="quiet" aria-pressed={ghost} onClick={()=>showGhost(v=>!v)}>Personal ghost · {ghost?"On":"Off"}</button>}
+              setTrial(trial(index));setRecap(null);setMode("drive");
+            }}>{recap?"Another lap":"Start practice"}</button>
+            <button className="quiet" aria-pressed={ghost} onClick={()=>showGhost(v=>!v)}>Personal ghost · {ghost?"On":"Off"}</button>
             {recap&&<button className="quiet" onClick={()=>setMode("replay")}>Watch replay</button>}
-            <button className="quiet" onClick={()=>{if(host?.practice!==undefined)host.leave();else{select(undefined);setRecap(null)}}}>{host?.practice!==undefined?"Leave practice":"Championship"}</button>
+            <button className="quiet" onClick={()=>{select(undefined);setRecap(null)}}>Championship</button>
           </div>
         </Panel></div>:(recap || complete)&&result&&canPlay ? (
         <div className="report">
@@ -173,6 +166,6 @@ export default function GrandPrix({host}:{host?:GameHost}={}) {
           {notice && <p className="notice">{notice}</p>}
         </section>
       )}
-    </Surface>
+    </main>
   );
 }

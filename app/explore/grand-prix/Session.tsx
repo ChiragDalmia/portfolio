@@ -1,6 +1,5 @@
-import type { GameHost } from "../host";
 import { Presentation,Quality } from "../../../city/time";
-import { ghostHz,passenger } from "./practice";
+import { ghostHz } from "./practice";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState, type PointerEvent } from "react";
 import ExploreLink from "@/components/ExploreLink";
@@ -14,7 +13,6 @@ import { motor } from "./motor";
 
 type Props = {
   track: Circuit;
-  host?: GameHost;
   practice?: boolean;
   ghost?: number[];
   grid?: number[];
@@ -53,8 +51,7 @@ function dashboard(r: Race, delay: number) {
   };
 }
 
-export default function Session({ track, grid, film, sound, onFinish, exit,host,practice,ghost }: Props) {
-  const Surface=host?"section":"main";
+export default function Session({ track, grid, film, sound, onFinish, exit, practice,ghost }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const main = useRef<HTMLElement>(null);
   const control = useRef<Controls>({ ...idle });
@@ -99,11 +96,11 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
   }, [audio]);
 
   useEffect(() => {
-    const surface=host?.surface??canvas.current!;
+    const surface=canvas.current!;
     const limiter=new Presentation();
-    const own=new Quality(matchMedia("(pointer: coarse)").matches?30:60,60),budget=host?.quality??own;
+    const budget=new Quality(matchMedia("(pointer: coarse)").matches?30:60,60);
     const trace:number[]=[];
-    const reduced=()=>motion.matches||!!host?.reduced;
+    const reduced=()=>motion.matches;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const race = startRace(track,grid);
     const tape: Frame[] = [];
@@ -177,9 +174,9 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
         armed ||= !pad?.buttons[0]?.pressed;
         const input = pad && armed ? blend(control.current,pad) : control.current;
         while (delta >= tick && !race.cars[0].finish) {
-          if(practice&&!host?.passenger&&ticks%Math.round(1/(tick*ghostHz))===0&&trace.length<2160)
+          if(practice&&ticks%Math.round(1/(tick*ghostHz))===0&&trace.length<2160)
             trace.push(+race.cars[0].s.toFixed(2),+race.cars[0].x.toFixed(2));
-          advance(race,host?.passenger?passenger(race):input);
+          advance(race,input);
           delta -= tick;
           if (++ticks % Math.round(1/(tick*filmRate)) === 0) {
             tape.push(capture(race));
@@ -218,9 +215,9 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
       try {
         const { createView } = await import("./scene");
         if (!active) return;
-        view = createView(surface,track,!film ? !grid : film[0].qualifying,race.line,host,film?undefined:ghost);
+        view = createView(surface,track,!film ? !grid : film[0].qualifying,race.line,film?undefined:ghost);
         if (!view) { setStatus("unavailable"); return; }
-        own.level = view.level;
+        budget.level = view.level;
         await Promise.race([view.ready(),new Promise(done => window.setTimeout(done,5000))]);
         if (!active) return;
         setStatus("running");
@@ -251,9 +248,8 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
       document.removeEventListener("visibilitychange",hide);
       surface.removeEventListener("webglcontextlost",lost);
       view?.dispose();
-      host?.release();
     };
-  }, [attempt, track, grid, film, host, practice, ghost]);
+  }, [attempt, track, grid, film, practice, ghost]);
 
   // Each thumb owns one action. Slide from gas to brake or between arrows
   // without releasing the other thumb, even when the pointer leaves a pad.
@@ -293,13 +289,13 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
 
   const running = status === "running";
   return (
-    <Surface ref={main} tabIndex={-1} className="game drive" aria-label={film ? "Grand Prix replay" : "Grand Prix"}>
+    <main ref={main} tabIndex={-1} className="game drive" aria-label={film ? "Grand Prix replay" : "Grand Prix"}>
       <h1 className="sr-only">Grand Prix · {track.name}</h1>
-      {!host&&<canvas key={attempt} ref={canvas} aria-label={`3D circuit at ${track.name}`} role="img" />}
+      <canvas key={attempt} ref={canvas} aria-label={`3D circuit at ${track.name}`} role="img" />
       {running && !paused && !film && (
         <>
           <div className="timing">
-            <strong>{grid ? `P${hud.position}` : host?.passenger?"Passenger":practice?"Practice":"Qualifying"}</strong>
+            <strong>{grid ? `P${hud.position}` : practice?"Practice":"Qualifying"}</strong>
             <span>{grid ? `Lap ${hud.lap}/2` : hud.time}</span>
             {hud.gap && <span className="gap">{hud.gap}</span>}
           </div>
@@ -315,10 +311,10 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
               <strong><span className="sr-only">{hud.lights}</span>{[3,2,1].map(n => <i key={n} data-lit={n >= hud.lights} />)}</strong>
             ) : hud.hint && <span data-alert={hud.hint === "Brake"}>{hud.hint}</span>}
           </div>
-          {!host?.passenger&&<div className="pads" aria-label="Driving controls">
+          <div className="pads" aria-label="Driving controls">
             <div>{pad("left","Steer left","‹")}{pad("right","Steer right","›")}</div>
             <div>{pad("boost","Boost")}{pad("brake","Brake")}{pad("gas","Gas")}</div>
-          </div>}
+          </div>
         </>
       )}
       {running && !paused && (
@@ -355,7 +351,7 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
               </details>}
               <div className="actions">
                 <button className="quiet" onClick={exit}>{film ? "End replay" : "Back to grid"}</button>
-                {host?<button className="back" onClick={host.leave}>Return to city</button>:<ExploreLink href="/explore" className="back">Explore</ExploreLink>}
+                <ExploreLink href="/explore" className="back">Explore</ExploreLink>
               </div>
             </Panel>
           ) : (
@@ -364,13 +360,13 @@ export default function Session({ track, grid, film, sound, onFinish, exit,host,
               <p role="alert">{status === "unavailable" ? "Grand Prix needs WebGL 2. Try Pit Wall or the portfolio tour." : "Your completed sessions are saved."}</p>
               <div className="actions">
                 <button className="go" onClick={restart}>Retry</button>
-                {host?<a href="/explore/grand-prix" className="quiet" target="_blank" rel="noopener noreferrer">Open standalone race</a>:<Link href="/explore/pit-wall" className="quiet" prefetch={false}>Play Pit Wall</Link>}
-                {host?<button className="back" onClick={host.leave}>Return to city</button>:<ExploreLink href="/explore" className="back">Explore</ExploreLink>}
+                <Link href="/explore/pit-wall" className="quiet" prefetch={false}>Play Pit Wall</Link>
+                <ExploreLink href="/explore" className="back">Explore</ExploreLink>
               </div>
             </Panel>
           )}
         </div>
       )}
-    </Surface>
+    </main>
   );
 }

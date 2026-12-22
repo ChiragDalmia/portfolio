@@ -1,8 +1,7 @@
 import {
   CanvasTexture, Color, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, PlaneGeometry, SRGBColorSpace, BufferGeometry,
-  Vector3, type IUniform, type Object3D, type Scene, type ShaderMaterial, type Texture,
+  Vector2, Vector3, type IUniform, type Object3D, type Scene, type ShaderMaterial, type Texture,
 } from "three";
-import type { GameHost } from "../host";
 import type { Circuit } from "../circuit";
 import type { Race } from "./drive";
 import { MIRROR, STILL, type Caster, type Light } from "../_city/daylight";
@@ -283,13 +282,10 @@ function mountain(batch: Batch, x: number, z: number, base: number, h: number, p
 }
 
 // The land under the circuit: infield, verges, beach and hills.
-function landform(track: Circuit, host?: GameHost) {
+function landform(track: Circuit) {
   const { index, samples, step, rise } = track;
   const count = samples.length, coarse = samples.filter((_,i) => i%3 === 0);
-  const start = host?.roads.find(road => road.circuit === index)?.points[0];
-  const x0 = start ? start[0]-samples[0].x : 0, z0 = start ? start[1]-samples[0].z : 0;
-  const deck = start ? host!.roads.find(road => road.circuit === index)!.height ?? 0 : 0;
-  const water = host ? -deck-1.7 : -rise*1.32-(index === 1 ? 9 : 3.2);
+  const water = -rise*1.32-(index === 1 ? 9 : 3.2);
   const inside = (x: number, z: number) => {
     let odd = false;
     for (let i=0,j=coarse.length-1; i<coarse.length; j=i++) {
@@ -309,7 +305,6 @@ function landform(track: Circuit, host?: GameHost) {
   const wave = (x: number, z: number) => Math.sin(x*.021+1.3)*Math.cos(z*.027)+.5*Math.sin(x*.053+z*.041)+.25*Math.sin(z*.11-x*.07);
   const height = (x: number, z: number, near = nearest(x,z)) => {
     const { d, y, along } = near, verge = y-1.4;
-    if (host) return d < 24 ? mix(Math.min(verge,host.terrain(x+x0,z+z0)-deck-1.7),verge,smooth((24-d)/7)) : host.terrain(x+x0,z+z0)-deck-1.7;
     const hill = wave(x,z), away = smooth((d-19)/42);
     let h: number;
     if (inside(x,z)) h = verge+away*(index === 1 ? 7+hill*6 : index === 2 ? .6 : 1.4+hill*3.4);
@@ -319,7 +314,7 @@ function landform(track: Circuit, host?: GameHost) {
     // The bay runs under the bridge.
     return index ? h : mix(water-6,h,smooth((along-92)/30));
   };
-  return { water, height, nearest, x0, z0, deck };
+  return { water, height, nearest };
 }
 type Land = ReturnType<typeof landform>;
 
@@ -392,35 +387,18 @@ function fan() {
   return geometry(m.build());
 }
 
-function neighbourhood(track: Circuit, batch: Batch, host: GameHost, land: Land) {
-  const night = track.index === 2;
-  for (const [x,z,w,d,height,color] of host.skyline) {
-    const dx = x-land.x0, dz = z-land.z0;
-    if (Math.abs(dx)>545 || Math.abs(dz-112)>480 || land.nearest(dx,dz).d < 23+Math.max(w,d)*.6) continue;
-    const base = host.terrain(x,z)-land.deck;
-    batch.shape("box",night ? "#403d68" : color,[dx,base+height*.5-2,dz],[w,height+4,d]);
-    batch.shape("box",night ? "#9e72b6" : "#c2ccde",[dx,base+height,dz],[w+1,.86,d+1]);
-    batch.mark = 11;
-    batch.shape("box","#4d8096",[dx,base+height*.5,dz],[w+.2,height*.86,d*.86]);
-    batch.shape("box","#4d8096",[dx,base+height*.5,dz],[w*.86,height*.86,d+.2]);
-    batch.mark = 0;
-  }
-}
-
-function backdrop(track: Circuit, batch: Batch, land: Land, rand: () => number, host?: GameHost) {
+function backdrop(track: Circuit, batch: Batch, land: Land, rand: () => number) {
   const { index } = track, night = index === 2;
-  if (host) neighbourhood(track,batch,host,land);
   const palette = [["#3f7f5c","#4f8f6a","#6c9c86","#8aa9ad"],["#7a6a3a","#96683f","#8c6257","#9a8894"]][index] ?? [];
-  if (!host || index) for (let i=0; i<26; i++) {
-    const a = i*tau/26+rand()*.12, far = host ? 520 : 560+rand()*120;
+  for (let i=0; i<26; i++) {
+    const a = i*tau/26+rand()*.12, far = 560+rand()*120;
     const x = Math.cos(a)*far, z = 112+Math.sin(a)*far*.86;
-    if (host && !night && host.terrain(land.x0+x,land.z0+z)<20) continue;
     if (night) {
       for (let k=0; k<4; k++) tower(batch,x+(rand()-.5)*110,z+(rand()-.5)*110,land.water+2,30+rand()**2*120,true,rand);
       batch.shape("box","#2b3154",[x,land.water,z],[170,4,170],a);
     } else mountain(batch,x,z,land.water-4,(index ? 150 : 90)+rand()*(index ? 120 : 90),palette,index ? .56 : .82,rand);
   }
-  if (night && !host) {
+  if (night) {
     const spots: [number,number][] = [];
     for (let k=0; k<900 && spots.length<34; k++) {
       const x = -330+rand()*680, z = -120+rand()*480, { d } = land.nearest(x,z);
@@ -429,7 +407,7 @@ function backdrop(track: Circuit, batch: Batch, land: Land, rand: () => number, 
       tower(batch,x,z,land.height(x,z),13+rand()*(d>60 ? 62 : 30),true,rand);
     }
   }
-  if (!index && !host) for (const [x,z,s] of [[70,58,24],[-112,86,20],[128,96,22]]) {
+  if (!index) for (const [x,z,s] of [[70,58,24],[-112,86,20],[128,96,22]]) {
     // Harbour houses and a lighthouse give the infield somewhere to look.
     const y = land.height(x,z);
     if (land.nearest(x,z).d < 30) continue;
@@ -520,18 +498,19 @@ function forest(track: Circuit, land: Land, leaves: ShaderMaterial, shade: Shade
   return groups;
 }
 
-export function makeScenery(scene: Scene, track: Circuit, line: Race["line"], light: Light & Mirrored, plane: IUniform<number>, small: boolean, host?: GameHost) {
+export function makeScenery(scene: Scene, track: Circuit, line: Race["line"], light: Light & Mirrored, plane: IUniform<number>, small: boolean) {
   let seed = 131 + track.index;
   const rand = () => ((seed = seed * 16807 % 2147483647) / 2147483647);
-  const fine = !small, batch = new Batch(), land = landform(track,host), lamps: Point[] = [], seats: Seat[][] = [];
+  const fine = !small, batch = new Batch(), land = landform(track), lamps: Point[] = [], seats: Seat[][] = [];
   const paint = paintMaterial(light,{},fine), shade = castMaterial(light), textures: Texture[] = [];
   const reach = { value: small ? 260 : 430 };
-  const leaves = paintMaterial({ ...light, reach },{ SWAY: "1.", RAMP: "70." },fine), leafShade = castMaterial({ ...light, reach },{ SWAY: "1.", RAMP: "70." });
-  const cloth = paintMaterial({ ...light, reach: { value: small ? 110 : 190 } },{ SWAY: ".5", GRASS: 1, RAMP: "30." },fine);
+  const crown = { ...light, reach, leaf: { value: new Vector2(1,430) } }, crowd = { ...light, reach: { value: small ? 110 : 190 }, leaf: { value: new Vector2(.5,0) } };
+  const leaves = paintMaterial(crown,{ SWAY: 1, RAMP: "70." },fine), leafShade = castMaterial(crown,{ SWAY: 1, RAMP: "70." });
+  const cloth = paintMaterial(crowd,{ SWAY: 1, GRASS: 1, RAMP: "30." },fine);
   roadway(track,batch,line);
   stands(track,batch,seats,line,land);
   furniture(track,batch,lamps);
-  backdrop(track,batch,land,rand,host);
+  backdrop(track,batch,land,rand);
   if (!track.index) bridge(track,batch,land.water-7);
   const { plate, map } = gantry(track,batch,light,fine), signs = hoardings(track,light,fine);
   textures.push(map,signs.map);

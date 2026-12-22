@@ -1,8 +1,6 @@
-import {between,bubble,bubbleSize,fade,Filter,noise,TAU,type Rng} from "./dsp.ts";
-import {settle} from "./rain.ts";
+import {between,bubble,bubbleSize,fade,Filter,noise,settle,TAU,type Rng} from "./dsp.ts";
 
-// One small wave meeting the quay wall: it swells, slaps, breaks into
-// bubbles, then drains back through the stones.
+// One small wave: it swells, slaps, breaks into bubbles, then drains back.
 export function lap(r:Rng,rate:number){
   const seconds=between(r,2.1,2.9),n=Math.round(seconds*rate),out=new Float32Array(n);
   const hit=between(r,.24,.5),force=between(r,.55,1),air=noise(n,r);
@@ -33,7 +31,7 @@ export function lap(r:Rng,rate:number){
   }
   return [fade(out,rate,.02,.35)];
 }
-// The open harbour behind the near waves: many distant laps, none distinct.
+// The open sea behind the near waves: many distant laps, none distinct.
 export function wash(r:Rng,rate:number,seconds:number){
   const n=Math.round(seconds*rate),sides=[new Float32Array(n),new Float32Array(n)];
   const waves=Array.from({length:7},()=>({turns:2+Math.floor(r()*5),phase:r()*TAU,side:between(r,-1,1)}));
@@ -60,4 +58,30 @@ export function wash(r:Rng,rate:number,seconds:number){
   }
   for(const side of sides)settle(side,[new Filter("low",3300,.6,rate)]);
   return sides;
+}
+// Waves on open sand: each gathers, curls over, tears down the line and fizzes back through the grains.
+export function surf(r:Rng,rate:number,seconds:number,waves:number){
+  const n=Math.round(seconds*rate),gap=seconds/waves,sets=Array.from({length:waves},(_,i)=>({at:(i+between(r,-.14,.14))*gap,size:between(r,.6,1),run:between(r,.12,.42)*(r()<.5?-1:1),peel:between(r,.5,1.1)}));
+  return [0,1].map(ch=>{
+    const out=new Float32Array(n),air=noise(n,r),deep=new Filter("low",165,.7,rate),lift=new Filter("high",42,.6,rate),body=new Filter("band",520,.42,rate),curl=new Filter("band",1350,.5,rate),top=new Filter("high",2700,.6,rate),soft=new Filter("low",7600,.6,rate);
+    const now=[.1,.1,.05,.03],goal=[...now],flick=noise(4096,r);
+    for(let i=-9000;i<n;i++){
+      const at=(i+n)%n,x=air[at];
+      if((i+9000)%64===0){
+        const t=at/rate;goal[0]=.16;goal[1]=.13;goal[2]=.05;goal[3]=.028;
+        for(const w of sets){
+          let u=t-w.at-(ch?w.run:0);u-=Math.round(u/seconds)*seconds;
+          if(u<-2.6||u>6.4)continue;
+          // Seconds before the break, the tear itself, and the long drain.
+          const gather=u<0?Math.exp(-((u/1.15)**2)):Math.exp(-u/.9),tear=u<0?0:Math.min(1,u/.11)*Math.exp(-((Math.max(0,u-w.peel*.5)/w.peel)**1.3)),drain=u<.3?0:Math.min(1,(u-.3)/.7)*Math.exp(-(u-.3)/1.75);
+          goal[0]+=w.size*(gather*.95+tear*.5);goal[1]+=w.size*(gather*.32+tear*1.15+drain*.12);goal[2]+=w.size*(tear*1.1+drain*.3);goal[3]+=w.size*(tear*.5+drain*.44);
+        }
+      }
+      for(let k=0;k<4;k++)now[k]+=(goal[k]-now[k])*.004;
+      const fizz=.55+.9*Math.abs(flick[at&4095])**2;
+      const y=soft.run(lift.run(deep.run(x))*now[0]*.95+body.run(x)*now[1]*.62+curl.run(x)*now[2]*.5+top.run(x)*now[3]*.26*fizz);
+      if(i>=0)out[i]=y*.62;
+    }
+    return out;
+  });
 }

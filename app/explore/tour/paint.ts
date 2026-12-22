@@ -2,7 +2,7 @@ import { clamp, type Box, type Play } from "./play";
 
 export type Brush = CanvasRenderingContext2D;
 export type Ink = string | CanvasGradient;
-export type View = { w:number; h:number; pixel:number; small:boolean; reduced:boolean;layers?:number };
+export type View = { w:number; h:number; pixel:number; small:boolean; reduced:boolean };
 export type Scene = {
   draw: (c:Brush, state:Play)=>void;
   // Object bounds double as camera destinations and input targets.

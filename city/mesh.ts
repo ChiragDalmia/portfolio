@@ -23,13 +23,11 @@ export class Mesh {
   scale:number;
   constructor(origin:Point={x:0,z:0},scale=100){this.origin=origin;this.scale=scale}
   face(points:XYZ[],color:Paint,light=1,glow=0) {
-    const i=this.positions.length/3;
-    const [r,g,b]=shade(color,light);
-    for(const [x,y,z] of points){
-      this.positions.push((x-this.origin.x)*this.scale,y*this.scale,(z-this.origin.z)*this.scale);
-      this.colors.push(r,g,b,glow);
+    const {positions,colors,indices,origin,scale}=this,i=positions.length/3,c=shade(color,light);
+    for(let n=0;n<points.length;n++){
+      const p=points[n];positions.push((p[0]-origin.x)*scale,p[1]*scale,(p[2]-origin.z)*scale);colors.push(c[0],c[1],c[2],glow);
+      if(n>1)indices.push(i,i+n-1,i+n);
     }
-    for(let n=1;n<points.length-1;n++)this.indices.push(i,i+n,i+n+1);
   }
   // A shop window. Its colour bytes carry position and width in metres, and
   // the shader builds the room behind the glass.
@@ -85,10 +83,9 @@ export class Mesh {
   build():Geometry {
     const vertices=this.positions.length/3,indices=this.indices.length;
     if(vertices>=65536)throw new Error("16-bit geometry overflow ("+vertices+" vertices)");
-    if(this.positions.some(n=>!Number.isFinite(n)||Math.abs(n)>32767))throw new Error("Geometry outside the coordinate bounds.");
     const geometry=new ArrayBuffer(vertices*10+indices*2);
     const pos=new Int16Array(geometry,0,vertices*3);
-    for(let i=0;i<pos.length;i++)pos[i]=Math.round(this.positions[i]);
+    for(let i=0;i<pos.length;i++){const n=this.positions[i];if(!(Math.abs(n)<=32767))throw new Error("Geometry outside the coordinate bounds.");pos[i]=Math.round(n)}
     new Uint8Array(geometry,vertices*6,vertices*4).set(this.colors);
     new Uint16Array(geometry,vertices*10).set(this.indices);
     return {vertices,indices,geometry};

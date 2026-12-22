@@ -1,5 +1,4 @@
 import { InstancedMesh, Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type BufferGeometry, type Material } from "three";
-import type { GameHost } from "../host";
 import { Cinema, emulated, look as picture } from "../cinema";
 import { Particles } from "../particles";
 import { LAMPS, Shadows, daylight, lightRig } from "../_city/daylight";
@@ -23,17 +22,17 @@ const moods = [
 const confetti = ["#ffd042","#ef4a3c","#29ded0","#fff4dd","#ae8cff"];
 const leaves = ["#e64a2c","#ff922c","#ffbc33"];
 
-export function createView(canvas: HTMLCanvasElement, track: Circuit, solo: boolean, line: Race["line"],host?:GameHost,ghost?:number[]) {
+export function createView(canvas: HTMLCanvasElement, track: Circuit, solo: boolean, line: Race["line"], ghost?:number[]) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
   if (!gl) return null;
-  const renderer = host?.borrow()??new WebGLRenderer({ canvas, context: gl, alpha: false });
-  const small = host?.small ?? matchMedia("(pointer:coarse)").matches, fine = !small;
+  const renderer = new WebGLRenderer({ canvas, context: gl, alpha: false });
+  const small = matchMedia("(pointer:coarse)").matches, fine = !small;
   const mood = moods[track.index], wet = track.index === 2;
   const scene = new Scene();
   const camera = new PerspectiveCamera(61,1,.25,1500);
   const light = { ...lightRig(), ...mirrorRig() }, plane = { value: 0 };
-  const sky = heavens(light,fine,true), u = sky.uniforms;
-  const day = daylight(light,mood.hour,{ cover: mood.cover, fog: 0, rain: 0, snow: 0 });
+  const sky = heavens(light,fine), u = sky.uniforms;
+  const day = daylight(light,mood.hour,{ cover: mood.cover });
   u.trueSun.value.copy(day.real);
   u.cover.value = mood.cover;
   u.night.value = day.nightly;
@@ -43,11 +42,11 @@ export function createView(canvas: HTMLCanvasElement, track: Circuit, solo: bool
   scene.add(sky.dome,sky.water);
   const cinema = new Cinema(renderer,small,light), shadows = new Shadows(renderer,light,small), mirror = new Mirror(light);
   light.direct.value = cinema.capable ? 0 : 1;
-  const scenery = makeScenery(scene,track,line,light,plane,small,host);
+  const scenery = makeScenery(scene,track,line,light,plane,small);
   sky.water.position.y = scenery.water;
   const particles = new Particles(scene,light,small ? 200 : 420);
 
-  const power = { value: 4 }, coat = { ...light, gloss: { value: .95 }, flash: { value: new Vector3() } };
+  const power = { value: 4 }, coat = { ...light, gloss: { value: .95 } };
   const paint = paintMaterial(coat,{ RIG: 1 },fine), glow = glowMaterial(light,power), shade = castMaterial(light);
   const spirit = ghost?.length ? makeCar("#8bf2ff",ghostMaterial(light),glow) : undefined;
   if (spirit) {
@@ -58,7 +57,7 @@ export function createView(canvas: HTMLCanvasElement, track: Circuit, solo: bool
   const casters = cars.map(({ body, wheels }) => [body,...wheels]);
   for (const car of cars) scene.add(car.group);
 
-  let width = 0, height = 0, level = host?.quality.level ?? (emulated(gl) ? 5 : 0);
+  let width = 0, height = 0, level = emulated(gl) ? 5 : 0;
   function resize() {
     width = canvas.clientWidth || 1;
     height = canvas.clientHeight || 1;
@@ -251,9 +250,7 @@ export function createView(canvas: HTMLCanvasElement, track: Circuit, solo: bool
       cinema.dispose();
       shadows.dispose();
       mirror.dispose();
-      if(!host)renderer.dispose();
-      else renderer.renderLists.dispose();
+      renderer.dispose();
     },
   };
 }
-export type View = NonNullable<ReturnType<typeof createView>>;
