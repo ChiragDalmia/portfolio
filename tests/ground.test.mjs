@@ -92,3 +92,18 @@ test("nobody can walk under a deck or a ramp and stay there",()=>{
   assert.ok(done.size>400,"only "+done.size+" starts");
   assert.equal(bad.length,0,bad.length+" of "+done.size*8+"\n"+bad.slice(0,40).join("\n"));
 });
+test("every road can be driven flat out in either lane without a surprise wall",()=>{
+  const bad=new Set();
+  for(const t of made.tracks)if(!["runway","spiral","pier"].includes(t.way.id))for(const model of ["comet","moto"])for(const dir of [1,-1])for(const lane of [.25,.4]){
+    const at=s=>{const q=along(t,Math.max(0,Math.min(t.length,s))),k=dir*lane*t.way.width;return {x:q.x-Math.cos(q.yaw)*k,z:q.z+Math.sin(q.yaw)*k,y:q.y,yaw:q.yaw+(dir<0?Math.PI:0)}},turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
+    let s=dir>0?12:t.length-12;const a=at(s),b=body(model,a.x,world.floor(a.x,a.z,a.y+1),a.z,a.yaw);
+    for(let i=0;i<60*70;i++){
+      let best=Infinity,step=0;for(let k=-3;k<=6;k++){const q=at(s+dir*k*1.5),d=Math.hypot(q.x-b.x,q.z-b.z);if(d<best){best=d;step=k}}
+      s+=dir*step*1.5;if(dir>0?s>t.length-14:s<14)break;
+      const v=Math.hypot(b.vx,b.vz),aim=at(s+dir*(8+v*.45)),bend=Math.abs(turn(at(s+dir*(14+v*1.1)).yaw-b.yaw)),cap=bend>.9?13:bend>.5?22:bend>.25?34:60;
+      ride(b,world,{go:v<cap?1:-1,steer:Math.max(-1,Math.min(1,turn(Math.atan2(aim.x-b.x,aim.z-b.z)-b.yaw)*3)),boost:false,hop:false},dt);
+      if(b.crash>.05||b.rescued||best>t.way.width){bad.add(`${t.way.id} ${model} at ${b.x.toFixed()},${b.z.toFixed()}`);break}
+    }
+  }
+  assert.equal(bad.size,0,[...bad].join("\n"));
+});

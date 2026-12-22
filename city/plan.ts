@@ -131,13 +131,13 @@ export function plan(works:Work[]=[]):Plan{
   spot("yacht",yacht.x,yacht.z-25,0,.7);spot("deck",yacht.x,yacht.z-12,0,2.7);spot("safe",yacht.x,yacht.z+17,0,5.8);
   // The drawbridge stands open. Take it fast.
   const rise=9.4,gap=[236,262];
-  block("ramp",59,-30,17,62,Math.PI/2,-9,(street+5.4)/2+.02,4.2);
+  block("ramp",65,-30,17,50,Math.PI/2,-9,(street+5.4)/2+.02,4.2);
   block("ramp",150,-30,17,120,Math.PI/2,3.4,(5.4+rise)/2,rise-5.4).hang=1.2;block("ramp",(210+gap[0])/2,-30,17,gap[0]-210,Math.PI/2,rise-1.2,rise+2.2,4.4).hang=1.2;
   block("ramp",(gap[1]+288)/2,-30,17,288-gap[1],-Math.PI/2,rise-1.2,rise+2.2,4.4).hang=1.2;
   block("ramp",329,-30,17,82,-Math.PI/2,-6,(rise+3.2)/2,rise-3.2);
   for(const s of [-1,1]){
     block("rail",150,-30+s*8.3,.4,120,Math.PI/2,4,(5.4+rise)/2+.9,rise-5.4);block("rail",329,-30+s*8.3,.4,82,-Math.PI/2,0,(rise+3.2)/2+.9,rise-3.2);
-    block("rail",59,-30+s*8.3,.4,60,Math.PI/2,-6,(street+5.4)/2+.9,4.2);
+    block("rail",67,-30+s*8.3,.4,46,Math.PI/2,-6,street+4.068,3.864);
   }
   ramps.push({x:223,z:-30,yaw:Math.PI/2,y:rise},{x:275,z:-30,yaw:-Math.PI/2,y:rise});spot("bridge",40,-30,Math.PI/2);
   // Marina quays and jetties.
@@ -180,7 +180,7 @@ export function plan(works:Work[]=[]):Plan{
     if(hi-lo>.8)return;
     const turned=Math.abs(Math.sin(yaw))>.5,fw=turned?d:w,fd=turned?w:d,f=(k:number)=>offset({x,z},yaw,0,fd/2+k);
     if(style==="deco"){
-      const name=hotels[buildings.length%hotels.length],tall=13+Math.floor(rng()*4)*3.4,b=raise("deco",x,z,fw,fd,tall,yaw,pick(deco),name),neon=pick(["#ff5fa8","#4fe3ff","#ffd34a","#9dff8a"]),q=f(.95);
+      const name=hotels[buildings.length%hotels.length],tall=13+Math.floor(rng()*4)*3.4,b=raise("deco",x,z,fw,fd,tall,yaw,pick(deco),name),neon=pick(["#ff5fa8","#4fe3ff","#ffd34a","#ff9a5c"]),q=f(1.1);
       sign(name.toUpperCase(),q.x,b.base+5.6,q.z,yaw,1.55,neon,2.4);glows.push({...f(5),y:3,color:neon,r:13});
     }else if(style==="shop"){
       const name=shops[buildings.length%shops.length],b=raise("shop",x,z,fw,fd,7.4+Math.floor(rng()*4)*3.3,yaw,pick(stucco),name),q=f(.78);
