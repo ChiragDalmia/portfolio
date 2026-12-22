@@ -8,10 +8,10 @@ import {Store} from "../app/explore/_city/store.ts";
 
 const disk=new Map();
 Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v),removeItem:k=>disk.delete(k)}});
-Object.defineProperty(globalThis,"sessionStorage",{configurable:true,value:{getItem:()=>null,setItem(){}}});
+const page=globalThis.document={hidden:false};
 const open=new Set();
 class Tab extends Store {constructor(){super();open.add(this)}}
-beforeEach(()=>{globalThis.indexedDB=new IDBFactory();disk.clear()});
+beforeEach(()=>{globalThis.indexedDB=new IDBFactory();disk.clear();page.hidden=false});
 afterEach(async()=>{for(const s of open)await s.close();open.clear()});
 
 // Saves exactly as the first city wrote them.
@@ -76,21 +76,24 @@ test("an old city is copied aside before the first new save replaces it",async()
   globalThis.indexedDB=new IDBFactory();await seed(third());disk.set("port510:sound","0");
   const quiet=new Tab();assert.equal((await quiet.open()).settings.sound,0);await quiet.close();
 });
-test("a second tab plays without saving until the first one leaves",async()=>{
-  const a=new Tab(),b=new Tab(),c=new Tab();
-  await a.open();await a.save({...fresh(),cash:1});
-  assert.equal((await b.open()).cash,1);assert.equal(b.state,"locked");
-  await b.save({...fresh(),cash:500});assert.equal(b.state,"locked");assert.equal((await row(a.db,"current")).data.cash,1);
-  await a.close();await b.save({...fresh(),cash:2});assert.equal(b.state,"saved");
-  await c.open();await b.save({...fresh(),cash:3});await b.close();
-  await c.save({...fresh(),cash:900});assert.equal(c.state,"conflict");assert.equal((await row(c.db,"current")).data.cash,3);await c.close();
+test("the newest tab saves, and an older one never writes over it",async()=>{
+  const a=new Tab(),b=new Tab(),held=async()=>(await row(b.db,"current")).data.cash;
+  await a.open();await a.save({...fresh(),cash:1});assert.equal((await b.open()).cash,1);assert.deepEqual([b.state,b.stuck],["saved",false]);
+  await b.save({...fresh(),cash:500});await a.save({...fresh(),cash:7},true);assert.deepEqual([a.state,a.stuck,await held()],["away",true,500]);
+  await a.save({...fresh(),cash:8},true);await a.close();assert.equal(disk.has("port510:late"),false);
+  await b.save({...fresh(),cash:501});assert.deepEqual([b.state,await held()],["saved",501]);assert.ok((await row(b.db,"lease")).until>Date.now());
 });
-test("a lease that ran out can be taken, and its old owner stops saving",async()=>{
-  const a=new Tab(),b=new Tab();await a.open();await a.save({...fresh(),cash:1});
-  await row(a.db,"lease",{tab:a.tab,until:Date.now()-1});
-  await b.open();assert.equal(b.state,"saved");await a.renew();assert.equal(a.state,"conflict");
-  await a.save({...fresh(),cash:7});await b.save({...fresh(),cash:2});assert.equal((await row(b.db,"current")).data.cash,2);
-  await a.close();assert.ok(await row(b.db,"lease"));await b.close();
+test("coming back to an older tab loads the newer game, or plays on if there is none",async()=>{
+  const a=new Tab(),b=new Tab();await a.open();await a.save({...fresh(),cash:1});assert.equal(await a.back(),false);
+  await b.open();assert.equal(await a.back(),false);assert.equal(a.state,"saved");await a.save({...fresh(),cash:2});assert.equal((await row(a.db,"current")).data.cash,2);
+  assert.equal(await b.back(),true);const again=new Tab();assert.equal((await again.open()).cash,2);await again.save({...fresh(),cash:3});await again.close();
+  assert.equal(await a.back(),true);await a.save({...fresh(),cash:9},true);const c=new Tab();assert.equal((await c.open()).cash,3);
+});
+test("a tab opened in the background waits until it is looked at",async()=>{
+  const a=new Tab(),b=new Tab(),c=new Tab();await a.open();await a.save({...fresh(),cash:1});
+  page.hidden=true;assert.equal((await b.open()).cash,1);await c.open();assert.equal(b.state,"away");assert.equal(await b.back(),false);
+  page.hidden=false;await a.save({...fresh(),cash:2});assert.equal(a.state,"saved");assert.equal(await b.back(),true);
+  c.version=a.version;assert.equal(await c.back(),false);await c.save({...fresh(),cash:4});assert.deepEqual([c.state,(await row(c.db,"current")).data.cash],["saved",4]);
 });
 test("a newer save is left alone and a broken one is kept",async()=>{
   const later={version:5,cash:1};await seed(later);
@@ -102,21 +105,20 @@ test("a newer save is left alone and a broken one is kept",async()=>{
 });
 test("without storage the visit still works",async()=>{
   for(const broken of [undefined,{open(){throw new Error("private")}},{open(){const r={};queueMicrotask(()=>r.onerror());return r}}]){
-    globalThis.indexedDB=broken;const s=new Tab(),seen=[];s.change=v=>seen.push(v);
-    assert.equal(await s.open(),undefined);await s.save(fresh(),true);assert.equal(s.state,"visit");assert.deepEqual(seen,[]);await s.close();
+    globalThis.indexedDB=broken;const s=new Tab();
+    assert.equal(await s.open(),undefined);await s.save(fresh(),true);assert.deepEqual([s.state,s.stuck,await s.back()],["visit",true,false]);await s.close();
   }
 });
-test("leaving early never holds the lease",async()=>{
+test("leaving early never holds up the next visit",async()=>{
   const a=new Tab(),opening=a.open();await a.close();assert.equal(await opening,undefined);
   const b=new Tab();await b.open();assert.equal(b.state,"saved");await b.save({...fresh(),cash:4});const saving=b.save({...fresh(),cash:5},true);await b.close();await saving;
   const c=new Tab();assert.equal((await c.open()).cash,5);assert.equal(c.state,"saved");await c.close();
 });
 test("a page that closes mid save hands its last moments to the next visit",async()=>{
-  const cut=s=>{s.write=()=>new Promise(()=>{});s.close=async()=>{};s.db.close();clearInterval(s.timer)};
-  const a=new Tab();await a.open();await a.save({...fresh(),cash:1});assert.equal(disk.has("port510:late"),false);
-  const tab=a.tab;cut(a);void a.save({...fresh(),cash:2},true);
-  const b=new Tab();b.tab=tab;assert.equal((await b.open()).cash,2);assert.equal(b.state,"saved");
-  await b.save({...fresh(),cash:3});assert.equal(disk.has("port510:late"),false);assert.equal((await row(b.db,"current")).data.cash,3);
-  disk.set("port510:late",JSON.stringify({version:0,data:{...fresh(),cash:9}}));await b.close();
+  const cut=s=>{s.write=()=>new Promise(()=>{});s.close=async()=>{};s.db.close()},older=new Tab(),a=new Tab();
+  await older.open();await a.open();await a.save({...fresh(),cash:1});assert.equal(disk.has("port510:late"),false);
+  cut(a);void a.save({...fresh(),cash:2},true);const left=disk.get("port510:late");assert.equal(await older.back(),true);
+  const b=new Tab();assert.equal((await b.open()).cash,2);assert.deepEqual([b.state,disk.has("port510:late"),(await row(b.db,"current")).data.cash],["saved",false,2]);
+  await b.save({...fresh(),cash:3});await b.close();disk.set("port510:late",left);
   const c=new Tab();assert.equal((await c.open()).cash,3);await c.close();
 });
