@@ -1,6 +1,7 @@
 import { along,easternmost,nearestAlong,north,shore,southern,west,type Track } from "./land.ts";
 import { tempers,type Mood } from "./cast.ts";
 import { Crowd } from "./crowd.ts";
+import { Flow } from "./flow.ts";
 import { props,paints,type Plan,type Prop } from "./plan.ts";
 import { bank,body,bounce,ride,shove,specs,speed,wedged,type Body,type Drive } from "./ride.ts";
 import { angle,clamp,random,wrap,type Point } from "./spatial.ts";
@@ -9,9 +10,9 @@ import { surface,World } from "./world.ts";
 
 export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;view:number};
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
-export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk";x:number;y:number;z:number;force:number;what?:string};
+export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk";x:number;y:number;z:number;force:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower";
-export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number};
+export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number};
 export type Vehicle=Body&{id:string;color:string;driver:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;goal?:Point&{v?:number};way?:Point[];price:number;fuse:number;daze:number;harm:number;keep:boolean;honk:number;door:number};
 export type Loose=Prop&{vx:number;vy:number;vz:number;spin:number;tilt:number;gone:number;at:Prop};
 export type Drop=Point&{y:number;vx:number;vy:number;vz:number;value:number;spin:number;born:number;until:number};
@@ -22,7 +23,7 @@ const loot:Partial<Record<Prop["kind"],number>>={meter:20,box:15,stall:40,crate:
 const heft=(p:Prop)=>p.kind==="ball"?.2:props[p.kind][2];
 export const walk=5.4,run=11;
 export class Game {
-  plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;
+  plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
   cash=0;parcels=new Set<number>();linger=0;target="";cool="";offer="";lead?:Point;view=0;pace=0;
   traffic:number;grid=new Map<number,Prop[]>();last?:{x:number;y:number;z:number};buffered=0;coyote=0;leapt=false;keen=0;acted=false;held=false;steer=0;jam=0;jx=0;jz=0;
@@ -33,17 +34,18 @@ export class Game {
     for(const p of plan.props){const k=this.key(p.x,p.z),l=this.grid.get(k);if(l)l.push(p);else this.grid.set(k,[p])}
     plan.people.forEach((p,i)=>this.actors.push(this.person("p"+i,p.name,p.kind,p.x,p.z,p.yaw,p.walk,p.y)));
     plan.parked.forEach((p,i)=>{const c=this.car(p.id??"v"+i,p.model,p.x,p.z,p.yaw,p.color,p.y);c.price=p.price??0;c.keep=!!p.id});
-    this.traffic=small?14:22;
+    this.traffic=small?18:32;
     const roads=plan.tracks.filter(t=>t.way.traffic);
     for(let i=0;i<this.traffic;i++){
-      const t=roads[i%roads.length],c=this.car("t"+i,["hatch","sedan","taxi","coupe","pickup","wagon","van","convertible","bus","moto"][i%10],0,0,0,paints[i%paints.length]);
+      const t=roads[i%roads.length],c=this.car("t"+i,["hatch","sedan","taxi","coupe","pickup","wagon","van","convertible","bus","moto","buggy","cart","pickup","buggy"][i%14],0,0,0,paints[i%paints.length]);
       c.driver="npc";this.place(c,t,this.rng()*t.length,i%2?1:-1);
     }
+    this.flow=new Flow(this,small);
   }
   key(x:number,z:number){return (Math.floor(x/12)+512)*2048+Math.floor(z/12)+512}
   person(id:string,name:string,kind:string,x:number,z:number,yaw=0,walk=0,y?:number):Actor{
     const floor=y??this.world.floor(x,z,this.world.land(x,z)+.4),t=tempers[kind];
-    return {id,name,kind,x,z,y:floor,vx:0,vy:0,vz:0,yaw,home:{x,z},walk,state:"stroll",until:0,say:"",said:-9,hush:0,hp:2,cash:t?.cash??0,swing:0,wait:0,sore:0,spin:0,pace:t?.pace??2,roll:this.rng(),fixed:false,floor:y};
+    return {id,name,kind,x,z,y:floor,vx:0,vy:0,vz:0,yaw,home:{x,z},walk,state:"stroll",until:0,say:"",said:-9,hush:0,hp:2,cash:t?.cash??0,swing:0,wait:0,sore:0,spin:0,pace:t?.pace??2,roll:this.rng(),fixed:false,floor:y,axis:walk===10?yaw:undefined};
   }
   car(id:string,model:string,x:number,z:number,yaw:number,color:string,y?:number):Vehicle{
     const at=y??(specs[model].kind==="boat"||shore(x,z)<-4?0:this.world.floor(x,z,this.world.land(x,z)+.8)),b=body(model,x,at,z,yaw);
@@ -53,7 +55,7 @@ export class Game {
   actor(id:string){return this.actors.find(a=>a.id===id)}
   vehicle(id:string){return this.cars.find(c=>c.id===id)}
   get riding(){return this.hero.ride?this.vehicle(this.hero.ride):undefined}
-  emit(kind:Event["kind"],p:{x:number;y:number;z:number},force=1,what?:string){if(this.events.length<96)this.events.push({kind,x:p.x,y:p.y,z:p.z,force,what})}
+  emit(kind:Event["kind"],p:{x:number;y:number;z:number},force=1,what?:string,who?:string){if(this.events.length<96)this.events.push({kind,x:p.x,y:p.y,z:p.z,force,what,who})}
   speak(a:Actor,text:string,seconds=2.1){this.crowd.speak(a,text,seconds)}
   react(a:Actor,mood:Mood){this.crowd.react(a,mood)}
   fell(a:Actor,seconds:number){this.crowd.fell(a,seconds)}
@@ -71,7 +73,7 @@ export class Game {
     this.buffered=jump?.14:Math.max(0,this.buffered-dt);this.keen=press?.16:Math.max(0,this.keen-dt);
     const h=this.hero;h.swing=Math.max(0,h.swing-dt);h.stun=Math.max(0,h.stun-dt);h.safe=Math.max(0,h.safe-dt);
     if(h.state==="ride")this.drive(dt,input,press);else this.foot(dt,input);
-    this.crowd.step(dt);this.motor(dt);this.clash();this.fly(dt);this.collect();
+    this.flow.step();this.crowd.step(dt);this.motor(dt);this.clash();this.fly(dt);this.collect();
   }
   // On foot, in the water, tumbling or under a parachute.
   foot(dt:number,input:Command){
@@ -309,15 +311,19 @@ export class Game {
         const t=c.track,n=nearestAlong(t,c);c.s=n.s;
         const v=speed(c),ahead=c.s+c.dir*(7+v*.55),lane=t.way.width/(t.way.marks===4?8:4)*(t.way.marks===4?(c.id.length%2?1:3):1);
         if(ahead<3||ahead>t.length-3){this.turn(c);continue}
-        const p=along(t,ahead),yaw=p.yaw+(c.dir<0?Math.PI:0);aim={x:p.x-Math.cos(yaw)*lane,z:p.z+Math.sin(yaw)*lane};want=t.way.id==="strip"||t.way.id==="loop"?18:12;
+        const p=along(t,ahead),yaw=p.yaw+(c.dir<0?Math.PI:0);aim={x:p.x-Math.cos(yaw)*lane,z:p.z+Math.sin(yaw)*lane};want=t.way.id==="strip"||t.way.id==="loop"?15:t.way.kind==="track"?8:11;
       }else continue;
       const v=speed(c),fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);
       if(!c.goal){
         // Keep a gap to whatever is in front, and lean on the horn.
         const block=(x:number,z:number,r:number)=>{const dx=x-c.x,dz=z-c.z,f=dx*fx+dz*fz,l=Math.abs(dx*fz-dz*fx);if(f>0&&f<5+v*1.1&&l<r)want=Math.min(want,Math.max(0,(f-5.5)*1.1))};
         const full=want;for(const o of this.cars)if(o!==c&&Math.abs(o.x-c.x)<26&&Math.abs(o.z-c.z)<26)block(o.x,o.z,1.9);
-        if(h.state!=="ride")block(h.x,h.z,1.5);
-        if(want<1&&full>1){c.honk+=dt;if(c.honk>1.6&&d<40){c.honk=-4;this.emit("honk",c,1,c.model);const a=this.actors.find(p=>p.state==="stroll"&&!p.fixed&&Math.hypot(p.x-c.x,p.z-c.z)<9);if(a)this.crowd.react(a,"honk",false)}if(c.honk>1.8&&d>90)this.respawn(c)}else c.honk=Math.max(0,c.honk-dt);
+        // People in the road get a wide berth, and a full stop only from up close.
+        let side=0;const mind=(x:number,z:number)=>{const dx=x-c.x,dz=z-c.z,f=dx*fx+dz*fz,l=dx*fz-dz*fx;if(f<0||f>8+v*1.2||Math.abs(l)>2.3)return;want=Math.min(want,f<5&&Math.abs(l)<1.6?0:Math.max(4.5,f*.7));if(!side)side=l>0?-1:1};
+        if(h.state!=="ride"&&Math.abs(h.y-c.y)<1.6)mind(h.x,h.z);
+        if(d<75)for(const a of this.flow.folk)if(a.state!=="down"&&Math.abs(a.y-c.y)<1.5&&Math.abs(a.x-c.x)<26&&Math.abs(a.z-c.z)<26)mind(a.x,a.z);
+        if(side)aim={x:aim.x+fz*side*3.4,z:aim.z-fx*side*3.4};
+        if(want<1&&full>1){c.honk+=dt;if(c.honk>1.6&&d<40){c.honk=-4;this.emit("honk",c,1,c.model);const a=this.actors.find(p=>p.state==="stroll"&&!p.fixed&&Math.hypot(p.x-c.x,p.z-c.z)<9);if(a)this.crowd.react(a,"honk",false)}if(c.honk>1.8&&d>90&&this.flow.hidden(c.x,c.z,150))this.respawn(c)}else c.honk=Math.max(0,c.honk-dt);
       }
       else if(v>5)for(const o of this.cars){
         // Anyone in a hurry goes round whatever is in the way.
@@ -340,7 +346,7 @@ export class Game {
     const roads=this.plan.tracks.filter(t=>t.way.traffic),h=this.hero;
     for(let k=0;k<6;k++){
       const t=roads[Math.floor(this.rng()*roads.length)],s=20+this.rng()*(t.length-40),p=along(t,s),d=Math.hypot(p.x-h.x,p.z-h.z);
-      if(d>95&&d<210&&!this.cars.some(o=>o!==c&&Math.hypot(o.x-p.x,o.z-p.z)<14)){this.place(c,t,s,this.rng()<.5?1:-1);c.color=paints[Math.floor(this.rng()*paints.length)];return}
+      if(d>95&&d<230&&this.flow.unseen(p.x,p.z,p.yaw)&&!this.cars.some(o=>o!==c&&Math.hypot(o.x-p.x,o.z-p.z)<14)){this.place(c,t,s,this.rng()<.5?1:-1);c.color=paints[Math.floor(this.rng()*paints.length)];return}
     }
   }
   turn(c:Vehicle){
@@ -365,6 +371,9 @@ export class Game {
         const into=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz,ma=sa.mass*(a.id===h.ride?1.7:1),mb=sb.mass*(b.id===h.ride?1.7:1),all=ma+mb;
         // Whoever has room gives way. A wall behind you means the other one moves.
         deep=Math.min(deep,.5);const free=shove(a,this.world,nx*deep*mb/all,nz*deep*mb/all),k=free?ma/all:1;if(!shove(b,this.world,-nx*deep*k,-nz*deep*k)&&free)shove(a,this.world,nx*deep*ma/all,nz*deep*ma/all);
+        // Lean on something and it slides out of your way.
+        const own=a.id===h.ride?a:b.id===h.ride?b:undefined;
+        if(own&&speed(own)<16&&!own.wet){const o=own===a?b:a,px=Math.cos(own.yaw),pz=-Math.sin(own.yaw),s=(o.x-own.x)*px+(o.z-own.z)*pz<0?-1:1;if((o.vx*px+o.vz*pz)*s<8){const k=.9/Math.max(1,specs[o.model].mass*.5);o.vx+=px*s*k;o.vz+=pz*s*k;if(o.driver==="npc")o.daze=Math.max(o.daze,.3)}}
         if(into<0){
           const p=-into*1.35/all,hard=clamp((-into-3)/38);
           a.vx+=nx*p*mb;a.vz+=nz*p*mb;b.vx-=nx*p*ma;b.vz-=nz*p*ma;

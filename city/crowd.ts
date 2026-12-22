@@ -11,7 +11,7 @@ export class Crowd {
   constructor(game:Game){this.game=game}
   speak(a:Actor,text:string,seconds=2.1){
     const g=this.game;if(!text)return;a.say=text;a.said=g.time+seconds;a.hush=g.time+seconds+2.5+g.rng()*4;this.talking++;
-    this.said.push(text);if(this.said.length>24)this.said.shift();g.emit("say",a,1,a.name+": "+text);
+    this.said.push(text);if(this.said.length>24)this.said.shift();g.emit("say",a,1,a.name+": "+text,a.id);
   }
   // Small talk waits its turn. A yelp never does.
   react(a:Actor,mood:Mood,yelp=true){const g=this.game;if(!yelp&&(this.talking>2||g.time<a.hush))return;this.speak(a,lineOf(a.kind,mood,g.rng(),this.said))}
@@ -83,7 +83,7 @@ export class Crowd {
       else if(a.state==="follow"&&a.goal){tx=a.goal.x-a.x;tz=a.goal.z-a.z;pace=Math.hypot(tx,tz)>1.2?a.pace:0;face=!pace}
       else if(a.state==="stroll"&&!a.fixed){
         if(a.walk){
-          if(!a.goal||Math.hypot(a.goal.x-a.x,a.goal.z-a.z)<.8||g.time>a.until){a.goal={x:a.home.x+(g.rng()-.5)*a.walk*2,z:a.home.z+(g.rng()-.5)*a.walk*2};a.until=g.time+4+g.rng()*7}
+          if(!a.goal||Math.hypot(a.goal.x-a.x,a.goal.z-a.z)<.8||g.time>a.until){const s=(g.rng()-.5)*a.walk*2,q=a.axis===undefined?undefined:(g.rng()-.5)*1.4;a.goal=q===undefined?{x:a.home.x+s,z:a.home.z+(g.rng()-.5)*a.walk*2}:{x:a.home.x+Math.sin(a.axis!)*s+Math.cos(a.axis!)*q,z:a.home.z+Math.cos(a.axis!)*s-Math.sin(a.axis!)*q};a.until=g.time+4+g.rng()*7}
           tx=a.goal.x-a.x;tz=a.goal.z-a.z;pace=d<3&&foot?0:a.pace;
         }else if(Math.hypot(a.home.x-a.x,a.home.z-a.z)>1.5){tx=a.home.x-a.x;tz=a.home.z-a.z;pace=Math.max(1.6,a.pace)}
         if(foot&&level&&d<6&&a.sore>g.time&&g.time>a.hush){this.react(a,"again");this.temper(a)}

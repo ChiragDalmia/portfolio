@@ -46,17 +46,17 @@ test("Skeet and the race never run through a wall or into the sea",()=>{
 });
 // Eight different days in the city: a careful driver and a bold one both win, and Duke is never far off.
 function race(seed,style,limit=260){
-  const g=new Game(city);for(let i=0;i<seed*7;i++)g.rng();const s=new Story(g,5),memo={},line=lap(city);s.resume();let t=0,fails=0,swaps=0,was=0,lead=0,go=0;
+  const g=new Game(city);for(let i=0;i<seed*7;i++)g.rng();const s=new Story(g,5),memo={},line=lap(city);s.resume();let t=0,fails=0,swaps=0,was=0,lead=0,go=0,n=0,seen=0;
   while(s.index===5&&s.step<2&&t<limit){
     const cmd=pilot(g,s,memo),v=Math.hypot(g.hero.vx,g.hero.vz);if(style==="bold"&&g.riding&&Math.abs(cmd.x)<.4){cmd.sprint=v<60;cmd.y=1}if(style==="still"&&g.riding)Object.assign(cmd,idle);
     g.step(dt,cmd);s.update(dt);t+=dt;for(const e of g.events){if(e.kind==="fail")fails++;if(e.what==="race")go=t}g.events.length=0;
-    if(s.flag&&s.step===1){lead=abreast(line,g.vehicle("duke")).s-s.far;const k=lead>3?1:lead<-3?-1:was;if(was&&k!==was)swaps++;was=k}
+    if(s.flag&&s.step===1){lead=abreast(line,g.vehicle("duke")).s-s.far;const k=lead>3?1:lead<-3?-1:was,h=g.hero,c=g.vehicle("duke"),off=Math.atan2(c.x-h.x+Math.sin(h.yaw)*7,c.z-h.z+Math.cos(h.yaw)*7)-h.yaw;n++;if(Math.hypot(c.x-h.x,c.z-h.z)<60&&Math.cos(off)>.76)seen++;if(was&&k!==was)swaps++;was=k}
   }
-  return {won:s.step===2,fails,swaps,lead,time:t-go};
+  return {won:s.step===2,fails,swaps,lead,time:t-go,seen:seen/n};
 }
 test("the race is won on the first or second try, on any day, with Duke close behind",()=>{
-  let swaps=0;for(let seed=0;seed<8;seed++){const r=race(seed,seed%2?"bold":"careful"),at=`seed ${seed}: ${JSON.stringify(r)}`;assert.ok(r.won&&r.fails<2,at);assert.ok(Math.abs(r.lead)<60,at);assert.ok(r.time>30&&r.time<130,at);swaps+=r.swaps}
-  assert.ok(swaps>=16,`${swaps} changes of lead`);
+  let swaps=0,seen=0;for(let seed=0;seed<8;seed++){const r=race(seed,seed%2?"bold":"careful"),at=`seed ${seed}: ${JSON.stringify(r)}`;assert.ok(r.won&&r.fails<2,at);assert.ok(Math.abs(r.lead)<60,at);assert.ok(r.time>30&&r.time<130,at);swaps+=r.swaps;seen+=r.seen/8;assert.ok(r.seen>.45,at)}
+  assert.ok(swaps>=16,`${swaps} changes of lead`);assert.ok(seen>.6,`Duke in view ${(seen*100).toFixed()}% of the lap`);console.log(`Duke in view ${(seen*100).toFixed()}% of the lap, ${swaps} changes of lead`);
 });
 test("nobody wins the race by standing still",()=>{const r=race(3,"still",200);assert.ok(!r.won&&r.fails>0,JSON.stringify(r))});
 for(const [i,m] of missions.entries())test(`"${m.id}" can be finished by following the road`,()=>{

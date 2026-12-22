@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { plan } from "../city/plan.ts";
 import { Game,idle } from "../city/game.ts";
 import { tempers } from "../city/cast.ts";
+import { along,coast } from "../city/land.ts";
 import { random } from "../city/spatial.ts";
 
 const dt=1/60,city=plan([]),run=(g,seconds,input={})=>{for(let i=0;i<seconds*60;i++)g.step(dt,typeof input==="function"?input(g,i/60):{...idle,...input})};
@@ -50,6 +51,23 @@ test("traffic keeps moving and the simulation stays fast",()=>{
   const g=new Game(city);run(g,20);const t=g.cars.filter(c=>c.driver==="npc"&&c.track&&Math.hypot(c.x-g.hero.x,c.z-g.hero.z)<240);
   assert.ok(t.length>4);assert.ok(t.filter(c=>Math.hypot(c.vx,c.vz)>2).length>t.length*.5,`${t.filter(c=>Math.hypot(c.vx,c.vz)>2).length} of ${t.length} moving`);
   const from=performance.now();run(g,5);assert.ok((performance.now()-from)/300<2,`${((performance.now()-from)/300).toFixed(2)} ms a step`);
+});
+// Forty places on the streets and the sand, six seconds in each. Nobody appears or vanishes in plain sight.
+for(const small of [false,true])test(`every street and beach is busy${small?" on a small machine":""}`,()=>{
+  const g=new Game(city,small),h=g.hero,rng=random(small?8:3),walks=city.tracks.filter(t=>t.way.walk||t.way.kind==="loop"),was=new Map(),crowd=small?5:8,cars=small?2:3;let quiet=0,all=0;
+  for(let k=0;k<40;k++){
+    let x,z;if(k%3){const t=walks[Math.floor(rng()*walks.length)],p=along(t,rng()*t.length),l=t.way.width/2+1;x=p.x+Math.cos(p.yaw)*l;z=p.z-Math.sin(p.yaw)*l}else{z=-470+rng()*530;x=66+rng()*(coast(z)-74)}
+    const y=g.world.floor(x,z,4);if(g.world.hit(x,z,.5,y,1.7)){k--;continue}
+    if(h.ride)g.leave();Object.assign(h,{x,y,z,vx:0,vy:0,vz:0,state:"foot"});was.clear();const at=`${x.toFixed()},${z.toFixed()}`;
+    for(let i=0;i<360;i++){
+      g.step(dt,{...idle,view:Math.sin(i/60)*2});g.events.length=0;
+      for(const o of [...g.actors,...g.cars]){const q=was.get(o);if(q&&i>60&&o.state!=="drive"&&Math.hypot(o.x-q[0],o.z-q[1])>5){const to=Math.atan2(o.x-h.x,o.z-h.z)-g.view;assert.ok(Math.cos(to)<.62||g.flow.hidden(o.x,o.z,100),`${o.id} popped up near ${at}`)}was.set(o,[o.x,o.z])}
+      if(i<60||i%30)continue;
+      const people=g.actors.filter(a=>a.state!=="drive"&&Math.hypot(a.x-h.x,a.z-h.z)<60).length,moving=g.cars.filter(c=>c.driver&&Math.hypot(c.vx,c.vz)>1&&Math.hypot(c.x-h.x,c.z-h.z)<60).length;
+      assert.ok(people>=crowd,`${people} people at ${at}`);all++;if(moving<cars)quiet++;
+    }
+  }
+  assert.ok(quiet<all*.1,`${quiet} of ${all} looks found fewer than ${cars} moving cars`);
 });
 test("ten minutes of random play never breaks the world",()=>{
   const g=new Game(city),rng=random(5);let c={...idle};
