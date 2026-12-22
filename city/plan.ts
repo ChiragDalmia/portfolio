@@ -41,8 +41,11 @@ export function plan(works:Work[]=[]):Plan{
   const tracks=ways.map(w=>track(w)),h=heights(tracks);
   const ground=(x:number,z:number)=>sample(h,x,z);
   const blocks:Block[]=[],buildings:Building[]=[],list:Prop[]=[],signs:Sign[]=[],glows:Glow[]=[],parked:Parked[]=[],people:Person[]=[],ramps:Spot[]=[],parcels:Spot[]=[];
-  const spots:Record<string,Spot>={},taken:{x:number;z:number;r:number}[]=[];
-  const block=(kind:Block["kind"],x:number,z:number,w:number,d:number,yaw:number,base:number,top:number,rise=0)=>{const b:Block={kind,x,z,w,d,yaw,base,top,rise};blocks.push(b);return b};
+  const spots:Record<string,Spot>={};
+  // Everything solid, filed by the 24 m square it reaches into.
+  const cells=new Map<number,{blocks:Block[];taken:{x:number;z:number;r:number}[]}>(),square=(x:number,z:number)=>Math.floor(x/24)*4096+Math.floor(z/24);
+  const file=(x:number,z:number,w:number,d:number,add:(l:{blocks:Block[];taken:{x:number;z:number;r:number}[]})=>void)=>{for(let i=Math.floor((x-w-9)/24);i<=Math.floor((x+w+9)/24);i++)for(let j=Math.floor((z-d-9)/24);j<=Math.floor((z+d+9)/24);j++){const k=i*4096+j;let l=cells.get(k);if(!l)cells.set(k,l={blocks:[],taken:[]});add(l)}};
+  const block=(kind:Block["kind"],x:number,z:number,w:number,d:number,yaw:number,base:number,top:number,rise=0)=>{const b:Block={kind,x,z,w,d,yaw,base,top,rise},s=Math.abs(Math.sin(yaw)),c=Math.abs(Math.cos(yaw));blocks.push(b);file(x,z,(c*w+s*d)/2,(s*w+c*d)/2,l=>l.blocks.push(b));return b};
   const spot=(id:string,x:number,z:number,yaw:number,y=ground(x,z))=>{spots[id]={x,z,yaw,y}};
   const sign=(text:string,x:number,y:number,z:number,yaw:number,size:number,color:string,glow=1,back?:string,extra:Partial<Sign>={})=>signs.push({text,x,y,z,yaw,h:size,color,glow,back,...extra});
   // Roads by nearest sample, so scenery keeps off the asphalt.
@@ -53,8 +56,8 @@ export function plan(works:Work[]=[]):Plan{
     return true;
   });
   const within=(b:Block,x:number,z:number,m:number)=>{const s=Math.sin(b.yaw),c=Math.cos(b.yaw),dx=x-b.x,dz=z-b.z;return Math.abs(dx*c-dz*s)<b.w/2+m&&Math.abs(dx*s+dz*c)<b.d/2+m};
-  const open=(x:number,z:number,r:number,low=0)=>!blocks.some(b=>Math.abs(b.x-x)<b.w+b.d&&b.top>low+.5&&within(b,x,z,r))&&!taken.some(t=>(t.x-x)**2+(t.z-z)**2<(t.r+r)**2);
-  const hold=(x:number,z:number,r:number)=>taken.push({x,z,r});
+  const open=(x:number,z:number,r:number,low=0)=>{const l=cells.get(square(x,z));return !l||!l.blocks.some(b=>b.top>low+.5&&within(b,x,z,r))&&!l.taken.some(t=>(t.x-x)**2+(t.z-z)**2<(t.r+r)**2)};
+  const hold=(x:number,z:number,r:number)=>{const t={x,z,r};file(x,z,r,r,l=>l.taken.push(t))};
   const put=(kind:PropKind,x:number,z:number,yaw=0,o:{size?:number;tint?:string;y?:number;force?:boolean;gap?:number}={})=>{
     const r=props[kind][0]+(o.gap??.25);
     if(!o.force&&(!open(x,z,r)||!clear(x,z,r+.3)||shore(x,z)<1))return false;

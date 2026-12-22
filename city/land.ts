@@ -5,19 +5,21 @@ export const west=-520,easternmost=640,north=-620,southern=620,cellSize=4;
 export const nx=(easternmost-west)/cellSize+1,nz=(southern-north)/cellSize+1;
 export const street=1.2;
 const line=[[-620,40],[-520,96],[-430,122],[-352,130],[-308,120],[-262,129],[-230,130],[-130,124],[-30,120],[50,130],[100,170],[150,206],[210,226],[270,220],[325,190],[365,160],[420,150],[480,146],[540,118],[620,60]];
+let row=NaN,edge=0;
 export function coast(z:number){
+  if(z===row)return edge;
   let i=1;
   while(i<line.length-2&&line[i+1][0]<z)i++;
   const [p,a,b,q]=[line[i-1],line[i],line[i+1],line[Math.min(line.length-1,i+2)]],t=clamp((z-a[0])/(b[0]-a[0]));
   const m0=(b[1]-p[1])/(b[0]-p[0])*(b[0]-a[0]),m1=(q[1]-a[1])/(q[0]-a[0]||1)*(b[0]-a[0]),u=t*t,v=u*t;
-  return (2*v-3*u+1)*a[1]+(v-2*u+t)*m0+(3*u-2*v)*b[1]+(v-u)*m1;
+  row=z;return edge=(2*v-3*u+1)*a[1]+(v-2*u+t)*m0+(3*u-2*v)*b[1]+(v-u)*m1;
 }
 export const isle={x:452,z:-30,rx:96,rz:132};
 export const basin={x0:66,x1:170,z0:392,z1:462};
 export const hill={x:-268,z:-92,r:124,top:54};
 const box=(x:number,z:number,b:typeof basin)=>{
   const dx=Math.max(b.x0-x,x-b.x1),dz=Math.max(b.z0-z,z-b.z1);
-  return Math.hypot(Math.max(dx,0),Math.max(dz,0))+Math.min(Math.max(dx,dz),0);
+  return (dx>0||dz>0?Math.sqrt(Math.max(dx,0)**2+Math.max(dz,0)**2):0)+Math.min(Math.max(dx,dz),0);
 };
 // Metres to the waterline. Positive is dry land.
 export function shore(x:number,z:number){
@@ -31,7 +33,7 @@ export function rawHeight(x:number,z:number){
   if(d<0)return Math.max(-7,d*.17);
   const quay=x>basin.x0-6&&x<basin.x1&&z>basin.z0-8&&z<basin.z1+8&&coast(z)-x>6;
   let y=quay?street*smooth(d/3):street*Math.sin(clamp(d/22)*Math.PI/2);
-  const h=Math.hypot(x-hill.x,(z-hill.z)*1.04)/hill.r;
+  const h=Math.sqrt((x-hill.x)**2+((z-hill.z)*1.04)**2)/hill.r;
   if(h<1)y+=(hill.top-street)*smooth((1-h)/.72);
   // Ridges close the city off to the north and the west.
   const edge=Math.max(-452-x-14*Math.sin(z*.013),(-574-z)*1.2-10*Math.sin(x*.017));
@@ -132,7 +134,7 @@ export function heights(tracks:Track[]){
       const ax=t.x[k],az=t.z[k],dx=t.x[k+1]-ax,dz=t.z[k+1]-az,l=dx*dx+dz*dz||1;
       const i0=Math.floor((Math.min(ax,ax+dx)-reach-west)/cellSize),i1=Math.ceil((Math.max(ax,ax+dx)+reach-west)/cellSize),j0=Math.floor((Math.min(az,az+dz)-reach-north)/cellSize),j1=Math.ceil((Math.max(az,az+dz)+reach-north)/cellSize);
       for(let j=Math.max(0,j0);j<=Math.min(nz-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(nx-1,i1);i++){
-        const x=west+i*cellSize-ax,z=north+j*cellSize-az,g=clamp((x*dx+z*dz)/l),d=(Math.hypot(x-dx*g,z-dz*g)-inner)/(reach-inner),n=j*nx+i;
+        const x=west+i*cellSize-ax,z=north+j*cellSize-az,g=clamp((x*dx+z*dz)/l),d=(Math.sqrt((x-dx*g)**2+(z-dz*g)**2)-inner)/(reach-inner),n=j*nx+i;
         // The closest road wins, so a climb is level across and never lags behind itself.
         if(d<best[n]){best[n]=d;bed[n]=flat?t.y[0]:mix(t.y[k],t.y[k+1],g)-.05}
       }
