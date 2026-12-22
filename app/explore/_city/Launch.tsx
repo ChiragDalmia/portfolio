@@ -108,7 +108,8 @@ export default function Launcher({guide,flags,poster,children}:EntryProps & {pos
     setError("");setLoading(true);
     running.current=true;
     direct.current=first;
-    history[first?"replaceState":"pushState"]({port510:"world"},"");
+    if(first)history.replaceState({port510:"world"},"");
+    else history.pushState({port510:"world"},"","/explore");
     try {
       const mod=await import("./Session");
       if(current!==generation.current.id) return;
