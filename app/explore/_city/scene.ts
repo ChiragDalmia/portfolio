@@ -9,7 +9,7 @@ import { clamp,mix,type Point } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
 import { Mesh } from "../../../city/mesh";
 import { Cinema,emulated,look } from "../cinema";
-import { Bake } from "./bake";
+import type { Bake } from "./bake";
 import { Particles } from "../particles";
 import { Chart,type Stamps } from "./chart";
 import { Shadows,daylight,lightRig,type Caster } from "./daylight";
@@ -53,7 +53,7 @@ export type Beat={strong:number;weak:number;ms:number};
 export class Scene {
   gone=false;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors:Indoors;
   plate:Plate;pack:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;loss=0;dawn=0;stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;
-  jobs:(()=>unknown)[]=[];weak:boolean;bake?:Bake;baking?:Generator;
+  jobs:(()=>unknown)[]=[];weak:boolean;bake?:Bake;baking?:Generator;sent?:Promise<void>;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,{game}:Town,models:Map<string,ModelData>,chunks:Chunk[]|undefined,o:Options){
     this.small=o.small;this.calm=o.calm;this.level=o.level;this.weak=emulated(context);
     this.renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false});this.renderer.info.autoReset=false;this.renderer.capabilities.getMaxAnisotropy();this.renderer.debug.checkShaderErrors=process.env.NODE_ENV!=="production"||location.search.includes("qa");
@@ -99,7 +99,8 @@ export class Scene {
     if(this.frame<8)return;for(const name of this.players.wanted){this.players.wanted.delete(name);return this.players.crew(name)}
     const job=this.jobs.shift();if(job)return job();
     if(this.weak||!this.scenery.group.visible)return;
-    if(!this.bake){this.bake=new Bake(this.renderer,this.light,this.small);this.baking=this.bake.steps(this.scene,this.scenery.chunks,()=>this.scenery.lit())}
+    // Not part of the first visit's download. Should it never arrive, the city simply stays plain.
+    this.sent??=import("./bake").then(({Bake})=>{if(this.gone)return;this.bake=new Bake(this.renderer,this.light,this.small);this.baking=this.bake.steps(this.scene,this.scenery.chunks,()=>this.scenery.lit())},()=>{});
     if(this.baking?.next().done)this.baking=undefined;
   }
   size(w:number,h:number,ratio:number){this.w=Math.max(2,Math.round(w*ratio));this.h=Math.max(2,Math.round(h*ratio));this.renderer.setPixelRatio(1);this.renderer.setSize(this.w,this.h,false);if(Math.abs(this.eye.aspect-w/h)>.05)this.lens.still=true;this.eye.aspect=w/h;this.talk.low=760/h}
