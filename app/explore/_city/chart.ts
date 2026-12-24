@@ -25,17 +25,17 @@ const sheets:Record<"desk"|"tall"|"wide",Sheet>={
 };
 // A folded paper map, held up in both hands. Tap it and the pin goes in.
 export class Chart {
-  node=new T.Group();mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;base!:HTMLCanvasElement;c?:HTMLCanvasElement;t!:T.CanvasTexture;s:Sheet=sheets.desk;small:boolean;works:{title:string;x:number;z:number}[];best:Partial<Record<string,number>>={};won=false;up=0;open=false;away=false;pin?:Point;cursor={x:645,y:640};drawn=-1;stamps:Stamps;box=new T.Vector4();over?:Stamp;plan:Plan;
-  constructor(scene:T.Scene,light:Light,plan:Plan,stamps:Stamps,works:{title:string;x:number;z:number}[],small:boolean){
+  scene=new T.Scene();node=new T.Group();mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;base!:HTMLCanvasElement;c?:HTMLCanvasElement;t!:T.CanvasTexture;s:Sheet=sheets.desk;small:boolean;works:{title:string;x:number;z:number}[];best:Partial<Record<string,number>>={};won=false;up=0;open=false;away=false;pin?:Point;cursor={x:645,y:640};drawn=-1;stamps:Stamps;box=new T.Vector4();over?:Stamp;plan:Plan;
+  constructor(light:Light,plan:Plan,stamps:Stamps,works:{title:string;x:number;z:number}[],small:boolean){
     this.stamps=stamps;this.plan=plan;this.works=works;this.small=small;
     const g=new T.PlaneGeometry(1,1,24,16);
-    this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthFunc:T.AlwaysDepth,side:T.DoubleSide,uniforms:{map:{value:null as T.Texture|null},direct:light.direct,exposure:light.exposure,fold:{value:1},time:light.time},
+    this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthFunc:T.AlwaysDepth,side:T.DoubleSide,uniforms:{map:{value:null as T.Texture|null},fold:{value:1},time:light.time},
       vertexShader:`uniform float fold;uniform float time;varying vec2 uv0;varying float lit;
         float zig(float x){return abs(fract(x)-.5)*2.;}
         void main(){uv0=uv;vec3 p=position;float a=zig(uv.x*2.),b=zig(uv.y*1.5+.25);p.z+=(a-.5)*(.035+fold*.34)+(b-.5)*(.02+fold*.1);p.x*=1.-fold*.55;p.y*=1.-fold*.25;p.z+=sin(uv.x*5.+time*1.7)*.006;
         float sx=fract(uv.x*2.)<.5?-1.:1.,sy=fract(uv.y*1.5+.25)<.5?-1.:1.;lit=1.+sx*(.045+fold*.2)+sy*.028;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-      fragmentShader:`uniform sampler2D map;uniform float direct;uniform float exposure;varying vec2 uv0;varying float lit;void main(){vec4 t=texture2D(map,uv0);if(t.a<.5)discard;vec3 c=t.rgb*lit;gl_FragColor=vec4(direct>.5?c:pow(c,vec3(2.2))*.8/exposure,1.);}`}));
-    this.mesh.renderOrder=30;this.mesh.frustumCulled=false;this.node.add(this.mesh);this.node.visible=false;scene.add(this.node);
+      fragmentShader:`uniform sampler2D map;varying vec2 uv0;varying float lit;void main(){vec4 t=texture2D(map,uv0);if(t.a<.5)discard;gl_FragColor=vec4(t.rgb*lit,1.);}`}));
+    this.mesh.frustumCulled=false;this.node.add(this.mesh);this.node.visible=false;this.scene.add(this.node);
   }
   // Printed once the game is running, or when it is first opened.
   fit(aspect:number){
@@ -110,6 +110,6 @@ export class Chart {
     this.mesh.material.uniforms.fold.value=1-u;const sy=size/tall,sx=size*W/H/wide;this.box.set(-sx,sy,sx*2,sy*2);
     if(time-this.drawn>.033||this.drawn<0){this.drawn=time;this.paint(game,goal,time)}
   }
-  dispose(){this.node.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose();this.t?.dispose()}
+  dispose(){this.mesh.geometry.dispose();this.mesh.material.dispose();this.t?.dispose()}
 }
 const v=new T.Vector3(),q=new T.Quaternion(),axis=new T.Vector3(1,0,0);

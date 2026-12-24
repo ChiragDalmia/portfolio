@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { Mesh, type XYZ } from "../../city/mesh.ts";
+import { four, Mesh, type XYZ } from "../../city/mesh.ts";
 import type { Joint, ModelData } from "../../city/model.ts";
 
 type Document={
@@ -19,7 +19,7 @@ export function readGlb(name:string):ModelData {
     const a=doc.accessors[index],size=a.count*({VEC4:4,VEC3:3}[a.type]??1),start=file.byteOffset+28+length+doc.bufferViews[a.bufferView].byteOffset;
     return new ({5126:Float32Array,5123:Uint16Array,5121:Uint8Array}[a.componentType]??fail("Unknown number type"))(file.buffer.slice(start) as ArrayBuffer,0,size);
   };
-  const scale=1200,mesh=new Mesh(undefined,scale);
+  const scale=1200,mesh=new Mesh(undefined,scale,false);
   const dye:number[]=[],joints:Joint[]=[],bind:XYZ[]=[],low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity];
   for(const [i,node] of doc.nodes.entries()){
     const parent=doc.nodes.findIndex(n=>n.children?.includes(i)),offset=node.translation,first=dye.length;
@@ -33,7 +33,7 @@ export function readGlb(name:string):ModelData {
         const at=[0,1,2].map(k=>Math.round(position[3*n+k]*scale)),paint=[...colour.subarray(n*4,n*4+4)],key=[...at,...paint,swap[n]].join();
         let v=seen.get(key);
         if(v===undefined){
-          seen.set(key,v=start+seen.size);mesh.positions.push(...at);mesh.colors.push(...paint);dye.push(swap[n]);
+          seen.set(key,v=start+seen.size);mesh.positions.push(...at);mesh.colors.push(four(paint[0],paint[1],paint[2],paint[3]));dye.push(swap[n]);
           at.forEach((c,k)=>{const world=c/scale+bind[i][k];low[k]=Math.min(low[k],world);high[k]=Math.max(high[k],world)});
         }
         mesh.indices.push(v);

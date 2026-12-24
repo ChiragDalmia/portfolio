@@ -1,4 +1,4 @@
-import { Mesh,shade,type Paint,type XYZ } from "./mesh.ts";
+import { four,Mesh,shade,type Paint,type XYZ } from "./mesh.ts";
 import type { Joint,ModelData } from "./model.ts";
 
 // Everything worth driving is built here, from curves down a body instead of a download.
@@ -11,14 +11,14 @@ const curve=(p:[number,number][])=>(z:number)=>{
   return (2*t**3-3*t*t+1)*u+(t**3-2*t*t+t)*h*slope(i)+(3*t*t-2*t**3)*w+(t**3-t*t)*h*slope(i+1);
 };
 class Kit{
-  m=new Mesh({x:0,z:0},1000);dye:number[]=[];joints:Joint[]=[];
+  m=new Mesh({x:0,z:0},1000,false);dye:number[]=[];joints:Joint[]=[];
   joint(name:string,at:XYZ,make:()=>void,parent=0){const first=this.count;make();this.joints.push({name,parent:this.joints.length?parent:-1,offset:at,first,count:this.count-first});this.fill(0);return this.joints.length-1}
   get count(){return this.m.positions.length/3}
   fill(v:number){while(this.dye.length<this.count)this.dye.push(v)}
   as(v:number,make:()=>void){this.fill(0);make();this.fill(v)}
-  // A face whose corners are painted one by one, for baked shade and reflections.
+  // A face whose corners are painted one by one, for road dirt along the sills.
   blend(points:XYZ[],colors:Paint[],k:number[]|number=1){
-    const {m}=this,i=this.count;points.forEach(([x,y,z],j)=>{m.positions.push(x*1000,y*1000,z*1000);m.colors.push(...shade(colors[j%colors.length],typeof k==="number"?k:k[j]),0)});
+    const {m}=this,i=this.count;points.forEach(([x,y,z],j)=>{m.positions.push(x*1000,y*1000,z*1000);const [r,g,b]=shade(colors[j%colors.length],typeof k==="number"?k:k[j]);m.colors.push(four(r,g,b,0))});
     for(let n=1;n<points.length-1;n++)m.indices.push(i,i+n,i+n+1);
   }
   both(make:(s:number)=>void){make(-1);make(1)}
@@ -28,7 +28,7 @@ class Kit{
     for(const [c,y,r] of arches){cuts.push({z:c+r+.0001},{z:c-r-.0001});for(let i=0;i<=8;i++)cuts.push({z:c+Math.cos(i/8*Math.PI)*r,low:y+Math.sin(i/8*Math.PI)*r})}
     cuts.sort((a,b)=>b.z-a.z);
     const trimmed=({z,low}:{z:number;low?:number})=>{const p=line(z);if(low===undefined)return p;const i=p.findIndex(q=>q[1]>low),a=p[Math.max(0,i-1)],b=p[Math.max(0,i)],t=(low-a[1])/(b[1]-a[1]||1),x=a[0]+(b[0]-a[0])*Math.min(1,Math.max(0,t));return p.map((q,j)=>j<i?[x,low] as [number,number]:q)};
-    const rings=cuts.map(trimmed),tone=o.tone??[.45,.8,1,1.04,1,1];
+    const rings=cuts.map(trimmed),tone=o.tone??[.55,.9,1,1,1,1];
     for(let i=0;i<rings.length-1;i++)for(let j=0;j<rings[0].length-1;j++){
       const [z,w]=[cuts[i].z,cuts[i+1].z];if(z-w<.001||o.open&&j>2&&(z+w)/2<o.open[1]&&(z+w)/2>o.open[0])continue;
       const [a,b,c,d]=[rings[i][j],rings[i][j+1],rings[i+1][j+1],rings[i+1][j]],paint=o.paint?.(j,(z+w)/2);
@@ -49,8 +49,8 @@ class Kit{
   }
   tube(rings:Ring[],c:Paint="#ffffff",o:{cap?:boolean;k?:number}={}){
     const p=rings.map(([z,y,w,h,cut=.3])=>{const a=w/2,b=h/2,c=Math.min(a,b)*cut*1.8;return ([[a-c,b],[a,b-c],[a,-b+c],[a-c,-b],[-a+c,-b],[-a,-b+c],[-a,b-c],[-a+c,b]] as [number,number][]).map(([q,r])=>[q,y+r,z] as XYZ)}),k=o.k??1;
-    for(let i=0;i<p.length-1;i++)for(let j=0;j<8;j++){const l=(j+1)%8;this.m.quad(p[i][j],p[i][l],p[i+1][l],p[i+1][j],c,k*[1.02,.98,.78,.6,.78,.98,1.02,1.08][j])}
-    if(o.cap!==false){this.m.face(p[0],c,k);this.m.face([...p[p.length-1]].reverse(),c,k*.86)}
+    for(let i=0;i<p.length-1;i++)for(let j=0;j<8;j++){const l=(j+1)%8;this.m.quad(p[i][j],p[i][l],p[i+1][l],p[i+1][j],c,k)}
+    if(o.cap!==false){this.m.face(p[0],c,k);this.m.face([...p[p.length-1]].reverse(),c,k)}
   }
   // Tyre, bright lip, dark well and tapered spokes. The outer face looks along s.
   wheel(r:number,w:number,s:number,rim:Paint,o:{spokes?:number;hub?:Paint;knobs?:boolean;fat?:number;sides?:number;double?:boolean}={}){

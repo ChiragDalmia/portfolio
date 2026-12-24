@@ -59,9 +59,10 @@ export class Play {
   async boot(){
     const gl=this.canvas.getContext("webgl2",{alpha:false,antialias:false,stencil:false,depth:true,powerPreference:"high-performance"});if(!gl)throw new Error("webgl");this.gl=gl;
     if(!hushed())this.awake=rouse();
-    // The city is planned while the rest is still on its way, and takes shape then too if the line is slow.
+    // The city is planned while the rest is still on its way, and takes shape then too if the line is slow. A slow phone
+    // needs a moment to unpack what has already arrived, and the shaders should not wait behind the city for that.
     const parts=Promise.all([models(),this.props.scene()]),opened=this.store.open(),laid=nap?undefined:plan(this.props.works);
-    if(laid&&!await Promise.race([parts,new Promise(r=>setTimeout(r,20))]))this.chunks=shape(laid);
+    if(laid&&!await Promise.race([parts,new Promise(r=>setTimeout(r,200))]))this.chunks=shape(laid);
     const [fleet,view]=await parts,saved=await opened;await document.fonts?.ready;if(this.gone)return;
     this.fleet=fleet;this.save=(this.store.state==="visit"?nap?.save:undefined)??saved??nap?.save??fresh({contrast:matchMedia("(prefers-contrast: more)").matches});
     if(!this.settings.chosen)this.settings.motion=matchMedia("(prefers-reduced-motion: reduce)").matches?0:1;

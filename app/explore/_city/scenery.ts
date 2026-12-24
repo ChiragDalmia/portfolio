@@ -8,10 +8,11 @@ import type { Town } from "../../../city/town";
 import { Mesh,type Geometry } from "../../../city/mesh";
 import { props,type Plan,type Prop,type PropKind,type Sign } from "../../../city/plan";
 import { clutter,tinted,type Chunk } from "../../../city/shape";
-import { FAR,LAMPS,MOVING,STILL,color,type Caster } from "./daylight";
+import { FAR,MOVING,STILL,color,type Caster } from "./daylight";
 import { font,picture,sheet,signage,wording } from "./lettering";
 import { specs } from "../../../city/ride";
-import { castMaterial,geometry,paintMaterial,type Light } from "./rig";
+import { cityMaterial,sprig,type CityLight } from "./facade";
+import { castMaterial,geometry } from "./rig";
 import { common } from "./shading";
 
 type Field={kind:PropKind;list:Prop[];far:number;tall:number;base:Float32Array;ink:Float32Array;seen:T.InstancedMesh<T.BufferGeometry,T.ShaderMaterial>&{shade?:T.ShaderMaterial};cast:T.InstancedMesh};
@@ -36,7 +37,7 @@ const mark=(id:keyof Records,n:number)=>id==="air"?n+" M":id==="flat"||id==="buo
 // One sheet, a row for each board: the game, and the name and number at the top of it.
 class Tally {
   c=sheet(512,256*games.length);t=picture(this.c);mesh:T.Mesh;text:string[]=[];
-  constructor(plan:Plan,light:Light){
+  constructor(plan:Plan,light:CityLight){
     const pos:number[]=[],uv:number[]=[],index:number[]=[];
     games.forEach((id,i)=>{const p=plan.spots["score-"+id];for(const e of [0,Math.PI]){const n=pos.length/3,a=p.yaw+e;for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){const q=offset(p,a,(u-.5)*3.6,.09);pos.push(q.x,p.y+2.65+(v-.5)*1.7,q.z);uv.push(u,1-(i+1-v)/games.length)}index.push(n,n+1,n+2,n,n+2,n+3)}});
     const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.setIndex(index);
@@ -55,13 +56,13 @@ class Tally {
   }
 }
 export class Scenery {
-  light:Light;plan:Plan;group=new T.Group();loose=new T.Group();still:Caster[]=[];moving:Caster[]=[];fields:Field[]=[];small:boolean;
+  light:CityLight;plan:Plan;group=new T.Group();loose=new T.Group();chunks:T.Object3D[]=[];still:Caster[]=[];moving:Caster[]=[];fields:Field[]=[];small:boolean;
   wheel=new T.Group();cabins:T.InstancedMesh;rings:T.InstancedMesh;parcels:T.InstancedMesh;gulls:T.InstancedMesh;
   boards:{node:T.Group;y:number;fall:number;spin:number;still:number;side:number;down:boolean}[]=[];before:T.Mesh;after:T.Mesh;
-  kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;bulbs:T.InstancedMesh;lampAt:{at:T.Vector4;of?:Prop}[]=[];hung:Float32Array;hid=new Set<Prop>();paint:T.ShaderMaterial;earth:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};beat=-1;tally:Tally;
-  constructor(scene:T.Scene,light:Light,plan:Plan,small:boolean,fine:boolean){
+  kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;bulbs:T.InstancedMesh;lampAt:{at:T.Vector4;of?:Prop}[]=[];hung:Float32Array;hid=new Set<Prop>();paint:T.ShaderMaterial;plain:T.ShaderMaterial;earth:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};beat=-1;tally:Tally;
+  constructor(scene:T.Scene,light:CityLight,plan:Plan,small:boolean,fine:boolean){
     this.light=light;this.plan=plan;this.small=small;this.reach.value=small?230:400;
-    this.paint=paintMaterial(light,{RESORT:1},fine);this.earth=paintMaterial(light,{EARTH:1},fine);this.cast=castMaterial(light);
+    light.sprig.value=sprig();this.paint=cityMaterial(light,{GLASS:1},fine);this.plain=cityMaterial(light,{},fine);this.earth=cityMaterial(light,{EARTH:1},fine);this.cast=castMaterial(light);
     this.clutter(fine);
     const tower=plan.signs.filter(o=>o.text==="PALOMAR"),free:Sign[]=tower.map(o=>({...o,text:"SAVE THE PIER",color:"#4fe3ff",glow:3,wide:o.h*4.9}));
     const sets=[twice(plan.signs.filter(o=>o.text!=="PALOMAR")),twice(tower),twice(free),[{text:"FLAT OUT",x:start.x,y:8.7,z:start.z-.7,yaw:Math.PI,h:1.9,color:"#ffe08a",glow:2},{text:"FLAT OUT",x:start.x,y:8.7,z:start.z+.7,yaw:0,h:1.9,color:"#ffe08a",glow:2},{text:"THE END (OF THE ROAD)",x:finish.x,y:8.7,z:finish.z-.7,yaw:Math.PI,h:1.5,color:"#ffe08a",glow:2}]],words=wording(sets.flat()),signs=sets.map(s=>signage(s,light,words));
@@ -85,24 +86,24 @@ export class Scenery {
   lay(chunks:Chunk[]){
     for(const c of chunks){
       const mesh=new T.Mesh(geometry(c),c.layer==="ground"?this.earth:this.paint) as Caster;mesh.position.set(c.x,0,c.z);mesh.scale.setScalar(cm);mesh.shade=this.cast;
-      mesh.matrixAutoUpdate=false;mesh.updateMatrix();this.group.add(mesh);if(c.layer!=="ground"){mesh.layers.enable(STILL);this.still.push(mesh)}
+      mesh.matrixAutoUpdate=false;mesh.updateMatrix();this.group.add(mesh);this.chunks.push(mesh);if(c.layer!=="ground"){mesh.layers.enable(STILL);this.still.push(mesh)}
     }
   }
   solid(g:Geometry,x:number,y:number,z:number,parent:T.Object3D=this.group){
     const mesh=new T.Mesh(geometry(g),this.paint) as Caster;mesh.position.set(x,y,z);mesh.scale.setScalar(cm);mesh.shade=this.cast;mesh.layers.enable(STILL);this.still.push(mesh);parent.add(mesh);return mesh;
   }
   many(g:Geometry,n:number,tints:string[]){
-    const mesh=new T.InstancedMesh(geometry(g),this.paint,n) as T.InstancedMesh&{shade?:T.Material};mesh.shade=this.cast;mesh.frustumCulled=false;mesh.layers.enable(MOVING);
+    const mesh=new T.InstancedMesh(geometry(g),this.plain,n) as T.InstancedMesh&{shade?:T.Material};mesh.shade=this.cast;mesh.frustumCulled=false;mesh.layers.enable(MOVING);
     for(let i=0;i<n;i++)mesh.setColorAt(i,color(tints[i%tints.length]));this.moving.push(mesh);this.group.add(mesh);return mesh;
   }
   clutter(fine:boolean){
-    const {light,plan}=this,loose=paintMaterial(light,{RESORT:1,PROP:1},fine);
+    const {light,plan}=this,loose=cityMaterial(light,{PROP:1},fine);
     for(const kind of Object.keys(props) as PropKind[]){
       const list=plan.props.filter(p=>p.kind===kind),spare=extra[kind]??0;if(!list.length&&!spare)continue;
       const g=geometry(clutter(kind)),leafy=kind==="palm"||kind==="tree"||kind==="bush",n=list.length,room=n+spare;
       const more={...light,reach:this.reach,leaf:{value:kind==="palm"?new T.Vector2(.8,790):new T.Vector2(.5,kind==="tree"?340:40)}},def={SWAY:1};
-      const seen=new T.InstancedMesh(g,leafy?paintMaterial(more as Light,def,fine):loose,room) as Field["seen"],cast=new T.InstancedMesh(g,leafy?castMaterial(more as Light,def):this.cast,Math.max(1,n));if(!n)cast.count=0;
-      seen.shade=leafy?castMaterial(more as Light,def):this.cast;seen.frustumCulled=cast.frustumCulled=false;seen.layers.enable(MOVING);cast.layers.set(FAR);cast.visible=props[kind][1]>1.6;
+      const seen=new T.InstancedMesh(g,leafy?cityMaterial(more,def,fine):loose,room) as Field["seen"],cast=new T.InstancedMesh(g,leafy?castMaterial(more,{...def,CITY:1}):this.cast,Math.max(1,n));if(!n)cast.count=0;
+      seen.shade=leafy?castMaterial(more,{...def,CITY:1}):this.cast;seen.frustumCulled=cast.frustumCulled=false;seen.layers.enable(MOVING);cast.layers.set(FAR);cast.visible=props[kind][1]>1.6;
       const base=new Float32Array(n*16),tint=new Float32Array(n*3).fill(1),dyed=tinted.has(kind);
       list.forEach((p,i)=>{at(p.x,p.y,p.z,0,p.yaw,0,cm*p.size).toArray(base,i*16);cast.setMatrixAt(i,m);if(dyed){const c=color(p.tint);ink.setRGB(c.r**2.2,c.g**2.2,c.b**2.2).toArray(tint,i*3)}});
       seen.instanceColor=new T.InstancedBufferAttribute(new Float32Array(room*3),3);
@@ -119,6 +120,8 @@ export class Scenery {
     }
     return turned.some(p=>props[p.kind][1]>1.6);
   }
+  // Every lamp that still stands.
+  *lit(){for(const {at,of} of this.lampAt)if(!of||!this.hid.has(of))yield at}
   // Only what the lens can see, or could cast a shadow into it, is sent on.
   sift(game:Game,eye:T.PerspectiveCamera,spin:Map<Prop,number>){
     view.setFromProjectionMatrix(m.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse));const {x,z}=eye.position;
@@ -139,13 +142,6 @@ export class Scenery {
       f.seen.count=n;f.seen.visible=n>0;
       if(n){const a=f.seen.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(0,n*16);a.needsUpdate=true;const c=f.seen.instanceColor;if(c&&tint){c.clearUpdateRanges();c.addUpdateRange(0,n*3);c.needsUpdate=true}}
     }
-  }
-  // The eight lights that matter most from here.
-  lamps(p:T.Vector3,ahead:T.Vector3,night:number){
-    const list=this.light.lamps.value;if(night<.05){list[0].w=0;return}
-    const x=p.x+ahead.x*9,z=p.z+ahead.z*9,best:{l:T.Vector4;d:number}[]=[];
-    for(const {at:l,of} of this.lampAt){const d=(l.x-x)**2+(l.z-z)**2;if(d>1700||of&&this.hid.has(of))continue;best.push({l,d})}
-    best.sort((a,b)=>a.d-b.d);for(let i=0;i<LAMPS;i++){const b=best[i];if(b)list[i].set(b.l.x,b.l.y,b.l.z,b.l.w*(1-smoothTo(b.d)));else list[i].w=0}
   }
   update(town:Town,time:number,dt:number,calm:boolean){
     const {game,story,games}=town;
@@ -171,7 +167,7 @@ export class Scenery {
   }
   // Red, amber and green for every signal, on the arm and on the post.
   lights(){
-    const k=new Mesh();k.disc(0,0,0,.3,.3,"#ffffff",8,90);const mesh=new T.InstancedMesh(geometry(k.build()),this.paint,this.plan.signals.length*6) as T.InstancedMesh&{shade?:T.Material};mesh.shade=this.cast;mesh.frustumCulled=false;
+    const k=new Mesh();k.disc(0,0,0,.3,.3,"#ffffff",8,90);const mesh=new T.InstancedMesh(geometry(k.build()),this.plain,this.plan.signals.length*6) as T.InstancedMesh&{shade?:T.Material};mesh.shade=this.cast;mesh.frustumCulled=false;
     this.plan.signals.forEach((p,i)=>{for(let j=0;j<6;j++){const x=j<3?-4.6:-.02,y=(j<3?5.35:3.4)+(1-j%3)*.38;mesh.setMatrixAt(i*6+j,at(p.x+Math.cos(p.yaw)*x+Math.sin(p.yaw)*.34,p.y+y,p.z-Math.sin(p.yaw)*x+Math.cos(p.yaw)*.34,Math.PI/2,p.yaw,0,cm));mesh.setColorAt(i*6+j,ink.setRGB(0,0,0))}});
     this.group.add(mesh);return mesh;
   }
@@ -205,7 +201,7 @@ export class Scenery {
     const g=new T.InstancedBufferGeometry(),n=this.small?10:18;g.setAttribute("position",new T.Float32BufferAttribute([0,0,.5,-.16,0,-.1,.16,0,-.1, -.1,0,.12,-1.25,0,-.18,-.12,0,-.16, .1,0,.12,.12,0,-.16,1.25,0,-.18, 0,0,-.05,-.14,0,-.5,.14,0,-.5],3));
     const mat=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...this.light,flap:{value:0}},vertexShader:`uniform float flap;varying vec3 spot;varying float tip;void main(){float s=instanceMatrix[3].y,t=flap*(.1+fract(s*7.7)*.06)+s*3.;vec3 p=position;tip=abs(p.x);p.y+=abs(p.x)*(.16+.34*sin(flap*(5.+fract(s*3.3)*3.)+s*9.)*step(.15,fract(flap*.07+s)));
       float r=26.+fract(s*5.1)*52.,c=cos(t),d=sin(t);vec3 o=vec3(instanceMatrix[3].x+c*r,s+sin(t*2.3)*2.4,instanceMatrix[3].z+d*r);spot=o+vec3(p.x*c-p.z*d,p.y,p.x*d+p.z*c)*vec3(1.,1.,1.);gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}`,
-      fragmentShader:`varying vec3 spot;varying float tip;${common} void main(){gl_FragColor=emit(fogged(mix(vec3(.92,.93,.9),vec3(.2,.22,.27),smoothstep(.95,1.1,tip))*(skyTop+key*.6),spot),1.);}`});
+      fragmentShader:`varying vec3 spot;varying float tip;${common} void main(){gl_FragColor=emit(fogged(mix(vec3(.92,.93,.9),vec3(.2,.22,.27),smoothstep(.95,1.1,tip))*(skyTop+key*.36),spot),1.);}`});
     const mesh=new T.InstancedMesh(g,mat,n);for(let i=0;i<n;i++){const z=-430+(i*137)%430;mesh.setMatrixAt(i,m.makeTranslation(coast(z)-20+(i*53)%60,13+(i*7.31)%20,z))}mesh.frustumCulled=false;return mesh;
   }
   board(p:{x:number;y:number;z:number;yaw:number}){
@@ -214,13 +210,13 @@ export class Scenery {
     poster??=picture(portrait());
     const both=new T.BufferGeometry(),w=3.9,h=2.25;both.setAttribute("position",new T.Float32BufferAttribute([-w,h,0,w,h,0,-w,-h,0,w,-h,0,w,h,-.28,-w,h,-.28,w,-h,-.28,-w,-h,-.28],3));both.setAttribute("uv",new T.Float32BufferAttribute([0,1,1,1,0,0,1,0,0,1,1,1,0,0,1,0],2));both.setIndex([0,2,1,2,3,1,4,6,5,6,7,5]);
     const face=new T.Mesh(both,new T.ShaderMaterial({uniforms:{...this.light,map:{value:poster}},vertexShader:"varying vec2 uv0;varying vec3 spot;void main(){uv0=uv;spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}",
-      fragmentShader:`varying vec2 uv0;varying vec3 spot;uniform sampler2D map;${common} void main(){vec3 c=pow(texture2D(map,uv0).rgb,vec3(2.2));gl_FragColor=emit(fogged(c*(skyTop*1.2+key*.7+vec3(1.,.85,.6)*(1.-sun)*.9),spot),1.);}`}));
+      fragmentShader:`varying vec2 uv0;varying vec3 spot;uniform sampler2D map;${common} void main(){vec3 c=pow(texture2D(map,uv0).rgb,vec3(2.2));gl_FragColor=emit(fogged(c*(skyTop*1.2+key*.4+vec3(1.,.85,.6)*(1.-sun)*.9),spot),1.);}`}));
     face.position.set(0,4.6,.04);node.add(back,face);node.position.set(p.x,p.y,p.z);node.rotation.set(0,p.yaw,0,"YXZ");this.group.add(node);return {node,y:p.y,fall:0,spin:0,still:0,side:1,down:false};
   }
   ribbon(){
     const mesh=new T.Mesh(new T.PlaneGeometry(26,2.7,40,1),new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...this.light,map:{value:null as T.Texture|null}},
       vertexShader:"uniform float time;varying vec2 uv0;varying vec3 spot;void main(){uv0=uv;vec3 p=position;float k=.5-uv.x;p.z+=sin(p.x*.55+time*7.)*.42*(1.-uv.x)*1.6;p.y+=sin(p.x*.3+time*4.)*.25*(1.-uv.x);spot=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}",
-      fragmentShader:`varying vec2 uv0;varying vec3 spot;uniform sampler2D map;${common} void main(){vec2 u=gl_FrontFacing?uv0:vec2(1.-uv0.x,uv0.y);vec3 c=pow(texture2D(map,u).rgb,vec3(2.2));gl_FragColor=emit(fogged(c*(skyTop*1.35+key*.6),spot),1.);}`}));
+      fragmentShader:`varying vec2 uv0;varying vec3 spot;uniform sampler2D map;${common} void main(){vec2 u=gl_FrontFacing?uv0:vec2(1.-uv0.x,uv0.y);vec3 c=pow(texture2D(map,u).rgb,vec3(2.2));gl_FragColor=emit(fogged(c*(skyTop*1.2+key*.36),spot),1.);}`}));
     mesh.frustumCulled=false;return mesh;
   }
   shout(text:string){
@@ -230,7 +226,6 @@ export class Scenery {
   }
   dispose(){this.group.add(this.loose);this.group.removeFromParent();this.group.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();for(const k of [o.material].flat() as T.ShaderMaterial[]){(k.uniforms?.map?.value as T.Texture|undefined)?.dispose?.();k.dispose()}}});poster=undefined}
 }
-const smoothTo=(d:number)=>clamp((d-900)/800);
 let poster:T.Texture|undefined;
 // Duke Palomar, as he would like to be seen.
 function portrait(){

@@ -11,7 +11,7 @@ const rgb=(hex:string)=>{
   if(!c){paint.set(hex);c=[paint.r,paint.g,paint.b];palette.set(hex,c)}
   return c;
 };
-export type Air={key:{value:T.Vector3};skyTop:{value:T.Vector3};direct:{value:number}}&Record<"exposure"|"shadeTint"|"lightTint",T.IUniform>;
+export type Air={key:{value:T.Vector3};skyTop:{value:T.Vector3};direct:{value:number}}&{exposure:T.IUniform};
 export class Particles {
   max:number;n=0;next=0;
   state:Float32Array;// x y z vx vy vz age life size grow gravity drag alpha spin floor
@@ -25,9 +25,9 @@ export class Particles {
     const dynamic=(size:number)=>{const a=new T.InstancedBufferAttribute(new Float32Array(max*size),size);a.setUsage(T.DynamicDrawUsage);return a};
     this.at=dynamic(4);this.look=dynamic(4);this.tint=dynamic(4);
     g.setAttribute("spot",this.at);g.setAttribute("look",this.look);g.setAttribute("tint",this.tint);
-    const {key,skyTop,direct,exposure,shadeTint,lightTint}=light;
+    const {key,skyTop,direct,exposure}=light;
     this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,
-      uniforms:{key,skyTop,direct,exposure,shadeTint,lightTint},
+      uniforms:{key,skyTop,direct,exposure},
       vertexShader:`
         attribute vec4 spot;attribute vec4 look;attribute vec4 tint;
         varying vec2 uv0;varying vec4 ink;varying vec2 kind;varying float soft;
@@ -55,7 +55,7 @@ export class Particles {
           else a*=step(abs(uv0.y),.6);
           if(a<.004)discard;
           float form=.72+.28*clamp(uv0.y*.8+.4,0.,1.);
-          vec3 c=ink.rgb*((key*.72+skyTop)*form*(1.-min(1.,kind.y))+kind.y*3.4);
+          vec3 c=ink.rgb*((key*.4+skyTop)*form*(1.-min(1.,kind.y))+kind.y*3.4);
           gl_FragColor=vec4(direct>.5?finish(c):c,a);
         }`}));
     this.mesh.frustumCulled=false;this.mesh.renderOrder=5;g.instanceCount=0;scene.add(this.mesh);

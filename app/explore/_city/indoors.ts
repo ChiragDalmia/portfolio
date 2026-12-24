@@ -4,21 +4,24 @@ import { leaf,up,type Room } from "../../../city/rooms";
 import { offset } from "../../../city/spatial";
 import type { Caster } from "./daylight";
 import { signage,wording } from "./lettering";
-import { geometry,paintMaterial,type Light } from "./rig";
+import { cityMaterial,type CityLight } from "./facade";
+import { geometry } from "./rig";
 
 const cm=.01,bare=()=>{const k=new Mesh();k.box(0,0,0,.1,.1,.1,"#ffffff");return geometry(k.build())};
 const bright=(hex:string)=>{const n=parseInt(hex.slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150};
 // The room he is in, built when he walks in. Its walls only show from inside, so the camera may stand behind them.
 export class Indoors {
-  light:Light;room?:Room;group=new T.Group();shell:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;stuff:Caster;sign?:ReturnType<typeof signage>;still:Caster[];
-  constructor(scene:T.Scene,light:Light,paint:T.Material,cast:T.Material,fine:boolean){
-    this.light=light;const wall=paintMaterial(light,{RESORT:1},fine);wall.side=T.FrontSide;this.shell=new T.Mesh(bare(),wall);this.stuff=new T.Mesh(bare(),paint);this.stuff.shade=cast;this.stuff.layers.enable(1);this.still=[this.stuff];
+  light:CityLight;room?:Room;group=new T.Group();shell:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;stuff:Caster;sign?:ReturnType<typeof signage>;still:Caster[];
+  constructor(scene:T.Scene,light:CityLight,paint:T.Material,cast:T.Material,fine:boolean){
+    this.light=light;this.shell=new T.Mesh(bare(),cityMaterial(light,{GLASS:1},fine));this.stuff=new T.Mesh(bare(),paint);this.stuff.shade=cast;this.stuff.layers.enable(1);this.still=[this.stuff];
     for(const o of [this.shell,this.stuff]){o.scale.setScalar(cm);o.frustumCulled=false;this.group.add(o)}this.group.visible=false;scene.add(this.group);
   }
   get open(){return this.room?.kind==="yard"}
   // True on the frame the room changes.
   set(room?:Room){
     if(room===this.room)return false;this.room=room;this.group.visible=!!room;this.wipe();if(!room)return true;
+    // One sided from here on. Until now it matched the buildings, so both share a shader.
+    this.shell.material.side=T.FrontSide;
     const {door,yaw,layout:l,kind}=room;this.group.position.set(door.x,up,door.z);this.group.rotation.y=yaw;this.shell.geometry=geometry(this.open?this.yard(l.w,l.d):this.walls(room));this.stuff.geometry=geometry(this.things(room));
     if(!this.open){
       const s=[{text:kind==="school"?"WE KNOW TRAINING":door.name.toUpperCase(),x:0,z:l.d-.14,y:l.h-.62,yaw:Math.PI,h:.62,color:bright(l.trim)?"#24304a":"#fff7e8",glow:.4,wide:l.w*.62,back:l.trim}],words=wording(s);
@@ -62,7 +65,7 @@ export class Indoors {
   // The same good light at any hour: a high warm lamp over his shoulder and a bright room.
   shine(){
     const u=this.light;if(this.open||!this.room)return;const s=offset({x:0,z:0},this.room.yaw,.34,-.42);u.sunDir.value.set(s.x,.86,s.z).normalize();
-    u.sun.value=.72;u.key.value.set(.92,.82,.66);u.skyTop.value.set(.64,.61,.6);u.skyLow.value.set(.42,.36,.33);u.mist.value.setRGB(.5,.42,.36);u.zenith.value.setRGB(.34,.3,.32);u.glow.value.setRGB(0,0,0);u.lamp.value.set(0,0,0);u.exposure.value=1.04;
+    u.sun.value=.72;u.key.value.set(1.7,1.46,1.12);u.skyTop.value.set(.74,.7,.66);u.skyLow.value.set(.5,.42,.36);u.mist.value.setRGB(.5,.42,.36);u.zenith.value.setRGB(.34,.3,.32);u.glow.value.setRGB(0,0,0);u.lamp.value.set(0,0,0);u.exposure.value=.95;
   }
   wipe(){this.shell.geometry.dispose();this.stuff.geometry.dispose();if(this.sign){this.sign.removeFromParent();this.sign.geometry.dispose();(this.sign.material.uniforms.map.value as T.Texture).dispose();this.sign.material.dispose();this.sign=undefined}}
   dispose(){this.wipe();this.shell.material.dispose();this.group.removeFromParent()}

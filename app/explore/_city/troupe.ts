@@ -1,12 +1,13 @@
 import * as T from "three";
 import type { ModelData } from "../../../city/model";
 import { MIRROR,MOVING } from "./daylight";
+import { facade } from "./facade";
 import { jointed,Puppet,type Light } from "./rig";
-import { depthFragment,fragment,vertex } from "./shading";
+import { depthFragment,shader,vertex } from "./shading";
 
 const width=102;
 // A body in the way of the lens thins out through a fixed screen, and still casts its shadow.
-const thin=vertex.replace("void main(){","varying float veil;\nvoid main(){\n  veil=cell(96).a;"),screen=fragment.replace("void main(){",`varying float veil;
+const thin=vertex.replace("void main(){","varying float veil;\nvoid main(){\n  veil=cell(96).a;"),screen=shader(facade).replace("void main(){",`varying float veil;
 float mesh(vec2 p){p=floor(p);return fract(p.x*.5+p.y*p.y*.75);}
 void main(){
   if(veil>.01&&mesh(gl_FragCoord.xy*.5)*.25+mesh(gl_FragCoord.xy)<veil)discard;`);
@@ -14,14 +15,14 @@ void main(){
 export class Troupe {
   max:number;n=0;near=0;shown=0;cast=0;cells:Float32Array;map:T.DataTexture;
   mesh:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>&{shade?:T.ShaderMaterial};
-  constructor(data:ModelData,light:Light,max:number,gloss:number,fine:boolean){
+  constructor(data:ModelData,light:Light,max:number,fine:boolean){
     this.max=max;this.cells=new Float32Array(width*max*4);
     this.map=new T.DataTexture(this.cells,width,max,T.RGBAFormat,T.FloatType);this.map.needsUpdate=true;
     const g=new T.InstancedBufferGeometry(),from=jointed(data);
     for(const [k,v] of Object.entries(from.attributes))g.setAttribute(k,v as T.BufferAttribute);g.setIndex(from.index);g.instanceCount=0;
-    const uniforms={...light,troupe:{value:this.map},ratio:{value:1/data.scale},gloss:{value:gloss}},defines={RIG:1,BONES:1,CROWD:1,...fine?{SOFT:1}:{}};
+    const uniforms={...light,troupe:{value:this.map},ratio:{value:1/data.scale}},defines={RIG:1,BONES:1,CITY:1,...fine?{SOFT:1}:{}};
     this.mesh=new T.Mesh(g,new T.ShaderMaterial({side:T.DoubleSide,vertexShader:thin,fragmentShader:screen,defines,uniforms})) as Troupe["mesh"];
-    this.mesh.shade=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:vertex,fragmentShader:depthFragment,defines:{BONES:1,CROWD:1},uniforms,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.2,polygonOffsetUnits:2});
+    this.mesh.shade=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:vertex,fragmentShader:depthFragment,defines:{BONES:1},uniforms,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.2,polygonOffsetUnits:2});
     this.mesh.onBeforeRender=(_r,_s,eye)=>{g.instanceCount=(eye as T.OrthographicCamera).isOrthographicCamera?this.cast:this.shown};
     this.mesh.frustumCulled=false;this.mesh.layers.enable(MOVING);this.mesh.layers.enable(MIRROR);
   }

@@ -15,13 +15,11 @@ void main(){
   spot=(modelMatrix*vec4(position,1.)).xyz;
   gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);
 }`;
-const lit = `
-float formOf(vec3 n){float ndl=dot(n,sunDir);return smoothstep(-.03,.2,ndl)*(.66+.34*clamp(ndl*1.25,0.,1.));}`;
 const fragment = `
 varying vec3 pigment;varying vec3 spot;varying vec4 road;
 uniform sampler2D mirror;uniform mat4 mirrorMat;uniform float mirrorOn;uniform float plane;
 uniform vec4 lamps[${LAMPS}];uniform vec3 lamp;
-${common}${lit}
+${common}
 void main(){
   vec3 v=spot-cameraPosition;float d=length(v);v/=d;
   vec3 n=normalize(cross(dFdx(spot),dFdy(spot)));
@@ -41,8 +39,11 @@ void main(){
     base=mix(base*vec3(.7,.8,.62),base*vec3(1.16,1.09,.84),smoothstep(.3,.72,g.r+(f.g-.5)*.4*near));
     base*=1.+(f.a-.5)*.3*near;
   #endif
-  float form=formOf(n),cover=form>.003?shadowAt(spot,n):0.;
-  vec3 c=base*(key*form*cover+mix(skyLow,skyTop,n.y*.5+.5)+lamp*road.w*1.15);
+  float rough=.94,cover=dot(n,sunDir)>0.?shadowAt(spot,n):0.;
+  #ifdef TARMAC
+    rough=mix(.84-.2*road.z,.5-.3*pool,wet);
+  #endif
+  vec3 c=surface(base,rough,0.,n,v,cover,1.,skyLow)+base*lamp*road.w*1.15;
   #ifdef TARMAC
     vec3 r=reflect(v,vec3(0.,1.,0.));
     float fres=pow(1.-max(0.,-v.y),4.5),shine=mix(.24,mix(.4,1.,pool),wet);
@@ -54,7 +55,6 @@ void main(){
       image=mix(image,still,exp(-abs(spot.y-plane)*.5));
     }
     c=mix(c,image,shine*(.08+.8*fres));
-    c+=key*pow(max(dot(r,sunDir),0.),26.)*cover*(.25+.6*f.a)*(.5+wet);
     for(int i=0;i<${LAMPS};i++){
       vec4 l=lamps[i];if(l.w<=0.)break;
       vec3 to=l.xyz-spot;float far=length(to);
@@ -81,17 +81,17 @@ export function surface(pos: number[], paint: number[], track: number[], index: 
 // Lights, flames and lanterns ignore the sun and feed the bloom.
 export function glowMaterial(light: Light, power: IUniform<number>) {
   return new ShaderMaterial({ uniforms: { ...light, power }, side: DoubleSide, vertexShader: painted, fragmentShader: `
-varying vec3 pigment;varying vec3 spot;varying float mark;uniform float power;
+varying vec3 pigment;varying vec3 away;uniform float power;
 ${common}
-void main(){gl_FragColor=emit(fogged(pigment*power,spot),1.);}` });
+void main(){gl_FragColor=emit(fogged(pigment*power,away+cameraPosition),1.);}` });
 }
 
 export function ghostMaterial(light: Light) {
   return new ShaderMaterial({ uniforms: light, transparent: true, depthWrite: false, vertexShader: painted, fragmentShader: `
-varying vec3 pigment;varying vec3 spot;varying float mark;
+varying vec3 away;
 ${common}
 void main(){
-  vec3 n=normalize(cross(dFdx(spot),dFdy(spot))),v=normalize(spot-cameraPosition);
+  vec3 n=normalize(cross(dFdx(away),dFdy(away))),v=normalize(away);
   gl_FragColor=emit(vec3(.12,.72,.95)*(.55+1.4*pow(1.-abs(dot(n,v)),2.)),.42);
 }` });
 }
@@ -102,13 +102,12 @@ export function printMaterial(light: Light, map: Texture, fine: boolean) {
 varying vec3 spot;varying vec2 uv0;
 void main(){uv0=uv;spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}`, fragmentShader: `
 varying vec3 spot;varying vec2 uv0;uniform sampler2D map;
-${common}${lit}
+${common}
 void main(){
   vec3 n=normalize(cross(dFdx(spot),dFdy(spot)));
   if(dot(n,spot-cameraPosition)>0.)n=-n;
   vec3 base=texture2D(map,uv0).rgb;
-  float form=formOf(n);
-  vec3 c=base*(key*form*(form>.003?shadowAt(spot,n):0.)+skyTop*1.1+(1.-sun)*.75);
+  vec3 c=surface(base,.5,0.,n,normalize(spot-cameraPosition),dot(n,sunDir)>0.?shadowAt(spot,n):0.,1.,skyLow)+base*(1.-sun)*.75;
   gl_FragColor=emit(fogged(c,spot),1.);
 }` });
 }

@@ -27,7 +27,7 @@ const place=(out:T.Matrix4,x:number,y:number,z:number,yaw:number,pitch=0,roll=0,
   out.compose(v.set(x,y+lift*grow,z),q.setFromEuler(e.set(pitch,yaw,roll,"YXZ")),s.set(grow,grow,grow)).multiply(k.makeTranslation(0,-pivot,0));
 
 export class Players {
-  group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();roster=new Map<string,[number,number]>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
+  group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();roster=new Map<string,number>();wanted=new Set<string>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
   light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero={x:0,y:0,z:0};jacket=0;
   // Where the cash counter and the speed plate are fixed, ready to hand to a mesh.
   tag=new T.Matrix4();worn=false;badge=new T.Matrix4();plated="";screened=0;
@@ -37,10 +37,10 @@ export class Players {
     for(const a of game.actors)add(outfits[a.id]?a.id:a.kind);
     for(const id of ["zip",...named])count.set(id,1);add("goon",5);add("cop",3);for(const id of ["skater","retiree","surfer","suit","gym","dancer","foodie","yogi","influencer","lifeguard","tourist"])add(id,2);
     for(const id of Object.keys(outfits))if(tempers[id])add(id,small?2:3);
-    for(const [id,c] of count)this.roster.set(id,[c,0]);
+    for(const [id,c] of count)this.roster.set(id,c);
     count.clear();for(const c of game.cars)add(c.model);add("plane");add("sedan",4);add("coupe",3);add("comet",1);add("buggy",2);add("moto",1);for(const [id] of deals)add(id);
     for(const id of ["hatch","sedan","taxi","coupe","pickup","wagon","van","convertible","bus","moto"])add(id,3);
-    for(const [id,c] of count)this.roster.set(id,[c,garage[id]?.8:.3]);
+    for(const [id,c] of count)this.roster.set(id,c);
   }
   model(name:string){
     let d=this.data.get(name);if(d)return d;
@@ -50,8 +50,10 @@ export class Players {
   // An outfit or a car is made when somebody first comes into range in it, or in a spare moment before that.
   crew(name:string){
     let c=this.crews.get(name);const r=this.roster.get(name);if(c||!r)return c;
-    c=new Troupe(this.model(name),this.light,r[0],r[1],this.fine);this.crews.set(name,c);this.group.add(c.mesh);this.casters.push(c.mesh);return c;
+    c=new Troupe(this.model(name),this.light,r,this.fine);this.crews.set(name,c);this.group.add(c.mesh);this.casters.push(c.mesh);return c;
   }
+  // Somebody far off waits a frame or two for an outfit nobody has worn yet, so the first picture is not kept waiting.
+  waits(name:string,d:number){if(d<24||this.crews.has(name)||!this.roster.has(name))return false;this.wanted.add(name);return true}
   body(id:string,name:string,kit:PaintKit):Body{
     let b=this.bodies.get(id);const data=this.model(name);if(b&&b.p.data===data)return b;
     const p=new Puppet(data),h=hash(id);
@@ -82,13 +84,13 @@ export class Players {
     const seats=new Set<string>();for(const c of game.cars)if(c.driver)seats.add(c.driver);
     this.plated="";if(this.jacket!==town.look){this.jacket=town.look;kits.zip[0]=looks[town.look];this.bodies.get("zip")?.p.set(this.kit("zip","zip"))}
     for(const c of game.cars){
-      const d=Math.hypot(c.x-at.x,c.y-at.y,c.z-at.z);if(d>wheels||!shown(c.x,c.y,c.z,d,8))continue;
+      const d=Math.hypot(c.x-at.x,c.y-at.y,c.z-at.z);if(d>wheels||!shown(c.x,c.y,c.z,d,8)||this.waits(c.model,d))continue;
       this.machine(c,game,dt,time,calm,d);
     }
     for(let i=0;i<game.actors.length;i++){
       const a=game.actors[i];if(seats.has(a.id))continue;
       const d=Math.hypot(a.x-at.x,a.z-at.z);if(d>far&&!a.fixed||d>170||!shown(a.x,a.y,a.z,d,3))continue;
-      const name=outfits[a.id]?a.id:a.kind,b=this.body(a.id,name,this.kit(a.id,a.kind));
+      const name=outfits[a.id]?a.id:a.kind;if(this.waits(name,d))continue;const b=this.body(a.id,name,this.kit(a.id,a.kind));
       b.fresh+=dt;if(d<34||(game.tick+i)%3===0||!b.key){this.act(a,b,game,b.fresh,time,calm);b.fresh=0}
       const tall=a.size??build[a.id]??(a.kind==="kid"?.74:.95+(hash(a.id)%9)*.012);
       place(m,a.x,a.y-(a.y<-.9?.05:0),a.z,a.yaw,b.tilt,0,.9,b.lift,tall);
@@ -128,7 +130,7 @@ export class Players {
   // Hips on the seat, hands on the bars, feet on the pegs, and a spine that feels the road.
   rider(c:Vehicle,at:T.Matrix4,own:boolean,f:number,ride:Puppet,game:Game,dt:number,time:number,calm:boolean,d:number){
     const mount=mounts[c.model],h=game.hero,bike=specs[c.model].kind==="bike"||c.model==="jetski",pedal=c.model==="bmx",who=c.driver,kind=own?"zip":outfits[who]?who:["surfer","dancer","tourist","suit","skater","foodie"][hash(c.id)%6];
-    const b=this.body(own?"zip":"rider:"+c.id+kind,kind,this.kit(own?"zip":named.has(kind)?kind:c.id,kind)),p=pose,B=b.bones,t=time+b.seed,ox=mount.seat[0],oy=mount.seat[1]-this.hip(b),oz=mount.seat[2];
+    if(!own&&this.waits(kind,d))return;const b=this.body(own?"zip":"rider:"+c.id+kind,kind,this.kit(own?"zip":named.has(kind)?kind:c.id,kind)),p=pose,B=b.bones,t=time+b.seed,ox=mount.seat[0],oy=mount.seat[1]-this.hip(b),oz=mount.seat[2];
     n.multiplyMatrices(at,k.makeTranslation(ox,oy,oz));
     if(d<45||own||!b.key){
       const gain=calm?0:clamp((f-b.was)/Math.max(dt,.004),-40,40);b.was=f;b.kick+=((-gain*.0075-b.sway)*120-b.kick*11)*dt;b.sway=calm?0:clamp(b.sway+b.kick*dt,-.3,.35);

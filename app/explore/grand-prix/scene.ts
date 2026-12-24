@@ -15,9 +15,9 @@ import { makeScenery, position } from "./scenery";
 // Gullwing Bay races into the evening sun, Maple Pass at breakfast and
 // Lantern Harbour just after sunset, on a road still wet from the rain.
 const moods = [
-  { hour: 17.05, cover: .34, haze: .4, dust: "#d8bd8a" },
-  { hour: 7.7, cover: .28, haze: .5, dust: "#b98a55" },
-  { hour: 19.42, cover: .3, haze: .5, dust: "#8890b8" },
+  { hour: 16.2, cover: .1, haze: .17, dust: "#d8bd8a" },
+  { hour: 8.1, cover: .08, haze: .15, dust: "#b98a55" },
+  { hour: 19.3, cover: .24, haze: .24, dust: "#8890b8" },
 ];
 const confetti = ["#ffd042","#ef4a3c","#29ded0","#fff4dd","#ae8cff"];
 const leaves = ["#e64a2c","#ff922c","#ffbc33"];
@@ -37,6 +37,8 @@ export function createView(canvas: HTMLCanvasElement, track: Circuit, solo: bool
   u.cover.value = mood.cover;
   u.night.value = day.nightly;
   light.haze.value = mood.haze;
+  // The circuits wear racing colours, so they are shot a little darker than the city to keep them deep.
+  light.exposure.value *= .76;
   light.wind.value = .9;
   light.wet.value = wet ? .8 : 0;
   scene.add(sky.dome,sky.water);
@@ -46,8 +48,8 @@ export function createView(canvas: HTMLCanvasElement, track: Circuit, solo: bool
   sky.water.position.y = scenery.water;
   const particles = new Particles(scene,light,small ? 200 : 420);
 
-  const power = { value: 4 }, coat = { ...light, gloss: { value: .95 } };
-  const paint = paintMaterial(coat,{ RIG: 1 },fine), glow = glowMaterial(light,power), shade = castMaterial(light);
+  const power = { value: 4 };
+  const paint = paintMaterial(light,{ RIG: 1, COAT: 1 },fine), glow = glowMaterial(light,power), shade = castMaterial(light);
   const spirit = ghost?.length ? makeCar("#8bf2ff",ghostMaterial(light),glow) : undefined;
   if (spirit) {
     scene.add(spirit.group);

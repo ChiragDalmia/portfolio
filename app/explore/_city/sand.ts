@@ -10,7 +10,7 @@ export class Sand {
   constructor(scene:T.Scene,light:Light){
     this.mesh=new T.Mesh(new T.PlaneGeometry(3.6,2.4),new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,uniforms:{...light,map:{value:null as T.Texture|null},alpha:{value:1}},
       vertexShader:"varying vec2 uv0;varying vec3 spot;void main(){uv0=uv;spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}",
-      fragmentShader:`varying vec2 uv0;varying vec3 spot;uniform sampler2D map;uniform float alpha;${common} void main(){vec2 d=vec2(.006,.009);float a=texture2D(map,uv0).a,b=texture2D(map,uv0+d).a,g=texture2D(grain,spot.xz*.9).r;float cut=a*(.55+.45*g),lip=max(0.,b-a);if(cut+lip<.02)discard;vec3 c=mix(vec3(.3,.15,.06)*(skyTop+key*.1),vec3(1.,.86,.6)*(skyTop*.9+key*.9),step(cut,lip));gl_FragColor=vec4(emit(c,1.).rgb,max(cut*.95,lip*.85)*alpha);}`}));
+      fragmentShader:`varying vec2 uv0;varying vec3 spot;uniform sampler2D map;uniform float alpha;${common} void main(){vec2 d=vec2(.006,.009);float a=texture2D(map,uv0).a,b=texture2D(map,uv0+d).a,g=texture2D(grain,spot.xz*.9).r;float cut=a*(.55+.45*g),lip=max(0.,b-a);if(cut+lip<.02)discard;vec3 c=mix(vec3(.3,.15,.06)*(skyTop+key*.1),vec3(1.,.86,.6)*(skyTop*.8+key*.5),step(cut,lip));gl_FragColor=vec4(emit(c,1.).rgb,max(cut*.95,lip*.85)*alpha);}`}));
     this.mesh.renderOrder=1;scene.add(this.mesh);
   }
   lay(x:number,y:number,z:number,yaw:number){this.at={x,y,z,yaw}}
@@ -33,7 +33,7 @@ export class Notes {
   constructor(scene:T.Scene,light:Light){
     this.mesh=new T.InstancedMesh(new T.PlaneGeometry(.56,.27,4,1),new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...light},
       vertexShader:"varying vec2 uv0;varying float lit;void main(){uv0=uv;vec3 p=position;p.z+=sin(uv.x*6.28)*.045;vec4 w=instanceMatrix*vec4(p,1.);vec3 n=normalize(mat3(instanceMatrix)*vec3(-cos(uv.x*6.28)*.5,0.,1.));lit=.62+.38*abs(n.y);gl_Position=projectionMatrix*viewMatrix*w;}",
-      fragmentShader:`varying vec2 uv0;varying float lit;${common} void main(){vec2 d=abs(uv0-.5);float rim=step(.44,max(d.x,d.y)),disc=1.-step(.23,length((uv0-.5)*vec2(2.1,1.)));vec3 c=mix(mix(vec3(.12,.62,.24),vec3(.75,1.,.68),rim),vec3(.75,1.,.68),disc);gl_FragColor=emit(c*(skyTop*1.05+key*.55)*lit,1.);}`}),this.max);
+      fragmentShader:`varying vec2 uv0;varying float lit;${common} void main(){vec2 d=abs(uv0-.5);float rim=step(.44,max(d.x,d.y)),disc=1.-step(.23,length((uv0-.5)*vec2(2.1,1.)));vec3 c=mix(mix(vec3(.12,.62,.24),vec3(.75,1.,.68),rim),vec3(.75,1.,.68),disc);gl_FragColor=emit(c*(skyTop+key*.34)*lit,1.);}`}),this.max);
     this.mesh.frustumCulled=false;this.mesh.count=0;scene.add(this.mesh);
   }
   update(list:readonly Drop[]|undefined,now:number,time:number){

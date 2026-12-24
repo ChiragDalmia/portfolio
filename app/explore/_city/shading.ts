@@ -1,6 +1,7 @@
 import { finish } from "../cinema";
 import { LAMPS } from "./daylight";
 
+// Light shared by everything outdoors: sun, sky, shadows, air and one physically based surface.
 export const common=`
 uniform float sun;uniform vec3 sunDir;uniform vec3 key;uniform vec3 skyTop;uniform vec3 skyLow;
 uniform vec3 mist;uniform vec3 glow;uniform vec3 zenith;uniform float haze;
@@ -18,39 +19,101 @@ float hit(sampler2DShadow map,vec3 s,float r){
 }
 float shadowAt(vec3 p,vec3 n){
   if(casting.y<.5)return 1.;
-  float far=1.,k=0.;
-  vec3 f=(farMat*vec4(p+n*.24,1.)).xyz;
-  vec2 e=abs(f.xy-.5);
-  float edge=smoothstep(.5,.43,max(e.x,e.y));
-  if(edge>0.)far=mix(1.,hit(farMap,vec3(f.xy,f.z-.0006),casting.w*1.1),edge);
+  float near=1.,far=1.,k=0.;
   if(casting.x>.5){
     vec3 s=(nearMat*vec4(p+n*.045,1.)).xyz;
-    e=abs(s.xy-.5);
+    vec2 e=abs(s.xy-.5);
     k=smoothstep(.5,.42,max(e.x,e.y));
-    if(k>0.)far=mix(far,hit(nearMap,vec3(s.xy,s.z-.00016),casting.z*1.45),k);
+    if(k>0.)near=hit(nearMap,vec3(s.xy,s.z-.00016),casting.z*1.45);
   }
-  return far;
+  // The wide map is only read where the sharp one runs out.
+  if(k<1.){
+    vec3 s=(farMat*vec4(p+n*.24,1.)).xyz;
+    vec2 e=abs(s.xy-.5);
+    float edge=smoothstep(.5,.43,max(e.x,e.y));
+    if(edge>0.)far=mix(1.,hit(farMap,vec3(s.xy,s.z-.0006),casting.w*1.1),edge);
+  }
+  return mix(far,near,k);
 }
 vec3 skyColor(vec3 v){
   float h=clamp(v.y,0.,1.);
-  vec3 c=mix(mist,zenith,1.-pow(1.-h,2.6));
+  vec3 c=mix(mist,zenith,1.-pow(1.-h,3.2));
   float s=max(dot(v,sunDir),0.);
-  return c+glow*(pow(s,5.)*.24+pow(s,48.)*.5)*step(.02,sun);
+  return c+glow*(pow(s,5.)*.2+pow(s,48.)*.5)*step(.02,sun);
 }
+// Air takes the blue out of a view first and hands back the light of the sky.
 vec3 fogged(vec3 c,vec3 world){
   vec3 v=world-cameraPosition;float d=length(v);
-  float k=haze*(.55+.45*exp(-max(0.,world.y-2.)*.045));
-  float f=clamp(1.-exp(-.0000115*d*d*k*k-.00042*d*k),0.,.985);
+  float k=haze*(.5+.5*exp(-max(0.,world.y-2.)*.03));
+  vec3 f=1.-exp(-(.0000115*d*d*k*k+.0005*d*k)*vec3(.72,.95,1.3));
   float s=max(dot(v/d,sunDir),0.);
-  return mix(c,mist+glow*(pow(s,6.)*.38)*step(.02,sun),f);
+  return mix(c,mist+glow*(pow(s,6.)*.38)*step(.02,sun),min(f,.985));
 }
 vec4 emit(vec3 c,float a){return vec4(direct>.5?finish(c):c,a);}
+#ifdef CITY
+  #ifdef SOFT
+    #define STEPS 10
+    #define STRIDE 1.5
+  #else
+    #define STEPS 5
+    #define STRIDE 2.3
+  #endif
+  // People and cars are small and many, so only the near ones look up what is around them.
+  #ifdef BONES
+    #define FAR2 1600.
+  #else
+    #define FAR2 1e6
+  #endif
+  uniform sampler2D groundMap;uniform vec4 field;varying vec3 away;
+#endif
+// What a surface sees when it looks along r.
+vec3 mirrored(vec3 r,float rough){
+  vec3 c=mix(skyLow*.6,skyColor(vec3(r.x,abs(r.y),r.z)),smoothstep(-.3,.12,r.y));
+  if(rough<.2&&r.y>0.)c=mix(c,mist,smoothstep(.48,.7,texture2D(grain,r.xz/(r.y+.3)*.1+time*.0004).r)*.6*smoothstep(0.,.25,r.y));
+  #ifdef CITY
+    // Follow the ray over the baked map of the city until it runs into something.
+    if(field.w>0.&&rough<.3&&r.y<.94&&dot(away,away)<FAR2){
+      vec3 p=away+cameraPosition;float t=2.4;
+      for(int i=0;i<STEPS;i++){
+        vec3 q=p+r*t;vec4 g=textureLod(groundMap,(q.xz-field.xy)*field.z,rough*5.);
+        if(q.y<abs(g.a)){float lift=smoothstep(0.,8.,q.y);c=mix(c,mix(g.rgb*g.rgb*(key*max(0.,sunDir.y)*.8+skyTop),vec3(.36,.34,.32)*(key*.2+skyTop*.6),lift),field.w*(1.-.35*smoothstep(40.,160.,t)));break;}
+        t*=STRIDE;
+      }
+    }
+  #endif
+  return c;
+}
+// Light that comes off the walls around a place, where they hide the sky.
+vec3 walls=vec3(0.);
+// Diffuse and microfacet light from the sun, then the sky and its reflection. "low" is what the ground gives back.
+vec3 surface(vec3 base,float rough,float metal,vec3 n,vec3 v,float cover,float open,vec3 low){
+  float nv=max(.03,-dot(n,v)),nl=clamp(dot(n,sunDir),0.,1.)*cover,a=max(.0016,rough*rough*rough*rough);
+  vec3 h=normalize(sunDir-v),f=mix(vec3(.04),base,metal),amb=mix(low,skyTop*open+walls*(1.-open),n.y*.5+.5);
+  float nh=clamp(dot(n,h),0.,1.),lh=clamp(dot(sunDir,h),0.,1.),q=nh*nh*(a-1.)+1.;
+  vec4 r=rough*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);
+  vec2 e=vec2(-1.04,1.04)*(min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y)+r.zw;
+  vec3 c=base*(1.-metal)*(key*nl+amb)+key*nl*f*min(60.,a/(q*q*max(.1,lh*lh)*(rough*4.+2.)));
+  if(rough<.62)amb=mix(mirrored(reflect(v,n),rough)*(.35+.65*open),amb,smoothstep(.0,.62,rough));
+  return c+amb*(f*e.x+e.y);
+}
 `;
 export const vertex=`
-attribute vec4 paint;
+attribute vec4 paint;attribute vec4 facing;
 varying vec3 pigment;
-varying vec3 spot;
+// From the lens to here. Slopes taken from it stay exact however far the city runs.
+varying vec3 away;
+varying vec3 bend;
 varying float mark;
+varying vec2 rim;
+// The same at every corner of a face. Marking them "flat" would make Windows rebuild every triangle.
+varying float kind;
+varying vec4 make;
+varying vec2 touch;
+// Texture, repeats a metre, roughness, metal. Then how deep its relief is and how much it stains.
+const vec4 makes[23]=vec4[](vec4(0.,.34,.88,0.),vec4(1.,.5,.44,0.),vec4(1.,.5,.4,.45),vec4(2.,.5,.6,0.),vec4(3.,.3,.86,0.),vec4(4.,.5,.72,0.),vec4(5.,.5,.46,.3),
+  vec4(6.,1.6,.92,0.),vec4(9.,.6,.6,0.),vec4(12.,.8,.95,0.),vec4(11.,.2,.9,0.),vec4(1.,1.,.78,0.),vec4(1.,.6,.2,1.),vec4(13.,.5,.86,0.),vec4(1.,.2,.06,0.),vec4(1.,.2,.05,0.),
+  vec4(1.,.5,.4,0.),vec4(1.,.5,.4,0.),vec4(10.,.6,.96,0.),vec4(1.,1.,.34,.15),vec4(1.,1.,.5,0.),vec4(1.,1.,.42,0.),vec4(1.,1.,.62,0.));
+const vec2 touches[14]=vec2[](vec2(.55,.6),vec2(.2,.3),vec2(.2,.3),vec2(.8,1.),vec2(.8,.8),vec2(1.5,1.),vec2(1.4,.6),vec2(.5,.4),vec2(.3,.5),vec2(1.3,1.),vec2(1.6,1.),vec2(.2,.2),vec2(.1,.1),vec2(1.2,1.));
 #ifdef BONES
   attribute float joint;
   attribute float dye;
@@ -63,30 +126,32 @@ varying float mark;
     #define RAMP 60.
   #endif
   uniform float time;uniform float wind;uniform vec3 eye;uniform float reach;uniform vec2 leaf;
-  varying vec3 puff;
 #endif
 void main(){
   vec3 ink=paint.rgb;
   mark=paint.a*255.;
+  float code=floor(facing.w*127.+.5);
+  kind=min(22.,floor(code*.2));code-=kind*5.;
+  rim=code<.5||kind>21.5?vec2(-9.):vec2(code>1.5&&code<3.5?1.:0.,code>2.5?1.:0.);
+  #ifdef SWAY
+    if(kind>7.5&&kind<8.5){if(rim.x>-1.)rim.y=paint.a;mark=0.;}
+  #endif
+  make=makes[int(kind)];touch=touches[min(int(kind),13)];
+  bend=facing.xyz;
   vec4 local=vec4(position,1.);
   #ifdef BONES
     int b=int(joint+.1)*3;
     vec4 at=vec4(position*ratio,1.);
     local=vec4(dot(cell(b),at),dot(cell(b+1),at),dot(cell(b+2),at),1.);
-    if(dye>.1){
-      vec3 replacement=cell(96+int(dye+.1)).rgb;
-      float k=max(ink.r,max(ink.g,ink.b));
-      ink=replacement*(.64+.47*k);
-    }
+    bend=vec3(dot(cell(b).xyz,bend),dot(cell(b+1).xyz,bend),dot(cell(b+2).xyz,bend));
+    if(dye>.1)ink*=cell(96+int(dye+.1)).rgb;
   #endif
   #ifdef USE_INSTANCING
     #ifdef SWAY
       vec3 root=instanceMatrix[3].xyz;
       #ifdef GRASS
-        puff=vec3(0.,1.,0.);
         float tall=position.y*.05;
       #else
-        puff=normalize(position-vec3(0.,leaf.y,0.)+vec3(.001));
         float tall=max(0.,position.y*.01-.7);
       #endif
       // Foliage grows in at the edge of its range. Nothing pops.
@@ -98,14 +163,18 @@ void main(){
     #else
       local=instanceMatrix*local;
     #endif
+    bend=mat3(instanceMatrix)*bend;
   #endif
   vec4 world=modelMatrix*local;
-  spot=world.xyz;
-  // Paint is stored as display colour. Light works on linear values.
+  bend=mat3(modelMatrix)*bend;bend/=max(1e-6,length(bend));
+  away=world.xyz-cameraPosition;
+  // Paint is stored as display colour and light works on linear values. No real paint is as pure as a swatch.
   pigment=pow(ink,vec3(2.2));
   #ifdef USE_INSTANCING_COLOR
     pigment*=instanceColor;
   #endif
+  if(kind>15.5&&kind<17.5)pigment=ink;
+  else if(mark<49.5)pigment=mix(vec3(dot(pigment,vec3(.25,.65,.1))),pigment,.7)*.86;
   gl_Position=projectionMatrix*viewMatrix*world;
   #ifdef EARTH
     // Paint sits on tar and tar on turf at any distance.
@@ -113,283 +182,143 @@ void main(){
   #endif
 }
 `;
-export const depthFragment=`void main(){gl_FragColor=vec4(1.);}`;
-export const fragment=`
-varying vec3 pigment;
-varying vec3 spot;
-varying float mark;
-${common}
-uniform vec4 lamps[${LAMPS}];uniform vec3 lamp;uniform vec4 beam;uniform vec3 beamDir;
-#ifdef RIG
-  uniform float gloss;
-#endif
-#if defined(SWAY)||defined(PROP)
-  varying vec3 puff;
-  uniform vec4 subject;
-#endif
-#ifndef RIG
-float dot2(vec2 p){return dot(p,p);}
-float rnd(vec2 p){return fract(sin(dot(p,vec2(41.7,289.3)))*43758.5453);}
-// A curtain wall: floors, mullions and offices drawn from where it stands.
-vec3 offices(vec3 face,float night,inout vec3 pane){
-  vec2 front=normalize(floor(face.xz*48.+.5)+vec2(1e-4));
-  vec2 uv=vec2(dot(spot.xz,vec2(front.y,-front.x)),spot.y)/vec2(1.333,3.4);
-  vec2 w=fwidth(uv),cell=floor(uv),f=abs(fract(uv)-.5);
-  float blur=smoothstep(.3,.9,max(w.x,w.y));
-  float frame=max(smoothstep(.46-w.x,.46+w.x,f.x)*.6,smoothstep(.36-w.y,.36+w.y,f.y));
-  pane*=mix(1.-.5*frame,.82,blur);
-  float side=floor(front.x*3.+front.y*7.+.5),r=rnd(cell+side),level=rnd(vec2(cell.y+side*13.,floor(uv.x/24.)));
-  float on=step(r,mix(.17,.66,step(.84,level)))*smoothstep(.0,.35,night-.2*rnd(cell*1.3));
-  vec3 tint=mix(vec3(1.,.5,.19),vec3(1.,.79,.5),rnd(cell*1.7+3.));
-  float up=fract(uv.y);
-  return mix(tint*on*(1.-frame)*(.3+.7*rnd(cell+9.))*(.6+.7*up),vec3(1.,.66,.35)*.13*smoothstep(.0,.35,night),blur);
-}
-// A shop behind the glass: one ray into a small box, no extra geometry.
-// Theme 0 is retail, 1 an arcade, 2 a workshop and 3 a studio.
-vec3 shopfront(vec3 n,vec3 v,float awake,float dist,float theme){
-  float w=pow(pigment.b,.4545)*15.94,cells=max(1.,floor(w/3.1+.5)),cw=w/cells;
-  vec2 p=vec2(pigment.r*w,pigment.g*2.5);
-  vec3 d=vec3(dot(v,vec3(n.z,0.,-n.x)),v.y,max(.05,-dot(v,n)));
-  float id=min(floor(p.x/cw),cells-1.),x0=id*cw,s=rnd(vec2(id+1.3,floor(w*16.+.5)));
-  vec2 slope=max(abs(d.xy),.001)*(step(0.,d.xy)*2.-1.);
-  vec3 t=vec3(((d.x>=0.?x0+cw:x0)-p.x)/slope.x,((d.y>=0.?2.66:-.45)-p.y)/slope.y,2.3/d.z);
-  float k=min(t.x,min(t.y,t.z));
-  vec3 h=vec3(p,0.)+d*k;
-  vec3 tone=s<.33?vec3(.62,.29,.13):s<.66?vec3(.13,.36,.37):vec3(.5,.36,.13);
-  if(theme>2.5)tone=mix(tone,vec3(.72,.6,.44),.6);else if(theme>1.5)tone=vec3(.24,.27,.31);else if(theme>.5)tone=vec3(.12,.05,.2);
-  vec3 room=tone;
-  float fine=1.-smoothstep(26.,60.,dist);
-  if(k==t.z){
-    vec2 q=vec2(h.x/.27,h.y/.58),c=floor(q),f=fract(q);
-    float r=rnd(c+s*17.);
-    vec3 item=.12+.75*pow(vec3(.5+.5*cos(6.28*(r+vec3(0.,.33,.67)))),vec3(1.4));
-    float on=step(theme<.5?.24:theme<1.5?2.:theme<2.5?.5:.72,r)*step(abs(f.x-.5),.36)*step(.08,f.y)*step(f.y,.32+.5*fract(r*7.3))*step(0.,h.y)*step(h.y,2.3);
-    room=mix(room,item,on*fine*.9);
-    if(theme<.5||theme>1.5&&theme<2.5)room*=1.-.62*step(f.y,.08)*fine;
-    if(theme>.5&&theme<1.5){
-      room+=vec3(1.6,.2,.75)*step(abs(h.y-2.1),.035)+vec3(.1,.95,1.2)*step(abs(h.y-1.86),.025);
-    }
-  }else if(k==t.y)room=d.y>0.?vec3(1.,.86,.62)*(.5+1.7*step(abs(h.x-x0-cw*.5),cw*.3)*step(abs(h.z-1.2),.16)):vec3(.2,.1,.06)*(.8+.4*step(.5,fract(h.x*2.2)));
-  else room*=.66;
-  room*=1.18-.26*h.z;
-  // Window dressing stands just behind the pane.
-  vec2 m=p+d.xy*(.5/d.z)-vec2(x0+cw*.5,0.);
-  float kind=fract(s*9.7),here=0.;vec3 prop=tone;
-  if(theme>.5&&theme<1.5){
-    vec2 q=vec2((fract(m.x/.86)-.5)*.86,m.y);
-    float r=rnd(vec2(floor(m.x/.86),s*13.)),beat=.8+.2*sin(time*(2.+r*3.)+r*40.);
-    vec3 neon=.5+.5*cos(6.28*(r+vec3(0.,.33,.67)));
-    here=step(abs(q.x),.31)*step(q.y,1.72);
-    prop=mix(vec3(.09,.09,.16),neon*.45,step(.23,abs(q.x)));
-    prop=mix(prop,neon*2.1*beat*(.55+.45*step(.5,fract(q.y*13.+time*.7))),step(abs(q.x),.21)*step(abs(q.y-1.16),.17));
-    prop=mix(prop,neon*2.4,step(abs(q.x),.29)*step(abs(q.y-1.62),.07));
-  }else if(theme>1.5&&theme<2.5){
-    vec2 q=vec2(m.x+cw*.22,m.y);
-    float chest=step(abs(q.x),.52)*step(q.y,1.02)*step(.06,q.y);
-    vec2 u=vec2(m.x-cw*.24,fract(m.y/.27)*.27-.135);
-    float tyre=step(abs(u.x),.36-1.6*u.y*u.y)*step(m.y,1.08);
-    here=max(chest,tyre);
-    prop=chest>.5?vec3(.62,.07,.05)*(1.-.5*step(fract(q.y*5.2),.12)):vec3(.035,.04,.05)*(1.+2.*step(abs(u.y),.025));
-  }else if(theme>2.5&&kind>.2){
-    vec2 q=vec2((fract(m.x/1.25)-.5)*1.25,m.y);
-    float r=rnd(vec2(floor(m.x/1.25),s*23.));
-    float desk=step(abs(m.y-.7),.035)+step(abs(abs(q.x)-.55),.022)*step(m.y,.7);
-    float bezel=step(abs(q.x),.34)*step(abs(q.y-1.1),.23)+step(abs(q.x),.035)*step(abs(q.y-.8),.1);
-    float glass=step(abs(q.x),.31)*step(abs(q.y-1.1),.2);
-    here=max(desk,bezel);prop=desk>.5?vec3(.5,.26,.12):vec3(.05,.06,.09);
-    float code=step(abs(fract(q.y*17.)-.5),.24)*step(q.x,.24-.4*rnd(vec2(floor(q.y*17.),r*9.)))*step(-.26,q.x);
-    prop=mix(prop,mix(vec3(.05,.16,.3),r<.5?vec3(.45,1.25,1.1):vec3(1.3,.85,.3),code),glass);
-  }else if(kind<.36){
-    for(int i=0;i<2;i++){
-      vec2 q=m-vec2(i==0?-.62:.5,0.);
-      float wide=.2+.05*step(q.y,.75)-.07*step(1.22,q.y);
-      float body=step(abs(q.x),wide)*step(q.y,1.32)*step(.3,q.y)+step(dot2(q-vec2(0.,1.53)),.021)+step(abs(q.x),.025)*step(q.y,.35);
-      if(body>.5){here=1.;prop=q.y>1.36?vec3(.75,.6,.45):i==0?vec3(.72,.1,.09):vec3(.86,.62,.16);}
-    }
-  }else if(kind<.7){
-    vec2 q=vec2(abs(m.x)-cw*.27,m.y);
-    float leaf=step(dot2((q-vec2(0.,.98))*vec2(1.,.82)),.115+.02*sin(atan(q.y-.98,q.x)*9.));
-    float pot=step(abs(q.x),.17+.05*q.y)*step(q.y,.52);
-    here=max(leaf,pot);prop=leaf>.5?vec3(.07,.27,.1):vec3(.72,.3,.14);
-    vec2 u=vec2(abs(fract(m.x/.8)-.5)*.8,m.y);
-    if(step(abs(u.x),.17-.4*(u.y-1.92))*step(1.92,u.y)*step(u.y,2.14)>.5){here=1.;prop=vec3(1.5,1.02,.45);}
-  }else{
-    float top=step(abs(m.y-.62),.05)*step(abs(m.x),cw*.4),leg=step(abs(abs(m.x)-cw*.35),.03)*step(m.y,.6);
-    float r=rnd(vec2(floor(m.x/.34),s*31.));
-    float ware=step(abs(fract(m.x/.34)-.5),.34)*step(.66,m.y)*step(m.y,.8+.42*r)*step(abs(m.x),cw*.38);
-    here=max(max(top,leg),ware);prop=ware>.5?.14+.7*vec3(r,fract(r*5.1),fract(r*9.7)):vec3(.42,.2,.09);
+// Leaves and fronds are cut from cards. "rim" runs across and along each one.
+export const cut=`
+float cutout(vec2 q,sampler2D map,float palm){
+  float a=texture2D(map,q).r;
+  if(palm>.5){
+    float x=abs(q.x-.5)*2.,rib=fract(q.y*26.-x*3.4),w=fwidth(q.y)*26.;
+    float edge=x-.95*pow(max(0.,1.-q.y),.45)*smoothstep(-.02,.2,q.y);
+    a=min(smoothstep(fwidth(edge),0.,edge),mix(smoothstep(.0,.2,rib)*smoothstep(1.,.72,rib)*1.5,.75,smoothstep(.4,1.2,w))+step(x,.05));
   }
-  room=mix(room,prop*(.85+.3*step(m.x,0.)),here*fine);
-  return room*mix(vec3(.4,.43,.5),vec3(1.62,1.24,.82),.16+.84*awake);
-}
+  return a;
+}`;
+export const depthFragment=`
+#if defined(SWAY)&&defined(CITY)
+  varying vec2 rim;uniform sampler2D sprig;uniform vec2 leaf;
+  ${cut}
 #endif
 void main(){
-  vec3 away=spot-cameraPosition;
-  float dist=length(away);
-  vec3 v=away/dist;
-  vec3 n=normalize(cross(dFdx(spot),dFdy(spot)));
-  if(dot(n,v)>0.)n=-n;
-  vec3 face=n;
+  #if defined(SWAY)&&defined(CITY)
+    if(rim.x>-1.&&cutout(rim,sprig,step(.7,leaf.x))<.5)discard;
+  #endif
+  gl_FragColor=vec4(1.);
+}`;
+// A screen of holes, for whatever thins out in front of the lens.
+const holes="fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))";
+export const shader=(city="")=>`
+varying vec3 pigment;
+#ifndef CITY
+  varying vec3 away;
+#endif
+varying vec3 bend;
+varying float mark;
+varying vec2 rim;
+// The same at every corner of a face. Marking them "flat" would make Windows rebuild every triangle.
+varying float kind;
+varying vec4 make;
+varying vec2 touch;
+${common}
+uniform vec4 lamps[${LAMPS}];uniform vec3 lamp;uniform vec4 beam;uniform vec3 beamDir;
+#if defined(SWAY)||defined(PROP)
+  uniform vec4 subject;
+#endif
+#if defined(SWAY)&&defined(CITY)
+  #define CARDS
+  uniform sampler2D sprig;uniform vec2 leaf;uniform float blend;
+  ${cut}
+#endif
+${city}
+void main(){
+  float dist=length(away),night=1.-sun,open=1.,alpha=1.;
+  vec3 v=away/dist,spot=away+cameraPosition,dx=dFdx(away),dy=dFdy(away),face=normalize(cross(dx,dy)),low=skyLow,extra=vec3(0.);
+  #if defined(SWAY)||defined(PROP)
+    vec3 sight=subject.xyz-cameraPosition;
+    float along=dot(away,sight)/dot(sight,sight),off=length(away-sight*along);
+  #endif
   #ifdef PROP
     // A parasol never comes between the lens and the player.
-    vec3 sight=subject.xyz-cameraPosition;
-    float along=dot(away,sight)/dot(sight,sight);
-    if(max(1.-smoothstep(1.4,2.8,dist),(1.-smoothstep(.7,1.5,length(away-sight*along)))*.9*step(along,.88)*step(0.,along))*subject.w>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;
+    if(max(1.-smoothstep(1.4,2.8,dist),(1.-smoothstep(.7,1.5,off))*.9*step(along,.88)*step(0.,along))*subject.w>${holes})discard;
   #endif
-  #ifdef SWAY
-    #ifdef GRASS
-      n=vec3(0.,1.,0.);
-    #else
-      // Leaves in front of the lens, or between it and the player, thin out.
-      vec3 sight=subject.xyz-cameraPosition;
-      float along=dot(away,sight)/dot(sight,sight);
-      float veil=max(gl_FrontFacing?1.-smoothstep(2.2,4.4,dist):1.-smoothstep(7.,9.,dist),(1.-smoothstep(.8,2.1,length(away-sight*along)))*.86*step(along,.93)*step(0.,along));
-      if(veil*subject.w>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;
-      n=normalize(mix(n,puff,.62));
+  #if defined(SWAY)&&!defined(GRASS)
+    // Leaves in front of the lens, or between it and the player, thin out.
+    if(max(1.-smoothstep(2.2,4.4,dist),(1.-smoothstep(.8,2.1,off))*.86*step(along,.93)*step(0.,along))*subject.w>${holes})discard;
+    #ifdef CARDS
+      if(rim.x>-1.){
+        float a=cutout(rim,sprig,step(.7,leaf.x));
+        alpha=clamp((a-.5)/max(fwidth(a),.001)+.5,0.,1.);
+        if(alpha<blend)discard;
+      }
     #endif
+    // The sun never reaches the middle of a crown.
+    open=.45+.55*smoothstep(-.5,.7,bend.y);
+  #endif
+  if(dot(face,v)>0.)face=-face;
+  vec3 n=dot(bend,bend)<.2?face:normalize(bend);
+  #if !defined(SWAY)&&!defined(BLADE)
+    if(dot(n,face)<0.)n=-n;
   #endif
   vec3 base=pigment;
-  float night=1.-sun;
-  vec3 extra=vec3(0.);
-  #ifdef EARTH
-    // Skins: 0 wild ground, 1 tar, 2 paving, 3 wave mosaic, 4 checks, 5 concrete, 6 line paint, 7 rock, 8 water.
-    float shine=0.;
-    vec2 hill=spot.xz-vec2(-268.,-92.);float apart=length(hill);
-    if(mark<.5&&n.y<.985)n=normalize(mix(n,vec3(hill.x/apart*.4,1.,hill.y/apart*.4),smoothstep(.985,.93,n.y)*smoothstep(190.,170.,apart)));
-    if(mark>6.5&&mark<7.5){
-      vec4 g=texture2D(grain,vec2(spot.x+spot.z,spot.y*2.3)*.009),f=texture2D(grain,vec2(spot.x-spot.z*.7,spot.y*3.)*.05);
-      float y=spot.y*.19+g.r*2.6+g.b*.7,band=fract(y),r=rnd(vec2(floor(y),3.));
-      base=mix(base,mix(vec3(.72,.27,.17),mix(vec3(.93,.62,.36),vec3(.62,.2,.19),step(.72,r)),smoothstep(.2,.55,r)),.8);
-      base*=(.86+.2*smoothstep(0.,.16,band)+.1*smoothstep(1.,.7,band))*(.9+.24*f.g);
-      // Sugar Hill is lit as one round rock with crags in it, not as the triangles it is made of.
-      vec3 crag=normalize(vec3(hill.x/apart,.5,hill.y/apart)+(vec3(f.r,f.g,g.b)-.5)*vec3(1.1,.7,1.1));
-      n=normalize(mix(n,crag,smoothstep(.93,.74,n.y)*smoothstep(190.,170.,apart)));
-      base=mix(base,vec3(.93,.72,.5),.3*smoothstep(.35,.9,n.y));
-      // Grass climbs the foot of the rock in tongues, painted and lit like the lawn it grows out of, so no triangle shows.
-      float turf=smoothstep(-.6,.6,max(4.2,4.4+16.*(g.r-.4)+6.*(f.r-.5))-spot.y)*smoothstep(190.,170.,apart);
-      if(turf>.01){
-        vec3 lawn=mix(vec3(.74,.8,.78),vec3(1.16,1.08,1.02),smoothstep(.3,.72,texture2D(grain,spot.xz*.021).r+(texture2D(grain,spot.zx*.173).g-.5)*.4));
-        base=mix(base,vec3(.212,.368,.217)*lawn*(1.+(texture2D(grain,spot.xz*.71).g-.5)*.42*(1.-smoothstep(16.,85.,dist))),turf);
-        n=normalize(mix(n,vec3(hill.x/apart*.4,1.,hill.y/apart*.4),turf));
-      }
-    }else if(face.y>.5){
-      vec4 g=texture2D(grain,spot.xz*.021),f=texture2D(grain,spot.zx*.173),h=texture2D(grain,spot.xz*.71);
-      float near=1.-smoothstep(16.,85.,dist),close=1.-smoothstep(5.,26.,dist);
-      if(mark>7.5){
-        vec2 w=vec2(sin(time*.9+spot.x*1.7+g.r*9.),cos(time*.8+spot.z*1.9+g.g*9.));
-        float net=abs(sin(spot.x*2.3+w.y*1.1+time*.4)+sin(spot.z*2.7+w.x*1.1-time*.5));
-        base*=.9+.55*smoothstep(.34,.0,net)*near;n=normalize(vec3(w.x*.05,1.,w.y*.05));shine=.62;
-      }else if(mark>5.5){base*=.92+.1*f.r+(h.g-.5)*.12*close;shine=.03;}
-      else if(mark>1.5){
-        float size=mark>4.5?.25:.5;
-        vec2 tile=spot.xz*size,cell=floor(tile),seam=abs(fract(tile-.5)-.5),width=max(fwidth(tile)*.9,vec2(.024*size)),edge=1.-smoothstep(vec2(0.),width,seam);
-        if(mark>4.5)base*=.86+.2*g.g+.1*f.r+(h.g-.5)*.1*close;
-        else if(mark>3.5)base*=mix(1.,.72,mod(cell.x+cell.y,2.))*(.95+.1*f.r);
-        else if(mark>2.5){
-          float k=sin(spot.z*.785)*.55+spot.x*.5,q=fract(k),aa=max(fwidth(k),.01);
-          base=mix(base,vec3(.045,.23,.24),smoothstep(.0,aa,q)*smoothstep(.5+aa,.5,q)*(1.-smoothstep(120.,330.,dist)*.5));
-        }else base*=.93+.13*fract(sin(dot(cell,vec2(12.98,78.23)))*4375.5);
-        if(mark<2.5||mark>4.5)base*=1.-.2*max(edge.x,edge.y)*near;
-      }else if(mark>.5){base*=.88+.26*g.r+(h.g-.5)*.3*close+(f.r-.5)*.14*near;shine=.05;}
-      else{
-        float lawn=smoothstep(.0,.04,base.g-max(base.r,base.b)*1.04);
-        if(lawn>.5)base*=mix(vec3(.74,.8,.78),vec3(1.16,1.08,1.02),smoothstep(.3,.72,g.r+(f.g-.5)*.4))*(1.+(h.g-.5)*.42*near);
-        else{
-          float damp=1.-smoothstep(.1,.5,spot.y+(g.g-.5)*.3);
-          vec2 q=spot.xz*mat2(.94,-.34,.34,.94);
-          float ripple=sin(q.x*7.4+g.r*21.+f.r*5.);
-          base*=.94+.2*(g.b-.5)+(h.r-.5)*.24*close+(f.g-.5)*.12*near;
-          n=normalize(n+vec3(.94,0.,.34)*ripple*.09*near*(1.-damp)+vec3(f.r-.5,0.,f.b-.5)*.2*near);
-          // Footprints, in pairs, wandering between the towels.
-          vec2 c=floor(spot.xz/1.15),o=fract(spot.xz/1.15)-.5;float r=rnd(c),turn=r*6.28+g.a*3.;
-          o=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*(o+vec2(fract(r*7.)-.5,fract(r*13.)-.5)*.3);o.x-=.09*(o.y>0.?1.:-1.);o.y=abs(o.y)-.17;
-          float dent=smoothstep(.012,.004,dot(o*vec2(1.7,.8),o*vec2(1.7,.8)))*step(r,.62)*close*(1.-damp*.5);
-          base*=1.-.2*dent;
-          base*=mix(vec3(1.),vec3(.6,.57,.6),damp);shine=damp*.34;
-        }
-      }
-    }
+  #ifdef CARDS
+    if(rim.x>-1.)base*=leaf.x>.7?.75+.4*rim.y:.55+.9*texture2D(sprig,rim).g;
   #endif
-  float ndl=dot(n,sunDir);
-  // Two-tone cel light with a soft shoulder, never a hard black side.
-  float form=smoothstep(-.03,.2,ndl)*(.66+.34*clamp(ndl*1.25,0.,1.));
-  #ifdef SWAY
-    form=mix(form,smoothstep(-.35,.65,ndl),.7);
+  float rough=make.z,metal=make.w;
+  #ifdef COAT
+    metal=.15;rough=.34;base*=.4+.6*base;
   #endif
-  float cover=form>.003?shadowAt(spot,face):0.;
-  float lit=form*cover;
-  vec3 ambient=mix(skyLow,skyTop,n.y*.5+.5);
+  #ifdef RIG
+    if(kind>18.5&&kind<19.5)base*=.4+.6*base;
+    if(kind>13.5&&kind<14.5)base*=.08;
+  #endif
+  #ifdef CITY
+    around(spot,n,night,open,low,extra);
+    extra*=base;
+  #endif
+  #ifdef DRESSED
+    dress(spot,v,face,dist,dx,dy,night,n,base,rough,metal,extra);
+  #endif
+  float nl=dot(n,sunDir),cover=nl>0.?shadowAt(spot,face):0.;
   #ifdef SWAY
-    #ifndef GRASS
-      ambient*=.74+.36*clamp(puff.y+.35,0.,1.);
+    // Thin leaves let the sun through from behind.
+    if(kind>7.5&&kind<8.5){cover=shadowAt(spot,sunDir);extra+=base*vec3(1.1,1.25,.5)*key*(max(0.,-nl)*.5+pow(max(dot(v,sunDir),0.),3.)*.5)*cover;}
+  #endif
+  vec3 c=surface(base,rough,metal,n,v,cover,open,low);
+  #if defined(RIG)||defined(COAT)
+    // Lacquer over paint, and the light that creeps round an edge of skin or cloth.
+    #ifndef COAT
+      if(kind>18.5&&kind<19.5||kind>13.5&&kind<14.5)
     #endif
-    // Low sun glows through leaves from behind.
-    extra+=base*key*pow(max(dot(v,sunDir),0.),3.)*.5*cover*step(2.5,spot.y);
-  #endif
-  vec3 c=base*(key*lit+ambient);
-  #ifdef EARTH
-    if(shine>.01)c=mix(c,skyColor(reflect(v,vec3(0.,1.,0.))),shine*(.12+pow(1.-max(0.,-v.y),4.)));
-  #endif
-  float glass=0.;
-  #ifndef RIG
-    glass=(1.-step(50.,mark))*step(9.5,mark);
-    float lamplit=step(49.5,mark);
-    if(mark>9.5){
-      float a=mark/255.;
-      if(mark>35.5&&mark<39.5){
-        vec3 r=reflect(v,n);r.y=abs(r.y)*.9+.04;
-        float fres=.1+.8*pow(1.-clamp(-dot(v,n),0.,1.),4.);
-        float lights=smoothstep(.02,.3,night);
-        c=mix(shopfront(face,v,lights,dist,mark-36.),skyColor(normalize(r)),fres*(.45+.55*sun));
-        c+=key*pow(max(dot(reflect(v,n),sunDir),0.),380.)*cover*3.;
-        base=vec3(0.);
-      }else if(glass>.5||mark>84.&&mark<166.){
-        vec3 r=reflect(v,n);
-        r.y=abs(r.y)*.9+.06;
-        float fres=.26+.74*pow(1.-clamp(-dot(v,n),0.,1.),4.);
-        #ifdef RESORT
-          fres*=.5;
-        #endif
-        vec3 pane=mix(base*.32*(ambient+key*lit*.5),skyColor(normalize(r)),fres*(.7+.3*sun));
-        float glint=pow(max(dot(normalize(reflect(v,n)+(texture2D(grain,(spot.xy+spot.z)*.09).rgb-.5)*.09),sunDir),0.),420.)*cover;
-        pane+=key*glint*3.6;
-        if(mark>10.5&&mark<11.5)extra+=offices(face,night,pane)*.95;
-        c=mix(pane,c*.6+pane*.4,lamplit*.55);
-      }
-      // Rooms light up one by one as evening settles.
-      float awake=smoothstep(.0,.35,night-.12*fract(a*97.3));
-      extra+=base*(glass>.5?a*.5:a*(mark>165.?2.5:1.75))*awake+base*step(200.,mark)*a*.35*(1.-awake);
-    }
-  #else
-    if(gloss>.001){
+    {
       vec3 r=reflect(v,n);
-      float fres=pow(1.-clamp(-dot(v,n),0.,1.),3.);
-      c+=skyColor(normalize(vec3(r.x,abs(r.y),r.z)))*gloss*(.06+.5*fres);
-      c+=key*pow(max(dot(r,sunDir),0.),42.)*cover*gloss*1.8;
+      float f=.04+.96*pow(1.-clamp(-dot(v,n),0.,1.),5.);
+      c+=mirrored(r,.05)*f*(.3+.7*open)+key*cover*min(24.,pow(max(dot(r,sunDir),0.),900.)*20.);
     }
-    extra+=(mark/255.)*pigment*night*2.2;
-    // A thin back light separates people from the street behind them.
-    float rim=pow(1.-clamp(-dot(v,n),0.,1.),3.2);
-    c+=(key*(.35+.65*cover)*smoothstep(-.5,.6,dot(v,sunDir)+.35)*.42+skyTop*.16)*rim*(base*.6+.25);
+    extra+=mark/255.*pigment*night*2.6;
+    if(kind>19.5&&kind<20.5)extra+=base*vec3(.5,.16,.08)*key*smoothstep(-.45,.1,nl)*smoothstep(.35,-.05,nl)*.35;
+  #else
+    if(mark>49.5&&(kind<15.5||kind>17.5)){
+      // Lights come on one by one as evening settles.
+      float a=mark/255.,awake=smoothstep(.0,.35,night-.12*fract(a*97.3));
+      extra+=pigment*(a*(mark>165.?3.:1.75)*awake+step(200.,mark)*a*.35*(1.-awake));
+    }
   #endif
-  if(lamp.r>.01)for(int i=0;i<${LAMPS};i++){
-    vec4 l=lamps[i];if(l.w<=0.)break;
-    vec3 d=l.xyz-spot;float q=dot(d,d);
-    if(q<196.){
-      float fall=1.-q/196.;
-      extra+=base*lamp*l.w*fall*fall*fall*(.3+.7*max(0.,dot(n,d*inversesqrt(q))))*1.15;
+  #ifndef CITY
+    if(lamp.r>.01)for(int i=0;i<${LAMPS};i++){
+      vec4 l=lamps[i];if(l.w<=0.)break;
+      vec3 d=l.xyz-spot;float q=dot(d,d);
+      if(q<196.){float fall=1.-q/196.;extra+=base*lamp*l.w*fall*fall*fall*(.3+.7*max(0.,dot(n,d*inversesqrt(q))));}
     }
-  }
+  #endif
   if(beam.w>.01){
     vec3 d=spot-beam.xyz;float q=dot(d,d);
     if(q<2100.){
       float len=sqrt(q),cone=smoothstep(.76,.97,dot(d/len,beamDir));
-      extra+=base*vec3(1.5,1.32,1.)*cone*beam.w*(1.-len/46.)*(1.-len/46.)*(.25+.75*max(0.,-dot(d/len,n)))*smoothstep(.4,3.,len);
+      extra+=base*vec3(1.5,1.4,1.2)*cone*beam.w*(1.-len/46.)*(1.-len/46.)*(.25+.75*max(0.,-dot(d/len,n)))*smoothstep(.4,3.,len);
     }
   }
   #ifdef USE_INSTANCING_COLOR
     extra+=max(vec3(0.),pigment-1.)*1.6;
   #endif
-  gl_FragColor=emit(fogged(c+extra,spot),1.);
+  gl_FragColor=emit(fogged(c+extra,spot),alpha);
 }
 `;

@@ -25,14 +25,14 @@ export type Bit=Point&{kind:"box"|"drum"|"ball"|"gable"|"wedge"|"pane"|"mural"|"
 export type Signal=Prop&{axis:0|1};
 export type Pad=Point&{w:number;d:number;yaw:number;y:number;color:string;skin:number;round?:number};
 export type Plan={tracks:Track[];heights:Float32Array;zone:Uint8Array;pads:Pad[];bits:Bit[];signals:Signal[];blocks:Block[];buildings:Building[];props:Prop[];signs:Sign[];glows:Glow[];parked:Parked[];people:Person[];spots:Record<string,Spot>;ramps:Spot[];parcels:Spot[];works:{id:string;title:string;x:number;z:number;yaw:number}[];rng:Rng};
-const deco=["#ffd9c7","#bfeadf","#ffc2cf","#fff0c2","#c9dcff","#ffb59b","#d8f0c6","#e6cffa"];
-const stucco=["#f2a65a","#e8694f","#f7d488","#57b0a8","#ef8f8f","#7a9fd6","#f0c35a","#c96a86","#8cc084","#fbe3c0"];
-const glassy=["#3f7fa6","#2f6a8c","#5b93b5","#446a9e","#3d8a94"];
-const homes=["#ffe2b8","#b9e2d2","#ffb9a3","#cfd9ff","#f9f0dc","#ffd26f"];
+const deco=["#ecd2c3","#cddcd3","#e6c3c0","#efe6cc","#d0d8e2","#dfb196","#dbe0c8","#ddd2dc"];
+const stucco=["#d3aa7e","#b9735c","#dfcaa0","#93a69d","#c79a8d","#a3aebd","#cfb57c","#a88484","#a5b094","#e8dcc6"];
+const glassy=["#4b6b7a","#40596a","#5c7686","#4c5f78","#4a6e70"];
+const homes=["#ead9bd","#cbd6cb","#dfbfae","#d5d8df","#efe9dc","#dfc999"];
 export const paints=["#f0483e","#ffb52e","#2fa6a0","#3a6fd0","#f4efe2","#ff7fa5","#24304a","#8ccf5a","#ff8a3c","#9a6be0"];
 // Beside the long pontoon, close enough to step aboard.
 export const mooring={x:111.8,z:402};
-const leaves=["#58a06a","#58a06a","#6aa95e","#3f8f74","#ff8f8a","#ffb04a"],shrubs=["#4f9a6c","#5fa662","#ff8fa8","#4f9a6c"];
+const leaves=["#67833f","#748f4a","#5b7640","#7f9650","#8b9558","#6e8848"],shrubs=["#5f7c42","#6f8a4c","#84915a","#5a743f"];
 const hotels=["The Conch","Starfish","La Brisa","The Avalon Bay","Coral Court","The Tide","Hotel Papaya","The Sunset 8","Casa Neón","The Lido","Saltwater","The Gull"];
 const shops=["Mango Records","Hot Dang Dogs","Wax & Fin","Taco Volcano","Pawn Stars Moon","Cup O' Sun","Lucky Laundry","Neon Nails","Big Fish Sushi","Bao Down","Vinyl Fantasy","Rent-a-Raft","Dr. Donut","Cash 4 Clams","Snorkel Shack","The Pickle Bar","Flip Flop Shop","Guava Grill","Tiki Tattoo","Paradise Pawn"];
 type Work={id:string;title:string};

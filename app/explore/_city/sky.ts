@@ -22,9 +22,11 @@ float star(vec2 p){
   float n=fract(sin(dot(g,vec2(49.71,166.13)))*13841.25);
   return step(.974,n)*smoothstep(.16,0.,length(fract(p)-.5))*(.45+.55*sin(time*(.8+n*2.)+n*400.))*(n-.96)*32.;
 }
+// Each size of billow is turned a little from the last, so the noise never shows its grid.
 float puffs(vec2 p){
-  vec4 a=texture2D(grain,p*.055),b=texture2D(grain,p*.17+.31),c=texture2D(grain,p*.53+.7);
-  return a.r*.58+b.g*.27+c.b*.15;
+  const mat2 turn=mat2(.8,.6,-.6,.8);
+  float s=texture2D(grain,p*.021).r*.5;p=turn*p;s+=texture2D(grain,p*.049+.31).r*.27;p=turn*p;
+  s+=texture2D(grain,p*.117+.7).g*.14;p=turn*p;return s+texture2D(grain,p*.31+.13).b*.09;
 }
 void main(){
   vec3 v=normalize(world-cameraPosition);
@@ -32,18 +34,18 @@ void main(){
   vec3 c=skyColor(vec3(v.x,up,v.z));
   float veil=0.;
   if(v.y>.012){
-    vec2 p=v.xz/(v.y+.16)*1.35+vec2(time*.0045,time*.0016);
-    float low=mix(.53,.3,cover),d=puffs(p);
-    float mass=smoothstep(low,low+.17,d);
-    vec2 lit=normalize(sunDir.xz+vec2(.0001))*.34;
-    float edge=clamp((d-puffs(p+lit))*3.4+.52,0.,1.);
-    float horizon=smoothstep(.012,.13,v.y);
-    veil=mass*horizon*mix(.9,.97,cover);
-    vec3 shade=mist*.62+zenith*.2;
-    vec3 bright=mist*.45+key*.86+glow*.24;
-    float rim=pow(max(dot(v,sunDir),0.),6.)*(1.-smoothstep(.2,.95,mass))*step(.02,sun);
-    vec3 cloud=mix(shade,bright,smoothstep(.1,.9,edge)*(1.-.38*smoothstep(low+.1,low+.36,d)))+glow*rim*1.5;
-    c=mix(c,cloud,veil);
+    vec2 p=v.xz/(v.y+.2)*3.1+vec2(time*.009,time*.0032);
+    float low=mix(.56,.34,cover),d=puffs(p),mass=max(0.,d-low);
+    // Beer's law through the cloud, then toward the sun, with a bright silver lining.
+    vec2 lit=normalize(sunDir.xz+vec2(.0001));
+    float deep=max(0.,puffs(p+lit*.5)-low)+max(0.,puffs(p+lit*1.3)-low)*1.3,horizon=smoothstep(.012,.16,v.y);
+    veil=(1.-exp(-mass*26.))*horizon;
+    float light=exp(-deep*7.)*(.55+.45*(1.-exp(-mass*16.)));
+    float rim=pow(max(dot(v,sunDir),0.),8.)*exp(-mass*14.)*step(.02,sun);
+    vec3 cloud=mist*.42+zenith*.3+skyTop*.16+key*light*.46+glow*rim*1.6;
+    c=mix(c,mix(mist,cloud,.35+.65*horizon),veil);
+    float wisp=smoothstep(.5,.85,texture2D(grain,v.xz/(v.y+.35)*vec2(.09,.32)+time*.0004).r);
+    c+=(mist*.3+key*.06)*wisp*(1.-veil)*horizon*.5;
   }
   float disc=dot(v,trueSun);
   c+=glow*(smoothstep(.99885,.9992,disc)*16.+pow(max(0.,disc),900.)*2.6)*(1.-veil*.93)*step(-.02,v.y);
@@ -117,7 +119,7 @@ void main(){
   float foam=smoothstep(-1.5,-.1,s+churn*1.7-.5)*smoothstep(.2,.55,lace+.24);
   foam+=smoothstep(.86,.97,roll)*smoothstep(-15.,-3.,s)*smoothstep(.36,.62,lace);
   float cap=smoothstep(.1,.42,a.x+b.x+c2.y*.7)*smoothstep(.5,.74,texture2D(grain,p*.62+vec2(t*.03,t*.02)).b);
-  c=mix(c,(key*shade*.62+skyTop)*.92,clamp(foam,0.,.92));
+  c=mix(c,(key*shade*.6+skyTop)*.74,clamp(foam,0.,.92));
   c+=(key*shade*.4+skyTop)*cap*.16*smoothstep(110.,12.,d);
   gl_FragColor=emit(fogged(c,world),1.);
 }

@@ -1,5 +1,23 @@
 import * as T from "three";
 import { Cinema, look } from "../cinema";
+
+// Board games are printed in flat inks, so colours stay exactly as mixed until they near white.
+const printed = `
+uniform float exposure;
+vec3 finish(vec3 c){
+  c=max(c,vec3(0.))*exposure;
+  float lo=min(c.r,min(c.g,c.b)),peak;
+  c-=(lo<.08?lo-6.25*lo*lo:.04)*.55;peak=max(c.r,max(c.g,c.b));
+  if(peak>.72){
+    float next=1.-.0784/(peak-.44);
+    c=mix(vec3(next),c*next/peak,1./(.13*(peak-next)+1.));
+  }
+  c=mix(c*12.92,1.055*pow(max(c,vec3(.0031308)),vec3(1./2.4))-.055,step(.0031308,c));
+  float grey=dot(c,vec3(.299,.587,.114));
+  c=mix(vec3(grey),c,1.1);
+  c=mix(c,c*c*(3.-2.*c),.2);
+  return clamp(c*mix(vec3(.965,.985,1.05),vec3(1.03,1.,.965),smoothstep(.05,.8,grey)),0.,1.);
+}`;
 import { Presentation, Quality } from "../../../city/time";
 import { Painter } from "./painter";
 
@@ -139,7 +157,7 @@ export class Stage {
       this.world = studio(renderer);
       this.scene.environment = this.world.texture;
       this.scene.environmentIntensity = .42;
-      this.cinema = new Cinema(renderer, small);
+      this.cinema = new Cinema(renderer, small, undefined, printed);
     } else this.painter = new Painter(canvas);
     this.observer = new ResizeObserver(() => { this.resize(); this.draw(); });
   }

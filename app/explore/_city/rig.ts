@@ -1,9 +1,9 @@
 import * as T from "three";
-import type { Geometry } from "../../../city/mesh";
+import { guess,stuff,type Geometry,type RGB } from "../../../city/mesh";
 import type { ModelData } from "../../../city/model";
 import { clamp,wrap,type Pose } from "../../../city/spatial";
 import { color,lightRig,type Light } from "./daylight";
-import { depthFragment,fragment,vertex } from "./shading";
+import { depthFragment,shader,vertex } from "./shading";
 
 export { color,lightRig,type Light };
 // The ball three would work out, straight from the whole numbers.
@@ -17,15 +17,16 @@ export function geometry(data:Geometry) {
   const g=new T.BufferGeometry(),n=data.vertices;
   g.setAttribute("position",new T.BufferAttribute(new Int16Array(data.geometry,0,n*3),3));
   g.setAttribute("paint",new T.BufferAttribute(new Uint8Array(data.geometry,n*6,n*4),4,true));
-  g.setIndex(new T.BufferAttribute(new Uint16Array(data.geometry,n*10),1));
+  g.setIndex(new T.BufferAttribute(new Uint16Array(data.geometry,n*10,data.indices),1));
+  if(data.geometry.byteLength>=n*14+data.indices*2)g.setAttribute("facing",new T.BufferAttribute(new Int8Array(data.geometry,n*10+data.indices*2),4,true));
   g.boundingSphere=bound(data);
   return g;
 }
 export const soft=(on:boolean):Record<string,number>=>on?{SOFT:1}:{};
 export const mirrorRig=()=>({mirror:{value:null as T.Texture|null},mirrorMat:{value:new T.Matrix4()},mirrorOn:{value:0}});
 export type Mirrored=ReturnType<typeof mirrorRig>;
-export function paintMaterial(light:Light,defines:Record<string,number|string>={},fine=true) {
-  return new T.ShaderMaterial({uniforms:light,side:T.DoubleSide,defines:{...soft(fine),...defines},vertexShader:vertex,fragmentShader:fragment});
+export function paintMaterial(light:Light,defines:Record<string,number|string>={},fine=true,more="") {
+  return new T.ShaderMaterial({uniforms:light,side:T.DoubleSide,defines:{...soft(fine),...defines},vertexShader:vertex,fragmentShader:shader(more)});
 }
 export function castMaterial(light:Light,defines:Record<string,number|string>={}) {
   return new T.ShaderMaterial({uniforms:light,side:T.DoubleSide,defines,vertexShader:vertex,fragmentShader:depthFragment,
@@ -77,10 +78,51 @@ export class Puppet {
     }
   }
 }
-// Vertex data for a model, with the joint and dye each vertex follows.
+// What each part of a body or a car is made of, from the dye it takes and the paint it wears.
+function made(dye:number,paint:RGB,person:boolean){
+  const [r,g,b]=paint,hi=Math.max(r,g,b),lo=Math.min(r,g,b);
+  if(person)return dye===3?stuff.skin:dye===4?stuff.hair:dye||hi>=70?stuff.cloth:stuff.rubber;
+  if(dye===1)return stuff.coat;
+  if(hi<70)return b>r*1.6&&b>32?stuff.glass:stuff.rubber;
+  return hi-lo<hi*.14&&hi<240?stuff.chrome:hi-lo>hi*.4&&b===hi&&r<130?stuff.glass:guess(paint);
+}
+// Vertex data for a model: the joint and dye each vertex follows, and normals that run
+// smoothly over every bend and break at every crease.
 export function jointed(data:ModelData){
-  const g=geometry(data),joint=new Uint8Array(data.vertices);
-  data.joints.forEach((j,i)=>joint.fill(i,j.first,j.first+j.count));
-  g.setAttribute("joint",new T.BufferAttribute(joint,1));g.setAttribute("dye",new T.BufferAttribute(data.dye,1));
+  const n=data.vertices,count=data.indices,from=new Int16Array(data.geometry,0,n*3),ink=new Uint8Array(data.geometry,n*6,n*4),order=new Uint16Array(data.geometry,n*10,count),owner=new Uint8Array(n),person=data.joints.some(j=>j.name==="Head");
+  data.joints.forEach((j,i)=>owner.fill(i,j.first,j.first+j.count));
+  // Vertices in one place on one joint share a spot, found through a table of plain numbers because every model passes here before the first picture.
+  const size=2<<32-Math.clz32(n),table=new Int32Array(size).fill(-1),spot=new Int32Array(n);
+  for(let v=0;v<n;v++){
+    const x=from[v*3],y=from[v*3+1],z=from[v*3+2];let h=(Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(z,83492791)^owner[v])>>>0&size-1,o=table[h];
+    while(o>=0&&(from[o*3]!==x||from[o*3+1]!==y||from[o*3+2]!==z||owner[o]!==owner[v]))o=table[h=h+1&size-1];
+    if(o<0)table[h]=o=v;spot[v]=o;
+  }
+  // Each spot lists the triangles that meet there, in order.
+  const flat=new Float32Array(count),long=new Float64Array(count),head=new Int32Array(n).fill(-1),next=new Int32Array(count);
+  for(let i=count-3;i>=0;i-=3){
+    const a=order[i]*3,b=order[i+1]*3,c=order[i+2]*3,x=from[b]-from[a],y=from[b+1]-from[a+1],z=from[b+2]-from[a+2],p=from[c]-from[a],q=from[c+1]-from[a+1],r=from[c+2]-from[a+2];
+    flat[i]=y*r-z*q;flat[i+1]=z*p-x*r;flat[i+2]=x*q-y*p;long[i]=Math.sqrt(flat[i]*flat[i]+flat[i+1]*flat[i+1]+flat[i+2]*flat[i+2]);
+    for(let k=i+2;k>=i;k--){const o=spot[order[k]];next[k]=head[o];head[o]=k}
+  }
+  const index=new Uint16Array(count),first=new Int32Array(n).fill(-1),more=new Int32Array(count),places=new Int16Array(count*3),paint=new Uint8Array(count*4),facing=new Int8Array(count*4),joint=new Uint8Array(count),dye=new Uint8Array(count);let total=0;
+  for(let i=0;i<count;i++){
+    const v=order[i],t=i-i%3,x=flat[t],y=flat[t+1],z=flat[t+2],crease=.62*(long[t]||1);let u=0,w=0,o=0;
+    for(let k=head[spot[v]];k>=0;k=next[k]){
+      const f=k-k%3,a=flat[f],b=flat[f+1],c=flat[f+2],dot=a*x+b*y+c*z,near=crease*long[f],s=dot>near?1:dot<-near?-1:0;
+      u+=a*s;w+=b*s;o+=c*s;
+    }
+    const unit=127/(Math.sqrt(u*u+w*w+o*o)||1);u=Math.round(u*unit);w=Math.round(w*unit);o=Math.round(o*unit);
+    let at=first[v];while(at>=0&&(facing[at*4]!==u||facing[at*4+1]!==w||facing[at*4+2]!==o))at=more[at];
+    if(at<0){
+      at=total++;more[at]=first[v];first[v]=at;const p=at*3,q=at*4,m=v*3,c=v*4;
+      for(let j=0;j<3;j++)places[p+j]=from[m+j];for(let j=0;j<4;j++)paint[q+j]=ink[c+j];
+      facing[q]=u;facing[q+1]=w;facing[q+2]=o;facing[q+3]=made(data.dye[v],[ink[c],ink[c+1],ink[c+2]],person)*5;joint[at]=owner[v];dye[at]=data.dye[v];
+    }
+    index[i]=at;
+  }
+  const g=new T.BufferGeometry(),set=(name:string,array:T.TypedArray,size:number,share=false)=>g.setAttribute(name,new T.BufferAttribute(array.slice(0,total*size),size,share));
+  set("position",places,3);set("paint",paint,4,true);set("facing",facing,4,true);set("joint",joint,1);set("dye",dye,1);
+  g.setIndex(new T.BufferAttribute(index,1));
   return g;
 }

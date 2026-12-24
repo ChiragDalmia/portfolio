@@ -6,7 +6,6 @@ export const LAMPS=8;
 // Layers: 0 the view, 1 still casters, 2 seen in water, 3 moving casters, 4 still casters too many to redraw every frame.
 export const STILL=1,MIRROR=2,MOVING=3,FAR=4;
 export const color=(hex:string)=>new T.Color(hex).convertLinearToSRGB();
-const linear=(hex:string)=>new T.Color(hex);
 
 let grain:T.DataTexture|undefined;
 // One tiling value-noise texture serves paint grain, puddles, ripples and wind.
@@ -34,7 +33,7 @@ export function noise(){
   return grain;
 }
 export const lightRig=()=>({
-  sun:{value:1},sunDir:{value:new T.Vector3(-.4,.7,.6).normalize()},key:{value:new T.Vector3(1.05,.98,.86)},
+  sun:{value:1},sunDir:{value:new T.Vector3(-.4,.7,.6).normalize()},key:{value:new T.Vector3(2.8,2.6,2.3)},
   skyTop:{value:new T.Vector3(.42,.47,.56)},skyLow:{value:new T.Vector3(.3,.27,.25)},
   mist:{value:new T.Color(.6,.7,.8)},glow:{value:new T.Color(1,.7,.4)},haze:{value:1},
   zenith:{value:new T.Color(.1,.3,.7)},
@@ -49,9 +48,9 @@ export const lightRig=()=>({
 });
 export type Light=ReturnType<typeof lightRig>;
 
-const day=linear("#a5d2ee"),dusk=linear("#ffb27c"),dark=linear("#141f45"),grey=linear("#a7b6c4"),greyDark=linear("#1b2438");
-const noon=linear("#1674cf"),even=linear("#3f6fc0"),night=linear("#060b22"),cover=linear("#6e87a3");
-const amber=linear("#ff8a3a"),pale=linear("#fff0cd"),tmp=new T.Color();
+const day=new T.Color(.82,1,1.2),dusk=new T.Color(1.05,.62,.36),dark=new T.Color(.012,.018,.036),grey=new T.Color(.52,.57,.62),greyDark=new T.Color(.012,.016,.026);
+const noon=new T.Color(.15,.34,.78),even=new T.Color(.22,.34,.64),night=new T.Color(.0025,.0045,.013),cover=new T.Color(.26,.31,.38);
+const amber=new T.Color(1.5,.62,.16),pale=new T.Color(1,.92,.76),tmp=new T.Color();
 export const rise=5.9,set=18.9;
 export function sunAt(hour:number,out=new T.Vector3(),sea=false){
   const t=(hour-rise)/(set-rise),a=t*Math.PI;
@@ -68,21 +67,21 @@ export function daylight(u:Light,hour:number,weather:{cover:number;sea?:boolean}
   u.sun.value=smooth((h+.15)/.3);
   const nightly=1-u.sun.value,direct=smooth((h-.005)/.09);
   u.sunDir.value.copy(direct>.001?real:moon);
-  const s=direct>.001?direct*(1.42-.12*golden)*(1-c*.84):smooth((-h-.03)/.14)*.27*(1-c*.7);
-  if(direct>.001)u.key.value.set(1.06*s,(.97-.17*golden)*s,(.86-.42*golden)*s);
-  else u.key.value.set(.52*s,.72*s,1.25*s);
-  const amb=mix(.165,.56,u.sun.value)*(1+.32*c*u.sun.value);
-  u.skyTop.value.set(mix(.62,mix(.82,.8,golden),up)*amb,mix(.78,mix(.93,.8,golden),up)*amb,mix(1.5,mix(1.14,1.16,golden),up)*amb);
-  u.skyLow.value.set(mix(.55,mix(.78,.98,golden),up)*amb*.78,mix(.55,mix(.72,.7,golden),up)*amb*.78,mix(1.05,mix(.72,.72,golden),up)*amb*.78);
+  // Low sun crosses more air, so it loses its blue long before its strength.
+  const s=direct>.001?direct*(3.1-.5*golden)*(1-c*.84):smooth((-h-.03)/.14)*.085*(1-c*.7);
+  if(direct>.001)u.key.value.set(s,(.92-.28*golden)*s,(.8-.5*golden)*s);
+  else u.key.value.set(.55*s,.74*s,1.1*s);
+  const amb=mix(.05,.8,u.sun.value)*(1+.3*c*u.sun.value);
+  u.skyTop.value.set(mix(.62,mix(.76,.84,golden),up)*amb,mix(.8,mix(.94,.84,golden),up)*amb,mix(1.45,mix(1.12,1.02,golden),up)*amb);
+  u.skyLow.value.set(mix(.6,mix(.66,.72,golden),up)*amb,mix(.58,mix(.6,.5,golden),up)*amb,mix(.9,mix(.52,.4,golden),up)*amb);
   u.mist.value.copy(dark).lerp(day,u.sun.value).lerp(dusk,golden*.74*clear);
   u.mist.value.lerp(tmp.copy(greyDark).lerp(grey,u.sun.value),c*.82);
   u.glow.value.copy(pale).lerp(amber,golden).multiplyScalar(up*clear*(1+golden*.35));
   u.zenith.value.copy(night).lerp(noon,u.sun.value).lerp(even,golden*.75*u.sun.value);
   u.zenith.value.lerp(tmp.copy(greyDark).lerp(cover,u.sun.value),c*.85);
-  u.lamp.value.set(1.9,1.1,.44).multiplyScalar(smooth((.2-h)/.24+c*.16));
-  u.exposure.value=mix(1.32,1.02+.03*golden,u.sun.value);
-  u.shadeTint.value.set(mix(.93,mix(.975,.985,golden),up),mix(.97,.985,up),mix(1.1,1.045,up));
-  u.lightTint.value.set(1.012+.022*golden,1-.004*golden,.985-.035*golden);
+  u.lamp.value.set(1.2,.86,.5).multiplyScalar(smooth((.2-h)/.24+c*.16));
+  // The eye opens up after dark, though never enough to turn night into day.
+  u.exposure.value=mix(2.3,1.06-.02*golden,u.sun.value);
   return {up,golden,nightly,real};
 }
 

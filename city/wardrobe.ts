@@ -36,14 +36,14 @@ export const skins=["#f1bf94","#d9966a","#b8733f","#8a5230","#64391f","#f6cfae"]
 const ink="#1b2130",cream="#fff7e8";
 
 export function tailor(name:string):ModelData{
-  const o=outfits[name],m=new Mesh({x:0,z:0},6000),dye:number[]=[],joints:Joint[]=[],has=(k:string)=>!!o.wear?.includes(k);
-  const [sh,wa,belly,hi,li,lg,hd]=o.shape??[1,1,0,1,1,1,1],thigh=.37*lg,shin=.34*lg,ankle=.12,hip=thigh+shin+ankle,far=.185*sh+.03*li;
+  const o=outfits[name],m=new Mesh({x:0,z:0},6000,false),dye:number[]=[],joints:Joint[]=[],has=(k:string)=>!!o.wear?.includes(k);
+  const [sh,wa,belly,hi,li,lg,big]=o.shape??[1,1,0,1,1,1,1],hd=big*.66,thigh=.37*lg,shin=.34*lg,ankle=.12,hip=thigh+shin+ankle,far=.185*sh+.03*li;
   const count=()=>m.positions.length/3,fill=(v:number)=>{while(dye.length<count())dye.push(v)};
   const as=(v:number,make:()=>void)=>{fill(0);make();fill(v)};
-  const ring=(y:number,w:number,d:number,z=0,cut=.26,x=0):XYZ[]=>{const a=w/2,b=d/2,c=Math.min(a,b)*cut*1.4;return [[a-c,y,b],[a,y,b-c],[a,y,-b+c],[a-c,y,-b],[-a+c,y,-b],[-a,y,-b+c],[-a,y,b-c],[-a+c,y,b]].map(([p,q,r])=>[p+x,q,r+z] as XYZ)};
+  const ring=(y:number,w:number,d:number,z=0,cut=.26,x=0):XYZ[]=>{const k=2/(3.9-cut*4.2),bow=(v:number)=>Math.sign(v)*Math.abs(v)**k;return Array.from({length:12},(_,i)=>{const a=(i+.5)/6*Math.PI;return [bow(Math.sin(a))*w/2+x,y,bow(Math.cos(a))*d/2+z] as XYZ})};
   const loft=(rings:XYZ[][],c:Paint="#ffffff",cap=true)=>{
-    for(let i=0;i<rings.length-1;i++)for(let k=0;k<8;k++){const l=(k+1)%8;m.quad(rings[i][k],rings[i][l],rings[i+1][l],rings[i+1][k],c,[1,.94,.86,.82,.86,.94,1,1.05][k])}
-    if(cap){m.face(rings[rings.length-1],c,1.1);m.face([...rings[0]].reverse(),c,.7)}
+    for(let i=0;i<rings.length-1;i++)for(let k=0;k<12;k++){const l=(k+1)%12;m.quad(rings[i][k],rings[i][l],rings[i+1][l],rings[i+1][k],c)}
+    if(cap){m.face(rings[rings.length-1],c);m.face([...rings[0]].reverse(),c)}
   };
   const box=(x:number,y:number,z:number,w:number,h:number,d:number,c:Paint="#ffffff",glow=0)=>m.box(x,y,z,w,h,d,c,0,glow,true);
   const disc=(x:number,y:number,z:number,w:number,h:number,c:Paint,k=1,n=8)=>m.face(Array.from({length:n},(_,i)=>{const a=(i+.5)/n*Math.PI*2;return [x+Math.sin(a)*w/2,y-Math.cos(a)*h/2,z] as XYZ}),c,k);
@@ -95,14 +95,14 @@ export function tailor(name:string):ModelData{
   const skull=(grow=0,y0=-.005)=>[ring(y0,.17+grow,.19+grow,.035),ring(.05,.275+grow,.285+grow,.028),ring(.14,.345+grow,.35+grow,.014),ring(.25,.36+grow,.365+grow),ring(.35,.325+grow,.335+grow,-.006),ring(.41,.21+grow,.22+grow,-.01)];
   const head=()=>{
     const white=has("white"),mood=o.mood??"flat";
-    as(3,()=>loft([ring(-.1,.125*(sh>1.3?1.5:1),.13*(sh>1.3?1.3:1),0,.4),ring(.04,.14*(sh>1.3?1.4:1),.14,.005,.4)]));
+    as(3,()=>loft([ring(-.14,.2*(sh>1.3?1.4:1),.19*(sh>1.3?1.25:1),-.01,.4),ring(.06,.18*(sh>1.3?1.35:1),.18,-.005,.4)]));
     if(white)loft(skull(),"#fff7ee");else as(3,()=>loft(skull()));
     as(white?0:3,()=>{m.face([[-.026,.135,.188],[.026,.135,.188],[.016,.2,.19]],"#ffffff",.8);m.quad([-.026,.135,.188],[0,.138,.235],[0,.2,.194],[-.016,.2,.19],"#ffffff",1.05);m.quad([0,.138,.235],[.026,.135,.188],[.016,.2,.19],[0,.2,.194],"#ffffff",.93);m.face([[-.026,.135,.188],[.026,.135,.188],[0,.138,.235]],"#ffffff",.72);for(const s of [-1,1])box(s*.183,.17,0,.03,.08,.07)});
     if(has("nose"))box(0,.158,.212,.046,.05,.05,cream);
     const eyes=!has("shades")&&!has("goggles");
-    if(eyes)for(const s of [-1,1]){disc(s*.078,.213,.1905,.084,.092,"#ffffff",1.1);disc(s*.07,.21,.193,.05,.066,"#241a2c");disc(s*.07+.012,.226,.1955,.018,.02,"#ffffff",1.1,4)}
+    if(eyes)for(const s of [-1,1]){disc(s*.076,.213,.1885,.07,.044,"#eee8e2");disc(s*.073,.213,.1905,.036,.042,"#3a2a22")}
     if(has("white"))for(const s of [-1,1])m.face([[s*.078-.012,.165,.19],[s*.078+.012,.165,.19],[s*.078,.105,.183]],ink);
-    if(!has("goggles")){const tilt={grin:-.004,scowl:-.028,flat:0,oh:.014}[mood];as(4,()=>{for(const s of [-1,1])m.quad([s*.036,.276+tilt,.196],[s*.128,.278-tilt*.6,.192],[s*.13,.299-tilt*.6,.186],[s*.034,.302+tilt,.192],"#ffffff",.96)})}
+    if(!has("goggles")){const tilt={grin:-.004,scowl:-.028,flat:0,oh:.014}[mood];as(4,()=>{for(const s of [-1,1])m.quad([s*.036,.262+tilt,.194],[s*.122,.264-tilt*.6,.19],[s*.124,.277-tilt*.6,.186],[s*.034,.28+tilt,.192],"#ffffff")})}
     if(has("shades")){for(const s of [-1,1]){m.face([[s*.012,.25,.206],[s*.142,.25,.204],[s*.138,.185,.202],[s*.098,.163,.202],[s*.04,.17,.205],[s*.015,.2,.206]],"#141b2c");m.quad([s*.03+.02,.242,.209],[s*.03+.055,.242,.209],[s*.03+.02,.18,.209],[s*.03-.005,.19,.209],"#5fd0ff",1.05);m.quad([s*.142,.25,.204],[s*.142,.215,.204],[s*.186,.21,-.02],[s*.186,.235,-.02],"#141b2c")}box(0,.243,.206,.05,.016,.016,"#141b2c")}
     if(has("shades2"))for(const s of [-1,1]){box(s*.075,.385,.165,.115,.075,.035,ink);m.quad([s*.075-.035,.41,.184],[s*.075+.005,.41,.184],[s*.075-.01,.365,.184],[s*.075-.042,.365,.184],"#ff9a5a")}
     if(has("goggles")){for(const s of [-1,1]){m.face(Array.from({length:8},(_,i)=>{const a=(i+.5)/8*Math.PI*2;return [s*.082+Math.sin(a)*.072,.215-Math.cos(a)*.068,.218] as XYZ}),"#c98f2e");disc(s*.082,.215,.221,.1,.095,"#bff0ff",1.05);disc(s*.076,.212,.223,.046,.056,"#241a2c");disc(s*.076+.012,.226,.225,.018,.018,"#ffffff",1.1,4)}loft([ring(.19,.378,.4,.012),ring(.24,.384,.405,.01)],"#7a4d33",false)}

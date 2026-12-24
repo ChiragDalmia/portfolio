@@ -4,38 +4,29 @@ import * as T from "three";
 // into display colour, so the city, the circuits and a fallback frame match.
 export const finish=`
 uniform float exposure;
-uniform vec3 shadeTint;
-uniform vec3 lightTint;
+// A film curve after AgX: colours bleach toward white as they brighten, the way film and eyes see them.
 vec3 finish(vec3 c){
-  c=max(c,vec3(0.))*exposure;
-  // A neutral shoulder keeps the paint palette honest below the highlights.
-  float lo=min(c.r,min(c.g,c.b));
-  float toe=lo<.08?lo-6.25*lo*lo:.04;
-  c-=toe*.55;
-  float peak=max(c.r,max(c.g,c.b));
-  const float start=.72;
-  if(peak>start){
-    float room=1.-start,next=1.-room*room/(peak+room-start);
-    c*=next/peak;
-    c=mix(vec3(next),c,1./(.13*(peak-next)+1.));
-  }
-  c=mix(c*12.92,1.055*pow(max(c,vec3(.0031308)),vec3(1./2.4))-.055,step(.0031308,c));
-  float grey=dot(c,vec3(.299,.587,.114));
-  c=mix(vec3(grey),c,1.1);
-  c=mix(c,c*c*(3.-2.*c),.2);
-  return clamp(c*mix(shadeTint,lightTint,smoothstep(.05,.8,grey)),0.,1.);
+  c=mat3(.8425,.0423,.0424,.0784,.8785,.0784,.0792,.0792,.8791)*(max(c,vec3(0.))*exposure);
+  c=clamp((log2(max(c,vec3(1e-10)))+12.4739)/16.5,0.,1.);
+  vec3 a=c*c,b=a*a;
+  c=15.5*b*a-40.14*b*c+31.96*b-6.868*a*c+.4298*a+.1191*c-.00232;
+  c=pow(max(c,vec3(0.)),vec3(1.5));
+  c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.38);
+  return clamp(mat3(1.1969,-.0529,-.053,-.098,1.1519,-.098,-.099,-.099,1.1511)*c,0.,1.);
 }
 `;
-export const grade=()=>({exposure:{value:1},shadeTint:{value:new T.Vector3(.965,.985,1.05)},lightTint:{value:new T.Vector3(1.03,1.,.965)}});
+export const grade=()=>({exposure:{value:1}});
 export type Grade=ReturnType<typeof grade>;
 
 const triangle=`varying vec2 uv0;void main(){uv0=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`;
 const occlusion=`
-uniform sampler2D depth;uniform mat4 unproject;uniform vec2 size;uniform vec2 lens;uniform float far;varying vec2 uv0;
+uniform sampler2D depth;uniform mat4 unproject;uniform vec2 size;uniform vec2 lens;uniform float far;uniform vec4 sun;varying vec2 uv0;
 vec3 place(vec2 uv){vec4 p=unproject*vec4(vec3(uv,textureLod(depth,uv,0.).r)*2.-1.,1.);return p.xyz/p.w;}
 void main(){
   vec3 p=place(uv0);
   if(-p.z>far){gl_FragColor=vec4(1.);return;}
+  // A short walk toward the sun finds the thin dark line where one thing touches another.
+  float touch=1.;
   vec2 px=1./size;
   vec3 r=place(uv0+vec2(px.x,0.)),l=place(uv0-vec2(px.x,0.)),t=place(uv0+vec2(0.,px.y)),b=place(uv0-vec2(0.,px.y));
   vec3 dx=abs(r.z-p.z)<abs(l.z-p.z)?r-p:p-l,dy=abs(t.z-p.z)<abs(b.z-p.z)?t-p:p-b;
@@ -51,7 +42,11 @@ void main(){
     sum+=max(0.,dot(q,n)-.012*-p.z*.12-.018)/(d2+.06)*smoothstep(reach*reach*1.6,0.,d2);
   }
   float ao=max(0.,1.-sum*2.1/float(TAPS));
-  gl_FragColor=vec4(mix(ao,1.,smoothstep(far*.55,far,-p.z)),0.,0.,1.);
+  if(sun.w>0.&&-p.z<26.)for(int i=0;i<5;i++){
+    vec3 q=p+n*.012+sun.xyz*(.03+.07*(float(i)+spin*.16));float gap=place(.5+q.xy*lens/-q.z).z-q.z;
+    if(gap>.015&&gap<.3){touch=smoothstep(14.,26.,-p.z)+float(i)*.12;break;}
+  }
+  gl_FragColor=vec4(mix(ao,1.,smoothstep(far*.55,far,-p.z)),min(1.,touch),0.,1.);
 }`;
 const down=`
 uniform sampler2D map;uniform vec2 texel;uniform float knee;varying vec2 uv0;
@@ -75,7 +70,7 @@ void main(){
     +texture2D(map,uv0+d.zy).rgb+texture2D(map,uv0+d.wy).rgb*2.+texture2D(map,uv0+d.xy).rgb;
   gl_FragColor=vec4(s*.0625,1.);
 }`;
-const composite=`
+const composite=(finish:string)=>`
 uniform sampler2D map;uniform sampler2D glow;uniform sampler2D shade;uniform vec2 shadeTexel;
 uniform float bloom;uniform float occlude;uniform vec3 sun;uniform vec3 shaft;uniform float speed;uniform float mute;uniform float aspect;uniform float time;
 varying vec2 uv0;
@@ -90,10 +85,9 @@ void main(){
   }else c=texture2D(map,uv).rgb;
   if(occlude>0.){
     vec2 s=shadeTexel;
-    float ao=0.;for(int i=0;i<9;i++)ao+=texture2D(shade,uv+s*(vec2(float(i%3),float(i/3))-1.)*1.34).r;ao/=9.;
-    float lum=dot(c,vec3(.3,.59,.11));
-    ao=mix(ao,1.,smoothstep(.55,1.7,lum)*.7);
-    c*=mix(vec3(1.),mix(vec3(.2,.17,.34),vec3(1.),ao),occlude);
+    vec2 ao=vec2(0.);for(int i=0;i<9;i++)ao+=texture2D(shade,uv+s*(vec2(float(i%3),float(i/3))-1.)*1.34).rg;ao/=9.;
+    // Sunlit and glowing places are lit from one side, so a corner hides less of it.
+    float lum=dot(c,vec3(.3,.59,.11));c*=mix(1.,ao.r,occlude*(1.-.55*smoothstep(.7,2.4,lum)))*mix(1.,ao.g,.6*smoothstep(.2,.9,lum));
   }
   if(bloom>0.){
     vec3 g=texture2D(glow,uv).rgb;
@@ -126,6 +120,8 @@ export function emulated(gl:WebGL2RenderingContext){
 export class Cinema {
   renderer:T.WebGLRenderer;
   capable:boolean;
+  // Three packed floats take half the memory of four, and the picture needs no fourth.
+  light:{type:T.TextureDataType;format:T.PixelFormat};
   small:boolean;
   scene=new T.Scene();
   quad:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;
@@ -134,18 +130,19 @@ export class Cinema {
   chain:T.WebGLRenderTarget[]=[];
   key="";
   passes:Record<"ao"|"down"|"up"|"mix",T.ShaderMaterial>;
-  constructor(renderer:T.WebGLRenderer,small:boolean,light:Grade=grade()){
+  constructor(renderer:T.WebGLRenderer,small:boolean,light:Grade=grade(),curve=finish){
     this.renderer=renderer;this.small=small;
     const gl=renderer.getContext();
     this.capable=!!gl.getExtension("EXT_color_buffer_float")||!!gl.getExtension("EXT_color_buffer_half_float");
+    this.light=gl.getExtension("EXT_color_buffer_float")?{type:T.UnsignedInt101111Type,format:T.RGBFormat}:{type:T.HalfFloatType,format:T.RGBAFormat};
     const pass=(fragmentShader:string,uniforms:Record<string,T.IUniform>,defines={})=>new T.ShaderMaterial({vertexShader:triangle,fragmentShader,uniforms,defines,depthTest:false,depthWrite:false,toneMapped:false});
     this.passes={
-      ao:pass(occlusion,{depth:{value:null},unproject:{value:new T.Matrix4()},size:{value:new T.Vector2()},lens:{value:new T.Vector2()},far:{value:80}},{TAPS:small?6:10}),
+      ao:pass(occlusion,{depth:{value:null},unproject:{value:new T.Matrix4()},size:{value:new T.Vector2()},lens:{value:new T.Vector2()},far:{value:80},sun:{value:new T.Vector4()}},{TAPS:small?6:10}),
       down:pass(down,{map:{value:null},texel:{value:new T.Vector2()},knee:{value:0}}),
       up:pass(up,{map:{value:null},texel:{value:new T.Vector2()}}),
-      mix:pass(composite,{map:{value:null},glow:{value:null},shade:{value:null},shadeTexel:{value:new T.Vector2()},bloom:{value:0},occlude:{value:0},
+      mix:pass(composite(curve),{map:{value:null},glow:{value:null},shade:{value:null},shadeTexel:{value:new T.Vector2()},bloom:{value:0},occlude:{value:0},
         sun:{value:new T.Vector3()},shaft:{value:new T.Vector3()},speed:{value:0},mute:{value:0},aspect:{value:1},time:{value:0},
-        exposure:light.exposure,shadeTint:light.shadeTint,lightTint:light.lightTint}),
+        exposure:light.exposure}),
     };
     this.passes.up.blending=T.AdditiveBlending;this.passes.up.transparent=true;
     const g=new T.BufferGeometry();
@@ -158,12 +155,12 @@ export class Cinema {
     if(this.key===key)return;
     this.release();this.key=key;
     const depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType);
-    this.main=new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,samples,depthTexture,generateMipmaps:false});
-    if(ao)this.shade=new T.WebGLRenderTarget(Math.ceil(w/2),Math.ceil(h/2),{format:T.RedFormat,depthBuffer:false,generateMipmaps:false});
+    this.main=new T.WebGLRenderTarget(w,h,{...this.light,samples,depthTexture,generateMipmaps:false});
+    if(ao)this.shade=new T.WebGLRenderTarget(Math.ceil(w/2),Math.ceil(h/2),{format:T.RGFormat,depthBuffer:false,generateMipmaps:false});
     let x=w,y=h;
     for(let i=0;i<(this.small?4:5);i++){
       x=Math.max(2,x>>1);y=Math.max(2,y>>1);
-      this.chain.push(new T.WebGLRenderTarget(x,y,{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:false}));
+      this.chain.push(new T.WebGLRenderTarget(x,y,{...this.light,depthBuffer:false,generateMipmaps:false}));
     }
   }
   private run(pass:T.ShaderMaterial,target:T.WebGLRenderTarget|null){
@@ -179,6 +176,7 @@ export class Cinema {
       const u=passes.ao.uniforms;
       u.depth.value=main.depthTexture;u.unproject.value.copy(eye.projectionMatrixInverse);
       u.size.value.set(width,height);u.lens.value.set(eye.projectionMatrix.elements[0]*.5,eye.projectionMatrix.elements[5]*.5);
+      if(options.sun)project.copy(options.sun).transformDirection(eye.matrixWorldInverse);u.sun.value.set(project.x,project.y,project.z,options.sun?1:0);
       this.run(passes.ao,this.shade);
     }
     const mix=passes.mix.uniforms;
