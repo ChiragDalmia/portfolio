@@ -14,13 +14,13 @@ export const play=(h,from=0)=>{
     ()=>{to("Pull the rope",at(spots.rope));to("Pull again",at(spots.rope));to("One more pull",at(spots.rope));step(3)},
     ()=>{b.until(()=>s.step>3,at(spots.back),walk)},
     ()=>film(),
-    ()=>{for(const n of ["Talk to Skeet","Next: Moxie","Next: Pip","Next: Duke","Next: Nana","Next: Cap Ferro","Next: Invoice"])b.press(n,{x:-27.6,z:-459.6},walk);step(6)},
+    ()=>{for(const n of ["Talk to Skeet","Next: Moxie","Next: Pip","Next: Duke","Next: Nana","Next: Cap Ferro","Next: Invoice"])b.press(n,{x:-29,z:-463.3},walk);step(6)},
     ()=>film(),
     ()=>step(8),
     ()=>film(),
     ()=>{b.press("Talk to Khan",()=>s.who("khan"),walk);step(10)},
     ()=>film(),
-    ()=>{to("Count the carts",{x:-28.9,z:-462.9});step(12)},
+    ()=>{to("Count the carts",{x:-28.4,z:-461.6});step(12)},
     ()=>film(),
     ()=>{to("Open the clapperboard",at(spots.read));step(14)},
     // The next picture holds still for as long as the form is open.
@@ -32,10 +32,36 @@ export const play=(h,from=0)=>{
 };
 const everything=mission.steps.length;
 test("the last morning plays from the shutter to the road, watched to the end",()=>{
-  const r=through("wanted",h=>play(h),{seconds:240,films:"watch"}),lines=r.lines;console.log("watched",r.time.toFixed(0)+" s");
+  const r=through("wanted",h=>{play(h);h.b.wait(2)},{seconds:240,films:"watch"}),lines=r.lines;console.log("watched",r.time.toFixed(0)+" s");
   assert.ok(r.time>110&&r.time<200,"it took "+r.time);assert.equal(r.retries,0);assert.equal(new Set(lines).size,lines.length,"a line was said twice");
-  for(const id of ["open-1","open-2","sign-1",...[1,2,3,4,5,6,7,8,9].map(n=>"queue-"+n),"taxi-1","taxi-2","taxi-3",...[1,2,3,4].map(n=>"bill-"+n),"clap-1","clap-2","clap-3","drive-1","drive-2","drive-3"])assert.ok(lines.includes("wanted-"+id),id+" was not said");
+  for(const id of ["open-1","open-2","sign-1",...[1,2,3,4,5,6,7,8,9].map(n=>"queue-"+n),"taxi-1","taxi-2","taxi-3",...[1,2,3,4].map(n=>"bill-"+n),"clap-1","clap-2","clap-3","drive-1","drive-2","drive-3","end-1"])assert.ok(lines.includes("wanted-"+id),id+" was not said");
   const s=r.town.story,g=r.town.game;assert.ok(s.done);assert.ok(g.sets.get("tenth")===undefined||g.sets.get("tenth").y<1.4,"the cart is off the ground");assert.equal(g.hero.ride,"taxi");assert.equal(g.riding.mate,"khan");for(const n of ["garage","shutter","sign","clapper","kerb"])assert.ok(g.sets.has(n),n);
+  // The pen and the stamp are heard once each, and one after the other.
+  const heard=r.events.filter(e=>e.kind==="cue"&&["pen","stamp","slate"].includes(e.what)).map(e=>e.what);assert.deepEqual(heard,["pen","stamp","slate"]);
+});
+test("nobody in the queue can be knocked over or robbed by a visitor in a hurry",()=>{
+  const h=open("wanted",{take:5,limit:200}),{story:s,game:g,b}=h,cash=g.cash;b.until(()=>/^Talk to/.test(g.prompt?.text??""),{x:-29,z:-463.3},walk);
+  for(let i=0;i<60*60&&s.step===5;i++){b.step({act:i%9===0});for(const a of g.actors)if(a.kind===a.id||a.id==="pip")assert.notEqual(a.state,"down",a.id+" was knocked down")}
+  assert.notEqual(s.step,5,"the queue never ended");assert.equal(g.cash,cash,"somebody was robbed");assert.equal(g.crowd.ko??0,0);
+});
+test("the camera shows whoever is talking in the queue, on a wide screen and a tall one",()=>{
+  const h=open("wanted",{take:5,limit:200}),{story:s,game:g,b}=h,step=mission.steps[5],seen=new Set();b.press("Talk to Skeet",{x:-29,z:-463.3},walk);
+  for(let i=0;i<60*60&&s.step===5;i++){
+    b.step({act:!s.n.busy&&i%9===0});const a=s.n.busy>.1&&g.actor(["skeet","moxie","pip","duke","nana","ferro","invoice"][s.n.head]);if(!a)continue;seen.add(a.id);
+    for(const aspect of [2,.46]){const l=step.view(s,aspect);assert.ok(l,"no picture of "+a.id);const [x,,z,tx,,tz]=l,k=Math.hypot(tx-x,tz-z),side=q=>((q.x-x)*(tz-z)-(q.z-z)*(tx-x))/k;assert.ok(Math.abs(side(a))<.5,a.id+" is out of the middle");assert.ok(Math.abs(side(g.hero))>.5||(g.hero.x-x)*(tx-x)+(g.hero.z-z)*(tz-z)<0||Math.hypot(g.hero.x-x,g.hero.z-z)>k,"he stands in front of "+a.id)}
+  }
+  assert.equal(seen.size,7,[...seen].join());
+});
+test("Khan holds the bill at the end he reads from, for as long as it is up",()=>{
+  const h=open("wanted",{take:9,limit:200,films:"watch"}),{story:s,game:g,b}=h;b.press("Talk to Khan",()=>s.who("khan"),walk);let n=0;
+  while(s.step<11){b.step();const p=g.sets.get("account");if(!p||!s.film)continue;const a=[s.who("khan"),s.who("invoice")].find(a=>a.clip==="read"&&Math.hypot(a.x-p.x,a.z-p.z)<.5);n++;
+    assert.ok(a,"nobody holds the paper at "+s.film.i);assert.ok(Math.abs(Math.atan2(Math.sin(a.yaw-p.yaw),Math.cos(a.yaw-p.yaw)))<.05,a.id+" has turned away from the paper")}
+  assert.ok(n>600);
+});
+test("the taxi never comes through the camera on the way out, and the road ahead of it is clear at the end",()=>{
+  const h=open("wanted",{take:13,limit:200,films:"watch"}),{story:s,game:g,b}=h;b.press("Open the clapperboard",at(spots.read),walk);while(s.step<15)b.step();write(h);
+  while(!s.done){b.step();const f=s.film,c=g.vehicle("taxi");if(!f||s.step!==16||!f.i)continue;for(const aspect of [2,.46]){const l=f.view(s,false,aspect);if(!l)continue;const [x,y,z]=l,d=Math.hypot(x-c.x,z-c.z);assert.ok(d>2.4||y>c.y+3,"the lens is "+d.toFixed(1)+" m from the taxi in shot "+f.i)}}
+  const c=g.riding,x=Math.sin(c.yaw),z=Math.cos(c.yaw);for(const o of g.cars)if(o!==c){const ahead=(o.x-c.x)*x+(o.z-c.z)*z;assert.ok(!(ahead>0&&ahead<25&&Math.abs((o.x-c.x)*z-(o.z-c.z)*x)<1.8),"something stands in front of him")}
 });
 test("skipping every film leaves the same morning",()=>{const r=through("wanted",h=>play({...h,quick:true}),{seconds:200});console.log("skipped",r.time.toFixed(0)+" s");assert.equal(r.town.game.hero.ride,"taxi");assert.ok(r.town.story.done)});
 for(const [i,step] of mission.steps.entries())if(step.mark&&i)test("it can start cold from step "+i,()=>{

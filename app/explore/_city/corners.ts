@@ -48,8 +48,8 @@ const account=():Prop=>{
   k.print(.02,.02,.72,w,1.1,list(6,13),{pitch:-Math.PI/2,yaw:.03,px:620});
   k.print(.05,.024,1.72,w,.9,(g,a,b)=>{g.fillStyle=paper;g.fillRect(0,0,a,b);g.fillStyle=ink;g.fillRect(a*.06,b*.08,a*.88,b*.012);say(g,"TOTAL",a*.06,b*.2,a*.13,ink,plainly,"left");say(g,"510",a*.94,b*.2,a*.2,red,plainly,"right");say(g,"read before signing",a/2,b*.4,a*.075,ink,type);g.fillRect(a*.1,b*.74,a*.8,b*.008);say(g,"SIGNED",a*.1,b*.8,a*.06,ink,type,"left")},{pitch:-Math.PI/2,yaw:.05,px:620});
   // Only once he has read it.
-  const s=kit();s.print(.05,.03,1.78,w*.9,.24,(g,a,b)=>autograph(g,"Khan",a*.5,b*.66,b*.8,"#1f3f9a",-.05,3),{pitch:-Math.PI/2,yaw:.05,px:700});
-  const paid=kit();paid.print(.04,.034,1.42,w*.95,.2,(g,a,b)=>{g.translate(a/2,b/2);g.rotate(-.12);g.strokeStyle=red;g.lineWidth=b*.05;g.strokeRect(-a*.42,-b*.34,a*.84,b*.68);say(g,"PAID IN FULL",0,b*.02,b*.46,red)},{pitch:-Math.PI/2,yaw:.05,px:700});
+  const s=kit();s.print(.05,.03,1.78,w*.9,.24,(g,a,b)=>autograph(g,"Khan",a*.5,b*.64,b*.5,"#1f3f9a",-.05,3),{pitch:-Math.PI/2,yaw:.05,px:700});
+  const paid=kit();paid.print(.05,.034,2.07,w*.95,.14,(g,a,b)=>{g.translate(a/2,b/2);g.rotate(-.06);g.strokeStyle=red;g.lineWidth=b*.05;g.strokeRect(-a*.45,-b*.34,a*.9,b*.68);say(g,"PAID IN FULL",0,b*.02,b*.32,red)},{pitch:-Math.PI/2,yaw:.05,px:700});
   return {kit:k,moves:true,parts:[{kit:s,thin:true,pose:p=>({show:p.t>.3})},{kit:paid,thin:true,pose:p=>({show:p.t>.8})}]};
 };
 // Everything Hank and Della own, on the roof of the camper.

@@ -4,6 +4,8 @@ import { check, clean, fields, problem, type Field } from "../../../lib/contact.
 // Typed words outlive closing the sheet. `id` stops one message arriving twice.
 const blank=()=>({name:"",email:"",message:"",id:Math.random().toString(36).slice(2),take:1,since:Date.now()});
 let draft=blank(),open:(()=>void)|undefined;
+// A send that lands after its sheet was closed: the sheet that is open by then shows it, or the next one says so.
+let late="",landed:((email:string)=>void)|undefined;
 
 const css=`
 .pc{--paper:var(--page,oklch(.935 .045 88));--ink:var(--navy,oklch(.31 .055 266));--soft:var(--faded,oklch(.44 .045 266));--signal:oklch(.52 .19 28);--line:var(--fold,oklch(.88 .055 86));--white:oklch(.985 .012 88);--face:var(--display,"Arial Narrow"),sans-serif;
@@ -51,7 +53,7 @@ const css=`
 @keyframes pc-stamp{from{opacity:0;transform:scale(1.5)}}
 @media (max-width:560px){
   .pc{width:100vw;height:var(--h,100dvh);max-height:none;translate:none;border-radius:0}
-  .pc-slate{padding-left:18px;gap:0 14px;font-size:min(1.1em,1.3rem)}
+  .pc-slate{padding:8px 90px 8px 18px;gap:0 10px;font-size:min(1.1em,1.3rem)}
   .pc-body{padding:18px 18px 20px}
   .pc h2{font-size:2.3em}
   .pc-row{grid-template-columns:minmax(0,1fr)}
@@ -102,7 +104,7 @@ export function openContact({root,onClose,name}:{root:HTMLElement;onClose:()=>vo
   const go=make("button",{type:"submit",class:"pc-go",form:"pc-form"},"Send message");
   const form=make("form",{id:"pc-form",novalidate:""},...rows,make("div",{class:"pc-trap","aria-hidden":"true"},make("label",{},"Leave this empty",trap)),note,ways);
   const title=make("h2",{id:"pc-title",tabindex:"-1"},"Want to make something with Chirag?");
-  const lead=make("p",{class:"pc-lead"},`${who}'s story ends here. Yours can start with a message to the person who built this city.`);
+  const lead=make("p",{class:"pc-lead"},late?`Your last message was delivered to Chirag's mail. He can reply to ${late}.`:`${who}'s story ends here. Yours can start with a message to the person who built this city.`);
   const body=make("div",{class:"pc-body"},title,lead,form);
   const foot=make("div",{class:"pc-foot"},make("p",{},"Your email is used only so Chirag can reply."),go);
   const shut=make("button",{type:"button",class:"pc-close"},"Close");
@@ -121,7 +123,7 @@ export function openContact({root,onClose,name}:{root:HTMLElement;onClose:()=>vo
   },o);
   const tell=(text:string,help=false)=>{note.textContent=text;ways.hidden=!help;copy.textContent="Copy message";if(text)(help?ways:note).scrollIntoView({block:"nearest"})};
 
-  let busy=false,gone=false;
+  let busy=false,gone=false;late="";
   const working=(on:boolean)=>{busy=on;go.setAttribute("aria-disabled",String(on));go.textContent=on?"Sending...":"Send message";form.setAttribute("aria-busy",String(on));for(const f of fields)inputs[f].readOnly=on};
   const sent=(email:string)=>{
     const head=make("h3",{tabindex:"-1"},"Cut. Print it."),back=make("button",{type:"button"},"Back to the city");
@@ -130,6 +132,7 @@ export function openContact({root,onClose,name}:{root:HTMLElement;onClose:()=>vo
     body.append(make("div",{class:"pc-done"},head,make("p",{role:"status"},`Your message was delivered to Chirag's mail. He can reply to ${email}.`),make("div",{class:"pc-ways"},back)));
     body.scrollTop=0;head.focus();
   };
+  landed=sent;
   form.addEventListener("submit",async e=>{
     e.preventDefault();if(busy)return;
     const {ok,values,errors:wrong}=check(draft);
@@ -139,7 +142,7 @@ export function openContact({root,onClose,name}:{root:HTMLElement;onClose:()=>vo
     let status=0,data:{error?:string;fields?:Partial<Record<Field,string>>}={},held=0;
     try{
       const res=await fetch("/api/contact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...values,extra:trap.value,ms:Date.now()-mine.since,id:mine.id}),signal:AbortSignal.timeout(25_000)});
-      status=res.status;held=Number(res.headers.get("retry-after"))||60;data=await res.json().catch(()=>({}));
+      status=res.status;held=Number(res.headers.get("retry-after"))||60;data=await res.json().catch(()=>({}));if(res.ok&&gone){if(landed)landed(values.email);else late=values.email}
     }catch{}
     // A send that lands after the sheet was closed still empties the draft.
     if(status===200&&draft===mine)draft=blank();
@@ -154,7 +157,7 @@ export function openContact({root,onClose,name}:{root:HTMLElement;onClose:()=>vo
   },o);
 
   function close(){
-    if(gone)return;gone=true;open=undefined;off.abort();if(box.open)box.close();box.remove();
+    if(gone)return;gone=true;open=landed=undefined;off.abort();if(box.open)box.close();box.remove();
     (root.querySelector("canvas")??document.querySelector<HTMLCanvasElement>("canvas.p-canvas"))?.focus({preventScroll:true});onClose();
   }
   shut.addEventListener("click",close,o);box.addEventListener("close",close,o);
