@@ -234,7 +234,7 @@ export class Weather {
       const reach=small?60:85,time=scene.time;this.watch(x,y,z,reach,snap,dt);
       for(const [c,d] of game.cars.filter(c=>(c.driver||c.id===game.hero.ride)&&!c.sunk&&/car|bike/.test(specs[c.model].kind)).map(c=>[c,Math.hypot(c.x-x,c.z-z)] as const).filter(([c,d])=>d<100&&((c.x-x)*look.x+(c.z-z)*look.z>-14)).sort((a,b)=>a[1]-b[1]).slice(0,small?5:8))this.car(c,c.id===game.hero.ride&&!scene.shot,dark,d,game.world.floor(c.x,c.z,c.y+.5,0));
       if(air>.02||wet>.02)for(const g of this.near){
-        const d=Math.hypot(g.x-x,g.z-z);if(this.n>this.max-4)break;if(d>reach||(g.x-x)*look.x+(g.z-z)*look.z<-3||g.off?.())continue;if(Number.isNaN(g.ground))g.ground=game.world.floor(g.x,g.z,g.y,0);
+        const d=Math.hypot(g.x-x,g.z-z);if(this.n>this.max-4)break;if(d>reach||(g.x-x)*look.x+(g.z-z)*look.z<-3||g.off?.())continue;if(Number.isNaN(g.ground)){g.ground=game.world.floor(g.x,g.z,g.y,0);if(g.y-g.ground<3.4){g.off=()=>true;continue}}
         const on=g.axis===undefined?2:phase(time,g.axis),c=g.axis===undefined?g.c:bulb[on],k=dark*smooth((reach-d)/(reach*.35)),h=g.axis===undefined?g.y:g.y+(1-on)*.38;
         if(wet>.02)this.put(STREAK,g.x,h,g.z,g.size,0,0,0,c,k*wet*(g.tall?2.2:1.5),g.ground+.035);
         if(air>.02){this.put(GLOW,g.x,h,g.z,(g.tall?1.9:.7)+g.size*.9+fog*2.6,0,0,0,c,k*air*(g.tall?.5:.24));if(g.tall)this.put(SHAFT,g.x,h,g.z,2.4*g.tall,0,(g.ground-h)*.98,0,c,k*air*(.14+.14*fog)*g.tall,.14)}
@@ -251,7 +251,7 @@ export class Weather {
   // Four times a second the lights near enough to matter are picked out, nearest first.
   private watch(x:number,y:number,z:number,reach:number,snap:boolean,dt:number){
     if((this.beat-=dt)>0&&!snap)return;this.beat=.25;const {floods,city}=this,now=new Set(this.scene.scenery.lampAt);
-    // Lamps that were not there when the city was built belong to a set: they come and go with it.
+    // Lamps that were not there when the city was built belong to a set: they come and go with it. A low one lights a room, and has no beam.
     for(const l of floods.keys())if(!now.has(l))floods.delete(l);for(const l of now)if(!city.has(l)&&!floods.has(l))floods.set(l,{d:0,x:l.at.x,y:l.at.y,z:l.at.z,c:new T.Color(1.6,1.42,1.15).multiplyScalar(Math.min(1.5,l.at.w*3)),size:.3,ground:NaN,tall:1.7});
     const bay=shore(x,z)<70&&y<60,near=(a:Glim,b:Glim)=>a.d-b.d;for(const l of [this.list,floods.values()])for(const g of l)g.d=Math.hypot(g.x-x,g.z-z);
     this.near=[...floods.values(),...this.list].filter(g=>g.d<reach+15).sort(near);
