@@ -56,4 +56,6 @@ export const sets:Record<string,Set3>={
   tenth:{x:191,z:138,y:3,yaw:.4,blocks:[wall(0,0,.62,1,1.05,0)]},
   // The corners nobody is told about.
   frames:{x:-105.06,z:257,y:1.2,yaw:Math.PI/2},view:{x:430,z:62,y:31,yaw:0},cross:{x:-117,z:97,y:2.3,yaw:0},notice:{x:-194,z:338,y:1.2,yaw:-Math.PI/2,blocks:[wall(0,-.03,1.2,.24,2.1)]},
+  // The roller door of Nana's garage, and how far off the floor its foot is: `y` is that much above the kerb.
+  roller:{x:-262,z:392.2,y:1.2,yaw:Math.PI,blocks:[wall(0,0,24,.4,7.4,0)]},
 };

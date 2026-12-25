@@ -405,6 +405,16 @@ function dish():Prop{
     for(let j=0;j<n;j++){const p=at(rings,j),q=at(rings,j+1);b.rod([p[0],p[1],p[2]-.02],[q[0],q[1],q[2]-.02],.04,"#c8372d",4)}for(let i=0;i<3;i++){const p=at(rings,i*6+3);b.rod([p[0]*.9,p[1]*.9,p[2]],[0,0,1.6],.022,steel,4)}b.cylinder(0,0,1.6,.1,.26,dark,8);b.put(0,0,1.62,0,()=>b.disc(0,0,0,.12,.12,"#ff3324",8,240),Math.PI/2)},-.7);
   return {kit:k,parts:[{kit:b,at:[12.4,1.5,3],pose:(p,t)=>({yaw:p.on?t*.35:2.6})}],screens:[{at:[[-9+Math.sin(2.2)*.01,1.42,4.6+Math.cos(2.2)*.01]],w:1.24,h:.7,px:[448,252],glow:1.1,yaw:2.2,key:(p,t)=>Math.floor((p.t?p.t*40:t)*6),draw:(g,w,h,p,t)=>footage(g,w,h,5,p.t?p.t*40:t)}]};
 }
+// The roller door at Nana Bolt's. Its foot is at y 0, and it goes up behind the wall over the mouth.
+function roller():Prop{
+  const k=kit();for(let i=0;i<24;i++){const y=.42+i*.29;k.k("plain").box(0,y,0,23.6,.24,.09,i%2?"#c9742c":"#bd6a26");k.box(0,y+.145,-.01,23.6,.05,.05,"#7d451b")}
+  k.box(0,.14,0,23.8,.28,.2,"#23262e");k.k("rubber").box(0,.02,0,23.7,.07,.16,"#121317");
+  for(const s of [0,1]){k.print(0,.14,s?-.105:.105,23.6,.24,hazard(),{yaw:s?Math.PI:0,px:60});k.print(0,3.4,s?-.05:.05,11,1.9,stencil("NANA BOLT",cream),{yaw:s?Math.PI:0,px:90})}
+  for(const x of [-11.6,11.6]){k.k("plain").box(x,.34,0,.3,.4,.24,amber);k.box(x,.34,.13,.12,.12,.02,red,0,200)}
+  // The one lamp that is on once it is down, over the bonnet.
+  k.k("plain").rod([-1.6,7.2,-6.5],[-1.6,5.3,-6.5],.02,dark,3);k.cylinder(-1.6,5.2,-6.5,.42,.3,"#2f6d5a",12,.12);k.disc(-1.6,5.04,-6.5,.7,.7,"#ffe3a6",12,240);k.lamp(-1.6,4.6,-6.5,2.4);
+  return {kit:k,moves:true};
+}
 // Mrs. Gupta's pads, worn on arms that hinge at her shoulders. `t` is which one is up: 1 for the one on his left, -1 for the other, 0 for neither.
 function pads():Prop{
   const mitt=(s:number)=>{const k=kit();k.put(0,0,.55,0,()=>{
@@ -428,4 +438,4 @@ function album():Prop{
   k.k("wood");for(const x of [-.6,.6])k.box(x,1.18,-.37,.05,1.55,.05,pine);k.box(0,1.71,-.335,1.4,.52,.04,ply);k.print(0,1.71,-.31,1.34,.46,sign(["PLEASE"],{bg:"#f1e8d2",ink:"#c8372d",font:brush,pad:.08}),{px:420});k.print(0,.49,.398,1.5,.2,sign(["KHAN SINGS. TAKE ONE. TAKE NINE."],{bg:"#5b2a86",ink:"#ffe08a",pad:.14}),{px:420});
   return {kit:k};
 }
-export const props:Record<string,()=>Prop>={pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,garage,clapper,roof,dish,...lesson,...corners(trolley,cover)};
+export const props:Record<string,()=>Prop>={roller,pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,garage,clapper,roof,dish,...lesson,...corners(trolley,cover)};

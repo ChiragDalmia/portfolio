@@ -42,6 +42,10 @@
   [data-hand=touch]:has(.p-wing:not([hidden])) .p-low{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 180px);padding-right:92px}
   [data-hand=touch][data-left=true]:has(.p-wing:not([hidden])) .p-low{padding:0 var(--gap) 0 92px}
   .p-lane{top:72px}
+  /* Both thumbs are busy at the bottom of the lane, so everything there is to read goes above them. */
+  [data-hand=touch][data-lane=true] .p-power{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 100px)}
+  [data-hand=touch][data-lane=true] .p-note{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 130px)}
+  [data-hand=touch][data-lane=true] .p-low{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 226px)}
 }
 @media (max-height:480px){
   [data-hand=touch]:has(.p-wing:not([hidden])) .p-low{padding:0 236px}
