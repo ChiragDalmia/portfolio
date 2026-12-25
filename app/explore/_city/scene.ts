@@ -222,7 +222,7 @@ export class Scene {
   prepare(town:Town,goal:Point&{y?:number}|undefined,dt:number,moved=false){
     const {game,story,games}=town,{indoors,scenery,sky}=this,{eye,lens,light,players}=this,h=game.hero,c=game.riding;this.time+=dt;this.frame++;light.time.value=this.time;
     // A cut is a cut: the light, the weather and the lens are all where they should be on its first frame.
-    const snap=this.cuts!==story.cuts;this.cuts=story.cuts;this.shot=story.film?.view(story,this.calm);if(snap)lens.still=true;
+    const snap=this.cuts!==story.cuts;this.cuts=story.cuts;this.shot=story.film?story.film.view(story,this.calm):story.now?.view?.(story);if(snap)lens.still=true;
     // Time of day follows the story, then drifts on its own once it is over.
     const drift=story.done&&!story.film,want=drift?this.hour+dt/70:story.film?.hour??story.mission?.hour??17.6;if(snap&&!drift)this.hour=want;if(drift)this.hour=want>53.9?want-24:want;else this.hour+=clamp(want-this.hour,-1,1)*Math.min(1,dt*.09)+Math.sign(want-this.hour)*Math.min(Math.abs(want-this.hour),dt*.012);
     // Out of the door the city goes, and only what is in the room is left.
