@@ -190,7 +190,7 @@ export class Town {
   // Only while the opening waits for a name.
   ask(done:()=>void){this.open({title:"What do they call you?",text:"It goes on the call sheet.",rows:[],name:text=>{this.call(text);this.menu=undefined;done()}})}
   save():Pick<Save,"mission"|"take"|"done"|"cash"|"parcels"|"best"|"name"|"certs"|"owned"|"kit"|"look"|"shops">{
-    const s=this.story;return {mission:s.index,take:s.take,done:s.done,cash:Math.round(this.game.cash),parcels:[...this.game.parcels],best:this.games.best,name:this.name,certs:[...this.certs],owned:[...this.owned],kit:[...this.kit],look:this.look,shops:this.trade.books};
+    const s=this.story;return {mission:s.again?count-1:s.index,take:s.again?0:s.take,done:s.done||s.again,cash:Math.round(this.game.cash),parcels:[...this.game.parcels],best:this.games.best,name:this.name,certs:[...this.certs],owned:[...this.owned],kit:[...this.kit],look:this.look,shops:this.trade.books};
   }
 }
 

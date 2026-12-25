@@ -9,7 +9,7 @@ import { route } from "./trail.ts";
 export type Records=Partial<Record<"bowl"|"box"|"air"|"flat"|"buoy"|"sky",number>>;
 // Who holds each record until you do.
 export const house:Record<keyof Records,[string,number]>={bowl:["MOXIE",70],box:["GUPTA",25],air:["FERRO",40],flat:["DUKE",19],buoy:["MOXIE",55],sky:["FERRO",5]};
-export type Ring=Point&{y:number;yaw:number;taken:number};
+export type Ring=Point&{y:number;yaw:number;taken:number;size:number};
 const start={x:28,z:-478},finish={x:28,z:462},canvas={x:84,z:-182};
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),near=(a:Point,b:Point,r:number)=>gap(a,b)<r;
 export class Games {
@@ -19,7 +19,10 @@ export class Games {
   constructor(game:Game,best:Records={}){
     this.game=game;this.best=best;const {plan}=game;
     this.buoys=plan.props.filter(p=>p.kind==="buoy");
-    [[438,-60,24],[392,-128,46],[300,-172,66],[196,-150,82],[120,-66,96],[128,70,104],[214,150,84],[322,132,58],[410,60,36]].forEach(([x,z,y],i,l)=>{const n=l[(i+1)%l.length];this.rings.push({x,z,y,yaw:Math.atan2(n[0]-x,n[1]-z),taken:-99})});
+    // A first lesson in the order of the controls: straight on, up, a turn, down low, a hard bank past the yacht. Then the bridge, for show.
+    [[478,130,16,1.8],[474,296,42,1.7],[388,428,42,1.6],[240,378,13,1.6],[322,212,20,1.5],[298,66,26,1.3],[249,-30,14,1],[318,-160,34,1.3],[452,-216,30,1.5]].forEach(([x,z,y,size],i,l)=>{
+      // Each one faces half way between where you come from and where you go next.
+      const a=l[(i+8)%9],b=l[(i+1)%9],from=i?angle({x:a[0],z:a[1]},{x,z}):0;this.rings.push({x,z,y,size,yaw:from+wrap(angle({x,z},{x:b[0],z:b[1]})-from)/2,taken:-99})});
   }
   show(text:string,seconds=2.2){this.shown=text;this.until=this.game.time+seconds}
   // What the plate or the board reads right now.
@@ -74,7 +77,7 @@ export class Games {
   sky(){
     const g=this.game,h=g.hero;
     for(const r of this.rings){
-      if(g.time-r.taken<20||Math.abs(r.x-h.x)>9||Math.abs(r.z-h.z)>9||Math.abs(r.y-h.y)>9)continue;
+      if(g.time-r.taken<20||Math.abs(r.x-h.x)>9*r.size||Math.abs(r.z-h.z)>9*r.size||Math.abs(r.y-h.y)>9*r.size)continue;
       // Half a minute to find the next one, and the whole run counts until then.
       r.taken=g.time;let n=0;for(const o of this.rings)if(g.time-o.taken<20){o.taken=g.time+10;n++}
       this.show(n+"/"+this.rings.length,2.4);const top=this.record("sky",n);this.pay(30*n,top);g.emit("start",r,n/9);

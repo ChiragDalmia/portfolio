@@ -27,6 +27,8 @@ export const sets:Record<string,Set3>={
     wall(26.3,7.2,1.3,3.6,1.5),wall(22.5,-4,1.1,1.1,1.1),wall(22.5,-4,.4,.4,9),
     wall(-7.15,-3.5,.45,.6,3),wall(-3.85,-3.5,.45,.6,3),wall(-5.5,-3.5,1.9,4.3,3.2,1.55),wall(-2.2,-5.2,1,.5,1.15),
     wall(-12,-22,2,4.6,1.5),wall(-8.6,-22,2,4.6,1.5),wall(-5.2,-22,2,4.6,1.5)]},
+  // Scene 4: what the night shift's torches light up, the meter under the sheet, and the form he is reading.
+  torch0:{x:-144,z:475,y:1.2,yaw:0},torch1:{x:-144,z:475,y:1.2,yaw:0},torch2:{x:-144,z:475,y:1.2,yaw:0},torch3:{x:-144,z:475,y:1.2,yaw:0},meter:{x:-152.6,z:452,y:1.2,yaw:0},form:{x:-107.62,z:466,y:2.055,yaw:Math.PI/2},
   tarps:{x:-150.4,z:488,y:1.2,yaw:0,blocks:[wall(-3.2,0,2,4.6,1.5),wall(0,0,2,4.6,1.5),wall(3.2,0,2,4.6,1.5)]},
   // Bow to the quay: yaw -PI/2. The deck is at the height of the quay, and the bow ramp reaches four metres over it.
   ferry:{x:184,z:389,y:0,yaw:-Math.PI/2,blocks:[
@@ -41,10 +43,27 @@ export const sets:Record<string,Set3>={
   box:{x:7.5,z:-454,y:1.2,yaw:0,blocks:[
     wall(-6.2,-3.6,.16,.16,3.6),wall(-6.2,3.6,.16,.16,3.6),wall(2.9,-3.6,.16,.16,3.6),wall(2.9,3.6,.16,.16,3.6),wall(-5.1,-1.4,1,3.6,2),wall(-5.1,2.4,.8,1.7,1.2),wall(6.8,2,1.5,3.2,1.2),wall(9.2,-3,.4,.4,2.6)]},
   drivein:{x:-338,z:109,y:1.2,yaw:0,blocks:[wall(-1.9,1.2,10.2,.4,1.1),wall(4.1,1.6,.3,.3,3.4),wall(11.6,-35,.2,.2,1.4)]},
+  // The lights of the parked cars along the back of the drive-in, which come on one after another as its `t` goes up. Nothing solid.
+  row:{x:-328.9,z:79,y:1.2,yaw:Math.PI},
   // Built against the front of the shut shop, with the door on the left as you look at it.
   garage:{x:-27,z:-469.5,y:1.2,yaw:0,blocks:[wall(-7.4,1.1,1.6,2.2,5.1),wall(1.7,1.1,5.8,2.2,5.1),wall(-3.9,1.1,5.4,2.2,5.1,2.7),wall(-5.4,.5,2.1,.9,.8),wall(-2.9,.35,2.4,.6,.95)]},
   clapper:{x:-27,z:-466,y:1.2,yaw:0,blocks:[wall(0,0,1.8,.5,2.4)]},
   // The end of the car park roof. Front is the way he jumps.
   roof:{x:-116,z:287,y:12,yaw:Math.PI/2,blocks:[wall(4.4,-.25,3,.16,1.05),wall(-4.5,-.25,1.2,.16,1.05),wall(5,-2.6,.5,.5,1.9)]},
+  // Safe Enough, out on the boardwalk: the signs of the four bays, what goes in them, and the evidence. The story says where each one is.
+  bays:{x:63.4,z:-203,y:1.44,yaw:-Math.PI/2,blocks:[-6.6,-2.2,2.2,6.6].map(x=>wall(x,-1.45,2.3,.24,2.8,0))},
+  photos:{x:-116.95,z:340,y:1.2,yaw:-Math.PI/2,blocks:[wall(0,0,1.3,.75,.55,0)]},
+  ...Object.fromEntries(["ninth",...[0,1,2,3,4,5,6,7].map(i=>"drum"+i),...[0,1,2,3].map(i=>"cloud"+i),...[0,1,2,3,4,5,6].map(i=>"plate"+i)].map(id=>[id,{x:60,z:-198,y:1.44,yaw:0}])),
   dish:{x:71,z:176,y:113.2,yaw:0,blocks:[wall(12.4,3,2.2,2.2,1.4),wall(-10.4,2,1,1.6,1.7),wall(-11.8,4.6,1.7,.8,1.1)]},
+  // The top of the stairs, on the same roof. The door swings out at t 1, and somebody can stand inside.
+  hatch:{x:65,z:165.4,y:113.2,yaw:0,blocks:[wall(-1.05,-1.3,.9,2.6,2.7),wall(1.05,-1.3,.9,2.6,2.7),wall(0,-2.5,3,.2,2.7)],shut:[wall(0,-.1,1.2,.2,2.7)]},
+  // Three big screens on the front of Crown Tower, over the shops.
+  vision:{x:53,z:176,y:1.2,yaw:-Math.PI/2,blocks:[]},
+  // The last morning. The roller door is solid until it is up, and the pavement in front is as wide as Khan says.
+  shutter:{x:-27,z:-469.5,y:1.2,yaw:0,blocks:[],shut:[wall(-3.9,2.06,5.4,.2,2.7)]},sign:{x:-24.25,z:-467.05,y:1.84,yaw:0},kerb:{x:-28,z:-465,y:1.2,yaw:0,blocks:[deck(-.2,0,13.2,4.6,.12)]},account:{x:-25,z:-463,y:1.3,yaw:0},load:{x:0,z:-441,y:3.2,yaw:0},
+  tenth:{x:191,z:138,y:3,yaw:.4,blocks:[wall(0,0,.62,1,1.05,0)]},
+  // The corners nobody is told about.
+  frames:{x:-105.06,z:257,y:1.2,yaw:Math.PI/2},view:{x:430,z:62,y:31,yaw:0},cross:{x:-117,z:97,y:2.3,yaw:0},notice:{x:-194,z:338,y:1.2,yaw:-Math.PI/2,blocks:[wall(0,-.03,1.2,.24,2.1)]},
+  // The roller door of Nana's garage, and how far off the floor its foot is: `y` is that much above the kerb.
+  roller:{x:-262,z:392.2,y:1.2,yaw:Math.PI,blocks:[wall(0,0,24,.4,7.4,0)]},
 };

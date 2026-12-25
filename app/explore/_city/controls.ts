@@ -135,7 +135,7 @@ export class Controls {
   // Stick, rudder and throttle. A key eases in, so a tap trims and a hold throws. Pulling back climbs unless the camera is inverted too.
   fly(on:(k:string)=>number,b:(i:number)=>number,shut:boolean):Command{
     const soft=(n:number)=>n*(.45+.55*Math.abs(n)),key=(i:number,a:number)=>{const l=this.lean;return l[i]=a?a*Math.min(1,l[i]*a>0?Math.abs(l[i])+.06:.4):0},pad=shut?[0,0]:this.axes,{x:sx,y:sy}=this.stick;
-    const y=clamp(key(1,on("up")-on("down"))-soft(pad[1])+soft(sy),-1,1),x=clamp(key(0,on("right")-on("left"))+soft(pad[0])+soft(sx),-1,1);
+    const y=clamp(key(1,on("up")-on("down"))-soft(pad[1])+soft(sy),-1,1),x=clamp(key(0,on("right")-on("left"))+soft(pad[0])+soft(sx)*(this.stick.run?1:.6),-1,1);
     return {x,y,pitch:this.host.settings().invert?y:-y,yaw:clamp(+this.down.has("act")-on("veer")+b(5)-b(4)+this.wing.yaw,-1,1),power:clamp(on("run")-on("slow")+b(7)-b(6),-1,1),throttle:this.wing.throttle,
       sprint:!!on("run")||b(7)>.5,jump:!shut&&(!!on("hop")||b(0)>0),act:!shut&&(!!on("act")||b(1)>0||b(2)>0),reset:!shut&&(!!on("reset")||b(8)>0),view:this.host.view()};
   }

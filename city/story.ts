@@ -50,7 +50,7 @@ const near=(a:Point,b:Point,r:number)=>(a.x-b.x)**2+(a.z-b.z)**2<r*r;
 export const length=(text:string)=>clamp(.9+text.length*.052,1.5,6);
 export class Story {
   town:Town;game:Game;pack:Hunt;missions:Mission[]=[];sets:Record<string,Set3>={};script:Record<string,Line>={};voices:Record<string,number>={};
-  index:number;step=0;from=0;time=0;flag=0;takes=1;n:Record<string,number>={};film?:Film;air:Air={...dry};song="";heat=0;track?:number[][];
+  index:number;again=false;step=0;from=0;time=0;flag=0;takes=1;n:Record<string,number>={};film?:Film;air:Air={...dry};song="";heat=0;track?:number[][];
   done:boolean;started=false;cold=true;failed=false;waited=0;solid=new Map<string,Block[]>();won=0;chasers:Vehicle[]=[];extras=new Set<string>();fleet=new Set<string>();posters=new Set<number>();fans:Actor[]=[];to?:Point&{run?:boolean;v?:number};path:number[][]=[];drawn=0;serial=0;cuts=0;stale=new Set<string>();
   queue:{id:string;at:number}[]=[];line?:{id:string;who:string;name:string;text:string;until:number};free=0;prompt=false;told:Record<string,number>={};
   constructor(town:Town,index=0,take=0,done=false){
@@ -148,18 +148,20 @@ export class Story {
   start(step=0,cold=true){
     const m=this.mission!;this.clean(cold);this.step=this.safe(step);this.started=true;this.failed=false;this.cold=cold;this.cuts++;this.n={};this.song=m.song??"";this.air={...dry,...m.air};m.dress?.(this,this.game);this.sweep(cold);if(!this.step&&this.takes===1)this.town.title(m);this.begin();
   }
+  // Any scene can be shot again once they are all in the can. He comes back to the city as he left it, and nobody is paid twice.
+  replay(index:number){this.again=true;this.done=false;this.index=index;this.from=0;this.takes=1;this.start()}
   begin(){
     const s=this.now!,{game}=this;this.flag=this.time=0;this.path=[];this.queue=[];this.to=undefined;this.act();this.film=s.film?new Film(s.film):undefined;s.begin?.(this,game);
     if(this.cold&&s.mark){this.place(...s.mark);game.emit("start",game.hero,1,"retry")}this.cold=false;
   }
   update(dt:number){
-    const g=this.game;this.speak();if(this.won)this.won+=dt;const m=this.mission;if(!m||this.failed)return;
+    const g=this.game;this.speak();if(this.stale.size&&g.tick%60===0)this.sweep();if(this.won)this.won+=dt;const m=this.mission;if(!m||this.failed)return;
     if(!this.started){
       // The very first scene, and one picked up from a save, start by themselves. The rest wait for him to turn up with nothing else to do.
       const t=this.town,h=g.hero,to=this.next!;if(t.menu||t.room||t.bowl||t.jobs.now||t.games.now)return;
       const here=near(h,to,h.ride?9:4)&&(to.y===undefined||Math.abs(to.y-h.y)<4)&&Math.hypot(h.vx,h.vz)<9;if(this.prompt||here){const cold=this.prompt||this.from>0;this.prompt=false;this.start(this.from,cold)}return;
     }
-    this.time+=dt;if(this.stale.size&&g.tick%60===0)this.sweep();const s=this.now!;if(this.film){this.film.step(this,dt);if(this.film.done)this.advance();return}
+    this.time+=dt;const s=this.now!;if(this.film){this.film.step(this,dt);if(this.film.done)this.advance();return}
     if(g.city&&!s.indoors)return;const r=s.tick?.(this,g,dt);if(r==="fail")this.lose();else if(r)this.advance();
   }
   // Nobody is told off for getting it wrong. The director simply wants it again.
@@ -174,8 +176,8 @@ export class Story {
   skip(){if(this.film&&this.film.age>.6)this.advance()}
   advance(){
     const m=this.mission!,was=this.now!,g=this.game;if(this.failed)return;if(this.film){this.film=undefined;g.focus=undefined;this.cuts++;this.line=undefined;this.free=0;this.queue=[]}was.end?.(this,g);this.step++;if(this.step<m.steps.length){this.begin();return}
-    this.release();this.track=undefined;g.cash+=m.pay;g.emit("win",g.hero,1,m.id);this.index++;this.step=this.from=0;this.takes=1;this.started=false;
-    if(this.index>=count){this.index=count-1;this.done=true;this.won=1;g.won=true;this.song=""}else this.song="";this.town.won(m);if(this.mission?.follow)this.start(0,false);
+    this.release();this.track=undefined;g.cash+=this.again?0:m.pay;g.emit("win",g.hero,1,m.id);this.index++;this.step=this.from=0;this.takes=1;this.started=false;
+    if(this.again){this.again=false;this.index=count-1;this.done=true;this.song="";this.clean(true);this.place(-27,-458,Math.PI);return}if(this.index>=count){this.index=count-1;this.done=true;this.won=1;g.won=true;this.song=""}else this.song="";this.town.won(m);if(this.mission?.follow)this.start(0,false);
   }
   // A new visit starts beside whatever the next job needs.
   resume(){const m=this.mission;if(m)this.place(...m.at.slice(0,3) as [number,number,number])}

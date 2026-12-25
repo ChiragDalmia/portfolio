@@ -15,7 +15,7 @@ import { Troupe } from "./troupe";
 
 const kits:Record<string,string[]>={
   zip:[looks[0],"#e4dfd4","#c08a60","#2b1f1b","#33363c"],moxie:["#ffb52e","#f0483e","#8a5230","#ff6f9f","#3a6fd0"],skeet:["#3b2f4f","#8ccf5a","#d9966a","#8ccf5a","#24304a"],
-  duke:["#fff7e8","#ffc22e","#f1bf94","#e8b04a","#fff7e8"],nana:["#ff7fa5","#ffb52e","#b8733f","#f4efe2","#2f6f9e"],ferro:["#24457a","#24304a","#d9966a","#f4efe2","#f4efe2"],goon:["#24304a","#ffc22e"],cop:["#5f93d8","#24304a"],crew:["#24262c","#e0a83a"],mechanic:["#4f6272","#d9a441"],
+  duke:["#fff7e8","#ffc22e","#f1bf94","#e8b04a","#fff7e8"],nana:["#ff7fa5","#ffb52e","#b8733f","#f4efe2","#2f6f9e"],ferro:["#24457a","#24304a","#d9966a","#f4efe2","#f4efe2"],goon:["#24304a","#ffc22e"],cop:["#5f93d8","#24304a"],crew:["#24262c","#e0a83a"],mechanic:["#4f6272","#d9a441"],host:["#a8326e","#ffd873","#8a5230","#1f1a24","#2b1b30"],
 };
 const cloth=["#ff7fa5","#2fa6a0","#ffb52e","#f0483e","#3a6fd0","#f4efe2","#9a6be0","#8ccf5a"],denim=["#3a6fd0","#f4efe2","#ff8a3c","#2b3b63","#f0483e","#2fa6a0"],named=new Set(["khan","invoice","vale","gupta","moxie","skeet","duke","nana","ferro"]),dark=new Set(["goon","suit","mime","cop","crew","mechanic"]),grey=new Set(["retiree","preacher","detector"]);
 const build:Record<string,number>={duke:1.13,skeet:1.05,ferro:1.07,nana:.92,moxie:1,khan:1.09,vale:1.03,invoice:1.03,gupta:.92};
@@ -30,7 +30,7 @@ const place=(out:T.Matrix4,x:number,y:number,z:number,yaw:number,pitch=0,roll=0,
 
 export class Players {
   group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();roster=new Map<string,number>();wanted=new Set<string>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
-  light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero={x:0,y:0,z:0};jacket=0;
+  light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero:{x:number;y:number;z:number;ride?:string}={x:0,y:0,z:0};jacket=0;
   // Where the speed plate is fixed, ready to hand to a mesh.
   badge=new T.Matrix4();plated="";screened=0;free=false;
   // Close-up bodies, story clothes, clips and props. They come once the city is open.
@@ -96,6 +96,8 @@ export class Players {
   // Anyone between the lens and the courier fades out of the shot.
   veil(b:Body,x:number,y:number,z:number,dt:number){
     const a=this.lens,h=this.hero,dx=h.x-a.x,dz=h.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)),high=a.y+(h.y+1-a.y)*t-y,off=Math.hypot(x-a.x-dx*t,z-a.z-dz*t);
+    // His own passengers stay in the picture.
+    if(h.ride&&!b.veil&&Math.hypot(x-h.x,z-h.z)<1.9)return 0;
     const lens=a.y-y,near=Math.hypot(x-a.x,z-a.z,lens>1.8?lens-1.8:Math.min(0,lens))<2.4,blocks=off<.7&&high>-.4&&high<2.2&&t*Math.hypot(dx,dz)<Math.hypot(dx,dz)-1.1;
     b.veil=clamp(b.veil+((near||blocks)&&!this.free?dt:-dt)/.2);return b.veil;
   }
@@ -308,7 +310,7 @@ export class Players {
     this.eyes("zip",h.x,h.y+1.5,h.z,h.yaw,game.zip.said>game.time,dt,time,calm);this.finish(b,key,dt,ease,calm);this.trim(b,h.state==="foot"?go:0,time);
     place(m,h.x,y,h.z,h.yaw,pitch+b.tilt,roll,pivot,lift);
     if(this.squash!==1){const w=mix(1,this.squash,.6);m.multiply(k.makeScale(1/Math.sqrt(w),w,1/Math.sqrt(w)))}
-    if(seen){this.crew("zip")!.add(b.p,m);if(h.state==="foot")this.held(b,"zip",h.clip,h.hold,m,dt,true)}
+    if(seen&&!game.cars.some(c=>c.mate==="max")){this.crew("zip")!.add(b.p,m);if(h.state==="foot")this.held(b,"zip",h.clip,h.hold,m,dt,true)}
   }
   dispose(){for(const c of this.crews.values())c.dispose();this.group.removeFromParent()}
 }

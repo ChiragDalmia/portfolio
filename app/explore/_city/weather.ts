@@ -103,6 +103,7 @@ function billows(){
   const map=new T.DataTexture(Uint8Array.from(h,v=>Math.min(255,v*1.4+r())),n,n,T.RedFormat);
   map.wrapS=map.wrapT=T.RepeatWrapping;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.unpackAlignment=1;map.needsUpdate=true;return map;
 }
+// Its depth keeps one straight line past the far end of the lens, or planes above it would be drawn over.
 // The cloud layer lies between DECK and TOP, over every roof in town. From outside it is a flat sheet, from within a card thirty metres out, and either way a short walk along the line of sight finds the cloud.
 const DECK=165,TOP=218;
 const clouds={
@@ -110,7 +111,7 @@ const clouds={
     void main(){
       vec3 p=vec3(position.x*7000.+cameraPosition.x,bank.z,position.y*7000.+cameraPosition.z);
       if(bank.w>.5){way=vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.)*mat3(viewMatrix);vec4 z=projectionMatrix*vec4(0.,0.,-30.,1.);gl_Position=vec4(position.xy,z.z/z.w,1.);}
-      else{way=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);}
+      else{way=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);gl_Position.z=gl_Position.w+projectionMatrix[3][2];}
     }`,
   fragmentShader:`varying vec3 way;uniform vec4 bank;uniform sampler2D billow;uniform float amount;uniform float white;${common}
     float swell(vec2 p,float blur){return textureLod(billow,(p+time*vec2(2.6,.9))/${TILE}.,blur).r*56.;}
@@ -234,7 +235,7 @@ export class Weather {
       const reach=small?60:85,time=scene.time;this.watch(x,y,z,reach,snap,dt);
       for(const [c,d] of game.cars.filter(c=>(c.driver||c.id===game.hero.ride)&&!c.sunk&&/car|bike/.test(specs[c.model].kind)).map(c=>[c,Math.hypot(c.x-x,c.z-z)] as const).filter(([c,d])=>d<100&&((c.x-x)*look.x+(c.z-z)*look.z>-14)).sort((a,b)=>a[1]-b[1]).slice(0,small?5:8))this.car(c,c.id===game.hero.ride&&!scene.shot,dark,d,game.world.floor(c.x,c.z,c.y+.5,0));
       if(air>.02||wet>.02)for(const g of this.near){
-        const d=Math.hypot(g.x-x,g.z-z);if(this.n>this.max-4)break;if(d>reach||(g.x-x)*look.x+(g.z-z)*look.z<-3||g.off?.())continue;if(Number.isNaN(g.ground))g.ground=game.world.floor(g.x,g.z,g.y,0);
+        const d=Math.hypot(g.x-x,g.z-z);if(this.n>this.max-4)break;if(d>reach||(g.x-x)*look.x+(g.z-z)*look.z<-3||g.off?.())continue;if(Number.isNaN(g.ground)){g.ground=game.world.floor(g.x,g.z,g.y,0);if(g.y-g.ground<3.4){g.off=()=>true;continue}}
         const on=g.axis===undefined?2:phase(time,g.axis),c=g.axis===undefined?g.c:bulb[on],k=dark*smooth((reach-d)/(reach*.35)),h=g.axis===undefined?g.y:g.y+(1-on)*.38;
         if(wet>.02)this.put(STREAK,g.x,h,g.z,g.size,0,0,0,c,k*wet*(g.tall?2.2:1.5),g.ground+.035);
         if(air>.02){this.put(GLOW,g.x,h,g.z,(g.tall?1.9:.7)+g.size*.9+fog*2.6,0,0,0,c,k*air*(g.tall?.5:.24));if(g.tall)this.put(SHAFT,g.x,h,g.z,2.4*g.tall,0,(g.ground-h)*.98,0,c,k*air*(.14+.14*fog)*g.tall,.14)}
@@ -251,7 +252,7 @@ export class Weather {
   // Four times a second the lights near enough to matter are picked out, nearest first.
   private watch(x:number,y:number,z:number,reach:number,snap:boolean,dt:number){
     if((this.beat-=dt)>0&&!snap)return;this.beat=.25;const {floods,city}=this,now=new Set(this.scene.scenery.lampAt);
-    // Lamps that were not there when the city was built belong to a set: they come and go with it.
+    // Lamps that were not there when the city was built belong to a set: they come and go with it. A low one lights a room, and has no beam.
     for(const l of floods.keys())if(!now.has(l))floods.delete(l);for(const l of now)if(!city.has(l)&&!floods.has(l))floods.set(l,{d:0,x:l.at.x,y:l.at.y,z:l.at.z,c:new T.Color(1.6,1.42,1.15).multiplyScalar(Math.min(1.5,l.at.w*3)),size:.3,ground:NaN,tall:1.7});
     const bay=shore(x,z)<70&&y<60,near=(a:Glim,b:Glim)=>a.d-b.d;for(const l of [this.list,floods.values()])for(const g of l)g.d=Math.hypot(g.x-x,g.z-z);
     this.near=[...floods.values(),...this.list].filter(g=>g.d<reach+15).sort(near);

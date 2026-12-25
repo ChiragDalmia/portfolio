@@ -91,7 +91,7 @@ export const carries:Record<Hold,Carry>={
   umbrella:{s:1,at:[0,0,0],turn:[-.06,0,.05],level:true,grip:1.25,arm(p,c,t){p.arm(1,.5,.08,1.72+.02*sin(t*1.7),.2);p.level(1,-PI/2)}},
   folded:{s:1,at:[0,0,0],turn:[PI-.1,0,.04],level:true,grip:1.25,arm(p){p.arm(1,.18,.2,.34,0);p.level(1,-.5)}},
   clipboard:{s:-1,at:[.02,-.03,.02],turn:[-.95,.12,0],level:true,grip:.9,arm(p,c){if(c.clip==="write"||c.clip==="read")p.arm(-1,.66,.08,1.5,.4,-.1);else p.arm(-1,.28,.05,1.66,.34)}},
-  bolt:{s:1,at:[0,0,0],turn:[.15,0,.1],level:true,grip:1.05,arm(p,c,t){p.arm(1,.72,.08,1.28,.18+.03*sin(t));p.level(1,-PI/2);p.add(2,.16)}},
+  bolt:{s:1,at:[0,0,0],turn:[.15,0,.1],level:true,grip:1.05,arm(p,c,t){p.arm(1,2.72+.03*sin(t*1.3),.1,.3,.04);p.level(1,-PI/2);p.add(2,-.1)}},
   phone:{s:1,at:[0,-.02,0],turn:[-.6,0,0],level:true,grip:.95,arm(p,c){if(c.clip==="phone")return;p.arm(1,.72,.05,1.52,.34);p.level(1,-1.9);p.add(2,.26)}},
   camera:{s:1,both:true,at:[0,0,0],turn:[0,0,0],level:true,grip:1.1,arm(p,c,t){p.arm(1,1.05,.12,1.92,.22);p.level(1,-PI/2);p.arm(-1,1.1,.06,1.55,.5);p.level(-1,-PI/2);p.set(2,.03,.02*sin(t*.7),.1)}},
   envelope:{s:1,at:[0,-.05,0],turn:[-.5,.1,0],level:true,grip:.75,arm(p,c){if(c.clip==="reach")return;p.arm(1,.5,.08,1.32,.24);p.level(1,-1.75)}},

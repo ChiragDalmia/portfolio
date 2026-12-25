@@ -12,6 +12,12 @@ export const words:Record<string,Line>={
   "weather-lesson-3":["ferro","Never found out. Never needed it. Leave it be."],
   "weather-lesson-4":["ferro","Go through the rings. If you miss the ground, well done."],
 
+  // On the ground, as each of them happens: nothing yet, the throttle open, fast enough, off the ground.
+  "weather-go-1":["ferro","Push forward. All of it. She likes a run."],
+  "weather-go-2":["ferro","There she goes. Down the middle, if you can."],
+  "weather-go-3":["ferro","Now ease back. Gently. Like a drawer with a cat in it."],
+  "weather-go-4":["ferro","That's flying. The rest is detail."],
+
   // PLAY "rings". mark: (478,-104) facing down the runway, in the trainer. todo: "Take off down the runway", then todo: "Fly through the rings".
   // uses: ["sky"]. Five of the nine are enough, in any order, and the first is straight ahead. Ferro is on the radio, sitting on the wing of the
   // other plane, eating toast.
@@ -19,13 +25,24 @@ export const words:Record<string,Line>={
   // lost: ["Once more","The plane is fine. It has a hill in it."]
   // lost: ["From the top","Up is the blue one. In the mornings it is grey."]
   // Through a ring, one of:
-  "weather-ring-1":["ferro","Neat. The last pupil took it home with him."],
-  "weather-ring-2":["ferro","That's one more than most."],
-  "weather-ring-3":["ferro","Good. You can breathe, by the way."],
-  "weather-ring-4":["ferro","Through the middle. Bit flash. Well done."],
+  "weather-ring-1":["ferro","Neat. Now pull back, and climb."],
+  "weather-ring-2":["ferro","Lean right, then pull. Lean first."],
+  "weather-ring-3":["ferro","Good. Now nose down. Nearly to the water."],
+  "weather-ring-4":["ferro","Now lean hard, and pull. Past the white boat."],
+  // Through any other ring:
+  "weather-fine-1":["ferro","That's one more than most. You can breathe, by the way."],
+  "weather-fine-2":["ferro","Neat. The last pupil took it home with him."],
+  // What he sees you do. Upside down, too slow, something scraped, under something:
+  "weather-flip-1":["ferro","You're upside down. The sea is the one on top."],
+  "weather-flip-2":["ferro","There was a sandwich in that plane. There still is. Everywhere."],
+  "weather-stall-1":["ferro","She's sulking. Nose down. Let her run."],
+  "weather-stall-2":["ferro","Too slow. Push, count to two, then ask nicely."],
+  "weather-bump-1":["ferro","That's only paint. We've got paint."],
+  "weather-bump-2":["ferro","She's had worse. From me."],
+  "weather-under-1":["ferro","Under it. You went under it. I'm writing that down."],
   // Past a ring, one of:
   "weather-miss-1":["ferro","That was the outside of it. Roomy, out there."],
-  "weather-miss-2":["ferro","It'll wait. It's a ring. Go round."],
+  "weather-miss-2":["ferro","It'll keep. It's a ring. Try the next one."],
   "weather-miss-3":["ferro","Close. For a bus."],
   "weather-miss-4":["ferro","You've frightened a pelican. He was due."],
   // Too low, one of:
@@ -51,6 +68,9 @@ export const words:Record<string,Line>={
   "weather-follow-3":["vale","Good morning, {name}. What a clear channel this is."],
   "weather-follow-4":["vale","My pilot says you'll stall. I asked him to be kinder."],
   "weather-follow-5":["vale","Clouds ahead. People turn back at clouds. It isn't a failing."],
+  // Too long in his mirrors. The mirrors look straight back, and under the tail there is only tail:
+  "weather-seen-1":["ferro","You're in his mirrors. Drop back, or get under him."],
+  "weather-seen-2":["ferro","He's seen something purple. Low and behind. That's his blind bit."],
   // Far behind, one of:
   "weather-far-1":["ferro","He's a dot. You want him at least a smudge."],
   "weather-far-2":["ferro","Cut the corner. The sky's got no kerbs."],
@@ -65,35 +85,47 @@ export const words:Record<string,Line>={
   // Then out of the top, y 190. Sun. The music opens and the talking stops. Nothing at all for five full seconds. Then, softly:
   "weather-above-1":["ferro","I never say anything up here either."],
 
-  // PLAY "drop". The other plane tips a wing and goes back down through a gap. Three small parachutes open under it, each with a film can.
-  // They land on the roof of Crown Tower, (71,176,113). todo: "Jump for Crown Tower", then in the air todo: "Land on the roof".
-  // mark: in the trainer above the tower. lost: ["Missed","It is a large roof. It is a larger town."]
-  // lost: ["Very close","You have landed on a dentist."]
-  // lost: ["Once more","Steer for the big dish. Forgive yourself early."]
+  // FILM dropping. The other plane tips a wing and goes back down through a gap. Three beach parasols open under it, each with a film can.
+  // They land on the roof of Crown Tower, (71,176,113). Then PLAY "jump", todo: "Jump!", then in the air todo: "Land on the roof".
+  // mark: in the trainer above the tower. Missing the roof is not a mistake: the lift in the lobby goes up there too.
   "weather-drop-1":["max","He's dropping them on the tower."],
   "weather-drop-2":["ferro","Then so are you. Parachute's under the seat. Should be."],
   "weather-drop-3":["max","What about your plane?"],
   "weather-drop-4":["ferro","She knows the way. She's done it without me before."],
 
+  // Parachute open, still falling, or down in the wrong place. The lift in the lobby goes to the same roof.
+  "weather-chute-1":["ferro","There. Now drift over to the gold one with his name on it."],
+  "weather-pull-1":["ferro","Parachute. Any time this minute."],
+  "weather-pull-2":["ferro","They work better open."],
+  "weather-short-1":["ferro","You've landed on a dentist. There's a lift in the gold tower."],
+
   // PLAY "roof". On the roof, among aerials, one supermarket cart. todo: "Open the roof door"
   "weather-roof-1":["max","How."],
 
-  // FILM reels, silent 4. He drags the bolt back. Invoice is standing exactly behind the door, straight, hands folded, a sandwich box at his
-  // feet. Then the projector: the wreck, the fire, somebody shouting cut. Max does not look at the wreck. He looks behind it, where a cream
+  // FILM found, silent 2. He drags the bolt back. Invoice is standing exactly behind the door, straight, hands folded, a sandwich box at his
+  // feet.
+  // PLAY "play". todo: "Play the film"
+  // FILM reels. The projector: the wreck, the fire, somebody shouting cut. Max does not look at the wreck. He looks behind it, where a cream
   // car, quite whole, drives carefully across the corner of the picture and waits at a red light.
   "weather-reels-1":["invoice","I took the lift."],
   "weather-reels-2":["max","Why didn't you get the film?"],
   "weather-reels-3":["invoice","This door only opens from your side. I have been here since four."],
   "weather-reels-4":["max","Look behind the wreck."],
   "weather-reels-5":["invoice","That is the real one, going home. I am still on fire."],
+  // The point of the whole flight: nobody took these pictures but him.
+  "weather-reels-6":["max","He filmed it. He filmed all of it."],
+  "weather-reels-7":["invoice","He never says cut. I have mentioned it to him."],
+  // Instead of the first one, if Max missed the roof and came up the same way.
+  "weather-reels-8":["invoice","I also took the lift."],
 
   // PLAY "take". todo: "Take the film cans". Three cans. The last has no dust on it, and a label in very neat writing: {name}. SATURDAY.
   // Folded under it is a wreck form for a gold sports car, not yet signed. He pockets it. That is Duke's, and it matters in scene 9.
   "weather-take-1":["max","This one's got my name on it."],
   "weather-bill-1":["invoice","One door, four hours, one hundred dollars. Four hundred and ten."],
 
-  // FILM screens, silent 2.5. Below them, one after another, every screen in the plaza turns the same soft grey, and there is Vale, in a
-  // jumper. The whole town stops walking to listen. By the end every face down there is looking up.
+  // PLAY "edge". todo: "Look over the edge". Invoice points.
+  // FILM screens, silent 1.2. Below them, one after another, every screen in the plaza turns the same soft grey, and there is Vale, in
+  // white. The whole town stops walking to listen. By the end every face down there is looking up.
   "weather-screens-1":["vale","Good morning, Port 510. I'm sorry to spoil a nice day."],
   "weather-screens-2":["vale","This is {name}. He's not a bad person. He's only dangerous."],
   "weather-screens-3":["vale","If you see him, please don't shout. Just ring me."],

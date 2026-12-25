@@ -50,6 +50,11 @@ export const words:Record<string,Line>={
   //   sent: "That's a take. He will write back."
   // Closing it without writing is fine. The sign stays up, and the city is his.
 
+  // FILM drive, straight after the form. Max at the wheel, and Khan gets in on the right side. Then the call sheet, over one long picture.
+  "wanted-drive-1":["max","Meter?"],
+  "wanted-drive-2":["khan","Leave it off."],
+  "wanted-drive-3":["khan","Drive."],
+
   // BARKS, if he wanders off before the end. One of:
   "wanted-wait-1":["skeet","Boss? Is it boss? What are we calling you?"],
   "wanted-wait-2":["moxie","It's your shop! You can come in!"],
