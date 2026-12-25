@@ -26,6 +26,9 @@ export const speed=(b:Body)=>Math.hypot(b.vx,b.vz);
 export const wheels=(s:Spec)=>s.kind==="car"||s.kind==="bike";
 const gravity=22,afloat=-.35,paddle=21,edge=14,press:number[][]=[];
 
+// The sea as a hull at speed feels it: two long swells that cross. Flat in the harbour and along the sand, and bigger further out.
+export function swell(x:number,z:number){const out=clamp((-16-shore(x,z))/70);return out&&out*(.33*Math.sin(x*.17+z*.11)+.3*Math.sin(z*.16-x*.07+1.3))}
+
 // Which way the ground falls when it is too steep to climb.
 export function bank(world:World,x:number,z:number,y:number,steep=1.15){
   const at=(a:number,b:number)=>world.paved(a,b,world.land(a,b)),here=at(x,z);if(y-here>.12)return;
@@ -195,7 +198,7 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
   const ex=clamp(b.x,west+edge,easternmost-edge),ez=clamp(b.z,north+edge,southern-edge);if(ex!==b.x){b.x=ex;b.vx=0}if(ez!==b.z){b.z=ez;b.vz=0}
   const cliff=boat?undefined:bank(world,b.x,b.z,b.y);
   if(cliff){const into=-(b.vx*cliff.nx+b.vz*cliff.nz);if(into>0)bounce(b,cliff.nx,cliff.nz,into*dt,.1);b.vx+=cliff.nx*16*dt;b.vz+=cliff.nz*16*dt}
-  const v=Math.hypot(b.vx,b.vz),solid=world.floor(b.x,b.z,b.y,.75),floor=Math.max(boat||plane?0:afloat,solid);
+  const v=Math.hypot(b.vx,b.vz),solid=world.floor(b.x,b.z,b.y,.75),sea=boat?swell(b.x,b.z)*clamp((v-7)/15):plane?0:afloat,floor=Math.max(sea,solid);
   if(!plane)b.vy-=gravity*(input.hop&&!was&&b.air>.12&&b.vy<9?.6:1)*dt;
   const y=b.y,w=b.wing;b.y+=b.vy*dt;
   // A wing tip, a nose or the whole belly slaps down. It bounces softly, and finds its feet if it came in badly.
@@ -208,9 +211,11 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
     }
   }
   // Wheels follow a slope down, and leave the ground at a real edge.
-  if(b.y<=floor||was&&!plane&&b.y-floor<.05+v*dt*.42&&b.vy<=1.5){
+  if(b.y<=floor||was&&!plane&&b.y-floor<.05+v*dt*(boat&&solid<sea?.12:.42)&&b.vy<=1.5){
     let climb=0;
     if(was&&floor<=y)climb=Math.max((floor-y)/dt,-v);
+    // A hull runs up the face of a swell, and off the top of it when it is quick.
+    else if(boat&&solid<sea){if(was)climb=Math.min(8,(floor-y)/dt);else{const k=1-clamp(-b.vy*.006,0,.07);b.vx*=k;b.vz*=k}}
     else if(was&&v>1){
       // A ramp has to rise twice in a row to throw you. A kerb only bumps.
       const ux=b.vx/v*.5,uz=b.vz/v*.5,a=world.floor(b.x-ux,b.z-uz,b.y,.75),c=world.floor(b.x-ux*2,b.z-uz*2,b.y,.75);
@@ -229,11 +234,11 @@ function tilt(b:Body,s:Spec,world:World,v:number,dt:number){
   const boat=s.kind==="boat",reach=s.spots[s.spots.length-1]||1,sx=Math.sin(b.yaw)*reach,sz=Math.cos(b.yaw)*reach,pace=clamp(v/s.top);
   let pitch:number;
   // A hull lifts its nose to climb onto the plane, then settles flat on top.
-  if(b.ground&&(boat||b.wet))pitch=-(pace<.3?pace*.9:mix(.27,.07,clamp((pace-.3)*2.2)));
+  if(b.ground&&(boat||b.wet))pitch=-(pace<.3?pace*.9:mix(.27,.07,clamp((pace-.3)*2.2)))-(boat?Math.atan2(b.vy,Math.max(v,9)):0);
   else if(b.ground){const a=world.floor(b.x+sx,b.z+sz,b.y,1.1),c=world.floor(b.x-sx,b.z-sz,b.y,1.1);pitch=-Math.atan2(clamp(a-c,-reach*2,reach*2),reach*2)-b.wheel*.62}
   else pitch=-Math.atan2(b.vy,Math.max(v,12))*.8;
-  b.pitch+=(pitch-b.pitch)*Math.min(1,dt*(b.ground?16:4));
-  const lean=s.kind==="bike"?clamp(-b.spin*clamp(v/22)*.42,-.75,.75):boat?-b.spin*pace*.22:b.spin*pace*.06;
+  b.pitch+=(pitch-b.pitch)*Math.min(1,dt*(b.ground?boat?9:16:4));
+  const lean=s.kind==="bike"?clamp(-b.spin*clamp(v/22)*.42,-.75,.75):boat?-b.spin*pace*.3:b.spin*pace*.06;
   b.roll+=(lean-b.roll)*Math.min(1,dt*9);
 }
 export function bounce(b:Body,nx:number,nz:number,depth:number,give=.28){
