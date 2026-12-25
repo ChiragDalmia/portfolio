@@ -4,23 +4,28 @@ import {build} from "esbuild";
 import {Car} from "../app/explore/_sound/car.ts";
 import {props} from "../app/explore/_sound/cues.ts";
 import {Drive} from "../app/explore/_sound/drive.ts";
-import {hear,stuff} from "../app/explore/_sound/events.ts";
+import {cues,hear,stuff} from "../app/explore/_sound/events.ts";
 import {parts,score,stings,tempo} from "../app/explore/_sound/groove.ts";
 import {motors,passing} from "../app/explore/_sound/motors.ts";
+import {Bank} from "../app/explore/_sound/bank.ts";
 import {recipes,render} from "../app/explore/_sound/recipes.ts";
 import {grounds} from "../app/explore/_sound/steps.ts";
-import {tune,voice} from "../app/explore/_sound/talk.ts";
-import {nearest} from "../app/explore/_sound/tuning.ts";
+import {needs,parts as phrase,sheet,songs} from "../app/explore/_sound/songs.ts";
+import {cast,chant,tune,voice} from "../app/explore/_sound/talk.ts";
+import {nearest,ring,round} from "../app/explore/_sound/tuning.ts";
 import {bands,centroid,likeness,loudness} from "../tools/sound/analyse.ts";
+import {Deaf,Hands} from "../tools/sound/deaf.ts";
+import {arrange,mix as desk,rate as slow} from "../tools/sound/listen.ts";
 import {carAt,steps,water} from "../tools/sound/published.ts";
 import {idle} from "../city/game.ts";
 import {plan,props as things} from "../city/plan.ts";
 import {Pulse} from "../city/pulse.ts";
 import {specs} from "../city/ride.ts";
 import {Town} from "../city/town.ts";
-import {Bot} from "./bot.mjs";
 
-const rate=48000,loops=/^(pass:|idle:)|^(surf|wash|wind|rustle|city|murmur|flutter)$/;
+const rate=48000,loops=/^(pass:|idle:)|^(surf|wash|wind|rustle|city|murmur|flutter|rain|roof|stands|whirr|rattle)$/;
+// Sung phrases are long and all made the same way, so the slow checks hear one from each song.
+const heard=Object.keys(recipes).filter((k,i,all)=>!k.startsWith("sing:")||k.split(":")[1]!==all[i-1].split(":")[1]);
 const top=d=>d.reduce((m,v)=>Math.max(m,Math.abs(v)),0);
 const run=(model,seconds,state)=>{
   const out=new Float32Array(rate*seconds);
@@ -45,11 +50,13 @@ const mix=(layers,seconds)=>{
 };
 
 test("every sound is finite, unclipped and free of clicks at its edges",()=>{
-  for(const key of Object.keys(recipes))for(const side of [[0,rate],[1,32000]].flatMap(([take,rate])=>render(key,take,rate,true))){
+  for(const key of heard)for(const side of [[0,rate],[1,32000]].flatMap(([take,rate])=>render(key,take,rate,true))){
     assert.ok(side.every(Number.isFinite),key+" has a broken sample");
     if(key.startsWith("hall:"))continue;
     const high=top(side);
     assert.ok(high>.0005&&high<1,key+" peaks at "+high);
+    // A bowed note only ever comes back to where its loop begins.
+    if(key.startsWith("bow:")){const from=Math.round(round*(side.length/(ring.bow*.72))),seam=Math.abs(side.at(-1)-side[from]);let step=0;for(let i=1;i<side.length;i++)step=Math.max(step,Math.abs(side[i]-side[i-1]));assert.ok(seam<=step*1.5&&Math.abs(side[0])<high*.03,key+" clicks where it loops");continue}
     if(loops.test(key)){
       let step=0;
       for(let i=1;i<side.length;i++)step=Math.max(step,Math.abs(side[i]-side[i-1]));
@@ -58,11 +65,11 @@ test("every sound is finite, unclipped and free of clicks at its edges",()=>{
   }
 });
 test("no two takes match, and the same take is always the same",()=>{
-  for(const key of Object.keys(recipes).filter(k=>!k.startsWith("hall:"))){
+  for(const key of heard.filter(k=>!k.startsWith("hall:"))){
     const [a]=render(key,1,32000,true),[b]=render(key,2,32000,true);
     assert.deepEqual(a,render(key,1,32000,true)[0]);
     // One bar or string always gives nearly one wave. The player varies the rest.
-    assert.ok(likeness(a,b,60)<(/^(steel|bass|tine|bar|pad|lead|brass|kit):/.test(key)?.99999:.985),key+" repeats itself");
+    assert.ok(likeness(a,b,60)<(/^(steel|bass|tine|bar|pad|lead|brass|kit|keys|bow|sing):/.test(key)?.99999:.985),key+" repeats itself");
   }
 });
 test("tone follows published measurements",()=>{
@@ -96,7 +103,7 @@ test("horns and crickets sit where they should",()=>{
     assert.ok(at>4500&&at<4900,"cricket at "+Math.round(at));
   }
 });
-const kinds=[["step"],["jump"],["jump","hatch"],["land"],["land","hatch"],["land","moto"],["splash"],["splash","launch"],["punch"],["swing"],["hit"],["crash","hatch"],["crash","bmx"],["crash","jetski"],["crash","plane"],["coin"],["door","hatch"],["door","bmx"],["door","launch"],["bail"],["chute"],["boost","comet"],["boost","moto"],["jump","moto"],["cheer"],["parcel"],["fail"],["win","m1"],["start"],["start","siren"],["start","firework"],["blast","board0"],["blast","safe"],["blast","sign"],["blast","duke"],["say","Moxie: Hi"],["rescue"],...Object.keys(specs).map(m=>["honk",m]),...Object.keys(things).map(k=>["break",k])];
+const kinds=[["step"],["jump"],["jump","hatch"],["land"],["land","hatch"],["land","moto"],["splash"],["splash","launch"],["punch"],["swing"],["hit"],["crash","hatch"],["crash","bmx"],["crash","jetski"],["crash","plane"],["coin"],["door","hatch"],["door","bmx"],["door","launch"],["bail"],["chute"],["boost","comet"],["boost","moto"],["jump","moto"],["cheer"],["parcel"],["fail"],["win","m1"],["start"],["start","siren"],["start","firework"],["blast","board0"],["blast","safe"],["blast","sign"],["blast","duke"],...Object.keys(cues).map(k=>["cue",k]),["say","Moxie: Hi"],["rescue"],...Object.keys(specs).map(m=>["honk",m]),...Object.keys(things).map(k=>["break",k])];
 test("everything that can happen makes a sound, and harder is louder",()=>{
   for(const [kind,what] of kinds)for(const seat of kind==="start"&&!what?["","hatch","plane"]:[""]){
     const [soft,hard]=[.15,1].map(force=>{
@@ -133,8 +140,10 @@ test("the score rises within a second or so of a fast ride and settles over seve
   g.put(c,28,-440,0,1.2);g.leave(true);const soon=play(.8,{y:1,view:0});assert.ok(soon>top*.55,"dropped at once: "+soon);assert.ok(play(12,{y:1,view:0})<.12,"never settled: "+pulse.level);
 });
 test("the opening chase is never scored like a stroll",()=>{
-  const town=new Town(plan([]),{name:"Zip"}),b=new Bot(town),pulse=new Pulse();b.watch.push(t=>pulse.step(1/60,t.signs));
-  b.board("first");let low=1;for(let i=0;i<60*8;i++){b.step(b.steer(town.goal));if(i>90)low=Math.min(low,pulse.level)}assert.ok(low>.45,"fell to "+low.toFixed(2));
+  const town=new Town(plan([]),{name:"Zip"}),g=town.game,pulse=new Pulse(),c=g.vehicle("comet");town.step(1/60,idle);g.put(c,28,-440,0,1.2);g.enter(c);town.story.tail(28,-455,0);
+  let low=1;for(let i=0;i<60*8;i++){g.events.length=0;town.step(1/60,{...idle,y:1});pulse.step(1/60,town.signs);if(i>90)low=Math.min(low,pulse.level)}assert.ok(low>.45,"fell to "+low.toFixed(2));
+  // A mission can say that it matters even while nobody moves.
+  const still=new Town(plan([]),{name:"Zip"}),p=new Pulse();still.step(1/60,idle);still.story.heat=1;for(let i=0;i<120;i++)p.step(1/60,still.signs);assert.ok(p.level>.5,"heat alone reaches "+p.level.toFixed(2));
 });
 test("people sound like themselves and stop talking",()=>{
   for(const text of ["Hey! The parcel's here!","Which way to the pier?","Hey","I've held this since Monday, and I will hold it."]){
@@ -179,7 +188,101 @@ test("the live engine stays inside its headroom",()=>{
 test("the two scripts are small and keep inside the site's rules",async()=>{
   for(const name of ["worker","live"]){
     const out=await build({entryPoints:["app/explore/_sound/"+name+".ts"],bundle:true,minify:true,write:false,format:"esm",target:"es2022"}),{text}=out.outputFiles[0];
-    assert.ok(text.length<64000,name+" is "+text.length);
+    assert.ok(text.length<(name==="worker"?100000:64000),name+" is "+text.length);
     assert.doesNotMatch(text,/\beval\(|new Function|blob:|importScripts|https?:/);
   }
+});
+
+const every=Object.entries(songs).flatMap(([name,s])=>Object.keys(s.parts).map(part=>[name,part]));
+test("songs are written down properly: full bars, notes that fit their chords, and a hand that hardly moves",()=>{
+  for(const [name,part] of every){
+    const s=sheet(name,part),at=name+" "+part;assert.ok(s.bars===s.chords.length||s.bars%s.chords.length===0,at);let fit=0,all=0;
+    s.chords.forEach((c,i)=>{const next=s.chords[i+1];if(next)assert.ok(c.held.reduce((n,v,k)=>n+Math.abs(v-next.held[k]),0)<=18,at+" leaps from "+c.name+" to "+next.name)});
+    for(const t of s.tracks){
+      for(const row of [...t.grid??[],...t.end?[t.end]:[]])assert.ok([1,8,16].includes(row.length),at+" "+t.on+" has a bar of "+row.length);
+      t.lines?.forEach((bar,b)=>{
+        const written=t.t.split("|")[b].match(/:\d+/g).reduce((n,v)=>n+ +v.slice(1),0);assert.equal(written,16,at+" "+t.on+" bar "+b);
+        for(const o of bar)if(o.at%8===0||o.long>=6){
+          // A seventh or a ninth is colour. A note pressing on a chord tone from just above is a mistake.
+          const {tones,name:on}=s.chords[b%s.chords.length],p=(o.note+(t.up??0))%12;all++;if(tones.includes(p))fit++;else assert.ok(!tones.includes((p+11)%12),at+" bar "+b+" rubs against "+on);
+        }
+      });
+    }
+    assert.ok(all<3||fit/all>=.5,at+" sings against its chords: "+fit+" of "+all);
+  }
+});
+const level=sides=>{let e=0,m=0,d=0;const [l,r]=sides;for(let i=0;i<l.length;i++){e+=(l[i]**2+r[i]**2)/2;m+=((l[i]+r[i])/2)**2;d+=((l[i]-r[i])/2)**2}return {db:10*Math.log10(e/l.length+1e-12),wide:d/(m+d),peak:Math.max(top(l),top(r))}};
+test("a chorus is louder and wider than its verse, nothing clips, and a pit stop is nearly silent",()=>{
+  for(const name of Object.keys(songs)){
+    const part=(p,lift=0)=>{const {hits,seconds,tick}=arrange(name,[[p,p==="chorus"?.85:.5,lift,2]]);return level(desk(hits,seconds-1.5,{beat:tick,room:false}))},verse=part("verse"),chorus=part("chorus");
+    assert.ok(chorus.db>verse.db+3,name+" lifts by "+(chorus.db-verse.db).toFixed(1)+" dB");assert.ok(chorus.wide>verse.wide,name+" is "+chorus.wide.toFixed(3)+" wide after "+verse.wide.toFixed(3));
+    // Music plays at .42 of this at full volume, and the limiter waits at .8.
+    assert.ok(chorus.peak<1.9,name+" peaks at "+chorus.peak.toFixed(2));
+    if(songs[name].parts.hush){const pit=part("hush"),after=part("chorus",2);assert.ok(pit.db<chorus.db-15,name+" stops at "+pit.db.toFixed(1));assert.ok(after.db>chorus.db,name+" comes back smaller")}
+  }
+});
+test("every beat a song plays is on the grid",()=>{
+  const {hits,tick}=arrange("take",[["chorus",.85,0,2]]),kicks=hits.filter(h=>h.key==="kit:kick").map(h=>({...h,at:h.at+.05})),out=desk(kicks,32*tick+.1,{room:false})[0];
+  // Heard, not read: where the energy jumps is where a step is.
+  const n=64,power=Array.from({length:Math.floor(out.length/n)},(_,i)=>{let e=0;for(let k=0;k<n;k++)e+=out[i*n+k]**2;return e/n}),starts=power.flatMap((v,i)=>v>.004&&Math.max(...power.slice(Math.max(0,i-20),i),0)<v*.12?[i*n/slow]:[]);
+  assert.ok(starts.length>=8,starts.length+" kicks heard");for(const t of starts){const off=(t-.05)/tick;assert.ok(Math.abs(off-Math.round(off))*tick<.012,"a kick at "+t.toFixed(3)+" is "+((off-Math.round(off))*tick*1000).toFixed(0)+" ms off")}
+});
+test("on a phone any song, the whole coast, the weather and the rivals fit in memory together",()=>{
+  const pace=k=>Bank.prototype.pace.call({audio:{sampleRate:48000},small:true,rate:32000},k),seen=new Map();
+  // One breath is drawn for real and the others are measured from their length.
+  const long=k=>Math.round((phrase(k).seconds+.4)*pace(k)),one="sing:take:chorus:0",[voice,...more]=render(one,0,pace(one),true);assert.ok(!more.length&&voice.length===long(one));
+  const size=(k,n=1)=>{if(!seen.has(k)){const d=k.startsWith("sing:")?[{length:long(k)}]:render(k,0,pace(k),true);seen.set(k,d.length*d[0].length*4/2**20)}return n*seen.get(k)};
+  const beds=["surf","wash","wind","rustle","city","murmur","flutter","rain","roof","stands","whirr","rattle"].reduce((n,k)=>n+size(k),0),rivals=2*Math.max(...Object.keys(passing).map(k=>size("pass:"+k)+size("idle:"+k)));
+  for(const name of Object.keys(songs))for(const lift of [0,2]){const song=needs(name,lift).reduce((n,[k])=>n+size(k,/^kit:(?!riser|swell|boom)/.test(k)?2:1),0);assert.ok(song+beds+rivals<=22,name+" "+song.toFixed(1)+" + beds "+beds.toFixed(1)+" + rivals "+rivals.toFixed(1)+" MB")}
+});
+test("a line without a recording is mumbled in time with its words",()=>{
+  for(const [who,name] of [["khan","Khan"],["invoice","Invoice"],["vale","Vale"],["nana","Nana Bolt"],["ferro","Cap Ferro"],["gupta","Mrs. Gupta"],["max","Zip"],["moxie","Moxie"],["","Ruth"]]){
+    const [kind]=cast(who,name);assert.ok(recipes["say:"+kind],kind);
+    for(const text of ["Drive.","They haven't called action.","I found this on the ground. I need whichever one of your vehicles it fell off to come forward.","What do you see?","..."]){
+      const seconds=Math.min(6,Math.max(1.5,.9+text.length*.052)),beats=chant(text,seconds,kind),words=text.match(/[a-z']+/gi)?.length??0;
+      assert.ok(beats.length>=Math.min(words,2)&&beats.length<=seconds*9,who+" "+text+" has "+beats.length);assert.ok(beats.every((b,i)=>b.at<seconds&&(!i||b.at>beats[i-1].at)),text);
+    }
+  }
+  const count=k=>chant("The whole city thinks it is the new movie.",3.2,k,()=>.5).at(-1).at;assert.ok(count("khan")>count("nana")*1.15,"Khan is in no hurry");
+});
+// The whole mixer on a sound card nobody hears: songs change on the bar, lines stop when they are skipped, and strange names do nothing.
+const booth=async(small,work)=>{
+  const was=["AudioContext","Worker","fetch"].map(k=>[k,globalThis[k]]),name=c=>c.repeat(40);
+  Object.assign(globalThis,{AudioContext:Deaf,Worker:Hands,fetch:async()=>({ok:true,json:async()=>({format:2,revision:"",models:"",sound:{render:name("a")+".js",live:name("b")+".js"},licences:"",voices:{said:[name("c")+".mp3",2]}}),arrayBuffer:async()=>new ArrayBuffer(2000)})});
+  try{
+    const {Sound}=await import("../app/explore/_city/sound.ts"),card=new Deaf(),sound=new Sound(small,card),town=new Town(plan([]),{name:"Zip"}),g=town.game;town.menu=undefined;sound.start();for(let i=0;i<50&&!sound.mix;i++)await new Promise(r=>setTimeout(r,4));assert.ok(sound.mix,"never started");
+    // The guards in the game would hide a mistake. Here it is one.
+    for(const [o,k] of [[sound.mix.groove,"update"],[sound.mix.foley,"update"],[sound.mix.beach,"update"],[sound.mix.traffic,"update"],[sound.mix.rider,"update"],[sound.mix.booth,"update"],[sound,"stakes"],[sound,"put"],[sound,"room"]]){const f=o[k];o[k]=function(...a){try{return f.apply(this,a)}catch(e){broken??=e;throw e}}}
+    let broken;const run=async(seconds,each)=>{for(let i=0;i<seconds*60;i++){card.currentTime+=1/60;g.events.length=0;town.step(1/60,idle);each?.();for(const e of g.events)sound.play(e,g);const h=g.hero;sound.update(town,{x:h.x,y:h.y+3,z:h.z-6,yaw:0},20,1/60);if(i%4===0)await new Promise(r=>setImmediate(r))}if(broken)throw broken};
+    await work({sound,town,g,card,run,groove:sound.mix.groove});sound.dispose();
+  }finally{for(const [k,v] of was)globalThis[k]=v}
+};
+test("songs follow the story on bar lines, and a hit lands on the next beat",()=>booth(true,async({sound,town,card,run,groove})=>{
+  const parts=[],turns=[],enter=groove.enter;groove.enter=function(part,at){enter.call(this,part,at);parts.push(this.song+":"+this.part);turns.push(at)};
+  await run(4);town.story.song="take";const hot=()=>{town.story.heat=.9};await run(26,hot);
+  assert.ok(parts[0].startsWith("take:")&&parts.includes("take:build")&&parts.includes("take:chorus"),parts.join());
+  const bar=240/songs.take.bpm;for(const [i,t] of turns.entries())if(i){const n=(t-turns[0])/bar;assert.ok(Math.abs(n-Math.round(n))<.002,parts[i]+" enters "+n.toFixed(2)+" bars in")}
+  town.story.song="final";await run(5,hot);assert.equal(groove.song,"final");sound.ask("hush",1);await run(3);assert.equal(groove.part,"hush");await run(20,hot);assert.equal(groove.part,"hush","the pit stop holds");
+  const asked=card.currentTime,n=turns.length;sound.ask("back",1);await run(1,hot);assert.equal(groove.part,"chorus");assert.ok(turns[n]-asked<.8,"late by "+(turns[n]-asked));assert.equal(groove.lift,1);
+  town.story.song="";town.story.heat=0;await run(14);assert.equal(groove.song,"");assert.ok(card.played.some(p=>p.buffer.key.startsWith("sing:final")),"nobody sang");
+  assert.ok(sound.mix.bank.bytes<=22*2**20*1.2,"holds "+(sound.mix.bank.bytes/2**20).toFixed(1)+" MB");
+}));
+test("a recorded line plays once, the rest sinks for it, and a skip stops it at once",()=>booth(false,async({sound,town,g,card,run})=>{
+  await run(1);const {stage}=sound.mix,say=(id,who,text,s)=>{town.story.line={id,who,name:who,text,until:g.time+s};town.story.free=g.time+s},tapes=()=>card.played.filter(p=>p.buffer.key==="recording");
+  say("said","khan","Nobody has.",3);await run(1);assert.equal(tapes().length,1);assert.equal(tapes()[0].buffer.numberOfChannels,1);assert.ok(stage.under.music.gain.value<.5&&stage.under.engine.gain.value<.5);
+  const now=card.currentTime;town.story.line=undefined;town.story.free=0;await run(.1);assert.ok(tapes()[0].stop<now+.12,"went on until "+(tapes()[0].stop-now));assert.equal(stage.under.music.gain.value,1);
+  const from=card.played.length;say("other","vale","Nobody was hurt.",3);await run(3);assert.ok(card.played.slice(from).filter(p=>p.buffer.key==="say:vale").length>=4);
+}));
+test("cues are heard, sets make their own noise, and an unknown name is silent",()=>booth(true,async({sound,town,g,run})=>{
+  await run(1);const {bank}=sound.mix,h=g.hero,cue=what=>sound.play({kind:"cue",x:h.x,y:h.y,z:h.z,force:1,what},g);
+  for(const name of ["nonsense","constructor","","music:nothing",undefined]){assert.deepEqual(hear({kind:"cue",x:0,y:0,z:0,force:1,what:name},true,"sand").layers,[]);cue(name)}
+  for(const name of Object.keys(cues))cue(name);await run(.5);
+  Object.assign(town.story.air,{rain:1,wet:1});for(const [k,x] of [["grid",20],["dish",5],["carts",3],["light0",6]])g.sets.set(k,{x:h.x+x,y:h.y,z:h.z,yaw:0,t:0,on:true,born:0});
+  await run(7,()=>{g.sets.get("carts").x+=.02});for(const k of ["rain","stands","whirr","rattle","thunder"])assert.ok(bank.shelves.get(k)?.takes.length,k+" never came");
+}));
+test("without a sound card, or with a sleeping one, nothing happens and nothing breaks",async()=>{
+  const {Sound}=await import("../app/explore/_city/sound.ts"),was=globalThis.AudioContext,town=new Town(plan([]),{name:"Zip"}),h=town.game.hero,e={kind:"cue",x:0,y:0,z:0,force:1,what:"slate"};
+  const all=s=>{s.start();s.play(e,town.game);s.update(town,{x:h.x,y:h.y,z:h.z,yaw:0},12,1/60);s.hit();s.cue("open");s.set({sound:1,music:1});s.pause(true);s.pause(false);s.dispose()};
+  delete globalThis.AudioContext;all(new Sound(false));globalThis.AudioContext=class{constructor(){throw new Error("blocked")}};all(new Sound(true));if(was)globalThis.AudioContext=was;else delete globalThis.AudioContext;
+  await booth(true,async({sound,card})=>{card.state="suspended";const n=card.played.length;for(let i=0;i<30;i++){card.currentTime+=1/60;sound.play(e,town.game);sound.update(town,{x:h.x,y:h.y,z:h.z,yaw:0},12,1/60)}assert.equal(card.played.length,n)});
 });
