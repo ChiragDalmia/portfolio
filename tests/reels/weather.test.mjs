@@ -25,7 +25,8 @@ export const jump=({b,story,town,game},how={})=>{
     const d=gap(h,roof);b.step(how.miss?{y:1,view:-Math.PI/2}:{y:d>2?Math.min(1,d/12):0,view:Math.atan2(roof.x-h.x,roof.z-h.z)})}
 };
 export const tops=({b,story,film})=>{
-  b.press("Open the roof door",{x:65,z:165.4,y:113.2},{seconds:30});film();b.press("Take the film cans",{x:59.4,z:179.6,y:113.2},{seconds:30});film();assert.ok(!story.film);
+  for(const [todo,x,z] of [["Open the roof door",65,165.4],["Play the film",63.5,180.2],["Take the film cans",59.4,179.6],["Look over the edge",54.7,174.6]]){b.press(todo,{x,z,y:113.2},{seconds:30});film()}
+  assert.ok(!story.film);
 };
 const play=h=>{h.film();rings(h);h.film();chase(h,()=>h.story.step>=5);h.film();jump(h);tops(h)};
 
@@ -41,6 +42,9 @@ test("every film can be watched, and says all of its lines once",()=>{
   const r=through("weather",play,{seconds:360,films:"watch"}),{lines}=r;
   for(const id of ["lesson-1","lesson-4","follow-1","follow-2","drop-1","drop-2","reels-1","reels-5","reels-7","take-1","bill-1","screens-1","screens-2","screens-3","screens-4","screens-5"])assert.equal(lines.filter(l=>l==="weather-"+id).length,1,id);
   assert.ok(!lines.includes("weather-reels-8"));assert.equal(lines.at(-1),"weather-screens-5");
+});
+test("no film keeps anybody waiting for more than twenty seconds",()=>{
+  const h=open("weather",{films:"watch"}),{b,story:s}=h;for(let at=0;at<15;at++){let t=0;while(s.film&&s.step===at){b.step();t+=1/60}assert.ok(t<=20,"step "+at+" is a film of "+t);if(s.step===at)s.advance()}
 });
 test("a pupil with slow hands and no feel for it is through the lesson in ninety seconds",()=>{
   const wrap=r=>Math.atan2(Math.sin(r),Math.cos(r)),clamp=(n,a,b)=>Math.min(b,Math.max(a,n));

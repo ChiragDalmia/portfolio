@@ -102,8 +102,10 @@ export const words:Record<string,Line>={
   // PLAY "roof". On the roof, among aerials, one supermarket cart. todo: "Open the roof door"
   "weather-roof-1":["max","How."],
 
-  // FILM reels, silent 4. He drags the bolt back. Invoice is standing exactly behind the door, straight, hands folded, a sandwich box at his
-  // feet. Then the projector: the wreck, the fire, somebody shouting cut. Max does not look at the wreck. He looks behind it, where a cream
+  // FILM found, silent 2. He drags the bolt back. Invoice is standing exactly behind the door, straight, hands folded, a sandwich box at his
+  // feet.
+  // PLAY "play". todo: "Play the film"
+  // FILM reels. The projector: the wreck, the fire, somebody shouting cut. Max does not look at the wreck. He looks behind it, where a cream
   // car, quite whole, drives carefully across the corner of the picture and waits at a red light.
   "weather-reels-1":["invoice","I took the lift."],
   "weather-reels-2":["max","Why didn't you get the film?"],
@@ -121,8 +123,9 @@ export const words:Record<string,Line>={
   "weather-take-1":["max","This one's got my name on it."],
   "weather-bill-1":["invoice","One door, four hours, one hundred dollars. Four hundred and ten."],
 
-  // FILM screens, silent 2.5. Below them, one after another, every screen in the plaza turns the same soft grey, and there is Vale, in a
-  // jumper. The whole town stops walking to listen. By the end every face down there is looking up.
+  // PLAY "edge". todo: "Look over the edge". Invoice points.
+  // FILM screens, silent 1.2. Below them, one after another, every screen in the plaza turns the same soft grey, and there is Vale, in
+  // white. The whole town stops walking to listen. By the end every face down there is looking up.
   "weather-screens-1":["vale","Good morning, Port 510. I'm sorry to spoil a nice day."],
   "weather-screens-2":["vale","This is {name}. He's not a bad person. He's only dangerous."],
   "weather-screens-3":["vale","If you see him, please don't shout. Just ring me."],
