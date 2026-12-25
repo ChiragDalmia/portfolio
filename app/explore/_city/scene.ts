@@ -252,8 +252,8 @@ export class Scene {
     this.sky.dome.position.copy(eye.position);light.eye.value.copy(eye.position);light.subject.value.set(h.x,h.y+1,h.z,shot?0:1);
     players.squash+=(1-players.squash)*Math.min(1,dt*13);if(h.vy>3&&h.state==="foot")players.squash=Math.max(players.squash,1.07);
     fwd.set(Math.sin(lens.yaw),0,Math.cos(lens.yaw));
-    this.weather?.update(town,day.nightly,dt,snap);if(!town.room)this.tow(game,this.time);this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
-    players.free=!!shot;players.update(town,eye,dt,this.time,this.calm,!!shot||Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);this.stage?.update(town,dt,this.time,this.calm);
+    if(!town.room)this.tow(game,this.time);this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
+    players.free=!!shot;players.update(town,eye,dt,this.time,this.calm,!!shot||Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);this.stage?.update(town,dt,this.time,this.calm);this.weather?.update(town,day.nightly,dt,snap);
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
     if(!town.room){this.scenery.update(town,this.time,dt,this.calm);if(this.scenery.fell(game)){if(!this.small)this.version++;if(this.bake?.ready)this.bake.lamps(this.lit())}}this.bake?.ease(dt);this.scenery.sift(game,eye,this.spin);if(this.bake)this.bake.grass.visible=this.level<3&&!town.room&&this.bake.lawn(game.plan,eye.position.x,eye.position.z);
     this.trails(game,dt);this.air.step(dt);this.talk.update(this.time,eye);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide.lane(town.bowl,h.y);else this.guide.update(game,!!town.room,pin??goal,!!pin,dt,eye);

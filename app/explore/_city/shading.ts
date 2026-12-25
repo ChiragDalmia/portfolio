@@ -308,6 +308,13 @@ void main(){
       extra+=pigment*(a*(mark>165.?3.:1.75)*awake+step(200.,mark)*a*.35*(1.-awake));
     }
   #endif
+  #ifdef BONES
+    // People keep a little of the night sky on the side you see, and a cool edge from above, so a face never sinks into the dark. Behind the glass of a car the dashboard adds its own (see the veil in troupe.ts).
+    if(night>.02&&(kind>19.5||kind>6.5&&kind<7.5||kind>10.5&&kind<11.5)){
+      float facing=max(0.,-dot(n,v)),edge=1.-facing;
+      extra+=night*(base*(veil<-1.5?vec3(.62,.6,.6):vec3(.22,.235,.29))*(.45+.55*facing)*(.75+.25*n.y)+(base*.5+.05)*vec3(.3,.4,.62)*edge*edge*edge*(.55+.45*n.y));
+    }
+  #endif
   #ifndef CITY
     if(lamp.r>.01)for(int i=0;i<${LAMPS};i++){
       vec4 l=lamps[i];if(l.w<=0.)break;
