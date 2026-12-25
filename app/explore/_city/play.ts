@@ -33,7 +33,7 @@ class Between {
     this.list.forEach((o,i)=>{
       const a=this.was,b=this.now,k=i*6;b[k]=o.x;b[k+1]=o.y;b[k+2]=o.z;b[k+3]=o.yaw;b[k+4]=o.pitch??0;b[k+5]=o.roll??0;
       if(Math.abs(a[k]-o.x)+Math.abs(a[k+2]-o.z)>6||Math.abs(a[k+1]-o.y)>6)return;
-      o.x=a[k]+(o.x-a[k])*t;o.y=a[k+1]+(o.y-a[k+1])*t;o.z=a[k+2]+(o.z-a[k+2])*t;o.yaw=a[k+3]+wrap(o.yaw-a[k+3])*t;if(o.pitch!==undefined)o.pitch=a[k+4]+(o.pitch-a[k+4])*t;if(o.roll!==undefined)o.roll=a[k+5]+wrap(o.roll-a[k+5])*t;
+      o.x=a[k]+(o.x-a[k])*t;o.y=a[k+1]+(o.y-a[k+1])*t;o.z=a[k+2]+(o.z-a[k+2])*t;o.yaw=a[k+3]+wrap(o.yaw-a[k+3])*t;if(Math.abs(wrap(b[k+3]-a[k+3]))>1.6){o.yaw=b[k+3];return}if(o.pitch!==undefined)o.pitch=a[k+4]+(o.pitch-a[k+4])*t;if(o.roll!==undefined)o.roll=a[k+5]+wrap(o.roll-a[k+5])*t;
     });
   }
   restore(){this.list.forEach((o,i)=>{const b=this.now,k=i*6;o.x=b[k];o.y=b[k+1];o.z=b[k+2];o.yaw=b[k+3];if(o.pitch!==undefined)o.pitch=b[k+4];if(o.roll!==undefined)o.roll=b[k+5]})}
@@ -162,9 +162,9 @@ export class Play {
     if(c)this.rode+=dt;this.rest=c&&speed(c)<2?this.rest+dt:0;this.swum=h.state==="swim"?this.swum+dt:0;this.stuck=c&&Math.abs(cmd.y)>.5&&speed(c)<1.2?this.stuck+dt:0;if(t.menu||t.bowl||t.school.now||this.scene.chart.open)return;
     const say=(id:string,key:string,text:string,touch=text)=>{if(this.tips.has(id))return;this.tips.add(id);this.hud.hint(key,finger?touch:text);this.aloud(finger?touch:this.controls.label(key)+": "+text)};
     if(!c&&!t.room&&this.roamed>5)say("run","run","Hold to run","Push further to run");
-    if(c&&this.rode>2.6)say("boost","run","Hold for full speed","Push further for full speed");
-    if(c&&(this.rode>9||this.rest>2.4))say("off","hop","Get out, moving or not","Get out works moving or not");
-    if(kind==="plane")say("climb","act","Hold to climb");
+    if(c&&kind!=="plane"&&this.rode>2.6)say("boost","run","Hold for full speed","Push further for full speed");
+    if(c&&(this.rode>(kind==="plane"?30:9)||this.rest>2.4))say("off","hop","Get out, moving or not","Get out works moving or not");
+    if(kind==="plane"){if(c!.ground)say("open","up","Open the throttle","Push up to open the throttle");else say("climb",this.settings.invert?"up":"down","Pull back to climb. Bank, then pull, to turn","Pull "+(this.settings.invert?"up":"down")+" to climb. Bank, then pull, to turn");if(this.rode>14&&!finger)say("lever","run","Throttle up. "+this.controls.label("slow")+" brings it down")}
     if(this.rode>22&&Math.abs(cmd.x)>.6&&c&&speed(c)>24&&(kind==="car"||kind==="bike"))say("drift","act","Hold to drift, let go for a boost");
     if(!h.ground&&h.vy<-8&&(h.state==="foot"||h.state==="tumble")&&h.y-g.world.floor(h.x,h.z,h.y)>9)say("drop","hop","Open the parachute");
     if(this.swum>2.5)say("leap","hop","Leap out of the water");

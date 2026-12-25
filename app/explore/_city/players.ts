@@ -117,7 +117,7 @@ export class Players {
     const steer=clamp(c.spin*(bike?.11:.24),-.5,.5);
     if(d<70)this.roll(b,mounts[c.model],steer,heave,dive,car?sway:lean,c.driver?time:0);
     const idle=wet?clamp(1-Math.abs(f)/12):0,bob=wet&&!calm?Math.sin(time*1.3+c.home.x)*.09*(.35+idle*.65):0,chop=wet&&!calm&&c.ground?clamp(Math.abs(f)/30)*Math.sin(time*9.5+c.home.z)*.022:0;
-    place(m,c.x,c.y+bob+heave+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0),c.z,c.yaw,c.pitch-dive+chop,sway+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035));
+    place(m,c.x,c.y+bob+heave+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0),c.z,c.yaw,c.pitch-dive+chop,sway+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035),spec.kind==="plane"?1.5:0);
     this.screened=own||d>16&&!b.veil?0:this.screen(b,c.x,c.y,c.z,dt);this.crew(c.model)?.add(p,m,d<60,this.screened);
     if(own){const [y,z,wide,tilt]=badges[c.model];this.plated=c.model;this.badge.multiplyMatrices(m,n.compose(v.set(0,y,z),q.setFromEuler(e.set(tilt,Math.PI,0,"XYZ")),s.setScalar(wide)))}
     if(c.driver&&(own||d<90)&&mounts[c.model])this.rider(c,m,own,f,p,game,dt,time,calm,d);

@@ -10,7 +10,7 @@ import { angle,clamp,hash,random,wrap,type Point } from "./spatial.ts";
 import { route } from "./trail.ts";
 import { World } from "./world.ts";
 
-export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;view:number;reset?:boolean};
+export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;view:number;reset?:boolean;pitch?:number;yaw?:number;power?:number;throttle?:number};
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
 export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"shut"|"line";x:number;y:number;z:number;force:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower";
@@ -166,7 +166,7 @@ export class Game {
     return b.y;
   }
   put(c:Vehicle,x:number,z:number,yaw:number,y=this.world.floor(x,z,9)){
-    Object.assign(c,{x,z,y,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,sunk:0,touch:0,fuse:0,daze:0,harm:0,left:this.time,driver:"",track:undefined,goal:undefined,way:undefined,home:{x,y,z,yaw}});return c;
+    Object.assign(c,{x,z,y,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,sunk:0,touch:0,wing:undefined,fuse:0,daze:0,harm:0,left:this.time,driver:"",track:undefined,goal:undefined,way:undefined,home:{x,y,z,yaw}});return c;
   }
   // Half up on the kerb of the nearest street, out of the way of traffic.
   tow(c:Vehicle,at:Point=this.hero){
@@ -245,7 +245,7 @@ export class Game {
     const h=this.hero,c=this.riding;if(!c){h.state="foot";h.ride="";return}
     if(out){this.leave();return}
     const s=specs[c.model],was=c.ground,air=c.air,vy=c.vy,wet=c.wet;
-    const drive:Drive={go:input.y,steer:-input.x,boost:input.sprint,hop:input.act&&!this.spent};
+    const drive:Drive={...input,go:input.y,steer:-input.x,boost:input.sprint,hop:input.act&&!this.spent};
     ride(c,this.world,drive,dt);
     if(c.hopped)this.emit("jump",c,.6,c.model);if(c.paid)this.emit("boost",c,c.paid,c.model);
     if(c.wet&&!wet)this.emit("splash",c,clamp(speed(c)/30,.4),c.model);
@@ -253,7 +253,7 @@ export class Game {
     if(c.sunk){this.emit("splash",c,1,c.model);this.leave();const k=Math.min(1,11/(speed(c)||1));Object.assign(h,{state:"foot",vx:h.vx*k,vz:h.vz*k,vy:5,safe:2,stun:0});return}
     if(c.crash>.02){this.emit("crash",c,c.crash,c.model);if(c.crash>.45)this.crowd.witness("crash",c.x,c.z,18)}
     if(!was&&c.ground&&air>.25){
-      this.emit(s.kind==="boat"||c.wet?"splash":"land",c,clamp(-vy/20),c.model);
+      this.emit(s.kind==="boat"||c.wet||s.kind==="plane"&&c.y<.1?"splash":"land",c,clamp(-vy/20),c.model);
       // Real air pays out in speed, and the street loves it.
       if(air>.95&&s.kind!=="plane"){if(!c.wet){c.turbo=Math.max(c.turbo,Math.min(1.5,.3+air*.4));this.emit("boost",c,.4,c.model)}this.crowd.witness("cheer",c.x,c.z,48,3)}
     }
@@ -439,4 +439,4 @@ export class Game {
   }
 }
 const press=(h:{x:number;z:number;vx:number;vz:number},nx:number,nz:number,by:number)=>{h.x+=nx*by;h.z+=nz*by;const into=h.vx*nx+h.vz*nz;if(into<0){h.vx-=nx*into;h.vz-=nz*into}};
-const still:Drive={go:0,steer:0,boost:false,hop:false};
+const still:Drive={go:0,steer:0,boost:false,hop:false,throttle:0};
