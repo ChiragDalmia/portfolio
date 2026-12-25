@@ -1,40 +1,51 @@
-import { closed,frames,tally } from "../../../city/bowl";
-import { cash,longest,usual,type Menu } from "../../../city/menu";
+import type { Gauges } from "./gauges";
+import { bar,cash,longest,usual,type Menu } from "../../../city/menu";
 import { specs } from "../../../city/ride";
+import { wrap } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
 import type { Hand } from "./controls";
 
 export type Go="up"|"down"|"left"|"right"|"press"|"close";
-type Host={key:(name:string)=>string;hold:(name:string,on:boolean)=>void;map:()=>void;turn:(open:boolean)=>void;cue:(name:"open"|"close"|"over"|"stamp")=>void};
+export type Host={key:(name:string)=>string;hold:(name:string,on:boolean)=>void;wing:()=>{throttle:number}|undefined;map:()=>void;turn:(open:boolean)=>void;cue:(name:"open"|"close"|"over"|"stamp")=>void};
 // What the pad has printed where a keyboard has letters.
 const pads:Record<string,string>={hop:"A",act:"X",map:"Y",reset:"Back",run:"RB"};
 const letters=[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
-const el=<K extends keyof HTMLElementTagNameMap>(tag:K,name="",text="",inside:Node[]=[])=>{const n=document.createElement(tag);if(name)n.className=name;if(text)n.textContent=text;n.append(...inside);return n};
-const button=(name:string,text="",inside:Node[]=[])=>{const b=el("button",name,text,inside);b.type="button";return b};
+export const el=<K extends keyof HTMLElementTagNameMap>(tag:K,name="",text="",inside:Node[]=[])=>{const n=document.createElement(tag);if(name)n.className=name;if(text)n.textContent=text;n.append(...inside);return n};
+export const button=(name:string,text="",inside:Node[]=[])=>{const b=el("button",name,text,inside);b.type="button";return b};
 const minutes=(n:number)=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
-// How a throw is written down: a strike, a spare, a miss or a number.
-const marks=(rolls:number[])=>rolls.map((n,i)=>n===10&&(!i||rolls[i-1]===10||i===2)?"X":i&&rolls[i-1]<10&&rolls[i-1]+n===10&&(i===1||rolls[0]===10)?"/":n?String(n):"-");
-// Everything the glass says: a delivery docket, a prompt, and a sheet of paper when there is something to choose.
+// The colour a name is written in, so an ear off the screen still knows who is talking.
+const hues:Record<string,number>={max:95,khan:62,invoice:235,vale:350,nana:145,ferro:205,moxie:25,skeet:120,duke:310,gupta:180};
+// A caption is two lines at most. A long speech is dealt out in pieces, broken where a breath would be.
+const deal=(text:string,room:number)=>{
+  const out:string[]=[];
+  while(text.length>room){const most=Math.min(room,text.length/Math.ceil(text.length/room)+12),part=text.slice(0,most),stop=Math.max(...[". ","? ","! ",", "].map(p=>part.lastIndexOf(p)+1)),i=stop>most*.45?stop:part.lastIndexOf(" ")>0?part.lastIndexOf(" "):Math.floor(most);out.push(text.slice(0,i));text=text.slice(i).trim()}
+  return [...out,text];
+};
+// Everything the glass says: the one thing to do, what is being said, and a call sheet when there is something to choose.
 export class Hud {
   root:HTMLElement;host:Host;menu?:Menu;hand:Hand="keys";was=new Map<Node,string>();off=new AbortController();rows:HTMLElement[]=[];tipped?:{key:string;text:string;until:number};
-  money=el("b","p-cash");todo=el("p","p-todo");clock=el("b","p-clock");docket=el("div","p-docket","",[this.money,this.todo,this.clock]);
-  note=el("p","p-note");over=el("span");title=el("strong");card=el("div","p-card","",[this.over,this.title]);
-  cap=el("kbd");offer=el("span");act=button("p-do","",[this.cap,this.offer]);tipKey=el("kbd");tipText=el("span");tip=el("p","p-tip","",[this.tipKey,this.tipText]);
-  board=el("table","p-board");fill=el("i");power=el("div","p-power","",[this.fill]);lane=el("div","p-lane","",[this.board]);
+  scene=-1;print=0;job="";fresh=0;heard?:Town["story"]["line"];since=0;parts:string[]=[];
+  way=el("i");far=el("b");lead=el("div","p-way","",[this.way,this.far]);todo=el("span","p-todo");docket=el("div","p-job","",[this.lead,this.todo]);wrapped=el("b");note=el("span");slip=el("div","p-note","",[this.wrapped,this.note]);
+  clock=el("b","p-clock");dash=el("div","p-dash","",[this.clock]);gauges?:Gauges;asked=false;
+  money=el("b","p-cash");over=el("span");title=el("strong");card=el("div","p-card","",[el("i"),this.over,this.title]);
+  cap=el("kbd");offer=el("span");act=button("p-do","",[this.cap,this.offer]);tipKey=el("kbd");tipText=el("span");tip=el("div","p-tip","",[this.tipKey,this.tipText]);
   hop=button("p-hop");hit=button("p-hit");thumbs=el("div","p-thumbs","",[this.hop,this.hit]);mapKey=el("kbd");map=button("p-tool","",[this.mapKey,el("span","","Map")]);backKey=el("kbd");back=button("p-tool","",[this.backKey,el("span","","Reset")]);
   sheet=el("div","p-sheet");
   // The picture house: black at the top and bottom, whoever is speaking, and a card between the reels.
-  who=el("b");said=el("span");line=el("p","p-line","",[this.who,this.said]);reel=el("p");type=el("p");skip=el("p","p-skip");film=el("div","p-film","",[el("i"),el("i"),this.reel,this.type,this.skip]);
+  who=el("b");said=el("span");line=el("div","p-line","",[this.who,this.said]);reel=el("p");type=el("p");next=el("p","p-next");film=el("div","p-film","",[el("i"),el("i"),this.reel,this.type,this.next]);
   constructor(root:HTMLElement,host:Host){
-    this.root=root;this.host=host;const o={signal:this.off.signal};this.board.setAttribute("aria-label","Scorecard, five frames");this.sheet.role="dialog";this.sheet.ariaModal="true";this.sheet.setAttribute("aria-labelledby","p-name");this.sheet.hidden=true;
-    root.append(this.film,this.line,el("div","p-top-left","",[this.docket,this.note]),el("div","p-tools","",[this.map,this.back]),this.card,this.lane,this.power,el("div","p-low","",[this.tip,this.act]),this.thumbs,this.sheet);
-    // A thumb on a button counts as the key it stands for, down and up.
-    for(const [b,name] of [[this.hop,"hop"],[this.hit,"act"],[this.back,"reset"],[this.act,"act"]] as const){
-      b.tabIndex=-1;b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);host.hold(name,true)},o);
-      for(const k of ["pointerup","pointercancel","lostpointercapture"] as const)b.addEventListener(k,()=>host.hold(name,false),o);
-    }
+    this.root=root;this.host=host;const o={signal:this.off.signal};this.sheet.role="dialog";this.sheet.ariaModal="true";this.sheet.setAttribute("aria-labelledby","p-name");this.sheet.hidden=true;
+    root.append(this.film,el("div","p-glass","",[el("div","p-left","",[this.docket,this.slip]),this.dash,el("div","p-tools","",[this.money,this.map,this.back])]),this.card,el("div","p-low","",[this.line,this.tip,this.act]),this.thumbs,this.sheet);
+    for(const [b,name] of [[this.hop,"hop"],[this.hit,"act"],[this.back,"reset"],[this.act,"act"]] as const)this.thumb(b,name);
     this.map.tabIndex=-1;this.map.addEventListener("click",()=>host.map(),o);
+    // The number beside a choice picks it.
+    addEventListener("keydown",e=>{const n=/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];if(n&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&this.menu&&!(e.target instanceof HTMLInputElement))this.rows[+n-1]?.click()},o);
     this.sheet.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const list=this.live(),i=list.indexOf(document.activeElement as HTMLElement);e.preventDefault();list.at((i+(e.shiftKey?-1:1)+list.length)%list.length)?.focus()},o);
+  }
+  // A thumb on a button counts as the key it stands for, down and up.
+  thumb(b:HTMLElement,name:string){
+    const o={signal:this.off.signal};b.tabIndex=-1;b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);this.host.hold(name,true)},o);
+    for(const k of ["pointerup","pointercancel","lostpointercapture"] as const)b.addEventListener(k,()=>this.host.hold(name,false),o);
   }
   // Only what has changed is written, so the page is left alone on most frames.
   put(n:HTMLElement,text:string,show=!!text){if(this.was.get(n)===text+show)return;this.was.set(n,text+show);if(text)n.textContent=text;n.hidden=!show}
@@ -44,40 +55,44 @@ export class Hud {
   key(k:string){return this.hand==="pad"?pads[k]:this.host.key(k)}
   // The one thing worth knowing right now about the controls.
   hint(key:string,text:string,seconds=5){this.tipped={key,text,until:performance.now()+seconds*1000}}
+  show(n:HTMLElement,on:boolean){if(n.hidden===on)n.hidden=!on;return on}
+  dial(n:HTMLElement,name:string,v:string|number){v=String(v);if(n.style.getPropertyValue(name)!==v)n.style.setProperty(name,v)}
   update(town:Town,hand:Hand,map:boolean,left:boolean,captions=true){
-    const {root}=this,g=town.game,c=g.riding,kind=c&&specs[c.model].kind,flag=(k:string,v:string|boolean)=>{const now=String(v);if(root.dataset[k]!==now)root.dataset[k]=now};
-    if(town.menu!==this.menu)this.swap(town.menu);this.hand=hand;flag("hand",hand);flag("left",left);flag("map",map);flag("panel",!!town.menu);flag("lane",!!town.bowl);
-    const key=(k:string)=>this.key(k);this.put(this.money,cash(g.cash));this.put(this.todo,this.words(town.todo));const t=town.left;this.put(this.clock,t<0?"":minutes(t));this.clock.toggleAttribute("data-late",t>=0&&t<11);
-    this.put(this.note,this.words(town.note?.text??""));this.put(this.over,town.card?.over??"");this.put(this.title,town.card?.title??"");if(this.card.hidden===!!town.card)this.card.hidden=!town.card;
-    this.put(this.mapKey,key("map"));this.put(this.backKey,key("reset"));
-    const p=town.menu?undefined:g.prompt;this.put(this.cap,key("act"));this.put(this.offer,p?.text??"");if(this.act.hidden===!!p)this.act.hidden=!p;
-    const tip=!town.menu&&this.tipped&&performance.now()<this.tipped.until?this.tipped:undefined;this.put(this.tipKey,tip?.key?key(tip.key):"");this.put(this.tipText,tip?.text??"");if(this.tip.hidden===!!tip)this.tip.hidden=!tip;
-    const {film,line}=town.story,wait=town.holding,shot=film?.shot;flag("film",!!film||wait);this.put(this.who,line?.name??"");this.put(this.said,line?.text??"");const say=!!line&&(captions||!!film)&&!town.menu;if(this.line.hidden===say)this.line.hidden=!say;flag("who",line?.who??"");
-    this.put(this.reel,wait?town.hold>1.2?"The crew is on its way.":"":shot?.card??"");this.put(this.type,shot?.over??"");this.put(this.skip,film&&film.age>2.5?hand==="touch"?"Tap to skip":"Skip: "+key("act"):"");const dark=String(Math.round(Math.min(1,wait?1:film?.dark??0)*50)/50);if(this.film.style.getPropertyValue("--dark")!==dark)this.film.style.setProperty("--dark",dark);
-    const b=town.bowl;this.put(this.hop,b?"Leave":g.hero.state==="tumble"?"Parachute":g.hero.state==="chute"?"Cut loose":c?"Get out":"Jump");
-    this.put(this.hit,b?"Throw":p?"Do it":kind==="plane"?"Climb":kind==="boat"?"Hop":c?"Drift":"Hit");this.score(town);
+    const {root,story}={root:this.root,story:town.story},g=town.game,h=g.hero,c=g.riding,kind=c&&specs[c.model].kind,now=g.time,flag=(k:string,v:string|boolean)=>{const s=String(v);if(root.dataset[k]!==s)root.dataset[k]=s};
+    if(town.menu!==this.menu)this.swap(town);this.hand=hand;flag("hand",hand);flag("left",left);flag("map",map);flag("panel",!!town.menu);flag("lane",!!town.bowl);flag("cut",story.failed&&!!town.menu);
+    const key=(k:string)=>this.key(k),n=story.n;this.put(this.money,cash(g.cash));this.put(this.mapKey,key("map"));this.put(this.backKey,key("reset"));
+    // The title has the glass to itself, and is gone in under three seconds.
+    const card=town.card&&town.card.until-now>1.2?town.card:undefined;this.put(this.over,card?.over??"");this.put(this.title,card?.title??"");this.show(this.card,!!card);flag("title",!!card);
+    // What to do next arrives loud, then settles. A number counting inside it is not news.
+    const todo=this.words(town.todo),job=todo.replace(/[\d(].*/,"");if(job!==this.job){this.job=job;this.fresh=now+4}if(card)this.fresh=now+4;this.put(this.todo,todo);this.docket.toggleAttribute("data-new",now<this.fresh);
+    const to=town.goal,d=to?Math.hypot(to.x-h.x,to.z-h.z):0,near=d<7;this.show(this.docket,!!todo);
+    if(this.show(this.lead,!!to)){this.put(this.far,near?"Here":d>995?(d/1000).toFixed(1)+" km":Math.round(d/(d>100?10:5))*(d>100?10:5)+" m");this.lead.toggleAttribute("data-near",near);if(!near)this.dial(this.way,"rotate",Math.round(wrap(g.view-Math.atan2(to!.x-h.x,to!.z-h.z))*36/Math.PI)*5+"deg")}
+    const t=town.left;this.put(this.clock,t<0?"":minutes(t));this.clock.toggleAttribute("data-late",t>=0&&t<11);
+    if(this.scene>=0&&story.index>this.scene||story.done&&this.scene===story.index)this.print=now+5.5;this.scene=story.done?99:story.index;
+    this.put(this.wrapped,now<this.print?"Scene "+(story.done?story.index+1:story.index)+". That's a print.":"");this.put(this.note,this.words(town.note?.text??""));this.show(this.slip,!!town.note||now<this.print);
+    // The dials come when something first needs one.
+    if(this.gauges)this.gauges.update(town);else if(!this.asked&&(n.place??n.seen??town.bowl??this.host.wing())!==undefined){this.asked=true;void import("./gauges").then(m=>{this.gauges=new m.Gauges(this)},()=>{setTimeout(()=>{this.asked=false},2000)})}
+    const p=town.menu?undefined:g.prompt;this.put(this.cap,key("act"));this.put(this.offer,p?.text??"");this.show(this.act,!!p);
+    const tip=!town.menu&&this.tipped&&performance.now()<this.tipped.until?this.tipped:undefined;this.put(this.tipKey,tip?.key?key(tip.key):"");this.put(this.tipText,tip?.text??"");this.show(this.tip,!!tip);
+    const {film,line}=story,wait=town.holding,shot=film?.shot,main=shot?.card===bar;flag("film",!!film||wait);
+    if(line!==this.heard){this.heard=line;this.since=now;if(line){const px=(film?19:17)*(parseFloat(root.style.getPropertyValue("--size"))||1);this.parts=deal(line.text,Math.floor((Math.min(35,(root.clientWidth-60)/px)/.52)*1.8-line.name.length));this.put(this.who,line.name);this.dial(this.line,"--hue",hues[line.who]??95)}}
+    if(line){let i=0,k=(now-this.since)/Math.max(.1,line.until-this.since)*line.text.length;while(i<this.parts.length-1&&k>this.parts[i].length)k-=this.parts[i++].length;this.put(this.said,this.parts[i])}
+    this.show(this.line,!!line&&(captions||!!film)&&!town.menu);
+    if(main!==this.reel.hasAttribute("data-main")){this.was.delete(this.reel);this.reel.toggleAttribute("data-main",main);if(main)this.reel.replaceChildren(el("span","","One more"),el("b","","Take"));this.reel.hidden=false}if(!main)this.put(this.reel,wait?town.hold>1.2?"The crew is on its way.":"":shot?.card??"");this.put(this.type,shot?.over??"");this.put(this.next,film&&film.age>2.5?hand==="touch"?"Tap to skip":"Skip: "+key("act"):"");this.dial(this.film,"--dark",Math.round(Math.min(1,wait?1:film?.dark??0)*50)/50);
+    const b=town.bowl;this.put(this.hop,b?"Leave":h.state==="tumble"?"Parachute":h.state==="chute"?"Cut loose":c?"Get out":"Jump");
+    this.put(this.hit,b?"Throw":p?"Do it":kind==="plane"?"Climb":kind==="boat"?"Hop":c?"Drift":"Hit");
   }
-  score({bowl:b,menu}:Town){
-    if(this.lane.hidden===!!b)this.lane.hidden=!b;const swing=!!b&&!menu&&b.phase!=="roll"&&b.phase!=="settle";if(this.power.hidden===swing)this.power.hidden=!swing;if(!b)return;
-    const key=JSON.stringify(b.rolls)+!!menu;if(this.was.get(this.board)!==key){
-      this.was.set(this.board,key);const card=tally(b.rolls);
-      this.board.replaceChildren(el("thead","","",[el("tr","","",Array.from({length:frames},(_,i)=>{const h=el("th","",String(i+1));h.scope="col";return h}))]),el("tbody","","",[
-        el("tr","","",Array.from({length:frames},(_,i)=>{const now=i===b.frame&&!closed(b.rolls[i],i===frames-1);const d=el("td","",marks(card[i].rolls).join(" ")||" ");d.toggleAttribute("data-now",now);return d})),
-        el("tr","p-sum","",card.map(f=>el("td","",f.total===undefined?" ":String(f.total))))]));
-    }
-    const on=b.phase==="power";this.power.toggleAttribute("data-on",on);this.fill.style.transform="scaleX("+(on?b.power:0).toFixed(3)+")";
-  }
-  // A new sheet of paper, or the same one with new figures on it.
-  swap(menu?:Menu){
-    const {sheet}=this,was=this.menu,at=this.rows.indexOf(document.activeElement as HTMLElement);this.menu=menu;this.rows=[];
+  // A new call sheet, or the same one with new figures on it.
+  swap(town:Town,menu=town.menu){
+    const {sheet}=this,story=town.story,cut=story.failed,was=this.menu,at=this.rows.indexOf(document.activeElement as HTMLElement);this.menu=menu;this.rows=[];
     if(!menu){sheet.hidden=true;sheet.replaceChildren();this.host.turn(false);this.host.cue("close");return}
-    const title=el("h2","",menu.title);title.id="p-name";const body:Node[]=[title];if(menu.text)body.push(el("p","",this.words(menu.text)));
-    if(menu.facts?.length)body.push(el("dl","","",menu.facts.map(([k,v])=>el("div","","",[el("dt","",k),el("dd","",v)]))));
+    const title=el("h2","",menu.title);title.id="p-name";const body:Node[]=[el("div","p-head","",[el("span","",bar),el("span","",story.done?"":"Scene "+(story.index+1)+(cut?", take "+story.takes:""))]),title];if(menu.text)body.push(el("p","",this.words(menu.text)));
+    const facts:[string,string][]|undefined=menu.name?[["Part","Driver"],["Experience","Optional"]]:menu.facts;if(facts?.length)body.push(el("dl","","",facts.map(([k,v])=>el("div","","",[el("dt","",k),el("dd","",v)]))));
     if(menu.lines?.length)body.push(el("ul","","",menu.lines.map(l=>el("li","",l))));
     if(menu.name)body.push(this.ask(menu.name));
     const list=el("div","p-rows");
-    for(const r of menu.rows){
-      const inside=[el("span","p-word",r.text),...r.value?[el("span","p-value",r.value)]:[],...r.note?[el("small","",r.note)]:[]];
+    for(const [i,r] of menu.rows.entries()){
+      const n=el("kbd","",cut?this.hand==="pad"?pads.hop:this.key("act"):i<9?String(i+1):"");n.ariaHidden="true";const inside=[n,el("span","p-word",r.text),...r.value?[el("span","p-value",r.value)]:[],...r.note?[el("small","",r.note)]:[]];
       if(r.href){const a=el("a","p-row","",inside);a.href=r.href;a.target="_blank";a.rel="noopener";a.append(el("span","sr-only"," (opens in a new tab)"));list.append(a);this.rows.push(a);continue}
       const b=button("p-row","",inside);b.disabled=!!r.off;b.addEventListener("click",()=>{this.host.cue("stamp");r.act?.()});list.append(b);this.rows.push(b);
     }
