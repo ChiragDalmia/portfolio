@@ -251,7 +251,8 @@ export const props:Record<string,()=>ModelData>={
     c.on(k).pen(k,cloth,"#1d2430").sheet(49,9,(u,v)=>{const a=u*PI*2,rib=abs(sin(a*4)),x=v*(1-.035*(1-abs(cos(a*4)))*v),y=-drop*(v**2.1)+.02*rib*v*v+(v>.99?-.004:0);return [sin(a)*R*x,y,cos(a)*R*x,tone(rgb("#1d2430"),1.15-.3*(1-rib)**6)]},true);
     c.pen(k,metal,"#6c7077");for(let i=0;i<8;i++){const a=i/8*PI*2;c.tube(Array.from({length:6},(_,n)=>{const w=n/5;return [sin(a)*R*w,-drop*w**2.1-.007,cos(a)*R*w,.0024] as Row}),4,[0,1,0])}
   }),
-  clipboard:thing((c,r)=>{c.on(r).pen(r,wood,"#7a5230").brick(0,.07,0,.225,.31,.006,.2);c.pen(r,enamel,paper).brick(0,.055,.005,.2,.265,.004,.2);c.pen(r,enamel,"#8d8a82");for(let i=0;i<9;i++)c.brick(-.012*(i%3),.155-i*.026,.0076,.15-.024*(i%3),.004,.001,0);c.pen(r,chrome,steel).brick(0,.212,.008,.09,.026,.014,.5)}),
+  // The board lies on the palm, so it is that much nearer to whoever reads it, and nothing comes through the page.
+  clipboard:thing((c,r)=>{const z=.036;c.on(r).pen(r,wood,"#7a5230").brick(0,.07,z,.225,.31,.006,.2);c.pen(r,enamel,paper).brick(0,.055,z+.005,.2,.265,.004,.2);c.pen(r,enamel,"#8d8a82");for(let i=0;i<9;i++)c.brick(-.012*(i%3),.155-i*.026,z+.0076,.15-.024*(i%3),.004,.001,0);c.pen(r,chrome,steel).brick(0,.212,z+.008,.09,.026,.014,.5)}),
   bolt:thing((c,r)=>{c.on(r).pen(r,chrome,steel).sheet(7,6,(u,v)=>{const a=u*PI*2,y=[.05,.05,.086,.094,.094,.094][Math.round(v*5)],w=[0,.036,.036,.032,.02,0][Math.round(v*5)];return [sin(a)*w,y,cos(a)*w,tone(steel,1.05)]},true);c.pen(r,metal,"#8d8f94").tube(Array.from({length:34},(_,i)=>[0,.05-i*.0056,0,i>8&&i%2?.0165:.0195] as Row),14,[0,0,1])}),
   phone:thing((c,r)=>{c.on(r).pen(r,gloss,ink).brick(0,.03,0,.072,.148,.009,.35);c.pen(r,gloss,"#4f7f9a").brick(0,.031,.0045,.064,.134,.002,.1);c.pen(r,chrome,"#30333a").brick(.02,.085,-.006,.02,.026,.004,.4)}),
   // A small framed photograph: a taxi, and the two people who were proudest of it.
