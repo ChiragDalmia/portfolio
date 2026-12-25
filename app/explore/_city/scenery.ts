@@ -58,7 +58,7 @@ class Tally {
 export class Scenery {
   light:CityLight;plan:Plan;group=new T.Group();loose=new T.Group();chunks:T.Object3D[]=[];still:Caster[]=[];moving:Caster[]=[];fields:Field[]=[];small:boolean;
   wheel=new T.Group();cabins:T.InstancedMesh;rings:T.InstancedMesh;parcels:T.InstancedMesh;gulls:T.InstancedMesh;
-  boards:{node:T.Group;fresh:T.Mesh}[]=[];
+  boards:{node:T.Group;fresh:T.Mesh;hunted:T.Mesh}[]=[];
   kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;bulbs:T.InstancedMesh;lampAt:{at:T.Vector4;of?:Prop}[]=[];hung:Float32Array;hid=new Set<Prop>();paint:T.ShaderMaterial;plain:T.ShaderMaterial;earth:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};beat=-1;tally:Tally;
   constructor(scene:T.Scene,light:CityLight,plan:Plan,small:boolean,fine:boolean){
     this.light=light;this.plan=plan;this.small=small;this.reach.value=small?230:400;
@@ -152,7 +152,7 @@ export class Scenery {
     this.plan.parcels.forEach((p,i)=>this.parcels.setMatrixAt(i,game.parcels.has(i)?m.makeScale(0,0,0):at(p.x,p.y+1+Math.sin(time*2.2+i)*.16,p.z,0,time*1.4+i,0,cm*1.25)));this.parcels.instanceMatrix.needsUpdate=true;
     this.tally.update(town);this.change(time);
     this.boards.forEach((b,i)=>{
-b.node.visible=(b.node.position.x-game.hero.x)**2+(b.node.position.z-game.hero.z)**2<1e5;b.fresh.visible=story.posters.has(i);
+b.node.visible=(b.node.position.x-game.hero.x)**2+(b.node.position.z-game.hero.z)**2<1e5;b.fresh.visible=story.posters.has(i);b.hunted.visible=!b.fresh.visible&&story.started&&story.mission?.id==="unit";
     });
     (this.gulls.material as T.ShaderMaterial).uniforms.flap.value=calm?.2:time;
   }
@@ -203,7 +203,7 @@ b.node.visible=(b.node.position.x-game.hero.x)**2+(b.node.position.z-game.hero.z
     const paste=(map:T.Texture)=>new T.Mesh(both,new T.ShaderMaterial({uniforms:{...this.light,map:{value:map}},vertexShader:"varying vec2 uv0;varying vec3 spot;void main(){uv0=uv;spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}",
       fragmentShader:`varying vec2 uv0;varying vec3 spot;uniform sampler2D map;${common} void main(){vec3 c=pow(texture2D(map,uv0).rgb,vec3(2.2));gl_FragColor=emit(fogged(c*(skyTop*1.2+key*.4+vec3(1.,.85,.6)*(1.-sun)*.9),spot),1.);}`}));
     // The owners' poster goes straight over his.
-    const face=paste(poster),fresh=paste(notice??=picture(call()));face.position.set(0,4.6,.04);fresh.position.set(0,4.6,.05);fresh.scale.z=1.1;fresh.visible=false;node.add(back,face,fresh);node.position.set(p.x,p.y,p.z);node.rotation.set(0,p.yaw,0,"YXZ");this.group.add(node);return {node,fresh};
+    const face=paste(poster),fresh=paste(notice??=picture(call())),hunted=paste(wanted??=picture(seen()));hunted.position.set(0,4.6,.045);hunted.scale.z=1.05;hunted.visible=false;node.add(hunted);face.position.set(0,4.6,.04);fresh.position.set(0,4.6,.05);fresh.scale.z=1.1;fresh.visible=false;node.add(back,face,fresh);if(p.z>238&&p.z<239)fresh.rotation.z=Math.PI;node.position.set(p.x,p.y,p.z);node.rotation.set(0,p.yaw,0,"YXZ");this.group.add(node);return {node,fresh,hunted};
   }
   ribbon(){
     const mesh=new T.Mesh(new T.PlaneGeometry(26,2.7,40,1),new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...this.light,map:{value:null as T.Texture|null}},
@@ -218,7 +218,14 @@ b.node.visible=(b.node.position.x-game.hero.x)**2+(b.node.position.z-game.hero.z
   }
   dispose(){this.group.add(this.loose);this.group.removeFromParent();this.group.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();for(const k of [o.material].flat() as T.ShaderMaterial[]){(k.uniforms?.map?.value as T.Texture|undefined)?.dispose?.();k.dispose()}}});poster=notice=undefined}
 }
-let poster:T.Texture|undefined,notice:T.Texture|undefined;
+let poster:T.Texture|undefined,notice:T.Texture|undefined,wanted:T.Texture|undefined;
+// Vale's, for the day he turns the town. Kind words, and a very tired photograph.
+function seen(){
+  const c=sheet(1024,590),g=c.getContext("2d")!,p=(color:string,...a:number[])=>{g.fillStyle=color;g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();g.fill()};
+  g.fillStyle="#f3f4f2";g.fillRect(0,0,1024,590);p("#c9d3d8",40,40,420,40,420,550,40,550);p("#33505f",90,550,120,440,190,400,275,400,345,440,372,550);p("#b98058",150,180,312,180,316,310,275,380,190,380,146,310);p("#2a2422",138,206,150,118,220,84,300,96,328,150,322,214,300,168,180,172);
+  for(const x of [172,252]){p("#fff",x,232,x+44,232,x+40,250,x+4,250);p("#2a2422",x+16,234,x+30,234,x+28,250,x+18,250);p("#2a2422",x-4,214,x+48,x<200?220:208,x+48,x<200?226:214,x-4,220);p("#8d5f42",x,256,x+44,256,x+36,266,x+8,266)}p("#7b3f35",204,334,262,330,262,338,204,342);p("#a56f4b",222,250,240,250,250,300,216,300);
+  g.fillStyle="#1d2a33";g.font=font(98);g.fillText("HAVE YOU",462,136,520);g.fillText("SEEN HIM?",462,234,520);g.font=font(44);g.fillText("Nobody is cross.",462,330,520);g.fillText("He is only tired.",462,384,520);g.fillStyle="#b3382c";g.fillText("Just ring Mr. Vale.",462,470,520);g.fillStyle="#8a969c";g.font=font(28);g.fillText("A Vale Picture",462,540,520);return c;
+}
 // Pasted up by hand, one night, by somebody in a hurry.
 function call(){
   const c=sheet(1024,590),g=c.getContext("2d")!;g.fillStyle="#f4ecd8";g.fillRect(0,0,1024,590);g.fillStyle="#1c2740";g.fillRect(0,0,1024,120);g.fillStyle="#ffc22e";g.font=font(92);g.fillText("IS THIS YOUR CAR?",44,94,936);

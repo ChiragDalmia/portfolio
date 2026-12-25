@@ -6,7 +6,7 @@ import type { Prop } from "../../../city/plan";
 import { axes,specs,speed } from "../../../city/ride";
 import type { Chunk } from "../../../city/shape";
 import { lead } from "../../../city/story";
-import { clamp,mix,type Point } from "../../../city/spatial";
+import { clamp,mix,type Point,wrap } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
 import { Mesh } from "../../../city/mesh";
 import { Cinema,emulated,look } from "../cinema";
@@ -228,7 +228,9 @@ export class Scene {
   prepare(town:Town,goal:Point&{y?:number}|undefined,dt:number,moved=false){
     const {game,story,games}=town,{indoors,scenery,sky}=this,{eye,lens,light,players}=this,h=game.hero,c=game.riding;this.time+=dt;this.frame++;light.time.value=this.time;
     // A cut is a cut: the light, the weather and the lens are all where they should be on its first frame.
-    const snap=this.cuts!==story.cuts;this.cuts=story.cuts;this.shot=story.film?story.film.view(story,this.calm,eye.aspect):story.now?.view?.(story,eye.aspect);if(snap){lens.still=true;this.version++}
+    const snap=this.cuts!==story.cuts;this.cuts=story.cuts;const was=this.shot;this.shot=story.film?story.film.view(story,this.calm,eye.aspect):story.now?.view?.(story,eye.aspect);if(snap){lens.still=true;this.version++}
+    // A film hands him back with the camera behind him, not where the last shot stood.
+    if(was&&!this.shot){this.behind((c??h).yaw);lens.pitch=.16}
     // Time of day follows the story, then drifts on its own once it is over.
     const drift=story.done&&!story.film,want=drift?this.hour+dt/70:story.film?.hour??story.mission?.hour??17.6;if(snap&&!drift)this.hour=want;if(drift)this.hour=want>53.9?want-24:want;else this.hour+=clamp(want-this.hour,-1,1)*Math.min(1,dt*.09)+Math.sign(want-this.hour)*Math.min(Math.abs(want-this.hour),dt*.012);
     // Out of the door the city goes, and only what is in the room is left.
@@ -242,7 +244,8 @@ export class Scene {
     const gold=day.golden**2*(1-grey);if(gold&&!inside){light.mist.value.lerp(m0.setRGB(.82,.43,.41),gold*.7);light.zenith.value.lerp(m0.setRGB(.09,.17,.46),gold*.6);light.glow.value.multiplyScalar(1+gold*.75)}
     // On a night shoot the moon is a lamp on a crane.
     if(shot&&day.nightly&&!town.room){light.key.value.multiplyScalar(1+1.6*day.nightly);light.skyTop.value.multiplyScalar(1+.7*day.nightly)}
-    lens.star=false;if(shot)lens.shoot(shot,game,eye.aspect,story.film?.shot,this.calm?0:dt);else if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else lens.update(game,dt,eye.aspect,this.calm,inside);
+    // Low in the seat at the drive-in there is only the screen to look at, unless he looks round.
+    lens.star=false;if(shot)lens.shoot(shot,game,eye.aspect,story.film?.shot,this.calm?0:dt);else if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else{if(story.n.low&&lens.hold<=0){const k=Math.min(1,dt*1.6);lens.pitch+=(.03-lens.pitch)*k;lens.yaw+=wrap(Math.atan2(-336-h.x,41-h.z)-lens.yaw)*k}lens.update(game,dt,eye.aspect,this.calm,inside)}
     // From inside a wall you see out of it.
     this.scenery.paint.side=lens.inside?T.FrontSide:T.DoubleSide;
     const k=lens.shake*lens.shake,t=this.time*41;eye.position.set(lens.x+Math.sin(t)*k*.16,lens.y+Math.sin(t*1.3+2)*k*.18,lens.z+Math.cos(t*.9)*k*.16);
@@ -257,7 +260,8 @@ export class Scene {
     this.trails(game,dt);this.air.step(dt);this.talk.update(this.time,eye);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide.lane(town.bowl,h.y);else this.guide.update(game,!!town.room,pin??goal,!!pin,dt,eye);
     this.chart.know(games.best);this.chart.update(game,goal,eye,dt,this.time,this.calm);
     // Headlights once it is dark enough to want them.
-    const b=light.beam.value,s=c&&specs[c.model];if(s&&s.kind!=="boat"&&day.nightly>.1&&!town.room)b.set(c.x+Math.sin(c.yaw)*1.6,c.y+.8,c.z+Math.cos(c.yaw)*1.6,day.nightly*1.15);else b.w=0;if(c)light.beamDir.value.set(Math.sin(c.yaw),-.1,Math.cos(c.yaw)).normalize();
+    // There is one beam. In the drive-in his own lights are off, and it belongs to the car that is looking for him.
+    const b=light.beam.value,q=town.story.n.beam?game.vehicle("search")??c:c,s=q&&specs[q.model];if(q&&s&&s.kind!=="boat"&&day.nightly>.1&&!town.room)b.set(q.x+Math.sin(q.yaw)*1.6,q.y+.8,q.z+Math.cos(q.yaw)*1.6,day.nightly*1.15);else b.w=0;if(q)light.beamDir.value.set(Math.sin(q.yaw),-.1,Math.cos(q.yaw)).normalize();
     if(games.cops.length&&!this.calm){const o=games.cops[Math.floor(this.time*2)%games.cops.length],on=Math.floor(this.time*9)%2;this.air.add({x:o.x+(on?.3:-.3)*Math.cos(o.yaw),y:o.y+1.95,z:o.z-(on?.3:-.3)*Math.sin(o.yaw),vx:o.vx,vz:o.vz,life:.12,size:.75,color:on?"#ff3b3b":"#3b7bff",alpha:.6,glow:1,drag:0})}
     this.canopy.visible=h.state==="chute";if(this.canopy.visible){this.canopy.position.set(h.x,h.y+2.1,h.z);this.canopy.rotation.set(clamp(Math.hypot(h.vx,h.vz)*.018,0,.24),h.yaw,Math.sin(this.time*1.6)*.05,"YXZ")}
     // The numbers live on the plate you drive.

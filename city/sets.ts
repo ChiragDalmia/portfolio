@@ -43,6 +43,8 @@ export const sets:Record<string,Set3>={
   box:{x:7.5,z:-454,y:1.2,yaw:0,blocks:[
     wall(-6.2,-3.6,.16,.16,3.6),wall(-6.2,3.6,.16,.16,3.6),wall(2.9,-3.6,.16,.16,3.6),wall(2.9,3.6,.16,.16,3.6),wall(-5.1,-1.4,1,3.6,2),wall(-5.1,2.4,.8,1.7,1.2),wall(6.8,2,1.5,3.2,1.2),wall(9.2,-3,.4,.4,2.6)]},
   drivein:{x:-338,z:109,y:1.2,yaw:0,blocks:[wall(-1.9,1.2,10.2,.4,1.1),wall(4.1,1.6,.3,.3,3.4),wall(11.6,-35,.2,.2,1.4)]},
+  // The lights of the parked cars along the back of the drive-in, which come on one after another as its `t` goes up. Nothing solid.
+  row:{x:-328.9,z:79,y:1.2,yaw:Math.PI},
   // Built against the front of the shut shop, with the door on the left as you look at it.
   garage:{x:-27,z:-469.5,y:1.2,yaw:0,blocks:[wall(-7.4,1.1,1.6,2.2,5.1),wall(1.7,1.1,5.8,2.2,5.1),wall(-3.9,1.1,5.4,2.2,5.1,2.7),wall(-5.4,.5,2.1,.9,.8),wall(-2.9,.35,2.4,.6,.95)]},
   clapper:{x:-27,z:-466,y:1.2,yaw:0,blocks:[wall(0,0,1.8,.5,2.4)]},
