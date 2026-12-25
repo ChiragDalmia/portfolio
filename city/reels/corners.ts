@@ -39,12 +39,12 @@ function keep(s:Story,g:Game,b:Found,out:Spot[]){
   set("shutter",{t:1});set("sign",{x:-28.6,y:5.2,t:.565});set("clapper",{y:1.32});
   // It opens before the page does, and closes by itself once he has gone.
   const c=g.sets.get("clapper")!,near=gap(h,shop)<9;if(b.open){b.open+=1/60;if(b.open>1.1){b.open=0;s.town.letter=true}}const want=b.open||c.t>.5&&near?1:0;c.t=clamp(c.t+(want-c.t>0?1/54:want-c.t<0?-1/80:0));
-  if(h.state==="foot"&&!b.open&&s.quiet&&!s.town.games.cops.length)out.push({...board,r:3.2,text:"Open the clapperboard",go:()=>{b.open=.001;h.yaw=Math.PI;const at={x:-27,y:3,z:-465.8};g.emit("shut",at,1)}});
+  if(h.state==="foot"&&!b.open&&s.quiet&&!s.town.games.cops.length)out.push({...board,r:3.2,text:"Open the clapperboard",go:()=>{b.open=.001;h.yaw=Math.PI;const at={x:-27,y:3,z:-465.8};g.emit("shut",at,1);g.emit("cue",at,1,"slate")}});
   // Khan does not stay in a car by himself, not since he learned to.
-  const cab=g.vehicle("cab"),khan=s.who("khan");if(cab?.mate==="khan"&&h.ride!=="cab"){cab.mate="";s.put("khan",cab.x+Math.cos(cab.yaw)*1.9,cab.z-Math.sin(cab.yaw)*1.9,cab.yaw)}
+  const cab=g.vehicle("taxi"),khan=s.who("khan");if(cab?.mate==="khan"&&h.ride!=="taxi"){cab.mate="";s.put("khan",cab.x+Math.cos(cab.yaw)*1.9,cab.z-Math.sin(cab.yaw)*1.9,cab.yaw)}
   if(b.swept++%60)return;
   // Everybody goes home once nobody is looking, and the taxi with its driver.
   if(gap(h,shop)>95&&(s.extras.size||[...s.fleet].some(id=>id!==h.ride)||Object.entries(lead).some(([id,[,,x,z]])=>{const a=s.who(id);return a.state!=="drive"&&gap(a,{x,z})>9&&gap(a,h)>75&&gap({x,z},h)>75})))s.clean();
-  if(!g.vehicle("cab")&&gap(h,{x:-125,z:338})>90&&khan.state==="still"){const t=g.car("cab","taxi",-124.4,339.2,1.35,"#f2c22b");t.loan=t.keep=true}
+  if(!g.vehicle("taxi")&&gap(h,{x:-125,z:338})>90&&khan.state==="still"){const t=g.car("taxi","taxi",-124.4,339.2,1.35,"#f2c22b");t.loan=t.keep=true}
   s.sweep();
 }

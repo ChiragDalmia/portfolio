@@ -38,6 +38,6 @@ test("after a reload the shop is still there, and the clapperboard opens again a
 });
 test("the city goes home after the ending, and comes back to an open shop",()=>{
   const h=open("wanted",{take:13,limit:900}),{town,story:s,game:g,b}=h;b.press("Open the clapperboard",{x:-27,z:-463.2},{fast:false,near:.4});while(s.step===14)b.step();b.wait(1);assert.ok(town.letter);town.letter=false;while(!s.done)b.step();
-  assert.equal(g.hero.ride,"cab");const away={x:28,z:-100};b.go(away,6);b.wait(3);shop({g});for(const id of ["skeet","nana","invoice","duke"]){const a=g.actor(id);assert.ok(Math.hypot(a.x-a.home.x,a.z-a.home.z)<3&&a.z>-460,id+" is still at the shop")}
-  assert.ok(!g.actor("landlady"),"the landlady is still there");assert.equal(g.riding.mate,"khan");b.off();b.wait(.3);assert.equal(g.vehicle("cab").mate,"");const k=g.actor("khan");assert.equal(k.state,"still");assert.ok(Math.hypot(k.x-g.hero.x,k.z-g.hero.z)<9);
+  assert.equal(g.hero.ride,"taxi");const away={x:28,z:-100};b.go(away,6);b.wait(3);shop({g});for(const id of ["skeet","nana","invoice","duke"]){const a=g.actor(id);assert.ok(Math.hypot(a.x-a.home.x,a.z-a.home.z)<3&&a.z>-460,id+" is still at the shop")}
+  assert.ok(!g.actor("landlady"),"the landlady is still there");assert.equal(g.riding.mate,"khan");b.off();b.wait(.3);assert.equal(g.vehicle("taxi").mate,"");const k=g.actor("khan");assert.equal(k.state,"still");assert.ok(Math.hypot(k.x-g.hero.x,k.z-g.hero.z)<9);
 });

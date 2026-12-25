@@ -1,11 +1,11 @@
 import type { XYZ } from "../../../city/mesh";
-import { Kit,amber,cream,dark,pine,red,steel,teal } from "./kit";
+import { Kit,amber,cream,pine,red,steel,teal } from "./kit";
 import { autograph,brush,car,plainly,sign,type,within,type Draw } from "./print";
 import type { Prop } from "./props";
 
 // The last morning, and the five things nobody is told about. Same workshop as props.ts, same rules.
 type G=CanvasRenderingContext2D;
-const paper="#efe7d3",ink="#17181c",kit=()=>new Kit(),ease=(t:number)=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
+const paper="#efe7d3",ink="#17181c",kit=()=>new Kit();
 const say=(g:G,s:string,x:number,y:number,px:number,tint=ink,font=plainly,align:CanvasTextAlign="center")=>{g.font=font.replace("@",String(px));g.textAlign=align;g.textBaseline="middle";g.fillStyle=tint;g.fillText(s,x,y)};
 // He painted it himself, so no two letters agree.
 const own:Draw=(g,w,h)=>{

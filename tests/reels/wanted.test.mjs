@@ -35,18 +35,18 @@ test("the last morning plays from the shutter to the road, watched to the end",(
   const r=through("wanted",h=>play(h),{seconds:240,films:"watch"}),lines=r.lines;console.log("watched",r.time.toFixed(0)+" s");
   assert.ok(r.time>110&&r.time<200,"it took "+r.time);assert.equal(r.retries,0);assert.equal(new Set(lines).size,lines.length,"a line was said twice");
   for(const id of ["open-1","open-2","sign-1",...[1,2,3,4,5,6,7,8,9].map(n=>"queue-"+n),"taxi-1","taxi-2","taxi-3",...[1,2,3,4].map(n=>"bill-"+n),"clap-1","clap-2","clap-3","drive-1","drive-2","drive-3"])assert.ok(lines.includes("wanted-"+id),id+" was not said");
-  const s=r.town.story,g=r.town.game;assert.ok(s.done);assert.ok(g.sets.get("tenth")===undefined||g.sets.get("tenth").y<1.4,"the cart is off the ground");assert.equal(g.hero.ride,"cab");assert.equal(g.riding.mate,"khan");for(const n of ["garage","shutter","sign","clapper","kerb"])assert.ok(g.sets.has(n),n);
+  const s=r.town.story,g=r.town.game;assert.ok(s.done);assert.ok(g.sets.get("tenth")===undefined||g.sets.get("tenth").y<1.4,"the cart is off the ground");assert.equal(g.hero.ride,"taxi");assert.equal(g.riding.mate,"khan");for(const n of ["garage","shutter","sign","clapper","kerb"])assert.ok(g.sets.has(n),n);
 });
-test("skipping every film leaves the same morning",()=>{const r=through("wanted",h=>play({...h,quick:true}),{seconds:200});console.log("skipped",r.time.toFixed(0)+" s");assert.equal(r.town.game.hero.ride,"cab");assert.ok(r.town.story.done)});
+test("skipping every film leaves the same morning",()=>{const r=through("wanted",h=>play({...h,quick:true}),{seconds:200});console.log("skipped",r.time.toFixed(0)+" s");assert.equal(r.town.game.hero.ride,"taxi");assert.ok(r.town.story.done)});
 for(const [i,step] of mission.steps.entries())if(step.mark&&i)test("it can start cold from step "+i,()=>{
   const h=open("wanted",{take:i,limit:220});assert.equal(h.story.step,i);assert.ok(Math.hypot(h.game.hero.x-step.mark[0],h.game.hero.z-step.mark[1])<1,"the mark is inside something");play(h,i);assert.ok(h.log.won)});
 test("everybody finds their place, and nobody is left walking",()=>{
   const h=open("wanted",{take:7,limit:200}),{story:s,game:g,b}=h;for(let i=0;i<60*26;i++)b.step();assert.equal(s.step,9);
   for(const id of ["skeet","moxie","pip","duke","nana","ferro","invoice","khan"]){const a=g.actor(id);assert.ok(a.state==="still"||a.state==="chat",id+" is still on the way");assert.ok(!g.world.hit(a.x,a.z,.2,a.y+.05,1.5,.4),id+" stands in a wall")}
-  const c=g.vehicle("cab");assert.ok(Math.hypot(c.x+24.2,c.z+461.3)<.4,"the taxi stopped at "+c.x+", "+c.z);assert.ok(!s.failed);
+  const c=g.vehicle("taxi");assert.ok(Math.hypot(c.x+24.2,c.z+461.3)<.4,"the taxi stopped at "+c.x+", "+c.z);assert.ok(!s.failed);
 });
 test("the taxi waits for whoever is in the road",()=>{
-  const h=open("wanted",{take:7,limit:200}),{story:s,game:g,b}=h,c=g.vehicle("cab"),on={x:-12,z:-441.3};Object.assign(g.hero,{x:on.x,z:on.z});for(let i=0;i<60*14;i++)b.step();
+  const h=open("wanted",{take:7,limit:200}),{story:s,game:g,b}=h,c=g.vehicle("taxi"),on={x:-12,z:-441.3};Object.assign(g.hero,{x:on.x,z:on.z});for(let i=0;i<60*14;i++)b.step();
   assert.equal(s.step,7,"it drove through him");assert.ok(Math.hypot(c.x-g.hero.x,c.z-g.hero.z)>2.2,"it touched him");b.until(()=>s.step===8,{x:-27,z:-455},walk);assert.equal(s.step,8);
 });
 test("whoever wanders off is asked to come back, and nothing is lost",()=>{

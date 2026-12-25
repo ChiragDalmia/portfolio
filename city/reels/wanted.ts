@@ -1,5 +1,5 @@
 import type { Clip,Hold,Look,Shot } from "../film.ts";
-import type { Event,Game } from "../game.ts";
+import type { Game } from "../game.ts";
 import { angle,clamp,mix,wrap,type Point } from "../spatial.ts";
 import type { Mission,Step,Story } from "../story.ts";
 import type { Spot } from "../town.ts";
@@ -19,7 +19,7 @@ type Post=[x:number,z:number,yaw?:number,clip?:Clip,hold?:Hold];
 const posts:Record<string,Post>={
   skeet:[-23,-466.75,0,"lean"],moxie:[-27.2,-455.4,half,"look"],pip:[-25.3,-466.3,.5,"phone","phone"],duke:[-29.5,-465.5,.1,"arms"],nana:[-30.3,-468.1,half,"look","wrench"],ferro:[-32.7,-466.2,.6,"look","cup"],invoice:[-21.9,-464.7,-1.1,"arms"],
 };
-const order=["skeet","moxie","pip","duke","nana","ferro","invoice"],names:Record<string,string>={skeet:"Skeet",moxie:"Moxie",pip:"Pip",duke:"Duke",nana:"Nana Bolt",ferro:"Cap Ferro",invoice:"Invoice"};
+const order=["skeet","moxie","pip","duke","nana","ferro","invoice"],lines=["wanted-queue-1","wanted-queue-2","wanted-queue-3","wanted-queue-4","wanted-queue-5","wanted-queue-6","wanted-queue-7"],names:Record<string,string>={skeet:"Skeet",moxie:"Moxie",pip:"Pip",duke:"Duke",nana:"Nana Bolt",ferro:"Cap Ferro",invoice:"Invoice"};
 // Round the clapperboard, and later waving under the sign.
 const ring:Record<string,Post>={skeet:[-23.4,-465.8],moxie:[-29.6,-462],pip:[-25.1,-466],duke:[-29.3,-465.7],nana:[-30.6,-464.4],ferro:[-31.8,-465.6,undefined,undefined,"cup"],invoice:[-23.2,-463.9],khan:[-25.1,-463.9],landlady:[-32.8,-463.4,undefined,undefined,"cup"]};
 const wave:Record<string,Post>={skeet:[-24.4,-463.2,.2,"cheer"],moxie:[-27.4,-461.6,.3,"wave"],pip:[-25.8,-462.4,.3,"wave"],duke:[-28.8,-465.4,.2,"salute"],nana:[-29.4,-462.6,.4,"arms","wrench"],ferro:[-31,-463.6,.5,"wave"],invoice:[-23.2,-464.6,-.1,"bow"],landlady:[-32.8,-464.4,.6,"wave"]};
@@ -43,8 +43,8 @@ function settle(s:Story,g:Game,dt:number){
     a.x+=(at.x-a.x)*k;a.z+=(at.z-a.z)*k;a.home=at;const yaw=p[2]??angle(a,g.hero);a.yaw+=wrap(yaw-a.yaw)*Math.min(1,dt*5);if(now==="chat")a.goal={x:a.x+Math.sin(yaw)*9,z:a.z+Math.cos(yaw)*9};if(d<.3){a.clip=p[3];a.hold=p[4]}
   }
 }
-// A sound with a name. The sound desk knows it, and without one nothing happens.
-const cue=(g:Game,at:Point&{y:number},force:number,name:string)=>g.emit("cue" as Event["kind"],at,force,name);
+// A sound with a name.
+const cue=(g:Game,at:Point&{y:number},force:number,name:string)=>g.emit("cue",at,force,name);
 
 // The forecourt as it stands at each part of the morning, for whoever starts there cold.
 const At={shut:0,open:1,hung:2,met:3,parked:4,board:5};
@@ -57,15 +57,15 @@ function shop(s:Story,g:Game,at:number){
   if(at>=At.board){easel(s);trolley(s,-29.7,-463.8,.5,false);for(const id in ring)stand(s,id,ring[id])}
   // Whoever has been standing about on the forecourt goes and stands about somewhere else, and the town has parked where it likes all week. Not today.
   for(const a of g.actors)if(/^p\d/.test(a.id)&&a.x>-36&&a.x<-9&&a.z>-467&&a.z<-436)for(const dx of [22,27,33,40]){const x=a.x+dx,z=Math.min(a.z,-448);if(g.world.hit(x,z,.5,a.y+.1,1.6,.3))continue;Object.assign(a,{x,z,home:{x,z},goal:undefined,vx:0,vz:0});break}
-  for(const c of [...g.cars])if(c.driver!=="hero"&&c.id!=="cab"&&c.id!=="camper"&&c.x>-41&&c.x<-19&&c.z>-468&&c.z<-436){if(c.driver==="npc")g.respawn(c);else Object.assign(g.put(c,-8,-468+(s.n.cars=(s.n.cars??0)+1)*2.4,half/2),{keep:c.keep})}
+  for(const c of [...g.cars])if(c.driver!=="hero"&&c.id!=="taxi"&&c.id!=="camper"&&c.x>-41&&c.x<-19&&c.z>-468&&c.z<-436){if(c.driver==="npc")g.respawn(c);else Object.assign(g.put(c,-8,-468+(s.n.cars=(s.n.cars??0)+1)*2.4,half/2),{keep:c.keep})}
 }
-const cab=(s:Story,g:Game,x:number,z:number,yaw:number)=>{const c=s.car("cab","taxi",x,z,yaw,"#f2c22b");void g;return c};
+const cab=(s:Story,g:Game,x:number,z:number,yaw:number)=>{const c=s.car("taxi","taxi",x,z,yaw,"#f2c22b");void g;return c};
 const easel=(s:Story)=>{s.build("clapper");return s.move("clapper",{y:high})};
 const trolley=(s:Story,x:number,z:number,yaw:number,on:boolean)=>{if(!s.game.sets.has("tenth")||s.stale.has("tenth"))s.build("tenth");return s.move("tenth",{x,z,yaw,on,y:s.game.world.floor(x,z,1.3)})};
 // If he wanders off, somebody asks. In turn, and never two at once.
-function wait(s:Story,g:Game,who:number[]){if(gap(g.hero,door)<34||!s.quiet||g.time-(s.told.wait??=g.time-11)<17)return;s.told.wait=g.time;s.n.wait=(s.n.wait??0)+1;s.say("wanted-wait-"+who[(s.n.wait-1)%who.length],0)}
+function wait(s:Story,g:Game,who:number[]){if(gap(g.hero,door)<34||!s.quiet||g.time-(s.told.wait??=g.time-11)<17)return;s.told.wait=g.time;s.n.wait=(s.n.wait??0)+1;s.say(["wanted-wait-1","wanted-wait-2","wanted-wait-3","wanted-wait-4"][who[(s.n.wait-1)%who.length]-1],0)}
 // Whatever he came in stays out of the picture, and he starts on his feet.
-function arrive(s:Story,g:Game){const c=g.riding;s.place(-23.6,-447,half);if(c&&c.id!=="cab")g.put(c,-7,-444,half/2).left=g.time}
+function arrive(s:Story,g:Game){const c=g.riding;s.place(-23.6,-447,half);if(c&&c.id!=="taxi")g.put(c,-7,-444,half/2).left=g.time}
 
 const morning:Shot[]=[
   {for:.7,fade:"black",from:()=>[-18,4.4,-445,-28.5,3.4,-467,46],begin(s,g){arrive(s,g);shop(s,g,At.shut)}},
@@ -127,7 +127,7 @@ const crooked:Step={
 const meet:Step={
   mark:[-27.3,-460.6,0],todo:s=>s.n.done?"":"Talk to the queue",goal:s=>s.n.done?undefined:{x:slot(0)[0],z:slot(0)[1]},
   begin(s,g){if(s.cold){shop(s,g,At.hung);queue(s)}s.n.head=0;s.n.busy=0;s.n.done=0},
-  spots(s,g){const id=order[s.n.head],a=id&&g.actor(id);return !a||s.n.busy||gap(a,{x:slot(0)[0],z:slot(0)[1]})>1.1?[]:hand({x:a.x,z:a.z,y:high},(s.n.head?"Next: ":"Talk to ")+names[id],()=>{s.n.busy=.001;g.hero.yaw=angle(g.hero,a);s.say("wanted-queue-"+(s.n.head+1),0);if(id==="invoice")s.say("wanted-queue-8",.45)},2.8)(s,g)},
+  spots(s,g){const id=order[s.n.head],a=id&&g.actor(id);return !a||s.n.busy||gap(a,{x:slot(0)[0],z:slot(0)[1]})>1.1?[]:hand({x:a.x,z:a.z,y:high},(s.n.head?"Next: ":"Talk to ")+names[id],()=>{s.n.busy=.001;g.hero.yaw=angle(g.hero,a);s.say(lines[s.n.head],0);if(id==="invoice")s.say("wanted-queue-8",.45)},2.8)(s,g)},
   tick(s,g,dt){
     settle(s,g,dt);const {n}=s;if(!n.done)wait(s,g,[1,2,4]);
     if(n.busy){n.busy+=dt;const id=order[n.head];if(id==="nana"&&n.busy>.3)s.pose(id,"point","wrench");if(id==="ferro"&&n.busy>.2)s.pose(id,"look");
@@ -153,7 +153,7 @@ const along=(d:number)=>{for(let i=1;i<lane.length;i++){const a=lane[i-1],b=lane
 const way=(t:number)=>{for(let i=1;i<drives.length;i++){const [a,b]=[drives[i-1],drives[i]];if(t<b[0]){const k=(t-a[0])/(b[0]-a[0]),e=i===1?k:i===2||i===3?k:k*k*(3-2*k);return mix(a[1],b[1],e)}}return long};
 // At the wheel: where he is on the lane at a time. The nose swings to the kerb over the last five metres.
 function steer(s:Story,g:Game,dt:number){
-  const {n}=s,c=s.go("cab");n.go+=dt;const d=way(n.go),p=along(d),q=along(Math.min(long,d+1.6)),last=clamp((d-(long-5))/5),yaw=wrap(mix(0,wrap(parked.yaw-angle(p,q)),last*last)+(d>long-1.7?along(long-.1).yaw:angle(p,q)));
+  const {n}=s,c=s.go("taxi");n.go+=dt;const d=way(n.go),p=along(d),q=along(Math.min(long,d+1.6)),last=clamp((d-(long-5))/5),yaw=wrap(mix(0,wrap(parked.yaw-angle(p,q)),last*last)+(d>long-1.7?along(long-.1).yaw:angle(p,q)));
   // Somebody at the wheel who is not in traffic is not moved by the game, so he is put where he should be, with his wheels on the kerb or off it.
   c.yaw+=wrap(yaw-c.yaw)*Math.min(1,dt*7);const f={x:Math.sin(c.yaw),z:Math.cos(c.yaw)},at=(k:number)=>g.world.floor(p.x+f.x*k,p.z+f.z*k,2.4),nose=at(1.5),tail=at(-1.5),k=Math.min(1,dt*12);
   Object.assign(c,{vx:(p.x-c.x)/dt,vz:(p.z-c.z)/dt,vy:0,x:p.x,z:p.z,ground:true,spin:0});c.y+=((nose+tail)/2-c.y)*k;c.pitch+=(Math.atan2(tail-nose,3)-c.pitch)*k;
@@ -162,12 +162,12 @@ function steer(s:Story,g:Game,dt:number){
   if(n.go>15.1&&!n.kerb){n.kerb=1;g.emit("shut",c,1);g.emit("land",{x:c.x,y:high,z:c.z-1.6},1)}
 }
 const comes:Step={
-  mark:[-27.3,-460.6,.6],todo:"Go and meet the taxi",goal:s=>s.go("cab"),
+  mark:[-27.3,-460.6,.6],todo:"Go and meet the taxi",goal:s=>s.go("taxi"),
   begin(s,g){if(s.cold){shop(s,g,At.met);gone(s,g)}const c=cab(s,g,lane[0].x,lane[0].z,-half/2);c.driver="khan";s.n.go=0},
   tick(s,g,dt){
     settle(s,g,dt);wait(s,g,[3,1,2]);
     // He stops for anybody in the road, and tells them so.
-    const c=s.go("cab"),h=g.hero,f={x:Math.sin(c.yaw),z:Math.cos(c.yaw)},ahead=(h.x-c.x)*f.x+(h.z-c.z)*f.z,side=Math.abs((h.x-c.x)*f.z-(h.z-c.z)*f.x);
+    const c=s.go("taxi"),h=g.hero,f={x:Math.sin(c.yaw),z:Math.cos(c.yaw)},ahead=(h.x-c.x)*f.x+(h.z-c.z)*f.z,side=Math.abs((h.x-c.x)*f.z-(h.z-c.z)*f.x);
     if(ahead>0&&ahead<6.5&&side<1.8){if(g.time-(s.told.beep??-9)>2.4){s.told.beep=g.time;g.emit("honk",c,.8,"taxi")}c.vx=c.vz=0}
     else steer(s,g,dt);
     return s.n.go>5&&gap(h,back)<30;
@@ -180,7 +180,7 @@ const parks:Step={
     {for:3.2,from:()=>[-29.6,2.75,-465.4,-22.6,1.5,-446,44],to:()=>[-29.3,2.7,-465,-24,1.6,-449,42],begin(s,g){s.place(-27.6,-463.1,.7);s.act("look");for(const id of order){const p=posts[id];stand(s,id,[p[0],p[1],angle({x:p[0],z:p[1]},{x:-24.4,z:-452}),p[3],p[4]])}void g},tick:(s,g,t,dt)=>seen(s,g,dt)},
     {for:4.1,from:()=>[-28.6,1.75,-463,-24.5,1.75,-457.4,46],to:()=>[-28.5,1.7,-463.2,-24.3,1.7,-459.4,46],begin(s){s.place(-29.6,-464.9,.8);s.act("arms")},tick:(s,g,t,dt)=>seen(s,g,dt)},
     {for:3.4,from:()=>[-20.7,1.7,-463.6,-24.4,1.75,-458.4,52],to:()=>[-20.5,1.68,-463.8,-24.3,1.75,-460,50],begin(s){s.pose("invoice","look")},tick:(s,g,t,dt)=>seen(s,g,dt)},
-    {for:2.6,from:()=>[-29.9,2.7,-458.2,-25.2,2.2,-463,46],begin(s,g){s.pose("invoice","arms");s.pose("pip","clap");void g},tick(s,g,t,dt){settle(s,g,dt);if(t<.45)steer(s,g,dt);else if(!s.n.out){s.n.out=1;halt(s,g);g.emit("door",s.go("cab"),.8,"taxi")}}},
+    {for:2.6,from:()=>[-29.9,2.7,-458.2,-25.2,2.2,-463,46],begin(s,g){s.pose("invoice","arms");s.pose("pip","clap");void g},tick(s,g,t,dt){settle(s,g,dt);if(t<.45)steer(s,g,dt);else if(!s.n.out){s.n.out=1;halt(s,g);g.emit("door",s.go("taxi"),.8,"taxi")}}},
   ],
   end(s,g){halt(s,g);for(const id of order)stand(s,id,posts[id]);s.place(-27.6,-463.1,.9);s.act()},
 };
@@ -188,7 +188,7 @@ const halt=(s:Story,g:Game)=>{const c=cab(s,g,parked.x,parked.z,parked.yaw);Obje
 const khan:Step={
   mark:[-27.6,-463.1,.9],todo:s=>s.n.met?"":"Talk to Khan",goal:s=>s.n.met?undefined:s.who("khan"),
   begin(s,g){if(s.cold){shop(s,g,At.met);gone(s,g);halt(s,g)}s.n.met=0},
-  spots(s,g){const a=s.who("khan");return s.n.met?[]:hand({x:a.x,z:a.z,y:high},"Talk to Khan",()=>{s.n.met=.001;g.hero.yaw=angle(g.hero,a);for(const i of [1,2,3])s.say("wanted-taxi-"+i,i>1?.35:0)},3)(s,g)},
+  spots(s,g){const a=s.who("khan");return s.n.met?[]:hand({x:a.x,z:a.z,y:high},"Talk to Khan",()=>{s.n.met=.001;g.hero.yaw=angle(g.hero,a);for(const l of ["wanted-taxi-1","wanted-taxi-2","wanted-taxi-3"])s.say(l,.3)},3)(s,g)},
   tick(s,g,dt){settle(s,g,dt);if(!s.n.met)wait(s,g,[3,1,2]);else{s.n.met+=dt;if(s.n.met>.6&&s.quiet)return true}},
 };
 
@@ -199,7 +199,7 @@ const cast=(s:Story)=>{
   stand(s,"skeet",[-23,-466.75,-.4,"lean"]);stand(s,"duke",[-33.2,-464.6,1.2,"arms"]);stand(s,"nana",[-31.9,-463,1.4,"arms"]);stand(s,"ferro",[-34.4,-463.2,1.3,undefined,"cup"]);
 };
 const mouth=(s:Story,g:Game)=>{const a=s.who("khan");a.yaw=-.56;if(Math.sin(g.time*2.6)>-.4)a.said=Math.max(a.said,g.time+.1)};
-const roll=(s:Story,g:Game,t:number)=>{const k=clamp(t/4.4),e=1-(1-k)**2;trolley(s,mix(-28.9,-29.7,k*k),mix(-447,-463.8,e),half+.5*k*k+Math.sin(t*5)*.05*(1-k),true);if(k<1&&g.tick%24===0)cue(g,{x:-29,y:1.4,z:mix(-447,-463.8,e)},.35,"trolley")};
+const roll=(s:Story,g:Game,t:number)=>{const k=clamp(t/4.4),e=1-(1-k)**2;trolley(s,mix(-28.9,-29.7,k*k),mix(-447,-463.8,e),half+.5*k*k+Math.sin(t*5)*.05*(1-k),true);if(k<1&&g.tick%24===0)cue(g,{x:-29,y:1.4,z:mix(-447,-463.8,e)},.35,"carts")};
 const bill:Step={
   film:[
     // Nobody has breathed out since page one.
@@ -254,20 +254,20 @@ const sheet=(s:Story)=>["Monday. Reverse: Skeet. Forward: Moxie.","Phones: Pip. 
 const each=1.62;
 // The first lines are read over everybody waving. The rest go with the taxi, until it is one of the cars on the strip.
 const reads=(s:Story,g:Game,shot:Shot,i:number)=>{
-  shot.over=sheet(s)[Math.min(6,i)];leave(s);const c=s.go("cab"),x=Math.sin(c.yaw),z=Math.cos(c.yaw);c.mate="khan";
+  shot.over=sheet(s)[Math.min(6,i)];leave(s);const c=s.go("taxi"),x=Math.sin(c.yaw),z=Math.cos(c.yaw);c.mate="khan";
   // Everybody lets him out. It is that sort of morning.
   for(const o of g.cars)if(o.driver==="npc"&&gap(o,c)<15&&(o.x-c.x)*x+(o.z-c.z)*z>0){o.daze=.3;o.vx*=.9;o.vz*=.9}
 };
 const waving:Shot={for:each*3,over:" ",from:()=>[-23.4,2.2,-450.4,-26.6,2.9,-463,46],to:()=>[-23,3.6,-446.4,-26.4,2.8,-463,46],tick(s,g,t){reads(s,g,this,Math.floor(t/each))}};
-const credits:Shot={for:each*4,over:" ",fade:"out",from:s=>{const c=s.go("cab");return [13,9,-453,c.x,1.6,c.z,40]},to:s=>{const c=s.go("cab");return [15.5,15,-452,c.x,1.6,c.z+4,30]},tick(s,g,t){reads(s,g,this,3+Math.floor(t/each))}};
+const credits:Shot={for:each*4,over:" ",fade:"out",from:s=>{const c=s.go("taxi");return [13,9,-453,c.x,1.6,c.z,40]},to:s=>{const c=s.go("taxi");return [15.5,15,-452,c.x,1.6,c.z+4,30]},tick(s,g,t){reads(s,g,this,3+Math.floor(t/each))}};
 const leave=(s:Story)=>{const {n}=s;if(!s.to&&(n.turn??0)<out.length){const p=out[n.turn??0];s.drive(p.x,p.z,(n.turn??0)<2?7:11);n.turn=(n.turn??0)+1}};
-const seat=(s:Story,g:Game,x:number,z:number,yaw:number)=>{cab(s,g,x,z,yaw);const c=s.ride("cab");c.mate="khan";c.yaw=g.hero.yaw=yaw;return c};
+const seat=(s:Story,g:Game,x:number,z:number,yaw:number)=>{cab(s,g,x,z,yaw);const c=s.ride("taxi");c.mate="khan";c.yaw=g.hero.yaw=yaw;return c};
 const drive:Step={
   film:[
-    {fade:"in",say:["wanted-drive-1","wanted-drive-2","wanted-drive-3"],from:()=>[-22.6,2.75,-448.9,-24.4,2.25,-452.6,40],to:()=>[-23.3,2.7,-448.5,-24.4,2.3,-452.6,36],begin(s,g){for(const id in wave)stand(s,id,wave[id]);trolley(s,-31.4,-461.8,.8,false);seat(s,g,-24.4,-452.4,0);s.n.turn=0}},
+    {fade:"in",say:["wanted-drive-1","wanted-drive-2","wanted-drive-3"],from:()=>[-23.7,2.6,-448.7,-24.4,2.28,-452.4,40],to:()=>[-24.2,2.56,-448.9,-24.4,2.3,-452.4,37],begin(s,g){for(const id in wave)stand(s,id,wave[id]);trolley(s,-31.4,-461.8,.8,false);seat(s,g,-24.4,-452.4,0);s.n.turn=0}},
     waving,credits,
   ],
   // He is at the wheel, there is somebody in the other seat, and the road is empty. Everything after this is his.
-  end(s,g){if(gap(g.hero,out[4])>14||g.hero.ride!=="cab")seat(s,g,24.6,-398,0);const c=g.riding!;c.yaw=g.hero.yaw=0;c.vz=9;c.vx=0;c.mate="khan";s.n.end=1},
+  end(s,g){if(gap(g.hero,out[4])>14||g.hero.ride!=="taxi")seat(s,g,24.6,-398,0);const c=g.riding!;c.yaw=g.hero.yaw=0;c.vz=9;c.vx=0;c.mate="khan";s.n.end=1},
 };
 export const mission:Mission={id:"wanted",title:"Driver Wanted",hour:8.2,pay:0,call:"See the place Khan found",song:"home",at:[-27,-466,0],steps:[opening,lift,hang,straight,crooked,meet,hank,comes,parks,khan,bill,ten,signed,last,clack,letter,drive]};
