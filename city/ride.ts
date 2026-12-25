@@ -27,7 +27,8 @@ export const wheels=(s:Spec)=>s.kind==="car"||s.kind==="bike";
 const gravity=22,afloat=-.35,paddle=21,edge=14,press:number[][]=[];
 
 // The sea as a hull at speed feels it: two long swells that cross. Flat in the harbour and along the sand, and bigger further out.
-export function swell(x:number,z:number){const out=clamp((-16-shore(x,z))/70);return out&&out*(.33*Math.sin(x*.17+z*.11)+.3*Math.sin(z*.16-x*.07+1.3))}
+// The troughs are cut short, because the water on the screen has none and nobody should be driving under it.
+export function swell(x:number,z:number){const out=clamp((-16-shore(x,z))/70);return out&&out*Math.max(-.1,.33*Math.sin(x*.17+z*.11)+.3*Math.sin(z*.16-x*.07+1.3))}
 
 // Which way the ground falls when it is too steep to climb.
 export function bank(world:World,x:number,z:number,y:number,steep=1.15){
