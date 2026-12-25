@@ -249,7 +249,7 @@ export class Scene {
     if(games.cops.length&&!this.calm){const o=games.cops[Math.floor(this.time*2)%games.cops.length],on=Math.floor(this.time*9)%2;this.air.add({x:o.x+(on?.3:-.3)*Math.cos(o.yaw),y:o.y+1.95,z:o.z-(on?.3:-.3)*Math.sin(o.yaw),vx:o.vx,vz:o.vz,life:.12,size:.75,color:on?"#ff3b3b":"#3b7bff",alpha:.6,glow:1,drag:0})}
     // In a film a parked car can light the actors, and the taxi has its indicator on.
     const lamp=town.story.film?.shot?.lamp,lit=lamp?game.vehicle(lamp):undefined;if(lit){light.beam.value.set(lit.x+Math.sin(lit.yaw)*1.6,lit.y+.8,lit.z+Math.cos(lit.yaw)*1.6,day.nightly*1.15);light.beamDir.value.set(Math.sin(lit.yaw),-.02,Math.cos(lit.yaw)).normalize()}
-    const cab=town.story.n.turn?game.vehicle("taxi"):undefined;if(cab&&this.time*1.5%1<.5){const f=Math.sin(cab.yaw),k=Math.cos(cab.yaw);for(const e of [1.95,-2])this.air.add({x:cab.x+f*e-k*.78*town.story.n.turn,y:cab.y+.74,z:cab.z+k*e+f*.78*town.story.n.turn,vx:cab.vx,vz:cab.vz,life:.06,size:e>0?.42:.3,color:"#ffa126",alpha:.9,glow:1,drag:0})}
+    const cab=town.story.n.turn?game.vehicle("taxi"):undefined;if(cab&&this.time*1.5%1<.5){const f=Math.sin(cab.yaw),k=Math.cos(cab.yaw);for(const e of [1.95,-2])this.air.add({x:cab.x+f*e-k*.78*town.story.n.turn,y:cab.y+.74,z:cab.z+k*e+f*.78*town.story.n.turn,vx:cab.vx,vz:cab.vz,life:.06,size:e>0?.26:.22,color:"#ffa126",alpha:.9,glow:1,drag:0})}
     this.canopy.visible=h.state==="chute";if(this.canopy.visible){this.canopy.position.set(h.x,h.y+2.1,h.z);this.canopy.rotation.set(clamp(Math.hypot(h.vx,h.vz)*.018,0,.24),h.yaw,Math.sin(this.time*1.6)*.05,"YXZ")}
     // The numbers live on the plate you drive.
     const text=games.text;this.plate.mesh.visible=!!players.plated;
