@@ -117,7 +117,7 @@ export function plan(works:Work[]=[]):Plan{
   // Buildings that carry the story, placed before anything else can take the ground.
   const tower=raise("crown",71,176,36,36,112,-Math.PI/2,"#e0b04a","Crown Tower");
   spot("roof",71,176,-Math.PI/2,tower.base+tower.h);spot("tower",38,176,Math.PI/2);
-  sign("PALOMAR",71-18.3,tower.base+92,176,-Math.PI/2,7,"#ffd873",2);sign("PALOMAR",71,tower.base+tower.h+7.4,176-16.9,Math.PI,6,"#ffd873",2);
+  sign("VALE",71-18.3,tower.base+92,176,-Math.PI/2,7,"#ffd873",2);sign("VALE",71,tower.base+tower.h+7.4,176-16.9,Math.PI,6,"#ffd873",2);
   const garage={x:-262,z:402};
   raise("garage",garage.x,garage.z,26,20,8.6,Math.PI,"#e8694f","Nana Bolt's",false);
   for(const s of [-1,1])block("wall",garage.x+s*12.6,garage.z,.8,20,0,0,street+8.6);

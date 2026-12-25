@@ -1,0 +1,44 @@
+import type { Game } from "./game.ts";
+import { clamp,mix } from "./spatial.ts";
+import type { Story } from "./story.ts";
+
+// What a body can be told to do, and what it can be given to hold. The moves are in poses.ts and the props in troupe.ts.
+export type Clip="sit"|"slump"|"lean"|"arms"|"shrug"|"point"|"wave"|"clap"|"bow"|"kneel"|"write"|"read"|"phone"|"push"|"carry"|"pat"|"listen"|"cheer"|"argue"|"salute"|"reach"|"look";
+export type Hold="umbrella"|"folded"|"clipboard"|"bolt"|"phone"|"camera"|"envelope"|"cup"|"megaphone"|"case"|"clapper"|"pen"|"keys"|"bill"|"wrench"|"mic";
+// Where the camera stands, what it looks at and how wide the lens is.
+export type Look=[x:number,y:number,z:number,tx:number,ty:number,tz:number,fov?:number];
+// One shot. It lasts as long as it says, or as long as its lines take. `from` and `to` are asked again every tick, so a shot can follow somebody.
+export type Shot={
+  from:(s:Story)=>Look;to?:(s:Story)=>Look;for?:number;say?:string[];
+  begin?:(s:Story,g:Game)=>void;tick?:(s:Story,g:Game,t:number,dt:number)=>void;
+  // A different time of day, from this shot on.
+  hour?:number;
+  // Words on the picture: a card over black, or a line of type over the shot.
+  card?:string;over?:string;fade?:"in"|"out"|"both"|"black";
+};
+export class Film {
+  shots:Shot[];hour?:number;i=-1;t=0;len=0;age=0;done=false;
+  constructor(shots:Shot[]){this.shots=shots}
+  get shot():Shot|undefined{return this.shots[this.i]}
+  cut(s:Story){
+    this.i++;this.t=0;const now=this.shot;if(!now){this.done=true;return}
+    s.cuts++;this.hour=now.hour??this.hour;now.begin?.(s,s.game);for(const id of now.say??[])s.say(id);this.len=now.for??Math.max(1.6,s.due()+.45);
+  }
+  step(s:Story,dt:number){
+    if(this.i<0)this.cut(s);const now=this.shot;if(!now)return;this.t+=dt;this.age+=dt;now.tick?.(s,s.game,this.t,dt);
+    // The city is busy where the camera is.
+    const [x,y,z,tx,,tz]=this.view(s)!;s.game.focus={x,y,z,yaw:Math.atan2(tx-x,tz-z),vx:0,vz:0};
+    // A long line is never cut off by the next shot.
+    if(this.t>=this.len&&(!now.say||s.quiet))this.cut(s);
+  }
+  // Slow at both ends, like somebody with hands on the camera.
+  view(s:Story,still=false):Look|undefined{
+    const now=this.shot;if(!now)return;const a=now.from(s);if(!now.to||still)return a;
+    const b=now.to(s),k=clamp(this.t/this.len),e=k*k*(3-2*k);return a.map((n,i)=>mix(n as number,(b[i]??n) as number,e)) as Look;
+  }
+  // How black the picture is, from clear at nothing.
+  get dark(){
+    const now=this.shot;if(!now)return 0;const {fade}=now,k=.5;if(fade==="black"||now.card)return 1;
+    return Math.max(fade==="in"||fade==="both"?1-this.t/k:0,fade==="out"||fade==="both"?1-(this.len-this.t)/k:0,0);
+  }
+}

@@ -4,9 +4,10 @@ import { fresh,type Save,type Settings } from "../../../city/save";
 import { speed,specs } from "../../../city/ride";
 import { shape } from "../../../city/shape";
 import { clamp,wrap,type Point } from "../../../city/spatial";
+import { lead } from "../../../city/story";
 import { Town } from "../../../city/town";
 import { Clock,dt,Presentation,Quality } from "../../../city/time";
-import { models } from "../../../city/transport";
+import { current,models,type Manifest } from "../../../city/transport";
 import { onto,venues,type Stamp } from "./chart";
 import { Controls } from "./controls";
 import type { SessionProps } from "./entry";
@@ -49,7 +50,7 @@ const rouse=async()=>{if(!/Windows/.test(navigator.userAgent))return false;try{c
 export class Play {
   props:SessionProps;canvas:HTMLCanvasElement;glass:HTMLElement;off=new AbortController();store=new Store();save:Save=fresh();town!:Town;hud!:Hud;scene!:Scene;controls!:Controls;sound?:Sound;audio?:AudioContext;awake?:Promise<boolean>;
   clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;next?:keyof typeof venues;ready=false;gone=false;lost=false;leaving=false;
-  saved=0;loud=false;roamed=0;tips=new Set<string>();rode=0;rest=0;swum=0;stuck=0;pace=1;world=0;job="";drop=0;behind=0;spoken="";told="";gaps:number[]=[];chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
+  saved=0;loud=false;roamed=0;tips=new Set<string>();rode=0;rest=0;swum=0;stuck=0;pace=1;world=0;job="";drop=0;behind=0;spoken="";told="";gaps:number[]=[];voices:NonNullable<Manifest["voices"]>={};chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
   constructor(canvas:HTMLCanvasElement,glass:HTMLElement,props:SessionProps){this.canvas=canvas;this.glass=glass;this.props=props}
   get game(){return this.town.game}
   get story(){return this.town.story}
@@ -66,10 +67,10 @@ export class Play {
     const [fleet,view]=await parts,saved=await opened;await document.fonts?.ready;if(this.gone)return;
     this.fleet=fleet;this.save=(this.store.state==="visit"?nap?.save:undefined)??saved??nap?.save??fresh({contrast:matchMedia("(prefers-contrast: more)").matches});
     if(!this.settings.chosen)this.settings.motion=matchMedia("(prefers-reduced-motion: reduce)").matches?0:1;
-    const s=this.save,rest=nap&&nap.save.cash===s.cash&&nap.save.done===s.done&&nap.save.mission===s.mission?nap:undefined;
+    const s=this.save,rest=nap&&nap.save.cash===s.cash&&nap.save.done===s.done&&nap.save.mission===s.mission&&nap.save.take===s.take?nap:undefined;
     const p=rest?.town.plan??laid??plan(this.props.works),t=this.town=rest?.town??new Town(p,s,this.small,this.props.works),g=t.game;g.events.length=0;
     if(rest)Object.assign(this,{chunks:rest.chunks,tips:rest.tips,roamed:rest.roamed});
-    else if(s.mission>0||s.done){this.story.resume();if(s.at)Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,60)});t.arrive()}
+    else if(s.mission>0||s.take>0||s.done){if(s.at)Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,60)});t.arrive()}
     // A link to one project puts you at its door.
     const hut=p.works.find(w=>w.id===this.props.at),door=hut&&t.doors.find(d=>d.name===hut.title);
     if(door){t.close();t.exit();if(g.riding)g.leave();const {x,y,z,yaw}=door;Object.assign(g.hero,{x,y,z,yaw:yaw+Math.PI,vx:0,vy:0,vz:0,state:"foot"})}
@@ -88,8 +89,9 @@ export class Play {
     // The shaders compile elsewhere, which leaves time for the shape of the city.
     const c=this.scene,warm=c.warm(t,this.goal);if(!this.chunks)c.lay(this.chunks=shape(p));
     if(this.settings.sound||this.settings.music)void this.awake?.then(up=>{if(!up||this.ready||this.gone||this.loud)return;this.audio=new AudioContext({latencyHint:"interactive"});return this.audio.suspend()}).catch(()=>{});
-    await warm;if(this.gone)return;
-    nap=undefined;this.ready=true;if(!s.name&&!t.menu)t.ask(()=>{s.name=t.name;this.keep(true)});this.frame(performance.now());this.last=this.cost=0;this.props.ready();this.canvas.focus({preventScroll:true});
+    // Somebody halfway through the story waits a moment for the rest of it. A first visit asks for it once the city is open.
+    const late=!this.story.ready&&(s.mission>0||s.take>0)&&!s.done?this.reels():undefined;await warm;if(late)await Promise.race([late,new Promise(r=>setTimeout(r,4000))]);if(this.gone)return;t.expects=true;
+    nap=undefined;this.ready=true;if(!s.name&&!t.menu)t.ask(()=>{s.name=t.name;this.keep(true)});this.frame(performance.now());this.last=this.cost=0;this.props.ready();if(!this.story.ready&&!late)void this.reels();this.canvas.focus({preventScroll:true});
   }
   // A lost picture gets eight seconds of somebody looking before the game gives up.
   patience(){clearTimeout(this.drop);if(!document.hidden)this.drop=window.setTimeout(()=>{if(this.lost&&!this.gone)this.props.fail("graphics")},8000)}
@@ -115,7 +117,7 @@ export class Play {
   };
   // With the city won, the way leads to the nearest game nobody has a record in yet, by way of something to ride if it takes one.
   get goal():(Point&{y?:number})|undefined{
-    const t=this.town,s=this.story,g=this.game,h=g.hero,c=g.riding,{best,now,buoys}=this.games,to=t.goal;if(to||t.room||t.bowl||t.jobs.now||!s.done||s.party>0&&s.party<30&&s.fete.said<4)return to;
+    const t=this.town,s=this.story,g=this.game,h=g.hero,c=g.riding,{best,now,buoys}=this.games,to=t.goal;if(to||t.room||t.bowl||t.jobs.now||!s.done||s.film)return to;
     const far=(p:Point)=>Math.hypot(p.x-h.x,p.z-h.z),close=<P extends Point>(list:P[])=>list.sort((a,b)=>far(a)-far(b)).at(0),afloat=(v:Vehicle)=>specs[v.model].kind==="boat",at=(k:keyof typeof venues)=>g.plan.spots[venues[k]];
     if(c&&afloat(c))return now==="buoy"||best.buoy===undefined?close(buoys.filter(p=>!g.gone.has(p))):undefined;
     const left=(Object.keys(venues) as (keyof typeof venues)[]).filter(k=>best[k]===undefined);if(now||!left.length)return;
@@ -146,7 +148,7 @@ export class Play {
   step=()=>{
     const t=this.town,g=t.game;this.between.mark(g);const cmd:Command=this.controls.sample();t.step(dt,cmd);
     if(Math.abs(cmd.x)+Math.abs(cmd.y)>.2)this.roamed+=dt;
-    for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="parcel"||e.kind==="win"||e.kind==="start"||e.what==="spend")this.saved=0}
+    for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="line")this.aloud(this.story.line!.name+": "+e.what);if(e.kind==="parcel"||e.kind==="win"||e.kind==="start"||e.what==="spend")this.saved=0}
     g.events.length=0;this.hints(cmd);
     // What the glass says is said aloud too, once.
     const word=t.note?.text??(t.menu?"":t.todo.replace(/ \(.*/,""));if(word&&word!==this.told){this.told=word;this.aloud(this.hud.words(word))}
@@ -168,9 +170,21 @@ export class Play {
     if(this.swum>2.5)say("leap","hop","Leap out of the water");
     if(this.stuck>2.5)say("reset","reset","Put yourself back on your feet");
     if(this.store.stuck&&this.roamed>12)say("stuck","","This tab can't save your game. Another one may be open.");
-    if(this.story.index>0&&!t.room&&this.roamed>40&&!this.story.racing)say("map","map","Open the map");
+    if(this.story.index>0&&!t.room&&this.roamed>40&&!this.story.busy)say("map","map","Open the map");
   }
-  tell(e:Event){const h=this.game.hero;if(e.what&&(Math.hypot(e.x-h.x,e.z-h.z)<16||/^(Moxie|Skeet|Duke|Nana|Cap)/.test(e.what)))this.aloud(e.what)}
+  tell(e:Event){const h=this.game.hero;if(e.what&&(Math.hypot(e.x-h.x,e.z-h.z)<16||Object.values(lead).some(([name])=>e.what!.startsWith(name))))this.aloud(e.what)}
+  // The story travels after the city is open, while a name is being typed. A bad line is tried again, and the city is open to roam meanwhile.
+  reels(wait=1500):Promise<void>{
+    return import("../../../city/reels/index").then(async({missions,sets,script})=>{
+      const {voices={}}=await current().catch(()=>({} as Partial<Manifest>));if(this.gone)return;const fresh=!this.story.ready;this.voices=voices;this.story.load({missions,sets,script},Object.fromEntries(Object.entries(voices).map(([id,v])=>[id,v[1]])));
+      if(fresh&&(this.save.mission||this.save.take)&&!this.story.done&&!this.save.at)this.story.resume();
+    }).catch(()=>{
+      if(this.gone)return;const t=this.town;
+      // A new version of the page has moved the reels. Only a fresh page can find them.
+      if(wait>6000&&!t.menu&&!t.bowl&&!t.jobs.now){t.open({title:"The crew is stuck in traffic",text:"The story did not load. The city is open, and nothing you have is lost.",rows:[{text:"Call them again",act:()=>{this.keep(true);location.reload()}},{text:"Look round the city",act:()=>t.close()}]});wait=60000}
+      setTimeout(()=>void this.reels(Math.min(120000,wait*2)),wait);
+    });
+  }
   frame=(now:number)=>{
     if(this.gone)return;this.raf=requestAnimationFrame(this.frame);if(this.lost||document.hidden)return;
     if(!this.cadence.due(now,this.quality.fps,!this.last))return;const gap=this.last?now-this.last:16.7,t=clamp(gap/1000,.001,.05),begin=performance.now();this.last=now;
@@ -181,7 +195,7 @@ export class Play {
     this.between.blend(alpha);
     // A step in quality clears the glass, so it comes before the picture and never after.
     if(this.settings.graphics===0&&this.cost)this.settle(gap,this.cost);
-    this.sketch();c.prepare(this.town,this.goal,t,this.roamed>1.6);this.hud.update(this.town,this.controls.using,c.chart.open,this.settings.leftHand);
+    this.sketch();c.prepare(this.town,this.goal,t,this.roamed>1.6);this.hud.update(this.town,this.controls.using,c.chart.open,this.settings.leftHand,!!this.settings.captions);
     this.sound?.update(this.town,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},c.hour%24,t);
     c.draw(this.town);this.between.restore();c.later();
     const b=c.beat;if(b.strong+b.weak>0){this.rumble(b.strong,b.weak,b.ms);c.beat={strong:0,weak:0,ms:0}}

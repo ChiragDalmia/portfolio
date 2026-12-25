@@ -1,6 +1,7 @@
 import { line,type Bowl } from "../../../city/bowl";
 import type { Game } from "../../../city/game";
 import { specs } from "../../../city/ride";
+import type { Look } from "../../../city/film";
 import type { Chunk } from "../../../city/shape";
 import { clamp,mix,wrap } from "../../../city/spatial";
 
@@ -51,6 +52,11 @@ export class Lens {
   watch(lane:Bowl,game:Game,dt:number,aspect:number,calm:boolean){
     const h=game.hero,z=line.z+5.6-(calm?0:clamp(lane.z*.6,0,9.5)),k=this.lane?1-Math.exp(-dt*(lane.phase==="aim"?3:6)):1;this.lane=true;this.still=true;
     this.x+=(line.x-this.x)*k;this.y+=(h.y+2.7-this.y)*k;this.z+=(z-this.z)*k;this.yaw=Math.PI;this.pitch=.14;this.roll=this.shake=0;this.fov=aspect<1?72:52;this.inside=false;
+  }
+  // Somebody else holds the camera. A narrow screen steps back rather than losing the edges of the shot.
+  shoot([x,y,z,tx,ty,tz,fov=46]:Look,game:Game,aspect:number){
+    const dx=tx-x,dy=ty-y,dz=tz-z,flat=Math.hypot(dx,dz),floor=game.world.floor(x,z,y,.2)+.3;this.lane=true;this.still=true;this.inside=false;this.x=x;this.z=z;this.y=Math.max(y,floor);
+    this.yaw=Math.atan2(dx,dz);this.pitch=-Math.atan2(dy,flat||.01);this.roll=0;this.shake*=.9;this.fov=aspect>=1.5?fov:Math.min(88,2*Math.atan(Math.tan(fov*Math.PI/360)*Math.min(1.75,1.5/aspect))*180/Math.PI);
   }
   update(game:Game,dt:number,aspect:number,calm:boolean,indoors=false){
     if(this.lane){this.lane=false;this.still=true}

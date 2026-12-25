@@ -25,6 +25,7 @@ export function hear(e:Event,own:boolean,ground:string,seat="",r=Math.random):He
   const f=clamp(e.force),vary=(by:number)=>1+by*(r()*2-1),of=frame(e.what),far=own?14:9;
   const out=(layers:Layer[],more:Partial<Heard>={}):Heard=>({layers:layers.map(l=>({...l,level:l.level*vary(.1),rate:(l.rate??1)*vary(.035)})),size:far,range:120,...more});
   switch(e.kind){
+    case "line":return out([]);
     case "step":{
       const push=.26+.5*f,roll=(.085-.06*f)*vary(.18);
       return out([{key:"heel:"+ground,level:push},{key:"toe:"+ground,level:push*(.6+.35*f),delay:roll},...(r()<.4?[{key:"scuff:"+ground,level:push*.5,delay:.12}]:[])],{size:5,range:35});

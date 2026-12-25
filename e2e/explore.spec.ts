@@ -54,8 +54,8 @@ test("the newest tab keeps the game, and an older one catches up when it is look
 for(const refused of [false,true])test("leaving in the middle of a job and coming back carries on"+(refused?", even with storage refused":""),async({page})=>{
   if(refused)await page.addInitScript(()=>{indexedDB.open=()=>{throw new DOMException("Refused","SecurityError")}});
   await page.goto("/");await page.locator('a[href="/explore"]').first().click();await expect(page.locator(".p-canvas")).toBeVisible();await page.goBack();await expect(page).toHaveURL(/\/$/);
-  await enter(page);await page.evaluate(()=>{const p=window.port510;p.story.index=2;p.story.resume();p.story.begin();p.story.count=3;p.game.cash=640;p.settings.text=2});
-  const same=()=>page.evaluate(()=>{const p=window.port510;return [p.story.index,p.story.count,p.game.cash>=640,p.settings.text]}),play=page.locator(".p-play"),back=()=>ready(page);
+  await enter(page);await page.evaluate(()=>{const p=window.port510;p.story.index=2;p.story.resume();p.story.n.kept=3;p.game.cash=640;p.settings.text=2});
+  const same=()=>page.evaluate(()=>{const p=window.port510;return [p.story.index,p.story.n.kept,p.game.cash>=640,p.settings.text]}),play=page.locator(".p-play"),back=()=>ready(page);
   await page.locator(".p-skip").evaluate(a=>(a as HTMLElement).click());await guide(page);await expect(page.locator(".p-canvas")).toHaveCount(0);
   // Left again while it still loads, once by the skip link and once by Back.
   for(const how of ["skip","back"]){
@@ -64,7 +64,7 @@ for(const refused of [false,true])test("leaving in the middle of a job and comin
   }
   await play.click();await back();expect(await same()).toEqual([2,3,true,2]);
   // By Back in the middle of play, with money earned since the last save.
-  await page.evaluate(()=>{window.port510.game.cash+=7;window.port510.story.count=4});await page.goBack();await guide(page);await play.click();await back();expect(await same()).toEqual([2,4,true,2]);
+  await page.evaluate(()=>{window.port510.game.cash+=7;window.port510.story.n.kept=4});await page.goBack();await guide(page);await play.click();await back();expect(await same()).toEqual([2,4,true,2]);
 });
 test("the last moments before leaving are kept",async({page,context},info)=>{
   await enter(page);await earn(page,70,false);await page.reload();await ready(page);expect((await purse(page))[0]).toBe(70);

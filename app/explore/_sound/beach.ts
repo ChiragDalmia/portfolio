@@ -40,7 +40,6 @@ export class Beach {
       this.people+=(clamp(sum*.34)-this.people)*.25;
     }
     this.crowd.set(this.people*.95*(1-high),7000,.5);
-    if(story.party&&story.party<70&&now>this.cheer){this.cheer=now+2.6+Math.random()*3.4;bank.soon("cheer",b=>stage.play(b,{level:.7*vary(.3),pan:Math.random()-.5,rate:vary(.08),cut:11000,echo:.3}),3,3)}
     if(Math.abs(d)<16&&y<5||afloat&&!speed)this.lap(d,now);
     this.animals(now,night,clamp(1-(d-20)/130),ground==="grass");
   }

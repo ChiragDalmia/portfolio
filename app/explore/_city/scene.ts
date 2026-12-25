@@ -5,10 +5,12 @@ import type { ModelData } from "../../../city/model";
 import type { Prop } from "../../../city/plan";
 import { specs,speed } from "../../../city/ride";
 import type { Chunk } from "../../../city/shape";
+import { lead } from "../../../city/story";
 import { clamp,mix,type Point } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
 import { Mesh } from "../../../city/mesh";
 import { Cinema,emulated,look } from "../cinema";
+import type { Look } from "../../../city/film";
 import type { Bake } from "./bake";
 import { Particles } from "../particles";
 import { Chart,type Stamps } from "./chart";
@@ -24,10 +26,11 @@ import { Scenery,coastMap } from "./scenery";
 import { Notes,Sand } from "./sand";
 import { common } from "./shading";
 import { heavens } from "./sky";
+import type { Stage } from "./stage";
 
 const m=new T.Matrix4(),v=new T.Vector3(),fwd=new T.Vector3(),focus=new T.Vector3(),ahead=new T.Vector3();
 const words={punch:["POW!","BAM!","WHAP!"],crash:["CRUNCH!","KRASH!","WHAM!"],hit:["OOF!","BONK!"]};
-const night=new T.Color(.01,.013,.03),cast=new Set(["zip","moxie","skeet","duke","nana","ferro"]);
+const night=new T.Color(.01,.013,.03),cast=new Set(["zip",...Object.keys(lead)]);
 const inks=["#ffd23f","#ff7a5c","#5fe3ff"];
 const froth={
   vertexShader:"attribute float born;uniform float time;varying float old;varying vec3 spot;varying float over;void main(){int k=gl_VertexID%4;over=k==0||k==3?-1.:1.;old=time-born;spot=vec3(position.x,.07,position.z)+vec3(cos(position.y),0.,-sin(position.y))*over*min(2.2,old*.75);gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}",
@@ -52,7 +55,7 @@ export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works
 export type Beat={strong:number;weak:number;ms:number};
 export class Scene {
   gone=false;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors:Indoors;
-  plate:Plate;pack:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;loss=0;dawn=0;stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;
+  plate:Plate;pack:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;loss=0;shot?:Look;cuts=-1;stage?:Stage;staging?:Promise<void>;stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;
   jobs:(()=>unknown)[]=[];weak:boolean;bake?:Bake;baking?:Generator;sent?:Promise<void>;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,{game}:Town,models:Map<string,ModelData>,chunks:Chunk[]|undefined,o:Options){
     this.small=o.small;this.calm=o.calm;this.level=o.level;this.weak=emulated(context);
@@ -75,6 +78,16 @@ export class Scene {
   rank(level:number){this.level=level;this.light.direct.value=this.cinema.capable&&level<4?0:1}
   // Where a point of the world falls on the glass, both axes from -1 to 1.
   where(x:number,y:number,z:number){v.set(x,y,z).project(this.eye);return [v.x,v.y] as const}
+  // Something new for the picture: its shaders are compiled off the glass and drawn once out of sight, so it never arrives with a jolt.
+  async ready(root:T.Object3D){
+    const r=this.renderer,left:[T.Mesh,{isReady():boolean}][]=[],end=performance.now()+4000,dot=new T.WebGLRenderTarget(4,4),stage=new T.Scene();
+    root.traverse(o=>{const {material:a}=o as T.Mesh;if(!a)return;const one=o.clone(false) as T.Mesh;one.scale.setScalar(0);one.visible=true;one.frustumCulled=false;one.layers.set(0);r.compile(one,this.eye,this.scene);left.push([one,(r.properties.get(a) as {currentProgram:{isReady():boolean}}).currentProgram])});
+    while(!this.gone&&left.length&&performance.now()<end){
+      const i=left.findIndex(([,p])=>p.isReady());if(i<0){await new Promise(done=>setTimeout(done,8));continue}
+      const [one]=left.splice(i,1)[0],was=r.getRenderTarget();stage.children=[one];r.setRenderTarget(dot);r.render(stage,this.eye);r.setRenderTarget(was);(one as T.InstancedMesh).dispose?.();await new Promise(done=>setTimeout(done));
+    }
+    dot.dispose();
+  }
   // Every shader is started together, and each is drawn once out of sight the moment it is ready, because Windows finishes a shader on its first draw.
   async warm(town:Town,goal?:Point){
     const r=this.renderer,draw=r.render,end=performance.now()+6000,met=new Set<string>();let left:[T.Mesh,{isReady():boolean}][]=[];
@@ -98,6 +111,8 @@ export class Scene {
   later(){
     if(this.frame<8)return;for(const name of this.players.wanted){this.players.wanted.delete(name);return this.players.crew(name)}
     const job=this.jobs.shift();if(job)return job();
+    // The crew's own gear comes with the story, after the first picture.
+    this.staging??=import("./stage").then(({Stage})=>{if(!this.gone)this.stage=new Stage(this)},()=>{setTimeout(()=>{this.staging=undefined},4000)});
     if(this.weak||!this.scenery.group.visible)return;
     // Not part of the first visit's download. Should it never arrive, the city simply stays plain.
     this.sent??=import("./bake").then(({Bake})=>{if(this.gone)return;this.bake=new Bake(this.renderer,this.light,this.small);this.baking=this.bake.steps(this.scene,this.scenery.chunks,()=>this.scenery.lit())},()=>{});
@@ -135,9 +150,7 @@ export class Scene {
       case "chute":this.knock(.3,.5,160,.3);break;
       case "boost":if(own)this.knock(.25,.6,180,.12);break;
       case "cheer":case "win":for(let i=0;i<4;i++)paper(this.small?8:16,["#ff5a3c","#ffd23f","#4fe3ff","#ff7fa5","#fff7e8"],2.4,8+i*2.5);if(e.kind==="win"&&!calm)this.show(5,e);this.knock(.3,.8,260,.12);break;
-      case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0");paper(24,["#ffb52e","#fff7e8","#24304a"],2.2,11);this.comic(["BOOM!"],e,1.8);this.knock(1,1,320,.9);this.stop=.09;
-        // Duke is out, and the sunrise he promised comes up on your side.
-        if(e.what==="duke"){this.dawn=5;if(!calm)this.show(18,e)}break;
+      case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0");paper(24,["#ffb52e","#fff7e8","#24304a"],2.2,11);this.comic(["BOOM!"],e,1.8);this.knock(1,1,320,.9);this.stop=.09;break;
       case "rescue":dust(12,1.4,"#fff7e8");if(own&&game.riding)this.behind(game.riding.yaw);break;
       case "honk":if(this.chart.stamps.captions&&d<45)this.talk.say("HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},this.time,.8,{big:.8,drift:.6});break;
       case "say":{const a=game.actor(e.who!);if(a&&(d<70||cast.has(a.id)))this.speak(a,game);break}
@@ -195,7 +208,7 @@ export class Scene {
       game.emit("start",{x:b.x,y:b.y,z:b.z},.6,"firework");
     }
   }
-  // The aircraft over the bay at the start tows the only advert Duke does not own.
+  // The aircraft over the bay tows the name of whatever is being filmed.
   tow(game:Game,time:number){
     const w=3.72-time*.11,x=222+Math.cos(w)*116,z=-190+Math.sin(w)*230,yaw=Math.atan2(Math.sin(w)*116,-Math.cos(w)*230),y=25+Math.sin(time*.4)*1.2;
     if(!this.players.waits("plane",99)){
@@ -203,28 +216,30 @@ export class Scene {
       m.compose(v.set(x,y,z),q.setFromEuler(e.set(0,yaw,-.12,"YXZ")),one);this.players.crew("plane")!.add(b.p,m);
     }
     const s=this.scenery;s.kite.position.set(x-Math.sin(yaw)*19.5,y+1.2,z-Math.cos(yaw)*19.5);s.kite.rotation.set(0,yaw-Math.PI/2,0);
-    s.shout(game.time<1?"SAVE PELICAN PIER":this.advert);
+    s.shout(this.advert);
   }
-  advert="SAVE PELICAN PIER";
+  advert="ONE MORE TAKE";mood={wet:0,rain:0,fog:0};
   prepare(town:Town,goal:Point&{y?:number}|undefined,dt:number,moved=false){
     const {game,story,games}=town,{indoors,scenery,sky}=this,{eye,lens,light,players}=this,h=game.hero,c=game.riding;this.time+=dt;this.frame++;light.time.value=this.time;
+    // A cut is a cut: the light, the weather and the lens are all where they should be on its first frame.
+    const snap=this.cuts!==story.cuts;this.cuts=story.cuts;this.shot=story.film?.view(story,this.calm);if(snap)lens.still=true;
     // Time of day follows the story, then drifts on its own once it is over.
-    if(this.dawn>0){const k=Math.min(1,dt/this.dawn);this.hour+=(30.45-this.hour)*k;this.dawn-=dt}
-    const want=this.dawn>0?this.hour:story.done?this.hour+dt/70:story.mission?.hour??17.6;if(story.done)this.hour=want>53.9?want-24:want;else this.hour+=clamp(want-this.hour,-1,1)*Math.min(1,dt*.09)+Math.sign(want-this.hour)*Math.min(Math.abs(want-this.hour),dt*.012);
+    const drift=story.done&&!story.film,want=drift?this.hour+dt/70:story.film?.hour??story.mission?.hour??17.6;if(snap&&!drift)this.hour=want;if(drift)this.hour=want>53.9?want-24:want;else this.hour+=clamp(want-this.hour,-1,1)*Math.min(1,dt*.09)+Math.sign(want-this.hour)*Math.min(Math.abs(want-this.hour),dt*.012);
     // Out of the door the city goes, and only what is in the room is left.
     if(indoors.set(town.room)){this.version++;lens.still=true;const out=!town.room;scenery.group.visible=sky.water.visible=out;sky.dome.visible=out||indoors.open;light.haze.value=out||indoors.open?.34:0;this.scene.background=out||indoors.open?null:night;for(const b of this.talk.pool)b.until=0;this.players.bodies.delete("guest0");this.players.bodies.delete("guest1")}
     const inside=!!town.room&&!indoors.open,hour=this.hour%24,day=daylight(light,hour,{cover:.03,sea:true}),u=this.sky.uniforms;
     indoors.shine();u.trueSun.value.copy(day.real);u.cover.value=.17;u.night.value=day.nightly;
-    lens.star=story.party>0&&story.party<24&&h.state==="foot"&&Math.hypot(h.vx,h.vz)<.6;if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else lens.update(game,dt,eye.aspect,this.calm,inside);
+    const {shot}=this;for(const k of ["wet","rain","fog"] as const)this.mood[k]+=(story.air[k]-this.mood[k])*(snap?1:1-Math.exp(-dt*(k==="wet"?.3:.7)));
+    lens.star=false;if(shot)lens.shoot(shot,game,eye.aspect);else if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else lens.update(game,dt,eye.aspect,this.calm,inside);
     // From inside a wall you see out of it.
     this.scenery.paint.side=lens.inside?T.FrontSide:T.DoubleSide;
     const k=lens.shake*lens.shake,t=this.time*41;eye.position.set(lens.x+Math.sin(t)*k*.16,lens.y+Math.sin(t*1.3+2)*k*.18,lens.z+Math.cos(t*.9)*k*.16);
     eye.rotation.set(-lens.pitch+Math.sin(t*1.1)*k*.012,lens.yaw+Math.PI+Math.cos(t*.8)*k*.012,lens.roll,"YXZ");eye.fov=lens.fov;eye.updateProjectionMatrix();eye.updateMatrixWorld();
-    this.sky.dome.position.copy(eye.position);light.eye.value.copy(eye.position);light.subject.value.set(h.x,h.y+1,h.z,1);
+    this.sky.dome.position.copy(eye.position);light.eye.value.copy(eye.position);light.subject.value.set(h.x,h.y+1,h.z,shot?0:1);
     players.squash+=(1-players.squash)*Math.min(1,dt*13);if(h.vy>3&&h.state==="foot")players.squash=Math.max(players.squash,1.07);
     fwd.set(Math.sin(lens.yaw),0,Math.cos(lens.yaw));
     if(!town.room)this.tow(game,this.time);this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
-    players.worn=false;players.update(town,eye,dt,this.time,this.calm,Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);
+    players.worn=false;players.free=!!shot;players.update(town,eye,dt,this.time,this.calm,!!shot||Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);this.stage?.update(town,dt,this.time,this.calm);
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
     if(!town.room){this.scenery.update(town,this.time,dt,this.calm);if(this.scenery.fell(game)){if(!this.small)this.version++;if(this.bake?.ready)this.bake.lamps(this.scenery.lit())}}this.bake?.ease(dt);this.scenery.sift(game,eye,this.spin);if(this.bake)this.bake.grass.visible=this.level<3&&!town.room&&this.bake.lawn(game.plan,eye.position.x,eye.position.z);
     this.trails(game,dt);this.air.step(dt);this.talk.update(this.time,eye);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide.lane(town.bowl,h.y);else this.guide.update(game,!!town.room,pin??goal,!!pin,dt,eye);
@@ -245,16 +260,18 @@ export class Scene {
     const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.3)-l.speed)*Math.min(1,dt*4);this.loss=Math.max(0,this.loss-dt);l.mute=Math.min(1,this.loss*2.2);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly);l.shaft.set(.13,.085,.045).multiplyScalar(day.golden*.8+.15);if(inside){l.sun=undefined;l.bloom=.5;l.shaft.set(0,0,0)}
     return day;
   }
-  draw({game,story,room}:Town){
+  draw({game,room}:Town){
     const r=this.renderer,h=game.hero;r.info.reset();focus.set(h.x,Math.max(0,h.y),h.z);ahead.copy(fwd);
-    this.shadows.draw(this.scene,focus,ahead,room?this.indoors.still:this.scenery.still,this.casters(),this.version*2+(story.lit?1:0),this.level<3,h.y,room?this.indoors.open?30:13:0);
+    // Near shadows go where the camera is looking, which in a film may be nowhere near the hero.
+    if(this.shot){const [x,y,z,tx,ty,tz]=this.shot,k=Math.min(1,26/(Math.hypot(tx-x,tz-z)||1));focus.set(x+(tx-x)*k,Math.max(0,y+(ty-y)*k),z+(tz-z)*k);ahead.multiplyScalar(0)}
+    this.shadows.draw(this.scene,focus,ahead,room?this.indoors.still:this.scenery.still,this.casters(),this.version,this.level<3,h.y,room?this.indoors.open?30:13:0);
     if(this.light.direct.value>.5){r.setRenderTarget(null);r.render(this.scene,this.eye)}
     else{this.light.blend.value=this.level>1?.5:.03;this.look.occlude=this.level<2?1:0;this.cinema.render(this.scene,this.eye,this.w,this.h,this.look,this.level>1?0:this.samples,this.time)}
     // Words and the map go on last, where no glow or sun can wash them out.
     r.autoClear=false;r.setRenderTarget(null);r.render(this.chart.up<.01?this.talk.scene:this.chart.scene,this.eye);r.autoClear=true;
   }
-  *casters():Generator<Caster>{yield* this.scenery.moving;for(const f of this.scenery.fields)yield f.seen as unknown as Caster;yield* this.players.casters;yield this.canopy as Caster}
-  dispose(){this.gone=true;this.scenery.dispose();this.players.dispose();this.guide.dispose();this.talk.dispose();this.plate.dispose();this.pack.dispose();this.indoors.dispose();this.chart.dispose();this.sand.dispose();this.notes.dispose();this.air.dispose();this.cinema.dispose();this.shadows.dispose();this.bake?.dispose();this.renderer.dispose()}
+  *casters():Generator<Caster>{yield* this.scenery.moving;for(const f of this.scenery.fields)yield f.seen as unknown as Caster;yield* this.players.casters;if(this.stage)yield* this.stage.casters;yield this.canopy as Caster}
+  dispose(){this.gone=true;this.stage?.dispose();this.scenery.dispose();this.players.dispose();this.guide.dispose();this.talk.dispose();this.plate.dispose();this.pack.dispose();this.indoors.dispose();this.chart.dispose();this.sand.dispose();this.notes.dispose();this.air.dispose();this.cinema.dispose();this.shadows.dispose();this.bake?.dispose();this.renderer.dispose()}
 }
 const q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1);
 function parachute(){

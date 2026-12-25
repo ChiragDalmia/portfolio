@@ -14,16 +14,21 @@ export class World {
   static made=new WeakMap<object,World>();
   static of(plan:Pick<Plan,"heights"|"blocks">&{tracks?:Track[]}){return World.made.get(plan)??new World(plan)}
   constructor(plan:Pick<Plan,"heights"|"blocks">&{tracks?:Track[]}){
-    if(!World.made.has(plan))World.made.set(plan,this);
+    // The newest city on a plan is the one routes are asked about, with whatever sets stand in it.
+    World.made.set(plan,this);
     this.heights=plan.heights;this.tracks=plan.tracks??[];
     for(const t of this.tracks)if(t.way.kind==="hill"||t.way.kind==="track")for(let i=0;i<t.n-1;i++)for(const a of [-9,0,9])for(const b of [-9,0,9]){
       const k=key(t.x[i]+a,t.z[i]+b),list=this.slopes.get(k)??[];if(!list.some(o=>o[0]===t&&o[1]===i))list.push([t,i]);this.slopes.set(k,list);
     }
-    for(const b of plan.blocks){
+    this.add(plan.blocks);
+  }
+  // Sets come and go. Everything else is here for good.
+  add(blocks:Block[]){this.file(blocks,(k,b)=>{const list=this.grid.get(k);if(list)list.push(b);else this.grid.set(k,[b])})}
+  remove(blocks:Block[]){this.file(blocks,(k,b)=>{const list=this.grid.get(k),i=list?.indexOf(b)??-1;if(i>=0)list!.splice(i,1)})}
+  file(blocks:Block[],go:(k:number,b:Block)=>void){
+    for(const b of blocks){
       const s=Math.abs(Math.sin(b.yaw)),c=Math.abs(Math.cos(b.yaw)),w=(b.w*c+b.d*s)/2+3,d=(b.w*s+b.d*c)/2+3;
-      for(let x=Math.floor((b.x-w)/cell);x<=Math.floor((b.x+w)/cell);x++)for(let z=Math.floor((b.z-d)/cell);z<=Math.floor((b.z+d)/cell);z++){
-        const k=key(x*cell,z*cell),list=this.grid.get(k);if(list)list.push(b);else this.grid.set(k,[b]);
-      }
+      for(let x=Math.floor((b.x-w)/cell);x<=Math.floor((b.x+w)/cell);x++)for(let z=Math.floor((b.z-d)/cell);z<=Math.floor((b.z+d)/cell);z++)go(key(x*cell,z*cell),b);
     }
   }
   // A road up a hill is flatter across than the land it is cut into.

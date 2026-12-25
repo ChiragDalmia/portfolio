@@ -28,7 +28,7 @@ function policy(res){
 const pointer=await get("/port510/current.json");
 assert.match(pointer.headers.get("cache-control")??"",/must-revalidate|no-cache/);
 assert.match(pointer.headers.get("content-type")??"",/application\/json/);
-const m=await pointer.json(),names=[m.models,m.sound.render,m.sound.live,m.licences];
+const m=await pointer.json(),names=[m.models,m.sound.render,m.sound.live,m.licences,...Object.values(m.voices??{}).map(([file])=>file)];
 assert.equal(m.revision,revision,"Another release is live");
 assert.equal(digest(JSON.stringify({...m,revision:""})),revision,"The manifest was altered");
 let total=0;
@@ -36,7 +36,7 @@ for(const name of names){
   assert.match(name,validName);
   const res=await get("/port510/packs/"+name),type=res.headers.get("content-type")??"";
   assert.match(res.headers.get("cache-control")??"",/immutable/);
-  assert.match(type,name.endsWith(".js")?/javascript/:name.endsWith(".txt")?/text\/plain/:/application\/octet-stream/);
+  assert.match(type,name.endsWith(".js")?/javascript/:name.endsWith(".txt")?/text\/plain/:name.endsWith(".mp3")?/audio\/mpeg/:/application\/octet-stream/);
   policy(res);
   const body=Buffer.from(await res.arrayBuffer());
   assert.equal(digest(name.endsWith(".bin")?gunzipSync(body):body),name.slice(0,40),name);

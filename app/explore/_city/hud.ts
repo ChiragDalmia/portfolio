@@ -23,9 +23,11 @@ export class Hud {
   board=el("table","p-board");fill=el("i");power=el("div","p-power","",[this.fill]);lane=el("div","p-lane","",[this.board]);
   hop=button("p-hop");hit=button("p-hit");thumbs=el("div","p-thumbs","",[this.hop,this.hit]);mapKey=el("kbd");map=button("p-tool","",[this.mapKey,el("span","","Map")]);backKey=el("kbd");back=button("p-tool","",[this.backKey,el("span","","Reset")]);
   sheet=el("div","p-sheet");
+  // The picture house: black at the top and bottom, whoever is speaking, and a card between the reels.
+  who=el("b");said=el("span");line=el("p","p-line","",[this.who,this.said]);reel=el("p");type=el("p");skip=el("p","p-skip");film=el("div","p-film","",[el("i"),el("i"),this.reel,this.type,this.skip]);
   constructor(root:HTMLElement,host:Host){
     this.root=root;this.host=host;const o={signal:this.off.signal};this.board.setAttribute("aria-label","Scorecard, five frames");this.sheet.role="dialog";this.sheet.ariaModal="true";this.sheet.setAttribute("aria-labelledby","p-name");this.sheet.hidden=true;
-    root.append(el("div","p-top-left","",[this.docket,this.note]),el("div","p-tools","",[this.map,this.back]),this.card,this.lane,this.power,el("div","p-low","",[this.tip,this.act]),this.thumbs,this.sheet);
+    root.append(this.film,this.line,el("div","p-top-left","",[this.docket,this.note]),el("div","p-tools","",[this.map,this.back]),this.card,this.lane,this.power,el("div","p-low","",[this.tip,this.act]),this.thumbs,this.sheet);
     // A thumb on a button counts as the key it stands for, down and up.
     for(const [b,name] of [[this.hop,"hop"],[this.hit,"act"],[this.back,"reset"],[this.act,"act"]] as const){
       b.tabIndex=-1;b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);host.hold(name,true)},o);
@@ -42,7 +44,7 @@ export class Hud {
   key(k:string){return this.hand==="pad"?pads[k]:this.host.key(k)}
   // The one thing worth knowing right now about the controls.
   hint(key:string,text:string,seconds=5){this.tipped={key,text,until:performance.now()+seconds*1000}}
-  update(town:Town,hand:Hand,map:boolean,left:boolean){
+  update(town:Town,hand:Hand,map:boolean,left:boolean,captions=true){
     const {root}=this,g=town.game,c=g.riding,kind=c&&specs[c.model].kind,flag=(k:string,v:string|boolean)=>{const now=String(v);if(root.dataset[k]!==now)root.dataset[k]=now};
     if(town.menu!==this.menu)this.swap(town.menu);this.hand=hand;flag("hand",hand);flag("left",left);flag("map",map);flag("panel",!!town.menu);flag("lane",!!town.bowl);
     const key=(k:string)=>this.key(k);this.put(this.money,cash(g.cash));this.put(this.todo,this.words(town.todo));const t=town.left;this.put(this.clock,t<0?"":minutes(t));this.clock.toggleAttribute("data-late",t>=0&&t<11);
@@ -50,6 +52,8 @@ export class Hud {
     this.put(this.mapKey,key("map"));this.put(this.backKey,key("reset"));
     const p=town.menu?undefined:g.prompt;this.put(this.cap,key("act"));this.put(this.offer,p?.text??"");if(this.act.hidden===!!p)this.act.hidden=!p;
     const tip=!town.menu&&this.tipped&&performance.now()<this.tipped.until?this.tipped:undefined;this.put(this.tipKey,tip?.key?key(tip.key):"");this.put(this.tipText,tip?.text??"");if(this.tip.hidden===!!tip)this.tip.hidden=!tip;
+    const {film,line}=town.story,wait=town.holding,shot=film?.shot;flag("film",!!film||wait);this.put(this.who,line?.name??"");this.put(this.said,line?.text??"");const say=!!line&&(captions||!!film)&&!town.menu;if(this.line.hidden===say)this.line.hidden=!say;flag("who",line?.who??"");
+    this.put(this.reel,wait?town.hold>1.2?"The crew is on its way.":"":shot?.card??"");this.put(this.type,shot?.over??"");this.put(this.skip,film&&film.age>2.5?hand==="touch"?"Tap to skip":"Skip: "+key("act"):"");const dark=String(Math.round(Math.min(1,wait?1:film?.dark??0)*50)/50);if(this.film.style.getPropertyValue("--dark")!==dark)this.film.style.setProperty("--dark",dark);
     const b=town.bowl;this.put(this.hop,b?"Leave":g.hero.state==="tumble"?"Parachute":g.hero.state==="chute"?"Cut loose":c?"Get out":"Jump");
     this.put(this.hit,b?"Throw":p?"Do it":kind==="plane"?"Climb":kind==="boat"?"Hop":c?"Drift":"Hit");this.score(town);
   }

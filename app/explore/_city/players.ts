@@ -30,7 +30,7 @@ export class Players {
   group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();roster=new Map<string,number>();wanted=new Set<string>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
   light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero={x:0,y:0,z:0};jacket=0;
   // Where the cash counter and the speed plate are fixed, ready to hand to a mesh.
-  tag=new T.Matrix4();worn=false;badge=new T.Matrix4();plated="";screened=0;
+  tag=new T.Matrix4();worn=false;badge=new T.Matrix4();plated="";screened=0;free=false;
   constructor(scene:T.Scene,light:Light,models:Map<string,ModelData>,game:Game,small:boolean,fine:boolean){
     this.light=light;this.models=models;this.fine=fine;this.small=small;scene.add(this.group);
     const count=new Map<string,number>(),add=(id:string,by=1)=>count.set(id,(count.get(id)??0)+by);
@@ -52,6 +52,13 @@ export class Players {
     let c=this.crews.get(name);const r=this.roster.get(name);if(c||!r)return c;
     c=new Troupe(this.model(name),this.light,r,this.fine);this.crews.set(name,c);this.group.add(c.mesh);this.casters.push(c.mesh);return c;
   }
+  // The story brings its own people and cars. Room is made for them before they are on.
+  reserve(count:Record<string,number>){
+    for(const [id,n] of Object.entries(count)){
+      const c=this.crews.get(id);if((this.roster.get(id)??0)>=n)continue;this.roster.set(id,n);
+      if(c){c.dispose();this.group.remove(c.mesh);this.casters=this.casters.filter(o=>o!==c.mesh);this.crews.delete(id)}this.wanted.add(id);
+    }
+  }
   // Somebody far off waits a frame or two for an outfit nobody has worn yet, so the first picture is not kept waiting.
   waits(name:string,d:number){if(d<24||this.crews.has(name)||!this.roster.has(name))return false;this.wanted.add(name);return true}
   body(id:string,name:string,kit:PaintKit):Body{
@@ -70,12 +77,12 @@ export class Players {
   veil(b:Body,x:number,y:number,z:number,dt:number){
     const a=this.lens,h=this.hero,dx=h.x-a.x,dz=h.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)),high=a.y+(h.y+1-a.y)*t-y,off=Math.hypot(x-a.x-dx*t,z-a.z-dz*t);
     const lens=a.y-y,near=Math.hypot(x-a.x,z-a.z,lens>1.8?lens-1.8:Math.min(0,lens))<2.4,blocks=off<.7&&high>-.4&&high<2.2&&t*Math.hypot(dx,dz)<Math.hypot(dx,dz)-1.1;
-    b.veil=clamp(b.veil+(near||blocks?dt:-dt)/.2);return b.veil;
+    b.veil=clamp(b.veil+((near||blocks)&&!this.free?dt:-dt)/.2);return b.veil;
   }
   // So does any car that parks itself in front of yours.
   screen(b:Body,x:number,y:number,z:number,dt:number){
     const a=this.lens,h=this.hero,dx=h.x-a.x,dz=h.z-a.z,far=Math.hypot(dx,dz)||1,on=((x-a.x)*dx+(z-a.z)*dz)/far,off=Math.abs((x-a.x)*dz-(z-a.z)*dx)/far;
-    b.veil=clamp(b.veil+(off<1.9&&on>-2.5&&on<far-2&&Math.abs(y-h.y)<2.6?dt:-dt)/.2);return b.veil;
+    b.veil=clamp(b.veil+(off<1.9&&on>-2.5&&on<far-2&&Math.abs(y-h.y)<2.6&&!this.free?dt:-dt)/.2);return b.veil;
   }
   // Everyone in range is posed, placed and handed to one draw per outfit.
   update(town:Town,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,seen=true){
@@ -213,7 +220,7 @@ export class Players {
     const dx=h.x-a.x,dz=h.z-a.z,off=wrap(Math.atan2(dx,dz)-a.yaw),want=dx*dx+dz*dz<90&&Math.abs(off)<1.9?clamp(off,-1.05,1.05)*much:0;
     b.gaze+=(want-b.gaze)*Math.min(1,dt*7);pose.a[7]=mix(pose.a[7],b.gaze,Math.min(1,Math.abs(b.gaze)*3));
   }
-  zip({game,story,bowl}:Town,dt:number,time:number,calm:boolean,seen:boolean){
+  zip({game,bowl}:Town,dt:number,time:number,calm:boolean,seen:boolean){
     const h=game.hero,b=this.body("zip","zip",this.kit("zip","zip")),p=pose,go=Math.hypot(h.vx,h.vz),air=!h.ground&&h.state==="foot",was=this.was,step=Math.max(dt,.004);
     this.fit(b);p.start();
     const lead=calm?0:clamp((go-was.v)/step*.0065,-.24,.2);was.v=go;this.lean+=(lead-this.lean)*Math.min(1,dt*10);
@@ -232,7 +239,6 @@ export class Players {
       if(air){leap(p,h.vy,b.phase<.5?1:-1,h.air,time);key="air"+(b.phase<.5);ease=.12}
       else if(go>.6){walk(p,b.phase,go);key="run"}
       else if(bowl&&bowl.phase!=="over"&&strike<0){stand(p,time,{calm:true});p.arm(1,bowl.phase==="power"?-1.1*bowl.power:.75,.1,.35);p.add(1,.22);key="bowl"+bowl.phase;b.rest=0}
-      else if(story.party>0&&story.party<30){if(calm){stand(p,time,{calm});p.arms(2.75,.3,1.2)}else cheer(p,time,1);key="won";b.rest=0}
       else{
         stand(p,time,{calm});b.rest+=dt;
         if(!calm&&b.rest>5){const i=Math.floor(b.rest/2.6)%4;key+=i;if(i===0){for(const w of [-1,1])p.arm(w,.95,.12,2.25,-.12);p.shift(0,.02*Math.max(0,Math.sin(time*7)))}else if(i===1){p.arm(1,.85,.1,1.85,.75);p.look(-.1,.36)}else if(i===2){p.arms(2.75,.3,1.2);p.add(1,-.22);p.look(0,-.2)}else{p.arm(1,-.42,.78,1.55,.9);p.arm(-1,-.42,.78,1.55,.9)}}

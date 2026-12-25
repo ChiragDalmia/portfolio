@@ -8,6 +8,10 @@ type Hat=""|"cap"|"back"|"sun"|"bucket"|"captain"|"visor"|"band"|"straw";
 type Shape=[number,number,number,number,number,number,number];
 type Outfit={top:"bare"|"tee"|"tank"|"suit"|"aloha"|"bikini"|"coat"|"overall"|"robe";legs:"shorts"|"trousers"|"skirt"|"robe";hair:Hair;hat?:Hat;wear?:string[];shape?:Shape;mood?:"grin"|"scowl"|"flat"|"oh";feet?:Paint};
 export const outfits:Record<string,Outfit>={
+  khan:{top:"coat",legs:"trousers",hair:"pomp",shape:[1.12,.95,0,1,1,1.06,1.02],mood:"flat",feet:"#1b2130"},
+  invoice:{top:"suit",legs:"trousers",hair:"none",wear:["mask","tie","gloves"],shape:[1.05,.85,0,.95,1,1.05,1],mood:"flat",feet:"#1b2130"},
+  vale:{top:"suit",legs:"trousers",hair:"short",wear:["tie"],shape:[1,.88,0,.95,.96,1.04,1],mood:"flat",feet:"#3a2a22"},
+  gupta:{top:"robe",legs:"robe",hair:"bun",shape:[.92,1,.2,1.05,.95,.9,1.02],mood:"flat",feet:"#7a4d33"},
   zip:{top:"tee",legs:"shorts",hair:"short",hat:"back",wear:["pack","shades","socks","watch"],shape:[1.02,.95,0,1,1.04,1,1],mood:"grin",feet:"#ff5a3c"},
   moxie:{top:"tank",legs:"shorts",hair:"tail",hat:"band",wear:["gloves","shades2","boots","belt"],shape:[.9,.82,0,1.04,.94,1.06,1],mood:"grin",feet:"#24304a"},
   skeet:{top:"coat",legs:"trousers",hair:"mohawk",wear:["mask","chain","spikes","boots","parcel"],shape:[.88,.72,0,.84,.82,1.13,.96],mood:"scowl",feet:"#1b2130"},

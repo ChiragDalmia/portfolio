@@ -54,7 +54,7 @@ const nextConfig = {
   async headers() {
     return [
       {
-        source: "/port510/packs/:file([a-f0-9]{40}\\.(?:bin|js|txt))",
+        source: "/port510/packs/:file([a-f0-9]{40}\\.(?:bin|js|txt|mp3))",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {

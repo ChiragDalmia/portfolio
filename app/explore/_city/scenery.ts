@@ -58,15 +58,14 @@ class Tally {
 export class Scenery {
   light:CityLight;plan:Plan;group=new T.Group();loose=new T.Group();chunks:T.Object3D[]=[];still:Caster[]=[];moving:Caster[]=[];fields:Field[]=[];small:boolean;
   wheel=new T.Group();cabins:T.InstancedMesh;rings:T.InstancedMesh;parcels:T.InstancedMesh;gulls:T.InstancedMesh;
-  boards:{node:T.Group;y:number;fall:number;spin:number;still:number;side:number;down:boolean}[]=[];before:T.Mesh;after:T.Mesh;
+  boards:{node:T.Group;fresh:T.Mesh}[]=[];
   kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;bulbs:T.InstancedMesh;lampAt:{at:T.Vector4;of?:Prop}[]=[];hung:Float32Array;hid=new Set<Prop>();paint:T.ShaderMaterial;plain:T.ShaderMaterial;earth:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};beat=-1;tally:Tally;
   constructor(scene:T.Scene,light:CityLight,plan:Plan,small:boolean,fine:boolean){
     this.light=light;this.plan=plan;this.small=small;this.reach.value=small?230:400;
     light.sprig.value=sprig();this.paint=cityMaterial(light,{GLASS:1},fine);this.plain=cityMaterial(light,{},fine);this.earth=cityMaterial(light,{EARTH:1},fine);this.cast=castMaterial(light);
     this.clutter(fine);
-    const tower=plan.signs.filter(o=>o.text==="PALOMAR"),free:Sign[]=tower.map(o=>({...o,text:"SAVE THE PIER",color:"#4fe3ff",glow:3,wide:o.h*4.9}));
-    const sets=[twice(plan.signs.filter(o=>o.text!=="PALOMAR")),twice(tower),twice(free),[{text:"FLAT OUT",x:start.x,y:8.7,z:start.z-.7,yaw:Math.PI,h:1.9,color:"#ffe08a",glow:2},{text:"FLAT OUT",x:start.x,y:8.7,z:start.z+.7,yaw:0,h:1.9,color:"#ffe08a",glow:2},{text:"THE END (OF THE ROAD)",x:finish.x,y:8.7,z:finish.z-.7,yaw:Math.PI,h:1.5,color:"#ffe08a",glow:2}]],words=wording(sets.flat()),signs=sets.map(s=>signage(s,light,words));
-    for(const s of signs.slice(0,3))s.material.side=T.FrontSide;this.group.add(...signs);[,this.before,this.after]=signs;
+    const sets=[twice(plan.signs),[{text:"FLAT OUT",x:start.x,y:8.7,z:start.z-.7,yaw:Math.PI,h:1.9,color:"#ffe08a",glow:2},{text:"FLAT OUT",x:start.x,y:8.7,z:start.z+.7,yaw:0,h:1.9,color:"#ffe08a",glow:2},{text:"THE END (OF THE ROAD)",x:finish.x,y:8.7,z:finish.z-.7,yaw:Math.PI,h:1.5,color:"#ffe08a",glow:2}]],words=wording(sets.flat()),signs=sets.map(s=>signage(s,light,words));
+    signs[0].material.side=T.FrontSide;this.group.add(...signs);
     this.arches();
     // The big wheel turns on its own axle at the end of the pier.
     const w=plan.spots.wheel,hub=w.y+20.5;
@@ -151,18 +150,10 @@ export class Scenery {
     games.rings.forEach((r,i)=>{const fresh=game.time-r.taken>20;this.rings.setMatrixAt(i,at(r.x,r.y,r.z,0,r.yaw,calm?0:time*.5,fresh?cm:cm*.35));this.rings.setColorAt(i,ink.set(fresh?"#ffb52e":"#4fe3ff").multiplyScalar(fresh?2.1+Math.sin(time*3+i)*.4:.8))});
     this.rings.instanceMatrix.needsUpdate=true;this.rings.instanceColor!.needsUpdate=true;
     this.plan.parcels.forEach((p,i)=>this.parcels.setMatrixAt(i,game.parcels.has(i)?m.makeScale(0,0,0):at(p.x,p.y+1+Math.sin(time*2.2+i)*.16,p.z,0,time*1.4+i,0,cm*1.25)));this.parcels.instanceMatrix.needsUpdate=true;
-    this.tally.update(town);this.change(time);const mission=story.mission?.id??"";
+    this.tally.update(town);this.change(time);
     this.boards.forEach((b,i)=>{
-      // A broken board drops flat the way you were going, lies there a moment and is gone.
-      const hit=story.boards.has(i)||story.index>4,flat=Math.PI/2;
-      if(hit&&!b.down){const p=this.plan.spots["board"+i],h=game.hero;b.down=true;b.spin=5;b.fall=0;b.still=story.index>4?9:0;b.side=(h.x-p.x)*Math.sin(p.yaw)+(h.z-p.z)*Math.cos(p.yaw)>0?-1:1}else if(!hit&&b.down){b.down=false;b.fall=b.spin=b.still=0}
-      if(!b.down)b.fall=mission==="signs"?Math.sin(time*2.4+i)*.02:0;
-      else if(b.still)b.still+=dt;
-      else{b.spin+=dt*16;b.fall+=b.spin*b.side*dt;if(Math.abs(b.fall)>flat){b.fall=flat*b.side;if(b.spin>3)b.spin*=-.22;else b.still=dt}}
-      b.node.visible=b.still<3&&(b.node.position.x-game.hero.x)**2+(b.node.position.z-game.hero.z)**2<1e5;b.node.position.y=b.y+(b.down?.24*Math.min(1,Math.abs(b.fall))-Math.max(0,b.still-2.2)*.7:0);
-      b.node.rotation.x=b.fall;
+b.node.visible=(b.node.position.x-game.hero.x)**2+(b.node.position.z-game.hero.z)**2<1e5;b.fresh.visible=story.posters.has(i);
     });
-    this.before.visible=!story.lit;this.after.visible=story.lit&&Math.sin(time*9)>-.94;
     (this.gulls.material as T.ShaderMaterial).uniforms.flap.value=calm?.2:time;
   }
   // Red, amber and green for every signal, on the arm and on the post.
@@ -209,9 +200,10 @@ export class Scenery {
     const back=new T.Mesh(geometry(k.build()),this.paint) as Caster;back.scale.setScalar(cm);back.shade=this.cast;back.layers.enable(MOVING);this.moving.push(back);
     poster??=picture(portrait());
     const both=new T.BufferGeometry(),w=3.9,h=2.25;both.setAttribute("position",new T.Float32BufferAttribute([-w,h,0,w,h,0,-w,-h,0,w,-h,0,w,h,-.28,-w,h,-.28,w,-h,-.28,-w,-h,-.28],3));both.setAttribute("uv",new T.Float32BufferAttribute([0,1,1,1,0,0,1,0,0,1,1,1,0,0,1,0],2));both.setIndex([0,2,1,2,3,1,4,6,5,6,7,5]);
-    const face=new T.Mesh(both,new T.ShaderMaterial({uniforms:{...this.light,map:{value:poster}},vertexShader:"varying vec2 uv0;varying vec3 spot;void main(){uv0=uv;spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}",
+    const paste=(map:T.Texture)=>new T.Mesh(both,new T.ShaderMaterial({uniforms:{...this.light,map:{value:map}},vertexShader:"varying vec2 uv0;varying vec3 spot;void main(){uv0=uv;spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}",
       fragmentShader:`varying vec2 uv0;varying vec3 spot;uniform sampler2D map;${common} void main(){vec3 c=pow(texture2D(map,uv0).rgb,vec3(2.2));gl_FragColor=emit(fogged(c*(skyTop*1.2+key*.4+vec3(1.,.85,.6)*(1.-sun)*.9),spot),1.);}`}));
-    face.position.set(0,4.6,.04);node.add(back,face);node.position.set(p.x,p.y,p.z);node.rotation.set(0,p.yaw,0,"YXZ");this.group.add(node);return {node,y:p.y,fall:0,spin:0,still:0,side:1,down:false};
+    // The owners' poster goes straight over his.
+    const face=paste(poster),fresh=paste(notice??=picture(call()));face.position.set(0,4.6,.04);fresh.position.set(0,4.6,.05);fresh.scale.z=1.1;fresh.visible=false;node.add(back,face,fresh);node.position.set(p.x,p.y,p.z);node.rotation.set(0,p.yaw,0,"YXZ");this.group.add(node);return {node,fresh};
   }
   ribbon(){
     const mesh=new T.Mesh(new T.PlaneGeometry(26,2.7,40,1),new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...this.light,map:{value:null as T.Texture|null}},
@@ -224,9 +216,15 @@ export class Scenery {
     let px=124;g.font=font(px);const w=g.measureText(text).width;if(w>1470){px*=1470/w;g.font=font(px)}g.textAlign="center";g.textBaseline="middle";g.fillStyle="#24304a";g.fillText(text,768,88);
     const u=this.banner.material.uniforms.map;(u.value as T.Texture|null)?.dispose();u.value=picture(c);
   }
-  dispose(){this.group.add(this.loose);this.group.removeFromParent();this.group.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();for(const k of [o.material].flat() as T.ShaderMaterial[]){(k.uniforms?.map?.value as T.Texture|undefined)?.dispose?.();k.dispose()}}});poster=undefined}
+  dispose(){this.group.add(this.loose);this.group.removeFromParent();this.group.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();for(const k of [o.material].flat() as T.ShaderMaterial[]){(k.uniforms?.map?.value as T.Texture|undefined)?.dispose?.();k.dispose()}}});poster=notice=undefined}
 }
-let poster:T.Texture|undefined;
+let poster:T.Texture|undefined,notice:T.Texture|undefined;
+// Pasted up by hand, one night, by somebody in a hurry.
+function call(){
+  const c=sheet(1024,590),g=c.getContext("2d")!;g.fillStyle="#f4ecd8";g.fillRect(0,0,1024,590);g.fillStyle="#1c2740";g.fillRect(0,0,1024,120);g.fillStyle="#ffc22e";g.font=font(92);g.fillText("IS THIS YOUR CAR?",44,94,936);
+  g.fillStyle="#ffc22e";g.beginPath();g.roundRect(70,300,420,110,26);g.roundRect(160,220,230,110,40);g.fill();g.fillStyle="#1c2740";g.fillRect(186,244,84,62);g.fillRect(286,244,78,62);for(const x of [160,400]){g.beginPath();g.arc(x,412,42,0,7);g.fill()}
+  g.font=font(84);g.fillText("GRAND PRIX.",540,300,440);g.fillText("TOMORROW NIGHT.",540,386,440);g.font=font(50);g.fillText("Bring your keys.",540,460,440);g.fillStyle="#b3382c";g.font=font(46);g.fillText("It was never in a film.",70,540,700);return c;
+}
 // Duke Palomar, as he would like to be seen.
 function portrait(){
   const c=sheet(1024,590),g=c.getContext("2d")!,p=(color:string,...a:number[])=>{g.fillStyle=color;g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();g.fill()};
@@ -235,6 +233,6 @@ function portrait(){
   p("#f1bf94",185,190,365,190,372,320,330,392,220,392,178,320);p("#e8b04a",165,215,180,110,250,70,360,80,395,130,378,220,360,180,195,182);p("#f6cd6a",200,118,262,82,352,92,372,128,240,140);
   for(const x of [192,284])p("#141b2c",x,226,x+80,226,x+72,272,x+12,272);p("#5fd0ff",202,234,232,234,220,260,206,260);p("#5fd0ff",294,234,324,234,312,260,298,260);p("#141b2c",262,232,292,232,292,240,262,240);
   p("#fff",226,322,330,318,320,350,240,352);p("#7b2f33",222,318,334,313,331,322,226,327);p("#8a5230",320,340,392,352,390,364,318,352);p("#ff5a2e",392,350,404,352,402,368,390,366);
-  g.fillStyle="#24304a";g.font=font(150);g.fillText("PALOMAR",486,250,500);g.font=font(66);g.fillStyle="#fff7e8";g.fillText("IT'S ALL PARKING NOW",490,346,496);return c;
+  g.fillStyle="#24304a";g.font=font(150);g.fillText("PALOMAR",486,250,500);g.font=font(66);g.fillStyle="#fff7e8";g.fillText("DOES HIS OWN STUNTS",490,346,496);g.font=font(34);g.fillText("Mostly. A Vale Picture.",490,404,496);return c;
 }
 

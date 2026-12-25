@@ -13,7 +13,7 @@ export type Ring=Point&{y:number;yaw:number;taken:number};
 const start={x:28,z:-478},finish={x:28,z:462},canvas={x:84,z:-182};
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),near=(a:Point,b:Point,r:number)=>gap(a,b)<r;
 export class Games {
-  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];foe?:Actor;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;chase=0;lost=0;caught=0;seen=false;warned=0;
+  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];foe?:Actor;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;chase=0;lost=0;caught=0;seen=false;warned=0;last={id:"",score:0,at:-1};
   constructor(game:Game,best:Records={}){
     this.game=game;this.best=best;const {plan}=game;
     this.buoys=plan.props.filter(p=>p.kind==="buoy");
@@ -22,17 +22,21 @@ export class Games {
   show(text:string,seconds=2.2){this.shown=text;this.until=this.game.time+seconds}
   // What the plate or the board reads right now.
   get text(){return this.game.time<this.until?this.shown:""}
-  record(id:keyof Records,value:number,low=false){const old=this.best[id],beats=(n:number)=>low?value<n:value>n;if(old!==undefined&&!beats(old))return false;this.best[id]=value;return beats(house[id][1])}
+  record(id:keyof Records,value:number,low=false){this.last={id,score:value,at:this.game.time};const old=this.best[id],beats=(n:number)=>low?value<n:value>n;if(old!==undefined&&!beats(old))return false;this.best[id]=value;return beats(house[id][1])}
   // A new best pays properly. After that it is mostly for the fun of it.
   pay(cash:number,big=false){cash=Math.round(big?cash:cash*.2);this.game.cash+=cash;this.game.emit("coin",this.game.hero,clamp(cash/300));if(big)this.game.emit("cheer",this.game.hero)}
   end(){this.now="";this.score=0;this.time=0}
-  update(dt:number,busy=false,between=false){
+  // The story may ask for some of these in the middle of a scene, whoever is chasing whom. Then those run and the rest stay shut.
+  update(dt:number,busy=false,between=false,uses?:string[]){
     this.time+=dt;this.depart();
+    if(uses){if(this.now&&!uses.includes(this.now))this.halt();for(const k of uses)if(k==="patrol")this.patrol(dt);else if(k!=="bowl")this[k as "air"]();return}
     // A job has the whole stage once it is under way. On the road to one, whatever needs no clock and no police is open.
     if(busy&&!between||busy&&(this.now==="flat"||this.now==="buoy"||this.cops.length)){this.halt();return}
     if(busy){this.heat=0;this.air();this.sky();this.box();return}
     this.air();this.flat();this.buoy();this.sky();this.box();this.patrol(dt);
   }
+  // The patrol turns out because the story says so.
+  call(){this.heat=8}
   halt(){
     if(this.now==="buoy")this.reset();if(this.foe){const f=this.foe;this.game.actors=this.game.actors.filter(a=>a!==f);this.foe=undefined}
     if(this.now)this.end();this.until=0;this.leap=undefined;if(this.cops.length)this.stand();this.heat=0;
@@ -150,6 +154,6 @@ export class Games {
       return true;
     });
   }
-  stand(){for(const c of this.cops){c.goal=c.way=c.track=undefined;this.leaving.push(c)}this.cops=[];this.heat=0;this.lost=this.caught=this.chase=0;if(this.officer)this.officer.due=this.game.time+12}
+  stand(){if(this.cops.length)this.last={id:"patrol",score:this.caught>3?0:1,at:this.game.time};for(const c of this.cops){c.goal=c.way=c.track=undefined;this.leaving.push(c)}this.cops=[];this.heat=0;this.lost=this.caught=this.chase=0;if(this.officer)this.officer.due=this.game.time+12}
 }
 export { finish,start };

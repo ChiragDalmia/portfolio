@@ -80,8 +80,7 @@ export class Sound {
       const moved=Math.hypot(at.x-this.at.x,at.z-this.at.z);
       if(now>this.look&&moved>.8){this.look=now+.1;this.at={x:at.x,z:at.z};this.ground=footing(game,at.x,at.y,at.z)}
       rider.update(game,Math.min(dt,.1),now,this.ground);rider.body(game,now);
-      // The party on the pier lifts the floor. Everything else is the pulse of the game.
-      groove.update(Math.max(pulse.level,story.party&&story.party<150?.6:0),this.levels.music>0);
+      groove.update(pulse.level,this.levels.music>0);
       if(now<this.slow)return;this.slow=now+.045;
       beach.update(game,story,this.ear,hour,now,this.ground);
       traffic.update(game,this.ear,now,[...story.chasers,...games.cops].map(v=>v.id));traffic.siren(this.ear,now,games.cops);
