@@ -207,7 +207,9 @@ const roof:Step={
     for(const p of g.near(-193,267))if(p.kind==="lamp")g.gone.add(p);
   },
   tick(s,g,dt){
-    roll(s,9,"stunt");wall(s,g);chat(s,g,dt);const sat=wheel(s,g),h=g.hero;if(gap(h,ramp)<9||h.y>3)s.n.foot=1;else if(gap(h,ramp)>30)s.n.foot=0;
+    roll(s,9,"stunt");wall(s,g);chat(s,g,dt);const sat=wheel(s,g),h=g.hero;
+    // Squarely in the mouth of it, or on it. Beside it does not count, there is only a wall there.
+    const line=Math.abs(h.z-ramp.z);if(h.y>2.6||line<4&&h.x>-200&&h.x<-176)s.n.foot=1;else if(line>4.6||gap(h,ramp)>30)s.n.foot=0;
     if(!s.n.up&&gap(h,ramp)<75){s.n.up=1;s.hush();s.say("drive-roof-1");s.say("drive-roof-2");s.say("drive-roof-3")}
     return sat&&h.y>11.4&&h.ground&&h.x>-176&&h.x<-116&&h.z>266&&h.z<308;
   },
