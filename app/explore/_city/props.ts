@@ -408,7 +408,7 @@ function dish():Prop{
 function pads():Prop{
   const mitt=(s:number)=>{const k=kit();k.put(0,0,.55,0,()=>{
       k.k("cloth");k.put(0,0,0,0,()=>k.cylinder(0,-.05,0,.185,.085,s<0?"#8f1d2c":"#1f3f8f",18,.165),Math.PI/2);k.put(0,0,.036,0,()=>k.cylinder(0,0,0,.15,.012,"#f1e8d2",18),Math.PI/2);k.box(0,-.05,-.075,.15,.1,.07,dark);
-      if(s<0){k.print(0,.005,.054,.19,.225,khan(),{px:1500,warm:.6});for(const [x,y,a] of [[-.075,.105,.7],[.075,.105,-.7],[-.075,-.1,-.7],[.075,-.1,.7]])k.print(x,y,.057,.07,.026,sign([""],{bg:"#e9dfb4"}),{px:200})}
+      if(s<0){k.print(0,.005,.054,.19,.225,khan(),{px:1500,warm:.6});for(const [x,y] of [[-.075,.105],[.075,.105],[-.075,-.1],[.075,-.1]])k.print(x,y,.057,.07,.026,sign([""],{bg:"#e9dfb4"}),{px:200})}
       else for(const [r,c] of [[.12,"#c8372d"],[.075,"#f1e8d2"],[.04,"#c8372d"]] as [number,string][])k.print(0,0,.052+(.13-r)*.02,r*2,r*2,(g,w)=>{g.fillStyle=c;g.beginPath();g.arc(w/2,w/2,w/2,0,7);g.fill()},{px:600})});
     return {kit:k,at:[s*.19,1.26,.04] as XYZ,pose:(p:Pose)=>{const up=Math.max(0,-s*p.t);return {pitch:.62-up*.72+Math.max(0,s*p.t)*.4,yaw:-s*up*.12,y:up*.05}}}};
   return {kit:kit(),parts:[mitt(-1),mitt(1)],moves:true};

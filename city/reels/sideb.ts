@@ -59,6 +59,7 @@ const round:Step={
       for(const e of g.events)if(e.kind==="swing"&&e.x===g.hero.x){n.idle=g.time;if(b.time>6)one(s,"miss",6)}
       if(g.time-(n.idle??g.time)>4)one(s,"rest",7);n.idle??=g.time+3;return;
     }
+    if(n.on&&!n.rung){n.rung=1;g.emit("cue",{...ring},1,"bell")}
     if(!n.on)return g.time-n.at>2?lose(s,"round"):undefined;
     return b.last.id==="box"&&b.last.at>=n.at&&b.last.score>=8?true:lose(s,"round");
   },
@@ -102,7 +103,7 @@ const ride:Step={
 };
 
 // ---- Mango Records. x and z are metres from the mat inside the door, z running in.
-const bins=[{x:-3.4,name:"slow",level:.05},{x:-4.6,name:"steady",level:.45},{x:-5.8,name:"loud",level:.95}];
+const bins=[{x:-3.4,name:"slow",level:.05,song:"rain"},{x:-4.6,name:"steady",level:.45,song:"clouds"},{x:-5.8,name:"loud",level:.95,song:"strip"}];
 // Who comes in, in what clothes, and which of the three they need.
 const people:[kind:string,need:number][]=[["suit",0],["retiree",2],["detector",1],["preacher",2],["yogi",0],["gym",1]];
 // Whoever is being served stands at the open end of the counter, where the bins cannot hide them.
@@ -112,7 +113,7 @@ type Guest={id:string;need:number;path:number[][];state:"in"|"line"|"asked"|"sta
 const clamped=(n:number)=>clamp(n,0,3);
 // Everybody in the shop, for one take. The room itself forgets them whenever he steps outside.
 class Shop {
-  s:Story;room?:Room;list:Guest[]=[];sold=0;gone=0;next=0;due=0;hear=0;disc=-1;put=0;phase:"shift"|"bill"|"sign"="shift";
+  s:Story;room?:Room;list:Guest[]=[];sold=0;gone=0;next=0;due=0;hear=0;disc=-1;put=0;post=false;phase:"shift"|"bill"|"sign"="shift";
   constructor(s:Story){this.s=s}
   get g(){return this.s.game}
   at([x,z]:number[]):Point&{y:number}{return {...this.room!.at(x,z),y:up}}
@@ -140,6 +141,8 @@ class Shop {
   // Feet first, then faces.
   legs(){
     const {g}=this,h=g.hero;let place=0;
+    // The camera only goes round behind him once he has stopped, so left stays left under his thumb.
+    if(!this.behind)this.post=false;else if(g.pace<.4)this.post=true;
     for(const v of [...this.list]){
       const a=this.body(v.id);if(!a)continue;if(v.state==="in"||v.state==="line"||v.state==="asked"){const to=line[clamped(place++)];if(v.path.length<2)v.path=[to]}
       const p=v.path[0]&&this.at(v.path[0]),d=p?gap(p,a):0;
@@ -157,7 +160,7 @@ class Shop {
       const dance=v.state==="stay"||v.state==="line"&&suits(v)&&disc>=0;a.clip=dance?([undefined,"listen","clap","cheer"] as const)[disc+1]:v.left<18?"arms":undefined;if(dance&&disc===2&&!a.vy&&(g.tick+v.need*9+(+v.id.slice(-1))*13)%34===0)a.vy=3}
     for(const id of ["guest0","guest1"]){const a=this.body(id);if(a&&disc===2&&!a.vy&&(g.tick+(id==="guest1"?17:0))%30===0)a.vy=2.8}
   }
-  play(n:number){const {s,g}=this;this.disc=n;this.put=g.time;s.town.disc=bins[n].level;s.act("reach");g.emit("door",g.hero,.35,"disc");const v=this.waiting[0];if(v?.state==="asked")this.hear=Math.max(g.time+1.6,g.time+s.due()+.3)}
+  play(n:number){const {s,g}=this;this.disc=n;this.put=g.time;s.town.disc=bins[n].level;s.song=bins[n].song;s.act("reach");g.emit("door",g.hero,.35,"disc");const v=this.waiting[0];if(v?.state==="asked")this.hear=Math.max(g.time+1.6,g.time+s.due()+.3)}
   leave(v:Guest,to:"stay"|"out"){v.state=to;v.path=to==="out"?[...outward]:[[-2.7,6.2],floor[(+v.id.slice(-1)||6)-1]];v.to=undefined}
   tick(dt:number){
     const {s,g}=this,t=g.time;if(this.put&&t>this.put+.55){this.put=0;s.act()}
@@ -176,7 +179,7 @@ class Shop {
 const shops=new WeakMap<Story,Shop>(),here=(s:Story)=>{let k=shops.get(s);if(!k)shops.set(s,k=new Shop(s));return k};
 // Beside the coupe, and in through the door by itself on a second take.
 const arrive=(s:Story)=>{if(!s.game.vehicle("b-coupe"))coupe(s,-114.5,-126.2,west)},enter=(s:Story)=>{const t=s.town,d=t.site("mango");if(d&&!t.room&&s.n.cold){s.n.cold=0;t.enter(d)}};
-const counter=(s:Story,aspect=1.6):Look|undefined=>{const k=here(s),r=k.room;if(!r||r!==s.town.room||!k.behind)return;const h=k.local(s.game.hero);
+const counter=(s:Story,aspect=1.6):Look|undefined=>{const k=here(s),r=k.room;if(!r||r!==s.town.room||!k.post)return;const h=k.local(s.game.hero);
   // On a phone it stands further back, and keeps the shop above the words.
   if(aspect<1){const a=r.at(-3.6,14),b=r.at(-3.6,7.4);return [a.x,up+2.5,a.z,b.x,up+.1,b.z,46]}
   const a=r.at(-2.5+(h.x+4.6)*.1,13.6),b=r.at(-3.5+(h.x+4.6)*.15,5.4);return [a.x,up+2.75,a.z,b.x,up+1.2,b.z,44]};
@@ -185,7 +188,7 @@ const shift:Step={
   todo:s=>s.town.inside!=="mango"?"Go into Mango Records":!here(s).behind?"Get behind the counter":here(s).phase==="bill"?"Hear him out":"Look after the shop: "+here(s).sold+" of 4",
   goal:s=>{const k=here(s);return s.town.inside!=="mango"?shop:k.behind||!k.room?undefined:{...k.room.at(-3.6,9.6),y:up}},
   begin:s=>{
-    shops.set(s,new Shop(s));arrive(s);s.n.cold=s.cold?1:0;if(!s.cold){const c=s.go("b-coupe"),x=c.x+Math.cos(c.yaw)*1.9,z=c.z-Math.sin(c.yaw)*1.9;s.put("khan",x,z,0);s.walk("khan",-107.6,-121.6,2.4)}
+    s.song="";shops.set(s,new Shop(s));arrive(s);s.n.cold=s.cold?1:0;if(!s.cold){const c=s.go("b-coupe"),x=c.x+Math.cos(c.yaw)*1.9,z=c.z-Math.sin(c.yaw)*1.9;s.put("khan",x,z,0);s.walk("khan",-107.6,-121.6,2.4)}
   },
   spots:s=>{const k=here(s);if(!k.behind||k.phase!=="shift")return [];return bins.map((b,i)=>({...k.at([b.x,9.6]),r:.95,text:(i===k.disc?"Again: ":"Play something ")+b.name,go:()=>k.play(i)}))},
   tick:(s,g,dt)=>{
@@ -205,10 +208,10 @@ const move=(s:Story)=>{const k=here(s);k.phase="sign";k.legs()};
 const pip=(s:Story)=>here(s).list.find(v=>v.id==="pip");
 const courier:Shot[]=[
   {say:["sideb-courier-1"],from:s=>inside(s,[-3.9,2.1,10.7],[-1.2,1.35,2],46),to:s=>inside(s,[-3.7,2.0,10.5],[-1.9,1.4,6.4],40),
-    begin:s=>{const k=here(s),v=k.list.find(o=>o.id==="invoice");if(v)k.leave(v,"stay");k.come("pip");k.body("pip")!.hold="clipboard";Object.assign(s.game.hero,k.at([-3.9,9.55]),{yaw:k.room!.yaw+Math.PI});s.act("arms");s.hush();s.say("sideb-courier-1",2.6)},tick:move},
+    begin:s=>{const k=here(s),v=k.list.find(o=>o.id==="invoice");if(v)k.leave(v,"stay");k.come("pip");s.game.emit("cue",s.game.hero,.4,"bell");k.body("pip")!.hold="clipboard";Object.assign(s.game.hero,k.at([-3.9,9.55]),{yaw:k.room!.yaw+Math.PI});s.act("arms");s.hush();s.say("sideb-courier-1",2.6)},tick:move},
   // Customer by customer, the whole shop turns round.
   {for:3.1,from:s=>inside(s,[-1.7,2.55,11.2],[-1.5,1.05,5.8],50),to:s=>inside(s,[-1.8,2.35,10.8],[-1.6,1.1,5.8],46),
-    begin:s=>{s.town.disc=.01},
+    begin:s=>{s.town.disc=.01;s.song=""},
     tick:(s,g,t)=>{const k=here(s),a=k.body("pip")!;[...k.list].filter(v=>v.id!=="pip").sort((v,w)=>(w.path[0]?.[0]??0)-(v.path[0]?.[0]??0)).forEach((v,i)=>{const b=k.body(v.id);if(!b)return;b.clip=undefined;if(t>.3+i*.45)v.to=angle(b,a)});for(const [i,id] of ["guest0","guest1"].entries()){const b=k.body(id);if(b&&t>1.2+i*.3)Object.assign(b,{state:"still",yaw:angle(b,a)})}move(s)}},
   {say:["sideb-courier-2"],from:s=>inside(s,[-2.0,1.95,7.3],[-3.95,1.5,9.6],36),to:s=>inside(s,[-2.15,1.93,7.45],[-3.95,1.5,9.6],33),begin:s=>{s.act()},tick:move},
   {say:["sideb-courier-3"],from:s=>inside(s,[-3.35,1.8,9.7],[-2.05,1.42,7.8],38),to:s=>inside(s,[-3.25,1.76,9.5],[-2.05,1.44,7.8],33),
@@ -225,7 +228,7 @@ const list:Step={
   mark:[shop.x,-121.4,0],indoors:true,view:counter,
   todo:s=>s.town.inside!=="mango"?"Go into Mango Records":!here(s).behind?"Get behind the counter":(s.n.read??0)>=1?"Hand it over":s.n.look===2?"Keep Pip talking":s.n.look===1?"Put it down":"Read the list while Pip talks",
   goal:shift.goal,
-  begin:s=>{shops.set(s,s.cold||!shops.get(s)?new Shop(s):here(s));arrive(s);s.n.cold=s.cold?1:0;scene(s);
+  begin:s=>{s.song="hush";shops.set(s,s.cold||!shops.get(s)?new Shop(s):here(s));arrive(s);s.n.cold=s.cold?1:0;scene(s);
     // Somebody parks it while he is busy.
     s.build("album")},
   spots:s=>{const k=here(s),n=s.n;if(!k.behind||(n.read??0)>=1)return [];return [{...k.at([-4.6,9.6]),r:2.6,text:n.look===2?"Keep Pip talking":n.look===1?"Put it down":"Hold to read the list",go:()=>{if(n.look===2)n.ask=1}}]},
@@ -240,12 +243,12 @@ const list:Step={
     }
     if(n.read>=1&&quiet){n.done=1;s.say("sideb-list-1",.3);s.say("sideb-list-2",.3);s.say("sideb-list-3",.3);return false}
     if(n.look===0){
-      p.to=angle(a,kh);if(reads){const was=Math.floor(n.read*3);n.read=Math.min(1,n.read+dt/17);const now=Math.floor(n.read*3+1e-6);if(now>was){s.town.tell(facts[now-1]);g.emit("coin",g.hero,.2,"page")}}
+      p.to=angle(a,kh);if(reads){const was=Math.floor(n.read*3);n.read=Math.min(1,n.read+dt/24);const now=Math.floor(n.read*3+1e-6);if(now>was){s.town.tell(facts[now-1]);g.emit("cue",g.hero,.7,"paper")}}
       if(!quiet)n.till=t+1.5;else if(t>n.till&&n.read<1){n.look=1;n.till=t+1;a.clip="look"}
     }else if(n.look===1){p.to=wrap(angle(a,kh)+(wrap(angle(a,g.hero)-angle(a,kh)))*.45);if(t>n.till){n.look=2;n.till=t+4;n.held=g.acted?1:0;n.ask=0;a.clip=undefined}}
     else{
       p.to=angle(a,g.hero);if(!g.acted)n.held=0;
-      if(n.held&&t>n.till-3.75||t>n.till){n.caught=(n.caught??0)+1;if(n.caught>2)return lose(s,"list");s.say(`sideb-peek-${n.caught}`,0);n.read=Math.max(0,Math.floor(n.read*3)-1)/3;n.look=0;n.till=t+2;g.emit("shut",g.hero)}
+      if(n.held&&t>n.till-3.75||t>n.till){n.caught=(n.caught??0)+1;if(n.caught>2)return lose(s,"list");s.say(`sideb-peek-${n.caught}`,0);n.read=Math.max(0,Math.floor(n.read*3)-1)/3;n.look=0;n.till=t+2;g.emit("cue",g.hero,.9,"paper")}
       else if(n.ask){n.ask=0;const i=n.chat=(n.chat??0)%3+1;s.say(`sideb-chat-${i*2-1}`,0);s.say(`sideb-chat-${i*2}`,.1);n.look=0;n.till=t+2}
     }
     return false;
