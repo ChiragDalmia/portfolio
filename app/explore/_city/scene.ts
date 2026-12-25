@@ -230,7 +230,7 @@ export class Scene {
     const inside=!!town.room&&!indoors.open,hour=this.hour%24,day=daylight(light,hour,{cover:.03,sea:true}),u=this.sky.uniforms;
     indoors.shine();u.trueSun.value.copy(day.real);u.cover.value=.17;u.night.value=day.nightly;
     const {shot}=this;for(const k of ["wet","rain","fog"] as const)this.mood[k]+=(story.air[k]-this.mood[k])*(snap?1:1-Math.exp(-dt*(k==="wet"?.3:.7)));
-    lens.star=false;if(shot)lens.shoot(shot,game,eye.aspect,story.film?.shot,this.calm?0:dt);else if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else lens.update(game,dt,eye.aspect,this.calm,inside);
+    lens.star=false;if(shot)lens.shoot(shot,game,eye.aspect,story.film?.shot,this.calm?0:dt);else if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else{if(story.n.low&&lens.hold<=0)lens.pitch+=(.03-lens.pitch)*Math.min(1,dt*1.6);lens.update(game,dt,eye.aspect,this.calm,inside)}
     // From inside a wall you see out of it.
     this.scenery.paint.side=lens.inside?T.FrontSide:T.DoubleSide;
     const k=lens.shake*lens.shake,t=this.time*41;eye.position.set(lens.x+Math.sin(t)*k*.16,lens.y+Math.sin(t*1.3+2)*k*.18,lens.z+Math.cos(t*.9)*k*.16);
