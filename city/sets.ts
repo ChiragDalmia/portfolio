@@ -16,6 +16,8 @@ export const sets:Record<string,Set3>={
     wall(-20,4.7,.9,.9,8),wall(30,4.5,.9,.9,5),wall(28.6,-5,3.4,.8,1.15),wall(17.6,-2.9,3.4,1.1,.95),wall(-5.3,-2.5,1.1,.4,1.9),wall(24.6,-3.2,1.3,.9,1.3),wall(-4,-8.2,2.8,1.4,1.7)]},
   // He pushes from the origin, so the train is all in front of him.
   carts:{x:-155,z:152,y:1.2,yaw:-Math.PI/2,blocks:[wall(0,1.95,.62,2.45,1.05,0)]},
+  // Two things that are held, and one that stands at the kerb outside Mango Records.
+  pads:{x:84,z:-182,y:1.7,yaw:0},clue:{x:80,z:-180,y:2.9,yaw:0},album:{x:-101.7,z:-122.1,y:1.2,yaw:-2.75,blocks:[wall(0,0,1.7,.8,1.1,0),wall(0,-.37,1.4,.1,2,0)]},
   cart:{x:-160,z:152,y:1.2,yaw:0,blocks:[wall(0,0,.62,1,1.05,0)]},
   yard:{x:-144,z:474,y:1.2,yaw:0,blocks:[
     // The office is a passage: in at the south end, past the table, out at the north end.
