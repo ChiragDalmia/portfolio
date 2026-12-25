@@ -1,7 +1,7 @@
 import type { Look,Shot } from "../film.ts";
 import type { Game,Vehicle } from "../game.ts";
 import { speed } from "../ride.ts";
-import { angle,clamp,wrap,type Point } from "../spatial.ts";
+import { angle,clamp,type Point } from "../spatial.ts";
 import type { Mission,Place,Step,Story } from "../story.ts";
 import { Double } from "./double.ts";
 import { abreast,ahead,gap,near } from "./kit.ts";
@@ -254,10 +254,8 @@ const jump:Step={
 };
 // The trailer. The tyres leave the concrete, the picture slows down and the simulation does not. This one plays to the end.
 // Two lines in one second of game, which is almost four on the screen.
-function float(s:Story,g:Game,_t:number,dt:number){
-  const l=s.line,c=s.go("stunt");s.film!.age=0;
-  // The last of a crooked run is straightened out in the air, well before the towers.
-  if(!c.ground&&c.x<-60){const t=Math.max(.12,(-86-c.x)/Math.max(12,c.vx)),k=1-Math.exp(-dt*9);c.vz+=((287.4-c.z)/t-c.vz)*k;c.yaw+=wrap(Math.atan2(c.vx,c.vz)-c.yaw)*k*.5;c.spin*=1-k}
+function float(s:Story,g:Game){
+  const l=s.line;s.film!.age=0;
   if(g.tick%5===0)shoo(s,-44,287,42,4);if(l?.id.startsWith("drive-air")&&!s.n[l.id]){s.n[l.id]=1;l.until=g.time+Math.max(.36,s.lasts(l.id)*slow);s.free=l.until}
 }
 // The camera beside him draws in as the towers do.
@@ -265,7 +263,7 @@ const squeeze=(h:Hero)=>Math.min(1,Math.max(0,(h.x+96)/11));
 const over:Step={film:[
   {for:.36,from:me(h=>[-97,1.75,291.5,h.x*.92-9,h.y*.9+1.2,287,58]),to:me(h=>[-96.4,1.75,291.2,h.x,h.y+.5,h.z,54]),begin(s,g){s.n.slow=slow;s.heat=1;g.emit("cue",g.hero,1,"hit");s.line=undefined;s.free=0;for(const a of g.actors)a.said=Math.min(a.said,g.time);s.say("drive-air-1",.06)},tick:float},
   {for:.34,from:me(h=>[h.x+1.6+squeeze(h)*3,h.y+1.1,h.z-5.4+squeeze(h)*3.6,h.x+.6,h.y+.55,h.z,44]),to:me(h=>[h.x+6,h.y+.1,h.z-1.5,h.x+.3,h.y+.7,h.z,46]),begin(s){s.say("drive-air-2",.04)},tick:float},
-  {for:3,from:()=>[-47,1.62,285.6,-70,4,287.2,40],to:me(h=>[-46.6,1.62,285.7,h.x,h.y+.6,h.z,42]),tick(s,g,t,dt){float(s,g,t,dt);if(g.hero.ground||t>1.2){s.film!.len=t;s.n.slow=0}}},
+  {for:3,from:()=>[-47,1.62,285.6,-70,4,287.2,40],to:me(h=>[-46.6,1.62,285.7,h.x,h.y+.6,h.z,42]),tick(s,g,t){float(s,g);if(g.hero.ground||t>1.2){s.film!.len=t;s.n.slow=0}}},
   // They look straight ahead for a while.
   {for:3.6,from:me(h=>[12,1.3,288.8,h.x,h.y+.9,h.z,17]),to:me(h=>[h.x+6.5,1.75,288.6,h.x,h.y+.9,h.z,40]),begin(s,g){s.n.slow=0;s.heat=0;s.song="";g.emit("cue",g.hero,1,"hush");s.drive(-1,287,40)},
     tall:blend(me(h=>[12,1.3,288.8,h.x,h.y+1.2,h.z,28]),me(h=>[h.x+7,1.75,288.6,h.x,h.y+1,h.z,56])),
