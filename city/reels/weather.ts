@@ -131,7 +131,7 @@ const screens:Shot[]=[
 // The other plane tips a wing over the tower and leaves by the way it came. He needs both hands for the wheel, so his own flies level meanwhile.
 const level=(s:Story,g:Game,t:number)=>{const c=wing(g);if(c)glide(c,[[320,236,600],[over[0],over[4]!,over[1]],[over[0]-50,over[4]!,over[1]-78]],t,30)};
 const dropping:Shot[]=[
-  {from:s=>{const c=s.go(his);return [72,240,196,c.x,c.y-1.5,c.z,42]},for:3.7,say:["weather-drop-1"],begin:s=>{s.n.run=long[36]-34;s.n.cans=0},
+  {from:s=>{const c=s.go(his);return [74,233.5,206,c.x,c.y-3,c.z,30]},for:3.7,say:["weather-drop-1"],begin:s=>{s.n.run=long[36]-34;s.n.cans=0},
     tick:(s,g,t,dt)=>{s.n.run+=dt*44;const c=s.go(his);glide(c,line,s.n.run/44,44);if(t>1.1&&!s.n.cans){s.n.cans=1;drop(s,g,c)}sink(s,dt);level(s,g,t)}},
   // From under them, with the roof they are for.
   {from:()=>[84,164,205,70,113,174,40],to:()=>[82,159,203,70,113,175,36],for:3.4,say:["weather-drop-2"],begin:(s,g)=>drop(s,g,{x:77,y:153,z:190}),tick:(s,g,t,dt)=>{sink(s,dt);level(s,g,t+3.7)}},
