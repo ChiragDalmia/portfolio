@@ -49,6 +49,10 @@ export const words:Record<string,Line>={
 
   // As Max gets on her bike:
   "wrecks-ride-1":["moxie","Take my bike! Hang back! You're traffic!"],
+  // Along the way, if he is doing it right:
+  "wrecks-tail-1":["max","He's indicating. Nobody's there. Who does that?"],
+  "wrecks-tail-2":["max","He stopped. For a red light. What's he hiding?"],
+  "wrecks-tail-3":["max","He let a pigeon cross. This man is a professional."],
 
   // PLAY "follow". mark: beside Moxie's bike, (96,-345), or whatever he likes. todo: "Follow the blue car"
   // About 40 seconds round the north blocks, ending at the top of the strip, (28,-440). Moxie on the phone, eating. Too close and he
@@ -87,7 +91,7 @@ export const words:Record<string,Line>={
   "wrecks-strip-3":["invoice","I am booked to die in this car on Thursday. I came early."],
   "wrecks-strip-4":["nana","Nana Bolt. My door drops in forty. It doesn't stop."],
   "wrecks-strip-5":["max","Not now."],
-  "wrecks-strip-6":["nana","Ten seconds. Don't lift. Duck."],
+  "wrecks-strip-6":["nana","The motor's warm. Ten seconds. Don't lift. Duck."],
   // The tenth cart, crossing at about z 0:
   "wrecks-cart-1":["invoice","That trolley has right of way."],
   // One street before the harbour:

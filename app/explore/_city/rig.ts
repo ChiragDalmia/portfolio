@@ -98,6 +98,8 @@ export function jointed(data:ModelData){
     while(o>=0&&(from[o*3]!==x||from[o*3+1]!==y||from[o*3+2]!==z||owner[o]!==owner[v]))o=table[h=h+1&size-1];
     if(o<0)table[h]=o=v;spot[v]=o;
   }
+  // The bodywork was drawn in red and is dyed on top of that. In grey it takes any colour, so a blue car is blue.
+  if(!person)for(let v=0,c=0;v<n;v++,c+=4)if(data.dye[v]===1&&ink[c]!==ink[c+1])ink[c]=ink[c+1]=ink[c+2]=Math.min(255,Math.max(ink[c],ink[c+1],ink[c+2])*1.07);
   // Each spot lists the triangles that meet there, in order.
   const flat=new Float32Array(count),long=new Float64Array(count),head=new Int32Array(n).fill(-1),next=new Int32Array(count);
   for(let i=count-3;i>=0;i-=3){

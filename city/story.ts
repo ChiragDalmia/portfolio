@@ -28,8 +28,12 @@ export type Mission={id:string;title:string;hour:number;pay:number;opens?:string
   call?:string;follow?:boolean;
   air?:Partial<Air>;song?:string;at:Mark;dress?:(s:Story,g:Game)=>void;steps:Step[]};
 // Everything a set puts in the way of feet and wheels, measured from its own middle with its front along +z. The picture of it is in stage.ts.
-export type Set3={x:number;z:number;yaw:number;y?:number;blocks?:Block[]};
-export type Pose={x:number;y:number;z:number;yaw:number;t:number;on:boolean;born:number};
+export type Set3={x:number;z:number;yaw:number;y?:number;blocks?:Block[];
+  // Solid only once its `t` is past a half, or only until then: a ramp that comes down.
+  open?:Block[];shut?:Block[]};
+export type Pose={x:number;y:number;z:number;yaw:number;t:number;on:boolean;born:number;
+  // Words on it that can change: the pit board, the big screens.
+  text?:string};
 export type Line=[who:string,text:string];
 // People are the names of everybody who is not one of the ten. Corners are the places nobody is told about.
 export type Reels={missions:Mission[];sets:Record<string,Set3>;script:Record<string,Line>;people?:Record<string,string>;corners?:(s:Story)=>Spot[]};
@@ -112,14 +116,14 @@ export class Story {
     if(g.riding){g.riding.driver="";h.ride=""}Object.assign(h,{x,z,yaw,y:y??g.world.floor(x,z,7),vx:0,vy:0,vz:0,state:"foot",ground:true,stun:0,air:0});
   }
   build(name:string){
-    const g=this.game,d=this.sets[name],p=Object.assign(g.sets.get(name)??{},{x:d.x,y:d.y??0,z:d.z,yaw:d.yaw,t:0,on:true,born:g.time}) as Pose;this.stale.delete(name);g.sets.set(name,p);this.wall(name);return p;
+    const g=this.game,d=this.sets[name],p=Object.assign(g.sets.get(name)??{},{x:d.x,y:d.y??0,z:d.z,yaw:d.yaw,t:0,on:true,born:g.time,text:undefined}) as Pose;this.stale.delete(name);g.sets.set(name,p);this.wall(name);return p;
   }
   // Somewhere else, walls and all.
   move(name:string,to:Partial<Pose>){const p=this.game.sets.get(name);if(p){Object.assign(p,to);this.wall(name)}return p}
   strike(name:string){this.stale.delete(name);this.game.sets.delete(name);this.wall(name)}
   // What is solid is always where the set is. Whoever stands inside a new wall is moved out of it.
   wall(name:string){
-    const g=this.game,w=g.city?.world??g.world,old=this.solid.get(name),p=g.sets.get(name),list=this.sets[name]?.blocks;if(old)w.remove(old);this.solid.delete(name);if(!p||!list)return;
+    const g=this.game,w=g.city?.world??g.world,old=this.solid.get(name),p=g.sets.get(name),d=this.sets[name],list=d?.blocks&&[...d.blocks,...((p?.t??0)>.5?d.open:d.shut)??[]];if(old)w.remove(old);this.solid.delete(name);if(!p||!list)return;
     const s=Math.sin(p.yaw),c=Math.cos(p.yaw),now=list.map(b=>({...b,x:p.x+b.x*c+b.z*s,z:p.z+b.z*c-b.x*s,yaw:b.yaw+p.yaw,base:b.base+p.y,top:b.top+p.y}));w.add(now);this.solid.set(name,now);
     for(const o of [...g.city?.actors??g.actors,...g.city?.cars??g.cars,g.hero])if(!near(o,p,60)||o===g.hero&&(g.city||g.hero.ride))continue;else for(let i=0;i<4;i++){const h=w.hit(o.x,o.z,"model" in o?1.4:.45,o.y,1.4);if(!h||!now.includes(h.block))break;o.x+=h.nx*(h.depth+.05);o.z+=h.nz*(h.depth+.05)}
   }

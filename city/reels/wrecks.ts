@@ -22,7 +22,7 @@ const duel=(s:Story)=>{const b=s.town.bowl!;b.against("Skeet",[...days[Math.min(
 
 // The blue car.
 const blue="#2f7fd6",wash=[[-3,-474],[-2.6,-466],[4,-460],[4.6,-452],[4.6,-432],[-4,-424],[-14,-423],[-80,-423],[-87,-430],[-87,-534],[-80,-546.5],[-26,-545],[4,-536],[17,-523],[22.4,-505],[22.4,-458]];
-const long=abreast(wash,{x:0,z:0}).total,hatch=(s:Story,x:number,z:number,yaw:number)=>s.car("blue","hatch",x,z,yaw,blue);
+const long=abreast(wash,{x:0,z:0}).total,hatch=(s:Story,x:number,z:number,yaw:number)=>s.car("blue","hatch",x,z,yaw,blue,1.2);
 const moto=(s:Story)=>{const c=s.go("first"),p=s.game.plan.parked.find(p=>p.id==="first")!;c.home={x:p.x,y:c.home.y,z:p.z,yaw:p.yaw};return c};
 // He keeps to the road, and to the speed limit unless somebody frightens him.
 function cruise(s:Story,c:Vehicle,v:number,dt:number){
@@ -41,6 +41,7 @@ const pose=(s:Story)=>{const h=s.game.hero;return h.z<332&&h.x>10?{fx:0,fz:1,mid
 function shadow(s:Story,c:Vehicle,side:number,fore:number,dt:number,keen=1){
   const g=s.game,h=g.hero,{fx,fz,mid,wide}=pose(s),lx=fz,lz=-fx,own=h.x*Math.abs(lx)+h.z*Math.abs(lz),sign=lx+lz,want=clamp(own+side*sign,mid-wide,mid+wide),off=(want-(c.x*Math.abs(lx)+c.z*Math.abs(lz)))*sign,f=(h.x-c.x)*fx+(h.z-c.z)*fz+fore,
     v=Math.max(0,h.vx*fx+h.vz*fz),go=clamp(v+clamp(f*1.1,-16,15)*keen,0,64),slip=clamp(off*2.4,-10,10)*Math.min(1,go/14);
+  if(f>62&&!c.sunk&&g.flow.hidden(c.x,c.z,70,14)){const x=fz?clamp(c.x,mid-6,mid+6):h.x-fx*40,z=fz?h.z-40:clamp(c.z,mid-4,mid+4);if(!g.cars.some(o=>o!==c&&near(o,{x,z},6))){g.put(c,x,z,Math.atan2(fx,fz)).driver="goon";c.vx=fx*v;c.vz=fz*v}}
   c.goal={x:c.x+fx*20+lx*off,z:c.z+fz*20+lz*off,v:go};c.daze=Math.min(c.daze,.2);s.pack.push(c,fx*go+lx*slip,fz*go+lz*slip,4,dt);
 }
 // Out of the chase, but not out of the picture.
@@ -50,10 +51,10 @@ const pack=(s:Story,at:number[][],yaw:number,v:number)=>{for(const [x,z] of at){
 const waiting=new WeakMap<Story,Set<Vehicle>>();
 function courtesy(s:Story,all=false){
   const g=s.game,h=g.hero,{fx,fz}=pose(s);let l=waiting.get(s);if(!l)waiting.set(s,l=new Set());
-  for(const c of l){const f=(c.x-h.x)*fx+(c.z-h.z)*fz;if(all||f<-12||f>230||c.driver!=="npc"){c.goal=undefined;l.delete(c)}}
+  for(const c of l){const f=(c.x-h.x)*fx+(c.z-h.z)*fz;if(all||f<-60||f>230||(f<-12&&fz)||c.driver!=="npc"){c.goal=undefined;l.delete(c)}}
   if(!all)for(const c of g.cars){
     if(c.driver!=="npc"||!c.track||c.keep||l.has(c))continue;const f=(c.x-h.x)*fx+(c.z-h.z)*fz,a=Math.abs((c.x-h.x)*fz-(c.z-h.z)*fx),side=fz?Math.abs(c.x-28):Math.abs(c.z-350),head=fz?(c.x-28)*Math.sin(c.yaw):(c.z-350)*Math.cos(c.yaw),cross=Math.abs(Math.sin(c.yaw)*fx+Math.cos(c.yaw)*fz)<.6;
-    if(f>0&&f<210&&a<60&&cross&&head<0&&side>(fz?15:12)&&side<44){c.goal={x:c.x,z:c.z,v:0};l.add(c)}
+    if(f>0&&f<210&&a<60&&cross&&head<0&&side>(fz?15:12)&&side<44||fx&&h.x<-40&&near(c,{x:-254,z:352},46)&&!near(c,{x:-254,z:352},17)&&c.x<-200){c.goal={x:c.x,z:c.z,v:0};l.add(c)}
   }
 }
 // Close enough to read the paint, and gone. It is worth a little speed.
@@ -122,9 +123,9 @@ const steps:Step[]=[
     {from:()=>[7.5,2.2,-448.5,-2.4,2,-466,40],to:()=>[9.5,2,-447.5,1.5,1.9,-459,40],say:["wrecks-tip-4"],begin:s=>{const c=hatch(s,-3,-476,0);c.s=0},tick:(s,g,t,dt)=>{cruise(s,s.go("blue"),t<.7?2:5.5,dt)}},
   ],end:s=>{sun(17.45);crew(s)}},
 
-  {mark:[72,-440.5,-Math.PI/2,"first"],lost:["He got away","He was indicating. He gave you every chance."],busy:true,
+  {mark:[36,-437,-Math.PI/2,"first"],lost:["He got away","He was indicating. He gave you every chance."],busy:true,
     begin:s=>{
-      s.song="hush";crew(s);const c=s.go("blue");if(!c||s.cold||c.s<1||c.s>90)Object.assign(hatch(s,-2.6,-465,.4),{s:9,vx:1,vz:3});if(!s.cold)s.place(72,-440.5,-Math.PI/2,"first");moto(s);s.n.close=s.n.far=0;s.n.wait=2.4;s.track=undefined;s.say(s.takes>1?"wrecks-far-2":"wrecks-ride-1",.2)},
+      s.song="hush";crew(s);const c=s.go("blue");if(!c||s.cold||c.s<1||c.s>90)Object.assign(hatch(s,-2.6,-465,.4),{s:9,vx:1,vz:3});if(!s.cold)s.place(36,-437,-Math.PI/2,"first");moto(s);s.n.close=s.n.far=0;s.n.wait=2.4;s.track=undefined;s.say(s.takes>1?"wrecks-far-2":"wrecks-ride-1",.2)},
     goal:s=>s.game.riding?s.go("blue"):s.go("first"),
     todo:s=>!s.game.riding?"Get back on Moxie's bike":s.n.close>.4?"Too close. Drop back":s.n.far>.4?"Too far. Catch up":"Follow the blue car",
     tick:(s,g,dt)=>{
@@ -133,6 +134,8 @@ const steps:Step[]=[
       const pause=c.s>232&&k.wait>0;if(pause&&speed(c)<2)k.wait-=dt;
       k.close=clamp(k.close+(sees?dt*(Math.hypot(h.vx,h.vz)>3||d<7?1:.35):-dt*.7),0,6);k.far=clamp(k.far+(lost?dt*(d>190?2.5:1):-dt*1.5),0,11);s.heat=clamp(Math.max(k.close/4,k.far/9,.25));
       if(s.time>1.5){if(k.close>.5)chat(s,"close",4,5.5);else if(k.far>.6)chat(s,"far",4,6)}
+      // Nothing is as suspicious as a good driver.
+      for(const [i,at] of [70,233,330].entries())if(c.s>at&&(k.talk??0)<=i&&!k.close&&!k.far){k.talk=i+1;s.say("wrecks-tail-"+(i+1),0)}
       if(k.close>=5)return lose(s,[["Too close","He pulled over to let you past. It was very awkward."],["From the wash","Close enough to see. Far enough to look like traffic."]]);
       if(k.far>=10)return lose(s,[["He got away","He was indicating. He gave you every chance."],["Lost him","It was a small blue car in a town with three."],["From the wash","Close enough to see. Far enough to look like traffic."]]);
       const left=long-c.s,v=pause?0:left<34?Math.max(0,(left-2)*.42):k.close>1.2?17.5:k.far>1.5?8:s.takes>2?11:12.5;cruise(s,c,Math.min(v,c.s<40?7.5:99),dt);
@@ -165,7 +168,7 @@ const steps:Step[]=[
 
   {mark:[23.5,-436,0,"blue"],todo:s=>s.game.hero.ride==="blue"?"Get to Nana's before the door shuts":"Get back in the blue car",goal:s=>back(s)??mouth,busy:true,
     begin:(s,g)=>{
-      s.song="strip";sun(17.9);hang(s);door(s,7.4);inside(s);s.track=way;if(!s.go("blue")||s.cold)hatch(s,23.5,-436,0);else s.place(23.5,-436,0,"blue");
+      s.song="strip";sun(17.9);hang(s);door(s,7.2);inside(s);s.track=way;if(!s.go("blue")||s.cold)hatch(s,23.5,-436,0);else s.place(23.5,-436,0,"blue");
       seated(s);s.release();s.track=way;s.fleet.delete("tail");pack(s,[[27.5,-452],[20,-458],[33,-463]],0,30);Object.assign(s.n,{left:40+Math.min(12,(s.takes-1)*4),roll:0,cart:0,bus:0,cut:0,off:0});
       s.say("wrecks-strip-2",.9);s.say("wrecks-strip-3");s.say("wrecks-strip-4");s.say("wrecks-strip-5");g.emit("start",g.hero,1,"strip");
     },
@@ -187,13 +190,13 @@ const steps:Step[]=[
 
   {mark:[24,304,0,"blue"],todo:s=>s.game.hero.ride==="blue"?"Right, and under Nana's door":"Get back in the blue car",goal:s=>back(s)??mouth,busy:true,
     begin:s=>{
-      s.song="strip";sun(17.9);hang(s);door(s,7.4);inside(s);if(!s.go("blue"))hatch(s,24,304,0);seated(s);s.track=way;
-      if(s.cold){Object.assign(s.n,{left:14+Math.min(9,(s.takes-1)*3)});pack(s,[[30,286],[20,280]],0,30)}else s.n.left=clamp(s.n.left,12,15);Object.assign(s.n,{roll:s.cold?0:1,ten:0,span:0});
+      s.song="strip";sun(17.9);hang(s);door(s,7.2);inside(s);if(!s.go("blue"))hatch(s,24,304,0);seated(s);s.track=way;
+      if(s.cold){Object.assign(s.n,{left:12.4+Math.min(9,(s.takes-1)*3)});pack(s,[[30,286],[20,280]],0,30)}else s.n.left=clamp(s.n.left,11.4,12);Object.assign(s.n,{roll:s.cold?0:1,ten:0,span:0});
     },
     tick:(s,g,dt)=>{
       const h=g.hero,k=s.n,c=s.go("blue");if(!k.roll){k.roll=1;c.vz=25;h.vz=25}road(s,g,dt);
       s.chasers.forEach((o,i)=>i?shadow(s,o,-1,-13-i*3,dt):shadow(s,o,h.x<0?-3.6:4,h.x<-190?-16:h.x<0?-1.5:-7,dt));
-      if(!k.ten&&(k.left<10.5||h.x<0)){k.ten=1;s.hush();s.say("wrecks-strip-6",0)}
+      if(!k.ten&&(k.left<11.3||h.x<0)){k.ten=1;s.hush();s.say("wrecks-strip-6",0)}
       // It comes down with the clock, and faster once he can see it.
       const far=Math.max(0,gap(h,mouth)-6),fall=Math.min(k.left*.9,1.7+far*.052);door(s,clamp(fall,0,7.4));
       if(near(h,{x:-262,z:376},13)&&h.z>366&&g.riding===c){Object.assign(k,{x:c.x,z:c.z,yaw:c.yaw,v:Math.max(14,speed(c))});return true}
@@ -216,10 +219,12 @@ const steps:Step[]=[
 function front(s:Story,out:number,side:number,up:number,look:number,fov:number):Look{const c=s.go("blue"),fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);return [c.x+fx*out+fz*side,c.y+up,c.z+fz*out-fx*side,c.x+fz*look,c.y+1.05,c.z-fx*look,fov]}
 // The tenth cart, in no hurry at all. The first sedan is the one that has to make room.
 function cart(s:Story,g:Game,dt:number,eta:number){
-  const k=s.n,h=g.hero;if(!k.cart){if(eta<4.4&&eta>0){k.cart=1;k.cx=12.6;k.cv=(26.5-12.6)/Math.max(2.4,eta);if(s.sets.cart)g.sets.set("cart",{x:k.cx,y:1.2,z:0,yaw:Math.PI/2,t:0,on:true,born:g.time})}return}
+  const k=s.n,h=g.hero;if(!k.cart){if(eta<4.4&&eta>0){k.cart=1;k.cx=12.6;k.cv=3;if(s.sets.cart)g.sets.set("cart",{x:k.cx,y:1.2,z:0,yaw:Math.PI/2,t:0,on:true,born:g.time})}return}
+  // It is across his line by the width of a hand, whichever line that is.
+  if(eta>.7&&!k.hit)k.cv+=(clamp((h.x+3.1-k.cx)/eta,1.6,8)-k.cv)*Math.min(1,dt*3);
   k.cx+=k.cv*dt;const p={x:k.cx,z:Math.sin(k.cx*.5)*.4};const cart=g.sets.get("cart");if(cart)Object.assign(cart,p,{yaw:Math.PI/2+Math.sin(k.cx*.8)*.12});
   if(!k.trolley&&eta<1.9){k.trolley=1;s.hush();s.say("wrecks-cart-1",0)}
-  if(k.cx>47)k.cv=0;
+  if(k.cx>47)k.cv=0;else if(eta<0&&!k.hit)k.cv=Math.max(k.cv,3);
   const a=s.chasers[0];if(!k.cut&&a&&a.z>-26&&a.z<30){k.cut=1;drop(s,a);Object.assign(a,{vx:(a.x<k.cx?-1:1)*9,daze:2.4,harm:.5});a.spin=(a.x<k.cx?-1:1)*4.5;g.emit("crash",a,.5,"sedan")}
   // A trolley is only a trolley. It loses, and he feels it.
   const c=g.riding;if(c&&!k.hit&&Math.abs(h.x-p.x)<1.5&&Math.abs(h.z-p.z)<2.6){k.hit=1;c.vx*=.72;c.vz*=.72;k.cv=k.cv*.4+h.vx*.5;g.emit("crash",{x:p.x,y:2,z:p.z},.5,"cart")}
@@ -227,8 +232,8 @@ function cart(s:Story,g:Game,dt:number,eta:number){
 // At Ledger Street a bus has just gone and a camper is just coming. In between there is exactly one car's worth of road.
 function traffic(s:Story,g:Game,eta:number,dt:number){
   const k=s.n;if(!k.bus){if(eta>4.6||eta<0)return;k.bus=1;Object.assign(s.car("wr-bus","bus",80,226.6,-Math.PI/2,"#ffb52e"),{driver:"npc"});Object.assign(s.car("wr-camper","camper",98,226.6,-Math.PI/2,"#2fa6a0"),{driver:"npc"})}
-  const b=s.go("wr-bus"),c=s.go("wr-camper"),left=Math.max(.2,eta),go=(o:Vehicle,v:number)=>{o.goal={x:o.x-24,z:226.6,v};s.pack.push(o,-v,(226.6-o.z)*2,4,dt)};if(!b||!c)return;
-  if(eta>0){go(b,b.x>8?clamp((b.x-6)/left,9,27):13);go(c,clamp((c.x-47)/left,0,24))}else{go(b,13);go(c,c.x>30?16:c.x>18&&g.hero.z<260?2:13)}
+  const b=s.go("wr-bus"),c=s.go("wr-camper"),left=Math.max(.2,eta),go=(o:Vehicle,v:number)=>{o.goal={x:o.x-24,z:226.6,v};s.pack.push(o,-v,(226.6-o.z)*2,9,dt)};if(!b||!c)return;
+  if(eta>0){go(b,b.x>4?clamp((b.x-3)/left,9,30):13);go(c,clamp((c.x-47)/left,0,24))}else{go(b,13);go(c,c.x>30?16:c.x>18&&g.hero.z<260?2:13)}
   if(b.x<-60&&!b.track){b.driver="";b.goal=undefined}
 }
 // The last twenty metres are the picture. He gets there however he came in, sideways.
