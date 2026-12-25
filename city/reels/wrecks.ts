@@ -86,7 +86,7 @@ const n=(s:Story,k:string)=>s.n[k]??0;
 
 const steps:Step[]=[
   {film:[
-    {from:()=>[97.2,1.75,-457.6,95.4,2.5,-440,40],to:()=>[96.8,1.95,-457,95.4,2.4,-440,34],for:2.6,fade:"in",begin:(s,g)=>{crew(s);s.pose("skeet","pat");g.sets.size;s.place(91.4,-428.6,2.2);s.stroll(95.6,-432.9)}},
+    {from:()=>[97.2,1.75,-457.6,95.4,2.5,-440,40],to:()=>[96.8,1.95,-457,95.4,2.4,-440,34],for:2.6,fade:"in",begin:(s,g)=>{crew(s);s.pose("skeet","pat");void g;s.place(91.4,-428.6,2.2);s.stroll(95.6,-432.9)}},
     {from:()=>[97.5,2.7,-431.2,94.2,2.35,-434.8,40],to:()=>[97.1,2.6,-431.7,94.2,2.4,-434.8,36],say:["wrecks-lane-1"],begin:s=>{s.put("skeet",his.x,his.z,1.0,undefined,"arms")}},
     {from:()=>[93.2,2.75,-435.9,95.6,2.55,-432.9,34],say:["wrecks-lane-2"],begin:s=>{s.place(95.6,-432.9,-2.2)}},
     {from:()=>[95.7,2.65,-432.6,94.25,2.6,-434.5,30],to:()=>[95.4,2.65,-433,94.25,2.62,-434.5,28],say:["wrecks-lane-3"],begin:s=>s.pose("skeet","shrug")},
@@ -216,11 +216,11 @@ const steps:Step[]=[
 function front(s:Story,out:number,side:number,up:number,look:number,fov:number):Look{const c=s.go("blue"),fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);return [c.x+fx*out+fz*side,c.y+up,c.z+fz*out-fx*side,c.x+fz*look,c.y+1.05,c.z-fx*look,fov]}
 // The tenth cart, in no hurry at all. The first sedan is the one that has to make room.
 function cart(s:Story,g:Game,dt:number,eta:number){
-  const k=s.n,h=g.hero;if(!k.cart){if(eta<4.4&&eta>0){k.cart=1;k.cx=12.6;k.cv=(26.5-12.6)/Math.max(2.4,eta);if(s.sets.stray)s.build("stray")}return}
-  k.cx+=k.cv*dt;const p={x:k.cx,z:Math.sin(k.cx*.5)*.4};if(s.sets.stray)s.move("stray",{...p,y:1.2,yaw:Math.PI/2+Math.sin(k.cx*.8)*.12});
+  const k=s.n,h=g.hero;if(!k.cart){if(eta<4.4&&eta>0){k.cart=1;k.cx=12.6;k.cv=(26.5-12.6)/Math.max(2.4,eta);if(s.sets.cart)g.sets.set("cart",{x:k.cx,y:1.2,z:0,yaw:Math.PI/2,t:0,on:true,born:g.time})}return}
+  k.cx+=k.cv*dt;const p={x:k.cx,z:Math.sin(k.cx*.5)*.4};const cart=g.sets.get("cart");if(cart)Object.assign(cart,p,{yaw:Math.PI/2+Math.sin(k.cx*.8)*.12});
   if(!k.trolley&&eta<1.9){k.trolley=1;s.hush();s.say("wrecks-cart-1",0)}
   if(k.cx>47)k.cv=0;
-  const a=s.chasers[0];if(!k.cut&&a&&a.z>-26&&a.z<30){k.cut=1;drop(s,a);a.driver="goon";s.fans.length;Object.assign(a,{vx:(a.x<k.cx?-1:1)*9,daze:2.4,harm:.5});a.spin=(a.x<k.cx?-1:1)*4.5;g.emit("crash",a,.5,"sedan");a.driver=""}
+  const a=s.chasers[0];if(!k.cut&&a&&a.z>-26&&a.z<30){k.cut=1;drop(s,a);Object.assign(a,{vx:(a.x<k.cx?-1:1)*9,daze:2.4,harm:.5});a.spin=(a.x<k.cx?-1:1)*4.5;g.emit("crash",a,.5,"sedan")}
   // A trolley is only a trolley. It loses, and he feels it.
   const c=g.riding;if(c&&!k.hit&&Math.abs(h.x-p.x)<1.5&&Math.abs(h.z-p.z)<2.6){k.hit=1;c.vx*=.72;c.vz*=.72;k.cv=k.cv*.4+h.vx*.5;g.emit("crash",{x:p.x,y:2,z:p.z},.5,"cart")}
 }
