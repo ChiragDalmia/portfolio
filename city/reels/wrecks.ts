@@ -9,12 +9,16 @@ import { abreast,ahead,gap,near,spot,talk } from "./kit.ts";
 // 3. FAKE WRECKS. Bowl for an address, follow a car that is officially dead, then get it under a door.
 const lose=(s:Story,sheets:[string,string][])=>{s.now!.lost=sheets[(s.takes-1)%sheets.length];return "fail" as const};
 // One of a family of lines, in turn, and never on top of somebody.
-const chat=(s:Story,family:string,n:number,every=9)=>{const k="bark-"+family,i=s.n[k]??0;if(s.game.time<(s.n["next-"+family]??0)||!s.quiet)return;s.say("wrecks-"+family+"-"+(i%n+1),0);s.n[k]=i+1;s.n["next-"+family]=s.game.time+every};
+const chat=(s:Story,family:string,n:number,every=9)=>{const k="bark-"+family,i=s.n[k]??0;if(s.game.time<(s.n["next-"+family]??0)||!s.quiet)return;s.say(pick(family,i%n+1),0);s.n[k]=i+1;s.n["next-"+family]=s.game.time+every};
+// Which of them it is, by number.
+const pick=(family:string,n:number)=>["wrecks",family,n].join("-");
+// With the door down nobody can see the sky, so the garage is lit as if it were midday.
+const noon=12.5;
 // The late sun does not wait for anybody.
 const sun=(hour:number)=>{mission.hour=hour};
 
 // A face, from `turn` to one side of where it looks. Whoever it is talking to stays out of the way.
-const face=(id:string,turn:number,far:number,fov:number,up=0)=>(s:Story):Look=>{const p=id==="max"?s.game.hero:s.who(id),y=p.y+(s.who(id)?.clip==="kneel"?1.1:1.52),a=p.yaw+turn;return [p.x+Math.sin(a)*far,y+up,p.z+Math.cos(a)*far,p.x,y,p.z,fov]};
+const face=(id:string,turn:number,far:number,fov:number,up=0)=>(s:Story):Look=>{const p=id==="max"?s.game.hero:s.who(id),y=p.y+(s.who(id)?.clip==="kneel"?1.1:1.52),a=p.yaw+turn;return [p.x+Math.sin(a)*far,y+up,p.z+Math.cos(a)*far,p.x,y-.13,p.z,fov]};
 
 // Whoever is only passing by finds himself in another street while nobody is looking.
 const empty=(s:Story,at:{x:number;z:number},r:number)=>{const g=s.game,free=g.actors.filter(a=>!a.fixed&&a.floor===undefined&&!s.extras.has(a.id)),far=free.filter(a=>gap(a,at)>90);let i=0;for(const a of free)if(near(a,at,r)&&far.length){const to=far[i++%far.length];Object.assign(a,{x:to.x+.8,y:to.y,z:to.z,home:{x:to.x,z:to.z},goal:undefined,axis:undefined})}};
@@ -27,7 +31,7 @@ const days=[[9,8,7,10,8],[9,7,4,8,3],[0,0,0,0,0]];
 // A ball that is nobody's turn: the lane shows it, and keeps no score.
 const first=new WeakMap<Story,Bowl>();
 const roll=(s:Story,g:Game,dt:number)=>{const b=first.get(s)!,t=s.town;b.step(dt,{x:0,act:false});for(const f of b.hits)g.emit("break",{x:lane.x+b.x,y:1.7,z:lane.z-b.z},f,"pin");t.bowl=b;t.show();t.bowl=undefined};
-const duel=(s:Story)=>{const b=s.town.bowl!;b.against("Skeet",[...days[Math.min(s.takes,days.length)-1]]);s.n.threw=s.n.rolls=0;if(s.takes<4)s.say("wrecks-one-"+s.takes,.3)};
+const duel=(s:Story)=>{const b=s.town.bowl!;b.against("Skeet",[...days[Math.min(s.takes,days.length)-1]]);s.n.threw=s.n.rolls=0;if(s.takes<4)s.say(pick("one",s.takes),.3)};
 
 // The blue car.
 const blue="#3d92ec",wash=[[-3,-474],[-2.6,-466],[4,-460],[4.6,-452],[4.6,-432],[-4,-424],[-14,-423],[-80,-423],[-87,-430],[-87,-534],[-80,-546.5],[-26,-545],[4,-536],[17,-523],[22.4,-505],[20.2,-490],[20.2,-457]];
@@ -75,7 +79,7 @@ function quiet(s:Story,at:{x:number;z:number},on:boolean){
 // Everybody else has pulled over to the kerb by the time the picture cuts.
 function aside(s:Story,from:number,to:number){
   let l=waiting.get(s),i=0;if(!l)waiting.set(s,l=new Set());
-  for(const c of s.game.cars)if(c.driver==="npc"&&!c.keep&&c.x>12&&c.x<44&&c.z>from&&c.z<to){const e=i%2?-1:1;s.game.put(c,28+e*11.2,to-6-(i++>>1)*11,e>0?Math.PI:0).driver="npc";c.goal={x:c.x,z:c.z,v:0};l.add(c)}
+  for(const c of s.game.cars)if(c!==s.game.riding&&c.id!=="blue"&&!c.keep&&c.x>-2&&c.x<60&&c.z>from&&c.z<to){const e=i%2?-1:1;s.game.put(c,28+e*11.2,to-6-(i++>>1)*11,e>0?Math.PI:0);c.goal={x:c.x,z:c.z,v:0};l.add(c)}
 }
 // Close enough to read the paint, and gone. It is worth a little speed.
 function graze(s:Story,g:Game){
@@ -154,7 +158,7 @@ const steps:Step[]=[
       k.seen=clamp(k.close/5);k.close=clamp(k.close+(sees?dt*(Math.hypot(h.vx,h.vz)>3||d<7?1:.35):-dt*.7),0,6);k.far=clamp(k.far+(lost?dt*(d>190?2.5:1):-dt*1.5),0,11);s.heat=clamp(Math.max(k.close/4,k.far/9,.25));
       if(s.time>1.5){if(k.close>.5)chat(s,"close",4,5.5);else if(k.far>.6)chat(s,"far",4,6)}
       // Nothing is as suspicious as a good driver.
-      for(const [i,at] of [70,233,330].entries())if(c.s>at&&(k.talk??0)<=i&&!k.close&&!k.far){k.talk=i+1;s.say("wrecks-tail-"+(i+1),0)}
+      for(const [i,at] of [70,233,330].entries())if(c.s>at&&(k.talk??0)<=i&&!k.close&&!k.far){k.talk=i+1;s.say(pick("tail",i+1),0)}
       if(k.close>=5)return lose(s,[["Too close","He pulled over to let you past. It was very awkward."],["From the wash","Close enough to see. Far enough to look like traffic."]]);
       if(k.far>=10)return lose(s,[["He got away","He was indicating. He gave you every chance."],["Lost him","It was a small blue car in a town with three."],["From the wash","Close enough to see. Far enough to look like traffic."]]);
       const left=long-c.s,v=pause?0:left<34?Math.max(0,(left-2)*.42):k.close>1.2?17.5:k.far>1.5?8:s.takes>2?11:12.5;cruise(s,c,Math.min(v,c.s<40?7.5:99),dt);
@@ -168,7 +172,7 @@ const steps:Step[]=[
     spots:talk("mover","Talk to the driver",s=>{s.n.met=1})},
 
   {film:[
-    {from:()=>[25.4,2.7,-452.2,18.2,2.2,-458.2,38],to:()=>[24.9,2.65,-452.9,18,2.25,-458,34],say:["wrecks-keys-1"],begin:(s,g)=>{mover(s);empty(s,{x:16,z:-455},14);if(g.riding){const b=g.riding;b.driver="";b.vx=b.vz=0;g.hero.ride="";if(near(b,kerb,6))g.put(b,20.4,-472,.1)}s.place(17.4,-455.6,-2.86);const c=s.go("blue");if(gap(c,kerb)>1)g.put(c,kerb.x,kerb.z,0);s.pose("mover","reach","keys")}},
+    {from:()=>[25.4,2.7,-452.2,18.2,2.2,-458.2,38],to:()=>[24.9,2.65,-452.9,18,2.25,-458,34],say:["wrecks-keys-1"],begin:(s,g)=>{mover(s);empty(s,{x:16,z:-455},14);if(g.riding){const b=g.riding;b.driver="";b.vx=b.vz=0;g.hero.ride="";if(near(b,kerb,6))g.put(b,13.6,-468,.4)}s.place(17.4,-455.6,-2.86);const c=s.go("blue");if(gap(c,kerb)>1)g.put(c,kerb.x,kerb.z,0);s.pose("mover","reach","keys")}},
     {from:face("max",-.5,2.5,30),say:["wrecks-keys-2"],begin:s=>s.act("reach","keys")},
     {from:face("mover",.5,2.5,30),say:["wrecks-keys-3"],begin:s=>s.pose("mover","reach","clipboard")},
     {from:face("max",-.4,2.2,28),say:["wrecks-keys-4"],begin:s=>s.act("shrug","keys")},
@@ -181,13 +185,13 @@ const steps:Step[]=[
 
   // Somebody has been asleep in it.
   {film:[
-    {from:s=>front(s,4.3,1.5,1.75,.1,30),to:s=>front(s,3.7,1.1,1.65,-.05,27),say:["wrecks-strip-1"],begin:s=>{s.song="strip";const c=s.go("blue");s.game.put(c,kerb.x,-455,0);s.ride("blue");seated(s)}},
-    {from:()=>[24.6,1.75,-470,26.6,2.3,-500,40],to:()=>[24.4,1.6,-471,26.4,2,-500,48],say:["wrecks-strip-4"],hand:.5,begin:(s,g)=>{s.release();aside(s,-560,-425);pack(s,[[28.4,-530],[21.6,-537],[33,-541]],0,12);g.emit("honk",s.chasers[0],1,"sedan")},tick:(s,g,t,dt)=>{s.chasers.forEach((c,i)=>{const v=t<2.3?11:36;c.goal={x:c.x,z:c.z+20,v};s.pack.push(c,([28.2,21.4,33.4][i]-c.x)*1.2,v,5,dt)})}},
+    {from:s=>front(s,4,1.1,1.5,-.1,32),to:s=>front(s,3.4,.6,1.38,-.25,27),say:["wrecks-strip-1"],begin:s=>{s.song="strip";const c=s.go("blue");s.game.put(c,kerb.x,-455,0);s.ride("blue");seated(s)}},
+    {from:()=>[24.6,1.75,-470,26.6,2.3,-500,40],to:()=>[24.4,1.6,-471,26.4,2,-500,48],say:["wrecks-strip-4"],hand:.5,begin:(s,g)=>{s.release();aside(s,-640,-425);pack(s,[[28.4,-530],[21.6,-537],[33,-541]],0,12);g.emit("honk",s.chasers[0],1,"sedan")},tick:(s,g,t,dt)=>{s.chasers.forEach((c,i)=>{const v=t<2.5?11:36;c.goal={x:c.x,z:c.z+20,v};s.pack.push(c,([28.2,21.4,33.4][i]-c.x)*1.2,v,5,dt)})}},
   ],end:s=>{s.release()}},
 
   {mark:[22.4,-436,0,"blue"],todo:s=>s.game.hero.ride==="blue"?"Get to Nana's before the door shuts":"Get back in the blue car",goal:s=>back(s)??mouth,busy:true,
     begin:(s,g)=>{
-      s.song="strip";sun(17.9);hang(s);door(s,7.2);inside(s);s.track=way;if(!s.go("blue")||s.cold)hatch(s,22.4,-436,0);else s.place(22.4,-436,0,"blue");
+      s.song="strip";sun(17.9);hang(s);door(s,7.2);inside(s);s.track=way;aside(s,-500,-390);if(!s.go("blue")||s.cold)hatch(s,22.4,-438,0);s.place(22.4,-438,0,"blue");
       seated(s);s.release();s.track=way;s.fleet.delete("tail");pack(s,[[27.5,-452],[20,-458],[33,-463]],0,30);Object.assign(s.n,{left:40+Math.min(12,(s.takes-1)*4),slow:1,roll:0,cart:0,bus:0,cut:0,off:0});
       if(s.takes<3){s.say("wrecks-strip-5",.4);s.say("wrecks-strip-2");s.say("wrecks-strip-3")}g.emit("start",g.hero,1,"strip");
     },
@@ -210,7 +214,7 @@ const steps:Step[]=[
 
   {mark:[24,304,0,"blue"],todo:s=>s.game.hero.ride==="blue"?"Right, and under Nana's door":"Get back in the blue car",goal:s=>back(s)??mouth,busy:true,
     begin:s=>{
-      s.n.slow=1;s.song="strip";sun(17.9);hang(s);door(s,7.2);inside(s);if(!s.go("blue"))hatch(s,24,304,0);seated(s);s.track=way;
+      s.n.slow=1;s.song="strip";sun(17.9);hang(s);door(s,7.2);inside(s);if(!s.go("blue"))hatch(s,24,302.5,0);if(s.cold){aside(s,250,332);s.place(24,302.5,0,"blue")}seated(s);s.track=way;
       if(s.cold){Object.assign(s.n,{left:12.4+Math.min(9,(s.takes-1)*3)});pack(s,[[30,286],[20,280]],0,30)}else s.n.left=clamp(s.n.left,11.4,12);Object.assign(s.n,{roll:s.cold?0:1,ten:0,span:0});
     },
     tick:(s,g,dt)=>{
@@ -227,10 +231,10 @@ const steps:Step[]=[
     // From the floor of the garage: the light, the door, and a small blue car going sideways between them.
     {from:()=>[-265.5,1.55,403.5,-262,2.1,386,56],to:()=>[-266.6,1.5,404.8,-262,1.9,394,48],for:2.3,hand:.5,begin:(s,g)=>{s.song="";s.hush();courtesy(s,true);for(const c of s.chasers)c.goal={x:c.x,z:c.z,v:0};inside(s);seated(s);g.emit("boost",s.go("blue"),1,"hatch")},tick:(s,g,t,dt)=>{s.n.slow=t>.5&&t<1.25?.42:1;slide(s,g,t,dt)}},
     {from:()=>[-251.5,1.7,367,-262,2.6,390,46],to:()=>[-252,1.7,368,-262,2.3,390,42],for:1.8,hand:.6,begin:(s,g)=>{s.n.slow=1;door(s,0);g.emit("crash",{x:-262,y:1.4,z:392},1,"door");s.release();pack(s,[[-257,370],[-265.5,364]],0,17)},tick:(s,g,t,dt)=>s.chasers.forEach((c,i)=>{const w=Math.max(0,1-t/1.05)*17;c.goal={x:c.x,z:c.z,v:0};s.pack.push(c,i?-w*.1:w*.1,w,9,dt)})},
-    {from:()=>[-255.8,2.9,402.2,-260.6,1.9,399.8,36],to:()=>[-256.3,2.75,401.7,-260.4,2,399.8,32],for:4,hour:19.7,say:["wrecks-proof-1"],begin:s=>{after(s);s.pose("nana","read","wrench")}},
-    {from:face("invoice",.5,2.8,32),say:["wrecks-proof-2"],begin:s=>s.pose("invoice","salute")},
-    {from:face("max",-.5,2.6,30),say:["wrecks-proof-3"],begin:s=>s.act("shrug")},
-    {from:face("invoice",.45,2.8,32),to:face("invoice",.3,1.9,26,.12),say:["wrecks-proof-4","wrecks-proof-5"],begin:s=>s.pose("invoice","look","bolt")},
+    {from:()=>[-255.8,2.9,402.2,-260.6,1.9,399.8,36],to:()=>[-256.3,2.75,401.7,-260.4,2,399.8,32],for:4,hour:noon,say:["wrecks-proof-1"],begin:s=>{after(s);s.pose("nana","read","wrench")}},
+    {from:face("invoice",.5,2.8,32),hour:noon,say:["wrecks-proof-2"],begin:s=>s.pose("invoice","salute")},
+    {from:face("max",-.5,2.6,30),hour:noon,say:["wrecks-proof-3"],begin:s=>s.act("shrug")},
+    {from:face("invoice",.45,2.8,32),to:face("invoice",.3,1.9,26,.12),hour:noon,say:["wrecks-proof-4","wrecks-proof-5"],begin:s=>s.pose("invoice","look","bolt")},
   ],end:(s,g)=>{
     after(s);s.release();for(const c of [...g.cars])if(c.id.startsWith("tail"))s.fleet.add(c.id);s.strike("cart");s.strike("shutter");s.pose("invoice","look","bolt");s.pose("nana");s.place(-257.4,394.6,2.9);s.song="";delete s.n.left;delete s.n.slow;s.say("wrecks-bill-1",4);
   }},

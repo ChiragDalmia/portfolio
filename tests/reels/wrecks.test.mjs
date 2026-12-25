@@ -7,7 +7,7 @@ import { open,through } from "./run.mjs";
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(n,a,b)=>Math.min(b,Math.max(a,n)),said=(l,id)=>l.filter(n=>n===id).length;
 // Five frames. `at` is where he aims a fresh rack, and a gutter player never aims at all.
 export function bowl(h,{at=.012,power=.78}={}){
-  const {b,town,story}=h;let n=0;
+  const {b,town}=h;let n=0;
   while(town.bowl&&!town.menu&&n++<60*150){
     const l=town.bowl;if(l.theirs||l.phase==="roll"||l.phase==="settle"){b.step();continue}
     const up=l.pins.filter(p=>!p.down),t=up.length===10?undefined:[...up].sort((p,q)=>p.z0-q.z0)[0],want=clamp(t?Math.atan2(t.x,t.z):at,-.13,.13);
