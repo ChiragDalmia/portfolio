@@ -321,8 +321,8 @@ export function plan(works:Work[]=[]):Plan{
   boards.forEach(([x,z,yaw],i)=>{spot("board"+i,x,z,yaw)});
   // Projects live in the row of beach huts behind the boardwalk.
   const huts=works.map((w,i)=>{
-    // We Know Training has outgrown a hut.
-    if(w.id==="wkt"){const b=raise("school",47.8,-196,16,6.6,8.6,Math.PI/2,"#f4f8f7",w.title);sign("WE KNOW TRAINING",51.3,b.base+6.9,-196,Math.PI/2,1.5,"#fff7e8",1.4,"#1f6f73",{wide:14.6});spot("school",52.4,-196,Math.PI/2);return {id:w.id,title:w.title,x:52.4,z:-196,yaw:Math.PI/2}}
+    // The school has outgrown a hut.
+    if(w.id==="wkt"){const b=raise("school",47.8,-196,16,6.6,8.6,Math.PI/2,"#f4f8f7",w.title);sign("SAFE ENOUGH",51.3,b.base+6.9,-196,Math.PI/2,1.5,"#fff7e8",1.4,"#1f6f73",{wide:14.6});spot("school",52.4,-196,Math.PI/2);return {id:w.id,title:w.title,x:52.4,z:-196,yaw:Math.PI/2}}
     const z=-478+i*12+(i>=10?46:0)+(i>=4?6:0)+(i>=14?26:0),b=raise("hut",47.6,z,6.4,5.4,3.7,Math.PI/2,deco[(i*3+1)%deco.length],w.title);
     sign(w.title.toUpperCase(),51.1,b.base+3.5,z,Math.PI/2,.62,"#24304a",0,"#fff7e8",{wide:5.2});
     return {id:w.id,title:w.title,x:51.6,z,yaw:Math.PI/2};
