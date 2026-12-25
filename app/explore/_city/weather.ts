@@ -53,25 +53,26 @@ const GLOW=0,SHAFT=1,POOL=2,STREAK=3,SEA=4;
 const lights={
   vertexShader:`
     attribute vec4 at;attribute vec4 aim;attribute vec4 ink;uniform sampler2D groundMap;uniform vec4 field;
-    varying vec2 q;varying vec3 c;varying vec3 spot;varying vec3 from;varying float kind;
+    varying vec3 at0;varying vec3 c;varying vec3 spot;varying vec3 from;varying float kind;
     void main(){
-      q=position.xy;kind=aim.w;c=ink.rgb;from=at.xyz;vec3 e=cameraPosition,to=at.xyz-e;float t=q.y*.5+.5,d=length(to);
+      vec2 q=position.xy;float wide=1.;kind=aim.w;c=ink.rgb;from=at.xyz;vec3 e=cameraPosition,to=at.xyz-e;float t=q.y*.5+.5,d=length(to);
       if(kind<.5){vec3 r=normalize(cross(to,vec3(0.,1.,0.)));spot=at.xyz+(r*q.x+cross(r,to/d)*q.y)*at.w-to/d*min(.4,d*.3);}
-      else if(kind<1.5){vec3 way=normalize(aim.xyz),side=normalize(cross(way,to+aim.xyz*.5));spot=at.xyz+aim.xyz*t+side*q.x*mix(ink.a,at.w,t);c*=1.-pow(abs(dot(way,to/d)),6.);}
-      else if(kind<2.5)spot=at.xyz+aim.xyz*t+normalize(vec3(aim.z,0.,-aim.x))*q.x*at.w*mix(.55,1.,t);
+      else if(kind<1.5){vec3 way=normalize(aim.xyz),side=normalize(cross(way,to+aim.xyz*.5));wide=mix(ink.a,at.w,t);spot=at.xyz+aim.xyz*t+side*q.x*wide;c*=1.-pow(abs(dot(way,to/d)),6.);}
+      else if(kind<2.5){wide=at.w*mix(.55,1.,t);spot=at.xyz+aim.xyz*t+normalize(vec3(aim.z,0.,-aim.x))*q.x*wide;}
       else{
         // The shine lies between your feet and the foot of the light, as wide as a rough mirror makes it.
         float y=ink.a;vec2 way=at.xz-e.xz;float far=length(way),s=mix(min(.7,far*.5),far*1.1,t);way/=max(.01,far);
-        spot=vec3(e.xz+way*s+vec2(way.y,-way.x)*q.x*(at.w+(kind>3.5?.6:.38)*mix(max(.3,e.y-y),at.y-y,min(1.,s/far))),y).xzy;
+        wide=at.w+(kind>3.5?.6:.38)*mix(max(.3,e.y-y),at.y-y,min(1.,s/far));spot=vec3(e.xz+way*s+vec2(way.y,-way.x)*q.x*wide,y).xzy;
         if(field.w>0.&&kind<3.5)for(int i=1;i<8;i++){vec3 p=mix(e,at.xyz,float(i)*.12);if(abs(textureLod(groundMap,(p.xz-field.xy)*field.z,0.).a)>p.y+.4)c*=.0;}
       }
-      gl_Position=dot(c,c)>1e-7?projectionMatrix*viewMatrix*vec4(spot,1.):vec4(2.,2.,2.,1.);
+      // A quad that widens along its length needs its width along with its place across it, or its picture kinks on the diagonal.
+      at0=vec3(q.x*wide,q.y,wide);gl_Position=dot(c,c)>1e-7?projectionMatrix*viewMatrix*vec4(spot,1.):vec4(2.,2.,2.,1.);
     }`,
   fragmentShader:`
     uniform sampler2D grain;uniform sampler2D groundMap;uniform vec4 field;uniform float time;uniform vec4 murk;uniform float direct;
-    varying vec2 q;varying vec3 c;varying vec3 spot;varying vec3 from;varying float kind;${finish}${soak}
+    varying vec3 at0;varying vec3 c;varying vec3 spot;varying vec3 from;varying float kind;${finish}${soak}
     void main(){
-      float a,t=clamp(q.y*.5+.5,0.,1.),x=max(0.,1.-q.x*q.x);vec3 v=spot-cameraPosition;float d=length(v);v/=d;
+      vec2 q=vec2(at0.x/at0.z,at0.y);float a,t=clamp(q.y*.5+.5,0.,1.),x=max(0.,1.-q.x*q.x);vec3 v=spot-cameraPosition;float d=length(v);v/=d;
       if(kind<.5){float r=length(q);a=max(0.,1.-r);a=a*a*a;}
       else if(kind<1.5)a=x*x*pow(1.-t,1.3)*smoothstep(0.,.05,t)*(.45+1.1*texture2D(grain,spot.xz*.045+vec2(spot.y*.03+time*.013,time*.008)).r);
       else if(kind<2.5)a=(exp(-pow(abs(q.x)-.3,2.)*14.)+.35*x)*x*pow(1.-t,1.5)*smoothstep(0.,.14,t);
@@ -84,7 +85,7 @@ const lights={
         // Sand and planks drink the rain.
         if(sea<.5&&field.w>0.){vec4 g=textureLod(groundMap,(p-field.xy)*field.z,0.);a*=1.-.97*smoothstep(.08,.17,g.r-g.b)*step(0.,g.a);}
       }
-      vec3 o=c*a*exp(-d*murk.z*.012);gl_FragColor=vec4(direct>.5?finish(o)-finish(vec3(0.)):o,1.);
+      vec3 o=c*a*exp(-d*murk.z*mix(.012,.03,step(3.5,kind)));gl_FragColor=vec4(direct>.5?finish(o)-finish(vec3(0.)):o,1.);
     }`,
 };
 // Domes heaped on domes, the way a cloud grows: a few wide ones, then smaller ones on whatever is there already. One tile is TILE metres.
@@ -149,7 +150,7 @@ export class Weather {
     this.deck=mesh(new T.PlaneGeometry(2,2),{...clouds,defines:{STEPS:small?18:30},uniforms:{...light,bank:{value:new T.Vector4()},billow:{value:billows()},amount:{value:0},white:{value:0}}},4);
     const add=(x:number,y:number,z:number,c:T.Color,size:number,more:Partial<Glim>={})=>{const ground=Math.max(.02,world.floor(x,z,y,0));this.list.push({d:0,x,y,z,c,size,ground,tall:0,...more});};
     const lamp=new T.Color(1.35,.92,.5);
-    for(const {at,of} of scene.scenery.lampAt)add(at.x,at.y-.1,at.z,lamp,.16,{tall:of?1:0,off:of&&(()=>scene.scenery.hid.has(of))});
+    for(const {at,of} of scene.scenery.lampAt)if(of)add(at.x,at.y-.1,at.z,lamp,.16,{tall:1,off:()=>scene.scenery.hid.has(of)});
     // A word in neon is one light as wide as the word.
     for(const s of plan.signs)if(s.glow>.8&&s.y<30)add(s.x+Math.sin(s.yaw)*.4,s.y,s.z+Math.cos(s.yaw)*.4,new T.Color(s.color).multiplyScalar(Math.min(2.4,s.glow)*.55),Math.min(2.6,(s.wide??s.text.length*s.h*.4)*.4));
     for(const s of plan.signals)for(const [k,x,y] of [[0,-4.6,5.35],[1,-.02,3.4]])add(s.x+Math.cos(s.yaw)*x+Math.sin(s.yaw)*.4,s.y+y,s.z-Math.sin(s.yaw)*x+Math.cos(s.yaw)*.4,bulb[0],.16,{axis:s.axis,hue:k});
@@ -190,10 +191,10 @@ export class Weather {
         const d=Math.hypot(g.x-x,g.z-z);if(this.n>this.max-4)break;if(d>reach||(g.x-x)*look.x+(g.z-z)*look.z<-3||g.off?.())continue;if(Number.isNaN(g.ground))g.ground=game.world.floor(g.x,g.z,g.y,0);
         const on=g.axis===undefined?2:phase(time,g.axis),c=g.axis===undefined?g.c:bulb[on],k=dark*smooth((reach-d)/(reach*.35)),h=g.axis===undefined?g.y:g.y+(1-on)*.38;
         if(wet>.02&&g.ground<y-.3)this.put(STREAK,g.x,h,g.z,g.size,0,0,0,c,k*wet*(g.tall?2.2:1.5),g.ground+.035);
-        if(air>.02){this.put(GLOW,g.x,h,g.z,(g.tall?1.5:.6)+g.size*.9+air*1.3,0,0,0,c,k*air*(g.tall?.4:.2));if(g.tall)this.put(SHAFT,g.x,h,g.z,2.4*g.tall,0,(g.ground-h)*.98,0,c,k*air*.14*g.tall,.14)}
+        if(air>.02){this.put(GLOW,g.x,h,g.z,(g.tall?1.9:.7)+g.size*.9+fog*2.6,0,0,0,c,k*air*(g.tall?.5:.24));if(g.tall)this.put(SHAFT,g.x,h,g.z,2.4*g.tall,0,(g.ground-h)*.98,0,c,k*air*(.14+.14*fog)*g.tall,.14)}
       }
       // Whatever stands along the shore is seen in the sea.
-      for(const g of this.sea){const c=g.axis===undefined?g.c:bulb[phase(time,g.axis)];this.put(SEA,g.x,g.y,g.z,g.size*1.3,0,0,0,c,dark*(g.tall?2.6:2)*smooth((460-g.d)/200),.05)}
+      for(const g of this.sea){const c=g.axis===undefined?g.c:bulb[phase(time,g.axis)];this.put(SEA,g.x,g.y,g.z,g.size*1.3,0,0,0,c,dark*(1-.8*fog)*(g.tall?2.6:2)*smooth((460-g.d)/200),.05)}
     }
     const g=this.glims.geometry;g.instanceCount=this.n;this.glims.visible=this.n>0;if(this.n)for(const k of ["at","aim","ink"]){const a=g.getAttribute(k) as T.InstancedBufferAttribute;a.clearUpdateRanges();a.addUpdateRange(0,this.n*4);a.needsUpdate=true}
     // The clouds on the dome give way to the ones you can fly through.

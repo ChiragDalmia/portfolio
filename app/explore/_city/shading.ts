@@ -50,8 +50,8 @@ vec3 fogged(vec3 c,vec3 world){
   c=mix(c,mist+glow*(pow(s,6.)*.38)*step(.02,sun),min(f,.985));
   // Fog lies low, deepest over water and round one place that wants hiding, and drifts in banks.
   if(murk.z>0.){
-    float a=max(0.,cameraPosition.y)*.19,b=max(0.,world.y)*.19,e=b-a,thin=abs(e)<.01?exp(-a):(exp(-a)-exp(-b))/e;vec2 o=world.xz-murk.xy;
-    c=mix(c,mist*1.15,(1.-exp(-murk.z*d*thin*(.4+1.2*texture2D(grain,world.xz*.0071+time*vec2(.0011,.0007)).r)*(.03+.07*exp(-dot(o,o)*.00016))))*.96);
+    float a=max(0.,cameraPosition.y)*.19,b=max(0.,world.y)*.19,e=b-a,thin=abs(e)<.01?exp(-a):(exp(-a)-exp(-b))/e;vec2 o=world.xz-murk.xy;float sea=smoothstep(40.,150.,mix(cameraPosition.x,world.x,.6));
+    c=mix(c,mist*1.15,(1.-exp(-murk.z*d*thin*(.4+1.2*texture2D(grain,world.xz*.0071+time*vec2(.0011,.0007)).r)*(.022+.05*sea+.06*exp(-dot(o,o)*.00016))))*.96);
   }
   return c;
 }
