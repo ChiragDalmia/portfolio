@@ -21,6 +21,8 @@ export class Double {
     let best:Point|undefined,cost=1e9;for(const p of this.game.plan.props){const k=soft.indexOf(p.kind);if(k<0||this.game.gone.has(p)||Math.abs(p.x-c.x)>75||Math.abs(p.z-c.z)>75)continue;const f=(p.x-c.x)*fx+(p.z-c.z)*fz,l=Math.abs((p.x-c.x)*fz-(p.z-c.z)*fx);if(f<30||f>70||l>14||l<3)continue;const n=k*9+Math.abs(f-46);if(n<cost){cost=n;best=p}}
     return best;
   }
+  // Everything on one go, at something that will make a noise.
+  dare(c:Vehicle,fx:number,fz:number){this.aim=this.trap(c,fx,fz)??{x:c.x+fx*46-fz*this.side*15,z:c.z+fz*46+fx*this.side*15};this.turn("last")}
   // One tick. Answers with what just happened, for whoever has something to say about it.
   step(c:Vehicle,dt:number):Duel|"hit"|"miss"|""{
     const g=this.game,h=g.hero,own=g.riding,v=Math.hypot(h.vx,h.vz),fast=v>7&&h.state==="ride",fx=fast?h.vx/v:Math.sin(h.yaw),fz=fast?h.vz/v:Math.cos(h.yaw),rx=fz,rz=-fx,dx=c.x-h.x,dz=c.z-h.z,f=dx*fx+dz*fz,l=dx*rx+dz*rz,d=Math.hypot(dx,dz),top=specs[c.model].top*1.28,was=this.mood;
@@ -45,11 +47,11 @@ export class Double {
     switch(this.mood){
       case "far":this.side=this.flank(rx,rz);this.turn("mirror");break;
       case "mirror":F=-11;L=this.side*3.4;if(Math.abs(f-F)<5&&this.t>.5||this.t>3)this.turn("level");break;
-      case "level":F=2.6;L=this.side*3.9;if(Math.abs(f-F)<1.6&&Math.abs(l-L)<1){this.turn("look");out="look"}else if(this.t>7)this.turn("mirror");break;
-      case "look":F=2.6;L=this.side*3.5;if(this.t>1.25){if(++this.tries>this.most){const a=this.trap(c,fx,fz)??{x:c.x+fx*46-rx*this.side*15,z:c.z+fz*46-rz*this.side*15};this.aim=a;this.turn("last");out="last"}else{this.turn("wind");out="wind"}}break;
+      case "level":F=4.2;L=this.side*4;if(Math.abs(f-F)<1.6&&Math.abs(l-L)<1){this.turn("look");out="look"}else if(this.t>7)this.turn("mirror");break;
+      case "look":F=3.4;L=this.side*3.6;if(this.t>1.25){if(++this.tries>this.most){this.dare(c,fx,fz);out="last"}else{this.turn("wind");out="wind"}}break;
       // He swings out first. That is the moment to brake, or to go.
-      case "wind":F=2.2;L=this.side*5.4;quick=9;if(this.t>.42){this.turn("lean");this.touch=0;this.closest=9}break;
-      case "lean":{F=clamp(f,.4,1.6);L=-this.side*(this.touch?.6:3.4);quick=this.touch?3.5:10;this.closest=Math.min(this.closest,Math.hypot(Math.max(0,Math.abs(f)-3.6),Math.max(0,Math.abs(l)-1.96)));
+      case "wind":F=3;L=this.side*5.4;quick=9;if(this.t>.42){this.turn("lean");this.touch=0;this.closest=9}break;
+      case "lean":{F=clamp(f,.4,2.2);L=-this.side*(this.touch?.6:3.4);quick=this.touch?3.5:10;this.closest=Math.min(this.closest,Math.hypot(Math.max(0,Math.abs(f)-3.6),Math.max(0,Math.abs(l)-1.96)));
         if(own&&Math.abs(l)<2.22&&Math.abs(f)<3.5&&Math.sign(l)===this.side){
           if(!this.touch){this.hits++;own.vx-=rx*this.side*3.4;own.vz-=rz*this.side*3.4;own.vx*=.97;own.vz*=.97;g.emit("crash",{x:(c.x+h.x)/2,y:h.y+.6,z:(c.z+h.z)/2},.3,c.model);out="hit"}
           this.touch+=dt;if(own.ground)own.spin-=this.side*dt*5.2;if(this.touch>.62){this.turn("off")}
