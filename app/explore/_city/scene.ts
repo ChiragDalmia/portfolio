@@ -222,7 +222,7 @@ export class Scene {
   prepare(town:Town,goal:Point&{y?:number}|undefined,dt:number,moved=false){
     const {game,story,games}=town,{indoors,scenery,sky}=this,{eye,lens,light,players}=this,h=game.hero,c=game.riding;this.time+=dt;this.frame++;light.time.value=this.time;
     // A cut is a cut: the light, the weather and the lens are all where they should be on its first frame.
-    const snap=this.cuts!==story.cuts;this.cuts=story.cuts;this.shot=story.film?.view(story,this.calm);if(snap)lens.still=true;
+    const snap=this.cuts!==story.cuts;this.cuts=story.cuts;this.shot=story.film?.view(story,this.calm,eye.aspect);if(snap)lens.still=true;
     // Time of day follows the story, then drifts on its own once it is over.
     const drift=story.done&&!story.film,want=drift?this.hour+dt/70:story.film?.hour??story.mission?.hour??17.6;if(snap&&!drift)this.hour=want;if(drift)this.hour=want>53.9?want-24:want;else this.hour+=clamp(want-this.hour,-1,1)*Math.min(1,dt*.09)+Math.sign(want-this.hour)*Math.min(Math.abs(want-this.hour),dt*.012);
     // Out of the door the city goes, and only what is in the room is left.
@@ -230,7 +230,7 @@ export class Scene {
     const inside=!!town.room&&!indoors.open,hour=this.hour%24,day=daylight(light,hour,{cover:.03,sea:true}),u=this.sky.uniforms;
     indoors.shine();u.trueSun.value.copy(day.real);u.cover.value=.17;u.night.value=day.nightly;
     const {shot}=this;for(const k of ["wet","rain","fog"] as const)this.mood[k]+=(story.air[k]-this.mood[k])*(snap?1:1-Math.exp(-dt*(k==="wet"?.3:.7)));
-    lens.star=false;if(shot)lens.shoot(shot,game,eye.aspect);else if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else lens.update(game,dt,eye.aspect,this.calm,inside);
+    lens.star=false;if(shot)lens.shoot(shot,game,eye.aspect,story.film?.shot,this.calm?0:dt);else if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else lens.update(game,dt,eye.aspect,this.calm,inside);
     // From inside a wall you see out of it.
     this.scenery.paint.side=lens.inside?T.FrontSide:T.DoubleSide;
     const k=lens.shake*lens.shake,t=this.time*41;eye.position.set(lens.x+Math.sin(t)*k*.16,lens.y+Math.sin(t*1.3+2)*k*.18,lens.z+Math.cos(t*.9)*k*.16);
@@ -243,7 +243,7 @@ export class Scene {
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
     if(!town.room){this.scenery.update(town,this.time,dt,this.calm);if(this.scenery.fell(game)){if(!this.small)this.version++;if(this.bake?.ready)this.bake.lamps(this.scenery.lit())}}this.bake?.ease(dt);this.scenery.sift(game,eye,this.spin);if(this.bake)this.bake.grass.visible=this.level<3&&!town.room&&this.bake.lawn(game.plan,eye.position.x,eye.position.z);
     this.trails(game,dt);this.air.step(dt);this.talk.update(this.time,eye);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide.lane(town.bowl,h.y);else this.guide.update(game,!!town.room,pin??goal,!!pin,dt,eye);
-    this.chart.know(games.best,story.done);this.chart.update(game,goal,eye,dt,this.time,this.calm);
+    this.chart.know(games.best);this.chart.update(game,goal,eye,dt,this.time,this.calm);
     // Headlights once it is dark enough to want them.
     // There is one beam. In the drive-in his own lights are off, and it belongs to the car that is looking for him.
     const b=light.beam.value,q=town.story.n.beam?game.vehicle("search")??c:c,s=q&&specs[q.model];if(q&&s&&s.kind!=="boat"&&day.nightly>.1&&!town.room)b.set(q.x+Math.sin(q.yaw)*1.6,q.y+.8,q.z+Math.cos(q.yaw)*1.6,day.nightly*1.15);else b.w=0;if(q)light.beamDir.value.set(Math.sin(q.yaw),-.1,Math.cos(q.yaw)).normalize();
