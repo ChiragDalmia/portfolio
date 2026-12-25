@@ -35,8 +35,9 @@ export class Foley {
     for(let i=0;i<5;i++){const p=sets.get("light"+i),old=this.lights.get("light"+i);if(p){if(old!==undefined&&old!==p.on)put("switch",{x:p.x,y:p.y+3,z:p.z},1);this.lights.set("light"+i,p.on)}else if(old!==undefined)this.lights.delete("light"+i)}
     for(const a of game.actors){const old=this.held.get(a.id);if(old===a.hold)continue;if(old==="umbrella"&&a.hold==="folded")put("umbrella",{x:a.x,y:a.y+1.6,z:a.z},.8);if(a.hold)this.held.set(a.id,a.hold);else this.held.delete(a.id)}
     // The meter runs in his father's taxi. In the quiet song it is the drummer.
-    const taxi=this.taxi(game),m=taxi&&ear.place({x:taxi.x,y:taxi.y+1,z:taxi.z},9,80);
-    if(this.meter&&!ticking&&m&&now>this.tick){this.tick=now+60/88;const h=drum("meter",.8);if(m.level>.03)bank.soon(h.key,b=>stage.play(b,{level:.55*m.level,pan:m.pan,cut:m.cut,rate:vary(.01)}),.2,2)}
+    // Under a sheet in the freight yard it is only a dashboard, and it ticks all the same.
+    const under=sets.get("meter"),taxi=under??this.taxi(game),m=taxi&&ear.place({x:taxi.x,y:taxi.y+1,z:taxi.z},9,80);
+    if((this.meter||under)&&!ticking&&m&&now>this.tick){this.tick=now+60/88;const h=drum("meter",.8);if(m.level>.03)bank.soon(h.key,b=>stage.play(b,{level:.55*m.level,pan:m.pan,cut:m.cut,rate:vary(.01)}),.2,2)}
     return m&&{pan:m.pan*.9,level:.45+1.1*m.level};
   }
 }

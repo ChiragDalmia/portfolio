@@ -169,7 +169,7 @@ export class Play {
     const t=this.town,g=t.game,h=g.hero,c=g.riding,kind=c&&specs[c.model].kind,finger=this.controls.using==="touch";if(c&&cmd.sprint)this.tips.add("boost");if(c&&c.charge>.2)this.tips.add("drift");if(!c&&cmd.sprint)this.tips.add("run");if(cmd.reset)this.tips.add("reset");
     if(c)this.rode+=dt;this.rest=c&&speed(c)<2?this.rest+dt:0;this.swum=h.state==="swim"?this.swum+dt:0;this.stuck=c&&Math.abs(cmd.y)>.5&&speed(c)<1.2?this.stuck+dt:0;if(t.menu||t.bowl||t.school.now||this.scene.chart.open||this.story.film||this.story.now?.view)return;
     const say=(id:string,key:string,text:string,touch=text)=>{if(this.tips.has(id))return;this.tips.add(id);this.hud.hint(key,finger?touch:text);this.aloud(finger?touch:this.controls.label(key)+": "+text)};
-    if(!c&&!t.room&&this.roamed>5)say("run","run","Hold to run","Push further to run");
+    if(!c&&!t.room&&this.roamed>5&&h.state==="foot")say("run","run","Hold to run","Push further to run");
     if(c&&kind!=="plane"&&this.rode>2.6)say("boost","run","Hold for full speed","Push further for full speed");
     if(c&&!t.story.chasers.length&&(this.rode>(kind==="plane"?30:9)||this.rest>2.4))say("off","hop","Get out, moving or not","Get out works moving or not");
     if(kind==="plane"){if(c!.ground)say("open","up","Open the throttle","Push up to open the throttle");else say("climb",this.settings.invert?"up":"down","Pull back to climb. Bank, then pull, to turn","Pull "+(this.settings.invert?"up":"down")+" to climb. Bank, then pull, to turn");if(this.rode>14&&!finger)say("lever","run","Throttle up. "+this.controls.label("slow")+" brings it down")}
