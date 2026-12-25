@@ -172,7 +172,7 @@ const steps:Step[]=[
     {from:face("max",-.5,2.5,30),say:["wrecks-keys-2"],begin:s=>s.act("reach","keys")},
     {from:face("mover",.5,2.5,30),say:["wrecks-keys-3"],begin:s=>s.pose("mover","reach","clipboard")},
     {from:face("max",-.4,2.2,28),say:["wrecks-keys-4"],begin:s=>s.act("shrug","keys")},
-    {from:()=>[25.6,2.3,-451.4,18.4,2,-458,40],to:()=>[26.4,2.3,-450.6,16.8,2,-458,40],say:["wrecks-keys-5"],begin:s=>{s.pose("mover","pat");s.act(undefined,"keys")},tick:(s,g,t)=>{if(t>1.7&&!s.n.off){s.n.off=1;s.walk("mover",9,-452,1.7)}}},
+    {from:()=>[25.6,2.3,-451.4,18.4,2,-458,40],to:()=>[26.4,2.3,-450.6,16.8,2,-458,40],tall:(s,k)=>[21.6-k*.4,2.2,-451,15.6,2,-457.6,52],say:["wrecks-keys-5"],begin:s=>{s.pose("mover","pat");s.act(undefined,"keys")},tick:(s,g,t)=>{if(t>1.7&&!s.n.off){s.n.off=1;s.walk("mover",9,-452,1.7)}}},
   ],end:s=>{sun(17.7);if(!s.go("blue"))hatch(s,kerb.x,kerb.z,0);s.place(17.5,-456.6,2.4);s.act();s.walk("mover",9,-452,1.7)}},
 
   {mark:[17.5,-456.6,2.4],todo:"Get in the blue car",goal:s=>s.go("blue"),busy:true,
