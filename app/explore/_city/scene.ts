@@ -245,7 +245,8 @@ export class Scene {
     this.trails(game,dt);this.air.step(dt);this.talk.update(this.time,eye);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide.lane(town.bowl,h.y);else this.guide.update(game,!!town.room,pin??goal,!!pin,dt,eye);
     this.chart.know(games.best,story.done);this.chart.update(game,goal,eye,dt,this.time,this.calm);
     // Headlights once it is dark enough to want them.
-    const b=light.beam.value,s=c&&specs[c.model];if(s&&s.kind!=="boat"&&day.nightly>.1&&!town.room)b.set(c.x+Math.sin(c.yaw)*1.6,c.y+.8,c.z+Math.cos(c.yaw)*1.6,day.nightly*1.15);else b.w=0;if(c)light.beamDir.value.set(Math.sin(c.yaw),-.1,Math.cos(c.yaw)).normalize();
+    // There is one beam. In the drive-in his own lights are off, and it belongs to the car that is looking for him.
+    const b=light.beam.value,q=town.story.n.beam?game.vehicle("search")??c:c,s=q&&specs[q.model];if(q&&s&&s.kind!=="boat"&&day.nightly>.1&&!town.room)b.set(q.x+Math.sin(q.yaw)*1.6,q.y+.8,q.z+Math.cos(q.yaw)*1.6,day.nightly*1.15);else b.w=0;if(q)light.beamDir.value.set(Math.sin(q.yaw),-.1,Math.cos(q.yaw)).normalize();
     if(games.cops.length&&!this.calm){const o=games.cops[Math.floor(this.time*2)%games.cops.length],on=Math.floor(this.time*9)%2;this.air.add({x:o.x+(on?.3:-.3)*Math.cos(o.yaw),y:o.y+1.95,z:o.z-(on?.3:-.3)*Math.sin(o.yaw),vx:o.vx,vz:o.vz,life:.12,size:.75,color:on?"#ff3b3b":"#3b7bff",alpha:.6,glow:1,drag:0})}
     this.canopy.visible=h.state==="chute";if(this.canopy.visible){this.canopy.position.set(h.x,h.y+2.1,h.z);this.canopy.rotation.set(clamp(Math.hypot(h.vx,h.vz)*.018,0,.24),h.yaw,Math.sin(this.time*1.6)*.05,"YXZ")}
     // The numbers live on the box you wear and the plate you drive.
