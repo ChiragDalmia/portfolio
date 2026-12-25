@@ -73,7 +73,7 @@ export class Hud {
     // The dials come when something first needs one.
     if(this.gauges)this.gauges.update(town);else if(!this.asked&&(n.place??n.seen??town.bowl??(kind==="plane"?1:undefined))!==undefined){this.asked=true;void import("./gauges").then(m=>{this.gauges=new m.Gauges(this)},()=>{setTimeout(()=>{this.asked=false},2000)})}
     const p=town.menu?undefined:g.prompt;this.put(this.cap,key("act"));this.put(this.offer,p?.text??"");this.show(this.act,!!p);
-    const tip=!town.menu&&this.tipped&&performance.now()<this.tipped.until?this.tipped:undefined;this.put(this.tipKey,tip?.key?key(tip.key):"");this.put(this.tipText,tip?.text??"");this.show(this.tip,!!tip);
+    const tip=!town.menu&&!town.story.now?.view&&(!town.room||this.tipped?.key!=="run")&&this.tipped&&performance.now()<this.tipped.until?this.tipped:undefined;this.put(this.tipKey,tip?.key?key(tip.key):"");this.put(this.tipText,tip?.text??"");this.show(this.tip,!!tip);
     const {film,line}=story,wait=town.holding,shot=film?.shot,main=shot?.card===bar;flag("film",!!film||wait);
     if(line!==this.heard){this.heard=line;this.since=now;if(line){const px=(film?19:17)*(parseFloat(root.style.getPropertyValue("--size"))||1);this.parts=deal(line.text,Math.floor((Math.min(35,(root.clientWidth-60)/px)/.52)*1.8-line.name.length));this.put(this.who,line.name);this.dial(this.line,"--hue",hues[line.who]??[...line.who].reduce((a,c)=>a*3+c.charCodeAt(0),0)%360)}}
     if(line){let i=0,k=(now-this.since)/Math.max(.1,line.until-this.since)*line.text.length;while(i<this.parts.length-1&&k>this.parts[i].length)k-=this.parts[i++].length;this.put(this.said,this.parts[i])}
