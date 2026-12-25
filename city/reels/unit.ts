@@ -10,7 +10,7 @@ import { abreast,ahead,gap,near,spot } from "./kit.ts";
 const lose=(s:Story,sheets:[string,string][])=>{s.now!.lost=sheets[(s.takes-1)%sheets.length];return "fail" as const};
 const n=(s:Story,k:string)=>s.n[k]??0;
 // One of a family of lines, in turn, and never on top of somebody.
-const chat=(s:Story,family:string,of:number,every=9)=>{if(s.game.time<n(s,"next-"+family)||!s.quiet)return false;s.say(`unit-${family}-`+(n(s,"bark-"+family)%of+1),0);s.n["bark-"+family]=n(s,"bark-"+family)+1;s.n["next-"+family]=s.game.time+every;return true};
+const chat=(s:Story,family:string,of:number,every=9)=>{if(s.game.time<n(s,"next-"+family)||!s.quiet)return false;s.say(`unit-${family}-${n(s,"bark-"+family)%of+1}`,0);s.n["bark-"+family]=n(s,"bark-"+family)+1;s.n["next-"+family]=s.game.time+every;return true};
 // The light goes while they work.
 const sun=(hour:number)=>{mission.hour=hour};
 // A close shot: so far in front of a face, a little to one side, looking at it.
@@ -110,7 +110,7 @@ function ask(s:Story){
 function perform(s:Story,i:number){
   const k=s.n,r=n(s,"round"),right=i===r;k.act=i;k.wrong=right?0:1;k.from=s.game.time;s.hush();s.cuts++;line(s);
   if(right){k.round=r+1;s.say(`unit-${steps[i]}-1`,.25);s.game.emit("coin",s.game.hero,.5);return}
-  k.errors=n(s,"errors")+1;s.game.emit("shut",s.game.hero,.8);s.say(i===3&&r===1?"unit-order-1":`unit-order-`+(2+(n(s,"errors")-1)%3),i===2||i===4||i===5?1.6:.9);
+  k.errors=n(s,"errors")+1;s.game.emit("shut",s.game.hero,.8);s.say(i===3&&r===1?"unit-order-1":`unit-order-${2+(n(s,"errors")-1)%3}`,i===2||i===4||i===5?1.6:.9);
 }
 // Each step, done properly.
 const good:((s:Story,t:number,dt:number)=>void)[]=[
@@ -191,7 +191,7 @@ const list:Step[]=[
       const g=s.game,c=hatch(s,-258,373,-2.7);if(!s.cold){c.driver="";s.ride("blue")}for(const i of [0,1,2,3,4])s.posters.delete(i);
       s.extra("nico","Nico","skater",-256,374,0);aboard(s);meet(s,true);const p=s.build("cart");free(s);Object.assign(p,offset(c,c.yaw,0,-4.2),{yaw:c.yaw});
       Object.assign(s.n,{left:32+9*Math.min(3,s.takes-1),loose:0,cast:0,reads:0,last:3,passed:0,idle:0,called:0,was:0,slow:0,cop:0,"next-local":g.time+6,"next-radio":g.time+16,"next-post":g.time+20});delete s.n.slow;sun(17.3);s.song="hush";
-      if(s.takes>1){s.say(`unit-late-`+((s.takes-2)%4+1),.4);return}s.say("unit-plan-5",.2);s.say("unit-load-1");s.say("unit-paste-1",.5);s.say("unit-paste-2");
+      if(s.takes>1){s.say(`unit-late-${(s.takes-2)%4+1}`,.4);return}s.say("unit-plan-5",.2);s.say("unit-load-1");s.say("unit-paste-1",.5);s.say("unit-paste-2");
     },
     goal:s=>{if(s.game.hero.ride!=="blue")return s.go("blue");const i=left(s)[0];return i===undefined?undefined:boards[i].stand},
     todo:s=>s.game.hero.ride!=="blue"?"Get back in with Nico":s.town.games.cops.length?"Stop for the patrol, or lose them":s.n.loose===1&&s.n.passed?"Catch the paste":s.posters.size<5?"Put up the posters ("+s.posters.size+" of 5)":"",
@@ -216,7 +216,7 @@ const list:Step[]=[
       if(k.left<=0)return lose(s,[["The paste is dry","Cut! You were recognised by a man who thought you were taller."],["Once more","One board at a time. Paste side down."],["Dry again","Nana says it is a poster, not a marriage."]]);
       if(k.left<17)chat(s,"late",4,12);else{
         const a=g.actor("local");if(a&&near(a,h,24)){a.yaw+=wrap(angle(a,h)-a.yaw)*Math.min(1,dt*5);if(!a.clip)s.pose("local","point");chat(s,"local",4,13)}
-        else if(up>=2&&!k.loose||up>=2&&g.time-n(s,"stuck")>7)chat(s,"post",4,16);else if(g.time>n(s,"next-radio")&&n(s,"bark-radio")<2&&s.bark(`unit-radio-`+(2+n(s,"bark-radio")),40)){k["bark-radio"]=n(s,"bark-radio")+1;k["next-radio"]=g.time+34}
+        else if(up>=2&&!k.loose||up>=2&&g.time-n(s,"stuck")>7)chat(s,"post",4,16);else if(g.time>n(s,"next-radio")&&n(s,"bark-radio")<2&&s.bark(`unit-radio-${2+n(s,"bark-radio")}`,40)){k["bark-radio"]=n(s,"bark-radio")+1;k["next-radio"]=g.time+34}
       }
     },end:s=>{thaw(s);delete s.n.left;delete s.n.slow;s.release()}},
 
