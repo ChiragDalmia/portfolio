@@ -106,7 +106,7 @@ export class Story {
   walk(id:string,x:number,z:number,pace=2.2){const a=this.who(id);Object.assign(a,{state:"follow",goal:{x,z},home:{x,z},pace,clip:undefined});return a}
   car(id:string,model:string,x:number,z:number,yaw:number,color="#24304a",y?:number){const g=this.game,c=g.vehicle(id)??g.car(id,model,x,z,yaw,color,y);g.put(c,x,z,yaw,y);c.color=color;c.keep=c.loan=true;c.mate="";this.fleet.add(id);return c}
   // Behind the wheel of something, wherever that is.
-  ride(id:string){const g=this.game,c=this.go(id),h=g.hero;if(h.ride===id)return c;if(g.riding)g.riding.driver="";g.enter(c);Object.assign(h,{x:c.x,y:c.y,z:c.z,yaw:c.yaw});return c}
+  ride(id:string){const g=this.game,c=this.go(id),h=g.hero;if(h.ride===id){c.driver="hero";return c}if(g.riding)g.riding.driver="";g.enter(c);Object.assign(h,{x:c.x,y:c.y,z:c.z,yaw:c.yaw});return c}
   // In a film the hero goes where he is told, on foot or at the wheel.
   stroll(x:number,z:number,run=false){this.to={x,z,run}}
   drive(x:number,z:number,v=16){this.to={x,z,v}}

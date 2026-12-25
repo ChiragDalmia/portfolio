@@ -69,8 +69,8 @@ export const words:Record<string,Line>={
   //    gives him one sheet of paper. Close on it: an empty page with one typed line in the middle, which Max reads out.
   "drive-open-5":["pip","You're the driver? Good. This is your page."],
   "drive-open-6":["max","Drive when Khan gets in."],
-  // E. Inside the coupe, through the windscreen, rain on the roof. Far side: a man in a dinner suit holds a car door open for Khan, in
-  //    his other hand a pen. Khan walks the length of the headlights past him, folds his umbrella and gets in on the wrong side.
+  // E. Good shoes walk into the headlights and the rest of Khan follows, face last. On his own side somebody is waiting with a pen, so
+  //    he folds his umbrella, takes the driver's door instead and climbs in across Max. Through the windscreen he is comfortable at once.
   "drive-open-7":["khan","Drive."],
   "drive-open-8":["max","They haven't called action."],
   "drive-open-9":["khan","{name}, I was supposed to enter from the other side. Does it look like I'm following the script?"],
@@ -91,7 +91,7 @@ export const words:Record<string,Line>={
   // lost: ["Cut!","The double did it better. He has asked us to mention it."]
   // lost: ["Reset, please","Same rain, same road, more road this time."]
   "drive-double-1":["max","That's this car."],
-  "drive-double-2":["khan","There are always two. One to wreck and one to admire."],
+  "drive-double-2":["khan","They build every car twice. One to wreck and one to admire."],
   "drive-double-3":["max","Which one are we?"],
   "drive-double-4":["khan","That is what I got in to find out."],
   // Duke, through his window, when he is alongside. One of:
@@ -130,13 +130,16 @@ export const words:Record<string,Line>={
   "drive-jump-1":["invoice","Between the towers! Not at the towers!"],
   "drive-jump-2":["max","How far down is that?"],
   "drive-jump-3":["khan","In the script we are already there."],
-  "drive-jump-4":["khan","I would not brake. I say this as a coward."],
+  "drive-jump-4":["khan","I would not brake."],
+  // Only for whoever stops up there to think about it:
+  "drive-jump-5":["khan","I say this as a coward. The long pedal."],
   // In the air: slow, the engine note gone, rain hanging, the whole wet city below. Two lines and no more. This is the trailer.
   "drive-air-1":["max","This isn't a road."],
   "drive-air-2":["khan","Not yet."],
 
   // FILM land, silent 2. They roll to a stop under the lamps past the landing. Steam, ticking metal, rain. Two men looking straight ahead.
-  // After the second line the glovebox rings. There is a telephone in it. Then Khan opens his umbrella inside the car and gets out.
+  // The song stops dead on the landing. After the second line the glovebox rings, there is a telephone in it. Then Khan gets out, says one
+  // thing over the roof, and walks away into the headlights of somebody who stopped to let them land. The song comes back on the title.
   "drive-land-1":["max","Why my side?"],
   "drive-land-2":["khan","On my side there was a man holding a pen."],
   "drive-land-3":["invoice","Invoice speaking. Roof tape, forty. One lunch, twelve. Fifty two dollars."],
