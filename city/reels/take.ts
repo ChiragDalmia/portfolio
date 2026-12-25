@@ -24,7 +24,7 @@ function field0(s:Story,g:Game,lap:number){
   const r=ring(g.plan),at=(lap-1)*r.total,me=enter(him,lap===1?-20:at+34,lap===1?-4:-2);
   const cars=field.map((w,i)=>{const [d,o]=(lap===1?grid:rolling)[i],c=enter(w,at+d,o);if(lap>2){c.stops=1;c.tyre="wet";c.wear=.02*i}if(lap===2)c.wear=.3;if(lap>3&&i<3){c.tyre="soft";c.wear=0;c.stops=2}return c});
   if(lap===2)me.wear=.3;if(lap===3)me.tyre="wet";if(lap===4)me.tyre="soft";
-  const race=new Race(r,laps,me,cars,g.rng);race.ease=Math.min(.1,(s.takes-1)*.03);
+  const race=new Race(r,laps,me,cars,g.rng);race.ease=Math.min(.13,(s.takes-1)*.045);
   const o:Run={race,state:lap===1?"hold":"go",clock:0,rain:lap<3?0:99,pit:0,pitted:lap-2>0?lap-2:0,place:race.place,seen:race.place,stood:0,off:0,still:0,back:0,foot:0,quick:0,told:new Set(),turn:{},fresh:lap===1?0:46,screen:"",over:false,best:9,wide:false,out:false,first:true};
   // What has been said on the radio by then has been said.
   for(const [id,far] of radio)if(far<lap-1)o.told.add(id);if(lap>2)o.told.add("call");if(lap>3)o.told.add("form");

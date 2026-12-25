@@ -100,7 +100,7 @@ export class Race {
       const near=this.all.filter(o=>o!==c&&Math.abs(o.s-c.s)<90),grip=hold(c.tyre,c.wear,this.wet),lap=Math.floor(c.s/track),here=c.s-lap*track;c.wear=Math.min(1,c.wear+wears(c.tyre,this.wet)*c.v*dt/track);
       let v=limit(r,c.s+c.v*.12,grip)*pace(c.tyre,c.wear,this.wet)*w.pace*mix(1,w.rain,clamp(this.wet*1.4))*T,o=line(r,c.s+c.v*.4)*(w.mule?.5:.86)+(i%3-1)*.8;
       // Kept in the same picture, and never by much: the leash only pulls once somebody is half a straight away.
-      const last=me.s>track*(this.laps-1),far=w.ham?last?30:70:last?55:95,back=w.ham?last?-6:-50:-70;v*=1+(g>far?-Math.min(.11,(g-far)/1100):g<back?Math.min(w.ham?.075:.05,(back-g)/1800):0);
+      const last=me.s>track*(this.laps-1),far=w.ham?last?26:42:last?46:54,back=w.ham?last?-6:-40:-50;v*=1+(g>far?-Math.min(.11,(g-far)/1100):g<back?Math.min(w.ham?.075:.05,(back-g)/1800):0);
       // Away from the line, some with more tyre smoke than others.
       if(c.s<260&&this.time<14)v*=1+(w.start-1)*clamp(1-c.s/260);
       // Whoever brakes too late goes wide, and waves everybody through.
