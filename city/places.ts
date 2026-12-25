@@ -186,11 +186,14 @@ export function shows(k:Tools){
   b.box(0,3.1,0,16.4,3,.3,"#24304a",{soft:true});for(const y of [2.95,6.05])b.box(0,y,0,16.8,.2,.5,"#ffb52e",{soft:true});for(const e of [0,Math.PI])b.sign("BOWL",0,4.6,e?-.2:.2,e,2.5,"#ff5f57",2.2);b.glow(0,3,6,"#ffb08a",14);
   const s=site(84,-182,0,1.2),red="#ff6f61",sea="#2fa6a0",milk="#fff1ce";
   s.pad(0,0,24,24,"#f2a77e",6,1,0,24);s.pad(0,0,21,21,milk,6,1.6,0,24);s.pad(0,0,20,20,"#f2a77e",6,2.2,0,24);
-  s.box(0,0,0,9.6,.5,9.6,"#24304a");s.box(0,.5,0,9.2,.05,9.2,milk,{soft:true});for(const [q,c] of [[2,red],[1.5,milk],[.9,sea]] as const)s.drum(0,.54+(2-q)*.01,0,q,.02,c,{soft:true,sides:20});s.box(-5.5,0,0,1.4,.25,2.8,"#ffb52e");
+  s.box(0,0,0,9.6,.5,9.6,"#24304a");s.box(0,.5,0,9.2,.05,9.2,milk,{soft:true});for(const [q,c] of [[2,red],[1.5,milk],[.9,sea]] as const)s.drum(0,.53+(2-q)*.03,0,q,.03,c,{soft:true,sides:20});s.box(-5.5,0,0,1.4,.25,2.8,"#ffb52e");
   // Three ropes a side. The way in faces the boardwalk, and a hop clears them anywhere else.
   for(const x of [-1,1])for(const z of [-1,1]){const c=x*z>0?red:sea;s.drum(x*4.5,.5,z*4.5,.2,1.7,c,{sides:8});s.rod([x*4.5,2.2,z*4.5],[x*4.5,6.2,z*4.5],.07,milk);s.bit("ball",x*4.5,6.2,z*4.5,.3,.55,0,"#ffe08a",{glow:220});s.wire([x*4.5,6.2,z*4.5],[x>0?z*4.5:-z*4.5,6.2,x>0?-4.5*z:4.5*z],"#ffe08a")}
   const rope=(ax:number,az:number,bx:number,bz:number)=>{for(const [y,c] of [[.95,red],[1.35,milk],[1.75,sea]] as const)s.rod([ax,y,az],[bx,y,bz],.045,c);const p=s.at((ax+bx)/2,(az+bz)/2);k.block("wall",p.x,p.z,.2,Math.hypot(bx-ax,bz-az),Math.atan2(bx-ax,bz-az),s.level-.5,s.level+1.9).plain=true};
   rope(-4.5,-4.5,4.5,-4.5);rope(-4.5,4.5,4.5,4.5);rope(4.5,-4.5,4.5,4.5);rope(-4.5,-4.5,-4.5,-1.4);rope(-4.5,1.4,-4.5,4.5);
+  // Each side of the way in the ropes are tied off to a short post, and one is unhooked and lies where people step.
+  for(const z of [-1.4,1.4]){s.drum(-4.5,.55,z,.07,1.34,"#24304a",{sides:8});s.bit("ball",-4.5,1.92,z,.085,.085,0,"#ffe08a");for(const [y,c] of [[.95,red],[1.35,milk],[1.75,sea]] as const)s.drum(-4.5,y-.05,z,.095,.1,c,{sides:8})}
+  s.rod([-4.5,1.35,-1.4],[-4.42,.62,-1.15],.035,milk);s.rod([-4.42,.62,-1.15],[-4.1,.58,.2],.035,milk);s.rod([-4.1,.58,.2],[-4.3,.58,.9],.035,milk);
   s.box(5.5,0,2.6,.7,.9,1.6,"#3a6fd0");s.drum(5.5,.9,2.6,.3,.3,"#ffd873",{top:.08,soft:true});
   for(const z of [-5.6,5.6])s.rod([5.6,0,z],[5.6,7.4,z],.12,"#24304a");s.box(5.6,5.6,0,.24,1.9,11.6,"#24304a",{soft:true});for(const e of [-1,1])s.sign("BEACH BRAWL",5.6+e*.15,6.6,0,e*half,1.5,"#ffe08a",2.6);s.sign("NO BITING",0,.62,-4.84,Math.PI,.42,"#ffe08a",.6);
   stand(s,0,8.4,Math.PI,11,3);for(const [kind,x,z] of [["gym",7.4,-2.6],["surfer",7.6,.2],["kid",7.2,4.4],["influencer",-3.2,-7],["foodie",.6,-7.4],["tourist",3.8,-7]] as const)s.cast(kind,x,z,0,Math.atan2(-x,-z));

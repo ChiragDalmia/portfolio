@@ -17,7 +17,7 @@ const kits:Record<string,string[]>={
   zip:[looks[0],"#e4dfd4","#c08a60","#2b1f1b","#33363c"],moxie:["#ffb52e","#f0483e","#8a5230","#ff6f9f","#3a6fd0"],skeet:["#3b2f4f","#8ccf5a","#d9966a","#8ccf5a","#24304a"],
   duke:["#fff7e8","#ffc22e","#f1bf94","#e8b04a","#fff7e8"],nana:["#ff7fa5","#ffb52e","#b8733f","#f4efe2","#2f6f9e"],ferro:["#24457a","#24304a","#d9966a","#f4efe2","#f4efe2"],goon:["#24304a","#ffc22e"],cop:["#5f93d8","#24304a"],crew:["#24262c","#e0a83a"],mechanic:["#4f6272","#d9a441"],mime:["#ece6d8","#a9463a"],preacher:["#ddd5c2","#7a5f3c"],// Shirt or coat, trimming, skin, hair, trousers.
   host:["#8f3563","#d9b25a","#8a5230","#2a1f1b","#2b1b30"],rosa:["#e4d9c3","#b5483d","#a8703f","#3a231b","#3f6a6c"],hank:["#a5583f","#5a4632","#e0b394","#e4dfd4","#6f6a4c"],della:["#8a7aa0","#6a4f68","#8a5a3c","#e4dfd4","#6a4f68"],lulu:["#33313b","#c4683a","#d9a987","#a9482c","#4a6791"],nico:["#c99a3c","#6b5138","#c08a60","#2a1f1b","#39465c"],otis:["#9c4638","#8f6b3a","#6b3f28","#6a625a","#4a6284"],
-  captain:["#c79433","#e4dccb","#d9a283","#c9c4b8","#2b3448"],gateman:["#5f7075","#4a5a4c","#c99a78","#d6d1c4","#5f7075"],mechanic1:["#4f6272","#d9a441","#c08a60","#2a1f1b","#4f6272"],mechanic2:["#5a6a5a","#b5583f","#8a5a3c","#4a4440","#5a6a5a"],mechanic3:["#4f6272","#d9a441","#e6bb9c","#c9a25e","#4f6272"],sandy:["#5f93d8","#24304a","#b97f56","#5a3524","#24304a"],landlady:["#7d8a5e","#8f5a4a","#dba98a","#a59a8c","#8f5a4a"],
+  captain:["#c79433","#e4dccb","#d9a283","#c9c4b8","#2b3448"],gateman:["#5f7075","#4a5a4c","#c99a78","#d6d1c4","#5f7075"],mechanic1:["#4f6272","#d9a441","#c08a60","#2a1f1b","#4f6272"],mechanic2:["#5a6a5a","#b5583f","#8a5a3c","#4a4440","#5a6a5a"],mechanic3:["#4f6272","#d9a441","#e6bb9c","#c9a25e","#4f6272"],sandy:["#5f93d8","#24304a","#b97f56","#5a3524","#24304a"],mover:["#4a6a86","#b5483d","#c08a60","#3a2a20","#3c4048"],landlady:["#7d8a5e","#8f5a4a","#dba98a","#a59a8c","#8f5a4a"],
 };
 // What a few of them pass for across the street, and the one officer who answers every call.
 const afar:Record<string,string>={rosa:"foodie",lulu:"skater",nico:"foodie",otis:"foodie",captain:"suit",landlady:"foodie",della:"foodie"},face=(id:string)=>id.startsWith("officer")?"sandy":id;
@@ -26,8 +26,8 @@ const cloth=["#cf7f8f","#3f8783","#d3a045","#b9503f","#4a6c9c","#e8e1d0","#7f6a9
 const build:Record<string,number>={duke:1.13,skeet:1.05,ferro:1.07,nana:.92,moxie:1,khan:1.09,vale:1.03,invoice:1.03,gupta:.92,pip:.96};
 const hash=(s:string)=>{let h=7;for(let i=0;i<s.length;i++)h=h*31+s.charCodeAt(i)|0;h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39);return (h^h>>>15)>>>1};
 export const flame=["#ffb52e","#ff7a3c","#ffe08a"];
-type Spot={x:number;y:number;z:number};
-type Body={p:Puppet;bones:Bone[];seed:number;size:number;key:string;off:Float32Array;out:Float32Array;fade:number;ease:number;phase:number;fresh:number;travel:number;tilt:number;lift:number;gaze:number;rest:number;thud:number;sway:number;kick:number;was:number;phone:boolean;veil:number;near:number;habit?:string};
+type Spot={x:number;y:number;z:number};type Beam={x:number;z:number;t:number;on:boolean};type Given="torch"|"account"|"envelope"|"pads";
+type Body={p:Puppet;bones:Bone[];seed:number;size:number;key:string;off:Float32Array;out:Float32Array;fade:number;ease:number;phase:number;fresh:number;travel:number;tilt:number;lift:number;gaze:number;rest:number;thud:number;sway:number;kick:number;was:number;phone:boolean;veil:number;near:number;habit?:string;gift?:Given};
 const pose=new Pose(),m=new T.Matrix4(),n=new T.Matrix4(),k=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),pole=new T.Vector3(),s=new T.Vector3(1,1,1),ahead=new T.Vector3(),seat=new T.Matrix4(),still={at:new T.Vector3(),transform:new T.Matrix4()};
 // Turn a body about its middle, so a fall tumbles rather than swings from the feet.
 const place=(out:T.Matrix4,x:number,y:number,z:number,yaw:number,pitch=0,roll=0,pivot=0,lift=pivot,grow=1)=>
@@ -39,7 +39,10 @@ export class Players {
   // Where the speed plate is fixed, ready to hand to a mesh.
   badge=new T.Matrix4();plated="";screened=0;free=false;zoom=1;
   // Close-up bodies, story clothes, clips and props. They come once the city is open.
-  acting?:typeof import("./acting");asked=0;making:string[]=[];needle?:ReturnType<typeof import("./acting")["sculpt"]>;voice?:Spot&{who:string};leads:(Spot&{who:string})[]=[];faces={x:0,y:0,z:0,yaw:0,talks:false,dt:0,t:0,calm:false,who:"",asleep:false,to:undefined as Spot|undefined};
+  acting?:typeof import("./acting");asked=0;making:string[]=[];needle?:ReturnType<typeof import("./acting")["sculpt"]>;voice?:Spot&{who:string};
+  // Everything printed that is in somebody's hand this frame, for whoever does the printing. And where the torches are.
+  pages:{hold:string;at:T.Matrix4;lit:boolean}[]=[];papers=0;gifts:[Given,Beam][]=[];
+  leads:(Spot&{who:string})[]=[];faces={x:0,y:0,z:0,yaw:0,talks:false,dt:0,t:0,calm:false,who:"",asleep:false,to:undefined as Spot|undefined};
   constructor(scene:T.Scene,light:Light,models:Map<string,ModelData>,game:Game,small:boolean,fine:boolean){
     this.light=light;this.models=models;this.fine=fine;this.small=small;scene.add(this.group);
     const count=new Map<string,number>(),add=(id:string,by=1)=>count.set(id,(count.get(id)??0)+by);
@@ -58,7 +61,9 @@ export class Players {
   }
   // An outfit or a car is made when somebody first comes into range in it, or in a spare moment before that.
   crew(name:string){
-    let c=this.crews.get(name);const r=this.roster.get(name);if(c||!r||!this.acting&&!outfits[name]&&!garage[name]&&!this.models.has(name)||!this.data.has(name)&&this.making.includes(name))return c;
+    let c=this.crews.get(name);const r=this.roster.get(name);if(c||!r||!this.acting&&!outfits[name]&&!garage[name]&&!this.models.has(name))return c;
+    // Whatever is needed now is next in line. A thing to hold is quick to make, and nobody waits for it.
+    const at=this.data.has(name)||name.startsWith("prop:")?-1:this.making.indexOf(name);if(at>=0){if(at>1){this.making.splice(at,1);this.making.splice(1,0,name)}return c}
     c=new Troupe(this.model(name),this.light,r,this.fine);this.crews.set(name,c);this.group.add(c.mesh);this.casters.push(c.mesh);if(c.low)this.casters.push(c.low.mesh);return c;
   }
   // The story brings its own people and cars. Room is made for them before they are on.
@@ -91,7 +96,7 @@ export class Players {
   closer(id:string,name:string,d:number){
     const a=this.acting,own=!!a?.folk.has(id=face(id));if(!a||!own&&!a.crowd.has(name)||(d*=this.zoom)>30&&!(own&&d<90))return name;
     const to=own?id:name+":"+hash(id)%2,is=this.bodies.get(id)?.p.data;
-    if(!this.crews.has(to)){if(!this.roster.has(to)){this.roster.set(to,own?2:8);this.making.push(to)}return name}
+    if(!this.crews.has(to)){if(!this.roster.has(to)){this.roster.set(to,own?2:8);this.making.splice(1,0,to)}return name}
     return d<(this.small?9:14)*(is&&is===this.data.get(to)?1.2:1)?to:name;
   }
   body(id:string,name:string,kit:PaintKit):Body{
@@ -126,6 +131,7 @@ export class Players {
     const {game}=town,h=game.hero,at=this.lens.copy(eye.position),look=eye.getWorldDirection(ahead),far=this.small?62:105,wheels=this.small?150:260;this.hero=h;this.zoom=Math.tan(eye.fov*Math.PI/360)*1.9;
     const shown=(x:number,y:number,z:number,d:number,r:number)=>{const dx=x-at.x,dy=y-at.y,dz=z-at.z;return d<20||dx*look.x+dy*look.y+dz*look.z>-r};
     // Whoever has the line is where everybody looks.
+    this.papers=0;this.gifts=[];for(const [n,p] of game.sets){const what=n==="clue"?"envelope":n==="account"||n==="pads"?n:n.startsWith("torch")?"torch":undefined;if(what)this.gifts.push([what,p])}
     const line=town.story.line;this.leads=[{who:"zip",x:h.x,y:h.y+1.5,z:h.z}];for(const a of game.actors)if(a.fixed&&this.acting&&(a.x-at.x)**2+(a.z-at.z)**2<900)this.leads.push({who:a.id,x:a.x,y:a.y+1.5*this.tall(a),z:a.z});
     this.voice=line&&this.leads.find(o=>o.who===(line.who==="max"?"zip":line.who));
     const seats=new Set<string>();for(const c of game.cars)for(const id of [c.driver,c.mate])if(id)seats.add(id);
@@ -140,21 +146,23 @@ export class Players {
       const name=this.closer(a.id,this.dress(a.id,a.kind),d);if(this.waits(name,d))continue;const b=this.body(a.id,name,this.kit(a.id,a.kind));b.near=d;
       b.fresh+=dt;if(d<34||(game.tick+i)%3===0||!b.key){this.act(a,b,game,b.fresh,time,calm);b.fresh=0}
       place(m,a.x,a.y-(a.y<-.9?.05:0),a.z,a.yaw,b.tilt,0,.9,b.lift,this.tall(a));
-      const veil=d<14||b.veil?this.veil(b,a.x,a.y,a.z,dt):0;this.crew(name)?.add(b.p,m,d<48,veil,this.far(d));if(a.state!=="down")this.held(b,a.id,a.clip,a.hold??b.habit,m,dt,d<30,veil);
+      const veil=d<14||b.veil?this.veil(b,a.x,a.y,a.z,dt):0;this.crew(name)?.add(b.p,m,d<48,veil,this.far(d));if(a.state!=="down")this.held(b,a.id,a.clip,b.gift??a.hold??b.habit,m,dt,d<30,veil);
     }
     if(h.state!=="ride")this.zip(town,dt,time,calm,seen);
     for(const [id,c] of this.crews){
       c.end();const {over}=c;if(!over)continue;c.over=0;
       // Nobody in the story is ever left out for want of a costume.
-      if(this.acting?.cast[id])console.error("Not enough room for "+id+": "+c.max+" copies, "+(c.max+over)+" wanted");this.reserve({[id]:c.max+over+1});
+      if(this.acting?.cast[id])console.error("Not enough room for "+id+": "+c.max+" copies, "+(c.max+over)+" wanted");this.reserve({[id]:Math.max(c.max+over,c.max*2)});
     }
   }
   far(d:number){return d*this.zoom>(this.small?4.5:6)}
   tall(a:Actor){return a.size??build[a.id]??(a.kind==="kid"?.74:.95+(hash(a.id)%9)*.012)}
   // What is in the hand goes where the hand went.
   held(b:Body,id:string,clip:Clip|undefined,hold:string|undefined,at:T.Matrix4,dt:number,near:boolean,veil=0){
-    const a=this.acting;if(!a)return;for(const h of [hold??(clip==="phone"?clip:undefined),clip==="write"&&hold!=="pen"?"pen":undefined] as const)if(h){const name=a.prop(h),c=this.crew(name);if(c){const g=this.body(id+name,name,{});c.add(g.p,a.carried(b.p,h,at,dt,g.p),near,veil,near&&this.far(b.near))}}
+    const a=this.acting;if(!a)return;for(const h of [hold??(clip==="phone"?clip:undefined),clip==="write"&&hold!=="pen"?"pen":undefined] as const)if(h){const name=a.prop(h),c=this.crew(name);if(c){const g=this.body(id+name,name,{});const to=a.carried(b.p,h,at,dt,g.p);c.add(g.p,to,near,veil,near&&this.far(b.near));if(a.sheets[h]&&veil<.5){const o=this.pages[this.papers++]??=({hold:h,at:new T.Matrix4(),lit:true});o.hold=h;o.at.copy(to);o.lit=!!this.given(to.elements[12],to.elements[14],1.2)?.[1].on}}}
   }
+  // Whoever stands where a torch shines from has it in his hand, and whoever stands at the long invoice is holding it.
+  given(x:number,z:number,r=.6){return this.gifts.find(([,p])=>Math.abs(p.x-x)<r&&Math.abs(p.z-z)<r)}
   // Where a pair of eyes should be: on whoever is speaking, or else on somebody close by.
   eyes(who:string,x:number,y:number,z:number,yaw:number,talks:boolean,dt:number,t:number,calm:boolean,asleep=false){
     const f=this.faces,v=this.voice;Object.assign(f,{who,x,y,z,yaw,talks,dt,t,calm,asleep,to:undefined});if(!this.acting)return;
@@ -262,7 +270,7 @@ export class Players {
     const down=state==="down",flying=down&&Math.abs(a.vy)>.4,rising=down&&a.until-game.time<.42;
     if(flying){b.tilt-=a.spin*dt;b.lift=.9}else if(down&&!rising){b.tilt+=wrap(-1.52-b.tilt)*Math.min(1,dt*15);b.lift+=(.2-b.lift)*Math.min(1,dt*15)}else{b.tilt+=wrap(-b.tilt)*Math.min(1,dt*8);b.lift+=(.9-b.lift)*Math.min(1,dt*9);if(Math.abs(b.tilt)<.01){b.tilt=0;b.lift=.9}}
     // Up close a phone is a thing in a hand, and so are lunch and the end of the world.
-    const own=this.acting,near=!!own&&b.p.byName.has("Jaw"),films=near&&state==="film"&&!a.hold,hold=films?"film" as const:a.hold,plays=own&&!down&&a.y>-.9&&(a.clip||hold||state==="still"&&own.knows(kind)),cue={who:kind,clip:a.clip,hold,t,dt,calm,talks:said,size:this.tall(a),go};
+    const own=this.acting,near=!!own&&b.p.byName.has("Jaw"),films=near&&state==="film"&&!a.hold,given=near&&(a.fixed||a.role==="pads")&&this.gifts.length&&(!a.hold||a.hold==="pen")?this.given(a.x,a.z):undefined,gift=b.gift=given?.[0],hold=films?"film" as const:gift??a.hold,plays=own&&!down&&a.y>-.9&&(a.clip||hold||state==="still"&&own.knows(kind)),cue={who:kind,clip:a.clip,hold,t,dt,calm,talks:said,size:this.tall(a),go,up:given?.[1].t};
     b.habit=films?"film":near&&!plays&&own.habits[kind]&&!down&&a.y>-.9&&!["flee","fight","cower","cheer","greet"].includes(state)?kind:undefined;
     this.eyes(a.id,a.x,a.y+1.5*cue.size,a.z,a.yaw,said,dt,t,calm,down);if(!plays)own?.grip(b.p,state==="fight"?1.4:go>3?.9:.4,dt);
     let key=kind,ease=.24;

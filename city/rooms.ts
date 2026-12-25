@@ -96,11 +96,11 @@ const plans:Record<Kind,(k:Kit,seed:number)=>Shell>={
   yard(k){
     for(let t=.12;t<gates.length+1;t+=.16)k.tub(...lane(t),.17,.02,milk,0,0,false);
     for(const [x,z,w,d] of [[-27,4.1,5,.16],[-27,8.9,5,.16],[-24.5,6.5,.16,4.8],[4.4,37.4,8,.16],[4.4,42.6,8,.16],[8.4,40,.16,5.2]])k.box(x,z,w,d,.02,sun,0,0,false);
-    // Old tyres where people used to go straight on.
+    // Old tires where people used to go straight on.
     for(const [x,z] of [[30.4,8],[30.4,10],[30.4,12],[30.4,24],[30.4,26],[-30.4,30],[-30.4,34],[-30.4,36],[-30.4,38],[20,42],[22,42]])for(let i=0;i<3;i++)k.tub(x,z,.62,.32,i%2?milk:dark,i*.33);
     // Over the rail: the back of the school, somewhere to sit and be nervous, and what the harbour did not collect.
     k.box(-6,-7,46,8,4.4,milk,0,0,false).box(-6,-7,46.4,8.4,.5,teal,4.4,0,false);for(let i=0;i<9;i++)k.box(-26+i*5,-2.95,2.6,.1,1.3,glass,1.6,20,false);
-    for(let i=0;i<4;i++)k.box(2,51+i*1.5,30,1.5,.6+i*.7,[teal,milk,sun,red][i],0,0,false);
+    for(let i=0;i<4;i++)k.box(2,51+i*1.5,30,1.5,.6+i*.7,[teal,milk,teal,milk][i],0,0,false);
     for(let i=0;i<11;i++)k.box(i<6?40:-41,3+i%6*8,5,7.4,2.7+(i*5%3)*2.7,many[i*3%7],0,0,false);
     for(const x of [-30.8,30.8])for(const z of [1,45])k.tub(x,z,.16,9,dark).box(x,z,1.6,1.2,.5,milk,9,120,false);
     return k.mark("start",-27,6.5),shell(64,46,"#5a5f75","#8fb7b3","#ffb52e",{x:-28,z:4},["lifeguard",-29.5,4],2.4)},
