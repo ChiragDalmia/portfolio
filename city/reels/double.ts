@@ -23,10 +23,22 @@ export class Double {
   }
   // Everything on one go, at something that will make a noise.
   dare(c:Vehicle,fx:number,fz:number){this.aim=this.trap(c,fx,fz)??{x:c.x+fx*46-fz*this.side*15,z:c.z+fz*46+fx*this.side*15};this.turn("last")}
+  // Far behind and out of sight is where rubber bands live. He is put back on the road you have just used, thirty metres down it.
+  band(c:Vehicle){
+    const g=this.game,h=g.hero,v=Math.hypot(h.vx,h.vz),i=this.trace.findLastIndex(p=>gap(p,h)>31),p=this.trace[i],n=this.trace[i+1];
+    if(!p||!n||gap(p,h)>64||!g.flow.hidden(c.x,c.z,80,20)||!g.flow.hidden(p.x,p.z,80,20)||g.cars.some(o=>o!==c&&gap(o,p)<6))return;
+    const yaw=Math.atan2(n.x-p.x,n.z-p.z),{driver,mate}=c,w=Math.max(16,v+3);g.put(c,p.x,p.z,yaw,g.world.floor(p.x,p.z,h.y+1.5)).driver=driver;c.mate=mate;c.vx=Math.sin(yaw)*w;c.vz=Math.cos(yaw)*w;this.t=0;
+  }
+  note(){const g=this.game,h=g.hero,l=this.trace.at(-1);if(g.tick%10===0&&h.ground&&(!l||gap(l,h)>2.5)){this.trace.push({x:h.x,z:h.z});if(this.trace.length>40)this.trace.shift()}}
+  // Before it starts he is only two headlights in the mirror.
+  follow(c:Vehicle,dt:number){
+    const g=this.game,d=gap(c,g.hero);this.note();this.t+=dt;c.harm=0;c.daze=Math.min(c.daze,.35);if(d<46&&speed(c)>6)this.t=Math.min(this.t,1);
+    g.pursue(c,0,d>30?Math.min(58,g.pace+12):d>17?Math.max(9,g.pace+3):Math.max(0,g.pace-3));if(this.t>1.8)this.band(c);
+  }
   // One tick. Answers with what just happened, for whoever has something to say about it.
   step(c:Vehicle,dt:number):Duel|"hit"|"miss"|""{
     const g=this.game,h=g.hero,own=g.riding,v=Math.hypot(h.vx,h.vz),fast=v>7&&h.state==="ride",fx=fast?h.vx/v:Math.sin(h.yaw),fz=fast?h.vz/v:Math.cos(h.yaw),rx=fz,rz=-fx,dx=c.x-h.x,dz=c.z-h.z,f=dx*fx+dz*fz,l=dx*rx+dz*rz,d=Math.hypot(dx,dz),top=specs[c.model].top*1.28,was=this.mood;
-    this.t+=dt;c.daze=Math.min(c.daze,.35);c.harm=0;if(g.tick%15===0){this.trace.push({x:h.x,z:h.z});if(this.trace.length>24)this.trace.shift()}
+    this.t+=dt;c.daze=Math.min(c.daze,.35);c.harm=0;this.note();
     if(this.mood==="out"){c.goal={x:c.x+Math.sin(c.yaw)*4,z:c.z+Math.cos(c.yaw)*4,v:0};if(c.ground){const k=Math.exp(-2.6*dt);c.vx*=k;c.vz*=k}return ""}
     // Stop, or climb out, and he stops across your nose. Long enough and it is a wrap.
     const still=v<4||h.state!=="ride";this.boxed=clamp(this.boxed+(still&&d<13?dt:-dt*1.6),0,9);
@@ -37,10 +49,7 @@ export class Double {
       if(to<3||this.t>2.6||c.crash>.12&&this.t>.4){c.vx*=.35;c.vz*=.35;c.spin=5*this.side;this.turn("out");return "out"}return "";
     }
     if(d>48||Math.abs(c.y-h.y)>4){
-      // Far behind and out of sight is where rubber bands live. He is put back on the road you have just used.
-      if(this.mood!=="far")this.turn("far");const p=this.trace[Math.max(0,this.trace.length-9)];
-      if((d>95||this.t>5)&&p&&gap(p,h)>38&&g.flow.hidden(c.x,c.z,80,20)&&g.flow.hidden(p.x,p.z,80,20)){const n=this.trace[this.trace.indexOf(p)+1]??h,yaw=Math.atan2(n.x-p.x,n.z-p.z),{driver,mate}=c;g.put(c,p.x,p.z,yaw,g.world.floor(p.x,p.z,h.y+1.5)).driver=driver;c.mate=mate;c.vx=Math.sin(yaw)*Math.max(14,v);c.vz=Math.cos(yaw)*Math.max(14,v);this.t=0}
-      g.pursue(c,0,Math.min(top,v+13));return "";
+      if(this.mood!=="far")this.turn("far");g.pursue(c,0,Math.min(top,v+13));if(this.t>1.6||d>90&&this.t>.5)this.band(c);return "";
     }
     // Where he wants to be: so far in front, so far to the side.
     let F=0,L=0,quick=5,out:Duel|"hit"|"miss"|""="";
