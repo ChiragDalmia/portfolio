@@ -8,8 +8,17 @@ export type Kind="records"|"food"|"cafe"|"pawn"|"salon"|"gear"|"laundry"|"hotel"
 export type Door=Point&{id:number;name:string;kind:Kind;firm:string;yaw:number;y:number;building:Building};
 // One solid or painted box. x runs to the right of whoever walks in, z runs into the room, y is where it starts.
 export type Thing={x:number;z:number;y:number;w:number;h:number;d:number;color:string;glow:number;solid:boolean;round:boolean};
-export type Layout={w:number;d:number;h:number;floor:string;wall:string;trim:string;things:Thing[];desk:Point;clerk:[kind:string,x:number,z:number];marks:Record<string,Point>};
+export type Layout={w:number;d:number;h:number;floor:string;wall:string;trim:string;things:Thing[];desk:Point;clerk:[kind:string,x:number,z:number];marks:Record<string,Point>;labels:Label[]};
+// Words for whoever stands behind the counter.
+export type Label=Point&{text:string;y:number;h:number;color:string};
 export const up=200;
+// The cone course, in yard metres: up the near side, round the end, back through the middle and out along the far side. A pair of cones at each gate.
+export const gates:[x:number,z:number][]=[[-13,6.5],[-1,10.5],[11,6],[21,8.5],[26,17],[17,25],[4,22],[-9,26],[-22.5,32.5],[-10,40]];
+const line:[x:number,z:number][]=[[-27,6.5],...gates,[4,40]];
+// A soft curve through all of them, for the paint on the tar and for the way each gate faces.
+export function lane(t:number):[x:number,z:number]{
+  const n=line.length-1,i=Math.min(n-1,Math.max(0,Math.floor(t))),k=t-i,p=[i-1,i,i+1,i+2].map(j=>line[Math.min(n,Math.max(0,j))]),at=(a:0|1)=>.5*(2*p[1][a]+(p[2][a]-p[0][a])*k+(2*p[0][a]-5*p[1][a]+4*p[2][a]-p[3][a])*k*k+(3*p[1][a]-p[0][a]-3*p[2][a]+p[3][a])*k*k*k);return [at(0),at(1)];
+}
 const kinds:Record<string,Kind>={
   "Mango Records":"records","Vinyl Fantasy":"records","Hot Dang Dogs":"food","Taco Volcano":"food","Guava Grill":"food","Big Fish Sushi":"food","Bao Down":"food","The Pickle Bar":"food","Taco Tuesday":"food",
   "Cup O' Sun":"cafe","Dr. Donut":"cafe","Lime Lounge":"cafe","Pawn Stars Moon":"pawn","Paradise Pawn":"pawn","Cash 4 Clams":"pawn","Neon Nails":"salon","Tiki Tattoo":"salon","Disco Dentist":"salon",
@@ -38,7 +47,7 @@ export const leaf="#4f9a6c";
 const many=[red,teal,sun,blue,pink,"#9a6be0","#8ccf5a"];
 // A few words of furniture. Everything below is put together from these.
 class Kit {
-  things:Thing[]=[];marks:Record<string,Point>={};
+  things:Thing[]=[];marks:Record<string,Point>={};labels:Label[]=[];
   box(x:number,z:number,w:number,d:number,h:number,color:string,y=0,glow=0,solid=y<1.2&&h>.3){this.things.push({x,z,y,w,h,d,color,glow,solid,round:false});return this}
   tub(x:number,z:number,r:number,h:number,color:string,y=0,glow=0,solid=y<1.2&&h>.3){this.things.push({x,z,y,w:r*2,h,d:r*2,color,glow,solid,round:true});return this}
   // A flat circle that faces whoever walks in.
@@ -52,9 +61,11 @@ class Kit {
   sofa(x:number,z:number,color:string,w=2.4){return this.box(x,z,w,1,.5,color).box(x,z+.42,w,.24,.55,color,.5,0,false)}
   screen(x:number,z:number,w:number,h:number,y:number,color:string,glow=150){return this.box(x,z,w+.16,.08,h+.16,dark,y-.08,0,false).box(x,z-.06,w,.04,h,color,y,glow,false)}
   rug(x:number,z:number,w:number,d:number,color:string){return this.box(x,z,w,d,.03,color,0,0,false)}
+  // A crate of records on the counter, with its one word on the inside.
+  bin(x:number,z:number,text:string,color:string,tall:(i:number)=>number){this.box(x,z,1,.62,.22,color,1.1,0,false).box(x,z+.33,.84,.03,.2,milk,1.11,0,false);for(let i=0;i<7;i++)this.box(x-.4+i*.133,z-.06,.09,.36,tall(i),many[(i*3+text.length)%7],1.14,0,false);this.labels.push({text,x,z:z+.352,y:1.21,h:.15,color:dark});return this}
   mark(id:string,x:number,z:number){this.marks[id]={x,z};return this}
 }
-type Shell=Omit<Layout,"things"|"marks">;
+type Shell=Omit<Layout,"things"|"marks"|"labels">;
 const shell=(w:number,d:number,floor:string,wall:string,trim:string,desk:Point,clerk:Layout["clerk"],h=3.8):Shell=>({w,d,h,floor,wall,trim,desk,clerk});
 const plans:Record<Kind,(k:Kit,seed:number)=>Shell>={
   records(k,s){k.counter(-3,7.4,3,teal).rack(-1.2,3.6,s).rack(1.2,3.6,s+3).rack(3.6,3.6,s+5).shelf(2.6,8.6,5,s).screen(-3,8.9,2,1,1.9,pink).lamp(-3,6).lamp(2,4).rug(1.2,3.6,7,3.4,"#7a4f9e");return shell(11,9,"#8a6a52","#f7d488",red,{x:-3,z:6.2},["dancer",-3,8.3])},
@@ -82,9 +93,19 @@ const plans:Record<Kind,(k:Kit,seed:number)=>Shell>={
     return k.lamp(0,5,3.6).lamp(0,11,3.6).lamp(7,8,3.6).lamp(-7,8,3.6).mark("course",0,10.8).mark("yard",-8.6,10).mark("labels",5.4,4),shell(20,14.4,"#dfe7ea","#f4f8f7","#1f6f73",{x:0,z:4.2},["suit",0,6.6],4.6);
   },
   // The yard behind it, coned off for driving tests.
-  yard(k){return k.mark("start",0,5),shell(64,46,"#5a5f75","#8fb7b3","#ffb52e",{x:-28,z:4},["lifeguard",-29.5,4],2.4)},
+  yard(k){
+    for(let t=.12;t<gates.length+1;t+=.16)k.tub(...lane(t),.17,.02,milk,0,0,false);
+    for(const [x,z,w,d] of [[-27,4.1,5,.16],[-27,8.9,5,.16],[-24.5,6.5,.16,4.8],[4.4,37.4,8,.16],[4.4,42.6,8,.16],[8.4,40,.16,5.2]])k.box(x,z,w,d,.02,sun,0,0,false);
+    // Old tyres where people used to go straight on.
+    for(const [x,z] of [[30.4,8],[30.4,10],[30.4,12],[30.4,24],[30.4,26],[-30.4,30],[-30.4,34],[-30.4,36],[-30.4,38],[20,42],[22,42]])for(let i=0;i<3;i++)k.tub(x,z,.62,.32,i%2?milk:dark,i*.33);
+    // Over the rail: the back of the school, somewhere to sit and be nervous, and what the harbour did not collect.
+    k.box(-6,-7,46,8,4.4,milk,0,0,false).box(-6,-7,46.4,8.4,.5,teal,4.4,0,false);for(let i=0;i<9;i++)k.box(-26+i*5,-2.95,2.6,.1,1.3,glass,1.6,20,false);
+    for(let i=0;i<4;i++)k.box(2,51+i*1.5,30,1.5,.6+i*.7,[teal,milk,sun,red][i],0,0,false);
+    for(let i=0;i<11;i++)k.box(i<6?40:-41,3+i%6*8,5,7.4,2.7+(i*5%3)*2.7,many[i*3%7],0,0,false);
+    for(const x of [-30.8,30.8])for(const z of [1,45])k.tub(x,z,.16,9,dark).box(x,z,1.6,1.2,.5,milk,9,120,false);
+    return k.mark("start",-27,6.5),shell(64,46,"#5a5f75","#8fb7b3","#ffb52e",{x:-28,z:4},["lifeguard",-29.5,4],2.4)},
   // The five you can own.
-  mango(k){k.counter(-4.6,8.4,3.6,sun,dark).box(3.6,9,5.6,3,.5,dark).box(3.6,10.9,5.6,.2,2.6,"#7a4f9e",.5).tub(2,9,.4,1.1,teal,.5).tub(5.2,9,.4,1.1,teal,.5).lamp(2.4,8,3.6,pink).lamp(4.8,8,3.6,"#4fe3ff").rack(-4,3.6).rack(-1.4,3.6,2).rack(1.2,3.6,4).rack(3.8,3.6,6).shelf(-4.4,10.7,4,3).lamp(-4.6,7).lamp(-1,3.6).tub(0,7,1,.06,sun,0,40,false);return shell(13,11.4,"#7b4a52","#ffb52e","#d5443c",{x:-4.6,z:7.2},["dancer",-4.6,9.6],4.4)},
+  mango(k){k.counter(-4.6,8.4,3.6,sun,dark).bin(-3.4,8.42,"SLOW",blue,()=>.2).bin(-4.6,8.42,"STEADY",sun,()=>.34).bin(-5.8,8.42,"LOUD",red,i=>.3+i*5%3*.12).box(3.6,9,5.6,3,.5,dark).box(3.6,10.9,5.6,.2,2.6,"#7a4f9e",.5).tub(2,9,.4,1.1,teal,.5).tub(5.2,9,.4,1.1,teal,.5).lamp(2.4,8,3.6,pink).lamp(4.8,8,3.6,"#4fe3ff").rack(-4,3.6).rack(-1.4,3.6,2).rack(1.2,3.6,4).rack(3.8,3.6,6).shelf(-4.4,10.7,4,3,1).lamp(-4.6,7).lamp(-1,3.6).tub(0,7,1,.06,sun,0,40,false);return shell(13,11.4,"#7b4a52","#ffb52e","#d5443c",{x:-4.6,z:7.2},["dancer",-4.6,9.6],4.4)},
   cup(k){k.counter(0,7.6,6.4,"#c96a4a",sun).disc(0,10.7,1.3,1.6,sun,170).box(0,10.9,9,.2,3,milk).tub(-2.4,7.6,.34,.7,"#c8d2d8",1.1,0,false).table(-4,3.4,sun).table(4,3.4,sun).table(0,3.2,milk).sofa(-4.6,9.4,sun).plant(5.4,9.8).plant(5.6,1).lamp(-4,3.4).lamp(4,3.4).lamp(0,7);return shell(12.6,11.4,"#e3c48e","#ffd26f","#f2a65a",{x:0,z:6.4},["yogi",0,8.8],4.7)},
   taco(k){k.counter(-3.4,7.6,4.6,red,sun).tub(3.6,8,2.2,.8,"#7b4a22").tub(3.6,8,1.6,.8,"#8f5a2c",.8).tub(3.6,8,1,.8,"#a86a34",1.6,0,false).tub(3.6,8,.7,.3,"#ff6a2c",2.4,240,false).table(-3.6,3,red).table(0,3.2,sun).table(3.8,3,teal).box(-3.4,10.6,5.4,.6,1.2,"#c8d2d8").screen(-3.4,10.95,4.6,1,2,sun).lamp(-3.6,3).lamp(3.8,3).lamp(-3.4,7);return shell(12.6,11.4,"#c9764e","#ffe08a",red,{x:-3.4,z:6.4},["foodie",-3.4,8.8],4.2)},
   raft(k){k.box(2.6,6.4,6,4,.3,milk).box(2.6,6.4,5.4,3.4,.1,"#35bfd0",.28,60,false).tub(1.6,6.2,.8,.3,sun,.38,0,false).tub(4,6.8,.8,.3,pink,.38,0,false);for(let i=0;i<5;i++)k.tub(-5,2.2,.9,.3,many[i],i*.32);k.counter(-4,7.4,3,teal).shelf(-3.6,10.6,4,2).lamp(-4,7).lamp(2.6,6,3.4,"#8fd8ff").plant(5.6,10.4);return shell(12.6,11.4,"#e3c48e","#8fd8ff",blue,{x:-4,z:6.2},["surfer",-4,8.6])},
@@ -93,7 +114,7 @@ const plans:Record<Kind,(k:Kit,seed:number)=>Shell>={
 const glass="#8fc7d8";
 const store=new Map<string,Layout>();
 export function layout(kind:Kind,seed=0):Layout{
-  const key=kind+seed%7;let l=store.get(key);if(!l){const k=new Kit(),r=plans[kind](k,seed%7);l={...r,things:k.things,marks:k.marks};store.set(key,l)}return l;
+  const key=kind+seed%7;let l=store.get(key);if(!l){const k=new Kit(),r=plans[kind](k,seed%7);l={...r,things:k.things,marks:k.marks,labels:k.labels};store.set(key,l)}return l;
 }
 export class Room {
   door:Door;kind:Kind;layout:Layout;world:World;yaw:number;y=up;

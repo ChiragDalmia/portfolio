@@ -1,7 +1,8 @@
 import type { Pose } from "../../../city/story";
 import { stuff,type Paint,type XYZ } from "../../../city/mesh";
 import { Kit,amber,cream,dark,pine,ply,red,steel,tan } from "./kit";
-import { autograph,board,broadcast,brush,car,diamond,footage,hazard,ledger,plainly,sign,stencil,tour,type,within,type Draw } from "./print";
+import { lesson } from "./lesson";
+import { autograph,board,broadcast,brush,car,diamond,footage,hazard,khan,ledger,plainly,sign,stencil,tour,type,within,type Draw } from "./print";
 
 // Every set the crew builds, drawn to the numbers in city/sets.ts. Each stands at its own middle, front along +z.
 export type Part={kit:Kit;at?:XYZ;yaw?:number;thin?:boolean;
@@ -245,8 +246,8 @@ function light(n:number):Prop{
   // A number on every side, and a rail to hold while you argue with it.
   for(let i=0;i<4;i++)k.put(0,0,0,i*Math.PI/2,()=>{k.k("plain").box(0,2.05,.62,.96,.96,.05,"#17181c");k.print(0,2.05,.65,.86,.86,sign([String(n+1)],{bg:"#f1e8d2",ink:"#17181c",pad:.02}),{px:130,warm:1.2})});
   for(let i=0;i<10;i++){const a=i/10*Math.PI*2,b=(i+1)/10*Math.PI*2;k.k("plain").rod([Math.sin(a)*1.2,1.3,Math.cos(a)*1.2],[Math.sin(b)*1.2,1.3,Math.cos(b)*1.2],.03,"#d5d9de",4);if(i%2)k.rod([Math.sin(a)*1.2,.55,Math.cos(a)*1.2],[Math.sin(a)*1.2,1.3,Math.cos(a)*1.2],.025,"#d5d9de",4)}
-  const lamp=(hold:boolean)=>{const l=kit();l.k("plain");if(hold){l.cylinder(0,3.92,0,.5,.52,"#ffb02a",14,.5,250);l.cylinder(0,4.55,0,.5,.62,"#8ff03c",14,.5,250)}else l.cylinder(0,4.28,0,.5,1.24,"#ff2a1a",14,.5,250);
-    for(let i=0;i<4;i++)l.put(0,0,0,i*Math.PI/2,()=>{l.k("plain").box(0,3.05,.74,1.5,.62,.05,"#101216");l.print(0,3.05,.77,1.4,.54,sign([hold?"HOLD":"GO"],{bg:"",ink:hold?"#a8f04a":"#ff4a36",pad:.04}),{glow:2.4,px:150})});return l};
+  const lamp=(hold:boolean)=>{const l=kit();l.k("plain");if(!hold){l.cylinder(0,3.92,0,.5,.52,"#ffb02a",14,.5,250);l.cylinder(0,4.55,0,.5,.62,"#8ff03c",14,.5,250)}else l.cylinder(0,4.28,0,.5,1.24,"#ff2a1a",14,.5,250);
+    for(let i=0;i<4;i++)l.put(0,0,0,i*Math.PI/2,()=>{l.k("plain").box(0,3.05,.74,1.5,.62,.05,"#101216");l.print(0,3.05,.77,1.4,.54,sign([hold?"HOLD":"GO"],{bg:"",ink:hold?"#ff4a36":"#a8f04a",pad:.04}),{glow:2.4,px:150})});return l};
   return {kit:k,moves:true,parts:[{kit:lamp(false),pose:p=>({show:!p.on})},{kit:lamp(true),pose:p=>({show:p.on})}]};
 }
 
@@ -422,4 +423,27 @@ function vision():Prop{
   for(const [x,y,w] of big){const h=w*.5625;k.box(x,y,.22,w+.5,h+.5,.34,dark);k.box(x,y+h/2+.34,.26,w*.6,.14,.5,steel);for(const s of [-1,1])k.rod([x+s*w*.4,y-h/2-.2,.1],[x+s*w*.4,y-h/2-.9,-.1],.06,steel,6)}
   return {kit:k,screens:big.map(([x,y,w],i)=>({at:[[x,y,.41]] as XYZ[],w,h:w*.5625,px:(i?[320,180]:[640,360]) as [number,number],glow:1.05,key:(p:Pose,t:number)=>(p.t*3.4<i?"off":Math.floor(t*10))+(p.text??""),draw:(g:CanvasRenderingContext2D,w:number,h:number,p:Pose,t:number)=>{if(p.t*3.4<i){g.fillStyle="#0d1018";g.fillRect(0,0,w,h);return}broadcast(g,w,h,t,Math.min(1,(p.t*3.4-i)*1.1),i?"":p.text)}}))};
 }
-export const props:Record<string,()=>Prop>={lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,garage,clapper,roof,dish,hatch,vision};
+// Mrs. Gupta's pads, worn on arms that hinge at her shoulders. `t` is which one is up: 1 for the one on his left, -1 for the other, 0 for neither.
+function pads():Prop{
+  const mitt=(s:number)=>{const k=kit();k.put(0,0,.55,0,()=>{
+      k.k("cloth");k.put(0,0,0,0,()=>k.cylinder(0,-.05,0,.185,.085,s<0?"#8f1d2c":"#1f3f8f",18,.165),Math.PI/2);k.put(0,0,.036,0,()=>k.cylinder(0,0,0,.15,.012,"#f1e8d2",18),Math.PI/2);k.box(0,-.05,-.075,.15,.1,.07,dark);
+      if(s<0){k.print(0,.005,.054,.19,.225,khan(),{px:1500,warm:.6});for(const [x,y] of [[-.075,.105],[.075,.105],[-.075,-.1],[.075,-.1]])k.print(x,y,.057,.07,.026,sign([""],{bg:"#e9dfb4"}),{px:200})}
+      else for(const [r,c] of [[.12,"#c8372d"],[.075,"#f1e8d2"],[.04,"#c8372d"]] as [number,string][])k.print(0,0,.052+(.13-r)*.02,r*2,r*2,(g,w)=>{g.fillStyle=c;g.beginPath();g.arc(w/2,w/2,w/2,0,7);g.fill()},{px:600})});
+    return {kit:k,at:[s*.19,1.26,.04] as XYZ,pose:(p:Pose)=>{const up=Math.max(0,-s*p.t);return {pitch:.62-up*.72+Math.max(0,s*p.t)*.4,yaw:-s*up*.12,y:up*.05}}}};
+  return {kit:kit(),parts:[mitt(-1),mitt(1)],moves:true};
+}
+// The envelope she kept. Whoever sent it closed it with the nearest sticker.
+function clue():Prop{
+  const k=kit();k.k("plain").box(0,0,0,.25,.16,.006,"#efe6cf");k.print(0,0,.004,.25,.16,(g,w,h)=>{g.fillStyle="#efe6cf";g.fillRect(0,0,w,h);g.strokeStyle="#b9ab88";g.lineWidth=w*.006;g.beginPath();g.moveTo(0,0);g.lineTo(w/2,h*.56);g.lineTo(w,0);g.stroke();
+    within(g,w*.5,h*.5,()=>{g.rotate(-.07);g.translate(-w*.24,-h*.17);sign(["MANGO RECORDS","2.50"],{bg:"#ffb52e",ink:"#7c1717",edge:"#c8372d",font:plainly,pad:.12,sizes:[1,1.35]})(g,w*.48,h*.34)})},{px:2400,glow:.25});return {kit:k,moves:true};
+}
+// Nine years of "Khan Sings", at the kerb, with the one word left to say.
+function album():Prop{
+  const k=kit();k.k("wood").box(0,.32,0,1.7,.08,.8,ply);for(const z of [-.37,.37])k.box(0,.49,z,1.7,.26,.05,pine);for(const x of [-.83,.83])k.box(x,.49,0,.05,.26,.8,pine);k.box(0,.49,0,.04,.24,.72,pine);
+  for(const [x,z] of [[-.62,-.3],[.62,-.3],[-.62,.3],[.62,.3]]){k.box(x,.23,z,.06,.12,.08,steel);k.put(x,.12,z,0,()=>k.cylinder(0,0,0,.12,.06,"#17181c",12),Math.PI/2)}
+  k.k("plain");for(const s of [-1,1])for(let i=0;i<11;i++)k.put(s*.42,.37,-.29+i*.055,0,()=>k.box(0,.3,0,.6,.6,.014,["#5b2a86","#f7f1e2","#f0517a"][i%3]),-.2+i*.006);
+  for(const s of [-1,1])k.put(s*.42,.37,.275,0,()=>k.print(0,.3,.009,.6,.6,khan(true),{px:900}),-.14);
+  k.k("wood");for(const x of [-.6,.6])k.box(x,1.18,-.37,.05,1.55,.05,pine);k.box(0,1.71,-.335,1.4,.52,.04,ply);k.print(0,1.71,-.31,1.34,.46,sign(["PLEASE"],{bg:"#f1e8d2",ink:"#c8372d",font:brush,pad:.08}),{px:420});k.print(0,.49,.398,1.5,.2,sign(["KHAN SINGS. TAKE ONE. TAKE NINE."],{bg:"#5b2a86",ink:"#ffe08a",pad:.14}),{px:420});
+  return {kit:k};
+}
+export const props:Record<string,()=>Prop>={pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,garage,clapper,roof,dish,hatch,vision,...lesson};

@@ -106,10 +106,12 @@ void main(){
   gl_FragColor=vec4(c,1.);
 }`;
 
-export type Look={bloom:number;occlude:number;speed:number;mute?:number;shaft:T.Vector3;sun?:T.Vector3;knee:number};
+export type Look={bloom:number;occlude:number;speed:number;mute?:number;shaft:T.Vector3;sun?:T.Vector3;knee:number;
+  // For a film: whether it is one, how far away its subject is, and how dark it is under things at night.
+  film?:boolean;focus?:number;under?:number};
 export const look=():Look=>({bloom:.55,occlude:1,speed:0,shaft:new T.Vector3(.1,.075,.04),knee:.92});
 const camera=new T.OrthographicCamera(-1,1,1,-1,0,1);
-const project=new T.Vector3();
+const project=new T.Vector3(),overhead=new T.Vector3(.12,1,.08).normalize();
 
 // Without a graphics card the processor draws every pixel, so start at the lowest quality.
 export function emulated(gl:WebGL2RenderingContext){
@@ -127,6 +129,8 @@ export class Cinema {
   quad:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;
   main?:T.WebGLRenderTarget;
   shade?:T.WebGLRenderTarget;
+  // What a film is shot through. It comes with the weather, made from the composite above.
+  lens?:{pass:T.ShaderMaterial;aim(eye:T.PerspectiveCamera,options:Look):void};
   chain:T.WebGLRenderTarget[]=[];
   key="";
   passes:Record<"ao"|"down"|"up"|"mix",T.ShaderMaterial>;
@@ -163,7 +167,7 @@ export class Cinema {
       this.chain.push(new T.WebGLRenderTarget(x,y,{...this.light,depthBuffer:false,generateMipmaps:false}));
     }
   }
-  private run(pass:T.ShaderMaterial,target:T.WebGLRenderTarget|null){
+  run(pass:T.ShaderMaterial,target:T.WebGLRenderTarget|null){
     this.quad.material=pass;this.renderer.setRenderTarget(target);this.renderer.render(this.scene,camera);
   }
   render(scene:T.Scene,eye:T.PerspectiveCamera,width:number,height:number,options:Look,samples:number,time:number){
@@ -176,10 +180,10 @@ export class Cinema {
       const u=passes.ao.uniforms;
       u.depth.value=main.depthTexture;u.unproject.value.copy(eye.projectionMatrixInverse);
       u.size.value.set(width,height);u.lens.value.set(eye.projectionMatrix.elements[0]*.5,eye.projectionMatrix.elements[5]*.5);
-      if(options.sun)project.copy(options.sun).transformDirection(eye.matrixWorldInverse);u.sun.value.set(project.x,project.y,project.z,options.sun?1:0);
+      const from=options.under?overhead:options.sun;if(from)project.copy(from).transformDirection(eye.matrixWorldInverse);u.sun.value.set(project.x,project.y,project.z,from?1:0);
       this.run(passes.ao,this.shade);
     }
-    const mix=passes.mix.uniforms;
+    const mix=passes.mix.uniforms,lens=options.film?this.lens:undefined;lens?.aim(eye,options);
     if(options.bloom>0){
       let from=main.texture,w=width,h=height;
       for(const [i,to] of this.chain.entries()){
@@ -205,7 +209,7 @@ export class Cinema {
       const edge=Math.max(Math.abs(project.x),Math.abs(project.y));
       if(project.z<1&&edge<1.7)mix.sun.value.set(project.x*.5+.5,project.y*.5+.5,1-T.MathUtils.smoothstep(edge,.9,1.7));
     }
-    this.run(passes.mix,null);
+    this.run(lens?.pass??passes.mix,null);
     renderer.autoClear=clear;
   }
   release(){

@@ -1,4 +1,4 @@
-import { Film,type Clip,type Hold,type Shot } from "./film.ts";
+import { Film,type Clip,type Hold,type Look,type Shot } from "./film.ts";
 import { idle,type Actor,type Command,type Game,type Vehicle } from "./game.ts";
 import { Hunt } from "./hunt.ts";
 import type { Block } from "./plan.ts";
@@ -19,6 +19,8 @@ export type Step={
   // A film plays by itself and can be skipped. `end` leaves the world as the film would have.
   film?:Shot[];end?:(s:Story,g:Game)=>void;
   // A step with a mark builds its whole world in `begin`, so the story can always start again from here.
+  // A camera that stays put while he plays: beside a ring, behind a counter. The stick still means what it looks like.
+  view?:(s:Story,aspect?:number)=>Look|undefined;
   mark?:Mark;lost?:[title:string,text:string];indoors?:boolean;busy?:boolean;
   // The side games that stay open in this step. Their results are in `town.games.last`, and nothing else opens a panel over them.
   uses?:("air"|"flat"|"buoy"|"sky"|"box"|"bowl"|"patrol")[];
@@ -151,13 +153,13 @@ export class Story {
     if(this.cold&&s.mark){this.place(...s.mark);game.emit("start",game.hero,1,"retry")}this.cold=false;
   }
   update(dt:number){
-    const g=this.game;this.speak();if(this.won)this.won+=dt;const m=this.mission;if(!m||this.failed)return;
+    const g=this.game;this.speak();if(this.stale.size&&g.tick%60===0)this.sweep();if(this.won)this.won+=dt;const m=this.mission;if(!m||this.failed)return;
     if(!this.started){
       // The very first scene, and one picked up from a save, start by themselves. The rest wait for him to turn up with nothing else to do.
       const t=this.town,h=g.hero,to=this.next!;if(t.menu||t.room||t.bowl||t.jobs.now||t.games.now)return;
       const here=near(h,to,h.ride?9:4)&&(to.y===undefined||Math.abs(to.y-h.y)<4)&&Math.hypot(h.vx,h.vz)<9;if(this.prompt||here){const cold=this.prompt||this.from>0;this.prompt=false;this.start(this.from,cold)}return;
     }
-    this.time+=dt;if(this.stale.size&&g.tick%60===0)this.sweep();const s=this.now!;if(this.film){this.film.step(this,dt);if(this.film.done)this.advance();return}
+    this.time+=dt;const s=this.now!;if(this.film){this.film.step(this,dt);if(this.film.done)this.advance();return}
     if(g.city&&!s.indoors)return;const r=s.tick?.(this,g,dt);if(r==="fail")this.lose();else if(r)this.advance();
   }
   // Nobody is told off for getting it wrong. The director simply wants it again.
