@@ -161,7 +161,7 @@ export class Players {
     this.screened=own||d>16&&!b.veil?0:this.screen(b,c.x,c.y,c.z,dt);this.crew(c.model)?.add(p,m,d<60,this.screened||(mount&&!open?-1:0));
     if(own){const [y,z,wide,tilt]=badges[c.model];this.plated=c.model;this.badge.multiplyMatrices(m,n.compose(v.set(0,y,z),q.setFromEuler(e.set(tilt,Math.PI,0,"XYZ")),s.setScalar(wide)))}
     if(!mount||!own&&d>90)return;
-    if(!open){const g=this.body(c.id+"cabin","prop:cabin",{});g.p.rotate("Helm",0,0,-steer*2.4);if("up" in mount){const u=mount.up as number;g.p.byName.get("Dash")!.at.y=u;g.p.byName.get("Helm")!.at.y=.2-u*.4}g.p.update();const car=this.crew(c.model);if(car)this.acting!.glaze(car,this.light);this.crew("prop:cabin")?.add(g.p,n.copy(m).multiply(k.makeTranslation(0,mount.seat[1],mount.seat[2])),d<30,this.screened)}
+    if(!open){const g=this.body(c.id+"cabin","prop:cabin",{});g.p.rotate("Helm",0,0,-steer*2.4);const room=this.acting!.seats[c.model],trim=g.p.byName.get("Trim")!.at,u=room.up;trim.y=room.belt-mount.seat[1];trim.z=-mount.seat[2];g.p.byName.get("Dash")!.at.y=u;g.p.byName.get("Helm")!.at.y=.2-u*.4;g.p.update();const car=this.crew(c.model);if(car)this.acting!.glaze(car,this.light);this.crew("prop:cabin")?.add(g.p,n.copy(m).multiply(k.makeTranslation(0,mount.seat[1],mount.seat[2])),d<30,this.screened)}
     // The seats move with the car, and `m` is needed again for the next one.
     seat.copy(m);if(c.driver)this.rider(c,seat,own,f,p,game,dt,time,calm,d,mount,steer,false);if(c.mate)this.rider(c,seat,own,f,p,game,dt,time,calm,d,mount,steer,true);
   }
