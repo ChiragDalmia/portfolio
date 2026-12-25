@@ -27,7 +27,7 @@ const days=[[9,8,7,10,8],[9,7,4,8,3],[0,0,0,0,0]];
 const duel=(s:Story)=>{const b=s.town.bowl!;b.against("Skeet",[...days[Math.min(s.takes,days.length)-1]]);s.n.threw=s.n.rolls=0;if(s.takes<4)s.say("wrecks-one-"+s.takes,.3)};
 
 // The blue car.
-const blue="#2f7fd6",wash=[[-3,-474],[-2.6,-466],[4,-460],[4.6,-452],[4.6,-432],[-4,-424],[-14,-423],[-80,-423],[-87,-430],[-87,-534],[-80,-546.5],[-26,-545],[4,-536],[17,-523],[22.4,-505],[20.2,-490],[20.2,-457]];
+const blue="#3d92ec",wash=[[-3,-474],[-2.6,-466],[4,-460],[4.6,-452],[4.6,-432],[-4,-424],[-14,-423],[-80,-423],[-87,-430],[-87,-534],[-80,-546.5],[-26,-545],[4,-536],[17,-523],[22.4,-505],[20.2,-490],[20.2,-457]];
 const long=abreast(wash,{x:0,z:0}).total,hatch=(s:Story,x:number,z:number,yaw:number)=>s.car("blue","hatch",x,z,yaw,blue,1.2);
 const moto=(s:Story)=>{const c=s.go("first"),p=s.game.plan.parked.find(p=>p.id==="first")!;c.home={x:p.x,y:c.home.y,z:p.z,yaw:p.yaw};return c};
 // He keeps to the road, and to the speed limit unless somebody frightens him.
@@ -155,7 +155,7 @@ const steps:Step[]=[
 
   {mark:[22.4,-486,0,"first"],todo:"Talk to the driver",goal:s=>s.who("mover"),busy:true,
     begin:s=>{s.song="hush";s.heat=0;const c=s.go("blue");if(!c||s.cold||gap(c,kerb)>9)hatch(s,kerb.x,kerb.z,0);else{c.driver="";c.goal=undefined}moto(s);mover(s);s.pose("mover","wave","clipboard")},
-    tick:(s,g)=>{if(s.n.met){s.n.met=0;return true}if(!s.go("blue")||s.go("blue").sunk)hatch(s,kerb.x,kerb.z,0);void g},
+    tick:s=>{if(s.n.met){s.n.met=0;return true}if(!s.go("blue")||s.go("blue").sunk)hatch(s,kerb.x,kerb.z,0)},
     spots:talk("mover","Talk to the driver",s=>{s.n.met=1})},
 
   {film:[
@@ -179,7 +179,7 @@ const steps:Step[]=[
   {mark:[22.4,-436,0,"blue"],todo:s=>s.game.hero.ride==="blue"?"Get to Nana's before the door shuts":"Get back in the blue car",goal:s=>back(s)??mouth,busy:true,
     begin:(s,g)=>{
       s.song="strip";sun(17.9);hang(s);door(s,7.2);inside(s);s.track=way;if(!s.go("blue")||s.cold)hatch(s,22.4,-436,0);else s.place(22.4,-436,0,"blue");
-      seated(s);s.release();s.track=way;s.fleet.delete("tail");pack(s,[[27.5,-452],[20,-458],[33,-463]],0,30);Object.assign(s.n,{left:40+Math.min(12,(s.takes-1)*4),roll:0,cart:0,bus:0,cut:0,off:0});
+      seated(s);s.release();s.track=way;s.fleet.delete("tail");pack(s,[[27.5,-452],[20,-458],[33,-463]],0,30);Object.assign(s.n,{left:40+Math.min(12,(s.takes-1)*4),slow:1,roll:0,cart:0,bus:0,cut:0,off:0});
       if(s.takes<3){s.say("wrecks-strip-5",.4);s.say("wrecks-strip-2");s.say("wrecks-strip-3")}g.emit("start",g.hero,1,"strip");
     },
     tick:(s,g,dt)=>{
@@ -189,10 +189,11 @@ const steps:Step[]=[
       if(z<-330){if(a)shadow(s,a,4.7,Math.min(-3,-13+s.time*3),dt);if(b)shadow(s,b,-4.7,-11,dt);if(d)shadow(s,d,.6,-15,dt)}
       else if(z<-250){if(a)shadow(s,a,4.5,1.2,dt);if(b)shadow(s,b,-4.6,-1,dt);if(d)shadow(s,d,0,-11,dt)}
       else if(z<-70){if(a)shadow(s,a,2.4*Math.sin(g.time*.9),clamp(13-(z+250)*.045,6,13),dt,.8);if(b)shadow(s,b,-4.4,.5,dt);if(d)shadow(s,d,3.6,-9,dt)}
-      else if(z<110){if(a)shadow(s,a,-1.2,14,dt);if(b)shadow(s,b,5,-3,dt);if(d)shadow(s,d,-5,-6,dt)}
+      else if(z<110){if(a)shadow(s,a,2.4,14,dt);if(b)shadow(s,b,z<4?5.4:5,z<4?-12:-3,dt);if(d)shadow(s,d,-5,-5,dt)}
       else if(z<205){if(b)shadow(s,b,3.5,.3,dt,keen);if(d)shadow(s,d,-3.5,.3,dt,keen)}
       else{if(b)shadow(s,b,1,-16-(z-205)*.25,dt);if(d)shadow(s,d,-4.6,-4,dt)}
-      cart(s,g,dt,to(0));traffic(s,g,to(230),dt);
+      // The trolley gets the whole second it deserves.
+      cart(s,g,dt,to(0));k.slow=z>-24&&z<7&&h.vz>26?.3:1;traffic(s,g,to(230),dt);
       if(z>180&&!k.turn){k.turn=1;s.hush();s.say("wrecks-turn-1",0)}
       if(k.left<=0)return lose(s,shut);if(s.pack.boxed>=4)return lose(s,[boxed]);
       if(z>corner&&Math.abs(h.x-28)<40&&g.riding===c){k.left=Math.max(k.left,12);s.takes=1;return true}
@@ -200,7 +201,7 @@ const steps:Step[]=[
 
   {mark:[24,304,0,"blue"],todo:s=>s.game.hero.ride==="blue"?"Right, and under Nana's door":"Get back in the blue car",goal:s=>back(s)??mouth,busy:true,
     begin:s=>{
-      s.song="strip";sun(17.9);hang(s);door(s,7.2);inside(s);if(!s.go("blue"))hatch(s,24,304,0);seated(s);s.track=way;
+      s.n.slow=1;s.song="strip";sun(17.9);hang(s);door(s,7.2);inside(s);if(!s.go("blue"))hatch(s,24,304,0);seated(s);s.track=way;
       if(s.cold){Object.assign(s.n,{left:12.4+Math.min(9,(s.takes-1)*3)});pack(s,[[30,286],[20,280]],0,30)}else s.n.left=clamp(s.n.left,11.4,12);Object.assign(s.n,{roll:s.cold?0:1,ten:0,span:0});
     },
     tick:(s,g,dt)=>{
@@ -215,27 +216,27 @@ const steps:Step[]=[
 
   {film:[
     // From the floor of the garage: the light, the door, and a small blue car going sideways between them.
-    {from:()=>[-265.5,1.55,403.5,-262,2.1,386,56],to:()=>[-266.6,1.5,404.8,-262,1.9,394,48],for:2.3,hand:.5,begin:(s,g)=>{s.song="";s.hush();courtesy(s,true);for(const c of s.chasers)c.goal={x:c.x,z:c.z,v:0};inside(s);seated(s);g.emit("boost",s.go("blue"),1,"hatch")},tick:(s,g,t,dt)=>slide(s,g,t,dt)},
-    {from:()=>[-255.2,1.6,372.5,-261,2.2,392,44],to:()=>[-255.6,1.6,373.4,-261,2,392,40],for:1.5,hand:.6,begin:(s,g)=>{door(s,0);g.emit("crash",{x:-262,y:1.4,z:392},1,"door");s.release();pack(s,[[-257,362],[-266,357]],0,0)},tick:(s,g,t,dt)=>s.chasers.forEach((c,i)=>{const w=Math.max(0,1-t/1.05)*17;c.goal={x:c.x,z:c.z,v:0};s.pack.push(c,i?-w*.1:w*.1,w,9,dt)})},
+    {from:()=>[-265.5,1.55,403.5,-262,2.1,386,56],to:()=>[-266.6,1.5,404.8,-262,1.9,394,48],for:2.3,hand:.5,begin:(s,g)=>{s.song="";s.hush();courtesy(s,true);for(const c of s.chasers)c.goal={x:c.x,z:c.z,v:0};inside(s);seated(s);g.emit("boost",s.go("blue"),1,"hatch")},tick:(s,g,t,dt)=>{s.n.slow=t>.5&&t<1.25?.42:1;slide(s,g,t,dt)}},
+    {from:()=>[-251.5,1.7,367,-262,2.6,390,46],to:()=>[-252,1.7,368,-262,2.3,390,42],for:1.8,hand:.6,begin:(s,g)=>{s.n.slow=1;door(s,0);g.emit("crash",{x:-262,y:1.4,z:392},1,"door");s.release();pack(s,[[-257,370],[-265.5,364]],0,17)},tick:(s,g,t,dt)=>s.chasers.forEach((c,i)=>{const w=Math.max(0,1-t/1.05)*17;c.goal={x:c.x,z:c.z,v:0};s.pack.push(c,i?-w*.1:w*.1,w,9,dt)})},
     {from:()=>[-255.8,2.9,402.2,-260.6,1.9,399.8,36],to:()=>[-256.3,2.75,401.7,-260.4,2,399.8,32],for:4,hour:19.7,say:["wrecks-proof-1"],begin:s=>{after(s);s.pose("nana","read","wrench")}},
     {from:face("invoice",.5,2.8,32),say:["wrecks-proof-2"],begin:s=>s.pose("invoice","salute")},
     {from:face("max",-.5,2.6,30),say:["wrecks-proof-3"],begin:s=>s.act("shrug")},
     {from:face("invoice",.45,2.8,32),to:face("invoice",.3,1.9,26,.12),say:["wrecks-proof-4","wrecks-proof-5"],begin:s=>s.pose("invoice","look","bolt")},
   ],end:(s,g)=>{
-    after(s);s.release();for(const c of [...g.cars])if(c.id.startsWith("tail"))s.fleet.add(c.id);s.strike("cart");s.strike("shutter");s.pose("invoice","look","bolt");s.pose("nana");s.place(-257.4,394.6,2.9);s.song="";delete s.n.left;s.say("wrecks-bill-1",4);
+    after(s);s.release();for(const c of [...g.cars])if(c.id.startsWith("tail"))s.fleet.add(c.id);s.strike("cart");s.strike("shutter");s.pose("invoice","look","bolt");s.pose("nana");s.place(-257.4,394.6,2.9);s.song="";delete s.n.left;delete s.n.slow;s.say("wrecks-bill-1",4);
   }},
 ];
 // The windscreen, from the bonnet. `out` metres ahead, `side` to his left, and where on the glass to look.
 function front(s:Story,out:number,side:number,up:number,look:number,fov:number):Look{const c=s.go("blue"),fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);return [c.x+fx*out+fz*side,c.y+up,c.z+fz*out-fx*side,c.x+fz*look,c.y+1.05,c.z-fx*look,fov]}
-// The tenth cart, in no hurry at all. The first sedan is the one that has to make room.
+// The tenth cart, in from the sea side and in no hurry at all. The first sedan is the one that has to make room.
 function cart(s:Story,g:Game,dt:number,eta:number){
-  const k=s.n,h=g.hero;if(!k.cart){if(eta<4.4&&eta>0){k.cart=1;k.cx=12.6;k.cv=3;g.sets.set("cart",{x:k.cx,y:1.2,z:0,yaw:Math.PI/2,t:0,on:true,born:g.time})}return}
-  // It is across his line by the width of a hand, whichever line that is.
-  if(eta>.7&&!k.hit)k.cv+=(clamp((h.x+3.1-k.cx)/eta,1.6,8)-k.cv)*Math.min(1,dt*3);
-  k.cx+=k.cv*dt;const p={x:k.cx,z:Math.sin(k.cx*.5)*.4};const cart=g.sets.get("cart");if(cart)Object.assign(cart,p,{yaw:Math.PI/2+Math.sin(k.cx*.8)*.12});
+  const k=s.n,h=g.hero;if(!k.cart){if(eta<4.4&&eta>0){k.cart=1;k.cx=45;k.cv=-3;g.sets.set("cart",{x:k.cx,y:1.2,z:0,yaw:-Math.PI/2,t:0,on:true,born:g.time})}return}
+  // He sees it all the way in, and it stops being his problem by the width of a hand, whichever line he takes.
+  if(eta>.25&&!k.hit)k.cv+=(clamp((h.x+2.8-k.cx)/eta,-9,-1.6)-k.cv)*Math.min(1,dt*4);
+  k.cx+=k.cv*dt;const p={x:k.cx,z:Math.sin(k.cx*.5)*.4};const cart=g.sets.get("cart");if(cart)Object.assign(cart,p,{yaw:-Math.PI/2+Math.sin(k.cx*.8)*.12});
   if(!k.trolley&&eta<1.9){k.trolley=1;s.hush();s.say("wrecks-cart-1",0)}
-  if(k.cx>47)k.cv=0;else if(eta<0&&!k.hit)k.cv=Math.max(k.cv,3);
-  const a=s.chasers[0];if(!k.cut&&a&&a.z>-26&&a.z<30){k.cut=1;drop(s,a);Object.assign(a,{vx:(a.x<k.cx?-1:1)*9,daze:2.4,harm:.5});a.spin=(a.x<k.cx?-1:1)*4.5;g.emit("crash",a,.5,"sedan")}
+  if(k.cx<12||k.cx>50)k.cv=0;else if(eta<0&&!k.hit)k.cv=Math.min(k.cv,-3);
+  const a=s.chasers[0];if(!k.cut&&a&&a.z>-26&&a.z<30){k.cut=1;drop(s,a);Object.assign(a,{vx:9,daze:2.4,harm:.5});a.spin=4.5;g.emit("crash",a,.5,"sedan")}
   // A trolley is only a trolley. It loses, and he feels it.
   const c=g.riding;if(c&&!k.hit&&Math.abs(h.x-p.x)<1.5&&Math.abs(h.z-p.z)<2.6){k.hit=1;c.vx*=.72;c.vz*=.72;k.cv=k.cv*.4+h.vx*.5;g.emit("crash",{x:p.x,y:2,z:p.z},.5,"cart")}
 }
