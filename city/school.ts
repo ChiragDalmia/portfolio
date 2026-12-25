@@ -130,7 +130,7 @@ export class School {
     for(const d of this.drums)if(d.busy){
       d.vy-=22*dt;d.x+=d.vx*dt;d.z+=d.vz*dt;d.y+=d.vy*dt;d.t+=d.spin*dt;const w=g.world.hit(d.x,d.z,.36,d.y,.9,.3);if(w){d.x+=w.nx*w.depth;d.z+=w.nz*w.depth;d.vx*=-.4;d.vz*=-.4}
       if(d.y<=this.y){
-        const hard=-d.vy;d.y=this.y;if(!d.on&&!this.over){const i=this.inside(d,1.5);if(i>=0){this.drop(i,d);continue}}
+        const hard=-d.vy;d.y=this.y;if(Math.hypot(d.x-d.home.x,d.z-d.home.z)<1&&hard>6){d.x=d.home.x;d.z=d.home.z;d.vx=d.vz=0}if(!d.on&&!this.over){const i=this.inside(d,1.5);if(i>=0){this.drop(i,d);continue}}
         // It bounces once or twice, and then it stands up, because that is what they do.
         d.vy=hard>2.4?hard*.36:0;d.vx*=.55;d.vz*=.55;d.spin*=.5;if(hard>2.4)g.emit("land",d,.2);if(!d.vy){d.busy=false;d.vx=d.vz=d.spin=d.t=0}
       }d.tilt=d.t;

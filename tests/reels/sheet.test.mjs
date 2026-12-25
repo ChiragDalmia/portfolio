@@ -1,0 +1,66 @@
+// Call Sheet, played start to finish with a visitor's own buttons.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { lane } from "../../city/rooms.ts";
+import { bays,limits,load } from "../../city/school.ts";
+import { idle } from "../../city/game.ts";
+import { open,through } from "./run.mjs";
+
+const wrap=r=>Math.atan2(Math.sin(r),Math.cos(r)),gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const away=(h,step=1)=>h.b.until(()=>h.story.step!==step||h.story.film,()=>h.town.goal,{near:5,seconds:150});
+// One drum, by name, to a bay.
+const carry=({b,town},d,bay=d.is%4)=>{b.press("Pick up the "+load[d.is].toLowerCase(),()=>({x:d.x,z:d.z}),{near:.3,seconds:20});b.press("Put it with "+bays[bay].toLowerCase(),town.school.bay(bay),{near:1,seconds:20})};
+const sort=h=>{h.b.wait(.4);for(;;){const s=h.town.school,q=h.game.hero,d=s.now==="labels"&&s.drums.filter(d=>!d.done&&!d.busy).sort((a,b)=>gap(a,q)-gap(b,q))[0];if(!d)break;carry(h,d)}h.b.wait(.1)};
+// Along the painted line, looking a little way ahead.
+const lap=({b,town,game},cap=12,off=0)=>{
+  let t=0;const s=town.school;while(s.now==="cones"&&!s.over){
+    const r=town.room,c=game.riding;if(!r||!c)break;const q=r.local(c),v=Math.hypot(c.vx,c.vz);let best=1e9,near=t;for(let k=Math.max(0,t-.3);k<t+1;k+=.03){const [x,z]=lane(k),d=Math.hypot(x-q.x,z-q.z);if(d<best){best=d;near=k}}t=near;
+    const [x,z]=lane(Math.min(11,t+.25+v*.022)),w=r.at(x+off,z),a=wrap(Math.atan2(w.x-c.x,w.z-c.z)-c.yaw);b.step({...idle,y:v<cap*(Math.abs(a)>.5?.6:1)?1:v>cap+2?-1:0,x:Math.max(-1,Math.min(1,-a*2.6))});
+  }
+};
+const play=h=>{h.film();away(h);h.film();sort(h);h.film();h.b.wait(.3);lap(h);h.film()};
+const end=h=>{for(let i=0;i<40&&!h.log.won;i++)if(h.story.film)h.film();else h.b.wait(.25)};
+// Everything the scene brought is taken away again once he has gone.
+const tidy=({town,game})=>{for(const id of ["bays","ninth","cart","photos","drum0","plate6"])assert.ok(!game.sets.has(id),id+" was left behind");assert.equal(town.school.now,"");assert.ok(!game.vehicle("stunt")||!game.vehicle("stunt").keep)};
+
+test("the scene is played through, watched and skipped, in good time",()=>{
+  const a=through("sheet",play,{seconds:420}),b=through("sheet",play,{seconds:500,films:"watch"});
+  assert.equal(a.retries+b.retries,0);assert.ok(a.time<200,"skipped it took "+a.time);assert.ok(b.time<330,"watched it took "+b.time);
+  for(const id of ["chair-5","ride-4","ride-6","door-6","plates-4","card-5"])assert.ok(b.lines.includes("sheet-"+id),"never said "+id);
+  for(const c of ["labels","cones"])assert.ok(a.town.certs.has(c));console.log("skipped",a.time.toFixed(0),"s, watched",b.time.toFixed(0),"s");
+});
+test("no film keeps his hands off for more than twenty seconds",()=>{
+  const h=open("sheet",{films:"watch"});const took=[];let film;h.b.watch.push(()=>{if(h.story.film!==film){film=h.story.film;if(film)took.push([h.story.step,0])}if(film)took.at(-1)[1]=film.age});play(h);end(h);assert.equal(took.length,4);for(const [step,t] of took)assert.ok(t<=20,"film "+step+" took "+t);
+});
+test("every mark is a place to wake up in, and it is the same place",()=>{
+  for(const take of [1,3,5]){
+    const cold=open("sheet",{take});cold.b.wait(.5);const warm=open("sheet");if(take>=1)warm.film();if(take>=3){away(warm);warm.film()}if(take>=5){sort(warm);warm.film()}warm.b.wait(.5);
+    assert.equal(warm.story.step,cold.story.step);assert.deepEqual([...warm.game.sets.keys()].filter(k=>!/^(lot|photos)$/.test(k)).sort(),[...cold.game.sets.keys()].filter(k=>!/^(lot|photos)$/.test(k)).sort());
+    for(const id of ["khan","moxie","invoice"]){const p=warm.game.city?.actor?.(id)??warm.game.actor(id),q=cold.game.city?.actor?.(id)??cold.game.actor(id);assert.ok(gap(p,q)<.6,take+" "+id+" stands somewhere else")}
+    if(take===1)away(cold);if(take<=1)cold.film();if(take<=3){sort(cold);cold.film();cold.b.wait(.3)}lap(cold);cold.film();end(cold);assert.ok(cold.log.won,"not from "+take);
+  }
+});
+test("a wrong bay costs time, a slow hand costs the take, and it all starts again by itself",()=>{
+  const h=open("sheet",{take:3}),s=h.town.school;h.b.wait(.4);const d=s.drums[0],t=s.time;carry(h,d,(d.is+1)%4);assert.ok(s.time-t>=5);assert.ok(h.game.sets.has("cloud"+(d.is+1)%4),"no cloud");h.b.wait(1.5);
+  assert.ok(gap(d,d.home)<.6,"the drum did not come home");assert.ok(!h.game.sets.has("cloud"+(d.is+1)%4));assert.ok(h.log.lines.some(l=>l.startsWith("sheet-bad-")));
+  h.b.wait(limits.labels+3);assert.equal(s.tries,1);assert.equal(h.town.menu,undefined);assert.equal(s.now,"labels");assert.ok(s.time<3);sort(h);h.film();h.b.wait(.3);
+  // Flat out through the first corners, and then properly.
+  assert.equal(s.now,"cones");for(let i=0;i<2000&&!s.over;i++)h.b.step({...idle,y:1,x:Math.sin(i*.05)});assert.ok(s.over>0);const lost=h.game.time;while(s.over)h.b.step();assert.ok(h.game.time-lost<2);assert.equal(s.now,"cones");assert.equal(h.town.room.kind,"yard");
+  lap(h);h.film();end(h);assert.ok(h.log.won);
+});
+test("old certificates do not skip the scene",()=>{
+  const h=open("sheet",{save:{certs:["labels","cones","course"]}});play(h);end(h);assert.ok(h.log.won);
+});
+test("nobody can lose it: a drowned car, a long walk and a step out of the yard all lead back",()=>{
+  const h=open("sheet",{take:1}),{b,game:g,town,story}=h;b.wait(1);
+  // It ends up in the sea with him in it, and he swims for it.
+  g.put(g.vehicle("stunt"),170,-120,0);b.until(()=>g.hero.ride!=="stunt",undefined,{seconds:20});b.until(()=>g.hero.ground&&g.hero.state==="foot",{x:80,z:-120},{seconds:90});b.wait(2);
+  assert.ok(gap(g.vehicle("stunt"),g.hero)<140);b.board("stunt",{seconds:60});assert.equal(story.step,1);away(h);h.film();
+  // In the middle of the test he goes for a walk.
+  b.wait(.4);b.go({x:60,z:-140},2);b.wait(.5);assert.equal(town.school.now,"");assert.ok(!g.sets.has("drum0"));b.go({x:60,z:-193},2);b.wait(.4);assert.equal(town.school.now,"labels");sort(h);h.film();b.wait(.3);
+  // Getting out of the car among the cones is another take, not a way out.
+  b.step({y:1});b.off();b.wait(2.4);assert.equal(town.school.now,"cones");assert.equal(g.hero.state,"ride");lap(h);h.film();end(h);assert.ok(h.log.won);
+});
+test("the pavement is clean again once he has moved on",()=>{
+  const h=open("sheet");play(h);end(h);assert.ok(h.log.won);h.b.until(()=>gap(h.game.hero,{x:60,z:-196})>165,{x:28,z:0},{seconds:120});h.b.wait(3);tidy(h);
+});
