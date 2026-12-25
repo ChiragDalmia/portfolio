@@ -25,18 +25,18 @@ const deal=(text:string,room:number)=>{
 export class Hud {
   root:HTMLElement;host:Host;menu?:Menu;hand:Hand="keys";was=new Map<Node,string>();off=new AbortController();rows:HTMLElement[]=[];tipped?:{key:string;text:string;until:number};
   scene=-1;print=0;job="";fresh=0;heard?:Town["story"]["line"];since=0;parts:string[]=[];
-  way=el("i");far=el("b");lead=el("div","p-way","",[this.way,this.far]);todo=el("span","p-todo");docket=el("div","p-job","",[this.lead,this.todo]);wrapped=el("b");note=el("span");slip=el("div","p-note","",[this.wrapped,this.note]);
+  way=el("i");far=el("b");lead=el("div","p-way","",[this.way,this.far]);todo=el("span","p-todo");docket=el("div","p-docket","",[this.lead,this.todo]);wrapped=el("b");note=el("span");slip=el("div","p-note","",[this.wrapped,this.note]);
   clock=el("b","p-clock");dash=el("div","p-dash","",[this.clock]);gauges?:Gauges;asked=false;
   money=el("b","p-cash");over=el("span");title=el("strong");card=el("div","p-card","",[el("i"),this.over,this.title]);
   cap=el("kbd");offer=el("span");act=button("p-do","",[this.cap,this.offer]);tipKey=el("kbd");tipText=el("span");tip=el("div","p-tip","",[this.tipKey,this.tipText]);
   hop=button("p-hop");hit=button("p-hit");thumbs=el("div","p-thumbs","",[this.hop,this.hit]);mapKey=el("kbd");map=button("p-tool","",[this.mapKey,el("span","","Map")]);backKey=el("kbd");back=button("p-tool","",[this.backKey,el("span","","Reset")]);
   sheet=el("div","p-sheet");
   // The picture house: black at the top and bottom, whoever is speaking, and a card between the reels.
-  who=el("b");said=el("span");line=el("div","p-line","",[this.who,this.said]);reel=el("p");type=el("p");next=el("p","p-next");film=el("div","p-film","",[el("i"),el("i"),this.reel,this.type,this.next]);
+  who=el("b");said=el("span");line=el("div","p-line","",[this.who,this.said]);reel=el("p");type=el("p");next=button("p-next");film=el("div","p-film","",[el("i"),el("i"),this.reel,this.type,this.next]);
   constructor(root:HTMLElement,host:Host){
     this.root=root;this.host=host;const o={signal:this.off.signal};this.sheet.role="dialog";this.sheet.ariaModal="true";this.sheet.setAttribute("aria-labelledby","p-name");this.sheet.hidden=true;
     root.append(this.film,el("div","p-glass","",[el("div","p-left","",[this.docket,this.slip]),this.dash,el("div","p-tools","",[this.money,this.map,this.back])]),this.card,el("div","p-low","",[this.line,this.tip,this.act]),this.thumbs,this.sheet);
-    for(const [b,name] of [[this.hop,"hop"],[this.hit,"act"],[this.back,"reset"],[this.act,"act"]] as const)this.thumb(b,name);
+    for(const [b,name] of [[this.hop,"hop"],[this.hit,"act"],[this.back,"reset"],[this.act,"act"],[this.next,"act"]] as const)this.thumb(b,name);
     this.map.tabIndex=-1;this.map.addEventListener("click",()=>host.map(),o);
     // The number beside a choice picks it.
     addEventListener("keydown",e=>{const n=/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];if(n&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&this.menu&&!(e.target instanceof HTMLInputElement))this.rows[+n-1]?.click()},o);
@@ -75,10 +75,10 @@ export class Hud {
     const p=town.menu?undefined:g.prompt;this.put(this.cap,key("act"));this.put(this.offer,p?.text??"");this.show(this.act,!!p);
     const tip=!town.menu&&this.tipped&&performance.now()<this.tipped.until?this.tipped:undefined;this.put(this.tipKey,tip?.key?key(tip.key):"");this.put(this.tipText,tip?.text??"");this.show(this.tip,!!tip);
     const {film,line}=story,wait=town.holding,shot=film?.shot,main=shot?.card===bar;flag("film",!!film||wait);
-    if(line!==this.heard){this.heard=line;this.since=now;if(line){const px=(film?19:17)*(parseFloat(root.style.getPropertyValue("--size"))||1);this.parts=deal(line.text,Math.floor((Math.min(35,(root.clientWidth-60)/px)/.52)*1.8-line.name.length));this.put(this.who,line.name);this.dial(this.line,"--hue",hues[line.who]??95)}}
+    if(line!==this.heard){this.heard=line;this.since=now;if(line){const px=(film?19:17)*(parseFloat(root.style.getPropertyValue("--size"))||1);this.parts=deal(line.text,Math.floor((Math.min(35,(root.clientWidth-60)/px)/.52)*1.8-line.name.length));this.put(this.who,line.name);this.dial(this.line,"--hue",hues[line.who]??[...line.who].reduce((a,c)=>a*3+c.charCodeAt(0),0)%360)}}
     if(line){let i=0,k=(now-this.since)/Math.max(.1,line.until-this.since)*line.text.length;while(i<this.parts.length-1&&k>this.parts[i].length)k-=this.parts[i++].length;this.put(this.said,this.parts[i])}
     this.show(this.line,!!line&&(captions||!!film)&&!town.menu);
-    if(main!==this.reel.hasAttribute("data-main")){this.was.delete(this.reel);this.reel.toggleAttribute("data-main",main);if(main)this.reel.replaceChildren(el("span","","One more"),el("b","","Take"));this.reel.hidden=false}if(!main)this.put(this.reel,wait?town.hold>1.2?"The crew is on its way.":"":shot?.card??"");this.put(this.type,shot?.over??"");this.put(this.next,film&&film.age>2.5?hand==="touch"?"Tap to skip":"Skip: "+key("act"):"");this.dial(this.film,"--dark",Math.round(Math.min(1,wait?1:film?.dark??0)*50)/50);
+    if(main!==this.reel.hasAttribute("data-main")){this.was.delete(this.reel);this.reel.toggleAttribute("data-main",main);if(main)this.reel.replaceChildren(el("span","","One more"),el("b","","Take"));this.reel.hidden=false}if(!main)this.put(this.reel,wait?town.hold>1.2?"The crew is on its way.":"":shot?.card??"");this.put(this.type,shot?.over??"");this.put(this.next,film&&film.age>(hand==="touch"?.6:2.5)?hand==="touch"?"Skip":"Skip: "+key("act"):"");this.dial(this.film,"--dark",Math.round(Math.min(1,wait?1:film?.dark??0)*50)/50);
     const b=town.bowl;this.put(this.hop,b?"Leave":h.state==="tumble"?"Parachute":h.state==="chute"?"Cut loose":c?"Get out":"Jump");
     this.put(this.hit,b?"Throw":p?"Do it":kind==="plane"?"Climb":kind==="boat"?"Hop":c?"Drift":"Hit");
   }
