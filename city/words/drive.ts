@@ -70,7 +70,7 @@ export const words:Record<string,Line>={
   "drive-open-5":["pip","You're the driver? Good. This is your page."],
   "drive-open-6":["max","Drive when Khan gets in."],
   // E. Good shoes walk into the headlights and the rest of Khan follows, face last. On his own side somebody is waiting with a pen, so
-  //    he folds his umbrella, takes the driver's door instead and climbs in across Max. Through the windscreen he is comfortable at once.
+  //    he folds his umbrella, takes the driver's door and climbs in across Max, seen through the windscreen. He is comfortable at once.
   "drive-open-7":["khan","Drive."],
   "drive-open-8":["max","They haven't called action."],
   "drive-open-9":["khan","{name}, I was supposed to enter from the other side. Does it look like I'm following the script?"],

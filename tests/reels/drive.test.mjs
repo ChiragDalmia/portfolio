@@ -27,8 +27,10 @@ test("the opening is under 40 seconds, and hands over a car that is already wher
 });
 test("the star is seen arriving, takes the wrong door, and is in his seat before he says a word",()=>{
   const h=open("drive",{films:"watch"}),{story:s,game:g}=h,seen=[];
-  while(s.film){const c=g.vehicle("stunt"),k=g.actor("khan");if(s.film.i===6&&!seen.includes("walk")&&Math.hypot(k.vx,k.vz)>1)seen.push("walk");if(s.film.i===7&&k.z<336&&!c?.mate&&!seen.includes("door"))seen.push("door");if(c?.mate==="khan"&&!seen.includes("seat"))seen.push("seat");if(s.line?.id==="drive-open-7"&&!seen.includes("word"))seen.push("word");h.b.step()}
-  assert.deepEqual(seen,["walk","door","seat","word"]);
+  while(s.film){const c=g.vehicle("stunt"),k=g.actor("khan");if(s.film.i===6&&!seen.includes("walk")&&Math.hypot(k.vx,k.vz)>1)seen.push("walk");if(s.film.i===8&&k.z<336&&!c?.mate&&!seen.includes("door"))seen.push("door");if(s.film.i===9&&!c.mate&&Math.abs(k.z-c.z)<.2&&!seen.includes("lap"))seen.push("lap");if(c?.mate==="khan"&&!seen.includes("seat"))seen.push("seat");if(s.line?.id==="drive-open-7"&&!seen.includes("word"))seen.push("word");h.b.step()}
+  assert.deepEqual(seen,["walk","door","lap","seat","word"]);
+  // Whoever skips while he is halfway across finds him in his seat, and his own size again.
+  const r=open("drive",{films:"watch"});while(r.story.film.i<9||r.story.film.t<.6)r.b.step();r.skip();const k=r.game.actor("khan");assert.equal(r.game.vehicle("stunt").mate,"khan");assert.equal(k.size,undefined);assert.equal(k.clip,undefined);
 });
 test("the lamps of the film crew go home with the film, and somebody is at the wheel in every shot of the roof",()=>{
   const h=open("drive",{films:"watch"});h.film();assert.ok(!h.game.vehicle("gaffer"),"left on the harbour road");
