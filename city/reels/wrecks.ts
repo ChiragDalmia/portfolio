@@ -217,7 +217,7 @@ const steps:Step[]=[
   {mark:[24,304,0,"blue"],todo:s=>s.game.hero.ride==="blue"?"Right, and under Nana's door":"Get back in the blue car",goal:s=>back(s)??mouth,busy:true,
     begin:s=>{
       s.n.slow=1;s.song="strip";sun(17.9);hang(s);door(s,7.2);inside(s);if(!s.go("blue"))hatch(s,24,304,0);if(s.cold)aside(s,250,332);seated(s);s.track=way;
-      if(s.cold){Object.assign(s.n,{left:12.4+Math.min(9,(s.takes-1)*3)});pack(s,[[30,286],[20,280]],0,30)}else s.n.left=clamp(s.n.left,11.4,12);Object.assign(s.n,{roll:s.cold?0:1,ten:0,span:0});
+      if(s.cold){Object.assign(s.n,{left:12.4+Math.min(9,(s.takes-1)*3)});pack(s,[[30,286],[20,280]],0,30)}else s.n.left=12;Object.assign(s.n,{roll:s.cold?0:1,ten:0,span:0});
     },
     tick:(s,g,dt)=>{
       const h=g.hero,k=s.n,c=s.go("blue");if(!k.roll){k.roll=1;start(s,25)}road(s,g,dt);

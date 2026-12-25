@@ -43,7 +43,11 @@ function icon(g:CanvasRenderingContext2D,id:Stamp,x:number,y:number,r:number,on:
 export function paint(m:Chart,game:Game,goal:Point|undefined,time:number){
   const g=m.c!.getContext("2d")!,{s,plan,over}=m,{u,title}=s;g.drawImage(m.base!,0,0);
   order.forEach((id,i)=>{const b=s.box(i);icon(g,id,b.x,b.y,b.r*.86,id==="exit"?1:m.stamps[id],over===id)});
-  if(over){const px=34*u;g.fillStyle=paper;g.fillRect(title[0]-122*u*(u===1.72?.68:1),title[1]-px,244*u*(u===1.72?.68:1),px*2);label(g,names[over],...title,u===1.72?46:40*u)}
+  if(over){const px=34*u;g.fillStyle=paper;g.fillRect(title[0]-122*u*(u===1.72?.68:1),title[1]-px,244*u*(u===1.72?.68:1),px*2);label(g,m.again&&over==="exit"?"GARAGE":names[over],...title,u===1.72?46:40*u)}
+  // While a scene is shot again, the way out goes back to the shop and says so.
+  if(m.again){const b=s.box(order.length-1);label(g,"BACK TO GARAGE",b.x,b.y+b.r+18*u,(u>1?20:26)*u)}
+  // The shop is his once the story is over.
+  if(game.won){const [a,b]=onto({x:-27,z:-466}),r=5+u*2;g.fillStyle=ink;g.beginPath();g.arc(a,b,r,0,7);g.fill();label(g,"YOUR GARAGE",a-r-8*u,b+2*u,25*u,"right")}
   plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i))return;const [a,b]=onto(p);g.fillStyle="#5e574f";g.fillRect(a-5,b-5,10,10)});
   // A game you hold a record in turns gold.
   for(const [id,at] of Object.entries(venues))if(m.best[id]!==undefined){const [a,b]=onto(plan.spots[at]),r=8+u*3;g.fillStyle=signal;g.strokeStyle=ink;g.lineWidth=2.5*u;g.beginPath();for(let i=0;i<10;i++){const q=r*(i%2?.72:1.55),w=i*Math.PI/5;g.lineTo(a+Math.sin(w)*q,b-Math.cos(w)*q)}g.closePath();g.stroke();g.fill()}

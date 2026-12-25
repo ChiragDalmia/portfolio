@@ -46,3 +46,38 @@ test("a late reel never snatches anybody off the road",()=>{
   const log=[],town=new Town(city,{name:"Ada",mission:0,take:1}),b=new Bot(town);town.expects=true;b.wait(1);b.go({x:93,z:-330});const x=town.game.hero.z;town.story.load(reel(log));b.wait(1);assert.ok(Math.abs(town.game.hero.z-x)<1);assert.equal(town.story.started,false);
   const n=new Town(city,{name:"Ada"}),c=new Bot(n);n.expects=true;c.wait(2);assert.ok(n.holding);n.story.load(reel(log));c.wait(.2);assert.ok(n.story.film);
 });
+// The same reel with one step of the test's own in place of the last two, already begun.
+const scene=(step,more={})=>{const log=[],town=new Town(city,{name:"Ada",take:1}),r=reel(log),b=new Bot(town),[film]=r.missions[0].steps;Object.assign(r.missions[0],{steps:[film,{mark:[96,-352,0],todo:"Here",tick:()=>false,...step}]},more);town.story.load(r);b.wait(.2);return {town,b,s:town.story,g:town.game,r}};
+test("the title of a scene comes up over its first clear picture, once",()=>{
+  const {town,b,s}=open(),shot=s.missions[0].steps[0].film[0];shot.over="Three weeks later";shot.for=1;delete shot.say;s.missions[0].steps[0].film.push({...shot,over:undefined,for:2});b.wait(.8);assert.ok(s.film);assert.equal(town.card,undefined);
+  b.wait(1.2);assert.ok(s.film);assert.deepEqual([town.card.over,town.card.title],["Scene 1","Drive"]);town.card=undefined;b.wait(4);assert.equal(s.film,undefined);assert.equal(town.card,undefined);
+  assert.equal(open({take:1}).town.card,undefined,"not again after a reload");
+});
+test("a story that arrives late still opens for somebody who only looked round",()=>{
+  const late=()=>{const town=new Town(city,{name:"Ada"}),b=new Bot(town);town.expects=true;b.wait(8.2);assert.equal(town.holding,false);assert.match(town.note.text,/running late/);return {town,b}};
+  const a=late();a.b.wait(1);a.town.story.load(reel([]));a.b.wait(.2);assert.ok(a.town.story.film);
+  const c=late(),g=c.town.game;g.actors=g.actors.filter(o=>o.fixed);c.town.story.car("prop","coupe",g.hero.x+2.4,g.hero.z,0,"#f00");c.b.wait(.1);g.enter(g.vehicle("prop"));c.b.wait(1);assert.equal(g.hero.ride,"prop");const far=reel([]);far.missions[0].at=[93,-120,0];far.missions[0].call="Go back to the motel";c.town.story.load(far);c.b.wait(1);assert.equal(c.town.story.started,false);assert.equal(c.town.todo,"Go back to the motel");
+});
+test("a line cut short is never heard, and one nobody wrote is never shown",()=>{
+  const {b,s,g}=scene({}),heard=[];b.watch.push(()=>{for(const e of g.events)if(e.kind==="line")heard.push(e.what)});s.say("a-nine");b.wait(2);assert.equal(s.line,undefined);
+  s.now.tick=st=>{st.say("a-one",0);return st.time>5};assert.equal(s.speaker("a-two"),"Ada");assert.equal(s.speaker("a-nine"),"");b.wait(1);assert.equal(s.line.text,"Drive.");s.cut();assert.equal(s.line,undefined);assert.ok(!g.events.some(e=>e.kind==="line"));assert.ok(heard.length);
+});
+test("a countdown goes when its step does",()=>{
+  const {town,b,s}=scene({begin:st=>{st.n.left=20},tick:st=>{st.n.left-=1/60;return st.time>1}});assert.equal(town.left,20);assert.ok(s.busy,"nothing else may start against the clock");b.wait(1.2);assert.equal(s.index,1);assert.equal(town.left,-1);assert.equal(s.n.left,undefined);
+});
+test("a scene has the street to itself",()=>{
+  let pressed=0;const {town,b,s,g}=scene({begin:st=>{st.car("prop","coupe",96.4,-350,0)},spots:()=>[{x:97,z:-353,r:3,text:"Take the keys",go:()=>pressed++}]});b.wait(.1);assert.ok(g.beside(),"a car is closer than the keys");assert.equal(g.prompt.text,"Take the keys");b.tap("act");assert.equal(pressed,1);
+  assert.deepEqual([town.job("taxi","Drive a taxi","Fares").off,town.job("taxi","Drive a taxi","Fares").note],[true,"Finish the scene you have first."]);s.now.spots=undefined;b.wait(.1);assert.equal(town.spots.length,0);assert.match(g.prompt.text,/^Get in/);
+});
+test("nobody is hit while the story is talking to him, or robbed for being in it",()=>{
+  const {town,b,s,g}=scene({begin:st=>st.put("khan",96.6,-351.2,Math.PI),spots:()=>[{x:96.6,z:-351.2,r:3,text:"Talk to Khan",go:()=>{}}]}),khan=s.who("khan");g.hero.yaw=.4;b.wait(.1);assert.equal(g.calm,true);g.hero.swing=0;b.step({hit:true});assert.equal(g.hero.swing,0);
+  s.now.spots=undefined;b.wait(.2);assert.equal(g.calm,false);const {health}=khan;g.punch();b.wait(.6);assert.equal(khan.health,health);assert.notEqual(khan.state,"down");assert.equal(town.spots.length,0);
+});
+test("a quiet ending wins without a cheer",()=>{
+  for(const [end,force] of [["quiet",0],[undefined,1]]){const {b,g}=scene({tick:st=>st.time>.5},{end}),won=[];b.watch.push(()=>{for(const e of g.events)if(e.kind==="win")won.push(e.force)});b.wait(1);assert.deepEqual(won,[force])}
+});
+test("the last scene leaves him the city, and a scene shot again can be left",()=>{
+  const {town,b,s,g}=scene({tick:st=>st.time>.5},{pay:0});s.missions=Array.from({length:10},()=>s.missions[0]);s.index=9;b.wait(1);assert.ok(s.done);assert.match(town.note.text,/garage has every scene/);assert.equal(g.won,true);const {cash}=g;
+  s.replay(0);b.wait(.5);assert.equal(s.again,true);assert.ok(s.film);s.home();b.wait(.2);assert.deepEqual([s.again,s.done,s.started,s.film],[false,true,false,undefined]);assert.ok(Math.hypot(g.hero.x+27,g.hero.z+458)<2);assert.equal(g.cash,cash);
+  town.note=undefined;s.replay(0);b.wait(1);b.tap("act");b.wait(1);assert.equal(s.again,false);assert.equal(town.note,undefined,"no second speech");assert.equal(g.cash,cash);assert.ok(town.print.until>g.time);
+});

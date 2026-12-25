@@ -56,7 +56,8 @@
 .p-film [data-main] b{position:relative;color:var(--signal);font-weight:800}
 .p-film [data-main] b::before,.p-film [data-main] b::after{content:"Take";position:absolute;left:0;top:0;z-index:-1;color:#0000;-webkit-text-stroke:.008em var(--soft);translate:.07em .13em;opacity:.75}
 .p-film [data-main] b::after{translate:.14em .26em;opacity:.4}
-[data-film=true] :is(.p-glass,.p-tip,.p-do,.p-thumbs,.p-wing,.p-card){visibility:hidden}
+[data-film=true] :is(.p-glass,.p-tip,.p-do,.p-thumbs,.p-wing){visibility:hidden}
+[data-film=true] .p-card{top:auto;bottom:calc(var(--bar) + 3.5vh)}
 
 /* What is said, the hint and the prompt share one column, so they can never cross. */
 .p-low{position:absolute;left:0;right:0;bottom:max(28px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:8px;padding:0 var(--gap)}

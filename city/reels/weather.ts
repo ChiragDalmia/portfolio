@@ -223,7 +223,7 @@ const steps=():Mission["steps"]=>[
   job([58.6,180.6,-2.5,undefined,roof.y],{x:54.7,z:174.6},"Look over the edge",s=>{rooftop(s,1);s.put("invoice",60.9,182.1,-2.5,roof.y);s.pose("invoice","point","clipboard");s.build("vision");guests(s)}),
   {film:screens,begin:s=>{s.build("vision");guests(s)},end:s=>{s.act();s.place(50.4,183,-1.6)}},
 ];
-export const mission:Mission={id:"weather",title:"Above the Weather",hour:7.4,pay:0,call:"Meet Ferro at the airfield",at:[470,-98,0],air:{wet:.3,fog:.08},dress:s=>{ferro(s)},steps:steps()};
+export const mission:Mission={id:"weather",title:"Above the Weather",hour:7.4,pay:0,call:"Take a boat to the airfield",at:[470,-98,0],air:{wet:.3,fog:.08},dress:s=>{ferro(s)},steps:steps()};
 function handy(s:Story,c:Vehicle){
   let best=s.n.next,least=Infinity;s.town.games.rings.forEach((r,i)=>{const d=Math.hypot(r.x-c.x,r.z-c.z),cost=d+150*Math.abs(wrap(Math.atan2(r.x-c.x,r.z-c.z)-c.yaw))+Math.abs(r.y-c.y);if(!s.n["r"+i]&&d>70&&cost<least){least=cost;best=i}});return best;
 }
