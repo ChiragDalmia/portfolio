@@ -128,7 +128,7 @@ const card:Shot[]=[
   {from:()=>[58.7,2.95,-194.4,57,2.76,-193.4,33],for:3.1,say:["sheet-card-2"],begin(s,g){g.hero.yaw=angle(g.hero,s.who("khan"));s.act("read","envelope")},tick(s,_,t){if(t>.5)s.act(undefined,"envelope")}},
   // He opens his mouth, and nothing comes.
   {for:2.7,from:()=>[57.4,3.05,-194,58.9,3.02,-195,29],to:()=>[57.7,3.05,-194.2,58.9,3.04,-195,23],begin(s){s.pose("khan");s.pose("invoice","write","clipboard")}},
-  {tall:(_,k)=>[57.8,3.02,-193.05,58.7,2.8,-192.2,60],from:()=>[57.2,3.05,-193.3,58.7,2.95,-192.2,31],for:3.1,say:["sheet-card-3"],begin(s){s.pose("invoice","write","clipboard")},tick(s,_,t){if(t>.7)s.pose("invoice","pat")}},
+  {tall:()=>[57.8,3.02,-193.05,58.7,2.8,-192.2,60],from:()=>[57.2,3.05,-193.3,58.7,2.95,-192.2,31],for:3.1,say:["sheet-card-3"],begin(s){s.pose("invoice","write","clipboard")},tick(s,_,t){if(t>.7)s.pose("invoice","pat")}},
   {for:3.9,from:()=>[55.55,3.1,-193.05,58.6,2.8,-194.95,36],to:()=>[55.7,3.08,-193.15,58.6,2.8,-194.95,33],say:["sheet-card-4"],begin(s,g){s.act(undefined,"envelope");face(s,"khan",g.hero)}},
   {for:3.6,hand:.2,from:()=>[57.3,2.95,-194.75,55.25,2.8,-194.4,36],to:()=>[57.1,2.95,-194.7,55.25,2.82,-194.4,33],say:["sheet-card-5"],fade:"out",begin(s,g){s.pose("moxie","shrug");face(s,"moxie",g.hero)},tick(s,_,t){if(t>1.4)s.pose("moxie","point")}},
 ];
