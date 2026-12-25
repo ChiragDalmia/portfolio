@@ -1,29 +1,29 @@
 import { rgb,type Paint,type RGB,type XYZ } from "../../../city/mesh";
 import type { ModelData } from "../../../city/model";
 import { clamp,mix,smooth } from "../../../city/spatial";
-import { arm,blend,body,bristle,chrome,cloth,enamel,fin,flesh,gloss,hair,hand,head,hump,leg,lock,mane,metal,neck,pelvis,rubber,shoe,sides,start,tone,type Parts,type Skin,yoke } from "./figures";
+import { arm,blend,body,bristle,chrome,cloth,enamel,fin,flesh,gloss,hair,hand,head,hump,leg,lock,mane,metal,neck,pelvis,rubber,shoe,sides,start,tone,type Parts,type Skin,wood,yoke } from "./figures";
 
 const {sin,cos,PI,abs,max,min}=Math;
 const each=(f:(s:number)=>void)=>sides.forEach(f);
 type Trunk=ReturnType<typeof body>;
 // A jacket is one sheet that stops short of itself at the front. `x` says how far open it hangs at each height.
 type Coat={c:RGB;d?:number;grow?:number;hem:number;x:(y:number)=>number;top?:number;fold?:number;flare?:(y:number)=>number;rows?:number;cols?:number;j?:(a:number,y:number)=>number;m?:number;paint?:(a:number,y:number,x:number,z:number)=>RGB|undefined};
-function coat(p:Parts,B:Trunk,o:Coat){
+export function coat(p:Parts,B:Trunk,o:Coat){
   const g=o.grow??.016;p.c.pen(p.chest,o.m??cloth,o.c,o.d??0);
   B.wrap({grow:g,from:o.hem,to:o.top??.47,rows:o.rows??20,cols:o.cols??44,fold:o.fold??.004,flare:o.flare,j:o.j,paint:o.paint,hem:1,gap:y=>Math.asin(clamp(o.x(y)/(B.at(PI/2,y,g)[0]),.004,.95)**1.25)});
 }
 // Two lapels and a collar that rolls over behind the neck.
-function lapels(p:Parts,B:Trunk,o:{c:RGB;d?:number;x:(y:number)=>number;low:number;g:number;wide:number;notch?:number;up?:number;m?:number}){
+export function lapels(p:Parts,B:Trunk,o:{c:RGB;d?:number;x:(y:number)=>number;low:number;g:number;wide:number;notch?:number;up?:number;m?:number}){
   p.c.pen(p.chest,o.m??cloth,o.c,o.d??0);const {low,g,wide,notch=.4,up=1}=o,peak=low+(.44-low)*(.62+.0*notch);
   each(s=>B.sew(5,9,g,(u,v)=>{const y=mix(low,.452,v),w=wide*(y<peak?smooth((y-low)/(peak-low))**.7:mix(1,.74,(y-peak)/(.45-peak))-(notch*.45*hump(y-peak-.018,.012))),x=o.x(y)-.004+w*u;return [s*x,y+u*(y<peak?.012:-.006)*wide*10*.8,.007+.006*sin(u*PI),tone(o.c,.93+.12*u)]}));
   const {H,b}=p,r=.079*(.55+.45*b.sh);p.c.o=[0,0,0];p.c.k=1;
-  p.c.sheet(25,6,(u,v)=>{const a=PI+(u*2-1)*2.35,back=max(0,-cos(a)),q=[0,.5,1,1.15,.7,.1][Math.round(v*5)],h=[0,.6,1,.94,.42,.05][Math.round(v*5)],y=.438+back*.016*min(up,1.4)+h*(.034+.012*back)*up;return [sin(a)*(r+.012*q),H+y,cos(a)*(r*.88+.012*q)-.018,tone(o.c,.9+.14*h)]});
+  p.c.sheet(25,6,(u,v)=>{const a=PI+(u*2-1)*2.35,back=max(0,-cos(a)),q=[0,.5,1,1.15,.7,.1][Math.round(v*5)],h=[0,.6,1,.94,.42,.05][Math.round(v*5)],y=.438+back*.016*min(up,1.4)+h*(.034+.012*back)*up-(b.lite?.03*smooth((abs(u*2-1)-.68)*4):0);return [sin(a)*(r+.012*q),H+y,cos(a)*(r*.88+.012*q)-.018,tone(o.c,.9+.14*h)]});
 }
-const button=(p:Parts,B:Trunk,x:number,y:number,g:number,c:Paint,r=.009,m=enamel)=>{p.c.pen(p.chest,m,c);p.c.brick(...B.face(x,y,g),r*2,r*2,.008,.7)};
-const ring=(p:Parts,j:number,m:number,c:Paint,at:XYZ,r:number,w:number,flat=1,n=16)=>{p.c.pen(j,m,c);p.c.tube(Array.from({length:n+1},(_,i)=>{const a=i/n*PI*2;return [at[0]+sin(a)*r,at[1]+cos(a)*r*flat,at[2],w] as [number,number,number,number]}),6,[0,0,1],false)};
+export const button=(p:Parts,B:Trunk,x:number,y:number,g:number,c:Paint,r=.009,m=enamel)=>{p.c.pen(p.chest,m,c);p.c.brick(...B.face(x,y,g),r*2,r*2,.008,.7)};
+export const ring=(p:Parts,j:number,m:number,c:Paint,at:XYZ,r:number,w:number,flat=1,n=16)=>{p.c.pen(j,m,c);p.c.tube(Array.from({length:n+1},(_,i)=>{const a=i/n*PI*2;return [at[0]+sin(a)*r,at[1]+cos(a)*r*flat,at[2],w] as [number,number,number,number]}),6,[0,0,1],false)};
 
 // Where a close beard grows: under the cheekbone, round the mouth, thinning out into the cheek.
-const grows=(x:number,y:number,soft:number)=>{const cheek=.088+.052*smooth((x-.03)/.05),low=smooth((cheek-y)/soft),tash=y>.0725&&x<.04?smooth((.0935-y)/.01)*smooth((.04-x)/.008):0;return (1-hump(y-.0675,.006)*(x<.025?1:0))*max(low*(y>.0725?smooth((x-.024)/.012):1),tash)};
+export const grows=(x:number,y:number,soft:number)=>{const cheek=.088+.052*smooth((x-.03)/.05),low=smooth((cheek-y)/soft),tash=y>.0725&&x<.04?smooth((.0935-y)/.01)*smooth((.04-x)/.008):0;return (1-hump(y-.0675,.006)*(x<.025?1:0))*max(low*(y>.0725?smooth((x-.024)/.012):1),tash)};
 // Every figure is made a few strokes at a time, so nobody ever drops a frame for a new coat.
 export type Sculpting=Generator<void,ModelData>;
 export const suits:Record<string,()=>Sculpting>={
@@ -215,6 +215,29 @@ export const suits:Record<string,()=>Sculpting>={
       arm(p,s,{c:plum,loose:1.14,to:.215,fold:.005,m:rubber,cuff:[1.02,tone(plum,.7),0,.018]});hand(p,s,{glove:"#26272e",half:skin,m:rubber});leg(p,s,{c:ink,top:.078,knee:.056,hem:.046,fold:.004,stack:1.2,to:p.shin-.1});shoe(p,s,{kind:"boot",c:"#1b1b20",sole:"#4b5a2c",shaft:.17,m:rubber})});
     yield;pelvis(p,ink,{belt:["#26201d","#b8bdc4"]});return fin(p,"skeet");
   },
+  // Vale's assistant. The shirt is borrowed, the badge is not optional, and the hair was dyed in a better month.
+  *pip(){
+    const p=start(.9,.84,.05,.94,.88,1.0,1.03,.15),B=body(p),{c}=p,skin="#c79a82",shirt=rgb("#d9d6c8"),vest=rgb("#66786f"),slacks=rgb("#4a4650"),pink=rgb("#c4708e"),root=rgb("#4a332d"),L=.96,k=head(p,{skin,jaw:.86,wide:.98,long:L,chin:.86,brow:.55,cheek:.85,blush:1.35,nose:[.8,.92,.6,-.2],eye:[1.2,.93,-.55,1.5],iris:"#5f6f4c",brows:[.85,.9,1.3,"#5a3d36"],lips:[.95,.9,-.22]});
+    yield;neck(p,skin,.84);
+    // Dark at the roots, pink for the rest, and cut in a hurry with the office scissors.
+    yield;const tint=(a:number,t:number)=>blend(blend(root,pink,smooth((t-.08)/.36)),rgb("#e2a3b8"),.28+.28*sin(a*15+t*6)-(t<.5?.28:0));
+    yield;hair(p,k,{line:a=>.9+.5*smooth((abs(a)-.68)/.6)+.42*smooth((abs(a)-1.75)/.6),lift:(a,t)=>.014+.006*sin(a*5+t*7)+.007*hump(t-1.2,.5),paint:tint,comb:(a,t)=>a*22+t*7},L);
+    yield;for(let i=0;i<15;i++){const a=-1.05+i*.15,z=sin(i*7.9)*.5;lock(p,k,[[.32+a*.2,.12,.017],[a*.7+.15,.42,.03+z*.008],[a+.02,.72,.029],[a-.07+z*.1,.95,.019],[a-.14+z*.2,1.13+z*.14,.013]],.0175,.0065,tint(i,.95),L)}
+    yield;for(let i=0;i<22;i++){const a=1.12+i*.193,z=sin(i*5.3)*.5;lock(p,k,[[a,.42,.018],[a+.04,.95,.026],[a+z*.12,1.45,.027],[a+z*.22,1.78+z*.1,.021],[a+z*.3+.1*(i%2?1:-1),1.98+z*.16,.03]],.0185,.0075,tint(i,1.2),L)}
+    // A pencil behind the ear, and an earpiece that never stops.
+    yield;{const [w]=k.part(.16);c.on(p.head,p.b.big);c.pen(p.head,wood,"#d3a13f").tube([[w+.012,.172,.062,.0036],[w+.02,.178,-.045,.0036]],6);c.pen(p.head,rubber,"#c98b86").tube([[w+.02,.178,-.045,.0039],[w+.021,.1787,-.056,.0039]],6);c.pen(p.head,rubber,"#26282e").ball(-w-.006,.142*L,-.006,.008,.014,.012,.8,10,6);c.tube([[-w-.012,.14*L,.002,.0028],[-w-.009,.108,.034,.0026],[-w+.004,.09,.052,.0036]],5)}
+    // A shirt a size too big under a vest somebody's grandfather finished with.
+    yield;c.o=[0,0,0];c.k=1;c.pen(p.chest,cloth,shirt);B.wrap({grow:.011,from:-.075,to:.468,rows:22,cols:38,fold:.0065,hem:1,flare:y=>.016*smooth((.03-y)/.08),paint:(_a,y)=>y<-.03?tone(shirt,.95):undefined});
+    yield;const vee=(y:number)=>.004+.078*smooth((y-.27)/.17);c.pen(p.chest,cloth,vest);coat(p,B,{c:vest,grow:.0215,hem:-.02,x:vee,top:.452,rows:26,cols:46,fold:.0035,j:(_a,y)=>y>.065?p.chest:p.hips,paint:(a,y)=>tone(vest,(sin(a*44)>0?1.03:.93)*(abs(sin(y*34+abs(sin(a*7))*.9))<.13?1.16:1)*(y<.012?.84:1))});
+    each(s=>B.sew(3,12,.0235,(u,v)=>{const y=mix(.24,.448,v);return [s*(vee(y)-.003+u*.017),y,.003,tone(vest,.78)]}));for(const y of [.225,.165,.105,.045])button(p,B,0,y,.026,"#3a2d26",.0068);
+    // One wing of the collar has given up.
+    yield;const open=(y:number)=>.004+.03*smooth((y-.36)/.1);lapels(p,B,{c:tone(shirt,1.03),x:open,low:.37,g:.016,wide:.056,notch:0,up:1.15});
+    // The badge: a face, a name, and the wrong year.
+    yield;const cord=rgb("#9c3a34");each(s=>c.pen(p.chest,cloth,cord).tube([[...B.face(s*.066,.445,.028),.0065,.0022],[...B.face(s*.062,.37,.034),.0065,.0022],[...B.face(s*.04,.27,.033),.0065,.0022],[...B.face(s*.006,.182,.034),.0065,.0022]],6));{const [x,y,z]=B.face(.004,.125,.036);c.pen(p.chest,chrome,"#a9adb2").brick(x,y+.05,z,.016,.02,.006,.4);c.pen(p.chest,enamel,"#ece7da").brick(x,y,z,.062,.088,.004,.2);c.pen(p.chest,enamel,"#4b6072").brick(x,y+.031,z+.0022,.062,.018,.002,0);c.pen(p.chest,enamel,"#c79a82").ball(x,y+.004,z+.0025,.0105,.0125,.0015,1,12,4);c.pen(p.chest,enamel,"#c4708e").ball(x,y+.0125,z+.003,.0125,.0075,.0015,1,12,4);c.pen(p.chest,enamel,"#7d776c");for(const e of [0,1])c.brick(x,y-.021-e*.008,z+.0022,.04-e*.012,.0035,.001,0)}
+    yield;each(s=>{const i=s<0?0:1;arm(p,s,{bare:[skin],c:shirt,loose:1.34,to:.25,fold:.0065});c.on(p.l.Elbow[i]).pen(p.l.Elbow[i],cloth,tone(shirt,1.03)).tube([[0,.012,0,.061],[0,-.012,0,.0645],[0,-.036,0,.0635],[0,-.052,0,.0655],[0,-.066,0,.058]],16,[0,0,1]);hand(p,s,{skin});if(s<0)c.on(p.l.Elbow[i]).pen(p.l.Elbow[i],rubber,"#26282e").tube([[0,-.196,0,.031],[0,-.214,0,.0305]],14,[0,0,1],false);
+      leg(p,s,{c:slacks,top:.081,knee:.071,hem:.066,fold:.005,stack:1,to:p.shin+.006});shoe(p,s,{c:s<0?"#c9c2b2":"#c4bcaa",sole:"#e4ddcd",lace:s<0?"#efe9dc":"#c4708e",toe:"#ddd6c6"})});
+    yield;pelvis(p,slacks,{to:.02});c.pen(p.hips,enamel,"#e8d26a").brick(...B.face(-.085,-.005,.03),.05,.05,.004,.1);return fin(p,"pip");
+  },
   // Two of the many who make films and get none of the credit. Skin, hair and jeans change from one to the next.
   *crew(){
     const p=start(1.03,1.02,.15,1.02,1.02,1,1.02),B=body(p),{c}=p,black=rgb("#24262b"),k=head(p,{jaw:1.05,iris:"#4a3424",eye:[1.05,1,.1,.7],brows:[1.05,.2,1],long:.95});neck(p,undefined);
@@ -243,19 +266,21 @@ function hood(p:Parts,col:RGB,d:number){
   const {c,H}=p,{o}=c;void o;c.o=[0,0,0];c.k=1;c.pen(p.chest,cloth,col,d);
   c.sheet(33,14,(u,v)=>{const w=u*2-1,a=PI+w*2.95,back=max(0,-cos(a)),b=v*PI*1.75-.55,fat=.013+.034*back**1.3,tall=.017+.046*back**1.2,r=.078+fat*.55+.03*back,f=.004*sin(a*5+b*2)+.003*sin(a*9-b),cx=sin(b)*fat+f,cy=cos(b)*tall;return [sin(a)*(r+cx),H+.462+.024*back-.03*max(0,cos(a))**2+cy-.02*back*max(0,sin(b)),cos(a)*(r*.95+cx)-.012-.018*back,tone(col,.98-.34*smooth((v-.78)*6)-.05*sin(a*5+b*2)-.35*smooth((.06-v)*16))]});
 }
-const ringed=(p:Parts,col:RGB,d=0)=>{const {c}=p;c.o=[0,0,0];c.k=1;c.pen(p.chest,cloth,tone(col,.8),d).tube(Array.from({length:29},(_,i)=>{const a=i/28*PI*2;return [sin(a)*.081,p.H+.47-.016*cos(a),cos(a)*.066-.012,.0075] as [number,number,number,number]}),7,[0,1,0],false)};
+export const ringed=(p:Parts,col:RGB,d=0)=>{const {c}=p;c.o=[0,0,0];c.k=1;c.pen(p.chest,cloth,tone(col,.8),d).tube(Array.from({length:29},(_,i)=>{const a=i/28*PI*2;return [sin(a)*.081,p.H+.47-.016*cos(a),cos(a)*.066-.012,.0075] as [number,number,number,number]}),7,[0,1,0],false)};
 // A ball cap, bill to the front or to the back.
-function cap(p:Parts,k:Skin,paint:Paint,L:number,way=1){
-  const {c}=p,col=rgb(paint);c.on(p.head,p.b.big).pen(p.head,cloth,col).sheet(40,10,(u,v,_i,n)=>{const a=u*PI*2,y=mix(.198,.3,smooth(v)),[w,f,b]=k.part(.215),r=n===0?.94:sin(PI/2*(1-max(0,v-.1)/.9)**.62)*1;return [sin(a)*(w+.017)*r,y*L,((cos(a)>0?cos(a)*(f+.017):-cos(a)*(b-.017)))*r-.004,tone(col,(n===1?.85:1)*(abs(sin(a*3))<.09?.88:1))]},true);c.ball(0,.302*L,-.008,.007,.005,.007);
-  c.sheet(19,7,(u,v)=>{const a=(u*2-1)*1.0,[w,f,b]=k.part(.215),r=mix(.008,.088*cos(a*.9),min(1,v*1.2))-(v>.99?.004:0);return [sin(a)*(w+.012+r*.25),(.204-.018*v*v+.012*abs(sin(a))*-1*v-(v>.99?.005:0))*L,way*cos(a)*(way>0?f+.01:-b+.01)+way*r,tone(col,v>.8?.8:.9)]});
+export function cap(p:Parts,k:Skin,paint:Paint,L:number,way=1,d=0){
+  const {c}=p,col=rgb(paint);c.on(p.head,p.b.big).pen(p.head,cloth,col,d).sheet(p.b.lite?28:40,10,(u,v,_i,n)=>{const a=u*PI*2,y=mix(.198,.3,smooth(v)),[w,f,b]=k.part(.215),r=n===0?.94:sin(PI/2*(1-max(0,v-.1)/.9)**.62)*1;return [sin(a)*(w+.017)*r,y*L,((cos(a)>0?cos(a)*(f+.017):-cos(a)*(b-.017)))*r-.004,tone(col,(n===1?.85:1)*(abs(sin(a*3))<.09?.88:1))]},true);c.ball(0,.302*L,-.008,.007,.005,.007);bill(p,k,paint,L,way,d);
 }
-function headset(p:Parts,k:Skin,paint:Paint,pad:Paint,L:number){
-  const {c}=p,[w]=k.part(.14);c.on(p.head,p.b.big).pen(p.head,rubber,paint).tube(Array.from({length:19},(_,i)=>{const a=(i/18*2-1)*1.62;return [sin(a)*(w+.024),(.15+.158*max(0,cos(a))+(cos(a)<0?cos(a)*.1:0))*L,-.02,.0095,.005] as [number,number,number,number,number]}),8,[0,0,1]);
+export function bill(p:Parts,k:Skin,paint:Paint,L:number,way=1,d=0){
+  const {c}=p,col=rgb(paint);c.on(p.head,p.b.big).pen(p.head,cloth,col,d).sheet(p.b.lite?13:19,p.b.lite?5:7,(u,v)=>{const a=(u*2-1)*1.0,[w,f,b]=k.part(.215),r=mix(.008,.088*cos(a*.9),min(1,v*1.2))-(v>.99?.004:0);return [sin(a)*(w+.012+r*.25),(.204-.018*v*v+.012*abs(sin(a))*-1*v-(v>.99?.005:0))*L,way*cos(a)*(way>0?f+.01:-b+.01)+way*r,tone(col,v>.8?.8:.9)]});
+}
+export function headset(p:Parts,k:Skin,paint:Paint,pad:Paint,L:number,mic=true){
+  const {c}=p,[w]=k.part(.14);c.on(p.head,p.b.big).pen(p.head,rubber,paint);if(mic)c.tube(Array.from({length:19},(_,i)=>{const a=(i/18*2-1)*1.62;return [sin(a)*(w+.024),(.15+.158*max(0,cos(a))+(cos(a)<0?cos(a)*.1:0))*L,-.02,.0095,.005] as [number,number,number,number,number]}),8,[0,0,1]);
   each(s=>{c.pen(p.head,rubber,paint).ball(s*(w+.024),.142*L,-.014,.013,.034,.03,.7,14,8);c.pen(p.head,cloth,pad).ball(s*(w+.011),.142*L,-.014,.01,.036,.032,.8,14,8)});
-  const m=k.front(-.03,.068,.026);c.pen(p.head,rubber,paint).tube([[-(w+.03),.13*L,.0,.0032],[-(w+.026),.1*L,.045,.0028],[m[0]-.03,m[1]+.006,m[2]-.008,.0028],[...m,.0028]],6,[0,1,0]);c.pen(p.head,cloth,"#17181b").ball(m[0]+.004,m[1],m[2],.0105,.0085,.0085,1,10,6);
+  if(!mic)return;const m=k.front(-.03,.068,.026);c.pen(p.head,rubber,paint).tube([[-(w+.03),.13*L,.0,.0032],[-(w+.026),.1*L,.045,.0028],[m[0]-.03,m[1]+.006,m[2]-.008,.0028],[...m,.0028]],6,[0,1,0]);c.pen(p.head,cloth,"#17181b").ball(m[0]+.004,m[1],m[2],.0105,.0085,.0085,1,10,6);
 }
-function shades(p:Parts,k:Skin,rim:Paint,glass:Paint){
-  const {c}=p,L=k.front(0,.15)[1]/.15;each(s=>{c.on(p.head,p.b.big).pen(p.head,gloss,glass).sheet(17,7,(u,v)=>{const a=u*PI*2,r=v,x=s*.037+sin(a)*.031*r,y=.151+cos(a)*(cos(a)>0?.018:.026)*r+(sin(a)*s<0&&cos(a)<0?.006*r:0),z=k.front(s*.037,.151,.022);return [x,y*L,z[2]-(x*s-.037)**2*4-(1-r)*-.003]});
+export function shades(p:Parts,k:Skin,rim:Paint,glass:Paint){
+  const {c}=p,L=k.front(0,.15)[1]/.15;each(s=>{c.on(p.head,p.b.big).pen(p.head,gloss,glass).sheet(p.b.lite?13:17,p.b.lite?4:7,(u,v)=>{const a=u*PI*2,r=v,x=s*.037+sin(a)*.031*r,y=.151+cos(a)*(cos(a)>0?.018:.026)*r+(sin(a)*s<0&&cos(a)<0?.006*r:0),z=k.front(s*.037,.151,.022);return [x,y*L,z[2]-(x*s-.037)**2*4-(1-r)*-.003]});
     ring(p,p.head,chrome,rim,[s*.037,.149*L,k.front(s*.037,.15,.0215)[2]],.029,.0022,.78,20);c.pen(p.head,chrome,rim).tube([[s*.066,.158*L,k.front(s*.05,.155,.012)[2],.0025],[s*.1,.157*L,.02,.0025],[s*.097,.15*L,-.03,.0025]],6)});c.pen(p.head,chrome,rim).tube([[-.01,.158*L,k.front(0,.158,.014)[2],.0024],[.01,.158*L,k.front(0,.158,.014)[2],.0024]],6);
 }
 
