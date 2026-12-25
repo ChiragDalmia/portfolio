@@ -44,7 +44,7 @@ export class Guide {
   }
   update(game:Game,indoors:boolean,to:Point&{y?:number}|undefined,own:boolean,dt:number,eye:T.PerspectiveCamera){
     this.marks.visible=this.flare.visible=!!to;if(!to){this.key="";this.path=[];return}
-    this.tint.set(own?"#35e0ff":"#ff4f7d");
+    this.tint.set(own?"#35e0ff":"#ffc51a");
     // Indoors a small light over the spot is enough.
     if(indoors){this.marks.visible=false;this.key="";this.flare.position.set(to.x,to.y??game.hero.y,to.z);this.flare.scale.set(.7,2.6,.7);return}
     const h=game.hero,c=game.riding,kind=c?specs[c.model].kind:"foot",key=Math.round(to.x/12)+","+Math.round(to.z/12)+kind+own,moved=Math.hypot(h.x-this.from.x,h.z-this.from.z);this.aged+=dt;
