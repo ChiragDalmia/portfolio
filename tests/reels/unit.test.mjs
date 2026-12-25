@@ -53,7 +53,7 @@ test("the paste clock waits for the car, and the car is the only thing on offer"
   const h=open("unit",{limit:500}),{b,town,story:s,game:g}=h;film(h);b.until(()=>s.step!==1,()=>s.goal,{fast:false,near:2});film(h);assert.equal(s.step,3);assert.equal(g.hero.ride,"");
   for(let i=0;i<60*12;i++){b.step();assert.equal(s.n.left,undefined);assert.equal(g.prompt?.text,"Get in with Nico")}assert.equal(s.todo,"Get in with Nico");
   b.tap("act");assert.equal(g.hero.ride,"blue");for(let i=0;i<60*6;i++){b.step();assert.equal(s.n.left,undefined);assert.ok(!/Nana|Moxie/.test(g.prompt?.text??""),g.prompt?.text)}
-  assert.match(s.todo,/paste/);for(let i=0;i<120;i++)b.step({y:1});assert.ok(s.n.left>29&&s.n.left<32,"it runs once he has moved");assert.ok(!town.menu);
+  assert.match(s.todo,/paste/);assert.equal(s.now.clock,"Paste");for(let i=0;i<120;i++)b.step({y:1});assert.ok(s.n.left>29&&s.n.left<32,"it runs once he has moved");assert.ok(!town.menu);
 });
 test("standing still loses kindly, and the next take can be won",()=>{
   const h=open("unit",{take:3,limit:500}),{b,town,story:s}=h;for(let k=0;k<2;k++){for(let i=0;i<40;i++)b.step({y:1});for(let i=0;i<60*90&&!town.menu;i++)b.step();assert.ok(town.menu,"the paste dries");h.retry()}
@@ -75,5 +75,5 @@ test("the hiding needs hiding: sitting up, letting Khan sit up and driving off a
 });
 test("away once the lamp has gone, from a cold start",()=>{
   const h=open("unit",{take:11,limit:200});drivein(h,{late:true});assert.equal(h.story.step,12);while(h.story.film)h.b.step();assert.ok(h.log.won);
-  const k=open("unit",{take:10,limit:300});k.b.until(()=>k.story.step!==10,()=>k.story.goal);drivein(k);while(k.story.film)k.b.step();assert.ok(k.log.won);
+  const k=open("unit",{take:10,limit:300});for(let i=0;i<60;i++){k.b.step();assert.ok(!/Nana/.test(k.game.prompt?.text??""),"Nana is out of reach of the car")}k.b.until(()=>k.story.step!==10,()=>k.story.goal);drivein(k);while(k.story.film)k.b.step();assert.ok(k.log.won);
 });
