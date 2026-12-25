@@ -58,6 +58,8 @@ function throng(s:Story,g:Game){
     const old=fans.length<many?free.pop():fans.find(a=>gap(a,h)>40&&(a.x-h.x)*h.vx+(a.z-h.z)*h.vz<0&&g.flow.hidden(a.x,a.z,140,1));if(!old)return;
     // In threes at the kerb, never two crowds in a row on the same side.
     const k=(s.n.knot=(s.n.knot??0)+1),knot=Math.floor(k/3),q=now.s+(fans.length<many?90:130)+(knot%6)*16+(k%3)*1.2,p=ahead(ring,q,true),yaw=angle(p,ahead(ring,q+4,true)),side=knot%2?1:-1,wide=(Math.abs(p.x-28)<9&&Math.abs(p.z)<300?12.4:8.6)+(k%3)*.4,x=p.x+Math.cos(yaw)*side*wide,z=p.z-Math.sin(yaw)*side*wide,y=g.world.floor(x,z,g.world.land(x,z)+1);
+    // Nobody stands on the outside of a bend.
+    if(Math.cos(angle(p,ahead(ring,q+26,true))-angle(ahead(ring,q-26,true),p))<.9)continue;
     if(gap(p,h)<70||g.world.hit(x,z,.6,y,1.7)||g.near(x,z).some(o=>!g.gone.has(o)&&gap(o,{x,z})<1.2)||gap({x,z},h)<110&&!g.flow.hidden(x,z,110,1))continue;
     Object.assign(old,{x,y,z,home:{x,z},axis:undefined,look:yaw-side*east,role:undefined,pal:undefined,yaw:yaw-side*east,walk:0,vx:0,vy:0,vz:0,goal:undefined,state:"still",until:1e9,clip:(["phone","cheer","phone","point","phone","clap"] as const)[k%6]});
     if(!fans.includes(old))fans.push(old);
@@ -161,7 +163,7 @@ const chase:Step={
   tick(s,g,dt){
     roll(s,17,"stunt","double");chat(s,g,dt);throng(s,g);paint(g);const sat=wheel(s,g),d=duels.get(s)!,c=s.go("double"),n=s.n,did=d.step(c,dt);aside(g,c,dt);
     // Nobody remarks on him until there is something to look at.
-    if(!n.seen&&(d.mood==="level"&&gap(c,g.hero)<9||s.time>9)){n.seen=1;s.hush();s.say("drive-double-1");s.say("drive-double-2");s.say("drive-double-3");s.say("drive-double-4")}
+    if(!n.met&&(d.mood==="level"&&gap(c,g.hero)<9||s.time>9)){n.met=1;s.hush();s.say("drive-double-1");s.say("drive-double-2");s.say("drive-double-3");s.say("drive-double-4")}
     if(did==="look")one(s,"duke",6);if(did==="miss")one(s,"near",9);if(d.boxed>4.2)return lose(s,"double");
     // Nobody has to put up with him for ever, and whoever leaves him standing has earned it.
     if(s.time>46)d.most=0;if(s.time>60&&d.mood!=="last"&&d.mood!=="out")d.dare(c,Math.sin(c.yaw),Math.cos(c.yaw));n.clear=d.mood==="far"?(n.clear??0)+dt:0;n.over=d.mood==="out"?(n.over??0)+dt:0;
@@ -238,7 +240,7 @@ const jump:Step={
 // The trailer. The tyres leave the concrete, the picture slows down and the simulation does not. This one plays to the end.
 // Two lines in one second of game, which is almost four on the screen.
 function float(s:Story,g:Game){
-  const l=s.line;s.film!.age=0;if(l?.id.startsWith("drive-air")&&!s.n[l.id]){s.n[l.id]=1;l.until=g.time+Math.max(.36,s.lasts(l.id)*slow);s.free=l.until}
+  const l=s.line;s.film!.age=0;if(g.tick%5===0)shoo(s,-44,287,42,4);if(l?.id.startsWith("drive-air")&&!s.n[l.id]){s.n[l.id]=1;l.until=g.time+Math.max(.36,s.lasts(l.id)*slow);s.free=l.until}
 }
 const over:Step={film:[
   {for:.36,from:()=>[-97,1.75,291.5,-112,11.4,287,58],to:me(h=>[-96.4,1.75,291.2,h.x,h.y+.5,h.z,54]),begin(s,g){s.n.slow=slow;s.heat=1;g.emit("cue",g.hero,1,"hit");s.line=undefined;s.free=0;s.say("drive-air-1",.06)},tick:float},
