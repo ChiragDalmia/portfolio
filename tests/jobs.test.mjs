@@ -42,7 +42,7 @@ test("every named building opens and lets you out, and no other has a door",()=>
   assert.deepEqual(bad,[]);assert.ok(kinds.size>18,[...kinds].join());
   for(const o of city.buildings.filter(o=>!named.has(o)).slice(0,60)){const x=o.x+Math.sin(o.yaw)*(o.d/2+1),z=o.z+Math.cos(o.yaw)*(o.d/2+1);put(g,{x,z});b.step();assert.ok(!/^Go into/.test(g.prompt?.text??"")||town.doors.some(d=>Math.hypot(d.x-x,d.z-z)<2.4),"a nameless building opens")}
 });
-test("three tests at We Know Training earn three certificates, and those open better work",()=>{
+test("three tests at Safe Enough earn three certificates, and those open better work",()=>{
   const {town,b,g,far}=start({mission:6,done:false,cash:100,owned:["moto","taxi"]}),d=town.doors.find(o=>o.kind==="school"),s=town.school;put(g,{x:d.x+Math.sin(d.yaw),z:d.z+Math.cos(d.yaw),y:d.y});b.press("Go into "+d.name,d,{near:.5});
   b.press("Ask about",town.room.mark("desk"),{near:.4});b.choose("Hazard");const bays=["flammable","corrosive","gas under pressure","toxic"];
   while(s.now==="labels")if(!s.held)b.press("Pick up",s.drums.filter(o=>!o.done).sort((p,q)=>far(p)-far(q))[0],{near:.5,seconds:30});else b.press("Put it with "+bays[s.held.is%4],town.room.mark("bay"+s.held.is%4),{near:.4,seconds:30});

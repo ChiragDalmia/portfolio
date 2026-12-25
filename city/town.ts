@@ -20,10 +20,10 @@ export const deals:[model:string,name:string,price:number,note:string][]=[["moto
 const names:Record<string,string>={moto:"motorbike",bmx:"bike",hatch:"hatchback",jetski:"jet ski",launch:"boat",tug:"tug",comet:"sports car",racer:"race car",cart:"golf cart",gold:"gold car",plane:"plane"};
 const called=(m:string)=>names[m]??m;
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
-export const looks=["#33c3b2","#ffb52e","#f0483e","#9a6be0","#3a6fd0"];
+export const looks=["#69727e","#74725b","#86594d","#3c4860","#8d8c88"];
 export class Town {
   plan:Plan;game:Game;story:Story;games:Games;trade:Trade;jobs:Jobs;school:School;pulse=new Pulse();doors:Door[];huts:Map<string,Hut>;
-  room?:Room;menu?:Menu;bowl?:Bowl;certs=new Set<Cert>();owned:string[]=[];kit=new Set<string>();name=usual;look=0;note?:{text:string;until:number};card?:{over:string;title:string;until:number};after?:Point&{kind:Job;until:number};disc=0;tip?:Point&{y:number;i:number};held=false;pressed=false;mute=false;hold=0;rail:Loose[]=[];expects=false;spots:Spot[]=[];wait=0;
+  room?:Room;menu?:Menu;bowl?:Bowl;certs=new Set<Cert>();owned:string[]=[];kit=new Set<string>();name=usual;look=0;note?:{text:string;until:number};card?:{over:string;title:string;until:number};after?:Point&{kind:Job;until:number};disc=0;tip?:Point&{y:number;i:number};held=false;pressed=false;mute=false;hold=0;rail:Loose[]=[];expects=false;letter=false;spots:Spot[]=[];wait=0;
   constructor(plan:Plan,save?:Partial<Save>,small=false,huts:Hut[]=[]){
     this.plan=plan;const g=this.game=new Game(plan,small);this.doors=doors(plan);this.huts=new Map(huts.map(h=>[h.title,h]));this.trade=new Trade(g);this.jobs=new Jobs(this);this.school=new School(this);
     this.certs=new Set(save?.certs??[]);this.owned=[...save?.owned??[]];this.kit=new Set(save?.kit??[]);this.look=save?.look??0;this.call(save?.name??usual);this.fit();g.cash=save?.cash??0;g.parcels=new Set(save?.parcels??[]);
@@ -85,8 +85,8 @@ export class Town {
       case "cafe":return {title:d.name,rows:[row("Order the usual",3,"You run faster for a while.",fed,"Everything is slightly louder now."),leave]};
       case "records":return {title:d.name,text:"Pick something for the shop.",rows:[["Something slow",.05],["Something steady",.45],["Something loud",.95]].map(([text,n])=>({text:text as string,act:()=>{this.disc=n as number;this.close()}} as Row)).concat(leave)};
       case "pawn":return {title:d.name,text:"People bring in all sorts. Mostly other people's.",facts:[["Lost parcels found",g.parcels.size+" of "+this.plan.parcels.length]],rows:[row("Ask about lost parcels",5,"Marks the nearest one.",()=>this.hint(d),"It is on your map.",g.parcels.size>=this.plan.parcels.length),leave]};
-      case "salon":return {title:d.name,text:"Sit. We will make you someone else.",rows:[row("Change your colours",10,"New jacket, same courier.",()=>{this.look=(this.look+1)%looks.length},"Looking sharp."),leave]};
-      case "gear":return {title:d.name,rows:[row("Running shoes",40,"You run a little faster for good.",()=>{this.kit.add("shoes");this.fit()},"They squeak. They are quick.",this.kit.has("shoes")),row("Swim fins",30,"You swim faster for good.",()=>{this.kit.add("fins");this.fit()},"Half courier, half duck.",this.kit.has("fins")),leave]};
+      case "salon":return {title:d.name,text:"Sit. We will make you someone else.",rows:[row("Change your colours",10,"New jacket, same driver.",()=>{this.look=(this.look+1)%looks.length},"Looking sharp."),leave]};
+      case "gear":return {title:d.name,rows:[row("Running shoes",40,"You run a little faster for good.",()=>{this.kit.add("shoes");this.fit()},"They squeak. They are quick.",this.kit.has("shoes")),row("Swim fins",30,"You swim faster for good.",()=>{this.kit.add("fins");this.fit()},"Half driver, half duck.",this.kit.has("fins")),leave]};
       case "laundry":return {title:d.name,text:"Whatever that is, it will come out.",rows:[row("Wash your shirt",5,"The beach patrol stops looking for you.",()=>{this.games.heat=0;this.outside(()=>this.games.stand())},"Clean. The patrol walks right past."),leave]};
       case "hotel":return this.valet(d.name,this.story.index>1?"Guests outside always want a taxi. Pull up in your own car and offer.":"The valet can bring round anything you own.");
       case "park":return this.valet("Park It","Everything you own is on level two.");
@@ -115,7 +115,7 @@ export class Town {
       for(const [id,words] of [["lift","Take the lift"],["piano","Play Duke's piano"],["wheels","Look at the keys"],["stairs","Climb to the lamp"],["plane","Look over the plane"]])if(r.layout.marks[id])out.push({...r.mark(id),r:1.5,text:words,go:()=>{const m=this.desk(d);if(id==="piano"||id==="stairs")m.rows[0].act?.();else this.open(m)}});
       return out;
     }
-    const s=this.story.now;if(s?.spots&&!this.story.film)out.push(...s.spots(this.story,g));
+    const s=this.story.now;if(!this.story.film)out.push(...s?.spots?.(this.story,g)??[],...this.story.corners(this.story));
     out.push(...this.jobs.spots());const a=this.after,index=this.story.done?count:this.story.index,c=g.riding;
     if(a&&g.time<a.until&&!this.jobs.now)if(a.kind==="courier"&&this.jobs.honest)out.push({x:a.x,z:a.z,r:7,ride:true,text:"Take another run",go:()=>this.jobs.start("courier")});
     for(const [id,text,menu] of [["moxie","Talk to Moxie",()=>this.dispatch()],["nana","Talk to Nana Bolt",()=>this.deal()],["ferro","Talk to Cap Ferro",()=>this.sail()]] as const){const p=g.actor(id);if(p&&p.state==="still"&&index)out.push({x:p.x,z:p.z,y:p.y,r:c?9:2.6,ride:true,text,go:()=>this.open(menu())})}
@@ -169,7 +169,9 @@ export class Town {
   step(dt:number,cmd:Command){
     const g=this.game,film=this.story.film,press=cmd.act||cmd.jump,tap=press&&!this.pressed;this.pressed=press;if(film&&!this.menu&&tap){this.story.skip();this.mute=true}
     // The press that skipped a film, or answered a panel, does nothing else.
-    if(!press)this.mute=false;else if(this.mute)cmd={...cmd,act:false,jump:false};g.busy=!!this.menu||!!this.bowl||!!this.story.film;
+    if(!press)this.mute=false;else if(this.mute)cmd={...cmd,act:false,jump:false};g.busy=!!this.menu||!!this.bowl||!!this.story.film||this.letter;
+    // Somebody is writing to the person who made the city.
+    if(this.letter){g.step(dt,{...idle,view:cmd.view});return}
     // Nobody says a word until there is a name to say.
     if(this.menu?.name){g.step(dt,{...idle,view:cmd.view});return}
     // The first scene is worth a few seconds of black if the line is slow. After that the city opens and the crew turns up when it can.

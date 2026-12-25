@@ -11,6 +11,8 @@ export const honks:Record<string,Horn>={
   small:{notes:[437],width:.07,throat:[[450,.8,.35],[2150,2.6,1],[3050,3.6,.9]],rise:.024,fall:.026,long:[.26,.4],breath:.02,level:.36},
   truck:{notes:[262,311,392],width:.17,throat:[[300,.6,1],[860,1.3,.9],[1500,2,.6],[2350,2.6,.3]],rise:.075,fall:.07,long:[.55,.75],breath:.05,level:.24},
   boat:{notes:[372,466],width:.15,throat:[[400,.7,1],[1150,1.5,.9],[2050,2.2,.6]],rise:.05,fall:.05,long:[.5,.7],breath:.05,level:.3},
+  // A freight ferry telling the whole bay that it is leaving.
+  ferry:{notes:[87,131,175],width:.26,throat:[[130,.6,1],[390,1,1],[760,1.7,.6],[1450,2,.25]],rise:.2,fall:.24,long:[2,2.4],breath:.08,level:.42},
   tug:{notes:[181,228],width:.22,throat:[[190,.6,1],[520,1.1,.9],[980,1.8,.5],[1700,2,.22]],rise:.11,fall:.12,long:[.9,1.15],breath:.07,level:.42},
 };
 export function honk(kind:string,r:Rng,rate:number){

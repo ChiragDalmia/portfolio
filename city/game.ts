@@ -10,9 +10,9 @@ import { angle,clamp,hash,random,wrap,type Point } from "./spatial.ts";
 import { route } from "./trail.ts";
 import { World } from "./world.ts";
 
-export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;view:number;reset?:boolean};
+export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;view:number;reset?:boolean;pitch?:number;yaw?:number;power?:number;throttle?:number};
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
-export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"shut"|"line";x:number;y:number;z:number;force:number;what?:string;who?:string};
+export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"shut"|"line"|"cue";x:number;y:number;z:number;force:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower";
 export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;look?:number;role?:string;pal?:Actor;stay?:boolean;wet?:number;size?:number;lift?:number;clip?:Clip;hold?:Hold};
 export type Vehicle=Body&{id:string;color:string;driver:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;goal?:Point&{v?:number};way?:Point[];fuse:number;daze:number;harm:number;keep:boolean;honk:number;mine?:boolean;loan?:boolean;mate?:string};
@@ -35,7 +35,7 @@ export class Game {
     this.plan=plan;this.small=small;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;
     this.hero={x:s.x,y:s.y,z:s.z,vx:0,vy:0,vz:0,yaw:s.yaw,state:"foot",ground:true,ride:"",swing:0,roll:0,stun:0,safe:0,air:0,peak:0,combo:0};
-    this.zip=this.person("zip","Max","max",s.x,s.z,s.yaw);this.heavy=this.person("heavy","Goon","goon",s.x,s.z);
+    this.zip=this.person("zip","Max","max",s.x,s.z,s.yaw);this.heavy=this.person("heavy","Vale's man","goon",s.x,s.z);
     for(const p of plan.props){const k=this.key(p.x,p.z),l=this.grid.get(k);if(l)l.push(p);else this.grid.set(k,[p])}
     plan.people.forEach((p,i)=>this.actors.push(this.person("p"+i,p.name,p.kind,p.x,p.z,p.yaw,p.walk,p.y)));
     plan.parked.forEach((p,i)=>{const c=this.car(p.id??"v"+i,p.model,p.x,p.z,p.yaw,p.color,p.y);c.keep=!!p.id});
@@ -166,7 +166,7 @@ export class Game {
     return b.y;
   }
   put(c:Vehicle,x:number,z:number,yaw:number,y=this.world.floor(x,z,9)){
-    Object.assign(c,{x,z,y,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,sunk:0,touch:0,fuse:0,daze:0,harm:0,left:this.time,driver:"",track:undefined,goal:undefined,way:undefined,home:{x,y,z,yaw}});return c;
+    Object.assign(c,{x,z,y,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,sunk:0,touch:0,wing:undefined,fuse:0,daze:0,harm:0,left:this.time,driver:"",track:undefined,goal:undefined,way:undefined,home:{x,y,z,yaw}});return c;
   }
   // Half up on the kerb of the nearest street, out of the way of traffic.
   tow(c:Vehicle,at:Point=this.hero){
@@ -245,7 +245,7 @@ export class Game {
     const h=this.hero,c=this.riding;if(!c){h.state="foot";h.ride="";return}
     if(out){this.leave();return}
     const s=specs[c.model],was=c.ground,air=c.air,vy=c.vy,wet=c.wet;
-    const drive:Drive={go:input.y,steer:-input.x,boost:input.sprint,hop:input.act&&!this.spent};
+    const drive:Drive={...input,go:input.y,steer:-input.x,boost:input.sprint,hop:input.act&&!this.spent};
     ride(c,this.world,drive,dt);
     if(c.hopped)this.emit("jump",c,.6,c.model);if(c.paid)this.emit("boost",c,c.paid,c.model);
     if(c.wet&&!wet)this.emit("splash",c,clamp(speed(c)/30,.4),c.model);
@@ -253,7 +253,7 @@ export class Game {
     if(c.sunk){this.emit("splash",c,1,c.model);this.leave();const k=Math.min(1,11/(speed(c)||1));Object.assign(h,{state:"foot",vx:h.vx*k,vz:h.vz*k,vy:5,safe:2,stun:0});return}
     if(c.crash>.02){this.emit("crash",c,c.crash,c.model);if(c.crash>.45)this.crowd.witness("crash",c.x,c.z,18)}
     if(!was&&c.ground&&air>.25){
-      this.emit(s.kind==="boat"||c.wet?"splash":"land",c,clamp(-vy/20),c.model);
+      this.emit(s.kind==="boat"||c.wet||s.kind==="plane"&&c.y<.1?"splash":"land",c,clamp(-vy/20),c.model);
       // Real air pays out in speed, and the street loves it.
       if(air>.95&&s.kind!=="plane"){if(!c.wet){c.turbo=Math.max(c.turbo,Math.min(1.5,.3+air*.4));this.emit("boost",c,.4,c.model)}this.crowd.witness("cheer",c.x,c.z,48,3)}
     }
@@ -439,4 +439,4 @@ export class Game {
   }
 }
 const press=(h:{x:number;z:number;vx:number;vz:number},nx:number,nz:number,by:number)=>{h.x+=nx*by;h.z+=nz*by;const into=h.vx*nx+h.vz*nz;if(into<0){h.vx-=nx*into;h.vz-=nz*into}};
-const still:Drive={go:0,steer:0,boost:false,hop:false};
+const still:Drive={go:0,steer:0,boost:false,hop:false,throttle:0};

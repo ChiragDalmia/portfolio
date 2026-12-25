@@ -11,7 +11,7 @@ import type { Spot,Town } from "./town.ts";
 export type Kind="courier"|"taxi"|"boat"|"tow";
 type Job={kind:Kind;stage:number;to:Point&{y?:number};name:string;pay:number;par:number;time:number;care:number;stops:(Point&{y?:number;name:string})[];hot:boolean;car:string;near:number;far:number;fare?:Actor};
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
-const views=[{x:300,z:-250,name:"the end of the pier"},{x:352,z:120,name:"Duke's yacht"},{x:392,z:88,name:"Lantern Light"}];
+const views=[{x:300,z:-250,name:"the end of the pier"},{x:352,z:120,name:"Vale's yacht"},{x:392,z:88,name:"Lantern Light"}];
 const jobless={courier:"Courier run",taxi:"Taxi fare",boat:"Boat trip",tow:"Car recovery"};
 export class Jobs {
   town:Town;now?:Job;done=0;last="";
@@ -37,7 +37,7 @@ export class Jobs {
       const roads=g.plan.tracks.filter(o=>o.way.traffic&&o.way.kind==="street"&&o.length>200),h=g.hero;let best:Vehicle|undefined;
       for(const c of g.cars)if(c.driver==="npc"&&specs[c.model].kind==="car"&&c.model!=="bus"&&(!best||Math.abs(gap(c,h)-190)<Math.abs(gap(best,h)-190)))best=c;
       if(!best||!roads.length){this.now=undefined;return}
-      best.color="#9a6be0";best.keep=true;job.car=best.id;job.to=best;job.name="the purple car";job.pay=260;job.par=130;job.near=0;g.speak(t.story.who("nana"),"Three payments late. Follow him till he stops.");
+      best.color="#9a6be0";best.keep=true;job.car=best.id;job.to=best;job.name="the purple car";job.pay=260;job.par=130;job.near=0;g.speak(t.story.who("nana"),"That one never belonged to him. Follow him till he stops.");
     }
   }
   stop(why=""){

@@ -1,27 +1,33 @@
 import type {Event,Game} from "../../../city/game.ts";
+import {specs} from "../../../city/ride.ts";
 import {clamp} from "../../../city/spatial.ts";
 import type {Story} from "../../../city/story.ts";
 import type {Town} from "../../../city/town.ts";
 import {address,current} from "../../../city/transport.ts";
 import {Bank} from "../_sound/bank.ts";
 import {Beach} from "../_sound/beach.ts";
+import {Booth} from "../_sound/booth.ts";
 import {Ear,footing} from "../_sound/ear.ts";
 import {hear,type Heard} from "../_sound/events.ts";
+import {Foley} from "../_sound/foley.ts";
 import {Groove} from "../_sound/groove.ts";
 import {Rider} from "../_sound/rider.ts";
 import {follow,Stage,type Cast} from "../_sound/stage.ts";
 import {Talk} from "../_sound/talk.ts";
 import {Traffic} from "../_sound/traffic.ts";
 import type {Hall} from "../_sound/space.ts";
+import type {Part} from "../_sound/songs.ts";
 
 export type Volume=0|1|2|3;
 export type Paper="open"|"close"|"move"|"pin"|"stamp"|"over";
 const steps=[0,.45,.72,1],halls:Hall[]=["open","street"];
-type Mix={stage:Stage;bank:Bank;beach:Beach;traffic:Traffic;rider:Rider;groove:Groove;talk:Talk};
+type Mix={stage:Stage;bank:Bank;beach:Beach;traffic:Traffic;rider:Rider;groove:Groove;talk:Talk;booth:Booth;foley:Foley};
+// The song each mission is heading for, drawn early so that it can start on time.
+const ahead:Record<string,string>={drive:"take",sheet:"rain",wrecks:"strip",bolt:"hush",sideb:"rain",weather:"clouds",unit:"rain",take:"final",wanted:"home"};
 // The whole city by ear. Without a sound card or a worklet it says nothing.
 export class Sound {
   small:boolean;audio?:AudioContext;mix?:Mix;levels:{sound:Volume;music:Volume}={sound:2,music:2};ear=new Ear();
-  ground="sand";look=0;at={x:1e9,z:0};slow=0;paused=false;filled=false;gone=false;index=-1;step=0;greet=0;map=false;lull=0;full=0;last=0;
+  ground="sand";look=0;at={x:1e9,z:0};slow=0;paused=false;filled=false;gone=false;index=-1;step=0;greet=0;map=false;lull=0;full=0;last=0;deck=0;float=0;calm=0;
   constructor(small:boolean,audio?:AudioContext){this.small=small;this.audio=audio}
   start(){
     if(this.gone)return;
@@ -36,7 +42,8 @@ export class Sound {
     void current().catch(()=>new Promise(r=>setTimeout(r,3000)).then(()=>current())).then(m=>{
       if(this.gone)return;
       const stage=new Stage(audio,this.small),bank=new Bank(audio,address(m.sound.render),this.small);
-      this.mix={stage,bank,beach:new Beach(stage,bank),traffic:new Traffic(stage,bank),rider:new Rider(stage,bank),groove:new Groove(stage,bank),talk:new Talk(stage,bank)};
+      this.mix={stage,bank,beach:new Beach(stage,bank),traffic:new Traffic(stage,bank),rider:new Rider(stage,bank),groove:new Groove(stage,bank),talk:new Talk(stage,bank),booth:new Booth(stage,bank),foley:new Foley(stage,bank)};
+      this.mix.booth.voices=m.voices??{};stage.reel();
       this.set(this.levels);void stage.load(address(m.sound.live));
       // The things that happen first, drawn while the opening bars play.
       for(const [key,n] of [["heel:sand",4],["toe:sand",4],["jump",2],["swing",2],["punch",3],["land:body",2],["cloth",2],["crash:car",2],["latch",1],["door",1],["heel:wood",3],["toe:wood",3],["heel:pavement",3],["toe:pavement",3],["break:wood",2],["break:soft",2],["coin",2],["paper:open",1],["paper:close",1],["paper:move",2],["break:metal",2],["smash",1],["splash",2],["tine:75",1],["tine:81",1]] as const)bank.ask(key,n,1.2);
@@ -44,7 +51,7 @@ export class Sound {
   }
   set(levels:{sound:Volume;music:Volume}){
     this.levels={...levels};const s=steps[levels.sound],m=steps[levels.music];
-    this.mix?.stage.adjust({volume:.8,music:m*.42,engine:s*.8,ambience:s*.62,ui:s*.66});
+    this.mix?.stage.adjust({volume:.8,music:m*.42,engine:s*.8,ambience:s*.62,ui:s*.66,voice:s*1.25});
   }
   // Plays a set of layers from one place, each a little different every time.
   put({layers,size,range,dip,drop}:Heard,p:{x:number;y:number;z:number},own:boolean){
@@ -60,10 +67,21 @@ export class Sound {
     if(dip&&q.level>.3)stage.dip(...dip);
     if(drop&&q.level>.25)groove.drop(drop);
   }
+  // The moment itself: the jump, the overtake, the sprint. The chorus lands on the next beat.
+  hit(){this.mix?.groove.hit()}
+  // What a mission asks for by name. Music first, then the things with a noise of their own.
+  ask(name:string,force:number){
+    const {groove,foley}=this.mix!;
+    if(name==="hit")groove.hit();else if(name==="lap")groove.raise();else if(name==="hush")groove.go("hush");else if(name==="back"){groove.raise();groove.hit()}
+    else if(name.startsWith("music:"))groove.go(name.slice(6) as Part);else foley.set(name,force);
+  }
   play(e:Event,game:Game){
-    const {mix}=this;if(!mix||this.paused)return;
+    const {mix}=this;if(!mix||this.paused||mix.stage.audio.state!=="running")return;
     try{
       const h=game.hero,c=game.riding,at=c??h,own=Math.hypot(e.x-at.x,e.y-at.y,e.z-at.z)<(e.kind==="punch"||e.kind==="hit"?.1:c?3.2:1.4);
+      if(e.kind==="line")return;
+      if(e.kind==="cue")this.ask(e.what??"",clamp(e.force));
+      if(e.kind==="boost"&&own&&e.force>.5)mix.groove.nudge(4);
       if(e.kind==="say"){mix.talk.say(e,this.ear,game.time);return}
       if(e.kind==="step"){this.put(hear(e,true,this.ground),{x:e.x,y:e.y,z:e.z},true);return}
       if(!own&&this.ear.place(e,40,600).level<.02)return;
@@ -72,23 +90,33 @@ export class Sound {
       if(heard.sting){mix.groove.sting(heard.sting,!this.levels.music);if(heard.sting==="win")this.greet=mix.stage.audio.currentTime+4.2}
     }catch{}
   }
-  update({game,story,games,pulse,room}:Town,eye:{x:number;y:number;z:number;yaw:number},hour:number,dt:number){
+  update({game,story,games,pulse,room,signs}:Town,eye:{x:number;y:number;z:number;yaw:number},hour:number,dt:number){
     const {mix}=this;if(!mix||this.paused||mix.stage.audio.state!=="running")return;
     try{
-      const {stage,bank,beach,traffic,rider,groove}=mix,now=stage.audio.currentTime,h=game.hero,c=game.riding,at=c??h;
+      const {stage,bank,beach,traffic,rider,groove,booth,foley}=mix,now=stage.audio.currentTime,h=game.hero,c=game.riding,at=c??h;
       this.ear.set(at,eye);
       const moved=Math.hypot(at.x-this.at.x,at.z-this.at.z);
       if(now>this.look&&moved>.8){this.look=now+.1;this.at={x:at.x,z:at.z};this.ground=footing(game,at.x,at.y,at.z)}
-      rider.update(game,Math.min(dt,.1),now,this.ground);rider.body(game,now);
-      groove.update(pulse.level,this.levels.music>0);
+      rider.update(game,Math.min(dt,.1),now,this.ground,story.air.wet);rider.body(game,now);booth.update(story,game,this.ear,now);
+      const level=this.stakes(story,game,pulse.level,at,now,dt);
+      groove.update(level,this.levels.music>0,{song:story.song,edge:Math.max(story.heat,signs.danger,.8*signs.chase),talk:!!story.line,ahead:story.mission?.song??ahead[story.mission?.id??""]});
       if(now<this.slow)return;this.slow=now+.045;
-      beach.update(game,story,this.ear,hour,now,this.ground);
+      groove.meter=foley.update({game,air:story.air,ear:this.ear,now,pulse:level,ticking:groove.song==="hush",put:(name,p,force)=>this.put(hear({kind:"cue",...p,force,what:name},false,this.ground),p,false)});
+      beach.update(game,story,this.ear,hour,now,this.ground,story.air.rain);
       traffic.update(game,this.ear,now,[...story.chasers,...games.cops].map(v=>v.id));traffic.siren(this.ear,now,games.cops);
       this.job(story,now);
       // Music and world sink behind the paper while the map is up.
       follow(stage.tone.frequency,this.map?1100:h.state==="swim"?2600:18000,now,.12);follow(stage.room.frequency,this.map?2400:room&&room.kind!=="yard"?520:18000,now,.12);
       this.room(stage,bank);
     }catch{}
+  }
+  // How much is at stake, for the music. In the air it is height, and the first look over the clouds is worth a chorus.
+  stakes(story:Story,game:Game,level:number,at:{y:number},now:number,dt:number){
+    const {groove}=this.mix!,c=game.riding,{song}=story;if(!song){this.deck=at.y;this.float=0;return level}
+    if(song==="clouds"){level=Math.max(level*.6,clamp(at.y/150)*.74);if(this.deck<148&&at.y>=148&&now>this.calm){this.calm=now+40;groove.hit()}}
+    // A long jump is long enough to see coming.
+    this.float=c&&!c.ground&&["car","bike"].includes(specs[c.model].kind)?this.float+dt:0;if(this.float>.75&&Math.hypot(c!.vx,c!.vz)>16&&now>this.calm){this.calm=now+25;groove.hit()}
+    this.deck=at.y;return Math.max(level,.85*story.heat);
   }
   // A new job counts you in. A new step of it only nods.
   job(story:Story,now:number){
@@ -103,6 +131,7 @@ export class Sound {
   room(stage:Stage,bank:Bank){
     const kind=["asphalt","pavement"].includes(this.ground)&&this.ear.y<14?"street":"open",miss=[kind as Hall,...halls].find(k=>!stage.halls.has(k));
     if(miss){bank.ask("hall:"+miss,1,1.1);const b=bank.pick("hall:"+miss);if(b){stage.furnish(miss,b);bank.drop("hall:"+miss)}}
+    if(!miss&&!stage.concert){bank.ask("hall:stage",1,1.2);const b=bank.pick("hall:stage");if(b){stage.seat(b);bank.drop("hall:stage")}}
     stage.space(kind);
   }
   cue(name:Paper){

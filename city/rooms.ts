@@ -73,7 +73,7 @@ const plans:Record<Kind,(k:Kit,seed:number)=>Shell>={
   light(k){k.tub(0,4.5,1.1,6,milk);for(let i=0;i<9;i++){const a=i*.62+.4;k.box(Math.sin(a)*2.1,4.5-Math.cos(a)*2.1,1.2,.5,.16,wood,i*.55,0,false)}k.box(3.2,7,1.4,.8,.9,wood).tub(-3.2,7.2,.5,1.2,red).tub(0,4.5,1.3,.5,"#ffe2a0",6,240,false).lamp(3.2,6.6).mark("stairs",-2,2.6);return shell(9.6,9,"#9a8f80","#f4efe2",red,{x:3.2,z:5.8},["lifeguard",3.2,8],6.4)},
   hangar(k){k.counter(-4.4,9.6,3.4,blue).screen(-4.4,12.9,4,2,1.4,"#8fd8ff",90).box(3.4,6.6,1.3,6,1.2,red,.7).box(3.4,6,8,1.4,.16,milk,1.7,0,false).box(3.4,9.3,2.6,.7,.1,milk,1.8,0,false).tub(3.4,3.5,.24,.3,dark,1.1,0,false);for(let i=0;i<3;i++)k.tub(-6,2+i*1.2,.5,1,[sun,teal,red][i]);return k.lamp(-4.4,9,4).lamp(3.4,6,5).mark("plane",.9,7),shell(16,13,"#8d8a92","#7a9fd6",sun,{x:-4.4,z:8.4},["lifeguard",-4.4,10.8],6)},
   park(k){k.counter(0,6.4,4,sun,dark).box(0,8.8,6,.2,1.4,dark,1.1,0,false);for(let i=0;i<10;i++)k.box(-2.5+i*.55,8.66,.2,.08,.3,gold,1.7,90,false);for(const x of [-4.2,4.2])k.box(x,4.4,.7,.7,3.8,"#c9b8a2");k.box(-4,1.8,1.6,.6,.5,blue).lamp(0,6).screen(4.4,8.95,1.6,1.6,1.4,blue,120);return shell(11,9,"#77798a","#c9b8a2",blue,{x:0,z:5.2},["gym",0,7.6])},
-  // We Know Training: a desk, a course wall, four bays and the way out to the yard.
+  // Safe Enough: a desk, a course wall, four bays and the way out to the yard.
   school(k){
     k.counter(0,5.4,3.6,"#1f6f73",milk).rug(0,3,3.2,3.4,"#1f6f73").screen(0,13.9,7,2.2,1.3,"#bfeadf",100).box(0,12,3.4,1,.9,wood).sofa(-7.6,2.4,teal).plant(-9,1).plant(9,1);for(let i=0;i<3;i++)k.screen(-1.1+i*1.1,12.1,.8,.55,1,"#bff4ff",140);
     [red,"#9a6be0","#8ccf5a",sun].forEach((c,i)=>{const z=4.6+i*2.5;k.rug(8.6,z,2.4,2.2,c).box(9.86,z,.1,2,1.4,c,1.2,70,false).mark("bay"+i,8.2,z)});

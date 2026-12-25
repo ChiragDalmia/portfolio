@@ -48,8 +48,14 @@ export class Bot {
     const out=[];for(let c=best;c;c=seen.get(key(c.i,c.j)))out.unshift({x:c.i*s,z:c.j*s});return least<2.5?[...out.slice(1),to]:out.length>1?out.slice(1):[to];
   }
   jam(slow){this.stuck=slow?this.stuck+dt:Math.max(0,this.stuck-dt*3)}
-  // Holds the plane at a height and points it somewhere.
-  fly(to,height){const g=this.g,h=g.hero,off=wrap(Math.atan2(to.x-h.x,to.z-h.z)-h.yaw);this.view=h.yaw;return {y:1,x:clamp(-off*2.2,-1,1),act:h.y<height}}
+  // Flies to a place at a height with the stick, the rudder and the throttle a visitor has. Off the water or the runway first, then round.
+  fly(to,height,pace=46){
+    const c=this.g.riding,off=wrap(Math.atan2(to.x-c.x,to.z-c.z)-c.yaw),v=Math.hypot(c.vx,c.vy,c.vz),power=clamp((pace-v)*.4,-1,1);this.view=c.yaw;
+    if(c.ground)return {y:1,x:v<14?clamp(-off*2,-1,1):0,pitch:v>24?.8:0,power:1};
+    // In a turn the bank looks after the height, and the pull after the turn.
+    const low=c.y<Math.min(height,18),climb=clamp((height-c.y)*.025,-.5,.42),nose=climb+c.pitch,turn=low?0:Math.min(1,Math.abs(off)*1.5),bank=clamp(-off*1.7,-1.15,1.15)*+!low+Math.sign(off)*turn*clamp(nose,-.35,.4),up=Math.cos(c.roll);
+    return {x:clamp((bank-c.roll)*1.8,-1,1),y:0,pitch:clamp(nose*3*up*up*(1-turn*.6)+turn*Math.abs(Math.sin(c.roll))*.9,-1,1),power};
+  }
   // Walks or rides until the test is met, or gives up.
   until(done,to,{seconds=240,...how}={}){
     const end=this.g.time+seconds;let long=0;
