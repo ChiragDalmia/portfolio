@@ -42,10 +42,10 @@ function icon(g:CanvasRenderingContext2D,id:Stamp,x:number,y:number,r:number,on:
 // Everything that moves is drawn over the printed sheet.
 export function paint(m:Chart,game:Game,goal:Point|undefined,time:number){
   const g=m.c!.getContext("2d")!,{s,plan,over}=m,{u,title}=s;g.drawImage(m.base!,0,0);
+  if(over){const px=34*u;g.fillStyle=paper;g.fillRect(title[0]-122*u*(u===1.72?.78:1),title[1]-px,244*u*(u===1.72?.78:1),px*2);label(g,m.again&&over==="exit"?"GARAGE":names[over],...title,u===1.72?46:40*u)}
+  // While a scene is shot again, the way out goes back to the shop and says so: under the stamp, or beside it on a small sheet.
+  if(m.again){const b=s.box(order.length-1),tall=u===1.72;if(u===1)label(g,"BACK TO GARAGE",b.x,b.y+b.r+18,26);else if(!tall||!over){if(tall){g.fillStyle=paper;g.fillRect(title[0]-164,title[1]-60,328,120)}["BACK TO","GARAGE"].forEach((t,i)=>label(g,t,b.x-b.r-26,b.y-27+i*54,52,"right"))}}
   order.forEach((id,i)=>{const b=s.box(i);icon(g,id,b.x,b.y,b.r*.86,id==="exit"?1:m.stamps[id],over===id)});
-  if(over){const px=34*u;g.fillStyle=paper;g.fillRect(title[0]-122*u*(u===1.72?.68:1),title[1]-px,244*u*(u===1.72?.68:1),px*2);label(g,m.again&&over==="exit"?"GARAGE":names[over],...title,u===1.72?46:40*u)}
-  // While a scene is shot again, the way out goes back to the shop and says so.
-  if(m.again){const b=s.box(order.length-1);label(g,"BACK TO GARAGE",b.x,b.y+b.r+18*u,(u>1?20:26)*u)}
   // The shop is his once the story is over.
   if(game.won){const [a,b]=onto({x:-27,z:-466}),r=5+u*2;g.fillStyle=ink;g.beginPath();g.arc(a,b,r,0,7);g.fill();label(g,"YOUR GARAGE",a-r-8*u,b+2*u,25*u,"right")}
   plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i))return;const [a,b]=onto(p);g.fillStyle="#5e574f";g.fillRect(a-5,b-5,10,10)});

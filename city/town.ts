@@ -38,6 +38,8 @@ export class Town {
   title(m:Mission){this.card={over:"Scene "+(this.story.index+1),title:m.title,until:this.game.time+4}}
   // In the can. A scene shot again gets its print and nothing else.
   won(m:Mission,again:boolean){this.print={scene:this.story.missions.indexOf(m)+1,until:this.game.time+5.5};if(again)return;const text=[m.pay?"You were paid "+cash(m.pay)+".":"",m.opens?"Open now: "+m.opens+".":""].join(" ").trim();if(text)this.tell(text);else if(this.story.done)this.tell("The city is yours. Your garage has every scene, if you want another take.",9)}
+  // Whoever is still pressing his way through the last film hits nobody and opens no shop.
+  get fresh(){return this.game.time<this.print.until}
   open(menu:Menu){this.menu=menu;this.game.busy=true}
   close(){this.menu=undefined}
   // Whatever has to happen out in the city while you stand in a room.
@@ -61,11 +63,11 @@ export class Town {
     // In an alley, look along it.
     const yaw=[0,1,-1].map(n=>d.yaw+n*Math.PI/2).sort((a,b)=>open(g.world,p,b)-open(g.world,p,a))[0];Object.assign(g.hero,{...p,yaw,...to,vx:0,vy:0,vz:0,state:"foot",ground:true,air:0});g.emit("door",g.hero,.7,"out");
   }
-  // Something you own, brought to the kerb.
+  // Something you own, brought to the curb.
   bring(model:string,at:Point=this.game.hero):Vehicle{
     return this.outside(()=>{const g=this.game,id="own-"+model,kind=specs[model].kind,c=g.vehicle(id)??g.car(id,model,at.x,at.z,0,deals.findIndex(d=>d[0]===model)%2?"#2fa6a0":"#ffb52e");if(kind==="boat"||kind==="plane"){const p=g.sea(at);g.put(c,p.x,p.z,c.yaw,0)}else g.tow(c,at);c.mine=c.keep=true;return c});
   }
-  // Back from a break: whatever you drive most is waiting by the kerb.
+  // Back from a break: whatever you drive most is waiting by the curb.
   arrive(){const m=[...this.owned].reverse().find(o=>specs[o].kind==="car"||specs[o].kind==="bike");if(m)this.bring(m)}
   buy(model:string){const d=deals.find(o=>o[0]===model)!;if(this.owned.includes(model)||!this.trade.spend(d[2]))return false;this.owned.push(model);this.bring(model,this.room?.door??this.game.hero);this.tell(d[1]+" is yours. It is parked outside.");this.game.emit("win",this.game.hero,.6,"deal");return true}
   // Panels for the people and the places.
@@ -75,7 +77,7 @@ export class Town {
   dispatch():Menu{return {title:"Courier desk",text:"Parcels all over town. Quick hands get tips.",rows:[this.job("courier","Take a courier run",this.certs.has("labels")?"Every other load is hazardous and pays more.":"Pays by distance. Hazardous loads need a Safe Enough certificate.",1),...this.quit(),this.leave]}}
   deal():Menu{const g=this.game;return {title:"Nana Bolt's garage",text:"Everything runs. Most of it stops.",facts:[["You have",cash(g.cash)]],rows:[this.job("tow","Recover a car","Follow the owner until he stops, then drive it here.",3),...deals.map(([m,name,price,note])=>this.owned.includes(m)?{text:name,value:"Yours",note:"Bring it round",act:()=>{this.close();this.bring(m,this.room?.door??g.hero)}}:{text:name,value:cash(price),note,off:g.cash<price,act:()=>{if(this.buy(m))this.close()}}),...this.quit(),this.leave]}}
   sail():Menu{return {title:"Cap Ferro",text:"Forty years at sea and I have only sunk twice.",rows:[this.job("boat","Take guests out","Three sights and back. Slow down at each one.",6),this.job("courier","Take a parcel for Ferro","Pays by distance.",1),...this.quit(),this.leave]}}
-  valet(title:string,text:string):Menu{return {title,text,rows:[...this.owned.map(m=>({text:"Bring the "+called(m),act:()=>{this.close();this.bring(m,this.room!.door);this.tell("The "+called(m)+(specs[m].kind==="boat"||specs[m].kind==="plane"?" is on the nearest water.":" is at the kerb."))}})),this.leave]}}
+  valet(title:string,text:string):Menu{return {title,text,rows:[...this.owned.map(m=>({text:"Bring the "+called(m),act:()=>{this.close();this.bring(m,this.room!.door);this.tell("The "+called(m)+(specs[m].kind==="boat"||specs[m].kind==="plane"?" is on the nearest water.":" is at the curb."))}})),this.leave]}}
   pay(n:number,then:()=>void,text:string):()=>void{return ()=>{if(!this.trade.spend(n)){this.game.emit("shut",this.game.hero);return}then();this.close();this.tell(text)}}
   desk(d:Door):Menu{
     const g=this.game,{leave}=this,row=(text:string,n:number,note:string,then:()=>void,said:string,off=false):Row=>({text,value:n?cash(n):"",note,off:off||g.cash<n,act:this.pay(n,then,said)}),f=firms.find(o=>o.id===d.firm);
@@ -123,7 +125,7 @@ export class Town {
     if(s){if(!c&&!this.school.now)this.ways(out,story.busy&&(story.goal??h));return out}
     out.push(...this.jobs.spots());const a=this.after,index=story.done?count:story.index;
     if(a&&g.time<a.until&&!this.jobs.now)if(a.kind==="courier"&&this.jobs.honest)out.push({x:a.x,z:a.z,r:7,ride:true,text:"Take another run",go:()=>this.jobs.start("courier")});
-    for(const [id,text,menu] of [["moxie","Talk to Moxie",()=>this.dispatch()],["nana","Talk to Nana Bolt",()=>this.deal()],["ferro","Talk to Cap Ferro",()=>this.sail()]] as const){const p=g.actor(id);if(p&&p.state==="still"&&index)out.push({x:p.x,z:p.z,y:p.y,r:c?9:2.6,ride:true,text,go:()=>this.open(menu())})}
+    for(const [id,text,menu] of [["moxie","Talk to Moxie",()=>this.dispatch()],["nana","Talk to Nana Bolt",()=>this.deal()],["ferro","Talk to Cap Ferro",()=>this.sail()]] as const){const p=g.actor(id);if(p&&p.state==="still"&&index&&!this.fresh)out.push({x:p.x,z:p.z,y:p.y,r:c?9:2.6,ride:true,text,go:()=>this.open(menu())})}
     if(c){if(c.mine&&specs[c.model].kind==="car"&&index>1&&!this.jobs.now)for(const d of this.doors)if(d.building.style==="deco"&&Math.abs(d.x-h.x)<14&&Math.abs(d.z-h.z)<14)out.push({x:d.x,z:d.z,y:d.y,r:13,ride:true,text:"Pick up a fare",go:()=>this.jobs.start("taxi")});return out}
     out.push({x:line.x,z:line.z+2,r:3.2,text:"Bowl five frames",go:()=>this.lane()});
     this.ways(out);return out;
@@ -132,7 +134,7 @@ export class Town {
   prompt(){
     const g=this.game,h=g.hero,s=this.story;g.prompt=undefined;this.spots=this.offers();
     // Nobody is hit, robbed or knocked down while the story is talking to him, and never anybody who is in it.
-    g.cast=!!s.now;g.calm=!!s.now&&!s.film&&!s.uses?.includes("box")&&!s.chasers.length&&(this.ours>0||!s.quiet)&&g.actors.some(a=>gap(a,h)<8&&(g.named.has(a.id)||s.extras.has(a.id)));if(this.menu||this.bowl||h.state==="tumble"||h.state==="chute")return;
+    g.cast=s.now&&s.extras;g.calm=this.fresh||!!s.now&&!s.film&&!s.uses?.includes("box")&&!s.chasers.length&&(this.ours>0||!s.quiet)&&g.actors.some(a=>gap(a,h)<8&&(g.named.has(a.id)||s.extras.has(a.id)));if(this.menu||this.bowl||h.state==="tumble"||h.state==="chute")return;
     const c=g.riding;if(c&&speed(c)>4||!c&&h.state!=="foot"&&h.state!=="swim")return;let best:Spot|undefined,cost=Infinity;
     this.spots.forEach((s,i)=>{const d=gap(s,h);if(c&&!s.ride||d>s.r||s.y!==undefined&&Math.abs(s.y-h.y)>3)return;const k=d+(s.ride?-3:0)+i*.01-(i<this.ours?99:0);if(k<cost){cost=k;best=s}});
     // With nowhere to go and somebody talking, he is listening.

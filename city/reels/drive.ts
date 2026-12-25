@@ -279,4 +279,4 @@ const over:Step={film:[
   c.mate="";s.put("khan",c.x+9,286,east);s.pose("khan",undefined,"umbrella");s.air={wet:1,rain:.5,fog:.1};
 }};
 
-export const mission:Mission={id:"drive",title:"Drive",hour:20.2,pay:60,call:"Go back to the motel",air:wet,song:"take",at:[-66,-452,0],steps:[arrive,go,chase,patrol,roof,crest,jump,over]};
+export const mission:Mission={id:"drive",title:"Drive",hour:20.2,pay:60,call:"Go to the motel",air:wet,song:"take",at:[-66,-452,0],steps:[arrive,go,chase,patrol,roof,crest,jump,over]};

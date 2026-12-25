@@ -160,7 +160,7 @@ export class Story {
   replay(index:number){this.again=true;this.done=false;this.index=index;this.from=0;this.takes=1;this.start()}
   // Back to the shop from a scene that was only being shot again.
   home(){
-    const t=this.town,g=this.game;this.again=this.started=this.failed=false;this.film=g.focus=undefined;this.cut();t.school.clear();t.bowl=undefined;t.close();if(t.room)t.exit();
+    const t=this.town,g=this.game;this.again=this.started=this.failed=false;this.film=g.focus=undefined;this.cut();t.school.clear();t.games.halt();t.bowl=undefined;t.close();this.act();if(t.room)t.exit();
     this.index=count-1;this.step=this.from=0;this.takes=1;this.done=true;this.n={};this.song="";this.air={...dry};this.dawn=8.2;this.cuts++;this.clean(true);this.place(-27,-458,Math.PI);
   }
   begin(){
@@ -194,7 +194,7 @@ export class Story {
     const m=this.mission!,was=this.now!,t=this.town,g=this.game;if(this.failed)return;const black=this.film?.shots.at(-1)?.card;if(this.film){this.film=g.focus=undefined;this.cuts++;this.cut()}was.end?.(this,g);delete this.n.left;this.step++;if(this.step<m.steps.length){this.begin();return}
     // Behind a black card everybody has had time to go home.
     if(black)for(const [id,[,,x,z,yaw]] of Object.entries(lead))if(this.who(id).state!=="drive")this.put(id,x,z,yaw);
-    this.release();delete this.n.slow;g.cash+=this.again?0:m.pay;g.emit("win",g.hero,m.end==="quiet"?0:1,m.id);if(this.again){t.won(m,true);this.home();return}this.index++;this.step=this.from=0;this.takes=1;this.started=false;
+    this.release();this.n={};this.act();g.cash+=this.again?0:m.pay;g.emit("win",g.hero,m.end==="quiet"?0:1,m.id);if(this.again){t.won(m,true);this.home();return}this.index++;this.step=this.from=0;this.takes=1;this.started=false;
     if(this.index>=count){this.index=count-1;this.done=true;this.won=1;g.won=true;this.song=""}else this.song="";t.won(m,false);if(this.mission?.follow)this.start(0,false);
   }
   // A new visit starts beside whatever the next job needs.

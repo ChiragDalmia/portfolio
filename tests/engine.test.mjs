@@ -56,7 +56,7 @@ test("the title of a scene comes up over its first clear picture, once",()=>{
 test("a story that arrives late still opens for somebody who only looked round",()=>{
   const late=()=>{const town=new Town(city,{name:"Ada"}),b=new Bot(town);town.expects=true;b.wait(8.2);assert.equal(town.holding,false);assert.match(town.note.text,/running late/);return {town,b}};
   const a=late();a.b.wait(1);a.town.story.load(reel([]));a.b.wait(.2);assert.ok(a.town.story.film);
-  const c=late(),g=c.town.game;g.actors=g.actors.filter(o=>o.fixed);c.town.story.car("prop","coupe",g.hero.x+2.4,g.hero.z,0,"#f00");c.b.wait(.1);g.enter(g.vehicle("prop"));c.b.wait(1);assert.equal(g.hero.ride,"prop");const far=reel([]);far.missions[0].at=[93,-120,0];far.missions[0].call="Go back to the motel";c.town.story.load(far);c.b.wait(1);assert.equal(c.town.story.started,false);assert.equal(c.town.todo,"Go back to the motel");
+  const c=late(),g=c.town.game;g.actors=g.actors.filter(o=>o.fixed);c.town.story.car("prop","coupe",g.hero.x+2.4,g.hero.z,0,"#f00");c.b.wait(.1);g.enter(g.vehicle("prop"));c.b.wait(1);assert.equal(g.hero.ride,"prop");const far=reel([]);far.missions[0].at=[93,-120,0];far.missions[0].call="Go to the motel";c.town.story.load(far);c.b.wait(1);assert.equal(c.town.story.started,false);assert.equal(c.town.todo,"Go to the motel");
 });
 test("a line cut short is never heard, and one nobody wrote is never shown",()=>{
   const {b,s,g}=scene({}),heard=[];b.watch.push(()=>{for(const e of g.events)if(e.kind==="line")heard.push(e.what)});s.say("a-nine");b.wait(2);assert.equal(s.line,undefined);
@@ -71,13 +71,18 @@ test("a scene has the street to itself",()=>{
 });
 test("nobody is hit while the story is talking to him, or robbed for being in it",()=>{
   const {town,b,s,g}=scene({begin:st=>st.put("khan",96.6,-351.2,Math.PI),spots:()=>[{x:96.6,z:-351.2,r:3,text:"Talk to Khan",go:()=>{}}]}),khan=s.who("khan");g.hero.yaw=.4;b.wait(.1);assert.equal(g.calm,true);g.hero.swing=0;b.step({hit:true});assert.equal(g.hero.swing,0);
-  s.now.spots=undefined;b.wait(.2);assert.equal(g.calm,false);const {health}=khan;g.punch();b.wait(.6);assert.equal(khan.health,health);assert.notEqual(khan.state,"down");assert.equal(town.spots.length,0);
+  s.now.spots=undefined;b.wait(.2);assert.equal(g.calm,false);const {hp}=khan;g.punch();b.wait(.6);assert.equal(khan.hp,hp);assert.notEqual(khan.state,"down");assert.equal(town.spots.length,0);
+  const pip=s.extra("pip","Pip","skater",g.hero.x+.9,g.hero.z,0);g.actors=g.actors.filter(a=>a===pip||a===khan);g.hero.yaw=Math.PI/2;g.hero.swing=0;g.punch();b.wait(.3);assert.equal(pip.hp,2,"nor anybody hired for the scene");
 });
 test("a quiet ending wins without a cheer",()=>{
   for(const [end,force] of [["quiet",0],[undefined,1]]){const {b,g}=scene({tick:st=>st.time>.5},{end}),won=[];b.watch.push(()=>{for(const e of g.events)if(e.kind==="win")won.push(e.force)});b.wait(1);assert.deepEqual(won,[force])}
 });
 test("the last scene leaves him the city, and a scene shot again can be left",()=>{
-  const {town,b,s,g}=scene({tick:st=>st.time>.5},{pay:0});s.missions=Array.from({length:10},()=>s.missions[0]);s.index=9;b.wait(1);assert.ok(s.done);assert.match(town.note.text,/garage has every scene/);assert.equal(g.won,true);const {cash}=g;
-  s.replay(0);b.wait(.5);assert.equal(s.again,true);assert.ok(s.film);s.home();b.wait(.2);assert.deepEqual([s.again,s.done,s.started,s.film],[false,true,false,undefined]);assert.ok(Math.hypot(g.hero.x+27,g.hero.z+458)<2);assert.equal(g.cash,cash);
+  const {town,b,s,g}=scene({tick:st=>st.time>.5},{pay:0});s.missions=Array.from({length:10},()=>s.missions[0]);s.index=9;b.wait(1);assert.ok(s.done);assert.match(town.note.text,/garage has every scene/);assert.equal(g.won,true);assert.equal(g.calm,true,"the press that skipped the last film hits nobody");b.wait(6);assert.equal(g.calm,false);const {cash}=g;
+  s.replay(0);b.wait(.5);assert.equal(s.again,true);assert.ok(s.film);assert.deepEqual([town.save().done,town.save().mission],[true,9],"a reload in the middle finds the story over");s.act("read","envelope");town.games.call();town.games.patrol(.02);assert.ok(town.games.cops.length);s.home();assert.deepEqual([g.hero.clip,g.hero.hold,town.games.cops.length,town.games.heat],[undefined,undefined,0,0]);b.wait(.2);assert.deepEqual([s.again,s.done,s.started,s.film],[false,true,false,undefined]);assert.ok(Math.hypot(g.hero.x+27,g.hero.z+458)<2);assert.equal(g.cash,cash);
   town.note=undefined;s.replay(0);b.wait(1);b.tap("act");b.wait(1);assert.equal(s.again,false);assert.equal(town.note,undefined,"no second speech");assert.equal(g.cash,cash);assert.ok(town.print.until>g.time);
+});
+test("somebody the scene has placed stays put when he is walked into",()=>{
+  const {b,s,g}=scene({begin:st=>st.put("khan",96,-348,0)}),khan=s.who("khan");b.wait(.1);b.view=0;let close=9;for(let t=0;t<180;t++){b.step({y:1});close=Math.min(close,Math.hypot(khan.x-g.hero.x,khan.z-g.hero.z))}
+  assert.ok(close<1.2,"he did walk into him");assert.ok(Math.hypot(khan.x-96,khan.z+348)<1.2,"moved "+Math.hypot(khan.x-96,khan.z+348));
 });
