@@ -36,10 +36,10 @@ const sorry:Shot[]=[
     begin:(s,g)=>{seated(s);s.put("gupta",84.6,-184.2,2.4,ring.y);s.place(75.6,-182.6,.9);s.act();g.hero.yaw=angle(g.hero,s.who("khan"));s.say("sideb-sorry-1",1.2)}},
   {say:[],for:2.7,from:()=>[77.3,2.72,-180.5,75.6,2.66,-182.6,38],to:()=>[77.2,2.72,-180.6,75.6,2.68,-182.6,33],tall:(_s,k)=>[77.3-k*.1,2.72,-180.5-k*.1,75.6,2.6,-182.6,46-k*4],begin:s=>s.say("sideb-sorry-2",.45)},
   // He has nothing left to hide behind, and somebody at his back has heard every word.
-  {say:[],for:5,from:()=>[76.3,2.5,-178.85,79.1,2.3,-180.05,40],to:()=>[76.5,2.5,-178.95,79.1,2.32,-180.1,34],tall:(_s,k)=>[76.1+k*.2,2.5,-178.8-k*.05,79.1,2.25,-180.15,54-k*4],
-    begin:s=>{s.pose("khan","slump","cup");s.put("gupta",83.7,-183.4,-1,ring.y);s.walk("gupta",80.7,-181.3,1.5);s.say("sideb-sorry-3",.7)}},
-  {say:["sideb-sorry-4"],from:()=>[77.3,2.05,-180.7,80.3,2.98,-181.2,29],to:()=>[77.5,2.1,-180.75,80.3,2.98,-181.2,26],tall:(_s,k)=>[77.3+k*.2,2.15,-180.7,80.3,2.86,-181.25,36-k*3],
-    begin:s=>{s.put("gupta",80.35,-181.3,west,ring.y,"arms");s.song=""}},
+  {say:[],for:5,from:()=>[76.3,2.5,-178.85,79.2,2.35,-179.8,40],to:()=>[76.5,2.5,-178.95,79.2,2.37,-179.85,35],tall:(_s,k)=>[76.0+k*.2,2.5,-178.75-k*.05,79.2,2.3,-179.75,54-k*4],
+    begin:s=>{s.pose("khan","slump","cup");s.put("gupta",84.6,-179.6,west,ring.y);s.walk("gupta",81.3,-179.6,1.5);s.say("sideb-sorry-3",.7)}},
+  {say:["sideb-sorry-4"],from:()=>[77.3,2.05,-181.6,80.3,2.98,-181.95,29],to:()=>[77.5,2.1,-181.6,80.3,2.98,-181.95,26],tall:(_s,k)=>[77.3+k*.2,2.15,-181.6,80.3,2.86,-181.97,36-k*3],
+    begin:s=>{s.put("gupta",80.35,-182,west,ring.y,"arms");s.song=""}},
 ];
 
 // ---- The round
@@ -319,9 +319,9 @@ const list:Step={
 // Out on the pavement, whether anybody watched him hand it over or not.
 const outside=(s:Story)=>{s.song="";s.build("album");coupe(s,-114.5,-126.2,west);s.place(-105.2,-121.6,Math.PI*.9);s.put("khan",-103.25,-121.6,-2.2)};
 const out:Shot[]=[
-  // It is what Pip came for, so he hands it over.
+  // It is what Pip came for, so he hands it over. Khan watches it go, from where he can be seen doing it.
   {say:["sideb-list-1","sideb-list-2"],from:s=>inside(s,...shoulder,41),to:s=>inside(s,...shoulder,35),tall:(s,k)=>inside(s,...shoulder,54-k*4),
-    begin:s=>{const k=here(s),p=pip(s),a=k.body("pip");if(!p||!a)return;p.path=[ask];Object.assign(a,k.at(ask));a.hold="sleeve";till(s);p.to=angle(a,s.game.hero);s.act("arms")},tick:move},
+    begin:s=>{const k=here(s),p=pip(s),a=k.body("pip");if(!p||!a)return;p.path=[ask];Object.assign(a,k.at(ask));a.hold="sleeve";star(s,[-.1,6.9],[-.1,6.9]);till(s);p.to=angle(a,s.game.hero);s.act("arms")},tick:move},
   {say:["sideb-list-3"],from:s=>inside(s,[-3.05,1.68,9.3],[-1.85,1.33,7.95],38),to:s=>inside(s,[-2.95,1.66,9.15],[-1.85,1.36,7.95],33),tall:(s,k)=>inside(s,[-3.05+k*.1,1.7,9.3],[-1.87,1.32,7.95],50-k*4),tick:move},
   {say:["sideb-end-1"],from:()=>[-107.2,1.7,-127.2,-104,2.35,-121.6,42],to:()=>[-106.8,1.95,-126.4,-104,2.5,-121.6,38],tall:(_s,k)=>[-106.4+k*.1,2.2,-126.8+k*.2,-104.4,2.2,-121.6,54-k*2],
     begin:s=>{outside(s);s.act("phone","phone")}},
@@ -331,9 +331,9 @@ const out:Shot[]=[
 export const mission:Mission={id:"sideb",title:"Side B",end:"quiet",hour:11,pay:60,opens:"Mango Records, which is suddenly for sale",call:"Meet Khan by the boxing ring",at:[72,-190,0],air:{wet:.35},song:"rain",
   dress:s=>{seated(s);s.put("gupta",84.6,-184.2,2.4,ring.y)},
   steps:[
-    {film:sorry,end:s=>{s.song="";seated(s);s.put("gupta",80.35,-181.3,west,ring.y);if(!s.game.hero.ride)s.place(76.4,-182.6,.9)}},
+    {film:sorry,end:s=>{s.song="";seated(s);s.put("gupta",80.35,-182,west,ring.y);if(!s.game.hero.ride)s.place(76.4,-182.6,.9)}},
     {mark:[74.6,-183.4,.9],uses:[],tall:true,view:(s,aspect=1.6)=>s.n.asked&&s.n.turn!==undefined?over(s,aspect):undefined,todo:s=>s.n.asked?"Climb into the ring":"Talk to Mrs. Gupta",goal:s=>s.n.asked?{...ring}:s.who("gupta"),
-      begin:s=>{s.song="";seated(s);s.put("gupta",80.35,-181.3,west,ring.y)},
+      begin:s=>{s.song="";seated(s);s.put("gupta",80.35,-182,west,ring.y)},
       spots:(s,g)=>s.n.asked?[]:talk("gupta","Talk to Mrs. Gupta",s=>{s.n.asked=1;for(let i=1;i<5;i++)s.say(`sideb-ask-${i}`,i===3?.5:.1)})(s,g),
       tick:(s,g,dt)=>{const n=s.n;if(n.asked&&!n.up){n.up=1;s.walk("gupta",85.4,-182.3,2.6)}
         // In the ring the camera is on her, because she is the one talking.
