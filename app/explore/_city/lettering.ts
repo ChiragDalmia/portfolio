@@ -94,7 +94,7 @@ export class Talk {
   }
   dispose(){for(const b of this.pool){b.mesh.geometry.dispose();b.mesh.material.dispose();b.t.dispose()}}
 }
-// An amber dot display. One on the backpack, one on whatever you are driving.
+// An amber dot display on whatever you are driving.
 const dots:Record<string,string>=Object.fromEntries("0ehjlphe14c4444e2eh1248v3v2421he426aiv225vgu11he668guhhe7v1248888ehhehhe9ehhf12cAehhvhhhBuhhuhhuCehghgheDsihhhisEvgguggvFvggugggGehgnhhfHhhhvhhhIe44444eJ72222icKhikokihLggggggvMhrllhhhNhhpljhhOehhhhhePuhhugggQehhhlidRuhhukihSfgge11uTv444444UhhhhhheVhhhhha4WhhhlllaXhha4ahhYhhha444Zv1248gv$4fke5u4/01248g0:0cc0cc0.00000cc!4444004-000v000+044v440%op248j3?eh12404'c480000,0000c48 0000000".match(/.{8}/g)!.map(s=>[s[0],s.slice(1)]));
 export class Plate {
   c=sheet(32,9);t:T.CanvasTexture;mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;text="";

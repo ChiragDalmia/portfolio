@@ -15,6 +15,7 @@ import wide from "./art/poster-wide.webp";
 import "./guide.css";
 
 const {author}=siteConfig;
+const link=(name:string)=>siteConfig.social.find(s=>s.name===name)?.url;
 export const metadata=pageMetadata({
   title:"Port 510, a beach city you can play | "+author.name,
   description:"One More Take: a playable film about a broke driver, a guilty star and a lot of stolen cars. An open beach city by "+author.name+", with a real project in every beach hut.",
@@ -41,7 +42,7 @@ export default function Explore(){
       <i aria-hidden/>
     </>}
     bar={<><ExploreLink href="/" className="back">Portfolio</ExploreLink><ThemeToggle/></>}>
-    <div className="p-top">
+    <div className="p-top" data-github={link("github")} data-linkedin={link("linkedin")}>
       <h1 id="directory" tabIndex={-1}>A project in every hut</h1>
     </div>
     <div className="p-shore">
