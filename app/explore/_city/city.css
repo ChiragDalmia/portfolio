@@ -13,7 +13,7 @@
 /* The job on the left, the clock in the middle, the rest out of the way. */
 .p-glass{position:absolute;top:var(--top);left:var(--gap);right:var(--gap);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px 14px;align-items:start}
 .p-left{display:grid;justify-items:start;gap:8px;max-width:400px}
-.p-docket{display:flex;align-items:stretch;background:var(--plate);border-radius:4px;overflow:hidden;font-size:.9375em;font-weight:600;transition:background-color .5s,color .5s}
+.p-docket{display:flex;align-items:stretch;background:var(--plate);border-radius:4px;overflow:hidden;font-size:.9375em;font-weight:600}
 .p-docket[data-new]{background:var(--signal);color:var(--ink);font:italic 800 1.625em/1.05 var(--type);animation:p-wipe .45s var(--quick)}
 .p-todo{padding:.5em .8em;text-wrap:balance}
 .p-way{flex:none;display:flex;align-items:center;gap:.4em;padding:.4em .6em;color:var(--signal);font:italic 800 1.25em/1 var(--type);font-variant-numeric:tabular-nums;white-space:nowrap}
