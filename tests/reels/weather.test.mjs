@@ -60,6 +60,10 @@ test("a pupil with slow hands and no feel for it is through the lesson in ninety
     assert.ok(g.time<90&&h.log.retries<2,"took "+g.time+" with "+h.log.retries+" retries");
   }
 });
+test("full power against the pier is over in seconds, and what he has flown stays flown",()=>{
+  const h=open("weather",{take:1}),{b,story:s,town,game:g}=h;b.wait(.3);const i=s.n.next;while(!s.n.hits){assert.ok(g.time<40);const r=town.games.rings[s.n.next];b.step(b.fly(r,r.y,46))}
+  Object.assign(g.riding,{x:343,y:0,z:201,yaw:2.56,vx:0,vy:0,vz:0,roll:0,pitch:0,ground:true});const t=g.time;while(!town.menu&&g.time<t+15)b.step({y:1});assert.ok(town.menu,"left there for ever");h.retry();assert.equal(s.step,1);assert.ok(s.n["r"+i],"the ring is forgotten");
+});
 test("an open throttle alone gets him off the ground, and out through the first ring",()=>{
   const h=open("weather"),{b,story:s}=h;h.film();for(let i=0;i<60*14&&!s.n.hits;i++)b.step({y:s.time<2?1:0});assert.equal(s.n.hits,1);
 });

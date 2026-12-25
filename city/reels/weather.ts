@@ -30,10 +30,10 @@ const launch=(s:Story,g:Game)=>{
   const {n}=s,c=wing(g);if(n.fly||!c)return;const [x,z,yaw,,y]=s.now!.mark!,v=46;Object.assign(c,{x,z,yaw,y});if(s.time<(n.hold??0))return;
   n.fly=1;Object.assign(c,{ground:false,vx:Math.sin(yaw)*v,vy:0,vz:Math.cos(yaw)*v,wing:{throttle:.85,p:0,q:0,stall:0,low:0,right:0}});
 };
-// Out of the plane and down somewhere, or put down where no plane leaves from. Nobody is hurt. The take is simply over.
+// Out of the plane and down somewhere, put down where no plane leaves from, or at full power against a pier. Nobody is hurt. The take is simply over.
 function down(s:Story,g:Game,dt:number){
   const {n}=s,c=wing(g),safe=(o:Vehicle)=>o.ground&&speed(o)<3&&(o.y<.4||Math.abs(o.x-478)<30&&o.z>-135&&o.z<80);
-  if(c)n.sat=c.ground&&speed(c)<3&&!safe(c)?(n.sat??0)+dt:0;else n.sat=g.hero.ground&&!safe(s.go(mine))?(n.sat??0)+dt*2:0;
+  if(c)n.sat=c.ground&&speed(c)<3&&(!safe(c)||(c.wing?.throttle??0)>.5)?(n.sat??0)+dt:0;else n.sat=g.hero.ground&&!safe(s.go(mine))?(n.sat??0)+dt*2:0;
   return n.sat>5;
 }
 const seat=(s:Story,g:Game)=>wing(g)?undefined:{x:s.go(mine).x,z:s.go(mine).z};
