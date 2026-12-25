@@ -4,7 +4,7 @@ import { specs } from "../../../city/ride";
 import { shore } from "../../../city/land";
 import { clamp,mix,smooth } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
-import { finish } from "../cinema";
+import { finish,type Cinema,type Look } from "../cinema";
 import { soak } from "./facade";
 import { phase } from "./scenery";
 import type { Scene } from "./scene";
@@ -138,11 +138,44 @@ type Glim={d:number;x:number;y:number;z:number;c:T.Color;size:number;ground:numb
 export type Flood=T.Vector4&{tint?:string};
 const card=()=>{const g=new T.InstancedBufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);return g};
 const bulb=["#ff3b2f","#ffb52e","#3fe08a"].map(c=>new T.Color(c)),white=new T.Color(1.5,1.38,1.15),red=new T.Color(1.7,.07,.05),was=new T.Vector3(),look=new T.Vector3();
+// The lens for films: the city's own last pass with more glass in front of it, so play never pays for that.
+const glass=(at:string)=>[
+  ["void main(){",`uniform sampler2D soft;uniform sampler2D depth;uniform vec4 lens;uniform float under;
+// How far out of focus this spot is. Only what lies behind the subject softens.
+float haze(vec2 uv){float d=1./(lens.z*(texture2D(depth,uv).r*2.-1.)+lens.w);return clamp((d-lens.x)/d*lens.y-.1,0.,1.);}
+void main(){`],
+  ["  if(occlude>0.){",`  if(lens.x>0.){
+    float k=haze(uv);
+    if(k>.01){
+      // Anything sharp stays out of the blur behind it, so no outline glows.
+      vec3 s=textureLod(soft,uv,k*1.4).rgb*k;float w=k,a=.4;
+      for(int i=0;i<8;i++){vec2 at=uv+vec2(cos(a)/aspect,sin(a))*sqrt((float(i)+.7)/8.)*k*.0105;float b=haze(at);s+=textureLod(soft,at,k*1.4).rgb*b;w+=b;a+=2.3999632;}
+      c=mix(c,s/w,smoothstep(0.,.22,k));
+    }
+  }
+  if(occlude>0.){`],
+  [".6*smoothstep(.2,.9,lum)","max(under,.6*smoothstep(.2,.9,lum))"],
+  ["  c=finish(c);","  c=finish(c);c=mix(c,c*c*(3.-2.*c),.3);"],
+  ["(.2+mute*.5)","(.36+mute*.5)"],["/170.;","/48.;"],
+].reduce((t,[a,b])=>t.replace(a,()=>b),at);
+export function filmed(cinema:Cinema){
+  const {passes,light}=cinema,{vertexShader,fragmentShader,uniforms}=passes.mix,own={soft:{value:null as T.Texture|null},depth:{value:null as T.Texture|null},lens:{value:new T.Vector4()},under:{value:0}};
+  const pass=new T.ShaderMaterial({vertexShader,fragmentShader:glass(fragmentShader),uniforms:{...uniforms,...own},depthTest:false,depthWrite:false});
+  const soft=new T.WebGLRenderTarget(4,4,{...light,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
+  return {pass,dispose(){pass.dispose();soft.dispose()},aim(eye:T.PerspectiveCamera,{focus:near=0,under=0}:Look){
+    const main=cinema.main!,u=passes.down.uniforms,e=eye.projectionMatrixInverse.elements;own.under.value=under;own.lens.value.x=0;if(!near||near>30)return;
+    soft.setSize(main.width>>1,main.height>>1);u.map.value=main.texture;u.texel.value.set(1/main.width,1/main.height);u.knee.value=0;cinema.run(passes.down,soft);
+    // The nearer the subject, the softer what lies behind it.
+    own.soft.value=soft.texture;own.depth.value=main.depthTexture;own.lens.value.set(near,clamp(5/near,0,1.1),e[11],e[15]);
+  }};
+}
+
 export class Weather {
   scene:Scene;group=new T.Group();ready=false;max:number;n=0;list:Glim[]=[];floods:Glim[]=[];data:Float32Array[];drift=new T.Vector3();
   rain:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;glims:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;deck:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;
+  lens:ReturnType<typeof filmed>;
   constructor(scene:Scene,town:Town){
-    this.scene=scene;this.hang(scene.floods);const {light,small}=scene,{plan,world}=town.game;
+    this.scene=scene;this.lens=scene.cinema.lens=filmed(scene.cinema);this.hang(scene.floods);const {light,small}=scene,{plan,world}=town.game;
     const mesh=<G extends T.BufferGeometry>(g:G,m:T.ShaderMaterialParameters,order:number)=>{const o=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,...m}));o.frustumCulled=false;o.renderOrder=order;o.visible=false;this.group.add(o);return o};
     this.rain=mesh(card(),{...drops,uniforms:{...light,drift:{value:this.drift},heading:{value:new T.Vector3()}},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor},6);
     this.max=small?110:300;this.data=[0,1,2].map(()=>new Float32Array(this.max*4));const g=card();["at","aim","ink"].forEach((k,i)=>g.setAttribute(k,new T.InstancedBufferAttribute(this.data[i],4).setUsage(T.DynamicDrawUsage)));
@@ -154,7 +187,7 @@ export class Weather {
     // A word in neon is one light as wide as the word.
     for(const s of plan.signs)if(s.glow>.8&&s.y<30)add(s.x+Math.sin(s.yaw)*.4,s.y,s.z+Math.cos(s.yaw)*.4,new T.Color(s.color).multiplyScalar(Math.min(2.4,s.glow)*.55),Math.min(2.6,(s.wide??s.text.length*s.h*.4)*.4));
     for(const s of plan.signals)for(const [k,x,y] of [[0,-4.6,5.35],[1,-.02,3.4]])add(s.x+Math.cos(s.yaw)*x+Math.sin(s.yaw)*.4,s.y+y,s.z-Math.sin(s.yaw)*x+Math.cos(s.yaw)*.4,bulb[0],.16,{axis:s.axis,hue:k});
-    scene.scene.add(this.group);void scene.ready(this.group).then(()=>{this.ready=true});
+    scene.scene.add(this.group);void scene.ready(new T.Mesh(scene.cinema.quad.geometry,this.lens.pass));void scene.ready(this.group).then(()=>{this.ready=true});
   }
   // Lights the crew has put up, on top of the city's own.
   hang(list:Iterable<Flood>){this.floods=[...list].map(l=>({d:0,x:l.x,y:l.y,z:l.z,c:new T.Color(l.tint??"#ffe2b8").multiplyScalar(1.6*l.w),size:.3,ground:NaN,tall:1.7}))}
@@ -178,7 +211,7 @@ export class Weather {
     this.put(POOL,b.x,c.y+.05,b.z,1.7,-sin*4.2,-up*4.2,-cos*4.2,red,k*(.045+.05*behind));
   }
   update(town:Town,night:number,dt:number,snap:boolean){
-    const {scene}=this,{light,eye,mood,small,lens}=scene,{game}=town,{x,y,z}=eye.position,out=!town.room&&this.ready,{wet,rain,fog}=mood;
+    const {scene}=this,{eye,mood,small,lens}=scene,{game}=town,{x,y,z}=eye.position,out=!town.room&&this.ready,{wet,rain,fog}=mood;
     // The lens may jump. Rain leans with how it moves, not with where it went.
     look.set(Math.sin(lens.yaw),0,Math.cos(lens.yaw));if(!snap&&dt>0&&was.distanceTo(eye.position)<6)this.drift.lerp(was.sub(eye.position).multiplyScalar(-1/dt),1-Math.exp(-dt*9));else this.drift.set(0,0,0);was.copy(eye.position);
     this.rain.visible=out&&rain>.02&&y<DECK;if(this.rain.visible){this.rain.geometry.instanceCount=Math.ceil((small?250:700)*Math.min(1,rain*1.3));(this.rain.material.uniforms.heading.value as T.Vector3).copy(look)}
@@ -208,5 +241,5 @@ export class Weather {
     this.near=[...this.floods,...this.list].filter(g=>g.d<reach+15).sort(near);
     this.sea=bay?this.list.filter(g=>{const k=y/(y+g.y);return g.d<460&&g.d>6&&(g.x-x)*look.x+(g.z-z)*look.z>0&&shore(x+(g.x-x)*k,z+(g.z-z)*k)<-1}).sort(near).slice(0,this.scene.small?24:70):[];
   }
-  dispose(){this.group.removeFromParent();for(const m of [this.rain,this.glims,this.deck]){m.geometry.dispose();m.material.dispose()}(this.deck.material.uniforms.billow.value as T.Texture).dispose()}
+  dispose(){this.group.removeFromParent();this.lens.dispose();for(const m of [this.rain,this.glims,this.deck]){m.geometry.dispose();m.material.dispose()}(this.deck.material.uniforms.billow.value as T.Texture).dispose()}
 }

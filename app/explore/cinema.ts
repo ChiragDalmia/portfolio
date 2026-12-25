@@ -75,11 +75,6 @@ uniform sampler2D map;uniform sampler2D glow;uniform sampler2D shade;uniform vec
 uniform float bloom;uniform float occlude;uniform vec3 sun;uniform vec3 shaft;uniform float speed;uniform float mute;uniform float aspect;uniform float time;
 varying vec2 uv0;
 ${finish}
-#ifdef FILM
-uniform sampler2D soft;uniform sampler2D depth;uniform vec4 lens;uniform float under;
-// How far out of focus this spot is. Only what lies behind the subject softens.
-float haze(vec2 uv){float d=1./(lens.z*(texture2D(depth,uv).r*2.-1.)+lens.w);return clamp((d-lens.x)/d*lens.y-.1,0.,1.);}
-#endif
 void main(){
   vec2 uv=uv0;
   vec3 c;
@@ -88,26 +83,11 @@ void main(){
     float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
     c=(texture2D(map,uv).rgb*2.+texture2D(map,uv-v*.333*j).rgb+texture2D(map,uv-v*(.333+.333*j)).rgb+texture2D(map,uv-v*(.667+.333*j)).rgb)*.2;
   }else c=texture2D(map,uv).rgb;
-  #ifdef FILM
-  if(lens.x>0.){
-    float k=haze(uv);
-    if(k>.01){
-      // Anything sharp stays out of the blur behind it, so no outline glows.
-      vec3 s=textureLod(soft,uv,k*1.4).rgb*k;float w=k,a=.4;
-      for(int i=0;i<8;i++){vec2 at=uv+vec2(cos(a)/aspect,sin(a))*sqrt((float(i)+.7)/8.)*k*.0105;float b=haze(at);s+=textureLod(soft,at,k*1.4).rgb*b;w+=b;a+=2.3999632;}
-      c=mix(c,s/w,smoothstep(0.,.22,k));
-    }
-  }
-  #endif
   if(occlude>0.){
     vec2 s=shadeTexel;
     vec2 ao=vec2(0.);for(int i=0;i<9;i++)ao+=texture2D(shade,uv+s*(vec2(float(i%3),float(i/3))-1.)*1.34).rg;ao/=9.;
     // Sunlit and glowing places are lit from one side, so a corner hides less of it.
-    float lum=dot(c,vec3(.3,.59,.11)),dark=.6*smoothstep(.2,.9,lum);
-    #ifdef FILM
-      dark=max(dark,under);
-    #endif
-    c*=mix(1.,ao.r,occlude*(1.-.55*smoothstep(.7,2.4,lum)))*mix(1.,ao.g,dark);
+    float lum=dot(c,vec3(.3,.59,.11));c*=mix(1.,ao.r,occlude*(1.-.55*smoothstep(.7,2.4,lum)))*mix(1.,ao.g,.6*smoothstep(.2,.9,lum));
   }
   if(bloom>0.){
     vec3 g=texture2D(glow,uv).rgb;
@@ -119,15 +99,10 @@ void main(){
     }
   }
   c=finish(c);
-  #ifdef FILM
-    const float film=1.;c=mix(c,c*c*(3.-2.*c),.3);
-  #else
-    const float film=0.;
-  #endif
   vec2 q=(uv-.5)*vec2(mix(1.,aspect,.35),1.);
   c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(.86,.9,1.02),mute*smoothstep(-.1,.6,length(q)));
-  c*=1.-smoothstep(.38,1.1,length(q))*(.2+mute*.5+film*.16);
-  c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+time*61.,vec2(.06711056,.00583715))))-.5)/mix(170.,48.,film);
+  c*=1.-smoothstep(.38,1.1,length(q))*(.2+mute*.5);
+  c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+time*61.,vec2(.06711056,.00583715))))-.5)/170.;
   gl_FragColor=vec4(c,1.);
 }`;
 
@@ -154,10 +129,11 @@ export class Cinema {
   quad:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;
   main?:T.WebGLRenderTarget;
   shade?:T.WebGLRenderTarget;
-  soft?:T.WebGLRenderTarget;
+  // What a film is shot through. It comes with the weather, made from the composite above.
+  lens?:{pass:T.ShaderMaterial;aim(eye:T.PerspectiveCamera,options:Look):void};
   chain:T.WebGLRenderTarget[]=[];
   key="";
-  passes:Record<"ao"|"down"|"up"|"mix"|"film",T.ShaderMaterial>;
+  passes:Record<"ao"|"down"|"up"|"mix",T.ShaderMaterial>;
   constructor(renderer:T.WebGLRenderer,small:boolean,light:Grade=grade(),curve=finish){
     this.renderer=renderer;this.small=small;
     const gl=renderer.getContext();
@@ -171,10 +147,7 @@ export class Cinema {
       mix:pass(composite(curve),{map:{value:null},glow:{value:null},shade:{value:null},shadeTexel:{value:new T.Vector2()},bloom:{value:0},occlude:{value:0},
         sun:{value:new T.Vector3()},shaft:{value:new T.Vector3()},speed:{value:0},mute:{value:0},aspect:{value:1},time:{value:0},
         exposure:light.exposure}),
-      film:pass(composite(curve),{},{FILM:1}),
     };
-    // The lens a film is shot through is the same one with more glass in it, so play never pays for that.
-    Object.assign(this.passes.film.uniforms,this.passes.mix.uniforms,{soft:{value:null},depth:{value:null},lens:{value:new T.Vector4()},under:{value:0}});
     this.passes.up.blending=T.AdditiveBlending;this.passes.up.transparent=true;
     const g=new T.BufferGeometry();
     g.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
@@ -194,7 +167,7 @@ export class Cinema {
       this.chain.push(new T.WebGLRenderTarget(x,y,{...this.light,depthBuffer:false,generateMipmaps:false}));
     }
   }
-  private run(pass:T.ShaderMaterial,target:T.WebGLRenderTarget|null){
+  run(pass:T.ShaderMaterial,target:T.WebGLRenderTarget|null){
     this.quad.material=pass;this.renderer.setRenderTarget(target);this.renderer.render(this.scene,camera);
   }
   render(scene:T.Scene,eye:T.PerspectiveCamera,width:number,height:number,options:Look,samples:number,time:number){
@@ -210,13 +183,7 @@ export class Cinema {
       const from=options.under?overhead:options.sun;if(from)project.copy(from).transformDirection(eye.matrixWorldInverse);u.sun.value.set(project.x,project.y,project.z,from?1:0);
       this.run(passes.ao,this.shade);
     }
-    const mix=passes.mix.uniforms,film=passes.film.uniforms,near=options.focus??0;film.under.value=options.under??0;film.lens.value.x=0;
-    if(options.film&&near>0&&near<30){
-      const u=passes.down.uniforms,e=eye.projectionMatrixInverse.elements,[{width:w,height:h}]=this.chain;this.soft??=new T.WebGLRenderTarget(w,h,{...this.light,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
-      u.map.value=main.texture;u.texel.value.set(1/width,1/height);u.knee.value=0;this.run(passes.down,this.soft);
-      // The nearer the subject, the softer what lies behind it.
-      film.soft.value=this.soft.texture;film.depth.value=main.depthTexture;film.lens.value.set(near,T.MathUtils.clamp(5/near,0,1.1),e[11],e[15]);
-    }
+    const mix=passes.mix.uniforms,lens=options.film?this.lens:undefined;lens?.aim(eye,options);
     if(options.bloom>0){
       let from=main.texture,w=width,h=height;
       for(const [i,to] of this.chain.entries()){
@@ -242,13 +209,13 @@ export class Cinema {
       const edge=Math.max(Math.abs(project.x),Math.abs(project.y));
       if(project.z<1&&edge<1.7)mix.sun.value.set(project.x*.5+.5,project.y*.5+.5,1-T.MathUtils.smoothstep(edge,.9,1.7));
     }
-    this.run(options.film?passes.film:passes.mix,null);
+    this.run(lens?.pass??passes.mix,null);
     renderer.autoClear=clear;
   }
   release(){
-    this.main?.depthTexture?.dispose();this.main?.dispose();this.shade?.dispose();this.soft?.dispose();
+    this.main?.depthTexture?.dispose();this.main?.dispose();this.shade?.dispose();
     for(const t of this.chain)t.dispose();
-    this.main=this.shade=this.soft=undefined;this.chain=[];this.key="";
+    this.main=this.shade=undefined;this.chain=[];this.key="";
   }
   dispose(){
     this.release();this.quad.geometry.dispose();for(const p of Object.values(this.passes))p.dispose();

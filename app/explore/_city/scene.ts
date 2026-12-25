@@ -78,7 +78,7 @@ export class Scene {
     // The shaders write finished colour themselves, so drawing straight to the glass needs no second set.
     scene.matrixWorldAutoUpdate=true;this.renderer.outputColorSpace=T.LinearSRGBColorSpace;
   }
-  private crew(){const [S,W]=gear!;this.weather=new W(this,this.town);this.stage=new S(this);void this.ready(new T.Mesh(this.cinema.quad.geometry,this.cinema.passes.film))}
+  private crew(){const [S,W]=gear!;this.weather=new W(this,this.town);this.stage=new S(this)}
   // Lights a set brings with it: every one that is up now, each time that changes. They join the baked light of the street.
   lamps(list:Iterable<Flood>){this.floods=[...list];this.weather?.hang(this.floods);if(this.bake?.ready)this.bake.lamps(this.lit())}
   *lit(){yield* this.scenery.lit();yield* this.floods}
