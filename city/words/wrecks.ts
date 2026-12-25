@@ -92,7 +92,7 @@ export const words:Record<string,Line>={
   "wrecks-strip-1":["invoice","Good evening. Please do not brake suddenly."],
   "wrecks-strip-2":["max","How long have you been there?"],
   "wrecks-strip-3":["invoice","Officially, I died in this car in March. I sleep very well in it."],
-  "wrecks-strip-4":["nana","Nana Bolt. Moxie called. My garage door drops in thirty-four seconds."],
+  "wrecks-strip-4":["nana","Nana Bolt. Moxie called. My garage door drops in forty seconds."],
   "wrecks-strip-6":["nana","I can hear you. Don't lift. Duck."],
   // The tenth cart, crossing at about z 0:
   "wrecks-cart-1":["invoice","That trolley has right of way."],

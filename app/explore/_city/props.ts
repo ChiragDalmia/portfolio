@@ -132,6 +132,15 @@ function carts():Prop{const k=kit();for(let i=0;i<6;i++)trolley(k,.72+i*.33,["#c
 function cart():Prop{const k=kit();trolley(k,-.42);k.print(0,.9,-.36,.38,.1,sign(["LEFT FRONT WHEEL: NO"],{bg:"#f1e8d2",ink:"#17181c",font:plainly,pad:.05}),{px:600,yaw:Math.PI});
   // One lonely melon.
   k.k("plain").put(.03,.66,.1,.4,()=>k.pillow(.2,.2,.28,"#3d7a3a"));return {kit:k,moves:true}}
+// Somebody's birthday, tied to a trolley: high enough to be seen over the roof of a car.
+function balloons():Prop{
+  const k=kit(),round=[[0,.04],[.14,.37],[.34,.47],[.54,.46],[.74,.37],[.9,.2],[.99,0]];k.k("plain");
+  for(const [i,color] of ["#ff4a3d","#ffd23f","#2fb8ff","#ff6fae","#7bd84a","#ff8a1f","#f4efe0"].entries()){
+    const a=i*.9,x=i?Math.sin(a)*.95:0,z=i?Math.cos(a)*.95:0,y=i?2.2+(i%3)*.55:3.4;k.rod([0,.95,.36],[x,y,z],.008,"#e9e4d6",3);
+    for(let n=1;n<round.length;n++){const [u,r]=round[n-1],[v,top]=round[n];k.cylinder(x,y+(u+v)*.57,z,r,(v-u)*1.14,color,14,top)}
+  }
+  return {kit:k,moves:true};
+}
 
 function yard():Prop{
   const k=kit(),wall:Paint="#7d8b86",x0=35.5,x1=40.8,n=-12.4,s=-3.6;
@@ -516,4 +525,4 @@ function album():Prop{
   k.k("wood");for(const x of [-.6,.6])k.box(x,1.18,-.37,.05,1.55,.05,pine);k.box(0,1.71,-.335,1.4,.52,.04,ply);k.print(0,1.71,-.31,1.34,.46,sign(["PLEASE"],{bg:"#f1e8d2",ink:"#c8372d",font:brush,pad:.08}),{px:420});k.print(0,.49,.398,1.5,.2,sign(["KHAN SINGS. TAKE ONE. TAKE NINE."],{bg:"#5b2a86",ink:"#ffe08a",pad:.14}),{px:420});
   return {kit:k};
 }
-export const props:Record<string,()=>Prop>={roller,torch0:torch,torch1:torch,torch2:torch,torch3:torch,meter,form,pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,row,garage,clapper,roof,dish,hatch,vision,...lesson,...corners(trolley,cover)};
+export const props:Record<string,()=>Prop>={roller,balloons,torch0:torch,torch1:torch,torch2:torch,torch3:torch,meter,form,pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,row,garage,clapper,roof,dish,hatch,vision,...lesson,...corners(trolley,cover)};

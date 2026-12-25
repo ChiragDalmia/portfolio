@@ -54,8 +54,8 @@ test("won at the first try by somebody who can play",()=>{
   const r=through("wrecks",play,{seconds:200});assert.equal(r.retries,0);
 });
 test("watched from end to end it is under five minutes, and nobody talks over anybody",()=>{
-  const spoke=[];const r=through("wrecks",h=>{let was;h.b.watch.push(()=>{const l=h.story.line;if(l&&l!==was){if(was)assert.ok(h.game.time>=Math.min(was.until,was.cut??1e9)-.02,l.id+" over "+was.id);was=l;spoke.push(l.id)}else if(was&&!l)was.cut=h.game.time});play(h)},{seconds:300,films:"watch"});
-  assert.ok(r.time<270,"took "+r.time);for(const id of ["lane-1","lane-4","tip-3","keys-1","keys-4","strip-1","strip-3","strip-4","proof-2","proof-5"])assert.equal(said(r.lines,"wrecks-"+id),1,id);
+  const spoke=[];let met=false;const r=through("wrecks",h=>{let was;h.b.watch.push(()=>{const p=h.game.hero,o=h.game.vehicle("wr-bus");if(h.story.step===8&&p.z>170&&p.z<210&&o&&Math.abs(o.x-p.x)<14)met=true;const l=h.story.line;if(l&&l!==was){if(was)assert.ok(h.game.time>=Math.min(was.until,was.cut??1e9)-.02,l.id+" over "+was.id);was=l;spoke.push(l.id)}else if(was&&!l)was.cut=h.game.time});play(h)},{seconds:300,films:"watch"});
+  assert.ok(r.time<270,"took "+r.time);assert.ok(met,"no bus at Ledger Street");for(const id of ["lane-1","lane-4","tip-3","keys-1","keys-4","strip-1","strip-3","strip-4","proof-2","proof-5"])assert.equal(said(r.lines,"wrecks-"+id),1,id);
 });
 test("Skeet knocks down exactly what he says he will",()=>{
   for(const n of Object.keys(aims).map(Number)){const b=new Bowl(7);b.against("Skeet",[n,0,0,0,0]);for(let i=0;b.theirs&&i<900;i++)b.step(1/60,{x:0,act:false});assert.deepEqual(b.foe.rolls,[n]);assert.equal(b.phase,"aim");assert.equal(b.standing,10)}
@@ -96,7 +96,7 @@ test("too close is lost and so is too far, and in between is not",()=>{
 const clocked=h=>{let was;h.b.watch.push(()=>{const n=h.story.n.left;if(was!==undefined&&n!==undefined&&h.story.step>=8&&!h.town.menu)assert.ok(Math.abs(was-n)<.05,"the clock went from "+was+" to "+n+" at step "+h.story.step);was=h.town.menu?undefined:n});return h};
 test("the arrows lead down the strip, and the clock never jumps",()=>{
   const h=clocked(open("wrecks",{take:8})),{game:g,town}=h;for(const z of [-436,-300,-60,120,220,290]){Object.assign(g.hero,{x:28,z});for(const p of route(g.plan,{...g.hero,ride:"hatch"},town.goal,g.cars))assert.ok(Math.abs(p.x-28)<12||p.z>300,"from "+z+" they turn off at "+[p.x,p.z])}
-  const k=clocked(open("wrecks",{take:8}));run(k);assert.equal(k.story.step,10);assert.ok(k.story.n.left>3&&k.story.n.left<14,"left "+k.story.n.left);
+  const k=clocked(open("wrecks",{take:8}));run(k);assert.equal(k.story.step,10);assert.ok(k.story.n.left>8&&k.story.n.left<20,"left "+k.story.n.left);
 });
 test("the garage counts by any street, in time",()=>{
   const h=clocked(open("wrecks",{take:8})),{b,story:s,town}=h;b.until(()=>!!s.film||s.step>9,{x:-262,z:384},{near:.1,seconds:60});if(town.menu){h.retry();b.path=[];b.until(()=>!!s.film,{x:-262,z:384},{near:.1,seconds:60})}
@@ -105,6 +105,19 @@ test("the garage counts by any street, in time",()=>{
 test("whoever holds his line down the strip runs into three things, and whoever steers does not",()=>{
   const bumps=look=>{const h=open("wrecks",{take:8}),at=[];h.b.watch.push(()=>{for(const e of h.game.events)if(e.kind==="crash"&&e.force>.3&&gap(e,h.game.hero)<5&&h.game.hero.z<250)at.push(h.game.hero.z)});run(h,{look});return [[-330,-180],[-20,40],[200,250]].map(([a,b])=>at.some(z=>z>a&&z<b))};
   assert.deepEqual(bumps(0),[true,true,true]);assert.ok(bumps(110).filter(Boolean).length<2);
+});
+test("nobody is wedged between the bus and the camper",()=>{
+  for(const x of [20,24,28,32,36]){
+    const h=open("wrecks",{take:8}),{b,game:g,story:s}=h;s.place(x,60,0,"blue");for(const o of [s.go("blue"),g.hero])o.vz=44;s.n.roll=1;s.n.cart=s.n.trolley=2;let at=0;
+    b.until(()=>{if(g.hero.z>215)at||=g.time;return g.hero.z>262},{x:28,z:300},{near:.1,seconds:30});assert.ok(g.time-at<6,"from "+x+" it took "+(g.time-at));
+  }
+});
+test("a film can be left in any shot, and the story goes on from the same place",()=>{
+  for(const [take,...shots] of [[0,2,5],[1,1,3],[4,1,4],[6,1,2],[9,1,3,5]])for(const i of shots){
+    const h=open("wrecks",{take}),{b,story:s}=h;if(take){if(take===1)bowl(h);if(take===4){if(h.game.riding)b.off();b.press("Talk",()=>s.who("mover"))}if(take===6)b.board("blue");if(take===9)run(h);b.wait(.1)}
+    assert.ok(s.film,"no film after "+take);const at=s.step;while(s.film.i<i||s.film.t<.7)b.step();while(s.film&&s.step===at){b.step({act:true});b.step()}
+    assert.equal(s.n.slow??1,1);if(take<9){assert.equal(s.step,at+1);on(h,s.step)}for(let n=0;n<40&&!h.log.won;n++)if(s.film)h.film();else b.wait(.25);assert.ok(h.log.won,"stuck at "+s.step+" after shot "+i+" of film "+at);
+  }
 });
 test("he is behind the wheel in the picture, and the car is where the talk is",()=>{
   const h=open("wrecks",{take:3,films:"watch"}),{story:s,b}=h;follow(h);assert.equal(s.step,4);b.off();b.press("Talk",()=>s.who("mover"));b.step();while(s.film){assert.ok(gap(s.go("blue"),{x:20.2,z:-460})<.3,"the car is at "+[s.go("blue").x,s.go("blue").z]);b.step()}
