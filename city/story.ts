@@ -6,6 +6,7 @@ import { specs } from "./ride.ts";
 import { clamp,wrap,type Point } from "./spatial.ts";
 import type { Spot,Town } from "./town.ts";
 import { route } from "./trail.ts";
+import { usual } from "./menu.ts";
 
 // "One More Take". This is only the projector. The ten missions, their words and their sets arrive in `reels`, once the city is open.
 export type Place=Point&{y?:number};
@@ -30,7 +31,8 @@ export type Mission={id:string;title:string;hour:number;pay:number;opens?:string
 export type Set3={x:number;z:number;yaw:number;y?:number;blocks?:Block[]};
 export type Pose={x:number;y:number;z:number;yaw:number;t:number;on:boolean;born:number};
 export type Line=[who:string,text:string];
-export type Reels={missions:Mission[];sets:Record<string,Set3>;script:Record<string,Line>};
+// People are the names of everybody who is not one of the ten. Corners are the places nobody is told about.
+export type Reels={missions:Mission[];sets:Record<string,Set3>;script:Record<string,Line>;people?:Record<string,string>;corners?:(s:Story)=>Spot[]};
 export const count=10;
 // The ten who matter: the name on the caption, the clothes, and where to find them between jobs.
 export const lead:Record<string,[name:string,kind:string,x:number,z:number,yaw:number]>={
@@ -51,7 +53,8 @@ export class Story {
     // Draw the road map now, while nothing is moving yet.
     route(game.plan,game.plan.spots.nana,game.plan.spots.tower);
   }
-  load({missions,sets,script}:Reels,voices:Record<string,number>={}){if(!this.ready&&(this.town.hold>=8||this.town.expects&&(this.index||this.from)))this.prompt=false;this.missions=missions;this.sets=sets;this.script=script;this.voices=voices}
+  people:Record<string,string>={};corners:(s:Story)=>Spot[]=()=>[];
+  load({missions,sets,script,people={},corners=()=>[]}:Reels,voices:Record<string,number>={}){if(!this.ready&&(this.town.hold>=8||this.town.expects&&(this.index||this.from)))this.prompt=false;this.people=people;this.corners=corners;this.missions=missions;this.sets=sets;this.script=script;this.voices=voices}
   get ready(){return this.missions.length>0}
   get mission():Mission|undefined{return this.done?undefined:this.missions[this.index]}
   get now():Step|undefined{return this.started?this.mission?.steps[this.step]:undefined}
@@ -70,7 +73,9 @@ export class Story {
 
   // Words. One line at a time, in the order they were asked for.
   text(id:string){return (this.script[id]?.[1]??id).replace(/\{name\}/g,this.town.name)}
-  lasts(id:string){return this.voices[id]||length(this.text(id))}
+  // A line with a name in it was recorded for one name only.
+  voiced(id:string){return id in this.voices&&(this.town.name===usual||!this.script[id]?.[1].includes("{name}"))}
+  lasts(id:string){return this.voiced(id)?this.voices[id]:length(this.text(id))}
   say(id:string,after=.2){this.queue.push({id,at:this.game.time+after})}
   // Only if nobody is talking, and not the same thing twice in a while.
   bark(id:string,every=12){const t=this.game.time;if(!this.quiet||t-(this.told[id]??-99)<every)return false;this.told[id]=t;this.say(id,0);return true}
@@ -81,7 +86,8 @@ export class Story {
   speak(){
     const g=this.game,q=this.queue[0];if(this.line&&g.time>=this.line.until)this.line=undefined;if(!q||g.time<this.free||g.time<q.at)return;
     this.queue.shift();const who=this.script[q.id]?.[0]??"",text=this.text(q.id),until=g.time+this.lasts(q.id),a=who==="max"?g.zip:g.actor(who);
-    this.line={id:q.id,who,name:who==="max"?this.town.name:lead[who]?.[0]??a?.name??"",text,until};this.free=until+.18;if(a){a.said=until;a.hush=until+4}g.emit("line",a??g.hero,1,text,q.id);
+    this.line={id:q.id,who,name:who==="max"?this.town.name:lead[who]?.[0]??this.people[who]??a?.name??"",text,until};this.free=until+.18;if(a){a.said=until;a.hush=until+4}// Anybody too far off to be heard is on the radio, which is in the car with him.
+    g.emit("line",a&&near(a,g.eye,60)?a:g.hero,1,text,q.id);
   }
 
   // People, cars and sets. Everything made here is cleared away by itself.

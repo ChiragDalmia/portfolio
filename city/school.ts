@@ -4,10 +4,10 @@ import { up } from "./rooms.ts";
 import { offset,type Point } from "./spatial.ts";
 import type { Spot,Town } from "./town.ts";
 
-// We Know Training. Three tests, three certificates, and better work for whoever has them.
+// Safe Enough. Three tests, three certificates, and better work for whoever has them.
 export type Cert="labels"|"cones"|"course";
 export const certs:Record<Cert,[title:string,opens:string]>={labels:["Hazard labels","Hazardous courier loads that pay more"],cones:["Cone course","Executive taxi fares and quicker car recoveries"],course:["Course builder","Trained staff who sell a fifth more"]};
-export const facts:[string,string][]=[["Since","2002"],["Learners","3M+"],["Credentials issued","4M"],["Branded storefronts","200"]];
+export const facts:[string,string][]=[["Days since the last incident","0"],["Cones lost","1,204"],["Cones found","3"]];
 const bays=["Flammable","Corrosive","Gas under pressure","Toxic"],load:[string,number][]=[["Petrol can",0],["Battery acid",1],["Gas cylinder",2],["Rat poison",3],["Paint thinner",0],["Drain cleaner",1],["Welding gas",2],["Pesticide",3]],tints=["#e8584a","#9a6be0","#8ccf5a","#ffb52e"];
 export const steps=["Enrolment","Identity","Training","Attendance","Assessment","Issuance","Verification"];
 const clues=["A learner signs up","Prove who is learning","Take the course","Show who turned up","Check what they know","Give out the credential","An employer checks it"];
@@ -16,7 +16,7 @@ export const gates:[x:number,z:number,yaw:number][]=[[-9,9,1.57],[1,14,1.2],[11,
 export const limits={labels:50,cones:36};
 type Drum=Loose&{is:number;done:boolean};
 export class School {
-  town:Town;now:""|Cert="";time=0;drums:Drum[]=[];held?:Drum;wrong=0;gate=0;hits=0;row:string[]=[];cones:Loose[]=[];car?:Vehicle;
+  town:Town;now:""|Cert="";time=0;drums:Drum[]=[];held?:Drum;wrong=0;gate=0;hits=0;row:string[]=[];cones:Loose[]=[];car?:Vehicle;last={id:"",ok:false,at:-1};
   constructor(town:Town){this.town=town}
   get left(){return this.now==="labels"||this.now==="cones"?Math.max(0,Math.ceil(limits[this.now]-this.time)):-1}
   get todo(){
@@ -31,7 +31,7 @@ export class School {
   item(kind:Loose["kind"],p:Point,tint:string,size=1):Loose{const o={kind,x:p.x,z:p.z,y:up,yaw:0,size,tint,vx:0,vy:0,vz:0,spin:0,tilt:0,gone:1e12} as Loose;o.at=o;return o}
   menu():Menu{
     const t=this.town,row=(c:Cert,act:()=>void):Row=>({text:certs[c][0],value:t.certs.has(c)?"Passed":"",note:certs[c][1],act});
-    return {title:"We Know Training",text:"Credentialing infrastructure for regulated industries. Pass a test here and better work opens up.",facts,rows:[row("labels",()=>this.labels()),row("cones",()=>this.drive()),row("course",()=>this.build()),{text:"Visit wkt.ca",href:"https://wkt.ca/"},{text:"Leave",act:()=>t.close()}]};
+    return {title:"Safe Enough",text:"Training and certificates for people who drive near other people. Pass a test and better work opens up.",facts,rows:[row("labels",()=>this.labels()),row("cones",()=>this.drive()),row("course",()=>this.build()),{text:"Leave",act:()=>t.close()}]};
   }
   // Pick a drum up, read its label, carry it to the right bay.
   labels(){
@@ -57,8 +57,8 @@ export class School {
       t.open({title:"Build a course",text:"What comes "+(n?"after "+steps[n-1].toLowerCase():"first")+"? Mistakes left: "+(3-this.wrong)+".",lines:this.row.map((s,i)=>i+1+". "+s),rows:[...order.filter(i=>!this.row.includes(steps[i])).map(i=>({text:steps[i],note:clues[i],act:()=>{if(i===n){this.row.push(steps[i]);t.game.emit("coin",t.game.hero,.2)}else{this.wrong++;t.game.emit("shut",t.game.hero);if(this.wrong>=3){t.close();this.fail("The order went wrong three times.");return}}show()}})),{text:"Stop",act:()=>{t.close();this.now=""}}]});
     };show();
   }
-  pass(c:Cert){const t=this.town;this.clear();const first=!t.certs.has(c);t.certs.add(c);t.trade.trained=t.certs.has("course");if(c==="cones")t.swap("school");t.game.emit("win",t.game.hero,.8,"cert");t.tell(first?"Certificate earned. "+certs[c][1]+".":"Passed again.")}
-  fail(why:string){const t=this.town,was=this.now as Cert;this.clear();if(was==="cones")t.swap("school");t.game.emit("fail",t.game.hero,.4,"test");t.open({title:"Not this time",text:why,rows:[{text:"Try again",act:()=>{t.close();if(was==="labels")this.labels();else if(was==="cones")this.drive();else this.build()}},{text:"Leave it",act:()=>t.close()}]})}
+  pass(c:Cert){const t=this.town;this.last={id:c,ok:true,at:t.game.time};this.clear();const first=!t.certs.has(c);t.certs.add(c);t.trade.trained=t.certs.has("course");if(c==="cones")t.swap("school");t.game.emit("win",t.game.hero,.8,"cert");t.tell(first?"Certificate earned. "+certs[c][1]+".":"Passed again.")}
+  fail(why:string){const t=this.town,was=this.now as Cert;this.last={id:was,ok:false,at:t.game.time};this.clear();if(was==="cones")t.swap("school");t.game.emit("fail",t.game.hero,.4,"test");t.open({title:"Not this time",text:why,rows:[{text:"Try again",act:()=>{t.close();if(was==="labels")this.labels();else if(was==="cones")this.drive();else this.build()}},{text:"Leave it",act:()=>t.close()}]})}
   clear(){const g=this.town.game,mine=new Set<Loose>([...this.drums,...this.cones]);g.items=g.items.filter(o=>!mine.has(o));if(this.car){if(g.hero.ride===this.car.id){g.hero.ride="";g.hero.state="foot"}g.cars=g.cars.filter(c=>c!==this.car);this.car=undefined}this.drums=[];this.cones=[];this.held=undefined;this.now=""}
   step(dt:number){
     const t=this.town,g=t.game,h=g.hero;if(!this.now||this.now==="course"||t.menu)return;this.time+=dt;

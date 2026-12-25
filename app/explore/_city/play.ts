@@ -1,4 +1,5 @@
 import type { Command,Event,Game,Vehicle } from "../../../city/game";
+import { usual } from "../../../city/menu";
 import { plan } from "../../../city/plan";
 import { fresh,type Save,type Settings } from "../../../city/save";
 import { speed,specs } from "../../../city/ride";
@@ -149,12 +150,18 @@ export class Play {
     const t=this.town,g=t.game;this.between.mark(g);const cmd:Command=this.controls.sample();t.step(dt,cmd);
     if(Math.abs(cmd.x)+Math.abs(cmd.y)>.2)this.roamed+=dt;
     for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="line")this.aloud(this.story.line!.name+": "+e.what);if(e.kind==="parcel"||e.kind==="win"||e.kind==="start"||e.what==="spend")this.saved=0}
-    g.events.length=0;this.hints(cmd);
+    g.events.length=0;this.hints(cmd);if(t.letter&&!this.shut)this.write();
     // What the glass says is said aloud too, once.
     const word=t.note?.text??(t.menu?"":t.todo.replace(/ \(.*/,""));if(word&&word!==this.told){this.told=word;this.aloud(this.hud.words(word))}
     // A pin comes out when you reach it, or when the story moves on.
     const c=this.scene.chart,job=this.story.index+"."+this.story.step;if(c.pin&&!t.room&&(job!==this.job||Math.hypot(c.pin.x-g.hero.x,c.pin.z-g.hero.z)<(g.riding?13:5))){c.pin=undefined;this.sound?.cue("pin")}this.job=job;
   };
+  // The clapperboard opens on a real letter to a real person. The page has it only when it is asked for.
+  shut?:()=>void;
+  write(){
+    const t=this.town,done=()=>{this.shut=undefined;t.letter=false;if(!this.gone)this.controls.free(false)};this.shut=done;this.controls.free(true);
+    import("./contact").then(m=>{if(this.gone)return;this.shut=m.openContact({root:this.glass.parentElement!,name:t.name===usual?"":t.name,onClose:done})},()=>{done();t.tell("The form did not load. Try the clapperboard again.")});
+  }
   aloud(text:string){const node=document.getElementById("p-live");if(node&&text!==this.spoken)node.textContent=this.spoken=text}
   // The one control you have not found yet, and only when it matters.
   hints(cmd:Command){
@@ -175,8 +182,8 @@ export class Play {
   tell(e:Event){const h=this.game.hero;if(e.what&&(Math.hypot(e.x-h.x,e.z-h.z)<16||Object.values(lead).some(([name])=>e.what!.startsWith(name))))this.aloud(e.what)}
   // The story travels after the city is open, while a name is being typed. A bad line is tried again, and the city is open to roam meanwhile.
   reels(wait=1500):Promise<void>{
-    return import("../../../city/reels/index").then(async({missions,sets,script})=>{
-      const {voices={}}=await current().catch(()=>({} as Partial<Manifest>));if(this.gone)return;const fresh=!this.story.ready;this.voices=voices;this.story.load({missions,sets,script},Object.fromEntries(Object.entries(voices).map(([id,v])=>[id,v[1]])));
+    return import("../../../city/reels/index").then(async({missions,sets,script,people,corners})=>{
+      const {voices={}}=await current().catch(()=>({} as Partial<Manifest>));if(this.gone)return;const fresh=!this.story.ready;this.voices=voices;this.story.load({missions,sets,script,people,corners},Object.fromEntries(Object.entries(voices).map(([id,v])=>[id,v[1]])));
       if(fresh&&(this.save.mission||this.save.take)&&!this.story.done&&!this.save.at)this.story.resume();
     }).catch(()=>{
       if(this.gone)return;const t=this.town;
@@ -212,5 +219,5 @@ export class Play {
     void this.store.save(s,now);
   }
   leave(place?:string){if(this.leaving)return;this.leaving=true;this.keep(true);if(document.pointerLockElement)document.exitPointerLock();this.canvas.style.transition=this.calm?"none":"opacity .32s ease";this.canvas.style.opacity="0";setTimeout(()=>{if(!this.gone)this.props.exit(place)},this.calm?0:330)}
-  dispose(){this.keep(true);this.gone=true;if(this.ready){const {save,town,chunks,tips,roamed}=this;nap={save,town,chunks,tips,roamed,look:keepsake(this.scene)}}clearTimeout(this.drop);this.off.abort();cancelAnimationFrame(this.raf);this.controls?.dispose();this.hud?.dispose();if(this.sound)this.sound.dispose();else void this.audio?.close().catch(()=>{});this.scene?.dispose();void this.store.close()}
+  dispose(){this.keep(true);this.gone=true;this.shut?.();if(this.ready){const {save,town,chunks,tips,roamed}=this;nap={save,town,chunks,tips,roamed,look:keepsake(this.scene)}}clearTimeout(this.drop);this.off.abort();cancelAnimationFrame(this.raf);this.controls?.dispose();this.hud?.dispose();if(this.sound)this.sound.dispose();else void this.audio?.close().catch(()=>{});this.scene?.dispose();void this.store.close()}
 }

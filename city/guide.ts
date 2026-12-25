@@ -10,6 +10,8 @@ function built(p:Project):Hut{
     links:[...study(p.caseStudy),...s?.links??(p.url===p.githubUrl?source:[{text:"Visit the site",href:p.url},...source])]};
 }
 function worked(e:ExperienceItem):Hut{
+  // The city has its own school, with its own opinions.
+  if(e.id==="wkt")return {id:e.id,title:"Safe Enough",text:"The city's training school. Sort eight drums by their hazard labels, thread a car through the cones, or put a course together in the right order.",facts:[],links:[]};
   return {id:e.id,title:e.linkText,text:e.description??"",points:e.highlights,
     facts:[["Role",[e.prefix,e.linkText,e.suffix].join("").trim()],...e.dateRange?[["When",e.dateRange] as [string,string]]:[]],
     links:[...study(e.caseStudy),...e.url?[{text:"Visit the site",href:e.url}]:[]]};

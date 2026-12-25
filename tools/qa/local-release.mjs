@@ -6,7 +6,7 @@ import {setTimeout as wait} from "node:timers/promises";
 import assert from "node:assert/strict";
 import {audit} from "../city/scripts.mjs";
 
-const port=3521,base="http://127.0.0.1:"+port;
+const port=Number(process.env.PORT510_TEST_PORT??3521),base="http://127.0.0.1:"+port;
 const env={...process.env,NODE_ENV:"production",AUTH_SECRET:randomBytes(32).toString("hex"),AUTH_URL:base,AUTH_TRUST_HOST:"true",
  AUTH_GITHUB_ID:"",AUTH_GITHUB_SECRET:"",PORT510_SQL_FIXTURE:"memory",
  POSTGRES_URL:"postgresql://pilot:pilot@demo.test.invalid/port",NEXT_TELEMETRY_DISABLED:"1"};
@@ -16,7 +16,7 @@ let ready=false;
 server.stdout.on("data",chunk=>{if(/ready|localhost|127\.0\.0\.1/i.test(chunk.toString()))ready=true});
 try{
  for(let i=0;i<150&&!ready&&server.exitCode===null;i++)await wait(150);
- assert.ok(ready&&server.exitCode===null,"Could not start isolated Next server on 3521");
+ assert.ok(ready&&server.exitCode===null,"Could not start isolated Next server on "+port);
  for(const path of ["/explore","/guestlog"]){
    const page=await fetch(base+path);assert.equal(page.status,200);
    assert.match(await page.text(),path==="/explore"?/Play Port 510/:/Guestlog/i);
