@@ -4,7 +4,7 @@ import type { Story } from "./story.ts";
 
 // What a body can be told to do, and what it can be given to hold. The moves are in poses.ts and the props in troupe.ts.
 export type Clip="sit"|"slump"|"lean"|"arms"|"shrug"|"point"|"wave"|"clap"|"bow"|"kneel"|"write"|"read"|"phone"|"push"|"carry"|"pat"|"listen"|"cheer"|"argue"|"salute"|"reach"|"look";
-export type Hold="umbrella"|"folded"|"clipboard"|"bolt"|"phone"|"camera"|"envelope"|"cup"|"megaphone"|"case"|"clapper"|"pen"|"keys"|"bill"|"wrench"|"mic"|"photo"|"film";
+export type Hold="umbrella"|"folded"|"clipboard"|"bolt"|"phone"|"camera"|"envelope"|"cup"|"megaphone"|"case"|"clapper"|"pen"|"keys"|"bill"|"wrench"|"mic"|"photo"|"film"|"form"|"glasses";
 // Where the camera stands, what it looks at and how wide the lens is.
 export type Look=[x:number,y:number,z:number,tx:number,ty:number,tz:number,fov?:number];
 // One shot. It lasts as long as it says, or as long as its lines take. `from` and `to` are asked again every tick, so a shot can follow somebody.

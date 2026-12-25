@@ -14,7 +14,7 @@ import { crowd,folk,street } from "./crowd";
 
 const {sin,cos,PI,abs,max,min,floor}=Math;
 // What an actor remembers from one frame to the next.
-export type Mind={clip?:Clip;hold?:Hold;since:number;held:number;open:number;gaze:[number,number];turn:number;mouth:number;blink:number;next:number;grip:[number,number];key:string};
+export type Mind={clip?:Clip;hold?:Hold;since:number;held:number;open:number;gaze:[number,number];turn:number;mouth:number;blink:number;next:number;grip:[number,number];key:string;who?:string};
 const minds=new WeakMap<Puppet,Mind>();
 export const mind=(p:Puppet)=>{let m=minds.get(p);if(!m)minds.set(p,m={since:0,held:0,open:0,gaze:[0,0],turn:0,mouth:0,blink:0,next:1.5,grip:[.3,.3],key:""});return m};
 export type Cue={who:string;clip?:Clip;hold?:Hold;t:number;dt:number;calm:boolean;talks:boolean;size:number;go:number};
@@ -114,6 +114,8 @@ export const carries:Record<Hold,Carry>={
   pen:{s:1,at:[0,-.02,.03],turn:[.7,.3,0],level:true,grip:1,arm(p,c){if(c.clip!=="write")p.arm(1,.5,.08,1.5,.3)}},
   keys:{s:1,at:[0,-.01,.0],turn:[0,0,0],level:true,grip:.9,arm(p,c,t){p.arm(1,.85,.08,1.18,.12);p.level(1,-PI/2+.05*sin(t*5))}},
   bill:{s:1,at:[0,-.02,0],turn:[-.45,0,0],level:true,grip:.8,arm(p,c){if(c.clip==="reach")return;p.arm(1,.75,.05,1.42,.3);p.level(1,-1.8);p.add(2,.24)}},
+  form:{s:1,both:true,at:[0,0,0],turn:[-.42,0,0],level:true,grip:.75,arm(p,c){if(c.clip==="reach")return;each(s=>{p.arm(s,.24,.04,1.52,.24);p.level(s,-1.75)});p.look(0,.36)}},
+  glasses:{s:1,at:[0,-.03,.02],turn:[-.2,0,0],level:true,grip:.85,arm(p,c){if(c.clip==="reach"){p.arm(1,1.15,.06,.32,.02,-.05);p.arm(-1,-.08,.14,.35)}else p.arm(1,.98,.05,2.02,.34)}},
   wrench:{s:1,at:[0,0,0],turn:[.35,0,.1],level:true,grip:1.25,arm(p){p.arm(1,.22,.16,1.05,.1);p.level(1,-1.25)}},
   mic:{s:1,at:[0,0,0],turn:[-.55,0,.0],level:true,grip:1.2,arm(p,c){if(c.talks)p.arm(1,.95,.14,2.02,.5);else p.arm(1,.62,.08,1.55,.4);p.level(1,-PI/2)}},
 };
@@ -131,7 +133,7 @@ const legs=new Set<Clip>(["sit","slump","lean","kneel"]),busy=new Set<Clip>(["ar
 export function play(p:Pose,b:Puppet,c:Cue){
   const m=mind(b),t=c.calm?0:c.t;
   if(m.clip!==c.clip){m.clip=c.clip;m.since=0}else m.since+=c.dt;
-  if(m.hold!==c.hold){m.hold=c.hold;m.held=0}else m.held+=c.dt;
+  m.who=c.who;if(m.hold!==c.hold){m.hold=c.hold;m.held=0}else m.held+=c.dt;
   const h=c.hold&&carries[c.hold],g=h?-h.s:1;let key=c.clip??"";
   if(c.go>.35){
     // On the move only the arms are asked for. The legs know what to do.
@@ -221,6 +223,7 @@ void main(){if(abs(part.x)>hatch.x||part.z<hatch.z||part.z>hatch.w)discard;vec3 
 const thing=(f:(c:Clay,root:number)=>void)=>():ModelData=>{const c=new Clay(),r=c.bone("Root",-1,[0,0,0]);f(c,r);return c.done("prop",[1,1,1])};
 type Row=[number,number,number,number,number?];
 const ink=rgb("#16171b"),paper=rgb("#ece4d0"),gold=rgb("#c99a3e"),steel=rgb("#aeb4bb");
+const frames=(c:Clay,j:number)=>{c.on(j);each(s=>{c.pen(j,chrome,gold).tube(Array.from({length:19},(_,i)=>{const a=i/18*PI*2;return [s*.036+sin(a)*.027,cos(a)*.027,0,.0022] as Row}),6,[0,0,1],false);c.tube([[s*.063,.006,0,.002],[s*.084,.008,-.04,.002],[s*.088,-.004,-.1,.0022]],5)});c.tube([[-.009,.006,0,.002],[.009,.006,0,.002]],5)};
 // Hand lettering, three dots wide.
 const glyphs:Record<string,string>={T:"111010010010010",H:"101101111101101",E:"111100110100111",N:"111101101101101",D:"110101101101110",I:"111010010010111",S:"111100111001111",U:"101101101101111",A:"010101111101101",Y:"101101010010010"};
 export const props:Record<string,()=>ModelData>={
@@ -269,11 +272,14 @@ export const props:Record<string,()=>ModelData>={
   pen:thing((c,r)=>{c.on(r).pen(r,gloss,"#1c2434").tube([[0,.1,0,.0045],[0,.02,0,.0058],[0,-.045,0,.005]],8,[0,0,1]);c.pen(r,chrome,gold).tube([[0,-.045,0,.005],[0,-.062,0,.0012]],8,[0,0,1]);c.brick(.0055,.075,0,.002,.04,.003,0)}),
   keys:thing((c,r)=>{c.on(r).pen(r,chrome,steel).tube(Array.from({length:17},(_,i)=>{const a=i/16*PI*2;return [sin(a)*.017,-.03+cos(a)*.017,0,.0018] as Row}),5,[0,0,1],false);for(const [x,y,w] of [[-.008,-.075,.25],[.009,-.078,-.2]]){c.tube([[x,-.045,w*.02,.0032],[x+w*.03,y,w*.03,.003],[x+w*.05,y-.02,w*.03,.003]],6,[0,0,1]);c.ball(x,-.05,w*.02,.01,.011,.003,.8,10,6);c.brick(x+w*.05+.005,y-.012,w*.03,.007,.011,.0025,0)}c.pen(r,rubber,"#a5622f").brick(.0,-.085,-.008,.022,.05,.006,.5)}),
   bill:thing((c,r)=>{c.on(r).pen(r,enamel,paper).sheet(5,14,(u,v)=>[(u-.5)*.095,.1-v*.36,.03*sin(v*3.4)-.02*v*v+.004*sin(u*PI),tone(paper,v>.96?.85:1)]);c.pen(r,enamel,"#4a4640");for(let i=0;i<11;i++){const y=.075-i*.025,v=(.1-y)/.36,z=.03*sin(v*3.4)-.02*v*v+.0062;c.brick(-.018+(i%3)*.004,y,z,.045,.005,.001,0);c.brick(.034,y,z,.018,.005,.001,0)}c.pen(r,enamel,"#a03a30");const v=.93;c.brick(.01,.1-v*.36,.03*sin(v*3.4)-.02*v*v+.0064,.06,.012,.001,0)}),
+  // Mrs. Gupta's reading glasses come with the page: they are on his nose for as long as he has it. See `carried`.
+  form:thing((c,r)=>{frames(c,c.bone("Specs",r,[0,0,0]));c.on(r).pen(r,enamel,paper).sheet(3,12,(u,v)=>[-.1+(u-.5)*.21,.125+(v-.5)*.297,.016*sin(v*3.2)]);c.pen(r,enamel,"#a03a30").brick(-.1,.25,.013,.15,.018,.001,0);c.pen(r,enamel,"#4a4640");for(let i=0;i<8;i++)c.brick(-.1-(i%3)*.012,.215-i*.021,.018,.15-(i%3)*.024,.004,.001,0);c.pen(r,enamel,"#24304a").brick(-.06,.012,.008,.08,.006,.001,0)}),
+  glasses:thing((c,r)=>frames(c,r)),
   wrench:thing((c,r)=>{c.on(r).pen(r,chrome,steel).tube([[0,-.12,0,.011,.006],[0,.14,0,.013,.0065]],8,[0,0,1]);c.tube(Array.from({length:11},(_,i)=>{const a=.75+i/10*(PI*2-1.5);return [sin(a)*.021,.168+cos(a)*.021,0,.0105,.008] as Row}),7,[0,0,1]);c.tube(Array.from({length:13},(_,i)=>{const a=i/12*PI*2;return [sin(a)*.016,-.135+cos(a)*.016,0,.007,.0075] as Row}),7,[0,0,1],false)}),
   mic:thing((c,r)=>{c.on(r).pen(r,rubber,"#1d1f24").tube([[0,-.085,0,.0115],[0,.05,0,.0165]],12,[0,0,1]);c.pen(r,chrome,steel).tube([[0,.05,0,.018],[0,.06,0,.018]],12,[0,0,1]);c.pen(r,metal,"#3a3d45").ball(0,.085,0,.027,.03,.027,1,16,10)}),
 };
 // Where a thing in the hand goes this frame.
-const at=new T.Matrix4(),w=new T.Vector3(),grab=new T.Vector3();
+const at=new T.Matrix4(),turned=new T.Matrix4(),w=new T.Vector3(),grab=new T.Vector3();
 export function carried(b:Puppet,hold:string,m:T.Matrix4,dt:number,prop:Puppet){
   const c=carries[hold as Hold]??habits[hold],s=c.s,hand=b.byName.get(s<0?"HandL":"HandR")!,k=mind(b),near=hold==="umbrella"||hold==="folded";
   grab.set(-s*.032+c.at[0],-.062+c.at[1],.004+c.at[2]).applyMatrix4(hand.transform);let [x,y,z]=c.turn;
@@ -286,7 +292,9 @@ export function carried(b:Puppet,hold:string,m:T.Matrix4,dt:number,prop:Puppet){
     const top=prop.byName.get("Canopy")!,sx=mix(.075,1,o);top.transform.makeTranslation(top.at.x,top.at.y-.04*(1-o),top.at.z).scale(s3.set(sx,mix(2.7,1,o),sx));
   }
   if(hold==="clapper"){const n=k.held,open=smooth((n-.1)/.4)*(1-smooth((n-.75)/.07));prop.byName.get("Stick")!.q.setFromEuler(e.set(0,0,.55*open));prop.update()}
-  at.compose(w.copy(grab),q.setFromEuler(e.set(x,y,z,"YXZ")),v.set(1,1,1));return at.premultiply(m);
+  at.compose(w.copy(grab),q.setFromEuler(e.set(x,y,z,"YXZ")),v.set(1,1,1));
+  if(hold==="form")prop.byName.get("Specs")!.transform.makeTranslation(0,.157,.099).premultiply(b.byName.get("Head")!.transform).premultiply(turned.copy(at).invert()).scale(v.setScalar(k.who==="khan"?1:0));
+  return at.premultiply(m);
 }
 export const prop=(h:string)=>h==="folded"?"prop:umbrella":h==="film"||h==="suit"||h==="influencer"?"prop:phone":"prop:"+h;
 

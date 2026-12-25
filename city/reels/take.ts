@@ -85,14 +85,14 @@ const fit=(o:Run):Tyre=>o.race.drying?"soft":"wet";
 // Steer into the box and stop. The crew does the rest, and for a moment nothing else makes a sound.
 function stop(s:Story,g:Game,o:Run,c:Vehicle,dt:number){
   const inside=near(c,box,5.2),{me,wet}=o.race,p=g.sets.get("box");
-  if(!o.pit){if(inside&&speed(c)<3.6&&!o.out&&g.hero.ride===mine){o.pit=.001;s.song="";s.heat=0;s.hush();for(const [id,z] of [["mechanic1",-1.35],["mechanic2",1.35]] as const){s.walk(id,c.x-2.1,c.z+z,5)}}else if(!inside&&!near(c,box,9))o.out=false;return}
+  if(!o.pit){if(inside&&speed(c)<3.6&&!o.out&&g.hero.ride===mine){o.pit=.001;cue(s,"hush");s.heat=0;s.hush();for(const [id,z] of [["mechanic1",-1.35],["mechanic2",1.35]] as const){s.walk(id,c.x-2.1,c.z+z,5)}}else if(!inside&&!near(c,box,9))o.out=false;return}
   for(const [at,what] of [[.3,"jack"],[.62,"gun"],[.95,"tyre"],[1.35,"gun"],[1.95,"jack"]] as const)if(o.pit<at&&o.pit+dt>=at)cue(s,what,c);
   o.pit+=dt;c.vx=c.vz=0;c.spin=0;
   for(const id of ["mechanic1","mechanic2"]){const a=s.who(id);if(o.pit>.45&&a.clip!=="kneel"&&o.pit<2.1)Object.assign(a,{state:"still",goal:undefined,clip:"kneel",hold:"wrench",yaw:1.57})}
   if(p)p.text=o.pit<.7?"MAX\nSTOP\nHERE":o.pit<2.1?"MAX\n"+o.pit.toFixed(1)+"\nBREATHE":"MAX\nGO\nGO GO";
   if(o.pit<2.1)return;
   // Early, in time, or a lap late.
-  const late=me.tyre!=="wet"&&wet>.4,dry=o.race.drying;me.tyre=fit(o);me.wear=0;o.pitted++;o.fresh=g.time;o.pit=0;o.out=true;o.told.add(dry?"form":"call");s.song="final";
+  const late=me.tyre!=="wet"&&wet>.4,dry=o.race.drying;me.tyre=fit(o);me.wear=0;o.pitted++;o.fresh=g.time;o.pit=0;o.out=true;o.told.add(dry?"form":"call");cue(s,"back");
   s.say(dry?"take-box-4":late||wet>.12?"take-box-1":"take-box-2",0);for(const [id,z] of [["mechanic1",-456.6],["mechanic2",-451.6]] as const){s.walk(id,3.6,z,3);s.pose(id)}
 }
 // The other cars. The brains say where and how fast, and the wheels do it.
@@ -120,10 +120,26 @@ const boxed=(o:Run)=>{const {me,wet}=o.race,far=o.race.far;return me.tyre!=="wet
 function goal(s:Story):Place|undefined{
   const o=run(s),g=s.game,c=s.go(mine);if(!o||!c)return;if(g.hero.ride!==mine)return {x:c.x,z:c.z};const {me,ring:r}=o.race,left=r.total-((me.s%r.total)+r.total)%r.total;
   if(boxed(o)&&(left<340||left>r.total-12&&gap(c,box)<14))return box;
-  const p=spot(r,Math.ceil((me.s+130)/60)*60);return {x:p.x,z:p.z};
+  // Off the road the arrow points at the nearest piece of it, not at a bend he cannot get to.
+  const p=spot(r,o.off>1?find(r,c,me.s,true).s:Math.ceil((me.s+130)/60)*60);return {x:p.x,z:p.z};
 }
-const todo=(s:Story)=>{const o=run(s),g=s.game;if(!o)return "";if(g.hero.ride!==mine)return "Get back in";if(o.state==="hold")return "Wait for green";if(o.off>1.5)return "Get back on the circuit";if(o.pit)return "Hold it there";
-  if(boxed(o))return o.race.far>2.7?"New tires, or nurse these":"Pit before the rain";return "Finish in the top three"};
+const todo=(s:Story)=>{const o=run(s),g=s.game;if(!o)return "";if(g.hero.ride!==mine)return "Get back in";if(o.state==="hold")return "Wait for green";if(o.off>1.5)return o.off>5?"Get back on the circuit, or Reset":"Get back on the circuit";if(o.pit)return "Hold it there";
+  if(boxed(o))return o.race.far>2.7?"New tires, or nurse these":"Pit before the rain";return o.race.far<1?"Finish in the top three":"Top three"};
+// Back on the road where he last was, and rolling. He asked for it, or he has been lost long enough.
+function rejoin(s:Story,g:Game,o:Run,c:Vehicle){
+  const {me,ring:r}=o.race,p=spot(r,me.s,line(r,me.s));g.put(c,p.x,p.z,p.yaw,g.world.floor(p.x,p.z,4)).driver="hero";c.vx=Math.sin(p.yaw)*22;c.vz=Math.cos(p.yaw)*22;Object.assign(g.hero,{x:c.x,y:c.y,z:c.z,yaw:c.yaw});o.off=0;
+}
+// How far round he is, by the road. Whoever leaves it and comes back further on is racing again at once, and the others get the time he saved.
+function follow(s:Story,g:Game,o:Run,c:Vehicle,dt:number){
+  const {race}=o,{me,ring:r}=race,base=((me.s%r.total)+r.total)%r.total,v=speed(c);let p=find(r,c,base),on=p.d<25;
+  if(!on&&c.ground&&v>6){const q=find(r,c,base,true);on=q.d<r.half[0]&&Math.cos(Math.atan2(c.vx,c.vz)-spot(r,q.s).yaw)>.5;if(on)p=q}
+  if(on){
+    const s1=p.s+Math.round((me.s-p.s)/r.total)*r.total,saved=(s1-me.s)/58-o.off;if(s1-me.s>40&&saved>.3){race.owed=Math.min(3,race.owed+saved);s.bark("take-down-2",4)}
+    me.s=s1;me.o=p.o;o.off=0;
+  }else o.off+=dt;
+  if(g.hero.ride===mine&&!o.pit&&(o.off>12||g.events.some(e=>e.kind==="rescue"))){if(o.off>12)g.emit("start",g.hero,1,"retry");rejoin(s,g,o,c)}
+  me.v=on?v:0;return r.half[Math.floor(base/r.step)%r.n];
+}
 
 function drive(s:Story,g:Game,dt:number,lap:number):boolean|"fail"|void{
   const o=run(s),{race}=o,{me}=race,c=s.go(mine),r=race.ring;
@@ -137,9 +153,7 @@ function drive(s:Story,g:Game,dt:number,lap:number):boolean|"fail"|void{
   }else if(o.clock<3){o.clock+=dt;if(o.quick<0&&o.clock<.45&&speed(c)>.4){o.quick=0;c.turbo=.9;g.emit("boost",c,.8,c.model)}}
   weather(s,o,dt);stop(s,g,o,c,dt);field1(s,g,o,dt);
   if(g.hero.ride===mine&&o.state==="go"&&!o.pit)feel(c,o,dt);
-  // Where he is, by the road and not by a short cut.
-  const base=((me.s%r.total)+r.total)%r.total,p=find(r,c,base),v=speed(c),ok=p.d<25;if(ok){me.s=p.s+Math.round((me.s-p.s)/r.total)*r.total;me.o=p.o;o.off=0}else o.off+=dt;
-  me.v=ok?v:0;const slide=c.ground?Math.abs(c.vx*Math.cos(c.yaw)-c.vz*Math.sin(c.yaw)):0,half=r.half[Math.floor(base/r.step)%r.n];
+  const half=follow(s,g,o,c,dt),v=speed(c),slide=c.ground?Math.abs(c.vx*Math.cos(c.yaw)-c.vz*Math.sin(c.yaw)):0;
   if(race.go&&!me.done)me.wear=Math.min(1,me.wear+wears(me.tyre,race.wet)*(v+slide*1.6)*dt/r.total);
   // Left somewhere he cannot get back to, the car is brought to him.
   if(g.hero.ride!==mine){o.foot+=dt;if(o.foot>4&&gap(g.hero,c)>30||c.sunk>2.4||o.foot>3&&c.y<-.5){const at=g.world.road(g.hero.x,g.hero.z)??spot(r,me.s);g.put(c,at.x,at.z,c.yaw,g.world.floor(at.x,at.z,9));o.foot=0}}else o.foot=0;
@@ -151,8 +165,11 @@ function drive(s:Story,g:Game,dt:number,lap:number):boolean|"fail"|void{
   talk(s,g,o,c,dt,{slide,half,v,off:Math.abs(me.o)>half+1.1});
   if(lap<laps&&me.s>=race.track*lap&&!o.pit)return true;
 }
+// The joke, then where he came and the one thing to do about it.
 const sheets:[string,string][]=[["Fourth","Close. They do not interview close."],["Once more","Everybody was very brave. Three of them were faster."],["Cut!","The car would like the wall to know it is sorry."]];
-function fail(s:Story,o:Run):"fail"{const p=o.race.place;s.now!.lost=p===4?sheets[0]:sheets[1+s.takes%2];return "fail"}
+function fail(s:Story,o:Run):"fail"{
+  const {me,wet,place:p}=o.race,[title,joke]=p===4?sheets[0]:sheets[1+s.takes%2],why=me.tyre!=="wet"&&wet>.4?" Dry tires, wet road: stop when Nana calls.":me.wear>.95?" The tires were gone: stop when Nana calls.":"";
+  s.now!.lost=[title,`${joke} P${p}. Top three needed.${why}`];return "fail"}
 
 function talk(s:Story,g:Game,o:Run,c:Vehicle,dt:number,at:{slide:number;half:number;v:number;off:boolean}){
   const {race}=o,{me}=race,far=race.far,p=race.place;if(!race.go||o.pit)return;
@@ -163,21 +180,24 @@ function talk(s:Story,g:Game,o:Run,c:Vehicle,dt:number,at:{slide:number;half:num
   }
   if(far>2.72&&far<3&&once(o,"form")){s.hush();s.say("take-form-1",0);if(me.tyre==="wet")s.say("take-form-2",.2)}
   if(race.lap===laps&&far>3.02&&far<3.3&&!o.told.has("lead")&&race.cars[0].s>me.s&&s.quiet){o.told.add("lead");s.say("take-form-3",0)}
+  // He pulls level, twice, and both of them have something to say about it.
+  const duke=race.cars[0],level=Math.abs(duke.s-me.s)<6&&at.v>20;if(level&&far>3.5&&far<3.66&&once(o,"level"))s.say("take-level-1",0);if(level&&far>3.86&&s.quiet&&once(o,"door"))s.say("take-level-2",0);
   if(far>3.68&&once(o,"last")){s.hush();for(const k of [1,2,3,4])s.say(`take-last-${k}`,k===1?.1:0)}
-  const box=g.sets.get("box");if(box&&(!o.pitted||g.time>o.fresh+2))box.text="MAX\nP "+p+"\n"+(boxed(o)?"BOX":p<4?"BREATHE":"PUSH");
+  const pit=g.sets.get("box");if(pit&&(!o.pitted||g.time>o.fresh+2))pit.text="MAX\nP "+p+"\n"+(boxed(o)?"BOX":p<4?"BREATHE":"PUSH");
   if(far>3.66)return;
   // Places. Only once it has settled who is in front.
   if(p!==o.seen){o.stood+=dt;if(o.stood>1.1){const up=p<o.seen;o.seen=p;o.stood=0;if(race.time>7&&!race.cars.some(q=>q.halt>0||q.gate>0))say(s,o,up?"up":"down",4,7)}}else o.stood=0;
   if(o.fresh+4<g.time)for(const [k,w] of [.7,.8,.9,.995].entries())if(me.wear>=w&&me.wear<w+.09&&once(o,"worn"+k+"-"+o.pitted))s.bark(`take-worn-${k+1}`,5);
-  const duke=race.cars[0];if(Math.abs(duke.s-me.s)<11&&at.v>20&&duke.v>20)say(s,o,"duke",race.wet>.3?4:2,16);
-  if(at.off||c.crash>.25){if(!o.wide&&at.v>8)say(s,o,"wide",4,14);o.wide=true}else o.wide=false;
+  if(Math.abs(duke.s-me.s)<11&&at.v>20&&duke.v>20)say(s,o,"duke",race.wet>.3?4:2,16);
+  // The way into the pits is not a mistake, and neither is the way out.
+  const lane=near(c,box,150)&&(boxed(o)||c.x<18||g.time<o.fresh+6);if(!lane&&(at.off||c.crash>.25)){if(!o.wide&&at.v>8)say(s,o,"wide",4,14);o.wide=true}else o.wide=false;
   const here=((me.s%race.track)+race.track)%race.track,b=race.ring.bends.find(q=>here-q>30&&here-q<34);if(b!==undefined&&!at.off&&at.v>40)say(s,o,"fast",4,26);
   const away=wrap(Math.atan2(c.vx,c.vz)-spot(race.ring,me.s).yaw);
-  if(at.v<4){o.still+=dt;if(o.still>5&&g.hero.ride===mine&&!near(c,{x:7.5,z:-454},14))say(s,o,"idle",4,11)}else o.still=0;
-  if(at.v>7&&Math.abs(away)>2){o.back+=dt;if(o.back>1.6&&s.bark("take-idle-2",12))o.back=0}else o.back=0;
+  if(at.v<4){o.still+=dt;if(o.still>5&&g.hero.ride===mine&&!near(c,box,14))say(s,o,"idle",4,11)}else o.still=0;
+  if(at.v>7&&Math.abs(away)>2&&!o.off){o.back+=dt;if(o.back>1.6&&s.bark("take-idle-2",12))o.back=0}else o.back=0;
   chatter(s,o);
 }
-const lap=(n:number):Step=>({...n>1?{mark:mark(n)}:{},busy:true,todo,goal,lost:sheets[0],begin:(s,g)=>{if(s.cold||!runs.has(s)){world(s,g,n);if(n===4)s.say("take-form-3",1)}if(n===4)cue(s,"bell",{x:28,y:4,z:flag})},tick:(s,g,dt)=>drive(s,g,dt,n)});
+const lap=(n:number):Step=>({...n>1?{mark:mark(n)}:{},busy:true,todo,goal,lost:sheets[0],begin:(s,g)=>{if(s.cold||!runs.has(s)){world(s,g,n);if(n===4)s.say("take-form-3",1)}if(n===4)cue(s,"bell",{x:28,y:4,z:flag});if(n>1&&!s.cold)cue(s,"lap")},tick:(s,g,dt)=>drive(s,g,dt,n)});
 
 // Tyres. One word, and she would like it now.
 const choose=(s:Story,t:Tyre)=>{const o=run(s);o.race.me.tyre=t;o.told.add("tyre");s.town.close();s.say(`take-${t}-1`,0)};
@@ -217,7 +237,7 @@ function late(s:Story){const g=s.game;clear(g);s.track=undefined;s.air={...calm}
   const p=g.sets.get("box");if(p)p.text="MAX\nP "+(runs.get(s)?.race.place??3)+"\nBREATHE";
   // Nobody else has any business on the grid tonight.
   for(const a of g.actors)if(!a.fixed&&!s.fans.includes(a)&&a.x>12&&a.x<44&&a.z>-486&&a.z<-366&&a.y<4){const [x,z]=[-30-(a.id.length%3)*2,a.z];Object.assign(a,{x,z,y:g.world.floor(x,z,3),home:{x,z}})}}
-const max=(s:Story,x:number,z:number,yaw:number)=>{s.place(x,z,yaw);s.act();const h=s.game.hero;h.vx=h.vz=0};
+const max=(s:Story,x:number,z:number,yaw:number)=>{s.to=undefined;s.place(x,z,yaw);s.act();const h=s.game.hero;h.vx=h.vz=0};
 const look=(id:string,at:string)=>(s:Story)=>{const a=s.who(id),b=at==="max"?s.game.hero:s.who(at);a.yaw+=wrap(Math.atan2(b.x-a.x,b.z-a.z)-a.yaw)*.12};
 const L=(...n:number[])=>()=>n as unknown as Look;
 // The same for a phone held upright, where stepping back would put the lens inside a car or a sign.
@@ -226,14 +246,22 @@ const seen=(s:Story,t:number,ids:[number,string][],now:Set<string>)=>{for(const 
 // Lines that come part of the way through a shot.
 const later=(...ids:[number,string][]):NonNullable<Shot["tick"]>=>{let now=new Set<string>();return (s,_,t,dt)=>{if(t<=dt*1.5)now=new Set();seen(s,t,ids,now)}};
 
+const rank=(s:Story)=>clamp(s.n.place||3,1,3),lanes=[30.6,27,23.4];
 const finish:Shot[]=[
-  // The line, from the road, in slow motion.
-  {from:s=>{const c=s.go(mine);return [34.4,1.7,-447.5,c.x,1.7,Math.min(c.z,-441),40]},for:3.4,hand:.4,begin:(s,g)=>{
-    const c=s.car(mine,"coupe",27.4,-497,0,red),d=s.car(rivals[0],"racer",30.6,-506,0,"#ff3d8b"),v=s.car(rivals[1],"comet",25,-514,0,"#1f9c93");s.ride(mine);gone(s,rivals.slice(2));
-    for(const [o,k] of [[c,58],[d,56],[v,56]] as const){o.vz=k;if(o!==c){o.driver=o===d?"duke":"vera";o.goal={x:o.x,z:900,v:k}}}s.drive(27.4,-300,60);s.n.slow=.32;g.sets.get("grid")!.on=false;cue(s,"crowd");cue(s,"bell")},
+  // The line, from behind the fence, in slow motion, in the order they really crossed it. The lens stays with him.
+  {from:s=>{const c=s.go(mine);return [38.6,2.95,-446,c.x,1.9,c.z,36]},to:s=>{const c=s.go(mine);return [38.6,2.95,-446,c.x,1.9,c.z,24]},tall:(s,k)=>{const c=s.go(mine);return [37,2.9,-448,c.x,1.9,c.z,mix(62,46,k)]},for:1.3,hand:.5,begin:(s,g)=>{
+    // Whatever was on the radio, nobody is listening.
+    s.hush();s.line=undefined;s.free=0;
+    const first=run(s).race.order.map(q=>q.who.id).filter(id=>id!=="max"),p=rank(s);first.splice(p-1,0,"max");gone(s,first.slice(3).map(id=>"r-"+id));s.car(mine,"coupe",0,0,0,red);s.ride(mine);
+    let k=0;for(const [i,id] of first.slice(0,3).entries()){const o=s.go(id==="max"?mine:"r-"+id),x=lanes[id==="max"?0:++k];g.put(o,x,-478-(i-p+1)*8.5,0);o.vz=58-i;if(id!=="max"){o.driver=id;o.goal={x,z:900,v:58-i}}}
+    s.drive(lanes[0],-300,60);s.n.slow=.32;g.sets.get("grid")!.on=false;cue(s,"crowd");cue(s,"bell");cue(s,"hit");screens(s,"RESULT\n"+first.slice(0,3).map((id,i)=>i+1+" "+(id==="max"?s.town.name:id).toUpperCase()).join("\n"))},
     tick:(s,g,t,dt)=>{if(Math.floor(t*5)!==Math.floor((t-dt)*5))cue(s,"camera",{x:36,y:3,z:-450},.5)}},
+  // His face, and where he came, in letters anybody can read.
+  {from:L(29.4,2.75,-448.4,31.4,2.7,-446.2,34),to:L(29.6,2.78,-448.2,31.4,2.74,-446.2,28),for:2.8,hand:.3,lamp:mine,begin:s=>{delete s.n.slow;gone(s,rivals);s.film!.shot!.over="P"+rank(s);s.car(mine,"coupe",27.6,-452.6,.5,red);max(s,31.4,-446.2,-2.4);phones(s,"cheer");cue(s,"crowd")},tick:(s,_,t)=>{if(t>1.5)s.act("cheer")}},
+  {from:L(12.4,2.85,-447.8,9.5,2.66,-450.6,28),to:L(12.1,2.85,-448.1,9.5,2.68,-450.6,24),lamp:mine,begin:s=>{s.act();s.car(mine,"coupe",17.6,-445.4,-2.14,red);s.put("nana",9.6,-450.6,.75);s.say(`take-flag-${rank(s)}`)}},
   // It is over, and it is raining a little, and there is an invoice.
-  {from:L(29.6,2.55,-458.6,33.6,2.35,-451.6,34),to:L(30.4,2.6,-457.6,33.6,2.4,-451.6,32),tall:T(29.6,2.65,-458.6,33.4,2.5,-451.6,58,30.4,2.7,-457.6,33.4,2.5,-451.6,56),say:["take-bill-1"],lamp:mine,begin:s=>{delete s.n.slow;late(s);s.car(mine,"coupe",28.4,-460,.42,red);max(s,32.7,-452.4,.9);s.put("invoice",34.2,-451.4,-2.2,undefined,"write");s.pose("invoice","write","clipboard")}},
+  {from:L(31.6,2.85,-454.7,34.55,2.6,-451.65,33),to:L(32,2.85,-454.2,34.55,2.62,-451.65,30),tall:T(31.2,2.85,-455.4,34.5,2.5,-451.6,36,31.6,2.85,-454.9,34.45,2.5,-451.55,34),say:["take-bill-1"],lamp:mine,begin:s=>{s.film!.shot!.over="";late(s);s.car(mine,"coupe",30.4,-459.2,.45,red);max(s,33,-456,.3);s.put("invoice",34.2,-451.4,-2.5,undefined,"write");s.pose("invoice","write","clipboard")},
+    tick:(s,_,t)=>{if(t>3.2)s.film!.shot!.over="510"}},
 ];
 const interview=(s:Story)=>{late(s);max(s,39.2,-457.9,3)};
 const live:Shot[]=[
@@ -259,19 +287,21 @@ const read:Shot[]=[
     tick:s=>{const [id,,,,,,z,x]=convoy[0],c=s.go(id),d=c.z-z;c.goal={x:d<11?x+2.4:x,z:c.z-9,v:d<.4?0:Math.min(eleven,.7+d*.55)};if(d<.4)c.vz*=.8;for(const [i,o] of convoy.entries())if(i){const q=s.go(o[0]),l=q.z-o[6]-6;q.goal={x:o[7],z:q.z-9,v:l<.4?0:Math.min(eleven,.6+l*.5)}}}},
   {from:L(29.6,2.95,-456.4,33,2.6,-452.2,34),to:L(29.9,2.95,-456.1,33,2.65,-452.2,31),say:["take-read-1"],lamp:"taxi",begin:s=>{reading(s);s.pose("vale","reach","pen")}},
   // He looks at the pen for a long time.
-  {from:L(33.9,2.95,-450.9,31.6,2.72,-453.4,24),to:L(33.6,2.9,-451.2,31.6,2.74,-453.4,21),for:3.3,lamp:"taxi",begin:s=>s.pose("khan","look"),tick:look("khan","vale")},
-  {from:L(33.8,2.85,-455.3,31.3,2.55,-452.5,34),to:L(33.6,2.85,-455.1,31.3,2.55,-452.6,31),say:["take-read-2"],lamp:"taxi",begin:s=>{s.put("host",35.4,-456.6,-.8);s.pose("host",undefined,"mic");s.put("gupta",30.7,-449.8,2.6);s.walk("gupta",31.1,-452.1,1.5);s.pose("vale",undefined,"pen")},tick:(s,_,t)=>{look("khan","gupta")(s);if(t>1){look("gupta","khan")(s);s.pose("gupta","reach")}}},
+  {from:L(33.9,2.95,-450.9,31.6,2.72,-453.4,24),to:L(33.6,2.9,-451.2,31.6,2.74,-453.4,21),for:3.3,lamp:"taxi",begin:s=>{s.pose("khan");s.who("khan").yaw=.95},tick:look("khan","vale")},
+  // Two hands and a pair of glasses.
+  {from:L(32.7,2.3,-452.2,31.32,2.08,-452.78,30),to:L(32.7,2.62,-452.3,31.5,2.64,-453.15,32),for:3.7,say:["take-read-2"],lamp:mine,begin:s=>{s.car(mine,"coupe",36.8,-449.9,-2.08,red);s.put("vale",35.2,-451,-2);s.put("aide",36.3,-450.4,-2);s.pose("aide",undefined,"umbrella");s.put("host",35.4,-456.6,-.8);s.pose("host",undefined,"mic");s.put("khan",K.x,K.z,-.4);s.put("gupta",31.15,-452.35,2.74);s.pose("gupta","reach","glasses")},
+    tick:(s,_,t,dt)=>{if(t>=1.1&&t-dt<1.1)s.pose("khan","reach");if(t>=2&&t-dt<2){s.pose("gupta");s.pose("khan","reach","glasses")}if(t>=2.8&&t-dt<2.8)s.pose("khan",undefined,"glasses")}},
   // A man reading in a language he was too proud to say he did not have.
-  {from:L(33.4,2.7,-456.4,31.7,2.62,-453.3,30),to:L(33.4,2.72,-456,31.7,2.7,-453.3,24),say:["take-read-3"],lamp:"taxi",begin:s=>{s.put("khan",K.x,K.z,2.35);s.pose("khan","read","bill");s.put("gupta",30.5,-452.3,1.9);s.pose("gupta")}},
+  {from:L(33.4,3.15,-456.4,31.7,2.6,-453.3,30),to:L(33.4,3.2,-456,31.7,2.68,-453.3,24),say:["take-read-3"],lamp:"taxi",begin:s=>{s.car(mine,"coupe",32.6,-463.6,1.07,red);s.put("khan",K.x,K.z,2.35);s.pose("khan","read","form");s.put("gupta",30.5,-452.3,1.9);s.pose("gupta")}},
   // And there they are.
   {from:L(33.1,3.05,-456.2,28,2.1,-430,44),to:L(32.7,3.05,-455.5,28,2.1,-430,40),for:3.9,begin:s=>{s.put("khan",31.9,-453.4,-.18);s.put("gupta",30.2,-451.8,.1);s.put("vale",35.4,-452,-1);s.put("aide",36.5,-451.3,-1.3);s.pose("aide",undefined,"umbrella");s.put("host",34.6,-456.4,-.5);s.pose("host","reach","mic")},tick:later([.7,"take-read-4"])},
-  {from:L(33.1,2.72,-455.6,31.6,2.72,-453.4,24),to:L(32.9,2.72,-455.3,31.6,2.74,-453.4,20),say:["take-read-5"],lamp:"taxi",begin:s=>{s.put("khan",K.x,K.z,2.5);s.pose("khan",undefined,"bill")}},
-  {from:L(32.6,2.9,-456.6,35.1,2.62,-453,34),to:L(32.8,2.9,-456.3,35.1,2.62,-453,31),say:["take-read-6"],lamp:"taxi",begin:s=>{s.put("vale",34.4,-451.9,2.6);s.put("aide",35.5,-451,2.6);s.pose("aide",undefined,"umbrella");s.put("invoice",35.9,-453.6,-1.3);s.pose("invoice","write","clipboard")},tick:look("vale","invoice")},
+  {from:L(33.1,2.72,-455.6,31.6,2.72,-453.4,24),to:L(32.9,2.72,-455.3,31.6,2.74,-453.4,20),say:["take-read-5"],lamp:"taxi",begin:s=>{s.put("khan",K.x,K.z,2.5);s.pose("khan",undefined,"form")}},
+  {from:L(32.6,2.9,-456.6,35.1,2.62,-453,34),to:L(32.8,2.9,-456.3,35.1,2.62,-453,31),say:["take-read-6"],lamp:mine,begin:s=>{s.car(mine,"coupe",31.2,-460.8,.57,red);s.put("vale",34.4,-451.9,2.6);s.put("aide",35.5,-451,2.6);s.pose("aide",undefined,"umbrella");s.put("invoice",35.9,-453.6,-1.3);s.pose("invoice","write","clipboard")},tick:look("vale","invoice")},
 ];
 const W={x:31.05,z:-448.6},leaning=(s:Story)=>{reading(s);s.put("khan",W.x,W.z,-1.35);s.pose("khan","reach");s.put("gupta",30.2,-452.6,-.2);s.put("pip",34.8,-451.4,-1);s.pose("pip",undefined,"camera");screens(s,"METER\n0")};
 const meter:Shot[]=[
   // The pen goes back to its owner.
-  {from:L(30.2,2.9,-456,32.7,2.62,-452.6,32),for:2.2,lamp:"taxi",begin:s=>{reading(s);s.pose("khan","reach","pen");s.pose("vale")},tick:(s,_,t)=>{if(t>1.1){s.pose("khan");s.pose("vale",undefined,"pen")}}},
+  {from:L(34.2,2.6,-455,32.4,2.42,-452.7,34),to:L(34.1,2.6,-454.8,32.4,2.42,-452.7,30),for:2.2,lamp:"taxi",begin:s=>{reading(s);s.put("host",37,-458.4,-.8);s.pose("khan","reach","pen");s.pose("vale")},tick:(s,_,t)=>{if(t>1.1){s.pose("khan");s.pose("vale",undefined,"pen")}}},
   // Past every camera.
   {from:L(34.6,2.6,-445.6,31.6,2.5,-452.6,40),to:L(34.4,2.6,-445.9,31.2,2.5,-449,36),for:4,begin:s=>{s.put("khan",32.2,-454.2,0);s.walk("khan",W.x+.5,W.z,1.45);s.put("vale",34.9,-453.6,-.6);s.put("aide",36,-452.9,-.6);s.pose("aide",undefined,"umbrella")},tick:s=>{const p=s.who("pip"),k=s.who("khan");p.yaw+=wrap(Math.atan2(k.x-p.x,k.z-p.z)-p.yaw)*.1;}},
   // What the clicking was.
@@ -294,6 +324,7 @@ const owners:Shot[]=[
 ];
 const home0=(s:Story)=>{owners0(s);s.put("vale",34.2,-453,-2.6);s.put("aide",35.3,-452.5,-2.4);s.pose("aide",undefined,"umbrella");s.extra("sandy","Officer Sandy","cop",32.6,-454.6,.9);s.pose("sandy","write","pen");s.put("gupta",31.2,-451.2,2.2);s.put("khan",30.2,-452.6,1.6);s.put("invoice",36.4,-455.4,-1);s.pose("invoice","write","clipboard");screens(s,"PORT 510\nTAXI\nTAXI\nTAXI")};
 const cab=(s:Story)=>{home0(s);for(const id of ["vale","aide"])s.put(id,id==="vale"?33:34,-360,0);s.put("sandy",32.4,-366,0);const c=s.go("taxi");c.driver="khan";c.mate="max";max(s,60,-505,0);s.put("gupta",30.15,-437.1,2.6);s.act()};
+const off=(s:Story,t:number)=>{for(const [i,o] of convoy.entries()){const c=s.go(o[0]);c.goal={x:28,z:c.z-12,v:i<7&&t>.3+i*.45?eleven:0}}};
 const home:Shot[]=[
   {from:L(35.9,2.9,-457.4,33.1,2.6,-453.3,38),to:L(35.6,2.9,-457,33.1,2.6,-453.3,35),say:["take-home-1","take-home-2","take-home-3"],lamp:"taxi",begin:home0,tick:s=>{const l=s.line?.id;look("sandy","vale")(s);if(l==="take-home-3")look("vale","gupta")(s);else look("vale","sandy")(s)}},
   // Nobody moves. He gets smaller.
@@ -301,21 +332,24 @@ const home:Shot[]=[
     tick:(s,_,t,dt)=>{if(t>2.6&&t-dt<=2.6)s.walk("sandy",33,-383,1.55)}},
   {from:L(30.7,2.75,-453.2,29.75,2.32,-447.8,30),to:L(30.5,2.72,-452.6,29.7,2.34,-447.8,27),lamp:mine,say:["take-home-4","take-home-5","take-home-6","take-home-7"],begin:s=>{cab(s);s.car(mine,"coupe",31.8,-458.6,-.2,red).driver=""}},
   // Eleven miles an hour, indicator on, and six cars waiting politely behind.
-  {from:L(31.6,2.3,-466,28.6,1.9,-450,42),to:L(24.5,20,-485,28,0,-457,50),tall:T(31.6,2.3,-466,28.6,2.6,-450,62,25.5,19,-482,28,0,-455,66),for:8.6,fade:"out",begin:s=>{cab(s);s.car(mine,"coupe",20.8,-461,.1,red).driver="";for(const [id,,,driver] of convoy)s.go(id).driver=driver;s.go("taxi").mate="max";for(const id of ["otis","rosa","lulu","nico","hank","della"])s.put(id,60,-500,0);s.put("gupta",61,-500,0);s.put("khan",62,-500,0);s.put("skeet",63,-500,0);phones(s,"cheer");cue(s,"crowd",undefined,.8)},
-    tick:(s,g,t)=>{for(const [i,o] of convoy.entries()){const c=s.go(o[0]),v=t>.3+i*.45?eleven:0;c.goal={x:28,z:c.z-12,v:i>6?0:v}}}},
+  {from:L(31.6,2.3,-463,28.6,2.2,-450,42),to:L(32.4,2.5,-464,28.4,2.2,-452,38),tall:T(31.6,2.3,-463,28.6,2.6,-450,62,32.4,2.5,-464,28.4,2.4,-452,60),for:3.2,begin:s=>{cab(s);s.car(mine,"coupe",20.8,-461,.1,red).driver="";for(const [id,,,driver] of convoy)s.go(id).driver=driver;s.go("taxi").mate="max";for(const id of ["otis","rosa","lulu","nico","hank","della"])s.put(id,60,-500,0);s.put("gupta",61,-500,0);s.put("khan",62,-500,0);s.put("skeet",63,-500,0);phones(s,"cheer");cue(s,"crowd",undefined,.8)},
+    tick:(s,_,t)=>off(s,t)},
+  // And from above, getting smaller, all the way home.
+  {from:s=>[43,12,-508,28.4,1.5,s.go("taxi").z+9,40],to:s=>[47,34,-536,28.2,1,s.go("taxi").z+17,42],for:7,fade:"out",begin:s=>{rolling7(s,-481,7);s.go("taxi").mate="max"},tick:s=>off(s,9)},
 ];
 // Whatever is left of the night goes home, and the road opens again.
 function after(s:Story,g:Game){gone(s,[mine,...rivals,...convoy.map(c=>c[0])]);delete s.n.turn;delete s.n.slow;cue(s,"meter:off");s.song="";max(s,31,-452,-1.9);for(const id of [...s.extras]){g.actors=g.actors.filter(a=>a.id!==id);s.extras.delete(id)}reopen(g);runs.delete(s);for(const [id,[,,x,z,yaw]] of Object.entries(lead))s.put(id,x,z,yaw)}
 // Before the lights. The villain wishes everybody well, and the favourite is being photographed.
 const paddock=(s:Story)=>{s.go(mine).driver="";s.game.hero.ride="";s.game.hero.state="foot";s.game.put(s.go(mine),39,-448.5,-2.8);s.go(rivals[0]).driver="";s.put("duke",34.2,-460.2,.72,undefined,"lean")};
 const opening:Shot[]=[
-  {from:L(28,33,-560,28,3,-452,46),to:L(28,4.6,-497,28,4.4,-452,44),for:4.4,say:["take-grid-1"],begin:(s,g)=>{world(s,g,1);s.ride(mine);cue(s,"crowd");screens(s,"PORT 510\nGRAND PRIX\nTONIGHT")}},
+  // Down the strip and under the city's own arch, so nothing stands in front of the name.
+  {from:L(28,33,-560,28,3,-452,46),to:L(28,3.6,-475,28,6.2,-452,56),for:4.6,say:["take-grid-1"],begin:(s,g)=>{world(s,g,1);s.ride(mine);cue(s,"crowd");screens(s,"PORT 510\nGRAND PRIX\nTONIGHT")}},
   // This is what the photographer sees.
-  {from:L(36.6,2.75,-457.4,34.4,2.5,-460.6,40),to:L(36.4,2.75,-457.7,34.8,2.5,-460.8,36),tall:T(37.4,2.85,-456.9,34.8,2.5,-461.2,66,37.3,2.85,-457,34.8,2.5,-461.2,64),say:["take-grid-2"],lamp:mine,hand:.5,begin:s=>{paddock(s);max(s,37.2,-464.4,-.6);s.act(undefined,"bill");s.stroll(35.7,-461.9)},tick:(s,g,t,dt)=>{if(Math.floor(t*1.6)!==Math.floor((t-dt)*1.6))cue(s,"camera",{x:36.6,y:3,z:-457},.7);if(t>1.2)look("duke","max")(s)}},
-  {from:L(38.6,2.9,-459.3,34.9,2.6,-461.2,34),to:L(38.2,2.88,-459.5,34.9,2.6,-461.2,31),say:["take-grid-3","take-grid-4"],lamp:mine,begin:s=>{paddock(s);max(s,35.7,-462,-.72);s.act(undefined,"bill");s.who("duke").yaw=2.4;s.pose("duke")},tick:s=>{if(s.line?.id==="take-grid-4"){s.pose("duke","arms");const d=s.who("duke");d.yaw+=wrap(1.3-d.yaw)*.07}}},
+  {from:L(36.6,2.75,-457.4,34.4,2.5,-460.6,40),to:L(36.4,2.75,-457.7,34.8,2.5,-460.8,36),tall:T(37.4,2.85,-456.9,34.8,2.5,-461.2,66,37.3,2.85,-457,34.8,2.5,-461.2,64),say:["take-grid-2"],lamp:mine,hand:.5,begin:s=>{paddock(s);max(s,37.2,-464.4,-.6);s.act(undefined,"form");s.stroll(35.7,-461.9)},tick:(s,g,t,dt)=>{if(Math.floor(t*1.6)!==Math.floor((t-dt)*1.6))cue(s,"camera",{x:36.6,y:3,z:-457},.7);if(t>1.2)look("duke","max")(s)}},
+  {from:L(38.6,2.9,-459.3,34.9,2.6,-461.2,34),to:L(38.2,2.88,-459.5,34.9,2.6,-461.2,31),say:["take-grid-3","take-grid-4"],lamp:mine,begin:s=>{paddock(s);max(s,35.7,-462,-.72);s.act("reach","form");s.who("duke").yaw=2.4;s.pose("duke")},tick:s=>{if(s.line?.id==="take-grid-4"){s.pose("duke","arms");const d=s.who("duke");d.yaw+=wrap(1.3-d.yaw)*.07}}},
   {from:L(28,2.6,-479,28,5.9,-455,40),to:L(28,2.7,-476,28,6.1,-455,36),say:["take-grid-5"],begin:(s,g)=>{world(s,g,1);s.ride(mine);screens(s,"DESK\n0")}},
 ];
-export const mission:Mission={id:"take",title:"One More Take",hour:21.5,pay:0,call:"Get to the starting grid",at:[24,flag-20,0],song:"final",air:{wet:.06,fog:.06},
+export const mission:Mission={id:"take",title:"One More Take",hour:21.5,pay:0,call:"Get to the starting grid",at:[24,flag-20,0],song:"final",end:"quiet",air:{wet:.06,fog:.06},
   dress:s=>{s.build("grid");s.build("box")},
   steps:[
     {film:opening,end:(s,g)=>{s.put("duke",0,-520,0);world(s,g,1);s.ride(mine)}},

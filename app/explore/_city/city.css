@@ -46,6 +46,8 @@
 .p-film p{position:absolute;margin:0;color:var(--paper);text-wrap:balance;font:italic 800 clamp(40px,7vw,104px)/.95 var(--type);letter-spacing:-.02em}
 .p-film p:nth-of-type(1){inset:0;display:grid;place-content:center;padding:0 12vw;text-align:center}
 .p-film p:nth-of-type(2){left:max(var(--gap),5vw);right:20vw;bottom:calc(var(--bar) + 3.5vh);font-size:clamp(28px,3.8vw,56px);text-shadow:0 .03em .4em oklch(.1 .01 70/.9)}
+/* A place or a number is the whole picture. */
+.p-film p[data-big]{font-size:clamp(96px,20vw,280px)}
 .p-hud .p-next{position:absolute;right:var(--gap);top:calc(var(--top) - 8px);padding:7px 0;border:0;background:none;font-size:15px;color:var(--soft)}
 /* On glass the word is a button, so a stray thumb elsewhere never skips. */
 [data-hand=touch][data-film=true] .p-next{pointer-events:auto;touch-action:none;min-width:72px;min-height:44px;padding:0 16px;border-radius:4px;background:var(--plate);color:var(--paper);font-weight:600}
