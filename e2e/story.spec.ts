@@ -63,18 +63,14 @@ for(const [width,height] of [[1440,900],[390,844]] as const)test.describe(width+
 });
 
 test("the way to skip a film is written where it can be read",async({page})=>{
-  // BUG: guide.css gives every .p-skip a clip-path until it is focused, and the film's hint has that class too.
-  test.fail();
-  await enter(page);await film(page);await run(page,2,true);const hint=page.locator(".p-film .p-skip");await expect(hint).toContainText("Skip");
+  await enter(page);await film(page);await run(page,2,true);const hint=page.locator(".p-film .p-next");await expect(hint).toContainText("Skip");
   expect(await hint.evaluate(n=>getComputedStyle(n).clipPath)).toBe("none");
 });
 test.describe("on a phone",()=>{
   test.use({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:3});
-  test("a tap skips a film",async({page})=>{
-    // BUG: during a film the thumb buttons are hidden and a tap on the picture presses nothing.
-    test.fail();
-    await enter(page);await film(page);await run(page,2,true);await expect(page.locator(".p-film .p-skip")).toContainText("Tap to skip");
-    await page.touchscreen.tap(195,300);await frames(page,3);expect((await now(page)).film).toBe(false);
+  test("the button skips a film and a stray tap does not",async({page})=>{
+    await enter(page);await film(page);await run(page,2,true);const skip=page.locator(".p-film .p-next"),b=(await skip.boundingBox())!;expect(b.width).toBeGreaterThanOrEqual(44);expect(b.height).toBeGreaterThanOrEqual(44);
+    await page.touchscreen.tap(195,300);await frames(page,3);expect((await now(page)).film).toBe(true);await skip.tap();await frames(page,3);expect((await now(page)).film).toBe(false);
   });
   test("after the film a thumb walks him straight away",async({page})=>{
     await enter(page);await film(page);await skip(page);const a=await now(page);

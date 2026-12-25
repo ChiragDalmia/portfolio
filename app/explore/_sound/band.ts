@@ -1,5 +1,6 @@
-import {between,fade,Filter,gauss,level,Mode,noise,press,TAU,type Rng} from "./dsp.ts";
+import {between,fade,Filter,gauss,level,Mode,noise,press,saw,TAU,type Rng} from "./dsp.ts";
 import {strike,thump} from "./hits.ts";
+import {round as rounds} from "./tuning.ts";
 
 export const pitch=(midi:number)=>440*2**((midi-69)/12);
 // A plucked string: a kink runs both ways and loses a little top each time it
@@ -29,8 +30,6 @@ export function pluck(midi:number,r:Rng,rate:number,seconds:number){
   strike(out,1,[[180,.02,.5],[420,.015,.4],[1300,.006,.3]],2.4,.05*w.level,r,rate);
   return [fade(level(out,.5),rate,.0015,Math.min(.4,seconds*.3))];
 }
-// A ramp with its corner rounded, so it never whistles.
-const saw=(p:number,step:number)=>{let y=2*p-1;if(p<step){const t=p/step;y-=t+t-t*t-1}else if(p>1-step){const t=(p-1)/step;y-=t*t+t+t+1}return y};
 // Two saws and a sine through a filter that snaps shut, bent at the end so a phone still plays its overtones.
 export function bass(midi:number,r:Rng,rate:number,seconds:number){
   const hz=pitch(midi),n=Math.round(seconds*rate),out=new Float32Array(n),low=new Filter(),two=new Filter();
@@ -45,16 +44,17 @@ export function bass(midi:number,r:Rng,rate:number,seconds:number){
   return [fade(level(out,.72),rate,.001,.08)];
 }
 // A held chord voice: three saws that drift against each other behind a filter that opens and closes once.
-export function pad(midi:number,r:Rng,rate:number,seconds:number){
-  const hz=pitch(midi),n=Math.round(seconds*rate),out=new Float32Array(n),low=new Filter(),two=new Filter(),floor=new Filter("high",hz*.6,.6,rate);
-  const voices=[.9952,1,1.0051].map(k=>({step:hz*k*(1+.0004*gauss(r))/rate,p:r(),turn:between(r,.14,.4),from:r()}));
+export function pad(midi:number,r:Rng,rate:number,seconds:number,wide=false){
+  const hz=pitch(midi),n=Math.round(seconds*rate),voices=[.9952,1,1.0051].map(k=>({step:hz*k*(1+.0004*gauss(r))/rate,p:r(),turn:between(r,.14,.4),from:r()}));
+  // With room to spare it is two pads, each leaning on a different saw.
+  const sides=(wide?[[1.5,1,.3],[.3,1,1.5]]:[[1,1,1]]).map(share=>({share,out:new Float32Array(n),low:new Filter(),two:new Filter(),floor:new Filter("high",hz*.6,.6,rate)}));
   for(let i=0;i<n;i++){
     const t=i/rate;
-    if(i%64===0){const f=260+hz*(1.8+2.4*Math.sin(Math.PI*i/n));low.set("low",f,.8,rate);two.set("low",f*1.7,.6,rate)}
-    let x=0;for(const v of voices){x+=saw(v.p,v.step);v.p=(v.p+v.step*(1+.0011*Math.sin(TAU*(v.from+v.turn*t))))%1}
-    out[i]=floor.run(two.run(low.run(x*.33)))*(1-Math.exp(-t/.14));
+    if(i%64===0){const f=260+hz*(1.8+2.4*Math.sin(Math.PI*i/n));for(const o of sides){o.low.set("low",f,.8,rate);o.two.set("low",f*1.7,.6,rate)}}
+    const now=voices.map(v=>{const x=saw(v.p,v.step);v.p=(v.p+v.step*(1+.0011*Math.sin(TAU*(v.from+v.turn*t))))%1;return x});
+    for(const o of sides)o.out[i]=o.floor.run(o.two.run(o.low.run((now[0]*o.share[0]+now[1]*o.share[1]+now[2]*o.share[2])*.33)))*(1-Math.exp(-t/.14));
   }
-  return [fade(level(out,.5),rate,.004,Math.min(.5,seconds*.2))];
+  return sides.map(o=>fade(level(o.out,.5),rate,.004,Math.min(.5,seconds*.2)));
 }
 // The voice that carries the tune: two saws and an octave below, bright at the front and singing after.
 export function lead(midi:number,r:Rng,rate:number,seconds:number){
@@ -113,6 +113,42 @@ export function bar(midi:number,r:Rng,rate:number,seconds:number){
   strike(out,2,[[310,.02,.5],[1250,.008,.5],[3100,.004,.3]],.7,.05,r,rate);
   return [fade(out,rate,.0012,Math.min(.5,seconds*.35))];
 }
+// A grand piano, from the felt up. Each string is a little sharper the higher it divides, and lets go fast before it sings.
+export function keys(midi:number,r:Rng,rate:number,seconds:number){
+  const hz=pitch(midi)*(1+.0003*gauss(r)),n=Math.round(seconds*rate),out=new Float32Array(n),stiff=.00012*2**((midi-48)/14),long=Math.min(9,5.2*(220/hz)**.5),felt=between(r,1.9,2.3)*(hz/220)**.25;
+  for(let k=1;k<18;k++){
+    const f=hz*k*Math.sqrt(1+stiff*k*k);if(f>rate*.43)break;
+    const amp=Math.abs(Math.sin(Math.PI*k*.127))*Math.exp(-(((k-1)/(4.6*felt))**1.1))/k**.55,fall=long/(1+.32*(k-1)),wr=TAU*f/rate,p=r()*.3;
+    // Two strings, almost together.
+    for(const [split,share] of [[1,.6],[1+between(r,.0003,.0008),.4]])for(let i=0;i<n;i++){const t=i/rate;out[i]+=Math.sin(wr*split*i+p)*amp*share*(.62*Math.exp(-6.9*t/(fall*.22))+.38*Math.exp(-6.9*t/fall))}
+  }
+  const box=new Filter("peak",240,.8,rate,2.5);for(let i=0;i<n;i++)out[i]=box.run(out[i])*Math.min(1,i/rate/.0022);
+  const top=Math.max(...[0,1].map(h=>out.subarray(h*n>>2,(h+1)*n>>2).reduce((m,v)=>Math.max(m,Math.abs(v)),0)));for(let i=0;i<n;i++)out[i]*=.5/top;
+  strike(out,1,[[96,.05,.6],[210,.035,.5],[640,.012,.3]],3,.055,r,rate);
+  return [fade(level(out,.5),rate,.0012,Math.min(.5,seconds*.3))];
+}
+// Five players on one part. It opens slowly, then goes round from `round` to the end without a seam.
+export function bow(midi:number,r:Rng,rate:number,seconds:number,wide=false){
+  const hz=pitch(midi),from=Math.round(rounds*rate),blend=Math.round(.12*rate),n=Math.max(from+blend*2,Math.round(seconds*rate)),hall=(wide?[0,1]:[0]).map(()=>new Float32Array(n+blend));
+  for(let v=0;v<5;v++){
+    const own=hz*(1+(v-2)*.0021+.0006*gauss(r)),low=new Filter(),hair=new Filter("band",Math.min(6000,hz*7),.6,rate),shake=between(r,4.9,6.1),turn=r(),slow=between(r,.06,.16);let p=r(),grip=.5;
+    const seat=wide?.5+(v-2)*.22:1;
+    for(let i=0;i<n+blend;i++){
+      const t=i/rate,step=own*(1+.0034*Math.sin(TAU*(turn+shake*t))*Math.min(1,t/.3))/rate;
+      if(i%64===0){low.set("low",Math.min(7600,hz*2.2+900+1500*Math.min(1,t/.3)),.7,rate);grip+=(r()-grip)*.2}
+      p=(p+step)%1;const x=(low.run(saw(p,step))+hair.run(r()*2-1)*.05*(.5+grip))*(1-Math.exp(-t/slow))*.2;hall[0][i]+=x*seat;if(wide)hall[1][i]+=x*(1-seat);
+    }
+  }
+  const tones=[[290,1.4,3],[520,1.8,2.5],[1150,1.2,2],[2600,.9,3]].map(([f,q,g])=>[f*between(r,.97,1.03),q,g]);
+  return hall.map(all=>{
+    const chain=[new Filter("high",hz*.6,.6,rate),...tones.map(([f,q,g])=>new Filter("peak",f,q,rate,g))];for(const c of chain)c.over(all);
+    const out=all.slice(0,n);
+    // The last stretch melts into what came just before the turning point.
+    for(let i=0;i<blend;i++){const u=i/blend;out[n-blend+i]=all[n-blend+i]*Math.sqrt(1-u)+all[from-blend+i]*Math.sqrt(u)}
+    level(out,.5);for(let i=0;i<rate*.004;i++)out[i]*=i/(rate*.004);
+    return out;
+  });
+}
 const skin=(hz:number,long:number,slap:number)=>(r:Rng,rate:number)=>{
   const n=Math.round((long*4+.05)*rate),out=new Float32Array(n),f=hz*between(r,.985,1.015);
   thump(out,1,f*1.16,f,long,.6,()=>.5,rate,.9);strike(out,2,[[f*1.59,long*.8,.6],[f*2.3,long*.45,.35],[f*3.6,.02,.3]],1.6,.3,r,rate);
@@ -163,6 +199,29 @@ export const kit:Record<string,(r:Rng,rate:number)=>Float32Array[]>={
     for(let i=0;i<n;i++){const t=i/rate;out[i]=high.run(band.run(out[i]))*Math.min(1,t/.0015)*(.55*Math.exp(-t/.05)+.45*Math.exp(-t/.17))}
     for(let k=0;k<16;k++)strike(out,2,[[4600*(2.2**r()),.12+.1*r(),1]],.15,.02,r,rate);
     return [fade(level(out,.42),rate,.0008,.08)];
+  },
+  // The clockwork of an old taxi meter: a wheel, a pawl and a tin case.
+  meter(r,rate){
+    const n=Math.round(.16*rate),out=new Float32Array(n),high=r()<.5?1:.86;
+    strike(out,2,[[1760,.03,1],[2930,.02,.8],[4480,.012,.6],[620,.018,.5]],.35,.7,r,rate,high);strike(out,.021*rate,[[1310,.018,.6],[3300,.012,.4]],.3,.34,r,rate,high);
+    return [fade(level(out,.6),rate,.0006,.04)];
+  },
+  // Air rushing up to the first beat of the next part, and a cymbal played backwards. Both last 1.9 seconds and are stretched to one bar.
+  riser(r,rate){
+    const n=Math.round(1.9*rate),out=noise(n,r),band=new Filter(),low=new Filter("high",240,.6,rate);let p=0;
+    for(let i=0;i<n;i++){const u=i/n;if(i%32===0)band.set("band",320*24**u,1.1+1.6*u,rate);p=(p+(180*7**u)/rate)%1;out[i]=low.run(band.run(out[i])*1.5+saw(p,(180*7**u)/rate)*.1*u)*u**1.9*(.8+.2*Math.sin(TAU*(4*u+12*u*u)))}
+    return [fade(level(out,.7),rate,.002,.012)];
+  },
+  swell(r,rate){
+    const n=Math.round(1.9*rate),out=noise(n,r),band=new Filter("band",6200,.45,rate),high=new Filter("high",2200,.6,rate);
+    for(let i=0;i<n;i++){const u=i/n;out[i]=high.run(band.run(out[i]))*u**2.6}
+    return [fade(level(out,.6),rate,.002,.03)];
+  },
+  // The floor drops out.
+  boom(r,rate){
+    const n=Math.round(1.7*rate),out=new Float32Array(n),air=noise(n,r),low=new Filter();let p=0;
+    for(let i=0;i<n;i++){const t=i/rate;p+=(38+62*Math.exp(-t/.07))/rate;if(i%64===0)low.set("low",180+2600*Math.exp(-t/.12),.6,rate);out[i]=Math.tanh(Math.sin(TAU*p)*1.6)*Math.exp(-t/.42)*.75+low.run(air[i])*Math.exp(-t/.3)*.5}
+    return [fade(level(out,.8),rate,.001,.3)];
   },
   cymbal(r,rate){
     const n=Math.round(2.1*rate),out=noise(n,r),band=new Filter("band",6800,.45,rate),high=new Filter("high",2600,.6,rate);

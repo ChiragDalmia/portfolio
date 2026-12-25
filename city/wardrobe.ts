@@ -6,13 +6,9 @@ type Hair="none"|"short"|"long"|"bun"|"afro"|"mohawk"|"pomp"|"bob"|"tail";
 type Hat=""|"cap"|"back"|"sun"|"bucket"|"captain"|"visor"|"band"|"straw";
 // Shape: shoulders, waist, belly, hips, limbs, leg length, head.
 type Shape=[number,number,number,number,number,number,number];
-type Outfit={top:"bare"|"tee"|"tank"|"suit"|"aloha"|"bikini"|"coat"|"overall"|"robe";legs:"shorts"|"trousers"|"skirt"|"robe";hair:Hair;hat?:Hat;wear?:string[];shape?:Shape;mood?:"grin"|"scowl"|"flat"|"oh";feet?:Paint};
+type Outfit={top:"bare"|"tee"|"tank"|"suit"|"aloha"|"bikini"|"coat"|"overall"|"robe"|"hoodie";legs:"shorts"|"trousers"|"skirt"|"robe";hair:Hair;hat?:Hat;wear?:string[];shape?:Shape;mood?:"grin"|"scowl"|"flat"|"oh";feet?:Paint};
 export const outfits:Record<string,Outfit>={
-  khan:{top:"coat",legs:"trousers",hair:"pomp",shape:[1.12,.95,0,1,1,1.06,1.02],mood:"flat",feet:"#1b2130"},
-  invoice:{top:"suit",legs:"trousers",hair:"none",wear:["mask","tie","gloves"],shape:[1.05,.85,0,.95,1,1.05,1],mood:"flat",feet:"#1b2130"},
-  vale:{top:"suit",legs:"trousers",hair:"short",wear:["tie"],shape:[1,.88,0,.95,.96,1.04,1],mood:"flat",feet:"#3a2a22"},
-  gupta:{top:"robe",legs:"robe",hair:"bun",shape:[.92,1,.2,1.05,.95,.9,1.02],mood:"flat",feet:"#7a4d33"},
-  zip:{top:"tee",legs:"shorts",hair:"short",hat:"back",wear:["pack","shades","socks","watch"],shape:[1.02,.95,0,1,1.04,1,1],mood:"grin",feet:"#ff5a3c"},
+  zip:{top:"hoodie",legs:"trousers",hair:"short",shape:[1,.98,0,1,1,1,.94],mood:"flat",feet:"#d9d4c8"},
   moxie:{top:"tank",legs:"shorts",hair:"tail",hat:"band",wear:["gloves","shades2","boots","belt"],shape:[.9,.82,0,1.04,.94,1.06,1],mood:"grin",feet:"#24304a"},
   skeet:{top:"coat",legs:"trousers",hair:"mohawk",wear:["mask","chain","spikes","boots","parcel"],shape:[.88,.72,0,.84,.82,1.13,.96],mood:"scowl",feet:"#1b2130"},
   duke:{top:"suit",legs:"trousers",hair:"pomp",wear:["shades","tie","cigar","chain","rose","rings"],shape:[1.55,1.72,1.15,1.22,1.2,.76,1.12],mood:"grin",feet:"#c98f2e"},
@@ -71,6 +67,7 @@ export function tailor(name:string):ModelData{
     if(o.top==="aloha")as(2,()=>{for(const [x,y,z] of [[-.11,.3,1],[.09,.22,1],[-.06,.1,1],[.12,.05,1],[.11,.31,-1],[-.1,.23,-1],[.02,.09,-1],[-.13,.03,-1]] as XYZ[]){const e=z*(depth/2*1.06+.004+(y<.18?paunch*(z>0?1.15:.2):0));for(let i=0;i<3;i++){const a=i*2.1+x*9;m.face([[x,y,e],[x+Math.sin(a)*.05,y+Math.cos(a)*.05,e+z*.004],[x+Math.sin(a+.9)*.05,y+Math.cos(a+.9)*.05,e+z*.004]],"#ffffff",1.05)}}});
     if(o.top==="overall"){as(5,()=>{box(0,.17,front+.004+paunch*.8,.25*wa,.24,.026);for(const s of [-1,1]){box(s*.095,.35,front-.006,.05,.14,.026);box(s*.095,.418,0,.05,.04,depth*.9);box(s*.095,.22,-front+.004,.05,.4,.02)}});box(0,.2,front+.024+paunch*.8,.11,.075,.014,"#ffc64a");for(const s of [-1,1])box(s*.095,.28,front+.012,.03,.03,.014,"#ffd873")}
     if(o.top==="robe")loft([ring(-.02,ww*1.12,depth*1.16),ring(.03,ww*1.12,depth*1.16)],"#c98f2e",false);
+    if(o.top==="hoodie"){as(1,()=>loft([ring(.37,.34,.3,-.03),ring(.43,.37,.33,-.05),ring(.48,.3,.27,-.055)],"#e4e4e4",false));for(const s of [-1,1])box(s*.045,.32,front,.012,.15,.012,"#e4dfd4")}
     if(o.top==="tee")as(2,()=>loft([ring(.4,.25,.225,-.004),ring(.435,.215,.2,-.004)],"#ffffff",false));
     if(has("stripes"))for(const y of [-.03,.07,.17,.27]){const w=(q:number)=>q<.17?mixed(ww*1.02,ww*.35+cw*.65,(q-.04)/.13):mixed(ww*.35+cw*.65,cw,(q-.17)/.12);loft([ring(y,w(y)+.014,depth*1.05+.014),ring(y+.045,w(y+.045)+.014,depth*1.05+.014)],"#24304a",false)}
     if(has("braces"))for(const s of [-1,1])as(2,()=>{box(s*.08,.18,front+.014,.035,.42,.012);box(s*.08,.18,-front-.014,.035,.42,.012)});
@@ -85,15 +82,6 @@ export function tailor(name:string):ModelData{
     if(has("badge")){disc(.1*sh,.27,front+.02,.075,.085,"#ffc64a",1.05,5);box(-.12*sh,.3,front+.01,.05,.1,.04,ink)}
     if(has("ring"))for(let i=0;i<12;i++){const a=i*Math.PI/6,b=a+Math.PI/6,p=(t:number,r:number,y:number):XYZ=>[Math.sin(t)*r,y-.03,Math.cos(t)*r],c=i%3?"#fff7e8":"#f0483e";for(const [r0,y0,r1,y1,k] of [[.2,.02,.27,.1,.9],[.27,.1,.35,.09,1.08],[.35,.09,.38,.02,1],[.38,.02,.3,-.06,.8]])m.quad(p(a,r0,y0),p(b,r0,y0),p(b,r1,y1),p(a,r1,y1),c,k)}
     if(has("float")){m.rod([-.2,.38,.02],[.15,.02,front+.02],.02,"#f4efe2",4);box(-.02,.16,-depth/2-.075,.15,.52,.12,"#f0483e");box(-.02,.16,-depth/2-.075,.156,.08,.126,cream);box(-.02,.4,-depth/2-.075,.09,.05,.08,cream)}
-    if(has("pack"))for(const s of [-1,1]){m.rod([s*.13,.41,-.1],[s*.135,.43,.02],.026,ink,4);m.rod([s*.135,.43,.02],[s*.13,.33,front+.008],.026,ink,4);m.rod([s*.13,.33,front+.008],[s*.16,.02,front],.024,ink,4);box(s*.133,.28,front+.024,.05,.022,.02,"#4fe3ff",220)}
-  };
-  // The courier box. Its back carries the cash counter.
-  const pack=()=>{
-    as(2,()=>loft([ring(-.27,.38,.2,-.105,.2),ring(-.23,.43,.24,-.115,.18),ring(.17,.45,.25,-.115,.18),ring(.22,.4,.21,-.11,.22)]));
-    const b=-.242;box(0,-.02,b-.004,.415,.175,.016,ink);for(const y of [.075,-.115])box(0,y,b-.01,.415,.014,.02,"#4fe3ff",255);
-    as(2,()=>{box(0,-.175,b-.012,.3,.09,.03,"#d8d8d8");box(0,.165,b-.006,.4,.05,.03,"#c8c8c8")});box(0,-.175,b-.03,.1,.025,.01,"#ffe08a",200);
-    for(const s of [-1,1]){box(s*.232,-.08,-.115,.03,.2,.16,ink);box(s*.246,-.08,-.115,.012,.06,.1,"#ffb52e");box(s*.12,.235,-.115,.035,.02,.2,ink)}
-    m.rod([-.08,.22,-.1],[-.05,.27,-.1],.014,ink,4);m.rod([-.05,.27,-.1],[.05,.27,-.1],.014,ink,4);m.rod([.05,.27,-.1],[.08,.22,-.1],.014,ink,4);
   };
   const parcel=()=>{box(0,0,-.13,.38,.3,.22,"#e0a868");box(0,.152,-.13,.07,.006,.224,"#ff5a3c");box(0,0,-.243,.07,.3,.006,"#ff5a3c");box(.1,.06,-.244,.1,.08,.008,cream)};
   const skull=(grow=0,y0=-.005)=>[ring(y0,.17+grow,.19+grow,.035),ring(.05,.275+grow,.285+grow,.028),ring(.14,.345+grow,.35+grow,.014),ring(.25,.36+grow,.365+grow),ring(.35,.325+grow,.335+grow,-.006),ring(.41,.21+grow,.22+grow,-.01)];
@@ -149,7 +137,7 @@ export function tailor(name:string):ModelData{
     if(o.hat==="sun"||o.hat==="straw"){const w=o.hat==="sun"?.98:.8;loft([ring(.27,w,w*.96,0,.44),ring(.32,.44,.43,0,.4)],"#f0cf8e");loft([ring(.31,.42,.415,0,.4),ring(.49,.32,.32,0,.4)],"#f3d79c");as(2,()=>loft([ring(.325,.432,.428,0,.4),ring(.38,.4,.398,0,.4)],"#ffffff",false))}
   };
   const tail=()=>as(4,()=>o.hair==="tail"?loft([ring(-.42,.03,.03,-.02,.4),ring(-.26,.13,.12,-.03,.4),ring(-.1,.16,.15,-.04,.4),ring(.02,.09,.08,-.01,.4)]):loft([ring(-.3,.24,.05,-.02),ring(-.16,.35,.1,-.015),ring(.04,.38,.15,.01)]));
-  const r=.06*li,sleeve=o.top==="suit"||o.top==="coat"||o.top==="robe"||has("stripes")?2:o.top==="tee"||o.top==="aloha"||o.top==="overall"?1:0;
+  const r=.06*li,sleeve=o.top==="suit"||o.top==="coat"||o.top==="robe"||o.top==="hoodie"||has("stripes")?2:o.top==="tee"||o.top==="aloha"||o.top==="overall"?1:0;
   const arm=()=>{
     as(sleeve===2?1:3,()=>limb([[.05,r*.7],[.025,r*1.08],[-.05,r*1.16],[-.15,r*1.02],[-.26,r*.84]]));
     if(sleeve===1)as(1,()=>limb([[.07,r*.9],[.045,r*1.32],[-.05,r*1.42],[-.165,r*1.5]]));
@@ -157,7 +145,7 @@ export function tailor(name:string):ModelData{
   const fore=(s:number)=>{
     const w=o.top==="robe"?1.7:1.08;
     as(sleeve===2?1:3,()=>limb(sleeve===2?[[.04,r*.72],[.0,r*.94],[-.1,r*.98],[-.205,r*w]]:[[.04,r*.66],[0,r*.86],[-.07,r*.98],[-.225,r*.68]]));
-    if(sleeve===2&&o.top!=="robe")limb([[-.2,r*.92],[-.225,r*.9]],cream);
+    if(sleeve===2&&o.top!=="robe"&&o.top!=="hoodie")limb([[-.2,r*.92],[-.225,r*.9]],cream);
     if(has("wrist"))as(2,()=>limb([[-.15,r*.98],[-.2,r*.94]]));if(has("pads"))box(0,.0,-.055,.1,.12,.06,"#24304a");if(has("watch")&&s>0)limb([[-.17,r*.92],[-.205,r*.9]],"#4fe3ff");
   };
   const hand=(s:number)=>{
@@ -175,8 +163,8 @@ export function tailor(name:string):ModelData{
   const w=.305*hi,l=o.legs,bw=Math.max(w,ww*1.01);
   const pelvis=()=>{
     as(l==="skirt"||l==="robe"?2:5,()=>loft([ring(-.12,w*.86,.2),ring(-.05,w*1.02,.245),ring(.04,(w+bw)/2,.245+paunch*.5,paunch*.2),ring(.1,ww*.98,.225+paunch,paunch*.4)]));
-    if(l==="shorts"||l==="trousers")loft([ring(.055,(w+bw*2)/3+.012,.25+paunch*.7,paunch*.3),ring(.095,bw+.006,.25+paunch*.9,paunch*.4)],o.top==="suit"||has("boots")?ink:"#c98f2e",false);
-    if(l!=="skirt"&&l!=="robe")box(0,.075,.135+paunch*.75,.06,.05,.02,"#ffd873");
+    if((l==="shorts"||l==="trousers")&&o.top!=="hoodie")loft([ring(.055,(w+bw*2)/3+.012,.25+paunch*.7,paunch*.3),ring(.095,bw+.006,.25+paunch*.9,paunch*.4)],o.top==="suit"||has("boots")?ink:"#c98f2e",false);
+    if(l!=="skirt"&&l!=="robe"&&o.top!=="hoodie")box(0,.075,.135+paunch*.75,.06,.05,.02,"#ffd873");
     if(has("belt"))for(const s of [-1,1])box(s*(w/2+.02),.02,-.03,.06,.11,.12,"#7a4d33");
     if(o.top==="suit"||o.top==="coat")as(1,()=>{const long=o.top==="coat"?-.2:-.12;loft([ring(long,w*1.2,.33,-.01),ring(.02,bw*1.05,.275+paunch*.8,paunch*.3),ring(.12,ww*1.03,.245+paunch,paunch*.42)],"#ffffff",false);m.quad([-.02,.1,.14+paunch],[.02,.1,.14+paunch],[.035,long,.156],[-.035,long,.156],ink)});
   };
@@ -205,7 +193,7 @@ export function tailor(name:string):ModelData{
     const t=add("Thigh"+n,hips,[s*(.052+.043*hi),0,0],upper),k=add("Knee"+n,t,[0,-thigh,0],calf);add("Foot"+n,k,[0,-shin,0],foot);
     const u=add("Arm"+n,torso,[s*far,.335,0],arm),e=add("Elbow"+n,u,[0,-.26,0],()=>fore(s)),h=add("Hand"+n,e,[0,-.23,0],()=>hand(s));if(s>0&&o.hair)add("Phone",h,[0,0,0],phone);
   }
-  if(has("pack"))add("Pack",torso,[0,.2,-depth/2],pack);if(has("parcel"))add("Parcel",torso,[0,.14,-depth/2],parcel);
+  if(has("parcel"))add("Parcel",torso,[0,.14,-depth/2],parcel);
   if(o.hair==="long"||o.hair==="tail")add("Tail",face,o.hair==="tail"?[0,.3,-.21]:[0,.1,-.14],tail);
   if(l==="skirt"||l==="robe")add("Skirt",hips,[0,0,0],skirt);
   // A bigger head is worn by the bone, so every hat still fits.

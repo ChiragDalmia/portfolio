@@ -5,3 +5,5 @@ export const cash=(n:number)=>"$"+Math.round(n).toLocaleString("en-US");
 // Twelve characters at most, and never nobody.
 export const usual="Max",longest=12;
 export const tidy=(v:unknown)=>(typeof v==="string"?v.replace(/[^\p{L}\p{N} .'-]/gu,"").replace(/\s+/g," ").trim().slice(0,longest).trim():"")||usual;
+// What is written at the top of every call sheet.
+export const bar="One More Take";
