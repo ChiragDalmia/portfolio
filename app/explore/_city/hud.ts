@@ -6,9 +6,9 @@ import type { Town } from "../../../city/town";
 import type { Hand } from "./controls";
 
 export type Go="up"|"down"|"left"|"right"|"press"|"close";
-export type Host={key:(name:string)=>string;hold:(name:string,on:boolean)=>void;wing:()=>{throttle:number}|undefined;map:()=>void;turn:(open:boolean)=>void;cue:(name:"open"|"close"|"over"|"stamp")=>void};
+export type Host={key:(name:string)=>string;hold:(name:string,on:boolean)=>void;wing:()=>{yaw:number;throttle?:number};map:()=>void;turn:(open:boolean)=>void;cue:(name:"open"|"close"|"over"|"stamp")=>void};
 // What the pad has printed where a keyboard has letters.
-const pads:Record<string,string>={hop:"A",act:"X",map:"Y",reset:"Back",run:"RB"};
+const pads:Record<string,string>={hop:"A",act:"X",map:"Y",reset:"Back",run:"RB",up:"LS",down:"LS",veer:"LB",slow:"LT"};
 const letters=[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 export const el=<K extends keyof HTMLElementTagNameMap>(tag:K,name="",text="",inside:Node[]=[])=>{const n=document.createElement(tag);if(name)n.className=name;if(text)n.textContent=text;n.append(...inside);return n};
 export const button=(name:string,text="",inside:Node[]=[])=>{const b=el("button",name,text,inside);b.type="button";return b};
@@ -24,7 +24,7 @@ const deal=(text:string,room:number)=>{
 // Everything the glass says: the one thing to do, what is being said, and a call sheet when there is something to choose.
 export class Hud {
   root:HTMLElement;host:Host;menu?:Menu;hand:Hand="keys";was=new Map<Node,string>();off=new AbortController();rows:HTMLElement[]=[];tipped?:{key:string;text:string;until:number};
-  scene=-1;print=0;job="";fresh=0;heard?:Town["story"]["line"];since=0;parts:string[]=[];
+  scene=-1;print=0;job="";fresh=0;air=false;heard?:Town["story"]["line"];since=0;parts:string[]=[];
   way=el("i");far=el("b");lead=el("div","p-way","",[this.way,this.far]);todo=el("span","p-todo");docket=el("div","p-docket","",[this.lead,this.todo]);wrapped=el("b");note=el("span");slip=el("div","p-note","",[this.wrapped,this.note]);
   clock=el("b","p-clock");dash=el("div","p-dash","",[this.clock]);gauges?:Gauges;asked=false;
   money=el("b","p-cash");over=el("span");title=el("strong");card=el("div","p-card","",[el("i"),this.over,this.title]);
@@ -52,14 +52,14 @@ export class Hud {
   live(){return [...this.sheet.querySelectorAll<HTMLElement>("button:not(:disabled),a,input")].filter(n=>n.offsetParent)}
   // The words for a button are whatever is printed on the one in your hand.
   words(text:string){return text.replace(/\{(act|hop)\}/g,(_,k:"act"|"hop")=>this.hand==="touch"?(k==="hop"?this.hop:this.hit).textContent??"":this.key(k))}
-  key(k:string){return this.hand==="pad"?pads[k]:this.host.key(k)}
+  key(k:string){return this.hand==="pad"?k==="run"&&this.air?"RT":pads[k]:this.host.key(k)}
   // The one thing worth knowing right now about the controls.
   hint(key:string,text:string,seconds=5){this.tipped={key,text,until:performance.now()+seconds*1000}}
   show(n:HTMLElement,on:boolean){if(n.hidden===on)n.hidden=!on;return on}
   dial(n:HTMLElement,name:string,v:string|number){v=String(v);if(n.style.getPropertyValue(name)!==v)n.style.setProperty(name,v)}
   update(town:Town,hand:Hand,map:boolean,left:boolean,captions=true){
     const {root,story}={root:this.root,story:town.story},g=town.game,h=g.hero,c=g.riding,kind=c&&specs[c.model].kind,now=g.time,flag=(k:string,v:string|boolean)=>{const s=String(v);if(root.dataset[k]!==s)root.dataset[k]=s};
-    if(town.menu!==this.menu)this.swap(town);this.hand=hand;flag("hand",hand);flag("left",left);flag("map",map);flag("panel",!!town.menu);flag("lane",!!town.bowl);flag("cut",story.failed&&!!town.menu);
+    this.air=kind==="plane";if(town.menu!==this.menu)this.swap(town);this.hand=hand;flag("hand",hand);flag("left",left);flag("map",map);flag("panel",!!town.menu);flag("lane",!!town.bowl);flag("cut",story.failed&&!!town.menu);
     const key=(k:string)=>this.key(k),n=story.n;this.put(this.money,cash(g.cash));this.put(this.mapKey,key("map"));this.put(this.backKey,key("reset"));
     // The title has the glass to itself, and is gone in under three seconds.
     const card=town.card&&town.card.until-now>1.2?town.card:undefined;this.put(this.over,card?.over??"");this.put(this.title,card?.title??"");this.show(this.card,!!card);flag("title",!!card);
@@ -71,7 +71,7 @@ export class Hud {
     if(this.scene>=0&&story.index>this.scene||story.done&&this.scene===story.index)this.print=now+5.5;this.scene=story.done?99:story.index;
     this.put(this.wrapped,now<this.print?"Scene "+(story.done?story.index+1:story.index)+". That's a print.":"");this.put(this.note,this.words(town.note?.text??""));this.show(this.slip,!!town.note||now<this.print);
     // The dials come when something first needs one.
-    if(this.gauges)this.gauges.update(town);else if(!this.asked&&(n.place??n.seen??town.bowl??this.host.wing())!==undefined){this.asked=true;void import("./gauges").then(m=>{this.gauges=new m.Gauges(this)},()=>{setTimeout(()=>{this.asked=false},2000)})}
+    if(this.gauges)this.gauges.update(town);else if(!this.asked&&(n.place??n.seen??town.bowl??(kind==="plane"?1:undefined))!==undefined){this.asked=true;void import("./gauges").then(m=>{this.gauges=new m.Gauges(this)},()=>{setTimeout(()=>{this.asked=false},2000)})}
     const p=town.menu?undefined:g.prompt;this.put(this.cap,key("act"));this.put(this.offer,p?.text??"");this.show(this.act,!!p);
     const tip=!town.menu&&this.tipped&&performance.now()<this.tipped.until?this.tipped:undefined;this.put(this.tipKey,tip?.key?key(tip.key):"");this.put(this.tipText,tip?.text??"");this.show(this.tip,!!tip);
     const {film,line}=story,wait=town.holding,shot=film?.shot,main=shot?.card===bar;flag("film",!!film||wait);
@@ -80,7 +80,7 @@ export class Hud {
     this.show(this.line,!!line&&(captions||!!film)&&!town.menu);
     if(main!==this.reel.hasAttribute("data-main")){this.was.delete(this.reel);this.reel.toggleAttribute("data-main",main);if(main)this.reel.replaceChildren(el("span","","One more"),el("b","","Take"));this.reel.hidden=false}if(!main)this.put(this.reel,wait?town.hold>1.2?"The crew is on its way.":"":shot?.card??"");this.put(this.type,shot?.over??"");this.put(this.next,film&&film.age>(hand==="touch"?.6:2.5)?hand==="touch"?"Skip":"Skip: "+key("act"):"");this.dial(this.film,"--dark",Math.round(Math.min(1,wait?1:film?.dark??0)*50)/50);
     const b=town.bowl;this.put(this.hop,b?"Leave":h.state==="tumble"?"Parachute":h.state==="chute"?"Cut loose":c?"Get out":"Jump");
-    this.put(this.hit,b?"Throw":p?"Do it":kind==="plane"?"Climb":kind==="boat"?"Hop":c?"Drift":"Hit");
+    this.put(this.hit,b?"Throw":p?"Do it":this.air?"":kind==="boat"?"Hop":c?"Drift":"Hit");
   }
   // A new call sheet, or the same one with new figures on it.
   swap(town:Town,menu=town.menu){

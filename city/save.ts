@@ -16,7 +16,7 @@ export type Save={
   at?:{x:number;z:number;yaw:number};settings:Settings;
 };
 export const version=6;
-export const keys={up:"KeyW",down:"KeyS",left:"KeyA",right:"KeyD",run:"ShiftLeft",hop:"Space",act:"KeyE",map:"KeyM",reset:"KeyR"};
+export const keys={up:"KeyW",down:"KeyS",left:"KeyA",right:"KeyD",run:"ShiftLeft",hop:"Space",act:"KeyE",map:"KeyM",reset:"KeyR",veer:"KeyQ",slow:"KeyZ"};
 const games:(keyof Records)[]=["bowl","box","air","flat","buoy","sky"];
 const loose=(v:unknown):Record<string,unknown>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const number=(v:unknown,low:number,high:number,other:number)=>typeof v==="number"&&!Number.isNaN(v)?clamp(v,low,high):other;

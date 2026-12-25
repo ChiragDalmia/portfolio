@@ -13,6 +13,13 @@
 .p-seen i{width:9em;height:10px;border-radius:2px;background:linear-gradient(90deg,var(--paper) calc(var(--full)*100%),oklch(.45 .012 75) 0)}
 .p-seen[data-hot]{background:var(--signal);color:var(--ink)}
 .p-seen[data-hot] i{background:linear-gradient(90deg,var(--ink) calc(var(--full)*100%),oklch(.7 .14 88) 0)}
+.p-air{display:grid;grid-template-columns:auto auto;border-radius:4px;overflow:hidden;background:var(--plate)}
+.p-air div{min-width:5.6em;padding:.35em .7em .3em}
+.p-air div+div{border-left:1px solid oklch(.45 .012 75)}
+.p-air small{display:block;font-size:.8125em;line-height:1.2;color:var(--soft)}
+.p-air b{font:italic 800 1.5em/1 var(--type);font-variant-numeric:tabular-nums}
+.p-air i{grid-column:1/-1;height:6px;background:linear-gradient(90deg,var(--signal) calc(var(--full)*100%),oklch(.45 .012 75) 0)}
+.p-air[data-hot] :is(b,small){color:var(--signal)}
 .p-wing{position:absolute;right:var(--gap);bottom:calc(max(26px,env(safe-area-inset-bottom)) + 104px);display:flex;align-items:end;gap:10px}
 .p-hud[data-left=true] .p-wing{right:auto;left:var(--gap)}
 .p-hud[data-left=true] .p-lever{order:-1}
@@ -20,8 +27,6 @@
 .p-lever{pointer-events:auto;touch-action:none;cursor:ns-resize;position:relative;width:64px;height:min(168px,38vh);border-radius:4px;border:2px solid var(--paper);background:linear-gradient(0deg,var(--signal) calc(var(--full)*100%),var(--plate) 0)}
 .p-lever i{position:absolute;left:-6px;right:-6px;bottom:calc(var(--full)*(100% - 14px));height:14px;border-radius:3px;background:var(--paper);border:2px solid var(--ink)}
 .p-lever span{position:absolute;right:0;bottom:calc(100% + 6px);padding:0 .4em;border-radius:3px;background:var(--plate);font:italic 800 17px/1.4 var(--type)}
-.p-hud:not([data-hand=touch]) .p-wing{bottom:max(28px,env(safe-area-inset-bottom))}
-.p-hud:not([data-hand=touch]) .p-wing button{display:none}
 .p-lane{position:absolute;top:var(--top);left:50%;translate:-50% 0;display:grid;width:min(340px,calc(100vw - 2*var(--gap)));padding:4px 10px 10px;border-radius:4px;background:var(--paper);color:var(--ink)}
 .p-board{width:100%;margin:0;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
 .p-board :is(thead,tr,th){background:none}
@@ -42,4 +47,4 @@
   [data-hand=touch]:has(.p-wing:not([hidden])) .p-low{padding:0 236px}
   [data-panel=true] .p-lane{left:var(--gap);top:64px;translate:none}
 }
-.p-hud[data-bold=true] :is(.p-race,.p-seen,.p-lever){outline:2px solid #fff}
+.p-hud[data-bold=true] :is(.p-race,.p-seen,.p-air,.p-lever){outline:2px solid #fff}

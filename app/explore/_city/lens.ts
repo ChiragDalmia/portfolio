@@ -40,13 +40,14 @@ export class Walls {
   }
 }
 
+let chase:typeof import("./wing").wing|undefined,asked=false;
 // One camera for every body. It leads fast things, frames slow ones and never enters a wall.
 export class Lens {
-  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;still=true;inside=false;star=false;lane=false;t=0;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;
+  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;still=true;inside=false;star=false;lane=false;t=0;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;
   walls?:Walls;
   constructor(game:Game){this.yaw=game.hero.yaw;this.snap(game)}
   snap(game:Game){this.still=true;this.update(game,1/60,16/9,false)}
-  look(x:number,y:number){this.yaw=wrap(this.yaw+x);this.pitch=clamp(this.pitch+y,-.42,1.05);this.hold=2.2}
+  look(x:number,y:number){this.yaw=wrap(this.yaw+x);this.pitch=clamp(this.pitch+y,this.air?-1.5:-.42,this.air?1.5:1.05);this.hold=2.2}
   hit(force:number){this.shake=Math.min(1,Math.max(this.shake,force))}
   // Bowling is watched from behind the line, and from further down the lane while the ball runs.
   watch(lane:Bowl,game:Game,dt:number,aspect:number,calm:boolean){
@@ -68,13 +69,16 @@ export class Lens {
   }
   update(game:Game,dt:number,aspect:number,calm:boolean,indoors=false){
     if(this.lane){this.lane=false;this.still=true}
+    // A plane has a camera of its own, which can point anywhere and is fetched when the first plane is boarded. Whoever jumps out of one gets the usual view back gently.
+    if(game.riding?.model==="plane"){this.air=true;if(chase){chase(this,game.riding,game,dt,aspect,calm);return}if(!asked){asked=true;import("./wing").then(m=>{chase=m.wing},()=>{setTimeout(()=>{asked=false},9000)})}}
+    if(this.air){const to=clamp(this.pitch,.1,.5);this.pitch+=(to-this.pitch)*Math.min(1,dt*4);this.roll=wrap(this.roll);this.air=Math.abs(to-this.pitch)>.02}
     const h=game.hero,c=game.riding,v=Math.hypot(h.vx,h.vz),kind=c?specs[c.model].kind:"foot",s=c?specs[c.model]:undefined,cut=this.still;
     this.hold=Math.max(0,this.hold-dt);const free=this.hold<=0;
     if(c&&v>2.5&&free){
       // Look where the car is going, not only where it points.
       const back=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw)<-1.5,flow=Math.atan2(h.vx,h.vz),aim=back?flow:c.yaw+clamp(wrap(flow-c.yaw)*.5+(calm?0:c.spin*.16),-.55,.55);
       this.yaw=wrap(this.yaw+wrap(aim-this.yaw)*(1-Math.exp(-dt*mix(2.2,5.2,clamp(v/26)))));
-      this.pitch+=((kind==="plane"?.13:calm?.115:mix(.13,.075,clamp(v/s!.top)))-this.pitch)*(1-Math.exp(-dt*1.6));
+      this.pitch+=((calm?.115:mix(.13,.075,clamp(v/s!.top)))-this.pitch)*(1-Math.exp(-dt*1.6));
     }else if(!c&&free&&v>1.5&&h.state!=="tumble")this.yaw=wrap(this.yaw+Math.sin(wrap(h.yaw-this.yaw))*Math.min(1,v/7)*dt*(calm?.7:1.15));
     // Walls hide nothing from inside a room, so the camera stands back and looks down a little.
     if(indoors){if(free)this.pitch+=(.44-this.pitch)*(cut?1:1-Math.exp(-dt*3));this.pitch=Math.max(.16,this.pitch)}
@@ -82,9 +86,9 @@ export class Lens {
     if(this.star&&free){const k=calm?1:1-Math.exp(-dt*1.5);this.yaw=wrap(this.yaw+wrap(h.yaw+Math.PI-1.05-this.yaw)*k);this.pitch+=(-.02-this.pitch)*k}
     const pace=calm?.3:clamp(v/(s?.top??11)),high=h.state==="chute"?1:0,narrow=clamp((1.25-aspect)/.75);
     // A hard start leaves the camera behind for a moment. At full pace it sits close and low.
-    this.push=cut?0:this.push+(clamp((v-this.v)/dt*.05,-.7,1)*+!calm-this.push)*(1-Math.exp(-dt*3));this.v=v;const want=indoors?6.6:kind==="foot"?h.state==="chute"?8.5:this.star?7.6:mix(3.8,4.7,pace):kind==="bike"?mix(5.5,5,pace)+this.push:kind==="car"?mix(7.1,6.3,pace)+this.push+((s!.spots[2]??1)-1.35)*2.3:kind==="boat"?mix(7.4,9,pace)+(s!.mass>3?4:0):mix(12,14.5,pace);
+    this.push=cut?0:this.push+(clamp((v-this.v)/dt*.05,-.7,1)*+!calm-this.push)*(1-Math.exp(-dt*3));this.v=v;const want=indoors?6.6:kind==="foot"?h.state==="chute"?8.5:this.star?7.6:mix(3.8,4.7,pace):kind==="bike"?mix(5.5,5,pace)+this.push:kind==="car"?mix(7.1,6.3,pace)+this.push+((s!.spots[2]??1)-1.35)*2.3:mix(7.4,9,pace)+(s!.mass>3?4:0);
     this.far+=(want*(1+narrow*.24)-this.far)*(cut?1:1-Math.exp(-dt*3));
-    const rise=kind==="foot"?h.state==="swim"?1.7:h.state==="tumble"?1:1.52:kind==="plane"?2.4:s!.tall>2.2?s!.tall*.85:kind==="bike"?mix(1.35,1.15,pace):mix(1.45,1.2,pace);
+    const rise=kind==="foot"?h.state==="swim"?1.7:h.state==="tumble"?1:1.52:s!.tall>2.2?s!.tall*.85:kind==="bike"?mix(1.35,1.15,pace):mix(1.45,1.2,pace);
     // The point the camera watches eases after the hero, tight sideways and soft in height.
     const lead=calm?0:kind==="foot"?.07:.045,tx=h.x+h.vx*lead,tz=h.z+h.vz*lead,ty=h.y+rise+high*.4;
     const quick=1-Math.exp(-dt*(kind==="foot"?15:24)),soft=1-Math.exp(-dt*(h.ground?11:7+Math.abs(h.vy)*.5));
@@ -113,7 +117,7 @@ export class Lens {
     const floor=Math.max(.35,w.land(this.x,this.z),w.floor(this.x,this.z,this.y+(c?.6:0),c?.6:0))+.38;if(!calm)this.jolt(game,v,dt);this.y+=this.bob;if(this.y<floor)this.y=floor;
     this.inside=!indoors&&!!w.hit(this.x,this.z,.15,this.y-.1,.2,0);
     const boost=c&&v>s!.top*1.03?1:0;this.kick+=(boost-this.kick)*(1-Math.exp(-dt*4));
-    const base=kind==="foot"?54:kind==="plane"?60:58,fast=calm?0:kind==="foot"?clamp((v-5)/6)*5:pace*pace*19+this.kick*7;
+    const base=kind==="foot"?54:58,fast=calm?0:kind==="foot"?clamp((v-5)/6)*5:pace*pace*19+this.kick*7;
     this.fov+=(Math.min(98,(base+fast)*(1+narrow*.32))-this.fov)*(cut?1:1-Math.exp(-dt*5));
     this.roll+=((calm?0:c&&kind!=="boat"?clamp(c.spin*pace*.035,-.06,.06):0)+this.tip-this.roll)*(1-Math.exp(-dt*7));
     this.shake=calm?0:Math.max(0,this.shake-dt*3.2);
