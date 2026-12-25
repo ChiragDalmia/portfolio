@@ -5,7 +5,7 @@ export {expect};
 declare global {interface Window {port510:Play}}
 // Every page must stay free of script, policy, hydration and shader errors.
 export const test=base.extend<{city:void}>({
-  city:[async({page},run,info)=>{
+  city:[async({page},run)=>{
     const errors:string[]=[];
     page.on("pageerror",e=>errors.push(e.message));
     page.on("console",m=>{if(/Content Security Policy|GL_INVALID|THREE.WebGLProgram|Hydration failed|WebGL: INVALID/i.test(m.text()))errors.push(m.text())});
