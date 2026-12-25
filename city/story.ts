@@ -153,13 +153,13 @@ export class Story {
     if(this.cold&&s.mark){this.place(...s.mark);game.emit("start",game.hero,1,"retry")}this.cold=false;
   }
   update(dt:number){
-    const g=this.game;this.speak();if(this.won)this.won+=dt;const m=this.mission;if(!m||this.failed)return;
+    const g=this.game;this.speak();if(this.stale.size&&g.tick%60===0)this.sweep();if(this.won)this.won+=dt;const m=this.mission;if(!m||this.failed)return;
     if(!this.started){
       // The very first scene, and one picked up from a save, start by themselves. The rest wait for him to turn up with nothing else to do.
       const t=this.town,h=g.hero,to=this.next!;if(t.menu||t.room||t.bowl||t.jobs.now||t.games.now)return;
       const here=near(h,to,h.ride?9:4)&&(to.y===undefined||Math.abs(to.y-h.y)<4)&&Math.hypot(h.vx,h.vz)<9;if(this.prompt||here){const cold=this.prompt||this.from>0;this.prompt=false;this.start(this.from,cold)}return;
     }
-    this.time+=dt;if(this.stale.size&&g.tick%60===0)this.sweep();const s=this.now!;if(this.film){this.film.step(this,dt);if(this.film.done)this.advance();return}
+    this.time+=dt;const s=this.now!;if(this.film){this.film.step(this,dt);if(this.film.done)this.advance();return}
     if(g.city&&!s.indoors)return;const r=s.tick?.(this,g,dt);if(r==="fail")this.lose();else if(r)this.advance();
   }
   // Nobody is told off for getting it wrong. The director simply wants it again.
