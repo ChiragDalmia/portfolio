@@ -222,7 +222,7 @@ export class Scene {
   prepare(town:Town,goal:Point&{y?:number}|undefined,dt:number,moved=false){
     const {game,story,games}=town,{indoors,scenery,sky}=this,{eye,lens,light,players}=this,h=game.hero,c=game.riding;this.time+=dt;this.frame++;light.time.value=this.time;
     // A cut is a cut: the light, the weather and the lens are all where they should be on its first frame.
-    const snap=this.cuts!==story.cuts;this.cuts=story.cuts;const was=this.shot;this.shot=story.film?.view(story,this.calm,eye.aspect);if(snap)lens.still=true;
+    const snap=this.cuts!==story.cuts;this.cuts=story.cuts;const was=this.shot;this.shot=story.film?story.film.view(story,this.calm,eye.aspect):story.now?.view?.(story,eye.aspect);if(snap)lens.still=true;
     // A film hands him back with the camera behind him, not where the last shot stood.
     if(was&&!this.shot){this.behind((c??h).yaw);lens.pitch=.16}
     // Time of day follows the story, then drifts on its own once it is over.
