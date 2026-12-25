@@ -121,8 +121,9 @@ const screens:Shot[]=[
   // He reads the label, and the light behind him changes.
   {from:()=>[59.9,115.2,178.8,59.1,114.6,181.8,36],to:()=>[59.8,115.1,179.2,59.1,114.65,181.8,33],say:["weather-take-1"],begin:s=>s.act("read","bill")},
   {from:()=>[60.9,115.2,178.9,60,114.55,181.9,40],say:["weather-bill-1"],begin:s=>{s.act(undefined,"bill");s.put("invoice",60.9,182.1,-1.75,roof.y);s.pose("invoice","write","clipboard")}},
-  {from:()=>[33.5,2.6,189,51,8.2,173.5,56],to:()=>[36,2.7,186.4,51.5,8.8,174.5,54],for:6.2,begin:s=>s.say("weather-screens-1",2.6),tick:(s,g,t)=>{s.move("vision",{t:clamp(t/3.6)})}},
-  {from:()=>[37.6,3.4,176.4,53,9.2,176,38],to:()=>[38.6,3.8,176.3,53,9.3,176,34],say:["weather-screens-2"],begin:s=>s.move("vision",{t:1,text:s.town.name})},
+  // Over the roofs of the traffic, which does not stop for the news.
+  {from:()=>[33.5,4.3,189,51,8.1,173.5,56],to:()=>[36,4.1,186.4,51.5,8.7,174.5,54],for:6.2,begin:s=>s.say("weather-screens-1",2.6),tick:(s,g,t)=>{s.move("vision",{t:clamp(t/3.6)})}},
+  {from:()=>[37.6,4.2,176.4,53,9.2,176,38],to:()=>[38.6,4.4,176.3,53,9.3,176,34],say:["weather-screens-2"],begin:s=>s.move("vision",{t:1,text:s.town.name})},
   // Where it comes from: one lamp, one camera, a clean pier and a man who is very sorry.
   {from:()=>[354.6,4.75,192.9,352.3,4.2,187.6,30],to:()=>[354.3,4.7,192.5,352.3,4.25,187.6,27],say:["weather-screens-3"],begin:s=>{s.put("vale",352,187.5,.55,2.7);s.pose("vale","bow","mic");s.extra("lens","Camera","goon",354.3,190.6,Math.atan2(352-354.3,187.5-190.6),2.7,"look");s.pose("lens","look","camera")}},
   {from:()=>[50.6,115.3,178.6,54.7,114.5,175.2,36],to:()=>[50.2,115.4,178.9,54.7,114.4,175.2,38],say:["weather-screens-4"],begin:s=>{s.place(54.7,174.6,-1.5,undefined,roof.y);s.act("look");s.put("invoice",54.7,176.2,-1.6,roof.y);s.pose("invoice","look")}},
