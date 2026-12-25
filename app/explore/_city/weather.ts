@@ -103,6 +103,7 @@ function billows(){
   const map=new T.DataTexture(Uint8Array.from(h,v=>Math.min(255,v*1.4+r())),n,n,T.RedFormat);
   map.wrapS=map.wrapT=T.RepeatWrapping;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.unpackAlignment=1;map.needsUpdate=true;return map;
 }
+// Its depth keeps one straight line past the far end of the lens, or planes above it would be drawn over.
 // The cloud layer lies between DECK and TOP, over every roof in town. From outside it is a flat sheet, from within a card thirty metres out, and either way a short walk along the line of sight finds the cloud.
 const DECK=165,TOP=218;
 const clouds={
@@ -110,7 +111,7 @@ const clouds={
     void main(){
       vec3 p=vec3(position.x*7000.+cameraPosition.x,bank.z,position.y*7000.+cameraPosition.z);
       if(bank.w>.5){way=vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.)*mat3(viewMatrix);vec4 z=projectionMatrix*vec4(0.,0.,-30.,1.);gl_Position=vec4(position.xy,z.z/z.w,1.);}
-      else{way=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);}
+      else{way=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);gl_Position.z=gl_Position.w+projectionMatrix[3][2];}
     }`,
   fragmentShader:`varying vec3 way;uniform vec4 bank;uniform sampler2D billow;uniform float amount;uniform float white;${common}
     float swell(vec2 p,float blur){return textureLod(billow,(p+time*vec2(2.6,.9))/${TILE}.,blur).r*56.;}

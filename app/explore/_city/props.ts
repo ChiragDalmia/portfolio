@@ -3,7 +3,7 @@ import { stuff,type Paint,type XYZ } from "../../../city/mesh";
 import { Kit,amber,cream,dark,pine,ply,red,steel,tan } from "./kit";
 import { corners } from "./corners";
 import { lesson } from "./lesson";
-import { autograph,board,brush,car,diamond,footage,hazard,khan,ledger,plainly,sign,stencil,tour,type,within,type Draw } from "./print";
+import { autograph,board,broadcast,brush,car,diamond,footage,hazard,khan,ledger,plainly,sign,stencil,tour,type,within,type Draw } from "./print";
 import { rays,torch as beam } from "../../../city/reels/watch";
 
 // Every set the crew builds, drawn to the numbers in city/sets.ts. Each stands at its own middle, front along +z.
@@ -406,6 +406,24 @@ function dish():Prop{
     for(let j=0;j<n;j++){const p=at(rings,j),q=at(rings,j+1);b.rod([p[0],p[1],p[2]-.02],[q[0],q[1],q[2]-.02],.04,"#c8372d",4)}for(let i=0;i<3;i++){const p=at(rings,i*6+3);b.rod([p[0]*.9,p[1]*.9,p[2]],[0,0,1.6],.022,steel,4)}b.cylinder(0,0,1.6,.1,.26,dark,8);b.put(0,0,1.62,0,()=>b.disc(0,0,0,.12,.12,"#ff3324",8,240),Math.PI/2)},-.7);
   return {kit:k,parts:[{kit:b,at:[12.4,1.5,3],pose:(p,t)=>({yaw:p.on?t*.35:2.6})}],screens:[{at:[[-9+Math.sin(2.2)*.01,1.42,4.6+Math.cos(2.2)*.01]],w:1.24,h:.7,px:[448,252],glow:1.1,yaw:2.2,key:(p,t)=>Math.floor((p.t?p.t*40:t)*6),draw:(g,w,h,p,t)=>footage(g,w,h,5,p.t?p.t*40:t)}]};
 }
+const ease=(t:number)=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
+// The top of the stairs on Crown Tower. The walls are thick enough to look like a building and thin enough to have a person inside.
+function hatch():Prop{
+  const k=kit(),wall:Paint="#c9b48a";
+  k.k("plaster");for(const s of [-1,1])k.box(s*1.05,1.32,-1.3,.9,2.64,2.6,wall,0,0,true);k.box(0,1.32,-2.5,1.2,2.64,.2,wall,0,0,true);k.box(0,2.37,-1.3,1.2,.54,2.6,wall,0,0,true);
+  k.k("concrete").box(0,2.72,-1.3,3.3,.16,2.9,"#8d8a84");k.box(0,.03,-1.2,1.18,.06,2.4,"#6d6a66");k.k("ribbed").box(1.0,2.98,-1.7,.8,.4,.8,steel);
+  // A lamp in a cage over the door, and a frame that has been painted once too often.
+  k.k("plain");for(const s of [-1,1])k.box(s*.62,1.06,.03,.08,2.16,.08,"#5a5f6a");k.box(0,2.15,.03,1.32,.09,.08,"#5a5f6a");k.box(0,2.42,.06,.34,.1,.1,dark);k.box(0,2.36,.1,.24,.08,.12,"#ffe2a0",0,220);k.lamp(0,1.9,.9,.5);
+  k.print(1.08,1.62,.012,.66,.44,sign(["ROOF DOOR","OPENS FROM","THIS SIDE ONLY"],{bg:"#f1e8d2",ink:"#8d2f27",sizes:[1.2,.8,.8]}));k.sandbag(1.32,.4,.3);
+  const d=kit();d.k("ribbed").box(.55,1.04,-.03,1.1,2.06,.06,"#a8392f");d.k("plain").box(.55,1.02,.02,1.02,.12,.05,"#8d2f27");d.box(.95,1.02,.06,.1,.2,.08,steel);d.rod([.2,1.32,.05],[1.06,1.32,.05],.03,steel,6);d.print(.55,1.66,.006,.66,.2,sign(["NO WAY BACK"],{bg:"#f2b21b",ink:"#17181c"}));
+  return {kit:k,parts:[{kit:d,at:[-.55,.02,0],pose:p=>({yaw:-ease(p.t)*1.9})}]};
+}
+// Three screens on the front of the tower. They wake up one after another as t goes from 0 to 1, and the words are the name on the picture.
+function vision():Prop{
+  const k=kit(),big=[[0,9.4,13.4],[-12.4,7.8,7.6],[12.4,7.8,7.6]];k.k("plain");
+  for(const [x,y,w] of big){const h=w*.5625;k.box(x,y,.22,w+.5,h+.5,.34,dark);k.box(x,y+h/2+.34,.26,w*.6,.14,.5,steel);for(const s of [-1,1])k.rod([x+s*w*.4,y-h/2-.2,.1],[x+s*w*.4,y-h/2-.9,-.1],.06,steel,6)}
+  return {kit:k,screens:big.map(([x,y,w],i)=>({at:[[x,y,.41]] as XYZ[],w,h:w*.5625,px:(i?[320,180]:[640,360]) as [number,number],glow:1.05,key:(p:Pose,t:number)=>(p.t*3.4<i?"off":Math.floor(t*10))+(p.text??""),draw:(g:CanvasRenderingContext2D,w:number,h:number,p:Pose,t:number)=>{if(p.t*3.4<i){g.fillStyle="#0d1018";g.fillRect(0,0,w,h);return}broadcast(g,w,h,t,Math.min(1,(p.t*3.4-i)*1.1),i?"":p.text)}}))};
+}
 // The roller door at Nana Bolt's. Its foot is at y 0, and it goes up behind the wall over the mouth.
 function roller():Prop{
   const k=kit();for(let i=0;i<24;i++){const y=.42+i*.29;k.k("plain").box(0,y,0,23.6,.24,.09,i%2?"#c9742c":"#bd6a26");k.box(0,y+.145,-.01,23.6,.05,.05,"#7d451b")}
@@ -480,4 +498,4 @@ function album():Prop{
   k.k("wood");for(const x of [-.6,.6])k.box(x,1.18,-.37,.05,1.55,.05,pine);k.box(0,1.71,-.335,1.4,.52,.04,ply);k.print(0,1.71,-.31,1.34,.46,sign(["PLEASE"],{bg:"#f1e8d2",ink:"#c8372d",font:brush,pad:.08}),{px:420});k.print(0,.49,.398,1.5,.2,sign(["KHAN SINGS. TAKE ONE. TAKE NINE."],{bg:"#5b2a86",ink:"#ffe08a",pad:.14}),{px:420});
   return {kit:k};
 }
-export const props:Record<string,()=>Prop>={roller,torch0:torch,torch1:torch,torch2:torch,torch3:torch,meter,form,pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,garage,clapper,roof,dish,...lesson,...corners(trolley,cover)};
+export const props:Record<string,()=>Prop>={roller,torch0:torch,torch1:torch,torch2:torch,torch3:torch,meter,form,pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,garage,clapper,roof,dish,hatch,vision,...lesson,...corners(trolley,cover)};
