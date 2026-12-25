@@ -46,7 +46,7 @@ export const motors:Record<string,Motor>={
   tug:engine(6,.05,{runner:[1.1,1.5],pipe:5.2,tail:1.6,muffle:330,open:14,intake:[[46,1.7,1.2],[104,2,.6]],block:1.7,size:.42,knock:.85,roar:.8,level:0.45,idle:340,top:900,direct:[.36,.6],tyre:undefined,cry:[1,0],extra:[["turbo",{hz:3100,level:1.1}],["hull",{level:.7,plane:0}]]}),
   plane:engine(9,.1,{bank:[0,0,0,1,1,0,0,1,1],runner:[.5,.78],pipe:.75,tail:.4,muffle:760,open:18,intake:[[90,2,1],[210,2.6,.5]],block:.9,size:.75,roar:1.1,level:0.75,idle:560,top:2300,direct:[.12,.84],tyre:undefined,cry:[1,0],extra:[["prop",{blades:3,level:.55}],["hull",{level:.45,plane:1}]]}),
   racer:engine(6,.02,{fire:[0,.125,1/3,.4583,2/3,.7917],runner:[.42,.45],pipe:.7,tail:.3,muffle:3000,open:34,intake:[[260,2.6,1],[610,3.2,.9],[1320,3.4,.6],[2600,2.6,.35]],block:.5,size:1.3,roar:1.7,level:0.45,idle:4300,top:11800,gears:[200,123,88.7,68,54,45,36.3],snap:.2,tyre:[2,.5],cry:[1.12,1],
-    extra:[["turbo",{hz:9800,level:1.3}],["whine",{ratio:22,wheel:.72,teeth:11,poles:3,level:.45}]]}),
+    extra:[["turbo",{hz:9800,level:.7}],["whine",{ratio:22,wheel:.72,teeth:11,poles:3,level:.45}]]}),
 };
 // Other people's vehicles, drawn once at a steady pace. `pace` is the speed in
 // metres a second that the moving loop was drawn at.

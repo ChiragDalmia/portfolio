@@ -15,7 +15,7 @@ export class Stage {
   buses:Record<Bus,GainNode>;main:GainNode;room:BiquadFilterNode;tone:BiquadFilterNode;duck:GainNode;send:GainNode;
   sends:Record<Bus,GainNode>;slots:Slot[];band:Slot[];hall?:Hall;halls=new Map<Hall,GainNode>();ready=false;
   // Speech pushes these three down and nothing else touches them. The voice itself goes round them.
-  under:Record<"music"|"world"|"engine",GainNode>;voice:GainNode;hushed=false;
+  under:Record<"music"|"world"|"engine",GainNode>;mouth:BiquadFilterNode;voice:GainNode;hushed=0;
   // Music that breathes with the kick drum, and an echo that keeps time. Only the city asks for these.
   swell:GainNode;tape?:{into:GainNode;lags:DelayNode[]};concert?:ConvolverNode;
   constructor(audio:AudioContext,small:boolean){
@@ -24,8 +24,10 @@ export class Stage {
     this.main=gain();this.duck=gain(1);this.send=gain(1);this.voice=gain();this.swell=gain(1);this.under={music:gain(1),world:gain(1),engine:gain(1)};
     // The world and the music can each be heard through a wall.
     [this.room,this.tone]=[0,1].map(()=>{const f=a.createBiquadFilter();f.type="lowpass";f.frequency.value=18000;f.Q.value=.5;return f});
+    // The part of the music that a voice needs for itself.
+    this.mouth=a.createBiquadFilter();this.mouth.type="peaking";this.mouth.frequency.value=1700;this.mouth.Q.value=.7;this.mouth.gain.value=0;
     this.buses={music:gain(),engine:gain(),ambience:gain(),ui:gain()};
-    this.buses.ambience.connect(this.room).connect(this.under.world).connect(this.duck);this.buses.music.connect(this.tone).connect(this.under.music).connect(this.duck);this.swell.connect(this.buses.music);
+    this.buses.ambience.connect(this.room).connect(this.under.world).connect(this.duck);this.buses.music.connect(this.tone).connect(this.mouth).connect(this.under.music).connect(this.duck);this.swell.connect(this.buses.music);
     this.duck.connect(this.main);this.buses.engine.connect(this.under.engine).connect(this.main);this.buses.ui.connect(this.main);this.voice.connect(this.main);
     // Slow glue, then a fast ceiling, then a curve that cannot pass full scale.
     const glue=a.createDynamicsCompressor(),cap=a.createDynamicsCompressor(),lid=a.createWaveShaper();
@@ -95,10 +97,12 @@ export class Stage {
   pump(at:number,{depth,hold,down,up}:{depth:number;hold:number;down:number;up:number}){const {gain}=this.swell;gain.setTargetAtTime(depth,at,down);gain.setTargetAtTime(1,at+hold,up)}
   // The band stops where a new part begins. Nobody holds an old chord over it.
   clip(at:number){for(const s of this.band)if(s.source&&s.until>at+.12){s.out.gain.cancelScheduledValues(at);s.out.gain.setTargetAtTime(0,at,.03);s.source.stop(at+.2);s.until=at+.21}}
-  // Speech is heard over everything. The rest sinks for it and comes back slowly.
-  hush(on:boolean){
-    if(on===this.hushed)return;this.hushed=on;const now=this.audio.currentTime;
-    for(const [k,depth] of [["music",.36],["world",.42],["engine",.36]] as const){this.under[k].gain.cancelScheduledValues(now);follow(this.under[k].gain,on?depth:1,now,on?.07:.42)}
+  // Speech is heard over everything. The rest sinks for it, waits a moment in case there is more, and comes back slowly.
+  // At one the music makes room by sinking. At two it is a chase: it stays up and gives away only its middle.
+  hush(on:0|1|2,wait=.25){
+    if(on===this.hushed)return;const now=this.audio.currentTime,fresh=!this.hushed;this.hushed=on;
+    const to=(v:AudioParam,value:number)=>{v.cancelScheduledValues(now);follow(v,value,on?now:now+wait,on?.07:.45)};
+    to(this.under.music.gain,on?on>1?.64:.36:1);to(this.mouth.gain,on>1?-7:0);if(!on||fresh){to(this.under.world.gain,on?.42:1);to(this.under.engine.gain,on?.36:1)}
   }
   // What a song needs and a race does not: more players, and an echo a dotted eighth long that crosses from side to side, so tunes keep time with themselves.
   reel(){
