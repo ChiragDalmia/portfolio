@@ -410,6 +410,8 @@ function shutter():Prop{
   k.box(0,.14,0,23.8,.28,.2,"#23262e");k.k("rubber").box(0,.02,0,23.7,.07,.16,"#121317");
   for(const s of [0,1]){k.print(0,.14,s?-.105:.105,23.6,.24,hazard(),{yaw:s?Math.PI:0,px:60});k.print(0,3.4,s?-.05:.05,11,1.9,stencil("NANA BOLT",cream),{yaw:s?Math.PI:0,px:90})}
   for(const x of [-11.6,11.6]){k.k("plain").box(x,.34,0,.3,.4,.24,amber);k.box(x,.34,.13,.12,.12,.02,red,0,200)}
+  // The one lamp that is on once it is down, over the bonnet.
+  k.k("plain").rod([-1.6,7.2,-6.5],[-1.6,5.3,-6.5],.02,dark,3);k.cylinder(-1.6,5.2,-6.5,.42,.3,"#2f6d5a",12,.12);k.disc(-1.6,5.04,-6.5,.7,.7,"#ffe3a6",12,240);k.lamp(-1.6,4.6,-6.5,2.4);
   return {kit:k,moves:true};
 }
 export const props:Record<string,()=>Prop>={lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,garage,clapper,roof,dish,shutter};
