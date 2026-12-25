@@ -28,7 +28,7 @@ const quiet=(m?:object)=>!!m&&"end" in m&&m.end==="quiet";
 // The whole city by ear. Without a sound card or a worklet it says nothing.
 export class Sound {
   small:boolean;audio?:AudioContext;mix?:Mix;levels:{sound:Volume;music:Volume}={sound:2,music:2};ear=new Ear();
-  ground="sand";look=0;at={x:1e9,z:0};slow=0;paused=false;filled=false;gone=false;index=-1;step=0;greet=0;map=false;lull=0;full=0;last=0;deck=0;float=0;calm=0;above=false;story?:Story;told="";nod=0;card="";heard:Record<string,number>={};
+  ground="sand";look=0;at={x:1e9,z:0};slow=0;paused=false;filled=false;gone=false;index=-1;step=0;greet=0;map=false;lull=0;full=0;last=0;deck=0;float=0;calm=0;above=false;story?:Story;told="";nod=0;card="";titled=-9;heard:Record<string,number>={};
   constructor(small:boolean,audio?:AudioContext){this.small=small;this.audio=audio}
   start(){
     if(this.gone)return;
@@ -84,8 +84,9 @@ export class Sound {
       if(e.kind==="line")return;
       // A cue that is asked for on every frame is one cue.
       if(e.kind==="cue"){const now=mix.stage.audio.currentTime,name=e.what??"",again=now-(this.heard[name]??-9)<.07;this.heard[name]=now;if(again)return;this.ask(name,clamp(e.force))}
-      // Some scenes end quietly. Nobody cheers, and the song says its own goodbye.
-      if(e.kind==="win"&&quiet(this.story?.missions.find(m=>m.id===e.what)))return;
+      // Some scenes end quietly. Nobody cheers, and the song says its own goodbye. After the name of the film there is nothing to add either.
+      const won=e.kind==="win"&&this.story?.missions.find(m=>m.id===e.what);if(won&&(quiet(won)||mix.stage.audio.currentTime<this.titled+8))return;
+      if(e.kind==="start"&&e.what==="retry"&&this.story?.song!=="clouds")mix.groove.again(this.story?.song??"");
       if(e.kind==="boost"&&own&&e.force>.5)mix.groove.nudge(4);
       if(e.kind==="say"){mix.talk.say(e,this.ear,game.time);return}
       if(e.kind==="step"){this.put(hear(e,true,this.ground),{x:e.x,y:e.y,z:e.z},true);return}
@@ -123,8 +124,8 @@ export class Sound {
     const {groove}=this.mix!,c=game.riding,{song}=story;groove.hold=undefined;if(song!=="clouds")this.above=groove.save=false;if(!song){this.deck=at.y;this.float=0;return level}
     if(song==="clouds"){
       level=Math.max(level*.6,clamp(at.y/150)*.74);if(this.deck<216&&at.y>=216&&now>this.calm){this.calm=now+40;this.above=true;groove.hit()}
-      // Nobody hears the refrain before he has seen the top of them.
-      groove.save=!this.above;
+      // Nobody hears the refrain on his way up before he has seen the top of them. Another way up is another first time.
+      const up=specs[c?.model??""]?.kind==="plane";if(up&&at.y<120&&this.above){this.above=false;this.calm=0}groove.save=up&&!this.above;
       // Inside the cloud there is no beat and one voice, for as long as it takes. The chorus is waiting on top.
       if(c&&at.y>150&&at.y<216&&now>this.calm){groove.hold="bridge";if(groove.song===song&&groove.part!=="bridge"&&!groove.snap&&!groove.still)groove.go("bridge")}
     }
@@ -146,7 +147,7 @@ export class Sound {
   // Words on the screen: the name of a scene, and the name of the film.
   type(story:Story,scene=""){
     const {groove}=this.mix!,muted=!this.levels.music,main=story.film?.shot?.card,now=main??scene;if(now===this.card)return;this.card=now;
-    if(main)groove.sting("title",muted);else if(scene)groove.sting("scene",muted);
+    if(main){this.titled=this.mix!.stage.audio.currentTime;groove.sting("title",muted)}else if(scene)groove.sting("scene",muted);
   }
   // Echoes are loaded one at a time. Tall streets ring, the beach does not.
   room(stage:Stage,bank:Bank){

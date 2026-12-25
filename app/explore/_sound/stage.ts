@@ -6,8 +6,10 @@ export type Bus="music"|"engine"|"ambience"|"ui";
 export const buses:Bus[]=["music","engine","ambience","ui"];
 export type Levels=Record<Bus|"volume",number>&{voice?:number};
 export type Cast={bus?:Bus;into?:AudioNode;level?:number;pan?:number;rate?:number;delay?:number;cut?:number;echo?:number;hold?:number;soft?:boolean;tape?:number;loop?:number;fade?:number;rank?:number};
-type Slot={shape:BiquadFilterNode;out:GainNode;pan:StereoPannerNode;echo:GainNode;source?:AudioBufferSourceNode;into?:AudioNode;off?:AudioNode;level:number;until:number};
+type Slot={shape:BiquadFilterNode;out:GainNode;pan:StereoPannerNode;echo:GainNode;live:{source:AudioBufferSourceNode;end:number}[];into?:AudioNode;off?:AudioNode;level:number;until:number};
 export const follow=(v:AudioParam,value:number,now:number,ease=.06)=>v.setTargetAtTime(value,now,ease);
+// Whatever this voice was told to do from then on.
+const forget=(s:Slot,at:number)=>{for(const v of [s.out.gain,s.shape.frequency,s.pan.pan,s.echo.gain])v.cancelScheduledValues(at)};
 
 // Buses, room, limiter and a fixed set of reusable voices.
 export class Stage {
@@ -46,7 +48,7 @@ export class Stage {
       const shape=a.createBiquadFilter(),out=a.createGain(),pan=a.createStereoPanner(),echo=a.createGain();
       out.gain.value=echo.gain.value=0;shape.type="lowpass";shape.Q.value=.4;
       shape.connect(out).connect(pan);out.connect(echo);
-      return {shape,out,pan,echo,level:0,until:0};
+      return {shape,out,pan,echo,live:[],level:0,until:0};
     });
   }
   adjust(p:Levels){
@@ -70,14 +72,15 @@ export class Stage {
   play(buffer:AudioBuffer|undefined,cast:Cast={}){
     if(!buffer||this.audio.state==="closed")return false;
     const {bus="ambience",level=1,pan=0,rate=1,delay=0,cut=19000,echo=.12,hold,soft,tape,loop,fade,rank=level}=cast,now=this.audio.currentTime,pool=bus==="music"?this.band:this.slots;
-    let at=now+delay,slot=pool.find(s=>s.until<=now);
+    const into=cast.into??(soft&&bus==="music"?this.swell:this.buses[bus]),off=tape&&this.tape?this.tape.into:this.sends[bus];
+    // Notes are laid out a little ahead, so a voice that will have finished by then can take the next one too, if it goes to the same place.
+    let at=now+delay,slot=pool.find(s=>s.until<=now)??pool.find(s=>s.until<=at&&s.into===into&&s.off===off);
     if(!slot){
       slot=pool.reduce((a,b)=>b.level<a.level?b:a);
       if(slot.level>=rank)return false;
-      slot.out.gain.cancelScheduledValues(now);follow(slot.out.gain,0,now,.003);
-      slot.source?.stop(now+.018);at=Math.max(at,now+.02);
+      forget(slot,now);follow(slot.out.gain,0,now,.003);
+      for(const {source} of slot.live)source.stop(now+.018);at=Math.max(at,now+.02);
     }
-    const into=cast.into??(soft&&bus==="music"?this.swell:this.buses[bus]),off=tape&&this.tape?this.tape.into:this.sends[bus];
     if(slot.into!==into){slot.pan.disconnect();slot.pan.connect(into);slot.into=into}
     if(slot.off!==off){slot.echo.disconnect();slot.echo.connect(off);slot.off=off}
     const source=this.audio.createBufferSource();
@@ -87,16 +90,16 @@ export class Stage {
     // A bowed note goes round for as long as somebody holds it.
     if(loop&&hold){source.loop=true;source.loopStart=loop;source.loopEnd=buffer.duration}
     source.start(at);source.onended=()=>source.disconnect();
-    slot.source=source;slot.level=rank;slot.until=source.loop?Infinity:at+buffer.duration/rate+.01;
+    slot.level=rank;slot.until=source.loop?Infinity:at+buffer.duration/rate+.01;
     // A finger or a pedal stops the note early.
     const fall=fade??Math.min(.07,.02+(hold??0)*.25);
     if(hold&&at+hold+fall*6<slot.until){slot.out.gain.setTargetAtTime(0,at+hold,fall);source.stop(at+hold+fall*6);slot.until=at+hold+fall*6+.01}
-    return true;
+    slot.live=slot.live.filter(o=>o.end>now);slot.live.push({source,end:slot.until});return true;
   }
   // Everything soft sinks under a kick and comes up behind it.
   pump(at:number,{depth,hold,down,up}:{depth:number;hold:number;down:number;up:number}){const {gain}=this.swell;gain.setTargetAtTime(depth,at,down);gain.setTargetAtTime(1,at+hold,up)}
   // The band stops where a new part begins. Nobody holds an old chord over it.
-  clip(at:number){for(const s of this.band)if(s.source&&s.until>at+.12){s.out.gain.cancelScheduledValues(at);s.out.gain.setTargetAtTime(0,at,.03);s.source.stop(at+.2);s.until=at+.21}}
+  clip(at:number){for(const s of this.band)if(s.until>at+.12){forget(s,at);s.out.gain.setTargetAtTime(0,at,.03);for(const o of s.live){o.source.stop(at+.2);o.end=at+.21}s.until=at+.21}}
   // Speech is heard over everything. The rest sinks for it, waits a moment in case there is more, and comes back slowly.
   // At one the music makes room by sinking. At two it is a chase: it stays up and gives away only its middle.
   hush(on:0|1|2,wait=.25){
@@ -106,7 +109,7 @@ export class Stage {
   }
   // What a song needs and a race does not: more players, and an echo a dotted eighth long that crosses from side to side, so tunes keep time with themselves.
   reel(){
-    this.band.push(...this.voices(this.small?15:20));
+    this.band.push(...this.voices(this.small?23:36));
     const a=this.audio,into=a.createGain(),thin=a.createBiquadFilter(),dull=a.createBiquadFilter(),back=a.createGain(),lags=[0,1].map(()=>a.createDelay(1));
     thin.type="highpass";thin.frequency.value=260;dull.type="lowpass";dull.frequency.value=3200;back.gain.value=.38;
     into.connect(lags[0]).connect(lags[1]).connect(thin).connect(dull).connect(back).connect(lags[0]);

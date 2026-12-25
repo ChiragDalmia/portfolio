@@ -9,7 +9,7 @@ export type Part="intro"|"verse"|"second"|"thin"|"build"|"chorus"|"bridge"|"outr
 export const verses:Part[]=["verse","second","thin"];
 export type Choir="stack"|"crowd"|"solo"|"hum"|"all";
 type Track={on:Tuned|"sing"|`kit:${string}`;p?:string;t?:string;v:number;
-  // What it plays in the last bar of the part. How far into the stakes it joins, and from which lap.
+  // What it plays in the last bar of the part. How far into the stakes it joins, and from which lap. Where nobody counts laps it is how often the refrain has been round.
   end?:string;from?:number;lift?:number;
   len?:number;pan?:number;wide?:number;cut?:number;up?:number;tape?:number;choir?:Choir;late?:number};
 type Section={bars:number;chords:string;gain?:number;tracks:Track[]};
@@ -28,6 +28,7 @@ export type Song={bpm:number;swing?:number;
 const hook="A4:3 A4:3 G4:2 E4:6 G4:2 | B4:3 B4:3 A4:2 G4:6 A4:2 | D5:3 C5:3 B4:2 G4:4 A4:2 B4:2 | C5:6a B4:2 A4:8a | A4:3 A4:3 G4:2 E4:6 G4:2 | B4:3 B4:3 A4:2 G4:6 A4:2 | E5:6a D5:2 C5:4 B4:2 C5:2 | D5:10a -:2 B4:2 A4:2";
 const riff="E1:2 -:1 E2:1 -:2 D2:1 E2:1 -:2 G1:2 A1:1 -:1 B1:1 D2:1 | E1:2 -:1 E2:1 -:2 D2:1 E2:1 -:2 A1:1 Bb1:1 B1:2 D2:2";
 const strut=riff+" | A1:2 -:1 A2:1 -:2 G2:1 A2:1 -:2 C2:2 D2:1 -:1 E2:1 G2:1 | E1:2 -:1 E2:1 -:2 D2:1 E2:1 -:2 A1:1 Bb1:1 B1:2 D2:2 | E1:2 -:1 E2:1 -:2 D2:1 E2:1 -:2 G1:2 A1:1 -:1 B1:1 D2:1 | E1:2 -:1 E2:1 -:2 D2:1 E2:1 -:2 A1:1 Bb1:1 B1:2 D2:2 | A1:2 -:1 A2:1 -:2 G2:1 A2:1 -:2 C2:2 D2:1 -:1 E2:1 G2:1 | B1:2 -:1 B2:1 -:2 A2:1 B2:1 -:2 F#2:2 D#2:2 F#2:2";
+const shout="E5:4 D5:2 E5:4 G5:4 E5:2 | F#5:4 D#5:2 B4:6 -:4 | E5:4 D5:2 E5:4 G5:4 A5:2 | B5:3 A5:3 G5:2 E5:6 -:2 | E5:4 D5:2 E5:4 G5:4 E5:2 | F#5:4 D#5:2 B4:4 D#5:2 F#5:4 | G5:6 F#5:2 E5:4 D5:4 | C#5:4 E5:4 G5:4 B5:4";
 const beat:Track[]=[{on:"kit:kick",p:"X...X...X...X...",v:.8},{on:"kit:clap",p:"....X.......X...",v:.42,pan:.06},{on:"kit:snare",p:"....X.......X...",v:.5}];
 export const songs:Record<string,Song>={
   // A wet night, headlights and a stranger in the passenger seat.
@@ -52,7 +53,10 @@ export const songs:Record<string,Song>={
       ...beat,{on:"kit:open",p:"..X...X...X...X.",v:.34,pan:.2},{on:"kit:shaker",p:"oxxxoxxxoxxxoxxx",v:.22,pan:-.34},{on:"kit:tom",p:"................",end:"..........x.x.XX",v:.5,pan:-.2},{on:"kit:snare",p:".......o........|.......o.....o.o",v:.4},{on:"kit:cymbal",p:"X...............|................|................|................",v:.4,pan:.24},
       {on:"bass",p:"1.881.881.881.88|1.881.881.881.a8",v:.84,len:1.1},{on:"pad",p:"P",v:1.05,cut:7000,wide:.8},{on:"brass",p:"P",v:.32,len:14,cut:2600,lift:0,from:.55},
       {on:"lead",p:"5678765876586756",v:.3,wide:.75,len:.8,cut:7000,tape:.3},{on:"bar",t:"-:10 A5:2 G5:2 E5:2 | -:10 B5:2 G5:2 D5:2 | -:10 G5:2 E5:2 B4:2 | -:10 A5:2 E5:2 C5:2 | -:10 A5:2 G5:2 E5:2 | -:10 B5:2 G5:2 D5:2 | -:10 G5:2 E5:2 G5:2 | -:10 G5:2 A5:2 B5:2",v:.55,pan:.4,tape:.5},
-      {on:"lead",t:hook,v:.36,pan:-.1,cut:5200,tape:.3},{on:"sing",choir:"stack",t:hook,v:1}]},
+      {on:"lead",t:hook,v:.36,pan:-.1,cut:5200,tape:.3},
+      // Every time it returns there is more of it: strings, then drums and the tune an octave up, then horns.
+      {on:"bow",p:"P",v:.32,len:16,up:12,cut:5000,wide:.8,lift:1},{on:"kit:tom",p:"X..x..x...x..x..",v:.36,pan:-.3,lift:2},{on:"lead",t:hook,v:.3,up:12,pan:.2,cut:6400,tape:.3,lift:2},{on:"brass",p:"C.....C...C.....|C.....C.....C.C.",v:.42,len:2,cut:3600,wide:.7,up:12,lift:3},{on:"kit:hat",p:"xxxxxxxxxxxxxxxx",v:1.3,pan:-.3,lift:3},
+      {on:"sing",choir:"stack",t:hook,v:1}]},
     bridge:{bars:8,chords:"F C/E Dm7 Am7 F C/E G G",gain:.8,tracks:[
       {on:"kit:kick",p:"X.........x.....",v:.66,end:"X...X...X.x.X.x."},{on:"kit:clap",p:"........X.......",v:.42,end:"x...x...x.x.xxxx"},{on:"kit:shaker",p:"o.x.o.x.o.x.o.x.",v:.18,pan:-.3},{on:"kit:riser",p:"................",end:"X...............",v:.34},
       {on:"bass",p:"1.........1.....",v:.72,len:5},{on:"pad",p:"P",v:1,cut:3400,wide:.8},{on:"tine",p:"1...3...5...3...",v:.42,up:12,wide:.4,tape:.5},
@@ -80,7 +84,9 @@ export const songs:Record<string,Song>={
     chorus:{bars:8,chords:"C9 B7 Em7 A9 C9 B7 Em7 A9",gain:1.12,tracks:[
       {on:"kit:kick",p:"X..x..x...X..x..|X..x..x.x.X.....",v:.88},{on:"kit:snare",p:"....X..o.o..X..o",end:"....X..oX.xXXXXX",v:.62},{on:"kit:clap",p:"....X.......X...",v:.4},{on:"kit:open",p:"..X...X...X...X.",v:.26,pan:.22},{on:"kit:shaker",p:"xoxoxoxoxoxoxoxo",v:.26,pan:-.34},{on:"kit:cymbal",p:"X...............|................|................|................",v:.4,pan:.24},
       {on:"bass",p:"1..8..7.1.1.5.7.|1..8..7.1.1.5.a.",v:.76,len:1.5},{on:"steel",p:"..3.4..3.4.3..4.",v:.8,pan:.5,len:.5,up:12},{on:"steel",p:"4...3..4..3.4...",v:.6,pan:-.5,len:.5,up:12},{on:"pad",p:"P",v:.5,cut:3600,wide:.8},
-      {on:"brass",t:"E5:4 D5:2 E5:4 G5:4 E5:2 | F#5:4 D#5:2 B4:6 -:4 | E5:4 D5:2 E5:4 G5:4 A5:2 | B5:3 A5:3 G5:2 E5:6 -:2 | E5:4 D5:2 E5:4 G5:4 E5:2 | F#5:4 D#5:2 B4:4 D#5:2 F#5:4 | G5:6 F#5:2 E5:4 D5:4 | C#5:4 E5:4 G5:4 B5:4",v:1.05,pan:-.14},
+      {on:"brass",t:shout,v:1.05,pan:-.14},
+      // The second time round everything on the shelf comes down.
+      {on:"lead",t:shout,v:.4,up:12,pan:.1,cut:5600,tape:.3,lift:1},{on:"kit:hat",p:"xxxxxxxxxxxxxxxx",v:1.4,pan:-.26,lift:1},{on:"kit:tom",p:"X..x..X..x..X.x.",v:.4,pan:-.3,lift:1},{on:"tine",p:"P..P..P...P..P..",v:.2,len:1,pan:-.3,up:12,lift:1},
       {on:"brass",t:"Bb4:4 G4:2 Bb4:4 D5:4 Bb4:2 | D#5:4 B4:2 F#4:6 -:4 | B4:4 G4:2 B4:4 D5:4 E5:2 | G5:3 E5:3 C#5:2 B4:6 -:2 | Bb4:4 G4:2 Bb4:4 D5:4 Bb4:2 | D#5:4 B4:2 F#4:4 B4:2 D#5:4 | D5:6 B4:2 G4:4 G4:4 | G4:4 C#5:4 E5:4 G5:4",v:.6,pan:.3,late:.01},
       {on:"brass",p:"................|............C.C.|................|..............C.",v:.46,len:.9,wide:.8,up:12},
       {on:"sing",choir:"crowd",t:"G4:6a -:2 G4:6a -:2 | F#4:6a -:6 B4:2a B4:2a | G4:6a -:2 B4:6a -:2 | C#5:6a -:6 E5:2a E5:2a | G4:6a -:2 G4:6a -:2 | F#4:6a -:6 B4:2a B4:2a | G4:6a -:2 B4:6a -:2 | C#5:6a -:2 E5:8a",v:.9}]},
@@ -140,6 +146,13 @@ export const songs:Record<string,Song>={
       {on:"tine",p:"1.3.5.7.5.3.1.3.",v:.34,wide:.6,up:12,tape:.5},{on:"steel",p:"5.6.7.8.7.6.5.6.",v:.3,wide:-.6,len:1.2,tape:.4,from:.3},{on:"pad",p:"P",v:.9,cut:3200,wide:.8},{on:"bass",p:"1.....1...1.....",v:.62,len:4},{on:"bow",p:"1...............",v:.5,len:16,up:-12,cut:1700},
       {on:"kit:kick",p:"X.......x.......",v:.5,from:.2},{on:"kit:shaker",p:"o.x.o.x.o.x.o.x.",v:.18,pan:-.3},{on:"kit:brush",p:"........x.......",v:.5,from:.35},
       {on:"bar",t:"A4:6 E5:10 | -:4 G#4:4 B4:8 | A4:6 F#5:10 | -:4 E5:4 B4:8 | D5:6 B4:10 | C#5:6 E5:10 | F#5:6 D5:10 | E5:16",v:.6,pan:.2,tape:.5}]},
+    // Higher, with the strings in front and the ground gone from under the bass.
+    second:{bars:8,chords:"Gmaj7 A Bm7 F#m7 Gmaj7 D/F# Em7 A",gain:.86,tracks:[
+      {on:"tine",p:"1.5.3.7.5.8.7.5.",v:.34,wide:.6,up:12,tape:.5},{on:"steel",p:"8.7.6.5.6.7.8.6.",v:.3,wide:-.6,len:1.2,tape:.4},{on:"pad",p:"P",v:.95,cut:3600,wide:.8},{on:"bow",p:"1...............",v:.5,len:16,up:-12,cut:1700},
+      {on:"bass",t:"G1:6 B1:4 D2:6 | A1:6 C#2:4 E2:6 | B1:6 D2:4 F#2:6 | F#1:6 A1:4 C#2:6 | G1:6 B1:4 D2:6 | F#1:6 A1:4 D2:6 | E1:6 G1:4 B1:6 | A1:6 C#2:4 E2:6",v:.64},
+      {on:"kit:kick",p:"X.....x...x.....",v:.54,from:.2},{on:"kit:shaker",p:"o.x.o.x.o.x.o.x.",v:.2,pan:-.3},{on:"kit:brush",p:"....x.......x...",v:.5,from:.35},{on:"kit:tom",p:"................",end:"......o.o.x.x.xx",v:.4,pan:-.24},
+      {on:"bow",t:"B4:6 D5:10 | C#5:6 E5:6 F#5:4 | D5:12 A4:4 | C#5:16 | B4:6 D5:6 G5:4 | F#5:10 E5:6 | G5:6 F#5:4 E5:6 | E5:8 C#5:8",v:.72,pan:-.12,cut:3800},
+      {on:"bar",t:"-:10 B4:2 D5:4 | -:10 C#5:2 E5:4 | -:10 F#5:2 D5:4 | -:10 A4:2 F#5:4 | -:10 D5:2 B4:4 | -:10 A4:2 F#5:4 | -:10 B4:2 G4:4 | -:16",v:.4,pan:.3,tape:.5}]},
     build:{bars:4,chords:"Em7 F#m7 G A",gain:.94,tracks:[
       {on:"kit:kick",p:"X...X...X...X...",end:"X...X...X.......",v:.6},{on:"kit:tom",p:"o.o.o.o.o.o.o.o.|x.o.x.o.x.o.x.o.|xoxoxoxoxoxoxoxo",end:"xxxxxxxxXXXXXXXX",v:.46,pan:-.2},{on:"kit:swell",p:"................",end:"X...............",v:.5},{on:"kit:riser",p:"................",end:"X...............",v:.3},
       {on:"bass",p:"1...1...1...1...",v:.7,len:3},{on:"bow",p:"P",v:.42,len:16,cut:3600,wide:.6},{on:"bow",p:"1...............",v:.7,len:16,up:-12,cut:2000},{on:"tine",p:"1.3.5.7.5.3.1.3.",v:.4,wide:.6,up:12,tape:.5},{on:"sing",choir:"stack",t:"B4:16 | C#5:16 | D5:16 | E5:16a",v:.6}]},
@@ -156,7 +169,9 @@ export const songs:Record<string,Song>={
   // The whole city is watching. It grows a size with every lap.
   final:{bpm:130,key:-10,climb:[0,0,2,4],parts:{
     intro:{bars:4,chords:"Em Em Cadd9 D",gain:.8,tracks:[
-      {on:"kit:kick",p:"X...X...X...X...",v:.7},{on:"kit:tom",p:"..x..x..x..x..x.",v:.42,pan:-.24},{on:"kit:riser",p:"................",end:"X...............",v:.34},{on:"bass",p:"1.1.1.1.1.1.1.1.",v:.7,len:1.2},{on:"steel",p:"1.1.1.1.1.1.1.1.",v:.6,len:.7,pan:.4},{on:"pad",p:"P",v:.8,cut:2600}]},
+      {on:"kit:kick",p:"X...X...X...X...",v:.7},{on:"kit:tom",p:"..x..x..x..x..x.",v:.42,pan:-.24},{on:"kit:riser",p:"................",end:"X...............",v:.34},{on:"bass",p:"1.1.1.1.1.1.1.1.",v:.7,len:1.2},{on:"steel",p:"1.1.1.1.1.1.1.1.",v:.6,len:.7,pan:.4},{on:"pad",p:"P",v:.8,cut:2600},
+      // Something for small speakers, then the horns say whose night it is.
+      {on:"steel",p:"1.1.3.1.1.3.1.3.",v:.9,len:.7,pan:-.42,up:12},{on:"kit:clap",p:"....X.......X...",end:"....X.......X.XX",v:.4,pan:.1},{on:"brass",t:"-:16 | -:16 | E4:2 G4:2 C5:8 D5:4 | D5:4 A4:12",v:.62,pan:-.16,cut:3600}]},
     verse:{bars:8,chords:"Em Em Cadd9 D Em G/B Cadd9 D",gain:1.05,tracks:[
       {on:"kit:kick",p:"X...X...X...X...",v:.76},{on:"kit:snare",p:"....X.......X...",end:"....X...X.X.XxXX",v:.46},{on:"kit:hat",p:"x.x.x.x.x.x.x.x.",v:1.5,pan:.22},{on:"kit:shaker",p:"oxoxoxoxoxoxoxox",v:.2,pan:-.32,from:.45},{on:"kit:tom",p:"..o..x..o..x..x.",v:.36,pan:-.24,lift:1},
       {on:"bass",p:"1.1.1.1.1.1.1.1.|1.1.1.1.1.1.8.a.",v:.78,len:1.2},{on:"steel",p:"1.1.3.1.1.3.1.3.",v:.62,len:.7,pan:.45},{on:"steel",p:"3.1.1.3.1.1.3.1.",v:.5,len:.7,pan:-.45,up:12},{on:"pad",p:"P",v:.6,cut:2400},
@@ -192,6 +207,12 @@ export const songs:Record<string,Song>={
     intro:{bars:2,chords:"Fmaj7 G6",tracks:[{on:"tine",p:"1...3...5...3...",v:.4,wide:.3,tape:.3},{on:"pad",p:"P",v:.9,cut:2000},{on:"bass",p:"1...............",v:.5,len:14}]},
     verse:{bars:8,chords:"Fmaj7 G6 Em7 Am7 Fmaj7 G6 Cmaj7 G/B",tracks:[
       {on:"tine",p:"..2...3...4...3.",v:.32,wide:.3,tape:.3},{on:"pad",p:"P",v:.8,cut:2200},{on:"bass",p:"1.........5.....",v:.56,len:6},{on:"kit:brush",p:"....x.......x...",v:.4,pan:-.1},{on:"kit:kick",p:"X.........o.....",v:.42},{on:"keys",t:hook,v:.95,pan:.1,tape:.2}]},
+    // Another morning. A guitar on the step, and a tune that has time to look out of the window.
+    second:{bars:8,chords:"Dm7 G7 Cmaj7 Am7 Fmaj7 E7 Am7 G/B",gain:1.14,tracks:[
+      {on:"steel",p:"1.3.5.3.2.3.5.3.",v:.44,wide:.4,len:2.4,tape:.3},{on:"pad",p:"P",v:.7,cut:2100},{on:"kit:brush",p:"....x.......x...",v:.4,pan:-.1},{on:"kit:kick",p:"X.........o.....",v:.42},
+      {on:"bass",t:"D2:6 -:2 A2:4 F2:4 | G1:6 -:2 D2:4 B1:4 | C2:6 -:2 G2:4 E2:4 | A1:6 -:2 E2:4 C2:4 | F1:6 -:2 C2:4 A1:4 | E1:6 -:2 B1:4 G#1:4 | A1:6 -:2 C2:4 E2:4 | B1:8 D2:4 G2:4",v:.6},
+      {on:"bow",t:"F4:16 | F4:16 | E4:16 | E4:16 | A4:16 | G#4:16 | G4:16 | G4:16",v:.3,pan:-.24,cut:1900},
+      {on:"keys",t:"-:4 F4:2 A4:2 C5:6 A4:2 | B4:10 G4:6 | -:4 E4:2 G4:2 B4:6 G4:2 | A4:10 -:6 | -:4 A4:2 C5:2 E5:6 D5:2 | B4:6 G#4:10 | C5:4 B4:2 C5:2 E5:8 | D5:10 -:6",v:.95,pan:.1,tape:.2}]},
     chorus:{bars:8,chords:"Fmaj7 G6 Em7 Am7 Fmaj7 G6 Cmaj7 G/B",gain:1.12,tracks:[
       {on:"tine",p:"1.2.3.4.5.4.3.2.",v:.34,wide:.5,tape:.3},{on:"pad",p:"P",v:1,cut:3400,wide:.7},{on:"bow",p:"P",v:.34,len:16,cut:2600,wide:.7},{on:"bow",p:"1...............",v:.56,len:16,up:-12,cut:1500},{on:"bass",p:"1.....1...5...7.",v:.72,len:3.4},
       {on:"kit:brush",p:"....x.......x...",v:.6,pan:-.1},{on:"kit:snare",p:"....x.......x...",v:.26},{on:"kit:kick",p:"X......x..x.....",v:.6},{on:"kit:hat",p:"x.x.x.x.x.x.x.x.",v:.9,pan:.24},{on:"kit:cymbal",p:"X...............|................|................|................",v:.22,pan:.24},{on:"sing",choir:"hum",t:hook,v:.7}]},
@@ -236,7 +257,7 @@ const loud:Record<string,number>={X:1,x:.72,o:.42,C:1,P:1};
 // Everything that sounds on one step of a song. `level` is how much is going on and `lift` how many laps it has grown.
 export function play(name:string,part:Part,bar:number,i:number,level:number,lift=0):Hit[]{
   const s=sheet(name,part),out:Hit[]=[];if(!s)return out;
-  const n=bar%s.bars,last=n===s.bars-1,now=s.chords[n%s.chords.length],then=s.chords[(n+1)%s.chords.length],tick=15/songs[name].bpm,up=climb(name,lift),open=.72+.42*level,push=s.gain*(.9+.14*level);
+  const n=bar%s.bars,last=n===s.bars-1,now=s.chords[n%s.chords.length],then=s.chords[(n+1)%s.chords.length],tick=15/songs[name].bpm,up=climb(name,lift),open=.72+.42*level,push=s.gain*(.9+.14*level)*(songs[name].climb?.9+.08*lift:1);
   for(const t of s.tracks){
     const near=Math.min(1,Math.max(0,(level-(t.from??-1))/.18));if(!near||(t.lift??0)>lift)continue;
     const kit=t.on.startsWith("kit:"),v=t.v*push*near*(desk[t.on]??1),more={...(t.tape?{tape:t.tape}:{}),...(!kit&&t.on!=="bass"?{soft:true}:{})},cut=t.cut?t.cut*open:undefined;
@@ -274,6 +295,6 @@ export function parts(key:string){
 const lists=new Map<string,[string,number][]>();
 export function needs(name:string,lift=0){
   const id=name+climb(name,lift),done=lists.get(id);if(done)return done;const seen=new Map<string,number>(),order:Part[]=["intro","verse","build","chorus","second","thin","bridge","hush","outro"];
-  order.forEach((part,k)=>{const s=sheet(name,part);if(s)for(let bar=0;bar<s.bars;bar++)for(let i=0;i<16;i++)for(const h of play(name,part,bar,i,1,Math.max(lift,1)))if(!seen.has(h.key))seen.set(h.key,k)});
+  order.forEach((part,k)=>{const s=sheet(name,part);if(s)for(let bar=0;bar<s.bars;bar++)for(let i=0;i<16;i++)for(const h of play(name,part,bar,i,1,songs[name].climb?Math.max(lift,1):3))if(!seen.has(h.key))seen.set(h.key,k)});
   const list=[...seen];lists.set(id,list);return list;
 }
