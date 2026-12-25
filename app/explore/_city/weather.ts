@@ -62,7 +62,7 @@ const lights={
       else{
         // The shine lies between your feet and the foot of the light, as wide as a rough mirror makes it.
         float y=ink.a;vec2 way=at.xz-e.xz;float far=length(way),mid=far*max(.1,e.y-y)/max(.2,e.y+at.y-2.*y),s=mix(mid*(kind>3.5?.12:.3),mix(mid,far,kind>3.5?1.:.8)*1.08,t);way/=max(.01,far);
-        wide=at.w+(kind>3.5?.6:.27)*mix(max(.3,e.y-y),at.y-y,min(1.,s/far));spot=vec3(e.xz+way*s+vec2(way.y,-way.x)*q.x*wide,y).xzy;
+        wide=at.w+(kind>3.5?.6:.23)*mix(max(.3,e.y-y),at.y-y,min(1.,s/far));spot=vec3(e.xz+way*s+vec2(way.y,-way.x)*q.x*wide,y).xzy;
         if(field.w>0.&&kind<3.5)for(int i=1;i<8;i++){vec3 p=mix(e,at.xyz,float(i)*.12);if(abs(textureLod(groundMap,(p.xz-field.xy)*field.z,0.).a)>p.y+.4)c*=.0;}
       }
       // A quad that widens along its length needs its width along with its place across it, or its picture kinks on the diagonal.
@@ -72,15 +72,19 @@ const lights={
     uniform sampler2D grain;uniform sampler2D groundMap;uniform vec4 field;uniform float time;uniform vec4 murk;uniform float direct;
     varying vec3 at0;varying vec3 c;varying vec3 spot;varying vec3 from;varying float kind;${finish}${soak}
     void main(){
-      vec2 q=vec2(at0.x/at0.z,at0.y);float a,t=clamp(q.y*.5+.5,0.,1.),x=max(0.,1.-q.x*q.x);vec3 v=spot-cameraPosition;float d=length(v);v/=d;
+      vec2 q=vec2(at0.x/at0.z,at0.y);vec2 e=dFdx(spot.xz),f=dFdy(spot.xz);float a,t=clamp(q.y*.5+.5,0.,1.),x=max(0.,1.-q.x*q.x);vec3 v=spot-cameraPosition;float d=length(v);v/=d;
       if(kind<.5){float r=length(q);a=max(0.,1.-r);a=a*a*a;}
       else if(kind<1.5)a=x*x*pow(1.-t,1.3)*smoothstep(0.,.05,t)*(.45+1.1*texture2D(grain,spot.xz*.045+vec2(spot.y*.03+time*.013,time*.008)).r);
       else if(kind<2.5)a=(exp(-pow(abs(q.x)-.3,2.)*14.)+.35*x)*x*pow(1.-t,1.5)*smoothstep(0.,.14,t);
       else{
-        vec3 h=normalize(from-spot)-v;vec2 p=spot.xz,n=h.xz/h.y;float sea=step(3.5,kind),wet=sea>.5?.0:soak(texture2D(grain,p*.021),texture2D(grain,p.yx*.173),texture2D(grain,p*.0043)),k=mix(.115,.034,wet);
+        vec3 h=normalize(from-spot)-v;vec2 p=spot.xz,n=h.xz/h.y;float sea=step(3.5,kind),wet=0.,k;
+        // Puddles fade out by forty metres, like the ones on the road.
+        if(sea<.5&&d<42.)wet=soak(textureGrad(grain,p*.021,e*.021,f*.021),textureGrad(grain,p.yx*.173,e.yx*.173,f.yx*.173),textureGrad(grain,p*.0043,e*.0043,f*.0043))*smoothstep(42.,20.,d);
+        k=mix(.115,.034,wet);
         // Grit breaks the shine up, and rain shivers it.
         if(sea<.5)n+=(texture2D(grain,p*.9+time*vec2(.09,-.07)*murk.w).rg-.5)*(mix(.2,.03,wet)+.06*murk.w);
-        else{n+=(texture2D(grain,p*.047+time*vec2(-.019,.013)).gb-.5)*.3+(texture2D(grain,p*.163+time*vec2(.041,-.03)).ba-.5)*.26*exp(-d*.012);k=.085+.0001*d;}
+        // With its slopes given, Windows can skip this for the streets instead of working both out.
+        else{n+=(textureGrad(grain,p*.047+time*vec2(-.019,.013),e*.047,f*.047).gb-.5)*.3+(textureGrad(grain,p*.163+time*vec2(.041,-.03),e*.163,f*.163).ba-.5)*.26*exp(-d*.012);k=.085+.0001*d;}
         a=1./(1.+dot(n,n)/(k*k));a=a*a*mix(1.,3.4,wet)*(.035+.965*pow(1.-max(0.,-v.y),5.))*x*smoothstep(0.,.08,t)*smoothstep(1.,.86,t);
         // Sand and planks drink the rain.
         if(sea<.5&&field.w>0.){vec4 g=textureLod(groundMap,(p-field.xy)*field.z,0.);a*=1.-.97*smoothstep(.08,.17,g.r-g.b)*smoothstep(.5,.6,g.r)*step(0.,g.a);}
@@ -142,7 +146,7 @@ const bulb=["#ff3b2f","#ffb52e","#3fe08a"].map(c=>new T.Color(c)),white=new T.Co
 const glass=(at:string)=>[
   ["void main(){",`uniform sampler2D soft;uniform sampler2D depth;uniform vec4 lens;uniform float under;
 // How far out of focus this spot is. Only what lies behind the subject softens.
-float haze(vec2 uv){float d=1./(lens.z*(texture2D(depth,uv).r*2.-1.)+lens.w);return clamp((d-lens.x)/d*lens.y-.1,0.,1.);}
+float haze(vec2 uv){float d=1./(lens.z*(textureLod(depth,uv,0.).r*2.-1.)+lens.w);return clamp((d-lens.x)/d*lens.y-.1,0.,1.);}
 void main(){`],
   ["  if(occlude>0.){",`  if(lens.x>0.){
     float k=haze(uv);
@@ -218,7 +222,7 @@ export class Weather {
     // Lamps and signs, nearest first, then the eight nearest cars.
     this.n=0;const air=clamp(fog+rain*.4),dark=smooth(night/.35);
     if(out&&dark>.01){
-      const reach=small?60:95,time=scene.time;this.watch(x,y,z,reach,snap,dt);
+      const reach=small?60:85,time=scene.time;this.watch(x,y,z,reach,snap,dt);
       for(const [c,d] of game.cars.filter(c=>(c.driver||c.id===game.hero.ride)&&!c.sunk&&/car|bike/.test(specs[c.model].kind)).map(c=>[c,Math.hypot(c.x-x,c.z-z)] as const).filter(([c,d])=>d<100&&((c.x-x)*look.x+(c.z-z)*look.z>-14)).sort((a,b)=>a[1]-b[1]).slice(0,small?5:8))this.car(c,c.id===game.hero.ride&&!scene.shot,dark,d);
       if(air>.02||wet>.02)for(const g of this.near){
         const d=Math.hypot(g.x-x,g.z-z);if(this.n>this.max-4)break;if(d>reach||(g.x-x)*look.x+(g.z-z)*look.z<-3||g.off?.())continue;if(Number.isNaN(g.ground))g.ground=game.world.floor(g.x,g.z,g.y,0);
