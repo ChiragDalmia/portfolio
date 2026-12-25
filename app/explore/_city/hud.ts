@@ -20,7 +20,7 @@ const hues:Record<string,number>={max:95,khan:62,invoice:235,vale:350,nana:145,f
 // Everything the glass says: the one thing to do, what is being said, and a call sheet when there is something to choose.
 export class Hud {
   root:HTMLElement;host:Host;menu?:Menu;hand:Hand="keys";was=new Map<Node,string>();off=new AbortController();rows:HTMLElement[]=[];tipped?:Tip;
-  scene=-1;called?:Town["card"];titled=0;print=0;job="";fresh=0;air=false;heard?:Town["story"]["line"];since=0;parts:string[]=[];
+  scene=-1;called?:Town["card"];titled=0;read="";wound=0;print=0;job="";fresh=0;air=false;heard?:Town["story"]["line"];since=0;parts:string[]=[];
   way=el("i");far=el("b");lead=el("div","p-way","",[this.way,this.far]);todo=el("span","p-todo");docket=el("div","p-docket","",[this.lead,this.todo]);wrapped=el("b");note=el("span");slip=el("div","p-note","",[this.wrapped,this.note]);
   why=el("small");tick=el("span");clock=el("b","p-clock","",[this.why,this.tick]);dash=el("div","p-dash","",[this.clock]);gauges?:Gauges;asked=false;
   money=el("b","p-cash");over=el("span");title=el("strong");card=el("div","p-card","",[el("i"),this.over,this.title]);
@@ -62,7 +62,8 @@ export class Hud {
     const todo=town.todo.replace(/ ?\{\w+\}/g,""),job=todo.replace(/[\d(].*/,"");if(job!==this.job){this.job=job;this.fresh=now+4}if(card)this.fresh=now+4;this.put(this.todo,todo);this.docket.toggleAttribute("data-new",now<this.fresh);
     const to=town.goal,d=to?Math.hypot(to.x-h.x,to.z-h.z):0,near=d<7;this.show(this.docket,!!todo);
     if(this.show(this.lead,!!to)){this.put(this.far,near?"Here":d>995?(d/1000).toFixed(1)+" km":Math.round(d/(d>100?10:5))*(d>100?10:5)+" m");this.lead.toggleAttribute("data-near",near);if(!near)this.dial(this.way,"rotate",Math.round(wrap(g.view-Math.atan2(to!.x-h.x,to!.z-h.z))*36/Math.PI)*5+"deg")}
-    const t=town.left;this.show(this.clock,t>=0);if(t>=0)this.put(this.tick,minutes(t));this.put(this.why,town.school.left>=0?"":town.jobs.now?"Tip":story.now?.clock??"");this.clock.toggleAttribute("data-late",t>=0&&t<11);
+    // A clock that stands still says that nothing is at stake, so it leaves until it runs again.
+    const t=town.left,read=t>=0?minutes(t):"";if(read!==this.read){this.read=read;this.wound=now}this.show(this.clock,!!read&&now<this.wound+2.5);if(read)this.put(this.tick,read);this.put(this.why,town.school.left>=0?"":town.jobs.now?"Tip":story.now?.clock??"");this.clock.toggleAttribute("data-late",t>=0&&t<11);
     if(this.scene>=0&&story.index>this.scene||story.done&&this.scene===story.index)this.print=now+5.5;this.scene=story.done?99:story.index;
     this.put(this.wrapped,now<this.print?"Scene "+(story.done?story.index+1:story.index)+". That's a print.":"");this.put(this.note,this.words(town.note?.text??""));this.show(this.slip,!!town.note||now<this.print);
     // The dials come when something first needs one.
