@@ -99,7 +99,7 @@ export class Games {
     if(t>=p.off){
       // Three where she stands, then somewhere else, and every second time it is a step too far to reach from here.
       const move=++p.n%3===0,far=p.n%6===0;p.side=-p.side;p.up=t+(move?.95:.36);p.off=p.up+1.15-t*.013;
-      if(move){let a=angle(h,f)+(g.rng()-.5)*2.4,best=9;for(let i=0;i<6;i++,a+=1.05){const q={x:clamp(h.x+Math.sin(a)*(far?3.6:2),w.x-3.1,w.x+3.1),z:clamp(h.z+Math.cos(a)*(far?3.6:2),w.z-3.1,w.z+3.1)},off=Math.abs(gap(q,h)-(far?3.6:2));if(off<best-.2){best=off;f.goal=q}}const l=gap(f.goal!,f)||1,k=1+1.2/l;f.goal={x:f.x+(f.goal!.x-f.x)*k,z:f.z+(f.goal!.z-f.z)*k};f.state="follow"}
+      if(move){let a=angle(h,f)+(g.rng()-.5)*2.4,best=9;for(let i=0;i<6;i++,a+=1.05){const q={x:clamp(h.x+Math.sin(a)*(far?3.6:2),w.x-3.1,w.x+3.1),z:clamp(h.z+Math.cos(a)*(far?3.6:2),w.z-1.5,w.z+1)},off=Math.abs(gap(q,h)-(far?3.6:2));if(off<best-.2){best=off;f.goal=q}}const l=gap(f.goal!,f)||1,k=1+1.2/l;f.goal={x:f.x+(f.goal!.x-f.x)*k,z:f.z+(f.goal!.z-f.z)*k};f.state="follow"}
     }
     if(f.goal&&(t>=p.up||near(f,f.goal,1.25))){f.goal=undefined;f.state="still"}
     f.clip=this.open?"reach":undefined;if(!f.goal)f.yaw+=wrap(angle(f,h)-f.yaw)*.2;

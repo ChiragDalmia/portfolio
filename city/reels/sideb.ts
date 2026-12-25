@@ -31,7 +31,7 @@ const chat=(s:Story,base:string,rests:number[])=>{
 const seated=(s:Story,hold:Hold|undefined="cup")=>{s.put("khan",79.02,-179.7,west,1.2,"sit");s.pose("khan","sit",hold)};
 const sorry:Shot[]=[
   // One take. The two of them, the gap between them, and somebody behind who can hear every word.
-  {for:13.6,say:[],from:()=>[71.2,2.35,-174.6,78.2,2.0,-181.6,40],to:()=>[75.7,2.2,-177.2,79.1,2.12,-180.2,36],
+  {for:13.6,say:[],from:()=>[76.1,2.3,-174.6,77.7,1.95,-181,44],to:()=>[76.4,2.15,-177,79,2.05,-180.2,38],
     begin:(s,g)=>{seated(s);s.put("gupta",84.6,-184.2,2.4,ring.y);s.place(75.6,-182.6,.9);s.act();g.hero.yaw=angle(g.hero,s.who("khan"));s.say("sideb-sorry-1",1.2);s.say("sideb-sorry-2",7.4);s.say("sideb-sorry-3",10.4)},
     tick:(s,g,t)=>{if(t>1.5)s.pose("khan",t<8.8?"sit":"slump","cup");if(t>10.2&&!s.n.walks){s.n.walks=1;s.walk("gupta",80.6,-181.2,1.7)}}},
   {say:["sideb-sorry-4"],from:()=>[77.3,1.95,-180.7,80.3,3.05,-181.2,34],to:()=>[77.5,2,-180.75,80.3,3.05,-181.2,31],
@@ -44,11 +44,11 @@ const pads=(s:Story,g:Game):Spot[]=>{
   return [{...ring,r:9,text:b.time<b.pad.puff?"Catch your breath":!b.open?"Wait for the pad":gap(f,h)>2.8?"Step in":b.pad.side>0?"Hit the left pad":"Hit the right pad",go}];
 };
 const round:Step={
-  mark:[84,-182,west,undefined,1.7],todo:s=>s.n.hits?"Last one round: "+s.n.hits+(s.n.hits>1?" hits":" hit"):"Last one round",uses:["box"],spots:pads,
+  mark:[83,-182,east,undefined,1.7],todo:s=>s.n.hits?"Last one round: "+s.n.hits+(s.n.hits>1?" hits":" hit"):"Last one round",uses:["box"],spots:pads,
   // Ringside, just over the top rope, and it leans towards wherever they are.
-  view:s=>{const h=s.game.hero,f=s.who("gupta"),x=(h.x+f.x)/2-ring.x,z=(h.z+f.z)/2-ring.z;return [ring.x+x*.55,3.75,ring.z+6.1+z*.2,ring.x+x*.8,2.65,ring.z+z*.8-.4,50]},
+  view:s=>{const h=s.game.hero,f=s.who("gupta"),x=(h.x+f.x)/2-ring.x,z=(h.z+f.z)/2-ring.z;return [ring.x+x*.7,3,ring.z+4.15,ring.x+x*.85,2.62,ring.z+z*.6-.2,48]},
   begin:(s,g)=>{
-    const b=s.town.games;s.put("gupta",82,-183.4,1,ring.y);s.put("khan",79.6,-176.5,2.2,1.2);s.pose("khan",undefined,"cup");b.time=9;b.now="";s.n.at=g.time;s.n.left=30;
+    const b=s.town.games;s.put("gupta",85.6,-182.3,west,ring.y);s.put("khan",79.6,-176.5,2.2,1.2);s.pose("khan",undefined,"cup");b.time=9;b.now="";s.n.at=g.time;s.n.left=30;
     s.say("sideb-round-1",.5);s.say("sideb-round-2",.3);
   },
   tick:(s,g)=>{
@@ -69,13 +69,14 @@ const letter:Shot[]=[
   {for:.62,from:()=>[82.35,2.95,-180.75,84.5,3.0,-182.1,40],to:()=>[82.6,3,-180.95,84.5,3.02,-182.1,36],
     begin:(s,g)=>{s.n.slow=.22;s.place(83.25,-182,east,undefined,ring.y);s.put("gupta",84.7,-182,west,ring.y,"reach");g.hero.swing=.32;s.song=""},
     tick:(s,g,t)=>{if(t>.12&&!s.n.smack){s.n.smack=1;g.emit("punch",{x:84.2,y:3,z:-182},1,"pads");s.who("gupta").vx=1.6}}},
-  {say:["sideb-letter-1"],from:()=>[75.9,2.1,-176.2,79.6,2.75,-180.4,38],to:()=>[76.3,2.2,-176.7,79.6,2.75,-180.4,35],
-    begin:s=>{delete s.n.slow;s.put("gupta",80.3,-180.6,-2.3,ring.y,"reach");s.pose("gupta","reach","bill");s.put("khan",78.6,-179.3,2.3,1.2);s.place(76.9,-182.6,.9);s.act("arms")}},
-  {say:["sideb-letter-2","sideb-letter-3"],from:()=>[81.1,3.35,-181.7,78.7,2.75,-179.4,36],to:()=>[80.9,3.25,-181.5,78.7,2.75,-179.4,30],
+  {say:["sideb-letter-1"],from:()=>[75.2,2.45,-184.1,79.2,2.6,-179.9,38],to:()=>[75.7,2.5,-183.6,79.3,2.65,-179.9,34],
+    begin:s=>{delete s.n.slow;s.put("gupta",80.3,-180.6,-2.3,ring.y,"reach");s.pose("gupta","reach","bill");s.put("khan",78.6,-179.3,2.3,1.2);s.place(77.2,-178.4,2.2);s.act("arms")}},
+  {say:["sideb-letter-2","sideb-letter-3"],from:()=>[79.15,2.6,-181.8,78.5,2.6,-179.3,36],to:()=>[79.05,2.6,-181.5,78.55,2.62,-179.3,31],
     begin:s=>{s.pose("gupta");s.pose("khan","read","bill")}},
   {say:["sideb-letter-4"],from:()=>[78.4,2.5,-181.9,80.3,3.1,-180.6,33],to:()=>[78.6,2.6,-181.8,80.3,3.1,-180.6,28],begin:s=>{s.pose("gupta","reach","envelope");s.who("gupta").yaw=-2.3}},
-  {say:["sideb-letter-5"],from:()=>[59.2,2.1,-193.6,66,1.9,-188.6,44],to:()=>[59.6,2.1,-193.4,65,1.9,-188.8,40],
-    begin:s=>{coupe(s);s.place(74,-187.6,west);s.stroll(63.4,-187.6);s.put("khan",75,-189.4,west);s.walk("khan",64,-190.8,3)}},
+  {say:["sideb-letter-5"],from:()=>[58.6,2.1,-183.4,64.6,2.0,-187.6,42],to:()=>[59.1,2.05,-183.8,64,2.0,-187.6,38],
+    // Khan has gone to the driver's door. It is an old habit.
+    begin:s=>{coupe(s);s.put("khan",66.4,-186.9,west);s.walk("khan",62.4,-187.2,2);s.place(70.5,-186.4,west);s.stroll(64.9,-186.6)}},
 ];
 
 // ---- The road
@@ -99,10 +100,11 @@ const ride:Step={
 };
 
 // ---- Mango Records. x and z are metres from the mat inside the door, z running in.
-const bins=[{x:-3.35,name:"slow",level:.05},{x:-4.6,name:"steady",level:.45},{x:-5.85,name:"loud",level:.95}];
+const bins=[{x:-3.4,name:"slow",level:.05},{x:-4.6,name:"steady",level:.45},{x:-5.8,name:"loud",level:.95}];
 // Who comes in, in what clothes, and which of the three they need.
 const people:[kind:string,need:number][]=[["suit",0],["retiree",2],["detector",1],["preacher",2],["yogi",0],["gym",1]];
-const line=[[-4.6,7.05],[-3.35,6.55],[-2.2,6.15],[-1.15,6.0]],floor=[[.9,6.5],[2.5,6.1],[-.3,5.7],[1.7,5.4],[3.6,5.9],[-1.1,6.5]],inward=[[0,1.1],[-.1,5.6]],outward=[[-2.7,5.5],[-2.7,1.5],[0,.4]];
+// Whoever is being served stands at the open end of the counter, where the bins cannot hide them.
+const line=[[-2.15,7.8],[-1.15,7.2],[-.2,6.75],[.7,6.4]],floor=[[1.6,6.3],[2.9,6.1],[-3.6,6.3],[-5.1,6.5],[4.1,5.9],[.6,5.6]],inward=[[0,1.1],[-.1,5.6]],outward=[[-2.7,5.5],[-2.7,1.5],[0,.4]];
 const known:Record<string,[string,string]>={khan:["Khan","khan"],invoice:["Invoice","invoice"],pip:["Pip","skater"]};
 type Guest={id:string;need:number;path:number[][];state:"in"|"line"|"asked"|"stay"|"out";at:number;left:number;yaw:number;to?:number};
 const clamped=(n:number)=>clamp(n,0,3);
@@ -123,6 +125,7 @@ class Shop {
     const t=this.s.town,r=t.room;if(!r||t.inside!=="mango")return false;if(r===this.room)return true;this.room=r;const g=this.g;
     // The owner is at lunch.
     g.actors=g.actors.filter(a=>!a.id.startsWith("clerk"));this.cast("khan","Khan","khan",1.75,1.5,-.6,undefined,"envelope");
+    [[4.4,1.6],[-1.4,1.3]].forEach((p,i)=>{const a=this.body("guest"+i);if(a)Object.assign(a,this.at(p),{state:"still",fixed:true,yaw:this.room!.yaw})});
     for(const v of this.list){const p=v.state==="stay"?v.path.at(-1)??floor[+v.id.slice(-1)-1]:line[0];if(v.state!=="out"){this.cast(v.id,...this.who(v),p[0],p[1],v.yaw);v.path=[p]}}
     if(this.disc>=0)t.disc=bins[this.disc].level;return true;
   }
@@ -153,7 +156,7 @@ class Shop {
     for(const id of ["guest0","guest1"]){const a=this.body(id);if(a&&disc===2&&!a.vy&&(g.tick+(id==="guest1"?17:0))%30===0)a.vy=2.8}
   }
   play(n:number){const {s,g}=this;this.disc=n;this.put=g.time;s.town.disc=bins[n].level;s.act("reach");g.emit("door",g.hero,.35,"disc");const v=this.waiting[0];if(v?.state==="asked")this.hear=Math.max(g.time+1.6,g.time+s.due()+.3)}
-  leave(v:Guest,to:"stay"|"out"){v.state=to;v.path=to==="out"?[...outward]:[[-2.7,6.3],floor[(+v.id.slice(-1)||6)-1]];v.to=undefined}
+  leave(v:Guest,to:"stay"|"out"){v.state=to;v.path=to==="out"?[...outward]:[[-2.7,6.2],floor[(+v.id.slice(-1)||6)-1]];v.to=undefined}
   tick(dt:number){
     const {s,g}=this,t=g.time;if(this.put&&t>this.put+.55){this.put=0;s.act()}
     this.legs();this.moods();const all=this.waiting,v=all[0];if(this.phase!=="shift")return;
@@ -171,7 +174,7 @@ class Shop {
 const shops=new WeakMap<Story,Shop>(),here=(s:Story)=>{let k=shops.get(s);if(!k)shops.set(s,k=new Shop(s));return k};
 // Beside the coupe, and in through the door by itself on a second take.
 const arrive=(s:Story)=>{if(!s.game.vehicle("b-coupe"))coupe(s,-114.5,-126.2,west)},enter=(s:Story)=>{const t=s.town,d=t.site("mango");if(d&&!t.room&&s.n.cold){s.n.cold=0;t.enter(d)}};
-const counter=(s:Story):Look|undefined=>{const k=here(s),r=k.room;if(!r||r!==s.town.room||!k.behind)return;const h=k.local(s.game.hero),a=r.at(-1.7,10.95),b=r.at(-3.7+(h.x+4.6)*.18,6.3);return [a.x,up+2.72,a.z,b.x,up+1.15,b.z,60]};
+const counter=(s:Story):Look|undefined=>{const k=here(s),r=k.room;if(!r||r!==s.town.room||!k.behind)return;const h=k.local(s.game.hero),a=r.at(-2.5+(h.x+4.6)*.1,13.6),b=r.at(-3.5+(h.x+4.6)*.15,5.4);return [a.x,up+2.75,a.z,b.x,up+1.2,b.z,44]};
 const shift:Step={
   mark:[shop.x,-121.4,0],indoors:true,view:counter,
   todo:s=>s.town.inside!=="mango"?"Go into Mango Records":!here(s).behind?"Get behind the counter":here(s).phase==="bill"?"Hear him out":"Look after the shop: "+here(s).sold+" of 4",
@@ -196,22 +199,22 @@ const inside=(s:Story,a:number[],b:number[],fov=44):Look=>{const r=here(s).room;
 const move=(s:Story)=>{const k=here(s);k.phase="sign";k.legs()};
 const pip=(s:Story)=>here(s).list.find(v=>v.id==="pip");
 const courier:Shot[]=[
-  {say:["sideb-courier-1"],from:s=>inside(s,[-3.9,2.1,10.7],[-1.5,1.35,2],46),to:s=>inside(s,[-3.8,2.0,10.5],[-3.2,1.35,4.5],42),
-    begin:s=>{const k=here(s),v=k.list.find(o=>o.id==="invoice");if(v)k.leave(v,"stay");k.come("pip");k.body("pip")!.hold="clipboard";Object.assign(s.game.hero,k.at([-5.2,9.6]),{yaw:k.room!.yaw+Math.PI});s.act("arms");s.hush();s.say("sideb-courier-1",2.6)},tick:move},
+  {say:["sideb-courier-1"],from:s=>inside(s,[-3.9,2.1,10.7],[-1.2,1.35,2],46),to:s=>inside(s,[-3.7,2.0,10.5],[-1.9,1.4,6.4],40),
+    begin:s=>{const k=here(s),v=k.list.find(o=>o.id==="invoice");if(v)k.leave(v,"stay");k.come("pip");k.body("pip")!.hold="clipboard";Object.assign(s.game.hero,k.at([-3.9,9.55]),{yaw:k.room!.yaw+Math.PI});s.act("arms");s.hush();s.say("sideb-courier-1",2.6)},tick:move},
   // Customer by customer, the whole shop turns round.
   {for:2.5,from:s=>inside(s,[-4.9,1.75,6.1],[1.2,1.35,5.6],50),to:s=>inside(s,[-4.6,1.7,6.2],[1.2,1.35,5.6],44),
     begin:s=>{s.town.disc=.01},
     tick:(s,g,t)=>{const k=here(s),a=k.body("pip")!;k.list.filter(v=>v.id!=="pip").forEach((v,i)=>{const b=k.body(v.id);if(!b)return;b.clip=undefined;if(t>.35+i*.3)v.to=angle(b,a)});for(const [i,id] of ["guest0","guest1"].entries()){const b=k.body(id);if(b&&t>1.2+i*.3)Object.assign(b,{state:"still",yaw:angle(b,a)})}move(s)}},
-  {say:["sideb-courier-2"],from:s=>inside(s,[-3.7,1.75,7.4],[-5.1,1.5,9.6],34),begin:s=>{s.act()},tick:move},
-  {say:["sideb-courier-3"],from:s=>inside(s,[-5.3,1.75,9.1],[-4.5,1.45,7],34),to:s=>inside(s,[-5.2,1.7,8.9],[-4.5,1.45,7],30),
-    begin:s=>{const k=here(s),b=k.cast("khan","Khan","khan",.2,1.6,-.4,"carry","envelope");b.pace=2.2;k.list.push({id:"khan",need:0,path:[[-.1,5.6],[-3.1,6.3]],state:"stay",at:0,left:99,yaw:b.yaw})},tick:move},
-  {say:["sideb-courier-4","sideb-courier-5"],from:s=>inside(s,[-1.6,2.0,8.6],[-4.4,1.4,7.4],42),to:s=>inside(s,[-1.9,1.9,8.4],[-4.4,1.4,7.3],38),tick:move},
+  {say:["sideb-courier-2"],from:s=>inside(s,[-2.0,1.95,7.3],[-3.95,1.5,9.6],36),to:s=>inside(s,[-2.15,1.93,7.45],[-3.95,1.5,9.6],33),begin:s=>{s.act()},tick:move},
+  {say:["sideb-courier-3"],from:s=>inside(s,[-3.35,1.8,9.7],[-2.05,1.42,7.8],38),to:s=>inside(s,[-3.25,1.76,9.5],[-2.05,1.44,7.8],33),
+    begin:s=>{const k=here(s),b=k.cast("khan","Khan","khan",.2,1.6,-.4,"carry","envelope");b.pace=2.2;k.list.push({id:"khan",need:0,path:[[-.1,5.6],[-1,6.9]],state:"stay",at:0,left:99,yaw:b.yaw})},tick:move},
+  {say:["sideb-courier-4","sideb-courier-5"],from:s=>inside(s,[-.7,1.95,10.1],[-3.1,1.35,8.5],46),to:s=>inside(s,[-.9,1.9,9.9],[-3.1,1.35,8.5],42),tick:move},
 ];
 // He reads while Pip talks. A page makes a noise, and Pip always looks round when it goes quiet.
 const facts=["Six cars. The first is a cream sedan.","All of them on one ferry, from the north dock.","And a time. Six o'clock."];
 const scene=(s:Story)=>{
   const k=here(s);k.phase="sign";k.sold=4;const guest=(id:string,p:number[],turn=0)=>{if(!k.list.some(v=>v.id===id))k.list.push({id,need:id.startsWith("c")?people[+id.slice(-1)-1][1]:0,path:[p],state:"stay",at:0,left:99,yaw:turn})};
-  for(let i=0;i<4;i++)guest("customer"+(i+1),floor[i]);guest("invoice",floor[5]);guest("pip",[-4.2,6.95]);guest("khan",[-5.75,5.6]);
+  for(let i=0;i<4;i++)guest("customer"+(i+1),floor[i]);guest("invoice",floor[5]);guest("pip",[-2.15,7.8]);guest("khan",[-.85,7.1]);
 };
 const list:Step={
   mark:[shop.x,-121.4,0],indoors:true,view:counter,
@@ -221,7 +224,7 @@ const list:Step={
   spots:s=>{const k=here(s),n=s.n;if(!k.behind||(n.read??0)>=1)return [];return [{...k.at([-4.6,9.6]),r:2.6,text:n.look===2?"Keep Pip talking":n.look===1?"Put it down":"Hold to read the list",go:()=>{if(n.look===2)n.ask=1}}]},
   tick:(s,g,dt)=>{
     enter(s);const k=here(s),n=s.n,t=g.time;if(!k.open())return false;
-    if(!n.met){k.legs();if(!k.behind)return false;n.met=1;const kh=k.list.find(v=>v.id==="khan")!,p=pip(s)!;kh.path=[[-5.75,5.6]];p.path=[[-4.2,6.95]];s.say("sideb-sign-1",.3);s.say("sideb-sign-2",.2);n.look=0;n.till=t+2;n.read??=0;s.town.disc=.05}
+    if(!n.met){k.legs();if(!k.behind)return false;n.met=1;const kh=k.list.find(v=>v.id==="khan")!,p=pip(s)!;kh.path=[[-.85,7.1]];p.path=[[-2.15,7.8]];s.say("sideb-sign-1",.3);s.say("sideb-sign-2",.2);n.look=0;n.till=t+2;n.read??=0;s.town.disc=.05}
     const p=pip(s)!,a=k.body("pip"),kh=k.body("khan");k.legs();if(!a||!kh)return false;const v=k.list.find(o=>o.id==="khan")!;v.to=angle(kh,a);if(!kh.goal)Object.assign(kh,{clip:"write",hold:"pen"});
     const reads=n.look===0&&g.acted&&k.behind&&n.read<1,quiet=s.quiet;s.act(reads||n.read>=1&&n.done!==2?"read":undefined,reads?"bill":undefined);
     if(n.done){

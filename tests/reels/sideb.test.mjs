@@ -8,12 +8,12 @@ const box=({town,game:g,b},{late=.4,feet=true,seconds=40}={})=>{
   const h=g.hero;let since=0;for(let i=0;i<seconds*60&&town.games.now==="box"||i<5;i++){
     const f=g.actor("gupta"),up=town.games.open;since=up?since+1/60:0;b.view=Math.atan2(f.x-h.x,f.z-h.z);b.step({act:since>late&&i%14<2,y:feet&&gap(f,h)>2.3?1:0});if(town.menu)return}b.wait(.1);
 };
-const ask=({b,story})=>{b.press("Talk to Mrs. Gupta",()=>({x:77.6,z:-182}),{near:.6,seconds:40});b.until(()=>story.step>1,()=>({x:84,z:-182}),{near:.5,seconds:40})};
+const ask=({b,story})=>{b.press("Talk to Mrs. Gupta",()=>({x:77.6,z:-182}),{near:.6,seconds:40});b.until(()=>story.step>1,()=>({x:83,z:-182}),{near:.5,seconds:40})};
 const drive=({b,story,town})=>{b.until(()=>story.step!==4,()=>({...town.goal}),{near:4,seconds:160});assert.ok(story.step>4,"never got there")};
 // Behind the counter, with the right record for whoever is first.
 const go=({b,game:g},to,near=.5)=>b.until(()=>gap(to(),g.hero)<near,to,{near:near*.6,seconds:20});
 const behind=({b,town,game:g})=>{b.wait(.2);if(g.riding)b.off();if(!town.room)b.press("Go into Mango Records",{x:-105.6,z:-119.1},{near:.2,seconds:30});go({b,game:g},()=>town.room.at(-1.5,9.7));go({b,game:g},()=>town.room.at(-4.6,9.6))};
-const bin=h=>i=>{const {b,town,game:g}=h,p=()=>town.room.at([-3.35,-4.6,-5.85][i],9.6);go(h,p,.35);b.wait(.1);assert.match(g.prompt?.text??"",new RegExp(["slow","steady","loud"][i]));b.tap("act")};
+const bin=h=>i=>{const {b,town,game:g}=h,p=()=>town.room.at([-3.4,-4.6,-5.8][i],9.6);go(h,p,.35);b.wait(.1);assert.match(g.prompt?.text??"",new RegExp(["slow","steady","loud"][i]));b.tap("act")};
 const serve=(h,pick=n=>wants[n-1],seconds=140)=>{
   const {b,story,town}=h,put=bin(h),end=h.game.time+seconds;let last="";
   while(story.step===5&&!town.menu&&h.game.time<end){const said=h.log.lines.at(-1),m=/want-(\d)/.exec(said??"");if(m&&said!==last){last=said;b.wait(.6);put(pick(+m[1]))}else b.wait(.1)}
