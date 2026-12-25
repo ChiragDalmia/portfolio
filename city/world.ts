@@ -77,13 +77,15 @@ export class World {
     }
     return best;
   }
+  // The nearest road on land, however far off it is.
+  street(x:number,z:number){
+    let d=Infinity,on:Track|undefined,s=0;
+    for(const t of this.tracks)if(t.way.kind!=="bridge"){const n=nearestAlong(t,{x,z},d);if(n.d<d){d=n.d;on=t;s=n.s}}
+    return on&&along(on,s);
+  }
+  // The middle of the road whose tarmac or pavement is under a point, or nothing when that is off the road.
   road(x:number,z:number){
-    let best=Infinity,at:ReturnType<typeof along>|undefined;
-    for(const t of this.tracks){
-      if(t.way.kind==="bridge")continue;
-      const n=nearestAlong(t,{x,z});if(n.d<best){best=n.d;at=along(t,n.s)}
-    }
-    return at;
+    for(const t of this.tracks)if(t.way.kind!=="bridge"){const r=t.way.width/2+t.way.walk,n=nearestAlong(t,{x,z},r);if(n.d<r)return along(t,n.s)}
   }
   water(x:number,z:number){return shore(x,z)<0}
 }

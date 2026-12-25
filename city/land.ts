@@ -53,7 +53,9 @@ export function sample(h:Float32Array,x:number,z:number){
   return s+t<1?a+(b-a)*s+(c-a)*t:d+(c-d)*(1-s)+(b-d)*(1-t);
 }
 export type Way={id:string;name:string;width:number;walk:number;points:number[][];kind:"street"|"strip"|"loop"|"hill"|"bridge"|"track";traffic:boolean;marks:number};
-export type Track={way:Way;x:Float32Array;z:Float32Array;y:Float32Array;s:Float32Array;yaw:Float32Array;n:number;length:number};
+export type Track={way:Way;x:Float32Array;z:Float32Array;y:Float32Array;s:Float32Array;yaw:Float32Array;boxes:Float64Array;n:number;length:number};
+// So many pieces of a road share a box.
+const run=12;
 // Resamples a road every three metres. Bends are rounded, straights stay straight.
 export function track(way:Way,step=3):Track{
   const p=way.points,out:number[][]=[],curved=way.kind==="loop"||way.kind==="hill"||way.kind==="track";
@@ -67,13 +69,14 @@ export function track(way:Way,step=3):Track{
     }
   }
   const last=p[p.length-1];out.push([last[0],last[1],last[2]??street]);
-  const n=out.length,r:Track={way,x:new Float32Array(n),z:new Float32Array(n),y:new Float32Array(n),s:new Float32Array(n),yaw:new Float32Array(n),n,length:0};
+  const n=out.length,r:Track={way,x:new Float32Array(n),z:new Float32Array(n),y:new Float32Array(n),s:new Float32Array(n),yaw:new Float32Array(n),boxes:new Float64Array(Math.ceil((n-1)/run)*4),n,length:0};
   for(let i=0;i<n;i++){
     r.x[i]=out[i][0];r.z[i]=out[i][1];r.y[i]=out[i][2];
     if(i)r.s[i]=r.s[i-1]+Math.hypot(out[i][0]-out[i-1][0],out[i][1]-out[i-1][1]);
     const a=out[Math.max(0,i-1)],b=out[Math.min(n-1,i+1)];r.yaw[i]=Math.atan2(b[0]-a[0],b[1]-a[1]);
   }
   r.length=r.s[n-1];
+  for(let i=0,k=0;i<n-1;i+=run){const x=r.x.subarray(i,i+run+1),z=r.z.subarray(i,i+run+1);for(const v of [Math.min(...x),Math.max(...x),Math.min(...z),Math.max(...z)])r.boxes[k++]=v}
   return r;
 }
 export function along(t:Track,s:number){
@@ -82,9 +85,11 @@ export function along(t:Track,s:number){
   const f=(s-t.s[lo])/(t.s[hi]-t.s[lo]||1),turn=Math.atan2(Math.sin(t.yaw[hi]-t.yaw[lo]),Math.cos(t.yaw[hi]-t.yaw[lo]));
   return {x:mix(t.x[lo],t.x[hi],f),z:mix(t.z[lo],t.z[hi],f),y:mix(t.y[lo],t.y[hi],f),yaw:t.yaw[lo]+turn*f};
 }
-export function nearestAlong(t:Track,p:Point){
-  let best=Infinity,s=0;
-  for(let i=0;i<t.n-1;i++){
+// The nearest point of a road, or `most` when nothing is closer than that. A box further off than the best so far is never opened.
+export function nearestAlong(t:Track,p:Point,most=Infinity){
+  let best=most*most,s=0;
+  for(let i=0,at=0;i<t.n-1;i++){
+    if(i%run===0){const b=t.boxes,ox=Math.max(b[at]-p.x,p.x-b[at+1],0),oz=Math.max(b[at+2]-p.z,p.z-b[at+3],0);at+=4;if(ox*ox+oz*oz>best+1e-6){i+=run-1;continue}}
     const dx=t.x[i+1]-t.x[i],dz=t.z[i+1]-t.z[i],l=dx*dx+dz*dz||1,k=clamp(((p.x-t.x[i])*dx+(p.z-t.z[i])*dz)/l),d=(t.x[i]+dx*k-p.x)**2+(t.z[i]+dz*k-p.z)**2;
     if(d<best){best=d;s=t.s[i]+(t.s[i+1]-t.s[i])*k}
   }

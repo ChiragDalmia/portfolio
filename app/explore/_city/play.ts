@@ -135,7 +135,7 @@ export class Play {
     const c=this.scene.chart,hit=c.press(),s=this.settings;if(!hit)return;if(hit==="away"){this.map(false);return}
     if(hit==="pin"){
       // A pin beside a named place goes to its door. Nobody can walk into a tower, so a pin on one slides to its street.
-      const {city,world}=this.game,w=city?.world??world,p=c.pin!,y=w.land(p.x,p.z),b=w.hit(p.x,p.z,.6,y+.3,1.6)?.block,r=c.place(p)??(b?.kind==="wall"&&b.top>y+3?w.road(p.x,p.z):undefined);if(r)c.pin={x:r.x,z:r.z};
+      const {city,world}=this.game,w=city?.world??world,p=c.pin!,y=w.land(p.x,p.z),b=w.hit(p.x,p.z,.6,y+.3,1.6)?.block,r=c.place(p)??(b?.kind==="wall"&&b.top>y+3?w.street(p.x,p.z):undefined);if(r)c.pin={x:r.x,z:r.z};
       this.sound?.cue("pin");this.rumble(.2,.5,70);setTimeout(()=>{if(!this.gone)this.map(false)},380);return}
     this.sound?.cue(hit==="lift"?"move":"stamp");if(hit==="lift")return;if(hit==="exit"){this.leave();return}
     this.stamp(hit,s);

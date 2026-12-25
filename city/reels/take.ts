@@ -142,7 +142,7 @@ function drive(s:Story,g:Game,dt:number,lap:number):boolean|"fail"|void{
   me.v=ok?v:0;const slide=c.ground?Math.abs(c.vx*Math.cos(c.yaw)-c.vz*Math.sin(c.yaw)):0,half=r.half[Math.floor(base/r.step)%r.n];
   if(race.go&&!me.done)me.wear=Math.min(1,me.wear+wears(me.tyre,race.wet)*(v+slide*1.6)*dt/r.total);
   // Left somewhere he cannot get back to, the car is brought to him.
-  if(g.hero.ride!==mine){o.foot+=dt;if(o.foot>4&&gap(g.hero,c)>30||c.sunk>2.4||o.foot>3&&c.y<-.5){const at=g.world.road(g.hero.x,g.hero.z)??spot(r,me.s);g.put(c,at.x,at.z,c.yaw,g.world.floor(at.x,at.z,9));o.foot=0}}else o.foot=0;
+  if(g.hero.ride!==mine){o.foot+=dt;if(o.foot>4&&gap(g.hero,c)>30||c.sunk>2.4||o.foot>3&&c.y<-.5){const at=g.world.street(g.hero.x,g.hero.z)??spot(r,me.s);g.put(c,at.x,at.z,c.yaw,g.world.floor(at.x,at.z,9));o.foot=0}}else o.foot=0;
   // The board.
   const n=s.n,l=race.place;Object.assign(n,{place:l,lap:race.lap,laps,gap:race.gap,wear:me.wear});post(s,o);s.heat=o.pit?0:clamp(.35+race.lap*.13+(l<=3?.12:0));
   if(me.done){const done=race.cars.filter(q=>q.done&&q.done<=me.done).length+1;n.place=done;if(done<=3)return true;return fail(s,o)}

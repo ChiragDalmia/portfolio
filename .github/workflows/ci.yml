@@ -23,9 +23,9 @@ jobs:
             files: tests/game.test.mjs tests/sound.test.mjs
           - shard: rest
             files: >-
-              tests/build.test.mjs tests/campaign.test.mjs tests/engine.test.mjs tests/games.test.mjs tests/garage.test.mjs
+              tests/build.test.mjs tests/campaign.test.mjs tests/contact.test.mjs tests/engine.test.mjs tests/flight.test.mjs tests/games.test.mjs tests/garage.test.mjs
               tests/ground.test.mjs tests/jobs.test.mjs tests/portfolio.test.mjs tests/quality.test.mjs tests/racing.test.mjs
-              tests/ride.test.mjs tests/save.test.mjs tests/story.test.mjs tests/strategy.test.mjs tests/tour.test.mjs
+              tests/ride.test.mjs tests/save.test.mjs tests/sets.test.mjs tests/story.test.mjs tests/strategy.test.mjs tests/tour.test.mjs tests/trail.test.mjs
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:

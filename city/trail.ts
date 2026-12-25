@@ -9,6 +9,9 @@ type Link={a:number;b:number;t:Track;from:number;to:number;d:number};
 type Spot=Point&{y?:number;ride?:string};
 type Ride=Spot&{model:string;driver?:string;sunk?:number};
 type Net={at:Point[];links:Link[][]};
+// Work is counted in strides and never in time, so every machine finds the same way on the same tick. A thousand strides take about a millisecond.
+let work=0,share=Infinity;
+type Slow<T>=Generator<undefined,T>;
 const land=(plan:Plan)=>World.of(plan);
 // The open sand is a way too, with paths up to the strip where nothing stands in between.
 const sands=new WeakMap<Plan,Track[]>(),lane=(z:number)=>[88+(z+336)*.058,z];
@@ -38,7 +41,7 @@ function net(plan:Plan):Net{
 const entry=(plan:Plan,p:Spot)=>{
   let best={t:plan.tracks[0],s:0,d:Infinity},least=Infinity;
   for(const t of ways(plan)){
-    const n=nearestAlong(t,p),bridge=t.way.kind==="bridge",gap=(y:number)=>p.y===undefined?0:Math.max(0,Math.abs(y-p.y)-1.8);let s=n.s,k=n.d+gap(along(t,s).y)*4;
+    const n=nearestAlong(t,p,least);if(n.d>=least)continue;const bridge=t.way.kind==="bridge",gap=(y:number)=>p.y===undefined?0:Math.max(0,Math.abs(y-p.y)-1.8);let s=n.s,k=n.d+gap(along(t,s).y)*4;
     if(bridge&&(gap(along(t,s).y)||n.d>(p.y===undefined?t.way.width/2+1:24)))k+=500;
     if(t.way.kind==="hill"&&p.y!==undefined)for(let i=0;i<t.n;i++){const c=Math.hypot(t.x[i]-p.x,t.z[i]-p.z)+gap(t.y[i])*4;if(c<k-2){k=c;s=t.s[i]}}
     if(k<least){least=k;const c=along(t,s);best={t,s,d:Math.hypot(c.x-p.x,c.z-p.z)}}
@@ -59,18 +62,18 @@ function streets(plan:Plan){
   paved.set(plan,m);return m;
 }
 // One stride: the height you end up at, or nothing when a wall, a ledge or deep water is in the way.
-const stride=(w:World,x:number,z:number,y:number,r:number)=>{const f=w.floor(x,z,y,.6);return f>y+1.1||f<-.7||w.hit(x,z,r,f,1.7,.62)||f>y+.1&&bank(w,x,z,f,.9)?undefined:f};
+const stride=(w:World,x:number,z:number,y:number,r:number)=>{work++;const f=w.floor(x,z,y,.6);return f>y+1.1||f<-.7||w.hit(x,z,r,f,1.7,.62)||f>y+.1&&bank(w,x,z,f,.9)?undefined:f};
 function clear(w:World,a:Spot,b:Spot,r=.9){
   let y=a.y??w.floor(a.x,a.z,9);const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.ceil(d/.9);
   for(let i=1;i<n;i++){const f=stride(w,a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n,y,i<3?.4:r);if(f===undefined)return false;y=f}
   return b.y===undefined||Math.abs(y-b.y)<1.4;
 }
 // The way out from under a pier or round a building. Its squares stay put as you move, so it does not flicker.
-function feel(w:World,from:Spot,done:(x:number,z:number,y:number)=>boolean,pace:number,r:number,span:number,afloat?:Spot):Spot[]|undefined{
+function* feel(w:World,from:Spot,done:(x:number,z:number,y:number)=>boolean,pace:number,r:number,span:number,afloat?:Spot):Slow<Spot[]|undefined>{
   const size=span*2+1,seen=new Int32Array(size*size).fill(-1),y0=from.y??w.floor(from.x,from.z,9),ox=Math.round(from.x/pace)*pace,oz=Math.round(from.z/pace)*pace,queue=[{i:span,j:span,y:y0,from:-1}];seen[span*size+span]=0;
   const back=(q:number)=>{const out:Spot[]=[];for(let k=q;k>0;k=queue[k].from)out.unshift({x:ox+(queue[k].i-span)*pace,z:oz+(queue[k].j-span)*pace,y:queue[k].y});return out};let last=0,least=Infinity;
   for(let q=0;q<queue.length;q++){
-    const c=queue[q],x=q?ox+(c.i-span)*pace:from.x,z=q?oz+(c.j-span)*pace:from.z;
+    if(work>=share)yield;const c=queue[q],x=q?ox+(c.i-span)*pace:from.x,z=q?oz+(c.j-span)*pace:from.z;
     if(q&&done(x,z,c.y))return back(q);
     if(afloat){const d=Math.hypot(x-afloat.x,z-afloat.z);if(d<least-.01){least=d;last=q}}
     for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
@@ -83,7 +86,7 @@ function feel(w:World,from:Spot,done:(x:number,z:number,y:number)=>boolean,pace:
   if(last)return back(last);
 }
 // Cut the corners the search left behind.
-const pull=(w:World,from:Spot,path:Spot[],r:number)=>{const out:Spot[]=[];let at=from,i=0;while(i<path.length){let k=path.length-1;while(k>i&&!clear(w,at,path[k],r))k-=Math.max(1,(k-i)>>2);out.push(at=path[k]);i=k+1}return out};
+function* pull(w:World,from:Spot,path:Spot[],r:number):Slow<Spot[]>{const out:Spot[]=[];let at=from,i=0;while(i<path.length){let k=path.length-1;while(k>i&&!clear(w,at,path[k],r)){k-=Math.max(1,(k-i)>>2);if(work>=share)yield}out.push(at=path[k]);i=k+1}return out}
 // The drawbridge stands open, so on foot the key and the mainland are two shores with the sea between them.
 const gap=249,cut=(t:Track,a:number,b:number)=>t.way.id==="causeway"&&along(t,a).x<gap!==along(t,b).x<gap;
 const side=(p:Spot)=>{
@@ -91,15 +94,16 @@ const side=(p:Spot)=>{
   return shore(p.x,p.z)>-45||y>.3&&(pier||Math.abs(p.z+30)<9)?p.x>gap&&!pier?2:1:0;
 };
 // The nearest beach with nothing but water on the way.
-function landfall(w:World,from:Spot,key:boolean):Spot|undefined{
+function* landfall(w:World,from:Spot,key:boolean):Slow<Spot|undefined>{
   const all:Point[]=[];if(key)for(let a=0;a<6.28;a+=.13)all.push({x:isle.x+Math.sin(a)*(isle.rx-4),z:isle.z+Math.cos(a)*(isle.rz-5)});else for(let z=-520;z<520;z+=8)all.push({x:coast(z)-3,z});
   const far=(p:Point)=>Math.hypot(p.x-from.x,p.z-from.z);
-  return all.filter(p=>shore(p.x,p.z)>1).sort((a,b)=>far(a)-far(b)).find(p=>{const n=Math.ceil(far(p)/1.5);for(let i=2;i<n;i++)if(w.hit(from.x+(p.x-from.x)*i/n,from.z+(p.z-from.z)*i/n,.5,-1.05,1.7,2.5))return false;return true});
+  const open=(p:Point)=>{const n=Math.ceil(far(p)/1.5);for(let i=2;i<n;i++){work++;if(w.hit(from.x+(p.x-from.x)*i/n,from.z+(p.z-from.z)*i/n,.5,-1.05,1.7,2.5))return false}return true};
+  for(const p of all.filter(p=>shore(p.x,p.z)>1).sort((a,b)=>far(a)-far(b))){if(open(p))return p;if(work>=share)yield}
 }
 // Whether a straight run ends in thin air before it ends at a wall.
 function ledge(w:World,from:Spot,to:Point,y:number){
   const d=Math.hypot(to.x-from.x,to.z-from.z);
-  for(let s=.5;s<d;s+=.5){const x=from.x+(to.x-from.x)*s/d,z=from.z+(to.z-from.z)*s/d,f=w.floor(x,z,y);if(f<y-3)return true;if(w.hit(x,z,.42,f,1.7,.62))return false;y=f}
+  for(let s=.5;s<d;s+=.5){work++;const x=from.x+(to.x-from.x)*s/d,z=from.z+(to.z-from.z)*s/d,f=w.floor(x,z,y);if(f<y-3)return true;if(w.hit(x,z,.42,f,1.7,.62))return false;y=f}
   return true;
 }
 // Something to cross with: wheels fast enough for the jump, or whatever floats or flies.
@@ -111,35 +115,86 @@ function lift(from:Spot,here:number,rides:Ride[]){
   }
   return best;
 }
-export function route(plan:Plan,from:Spot,to:Spot,rides:Ride[]=plan.parked):Point[]{
+function* seek(plan:Plan,from:Spot,to:Spot,rides:Ride[]):Slow<Point[]>{
   const w=land(plan);
   if(from.ride===""){
     const y=from.y??0,drop=y-(to.y??w.floor(to.x,to.z,2)),here=side(from),there=side(to);
     // From a roof the quickest way to something close below is over the edge.
     if(drop>6&&y-w.land(from.x,from.z)>5&&Math.abs(from.z+30)>9&&Math.hypot(to.x-from.x,to.z-from.z)<45+drop*.5&&ledge(w,from,to,y))return [{x:to.x,z:to.z}];
     if(there&&here!==there){
-      const c=lift(from,here,rides);if(c)return route(plan,from,{x:c.x,z:c.z,y:c.y});
-      const p=landfall(w,from,there===2);if(p)return [p,...route(plan,{...p,y:w.land(p.x,p.z),ride:""},to,rides)];
+      const c=lift(from,here,rides);if(c)return yield* seek(plan,from,{x:c.x,z:c.z,y:c.y},rides);
+      const p=yield* landfall(w,from,there===2);if(p)return [p,...yield* seek(plan,{...p,y:w.land(p.x,p.z),ride:""},to,rides)];
     }
   }
   const afoot=(from.y??0)>-.8&&Math.abs((from.y??0)-w.floor(from.x,from.z,(from.y??9)+.3))<2;let path=roads(plan,from,to);
   if(!afoot||clear(w,from,path[0]))return path;
   const on=streets(plan),far=Math.max(Math.abs(to.x-from.x),Math.abs(to.z-from.z)),there=(x:number,z:number,y:number)=>Math.hypot(x-to.x,z-to.z)<2.6&&(to.y===undefined||Math.abs(to.y-y)<1.4),road=(x:number,z:number,y:number)=>Math.abs((on.get(square(x,z))??99)-y)<1;
-  const wet=w.land(to.x,to.z)<-.4&&(to.y===undefined||to.y<1.2),find=(done:typeof there,fine:boolean)=>{for(const [pace,r,span] of fine?[[2,1.05,46],[1,.42,34],[.5,.42,60]]:[[2,1.05,46],[1,.42,34]]){const way=feel(w,from,done,pace,r,span,wet&&done===there?to:undefined);if(way)return {end:way[way.length-1],way:pull(w,from,way,r*.9)}}};
-  if(path.length===1){const near=far<92?find(there,far<30):undefined;if(near)return [...near.way,{x:to.x,z:to.z}];
+  const wet=w.land(to.x,to.z)<-.4&&(to.y===undefined||to.y<1.2),reach=(p:Point)=>Math.hypot(p.x-to.x,p.z-to.z);
+  const find=function*(done:typeof there,fine:boolean):Slow<{end:Spot;way:Spot[]}|undefined>{
+    let near:Spot[]|undefined,wide=0;const goal=done===there;
+    for(const [pace,r,span] of fine?[[2,1.05,46],[1,.42,34],[.5,.42,60]]:[[2,1.05,46],[1,.42,34]]){
+      if(goal&&far>pace*span+3)continue;const way=yield* feel(w,from,done,pace,r,span,goal?to:undefined);if(!way)continue;const end=way[way.length-1];
+      if(goal&&wet||done(end.x,end.z,end.y??0))return {end,way:yield* pull(w,from,way,r*.9)};if(!near||reach(end)<reach(near[near.length-1])){near=way;wide=r*.9}
+    }
+    // Something tight against a wall and further than small strides reach. Big ones came close, and small ones do the rest.
+    const last=near?.[near.length-1],rest=last&&reach(last)<8?yield* feel(w,last,done,.5,.42,20):undefined;
+    if(rest)return {end:rest[rest.length-1],way:[...yield* pull(w,from,near!,wide),...yield* pull(w,last!,rest,.38)]};
+  };
+  if(path.length===1){const near=far<92?yield* find(there,far<30):undefined;if(near)return [...near.way,{x:to.x,z:to.z}];
     // Out over the sea, down by the water or with something afloat a long way round by road, swim for it.
     const round=roads(plan,from,to,true);let long=0,at=from;for(const p of round){long+=Math.hypot(p.x-at.x,p.z-at.z);at=p}
     if(w.land(from.x,from.z)<-1.5&&((from.y??0)<1.2||wet&&long>3*Math.hypot(to.x-from.x,to.z-from.z)))return path;
     path=round;if(clear(w,from,path[0]))return path}
   // Step round what is in the way and pick the road up further on.
-  const next=path.slice(0,Math.min(6,path.length-1)),near=next.length?find((x,z,y)=>next.some(p=>Math.hypot(p.x-x,p.z-z)<2&&Math.abs((p.y??y)-y)<1.4),false):undefined;
+  const next=path.slice(0,Math.min(6,path.length-1)),near=next.length?yield* find((x,z,y)=>next.some(p=>Math.hypot(p.x-x,p.z-z)<2&&Math.abs((p.y??y)-y)<1.4),false):undefined;
   if(near){const k=next.findLastIndex(p=>Math.hypot(p.x-near.end.x,p.z-near.end.z)<2);return [...near.way,...path.slice(k+1)]}
   // No way across from here, so go round by the road.
-  const out=find(road,false);if(!out)return path;
+  const out=yield* find(road,false);if(!out)return path;
   return [...out.way,...roads(plan,{...out.end,ride:from.ride},to,true)];
 }
-function roads(plan:Plan,from:Spot,to:Spot,round=false):Spot[]{
-  const straight=Math.hypot(from.x-to.x,from.z-to.z),a=entry(plan,from),b=entry(plan,to);
+// The whole answer at once, for loading and for tests. Whoever asks while the city moves uses a Search.
+export function route(plan:Plan,from:Spot,to:Spot,rides:Ride[]=plan.parked):Point[]{share=Infinity;const s=seek(plan,from,to,rides);for(;;){const n=s.next();if(n.done)return n.value}}
+// The same answer a share at a time. It knows where everybody was when it was asked.
+export class Search {
+  it:Slow<Point[]>;
+  constructor(plan:Plan,from:Spot,to:Spot,rides:Ride[]=plan.parked){this.it=seek(plan,{x:from.x,y:from.y,z:from.z,ride:from.ride},{x:to.x,y:to.y,z:to.z},rides)}
+  step(most:number){work=0;share=most;const n=this.it.next();return n.done?n.value:undefined}
+}
+// The way to one goal, kept up while he moves. The old way stands until the next one is found, and one that was dear to find is kept
+// for as long as he is on it.
+export class Trail {
+  path:Point[]=[];kind="";search?:Search;last?:Spot;goal?:Spot;here:Point={x:0,z:0};from:Spot={x:0,z:0};mark:Point={x:0,z:0};at=0;next=0;live=false;dear=false;
+  // Draws the maps now, while nothing is moving yet.
+  constructor(plan:Plan){net(plan);streets(plan)}
+  step(plan:Plan,h:Spot&{y:number;vx:number;vz:number;ground:boolean},to:Spot|undefined,kind:string,time:number,rides:Ride[]){
+    const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),{last}=this,foot=kind==="foot";this.last=to&&{x:to.x,z:to.z,y:to.y};
+    if(!to){this.path=[];this.live=false;this.search=this.goal=undefined;return}
+    // He or it is somewhere else altogether. The old arrows are worse than none.
+    if(!last||kind!==this.kind||gap(last,to)>12||gap(h,this.here)>12){this.path=[];this.live=false;this.search=this.goal=undefined;this.kind=kind}
+    this.here={x:h.x,z:h.z};const moved=gap(h,this.from),w=land(plan);
+    if(!this.search&&(!this.goal||time-this.at>.35&&(gap(to,this.goal)>12||(moved>(foot?3:7)||Math.abs(h.y-(this.from.y??0))>1.2&&h.ground)&&!(this.dear&&time-this.at<2&&this.beside(w,h,time))))){
+      if(this.goal&&gap(to,this.goal)>12)this.dear=false;this.goal={x:to.x,z:to.z};this.from={x:h.x,y:h.y,z:h.z};this.at=time;if(kind==="boat"||kind==="plane")this.lay(kind==="boat"?sail(h,to):[{x:to.x,z:to.z}]);else this.search=new Search(plan,h,to,rides);
+    }
+    // With nothing on the road yet it may take a little longer over each step.
+    const found=this.search?.step(this.path.length?500:800);if(found){
+      // Of two that were dear to find, the one he is on wins, unless the other is shorter.
+      const dear=foot&&time>this.at,long=(way:Point[])=>way.reduce((d,p,i)=>d+gap(p,way[i-1]??h),0);this.search=undefined;this.next=0;if(!(dear&&this.dear&&this.beside(w,h,time)&&long(this.path)<long(found)+2))this.lay(found);this.dear=dear;
+    }
+    // The end of it follows a goal that creeps along. At speed the first corner is behind you before the way is worked out again.
+    const {path}=this,end=path[path.length-1];if(this.live)Object.assign(end,{x:to.x,z:to.z});
+    while(path.length>1){const [a,b]=path;if((h.x-a.x)*(b.x-a.x)+(h.z-a.z)*(b.z-a.z)<=0||(foot?gap(h,a)>.4&&!this.past(w,h,a,b):gap(h,a)>2+Math.hypot(h.vx,h.vz)*.6))break;this.mark=a;path.shift()}
+  }
+  lay(path:Point[]){const end=path[path.length-1];this.live=!!end&&end.x===this.goal!.x&&end.z===this.goal!.z;this.path=path;this.mark=this.from;this.next=0}
+  // Still beside the first stretch, with nothing in between. Asked four times a second.
+  beside(w:World,h:Spot,time:number){
+    if(time<this.next)return true;const {mark:a,path:[b]}=this;if(!b)return false;const dx=b.x-a.x,dz=b.z-a.z,k=Math.max(0,Math.min(1,((h.x-a.x)*dx+(h.z-a.z)*dz)/(dx*dx+dz*dz||1)));
+    const ok=Math.hypot(a.x+dx*k-h.x,a.z+dz*k-h.z)<2&&clear(w,h,b,.2);if(ok)this.next=time+.25;return ok;
+  }
+  // Round the corner, or cutting it: the next stretch is open to him from where he is.
+  past(w:World,h:Spot,a:Point,b:Point){return (Math.hypot(h.x-a.x,h.z-a.z)<1.2||Math.hypot(h.x-b.x,h.z-b.z)<Math.hypot(a.x-b.x,a.z-b.z))&&clear(w,h,b,.5)}
+}
+export function roads(plan:Plan,from:Spot,to:Spot,round=false):Spot[]{
+  work+=100;const straight=Math.hypot(from.x-to.x,from.z-to.z),a=entry(plan,from),b=entry(plan,to);
   if(!round&&(straight<45||a.d+b.d>straight))return [{x:to.x,z:to.z}];
   const {at,links}=net(plan),out:Spot[]=[],shut=(t:Track,s0:number,s1:number)=>from.ride===""&&cut(t,s0,s1);
   const lay=(t:Track,s0:number,s1:number)=>{const n=Math.max(1,Math.round(Math.abs(s1-s0)/6));for(let i=0;i<=n;i++){const p=along(t,s0+(s1-s0)*i/n);out.push({x:p.x,z:p.z,y:p.y})}};
