@@ -31,8 +31,8 @@ const place=(out:T.Matrix4,x:number,y:number,z:number,yaw:number,pitch=0,roll=0,
 export class Players {
   group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();roster=new Map<string,number>();wanted=new Set<string>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
   light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero={x:0,y:0,z:0};jacket=0;
-  // Where the speed plate is fixed, ready to hand to a mesh. `tag` and `worn` go once scene.ts stops asking for them.
-  tag=new T.Matrix4();worn=false;badge=new T.Matrix4();plated="";screened=0;free=false;
+  // Where the speed plate is fixed, ready to hand to a mesh.
+  badge=new T.Matrix4();plated="";screened=0;free=false;
   // Close-up bodies, story clothes, clips and props. They come once the city is open.
   acting?:typeof import("./acting");asked=0;making:string[]=[];needle?:ReturnType<typeof import("./acting")["sculpt"]>;voice?:Spot&{who:string};leads:(Spot&{who:string})[]=[];faces={x:0,y:0,z:0,yaw:0,talks:false,dt:0,t:0,calm:false,who:"",asleep:false,to:undefined as Spot|undefined};
   constructor(scene:T.Scene,light:Light,models:Map<string,ModelData>,game:Game,small:boolean,fine:boolean){

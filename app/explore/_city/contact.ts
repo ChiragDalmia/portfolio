@@ -1,6 +1,5 @@
 // The signed clapperboard opens to this. Loaded only then, so it costs the first picture nothing.
 import { check, clean, fields, problem, type Field } from "../../../lib/contact.ts";
-import { siteConfig } from "../../../lib/config.ts";
 
 // Typed words outlive closing the sheet. `id` stops one message arriving twice.
 const blank=()=>({name:"",email:"",message:"",id:Math.random().toString(36).slice(2),take:1,since:Date.now()});
@@ -113,7 +112,9 @@ export function openContact({root,onClose,name}:{root:HTMLElement;onClose:()=>vo
     shut,body,foot);
 
   const copy=make("button",{type:"button"},"Copy message");
-  ways.append(copy,...siteConfig.social.filter(s=>s.name==="github"||s.name==="linkedin").map(s=>make("a",{href:s.url,target:"_blank",rel:"noopener noreferrer"},s.name==="github"?"Open GitHub":"Open LinkedIn")));
+  // The page holds these two links, so the game never has to carry the whole site config.
+  const links=document.querySelector<HTMLElement>("[data-github]")?.dataset;
+  ways.append(copy,...[[links?.github,"Open GitHub"],[links?.linkedin,"Open LinkedIn"]].flatMap(([href,text])=>href&&text?[make("a",{href,target:"_blank",rel:"noopener noreferrer"},text)]:[]));
   copy.addEventListener("click",async()=>{
     try{await navigator.clipboard.writeText(inputs.message.value);copy.textContent="Copied"}
     catch{inputs.message.focus();inputs.message.select();copy.textContent="Press copy on the selected text"}
