@@ -329,6 +329,12 @@ function drivein():Prop{
   for(const [x,z] of [[4.3,-3],[4.3,-8],[4.3,-13],[4.3,-18]])k.k("plain").cylinder(x,.1,z,.07,.2,"#ffd58a",7,.05,230);
   return {kit:k,screens:[{at:[[0,10.2,-67.35]],w:29.6,h:13,px:[656,288],glow:1.05,key:(p,t)=>p.on?Math.floor(p.t*tour.length*12)+(p.t?0:Math.floor(t*2)%2):"off",draw:(g,w,h,p)=>tour.draw(g,w,h,p.on?p.t:-1)}]};
 }
+// Eight parked cars put their lights on, from both ends of the row towards the middle. World places, turned to the set's own.
+function row():Prop{
+  const wash:Draw=(g,w,h)=>{const s=g.createRadialGradient(w/2,h*.04,0,w/2,h*.04,h*.95);s.addColorStop(0,"rgba(255,232,190,.85)");s.addColorStop(.35,"rgba(255,222,170,.36)");s.addColorStop(1,"rgba(255,215,160,0)");g.fillStyle=s;g.beginPath();g.moveTo(w*.3,0);g.lineTo(w*.7,0);g.lineTo(w,h);g.lineTo(0,h);g.fill()};
+  const at:[x:number,z:number,y:number,half:number][]=[[-357.7,71,.72,.64],[-304.9,83,.68,.64],[-352.9,82.2,.8,.72],[-309.7,71.2,.7,.6],[-348.1,70.7,.8,.66],[-314.5,83,.7,.64],[-343.3,82.6,.8,.7],[-319.3,71,.66,.66]];
+  return {kit:kit(),parts:at.map(([x,z,y,half],i)=>{const l=kit(),a=-328.9-x,b=79-z;for(const s of [-half,half]){l.k("plain").put(a+s,y,b+.05,0,()=>l.disc(0,0,0,.34,.26,"#fff1cf",12,255),Math.PI/2)}l.print(a,.03,b+6.4,8,12,wash,{pitch:-Math.PI/2,glow:.8,px:26});return {kit:l,thin:true,pose:p=>({show:p.t*8>i+.5})}})};
+}
 function garage():Prop{
   const k=kit(),F=2.2,wall:Paint="#b7713f",x0=-6.6,x1=-1.2,mid=-3.9;
   // A front built over the shut shop: old brick, a tall parapet, one door.
@@ -498,4 +504,4 @@ function album():Prop{
   k.k("wood");for(const x of [-.6,.6])k.box(x,1.18,-.37,.05,1.55,.05,pine);k.box(0,1.71,-.335,1.4,.52,.04,ply);k.print(0,1.71,-.31,1.34,.46,sign(["PLEASE"],{bg:"#f1e8d2",ink:"#c8372d",font:brush,pad:.08}),{px:420});k.print(0,.49,.398,1.5,.2,sign(["KHAN SINGS. TAKE ONE. TAKE NINE."],{bg:"#5b2a86",ink:"#ffe08a",pad:.14}),{px:420});
   return {kit:k};
 }
-export const props:Record<string,()=>Prop>={roller,torch0:torch,torch1:torch,torch2:torch,torch3:torch,meter,form,pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,garage,clapper,roof,dish,hatch,vision,...lesson,...corners(trolley,cover)};
+export const props:Record<string,()=>Prop>={roller,torch0:torch,torch1:torch,torch2:torch,torch3:torch,meter,form,pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,row,garage,clapper,roof,dish,hatch,vision,...lesson,...corners(trolley,cover)};

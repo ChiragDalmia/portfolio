@@ -6,6 +6,9 @@ import type { Line } from "../story.ts";
 //   Laugh: Khan learns which one goes. Trailer moment: headlights come on along the back row, one car after another.
 //   Honest route: posters, a class and sitting still. Nobody has to be outrun, though he may if he likes.
 export const words:Record<string,Line>={
+  // FILM cold. Max walks up to the garage. Vale is on every radio at once, and people put their phones down and turn away.
+  "unit-radio-1":["vale","He's still out there. If you see him, just ring me."],
+  "unit-cold-1":["fan","I clapped for him on Tuesday."],
   // FILM plan, silent 2. Nana's garage, (-267,400). Everybody round a bonnet with a harbour plan on it, one lamp, tea in oil tins.
   "unit-plan-1":["nana","Six cars. One ferry. Gate's open eleven minutes, at race time."],
   "unit-plan-2":["khan","And the podium speaks live, on every screen he owns."],
@@ -27,11 +30,28 @@ export const words:Record<string,Line>={
   "unit-paste-2":["max","Give it a minute."],
   // Two boards later, the cart is gone:
   "unit-paste-3":["nico","Where's the paste?"],
+  // It has come loose. It overtakes them, on the inside.
+  "unit-cart-1":["nico","Is that our paste?"],
+  "unit-cart-2":["max","It knows where we're going."],
+  // Caught by hand, or already waiting at the last board:
+  "unit-cart-3":["nico","Got it! It was going downhill. Emotionally."],
+  "unit-cart-4":["nico","How did it get here first?"],
+  "unit-cart-5":["max","Don't ask it."],
   // The street, seeing him, one of (extra local "Neighbour"):
   "unit-local-1":["local","That's him! The dangerous one!"],
   "unit-local-2":["local","He looked so normal on the screen."],
   "unit-local-3":["local","Don't shout, he said not to shout!"],
   "unit-local-4":["local","I'm ringing that nice man."],
+  // Vale again, on the car radio, never raising his voice:
+  "unit-radio-2":["vale","Nobody's cross with him. I've told the patrol to be gentle."],
+  "unit-radio-3":["vale","If it were me, I'd want somebody to ring."],
+  // The patrol, once, on the long leg. Stopping for her is only a friendly word:
+  "unit-sandy-1":["sandy","Pull over, please! There's paste on the road!"],
+  "unit-sandy-2":["sandy","That's a warning. For the paste."],
+  "unit-sandy-3":["sandy","They told my sister hers was wrecked. Keep left, love."],
+  // A sedan that has come alongside:
+  "unit-heavy-1":["heavy","He'd only like a chat, sir. There's a chair."],
+  "unit-heavy-2":["heavy","Bring your keys. That's quite good, that."],
   // Skeet and Moxie by phone, going well, one of:
   "unit-post-1":["skeet","I know a guy who does posters. It's me. I'm the guy."],
   "unit-post-2":["moxie","That's another! It's nearly straight!"],
@@ -50,7 +70,7 @@ export const words:Record<string,Line>={
   // At the fifth there is nobody. Only the poster, and a yellow taxi on it, drawn by hand.
   "unit-bill-1":["invoice","Five posters, ten dollars each. One is upside down. Four hundred and sixty."],
 
-  // PLAY "class". mark: outside Safe Enough, (56,-196). todo: "Train the crew inside". The course builder, with a class that answers back.
+  // "class". mark: Nana's yard, (-266,372). The course builder with real cars: put the steps in order and the crew acts out whatever you say.
   // The seven steps are the school's own. As each is put in the right place somebody at the desks has a word:
   // lost: ["Three wrong","Class dismissed. They have all gone the same way, into a wall."]
   // lost: ["Again","You gave them certificates first. Skeet has framed his."]
@@ -63,13 +83,17 @@ export const words:Record<string,Line>={
   "unit-assess-1":["nana","Nine metres apart. Thirty an hour. Nobody overtakes."],
   "unit-issue-1":["rosa","It's got my face on it. I look insured."],
   "unit-check-1":["khan","They have confirmed that I am me. It is a relief."],
+  // The sum at the end. Everybody looks at the only car with nobody in it, and then at him.
+  "unit-count-1":["nana","Six cars. Five drivers."],
+  "unit-count-2":["moxie","Khan?"],
+  "unit-count-3":["khan","I have people for that."],
   // In the wrong place, one of:
   "unit-order-1":["nana","No. That's fourth. We're on two."],
   "unit-order-2":["nana","Skip that, and somebody's in the sea."],
   "unit-order-3":["nana","Wrong. Think. Then press."],
   "unit-order-4":["moxie","Ooh, no. That's how you get Skeet."],
 
-  // FILM lesson, silent 1.5. The school yard after dark, two cones, the blue hatch. Khan at the wheel with both hands on it, as if it were a tray.
+  // FILM lesson, silent 1.5. The same yard, the last light, two cones, the blue hatch. Khan at the wheel with both hands on it, as if it were a tray.
   // It is a funny scene until line 5. Do not cut away after line 7. He turns the key himself.
   "unit-lesson-1":["max","That's the brake."],
   "unit-lesson-2":["khan","And the one that goes?"],
@@ -78,8 +102,16 @@ export const words:Record<string,Line>={
   "unit-lesson-5":["khan","My father offered. Every Sunday."],
   "unit-lesson-6":["max","What did you say?"],
   "unit-lesson-7":["khan","That I had people for that."],
+  // PLAY "loop". He drives round them by himself, in hops and then not in hops. PLAY "away", Khan beside Max, the last light going.
+  "unit-loop-1":["max","Look up! Not at the bonnet!"],
+  "unit-loop-2":["gupta","Second gear, dear. It won't bite."],
+  "unit-loop-3":["moxie","He's doing it! Skeet, he's doing it!"],
+  "unit-away-1":["nana","Vale's men. Two streets off. Take Khan. Hide."],
+  "unit-away-2":["khan","I went round a whole cone."],
+  "unit-away-3":["max","You went over it."],
+  "unit-away-4":["khan","I went round it afterwards."],
 
-  // PLAY "hide". mark: (-338,121), the coupe, Khan is mate. todo: "Hide in the back row". goal: by the east lane to the bay at (-328.9,74).
+  // PLAY "hide". mark: (-338,121), the blue hatch, Khan is mate. todo: "Hide in the back row". goal: by the east lane to the bay at (-328.9,74).
   // Vale's men are at the gate with torches. On the screen, a stranger's work: the portfolio tour. todo when parked: "Stay still". They walk the rows
   // twice. Lights, horn or moving the car brings them over. Skippable, and the picture on the screen is worth watching.
   // lost: ["Lights","You have been asked to leave by a man with a choc ice."]
@@ -93,6 +125,12 @@ export const words:Record<string,Line>={
   "unit-hide-6":["heavy","Who's that in there?"],
   "unit-hide-7":["della","That's only my nephew. And his grandfather."],
   "unit-hide-8":["khan","His what?"],
+  // Parked with his back to it:
+  "unit-hide-9":["khan","The film is the other way."],
+  // When it ends, and nobody has moved:
+  "unit-hide-10":["khan","Nothing in it exploded."],
+  "unit-hide-11":["max","No."],
+  "unit-hide-12":["khan","I watched all of it."],
   // If he fidgets, one of, all whispered:
   "unit-still-1":["khan","Lower. You have a very visible head."],
   "unit-still-2":["khan","Not the lights. I know lights. They tell everybody."],
