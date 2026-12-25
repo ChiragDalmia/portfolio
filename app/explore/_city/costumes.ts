@@ -220,7 +220,7 @@ export const suits:Record<string,()=>Sculpting>={
     const p=start(.9,.84,.05,.94,.88,1.0,1.03,.15),B=body(p),{c}=p,skin="#c79a82",shirt=rgb("#d9d6c8"),vest=rgb("#66786f"),slacks=rgb("#4a4650"),pink=rgb("#c4708e"),root=rgb("#4a332d"),L=.96,k=head(p,{skin,jaw:.86,wide:.98,long:L,chin:.86,brow:.55,cheek:.85,blush:1.35,nose:[.8,.92,.6,-.2],eye:[1.2,.93,-.55,1.5],iris:"#5f6f4c",brows:[.85,.9,1.3,"#5a3d36"],lips:[.95,.9,-.22]});
     yield;neck(p,skin,.84);
     // Dark at the roots, pink for the rest, and cut in a hurry with the office scissors.
-    yield;const tint=(a:number,t:number)=>blend(blend(root,pink,smooth((t-.34)/.34)),rgb("#e2a3b8"),.28+.28*sin(a*15+t*6)-(t<.5?.28:0));
+    yield;const tint=(a:number,t:number)=>blend(blend(root,pink,smooth((t-.08)/.36)),rgb("#e2a3b8"),.28+.28*sin(a*15+t*6)-(t<.5?.28:0));
     yield;hair(p,k,{line:a=>.9+.5*smooth((abs(a)-.68)/.6)+.42*smooth((abs(a)-1.75)/.6),lift:(a,t)=>.014+.006*sin(a*5+t*7)+.007*hump(t-1.2,.5),paint:tint,comb:(a,t)=>a*22+t*7},L);
     yield;for(let i=0;i<15;i++){const a=-1.05+i*.15,z=sin(i*7.9)*.5;lock(p,k,[[.32+a*.2,.12,.017],[a*.7+.15,.42,.03+z*.008],[a+.02,.72,.029],[a-.07+z*.1,.95,.019],[a-.14+z*.2,1.13+z*.14,.013]],.0175,.0065,tint(i,.95),L)}
     yield;for(let i=0;i<22;i++){const a=1.12+i*.193,z=sin(i*5.3)*.5;lock(p,k,[[a,.42,.018],[a+.04,.95,.026],[a+z*.12,1.45,.027],[a+z*.22,1.78+z*.1,.021],[a+z*.3+.1*(i%2?1:-1),1.98+z*.16,.03]],.0185,.0075,tint(i,1.2),L)}

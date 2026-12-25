@@ -51,7 +51,7 @@ export class Lens {
   hit(force:number){this.shake=Math.min(1,Math.max(this.shake,force))}
   // Bowling is watched from behind the line, and from further down the lane while the ball runs.
   watch(lane:Bowl,game:Game,dt:number,aspect:number,calm:boolean){
-    const h=game.hero,z=line.z+5.6-(calm?0:clamp(lane.z*.6,0,9.5)),k=this.lane?1-Math.exp(-dt*(lane.phase==="aim"?3:6)):1;this.lane=true;this.still=true;
+    const h=game.hero,z=line.z+5-(calm?0:clamp(lane.z*.8,0,12.6)),k=this.lane?1-Math.exp(-dt*(lane.phase==="aim"?3:6)):1;this.lane=true;this.still=true;
     this.x+=(line.x-this.x)*k;this.y+=(h.y+2.7-this.y)*k;this.z+=(z-this.z)*k;this.yaw=Math.PI;this.pitch=.14;this.roll=this.shake=0;this.fov=aspect<1?72:52;this.inside=false;
   }
   // How much of the way from one point to another is open, for a camera that is not on the hero.
@@ -80,6 +80,8 @@ export class Lens {
       this.yaw=wrap(this.yaw+wrap(aim-this.yaw)*(1-Math.exp(-dt*mix(2.2,5.2,clamp(v/26)))));
       this.pitch+=((calm?.115:mix(.13,.075,clamp(v/s!.top)))-this.pitch)*(1-Math.exp(-dt*1.6));
     }else if(!c&&free&&v>1.5&&h.state!=="tumble")this.yaw=wrap(this.yaw+Math.sin(wrap(h.yaw-this.yaw))*Math.min(1,v/7)*dt*(calm?.7:1.15));
+    // Under a parachute it sinks below the canopy, so that what he is aiming at is in the picture.
+    if(!c&&h.state==="chute"&&free)this.pitch+=(.32-this.pitch)*(1-Math.exp(-dt*1.4));
     // Walls hide nothing from inside a room, so the camera stands back and looks down a little.
     if(indoors){if(free)this.pitch+=(.44-this.pitch)*(cut?1:1-Math.exp(-dt*3));this.pitch=Math.max(.16,this.pitch)}
     // The winner is seen from the front, a little from below.

@@ -15,8 +15,12 @@ import { Troupe } from "./troupe";
 
 const kits:Record<string,string[]>={
   zip:[looks[0],"#e4dfd4","#c08a60","#2b1f1b","#33363c"],moxie:["#ffb52e","#f0483e","#8a5230","#ff6f9f","#3a6fd0"],skeet:["#3b2f4f","#8ccf5a","#d9966a","#8ccf5a","#24304a"],
-  duke:["#fff7e8","#ffc22e","#f1bf94","#e8b04a","#fff7e8"],nana:["#ff7fa5","#ffb52e","#b8733f","#f4efe2","#2f6f9e"],ferro:["#24457a","#24304a","#d9966a","#f4efe2","#f4efe2"],goon:["#24304a","#ffc22e"],cop:["#5f93d8","#24304a"],crew:["#24262c","#e0a83a"],mechanic:["#4f6272","#d9a441"],mime:["#ece6d8","#a9463a"],preacher:["#ddd5c2","#7a5f3c"],
+  duke:["#fff7e8","#ffc22e","#f1bf94","#e8b04a","#fff7e8"],nana:["#ff7fa5","#ffb52e","#b8733f","#f4efe2","#2f6f9e"],ferro:["#24457a","#24304a","#d9966a","#f4efe2","#f4efe2"],goon:["#24304a","#ffc22e"],cop:["#5f93d8","#24304a"],crew:["#24262c","#e0a83a"],mechanic:["#4f6272","#d9a441"],mime:["#ece6d8","#a9463a"],preacher:["#ddd5c2","#7a5f3c"],// Shirt or coat, trimming, skin, hair, trousers.
+  host:["#8f3563","#d9b25a","#8a5230","#2a1f1b","#2b1b30"],rosa:["#e4d9c3","#b5483d","#a8703f","#3a231b","#3f6a6c"],hank:["#a5583f","#5a4632","#e0b394","#e4dfd4","#6f6a4c"],della:["#8a7aa0","#6a4f68","#8a5a3c","#e4dfd4","#6a4f68"],lulu:["#33313b","#c4683a","#d9a987","#a9482c","#4a6791"],nico:["#c99a3c","#6b5138","#c08a60","#2a1f1b","#39465c"],otis:["#9c4638","#8f6b3a","#6b3f28","#6a625a","#4a6284"],
+  captain:["#c79433","#e4dccb","#d9a283","#c9c4b8","#2b3448"],gateman:["#5f7075","#4a5a4c","#c99a78","#d6d1c4","#5f7075"],mechanic1:["#4f6272","#d9a441","#c08a60","#2a1f1b","#4f6272"],mechanic2:["#5a6a5a","#b5583f","#8a5a3c","#4a4440","#5a6a5a"],mechanic3:["#4f6272","#d9a441","#e6bb9c","#c9a25e","#4f6272"],sandy:["#5f93d8","#24304a","#b97f56","#5a3524","#24304a"],landlady:["#7d8a5e","#8f5a4a","#dba98a","#a59a8c","#8f5a4a"],
 };
+// What a few of them pass for across the street, and the one officer who answers every call.
+const afar:Record<string,string>={rosa:"foodie",lulu:"skater",nico:"foodie",otis:"foodie",captain:"suit",landlady:"foodie",della:"foodie"},face=(id:string)=>id.startsWith("officer")?"sandy":id;
 // What people buy, once it has been through the wash.
 const cloth=["#cf7f8f","#3f8783","#d3a045","#b9503f","#4a6c9c","#e8e1d0","#7f6a99","#7f9a58"],denim=["#4a6791","#d8cfb9","#a9703f","#33405c","#8f4a3d","#52706a"],office=["#2c3850","#45474d","#5b5146","#39443f"],wild=new Set(["influencer","skater","dancer","surfer"]),washed=new T.Color("#8f8778"),wash=(c:string)=>"#"+new T.Color(c).lerp(washed,.24).getHexString(),worn=new Map<string,PaintKit>(),named=new Set(["khan","invoice","vale","gupta","moxie","skeet","duke","nana","ferro","pip"]),dark=new Set(["goon","suit","mime","cop","crew","mechanic"]),grey=new Set(["retiree","preacher","detector"]);
 const build:Record<string,number>={duke:1.13,skeet:1.05,ferro:1.07,nana:.92,moxie:1,khan:1.09,vale:1.03,invoice:1.03,gupta:.92,pip:.96};
@@ -31,7 +35,7 @@ const place=(out:T.Matrix4,x:number,y:number,z:number,yaw:number,pitch=0,roll=0,
 
 export class Players {
   group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();roster=new Map<string,number>();wanted=new Set<string>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
-  light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero={x:0,y:0,z:0};jacket=0;
+  light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero:{x:number;y:number;z:number;ride?:string}={x:0,y:0,z:0};jacket=0;
   // Where the speed plate is fixed, ready to hand to a mesh.
   badge=new T.Matrix4();plated="";screened=0;free=false;zoom=1;
   // Close-up bodies, story clothes, clips and props. They come once the city is open.
@@ -81,13 +85,13 @@ export class Players {
   // Somebody far off waits a frame or two for an outfit nobody has worn yet, so the first picture is not kept waiting.
   waits(name:string,d:number){if(d<24||this.crews.has(name)||!this.roster.has(name))return false;if(!this.making.includes(name))this.wanted.add(name);return true}
   // Whoever has no clothes yet borrows a suit until they arrive.
-  dress(id:string,kind:string){const c=this.acting?.cast;return c?.[id]||outfits[id]?id:c?.[kind]||outfits[kind]?kind:"suit"}
+  dress(id:string,kind:string){const c=this.acting?.cast;kind=afar[id]??kind;return c?.[id]||outfits[id]?id:c?.[kind]||outfits[kind]?kind:"suit"}
   // A stranger who comes near the lens is swapped for somebody with a face, once that somebody has been made.
   // What counts is how big they look: a long lens brings a far one close.
   closer(id:string,name:string,d:number){
-    const a=this.acting;if(!a?.crowd.has(name)||(d*=this.zoom)>30)return name;
-    const to=name+":"+hash(id)%2,is=this.bodies.get(id)?.p.data;
-    if(!this.crews.has(to)){if(!this.roster.has(to)){this.roster.set(to,8);this.making.push(to)}return name}
+    const a=this.acting,own=!!a?.folk.has(id=face(id));if(!a||!own&&!a.crowd.has(name)||(d*=this.zoom)>30&&!(own&&d<90))return name;
+    const to=own?id:name+":"+hash(id)%2,is=this.bodies.get(id)?.p.data;
+    if(!this.crews.has(to)){if(!this.roster.has(to)){this.roster.set(to,own?2:8);this.making.push(to)}return name}
     return d<(this.small?9:14)*(is&&is===this.data.get(to)?1.2:1)?to:name;
   }
   body(id:string,name:string,kit:PaintKit):Body{
@@ -99,13 +103,15 @@ export class Players {
     p.set(kit);this.bodies.set(id,b);return b;
   }
   kit(id:string,kind:string):PaintKit{
-    const own=kits[id],old=!own&&worn.get(id+kind);if(old)return old;const h=hash(id),look=(tempers[kind]?.look??cloth).map(wash),job=kits[kind];
+    id=face(id);const own=kits[id],old=!own&&worn.get(id+kind);if(old)return old;const h=hash(id),look=(tempers[kind]?.look??cloth).map(wash),job=kits[kind];
     const l=own??[job?.[0]??(kind==="suit"?office[(h>>3)%4]:h%3?cloth[(h>>3)%8]:look[0]),job?.[1]??(h%2?look[1]:cloth[(h>>6)%8]),skins[(h>>5)%6],manes[grey.has(kind)?5:(h>>9)%(dark.has(kind)?4:wild.has(kind)?8:5)],dark.has(kind)?"#24304a":denim[(h>>12)%6]],kit={body:l[0],scarf:l[1],skin:l[2],hair:l[3],coat:l[4]};
     if(!own)worn.set(id+kind,kit);return kit;
   }
   // Anyone between the lens and the courier fades out of the shot.
   veil(b:Body,x:number,y:number,z:number,dt:number){
     const a=this.lens,h=this.hero,dx=h.x-a.x,dz=h.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)),high=a.y+(h.y+1-a.y)*t-y,off=Math.hypot(x-a.x-dx*t,z-a.z-dz*t);
+    // His own passengers stay in the picture.
+    if(h.ride&&!b.veil&&Math.hypot(x-h.x,z-h.z)<1.9)return 0;
     const lens=a.y-y,near=Math.hypot(x-a.x,z-a.z,lens>1.8?lens-1.8:Math.min(0,lens))<2.4,blocks=off<.7&&high>-.4&&high<2.2&&t*Math.hypot(dx,dz)<Math.hypot(dx,dz)-1.1;
     b.veil=clamp(b.veil+((near||blocks)&&!this.free?dt:-dt)/.2);return b.veil;
   }
@@ -251,7 +257,7 @@ export class Players {
     this.acting?.follow(b.p,clamp(fast*.05,0,.45)+(fast>1?.05*Math.sin(t*9):.012*Math.sin(t*1.3)));
   }
   act(a:Actor,b:Body,game:Game,dt:number,time:number,calm:boolean){
-    const p=pose,go=Math.hypot(a.vx,a.vz),t=time+b.seed,kind=named.has(a.id)?a.id:a.kind,g=gaits[kind]??{},h=game.hero,state=a.state as string,odd=Math.floor(b.seed*9),said=a.said>game.time;
+    const p=pose,go=Math.hypot(a.vx,a.vz),t=time+b.seed,kind=named.has(a.id)||b.p.data===this.data.get(face(a.id))?face(a.id):a.kind,g=gaits[kind]??{},h=game.hero,state=a.state as string,odd=Math.floor(b.seed*9),said=a.said>game.time;
     this.fit(b);p.start();b.phase=(b.phase+dt*strides(go,b.size,g.stride))%1;b.phone=state==="film"||kind==="suit"||kind==="influencer";
     const down=state==="down",flying=down&&Math.abs(a.vy)>.4,rising=down&&a.until-game.time<.42;
     if(flying){b.tilt-=a.spin*dt;b.lift=.9}else if(down&&!rising){b.tilt+=wrap(-1.52-b.tilt)*Math.min(1,dt*15);b.lift+=(.2-b.lift)*Math.min(1,dt*15)}else{b.tilt+=wrap(-b.tilt)*Math.min(1,dt*8);b.lift+=(.9-b.lift)*Math.min(1,dt*9);if(Math.abs(b.tilt)<.01){b.tilt=0;b.lift=.9}}
@@ -322,7 +328,7 @@ export class Players {
     this.eyes("zip",h.x,h.y+1.5,h.z,h.yaw,game.zip.said>game.time,dt,time,calm);this.finish(b,key,dt,ease,calm);this.trim(b,h.state==="foot"?go:0,time);
     place(m,h.x,y,h.z,h.yaw,pitch+b.tilt,roll,pivot,lift);
     if(this.squash!==1){const w=mix(1,this.squash,.6);m.multiply(k.makeScale(1/Math.sqrt(w),w,1/Math.sqrt(w)))}
-    if(seen){this.crew("zip")!.add(b.p,m);if(h.state==="foot")this.held(b,"zip",h.clip,h.hold,m,dt,true)}
+    if(seen&&!game.cars.some(c=>c.mate==="max")){this.crew("zip")!.add(b.p,m);if(h.state==="foot")this.held(b,"zip",h.clip,h.hold,m,dt,true)}
   }
   dispose(){for(const c of this.crews.values())c.dispose();this.group.removeFromParent()}
 }

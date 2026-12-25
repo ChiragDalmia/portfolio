@@ -15,6 +15,8 @@ export type Shot={
   hour?:number;
   // Hands on the camera, from still at nothing to a run at one. `clear` keeps it on this side of any wall. An upright phone may frame the shot its own way, and `k` runs from 0 to 1 over the shot.
   hand?:number;clear?:boolean;tall?:(s:Story,k:number)=>Look;
+  // The parked car whose headlights are on whoever stands in front of it.
+  lamp?:string;
   // Words on the picture: a card over black, or a line of type over the shot.
   card?:string;over?:string;fade?:"in"|"out"|"both"|"black";
 };

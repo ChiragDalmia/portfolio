@@ -113,7 +113,7 @@ export class Sound {
   // How much is at stake, for the music. In the air it is height, and the first look over the clouds is worth a chorus.
   stakes(story:Story,game:Game,level:number,at:{y:number},now:number,dt:number){
     const {groove}=this.mix!,c=game.riding,{song}=story;if(!song){this.deck=at.y;this.float=0;return level}
-    if(song==="clouds"){level=Math.max(level*.6,clamp(at.y/150)*.74);if(this.deck<148&&at.y>=148&&now>this.calm){this.calm=now+40;groove.hit()}}
+    if(song==="clouds"){level=Math.max(level*.6,clamp(at.y/150)*.74);if(this.deck<216&&at.y>=216&&now>this.calm){this.calm=now+40;groove.hit()}}
     // A long jump is long enough to see coming.
     this.float=c&&!c.ground&&["car","bike"].includes(specs[c.model].kind)?this.float+dt:0;if(this.float>.75&&Math.hypot(c!.vx,c!.vz)>16&&now>this.calm){this.calm=now+25;groove.hit()}
     this.deck=at.y;return Math.max(level,.85*story.heat);

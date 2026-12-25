@@ -37,7 +37,8 @@ export const lightRig=()=>({
   skyTop:{value:new T.Vector3(.42,.47,.56)},skyLow:{value:new T.Vector3(.3,.27,.25)},
   mist:{value:new T.Color(.6,.7,.8)},glow:{value:new T.Color(1,.7,.4)},haze:{value:1},
   zenith:{value:new T.Color(.1,.3,.7)},
-  wet:{value:0},time:{value:0},wind:{value:.4},
+  // Fog and rain: where the fog is thickest, how much there is, and how hard it rains.
+  wet:{value:0},murk:{value:new T.Vector4(-142,476,0,0)},time:{value:0},wind:{value:.4},
   grain:{value:noise() as T.Texture},
   nearMap:{value:null as T.Texture|null},farMap:{value:null as T.Texture|null},
   nearMat:{value:new T.Matrix4()},farMat:{value:new T.Matrix4()},casting:{value:new T.Vector4(0,0,0,0)},
@@ -120,7 +121,7 @@ export class Shadows {
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
     matrix.multiplyMatrices(bias,look.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
   }
-  draw(scene:T.Scene,focus:T.Vector3,ahead:T.Vector3,still:Iterable<Caster>,moving:Iterable<Caster>,version:number,near:boolean,high:number,room=0){
+  draw(scene:T.Scene,focus:T.Vector3,ahead:T.Vector3,still:Iterable<Caster>,moving:Iterable<Caster>,version:number,near:boolean,high:number,room=0,tight=0){
     const {light,renderer}=this,on=light.key.value.length()>.02;
     light.casting.value.set(0,0,1/this.near.target.width,1/this.far.target.width);
     if(!on)return;
@@ -144,7 +145,7 @@ export class Shadows {
         renderer.setRenderTarget(this.far.target);renderer.render(scene,this.far.camera);
       }
       if(near){
-        const half=room||(this.small?25:34);
+        const half=room||tight||(this.small?25:34);
         this.aim(this.near,centre.copy(focus).addScaledVector(ahead,room?0:half*.62).clone(),half,460,light.nearMat.value);
         renderer.setRenderTarget(this.near.target);renderer.render(scene,this.near.camera);
       }

@@ -10,7 +10,7 @@ import type { Light,Puppet } from "./rig";
 import { common } from "./shading";
 import type { Troupe } from "./troupe";
 import { suits } from "./costumes";
-import { crowd,street } from "./crowd";
+import { crowd,folk,street } from "./crowd";
 
 const {sin,cos,PI,abs,max,min,floor}=Math;
 // What an actor remembers from one frame to the next.
@@ -99,7 +99,7 @@ export const carries:Record<Hold,Carry>={
   umbrella:{s:1,at:[0,0,0],turn:[-.06,0,.05],level:true,grip:1.25,arm(p,c,t){p.arm(1,.5,.08,1.72+.02*sin(t*1.7),.2);p.level(1,-PI/2)}},
   folded:{s:1,at:[0,0,0],turn:[PI-.1,0,.04],level:true,grip:1.25,arm(p){p.arm(1,.18,.2,.34,0);p.level(1,-.5)}},
   clipboard:{s:-1,at:[.02,-.03,.02],turn:[-.8,PI-.14,0],level:true,grip:.9,arm(p,c){if(c.clip==="write"||c.clip==="read")p.arm(-1,.66,.08,1.5,.4,-.1);else p.arm(-1,.28,.05,1.66,.34)}},
-  bolt:{s:1,at:[0,0,0],turn:[.15,0,.1],level:true,grip:1.05,arm(p,c,t){p.arm(1,.72,.08,1.28,.18+.03*sin(t));p.level(1,-PI/2);p.add(2,.16)}},
+  bolt:{s:1,at:[0,0,0],turn:[.15,0,.1],level:true,grip:1.05,arm(p,c,t){p.arm(1,2.72+.03*sin(t*1.3),.1,.3,.04);p.level(1,-PI/2);p.add(2,-.1)}},
   phone:{s:1,at:[0,-.02,0],turn:[-.6,PI,0],level:true,grip:.95,arm(p,c){if(c.clip==="phone")return;p.arm(1,.72,.05,1.52,.34);p.level(1,-1.9);p.add(2,.26)}},
   // Held low in both hands, and looked at for longer than a picture takes.
   photo:{s:1,both:true,at:[0,-.02,0],turn:[-.62,PI,0],level:true,grip:.95,arm(p,c,t){each(s=>{p.arm(s,.6,.04,1.42,.2+(s<0?.02:0));p.level(s,-1.5)});p.add(1,.05);p.look(.03*sin(t*.4),.36+.015*sin(t*.9))}},
@@ -293,7 +293,7 @@ export const prop=(h:string)=>h==="folded"?"prop:umbrella":h==="film"||h==="suit
 // ---- Everybody this chunk can dress, and how many of each may be on at once.
 // The same figure, but a stroke at a time.
 export const sculpt=(id:string)=>suits[id]?.()??street(id);
-export { crowd };
+export { crowd,folk };
 export const cast:Record<string,()=>ModelData>={...Object.fromEntries(Object.entries(suits).map(([k,f])=>[k,()=>{for(const g=f();;){const r=g.next();if(r.done)return r.value}}])),...Object.fromEntries(Object.entries(props).map(([k,f])=>["prop:"+k,f]))};
 export const copies:Record<string,number>={crew:8,mechanic:4,...Object.fromEntries(Object.keys(props).map(k=>["prop:"+k,k==="phone"?12:k in habits?6:3]))};
 // Seats in cars with a roof, in the same terms as the open ones.
