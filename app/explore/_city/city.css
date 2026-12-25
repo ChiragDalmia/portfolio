@@ -37,7 +37,7 @@
 
 /* The picture house. */
 .p-film{position:absolute;inset:0;visibility:hidden;--dark:0;background:oklch(.09 .006 70/var(--dark))}
-.p-hud{--bar:clamp(11vh,calc((100vh - 100vw/2.1)/2),16vh)}
+.p-hud{--bar:clamp(11dvh,calc((100dvh - 100vw/2.1)/2),16dvh)}
 [data-film=true] .p-film{visibility:visible}
 .p-film i{position:absolute;left:0;right:0;height:var(--bar);background:#080706;transform:scaleY(0);transition:transform .5s var(--quick)}
 .p-film i:first-child{top:0;transform-origin:50% 0}

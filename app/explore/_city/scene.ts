@@ -3,7 +3,7 @@ import type { Actor,Event,Game } from "../../../city/game";
 import { shore } from "../../../city/land";
 import type { ModelData } from "../../../city/model";
 import type { Prop } from "../../../city/plan";
-import { specs,speed } from "../../../city/ride";
+import { axes,specs,speed } from "../../../city/ride";
 import type { Chunk } from "../../../city/shape";
 import { lead } from "../../../city/story";
 import { clamp,mix,type Point } from "../../../city/spatial";
@@ -186,7 +186,7 @@ export class Scene {
         if(f>3)for(const k of [-1,1])for(let n=this.small?1:4;n--;)if(often(f*1.6)){const t=Math.random()*dt*1.3,w=k*(.45+Math.random()*.6);air.add({x:bx+cos*w-c.vx*t,y:.1+Math.random()*.25,z:bz-sin*w-c.vz*t,vx:cos*k*Math.random()*(1+f*.09)+r()*2,vy:.6+Math.random()*(1+f*.06),vz:-sin*k*Math.random()*(1+f*.09)+r()*2,life:.25+Math.random()*.35,size:.025+Math.random()*.07,grow:.1+Math.random()*.2,color:"#f1fdff",alpha:.18+Math.random()*(this.small?.14:.3),gravity:8,drag:.9,floor:.02})}
         this.foam.lay(i,bx,c.yaw,bz,c.yaw,half>1.5?.8:.45,this.time,f>3&&c.y<.6);continue;
       }
-      if(s.kind==="plane"){if(!c.ground)for(const k of [-1,1])if(often(28))air.add({x:c.x+cos*k*5-sin,y:c.y+2.4-k*Math.sin(c.roll)*5,z:c.z-sin*k*5-cos,life:1.3,size:.09,grow:.5,color:"#ffffff",alpha:.32,drag:0});continue}
+      if(s.kind==="plane"){const [w]=axes(c);if(!c.ground)for(const k of [-1,1])if(often(28))air.add({x:c.x+w[0]*k*5-sin,y:c.y+1.5+w[1]*k*5,z:c.z+w[2]*k*5-cos,life:1.3,size:.09,grow:.5,color:"#ffffff",alpha:.32,drag:0});continue}
       const sliding=!(own&&f<8||c.id===this.rode&&this.time-this.bump<.7)&&c.ground&&(s.kind==="bike"?slip>5:slip>4.5||c.drift>.55&&f>8);
       if(own&&!dirt){const w=s.kind==="bike"?0:.72;for(const k of [0,1])this.skids.lay(k,bx+cos*(k*2-1)*w,c.y,bz-sin*(k*2-1)*w,c.yaw,s.kind==="bike"?.07:.13,this.time,sliding&&(w>0||k===0))}
       // Tyre smoke rides along behind you and takes the colour of the boost you have saved.

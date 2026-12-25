@@ -27,7 +27,7 @@ const sheets:Record<"desk"|"tall"|"wide",Sheet>={
 };
 // A folded paper map, held up in both hands. Tap it and the pin goes in.
 export class Chart {
-  scene=new T.Scene();node=new T.Group();mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;base!:HTMLCanvasElement;c?:HTMLCanvasElement;t!:T.CanvasTexture;s:Sheet=sheets.desk;small:boolean;works:{title:string;x:number;z:number}[];best:Partial<Record<string,number>>={};printer?:typeof import("./print");asked=false;up=0;open=false;away=false;pin?:Point;cursor={x:645,y:640};drawn=-1;stamps:Stamps;box=new T.Vector4();over?:Stamp;plan:Plan;
+  scene=new T.Scene();node=new T.Group();mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;base?:HTMLCanvasElement;c?:HTMLCanvasElement;t!:T.CanvasTexture;s:Sheet=sheets.desk;small:boolean;works:{title:string;x:number;z:number}[];best:Partial<Record<string,number>>={};printer?:typeof import("./survey");asked=false;up=0;open=false;away=false;pin?:Point;cursor={x:645,y:640};drawn=-1;stamps:Stamps;box=new T.Vector4();over?:Stamp;plan:Plan;
   constructor(light:Light,plan:Plan,stamps:Stamps,works:{title:string;x:number;z:number}[],small:boolean){
     this.stamps=stamps;this.plan=plan;this.works=works;this.small=small;
     const g=new T.PlaneGeometry(1,1,24,16);
@@ -39,11 +39,14 @@ export class Chart {
       fragmentShader:`uniform sampler2D map;varying vec2 uv0;varying float lit;void main(){vec4 t=texture2D(map,uv0);if(t.a<.5)discard;gl_FragColor=vec4(t.rgb*lit,1.);}`}));
     this.mesh.frustumCulled=false;this.node.add(this.mesh);this.node.visible=false;this.scene.add(this.node);
   }
-  // The press that prints it comes once the city is open, and is asked again if the line dropped.
+  // The press that prints it comes once the city is open, and is asked again if the line dropped. Until then the sheet is blank, and already works.
   fit(aspect:number){
-    const m=this.printer;if(!m){if(!this.asked){this.asked=true;void import("./print").then(m=>{this.printer=m;this.fit(aspect)}).catch(()=>{setTimeout(()=>{this.asked=false},2000)})}return}
-    const s=sheets[aspect<1?"tall":this.small?"wide":"desk"];if(s===this.s&&this.c)return;this.s=s;this.c=sheet(s.W,s.H);this.base=m.draw(s,this.plan,this.works);
-    this.t?.dispose();this.t=new T.CanvasTexture(this.c);this.t.colorSpace=T.NoColorSpace;this.t.anisotropy=4;this.mesh.material.uniforms.map.value=this.t;
+    const s=sheets[aspect<1?"tall":this.small?"wide":"desk"],m=this.printer;
+    if(s!==this.s||!this.c){
+      this.s=s;this.base=undefined;this.c=sheet(s.W,s.H);const g=this.c.getContext("2d")!;g.fillStyle="#efeae0";g.fillRect(0,0,s.W,s.H);
+      this.t?.dispose();this.t=new T.CanvasTexture(this.c);this.t.colorSpace=T.NoColorSpace;this.t.anisotropy=4;this.mesh.material.uniforms.map.value=this.t;
+    }
+    if(m)this.base??=m.draw(s,this.plan,this.works);else if(!this.asked){this.asked=true;void import("./survey").then(m=>{this.printer=m;this.fit(aspect)}).catch(()=>{setTimeout(()=>{this.asked=false},2000)})}
   }
   // The named place a pin all but touches.
   place(p:Point){return places.map(([,at])=>spot(this.plan,at)).find(s=>s&&Math.hypot(s.x-p.x,s.z-p.z)<14)}
@@ -64,10 +67,10 @@ export class Chart {
   }
   update(game:Game,goal:Point|undefined,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean){
     this.up=calm?+this.open:clamp(this.up+(this.open?dt*5.2:-dt*6.5));this.node.visible=this.up>.002;if(!this.node.visible){this.drawn=-1;return}
-    this.fit(eye.aspect);if(!this.c){this.node.visible=false;return}const {W,H}=this.s,u=1-(1-this.up)**3,z=1.5,tall=Math.tan(eye.fov*Math.PI/360)*z*2,wide=tall*eye.aspect,size=Math.min(tall*.93,wide*.96*H/W);
+    this.fit(eye.aspect);const {W,H}=this.s,u=1-(1-this.up)**3,z=1.5,tall=Math.tan(eye.fov*Math.PI/360)*z*2,wide=tall*eye.aspect,size=Math.min(tall*.93,wide*.96*H/W);
     v.set(0,-(1-u)*tall*1.05,-z).applyMatrix4(eye.matrixWorld);this.node.position.copy(v);this.node.quaternion.copy(eye.quaternion).multiply(q.setFromAxisAngle(axis,-(1-u)*.9));this.node.scale.set(size*W/H,size,size);
     this.mesh.material.uniforms.fold.value=1-u;const sy=size/tall,sx=size*W/H/wide;this.box.set(-sx,sy,sx*2,sy*2);
-    if(time-this.drawn>.033||this.drawn<0){this.drawn=time;this.printer!.paint(this,game,goal,time)}
+    if(time-this.drawn>.033||this.drawn<0){this.drawn=time;this.printer?.paint(this,game,goal,time)}
   }
   dispose(){this.mesh.geometry.dispose();this.mesh.material.dispose();this.t?.dispose()}
 }

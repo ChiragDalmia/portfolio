@@ -1,57 +1,128 @@
-import type { Game } from "../../../city/game";
-import { coast,easternmost,north,shore,southern,west } from "../../../city/land";
-import type { Plan } from "../../../city/plan";
-import { clamp,type Point } from "../../../city/spatial";
-import { edge,k,onto,order,places,span,spot,venues,type Chart,type Sheet,type Stamp } from "./chart";
-import { font,sheet } from "./lettering";
+// Everything printed, painted or projected on a set. It only knows a canvas, so it needs nothing else from the city.
+export type Draw=(g:CanvasRenderingContext2D,w:number,h:number)=>void;
+type G=CanvasRenderingContext2D;
+export const plainly="800 @px 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif",brush="italic 900 @px 'Segoe Print', 'Bradley Hand', 'Chalkboard SE', 'Comic Sans MS', cursive",type="700 @px 'Courier New', monospace";
+const ink="#17181c",cream="#f1e8d2",red="#c8372d";
+let shown="";
+// The game's own display letter, asked for once.
+const display=()=>shown||=("400 @px "+(getComputedStyle(document.querySelector(".explore")??document.body).getPropertyValue("--display").trim()||"Impact")+", 'Arial Narrow', sans-serif");
+export const within=(g:G,x:number,y:number,draw:()=>void)=>{g.save();g.translate(x,y);draw();g.restore()};
+type Style={bg?:string;ink?:string;font?:string;edge?:string;pad?:number;sizes?:number[];align?:CanvasTextAlign};
+// Lettering. The biggest that fits, one line under another.
+export const sign=(lines:string[],{bg="#1b1d24",ink:tint=cream,font="",edge="",pad=.1,sizes=[],align="center"}:Style={}):Draw=>(g,w,h)=>{
+  if(bg){g.fillStyle=bg;g.fillRect(0,0,w,h)}if(edge){g.strokeStyle=edge;g.lineWidth=h*.035;g.strokeRect(h*.05,h*.05,w-h*.1,h-h*.1)}
+  const name=font||display(),k=(i:number)=>sizes[i]??1,all=lines.reduce((s,_,i)=>s+k(i),0),room=h*(1-pad*2),side=Math.min(w*pad*.7,h*.35);g.font=name.replace("@","100");
+  const u=Math.min(...lines.map((s,i)=>Math.min(room/all/1.02,(w-side*2)/(Math.max(1,g.measureText(s).width)/100)/k(i))));
+  g.fillStyle=tint;g.textAlign=align;g.textBaseline="middle";let y=h/2-u*all*1.02/2;
+  lines.forEach((s,i)=>{const p=u*k(i);g.font=name.replace("@",String(p));g.fillText(s,align==="left"?side:w/2,y+p*.55);y+=p*1.02});
+};
+export const stencil=(text:string,tint="#e8e4d8")=>sign([text],{bg:"",ink:tint,font:plainly,pad:.04});
+// Slanted warning stripes.
+export const hazard=(a="#f2b21b",b=ink):Draw=>(g,w,h)=>{g.fillStyle=a;g.fillRect(0,0,w,h);g.fillStyle=b;for(let x=-h*2;x<w+h;x+=h*1.3){g.beginPath();g.moveTo(x,h);g.lineTo(x+h*.65,h);g.lineTo(x+h*1.65,0);g.lineTo(x+h,0);g.fill()}};
+// A warning diamond with a mark drawn in it, the way they are on real drums. None of these is a real class.
+export const diamond=(color:string,mark:string,n:string,tint="#111"):Draw=>(g,w)=>{
+  g.translate(w/2,w/2);g.rotate(Math.PI/4);const s=w*.68;g.fillStyle="#fff";g.fillRect(-s/2,-s/2,s,s);g.fillStyle=color;g.fillRect(-s*.46,-s*.46,s*.92,s*.92);g.strokeStyle=tint;g.lineWidth=s*.02;g.strokeRect(-s*.42,-s*.42,s*.84,s*.84);g.rotate(-Math.PI/4);g.fillStyle=tint;
+  const r=w*.14;within(g,0,-w*.1,()=>{g.beginPath();
+    if(mark==="fire"){g.moveTo(0,-r*1.2);g.bezierCurveTo(r*1.3,-r*.2,r*.9,r,0,r);g.bezierCurveTo(-r*.9,r,-r*1.1,0,-r*.5,-r*.4);g.bezierCurveTo(-r*.4,0,-r*.1,0,0,-r*1.2)}
+    else if(mark==="bang")for(let i=0;i<16;i++){const a=i/16*Math.PI*2,q=i%2?r*.55:r*1.2;g.lineTo(Math.sin(a)*q,-Math.cos(a)*q)}
+    else if(mark==="smoke")for(const [x,y,q] of [[-.5,.3,.6],[.4,.35,.7],[0,-.3,.75]]){g.moveTo(x*r+q*r,y*r);g.arc(x*r,y*r,q*r,0,7)}
+    else{g.moveTo(0,-r*1.2);g.bezierCurveTo(r*1.1,r*.2,r*.7,r,0,r);g.bezierCurveTo(-r*.7,r,-r*1.1,r*.2,0,-r*1.2)}
+    g.fill()});
+  g.font=plainly.replace("@",String(w*.14));g.textAlign="center";g.textBaseline="middle";g.fillText(n,0,w*.14);
+};
+// A name as somebody in a hurry signs it: the letters, then a flourish.
+export function autograph(g:G,name:string,x:number,y:number,px:number,tint:string,tilt:number,i:number){
+  within(g,x,y,()=>{g.rotate(tilt);g.font=brush.replace("@",String(px)).replace("900","400");g.textAlign="center";g.textBaseline="alphabetic";g.fillStyle=g.strokeStyle=tint;const w=g.measureText(name).width,a=-w*.52,b=w*.6;g.fillText(name,0,0);
+    g.lineWidth=px*.055;g.lineCap="round";g.beginPath();g.moveTo(a,px*.24);for(let t=0;t<=1.001;t+=.04)g.lineTo(a+(b-a)*t+Math.sin(t*9+i)*px*.12*(1-t),px*(.24+Math.sin(t*(7+i%3*3)+i)*.11*(1-t*.5)-t*.12));g.stroke()});
+}
+// A side view of a car, for posters and screens.
+export function car(g:G,x:number,y:number,w:number,color:string){
+  const u=w/10,path=(c:string,p:number[])=>{g.fillStyle=c;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(u*p[i],-u*p[i+1]);g.fill()};
+  within(g,x-w/2,y,()=>{path(color,[0,.6,.2,1.9,2.4,2.2,3.6,3.5,6.4,3.5,7.7,2.2,9.8,1.8,10,.6]);path("#1d2430",[2.9,2.2,3.8,3.2,4.9,3.2,4.9,2.2]);path("#1d2430",[5.2,2.2,5.2,3.2,6.3,3.2,7.2,2.2]);
+    for(const c of [2.1,7.9])for(const [r,f] of [[1,"#101116"],[.5,"#b9bfc7"]] as const){g.fillStyle=f;g.beginPath();g.arc(u*c,-u*.6,u*r,0,7);g.fill()}});
+}
+const text=(g:G,s:string,x:number,y:number,px:number,tint:string,font=plainly,align:CanvasTextAlign="left")=>{g.font=font.replace("@",String(px));g.textAlign=align;g.textBaseline="alphabetic";g.fillStyle=tint;g.fillText(s,x,y)};
+const slab=(g:G,x:number,y:number,w:number,h:number,r:number,tint:string)=>{g.fillStyle=tint;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
+const ball=(g:G,x:number,y:number,r:number,tint:string)=>{g.fillStyle=tint;g.beginPath();g.arc(x,y,Math.max(0,r),0,7);g.fill()};
+const wash=(g:G,w:number,h:number,a:string,b:string)=>{const s=g.createLinearGradient(0,0,w*.3,h);s.addColorStop(0,a);s.addColorStop(1,b);g.fillStyle=s;g.fillRect(0,0,w,h)};
 
-// The unit's location map, on the same paper as the call sheet. It is only needed once somebody opens it.
-const paper="#efeae0",ink="#191512",signal="#ffc51a",grey="#a49d92";
-const names:Record<Stamp,string>={sound:"SOUND",music:"MUSIC",captions:"CAPTIONS",motion:"MOTION",graphics:"PICTURE",text:"TEXT SIZE",look:"LOOK SPEED",invert:"FLIP LOOK",exit:"LEAVE"};
-const label=(g:CanvasRenderingContext2D,t:string,x:number,y:number,px:number,align:CanvasTextAlign="center",color=ink)=>{g.font=font(px);g.textAlign=align;g.textBaseline="middle";g.lineJoin="round";g.lineWidth=px*.3;g.strokeStyle=paper;g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y)};
-export function draw({W,H,u,title}:Sheet,plan:Plan,works:{title:string;x:number;z:number}[]){
-  const c=sheet(W,H),g=c.getContext("2d")!;
-  g.fillStyle=paper;g.fillRect(0,0,W,H);g.save();g.beginPath();g.rect(edge,edge,span.x,span.z);g.clip();g.fillStyle="#9fb4b6";g.fillRect(edge,edge,span.x,span.z);
-  const cell=6;for(let z=north;z<southern;z+=cell)for(let x=west;x<easternmost;x+=cell){const d=shore(x+cell/2,z+cell/2);if(d<-26)continue;const [a,b]=onto({x,z});g.fillStyle=d<-9?"#adc0c0":d<0?"#c2cfcc":d<20&&x>0?"#eee0bd":Math.hypot(x+268,z+92)<120?"#c9cfb0":"#e0d9ca";g.fillRect(a,b,cell*k+1,cell*k+1)}
-  g.strokeStyle="#84999c";g.lineWidth=2;for(let i=0;i<46;i++){const x=coast(-500+i*22)+50+(i*97)%420,z=-560+(i*173)%1120;if(shore(x,z)>-40)continue;const [a,b]=onto({x,z});g.beginPath();g.moveTo(a,b);g.quadraticCurveTo(a+6,b-7,a+12,b);g.quadraticCurveTo(a+18,b+7,a+24,b);g.stroke()}
-  for(const pass of [0,1])for(const t of plan.tracks){g.beginPath();for(let i=0;i<t.n;i++){const [a,b]=onto({x:t.x[i],z:t.z[i]});if(i)g.lineTo(a,b);else g.moveTo(a,b)}g.lineCap=g.lineJoin="round";g.lineWidth=t.way.width*k+(pass?0:5);g.strokeStyle=pass?(t.way.id==="runway"?"#8f8a82":t.way.id==="pier"?"#b99a72":"#fdfbf6"):"#7a7268";g.stroke()}
-  for(const s of plan.buildings){const [a,b]=onto(s);g.save();g.translate(a,b);g.rotate(-s.yaw);g.fillStyle=s.h>45?"#5e574f":"#bdb3a2";g.fillRect(-s.w*k/2,-s.d*k/2,s.w*k,s.d*k);g.restore()}
-  for(const [text,at,side,game,small] of places){const s=spot(plan,at);if(!s||small&&u===1.72)continue;const [a,b]=onto(s),r=5+u*2,px=25*u;g.fillStyle=game?paper:ink;g.beginPath();g.arc(a,b,r,0,7);g.fill();g.strokeStyle=game?ink:paper;g.lineWidth=game?2.5*u:3;g.stroke();if(side==="e"||side==="w")label(g,text,a+(r+8*u)*(side==="e"?1:-1),b+2*u,px,side==="e"?"left":"right");else label(g,text,clamp(a,edge+90*u,edge+span.x-90*u),b+(side==="n"?-27:29)*u,px)}
-  label(g,"SUNDIAL BEACH",...onto(u>1?{x:300,z:-534}:{x:262,z:-352}),34*u);
-  if(works.length){const [a,b]=onto({x:works[0].x,z:-476});label(g,"BEACH HUTS",a+24*u,b,25*u,"left")}
-  g.restore();g.strokeStyle=ink;g.lineWidth=6;g.strokeRect(edge,edge,span.x,span.z);
-  label(g,"PORT 510",...title,56*(1+(u-1)*.75));return c;
+// What the camera saw. 0 the hero car, 1 its star, 2 the rain, 3 and 4 the race, 5 the proof.
+export function footage(g:G,w:number,h:number,shot:number,t=0){
+  const u=h/100,ground=h*.72;
+  if(shot===3||shot===4){
+    wash(g,w,h,"#0c1326","#16233f");
+    if(shot===3){g.strokeStyle="#3d4f78";g.lineWidth=u*7;g.lineJoin="round";g.beginPath();const p=[[.2,.2],[.72,.16],[.85,.34],[.7,.5],[.84,.72],[.5,.85],[.18,.74],[.3,.48]];p.forEach(([x,y])=>g.lineTo(w*x,h*y));g.closePath();g.stroke();g.strokeStyle="#ffe08a";g.lineWidth=u*2;g.stroke();for(const [i,c] of ["#ff4a36","#46f07a","#3c8cff"].entries())ball(g,w*p[i*2+1][0],h*p[i*2+1][1],u*5,c)}
+    else for(let j=0;j<4;j++){text(g,["TYRES","FUEL","MAX","TEA"][j],w*.08,h*(.24+j*.2),u*12,"#aebbdc");slab(g,w*.42,h*(.16+j*.2),w*.5,u*9,3,"#26355a");slab(g,w*.42,h*(.16+j*.2),w*.5*[.72,.5,.93,.2][j],u*9,3,["#46f07a","#ffe08a","#7fe0ff","#ff4a36"][j])}return;
+  }
+  wash(g,w,h,"#141b38","#5a3a52");for(let i=0;i<9;i++){const x=w*(i/8),b=h*(.2+(i*37%5)*.07);g.fillStyle="#1a2036";g.fillRect(x-w*.07,b,w*.12,ground-b);g.fillStyle="#f7c46a";for(let j=0;j<5;j++)if((i*3+j*5)%4<2)g.fillRect(x-w*.05+(j%2)*w*.045,b+h*(.05+(j>>1)*.1),w*.02,h*.04)}
+  g.fillStyle="#1b1e29";g.fillRect(0,ground,w,h);g.fillStyle="#8c93a8";const go=t*w*.5;for(let i=0;i<5;i++)g.fillRect(((i*w*.26-go)%(w*1.3)+w*1.3)%(w*1.3)-w*.15,h*.86,w*.13,h*.02);
+  if(shot===0)car(g,w*.5,h*.86,w*.62,"#d9433a");
+  if(shot===1){ball(g,w*.5,h*.42,h*.2,"#c98a5e");slab(g,w*.5-h*.36,h*.62,h*.72,h*.5,h*.16,"#7b1f26");g.fillStyle=ink;g.beginPath();g.arc(w*.5,h*.36,h*.21,Math.PI,0);g.fill();g.fillRect(w*.5-h*.15,h*.4,h*.13,h*.06);g.fillRect(w*.5+h*.02,h*.4,h*.13,h*.06)}
+  if(shot===2){car(g,w*.4,h*.86,w*.42,"#f2c22b");g.strokeStyle="#b9cdf0";g.lineWidth=u*.8;for(let i=0;i<26;i++){const x=i*53%100/100*w,y=i*31%70/100*h;g.beginPath();g.moveTo(x,y);g.lineTo(x-u*5,y+u*16);g.stroke()}}
+  if(shot===5){// The wreck that never was: the crew lowers a dented shell while the real car drives off whole.
+    const p=(t%7)/7;car(g,w*(.36+p*.9),h*.84,w*.3,"#f2c22b");within(g,w*.3,h*(.3+Math.min(1,p*2.4)*.54),()=>{g.strokeStyle="#c9ced6";g.lineWidth=u;g.beginPath();g.moveTo(0,-h);g.lineTo(0,-h*.16);g.stroke();g.rotate(.09);car(g,0,0,w*.3,"#7d6320")});text(g,"TAKE "+(1+Math.floor(t/7)%4),w*.05,h*.95,u*9,"#fff",type);slab(g,w*.62,h*.06,w*.34,h*.13,3,red);text(g,"NOT A WRECK",w*.79,h*.155,u*8.5,"#fff",plainly,"center")}
+  g.strokeStyle="rgba(255,255,255,.75)";g.lineWidth=Math.max(1,u);for(const [x,y,a,b] of [[.06,.08,1,1],[.94,.08,-1,1],[.06,.92,1,-1],[.94,.92,-1,-1]]){if(shot===5&&b<0)continue;g.beginPath();g.moveTo(w*x+a*u*9,h*y);g.lineTo(w*x,h*y);g.lineTo(w*x,h*y+b*u*9);g.stroke()}if(shot!==5||t%1<.5)ball(g,w*.12,h*.17,u*3.4,"#ff3324");
 }
-function icon(g:CanvasRenderingContext2D,id:Stamp,x:number,y:number,r:number,on:number,hot:boolean){
-  g.save();g.translate(x,y);g.scale(r/54,r/54);r=54;
-  if(hot){g.fillStyle=ink;g.beginPath();g.roundRect(-r-8,-r-8,r*2+16,r*2+16,16);g.fill()}
-  // What is on is yellow. What is off is only an outline.
-  g.fillStyle=hot||on&&id!=="exit"?signal:id==="exit"?ink:paper;g.beginPath();g.roundRect(-r,-r,r*2,r*2,10);g.fill();if(!on){g.strokeStyle=grey;g.lineWidth=4;g.stroke()}
-  g.strokeStyle=g.fillStyle=id==="exit"&&!hot?paper:on?ink:"#6d675f";g.lineWidth=6;g.lineCap=g.lineJoin="round";const p=(...a:number[])=>{g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1])};
-  if(id==="sound"){p(-26,-9,-13,-9,2,-22,2,22,-13,9,-26,9);g.fill();if(on)for(let i=1;i<=on;i++){g.beginPath();g.arc(4,0,6+i*8,-.8,.8);g.stroke()}}
-  else if(id==="music"){g.beginPath();g.arc(-12,16,8,0,7);g.arc(16,11,8,0,7);g.fill();p(-5,16,-5,-18,23,-23,23,11);g.stroke()}
-  else if(id==="captions"){g.beginPath();g.roundRect(-28,-21,56,34,8);g.stroke();p(-10,14,-16,26,2,14);g.fill();p(-16,-8,16,-8);g.stroke();p(-16,3,6,3);g.stroke()}
-  else if(id==="motion"){g.beginPath();g.arc(13,-20,7,0,7);g.fill();p(6,-9,-6,6,6,14,0,30);g.stroke();p(-6,6,-20,18);g.stroke();p(6,-9,20,0);g.stroke();if(on){p(-30,-12,-14,-12);g.stroke();p(-32,0,-20,0);g.stroke()}}
-  else if(id==="graphics"){for(let i=0;i<4;i++){g.globalAlpha=on===0?.95:i<on?1:.3;g.fillRect(-26+i*14,16-i*11,10,10+i*11)}g.globalAlpha=1;if(on===0){g.font=font(24);g.textAlign="center";g.fillText("AUTO",0,-14)}}
-  else if(id==="text"){g.textAlign="center";g.textBaseline="middle";g.font=font([30,40,52][on]??40);g.fillText("Aa",0,2)}
-  else if(id==="look"){g.beginPath();g.ellipse(0,-9,27,15,0,0,7);g.stroke();g.beginPath();g.arc(0,-9,6,0,7);g.fill();for(let i=0;i<3;i++){g.globalAlpha=i<on?1:.35;p(-21+i*15,16,-13+i*15,23,-21+i*15,30);g.stroke()}g.globalAlpha=1}
-  else if(id==="invert"){p(-13,24,-13,-22);g.stroke();p(-24,-10,-13,-22,-2,-10);g.stroke();p(13,-24,13,22);g.stroke();p(2,10,13,22,24,10);g.stroke()}
-  else{p(-24,-26,8,-26,8,26,-24,26);g.closePath();g.stroke();p(-6,0,30,0);g.stroke();p(18,-12,30,0,18,12);g.stroke()}
-  g.restore();
+// The night shift's one spreadsheet.
+export const ledger:Draw=(g,w,h)=>{g.fillStyle="#0d1f17";g.fillRect(0,0,w,h);const u=h/100;text(g,"OUTGOING, HONEST MARGARET",w*.05,u*14,u*9,"#7ff0a8",type);[["TAXI, YELLOW","SCRAP"],["WAGON, BLUE","SCRAP"],["COUPE, GOLD","SCRAP"],["ANCHOVIES","ANCHOVIES"]].forEach(([a,b],i)=>{text(g,a,w*.05,u*(34+i*16),u*9,"#c9f7d8",type);text(g,b,w*.95,u*(34+i*16),u*9,i<3?"#ffb35c":"#c9f7d8",type,"right")});g.fillStyle="#7ff0a8";g.fillRect(w*.05,u*90,u*6,u*3)};
+// The big screens. The first line of what they are told is the title, the rest is the running order.
+export function board(g:G,w:number,h:number,words?:string,page=0){
+  wash(g,w,h,"#0b1230","#241237");const u=h/100,gold="#ffe08a";
+  if(words){const [top,...rows]=words.split("\n"),step=Math.min(17,72/Math.max(1,rows.length));g.fillStyle=red;g.fillRect(0,0,w,u*20);sign([top],{bg:"",ink:"#fff",pad:.12})(g,w,u*20);rows.slice(0,6).forEach((s,i)=>{const y=u*(25+i*step);g.fillStyle=i%2?"#141c40":"#1b2550";g.fillRect(u*3,y,w-u*6,u*(step-1.6));within(g,u*6,y,()=>sign([s],{bg:"",ink:i?"#eef1ff":gold,pad:.08,align:"left"})(g,w-u*12,u*(step-1.6)))});return}
+  for(let j=0;j<2;j++)for(let i=0;i<Math.ceil(w/(u*7));i++){g.fillStyle=(i+j)%2?"#f1ede2":ink;g.fillRect(i*u*7,u*86+j*u*7,u*7,u*7)}
+  if(page===1){text(g,"TRACK",w*.06,u*18,u*11,gold);text(g,"3 LAPS",w*.94,u*18,u*11,"#fff",plainly,"right");g.lineJoin="round";g.strokeStyle="#4a5b94";g.lineWidth=u*6;g.beginPath();[[.3,.28],[.62,.26],[.74,.4],[.62,.54],[.72,.72],[.4,.76],[.24,.6]].forEach(([x,y])=>g.lineTo(w*x,h*y));g.closePath();g.stroke();g.strokeStyle=gold;g.lineWidth=u*1.6;g.stroke();return}
+  within(g,0,u*8,()=>sign(page?["TONIGHT.","EVERY SCREEN."]:["PORT 510","GRAND PRIX"],{bg:"",ink:page?"#fff":gold,pad:.05})(g,w,u*74));
 }
-// Everything that moves is drawn over the printed sheet.
-export function paint(m:Chart,game:Game,goal:Point|undefined,time:number){
-  const g=m.c!.getContext("2d")!,{s,plan,over}=m,{u,title}=s;g.drawImage(m.base,0,0);
-  order.forEach((id,i)=>{const b=s.box(i);icon(g,id,b.x,b.y,b.r*.86,id==="exit"?1:m.stamps[id],over===id)});
-  if(over){const px=34*u;g.fillStyle=paper;g.fillRect(title[0]-122*u*(u===1.72?.68:1),title[1]-px,244*u*(u===1.72?.68:1),px*2);label(g,names[over],...title,u===1.72?46:40*u)}
-  plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i))return;const [a,b]=onto(p);g.fillStyle="#5e574f";g.fillRect(a-5,b-5,10,10)});
-  // A game you hold a record in turns gold.
-  for(const [id,at] of Object.entries(venues))if(m.best[id]!==undefined){const [a,b]=onto(plan.spots[at]),r=8+u*3;g.fillStyle=signal;g.strokeStyle=ink;g.lineWidth=2.5*u;g.beginPath();for(let i=0;i<10;i++){const q=r*(i%2?.72:1.55),w=i*Math.PI/5;g.lineTo(a+Math.sin(w)*q,b-Math.cos(w)*q)}g.closePath();g.stroke();g.fill()}
-  // The next scene.
-  if(goal){const [a,b]=onto(goal),r=(19+Math.sin(time*5)*3)*u;for(const [w,c] of [[13,ink],[7,signal]] as const){g.strokeStyle=c;g.lineWidth=w*u;g.beginPath();g.arc(a,b,r,0,7);g.stroke()}g.fillStyle=ink;g.beginPath();g.arc(a,b,5*u,0,7);g.fill()}
-  if(m.pin){const [a,b]=onto(m.pin);needle(g,u,a,b)}
-  const h=game.hero,[a,b]=onto(h);g.save();g.translate(a,b);g.scale(u,u);g.rotate(Math.PI-h.yaw);g.fillStyle=ink;g.strokeStyle="#fff";g.lineWidth=5;g.beginPath();g.moveTo(0,-19);g.lineTo(13,14);g.lineTo(0,7);g.lineTo(-13,14);g.closePath();g.stroke();g.fill();g.restore();
-  if(!over)needle(g,u,m.cursor.x,m.cursor.y,.62);
-  m.t.needsUpdate=true;
-}
-function needle(g:CanvasRenderingContext2D,u:number,x:number,y:number,alpha=1){g.save();g.translate(x,y);g.scale(u,u);g.globalAlpha=alpha;g.strokeStyle=ink;g.lineWidth=5;g.beginPath();g.moveTo(0,0);g.lineTo(7,-28);g.stroke();g.fillStyle="#1fb6d8";g.strokeStyle="#fff";g.lineWidth=4;g.beginPath();g.arc(10,-40,14,0,7);g.fill();g.stroke();g.restore()}
+
+// The drive-in's feature: a whole portfolio in forty seconds. Pictures and words only, so the mission can run it, stop it or start it anywhere.
+type Slide={name:string;line:string;a:string;b:string;tint:string;art:(g:G,w:number,h:number,t:number)=>void};
+const ease=(t:number)=>{t=Math.min(1,Math.max(0,t));return 1-(1-t)**3};
+const slides:Slide[]=[
+  {name:"",line:"",a:"#0d1230",b:"#4a1f4f",tint:"#ffd98a",art(g,w,h,t){
+    for(let i=0;i<34;i++){const f=(Math.sin(t*2+i*1.7)+1)/2;ball(g,(i*97%100)/100*w,(i*53%62)/100*h,h*(.004+f*.005),"#fff4d6")}g.fillStyle="rgba(255,226,160,.16)";for(const s of [-1,1]){g.beginPath();g.moveTo(w*(.5+s*.38),h);g.lineTo(w*(.5+s*.2+Math.sin(t*.9+s)*.13),0);g.lineTo(w*(.5+s*.2+Math.sin(t*.9+s)*.13+.13),0);g.fill()}
+    text(g,"STARLITE PRESENTS",w/2,h*.24,h*.085,"#ffd98a",plainly,"center");within(g,0,h*.3,()=>sign(["THINGS THAT WORK"],{bg:"",ink:"#fff",pad:.05})(g,w,h*.36));text(g,"Built by Chirag. No stunts.",w/2,h*.82,h*.1,"#f7d9e6",plainly,"center")}},
+  {name:"FleetView",line:"Real streetcars on a live map.",a:"#0c2a35",b:"#0f5a5c",tint:"#7ff0dc",art(g,w,h,t){
+    g.lineWidth=h*.018;g.strokeStyle="#1d6f72";for(let i=0;i<7;i++){g.beginPath();g.moveTo(w*(.4+i*.1),0);g.lineTo(w*(.36+i*.1),h);g.stroke()}for(let i=0;i<4;i++){g.beginPath();g.moveTo(w*.38,h*(.14+i*.25));g.lineTo(w,h*(.1+i*.25));g.stroke()}
+    g.strokeStyle="#ff6a4d";g.lineWidth=h*.03;g.lineJoin="round";const p=[[.4,.88],[.55,.86],[.58,.36],[.8,.32],[.82,.1],[1.02,.08]];g.beginPath();p.forEach(([x,y])=>g.lineTo(w*x,h*y));g.stroke();
+    for(const o of [0,.36,.7]){const f=(o+t*.07)%1*(p.length-1),i=Math.floor(f),k=f-i,x=w*(p[i][0]+(p[i+1][0]-p[i][0])*k),y=h*(p[i][1]+(p[i+1][1]-p[i][1])*k);ball(g,x,y,h*(.09+.03*Math.sin(t*5+o*9)),"rgba(127,240,220,.25)");slab(g,x-h*.075,y-h*.05,h*.15,h*.1,h*.025,"#fff");slab(g,x-h*.055,y-h*.03,h*.11,h*.04,2,"#d63a2e")}
+    slab(g,w*.79,h*.55,w*.18,h*.32,8,"#092027");text(g,"510",w*.81,h*.68,h*.1,"#fff");text(g,Math.round(24+Math.sin(t*2)*6)+" km/h",w*.81,h*.8,h*.075,"#7ff0dc")}},
+  {name:"CodeMentor AI",line:"Paste code. Get an honest grade.",a:"#181433",b:"#3a2a78",tint:"#c9b6ff",art(g,w,h,t){
+    slab(g,w*.47,h*.1,w*.36,h*.78,10,"#0e0c20");for(const [i,c] of ["#ff6a5c","#ffd05c","#5ce08a"].entries())ball(g,w*.495+i*h*.055,h*.17,h*.016,c);
+    for(let i=0;i<8;i++){const n=ease(t*2.2-i*.22),bad=i===3||i===5,x=w*(.49+(i%3)*.018);if(bad&&t>1.8){g.fillStyle="rgba(255,106,92,.25)";g.fillRect(w*.475,h*(.225+i*.078),w*.35,h*.07)}slab(g,x,h*(.245+i*.078),w*(.12+(i*29%13)*.012)*n,h*.032,4,bad?"#ff8f80":["#8fa2ff","#7fe0c0","#d9d3f5"][i%3])}
+    const k=ease((t-1.9)*2);if(k>0)within(g,w*.86,h*.5,()=>{g.rotate(-.14);g.scale(2-k,2-k);g.globalAlpha=k;ball(g,0,0,h*.24,"#ffd05c");ball(g,0,0,h*.205,"#181433");text(g,"B+",0,h*.085,h*.24,"#ffd05c",plainly,"center");g.globalAlpha=1})}},
+  {name:"Photosynth-AI",line:"Old photos, brought back.",a:"#10321f",b:"#3f7a2f",tint:"#d6f58a",art(g,w,h,t){
+    within(g,w*.71,h*.5,()=>{g.rotate(.03);slab(g,-w*.2,-h*.42,w*.4,h*.84,4,"#fbf7ea");const a=w*.37,b=h*.66,x=-a/2,y=-h*.38,cut=x+a*(.5+.46*Math.sin(t*1.25-.9));
+      const view=(new_:boolean)=>{g.fillStyle=new_?"#7cc8ef":"#a99c82";g.fillRect(x,y,a,b);ball(g,x+a*.76,y+b*.26,b*.12,new_?"#ffe28a":"#cfc3a6");g.fillStyle=new_?"#3f8f52":"#7d7259";g.beginPath();g.moveTo(x,y+b);g.lineTo(x,y+b*.7);g.lineTo(x+a*.3,y+b*.42);g.lineTo(x+a*.55,y+b*.72);g.lineTo(x+a*.78,y+b*.5);g.lineTo(x+a,y+b*.74);g.lineTo(x+a,y+b);g.fill();g.fillStyle=new_?"#d9483b":"#5e543f";g.fillRect(x+a*.42,y+b*.7,a*.16,b*.18);g.beginPath();g.moveTo(x+a*.39,y+b*.7);g.lineTo(x+a*.5,y+b*.56);g.lineTo(x+a*.61,y+b*.7);g.fill();if(!new_){g.strokeStyle="#d9cfb4";g.lineWidth=2;for(const [p,q,r,s] of [[.1,.1,.5,.5],[.6,.05,.9,.8],[.2,.9,.45,.3]]){g.beginPath();g.moveTo(x+a*p,y+b*q);g.lineTo(x+a*r,y+b*s);g.stroke()}}};
+      view(false);g.save();g.beginPath();g.rect(x,y,cut-x,b);g.clip();view(true);g.restore();g.fillStyle="#fff";g.fillRect(cut-2,y,4,b);ball(g,cut,y+b/2,h*.04,"#fff")})}},
+  {name:"DocIntelligence",line:"Ask a PDF anything.",a:"#2f1622",b:"#8a2f3f",tint:"#ffc3b0",art(g,w,h,t){
+    within(g,w*.6,h*.52,()=>{g.rotate(-.05);slab(g,-w*.11,-h*.4,w*.22,h*.82,4,"#fbf6ea");for(let i=0;i<9;i++){const y=-h*.32+i*h*.082,hot=[1,4,6].indexOf(i),n=ease(t*1.8-hot*.6-.3);if(hot>=0){g.fillStyle=["#ffe08a","#a8e8c0","#a9d0ff"][hot];g.fillRect(-w*.09,y-h*.018,w*.13*n,h*.062)}slab(g,-w*.09,y,w*(.16-(i%3)*.025),h*.022,2,"#6e6455")}});
+    const says=(s:string,y:number,own:boolean,at:number)=>{const n=ease((t-at)*3);if(n<=0)return;g.globalAlpha=n;g.font=plainly.replace("@",String(h*.08));const a=g.measureText(s).width+h*.11,x=own?w*.97-a:w*.735;slab(g,x,h*y+(1-n)*h*.08,a,h*.15,h*.06,own?"#ffc3b0":"#fff");text(g,s,x+h*.055,h*(y+.102)+(1-n)*h*.08,h*.08,"#2f1622");g.globalAlpha=1};says("How much?",.16,true,.5);says("$510.00",.36,false,1.2);says("Due when?",.56,true,1.9);says("Friday.",.76,false,2.6)}},
+  {name:"AnatomyAR",line:"See your heart where it really is.",a:"#0c1f3f",b:"#1f4f8f",tint:"#a9dcff",art(g,w,h,t){
+    const x=w*.72,beat=1+.1*Math.max(0,Math.sin(t*6.4))**4;slab(g,x-w*.125,h*.04,w*.25,h*.92,14,"#0a0f1c");slab(g,x-w*.115,h*.08,w*.23,h*.84,6,"#2f6fae");ball(g,x,h*.29,h*.115,"#e0a67e");slab(g,x-h*.23,h*.42,h*.46,h*.5,h*.1,"#f1e8d2");
+    g.strokeStyle="#7fd0ff";g.lineWidth=h*.014;for(const s of [-1,1])for(let i=0;i<4;i++){g.beginPath();g.ellipse(x+s*h*.02,h*(.53+i*.075),h*.15,h*.035,0,s>0?-1.5:1.6,s>0?1.2:4.4);g.stroke()}
+    within(g,x+h*.035,h*.6,()=>{g.scale(beat,beat);g.fillStyle="#e23a3a";g.beginPath();g.moveTo(0,h*.09);g.bezierCurveTo(-h*.14,-h*.01,-h*.06,-h*.11,0,-h*.045);g.bezierCurveTo(h*.06,-h*.11,h*.14,-h*.01,0,h*.09);g.fill()});
+    g.strokeStyle="#ffe08a";g.lineWidth=h*.012;const k=h*.045;for(const [a,b,c,d] of [[-1,.12,1,1],[1,.12,-1,1],[-1,.88,1,-1],[1,.88,-1,-1]]){g.beginPath();g.moveTo(x+a*w*.1+c*k,h*b);g.lineTo(x+a*w*.1,h*b);g.lineTo(x+a*w*.1,h*b+d*k);g.stroke()}text(g,Math.round(72+Math.sin(t)*3)+" bpm",w*.97,h*.2,h*.09,"#ffe08a",plainly,"right")}},
+  {name:"ScanTerra",line:"Scan it. Know what it costs the planet.",a:"#2a2410",b:"#6f7a1f",tint:"#e6f08a",art(g,w,h,t){
+    slab(g,w*.56,h*.2,w*.17,h*.68,8,"#f1e8d2");slab(g,w*.56,h*.2,w*.17,h*.16,8,"#d9782b");text(g,"BEANS",w*.645,h*.325,h*.1,"#fff",plainly,"center");g.fillStyle=ink;for(let i=0;i<17;i++)g.fillRect(w*.58+i*w*.0078,h*.52,w*(.002+(i*7%3)*.0016),h*.24);const y=h*(.64+Math.sin(t*3.4)*.12);g.fillStyle="#ff3a2a";g.fillRect(w*.555,y,w*.18,h*.014);g.fillStyle="rgba(255,58,42,.2)";g.fillRect(w*.555,y-h*.04,w*.18,h*.09);
+    const n=ease((t-.8)*.9),x=w*.87;g.lineCap="round";g.lineWidth=h*.065;g.strokeStyle="rgba(255,255,255,.18)";g.beginPath();g.arc(x,h*.5,h*.26,-Math.PI*1.25,Math.PI*.25);g.stroke();g.strokeStyle="#9be84a";g.beginPath();g.arc(x,h*.5,h*.26,-Math.PI*1.25,-Math.PI*1.25+Math.PI*1.5*.82*n+.001);g.stroke();text(g,String(Math.round(82*n)),x,h*.57,h*.24,"#fff",plainly,"center");text(g,"of 100",x,h*.7,h*.085,"#e6f08a",plainly,"center")}},
+  {name:"ARchatPet",line:"Your pet in 3D, with opinions.",a:"#3a1a44",b:"#c25a7a",tint:"#ffd0e4",art(g,w,h,t){
+    const x=w*.7,y=h*.62;g.strokeStyle="rgba(255,255,255,.4)";g.lineWidth=2;for(let i=0;i<4;i++){g.beginPath();g.ellipse(x,h*.86,h*(.2+i*.09),h*(.05+i*.022),0,0,7);g.stroke()}const tail=Math.sin(t*9)*.35;
+    within(g,x,y,()=>{g.lineCap="round";g.strokeStyle="#d98a3c";g.lineWidth=h*.055;g.beginPath();g.moveTo(-h*.2,h*.08);g.quadraticCurveTo(-h*.34,-h*.02,-h*.3+tail*h*.2,-h*.2);g.stroke();slab(g,-h*.23,-h*.05,h*.4,h*.24,h*.1,"#e89a48");for(const a of [-.18,-.06,.06,.13])slab(g,h*a-h*.025,h*.12,h*.055,h*.15,h*.02,"#d98a3c");ball(g,h*.17,-h*.13,h*.15,"#e89a48");g.fillStyle="#a85f22";for(const s of [-1,1]){g.beginPath();g.ellipse(h*(.17+s*.13),-h*.14,h*.045,h*.1,s*.3,0,7);g.fill()}ball(g,h*.12,-h*.15,h*.02,ink);ball(g,h*.23,-h*.15,h*.02,ink);ball(g,h*.18,-h*.09,h*.026,ink);if(Math.sin(t*7)>0)slab(g,h*.155,-h*.06,h*.05,h*.05,h*.02,"#ff6a7a")});
+    const n=ease((t-.9)*2.6);g.globalAlpha=n;slab(g,w*.79,h*.1,w*.19,h*.26,h*.08,"#fff");g.fillStyle="#fff";g.beginPath();g.moveTo(w*.81,h*.33);g.lineTo(w*.785,h*.45);g.lineTo(w*.85,h*.34);g.fill();text(g,"Walk?",w*.885,h*.27,h*.13,"#3a1a44",plainly,"center");g.globalAlpha=1}},
+  {name:"CanUDance",line:"Dance. Get a score. Dance again.",a:"#130f2e",b:"#5b1f8a",tint:"#ffe08a",art(g,w,h,t){
+    for(let i=0;i<5;i++){const on=Math.floor(t*4+i)%5===0;g.fillStyle=on?"rgba(255,224,138,.35)":"rgba(255,255,255,.07)";g.beginPath();g.moveTo(w*(.5+i*.1),0);g.lineTo(w*(.44+i*.11),h);g.lineTo(w*(.54+i*.11),h);g.fill()}
+    const figure=(x:number,c:string,late:number)=>{const b=Math.sin((t-late)*6.28),s=h*.01;g.strokeStyle=c;g.lineCap=g.lineJoin="round";g.lineWidth=s*4.4;const hip=[x+b*s*5,h*.58],neck=[x-b*s*3,h*.34];const l=(p:number[][])=>{g.beginPath();p.forEach(([a,d])=>g.lineTo(a,d));g.stroke()};l([hip,neck]);l([hip,[x-s*9,h*.73],[x-s*8,h*.88]]);l([hip,[x+s*9,h*.72],[x+s*9,h*.88]]);l([neck,[x-s*11,h*(.42-b*.1)],[x-s*15,h*(.34-b*.2)]]);l([neck,[x+s*11,h*(.42+b*.1)],[x+s*15,h*(.34+b*.2)]]);ball(g,neck[0]-b*s,h*.23,s*7,c)};
+    figure(w*.58,"#ffe08a",0);figure(w*.75,"#7fe0ff",.09);const n=ease((t-1.4)*1.8);if(n>0)within(g,w*.9,h*.46,()=>{g.scale(n,n);g.rotate(.1);slab(g,-w*.065,-h*.24,w*.13,h*.44,10,"#fff");text(g,"9",0,h*.05,h*.3,"#5b1f8a",plainly,"center");text(g,"of 10",0,h*.155,h*.08,"#5b1f8a",plainly,"center")})}},
+  {name:"",line:"",a:"#23122f",b:"#a8433a",tint:"#ffe08a",art(g,w,h,t){
+    ball(g,w*.5,h*(1.06-ease(t*.5)*.1),h*.4,"#ffcf6a");g.fillStyle="#241026";g.fillRect(0,h*.9,w,h*.1);for(let i=0;i<9;i++){const x=w*(.06+i*.11);g.fillRect(x,h*.8,h*.17,h*.12);g.beginPath();g.moveTo(x-h*.02,h*.8);g.lineTo(x+h*.085,h*.7);g.lineTo(x+h*.19,h*.8);g.fill()}within(g,0,h*.06,()=>sign(["ALL OF IT IS REAL"],{bg:"",ink:"#fff",pad:.05})(g,w,h*.36));text(g,"Every one has a hut on the boardwalk.",w/2,h*.56,h*.095,"#ffe7b0",plainly,"center")}},
+];
+export const tour={slides,length:40,draw(g:G,w:number,h:number,at:number){
+  // Between shows the screen says when to come back. Nobody has ever come back.
+  if(at<0){wash(g,w,h,"#141b38","#23306a");sign(["BACK IN TEN MINUTES"],{bg:"",ink:"#ffe08a",pad:.24})(g,w,h);return}
+  const n=slides.length,f=Math.min(n-1e-4,Math.max(0,at)*n),i=Math.floor(f),s=slides[i],t=(f-i)*this.length/n,last=this.length/n;
+  wash(g,w,h,s.a,s.b);g.save();s.art(g,w,h,t);g.restore();
+  if(s.name){const k=ease(t*2.4),x=w*.045-(1-k)*w*.06;g.globalAlpha=k;g.fillStyle=s.tint;g.fillRect(x,h*.33,w*.055,h*.022);within(g,x,h*.38,()=>{const room=w*.4;let px=h*.21;g.font=plainly.replace("@",String(px));px=Math.min(px,px*room/g.measureText(s.name).width);text(g,s.name,0,h*.16,px,"#fff")});
+    g.font=plainly.replace("@",String(h*.088));const words=s.line.split(" ");let row="",y=h*.655;for(const v of words){if(row&&g.measureText(row+" "+v).width>w*.36){text(g,row,x,y,h*.088,s.tint);row=v;y+=h*.105}else row=row?row+" "+v:v}text(g,row,x,y,h*.088,s.tint);g.globalAlpha=1}
+  // A wipe, and the little burn in the corner that tells the projectionist to change reels.
+  const out=Math.max(0,(t-last+.28)/.28),into=Math.max(0,1-t/.28);if(out>0&&i<n-1){g.fillStyle="#08090d";g.fillRect(0,0,w*ease(out),h)}else if(into>0&&i){g.fillStyle="#08090d";g.fillRect(w*ease(1-into),0,w,h)}if(t>last-.8&&t<last-.55)ball(g,w*.95,h*.1,h*.03,"#fff6df");
+}};
