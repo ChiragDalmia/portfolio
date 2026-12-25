@@ -254,12 +254,12 @@ const letter:Step={
 // The way out of the lot, and everybody who saw him off, on one call sheet.
 const out:Point[]=[{x:-24.4,z:-447},{x:-17,z:-441.4},{x:12,z:-440.8},{x:23.6,z:-431},{x:24.6,z:-396}];
 const sheet=(s:Story)=>["Monday. Reverse: Skeet. Forward: Moxie.","Phones: Pip. Jacks: Nana Bolt.","Weather: Cap Ferro. The sign: Duke, pending.","Stunts: Invoice. Paid.","Dinner: Mrs. Gupta. Not optional.","Passenger: Khan. Learning.","Driver: "+s.town.name+". Experienced."];
-const each=1.62;
+const each=1.62,cross:Point={x:22,z:-432};
 // The first lines are read over everybody waving. The rest go with the taxi, until it is one of the cars on the strip.
 const reads=(s:Story,g:Game,shot:Shot,i:number)=>{
   shot.over=sheet(s)[Math.min(6,i)];leave(s);const c=s.go("taxi"),x=Math.sin(c.yaw),z=Math.cos(c.yaw);c.mate="khan";
   // Everybody lets him out. It is that sort of morning.
-  for(const o of g.cars)if(o.driver==="npc"&&gap(o,c)<15&&(o.x-c.x)*x+(o.z-c.z)*z>0){o.daze=.3;o.vx*=.9;o.vz*=.9}
+  for(const o of g.cars)if(o.driver==="npc"&&(gap(o,cross)<44||gap(o,c)<15&&(o.x-c.x)*x+(o.z-c.z)*z>0)){o.daze=.3;o.vx*=.9;o.vz*=.9}
 };
 const waving:Shot={for:each*3,over:" ",from:()=>[-23.4,2.2,-450.4,-26.6,2.9,-463,46],to:()=>[-23,3.6,-446.4,-26.4,2.8,-463,46],tick(s,g,t){reads(s,g,this,Math.floor(t/each))}};
 const credits:Shot={for:each*4,over:" ",fade:"out",from:s=>{const c=s.go("taxi");return [12,12.5,-456,c.x,1.6,c.z,38]},to:s=>{const c=s.go("taxi");return [15.5,15,-452,c.x,1.6,c.z+4,30]},tick(s,g,t){reads(s,g,this,3+Math.floor(t/each))}};
@@ -267,7 +267,7 @@ const leave=(s:Story)=>{const {n}=s;if(!s.to&&(n.turn??0)<out.length){const p=ou
 const seat=(s:Story,g:Game,x:number,z:number,yaw:number)=>{cab(s,g,x,z,yaw);const c=s.ride("taxi");c.mate="khan";c.yaw=g.hero.yaw=yaw;return c};
 const drive:Step={
   film:[
-    {fade:"in",say:["wanted-drive-1","wanted-drive-2","wanted-drive-3"],from:()=>[-23.7,2.6,-448.7,-24.4,2.28,-452.4,40],to:()=>[-24.2,2.56,-448.9,-24.4,2.3,-452.4,37],begin(s,g){for(const id in wave)stand(s,id,wave[id]);clear(g);trolley(s,-31.4,-461.8,.8,false);seat(s,g,-24.4,-452.4,0);s.n.turn=0}},
+    {fade:"in",say:["wanted-drive-1","wanted-drive-2","wanted-drive-3"],from:()=>[-23.7,2.6,-448.7,-24.4,2.28,-452.4,40],to:()=>[-24.2,2.56,-448.9,-24.4,2.3,-452.4,37],begin(s,g){for(const id in wave)stand(s,id,wave[id]);clear(g);for(const c of [...g.cars])if(c.driver==="npc"&&c.x>-12&&c.x<34&&c.z>-456&&c.z<-392)g.cars.splice(g.cars.indexOf(c),1);trolley(s,-31.4,-461.8,.8,false);seat(s,g,-24.4,-452.4,0);s.n.turn=0}},
     waving,credits,
   ],
   // He is at the wheel, there is somebody in the other seat, and the road is empty. Everything after this is his.
