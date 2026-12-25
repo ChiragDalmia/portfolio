@@ -246,8 +246,8 @@ function light(n:number):Prop{
   // A number on every side, and a rail to hold while you argue with it.
   for(let i=0;i<4;i++)k.put(0,0,0,i*Math.PI/2,()=>{k.k("plain").box(0,2.05,.62,.96,.96,.05,"#17181c");k.print(0,2.05,.65,.86,.86,sign([String(n+1)],{bg:"#f1e8d2",ink:"#17181c",pad:.02}),{px:130,warm:1.2})});
   for(let i=0;i<10;i++){const a=i/10*Math.PI*2,b=(i+1)/10*Math.PI*2;k.k("plain").rod([Math.sin(a)*1.2,1.3,Math.cos(a)*1.2],[Math.sin(b)*1.2,1.3,Math.cos(b)*1.2],.03,"#d5d9de",4);if(i%2)k.rod([Math.sin(a)*1.2,.55,Math.cos(a)*1.2],[Math.sin(a)*1.2,1.3,Math.cos(a)*1.2],.025,"#d5d9de",4)}
-  const lamp=(hold:boolean)=>{const l=kit();l.k("plain");if(hold){l.cylinder(0,3.92,0,.5,.52,"#ffb02a",14,.5,250);l.cylinder(0,4.55,0,.5,.62,"#8ff03c",14,.5,250)}else l.cylinder(0,4.28,0,.5,1.24,"#ff2a1a",14,.5,250);
-    for(let i=0;i<4;i++)l.put(0,0,0,i*Math.PI/2,()=>{l.k("plain").box(0,3.05,.74,1.5,.62,.05,"#101216");l.print(0,3.05,.77,1.4,.54,sign([hold?"HOLD":"GO"],{bg:"",ink:hold?"#a8f04a":"#ff4a36",pad:.04}),{glow:2.4,px:150})});return l};
+  const lamp=(hold:boolean)=>{const l=kit();l.k("plain");if(!hold){l.cylinder(0,3.92,0,.5,.52,"#ffb02a",14,.5,250);l.cylinder(0,4.55,0,.5,.62,"#8ff03c",14,.5,250)}else l.cylinder(0,4.28,0,.5,1.24,"#ff2a1a",14,.5,250);
+    for(let i=0;i<4;i++)l.put(0,0,0,i*Math.PI/2,()=>{l.k("plain").box(0,3.05,.74,1.5,.62,.05,"#101216");l.print(0,3.05,.77,1.4,.54,sign([hold?"HOLD":"GO"],{bg:"",ink:hold?"#ff4a36":"#a8f04a",pad:.04}),{glow:2.4,px:150})});return l};
   return {kit:k,moves:true,parts:[{kit:lamp(false),pose:p=>({show:!p.on})},{kit:lamp(true),pose:p=>({show:p.on})}]};
 }
 

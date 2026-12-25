@@ -30,7 +30,7 @@ const place=(out:T.Matrix4,x:number,y:number,z:number,yaw:number,pitch=0,roll=0,
 
 export class Players {
   group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();roster=new Map<string,number>();wanted=new Set<string>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
-  light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero={x:0,y:0,z:0};jacket=0;
+  light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero:{x:number;y:number;z:number;ride?:string}={x:0,y:0,z:0};jacket=0;
   // Where the speed plate is fixed, ready to hand to a mesh.
   badge=new T.Matrix4();plated="";screened=0;free=false;
   // Close-up bodies, story clothes, clips and props. They come once the city is open.
@@ -96,6 +96,8 @@ export class Players {
   // Anyone between the lens and the courier fades out of the shot.
   veil(b:Body,x:number,y:number,z:number,dt:number){
     const a=this.lens,h=this.hero,dx=h.x-a.x,dz=h.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)),high=a.y+(h.y+1-a.y)*t-y,off=Math.hypot(x-a.x-dx*t,z-a.z-dz*t);
+    // His own passengers stay in the picture.
+    if(h.ride&&!b.veil&&Math.hypot(x-h.x,z-h.z)<1.9)return 0;
     const lens=a.y-y,near=Math.hypot(x-a.x,z-a.z,lens>1.8?lens-1.8:Math.min(0,lens))<2.4,blocks=off<.7&&high>-.4&&high<2.2&&t*Math.hypot(dx,dz)<Math.hypot(dx,dz)-1.1;
     b.veil=clamp(b.veil+((near||blocks)&&!this.free?dt:-dt)/.2);return b.veil;
   }
