@@ -1,4 +1,5 @@
 import type {Game} from "../../../city/game.ts";
+import {specs} from "../../../city/ride.ts";
 import {clamp} from "../../../city/spatial.ts";
 import {vary} from "./dsp.ts";
 import type {Bank} from "./bank.ts";
@@ -6,29 +7,33 @@ import type {Ear,Placed} from "./ear.ts";
 import {passing} from "./motors.ts";
 import {follow,Mover,type Stage} from "./stage.ts";
 
-type Other={who:string;model:string;speed:number;q:Placed};
+type Other={who:string;model:string;speed:number;q:Placed;first:number};
 type Part={gain:GainNode;source:AudioBufferSourceNode;still:boolean};
 type Lane={move:Mover;who:string;parts:Part[];gone:number};
 const loud:Record<string,number>={bus:1.35,moto:1.2,buggy:1.25,comet:1.15,gold:1.15};
 // The nearest few vehicles keep a rolling and an idling loop each until they are out of earshot.
 export class Traffic {
-  stage:Stage;bank:Bank;lanes:Lane[];wail=0;gulp=0;
+  stage:Stage;bank:Bank;lanes:Lane[];wail=0;gulp=0;by=new Map<string,number>();
   constructor(stage:Stage,bank:Bank){
     this.stage=stage;this.bank=bank;
     this.lanes=Array.from({length:stage.small?2:4},()=>({move:new Mover(stage),who:"",parts:[],gone:0}));
   }
   update(game:Game,ear:Ear,now:number,chasers:string[]){
-    const near:Other[]=[];
+    const near:Other[]=[],me=game.riding??game.hero;
     for(const c of game.cars){
       if(c.sunk&&now>this.gulp){
         const q=ear.place(c,9,70);this.gulp=now+.55*vary(.3);
         if(q.level>.05)this.bank.soon("glug",b=>this.stage.play(b,{bus:"engine",level:.42*q.level*Math.max(.25,1-c.sunk/3.4),pan:q.pan,rate:vary(.12)*(1.1-.1*c.sunk),cut:q.cut}),.3,3);
       }
-      if(c.id===game.hero.ride||!passing[c.model]||!c.driver||Math.abs(c.x-ear.x)>115||Math.abs(c.z-ear.z)>115)continue;
-      const speed=Math.hypot(c.vx,c.vz),q=ear.place(c,8,115);q.level*=loud[c.model]??1;if(chasers.includes(c.id))q.level*=1.35;
-      if(q.level>.04)near.push({who:c.id,model:c.model,speed,q});
+      const model=passing[c.model]?c.model:c.loan&&specs[c.model].kind==="car"?"coupe":"";if(c.id===game.hero.ride||!model||!c.driver)continue;
+      const plane=c.model==="plane",range=plane?340:115;if(Math.abs(c.x-ear.x)>range||Math.abs(c.z-ear.z)>range)continue;
+      const speed=Math.hypot(c.vx,c.vz),q=ear.place(c,plane?30:8,range);q.level*=loud[c.model]??1;if(chasers.includes(c.id))q.level*=1.35;
+      // Whoever the story put on the road is heard before anybody who only lives here.
+      const cast=!!c.loan||chasers.includes(c.id);if(q.level>.04)near.push({who:c.id,model,speed,q,first:q.level*(cast?2.4:1)});
+      // Something close going by much faster or slower than you moves the air.
+      const gap=Math.hypot(c.vx-me.vx,c.vz-me.vz);if(q.d<10&&gap>11&&now>(this.by.get(c.id)??0)){this.by.set(c.id,now+2.6);if(this.by.size>40)this.by.clear();this.bank.soon("whoosh",b=>this.stage.play(b,{bus:"engine",level:.5*clamp((gap-6)/26)*(1-q.d/16),pan:q.pan,rate:clamp(.72+gap/60,.75,1.5)*vary(.06),cut:9000}),.2,3)}
     }
-    near.sort((a,b)=>b.q.level-a.q.level).splice(this.lanes.length);
+    near.sort((a,b)=>b.first-a.first).splice(this.lanes.length);
     for(const lane of this.lanes){
       const mine=near.find(o=>o.who===lane.who);
       if(mine){this.drive(lane,mine,now);near.splice(near.indexOf(mine),1);continue}
