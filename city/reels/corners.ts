@@ -3,6 +3,7 @@ import { clamp,type Point } from "../spatial.ts";
 import { lead,type Pose,type Story } from "../story.ts";
 import type { Spot } from "../town.ts";
 import { gap } from "./kit.ts";
+import { waiting } from "./sheet.ts";
 
 // Five small things with no mark on the map, and nothing that depends on them. What has been found is known until the page is closed.
 // The same tick keeps the shop open once the story is over: the sign stays crooked, and the clapperboard can be opened again.
@@ -15,7 +16,7 @@ const idle=(s:Story,g:Game)=>{const t=s.town;return g.hero.state==="foot"&&!s.bu
 const up=(s:Story,name:string)=>{const p=s.game.sets.get(name);s.stale.delete(name);return p??s.build(name)};
 
 export function corners(s:Story):Spot[]{
-  const g=s.game,b=book(s),h=g.hero,out:Spot[]=[],free=idle(s,g);if(!s.sets.frames||g.city)return out;
+  const g=s.game,b=book(s),h=g.hero,out:Spot[]=[],free=idle(s,g);if(!s.sets.frames||g.city)return out;waiting(s);
   for(const [name,p] of Object.entries(places)){
     // The last morning borrows the tenth cart, and the notice goes up after the first night.
     if(name==="tenth"&&s.started&&s.mission?.id==="wanted"||name==="notice"&&!s.done&&!s.index){if(name==="notice")s.strike(name);continue}

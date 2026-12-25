@@ -2,21 +2,24 @@ import type { Line } from "../story.ts";
 
 // 2. CALL SHEET. Wednesday morning, puddles, thin sun. No song until the drum.
 //   call: "Find Khan on the film set"
-//   Hook: two photographs of one car, one of them crushed. Surprise: the last drum rattles. Laugh: "That pause was fifteen dollars."
-//   Trailer moment: seven number plates pour out onto the pavement and a yellow one spins to a stop against Khan's shoe.
+//   Hook: a cream car falls out of the sky onto its roof, and its twin goes up a ferry ramp. Then Moxie falls off a roof to say hello.
+//   Surprise: the last drum rattles. Laugh: "That pause was fifteen dollars. So is this one."
+//   Trailer moment: seven number plates pour out onto the pavement and a yellow one lies down in front of Khan's shoes.
 //   Honest route: the whole scene. It is two safety tests.
 export const words:Record<string,Line>={
-  // FILM chair, silent 2. The empty set, (-118,340). Khan alone in his chair with a flask, facing a street with nobody in it. He puts two
-  // photographs side by side on a wet flight case: the same cream car, crushed, and the same cream car, going up a ferry ramp.
+  // FILM chair. The empty set, (-118,340). Khan alone in his chair with a cup, facing a street with nobody in it. Then what he says, as he says
+  // it: a very kind smile behind a pen, a cream car landing on its roof in the middle of the street, and the same car going up a ferry ramp.
   "sheet-chair-1":["max","You came back here?"],
-  "sheet-chair-2":["khan","Nobody expects an actor on set at nine."],
-  "sheet-chair-3":["khan","Vale borrows a car for a film. He wrecks its twin and keeps the car."],
-  "sheet-chair-4":["max","And the owner?"],
-  "sheet-chair-5":["khan","Gets a letter. They sail tomorrow night. Seven cars, and one is a yellow taxi."],
+  "sheet-chair-2":["khan","Nobody looks for an actor at nine."],
+  "sheet-chair-3":["khan","Vale. He produces my films. And steals cars."],
+  "sheet-chair-4":["khan","He borrows yours, wrecks its twin, ships the real one."],
+  "sheet-chair-5":["khan","Seven sail tomorrow night. One is a yellow taxi."],
+  "sheet-chair-6":["khan","We need a crew. I will let you drive."],
 
   // PLAY "ride". mark: (-128,337), the coupe, Khan is mate. todo: "Drive Khan to Safe Enough". goal: the door at (52,-196).
   // The longest quiet road in the story, so let it be quiet. Leave two full seconds before ride-4, and four after ride-6.
-  "sheet-ride-1":["max","The taxi's yours?"],
+  "sheet-ride-0":["khan","Moxie runs the best stunt crew in town. She falls off things for a living."],
+  "sheet-ride-1":["max","That taxi. It's yours?"],
   "sheet-ride-2":["khan","My father's."],
   "sheet-ride-3":["max","What was he like?"],
   "sheet-ride-4":["khan","Thirty years of interviews, and nobody has asked me that."],
@@ -28,21 +31,19 @@ export const words:Record<string,Line>={
   // There is no turning. The road is dead straight.
   "sheet-ride-10":["khan","Is this not our turning?"],
 
-  // FILM door, silent 1. The pavement outside Safe Enough. Moxie comes down the steps talking. Invoice has been standing behind Max for
-  // some time. Hold his silence for a full second before the last line, and let him check his watch.
-  "sheet-door-1":["moxie","You jumped my car park! Love it. Never do it again."],
-  "sheet-door-2":["moxie","Labels, then cones. No card, no crew."],
+  // FILM arrive. The pavement outside Safe Enough, and a crash mat. Moxie comes off the roof, past the sign and into the mat, and gets up talking.
+  // Invoice has been standing behind Max for some time. Hold his silence for a full second before the last line, and let him check his notes.
+  "sheet-door-1":["moxie","You jumped my car park! Love it. Never again."],
+  "sheet-door-2":["moxie","Want my crew? Get a stunt card. Labels, then cones."],
   "sheet-door-3":["max","I've driven before."],
   "sheet-door-4":["moxie","Off a roof. That's mostly falling."],
-  "sheet-door-5":["invoice","I am Invoice. We have spoken about lunch."],
-  "sheet-door-6":["invoice","That pause was fifteen dollars."],
+  "sheet-door-5":["invoice","I am Invoice."],
+  "sheet-door-6":["invoice","That pause was fifteen dollars. So is this one."],
 
   // PLAY "labels". mark: outside the door. todo: "Take the label test inside"
   // The school's own test, on eight drums from Vale's effects truck. They have come on a supermarket cart.
-  // It runs on its own clock and has its own retry. lost: ["Not today","Two of those drums must never meet. You introduced them."]
-  // lost: ["Everybody out","It is only a small cloud. It is quite a good colour."]
-  // lost: ["Try again","Read, then carry. In that order it is a very easy job."]
-  "sheet-labels-1":["moxie","Vale's effects drums. No labels! He says labels spoil the shot."],
+  // It runs on its own clock and has its own retry. The lost lines are in reels/sheet.ts, and they say what really happened.
+  "sheet-labels-1":["moxie","Vale's effects drums. No hazard signs! He says they spoil the shot."],
   "sheet-labels-2":["max","I know that cart."],
   "sheet-labels-3":["moxie","It was just here one morning."],
   // Right bay, one of:
@@ -58,23 +59,20 @@ export const words:Record<string,Line>={
   // Dawdling, one of:
   "sheet-slow-1":["moxie","No pressure! There's a clock, but no pressure."],
   "sheet-slow-2":["moxie","Hug it and go. You're not dancing with it."],
-  "sheet-slow-3":["moxie","I've had whole holidays quicker than this."],
+  "sheet-slow-3":["moxie","I've had whole vacations shorter than this."],
   "sheet-slow-4":["moxie","Drums don't walk. We tried."],
 
-  // FILM plates, silent 5. The pavement again, so nobody has to be built indoors. Max rolls the last drum out of the door. It rattles.
+  // FILM plates, silent 5. The pavement again, so nobody has to be built indoors. Max rolls the last drum along the boards. It rattles.
   // Moxie frowns and tips it. Number plates pour across the stones for longer than anybody expects. No music, only tin. One is yellow.
-  // It rolls in a circle and stops against Khan's shoe. He does not need to bend down to know. Then he does.
+  // It rolls in a circle and lies down in front of Khan's shoes. He does not need to bend down to know. Then he does.
   "sheet-plates-1":["max","This one rattles."],
   "sheet-plates-2":["moxie","They don't rattle. They really shouldn't rattle."],
   "sheet-plates-3":["max","Seven."],
   "sheet-plates-4":["khan","This one I can say with my eyes shut."],
 
-  // PLAY "cones". mark: outside the door. todo: "Drive the cone course"
-  // The school's own ten gates. Invoice walks among the cones in the yard, setting one straight with both hands.
-  // lost: ["Three cones down","They are in a cone hospital. It is a shed."]
-  // lost: ["Again","You went through the gate. So did the gate."]
-  // lost: ["Out of time","Slow in, quick out. Not slow in, slow out, lunch."]
-  "sheet-cones-1":["moxie","Ten gates. Slow in, tidy out. I'll be behind this wall."],
+  // FILM yard, then PLAY "cones". todo: "Drive the cone course". Behind the school is somebody's idea of a street: painted houses on sticks, a sky
+  // that is not finished, lamps, crash mats and three examiners. The school's own ten gates. The lost lines are in reels/sheet.ts.
+  "sheet-cones-1":["moxie","Ten gates. Slow in, tidy out. I'll be behind these tires."],
   "sheet-cones-2":["invoice","One cone, straightened by hand. Eight dollars."],
   // A cone goes over, one of:
   "sheet-cone-1":["moxie","That one was nearly retired!"],
@@ -85,9 +83,9 @@ export const words:Record<string,Line>={
   "sheet-gate-1":["moxie","Oh, that's tidy. That's so tidy."],
   "sheet-gate-2":["moxie","Who even are you? Keep going!"],
   "sheet-gate-3":["moxie","Skeet hit twenty one of these. There are twenty."],
-  "sheet-gate-4":["moxie","Yes! I'm coming out from behind the wall!"],
+  "sheet-gate-4":["moxie","Yes! I'm coming out from behind the tires!"],
 
-  // FILM card, silent 3. The pavement. Moxie slaps a card into Max's hand. He asks the question while he is still looking at it. Khan opens
+  // FILM card, silent 3. The pavement. Moxie slaps a yellow card into Max's hand, and we get a look at the photograph. He asks the question while he is still looking at it. Khan opens
   // his mouth, and nothing comes: two full seconds on his face. Invoice puts his pencil away. That is the third pause. See scene 10.
   "sheet-card-1":["moxie","You're cleared. Terrible photo. Keep it."],
   "sheet-card-2":["max","How did Vale get your father's taxi?"],
