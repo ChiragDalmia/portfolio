@@ -22,12 +22,16 @@ export type Step={
   // A camera that stays put while he plays: beside a ring, behind a counter. The stick still means what it looks like.
   view?:(s:Story,aspect?:number)=>Look|undefined;
   mark?:Mark;lost?:[title:string,text:string];indoors?:boolean;busy?:boolean;
+  // One word beside the clock, for what it is counting.
+  clock?:string;
   // The side games that stay open in this step. Their results are in `town.games.last`, and nothing else opens a panel over them.
   uses?:("air"|"flat"|"buoy"|"sky"|"box"|"bowl"|"patrol")[];
 };
 export type Mission={id:string;title:string;hour:number;pay:number;opens?:string;
   // What the screen says on the way to `at`. A mission that follows on goes straight from the last one, with nobody moved.
   call?:string;follow?:boolean;
+  // It ends in silence: no fanfare, no paper in the air. The "win" it sends has no force in it.
+  end?:"quiet";
   air?:Partial<Air>;song?:string;at:Mark;dress?:(s:Story,g:Game)=>void;steps:Step[]};
 // Everything a set puts in the way of feet and wheels, measured from its own middle with its front along +z. The picture of it is in stage.ts.
 export type Set3={x:number;z:number;yaw:number;y?:number;blocks?:Block[];
