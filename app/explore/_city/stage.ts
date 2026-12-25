@@ -53,7 +53,7 @@ export class Stage {
     }
     for(const screen of s.prop.screens??[]){
       const f=small?.5:1,c=sheet(screen.px[0]*f,screen.px[1]*f),yaw=screen.yaw??0,quads:Quad[]=[];
-      for(const at of screen.at)for(const turn of screen.twin?[0,Math.PI]:[0]){const a=yaw+turn,o=offset({x:at[0],z:at[2]},yaw,0,turn?-screen.twin!:0),u=screen.w/2,v=screen.h/2;quads.push([[[-u,-v],[u,-v],[u,v],[-u,v]].map(([p,q])=>{const e=offset(o,a,p,0);return [e.x,at[1]+q,e.z]}),[0,0,1,1],screen.glow,.4])}
+      for(const at of screen.at)for(const turn of screen.twin?[0,Math.PI]:[0]){const a=yaw+turn,o=offset({x:at[0],z:at[2]},yaw,0,turn?-screen.twin!:0),u=screen.w/2,v=screen.h/2;quads.push([[[-u,-v],[u,-v],[u,v],[-u,v]].map(([p,q])=>{const tip=screen.pitch??0,e=offset(o,a,p,q*Math.sin(tip));return [e.x,at[1]+q*Math.cos(tip),e.z]}),[0,0,1,1],screen.glow,.4])}
       const map=this.picture(c),mesh=new T.Mesh(flat(quads),this.paper(map));mesh.renderOrder=2;s.group.add(mesh);s.screens.push({screen,mesh,g:c.getContext("2d")!,map});
     }
   }

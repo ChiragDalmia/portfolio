@@ -2,6 +2,7 @@ import type { Pose } from "../../../city/story";
 import { stuff,type Paint,type XYZ } from "../../../city/mesh";
 import { Kit,amber,cream,dark,pine,ply,red,steel,tan } from "./kit";
 import { autograph,board,brush,car,diamond,footage,hazard,ledger,plainly,sign,stencil,tour,type,within,type Draw } from "./print";
+import { rays,torch as beam } from "../../../city/reels/watch";
 
 // Every set the crew builds, drawn to the numbers in city/sets.ts. Each stands at its own middle, front along +z.
 export type Part={kit:Kit;at?:XYZ;yaw?:number;thin?:boolean;
@@ -404,4 +405,45 @@ function dish():Prop{
     for(let j=0;j<n;j++){const p=at(rings,j),q=at(rings,j+1);b.rod([p[0],p[1],p[2]-.02],[q[0],q[1],q[2]-.02],.04,"#c8372d",4)}for(let i=0;i<3;i++){const p=at(rings,i*6+3);b.rod([p[0]*.9,p[1]*.9,p[2]],[0,0,1.6],.022,steel,4)}b.cylinder(0,0,1.6,.1,.26,dark,8);b.put(0,0,1.62,0,()=>b.disc(0,0,0,.12,.12,"#ff3324",8,240),Math.PI/2)},-.7);
   return {kit:k,parts:[{kit:b,at:[12.4,1.5,3],pose:(p,t)=>({yaw:p.on?t*.35:2.6})}],screens:[{at:[[-9+Math.sin(2.2)*.01,1.42,4.6+Math.cos(2.2)*.01]],w:1.24,h:.7,px:[448,252],glow:1.1,yaw:2.2,key:(p,t)=>Math.floor((p.t?p.t*40:t)*6),draw:(g,w,h,p,t)=>footage(g,w,h,5,p.t?p.t*40:t)}]};
 }
-export const props:Record<string,()=>Prop>={lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,garage,clapper,roof,dish};
+// A torch in somebody's hand, and the ground it lights. The light stops where his eyes do: `text` is how far each ray got, in fifths of a metre.
+function torch():Prop{
+  const k=kit(),wide=Math.sin(beam.half)*beam.far*2;k.put(-.3,1.12,.34,0,()=>{k.k("plain").cylinder(0,0,0,.035,.24,"#24262c",10,.045);k.disc(0,.125,0,.1,.1,"#fff1cc",10,250)},Math.PI/2);
+  const draw:Screen["draw"]=(g,w,h,p)=>{
+    const list=p.text?.split(",").map(Number);if(!p.on||!list||list.length<rays)return;const u=h/beam.far,warm=p.t,at=(i:number,k=1):[number,number]=>{const a=beam.half*(i/(rays-1)*2-1),d=list[i]/5*u*k;return [w/2-Math.sin(a)*d,h-Math.cos(a)*d]};
+    const glow=g.createRadialGradient(w/2,h,0,w/2,h,h),tint=(a:number)=>`rgba(255,${Math.round(236-warm*92)},${Math.round(186-warm*140)},${a})`;glow.addColorStop(0,tint(.15));glow.addColorStop(.06,tint(.62+warm*.2));glow.addColorStop(.55,tint(.4+warm*.25));glow.addColorStop(.93,tint(.22+warm*.3));glow.addColorStop(1,tint(.05));
+    g.fillStyle=glow;g.beginPath();g.moveTo(w/2,h);for(let i=0;i<rays;i++)g.lineTo(...at(i));g.fill();
+    // Its edges, so that a foot over the line is a foot over the line.
+    g.strokeStyle=tint(.5+warm*.4);g.lineWidth=1.6;g.beginPath();g.moveTo(...at(0,.06));g.lineTo(...at(0));for(let i=1;i<rays;i++)g.lineTo(...at(i));g.lineTo(...at(rays-1,.06));g.stroke();
+  };
+  return {kit:k,moves:true,screens:[{at:[[0,.05,beam.far/2]],w:wide,h:beam.far,px:[Math.round(wide/beam.far*320),320],glow:1.25,yaw:Math.PI,pitch:-Math.PI/2,key:p=>p.on?p.text+","+Math.round(p.t*8):"",draw}]};
+}
+// Under the sheet: a yellow bonnet, a dark windscreen and a fare that has been running for years.
+function meter():Prop{
+  const k=kit(),red="#ff3a28",roof:Paint="#26221c";k.k("cloth");k.quad([.95,.2,-.5],[-.95,.2,-.5],[-.95,1.32,-.42],[.95,1.32,-.42],roof);k.quad([.95,1.32,-.42],[-.95,1.32,-.42],[-.8,1.22,1],[.8,1.22,1],roof);for(const s of [-1,1])k.quad([s*.95,.2,s>0?-.5:1],[s*.95,.2,s>0?1:-.5],[s*.85,1.25,s>0?1:-.5],[s*.85,1.25,s>0?-.5:1],roof);
+  k.k("coat").box(0,.5,.1,1.8,.24,1.1,"#e0a72c");k.box(0,.63,-.05,1.7,.05,.5,"#c98f1e");k.k("plain");for(let i=0;i<9;i++)k.box(-.72+i*.18,.6,.655,.09,.09,.012,i%2?"#17181c":"#f1e8d2");
+  k.box(0,.82,-.1,.44,.28,.2,"#17181c");k.box(0,.82,.002,.4,.24,.012,"#0c0d10");for(const s of [-1,1])k.cylinder(s*.26,.82,-.08,.018,.06,"#8b919c",8);k.put(.27,.93,-.06,0,()=>k.rod([0,-.02,0],[.02,.15,.02],.012,"#c9ced6",6));k.box(.29,1.09,-.04,.13,.07,.02,"#c8372d");
+  k.print(0,.735,.012,.34,.045,sign(["FOR HIRE     WAITING     TARIFF 1"],{bg:"",ink:"#c9a86a",font:type}),{px:900,glow:.5});
+  // A photograph somebody tucked into the corner of the glass.
+  k.print(-.33,.78,.01,.13,.17,(g,w,h)=>{g.fillStyle="#e9dfc6";g.fillRect(0,0,w,h);g.fillStyle="#7e95a3";g.fillRect(w*.08,h*.07,w*.84,h*.72);car(g,w*.58,h*.76,w*.66,"#e0a72c");g.fillStyle="#3a2a20";g.beginPath();g.arc(w*.26,h*.38,w*.09,0,7);g.fill();g.fillRect(w*.18,h*.48,w*.17,h*.3);g.beginPath();g.arc(w*.45,h*.55,w*.065,0,7);g.fill();g.fillRect(w*.39,h*.62,w*.12,h*.17)},{px:1400,warm:.8});
+  k.lamp(0,.8,.5,.35);
+  const fare=(t:number)=>(48211.4+Math.floor(t)*.2).toFixed(2);
+  return {kit:k,screens:[
+    {at:[[0,.845,.0125]],w:.37,h:.13,px:[592,208],glow:2.2,key:(_p,t)=>fare(t),draw(g,w,h,_p,t){g.fillStyle="#180605";g.fillRect(0,0,w,h);g.textAlign="right";g.textBaseline="middle";g.font=plainly.replace("@",String(h*.8));g.fillStyle="#3a0d09";g.fillText("88888.88",w*.97,h*.54);g.fillStyle=red;g.shadowColor=red;g.shadowBlur=h*.09;g.fillText(fare(t),w*.97,h*.54)}},
+    // From outside it is only a red light that comes and goes under the hem.
+    {at:[[0,.03,0]],w:3.6,h:6.2,px:[116,200],glow:1.6,yaw:Math.PI,pitch:-Math.PI/2,key:(_p,t)=>t%1<.5?1:0,draw(g,w,h,_p,t){const c=g.createRadialGradient(w/2,h/2,w*.2,w/2,h/2,w*.5);c.addColorStop(0,"rgba(255,58,40,"+(t%1<.5?.75:.35)+")");c.addColorStop(1,"rgba(255,58,40,0)");g.save();g.translate(0,h/2);g.scale(1,h/w);g.translate(0,-h/2+(h-w)/2-(h-w)/2);g.fillStyle=c;g.fillRect(0,-h,w,h*3);g.restore()}}]};
+}
+// One wreck form at a time, close enough to read. What it is about is in `text`; "DRIVER|name" is the last one in the pile.
+function form():Prop{
+  const k=kit();for(const [y,a,c] of [[-.026,.07,"#ddd4be"],[-.018,-.05,"#e6dec9"],[-.01,.03,"#ece5d3"]] as [number,number,string][])k.put(a*.2,y,0,a,()=>k.k("plain").box(0,0,0,.42,.006,.58,c));
+  return {kit:k,screens:[{at:[[0,0,0]],w:.42,h:.58,px:[840,1160],glow:.12,pitch:-Math.PI/2,key:p=>p.text??"",draw(g,w,h,p){
+    const [name="",who]=(p.text??"").split("|"),blue="#1f3f9a",put=(s:string,x:number,y:number,px:number,font=type,align:CanvasTextAlign="left",tint="#17181c")=>{g.font=font.replace("@",String(px));g.textAlign=align;g.textBaseline="alphabetic";g.fillStyle=tint;g.fillText(s,x,y,w*.84)},rule=(y:number)=>{g.fillStyle="#b7ad95";g.fillRect(w*.08,y,w*.84,2)};
+    g.fillStyle=paper;g.fillRect(0,0,w,h);put("VALE PICTURES",w*.08,h*.065,h*.026,plainly,"left","#8b2a22");put("FORM 9",w*.92,h*.065,h*.026,plainly,"right","#8b8474");put("WRECK FORM",w/2,h*.145,h*.072,plainly,"center");rule(h*.17);
+    if(who===undefined){put("VEHICLE",w*.08,h*.225,h*.024,plainly,"left","#8b8474");put(name,w*.08,h*.28,h*.05);rule(h*.3);put("CONDITION",w*.08,h*.35,h*.024,plainly,"left","#8b8474");put("DESTROYED IN FILMING",w*.08,h*.4,h*.043);rule(h*.42);put("OWNER TOLD",w*.08,h*.47,h*.024,plainly,"left","#8b8474");put("BY LETTER, WITH PHOTOGRAPH",w*.08,h*.515,h*.036);rule(h*.535);within(g,w*.72,h*.62,()=>{g.rotate(-.2);g.strokeStyle="#c8372d";g.lineWidth=7;g.strokeRect(-w*.19,-h*.045,w*.38,h*.09);put("WRECKED",0,h*.023,h*.064,plainly,"center","#c8372d")})}
+    else{put("DRIVER RESPONSIBLE",w*.08,h*.225,h*.026,plainly,"left","#8b2a22");put(who,w*.08,h*.335,h*.095);rule(h*.36);put("HIRED BY",w*.08,h*.41,h*.024,plainly,"left","#8b8474");put("NOBODY. SEE DRIVER.",w*.08,h*.455,h*.04);rule(h*.475);put("DATE",w*.08,h*.525,h*.024,plainly,"left","#8b8474");put("MONDAY",w*.08,h*.585,h*.06);rule(h*.605)}
+    put("SIGNED",w*.08,h*.72,h*.026,plainly,"left","#8b8474");rule(h*.91);
+    // Large, generous, and a star at the end, as on the photographs.
+    autograph(g,"Khan",w*.44,h*.855,h*.17,blue,-.07,2);within(g,w*.83,h*.745,()=>{g.strokeStyle=blue;g.lineWidth=h*.007;g.lineJoin="round";g.beginPath();for(let i=0;i<=5;i++){const a=i*Math.PI*.8;g.lineTo(Math.sin(a)*h*.05,-Math.cos(a)*h*.05)}g.stroke()});
+    put("DO NOT READ BEFORE SIGNING",w/2,h*.965,h*.021,plainly,"center","#8b8474");
+  }}]};
+}
+export const props:Record<string,()=>Prop>={lot,carts,cart,yard,torch0:torch,torch1:torch,torch2:torch,torch3:torch,meter,form,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,garage,clapper,roof,dish};

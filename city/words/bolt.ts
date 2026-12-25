@@ -4,8 +4,10 @@ import type { Line } from "../story.ts";
 //   call: "Meet Invoice at the freight yard"
 //   Hook: his whole plan is one bolt. Surprise: the newest form blames Max, and Vale himself walks into the yard.
 //   Laugh: a yard full of mechanics afraid to move. Trailer moment: Invoice alone in the floodlight, holding the bolt above his head.
-//   Honest route: nobody is touched and nothing is taken but one sheet of paper with Max's own name on it. Being seen is only a retake.
-// Extras: mechanic1 "Bruno", mechanic2 "Tito", mechanic3 "Lars", kind gym, round (-143,475).
+//   Honest route: wake the gate man and sign the visitors' book. Then the rule turns round: stay in the light, do not run, and let Lars show
+//   him about. On the way out it is Vale who holds the book. Either way nobody is touched, and nothing is taken but one sheet of paper with
+//   Max's own name on it. Being seen is only a retake.
+// Extras: mechanic1 "Bruno", mechanic2 "Tito", mechanic3 "Lars", round (-143,475). gateman "Walt", asleep on his feet by the way in.
 export const words:Record<string,Line>={
   // FILM walk, silent 4. Mango Street, (-98,487), behind the stacks. Invoice straightens his tie. Then the camera stays with Max, and we watch
   // over his shoulder as the small black figure walks out into all that light and puts his arm up. Tools stop. Nobody says anything.
@@ -13,6 +15,22 @@ export const words:Record<string,Line>={
   "bolt-walk-2":["max","And if they don't?"],
   "bolt-walk-3":["invoice","I found this on the ground. I need whichever one of your vehicles it fell off to come forward."],
   "bolt-walk-4":["mechanic1","Nobody start anything."],
+
+  // PLAY, at the way in. Prompt: "Sign the visitors' book". Walt has held that clipboard for years and never needed it.
+  "bolt-sign-1":["gateman","A visitor? Here? Put your name down."],
+  "bolt-sign-2":["gateman","Huh. You're already on a list. Not this one."],
+  "bolt-sign-3":["gateman","Lars! Walk him round. Stay where he can see you."],
+  "bolt-sign-4":["invoice","You signed in? With your own name? I feel unwell."],
+  // Somebody runs past him, one of. He does not wake up.
+  "bolt-walt-1":["gateman","We're closed. We're a car wash."],
+  "bolt-walt-2":["gateman","Five more minutes, Mr. Vale."],
+  // The visitor runs, or gets lost, one of:
+  "bolt-badge-1":["mechanic3","No running! It's a yard!"],
+  "bolt-badge-2":["mechanic3","Where's the visitor? I had him a second ago."],
+  // Lars shows him round:
+  "bolt-tour-1":["mechanic3","That's the pickup. That's where the forklift was. That's Tito."],
+  "bolt-tour-2":["mechanic3","Don't mind the yellow one. It ticks."],
+  "bolt-tour-3":["mechanic3","That's the office. I'm not allowed in. I ask questions."],
 
   // PLAY "sneak". mark: (-98,487). todo: "Slip past while they argue"
   // Route: (-106,486), (-106,479), a five metre dash in the open to (-106,472), then (-106,468). Every so often one of them turns round to point.
@@ -34,6 +52,14 @@ export const words:Record<string,Line>={
   "bolt-argue-11":["invoice","Please take your time. Something here is about to fall over."],
   "bolt-argue-12":["mechanic2","Who are you, anyway?"],
   "bolt-argue-13":["invoice","I am with the bolt."],
+  // When Max is on the north side, behind the van:
+  "bolt-argue-14":["mechanic3","Try the van."],
+  "bolt-argue-15":["mechanic2","The van has all its bolts. I counted."],
+  "bolt-argue-16":["mechanic1","How many is all?"],
+  // When Max is on his way back to the office. Lars is sent, and gets as far as the door.
+  "bolt-argue-17":["mechanic1","It'll be on the form. Lars, get the form."],
+  "bolt-argue-18":["mechanic3","Which form?"],
+  "bolt-argue-19":["mechanic2","The one that says bolt."],
   // Max is nearly noticed: a head comes round. One of:
   "bolt-heard-1":["mechanic1","Was that you, or was that a person?"],
   "bolt-heard-2":["mechanic3","Something moved. Something with legs."],
@@ -81,6 +107,11 @@ export const words:Record<string,Line>={
   "bolt-search-2":["vale","You must be cold. There's a chair in the office."],
   "bolt-search-3":["vale","I'd only like to talk. I never do anything else."],
   "bolt-search-4":["vale","Please don't lift the tarps. People get attached."],
+  // For a visitor it is simpler. Vale waits by the gate, and now he has the book. Prompt: "Sign out"
+  "bolt-out-1":["vale","You signed in. Nobody ever signs in."],
+  "bolt-out-2":["vale","Sign out, please. I like a thing finished."],
+  "bolt-out-3":["max","I've signed enough tonight."],
+  "bolt-out-4":["vale","Then keep your copy. I have your name in two places now."],
   // On the street, once he is clear:
   "bolt-bill-1":["invoice","One bolt, five. One performance, eighty five. Two hundred and ten."],
 
