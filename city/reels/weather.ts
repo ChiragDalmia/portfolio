@@ -103,7 +103,7 @@ const watching=(s:Story)=>{s.place(63.5,180.2,-1.25,undefined,roof.y);s.put("inv
 const found:Shot[]=[
   // The door, from behind him. Somebody is already standing in it.
   {from:()=>[66.7,115.2,170.4,64.9,114.5,165,36],to:()=>[66.3,115,169.6,64.9,114.5,165,32],for:2.3,tick:(s,g,t)=>{if(t>.7)s.move("hatch",{t:clamp((t-.7)/.8)})}},
-  {from:()=>[65.1,114.5,167.2,65,114.52,163.3,34],to:()=>[65.1,114.5,166.8,65,114.54,163.3,31],begin:s=>{s.move("hatch",{t:1});s.say(s.n.lift?"weather-reels-8":"weather-reels-1",.5)}},
+  {from:()=>[65.1,114.5,167.2,65,114.52,163.3,34],to:()=>[65.1,114.5,166.8,65,114.54,163.3,31],tall:()=>[65.1,114.7,166.9,65,114.35,163.3,50],begin:s=>{s.move("hatch",{t:1});s.say(s.n.lift?"weather-reels-8":"weather-reels-1",.5)}},
   {from:()=>[64.5,114.95,165.5,65.3,114.7,167.6,32],say:["weather-reels-2"]},
   {from:()=>[65.2,115,169.8,65,114.45,163.3,36],to:()=>[65.2,114.8,168.6,65,114.45,163.3,30],say:["weather-reels-3"],begin:s=>s.place(66.4,167.7,-2.5,undefined,roof.y)},
 ];
@@ -127,7 +127,7 @@ const label:Shot[]=[
 // What the light behind him was.
 const screens:Shot[]=[
   // Over the roofs of the traffic, which does not stop for the news.
-  {from:()=>[33.5,4.3,189,51,8.1,173.5,56],to:()=>[36,4.1,186.4,51.5,8.7,174.5,54],tall:(s,k)=>[32+k*2,4.2,181,53,7.6,176,62],for:4.6,begin:s=>s.say("weather-screens-1",1),tick:(s,g,t)=>{s.move("vision",{t:clamp(t/2.4)})}},
+  {from:()=>[33.5,4.3,189,51,8.1,173.5,56],to:()=>[36,4.1,186.4,51.5,8.7,174.5,54],tall:(s,k)=>[35+k*2,4.2,170.5,53,7.4,176,62],for:4.6,begin:s=>s.say("weather-screens-1",1),tick:(s,g,t)=>{s.move("vision",{t:clamp(t/2.4)})}},
   {from:()=>[37.6,4.2,176.4,53,9.2,176,38],to:()=>[38.6,4.4,176.3,53,9.3,176,34],say:["weather-screens-2"],begin:s=>s.move("vision",{t:1,text:s.town.name})},
   // Where it comes from: one lamp, one camera, a clean pier and a man who is very sorry.
   {from:()=>[354.6,4.75,192.9,352.3,4.2,187.6,30],to:()=>[354.3,4.7,192.5,352.3,4.25,187.6,27],say:["weather-screens-3"],begin:s=>{s.put("vale",352,187.5,.55,2.7);s.pose("vale","bow","mic");s.extra("lens","Camera","goon",354.3,190.6,Math.atan2(352-354.3,187.5-190.6),2.7,"look");s.pose("lens","look","camera")}},
