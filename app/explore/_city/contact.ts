@@ -126,6 +126,8 @@ export function openContact({root,onClose,name}:{root:HTMLElement;onClose:()=>vo
   let busy=false,gone=false;late="";
   const working=(on:boolean)=>{busy=on;go.setAttribute("aria-disabled",String(on));go.textContent=on?"Sending...":"Send message";form.setAttribute("aria-busy",String(on));for(const f of fields)inputs[f].readOnly=on};
   const sent=(email:string)=>{
+    // Sent again from a second sheet while the first was still on its way: one of them says so.
+    if(title.hidden)return;
     const head=make("h3",{tabindex:"-1"},"Cut. Print it."),back=make("button",{type:"button"},"Back to the city");
     back.addEventListener("click",close,o);
     title.hidden=lead.hidden=form.hidden=foot.hidden=true;box.setAttribute("aria-label","Message sent");box.removeAttribute("aria-labelledby");

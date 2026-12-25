@@ -48,7 +48,9 @@ test("the camera shows whoever is talking in the queue, on a wide screen and a t
   const h=open("wanted",{take:5,limit:200}),{story:s,game:g,b}=h,step=mission.steps[5],seen=new Set();b.press("Talk to Skeet",{x:-29,z:-463.3},walk);
   for(let i=0;i<60*60&&s.step===5;i++){
     b.step({act:!s.n.busy&&i%9===0});const a=s.n.busy>.1&&g.actor(["skeet","moxie","pip","duke","nana","ferro","invoice"][s.n.head]);if(!a)continue;seen.add(a.id);
-    for(const aspect of [2,.46]){const l=step.view(s,aspect);assert.ok(l,"no picture of "+a.id);const [x,,z,tx,,tz]=l,k=Math.hypot(tx-x,tz-z),side=q=>((q.x-x)*(tz-z)-(q.z-z)*(tx-x))/k;assert.ok(Math.abs(side(a))<.5,a.id+" is out of the middle");assert.ok(Math.abs(side(g.hero))>.5||(g.hero.x-x)*(tx-x)+(g.hero.z-z)*(tz-z)<0||Math.hypot(g.hero.x-x,g.hero.z-z)>k,"he stands in front of "+a.id)}
+    for(const aspect of [2,.46]){const l=step.view(s,aspect);assert.ok(l,"no picture of "+a.id);const [x,,z,tx,,tz]=l,k=Math.hypot(tx-x,tz-z),side=q=>((q.x-x)*(tz-z)-(q.z-z)*(tx-x))/k;assert.ok(Math.abs(side(a))<.5,a.id+" is out of the middle");assert.ok(Math.abs(side(g.hero))>.5||(g.hero.x-x)*(tx-x)+(g.hero.z-z)*(tz-z)<0||Math.hypot(g.hero.x-x,g.hero.z-z)>k,"he stands in front of "+a.id);
+      // Nobody else is on top of whoever is talking, or growing out of their head from further off.
+      for(const o of g.actors)if(o!==a&&o.fixed&&o.state!=="drive"&&Math.hypot(o.x-a.x,o.z-a.z)<6){const on=((o.x-x)*(tx-x)+(o.z-z)*(tz-z))/k;assert.ok(on<.3||Math.abs(side(o)-side(a))/on*k>(on<3.5?.45:.25),o.id+" is in the picture of "+a.id)}}
   }
   assert.equal(seen.size,7,[...seen].join());
 });
@@ -60,7 +62,7 @@ test("Khan holds the bill at the end he reads from, for as long as it is up",()=
 });
 test("the taxi never comes through the camera on the way out, and the road ahead of it is clear at the end",()=>{
   const h=open("wanted",{take:13,limit:200,films:"watch"}),{story:s,game:g,b}=h;b.press("Open the clapperboard",at(spots.read),walk);while(s.step<15)b.step();write(h);
-  while(!s.done){b.step();const f=s.film,c=g.vehicle("taxi");if(!f||s.step!==16||!f.i)continue;for(const aspect of [2,.46]){const l=f.view(s,false,aspect);if(!l)continue;const [x,y,z]=l,d=Math.hypot(x-c.x,z-c.z);assert.ok(d>2.4||y>c.y+3,"the lens is "+d.toFixed(1)+" m from the taxi in shot "+f.i)}}
+  while(!s.done){b.step();const f=s.film,c=g.vehicle("taxi");if(!f||s.step!==16||!f.i)continue;for(const aspect of [2,.46]){const l=f.view(s,false,aspect);if(!l)continue;const [x,y,z]=l,d=Math.hypot(x-c.x,z-c.z);assert.ok(d>2.4||y>c.y+3,"the lens is "+d.toFixed(1)+" m from the taxi in shot "+f.i);for(const o of g.cars)assert.ok(o===c||f.i===1||y>o.y+3.4||Math.hypot(x-o.x,z-o.z)>2.2,"the lens goes through "+o.model+" in shot "+f.i)}}
   const c=g.riding,x=Math.sin(c.yaw),z=Math.cos(c.yaw);for(const o of g.cars)if(o!==c){const ahead=(o.x-c.x)*x+(o.z-c.z)*z;assert.ok(!(ahead>0&&ahead<25&&Math.abs((o.x-c.x)*z-(o.z-c.z)*x)<1.8),"something stands in front of him")}
 });
 test("skipping every film leaves the same morning",()=>{const r=through("wanted",h=>play({...h,quick:true}),{seconds:200});console.log("skipped",r.time.toFixed(0)+" s");assert.equal(r.town.game.hero.ride,"taxi");assert.ok(r.town.story.done)});

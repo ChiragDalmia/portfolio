@@ -6,7 +6,8 @@ import type { Prop } from "./props";
 // The last morning, and the five things nobody is told about. Same workshop as props.ts, same rules.
 type G=CanvasRenderingContext2D;
 const paper="#efe7d3",ink="#17181c",kit=()=>new Kit();
-const say=(g:G,s:string,x:number,y:number,px:number,tint=ink,font=plainly,align:CanvasTextAlign="center")=>{g.font=font.replace("@",String(px));g.textAlign=align;g.textBaseline="middle";g.fillStyle=tint;g.fillText(s,x,y)};
+// A long name in a list is squeezed before it runs into its price.
+const say=(g:G,s:string,x:number,y:number,px:number,tint=ink,font=plainly,align:CanvasTextAlign="center")=>{g.font=font.replace("@",String(px));g.textAlign=align;g.textBaseline="middle";g.fillStyle=tint;g.fillText(s,x,y,align==="left"?px*10.8:undefined)};
 // He painted it himself, so no two letters agree.
 const own:Draw=(g,w,h)=>{
   g.fillStyle="#f3ead2";g.fillRect(0,0,w,h);g.strokeStyle="#ddd0ae";g.lineWidth=3;for(let i=1;i<5;i++){g.beginPath();g.moveTo(0,h*i/5+Math.sin(i)*3);g.bezierCurveTo(w*.3,h*i/5+4,w*.6,h*i/5-5,w,h*i/5+2);g.stroke()}
