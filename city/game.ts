@@ -12,7 +12,7 @@ import { World } from "./world.ts";
 
 export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;view:number;reset?:boolean};
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
-export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"shut"|"line";x:number;y:number;z:number;force:number;what?:string;who?:string};
+export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"shut"|"line"|"cue";x:number;y:number;z:number;force:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower";
 export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;look?:number;role?:string;pal?:Actor;stay?:boolean;wet?:number;size?:number;lift?:number;clip?:Clip;hold?:Hold};
 export type Vehicle=Body&{id:string;color:string;driver:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;goal?:Point&{v?:number};way?:Point[];fuse:number;daze:number;harm:number;keep:boolean;honk:number;mine?:boolean;loan?:boolean;mate?:string};

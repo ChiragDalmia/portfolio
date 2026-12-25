@@ -11,10 +11,10 @@ import {Mover,type Stage} from "./stage.ts";
 const weight:Record<string,number>={racer:.55,buggy:.85,bus:.55,launch:.62,jetski:.6,tug:.8,plane:.8,cart:1.4,bmx:1.5};
 // Whatever you are sitting in, and your own body when you are not.
 export class Rider {
-  stage:Stage;bank:Bank;engine?:AudioWorkletNode;motor:Mover;drive=new Drive(motors.hatch);id="";model="";surface="";shifts=0;slap=0;stroke=0;roll=0;steady=0;heat=0;left?:Vehicle;
+  stage:Stage;bank:Bank;engine?:AudioWorkletNode;motor:Mover;drive=new Drive(motors.hatch);id="";model="";surface="";shifts=0;slap=0;stroke=0;roll=0;steady=0;heat=0;gas=0;left?:Vehicle;
   constructor(stage:Stage,bank:Bank){this.stage=stage;this.bank=bank;this.motor=new Mover(stage)}
   one(key:string,level:number,cast:Parameters<Stage["play"]>[1]={}){this.bank.soon(key,b=>this.stage.play(b,{bus:"engine",...cast,level:level*vary(.14),rate:(cast.rate??1)*vary(.04)}),.3,3)}
-  update(game:Game,dt:number,now:number,ground:string){
+  update(game:Game,dt:number,now:number,ground:string,rain=0){
     const c=game.riding;
     if(c&&(c.id!==this.id||c.model!==this.model))this.swap(c);
     if(!c)this.id="";else this.left=c;
@@ -23,13 +23,15 @@ export class Rider {
     const {stage,drive}=this,sunk=!c&&!!this.left?.sunk,m=motors[this.model],s=specs[this.model],speed=c?Math.hypot(c.vx,c.vz):0,seated=!!c,air=seated&&!c.ground;
     // The engine has to climb the same hill the car does, boost and all.
     const extra=clamp(c?.turbo??0)*.5;
-    drive.step(dt,speed,seated,air&&s.kind!=="plane",s.kind==="plane"&&seated?clamp(.45+speed/s.top*.5):undefined);
+    // A propeller is heard in how hard it pulls: climbing and gathering speed open it up, and a dive lets it breathe.
+    if(c&&s.kind==="plane")this.gas+=(clamp(.3+.42*speed/s.top+.02*drive.push+.03*c.vy+.3*extra)-this.gas)*(1-Math.exp(-dt/.35));
+    drive.step(dt,speed,seated,air&&s.kind!=="plane",s.kind==="plane"&&seated?this.gas:undefined);
     if(!this.engine){if(!seated||!stage.ready)return;this.engine=stage.node("port510-engine",this.motor,{id:this.model})}
     let slip=0;
     if(c&&!air&&(s.kind==="car"||s.kind==="bike")&&speed>3){const side=Math.abs(c.vx*Math.cos(c.yaw)-c.vz*Math.sin(c.yaw));slip=clamp(Math.max((side-3)/11,(c.drift-.25)*1.05,speed>5&&drive.push<-16?.35:0))}
     const surface=s.kind==="plane"&&air?"air":c?.wet||s.kind==="boat"?"water":ground;
     if(seated&&surface!==this.surface){this.surface=surface;this.engine.port.postMessage(surface)}
-    stage.turn(this.engine,{rpm:drive.rpm*(1+.06*extra),load:Math.max(drive.load,extra),speed:air?0:speed<12?speed:12+(speed-12)*.12,slip,wet:0,work:Math.max(drive.load,extra)});
+    stage.turn(this.engine,{rpm:drive.rpm*(1+.06*extra),load:Math.max(drive.load,extra),speed:air?0:speed<12?speed:12+(speed-12)*.12,slip,wet:air?0:rain,work:Math.max(drive.load,extra)});
     // A held note tires the ear, so cruising sinks back and any change of pace returns.
     this.steady+=((speed>8&&Math.abs(drive.push)<2.2&&!slip?1:0)-this.steady)*(1-Math.exp(-dt/(Math.abs(drive.push)<2.2?1.6:.15)));
     this.motor.move(0,0,(weight[this.model]??.9)*(1-.34*this.steady)*(1.3+.4*clamp(1-drive.rpm/(m.idle*2.4)))*(c?.wet||sunk?.6:1),sunk?420:c?.wet?2200:18000,now);

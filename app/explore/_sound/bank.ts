@@ -4,8 +4,8 @@ type Take={buffer:AudioBuffer;uses:number};
 type Shelf={takes:Take[];want:number;serial:number;last:number;used:number;tries:number};
 type Wait={run:(buffer:AudioBuffer)=>void;until:number};
 // A note in a song may come round often. A crash may not.
-const played=/^(pad|bass|tine|steel|lead|brass|kit):/,tired=(key:string)=>played.test(key)?48:5;
-const airy=["wind","city","surf","murmur","wash","rustle","cheer"];
+const played=/^(pad|bass|tine|steel|lead|brass|kit|keys|bow|sing):/,tired=(key:string)=>played.test(key)||key.startsWith("bar:")?48:5;
+const airy=["wind","city","surf","murmur","wash","rustle","cheer","rain","roof","stands"];
 // Keeps finished sounds. A worker draws one at a time, most urgent first, and
 // a take that has played a few times is swapped for one never heard before.
 export class Bank {
@@ -58,7 +58,7 @@ export class Bank {
     this.worker.postMessage({key,take:shelf.serial++,rate:this.pace(key),small:this.small} satisfies Order);
   }
   // An echo has to match the speakers. Distant air has no treble to keep.
-  pace(key:string){return key.startsWith("hall:")?this.audio.sampleRate:airy.includes(key)||this.small&&played.test(key)&&!key.startsWith("kit:")?24000:/^(pass|idle):/.test(key)||played.test(key)?Math.min(this.rate,32000):this.rate}
+  pace(key:string){return key.startsWith("hall:")?this.audio.sampleRate:key==="thunder"?12000:this.small&&key.startsWith("sing:")?16000:this.small&&played.test(key)&&!key.startsWith("kit:")?20000:airy.includes(key)?24000:/^(pass|idle):/.test(key)||played.test(key)?Math.min(this.rate,32000):this.rate}
   store({key,sides}:Parcel){
     this.busy="";
     const shelf=this.shelves.get(key);

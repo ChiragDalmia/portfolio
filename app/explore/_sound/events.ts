@@ -20,12 +20,26 @@ export const stuff:Record<PropKind,[Stuff,number,Stuff?]>={
 const horns:Record<string,string>={bus:"honk:truck",camper:"honk:truck",van:"honk:low",pickup:"honk:low",wagon:"honk:low",gold:"honk:low",cart:"honk:small",moto:"honk:small",buggy:"honk:small",jetski:"honk:small",bmx:"ringer",launch:"honk:boat",plane:"honk:boat",tug:"honk:tug"};
 const frame=(model?:string)=>{const kind=specs[model??""]?.kind;return kind==="bike"?"wheels":kind==="boat"?"boat":kind?"car":"body"};
 
+// What a mission can ask for by name. A name nobody knows is silent.
+type Cue=[layers:Layer[],size?:number,range?:number];
+export const cues:Record<string,(f:number)=>Cue>={
+  slate:f=>[[{key:"slate",level:.9*f,echo:.3}],16],umbrella:f=>[[{key:"umbrella",level:.8*f},{key:"cloth",level:.4*f}],8,50],bolt:f=>[[{key:"bolt",level:.7*f,echo:.4}],10,80],
+  thunder:f=>[[{key:"thunder",level:f,echo:.4}],400,4000],ferry:f=>[[{key:"honk:ferry",level:.8*f,echo:.6}],70,900],horn:f=>[[{key:"honk:truck",level:.6*f}],20,160],
+  carts:f=>[[{key:"crash:wheels",level:.4*f},{key:"break:metal",level:.25*f,rate:1.3}],8,70],crowd:f=>[[{key:"cheer",level:1.1*f},{key:"cheer",level:.8*f,rate:.9,delay:.16}],34,260],
+  switch:f=>[[{key:"clunk",level:.8*f,echo:.4}],12,110],whoosh:f=>[[{key:"whoosh",level:.9*f}],14,90],glass:f=>[[{key:"break:glass",level:.8*f}],12],crash:f=>[[{key:"crash:car",level:.7*f},{key:"break:metal",level:.5*f}],16,200],
+  splash:f=>[[{key:"splash",level:f}],14],door:f=>[[{key:"latch",level:.5*f},{key:"door",level:.9*f,delay:.09}],8,60],paper:f=>[[{key:"paper:move",level:f}],5,30],stamp:f=>[[{key:"stamp",level:.8*f}],8,50],pen:f=>[[{key:"paper:over",level:.8*f}],4,20],
+  phone:f=>[[0,.14,.7,.84].map((delay,i)=>({key:i%2?"bar:81":"bar:84",level:.7*f,delay})),5,30],
+  camera:f=>[[{key:"shift",level:.5*f,rate:1.6},{key:"paper:over",level:.6*f,delay:.05}],6,40],whistle:f=>[[{key:"whistle",level:.7*f}],18,140],bell:f=>[[{key:"lap-bell",level:.9*f}],22,180],
+  gun:f=>[[{key:"wheel-gun",level:.9*f}],10,90],jack:f=>[[{key:"car-drop",level:.9*f}],10,80],tyre:f=>[[{key:"tire",level:.8*f}],8,60],chute:f=>[[{key:"chute",level:f}],16],
+};
+for(const [name,same] of Object.entries({clap:"slate",clapper:"slate",trolley:"carts",swell:"crowd",light:"switch",flag:"whoosh",tire:"tyre",photo:"camera"}))cues[name]=cues[same];
 // `own` is something that happened to you, `seat` the vehicle you are in.
 export function hear(e:Event,own:boolean,ground:string,seat="",r=Math.random):Heard{
   const f=clamp(e.force),vary=(by:number)=>1+by*(r()*2-1),of=frame(e.what),far=own?14:9;
   const out=(layers:Layer[],more:Partial<Heard>={}):Heard=>({layers:layers.map(l=>({...l,level:l.level*vary(.1),rate:(l.rate??1)*vary(.035)})),size:far,range:120,...more});
   switch(e.kind){
     case "line":return out([]);
+    case "cue":{const [layers,size=far,range=120]=Object.hasOwn(cues,e.what??"")?cues[e.what!](.3+.7*f):[[]];return out(layers,{size,range})}
     case "step":{
       const push=.26+.5*f,roll=(.085-.06*f)*vary(.18);
       return out([{key:"heel:"+ground,level:push},{key:"toe:"+ground,level:push*(.6+.35*f),delay:roll},...(r()<.4?[{key:"scuff:"+ground,level:push*.5,delay:.12}]:[])],{size:5,range:35});
@@ -68,6 +82,8 @@ export function hear(e:Event,own:boolean,ground:string,seat="",r=Math.random):He
     case "start":
       if(e.what==="siren")return out([{key:"siren",level:.34}],{size:22,range:260});
       if(e.what==="firework")return out([{key:"firework",level:.55+.6*f,rate:vary(.12)},{key:"break:drum",level:.4*f,rate:.6}],{size:60,range:600});
+      // "Cut. One more take."
+      if(e.what==="retry")return out([{key:"slate",level:.8,bus:"ui",echo:.3}],{size:20});
       if(e.what==="job")return out([{key:"stamp",level:.8,bus:"ui"},{key:"paper:move",level:.9,delay:.09,bus:"ui"}],{size:20});
       if(e.what==="piano")return out([50,62,65,69,72,76].map((n,i)=>({...nearest("tine",n),level:.8,delay:i*.11,bus:"ui" as Bus,echo:.4})),{size:30});
       // A ring in the sky answers higher each time. The gym bell and a starter's whistle do the rest.
