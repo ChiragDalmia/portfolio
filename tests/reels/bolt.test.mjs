@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { watchers } from "../../city/reels/bolt.ts";
+import { clear,fan,hears,loud,rays,reach,sees,torch,turn } from "../../city/reels/watch.ts";
+import { World } from "../../city/world.ts";
+import { city,open,through } from "./run.mjs";
+
+const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),P=([x,z])=>({x,z});
+// Would he be in the light there? A little wider than the light really is, as anybody would play it.
+const lit=(h,p,more=.1)=>watchers(h.story).some(m=>m.on&&sees({...m.eye,half:m.eye.half+more,far:m.eye.far+1},{...p,y:h.game.hero.y},h.game.world));
+// Walks a line of points with the same keys as everybody. A careful man stops while there is a light across his way.
+function sneak(h,points,{careful=true,run=false}={}){
+  const {b,game:g,story:s,town}=h,step=s.step;let top=0;
+  for(const p of points.map(P)){const end=g.time+60;while(gap(g.hero,p)>.8){
+    if(town.menu||s.film||s.step!==step&&p===points.at(-1))return top;assert.ok(g.time<end,"stuck at "+[g.hero.x,g.hero.z].map(n=>n.toFixed(1))+" on the way to "+[p.x,p.z]);top=Math.max(top,s.n.seen??0);
+    const d=gap(g.hero,p),u={x:(p.x-g.hero.x)/d,z:(p.z-g.hero.z)/d};b.view=Math.atan2(u.x,u.z);
+    if(careful&&!lit(h,g.hero,0)&&[1.2,2.4,4,6].some(k=>k<d+2&&lit(h,{x:g.hero.x+u.x*k,z:g.hero.z+u.z*k})))b.step();else b.step({y:Math.min(1,.4+d),sprint:run})}}
+  return top;
+}
+const act=(h,text)=>{h.b.wait(.1);assert.match(h.game.prompt?.text??"",new RegExp(text));h.b.tap("act");h.b.wait(.1)};
+const until=(h,test,most=60)=>{const end=h.game.time+most;while(!test()){assert.ok(h.game.time<end,"nothing happened");h.b.step()}};
+const home=h=>{assert.ok(!h.town.menu,"lost at step "+h.story.step+": "+h.town.menu?.text+" "+[h.game.hero.x,h.game.hero.z,h.game.time].map(n=>n.toFixed(1)));h.b.board("hero",{seconds:40});until(h,()=>h.story.film,10);h.film();assert.match(h.town.todo,/Get out/);for(let i=0;i<40;i++)h.b.step({y:1});assert.ok(gap(h.game.hero,{x:-96.3,z:447})<1.5,"nobody drives");h.b.off();h.b.view=.35;until(h,()=>{h.b.step({y:1});return h.story.film},20);h.film()};
+const long=[[-98.6,488],[-104.6,489],[-105,478.6],[-105,472],[-106,470.5],[-105.4,466],[-104.6,461.4],[-105.4,458.6],[-119,457],[-124,455.5],[-129,441.4],[-136,441.4],[-148,448],[-152.6,448]];
+const short=[[-98.6,488],[-106,489.5],[-128,489],[-134,487.2],[-146,487.2],[-152,484],[-154,474],[-153,462],[-152.6,456.6]];
+const back=[[-146,447.5],[-136,441.4],[-129,441.4],[-119,456],[-108,458],[-104,460],[-104,462.6],[-106,465.5]];
+const north=h=>{sneak(h,[[-103.9,469.4]]);until(h,()=>watchers(h.story)[3].eye.x<-116);sneak(h,[[-104.2,461],[-103,458],[-99.4,449]])};
+const south=h=>{sneak(h,[[-103.9,469.4]]);until(h,()=>{const e=watchers(h.story)[0].eye;return e.x<-111&&e.z<480},40);sneak(h,[[-105.8,469.4],[-105.8,472],[-104.6,476],[-104.4,484],[-103,488],[-98,488.5]])};
+const steal=(way,out)=>h=>{h.film();sneak(h,way);act(h,"Lift the tarp");h.film();sneak(h,back);act(h,"Read the wreck forms");h.film();out(h);home(h)};
+
+test("what they see is a cone of light that stops at the first solid thing",()=>{
+  const w=new World(city,()=>new Set()),eye={x:-130,z:475,y:1.2,yaw:0,...torch},at=(d,a,y=1.2)=>({x:-130+Math.sin(a)*d,z:475+Math.cos(a)*d,y});
+  assert.ok(sees(eye,at(8,0),w)>sees(eye,at(20,0),w),"nearer is brighter");assert.equal(sees(eye,at(8,torch.half+.12),w),0,"outside the edge is dark");assert.equal(sees(eye,at(torch.far+2,0),w),0,"it does not go on for ever");assert.equal(sees(eye,at(8,Math.PI),w),0,"nobody has eyes in the back of his head");
+  const wall={kind:"wall",x:-130,z:481,w:4,d:.4,yaw:0,base:1,top:4,rise:0};assert.ok(sees(eye,at(8,0),w,[wall])===0&&!clear(w,eye,at(8,0),[wall]));assert.ok(clear(w,eye,at(8,0),[{...wall,top:1.9}]),"nobody hides behind a kerb");
+  assert.ok(Math.abs(reach(w,-130,475,1.2,0,20,[wall])-5.8)<.1);const f=fan(w,eye,rays,[wall]);assert.equal(f.length,rays);assert.ok(f[(rays-1)/2]<6.5&&Math.max(...f)<=torch.far);
+  assert.ok(loud(4)<3&&loud(9)>10,"running is loud");assert.ok(hears(eye,at(9,2),loud(9),w)&&!hears(eye,at(9,2),loud(4),w));
+  assert.ok(Math.abs(turn(3,-3,.1)-3.1)<1e-9||Math.abs(turn(3,-3,.1)+Math.PI*2-3.1)<1e-9,"the short way round");
+});
+test("the long dark way, with one eye on the lights, is never nearly seen",()=>{
+  const r=through("bolt",steal(long,north),{seconds:200});assert.equal(r.retries,0);assert.ok(!r.lines.some(l=>l.startsWith("bolt-badge")));assert.ok(r.lines.includes("bolt-bill-1"));
+});
+test("the short way across their lights can be done too, and so can the gate",()=>assert.equal(through("bolt",steal(short,south),{seconds:200}).retries,0));
+test("he is noticed first, then seen, then tried again from close by",()=>{
+  const h=open("bolt",{take:2,limit:200}),{story:s,game:g,b}=h;assert.equal(s.step,2);
+  let noticed=0;b.watch.push(()=>{if(!noticed&&s.n.seen>=.4)noticed=g.time});// Out in the open, where one of them is looking.
+  sneak(h,[[-119,457],[-121.5,458.5]],{careful:false});until(h,()=>h.town.menu,60);
+  assert.ok(noticed&&g.time-noticed>1.4,"a fair second to get out of it: "+(g.time-noticed));assert.ok(h.log.lines.some(l=>l.startsWith("bolt-heard")));const first=h.town.menu.text;assert.equal(h.log.retries,1);
+  const t=g.time;h.retry();b.wait(.3);assert.ok(g.time-t<2&&!h.town.menu&&s.step===2&&gap(g.hero,{x:-105.4,z:458.6})<1.5,"back in play");assert.ok((s.n.seen??0)<.1);
+  sneak(h,[[-119,457],[-121.5,458.5]],{careful:false});until(h,()=>h.town.menu,60);assert.notEqual(h.town.menu.text,first,"never the same joke twice running");
+});
+test("noticed, and out of the light in time, Invoice wins them back",()=>{
+  const h=open("bolt",{take:2,limit:120}),{story:s}=h;sneak(h,[[-119,456]]);until(h,()=>{const p=h.game.hero;h.b.view=Math.atan2(-121.5-p.x,458.5-p.z);if(gap(p,{x:-121.5,z:458.5})>.8)h.b.step({y:.6});return s.n.seen>=.4},60);sneak(h,[[-114.5,456.4],[-107.6,458]],{careful:false});
+  until(h,()=>h.log.lines.some(l=>l.startsWith("bolt-pull")),20);assert.equal(h.log.retries,0);assert.ok(!h.town.menu);until(h,()=>s.n.seen<.05,20);
+});
+test("a visitor signs the book, walks in the light and signs out in front of Vale",()=>{
+  const r=through("bolt",h=>{
+    const {b,story:s}=h,o={careful:false};h.film();sneak(h,[[-99,488.5],[-101,488.6]],o);act(h,"Sign the visitors");b.wait(11);assert.match(h.town.todo,/light/);
+    assert.ok(sneak(h,[[-112,489],[-134,487.2],[-146,487.2],[-152.6,484],[-154,474],[-153,460],[-152.6,456.6]],o)<.3);act(h,"Lift the tarp");h.film();
+    sneak(h,[[-146,449],[-136,456],[-119,456],[-108,458],[-104,460],[-104,462.6],[-106,465.5]],o);act(h,"Read the wreck forms");h.film();assert.match(h.town.todo,/Sign out/);
+    sneak(h,[[-104.6,470],[-104.6,476],[-104.4,484],[-103.6,486.8]],o);until(h,()=>h.game.prompt?.text==="Sign out",30);b.tap("act");until(h,()=>s.n.signed,30);sneak(h,[[-99,488.5],[-98,470],[-98,456]],o);home(h)},{seconds:220});
+  assert.equal(r.retries,0);for(const l of ["bolt-sign-4","bolt-tour-2","bolt-out-4"])assert.ok(r.lines.includes(l),l);
+});
+test("a visitor who runs is walked back to the gate, still a visitor",()=>{
+  const h=open("bolt",{limit:120}),o={careful:false};h.film();sneak(h,[[-99,488.5],[-101,488.6]],o);act(h,"Sign the visitors");h.b.wait(11);
+  for(let i=0;i<4&&!h.town.menu;i++)sneak(h,[[-128,489],[-106,489]],{...o,run:true});assert.match(h.town.menu.text,/walked back/);h.retry();
+});
+test("every film can be watched, and no two lines are said at once",()=>{
+  const h=open("bolt",{films:"watch",limit:400}),said=[],long=[];let film=0;h.b.watch.push(()=>{for(const e of h.game.events)if(e.kind==="line")said.push([h.game.time,h.story.lasts(e.who)]);if(h.story.film)film+=1/60;else if(film){long.push(film);film=0}});
+  h.film();sneak(h,short);act(h,"Lift the tarp");h.film();sneak(h,back);act(h,"Read the wreck forms");h.film();south(h);home(h);h.b.wait(.5);assert.ok(h.log.won);
+  assert.equal(long.length,5);for(const t of long)assert.ok(t<=20.2,"a film of "+t.toFixed(1)+" s");for(let i=1;i<said.length;i++)if(said[i][0]-said[i-1][0]<said[i-1][1]-.05)assert.ok(said[i][0]-said[i-1][0]>.2);
+});
+test("it can be picked up from every mark, and the city is left as it was",()=>{
+  for(const take of [1,2,4,6,7]){const h=open("bolt",{take,limit:200});assert.equal(h.story.step,take);for(const n of ["yard","meter","torch0","torch2"])assert.ok(h.game.sets.has(n),n+" at "+take);assert.ok(Math.abs(h.game.hero.y-1.2)<.3,"on the ground at "+take);h.b.wait(1);assert.ok(!h.town.menu)}
+  const h=open("bolt",{take:7,limit:200}),g=h.game;home(h);h.b.wait(1);assert.ok(h.log.won);assert.equal(g.sets.size,0);assert.ok(!g.actors.some(a=>/mechanic|gateman/.test(a.id)));assert.equal(g.vehicle("hero")?.mate??"","");assert.ok(!g.hero.clip&&!h.story.who("khan").clip);
+});

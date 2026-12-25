@@ -161,7 +161,7 @@ function yard():Prop{
   k.tyres(26,6,6);k.tyres(26.8,6.7,5);k.tyres(26.1,7.4,6);k.tyres(26.7,8.4,3);k.put(27.4,.34,7.7,.3,()=>k.tyres(0,0,1),1.35);k.tyres(33.2,1.6,2);k.tyres(-9.4,-2,3);
   // Floodlight mast. It is aimed at the one gap you want to use.
   k.truss([22.5,.3,-4],[22.5,9,-4],.42,"#8b919c",.03);k.k("concrete").box(22.5,.25,-4,1.2,.5,1.2,"#83858a");k.k("plain").box(22.5,9.05,-4,2.6,.1,.12,dark);for(let i=0;i<4;i++)k.head(21.5+i*.67,9.35,-3.95,1.1-i*.12,.42,.24,"#fff3da",dark,0);k.put(22.5,8.4,-4,Math.PI*.8,()=>k.head(0,0,.35,0,.5,.24,"#fff3da",dark,0));
-  k.lamp(31,6,.3,1.5);k.lamp(36,5,.8,1.5);k.lamp(25,6,-2,1.2);k.lamp(4,4,0,1.4);
+  k.lamp(31,6,.3,1.5);k.lamp(36,5,.8,1.5);k.lamp(25,6,-2,1.2);k.lamp(4,4,0,1.4);k.lamp(13.5,9,1,8);
   k.k("plain").box(22.9,1.1,-3.72,.4,.6,.22,"#6d7a72");k.lead([[22.9,-3.5],[30,-2.2],[34.8,-3.2]]);k.lead([[22.3,-3.4],[12,-2],[2,-3.4],[-3.6,-3]]);
   // The hoist, with a car on it that is missing exactly one bolt.
   k.k("plain");for(const x of [-7.15,-3.85]){k.box(x,1.5,-3.5,.34,3,.4,"#2c5aa8");k.box(x,.04,-3.5,.7,.08,.9,"#1d3f78");for(const z of [-1.2,1.2])k.put(x,1.42,-3.5,0,()=>k.box(x<-5?.6:-.6,0,z*.7,1.1,.1,.12,"#f2b21b",x<-5?-z*.45:z*.45))}k.box(-5.5,3.06,-3.5,3.6,.14,.3,"#2c5aa8");k.print(-5.5,3.06,-3.34,1.6,.13,stencil("MAX LOAD: ASK","#fff"),{px:420});
@@ -410,7 +410,7 @@ function torch():Prop{
   const k=kit(),wide=Math.sin(beam.half)*beam.far*2;k.put(-.3,1.12,.34,0,()=>{k.k("plain").cylinder(0,0,0,.035,.24,"#24262c",10,.045);k.disc(0,.125,0,.1,.1,"#fff1cc",10,250)},Math.PI/2);
   const draw:Screen["draw"]=(g,w,h,p)=>{
     const list=p.text?.split(",").map(Number);if(!p.on||!list||list.length<rays)return;const u=h/beam.far,warm=p.t,at=(i:number,k=1):[number,number]=>{const a=beam.half*(i/(rays-1)*2-1),d=list[i]/5*u*k;return [w/2-Math.sin(a)*d,h-Math.cos(a)*d]};
-    const glow=g.createRadialGradient(w/2,h,0,w/2,h,h),tint=(a:number)=>`rgba(255,${Math.round(236-warm*92)},${Math.round(186-warm*140)},${a})`;glow.addColorStop(0,tint(.15));glow.addColorStop(.06,tint(.62+warm*.2));glow.addColorStop(.55,tint(.4+warm*.25));glow.addColorStop(.93,tint(.22+warm*.3));glow.addColorStop(1,tint(.05));
+    const glow=g.createRadialGradient(w/2,h,0,w/2,h,h),tint=(a:number)=>`rgba(255,${Math.round(236-warm*92)},${Math.round(186-warm*140)},${a})`;glow.addColorStop(0,tint(.15));glow.addColorStop(.06,tint(.52+warm*.25));glow.addColorStop(.55,tint(.32+warm*.28));glow.addColorStop(.93,tint(.17+warm*.3));glow.addColorStop(1,tint(.05));
     g.fillStyle=glow;g.beginPath();g.moveTo(w/2,h);for(let i=0;i<rays;i++)g.lineTo(...at(i));g.fill();
     // Its edges, so that a foot over the line is a foot over the line.
     g.strokeStyle=tint(.5+warm*.4);g.lineWidth=1.6;g.beginPath();g.moveTo(...at(0,.06));g.lineTo(...at(0));for(let i=1;i<rays;i++)g.lineTo(...at(i));g.lineTo(...at(rays-1,.06));g.stroke();
@@ -428,9 +428,9 @@ function meter():Prop{
   k.lamp(0,.8,.5,.35);
   const fare=(t:number)=>(48211.4+Math.floor(t)*.2).toFixed(2);
   return {kit:k,screens:[
-    {at:[[0,.845,.0125]],w:.37,h:.13,px:[592,208],glow:2.2,key:(_p,t)=>fare(t),draw(g,w,h,_p,t){g.fillStyle="#180605";g.fillRect(0,0,w,h);g.textAlign="right";g.textBaseline="middle";g.font=plainly.replace("@",String(h*.8));g.fillStyle="#3a0d09";g.fillText("88888.88",w*.97,h*.54);g.fillStyle=red;g.shadowColor=red;g.shadowBlur=h*.09;g.fillText(fare(t),w*.97,h*.54)}},
+    {at:[[0,.845,.0125]],w:.37,h:.13,px:[592,208],glow:1.5,key:(_p,t)=>fare(t),draw(g,w,h,_p,t){g.fillStyle="#180605";g.fillRect(0,0,w,h);g.textAlign="right";g.textBaseline="middle";g.font=plainly.replace("@",String(h*.8));g.fillStyle="#3a0d09";g.fillText("88888.88",w*.97,h*.54);g.fillStyle=red;g.shadowColor=red;g.shadowBlur=h*.09;g.fillText(fare(t),w*.97,h*.54)}},
     // From outside it is only a red light that comes and goes under the hem.
-    {at:[[0,.03,0]],w:3.6,h:6.2,px:[116,200],glow:1.6,yaw:Math.PI,pitch:-Math.PI/2,key:(_p,t)=>t%1<.5?1:0,draw(g,w,h,_p,t){const c=g.createRadialGradient(w/2,h/2,w*.2,w/2,h/2,w*.5);c.addColorStop(0,"rgba(255,58,40,"+(t%1<.5?.75:.35)+")");c.addColorStop(1,"rgba(255,58,40,0)");g.save();g.translate(0,h/2);g.scale(1,h/w);g.translate(0,-h/2+(h-w)/2-(h-w)/2);g.fillStyle=c;g.fillRect(0,-h,w,h*3);g.restore()}}]};
+    {at:[[0,.03,0]],w:3.6,h:6.2,px:[116,200],glow:1.6,yaw:Math.PI,pitch:-Math.PI/2,key:(_p,t)=>t%1<.5?1:0,draw(g,w,h,_p,t){const c=g.createRadialGradient(w/2,h/2,w*.2,w/2,h/2,w*.5);c.addColorStop(0,"rgba(255,58,40,"+(t%1<.5?.5:.22)+")");c.addColorStop(1,"rgba(255,58,40,0)");g.save();g.translate(0,h/2);g.scale(1,h/w);g.translate(0,-h/2+(h-w)/2-(h-w)/2);g.fillStyle=c;g.fillRect(0,-h,w,h*3);g.restore()}}]};
 }
 // One wreck form at a time, close enough to read. What it is about is in `text`; "DRIVER|name" is the last one in the pile.
 function form():Prop{
