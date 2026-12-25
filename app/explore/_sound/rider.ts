@@ -8,7 +8,7 @@ import {motors} from "./motors.ts";
 import {Mover,type Stage} from "./stage.ts";
 
 // Loudness of each engine at your own ears, set so none drowns the tune.
-const weight:Record<string,number>={racer:.85,buggy:.85,bus:.55,launch:.62,jetski:.6,tug:.8,plane:.8,cart:1.4,bmx:1.5};
+const weight:Record<string,number>={racer:1,buggy:.85,bus:.55,launch:.62,jetski:.6,tug:.8,plane:.8,cart:1.4,bmx:1.5};
 // Whatever you are sitting in, and your own body when you are not.
 export class Rider {
   stage:Stage;bank:Bank;engine?:AudioWorkletNode;motor:Mover;drive=new Drive(motors.hatch);id="";model="";surface="";shifts=0;slap=0;stroke=0;roll=0;steady=0;heat=0;gas=0;left?:Vehicle;

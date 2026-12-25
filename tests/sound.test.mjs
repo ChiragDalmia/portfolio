@@ -265,7 +265,7 @@ test("songs follow the story on bar lines, and a hit lands on the next beat",()=
   town.story.song="final";await run(5,hot);assert.equal(groove.song,"final");sound.ask("hush",1);await run(1);assert.equal(groove.part,"hush");await run(20,hot);assert.equal(groove.part,"hush","the pit stop holds");
   const asked=card.currentTime,n=turns.length;sound.ask("back",1);await run(1,hot);assert.equal(groove.part,"chorus");assert.ok(turns[n]-asked<.8,"late by "+(turns[n]-asked));assert.equal(groove.lift,0,"coming back is not a lap");
   // Every lap comes in on a bar line with more people than the last, and the fourth lap has them all.
-  for(const lap of [1,2,3]){const n=turns.length,from=card.currentTime;sound.ask("lap",1);sound.ask("lap",1);await run(3,hot);assert.equal(groove.lift,lap);assert.equal(parts[n],"final:chorus");assert.ok(turns[n]-from<240/songs.final.bpm+.6,"lap "+lap+" came "+(turns[n]-from).toFixed(2)+" s late");await run(4,hot)}
+  await run(7,hot);for(const lap of [1,2,3]){const n=turns.length,from=card.currentTime;sound.ask("lap",1);sound.ask("lap",1);await run(3,hot);assert.equal(groove.lift,lap);assert.equal(parts[n],"final:chorus");assert.ok(turns[n]-from<240/songs.final.bpm+.6,"lap "+lap+" came "+(turns[n]-from).toFixed(2)+" s late");await run(5.5,hot)}
   sound.ask("lap",1);await run(1,hot);assert.equal(groove.laps,3);
   town.story.song="";town.story.heat=0;await run(14);assert.equal(groove.song,"");assert.ok(card.played.some(p=>p.buffer.key.startsWith("sing:final")),"nobody sang");
   assert.ok(sound.mix.bank.bytes<=22*2**20*1.2,"holds "+(sound.mix.bank.bytes/2**20).toFixed(1)+" MB");
@@ -281,6 +281,8 @@ test("a hush is silence within a beat, in any song or none, until somebody lets 
   }
   // Cleared in the same breath it does not even say goodbye.
   town.story.song="take";await run(8,hot);sound.ask("hush",1);town.story.song="";const at=card.currentTime;await run(5);assert.deepEqual(band(card,at+.6).map(p=>p.buffer.key),[]);
+  // The same song a moment later is where it was, tune and all.
+  town.story.song="strip";await run(9,hot);groove.laps=1;sound.ask("hush",1);town.story.song="";await run(2,hot);assert.ok(groove.silent);town.story.song="strip";sound.ask("back",1);await run(.9,hot);assert.equal(groove.song+groove.part+groove.laps,"stripchorus1");town.story.song="";await run(9);
   // Another song ends it, and so does the next thing there is to do.
   town.story.song="rain";await run(5);assert.equal(groove.song,"rain");assert.ok(band(card,card.currentTime-4).length>2);
   sound.ask("hush",1);await run(1);assert.ok(groove.silent);town.story.step++;await run(1);assert.ok(!groove.silent);
@@ -297,9 +299,10 @@ test("the quiet song takes turns, and a glance from a guard is enough for the st
   const m=parts.length;await run(8,seen(0));assert.ok(["verse","second","thin"].includes(parts[m]),parts.slice(m).join());
 }));
 test("in the cloud there is one voice, and the chorus opens on top of it",()=>booth(false,async({sound,town,run,groove})=>{
+  const parts=[],enter=groove.enter;groove.enter=function(...a){enter.apply(this,a);parts.push(this.part)};
   const {game,story}=town;story.song="clouds";const c=game.cars.find(c=>c.model==="taxi")??game.cars[0];Object.defineProperty(game,"riding",{get:()=>c,configurable:true});let y=60;const climb=()=>{y+=9/60;c.y=y;c.ground=true;story.heat=.4},was=town.step;town.step=()=>{climb();game.time+=1/60};
   await run(9);await run(6);assert.ok(y>190&&y<216,"at "+y);assert.equal(groove.part,"bridge","played the "+groove.part+" in the cloud");
-  while(y<216.2)await run(.1);await run(1);assert.equal(groove.part,"chorus");town.step=was;void sound;
+  assert.ok(!parts.includes("chorus"),"spent before its time: "+parts);while(y<216.2)await run(.1);await run(1);assert.equal(groove.part,"chorus");town.step=was;void sound;
 }));
 test("a quiet ending stays quiet, a small win starts nothing, and a chime means something new to do",()=>booth(false,async({sound,town,run,groove})=>{
   const stings=[],sting=groove.sting;groove.sting=function(name,muted){stings.push(name);sting.call(this,name,muted)};

@@ -28,7 +28,7 @@ const quiet=(m?:object)=>!!m&&"end" in m&&m.end==="quiet";
 // The whole city by ear. Without a sound card or a worklet it says nothing.
 export class Sound {
   small:boolean;audio?:AudioContext;mix?:Mix;levels:{sound:Volume;music:Volume}={sound:2,music:2};ear=new Ear();
-  ground="sand";look=0;at={x:1e9,z:0};slow=0;paused=false;filled=false;gone=false;index=-1;step=0;greet=0;map=false;lull=0;full=0;last=0;deck=0;float=0;calm=0;story?:Story;told="";nod=0;card="";heard:Record<string,number>={};
+  ground="sand";look=0;at={x:1e9,z:0};slow=0;paused=false;filled=false;gone=false;index=-1;step=0;greet=0;map=false;lull=0;full=0;last=0;deck=0;float=0;calm=0;above=false;story?:Story;told="";nod=0;card="";heard:Record<string,number>={};
   constructor(small:boolean,audio?:AudioContext){this.small=small;this.audio=audio}
   start(){
     if(this.gone)return;
@@ -73,7 +73,8 @@ export class Sound {
   // What a mission asks for by name. Music first, then the things with a noise of their own.
   ask(name:string,force:number){
     const {groove,foley}=this.mix!;
-    if(name==="hit")groove.hit();else if(name==="lap")groove.raise();else if(name==="hush")groove.hush();else if(name==="back")groove.back();
+    if(name==="phone"&&!this.story?.song)groove.back();
+    if(name==="hit"){this.calm=this.mix!.stage.audio.currentTime+25;groove.hit()}else if(name==="lap")this.lap(true);else if(name==="hush")groove.hush();else if(name==="back")groove.back();
     else if(name.startsWith("music:"))groove.go(name.slice(6) as Part);else foley.set(name,force);
   }
   play(e:Event,game:Game){
@@ -103,7 +104,7 @@ export class Sound {
       if(now>this.look&&moved>.8){this.look=now+.1;this.at={x:at.x,z:at.z};this.ground=footing(game,at.x,at.y,at.z)}
       rider.update(game,Math.min(dt,.1),now,this.ground,story.air.wet);rider.body(game,now);booth.update(story,game,this.ear,now);
       const level=this.stakes(story,game,pulse.level,at,now,dt);
-      if(story.song==="final"&&story.n.lap)groove.raise(story.n.lap-1);
+      this.lap();
       groove.update(level,this.levels.music>0,{song:story.song,edge:Math.max(story.heat,signs.danger,.8*signs.chase),talk:!!story.line,ahead:story.mission?.song??ahead[story.mission?.id??""]});
       if(now<this.slow)return;this.slow=now+.045;
       groove.meter=foley.update({game,air:story.air,ear:this.ear,now,pulse:level,ticking:groove.song==="hush",put:(name,p,force)=>this.put(hear({kind:"cue",...p,force,what:name},false,this.ground),p,false)});
@@ -115,11 +116,15 @@ export class Sound {
       this.room(stage,bank);
     }catch{}
   }
+  // In the race the board says which lap it is. Anywhere else a lap is whatever the scene calls one.
+  lap(called=false){const {song,n}=this.story??{song:"",n:{} as Record<string,number>};if(song==="final"&&n.lap)this.mix!.groove.raise(n.lap-1);else if(called)this.mix!.groove.raise()}
   // How much is at stake, for the music. In the air it is height, and the first look over the clouds is worth a chorus.
   stakes(story:Story,game:Game,level:number,at:{y:number},now:number,dt:number){
-    const {groove}=this.mix!,c=game.riding,{song}=story;groove.hold=undefined;if(!song){this.deck=at.y;this.float=0;return level}
+    const {groove}=this.mix!,c=game.riding,{song}=story;groove.hold=undefined;if(song!=="clouds")this.above=groove.save=false;if(!song){this.deck=at.y;this.float=0;return level}
     if(song==="clouds"){
-      level=Math.max(level*.6,clamp(at.y/150)*.74);if(this.deck<216&&at.y>=216&&now>this.calm){this.calm=now+40;groove.hit()}
+      level=Math.max(level*.6,clamp(at.y/150)*.74);if(this.deck<216&&at.y>=216&&now>this.calm){this.calm=now+40;this.above=true;groove.hit()}
+      // Nobody hears the refrain before he has seen the top of them.
+      groove.save=!this.above;
       // Inside the cloud there is no beat and one voice, for as long as it takes. The chorus is waiting on top.
       if(c&&at.y>150&&at.y<216&&now>this.calm){groove.hold="bridge";if(groove.song===song&&groove.part!=="bridge"&&!groove.snap&&!groove.still)groove.go("bridge")}
     }
