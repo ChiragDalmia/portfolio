@@ -34,4 +34,4 @@ export const fan=(w:World,e:Eye&{y:number},n:number,extra:Block[]=[])=>Array.fro
 // A head turns at a steady pace and stops where it meant to.
 export const turn=(yaw:number,to:number,most:number)=>{const d=wrap(to-yaw);return Math.abs(d)<=most?to:yaw+Math.sign(d)*most};
 // Everybody on the night shift was issued the same torch. The picture of its light is cut to these numbers.
-export const torch={far:26,half:.3},rays=17;
+export const torch={far:31,half:.26},rays=17;

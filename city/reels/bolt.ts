@@ -8,20 +8,22 @@ import { gap,near,spot } from "./kit.ts";
 import { clear,fan,hears,loud,rays,sees,torch,turn,type Eye } from "./watch.ts";
 
 // One Bolt. Three men, three torches and an argument. Wherever the argument points, the light goes, and the light is all they see by.
-const post={bruno:[-144.4,478.6],tito:[-142.6,474.6],lars:[-138.4,474.8],invoice:[-139.6,479.4]} as const;
+// While they look at Invoice, one torch shines down the gap, one across the north lane and one across the south yard. Nobody crosses until they point.
+const post={bruno:[-135,474.9],tito:[-132.4,479],lars:[-130,470.6],invoice:[-130.5,475]} as const;
 const pickup={x:-148,z:482},van={x:-132,z:444},hole={x:-104,z:475},taxi={x:-152.6,z:452},desk={x:-106.6,z:466},corner={x:-105.4,z:458.6},gate={x:-102.6,z:489.2},cart={x:-146.4,z:450.6};
 const kerb=[-96.3,447,0] as const;
 type Look=Point|"up"|"invoice"|"tito"|"form";
 type Bit={lines:[id:string,look:Look][];dwell?:number};
 type Man={id:string;eye:Eye&{y:number};on:boolean;look:Look;path:number[][];round?:boolean;rest:number;hot:number};
-type Yard={men:Man[];badge:boolean;seen:number;held?:Man;last:Point;warn:number;heard:number;out:number;caught:number;bit:Bit;line:number;next:number;free:number;turn:number;still:number;told:Set<string>;search:boolean;idle:number};
+type Yard={men:Man[];badge:boolean;seen:number;held?:Man;last:Point;warn:number;heard:number;out:number;caught:number;bit:string;line:number;next:number;free:number;turn:number;times:number;still:number;told:Set<string>;search:boolean;idle:number;zone?:string};
 const yards=new WeakMap<Story,Yard>();
 const L=(n:number)=>"bolt-argue-"+n;
-// What they argue about. The first kind points somewhere he might be. The other kind is a chance to go.
-const point:Record<string,Bit>={
-  pickup:{lines:[[L(1),pickup],[L(2),pickup]],dwell:1},hole:{lines:[[L(7),hole],[L(8),hole],[L(9),hole],[L(10),hole]],dwell:1.6},van:{lines:[[L(14),van],[L(15),van],[L(16),van]],dwell:1.2},
-  form:{lines:[[L(17),"form"],[L(18),"form"],[L(19),"form"]],dwell:2.4},taxi:{lines:[["bolt-tick-1",taxi]],dwell:2.2}};
-const rest:Bit[]=[{lines:[[L(3),"up"],[L(4),"up"],[L(5),"tito"]]},{lines:[[L(6),"invoice"]],dwell:.6},{lines:[[L(12),"invoice"],[L(13),"invoice"]],dwell:.6},{lines:[[L(11),"invoice"]],dwell:1}];
+// What they argue about, and which way that turns the light.
+const bits:Record<string,Bit>={
+  pickup:{lines:[[L(1),pickup],[L(2),pickup]],dwell:1.6},crane:{lines:[[L(3),"up"],[L(4),"up"],[L(5),"tito"]]},describe:{lines:[[L(6),"invoice"]],dwell:1},fall:{lines:[[L(11),"invoice"]],dwell:1},who:{lines:[[L(12),"invoice"],[L(13),"invoice"]],dwell:.6},
+  hole:{lines:[[L(7),hole],[L(8),hole],[L(9),hole],[L(10),hole]],dwell:1.2},van:{lines:[[L(14),van],[L(15),van],[L(16),van]],dwell:1},taxi:{lines:[["bolt-tick-1",taxi]],dwell:2.4},send:{lines:[[L(17),"form"]]},form:{lines:[[L(18),"form"],[L(19),"form"]],dwell:2.2}};
+// One way round for every place he can hide. A light across his path, then a chance, then a light again.
+const rounds={corridor:["pickup","who","crane","hole","fall"],lane:["pickup","van","crane","who","describe"],yard:["van","who","crane","pickup","fall"]};
 // Never the same words twice in a row.
 const pick=(y:Yard,id:string,n:number)=>id+(1+y.turn++%n);
 const boxes=(g:Game)=>g.cars.filter(c=>c.id!==g.hero.ride&&Math.abs(c.x+140)<60&&Math.abs(c.z-474)<50).map(c=>{const s=specs[c.model];return {kind:"wall",x:c.x,z:c.z,w:s.r*1.9,d:s.spots[s.spots.length-1]*2+s.r*1.7,yaw:c.yaw,base:c.y,top:c.y+s.tall,rise:0} as Block});
@@ -32,11 +34,11 @@ const office=(p:Point)=>p.x>-108.6&&p.x<-103&&p.z>461.4&&p.z<470.6;
 
 // Everything that stands in the yard, wherever the story is picked up from.
 function dress(s:Story,g:Game,search=false){
-  const y:Yard={men:[],badge:yards.get(s)?.badge??false,seen:0,last:corner,warn:0,heard:0,out:0,caught:0,bit:point.pickup,line:0,next:g.time+.4,free:0,turn:s.takes,still:0,told:new Set(),search,idle:0};yards.set(s,y);
+  const y:Yard={men:[],badge:yards.get(s)?.badge??false,seen:0,last:corner,warn:0,heard:0,out:0,caught:0,bit:"describe",line:0,next:g.time+.4,free:0,turn:s.takes,times:0,still:0,told:new Set(),search,idle:0};yards.set(s,y);
   s.build("yard");s.build("cart");s.move("cart",{x:cart.x,z:cart.z,yaw:1.2});s.build("meter");
   const man=(id:string,name:string,x:number,z:number,yaw:number)=>{const a=s.extra(id,name,"gym",x,z,yaw);a.pace=2.6;y.men.push({id,eye:{x,z,y:a.y,yaw,far:torch.far,half:torch.half},on:true,look:"invoice",path:[],rest:0,hot:0})};
   if(!search){man("mechanic1","Bruno",...post.bruno,1.4);man("mechanic2","Tito",...post.tito,.6);man("mechanic3","Lars",...post.lars,-.3);s.put("invoice",...post.invoice,-2.4);s.pose("invoice","wave","bolt")}
-  else{man("mechanic1","Bruno",-113.6,482,Math.PI);man("mechanic2","Tito",-123,480,1.6);man("mechanic3","Lars",-146,461,-2.4);hunt(s,y)}
+  else{man("mechanic1","Bruno",-108.6,489.4,1.6);man("mechanic2","Tito",-123,480,1.6);man("mechanic3","Lars",-146,461,-2.4);hunt(s,y)}
   s.extra("gateman","Walt","retiree",gate.x,gate.z,-1.2,undefined,"lean");s.pose("gateman","lean","clipboard");
   y.men.forEach((_,i)=>s.build("torch"+i));
   const c=s.car("hero","coupe",kerb[0],kerb[1],kerb[2],"#d9433a");c.mate="khan";
@@ -46,21 +48,21 @@ function dress(s:Story,g:Game,search=false){
 const shoo=(g:Game)=>{for(const a of g.actors)if(!a.fixed&&a.state==="stroll"&&inside(a)&&gap(a,g.eye)>14){const z=a.home.z<475?425:540;Object.assign(a,{x:-101+((a.x*7)%3),z,home:{x:-100,z},goal:undefined,walk:Math.min(a.walk,6)});a.y=g.world.floor(a.x,a.z,9)}};
 // Vale has come. Everybody looks, slowly, everywhere.
 function hunt(s:Story,y:Yard){
-  const a=s.put("vale",-121,457.4,1.6);a.pace=1.7;y.men.push({id:"vale",eye:{x:a.x,z:a.z,y:a.y,yaw:1.6,far:torch.far,half:torch.half},on:true,look:desk,path:[[-109.6,457.2,2.6],[-125,457.4,1.4]],round:true,rest:0,hot:0});
-  const [b,t,l]=y.men;b.path=[[-113.6,476.4,.6],[-106,475.2,1.7],[-105.6,483.6,.4],[-107.6,489.6,.8],[-113.4,489.2,.4]];b.round=true;t.path=[[-121.4,476,2.4],[-131,484,2]];t.round=true;l.path=[[-147,458.6,3],[-138,462,2]];l.round=true;for(const m of y.men)s.who(m.id).pace=m.id==="vale"?1.7:2.1;
-  s.put("invoice",-139,481,.1);s.pose("invoice",undefined,"bolt");
+  const a=s.put("vale",-114.5,457.4,1.6);a.pace=1.7;y.men.push({id:"vale",eye:{x:a.x,z:a.z,y:a.y,yaw:1.6,far:torch.far,half:torch.half},on:true,look:desk,path:[[-109.6,457.2,2.6],[-130,457.4,1.4]],round:true,rest:0,hot:0});
+  const [b,t,l]=y.men;b.path=[[-107.6,489.6,.6],[-105.6,483.6,.4],[-104.8,476.4,1.7],[-113.6,475.4,.6],[-116.6,482,.4],[-113.4,489.2,.4]];b.round=true;t.path=[[-121.4,476,2.4],[-131,484,2]];t.round=true;l.path=[[-147,458.6,3],[-138,462,2]];l.round=true;for(const m of y.men)s.who(m.id).pace=m.id==="vale"?1.7:2.1;
+  s.put("invoice",-131,478,.1);s.pose("invoice",undefined,"bolt");
 }
 // Lights follow eyes, and eyes follow whoever they belong to.
 function live(s:Story,dt:number){
   const y=yards.get(s)!,g=s.game;if(!y)return;const extra=boxes(g),{hero:h}=g;
   y.men.forEach((m,i)=>{
-    const a=s.who(m.id),e=m.eye,walking=m.path.length>0&&g.time>=m.rest&&y.held!==m&&!y.caught;let to=e.yaw,fast=2.1;a.hush=g.time+9;
+    const a=s.who(m.id),e=m.eye,walking=m.path.length>0&&g.time>=m.rest&&y.held!==m&&!y.caught;let to=e.yaw,fast=1.35;a.hush=g.time+9;
     if(walking){const [x,z,wait=0]=m.path[0],d=Math.hypot(x-a.x,z-a.z);if(d<1.35){m.path.shift();if(m.round)m.path.push([x,z,wait]);m.rest=g.time+wait}else{if(!a.goal||a.goal.x!==x||a.goal.z!==z||a.state!=="follow")s.walk(m.id,x,z,a.pace);to=Math.atan2(x-a.x,z-a.z)+(m.round?Math.sin(g.time*1.3+i*2)*.38:0)}}
     else if(a.state==="follow"){a.state="still";a.goal=undefined}
-    if(y.caught||y.held===m){to=angle(a,y.caught?h:y.last);fast=y.caught?6:3.2}
-    else if(!walking&&m.round)to=m.id==="vale"&&a.x>-112?Math.PI*-.94+Math.sin(g.time*.9)*.2:m.id==="mechanic1"&&a.x>-108&&a.z<478?Math.PI:e.yaw+Math.sin(g.time*1.6+i)*dt*.5;
+    if(y.caught||y.held===m){to=angle(a,y.caught?h:y.last);fast=y.caught?6:2.6}
+    else if(!walking&&m.round)to=m.id==="vale"&&a.x>-112?.74+Math.sin(g.time*1.4)*.3:m.id==="mechanic1"&&a.x>-108&&a.z<478?-2.92:e.yaw+Math.sin(g.time*1.6+i)*dt*.5;
     else if(!walking&&typeof m.look!=="string")to=angle(a,m.look);
-    else if(!walking&&m.look==="form")to=m.id==="mechanic3"&&a.x>-110?Math.PI:angle(a,{x:-108,z:472});
+    else if(!walking&&m.look==="form")to=m.id==="mechanic3"?a.x>-110?-3.05:2.4:angle(a,s.who("mechanic3"));
     else if(!walking&&(m.look==="invoice"||m.look==="tito")){const o=s.who(m.look==="tito"&&m.id!=="mechanic2"?"mechanic2":"invoice");to=angle(a,o)}
     e.yaw=wrap(turn(e.yaw,to,fast*dt));if(!walking||m.round)a.yaw=e.yaw;e.x=a.x;e.z=a.z;e.y=a.y;m.on=m.look!=="up"||y.held===m||walking||!!y.caught;
     m.hot+=((y.held===m||y.caught?1:0)-m.hot)*Math.min(1,dt*7);const p=g.sets.get("torch"+i);if(!p)return;
@@ -70,19 +72,20 @@ function live(s:Story,dt:number){
 // The three of them, and a word for every place he can hide.
 function argue(s:Story,g:Game,y:Yard){
   if(y.held||y.caught||g.time<y.next||!s.quiet)return;const h=g.hero,[b,t,l]=y.men;
-  if(y.line>=y.bit.lines.length){
-    // One that points at him, then one that does not. There is always a gap.
-    const loose=y.free++%2===0,was=y.bit;y.line=0;
-    if(y.badge)y.bit=rest[y.free%rest.length];
-    else if(y.idle>9){y.idle=0;y.bit={lines:[[pick(y,"bolt-wait-",4),"invoice"]],dwell:1.4}}
-    else if(!loose||was===point.taxi||was===point.form)y.bit=rest[y.turn++%rest.length];
-    else y.bit=near(h,taxi,19)&&!y.told.has("taxi")?point.taxi:s.step>2&&h.x>-126?point.form:h.x>-110&&h.z>471?point.hole:h.z<464?point.van:point.pickup;
-    if(y.bit===point.taxi)y.told.add("taxi");
+  if(y.line>=bits[y.bit].lines.length){
+    y.line=0;if(y.bit==="form")y.told.add("back");const zone=near(h,taxi,17)&&!y.badge?"yard":h.x>-110&&h.z>471?"corridor":h.z<464?"lane":"yard",list=rounds[zone],was=y.bit;
+    if(y.badge)y.bit=["crane","who","describe","fall"][y.free++%4];
+    else if(y.idle>10&&was!=="wait"){y.idle=0;s.say(pick(y,"bolt-wait-",4),0);y.next=g.time+s.due()+1;return}
+    else if(near(h,taxi,19)&&!y.told.has("taxi")){y.told.add("taxi");y.bit="taxi"}
+    // On the way back Lars is sent for the form. He gets as far as the door, and asks.
+    else if(was==="send")y.bit="van";
+    else if(y.told.has("sent")&&!y.told.has("form")&&!l.path.length){y.told.add("form");y.bit="form"}
+    else{if(y.zone!==zone){y.zone=zone;y.free=0}y.bit=list[y.free++%list.length]}
     // Lars does the walking. He always does.
-    const at=y.bit===point.hole?[[-128,475],[-117.6,475]]:y.bit===point.form?[[-117,475],[-106.2,475.6]]:[[...post.lars]];if(!y.badge&&(at.length>1||gap(s.who(l.id),{x:post.lars[0],z:post.lars[1]})>1.4))l.path=at.map(p=>[...p]);
+    const at=y.bit==="hole"?[[-124,474],[-117,475]]:!y.badge&&!["form","van"].includes(y.bit)&&(!y.told.has("sent")||y.told.has("form"))&&gap(s.who(l.id),{x:post.lars[0],z:post.lars[1]})>1.4?[[...post.lars]]:undefined;if(at){l.path=at.map(p=>[...p]);s.who(l.id).pace=3}
   }
-  const [id,look]=y.bit.lines[y.line++],who=s.script[id]?.[0];for(const m of [b,t,l]){m.look=look;s.pose(m.id,look==="up"?"look":m.id===who&&typeof look!=="string"?"point":m.id===who&&look!=="invoice"?"argue":undefined)}
-  s.say(id,.1);y.next=g.time+s.lasts(id)+.45+(y.line>=y.bit.lines.length?y.bit.dwell??.3:0);
+  const bit=bits[y.bit],[id,look]=bit.lines[y.line++],who=s.script[id]?.[0];for(const m of [b,t,l]){m.look=m===l&&y.told.has("sent")&&!y.told.has("back")&&look!=="up"?"form":look;s.pose(m.id,look==="up"?"look":m.id===who&&typeof look!=="string"?"point":m.id===who&&look!=="invoice"?"argue":undefined)}
+  s.say(id,.1);y.next=g.time+s.lasts(id)+.45+(y.line>=bit.lines.length?bit.dwell??.3:0);
 }
 // He is noticed first, and there is always time to be a cat.
 function watch(s:Story,g:Game,dt:number){
@@ -90,18 +93,19 @@ function watch(s:Story,g:Game,dt:number){
   if(g.tick%120===0)shoo(g);y.idle=pace<.4?y.idle+dt:0;
   if(y.caught){s.n.seen=1;return now>y.caught?"fail":undefined}
   if(y.badge)return visit(s,g,y,dt,pace);
-  if(y.search){if(now>y.next&&s.quiet){if(y.line<4){const id="bolt-vale-"+ ++y.line;s.say(id,.1);y.next=now+s.lasts(id)+.4;if(y.line===4){s.walk("invoice",-141,508,2);s.pose("invoice")}}else if(!y.held){s.say(pick(y,"bolt-search-",4),0);y.next=now+11}}}else if(gap(h,taxi)<95)argue(s,g,y);
+  if(y.search){if(now>y.next&&s.quiet){if(y.line<4){const id="bolt-vale-"+ ++y.line;s.say(id,.1);y.next=now+s.lasts(id)+.4;if(y.line===4){s.walk("invoice",-141,508,2);s.pose("invoice")}}else if(!y.held){s.say(pick(y,"bolt-search-",4),0);y.next=now+11}}}else argue(s,g,y);
   let best=0,by:Man|undefined;for(const m of y.men){if(!m.on)continue;const k=Math.max(sees(m.eye,h,g.world,extra),Math.hypot(h.x-m.eye.x,h.z-m.eye.z)<1.5?.7:0);if(k>best){best=k;by=m}}
   const noise=g.riding?pace>2?24:0:h.ground?loud(pace):0;if(!y.held&&now>y.heard)for(const m of y.men)if(hears(m.eye,h,noise,g.world,extra)){y.seen=Math.max(y.seen,.42);y.heard=now+4;best=Math.max(best,.01);by??=m;break}
   const w=s.who("gateman");if(noise>6&&near(w,h,7)&&s.bark(pick(y,"bolt-walt-",2),8))y.seen=Math.min(.38,y.seen+.2);
   y.out=best>.02?now:y.out;
   if(by&&(best>.02||y.seen>=.4)){
-    if(best>.02)y.seen+=dt*(.4+best*.95);if(best>.02||!y.held)y.last={x:h.x,z:h.z};
-    if(!y.held&&y.seen>=.4){y.held=by;y.warn=now+1.25;s.pose(by.id);cut(s,by.id==="vale"?pick(y,"bolt-search-",4):y.search?pick(y,"bolt-heard-",4):heard(y,by.id));y.next=now+2}
+    if(best>.02)y.seen+=dt*(.45+best*1.3);
+    // The light goes to where he was, and stays there.
+    if(!y.held&&y.seen>=.4){y.held=by;y.last={x:h.x,z:h.z};y.warn=now+Math.max(.7,1.3-.2*y.times++);s.pose(by.id);cut(s,by.id==="vale"?pick(y,"bolt-search-",4):y.search?pick(y,"bolt-heard-",4):heard(y,by.id));y.next=now+2}
     // A fair second. Then he has seen what he has seen.
-    if(now<y.warn)y.seen=Math.min(y.seen,.72);else if(y.seen>=1){y.seen=1;y.held=by;y.caught=now+.75;s.hush();g.emit("shut",h,.6);for(const m of y.men){m.path=[];s.pose(m.id,m.id===by.id?"point":undefined)}}
-  }else if(now-y.out>.4)y.seen=Math.max(0,y.seen-dt*(y.held?.12:.4));
-  if(y.held&&!y.caught&&now>y.warn&&now-y.out>.5&&s.quiet){if(!y.search){s.say(pick(y,"bolt-pull-",4),0);s.pose("invoice","wave","bolt")}y.held=undefined;y.next=now+2.4;y.seen=Math.min(y.seen,.3);for(const m of y.men)m.look=y.search?m.look:"invoice"}
+    if(now<y.warn)y.seen=Math.min(y.seen,.72);else if(y.seen>=1){y.seen=1;y.held=by;y.last=h;y.caught=now+.75;s.hush();g.emit("shut",h,.6);for(const m of y.men){m.path=[];s.pose(m.id,m.id===by.id?"point":undefined)}}
+  }else if(now-y.out>.4)y.seen=Math.max(0,y.seen-dt*(y.held?.12:.24));
+  if(y.held&&!y.caught&&now>y.warn&&now-y.out>.5&&s.quiet){if(!y.search){s.say(pick(y,"bolt-pull-",4),0);s.pose("invoice","wave","bolt")}y.held=undefined;y.next=now+2.4;y.seen=Math.min(y.seen,.3);if(!y.search)for(const m of y.men)if(m.look!=="form")m.look="invoice"}
   s.n.seen=clamp(y.seen);s.heat=.12+y.seen*.7;crouch(s,g,y,dt,pace);return;
 }
 const says:Record<string,string[]>={mechanic1:["bolt-heard-1","bolt-heard-4"],mechanic2:["bolt-heard-3"],mechanic3:["bolt-heard-2"]};
@@ -110,9 +114,9 @@ const heard=(y:Yard,id:string)=>{const l=says[id];return l[y.turn++%l.length]};
 function crouch(s:Story,g:Game,y:Yard,dt:number,pace:number){y.still=pace<.3&&g.hero.state==="foot"?y.still+dt:0;s.act(y.still>.35?"kneel":undefined)}
 // A visitor is the opposite of a burglar: he walks, and he stays where they can see him.
 function visit(s:Story,g:Game,y:Yard,dt:number,pace:number){
-  const h=g.hero,now=g.time,l=y.men[2],a=s.who(l.id),extra=boxes(g);if(!y.search&&gap(h,taxi)<95)argue(s,g,y);else if(y.search&&now>y.next&&s.quiet&&y.line<3){const id="bolt-vale-"+ ++y.line;s.say(id,.1);y.next=now+s.lasts(id)+.4}
+  const h=g.hero,now=g.time,l=y.men[2],a=s.who(l.id),extra=boxes(g);if(!y.search)argue(s,g,y);else if(y.search&&now>y.next&&s.quiet&&y.line<3){const id="bolt-vale-"+ ++y.line;s.say(id,.1);y.next=now+s.lasts(id)+.4}
   if(!y.search){const d=gap(a,h);a.pace=clamp(d*.8,2.2,5.2);if(d>4)l.path=[[h.x+(a.x-h.x)/d*2.6,h.z+(a.z-h.z)/d*2.6]];else l.path=[];l.look=h;if(office(h)&&d<7)l.path=[]}
-  const tour=near(h,pickup,17)?1:near(h,taxi,11)?2:near(h,desk,9)?3:0;if(tour&&!y.told.has("tour"+tour)&&s.quiet&&!y.search&&near(a,h,14)){y.told.add("tour"+tour);s.say("bolt-tour-"+tour,0);y.next=now+3.4}
+  const tour=near(h,pickup,17)?1:near(h,taxi,11)?2:near(h,desk,9)?3:0;if(tour&&!y.told.has("tour"+tour)&&(s.quiet||!!s.line?.id.includes("argue"))&&!y.search&&near(a,h,14)){y.told.add("tour"+tour);cut(s,"bolt-tour-"+tour);y.next=now+3.4}
   const lost=!y.search&&inside(h)&&!office(h)&&![...y.men.map(m=>({...m.eye})),{...s.who("gateman")}].some(e=>gap(e,h)<46&&clear(g.world,e,h,extra)),runs=pace>7.4||!!g.riding&&pace>3;
   y.seen=clamp(y.seen+dt*(runs?.75:lost?.2:-.35));if(y.seen>.3&&(runs||lost)&&now>y.heard){y.heard=now+5;cut(s,"bolt-badge-"+(runs?1:2));y.next=now+3}
   s.n.seen=y.seen;s.heat=.1;s.act();if(y.seen>=1){y.caught=now+.5;s.hush()}return;
@@ -124,8 +128,9 @@ const sheets:Record<string,[string,string][]>={
 // One of these every time, never the same one twice running.
 const run=(kind:"in"|"out",done:(s:Story,g:Game,y:Yard)=>boolean|undefined):Step["tick"]=>(s,g,dt)=>{const y=yards.get(s)!,r=watch(s,g,dt),l=sheets[y.badge?"tour":kind];if(r==="fail"){s.now!.lost=l[(s.takes-1)%l.length];return r}return done(s,g,y)};
 const sign=(s:Story,g:Game)=>{const y=yards.get(s)!;return y.badge||y.search||y.caught?[]:spot({...gate},"Sign the visitors' book",()=>{
-  y.badge=true;y.seen=0;y.held=undefined;const a=s.who("gateman");s.pose("gateman",undefined,"clipboard");a.yaw=angle(a,g.hero);g.hero.yaw=angle(g.hero,a);s.hush();s.line=undefined;s.free=0;for(let i=1;i<5;i++)s.say("bolt-sign-"+i,.1);y.next=g.time+s.due()+.6;s.act("write","pen");y.bit=rest[0];y.line=0;for(const m of y.men){m.look="invoice";s.pose(m.id)}
+  y.badge=true;y.seen=0;y.held=undefined;const a=s.who("gateman");s.pose("gateman",undefined,"clipboard");a.yaw=angle(a,g.hero);g.hero.yaw=angle(g.hero,a);s.hush();s.line=undefined;s.free=0;for(let i=1;i<5;i++)s.say("bolt-sign-"+i,.1);y.next=g.time+s.due()+.6;s.act("write","pen");y.bit="describe";y.line=0;for(const m of y.men){m.look="invoice";s.pose(m.id)}
 },2.8)(s,g)};
+export const watchers=(s:Story)=>yards.get(s)?.men??[];
 const badge=(s:Story)=>!!yards.get(s)?.badge;
 
 // ---- Films. The yard is always lit the same way, so every shot starts from where somebody stands.
@@ -179,7 +184,7 @@ const car:Shot[]=[
 
 const dash=(s:Story)=>badge(s)?taxi:corner;
 const lift=(s:Story,g:Game)=>[...spot({x:-152.6,z:448.9},"Lift the tarp",st=>{st.n.lift=1},3)(s,g),...spot({x:-152.6,z:455.4},"Lift the tarp",st=>{st.n.lift=1},2.4)(s,g)];
-const reach=(s:Story,g:Game)=>{const y=yards.get(s)!,h=g.hero;if(!y.told.has("cart")&&near(h,cart,5)&&s.step>1){y.told.add("cart");cut(s,"bolt-tick-2");y.next=g.time+2.4}};
+const reach=(s:Story,g:Game)=>{const y=yards.get(s)!,h=g.hero;if(!y.told.has("cart")&&!y.held&&y.seen<.2&&near(h,cart,5)&&s.step>1){y.told.add("cart");cut(s,"bolt-tick-2");y.next=g.time+2.4}};
 export const mission:Mission={id:"bolt",title:"One Bolt",hour:22.5,pay:0,call:"Meet Invoice at the freight yard",air:{fog:.42,wet:.35},song:"hush",at:[-98,487,Math.PI],steps:[
   {film:walk,end(s,g){dress(s,g);s.place(-98.6,481.2,0)}},
   {mark:[-98.6,481.2,0],busy:true,todo:s=>badge(s)?"Stay in the light, and walk":"Slip past while they argue",goal:dash,begin(s,g){const y=yards.get(s);if(y)y.badge=false;if(s.cold||!y)dress(s,g)},spots:sign,
@@ -187,7 +192,7 @@ export const mission:Mission={id:"bolt",title:"One Bolt",hour:22.5,pay:0,call:"M
   {mark:[corner.x,corner.z,-Math.PI/2],busy:true,todo:s=>badge(s)?"Stay in the light, and walk":"Find what is ticking",goal:()=>taxi,begin(s,g){if(s.cold)dress(s,g)},spots:(s,g)=>[...lift(s,g),...sign(s,g)],
     tick:run("in",(s,g)=>{reach(s,g);return !!s.n.lift})},
   {film:tick,end(s,g){dress(s,g);s.place(-150.7,448.2,Math.PI/2)}},
-  {mark:[-150.7,448.2,Math.PI/2],busy:true,todo:"Read the forms in the office",goal:()=>desk,begin(s,g){if(s.cold)dress(s,g)},spots:(s,g)=>[...spot(desk,"Read the wreck forms",st=>{st.n.read=1},1.9)(s,g),...sign(s,g)],
+  {mark:[-150.7,448.2,Math.PI/2],busy:true,todo:"Read the forms in the office",goal:()=>desk,begin(s,g){if(s.cold)dress(s,g);const y=yards.get(s)!,l=y.men[2];if(!y.badge){y.bit="send";y.line=0;y.told.add("sent").add("taxi");l.path=[[-117,475],[-109,475.2],[-105.4,476.2]];s.who(l.id).pace=4.2}},spots:(s,g)=>[...spot(desk,"Read the wreck forms",st=>{st.n.read=1},1.9)(s,g),...sign(s,g)],
     tick:run("in",s=>!!s.n.read)},
   {film:forms,end(s,g){dress(s,g,true);s.strike("form");s.place(-106.75,466,-Math.PI/2)}},
   {mark:[-106.75,466,-Math.PI/2],busy:true,todo:s=>badge(s)?s.n.signed?"Walk away":"Sign out at the gate":"Get out through the fence",goal:s=>badge(s)&&!s.n.signed?gate:{x:-99.4,z:449},begin(s,g){if(s.cold)dress(s,g,true);if(badge(s)){const y=yards.get(s)!;y.men[3].path=[[-104.6,477],[-104.4,487.4]];y.men[3].round=false;for(const m of y.men.slice(0,3)){m.path=[];m.round=false;s.pose(m.id)}s.pose("gateman")}},
