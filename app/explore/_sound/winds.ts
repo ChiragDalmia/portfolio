@@ -3,7 +3,7 @@ import {strike} from "./hits.ts";
 
 const lead=9000;
 // Slow swells that come back to where they began, so a loop has no seam.
-function swell(r:Rng,n:number,most:number,sharp:number){
+export function swell(r:Rng,n:number,most:number,sharp:number){
   const waves=Array.from({length:9},(_,i)=>({turns:1+Math.floor(r()*most),phase:r()*TAU,size:between(r,.4,1)/(1+i*.12)})),total=waves.reduce((s,w)=>s+w.size,0);
   return (i:number)=>{let v=0;for(const w of waves)v+=w.size*Math.sin(TAU*w.turns*i/n+w.phase);return Math.max(0,.5+.95*v/total)**sharp};
 }

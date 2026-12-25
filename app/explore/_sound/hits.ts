@@ -55,7 +55,7 @@ export function burst(out:Float32Array,at:number,seconds:number,bright:number,du
 const blank=(seconds:number,rate:number)=>new Float32Array(Math.round(seconds*rate));
 const end=(out:Float32Array,rate:number,level=1,tail=.04)=>{level=Math.min(level,.92/(peak(out)||1));for(let i=0;i<out.length;i++)out[i]*=level;return [fade(out,rate,.0008,tail)]};
 type Hit=(r:Rng,rate:number)=>Float32Array[];
-const make=(seconds:number,level:number,draw:(out:Float32Array,r:Rng,rate:number)=>void,tail=.04):Hit=>(r,rate)=>{const out=blank(seconds,rate);draw(out,r,rate);return end(out,rate,level,tail)};
+export const make=(seconds:number,level:number,draw:(out:Float32Array,r:Rng,rate:number)=>void,tail=.04):Hit=>(r,rate)=>{const out=blank(seconds,rate);draw(out,r,rate);return end(out,rate,level,tail)};
 const {steel,brass,wood,enamel,rubber,glass,card,sheet,shell,tube,body,plastic}=stuff;
 
 export const hits:Record<string,Hit>={
