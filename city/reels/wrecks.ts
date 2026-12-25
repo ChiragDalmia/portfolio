@@ -1,6 +1,6 @@
 import type { Look } from "../film.ts";
 import type { Game,Vehicle } from "../game.ts";
-import { line as lane } from "../bowl.ts";
+import { back as end,Bowl,line as lane } from "../bowl.ts";
 import { speed } from "../ride.ts";
 import { angle,clamp,mix,smooth,wrap } from "../spatial.ts";
 import type { Mission,Step,Story } from "../story.ts";
@@ -24,6 +24,9 @@ const his={x:lane.x-1.75,z:lane.z+1.5},hers={x:lane.x+3.1,z:lane.z-.4};
 const crew=(s:Story)=>{s.put("skeet",his.x,his.z,2.4);s.put("moxie",hers.x,hers.z,-1.2,undefined,"lean")};
 // A good day, an average day, and then he does it backwards.
 const days=[[9,8,7,10,8],[9,7,4,8,3],[0,0,0,0,0]];
+// A ball that is nobody's turn: the lane shows it, and keeps no score.
+const first=new WeakMap<Story,Bowl>();
+const roll=(s:Story,g:Game,dt:number)=>{const b=first.get(s)!,t=s.town;b.step(dt,{x:0,act:false});for(const f of b.hits)g.emit("break",{x:lane.x+b.x,y:1.7,z:lane.z-b.z},f,"pin");t.bowl=b;t.show();t.bowl=undefined};
 const duel=(s:Story)=>{const b=s.town.bowl!;b.against("Skeet",[...days[Math.min(s.takes,days.length)-1]]);s.n.threw=s.n.rolls=0;if(s.takes<4)s.say("wrecks-one-"+s.takes,.3)};
 
 // The blue car.
@@ -69,6 +72,11 @@ function quiet(s:Story,at:{x:number;z:number},on:boolean){
   let l=waiting.get(s);if(!l)waiting.set(s,l=new Set());if(!on){courtesy(s,true);return}
   for(const c of s.game.cars)if(c.driver&&!c.keep&&!l.has(c)&&near(c,{x:at.x,z:at.z-8},42)&&!near(c,{x:at.x,z:at.z-8},14)){c.goal={x:c.x,z:c.z,v:0};l.add(c)}
 }
+// Everybody else has pulled over to the kerb by the time the picture cuts.
+function aside(s:Story,from:number,to:number){
+  let l=waiting.get(s),i=0;if(!l)waiting.set(s,l=new Set());
+  for(const c of s.game.cars)if(c.driver==="npc"&&!c.keep&&c.x>12&&c.x<44&&c.z>from&&c.z<to){const e=i%2?-1:1;s.game.put(c,28+e*11.2,to-6-(i++>>1)*11,e>0?Math.PI:0).driver="npc";c.goal={x:c.x,z:c.z,v:0};l.add(c)}
+}
 // Close enough to read the paint, and gone. It is worth a little speed.
 function graze(s:Story,g:Game){
   const h=g.hero,c=g.riding;if(!c||speed(c)<26)return;const v=speed(c),fx=h.vx/v,fz=h.vz/v;
@@ -97,13 +105,14 @@ const inside=(s:Story)=>{s.put("nana",-271.4,398,1.9);s.pose("nana","reach")};
 
 const steps:Step[]=[
   {film:[
-    {from:()=>[99.4,3.5,-460.5,95.7,2.1,-442,30],to:()=>[98.8,3.3,-459.6,95.4,2.2,-440,24],for:2.6,fade:"in",begin:s=>{crew(s);empty(s,his,7);s.put("skeet",his.x,his.z,.72);s.pose("skeet","pat");s.place(91.4,-428.6,2.2);s.stroll(95.9,-432.5)}},
-    {from:face("skeet",.62,3.7,34,.1),to:face("skeet",.5,3.2,32,.05),say:["wrecks-lane-1"],begin:s=>{s.place(95.9,-432.5,-2.42);s.put("skeet",his.x,his.z,.72,undefined,"arms")}},
+    // It opens on ten pins and a ball that is coming for the camera.
+    {from:()=>[lane.x+.9,3.5,lane.z-end-8.6,lane.x,1.7,lane.z-end+6,38],to:()=>[lane.x+.7,2.9,lane.z-end-7.6,lane.x,1.9,lane.z-end+8,34],for:2.5,hand:.5,fade:"in",begin:s=>{crew(s);empty(s,his,7);s.put("skeet",lane.x-.95,lane.z+1,Math.PI);s.who("skeet").swing=.32;s.place(91.4,-427.6,2.2);s.stroll(95.9,-431.5);const b=new Bowl(3);b.throw(.006,.72);first.set(s,b)},tick:(s,g,t,dt)=>{s.n.slow=t>1&&t<1.7?.4:1;roll(s,g,dt)}},
+    {from:face("skeet",.62,3.7,34,.1),to:face("skeet",.5,3.2,32,.05),say:["wrecks-lane-1"],begin:s=>{s.n.slow=1;s.town.show();s.place(95.9,-432.5,-2.42);s.put("skeet",his.x,his.z,.72,undefined,"arms")}},
     {from:face("max",-.55,2.7,30),say:["wrecks-lane-2"]},
     {from:face("skeet",.42,2.6,30),to:face("skeet",.36,2.35,28),say:["wrecks-lane-3"],begin:s=>s.pose("skeet","shrug")},
     {from:face("moxie",.5,3,32),say:["wrecks-lane-4"],begin:s=>s.pose("moxie","lean","cup")},
     {from:face("skeet",.2,2.3,28),to:face("skeet",.12,1.9,28),for:1.9,say:["wrecks-lane-5"],begin:s=>s.pose("skeet","argue")},
-  ],end:s=>{crew(s);s.place(lane.x+.9,lane.z+1.6,Math.PI)}},
+  ],end:s=>{s.n.slow=1;s.town.show();crew(s);s.place(lane.x+.9,lane.z+1.6,Math.PI)}},
 
   {mark:[lane.x+.9,lane.z+1.6,Math.PI],todo:s=>s.town.bowl?"":"Finish the game with Skeet",goal:()=>lane,uses:["bowl"],busy:true,
     begin:s=>{sun(17.3);crew(s);s.town.lane();duel(s)},
@@ -173,7 +182,7 @@ const steps:Step[]=[
   // Somebody has been asleep in it.
   {film:[
     {from:s=>front(s,4.3,1.5,1.75,.1,30),to:s=>front(s,3.7,1.1,1.65,-.05,27),say:["wrecks-strip-1"],begin:s=>{s.song="strip";const c=s.go("blue");s.game.put(c,kerb.x,-455,0);s.ride("blue");seated(s)}},
-    {from:()=>[20.6,1.75,-466,27,2.1,-500,46],to:()=>[20.8,1.65,-468,26,1.9,-486,52],say:["wrecks-strip-4"],hand:.5,begin:(s,g)=>{s.release();pack(s,[[29,-531],[22.5,-538],[34.5,-542]],0,13);g.emit("honk",s.chasers[0],1,"sedan")},tick:(s,g,t,dt)=>{s.chasers.forEach((c,i)=>{const v=t<2?13:36;c.goal={x:c.x,z:c.z+20,v};s.pack.push(c,(27+i%2*5-(i===2?6:0)-c.x)*1.2,v,5,dt)})}},
+    {from:()=>[24.6,1.75,-470,26.6,2.3,-500,40],to:()=>[24.4,1.6,-471,26.4,2,-500,48],say:["wrecks-strip-4"],hand:.5,begin:(s,g)=>{s.release();aside(s,-560,-425);pack(s,[[28.4,-530],[21.6,-537],[33,-541]],0,12);g.emit("honk",s.chasers[0],1,"sedan")},tick:(s,g,t,dt)=>{s.chasers.forEach((c,i)=>{const v=t<2.3?11:36;c.goal={x:c.x,z:c.z+20,v};s.pack.push(c,([28.2,21.4,33.4][i]-c.x)*1.2,v,5,dt)})}},
   ],end:s=>{s.release()}},
 
   {mark:[22.4,-436,0,"blue"],todo:s=>s.game.hero.ride==="blue"?"Get to Nana's before the door shuts":"Get back in the blue car",goal:s=>back(s)??mouth,busy:true,
