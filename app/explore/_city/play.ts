@@ -74,7 +74,7 @@ export class Play {
     else if(s.mission>0||s.take>0||s.done){if(s.at)Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,60)});t.arrive()}
     // A link to one project puts you at its door.
     const hut=p.works.find(w=>w.id===this.props.at),door=hut&&t.doors.find(d=>d.name===hut.title);
-    if(door){t.close();t.exit();if(g.riding)g.leave();const {x,y,z,yaw}=door;Object.assign(g.hero,{x,y,z,yaw:yaw+Math.PI,vx:0,vy:0,vz:0,state:"foot"})}
+    if(door){t.story.prompt=false;t.hold=99;t.close();t.exit();if(g.riding)g.leave();const {x,y,z,yaw}=door;Object.assign(g.hero,{x,y,z,yaw:yaw+Math.PI,vx:0,vy:0,vz:0,state:"foot"})}
     this.build(view.Scene);if(rest){wear(this.scene,rest.look);if(this.props.at)this.scene.lens.yaw=g.hero.yaw}
     this.controls=new Controls(this.canvas,{
       settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},fresh:()=>this.roamed<.6,panel:()=>!!this.town.menu,menu:this.pick,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
@@ -82,9 +82,10 @@ export class Play {
     });
     this.hud=new Hud(this.glass,{key:k=>this.controls.label(k),hold:(k,on)=>{if(on)this.wake();this.controls.hold(k,on)},map:()=>this.map(),turn:open=>{this.controls.free(open);if(!open)this.canvas.focus({preventScroll:true})},cue:name=>this.sound?.cue(name)});
     this.sketch();const o={signal:this.off.signal};this.back();
+    // What the card forgot is let go of while it is still forgotten. Afterwards nothing would know whose it was.
     addEventListener("resize",this.size,o);addEventListener("pagehide",()=>this.keep(true),o);addEventListener("pageshow",this.back,o);addEventListener("focus",this.back,o);document.addEventListener("visibilitychange",()=>{this.sound?.pause(document.hidden||this.lost);this.clock.clear();this.last=0;if(document.hidden)this.keep(true);else this.back();if(this.lost)this.patience()},o);
-    this.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();this.lost=true;this.sound?.pause(true);this.patience()},o);this.canvas.addEventListener("webglcontextrestored",()=>{
-      clearTimeout(this.drop);const look=keepsake(this.scene);this.scene.dispose();this.build(view.Scene);const c=this.scene;wear(c,look);this.sketch();
+    this.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();if(!this.lost)this.scene.dispose();this.lost=true;this.sound?.pause(true);this.patience()},o);this.canvas.addEventListener("webglcontextrestored",()=>{
+      clearTimeout(this.drop);const look=keepsake(this.scene);this.build(view.Scene);const c=this.scene;wear(c,look);this.sketch();
       void c.warm(t,this.goal).then(()=>{if(c===this.scene){this.lost=false;this.last=0;this.clock.clear();this.sound?.pause(document.hidden)}});
     },o);
     // The shaders compile elsewhere, which leaves time for the shape of the city.
