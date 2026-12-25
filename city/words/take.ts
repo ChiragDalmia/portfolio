@@ -6,12 +6,12 @@ import type { Line } from "../story.ts";
 //   Trailer moment: one pair of headlights, very slow, indicator on, rolling into the biggest live shot in the city.
 //   Honest route: drive a clean race and finish in the first three. The owners fetch their own cars with their own keys.
 //
-//   The numbers are for five laps with rain on the third. If the race is a different length, change grid-1 and form-3.
+//   The numbers are for four laps with rain at the end of the second. If the race is a different length, change grid-1 and form-3.
 //   Two films are running at once here, and he only sees one. The other comes over the radio, and it is funnier than it is safe.
 export const words:Record<string,Line>={
   // FILM grid, silent 4. (24,-470). Engines, big screens, a drone shot down the strip. Every screen shows Vale at a desk with flowers. Duke is on the
   // grid beside Max, being photographed by a man he pays. Max holds a folded form out of his window. Duke does not take it.
-  "take-grid-1":["nana","Five laps. Dry now. Rain on lap three."],
+  "take-grid-1":["nana","Four laps. Dry now. Rain on lap two."],
   "take-grid-2":["duke","You're in my photograph."],
   "take-grid-3":["max","There's a wreck form here for your car."],
   "take-grid-4":["duke","I don't read. I'm read about."],
@@ -74,6 +74,8 @@ export const words:Record<string,Line>={
   "take-box-1":["nana","Wets on. Two point one. Go."],
   "take-box-2":["nana","Early. It's dry. Be gentle till it isn't."],
   "take-box-3":["nana","You're skating. In. Now."],
+  // Drying out, on the last visit:
+  "take-box-4":["nana","Slicks on. They're cold. So be nice."],
 
   // PLAY "ferry", under laps two to four, on the crew's own channel, one line at a time and never over Nana's. In this order. Between lines
   // cut the camera to nothing: he is racing, and has to picture it. ferry-6 to ferry-9 belong to the last lap but one.
