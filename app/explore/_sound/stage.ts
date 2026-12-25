@@ -36,14 +36,16 @@ export class Stage {
     this.sends={music:gain(),engine:gain(),ambience:gain(),ui:gain()};
     for(const bus of buses)this.sends[bus].connect(this.send);
     this.main.connect(glue).connect(cap).connect(lid).connect(a.destination);
-    const voices=(length:number)=>Array.from({length},()=>{
-      const shape=a.createBiquadFilter(),out=gain(),pan=a.createStereoPanner(),echo=gain();
-      shape.type="lowpass";shape.Q.value=.4;
+    // Music has voices of its own, so it never takes one from the street.
+    this.slots=this.voices(small?16:30);this.band=this.voices(small?13:24);
+  }
+  voices(length:number):Slot[]{
+    const a=this.audio;return Array.from({length},()=>{
+      const shape=a.createBiquadFilter(),out=a.createGain(),pan=a.createStereoPanner(),echo=a.createGain();
+      out.gain.value=echo.gain.value=0;shape.type="lowpass";shape.Q.value=.4;
       shape.connect(out).connect(pan);out.connect(echo);
       return {shape,out,pan,echo,level:0,until:0};
     });
-    // Music has voices of its own, so it never takes one from the street.
-    this.slots=voices(small?16:30);this.band=voices(small?28:44);
   }
   adjust(p:Levels){
     const now=this.audio.currentTime;
@@ -98,8 +100,9 @@ export class Stage {
     if(on===this.hushed)return;this.hushed=on;const now=this.audio.currentTime;
     for(const [k,depth] of [["music",.36],["world",.42],["engine",.36]] as const){this.under[k].gain.cancelScheduledValues(now);follow(this.under[k].gain,on?depth:1,now,on?.07:.42)}
   }
-  // An echo a dotted eighth long that crosses from side to side, so tunes keep time with themselves.
+  // What a song needs and a race does not: more players, and an echo a dotted eighth long that crosses from side to side, so tunes keep time with themselves.
   reel(){
+    this.band.push(...this.voices(this.small?15:20));
     const a=this.audio,into=a.createGain(),thin=a.createBiquadFilter(),dull=a.createBiquadFilter(),back=a.createGain(),lags=[0,1].map(()=>a.createDelay(1));
     thin.type="highpass";thin.frequency.value=260;dull.type="lowpass";dull.frequency.value=3200;back.gain.value=.38;
     into.connect(lags[0]).connect(lags[1]).connect(thin).connect(dull).connect(back).connect(lags[0]);

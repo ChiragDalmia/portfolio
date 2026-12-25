@@ -22,9 +22,9 @@ export class Foley {
   update({game,air,ear,now,pulse,ticking,put}:{game:Game;air:Air;ear:Ear;now:number;pulse:number;ticking:boolean;put:(cue:string,p:Spot,force:number)=>void}){
     const {bank,stage}=this,{sets}=game,c=game.riding,shut=!!c&&["car","bus"].includes(specs[c.model].kind)&&!["buggy","convertible","racer","cart"].includes(c.model),low=clamp(1-(ear.y-90)/60),wet=air.rain*low;
     this.joy*=.985;this.shake*=.9;
-    this.rain.set(wet*(shut?.3:.62),shut?2600:9000+6000*wet,.5);this.roof.set(shut?wet*.75:0,7000,.25);
+    this.rain.set(wet*(shut?.26:.5),shut?2600:9000+6000*wet,.5);this.roof.set(shut?wet*.75:0,7000,.25);
     // Thunder stays over the horizon and takes its time.
-    if(wet>.45&&now>this.flash){if(this.flash)bank.soon("thunder",b=>stage.play(b,{level:(.35+.6*Math.random())*wet,pan:Math.random()*1.4-.7,rate:vary(.16),cut:900+1600*Math.random(),echo:.3}),4,2);else bank.ask("thunder",2,2.6);this.flash=now+(this.flash?16+Math.random()*26:5)}
+    if(wet>.45&&now>this.flash){if(this.flash)bank.soon("thunder",b=>stage.play(b,{level:(.16+.3*Math.random())*wet,pan:Math.random()*1.4-.7,rate:vary(.16),cut:900+1600*Math.random(),echo:.3}),4,2);else bank.ask("thunder",2,2.6);this.flash=now+(this.flash?16+Math.random()*26:5)}
     const at=(names:string[],size:number,range:number)=>names.map(n=>sets.get(n)).filter(p=>!!p).map(p=>ear.place({x:p.x,y:p.y+2,z:p.z},size,range)).sort((a,b)=>b.level-a.level)[0];
     // The grandstand rises with the race.
     const grid=at(["grid"],38,420),noise=Math.max((grid?.level??0)*(.22+.4*pulse+.6*this.joy),.5*this.joy);this.stands.set(noise,grid?Math.max(1500,grid.cut):5000,.35,(grid?.pan??0)*.5);

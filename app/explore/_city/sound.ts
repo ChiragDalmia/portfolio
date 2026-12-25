@@ -51,7 +51,7 @@ export class Sound {
   }
   set(levels:{sound:Volume;music:Volume}){
     this.levels={...levels};const s=steps[levels.sound],m=steps[levels.music];
-    this.mix?.stage.adjust({volume:.8,music:m*.42,engine:s*.8,ambience:s*.62,ui:s*.66,voice:s*1.05});
+    this.mix?.stage.adjust({volume:.8,music:m*.42,engine:s*.8,ambience:s*.62,ui:s*.66,voice:s*1.25});
   }
   // Plays a set of layers from one place, each a little different every time.
   put({layers,size,range,dip,drop}:Heard,p:{x:number;y:number;z:number},own:boolean){
