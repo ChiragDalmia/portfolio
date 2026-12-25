@@ -20,7 +20,7 @@ ${common}
 float star(vec2 p){
   vec2 g=floor(p);
   float n=fract(sin(dot(g,vec2(49.71,166.13)))*13841.25);
-  return step(.974,n)*smoothstep(.16,0.,length(fract(p)-.5))*(.45+.55*sin(time*(.8+n*2.)+n*400.))*(n-.96)*32.;
+  return step(.974,n)*smoothstep(.16,0.,length(fract(p)-.5))*max(0.,.45+.55*sin(time*(.8+n*2.)+n*400.))*(n-.96)*32.;
 }
 // Each size of billow is turned a little from the last, so the noise never shows its grid.
 float puffs(vec2 p){
