@@ -35,7 +35,7 @@ export class Game {
     this.plan=plan;this.small=small;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;
     this.hero={x:s.x,y:s.y,z:s.z,vx:0,vy:0,vz:0,yaw:s.yaw,state:"foot",ground:true,ride:"",swing:0,roll:0,stun:0,safe:0,air:0,peak:0,combo:0};
-    this.zip=this.person("zip","Max","max",s.x,s.z,s.yaw);this.heavy=this.person("heavy","Goon","goon",s.x,s.z);
+    this.zip=this.person("zip","Max","max",s.x,s.z,s.yaw);this.heavy=this.person("heavy","Vale's man","goon",s.x,s.z);
     for(const p of plan.props){const k=this.key(p.x,p.z),l=this.grid.get(k);if(l)l.push(p);else this.grid.set(k,[p])}
     plan.people.forEach((p,i)=>this.actors.push(this.person("p"+i,p.name,p.kind,p.x,p.z,p.yaw,p.walk,p.y)));
     plan.parked.forEach((p,i)=>{const c=this.car(p.id??"v"+i,p.model,p.x,p.z,p.yaw,p.color,p.y);c.keep=!!p.id});

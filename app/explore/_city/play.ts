@@ -182,8 +182,8 @@ export class Play {
   tell(e:Event){const h=this.game.hero;if(e.what&&(Math.hypot(e.x-h.x,e.z-h.z)<16||Object.values(lead).some(([name])=>e.what!.startsWith(name))))this.aloud(e.what)}
   // The story travels after the city is open, while a name is being typed. A bad line is tried again, and the city is open to roam meanwhile.
   reels(wait=1500):Promise<void>{
-    return import("../../../city/reels/index").then(async({missions,sets,script})=>{
-      const {voices={}}=await current().catch(()=>({} as Partial<Manifest>));if(this.gone)return;const fresh=!this.story.ready;this.voices=voices;this.story.load({missions,sets,script},Object.fromEntries(Object.entries(voices).map(([id,v])=>[id,v[1]])));
+    return import("../../../city/reels/index").then(async({missions,sets,script,people,corners})=>{
+      const {voices={}}=await current().catch(()=>({} as Partial<Manifest>));if(this.gone)return;const fresh=!this.story.ready;this.voices=voices;this.story.load({missions,sets,script,people,corners},Object.fromEntries(Object.entries(voices).map(([id,v])=>[id,v[1]])));
       if(fresh&&(this.save.mission||this.save.take)&&!this.story.done&&!this.save.at)this.story.resume();
     }).catch(()=>{
       if(this.gone)return;const t=this.town;

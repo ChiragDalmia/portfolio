@@ -85,8 +85,8 @@ export class Town {
       case "cafe":return {title:d.name,rows:[row("Order the usual",3,"You run faster for a while.",fed,"Everything is slightly louder now."),leave]};
       case "records":return {title:d.name,text:"Pick something for the shop.",rows:[["Something slow",.05],["Something steady",.45],["Something loud",.95]].map(([text,n])=>({text:text as string,act:()=>{this.disc=n as number;this.close()}} as Row)).concat(leave)};
       case "pawn":return {title:d.name,text:"People bring in all sorts. Mostly other people's.",facts:[["Lost parcels found",g.parcels.size+" of "+this.plan.parcels.length]],rows:[row("Ask about lost parcels",5,"Marks the nearest one.",()=>this.hint(d),"It is on your map.",g.parcels.size>=this.plan.parcels.length),leave]};
-      case "salon":return {title:d.name,text:"Sit. We will make you someone else.",rows:[row("Change your colours",10,"New jacket, same courier.",()=>{this.look=(this.look+1)%looks.length},"Looking sharp."),leave]};
-      case "gear":return {title:d.name,rows:[row("Running shoes",40,"You run a little faster for good.",()=>{this.kit.add("shoes");this.fit()},"They squeak. They are quick.",this.kit.has("shoes")),row("Swim fins",30,"You swim faster for good.",()=>{this.kit.add("fins");this.fit()},"Half courier, half duck.",this.kit.has("fins")),leave]};
+      case "salon":return {title:d.name,text:"Sit. We will make you someone else.",rows:[row("Change your colours",10,"New jacket, same driver.",()=>{this.look=(this.look+1)%looks.length},"Looking sharp."),leave]};
+      case "gear":return {title:d.name,rows:[row("Running shoes",40,"You run a little faster for good.",()=>{this.kit.add("shoes");this.fit()},"They squeak. They are quick.",this.kit.has("shoes")),row("Swim fins",30,"You swim faster for good.",()=>{this.kit.add("fins");this.fit()},"Half driver, half duck.",this.kit.has("fins")),leave]};
       case "laundry":return {title:d.name,text:"Whatever that is, it will come out.",rows:[row("Wash your shirt",5,"The beach patrol stops looking for you.",()=>{this.games.heat=0;this.outside(()=>this.games.stand())},"Clean. The patrol walks right past."),leave]};
       case "hotel":return this.valet(d.name,this.story.index>1?"Guests outside always want a taxi. Pull up in your own car and offer.":"The valet can bring round anything you own.");
       case "park":return this.valet("Park It","Everything you own is on level two.");
@@ -115,7 +115,7 @@ export class Town {
       for(const [id,words] of [["lift","Take the lift"],["piano","Play Duke's piano"],["wheels","Look at the keys"],["stairs","Climb to the lamp"],["plane","Look over the plane"]])if(r.layout.marks[id])out.push({...r.mark(id),r:1.5,text:words,go:()=>{const m=this.desk(d);if(id==="piano"||id==="stairs")m.rows[0].act?.();else this.open(m)}});
       return out;
     }
-    const s=this.story.now;if(s?.spots&&!this.story.film)out.push(...s.spots(this.story,g));
+    const s=this.story.now;if(!this.story.film)out.push(...s?.spots?.(this.story,g)??[],...this.story.corners(this.story));
     out.push(...this.jobs.spots());const a=this.after,index=this.story.done?count:this.story.index,c=g.riding;
     if(a&&g.time<a.until&&!this.jobs.now)if(a.kind==="courier"&&this.jobs.honest)out.push({x:a.x,z:a.z,r:7,ride:true,text:"Take another run",go:()=>this.jobs.start("courier")});
     for(const [id,text,menu] of [["moxie","Talk to Moxie",()=>this.dispatch()],["nana","Talk to Nana Bolt",()=>this.deal()],["ferro","Talk to Cap Ferro",()=>this.sail()]] as const){const p=g.actor(id);if(p&&p.state==="still"&&index)out.push({x:p.x,z:p.z,y:p.y,r:c?9:2.6,ride:true,text,go:()=>this.open(menu())})}
