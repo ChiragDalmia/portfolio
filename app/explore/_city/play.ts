@@ -167,7 +167,7 @@ export class Play {
   // The one control you have not found yet, and only when it matters.
   hints(cmd:Command){
     const t=this.town,g=t.game,h=g.hero,c=g.riding,kind=c&&specs[c.model].kind,finger=this.controls.using==="touch";if(c&&cmd.sprint)this.tips.add("boost");if(c&&c.charge>.2)this.tips.add("drift");if(!c&&cmd.sprint)this.tips.add("run");if(cmd.reset)this.tips.add("reset");
-    if(c)this.rode+=dt;this.rest=c&&speed(c)<2?this.rest+dt:0;this.swum=h.state==="swim"?this.swum+dt:0;this.stuck=c&&Math.abs(cmd.y)>.5&&speed(c)<1.2?this.stuck+dt:0;if(t.menu||t.bowl||t.school.now||this.scene.chart.open)return;
+    if(c)this.rode+=dt;this.rest=c&&speed(c)<2?this.rest+dt:0;this.swum=h.state==="swim"?this.swum+dt:0;this.stuck=c&&Math.abs(cmd.y)>.5&&speed(c)<1.2?this.stuck+dt:0;if(t.menu||t.bowl||t.school.now||this.scene.chart.open||this.story.film||this.story.now?.view)return;
     const say=(id:string,key:string,text:string,touch=text)=>{if(this.tips.has(id))return;this.tips.add(id);this.hud.hint(key,finger?touch:text);this.aloud(finger?touch:this.controls.label(key)+": "+text)};
     if(!c&&!t.room&&this.roamed>5)say("run","run","Hold to run","Push further to run");
     if(c&&kind!=="plane"&&this.rode>2.6)say("boost","run","Hold for full speed","Push further for full speed");
