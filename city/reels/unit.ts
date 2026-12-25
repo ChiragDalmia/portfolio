@@ -1,7 +1,7 @@
 import type { Look } from "../film.ts";
-import type { Actor,Game,Vehicle } from "../game.ts";
+import type { Actor,Vehicle } from "../game.ts";
 import { speed } from "../ride.ts";
-import { angle,clamp,mix,offset,smooth,wrap,type Point } from "../spatial.ts";
+import { angle,clamp,mix,offset,smooth,wrap } from "../spatial.ts";
 import type { Mission,Step,Story } from "../story.ts";
 import { route } from "../trail.ts";
 import { abreast,ahead,gap,near,spot } from "./kit.ts";
@@ -170,7 +170,7 @@ const keys=[["otis",-345.6],["rosa",-355.2],["lulu",-350.6],["nico",-340.8],["de
 
 const list:Step[]=[
   // Nobody shouts. They only stop talking.
-  {film:[{from:()=>[-271,3.05,372.2,-279.4,2.3,364,44],to:()=>[-271.8,2.95,371.4,-279.4,2.3,364,41],tall:()=>[-272.6,2.9,370.6,-279.4,2.3,364,50],say:["unit-radio-1"],for:3.8,fade:"in",hour:17.2,begin:s=>{s.posters.clear();sun(17.2);s.place(-287,358.6,.87);s.stroll(-280.6,363.4);chilly(s);meet(s)},tick:(s,_,t,dt)=>{chill(s,dt);turn(s,dt,i=>t>1.3+i*.45)}}],end:s=>s.place(-287,358.6,.87)},
+  {film:[{from:()=>[-271,3.05,372.2,-279.4,2.3,364,44],to:()=>[-271.8,2.95,371.4,-279.4,2.3,364,41],tall:()=>[-271.6,3,371.8,-277.4,2.2,365.2,64],say:["unit-radio-1"],for:3.8,fade:"in",hour:17.2,begin:s=>{s.posters.clear();sun(17.2);s.place(-287,358.6,.87);s.stroll(-280.6,363.4);chilly(s);meet(s)},tick:(s,_,t,dt)=>{chill(s,dt);turn(s,dt,i=>t>1.3+i*.45)}}],end:s=>s.place(-287,358.6,.87)},
 
   // He has to walk past all of them.
   {todo:"Walk over to Nana",goal:()=>({x:-264.3,z:377.6}),begin:s=>{chilly(s);meet(s);s.n.told=0},
@@ -307,10 +307,10 @@ const list:Step[]=[
   {film:[
     // The lamp goes out. For a moment there is only the screen, and it has gone to get a cup of tea.
     {from:()=>[-328.9,3.1,82.6,-333,7.4,41,46],to:()=>[-328.9,2.9,81.4,-333,7.4,41,44],for:1.5,fade:"in",hour:20.6,begin:s=>{night(s)}},
-    {from:()=>[-329.2,2.5,64.6,-329.6,2.6,80,54],to:()=>[-329.4,6.2,52,-329.6,2.4,80,62],for:4.9,begin:s=>{night(s);kindle(s,-329,58)},tick:(s,g,t)=>{const lit=Math.floor(clamp((t-.6)/3.6)*8);if(lit>n(s,"lit")){s.n.lit=lit;g.emit("shut",{x:keys[Math.min(7,lit-1)][1],y:1.5,z:80},.7)}s.move("row",{t:lit/8})}},
+    {from:()=>[-329.2,2.5,64.6,-329.6,2.6,80,54],to:()=>[-329.4,6.2,52,-329.6,2.4,80,62],tall:(_,k)=>mixed([-329.2,2.5,66,-329.6,3.4,80,64],[-329.4,7.4,48,-329.6,4,80,88],k),for:4.9,begin:s=>{night(s);kindle(s,-329,58)},tick:(s,g,t)=>{const lit=Math.floor(clamp((t-.6)/3.6)*8);if(lit>n(s,"lit")){s.n.lit=lit;g.emit("shut",{x:keys[Math.min(7,lit-1)][1],y:1.5,z:80},.7)}s.move("row",{t:lit/8})}},
     {from:()=>[-318.5,2.75,67.8,-317.3,2.5,71.2,38],to:()=>[-318.2,2.75,68.3,-317.3,2.5,71.2,36],say:["unit-row-1"],begin:s=>{night(s,8);kindle(s,-317.6,59);for(const [id] of keys)s.pose(id,"reach","keys")}},
     {from:()=>[-327.9,2.8,69,-327.4,2.55,72.3,38],to:()=>[-327.7,2.75,69.5,-327.4,2.55,72.3,36],say:["unit-row-2","unit-row-3"],begin:s=>{night(s,8);kindle(s,-327.6,60);s.put("gupta",-328,72.1,2.6);s.pose("gupta","pat")}},
-    {from:()=>[-331.4,2.7,69.2,-331.5,2.5,73,42],to:()=>[-329.4,9.6,47.5,-329.6,2.2,80,62],say:["unit-row-4"],fade:"out",begin:s=>{kindle(s,-330.6,59);for(const [id] of keys)s.pose(id,"reach","keys");s.put("nana",-332,72.5,2.7,undefined,"arms");s.place(-330.9,73,-2.9)}},
+    {from:()=>[-331.4,2.7,69.2,-331.5,2.5,73,42],to:()=>[-329.4,9.6,47.5,-329.6,2.2,80,62],tall:(_,k)=>mixed([-331.4,2.7,68.4,-331.5,2.6,73,52],[-329.4,10,46,-329.6,3.4,80,88],k),say:["unit-row-4"],fade:"out",begin:s=>{kindle(s,-330.6,59);for(const [id] of keys)s.pose(id,"reach","keys");s.put("nana",-332,72.5,2.7,undefined,"arms");s.place(-330.9,73,-2.9)}},
   ],end:s=>{s.n.beam=0;s.game.sets.get("row")!.t=1;s.release()}},
 ];
 // People on the pavement who used to wave.
