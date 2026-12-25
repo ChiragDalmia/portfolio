@@ -30,7 +30,7 @@ test("the honest way round: every buoy is unhooked and every lamp is switched by
 
 test("too slow is a retry sheet, and the retry starts from the same harbour",()=>{
   for(const [take,words] of [[5,"buoys"],[6,"lamps"]]){
-    const h=open("boat",{take,limit:900}),{b,town,story:s,game:g}=h,there=()=>JSON.stringify([s.step,town.todo,Math.round(g.hero.x),Math.round(g.hero.z),g.gone.size,Math.round(s.n.left),[0,1,2,3,4].map(i=>g.sets.get("light"+i).on),g.hero.ride,g.cars.filter(c=>c.id.startsWith("cargo")).length]);
+    const h=open("boat",{take,limit:900}),{b,town,story:s,game:g}=h,there=()=>JSON.stringify([s.step,town.todo,Math.round(g.hero.x),Math.round(g.hero.z),buoys(g).filter(p=>g.gone.has(p)).length,Math.round(s.n.left),[0,1,2,3,4].map(i=>g.sets.get("light"+i).on),g.hero.ride,g.cars.filter(c=>c.id.startsWith("cargo")).length]);
     b.wait(.1);const first=there(),said=new Set();assert.match(town.todo,new RegExp(words));assert.equal(g.hero.ride,"boat");
     for(let i=0;i<4;i++){for(let k=0;k<120&&!town.menu;k++)b.wait(1);assert.ok(town.menu,"nothing failed");said.add(town.menu.title);h.retry();assert.equal(there(),first)}
     assert.equal(said.size,3);
@@ -45,7 +45,7 @@ test("the boat is never lost, however he leaves it",()=>{
   b.board("boat");assert.match(town.todo,/Smash the buoys/);play(h);assert.ok(h.log.won);
 });
 test("a minute of doing nothing, the map, a reset and walking about do no harm",()=>{
-  const h=open("boat",{take:1,limit:500}),{b,town,story:s,game:g}=h;b.wait(60);assert.equal(s.step,1);assert.equal(town.menu,undefined);b.tap("reset");b.wait(1);b.off();b.wait(3);b.board("boat");
+  const h=open("boat",{take:1,limit:500}),{b,town,story:s}=h;b.wait(60);assert.equal(s.step,1);assert.equal(town.menu,undefined);b.tap("reset");b.wait(1);b.off();b.wait(3);b.board("boat");
   // Straight up the sand at full speed.
   for(let i=0;i<60*12;i++)b.step(b.steer({x:96,z:200,stop:false}));play(h);assert.ok(h.log.won);tidy(town);
 });

@@ -60,7 +60,7 @@ function dress(s:Story,g:Game){
 // Small talk. One remark at a time, never over the plot, and never the same one twice running.
 function say(s:Story,what:string,n:number,every=9){
   const t=s.game.time;if(!s.quiet||t<(s.n.mute??0)||t<(s.n["w_"+what]??0))return false;
-  const i=(s.n["i_"+what]??0)%n;s.n["i_"+what]=i+1;s.n["w_"+what]=t+every;s.n.mute=t+5.5;s.say("boat-"+what+"-"+(i+1),0);return true;
+  const i=(s.n["i_"+what]??0)%n;s.n["i_"+what]=i+1;s.n["w_"+what]=t+every;s.n.mute=t+5.5;s.say(`boat-${what}-${i+1}`,0);return true;
 }
 // What the guests make of it: the speed, the jumps, the near misses and whatever he hits.
 function chat(s:Story,g:Game){
@@ -116,7 +116,7 @@ function taxi(s:Story,t:number){const c=s.go("cargo0"),x=mix(146,187.6,smooth(t/
 
 const tour:Step={busy:true,mark:[out[0],out[1],out[2],"boat"],spots:unhook,
   todo:s=>afloat(s,(s.n.gone??0)<1?"Bump into the first buoy":"Find them another buoy"),goal:s=>goal(s,left(s,2)[0]),
-  begin:(s,g)=>{harbour(s,0);if(!s.game.actor("guest2"))guests(s,0);if(!s.cold)g.put(boat(s),...out).driver="hero";if(s.sets.cart)s.build("cart");tide(s,0);for(const i of [1,2,3])s.say("boat-tour-"+i,i===1?.7:.1)},
+  begin:(s,g)=>{harbour(s,0);if(!s.game.actor("guest2"))guests(s,0);if(!s.cold)g.put(boat(s),...out).driver="hero";if(s.sets.cart)s.build("cart");tide(s,0);for(const i of [1,2,3])s.say(`boat-tour-${i}`,i===1?.7:.1)},
   tick:(s,g,dt)=>{
     crew(s,g,dt);const k=tide(s,s.time),{n}=s;if(!n.cart&&near(k,g.hero,80)&&s.quiet){n.cart=1;for(const l of ["boat-cart-1","boat-tour-4","boat-tour-5"])s.say(l,.1)}
     if(pop(s,g)&&n.gone===1){s.hush();n.mute=g.time+6;if(n.kind)s.say("boat-tour-8",.2);else{s.say("boat-tour-6",.3);s.say("boat-tour-7",.1)}}
@@ -134,7 +134,7 @@ const reveal:Step={busy:true,begin:s=>{s.song="hush";guests(s,0)},
   ],end:s=>guests(s,1)};
 const tail=(s:Story)=>near(boat(s),yacht,30);
 const guest:Step={busy:true,mark:[262,128,1.2,"boat"],spots:unhook,todo:s=>afloat(s,s.n.sight?"Take him to his yacht":"Show him the lighthouse"),goal:s=>goal(s,s.n.sight?yacht:lighthouse),
-  begin:s=>{harbour(s,2);if(s.n.vale!==1)guests(s,1);s.song="hush";for(const i of [4,5,6,7])s.say("boat-guest-"+i,i===4?.9:.35)},
+  begin:s=>{harbour(s,2);if(s.n.vale!==1)guests(s,1);s.song="hush";for(const i of [4,5,6,7])s.say(`boat-guest-${i}`,i===4?.9:.35)},
   tick:(s,g,dt)=>{
     const {n}=s,c=boat(s);crew(s,g,dt);if(pop(s,g))s.bark("boat-vale-1",6);if(!n.sight&&near(c,lighthouse,46)){n.sight=1;g.emit("coin",c,.2)}
     return !!n.sight&&g.hero.ride==="boat"&&tail(s)&&speed(c)<13&&s.quiet;
@@ -179,7 +179,7 @@ const dark=(s:Story)=>lamps.map((l,i)=>({...l,i})).filter(l=>!s.game.sets.get(li
 function flip(s:Story,i:number){
   const g=s.game,p=g.sets.get(light(i))!,{n}=s,k=dark(s).length;p.on=true;n.halt+=rest;g.emit("start",{x:p.x,y:3.8,z:p.z},.8,"switch");s.who("guest1").clip="reach";n.sit=g.time+.9;
   if(k===1){s.hush();horn(g,g.sets.get("ferry")!);s.say("boat-lights-4",.5);return}
-  if(s.queue.length>2)s.hush();if(k===4)s.say("boat-captain-2",.3);else if(k===2)s.say("boat-captain-3",.4);else{n.slap=(n.slap??0)+1;s.say("boat-slap-"+n.slap,0);if(k===5)s.say("boat-captain-1",.3)}
+  if(s.queue.length>2)s.hush();if(k===4)s.say("boat-captain-2",.3);else if(k===2)s.say("boat-captain-3",.4);else{n.slap=(n.slap??0)+1;s.say(`boat-slap-${n.slap}`,0);if(k===5)s.say("boat-captain-1",.3)}
 }
 
 // Vale's own seaplane, off the yacht and over their heads.
