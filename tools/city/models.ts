@@ -29,6 +29,8 @@ export function readGlb(name:string):ModelData {
       const position=read(part.attributes.POSITION),colour=read(part.attributes.COLOR_0),swap=read(part.attributes._DYE);
       // Equal corners inside one rigid part become a single vertex.
       const seen=new Map<string,number>(),start=dye.length;
+      // The art is painted red where a kit goes. Only its light and shade may stay, or every blue car comes out black.
+      swap.forEach((d,i)=>{if(d)colour.fill(Math.min(255,colour[i*4]*1.07),i*4,i*4+3)});
       for(const n of read(part.indices)){
         const at=[0,1,2].map(k=>Math.round(position[3*n+k]*scale)),paint=[...colour.subarray(n*4,n*4+4)],key=[...at,...paint,swap[n]].join();
         let v=seen.get(key);
