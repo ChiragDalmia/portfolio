@@ -91,3 +91,18 @@ test("the drum rolls ahead of him, and the yellow plate stops the right way up a
   while(s.film&&s.step===4){if(s.film.i===0){const p=g.sets.get("ninth");assert.ok(p.z<g.hero.z-.6,"he is inside the drum");rolled++}h.b.step();if(s.film?.i===4){const p=g.sets.get("plate6"),k=s.who("khan");assert.ok(p.on&&gap(p,k)>.6&&gap(p,k)<1.4,"plate "+gap(p,k));assert.ok(Math.abs(wrap(p.yaw+Math.PI/2))<.05)}}
   assert.ok(rolled>30);
 });
+test("somebody who dawdles is teased, and the clock runs no faster for it",()=>{
+  // `n.slow` is the speed of the whole picture, so nothing in the scene may count in it while he plays.
+  const {b,town,story,log}=open("sheet",{take:3});b.watch.push(()=>assert.ok(!story.n.slow,"the picture runs at "+story.n.slow));b.wait(.4);const d=town.school.drums[0];b.press("Pick up the "+load[d.is].toLowerCase(),()=>({x:d.x,z:d.z}),{near:.3,seconds:20});b.wait(limits.labels-8);
+  assert.ok(log.lines.filter(l=>l.startsWith("sheet-slow-")).length>1);
+});
+test("anywhere in a bay the button puts the drum down, whoever stands near",()=>{
+  const h=open("sheet",{take:3}),{b,town,game:g}=h,s=town.school;b.wait(.4);const d=s.drums.find(d=>d.is%4===3);b.press("Pick up the "+load[d.is].toLowerCase(),()=>({x:d.x,z:d.z}),{near:.3,seconds:20});
+  for(let i=0;i<4;i++){const p=s.bay(i);for(const x of [-1.2,0,1.2])for(const z of [-1.2,0,1.2]){Object.assign(g.hero,{x:p.x+x,z:p.z+z,vx:0,vz:0});b.step();assert.match(g.prompt?.text??"",/^Put it with/,"bay "+i+" says "+g.prompt?.text)}}
+});
+test("everybody in the yard stands on the ground, and three cones or a walk is what he is told",()=>{
+  const h=open("sheet",{take:6}),{b,town,game:g}=h,s=town.school,said=[];const was=town.tell.bind(town);town.tell=t=>{said.push(t);was(t)};b.wait(1);assert.equal(town.room.kind,"yard");
+  for(const id of ["khan","moxie","invoice","grip","painter","judge0","judge1","judge2"])assert.ok(Math.abs(g.actor(id).y-town.room.y)<.35,id+" is at "+(g.actor(id).y-town.room.y));
+  for(let i=0;i<2000&&!s.over;i++)b.step({...idle,y:1,x:Math.sin(i*.05)});assert.ok(said.some(t=>/Three cones down/.test(t))===s.hits>2,said.join("|"));while(s.over)b.step();
+  said.length=0;b.step({y:1});b.off();b.wait(.5);assert.ok(said.some(t=>/Back in the car/.test(t)),said.join("|"));
+});

@@ -187,10 +187,10 @@ function course():Prop{
   const flags=(a:XYZ,b:XYZ,sag:number,n:number)=>{k.k("plain").hang(a,b,sag,.018,"#fffaf0",16);for(let i=0;i<n;i++){const t=(i+.5)/n,p=(u:number):XYZ=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u-sag*4*u*(1-u),a[2]+(b[2]-a[2])*u],l=p(t-.32/n),r=p(t+.32/n),m=p(t),d:XYZ=[m[0],m[1]-.85,m[2]],c=["#ff5a3c","#ffd23f","#1f9f9a","#fffaf0","#3a6fc4"][i%5];k.k("cloth").face([l,r,d],c);k.face([r,l,d],c)}};
   flags([X(-30.8),8.4,1],[X(30.8),8.4,1],1.3,40);flags([X(-30.8),8.4,45],[X(30.8),8.4,45],1.3,40);for(const x of [-30.8,30.8])flags([X(x),8.4,1],[X(x),8.4,45],1.2,28);flags([X(-30.8),8.6,1],[X(30.8),8.6,45],1.8,44);
   // Three examiners and what they think of him. `text` is a figure each.
-  const marks=[-1.7,0,1.7],table=4.6;k.k("cloth").box(X(table),.42,47.7,5.6,.84,.9,"#24304a");k.print(X(table),.46,47.24,3.4,.5,sign(["EXAMINERS"],{bg:"",ink:"#ffd9a0",pad:.04}),{yaw:Math.PI,px:130});
-  for(const x of marks){k.k("wood").box(X(table)+x,1.2,47.62,1.16,.72,.04,ply);k.k("plain").box(X(table)+x,.86,47.7,.5,.04,.3,dark)}for(const x of [-2.5,2.4])k.k("plain").cylinder(X(table)+x,.92,47.85,.05,.16,cream,10,.06);
-  k.chair(X(9.6),47.7,Math.PI,"KHAN","#7b1f26");
-  return {kit:k,moves:true,screens:marks.map((x,i)=>({at:[[X(table)+x,1.2,47.595]] as XYZ[],w:1.1,h:.66,yaw:Math.PI,px:[220,132] as [number,number],glow:.1,key:p=>p.text?.[i]??"-",draw:(g,w,h,p)=>sign([p.text?.[i]??"-"],{bg:"#fffaf0",ink,font:plainly,pad:.06})(g,w,h)}))};
+  const marks=[-1.7,0,1.7],table=4.6;k.k("cloth").box(X(table),.42,47.7,5.6,.84,.9,"#24304a");k.print(X(5.7),.46,47.24,3.1,.5,sign(["EXAMINERS"],{bg:"",ink:"#ffd9a0",pad:.04}),{yaw:Math.PI,px:130});
+  for(const x of marks){k.k("wood").box(X(table)+x,1.12,47.62,.96,.52,.04,ply);k.k("plain").box(X(table)+x,.86,47.7,.5,.04,.3,dark)}for(const x of [-2.5,2.4])k.k("plain").cylinder(X(table)+x,.92,47.85,.05,.16,cream,10,.06);
+  k.chair(X(9.6),49.2,Math.PI,"KHAN","#7b1f26");
+  return {kit:k,moves:true,screens:marks.map((x,i)=>({at:[[X(table)+x,1.12,47.595]] as XYZ[],w:.9,h:.46,yaw:Math.PI,px:[220,112] as [number,number],glow:.1,key:p=>p.text?.[i]??"-",draw:(g,w,h,p)=>sign([p.text?.[i]??"-"],{bg:"#fffaf0",ink,font:plainly,pad:.06})(g,w,h)}))};
 }
 // A camera on the end of a long arm, which looks wherever `t` says.
 function crane():Prop{
@@ -200,7 +200,7 @@ function crane():Prop{
 }
 // A camera on a trolley, which runs beside him as far as the rails go.
 function dolly():Prop{
-  const k=kit();k.k("wood").box(0,.2,0,1.7,.08,1.1,ply);k.k("rubber");for(const x of [-.6,.6])for(const z of [-.4,.4])k.put(x,.12,z,0,()=>k.cylinder(0,0,0,.09,.07,"#17181c",12),Math.PI/2);k.k("chrome");for(const z of [-.48,.48])k.rod([-.8,.24,z],[-.8,1.05,z],.022,"#aeb4bd",5);k.rod([-.8,1.05,-.48],[-.8,1.05,.48],.024,"#aeb4bd",5);
+  const k=kit();k.k("wood").box(0,.2,0,1.7,.08,1.1,ply);k.k("rubber");for(const x of [-.6,.6])for(const z of [-.4,.4])k.put(x,.12,z,0,()=>k.cylinder(0,0,0,.09,.07,"#17181c",12),Math.PI/2);k.k("chrome");for(const z of [-.48,.48])k.rod([.8,.24,z],[.8,1.05,z],.022,"#aeb4bd",5);k.rod([.8,1.05,-.48],[.8,1.05,.48],.024,"#aeb4bd",5);
   k.k("plain").cylinder(.2,.62,.1,.07,.8,dark,10);k.put(.2,1.28,.12,0,()=>{k.k("plain").box(0,0,0,.24,.3,.52,"#25272d");k.box(0,.24,-.08,.1,.2,.42,"#17181c");k.put(0,0,.34,0,()=>k.cylinder(0,0,0,.09,.22,"#101116",14,.11),Math.PI/2);k.box(0,.02,-.3,.1,.1,.12,"#c8372d");k.put(0,.1,.46,0,()=>k.quad([-.2,0,0],[.2,0,0],[.23,.05,.16],[-.23,.05,.16],"#17181c"))},.06);k.k("chrome").rod([.2,1.2,-.1],[.36,1.02,-.5],.014,steel,5);
   return {kit:k,moves:true};
 }

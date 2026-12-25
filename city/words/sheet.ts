@@ -13,8 +13,8 @@ export const words:Record<string,Line>={
   "sheet-chair-2":["khan","Nobody looks for an actor at nine."],
   "sheet-chair-3":["khan","Vale. He produces my films. And steals cars."],
   "sheet-chair-4":["khan","He borrows yours, wrecks its twin, ships the real one."],
-  "sheet-chair-5":["khan","Seven sail tomorrow night. One is a yellow taxi."],
-  "sheet-chair-6":["khan","We need a crew. I will let you drive."],
+  "sheet-chair-5":["khan","Seven cars sail tomorrow night. One is a yellow taxi."],
+  "sheet-chair-6":["khan","We steal them back. We need a crew."],
 
   // PLAY "ride". mark: (-128,337), the coupe, Khan is mate. todo: "Drive Khan to Safe Enough". goal: the door at (52,-196).
   // The longest quiet road in the story, so let it be quiet. Leave two full seconds before ride-4, and four after ride-6.

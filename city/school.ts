@@ -10,7 +10,7 @@ export const certs:Record<Cert,[title:string,opens:string]>={labels:["Hazard lab
 export const facts:[string,string][]=[["Days since the last incident","0"],["Cones lost","1,204"],["Cones found","3"]];
 export const bays=["Flammable","Corrosive","Gas under pressure","Toxic"];
 // What is chalked on each drum. Its bay is its number, four at a time.
-export const load=["Petrol","Battery acid","Laughing gas","Rat poison","Paint thinner","Drain cleaner","Welding gas","Weed killer"];
+export const load=["Gasoline","Battery acid","Laughing gas","Rat poison","Paint thinner","Drain cleaner","Welding gas","Weed killer"];
 const tints=["#e8584a","#9a6be0","#8ccf5a","#ffb52e"];
 export const steps=["Enrolment","Identity","Training","Attendance","Assessment","Issuance","Verification"];
 const clues=["A learner signs up","Prove who is learning","Take the course","Show who turned up","Check what they know","Give out the credential","An employer checks it"];
