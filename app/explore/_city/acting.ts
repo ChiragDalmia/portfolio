@@ -262,4 +262,4 @@ export const copies:Record<string,number>={crew:8,mechanic:4,...Object.fromEntri
 type Seat=Mount&{size:number;up:number;belt:number};
 // Hips, how big people are in here, how far the dashboard has to come up to be seen over the bonnet, and where the windows begin.
 const sit=(y:number,z:number,x=.37,size=1,up=0,belt=y-.3):Seat=>({belt,seat:[x,y,z],hands:[.155,y+.215+up*.6,z+.43],feet:[.12,y-.27,z+.66],lean:-.2,rake:1.1,turns:0,size,up});
-export const seats:Record<string,Seat>={coupe:sit(.31,.04,.36,.84,.22,.66),comet:sit(.35,-.24,.36,.86,.24),gold:sit(.35,-.24,.36,.86,.24),sedan:sit(.6,.12,.37,.93,.1,.85),taxi:sit(.6,.12,.37,.93,.1,.85),hatch:sit(.6,.12,.37,.93,.1,.85),wagon:sit(.6,.2,.37,.93,.1,.85),pickup:sit(.93,.35),van:sit(1.25,1.2),camper:sit(1.35,1.4),bus:sit(1.55,4.0,.6)};
+export const seats:Record<string,Seat>={coupe:sit(.35,.15,.36,.77,.19,.66),comet:sit(.35,-.24,.36,.86,.24),gold:sit(.35,-.24,.36,.86,.24),sedan:sit(.6,.12,.37,.93,.1,.85),taxi:sit(.6,.12,.37,.93,.1,.85),hatch:sit(.6,.12,.37,.93,.1,.85),wagon:sit(.6,.2,.37,.93,.1,.85),pickup:sit(.93,.35),van:sit(1.25,1.2),camper:sit(1.35,1.4),bus:sit(1.55,4.0,.6)};
