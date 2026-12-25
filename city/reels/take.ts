@@ -220,6 +220,8 @@ function late(s:Story){const g=s.game;clear(g);s.track=undefined;s.air={...calm}
 const max=(s:Story,x:number,z:number,yaw:number)=>{s.place(x,z,yaw);s.act();const h=s.game.hero;h.vx=h.vz=0};
 const look=(id:string,at:string)=>(s:Story)=>{const a=s.who(id),b=at==="max"?s.game.hero:s.who(at);a.yaw+=wrap(Math.atan2(b.x-a.x,b.z-a.z)-a.yaw)*.12};
 const L=(...n:number[])=>()=>n as unknown as Look;
+// The same for a phone held upright, where stepping back would put the lens inside a car or a sign.
+const T=(...n:number[])=>(_:Story,k:number)=>n.slice(0,7).map((v,i)=>mix(v,n[i+7],k)) as unknown as Look;
 const seen=(s:Story,t:number,ids:[number,string][],now:Set<string>)=>{for(const [at,id] of ids)if(t>=at&&!now.has(id)){now.add(id);s.say(id,0)}};
 // Lines that come part of the way through a shot.
 const later=(...ids:[number,string][]):NonNullable<Shot["tick"]>=>{let now=new Set<string>();return (s,_,t,dt)=>{if(t<=dt*1.5)now=new Set();seen(s,t,ids,now)}};
@@ -231,7 +233,7 @@ const finish:Shot[]=[
     for(const [o,k] of [[c,58],[d,56],[v,56]] as const){o.vz=k;if(o!==c){o.driver=o===d?"duke":"vera";o.goal={x:o.x,z:900,v:k}}}s.drive(27.4,-300,60);s.n.slow=.32;g.sets.get("grid")!.on=false;cue(s,"crowd");cue(s,"bell")},
     tick:(s,g,t,dt)=>{if(Math.floor(t*5)!==Math.floor((t-dt)*5))cue(s,"camera",{x:36,y:3,z:-450},.5)}},
   // It is over, and it is raining a little, and there is an invoice.
-  {from:L(29.6,2.55,-458.6,33.6,2.35,-451.6,34),to:L(30.4,2.6,-457.6,33.6,2.4,-451.6,32),say:["take-bill-1"],lamp:mine,begin:s=>{delete s.n.slow;late(s);s.car(mine,"coupe",28.4,-460,.42,red);max(s,32.7,-452.4,.9);s.put("invoice",34.2,-451.4,-2.2,undefined,"write");s.pose("invoice","write","clipboard")}},
+  {from:L(29.6,2.55,-458.6,33.6,2.35,-451.6,34),to:L(30.4,2.6,-457.6,33.6,2.4,-451.6,32),tall:T(29.6,2.65,-458.6,33.4,2.5,-451.6,58,30.4,2.7,-457.6,33.4,2.5,-451.6,56),say:["take-bill-1"],lamp:mine,begin:s=>{delete s.n.slow;late(s);s.car(mine,"coupe",28.4,-460,.42,red);max(s,32.7,-452.4,.9);s.put("invoice",34.2,-451.4,-2.2,undefined,"write");s.pose("invoice","write","clipboard")}},
 ];
 const interview=(s:Story)=>{late(s);max(s,39.2,-457.9,3)};
 const live:Shot[]=[
@@ -240,7 +242,7 @@ const live:Shot[]=[
   {from:L(41.4,3.05,-460.4,36.6,2.5,-456.6,40),to:L(41.1,3,-460.5,35.4,2.5,-455.6,40),for:3,lamp:mine,begin:s=>{s.put("pip",37.1,-457.6,1.2);s.put("host",40.9,-458,-2.2);s.pose("host",undefined,"mic");s.stroll(37.9,-457.1);s.pose("pip",undefined,"camera")},
     tick:(s,g,t)=>{const h=g.hero,p=s.who("pip");if(t>.9){h.yaw+=wrap(-.7-h.yaw)*.1;s.act("reach")}if(t>1.3)p.yaw+=wrap(-.12-p.yaw)*.055;if(t>2.6)s.act()}},
   // The biggest live shot in the city, and the road it is a picture of.
-  {from:L(28,3.1,-481,28,6.1,-440,40),to:L(28,3.4,-474,28,6.3,-440,36),for:7.2,begin:s=>{rolling7(s,-268);max(s,37.4,-457.2,-.12);s.put("pip",36.8,-456.8,-.12);s.pose("pip",undefined,"camera");phones(s,"still")},
+  {from:L(28,3.1,-481,28,6.1,-440,40),to:L(28,3.4,-474,28,6.3,-440,36),tall:T(27,3,-479,24.6,5.6,-452,46,26.6,3.2,-474,24.6,5.9,-452,42),for:7.2,begin:s=>{rolling7(s,-268);max(s,37.4,-457.2,-.12);s.put("pip",36.8,-456.8,-.12);s.pose("pip",undefined,"camera");phones(s,"still")},
     tick:(s,g,t,dt)=>{if(t<=dt*1.5)cue(s,"meter",s.go("taxi"));const k=clamp((t-1.5)/5.6)*.62;screens(s,"ROAD\n"+(Math.round(k*60)/60).toFixed(3)+"\n"+(t>1.6&&g.time*1.5%1<.5?1:0));later1(s,g,t,dt)}},
   // A long way off, and in no hurry.
   {from:s=>[30.6,2.2,s.go("taxi").z-47,28.4,2,s.go("taxi").z,13],to:s=>[30.2,2.2,s.go("taxi").z-39,28.3,2.05,s.go("taxi").z,12],for:5,begin:s=>rolling7(s,-300),tick:later([1.1,"take-live-4"])},
@@ -299,7 +301,7 @@ const home:Shot[]=[
     tick:(s,_,t,dt)=>{if(t>2.6&&t-dt<=2.6)s.walk("sandy",33,-383,1.55)}},
   {from:L(30.7,2.75,-453.2,29.75,2.32,-447.8,30),to:L(30.5,2.72,-452.6,29.7,2.34,-447.8,27),lamp:mine,say:["take-home-4","take-home-5","take-home-6","take-home-7"],begin:s=>{cab(s);s.car(mine,"coupe",31.8,-458.6,-.2,red).driver=""}},
   // Eleven miles an hour, indicator on, and six cars waiting politely behind.
-  {from:L(31.6,2.3,-466,28.6,1.9,-450,42),to:L(24.5,20,-485,28,0,-457,50),for:8.6,fade:"out",begin:s=>{cab(s);s.car(mine,"coupe",20.8,-461,.1,red).driver="";for(const [id,,,driver] of convoy)s.go(id).driver=driver;s.go("taxi").mate="max";for(const id of ["otis","rosa","lulu","nico","hank","della"])s.put(id,60,-500,0);s.put("gupta",61,-500,0);s.put("khan",62,-500,0);s.put("skeet",63,-500,0);phones(s,"cheer");cue(s,"crowd",undefined,.8)},
+  {from:L(31.6,2.3,-466,28.6,1.9,-450,42),to:L(24.5,20,-485,28,0,-457,50),tall:T(31.6,2.3,-466,28.6,2.6,-450,62,25.5,19,-482,28,0,-455,66),for:8.6,fade:"out",begin:s=>{cab(s);s.car(mine,"coupe",20.8,-461,.1,red).driver="";for(const [id,,,driver] of convoy)s.go(id).driver=driver;s.go("taxi").mate="max";for(const id of ["otis","rosa","lulu","nico","hank","della"])s.put(id,60,-500,0);s.put("gupta",61,-500,0);s.put("khan",62,-500,0);s.put("skeet",63,-500,0);phones(s,"cheer");cue(s,"crowd",undefined,.8)},
     tick:(s,g,t)=>{for(const [i,o] of convoy.entries()){const c=s.go(o[0]),v=t>.3+i*.45?eleven:0;c.goal={x:28,z:c.z-12,v:i>6?0:v}}}},
 ];
 // Whatever is left of the night goes home, and the road opens again.
@@ -309,7 +311,7 @@ const paddock=(s:Story)=>{s.go(mine).driver="";s.game.hero.ride="";s.game.hero.s
 const opening:Shot[]=[
   {from:L(28,33,-560,28,3,-452,46),to:L(28,4.6,-497,28,4.4,-452,44),for:4.4,say:["take-grid-1"],begin:(s,g)=>{world(s,g,1);s.ride(mine);cue(s,"crowd");screens(s,"PORT 510\nGRAND PRIX\nTONIGHT")}},
   // This is what the photographer sees.
-  {from:L(36.6,2.75,-457.4,34.4,2.5,-460.6,40),to:L(36.4,2.75,-457.7,34.8,2.5,-460.8,36),say:["take-grid-2"],lamp:mine,hand:.5,begin:s=>{paddock(s);max(s,37.2,-464.4,-.6);s.act(undefined,"bill");s.stroll(35.7,-461.9)},tick:(s,g,t,dt)=>{if(Math.floor(t*1.6)!==Math.floor((t-dt)*1.6))cue(s,"camera",{x:36.6,y:3,z:-457},.7);if(t>1.2)look("duke","max")(s)}},
+  {from:L(36.6,2.75,-457.4,34.4,2.5,-460.6,40),to:L(36.4,2.75,-457.7,34.8,2.5,-460.8,36),tall:T(37.2,2.85,-456.4,35.1,2.5,-460.8,58,37,2.85,-456.7,35.6,2.5,-460.9,56),say:["take-grid-2"],lamp:mine,hand:.5,begin:s=>{paddock(s);max(s,37.2,-464.4,-.6);s.act(undefined,"bill");s.stroll(35.7,-461.9)},tick:(s,g,t,dt)=>{if(Math.floor(t*1.6)!==Math.floor((t-dt)*1.6))cue(s,"camera",{x:36.6,y:3,z:-457},.7);if(t>1.2)look("duke","max")(s)}},
   {from:L(38.6,2.9,-459.3,34.9,2.6,-461.2,34),to:L(38.2,2.88,-459.5,34.9,2.6,-461.2,31),say:["take-grid-3","take-grid-4"],lamp:mine,begin:s=>{paddock(s);max(s,35.7,-462,-.72);s.act(undefined,"bill");s.who("duke").yaw=2.4;s.pose("duke")},tick:s=>{if(s.line?.id==="take-grid-4"){s.pose("duke","arms");const d=s.who("duke");d.yaw+=wrap(1.3-d.yaw)*.07}}},
   {from:L(28,2.6,-479,28,5.9,-455,40),to:L(28,2.7,-476,28,6.1,-455,36),say:["take-grid-5"],begin:(s,g)=>{world(s,g,1);s.ride(mine);screens(s,"DESK\n0")}},
 ];
