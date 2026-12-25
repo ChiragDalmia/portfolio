@@ -10,8 +10,7 @@ export const test=base.extend<{city:void}>({
     page.on("pageerror",e=>errors.push(e.message));
     page.on("console",m=>{if(/Content Security Policy|GL_INVALID|THREE.WebGLProgram|Hydration failed|WebGL: INVALID/i.test(m.text()))errors.push(m.text())});
     await run();
-    // After a lost picture the game throws the old scene away on the new context, and the browser grumbles about each piece.
-    const lost=info.annotations.some(a=>a.type==="context-lost");expect(errors.filter(e=>!lost||!e.includes("object does not belong to this context"))).toEqual([]);
+    expect(errors).toEqual([]);
   },{auto:true}],
 });
 // The script files the story travels in, found by what is written in them.

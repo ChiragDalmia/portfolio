@@ -90,7 +90,7 @@ test.describe("with reduced motion",()=>{
   });
 });
 
-test("the picture can be lost and given back in the middle of a film",{annotation:{type:"context-lost"}},async({page})=>{
+test("the picture can be lost and given back in the middle of a film",async({page})=>{
   await enter(page);await film(page);
   await page.evaluate(()=>{const p=window.port510;Object.assign(window,{ext:p.gl.getExtension("WEBGL_lose_context")});(window as unknown as {ext:WEBGL_lose_context}).ext.loseContext()});
   await page.waitForFunction(()=>window.port510.lost);await frames(page,30);
