@@ -52,5 +52,5 @@ export const motors:Record<string,Motor>={
 // metres a second that the moving loop was drawn at.
 const town={pace:14,gear:2};
 export const passing:Record<string,{pace:number;gear?:number;surface?:string}>={
-  hatch:town,sedan:{pace:14},taxi:town,coupe:{pace:14,gear:1},pickup:town,wagon:{pace:14,gear:1},van:town,convertible:town,bus:{pace:13,gear:3},moto:{pace:16,gear:2},buggy:{pace:18,gear:2},comet:{pace:24,gear:2},gold:{pace:24,gear:2},racer:{pace:55,gear:4},
+  hatch:town,sedan:{pace:14},taxi:town,coupe:{pace:14,gear:1},pickup:town,wagon:{pace:14,gear:1},van:town,convertible:town,bus:{pace:13,gear:3},moto:{pace:16,gear:2},buggy:{pace:18,gear:2},comet:{pace:24,gear:2},gold:{pace:24,gear:2},racer:{pace:55,gear:4},plane:{pace:38},
 };
