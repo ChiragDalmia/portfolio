@@ -242,7 +242,7 @@ const live:Shot[]=[
   {from:L(41.4,3.05,-460.4,36.6,2.5,-456.6,40),to:L(41.1,3,-460.5,35.4,2.5,-455.6,40),for:3,lamp:mine,begin:s=>{s.put("pip",37.1,-457.6,1.2);s.put("host",40.9,-458,-2.2);s.pose("host",undefined,"mic");s.stroll(37.9,-457.1);s.pose("pip",undefined,"camera")},
     tick:(s,g,t)=>{const h=g.hero,p=s.who("pip");if(t>.9){h.yaw+=wrap(-.7-h.yaw)*.1;s.act("reach")}if(t>1.3)p.yaw+=wrap(-.12-p.yaw)*.055;if(t>2.6)s.act()}},
   // The biggest live shot in the city, and the road it is a picture of.
-  {from:L(28,3.1,-481,28,6.1,-440,40),to:L(28,3.4,-474,28,6.3,-440,36),tall:T(27,3,-479,24.6,5.6,-452,46,26.6,3.2,-474,24.6,5.9,-452,42),for:7.2,begin:s=>{rolling7(s,-268);max(s,37.4,-457.2,-.12);s.put("pip",36.8,-456.8,-.12);s.pose("pip",undefined,"camera");phones(s,"still")},
+  {from:L(28,3.1,-481,28,6.1,-440,40),to:L(28,3.4,-474,28,6.3,-440,36),tall:T(25.5,3,-479,22.2,5.4,-452,46,25,3.2,-474,21.9,5.7,-452,42),for:7.2,begin:s=>{rolling7(s,-268);max(s,37.4,-457.2,-.12);s.put("pip",36.8,-456.8,-.12);s.pose("pip",undefined,"camera");phones(s,"still")},
     tick:(s,g,t,dt)=>{if(t<=dt*1.5)cue(s,"meter",s.go("taxi"));const k=clamp((t-1.5)/5.6)*.62;screens(s,"ROAD\n"+(Math.round(k*60)/60).toFixed(3)+"\n"+(t>1.6&&g.time*1.5%1<.5?1:0));later1(s,g,t,dt)}},
   // A long way off, and in no hurry.
   {from:s=>[30.6,2.2,s.go("taxi").z-47,28.4,2,s.go("taxi").z,13],to:s=>[30.2,2.2,s.go("taxi").z-39,28.3,2.05,s.go("taxi").z,12],for:5,begin:s=>rolling7(s,-300),tick:later([1.1,"take-live-4"])},
@@ -311,7 +311,7 @@ const paddock=(s:Story)=>{s.go(mine).driver="";s.game.hero.ride="";s.game.hero.s
 const opening:Shot[]=[
   {from:L(28,33,-560,28,3,-452,46),to:L(28,4.6,-497,28,4.4,-452,44),for:4.4,say:["take-grid-1"],begin:(s,g)=>{world(s,g,1);s.ride(mine);cue(s,"crowd");screens(s,"PORT 510\nGRAND PRIX\nTONIGHT")}},
   // This is what the photographer sees.
-  {from:L(36.6,2.75,-457.4,34.4,2.5,-460.6,40),to:L(36.4,2.75,-457.7,34.8,2.5,-460.8,36),tall:T(37.2,2.85,-456.4,35.1,2.5,-460.8,58,37,2.85,-456.7,35.6,2.5,-460.9,56),say:["take-grid-2"],lamp:mine,hand:.5,begin:s=>{paddock(s);max(s,37.2,-464.4,-.6);s.act(undefined,"bill");s.stroll(35.7,-461.9)},tick:(s,g,t,dt)=>{if(Math.floor(t*1.6)!==Math.floor((t-dt)*1.6))cue(s,"camera",{x:36.6,y:3,z:-457},.7);if(t>1.2)look("duke","max")(s)}},
+  {from:L(36.6,2.75,-457.4,34.4,2.5,-460.6,40),to:L(36.4,2.75,-457.7,34.8,2.5,-460.8,36),tall:T(37.4,2.85,-455.8,34.7,2.5,-460.8,60,37.2,2.85,-456.1,34.8,2.5,-460.9,58),say:["take-grid-2"],lamp:mine,hand:.5,begin:s=>{paddock(s);max(s,37.2,-464.4,-.6);s.act(undefined,"bill");s.stroll(35.7,-461.9)},tick:(s,g,t,dt)=>{if(Math.floor(t*1.6)!==Math.floor((t-dt)*1.6))cue(s,"camera",{x:36.6,y:3,z:-457},.7);if(t>1.2)look("duke","max")(s)}},
   {from:L(38.6,2.9,-459.3,34.9,2.6,-461.2,34),to:L(38.2,2.88,-459.5,34.9,2.6,-461.2,31),say:["take-grid-3","take-grid-4"],lamp:mine,begin:s=>{paddock(s);max(s,35.7,-462,-.72);s.act(undefined,"bill");s.who("duke").yaw=2.4;s.pose("duke")},tick:s=>{if(s.line?.id==="take-grid-4"){s.pose("duke","arms");const d=s.who("duke");d.yaw+=wrap(1.3-d.yaw)*.07}}},
   {from:L(28,2.6,-479,28,5.9,-455,40),to:L(28,2.7,-476,28,6.1,-455,36),say:["take-grid-5"],begin:(s,g)=>{world(s,g,1);s.ride(mine);screens(s,"DESK\n0")}},
 ];
