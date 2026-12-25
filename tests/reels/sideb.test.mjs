@@ -80,3 +80,17 @@ test("nobody in the shop is in anybody else's street, and every hand has its own
   assert.ok(!holds.includes("envelope"));assert.ok(holds.filter(x=>x==="sleeve").length<=3&&holds.filter(x=>x==="record").length<=6,holds.join());
 });
 test("skipping Pip's entrance still leaves Pip at the counter",()=>{const h=open("sideb",{take:5,limit:300});behind(h);serve(h);h.b.wait(.8);assert.ok(h.story.film);h.story.skip();h.b.wait(3);assert.ok(h.game.actor("pip"));read(h);assert.equal(h.story.step,8)});
+// How far the middle of the picture is from somebody, in degrees across.
+const off=(look,p)=>{const a=Math.atan2(look[3]-look[0],look[5]-look[2])-Math.atan2(p.x-look[0],p.z-look[2]);return Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))*180/Math.PI};
+test("whoever is talking is in the picture",()=>{
+  const see=(h,wide)=>h.story.mission.steps[h.story.step].view(h.story,wide),h=open("sideb",{take:1,limit:300}),{b,story,game:g}=h,seen=(p,tall)=>off(see(h,tall?.46:1.6),p)<(tall?15:26);
+  b.press("Talk to Mrs. Gupta",()=>({x:77.6,z:-182}),{near:.6,seconds:40});b.until(()=>g.hero.x>82.8,()=>({x:83,z:-182}),{near:.1,seconds:20});b.wait(1);
+  assert.equal(story.step,1);for(const tall of [false,true]){assert.ok(seen(g.actor("gupta"),tall),"Gupta is not in it");assert.ok(seen(g.hero,tall),"nor is he")}
+  // The joke is told by the man next to the rack, and nothing can be played over it.
+  const k=open("sideb",{take:5,limit:300});behind(k);k.b.until(()=>count(k,"shift-3"),()=>k.game.hero,{near:9,seconds:30});
+  for(const tall of [.46,1.6])assert.ok(off(see(k,tall),k.game.actor("khan"))<12);assert.doesNotMatch(k.game.prompt?.text??"",/^Play/);
+});
+test("Khan looks at whoever has asked for him",()=>{
+  const h=open("sideb",{take:5,limit:300});behind(h);serve(h);h.b.wait(12);assert.ok(h.story.film);const k=h.game.actor("khan"),p=h.game.actor("pip"),to=Math.atan2(p.x-k.x,p.z-k.z)-k.yaw;
+  assert.ok(Math.abs(Math.atan2(Math.sin(to),Math.cos(to)))<.6,"his back is to Pip");
+});

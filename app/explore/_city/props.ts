@@ -532,9 +532,9 @@ function stock():Prop{
 // Vale's shipping list, held close to the chest. `t` is how much of it has been read: three lines, and the words come up under a finger.
 function list():Prop{
   const k=kit(),skin="#c08a60",lines=[["SIX CARS","FIRST ON: THE CREAM SEDAN"],["ONE FERRY","FROM THE MARINA"],["SIX O'CLOCK","KINDLY BE PROMPT"]],row=(i:number)=>.074-i*.098;
-  k.k("plain").box(0,0,-.003,.54,.36,.004,"#e4dbc6");k.box(0,.001,-.0045,.012,.36,.002,"#cfc4a8");for(const s of [-1,1])k.put(s*.262,-.12,.012,0,()=>k.pillow(.034,.085,.026,skin),0,s*.5);
+  k.k("plain").box(0,0,-.003,.54,.36,.004,"#e4dbc6");k.box(0,.001,-.0045,.012,.36,.002,"#cfc4a8");for(const s of [-1,1])k.put(s*.272,-.162,.012,0,()=>k.pillow(.034,.085,.026,skin),0,s*.5);
   const tip=kit();tip.k("plain").put(.235,0,.014,0,()=>{tip.pillow(.024,.075,.022,skin);tip.put(.004,-.05,-.004,0,()=>tip.pillow(.03,.06,.028,skin),0,-.2)},0,1.2);
-  return {kit:k,moves:true,parts:[{kit:tip,at:[0,0,0],pose:p=>({show:p.t<1,y:row(Math.min(2,Math.floor(p.t*3)))-.012})}],screens:[{at:[[0,0,0]],w:.54,h:.36,px:[1350,900],glow:.3,key:p=>p.t.toFixed(3),draw(g,w,h,p){
+  return {kit:k,moves:true,parts:[{kit:tip,at:[0,0,0],pose:p=>({show:p.t<1,y:row(Math.min(2,Math.floor(p.t*3)))-.012})}],screens:[{at:[[0,0,0]],w:.54,h:.36,px:[1350,900],glow:.42,key:p=>p.t.toFixed(3),draw(g,w,h,p){
     g.fillStyle=paper;g.fillRect(0,0,w,h);g.strokeStyle="#d8cdb2";g.lineWidth=3;g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.stroke();g.textBaseline="alphabetic";g.textAlign="left";
     const put=(s:string,x:number,y:number,px:number,tint:string,font=plainly)=>{g.font=font.replace("@",String(px));g.fillStyle=tint;g.fillText(s,x,y,w*.82)};put("VALE PICTURES",w*.05,h*.085,h*.05,"#8b2a22");g.textAlign="right";put("SHIPPING",w*.95,h*.085,h*.05,"#8b8474");g.textAlign="left";
     lines.forEach(([big,small],i)=>{const y=h*(.29+i*.272),k=Math.min(1,Math.max(0,p.t*3-i)),all=big.length+small.length,n=Math.floor(k*all*1.25);g.fillStyle="#d8cdb2";g.fillRect(w*.05,y-h*.19,w*.9,3);
