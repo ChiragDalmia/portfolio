@@ -79,9 +79,15 @@ const frames=():Prop=>{
   for(let i=0;i<12;i++)one(k,-3.85+i*.6,1.62+Math.sin(i*2.1)*.015,1,driver(i),i%2?"#5c3f26":"#6b4a2c",Math.sin(i*1.7)*.02);
   one(last,3.65,1.62,1.25,driver(12,true),"#b9893a",-.03);return {kit:k,parts:[{kit:last,pose:p=>({show:p.t>.5})}]};
 };
-const view=():Prop=>{const k=kit();k.k("plain").box(0,0,0,.24,.32,.006,paper);k.print(0,0,.005,.24,.32,(g,w,h)=>{g.fillStyle="#fbf6e8";g.fillRect(0,0,w,h);say(g,"INVOICE",w/2,h*.13,w*.17);say(g,"View, one",w*.08,h*.36,w*.1,ink,type,"left");say(g,"4.00",w*.92,h*.36,w*.1,ink,type,"right");say(g,"Sunset: extra",w*.08,h*.5,w*.1,ink,type,"left");say(g,"SIGN HERE",w*.08,h*.74,w*.08,ink,type,"left");g.fillRect(w*.08,h*.82,w*.84,h*.008);say(g,"(no pen)",w*.7,h*.9,w*.09,"#2c4fa8",brush)},{px:1500,warm:1,glow:.15});for(const s of [-1,1])k.k("plain").put(s*.1,.15,.006,0,()=>k.box(0,0,0,.09,.035,.003,amber),0,-s*.7);return {kit:k}};
+// The top of the lighthouse has a floor for whoever climbs it, one length of rail on the side with the view, and the bill for it.
+const view=():Prop=>{
+  const k=kit();k.k("wood");for(let i=0;i<14;i++)k.box(0,-.05,.3+i*.585,8.3,.1,.56,i%3?"#a5825c":"#97744f");for(const x of [-3.9,0,3.9])k.box(x,-.17,4.1,.16,.14,8.2,"#7c5d3e");
+  for(const x of [-1.7,0,1.7])k.box(x,.52,.1,.09,1.04,.09,"#f4efe2");for(const y of [.55,1.06])k.box(0,y,.1,3.6,.07,.1,"#f4efe2");
+  k.put(.35,.86,.165,0,()=>bill(k),-.06,.05);return {kit:k};
+};
+const bill=(k:Kit)=>{k.k("plain").box(0,0,0,.24,.32,.006,paper);k.print(0,0,.005,.24,.32,(g,w,h)=>{g.fillStyle="#fbf6e8";g.fillRect(0,0,w,h);say(g,"INVOICE",w/2,h*.13,w*.17);say(g,"View, one",w*.08,h*.36,w*.1,ink,type,"left");say(g,"4.00",w*.92,h*.36,w*.1,ink,type,"right");say(g,"Sunset: extra",w*.08,h*.5,w*.1,ink,type,"left");say(g,"SIGN HERE",w*.08,h*.74,w*.08,ink,type,"left");g.fillRect(w*.08,h*.82,w*.84,h*.008);say(g,"(no pen)",w*.7,h*.9,w*.09,"#2c4fa8",brush)},{px:1500,warm:1,glow:.15});for(const s of [-1,1])k.k("plain").put(s*.1,.15,.006,0,()=>k.box(0,0,0,.09,.035,.003,amber),0,-s*.7)};
 // Chalk, gone over many times by people who meant it.
-const cross=():Prop=>{const k=kit();for(const [a,d,o] of [[.78,1.1,0],[-.8,1.05,0],[.72,.9,.03],[-.86,.8,-.03]])k.tape(o,o,.075,d,"#f4f1e6",a,.012);k.print(0,.014,.72,.9,.2,(g,w,h)=>say(g,"one more take",w/2,h/2,h*.8,"#f4f1e6",brush),{pitch:-Math.PI/2,px:260,warm:1});return {kit:k}};
+const cross=():Prop=>{const k=kit();for(const [a,d,o] of [[.78,1.1,0],[-.8,1.05,0],[.72,.9,.03],[-.86,.8,-.03]])k.tape(o,o,.075,d,"#f4f1e6",a,.012);k.print(0,.014,.72,1.1,.2,(g,w,h)=>say(g,"one more take",w/2,h/2,h*.66,"#f4f1e6",brush),{pitch:-Math.PI/2,px:260,warm:1});return {kit:k}};
 // The post outside the set. Whoever lost the job is under whoever has it.
 const notice=():Prop=>{
   const k=kit(),names=["RITA","TOM","BIG LEN","PRIYA","OSKAR","JUNE","WES"];k.k("wood");for(const x of [-.42,.42])k.box(x,1.05,-.06,.1,2.1,.1,"#6b4a2c");k.box(0,1.5,0,1.15,.95,.05,"#8a6340");k.box(0,2.02,0,1.3,.07,.16,"#5c3f26");
@@ -91,4 +97,3 @@ const notice=():Prop=>{
   k.k("plain");for(const [x,y] of [[.3,1.68],[.12,1.67],[-.3,1.55],[-.1,1.78]])k.cylinder(x,y,.075,.014,.014,red,6);return {kit:k};
 };
 export const corners=(trolley:(k:Kit,z:number,flap?:string)=>void,cover:Draw):Record<string,()=>Prop>=>({sign:sign10,shutter,kerb,tenth:tenth(trolley,cover),account,load,frames,view,cross,notice});
-void ease;void dark;

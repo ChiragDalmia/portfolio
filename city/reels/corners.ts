@@ -9,7 +9,7 @@ import { gap } from "./kit.ts";
 type Found={seen:Set<string>;takes:number;open:number;swept:number};
 const books=new WeakMap<Story,Found>(),book=(s:Story)=>{let b=books.get(s);if(!b)books.set(s,b={seen:new Set(),takes:0,open:0,swept:0});return b};
 const shop={x:-27,z:-466},board={x:-27,z:-463.4,y:1.32};
-const places:Record<string,Point&{y:number;yaw?:number}>={tenth:{x:191.2,z:137.6,y:2.9,yaw:-1.2},frames:{x:-105.06,z:257,y:1.2},view:{x:426.6,z:66,y:36.55},cross:{x:-117,z:97,y:2.3},notice:{x:-194,z:338,y:1.2}};
+const places:Record<string,Point&{y:number;yaw?:number}>={tenth:{x:190.1,z:137.4,y:2.9,yaw:-1.2},frames:{x:-105.06,z:257,y:1.2},view:{x:425.9,z:66,y:36.55,yaw:Math.PI/2},cross:{x:-117,z:97,y:2.3},notice:{x:-194,z:338,y:1.2}};
 // Out here with nothing else to do: no chase, no job, nobody talking.
 const idle=(s:Story,g:Game)=>{const t=s.town;return g.hero.state==="foot"&&!s.busy&&!s.chasers.length&&!t.games.cops.length&&!t.games.now&&!t.jobs.now&&!t.bowl&&!t.menu&&s.quiet};
 const up=(s:Story,name:string)=>{const p=s.game.sets.get(name);s.stale.delete(name);return p??s.build(name)};
@@ -19,7 +19,8 @@ export function corners(s:Story):Spot[]{
   for(const [name,p] of Object.entries(places)){
     // The last morning borrows the tenth cart, and the notice goes up after the first night.
     if(name==="tenth"&&s.started&&s.mission?.id==="wanted"||name==="notice"&&!s.done&&!s.index){if(name==="notice")s.strike(name);continue}
-    const d=gap(p,h),is=g.sets.has(name);if(d<150){if(!is||s.stale.has(name)){up(s,name);s.move(name,{on:false,...p})}}else if(is&&d>210)s.strike(name);
+    // A floor on top of a lighthouse is seen from a long way off.
+    const d=gap(p,h),is=g.sets.has(name),far=name==="view"?430:150;if(d<far){if(!is||s.stale.has(name)){up(s,name);s.move(name,{on:false,...p})}}else if(is&&d>far+60)s.strike(name);
   }
   const frames=g.sets.get("frames");if(frames)frames.t=s.done?1:0;
   const look=(id:string,name:string,at:Point,text:string,lines:string[],r=2.4)=>{if(!free||b.seen.has(id)||!g.sets.has(name))return;out.push({...at,y:places[name].y,r,text,go:()=>{b.seen.add(id);lines.forEach((l,i)=>s.say(l,i?.5:.15))}})};
