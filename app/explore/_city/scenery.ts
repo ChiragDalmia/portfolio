@@ -147,7 +147,7 @@ export class Scenery {
     const w=this.plan.spots.wheel,turn=time*.16;this.wheel.rotation.z=turn;
     for(let i=0;i<12;i++){const a=turn+i*Math.PI/6;this.cabins.setMatrixAt(i,at(w.x+Math.sin(a)*-17,w.y+20.5+Math.cos(a)*17,w.z,0,0,Math.sin(time*.9+i)*.04,cm))}this.cabins.instanceMatrix.needsUpdate=true;
     this.rings.visible=!!game.riding&&!game.riding.ground&&specs[game.riding.model].kind==="plane"||game.hero.state==="chute";
-    games.rings.forEach((r,i)=>{const fresh=game.time-r.taken>20;this.rings.setMatrixAt(i,at(r.x,r.y,r.z,0,r.yaw,calm?0:time*.5,fresh?cm:cm*.35));this.rings.setColorAt(i,ink.set(fresh?"#ffb52e":"#4fe3ff").multiplyScalar(fresh?2.1+Math.sin(time*3+i)*.4:.8))});
+    games.rings.forEach((r,i)=>{const fresh=game.time-r.taken>20;this.rings.setMatrixAt(i,at(r.x,r.y,r.z,0,r.yaw,calm?0:time*.5,(fresh?cm:cm*.35)*r.size));this.rings.setColorAt(i,ink.set(fresh?"#ffb52e":"#4fe3ff").multiplyScalar(fresh?2.1+Math.sin(time*3+i)*.4:.8))});
     this.rings.instanceMatrix.needsUpdate=true;this.rings.instanceColor!.needsUpdate=true;
     this.plan.parcels.forEach((p,i)=>this.parcels.setMatrixAt(i,game.parcels.has(i)?m.makeScale(0,0,0):at(p.x,p.y+1+Math.sin(time*2.2+i)*.16,p.z,0,time*1.4+i,0,cm*1.25)));this.parcels.instanceMatrix.needsUpdate=true;
     this.tally.update(town);this.change(time);

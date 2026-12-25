@@ -45,4 +45,8 @@ export const sets:Record<string,Set3>={
   // The end of the car park roof. Front is the way he jumps.
   roof:{x:-116,z:287,y:12,yaw:Math.PI/2,blocks:[wall(4.4,-.25,3,.16,1.05),wall(-4.5,-.25,1.2,.16,1.05),wall(5,-2.6,.5,.5,1.9)]},
   dish:{x:71,z:176,y:113.2,yaw:0,blocks:[wall(12.4,3,2.2,2.2,1.4),wall(-10.4,2,1,1.6,1.7),wall(-11.8,4.6,1.7,.8,1.1)]},
+  // The top of the stairs, on the same roof. The door swings out at t 1, and somebody can stand inside.
+  hatch:{x:65,z:165.4,y:113.2,yaw:0,blocks:[wall(-1.05,-1.3,.9,2.6,2.7),wall(1.05,-1.3,.9,2.6,2.7),wall(0,-2.5,3,.2,2.7)],shut:[wall(0,-.1,1.2,.2,2.7)]},
+  // Three big screens on the front of Crown Tower, over the shops.
+  vision:{x:53,z:176,y:1.2,yaw:-Math.PI/2,blocks:[]},
 };

@@ -63,6 +63,27 @@ export function footage(g:G,w:number,h:number,shot:number,t=0){
     const p=(t%7)/7;car(g,w*(.36+p*.9),h*.84,w*.3,"#f2c22b");within(g,w*.3,h*(.3+Math.min(1,p*2.4)*.54),()=>{g.strokeStyle="#c9ced6";g.lineWidth=u;g.beginPath();g.moveTo(0,-h);g.lineTo(0,-h*.16);g.stroke();g.rotate(.09);car(g,0,0,w*.3,"#7d6320")});text(g,"TAKE "+(1+Math.floor(t/7)%4),w*.05,h*.95,u*9,"#fff",type);slab(g,w*.62,h*.06,w*.34,h*.13,3,red);text(g,"NOT A WRECK",w*.79,h*.155,u*8.5,"#fff",plainly,"center")}
   g.strokeStyle="rgba(255,255,255,.75)";g.lineWidth=Math.max(1,u);for(const [x,y,a,b] of [[.06,.08,1,1],[.94,.08,-1,1],[.06,.92,1,-1],[.94,.92,-1,-1]]){if(shot===5&&b<0)continue;g.beginPath();g.moveTo(w*x+a*u*9,h*y);g.lineTo(w*x,h*y);g.lineTo(w*x,h*y+b*u*9);g.stroke()}if(shot!==5||t%1<.5)ball(g,w*.12,h*.17,u*3.4,"#ff3324");
 }
+// Mr. Vale, live, in his kindest jumper. `t` is the time, `live` how far the grey has cleared, and `wanted` the name under the picture beside him.
+export function broadcast(g:G,w:number,h:number,t:number,live:number,wanted=""){
+  const u=h/100;if(live<1){wash(g,w,h,"#8e939d","#a7abb3");g.fillStyle="#c3c7ce";g.fillRect(0,h*(t*.7%1),w,u*7);if(live<.4)return}
+  g.save();g.globalAlpha=Math.min(1,(live-.4)/.6+.05);wash(g,w,h,"#39465e","#8a6f61");
+  for(const [x,y,r] of [[.1,.3,17],[.25,.16,9],[.86,.22,13],[.95,.5,20]])ball(g,w*x,h*y,u*r,"rgba(255,226,170,.16)");
+  const x=w*(wanted?.33:.5),talk=Math.abs(Math.sin(t*9)*Math.sin(t*3.7+1)),skin="#dba583",hair="#4a3a30",wool="#6d8b74",nod=Math.sin(t*1.3)*u*.7;
+  // Shoulders, a ribbed collar and the hands folded in front.
+  slab(g,x-u*37,h*.72,u*74,h*.6,u*20,wool);g.strokeStyle="#5f7c66";g.lineWidth=u*.9;for(let i=-8;i<9;i++){g.beginPath();g.moveTo(x+i*u*4.3,h*.78);g.lineTo(x+i*u*4.5,h);g.stroke()}
+  slab(g,x-u*8,h*.6,u*16,u*18,u*6,"#c99270");slab(g,x-u*13,h*.71,u*26,u*7,u*3.5,"#7f9e86");
+  within(g,x,h*.42+nod,()=>{
+    slab(g,-u*17,-u*25,u*34,u*48,u*15,skin);for(const s of [-1,1])ball(g,s*u*17.5,u*1,u*4,skin);
+    slab(g,-u*18,-u*29,u*36,u*13,u*7,hair);slab(g,-u*18,-u*24,u*4,u*18,u*2,hair);slab(g,u*14,-u*24,u*4,u*18,u*2,hair);
+    const shut=t%4.1<.13;for(const s of [-1,1]){slab(g,s*u*7-u*4,-u*7.6,u*8,u*1.4,u*.7,hair);if(shut)slab(g,s*u*7-u*2.6,-u*.8,u*5.2,u*1,u*.5,"#8c5a42");else{ball(g,s*u*7,-u*.6,u*2.7,"#fff");ball(g,s*u*7,-u*.4,u*1.5,"#3b2c25")}}
+    slab(g,-u*1.6,u*1,u*3.2,u*7,u*1.6,"#cc9270");g.fillStyle="#6b2f2a";g.beginPath();g.ellipse(0,u*13.4,u*6.4,u*(.9+talk*3),0,0,7);g.fill();g.strokeStyle="#b87a5d";g.lineWidth=u*.9;g.beginPath();g.arc(0,u*8,u*9.5,.5,2.64);g.stroke();
+  });
+  if(wanted){// The kindest wanted poster in the world.
+    within(g,w*.77,h*.42,()=>{g.rotate(.03);slab(g,-u*24,-u*31,u*48,u*62,u*1.5,"#f6f0e0");slab(g,-u*20,-u*27,u*40,u*36,1,"#9cc4d6");slab(g,-u*13,-u*3,u*26,u*13,u*6,"#39424f");ball(g,0,-u*11,u*9,"#c68b63");g.fillStyle="#39424f";g.beginPath();g.arc(0,-u*13,u*11,Math.PI,0);g.fill();for(const s of [-1,1])ball(g,s*u*3.4,-u*10,u*1.2,ink);
+      text(g,wanted.toUpperCase().slice(0,12),0,u*21,u*Math.min(11,70/Math.max(4,wanted.length)),ink,plainly,"center");text(g,"PLEASE DO NOT SHOUT",0,u*28,u*4.4,"#6a6357",plainly,"center")})}
+  g.fillStyle="rgba(20,24,38,.78)";g.fillRect(0,h*.86,w,h*.14);text(g,wanted?"HE IS ONLY DANGEROUS":"GOOD MORNING, PORT 510",w*.04,h*.955,u*8.4,"#f6f0e0");
+  slab(g,w-u*25,u*5,u*20,u*9,u*2,red);ball(g,w-u*20.5,u*9.5,u*1.8,t%1<.6?"#fff":"#f0a8a0");text(g,"LIVE",w-u*17.5,u*12.4,u*7.6,"#fff");g.restore();
+}
 // The night shift's one spreadsheet.
 export const ledger:Draw=(g,w,h)=>{g.fillStyle="#0d1f17";g.fillRect(0,0,w,h);const u=h/100;text(g,"OUTGOING, HONEST MARGARET",w*.05,u*14,u*9,"#7ff0a8",type);[["TAXI, YELLOW","SCRAP"],["WAGON, BLUE","SCRAP"],["COUPE, GOLD","SCRAP"],["ANCHOVIES","ANCHOVIES"]].forEach(([a,b],i)=>{text(g,a,w*.05,u*(34+i*16),u*9,"#c9f7d8",type);text(g,b,w*.95,u*(34+i*16),u*9,i<3?"#ffb35c":"#c9f7d8",type,"right")});g.fillStyle="#7ff0a8";g.fillRect(w*.05,u*90,u*6,u*3)};
 // The big screens. The first line of what they are told is the title, the rest is the running order.
