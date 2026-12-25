@@ -16,7 +16,7 @@ const lost={
 } satisfies Record<string,[string,string][]>;
 // One of four, in turn, and only when nobody is talking.
 const one=(s:Story,base:string,every=0,of=4)=>{
-  const t=s.game.time;if(!s.quiet||t-(s.told[base]??-99)<every)return false;s.told[base]=t;s.n[base]=(s.n[base]??0)+1;s.say("sheet-"+base+"-"+((s.n[base]-1)%of+1),0);return true;
+  const t=s.game.time;if(!s.quiet||t-(s.told[base]??-99)<every)return false;s.told[base]=t;s.n[base]=(s.n[base]??0)+1;s.say(`sheet-${base}-${(s.n[base]-1)%of+1}`,0);return true;
 };
 // Some things cannot wait for the end of a sentence.
 const cutin=(s:Story)=>{s.hush();s.free=0};
@@ -47,8 +47,8 @@ function pavement(s:Story,at:Stage){
   // They have lines of their own today.
   for(const [id,[x,z,yaw]] of Object.entries(cast[at]))if(id==="max")s.place(x,z,yaw,"",walk);else s.put(id,x,z,yaw,walk).hush=g.time+90;
   s.pose("invoice","write","clipboard");s.pose("moxie",at==="labels"?"arms":undefined);s.build("bays");s.move("cart",Object.assign(s.build("cart"),at==="door"||at==="labels"?{x:61.4,z:-187.2,y:walk,yaw:.7}:{x:57.4,z:-189.6,y:walk,yaw:.7}));
-  if(at!=="labels")for(let i=0;i<8;i++){const d=s.build("drum"+i),b=bay(i%4);if(at==="door")Object.assign(d,homes[i],{on:false,yaw:-east});else Object.assign(d,offset(b,-east,(i>3?.5:-.5)*.95,0),{on:true,yaw:-east})}
-  const n=s.build("ninth");Object.assign(n,{x:at==="plates"?59:62.8,z:at==="plates"?-191.6:-188,yaw:Math.PI,t:0,on:true,y:walk});if(later){spill(s,99);tipped(s)}else for(let i=0;i<7;i++)s.strike("plate"+i);
+  if(at!=="labels")for(let i=0;i<8;i++){const d=s.build(`drum${i}`),b=bay(i%4);if(at==="door")Object.assign(d,homes[i],{on:false,yaw:-east});else Object.assign(d,offset(b,-east,(i>3?.5:-.5)*.95,0),{on:true,yaw:-east})}
+  const n=s.build("ninth");Object.assign(n,{x:at==="plates"?59:62.8,z:at==="plates"?-191.6:-188,yaw:Math.PI,t:0,on:true,y:walk});if(later){spill(s,99);tipped(s)}else for(let i=0;i<7;i++)s.strike(`plate${i}`);
 }
 const bay=(i:number)=>offset(bays,-east,[-6.6,-2.2,2.2,6.6][i],0);
 
@@ -77,11 +77,11 @@ const tipped=(s:Story)=>s.move("ninth",{x:59,z:-194,on:false,y:walk+.16,t:0});
 
 // A small cloud, in the colour of the bay that made it, and everybody's opinion of it.
 function cloud(s:Story,i:number){
-  const g=s.game,h=g.hero,b=bay(i),p=s.build("cloud"+i);Object.assign(p,{...b,y:walk+.2,yaw:i,t:0,on:true});s.n.boom=g.time;s.n.bay=i;
+  const g=s.game,h=g.hero,b=bay(i),p=s.build(`cloud${i}`);Object.assign(p,{...b,y:walk+.2,yaw:i,t:0,on:true});s.n.boom=g.time;s.n.bay=i;
   if(near(h,b,3)&&h.state==="foot"){const a=angle(b,h);g.knock(Math.sin(a)*4,Math.cos(a)*4,.1)}
 }
 function air(s:Story,g:Game,dt:number){
-  for(let i=0;i<4;i++){const p=g.sets.get("cloud"+i);if(!p)continue;p.t+=dt;p.y+=dt*.9;if(p.t>.9)s.strike("cloud"+i)}
+  for(let i=0;i<4;i++){const p=g.sets.get(`cloud${i}`);if(!p)continue;p.t+=dt;p.y+=dt*.9;if(p.t>.9)s.strike(`cloud${i}`)}
   const since=g.time-(s.n.boom??-99),hot=since<2.4,to=hot?bay(s.n.bay):g.hero;for(const id of ["khan","moxie","invoice"])turn(s,id,to,dt);
   s.pose("khan",hot?undefined:"arms",hot?"umbrella":undefined);s.pose("moxie",hot?"kneel":s.quiet?"arms":undefined);s.pose("invoice","write","clipboard");
 }
@@ -101,7 +101,6 @@ const cones=(s:Story):Dress=>({lost:lost.cones,hear(news,n){
 }});
 
 // Films.
-const eye=1.6;
 const chair:Shot[]=[
   {for:2.3,from:()=>[-111.9,2.35,341.9,-118.6,2.2,339.2,40],to:()=>[-112.9,2.25,341.6,-118.4,2.15,339.4,38],fade:"in",begin(s){empty(s,{x:-114,z:338},24);s.place(-122,337.4,east);s.stroll(-116.4,337.9);s.put("khan",-118,340,east,undefined,"sit");s.pose("khan","sit","cup")}},
   {from:()=>[-114.2,2.7,341.4,-117.6,2.3,338.9,40],for:5.3,say:["sheet-chair-1","sheet-chair-2"],begin(s){s.place(-116.4,338,-.7);s.pose("khan","sit","cup")}},
@@ -124,7 +123,7 @@ const tin:Shot[]=[
   {from:()=>[60.35,2.55,-195.1,62.7,2,-193.4,44],to:()=>[60.6,2.5,-194.95,62.7,2.05,-193.4,41],for:3.2,say:["sheet-plates-4"],begin(s){s.pose("khan","kneel")}},
 ];
 const card:Shot[]=[
-  {from:()=>[58.5,2.95,-195.9,56,2.75,-193.9,36],to:()=>[58.3,2.95,-195.7,56,2.8,-193.9,34],for:3.3,say:["sheet-card-1"],fade:"in",begin(s,g){cutin(s);pavement(s,"card");s.pose("moxie","reach","envelope");g.emit("punch",{x:56.2,y:walk+1.1,z:-193.9},.1)},tick(s,_,t){if(t>.7){s.pose("moxie","arms");s.act("read","envelope")}}},
+  {from:()=>[58.5,2.95,-195.9,56,2.75,-193.9,36],to:()=>[58.3,2.95,-195.7,56,2.8,-193.9,34],for:3.2,say:["sheet-card-1"],fade:"in",begin(s,g){cutin(s);pavement(s,"card");s.pose("moxie","reach","envelope");g.emit("punch",{x:56.2,y:walk+1.1,z:-193.9},.1)},tick(s,_,t){if(t>.7){s.pose("moxie","arms");s.act("read","envelope")}}},
   {from:()=>[58.7,2.95,-194.4,57,2.76,-193.4,33],for:3.1,say:["sheet-card-2"],begin(s,g){g.hero.yaw=angle(g.hero,s.who("khan"));s.act("read","envelope")},tick(s,_,t){if(t>.5)s.act(undefined,"envelope")}},
   // He opens his mouth, and nothing comes.
   {for:2.7,from:()=>[57.4,3.05,-194,58.9,3.02,-195,29],to:()=>[57.7,3.05,-194.2,58.9,3.04,-195,23],begin(s){s.pose("khan");s.pose("invoice","write","clipboard")}},
@@ -144,7 +143,7 @@ function drive(s:Story,g:Game,dt:number){
   // Whoever gets there early waits in the car with him until he has said it.
   n.here=near(h,kerb,9)&&v<5?1:0;if(n.here&&(n.said??0)>5&&s.quiet&&(n.rest??0)>1)return true;
   // The conversation comes first. Anything about his driving waits for the end of a sentence.
-  const next=talk[n.said??0];if(s.quiet){n.rest=(n.rest??0)+dt;if(next&&n.rest>next[1]&&(v>4||next[0]!==1)&&!(n.here&&next[0]>6)){s.say("sheet-ride-"+next[0],0);n.said=(n.said??0)+1;n.rest=0;return false}
+  const next=talk[n.said??0];if(s.quiet){n.rest=(n.rest??0)+dt;if(next&&n.rest>next[1]&&(v>4||next[0]!==1)&&!(n.here&&next[0]>6)){s.say(`sheet-ride-${next[0]}`,0);n.said=(n.said??0)+1;n.rest=0;return false}
     // There is no turning. That is the joke, so he waits for the straight.
     if(!next&&!n.turning&&n.rest>.9&&v>9&&Math.abs(h.x-28)<9&&h.z<290&&h.z>-165){n.turning=1;n.rest=0;s.say("sheet-ride-10",0);return false}}else n.rest=0;
   if(n.here||next&&(n.said??0)>0&&n.rest<next[1]&&next[0]!==7)return false;
@@ -160,21 +159,23 @@ const steps:Step[]=[
     begin(s,g){s.go("stunt").mate="khan";g.put(s.go("stunt"),-128,337,east);s.ride("stunt")},tick:drive},
   {film:arrive,end:s=>pavement(s,"door")},
   {mark:[59.6,-198.4,-2.8],todo:"Take the label test",goal:s=>near(s.game.hero,bays,30)?s.town.school.goal:{x:59.6,z:-199},
-    begin(s){pavement(s,"labels");s.n.on=0;for(let i=0;i<8;i++)s.strike("drum"+i)},
+    begin(s){pavement(s,"labels");s.n.on=0;for(let i=0;i<8;i++)s.strike(`drum${i}`)},
     tick(s,g,dt){
       const c=s.town.school,h=g.hero,on=c.now==="labels"&&!!c.by.field;air(s,g,dt);if(c.last.ok&&c.last.id==="labels"&&c.last.at>g.time-s.time)return true;
       // He may wander off. The drums will not.
       if(on&&!near(h,bays,46)){c.clear();return}
-      if(!on&&!c.now&&near(h,bays,s.n.on?16:46)){const first=!s.n.on;c.labels(labels(s));s.n.on=1;if(first)for(const i of [1,2,3])s.say("sheet-labels-"+i,.4)}
+      if(!on&&!c.now&&near(h,bays,s.n.on?16:46)){const first=!s.n.on;c.labels(labels(s));s.n.on=1;if(first)for(const i of [1,2,3])s.say(`sheet-labels-${i}`,.4)}
     },spots:s=>s.town.school.spots()},
   {film:tin,end:s=>pavement(s,"cones")},
   {mark:[57,-193.4,-2],todo:"Drive the cone course",indoors:true,goal:()=>door,
     begin(s){pavement(s,"cones");s.n.on=s.n.there=0},
     tick(s,g){
       const t=s.town,c=t.school;if(c.last.ok&&c.last.id==="cones"&&c.last.at>g.time-s.time)return true;
-      if(!s.n.on&&!t.room&&!g.riding&&g.hero.state==="foot"){s.n.on=1;c.drive(cones(s))}
+      if(!s.n.on&&!t.room&&!g.riding&&g.hero.state==="foot"&&s.time>.3){s.n.on=1;c.drive(cones(s))}
       if(t.room?.kind==="yard"&&c.now==="cones"){if(!g.actors.some(a=>a.id==="moxie"))yard(s,g)}
     },spots:s=>s.n.on?[{...door,y:walk,r:9,text:"Back to the cone course",go:()=>s.town.school.drive(cones(s))}]:[]},
-  {film:card,end(s,g){if(s.town.room)pavement(s,"card");s.act();s.pose("invoice",undefined,"clipboard");const [x,z,yaw]=cast.card.max;if(!near(g.hero,{x,z},3))s.place(x,z,yaw,"",walk);s.walk("khan",53.6,-190.4,1.4);s.say("sheet-bill-1",3.5)}},
+  {film:card,end(s,g){if(s.town.room)pavement(s,"card");s.act();s.pose("invoice",undefined,"clipboard");const [x,z,yaw]=cast.card.max;if(!near(g.hero,{x,z},3))s.place(x,z,yaw,"",walk);s.walk("khan",53.6,-190.4,1.4);s.say("sheet-bill-1",3.5);
+    // The rest is packed up once nobody can see it.
+    for(const name of g.sets.keys())s.stale.add(name)}},
 ];
 export const mission:Mission={id:"sheet",title:"Call Sheet",hour:9.5,pay:0,call:"Find Khan on the film set",at:[-118,336,1.57],air:{wet:.5},dress:morning,steps};
