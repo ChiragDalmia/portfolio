@@ -198,7 +198,7 @@ export class Play {
     if(!this.cadence.due(now,this.quality.fps,!this.last))return;const gap=this.last?now-this.last:16.7,t=clamp(gap/1000,.001,.05),begin=performance.now();this.last=now;
     const c=this.scene;this.controls.poll(t);let alpha=1;
     // While you read the map the world all but holds its breath.
-    this.pace+=((c.chart.open?.1:this.calm?1:this.story.n.slow||1)-this.pace)*(1-Math.exp(-t*14));this.world+=gap*this.pace;
+    this.pace+=((c.chart.open?.1:this.story.n.slow||1)-this.pace)*(1-Math.exp(-t*14));this.world+=gap*this.pace;
     if(c.stop>0){c.stop-=t;this.clock.clear();this.clock.previous=this.world}else{alpha=this.clock.run(this.world,this.step)}
     this.between.blend(alpha);
     // A step in quality clears the glass, so it comes before the picture and never after.
