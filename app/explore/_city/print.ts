@@ -35,6 +35,23 @@ export function autograph(g:G,name:string,x:number,y:number,px:number,tint:strin
   within(g,x,y,()=>{g.rotate(tilt);g.font=brush.replace("@",String(px)).replace("900","400");g.textAlign="center";g.textBaseline="alphabetic";g.fillStyle=g.strokeStyle=tint;const w=g.measureText(name).width,a=-w*.52,b=w*.6;g.fillText(name,0,0);
     g.lineWidth=px*.055;g.lineCap="round";g.beginPath();g.moveTo(a,px*.24);for(let t=0;t<=1.001;t+=.04)g.lineTo(a+(b-a)*t+Math.sin(t*9+i)*px*.12*(1-t),px*(.24+Math.sin(t*(7+i%3*3)+i)*.11*(1-t*.5)-t*.12));g.stroke()});
 }
+// Khan as his record company saw him: all hair, collar and teeth. On a photograph he has signed it, on the sleeve it has a price on it.
+export const khan=(cover=false):Draw=>(g,w,h)=>{
+  const u=w/100,oval=(x:number,y:number,a:number,b:number,c:string,tilt=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x*u,y*u,a*u,b*u,tilt,0,7);g.fill()},shape=(c:string,...p:number[])=>{g.fillStyle=c;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i]*u,p[i+1]*u);g.fill()};
+  g.fillStyle="#f7f1e2";g.fillRect(0,0,w,h);within(g,5*u,5*u,()=>{g.beginPath();g.rect(0,0,w-10*u,h-(cover?10:24)*u);g.clip();g.translate(-5*u,-5*u);
+    const sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,cover?"#5b2a86":"#f0913c");sky.addColorStop(1,cover?"#f0517a":"#f7cf6b");g.fillStyle=sky;g.fillRect(0,0,w,h);
+    g.translate(0,cover?18*u:4*u);for(let i=0;i<14;i++){const a=i/14*Math.PI*2;shape("#ffffff22",50,46,50+Math.cos(a)*120,46+Math.sin(a)*120,50+Math.cos(a+.2)*120,46+Math.sin(a+.2)*120)}
+    shape("#2456b8",4,125,16,92,40,80,60,80,84,92,96,125);shape("#f4efe0",38,80,62,80,50,108);shape("#4f9a4c",30,80,41,70,50,86,37,94);shape("#4f9a4c",70,80,59,70,50,86,63,94);
+    shape("#a9714d",41,60,59,60,60,82,50,90,40,82);oval(50,48,19,25,"#c08a62");oval(30.5,50,3.5,6,"#b07b55");oval(69.5,50,3.5,6,"#b07b55");
+    // The hair arrives a moment before he does.
+    oval(50,22,25,13,"#1f8f8a",-.12);oval(62,15,17,11,"#2cb0a8",-.35);oval(43,19,14,8,"#38c5bb",-.3);shape("#1f8f8a",29,24,34,24,33,46,30,44);shape("#1f8f8a",71,24,66,24,67,46,70,44);
+    for(const s of [-1,1]){oval(50+s*8.5,45,4.2,3.4,"#fff");oval(50+s*8.5+1,45.2,2.1,2.6,"#2a1a12");g.fillStyle="#17605d";g.save();g.translate((50+s*8.5)*u,(38.5-(s>0?2.5:0))*u);g.rotate(s*.16);g.fillRect(-5.5*u,-1.1*u,11*u,2.2*u);g.restore()}
+    shape("#a9714d",50,46,54,56,47,56);g.fillStyle="#fff";g.beginPath();g.moveTo(39*u,60*u);g.quadraticCurveTo(50*u,63*u,61*u,60*u);g.quadraticCurveTo(50*u,74*u,39*u,60*u);g.fill();g.strokeStyle="#7a3f2c";g.lineWidth=1.1*u;g.stroke();
+    g.fillStyle="#fff";g.beginPath();for(let i=0;i<8;i++){const a=i/8*Math.PI*2,r=i%2?1:4.6;g.lineTo((57+Math.sin(a)*r)*u,(62.5-Math.cos(a)*r)*u)}g.fill()});
+  if(!cover)return autograph(g,"Khan",50*u,h-8*u,17*u,"#1c3f8a",-.06,1);
+  within(g,0,5*u,()=>sign(["KHAN SINGS"],{bg:"",ink:"#ffe08a",pad:.06})(g,w,24*u));
+  g.save();g.translate(80*u,82*u);g.rotate(.2);oval(0,0,14,14,"#ffd21f");within(g,-12*u,-9*u,()=>sign(["WAS 9.00","NOW FREE"],{bg:"",ink:"#c0201c",font:plainly,pad:.02})(g,24*u,18*u));g.restore();
+};
 // A side view of a car, for posters and screens.
 export function car(g:G,x:number,y:number,w:number,color:string){
   const u=w/10,path=(c:string,p:number[])=>{g.fillStyle=c;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(u*p[i],-u*p[i+1]);g.fill()};

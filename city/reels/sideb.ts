@@ -66,17 +66,19 @@ const round:Step={
 };
 // The last punch of the round again, slowly, and then what it bought.
 const letter:Shot[]=[
-  {for:.62,from:()=>[82.35,2.95,-180.75,84.5,3.0,-182.1,40],to:()=>[82.6,3,-180.95,84.5,3.02,-182.1,36],
-    begin:(s,g)=>{s.n.slow=.22;s.place(83.25,-182,east,undefined,ring.y);s.put("gupta",84.7,-182,west,ring.y,"reach");g.hero.swing=.32;s.song=""},
-    tick:(s,g,t)=>{if(t>.12&&!s.n.smack){s.n.smack=1;g.emit("punch",{x:84.2,y:3,z:-182},1,"pads");s.who("gupta").vx=1.6}}},
+  {for:.62,from:()=>[83.55,3.2,-184.15,84.0,2.95,-182.1,40],to:()=>[83.75,3.14,-183.85,84.1,2.97,-182.1,34],
+    begin:(s,g)=>{s.n.slow=.22;s.place(83.25,-182,east,undefined,ring.y);s.put("gupta",84.85,-182,west,ring.y,"carry");g.hero.swing=.32;s.song="";s.build("pads");s.move("pads",{x:84.85,y:ring.y,z:-182,yaw:west,t:1})},
+    tick:(s,g,t)=>{if(t>.12&&!s.n.smack){s.n.smack=1;g.emit("punch",{x:84.2,y:3,z:-182},1,"pads");s.who("gupta").vx=1.6}const a=s.who("gupta");s.move("pads",{x:a.x+(t>.12?.07:0),z:a.z,t:t>.12?.72:1})}},
   {say:["sideb-letter-1"],from:()=>[75.2,2.45,-184.1,79.2,2.6,-179.9,38],to:()=>[75.7,2.5,-183.6,79.3,2.65,-179.9,34],
-    begin:s=>{delete s.n.slow;s.put("gupta",80.3,-180.6,-2.3,ring.y,"reach");s.pose("gupta","reach","bill");s.put("khan",78.6,-179.3,2.3,1.2);s.place(77.2,-178.4,2.2);s.act("arms")}},
+    begin:s=>{delete s.n.slow;s.strike("pads");s.put("gupta",80.3,-180.6,-2.3,ring.y,"reach");s.pose("gupta","reach","bill");s.put("khan",78.6,-179.3,2.3,1.2);s.place(74.4,-176.6,2.2);s.act("arms")}},
   {say:["sideb-letter-2","sideb-letter-3"],from:()=>[79.15,2.6,-181.8,78.5,2.6,-179.3,36],to:()=>[79.05,2.6,-181.5,78.55,2.62,-179.3,31],
     begin:s=>{s.pose("gupta");s.pose("khan","read","bill")}},
-  {say:["sideb-letter-4"],from:()=>[78.4,2.5,-181.9,80.3,3.1,-180.6,33],to:()=>[78.6,2.6,-181.8,80.3,3.1,-180.6,28],begin:s=>{s.pose("gupta","reach","envelope");s.who("gupta").yaw=-2.3}},
+  {for:3.1,say:[],from:()=>[78.1,2.85,-182.1,80.3,3.05,-180.8,33],to:()=>[78.3,2.88,-182,80.3,3.05,-180.8,29],begin:s=>{s.put("gupta",80.3,-180.8,-2.2,ring.y,"reach");s.pose("gupta","reach","envelope");s.say("sideb-letter-4",.2)}},
+  // Everybody forgets the envelope.
+  {for:2.7,say:[],from:()=>[79.38,3.02,-181.46,79.78,2.95,-181.18,38],to:()=>[79.42,3.0,-181.43,79.78,2.95,-181.18,34],begin:s=>{s.build("clue");s.move("clue",{x:79.78,y:2.96,z:-181.18,yaw:-2.2});s.pose("gupta","reach")}},
   {say:["sideb-letter-5"],from:()=>[58.6,2.1,-183.4,64.6,2.0,-187.6,42],to:()=>[59.1,2.05,-183.8,64,2.0,-187.6,38],
     // Khan has gone to the driver's door. It is an old habit.
-    begin:s=>{coupe(s);s.put("khan",66.4,-186.9,west);s.walk("khan",62.4,-187.2,2);s.place(70.5,-186.4,west);s.stroll(64.9,-186.6)}},
+    begin:s=>{s.strike("clue");coupe(s);s.put("khan",66.4,-186.9,west);s.walk("khan",62.4,-187.2,2);s.place(70.5,-186.4,west);s.stroll(64.9,-186.6)}},
 ];
 
 // ---- The road
@@ -245,9 +247,9 @@ const list:Step={
   },
 };
 const out:Shot[]=[
-  {say:["sideb-end-1"],from:()=>[-109.6,1.75,-125.4,-105.4,2.2,-121.4,42],to:()=>[-109,2.1,-124.9,-105.4,2.6,-121.4,36],
-    begin:s=>{s.place(-105.2,-121.6,Math.PI*.9);s.act("phone","phone");s.put("khan",-103.9,-122.5,-2.2)}},
-  {say:["sideb-end-2"],from:()=>[-105.9,2.75,-124.9,-104,2.75,-122.4,32],to:()=>[-105.7,2.75,-124.7,-104,2.75,-122.4,28],begin:s=>{s.act();s.pose("khan","point")},fade:"out"},
+  {say:["sideb-end-1"],from:()=>[-107.2,1.7,-127.2,-104,2.35,-121.6,42],to:()=>[-106.8,1.95,-126.4,-104,2.5,-121.6,38],
+    begin:s=>{s.build("album");s.place(-105.2,-121.6,Math.PI*.9);s.act("phone","phone");s.put("khan",-103.6,-121.6,-2.2)}},
+  {say:["sideb-end-2"],from:()=>[-105.2,2.7,-125.2,-102.9,2.55,-121.9,38],to:()=>[-105,2.7,-124.9,-102.9,2.6,-121.9,34],begin:s=>{s.act();s.pose("khan","point")},fade:"out"},
 ];
 
 export const mission:Mission={id:"sideb",title:"Side B",hour:11,pay:60,opens:"Mango Records, which is suddenly for sale",call:"Meet Khan by the boxing ring",at:[72,-190,0],air:{wet:.35},song:"rain",
