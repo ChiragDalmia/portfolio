@@ -336,6 +336,21 @@ function row():Prop{
   const at:[x:number,z:number,y:number,half:number][]=[[-357.7,71,.72,.64],[-304.9,83,.68,.64],[-352.9,82.2,.8,.72],[-309.7,71.2,.7,.6],[-348.1,70.7,.8,.66],[-314.5,83,.7,.64],[-343.3,82.6,.8,.7],[-319.3,71,.66,.66]];
   return {kit:kit(),parts:at.map(([x,z,y,half],i)=>{const l=kit(),a=-328.9-x,b=79-z;for(const s of [-half,half]){l.k("plain").put(a+s,y,b+.05,0,()=>l.disc(0,0,0,.34,.26,"#fff1cf",12,255),Math.PI/2)}l.print(a,.03,b+6.4,8,12,wash,{pitch:-Math.PI/2,glow:.8,px:26});return {kit:l,thin:true,pose:p=>({show:p.t*8>i+.5})}})};
 }
+// The harbour in chalk and chart paper, six toy cars in a queue and one ferry that has seen soap.
+function chart():Prop{
+  const k=kit();k.put(0,0,0,0,()=>{
+    k.k("plain").box(0,-.006,0,1.36,.008,.86,"#efe6cf");
+    k.print(0,.002,0,1.34,.84,(g,w,h)=>{
+      g.fillStyle="#efe6cf";g.fillRect(0,0,w,h);g.fillStyle="#9fc4cf";g.beginPath();g.moveTo(w*.56,0);g.bezierCurveTo(w*.5,h*.3,w*.68,h*.42,w*.6,h*.62);g.bezierCurveTo(w*.55,h*.8,w*.66,h*.9,w*.62,h);g.lineTo(w,h);g.lineTo(w,0);g.fill();
+      g.strokeStyle="#6f97a5";g.lineWidth=2;for(let i=1;i<5;i++){g.beginPath();g.moveTo(w*(.58+i*.07),0);g.bezierCurveTo(w*(.53+i*.07),h*.3,w*(.69+i*.06),h*.42,w*(.62+i*.07),h*.62);g.lineTo(w*(.63+i*.07),h);g.stroke()}
+      g.strokeStyle="#c8372d";g.lineWidth=w*.008;g.setLineDash([w*.022,w*.014]);g.beginPath();g.moveTo(w*.05,h*.82);g.bezierCurveTo(w*.2,h*.3,w*.4,h*.75,w*.7,h*.5);g.stroke();g.setLineDash([]);g.beginPath();g.arc(w*.77,h*.48,w*.075,0,7);g.stroke();
+      g.fillStyle="#8a7b5e";for(const [x,y] of [[.1,.12],[.2,.1],[.3,.14],[.12,.3],[.36,.3]])g.fillRect(w*x,h*y,w*.07,h*.09);g.font=type.replace("@",String(h*.08));g.fillStyle="#1d2a4d";g.fillText("GATE",w*.44,h*.4);g.fillText("11 MIN",w*.42,h*.93)},{pitch:-Math.PI/2,px:560,warm:1});
+    const toy=(x:number,z:number,yaw:number,c:Paint)=>k.put(x,0,z,yaw,()=>{k.k("plain").box(0,.03,0,.062,.034,.13,c);k.box(0,.058,-.008,.052,.026,.066,c);k.box(0,.057,-.008,.054,.016,.05,"#23262e");for(const s of [-1,1])for(const w of [-.042,.042])k.put(s*.031,.014,w,0,()=>k.cylinder(0,0,0,.014,.012,"#17181c",8),0,Math.PI/2)});
+    ["#2b4a7c","#ff7a2a","#f1e8d2","#f2789f","#3fb7a5","#2f7fd6"].forEach((c,i)=>toy(-.52+i*.15,.24-Math.sin(i*.75)*.12,1.45+Math.cos(i*.9)*.25,c));
+    k.put(.38,0,.0,.3,()=>{k.k("plain").box(0,.03,0,.13,.05,.3,"#f4efe0");k.box(0,.075,-.03,.1,.04,.16,"#ffffff");k.cylinder(0,.115,-.05,.016,.05,"#c8372d",10)});
+    k.k("plain").cylinder(-.56,.05,-.3,.05,.11,"#c98f2f",14);k.cylinder(.58,.05,.32,.05,.11,"#2f7a4c",14);
+  },.1);return {kit:k};
+}
 function garage():Prop{
   const k=kit(),F=2.2,wall:Paint="#b7713f",x0=-6.6,x1=-1.2,mid=-3.9;
   // A front built over the shut shop: old brick, a tall parapet, one door.
@@ -516,4 +531,4 @@ function album():Prop{
   k.k("wood");for(const x of [-.6,.6])k.box(x,1.18,-.37,.05,1.55,.05,pine);k.box(0,1.71,-.335,1.4,.52,.04,ply);k.print(0,1.71,-.31,1.34,.46,sign(["PLEASE"],{bg:"#f1e8d2",ink:"#c8372d",font:brush,pad:.08}),{px:420});k.print(0,.49,.398,1.5,.2,sign(["KHAN SINGS. TAKE ONE. TAKE NINE."],{bg:"#5b2a86",ink:"#ffe08a",pad:.14}),{px:420});
   return {kit:k};
 }
-export const props:Record<string,()=>Prop>={roller,torch0:torch,torch1:torch,torch2:torch,torch3:torch,meter,form,pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,row,garage,clapper,roof,dish,hatch,vision,...lesson,...corners(trolley,cover)};
+export const props:Record<string,()=>Prop>={roller,torch0:torch,torch1:torch,torch2:torch,torch3:torch,meter,form,pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,row,chart,garage,clapper,roof,dish,hatch,vision,...lesson,...corners(trolley,cover)};

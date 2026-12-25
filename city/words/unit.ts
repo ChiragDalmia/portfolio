@@ -9,15 +9,18 @@ export const words:Record<string,Line>={
   // FILM cold. Max walks up to the garage. Vale is on every radio at once, and people put their phones down and turn away.
   "unit-radio-1":["vale","He's still out there. If you see him, just ring me."],
   "unit-cold-1":["fan","I clapped for him on Tuesday."],
-  // FILM plan, silent 2. Nana's garage, (-267,400). Everybody round a bonnet with a harbour plan on it, one lamp, tea in oil tins.
+  // He has an umbrella up. It has not rained since Wednesday.
+  "unit-cold-2":["nana","It isn't raining."],
+  "unit-cold-3":["max","It's a disguise."],
+  // FILM plan, silent 2. Nana's garage, (-267,400). Everybody round a hood with a harbour chart and six toy cars on it.
   "unit-plan-1":["nana","Six cars. One ferry. Gate's open eleven minutes, at race time."],
-  "unit-plan-2":["khan","And the podium speaks live, on every screen he owns."],
+  "unit-plan-2":["khan","The podium speaks live, on every screen he owns."],
   "unit-plan-3":["max","So we race, and we rob a ferry."],
   "unit-plan-4":["gupta","Nobody's robbing, dear. We're collecting."],
   "unit-plan-5":["nana","I count four drivers. One's Skeet."],
-  // PLAY "load", straight after, carrying the posters out. Each says, in Moxie's capitals: WRECKED IN A FILM? COME TO THE RACE. BRING YOUR KEYS.
+  // PLAY "load", straight after, on the way to the car.
   "unit-load-1":["max","The owners can drive."],
-  "unit-load-2":["moxie","Bring your keys? They think the cars are dead!"],
+  "unit-load-2":["moxie","Bring their keys? They think the cars are dead!"],
   "unit-load-3":["max","I kept a key once. To a flat."],
 
   // PLAY "posters". mark: outside Nana's, (-255,394). todo: "Put up the posters". goal: the nearest board without one.
@@ -25,7 +28,9 @@ export const words:Record<string,Line>={
   // Vale's broadcast: people cross the road, point, ring. Vale's sedans turn up if he lingers, and following is all they do.
   // lost: ["Boxed in","They were very kind about it. They have a chair for you."]
   // lost: ["Once more","One board at a time. Paste side down."]
-  // lost: ["Cut!","You were recognised by a man who thought you were taller."]
+  // lost: ["Cut!","You were recognized by a man who thought you were taller."]
+  // The clock on the screen is this, and it starts with the car.
+  "unit-paste-0":["nico","Five boards. The paste dries in half a minute!"],
   "unit-paste-1":["nico","Found this outside. It's perfect for the paste."],
   "unit-paste-2":["max","Give it a minute."],
   // Two boards later, the cart is gone:
@@ -45,6 +50,8 @@ export const words:Record<string,Line>={
   // Vale again, on the car radio, never raising his voice:
   "unit-radio-2":["vale","Nobody's cross with him. I've told the patrol to be gentle."],
   "unit-radio-3":["vale","If it were me, I'd want somebody to ring."],
+  // And once more on the way to the drive-in:
+  "unit-radio-4":["vale","He'll be hungry by now. If you feed him, ring me after."],
   // The patrol, once, on the long leg. Stopping for her is only a friendly word:
   "unit-sandy-1":["sandy","Pull over, please! There's paste on the road!"],
   "unit-sandy-2":["sandy","That's a warning. For the paste."],
@@ -59,7 +66,7 @@ export const words:Record<string,Line>={
   "unit-post-4":["moxie","They're reading it! They're actually reading it!"],
   // Too slow, one of:
   "unit-late-1":["nana","Boards. Plural. Move."],
-  "unit-late-2":["nana","Paste dries in two minutes. So do you."],
+  "unit-late-2":["nana","Paste dries in half a minute. So do you."],
   "unit-late-3":["moxie","Stick it and run! It's a poster, not a mural!"],
   "unit-late-4":["skeet","I'd be done by now. I'd be done twice."],
   // One person at each board, reading it as he drives off. Do not explain them. Only the keys matter. In this order:
@@ -94,16 +101,16 @@ export const words:Record<string,Line>={
   "unit-order-4":["moxie","Ooh, no. That's how you get Skeet."],
 
   // FILM lesson, silent 1.5. The same yard, the last light, two cones, the blue hatch. Khan at the wheel with both hands on it, as if it were a tray.
-  // It is a funny scene until line 5. Do not cut away after line 7. He turns the key himself.
+  // It is a funny scene until line 5. Do not cut away after line 7. He turns the key himself. Then Max pats the roof, and lets go.
   "unit-lesson-1":["max","That's the brake."],
   "unit-lesson-2":["khan","And the one that goes?"],
   "unit-lesson-3":["max","The other one."],
-  "unit-lesson-4":["khan","Fifty three films. They always pulled the car with a rope."],
+  "unit-lesson-4":["khan","Fifty three films. They pulled the car with a rope."],
   "unit-lesson-5":["khan","My father offered. Every Sunday."],
   "unit-lesson-6":["max","What did you say?"],
   "unit-lesson-7":["khan","That I had people for that."],
-  // PLAY "loop". He drives round them by himself, in hops and then not in hops. PLAY "away", Khan beside Max, the last light going.
-  "unit-loop-1":["max","Look up! Not at the bonnet!"],
+  // FILM loop. He drives round them by himself, in hops and then not in hops. PLAY "away", Khan beside Max, the last light going.
+  "unit-loop-1":["max","Look up! Not at the hood!"],
   "unit-loop-2":["gupta","Second gear, dear. It won't bite."],
   "unit-loop-3":["moxie","He's doing it! Skeet, he's doing it!"],
   "unit-away-1":["nana","Vale's men. Two streets off. Take Khan. Hide."],
@@ -111,11 +118,11 @@ export const words:Record<string,Line>={
   "unit-away-3":["max","You went over it."],
   "unit-away-4":["khan","I went round it afterwards."],
 
-  // PLAY "hide". mark: (-338,121), the blue hatch, Khan is mate. todo: "Hide in the back row". goal: by the east lane to the bay at (-328.9,74).
-  // Vale's men are at the gate with torches. On the screen, a stranger's work: the portfolio tour. todo when parked: "Stay still". They walk the rows
-  // twice. Lights, horn or moving the car brings them over. Skippable, and the picture on the screen is worth watching.
-  // lost: ["Lights","You have been asked to leave by a man with a choc ice."]
-  // lost: ["Shh","It was the good part. Everybody said so."]
+  // PLAY "hide". mark: at the gate, the blue hatch, Khan is mate. goal: the bay in the back row, facing the screen.
+  // Vale's man drives the rows with his lamp on. On the screen, a stranger's work: the portfolio tour. Get down, stay still, and pull Khan down
+  // each time he sits up. A moving car or a head in the lamp is another take.
+  // lost: ["Lights","You have been asked to leave by a man with an ice cream. Get down before he comes round."]
+  // lost: ["He found his light","Khan sat up, and the lamp was very happy to see him. Keep him down."]
   // lost: ["Once more","Hitting your mark means staying on it."]
   "unit-hide-1":["khan","Who is this man on the screen?"],
   "unit-hide-2":["max","He makes things."],
@@ -125,6 +132,8 @@ export const words:Record<string,Line>={
   "unit-hide-6":["heavy","Who's that in there?"],
   "unit-hide-7":["della","That's only my nephew. And his grandfather."],
   "unit-hide-8":["khan","His what?"],
+  // He sits up for this, with the lamp two cars away:
+  "unit-hide-13":["khan","Wait. This is the good part."],
   // Parked with his back to it:
   "unit-hide-9":["khan","The film is the other way."],
   // When it ends, and nobody has moved:

@@ -211,6 +211,8 @@ export class Players {
         p.shift(bike?slide*.13:0,bike?(air?.13:0)+(pedal&&f>7&&own?.05:0):0,bike?-.06*fast-(air?.08:0):0);
         p.set(0,lean*.5-b.sway*.25,0,bike?-slide*.1:0);p.set(1,lean*.55-b.sway+(bike&&!calm?.02*Math.sin(t*2):0),-slide*.12,-slide*.14);p.set(2,-lean*(bike?.95:.7)+b.sway*.5,clamp(slide*.5,-.5,.5),slide*.12);
       }
+      // Down below the glass, chin on the chest.
+      const low=c.low?.[+mate];if(low){p.shift(0,-.46*low,.1*low);p.add(1,.42*low);p.add(2,-.2*low)}
       // A rival keeps checking who is behind him.
       const rival=who==="skeet",mark=rival?wrap(Math.atan2(h.x-c.x,h.z-c.z)-c.yaw):0;
       if(rival&&Math.hypot(h.x-c.x,h.z-c.z)<60&&Math.sin(t*1.3)>-.2){const y=Math.abs(mark)<1.2?mark:Math.sign(mark)*2.3;p.add(1,0,y*.32);p.add(2,-.1,y*.5)}
