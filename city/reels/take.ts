@@ -271,7 +271,7 @@ const meter:Shot[]=[
   // The pen goes back to its owner.
   {from:L(30.2,2.9,-456,32.7,2.62,-452.6,32),for:2.2,lamp:"taxi",begin:s=>{reading(s);s.pose("khan","reach","pen");s.pose("vale")},tick:(s,_,t)=>{if(t>1.1){s.pose("khan");s.pose("vale",undefined,"pen")}}},
   // Past every camera.
-  {from:L(34.6,2.6,-445.6,31.6,2.5,-452.6,40),to:L(34.4,2.6,-445.9,31.2,2.5,-449,36),for:4,begin:s=>{s.put("khan",32.2,-454.2,0);s.walk("khan",W.x+.5,W.z,1.45);s.put("vale",34.9,-453.6,-.6);s.put("aide",36,-452.9,-.6);s.pose("aide",undefined,"umbrella")},tick:(s,_,t)=>{const p=s.who("pip"),k=s.who("khan");p.yaw+=wrap(Math.atan2(k.x-p.x,k.z-p.z)-p.yaw)*.1;}},
+  {from:L(34.6,2.6,-445.6,31.6,2.5,-452.6,40),to:L(34.4,2.6,-445.9,31.2,2.5,-449,36),for:4,begin:s=>{s.put("khan",32.2,-454.2,0);s.walk("khan",W.x+.5,W.z,1.45);s.put("vale",34.9,-453.6,-.6);s.put("aide",36,-452.9,-.6);s.pose("aide",undefined,"umbrella")},tick:s=>{const p=s.who("pip"),k=s.who("khan");p.yaw+=wrap(Math.atan2(k.x-p.x,k.z-p.z)-p.yaw)*.1;}},
   // What the clicking was.
   {from:L(31.4,2.4,-467.5,32.9,5,-455,50),to:L(31.5,2.4,-466,32.9,5.1,-455,48),for:3.4,begin:s=>{leaning(s);s.car(mine,"coupe",22,-478,.1,red).driver=""}},
   // His hand goes under the dash. Click. Four seconds before he speaks, and three after.
@@ -322,7 +322,7 @@ export const mission:Mission={id:"take",title:"One More Take",hour:21.5,pay:510,
     lap(1),lap(2),lap(3),lap(4),
     {film:finish,end:s=>late(s)},
     // Nothing can be lost from here on. Somewhere up the road there is a small, patient click.
-    {mark:[31,-450.5,2.5],busy:true,todo:"Walk to the microphone",begin:(s,g)=>{late(s);s.go(mine).yaw=.42;max(s,31,-450.5,2.5);rolling7(s,-150)},
+    {mark:[31,-450.5,2.5],busy:true,todo:"Walk to the microphone",begin:s=>{late(s);s.go(mine).yaw=.42;max(s,31,-450.5,2.5);rolling7(s,-150)},
       goal:()=>({x:38.3,z:-458}),tick:(s,g)=>{const c=s.go("taxi");if(c.z<-205)rolling7(s,-150);if(s.time<.1)cue(s,"meter",c);look("host","max")(s);return !g.riding&&near(g.hero,{x:38.6,z:-458.2},2.4)},spots:offer({x:39.5,z:-460.2},"Take the microphone",()=>{},3)},
     {film:live},{film:read},{film:meter},{film:owners},{film:home,end:after},
   ]};

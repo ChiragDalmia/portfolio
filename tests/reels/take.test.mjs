@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { enter,field,find,hold,kerb,limit,line,me,pace,Race,ring,spot } from "../../city/reels/race.ts";
+import { enter,field,find,hold,limit,line,me,pace,Race,ring,spot } from "../../city/reels/race.ts";
 import { words } from "../../city/words/take.ts";
 import { city,open } from "./run.mjs";
 
