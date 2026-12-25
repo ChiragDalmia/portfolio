@@ -6,7 +6,7 @@ import type { Line } from "../story.ts";
 //   Laugh: Invoice, sitting beside him, asking to be paid for seven deaths. Trailer moment: the bow of a whole ferry sliding to a stop
 //   over one small boat with one small light.
 //   Honest route: the buoys pop back up and harbour lights are made to be switched. Nobody is rammed. The ferry just waits its turn.
-// Extras: guest1 "Guest" (tourist). Invoice wears a sun hat over the mask. Vale sits at the back with his hat down.
+// Extras: guest1 "Guest" (tourist). Vale sits at the back with his hat down.
 export const words:Record<string,Line>={
   // FILM dock, silent 2.5. (118,382). Ferro and Max side by side on the quay, looking at a very large, very tired ferry. A yellow taxi goes
   // up her ramp.

@@ -67,7 +67,7 @@ function say(s:Story,what:string,n:number,every=9){
 function chat(s:Story,g:Game){
   const c=boat(s),v=speed(c),{n}=s,t=g.time,you=s.who("guest1");if(g.hero.ride!=="boat")return;const vale=n.vale===1;
   if(you.clip!=="sit"&&t>(n.sit??0))you.clip="sit";
-  for(const e of g.events)if(e.kind==="crash"&&e.force>.12&&near(e,c,5)&&t>(n.bumped??0)){n.bumped=t+2;if(vale)say(s,"vale-2",0);else say(s,"bump",4,4)}
+  for(const e of g.events)if(e.kind==="crash"&&e.force>.12&&near(e,c,5)&&t>(n.bumped??0)){n.bumped=t+2;if(vale)s.bark("boat-vale-2",12);else say(s,"bump",4,4)}
   if(c.ground&&(n.up??0)>.42){you.clip="cheer";n.sit=t+1.4;if(!vale)say(s,"air",3,14)}n.up=c.ground?0:c.air;
   if(vale)return;
   if(Math.abs(c.z+250)<5&&c.x<272&&c.x>130&&v>9&&!n.pier){n.pier=1;s.hush();s.say("boat-pier-1",0);s.say("boat-pier-2",.1)}
@@ -129,8 +129,8 @@ const reveal:Step={busy:true,begin:s=>{s.song="hush";guests(s,0)},
   film:[
     // Past the driver at a hat. On the cut the hat is gone.
     {from:rig([1.5,1.95,2.3],[.35,1.4,-.9],36),to:rig([1.45,1.85,1.9],[.45,1.25,-1.1],30),for:1.8,begin:s=>{const c=boat(s);s.drive(c.x+Math.sin(c.yaw)*80,c.z+Math.cos(c.yaw)*80,5)},hand:.4,tick:seat},
-    {from:rig([1.55,1.55,.75],[.55,1.22,-1.2],34),to:rig([1.35,1.5,.4],[.55,1.24,-1.2],30),say:["boat-guest-1"],begin:s=>guests(s,1),hand:.4,tick:seat},
-    {from:rig([1.9,1.75,.3],[.15,1.12,-1.25],36),say:["boat-guest-2","boat-guest-3"],hand:.4,tick:seat},
+    {from:rig([1.55,1.55,.75],[.52,1.34,-1.2],36),to:rig([1.35,1.5,.4],[.52,1.4,-1.2],33),say:["boat-guest-1"],begin:s=>guests(s,1),hand:.4,tick:seat},
+    {from:rig([1.9,1.75,.3],[.15,1.22,-1.25],37),say:["boat-guest-2","boat-guest-3"],hand:.4,tick:seat},
     {from:rig([.5,2.1,2.7],[.15,1.6,-.8],38),to:rig([.44,2.06,2.35],[.15,1.6,-.8],35),say:["boat-guest-9"],hand:.4,tick:seat},
   ],end:s=>guests(s,1)};
 const tail=(s:Story)=>near(boat(s),yacht,30);
@@ -190,7 +190,7 @@ const finish:Step={busy:true,begin:(s,g)=>{
     const c=boat(s);s.move("ferry",{x:226,z:437.4,yaw:half});s.n.stare=-.4;load(s);if(s.town.game.hero.ride!=="boat")s.ride("boat");g.put(c,263.5,434.4,.9,0);c.driver="hero";s.game.hero.vx=s.game.hero.vz=0;seat(s);s.car("vplane","plane",330,250,Math.PI,"#1d2233",1)},
   film:[
     // Water level. She does not stop, and does not stop, and stops.
-    {from:still(272,.9,441.5,255,4.4,436,50),to:still(270.4,1.1,440.4,253.5,5.6,436,46),for:5,hour:17.2,tall:(s,k)=>[277-k*2,1.3,438,257,4.4+k,437,64],
+    {from:still(273,.9,439.6,255,4.4,436.4,50),to:still(271.4,1.1,438.8,253.5,5.6,436.6,47),for:5,hour:17.2,tall:(s,k)=>[277-k*2,1.3,438,257,4.4+k,437,64],
       tick:(s,g,t)=>{const x=mix(226,240.6,1-(1-clamp(t/4))**2);s.move("ferry",{x,z:437.4,yaw:half});load(s);seat(s);if(t<3.4&&g.tick%6===0)g.emit("splash",{x:x+17.5,y:0,z:436+(g.tick%12?3:-3)},.2);if(!s.n.drop&&t>3.6){s.n.drop=1;g.emit("splash",{x:x+16.5,y:0,z:432},1);g.emit("cue",{x:x+16,y:4,z:437.5},1,"splash")}}},
     {from:still(248,6.4,441,232.2,6.9,436,34),to:still(246.4,6.6,440.4,232.2,7,436,28),say:["boat-hold-1"],begin:s=>{s.pose("captain","argue","megaphone");s.n.stare=.2;load(s)},hand:.4,tick:seat},
     // His plane, over everybody's head.

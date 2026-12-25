@@ -53,3 +53,9 @@ test("the lamps are all on hold when she stops, and the crew keeps its seats",()
   const h=open("boat",{take:6,limit:200}),{b,story:s,game:g}=h;b.watch.push(()=>{if(s.step!==6||s.film)return;const c=g.vehicle("boat");for(const id of ["guest1","invoice"])assert.ok(gap(g.actor(id),c)<2,id+" fell out")});
   chase(h,6);assert.ok([0,1,2,3,4].every(i=>g.sets.get("light"+i).on));assert.ok(g.sets.get("ferry").x<290);
 });
+test("whatever he hits, somebody has a line for it",()=>{
+  for(const take of [1,3,5]){const h=open("boat",{take,limit:200}),{b,game:g}=h;b.wait(9);const c=g.vehicle("boat");
+    // Straight at the harbour wall, again and again, then off the map and very slowly back.
+    for(let i=0;i<8;i++){g.put(c,150,449,0,0);for(let k=0;k<240;k++)b.step({y:1,sprint:true})}g.put(c,440,540,1,0);for(let k=0;k<600;k++)b.step({y:k<200?1:0});
+    assert.ok(h.log.lines.some(l=>take===3?l==="boat-vale-2":/boat-(bump|wrong|slow)/.test(l)),"nobody minded: "+h.log.lines.join())}
+});
