@@ -1,6 +1,6 @@
 import Axe from "@axe-core/playwright";
 import { devices,type Page } from "@playwright/test";
-import { enter,expect,frames,ready,run,skip,test,turn } from "./driver";
+import { enter,expect,frames,ready,roam,run,skip,test,turn } from "./driver";
 declare global {interface Window {pad:{axes:number[];buttons:{pressed:boolean;value:number}[]}}}
 
 const peek=(page:Page)=>page.evaluate(()=>{const p=window.port510,{x,y,z,yaw,state}=p.game.hero,c=p.scene.chart;return {x,y,z,yaw,state,ride:p.game.riding?.model,name:p.town.name,menu:p.town.menu?.title,room:p.town.room?.door.name,mission:p.story.index,cash:p.game.cash,prompt:p.game.prompt?.text,map:c.open,pin:c.pin&&{x:c.pin.x,z:c.pin.z},settings:{...p.settings},look:p.scene.lens.yaw}});
@@ -94,6 +94,7 @@ test("a gamepad names, walks, boards, leaves and reads the map",async({page},inf
   const set=(i:number,on:boolean)=>page.evaluate(([i,on])=>{window.pad.buttons[i as number]={pressed:!!on,value:+on}},[i,on] as const),button=async(i:number)=>{await set(i,true);await frames(page,3);await set(i,false);await frames(page,3)};
   await enter(page,"/explore?qa","");await button(0);await expect(page.getByRole("dialog")).toBeVisible();await button(13);await button(0);
   for(let i=0;i<9&&await page.evaluate(()=>document.activeElement?.textContent)!=="That's me";i++)await button(13);await button(0);await expect(page.getByRole("dialog")).toBeHidden();expect((await peek(page)).name).toMatch(/^[A-Z]$/);
+  await frames(page,45);await button(2);for(let i=0;i<20&&await page.evaluate(()=>!!window.port510.story.film);i++){await frames(page,45);await button(2)}expect(await page.evaluate(()=>!!window.port510.story.film)).toBe(false);await roam(page);
   const a=await peek(page);await page.evaluate(()=>{window.pad.axes[1]=-1});await run(page,.8);expect(moved(a,await peek(page))).toBeGreaterThan(2);await page.evaluate(()=>{window.pad.axes[1]=0});
   const at=await page.evaluate(()=>{const {x,z}=window.port510.game.cars.find(c=>c.id==="first")!;return {x,z}});await put(page,at.x-1.6,at.z,Math.PI/2);await run(page,.2);await button(2);expect((await peek(page)).ride).toBe("moto");await button(0);await run(page,.5);expect((await peek(page)).ride).toBeUndefined();
   await button(3);expect((await peek(page)).map).toBe(true);await run(page,.7);const from=(await cursor(page))[1];await page.evaluate(()=>{window.pad.axes[1]=1});await run(page,.6);expect((await cursor(page))[1]-from).toBeGreaterThan(40);
