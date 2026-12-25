@@ -31,10 +31,10 @@ const chat=(s:Story,base:string,rests:number[])=>{
 const seated=(s:Story,hold:Hold|undefined="cup")=>{s.put("khan",79.02,-179.7,west,1.2,"sit");s.pose("khan","sit",hold)};
 const sorry:Shot[]=[
   // One take. The two of them, the gap between them, and somebody behind who can hear every word.
-  {for:13.6,say:[],from:()=>[76.1,2.3,-174.6,77.7,1.95,-181,44],to:()=>[76.4,2.15,-177,79,2.05,-180.2,38],
+  {for:13.6,say:[],from:()=>[75.7,2.25,-176.5,77.9,1.95,-181,44],to:()=>[76.4,2.15,-177,79,2.05,-180.2,38],
     begin:(s,g)=>{seated(s);s.put("gupta",84.6,-184.2,2.4,ring.y);s.place(75.6,-182.6,.9);s.act();g.hero.yaw=angle(g.hero,s.who("khan"));s.say("sideb-sorry-1",1.2);s.say("sideb-sorry-2",7.4);s.say("sideb-sorry-3",10.4)},
     tick:(s,g,t)=>{if(t>1.5)s.pose("khan",t<8.8?"sit":"slump","cup");if(t>10.2&&!s.n.walks){s.n.walks=1;s.walk("gupta",80.6,-181.2,1.7)}}},
-  {say:["sideb-sorry-4"],from:()=>[77.3,1.95,-180.7,80.3,3.05,-181.2,34],to:()=>[77.5,2,-180.75,80.3,3.05,-181.2,31],
+  {say:["sideb-sorry-4"],from:()=>[77.3,2.05,-180.7,80.3,2.98,-181.2,29],to:()=>[77.5,2.1,-180.75,80.3,2.98,-181.2,26],
     begin:s=>{s.put("gupta",80.35,-181.3,west,ring.y,"arms");s.song=""}},
 ];
 
@@ -66,9 +66,9 @@ const round:Step={
 };
 // The last punch of the round again, slowly, and then what it bought.
 const letter:Shot[]=[
-  {for:.62,from:()=>[83.55,3.2,-184.15,84.0,2.95,-182.1,40],to:()=>[83.75,3.14,-183.85,84.1,2.97,-182.1,34],
-    begin:(s,g)=>{s.n.slow=.22;s.place(83.25,-182,east,undefined,ring.y);s.put("gupta",84.85,-182,west,ring.y,"carry");g.hero.swing=.32;s.song="";s.build("pads");s.move("pads",{x:84.85,y:ring.y,z:-182,yaw:west,t:1})},
-    tick:(s,g,t)=>{if(t>.12&&!s.n.smack){s.n.smack=1;g.emit("punch",{x:84.2,y:3,z:-182},1,"pads");s.who("gupta").vx=1.6}const a=s.who("gupta");s.move("pads",{x:a.x+(t>.12?.07:0),z:a.z,t:t>.12?.72:1})}},
+  {for:.62,from:()=>[82.75,3.22,-183.6,83.85,2.84,-182.1,36],to:()=>[83.0,3.12,-183.3,83.92,2.8,-182.1,30],
+    begin:(s,g)=>{s.n.slow=.22;s.place(83.25,-182,east,undefined,ring.y);s.put("gupta",84.5,-182,west,ring.y,"carry");g.hero.swing=.32;s.song="";s.build("pads");s.move("pads",{x:84.5,y:ring.y-.2,z:-181.95,yaw:west,t:1})},
+    tick:(s,g,t)=>{if(t>.12&&!s.n.smack){s.n.smack=1;g.emit("punch",{x:84.2,y:3,z:-182},1,"pads");s.who("gupta").vx=1.6}const a=s.who("gupta");s.move("pads",{x:a.x+(t>.12?.07:0),t:t>.12?.78:1})}},
   {say:["sideb-letter-1"],from:()=>[75.2,2.45,-184.1,79.2,2.6,-179.9,38],to:()=>[75.7,2.5,-183.6,79.3,2.65,-179.9,34],
     begin:s=>{delete s.n.slow;s.strike("pads");s.put("gupta",80.3,-180.6,-2.3,ring.y,"reach");s.pose("gupta","reach","bill");s.put("khan",78.6,-179.3,2.3,1.2);s.place(74.4,-176.6,2.2);s.act("arms")}},
   {say:["sideb-letter-2","sideb-letter-3"],from:()=>[79.15,2.6,-181.8,78.5,2.6,-179.3,36],to:()=>[79.05,2.6,-181.5,78.55,2.62,-179.3,31],
@@ -176,7 +176,10 @@ class Shop {
 const shops=new WeakMap<Story,Shop>(),here=(s:Story)=>{let k=shops.get(s);if(!k)shops.set(s,k=new Shop(s));return k};
 // Beside the coupe, and in through the door by itself on a second take.
 const arrive=(s:Story)=>{if(!s.game.vehicle("b-coupe"))coupe(s,-114.5,-126.2,west)},enter=(s:Story)=>{const t=s.town,d=t.site("mango");if(d&&!t.room&&s.n.cold){s.n.cold=0;t.enter(d)}};
-const counter=(s:Story):Look|undefined=>{const k=here(s),r=k.room;if(!r||r!==s.town.room||!k.behind)return;const h=k.local(s.game.hero),a=r.at(-2.5+(h.x+4.6)*.1,13.6),b=r.at(-3.5+(h.x+4.6)*.15,5.4);return [a.x,up+2.75,a.z,b.x,up+1.2,b.z,44]};
+const counter=(s:Story,aspect=1.6):Look|undefined=>{const k=here(s),r=k.room;if(!r||r!==s.town.room||!k.behind)return;const h=k.local(s.game.hero);
+  // On a phone it stands further back, and keeps the shop above the words.
+  if(aspect<1){const a=r.at(-3.6,14),b=r.at(-3.6,7.4);return [a.x,up+2.5,a.z,b.x,up+.1,b.z,46]}
+  const a=r.at(-2.5+(h.x+4.6)*.1,13.6),b=r.at(-3.5+(h.x+4.6)*.15,5.4);return [a.x,up+2.75,a.z,b.x,up+1.2,b.z,44]};
 const shift:Step={
   mark:[shop.x,-121.4,0],indoors:true,view:counter,
   todo:s=>s.town.inside!=="mango"?"Go into Mango Records":!here(s).behind?"Get behind the counter":here(s).phase==="bill"?"Hear him out":"Look after the shop: "+here(s).sold+" of 4",
@@ -204,9 +207,9 @@ const courier:Shot[]=[
   {say:["sideb-courier-1"],from:s=>inside(s,[-3.9,2.1,10.7],[-1.2,1.35,2],46),to:s=>inside(s,[-3.7,2.0,10.5],[-1.9,1.4,6.4],40),
     begin:s=>{const k=here(s),v=k.list.find(o=>o.id==="invoice");if(v)k.leave(v,"stay");k.come("pip");k.body("pip")!.hold="clipboard";Object.assign(s.game.hero,k.at([-3.9,9.55]),{yaw:k.room!.yaw+Math.PI});s.act("arms");s.hush();s.say("sideb-courier-1",2.6)},tick:move},
   // Customer by customer, the whole shop turns round.
-  {for:2.5,from:s=>inside(s,[-4.9,1.75,6.1],[1.2,1.35,5.6],50),to:s=>inside(s,[-4.6,1.7,6.2],[1.2,1.35,5.6],44),
+  {for:3.1,from:s=>inside(s,[-1.7,2.55,11.2],[-1.5,1.05,5.8],50),to:s=>inside(s,[-1.8,2.35,10.8],[-1.6,1.1,5.8],46),
     begin:s=>{s.town.disc=.01},
-    tick:(s,g,t)=>{const k=here(s),a=k.body("pip")!;k.list.filter(v=>v.id!=="pip").forEach((v,i)=>{const b=k.body(v.id);if(!b)return;b.clip=undefined;if(t>.35+i*.3)v.to=angle(b,a)});for(const [i,id] of ["guest0","guest1"].entries()){const b=k.body(id);if(b&&t>1.2+i*.3)Object.assign(b,{state:"still",yaw:angle(b,a)})}move(s)}},
+    tick:(s,g,t)=>{const k=here(s),a=k.body("pip")!;[...k.list].filter(v=>v.id!=="pip").sort((v,w)=>(w.path[0]?.[0]??0)-(v.path[0]?.[0]??0)).forEach((v,i)=>{const b=k.body(v.id);if(!b)return;b.clip=undefined;if(t>.3+i*.45)v.to=angle(b,a)});for(const [i,id] of ["guest0","guest1"].entries()){const b=k.body(id);if(b&&t>1.2+i*.3)Object.assign(b,{state:"still",yaw:angle(b,a)})}move(s)}},
   {say:["sideb-courier-2"],from:s=>inside(s,[-2.0,1.95,7.3],[-3.95,1.5,9.6],36),to:s=>inside(s,[-2.15,1.93,7.45],[-3.95,1.5,9.6],33),begin:s=>{s.act()},tick:move},
   {say:["sideb-courier-3"],from:s=>inside(s,[-3.35,1.8,9.7],[-2.05,1.42,7.8],38),to:s=>inside(s,[-3.25,1.76,9.5],[-2.05,1.44,7.8],33),
     begin:s=>{const k=here(s),b=k.cast("khan","Khan","khan",.2,1.6,-.4,"carry","envelope");b.pace=2.2;k.list.push({id:"khan",need:0,path:[[-.1,5.6],[-1,6.9]],state:"stay",at:0,left:99,yaw:b.yaw})},tick:move},
@@ -222,7 +225,9 @@ const list:Step={
   mark:[shop.x,-121.4,0],indoors:true,view:counter,
   todo:s=>s.town.inside!=="mango"?"Go into Mango Records":!here(s).behind?"Get behind the counter":(s.n.read??0)>=1?"Hand it over":s.n.look===2?"Keep Pip talking":s.n.look===1?"Put it down":"Read the list while Pip talks",
   goal:shift.goal,
-  begin:s=>{shops.set(s,s.cold||!shops.get(s)?new Shop(s):here(s));arrive(s);s.n.cold=s.cold?1:0;scene(s)},
+  begin:s=>{shops.set(s,s.cold||!shops.get(s)?new Shop(s):here(s));arrive(s);s.n.cold=s.cold?1:0;scene(s);
+    // Somebody parks it while he is busy.
+    s.build("album")},
   spots:s=>{const k=here(s),n=s.n;if(!k.behind||(n.read??0)>=1)return [];return [{...k.at([-4.6,9.6]),r:2.6,text:n.look===2?"Keep Pip talking":n.look===1?"Put it down":"Hold to read the list",go:()=>{if(n.look===2)n.ask=1}}]},
   tick:(s,g,dt)=>{
     enter(s);const k=here(s),n=s.n,t=g.time;if(!k.open())return false;

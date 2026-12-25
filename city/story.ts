@@ -20,7 +20,7 @@ export type Step={
   film?:Shot[];end?:(s:Story,g:Game)=>void;
   // A step with a mark builds its whole world in `begin`, so the story can always start again from here.
   // A camera that stays put while he plays: beside a ring, behind a counter. The stick still means what it looks like.
-  view?:(s:Story)=>Look|undefined;
+  view?:(s:Story,aspect?:number)=>Look|undefined;
   mark?:Mark;lost?:[title:string,text:string];indoors?:boolean;busy?:boolean;
   // The side games that stay open in this step. Their results are in `town.games.last`, and nothing else opens a panel over them.
   uses?:("air"|"flat"|"buoy"|"sky"|"box"|"bowl"|"patrol")[];

@@ -41,12 +41,14 @@ export const khan=(cover=false):Draw=>(g,w,h)=>{
   g.fillStyle="#f7f1e2";g.fillRect(0,0,w,h);within(g,5*u,5*u,()=>{g.beginPath();g.rect(0,0,w-10*u,h-(cover?10:24)*u);g.clip();g.translate(-5*u,-5*u);
     const sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,cover?"#5b2a86":"#f0913c");sky.addColorStop(1,cover?"#f0517a":"#f7cf6b");g.fillStyle=sky;g.fillRect(0,0,w,h);
     g.translate(0,cover?18*u:4*u);for(let i=0;i<14;i++){const a=i/14*Math.PI*2;shape("#ffffff22",50,46,50+Math.cos(a)*120,46+Math.sin(a)*120,50+Math.cos(a+.2)*120,46+Math.sin(a+.2)*120)}
-    shape("#2456b8",4,125,16,92,40,80,60,80,84,92,96,125);shape("#f4efe0",38,80,62,80,50,108);shape("#4f9a4c",30,80,41,70,50,86,37,94);shape("#4f9a4c",70,80,59,70,50,86,63,94);
-    shape("#a9714d",41,60,59,60,60,82,50,90,40,82);oval(50,48,19,25,"#c08a62");oval(30.5,50,3.5,6,"#b07b55");oval(69.5,50,3.5,6,"#b07b55");
-    // The hair arrives a moment before he does.
-    oval(50,22,25,13,"#1f8f8a",-.12);oval(62,15,17,11,"#2cb0a8",-.35);oval(43,19,14,8,"#38c5bb",-.3);shape("#1f8f8a",29,24,34,24,33,46,30,44);shape("#1f8f8a",71,24,66,24,67,46,70,44);
-    for(const s of [-1,1]){oval(50+s*8.5,45,4.2,3.4,"#fff");oval(50+s*8.5+1,45.2,2.1,2.6,"#2a1a12");g.fillStyle="#17605d";g.save();g.translate((50+s*8.5)*u,(38.5-(s>0?2.5:0))*u);g.rotate(s*.16);g.fillRect(-5.5*u,-1.1*u,11*u,2.2*u);g.restore()}
-    shape("#a9714d",50,46,54,56,47,56);g.fillStyle="#fff";g.beginPath();g.moveTo(39*u,60*u);g.quadraticCurveTo(50*u,63*u,61*u,60*u);g.quadraticCurveTo(50*u,74*u,39*u,60*u);g.fill();g.strokeStyle="#7a3f2c";g.lineWidth=1.1*u;g.stroke();
+    // A coat with its collar up, a shirt with its collar down, and no reason for either.
+    shape("#1c2338",2,125,13,94,38,78,62,78,87,94,98,125);shape("#f1e8d2",36,82,64,82,53,122,47,122);shape("#a36c49",42,70,58,70,60,84,50,108,40,84);shape("#28314d",24,86,33,62,44,84,38,112);shape("#28314d",76,86,67,62,56,84,62,112);g.strokeStyle="#e0ab3d";g.lineWidth=1.6*u;g.beginPath();g.arc(50*u,82*u,9*u,.3,2.84);g.stroke();
+    oval(50,48,19,25,"#b97f58");oval(30.5,49,3.5,6,"#a87049");oval(69.5,49,3.5,6,"#a87049");
+    // The beard he was told not to grow, and the hair that arrives a moment before he does.
+    g.fillStyle="#23232c";g.beginPath();g.moveTo(31*u,50*u);g.quadraticCurveTo(33*u,76*u,50*u,77*u);g.quadraticCurveTo(67*u,76*u,69*u,50*u);g.quadraticCurveTo(66*u,60*u,60*u,57.5*u);g.quadraticCurveTo(50*u,53.5*u,40*u,57.5*u);g.quadraticCurveTo(34*u,60*u,31*u,50*u);g.fill();
+    oval(50,25,22,12,"#1d1d26",-.1);oval(60,17,17,10,"#1d1d26",-.35);oval(41,22,13,8,"#1d1d26",-.3);shape("#1d1d26",29,26,35,26,34,48,30.5,46);shape("#1d1d26",71,26,65,26,66,48,69.5,46);g.strokeStyle="#c9ccd6";g.lineWidth=1.5*u;for(const d of [0,4,8]){g.beginPath();g.moveTo((38+d)*u,(27-d*.4)*u);g.quadraticCurveTo((52+d)*u,(12-d*.3)*u,(68+d*.7)*u,(15+d*.5)*u);g.stroke()}
+    for(const s of [-1,1]){oval(50+s*8.5,45,4.2,3.2,"#fff");oval(50+s*8.5+1,45.2,2.1,2.6,"#2a1a12");g.fillStyle="#1d1d26";g.save();g.translate((50+s*8.5)*u,(38.5-(s>0?2.5:0))*u);g.rotate(s*.16);g.fillRect(-5.5*u,-1.2*u,11*u,2.4*u);g.restore()}
+    shape("#a36c49",50,46,54,55.5,47,55.5);g.fillStyle="#fff";g.beginPath();g.moveTo(40*u,60*u);g.quadraticCurveTo(50*u,63*u,60*u,60*u);g.quadraticCurveTo(50*u,72*u,40*u,60*u);g.fill();
     g.fillStyle="#fff";g.beginPath();for(let i=0;i<8;i++){const a=i/8*Math.PI*2,r=i%2?1:4.6;g.lineTo((57+Math.sin(a)*r)*u,(62.5-Math.cos(a)*r)*u)}g.fill()});
   if(!cover)return autograph(g,"Khan",50*u,h-8*u,17*u,"#1c3f8a",-.06,1);
   within(g,0,5*u,()=>sign(["KHAN SINGS"],{bg:"",ink:"#ffe08a",pad:.06})(g,w,24*u));
