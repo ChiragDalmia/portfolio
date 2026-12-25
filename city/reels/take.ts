@@ -163,12 +163,12 @@ function talk(s:Story,g:Game,o:Run,c:Vehicle,dt:number,at:{slide:number;half:num
   }
   if(far>2.72&&far<3&&once(o,"form")){s.hush();s.say("take-form-1",0);if(me.tyre==="wet")s.say("take-form-2",.2)}
   if(race.lap===laps&&far>3.02&&far<3.3&&!o.told.has("lead")&&race.cars[0].s>me.s&&s.quiet){o.told.add("lead");s.say("take-form-3",0)}
-  if(far>3.68&&once(o,"last")){s.hush();for(const k of [1,2,3,4])s.say("take-last-"+k,k===1?.1:0)}
+  if(far>3.68&&once(o,"last")){s.hush();for(const k of [1,2,3,4])s.say(`take-last-${k}`,k===1?.1:0)}
   const box=g.sets.get("box");if(box&&(!o.pitted||g.time>o.fresh+2))box.text="MAX\nP "+p+"\n"+(boxed(o)?"BOX":p<4?"BREATHE":"PUSH");
   if(far>3.66)return;
   // Places. Only once it has settled who is in front.
   if(p!==o.seen){o.stood+=dt;if(o.stood>1.1){const up=p<o.seen;o.seen=p;o.stood=0;if(race.time>7&&!race.cars.some(q=>q.halt>0||q.gate>0))say(s,o,up?"up":"down",4,7)}}else o.stood=0;
-  if(o.fresh+4<g.time)for(const [k,w] of [.7,.8,.9,.995].entries())if(me.wear>=w&&me.wear<w+.09&&once(o,"worn"+k+"-"+o.pitted))s.bark("take-worn-"+(k+1),5);
+  if(o.fresh+4<g.time)for(const [k,w] of [.7,.8,.9,.995].entries())if(me.wear>=w&&me.wear<w+.09&&once(o,"worn"+k+"-"+o.pitted))s.bark(`take-worn-${k+1}`,5);
   const duke=race.cars[0];if(Math.abs(duke.s-me.s)<11&&at.v>20&&duke.v>20)say(s,o,"duke",race.wet>.3?4:2,16);
   if(at.off||c.crash>.25){if(!o.wide&&at.v>8)say(s,o,"wide",4,14);o.wide=true}else o.wide=false;
   const here=((me.s%race.track)+race.track)%race.track,b=race.ring.bends.find(q=>here-q>30&&here-q<34);if(b!==undefined&&!at.off&&at.v>40)say(s,o,"fast",4,26);
