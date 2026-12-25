@@ -14,8 +14,8 @@ export const load=["Petrol","Battery acid","Laughing gas","Rat poison","Paint th
 const tints=["#e8584a","#9a6be0","#8ccf5a","#ffb52e"];
 export const steps=["Enrolment","Identity","Training","Attendance","Assessment","Issuance","Verification"];
 const clues=["A learner signs up","Prove who is learning","Take the course","Show who turned up","Check what they know","Give out the credential","An employer checks it"];
-export const limits={labels:60,cones:30};
-export const half=2.7,slip=5;
+export const limits={labels:60,cones:26};
+export const half=3,slip=5;
 export type News="pick"|"throw"|"right"|"wrong"|"slow"|"gate"|"miss"|"cone"|"again"|"pass";
 // A mission may borrow a test. It hears every move as it is made, with the number of the drum, bay, gate, cone or step, and brings its own words.
 // It ends in `last`: ok is true once it is passed. Until then a lost take starts again by itself.
@@ -25,7 +25,7 @@ export type Dress={hear?:(news:News,n:number)=>void;lost?:[title:string,text:str
   // The course builder: its name, what it asks for step n, and the last button.
   title?:string;ask?:(n:number,left:number)=>string;launch?:string};
 // A drum can stand in a set's place too, where the picture shows what is written on it: `t` is how far it has tipped over, `on` that it has its label.
-type Drum=Loose&{is:number;t:number;on:boolean;born:number;busy:boolean;home:Point};
+type Drum=Loose&{is:number;done:boolean;t:number;on:boolean;born:number;busy:boolean;home:Point};
 type Cone=Loose&{gate:number;down:boolean;base:number};
 export class School {
   town:Town;now:""|Cert="";time=0;drums:Drum[]=[];held?:Drum;wrong=0;gate=0;hits=0;row:string[]=[];cones:Cone[]=[];car?:Vehicle;last={id:"",ok:false,at:-1};by:Dress={};tries=0;going=false;over=0;idle=0;y=up;
@@ -38,7 +38,7 @@ export class School {
   }
   get goal():Point|undefined{
     const {room,game:{hero:h}}=this.town;if(this.now==="cones")return room&&room.at(...gates[Math.min(this.gate,gates.length-1)]);
-    if(this.now==="labels"&&!this.held)return this.drums.filter(d=>!d.on&&!d.busy).sort((a,b)=>Math.hypot(a.x-h.x,a.z-h.z)-Math.hypot(b.x-h.x,b.z-h.z))[0];
+    if(this.now==="labels"&&!this.held){const d=this.drums.filter(d=>!d.on&&!d.busy).sort((a,b)=>Math.hypot(a.x-h.x,a.z-h.z)-Math.hypot(b.x-h.x,b.z-h.z))[0];return d&&{x:d.x,z:d.z}}
   }
   hear(news:News,n=0){this.idle=0;this.by.hear?.(news,n)}
   item<T extends object>(kind:Loose["kind"],p:Point,tint:string,size:number,more:T,y=this.y):Loose&T{const o={kind,x:p.x,z:p.z,y,yaw:0,size,tint,vx:0,vy:0,vz:0,spin:0,tilt:0,gone:1e12,...more} as unknown as Loose&T;o.at=o;return o}
@@ -51,7 +51,7 @@ export class School {
   // Read what is written on a drum, then carry or throw it to the right bay.
   labels(by:Dress={},again=false){
     const t=this.town,g=t.game,r=t.room,f=by.field;if(!f&&!r)return;this.open("labels",by,again);this.y=f?.y??up;const order=load.map((_,i)=>i).sort(()=>g.rng()-.5);
-    this.drums=order.map((is,i)=>{const home=f?f.drums[i]:r!.mark("drum"+i);return this.item("drum",home,"#c8d2d8",1.05,{is,t:0,on:false,born:g.time,busy:false,home})});for(const d of this.drums)d.yaw=f?.yaw??r!.yaw;
+    this.drums=order.map((is,i)=>{const home=f?f.drums[i]:r!.mark("drum"+i);return this.item("drum",home,"#c8d2d8",1.05,{is,done:false,t:0,on:false,born:g.time,busy:false,home})});for(const d of this.drums)d.yaw=f?.yaw??r!.yaw;
     // The film crew's own drums have writing on them. Without them, plain ones do.
     if(f)for(const d of this.drums)g.sets.set("drum"+d.is,d);if(!f||!t.story.sets.drum0)g.items.push(...this.drums);if(!again)t.tell("Read each drum and take it to its bay. {act} picks up, and throws.");
   }
@@ -65,7 +65,7 @@ export class School {
       this.wrong++;this.time+=slip;const y=this.y+.4,go=.9;Object.assign(d,{x:p.x,z:p.z,y,vy:11*go-.4/go,vx:(d.home.x-p.x)/go,vz:(d.home.z-p.z)/go,spin:14,busy:true});g.emit("blast",{...p,y:this.y+.3},.3,"small");
       t.tell(load[d.is]+" is not "+bays[bay].toLowerCase()+". "+slip+" seconds gone.");this.hear("wrong",bay);return;
     }
-    Object.assign(d,{...offset(p,this.by.field?.yaw??t.room!.yaw,(n-.5)*.95,0),y:this.y+.5,vx:0,vz:0,vy:2,spin:0,t:0,tilt:0,on:true,busy:true,tint:tints[bay]});g.emit("coin",{...p,y:this.y+1},.4);this.hear("right",bay);if(this.drums.every(o=>o.on))this.pass("labels");
+    Object.assign(d,{...offset(p,this.by.field?.yaw??t.room!.yaw,(n-.5)*.95,0),y:this.y+.5,vx:0,vz:0,vy:2,spin:0,t:0,tilt:0,on:true,done:true,busy:true,tint:tints[bay]});g.emit("coin",{...p,y:this.y+1},.4);this.hear("right",bay);if(this.drums.every(o=>o.on))this.pass("labels");
   }
   free(){if(this.held){this.held=undefined;this.town.game.hero.clip=undefined}}
   toss(){const g=this.town.game,h=g.hero,d=this.held!,s=Math.sin(h.yaw),c=Math.cos(h.yaw);this.free();Object.assign(d,{vx:s*6.4+h.vx*.5,vz:c*6.4+h.vz*.5,vy:5.6,spin:9,busy:true});g.emit("swing",h);this.hear("throw",d.is)}
