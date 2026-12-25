@@ -42,8 +42,8 @@ class Between {
 // How fast the camera turns, in three steps.
 const paces=[.65,1,1.6],pace=(look:number)=>look<.85?1:look<1.3?2:3;
 const marks=(s:Settings)=>({sound:s.sound,music:s.music,captions:s.captions,motion:s.motion,graphics:s.graphics,text:s.text,look:pace(s.look),invert:+s.invert});
-const keepsake=(c:Scene)=>({hour:c.hour,cash:c.cash,yaw:c.lens.yaw,pitch:c.lens.pitch,pin:c.chart.pin,left:c.sand.left,at:c.sand.at});
-const wear=(c:Scene,k:ReturnType<typeof keepsake>)=>{const {hour,cash,yaw,pitch,pin,left,at}=k;Object.assign(c,{hour,cash});Object.assign(c.lens,{yaw,pitch,still:true});c.chart.pin=pin;Object.assign(c.sand,{left,at})};
+const keepsake=(c:Scene)=>({hour:c.hour,yaw:c.lens.yaw,pitch:c.lens.pitch,pin:c.chart.pin,left:c.sand.left,at:c.sand.at});
+const wear=(c:Scene,k:ReturnType<typeof keepsake>)=>{const {hour,yaw,pitch,pin,left,at}=k;Object.assign(c,{hour});Object.assign(c.lens,{yaw,pitch,still:true});c.chart.pin=pin;Object.assign(c.sand,{left,at})};
 // The city holds its breath while you read about a project, then carries on from the same second.
 let nap:{save:Save;town:Town;chunks?:ReturnType<typeof shape>;tips:Set<string>;roamed:number;look:ReturnType<typeof keepsake>}|undefined;
 // Opening a sleeping sound card stops a page on Windows for a third of a second, so a silent clip wakes it first.
