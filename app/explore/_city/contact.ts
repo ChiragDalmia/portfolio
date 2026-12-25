@@ -174,6 +174,8 @@ export function openContact({root,onClose,name}:{root:HTMLElement;onClose:()=>vo
   view?.addEventListener("resize",fit,o);view?.addEventListener("scroll",fit,o);addEventListener("resize",fit,o);
 
   if(document.pointerLockElement)document.exitPointerLock();
+  // The game keeps its text size setting on the heads-up display.
+  box.style.setProperty("--size",getComputedStyle(root.querySelector(".p-hud")??root).getPropertyValue("--size")||"1");
   root.append(box);box.showModal();fit();
   // On glass, focusing a field would raise the keyboard over the question.
   (matchMedia("(pointer: coarse)").matches?title:draft.name?inputs.message:inputs.name).focus({preventScroll:true});
