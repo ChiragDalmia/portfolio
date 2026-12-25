@@ -43,7 +43,7 @@ class Between {
 const paces=[.65,1,1.6],pace=(look:number)=>look<.85?1:look<1.3?2:3;
 const marks=(s:Settings)=>({sound:s.sound,music:s.music,captions:s.captions,motion:s.motion,graphics:s.graphics,text:s.text,look:pace(s.look),invert:+s.invert});
 const keepsake=(c:Scene)=>({hour:c.hour,yaw:c.lens.yaw,pitch:c.lens.pitch,pin:c.chart.pin,left:c.sand.left,at:c.sand.at});
-const wear=(c:Scene,k:ReturnType<typeof keepsake>)=>{const {hour,cash,yaw,pitch,pin,left,at}=k;Object.assign(c,{hour,cash});Object.assign(c.lens,{yaw,pitch,still:true});c.chart.pin=pin;Object.assign(c.sand,{left,at})};
+const wear=(c:Scene,k:ReturnType<typeof keepsake>)=>{const {hour,yaw,pitch,pin,left,at}=k;Object.assign(c,{hour});Object.assign(c.lens,{yaw,pitch,still:true});c.chart.pin=pin;Object.assign(c.sand,{left,at})};
 // The city holds its breath while you read about a project, then carries on from the same second.
 let nap:{save:Save;town:Town;chunks?:ReturnType<typeof shape>;tips:Set<string>;roamed:number;look:ReturnType<typeof keepsake>}|undefined;
 // Opening a sleeping sound card stops a page on Windows for a third of a second, so a silent clip wakes it first.
@@ -167,7 +167,7 @@ export class Play {
   // The one control you have not found yet, and only when it matters.
   hints(cmd:Command){
     const t=this.town,g=t.game,h=g.hero,c=g.riding,kind=c&&specs[c.model].kind,finger=this.controls.using==="touch";if(c&&cmd.sprint)this.tips.add("boost");if(c&&c.charge>.2)this.tips.add("drift");if(!c&&cmd.sprint)this.tips.add("run");if(cmd.reset)this.tips.add("reset");
-    if(c)this.rode+=dt;this.rest=c&&speed(c)<2?this.rest+dt:0;this.swum=h.state==="swim"?this.swum+dt:0;this.stuck=c&&Math.abs(cmd.y)>.5&&speed(c)<1.2?this.stuck+dt:0;if(t.menu||t.bowl||t.school.now||this.scene.chart.open)return;
+    if(c)this.rode+=dt;this.rest=c&&speed(c)<2?this.rest+dt:0;this.swum=h.state==="swim"?this.swum+dt:0;this.stuck=c&&Math.abs(cmd.y)>.5&&speed(c)<1.2?this.stuck+dt:0;if(t.menu||t.bowl||t.school.now||this.scene.chart.open||this.story.film||this.story.now?.view)return;
     const say=(id:string,key:string,text:string,touch=text)=>{if(this.tips.has(id))return;this.tips.add(id);this.hud.hint(key,finger?touch:text);this.aloud(finger?touch:this.controls.label(key)+": "+text)};
     if(!c&&!t.room&&this.roamed>5)say("run","run","Hold to run","Push further to run");
     if(c&&kind!=="plane"&&this.rode>2.6)say("boost","run","Hold for full speed","Push further for full speed");

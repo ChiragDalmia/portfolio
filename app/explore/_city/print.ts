@@ -35,6 +35,25 @@ export function autograph(g:G,name:string,x:number,y:number,px:number,tint:strin
   within(g,x,y,()=>{g.rotate(tilt);g.font=brush.replace("@",String(px)).replace("900","400");g.textAlign="center";g.textBaseline="alphabetic";g.fillStyle=g.strokeStyle=tint;const w=g.measureText(name).width,a=-w*.52,b=w*.6;g.fillText(name,0,0);
     g.lineWidth=px*.055;g.lineCap="round";g.beginPath();g.moveTo(a,px*.24);for(let t=0;t<=1.001;t+=.04)g.lineTo(a+(b-a)*t+Math.sin(t*9+i)*px*.12*(1-t),px*(.24+Math.sin(t*(7+i%3*3)+i)*.11*(1-t*.5)-t*.12));g.stroke()});
 }
+// Khan as his record company saw him: all hair, collar and teeth. On a photograph he has signed it, on the sleeve it has a price on it.
+export const khan=(cover=false):Draw=>(g,w,h)=>{
+  const u=w/100,oval=(x:number,y:number,a:number,b:number,c:string,tilt=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x*u,y*u,a*u,b*u,tilt,0,7);g.fill()},shape=(c:string,...p:number[])=>{g.fillStyle=c;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i]*u,p[i+1]*u);g.fill()};
+  g.fillStyle="#f7f1e2";g.fillRect(0,0,w,h);within(g,5*u,5*u,()=>{g.beginPath();g.rect(0,0,w-10*u,h-(cover?10:24)*u);g.clip();g.translate(-5*u,-5*u);
+    const sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,cover?"#5b2a86":"#f0913c");sky.addColorStop(1,cover?"#f0517a":"#f7cf6b");g.fillStyle=sky;g.fillRect(0,0,w,h);
+    g.translate(0,cover?18*u:4*u);for(let i=0;i<14;i++){const a=i/14*Math.PI*2;shape("#ffffff22",50,46,50+Math.cos(a)*120,46+Math.sin(a)*120,50+Math.cos(a+.2)*120,46+Math.sin(a+.2)*120)}
+    // A coat with its collar up, a shirt with its collar down, and no reason for either.
+    shape("#1c2338",2,125,13,94,38,78,62,78,87,94,98,125);shape("#f1e8d2",36,82,64,82,53,122,47,122);shape("#a36c49",42,70,58,70,60,84,50,108,40,84);shape("#28314d",24,86,33,62,44,84,38,112);shape("#28314d",76,86,67,62,56,84,62,112);g.strokeStyle="#e0ab3d";g.lineWidth=1.6*u;g.beginPath();g.arc(50*u,82*u,9*u,.3,2.84);g.stroke();
+    oval(50,48,19,25,"#b97f58");oval(30.5,49,3.5,6,"#a87049");oval(69.5,49,3.5,6,"#a87049");
+    // The beard he was told not to grow, and the hair that arrives a moment before he does.
+    g.fillStyle="#23232c";g.beginPath();g.moveTo(31*u,50*u);g.quadraticCurveTo(33*u,76*u,50*u,77*u);g.quadraticCurveTo(67*u,76*u,69*u,50*u);g.quadraticCurveTo(66*u,60*u,60*u,57.5*u);g.quadraticCurveTo(50*u,53.5*u,40*u,57.5*u);g.quadraticCurveTo(34*u,60*u,31*u,50*u);g.fill();
+    oval(50,25,22,12,"#1d1d26",-.1);oval(60,17,17,10,"#1d1d26",-.35);oval(41,22,13,8,"#1d1d26",-.3);shape("#1d1d26",29,26,35,26,34,48,30.5,46);shape("#1d1d26",71,26,65,26,66,48,69.5,46);g.strokeStyle="#c9ccd6";g.lineWidth=1.5*u;for(const d of [0,4,8]){g.beginPath();g.moveTo((38+d)*u,(27-d*.4)*u);g.quadraticCurveTo((52+d)*u,(12-d*.3)*u,(68+d*.7)*u,(15+d*.5)*u);g.stroke()}
+    for(const s of [-1,1]){oval(50+s*8.5,45,4.2,3.2,"#fff");oval(50+s*8.5+1,45.2,2.1,2.6,"#2a1a12");g.fillStyle="#1d1d26";g.save();g.translate((50+s*8.5)*u,(38.5-(s>0?2.5:0))*u);g.rotate(s*.16);g.fillRect(-5.5*u,-1.2*u,11*u,2.4*u);g.restore()}
+    shape("#a36c49",50,46,54,55.5,47,55.5);g.fillStyle="#fff";g.beginPath();g.moveTo(40*u,60*u);g.quadraticCurveTo(50*u,63*u,60*u,60*u);g.quadraticCurveTo(50*u,72*u,40*u,60*u);g.fill();
+    g.fillStyle="#fff";g.beginPath();for(let i=0;i<8;i++){const a=i/8*Math.PI*2,r=i%2?1:4.6;g.lineTo((57+Math.sin(a)*r)*u,(62.5-Math.cos(a)*r)*u)}g.fill()});
+  if(!cover)return autograph(g,"Khan",50*u,h-8*u,17*u,"#1c3f8a",-.06,1);
+  within(g,0,5*u,()=>sign(["KHAN SINGS"],{bg:"",ink:"#ffe08a",pad:.06})(g,w,24*u));
+  g.save();g.translate(80*u,82*u);g.rotate(.2);oval(0,0,14,14,"#ffd21f");within(g,-12*u,-9*u,()=>sign(["WAS 9.00","NOW FREE"],{bg:"",ink:"#c0201c",font:plainly,pad:.02})(g,24*u,18*u));g.restore();
+};
 // A side view of a car, for posters and screens.
 export function car(g:G,x:number,y:number,w:number,color:string){
   const u=w/10,path=(c:string,p:number[])=>{g.fillStyle=c;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(u*p[i],-u*p[i+1]);g.fill()};

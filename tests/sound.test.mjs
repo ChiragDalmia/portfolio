@@ -268,7 +268,7 @@ test("songs follow the story on bar lines, and a hit lands on the next beat",()=
   assert.ok(sound.mix.bank.bytes<=22*2**20*1.2,"holds "+(sound.mix.bank.bytes/2**20).toFixed(1)+" MB");
 }));
 test("a recorded line plays once, the rest sinks for it, and a skip stops it at once",()=>booth(false,async({sound,town,g,card,run})=>{
-  await run(1);const {stage}=sound.mix,say=(id,who,text,s)=>{town.story.line={id,who,name:who,text,until:g.time+s};town.story.free=g.time+s},tapes=()=>card.played.filter(p=>p.buffer.key==="recording");
+  town.story.voices={said:2};await run(1);const {stage}=sound.mix,say=(id,who,text,s)=>{town.story.line={id,who,name:who,text,until:g.time+s};town.story.free=g.time+s},tapes=()=>card.played.filter(p=>p.buffer.key==="recording");
   say("said","khan","Nobody has.",3);await run(1);assert.equal(tapes().length,1);assert.equal(tapes()[0].buffer.numberOfChannels,1);assert.ok(stage.under.music.gain.value<.5&&stage.under.engine.gain.value<.5);
   const now=card.currentTime;town.story.line=undefined;town.story.free=0;await run(.1);assert.ok(tapes()[0].stop<now+.12,"went on until "+(tapes()[0].stop-now));assert.equal(stage.under.music.gain.value,1);
   const from=card.played.length;say("other","vale","Nobody was hurt.",3);await run(3);assert.ok(card.played.slice(from).filter(p=>p.buffer.key==="say:vale").length>=4);
