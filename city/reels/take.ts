@@ -62,14 +62,14 @@ function weather(s:Story,o:Run,dt:number,now=false){
 }
 
 // Nana's voice. Somebody is always ready to say something, and nobody talks over anybody.
-const say=(s:Story,o:Run,set:string,n:number,every=9)=>{const i=o.turn[set]??0;if((o.turn[set+"@"]??-99)>s.game.time-every||!s.quiet)return false;if(!s.bark("take-"+set+"-"+(i%n+1),20))return false;o.turn[set]=i+1;o.turn[set+"@"]=s.game.time;return true};
+const say=(s:Story,o:Run,set:string,n:number,every=9)=>{const i=o.turn[set]??0;if((o.turn[set+"@"]??-99)>s.game.time-every||!s.quiet)return false;if(!s.bark(`take-${set}-${i%n+1}`,20))return false;o.turn[set]=i+1;o.turn[set+"@"]=s.game.time;return true};
 // The other film. Each line waits for its place in the race, and for a quiet moment.
 const radio:[string,number,number?][]=[["ferry-1",.3],["ferry-2",.5],["ferry-3",.72],["ferry-4",1.16],["ferry-5",1.34],["ferry-6",2.24],["ferry-7",2.42],["ferry-8",2.42],["ferry-9",2.42],["ferry-10",3.2]];
 function chatter(s:Story,o:Run){
   const far=o.race.far,next=radio.find(([id])=>!o.told.has(id));if(!next||far<next[1]||o.race.me.done||o.pit)return;
   // Nothing about a ferry while the rain is being decided.
   if(!s.quiet||s.game.time<s.free+(next[0]==="ferry-8"||next[0]==="ferry-9"?.1:1.2)||o.rain>0&&o.rain<24&&far<2)return;
-  o.told.add(next[0]);s.say("take-"+next[0],0);
+  o.told.add(next[0]);s.say(`take-${next[0]}`,0);
 }
 const once=(o:Run,id:string)=>!o.told.has(id)&&!!o.told.add(id);
 
@@ -180,7 +180,7 @@ function talk(s:Story,g:Game,o:Run,c:Vehicle,dt:number,at:{slide:number;half:num
 const lap=(n:number):Step=>({...n>1?{mark:mark(n)}:{},busy:true,todo,goal,lost:sheets[0],begin:(s,g)=>{if(s.cold||!runs.has(s)){world(s,g,n);if(n===4)s.say("take-form-3",1)}if(n===4)cue(s,"bell",{x:28,y:4,z:flag})},tick:(s,g,dt)=>drive(s,g,dt,n)});
 
 // Tyres. One word, and she would like it now.
-const choose=(s:Story,t:Tyre)=>{const o=run(s);o.race.me.tyre=t;o.told.add("tyre");s.town.close();s.say("take-"+t+"-1",0)};
+const choose=(s:Story,t:Tyre)=>{const o=run(s);o.race.me.tyre=t;o.told.add("tyre");s.town.close();s.say(`take-${t}-1`,0)};
 const wall=(s:Story)=>s.town.open({title:"Pit wall",text:"Nana wants a word. One word.",rows:([["soft","Soft","Quick for two laps. Then it is ice."],["medium","Medium","Does what it says."],["hard","Hard","Slow now. Still there later."]] as [Tyre,string,string][]).map(([t,text,note])=>({text,note,act:()=>choose(s,t)}))});
 
 // THE ENDING. Everything below here is five short films, and one short walk to get to them.
@@ -315,7 +315,7 @@ const opening:Shot[]=[
   {from:L(38.6,2.9,-459.3,34.9,2.6,-461.2,34),to:L(38.2,2.88,-459.5,34.9,2.6,-461.2,31),say:["take-grid-3","take-grid-4"],lamp:mine,begin:s=>{paddock(s);max(s,35.7,-462,-.72);s.act(undefined,"bill");s.who("duke").yaw=2.4;s.pose("duke")},tick:s=>{if(s.line?.id==="take-grid-4"){s.pose("duke","arms");const d=s.who("duke");d.yaw+=wrap(1.3-d.yaw)*.07}}},
   {from:L(28,2.6,-479,28,5.9,-455,40),to:L(28,2.7,-476,28,6.1,-455,36),say:["take-grid-5"],begin:(s,g)=>{world(s,g,1);s.ride(mine);screens(s,"DESK\n0")}},
 ];
-export const mission:Mission={id:"take",title:"One More Take",hour:21.5,pay:510,call:"Get to the starting grid",at:[24,flag-20,0],song:"final",air:{wet:.06,fog:.06},
+export const mission:Mission={id:"take",title:"One More Take",hour:21.5,pay:0,call:"Get to the starting grid",at:[24,flag-20,0],song:"final",air:{wet:.06,fog:.06},
   dress:s=>{s.build("grid");s.build("box")},
   steps:[
     {film:opening,end:(s,g)=>{s.put("duke",0,-520,0);world(s,g,1);s.ride(mine)}},
