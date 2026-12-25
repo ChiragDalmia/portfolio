@@ -122,7 +122,7 @@ const opening:Shot[]=[
   // The rain at the end of the street comes on with the lights. That is where the job is.
   {hour:19.6,for:2.8,from:me(h=>[h.x-5.4,1.5,h.z-1.5,h.x+12,3.2,h.z-.7,46]),over:"DRIVER WANTED. CASH. EXPERIENCE OPTIONAL.",begin(s){s.air={wet:.85,rain:.3,fog:.1};s.act();stage(s);s.move("lot",{on:false});s.place(-168,338.4,east);s.stroll(-140,338);shoo(s,-160,338,16,5)},tick(s,g,t,dt){if(at(t,dt,.9)){s.move("lot",{on:true});g.emit("cue",{x:-140,y:3,z:336},1,"switch")}}},
   // The page.
-  {hour:20.2,from:()=>[-142.2,2,342.4,-143.2,2.1,335.4,38],to:()=>[-142.4,2,341.8,-143.2,2.15,335.4,36],tall:()=>[-143.1,1.95,342.2,-143.2,1.95,335.4,64],say:["drive-open-5"],begin(s){
+  {hour:20.2,from:()=>[-142.2,2,342.4,-143.2,2.1,335.4,38],to:()=>[-142.4,2,341.8,-143.2,2.15,335.4,36],tall:()=>[-142.9,1.95,342.4,-142.9,1.95,335.4,76],say:["drive-open-5"],begin(s){
     s.air={...wet};s.to=undefined;s.place(-144.4,336.5,east);s.put("pip",-136.4,336.6,-east);s.pose("pip",undefined,"clipboard");s.walk("pip",-142.7,336.4,3.6);shoo(s,-140,338,9,6);
   },tick(s,g,t,dt){if(at(t,dt,1.7)){s.pose("pip","point","clipboard");s.who("pip").yaw=-2.5}if(at(t,dt,2.3))g.hero.yaw=2.5}},
   {from:()=>[-142.3,2.45,336.6,-143.3,2.42,334.5,42],to:()=>[-142.6,2.45,336,-143.3,2.4,334.5,40],say:["drive-open-6"],begin(s){s.put("pip",-139.4,337.4,-2);s.place(-146.4,337.6,2.3)}},
@@ -253,9 +253,11 @@ const jump:Step={
 function float(s:Story,g:Game){
   const l=s.line;s.film!.age=0;if(g.tick%5===0)shoo(s,-44,287,42,4);if(l?.id.startsWith("drive-air")&&!s.n[l.id]){s.n[l.id]=1;l.until=g.time+Math.max(.36,s.lasts(l.id)*slow);s.free=l.until}
 }
+// The camera beside him draws in as the towers do.
+const squeeze=(h:Hero)=>Math.min(1,Math.max(0,(h.x+96)/11));
 const over:Step={film:[
-  {for:.36,from:()=>[-97,1.75,291.5,-112,11.4,287,58],to:me(h=>[-96.4,1.75,291.2,h.x,h.y+.5,h.z,54]),begin(s,g){s.n.slow=slow;s.heat=1;g.emit("cue",g.hero,1,"hit");s.line=undefined;s.free=0;for(const a of g.actors)a.said=Math.min(a.said,g.time);s.say("drive-air-1",.06)},tick:float},
-  {for:.34,from:me(h=>[h.x+1.6,h.y+1.1,h.z-5.4,h.x+.6,h.y+.55,h.z,44]),to:me(h=>[h.x+6,h.y+.1,h.z-1.5,h.x+.3,h.y+.7,h.z,46]),begin(s){s.say("drive-air-2",.04)},tick:float},
+  {for:.36,from:me(h=>[-97,1.75,291.5,h.x*.92-9,h.y*.9+1.2,287,58]),to:me(h=>[-96.4,1.75,291.2,h.x,h.y+.5,h.z,54]),begin(s,g){s.n.slow=slow;s.heat=1;g.emit("cue",g.hero,1,"hit");s.line=undefined;s.free=0;for(const a of g.actors)a.said=Math.min(a.said,g.time);s.say("drive-air-1",.06)},tick:float},
+  {for:.34,from:me(h=>[h.x+1.6+squeeze(h)*3,h.y+1.1,h.z-5.4+squeeze(h)*3.6,h.x+.6,h.y+.55,h.z,44]),to:me(h=>[h.x+6,h.y+.1,h.z-1.5,h.x+.3,h.y+.7,h.z,46]),begin(s){s.say("drive-air-2",.04)},tick:float},
   {for:3,from:()=>[-47,1.62,285.6,-70,4,287.2,40],to:me(h=>[-46.6,1.62,285.7,h.x,h.y+.6,h.z,42]),tick(s,g,t){float(s,g);if(g.hero.ground||t>1.2){s.film!.len=t;s.n.slow=0}}},
   // They look straight ahead for a while.
   {for:3.6,from:me(h=>[12,1.3,288.8,h.x,h.y+.9,h.z,17]),to:me(h=>[h.x+6.5,1.75,288.6,h.x,h.y+.9,h.z,40]),begin(s,g){s.n.slow=0;s.heat=0;s.song="";g.emit("cue",g.hero,1,"hush");s.drive(-1,287,40)},
