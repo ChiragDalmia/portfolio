@@ -228,14 +228,16 @@ const crest:Step={film:[
 ],end(s,g){top(s);for(const p of g.near(-193,267))g.gone.delete(p);s.put("invoice",-120.4,281.2,.8,12);s.place(...run)}};
 // Whether the way he left the edge brings him down in the lane between the towers.
 const good=(h:{x:number;z:number;vx:number;vz:number})=>{const z=h.z+h.vz;return h.x+h.vx>-86&&z>283.2&&z<291.4&&Math.abs(h.z+h.vz*.45-287)<4.4};
+const misses=new WeakMap<Story,number>();
 const jump:Step={
   mark:run,busy:true,todo:task("Jump off the roof"),goal:back(s=>({x:s.game.hero.x<-159?-128:-116,z:287,y:12})),
-  begin(s){if(s.cold)top(s);s.heat=.3;s.say("drive-jump-4",.4)},
+  // After two misses they give him a shorter run and a push, so there is less of it to get wrong.
+  begin(s){if(s.cold){top(s);if((misses.get(s)??0)>1){s.place(-148,287,east,"stunt",12);s.n.roll=1}}s.heat=.3;s.say("drive-jump-4",.4)},
   tick(s,g,dt){
-    chat(s,g,dt);const h=g.hero,sat=wheel(s,g);if(sat&&!h.ground&&h.x>-115.2&&good(h))return true;
+    roll(s,14,"stunt");chat(s,g,dt);const h=g.hero,sat=wheel(s,g);if(sat&&!h.ground&&h.x>-115.2&&good(h))return true;
     if(g.tick%30===0)shoo(s,-48,287,68,5);
     // Off the roof any other way is a page the script does not have.
-    if(h.y<7.5)return lose(s,"jump");
+    if(h.y<7.5){misses.set(s,(misses.get(s)??0)+1);return lose(s,"jump")}
   },
 };
 // The trailer. The tyres leave the concrete, the picture slows down and the simulation does not. This one plays to the end.
