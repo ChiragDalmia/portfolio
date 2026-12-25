@@ -94,6 +94,8 @@ const moves:Record<Clip,Move>={
 };
 // Which hand a thing lives in, how the arm carries it, and how it lies. `true` things stay upright whatever the wrist does.
 type Carry={s:number;arm:(p:Pose,c:Cue,t:number)=>void;at:[number,number,number];turn:[number,number,number];level?:boolean;grip?:number;both?:boolean;busy?:Clip[]};
+// Small things are handed over by the hand that has them.
+const offer=(p:Pose)=>{p.arm(1,1.15,.06,.32,.02,-.05);p.arm(-1,-.08,.14,.35)};
 const talkTo=(c:Cue,p:Pose,s:number)=>{if(c.talks||c.clip==="argue"){p.arm(s,1.18,.24,2.12,.42);return true}return false};
 export const carries:Record<Hold,Carry>={
   umbrella:{s:1,at:[0,0,0],turn:[-.06,0,.05],level:true,grip:1.25,arm(p,c,t){p.arm(1,.5,.08,1.72+.02*sin(t*1.7),.2);p.level(1,-PI/2)}},
@@ -111,13 +113,13 @@ export const carries:Record<Hold,Carry>={
   megaphone:{s:1,at:[0,0,0],turn:[-.08,0,0],level:true,grip:1.2,arm(p,c){if(!talkTo(c,p,1)){p.arm(1,.12,.16,.4)}p.level(1,-PI/2)}},
   case:{s:1,at:[0,-.0,0],turn:[0,0,0],level:true,grip:1.3,arm(p){p.arm(1,.02,.13,.1);p.level(1,0)}},
   clapper:{s:-1,both:true,at:[0,-.02,0],turn:[-.12,0,0],level:true,grip:.9,arm(p){p.arm(-1,1.02,.02,1.1,.38);p.level(-1,-PI/2);p.arm(1,1.42,.04,1.02,.42);p.level(1,-1.9);p.add(2,.05)}},
-  pen:{s:1,at:[0,-.02,.03],turn:[.7,.3,0],level:true,grip:1,arm(p,c){if(c.clip!=="write")p.arm(1,.5,.08,1.5,.3)}},
+  pen:{s:1,at:[0,-.02,.03],turn:[.7,.3,0],level:true,grip:1,arm(p,c){if(c.clip==="reach")offer(p);else if(c.clip!=="write")p.arm(1,.5,.08,1.5,.3)}},
   keys:{s:1,at:[0,-.01,.0],turn:[0,0,0],level:true,grip:.9,arm(p,c,t){p.arm(1,.85,.08,1.18,.12);p.level(1,-PI/2+.05*sin(t*5))}},
   bill:{s:1,at:[0,-.02,0],turn:[-.45,0,0],level:true,grip:.8,arm(p,c){if(c.clip==="reach")return;p.arm(1,.75,.05,1.42,.3);p.level(1,-1.8);p.add(2,.24)}},
-  form:{s:1,both:true,at:[0,0,0],turn:[-.42,0,0],level:true,grip:.75,arm(p,c){if(c.clip==="reach")return;each(s=>{p.arm(s,.24,.04,1.52,.24);p.level(s,-1.75)});p.look(0,.36)}},
-  glasses:{s:1,at:[0,-.03,.02],turn:[-.2,0,0],level:true,grip:.85,arm(p,c){if(c.clip==="reach"){p.arm(1,1.15,.06,.32,.02,-.05);p.arm(-1,-.08,.14,.35)}else p.arm(1,.98,.05,2.02,.34)}},
+  form:{s:1,both:true,at:[0,0,0],turn:[-.42,0,0],level:true,grip:.75,arm(p,c){if(c.clip==="reach")return offer(p);each(s=>{p.arm(s,.24,.04,1.52,.24);p.level(s,-1.75)});p.look(0,.36)}},
+  glasses:{s:1,at:[0,-.03,.02],turn:[-.2,0,0],level:true,grip:.85,arm(p,c){if(c.clip==="reach")offer(p);else p.arm(1,.98,.05,2.02,.34)}},
   wrench:{s:1,at:[0,0,0],turn:[.35,0,.1],level:true,grip:1.25,arm(p){p.arm(1,.22,.16,1.05,.1);p.level(1,-1.25)}},
-  mic:{s:1,at:[0,0,0],turn:[-.55,0,.0],level:true,grip:1.2,arm(p,c){if(c.talks)p.arm(1,.95,.14,2.02,.5);else p.arm(1,.62,.08,1.55,.4);p.level(1,-PI/2)}},
+  mic:{s:1,at:[0,0,0],turn:[-.55,0,.0],level:true,grip:1.2,arm(p,c){if(c.talks)p.arm(1,.95,.14,2.02,.5);else if(c.clip==="reach")offer(p);else p.arm(1,.62,.08,1.55,.4);p.level(1,-PI/2)}},
 };
 // What some of the crowd are never without.
 export const habits:Record<string,Carry>={
@@ -128,7 +130,7 @@ export const habits:Record<string,Carry>={
   preacher:{s:1,at:[0,0,0],turn:[-.04,0,.03],grip:1.25,arm(p){p.arm(1,.62,.22,1.7,.05);p.level(1,-PI/2)}},
 };
 export function wield(p:Pose,b:Puppet,c:Cue){const h=habits[c.who];if(!h)return;h.arm(p,c,c.t);mind(b).grip[1]=h.grip!}
-const legs=new Set<Clip>(["sit","slump","lean","kneel"]),busy=new Set<Clip>(["arms","clap","shrug","push","carry","cheer","read"]),jobs=new Set<Clip>([...busy,"argue","phone","write","slump","kneel","bow","salute","reach","pat","point","wave","look"]);
+const legs=new Set<Clip>(["sit","slump","lean","kneel"]),busy=new Set<Clip>(["arms","clap","shrug","push","carry","cheer","read"]),jobs=new Set<Clip>([...busy,"argue","phone","write","slump","kneel","bow","salute","reach","pat","point","wave","look","listen"]);
 // One body, from what it was told and what it was given. Returns a name for the pose so a change can be blended.
 export function play(p:Pose,b:Puppet,c:Cue){
   const m=mind(b),t=c.calm?0:c.t;

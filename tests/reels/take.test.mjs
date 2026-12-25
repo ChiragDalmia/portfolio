@@ -46,16 +46,20 @@ test("a good clean race is won inside the first two takes, with the ferry told i
 
 test("a clumsy driver who keeps trying gets a podium",()=>{const h=drive({},{skill:.8,shaky:.5,boost:false});assert.ok(h.story.step>=6);assert.ok(h.log.retries<=3,h.log.retries+" retries")});
 
-test("Duke is with him on the last lap, however the race went",()=>{for(const how of [{skill:.9,tyre:"Medium"},{skill:.86,shaky:.25,tyre:"Hard",pits:[2]}]){
+test("Duke is with him on the last lap, however the race went",()=>{for(const how of [{skill:.9,tyre:"Medium"},{skill:.86,shaky:.25,tyre:"Hard",pits:[2]},{skill:.94,tyre:"Hard",pits:[2]}]){
   const h=open("take",{limit:900}),p=racer(h,how);let by=0,all=0;h.film();for(let i=0;i<600*60&&h.story.step<6;i++){if(h.town.menu?.rows[0].text==="One more take")h.retry();p.step();
     const c=h.game.vehicle("nine"),d=h.game.vehicle("r-duke");if(h.story.step===5&&c&&d&&i%30===0){all++;if(Math.hypot(c.x-d.x,c.z-d.z)<25)by++}}
-  assert.ok(by/all>.4,how.tyre+": Duke is about for only "+Math.round(by/all*100)+"%")}});
+  assert.ok(by/all>.5,how.tyre+": Duke is about for only "+Math.round(by/all*100)+"%")}});
 
 test("a race that is won says so: a lift for each lap, silence in the pits, and a face and a place at the flag",()=>{
   const h=drive({},{skill:.9,shaky:.1}),n=w=>h.log.events.filter(e=>e.kind==="cue"&&e.what===w).length;
   assert.ok(n("lap")>=3);assert.equal(n("hush"),n("back"));assert.ok(n("hush")>=2);
   const s=h.story,over=new Set();h.b.watch.push(()=>{if(s.step===6&&s.film?.shot?.over)over.add(s.film.shot.over)});while(s.step===6)h.b.step();assert.equal(n("hit"),1);
   const place="P"+(h.log.lines.find(l=>l.startsWith("take-flag-"))??"").slice(-1);assert.deepEqual([...over],[place,"510"])});
+
+test("he drives the winning car himself, under his own name, and skipping the slow motion ends it",()=>{
+  const h=open("take",{take:5,films:"watch",save:{name:"Bartholomew"}}),{story:s,game:g}=h;h.b.wait(.5);assert.match(g.sets.get("box").text,/^BARTHOLOMEW\n/);assert.match(g.sets.get("grid").text,/BARTHOLOMEW/);
+  s.n.place=2;s.step=6;s.begin();h.b.wait(.7);assert.equal(g.vehicle("nine").driver,"hero");assert.ok(s.n.slow<1);h.b.step({act:true});h.b.wait(.2);assert.equal(s.step,7);assert.ok(!s.n.slow,"he walks in slow motion")});
 
 test("leaving the road never strands him: cut a corner, press Reset, or stay lost",()=>{
   const start=take=>{const h=open("take",{take});h.b.wait(1);return {...h,c:h.game.vehicle("nine")}},on=c=>find(r,c,-1);

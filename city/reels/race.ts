@@ -105,7 +105,7 @@ export class Race {
       let v=limit(r,c.s+c.v*.12,grip)*pace(c.tyre,c.wear,this.wet)*w.pace*mix(1,w.rain,clamp(this.wet*1.4))*T,o=line(r,c.s+c.v*.4)*(w.mule?.5:.86)+(i%3-1)*.8;
       // Kept in the same picture, and never by much: the leash only pulls once somebody is half a straight away.
       const last=me.s>track*(this.laps-1),far=w.ham?42:last?46:54,back=w.ham?-40:-50;v*=1+(g>far?-Math.min(.11,(g-far)/1100):g<back?Math.min(w.ham?.075:.05,(back-g)/1800):0);
-      if(w.ham&&duel!==undefined)v=Math.min(clamp(me.v+(duel-g)*.55,v*.86,v*(g<-60?1.3:1.12)),limit(r,c.s+c.v*.12,grip)*(g<-60?1.22:1.08));
+      if(w.ham&&duel!==undefined)v=Math.min(clamp(me.v+(duel-g)*.55,v*.86,v*(g<-60?1.4:1.12)),limit(r,c.s+c.v*.12,grip)*(g<-150?1.36:g<-60?1.22:1.08));
       // Whoever cut a corner pays the time back.
       if(this.owed)v*=1.08;
       // Away from the line, some with more tyre smoke than others.
@@ -117,17 +117,19 @@ export class Race {
       // Fresh tyres, at the kerb. The reel can hold somebody there until the picture is right.
       const rest=track-here+kerb(i);if(this.drying&&lap===this.laps-2&&c.stops<2&&rest<620&&rest>260&&(w.ham||w.id==="vera"))c.boxed=true;
       const stop=c.stops<1&&lap===w.stop-1||c.boxed&&lap===this.laps-2;
-      if(c.halt>0){c.halt-=dt;v=0;o=8.2;c.v=0;if(c.halt<=0){c.boxed=false;c.stops++;c.gate=0}}
+      // His crew knows when the player has gone by without stopping, and lets him go at once.
+      if(c.halt>0){c.halt-=w.ham&&g<-60?dt*4:dt;v=0;o=8.2;c.v=0;if(c.halt<=0){c.boxed=false;c.stops++;c.gate=0}}
       else if(stop&&rest<300){v=Math.min(v,Math.sqrt(2*30*Math.max(0,rest-1.5))+1);if(rest<210)o=8.2}
-      else if(c.gate&&c.gate===lap){v=Math.min(v,Math.sqrt(2*30*Math.max(0,kerb(i)-here))+1);o=8.2;if(kerb(i)-here<2.2){c.halt=c.stops&&w.ham?2.6:5.6;c.wear=0;c.tyre=this.drying?"soft":"wet"}}
+      else if(c.gate&&c.gate===lap){v=Math.min(v,Math.sqrt(2*30*Math.max(0,kerb(i)-here))+1);o=8.2;if(kerb(i)-here<2.2||w.ham&&c.stops&&g<0&&c.v<6){c.halt=c.stops&&w.ham?2.6:5.6;c.wear=0;c.tyre=this.drying?"soft":"wet"}}
       if(stop&&rest<260)c.gate=lap+1;
       const busy=c.halt>0||c.gate>0||stop&&rest<300;
       if(!busy){
         // Whoever is slower and in the way is gone round, on the side with room. The choice is kept for a moment, so nobody dithers.
         let block:Racer|undefined;for(const p of near){const d=p.s-c.s;if(d>3&&d<9+c.v*.75&&Math.abs(p.o-c.o)<2.8&&p.v<v+1&&(!block||d<block.s-c.s))block=p}
+        // Somebody standing at the kerb is steered round, not waited for.
         if(block){
           if(c.until<this.time||!c.side){const a=block.o+3.3,b=block.o-3.3,ra=this.room(c,a),rb=this.room(c,b);c.side=ra&&(!rb||Math.abs(a-o)<Math.abs(b-o))?1:rb?-1:0;c.until=this.time+1.6}
-          const d=block.s-c.s;if(c.side&&!(w.mule&&d>16))o=block.o+c.side*3.3;if(!c.side||Math.abs(block.o-c.o)<2.3)v=Math.min(v,Math.max(0,block.v+(d-8)*.9))
+          const d=block.s-c.s;if(c.side&&!(w.mule&&d>16))o=block.o+c.side*3.3;if(!c.side||Math.abs(block.o-c.o)<2.3)v=Math.min(v,Math.max(block.halt>0&&c.side?7:0,block.v+(d-8)*.9))
         }else if(w.guard&&c.cover<this.time-7){
           // One move to cover, never two, and never into somebody already there.
           const b=near.find(p=>c.s-p.s>6&&c.s-p.s<20&&p.v>c.v-1&&Math.abs(p.o-c.o)>1.2&&Math.abs(p.o-c.o)<5);if(b&&this.room(c,b.o)){c.cover=this.time;c.side=0;c.aim=b.o}
