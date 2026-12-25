@@ -76,7 +76,7 @@ function aside(g:Game,c:Vehicle,dt:number){
 }
 
 // The set as it stands on the night: the street that is only a street from one side, and the people who belong to it.
-const crew:[id:string,kind:string,x:number,z:number,yaw:number][]=[["pip","skater",-141.6,334.9,1],["grip1","gym",-150.5,338.6,1.5],["grip2","dancer",-158.8,338.6,1.4],["boom","surfer",-119.4,334.7,-1],["focus","tourist",-131.5,341.2,2.6],["runner","foodie",-110.6,334.6,-1.4]];
+const crew:[id:string,kind:string,x:number,z:number,yaw:number][]=[["pip","skater",-141.6,334.9,1],["grip1","gym",-150.5,338.6,1.5],["grip2","dancer",-157,341.6,1.9],["boom","surfer",-119.4,334.7,-1],["focus","tourist",-131.5,341.2,2.6],["runner","foodie",-110.6,334.6,-1.4]];
 const stunt=(s:Story,x:number,z:number,yaw:number,y?:number)=>{const c=s.car("stunt","coupe",x,z,yaw,red,y);c.mate="khan";return c};
 const twin=(s:Story,x:number,z:number,yaw:number)=>{const c=s.car("double","coupe",x,z,yaw,red);c.driver="duke";c.keep=false;return c};
 function stage(s:Story){
@@ -105,19 +105,19 @@ const opening:Shot[]=[
     s.extra("guest1","Guest","dancer",-68.9,-454.4,east);s.extra("guest2","Guest","surfer",-68.9,-453.2,east);s.pose("guest1","wave","keys");s.walk("guest1",-61.5,-456.4,2);s.walk("guest2",-61.6,-455.2,1.9);
   },tick(s,g,t,dt){if(at(t,dt,.9))s.act("look");if(at(t,dt,2.8))s.act("shrug")}},
   // Nine carts out of ten.
-  {hour:18,from:me(h=>[h.x-1.4,1.95,157.2,h.x-1.7,2.1,152,40]),say:["drive-open-3"],begin(s){
+  {hour:18,from:me(h=>[h.x-1.6,1.85,155.5,h.x-1.8,2.1,152,56]),say:["drive-open-3"],begin(s){
     s.air={wet:.6,rain:.4,fog:.05};s.place(-139,152,-east);s.act("push");s.build("carts");push(s);s.stroll(-196,152);s.extra("grocer","Grocer","retiree",-152.5,149.6,.3,undefined,"arms");
   },tick:push},
   // The tenth waits until he is well ahead, thinks about it, and goes.
-  {for:3.5,from:()=>[-133.6,1.75,154.6,-150,2.3,151.2,42],to:()=>[-134.4,1.7,155,-150,2.3,152,40],say:["drive-open-4"],begin(s){s.build("cart")},tick(s,g,t){
-    push(s);const k=Math.max(0,t-1.1);s.move("cart",{x:-139+k*.3,z:152.8-k*k*.75,yaw:-east-Math.min(1.5,k*1.6)})}},
+  {for:3.7,from:()=>[-133.6,1.5,154.4,-146,1.75,151.6,40],to:()=>[-134.2,1.5,154.8,-143.6,1.6,148.6,40],say:["drive-open-4"],begin(s){s.build("cart");shoo(s,-140,151,10,6)},tick(s,g,t){
+    push(s);const k=Math.max(0,t-1.1);s.move("cart",{x:-140+k*.3,z:152.8-k*k*.62,yaw:-east-Math.min(1.5,k*1.6)})}},
   // The rain at the end of the street comes on with the lights. That is where the job is.
-  {hour:19.6,for:2.8,from:me(h=>[h.x-5.2,1.62,h.z+1.6,h.x+12,3.1,h.z-1.2,46]),over:"DRIVER WANTED. CASH. EXPERIENCE OPTIONAL.",begin(s){s.air={wet:.85,rain:.3,fog:.1};s.act();stage(s);s.move("lot",{on:false});s.place(-168,338.4,east);s.stroll(-140,338);shoo(s,-160,338,16,5)},tick(s,g,t,dt){if(at(t,dt,.9)){s.move("lot",{on:true});g.emit("cue",{x:-140,y:3,z:336},1,"switch")}}},
+  {hour:19.6,for:2.8,from:me(h=>[h.x-5.4,1.5,h.z-1.5,h.x+12,3.2,h.z-.7,46]),over:"DRIVER WANTED. CASH. EXPERIENCE OPTIONAL.",begin(s){s.air={wet:.85,rain:.3,fog:.1};s.act();stage(s);s.move("lot",{on:false});s.place(-168,338.4,east);s.stroll(-140,338);shoo(s,-160,338,16,5)},tick(s,g,t,dt){if(at(t,dt,.9)){s.move("lot",{on:true});g.emit("cue",{x:-140,y:3,z:336},1,"switch")}}},
   // The page.
-  {hour:20.2,from:()=>[-136.4,2.1,339.8,-140.4,2.5,335.7,40],to:()=>[-136.9,2.15,339.3,-140.4,2.55,335.7,38],say:["drive-open-5"],begin(s){
-    s.air={...wet};s.place(-140.4,336,.6);s.put("pip",-146.5,336.9,east);s.pose("pip",undefined,"clipboard");s.walk("pip",-141.6,336.2,3.6);shoo(s,-140,338,9,6);
-  },tick(s,g,t,dt){if(at(t,dt,1.6)){s.pose("pip","point","clipboard");s.who("pip").yaw=2.6;g.hero.yaw=-2.4}}},
-  {from:()=>[-142.3,2.45,336.6,-143.3,2.42,334.5,42],to:()=>[-142.6,2.45,336,-143.3,2.4,334.5,40],say:["drive-open-6"],begin(s){s.put("pip",-139.4,337.4,-2)}},
+  {hour:20.2,from:()=>[-142.2,2,342.4,-143.2,2.1,335.4,42],to:()=>[-142.4,2,341.6,-143.2,2.15,335.4,40],say:["drive-open-5"],begin(s){
+    s.air={...wet};s.to=undefined;s.place(-145.1,336.5,east);s.put("pip",-136.4,336.6,-east);s.pose("pip",undefined,"clipboard");s.walk("pip",-141.5,336.4,3.6);shoo(s,-140,338,9,6);
+  },tick(s,g,t,dt){if(at(t,dt,1.7)){s.pose("pip","point","clipboard");s.who("pip").yaw=-2.5}if(at(t,dt,2.3))g.hero.yaw=2.5}},
+  {from:()=>[-142.3,2.45,336.6,-143.3,2.42,334.5,42],to:()=>[-142.6,2.45,336,-143.3,2.4,334.5,40],say:["drive-open-6"],begin(s){s.put("pip",-139.4,337.4,-2);s.place(-146.4,337.6,2.3)}},
   // Down the length of the headlights, past the man with the pen, and in on the wrong side.
   {for:3.7,from:()=>[-119.2,1.6,339.4,-127,2.2,336.6,44],to:()=>[-119.6,1.6,338.8,-127,2.3,336.4,42],begin(s){
     s.act();s.place(...boot);s.go("stunt").mate="";s.extra("usher","Usher","suit",-128.2,339.3,2.2);s.pose("usher","reach","pen");s.put("khan",-121.6,340.4,-2.2);s.pose("khan",undefined,"umbrella");s.walk("khan",-123.2,337.6,2.1);shoo(s,-122,337,10,6);
@@ -216,13 +216,13 @@ function top(s:Story,z=277.5){
 const crest:Step={film:[
   {for:2.5,from:()=>[-128.5,12.5,286.4,-123.8,13.3,276,44],to:()=>[-128,12.5,287.4,-123.8,13.2,276,44],begin(s){top(s,270.5);s.place(...run)},
     tick(s){s.chasers.forEach((c,i)=>{c.vz=clamp((277.5-c.z)*2-i*.3,0,4);c.vx=0})}},
-  {from:()=>[-125.2,12.75,289.6,-114,13.9,285.6,50],to:()=>[-123.6,12.65,289.2,-112,13.9,286,46],say:["drive-jump-1"],begin(s){top(s)},tick(s,g,t,dt){if(at(t,dt,2.2))s.walk("invoice",-120.4,281.2,2)}},
+  {from:()=>[-125.2,12.75,289.6,-114,13.9,285.6,50],to:()=>[-124.6,12.7,289.2,-113.6,13.8,284.9,48],say:["drive-jump-1"],begin(s){top(s)},tick(s,g,t,dt){if(at(t,dt,2.2))s.walk("invoice",-120.4,281.2,2)}},
   {from:me(h=>[h.x-3.4,h.y+.9,h.z-2.7,h.x+20,h.y+2.2,h.z+1,50]),to:seat,say:["drive-jump-2","drive-jump-3"]},
 ],end(s,g){top(s);for(const p of g.near(-193,267))g.gone.delete(p);s.put("invoice",-120.4,281.2,.8,12);s.place(...run)}};
 // Whether the way he left the edge brings him down in the lane between the towers.
 const good=(h:{x:number;z:number;vx:number;vz:number})=>{const z=h.z+h.vz;return h.x+h.vx>-86&&z>283.2&&z<291.4&&Math.abs(h.z+h.vz*.45-287)<4.4};
 const jump:Step={
-  mark:run,busy:true,todo:task("Jump off the roof"),goal:back(()=>({x:-116,z:287,y:12})),
+  mark:run,busy:true,todo:task("Jump off the roof"),goal:back(s=>({x:s.game.hero.x<-159?-128:-116,z:287,y:12})),
   begin(s){if(s.cold)top(s);s.heat=.3;s.say("drive-jump-4",.4)},
   tick(s,g,dt){
     chat(s,g,dt);const h=g.hero,sat=wheel(s,g);if(sat&&!h.ground&&h.x>-115.2&&good(h))return true;
