@@ -24,7 +24,7 @@ export class Rider {
     // The engine has to climb the same hill the car does, boost and all.
     const extra=clamp(c?.turbo??0)*.5;
     // A propeller is heard in how hard it pulls: climbing and gathering speed open it up, and a dive lets it breathe.
-    if(c&&s.kind==="plane")this.gas+=(clamp(.3+.42*speed/s.top+.02*drive.push+.03*c.vy+.3*extra)-this.gas)*(1-Math.exp(-dt/.35));
+    if(c&&s.kind==="plane")this.gas+=(clamp(.22+.5*(c.wing?.throttle??speed/s.top)+.12*speed/s.top+.02*c.vy+.25*(c.wing?.stall??0)*Math.sin(now*31))-this.gas)*(1-Math.exp(-dt/.35));
     drive.step(dt,speed,seated,air&&s.kind!=="plane",s.kind==="plane"&&seated?this.gas:undefined);
     if(!this.engine){if(!seated||!stage.ready)return;this.engine=stage.node("port510-engine",this.motor,{id:this.model})}
     let slip=0;
