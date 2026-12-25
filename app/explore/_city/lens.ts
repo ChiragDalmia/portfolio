@@ -80,6 +80,8 @@ export class Lens {
       this.yaw=wrap(this.yaw+wrap(aim-this.yaw)*(1-Math.exp(-dt*mix(2.2,5.2,clamp(v/26)))));
       this.pitch+=((calm?.115:mix(.13,.075,clamp(v/s!.top)))-this.pitch)*(1-Math.exp(-dt*1.6));
     }else if(!c&&free&&v>1.5&&h.state!=="tumble")this.yaw=wrap(this.yaw+Math.sin(wrap(h.yaw-this.yaw))*Math.min(1,v/7)*dt*(calm?.7:1.15));
+    // Under a parachute it sinks below the canopy, so that what he is aiming at is in the picture.
+    if(!c&&h.state==="chute"&&free)this.pitch+=(.32-this.pitch)*(1-Math.exp(-dt*1.4));
     // Walls hide nothing from inside a room, so the camera stands back and looks down a little.
     if(indoors){if(free)this.pitch+=(.44-this.pitch)*(cut?1:1-Math.exp(-dt*3));this.pitch=Math.max(.16,this.pitch)}
     // The winner is seen from the front, a little from below.
