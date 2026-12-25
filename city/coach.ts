@@ -57,8 +57,9 @@ export class Coach {
       return v<24?["go",{key:touch?"":"up",text:touch?"Push your "+thumb+" thumb up to go":"Go",ring:touch}]:["nose",{key:touch?"":invert?"up":"down",text:touch?(invert?"Push up":"Pull down")+" to lift the nose":"Nose up"}];
     }
     if(this.stuck>2.5){const road=kind==="car"||kind==="bike";return ["reset",{key:touch?"":"reset",text:touch?"Reset puts you back on "+(road?"the road":"open water"):road?"Back on the road":"Back to open water"}]}
-    if(this.known.has("move")||g.hero.state==="tumble"||g.hero.state==="chute")return;
-    const what=!c?"walk":kind==="boat"?"steer":"drive";
+    // And nobody is told to drive when the job is to wait.
+    if(this.known.has("move")||g.hero.state==="tumble"||g.hero.state==="chute"||/^Wait/.test(s.todo))return;
+    const what=!c?g.hero.state==="swim"?"swim":"walk":kind==="boat"?"steer":"drive";
     if(touch)return this.idle>(c?.3:3)||this.id==="move"&&this.now?["move",{key:"",text:"Slide your "+thumb+" thumb to "+what,ring:true}]:undefined;
     return this.idle>stay||this.id==="move"&&this.now&&v<3?["move",{key:"up left down right",text:what[0].toUpperCase()+what.slice(1)}]:undefined;
   }

@@ -1,6 +1,7 @@
 import { glide } from "../glide.ts";
 import type { Game,Loose,Vehicle } from "../game.ts";
 import type { Shot } from "../film.ts";
+import { falling } from "../glass.ts";
 import { axes,speed } from "../ride.ts";
 import { clamp,wrap } from "../spatial.ts";
 import type { Mark,Mission,Story } from "../story.ts";
@@ -198,7 +199,7 @@ const steps=():Mission["steps"]=>[
       Object.assign(s.car(his,"plane",336,232,0,"#1f2430",0),{driver:""});s.put("vale",352,187.5,.55,2.7);
     },
     goal:s=>{const h=s.game.hero;return h.ride||!h.ground?roof:{x:52,z:176}},
-    todo:s=>{const g=s.game,h=g.hero;return h.ride?near(h,roof,170)&&h.y>roof.y+25?"Jump! {hop}":"Fly over Crown Tower":h.ground?"Take the lift to the roof":h.state==="chute"?"Land on the roof":"Open the parachute {hop}"},
+    todo:s=>{const g=s.game,h=g.hero;return h.ride?near(h,roof,170)&&h.y>roof.y+25?"Jump! {hop}":"Fly over Crown Tower":h.state==="chute"?"Land on the roof":falling(g)?"Open the parachute":"Take the lift to the roof"},
     tick:(s,g,dt)=>{
       launch(s,g);const {n}=s,h=g.hero,c=wing(g),t=s.go(mine);
       // She knows the way: round once over the bay, and home.

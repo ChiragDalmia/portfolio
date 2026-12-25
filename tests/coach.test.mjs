@@ -52,10 +52,18 @@ test("in free fall the only word is Parachute",()=>{
     for(const end=g.time+20;g.hero.state!=="chute"&&g.time<end;){b.step({jump:g.hero.vy<-9});b.step()}b.wait(1);assert.ok(high>20,"he hardly fell");assert.ok(!falling(g));assert.ok(!h.said.some(s=>/run|throttle|Go$/.test(s.text)&&s.state!=="ride"),h.said.map(s=>s.text).join(", "));
   }
 });
-test("nobody held on a starting grid is told to put himself back on the road",()=>{
-  const at=step("take",s=>/green/.test(typeof s.todo==="function"?String(s.todo):s.todo??"")||s.busy&&s.mark&&s.lost);
-  const h=watched("take",glass,{take:Math.max(1,at)}),{b,game:g}=h;for(let t=0;t<9;t+=dt)b.step(Math.hypot(g.hero.vx,g.hero.vz)<1?{y:1}:{});
-  assert.ok(!h.said.some(s=>/Reset|Back on|feet|map/.test(s.text)),h.said.map(s=>s.text).join(", "));
+test("nobody held on a starting grid is told to drive, or to put himself back on the road",()=>{
+  const at=step("take",s=>s.todo==="Choose your tires");assert.ok(at>0);
+  // First somebody who leans on the pedal, then somebody who does nothing at all.
+  for(const cmd of [{y:1},{}]){
+    const h=watched("take",glass,{take:at}),{b,town}=h;b.wait(.5);b.choose("Soft");let red=0;for(let t=0;t<14;t+=dt){const wait=/^Wait/.test(town.todo);b.step(wait||!cmd.y?cmd:{});if(wait&&/^Wait/.test(town.todo)){red++;assert.equal(h.tip,undefined)}}
+    assert.ok(red>200,"he never stood on the grid");assert.ok(!h.said.some(s=>/Reset|Back on|feet|map/.test(s.text)),h.said.map(s=>s.text).join(", "));
+    if(!cmd.y)assert.equal(h.said[0]?.text,"Slide your left thumb to drive");
+  }
+});
+test("back on the street, a hop is a hop and not a parachute jump",()=>{
+  const h=watched("weather",keys,{take:step("weather",s=>s.mark?.[4]===226)}),{b,game:g}=h;b.step();g.riding.driver="";Object.assign(g.hero,{ride:undefined,x:30,z:150,y:g.world.floor(30,150,3),vx:0,vy:0,vz:0,state:"foot",ground:true});b.wait(.5);
+  for(let t=0;t<3;t+=dt){b.step({jump:t%1<.02});assert.equal(h.town.todo,"Take the lift to the roof")}
 });
 test("a job says what it is in so many words, never with the name of a button left in",()=>{
   const at=step("weather",s=>s.mark?.[4]===226),h=open("weather",{take:at});h.b.wait(1);assert.ok(!/\{(?!hop|act)/.test(h.town.todo),h.town.todo);

@@ -50,10 +50,12 @@
   [data-hand=touch][data-lane=true] .p-note{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 130px)}
   [data-hand=touch][data-lane=true] .p-low{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 226px)}
 }
-@media (max-height:480px){
+@media (max-height:480px) and (orientation:landscape){
   [data-hand=touch]:not([data-film=true]):has(.p-wing:not([hidden])) .p-low{padding:0 236px}
   /* The strip needs the width, so the job beside it is one quiet line. */
   .p-hud:has(.p-race:not([hidden])) .p-docket{background:var(--plate);color:inherit;font-style:normal;font-weight:600;font-size:.9375em;line-height:1.35;font-family:inherit;animation:none}
+  .p-hud:has(.p-race:not([hidden])) .p-way:not([data-near]) b{display:none}
+  .p-hud[data-lane=true]:has(.p-line:not([hidden])) .p-note{bottom:104px}
   [data-panel=true] .p-lane{left:var(--gap);top:64px;translate:none}
 }
 .p-hud[data-bold=true] :is(.p-race,.p-seen,.p-air,.p-lever){outline:2px solid #fff}

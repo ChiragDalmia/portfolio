@@ -57,7 +57,7 @@ export class Hud {
     const key=(k:string)=>this.key(k),n=story.n;this.put(this.money,cash(g.cash));this.put(this.mapKey,key("map"));this.put(this.backKey,key("reset"));
     // The title waits for a picture to stand on, has it to itself, and is gone in under three seconds.
     const {film,line}=story,wait=town.holding,shot=film?.shot;if(town.card&&town.card!==this.called){this.called=town.card;this.titled=0}
-    if(this.called&&!this.titled&&!wait&&!town.menu&&(!film||film.dark<.2&&!shot?.over))this.titled=now<this.called.until+9?now+2.8:1;const card=now<this.titled?this.called:undefined;this.put(this.over,card?.over??"");this.put(this.title,card?.title??"");this.show(this.card,!!card);flag("title",!!card);
+    if(this.called&&!this.titled&&!wait&&!town.menu&&(!film||film.dark<.2&&!shot?.over))this.titled=now<this.called.until+9?now+2.8:1;const card=now<this.titled?this.called:undefined;this.put(this.over,card?.over??"");this.put(this.title,card?.title??"");this.show(this.card,!!card);this.card.toggleAttribute("data-off",now>this.titled-.3);flag("title",!!card);
     // What to do next arrives loud, then settles. A number counting inside it is not news.
     const todo=town.todo.replace(/ ?\{\w+\}/g,""),job=todo.replace(/[\d(].*/,"");if(job!==this.job){this.job=job;this.fresh=now+4}if(card)this.fresh=now+4;this.put(this.todo,todo);this.docket.toggleAttribute("data-new",now<this.fresh);
     const to=town.goal,d=to?Math.hypot(to.x-h.x,to.z-h.z):0,near=d<7;this.show(this.docket,!!todo);
@@ -75,7 +75,7 @@ export class Hud {
     this.show(this.line,!!line&&(captions||!!film)&&!town.menu);
     if(main!==this.reel.hasAttribute("data-main")){this.was.delete(this.reel);this.reel.toggleAttribute("data-main",main);if(main)this.reel.replaceChildren(el("span","","One more"),el("b","","Take"));this.reel.hidden=false}if(!main)this.put(this.reel,wait?town.hold>1.2?"The crew is on its way.":"":shot?.card??"");this.put(this.type,shot?.over??"");this.put(this.next,film&&film.age>(hand==="touch"?.6:2.5)?hand==="touch"?"Skip":"Skip: "+key("act"):"");this.dial(this.film,"--dark",Math.round(Math.min(1,wait?1:film?.dark??0)*50)/50);
     // When everything hangs on the one button, it is the big yellow one and has the corner to itself.
-    const b=town.bowl,drop=falling(g),only=drop||town.todo.includes("{hop}");flag("only",only);this.put(this.hop,b?"Leave":drop?"Parachute":h.state==="chute"?"Cut loose":c?this.air&&!c.ground?"Jump out":"Get out":"Jump");
+    const b=town.bowl,drop=falling(g),only=drop||this.air&&town.todo.includes("{hop}");flag("only",only);flag("view",!!story.now?.view);this.put(this.hop,b?"Leave":drop?"Parachute":h.state==="chute"?"Cut loose":c?this.air&&!c.ground?"Jump out":"Get out":"Jump");
     this.put(this.hit,b?"Throw":only||h.state==="chute"?"":p?"Do it":this.air?"":kind==="boat"?"Hop":c?"Drift":"Hit");
   }
   // A new call sheet, or the same one with new figures on it.
