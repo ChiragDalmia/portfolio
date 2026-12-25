@@ -55,7 +55,7 @@ export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works
 export type Beat={strong:number;weak:number;ms:number};
 export class Scene {
   gone=false;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors:Indoors;
-  plate:Plate;pack:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;loss=0;shot?:Look;cuts=-1;stage?:Stage;staging?:Promise<void>;stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;
+  plate:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;loss=0;shot?:Look;cuts=-1;stage?:Stage;staging?:Promise<void>;stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;
   jobs:(()=>unknown)[]=[];weak:boolean;bake?:Bake;baking?:Generator;sent?:Promise<void>;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,{game}:Town,models:Map<string,ModelData>,chunks:Chunk[]|undefined,o:Options){
     this.small=o.small;this.calm=o.calm;this.level=o.level;this.weak=emulated(context);
@@ -65,10 +65,10 @@ export class Scene {
     this.cinema=new Cinema(this.renderer,o.small,light);this.shadows=new Shadows(this.renderer,light,o.small);light.direct.value=this.cinema.capable&&o.level<4?0:1;
     this.scenery=new Scenery(scene,light,game.plan,o.small,o.fine);this.players=new Players(scene,light,models,game,o.small,o.fine);
     this.guide=new Guide(scene,light);this.air=new Particles(scene,light,o.small?260:620);this.skids=new Skids(scene,light.time);this.foam=new Skids(scene,light.time,light);this.talk=new Talk(9);
-    this.plate=new Plate(scene,light);this.pack=new Plate(scene,light,"#9dffb0");this.chart=new Chart(light,game.plan,o.stamps,o.works,o.small);
+    this.plate=new Plate(scene,light);this.chart=new Chart(light,game.plan,o.stamps,o.works,o.small);
     this.canopy=new T.Mesh(geometry(parachute()),this.scenery.paint);this.canopy.scale.setScalar(.01);this.canopy.shade=this.scenery.cast;this.canopy.layers.enable(3);this.canopy.visible=false;scene.add(this.canopy);
     this.indoors=new Indoors(scene,light,this.scenery.paint,this.scenery.cast,o.fine);
-    this.lens=new Lens(game);if(chunks)this.lay(chunks);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);this.cash=game.cash;
+    this.lens=new Lens(game);if(chunks)this.lay(chunks);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);
     for(const name of [...this.players.roster.keys()].reverse())this.jobs.push(()=>this.players.crew(name));
     this.jobs.push(()=>this.chart.fit(this.eye.aspect));
     // The shaders write finished colour themselves, so drawing straight to the glass needs no second set.
@@ -239,7 +239,7 @@ export class Scene {
     players.squash+=(1-players.squash)*Math.min(1,dt*13);if(h.vy>3&&h.state==="foot")players.squash=Math.max(players.squash,1.07);
     fwd.set(Math.sin(lens.yaw),0,Math.cos(lens.yaw));
     if(!town.room)this.tow(game,this.time);this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
-    players.worn=false;players.free=!!shot;players.update(town,eye,dt,this.time,this.calm,!!shot||Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);this.stage?.update(town,dt,this.time,this.calm);
+    players.free=!!shot;players.update(town,eye,dt,this.time,this.calm,!!shot||Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);this.stage?.update(town,dt,this.time,this.calm);
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
     if(!town.room){this.scenery.update(town,this.time,dt,this.calm);if(this.scenery.fell(game)){if(!this.small)this.version++;if(this.bake?.ready)this.bake.lamps(this.scenery.lit())}}this.bake?.ease(dt);this.scenery.sift(game,eye,this.spin);if(this.bake)this.bake.grass.visible=this.level<3&&!town.room&&this.bake.lawn(game.plan,eye.position.x,eye.position.z);
     this.trails(game,dt);this.air.step(dt);this.talk.update(this.time,eye);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide.lane(town.bowl,h.y);else this.guide.update(game,!!town.room,pin??goal,!!pin,dt,eye);
@@ -251,15 +251,12 @@ export class Scene {
     const lamp=town.story.film?.shot?.lamp,lit=lamp?game.vehicle(lamp):undefined;if(lit){light.beam.value.set(lit.x+Math.sin(lit.yaw)*1.6,lit.y+.8,lit.z+Math.cos(lit.yaw)*1.6,day.nightly*1.15);light.beamDir.value.set(Math.sin(lit.yaw),-.02,Math.cos(lit.yaw)).normalize()}
     const cab=town.story.n.turn?game.vehicle("taxi"):undefined;if(cab&&this.time*1.5%1<.5){const f=Math.sin(cab.yaw),k=Math.cos(cab.yaw);for(const e of [1.95,-2])this.air.add({x:cab.x+f*e-k*.78*town.story.n.turn,y:cab.y+.74,z:cab.z+k*e+f*.78*town.story.n.turn,vx:cab.vx,vz:cab.vz,life:.06,size:e>0?.42:.3,color:"#ffa126",alpha:.9,glow:1,drag:0})}
     this.canopy.visible=h.state==="chute";if(this.canopy.visible){this.canopy.position.set(h.x,h.y+2.1,h.z);this.canopy.rotation.set(clamp(Math.hypot(h.vx,h.vz)*.018,0,.24),h.yaw,Math.sin(this.time*1.6)*.05,"YXZ")}
-    // The numbers live on the box you wear and the plate you drive.
-    const lag=game.cash-this.cash;if(lag){this.cash+=Math.sign(lag)*Math.min(Math.abs(lag),Math.max(1,Math.ceil(Math.abs(lag)*dt*5)))}
+    // The numbers live on the plate you drive.
     const text=games.text;this.plate.mesh.visible=!!players.plated;
     if(c&&players.plated){
       this.plate.mesh.matrixAutoUpdate=false;this.plate.mesh.matrix.copy(players.badge);this.plate.mesh.matrixWorldNeedsUpdate=true;
       this.plate.set(text||Math.round(speed(c)*3.6)+" KM/H");
     }
-    this.pack.mesh.visible=h.state!=="tumble"&&players.worn;this.pack.mesh.matrixAutoUpdate=false;this.pack.mesh.matrix.copy(players.tag);this.pack.mesh.matrixWorldNeedsUpdate=true;
-    this.pack.set(!c&&text?text:"$"+this.cash);
     const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.3)-l.speed)*Math.min(1,dt*4);this.loss=Math.max(0,this.loss-dt);l.mute=Math.min(1,this.loss*2.2);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly);l.shaft.set(.13,.085,.045).multiplyScalar(day.golden*.8+.15);if(inside){l.sun=undefined;l.bloom=.5;l.shaft.set(0,0,0)}
     return day;
   }
@@ -274,7 +271,7 @@ export class Scene {
     r.autoClear=false;r.setRenderTarget(null);r.render(this.chart.up<.01?this.talk.scene:this.chart.scene,this.eye);r.autoClear=true;
   }
   *casters():Generator<Caster>{yield* this.scenery.moving;for(const f of this.scenery.fields)yield f.seen as unknown as Caster;yield* this.players.casters;if(this.stage)yield* this.stage.casters;yield this.canopy as Caster}
-  dispose(){this.gone=true;this.stage?.dispose();this.scenery.dispose();this.players.dispose();this.guide.dispose();this.talk.dispose();this.plate.dispose();this.pack.dispose();this.indoors.dispose();this.chart.dispose();this.sand.dispose();this.notes.dispose();this.air.dispose();this.cinema.dispose();this.shadows.dispose();this.bake?.dispose();this.renderer.dispose()}
+  dispose(){this.gone=true;this.stage?.dispose();this.scenery.dispose();this.players.dispose();this.guide.dispose();this.talk.dispose();this.plate.dispose();this.indoors.dispose();this.chart.dispose();this.sand.dispose();this.notes.dispose();this.air.dispose();this.cinema.dispose();this.shadows.dispose();this.bake?.dispose();this.renderer.dispose()}
 }
 const q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1);
 function parachute(){

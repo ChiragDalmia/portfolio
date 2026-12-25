@@ -18,7 +18,7 @@ export class Booth {
     this.stage=stage;this.bank=bank;const a=stage.audio;this.out=a.createGain();this.shape=a.createBiquadFilter();this.pan=a.createStereoPanner();this.echo=a.createGain();
     this.shape.type="lowpass";this.shape.frequency.value=18000;this.echo.gain.value=.05;this.shape.connect(this.out).connect(this.pan).connect(stage.voice);this.out.connect(this.echo).connect(stage.sends.engine);
   }
-  // Keeps the line being said and the one after it, and lets go of the rest.
+  // Keeps the line being said and the one after it, and lets go of the rest. A recording that says the wrong name is never asked for.
   fetch(id:string|undefined){
     const file=id&&this.voices[id]?.[0];if(!file||this.reels.some(r=>r.id===id))return;
     const reel:Reel={id};this.reels.push(reel);
@@ -29,13 +29,13 @@ export class Booth {
     try{this.source?.stop(now+.04)}catch{}this.source=undefined;this.beats=[];this.open=0;
   }
   update(story:Story,game:Game,ear:Ear,now:number){
-    const {line}=story;
+    const {line}=story,own=(id?:string)=>id&&story.voiced(id)?id:undefined;
     if(line!==this.line){
       this.stop();this.line=line;
-      if(line){const [kind,rate]=cast(line.who,line.name);this.kind=kind;this.rate=rate;this.began=game.time;this.next=0;this.fetch(line.id);this.bank.ask("say:"+kind,6,-1);this.beats=chant(line.text,line.until-game.time,kind)}
+      if(line){const [kind,rate]=cast(line.who,line.name);this.kind=kind;this.rate=rate;this.began=game.time;this.next=0;this.fetch(own(line.id));this.bank.ask("say:"+kind,6,-1);this.beats=chant(line.text,line.until-game.time,kind)}
     }
     // Only one line ahead: whoever is next in the queue.
-    const after=story.queue.find(q=>q.id!==line?.id)?.id??story.film?.shots[story.film.i+1]?.say?.[0];this.fetch(after);
+    const after=story.queue.find(q=>q.id!==line?.id)?.id??story.film?.shots[story.film.i+1]?.say?.[0];this.fetch(own(after));
     this.reels=this.reels.filter(r=>r.id===line?.id||r.id===after);this.stage.hush(!!line);
     if(!line)return;
     // He is in the middle of the picture, wherever he stands. Distance only leans on him a little.
