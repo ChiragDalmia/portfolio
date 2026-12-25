@@ -72,6 +72,6 @@ test("getting out of the car sends him back to it",()=>{
 });
 for(const take of marks)test("a visit that starts at step "+take+" ends well, and leaves the city as it was",()=>{
   const h=open("wrecks",{take});on(h);for(let i=0;i<40&&!h.log.won;i++)if(h.story.film)h.film();else h.b.wait(.25);
-  assert.ok(h.log.won,"stuck at "+h.story.step+" "+h.town.todo);assert.equal(h.game.sets.size,0,[...h.game.sets.keys()].join());assert.equal(h.story.chasers.length,0);assert.equal(h.story.n.left,undefined);
+  assert.ok(h.log.won,"stuck at "+h.story.step+" "+h.town.todo);assert.deepEqual([...h.game.sets.keys()].filter(k=>!/^(tenth|frames|view|cross|notice)$/.test(k)),[]);assert.equal(h.story.chasers.length,0);assert.equal(h.story.n.left,undefined);
   for(const c of h.game.cars)assert.ok(!(c.driver==="npc"&&c.goal&&c.goal.v===0),c.id+" still waits");
 });

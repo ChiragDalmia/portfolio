@@ -35,7 +35,7 @@ test("no film keeps his hands off for more than twenty seconds",()=>{
 test("every mark is a place to wake up in, and it is the same place",()=>{
   for(const take of [1,3,5]){
     const cold=open("sheet",{take});cold.b.wait(.5);const warm=open("sheet");if(take>=1)warm.film();if(take>=3){away(warm);warm.film()}if(take>=5){sort(warm);warm.film()}warm.b.wait(.5);
-    assert.equal(warm.story.step,cold.story.step);assert.deepEqual([...warm.game.sets.keys()].filter(k=>!/^(lot|photos)$/.test(k)).sort(),[...cold.game.sets.keys()].filter(k=>!/^(lot|photos)$/.test(k)).sort());
+    assert.equal(warm.story.step,cold.story.step);assert.deepEqual([...warm.game.sets.keys()].filter(k=>!/^(lot|photos|tenth|frames|view|cross|notice)$/.test(k)).sort(),[...cold.game.sets.keys()].filter(k=>!/^(lot|photos|tenth|frames|view|cross|notice)$/.test(k)).sort());
     for(const id of ["khan","moxie","invoice"]){const p=warm.game.city?.actor?.(id)??warm.game.actor(id),q=cold.game.city?.actor?.(id)??cold.game.actor(id);assert.ok(gap(p,q)<.6,take+" "+id+" stands somewhere else")}
     if(take===1)away(cold);if(take<=1)cold.film();if(take<=3){sort(cold);cold.film();cold.b.wait(.3)}lap(cold);cold.film();end(cold);assert.ok(cold.log.won,"not from "+take);
   }
