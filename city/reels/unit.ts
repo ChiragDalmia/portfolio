@@ -274,7 +274,7 @@ const list:Step[]=[
     tick:(s,g,dt)=>{
       const k=s.n,h=g.hero,c=s.go("blue"),v=speed(c);c.mate="khan";
       if(k.show===undefined){
-        if(h.ride==="blue"&&near(c,bay,4.6)&&v<2){if(Math.abs(wrap(c.yaw-Math.PI))<.95){k.show=0;g.emit("shut",h,.4);s.say("unit-hide-1",2.2);s.say("unit-hide-2");s.say("unit-hide-3")}else s.bark("unit-hide-12",9)}
+        if(h.ride==="blue"&&near(c,bay,4.6)&&v<2){if(Math.abs(wrap(c.yaw-Math.PI))<.95){k.show=0;g.emit("shut",h,.4);s.say("unit-hide-1",2.2);s.say("unit-hide-2");s.say("unit-hide-3")}else s.bark("unit-hide-9",9)}
         return;
       }
       k.show=Math.min(1,k.show+dt/40);s.move("drivein",{t:k.show});sun(mix(18.85,20.5,smooth(k.show*1.15)));
