@@ -20,7 +20,7 @@ export const deals:[model:string,name:string,price:number,note:string][]=[["moto
 const names:Record<string,string>={moto:"motorbike",bmx:"bike",hatch:"hatchback",jetski:"jet ski",launch:"boat",tug:"tug",comet:"sports car",racer:"race car",cart:"golf cart",gold:"gold car",plane:"plane"};
 const called=(m:string)=>names[m]??m;
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
-export const looks=["#33c3b2","#ffb52e","#f0483e","#9a6be0","#3a6fd0"];
+export const looks=["#69727e","#74725b","#86594d","#3c4860","#8d8c88"];
 export class Town {
   plan:Plan;game:Game;story:Story;games:Games;trade:Trade;jobs:Jobs;school:School;pulse=new Pulse();doors:Door[];huts:Map<string,Hut>;
   room?:Room;menu?:Menu;bowl?:Bowl;certs=new Set<Cert>();owned:string[]=[];kit=new Set<string>();name=usual;look=0;note?:{text:string;until:number};card?:{over:string;title:string;until:number};after?:Point&{kind:Job;until:number};disc=0;tip?:Point&{y:number;i:number};held=false;pressed=false;mute=false;hold=0;rail:Loose[]=[];expects=false;spots:Spot[]=[];wait=0;
