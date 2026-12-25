@@ -52,7 +52,7 @@ test("the open drawbridge can be jumped, and a slow car falls short",()=>{
 });
 test("a plane takes off, climbs and lands, and a boat stays afloat",()=>{
   const p=body("plane",478,world.floor(478,-110,9),-110,0);
-  for(let i=0;i<60*8;i++)ride(p,world,{go:1,steer:.2,boost:false,hop:true},dt);
+  for(let i=0;i<60*8;i++)ride(p,world,{go:1,steer:i<60?.2:0,pitch:i>120&&p.pitch>-.6?.6:0,boost:false,hop:false},dt);
   assert.ok(p.y>40,`climbed to ${p.y.toFixed()}`);
   const b=body("launch",200,0,-200,.4);for(let i=0;i<60*40;i++)ride(b,world,{go:1,steer:Math.sin(i/90),boost:true,hop:false},dt);
   assert.ok(world.water(b.x,b.z)&&b.y>=0&&b.y<8);

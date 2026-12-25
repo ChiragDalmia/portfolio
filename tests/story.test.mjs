@@ -7,7 +7,7 @@ import { easternmost,north,shore,southern,west } from "../city/land.ts";
 import { plan } from "../city/plan.ts";
 import { longest } from "../city/menu.ts";
 import { wedged } from "../city/ride.ts";
-import { missions,script,sets } from "../city/reels/index.ts";
+import { missions,people,script,sets } from "../city/reels/index.ts";
 import { count,lead } from "../city/story.ts";
 import { Town } from "../city/town.ts";
 import { Bot } from "./bot.mjs";
@@ -37,7 +37,7 @@ test("the ten missions are all there, in order, each with what the engine needs"
 test("every line anybody is asked to say is written, by somebody the story knows",()=>{
   for(const id of said)assert.ok(script[id],"no line called "+id);
   // Anybody a mission brings on with s.extra("id",...) may speak too.
-  const known=new Set([...Object.keys(lead),"max",...found(reels,/\.extra\(\s*["'`]([\w-]+)["'`]/g)]);
+  const known=new Set([...Object.keys(lead),"max",...Object.keys(people),...found(reels,/\.extra\(\s*["'`]([\w-]+)["'`]/g)]);
   for(const [id,line] of Object.entries(script)){
     const [who,text]=line;assert.ok(known.has(who),id+" is said by "+who+", who is nobody");assert.ok(text?.trim(),id+" is empty");
     const long=text.replaceAll("{name}","W".repeat(longest));assert.ok(long.length<=120,id+" is "+long.length+" characters");clean(text,id);
