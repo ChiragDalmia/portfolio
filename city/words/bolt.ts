@@ -56,6 +56,14 @@ export const words:Record<string,Line>={
   "bolt-argue-14":["mechanic3","Try the van."],
   "bolt-argue-15":["mechanic2","The van has all its bolts. I counted."],
   "bolt-argue-16":["mechanic1","How many is all?"],
+  // Once all of that has been said, one of these now and then:
+  "bolt-hum-1":["mechanic2","It's a good bolt, though."],
+  "bolt-hum-2":["mechanic3","Could be a nut."],
+  "bolt-hum-3":["mechanic1","Nobody say nut."],
+  "bolt-hum-4":["invoice","Shall I turn it over? There is a second side."],
+  "bolt-hum-5":["mechanic1","My back hurts."],
+  "bolt-hum-6":["mechanic2","What if it's from us? What if we're loose?"],
+  "bolt-hum-7":["mechanic3","I'm on nights for the quiet."],
   // When Max is on his way back to the office. Lars is sent, and gets as far as the door.
   "bolt-argue-17":["mechanic1","It'll be on the form. Lars, get the form."],
   "bolt-argue-18":["mechanic3","Which form?"],
@@ -107,7 +115,7 @@ export const words:Record<string,Line>={
   "bolt-search-2":["vale","You must be cold. There's a chair in the office."],
   "bolt-search-3":["vale","I'd only like to talk. I never do anything else."],
   "bolt-search-4":["vale","Please don't lift the tarps. People get attached."],
-  // For a visitor it is simpler. Vale waits by the gate, and now he has the book. Prompt: "Sign out"
+  // For a visitor it is simpler. Vale walks to the gate, and now he has the book. Prompt: "Sign out", and then FILM book.
   "bolt-out-1":["vale","You signed in. Nobody ever signs in."],
   "bolt-out-2":["vale","Sign out, please. I like a thing finished."],
   "bolt-out-3":["max","I've signed enough tonight."],

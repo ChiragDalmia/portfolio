@@ -28,6 +28,8 @@ export type Step={
 export type Mission={id:string;title:string;hour:number;pay:number;opens?:string;
   // What the screen says on the way to `at`. A mission that follows on goes straight from the last one, with nobody moved.
   call?:string;follow?:boolean;
+  // A sad one ends without brass, confetti or fireworks.
+  end?:"quiet";
   air?:Partial<Air>;song?:string;at:Mark;dress?:(s:Story,g:Game)=>void;steps:Step[]};
 // Everything a set puts in the way of feet and wheels, measured from its own middle with its front along +z. The picture of it is in stage.ts.
 export type Set3={x:number;z:number;yaw:number;y?:number;blocks?:Block[];

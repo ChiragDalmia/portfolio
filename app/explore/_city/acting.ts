@@ -295,7 +295,7 @@ export const prop=(h:string)=>h==="folded"?"prop:umbrella":h==="film"||h==="suit
 export const sculpt=(id:string)=>suits[id]?.()??street(id);
 export { crowd,folk };
 export const cast:Record<string,()=>ModelData>={...Object.fromEntries(Object.entries(suits).map(([k,f])=>[k,()=>{for(const g=f();;){const r=g.next();if(r.done)return r.value}}])),...Object.fromEntries(Object.entries(props).map(([k,f])=>["prop:"+k,f]))};
-export const copies:Record<string,number>={crew:8,mechanic:4,...Object.fromEntries(Object.keys(props).map(k=>["prop:"+k,k==="phone"?12:k in habits?6:3]))};
+export const copies:Record<string,number>={crew:8,mechanic:4,...Object.fromEntries(Object.keys(props).map(k=>["prop:"+k,k==="phone"?12:k==="pen"||k in habits?6:3]))};
 // Seats in cars with a roof, in the same terms as the open ones.
 type Seat=Mount&{size:number;up:number;belt:number;roof?:number[]};
 // Hips, how big people are in here, how far the dashboard has to come up to be seen over the bonnet, and where the windows begin.
