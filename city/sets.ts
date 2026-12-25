@@ -46,5 +46,16 @@ export const sets:Record<string,Set3>={
   clapper:{x:-27,z:-466,y:1.2,yaw:0,blocks:[wall(0,0,1.8,.5,2.4)]},
   // The end of the car park roof. Front is the way he jumps.
   roof:{x:-116,z:287,y:12,yaw:Math.PI/2,blocks:[wall(4.4,-.25,3,.16,1.05),wall(-4.5,-.25,1.2,.16,1.05),wall(5,-2.6,.5,.5,1.9)]},
+  // Safe Enough, out on the boardwalk: the signs of the four bays, what goes in them, and the evidence. The story says where each one is.
+  bays:{x:63.4,z:-203,y:1.44,yaw:-Math.PI/2,blocks:[-6.6,-2.2,2.2,6.6].map(x=>wall(x,-1.45,2.3,.24,2.8,0))},
+  photos:{x:-116.95,z:340,y:1.2,yaw:-Math.PI/2,blocks:[wall(0,0,1.3,.75,.55,0)]},
+  ...Object.fromEntries(["ninth",...[0,1,2,3,4,5,6,7].map(i=>"drum"+i),...[0,1,2,3].map(i=>"cloud"+i),...[0,1,2,3,4,5,6].map(i=>"plate"+i)].map(id=>[id,{x:60,z:-198,y:1.44,yaw:0}])),
   dish:{x:71,z:176,y:113.2,yaw:0,blocks:[wall(12.4,3,2.2,2.2,1.4),wall(-10.4,2,1,1.6,1.7),wall(-11.8,4.6,1.7,.8,1.1)]},
+  // The last morning. The roller door is solid until it is up, and the pavement in front is as wide as Khan says.
+  shutter:{x:-27,z:-469.5,y:1.2,yaw:0,blocks:[],shut:[wall(-3.9,2.06,5.4,.2,2.7)]},sign:{x:-24.25,z:-467.05,y:1.84,yaw:0},kerb:{x:-28,z:-465,y:1.2,yaw:0,blocks:[deck(-.2,0,13.2,4.6,.12)]},account:{x:-25,z:-463,y:1.3,yaw:0},load:{x:0,z:-441,y:3.2,yaw:0},
+  tenth:{x:191,z:138,y:3,yaw:.4,blocks:[wall(0,0,.62,1,1.05,0)]},
+  // The corners nobody is told about.
+  frames:{x:-105.06,z:257,y:1.2,yaw:Math.PI/2},view:{x:430,z:62,y:31,yaw:0},cross:{x:-117,z:97,y:2.3,yaw:0},notice:{x:-194,z:338,y:1.2,yaw:-Math.PI/2,blocks:[wall(0,-.03,1.2,.24,2.1)]},
+  // The roller door of Nana's garage, and how far off the floor its foot is: `y` is that much above the kerb.
+  roller:{x:-262,z:392.2,y:1.2,yaw:Math.PI,blocks:[wall(0,0,24,.4,7.4,0)]},
 };

@@ -11,7 +11,7 @@ export const alone={look:undefined,role:undefined,pal:undefined};
 export class Crowd {
   game:Game;said:Said={};later:{t:number;a:Actor;text:string}[]=[];talking=0;gossip=2;horn=0;
   constructor(game:Game){this.game=game}
-  speak(a:Actor,text:string,seconds=2.1){if(this.game.focus)return;
+  speak(a:Actor,text:string,seconds=2.1){if(this.game.focus||this.game.busy)return;
     const g=this.game;text=text.replace(/\{name\}/g,g.zip.name);if(!text||g.time-this.said[text]<60){a.hush=Math.max(a.hush,g.time+3);return}a.say=text;a.said=g.time+seconds;a.hush=g.time+seconds+2.5+g.rng()*4;this.talking++;
     this.said[text]=g.time;g.emit("say",a,1,a.name+": "+text,a.id);
   }
