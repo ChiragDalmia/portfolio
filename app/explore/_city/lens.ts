@@ -82,8 +82,8 @@ export class Lens {
     }else if(!c&&free&&v>1.5&&h.state!=="tumble")this.yaw=wrap(this.yaw+Math.sin(wrap(h.yaw-this.yaw))*Math.min(1,v/7)*dt*(calm?.7:1.15));
     // Under a parachute it sinks below the canopy, so that what he is aiming at is in the picture.
     if(!c&&h.state==="chute"&&free)this.pitch+=(.32-this.pitch)*(1-Math.exp(-dt*1.4));
-    // In a long fall it stands back and looks down past him, at what he is falling towards.
-    const dive=!c&&h.state==="foot"&&!h.ground?clamp((-h.vy-13)/12):0;if(dive&&free)this.pitch+=(.62-this.pitch)*(1-Math.exp(-dt*2.6*dive));
+    // In a long fall it stands back and looks down past him, at what he is falling towards. Out of a plane it does so from the start.
+    const dive=!c&&h.state==="foot"&&!h.ground?clamp(h.y-game.world.floor(h.x,h.z,h.y,0)>40?(-h.vy-1)/7:(-h.vy-13)/12):0;if(dive&&free)this.pitch+=(.62-this.pitch)*(1-Math.exp(-dt*2.6*dive));
     // Walls hide nothing from inside a room, so the camera stands back and looks down a little.
     if(indoors){if(free)this.pitch+=(.44-this.pitch)*(cut?1:1-Math.exp(-dt*3));this.pitch=Math.max(.16,this.pitch)}
     // The winner is seen from the front, a little from below.

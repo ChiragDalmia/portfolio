@@ -49,6 +49,12 @@ test("the boat is never lost, however he leaves it",()=>{
   const c=()=>g.vehicle("boat");for(let i=0;i<60*24;i++)b.step({y:1});assert.ok(gap(g.hero,c())<60,"the boat is "+gap(g.hero,c())+" away");assert.ok(shore(c().x,c().z)<0,"the boat is on dry land");
   b.board("boat");assert.match(town.todo,/Smash the buoys/);play(h);assert.ok(h.log.won);
 });
+test("the launch comes to him once and stays there, however long he stands on shore",()=>{
+  const h=open("boat",{take:5,limit:400}),{b,story:s,game:g}=h;b.wait(1);b.off();s.n.left=300;const c=g.vehicle("boat");
+  for(const [x,z] of [[96,360],[60,430]]){Object.assign(g.hero,{x,z,y:g.world.floor(x,z,40),vx:0,vy:0,vz:0,state:"foot"});let was=[c.x,c.z],far=gap(g.hero,c),moves=0;
+    for(let i=0;i<60*45;i++){b.step();if(Math.hypot(c.x-was[0],c.z-was[1])>5){moves++;assert.ok(gap(g.hero,c)<far,"it went away from him")}was=[c.x,c.z];far=gap(g.hero,c)}
+    assert.ok(moves<=1,"it jumped "+moves+" times")}
+});
 test("a minute of doing nothing, the map, a reset and walking about do no harm",()=>{
   const h=open("boat",{take:1,limit:500}),{b,town,story:s}=h;b.wait(60);assert.equal(s.step,1);assert.equal(town.menu,undefined);b.tap("reset");b.wait(1);b.off();b.wait(3);b.board("boat");
   // Straight up the sand at full speed.

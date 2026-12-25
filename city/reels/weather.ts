@@ -23,6 +23,8 @@ const sheet=(s:Story,k:string)=>{s.now!.lost=lost[k][(s.takes-1)%3]};
 const wing=(g:Game)=>kind(g)==="plane"?g.riding:undefined;
 // One of several lines, in turn, and only into a silence.
 const chat=(s:Story,key:string,lines:string[],every=10)=>{const {n}=s,i=n[key]??0;if(s.game.time<(n[key+"At"]??0)||!s.bark(lines[i%lines.length],0))return;n[key]=i+1;n[key+"At"]=s.game.time+every};
+// Whatever this was about has just been dealt with, so nobody goes on saying it.
+const cut=(s:Story,id:string)=>{if(s.line?.id.startsWith("weather-"+id)){s.line=undefined;s.free=0}};
 // Said once in a take.
 const once=(s:Story,id:string)=>{if(!s.n[id]&&s.bark(id,0))s.n[id]=1};
 const words=(id:string,n:number)=>Array.from({length:n},(_,i)=>"weather-"+id+"-"+(i+1));
@@ -50,21 +52,23 @@ function watch(s:Story,g:Game){
 // The plane ahead. It minds how far back you are, it never waits in plain sight, and it never minds you being there.
 function lead(s:Story,g:Game,dt:number,far=150,wait=10){
   const {n}=s,c=s.go(his),h=g.hero,fly=Math.hypot(c.vx,c.vy,c.vz)||1,dx=c.x-h.x,dy=c.y-h.y,dz=c.z-h.z,d=Math.hypot(dx,dy,dz),ahead=(dx*c.vx+dy*c.vy+dz*c.vz)/fly;
-  n.bolt=Math.max(0,(n.bolt??0)-dt);const want=n.bolt?72:clamp(47+(52-ahead)*.42,28,64);n.pace=(n.pace??47)+(want-(n.pace??47))*Math.min(1,dt*1.4);n.run+=n.pace*dt;trail(s,n.pace);
+  n.bolt=Math.max(0,(n.bolt??0)-dt);const want=n.bolt?72:clamp(47+(44-ahead)*.42,28,64);n.pace=(n.pace??47)+(want-(n.pace??47))*Math.min(1,dt*1.4);n.run+=n.pace*dt;trail(s,n.pace);
   // His mirrors look straight back. Below his tail there is nothing but tail.
-  const seen=ahead>0&&d<36&&dy<5&&!n.bolt;n.seen=clamp((n.seen??0)+(seen?dt/(1.2+d*.055):-dt*.45));
+  const seen=ahead>0&&d<30&&dy<5&&!n.bolt;n.seen=clamp((n.seen??0)+(seen?dt/(1.2+d*.055):-dt*.45));
   if(n.seen>=1){n.seen=0;n.bolt=3.6;chat(s,"seen",words("seen",2),8)}
   if(d>far){n.left=(n.left??wait+.99)-dt;chat(s,"far",words("far",4),7)}else if(d<far*.88)delete n.left;
   s.heat=clamp(1.1-d/120,.15,.8);return {d,gone:(n.left??1)<=0};
 }
 const mood=(s:Story,idle:string)=>s.n.left!==undefined?"Too far. Catch him up":(s.n.seen??0)>.45?"Too close. Drop back or go low":idle;
-// Black, with a red line behind it, so that one look is enough to find him in all that sky.
+// The marker stands over him and not on him.
+const ahead=(s:Story)=>{const c=s.go(his);return {x:c.x,y:c.y+6,z:c.z}};
+// Red, with a red line behind it, so that one look is enough to find him in all that sky.
 const trail=(s:Story,v:number)=>{const c=s.go(his);glide(c,line,s.n.run/v,v);if(!s.game.sets.has("smoke"))s.build("smoke");s.move("smoke",{x:c.x,y:c.y,z:c.z,yaw:c.yaw});return c};
 function plane(s:Story,g:Game,run:number){
-  const c=s.car(his,"plane",0,0,0,"#1f2430",0);c.driver="heavy";c.mate="vale";s.n.run=run;s.n.pace=47;s.n.seen=0;delete s.n.left;g.hero.air=0;return trail(s,47);
+  const c=s.car(his,"plane",0,0,0,"#c41f2c",0);c.driver="heavy";c.mate="vale";s.n.run=run;s.n.pace=47;s.n.seen=0;delete s.n.left;g.hero.air=0;return trail(s,47);
 }
 // The trainer belongs to the airfield, so it is never cleared away with the rest.
-const trainer=(s:Story,x=478,z=-104,yaw=0,y?:number)=>{const g=s.game,c=s.go(mine)??g.car(mine,"plane",x,z,yaw,"#9a6be0",y);g.put(c,x,z,yaw,y);c.loan=c.keep=true;return c};
+const trainer=(s:Story,x=478,z=-104,yaw=0,y?:number)=>{const g=s.game,c=s.go(mine)??g.car(mine,"plane",x,z,yaw,"#9a6be0",y);g.put(c,x,z,yaw,y);c.loan=c.keep=true;if(g.riding===c)c.driver="hero";return c};
 const ferro=(s:Story)=>{s.put("ferro",467.4,-92,1.9);s.pose("ferro","look","cup")};
 
 // Three film cans under three beach parasols. Somebody at Vale Pictures had to make do.
@@ -90,15 +94,15 @@ const guest=(s:Story)=>s.put("invoice",door.x,door.z-2.1,0,roof.y);
 
 const lesson:Shot[]=[
   // Wet runway, low sun behind the wing, and one small man with a mug.
-  {from:()=>[468.5,4.7,-112.5,481,6.2,-98,34],to:()=>[470.5,4.9,-113.5,480,6.4,-98,34],say:["weather-lesson-1"],for:3.6},
-  {from:()=>[473.2,6.4,-98.2,478.3,5.8,-103.6,30],say:["weather-lesson-2"]},
-  {from:()=>[479.6,6.6,-104.4,474.6,5.1,-101.5,26],to:()=>[479.4,6.5,-104.2,474.6,5.2,-101.5,23],say:["weather-lesson-3"]},
-  {from:()=>[476.4,9.6,-114,478.4,7,-80,48],to:()=>[477.4,8.4,-112.6,478.2,8.4,-80,44],say:["weather-lesson-4"]},
+  {from:()=>[468.5,4.7,-112.5,481,6.2,-98,34],to:()=>[470.5,4.9,-113.5,480,6.4,-98,34],tall:(s,k)=>[483.6-k*.6,4.7,-93-k*.5,476.2,5.5,-102.6,58],say:["weather-lesson-1"],for:3.6},
+  {from:()=>[475.1,6.3,-101.1,478,6,-104.1,34],to:()=>[475.4,6.3,-101.4,478,6,-104.1,32],tall:()=>[475.2,6.4,-101,478,6,-104.1,42],say:["weather-lesson-2"]},
+  {from:()=>[476.8,5.3,-99,474.8,5.15,-101.5,35],to:()=>[476.6,5.3,-99.2,474.8,5.17,-101.5,33],tall:(s,k)=>[481.4-k*.3,7.3,-105.6+k*.2,475.7,5.3,-102,44],say:["weather-lesson-3"]},
+  {from:()=>[476.4,9.4,-116.4,478.3,5.2,-80,46],to:()=>[477.4,8.4,-114.6,478.2,5.6,-80,44],say:["weather-lesson-4"]},
 ];
 const airborne:Shot[]=[
   // From the waves: red smoke, two white lines, then his floats right over the lens.
   {from:()=>[303.5,1.3,186,312.6,1.8,250,24],to:()=>[303.5,1.3,186,303,7.4,192,60],for:2.9,say:["weather-follow-1"],begin:s=>{s.n.run=80},tick:(s,g,t,dt)=>{s.n.run+=dt*(12+t*7);trail(s,46);wait(s,g,34)}},
-  // In front of him, looking back: the black one, and the purple one that has just turned in behind it.
+  // In front of him, looking back: the red one, and the purple one that has just turned in behind it.
   {from:s=>beside(s,-6.5,2.6,15,30),to:s=>beside(s,-5,2,11.5,32),tall:s=>beside(s,-3.4,4.6,17,44),say:["weather-follow-2"],tick:(s,g,t,dt)=>{s.n.run+=dt*44;trail(s,46);wait(s,g,34)}},
 ];
 // A camera carried along with his plane, so far to its left, above it and ahead of it.
@@ -117,10 +121,10 @@ const found:Shot[]=[
 ];
 // What was in the cans.
 const reveal:Shot[]=[
-  {from:()=>[63.7,114.75,179.35,62,114.62,180.6,34],to:()=>[63.3,114.7,179.65,62,114.62,180.6,30],for:3,begin:s=>watching(s),tick:(s,g,t)=>{s.move("dish",{t:(.4+t)/40})}},
+  {from:()=>[63.7,114.75,179.35,62,114.62,180.6,34],to:()=>[63.3,114.7,179.65,62,114.62,180.6,30],tall:(s,k)=>[64.25-k*.1,114.9,178.75+k*.08,62,114.62,180.6,52],for:3,begin:s=>watching(s),tick:(s,g,t)=>{s.move("dish",{t:(.4+t)/40})}},
   // Over his shoulder, along his arm, and there it is.
   {from:()=>[64.2,115.1,178,62.7,114.5,180.4,40],to:()=>[64.05,115.05,178.2,62.7,114.5,180.4,37],say:["weather-reels-4"],begin:s=>{s.act("point");s.move("dish",{t:3.4/40})}},
-  {from:()=>[63.5,114.75,179.5,62,114.6,180.6,32],to:()=>[63.3,114.72,179.7,62.05,114.58,180.6,28],say:["weather-reels-5"],tick:(s,g,t)=>{s.move("dish",{t:(3.4+t)/40})},begin:s=>s.act()},
+  {from:()=>[63.5,114.75,179.5,62,114.6,180.6,32],to:()=>[63.3,114.72,179.7,62.05,114.58,180.6,28],tall:(s,k)=>[64.15-k*.1,114.88,178.83+k*.08,62,114.62,180.6,52],say:["weather-reels-5"],tick:(s,g,t)=>{s.move("dish",{t:(3.4+t)/40})},begin:s=>s.act()},
   // From beside the picture, back at the face it is about.
   {from:()=>[61.7,114.95,179.5,63.6,114.7,180.25,32],to:()=>[62,114.93,179.6,63.6,114.68,180.25,29],tall:(s,k)=>[61.7+k*.3,114.95,179.5+k*.1,63.5,114.74,180.2,46],for:4.4,say:["weather-reels-6"]},
   {from:()=>[63,115,180.9,64.7,114.72,181.5,32],say:["weather-reels-7"]},
@@ -133,7 +137,7 @@ const label:Shot[]=[
   // The one without any dust on it, then what was folded under it, then his face.
   {from:()=>[59.62,114.85,179.95,59.48,114.1,180.6,30],to:()=>[59.6,114.72,180.05,59.48,114.1,180.6,28],for:3,begin:s=>{s.build("can");s.move("can",{text:s.town.name});s.act("read","bill");s.say("weather-take-1",.6)}},
   {from:()=>[59.62,114.95,179.9,59.48,114.1,180.58,34],to:()=>[59.58,114.8,180,59.48,114.1,180.58,32],say:["weather-take-2"],begin:s=>{s.strike("can");s.build("form");s.move("form",{x:59.48,z:180.6,y:roof.y+.9,yaw:Math.PI+.12,text:"GOLD SPORTS CAR||SUNDAY"})}},
-  {from:()=>[60.9,115.2,178.9,60,114.55,181.9,40],tall:()=>[60.2,115.1,178,60,114.45,181.9,60],say:["weather-bill-1"],begin:s=>{s.strike("form");s.act(undefined,"bill");s.put("invoice",60.9,182.1,-1.75,roof.y);s.pose("invoice","write","clipboard")}},
+  {from:()=>[60.9,115.2,178.9,60,114.55,181.9,40],tall:()=>[60.9,115.2,177.6,59.95,114.5,181.95,70],say:["weather-bill-1"],begin:s=>{s.strike("form");s.act(undefined,"bill");s.put("invoice",60.9,182.1,-1.75,roof.y);s.pose("invoice","write","clipboard")}},
 ];
 // What the light behind him was.
 const screens:Shot[]=[
@@ -142,13 +146,13 @@ const screens:Shot[]=[
   {from:()=>[37.6,4.2,176.4,53,9.2,176,38],to:()=>[38.6,4.4,176.3,53,9.3,176,34],tall:(s,k)=>[35.6+k*.6,6.4,176.9,53,9.3,176.8,60],say:["weather-screens-2"],begin:s=>s.move("vision",{t:1,text:s.town.name})},
   // Where it comes from: one lamp, one camera, a clean pier and a man who is very sorry.
   {from:()=>[354.6,4.75,192.9,352.3,4.2,187.6,30],to:()=>[354.3,4.7,192.5,352.3,4.25,187.6,27],say:["weather-screens-3"],begin:s=>{s.put("vale",352,187.5,.55,2.7);s.pose("vale","bow","mic");s.extra("lens","Camera","goon",354.3,190.6,Math.atan2(352-354.3,187.5-190.6),2.7,"look");s.pose("lens","look","camera")}},
-  {from:()=>[50.6,115.3,178.6,54.7,114.5,175.2,36],to:()=>[50.2,115.4,178.9,54.7,114.4,175.2,38],say:["weather-screens-4"],begin:s=>{s.place(54.7,174.6,-1.5,undefined,roof.y);s.act("look");s.put("invoice",54.7,176.2,-1.6,roof.y);s.pose("invoice","look")}},
-  {from:()=>[48.6,4.6,176.4,43.6,2.2,175.6,46],to:()=>[50.8,24,176.6,43.4,1.2,175.8,50],tall:(s,k)=>[49,6+k*17,176.4,42.6,1.5,175.7,54-k*8],say:["weather-screens-5"],fade:"out",begin:s=>street.forEach((_,i)=>s.pose("town"+i,i%3?"look":"point"))},
+  {from:()=>[51.7,115.1,177,54.6,114.75,174.9,36],to:()=>[51.5,115.1,176.8,54.6,114.78,174.9,33],tall:(s,k)=>[50.4+k*.2,116,175.5,54.7,114.6,175.4,58],say:["weather-screens-4"],begin:s=>{s.place(54.7,174.6,-1.5,undefined,roof.y);s.act("look");s.put("invoice",54.7,176.2,-1.6,roof.y);s.pose("invoice","look")}},
+  {from:()=>[48.6,4.6,176.4,43.6,2.2,175.6,46],to:()=>[50.8,24,176.6,43.4,1.2,175.8,50],tall:(s,k)=>[51,8+k*16,176.5,43.6,1,175.5,58-k*8],say:["weather-screens-5"],fade:"out",begin:s=>street.forEach((_,i)=>s.pose("town"+i,i%3?"look":"point"))},
 ];
 // The other plane tips a wing over the tower and leaves by the way it came. He needs both hands for the wheel, so his own flies level meanwhile.
 const level=(s:Story,g:Game,t:number)=>{const c=wing(g);if(c)glide(c,[[320,236,600],[over[0],over[4]!,over[1]],[over[0]-50,over[4]!,over[1]-78]],t,30)};
 const dropping:Shot[]=[
-  {from:s=>{const c=s.go(his);return [74,233.5,206,c.x,c.y-3,c.z,30]},for:3.7,say:["weather-drop-1"],begin:s=>{s.n.run=long[36]-34;s.n.cans=0},
+  {from:s=>{const c=s.go(his);return [74,233.5,206,c.x,c.y-1.8,c.z,23]},tall:s=>{const c=s.go(his);return [74,233.5,206,c.x,c.y-2.4,c.z,27]},for:3.7,say:["weather-drop-1"],begin:s=>{s.n.run=long[36]-34;s.n.cans=0},
     tick:(s,g,t,dt)=>{s.n.run+=dt*44;const c=trail(s,44);if(t>1.1&&!s.n.cans){s.n.cans=1;drop(s,g,c)}sink(s,dt);level(s,g,t)}},
   // From under them, with the roof they are for.
   {from:()=>[84,164,205,70,113,174,40],to:()=>[82,159,203,70,113,175,36],tall:(s,k)=>[82,158-k*4,202,70,113,175,58],for:3.4,say:["weather-drop-2"],begin:(s,g)=>drop(s,g,{x:77,y:153,z:190}),tick:(s,g,t,dt)=>{sink(s,dt);level(s,g,t+3.7)}},
@@ -164,7 +168,7 @@ const steps=():Mission["steps"]=>[
       // A ring he has been through stays his in the next take.
       s.town.games.rings.forEach((r,i)=>{if(s.takes===1||r.taken<0)r.taken=-99;else{s.n["r"+i]=1;s.n.hits++}});s.n.next=follow(s,8)},
     goal:s=>seat(s,s.game)??s.town.games.rings[s.n.next],
-    todo:s=>{const g=s.game,c=wing(g),{n}=s;if(!c)return "Get back in the plane";if(!n.up)return !c.ground?"Pull back and climb":speed(c)>23?"Pull back to lift off":(c.wing?.throttle??0)>.4?"Straight down the runway":"Open the throttle";return (["Fly through the ring","Pull back and climb","Lean right, then pull back","Go down low","Lean hard and pull hard"][n.next]??"Fly through the rings")+" ("+n.hits+" of "+need+")"},
+    todo:s=>{const g=s.game,c=wing(g),{n}=s;if(!c)return "Get back in the plane";if(!n.up)return !c.ground?"Pull back and climb":speed(c)>23?"Pull back to lift off":(c.wing?.throttle??0)>.4?"Straight down the runway":"Open the throttle";const r=s.town.games.rings[n.next];return (["Fly through the ring","Pull back and climb","Lean right, then pull back",c.y>r.y+18?"Go down low":"Stay low, through the ring","Lean hard and pull hard"][n.next]??"Fly through the rings")+" ("+n.hits+" of "+need+")"},
     tick:(s,g,dt)=>{
       const {n}=s,c=wing(g),{rings}=s.town.games;if(down(s,g,dt))return "fail";n.since+=dt;if(!c)return;watch(s,g);
       if(!n.up){
@@ -173,7 +177,7 @@ const steps=():Mission["steps"]=>[
       }
       rings.forEach((r,i)=>{if(r.taken<0||n["r"+i])return;n["r"+i]=1;n.hits++;n.since=0;s.song="clouds";
         // The tail counts what the lesson counts, and nobody is still calling it a miss.
-        s.town.games.show(n.hits+"/"+need,2.4);if(s.line?.id.startsWith("weather-miss")){s.line=undefined;s.free=0}
+        s.town.games.show(n.hits+"/"+need,2.4);cut(s,"miss");
         if(n.hits<need){n.next=follow(s,i);s.hush();if(n.next<5&&n.next)s.say(words("ring",4)[n.next-1],.1);else chat(s,"praise",words("fine",2),1)}});
       if(n.hits>=need)return n.since>.7;
       // Past it on the outside. The next one is as good.
@@ -186,7 +190,7 @@ const steps=():Mission["steps"]=>[
   {film:airborne,begin:(s,g)=>{plane(s,g,8);if(!wing(g)){trainer(s);s.ride(mine)}},end:(s)=>{s.place(...start);s.n.run=0}},
   {mark:start,busy:true,
     begin:(s,g)=>{s.n.hold=s.cold?.25:0;trainer(s,start[0],start[1],start[2]);if(!s.cold)s.place(...start);plane(s,g,at.chase);s.song="clouds";sheet(s,"follow")},
-    goal:s=>s.go(his),todo:s=>mood(s,"Follow Vale's plane"),
+    goal:ahead,todo:s=>mood(s,"Follow Vale's plane"),
     tick:(s,g,dt)=>{
       launch(s,g);const {n}=s,{gone}=lead(s,g,dt);watch(s,g);if(down(s,g,dt)||gone)return "fail";
       for(const [far,id] of [[520,3],[1060,4],[1620,5]] as const)if(n.run>far)once(s,"weather-follow-"+id);
@@ -194,9 +198,9 @@ const steps=():Mission["steps"]=>[
     }},
   {mark:[-306,-150,-1.1,mine,72],busy:true,
     begin:(s,g)=>{if(s.cold){s.n.hold=.25;trainer(s,-306,-150,-1.1);plane(s,g,at.climb)}s.song="clouds";sheet(s,"follow")},
-    goal:s=>s.go(his),todo:s=>s.n.top?s.time-s.n.top>7?"Stay with him":"":mood(s,s.game.hero.y>160?"Keep climbing":"Follow him up into the cloud"),
+    goal:ahead,todo:s=>s.n.top?s.time-s.n.top>7?"Stay with him":"":mood(s,s.game.hero.y>160?"Keep climbing":"Follow him up into the cloud"),
     tick:(s,g,dt)=>{
-      launch(s,g);const {n}=s,h=g.hero,inside=h.y>158&&h.y<202,{gone}=lead(s,g,dt,n.top?1e9:n.run>at.cloud?300:170,14);if(inside||n.top)n.seen=0;if(down(s,g,dt)||gone)return "fail";
+      launch(s,g);const {n}=s,h=g.hero,{gone}=lead(s,g,dt,n.top?1e9:n.run>at.cloud?300:170,14);if(h.y>158||n.top)delete n.seen;if(down(s,g,dt)||gone)return "fail";
       // He pulls it on the way up, so that the white is there for the answer.
       if(h.y>86&&!n.white&&s.quiet){n.white=1;for(let i=1;i<5;i++)s.say(words("cloud",4)[i-1],.1)}
       // Out of the top, where the picture is. The wipers have their say first, and then for once nobody says anything.
@@ -210,10 +214,10 @@ const steps=():Mission["steps"]=>[
     begin:s=>{
       rooftop(s);guest(s);if(s.cold){s.n.hold=.25;trainer(s,over[0],over[1],over[2])}s.strike("smoke");s.song="clouds";s.heat=.5;landed(s);s.say("weather-drop-3",.4);s.say("weather-drop-4",.2);
       // His work is done, and so is the pilot's.
-      Object.assign(s.car(his,"plane",336,232,0,"#1f2430",0),{driver:""});s.put("vale",352,187.5,.55,2.7);
+      Object.assign(s.car(his,"plane",336,232,0,"#c41f2c",0),{driver:""});s.put("vale",352,187.5,.55,2.7);
     },
     goal:s=>{const h=s.game.hero;return !s.town.room&&(h.ride||!h.ground)?roof:lobby(s)},
-    todo:s=>{const g=s.game,h=g.hero;return h.ride?near(h,roof,170)&&h.y>roof.y+25?"Jump! ({hop})":"Fly over Crown Tower":h.ground||s.town.room?"Take the lift to the roof":h.state==="chute"?"Land on the roof":"Open the parachute"},
+    todo:s=>{const g=s.game,h=g.hero;return h.ride?near(h,roof,170)&&h.y>roof.y+25?"Jump! {hop}":"Fly over Crown Tower":h.ground||s.town.room?"Take the lift to the roof":h.state==="chute"?"Land on the roof":"Open the parachute"},
     tick:(s,g,dt)=>{
       if(s.town.room)return;launch(s,g);const {n}=s,h=g.hero,c=wing(g),t=s.go(mine);
       // The moment he lets go is worth more than a moment.
@@ -222,7 +226,7 @@ const steps=():Mission["steps"]=>[
       if(!c&&!n.home&&!h.ground&&!t.ground){n.home=1;n.t=0;s.hush();route=[[t.x,t.y,t.z],[t.x+Math.sin(t.yaw)*90,t.y+4,t.z+Math.cos(t.yaw)*90],[30,232,-140],[200,190,-330],[400,90,-350],[470,40,-270],[478,14,-150]];t.vx=t.vy=t.vz=0}
       if(n.home===1){n.t+=dt;if(c||glide(t,route,n.t,42)>=1){n.home=2;if(!c)trainer(s)}}
       if(h.state==="chute"){
-        s.heat=.5;once(s,"weather-chute-1");
+        s.heat=.5;cut(s,"pull");once(s,"weather-chute-1");
         // The air rises over warm roofs, and that is where it takes you.
         const d=Math.hypot(roof.x-h.x,roof.z-h.z);if(d>3&&d<220){const k=5*dt/d;h.vx+=(roof.x-h.x)*k;h.vz+=(roof.z-h.z)*k}
       // He is left alone with the view until it starts to matter.

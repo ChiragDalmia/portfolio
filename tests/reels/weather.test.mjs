@@ -106,3 +106,17 @@ test("the red smoke is behind Vale while he flies, and the wipers get their laug
   const top=g.time;let line=0;chase(h,()=>{if(h.log.lines.includes("weather-cloud-3"))line||=g.time;return h.log.lines.includes("weather-above-1")});assert.ok(line&&line<=top+4,"no punchline");assert.ok(g.time-top>5,"no quiet");
   while(s.step<5)chase(h,()=>s.step>=5);h.film();assert.ok(!g.sets.has("smoke"));
 });
+test("nobody can be seen in a cloud, and the marker stands over Vale and not on him",()=>{
+  const h=open("weather",{take:4}),{story:s,town,game:g}=h;let bar=0,none=0;
+  chase(h,()=>{const c=s.go("vale-plane"),to=town.goal;if(to)assert.ok(to.y-c.y>4&&gap(to,c)<4);if(s.n.seen===undefined)none++;else{bar++;assert.ok(!s.n.top,"a bar above the clouds")}return !!s.n.top&&s.time-s.n.top>3});
+  assert.ok(bar>60&&none>60&&g.hero.y>190);
+});
+test("Ferro stops saying pull once the parachute is open",()=>{
+  const h=open("weather",{take:6}),{b,story:s,game:g}=h;h.film();while(g.riding){if(gap(g.hero,{x:71,z:176})<60){b.step({jump:true});b.step()}else b.step(b.fly({x:71,z:176},215,42))}
+  let heard=false;for(let i=0;i<60*12&&!heard;i++){b.step();heard=!!s.line?.id.startsWith("weather-pull")}assert.ok(heard,"nobody said pull");
+  b.tap("jump");b.wait(.1);assert.equal(g.hero.state,"chute");assert.ok(!s.line?.id.startsWith("weather-pull"));
+});
+test("he is in his seat when the scene starts with him already in the trainer",()=>{
+  const h=open("weather",{take:1}),{story:s,game:g}=h;h.film();h.b.wait(1);assert.equal(g.hero.ride,"trainer-plane");s.started=false;s.start(0);h.b.wait(.2);h.film();h.b.wait(.5);
+  assert.equal(g.hero.ride,"trainer-plane");assert.equal(g.riding.driver,"hero");
+});
