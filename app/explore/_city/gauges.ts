@@ -25,13 +25,14 @@ export class Gauges {
   }
   update(town:Town){this.contest(town.story.n);this.fly(town);this.score(town)}
   // The timing screen, and how close he is to being noticed. A mission only has to write the numbers down.
+  // A guest is the other way round: he wants to be seen, and the bar is how nearly they have lost him.
   contest(n:Record<string,number>){
     const s=n.seen,{cell}=this,put=(k:keyof typeof cell,text:string,hot=false)=>{this.hud.put(cell[k],text);const box=cell[k].parentElement!;this.hud.show(box,!!text);box.toggleAttribute("data-hot",hot)};
     if(this.hud.show(this.race,n.place!==undefined)){
       put("place","P"+n.place);put("lap",n.lap?n.lap+(n.laps?"/"+n.laps:""):"");put("gap",n.gap===undefined?"":(n.gap<0?"-":"+")+Math.abs(n.gap).toFixed(1));
       put("wear",n.wear===undefined?"":Math.round((1-n.wear)*100)+"%",n.wear>.7);this.hud.dial(cell.wear.parentElement!,"--left",Math.round((1-(n.wear??0))*50)/50);put("rain",n.rainIn===undefined?"":n.rainIn>0?Math.ceil(n.rainIn)+" s":"Now",n.rainIn<15);
     }
-    if(this.hud.show(this.spy,s!==undefined)){this.hud.put(this.seen,s<.35?"Unseen":s<.75?"Careful":"Nearly seen");this.spy.toggleAttribute("data-hot",s>=.75);this.hud.dial(this.meter,"--full",Math.round(Math.min(1,Math.max(0,s))*50)/50)}
+    if(this.hud.show(this.spy,s!==undefined)){this.hud.put(this.seen,(n.guest?["In the light","Wandering off","Nearly lost"]:["Unseen","Careful","Nearly seen"])[s<.35?0:s<.75?1:2]);this.spy.toggleAttribute("data-hot",s>=.75);this.hud.dial(this.meter,"--full",Math.round(Math.min(1,Math.max(0,s))*50)/50)}
   }
   // One glance: how high, how fast, how much engine. The lever itself is only for glass.
   fly({game}:Town){

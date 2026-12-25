@@ -22,6 +22,8 @@ export type Step={
   // A camera that stays put while he plays: beside a ring, behind a counter. The stick still means what it looks like.
   view?:(s:Story,aspect?:number)=>Look|undefined;
   mark?:Mark;lost?:[title:string,text:string];indoors?:boolean;busy?:boolean;
+  // One word beside the clock, for what it is counting.
+  clock?:string;
   // The side games that stay open in this step. Their results are in `town.games.last`, and nothing else opens a panel over them.
   uses?:("air"|"flat"|"buoy"|"sky"|"box"|"bowl"|"patrol")[];
 };

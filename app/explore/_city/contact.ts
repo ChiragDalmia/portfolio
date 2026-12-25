@@ -83,7 +83,8 @@ const labels:Record<Field,[string,Props]>={
   message:["Your message",{rows:"5"}],
 };
 
-export function openContact({root,onClose,name}:{root:HTMLElement;onClose:()=>void;name:string}):()=>void {
+// `onLate` hears how it went when the answer comes after the sheet was closed.
+export function openContact({root,onClose,onLate,name}:{root:HTMLElement;onClose:()=>void;onLate:(sent:boolean)=>void;name:string}):()=>void {
   if(open)return open;
   const off=new AbortController(),o={signal:off.signal},who=clean(name)||"Max",trap=make("input",{name:"extra",tabindex:"-1",autocomplete:"off"});
   const inputs={} as Record<Field,HTMLInputElement|HTMLTextAreaElement>,errors={} as Record<Field,HTMLElement>,touched=new Set<Field>();
@@ -143,7 +144,7 @@ export function openContact({root,onClose,name}:{root:HTMLElement;onClose:()=>vo
     }catch{}
     // A send that lands after the sheet was closed still empties the draft.
     if(status===200&&draft===mine)draft=blank();
-    if(gone)return;working(false);
+    if(gone)return onLate(status===200);working(false);
     if(status===200)return sent(values.email);
     mine.take++;take.textContent=String(mine.take);
     if(data.error==="unavailable")return tell("This form cannot send yet: email is not set up on this site. Your words are still here. Copy them and reach Chirag on GitHub or LinkedIn.",true);
