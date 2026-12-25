@@ -61,8 +61,8 @@ const lights={
       else if(kind<2.5){wide=at.w*mix(.55,1.,t);spot=at.xyz+aim.xyz*t+normalize(vec3(aim.z,0.,-aim.x))*q.x*wide;}
       else{
         // The shine lies between your feet and the foot of the light, as wide as a rough mirror makes it.
-        float y=ink.a;vec2 way=at.xz-e.xz;float far=length(way),s=mix(min(.7,far*.5),far*1.1,t);way/=max(.01,far);
-        wide=at.w+(kind>3.5?.6:.38)*mix(max(.3,e.y-y),at.y-y,min(1.,s/far));spot=vec3(e.xz+way*s+vec2(way.y,-way.x)*q.x*wide,y).xzy;
+        float y=ink.a;vec2 way=at.xz-e.xz;float far=length(way),mid=far*max(.1,e.y-y)/max(.2,e.y+at.y-2.*y),s=mix(mid*(kind>3.5?.12:.3),mix(mid,far,kind>3.5?1.:.8)*1.08,t);way/=max(.01,far);
+        wide=at.w+(kind>3.5?.6:.27)*mix(max(.3,e.y-y),at.y-y,min(1.,s/far));spot=vec3(e.xz+way*s+vec2(way.y,-way.x)*q.x*wide,y).xzy;
         if(field.w>0.&&kind<3.5)for(int i=1;i<8;i++){vec3 p=mix(e,at.xyz,float(i)*.12);if(abs(textureLod(groundMap,(p.xz-field.xy)*field.z,0.).a)>p.y+.4)c*=.0;}
       }
       // A quad that widens along its length needs its width along with its place across it, or its picture kinks on the diagonal.
@@ -79,11 +79,11 @@ const lights={
       else{
         vec3 h=normalize(from-spot)-v;vec2 p=spot.xz,n=h.xz/h.y;float sea=step(3.5,kind),wet=sea>.5?.0:soak(texture2D(grain,p*.021),texture2D(grain,p.yx*.173),texture2D(grain,p*.0043)),k=mix(.115,.034,wet);
         // Grit breaks the shine up, and rain shivers it.
-        n+=(texture2D(grain,p*1.3).rg-.5)*mix(.2,.03,wet)+(texture2D(grain,p*.31+time*vec2(.09,-.07)).ba-.5)*(.02+.07*murk.w);
-        if(sea>.5){n+=(texture2D(grain,p*.047+time*vec2(-.019,.013)).gb-.5)*.3+(texture2D(grain,p*.163+time*vec2(.041,-.03)).ba-.5)*.26*exp(-d*.012);k=.085+.0001*d;}
+        if(sea<.5)n+=(texture2D(grain,p*.9+time*vec2(.09,-.07)*murk.w).rg-.5)*(mix(.2,.03,wet)+.06*murk.w);
+        else{n+=(texture2D(grain,p*.047+time*vec2(-.019,.013)).gb-.5)*.3+(texture2D(grain,p*.163+time*vec2(.041,-.03)).ba-.5)*.26*exp(-d*.012);k=.085+.0001*d;}
         a=1./(1.+dot(n,n)/(k*k));a=a*a*mix(1.,3.4,wet)*(.035+.965*pow(1.-max(0.,-v.y),5.))*x*smoothstep(0.,.08,t)*smoothstep(1.,.86,t);
         // Sand and planks drink the rain.
-        if(sea<.5&&field.w>0.){vec4 g=textureLod(groundMap,(p-field.xy)*field.z,0.);a*=1.-.97*smoothstep(.08,.17,g.r-g.b)*step(0.,g.a);}
+        if(sea<.5&&field.w>0.){vec4 g=textureLod(groundMap,(p-field.xy)*field.z,0.);a*=1.-.97*smoothstep(.08,.17,g.r-g.b)*smoothstep(.5,.6,g.r)*step(0.,g.a);}
       }
       vec3 o=c*a*exp(-d*murk.z*mix(.012,.03,step(3.5,kind)));gl_FragColor=vec4(direct>.5?finish(o)-finish(vec3(0.)):o,1.);
     }`,
@@ -185,7 +185,7 @@ export class Weather {
     // Lamps and signs, nearest first, then the eight nearest cars.
     this.n=0;const air=clamp(fog+rain*.4),dark=smooth(night/.35);
     if(out&&dark>.01){
-      const reach=small?70:120,time=scene.time;this.watch(x,y,z,reach,snap,dt);
+      const reach=small?60:95,time=scene.time;this.watch(x,y,z,reach,snap,dt);
       for(const [c,d] of game.cars.filter(c=>(c.driver||c.id===game.hero.ride)&&!c.sunk&&/car|bike/.test(specs[c.model].kind)).map(c=>[c,Math.hypot(c.x-x,c.z-z)] as const).filter(([c,d])=>d<100&&((c.x-x)*look.x+(c.z-z)*look.z>-14)).sort((a,b)=>a[1]-b[1]).slice(0,small?5:8))this.car(c,c.id===game.hero.ride&&!scene.shot,dark,d);
       if(air>.02||wet>.02)for(const g of this.near){
         const d=Math.hypot(g.x-x,g.z-z);if(this.n>this.max-4)break;if(d>reach||(g.x-x)*look.x+(g.z-z)*look.z<-3||g.off?.())continue;if(Number.isNaN(g.ground))g.ground=game.world.floor(g.x,g.z,g.y,0);

@@ -78,7 +78,7 @@ export class Scene {
     // The shaders write finished colour themselves, so drawing straight to the glass needs no second set.
     scene.matrixWorldAutoUpdate=true;this.renderer.outputColorSpace=T.LinearSRGBColorSpace;
   }
-  private crew(){const [S,W]=gear!;this.weather=new W(this,this.town);this.stage=new S(this)}
+  private crew(){const [S,W]=gear!;this.weather=new W(this,this.town);this.stage=new S(this);void this.ready(new T.Mesh(this.cinema.quad.geometry,this.cinema.passes.film))}
   // Lights a set brings with it: every one that is up now, each time that changes. They join the baked light of the street.
   lamps(list:Iterable<Flood>){this.floods=[...list];this.weather?.hang(this.floods);if(this.bake?.ready)this.bake.lamps(this.lit())}
   *lit(){yield* this.scenery.lit();yield* this.floods}
@@ -237,7 +237,7 @@ export class Scene {
     if(indoors.set(town.room)){this.version++;lens.still=true;const out=!town.room;scenery.group.visible=sky.water.visible=out;sky.dome.visible=out||indoors.open;this.scene.background=out||indoors.open?null:night;for(const b of this.talk.pool)b.until=0;this.players.bodies.delete("guest0");this.players.bodies.delete("guest1")}
     const {shot,mood}=this;for(const k of ["wet","rain","fog"] as const)mood[k]+=(story.air[k]-mood[k])*(snap?1:1-Math.exp(-dt*(k==="wet"?.3:.7)));
     const inside=!!town.room&&!indoors.open,hour=this.hour%24,grey=town.room?0:Math.max(mood.rain*.92,mood.wet*.45,mood.fog*.8),day=daylight(light,hour,{cover:mix(.03,1,grey),sea:true}),u=this.sky.uniforms;
-    indoors.shine();u.trueSun.value.copy(day.real);u.cover.value=mix(.17,1,grey);u.night.value=day.nightly*(1-grey);light.haze.value=inside?0:mix(.34,.6,grey);light.wet.value=town.room?0:mood.wet;light.murk.value.z=town.room?0:mood.fog+mood.rain*.14;light.murk.value.w=town.room?0:mood.rain;
+    indoors.shine();u.trueSun.value.copy(day.real);u.cover.value=mix(.17,1,grey);u.night.value=day.nightly*(1-grey);light.haze.value=inside?0:mix(.34,.7,grey);light.wet.value=town.room?0:mood.wet;light.murk.value.z=town.room?0:mood.fog;light.murk.value.w=town.room?0:mood.rain;
     // At night low cloud and fog hold the glow of the city.
     if(grey)light.mist.value.lerp(m0.setRGB(.034+.075*mood.fog,.031+.082*mood.fog,.044+.1*mood.fog),grey*day.nightly*.9);
     // A low sun sets the edge of the sky alight and leaves the top of it deep.
@@ -278,7 +278,7 @@ export class Scene {
     const r=this.renderer,h=game.hero,l=this.look;let away=0;r.info.reset();focus.set(h.x,Math.max(0,h.y),h.z);ahead.copy(fwd);
     // Near shadows go where the camera is looking, which in a film may be nowhere near the hero.
     if(this.shot){const [x,y,z,tx,ty,tz]=this.shot,k=Math.min(1,26/(Math.hypot(tx-x,tz-z)||1));away=Math.hypot(tx-x,ty-y,tz-z);focus.set(x+(tx-x)*k,Math.max(0,y+(ty-y)*k),z+(tz-z)*k);ahead.multiplyScalar(0)}
-    this.shadows.draw(this.scene,focus,ahead,room?this.indoors.still:this.scenery.still,this.casters(),this.version,this.level<3,h.y,room?this.indoors.open?30:13:0,away&&clamp(away*1.6,15,this.small?25:34));l.film=away?1:0;l.focus=this.level<2?away:0;
+    this.shadows.draw(this.scene,focus,ahead,room?this.indoors.still:this.scenery.still,this.casters(),this.version,this.level<3,h.y,room?this.indoors.open?30:13:0,away&&clamp(away*1.6,15,this.small?25:34));l.film=away>0;l.focus=this.level<2?away:0;
     if(this.light.direct.value>.5){r.setRenderTarget(null);r.render(this.scene,this.eye)}
     else{this.light.blend.value=this.level>1?.5:.03;l.occlude=this.level<2?1:0;this.cinema.render(this.scene,this.eye,this.w,this.h,l,this.level>1?0:this.samples,this.time)}
     // Words and the map go on last, where no glow or sun can wash them out.

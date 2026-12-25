@@ -4,7 +4,7 @@ import { paintMaterial,type Light } from "./rig";
 // What a lawn is coloured, seen from above.
 export const turf=`vec3 turf(vec2 p){vec4 g=texture2D(grain,p*.021);return mix(vec3(.085,.125,.036),mix(vec3(.15,.155,.055),vec3(.055,.1,.028),texture2D(grain,p.yx*.173).g),smoothstep(.3,.7,g.r));}`;
 // Where rain gathers: low places in the road, the same for the road itself and for the lights lying on it.
-export const soak=`float soak(vec4 g,vec4 f,vec4 m){return smoothstep(.5,.62,g.b*.55+f.r*.2+m.g*.25);}`;
+export const soak=`float soak(vec4 g,vec4 f,vec4 m){return smoothstep(.53,.63,g.b*.55+f.r*.2+m.g*.25);}`;
 // Only the city uses these: textures and baked light that arrive once the game is running, and a finish for walls, windows and ground.
 export const facade=`
 uniform mediump sampler2DArray skins;uniform float detail;
@@ -94,18 +94,13 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
   }
   if(wet>.01){
     // Rain darkens the ground, fills its low places and rings where it lands. What stands in them is found by mirrored().
-    float hard=wet*(mark>.5?1.:lawn?.3:.5),full=mark>.5?soak(g,f,m)*wet*smoothstep(75.,30.,dist):0.,fine=1.-smoothstep(9.,24.,dist);
-    base*=mix(vec3(1.),vec3(.4,.41,.44),hard);extra*=1.-.7*hard;rough=mix(mix(rough,rough*.52,hard),.07,full);
+    float hard=wet*(mark>.5?1.:lawn?.3:.5),full=mark>.5?soak(g,f,m)*wet*smoothstep(42.,20.,dist):0.,fine=1.-smoothstep(9.,24.,dist);
+    base*=mix(vec3(1.),vec3(.4,.41,.44),hard);extra*=1.-.7*hard;rough=mix(mix(rough,.63,hard),.07,full);
     n=normalize(mix(n,vec3(0.,1.,0.),max(full*.97,hard*.72)));
-    if(murk.w*fine>.01)for(int i=0;i<2;i++){
-      vec2 q=p*(1.9+float(i))+float(i)*.37,c=floor(q);float r=rnd(c),t=fract(time*1.3+r),e;
+    if(murk.w*fine>.01){
+      vec2 q=p*2.6,c=floor(q);float r=rnd(c),t=fract(time*1.7+r),e;
       q=fract(q)-.5-vec2(r-.5,fract(r*9.7)-.5)*.5;e=length(q)-t*.34;
       n.xz+=q/(length(q)+.01)*sin(e*50.)*exp(-e*e*700.)*(1.-t)*(.12+.2*full)*murk.w*fine;
-    }
-    // The lamps lie along the wet road toward you.
-    if(night>.02&&field.w>0.){
-      vec3 r=reflect(v,n),far=vec3(0.);for(int i=1;i<4;i++)far+=texture2D(lampMap,(p+r.xz/max(r.y,.05)*float(i)*2.-field.xy)*field.z).rgb;
-      extra+=far*far*lamp*(.008+.11*pow(1.-max(0.,r.y),4.))*hard*field.w;
     }
   }
 }
@@ -226,7 +221,7 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
   }
   #endif
   float seen=detail*(1.-smoothstep(70.,160.,dist)),up=abs(n.y),dirt=0.;
-  base*=1.-.2*wet;rough=mix(rough,min(rough,.36),wet*.7);
+  base*=1.-.2*wet;
   if(seen>0.&&(kind<13.5||kind>17.5&&kind<18.5)){
     vec4 s=skin(uv*make.y,vec2(dot(dx,t),dot(dx,b))*make.y,vec2(dot(dy,t),dot(dy,b))*make.y,make.x);
     n=normalize(n+(t*(s.r*2.-1.)+b*(s.g*2.-1.))*touch.x*seen);
