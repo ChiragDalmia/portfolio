@@ -110,6 +110,8 @@ export class Town {
     if(r){
       if(r.kind==="yard")return [];const own=this.school.spots();out.push(...own);if(this.school.now==="labels"&&this.school.held)return out;
       out.push({...r.at(0,.3),r:1.4,text:"Go outside",go:()=>this.exit()});
+      // A scene that plays in here has its own things to press.
+      const step=this.story.now;if(step?.indoors){if(!this.story.film)out.push(...step.spots?.(this.story,g)??[]);return out}
       const d=r.door,desk=r.mark("desk"),text:Partial<Record<Kind,string>>={project:"Look at the project",records:"Pick a record",hotel:"Ask at the desk",light:"Ask about the lamp",school:"Ask about the tests"};
       out.push({...desk,r:1.9,text:text[r.kind]??(d.firm?this.trade.owns(d.firm)?"Run the shop":"Ask about the shop":"Ask at the counter"),go:()=>this.open(this.desk(d))});
       for(const [id,words] of [["lift","Take the lift"],["piano","Play Duke's piano"],["wheels","Look at the keys"],["stairs","Climb to the lamp"],["plane","Look over the plane"]])if(r.layout.marks[id])out.push({...r.mark(id),r:1.5,text:words,go:()=>{const m=this.desk(d);if(id==="piano"||id==="stairs")m.rows[0].act?.();else this.open(m)}});
@@ -157,7 +159,7 @@ export class Town {
   }
   // The words and the arrow on the screen.
   get todo(){return this.bowl?"":this.school.todo||this.jobs.todo||this.story.todo}
-  get goal():(Point&{y?:number})|undefined{if(this.room)return this.school.goal;return this.jobs.now?this.jobs.goal:this.story.goal??(this.tip&&!this.game.parcels.has(this.tip.i)?this.tip:undefined)}
+  get goal():(Point&{y?:number})|undefined{if(this.room)return this.school.goal??(this.story.now?.indoors?this.story.goal:undefined);return this.jobs.now?this.jobs.goal:this.story.goal??(this.tip&&!this.game.parcels.has(this.tip.i)?this.tip:undefined)}
   get left(){const s=this.school.left;if(s>=0)return s;const t=this.story.n.left;return t===undefined?this.jobs.left:Math.max(0,Math.ceil(t))}
   // What the music listens to.
   get signs():Signs{

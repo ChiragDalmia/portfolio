@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { shore } from "../../city/land.ts";
+import { open,through } from "./run.mjs";
+
+const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),buoys=g=>g.plan.props.filter(p=>p.kind==="buoy");
+// Steers at whatever the arrow points at, for as long as the step lasts. `thumb` is how late and how unsteady the visitor is.
+const chase=({b,town,story:s,game:g},step,thumb=0)=>{const lag=[],end=g.time+150;while(s.step===step&&!s.film&&!town.menu&&s.started){
+  assert.ok(g.time<end,"stuck at "+[g.hero.x,g.hero.z].map(Math.round)+", "+town.todo);const to=town.goal,last=step===3&&s.n.sight;if(!to){b.step();continue}
+  let c=b.steer({...to,stop:last?undefined:false},{near:last?12:.1});if(thumb){lag.push(c);c={...(lag.length>thumb*12?lag.shift():{y:1})};c.x=(c.x??0)+Math.sin(g.time*2.3)*thumb*.3;c.sprint=false}b.step(c)}};
+const play=(h,thumb=0)=>{for(let i=0;i<60&&!h.log.won;i++){if(h.story.film)h.film();else if(h.town.menu)h.retry();else if(h.story.started)chase(h,h.story.step,thumb);else h.b.wait(.1)}};
+const tidy=t=>{const g=t.game;assert.equal(buoys(g).filter(p=>g.gone.has(p)&&!g.loose.some(o=>o.at===p&&o.gone<1e8)).length,0,"every buoy comes back up");
+  assert.ok(gap(g.vehicle("boat"),{x:121,z:428})<4,"the launch waits by the quay");assert.equal(g.hero.state,"foot");assert.ok(gap(g.hero,g.actor("ferro"))<8,"he is back beside Ferro");assert.equal(t.story.sets.boat,undefined)};
+
+test("the tour is won with a wheel and a throttle, and the harbour is left as it was found",()=>{
+  const r=through("boat",h=>play(h),{seconds:240});assert.equal(r.retries,0);tidy(r.town);
+  for(const id of ["boat-tour-7","boat-guest-5","boat-guest-8","boat-captain-1","boat-lights-4"])assert.ok(r.lines.includes(id),"nobody said "+id);
+});
+test("it plays the same for somebody who watches every film",()=>{const r=through("boat",h=>play(h),{seconds:320,films:"watch"});tidy(r.town);assert.ok(r.time<260,"it took "+r.time)});
+test("a late and unsteady thumb gets there too",()=>{for(const thumb of [.6,1]){const r=through("boat",h=>play(h,thumb),{seconds:600});assert.ok(r.retries<4,"it took "+r.retries+" retries")}});
+
+test("the honest way round: every buoy is unhooked and every lamp is switched by hand",()=>{
+  const r=through("boat",h=>{const {b,film,story:s,town,game:g}=h;
+    // Comes alongside, stops, and presses the button.
+    const by=(step,word,near)=>{while(s.step===step&&!s.film&&!town.menu&&s.started){const to=town.goal,c=g.riding;if(!to){b.step();continue}if(g.prompt?.text.includes(word)&&gap(g.hero,to)<near+4){b.tap("act");b.wait(.2);continue}const d=gap(g.hero,to),v=Math.hypot(c.vx,c.vz);b.step(d<near+3+v*.9?{y:v>2?-1:0}:b.steer({...to,stop:false},{near:.1}))}};
+    film();by(1,"Unhook",7);film();chase(h,3);film();s.n.left=300;by(5,"Unhook",7);film();if(!h.town.menu)while(s.step===6&&!s.film){s.n.way=Math.min(s.n.way,24);by(6,"Switch",11)}film();
+  },{seconds:900});
+  assert.ok(r.lines.includes("boat-tour-8"),"Ferro notices");assert.equal(r.events.filter(e=>e.kind==="crash"&&e.force>.6).length,0);
+});
+
+test("too slow is a retry sheet, and the retry starts from the same harbour",()=>{
+  for(const [take,words] of [[5,"buoys"],[6,"lamps"]]){
+    const h=open("boat",{take,limit:900}),{b,town,story:s,game:g}=h,there=()=>JSON.stringify([s.step,town.todo,Math.round(g.hero.x),Math.round(g.hero.z),buoys(g).filter(p=>g.gone.has(p)).length,Math.round(s.n.left),[0,1,2,3,4].map(i=>g.sets.get("light"+i).on),g.hero.ride,g.cars.filter(c=>c.id.startsWith("cargo")).length]);
+    b.wait(.1);const first=there(),said=new Set();assert.match(town.todo,new RegExp(words));assert.equal(g.hero.ride,"boat");
+    for(let i=0;i<4;i++){for(let k=0;k<120&&!town.menu;k++)b.wait(1);assert.ok(town.menu,"nothing failed");said.add(town.menu.title);h.retry();assert.equal(there(),first)}
+    assert.equal(said.size,3);
+  }
+});
+test("every mark can be a cold start",()=>{for(const take of [1,3,5,6])through("boat",h=>play(h),{seconds:300,take})});
+
+test("the boat is never lost, however he leaves it",()=>{
+  const h=open("boat",{take:5,limit:400}),{b,town,story:s,game:g}=h;b.wait(1);b.off();assert.notEqual(g.hero.ride,"boat");assert.match(town.todo,/Back to the boat/);s.n.left=400;
+  // He swims for it, a long way, and the boat gives up waiting before he does.
+  const c=()=>g.vehicle("boat");for(let i=0;i<60*24;i++)b.step({y:1});assert.ok(gap(g.hero,c())<60,"the boat is "+gap(g.hero,c())+" away");assert.ok(shore(c().x,c().z)<0,"the boat is on dry land");
+  b.board("boat");assert.match(town.todo,/Smash the buoys/);play(h);assert.ok(h.log.won);
+});
+test("a minute of doing nothing, the map, a reset and walking about do no harm",()=>{
+  const h=open("boat",{take:1,limit:500}),{b,town,story:s}=h;b.wait(60);assert.equal(s.step,1);assert.equal(town.menu,undefined);b.tap("reset");b.wait(1);b.off();b.wait(3);b.board("boat");
+  // Straight up the sand at full speed.
+  for(let i=0;i<60*12;i++)b.step(b.steer({x:96,z:200,stop:false}));play(h);assert.ok(h.log.won);tidy(town);
+});
+test("the lamps are all on hold when she stops, and the crew keeps its seats",()=>{
+  const h=open("boat",{take:6,limit:200}),{b,story:s,game:g}=h;b.watch.push(()=>{if(s.step!==6||s.film)return;const c=g.vehicle("boat");for(const id of ["guest1","invoice"])assert.ok(gap(g.actor(id),c)<2,id+" fell out")});
+  chase(h,6);assert.ok([0,1,2,3,4].every(i=>g.sets.get("light"+i).on));assert.ok(g.sets.get("ferry").x<290);
+});
+test("whatever he hits, somebody has a line for it",()=>{
+  for(const take of [1,3,5]){const h=open("boat",{take,limit:200}),{b,game:g}=h;b.wait(9);const c=g.vehicle("boat");
+    // Straight at the harbour wall, again and again, then off the map and very slowly back.
+    for(let i=0;i<8;i++){g.put(c,150,449,0,0);for(let k=0;k<240;k++)b.step({y:1,sprint:true})}g.put(c,440,540,1,0);for(let k=0;k<600;k++)b.step({y:k<200?1:0});
+    assert.ok(h.log.lines.some(l=>take===3?l==="boat-vale-2":/boat-(bump|wrong|slow)/.test(l)),"nobody minded: "+h.log.lines.join())}
+});
