@@ -6,49 +6,54 @@ import type { Line } from "../story.ts";
 //   Laugh: Invoice, sitting beside him, asking to be paid for seven deaths. Trailer moment: the bow of a whole ferry sliding to a stop
 //   over one small boat with one small light.
 //   Honest route: the buoys pop back up and harbour lights are made to be switched. Nobody is rammed. The ferry just waits its turn.
-// Extras: guest1 "Guest" (tourist). Invoice wears a sun hat over the mask. Vale sits at the back with his hat down.
+// Extras: guest1 "Guest" (tourist). Vale sits at the back with his hat down.
 export const words:Record<string,Line>={
-  // FILM dock, silent 2.5. (118,382). Ferro and Max side by side on a bollard, looking at a very large, very tired ferry. Cars in tarps are
-  // going up her ramp. One of the tarps is ticking.
-  "boat-dock-1":["ferro","That's her. The Reliable Two. Sails at six."],
-  "boat-dock-2":["max","What happened to the first one?"],
+  // FILM dock, silent 2.5. (118,382). Ferro and Max side by side on the quay, looking at a very large, very tired ferry. A yellow taxi goes
+  // up her ramp.
+  "boat-dock-1":["ferro","That's her. The Honest Margaret. Sails at six."],
+  "boat-dock-2":["max","What happened to the other Margaret?"],
   "boat-dock-3":["ferro","Settled. On the bottom, mostly."],
   "boat-dock-4":["ferro","No buoys, no channel. No channel, no sailing."],
+  // Said as he takes the wheel, with three guests in the back.
   "boat-dock-5":["ferro","So take these guests out for a look round. Clumsily."],
 
-  // PLAY "tour". mark: (112,402) in the launch. todo: "Take the guests to the lighthouse". goal: out through (182,440), then (392,88).
-  // Max reads the tour off a card. The supermarket cart goes past the other way, upright, on the tide.
+  // PLAY "tour". mark: (112,402) in the launch. Two buoys on the way north. The supermarket cart goes past the other way, upright, on the tide.
   "boat-tour-1":["max","On your left, the sea."],
   "boat-tour-2":["guest1","And on the right?"],
   "boat-tour-3":["max","More of it."],
+  "boat-cart-1":["guest1","Is that a shopping cart?"],
   "boat-tour-4":["max","It floats."],
   "boat-tour-5":["ferro","Everything does, for a bit."],
+  // The first buoy:
+  "boat-tour-6":["guest1","What was that?"],
+  "boat-tour-7":["max","A buoy. Historically."],
+  // Anybody who unhooks one instead:
+  "boat-tour-8":["ferro","Unhooked. That's cheating. That's lovely."],
 
-  // PLAY "guest". When he slows down beside the lighthouse. todo: "Take him to the yacht". goal: (352,120).
-  // Nobody has been looking at the man in the back. He takes his hat off and folds it. The camera comes round behind Max's shoulder and stays
-  // there. The boat still has to be driven, all the way through this.
-  // lost: ["Overboard","Everybody was very wet and one of them was very polite."]
-  // lost: ["Cut!","The boat is fine. It is just lower than before."]
-  // lost: ["Once more","That was a rock. It is on the tour now."]
+  // FILM reveal, at the second buoy. Nobody has been looking at the man in the back. On the cut the hat is gone, and it is Vale.
   "boat-guest-1":["vale","You steer beautifully, {name}. What a shame about the paperwork."],
   "boat-guest-2":["invoice","Mr. Vale. Seven deaths, still outstanding."],
   "boat-guest-3":["vale","It's in the post, Invoice."],
+  "boat-guest-9":["vale","The lighthouse first, please. I paid for the whole tour."],
+  // PLAY "guest". Past Lantern Light, then to the stern of the yacht. The boat still has to be driven, all the way through this.
   "boat-guest-4":["max","What do you want?"],
   "boat-guest-5":["vale","For you to have a nice career. I've brought a pen."],
   "boat-guest-6":["max","I read things first."],
   "boat-guest-7":["vale","That must make life very slow."],
-  // At the yacht. He steps across without looking down and leaves the hat on the seat.
+  // If a buoy goes with him on board, and if anything else does:
+  "boat-vale-1":["vale","Was that one of ours?"],
+  "boat-vale-2":["vale","Take your time, please. I have your name on file."],
+  // FILM yacht. He steps across without looking down.
   "boat-guest-8":["vale","This is me. Oh, and we sail at five now. I do like to be early."],
 
-  // PLAY "buoys". mark: beside the yacht, (330,120), Vale gone. todo: "Smash the buoys". uses: ["buoy"]. Countdown on screen.
-  // Eight, up the coast from the harbour mouth to the pier and back again in whatever order he likes. The guests are still aboard, and have
-  // begun to enjoy themselves.
-  // lost: ["Time","The channel is still there. So is your dignity. One must go."]
-  // lost: ["Once more","Ferro says you missed one. It waved."]
-  // lost: ["Again","Too tidy. You are meant to be bad at this."]
+  // PLAY "buoys". mark: beside the yacht, Vale gone. The last six, up the coast and under the pier. Countdown on screen. The guests are still
+  // aboard, and have begun to enjoy themselves.
   "boat-buoys-1":["guest1","Is this still the tour?"],
   "boat-buoys-2":["max","This is the clumsy part."],
   "boat-buoys-3":["guest1","Do that one! Do that one!"],
+  // Under the pier:
+  "boat-pier-1":["guest1","Duck!"],
+  "boat-pier-2":["invoice","I don't duck for free."],
   // A buoy goes, one of:
   "boat-pop-1":["ferro","Oh dear. The tide, I expect."],
   "boat-pop-2":["ferro","He was new, too."],
@@ -70,15 +75,31 @@ export const words:Record<string,Line>={
   "boat-wrong-3":["ferro","I went out there once. Took a fortnight. Came back by truck."],
   "boat-wrong-4":["guest1","Oh, are we leaving the country?"],
 
-  // PLAY "lights". mark: in the launch by (205,410). todo: "Set the harbour lights to hold". Countdown: the ferry reaching the mouth.
-  // The channel is gone, and she is moving anyway. Five green lamps in the water, (205,410), (230,430), (260,440), (262,330), (240,345). Come
-  // alongside, press act, and each one turns red with a clunk. Her horn gets nearer every time.
-  // lost: ["She sailed","Ferro waved. It seemed rude not to."]
-  // lost: ["Green means go","It meant it."]
-  // lost: ["Again","She is large and slow. You are neither. Use that."]
+  // A guest, about the driving. Fast, off the water, and past something with paint to spare:
+  "boat-fast-1":["guest1","My hat's gone! Keep going!"],
+  "boat-fast-2":["guest1","Is it meant to make that noise?"],
+  "boat-fast-3":["invoice","I'm a stuntman. This is not a stunt. This is a commute."],
+  "boat-air-1":["guest1","We left the water!"],
+  "boat-air-2":["guest1","Again! Not you, spine."],
+  "boat-air-3":["invoice","That was a jump. I'm off duty."],
+  "boat-near-1":["guest1","I could read the rust on that!"],
+  "boat-near-2":["invoice","Closer next time. They pay by the inch."],
+  // Max in the water, and the boat not:
+  "boat-swim-1":["guest1","Do we tip him now, or when he's back?"],
+  "boat-swim-2":["ferro","The boat goes under you. That's the arrangement."],
+
+  // PLAY "lights". mark: in the launch, north of the channel. Countdown: the ferry reaching the mouth. The channel is gone, and she is moving
+  // anyway. Five lamps in the water. Pass close enough and the guest slaps each one round to hold with a clunk. She stops for every one of them,
+  // a little nearer each time.
   "boat-lights-1":["max","She's moving."],
   "boat-lights-2":["ferro","Ah. He's going out on the lights. Bold. I did that."],
   "boat-lights-3":["ferro","Five of them. Set them all to hold and no captain moves. It's manners."],
+  "boat-lights-5":["guest1","I'll do the switches! Just get me close!"],
+  "boat-slap-1":["guest1","Got it!"],
+  "boat-slap-2":["guest1","That one's stiff!"],
+  "boat-slap-3":["guest1","Hold, please!"],
+  // Across her bow:
+  "boat-bow-1":["invoice","Now that is a stunt."],
   // The ferry's loudhailer (extra captain "Captain"), as lights go red. One of:
   "boat-captain-1":["captain","That was green. That was definitely green."],
   "boat-captain-2":["captain","Who is touching my lights?"],
@@ -87,14 +108,14 @@ export const words:Record<string,Line>={
   // On the fifth:
   "boat-lights-4":["guest1","Five stars. When's the next one?"],
 
-  // FILM hold, silent 4. Water level. The fifth lamp, red, with the launch tied to it. The bow comes in from the top of the picture and does not
-  // stop, and does not stop, and stops. A drip. Then a seaplane goes over from the yacht, low enough to part Max's hair.
+  // FILM hold, silent 4. Water level. A lamp on hold, with the launch under it. The bow comes in from the top of the picture and does not
+  // stop, and does not stop, and stops. The anchor goes. Then a seaplane goes over from the yacht, low enough to part Max's hair.
   "boat-hold-1":["captain","We're on hold."],
   "boat-hold-2":["ferro","Till Saturday. Buoys need a man and a kettle."],
+  // Back on the dock, dripping:
+  "boat-bill-1":["invoice","One suit, pressed. Sixty dollars. Three hundred and ten."],
   "boat-hold-3":["max","That's Vale's plane."],
   "boat-hold-4":["ferro","Full of film. He keeps every take."],
   "boat-hold-5":["max","I can't fly."],
   "boat-hold-6":["ferro","You can. Landing wants practice."],
-  // Back on the dock, dripping:
-  "boat-bill-1":["invoice","One suit, pressed. Sixty dollars. Three hundred and ten."],
 };
