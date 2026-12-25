@@ -18,9 +18,15 @@ const lost={
 const one=(s:Story,base:string,every=0,of=4)=>{
   const t=s.game.time;if(!s.quiet||t-(s.told[base]??-99)<every)return false;s.told[base]=t;s.n[base]=(s.n[base]??0)+1;s.say("sheet-"+base+"-"+((s.n[base]-1)%of+1),0);return true;
 };
+// Some things cannot wait for the end of a sentence.
+const cutin=(s:Story)=>{s.hush();s.free=0};
 const face=(s:Story,id:string,to:Point)=>{const a=s.who(id);a.yaw=angle(a,to)};
 const turn=(s:Story,id:string,to:Point,dt:number)=>{const a=s.who(id);a.yaw+=wrap(angle(a,to)-a.yaw)*Math.min(1,dt*4)};
 
+// Nobody else came. Whoever happens to be passing is further down the street before the picture starts.
+function empty(s:Story,p:Point,r:number){
+  const g=s.game;for(const a of g.actors)if(!a.fixed&&near(a,p,r)){const x=a.x-r*1.8;if(g.world.hit(x,a.z,.45,g.world.floor(x,a.z,2),1.7))continue;Object.assign(a,{x,state:"stroll",look:undefined,home:{x,z:a.z}})}
+}
 // The set on a Wednesday, and the car it left behind.
 function morning(s:Story){
   s.build("lot").on=false;s.build("photos");s.car("stunt","coupe",-128,337,east,red);
@@ -48,7 +54,7 @@ const bay=(i:number)=>offset(bays,-east,[-6.6,-2.2,2.2,6.6][i],0);
 
 // Tin. Each plate leaves the drum in its own time, lands twice, and lies where it was always going to lie.
 const mouth={x:59.62,z:-194,y:walk+.42},lands:[x:number,z:number,yaw:number,at:number][]=[[60.5,-194.5,.6,.25],[60.9,-193.7,-1.9,.5],[60.35,-193.5,2.7,.62],[61.4,-194.6,1.2,.95],[61.1,-195.2,-.4,1.5],[61.75,-193.95,2.2,2.5]];
-const path:[number,number][]=[[59.7,-194],[60.6,-194.5],[61.9,-195],[63,-194.9],[63.35,-194.35],[62.95,-194.02],[62.62,-193.72]],starts=3,rolls=2.9,settles=1;
+const path:[number,number][]=[[59.7,-194],[60.6,-194.5],[61.9,-195],[63,-194.9],[63.35,-194.35],[62.85,-193.95],[62.5,-193.3]],starts=3,rolls=2.9,settles=1;
 export const pours=starts+rolls+settles;
 function spill(s:Story,t:number){
   const g=s.game;
@@ -66,7 +72,7 @@ function spill(s:Story,t:number){
     }
   }
 }
-const yellow=-1.35;
+const yellow=1.2;
 const tipped=(s:Story)=>s.move("ninth",{x:59,z:-194,on:false,y:walk+.16,t:0});
 
 // A small cloud, in the colour of the bay that made it, and everybody's opinion of it.
@@ -80,7 +86,7 @@ function air(s:Story,g:Game,dt:number){
   s.pose("khan",hot?undefined:"arms",hot?"umbrella":undefined);s.pose("moxie",hot?"kneel":s.quiet?"arms":undefined);s.pose("invoice","write","clipboard");
 }
 const labels=(s:Story):Dress=>({lost:lost.labels,field:{y:walk,yaw:-east,drums:homes,bays:[0,1,2,3].map(bay)},hear(news,n){
-  if(news==="right")one(s,"right",5);else if(news==="wrong"){cloud(s,n);s.hush();one(s,"bad")}else if(news==="slow")one(s,"slow",8);
+  if(news==="right")one(s,"right",5);else if(news==="wrong"){cloud(s,n);cutin(s);one(s,"bad")}else if(news==="slow")one(s,"slow",8);
 }});
 
 // Behind Safe Enough the yard belongs to other people, so the two who came along are put there with it.
@@ -89,7 +95,7 @@ function yard(s:Story,g:Game){
   g.actors=[];add("moxie","Moxie",-19,1.6,[-27,6.5]);add("invoice","Invoice",7,14.6,[8,14.6],"kneel");s.say("sheet-cones-1",.3);s.say("sheet-cones-2",1.4);
 }
 const cones=(s:Story):Dress=>({lost:lost.cones,hear(news,n){
-  const g=s.game;if(news==="cone"){s.hush();if(n>4&&n<8&&!s.n.bent){s.n.bent=1;s.say("sheet-cone-4",0)}else one(s,"cone",0,3)}
+  const g=s.game;if(news==="cone"){cutin(s);if(n>4&&n<8&&!s.n.bent){s.n.bent=1;s.say("sheet-cone-4",0)}else one(s,"cone",0,3)}
   else if(news==="gate"&&(n===3||n===6||n===8)&&!s.town.school.hits)one(s,"gate",3);
   else if(news==="pass")g.actors=g.actors.filter(a=>a.id!=="moxie"&&a.id!=="invoice");
 }});
@@ -97,33 +103,34 @@ const cones=(s:Story):Dress=>({lost:lost.cones,hear(news,n){
 // Films.
 const eye=1.6;
 const chair:Shot[]=[
-  {for:2.3,from:()=>[-111.9,2.35,341.9,-118.6,2.2,339.2,40],to:()=>[-112.9,2.25,341.6,-118.4,2.15,339.4,38],fade:"in",begin(s){s.place(-122,337.4,east);s.stroll(-116.4,337.9);s.put("khan",-118,340,east,undefined,"sit");s.pose("khan","sit","cup")}},
-  {from:()=>[-114.2,2.7,341.4,-117.6,2.3,338.9,40],for:1,say:["sheet-chair-1","sheet-chair-2"],begin(s){s.place(-116.4,338,-.7);s.pose("khan","sit","cup")}},
-  {from:()=>[-118.05,2.85,340.02,-116.98,1.7,340,30],to:()=>[-117.85,2.6,340.02,-116.95,1.7,340,27],for:1,say:["sheet-chair-3"]},
-  {from:()=>[-115.75,2.42,339.35,-118.02,2.42,340.02,27],to:()=>[-116.05,2.44,339.45,-118.02,2.44,340.02,24],for:1,say:["sheet-chair-4","sheet-chair-5"],begin(s){s.pose("khan","sit")}},
+  {for:2.3,from:()=>[-111.9,2.35,341.9,-118.6,2.2,339.2,40],to:()=>[-112.9,2.25,341.6,-118.4,2.15,339.4,38],fade:"in",begin(s){empty(s,{x:-114,z:338},24);s.place(-122,337.4,east);s.stroll(-116.4,337.9);s.put("khan",-118,340,east,undefined,"sit");s.pose("khan","sit","cup")}},
+  {from:()=>[-114.2,2.7,341.4,-117.6,2.3,338.9,40],for:5.3,say:["sheet-chair-1","sheet-chair-2"],begin(s){s.place(-116.4,338,-.7);s.pose("khan","sit","cup")}},
+  {from:()=>[-118.05,2.85,340.02,-116.98,1.7,340,30],to:()=>[-117.85,2.6,340.02,-116.95,1.7,340,27],for:4.7,say:["sheet-chair-3"]},
+  {from:()=>[-115.75,2.42,339.35,-118.02,2.42,340.02,27],to:()=>[-116.05,2.44,339.45,-118.02,2.44,340.02,24],for:7.1,say:["sheet-chair-4","sheet-chair-5"],begin(s){s.pose("khan","sit")}},
 ];
 const arrive:Shot[]=[
-  {from:()=>[60.9,2.35,-197.9,56.4,2.4,-193,42],to:()=>[60,2.4,-197.5,56,2.45,-193.6,38],for:1,say:["sheet-door-1"],begin(s){pavement(s,"door");const [x,z]=cast.door.max;s.place(58.9,-189.6,-2.6,"",walk);s.stroll(x,z);s.put("khan",57.6,-188.4,-2.7,walk);s.walk("khan",56.3,-191.3,1.9);s.put("moxie",53.2,-196,1.2,walk);s.walk("moxie",55,-195.3,1.7)},tick(s,g,t,dt){if(t>1.3)turn(s,"moxie",g.hero,dt);if(t>1.6)turn(s,"khan",s.who("moxie"),dt)}},
-  {from:()=>[56.9,3.05,-194.5,55,2.95,-195.3,36],to:()=>[56.7,3.05,-194.6,55,2.95,-195.3,33],for:1,say:["sheet-door-2"],begin(s){pavement(s,"door");s.pose("moxie","point")}},
-  {from:()=>[55.2,3.1,-194.1,57.4,2.95,-193.4,38],for:1,say:["sheet-door-3","sheet-door-4"],begin(s){s.pose("moxie","shrug")}},
-  {from:()=>[56.4,3.05,-193.4,58.4,2.95,-192.4,34],for:1,say:["sheet-door-5"],begin(s,g){s.pose("invoice","bow","clipboard");g.hero.yaw=angle(g.hero,s.who("invoice"))},tick(s,_,t){if(t>.9)s.pose("invoice",undefined,"clipboard")}},
+  {from:()=>[60.9,2.35,-197.9,56.4,2.4,-193,42],to:()=>[60,2.4,-197.5,56,2.45,-193.6,38],for:3.9,say:["sheet-door-1"],begin(s){pavement(s,"door");const [x,z]=cast.door.max;s.place(58.9,-189.6,-2.6,"",walk);s.stroll(x,z);s.put("khan",57.6,-188.4,-2.7,walk);s.walk("khan",56.3,-191.3,1.9);s.put("moxie",53.2,-196,1.2,walk);s.walk("moxie",55,-195.3,1.7)},tick(s,g,t,dt){if(t>1.3)turn(s,"moxie",g.hero,dt);if(t>1.6)turn(s,"khan",s.who("moxie"),dt)}},
+  {hand:.2,from:()=>[56.9,2.95,-194.7,54.95,2.82,-195.3,34],to:()=>[56.6,2.95,-194.8,54.95,2.85,-195.3,32],for:3.2,say:["sheet-door-2"],begin(s){pavement(s,"door");s.pose("moxie","point")}},
+  {hand:.2,from:()=>[55.2,2.92,-194.1,57.4,2.68,-193.4,38],for:5.1,say:["sheet-door-3","sheet-door-4"],begin(s){s.pose("moxie","shrug")}},
+  {from:()=>[56.4,2.95,-193.4,58.4,2.78,-192.4,34],for:3.4,say:["sheet-door-5"],begin(s,g){s.pose("invoice","bow","clipboard");g.hero.yaw=angle(g.hero,s.who("invoice"))},tick(s,_,t){if(t>.9)s.pose("invoice",undefined,"clipboard")}},
   {for:3.6,from:()=>[56.8,3.05,-193.1,58.4,3,-192.4,27],to:()=>[57,3.05,-193,58.4,3,-192.4,25],begin(s){s.pose("invoice","read","clipboard");s.say("sheet-door-6",1.25)},tick(s,_,t){if(t>1.2)s.pose("invoice","write","clipboard")}},
 ];
 const tin:Shot[]=[
   // Low, on the planks, with the drum coming.
-  {from:()=>[60.6,1.75,-195.4,59,2.05,-192.4,38],to:()=>[60.5,1.8,-195.6,59,2,-193.4,38],say:["sheet-plates-1"],for:2.7,begin(s){pavement(s,"plates");s.place(59.1,-190.8,Math.PI,"",walk);s.stroll(59.1,-192.9);s.act("push")},tick(s,g,t){const k=clamp(t/2.1),d=2.4*(1-(1-k)**1.5);s.move("ninth",{z:-191.6-d,t:d/.37,yaw:Math.PI+Math.sin(t*31)*.03*(1-k)});if(g.tick%11===0&&k<1)g.emit("step",{x:59,y:walk,z:-191.6-d},.6,"tin")}},
-  {from:()=>[59.6,2.7,-195.2,57.9,2.75,-194,36],to:()=>[59.4,2.7,-195,57.9,2.75,-194,33],for:1,say:["sheet-plates-2"],begin(s){s.act();s.pose("moxie","listen")}},
+  {from:()=>[60.8,1.72,-195.9,58.9,2.3,-192.4,42],to:()=>[60.7,1.76,-196.1,58.9,2.3,-193.2,42],say:["sheet-plates-1"],for:2.7,begin(s){pavement(s,"plates");s.place(59.1,-190.8,Math.PI,"",walk);s.stroll(59.1,-192.9);s.act("push")},tick(s,g,t){const k=clamp(t/2.1),d=2.4*(1-(1-k)**1.5);s.move("ninth",{z:-191.6-d,t:d/.37,yaw:Math.PI+Math.sin(t*31)*.03*(1-k)});if(g.tick%11===0&&k<1)g.emit("step",{x:59,y:walk,z:-191.6-d},.6,"tin")}},
+  {from:()=>[59.6,2.7,-195.2,57.9,2.75,-194,36],to:()=>[59.4,2.7,-195,57.9,2.75,-194,33],for:3.8,say:["sheet-plates-2"],begin(s){s.act();s.pose("moxie","listen")}},
   {for:pours+.7,from:()=>[64.2,2.15,-191.7,60.7,1.75,-194.2,42],to:()=>[64.35,1.85,-192.5,61.9,1.6,-194,38],begin(s){tipped(s);s.pose("moxie","reach");s.n.pour=0},tick(s,g,t){spill(s,t);for(const [,,,at] of [...lands,[0,0,0,starts]])if(t>=at+.42&&t-1/60<at+.42)g.emit("step",{x:60.6,y:walk,z:-194},1,"tin");if(t>4.4)s.pose("moxie")}},
   {for:2.4,from:()=>[61.7,2.25,-194.1,63.2,2.95,-193.4,34],to:()=>[61.9,2.3,-194,63.2,2.98,-193.4,29],begin(s){s.say("sheet-plates-3",.7)}},
-  {from:()=>[61.5,1.95,-194.75,62.95,2.1,-193.5,34],to:()=>[61.7,1.95,-194.6,62.95,2.12,-193.5,31],for:1,say:["sheet-plates-4"],begin(s){s.pose("khan","kneel")}},
+  {from:()=>[60.35,2.55,-195.1,62.7,2,-193.4,44],to:()=>[60.6,2.5,-194.95,62.7,2.05,-193.4,41],for:3.2,say:["sheet-plates-4"],begin(s){s.pose("khan","kneel")}},
 ];
 const card:Shot[]=[
-  {from:()=>[58.5,2.95,-195.9,56,2.75,-193.9,36],to:()=>[58.3,2.95,-195.7,56,2.8,-193.9,34],for:1,say:["sheet-card-1"],fade:"in",begin(s,g){pavement(s,"card");s.pose("moxie","reach","envelope");g.emit("punch",{x:56.2,y:walk+1.1,z:-193.9},.1)},tick(s,_,t){if(t>.7){s.pose("moxie","arms");s.act("read","envelope")}}},
-  {from:()=>[58.7,3.05,-194.4,57,3,-193.4,33],for:1,say:["sheet-card-2"],begin(s,g){g.hero.yaw=angle(g.hero,s.who("khan"));s.act("read","envelope")},tick(s,_,t){if(t>.5)s.act(undefined,"envelope")}},
+  {from:()=>[58.5,2.95,-195.9,56,2.75,-193.9,36],to:()=>[58.3,2.95,-195.7,56,2.8,-193.9,34],for:3.3,say:["sheet-card-1"],fade:"in",begin(s,g){pavement(s,"card");s.pose("moxie","reach","envelope");g.emit("punch",{x:56.2,y:walk+1.1,z:-193.9},.1)},tick(s,_,t){if(t>.7){s.pose("moxie","arms");s.act("read","envelope")}}},
+  {from:()=>[58.7,2.95,-194.4,57,2.76,-193.4,33],for:3.1,say:["sheet-card-2"],begin(s,g){g.hero.yaw=angle(g.hero,s.who("khan"));s.act("read","envelope")},tick(s,_,t){if(t>.5)s.act(undefined,"envelope")}},
   // He opens his mouth, and nothing comes.
   {for:2.7,from:()=>[57.4,3.05,-194,58.9,3.02,-195,29],to:()=>[57.7,3.05,-194.2,58.9,3.04,-195,23],begin(s){s.pose("khan");s.pose("invoice","write","clipboard")}},
-  {from:()=>[57.2,3.05,-193.3,58.7,2.95,-192.2,31],for:1,say:["sheet-card-3"],begin(s){s.pose("invoice","write","clipboard")},tick(s,_,t){if(t>.7)s.pose("invoice","pat")}},
-  {from:()=>[55.4,2.6,-191.3,57.6,2.55,-194.4,46],to:()=>[54.8,2.75,-190.6,57.6,2.55,-194.2,46],say:["sheet-card-4","sheet-card-5"],fade:"out",begin(s,g){s.act(undefined,"envelope");face(s,"khan",g.hero)},tick(s,g,t,dt){if(t>2.6)turn(s,"khan",s.who("moxie"),dt)}},
+  {from:()=>[57.2,3.05,-193.3,58.7,2.95,-192.2,31],for:3.1,say:["sheet-card-3"],begin(s){s.pose("invoice","write","clipboard")},tick(s,_,t){if(t>.7)s.pose("invoice","pat")}},
+  {for:3.9,from:()=>[55.55,3.1,-193.05,58.6,2.8,-194.95,36],to:()=>[55.7,3.08,-193.15,58.6,2.8,-194.95,33],say:["sheet-card-4"],begin(s,g){s.act(undefined,"envelope");face(s,"khan",g.hero)}},
+  {for:3.6,hand:.2,from:()=>[57.3,2.95,-194.75,55.25,2.8,-194.4,36],to:()=>[57.1,2.95,-194.7,55.25,2.82,-194.4,33],say:["sheet-card-5"],fade:"out",begin(s,g){s.pose("moxie","shrug");face(s,"moxie",g.hero)},tick(s,_,t){if(t>1.4)s.pose("moxie","point")}},
 ];
 
 // Khan talks when the road is quiet, and stops talking when it matters. The gaps are his.
