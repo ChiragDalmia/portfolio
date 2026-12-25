@@ -1,5 +1,5 @@
 import type { Look,Shot } from "../film.ts";
-import type { Game } from "../game.ts";
+import type { Game,Vehicle } from "../game.ts";
 import { speed } from "../ride.ts";
 import { angle,clamp,type Point } from "../spatial.ts";
 import type { Mission,Place,Step,Story } from "../story.ts";
@@ -27,7 +27,7 @@ const one=(s:Story,base:string,every:number)=>{
 
 // The two of them in the car. If he climbs out, or loses it, it comes back to him.
 function wheel(s:Story,g:Game){
-  const c=s.go("stunt"),h=g.hero;c.mate="khan";c.harm=0;if(h.ride==="stunt")return true;
+  const c=s.go("stunt"),h=g.hero;c.mate="khan";c.harm=0;if(h.ride==="stunt"){c.driver="hero";return true}
   if((c.sunk||gap(c,h)>90)&&h.state==="foot"&&h.ground&&!h.ride){g.tow(c);g.emit("rescue",c)}return false;
 }
 const task=(text:string)=>(s:Story)=>s.game.hero.ride==="stunt"?text:"Get back in the car";
@@ -40,7 +40,9 @@ const gate=(s:Story):Place=>{
 // What Khan makes of it all, for as long as he is being driven.
 function chat(s:Story,g:Game,dt:number){
   const c=g.riding,h=g.hero;if(!c)return;const v=speed(c),n=s.n,hit=g.events.find(e=>e.kind==="crash"&&e.force>.28&&near(e,h,3.2));
-  if(hit)one(s,"hit",11);n.idle=v<1.5?(n.idle??0)+dt:0;if(n.idle>4.5&&one(s,"wait",9))n.idle=0;
+  if(hit)one(s,"hit",11);
+  // The pavement in front of the set is the wrong way home.
+  if(s.step>1&&s.step<4&&v>9&&gap(h,home)<42&&(home.x-h.x)*h.vx+(home.z-h.z)*h.vz>0&&h.z<343)one(s,"wrong",20);n.idle=v<1.5?(n.idle??0)+dt:0;if(n.idle>4.5&&one(s,"wait",9))n.idle=0;
   n.clean=hit?0:v>34?(n.clean??0)+dt:Math.max(0,(n.clean??0)-dt);if(n.clean>12&&one(s,"good",24))n.clean=0;
   if(v>22&&!hit&&g.tick%4===0&&g.cars.some(o=>o!==c&&o.id!=="double"&&Math.abs(o.x-c.x)<3.4&&Math.abs(o.z-c.z)<3.4&&Math.hypot(o.vx-c.vx,o.vz-c.vz)>18))one(s,"near",15);
 }
@@ -59,6 +61,17 @@ function throng(s:Story,g:Game){
     if(gap(p,h)<70||g.world.hit(x,z,.6,y,1.7)||g.near(x,z).some(o=>!g.gone.has(o)&&gap(o,{x,z})<1.2)||gap({x,z},h)<110&&!g.flow.hidden(x,z,110,1))continue;
     Object.assign(old,{x,y,z,home:{x,z},axis:undefined,look:yaw-side*east,role:undefined,pal:undefined,yaw:yaw-side*east,walk:0,vx:0,vy:0,vz:0,goal:undefined,state:"still",until:1e9,clip:(["phone","cheer","phone","point","phone","clap"] as const)[k%6]});
     if(!fans.includes(old))fans.push(old);
+  }
+}
+
+// He is an actor, so he drives at his public. They are quick on their feet.
+function aside(g:Game,c:Vehicle,dt:number){
+  const v=speed(c);if(v<5)return;const fx=c.vx/v,fz=c.vz/v;
+  for(const a of g.actors){
+    if(a.fixed||a.state==="down"||Math.abs(a.x-c.x)>30||Math.abs(a.z-c.z)>30||Math.abs(a.y-c.y)>2)continue;
+    const dx=a.x-c.x,dz=a.z-c.z,f=dx*fx+dz*fz,l=dx*fz-dz*fx;if(f<-2||f>6+v*.55||Math.abs(l)>2.7)continue;
+    const k=(l>=0?1:-1)*8.6*dt,x=a.x+fz*k,z=a.z-fx*k;if(g.world.hit(x,z,.35,a.y+.3,1.2))continue;a.x=x;a.z=z;a.yaw=Math.atan2(fz*k,-fx*k);if(!a.vy&&a.state==="still")a.vy=2.6;
+    if(!g.events.some(e=>e.kind==="honk")&&g.tick%50===0)g.emit("honk",c,.7,c.model);
   }
 }
 
@@ -99,7 +112,7 @@ const opening:Shot[]=[
   {for:3.5,from:()=>[-133.6,1.75,154.6,-150,2.3,151.2,42],to:()=>[-134.4,1.7,155,-150,2.3,152,40],say:["drive-open-4"],begin(s){s.build("cart")},tick(s,g,t){
     push(s);const k=Math.max(0,t-1.1);s.move("cart",{x:-139+k*.3,z:152.8-k*k*.75,yaw:-east-Math.min(1.5,k*1.6)})}},
   // The rain at the end of the street comes on with the lights. That is where the job is.
-  {hour:19.6,for:2.8,from:me(h=>[h.x-5.2,1.62,h.z+1.6,h.x+12,3.1,h.z-1.2,46]),over:"DRIVER WANTED. CASH. EXPERIENCE OPTIONAL.",begin(s){s.air={wet:.85,rain:.3,fog:.1};s.act();stage(s);s.move("lot",{on:false});s.place(-168,338.4,east);s.stroll(-140,338);shoo(s,-160,338,16,5)},tick(s,g,t,dt){if(at(t,dt,.9))s.move("lot",{on:true})}},
+  {hour:19.6,for:2.8,from:me(h=>[h.x-5.2,1.62,h.z+1.6,h.x+12,3.1,h.z-1.2,46]),over:"DRIVER WANTED. CASH. EXPERIENCE OPTIONAL.",begin(s){s.air={wet:.85,rain:.3,fog:.1};s.act();stage(s);s.move("lot",{on:false});s.place(-168,338.4,east);s.stroll(-140,338);shoo(s,-160,338,16,5)},tick(s,g,t,dt){if(at(t,dt,.9)){s.move("lot",{on:true});g.emit("cue",{x:-140,y:3,z:336},1,"switch")}}},
   // The page.
   {hour:20.2,from:()=>[-136.4,2.1,339.8,-140.4,2.5,335.7,40],to:()=>[-136.9,2.15,339.3,-140.4,2.55,335.7,38],say:["drive-open-5"],begin(s){
     s.air={...wet};s.place(-140.4,336,.6);s.put("pip",-146.5,336.9,east);s.pose("pip",undefined,"clipboard");s.walk("pip",-141.6,336.2,3.6);shoo(s,-140,338,9,6);
@@ -135,7 +148,7 @@ const go:Step={
 // A cold start is already rolling.
 const roll=(s:Story,v:number,...ids:string[])=>{if(!s.n.roll)return;s.n.roll=0;for(const id of ids){const c=s.go(id);c.vx=Math.sin(c.yaw)*v;c.vz=Math.cos(c.yaw)*v}};
 // There are two red cars in town tonight. Anybody else's is another colour by the time he sees it.
-const paint=(g:Game,all=false)=>{if(all||g.tick%30===0)for(const c of g.cars)if(c.color===red&&c.id!=="stunt"&&c.id!=="double"&&(all||g.flow.hidden(c.x,c.z,120)))c.color=["#e9e2d0","#2c6e8f","#3d4450"][c.id.length%3]};
+const paint=(g:Game,all=false)=>{if(all||g.tick%30===0)for(const c of g.cars)if((c.color===red||c.color==="#f0483e")&&c.id!=="stunt"&&c.id!=="double"&&(all||g.flow.hidden(c.x,c.z,120)))c.color=["#e9e2d0","#2c6e8f","#3d4450"][c.id.length%3]};
 const duels=new WeakMap<Story,Double>();
 const chase:Step={
   mark:[-78,350,east,"stunt"],busy:true,todo:task("Stay ahead of your double"),goal:back(gate),
@@ -144,7 +157,7 @@ const chase:Step={
     s.say("drive-double-1",2.2);s.say("drive-double-2");s.say("drive-double-3");s.say("drive-double-4");
   },
   tick(s,g,dt){
-    roll(s,17,"stunt","double");chat(s,g,dt);throng(s,g);paint(g);const sat=wheel(s,g),d=duels.get(s)!,c=s.go("double"),n=s.n,did=d.step(c,dt);
+    roll(s,17,"stunt","double");chat(s,g,dt);throng(s,g);paint(g);const sat=wheel(s,g),d=duels.get(s)!,c=s.go("double"),n=s.n,did=d.step(c,dt);aside(g,c,dt);
     if(did==="look")one(s,"duke",6);if(did==="miss")one(s,"near",9);if(d.boxed>4.2)return lose(s,"double");
     // Nobody has to put up with him for ever, and whoever leaves him standing has earned it.
     if(s.time>46)d.most=0;if(s.time>60&&d.mood!=="last"&&d.mood!=="out")d.dare(c,Math.sin(c.yaw),Math.cos(c.yaw));n.clear=d.mood==="far"?(n.clear??0)+dt:0;n.over=d.mood==="out"?(n.over??0)+dt:0;
@@ -165,7 +178,9 @@ const patrol:Step={
     if(s.time<11){a.lost=0;for(const o of a.cops)if(o.ground&&speed(o)>6&&gap(o,g.hero)>26&&speed(o)<g.pace+8){o.vx*=1+dt*1.4;o.vz*=1+dt*1.4}}
     if(n.told){if(s.quiet)n.end=1}
     // Pulled over: she has a warning, and a favourite film.
-    else if(a.caught>2.2&&a.officer&&s.quiet){a.officer.id="sandy";a.officer.clip="write";s.say("drive-sandy-1",0);s.say("drive-sandy-2");a.caught=3.1;a.stand();n.told=1}
+    else if(a.caught>2.2&&a.officer){
+      s.hush();a.caught=Math.min(a.caught,2.6);if(s.quiet){a.officer.id="sandy";a.officer.clip="write";s.say("drive-sandy-1",0);s.say("drive-sandy-2");a.caught=3.1;a.stand();n.told=1}
+    }
     else if(a.last.id==="patrol"&&a.last.at>=n.since||g.time-n.since>45)n.end=1;
     return !!n.end&&sat;
   },
@@ -222,15 +237,16 @@ function float(s:Story,g:Game){
   const l=s.line;s.film!.age=0;if(l?.id.startsWith("drive-air")&&!s.n[l.id]){s.n[l.id]=1;l.until=g.time+Math.max(.36,s.lasts(l.id)*slow);s.free=l.until}
 }
 const over:Step={film:[
-  {for:.36,from:()=>[-97,1.75,291.5,-112,11.4,287,58],to:me(h=>[-96.4,1.75,291.2,h.x,h.y+.5,h.z,54]),begin(s){s.n.slow=slow;s.heat=1;s.line=undefined;s.free=0;s.say("drive-air-1",.06)},tick:float},
+  {for:.36,from:()=>[-97,1.75,291.5,-112,11.4,287,58],to:me(h=>[-96.4,1.75,291.2,h.x,h.y+.5,h.z,54]),begin(s,g){s.n.slow=slow;s.heat=1;g.emit("cue",g.hero,1,"hit");s.line=undefined;s.free=0;s.say("drive-air-1",.06)},tick:float},
   {for:.34,from:me(h=>[h.x+1.6,h.y+1.1,h.z-5.4,h.x+.6,h.y+.55,h.z,44]),to:me(h=>[h.x+6,h.y+.1,h.z-1.5,h.x+.3,h.y+.7,h.z,46]),begin(s){s.say("drive-air-2",.04)},tick:float},
   {for:3,from:()=>[-47,1.62,285.6,-70,4,287.2,40],to:me(h=>[-46.6,1.62,285.7,h.x,h.y+.6,h.z,42]),tick(s,g,t){float(s,g);if(g.hero.ground||t>1.2){s.film!.len=t;s.n.slow=0}}},
   // They look straight ahead for a while.
-  {for:3.6,from:me(h=>[13,1.65,289.2,h.x,h.y+.8,h.z,34]),to:me(h=>[h.x+6.5,1.75,288.6,h.x,h.y+.9,h.z,40]),begin(s){s.n.slow=0;s.heat=0;s.drive(-1,287,40)}},
+  {for:3.6,from:me(h=>[13,1.65,289.2,h.x,h.y+.8,h.z,34]),to:me(h=>[h.x+6.5,1.75,288.6,h.x,h.y+.9,h.z,40]),begin(s,g){s.n.slow=0;s.heat=0;s.song="";g.emit("cue",g.hero,1,"hush");s.drive(-1,287,40)}},
   {from:me(h=>[h.x+3.3,h.y+1.3,h.z-.45,h.x-.4,h.y+.95,h.z,38]),to:me(h=>[h.x+2.7,h.y+1.25,h.z-.2,h.x-.4,h.y+.95,h.z,34]),say:["drive-land-1","drive-land-2"]},
-  {from:me(h=>[h.x+2.6,h.y+1.25,h.z+.7,h.x-.2,h.y+.9,h.z,36]),say:["drive-land-3","drive-land-4"]},
+  {from:me(h=>[h.x+2.6,h.y+1.25,h.z+.7,h.x-.2,h.y+.9,h.z,36]),begin(s,g){g.emit("cue",g.hero,1,"phone");s.say("drive-land-3",1.1)},say:["drive-land-4"]},
   {from:me(h=>[h.x-7.5,1.9,h.z-3.4,h.x+3,2.5,h.z+1,44]),to:me(h=>[h.x-9,2.1,h.z-3.8,h.x+4,2.7,h.z+1,46]),say:["drive-land-5"],fade:"out",
     begin(s){const c=s.go("stunt");c.mate="";s.put("khan",c.x+.3,c.z+2,east);s.pose("khan","wave","umbrella")},tick(s,g,t,dt){if(at(t,dt,.8))s.walk("khan",22,286,1.8)}},
+  {for:2.6,card:"One More Take",from:seat},
 ],end(s,g){
   delete s.n.slow;const h=g.hero,c=s.go("stunt");if(h.ride!=="stunt"||gap(h,{x:2,z:287})>12||Math.abs(h.z-287)>3)s.place(2,287,east,"stunt");
   c.mate="";s.put("khan",c.x+9,286,east);s.pose("khan",undefined,"umbrella");s.air={wet:1,rain:.5,fog:.1};
