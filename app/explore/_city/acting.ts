@@ -78,7 +78,7 @@ const moves:Record<Clip,Move>={
   wave(p,c,t,_n,g){stand(p,t,{calm:c.calm});const w=sin(t*7.5);p.arm(g,2.35,.42+.12*w,.55+.18*w,0,-.1);p.a[(g<0?8:14)*3+2]=.3*w;p.add(1,-.03,0,-g*.05);p.look(0,-.06,g*.05)},
   clap(p,c,t){stand(p,t,{calm:c.calm});const w=c.calm?.5:.5+.5*sin(t*13);each(s=>p.arm(s,.86,.0,1.28,.5-.24*w,.05));p.look(0,-.02+.02*w)},
   bow(p,c,_t,n){const k=beat(n,.05,.75)*(1-beat(n,1.7,2.5));stand(p,0,{wide:-.02,calm:true});p.shift(0,-.02*k,-.1*k);p.set(0,.55*k);p.foot(-1,0,0,0,-.01);p.foot(1,0,0,0,-.01);p.set(1,.32*k);p.set(2,.12*k);p.arm(-1,mix(0,-.55,k),.14,mix(.25,.9,k),-.5*k);p.arm(1,mix(0,.75,k),.05,mix(.25,1.45,k),.85*k)},
-  kneel(p,c,t){p.shift(0,.47-p.hip,.02);p.foot(-1,.33,0,0,.05);p.foot(1,-.35,.045,1.2,.04);p.set(1,.14+.012*sin(t*1.6));p.set(2,.1);p.arm(-1,.72,.12,.75,.1);p.arm(1,.55,.12,1.0,.3)},
+  kneel(p,c,t){p.shift(0,.47-p.hip,.02);p.foot(-1,.33,0,0,.05);p.foot(1,-.35,.045,1.2,.04);p.set(1,.14+.012*sin(t*1.6));p.set(2,.1);if(c.hold){p.arm(-1,.72,.12,.75,.1);p.arm(1,.55,.12,1.0,.3)}else{p.arm(-1,.5,.06,.6,.1);p.arm(1,.12,.14,.5,.2)}},
   write(p,c,t){if(!c.calm)p.shift(.01*sin(t*.5),0);stand(p,t*.4,{wide:.03,calm:true});p.arm(-1,.62,.1,1.55,.42,-.1);const w=c.calm?0:sin(t*9)*.035*(sin(t*1.1)>-.6?1:0);p.arm(1,.78+w*.4,.06,1.5+w,.62+w,.25);p.add(1,.08);p.look(-.1,.4+.03*sin(t*1.1))},
   read(p,c,t){stand(p,t*.5,{wide:.03,calm:c.calm});each(s=>p.arm(s,.72,.06,1.32,.36,-.1));p.add(1,.05);p.look(.05*sin(t*1.4),.38)},
   phone(p,c,t,_n,g){stand(p,t*.7,{wide:.04,calm:c.calm});p.arm(g,1.02,.62,2.38,.42);p.arm(-g,.32,.1,1.42,.72);p.look(-g*.1,.03,-g*.13)},

@@ -28,7 +28,7 @@ export type Step={
 export type Mission={id:string;title:string;hour:number;pay:number;opens?:string;
   // What the screen says on the way to `at`. A mission that follows on goes straight from the last one, with nobody moved.
   call?:string;follow?:boolean;
-  // A sad one ends without brass, confetti or fireworks.
+  // It ends in silence: no fanfare, no paper in the air. The "win" it sends has no force in it.
   end?:"quiet";
   air?:Partial<Air>;song?:string;at:Mark;dress?:(s:Story,g:Game)=>void;steps:Step[]};
 // Everything a set puts in the way of feet and wheels, measured from its own middle with its front along +z. The picture of it is in stage.ts.

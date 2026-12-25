@@ -10,7 +10,7 @@ import { clear,fan,hears,loud,rays,sees,torch,turn,type Eye } from "./watch.ts";
 // One Bolt. Three men, three torches and an argument. Wherever the argument points, the light goes, and the light is all they see by.
 // While they look at Invoice, one torch shines down the gap, one across the north lane and one across the south yard. Nobody crosses until they point.
 const post={bruno:[-135,474.9],tito:[-132.4,479],lars:[-130,470.6],invoice:[-130.5,475]} as const;
-const pickup={x:-148,z:482},van={x:-132,z:444},hole={x:-104,z:475},taxi={x:-152.6,z:452},desk={x:-106.6,z:466},corner={x:-105.4,z:458.6},gate={x:-102.6,z:489.2},cart={x:-146.4,z:450.6};
+const pickup={x:-148,z:482},van={x:-132,z:444},hole={x:-104,z:475},taxi={x:-152.6,z:452},desk={x:-106.6,z:466},corner={x:-105.4,z:458.6},gate={x:-102.6,z:489.2},walt={x:-101.95,z:490.3},cart={x:-146.4,z:450.6};
 const kerb=[-96.3,447,0] as const;
 type Look=Point|"up"|"invoice"|"tito"|"form";
 type Bit={lines:[id:string,look:Look][];dwell?:number};
@@ -44,7 +44,7 @@ function dress(s:Story,g:Game,search=false){
   const man=(id:string,name:string,x:number,z:number,yaw:number)=>{const a=s.extra(id,name,"mechanic",x,z,yaw);a.pace=2.6;a.hold=grip;y.men.push({id,eye:{x,z,y:a.y,yaw,far:torch.far,half:torch.half},on:true,look:"invoice",path:[],rest:0,hot:0})};
   if(!search){man("mechanic1","Bruno",...post.bruno,1.4);man("mechanic2","Tito",...post.tito,.6);man("mechanic3","Lars",...post.lars,-.3);s.put("invoice",...post.invoice,-2.4);s.pose("invoice",undefined,"bolt")}
   else{man("mechanic1","Bruno",-113.4,489.2,1.6);man("mechanic2","Tito",-123,480,1.6);man("mechanic3","Lars",-146,461,-2.4);hunt(s,y)}
-  s.extra("gateman","Walt","mechanic",gate.x,gate.z,-1.2,undefined,"lean");s.pose("gateman","lean","clipboard");
+  s.extra("gateman","Walt","mechanic",walt.x,walt.z,-Math.PI/2,undefined,"lean");s.pose("gateman","lean","clipboard");
   y.men.forEach((_,i)=>s.build(lamp(i)));
   const c=s.car("hero","coupe",kerb[0],kerb[1],kerb[2],"#d9433a");c.mate="khan";
   shoo(g,true);
@@ -54,14 +54,15 @@ function dress(s:Story,g:Game,search=false){
 }
 // Somewhere else, a long way from here.
 const off=(g:Game,a:Game["actors"][number])=>{const n=Math.abs(Math.round(a.home.x*3))%17,x=-20-n*1.4,z=-440+n;Object.assign(a,{x,z,y:g.world.floor(x,z,3),home:{x,z},goal:undefined,walk:Math.min(a.walk,6)})};
-// Nobody else is out in this rain, on the pavement or on a roof.
-const empty=(g:Game)=>{for(const a of g.actors)if(!a.fixed&&a.state!=="drive"&&Math.hypot(a.x-kerb[0],a.z-kerb[1])<64)off(g,a)};
+// Nobody else is out here, on the pavement or on a roof, as far as the lens can see.
+const empty=(g:Game)=>{for(const a of g.actors)if(!a.fixed&&a.state!=="drive"&&Math.hypot(a.x-kerb[0],a.z-kerb[1])<130)off(g,a)};
 // The night shift is three men. Whoever wanders in turns round at the edge, and whoever the city puts down in the middle is put down elsewhere.
 // Nothing drives down this street either, so the car is where he left it.
 function shoo(g:Game,cut=false){
   for(const c of g.cars)if(c.driver==="npc"&&Math.abs(c.x+90)<14&&Math.abs(c.z-475)<95)g.respawn(c);
   for(const a of g.actors){
-    if(a.fixed||a.x<-189||a.x>-94.6||a.z<412||a.z>514)continue;const deep=Math.min(a.x+189,-94.6-a.x,a.z-412,514-a.z);
+    // A joke from a passer-by would give the whole yard away.
+    a.hush=Math.max(a.hush,g.time+3);if(a.fixed||a.x<-189||a.x>-94.6||a.z<412||a.z>514)continue;const deep=Math.min(a.x+189,-94.6-a.x,a.z-412,514-a.z);
     if(cut||deep>3)off(g,a);else{a.goal=undefined;a.yaw=Math.atan2(a.x+142,a.z-475);a.home={x:a.x,z:a.z}}
   }
 }
@@ -141,7 +142,9 @@ function crouch(s:Story,g:Game,y:Yard,dt:number,pace:number){y.still=pace<.3&&g.
 function visit(s:Story,g:Game,y:Yard,dt:number,pace:number){
   const h=g.hero,now=g.time,l=y.men[2],a=s.who(l.id),extra=boxes(g);if(!y.search)argue(s,g,y);else if(now>y.next&&s.quiet&&y.line<3){const id="bolt-vale-"+ ++y.line;s.say(id,.1);y.next=now+s.lasts(id)+.4}
   if(!y.search){const d=gap(a,h);a.pace=clamp(d*.8,2.2,5.2);if(d>4)l.path=[[h.x+(a.x-h.x)/d*2.6,h.z+(a.z-h.z)/d*2.6]];else l.path=[];l.look=h;if(office(h)&&d<7)l.path=[]}
-  const tour=near(h,pickup,17)?1:near(h,taxi,11)?2:near(h,desk,9)?3:0;if(tour&&(s.quiet||!!s.line?.id.includes("argue"))&&!y.search&&!y.said.has("tour"+tour)&&near(a,h,14)){y.said.add("tour"+tour);cut(s,"bolt-tour-"+tour);y.next=now+3.4}
+  const tour=near(h,pickup,17)?1:near(h,taxi,13)?2:near(h,desk,9)?3:0,left=bits[y.bit].lines.length-y.line,quick=tour===2&&near(h,taxi,8);
+  // Lars lets whoever is talking finish the line, and the joke if it is nearly over, before he shows anybody anything. At the taxi he is quicker.
+  if(tour&&!y.search&&(left!==1||quick)&&!y.said.has("tour"+tour)&&near(a,h,14)){y.next=Math.max(y.next,now+.5);if(s.quiet||quick){y.said.add("tour"+tour);cut(s,"bolt-tour-"+tour);y.next=now+3.4}}
   y.met||=near(a,h,13)&&clear(g.world,{x:a.x,z:a.z,y:a.y},h,extra);const lost=y.met&&!y.search&&inside(h)&&!office(h)&&![...y.men.map(m=>({...m.eye})),{...s.who("gateman")}].some(e=>gap(e,h)<46&&clear(g.world,e,h,extra)),runs=pace>7.4||!!g.riding&&pace>3;
   y.seen=clamp(y.seen+dt*(runs?.75:lost?.2:-.35));if(y.seen>.3&&(runs||lost)&&now>y.heard){y.heard=now+5;cut(s,"bolt-badge-"+(runs?1:2));y.next=now+3}
   s.n.guest=1;s.n.seen=y.seen;s.heat=.1;s.act();if(y.seen>=1){y.caught=now+.5;s.hush()}return;
@@ -176,7 +179,7 @@ const walk:Shot[]=[
   {begin(s){for(const m of yards.get(s)!.men)m.look="invoice"},from:()=>[-128.2,3.1,474.4,-134.6,2.4,475.6,46],to:()=>[-128.6,3,474.5,-134.6,2.4,475.6,43],say:["bolt-walk-4"],tick:still}];
 const tick:Shot[]=[
   // He has the back hem of the sheet in both hands, and there is red light under it.
-  {begin(s){const y=yards.get(s)!;s.place(-152.6,448.72,0);s.act("carry");s.move("meter",{t:.3});s.n.seen=0;for(const m of y.men){m.look="up";m.path=[]}},from:()=>[-149.7,1.8,447.6,-152.5,2.05,449.3,42],to:()=>[-150.2,1.85,447.7,-152.5,2.08,449.3,38],for:2.3,tick:still},
+  {begin(s){const y=yards.get(s)!;s.place(-152.6,448.72,0);s.act("read");s.move("meter",{t:.3});s.n.seen=0;for(const m of y.men){m.look="up";m.path=[]}},from:()=>[-151.4,2.75,451.1,-152.55,2.42,448.75,38],to:()=>[-151.6,2.7,450.8,-152.55,2.42,448.75,34],tall:(_,k)=>[-151.7,2.9,451.3-k*.3,-152.55,2.2,448.75,40],for:2.3,tick:still},
   {begin(s){s.move("meter",{t:1})},from:()=>[-152.6,2.12,453.05,-152.6,2.02,452,42],to:()=>[-152.6,2.06,452.62,-152.6,2.02,452,34],tall:(_,k)=>[-152.6,2.1,453.05-k*.2,-152.6,2.02,452,58],say:["bolt-tick-3","bolt-tick-4"],tick:still}];
 // The cars nobody crushed, one form each, and one more.
 const cars=["CREAM SEDAN","RED PICKUP","PINK CONVERTIBLE","TEAL CAMPER","GREEN VAN","BLUE HATCH","YELLOW TAXI"];
@@ -194,25 +197,26 @@ const forms:Shot[]=[
   {begin(s){page(s,mine(s))},from:()=>[-107.42,2.58,466,-107.69,2.05,466,38],to:()=>[-107.46,2.5,466,-107.69,2.05,466,36],tall:(_,k)=>[-107.42,2.62-k*.04,466,-107.69,2.05,466,74],say:["bolt-forms-4"],for:2.6,tick:still},
   {begin(s){s.act()},from:s=>eyes(s,"max",.95),to:s=>eyes(s,"max",.8),for:1.7,tick:still},
   // The argument has stopped, and he has not noticed.
-  {begin(s,g){dress(s,g,true);inn(s);s.put("vale",-107.6,457.6,1.6);const y=yards.get(s)!;for(const m of y.men)m.path=m.id==="vale"?[[-104.7,459.4,9]]:[]},from:()=>[-105.5,2.4,469.4,-104.7,2.35,460,36],to:()=>[-105.3,2.35,468.4,-104.6,2.4,460,30],tall:(_,k)=>[-105.5+k*.2,2.4,469.4-k,-105,2.3,460,40-k*5],say:["bolt-forms-5"],for:4,tick:still}];
+  {begin(s,g){dress(s,g,true);inn(s);s.put("vale",-107.6,457.6,1.6);const y=yards.get(s)!;for(const m of y.men)m.path=m.id==="vale"?[[-104.2,459.7,9]]:[]},from:()=>[-105.5,2.4,469.4,-104.7,2.35,460,36],to:()=>[-105.1,2.35,467.6,-104.3,2.45,460,24],tall:(_,k)=>[-105.5+k*.2,2.4,469.4-k,-105,2.3,460,40-k*5],say:["bolt-forms-5"],for:4,tick:still}];
+// He is in no hurry. A goal always one step ahead keeps him at a walk.
+const amble=(s:Story,x:number,z:number)=>{const h=s.game.hero,d=Math.hypot(x-h.x,z-h.z)||1;s.stroll(h.x+(x-h.x)/d*.355,h.z+(z-h.z)/d*.355)};
 // Vale has walked through his own yard to be at the gate first, and now he has the book.
 const book:Shot[]=[
-  {begin(s){const y=yards.get(s)!;stop(s);s.act();y.men.splice(3);s.strike(lamp(3));[[-102.8,480.2],[-103.7,477.2],[-107.6,479.8]].forEach(([x,z],i)=>{const m=y.men[i],a=s.put(m.id,x,z,0);a.hold=grip;m.path=[];m.look=marks.max;m.eye.yaw=a.yaw=angle(a,marks.max)});
-      s.place(marks.max.x,marks.max.z,0);s.put("vale",marks.vale.x,marks.vale.z,Math.PI);s.pose("vale",undefined,"clipboard");s.put("gateman",-101.9,490.2,-2.6);s.pose("gateman","salute")},
+  {begin(s,g){empty(g);const y=yards.get(s)!;stop(s);s.act();y.men.splice(3);s.strike(lamp(3));[[-102.8,480.2],[-103.7,477.2],[-107.6,479.8]].forEach(([x,z],i)=>{const m=y.men[i],a=s.put(m.id,x,z,0);a.hold=grip;m.path=[];m.look=marks.max;m.eye.yaw=a.yaw=angle(a,marks.max)});
+      s.place(marks.max.x,marks.max.z,0);s.put("vale",marks.vale.x,marks.vale.z,Math.PI);s.pose("vale",undefined,"clipboard");s.put("gateman",walt.x,walt.z,-2.6);s.pose("gateman","salute")},
     from:()=>[-105.35,2.95,483.5,-104.2,2.72,487.3,30],to:()=>[-105.15,2.9,484,-104.25,2.72,487.3,26],tall:(_,k)=>[-105.3,2.9,483.6+k*.4,-104.3,2.7,487.3,34],say:["bolt-out-1"],tick:still,fade:"in"},
-  {begin(s){s.pose("vale","reach","clipboard")},from:()=>[-105.6,2.75,485.3,-104.5,2.5,486.9,36],to:()=>[-105.5,2.75,485.4,-104.5,2.5,486.9,33],say:["bolt-out-2"],tick:still},
+  {begin(s){s.pose("vale","reach","clipboard")},from:()=>[-106,2.7,485.7,-104.5,2.5,487,36],to:()=>[-105.9,2.7,485.75,-104.5,2.52,487,33],say:["bolt-out-2"],tick:still},
   {begin(s){s.pose("vale",undefined,"clipboard")},from:s=>face(s,"max",1.45,-.4,31),to:s=>face(s,"max",1.3,-.36,29),say:["bolt-out-3"],tick:still},
   {from:s=>face(s,"vale",1.35,.34,30),to:s=>face(s,"vale",1,.26,27),say:["bolt-out-4"],tick:still},
   // Max goes, and Vale watches him go. Nobody stops anybody.
-  {begin(s){s.put("vale",-103.2,486.6,1.35);s.pose("vale","arms");s.place(-101.4,487.4,1.4);s.stroll(-98.4,480)},from:()=>[-96.7,2.3,479.2,-101.7,2.45,486.4,36],to:()=>[-96.5,2.3,478.6,-102.2,2.45,486.4,32],for:2.8,tick:still}];
+  {begin(s){s.put("vale",-103.2,486.6,1.35);s.pose("vale","arms");s.place(-100.6,486.6,2.7)},from:()=>[-96.9,2.3,479.2,-102.3,2.45,486.4,34],to:()=>[-96.7,2.3,478.8,-102.6,2.45,486.4,30],tall:(_,k)=>[-97,2.4,476.6-k*.3,-101.8,2.2,486.5,39-k*3],for:2.8,tick(s,g,t,dt){still(s,g,t,dt);amble(s,-98.2,478)}}];
 const marks={max:{x:-104.4,z:485},vale:{x:-104.4,z:487.1}};
 // Parking a car empties it, so whoever was in it gets back in.
 const park=(s:Story)=>{const c=s.car("hero","coupe",kerb[0],kerb[1],kerb[2],"#d9433a");if(s.game.hero.ride==="hero")c.driver="hero";c.mate="khan";return c};
 // On an upright phone each of them gets the picture to himself.
 const snug=(x:number)=>(_:Story,k:number):Frame=>[x*1.2-96.3,2.32,448.8-k*.1,x-96.3,2.18,447,27],pair=(_:Story,k:number):Frame=>[-96.3,2.5,451.1-k*.4,-96.3,2.18,447,38];
 const drizzle=(s:Story,g:Game,t:number,dt:number)=>{live(s,dt);empty(g)};
-// He is in no hurry. A goal always one step ahead keeps him at a walk.
-const away=(s:Story,g:Game,t:number,dt:number)=>{drizzle(s,g,t,dt);s.stroll(g.hero.x,g.hero.z+.36)};
+const away=(s:Story,g:Game,t:number,dt:number)=>{drizzle(s,g,t,dt);amble(s,g.hero.x,g.hero.z+9)};
 // Over the bonnet, where both of them fit. Later there is only one, and nothing else has changed.
 type Frame=[number,number,number,number,number,number,number];
 const both:Frame=[-96.3,2.5,451.2,-96.3,2.22,447,33],him:Frame=[-97.02,2.32,449,-96.7,2.2,447,25],max:Frame=[-95.55,2.32,449,-95.88,2.2,447,25];
@@ -226,9 +230,9 @@ const car:Shot[]=[
   {from:()=>max,to:()=>[-95.57,2.31,448.9,-95.88,2.2,447,24],tall:snug(.42),say:["bolt-car-6"],for:2.8,tick:drizzle}];
 // The camera goes back to the car. He never left it.
 const alone:Shot[]=[
-  {begin(s){park(s);s.pose("khan","slump");s.place(-94.6,456,0)},from:()=>[-95.95,2.26,445.4,-95.9,2,456,44],to:()=>[-95.95,2.25,445.55,-95.9,2,456,42],tall:()=>[-95.2,3.3,439.6,-95.1,1.9,456,32],for:3.4,tick:away},
+  {begin(s){park(s);s.pose("khan","slump");s.place(-94.6,456,0)},from:s=>[-95.95,2.26,445.4,-95.9,2.1,s.game.hero.z,44],to:s=>[-95.95,2.25,445.55,-95.9,2.1,s.game.hero.z,42],tall:s=>[-95.2,3.3,439.6,-95.1,2,s.game.hero.z,32],for:3.4,tick:away},
   {from:()=>both,to:()=>[-96.3,2.46,450.4,-96.3,2.22,447,30],tall:pair,say:["bolt-car-7"],for:4.6,tick:drizzle},
-  {begin(s){s.place(-92.2,454,0)},from:()=>[-99.8,6,439,-92.6,1.6,462,40],to:()=>[-100.4,8.4,434,-92.6,1.6,462,42],tall:(s,k)=>[-97.6,3.4+k*1.2,441-k*2.5,-93.2,2.3,s.game.hero.z,21],for:4.2,tick:away,fade:"out"},
+  {begin(s){s.place(-92.2,452,0)},from:s=>[-97.6,3.5,440.5,-93.4,2.3,s.game.hero.z,28],to:s=>[-97.9,4.7,438,-93.4,2.3,s.game.hero.z,27],tall:(s,k)=>[-97.6,3.4+k*1.2,441-k*2.5,-92.7+k*.2,2.3,s.game.hero.z,23],for:4.2,tick:away,fade:"out"},
   // Nothing but the rain.
   {begin(s,g){g.emit("cue",g.hero,1,"hush")},from:()=>both,for:1.8,fade:"black",tick:drizzle}];
 
@@ -260,15 +264,15 @@ export const mission:Mission={id:"bolt",title:"One Bolt",end:"quiet",hour:22.5,p
   {film:forms,end(s,g){dress(s,g,true);s.strike("form");inn(s);g.hero.yaw=2.8}},
   {mark:[-106.75,466,2.8,undefined,1.2],busy:true,todo:s=>badge(s)?"Sign out at the gate":"Get out through the fence",goal:s=>badge(s)?gate:{x:-99.4,z:449},
     // Whoever signed in finds Vale outside the front door, on his way to the book.
-    begin(s,g){if(s.cold)dress(s,g,true);const y=yards.get(s)!;s.n.done=0;if(!y.badge)return;const v=y.men[3],a=s.put("vale",-110.2,472.6,.9);a.hold=grip;a.pace=2.2;Object.assign(v,{path:[[-106,477],[marks.vale.x,marks.vale.z]],round:false});Object.assign(v.eye,{x:a.x,z:a.z,yaw:a.yaw});for(const m of y.men.slice(0,3)){m.path=[];m.round=false;m.look="invoice";s.pose(m.id,undefined,grip)}s.pose("gateman",undefined,"clipboard")},
+    begin(s,g){if(s.cold)dress(s,g,true);const y=yards.get(s)!;s.n.done=0;if(!y.badge)return;const v=y.men[3],a=s.put("vale",-110.2,472.6,.9);a.hold=grip;a.pace=2.2;Object.assign(v,{path:[[-106,477],[-105.6,486],[-104.6,491.2]],round:false});Object.assign(v.eye,{x:a.x,z:a.z,yaw:a.yaw});for(const m of y.men.slice(0,3)){m.path=[];m.round=false;m.look="invoice";s.pose(m.id,undefined,grip)}s.pose("gateman",undefined,"clipboard")},
     // First he tells them to look for it. Then he has time for a visitor.
     spots:(s,g)=>{const y=yards.get(s)!;return y.badge&&y.line>=3&&s.quiet?spot(gate,"Sign out",()=>{s.n.done=1;s.film=new Film(book)},4.6)(s,g):[]},
     tick:run("out",(s,g,y)=>{const h=g.hero;if(y.badge){const v=y.men[3];lead(s,g,"gate");if(!v.path.length)v.look=h;return false}lead(s,g,"corner",[[-103,457.4],[-99.4,449]]);return !inside(h)}),
-    end(s){if(!s.n.done)return;const y=yards.get(s)!;y.men.splice(3);s.strike(lamp(3));for(const m of y.men){m.path=[];m.look=marks.max}s.put("vale",-103.2,486.6,1.35);s.pose("vale","arms");s.put("gateman",-101.9,490.2,-2.6);s.pose("gateman","salute");s.place(-98.4,480,Math.PI)}},
-  {mark:[-99,456,Math.PI],busy:true,todo:"Get in. Khan is waiting",goal:s=>s.go("hero"),begin(s,g){if(s.cold)dress(s,g,true);const c=s.go("hero"),y=yards.get(s)!;y.held=undefined;if(gap(c,g.hero)>120&&g.hero.ride!=="hero")park(s);s.n={};s.act();s.heat=0;s.hush();s.say("bolt-bill-1",.8)},
+    end(s){if(!s.n.done)return;const y=yards.get(s)!;y.men.splice(3);s.strike(lamp(3));for(const m of y.men){m.path=[];m.look=marks.max}s.put("vale",-103.2,486.6,1.35);s.pose("vale","arms");s.put("gateman",walt.x,walt.z,-2.6);s.pose("gateman","salute");s.track=undefined;s.place(-98.4,480,Math.PI)}},
+  {mark:[-99,456,Math.PI],busy:true,todo:"Get in. Khan is waiting",goal:s=>s.go("hero"),begin(s,g){if(s.cold)dress(s,g,true);const c=s.go("hero"),y=yards.get(s)!;y.held=undefined;s.track=undefined;if(gap(c,g.hero)>120&&g.hero.ride!=="hero")park(s);s.n={};s.act();s.heat=0;s.hush();s.say("bolt-bill-1",.8)},
     tick(s,g,dt){live(s,dt);empty(g);return g.hero.ride==="hero"&&s.quiet}},
   {film:car,end(s){s.air={wet:1,rain:.8,fog:.35};park(s);s.ride("hero")}},
   // He gets out himself. The engine never starts.
-  {todo:s=>s.game.riding?"Get out":"Walk away",busy:true,goal:s=>s.game.riding?undefined:{x:-99,z:472},tick(s,g,dt){const c=s.go("hero"),h=g.hero;empty(g);live(s,dt);if(h.ride==="hero"){Object.assign(c,{x:kerb[0],z:kerb[1],yaw:kerb[2],vx:0,vz:0});Object.assign(h,{vx:0,vz:0})}s.pose("khan","slump");return !g.riding&&gap(h,c)>11}},
+  {todo:s=>s.game.riding?"Walk away. Press {hop}":"Walk away",busy:true,goal:s=>s.game.riding?undefined:{x:-99,z:472},tick(s,g,dt){const c=s.go("hero"),h=g.hero;empty(g);live(s,dt);if(h.ride==="hero"){Object.assign(c,{x:kerb[0],z:kerb[1],yaw:kerb[2],vx:0,vz:0});Object.assign(h,{vx:0,vz:0})}s.pose("khan","slump");return !g.riding&&gap(h,c)>11}},
   {film:alone,end(s){for(const n of ["torch0","torch1","torch2","torch3","meter","form"])s.strike(n);s.place(-93,526,0);s.clean(true);s.sweep(true);s.air={wet:1,rain:.5,fog:.45};s.pose("khan");s.song="";s.n={}}},
 ]};
