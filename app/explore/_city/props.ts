@@ -105,8 +105,9 @@ function lot():Prop{
   for(const z of [-.9,0,.9])k.put(-6.45,0,z,0,()=>{k.k("plain");k.quad([-.32,.005,.44],[0,.07,.44],[0,.07,-.44],[-.32,.005,-.44],"#17181c");k.quad([0,.07,.44],[.32,.005,.44],[.32,.005,-.44],[0,.07,-.44],"#17181c");k.quad([-.07,.075,.44],[.07,.075,.44],[.07,.075,-.44],[-.07,.075,-.44],"#f2b21b")});
   for(const z of [-.9,0,.9])k.put(-3.3,0,z,0,()=>{k.k("plain");k.quad([-.32,.005,.44],[0,.07,.44],[0,.07,-.44],[-.32,.005,-.44],"#17181c");k.quad([0,.07,.44],[.32,.005,.44],[.32,.005,-.44],[0,.07,-.44],"#17181c");k.quad([-.07,.075,.44],[.07,.075,.44],[.07,.075,-.44],[-.07,.075,-.44],"#f2b21b")});
   // The rain itself. The streaks fall one gap and start again, so a few hundred of them never stop.
-  const rain=kit(),gap=1.75;rain.k("plain");for(let i=0;i<360;i++){const x=-9.6+i*.618034%1*22.4,z=-1.9+i*.754878%1*4.6,o=i*.381966%1*gap,lean=Math.sin(i*2.1)*.03;for(let n=-1;n<4;n++){const y=o+n*gap;if(y<5.3)rain.rod([x+lean*(7-y),y,z],[x+lean*(7-y-.34),y+.34,z],.0026,"#9db4d6",3,55)}}
-  return {kit:k,parts:[{kit:rain,thin:true,pose:(p,t)=>({y:gap*(1-t*5.2%1),show:p.on})}]};
+  // Whatever would fall between the car and a lens looking in through its windscreen is a part of its own, and t turns it off.
+  const rain=kit(),close=kit(),gap=1.75;for(const r of [rain,close])r.k("plain");for(let i=0;i<360;i++){const x=-9.6+i*.618034%1*22.4,z=-1.9+i*.754878%1*4.6,o=i*.381966%1*gap,lean=Math.sin(i*2.1)*.03;for(let n=-1;n<4;n++){const y=o+n*gap;if(y<5.3)(x>7.6?close:rain).rod([x+lean*(7-y),y,z],[x+lean*(7-y-.34),y+.34,z],.0026,"#9db4d6",3,55)}}
+  return {kit:k,parts:[{kit:rain,thin:true,pose:(p,t)=>({y:gap*(1-t*5.2%1),show:p.on})},{kit:close,thin:true,pose:(p,t)=>({y:gap*(1-t*5.2%1),show:p.on&&p.t<.5})}]};
 }
 // A film camera seen from outside: body, magazine, lens, matte box, finder.
 function lens(k:Kit,x:number,y:number,z:number,drop:number){
@@ -377,20 +378,31 @@ function clapper():Prop{
   return {kit:k,moves:true,parts:[{kit:c,at:[-w/2,y,.02],pose:p=>({yaw:-smooth((p.t-.2)/.8)*2.5})},{kit:s,at:[-w/2,y+h/2+.18,.04],pose:p=>({roll:.42*(p.t<.12?1-p.t/.12:0),yaw:-smooth((p.t-.2)/.8)*2.5})}]};
 }
 function roof():Prop{
-  const k=kit(),Y=.025;
-  // Lines to follow at eighty, chevrons, and the lip.
-  for(const x of [-3.4,1.4])for(let i=0;i<14;i++)k.tape(x,-1.2-i*1.5,.16,1,i%2?"#ffd23c":"#f4efe4",0,Y);
-  for(let i=0;i<4;i++)for(const s of [-1,1])k.put(-1,0,-5-i*4,0,()=>{k.k("plain").quad([s*1.5,Y,-1.2],[s*1.5,Y,-.35],[0,Y,1.1],[0,Y,.25],i===0?"#ff5a3c":"#ffd23c")});
-  k.print(-1,Y,-.55,5,.7,hazard("#ffd23c","#c8372d"),{pitch:-Math.PI/2,px:90,warm:1});k.print(-1,Y,-3.1,3.6,1.2,stencil("KEEP GOING","#f4efe4"),{pitch:-Math.PI/2,yaw:Math.PI,px:110,warm:1});
+  const k=kit(),Y=.025,end=12.2,wide=4.6;
+  // One lane from where he waits to where the crew ran out of plywood: two bright lines, crash mats outside them, and arrows down the middle.
+  for(const s of [-1,1]){
+    k.k("plain");for(let i=0;i<19;i++){const z=end-.6-i*3.4;k.quad([s*3.7-.13,Y,z],[s*3.7+.13,Y,z],[s*3.7+.13,Y,z-2.5],[s*3.7-.13,Y,z-2.5],i%2?"#ffd23c":"#fff6df",1,150)}
+    k.k("cloth");for(let i=0;i<12;i++)k.box(s*4.75,.13,-2.4-i*3.9,1.1,.24,2.5,i%2?"#2f6fb0":"#c9462f");
+  }
+  for(let i=0;i<11;i++)if(i!==2)for(const s of [-1,1])k.put(0,0,7.4-i*5.2,0,()=>{k.k("plain").quad(s<0?[-1.7,Y,-1.2]:[1.7,Y,-.3],s<0?[0,Y,.35]:[0,Y,1.25],s<0?[0,Y,1.25]:[0,Y,.35],s<0?[-1.7,Y,-.3]:[1.7,Y,-1.2],i<3?"#ff5a3c":"#ffd23c",1,120)});
+  k.print(0,Y,end-.45,8.8,.7,hazard("#ffd23c","#c8372d"),{pitch:-Math.PI/2,px:90,warm:1});k.print(0,Y+.005,-3.1,4.6,1.5,stencil("KEEP GOING","#f4efe4"),{pitch:-Math.PI/2,yaw:Math.PI,px:110,warm:1});
+  // The way out: plywood on scaffolding, all the way down to the pavement, and a rail to keep the carpenters on it.
+  k.k("wood");for(let i=0;i<10;i++)k.box(0,-.05,.62+i*1.22,wide*2,.1,1.2,i%3?ply:pine);k.k("plain").box(0,-.2,end+.03,wide*2,.3,.06,"#ffd23c");
+  for(const s of [-1,1]){
+    const x=s*(wide-.08);k.truss([x,-.32,0],[x,-.32,end],.4);for(const z of [5.9,end-.4]){k.truss([x,-.5,z],[x,-10.8,z],.4);k.sandbag(x,z)}
+    k.k("plain");for(const y of [.55,1.02])k.rod([x,y,0],[x,y,end],.035,"#ff9a3c",6);for(let i=0;i<=7;i++)k.rod([x,0,i*end/7],[x,1.02,i*end/7],.035,"#c9ced6",6);
+    for(let i=0;i<4;i++)k.cylinder(x,1.1,2+i*3.3,.07,.1,"#ffe6a8",8,.05,235);
+  }
+  for(const [a,b] of [[-1,1],[1,-1]]){k.k("plain").rod([a*wide,-.7,end-.4],[b*wide,-10.4,end-.4],.03,steel,5);k.rod([a*wide,-.7,5.9],[b*wide,-10.4,5.9],.03,steel,5)}
   // The railing used to run right across. Somebody with a grinder had a plan.
   const rail=(a:number,b:number)=>{k.k("plain");for(const y of [.55,1.02])k.rod([a,y,-.25],[b+(b-a)/Math.abs(b-a)*(y>.8?.1:-.1),y+(y>.8?-.03:.02),-.25],.035,"#c9ced6",6);const n=Math.max(1,Math.round(Math.abs(b-a)/1.3));for(let i=0;i<=n;i++){const x=a+(b-a)*i/n;if(i<n||n<2)k.rod([x,0,-.25],[x,1.02,-.25],.035,"#c9ced6",6)}k.cylinder(b,.55,-.25,.05,.05,"#ff9a3c",6,.05,120)};
-  rail(5.9,2.9);rail(-5.1,-3.95);for(const x of [-3.4,-1.8,-.2,1.4])k.cylinder(x,.05,-.25,.05,.1,"#8b919c",7);
+  rail(14.8,4.5);rail(-19.6,-4.5);for(const x of [-3.4,-1.8,-.2,1.4])k.cylinder(x,.05,-.25,.05,.1,"#8b919c",7);
   // The piece they took out, and the grinder that did it.
-  k.put(4.4,.08,-4.6,.5,()=>{k.k("plain");for(const z of [-.24,.24])k.rod([-2.6,0,z],[2.6,0,z],.035,"#c9ced6",6);for(const x of [-2,-.6,.8,2.2])k.rod([x,0,-.24],[x,0,.6],.03,"#c9ced6",6)});k.put(3.2,.1,-3.4,.8,()=>{k.k("plain").box(0,.02,0,.14,.12,.4,"#e0a72c");k.put(0,-.02,.26,0,()=>k.cylinder(0,0,0,.12,.02,steel,12),.3)});
-  k.cone(2.6,-1.4);k.cone(-4.4,-1.4);k.trunk(5.7,0,-5.9,.9,.5,.6,.2,"#2b2f3a","BRAVERY");
-  k.put(5,0,-2.6,Math.PI+.25,()=>{k.k("wood").box(0,1,-.03,.1,2,.08,pine);k.k("concrete").cylinder(0,.08,0,.28,.16,"#83858a",10);k.box(0,1.5,.02,1.7,1.1,.04,ply);k.print(0,1.5,.045,1.62,1.02,sign(["NO JUMPING","TAKE 2: JUMP"],{bg:"#f1e8d2",ink:"#b3231b",font:brush,sizes:[1,1.15]}),{px:240,warm:1.4})});
+  k.put(8.4,.08,-4.6,.5,()=>{k.k("plain");for(const z of [-.24,.24])k.rod([-2.6,0,z],[2.6,0,z],.035,"#c9ced6",6);for(const x of [-2,-.6,.8,2.2])k.rod([x,0,-.24],[x,0,.6],.03,"#c9ced6",6)});k.put(7.2,.1,-2.6,.8,()=>{k.k("plain").box(0,.02,0,.14,.12,.4,"#e0a72c");k.put(0,-.02,.26,0,()=>k.cylinder(0,0,0,.12,.02,steel,12),.3)});
+  k.cone(5.6,-.9);k.cone(-5.6,-.9);k.trunk(6.7,0,-7.4,.9,.5,.6,.2,"#2b2f3a","BRAVERY");
+  k.put(5.8,0,-2.6,Math.PI+.25,()=>{k.k("wood").box(0,1,-.03,.1,2,.08,pine);k.k("concrete").cylinder(0,.08,0,.28,.16,"#83858a",10);k.box(0,1.5,.02,1.7,1.1,.04,ply);k.print(0,1.5,.045,1.62,1.02,sign(["NO JUMPING","TAKE 2: JUMP"],{bg:"#f1e8d2",ink:"#b3231b",font:brush,sizes:[1,1.15]}),{px:240,warm:1.4})});
   // Two work lamps that make the edge easy to find at night.
-  for(const [x,a] of [[3.4,-2.3],[-4.7,2.3]]){k.stand(x,-.95,1.4,"#f2b21b",.4,false);k.put(x,1.5,-.95,a,()=>{k.k("plain").box(0,0,0,.42,.3,.1,"#f2b21b");k.quad([-.17,-.11,.055],[.17,-.11,.055],[.17,.11,.055],[-.17,.11,.055],"#fff3da",1,250)},.25)}k.lamp(-1,2.5,-2,1.5);k.lamp(-1,3,-8,1.1);k.lead([[3.4,-.9],[6,-1.8],[7,-6]],"#e8551f",.016);
+  for(const [x,a] of [[5,-2.3],[-5.2,2.3]]){k.stand(x,-.95,1.4,"#f2b21b",.4,false);k.put(x,1.5,-.95,a,()=>{k.k("plain").box(0,0,0,.42,.3,.1,"#f2b21b");k.quad([-.17,-.11,.055],[.17,-.11,.055],[.17,.11,.055],[-.17,.11,.055],"#fff3da",1,250)},.25)}k.lamp(0,2.5,-2,1.5);k.lamp(0,3,-8,1.1);k.lamp(0,2.4,8,1.3);k.lead([[3.4,-.9],[6,-1.8],[7,-6]],"#e8551f",.016);
   return {kit:k};
 }
 function dish():Prop{

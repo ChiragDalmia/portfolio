@@ -1,13 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mission } from "../../city/reels/drive.ts";
+import { Double } from "../../city/reels/double.ts";
+import { specs } from "../../city/ride.ts";
 import { open,through } from "./run.mjs";
 
 const clamp=n=>Math.max(-1,Math.min(1,n)),sheets=["Cut!","Reset, please","Nearly","Once more","Again, please"];
 // Follows the light until the story is past `step`, and starts again as often as the director likes.
 const to=(h,step)=>{for(let i=0;i<8;i++){h.b.until(()=>h.town.menu||h.story.step>step||h.story.film,undefined,{near:.5,seconds:170});if(!h.town.menu)return;h.retry()}throw new Error("eight takes at step "+h.story.step)};
 // Straight at the gap with the foot down. `off` is how far from the middle he is aiming.
-const run=(h,off=0)=>{while(h.story.step===6&&!h.town.menu)h.b.step({y:1,sprint:true,x:clamp((h.game.hero.z-287-off)*.12+(h.game.hero.yaw-Math.PI/2)*2.4)})};
+const run=(h,off=0)=>{while(h.story.step===6&&!h.town.menu)h.b.step({y:1,sprint:true,x:clamp((h.game.hero.z-287.4-off)*.12+(h.game.hero.yaw-Math.PI/2)*2.4)})};
+// Foot down, thumbs instead of hands: the wheel is late, coarse and a bit of a guess.
+const novice=(h,seed)=>{let r=seed*7919,noise=0,back=0,stuck=0;const lag=[],rnd=()=>(r=(r*16807)%2147483647)/2147483647;return ()=>{const {hero,tick}=h.game,x=h.b.steer(h.town.goal,{near:.5}).x??0;if(tick%14===0)noise=(rnd()-.5)*1.1;lag.push(x);const w=(lag.length>14?lag.shift():0)+noise*.5,turn=Math.abs(w)>.25?Math.sign(w):0;stuck=Math.hypot(hero.vx,hero.vz)<2?stuck+1/60:0;if(stuck>1.3){back=1.1;stuck=0}if(back>0){back-=1/60;h.b.step({y:-1,x:-turn})}else h.b.step({y:1,x:turn*.8,sprint:!turn})}};
 const play=h=>{h.film();for(const step of [1,2,3,4])to(h,step);h.film();run(h);h.film()};
 // Anybody knocked over by the car he was driving.
 const struck=h=>{const list=[];h.b.watch.push(()=>{for(const e of h.game.events)if(e.kind==="hit"&&h.game.riding&&Math.hypot(e.x-h.game.hero.x,e.z-h.game.hero.z)<3.4)list.push(e)});return list};
@@ -40,6 +44,31 @@ test("jumping at a tower is another take on the roof within two seconds",()=>{
   const h=open("drive",{take:6,limit:120}),seen=[];
   for(const off of [-7,9,-9]){run(h,off);for(let t=0;t<600&&!h.town.menu;t++)h.b.step({y:1});assert.ok(h.town.menu,"off by "+off+" was fine, step "+h.story.step);seen.push(h.town.menu.text);const t=h.game.time;h.retry();assert.ok(h.game.time-t<2&&h.game.hero.y>11)}
   assert.equal(new Set(seen).size,3);run(h);h.film();assert.ok(h.log.won);
+});
+test("a first timer makes the jump in three goes at the most, whichever way he wobbles",()=>{
+  const goes=[];for(let seed=1;seed<=16;seed++){const h=open("drive",{take:6,limit:150}),go=novice(h,seed);while(h.story.step===6&&!h.log.won){if(h.town.menu)h.retry();else go()}goes.push(h.log.retries+1)}
+  assert.ok(Math.max(...goes)<=3,"goes: "+goes);assert.ok(goes.filter(n=>n===1).length>=12,"goes: "+goes);
+});
+test("the big shove carries the car across a lane, and only whoever sits against the double's door loses to him",()=>{
+  // Everybody follows the road. At the roadblock one lets go of the wheel and one goes round it.
+  const chase=asleep=>{
+    const h=open("drive",{take:2,limit:150}),duel=Double.prototype.step;let at,moved=0,most=0,gate=false;
+    Double.prototype.step=function(c,dt){const big=this.big,did=duel.call(this,c,dt),{x,z,vx,vz}=h.game.hero;if(did==="hit"&&big)at={x,z,vx,vz,t:h.game.time};if(at&&h.game.time-at.t<.5)moved=Math.max(moved,Math.abs((x-at.x)*at.vz-(z-at.z)*at.vx)/Math.hypot(at.vx,at.vz));gate=this.mood==="gate";most=Math.max(most,this.boxed);return did};
+    try{while(h.story.step===2&&!h.town.menu)h.b.step(asleep&&gate?{y:1}:h.b.steer(h.town.goal,{near:.5}))}finally{Double.prototype.step=duel}return {lost:!!h.town.menu,moved,most};
+  };
+  const fair=chase(false),sleepy=chase(true);assert.ok(!fair.lost,"a fair driver lost");assert.ok(fair.moved>3&&fair.moved<14,"moved "+fair.moved);assert.ok(sleepy.lost,"nobody lost, pinned for "+sleepy.most);
+});
+test("the scene waits for whoever goes off in something enormous, and he can come back to it",()=>{
+  const heavy=Object.keys(specs).filter(k=>specs[k].kind==="car").sort((a,b)=>specs[b].mass-specs[a].mass)[0];
+  const h=open("drive",{take:4,limit:260}),{x,z,yaw}=h.game.hero,big=h.game.car("big",heavy,x-14,z,yaw,"#445566");h.game.cars.push(big);h.b.off();h.b.wait(.4);h.b.board("big",{seconds:30});assert.equal(h.game.hero.ride,"big");assert.equal(h.town.todo,"Get back in the car");
+  for(let i=0;i<240;i++)h.b.step({y:1,x:.3});assert.equal(h.story.step,4);h.b.off();h.b.board("stunt",{seconds:90});assert.equal(h.town.todo,"Up the ramp");to(h,4);h.film();run(h);h.film();assert.ok(h.log.won);
+});
+test("whoever quits in the middle comes back to the same scene, and can finish it",()=>{
+  for(const take of [1,2,3,4,6]){
+    const h=open("drive",{take,limit:200});for(let i=0;i<100;i++)h.b.step(h.b.steer(h.town.goal,{near:.5}));assert.equal(h.story.step,take);
+    const kept=JSON.parse(JSON.stringify(h.town.save()));assert.equal(kept.take,take);const again=open("drive",{take:kept.take,save:kept,limit:260});assert.equal(again.story.step,take);assert.equal(again.game.hero.ride,"stunt");
+    for(let i=take;i<5;i++)to(again,i);again.film();run(again);again.film();assert.ok(again.log.won,"after quitting at "+take);
+  }
 });
 test("beside the ramp the light still stands in the mouth of it, not behind the wall",()=>{
   const h=open("drive",{take:4,limit:60}),c=h.game.vehicle("stunt"),at=(x,z,y)=>{h.game.put(c,x,z,Math.PI/2,y);c.driver="hero";Object.assign(h.game.hero,{x,z});h.b.step();return Math.round(h.town.goal.x)};

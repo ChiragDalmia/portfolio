@@ -48,8 +48,8 @@ export const sets:Record<string,Set3>={
   // Built against the front of the shut shop, with the door on the left as you look at it.
   garage:{x:-27,z:-469.5,y:1.2,yaw:0,blocks:[wall(-7.4,1.1,1.6,2.2,5.1),wall(1.7,1.1,5.8,2.2,5.1),wall(-3.9,1.1,5.4,2.2,5.1,2.7),wall(-5.4,.5,2.1,.9,.8),wall(-2.9,.35,2.4,.6,.95)]},
   clapper:{x:-27,z:-466,y:1.2,yaw:0,blocks:[wall(0,0,1.8,.5,2.4)]},
-  // The end of the car park roof. Front is the way he jumps.
-  roof:{x:-116,z:287,y:12,yaw:Math.PI/2,blocks:[wall(4.4,-.25,3,.16,1.05),wall(-4.5,-.25,1.2,.16,1.05),wall(5,-2.6,.5,.5,1.9)]},
+  // The end of the car park roof, and the twelve metres the crew built on to it. Front is the way he jumps. The railing runs along the whole edge but for the way out.
+  roof:{x:-116,z:287.4,y:12,yaw:Math.PI/2,blocks:[deck(0,6,9.4,12.4,0,-.35),wall(9.7,-.25,10.4,.16,1.05,-.4),wall(-12.1,-.25,15.2,.16,1.05,-.4),wall(4.6,5.9,.16,12.2,1.05,-.4),wall(-4.6,5.9,.16,12.2,1.05,-.4),wall(5.8,-2.6,.5,.5,1.9),wall(4.5,11.8,.4,.4,-.3,-10.8),wall(-4.5,11.8,.4,.4,-.3,-10.8)]},
   // Safe Enough, out on the boardwalk: the signs of the four bays, what goes in them, and the evidence. The story says where each one is.
   bays:{x:63.4,z:-203,y:1.44,yaw:-Math.PI/2,blocks:[-6.6,-2.2,2.2,6.6].map(x=>wall(x,-1.45,2.3,.24,2.8,0))},
   photos:{x:-116.95,z:340,y:1.2,yaw:-Math.PI/2,blocks:[wall(0,0,1.3,.75,.55,0)]},

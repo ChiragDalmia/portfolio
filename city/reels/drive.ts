@@ -1,7 +1,7 @@
 import type { Look,Shot } from "../film.ts";
 import type { Game,Vehicle } from "../game.ts";
 import { speed } from "../ride.ts";
-import { angle,clamp,type Point } from "../spatial.ts";
+import { angle,clamp,wrap,type Point } from "../spatial.ts";
 import type { Mission,Place,Step,Story } from "../story.ts";
 import { Double } from "./double.ts";
 import { abreast,ahead,gap,near } from "./kit.ts";
@@ -9,7 +9,7 @@ import { abreast,ahead,gap,near } from "./kit.ts";
 // Scene 1. A star gets in on the wrong side and says one word.
 // The hero's car is "stunt" and the one just like it is "double". Khan rides in the first, Duke drives the second.
 const red="#d9433a",east=Math.PI/2,ramp={x:-197,z:268.6},slow=.28,wet={wet:1,rain:.75,fog:.2};
-const boot:[number,number,number,string]=[-128,337,east,"stunt"],run:[number,number,number,string,number]=[-171,287,east,"stunt",12],home={x:-128,z:337};
+const boot:[number,number,number,string]=[-128,337,east,"stunt"],run:[number,number,number,string,number]=[-171,287.4,east,"stunt",12],home={x:-128,z:337};
 // Harbour Road, up the strip past the pier, across the top and back down Market Street, round and round until somebody gives up.
 const ring=[[-84,350],[8,350],[23,343],[28,328],[28,-284],[22,-297],[10,-300],[-74,-300],[-86,-296],[-90,-284],[-90,334],[-89,345]];
 // Where a flare burns on the way, so that he always drives towards a light.
@@ -130,10 +130,10 @@ const opening:Shot[]=[
   {for:3.7,tall:()=>[-119.4,1.6,339.2,-127,2.4,336.7,62],from:()=>[-119.2,1.6,339.4,-127,2.2,336.6,44],to:()=>[-119.6,1.6,338.8,-127,2.3,336.4,42],begin(s){
     s.act();s.place(...boot);s.go("stunt").mate="";s.extra("usher","Usher","suit",-128.2,339.3,2.2);s.pose("usher","reach","pen");s.put("khan",-121.6,340.4,-2.2);s.pose("khan",undefined,"umbrella");s.walk("khan",-123.2,337.6,2.1);shoo(s,-122,337,10,6);
   },tick(s,g,t,dt){if(at(t,dt,1.5))s.walk("khan",-123.6,335.2,2.3);if(at(t,dt,2.5)){s.walk("khan",-127.4,335.3,2.4);s.pose("khan",undefined,"folded")}}},
-  {from:me(h=>[h.x+3.1,h.y+1.2,h.z-.75,h.x-.4,h.y+.85,h.z,34]),to:me(h=>[h.x+2.8,h.y+1.18,h.z-.6,h.x-.4,h.y+.87,h.z,32]),tall:me(h=>[h.x+2.5,h.y+1.22,h.z-.3,h.x-.4,h.y+.8,h.z,60]),say:["drive-open-7","drive-open-8"],begin(s,g){s.go("stunt").mate="khan";g.emit("door",g.hero,.8,"coupe");s.move("lot",{on:false})}},
+  {from:me(h=>[h.x+3.1,h.y+1.2,h.z-.75,h.x-.4,h.y+.85,h.z,34]),to:me(h=>[h.x+2.8,h.y+1.18,h.z-.6,h.x-.4,h.y+.87,h.z,32]),tall:me(h=>[h.x+2.5,h.y+1.22,h.z-.3,h.x-.4,h.y+.8,h.z,60]),say:["drive-open-7","drive-open-8"],begin(s,g){s.go("stunt").mate="khan";g.emit("door",g.hero,.8,"coupe");s.move("lot",{on:true,t:1})}},
   // He explains himself, and the camera leaves by the back window while he is still at it.
   {for:3.4,from:me(h=>[h.x+2.2,h.y+1.08,h.z+.7,h.x-.2,h.y+.88,h.z+.26,30]),to:me(h=>[h.x+1.9,h.y+1.06,h.z+.62,h.x-.2,h.y+.89,h.z+.28,28]),tall:me(h=>[h.x+1.9,h.y+1.08,h.z+.66,h.x-.2,h.y+.84,h.z+.36,46]),begin(s){s.say("drive-open-9",.1);s.pose("usher");s.walk("usher",-133,340,1.3)}},
-  {for:2.9,from:me(h=>[h.x-3,h.y+1.2,h.z+.15,h.x+20,h.y+.7,h.z,46]),to:seat,tall:blend(me(h=>[h.x-3,h.y+1.2,h.z+.15,h.x+20,h.y+.7,h.z,60]),phone),tick(s,g,t){if(!s.quiet)s.film!.len=Math.max(s.film!.len,t+.2)}},
+  {for:2.9,from:me(h=>[h.x-3,h.y+1.2,h.z+.15,h.x+20,h.y+.7,h.z,46]),to:seat,tall:blend(me(h=>[h.x-3,h.y+1.2,h.z+.15,h.x+20,h.y+.7,h.z,60]),phone),begin(s){s.move("lot",{on:false})},tick(s,g,t){if(!s.quiet)s.film!.len=Math.max(s.film!.len,t+.2)}},
 ];
 const arrive:Step={film:opening,end(s,g){
   s.act();for(const id of ["landlady","guest1","guest2","grocer"]){g.actors=g.actors.filter(a=>a.id!==id);s.extras.delete(id)}s.strike("carts");s.strike("cart");
@@ -168,9 +168,13 @@ const chase:Step={
   },
   tick(s,g,dt){
     roll(s,17,"stunt","double");chat(s,g,dt);throng(s,g);paint(g);const sat=wheel(s,g),d=duels.get(s)!,c=s.go("double"),n=s.n,did=d.step(c,dt);aside(g,c,dt);
+    // Whoever is thrown at the pavement by somebody else has the pavement jump clear.
+    if(did==="hit"&&d.big)n.flung=1.4;if((n.flung=(n.flung??0)-dt)>0&&g.riding)aside(g,g.riding,dt);
     // Nobody remarks on him until there is something to look at.
     if(!n.met&&(d.mood==="level"&&gap(c,g.hero)<9||s.time>9)){n.met=1;s.hush();s.say("drive-double-1");s.say("drive-double-2");s.say("drive-double-3");s.say("drive-double-4")}
-    if(did==="look")one(s,"duke",6);if(did==="miss")one(s,"near",9);if(d.boxed>4.2)return lose(s,"double");
+    if(did==="look")one(s,"duke",6);if(did==="miss"||did==="gate")one(s,"near",9);
+    // Pinned: the screen says so, then Khan does, and then somebody says cut.
+    s.pack.boxed=d.boxed;if(d.boxed>1.4)one(s,"wait",9);if(d.boxed>4.2)return lose(s,"double");
     // Nobody has to put up with him for ever, and whoever leaves him standing has earned it.
     if(s.time>46)d.most=0;if(s.time>60&&d.mood!=="last"&&d.mood!=="out")d.dare(c,Math.sin(c.yaw),Math.cos(c.yaw));n.clear=d.mood==="far"?(n.clear??0)+dt:0;n.over=d.mood==="out"?(n.over??0)+dt:0;
     return sat&&(n.over>2.4||n.over>.7&&gap(c,g.hero)>32||n.clear>13&&s.time>34);
@@ -228,20 +232,20 @@ function top(s:Story,z=277.5){
   s.put("invoice",-118.6,284.2,-east,12);s.pose("invoice","point","cup");
 }
 const crest:Step={film:[
-  {for:2.5,from:()=>[-128.5,12.5,286.4,-123.8,13.3,276,44],to:()=>[-128,12.5,287.4,-123.8,13.2,276,44],begin(s){top(s,270.5);s.place(...run)},
+  {for:2.5,from:()=>[-128.5,12.95,286.4,-123.8,12.95,276,44],to:()=>[-128,12.95,287.4,-123.8,12.85,276,44],begin(s){top(s,270.5);s.place(...run)},
     tick(s){s.chasers.forEach((c,i)=>{c.vz=clamp((277.5-c.z)*2-i*.3,0,4);c.vx=0})}},
   {from:()=>[-125.2,12.75,289.6,-114,13.8,284.9,50],to:()=>[-124.9,12.7,289.3,-114,13.7,283.9,46],say:["drive-jump-1"],begin(s){top(s)},tick(s,g,t,dt){if(at(t,dt,2.2))s.walk("invoice",-118.3,282.9,1.6)}},
   {from:me(h=>[h.x-3.4,h.y+.9,h.z-2.7,h.x+20,h.y+2.2,h.z+1,50]),to:seat,tall:blend(me(h=>[h.x-3.8,h.y+1,h.z-2.9,h.x+20,h.y+2.6,h.z+.4,64]),phone),say:["drive-jump-2","drive-jump-3"]},
 ],end(s,g){top(s);for(const p of g.near(-193,267))g.gone.delete(p);s.put("invoice",-119.8,282.4,.8,12);s.place(...run)}};
-// Whether the way he left the edge brings him down in the lane between the towers.
-const good=(h:{x:number;z:number;vx:number;vz:number})=>{const z=h.z+h.vz;return h.x+h.vx>-86&&z>283.2&&z<291.4&&Math.abs(h.z+h.vz*.45-287)<4.4};
+// Whether he left the edge at the gap, quick enough and within twenty five degrees of it. The rest of the flight is film, and film trims it.
+const good=(h:{x:number;z:number;vx:number;vz:number})=>h.vx>19&&Math.abs(h.vz)<h.vx*.466&&Math.abs(h.z+h.vz*.1-287.4)<4.6;
 const misses=new WeakMap<Story,number>();
 const jump:Step={
-  mark:run,busy:true,todo:task("Jump off the roof"),goal:back(s=>({x:s.game.hero.x<-159?-128:-116,z:287,y:12})),
-  // After two misses they give him a shorter run and a push, so there is less of it to get wrong.
-  begin(s){if(s.cold){top(s);if((misses.get(s)??0)>1){s.place(-148,287,east,"stunt",12);s.n.roll=1}}s.heat=.3;s.say("drive-jump-4",.4)},
+  mark:run,busy:true,todo:task("Jump off the roof"),goal:back(s=>({x:s.game.hero.x<-159?-128:-104,z:287.4,y:12})),
+  // After a miss the camera is already running: a shorter run and a push, and shorter again, so there is less of it to get wrong.
+  begin(s){const n=misses.get(s)??0;if(s.cold){top(s);if(n){s.place(n>1?-124:-140,287.4,east,"stunt",12);s.n.roll=1}}s.heat=.3;s.say("drive-jump-4",.4)},
   tick(s,g,dt){
-    roll(s,14,"stunt");chat(s,g,dt);const h=g.hero,sat=wheel(s,g);if(sat&&!h.ground&&h.x>-115.2&&good(h))return true;
+    roll(s,(misses.get(s)??0)>1?30:24,"stunt");chat(s,g,dt);const h=g.hero,sat=wheel(s,g);if(sat&&!h.ground&&h.x>-104.6&&good(h))return true;
     // Nobody down there talks over what comes next.
     if(g.tick%30===0){shoo(s,-48,287,68,5);for(const a of g.actors)a.hush=Math.max(a.hush,g.time+5)}
     // Off the roof any other way is a page the script does not have.
@@ -250,15 +254,18 @@ const jump:Step={
 };
 // The trailer. The tyres leave the concrete, the picture slows down and the simulation does not. This one plays to the end.
 // Two lines in one second of game, which is almost four on the screen.
-function float(s:Story,g:Game){
-  const l=s.line;s.film!.age=0;if(g.tick%5===0)shoo(s,-44,287,42,4);if(l?.id.startsWith("drive-air")&&!s.n[l.id]){s.n[l.id]=1;l.until=g.time+Math.max(.36,s.lasts(l.id)*slow);s.free=l.until}
+function float(s:Story,g:Game,_t:number,dt:number){
+  const l=s.line,c=s.go("stunt");s.film!.age=0;
+  // The last of a crooked run is straightened out in the air, well before the towers.
+  if(!c.ground&&c.x<-60){const t=Math.max(.12,(-86-c.x)/Math.max(12,c.vx)),k=1-Math.exp(-dt*9);c.vz+=((287.4-c.z)/t-c.vz)*k;c.yaw+=wrap(Math.atan2(c.vx,c.vz)-c.yaw)*k*.5;c.spin*=1-k}
+  if(g.tick%5===0)shoo(s,-44,287,42,4);if(l?.id.startsWith("drive-air")&&!s.n[l.id]){s.n[l.id]=1;l.until=g.time+Math.max(.36,s.lasts(l.id)*slow);s.free=l.until}
 }
 // The camera beside him draws in as the towers do.
 const squeeze=(h:Hero)=>Math.min(1,Math.max(0,(h.x+96)/11));
 const over:Step={film:[
   {for:.36,from:me(h=>[-97,1.75,291.5,h.x*.92-9,h.y*.9+1.2,287,58]),to:me(h=>[-96.4,1.75,291.2,h.x,h.y+.5,h.z,54]),begin(s,g){s.n.slow=slow;s.heat=1;g.emit("cue",g.hero,1,"hit");s.line=undefined;s.free=0;for(const a of g.actors)a.said=Math.min(a.said,g.time);s.say("drive-air-1",.06)},tick:float},
   {for:.34,from:me(h=>[h.x+1.6+squeeze(h)*3,h.y+1.1,h.z-5.4+squeeze(h)*3.6,h.x+.6,h.y+.55,h.z,44]),to:me(h=>[h.x+6,h.y+.1,h.z-1.5,h.x+.3,h.y+.7,h.z,46]),begin(s){s.say("drive-air-2",.04)},tick:float},
-  {for:3,from:()=>[-47,1.62,285.6,-70,4,287.2,40],to:me(h=>[-46.6,1.62,285.7,h.x,h.y+.6,h.z,42]),tick(s,g,t){float(s,g);if(g.hero.ground||t>1.2){s.film!.len=t;s.n.slow=0}}},
+  {for:3,from:()=>[-47,1.62,285.6,-70,4,287.2,40],to:me(h=>[-46.6,1.62,285.7,h.x,h.y+.6,h.z,42]),tick(s,g,t,dt){float(s,g,t,dt);if(g.hero.ground||t>1.2){s.film!.len=t;s.n.slow=0}}},
   // They look straight ahead for a while.
   {for:3.6,from:me(h=>[12,1.3,288.8,h.x,h.y+.9,h.z,17]),to:me(h=>[h.x+6.5,1.75,288.6,h.x,h.y+.9,h.z,40]),begin(s,g){s.n.slow=0;s.heat=0;s.song="";g.emit("cue",g.hero,1,"hush");s.drive(-1,287,40)},
     tall:blend(me(h=>[12,1.3,288.8,h.x,h.y+1.2,h.z,28]),me(h=>[h.x+7,1.75,288.6,h.x,h.y+1,h.z,56])),
