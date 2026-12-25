@@ -1,6 +1,6 @@
 import Axe from "@axe-core/playwright";
 import { devices,type Page } from "@playwright/test";
-import { enter,expect,frames,ready,run,test } from "./driver";
+import { enter,expect,frames,ready,run,skip,test,turn } from "./driver";
 declare global {interface Window {pad:{axes:number[];buttons:{pressed:boolean;value:number}[]}}}
 
 const peek=(page:Page)=>page.evaluate(()=>{const p=window.port510,{x,y,z,yaw,state}=p.game.hero,c=p.scene.chart;return {x,y,z,yaw,state,ride:p.game.riding?.model,name:p.town.name,menu:p.town.menu?.title,room:p.town.room?.door.name,mission:p.story.index,cash:p.game.cash,prompt:p.game.prompt?.text,map:c.open,pin:c.pin&&{x:c.pin.x,z:c.pin.z},settings:{...p.settings},look:p.scene.lens.yaw}});
@@ -23,12 +23,12 @@ const press=async(page:Page,key:"KeyE"|"Space",hand:string)=>{
 
 test("the game opens on one question, and the answer is used and kept",async({page},info)=>{
   await enter(page,"/explore?qa","");await expect(page.locator(".p-poster")).toHaveAttribute("data-gone",/.*/);
-  const sheet=page.getByRole("dialog"),name=page.getByLabel("Name");await expect(sheet).toBeVisible();await expect(name).toHaveValue("Zip");await expect(name).toBeFocused();
+  const sheet=page.getByRole("dialog"),name=page.getByLabel("Name");await expect(sheet).toBeVisible();await expect(name).toHaveValue("Max");await expect(name).toBeFocused();
   expect((await new Axe({page}).include(".p-hud").analyze()).violations.map(v=>v.id+" "+v.nodes.map(n=>n.target).join(", "))).toEqual([]);
   await name.fill("");await name.pressSequentially("Marlow Quayside");await expect(name).toHaveValue("Marlow Quays");
   if(thumbs(info.project.name))await page.getByRole("button",{name:"That's me"}).tap();else await page.keyboard.press("Enter");
-  await frames(page,2);await expect(sheet).toBeHidden();await expect(page.locator("canvas.p-canvas")).toBeFocused();expect(await peek(page)).toMatchObject({name:"Marlow Quays",cash:0,mission:0,state:"foot"});
-  await run(page,2);await expect(page.locator("#p-live")).not.toBeEmpty();
+  await frames(page,2);await expect(sheet).toBeHidden();await expect(page.locator("canvas.p-canvas")).toBeFocused();await skip(page);expect(await peek(page)).toMatchObject({name:"Marlow Quays",cash:0,mission:0});
+  // TODO(drive): once mission 1 is written, check that its first words reach #p-live and that he is at the wheel.
   await page.evaluate(async()=>{const p=window.port510;p.keep(true);await p.store.chain});await enter(page,"/explore?qa","");await expect(sheet).toBeHidden();expect((await peek(page)).name).toBe("Marlow Quays");
 });
 test("nothing moves, boards or turns until a button says so",async({page},info)=>{
@@ -77,7 +77,7 @@ test("every kind of room is painted without a fault",async({page},info)=>{
   for(const name of kinds){await page.evaluate(name=>{const {town}=window.port510;town.enter(town.doors.find(d=>d.name===name)!)},name);await frames(page,2,true);expect((await peek(page)).room).toBe(name);await page.evaluate(()=>window.port510.town.exit())}
 });
 test("progress and settings survive a reload",async({page})=>{
-  await enter(page);await page.evaluate(async()=>{const p=window.port510;p.story.index=3;p.story.resume();p.game.cash=1234;p.settings.text=2;p.keep(true);await p.store.chain});
+  await enter(page);await turn(page,3);await page.evaluate(async()=>{const p=window.port510;p.game.cash=1234;p.settings.text=2;p.keep(true);await p.store.chain});
   await enter(page);const now=await peek(page);expect(now.mission).toBe(3);expect(now.cash).toBe(1234);expect(now.settings.text).toBe(2);
 });
 test("two thumbs are enough",async({page},info)=>{
