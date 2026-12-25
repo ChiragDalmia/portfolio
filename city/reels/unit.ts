@@ -96,7 +96,7 @@ function line(s:Story){
   s.put("nana",-270.4,367.2,.35,1.2,"arms");s.who("nana").hush=s.game.time+9;
 }
 // Passers-by watch from the doors. Nobody is ever stood where six cars are learning.
-const clear=(s:Story)=>{for(const a of s.game.actors)if(!a.fixed&&a.x>-296&&a.x<-242&&a.z>356&&a.z<383.4)Object.assign(a,{z:385.6+a.roll*3,goal:undefined,home:{x:a.x,z:388}})};
+const clear=(s:Story)=>{for(const a of s.game.actors)if((!a.fixed||cold.some(([id])=>id===a.id))&&a.x>-296&&a.x<-242&&a.z>356&&a.z<383.4)Object.assign(a,{z:385.6+a.roll*3,goal:undefined,home:{x:a.x,z:388}})};
 function yard(s:Story){
   const g=s.game;clear(s);s.extra("rosa","Rosa","dancer",slots[3],372.6,Math.PI);g.named.add("rosa");for(let i=0;i<5;i++)s.car("class"+i,fleet[i][0],slots[i],376.6,Math.PI,fleet[i][1]);hatch(s,slots[5],376.6,Math.PI);line(s);
 }
@@ -169,15 +169,18 @@ function search(s:Story,at:number,v:number){const g=s.game,c=g.vehicle("search")
 const keys=[["otis",-345.6],["rosa",-355.2],["lulu",-350.6],["nico",-340.8],["della",-318],["hank",-316.4],["moxie",-312.2],["skeet",-302.6]] as const;
 
 const list:Step[]=[
+  // Nobody shouts. They only stop talking.
+  {film:[{from:s=>{const h=s.game.hero;return [h.x+3.4,2.1,h.z-6.4,h.x-.4,2.3,h.z+1.5,44]},say:["unit-radio-1"],for:3.8,fade:"in",hour:17.2,begin:s=>{s.posters.clear();sun(17.2);s.place(-279,362.4,.72);chilly(s);meet(s)},tick:(s,_,t,dt)=>turn(s,dt,i=>t>1.3+i*.45)}],end:s=>s.place(-279,362.4,.72)},
+
+  // He has to walk past all of them.
+  {todo:"Walk over to Nana",goal:()=>({x:-264.3,z:377.6}),begin:s=>{chilly(s);meet(s);s.n.told=0},
+    tick:(s,g,dt)=>{
+      const h=g.hero,f=s.who("fan");turn(s,dt,i=>gap(s.who(cold[i][0]),h)<7+i);chill(s,dt,.8);if(!s.n.told&&near(f,h,6.5)){s.n.told=1;s.say("unit-cold-1",0)}
+      return near(h,{x:-264.3,z:377.6},4)&&s.quiet;
+    },end:s=>thaw(s)},
+
   {film:[
-    // Nobody shouts. They only stop talking.
-    {from:s=>{const h=s.game.hero;return [h.x+3.4,2.1,h.z-6.4,h.x-.4,2.3,h.z+1.5,44]},say:["unit-radio-1"],for:4.6,fade:"in",hour:17.2,
-      begin:(s,g)=>{
-        s.posters.clear();sun(17.2);s.place(-279,362.4,.72);s.stroll(-268.6,374.4);cold.forEach(([id,name,kind,x,z,yaw])=>{s.extra(id,name,kind,x,z,yaw);s.pose(id,"phone","phone")});meet(s);
-      },
-      tick:(s,_,t,dt)=>cold.forEach(([id],i)=>{const a=s.who(id),h=s.game.hero,to=angle(a,h),gone=t>1.3+i*.45;s.pose(id,gone?i%2?"arms":undefined:"phone",gone?undefined:"phone");a.yaw+=wrap(to+(gone?Math.PI:0)-a.yaw)*Math.min(1,dt*(gone?4:3))})},
-    {from:s=>face(s,"fan",1.9,.6,30),to:s=>face(s,"fan",1.6,.5,28),say:["unit-cold-1"],begin:s=>{const a=s.who("fan");a.yaw=angle(a,s.game.hero);s.pose("fan","arms")}},
-    {from:()=>[-257.4,3.35,384.9,-262.6,2.3,380.4,44],to:()=>[-258.3,3.2,385.6,-262.5,2.35,380.4,41],say:["unit-plan-1"],begin:s=>{meet(s);s.pose("nana","point");s.place(-264.3,381.2,1.2)}},
+    {from:()=>[-257.4,3.35,384.9,-262.6,2.3,380.4,44],to:()=>[-258.3,3.2,385.6,-262.5,2.35,380.4,41],say:["unit-plan-1"],hour:17.2,begin:s=>{meet(s);s.pose("nana","point");s.place(-264.3,381.2,1.2)}},
     {from:s=>talk(s,"khan","max"),say:["unit-plan-2"]},
     {from:s=>talk(s,"max","khan"),say:["unit-plan-3"],begin:s=>s.act("lean")},
     {from:s=>talk(s,"gupta","max",1.5,-.4,32,-.27),say:["unit-plan-4"]},
@@ -241,19 +244,21 @@ const list:Step[]=[
   ],begin:s=>{s.n.act=s.n.round=s.n.errors=undefined as unknown as number;delete s.n.act;delete s.n.round;delete s.n.errors;s.song="hush";sun(18.15);if(!s.cold)s.place(-271.6,366.4,.2);yard(s)},
     end:s=>{s.town.close();yard(s);for(const id of [...crew,"nana"])if(id!=="khan"){const o=s.who(id);o.yaw=angle(o,s.who("khan"))}s.place(-262.4,371,1.2)}},
 
-  {todo:"Open the door for Khan",goal:s=>s.who("khan"),begin:s=>{sun(18.3);s.pose("khan","look")},spots:spot({x:slots[5]+1.2,z:374.8},"Hold the driver's door",s=>{s.n.held=1;s.game.emit("door",s.go("blue"),1,"hatch")},3.6),tick:s=>!!s.n.held},
+  {todo:s=>s.n.held?"Show him the pedals":"Open the door for Khan",goal:s=>s.n.held?undefined:s.who("khan"),begin:s=>{sun(18.3);delete s.n.held;s.pose("khan","look")},spots:spot({x:slots[5]+1.2,z:374.8},"Hold the driver's door",s=>{s.n.held=1;const c=s.go("blue");c.driver="khan";s.game.emit("door",c,1,"hatch");s.say("unit-lesson-1",.7);s.say("unit-lesson-2")},3.6),tick:s=>!!s.n.held&&s.quiet},
 
   {film:[
-    {from:s=>{const c=s.go("blue"),p=offset(c,c.yaw,-5.4,3.4);return [p.x,2.5,p.z,c.x,2.15,c.z,40]},to:s=>{const c=s.go("blue"),p=offset(c,c.yaw,-4.4,2.6);return [p.x,2.45,p.z,c.x,2.2,c.z,38]},say:["unit-lesson-1","unit-lesson-2","unit-lesson-3"],hour:18.62,begin:s=>{s.song="rain";lesson(s);const c=s.go("blue"),p=offset(c,c.yaw,-1.45,.15);s.place(p.x,p.z,c.yaw+Math.PI/2);s.act("lean")}},
+    {from:s=>{const c=s.go("blue"),p=offset(c,c.yaw,-5.4,3.4);return [p.x,2.5,p.z,c.x,2.15,c.z,40]},to:s=>{const c=s.go("blue"),p=offset(c,c.yaw,-4.4,2.6);return [p.x,2.45,p.z,c.x,2.2,c.z,38]},say:["unit-lesson-3"],hour:18.62,begin:s=>{s.song="rain";lesson(s);const c=s.go("blue"),p=offset(c,c.yaw,-1.45,.15);s.place(p.x,p.z,c.yaw+Math.PI/2);s.act("lean")}},
     {from:s=>wheel(s),to:s=>wheel(s,-1.8,2.1,25),say:["unit-lesson-4","unit-lesson-5"]},
     {from:s=>{const c=s.go("blue"),h=s.game.hero,p=offset(c,c.yaw,-1.5,2.4);return [p.x,2.75,p.z,h.x,2.6,h.z,32]},say:["unit-lesson-6"]},
     // Nobody cuts here. He turns the key himself.
-    {from:s=>wheel(s,-1.7,2.2,25),to:s=>wheel(s,-1.35,2,21),for:5.6,say:["unit-lesson-7"],tick:(s,g,t)=>{if(once(s,"key",t>4.4))g.emit("start",s.go("blue"),.7,"hatch");if(t>4.4){const c=s.go("blue");c.y=1.2+Math.sin(t*46)*.012}}},
-  ],end:s=>{lesson(s);const c=s.go("blue"),p=offset(c,c.yaw,-2.6,.4);s.place(p.x,p.z,c.yaw+.9);s.act()}},
+    {from:s=>wheel(s,-1.7,2.2,25),to:s=>wheel(s,-1.35,2,21),for:5.2,say:["unit-lesson-7"],tick:(s,g,t)=>{if(once(s,"key",t>3.8))g.emit("start",s.go("blue"),.7,"hatch");if(t>3.8){const c=s.go("blue");c.y=1.2+Math.sin(t*46)*.012}}},
+  ],end:s=>{lesson(s);s.place(-287.6,362.2,1.16);s.act()}},
 
-  {todo:"Watch him go",goal:s=>s.go("blue"),begin:s=>{sun(18.62);clear(s);s.n.lap=0;s.n.go=0},
+  {todo:"Watch him go",begin:s=>{sun(18.62);clear(s);s.n.lap=0;s.n.go=0},
     tick:(s,g,dt)=>{
       const k=s.n,c=s.go("blue"),h=g.hero,t=s.time,hop=t<3.4,all=abreast(ring,mid,true).total||1,want=hop?Math.max(0,Math.sin(t*5.4))*5:k.lap>all*1.55?0:7.4,o=ahead(ring,k.lap+5,true),block=near(o,h,3.2)&&h.state!=="ride";
+      // Anybody in his way steps out of it.
+      for(const a of g.actors)if(!a.fixed&&near(a,o,3.4)){const to=angle(mid,a);a.goal=undefined;a.x+=Math.sin(to)*dt*6;a.z+=Math.cos(to)*dt*6}
       c.driver="khan";k.go+=(((block?0:want)-k.go)*Math.min(1,dt*(hop?9:2.2)));k.lap+=k.go*dt;const p=ahead(ring,k.lap,true),q=ahead(ring,k.lap+2.4,true);set(c,p.x,p.z,angle(p,q),k.go);
       c.y=1.2+(hop?Math.max(0,Math.sin(t*5.4+.5))*.1:0);c.pitch=hop?-Math.sin(t*5.4)*.09:0;if(hop&&Math.sin(t*5.4)<0&&Math.sin((t-dt)*5.4)>=0){g.emit("land",c,.3,"hatch")}if(block&&once(s,"toot"+Math.floor(t/3),true))g.emit("honk",c,.6,"hatch");
       for(const [i,at] of [.6,3.6,6.6].entries())if(t>at&&k.said!==undefined?k.said<i+1&&t>at:t>at&&i===0){k.said=i+1;s.say("unit-loop-"+(i+1),0)}
@@ -301,8 +306,8 @@ const list:Step[]=[
 
   {film:[
     // The lamp goes out. For a moment there is only the screen, and it has gone to get a cup of tea.
-    {from:()=>[-328.9,3.1,82.6,-333,7.4,41,46],to:()=>[-328.9,2.9,81.4,-333,7.4,41,44],for:1.7,fade:"in",hour:20.6,begin:s=>{night(s)}},
-    {from:()=>[-329.2,2.5,64.6,-329.6,2.6,80,54],to:()=>[-329.4,6.2,52,-329.6,2.4,80,62],for:5.4,begin:s=>{night(s);kindle(s,-329,58)},tick:(s,g,t)=>{const lit=Math.floor(clamp((t-.6)/3.6)*8);if(lit>n(s,"lit")){s.n.lit=lit;g.emit("shut",{x:keys[Math.min(7,lit-1)][1],y:1.5,z:80},.7)}s.move("row",{t:lit/8})}},
+    {from:()=>[-328.9,3.1,82.6,-333,7.4,41,46],to:()=>[-328.9,2.9,81.4,-333,7.4,41,44],for:1.5,fade:"in",hour:20.6,begin:s=>{night(s)}},
+    {from:()=>[-329.2,2.5,64.6,-329.6,2.6,80,54],to:()=>[-329.4,6.2,52,-329.6,2.4,80,62],for:4.9,begin:s=>{night(s);kindle(s,-329,58)},tick:(s,g,t)=>{const lit=Math.floor(clamp((t-.6)/3.6)*8);if(lit>n(s,"lit")){s.n.lit=lit;g.emit("shut",{x:keys[Math.min(7,lit-1)][1],y:1.5,z:80},.7)}s.move("row",{t:lit/8})}},
     {from:()=>[-318.5,2.75,67.8,-317.3,2.5,71.2,38],to:()=>[-318.2,2.75,68.3,-317.3,2.5,71.2,36],say:["unit-row-1"],begin:s=>{night(s,8);kindle(s,-317.6,59);for(const [id] of keys)s.pose(id,"reach","keys")}},
     {from:()=>[-327.9,2.8,69,-327.4,2.55,72.3,38],to:()=>[-327.7,2.75,69.5,-327.4,2.55,72.3,36],say:["unit-row-2","unit-row-3"],begin:s=>{night(s,8);kindle(s,-327.6,60);s.put("gupta",-328,72.1,2.6);s.pose("gupta","pat")}},
     {from:()=>[-331.4,2.7,69.2,-331.5,2.5,73,42],to:()=>[-329.4,9.6,47.5,-329.6,2.2,80,62],say:["unit-row-4"],fade:"out",begin:s=>{kindle(s,-330.6,59);for(const [id] of keys)s.pose(id,"reach","keys");s.put("nana",-332,72.5,2.7,undefined,"arms");s.place(-330.9,73,-2.9)}},
@@ -310,6 +315,9 @@ const list:Step[]=[
 ];
 // People on the pavement who used to wave.
 const cold=[["fan","Bystander","foodie",-275.2,366.4,-2.2],["local","Neighbour","tourist",-273.6,365.2,-2.6],["cold1","Neighbour","retiree",-277.6,370.2,2.9],["cold2","Neighbour","dancer",-270.6,367.6,-2]] as const;
+const chilly=(s:Story)=>cold.forEach(([id,name,kind,x,z,yaw])=>{s.extra(id,name,kind,x,z,yaw);s.pose(id,"phone","phone")});
+// Phone down, back turned, one after another.
+const turn=(s:Story,dt:number,when:(i:number)=>boolean)=>cold.forEach(([id],i)=>{const a=s.who(id),to=angle(a,s.game.hero),gone=when(i);s.pose(id,gone?i%2?"arms":undefined:"phone",gone?undefined:"phone");a.yaw+=wrap(to+(gone?Math.PI:0)-a.yaw)*Math.min(1,dt*(gone?4:3))});
 // Round the bonnet, with a harbour drawn on it.
 function meet(s:Story,wave=false){
   if(!wave)hatch(s,-262,384,Math.PI);const at:[string,number,number][]=[["nana",-263.6,379.8],["khan",-260.4,379.9],["gupta",-259.8,381.6]];for(const [id,x,z] of at){s.put(id,x,z,wave?Math.PI:angle({x,z},{x:-262,z:382.2}),1.2);s.who(id).hush=s.game.time+12}
