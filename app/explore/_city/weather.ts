@@ -139,7 +139,6 @@ const clouds={
     }`,
 };
 type Glim={d:number;x:number;y:number;z:number;c:T.Color;size:number;ground:number;tall:number;axis?:0|1;hue?:number;off?:()=>boolean};
-export type Flood=T.Vector4&{tint?:string};
 const card=()=>{const g=new T.InstancedBufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);return g};
 const bulb=["#ff3b2f","#ffb52e","#3fe08a"].map(c=>new T.Color(c)),white=new T.Color(1.5,1.38,1.15),red=new T.Color(1.7,.07,.05),was=new T.Vector3(),look=new T.Vector3(),p0=new T.Vector3(),p1=new T.Vector3();
 // The lens for films: the city's own last pass with more glass in front of it, so play never pays for that.
@@ -175,11 +174,11 @@ export function filmed(cinema:Cinema){
 }
 
 export class Weather {
-  scene:Scene;group=new T.Group();ready=false;max:number;n=0;list:Glim[]=[];floods:Glim[]=[];data:Float32Array[];drift=new T.Vector3();
+  scene:Scene;group=new T.Group();ready=false;max:number;n=0;list:Glim[]=[];data:Float32Array[];drift=new T.Vector3();
   rain:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;glims:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;deck:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;
-  lens:ReturnType<typeof filmed>;
+  lens:ReturnType<typeof filmed>;city:Set<{at:T.Vector4}>;floods=new Map<{at:T.Vector4},Glim>();
   constructor(scene:Scene,town:Town){
-    this.scene=scene;this.lens=scene.cinema.lens=filmed(scene.cinema);this.hang(scene.floods);const {light,small}=scene,{plan,world}=town.game;
+    this.scene=scene;this.lens=scene.cinema.lens=filmed(scene.cinema);this.city=new Set(scene.scenery.lampAt);const {light,small}=scene,{plan,world}=town.game;
     const mesh=<G extends T.BufferGeometry>(g:G,m:T.ShaderMaterialParameters,order:number)=>{const o=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,...m}));o.frustumCulled=false;o.renderOrder=order;o.visible=false;this.group.add(o);return o};
     this.rain=mesh(card(),{...drops,uniforms:{...light,drift:{value:this.drift},heading:{value:new T.Vector3()}},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor},6);
     this.max=small?110:300;this.data=[0,1,2].map(()=>new Float32Array(this.max*4));const g=card();["at","aim","ink"].forEach((k,i)=>g.setAttribute(k,new T.InstancedBufferAttribute(this.data[i],4).setUsage(T.DynamicDrawUsage)));
@@ -194,7 +193,6 @@ export class Weather {
     scene.scene.add(this.group);void scene.ready(new T.Mesh(scene.cinema.quad.geometry,this.lens.pass));void scene.ready(this.group).then(()=>{this.ready=true});
   }
   // Lights the crew has put up, on top of the city's own.
-  hang(list:Iterable<Flood>){this.floods=[...list].map(l=>({d:0,x:l.x,y:l.y,z:l.z,c:new T.Color(l.tint??"#ffe2b8").multiplyScalar(1.6*l.w),size:.3,ground:NaN,tall:1.7}))}
   private put(kind:number,x:number,y:number,z:number,w:number,ax:number,ay:number,az:number,c:T.Color,k:number,more=0){
     if(this.n>=this.max||k<.002)return;const i=this.n++*4,[a,b,d]=this.data;a[i]=x;a[i+1]=y;a[i+2]=z;a[i+3]=w;b[i]=ax;b[i+1]=ay;b[i+2]=az;b[i+3]=kind;d[i]=c.r*k;d[i+1]=c.g*k;d[i+2]=c.b*k;d[i+3]=more;
   }
@@ -252,8 +250,11 @@ export class Weather {
   ends=new Map<string,T.Vector3[]>();near:Glim[]=[];sea:Glim[]=[];beat=0;
   // Four times a second the lights near enough to matter are picked out, nearest first.
   private watch(x:number,y:number,z:number,reach:number,snap:boolean,dt:number){
-    if((this.beat-=dt)>0&&!snap)return;this.beat=.25;const bay=shore(x,z)<70&&y<60,near=(a:Glim,b:Glim)=>a.d-b.d;for(const l of [this.list,this.floods])for(const g of l)g.d=Math.hypot(g.x-x,g.z-z);
-    this.near=[...this.floods,...this.list].filter(g=>g.d<reach+15).sort(near);
+    if((this.beat-=dt)>0&&!snap)return;this.beat=.25;const {floods,city}=this,now=new Set(this.scene.scenery.lampAt);
+    // Lamps that were not there when the city was built belong to a set: they come and go with it.
+    for(const l of floods.keys())if(!now.has(l))floods.delete(l);for(const l of now)if(!city.has(l)&&!floods.has(l))floods.set(l,{d:0,x:l.at.x,y:l.at.y,z:l.at.z,c:new T.Color(1.6,1.42,1.15).multiplyScalar(Math.min(1.5,l.at.w*3)),size:.3,ground:NaN,tall:1.7});
+    const bay=shore(x,z)<70&&y<60,near=(a:Glim,b:Glim)=>a.d-b.d;for(const l of [this.list,floods.values()])for(const g of l)g.d=Math.hypot(g.x-x,g.z-z);
+    this.near=[...floods.values(),...this.list].filter(g=>g.d<reach+15).sort(near);
     this.sea=bay?this.list.filter(g=>{const k=y/(y+g.y);return g.d<460&&g.d>6&&(g.x-x)*look.x+(g.z-z)*look.z>0&&shore(x+(g.x-x)*k,z+(g.z-z)*k)<-1}).sort(near).slice(0,this.scene.small?24:70):[];
   }
   dispose(){this.group.removeFromParent();this.lens.dispose();for(const m of [this.rain,this.glims,this.deck]){m.geometry.dispose();m.material.dispose()}(this.deck.material.uniforms.billow.value as T.Texture).dispose()}
