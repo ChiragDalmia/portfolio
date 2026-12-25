@@ -68,7 +68,7 @@ export function broadcast(g:G,w:number,h:number,t:number,live:number,wanted=""){
   const u=h/100;if(live<1){wash(g,w,h,"#8e939d","#a7abb3");g.fillStyle="#c3c7ce";g.fillRect(0,h*(t*.7%1),w,u*7);if(live<.4)return}
   g.save();g.globalAlpha=Math.min(1,(live-.4)/.6+.05);wash(g,w,h,"#39465e","#8a6f61");
   for(const [x,y,r] of [[.1,.3,17],[.25,.16,9],[.86,.22,13],[.95,.5,20]])ball(g,w*x,h*y,u*r,"rgba(255,226,170,.16)");
-  const x=w*(wanted?.33:.5),talk=Math.abs(Math.sin(t*9)*Math.sin(t*3.7+1)),skin="#dba583",hair="#4a3a30",wool="#6d8b74",nod=Math.sin(t*1.3)*u*.7;
+  const x=w*(wanted?.33:.5),talk=Math.abs(Math.sin(t*9)*Math.sin(t*3.7+1)),skin="#e8b591",hair="#c65a35",wool="#6d8b74",nod=Math.sin(t*1.3)*u*.7;
   // Shoulders, a ribbed collar and the hands folded in front.
   slab(g,x-u*37,h*.72,u*74,h*.6,u*20,wool);g.strokeStyle="#5f7c66";g.lineWidth=u*.9;for(let i=-8;i<9;i++){g.beginPath();g.moveTo(x+i*u*4.3,h*.78);g.lineTo(x+i*u*4.5,h);g.stroke()}
   slab(g,x-u*8,h*.6,u*16,u*18,u*6,"#c99270");slab(g,x-u*13,h*.71,u*26,u*7,u*3.5,"#7f9e86");

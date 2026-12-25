@@ -25,13 +25,13 @@ export const words:Record<string,Line>={
   // lost: ["Once more","The plane is fine. It has a hill in it."]
   // lost: ["From the top","Up is the blue one. In the mornings it is grey."]
   // Through a ring, one of:
-  "weather-ring-1":["ferro","Neat. The last pupil took it home. Now pull back, and climb."],
-  "weather-ring-2":["ferro","That's one more than most. Lean right, then pull. Lean first."],
-  "weather-ring-3":["ferro","Good. You can breathe. Nose down now, nearly to the water."],
-  "weather-ring-4":["ferro","Bit flash. Now lean hard and pull hard. Past the big white boat."],
+  "weather-ring-1":["ferro","Neat. Now pull back, and climb."],
+  "weather-ring-2":["ferro","Lean right, then pull. Lean first."],
+  "weather-ring-3":["ferro","Good. Now nose down. Nearly to the water."],
+  "weather-ring-4":["ferro","Now lean hard, and pull. Past the white boat."],
   // Through any other ring:
-  "weather-fine-1":["ferro","That'll do. That'll more than do."],
-  "weather-fine-2":["ferro","Through the middle. Show-off."],
+  "weather-fine-1":["ferro","That's one more than most. You can breathe, by the way."],
+  "weather-fine-2":["ferro","Neat. The last pupil took it home with him."],
   // What he sees you do. Upside down, too slow, something scraped, under something:
   "weather-flip-1":["ferro","You're upside down. The sea is the one on top."],
   "weather-flip-2":["ferro","There was a sandwich in that plane. There still is. Everywhere."],
@@ -85,11 +85,9 @@ export const words:Record<string,Line>={
   // Then out of the top, y 190. Sun. The music opens and the talking stops. Nothing at all for five full seconds. Then, softly:
   "weather-above-1":["ferro","I never say anything up here either."],
 
-  // PLAY "drop". The other plane tips a wing and goes back down through a gap. Three small parachutes open under it, each with a film can.
-  // They land on the roof of Crown Tower, (71,176,113). todo: "Jump for Crown Tower", then in the air todo: "Land on the roof".
-  // mark: in the trainer above the tower. lost: ["Missed","It is a large roof. It is a larger town."]
-  // lost: ["Very close","You have landed on a dentist."]
-  // lost: ["Once more","Steer for the big dish. Forgive yourself early."]
+  // FILM dropping. The other plane tips a wing and goes back down through a gap. Three beach parasols open under it, each with a film can.
+  // They land on the roof of Crown Tower, (71,176,113). Then PLAY "jump", todo: "Jump!", then in the air todo: "Land on the roof".
+  // mark: in the trainer above the tower. Missing the roof is not a mistake: the lift in the lobby goes up there too.
   "weather-drop-1":["max","He's dropping them on the tower."],
   "weather-drop-2":["ferro","Then so are you. Parachute's under the seat. Should be."],
   "weather-drop-3":["max","What about your plane?"],

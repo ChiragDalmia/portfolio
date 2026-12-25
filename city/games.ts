@@ -18,7 +18,7 @@ export class Games {
     this.game=game;this.best=best;const {plan}=game;
     this.buoys=plan.props.filter(p=>p.kind==="buoy");
     // A first lesson in the order of the controls: straight on, up, a turn, down low, a hard bank past the yacht. Then the bridge, for show.
-    [[478,130,16,1.8],[474,278,42,1.7],[396,404,44,1.6],[268,372,12,1.6],[320,214,20,1.5],[298,66,26,1.3],[249,-30,17,1],[318,-160,34,1.3],[452,-216,30,1.5]].forEach(([x,z,y,size],i,l)=>{
+    [[478,130,16,1.8],[474,296,42,1.7],[388,428,42,1.6],[240,378,13,1.6],[322,212,20,1.5],[298,66,26,1.3],[249,-30,14,1],[318,-160,34,1.3],[452,-216,30,1.5]].forEach(([x,z,y,size],i,l)=>{
       // Each one faces half way between where you come from and where you go next.
       const a=l[(i+8)%9],b=l[(i+1)%9],from=i?angle({x:a[0],z:a[1]},{x,z}):0;this.rings.push({x,z,y,size,yaw:from+wrap(angle({x,z},{x:b[0],z:b[1]})-from)/2,taken:-99})});
   }
