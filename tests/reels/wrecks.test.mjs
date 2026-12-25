@@ -1,6 +1,7 @@
 // "Fake Wrecks", played with the buttons a visitor has: a bowling duel, a tail, a talk and a run for a door.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { aims,Bowl } from "../../city/bowl.ts";
 import { open,through } from "./run.mjs";
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(n,a,b)=>Math.min(b,Math.max(a,n)),said=(l,id)=>l.filter(n=>n===id).length;
@@ -37,6 +38,40 @@ export function play(h){
   pass(h);bowl(h);h.b.wait(.1);pass(h);follow(h);pass(h);h.b.off();h.b.press("Talk",()=>h.story.who("mover"));pass(h);h.b.board("blue");h.b.wait(.1);pass(h);run(h);h.b.wait(.05);
 }
 
+const marks=[1,3,4,6,8,9];
+const on=(h,from=0)=>{const s=h.story;if(s.film)pass(h);if(s.step===1&&from<=1){bowl(h);h.b.wait(.1);pass(h)}if(s.step===3){follow(h);pass(h)}if(s.step===4){if(h.game.riding)h.b.off();h.b.press("Talk",()=>s.who("mover"));pass(h)}if(s.step===6){h.b.board("blue");h.b.wait(.1);pass(h)}if(s.step>=8){run(h);h.b.wait(.05)}};
+
 test("won at the first try by somebody who can play",()=>{
-  const r=through("wrecks",play,{seconds:330});assert.equal(r.retries,0);console.log("wrecks in "+r.time.toFixed(0)+" s with films skipped");
+  const r=through("wrecks",play,{seconds:200});assert.equal(r.retries,0);
+});
+test("watched from end to end it is under five minutes, and nobody talks over anybody",()=>{
+  const spoke=[];const r=through("wrecks",h=>{let was;h.b.watch.push(()=>{const l=h.story.line;if(l&&l!==was){if(was)assert.ok(h.game.time>=Math.min(was.until,was.cut??1e9)-.02,l.id+" over "+was.id);was=l;spoke.push(l.id)}else if(was&&!l)was.cut=h.game.time});play(h)},{seconds:300,films:"watch"});
+  assert.ok(r.time<270,"took "+r.time);for(const id of ["lane-1","lane-4","tip-3","keys-1","keys-4","strip-1","strip-4","strip-3","proof-2","proof-5"])assert.equal(said(r.lines,"wrecks-"+id),1,id);
+});
+test("Skeet knocks down exactly what he says he will",()=>{
+  for(const n of Object.keys(aims).map(Number)){const b=new Bowl(7);b.against("Skeet",[n,0,0,0,0]);for(let i=0;b.theirs&&i<900;i++)b.step(1/60,{x:0,act:false});assert.deepEqual(b.foe.rolls,[n]);assert.equal(b.phase,"aim");assert.equal(b.standing,10)}
+});
+test("somebody who only finds the gutter beats him at the third try",()=>{
+  const h=open("wrecks",{take:1});let n=0;while(h.story.step===1&&n++<4){const at=h.game.time;bowl(h,{at:.13,power:.5});h.b.wait(.1);assert.ok(h.game.time-at<90,"a game took "+(h.game.time-at));if(h.town.menu)h.retry()}
+  assert.equal(n,3);assert.equal(h.story.step,2);
+});
+test("the lane can be left and come back to",()=>{
+  const h=open("wrecks",{take:1});h.b.wait(4);h.b.tap("jump");h.b.wait(1);assert.ok(!h.town.bowl);assert.match(h.town.todo,/Skeet/);h.b.press("Back to the game",{x:95.9,z:-433.9},{near:.6});h.b.wait(.2);assert.equal(h.town.bowl?.foe?.name,"Skeet");bowl(h);h.b.wait(.1);assert.equal(h.story.step,2);
+});
+test("too close is lost and so is too far, and in between is not",()=>{
+  const near=open("wrecks",{take:3});follow(near,5);assert.match(near.town.menu?.title??"",/close/i);near.retry();near.b.wait(.2);assert.equal(near.game.hero.ride,"first");
+  const far=open("wrecks",{take:3});far.b.wait(45);assert.ok(far.town.menu);
+  for(const want of [16,45,70]){const h=open("wrecks",{take:3});follow(h,want);assert.equal(h.town.menu,undefined,want+" m");assert.equal(h.log.retries,0);assert.ok(h.story.step>3)}
+});
+test("a careful driver still makes the door, and a lost take is rolling again at once",()=>{
+  const slow=open("wrecks",{take:8});run(slow,{sprint:false,top:28});assert.equal(slow.town.menu,undefined);assert.equal(slow.story.step,10);
+  for(const take of [8,9]){const h=open("wrecks",{take});h.b.wait(60);assert.ok(h.town.menu,"nothing happened at "+take);h.retry();h.b.wait(.1);assert.ok(Math.hypot(h.game.hero.vx,h.game.hero.vz)>20);assert.ok(h.story.chasers.length>=2);run(h);assert.equal(h.story.step,10)}
+});
+test("getting out of the car sends him back to it",()=>{
+  const h=open("wrecks",{take:8});h.b.step({y:-1});for(let i=0;i<240;i++)h.b.step({y:-1});h.b.off();h.b.wait(.3);if(!h.town.menu){assert.match(h.town.todo,/Get back/);assert.equal(h.town.goal,h.story.go("blue"))}
+});
+for(const take of marks)test("a visit that starts at step "+take+" ends well, and leaves the city as it was",()=>{
+  const h=open("wrecks",{take});on(h);for(let i=0;i<40&&!h.log.won;i++)if(h.story.film)h.film();else h.b.wait(.25);
+  assert.ok(h.log.won,"stuck at "+h.story.step+" "+h.town.todo);assert.equal(h.game.sets.size,0,[...h.game.sets.keys()].join());assert.equal(h.story.chasers.length,0);assert.equal(h.story.n.left,undefined);
+  for(const c of h.game.cars)assert.ok(!(c.driver==="npc"&&c.goal&&c.goal.v===0),c.id+" still waits");
 });

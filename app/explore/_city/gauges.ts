@@ -41,8 +41,12 @@ export class Gauges {
   }
   score({bowl:b,menu}:Town){
     this.hud.show(this.lane,!!b);const swing=!!b&&!menu&&b.phase!=="roll"&&b.phase!=="settle";this.hud.show(this.power,swing);if(!b)return;
-    const key=JSON.stringify(b.rolls)+!!menu;if(this.hud.was.get(this.board)!==key){
+    const f=b.foe,key=JSON.stringify([b.rolls,f?.rolls,b.theirs])+!!menu;if(this.hud.was.get(this.board)!==key){
       this.hud.was.set(this.board,key);const card=tally(b.rolls);
+      // Two names on the board, his first, because he throws first.
+      if(f)return this.board.replaceChildren(el("thead","","",[el("tr","","",["",...Array.from({length:frames},(_,i)=>String(i+1)),"All"].map(n=>el("th","",n)))]),el("tbody","","",[
+        el("tr","","",[el("th","",f.name),...Array.from({length:frames},(_,i)=>{const n=f.rolls[i],d=el("td","",n===undefined?" ":n===10?"X":n?String(n):"-");d.toggleAttribute("data-now",b.theirs&&i===f.rolls.length);return d}),el("td","",String(b.his))]),
+        el("tr","","",[el("th","","You"),...Array.from({length:frames},(_,i)=>{const d=el("td","",marks(card[i].rolls).join(" ")||" ");d.toggleAttribute("data-now",!b.theirs&&i===b.frame);return d}),el("td","",String(b.live))])]));
       this.board.replaceChildren(el("thead","","",[el("tr","","",Array.from({length:frames},(_,i)=>{const h=el("th","",String(i+1));h.scope="col";return h}))]),el("tbody","","",[
         el("tr","","",Array.from({length:frames},(_,i)=>{const now=i===b.frame&&!closed(b.rolls[i],i===frames-1);const d=el("td","",marks(card[i].rolls).join(" ")||" ");d.toggleAttribute("data-now",now);return d})),
         el("tr","p-sum","",card.map(f=>el("td","",f.total===undefined?" ":String(f.total))))]));

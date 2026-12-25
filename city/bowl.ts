@@ -22,7 +22,7 @@ export const closed=(rolls:number[],last:boolean)=>last?rolls.length===3||rolls.
 // Somebody to beat. He has one ball a frame, and knows how many he will knock down before he throws it.
 export type Foe={name:string;plan:number[];rolls:number[]};
 // Where to send a ball, and how hard, for that many pins out of ten.
-export const aims:Record<number,[number,number]>={0:[.124,.45],1:[.104,.5],2:[.1,.6],3:[.085,.7],4:[-.096,.9],5:[.052,.6],6:[-.052,.9],7:[.06,.7],8:[-.022,.8],9:[.006,.7],10:[.03,.9]};
+export const aims:Record<number,[number,number]>={0:[.124,.45],1:[.104,.5],3:[.085,.7],4:[-.096,.9],5:[.052,.6],6:[-.052,.9],7:[.06,.7],8:[-.022,.8],9:[.006,.7],10:[.03,.9]};
 export const single=(l:number[])=>l.reduce((n,p,i)=>n+p+(p===10?(l[i+1]??0)+(l[i+2]??0):0),0);
 export class Bowl {
   phase:Phase="aim";aim=0;power=0;rise=1;time=0;pins=rack();x=0;z=0;vx=0;vz=0;gutter=false;rolls:number[][]=[[]];hits:number[]=[];note="";still=0;rng;armed=false;foe?:Foe;theirs=false;wait=0;
@@ -30,6 +30,8 @@ export class Bowl {
   get frame(){return this.rolls.length-1}
   get card(){return tally(this.rolls)}
   get score(){return this.card.reduce((n,f)=>f.total??n,0)}
+  // What is on the board already, before a strike has been paid for.
+  get live(){const l=this.rolls.flat();let at=0,n=0;for(const [i,r] of this.rolls.entries()){const own=r.reduce((a,b)=>a+b,0);n+=own;if(i<frames-1&&own===10)n+=r.length===1?(l[at+1]??0)+(l[at+2]??0):l[at+2]??0;at+=r.length}return n}
   get standing(){return this.pins.filter(p=>!p.down).length}
   // A duel. He goes first, so the last ball is always yours.
   against(name:string,plan:number[]){this.foe={name,plan,rolls:[]};this.hand()}
@@ -81,7 +83,7 @@ export class Bowl {
     const now=this.rolls[this.frame],before=now.length&&this.pins.some(p=>p.out)?this.pins.filter(p=>p.out).length:0,fell=this.pins.filter(p=>p.down).length-before;now.push(fell);
     const last=this.frame===frames-1,all=this.pins.every(p=>p.down);
     this.note=all?before?"SPARE":"STRIKE":this.gutter&&!fell?"GUTTER":String(fell);
-    if(closed(now,last)||last&&this.foe&&this.score>this.his){if(last){this.phase="over";return}this.rolls.push([]);this.pins=rack();if(this.foe){this.armed=false;this.hand();return}}
+    if(closed(now,last)||last&&this.foe&&this.live>this.his){if(last){this.phase="over";return}this.rolls.push([]);this.pins=rack();if(this.foe){this.armed=false;this.hand();return}}
     else if(all)this.pins=rack();else for(const p of this.pins)if(p.down)p.out=true;
     this.ready();
   }
