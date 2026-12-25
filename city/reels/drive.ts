@@ -88,8 +88,9 @@ function stage(s:Story){
 
 // Nobody strolls between the camera and the people it came for, or stands where a car is about to land.
 function shoo(s:Story,x:number,z:number,w:number,d=w){
-  const g=s.game,far=g.actors.filter(a=>!a.fixed&&a.floor===undefined&&!near(a,{x,z},w+d+40)&&!near(a,g.hero,90));
-  for(const a of g.actors)if(!a.fixed&&a.floor===undefined&&Math.abs(a.x-x)<w&&Math.abs(a.z-z)<d){const to=far.pop();if(!to)return;Object.assign(a,{x:to.x+.9,y:to.y,z:to.z,home:{x:to.x+.9,z:to.z},axis:to.axis,goal:undefined,vx:0,vz:0})}
+  const g=s.game,all=g.actors.filter(a=>!a.fixed&&a.floor===undefined&&!s.extras.has(a.id)),inside=all.filter(a=>Math.abs(a.x-x)<w&&Math.abs(a.z-z)<d);if(!inside.length)return;
+  const far=all.filter(a=>Math.abs(a.x-x)>w+4||Math.abs(a.z-z)>d+4).sort((a,b)=>gap(a,{x,z})-gap(b,{x,z}));
+  for(const a of inside){const to=far.pop();if(!to)return;Object.assign(a,{x:to.x+.9,y:to.y,z:to.z,home:{x:to.x+.9,z:to.z},axis:to.axis,goal:undefined,vx:0,vz:0})}
 }
 
 // FILM. Five pictures, each one worse weather than the last.
