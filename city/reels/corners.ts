@@ -40,6 +40,8 @@ function keep(s:Story,g:Game,b:Found,out:Spot[]){
   // It opens before the page does, and closes by itself once he has gone.
   const c=g.sets.get("clapper")!,near=gap(h,shop)<9;if(b.open){b.open+=1/60;if(b.open>1.1){b.open=0;s.town.letter=true}}const want=b.open||c.t>.5&&near?1:0;c.t=clamp(c.t+(want-c.t>0?1/54:want-c.t<0?-1/80:0));
   if(h.state==="foot"&&!b.open&&s.quiet&&!s.town.games.cops.length)out.push({...board,r:3.2,text:"Open the clapperboard",go:()=>{b.open=.001;h.yaw=Math.PI;const at={x:-27,y:3,z:-465.8};g.emit("shut",at,1);g.emit("cue",at,1,"slate")}});
+  // The director always wants another one.
+  if(h.state==="foot"&&!b.open&&idle(s,g))out.push({x:-29.6,z:-463.6,y:1.2,r:1.8,text:"Shoot a scene again",go:()=>s.town.open({title:"One more take",text:"Pick a scene. You will be back here in the morning.",rows:[...s.missions.map((m,i)=>({text:m.title,value:"Scene "+(i+1),act:()=>{s.town.close();s.replay(i)}})),{text:"Not today",act:()=>s.town.close()}]})});
   // Khan does not stay in a car by himself, not since he learned to.
   const cab=g.vehicle("taxi"),khan=s.who("khan");if(cab?.mate==="khan"&&h.ride!=="taxi"){cab.mate="";s.put("khan",cab.x+Math.cos(cab.yaw)*1.9,cab.z-Math.sin(cab.yaw)*1.9,cab.yaw)}
   if(b.swept++%60)return;

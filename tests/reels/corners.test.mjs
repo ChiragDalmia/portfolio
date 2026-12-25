@@ -41,3 +41,12 @@ test("the city goes home after the ending, and comes back to an open shop",()=>{
   assert.equal(g.hero.ride,"taxi");const away={x:28,z:-100};b.go(away,6);b.wait(3);shop({g});for(const id of ["skeet","nana","invoice","duke"]){const a=g.actor(id);assert.ok(Math.hypot(a.x-a.home.x,a.z-a.home.z)<3&&a.z>-460,id+" is still at the shop")}
   assert.ok(!g.actor("landlady"),"the landlady is still there");assert.equal(g.riding.mate,"khan");b.off();b.wait(.3);assert.equal(g.vehicle("taxi").mate,"");const k=g.actor("khan");assert.equal(k.state,"still");assert.ok(Math.hypot(k.x-g.hero.x,k.z-g.hero.z)<9);
 });
+test("any scene can be shot again after the last, pays nothing, and ends back at the shop",()=>{
+  const h=roam({mission:9,done:true});h.put(-29.6,-463.4,1.2);assert.equal(h.sees(),"Shoot a scene again");h.b.tap("act");h.b.wait(.1);assert.equal(h.town.menu.rows.length,11);
+  for(const [i,m] of reel.missions.entries()){
+    const cash=h.g.cash;if(i)h.s.replay(i);else h.town.menu.rows[0].act();assert.ok(h.s.started);assert.equal(h.s.mission.id,m.id);assert.ok(!h.town.menu);h.b.wait(1);
+    const kept=h.town.save();assert.ok(kept.done);assert.equal(kept.mission,9);assert.equal(kept.take,0);
+    h.s.film=undefined;h.s.step=m.steps.length-1;const last=m.steps.at(-1),end=last.end;last.end=undefined;h.s.advance();last.end=end;assert.ok(h.s.done);
+    assert.equal(h.g.cash,cash,m.id+" paid twice");assert.ok(Math.hypot(h.g.hero.x+27,h.g.hero.z+458)<4);h.b.wait(1.2);shop(h);assert.ok(!h.s.chasers.length);
+  }
+});
