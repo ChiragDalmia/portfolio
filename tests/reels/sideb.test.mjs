@@ -49,7 +49,7 @@ test("he can walk out of the shop and find it as he left it",()=>{
   behind(h);serve(h);assert.equal(h.story.step,6);
 });
 test("reading while Pip looks is noticed, three times at most",()=>{
-  const h=open("sideb",{take:7,limit:200});while(!h.town.menu)h.b.step({act:true});assert.equal(h.log.lines.filter(l=>/peek/.test(l)).length,2);h.retry();h.b.wait(.3);read(h);h.film();h.b.wait(1);assert.ok(h.log.won);
+  const h=open("sideb",{take:7,limit:200});behind(h);while(!h.town.menu)h.b.step({act:true});assert.equal(h.log.lines.filter(l=>/peek/.test(l)).length,2);h.retry();behind(h);read(h);h.film();h.b.wait(1);assert.ok(h.log.won);
 });
 test("every mark builds its own scene from cold",()=>{
   for(const take of [1,2,4,5,7]){const h=open("sideb",{take,limit:60});h.b.wait(1);assert.equal(h.story.step,take);assert.equal(!!h.town.room,take===5||take===7);assert.ok(h.town.todo.length<40,h.town.todo)}

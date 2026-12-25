@@ -13,6 +13,8 @@ export type Shot={
   begin?:(s:Story,g:Game)=>void;tick?:(s:Story,g:Game,t:number,dt:number)=>void;
   // A different time of day, from this shot on.
   hour?:number;
+  // Hands on the camera, from still at nothing to a run at one. `clear` keeps it on this side of any wall. An upright phone may frame the shot its own way, and `k` runs from 0 to 1 over the shot.
+  hand?:number;clear?:boolean;tall?:(s:Story,k:number)=>Look;
   // Words on the picture: a card over black, or a line of type over the shot.
   card?:string;over?:string;fade?:"in"|"out"|"both"|"black";
 };
@@ -32,9 +34,9 @@ export class Film {
     if(this.t>=this.len&&(!now.say||s.quiet))this.cut(s);
   }
   // Slow at both ends, like somebody with hands on the camera.
-  view(s:Story,still=false):Look|undefined{
-    const now=this.shot;if(!now)return;const a=now.from(s);if(!now.to||still)return a;
-    const b=now.to(s),k=clamp(this.t/this.len),e=k*k*(3-2*k);return a.map((n,i)=>mix(n as number,(b[i]??n) as number,e)) as Look;
+  view(s:Story,still=false,aspect=2):Look|undefined{
+    const now=this.shot;if(!now)return;const k=still?0:clamp(this.t/this.len),e=k*k*(3-2*k);if(aspect<1&&now.tall)return now.tall(s,e);const a=now.from(s);if(!now.to||still)return a;
+    const b=now.to(s);return a.map((n,i)=>mix(n as number,(b[i]??n) as number,e)) as Look;
   }
   // How black the picture is, from clear at nothing.
   get dark(){

@@ -19,12 +19,12 @@ const cuts:Record<string,[string,string][]>={
 const lose=(s:Story,k:string)=>{s.now!.lost=cuts[k][(s.takes-1)%3];return "fail" as const};
 // One of a few, in turn, and only when nobody is talking.
 const one=(s:Story,base:string,every:number,of=4)=>{
-  const t=s.game.time;if(!s.quiet||t-(s.told[base]??-99)<every)return false;s.told[base]=t;s.n[base]=(s.n[base]??0)+1;s.say("sideb-"+base+"-"+((s.n[base]-1)%of+1),0);return true;
+  const t=s.game.time;if(!s.quiet||t-(s.told[base]??-99)<every)return false;s.told[base]=t;s.n[base]=(s.n[base]??0)+1;s.say(`sideb-${base}-${(s.n[base]-1)%of+1}`,0);return true;
 };
 // A conversation that leaves its own silences. Answers true once the last word is out.
 const chat=(s:Story,base:string,rests:number[])=>{
   const n=s.n,k="said-"+base,i=n[k]??0,t=s.game.time;if(!s.quiet)return false;if(i===rests.length)return true;
-  if(!n.wait)n.wait=t+rests[i];if(t<n.wait)return false;n.wait=0;n[k]=i+1;s.say("sideb-"+base+"-"+(i+1),0);return false;
+  if(!n.wait)n.wait=t+rests[i];if(t<n.wait)return false;n.wait=0;n[k]=i+1;s.say(`sideb-${base}-${i+1}`,0);return false;
 };
 
 // ---- Ringside
@@ -158,10 +158,10 @@ class Shop {
     const {s,g}=this,t=g.time;if(this.put&&t>this.put+.55){this.put=0;s.act()}
     this.legs();this.moods();const all=this.waiting,v=all[0];if(this.phase!=="shift")return;
     if(this.sold+this.gone+all.length<6&&all.length<3&&t>this.due){this.come("customer"+(this.next+1),people[this.next][1]);this.next++;this.due=t+9}
-    if(v?.state==="line"&&s.quiet){v.state="asked";s.say("sideb-want-"+v.id.slice(-1),.1);this.hear=v.need===this.disc?t+s.due()+.5:0}
+    if(v?.state==="line"&&s.quiet){v.state="asked";s.say(`sideb-want-${v.id.slice(-1)}`,.1);this.hear=v.need===this.disc?t+s.due()+.5:0}
     if(v?.state==="asked"&&this.hear&&t>=this.hear&&s.quiet){
-      this.hear=0;const k=v.id.slice(-1);if(v.need===this.disc){s.say("sideb-yes-"+k,0);this.sold++;g.cash+=5;g.emit("coin",g.hero,.5,"sale");const a=this.body(v.id);if(a)a.hold="envelope";this.leave(v,"stay")}
-      else{s.say("sideb-no-"+k,0);v.left-=9;g.emit("shut",g.hero,.5)}
+      this.hear=0;const k=v.id.slice(-1);if(v.need===this.disc){s.say(`sideb-yes-${k}`,0);this.sold++;g.cash+=5;g.emit("coin",g.hero,.5,"sale");const a=this.body(v.id);if(a)a.hold="envelope";this.leave(v,"stay")}
+      else{s.say(`sideb-no-${k}`,0);v.left-=9;g.emit("shut",g.hero,.5)}
     }
     // Whoever is being served waits with better grace once he has been heard.
     for(const o of all)if(o.state!=="in"){o.left-=dt*(o===v?.8:1);if(o.left<=0){this.leave(o,"out");this.gone++;g.emit("shut",g.hero)}}
@@ -221,8 +221,7 @@ const list:Step={
   spots:s=>{const k=here(s),n=s.n;if(!k.behind||(n.read??0)>=1)return [];return [{...k.at([-4.6,9.6]),r:2.6,text:n.look===2?"Keep Pip talking":n.look===1?"Put it down":"Hold to read the list",go:()=>{if(n.look===2)n.ask=1}}]},
   tick:(s,g,dt)=>{
     enter(s);const k=here(s),n=s.n,t=g.time;if(!k.open())return false;
-    if(!n.met){n.met=1;const h=g.hero;if(!k.behind)Object.assign(h,k.at([-4.6,9.6]),{yaw:k.room!.yaw+Math.PI});for(const v of k.list){const a=k.body(v.id);if(a&&v.id==="khan")Object.assign(a,{clip:undefined});}
-      const kh=k.list.find(v=>v.id==="khan")!,p=pip(s)!;kh.path=[[-5.75,5.6]];p.path=[[-4.2,6.95]];s.say("sideb-sign-1",.3);s.say("sideb-sign-2",.2);n.look=0;n.till=t+2;n.read??=0;s.town.disc=.05}
+    if(!n.met){k.legs();if(!k.behind)return false;n.met=1;const kh=k.list.find(v=>v.id==="khan")!,p=pip(s)!;kh.path=[[-5.75,5.6]];p.path=[[-4.2,6.95]];s.say("sideb-sign-1",.3);s.say("sideb-sign-2",.2);n.look=0;n.till=t+2;n.read??=0;s.town.disc=.05}
     const p=pip(s)!,a=k.body("pip"),kh=k.body("khan");k.legs();if(!a||!kh)return false;const v=k.list.find(o=>o.id==="khan")!;v.to=angle(kh,a);if(!kh.goal)Object.assign(kh,{clip:"write",hold:"pen"});
     const reads=n.look===0&&g.acted&&k.behind&&n.read<1,quiet=s.quiet;s.act(reads||n.read>=1&&n.done!==2?"read":undefined,reads?"bill":undefined);
     if(n.done){
@@ -236,8 +235,8 @@ const list:Step={
     }else if(n.look===1){p.to=wrap(angle(a,kh)+(wrap(angle(a,g.hero)-angle(a,kh)))*.45);if(t>n.till){n.look=2;n.till=t+4;n.held=g.acted?1:0;n.ask=0;a.clip=undefined}}
     else{
       p.to=angle(a,g.hero);if(!g.acted)n.held=0;
-      if(n.held&&t>n.till-3.75||t>n.till){n.caught=(n.caught??0)+1;if(n.caught>2)return lose(s,"list");s.say("sideb-peek-"+n.caught,0);n.read=Math.max(0,Math.floor(n.read*3)-1)/3;n.look=0;n.till=t+2;g.emit("shut",g.hero)}
-      else if(n.ask){n.ask=0;const i=n.chat=(n.chat??0)%3+1;s.say("sideb-chat-"+(i*2-1),0);s.say("sideb-chat-"+i*2,.1);n.look=0;n.till=t+2}
+      if(n.held&&t>n.till-3.75||t>n.till){n.caught=(n.caught??0)+1;if(n.caught>2)return lose(s,"list");s.say(`sideb-peek-${n.caught}`,0);n.read=Math.max(0,Math.floor(n.read*3)-1)/3;n.look=0;n.till=t+2;g.emit("shut",g.hero)}
+      else if(n.ask){n.ask=0;const i=n.chat=(n.chat??0)%3+1;s.say(`sideb-chat-${i*2-1}`,0);s.say(`sideb-chat-${i*2}`,.1);n.look=0;n.till=t+2}
     }
     return false;
   },
@@ -254,7 +253,7 @@ export const mission:Mission={id:"sideb",title:"Side B",hour:11,pay:60,opens:"Ma
     {film:sorry,end:s=>{s.song="";seated(s);s.put("gupta",80.35,-181.3,west,ring.y);if(!s.game.hero.ride)s.place(76.4,-182.6,.9)}},
     {mark:[74.6,-183.4,.9],uses:[],todo:s=>s.n.asked?"Climb into the ring":"Talk to Mrs. Gupta",goal:s=>s.n.asked?{...ring}:s.who("gupta"),
       begin:s=>{s.song="";seated(s);s.put("gupta",80.35,-181.3,west,ring.y)},
-      spots:(s,g)=>s.n.asked?[]:talk("gupta","Talk to Mrs. Gupta",s=>{s.n.asked=1;for(let i=1;i<5;i++)s.say("sideb-ask-"+i,i===3?.5:.1)})(s,g),
+      spots:(s,g)=>s.n.asked?[]:talk("gupta","Talk to Mrs. Gupta",s=>{s.n.asked=1;for(let i=1;i<5;i++)s.say(`sideb-ask-${i}`,i===3?.5:.1)})(s,g),
       tick:(s,g)=>{const n=s.n;if(n.asked&&!n.up&&s.time>1&&s.due()<4){n.up=1;s.walk("gupta",83,-183.4,2)}return !!n.asked&&inRing(g.hero)&&s.quiet}},
     round,
     {film:letter,end:s=>{delete s.n.slow;coupe(s);s.act()}},
