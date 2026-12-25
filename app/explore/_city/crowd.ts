@@ -128,7 +128,9 @@ function* figure(name:string,o:Who):Sculpting{
   if(has("braces")){c.pen(p.chest,cloth,W,2);each(s=>{for(const e of [1,-1])B.sew(3,9,.0125,(u,v)=>[s*(.07+u*.024+.01*(1-v)),mix(.03,.45,v),.002],e)})}
   // Below the belt.
   yield;const pants=top==="suit"?1:5,open=legs==="shorts"||legs==="skirt"||legs==="robe",glove=has("gloves")?"#efe9dd":undefined;
-  pelvis(p,W,{d:legs==="skirt"?2:legs==="robe"?1:pants,grow:legs==="shorts"?.012:.006,belt:legs==="skirt"||legs==="robe"||top==="tee"&&legs==="shorts"?undefined:has("police")?["#1d1c1f","#a9adb2"]:["#4a3428","#b8a26a"]});
+  // Under a shirt that hangs out there is nothing to see, and nothing should show through when they bend.
+  const loose=top==="tee"||top==="aloha"||top==="shirt"&&!has("police");
+  pelvis(p,W,{d:legs==="skirt"?2:legs==="robe"?1:pants,grow:legs==="shorts"?.012:.006,to:loose?.02:undefined,belt:loose||legs==="skirt"||legs==="robe"?undefined:has("police")?["#1d1c1f","#a9adb2"]:["#4a3428","#b8a26a"]});
   if(legs==="skirt"||legs==="robe"){const j=c.bone("Skirt",p.hips,[0,H,0]),long=legs==="robe",low=long?-H+.09:-.3;c.o=[0,0,0];c.pen(j,cloth,W,long?1:2).sheet(37,long?14:8,(u,v)=>{const a=u*PI*2,y=mix(.085,low,v),q=B.at(a,clamp(y,-.12,.09),long?.02:.012),g=(long?.11:.1)*smooth(v*1.15)+(long?.012:.014)*sin(a*(long?9:11)+v*2)*v,z=v>.99?-.006:0;return [q[0]+sin(a)*(g+z),H+y,q[2]+cos(a)*(g+z)*.9,tone(W,.94+.1*sin(a*(long?9:11)+v*2)*v)]},true)}
   for(const s of sides){yield;const i=s<0?0:1;
     if(top==="bare"||top==="tank"||top==="bikini")arm(p,s,{bare:[undefined]});

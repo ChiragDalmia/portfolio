@@ -235,8 +235,8 @@ export const suits:Record<string,()=>Sculpting>={
     // The badge: a face, a name, and the wrong year.
     yield;const cord=rgb("#9c3a34");each(s=>c.pen(p.chest,cloth,cord).tube([[...B.face(s*.066,.445,.028),.0065,.0022],[...B.face(s*.062,.37,.034),.0065,.0022],[...B.face(s*.04,.27,.033),.0065,.0022],[...B.face(s*.006,.182,.034),.0065,.0022]],6));{const [x,y,z]=B.face(.004,.125,.036);c.pen(p.chest,chrome,"#a9adb2").brick(x,y+.05,z,.016,.02,.006,.4);c.pen(p.chest,enamel,"#ece7da").brick(x,y,z,.062,.088,.004,.2);c.pen(p.chest,enamel,"#4b6072").brick(x,y+.031,z+.0022,.062,.018,.002,0);c.pen(p.chest,enamel,"#c79a82").ball(x,y+.004,z+.0025,.0105,.0125,.0015,1,12,4);c.pen(p.chest,enamel,"#c4708e").ball(x,y+.0125,z+.003,.0125,.0075,.0015,1,12,4);c.pen(p.chest,enamel,"#7d776c");for(const e of [0,1])c.brick(x,y-.021-e*.008,z+.0022,.04-e*.012,.0035,.001,0)}
     yield;each(s=>{const i=s<0?0:1;arm(p,s,{bare:[skin],c:shirt,loose:1.34,to:.25,fold:.0065});c.on(p.l.Elbow[i]).pen(p.l.Elbow[i],cloth,tone(shirt,1.03)).tube([[0,.012,0,.061],[0,-.012,0,.0645],[0,-.036,0,.0635],[0,-.052,0,.0655],[0,-.066,0,.058]],16,[0,0,1]);hand(p,s,{skin});if(s<0)c.on(p.l.Elbow[i]).pen(p.l.Elbow[i],rubber,"#26282e").tube([[0,-.196,0,.031],[0,-.214,0,.0305]],14,[0,0,1],false);
-      leg(p,s,{c:slacks,top:.092,knee:.071,hem:.066,fold:.005,stack:1,to:p.shin+.006});shoe(p,s,{c:s<0?"#c9c2b2":"#c4bcaa",sole:"#e4ddcd",lace:s<0?"#efe9dc":"#c4708e",toe:"#ddd6c6"})});
-    yield;pelvis(p,slacks,{belt:["#2b221c","#8f8a80"]});c.pen(p.hips,enamel,"#e8d26a").brick(...B.face(-.085,-.005,.03),.05,.05,.004,.1);return fin(p,"pip");
+      leg(p,s,{c:slacks,top:.081,knee:.071,hem:.066,fold:.005,stack:1,to:p.shin+.006});shoe(p,s,{c:s<0?"#c9c2b2":"#c4bcaa",sole:"#e4ddcd",lace:s<0?"#efe9dc":"#c4708e",toe:"#ddd6c6"})});
+    yield;pelvis(p,slacks,{to:.02});c.pen(p.hips,enamel,"#e8d26a").brick(...B.face(-.085,-.005,.03),.05,.05,.004,.1);return fin(p,"pip");
   },
   // Two of the many who make films and get none of the credit. Skin, hair and jeans change from one to the next.
   *crew(){
