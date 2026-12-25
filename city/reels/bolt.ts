@@ -42,10 +42,10 @@ function dress(s:Story,g:Game,search=false){
   s.extra("gateman","Walt","retiree",gate.x,gate.z,-1.2,undefined,"lean");s.pose("gateman","lean","clipboard");
   y.men.forEach((_,i)=>s.build("torch"+i));
   const c=s.car("hero","coupe",kerb[0],kerb[1],kerb[2],"#d9433a");c.mate="khan";
-  shoo(g);live(s,0);
+  shoo(g,true);live(s,0);
 }
 // The night shift is three men. Whoever else was wandering about the yard finds something better to do.
-const shoo=(g:Game)=>{for(const a of g.actors)if(!a.fixed&&a.state==="stroll"&&inside(a)&&gap(a,g.eye)>14){const z=a.home.z<475?425:540;Object.assign(a,{x:-101+((a.x*7)%3),z,home:{x:-100,z},goal:undefined,walk:Math.min(a.walk,6)});a.y=g.world.floor(a.x,a.z,9)}};
+const shoo=(g:Game,cut=false)=>{for(const a of g.actors)if(!a.fixed&&(cut||a.state==="stroll"&&g.flow.hidden(a.x,a.z,30,14))&&a.x>-187&&a.x<-96.4&&a.z>440&&a.z<512){const z=a.home.z<475?425:540;Object.assign(a,{x:-101+((a.x*7)%3),z,home:{x:-100,z},goal:undefined,walk:Math.min(a.walk,6)});a.y=g.world.floor(a.x,a.z,9)}};
 // Vale has come. Everybody looks, slowly, everywhere.
 function hunt(s:Story,y:Yard){
   const a=s.put("vale",-114.5,457.4,1.6);a.pace=1.7;y.men.push({id:"vale",eye:{x:a.x,z:a.z,y:a.y,yaw:1.6,far:torch.far,half:torch.half},on:true,look:desk,path:[[-109.6,457.2,2.6],[-130,457.4,1.4]],round:true,rest:0,hot:0});
@@ -54,7 +54,7 @@ function hunt(s:Story,y:Yard){
 }
 // Lights follow eyes, and eyes follow whoever they belong to.
 function live(s:Story,dt:number){
-  const y=yards.get(s)!,g=s.game;if(!y)return;const extra=boxes(g),{hero:h}=g;
+  const y=yards.get(s)!,g=s.game;if(!y)return;if(s.film||g.tick%60===0)shoo(g,!!s.film);const extra=boxes(g),{hero:h}=g;
   y.men.forEach((m,i)=>{
     const a=s.who(m.id),e=m.eye,walking=m.path.length>0&&g.time>=m.rest&&y.held!==m&&!y.caught;let to=e.yaw,fast=1.35;a.hush=g.time+9;
     if(walking){const [x,z,wait=0]=m.path[0],d=Math.hypot(x-a.x,z-a.z);if(d<1.35){m.path.shift();if(m.round)m.path.push([x,z,wait]);m.rest=g.time+wait}else{if(!a.goal||a.goal.x!==x||a.goal.z!==z||a.state!=="follow")s.walk(m.id,x,z,a.pace);to=Math.atan2(x-a.x,z-a.z)+(m.round?Math.sin(g.time*1.3+i*2)*.38:0)}}
@@ -90,7 +90,7 @@ function argue(s:Story,g:Game,y:Yard){
 // He is noticed first, and there is always time to be a cat.
 function watch(s:Story,g:Game,dt:number){
   const y=yards.get(s)!,h=g.hero,now=g.time,extra=boxes(g),pace=Math.hypot(h.vx,h.vz);live(s,dt);
-  if(g.tick%120===0)shoo(g);y.idle=pace<.4?y.idle+dt:0;
+  y.idle=pace<.4?y.idle+dt:0;
   if(y.caught){s.n.seen=1;return now>y.caught?"fail":undefined}
   if(y.badge)return visit(s,g,y,dt,pace);
   if(y.search){if(now>y.next&&s.quiet){if(y.line<4){const id="bolt-vale-"+ ++y.line;s.say(id,.1);y.next=now+s.lasts(id)+.4;if(y.line===4){s.walk("invoice",-141,508,2);s.pose("invoice")}}else if(!y.held){s.say(pick(y,"bolt-search-",4),0);y.next=now+11}}}else argue(s,g,y);
@@ -101,7 +101,7 @@ function watch(s:Story,g:Game,dt:number){
   if(by&&(best>.02||y.seen>=.4)){
     if(best>.02)y.seen+=dt*(.45+best*1.3);
     // The light goes to where he was, and stays there.
-    if(!y.held&&y.seen>=.4){y.held=by;y.last={x:h.x,z:h.z};y.warn=now+Math.max(.7,1.3-.2*y.times++);s.pose(by.id);cut(s,by.id==="vale"?pick(y,"bolt-search-",4):y.search?pick(y,"bolt-heard-",4):heard(y,by.id));y.next=now+2}
+    if(!y.held&&y.seen>=.4){y.held=by;y.last={x:h.x,z:h.z};y.warn=now+Math.max(.7,(y.search?.9:1.3)-.2*y.times++);s.pose(by.id);cut(s,by.id==="vale"?pick(y,"bolt-search-",4):y.search?pick(y,"bolt-heard-",4):heard(y,by.id));y.next=now+2}
     // A fair second. Then he has seen what he has seen.
     if(now<y.warn)y.seen=Math.min(y.seen,.72);else if(y.seen>=1){y.seen=1;y.held=by;y.last=h;y.caught=now+.75;s.hush();g.emit("shut",h,.6);for(const m of y.men){m.path=[];s.pose(m.id,m.id===by.id?"point":undefined)}}
   }else if(now-y.out>.4)y.seen=Math.max(0,y.seen-dt*(y.held?.12:.24));
@@ -143,9 +143,9 @@ const walk:Shot[]=[
   {begin(s,g){dress(s,g);const a=s.put("invoice",-98.9,483.2,Math.PI);s.pose("invoice",undefined,"bolt");s.place(-98.6,481.2,0);a.pace=2.6;for(const m of yards.get(s)!.men){m.look="tito"}},
     from:()=>[-95.2,2.75,480.4,-98.9,2.35,482.4,40],to:()=>[-96.1,2.75,480,-98.9,2.45,482.4,36],say:["bolt-walk-1","bolt-walk-2"],tick:still,fade:"in"},
   // Through the wire and the one gap in the boxes, the way Max sees it.
-  {begin(s){s.place(-99.9,476.1,-Math.PI/2);s.put("invoice",-122,476.6,-Math.PI/2);s.pose("invoice",undefined,"bolt");s.walk("invoice",-137.4,478.8,3.1)},from:()=>[-97.7,3.05,476.8,-130,2.1,476.2,31],to:()=>[-98.1,3,476.7,-137,2.2,477,22],for:5,tick:still},
-  {begin(s){s.put("invoice",...post.invoice,-1.9);s.pose("invoice","wave","bolt")},from:()=>[-146.2,1.75,482.8,-139,3.4,478.4,48],to:()=>[-144.6,1.7,482.2,-139.2,3.3,478.6,42],say:["bolt-walk-3"],tick:still},
-  {begin(s){for(const m of yards.get(s)!.men)m.look="invoice"},from:()=>[-138.6,3,481.2,-142.4,2.5,476.4,44],to:()=>[-138.9,2.95,480.8,-142.4,2.5,476.4,41],say:["bolt-walk-4"],tick:still}];
+  {begin(s){s.place(-100.6,475.9,-Math.PI/2);s.put("invoice",-111,475,-Math.PI/2);s.pose("invoice",undefined,"bolt");s.walk("invoice",-129,475,3.4)},from:()=>[-98.4,3.1,476.8,-120,2.3,475,34],to:()=>[-98.7,3,476.6,-130,2.3,475,22],for:5,tick:still},
+  {begin(s){s.put("invoice",...post.invoice,-1.9);s.pose("invoice","wave","bolt")},from:()=>[-124.6,2.1,485.4,-130.4,3.6,475,40],to:()=>[-125.6,2,484,-130.4,3.5,475,36],say:["bolt-walk-3"],tick:still},
+  {begin(s){for(const m of yards.get(s)!.men)m.look="invoice"},from:()=>[-128.2,3.1,474.4,-134.6,2.4,475.6,46],to:()=>[-128.6,3,474.5,-134.6,2.4,475.6,43],say:["bolt-walk-4"],tick:still}];
 const tick:Shot[]=[
   {begin(s){const y=yards.get(s)!;s.place(-150.7,449.4,-1.9);s.act("kneel");s.n.seen=0;for(const m of y.men){m.look="up";m.path=[]}},from:()=>[-147.6,2.15,446.7,-151.6,2,450.6,38],to:()=>[-148.3,2.05,447.3,-151.8,1.95,450.8,34],for:2.3,tick:still},
   {from:()=>[-152.6,2.12,453.05,-152.6,2.02,452,42],to:()=>[-152.6,2.06,452.62,-152.6,2.02,452,34],say:["bolt-tick-3","bolt-tick-4"],tick:still}];
