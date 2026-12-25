@@ -88,5 +88,21 @@ test("too long in his mirrors only makes him run, and under his tail there are n
 });
 test("somebody who misses the roof takes the lift, and so did Invoice",()=>{
   const h=open("weather",{take:6,films:"watch"}),{b,story:s,town}=h;jump(h,{miss:true});b.wait(4);assert.match(town.todo,/lift/);
-  b.press("Go into Crown Tower",{x:52,z:176},{seconds:200});b.press("Take the lift",town.room.mark("lift"),{near:.4});b.choose("Take the lift to the roof");b.wait(1);assert.equal(s.step,7);tops(h);assert.ok(h.log.lines.includes("weather-reels-8"));
+  b.press("Go into Crown Tower",{x:52,z:176},{seconds:200});assert.match(town.todo,/lift/);const at=town.room.mark("lift"),to=town.goal;assert.ok(gap(to,at)<1,"the lobby points somewhere else");b.press("Take the lift",at,{near:.4});b.wait(1);assert.equal(s.step,7);tops(h);assert.ok(h.log.lines.includes("weather-reels-8"));
+});
+test("the lesson says one thing at a time, and says it again to whoever is still on the grass",()=>{
+  const h=open("weather"),{b,story:s,town,game:g}=h,said=[];h.film();b.wait(34);assert.match(town.todo,/Open the throttle/);assert.ok(h.log.lines.includes("weather-wait-1"),"Ferro has given up on him");
+  while(!s.n.hits){assert.ok(g.time<120);const r=town.games.rings[s.n.next];if(said.at(-1)!==town.todo)said.push(town.todo);b.step(b.fly(r,r.y,46))}
+  assert.deepEqual(said.slice(0,3),["Open the throttle","Straight down the runway","Pull back to lift off"]);
+  // The next ring ends whatever was still being said about the last one.
+  s.line={id:"weather-miss-1",who:"ferro",name:"",text:"",until:g.time+90};s.free=g.time+90;const n=s.n.hits;while(s.n.hits===n){assert.ok(g.time<160);const r=town.games.rings[s.n.next];b.step(b.fly(r,r.y,46))}
+  assert.ok(!s.line?.id.startsWith("weather-miss"));
+});
+test("a take in the sky has flying speed from its first frame, and nobody calls it a stall",()=>{
+  for(const take of [3,4,6]){const h=open("weather",{take}),{b,game:g}=h;for(let i=0;i<60*2;i++){b.step();const c=g.riding;assert.ok(Math.hypot(c.vx,c.vy,c.vz)>30&&!c.ground,"take "+take+" frame "+i)}assert.ok(!h.log.lines.some(l=>l.includes("stall")))}
+});
+test("the red smoke is behind Vale while he flies, and the wipers get their laugh before the quiet",()=>{
+  const h=open("weather",{take:3}),{story:s,game:g}=h;chase(h,()=>{const p=g.sets.get("smoke"),c=s.go("vale-plane");assert.ok(p&&Math.hypot(p.x-c.x,p.y-c.y,p.z-c.z)<2);return !!s.n.top});
+  const top=g.time;let line=0;chase(h,()=>{if(h.log.lines.includes("weather-cloud-3"))line||=g.time;return h.log.lines.includes("weather-above-1")});assert.ok(line&&line<=top+4,"no punchline");assert.ok(g.time-top>5,"no quiet");
+  while(s.step<5)chase(h,()=>s.step>=5);h.film();assert.ok(!g.sets.has("smoke"));
 });

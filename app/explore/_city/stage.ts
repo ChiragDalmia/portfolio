@@ -78,9 +78,10 @@ export class Stage {
       if(!group.visible)continue;
       for(const {node,part} of s.parts){const o=part.pose?.(p,calm?0:time)??{};node.visible=o.show!==false;if(o.y!==undefined)node.position.y=(part.at?.[1]??0)+o.y;node.rotation.set(o.pitch??0,(part.yaw??0)+(o.yaw??0),o.roll??0)}
       if(d<260)for(const v of s.screens){const now=v.screen.key(p,calm?0:time);if(now===v.key)continue;v.key=now;const {width:w,height:h}=v.g.canvas;v.g.save();v.g.clearRect(0,0,w,h);v.screen.draw(v.g,w,h,p,calm?0:time);v.g.restore();v.map.needsUpdate=true}
-      if(d<130&&p.on&&!town.menu)for(const f of s.prop.puffs??[]){
+      if(p.on&&!town.menu)for(const f of s.prop.puffs??[]){
+        if(d>(f.as?420:130))continue;
         for(let n=f.rate*dt*(scene.small?.4:1);n>0;n--){if(Math.random()>n)break;const a=offset(p,p.yaw,f.at[0],f.at[2]);
-          scene.air.add({x:a.x,y:p.y+f.at[1],z:a.z,vx:.5+Math.random()*.4,vy:1.5+Math.random()*.6,vz:.3,life:3.4,size:.34,grow:.75,color:"#5d6068",alpha:.34,drag:.4})}
+          scene.air.add({x:a.x,y:p.y+f.at[1],z:a.z,vx:.5+Math.random()*.4,vy:1.5+Math.random()*.6,vz:.3,life:3.4,size:.34,grow:.75,color:"#5d6068",alpha:.34,drag:.4,...f.as})}
       }
     }
   }

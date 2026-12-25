@@ -82,17 +82,19 @@ export class Lens {
     }else if(!c&&free&&v>1.5&&h.state!=="tumble")this.yaw=wrap(this.yaw+Math.sin(wrap(h.yaw-this.yaw))*Math.min(1,v/7)*dt*(calm?.7:1.15));
     // Under a parachute it sinks below the canopy, so that what he is aiming at is in the picture.
     if(!c&&h.state==="chute"&&free)this.pitch+=(.32-this.pitch)*(1-Math.exp(-dt*1.4));
+    // In a long fall it stands back and looks down past him, at what he is falling towards.
+    const dive=!c&&h.state==="foot"&&!h.ground?clamp((-h.vy-13)/12):0;if(dive&&free)this.pitch+=(.62-this.pitch)*(1-Math.exp(-dt*2.6*dive));
     // Walls hide nothing from inside a room, so the camera stands back and looks down a little.
     if(indoors){if(free)this.pitch+=(.44-this.pitch)*(cut?1:1-Math.exp(-dt*3));this.pitch=Math.max(.16,this.pitch)}
     // The winner is seen from the front, a little from below.
     if(this.star&&free){const k=calm?1:1-Math.exp(-dt*1.5);this.yaw=wrap(this.yaw+wrap(h.yaw+Math.PI-1.05-this.yaw)*k);this.pitch+=(-.02-this.pitch)*k}
     const pace=calm?.3:clamp(v/(s?.top??11)),high=h.state==="chute"?1:0,narrow=clamp((1.25-aspect)/.75);
     // A hard start leaves the camera behind for a moment. At full pace it sits close and low.
-    this.push=cut?0:this.push+(clamp((v-this.v)/dt*.05,-.7,1)*+!calm-this.push)*(1-Math.exp(-dt*3));this.v=v;const want=indoors?6.6:kind==="foot"?h.state==="chute"?8.5:this.star?7.6:mix(3.8,4.7,pace):kind==="bike"?mix(5.5,5,pace)+this.push:kind==="car"?mix(7.1,6.3,pace)+this.push+((s!.spots[2]??1)-1.35)*2.3:mix(7.4,9,pace)+(s!.mass>3?4:0);
+    this.push=cut?0:this.push+(clamp((v-this.v)/dt*.05,-.7,1)*+!calm-this.push)*(1-Math.exp(-dt*3));this.v=v;const want=indoors?6.6:kind==="foot"?h.state==="chute"?8.5:this.star?7.6:mix(mix(3.8,4.7,pace),6.4,dive):kind==="bike"?mix(5.5,5,pace)+this.push:kind==="car"?mix(7.1,6.3,pace)+this.push+((s!.spots[2]??1)-1.35)*2.3:mix(7.4,9,pace)+(s!.mass>3?4:0);
     this.far+=(want*(1+narrow*.24)-this.far)*(cut?1:1-Math.exp(-dt*3));
     const rise=kind==="foot"?h.state==="swim"?1.7:h.state==="tumble"?1:1.52:s!.tall>2.2?s!.tall*.85:kind==="bike"?mix(1.35,1.15,pace):mix(1.45,1.2,pace);
     // The point the camera watches eases after the hero, tight sideways and soft in height.
-    const lead=calm?0:kind==="foot"?.07:.045,tx=h.x+h.vx*lead,tz=h.z+h.vz*lead,ty=h.y+rise+high*.4;
+    const lead=calm?0:kind==="foot"?.07:.045,tx=h.x+h.vx*lead,tz=h.z+h.vz*lead,ty=h.y+rise+high*.4+dive*(h.vy/(7-h.vy*.5)-1.1);
     const quick=1-Math.exp(-dt*(kind==="foot"?15:24)),soft=1-Math.exp(-dt*(h.ground?11:7+Math.abs(h.vy)*.5));
     if(this.still||Math.hypot(tx-this.ax,tz-this.az)>40){this.ax=tx;this.ay=ty;this.az=tz;this.still=false;this.gap=1}
     this.ax+=(tx-this.ax)*quick;this.ay+=(ty-this.ay)*soft;this.az+=(tz-this.az)*quick;

@@ -16,9 +16,12 @@ export const words:Record<string,Line>={
   "weather-go-1":["ferro","Push forward. All of it. She likes a run."],
   "weather-go-2":["ferro","There she goes. Down the middle, if you can."],
   "weather-go-3":["ferro","Now ease back. Gently. Like a drawer with a cat in it."],
+  // Still on the grass a good while later.
+  "weather-wait-1":["ferro","She won't start on her own. Throttle first. Then the rest of it."],
+  "weather-wait-2":["ferro","No hurry. The runway's not going anywhere. Neither are you."],
   "weather-go-4":["ferro","That's flying. The rest is detail."],
 
-  // PLAY "rings". mark: (478,-104) facing down the runway, in the trainer. todo: "Take off down the runway", then todo: "Fly through the rings".
+  // PLAY "rings". mark: (478,-104) facing down the runway, in the trainer. todo: "Open the throttle" and on, one thing at a time, then todo: "Fly through the rings".
   // uses: ["sky"]. Five of the nine are enough, in any order, and the first is straight ahead. Ferro is on the radio, sitting on the wing of the
   // other plane, eating toast.
   // lost: ["Bit of a landing","Ferro has seen worse. He was in it."]
@@ -73,7 +76,7 @@ export const words:Record<string,Line>={
   "weather-seen-2":["ferro","He's seen something purple. Low and behind. That's his blind bit."],
   // Far behind, one of:
   "weather-far-1":["ferro","He's a dot. You want him at least a smudge."],
-  "weather-far-2":["ferro","Cut the corner. The sky's got no kerbs."],
+  "weather-far-2":["ferro","Cut the corner. The sky's got no curbs."],
   "weather-far-3":["ferro","Nose down, then up. It's cheating. Do it."],
   "weather-far-4":["ferro","He's not slowing. I'd not slow."],
 
@@ -119,8 +122,9 @@ export const words:Record<string,Line>={
   "weather-reels-8":["invoice","I also took the lift."],
 
   // PLAY "take". todo: "Take the film cans". Three cans. The last has no dust on it, and a label in very neat writing: {name}. SATURDAY.
-  // Folded under it is a wreck form for a gold sports car, not yet signed. He pockets it. That is Duke's, and it matters in scene 9.
+  // Folded under it is a wreck form for a gold sports car, not yet signed, for the day after the race. He pockets it. That is Duke's, and it matters in scene 9.
   "weather-take-1":["max","This one's got my name on it."],
+  "weather-take-2":["max","And a wreck form. For a gold car. Dated Sunday."],
   "weather-bill-1":["invoice","One door, four hours, one hundred dollars. Four hundred and ten."],
 
   // PLAY "edge". todo: "Look over the edge". Invoice points.

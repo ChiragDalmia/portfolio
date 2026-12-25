@@ -19,6 +19,11 @@ test("the tour is won with a wheel and a throttle, and the harbour is left as it
 test("it plays the same for somebody who watches every film",()=>{const r=through("boat",h=>play(h),{seconds:320,films:"watch"});tidy(r.town);assert.ok(r.time<260,"it took "+r.time)});
 test("a late and unsteady thumb gets there too",()=>{for(const thumb of [.6,1]){const r=through("boat",h=>play(h,thumb),{seconds:600});assert.ok(r.retries<4,"it took "+r.retries+" retries")}});
 
+test("there is no clock while the ferry waits, and it runs from the moment she moves",()=>{
+  const h=open("boat",{take:6,limit:400}),{b,story:s,game:g}=h;let was,moved=0;g.put(g.riding,352,120,0,0);
+  for(let i=0;i<60*60;i++){b.step();assert.equal(s.n.left,undefined,"a clock for somebody who is not there")}
+  const p=g.sets.get("ferry");g.put(g.riding,p.x+60,p.z-30,0,0);for(let i=0;i<60*4;i++){b.step();if(was!==undefined&&s.n.left<was)moved++;was=s.n.left}assert.ok(was>5&&moved>120,"it does not run: "+was+" "+moved);
+});
 test("the honest way round: every buoy is unhooked and every lamp is switched by hand",()=>{
   const r=through("boat",h=>{const {b,film,story:s,town,game:g}=h;
     // Comes alongside, stops, and presses the button.

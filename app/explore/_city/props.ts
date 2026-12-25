@@ -1,4 +1,5 @@
 import type { Pose } from "../../../city/story";
+import type { Puff } from "../particles";
 import { stuff,type Paint,type XYZ } from "../../../city/mesh";
 import { Kit,amber,cream,dark,pine,ply,red,steel,tan } from "./kit";
 import { corners } from "./corners";
@@ -15,8 +16,8 @@ export type Screen={at:XYZ[];w:number;h:number;px:[number,number];glow:number;ya
 export type Prop={kit:Kit;parts?:Part[];screens?:Screen[];
   // It goes places, so its shadow is drawn every frame and nothing on it is textured by where it stands.
   moves?:boolean;
-  // Smoke, so many puffs a second from here.
-  puffs?:{at:XYZ;rate:number}[]};
+  // Smoke, so many puffs a second from here, and what is different about it.
+  puffs?:{at:XYZ;rate:number;as?:Partial<Puff>}[]};
 const kit=()=>new Kit();
 const paper="#f4efe0",brick="#8f4a3a";
 
@@ -422,8 +423,19 @@ function dish():Prop{
   b.put(0,1.15,.15,0,()=>{const at=(i:number,j:number):XYZ=>{const r=R*i/rings,a=j/n*Math.PI*2;return [Math.sin(a)*r,Math.cos(a)*r,r*r*.2]},way=(i:number,j:number,s:number):XYZ=>{const r=R*i/rings,a=j/n*Math.PI*2,l=Math.hypot(1,r*.4);return [-Math.sin(a)*r*.4/l*s,-Math.cos(a)*r*.4/l*s,s/l]};
     for(let i=1;i<=rings;i++)for(let j=0;j<n;j++){const q:[number,number][]=[[i-1,j],[i-1,j+1],[i,j+1],[i,j]];b.face(q.map(([u,v])=>at(u,v)),"#e9e6dc",1,0,0,q.map(([u,v])=>way(u,v,1)));b.face(q.map(([u,v])=>{const p=at(u,v);return [p[0],p[1],p[2]-.05] as XYZ}).reverse(),"#b9b5a8",1,0,0,q.map(([u,v])=>way(u,v,-1)).reverse())}
     for(let j=0;j<n;j++){const p=at(rings,j),q=at(rings,j+1);b.rod([p[0],p[1],p[2]-.02],[q[0],q[1],q[2]-.02],.04,"#c8372d",4)}for(let i=0;i<3;i++){const p=at(rings,i*6+3);b.rod([p[0]*.9,p[1]*.9,p[2]],[0,0,1.6],.022,steel,4)}b.cylinder(0,0,1.6,.1,.26,dark,8);b.put(0,0,1.62,0,()=>b.disc(0,0,0,.12,.12,"#ff3324",8,240),Math.PI/2)},-.7);
-  return {kit:k,parts:[{kit:b,at:[12.4,1.5,3],pose:(p,t)=>({yaw:p.on?t*.35:2.6})}],screens:[{at:[[-9+Math.sin(2.2)*.01,1.42,4.6+Math.cos(2.2)*.01]],w:1.24,h:.7,px:[448,252],glow:1.1,yaw:2.2,key:(p,t)=>Math.floor((p.t?p.t*40:t)*6),draw:(g,w,h,p,t)=>footage(g,w,h,5,p.t?p.t*40:t)}]};
+  return {kit:k,parts:[{kit:b,at:[12.4,1.5,3],pose:(p,t)=>({yaw:p.on?t*.35:2.6})}],screens:[{at:[[-9+Math.sin(2.2)*.01,1.42,4.6+Math.cos(2.2)*.01]],w:1.24,h:.7,px:[448,252],glow:1.1,yaw:2.2,key:p=>Math.floor(p.t*240),
+    // Nothing on it until somebody presses play.
+    draw(g,w,h,p){if(p.t)footage(g,w,h,5,p.t*40);else{g.fillStyle="#0b0d14";g.fillRect(0,0,w,h);g.fillStyle="#46f07a";g.font=plainly.replace("@",String(h*.1));g.textAlign="center";g.fillText("PRESS PLAY",w/2,h*.54)}}}]};
 }
+// Clean, new, and labelled in very neat writing. `text` is the name.
+function can():Prop{
+  const k=kit();k.k("plain").cylinder(0,0,0,.24,.09,"#dfe3e9",28);k.cylinder(0,.05,0,.225,.012,"#f3f5f8",28);
+  return {kit:k,screens:[{at:[[0,.066,0]],w:.36,h:.2,px:[720,400],glow:.12,pitch:-Math.PI/2,key:p=>p.text??"",draw(g,w,h,p){
+    g.fillStyle=paper;g.fillRect(0,0,w,h);g.strokeStyle="#c8372d";g.lineWidth=h*.03;g.strokeRect(h*.05,h*.05,w-h*.1,h*.9);g.fillStyle="#17181c";g.textAlign="center";g.textBaseline="middle";
+    g.font=type.replace("@",String(h*.42));g.fillText((p.text??"").toUpperCase(),w/2,h*.4,w*.84);g.font=type.replace("@",String(h*.2));g.fillText("SATURDAY",w/2,h*.75)}}]};
+}
+// Nothing but smoke. It hangs where it was made and says which way he went.
+const smoke=():Prop=>({kit:kit(),moves:true,puffs:[{at:[0,1.3,-4.6],rate:40,as:{vx:0,vy:.25,vz:0,life:3.4,size:.36,grow:.95,color:"#e02a2e",alpha:.3,drag:.6}}]});
 const ease=(t:number)=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
 // The top of the stairs on Crown Tower. The walls are thick enough to look like a building and thin enough to have a person inside.
 function hatch():Prop{
@@ -479,17 +491,17 @@ function meter():Prop{
     // From outside it is only a red light that comes and goes under the hem.
     {at:[[0,.03,0]],w:3.6,h:6.2,px:[116,200],glow:1.6,yaw:Math.PI,pitch:-Math.PI/2,key:(_p,t)=>t%1<.5?1:0,draw(g,w,h,_p,t){const c=g.createRadialGradient(w/2,h/2,w*.2,w/2,h/2,w*.5);c.addColorStop(0,"rgba(255,58,40,"+(t%1<.5?.5:.22)+")");c.addColorStop(1,"rgba(255,58,40,0)");g.save();g.translate(0,h/2);g.scale(1,h/w);g.translate(0,-h/2+(h-w)/2-(h-w)/2);g.fillStyle=c;g.fillRect(0,-h,w,h*3);g.restore()}}]};
 }
-// One wreck form at a time, close enough to read. What it is about is in `text`; "DRIVER|name" is the last one in the pile.
+// One wreck form at a time, close enough to read. What it is about is in `text`; "DRIVER|name" is the last one in the pile, and "CAR||DAY" has a day and nobody's signature on it yet.
 function form():Prop{
   const k=kit();for(const [y,a,c] of [[-.026,.07,"#ddd4be"],[-.018,-.05,"#e6dec9"],[-.01,.03,"#ece5d3"]] as [number,number,string][])k.put(a*.2,y,0,a,()=>k.k("plain").box(0,0,0,.42,.006,.58,c));
   return {kit:k,screens:[{at:[[0,0,0]],w:.42,h:.58,px:[840,1160],glow:.12,pitch:-Math.PI/2,key:p=>p.text??"",draw(g,w,h,p){
-    const [name="",who]=(p.text??"").split("|"),blue="#1f3f9a",put=(s:string,x:number,y:number,px:number,font=type,align:CanvasTextAlign="left",tint="#17181c")=>{g.font=font.replace("@",String(px));g.textAlign=align;g.textBaseline="alphabetic";g.fillStyle=tint;g.fillText(s,x,y,w*.84)},rule=(y:number)=>{g.fillStyle="#b7ad95";g.fillRect(w*.08,y,w*.84,2)};
+    const [name="",who,day]=(p.text??"").split("|"),blue="#1f3f9a",put=(s:string,x:number,y:number,px:number,font=type,align:CanvasTextAlign="left",tint="#17181c")=>{g.font=font.replace("@",String(px));g.textAlign=align;g.textBaseline="alphabetic";g.fillStyle=tint;g.fillText(s,x,y,w*.84)},rule=(y:number)=>{g.fillStyle="#b7ad95";g.fillRect(w*.08,y,w*.84,2)};
     g.fillStyle=paper;g.fillRect(0,0,w,h);put("VALE PICTURES",w*.08,h*.065,h*.026,plainly,"left","#8b2a22");put("FORM 9",w*.92,h*.065,h*.026,plainly,"right","#8b8474");put("WRECK FORM",w/2,h*.145,h*.072,plainly,"center");rule(h*.17);
-    if(who===undefined){put("VEHICLE",w*.08,h*.225,h*.024,plainly,"left","#8b8474");put(name,w*.08,h*.28,h*.05);rule(h*.3);put("CONDITION",w*.08,h*.35,h*.024,plainly,"left","#8b8474");put("DESTROYED IN FILMING",w*.08,h*.4,h*.043);rule(h*.42);put("OWNER TOLD",w*.08,h*.47,h*.024,plainly,"left","#8b8474");put("BY LETTER, WITH PHOTOGRAPH",w*.08,h*.515,h*.036);rule(h*.535);within(g,w*.72,h*.62,()=>{g.rotate(-.2);g.strokeStyle="#c8372d";g.lineWidth=7;g.strokeRect(-w*.19,-h*.045,w*.38,h*.09);put("WRECKED",0,h*.023,h*.064,plainly,"center","#c8372d")})}
+    if(!who){put("VEHICLE",w*.08,h*.225,h*.024,plainly,"left","#8b8474");put(name,w*.08,h*.28,h*.05);rule(h*.3);put("CONDITION",w*.08,h*.35,h*.024,plainly,"left","#8b8474");put("DESTROYED IN FILMING",w*.08,h*.4,h*.043);rule(h*.42);put(day?"DATE":"OWNER TOLD",w*.08,h*.47,h*.024,plainly,"left","#8b8474");put(day??"BY LETTER, WITH PHOTOGRAPH",w*.08,h*.515,h*(day?.05:.036));rule(h*.535);within(g,w*.72,h*.62,()=>{g.rotate(-.2);g.strokeStyle="#c8372d";g.lineWidth=7;g.strokeRect(-w*.19,-h*.045,w*.38,h*.09);put("WRECKED",0,h*.023,h*.064,plainly,"center","#c8372d")})}
     else{put("DRIVER RESPONSIBLE",w*.08,h*.225,h*.026,plainly,"left","#8b2a22");put(who,w*.08,h*.335,h*.095);rule(h*.36);put("HIRED BY",w*.08,h*.41,h*.024,plainly,"left","#8b8474");put("NOBODY. SEE DRIVER.",w*.08,h*.455,h*.04);rule(h*.475);put("DATE",w*.08,h*.525,h*.024,plainly,"left","#8b8474");put("MONDAY",w*.08,h*.585,h*.06);rule(h*.605)}
     put("SIGNED",w*.08,h*.72,h*.026,plainly,"left","#8b8474");rule(h*.91);
     // Large, generous, and a star at the end, as on the photographs.
-    autograph(g,"Khan",w*.44,h*.855,h*.17,blue,-.07,2);within(g,w*.83,h*.745,()=>{g.strokeStyle=blue;g.lineWidth=h*.007;g.lineJoin="round";g.beginPath();for(let i=0;i<=5;i++){const a=i*Math.PI*.8;g.lineTo(Math.sin(a)*h*.05,-Math.cos(a)*h*.05)}g.stroke()});
+    if(!day){autograph(g,"Khan",w*.44,h*.855,h*.17,blue,-.07,2);within(g,w*.83,h*.745,()=>{g.strokeStyle=blue;g.lineWidth=h*.007;g.lineJoin="round";g.beginPath();for(let i=0;i<=5;i++){const a=i*Math.PI*.8;g.lineTo(Math.sin(a)*h*.05,-Math.cos(a)*h*.05)}g.stroke()})}
     put("DO NOT READ BEFORE SIGNING",w/2,h*.965,h*.021,plainly,"center","#8b8474");
   }}]};
 }
@@ -516,4 +528,4 @@ function album():Prop{
   k.k("wood");for(const x of [-.6,.6])k.box(x,1.18,-.37,.05,1.55,.05,pine);k.box(0,1.71,-.335,1.4,.52,.04,ply);k.print(0,1.71,-.31,1.34,.46,sign(["PLEASE"],{bg:"#f1e8d2",ink:"#c8372d",font:brush,pad:.08}),{px:420});k.print(0,.49,.398,1.5,.2,sign(["KHAN SINGS. TAKE ONE. TAKE NINE."],{bg:"#5b2a86",ink:"#ffe08a",pad:.14}),{px:420});
   return {kit:k};
 }
-export const props:Record<string,()=>Prop>={roller,torch0:torch,torch1:torch,torch2:torch,torch3:torch,meter,form,pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,row,garage,clapper,roof,dish,hatch,vision,...lesson,...corners(trolley,cover)};
+export const props:Record<string,()=>Prop>={roller,torch0:torch,torch1:torch,torch2:torch,torch3:torch,meter,form,can,smoke,pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,row,garage,clapper,roof,dish,hatch,vision,...lesson,...corners(trolley,cover)};
