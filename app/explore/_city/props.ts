@@ -516,4 +516,31 @@ function album():Prop{
   k.k("wood");for(const x of [-.6,.6])k.box(x,1.18,-.37,.05,1.55,.05,pine);k.box(0,1.71,-.335,1.4,.52,.04,ply);k.print(0,1.71,-.31,1.34,.46,sign(["PLEASE"],{bg:"#f1e8d2",ink:"#c8372d",font:brush,pad:.08}),{px:420});k.print(0,.49,.398,1.5,.2,sign(["KHAN SINGS. TAKE ONE. TAKE NINE."],{bg:"#5b2a86",ink:"#ffe08a",pad:.14}),{px:420});
   return {kit:k};
 }
-export const props:Record<string,()=>Prop>={roller,torch0:torch,torch1:torch,torch2:torch,torch3:torch,meter,form,pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,row,garage,clapper,roof,dish,hatch,vision,...lesson,...corners(trolley,cover)};
+// Mango Records from the inside. x is mirrored, because a room counts from whoever walks in.
+function stock():Prop{
+  const k=kit(),colors=["#f0483e","#2fa6a0","#ffd26f","#5b2a86","#ff8fb8","#3a6fd0","#f1e8d2","#24304a"];let n=0;
+  // Only paint, so that nobody looking in through the wall sees the back of them.
+  const cover=(x:number,y:number,z:number,yaw:number)=>{const i=n++,a=colors[i*5%8],b=colors[(i*5+3+i%2)%8];k.print(x,y,z,.64,.64,(g,w)=>{g.fillStyle="#2a1b1e";g.fillRect(0,0,w,w);g.fillStyle=a;g.fillRect(w*.02,w*.02,w*.96,w*.96);g.fillStyle=b;
+    if(i%4===0){for(const r of [.34,.2]){g.fillStyle=r>.3?b:a;g.beginPath();g.arc(w*.5,w*.56,w*r,0,7);g.fill()}g.fillStyle=b}else if(i%4===1)for(let j=0;j<4;j++)g.fillRect(w*.02,w*(.26+j*.18),w*.96,w*.08);else if(i%4===2){g.beginPath();g.moveTo(w*.12,w*.9);g.lineTo(w*.5,w*.24);g.lineTo(w*.88,w*.9);g.fill()}else g.fillRect(w*.44,w*.24,w*.42,w*.62);g.fillRect(w*.1,w*.09,w*(.3+i%3*.16),w*.07)},{yaw,px:210,glow:.12})};
+  for(const y of [2.05,2.85])for(const s of [-1,1]){for(let z=1.1;z<8;z+=.84)cover(s*6.4,y,z,-s*Math.PI/2);for(let x=2;x<6;x+=.84)cover(s*x,y,.09,0)}
+  // The rack he may ignore.
+  k.put(-1.75,0,.75,.35,()=>{k.k("plain");for(const x of [-.36,.36])k.rod([x,0,-.2],[x,1.62,-.2],.02,steel,6);for(const [y,z] of [[.35,.12],[.95,0]]){k.box(0,y,z-.05,.76,.04,.24,steel);for(let i=0;i<3;i++)k.put(0,y+.31,z-.1+i*.03,0,()=>k.box(0,0,0,.6,.6,.014,i%2?"#f0517a":"#5b2a86"),-.14);k.put(0,y+.31,z-.028,0,()=>k.print(0,0,.009,.6,.6,khan(true),{px:700,glow:.3}),-.14)}
+    k.box(0,1.68,-.18,.8,.2,.03,"#ffd21f");k.print(0,1.68,-.16,.78,.18,sign(["MARKED DOWN"],{bg:"#ffd21f",ink:"#c0201c",font:plainly,pad:.08}),{px:500,glow:.3})});
+  // Indoors only what moves is on the list of things that cast a shadow.
+  return {kit:k,moves:true};
+}
+// Vale's shipping list, held close to the chest. `t` is how much of it has been read: three lines, and the words come up under a finger.
+function list():Prop{
+  const k=kit(),skin="#c08a60",lines=[["SIX CARS","FIRST ON: THE CREAM SEDAN"],["ONE FERRY","FROM THE MARINA"],["SIX O'CLOCK","KINDLY BE PROMPT"]],row=(i:number)=>.074-i*.098;
+  k.k("plain").box(0,0,-.003,.54,.36,.004,"#e4dbc6");k.box(0,.001,-.0045,.012,.36,.002,"#cfc4a8");for(const s of [-1,1])k.put(s*.262,-.12,.012,0,()=>k.pillow(.034,.085,.026,skin),0,s*.5);
+  const tip=kit();tip.k("plain").put(.235,0,.014,0,()=>{tip.pillow(.024,.075,.022,skin);tip.put(.004,-.05,-.004,0,()=>tip.pillow(.03,.06,.028,skin),0,-.2)},0,1.2);
+  return {kit:k,moves:true,parts:[{kit:tip,at:[0,0,0],pose:p=>({show:p.t<1,y:row(Math.min(2,Math.floor(p.t*3)))-.012})}],screens:[{at:[[0,0,0]],w:.54,h:.36,px:[1350,900],glow:.3,key:p=>p.t.toFixed(3),draw(g,w,h,p){
+    g.fillStyle=paper;g.fillRect(0,0,w,h);g.strokeStyle="#d8cdb2";g.lineWidth=3;g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.stroke();g.textBaseline="alphabetic";g.textAlign="left";
+    const put=(s:string,x:number,y:number,px:number,tint:string,font=plainly)=>{g.font=font.replace("@",String(px));g.fillStyle=tint;g.fillText(s,x,y,w*.82)};put("VALE PICTURES",w*.05,h*.085,h*.05,"#8b2a22");g.textAlign="right";put("SHIPPING",w*.95,h*.085,h*.05,"#8b8474");g.textAlign="left";
+    lines.forEach(([big,small],i)=>{const y=h*(.29+i*.272),k=Math.min(1,Math.max(0,p.t*3-i)),all=big.length+small.length,n=Math.floor(k*all*1.25);g.fillStyle="#d8cdb2";g.fillRect(w*.05,y-h*.19,w*.9,3);
+      // Not read yet is only a smudge of type.
+      if(k<1){g.fillStyle="#e6ddc6";g.fillRect(w*.05,y-h*.125,w*.5,h*.12);g.fillRect(w*.05,y+h*.022,w*.6,h*.034)}
+      if(n){g.fillStyle=paper;g.fillRect(w*.04,y-h*.135,w*.56*Math.min(1,n/big.length),h*.14);put(big.slice(0,n),w*.05,y,h*.17,"#17181c")}if(n>big.length){g.fillStyle=paper;g.fillRect(w*.04,y+h*.015,w*.66*Math.min(1,(n-big.length)/small.length),h*.05);put(small.slice(0,n-big.length),w*.05,y+h*.06,h*.056,"#a03a30",type)}});
+  }}]};
+}
+export const props:Record<string,()=>Prop>={stock,list,roller,torch0:torch,torch1:torch,torch2:torch,torch3:torch,meter,form,pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,row,garage,clapper,roof,dish,hatch,vision,...lesson,...corners(trolley,cover)};

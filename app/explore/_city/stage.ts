@@ -69,10 +69,12 @@ export class Stage {
     const {scenery,bake}=this.scene;if(!s.lamps.length&&!s.prop.kit.lamps.length)return;scenery.lampAt=scenery.lampAt.filter(l=>!s.lamps.includes(l));s.lamps=p?s.prop.kit.lamps.map(([x,y,z,w])=>{const e=offset(p,p.yaw,x,z);return {at:new T.Vector4(e.x,p.y+y,e.z,w*.2)}}):[];scenery.lampAt.push(...s.lamps);if(bake?.ready)bake.lamps(scenery.lit());
   }
   update(town:Town,dt:number,time:number,calm:boolean){
-    const {sets}=town.game,{scene}=this;this.time+=dt;this.group.visible=!town.room;for(const [name,s] of this.shown)if(s.up&&!sets.has(name))this.lower(s);
+    const {sets}=town.game,{scene}=this;this.time+=dt;for(const [name,s] of this.shown)if(s.up&&!sets.has(name))this.lower(s);
     const eye=scene.eye.position,far=(p:Point)=>Math.hypot(p.x-eye.x,p.z-eye.z);
     for(const [name,p] of sets){
-      const s=this.make(name);if(!s)continue;if(!s.up)this.raise(s);const {group}=s,floats=name.startsWith("light")&&!calm,d=far(p);group.visible=d<(scene.small?320:600);
+      const s=this.make(name);if(!s)continue;if(!s.up)this.raise(s);const {group}=s,floats=name.startsWith("light")&&!calm,d=far(p);
+      // What stands in the street is not in the room, and what stands in the room is not in the street.
+      group.visible=d<(scene.small?320:600)&&p.y>150===!!town.room;
       group.position.set(p.x,p.y+(floats?Math.sin(time*1.1+p.x)*.13:0),p.z);group.rotation.set(floats?Math.sin(time*.9+p.z)*.045:0,p.yaw,floats?Math.sin(time*.7+p.x)*.045:0,"YXZ");
       const key=p.x.toFixed(2)+p.y.toFixed(2)+p.z.toFixed(2)+p.yaw.toFixed(3);if(key!==s.key){s.key=key;s.still=0;if(!s.prop.moves)scene.version++}else s.still++;if(s.still===2)this.light(s,p);
       if(!group.visible)continue;

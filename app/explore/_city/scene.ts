@@ -245,7 +245,7 @@ export class Scene {
     // On a night shoot the moon is a lamp on a crane.
     if(shot&&day.nightly&&!town.room){light.key.value.multiplyScalar(1+1.6*day.nightly);light.skyTop.value.multiplyScalar(1+.7*day.nightly)}
     // Low in the seat at the drive-in there is only the screen to look at, unless he looks round.
-    lens.star=false;if(shot)lens.shoot(shot,game,eye.aspect,story.film?.shot,this.calm?0:dt);else if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else{if(story.n.low&&lens.hold<=0){const k=Math.min(1,dt*1.6);lens.pitch+=(.03-lens.pitch)*k;lens.yaw+=wrap(Math.atan2(-336-h.x,41-h.z)-lens.yaw)*k}lens.update(game,dt,eye.aspect,this.calm,inside)}
+    lens.star=false;if(shot)lens.shoot(shot,game,eye.aspect,story.film?.shot??story.now,this.calm?0:dt);else if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else{if(story.n.low&&lens.hold<=0){const k=Math.min(1,dt*1.6);lens.pitch+=(.03-lens.pitch)*k;lens.yaw+=wrap(Math.atan2(-336-h.x,41-h.z)-lens.yaw)*k}lens.update(game,dt,eye.aspect,this.calm,inside)}
     // From inside a wall you see out of it.
     this.scenery.paint.side=lens.inside?T.FrontSide:T.DoubleSide;
     const k=lens.shake*lens.shake,t=this.time*41;eye.position.set(lens.x+Math.sin(t)*k*.16,lens.y+Math.sin(t*1.3+2)*k*.18,lens.z+Math.cos(t*.9)*k*.16);
