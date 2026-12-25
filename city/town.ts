@@ -23,7 +23,7 @@ const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const looks=["#33c3b2","#ffb52e","#f0483e","#9a6be0","#3a6fd0"];
 export class Town {
   plan:Plan;game:Game;story:Story;games:Games;trade:Trade;jobs:Jobs;school:School;pulse=new Pulse();doors:Door[];huts:Map<string,Hut>;
-  room?:Room;menu?:Menu;bowl?:Bowl;certs=new Set<Cert>();owned:string[]=[];kit=new Set<string>();name=usual;look=0;note?:{text:string;until:number};card?:{over:string;title:string;until:number};after?:Point&{kind:Job;until:number};disc=0;tip?:Point&{y:number;i:number};held=false;pressed=false;mute=false;hold=0;rail:Loose[]=[];expects=false;spots:Spot[]=[];wait=0;
+  room?:Room;menu?:Menu;bowl?:Bowl;certs=new Set<Cert>();owned:string[]=[];kit=new Set<string>();name=usual;look=0;note?:{text:string;until:number};card?:{over:string;title:string;until:number};after?:Point&{kind:Job;until:number};disc=0;tip?:Point&{y:number;i:number};held=false;pressed=false;mute=false;hold=0;rail:Loose[]=[];expects=false;letter=false;spots:Spot[]=[];wait=0;
   constructor(plan:Plan,save?:Partial<Save>,small=false,huts:Hut[]=[]){
     this.plan=plan;const g=this.game=new Game(plan,small);this.doors=doors(plan);this.huts=new Map(huts.map(h=>[h.title,h]));this.trade=new Trade(g);this.jobs=new Jobs(this);this.school=new School(this);
     this.certs=new Set(save?.certs??[]);this.owned=[...save?.owned??[]];this.kit=new Set(save?.kit??[]);this.look=save?.look??0;this.call(save?.name??usual);this.fit();g.cash=save?.cash??0;g.parcels=new Set(save?.parcels??[]);
@@ -169,7 +169,9 @@ export class Town {
   step(dt:number,cmd:Command){
     const g=this.game,film=this.story.film,press=cmd.act||cmd.jump,tap=press&&!this.pressed;this.pressed=press;if(film&&!this.menu&&tap){this.story.skip();this.mute=true}
     // The press that skipped a film, or answered a panel, does nothing else.
-    if(!press)this.mute=false;else if(this.mute)cmd={...cmd,act:false,jump:false};g.busy=!!this.menu||!!this.bowl||!!this.story.film;
+    if(!press)this.mute=false;else if(this.mute)cmd={...cmd,act:false,jump:false};g.busy=!!this.menu||!!this.bowl||!!this.story.film||this.letter;
+    // Somebody is writing to the person who made the city.
+    if(this.letter){g.step(dt,{...idle,view:cmd.view});return}
     // Nobody says a word until there is a name to say.
     if(this.menu?.name){g.step(dt,{...idle,view:cmd.view});return}
     // The first scene is worth a few seconds of black if the line is slow. After that the city opens and the crew turns up when it can.
