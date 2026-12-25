@@ -67,7 +67,7 @@ export const field:Driver[]=[
   {id:"gus",name:"GUS",model:"racer",color:"#e85a2a",pace:.985,start:1.3,late:.08,rain:.95,tyre:"soft",stop:2,guard:true},
   {id:"mabel",name:"MABEL",model:"convertible",color:"#d9a4c8",pace:.972,start:.9,late:0,rain:1.02,tyre:"hard",stop:3,mule:true},
   {id:"tobi",name:"TOBI",model:"comet",color:"#3a63d8",pace:.99,start:1.1,late:.5,rain:.955,tyre:"medium",stop:2},
-  {id:"ines",name:"INES",model:"coupe",color:"#8a4fd0",pace:.968,start:.95,late:.03,rain:1.05,tyre:"medium",stop:1},
+  {id:"ines",name:"INES",model:"coupe",color:"#8a4fd0",pace:.968,start:.95,late:.03,rain:1.05,tyre:"medium",stop:2},
 ];
 // Everybody on the road, the player too: `s` is metres since the flag first fell, `o` metres left of the middle.
 export type Racer={who:Driver;s:number;o:number;v:number;want:number;aim:number;tyre:Tyre;wear:number;side:number;until:number;slip:number;bend:number;stops:number;halt:number;done:number;gate:number;cover:number;boxed:boolean};
@@ -100,7 +100,7 @@ export class Race {
       const near=this.all.filter(o=>o!==c&&Math.abs(o.s-c.s)<90),grip=hold(c.tyre,c.wear,this.wet),lap=Math.floor(c.s/track),here=c.s-lap*track;c.wear=Math.min(1,c.wear+wears(c.tyre,this.wet)*c.v*dt/track);
       let v=limit(r,c.s+c.v*.12,grip)*pace(c.tyre,c.wear,this.wet)*w.pace*mix(1,w.rain,clamp(this.wet*1.4))*T,o=line(r,c.s+c.v*.4)*(w.mule?.5:.86)+(i%3-1)*.8;
       // Kept in the same picture, and never by much: the leash only pulls once somebody is half a straight away.
-      const last=me.s>track*(this.laps-1),far=w.ham?last?34:80:last?90:150,back=w.ham?last?-6:-50:-70;v*=1+(g>far?-Math.min(.075,(g-far)/1600):g<back?Math.min(w.ham?.075:.05,(back-g)/1800):0);
+      const last=me.s>track*(this.laps-1),far=w.ham?last?30:70:last?55:95,back=w.ham?last?-6:-50:-70;v*=1+(g>far?-Math.min(.11,(g-far)/1100):g<back?Math.min(w.ham?.075:.05,(back-g)/1800):0);
       // Away from the line, some with more tyre smoke than others.
       if(c.s<260&&this.time<14)v*=1+(w.start-1)*clamp(1-c.s/260);
       // Whoever brakes too late goes wide, and waves everybody through.
@@ -108,11 +108,12 @@ export class Race {
       if(next>=0&&c.bend!==lap*10+next){c.bend=lap*10+next;const pushed=near.some(p=>p.s<c.s&&c.s-p.s<22),slick=c.tyre!=="wet"&&this.wet>.4;if(this.rng()<w.late*(pushed?1.5:1)+(slick?.35:0)||w.ham&&next===r.bends.length-1){c.slip=w.ham&&next===r.bends.length-1?pushed?2.1:1.5:1.7}}
       if(c.slip>0){c.slip-=dt;v*=w.ham?.87:.84;const b=r.bends.reduce((a,q)=>Math.abs(q-here)<Math.abs(a-here)?q:a,0);o=-Math.sign(line(r,b)||1)*(r.half[0]-2.2)}
       // Fresh tyres, at the kerb. The reel can hold somebody there until the picture is right.
-      const stop=c.stops<1&&lap===w.stop-1||c.boxed&&c.halt<=0&&lap===this.laps-2,rest=track-here+kerb(i);
-      if(c.halt>0){c.halt-=dt;v=0;o=8.2;c.v=0;if(c.halt<=0){c.boxed=false;c.stops++}}
+      const rest=track-here+kerb(i);if(this.drying&&lap===this.laps-2&&c.stops<2&&rest<620&&rest>260&&(w.ham||w.id==="vera"))c.boxed=true;
+      const stop=c.stops<1&&lap===w.stop-1||c.boxed&&lap===this.laps-2;
+      if(c.halt>0){c.halt-=dt;v=0;o=8.2;c.v=0;if(c.halt<=0){c.boxed=false;c.stops++;c.gate=0}}
       else if(stop&&rest<300){v=Math.min(v,Math.sqrt(2*30*Math.max(0,rest-1.5))+1);if(rest<210)o=8.2}
-      else if((stop||c.gate===lap)&&here<kerb(i)+1.5&&lap>0){v=Math.min(v,Math.sqrt(2*30*Math.max(0,kerb(i)-here))+1);o=8.2;if(kerb(i)-here<2.2){c.halt=4.6;c.gate=0;c.wear=0;c.tyre=this.drying?"soft":"wet"}}
-      if(stop&&rest<20)c.gate=lap+1;
+      else if(c.gate&&c.gate===lap){v=Math.min(v,Math.sqrt(2*30*Math.max(0,kerb(i)-here))+1);o=8.2;if(kerb(i)-here<2.2){c.halt=5.6;c.wear=0;c.tyre=this.drying?"soft":"wet"}}
+      if(stop&&rest<260)c.gate=lap+1;
       const busy=c.halt>0||c.gate>0||stop&&rest<300;
       if(!busy){
         // Whoever is slower and in the way is gone round, on the side with room. The choice is kept for a moment, so nobody dithers.
