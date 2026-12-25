@@ -27,6 +27,10 @@ export const words:Record<string,Line>={
   // lost: ["Back in","You left by the ropes. She has seen husbands do it faster."]
   "sideb-round-1":["khan","Is that my face on the pad?"],
   "sideb-round-2":["gupta","It's a very good likeness. Left hand, dear."],
+  // At eight hits, which is enough, then fourteen, then twenty:
+  "sideb-car-1":["gupta","That's eight. You've earned the letter. Keep going, I'm enjoying it."],
+  "sideb-car-2":["gupta","They came at breakfast, dear. He wiped his feet. I'll give him that."],
+  "sideb-car-3":["gupta","Twenty. My late husband managed nineteen, God rest his elbow."],
   // A hit, one of:
   "sideb-hit-1":["gupta","There. Was that so terrible?"],
   "sideb-hit-2":["gupta","My grandson would have felt that. He's four."],
@@ -117,9 +121,19 @@ export const words:Record<string,Line>={
   "sideb-courier-4":["max","Which side?"],
   "sideb-courier-5":["pip","B. It's always side B."],
 
-  // PLAY "list". mark: at the counter. todo: "Look inside the sleeve"
-  // He takes the record from the door. The shop door swings shut. A folded list falls out: six cars, a ferry, a time. He reads it, puts it back
-  // and hands it over, because that is what Pip came for.
+  // PLAY "list". mark: at the counter. todo: "Read the list while Pip talks"
+  // Khan has carried the album over himself. A folded list falls out: six cars, a ferry, a time. While Khan signs the sleeve, Max reads it under
+  // the counter. When it goes quiet Pip looks round, and has to be asked something. Then he hands it over, because that is what Pip came for.
+  "sideb-sign-1":["khan","Allow me to sign it. I will sign anything. It is how we got here."],
+  "sideb-sign-2":["pip","Would you? Sorry. Could you put 'to Mum'? It's not for Mum."],
+  "sideb-chat-1":["max","Is that your scooter outside?"],
+  "sideb-chat-2":["pip","Is it on the line? It's on the line. I'll apologise to it on the way out."],
+  "sideb-chat-3":["max","What's it like, working for Vale?"],
+  "sideb-chat-4":["pip","There's fruit. You have to ask for the fruit. I've never asked."],
+  "sideb-chat-5":["max","Do you like the album?"],
+  "sideb-chat-6":["pip","I've carried nine copies up nine floors. I like the lift."],
+  "sideb-peek-1":["pip","Was that a page? I thought I heard a page. Sorry."],
+  "sideb-peek-2":["pip","Are you reading? Don't stop for me. Well. No. Do stop."],
   "sideb-list-1":["pip","You didn't read that, did you?"],
   "sideb-list-2":["max","I read everything."],
   "sideb-list-3":["pip","That's... actually, that's really good. Bye."],
