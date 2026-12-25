@@ -10,7 +10,7 @@ import { abreast,ahead,gap,near,spot } from "./kit.ts";
 const lose=(s:Story,sheets:[string,string][])=>{s.now!.lost=sheets[(s.takes-1)%sheets.length];return "fail" as const};
 const n=(s:Story,k:string)=>s.n[k]??0;
 // One of a family of lines, in turn, and never on top of somebody.
-const chat=(s:Story,family:string,of:number,every=9)=>{if(s.game.time<n(s,"next-"+family)||!s.quiet)return false;s.say("unit-"+family+"-"+(n(s,"bark-"+family)%of+1),0);s.n["bark-"+family]=n(s,"bark-"+family)+1;s.n["next-"+family]=s.game.time+every;return true};
+const chat=(s:Story,family:string,of:number,every=9)=>{if(s.game.time<n(s,"next-"+family)||!s.quiet)return false;s.say(`unit-${family}-`+(n(s,"bark-"+family)%of+1),0);s.n["bark-"+family]=n(s,"bark-"+family)+1;s.n["next-"+family]=s.game.time+every;return true};
 // The light goes while they work.
 const sun=(hour:number)=>{mission.hour=hour};
 // A close shot: so far in front of a face, a little to one side, looking at it.
@@ -71,7 +71,7 @@ function stick(s:Story,i:number){
   const g=s.game,h=g.hero,k=s.n,b=boards[i],up=s.posters.size,at=(r:number,f:number)=>offset(b,b.yaw,r,f);if(s.posters.has(i))return;
   cast(s);s.posters.add(i);k.last=i;k.stuck=g.time;k.slow=.35;k.left+=up<4?9:0;g.emit("parcel",h,1);g.emit("punch",{x:h.x,y:h.y+1.2,z:h.z},.5,"pads");s.pose("nico","reach");
   s.town.tell(up<4?up+1+" up, "+(4-up)+" to go":"All five are up");if(k.loose===2&&k.for===i){s.hush();s.say("unit-cart-4",.1);s.say("unit-cart-5");k.loose=4}
-  if(up<4){if(k.loose!==4||k.for!==i)s.hush();s.say("unit-key-"+(up+1),k.loose===4?.1:.35);const a=s.who(owners[up][0]),to=at(-1.6,2.4);if(a&&gap(a,b)<30){a.hush=g.time+9;s.walk(a.id,to.x,to.z,2.6);k.reads=up+1}}
+  if(up<4){if(k.loose!==4||k.for!==i)s.hush();s.say(`unit-key-${up+1}`,k.loose===4?.1:.35);const a=s.who(owners[up][0]),to=at(-1.6,2.4);if(a&&gap(a,b)<30){a.hush=g.time+9;s.walk(a.id,to.x,to.z,2.6);k.reads=up+1}}
   if(up===0)s.say("unit-load-3",.4);if(up===1)s.say("unit-paste-3",1.2);
 }
 // What each of them does about it. Small, and seen out of the side window.
@@ -109,8 +109,8 @@ function ask(s:Story){
 // Whatever he says next, they do. That is the trouble with them.
 function perform(s:Story,i:number){
   const k=s.n,r=n(s,"round"),right=i===r;k.act=i;k.wrong=right?0:1;k.from=s.game.time;s.hush();s.cuts++;line(s);
-  if(right){k.round=r+1;s.say("unit-"+steps[i]+"-1",.25);s.game.emit("coin",s.game.hero,.5);return}
-  k.errors=n(s,"errors")+1;s.game.emit("shut",s.game.hero,.8);s.say(i===3&&r===1?"unit-order-1":"unit-order-"+(2+(n(s,"errors")-1)%3),i===2||i===4||i===5?1.6:.9);
+  if(right){k.round=r+1;s.say(`unit-${steps[i]}-1`,.25);s.game.emit("coin",s.game.hero,.5);return}
+  k.errors=n(s,"errors")+1;s.game.emit("shut",s.game.hero,.8);s.say(i===3&&r===1?"unit-order-1":`unit-order-`+(2+(n(s,"errors")-1)%3),i===2||i===4||i===5?1.6:.9);
 }
 // Each step, done properly.
 const good:((s:Story,t:number,dt:number)=>void)[]=[
@@ -191,7 +191,7 @@ const list:Step[]=[
       const g=s.game,c=hatch(s,-258,373,-2.7);if(!s.cold){c.driver="";s.ride("blue")}for(const i of [0,1,2,3,4])s.posters.delete(i);
       s.extra("nico","Nico","skater",-256,374,0);aboard(s);meet(s,true);const p=s.build("cart");free(s);Object.assign(p,offset(c,c.yaw,0,-4.2),{yaw:c.yaw});
       Object.assign(s.n,{left:32+9*Math.min(3,s.takes-1),loose:0,cast:0,reads:0,last:3,passed:0,idle:0,called:0,was:0,slow:0,cop:0,"next-local":g.time+6,"next-radio":g.time+16,"next-post":g.time+20});delete s.n.slow;sun(17.3);s.song="hush";
-      if(s.takes>1){s.say("unit-late-"+((s.takes-2)%4+1),.4);return}s.say("unit-plan-5",.2);s.say("unit-load-1");s.say("unit-paste-1",.5);s.say("unit-paste-2");
+      if(s.takes>1){s.say(`unit-late-`+((s.takes-2)%4+1),.4);return}s.say("unit-plan-5",.2);s.say("unit-load-1");s.say("unit-paste-1",.5);s.say("unit-paste-2");
     },
     goal:s=>{if(s.game.hero.ride!=="blue")return s.go("blue");const i=left(s)[0];return i===undefined?undefined:boards[i].stand},
     todo:s=>s.game.hero.ride!=="blue"?"Get back in with Nico":s.town.games.cops.length?"Stop for the patrol, or lose them":s.n.loose===1&&s.n.passed?"Catch the paste":s.posters.size<5?"Put up the posters ("+s.posters.size+" of 5)":"",
@@ -216,7 +216,7 @@ const list:Step[]=[
       if(k.left<=0)return lose(s,[["The paste is dry","Cut! You were recognised by a man who thought you were taller."],["Once more","One board at a time. Paste side down."],["Dry again","Nana says it is a poster, not a marriage."]]);
       if(k.left<17)chat(s,"late",4,12);else{
         const a=g.actor("local");if(a&&near(a,h,24)){a.yaw+=wrap(angle(a,h)-a.yaw)*Math.min(1,dt*5);if(!a.clip)s.pose("local","point");chat(s,"local",4,13)}
-        else if(up>=2&&!k.loose||up>=2&&g.time-n(s,"stuck")>7)chat(s,"post",4,16);else if(g.time>n(s,"next-radio")&&n(s,"bark-radio")<2&&s.bark("unit-radio-"+(2+n(s,"bark-radio")),40)){k["bark-radio"]=n(s,"bark-radio")+1;k["next-radio"]=g.time+34}
+        else if(up>=2&&!k.loose||up>=2&&g.time-n(s,"stuck")>7)chat(s,"post",4,16);else if(g.time>n(s,"next-radio")&&n(s,"bark-radio")<2&&s.bark(`unit-radio-`+(2+n(s,"bark-radio")),40)){k["bark-radio"]=n(s,"bark-radio")+1;k["next-radio"]=g.time+34}
       }
     },end:s=>{thaw(s);delete s.n.left;delete s.n.slow;s.release()}},
 
@@ -261,7 +261,7 @@ const list:Step[]=[
       for(const a of g.actors)if(!a.fixed&&near(a,o,3.4)){const to=angle(mid,a);a.goal=undefined;a.x+=Math.sin(to)*dt*6;a.z+=Math.cos(to)*dt*6}
       c.driver="khan";k.go+=(((block?0:want)-k.go)*Math.min(1,dt*(hop?9:2.2)));k.lap+=k.go*dt;const p=ahead(ring,k.lap,true),q=ahead(ring,k.lap+2.4,true);set(c,p.x,p.z,angle(p,q),k.go);
       c.y=1.2+(hop?Math.max(0,Math.sin(t*5.4+.5))*.1:0);c.pitch=hop?-Math.sin(t*5.4)*.09:0;if(hop&&Math.sin(t*5.4)<0&&Math.sin((t-dt)*5.4)>=0){g.emit("land",c,.3,"hatch")}if(block&&once(s,"toot"+Math.floor(t/3),true))g.emit("honk",c,.6,"hatch");
-      for(const [i,at] of [.6,3.6,6.6].entries())if(t>at&&k.said!==undefined?k.said<i+1&&t>at:t>at&&i===0){k.said=i+1;s.say("unit-loop-"+(i+1),0)}
+      for(const [i,at] of [.6,3.6,6.6].entries())if(t>at&&k.said!==undefined?k.said<i+1&&t>at:t>at&&i===0){k.said=i+1;s.say(`unit-loop-${i+1}`,0)}
       for(const id of ["ferro","skeet","gupta","rosa","moxie"]){const a=g.actor(id);if(a&&a.state==="still"){a.yaw+=wrap(angle(a,c)-a.yaw)*Math.min(1,dt*5);a.clip=t>6?id==="skeet"?"cheer":"clap":hop?"look":a.clip}}
       if(k.lap>all*1.5&&k.go<.4&&s.quiet)return true;
     },end:s=>{s.song="hush"}},
