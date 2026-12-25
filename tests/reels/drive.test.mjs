@@ -41,6 +41,10 @@ test("jumping at a tower is another take on the roof within two seconds",()=>{
   for(const off of [-7,9,-9]){run(h,off);for(let t=0;t<600&&!h.town.menu;t++)h.b.step({y:1});assert.ok(h.town.menu,"off by "+off+" was fine, step "+h.story.step);seen.push(h.town.menu.text);const t=h.game.time;h.retry();assert.ok(h.game.time-t<2&&h.game.hero.y>11)}
   assert.equal(new Set(seen).size,3);run(h);h.film();assert.ok(h.log.won);
 });
+test("beside the ramp the light still stands in the mouth of it, not behind the wall",()=>{
+  const h=open("drive",{take:4,limit:60}),c=h.game.vehicle("stunt"),at=(x,z,y)=>{h.game.put(c,x,z,Math.PI/2,y);c.driver="hero";Object.assign(h.game.hero,{x,z});h.b.step();return Math.round(h.town.goal.x)};
+  assert.equal(at(-186,277),-197);assert.equal(at(-196,268.6),-160);
+});
 test("the patrol can be shaken off or stopped for, and the story goes on",()=>{
   const h=open("drive",{take:3,limit:200});for(let i=0;i<60*70&&h.story.step===3;i++)h.b.step({y:h.game.pace>1?-.4:0});
   assert.equal(h.story.step,4,"still "+h.town.todo);assert.ok(h.log.lines.includes("drive-sandy-2"),h.log.lines.join());assert.ok(!h.town.menu);
