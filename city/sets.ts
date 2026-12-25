@@ -27,6 +27,8 @@ export const sets:Record<string,Set3>={
     wall(26.3,7.2,1.3,3.6,1.5),wall(22.5,-4,1.1,1.1,1.1),wall(22.5,-4,.4,.4,9),
     wall(-7.15,-3.5,.45,.6,3),wall(-3.85,-3.5,.45,.6,3),wall(-5.5,-3.5,1.9,4.3,3.2,1.55),wall(-2.2,-5.2,1,.5,1.15),
     wall(-12,-22,2,4.6,1.5),wall(-8.6,-22,2,4.6,1.5),wall(-5.2,-22,2,4.6,1.5)]},
+  // Scene 4: what the night shift's torches light up, the meter under the sheet, and the form he is reading.
+  torch0:{x:-144,z:475,y:1.2,yaw:0},torch1:{x:-144,z:475,y:1.2,yaw:0},torch2:{x:-144,z:475,y:1.2,yaw:0},torch3:{x:-144,z:475,y:1.2,yaw:0},meter:{x:-152.6,z:452,y:1.2,yaw:0},form:{x:-107.62,z:466,y:2.055,yaw:Math.PI/2},
   tarps:{x:-150.4,z:488,y:1.2,yaw:0,blocks:[wall(-3.2,0,2,4.6,1.5),wall(0,0,2,4.6,1.5),wall(3.2,0,2,4.6,1.5)]},
   // Bow to the quay: yaw -PI/2. The deck is at the height of the quay, and the bow ramp reaches four metres over it.
   ferry:{x:184,z:389,y:0,yaw:-Math.PI/2,blocks:[
