@@ -117,7 +117,7 @@ export class Town {
       for(const [id,words] of [["lift","Take the lift"],["piano","Play Duke's piano"],["wheels","Look at the keys"],["stairs","Climb to the lamp"],["plane","Look over the plane"]])if(r.layout.marks[id])out.push({...r.mark(id),r:1.5,text:words,go:()=>{const m=this.desk(d);if(id==="piano"||id==="stairs")m.rows[0].act?.();else this.open(m)}});
       return out;
     }
-    const s=this.story.now;if(!this.story.film)out.push(...s?.spots?.(this.story,g)??[],...this.story.corners(this.story));
+    const s=this.story.now;if(!this.story.film)out.push(...s?.spots?.(this.story,g)??[],...this.story.corners(this.story));if(this.school.now==="labels"&&this.school.held)return out;
     out.push(...this.jobs.spots());const a=this.after,index=this.story.done?count:this.story.index,c=g.riding;
     if(a&&g.time<a.until&&!this.jobs.now)if(a.kind==="courier"&&this.jobs.honest)out.push({x:a.x,z:a.z,r:7,ride:true,text:"Take another run",go:()=>this.jobs.start("courier")});
     for(const [id,text,menu] of [["moxie","Talk to Moxie",()=>this.dispatch()],["nana","Talk to Nana Bolt",()=>this.deal()],["ferro","Talk to Cap Ferro",()=>this.sail()]] as const){const p=g.actor(id);if(p&&p.state==="still"&&index)out.push({x:p.x,z:p.z,y:p.y,r:c?9:2.6,ride:true,text,go:()=>this.open(menu())})}

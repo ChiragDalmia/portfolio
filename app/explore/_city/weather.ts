@@ -89,7 +89,9 @@ const lights={
         // Sand and planks drink the rain.
         if(sea<.5&&field.w>0.){vec4 g=textureLod(groundMap,(p-field.xy)*field.z,0.);a*=1.-.97*smoothstep(.08,.17,g.r-g.b)*smoothstep(.5,.6,g.r)*step(0.,g.a);}
       }
-      vec3 o=c*a*exp(-d*murk.z*mix(.012,.03,step(3.5,kind)));gl_FragColor=vec4(direct>.5?finish(o)-finish(vec3(0.)):o,1.);
+      vec3 o=c*a*exp(-d*murk.z*mix(.012,.03,step(3.5,kind)));
+      // Straight to the glass there is no light left to add up, only colour, and that never adds up to more than white.
+      gl_FragColor=vec4(direct>.5?min(finish(o)-finish(vec3(0.)),o*1.7):o,1.);
     }`,
 };
 // Domes heaped on domes, the way a cloud grows: a few wide ones, then smaller ones on whatever is there already. One tile is TILE metres.
@@ -183,7 +185,7 @@ export class Weather {
     const mesh=<G extends T.BufferGeometry>(g:G,m:T.ShaderMaterialParameters,order:number)=>{const o=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,...m}));o.frustumCulled=false;o.renderOrder=order;o.visible=false;this.group.add(o);return o};
     this.rain=mesh(card(),{...drops,uniforms:{...light,drift:{value:this.drift},heading:{value:new T.Vector3()}},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor},6);
     this.max=small?110:300;this.data=[0,1,2].map(()=>new Float32Array(this.max*4));const g=card();["at","aim","ink"].forEach((k,i)=>g.setAttribute(k,new T.InstancedBufferAttribute(this.data[i],4).setUsage(T.DynamicDrawUsage)));
-    this.glims=mesh(g,{...lights,uniforms:{...light},blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6},4);
+    this.glims=mesh(g,{...lights,uniforms:{...light},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6},4);
     this.deck=mesh(new T.PlaneGeometry(2,2),{...clouds,defines:{STEPS:small?18:30},uniforms:{...light,bank:{value:new T.Vector4()},billow:{value:billows()},amount:{value:0},white:{value:0}}},4);
     const add=(x:number,y:number,z:number,c:T.Color,size:number,more:Partial<Glim>={})=>{const ground=Math.max(.02,world.floor(x,z,y,0));this.list.push({d:0,x,y,z,c,size,ground,tall:0,...more});};
     const lamp=new T.Color(1.35,.92,.5);
@@ -243,7 +245,7 @@ export class Weather {
       // Whatever stands along the shore is seen in the sea.
       for(const g of this.sea){const c=g.axis===undefined?g.c:bulb[phase(time,g.axis)];this.put(SEA,g.x,g.y,g.z,g.size*1.3,0,0,0,c,dark*(1-.8*fog)*(g.tall?2.6:2)*smooth((460-g.d)/200),.05)}
     }
-    const g=this.glims.geometry;g.instanceCount=this.n;this.glims.visible=this.n>0;if(this.n)for(const k of ["at","aim","ink"]){const a=g.getAttribute(k) as T.InstancedBufferAttribute;a.clearUpdateRanges();a.addUpdateRange(0,this.n*4);a.needsUpdate=true}
+    const g=this.glims.geometry;this.glims.material.blendDst=scene.light.direct.value>.5?T.OneMinusSrcColorFactor:T.OneFactor;g.instanceCount=this.n;this.glims.visible=this.n>0;if(this.n)for(const k of ["at","aim","ink"]){const a=g.getAttribute(k) as T.InstancedBufferAttribute;a.clearUpdateRanges();a.addUpdateRange(0,this.n*4);a.needsUpdate=true}
     // The clouds on the dome give way to the ones you can fly through.
     const u=this.deck.material.uniforms,rise=out?smooth((y-55)/70):0,over=smooth((y-DECK)/30);this.deck.visible=rise>0;
     if(rise){const rainy=Math.max(over,rain),within=y>DECK-2&&y<TOP+1;(u.bank.value as T.Vector4).set(mix(17,8,rainy),mix(12,-18,rainy),y>DECK?TOP:DECK,within?1:0);u.amount.value=rise;u.white.value=smooth((y-DECK-2)/14)*(1-smooth((y-DECK-24)/14))*.9;scene.sky.uniforms.cover.value=mix(scene.sky.uniforms.cover.value,-1.6,smooth((y-70)/70))}

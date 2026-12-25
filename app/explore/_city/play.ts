@@ -92,7 +92,7 @@ export class Play {
     const c=this.scene,warm=c.warm(t,this.goal);if(!this.chunks)c.lay(this.chunks=shape(p));
     if(this.settings.sound||this.settings.music)void this.awake?.then(up=>{if(!up||this.ready||this.gone||this.loud)return;this.audio=new AudioContext({latencyHint:"interactive"});return this.audio.suspend()}).catch(()=>{});
     // Somebody halfway through the story waits a moment for the rest of it. A first visit asks for it once the city is open.
-    const late=!this.story.ready&&(s.mission>0||s.take>0)&&!s.done?this.reels():undefined;await warm;if(late)await Promise.race([late,new Promise(r=>setTimeout(r,4000))]);if(this.gone)return;t.expects=true;
+    const late=!this.story.ready&&(s.mission>0||s.take>0)&&!s.done?this.reels():undefined;if(late)c.send();await warm;if(late)await Promise.race([late,new Promise(r=>setTimeout(r,4000))]);if(this.gone)return;t.expects=true;
     nap=undefined;this.ready=true;if(!s.name&&!t.menu)t.ask(()=>{s.name=t.name;this.keep(true)});this.frame(performance.now());this.last=this.cost=0;this.props.ready();if(!this.story.ready&&!late)void this.reels();this.canvas.focus({preventScroll:true});
   }
   // A lost picture gets eight seconds of somebody looking before the game gives up.
@@ -106,7 +106,7 @@ export class Play {
   rank(g:number){return [this.small?3:0,4,this.small?3:2,0][g]}
   // A machine that cannot hold sixty at the last step holds a steady thirty one step richer.
   settle(gap:number,cost:number){
-    const q=this.quality,was=q.level;if(q.observe(gap,cost))this.size();
+    const q=this.quality,was=q.level;if(this.scene.unrest){q.rest();return}if(q.observe(gap,cost))this.size();
     if(q.fps===60&&was===5&&q.level===5&&(this.behind+=gap>21?1:-.2)>90){q.limit(30);q.level=4;q.rest();this.size()}else this.behind=Math.max(0,this.behind);
   }
   size=()=>{const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight),r=Math.min(devicePixelRatio||1,this.small?2:3,Math.sqrt(pixels[this.quality.level]*(this.small?.62:1)/(w*h)));this.scene.rank(this.quality.level);this.scene.size(w,h,r)};
@@ -148,7 +148,11 @@ export class Play {
     if((k==="sound"||k==="music")&&!this.sound)this.wake();this.tune();this.keep(true);
   }
   step=()=>{
-    const t=this.town,g=t.game;this.between.mark(g);const cmd:Command=this.controls.sample();t.step(dt,cmd);
+    const t=this.town,g=t.game,film=this.story.film;
+    // Six seconds of black is as long as anybody waits for the cast.
+    if(film?.wait){if((film.held+=dt)<6&&this.scene.short(t))return;film.wait=false}
+    this.between.mark(g);const cmd:Command=this.controls.sample();t.step(dt,cmd);
+    const on=this.story.film;if(on?.shot&&on.t<=dt)on.wait=this.scene.short(t)&&!on.i;
     if(Math.abs(cmd.x)+Math.abs(cmd.y)>.2)this.roamed+=dt;
     for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="line")this.aloud(this.story.line!.name+": "+e.what);if(e.kind==="parcel"||e.kind==="win"||e.kind==="start"||e.what==="spend")this.saved=0}
     g.events.length=0;this.hints(cmd);if(t.letter&&!this.shut)this.write();

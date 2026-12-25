@@ -33,6 +33,8 @@ const pose=new Pose(),m=new T.Matrix4(),n=new T.Matrix4(),k=new T.Matrix4(),q=ne
 const place=(out:T.Matrix4,x:number,y:number,z:number,yaw:number,pitch=0,roll=0,pivot=0,lift=pivot,grow=1)=>
   out.compose(v.set(x,y+lift*grow,z),q.setFromEuler(e.set(pitch,yaw,roll,"YXZ")),s.set(grow,grow,grow)).multiply(k.makeTranslation(0,-pivot,0));
 
+// The cast stays dressed for as long as the page is open, also when the graphics card has let go of the picture.
+let kept:{acting:typeof import("./acting");data:Map<string,ModelData>}|undefined;
 export class Players {
   group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();roster=new Map<string,number>();wanted=new Set<string>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
   light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero:{x:number;y:number;z:number;ride?:string}={x:0,y:0,z:0};jacket=0;
@@ -50,6 +52,7 @@ export class Players {
     count.clear();for(const c of game.cars)add(c.model);add("plane");add("sedan",4);add("coupe",3);add("comet",1);add("buggy",2);add("moto",1);for(const [id] of deals)add(id);
     for(const id of ["hatch","sedan","taxi","coupe","pickup","wagon","van","convertible","bus","moto"])add(id,3);
     for(const [id,c] of count)this.roster.set(id,c);
+    if(kept){this.data=kept.data;this.join(kept.acting)}
   }
   model(name:string){
     let d=this.data.get(name);if(d)return d;
@@ -68,18 +71,26 @@ export class Players {
       this.drop(id);this.wanted.add(id);
     }
   }
-  fetch(){if(this.acting||this.asked<0)return;this.asked=-1e9;import("./acting").then(m=>this.join(m),()=>{this.asked=1})}
+  fetch(){if(this.acting||this.asked<0)return;this.asked=-1e9;import("./acting").then(m=>this.join(m),()=>{this.asked=-240})}
   // The real cast takes over from its stand-ins.
   join(m:typeof import("./acting")){
-    this.acting=m;for(const id of Object.keys(m.cast))this.roster.set(id,Math.max(this.roster.get(id)??0,m.copies[id]??1));this.making=Object.keys(m.cast);for(const id of this.making)this.wanted.delete(id);
+    this.acting=m;kept={acting:m,data:this.data};for(const id of Object.keys(m.cast))this.roster.set(id,Math.max(this.roster.get(id)??0,m.copies[id]??1));this.making=Object.keys(m.cast);for(const id of this.making)this.wanted.delete(id);
   }
-  // Two milliseconds of tailoring a frame. A stand-in keeps the part until the real thing is dressed.
-  sew(){
-    const id=this.making[0];if(!id)return;const d=this.data.get(id);if(!d||!("made" in d)){
-      this.needle??=this.acting!.sculpt(id);if(this.needle)for(const end=performance.now()+2;;){const r=this.needle.next();if(r.done){this.data.set(id,r.value);break}if(performance.now()>end)return}
-      this.drop(id);
+  // Two milliseconds of tailoring a frame, or all of it while the picture is black. A stand-in keeps the part until the real thing is dressed.
+  sew(rush=false){
+    for(const end=performance.now()+(rush?14:2);this.making.length;){
+      const id=this.making[0],d=this.data.get(id);if(!d||!("made" in d)){
+        this.needle??=this.acting!.sculpt(id);if(this.needle)for(;;){const r=this.needle.next();if(r.done){this.data.set(id,r.value);break}if(performance.now()>end)return}
+        this.drop(id);
+      }
+      this.needle=undefined;this.making.shift();this.wanted.add(id);if(!rush||performance.now()>end)return;
     }
-    this.needle=undefined;this.making.shift();this.wanted.add(id);
+  }
+  // Whether anybody on this set is still being dressed. They go to the front of the line.
+  short({game}:Town){
+    const a=this.acting;if(!a){this.fetch();return true}const {focus}=game,h=game.hero,need=new Set(["zip"]);if(h.hold)need.add(a.prop(h.hold));
+    for(const o of game.actors){if(!o.fixed||focus&&Math.hypot(o.x-focus.x,o.z-focus.z)>120)continue;need.add(this.dress(o.id,o.kind));if(o.hold)need.add(a.prop(o.hold))}
+    const [now,...rest]=this.making,left=rest.filter(id=>need.has(id));if(left.length)this.making=[now,...left,...rest.filter(id=>!need.has(id))];return left.length>0||need.has(now);
   }
   drop(id:string){const c=this.crews.get(id);if(!c)return;c.dispose();this.group.remove(c.mesh);this.casters=this.casters.filter(o=>o!==c.mesh&&o!==c.low?.mesh);this.crews.delete(id)}
   // Somebody far off waits a frame or two for an outfit nobody has worn yet, so the first picture is not kept waiting.
@@ -115,14 +126,16 @@ export class Players {
     const lens=a.y-y,near=Math.hypot(x-a.x,z-a.z,lens>1.8?lens-1.8:Math.min(0,lens))<2.4,blocks=off<.7&&high>-.4&&high<2.2&&t*Math.hypot(dx,dz)<Math.hypot(dx,dz)-1.1;
     b.veil=clamp(b.veil+((near||blocks)&&!this.free?dt:-dt)/.2);return b.veil;
   }
-  // So does any car that parks itself in front of yours.
-  screen(b:Body,x:number,y:number,z:number,dt:number){
-    const a=this.lens,h=this.hero,dx=h.x-a.x,dz=h.z-a.z,far=Math.hypot(dx,dz)||1,on=((x-a.x)*dx+(z-a.z)*dz)/far,off=Math.abs((x-a.x)*dz-(z-a.z)*dx)/far;
-    b.veil=clamp(b.veil+(off<1.9&&on>-2.5&&on<far-2&&Math.abs(y-h.y)<2.6&&!this.free?dt:-dt)/.2);return b.veil;
+  // So does any car that parks itself in front of yours or has the camera inside it. In a film it is whatever drives past within a step of the glass.
+  screen(b:Body,c:Vehicle,dt:number){
+    const {x,y,z}=c,{kind,spots,tall,r}=specs[c.model],a=this.lens,h=this.hero,u=a.x-x,w=a.z-z,s=Math.sin(c.yaw),k=Math.cos(c.yaw),room=r+(this.free?1.4:.5),over=Math.abs(u*k-w*s)<room&&Math.abs(u*s+w*k)<spots[spots.length-1]+room&&a.y>y-.5&&a.y<y+tall+1;
+    if(this.free||over){b.veil=clamp(b.veil+(over&&(!this.free||kind==="car"&&Math.hypot(c.vx,c.vz)>1)?dt:-dt)/.07);return b.veil}
+    const dx=h.x-a.x,dz=h.z-a.z,far=Math.hypot(dx,dz)||1,on=((x-a.x)*dx+(z-a.z)*dz)/far,off=Math.abs((x-a.x)*dz-(z-a.z)*dx)/far;
+    b.veil=clamp(b.veil+(off<1.9&&on>-2.5&&on<far-2&&Math.abs(y-h.y)<2.6?dt:-dt)/.2);return b.veil;
   }
   // Everyone in range is posed, placed and handed to one draw per outfit.
   update(town:Town,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,seen=true){
-    if(++this.asked%600===30)this.fetch();this.sew();
+    if(++this.asked%600===30)this.fetch();this.sew(town.story.film?.wait);
     const {game}=town,h=game.hero,at=this.lens.copy(eye.position),look=eye.getWorldDirection(ahead),far=this.small?62:105,wheels=this.small?150:260;this.hero=h;this.zoom=Math.tan(eye.fov*Math.PI/360)*1.9;
     const shown=(x:number,y:number,z:number,d:number,r:number)=>{const dx=x-at.x,dy=y-at.y,dz=z-at.z;return d<20||dx*look.x+dy*look.y+dz*look.z>-r};
     // Whoever has the line is where everybody looks.
@@ -175,10 +188,10 @@ export class Players {
     place(m,c.x,c.y+bob+heave+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0),c.z,c.yaw,c.pitch-dive+chop,sway+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035),spec.kind==="plane"?1.5:0);
     // A closed car only has people in it when they are people we know.
     const open=mounts[c.model],mount=open??((own||c.mate||named.has(c.driver))&&d<60?this.acting?.seats[c.model]:undefined);
-    this.screened=own||d>16&&!b.veil?0:this.screen(b,c.x,c.y,c.z,dt);this.crew(c.model)?.add(p,m,d<60,this.screened||(mount&&!open?-1:0));
+    this.screened=own||d>16&&!b.veil?0:this.free&&mount?0:this.screen(b,c,dt);this.crew(c.model)?.add(p,m,d<60,this.screened||(mount&&!open?-1:0));
     if(own){const [y,z,wide,tilt]=badges[c.model];this.plated=c.model;this.badge.multiplyMatrices(m,n.compose(v.set(0,y,z),q.setFromEuler(e.set(tilt,Math.PI,0,"XYZ")),s.setScalar(wide)))}
     if(!mount||!own&&d>90)return;
-    if(!open){const g=this.body(c.id+"cabin","prop:cabin",{});g.p.rotate("Helm",0,0,-steer*2.4);const room=this.acting!.seats[c.model],trim=g.p.byName.get("Trim")!.at,u=room.up;trim.y=room.belt-mount.seat[1];trim.z=-mount.seat[2];g.p.byName.get("Dash")!.at.y=u;g.p.byName.get("Helm")!.at.y=.2-u*.4;g.p.update();g.p.byName.get("Seats")!.transform.scale(s.setScalar(room.size**1.6));const car=this.crew(c.model);if(car)this.acting!.glaze(car,this.light,room.roof);this.crew("prop:cabin")?.add(g.p,n.copy(m).multiply(k.makeTranslation(0,mount.seat[1],mount.seat[2])),d<30,this.screened)}
+    if(!open){const g=this.body(c.id+"cabin","prop:cabin",{});g.p.rotate("Helm",0,0,-steer*2.4);const room=this.acting!.seats[c.model],trim=g.p.byName.get("Trim")!,u=room.up,[mid,half]=room.well??[0,.8];trim.at.y=room.belt-mount.seat[1];trim.at.z=mid-mount.seat[2];g.p.byName.get("Dash")!.at.y=u;g.p.byName.get("Helm")!.at.y=.2-u*.4;g.p.update();g.p.byName.get("Seats")!.transform.scale(s.setScalar(room.size**1.6));trim.transform.scale(s.set(1,room.well?(room.belt-.225)/.63:.03,half));const car=this.crew(c.model);if(car)this.acting!.glaze(car,this.light,room,!this.free&&(this.lens.x-c.x)*Math.sin(c.yaw)+(this.lens.z-c.z)*Math.cos(c.yaw)<-2.4);this.crew("prop:cabin")?.add(g.p,n.copy(m).multiply(k.makeTranslation(0,mount.seat[1],mount.seat[2])),d<30,this.screened||-2)}
     // The seats move with the car, and `m` is needed again for the next one.
     seat.copy(m);if(c.driver)this.rider(c,seat,own,f,p,game,dt,time,calm,d,mount,steer,false);if(c.mate)this.rider(c,seat,own,f,p,game,dt,time,calm,d,mount,steer,true);
   }
@@ -284,7 +297,7 @@ export class Players {
       else if(state==="greet"){greet(p,t,odd);key="greet"}
       else if(state==="cheer"){cheer(p,t,odd);key="cheer"}
       else if(said||state==="chat"){(speech[kind]??talk)(p,t);key+="says"}
-      else if(acts[kind]){acts[kind](p,t,turn);key+=turn}
+      else if(acts[kind]&&(!this.free||a.fixed)){acts[kind](p,t,turn);key+=turn}
       this.glance(a,b,h,dt,kind==="gym"||kind==="dancer"||kind==="yogi"?.25:1);
     }
     if(b.habit&&!films)own?.wield(p,b.p,cue);

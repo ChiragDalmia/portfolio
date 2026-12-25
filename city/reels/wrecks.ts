@@ -223,7 +223,8 @@ const steps:Step[]=[
       const h=g.hero,k=s.n,c=s.go("blue");if(!k.roll){k.roll=1;start(s,25)}road(s,g,dt);
       s.chasers.forEach((o,i)=>i?shadow(s,o,-1,-13-i*3,dt):shadow(s,o,h.x<0?-3.6:4,h.x<-190?-16:h.x<0?-1.5:-7,dt));
       if(!k.ten&&(k.left<11.3||h.x<0)){k.ten=1;s.hush();s.say("wrecks-strip-6",0)}
-      // It comes down with the clock, and faster once he can see it.
+      // It comes down with the clock, and faster once he can see it. Nobody is parked across it when he gets there.
+      if(h.x>-130)for(const o of g.cars)if(o.driver==="npc"&&near(o,{x:-245,z:352},42))g.respawn(o);
       const far=Math.max(0,gap(h,mouth)-6),fall=Math.min(k.left*.9,1.7+far*.052);door(s,clamp(fall,0,7.4));
       if(near(h,{x:-262,z:376},13)&&h.z>366&&g.riding===c){Object.assign(k,{x:c.x,z:c.z,yaw:c.yaw,v:Math.max(14,speed(c))});return true}
       if(k.left<=0)return lose(s,shut);if(s.pack.boxed>=4)return lose(s,[boxed]);

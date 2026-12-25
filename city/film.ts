@@ -1,3 +1,4 @@
+import { clear,hold } from "./closed.ts";
 import type { Game } from "./game.ts";
 import { clamp,mix } from "./spatial.ts";
 import type { Story } from "./story.ts";
@@ -27,21 +28,26 @@ export class Film {
   cut(s:Story){
     this.i++;this.t=0;const now=this.shot;if(!now){this.done=true;return}
     s.cuts++;this.hour=now.hour??this.hour;now.begin?.(s,s.game);for(const id of now.say??[])s.say(id);this.len=now.for??Math.max(1.6,s.due()+.45);
+    this.aim(s);clear(s,now);
   }
   step(s:Story,dt:number){
     if(this.i<0)this.cut(s);const now=this.shot;if(!now)return;this.t+=dt;this.age+=dt;now.tick?.(s,s.game,this.t,dt);
-    // The city is busy where the camera is.
-    const [x,y,z,tx,,tz]=this.view(s)!;s.game.focus={x,y,z,yaw:Math.atan2(tx-x,tz-z),vx:0,vz:0};
+    const k=clamp(this.t/this.len);hold(s,now,this.aim(s),k*k*(3-2*k));
     // A long line is never cut off by the next shot.
     if(this.t>=this.len&&(!now.say||s.quiet))this.cut(s);
   }
+  // The city is busy where the camera is.
+  aim(s:Story){const v=this.view(s)!,[x,y,z,tx,,tz]=v;s.game.focus={x,y,z,yaw:Math.atan2(tx-x,tz-z),vx:0,vz:0};return v}
   // Slow at both ends, like somebody with hands on the camera.
   view(s:Story,still=false,aspect=2):Look|undefined{
     const now=this.shot;if(!now)return;const k=still?0:clamp(this.t/this.len),e=k*k*(3-2*k);if(aspect<1&&now.tall)return now.tall(s,e);const a=now.from(s);if(!now.to||still)return a;
     const b=now.to(s);return a.map((n,i)=>mix(n as number,(b[i]??n) as number,e)) as Look;
   }
+  // A film opens once its cast is dressed and its set is up. Whoever draws it may keep it black until then, and for how long that has been.
+  wait=false;held=0;
   // How black the picture is, from clear at nothing.
   get dark(){
+    if(this.wait)return 1;
     const now=this.shot;if(!now)return 0;const {fade}=now,k=.5;if(fade==="black"||now.card)return 1;
     return Math.max(fade==="in"||fade==="both"?1-this.t/k:0,fade==="out"||fade==="both"?1-(this.len-this.t)/k:0,0);
   }
