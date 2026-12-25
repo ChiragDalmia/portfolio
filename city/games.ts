@@ -3,7 +3,7 @@ import type { Prop } from "./plan.ts";
 import { specs } from "./ride.ts";
 import { angle,clamp,wrap,type Point } from "./spatial.ts";
 import { along,nearestAlong } from "./land.ts";
-import { route } from "./trail.ts";
+import { roads,Search } from "./trail.ts";
 
 // Side games begin when you arrive and end when you leave. The score is on the screen or the board beside the game.
 export type Records=Partial<Record<"bowl"|"box"|"air"|"flat"|"buoy"|"sky",number>>;
@@ -124,7 +124,7 @@ export class Games {
         const at={x:h.x-h.vx*2,z:h.z-h.vz*2},all=g.plan.tracks.filter(t=>t.way.kind!=="bridge").flatMap(t=>Array.from({length:Math.floor(t.length/14)},(_,i)=>{const q=along(t,7+i*14);return {...q,cost:gap(q,at)+Math.abs(q.y-h.y)*6}}));
         let p:typeof all[number]|undefined,least=Infinity;
         for(const q of all.filter(q=>gap(q,at)>42).sort((a,b)=>a.cost-b.cost).filter((_,i)=>i%2===0).slice(0,14)){
-          let l=g.flow.unseen(q.x,q.z,q.yaw)?0:80,o:Point=q;for(const n of route(g.plan,q,h)){l+=gap(n,o);o=n}if(l<least){least=l;p=q}
+          let l=g.flow.unseen(q.x,q.z,q.yaw)?0:80,o:Point=q;for(const n of roads(g.plan,q,h,true)){l+=gap(n,o);o=n}if(l<least){least=l;p=q}
         }
         if(!p)return;const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);
         for(const k of [-3.5,3.5]){const c=g.car("cop"+this.calls++,"buggy",p.x+fx*k,p.z+fz*k,p.yaw,"#f4efe2",g.world.floor(p.x+fx*k,p.z+fz*k,p.y+1));c.driver="cop";this.cops.push(c)}
@@ -168,8 +168,8 @@ export class Games {
         if(on){c.track=on.t;c.dir=Math.cos(along(on.t,on.s).yaw-c.yaw)<0?-1:1;c.goal=c.way=undefined}
         else{
           // To the closest street with traffic on it, and the same one until he is there.
-          if(!c.way?.length||(g.tick+i*17)%45===0){const p=c.way?.at(-1)??g.plan.tracks.filter(t=>t.way.traffic).map(t=>{const n=nearestAlong(t,c);return {...along(t,n.s),d:n.d}}).sort((a,b)=>a.d-b.d)[0];c.way=route(g.plan,{...c,ride:c.model},p)}
-          c.goal={...c.way.find(p=>gap(p,c)>9)??{x:c.x+Math.sin(c.yaw)*30,z:c.z+Math.cos(c.yaw)*30},v:12}}
+          if(!c.hunt&&(!c.way?.length||(g.tick+i*17)%45===0)){const p=c.way?.at(-1)??g.plan.tracks.filter(t=>t.way.traffic).map(t=>{const n=nearestAlong(t,c);return {...along(t,n.s),d:n.d}}).sort((a,b)=>a.d-b.d)[0];c.hunt=new Search(g.plan,c,p)}
+          const way=c.hunt?.step(200);if(way){c.way=way;c.hunt=undefined}c.goal={...c.way?.find(p=>gap(p,c)>9)??{x:c.x+Math.sin(c.yaw)*30,z:c.z+Math.cos(c.yaw)*30},v:12}}
       }
       return true;
     });

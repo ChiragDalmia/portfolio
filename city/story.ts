@@ -5,7 +5,7 @@ import type { Block } from "./plan.ts";
 import { specs } from "./ride.ts";
 import { clamp,wrap,type Point } from "./spatial.ts";
 import type { Spot,Town } from "./town.ts";
-import { route } from "./trail.ts";
+import { Trail } from "./trail.ts";
 import { usual } from "./menu.ts";
 
 // "One More Take". This is only the projector. The ten missions, their words and their sets arrive in `reels`, once the city is open.
@@ -51,13 +51,12 @@ export const length=(text:string)=>clamp(.9+text.length*.052,1.5,6);
 export class Story {
   town:Town;game:Game;pack:Hunt;missions:Mission[]=[];sets:Record<string,Set3>={};script:Record<string,Line>={};voices:Record<string,number>={};
   index:number;again=false;step=0;from=0;time=0;flag=0;takes=1;n:Record<string,number>={};film?:Film;air:Air={...dry};song="";heat=0;track?:number[][];
-  done:boolean;started=false;cold=true;failed=false;waited=0;solid=new Map<string,Block[]>();won=0;chasers:Vehicle[]=[];extras=new Set<string>();fleet=new Set<string>();posters=new Set<number>();fans:Actor[]=[];to?:Point&{run?:boolean;v?:number};path:number[][]=[];drawn=0;serial=0;cuts=0;stale=new Set<string>();
+  done:boolean;started=false;cold=true;failed=false;waited=0;solid=new Map<string,Block[]>();won=0;chasers:Vehicle[]=[];extras=new Set<string>();fleet=new Set<string>();posters=new Set<number>();fans:Actor[]=[];to?:Point&{run?:boolean;v?:number};trail:Trail;serial=0;cuts=0;stale=new Set<string>();
   queue:{id:string;at:number}[]=[];line?:{id:string;who:string;name:string;text:string;until:number};free=0;prompt=false;told:Record<string,number>={};
   constructor(town:Town,index=0,take=0,done=false){
     const game=this.game=(this.town=town).game;this.pack=new Hunt(game);game.flow.trail=()=>this.way();game.named=new Set(Object.keys(lead));this.index=clamp(index,0,count-1);this.done=done;this.from=take;this.prompt=!done&&(take>0||!index);if(done||index>7)for(let i=0;i<5;i++)this.posters.add(i);
     for(const [id,[name,kind,x,z,yaw]] of Object.entries(lead)){const a=game.person(id,name,kind,x,z,yaw);Object.assign(a,{fixed:true,state:"still",floor:undefined});game.actors.push(a)}
-    // Draw the road map now, while nothing is moving yet.
-    route(game.plan,game.plan.spots.nana,game.plan.spots.tower);
+    this.trail=new Trail(game.plan);
   }
   people:Record<string,string>={};corners:(s:Story)=>Spot[]=()=>[];
   load({missions,sets,script,people={},corners=()=>[]}:Reels,voices:Record<string,number>={}){if(!this.ready&&(this.town.hold>=8||this.town.expects&&(this.index||this.from)))this.prompt=false;this.people=people;this.corners=corners;this.missions=missions;this.sets=sets;this.script=script;this.voices=voices}
@@ -151,11 +150,11 @@ export class Story {
   // Any scene can be shot again once they are all in the can. He comes back to the city as he left it, and nobody is paid twice.
   replay(index:number){this.again=true;this.done=false;this.index=index;this.from=0;this.takes=1;this.start()}
   begin(){
-    const s=this.now!,{game}=this;this.flag=this.time=0;this.path=[];this.queue=[];this.to=undefined;this.act();this.film=s.film?new Film(s.film):undefined;s.begin?.(this,game);
+    const s=this.now!,{game}=this;this.flag=this.time=0;this.queue=[];this.to=undefined;this.act();this.film=s.film?new Film(s.film):undefined;s.begin?.(this,game);
     if(this.cold&&s.mark){this.place(...s.mark);game.emit("start",game.hero,1,"retry")}this.cold=false;
   }
   update(dt:number){
-    const g=this.game;this.speak();if(this.stale.size&&g.tick%60===0)this.sweep();if(this.won)this.won+=dt;const m=this.mission;if(!m||this.failed)return;
+    const g=this.game;this.lead();this.speak();if(this.stale.size&&g.tick%60===0)this.sweep();if(this.won)this.won+=dt;const m=this.mission;if(!m||this.failed)return;
     if(!this.started){
       // The very first scene, and one picked up from a save, start by themselves. The rest wait for him to turn up with nothing else to do.
       const t=this.town,h=g.hero,to=this.next!;if(t.menu||t.room||t.bowl||t.jobs.now||t.games.now)return;
@@ -181,10 +180,11 @@ export class Story {
   }
   // A new visit starts beside whatever the next job needs.
   resume(){const m=this.mission;if(m)this.place(...m.at.slice(0,3) as [number,number,number])}
-  // Where the trail of this job runs, for the route markers and so that nobody is put down on it.
+  // Keeps the way to the goal up to date, for the arrows on the road and for everybody below.
+  lead(){const g=this.game;this.trail.step(g.plan,g.hero,g.city?undefined:this.town.goal,g.riding?specs[g.riding.model].kind:"foot",g.time,g.cars)}
+  // Where this job runs, so that nobody is put down on it.
   way():number[][]{
-    const g=this.game,h=g.hero,to=this.town.goal;if(this.track)return this.track;if(!to||g.city||g.riding&&specs[g.riding.model].kind==="plane")return this.path=[];
-    if(g.time>=this.drawn||!this.path.length){this.drawn=g.time+2;this.path=[h,...route(g.plan,h,to,g.cars)].map(p=>[p.x,p.z])}return this.path;
+    if(this.track)return this.track;const {trail,game}=this;if(!trail.goal)this.lead();return trail.kind==="plane"||!trail.path.length?[]:[game.hero,...trail.path].map(p=>[p.x,p.z]);
   }
   // Everybody on the call sheet, for anyone who wants to count them.
   get crew():Actor[]{return Object.keys(lead).map(id=>this.who(id))}

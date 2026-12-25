@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Actor,Event,Game } from "../../../city/game";
-import { shore } from "../../../city/land";
+import { cellSize,north,nx,shore,west } from "../../../city/land";
 import type { ModelData } from "../../../city/model";
 import type { Prop } from "../../../city/plan";
 import { axes,specs,speed } from "../../../city/ride";
@@ -52,6 +52,8 @@ class Skids {
     this.last[k]=now;
   }
 }
+// Sand, grass and earth throw up dust. Squares, yards, car parks and anything built are as hard as the road.
+const loose=new Set([0,3,5]),soft=({world,plan}:Game,x:number,y:number,z:number)=>!world.road(x,z)&&y-world.land(x,z)<.2&&loose.has(plan.zone[Math.floor((z-north)/cellSize)*nx+Math.floor((x-west)/cellSize)]);
 // Once fetched, the crew's gear is there from the first frame, also after the graphics card has let go of the picture.
 let gear:[typeof Stage,typeof Weather]|undefined;
 export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works:{title:string;x:number;z:number}[];level:number};
@@ -181,7 +183,7 @@ export class Scene {
     if(game.hero.ride)this.rode=game.hero.ride;const {air,calm}=this,r=()=>Math.random()-.5,often=(rate:number)=>Math.random()<rate*dt*(this.small?.55:1);
     for(const [i,c] of game.cars.entries()){
       const x=c.x-this.lens.x,z=c.z-this.lens.z;if(x*x+z*z>8100)continue;const s=specs[c.model],f=speed(c),own=c.id===game.hero.ride,half=s.spots[s.spots.length-1]||.8,sin=Math.sin(c.yaw),cos=Math.cos(c.yaw),bx=c.x-sin*half,bz=c.z-cos*half;
-      const slip=Math.abs(c.vx*cos-c.vz*sin),dirt=c.ground&&s.kind!=="boat"&&s.kind!=="plane"&&!game.world.road(c.x,c.z)&&c.y<4;
+      const slip=Math.abs(c.vx*cos-c.vz*sin),dirt=c.ground&&s.kind!=="boat"&&s.kind!=="plane"&&c.y<4&&soft(game,c.x,c.y,c.z);
       if(c.sunk){
         const far=1.2+Math.min(1,c.sunk)*1.4;
         if(often(c.sunk<1?90:34)){const a=Math.random()*6.283;air.add({x:c.x+Math.cos(a)*far*Math.random(),y:.06,z:c.z+Math.sin(a)*far*Math.random(),vx:Math.cos(a)*.7,vy:1.2+Math.random()*(c.sunk<1?3.4:1.2),vz:Math.sin(a)*.7,life:.8,size:.17,grow:.6,color:"#f1fdff",alpha:.62,gravity:5,drag:1,floor:.02})}
@@ -194,11 +196,11 @@ export class Scene {
       }
       if(s.kind==="plane"){const [w]=axes(c);if(!c.ground)for(const k of [-1,1])if(often(28))air.add({x:c.x+w[0]*k*5-sin,y:c.y+1.5+w[1]*k*5,z:c.z+w[2]*k*5-cos,life:1.3,size:.09,grow:.5,color:"#ffffff",alpha:.32,drag:0});continue}
       const sliding=!(own&&f<8||c.id===this.rode&&this.time-this.bump<.7)&&c.ground&&(s.kind==="bike"?slip>5:slip>4.5||c.drift>.55&&f>8);
-      if(own&&!dirt){const w=s.kind==="bike"?0:.72;for(const k of [0,1])this.skids.lay(k,bx+cos*(k*2-1)*w,c.y,bz-sin*(k*2-1)*w,c.yaw,s.kind==="bike"?.07:.13,this.time,sliding&&(w>0||k===0))}
+      if(own){const w=s.kind==="bike"?0:.72;for(const k of [0,1])this.skids.lay(k,bx+cos*(k*2-1)*w,c.y,bz-sin*(k*2-1)*w,c.yaw,s.kind==="bike"?.07:.13,this.time,sliding&&!dirt&&(w>0||k===0))}
       // Tyre smoke rides along behind you and takes the colour of the boost you have saved.
       const {charge,turbo}=c,ripe=charge>=1?"#ffb3e6":charge>=.7?"#ffd9a0":charge>=.35?"#bfeaff":"#f1ecee";
       if(sliding)for(const k of [-1,1])for(let i=own&&!this.small?2:1;i--;)if(often(own?58:34))air.add({x:bx+cos*k*.7+r()*.4-c.vx*dt*i*.5,y:c.y+.2,z:bz-sin*k*.7+r()*.4-c.vz*dt*i*.5,vx:c.vx*(own?.36:.12)+r()*2,vy:.9+Math.random()*.8,vz:c.vz*(own?.36:.12)+r()*2,life:.7+Math.random()*.4,size:own?.34:.28,grow:own?1.7:1.35,color:dirt?"#efd29a":own?ripe:"#e9e4e8",alpha:own?.36:.42,drag:1.5,floor:c.y});
-      if(dirt&&f>7&&often(f*.8))air.add({x:bx+r(),y:c.y+.12,z:bz+r(),vx:-sin*f*.1+r()*2,vy:1.2+f*.045,vz:-cos*f*.1+r()*2,life:.85,size:.2,grow:.95,color:"#f0d6a0",alpha:.5,gravity:1.6,drag:1.3,floor:c.y});
+      if(dirt&&f>7&&this.mood.wet<.3&&often(f*.8))air.add({x:bx+r(),y:c.y+.12,z:bz+r(),vx:-sin*f*.1+r()*2,vy:1.2+f*.045,vz:-cos*f*.1+r()*2,life:.85,size:.2,grow:.95,color:"#f0d6a0",alpha:.5,gravity:1.6,drag:1.3,floor:c.y});
       if(own&&charge>=.35&&sliding)for(const k of [-1,1])if(often(70))air.add({x:bx+cos*k*.72,y:c.y+.1,z:bz-sin*k*.72,vx:c.vx*.35+r()*5,vy:1.5+Math.random()*3.5,vz:c.vz*.35+r()*5,life:.28+Math.random()*.2,size:.05+charge*.03,color:charge>=1?"#ff5fd0":charge>=.7?"#ffb02e":"#5fd4ff",alpha:1,gravity:9,shape:1,glow:1,drag:.4,floor:c.y});
       if(own&&(turbo>0||f>s.top*1.02)&&!calm)for(const k of s.kind==="bike"?[.4]:[-1,1])air.add({x:bx+cos*k*.62-sin*.25,y:c.y+.32+r()*.06,z:bz-sin*k*.62-cos*.25,vx:c.vx*.9-sin*3,vy:.2,vz:c.vz*.9-cos*3,life:.1+Math.random()*.09,size:.13,grow:-.1,color:Math.random()<.5?"#58c8ff":"#ffb55a",alpha:.95,shape:1,glow:1,drag:0});
     }
@@ -257,7 +259,7 @@ export class Scene {
     players.free=!!shot;players.update(town,eye,dt,this.time,this.calm,!!shot||Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);this.stage?.update(town,dt,this.time,this.calm);this.weather?.update(town,day.nightly,dt,snap);
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
     if(!town.room){this.scenery.update(town,this.time,dt,this.calm);if(this.scenery.fell(game)){if(!this.small)this.version++;if(this.bake?.ready)this.bake.lamps(this.scenery.lit())}}this.bake?.ease(dt);this.scenery.sift(game,eye,this.spin);if(this.bake)this.bake.grass.visible=this.level<3&&!town.room&&this.bake.lawn(game.plan,eye.position.x,eye.position.z);
-    this.trails(game,dt);this.air.step(dt);this.talk.update(this.time,eye);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide.lane(town.bowl,h.y);else this.guide.update(game,!!town.room,pin??goal,!!pin,dt,eye);
+    this.trails(game,dt);this.air.step(dt);this.talk.update(this.time,eye);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide.lane(town.bowl,h.y);else this.guide.update(game,story.trail,!!town.room,pin??goal,!!pin,eye);
     this.chart.know(games.best);this.chart.update(game,goal,eye,dt,this.time,this.calm);
     // Headlights once it is dark enough to want them.
     // There is one beam. In the drive-in his own lights are off, and it belongs to the car that is looking for him.

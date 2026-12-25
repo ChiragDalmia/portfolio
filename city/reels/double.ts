@@ -15,7 +15,7 @@ export class Double {
   constructor(game:Game,most=5){this.game=game;this.most=most}
   turn(mood:Duel){this.mood=mood;this.t=0}
   // The side of you nearer the middle of the road, so that he pushes towards the edge.
-  flank(rx:number,rz:number){const g=this.game,h=g.hero,p=g.world.road(h.x,h.z),l=p?(p.x-h.x)*rx+(p.z-h.z)*rz:0;return Math.abs(l)>1.4&&Math.abs(l)<14?Math.sign(l):g.rng()<.5?-1:1}
+  flank(rx:number,rz:number){const g=this.game,h=g.hero,p=g.world.street(h.x,h.z),l=p?(p.x-h.x)*rx+(p.z-h.z)*rz:0;return Math.abs(l)>1.4&&Math.abs(l)<14?Math.sign(l):g.rng()<.5?-1:1}
   // Something that will make a noise, on the edge of the road a little way ahead of him.
   trap(c:Vehicle,fx:number,fz:number){
     let best:Point|undefined,cost=1e9;for(const p of this.game.plan.props){const k=soft.indexOf(p.kind);if(k<0||this.game.gone.has(p)||Math.abs(p.x-c.x)>75||Math.abs(p.z-c.z)>75)continue;const f=(p.x-c.x)*fx+(p.z-c.z)*fz,l=Math.abs((p.x-c.x)*fz-(p.z-c.z)*fx);if(f<30||f>70||l>14||l<3)continue;const n=k*9+Math.abs(f-46);if(n<cost){cost=n;best=p}}

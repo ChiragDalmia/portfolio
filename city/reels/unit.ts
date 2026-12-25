@@ -3,7 +3,7 @@ import type { Actor,Vehicle } from "../game.ts";
 import { speed } from "../ride.ts";
 import { angle,clamp,mix,offset,smooth,wrap } from "../spatial.ts";
 import type { Mission,Step,Story } from "../story.ts";
-import { route } from "../trail.ts";
+import { roads } from "../trail.ts";
 import { abreast,ahead,gap,near,spot } from "./kit.ts";
 
 // 8. SECOND UNIT. The town turns its back, five posters go up, a convoy learns to queue, and the back row of the drive-in has keys.
@@ -206,14 +206,14 @@ const list:Step[]=[
       // One press, still rolling. The board has to be on his side of the glass.
       for(const i of left(s)){const b=boards[i],q=offset(b,b.yaw,0,3.4);if(gap(q,h)<(c?11.5:5)){if(v<13.5){if(!g.prompt)g.prompt={text:"Slap one up",go:()=>stick(s,i)};if(press&&!s.posters.has(i)){stick(s,i);g.spent=true}}else s.bark("unit-late-3",14);break}}
       // The paste has other plans.
-      if(up===2&&!k.loose&&g.time-n(s,"stuck")>3.4&&c){const to=left(s)[0],p=g.sets.get("cart")!;k.loose=1;k.for=to;k.cart=0;k.pace=v;lines.set(s,[[p.x,p.z],...route(g.plan,p,boards[to].stand,g.cars).map(q=>[q.x,q.z])]);g.emit("break",{...p,y:p.y+.4},.4,"cart")}
+      if(up===2&&!k.loose&&g.time-n(s,"stuck")>3.4&&c){const to=left(s)[0],p=g.sets.get("cart")!;k.loose=1;k.for=to;k.cart=0;k.pace=v;lines.set(s,[[p.x,p.z],...roads(g.plan,p,boards[to].stand).map(q=>[q.x,q.z])]);g.emit("break",{...p,y:p.y+.4},.4,"cart")}
       // The nice man said to ring, so somebody has.
       if(up>=3&&!k.called&&g.time-n(s,"stuck")>5.5&&gap(h,boards[left(s)[0]].stand)>70){k.called=g.time;games.call();s.say("unit-sandy-1",.6)}
       if(k.called&&!k.cop&&games.last.id==="patrol"&&games.last.at>k.called){k.cop=1;if(!games.last.score){k.left+=8;s.say("unit-sandy-2",.1);s.say("unit-sandy-3")}}
       const talk=games.caught>0;if(!talk)k.left-=dt;
       // Anybody who hangs about is offered a lift.
       k.idle=v<3&&!talk&&!games.cops.length?n(s,"idle")+dt:Math.max(0,n(s,"idle")-dt*2);
-      if(!s.chasers.length&&!games.cops.length&&(k.idle>7||up===4&&k.cop!==undefined&&g.time-n(s,"stuck")>4)){const w=route(g.plan,h,g.plan.spots.nana,g.cars).find(p=>gap(p,h)>75);if(w&&g.flow.hidden(w.x,w.z,60))s.tail(w.x,w.z,angle(w,h))}
+      if(!s.chasers.length&&!games.cops.length&&(k.idle>7||up===4&&k.cop!==undefined&&g.time-n(s,"stuck")>4)){const w=roads(g.plan,h,g.plan.spots.nana).find(p=>gap(p,h)>75);if(w&&g.flow.hidden(w.x,w.z,60))s.tail(w.x,w.z,angle(w,h))}
       s.chasers=s.chasers.filter(o=>!o.sunk);if(s.chasers.length){const o=s.chasers[0];s.heat=clamp(1.1-gap(o,h)/90,.2,1);if(gap(o,h)<12&&n(s,"bark-heavy")<2)chat(s,"heavy",2,15);if(s.pack.step(s.chasers,.72,dt))return lose(s,[["Boxed in","They were very kind about it. They have a chair for you."],["Boxed in again","He held the door for you. That was the worst part."]])}else s.heat=.25;
       if(k.left<=0)return lose(s,[["The paste is dry","Cut! You were recognised by a man who thought you were taller."],["Once more","One board at a time. Paste side down."],["Dry again","Nana says it is a poster, not a marriage."]]);
       if(k.left<17)chat(s,"late",4,12);else{
