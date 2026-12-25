@@ -10,7 +10,7 @@ const ease=(k:number,dt:number)=>1-Math.exp(-k*dt);
 // What gives way when a car leaves the road, best first.
 const soft=["stall","hydrant","cafe","crate","bench","meter","bin","chair","barrel"];
 export class Double {
-  game:Game;mood:Duel="far";t=0;side=1;tries=0;hits=0;misses=0;boxed=0;touch=0;most:number;aim?:Point;seen=0;trace:Point[]=[];closest=9;big=false;square=0;pace=0;way:Point={x:0,z:0};
+  game:Game;mood:Duel="far";t=0;side=1;tries=0;hits=0;misses=0;boxed=0;touch=0;most:number;aim?:Point;seen=0;trace:Point[]=[];closest=9;big=false;open=false;square=0;pace=0;way:Point={x:0,z:0};
   // `most` is how many goes he has at it before he runs out of road.
   constructor(game:Game,most=5){this.game=game;this.most=most}
   turn(mood:Duel){this.mood=mood;this.t=0}
@@ -40,8 +40,8 @@ export class Double {
     const g=this.game,h=g.hero,own=g.riding,v=Math.hypot(h.vx,h.vz),fast=v>7&&h.state==="ride",fx=fast?h.vx/v:Math.sin(h.yaw),fz=fast?h.vz/v:Math.cos(h.yaw),rx=fz,rz=-fx,dx=c.x-h.x,dz=c.z-h.z,f=dx*fx+dz*fz,l=dx*rx+dz*rz,d=Math.hypot(dx,dz),top=specs[c.model].top*1.28,was=this.mood;
     this.t+=dt;c.daze=Math.min(c.daze,.35);c.harm=0;this.note();
     if(this.mood==="out"){c.goal={x:c.x+Math.sin(c.yaw)*4,z:c.z+Math.cos(c.yaw)*4,v:0};if(c.ground){const k=Math.exp(-2.6*dt);c.vx*=k;c.vz*=k}return ""}
-    // Stop, or climb out, and he stops across your nose. Long enough and it is a wrap.
-    const still=v<4||h.state!=="ride";this.boxed=clamp(this.boxed+(still&&d<13?dt:-dt),0,9);
+    // Stop, or climb out, and he stops across your nose. Long enough and it is a wrap, though a wall met before he has had a go counts for half.
+    const still=v<4||h.state!=="ride";this.boxed=clamp(this.boxed+(still&&d<13?this.tries?dt:dt*.5:-dt),0,9);
     if(still&&d<45&&this.mood!=="gate"){const at={x:h.x+fx*6.5,z:h.z+fz*6.5};c.goal={...at,v:gap(c,at)>4?13:0};if(gap(c,at)<5){const k=ease(4,dt);c.vx-=c.vx*k;c.vz-=c.vz*k}if(this.mood!=="last")this.turn("off");return ""}
     if(this.mood==="last"&&this.aim){
       // The big one. He cuts across in front with a coat of paint to spare, and keeps going.
@@ -68,11 +68,11 @@ export class Double {
           this.touch+=dt;if(own.ground)own.spin-=this.side*dt*5.2;if(this.touch>.62){this.turn("off")}
         }else if(this.touch)this.turn("off");else if(this.t>1||Math.sign(l)!==this.side&&Math.abs(l)>2){this.misses++;out="miss";this.side*=-1;this.turn("off")}break}
       case "off":F=!this.big&&this.misses+this.hits&1?-9:10;L=this.side*4.6;if(this.t>1.1)this.turn(f>5||this.big?"pass":"mirror");break;
-      case "pass":F=this.big?24:15;L=0;if(this.big?f>18&&Math.abs(l)<2.4||this.t>7:f>12&&Math.abs(l)<2||this.t>2.4){out=this.big&&f>12?"gate":"brake";this.big=false;this.square=Math.atan2(fx,fz)+Math.PI/2*(wrap(c.yaw-Math.atan2(fx,fz))<0?-1:1);this.way={x:fx,z:fz};this.pace=v;this.touch=0;this.turn(out)}break;
+      case "pass":F=this.big?24:15;L=0;if(this.big?f>18&&Math.abs(l)<2.4||this.t>7:f>12&&Math.abs(l)<2||this.t>2.4){out=this.big&&f>12?"gate":"brake";this.big=false;this.square=Math.atan2(fx,fz)+Math.PI/2*(wrap(c.yaw-Math.atan2(fx,fz))<0?-1:1);this.way={x:fx,z:fz};this.pace=v;this.touch=0;this.open=false;this.turn(out)}break;
       // Then he turns broadside and slows the whole road down, keeping to the middle of your windscreen. There is room either side for anybody who
-      // steers or brakes and goes round. Whoever sits against his door for four seconds has lost.
+      // steers round early, and he stops sliding along with whoever backs off. Whoever sits against his door for four seconds has lost.
       case "gate":{
-        const k=ease(this.t<.4?9:22,dt),w=this.pace*Math.exp(-this.t*1.25)*+(this.t<3),q=clamp(-l*4,-7,7)*clamp(w/8,.45,1);
+        const k=ease(this.t<.4?9:22,dt),w=this.pace*Math.exp(-this.t*1.25)*+(this.t<3),q=clamp(-l*4,-7,7)*clamp(w/8,.45,1)*+!this.open;if(this.t>.8&&h.vx*this.way.x+h.vz*this.way.z<-.6)this.open=true;
         // A door is a door: into the side of him there is not much speed left over.
         if(own&&!this.touch&&f>0&&f<4.8&&Math.abs(l)<3.2){this.touch=1;const n=Math.min(1,12/Math.max(1,v));own.vx*=n;own.vz*=n}
         c.goal={x:c.x+Math.sin(c.yaw)*6,z:c.z+Math.cos(c.yaw)*6,v:0};c.vx+=(this.way.x*w+rx*q-c.vx)*k;c.vz+=(this.way.z*w+rz*q-c.vz)*k;c.yaw+=wrap(this.square-c.yaw)*ease(5,dt);c.spin=0;

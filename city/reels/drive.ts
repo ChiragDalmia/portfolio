@@ -130,10 +130,10 @@ const opening:Shot[]=[
   {for:3.7,tall:()=>[-119.4,1.6,339.2,-127,2.4,336.7,62],from:()=>[-119.2,1.6,339.4,-127,2.2,336.6,44],to:()=>[-119.6,1.6,338.8,-127,2.3,336.4,42],begin(s){
     s.act();s.place(...boot);s.go("stunt").mate="";s.extra("usher","Usher","suit",-128.2,339.3,2.2);s.pose("usher","reach","pen");s.put("khan",-121.6,340.4,-2.2);s.pose("khan",undefined,"umbrella");s.walk("khan",-123.2,337.6,2.1);shoo(s,-122,337,10,6);
   },tick(s,g,t,dt){if(at(t,dt,1.5))s.walk("khan",-123.6,335.2,2.3);if(at(t,dt,2.5)){s.walk("khan",-127.4,335.3,2.4);s.pose("khan",undefined,"folded")}}},
-  {from:me(h=>[h.x+3.1,h.y+1.2,h.z-.75,h.x-.4,h.y+.85,h.z,34]),to:me(h=>[h.x+2.8,h.y+1.18,h.z-.6,h.x-.4,h.y+.87,h.z,32]),tall:me(h=>[h.x+2.5,h.y+1.22,h.z-.3,h.x-.4,h.y+.8,h.z,60]),say:["drive-open-7","drive-open-8"],begin(s,g){s.go("stunt").mate="khan";g.emit("door",g.hero,.8,"coupe");s.move("lot",{on:false})}},
+  {from:me(h=>[h.x+3.1,h.y+1.2,h.z-.75,h.x-.4,h.y+.85,h.z,34]),to:me(h=>[h.x+2.8,h.y+1.18,h.z-.6,h.x-.4,h.y+.87,h.z,32]),tall:me(h=>[h.x+2.5,h.y+1.22,h.z-.3,h.x-.4,h.y+.8,h.z,60]),say:["drive-open-7","drive-open-8"],begin(s,g){s.go("stunt").mate="khan";g.emit("door",g.hero,.8,"coupe");s.move("lot",{on:true,t:1})}},
   // He explains himself, and the camera leaves by the back window while he is still at it.
   {for:3.4,from:me(h=>[h.x+2.2,h.y+1.08,h.z+.7,h.x-.2,h.y+.88,h.z+.26,30]),to:me(h=>[h.x+1.9,h.y+1.06,h.z+.62,h.x-.2,h.y+.89,h.z+.28,28]),tall:me(h=>[h.x+1.9,h.y+1.08,h.z+.66,h.x-.2,h.y+.84,h.z+.36,46]),begin(s){s.say("drive-open-9",.1);s.pose("usher");s.walk("usher",-133,340,1.3)}},
-  {for:2.9,from:me(h=>[h.x-3,h.y+1.2,h.z+.15,h.x+20,h.y+.7,h.z,46]),to:seat,tall:blend(me(h=>[h.x-3,h.y+1.2,h.z+.15,h.x+20,h.y+.7,h.z,60]),phone),tick(s,g,t){if(!s.quiet)s.film!.len=Math.max(s.film!.len,t+.2)}},
+  {for:2.9,from:me(h=>[h.x-3,h.y+1.2,h.z+.15,h.x+20,h.y+.7,h.z,46]),to:seat,tall:blend(me(h=>[h.x-3,h.y+1.2,h.z+.15,h.x+20,h.y+.7,h.z,60]),phone),begin(s){s.move("lot",{on:false})},tick(s,g,t){if(!s.quiet)s.film!.len=Math.max(s.film!.len,t+.2)}},
 ];
 const arrive:Step={film:opening,end(s,g){
   s.act();for(const id of ["landlady","guest1","guest2","grocer"]){g.actors=g.actors.filter(a=>a.id!==id);s.extras.delete(id)}s.strike("carts");s.strike("cart");
@@ -168,6 +168,8 @@ const chase:Step={
   },
   tick(s,g,dt){
     roll(s,17,"stunt","double");chat(s,g,dt);throng(s,g);paint(g);const sat=wheel(s,g),d=duels.get(s)!,c=s.go("double"),n=s.n,did=d.step(c,dt);aside(g,c,dt);
+    // Whoever is thrown at the pavement by somebody else has the pavement jump clear.
+    if(did==="hit"&&d.big)n.flung=1.4;if((n.flung=(n.flung??0)-dt)>0&&g.riding)aside(g,g.riding,dt);
     // Nobody remarks on him until there is something to look at.
     if(!n.met&&(d.mood==="level"&&gap(c,g.hero)<9||s.time>9)){n.met=1;s.hush();s.say("drive-double-1");s.say("drive-double-2");s.say("drive-double-3");s.say("drive-double-4")}
     if(did==="look")one(s,"duke",6);if(did==="miss"||did==="gate")one(s,"near",9);
@@ -230,7 +232,7 @@ function top(s:Story,z=277.5){
   s.put("invoice",-118.6,284.2,-east,12);s.pose("invoice","point","cup");
 }
 const crest:Step={film:[
-  {for:2.5,from:()=>[-128.5,12.5,286.4,-123.8,13.3,276,44],to:()=>[-128,12.5,287.4,-123.8,13.2,276,44],begin(s){top(s,270.5);s.place(...run)},
+  {for:2.5,from:()=>[-128.5,12.95,286.4,-123.8,12.95,276,44],to:()=>[-128,12.95,287.4,-123.8,12.85,276,44],begin(s){top(s,270.5);s.place(...run)},
     tick(s){s.chasers.forEach((c,i)=>{c.vz=clamp((277.5-c.z)*2-i*.3,0,4);c.vx=0})}},
   {from:()=>[-125.2,12.75,289.6,-114,13.8,284.9,50],to:()=>[-124.9,12.7,289.3,-114,13.7,283.9,46],say:["drive-jump-1"],begin(s){top(s)},tick(s,g,t,dt){if(at(t,dt,2.2))s.walk("invoice",-118.3,282.9,1.6)}},
   {from:me(h=>[h.x-3.4,h.y+.9,h.z-2.7,h.x+20,h.y+2.2,h.z+1,50]),to:seat,tall:blend(me(h=>[h.x-3.8,h.y+1,h.z-2.9,h.x+20,h.y+2.6,h.z+.4,64]),phone),say:["drive-jump-2","drive-jump-3"]},

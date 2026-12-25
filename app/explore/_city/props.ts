@@ -105,8 +105,9 @@ function lot():Prop{
   for(const z of [-.9,0,.9])k.put(-6.45,0,z,0,()=>{k.k("plain");k.quad([-.32,.005,.44],[0,.07,.44],[0,.07,-.44],[-.32,.005,-.44],"#17181c");k.quad([0,.07,.44],[.32,.005,.44],[.32,.005,-.44],[0,.07,-.44],"#17181c");k.quad([-.07,.075,.44],[.07,.075,.44],[.07,.075,-.44],[-.07,.075,-.44],"#f2b21b")});
   for(const z of [-.9,0,.9])k.put(-3.3,0,z,0,()=>{k.k("plain");k.quad([-.32,.005,.44],[0,.07,.44],[0,.07,-.44],[-.32,.005,-.44],"#17181c");k.quad([0,.07,.44],[.32,.005,.44],[.32,.005,-.44],[0,.07,-.44],"#17181c");k.quad([-.07,.075,.44],[.07,.075,.44],[.07,.075,-.44],[-.07,.075,-.44],"#f2b21b")});
   // The rain itself. The streaks fall one gap and start again, so a few hundred of them never stop.
-  const rain=kit(),gap=1.75;rain.k("plain");for(let i=0;i<360;i++){const x=-9.6+i*.618034%1*22.4,z=-1.9+i*.754878%1*4.6,o=i*.381966%1*gap,lean=Math.sin(i*2.1)*.03;for(let n=-1;n<4;n++){const y=o+n*gap;if(y<5.3)rain.rod([x+lean*(7-y),y,z],[x+lean*(7-y-.34),y+.34,z],.0026,"#9db4d6",3,55)}}
-  return {kit:k,parts:[{kit:rain,thin:true,pose:(p,t)=>({y:gap*(1-t*5.2%1),show:p.on})}]};
+  // Whatever would fall between the car and a lens looking in through its windscreen is a part of its own, and t turns it off.
+  const rain=kit(),close=kit(),gap=1.75;for(const r of [rain,close])r.k("plain");for(let i=0;i<360;i++){const x=-9.6+i*.618034%1*22.4,z=-1.9+i*.754878%1*4.6,o=i*.381966%1*gap,lean=Math.sin(i*2.1)*.03;for(let n=-1;n<4;n++){const y=o+n*gap;if(y<5.3)(x>7.6?close:rain).rod([x+lean*(7-y),y,z],[x+lean*(7-y-.34),y+.34,z],.0026,"#9db4d6",3,55)}}
+  return {kit:k,parts:[{kit:rain,thin:true,pose:(p,t)=>({y:gap*(1-t*5.2%1),show:p.on})},{kit:close,thin:true,pose:(p,t)=>({y:gap*(1-t*5.2%1),show:p.on&&p.t<.5})}]};
 }
 // A film camera seen from outside: body, magazine, lens, matte box, finder.
 function lens(k:Kit,x:number,y:number,z:number,drop:number){
@@ -383,7 +384,7 @@ function roof():Prop{
     k.k("plain");for(let i=0;i<19;i++){const z=end-.6-i*3.4;k.quad([s*3.7-.13,Y,z],[s*3.7+.13,Y,z],[s*3.7+.13,Y,z-2.5],[s*3.7-.13,Y,z-2.5],i%2?"#ffd23c":"#fff6df",1,150)}
     k.k("cloth");for(let i=0;i<12;i++)k.box(s*4.75,.13,-2.4-i*3.9,1.1,.24,2.5,i%2?"#2f6fb0":"#c9462f");
   }
-  for(let i=0;i<11;i++)for(const s of [-1,1])k.put(0,0,7.4-i*5.2,0,()=>{k.k("plain").quad(s<0?[-1.7,Y,-1.2]:[1.7,Y,-.3],s<0?[0,Y,.35]:[0,Y,1.25],s<0?[0,Y,1.25]:[0,Y,.35],s<0?[-1.7,Y,-.3]:[1.7,Y,-1.2],i<3?"#ff5a3c":"#ffd23c",1,120)});
+  for(let i=0;i<11;i++)if(i!==2)for(const s of [-1,1])k.put(0,0,7.4-i*5.2,0,()=>{k.k("plain").quad(s<0?[-1.7,Y,-1.2]:[1.7,Y,-.3],s<0?[0,Y,.35]:[0,Y,1.25],s<0?[0,Y,1.25]:[0,Y,.35],s<0?[-1.7,Y,-.3]:[1.7,Y,-1.2],i<3?"#ff5a3c":"#ffd23c",1,120)});
   k.print(0,Y,end-.45,8.8,.7,hazard("#ffd23c","#c8372d"),{pitch:-Math.PI/2,px:90,warm:1});k.print(0,Y+.005,-3.1,4.6,1.5,stencil("KEEP GOING","#f4efe4"),{pitch:-Math.PI/2,yaw:Math.PI,px:110,warm:1});
   // The way out: plywood on scaffolding, all the way down to the pavement, and a rail to keep the carpenters on it.
   k.k("wood");for(let i=0;i<10;i++)k.box(0,-.05,.62+i*1.22,wide*2,.1,1.2,i%3?ply:pine);k.k("plain").box(0,-.2,end+.03,wide*2,.3,.06,"#ffd23c");
