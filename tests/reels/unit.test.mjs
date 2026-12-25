@@ -38,7 +38,7 @@ test("won at the first try by somebody who can play",()=>{
   const r=through("unit",play,{seconds:420});assert.equal(r.retries,0);console.log("unit in "+r.time.toFixed(0)+" s with films skipped");
 });
 test("every film watched, driving gently and stopping for the patrol",()=>{
-  let long=0,run=0;const r=through("unit",h=>{h.b.watch.push(()=>{const c=h.story.film&&h.story.step!==5;run=c?run+1/60:0;long=Math.max(long,run)});play(h,{watch:true,fast:false,stop:true})},{seconds:600});
+  let long=0,run=0;const r=through("unit",h=>{h.b.watch.push(()=>{const c=h.story.film&&h.story.step!==5;run=c?run+1/60:0;long=Math.max(long,run)});play(h,{watch:true,fast:false,stop:true})},{seconds:600,films:"watch"});
   assert.ok(long<20.5,"no more than twenty seconds without the wheel, not "+long.toFixed(1));assert.ok(r.retries<=1);
   for(const id of ["unit-row-1","unit-row-4","unit-hide-7","unit-hide-12","unit-lesson-7","unit-loop-3"])assert.equal(said(r.lines,id),1,id);
   console.log("unit in "+r.time.toFixed(0)+" s with every film, longest film "+long.toFixed(1)+" s, "+r.retries+" retries");

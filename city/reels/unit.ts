@@ -26,7 +26,7 @@ function chill(s:Story,dt:number,share=1){
   const g=s.game,h=g.hero;let l=wary.get(s);if(!l)wary.set(s,l=new Set());
   if(g.tick%10===0){
     thaw(s,false);
-    for(const a of g.actors)if(!a.fixed&&!l.has(a)&&a.kind!=="goon"&&a.kind!=="cop"&&a.roll<share&&(a.state==="stroll"||a.state==="greet"||a.state==="chat"||a.state==="cheer")&&near(a,h,38)){a.state="still";a.goal=undefined;l.add(a)}
+    for(const a of g.actors)if(!a.fixed&&!l.has(a)&&a.kind!=="goon"&&a.kind!=="cop"&&a.roll<share&&(a.state==="stroll"||a.state==="greet"||a.state==="chat"||a.state==="cheer"||a.state==="film")&&near(a,h,38)){a.state="still";a.goal=undefined;l.add(a)}
   }
   for(const a of l){
     if(a.state!=="still"||a.fixed){a.clip=a.hold=undefined;l.delete(a);continue}
@@ -170,12 +170,12 @@ const keys=[["otis",-345.6],["rosa",-355.2],["lulu",-350.6],["nico",-340.8],["de
 
 const list:Step[]=[
   // Nobody shouts. They only stop talking.
-  {film:[{from:s=>{const h=s.game.hero;return [h.x+3.4,2.1,h.z-6.4,h.x-.4,2.3,h.z+1.5,44]},say:["unit-radio-1"],for:3.8,fade:"in",hour:17.2,begin:s=>{s.posters.clear();sun(17.2);s.place(-279,362.4,.72);chilly(s);meet(s)},tick:(s,_,t,dt)=>turn(s,dt,i=>t>1.3+i*.45)}],end:s=>s.place(-279,362.4,.72)},
+  {film:[{from:()=>[-271,3.05,372.2,-279.4,2.3,364,44],to:()=>[-271.8,2.95,371.4,-279.4,2.3,364,41],tall:()=>[-272.6,2.9,370.6,-279.4,2.3,364,50],say:["unit-radio-1"],for:3.8,fade:"in",hour:17.2,begin:s=>{s.posters.clear();sun(17.2);s.place(-287,358.6,.87);s.stroll(-280.6,363.4);chilly(s);meet(s)},tick:(s,_,t,dt)=>{chill(s,dt);turn(s,dt,i=>t>1.3+i*.45)}}],end:s=>s.place(-287,358.6,.87)},
 
   // He has to walk past all of them.
   {todo:"Walk over to Nana",goal:()=>({x:-264.3,z:377.6}),begin:s=>{chilly(s);meet(s);s.n.told=0},
     tick:(s,g,dt)=>{
-      const h=g.hero,f=s.who("fan");turn(s,dt,i=>gap(s.who(cold[i][0]),h)<7+i);chill(s,dt,.8);if(!s.n.told&&near(f,h,6.5)){s.n.told=1;s.say("unit-cold-1",0)}
+      const h=g.hero,f=s.who("fan");turn(s,dt,i=>gap(s.who(cold[i][0]),h)<7+i);chill(s,dt);if(!s.n.told&&near(f,h,6.5)){s.n.told=1;s.say("unit-cold-1",0)}
       return near(h,{x:-264.3,z:377.6},4)&&s.quiet;
     },end:s=>thaw(s)},
 
