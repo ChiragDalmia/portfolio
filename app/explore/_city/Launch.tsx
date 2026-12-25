@@ -15,10 +15,10 @@ type Fail=SessionProps["fail"];
 const place="place/";
 const read=()=>{const hash=location.hash.slice(1);return hash&&(hash.startsWith(place)||document.getElementById(hash))?hash:""};
 const plays=(hash:string)=>!hash||hash.startsWith(place);
-// Next names the files behind these two in the page, so the game sets off before any script runs. They draw nothing, and the game loads through them.
-let session!:()=>Promise<typeof import("./Session")>,scene!:SessionProps["scene"];
+// Next names the files behind this in the page, so the game sets off before any script runs. It draws nothing, and the game loads through it.
+let whole!:()=>Promise<typeof import("./whole")>;
 const ahead=(load:()=>Promise<unknown>)=>async()=>{if(typeof window==="undefined"||plays(read()))await load();return {default:()=>null}};
-const early=[dynamic(ahead(session=()=>import("./Session"))),dynamic(ahead(scene=()=>import("./scene")))];
+const Early=dynamic(ahead(whole=()=>import("./whole")));
 const watch=(turn:()=>void)=>{window.addEventListener("hashchange",turn);return ()=>window.removeEventListener("hashchange",turn)};
 
 class Net extends Component<{on:boolean;fail:()=>void;children:ReactNode}>{
@@ -34,7 +34,7 @@ function Stage({works,at,poster,met,fail}:{works:Hut[];at?:string;poster:ReactNo
     if(!plays(read()))return;
     let here=true;const face=getComputedStyle(stage.current!).getPropertyValue("--display").split(",")[0];
     // Signs and speech are drawn with the display face, so it has to arrive first.
-    Promise.all([session(),document.fonts.load("italic 800 1em "+face).catch(()=>{})]).then(([m])=>{if(here)setSession(()=>m.default)},()=>{if(here)lost("network")});
+    Promise.all([whole(),document.fonts.load("italic 800 1em "+face).catch(()=>{})]).then(([m])=>{if(here)setSession(()=>m.Session)},()=>{if(here)lost("network")});
     return ()=>{here=false};
   },[]);
   function open(){
@@ -45,7 +45,7 @@ function Stage({works,at,poster,met,fail}:{works:Hut[];at?:string;poster:ReactNo
   return <section ref={stage} className="p-stage" aria-label="Port 510">
     {Session&&<>
       <h1 className="sr-only">Port 510</h1>
-      <Session works={works} at={at} scene={scene} exit={to=>{location.hash=to&&works.some(w=>w.id===to)?to:"directory"}} ready={open} fail={fail}/>
+      <Session works={works} at={at} scene={whole} exit={to=>{location.hash=to&&works.some(w=>w.id===to)?to:"directory"}} ready={open} fail={fail}/>
     </>}
     <div className="p-poster" data-gone={ready||undefined}>
       {poster}
@@ -53,7 +53,7 @@ function Stage({works,at,poster,met,fail}:{works:Hut[];at?:string;poster:ReactNo
       <div className="p-slow"><p>The beach is taking its time.</p><a href="#directory">Read the project list</a><a href="/explore">Try again</a></div>
     </div>
     <a className="p-skip" href="#directory">Read the project list</a>
-    {early.map((Part,i)=><Suspense key={i}><Part/></Suspense>)}
+    <Suspense><Early/></Suspense>
     <div id="p-live" className="sr-only" aria-live="polite" aria-atomic="true"/>
   </section>;
 }
