@@ -72,13 +72,14 @@ export class Stage {
   }
   update(town:Town,dt:number,time:number,calm:boolean){
     const {sets}=town.game,{scene}=this;this.time+=dt;this.group.visible=!town.room;const renamed=starring(town.name);for(const [name,s] of this.shown)if(s.up&&(renamed||!sets.has(name)))this.lower(s);this.pages.update(town);
+    if(town.room){const {dress,open}=scene.indoors,own=open&&!sets.has("course");if(dress.visible!==own){dress.visible=own;scene.version++}}
     const eye=scene.eye.position,far=(p:Point)=>Math.hypot(p.x-eye.x,p.z-eye.z);
     for(const [name,p] of sets){
       const s=this.make(name);if(!s)continue;if(!s.up)this.raise(s);const {group}=s,floats=name.startsWith("light")&&!calm,d=far(p);group.visible=d<(scene.small?320:600);
       group.position.set(p.x,p.y+(floats?Math.sin(time*1.1+p.x)*.13:0),p.z);group.rotation.set(floats?Math.sin(time*.9+p.z)*.045:0,p.yaw,floats?Math.sin(time*.7+p.x)*.045:0,"YXZ");
       const key=p.x.toFixed(2)+p.y.toFixed(2)+p.z.toFixed(2)+p.yaw.toFixed(3);if(key!==s.key){s.key=key;s.still=0;if(!s.prop.moves)scene.version++}else s.still++;if(s.still===2)this.light(s,p);
       if(!group.visible)continue;
-      for(const {node,part} of s.parts){const o=part.pose?.(p,calm?0:time,d)??{};node.visible=o.show!==false;if(o.y!==undefined)node.position.y=(part.at?.[1]??0)+o.y;node.rotation.set(o.pitch??0,(part.yaw??0)+(o.yaw??0),o.roll??0)}
+      for(const {node,part} of s.parts){const o=part.pose?.(p,calm?0:time)??{};node.visible=o.show!==false;if(o.y!==undefined)node.position.y=(part.at?.[1]??0)+o.y;node.rotation.set(o.pitch??0,(part.yaw??0)+(o.yaw??0),o.roll??0)}
       if(d<260)for(const v of s.screens){const now=v.screen.key(p,calm?0:time);if(now===v.key)continue;v.key=now;const {width:w,height:h}=v.g.canvas;v.g.save();v.g.clearRect(0,0,w,h);v.screen.draw(v.g,w,h,p,calm?0:time);v.g.restore();v.map.needsUpdate=true}
       if(d<130&&p.on&&!town.menu)for(const f of s.prop.puffs??[]){
         for(let n=f.rate*dt*(scene.small?.4:1);n>0;n--){if(Math.random()>n)break;const a=offset(p,p.yaw,f.at[0],f.at[2]);

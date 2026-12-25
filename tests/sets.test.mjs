@@ -77,9 +77,9 @@ test("whatever anybody holds is a real thing, and there is enough of it to go ro
   // The pads are a set of their own, and only the arms are in here.
   for(const h of Object.keys(carries))if(h!=="pads")assert.ok(cast[prop(h)],"nothing to hold for "+h);
   for(const h of Object.keys(sheets))assert.ok(props[h],"a page with nothing behind it: "+h);
-  for(const h of ["sleeve","card","form","can","bill","envelope","account"])assert.ok(sheets[h],h+" is blank");
+  for(const h of ["sleeve","record","card","form","can","bill","envelope","account"])assert.ok(sheets[h],h+" is blank");
   // The most that were ever counted at once in a scene and on the street around it, with some to spare.
-  for(const [h,n] of Object.entries({phone:17,keys:9,envelope:8}))assert.ok(copies["prop:"+h]>=n*1.5,"too few of "+h+": "+copies["prop:"+h]);
+  for(const [h,n] of Object.entries({phone:17,keys:9,envelope:8,foodie:11}))assert.ok(copies["prop:"+h]>=n*1.5,"too few of "+h+": "+copies["prop:"+h]);
   for(const [h,n] of Object.entries(copies))assert.ok(n>=4,h);
 });
 test("the boards carry the name of whoever is playing, cut short where it has to be",()=>{

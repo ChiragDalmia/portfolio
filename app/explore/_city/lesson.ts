@@ -70,7 +70,7 @@ function ninth():Prop{
   lay(lid,()=>{lid.k("plain").cylinder(0,.495,0,.33,.03,"#7e2f26",18);lid.k("chrome").cylinder(.16,.515,0,.05,.03,"#d5d9de",10)});
   // With the lid off, it is dark in there.
   const mouth=kit();lay(mouth,()=>{mouth.k("plain").put(0,.506,0,0,()=>mouth.disc(0,0,0,.6,.6,"#0b0c10",18))});
-  return {kit:kit(),moves:true,parts:[{kit:k,at:[0,.37,0],pose},{kit:lid,at:[0,.37,0],pose:p=>({...pose(p,0,9),show:p.on})},{kit:mouth,at:[0,.37,0],pose:p=>({...pose(p,0,9),show:!p.on})}]};
+  return {kit:kit(),moves:true,parts:[{kit:k,at:[0,.37,0],pose},{kit:lid,at:[0,.37,0],pose:p=>({...pose(p,0),show:p.on})},{kit:mouth,at:[0,.37,0],pose:p=>({...pose(p,0),show:!p.on})}]};
 }
 // Seven number plates. The last one is off a taxi that was never late.
 export const plates=["OT 1966","ROSA 2","LUL 4","HD 40","BXR 08","MR 733","ON TIME 1"];

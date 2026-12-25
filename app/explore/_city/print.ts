@@ -41,8 +41,11 @@ export const diamond=(color:string,mark:string,n:string,tint="#111"):Draw=>(g,w)
   g.font=plainly.replace("@",String(w*.14));g.textAlign="center";g.textBaseline="middle";g.fillText(n,0,w*.14);
 };
 // A name as somebody in a hurry signs it: the letters, then a flourish.
-export function autograph(g:G,name:string,x:number,y:number,px:number,tint:string,tilt:number,i:number){
-  within(g,x,y,()=>{g.rotate(tilt);g.font=brush.replace("@",String(px)).replace("900","400");g.textAlign="center";g.textBaseline="alphabetic";g.fillStyle=g.strokeStyle=tint;const w=g.measureText(name).width,a=-w*.52,b=w*.6;g.fillText(name,0,0);
+export function autograph(g:G,name:string,x:number,y:number,px:number,tint:string,tilt:number,i:number,wide=9999){
+  within(g,x,y,()=>{g.rotate(tilt);g.font=brush.replace("@",String(px)).replace("900","400");g.textAlign="center";g.textBaseline="alphabetic";g.fillStyle=g.strokeStyle=tint;
+    // A long name is signed smaller, never off the edge.
+    const fit=Math.min(1,wide/(g.measureText(name).width*1.12));if(fit<1){px*=fit;g.font=brush.replace("@",String(px)).replace("900","400")}
+    const w=g.measureText(name).width,a=-w*.52,b=w*.6;g.fillText(name,0,0);
     g.lineWidth=px*.055;g.lineCap="round";g.beginPath();g.moveTo(a,px*.24);for(let t=0;t<=1.001;t+=.04)g.lineTo(a+(b-a)*t+Math.sin(t*9+i)*px*.12*(1-t),px*(.24+Math.sin(t*(7+i%3*3)+i)*.11*(1-t*.5)-t*.12));g.stroke()});
 }
 // Khan as his record company saw him: all hair, collar and teeth. On a photograph he has signed it, on the sleeve it has a price on it.

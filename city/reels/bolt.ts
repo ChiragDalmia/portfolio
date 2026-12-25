@@ -152,7 +152,7 @@ const walk:Shot[]=[
   {begin(s){s.put("invoice",...post.invoice,-1.9);s.pose("invoice",undefined,"bolt")},from:()=>[-123.4,1.9,485.6,-130.7,3.3,475,31],to:()=>[-124.6,1.8,483.8,-130.7,3.2,475,28],say:["bolt-walk-3"],tick:still},
   {begin(s){for(const m of yards.get(s)!.men)m.look="invoice"},from:()=>[-128.2,3.1,474.4,-134.6,2.4,475.6,46],to:()=>[-128.6,3,474.5,-134.6,2.4,475.6,43],say:["bolt-walk-4"],tick:still}];
 const tick:Shot[]=[
-  {begin(s){const y=yards.get(s)!;s.place(-150.7,449.4,-1.9);s.act("kneel","hem");s.n.seen=0;for(const m of y.men){m.look="up";m.path=[]}},from:()=>[-147.6,2.15,446.7,-151.6,2,450.6,38],to:()=>[-148.3,2.05,447.3,-151.8,1.95,450.8,34],for:2.3,tick:still},
+  {begin(s){const y=yards.get(s)!;s.place(-150.7,449.4,-1.9);s.act("kneel");s.n.seen=0;for(const m of y.men){m.look="up";m.path=[]}},from:()=>[-147.6,2.15,446.7,-151.6,2,450.6,38],to:()=>[-148.3,2.05,447.3,-151.8,1.95,450.8,34],for:2.3,tick:still},
   {from:()=>[-152.6,2.12,453.05,-152.6,2.02,452,42],to:()=>[-152.6,2.06,452.62,-152.6,2.02,452,34],say:["bolt-tick-3","bolt-tick-4"],tick:still}];
 // The cars nobody crushed, one form each, and one more.
 const cars=["CREAM SEDAN","RED PICKUP","PINK CONVERTIBLE","TEAL CAMPER","GREEN VAN","BLUE HATCH","YELLOW TAXI"];

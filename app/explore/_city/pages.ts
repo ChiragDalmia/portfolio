@@ -31,11 +31,17 @@ const pages:Record<string,Page>={
     [["SIDE A",0],["1  Hello, It Is Khan",1],["2  Wet Road, Dry Eyes",1],["3  The Long Pause",1],["SIDE B",0],["1  Sorry",1],["2  Sorry (again, louder)",1]].forEach(([t,k],i)=>say(g,String(t),(k?14:8)*u,(24+i*8.6)*u,(k?6:7)*u,k?"#f7f1e2":"#ff8fb0",k?type:plainly,"left",80*u));
     say(g,"Recorded in one take. It shows.",w/2,92*u,4.6*u,"#d9c6ee",type);
   }},
+  // Anybody else's record. There was a dance that went with it.
+  record:{px:[640,640],draw(g,w,h){
+    const u=w/100;fill(g,w,h,"#1f8f8a");for(const [r,c] of [[44,"#ffd26f"],[35,"#f0713e"],[26,"#c8372d"],[17,"#1b2740"]] as const){g.fillStyle=c;g.beginPath();g.arc(50*u,64*u,r*u,Math.PI,0);g.fill()}
+    g.fillStyle="#1b2740";g.fillRect(0,64*u,w,36*u);g.fillStyle="#ffffff30";for(let i=0;i<6;i++)g.fillRect((26+i*3)*u,(68+i*5)*u,(48-i*6)*u,1.4*u);
+    say(g,"THE LATE TRAINS",w/2,10*u,11*u,"#fff7e8",plainly,"center",92*u);say(g,"Everybody Sit Down",w/2,93*u,7*u,"#ffd26f",type,"center",92*u);
+  }},
   card:{px:[640,400],key:star,draw(g,w,h){
     const u=h/100;fill(g,w,h,"#ffc21f");g.fillStyle=ink;g.fillRect(0,0,w,19*u);say(g,"SAFE ENOUGH",w*.04,10*u,12*u,"#ffc21f",plainly,"left");say(g,"No. 510",w*.96,10*u,8*u,"#ffc21f",type,"right");
     g.fillStyle="#fff";g.fillRect(5*u,25*u,54*u,69*u);within(g,7*u,27*u,()=>sneeze(g,50*u,65*u));
     say(g,"STUNT DRIVER",66*u,33*u,16*u,"#8b1f16",plainly,"left",w-71*u);say(g,billed(),66*u,54*u,20*u,ink,plainly,"left",w-71*u);g.fillStyle=ink;g.fillRect(66*u,66*u,w-72*u,1*u);say(g,"Cones hit: not many",66*u,74*u,7.4*u,ink,type,"left",w-71*u);
-    autograph(g,signs(),66*u+(w-72*u)*.42,93*u,13*u,"#1f3f9a",-.05,2);
+    autograph(g,signs(),66*u+(w-72*u)*.42,93*u,13*u,"#1f3f9a",-.05,2,w-74*u);
   }},
   form:{px:[620,876],key:star,draw:(g,w,h)=>wreck(g,w,h,"DRIVER|"+billed())},
   can:{px:[560,560],key:star,draw(g,w,h){
