@@ -227,6 +227,8 @@ export const props:Record<string,()=>ModelData>={
   cabin:thing((c,r)=>{
     const hide=rgb("#4b3a30"),d=c.bone("Dash",r,[0,.0,.4]),k=c.bone("Helm",d,[.37,.2,.4]);c.on(r);for(const s of sides){c.pen(r,cloth,hide).ball(s*.37,-.13,.08,.24,.075,.27,.5,14,8);c.ball(s*.37,.17,-.2,.235,.33,.075,.5,14,10,(x,y,z)=>[x*(1-.12*max(0,y)),y,z-.75*y,tone(hide,.95+.12*sin(x*9)**2)]);c.ball(s*.37,.56,-.29,.12,.075,.05,.6,10,6)}
     c.pen(r,rubber,"#22242a").brick(0,-.1,.1,.14,.1,.7,.4);
+    // Most cars here are solid up to their windows, so dark trim covers the paint inside.
+    const f=c.bone("Trim",r,[0,0,0]);c.on(f).pen(f,cloth,"#292523").brick(0,0,-.2,1.62,.02,2.3,.2);
     c.on(d).pen(d,rubber,"#22242a").ball(0,.06,.28,.8,.11,.2,.4,16,8);c.ball(.37,.16,.16,.17,.05,.1,.6,12,6);c.pen(d,enamel,"#c9c0a8");for(const x of [.31,.43])c.ball(x,.155,.066,.034,.034,.006,1,12,4);
     c.on(k).pen(k,rubber,"#17181c").tube(Array.from({length:21},(_,i)=>{const a=i/20*PI*2;return [sin(a)*.165,cos(a)*.155,-cos(a)*.06,.0125] as Row}),7,[0,0,1],false);c.pen(k,metal,"#5a5d64").tube([[-.15,0,0,.012,.007],[0,-.015,.02,.02,.012],[.15,0,0,.012,.007]],6,[0,0,1]);c.pen(k,rubber,"#17181c").tube([[0,-.01,.02,.035],[0,-.03,.16,.025]],10,[0,1,0])}),
   pen:thing((c,r)=>{c.on(r).pen(r,gloss,"#1c2434").tube([[0,.1,0,.0045],[0,.02,0,.0058],[0,-.045,0,.005]],8,[0,0,1]);c.pen(r,chrome,gold).tube([[0,-.045,0,.005],[0,-.062,0,.0012]],8,[0,0,1]);c.brick(.0055,.075,0,.002,.04,.003,0)}),
@@ -257,7 +259,7 @@ export const sculpt=(id:string)=>suits[id]?.();
 export const cast:Record<string,()=>ModelData>={...Object.fromEntries(Object.entries(suits).map(([k,f])=>[k,()=>{for(const g=f();;){const r=g.next();if(r.done)return r.value}}])),...Object.fromEntries(Object.entries(props).map(([k,f])=>["prop:"+k,f]))};
 export const copies:Record<string,number>={crew:8,mechanic:4,...Object.fromEntries(Object.keys(props).map(k=>["prop:"+k,3]))};
 // Seats in cars with a roof, in the same terms as the open ones.
-type Seat=Mount&{size:number;up:number};
-// Hips, how big people are in here, and how far the dashboard has to come up to be seen over the bonnet.
-const sit=(y:number,z:number,x=.37,size=1,up=0):Seat=>({seat:[x,y,z],hands:[.155,y+.215+up*.6,z+.43],feet:[.12,y-.27,z+.66],lean:-.2,rake:1.1,turns:0,size,up});
-export const seats:Record<string,Seat>={coupe:sit(.325,.04,.36,.84,.22),comet:sit(.35,-.24,.36,.86,.24),gold:sit(.35,-.24,.36,.86,.24),sedan:sit(.6,.12,.37,.93,.1),taxi:sit(.6,.12,.37,.93,.1),hatch:sit(.6,.12,.37,.93,.1),wagon:sit(.6,.2,.37,.93,.1),pickup:sit(.93,.35),van:sit(1.25,1.2),camper:sit(1.35,1.4),bus:sit(1.55,4.0,.6)};
+type Seat=Mount&{size:number;up:number;belt:number};
+// Hips, how big people are in here, how far the dashboard has to come up to be seen over the bonnet, and where the windows begin.
+const sit=(y:number,z:number,x=.37,size=1,up=0,belt=y-.3):Seat=>({belt,seat:[x,y,z],hands:[.155,y+.215+up*.6,z+.43],feet:[.12,y-.27,z+.66],lean:-.2,rake:1.1,turns:0,size,up});
+export const seats:Record<string,Seat>={coupe:sit(.31,.04,.36,.84,.22,.66),comet:sit(.35,-.24,.36,.86,.24),gold:sit(.35,-.24,.36,.86,.24),sedan:sit(.6,.12,.37,.93,.1,.85),taxi:sit(.6,.12,.37,.93,.1,.85),hatch:sit(.6,.12,.37,.93,.1,.85),wagon:sit(.6,.2,.37,.93,.1,.85),pickup:sit(.93,.35),van:sit(1.25,1.2),camper:sit(1.35,1.4),bus:sit(1.55,4.0,.6)};
