@@ -115,7 +115,7 @@ export const carries:Record<Hold,Carry>={
   camera:{s:1,both:true,at:[0,0,0],turn:[0,0,0],level:true,grip:1.1,arm(p,c,t){p.arm(1,1.05,.12,1.92,.22);p.level(1,-PI/2);p.arm(-1,1.1,.06,1.55,.5);p.level(-1,-PI/2);p.set(2,.03,.02*sin(t*.7),.1)}},
   envelope:{s:1,at:[0,-.05,0],turn:[-.5,.1,0],level:true,grip:.75,arm(p,c){if(c.clip==="reach"){
     // Kept for years, so she holds it up beside her face.
-    if(c.who==="gupta"){p.arm(1,.84,.2,1.42,.02);p.level(1,-1.7)}return}p.arm(1,.5,.08,1.32,.24);p.level(1,-1.75)}},
+    if(c.who==="gupta"){p.arm(1,.84,.2,1.42,.02);p.level(1,-1.7)}return}if(c.clip==="carry"){both(p,c,.42,1.5,.18);return}p.arm(1,.5,.08,1.32,.24);p.level(1,-1.75)}},
   sleeve:{s:1,both:true,at:[0,0,0],turn:[-.2,0,0],level:true,grip:.75,arm(p,c){if(c.clip!=="reach")both(p,c,.42,1.52,.06)}},
   record:{s:1,both:true,at:[0,0,0],turn:[-.2,0,0],level:true,grip:.75,arm(p,c){if(c.clip!=="reach")both(p,c,.42,1.52,.06)}},
   // Somebody else's reading glasses: offered, and then up to the nose.
@@ -160,7 +160,8 @@ export function play(p:Pose,b:Puppet,c:Cue){
   else key=rest(p,c);
   // Talking moves the arms, unless they already have a job.
   if(c.talks){if(c.go<.35&&!(c.clip&&jobs.has(c.clip)))say(p,c);key+="says"}
-  if(h&&!(c.clip&&c.clip!=="read"&&busy.has(c.clip)&&!["clipboard","bill","form","card","account","pads"].includes(c.hold!))){
+  // What is in both hands stays in both hands, whatever they would rather be doing.
+  if(h&&(h.both||!c.clip||c.clip==="read"||!busy.has(c.clip)||["clipboard","bill","card","envelope"].includes(c.hold!))){
     h.arm(p,c,t);key+=c.hold;
     // Read from one hand, a page leaves the other with nothing to do.
     if(c.clip==="read"&&!h.both)p.arm(-h.s,-.04,.13,.34,.06,.05);
@@ -320,6 +321,7 @@ export function carried(b:Puppet,hold:string,m:T.Matrix4,dt:number,prop:Puppet){
   grab.set(-s*.032+c.at[0],-.062+c.at[1],.004+c.at[2]).applyMatrix4(hand.transform);
   // A wide thing in two hands is halfway between them. Handed over or written on, it is held by one corner.
   if(wide.has(hold)){v.set(.032,-.062,.004).applyMatrix4(b.byName.get("HandL")!.transform);if(k.clip==="reach")grab.x-=.11;else if(k.clip==="write"){grab.copy(v);grab.x-=.11}else grab.add(v).multiplyScalar(.5)}
+  if(hold==="envelope"&&k.clip==="carry"){v.set(.032,-.062,.004).applyMatrix4(b.byName.get("HandL")!.transform);grab.add(v).multiplyScalar(.5);grab.x-=sheets.envelope.x;grab.y-=.03}
   let [x,y,z]=c.turn;
   if(k.clip==="phone"&&hold==="phone"){x=.25;y=s*1.35;z=s*.12}
   if((hold==="mic"||hold==="megaphone")&&k.key.includes("says")){x=hold==="mic"?-.75:-.06;y=hold==="mic"?-.25:0}
