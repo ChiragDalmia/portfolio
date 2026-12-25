@@ -11,7 +11,63 @@ concurrency:
   group: ci-${{ github.head_ref }}
   cancel-in-progress: true
 
+# The jobs run side by side, so the whole check takes as long as the slowest: under five minutes.
 jobs:
+  # The simulation needs no build. A new file in tests/ goes into one of the two lists.
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: play
+            files: tests/game.test.mjs tests/sound.test.mjs
+          - shard: rest
+            files: >-
+              tests/build.test.mjs tests/campaign.test.mjs tests/engine.test.mjs tests/games.test.mjs tests/garage.test.mjs
+              tests/ground.test.mjs tests/jobs.test.mjs tests/portfolio.test.mjs tests/quality.test.mjs tests/racing.test.mjs
+              tests/ride.test.mjs tests/save.test.mjs tests/story.test.mjs tests/strategy.test.mjs tests/tour.test.mjs
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --strict-peer-dependencies
+
+      - run: node --test ${{ matrix.files }}
+
+      # Timed, so it has the machine to itself.
+      - if: matrix.shard == 'rest'
+        run: node --test tests/pace.test.mjs
+
+      - if: matrix.shard == 'rest'
+        name: Every test file is in a list
+        run: for f in tests/*.test.mjs; do grep -q "$f" .github/workflows/ci.yml || { echo "$f is in no list"; exit 1; }; done
+
+  # Every mission played through on the engine.
+  reels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --strict-peer-dependencies
+
+      - run: node --test tests/reels/*.test.mjs
+
   rules:
     runs-on: ubuntu-latest
     steps:
@@ -31,8 +87,6 @@ jobs:
 
       - run: pnpm typecheck
 
-      - run: pnpm test
-
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: node tools/qa/local-release.mjs
@@ -49,6 +103,11 @@ jobs:
 
   browser:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
 
@@ -64,14 +123,14 @@ jobs:
       - run: pnpm build
 
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm exec playwright test --project=chromium --project=touch
+      - run: pnpm exec playwright test --project=chromium --project=touch --shard=${{ matrix.shard }}/2
         env:
           PORT510_TEST_PORT: "3520"
           PORT510_SQL_FIXTURE: "memory"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: port510-browser
+          name: port510-browser-${{ matrix.shard }}
           retention-days: 7
           if-no-files-found: ignore
           path: test-results/**/trace.zip
