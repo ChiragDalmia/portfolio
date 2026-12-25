@@ -410,7 +410,7 @@ function torch():Prop{
   const k=kit(),wide=Math.sin(beam.half)*beam.far*2;k.put(-.3,1.12,.34,0,()=>{k.k("plain").cylinder(0,0,0,.035,.24,"#24262c",10,.045);k.disc(0,.125,0,.1,.1,"#fff1cc",10,250)},Math.PI/2);
   const draw:Screen["draw"]=(g,w,h,p)=>{
     const list=p.text?.split(",").map(Number);if(!p.on||!list||list.length<rays)return;const u=h/beam.far,warm=p.t,at=(i:number,k=1):[number,number]=>{const a=beam.half*(i/(rays-1)*2-1),d=list[i]/5*u*k;return [w/2-Math.sin(a)*d,h-Math.cos(a)*d]};
-    const glow=g.createRadialGradient(w/2,h,0,w/2,h,h),tint=(a:number)=>`rgba(255,${Math.round(236-warm*92)},${Math.round(186-warm*140)},${a})`;glow.addColorStop(0,tint(.15));glow.addColorStop(.06,tint(.52+warm*.25));glow.addColorStop(.55,tint(.32+warm*.28));glow.addColorStop(.93,tint(.17+warm*.3));glow.addColorStop(1,tint(.05));
+    const glow=g.createRadialGradient(w/2,h,0,w/2,h,h),tint=(a:number)=>`rgba(255,${Math.round(236-warm*92)},${Math.round(186-warm*140)},${a})`;glow.addColorStop(0,tint(.15));glow.addColorStop(.06,tint(.46+warm*.24));glow.addColorStop(.55,tint(.27+warm*.25));glow.addColorStop(.93,tint(.13+warm*.25));glow.addColorStop(1,tint(.05));
     g.fillStyle=glow;g.beginPath();g.moveTo(w/2,h);for(let i=0;i<rays;i++)g.lineTo(...at(i));g.fill();
     // Its edges, so that a foot over the line is a foot over the line.
     g.strokeStyle=tint(.5+warm*.4);g.lineWidth=1.6;g.beginPath();g.moveTo(...at(0,.06));g.lineTo(...at(0));for(let i=1;i<rays;i++)g.lineTo(...at(i));g.lineTo(...at(rays-1,.06));g.stroke();
