@@ -1,4 +1,4 @@
-import type { Look } from "../film.ts";
+import type { Look,Shot } from "../film.ts";
 import type { Actor,Vehicle } from "../game.ts";
 import { speed } from "../ride.ts";
 import { angle,clamp,mix,offset,smooth,wrap } from "../spatial.ts";
@@ -179,12 +179,14 @@ const list:Step[]=[
       return near(h,{x:-264.3,z:377.6},4)&&s.quiet;
     },end:s=>thaw(s)},
 
-  {film:[
-    {from:()=>[-257.4,3.35,384.9,-262.6,2.3,380.4,44],to:()=>[-258.3,3.2,385.6,-262.5,2.35,380.4,41],say:["unit-plan-1"],hour:17.2,begin:s=>{meet(s);s.pose("nana","point");s.place(-264.3,381.2,1.2)}},
+  {film:([
+    {from:()=>[-257.4,3.35,384.9,-262.6,2.3,380.4,44],to:()=>[-258.3,3.2,385.6,-262.5,2.35,380.4,41],say:["unit-plan-1"],hour:17.2,begin:s=>{meet(s);s.pose("nana","point");s.place(-264.3,381.2,1.2);
+      // Nobody else is in on it: whoever strolled up behind him is back by the road.
+      for(const a of s.game.actors)if(!a.fixed&&near(a,s.game.hero,16))Object.assign(a,{x:-292+a.roll*18,z:358+a.roll*41%6,goal:undefined})}},
     {from:s=>talk(s,"khan","max"),say:["unit-plan-2"]},
     {from:s=>talk(s,"max","khan"),say:["unit-plan-3"],begin:s=>s.act("lean")},
     {from:s=>talk(s,"gupta","max",1.5,-.4,32,-.27),say:["unit-plan-4"]},
-  ],end:s=>{sun(17.25);for(const [id] of cold){const a=s.game.actor(id);if(a)a.clip=a.hold=undefined}}},
+  ] as Shot[]).map((x):Shot=>({tick:(s,_,__,dt)=>chill(s,dt),...x})),end:s=>{sun(17.25);for(const [id] of cold){const a=s.game.actor(id);if(a)a.clip=a.hold=undefined}}},
 
   {mark:[-258,373,-2.7,"blue"],busy:true,uses:["patrol"],lost:["Cut!","You were recognised by a man who thought you were taller."],
     begin:s=>{
