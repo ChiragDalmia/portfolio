@@ -36,7 +36,7 @@ const tenth=(trolley:(k:Kit,z:number,flap?:string)=>void,cover:Draw)=>():Prop=>{
   const k=kit(),b=kit();trolley(k,-.42,teal);k.print(0,.9,-.36,.38,.1,sign(["10"],{bg:paper,ink,font:plainly,pad:.02}),{px:700,yaw:Math.PI});
   // It has kept something from everywhere it went: a cone, some weed from the harbour, a record nobody wanted.
   k.put(-.08,.56,-.08,.3,()=>k.cone(0,0,.42));k.k("leaf").run([[.27,.98,-.1],[.3,.7,-.02],[.26,.5,.1]],.02,"#2f6b3f",4);k.k("plain").put(.1,.7,.12,.3,()=>{k.box(0,0,0,.3,.3,.012,"#d99a22");k.disc(0,.02,0,.01,.01,ink)},-.35);
-  b.put(0,1.0,.02,.09,()=>{b.k("plain").box(0,0,0,1.4,.07,.96,"#191b22");b.box(0,.01,-.56,1.4,.075,.14,"#f4f1e8");for(let i=0;i<6;i++)b.box(-.58+i*.235,.012,-.56,.11,.078,.142,ink);b.print(0,.038,.0,1.34,.92,cover,{pitch:-Math.PI/2,px:480,warm:1})},.04,-.03);
+  b.put(0,1.0,.02,Math.PI+.09,()=>{b.k("plain").box(0,0,0,1.4,.07,.96,"#191b22");b.box(0,.01,-.56,1.4,.075,.14,"#f4f1e8");for(let i=0;i<6;i++)b.box(-.58+i*.235,.012,-.56,.11,.078,.142,ink);b.print(0,.038,.0,1.34,.92,cover,{pitch:-Math.PI/2,px:480,warm:1})},.04,-.03);
   return {kit:k,moves:true,parts:[{kit:b,pose:p=>({show:p.on})}]};
 };
 // Every dollar since the first night, on one sheet of paper. It starts in Khan's hand and ends some way down the pavement.
@@ -44,7 +44,7 @@ const items:[string,string][]=[["Roof tape","40"],["Lunch","12"],["Dramatic paus
 const account=():Prop=>{
   const k=kit(),w=.36,list=(from:number,to:number,head=false):Draw=>(g,a,b)=>{g.fillStyle=paper;g.fillRect(0,0,a,b);const n=to-from+(head?2.4:0),u=b/n;let y=u*(head?2.9:.5);if(head){say(g,"INVOICE",a/2,u*.95,a*.15);say(g,"to Khan",a/2,u*1.9,a*.08,ink,type)}
     for(const [t,v] of items.slice(from,to)){say(g,t,a*.06,y,Math.min(u*.62,a*.066),ink,type,"left");say(g,v,a*.94,y,Math.min(u*.62,a*.072),ink,type,"right");y+=u}};
-  k.put(0,.62,.06,0,()=>{k.k("plain").quad([-w/2,-.56,-.004],[w/2,-.56,-.004],[w/2,.56,-.004],[-w/2,.56,-.004],"#d9d0ba");k.quad([w/2,-.56,-.006],[-w/2,-.56,-.006],[-w/2,.56,-.006],[w/2,.56,-.006],"#d9d0ba");k.print(0,0,0,w,1.12,list(0,6,true),{px:620})},-.1);
+  k.put(0,.7,.06,0,()=>{k.k("plain").quad([-w/2,-.64,-.004],[w/2,-.64,-.004],[w/2,.64,-.004],[-w/2,.64,-.004],"#d9d0ba");k.quad([w/2,-.64,-.006],[-w/2,-.64,-.006],[-w/2,.64,-.006],[w/2,.64,-.006],"#d9d0ba");k.print(0,0,0,w,1.28,list(0,6,true),{px:620})},-.1);
   k.print(.02,.02,.72,w,1.1,list(6,13),{pitch:-Math.PI/2,yaw:.03,px:620});
   k.print(.05,.024,1.72,w,.9,(g,a,b)=>{g.fillStyle=paper;g.fillRect(0,0,a,b);g.fillStyle=ink;g.fillRect(a*.06,b*.08,a*.88,b*.012);say(g,"TOTAL",a*.06,b*.2,a*.13,ink,plainly,"left");say(g,"510",a*.94,b*.2,a*.2,red,plainly,"right");say(g,"read before signing",a/2,b*.4,a*.075,ink,type);g.fillRect(a*.1,b*.74,a*.8,b*.008);say(g,"SIGNED",a*.1,b*.8,a*.06,ink,type,"left")},{pitch:-Math.PI/2,yaw:.05,px:620});
   // Only once he has read it.

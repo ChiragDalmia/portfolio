@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mission } from "../../city/reels/wanted.ts";
 import { open,through } from "./run.mjs";
 
-const spots={shut:[-30.9,-465.2],rope:[-27.95,-465.3],back:[-27.6,-460.4],read:[-27,-463.2]},at=([x,z])=>({x,z}),walk={fast:false,seconds:30,near:.4};
+const spots={shut:[-30.9,-465.2],rope:[-27.95,-465.3],back:[-28.9,-460.6],read:[-27,-463.2]},at=([x,z])=>({x,z}),walk={fast:false,seconds:30,near:.4};
 // The form is a page, so here it is closed by hand after a while.
 const write=({town,b},seconds=2)=>{assert.ok(town.letter,"the form did not open");for(let i=0;i<seconds*60;i++)b.step();assert.ok(town.letter);town.letter=false;b.step()};
 export const play=(h,from=0)=>{
@@ -14,15 +14,18 @@ export const play=(h,from=0)=>{
     ()=>{to("Pull the rope",at(spots.rope));to("Pull again",at(spots.rope));to("One more pull",at(spots.rope));step(3)},
     ()=>{b.until(()=>s.step>3,at(spots.back),walk)},
     ()=>film(),
-    ()=>{for(const n of ["Talk to Skeet","Next: Moxie","Next: Pip","Next: Duke","Next: Nana","Next: Cap Ferro","Next: Invoice"])b.press(n,{x:-27.4,z:-459.6},walk);step(6)},
-    ()=>{for(let i=0;i<60*30&&!s.n.out;i++)b.step();b.press("Talk to Khan",()=>s.who("khan"),walk);step(7)},
+    ()=>{for(const n of ["Talk to Skeet","Next: Moxie","Next: Pip","Next: Duke","Next: Nana","Next: Cap Ferro","Next: Invoice"])b.press(n,{x:-27.6,z:-459.6},walk);step(6)},
     ()=>film(),
-    ()=>{to("Count the carts",{x:-28.9,z:-462.9});step(9)},
+    ()=>step(8),
     ()=>film(),
-    ()=>{to("Open the clapperboard",at(spots.read));step(11)},
+    ()=>{b.press("Talk to Khan",()=>s.who("khan"),walk);step(10)},
+    ()=>film(),
+    ()=>{to("Count the carts",{x:-28.9,z:-462.9});step(12)},
+    ()=>film(),
+    ()=>{to("Open the clapperboard",at(spots.read));step(14)},
     // The next picture holds still for as long as the form is open.
-    ()=>{while(s.step===11){if(h.quick&&s.film.age>.6)b.step({act:true});b.step()}},
-    ()=>{write(h);while(s.step===12)b.step()},
+    ()=>{while(s.step===14){if(h.quick&&s.film.age>.6)b.step({act:true});b.step()}},
+    ()=>{write(h);while(s.step===15)b.step()},
     ()=>film(),
   ];
   for(let i=from;i<acts.length;i++){assert.equal(s.step,i,"at step "+s.step+" instead of "+i);acts[i]();if(!s.done&&s.step===i)b.step()}
@@ -38,16 +41,16 @@ test("skipping every film leaves the same morning",()=>{const r=through("wanted"
 for(const [i,step] of mission.steps.entries())if(step.mark&&i)test("it can start cold from step "+i,()=>{
   const h=open("wanted",{take:i,limit:220});assert.equal(h.story.step,i);assert.ok(Math.hypot(h.game.hero.x-step.mark[0],h.game.hero.z-step.mark[1])<1,"the mark is inside something");play(h,i);assert.ok(h.log.won)});
 test("everybody finds their place, and nobody is left walking",()=>{
-  const h=open("wanted",{take:6,limit:200}),{story:s,game:g,b}=h;for(let i=0;i<60*24;i++)b.step();
+  const h=open("wanted",{take:7,limit:200}),{story:s,game:g,b}=h;for(let i=0;i<60*26;i++)b.step();assert.equal(s.step,9);
   for(const id of ["skeet","moxie","pip","duke","nana","ferro","invoice","khan"]){const a=g.actor(id);assert.ok(a.state==="still"||a.state==="chat",id+" is still on the way");assert.ok(!g.world.hit(a.x,a.z,.2,a.y+.05,1.5,.4),id+" stands in a wall")}
   const c=g.vehicle("cab");assert.ok(Math.hypot(c.x+24.2,c.z+461.3)<.4,"the taxi stopped at "+c.x+", "+c.z);assert.ok(!s.failed);
 });
 test("the taxi waits for whoever is in the road",()=>{
-  const h=open("wanted",{take:6,limit:200}),{story:s,game:g,b}=h;b.until(()=>s.n.out||Math.hypot(g.hero.x+24.7,g.hero.z+456)<1,{x:-24.7,z:-456},walk);for(let i=0;i<60*14;i++)b.step();
-  const c=g.vehicle("cab");assert.ok(!s.n.out,"it drove through him");assert.ok(Math.hypot(c.x-g.hero.x,c.z-g.hero.z)>2.2,"it touched him");b.until(()=>s.n.out,{x:-29,z:-459},walk);assert.ok(s.n.out);
+  const h=open("wanted",{take:7,limit:200}),{story:s,game:g,b}=h,c=g.vehicle("cab"),on={x:-12,z:-441.3};Object.assign(g.hero,{x:on.x,z:on.z});for(let i=0;i<60*14;i++)b.step();
+  assert.equal(s.step,7,"it drove through him");assert.ok(Math.hypot(c.x-g.hero.x,c.z-g.hero.z)>2.2,"it touched him");b.until(()=>s.step===8,{x:-27,z:-455},walk);assert.equal(s.step,8);
 });
 test("whoever wanders off is asked to come back, and nothing is lost",()=>{
   const h=open("wanted",{take:5,limit:300}),{b,log,story:s}=h;b.until(()=>h.game.hero.z>-415,{x:0,z:-412},{fast:true,seconds:60});for(let i=0;i<60*50;i++)b.step();
   const asked=log.lines.filter(l=>l.startsWith("wanted-wait"));assert.ok(asked.length>1&&asked.length<4,asked.join());assert.ok(!s.failed);assert.equal(s.step,5);play(h,5);assert.ok(log.won);
 });
-test("the words of the last scene are all used, and none of them is long",()=>{assert.equal(everything,14);for(const step of mission.steps)if(typeof step.todo==="string")assert.ok(step.todo.length<34,step.todo)});
+test("the words of the last scene are all used, and none of them is long",()=>{assert.equal(everything,17);for(const step of mission.steps)if(typeof step.todo==="string")assert.ok(step.todo.length<34,step.todo)});
