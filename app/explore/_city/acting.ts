@@ -3,13 +3,14 @@ import type { Clip,Hold } from "../../../city/film";
 import type { ModelData } from "../../../city/model";
 import type { Mount } from "../../../city/garage";
 import { clamp,mix,smooth,wrap } from "../../../city/spatial";
-import { rgb,type RGB } from "../../../city/mesh";
+import { rgb,type Paint,type RGB } from "../../../city/mesh";
 import { chrome,Clay,cloth,enamel,gloss,metal,rubber,sides,tone,wood } from "./figures";
 import { acts,Pose,stand } from "./poses";
 import type { Light,Puppet } from "./rig";
 import { common } from "./shading";
 import type { Troupe } from "./troupe";
 import { suits } from "./costumes";
+import { crowd,street } from "./crowd";
 
 const {sin,cos,PI,abs,max,min,floor}=Math;
 // What an actor remembers from one frame to the next.
@@ -32,6 +33,12 @@ const still:Record<string,((p:Pose,c:Cue,t:number)=>void)|undefined>={
   // A machine that has been told what a person does with its arms.
   invoice(p,c,t){const n=floor(t/2.7),k=c.calm?0:smooth((t/2.7-n)*7),at=(i:number)=>[0,.42,-.1,-.46,.16][((i%5)+5)%5],tilt=(i:number)=>[0,.16,0,-.13,.1][((i%5)+5)%5];p.plant(0,.045);p.shift(0,-.006);p.add(1,.035);each(s=>p.arm(s,.05,.26,.42,.05,-.1));p.look(mix(at(n-1),at(n),k),.05,mix(tilt(n-1),tilt(n),k))},
   gupta(p,c,t){stand(p,t*.8,{wide:.05,calm:c.calm});p.add(1,-.03);each(s=>hips(p,s));p.look(.1*sin(t*.4),-.05,.03)},
+  // Nineteen hours into an eight hour day: held up by the clipboard, sorry about most of it.
+  pip(p,c,t){
+    stand(p,t*.7,{wide:.012,stoop:.12,calm:c.calm});const n=c.calm?0:floor(t/6.5)%4,nod=c.calm?0:smooth(sin(t*.52)*5-3.6);p.foot(1,.03,0,0,-.015);
+    if(n===3){p.arm(1,1.18,.16,2.32,.62,-.2);p.look(0,.2,.1)}else if(n===1){p.arm(1,.62,.12,2.0,1.0);p.look(.3*sin(t*.8),.04)}else p.arm(1,.36,.02,1.42,.92);
+    p.arm(-1,.3,.05,1.42,.86);p.add(1,.03);p.look(0,.08+.2*nod,.05);
+  },
   crew(p,c,t){stand(p,t,{wide:.045,calm:c.calm});const n=c.calm?0:floor(t/7)%3;if(n===0)crossed(p,t);else if(n===1){p.arm(-1,1.02,.72,2.42,.36);p.arm(1,.1,.12,.35);p.look(-.2,.12,.08)}else{hips(p,-1);p.arm(1,-.02,.14,.28)}},
   mechanic(p,c,t){stand(p,t,{wide:.06,calm:c.calm});const w=sin(t*5);if(c.calm||floor(t/6)%2){hips(p,1);p.arm(-1,.1,.18,.4)}else{p.arm(1,.62+.05*w,.02,1.42,.62);p.arm(-1,.62-.05*w,.02,1.42,.62);p.look(0,.24)}},
   zip(p,c,t){stand(p,t,{wide:.03,stoop:.045,calm:c.calm});pocket(p);p.look(.12*sin(t*.37),.03)},
@@ -48,6 +55,7 @@ const speaks:Record<string,((p:Pose,t:number)=>void)|undefined>={
   vale(p,t){p.arm(1,.52,.04,1.5+.06*sin(t*3),.42,-.25+.1*sin(t*2.6));p.look(.03*sin(t*1.7),.02*sin(t*3.1))},
   invoice(p,t){p.arm(1,.3,.2,1.5,0,-.2);p.look(0,0,.12*sin(floor(t*1.5)*2.4))},
   gupta(p,t){const w=sin(t*6.5);p.arm(1,1.15+.16*w,.12,1.35+.2*w,.1,-.2);p.look(0,.06*w,.03*w);p.add(1,.06)},
+  pip(p,t){const a=sin(t*5.6),b=sin(t*3.9+1);p.arm(1,.62+.1*a,.3,1.75+.16*b,.1,-.55);p.shift(0,-.012);p.look(.12*sin(t*2.3),.05*sin(t*7.1)+.03,.1*b)},
   zip(p,t){const a=sin(t*4.7),b=sin(t*3.1+1);p.arm(1,.52+.16*a,.26,1.36+.22*b,.05,-.4);p.arm(-1,.4+.16*b,.24,1.2-.2*a,.05,-.35);p.look(.05*b,.05*sin(t*6.1),.05*a)},
 };
 function say(p:Pose,c:Cue){const t=c.calm?0:c.t,f=speaks[c.who];if(f)f(p,t);else{const a=sin(t*4.6),b=sin(t*3.3+1);p.arm(1,.6+.2*a,.24,1.4+.25*b,.12,-.3);p.look(0,.05*sin(t*6.4),.05*a)}}
@@ -92,7 +100,11 @@ export const carries:Record<Hold,Carry>={
   folded:{s:1,at:[0,0,0],turn:[PI-.1,0,.04],level:true,grip:1.25,arm(p){p.arm(1,.18,.2,.34,0);p.level(1,-.5)}},
   clipboard:{s:-1,at:[.02,-.03,.02],turn:[-.95,.12,0],level:true,grip:.9,arm(p,c){if(c.clip==="write"||c.clip==="read")p.arm(-1,.66,.08,1.5,.4,-.1);else p.arm(-1,.28,.05,1.66,.34)}},
   bolt:{s:1,at:[0,0,0],turn:[.15,0,.1],level:true,grip:1.05,arm(p,c,t){p.arm(1,.72,.08,1.28,.18+.03*sin(t));p.level(1,-PI/2);p.add(2,.16)}},
-  phone:{s:1,at:[0,-.02,0],turn:[-.6,0,0],level:true,grip:.95,arm(p,c){if(c.clip==="phone")return;p.arm(1,.72,.05,1.52,.34);p.level(1,-1.9);p.add(2,.26)}},
+  phone:{s:1,at:[0,-.02,0],turn:[-.6,PI,0],level:true,grip:.95,arm(p,c){if(c.clip==="phone")return;p.arm(1,.72,.05,1.52,.34);p.level(1,-1.9);p.add(2,.26)}},
+  // Held low in both hands, and looked at for longer than a picture takes.
+  photo:{s:1,both:true,at:[0,-.02,0],turn:[-.62,PI,0],level:true,grip:.95,arm(p,c,t){each(s=>{p.arm(s,.6,.04,1.42,.2+(s<0?.02:0));p.level(s,-1.5)});p.add(1,.05);p.look(.03*sin(t*.4),.36+.015*sin(t*.9))}},
+  // A phone up in front of the face, sideways, filming.
+  film:{s:1,both:true,at:[0,-.02,0],turn:[-.08,PI,PI/2],level:true,grip:.9,arm(p,c,t){p.arm(1,1.22,.06,1.12,.36);p.arm(-1,1.18,.06,1.2,.4);each(s=>p.level(s,-1.2));p.look(.05*sin(t*.6),.02)}},
   camera:{s:1,both:true,at:[0,0,0],turn:[0,0,0],level:true,grip:1.1,arm(p,c,t){p.arm(1,1.05,.12,1.92,.22);p.level(1,-PI/2);p.arm(-1,1.1,.06,1.55,.5);p.level(-1,-PI/2);p.set(2,.03,.02*sin(t*.7),.1)}},
   envelope:{s:1,at:[0,-.05,0],turn:[-.5,.1,0],level:true,grip:.75,arm(p,c){if(c.clip==="reach")return;p.arm(1,.5,.08,1.32,.24);p.level(1,-1.75)}},
   cup:{s:1,at:[0,0,0],turn:[0,0,0],level:true,grip:.95,arm(p,c,t){const k=c.calm||c.talks?0:smooth(sin(t*.62)*4-2.9);p.arm(1,mix(.42,1.05,k),mix(.08,.2,k),mix(1.42,2.05,k),mix(.25,.62,k));p.level(1,-PI/2-.5*k);p.add(2,-.1*k)}},
@@ -105,6 +117,15 @@ export const carries:Record<Hold,Carry>={
   wrench:{s:1,at:[0,0,0],turn:[.35,0,.1],level:true,grip:1.25,arm(p){p.arm(1,.22,.16,1.05,.1);p.level(1,-1.25)}},
   mic:{s:1,at:[0,0,0],turn:[-.55,0,.0],level:true,grip:1.2,arm(p,c){if(c.talks)p.arm(1,.95,.14,2.02,.5);else p.arm(1,.62,.08,1.55,.4);p.level(1,-PI/2)}},
 };
+// What some of the crowd are never without.
+export const habits:Record<string,Carry>={
+  suit:{s:1,at:[0,-.02,0],turn:[.25,1.35,.12],grip:.9,arm(p){p.arm(1,1.02,.62,2.38,.42)}},
+  influencer:{s:1,at:[0,-.02,0],turn:[-.12,PI,0],grip:.9,arm(p){p.arm(1,1.75,.3,.5,.12);p.level(1,-2.5)}},
+  foodie:{s:1,at:[0,0,0],turn:[0,0,0],grip:.95,arm(p){p.arm(1,.52,.06,1.58,.34);p.level(1,-PI/2)}},
+  detector:{s:1,at:[0,0,0],turn:[0,0,0],grip:1.25,arm(p){p.arm(1,.42,.14,.55,.05);p.level(1,-1.0)}},
+  preacher:{s:1,at:[0,0,0],turn:[-.04,0,.03],grip:1.25,arm(p){p.arm(1,.62,.22,1.7,.05);p.level(1,-PI/2)}},
+};
+export function wield(p:Pose,b:Puppet,c:Cue){const h=habits[c.who];if(!h)return;h.arm(p,c,c.t);mind(b).grip[1]=h.grip!}
 const legs=new Set<Clip>(["sit","slump","lean","kneel"]),busy=new Set<Clip>(["arms","clap","shrug","push","carry","cheer","read"]),jobs=new Set<Clip>([...busy,"argue","phone","write","slump","kneel","bow","salute","reach","pat","point","wave","look"]);
 // One body, from what it was told and what it was given. Returns a name for the pose so a change can be blended.
 export function play(p:Pose,b:Puppet,c:Cue){
@@ -145,7 +166,7 @@ export function ride(p:Pose,b:Puppet,c:Cue,slide:number,surge:number,pillion:boo
 // ---- Faces.
 type Look={to?:{x:number;y:number;z:number};x:number;y:number;z:number;yaw:number;talks:boolean;dt:number;t:number;calm:boolean;who:string;asleep?:boolean};
 const q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1),v=new T.Vector3(),s3=new T.Vector3();
-const lids:Record<string,number>={khan:.13,vale:.1,skeet:.16,ferro:.14,gupta:.06,nana:.04};
+const lids:Record<string,number>={pip:.2,khan:.13,vale:.1,skeet:.16,ferro:.14,gupta:.06,nana:.04};
 export const grip=(b:Puppet,k:number,dt:number)=>{const m=mind(b);for(const i of [0,1])m.grip[i]+=(k-m.grip[i])*min(1,dt*12)};
 // Runs after the bones are set and before anything is worked out from them.
 export function face(b:Puppet,o:Look){
@@ -183,14 +204,15 @@ export function follow(b:Puppet,leap=0){
 }
 
 // Windows with somebody behind them are drawn again as real glass: a dark tint, and more sky the flatter you look at it.
-export function glaze(t:Troupe,light:Light){
-  if(t.pane)return;const p=t.pane=new T.Mesh(t.mesh.geometry,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{...light,troupe:{value:t.map},ratio:t.mesh.material.uniforms.ratio},
-    vertexShader:`attribute vec4 paint;attribute vec4 facing;attribute float joint;uniform float ratio;uniform highp sampler2D troupe;varying vec3 spot;varying vec3 bend;
+export function glaze(t:Troupe,light:Light,roof?:number[]){
+  if(t.pane)return;const {hatch}=t.mesh.material.uniforms;if(roof)hatch.value.set(...roof);const p=t.pane=new T.Mesh(t.mesh.geometry,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{...light,hatch,troupe:{value:t.map},ratio:t.mesh.material.uniforms.ratio},
+    vertexShader:`attribute vec4 paint;attribute vec4 facing;attribute float joint;uniform float ratio;uniform vec4 hatch;uniform highp sampler2D troupe;varying vec3 spot;varying vec3 bend;varying vec3 part;
 vec4 cell(int i){return texelFetch(troupe,ivec2(i,gl_InstanceID),0);}
 void main(){int b=int(joint+.1)*3;vec4 at=vec4(position*ratio,1.);spot=vec3(dot(cell(b),at),dot(cell(b+1),at),dot(cell(b+2),at));bend=vec3(dot(cell(b).xyz,facing.xyz),dot(cell(b+1).xyz,facing.xyz),dot(cell(b+2).xyz,facing.xyz));
-  gl_Position=cell(96).a<-.5&&paint.g>=.2&&floor(floor(facing.w*127.+.5)*.2)==14.?projectionMatrix*viewMatrix*vec4(spot,1.):vec4(2.,2.,2.,1.);}`,
-    fragmentShader:`varying vec3 spot;varying vec3 bend;${common}
-void main(){vec3 v=normalize(spot-cameraPosition),n=normalize(bend),r=reflect(v,n);float f=pow(1.-abs(dot(v,n)),4.);
+  bool pane=paint.g>=.2&&floor(floor(facing.w*127.+.5)*.2)==14.,top=joint<.5&&at.y>hatch.y&&facing.y>.5;part=pane?vec3(0.,0.,hatch.z*.5+hatch.w*.5):at.xyz;
+  gl_Position=cell(96).a<-.5&&(pane||top)?projectionMatrix*viewMatrix*vec4(spot,1.):vec4(2.,2.,2.,1.);}`,
+    fragmentShader:`varying vec3 spot;varying vec3 bend;varying vec3 part;uniform vec4 hatch;${common}
+void main(){if(abs(part.x)>hatch.x||part.z<hatch.z||part.z>hatch.w)discard;vec3 v=normalize(spot-cameraPosition),n=normalize(bend),r=reflect(v,n);float f=pow(1.-abs(dot(v,n)),4.);
   vec3 c=mix(vec3(.008,.014,.024),mix(mist,zenith,clamp(r.y*1.4,0.,1.)),.12+.88*f)+key*pow(max(0.,dot(r,sunDir)),240.);gl_FragColor=vec4(emit(fogged(c,spot),1.).rgb,.2+.55*f);}`}));
   p.frustumCulled=false;p.renderOrder=2;p.onBeforeRender=()=>{t.mesh.geometry.instanceCount=t.shown};t.mesh.add(p);
 }
@@ -199,6 +221,8 @@ void main(){vec3 v=normalize(spot-cameraPosition),n=normalize(bend),r=reflect(v,
 const thing=(f:(c:Clay,root:number)=>void)=>():ModelData=>{const c=new Clay(),r=c.bone("Root",-1,[0,0,0]);f(c,r);return c.done("prop",[1,1,1])};
 type Row=[number,number,number,number,number?];
 const ink=rgb("#16171b"),paper=rgb("#ece4d0"),gold=rgb("#c99a3e"),steel=rgb("#aeb4bb");
+// Hand lettering, three dots wide.
+const glyphs:Record<string,string>={T:"111010010010010",H:"101101111101101",E:"111100110100111",N:"111101101101101",D:"110101101101110",I:"111010010010111",S:"111100111001111",U:"101101101101111",A:"010101111101101",Y:"101101010010010"};
 export const props:Record<string,()=>ModelData>={
   umbrella:thing((c,r)=>{
     const top=.86,k=c.bone("Canopy",r,[0,top,0]),R=.6,drop=.21;c.on(r).pen(r,metal,"#4a4c52").tube([[0,-.1,0,.006],[0,top+.07,0,.0045]],8,[0,0,1]);
@@ -209,6 +233,11 @@ export const props:Record<string,()=>ModelData>={
   clipboard:thing((c,r)=>{c.on(r).pen(r,wood,"#7a5230").brick(0,.07,0,.225,.31,.006,.2);c.pen(r,enamel,paper).brick(0,.055,.005,.2,.265,.004,.2);c.pen(r,enamel,"#8d8a82");for(let i=0;i<9;i++)c.brick(-.012*(i%3),.155-i*.026,.0076,.15-.024*(i%3),.004,.001,0);c.pen(r,chrome,steel).brick(0,.212,.008,.09,.026,.014,.5)}),
   bolt:thing((c,r)=>{c.on(r).pen(r,chrome,steel).sheet(7,6,(u,v)=>{const a=u*PI*2,y=[.05,.05,.086,.094,.094,.094][Math.round(v*5)],w=[0,.036,.036,.032,.02,0][Math.round(v*5)];return [sin(a)*w,y,cos(a)*w,tone(steel,1.05)]},true);c.pen(r,metal,"#8d8f94").tube(Array.from({length:34},(_,i)=>[0,.05-i*.0056,0,i>8&&i%2?.0165:.0195] as Row),14,[0,0,1])}),
   phone:thing((c,r)=>{c.on(r).pen(r,gloss,ink).brick(0,.03,0,.072,.148,.009,.35);c.pen(r,gloss,"#4f7f9a").brick(0,.031,.0045,.064,.134,.002,.1);c.pen(r,chrome,"#30333a").brick(.02,.085,-.006,.02,.026,.004,.4)}),
+  // A small framed photograph: a taxi, and the two people who were proudest of it.
+  photo:thing((c,r)=>{const X=.125,Y=.075,flat=(x:number,y:number,w:number,h:number,k:Paint,z=.0062)=>{c.pen(r,enamel,k);c.sheet(2,2,(u,v)=>[X+x+(u-.5)*w,Y+y+(.5-v)*h,z])};c.on(r).pen(r,wood,"#5b3a22");for(const s of sides){c.brick(X+s*.118,Y,0,.022,.2,.02,.3);c.brick(X,Y+s*.091,0,.258,.022,.02,.3)}c.pen(r,wood,"#7a5a3c").brick(X,Y,-.003,.23,.18,.008,.1);
+    flat(0,0,.216,.164,"#efe8d6",.0056);flat(0,.012,.19,.115,"#a9b8b4");flat(0,-.034,.19,.024,"#8d7f69",.0066);flat(.03,.03,.05,.055,"#b9a88c",.0066);flat(-.06,.03,.05,.075,"#97907f",.0066);
+    flat(.028,-.016,.1,.026,"#d9a02e",.0072);flat(.028,.004,.056,.018,"#d9a02e",.0072);flat(.016,.004,.02,.012,"#3a4650",.0078);flat(.041,.004,.02,.012,"#3a4650",.0078);flat(.028,.0165,.018,.007,"#f0e6c8",.0078);for(const x of [-.004,.06])c.pen(r,rubber,ink).ball(X+x,Y-.03,.0075,.0085,.0085,.001,1,12,4);
+    for(const [x,h,k,l] of [[-.058,.056,"#8a3d33","#4a3324"],[-.036,.036,"#3f6b78","#2c211c"]] as [number,number,string,string][]){flat(x,-.036+h*.36,.016,h*.72,k,.0082);c.pen(r,enamel,l).ball(X+x,Y-.036+h*.86,.0084,.0065,.0075,.001,1,10,4);c.pen(r,enamel,"#a77c5f").ball(X+x,Y-.0375+h*.84,.0088,.005,.006,.001,1,10,4)}}),
   camera:thing((c,r)=>{
     c.on(r).pen(r,rubber,"#25272d").brick(-.045,.045,-.02,.09,.125,.23,.16);c.pen(r,rubber,ink).brick(-.045,.13,-.03,.024,.022,.19,.5);for(const z of [-.1,.04])c.brick(-.045,.115,z,.022,.03,.02,.3);
     c.pen(r,rubber,ink).tube([[-.045,.05,.09,.036],[-.045,.05,.12,.044],[-.045,.05,.175,.046],[-.045,.05,.18,.05],[-.045,.05,.215,.052]],18,[0,1,0]);c.pen(r,gloss,"#2f4a6b").ball(-.045,.05,.212,.043,.043,.014,1,16,8);
@@ -225,12 +254,18 @@ export const props:Record<string,()=>ModelData>={
     c.o=[0,0,0];c.pen(r,enamel,"#c9c3b4");for(const y of [.055,.01,-.035])c.brick(0,y,.0055,.25,.003,.001,0);for(const x of [-.045,.045])c.brick(x,-.058,.0055,.003,.045,.001,0);c.pen(r,enamel,"#e9e4d8");c.brick(-.06,.075,.0056,.09,.014,.001,0);c.brick(.05,.03,.0056,.12,.016,.001,0);c.brick(-.085,-.06,.0056,.035,.022,.001,0);c.brick(0,-.06,.0056,.025,.022,.001,0);c.brick(.085,-.06,.0056,.03,.022,.001,0)}),
   // What is behind the windows of a closed car. The origin is between the two front seats, at the height of a hip.
   cabin:thing((c,r)=>{
-    const hide=rgb("#4b3a30"),d=c.bone("Dash",r,[0,.0,.4]),k=c.bone("Helm",d,[.37,.2,.4]);c.on(r);for(const s of sides){c.pen(r,cloth,hide).ball(s*.37,-.13,.08,.24,.075,.27,.5,14,8);c.ball(s*.37,.17,-.2,.235,.33,.075,.5,14,10,(x,y,z)=>[x*(1-.12*max(0,y)),y,z-.75*y,tone(hide,.95+.12*sin(x*9)**2)]);c.ball(s*.37,.56,-.29,.12,.075,.05,.6,10,6)}
-    c.pen(r,rubber,"#22242a").brick(0,-.1,.1,.14,.1,.7,.4);
+    const hide=rgb("#4b3a30"),d=c.bone("Dash",r,[0,.0,.4]),k=c.bone("Helm",d,[.37,.2,.4]),seats=c.bone("Seats",r,[0,0,0]);c.on(seats);for(const s of sides){c.pen(seats,cloth,hide).ball(s*.37,-.13,.08,.24,.075,.27,.5,14,8);c.ball(s*.37,.13,-.2,.235,.3,.075,.5,14,10,(x,y,z)=>[x*(1-.12*max(0,y)),y,z-.75*y,tone(hide,.95+.12*sin(x*9)**2)]);c.ball(s*.37,.5,-.29,.1,.055,.045,.6,10,6)}
+    c.on(r).pen(r,rubber,"#22242a").brick(0,-.1,.1,.14,.1,.7,.4);
     // Most cars here are solid up to their windows, so dark trim covers the paint inside.
     const f=c.bone("Trim",r,[0,0,0]);c.on(f).pen(f,cloth,"#292523").brick(0,0,-.2,1.62,.02,2.3,.2);
     c.on(d).pen(d,rubber,"#22242a").ball(0,.06,.28,.8,.11,.2,.4,16,8);c.ball(.37,.16,.16,.17,.05,.1,.6,12,6);c.pen(d,enamel,"#c9c0a8");for(const x of [.31,.43])c.ball(x,.155,.066,.034,.034,.006,1,12,4);
     c.on(k).pen(k,rubber,"#17181c").tube(Array.from({length:21},(_,i)=>{const a=i/20*PI*2;return [sin(a)*.165,cos(a)*.155,-cos(a)*.06,.0125] as Row}),7,[0,0,1],false);c.pen(k,metal,"#5a5d64").tube([[-.15,0,0,.012,.007],[0,-.015,.02,.02,.012],[.15,0,0,.012,.007]],6,[0,0,1]);c.pen(k,rubber,"#17181c").tube([[0,-.01,.02,.035],[0,-.03,.16,.025]],10,[0,1,0])}),
+  // Lunch, a hobby and a warning.
+  foodie:thing((c,r)=>{c.on(r).pen(r,enamel,"#e6dfcf").sheet(18,6,(u,v)=>{const a=u*PI*2,n=Math.round(v*5),y=[-.062,-.06,.03,.034,.03,-.0][n],w=[.0,.03,.048,.049,.045,.036][n];return [sin(a)*w,y,cos(a)*w,n<3&&floor(u*12)%2?rgb("#b8372c"):undefined]},true);for(let i=0;i<8;i++){const a=i*2.4,k=i?.024:0,x=sin(a)*k,z=cos(a)*k,h=.085+.028*sin(i*3.7);c.pen(r,cloth,tone(rgb("#b9793a"),.9+.2*sin(i*2.1))).tube([[x*.7,-.01,z*.7,.0095],[x,.045,z,.0105],[x*1.7,h,z*1.7,.0098],[x*2,h+.022,z*2,.0075]],6,[0,0,1],true,a=>.14*cos(a*3))}}),
+  detector:thing((c,r)=>{c.on(r).pen(r,rubber,"#2b2e35").tube([[0,-.055,.03,.015],[0,.05,-.012,.016]],8,[1,0,0]);c.pen(r,metal,"#8f959c").tube([[0,.09,-.26,.009],[0,.055,-.03,.0095],[0,-.3,.2,.0095],[0,-.735,.5,.0085]],7,[1,0,0]);c.pen(r,rubber,"#2b2e35").brick(0,.115,-.25,.07,.02,.12,.4);c.pen(r,enamel,"#c9a13c").brick(0,.095,-.02,.075,.055,.1,.3);c.pen(r,gloss,"#26352c").brick(0,.116,-.045,.05,.03,.02,.2);c.pen(r,rubber,"#b0402f").tube(Array.from({length:17},(_,i)=>{const a=i/16*PI*2;return [sin(a)*.1,-.765,.545+cos(a)*.1,.013] as Row}),6,[0,1,0],false);c.brick(0,-.76,.545,.19,.014,.03,.4)}),
+  preacher:thing((c,r)=>{c.on(r).pen(r,wood,"#7a5a3a").tube([[0,-.72,0,.014],[0,.95,0,.013]],7,[0,0,1]);c.pen(r,wood,"#e2d8c0").brick(0,.86,.018,.62,.46,.016,.06);c.pen(r,wood,"#7a5a3a").brick(0,.86,-.002,.05,.4,.02,.1);
+    const w=(x:number,y:number,s:number,t:string,k:Paint)=>{c.pen(r,enamel,k);[...t].forEach((l,i)=>{const g=(glyphs[l]??""),X=x+(i-(t.length-1)/2)*s*4;for(let n=0;n<15;n++)if(g[n]==="1")c.brick(X+(n%3-1)*s,y+(2-floor(n/3))*s,.0275,s*1.02,s*1.02,.003,0)})};
+    w(0,.985,.0125,"THE END",ink);w(0,.875,.0125,"IS",ink);w(0,.75,.0165,"TUESDAY","#a03a30")}),
   pen:thing((c,r)=>{c.on(r).pen(r,gloss,"#1c2434").tube([[0,.1,0,.0045],[0,.02,0,.0058],[0,-.045,0,.005]],8,[0,0,1]);c.pen(r,chrome,gold).tube([[0,-.045,0,.005],[0,-.062,0,.0012]],8,[0,0,1]);c.brick(.0055,.075,0,.002,.04,.003,0)}),
   keys:thing((c,r)=>{c.on(r).pen(r,chrome,steel).tube(Array.from({length:17},(_,i)=>{const a=i/16*PI*2;return [sin(a)*.017,-.03+cos(a)*.017,0,.0018] as Row}),5,[0,0,1],false);for(const [x,y,w] of [[-.008,-.075,.25],[.009,-.078,-.2]]){c.tube([[x,-.045,w*.02,.0032],[x+w*.03,y,w*.03,.003],[x+w*.05,y-.02,w*.03,.003]],6,[0,0,1]);c.ball(x,-.05,w*.02,.01,.011,.003,.8,10,6);c.brick(x+w*.05+.005,y-.012,w*.03,.007,.011,.0025,0)}c.pen(r,rubber,"#a5622f").brick(.0,-.085,-.008,.022,.05,.006,.5)}),
   bill:thing((c,r)=>{c.on(r).pen(r,enamel,paper).sheet(5,14,(u,v)=>[(u-.5)*.095,.1-v*.36,.03*sin(v*3.4)-.02*v*v+.004*sin(u*PI),tone(paper,v>.96?.85:1)]);c.pen(r,enamel,"#4a4640");for(let i=0;i<11;i++){const y=.075-i*.025,v=(.1-y)/.36,z=.03*sin(v*3.4)-.02*v*v+.0062;c.brick(-.018+(i%3)*.004,y,z,.045,.005,.001,0);c.brick(.034,y,z,.018,.005,.001,0)}c.pen(r,enamel,"#a03a30");const v=.93;c.brick(.01,.1-v*.36,.03*sin(v*3.4)-.02*v*v+.0064,.06,.012,.001,0)}),
@@ -239,11 +274,13 @@ export const props:Record<string,()=>ModelData>={
 };
 // Where a thing in the hand goes this frame.
 const at=new T.Matrix4(),w=new T.Vector3(),grab=new T.Vector3();
-export function carried(b:Puppet,hold:Hold,m:T.Matrix4,dt:number,prop:Puppet){
-  const c=carries[hold],s=c.s,hand=b.byName.get(s<0?"HandL":"HandR")!,k=mind(b),near=hold==="umbrella"||hold==="folded";
+export function carried(b:Puppet,hold:string,m:T.Matrix4,dt:number,prop:Puppet){
+  const c=carries[hold as Hold]??habits[hold],s=c.s,hand=b.byName.get(s<0?"HandL":"HandR")!,k=mind(b),near=hold==="umbrella"||hold==="folded";
   grab.set(-s*.032+c.at[0],-.062+c.at[1],.004+c.at[2]).applyMatrix4(hand.transform);let [x,y,z]=c.turn;
   if(k.clip==="phone"&&hold==="phone"){x=.25;y=s*1.35;z=s*.12}
   if((hold==="mic"||hold==="megaphone")&&k.key.includes("says")){x=hold==="mic"?-.75:-.06;y=hold==="mic"?-.25:0}
+  // The detector sweeps with the shoulders of whoever is listening to it.
+  if(hold==="detector"){const m=b.byName.get("Chest")!.transform.elements;y=Math.atan2(m[8],m[10])*1.25}
   if(near){
     k.open=clamp(k.open+(hold==="umbrella"?dt:-dt)/.75);const o=smooth(k.open*1.5-.5),turn=smooth(k.open*2);x=mix(carries.folded.turn[0],carries.umbrella.turn[0],turn);
     const top=prop.byName.get("Canopy")!,sx=mix(.075,1,o);top.transform.makeTranslation(top.at.x,top.at.y-.04*(1-o),top.at.z).scale(s3.set(sx,mix(2.7,1,o),sx));
@@ -251,15 +288,16 @@ export function carried(b:Puppet,hold:Hold,m:T.Matrix4,dt:number,prop:Puppet){
   if(hold==="clapper"){const n=k.held,open=smooth((n-.1)/.4)*(1-smooth((n-.75)/.07));prop.byName.get("Stick")!.q.setFromEuler(e.set(0,0,.55*open));prop.update()}
   at.compose(w.copy(grab),q.setFromEuler(e.set(x,y,z,"YXZ")),v.set(1,1,1));return at.premultiply(m);
 }
-export const prop=(h:Hold)=>h==="folded"?"prop:umbrella":"prop:"+h;
+export const prop=(h:string)=>h==="folded"?"prop:umbrella":h==="film"||h==="suit"||h==="influencer"?"prop:phone":"prop:"+h;
 
 // ---- Everybody this chunk can dress, and how many of each may be on at once.
 // The same figure, but a stroke at a time.
-export const sculpt=(id:string)=>suits[id]?.();
+export const sculpt=(id:string)=>suits[id]?.()??street(id);
+export { crowd };
 export const cast:Record<string,()=>ModelData>={...Object.fromEntries(Object.entries(suits).map(([k,f])=>[k,()=>{for(const g=f();;){const r=g.next();if(r.done)return r.value}}])),...Object.fromEntries(Object.entries(props).map(([k,f])=>["prop:"+k,f]))};
-export const copies:Record<string,number>={crew:8,mechanic:4,...Object.fromEntries(Object.keys(props).map(k=>["prop:"+k,3]))};
+export const copies:Record<string,number>={crew:8,mechanic:4,...Object.fromEntries(Object.keys(props).map(k=>["prop:"+k,k==="phone"?12:k in habits?6:3]))};
 // Seats in cars with a roof, in the same terms as the open ones.
-type Seat=Mount&{size:number;up:number;belt:number};
+type Seat=Mount&{size:number;up:number;belt:number;roof?:number[]};
 // Hips, how big people are in here, how far the dashboard has to come up to be seen over the bonnet, and where the windows begin.
 const sit=(y:number,z:number,x=.37,size=1,up=0,belt=y-.3):Seat=>({belt,seat:[x,y,z],hands:[.155,y+.215+up*.6,z+.43],feet:[.12,y-.27,z+.66],lean:-.2,rake:1.1,turns:0,size,up});
-export const seats:Record<string,Seat>={coupe:sit(.35,.15,.36,.77,.19,.66),comet:sit(.35,-.24,.36,.86,.24),gold:sit(.35,-.24,.36,.86,.24),sedan:sit(.6,.12,.37,.93,.1,.85),taxi:sit(.6,.12,.37,.93,.1,.85),hatch:sit(.6,.12,.37,.93,.1,.85),wagon:sit(.6,.2,.37,.93,.1,.85),pickup:sit(.93,.35),van:sit(1.25,1.2),camper:sit(1.35,1.4),bus:sit(1.55,4.0,.6)};
+export const seats:Record<string,Seat>={coupe:{...sit(.35,.15,.36,.77,.19,.66),roof:[.62,1.1,-1.4,.44]},comet:sit(.35,-.24,.36,.86,.24),gold:sit(.35,-.24,.36,.86,.24),sedan:{...sit(.6,.12,.37,.93,.1,.85),roof:[.56,1.45,-1.7,.56]},taxi:sit(.6,.12,.37,.93,.1,.85),hatch:sit(.6,.12,.37,.93,.1,.85),wagon:sit(.6,.2,.37,.93,.1,.85),pickup:sit(.93,.35),van:sit(1.25,1.2),camper:sit(1.35,1.4),bus:sit(1.55,4.0,.6)};

@@ -88,7 +88,7 @@ function made(dye:number,paint:RGB,person:boolean){
 }
 // Vertex data for a model: the joint and dye each vertex follows, and normals that run
 // smoothly over every bend and break at every crease.
-export function jointed(data:ModelData&{made?:Uint8Array}){
+export function jointed(data:ModelData&{made?:Uint8Array;low?:Uint16Array}){
   const n=data.vertices,count=data.indices,from=new Int16Array(data.geometry,0,n*3),ink=new Uint8Array(data.geometry,n*6,n*4),order=new Uint16Array(data.geometry,n*10,count),owner=new Uint8Array(n),person=data.joints.some(j=>j.name==="Head");
   // A sheet may run from one joint to the next, so its slope is taken with every joint where it hangs.
   const rest=new Float32Array(data.joints.length*3);
@@ -125,6 +125,7 @@ export function jointed(data:ModelData&{made?:Uint8Array}){
   }
   const g=new T.BufferGeometry(),set=(name:string,array:T.TypedArray,size:number,share=false)=>g.setAttribute(name,new T.BufferAttribute(array.slice(0,total*size),size,share));
   set("position",places,3);set("paint",paint,4,true);set("facing",facing,4,true);set("joint",joint,1);set("dye",dye,1);
-  g.setIndex(new T.BufferAttribute(index,1));
+  // The coarse way through the same corners follows the fine one.
+  const all=new Uint16Array(count+(data.low?.length??0));all.set(index);data.low?.forEach((v,i)=>{all[count+i]=first[v]});g.setIndex(new T.BufferAttribute(all,1));
   return g;
 }
