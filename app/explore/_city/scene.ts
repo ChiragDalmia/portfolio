@@ -271,7 +271,7 @@ export class Scene {
     }
     this.pack.mesh.visible=h.state!=="tumble"&&players.worn;this.pack.mesh.matrixAutoUpdate=false;this.pack.mesh.matrix.copy(players.tag);this.pack.mesh.matrixWorldNeedsUpdate=true;
     this.pack.set(!c&&text?text:"$"+this.cash);
-    const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.3)-l.speed)*Math.min(1,dt*4);this.loss=Math.max(0,this.loss-dt);l.mute=Math.min(1,this.loss*2.2);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly)+.3*light.murk.value.z*day.nightly;l.under=day.up>.02?0:.5;l.shaft.set(.13,.085,.045).multiplyScalar(day.golden*.8+.15);if(inside){l.sun=undefined;l.bloom=.5;l.shaft.set(0,0,0)}
+    const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.3)-l.speed)*Math.min(1,dt*4);this.loss=Math.max(0,this.loss-dt);l.mute=Math.min(1,this.loss*2.2);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly)+.3*light.murk.value.z*day.nightly;l.under=shot&&day.up<=.02?.5:0;l.shaft.set(.13,.085,.045).multiplyScalar(day.golden*.8+.15);if(inside){l.sun=undefined;l.bloom=.5;l.shaft.set(0,0,0)}
     return day;
   }
   draw({game,room}:Town){
