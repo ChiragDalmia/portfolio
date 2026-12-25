@@ -4,6 +4,7 @@ import {build} from "esbuild";
 import {Car} from "../app/explore/_sound/car.ts";
 import {props} from "../app/explore/_sound/cues.ts";
 import {Drive} from "../app/explore/_sound/drive.ts";
+import {footing} from "../app/explore/_sound/ear.ts";
 import {cues,hear,stuff} from "../app/explore/_sound/events.ts";
 import {parts,score,stings,tempo} from "../app/explore/_sound/groove.ts";
 import {motors,passing} from "../app/explore/_sound/motors.ts";
@@ -18,6 +19,7 @@ import {Deaf,Hands} from "../tools/sound/deaf.ts";
 import {arrange,mix as desk,rate as slow} from "../tools/sound/listen.ts";
 import {carAt,steps,water} from "../tools/sound/published.ts";
 import {idle} from "../city/game.ts";
+import {cellSize,north,nx,nz,west} from "../city/land.ts";
 import {plan,props as things} from "../city/plan.ts";
 import {Pulse} from "../city/pulse.ts";
 import {specs} from "../city/ride.ts";
@@ -102,6 +104,10 @@ test("horns and crickets sit where they should",()=>{
     for(let hz=3000;hz<7000;hz*=1.002){let a=0,b=0;for(let i=0;i<d.length;i++){const w=2*Math.PI*hz*i/rate;a+=d[i]*Math.cos(w);b+=d[i]*Math.sin(w)}if(a*a+b*b>best){best=a*a+b*b;at=hz}}
     assert.ok(at>4500&&at<4900,"cricket at "+Math.round(at));
   }
+});
+test("a paved square sounds like paving underfoot",()=>{
+  const {game}=new Town(plan([]),{name:"Zip"}),{zone}=game.plan,at={};for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)if(zone[j*nx+i]===1){const x=west+(i+.5)*cellSize,z=north+(j+.5)*cellSize,on=footing(game,x,game.world.land(x,z),z);at[on]=(at[on]??0)+1}
+  assert.ok(at.pavement>20&&!at.sand&&!at.grass,JSON.stringify(at));
 });
 const kinds=[["step"],["jump"],["jump","hatch"],["land"],["land","hatch"],["land","moto"],["splash"],["splash","launch"],["punch"],["swing"],["hit"],["crash","hatch"],["crash","bmx"],["crash","jetski"],["crash","plane"],["coin"],["door","hatch"],["door","bmx"],["door","launch"],["bail"],["chute"],["boost","comet"],["boost","moto"],["jump","moto"],["cheer"],["parcel"],["fail"],["win","m1"],["start"],["start","siren"],["start","firework"],["blast","board0"],["blast","safe"],["blast","sign"],["blast","duke"],...Object.keys(cues).map(k=>["cue",k]),["say","Moxie: Hi"],["rescue"],...Object.keys(specs).map(m=>["honk",m]),...Object.keys(things).map(k=>["break",k])];
 test("everything that can happen makes a sound, and harder is louder",()=>{
