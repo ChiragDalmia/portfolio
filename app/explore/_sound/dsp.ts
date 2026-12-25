@@ -114,6 +114,8 @@ export function bubbleSize(r:Rng,least=.0005,most=.009,knee=.0011){
     if(r()*(least/knee)**-.5<weight)return x;
   }
 }
+// A ramp with its corner rounded, so it never whistles.
+export const saw=(p:number,step:number)=>{let y=2*p-1;if(p<step){const t=p/step;y-=t+t-t*t-1}else if(p>1-step){const t=(p-1)/step;y-=t*t+t+t+1}return y};
 export function noise(n:number,r:Rng){
   const out=new Float32Array(n);
   for(let i=0;i<n;i++)out[i]=r()*2-1;
