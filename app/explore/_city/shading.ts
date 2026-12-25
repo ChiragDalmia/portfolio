@@ -5,7 +5,7 @@ import { LAMPS } from "./daylight";
 export const common=`
 uniform float sun;uniform vec3 sunDir;uniform vec3 key;uniform vec3 skyTop;uniform vec3 skyLow;
 uniform vec3 mist;uniform vec3 glow;uniform vec3 zenith;uniform float haze;
-uniform float wet;uniform float time;uniform sampler2D grain;
+uniform float wet;uniform vec4 murk;uniform float time;uniform sampler2D grain;
 uniform sampler2DShadow nearMap;uniform sampler2DShadow farMap;uniform mat4 nearMat;uniform mat4 farMat;uniform vec4 casting;
 uniform float direct;
 ${finish}
@@ -47,7 +47,13 @@ vec3 fogged(vec3 c,vec3 world){
   float k=haze*(.5+.5*exp(-max(0.,world.y-2.)*.03));
   vec3 f=1.-exp(-(.0000115*d*d*k*k+.0005*d*k)*vec3(.72,.95,1.3));
   float s=max(dot(v/d,sunDir),0.);
-  return mix(c,mist+glow*(pow(s,6.)*.38)*step(.02,sun),min(f,.985));
+  c=mix(c,mist+glow*(pow(s,6.)*.38)*step(.02,sun),min(f,.985));
+  // Fog lies low, deepest over water and round one place that wants hiding, and drifts in banks.
+  if(murk.z>0.){
+    float a=max(0.,cameraPosition.y)*.19,b=max(0.,world.y)*.19,e=b-a,thin=abs(e)<.01?exp(-a):(exp(-a)-exp(-b))/e;vec2 o=world.xz-murk.xy;
+    c=mix(c,mist*1.15,(1.-exp(-murk.z*d*thin*(.4+1.2*texture2D(grain,world.xz*.0071+time*vec2(.0011,.0007)).r)*(.03+.07*exp(-dot(o,o)*.00016))))*.96);
+  }
+  return c;
 }
 vec4 emit(vec3 c,float a){return vec4(direct>.5?finish(c):c,a);}
 #ifdef CITY
@@ -76,7 +82,7 @@ vec3 mirrored(vec3 r,float rough){
       vec3 p=away+cameraPosition;float t=2.4;
       for(int i=0;i<STEPS;i++){
         vec3 q=p+r*t;vec4 g=textureLod(groundMap,(q.xz-field.xy)*field.z,rough*5.);
-        if(q.y<abs(g.a)){float lift=smoothstep(0.,8.,q.y);c=mix(c,mix(g.rgb*g.rgb*(key*max(0.,sunDir.y)*.8+skyTop),vec3(.36,.34,.32)*(key*.2+skyTop*.6),lift),field.w*(1.-.35*smoothstep(40.,160.,t)));break;}
+        if(q.y<abs(g.a)){float lift=smoothstep(0.,8.,q.y);c=mix(c,mix(g.rgb*g.rgb*(key*max(0.,sunDir.y)*.8+skyTop),vec3(.36,.34,.32)*(key*.2+skyTop*.6)+wet*(1.-sun)*vec3(.07,.05,.03),lift),field.w*(1.-.35*smoothstep(40.,160.,t)));break;}
         t*=STRIDE;
       }
     }

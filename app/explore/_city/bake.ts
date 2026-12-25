@@ -82,8 +82,8 @@ void main(){
   gl_FragColor=sum*.1;
 }`;
 const pools={
-  vertexShader:`attribute vec4 at;uniform vec4 field;varying vec2 q;varying float k;void main(){q=position.xy;k=at.w;gl_Position=vec4(((at.xz+q*18.-field.xy)*field.z)*2.-1.,0.,1.);}`,
-  fragmentShader:`varying vec2 q;varying float k;void main(){float f=max(0.,1.-dot(q,q));gl_FragColor=vec4(vec3(f*f*k*.42),1.);}`,
+  vertexShader:`attribute vec4 at;attribute vec3 tint;uniform vec4 field;varying vec2 q;varying vec3 k;void main(){q=position.xy;k=at.w*tint;gl_Position=vec4(((at.xz+q*18.-field.xy)*field.z)*2.-1.,0.,1.);}`,
+  fragmentShader:`varying vec2 q;varying vec3 k;void main(){float f=max(0.,1.-dot(q,q));gl_FragColor=vec4(f*f*k*.42,1.);}`,
 };
 // Blades of grass on whatever lawn is near. The graphics card plants them from the baked map as the lens moves.
 const ROW=84,GAP=.4;
@@ -146,13 +146,14 @@ export class Bake {
     if(!this.small){while(!built(this.grass.material))yield;scene.add(this.grass)}
   }
   // Pools of light under every lamp still standing.
-  lamps(list:Iterable<T.Vector4>){
-    const at=[...list].flatMap(l=>l.toArray()),{light}=this;
+  lamps(from:Iterable<T.Vector4&{tint?:string}>){
+    // The street's own light is warm, so a lamp of another colour is told apart from that.
+    const list=[...from],at=list.flatMap(l=>l.toArray()),tint=list.flatMap(l=>{if(!l.tint)return [1,1,1];const c=new T.Color(l.tint);return [c.r/1.2,c.g/.86,c.b/.5]}),{light}=this;
     if(!this.pools){
       const g=new T.InstancedBufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
       this.pools=new T.Mesh(g,new T.ShaderMaterial({...pools,uniforms:{field:light.field},blending:T.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide}));this.pools.frustumCulled=false;
     }
-    const g=this.pools.geometry;g.dispose();g.setAttribute("at",new T.InstancedBufferAttribute(new Float32Array(at),4));g.instanceCount=at.length/4;
+    const g=this.pools.geometry;g.dispose();g.setAttribute("at",new T.InstancedBufferAttribute(new Float32Array(at),4));g.setAttribute("tint",new T.InstancedBufferAttribute(new Float32Array(tint),3));g.instanceCount=list.length;
     this.stage.remove(this.quad);this.stage.add(this.pools);this.draw(this.stage,camera,this.glow);this.stage.remove(this.pools);this.stage.add(this.quad);light.lampMap.value=this.glow.texture;
   }
   // Whether any lawn lies near enough for its blades to show.

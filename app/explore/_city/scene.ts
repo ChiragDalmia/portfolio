@@ -27,10 +27,11 @@ import { Notes,Sand } from "./sand";
 import { common } from "./shading";
 import { heavens } from "./sky";
 import type { Stage } from "./stage";
+import type { Flood,Weather } from "./weather";
 
 const m=new T.Matrix4(),v=new T.Vector3(),fwd=new T.Vector3(),focus=new T.Vector3(),ahead=new T.Vector3();
 const words={punch:["POW!","BAM!","WHAP!"],crash:["CRUNCH!","KRASH!","WHAM!"],hit:["OOF!","BONK!"]};
-const night=new T.Color(.01,.013,.03),cast=new Set(["zip",...Object.keys(lead)]);
+const m0=new T.Color(),night=new T.Color(.01,.013,.03),cast=new Set(["zip",...Object.keys(lead)]);
 const inks=["#ffd23f","#ff7a5c","#5fe3ff"];
 const froth={
   vertexShader:"attribute float born;uniform float time;varying float old;varying vec3 spot;varying float over;void main(){int k=gl_VertexID%4;over=k==0||k==3?-1.:1.;old=time-born;spot=vec3(position.x,.07,position.z)+vec3(cos(position.y),0.,-sin(position.y))*over*min(2.2,old*.75);gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}",
@@ -51,14 +52,16 @@ class Skids {
     this.last[k]=now;
   }
 }
+// Once fetched, the crew's gear is there from the first frame, also after the graphics card has let go of the picture.
+let gear:[typeof Stage,typeof Weather]|undefined;
 export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works:{title:string;x:number;z:number}[];level:number};
 export type Beat={strong:number;weak:number;ms:number};
 export class Scene {
-  gone=false;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors:Indoors;
-  plate:Plate;pack:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;loss=0;shot?:Look;cuts=-1;stage?:Stage;staging?:Promise<void>;stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;
+  gone=false;town:Town;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors:Indoors;
+  plate:Plate;pack:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;cash=0;loss=0;shot?:Look;cuts=-1;stage?:Stage;weather?:Weather;floods:Flood[]=[];staging?:Promise<void>;stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;
   jobs:(()=>unknown)[]=[];weak:boolean;bake?:Bake;baking?:Generator;sent?:Promise<void>;
-  constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,{game}:Town,models:Map<string,ModelData>,chunks:Chunk[]|undefined,o:Options){
-    this.small=o.small;this.calm=o.calm;this.level=o.level;this.weak=emulated(context);
+  constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,town:Town,models:Map<string,ModelData>,chunks:Chunk[]|undefined,o:Options){
+    const {game}=this.town=town;this.small=o.small;this.calm=o.calm;this.level=o.level;this.weak=emulated(context);
     this.renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false});this.renderer.info.autoReset=false;this.renderer.capabilities.getMaxAnisotropy();this.renderer.debug.checkShaderErrors=process.env.NODE_ENV!=="production"||location.search.includes("qa");
     const {light,scene}=this;light.haze.value=.34;light.wind.value=.42;
     this.sky=heavens(light,o.fine,coastMap());scene.add(this.sky.dome,this.sky.water);
@@ -71,9 +74,14 @@ export class Scene {
     this.lens=new Lens(game);if(chunks)this.lay(chunks);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);this.cash=game.cash;
     for(const name of [...this.players.roster.keys()].reverse())this.jobs.push(()=>this.players.crew(name));
     this.jobs.push(()=>this.chart.fit(this.eye.aspect));
+    if(gear)this.crew();
     // The shaders write finished colour themselves, so drawing straight to the glass needs no second set.
     scene.matrixWorldAutoUpdate=true;this.renderer.outputColorSpace=T.LinearSRGBColorSpace;
   }
+  private crew(){const [S,W]=gear!;this.weather=new W(this,this.town);this.stage=new S(this)}
+  // Lights a set brings with it: every one that is up now, each time that changes. They join the baked light of the street.
+  lamps(list:Iterable<Flood>){this.floods=[...list];this.weather?.hang(this.floods);if(this.bake?.ready)this.bake.lamps(this.lit())}
+  *lit(){yield* this.scenery.lit();yield* this.floods}
   lay(chunks:Chunk[]){this.scenery.lay(chunks);this.lens.walls=new Walls(chunks);this.lens.still=true}
   rank(level:number){this.level=level;this.light.direct.value=this.cinema.capable&&level<4?0:1}
   // Where a point of the world falls on the glass, both axes from -1 to 1.
@@ -112,10 +120,10 @@ export class Scene {
     if(this.frame<8)return;for(const name of this.players.wanted){this.players.wanted.delete(name);return this.players.crew(name)}
     const job=this.jobs.shift();if(job)return job();
     // The crew's own gear comes with the story, after the first picture.
-    this.staging??=import("./stage").then(({Stage})=>{if(!this.gone)this.stage=new Stage(this)},()=>{setTimeout(()=>{this.staging=undefined},4000)});
+    if(!this.stage)this.staging??=Promise.all([import("./stage"),import("./weather")]).then(([a,b])=>{gear=[a.Stage,b.Weather];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)});
     if(this.weak||!this.scenery.group.visible)return;
     // Not part of the first visit's download. Should it never arrive, the city simply stays plain.
-    this.sent??=import("./bake").then(({Bake})=>{if(this.gone)return;this.bake=new Bake(this.renderer,this.light,this.small);this.baking=this.bake.steps(this.scene,this.scenery.chunks,()=>this.scenery.lit())},()=>{});
+    this.sent??=import("./bake").then(({Bake})=>{if(this.gone)return;this.bake=new Bake(this.renderer,this.light,this.small);this.baking=this.bake.steps(this.scene,this.scenery.chunks,()=>this.lit())},()=>{});
     if(this.baking?.next().done)this.baking=undefined;
   }
   size(w:number,h:number,ratio:number){this.w=Math.max(2,Math.round(w*ratio));this.h=Math.max(2,Math.round(h*ratio));this.renderer.setPixelRatio(1);this.renderer.setSize(this.w,this.h,false);if(Math.abs(this.eye.aspect-w/h)>.05)this.lens.still=true;this.eye.aspect=w/h;this.talk.low=760/h}
@@ -222,14 +230,20 @@ export class Scene {
   prepare(town:Town,goal:Point&{y?:number}|undefined,dt:number,moved=false){
     const {game,story,games}=town,{indoors,scenery,sky}=this,{eye,lens,light,players}=this,h=game.hero,c=game.riding;this.time+=dt;this.frame++;light.time.value=this.time;
     // A cut is a cut: the light, the weather and the lens are all where they should be on its first frame.
-    const snap=this.cuts!==story.cuts;this.cuts=story.cuts;this.shot=story.film?.view(story,this.calm);if(snap)lens.still=true;
+    const snap=this.cuts!==story.cuts;this.cuts=story.cuts;this.shot=story.film?.view(story,this.calm);if(snap){lens.still=true;this.version++}
     // Time of day follows the story, then drifts on its own once it is over.
     const drift=story.done&&!story.film,want=drift?this.hour+dt/70:story.film?.hour??story.mission?.hour??17.6;if(snap&&!drift)this.hour=want;if(drift)this.hour=want>53.9?want-24:want;else this.hour+=clamp(want-this.hour,-1,1)*Math.min(1,dt*.09)+Math.sign(want-this.hour)*Math.min(Math.abs(want-this.hour),dt*.012);
     // Out of the door the city goes, and only what is in the room is left.
-    if(indoors.set(town.room)){this.version++;lens.still=true;const out=!town.room;scenery.group.visible=sky.water.visible=out;sky.dome.visible=out||indoors.open;light.haze.value=out||indoors.open?.34:0;this.scene.background=out||indoors.open?null:night;for(const b of this.talk.pool)b.until=0;this.players.bodies.delete("guest0");this.players.bodies.delete("guest1")}
-    const inside=!!town.room&&!indoors.open,hour=this.hour%24,day=daylight(light,hour,{cover:.03,sea:true}),u=this.sky.uniforms;
-    indoors.shine();u.trueSun.value.copy(day.real);u.cover.value=.17;u.night.value=day.nightly;
-    const {shot}=this;for(const k of ["wet","rain","fog"] as const)this.mood[k]+=(story.air[k]-this.mood[k])*(snap?1:1-Math.exp(-dt*(k==="wet"?.3:.7)));
+    if(indoors.set(town.room)){this.version++;lens.still=true;const out=!town.room;scenery.group.visible=sky.water.visible=out;sky.dome.visible=out||indoors.open;this.scene.background=out||indoors.open?null:night;for(const b of this.talk.pool)b.until=0;this.players.bodies.delete("guest0");this.players.bodies.delete("guest1")}
+    const {shot,mood}=this;for(const k of ["wet","rain","fog"] as const)mood[k]+=(story.air[k]-mood[k])*(snap?1:1-Math.exp(-dt*(k==="wet"?.3:.7)));
+    const inside=!!town.room&&!indoors.open,hour=this.hour%24,grey=town.room?0:Math.max(mood.rain*.92,mood.wet*.45,mood.fog*.5),day=daylight(light,hour,{cover:mix(.03,1,grey),sea:true}),u=this.sky.uniforms;
+    indoors.shine();u.trueSun.value.copy(day.real);u.cover.value=mix(.17,1,grey);u.night.value=day.nightly*(1-grey);light.haze.value=inside?0:mix(.34,.6,grey);light.wet.value=town.room?0:mood.wet;light.murk.value.z=town.room?0:mood.fog+mood.rain*.14;light.murk.value.w=town.room?0:mood.rain;
+    // At night low cloud and fog hold the glow of the city.
+    if(grey)light.mist.value.lerp(m0.setRGB(.034+.03*mood.fog,.031+.035*mood.fog,.044+.04*mood.fog),Math.min(1,grey+mood.fog*.5)*day.nightly*.85);
+    // A low sun sets the edge of the sky alight and leaves the top of it deep.
+    const gold=day.golden*(1-grey);if(gold&&!inside){light.mist.value.lerp(m0.setRGB(.82,.43,.41),gold*.7);light.zenith.value.lerp(m0.setRGB(.09,.17,.46),gold*.6);light.glow.value.multiplyScalar(1+gold*.75)}
+    // On a night shoot the moon is a lamp on a crane.
+    if(shot&&day.nightly&&!town.room){light.key.value.multiplyScalar(1+1.6*day.nightly);light.skyTop.value.multiplyScalar(1+.7*day.nightly)}
     lens.star=false;if(shot)lens.shoot(shot,game,eye.aspect);else if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else lens.update(game,dt,eye.aspect,this.calm,inside);
     // From inside a wall you see out of it.
     this.scenery.paint.side=lens.inside?T.FrontSide:T.DoubleSide;
@@ -238,10 +252,10 @@ export class Scene {
     this.sky.dome.position.copy(eye.position);light.eye.value.copy(eye.position);light.subject.value.set(h.x,h.y+1,h.z,shot?0:1);
     players.squash+=(1-players.squash)*Math.min(1,dt*13);if(h.vy>3&&h.state==="foot")players.squash=Math.max(players.squash,1.07);
     fwd.set(Math.sin(lens.yaw),0,Math.cos(lens.yaw));
-    if(!town.room)this.tow(game,this.time);this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
+    this.weather?.update(town,day.nightly,dt,snap);if(!town.room)this.tow(game,this.time);this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
     players.worn=false;players.free=!!shot;players.update(town,eye,dt,this.time,this.calm,!!shot||Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);this.stage?.update(town,dt,this.time,this.calm);
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
-    if(!town.room){this.scenery.update(town,this.time,dt,this.calm);if(this.scenery.fell(game)){if(!this.small)this.version++;if(this.bake?.ready)this.bake.lamps(this.scenery.lit())}}this.bake?.ease(dt);this.scenery.sift(game,eye,this.spin);if(this.bake)this.bake.grass.visible=this.level<3&&!town.room&&this.bake.lawn(game.plan,eye.position.x,eye.position.z);
+    if(!town.room){this.scenery.update(town,this.time,dt,this.calm);if(this.scenery.fell(game)){if(!this.small)this.version++;if(this.bake?.ready)this.bake.lamps(this.lit())}}this.bake?.ease(dt);this.scenery.sift(game,eye,this.spin);if(this.bake)this.bake.grass.visible=this.level<3&&!town.room&&this.bake.lawn(game.plan,eye.position.x,eye.position.z);
     this.trails(game,dt);this.air.step(dt);this.talk.update(this.time,eye);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide.lane(town.bowl,h.y);else this.guide.update(game,!!town.room,pin??goal,!!pin,dt,eye);
     this.chart.know(games.best,story.done);this.chart.update(game,goal,eye,dt,this.time,this.calm);
     // Headlights once it is dark enough to want them.
@@ -257,21 +271,21 @@ export class Scene {
     }
     this.pack.mesh.visible=h.state!=="tumble"&&players.worn;this.pack.mesh.matrixAutoUpdate=false;this.pack.mesh.matrix.copy(players.tag);this.pack.mesh.matrixWorldNeedsUpdate=true;
     this.pack.set(!c&&text?text:"$"+this.cash);
-    const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.3)-l.speed)*Math.min(1,dt*4);this.loss=Math.max(0,this.loss-dt);l.mute=Math.min(1,this.loss*2.2);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly);l.shaft.set(.13,.085,.045).multiplyScalar(day.golden*.8+.15);if(inside){l.sun=undefined;l.bloom=.5;l.shaft.set(0,0,0)}
+    const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.3)-l.speed)*Math.min(1,dt*4);this.loss=Math.max(0,this.loss-dt);l.mute=Math.min(1,this.loss*2.2);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly)+.3*light.murk.value.z*day.nightly;l.under=day.up>.02?0:.5;l.shaft.set(.13,.085,.045).multiplyScalar(day.golden*.8+.15);if(inside){l.sun=undefined;l.bloom=.5;l.shaft.set(0,0,0)}
     return day;
   }
   draw({game,room}:Town){
-    const r=this.renderer,h=game.hero;r.info.reset();focus.set(h.x,Math.max(0,h.y),h.z);ahead.copy(fwd);
+    const r=this.renderer,h=game.hero,l=this.look;let away=0;r.info.reset();focus.set(h.x,Math.max(0,h.y),h.z);ahead.copy(fwd);
     // Near shadows go where the camera is looking, which in a film may be nowhere near the hero.
-    if(this.shot){const [x,y,z,tx,ty,tz]=this.shot,k=Math.min(1,26/(Math.hypot(tx-x,tz-z)||1));focus.set(x+(tx-x)*k,Math.max(0,y+(ty-y)*k),z+(tz-z)*k);ahead.multiplyScalar(0)}
-    this.shadows.draw(this.scene,focus,ahead,room?this.indoors.still:this.scenery.still,this.casters(),this.version,this.level<3,h.y,room?this.indoors.open?30:13:0);
+    if(this.shot){const [x,y,z,tx,ty,tz]=this.shot,k=Math.min(1,26/(Math.hypot(tx-x,tz-z)||1));away=Math.hypot(tx-x,ty-y,tz-z);focus.set(x+(tx-x)*k,Math.max(0,y+(ty-y)*k),z+(tz-z)*k);ahead.multiplyScalar(0)}
+    this.shadows.draw(this.scene,focus,ahead,room?this.indoors.still:this.scenery.still,this.casters(),this.version,this.level<3,h.y,room?this.indoors.open?30:13:0,away&&clamp(away*1.6,15,this.small?25:34));l.film=away?1:0;l.focus=this.level<2?away:0;
     if(this.light.direct.value>.5){r.setRenderTarget(null);r.render(this.scene,this.eye)}
-    else{this.light.blend.value=this.level>1?.5:.03;this.look.occlude=this.level<2?1:0;this.cinema.render(this.scene,this.eye,this.w,this.h,this.look,this.level>1?0:this.samples,this.time)}
+    else{this.light.blend.value=this.level>1?.5:.03;l.occlude=this.level<2?1:0;this.cinema.render(this.scene,this.eye,this.w,this.h,l,this.level>1?0:this.samples,this.time)}
     // Words and the map go on last, where no glow or sun can wash them out.
     r.autoClear=false;r.setRenderTarget(null);r.render(this.chart.up<.01?this.talk.scene:this.chart.scene,this.eye);r.autoClear=true;
   }
   *casters():Generator<Caster>{yield* this.scenery.moving;for(const f of this.scenery.fields)yield f.seen as unknown as Caster;yield* this.players.casters;if(this.stage)yield* this.stage.casters;yield this.canopy as Caster}
-  dispose(){this.gone=true;this.stage?.dispose();this.scenery.dispose();this.players.dispose();this.guide.dispose();this.talk.dispose();this.plate.dispose();this.pack.dispose();this.indoors.dispose();this.chart.dispose();this.sand.dispose();this.notes.dispose();this.air.dispose();this.cinema.dispose();this.shadows.dispose();this.bake?.dispose();this.renderer.dispose()}
+  dispose(){this.gone=true;this.stage?.dispose();this.weather?.dispose();this.scenery.dispose();this.players.dispose();this.guide.dispose();this.talk.dispose();this.plate.dispose();this.pack.dispose();this.indoors.dispose();this.chart.dispose();this.sand.dispose();this.notes.dispose();this.air.dispose();this.cinema.dispose();this.shadows.dispose();this.bake?.dispose();this.renderer.dispose()}
 }
 const q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1);
 function parachute(){

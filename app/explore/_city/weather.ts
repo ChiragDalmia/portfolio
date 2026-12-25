@@ -1,0 +1,211 @@
+import * as T from "three";
+import type { Vehicle } from "../../../city/game";
+import { specs } from "../../../city/ride";
+import { shore } from "../../../city/land";
+import { clamp,mix,smooth } from "../../../city/spatial";
+import type { Town } from "../../../city/town";
+import { finish } from "../cinema";
+import { soak } from "./facade";
+import { phase } from "./scenery";
+import type { Scene } from "./scene";
+import { common } from "./shading";
+
+// Rain, the clouds you can fly through, and every light that shines on a wet road or into the fog.
+// Three draws and three shaders, all of it loaded after the first picture.
+
+// Each drop finds its own place round the lens, falls past it and stays put in the world while the lens moves. One in five is a splash.
+const drops={
+  vertexShader:`
+    uniform float time;uniform vec4 murk;uniform vec3 drift;uniform vec3 heading;uniform float wind;uniform vec3 skyTop;uniform vec3 key;uniform vec3 lamp;uniform float sun;
+    uniform sampler2D groundMap;uniform sampler2D lampMap;uniform vec4 field;uniform vec4 beam;uniform vec3 beamDir;
+    varying vec2 q;varying vec4 ink;varying float kind;
+    float r(float n){return fract(sin(n*12.9898)*43758.5453);}
+    void main(){
+      float i=float(gl_InstanceID),hit=step(mod(i,5.),.5),near=step(mod(i,2.),.5);q=position.xy;kind=hit;
+      vec3 e=cameraPosition,s=vec3(r(i+.1),r(i+31.7),r(i+77.2)),box=hit>.5?vec3(20.,1.,20.):near>.5?vec3(9.,8.,9.):vec3(34.,17.,34.);
+      vec3 fall=vec3(-.9-wind,-10.-3.*s.y,.8),mid=e+vec3(heading.x,0.,heading.z)*box.x*.38,p,w;
+      float t=time*2.4+s.x*7.,life=fract(t);
+      if(hit>.5)s=vec3(r(i+floor(t)*7.3),0.,r(i+floor(t)*3.1+5.));
+      p=s*box+(hit>.5?vec3(0.):fall*time);p=mod(p-mid,box)-box*.5+mid;
+      vec4 g=field.w>0.?textureLod(groundMap,(p.xz-field.xy)*field.z,0.):vec4(0.,0.,0.,hit>.5?99.:-9.);
+      float floor0=abs(g.a),d=distance(p,e),a;vec3 to=normalize(p-e);
+      if(hit>.5){p.y=floor0+.02;vec3 side=normalize(cross(to,vec3(0.,1.,0.)));float k=.012+.03*life;w=p+side*q.x*k+vec3(0.,1.,0.)*(q.y*.5+.5)*k*1.7;d=distance(p,e);a=(1.-life)*.6*step(floor0,e.y);}
+      else{
+        vec3 way=fall-drift*.85;float speed=length(way),run=clamp(speed*(near>.5?.02:.038),.18,1.7);way/=speed;
+        w=p+way*run*q.y*.5+normalize(cross(way,to))*q.x*max(near>.5?.0028:.006,d*.0011);
+        a=(near>.5?.36:.34)*step(field.w>0.?floor0:-9.,p.y);
+      }
+      // A drop is only as bright as the light behind it.
+      vec3 c=skyTop*.55+key*.1;
+      if(field.w>0.)c+=texture2D(lampMap,(p.xz-field.xy)*field.z).rgb*lamp*(1.-sun)*smoothstep(11.,3.,p.y-floor0)*1.1;
+      vec3 b=p-beam.xyz;float len=length(b);if(beam.w>.01)c+=vec3(1.5,1.4,1.2)*beam.w*smoothstep(.8,.97,dot(b/len,beamDir))*max(0.,1.-len/40.);
+      ink=vec4(c,a*murk.w*smoothstep(.45,1.3,d));
+      gl_Position=ink.a>.004?projectionMatrix*viewMatrix*vec4(w,1.):vec4(2.,2.,2.,1.);
+    }`,
+  fragmentShader:`varying vec2 q;varying vec4 ink;varying float kind;uniform float direct;${finish}
+    void main(){
+      float a=(1.-q.x*q.x)*(1.-q.y*q.y);
+      a*=ink.a;gl_FragColor=vec4((direct>.5?finish(ink.rgb):ink.rgb)*a,a*.45);
+    }`,
+};
+// Every lamp, sign and car light is up to four quads: a glow that faces the lens, a shaft through the air, a pool on the road and its reflection in the wet, or in the sea.
+const GLOW=0,SHAFT=1,POOL=2,STREAK=3,SEA=4;
+const lights={
+  vertexShader:`
+    attribute vec4 at;attribute vec4 aim;attribute vec4 ink;uniform sampler2D groundMap;uniform vec4 field;
+    varying vec2 q;varying vec3 c;varying vec3 spot;varying vec3 from;varying float kind;
+    void main(){
+      q=position.xy;kind=aim.w;c=ink.rgb;from=at.xyz;vec3 e=cameraPosition,to=at.xyz-e;float t=q.y*.5+.5,d=length(to);
+      if(kind<.5){vec3 r=normalize(cross(to,vec3(0.,1.,0.)));spot=at.xyz+(r*q.x+cross(r,to/d)*q.y)*at.w-to/d*min(.4,d*.3);}
+      else if(kind<1.5){vec3 way=normalize(aim.xyz),side=normalize(cross(way,to+aim.xyz*.5));spot=at.xyz+aim.xyz*t+side*q.x*mix(ink.a,at.w,t);c*=1.-pow(abs(dot(way,to/d)),6.);}
+      else if(kind<2.5)spot=at.xyz+aim.xyz*t+normalize(vec3(aim.z,0.,-aim.x))*q.x*at.w*mix(.55,1.,t);
+      else{
+        // The shine lies between your feet and the foot of the light, as wide as a rough mirror makes it.
+        float y=ink.a;vec2 way=at.xz-e.xz;float far=length(way),s=mix(min(.7,far*.5),far*1.1,t);way/=max(.01,far);
+        spot=vec3(e.xz+way*s+vec2(way.y,-way.x)*q.x*(at.w+(kind>3.5?.6:.38)*mix(max(.3,e.y-y),at.y-y,min(1.,s/far))),y).xzy;
+        if(field.w>0.&&kind<3.5)for(int i=1;i<8;i++){vec3 p=mix(e,at.xyz,float(i)*.12);if(abs(textureLod(groundMap,(p.xz-field.xy)*field.z,0.).a)>p.y+.4)c*=.0;}
+      }
+      gl_Position=dot(c,c)>1e-7?projectionMatrix*viewMatrix*vec4(spot,1.):vec4(2.,2.,2.,1.);
+    }`,
+  fragmentShader:`
+    uniform sampler2D grain;uniform sampler2D groundMap;uniform vec4 field;uniform float time;uniform vec4 murk;uniform float direct;
+    varying vec2 q;varying vec3 c;varying vec3 spot;varying vec3 from;varying float kind;${finish}${soak}
+    void main(){
+      float a,t=clamp(q.y*.5+.5,0.,1.),x=max(0.,1.-q.x*q.x);vec3 v=spot-cameraPosition;float d=length(v);v/=d;
+      if(kind<.5){float r=length(q);a=max(0.,1.-r);a=a*a*a;}
+      else if(kind<1.5)a=x*x*pow(1.-t,1.3)*smoothstep(0.,.05,t)*(.45+1.1*texture2D(grain,spot.xz*.045+vec2(spot.y*.03+time*.013,time*.008)).r);
+      else if(kind<2.5)a=(exp(-pow(abs(q.x)-.3,2.)*14.)+.35*x)*x*pow(1.-t,1.5)*smoothstep(0.,.14,t);
+      else{
+        vec3 h=normalize(from-spot)-v;vec2 p=spot.xz,n=h.xz/h.y;float sea=step(3.5,kind),wet=sea>.5?.0:soak(texture2D(grain,p*.021),texture2D(grain,p.yx*.173),texture2D(grain,p*.0043)),k=mix(.115,.034,wet);
+        // Grit breaks the shine up, and rain shivers it.
+        n+=(texture2D(grain,p*1.3).rg-.5)*mix(.2,.03,wet)+(texture2D(grain,p*.31+time*vec2(.09,-.07)).ba-.5)*(.02+.07*murk.w);
+        if(sea>.5){n+=(texture2D(grain,p*.047+time*vec2(-.019,.013)).gb-.5)*.3+(texture2D(grain,p*.163+time*vec2(.041,-.03)).ba-.5)*.26*exp(-d*.012);k=.085+.0001*d;}
+        a=1./(1.+dot(n,n)/(k*k));a=a*a*mix(1.,3.4,wet)*(.035+.965*pow(1.-max(0.,-v.y),5.))*x*smoothstep(0.,.08,t)*smoothstep(1.,.86,t);
+        // Sand and planks drink the rain.
+        if(sea<.5&&field.w>0.){vec4 g=textureLod(groundMap,(p-field.xy)*field.z,0.);a*=1.-.97*smoothstep(.08,.17,g.r-g.b)*step(0.,g.a);}
+      }
+      vec3 o=c*a*exp(-d*murk.z*.012);gl_FragColor=vec4(direct>.5?finish(o)-finish(vec3(0.)):o,1.);
+    }`,
+};
+// Domes heaped on domes, the way a cloud grows: a few wide ones, then smaller ones on whatever is there already. One tile is TILE metres.
+const TILE=1500;
+function billows(){
+  const n=512,h=new Float32Array(n*n),m=TILE/n;let seed=7;const r=()=>((seed=Math.imul(seed,48271)%2147483647)&0xffffff)/0x1000000;
+  for(const [many,small,big,sink] of [[95,55,125,.25],[620,20,46,.3],[3000,8,18,.35],[7000,4,8,.4]])for(let k=0;k<many;k++){
+    const x=Math.floor(r()*n),y=Math.floor(r()*n),s=small+(big-small)*r()**2,on=h[y*n+x],R=Math.ceil(s/m);if(big<100&&!on)continue;const base=on-s*sink;
+    for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const q=s*s-(i*i+j*j)*m*m;if(q<=0)continue;const at=(y+j+n)%n*n+(x+i+n)%n,v=base+Math.sqrt(q);if(v>h[at])h[at]=v}
+  }
+  const map=new T.DataTexture(Uint8Array.from(h,v=>Math.min(255,v*1.4+r())),n,n,T.RedFormat);
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.unpackAlignment=1;map.needsUpdate=true;return map;
+}
+// The cloud layer lies between DECK and TOP, over every roof in town. From outside it is a flat sheet, from within a card thirty metres out, and either way a short walk along the line of sight finds the cloud.
+const DECK=165,TOP=218;
+const clouds={
+  vertexShader:`uniform vec4 bank;varying vec3 way;
+    void main(){
+      vec3 p=vec3(position.x*7000.+cameraPosition.x,bank.z,position.y*7000.+cameraPosition.z);
+      if(bank.w>.5){way=vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.)*mat3(viewMatrix);vec4 z=projectionMatrix*vec4(0.,0.,-30.,1.);gl_Position=vec4(position.xy,z.z/z.w,1.);}
+      else{way=p-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);}
+    }`,
+  fragmentShader:`varying vec3 way;uniform vec4 bank;uniform sampler2D billow;uniform float amount;uniform float white;${common}
+    float swell(vec2 p,float blur){return textureLod(billow,(p+time*vec2(2.6,.9))/${TILE}.,blur).r*56.;}
+    void main(){
+      vec3 e=cameraPosition,v=normalize(way);float up=1./(abs(v.y)<1e-4?1e-4:v.y),a=(${DECK}.-e.y)*up,b=(${TOP}.-e.y)*up,t=max(0.,min(a,b)),end=min(max(a,b),2600.),left=1.,far=0.;
+      vec2 lit=normalize(sunDir.xz+vec2(1e-4))*22.;float rise=max(0.,sunDir.y)/max(.05,length(sunDir.xz))*22.,toSun=max(0.,dot(v,sunDir));
+      vec3 c=vec3(0.),shade=mix(mist,zenith,.6)*.52+skyTop*.17,sunlit=key*.52+glow*.17,rim=glow*(pow(toSun,9.)*.8+pow(toSun,3.)*.16)+key*.08,air=mist+glow*pow(toSun,6.)*.38*step(.02,sun);
+      // Every pixel starts a little further along than its neighbour, which turns steps into grain.
+      float dice=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));t+=dice*(3.+t*.012);
+      for(int i=0;i<STEPS;i++){
+        if(t>end||left<.03)break;vec3 p=e+v*t;float y=p.y-${DECK}.,blur=log2(max(1.,t*.0022)),out0=smoothstep(120.,620.,t),low=mix(bank.x,bank.y,out0),tall=1.-.42*out0,h=swell(p.xz,blur)*tall-low,in0=h-y;
+        if(in0<-9.){t+=max(2.5+t*.01,-in0*(.62+.2*dice));continue;}
+        in0+=(textureLod(grain,p.xz*.019+y*.011,0.).r-.5)*13.+(textureLod(grain,p.zx*.071-y*.03,0.).g-.5)*6.;
+        float ds=2.2+t*.011,thick=smoothstep(-1.,9.,in0)*smoothstep(-1.,5.,y+(textureLod(grain,p.xz*.013,0.).b-.5)*9.),hide=1.-exp(-thick*ds*.17);
+        if(hide>.004){
+          float over=max(0.,in0),next=swell(p.xz+lit,blur+1.)*tall-low-y-rise,light=exp(-over*.1-max(0.,next)*.14);
+          vec3 tint=shade*mix(.5,1.15,clamp(y*.024,0.,1.))+sunlit*light*(1.+.35*(1.-thick))+rim*exp(-over*.12);
+          c+=left*hide*mix(tint,air,smoothstep(420.,2100.,t)*.9);left*=1.-hide;far+=hide;
+        }
+        t+=ds*(.85+.3*dice);
+      }
+      // Far out there is nothing but cloud, all the way to the sky.
+      float full=e.y>${DECK}.&&v.y<0.?smoothstep(500.,1100.,t):0.;c+=left*full*air;left*=1.-full;c=mix(c,air*(1.-left),smoothstep(1500.,2500.,t));
+      float open=(1.-left)*amount;c*=amount;vec3 mid=mix(mist,skyTop*.7+key*.34,.4+.5*texture2D(grain,gl_FragCoord.xy*.0004+time*vec2(.05,.21)).r);
+      c=mix(c,mid,white);open=mix(open,1.,white);if(open<.005)discard;gl_FragColor=vec4(emit(c/open,1.).rgb,open);
+    }`,
+};
+type Glim={d:number;x:number;y:number;z:number;c:T.Color;size:number;ground:number;tall:number;axis?:0|1;hue?:number;off?:()=>boolean};
+export type Flood=T.Vector4&{tint?:string};
+const card=()=>{const g=new T.InstancedBufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);return g};
+const bulb=["#ff3b2f","#ffb52e","#3fe08a"].map(c=>new T.Color(c)),white=new T.Color(1.5,1.38,1.15),red=new T.Color(1.7,.07,.05),was=new T.Vector3(),look=new T.Vector3();
+export class Weather {
+  scene:Scene;group=new T.Group();ready=false;max:number;n=0;list:Glim[]=[];floods:Glim[]=[];data:Float32Array[];drift=new T.Vector3();
+  rain:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;glims:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;deck:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;
+  constructor(scene:Scene,town:Town){
+    this.scene=scene;this.hang(scene.floods);const {light,small}=scene,{plan,world}=town.game;
+    const mesh=<G extends T.BufferGeometry>(g:G,m:T.ShaderMaterialParameters,order:number)=>{const o=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,...m}));o.frustumCulled=false;o.renderOrder=order;o.visible=false;this.group.add(o);return o};
+    this.rain=mesh(card(),{...drops,uniforms:{...light,drift:{value:this.drift},heading:{value:new T.Vector3()}},blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor},6);
+    this.max=small?110:300;this.data=[0,1,2].map(()=>new Float32Array(this.max*4));const g=card();["at","aim","ink"].forEach((k,i)=>g.setAttribute(k,new T.InstancedBufferAttribute(this.data[i],4).setUsage(T.DynamicDrawUsage)));
+    this.glims=mesh(g,{...lights,uniforms:{...light},blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6},4);
+    this.deck=mesh(new T.PlaneGeometry(2,2),{...clouds,defines:{STEPS:small?18:30},uniforms:{...light,bank:{value:new T.Vector4()},billow:{value:billows()},amount:{value:0},white:{value:0}}},4);
+    const add=(x:number,y:number,z:number,c:T.Color,size:number,more:Partial<Glim>={})=>{const ground=Math.max(.02,world.floor(x,z,y,0));this.list.push({d:0,x,y,z,c,size,ground,tall:0,...more});};
+    const lamp=new T.Color(1.35,.92,.5);
+    for(const {at,of} of scene.scenery.lampAt)add(at.x,at.y-.1,at.z,lamp,.16,{tall:of?1:0,off:of&&(()=>scene.scenery.hid.has(of))});
+    // A word in neon is one light as wide as the word.
+    for(const s of plan.signs)if(s.glow>.8&&s.y<30)add(s.x+Math.sin(s.yaw)*.4,s.y,s.z+Math.cos(s.yaw)*.4,new T.Color(s.color).multiplyScalar(Math.min(2.4,s.glow)*.55),Math.min(2.6,(s.wide??s.text.length*s.h*.4)*.4));
+    for(const s of plan.signals)for(const [k,x,y] of [[0,-4.6,5.35],[1,-.02,3.4]])add(s.x+Math.cos(s.yaw)*x+Math.sin(s.yaw)*.4,s.y+y,s.z-Math.sin(s.yaw)*x+Math.cos(s.yaw)*.4,bulb[0],.16,{axis:s.axis,hue:k});
+    scene.scene.add(this.group);void scene.ready(this.group).then(()=>{this.ready=true});
+  }
+  // Lights the crew has put up, on top of the city's own.
+  hang(list:Iterable<Flood>){this.floods=[...list].map(l=>({d:0,x:l.x,y:l.y,z:l.z,c:new T.Color(l.tint??"#ffe2b8").multiplyScalar(1.6*l.w),size:.3,ground:NaN,tall:1.7}))}
+  private put(kind:number,x:number,y:number,z:number,w:number,ax:number,ay:number,az:number,c:T.Color,k:number,more=0){
+    if(this.n>=this.max||k<.002)return;const i=this.n++*4,[a,b,d]=this.data;a[i]=x;a[i+1]=y;a[i+2]=z;a[i+3]=w;b[i]=ax;b[i+1]=ay;b[i+2]=az;b[i+3]=kind;d[i]=c.r*k;d[i+1]=c.g*k;d[i+2]=c.b*k;d[i+3]=more;
+  }
+  private car(c:Vehicle,own:boolean,night:number,far:number){
+    const s=specs[c.model],{wet,rain,fog}=this.scene.mood,sin=Math.sin(c.yaw),cos=Math.cos(c.yaw),half=(s.spots[s.spots.length-1]||.8)+(s.kind==="bike"?.25:.78),wide=s.kind==="bike"?0:s.tall>2?.8:.6,y=c.y+(s.tall>2?.85:.62),up=-Math.sin(c.pitch),{x:ex,z:ez}=this.scene.eye.position,air=clamp(fog+rain*.45);
+    const face=(ex-c.x)*sin+(ez-c.z)*cos,seen=clamp(face/(Math.hypot(ex-c.x,ez-c.z)||1)),behind=clamp(-face/(Math.hypot(ex-c.x,ez-c.z)||1)),k=night*(1-smooth((far-65)/35)),f={x:c.x+sin*half,z:c.z+cos*half},b={x:c.x-sin*half,z:c.z-cos*half};
+    for(const i of wide?[-1,1]:[0]){
+      if(!own)this.put(GLOW,f.x+cos*wide*i,y,f.z-sin*wide*i,.3+air*.35+far*.011,0,0,0,white,k*Math.sqrt(seen)*(.6+air*.4));
+      this.put(GLOW,b.x+cos*wide*i,y+.08,b.z-sin*wide*i,.22+air*.25+far*.006,0,0,0,red,k*behind*(.34+air*.3));
+      if(wet>.02&&c.ground)this.put(STREAK,b.x+cos*wide*i,y,b.z-sin*wide*i,.12,0,0,0,red,k*wet*(.2+behind)*2.4,c.y+.035);
+    }
+    if(!c.ground)return;
+    if(!own){
+      this.put(POOL,f.x+sin*.3,c.y+.05,f.z+cos*.3,2.6,sin*15,up*15,cos*15,white,k*.085*(1-.4*wet));
+      if(wet>.02)this.put(STREAK,f.x,y,f.z,wide*.6,0,0,0,white,k*wet*seen*3.2,c.y+.035);
+      if(air>.02)this.put(SHAFT,f.x,y,f.z,1.7,sin*13,up*13-.4,cos*13,white,k*air*.12,.5);
+    }else if(air>.02)this.put(SHAFT,f.x,y,f.z,1.9,sin*15,up*15-.5,cos*15,white,k*air*.07,.5);
+    this.put(POOL,b.x,c.y+.05,b.z,1.7,-sin*4.2,-up*4.2,-cos*4.2,red,k*(.045+.05*behind));
+  }
+  update(town:Town,night:number,dt:number,snap:boolean){
+    const {scene}=this,{light,eye,mood,small,lens}=scene,{game}=town,{x,y,z}=eye.position,out=!town.room&&this.ready,{wet,rain,fog}=mood;
+    // The lens may jump. Rain leans with how it moves, not with where it went.
+    look.set(Math.sin(lens.yaw),0,Math.cos(lens.yaw));if(!snap&&dt>0&&was.distanceTo(eye.position)<6)this.drift.lerp(was.sub(eye.position).multiplyScalar(-1/dt),1-Math.exp(-dt*9));else this.drift.set(0,0,0);was.copy(eye.position);
+    this.rain.visible=out&&rain>.02&&y<DECK;if(this.rain.visible){this.rain.geometry.instanceCount=Math.ceil((small?250:700)*Math.min(1,rain*1.3));(this.rain.material.uniforms.heading.value as T.Vector3).copy(look)}
+    // Lamps and signs, nearest first, then the eight nearest cars.
+    this.n=0;const air=clamp(fog+rain*.4),dark=smooth(night/.35);
+    if(out&&dark>.01){
+      const reach=small?70:120,time=scene.time;this.watch(x,y,z,reach,snap,dt);
+      for(const [c,d] of game.cars.filter(c=>(c.driver||c.id===game.hero.ride)&&!c.sunk&&/car|bike/.test(specs[c.model].kind)).map(c=>[c,Math.hypot(c.x-x,c.z-z)] as const).filter(([c,d])=>d<100&&((c.x-x)*look.x+(c.z-z)*look.z>-14)).sort((a,b)=>a[1]-b[1]).slice(0,small?5:8))this.car(c,c.id===game.hero.ride&&!scene.shot,dark,d);
+      if(air>.02||wet>.02)for(const g of this.near){
+        const d=Math.hypot(g.x-x,g.z-z);if(this.n>this.max-4)break;if(d>reach||(g.x-x)*look.x+(g.z-z)*look.z<-3||g.off?.())continue;if(Number.isNaN(g.ground))g.ground=game.world.floor(g.x,g.z,g.y,0);
+        const on=g.axis===undefined?2:phase(time,g.axis),c=g.axis===undefined?g.c:bulb[on],k=dark*smooth((reach-d)/(reach*.35)),h=g.axis===undefined?g.y:g.y+(1-on)*.38;
+        if(wet>.02&&g.ground<y-.3)this.put(STREAK,g.x,h,g.z,g.size,0,0,0,c,k*wet*(g.tall?2.2:1.5),g.ground+.035);
+        if(air>.02){this.put(GLOW,g.x,h,g.z,(g.tall?1.5:.6)+g.size*.9+air*1.3,0,0,0,c,k*air*(g.tall?.4:.2));if(g.tall)this.put(SHAFT,g.x,h,g.z,2.4*g.tall,0,(g.ground-h)*.98,0,c,k*air*.14*g.tall,.14)}
+      }
+      // Whatever stands along the shore is seen in the sea.
+      for(const g of this.sea){const c=g.axis===undefined?g.c:bulb[phase(time,g.axis)];this.put(SEA,g.x,g.y,g.z,g.size*1.3,0,0,0,c,dark*(g.tall?2.6:2)*smooth((460-g.d)/200),.05)}
+    }
+    const g=this.glims.geometry;g.instanceCount=this.n;this.glims.visible=this.n>0;if(this.n)for(const k of ["at","aim","ink"]){const a=g.getAttribute(k) as T.InstancedBufferAttribute;a.clearUpdateRanges();a.addUpdateRange(0,this.n*4);a.needsUpdate=true}
+    // The clouds on the dome give way to the ones you can fly through.
+    const u=this.deck.material.uniforms,rise=out?smooth((y-55)/70):0,over=smooth((y-DECK)/30);this.deck.visible=rise>0;
+    if(rise){const rainy=Math.max(over,rain),within=y>DECK-2&&y<TOP+1;(u.bank.value as T.Vector4).set(mix(17,8,rainy),mix(12,-18,rainy),y>DECK?TOP:DECK,within?1:0);u.amount.value=rise;u.white.value=smooth((y-DECK-2)/14)*(1-smooth((y-DECK-24)/14))*.9;scene.sky.uniforms.cover.value=mix(scene.sky.uniforms.cover.value,-1.6,smooth((y-70)/70))}
+  }
+  near:Glim[]=[];sea:Glim[]=[];beat=0;
+  // Four times a second the lights near enough to matter are picked out, nearest first.
+  private watch(x:number,y:number,z:number,reach:number,snap:boolean,dt:number){
+    if((this.beat-=dt)>0&&!snap)return;this.beat=.25;const bay=shore(x,z)<70&&y<60,near=(a:Glim,b:Glim)=>a.d-b.d;for(const l of [this.list,this.floods])for(const g of l)g.d=Math.hypot(g.x-x,g.z-z);
+    this.near=[...this.floods,...this.list].filter(g=>g.d<reach+15).sort(near);
+    this.sea=bay?this.list.filter(g=>{const k=y/(y+g.y);return g.d<460&&g.d>6&&(g.x-x)*look.x+(g.z-z)*look.z>0&&shore(x+(g.x-x)*k,z+(g.z-z)*k)<-1}).sort(near).slice(0,this.scene.small?24:70):[];
+  }
+  dispose(){this.group.removeFromParent();for(const m of [this.rain,this.glims,this.deck]){m.geometry.dispose();m.material.dispose()}(this.deck.material.uniforms.billow.value as T.Texture).dispose()}
+}

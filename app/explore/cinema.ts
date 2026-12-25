@@ -73,8 +73,11 @@ void main(){
 const composite=(finish:string)=>`
 uniform sampler2D map;uniform sampler2D glow;uniform sampler2D shade;uniform vec2 shadeTexel;
 uniform float bloom;uniform float occlude;uniform vec3 sun;uniform vec3 shaft;uniform float speed;uniform float mute;uniform float aspect;uniform float time;
+uniform sampler2D soft;uniform sampler2D depth;uniform vec4 lens;uniform float film;uniform float under;
 varying vec2 uv0;
 ${finish}
+// How far out of focus this spot is. Only what lies behind the subject softens.
+float haze(vec2 uv){float d=1./(lens.z*(texture2D(depth,uv).r*2.-1.)+lens.w);return clamp((d-lens.x)/d*lens.y-.1,0.,1.);}
 void main(){
   vec2 uv=uv0;
   vec3 c;
@@ -83,11 +86,20 @@ void main(){
     float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
     c=(texture2D(map,uv).rgb*2.+texture2D(map,uv-v*.333*j).rgb+texture2D(map,uv-v*(.333+.333*j)).rgb+texture2D(map,uv-v*(.667+.333*j)).rgb)*.2;
   }else c=texture2D(map,uv).rgb;
+  if(lens.x>0.){
+    float k=haze(uv);
+    if(k>.01){
+      // Anything sharp stays out of the blur behind it, so no outline glows.
+      vec3 s=textureLod(soft,uv,k*1.4).rgb*k;float w=k,a=.4;
+      for(int i=0;i<8;i++){vec2 at=uv+vec2(cos(a)/aspect,sin(a))*sqrt((float(i)+.7)/8.)*k*.0105;float b=haze(at);s+=textureLod(soft,at,k*1.4).rgb*b;w+=b;a+=2.3999632;}
+      c=mix(c,s/w,smoothstep(0.,.22,k));
+    }
+  }
   if(occlude>0.){
     vec2 s=shadeTexel;
     vec2 ao=vec2(0.);for(int i=0;i<9;i++)ao+=texture2D(shade,uv+s*(vec2(float(i%3),float(i/3))-1.)*1.34).rg;ao/=9.;
     // Sunlit and glowing places are lit from one side, so a corner hides less of it.
-    float lum=dot(c,vec3(.3,.59,.11));c*=mix(1.,ao.r,occlude*(1.-.55*smoothstep(.7,2.4,lum)))*mix(1.,ao.g,.6*smoothstep(.2,.9,lum));
+    float lum=dot(c,vec3(.3,.59,.11));c*=mix(1.,ao.r,occlude*(1.-.55*smoothstep(.7,2.4,lum)))*mix(1.,ao.g,max(.6*smoothstep(.2,.9,lum),under));
   }
   if(bloom>0.){
     vec3 g=texture2D(glow,uv).rgb;
@@ -98,18 +110,20 @@ void main(){
       c+=rays*shaft*sun.z*(1.-smoothstep(.1,1.25,length((sun.xy-uv)*vec2(aspect,1.))));
     }
   }
-  c=finish(c);
+  c=finish(c);c=mix(c,c*c*(3.-2.*c),film*.3);
   vec2 q=(uv-.5)*vec2(mix(1.,aspect,.35),1.);
   c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(.86,.9,1.02),mute*smoothstep(-.1,.6,length(q)));
-  c*=1.-smoothstep(.38,1.1,length(q))*(.2+mute*.5);
-  c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+time*61.,vec2(.06711056,.00583715))))-.5)/170.;
+  c*=1.-smoothstep(.38,1.1,length(q))*(.2+mute*.5+film*.16);
+  c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+time*61.,vec2(.06711056,.00583715))))-.5)/mix(170.,48.,film);
   gl_FragColor=vec4(c,1.);
 }`;
 
-export type Look={bloom:number;occlude:number;speed:number;mute?:number;shaft:T.Vector3;sun?:T.Vector3;knee:number};
+export type Look={bloom:number;occlude:number;speed:number;mute?:number;shaft:T.Vector3;sun?:T.Vector3;knee:number;
+  // For a film: how much it looks like one, how far away its subject is, and how dark it is under things at night.
+  film?:number;focus?:number;under?:number};
 export const look=():Look=>({bloom:.55,occlude:1,speed:0,shaft:new T.Vector3(.1,.075,.04),knee:.92});
 const camera=new T.OrthographicCamera(-1,1,1,-1,0,1);
-const project=new T.Vector3();
+const project=new T.Vector3(),overhead=new T.Vector3(.12,1,.08).normalize();
 
 // Without a graphics card the processor draws every pixel, so start at the lowest quality.
 export function emulated(gl:WebGL2RenderingContext){
@@ -127,6 +141,7 @@ export class Cinema {
   quad:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;
   main?:T.WebGLRenderTarget;
   shade?:T.WebGLRenderTarget;
+  soft?:T.WebGLRenderTarget;
   chain:T.WebGLRenderTarget[]=[];
   key="";
   passes:Record<"ao"|"down"|"up"|"mix",T.ShaderMaterial>;
@@ -142,7 +157,7 @@ export class Cinema {
       up:pass(up,{map:{value:null},texel:{value:new T.Vector2()}}),
       mix:pass(composite(curve),{map:{value:null},glow:{value:null},shade:{value:null},shadeTexel:{value:new T.Vector2()},bloom:{value:0},occlude:{value:0},
         sun:{value:new T.Vector3()},shaft:{value:new T.Vector3()},speed:{value:0},mute:{value:0},aspect:{value:1},time:{value:0},
-        exposure:light.exposure}),
+        soft:{value:null},depth:{value:null},lens:{value:new T.Vector4()},film:{value:0},under:{value:0},exposure:light.exposure}),
     };
     this.passes.up.blending=T.AdditiveBlending;this.passes.up.transparent=true;
     const g=new T.BufferGeometry();
@@ -176,10 +191,16 @@ export class Cinema {
       const u=passes.ao.uniforms;
       u.depth.value=main.depthTexture;u.unproject.value.copy(eye.projectionMatrixInverse);
       u.size.value.set(width,height);u.lens.value.set(eye.projectionMatrix.elements[0]*.5,eye.projectionMatrix.elements[5]*.5);
-      if(options.sun)project.copy(options.sun).transformDirection(eye.matrixWorldInverse);u.sun.value.set(project.x,project.y,project.z,options.sun?1:0);
+      const from=options.under?overhead:options.sun;if(from)project.copy(from).transformDirection(eye.matrixWorldInverse);u.sun.value.set(project.x,project.y,project.z,from?1:0);
       this.run(passes.ao,this.shade);
     }
-    const mix=passes.mix.uniforms;
+    const mix=passes.mix.uniforms,near=options.focus??0;mix.film.value=options.film??0;mix.under.value=options.under??0;
+    if(near){
+      const u=passes.down.uniforms,e=eye.projectionMatrixInverse.elements,[{width:w,height:h}]=this.chain;this.soft??=new T.WebGLRenderTarget(w,h,{...this.light,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
+      u.map.value=main.texture;u.texel.value.set(1/width,1/height);u.knee.value=0;this.run(passes.down,this.soft);
+      // The nearer the subject, the softer what lies behind it.
+      mix.soft.value=this.soft.texture;mix.depth.value=main.depthTexture;mix.lens.value.set(near,T.MathUtils.clamp(5/near,0,1.1),e[11],e[15]);
+    }else mix.lens.value.x=0;
     if(options.bloom>0){
       let from=main.texture,w=width,h=height;
       for(const [i,to] of this.chain.entries()){
@@ -209,9 +230,9 @@ export class Cinema {
     renderer.autoClear=clear;
   }
   release(){
-    this.main?.depthTexture?.dispose();this.main?.dispose();this.shade?.dispose();
+    this.main?.depthTexture?.dispose();this.main?.dispose();this.shade?.dispose();this.soft?.dispose();
     for(const t of this.chain)t.dispose();
-    this.main=this.shade=undefined;this.chain=[];this.key="";
+    this.main=this.shade=this.soft=undefined;this.chain=[];this.key="";
   }
   dispose(){
     this.release();this.quad.geometry.dispose();for(const p of Object.values(this.passes))p.dispose();
