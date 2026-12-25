@@ -79,8 +79,8 @@ export const words:Record<string,Line>={
   "wrecks-keys-4":["max","I was told not to."],
   "wrecks-keys-5":["mover","Suit yourself. It's scrap anyway. Lovely engine."],
 
-  // PLAY "strip". mark: (28,-440) facing south in the blue hatch. todo: "Get to Nana's before the door shuts". Countdown on screen.
-  // He is hardly in the seat when three sedans come round the corner behind him, and somebody sits up in the back. Say strip-1 to strip-3 in the
+  // PLAY "strip". mark: (22.4,-436) facing south in the blue hatch. todo: "Get to Nana's before the door shuts". Countdown on screen.
+  // He is hardly in the seat when three sedans come round the corner behind him, and somebody sits up in the seat beside him. Say strip-1 to strip-3 in the
   // first straight. Then down the strip, and west to (-267,411). At about z 0 the supermarket cart crosses the road, in no hurry.
   // It can go wrong on the clock or by being boxed in.
   // lost: ["The door is shut","Nana does not open doors twice. She made an exception."]
@@ -117,7 +117,7 @@ export const words:Record<string,Line>={
   "wrecks-wrong-3":["invoice","This is a scenic route. I do not bill for those."],
   "wrecks-wrong-4":["nana","You're leaving. Don't leave. Turn."],
 
-  // FILM proof, silent 1. The door hits the ground behind them. Dark, then one work lamp. Nana already has the bonnet up and a torch in her teeth.
+  // FILM proof, silent 1. The door hits the ground behind them. Nana is already reading the number off the bonnet, wrench in hand.
   // On the last two lines Invoice takes a bolt out of his breast pocket and holds it to the light like a jewel. Cut on it.
   "wrecks-proof-1":["nana","Number matches. Crushed in March, says the letter."],
   "wrecks-proof-2":["invoice","I died in its twin. Very well, too. The door was plywood."],

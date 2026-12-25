@@ -81,7 +81,7 @@ function quiet(s:Story,at:{x:number;z:number},on:boolean){
 // Everybody else has pulled over to the kerb by the time the picture cuts.
 function aside(s:Story,from:number,to:number){
   let l=waiting.get(s),i=0;if(!l)waiting.set(s,l=new Set());
-  for(const c of s.game.cars)if(c!==s.game.riding&&c.id!=="blue"&&!c.keep&&c.x>-2&&c.x<60&&c.z>from&&c.z<to){const e=i%2?-1:1;s.game.put(c,28+e*11.2,to-6-(i++>>1)*11,e>0?Math.PI:0);c.goal={x:c.x,z:c.z,v:0};l.add(c)}
+  for(const c of s.game.cars)if(c!==s.game.riding&&c.id!=="blue"&&!c.keep&&c.x>-2&&c.x<60&&c.z>from&&c.z<to){const e=i%2?-1:1,own=c.driver;s.game.put(c,28+e*11.2,to-6-(i++>>1)*11,e>0?Math.PI:0).driver=own;c.goal={x:c.x,z:c.z,v:0};l.add(c)}
 }
 // Close enough to read the paint, and gone. It is worth a little speed.
 function graze(s:Story,g:Game){
