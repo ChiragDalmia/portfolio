@@ -22,7 +22,7 @@ const cuts:Record<"double"|"jump",[string,string][]>={
 const lose=(s:Story,k:keyof typeof cuts)=>{s.now!.lost=cuts[k][(s.takes-1)%3];return "fail" as const};
 // One of four, in turn, and only when nobody is talking.
 const one=(s:Story,base:string,every:number)=>{
-  const t=s.game.time;if(!s.quiet||t-(s.told[base]??-99)<every)return false;s.told[base]=t;s.n[base]=(s.n[base]??0)+1;s.say("drive-"+base+"-"+((s.n[base]-1)%4+1),0);return true;
+  const t=s.game.time;if(!s.quiet||t-(s.told[base]??-99)<every)return false;s.told[base]=t;s.n[base]=(s.n[base]??0)+1;const id=["drive",base,(s.n[base]-1)%4+1].join("-");s.say(id,0);return true;
 };
 
 // The two of them in the car. If he climbs out, or loses it, it comes back to him.
@@ -127,7 +127,7 @@ const opening:Shot[]=[
   },tick(s,g,t,dt){if(at(t,dt,1.7)){s.pose("pip","point","clipboard");s.who("pip").yaw=-2.5}if(at(t,dt,2.3))g.hero.yaw=2.5}},
   {from:()=>[-142.3,2.45,336.6,-143.3,2.42,334.5,42],to:()=>[-142.6,2.45,336,-143.3,2.4,334.5,40],say:["drive-open-6"],begin(s){s.put("pip",-139.4,337.4,-2);s.place(-146.4,337.6,2.3)}},
   // Down the length of the headlights, past the man with the pen, and in on the wrong side.
-  {for:3.7,tall:s=>[-119.4,1.6,339.2,-127,2.4,336.7,62],from:()=>[-119.2,1.6,339.4,-127,2.2,336.6,44],to:()=>[-119.6,1.6,338.8,-127,2.3,336.4,42],begin(s){
+  {for:3.7,tall:()=>[-119.4,1.6,339.2,-127,2.4,336.7,62],from:()=>[-119.2,1.6,339.4,-127,2.2,336.6,44],to:()=>[-119.6,1.6,338.8,-127,2.3,336.4,42],begin(s){
     s.act();s.place(...boot);s.go("stunt").mate="";s.extra("usher","Usher","suit",-128.2,339.3,2.2);s.pose("usher","reach","pen");s.put("khan",-121.6,340.4,-2.2);s.pose("khan",undefined,"umbrella");s.walk("khan",-123.2,337.6,2.1);shoo(s,-122,337,10,6);
   },tick(s,g,t,dt){if(at(t,dt,1.5))s.walk("khan",-123.6,335.2,2.3);if(at(t,dt,2.5)){s.walk("khan",-127.4,335.3,2.4);s.pose("khan",undefined,"folded")}}},
   {from:me(h=>[h.x+3.1,h.y+1.2,h.z-.75,h.x-.4,h.y+.85,h.z,34]),to:me(h=>[h.x+2.8,h.y+1.18,h.z-.6,h.x-.4,h.y+.87,h.z,32]),tall:me(h=>[h.x+2.5,h.y+1.22,h.z-.3,h.x-.4,h.y+.8,h.z,60]),say:["drive-open-7","drive-open-8"],begin(s,g){s.go("stunt").mate="khan";g.emit("door",g.hero,.8,"coupe");s.move("lot",{on:false})}},
