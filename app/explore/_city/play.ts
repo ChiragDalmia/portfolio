@@ -171,7 +171,7 @@ export class Play {
     const say=(id:string,key:string,text:string,touch=text)=>{if(this.tips.has(id))return;this.tips.add(id);this.hud.hint(key,finger?touch:text);this.aloud(finger?touch:this.controls.label(key)+": "+text)};
     if(!c&&!t.room&&this.roamed>5&&h.state==="foot")say("run","run","Hold to run","Push further to run");
     if(c&&kind!=="plane"&&this.rode>2.6)say("boost","run","Hold for full speed","Push further for full speed");
-    if(c&&!t.story.chasers.length&&(this.rode>(kind==="plane"?30:9)||this.rest>2.4))say("off","hop","Get out, moving or not","Get out works moving or not");
+    if(c&&!t.story.busy&&!t.story.chasers.length&&(this.rode>(kind==="plane"?30:9)||this.rest>2.4))say("off","hop","Get out, moving or not","Get out works moving or not");
     if(kind==="plane"){if(c!.ground)say("open","up","Open the throttle","Push up to open the throttle");else say("climb",this.settings.invert?"up":"down","Pull back to climb. Bank, then pull, to turn","Pull "+(this.settings.invert?"up":"down")+" to climb. Bank, then pull, to turn");if(this.rode>14&&!finger)say("lever","run","Throttle up. "+this.controls.label("slow")+" brings it down")}
     if(this.rode>22&&Math.abs(cmd.x)>.6&&c&&speed(c)>24&&(kind==="car"||kind==="bike"))say("drift","act","Hold to drift, let go for a boost");
     if(!h.ground&&h.vy<-8&&(h.state==="foot"||h.state==="tumble")&&h.y-g.world.floor(h.x,h.z,h.y)>9)say("drop","hop","Open the parachute");
