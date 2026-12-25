@@ -80,7 +80,7 @@ export class Stage {
     if(slot.off!==off){slot.echo.disconnect();slot.echo.connect(off);slot.off=off}
     const source=this.audio.createBufferSource();
     source.buffer=buffer;source.playbackRate.value=rate;source.connect(slot.shape);
-    slot.shape.frequency.setValueAtTime(cut,at);slot.out.gain.setValueAtTime(level,at);
+    slot.shape.frequency.setValueAtTime(Math.min(cut,20000),at);slot.out.gain.setValueAtTime(level,at);
     slot.pan.pan.setValueAtTime(clamp(pan,-1,1),at);slot.echo.gain.setValueAtTime(tape&&this.tape?tape:echo,at);
     // A bowed note goes round for as long as somebody holds it.
     if(loop&&hold){source.loop=true;source.loopStart=loop;source.loopEnd=buffer.duration}
@@ -152,7 +152,7 @@ export class Bed {
         return s;
       });
     }else if(this.loops.length&&now-this.quiet>12)this.stop();
-    follow(this.out.gain,this.loops.length?level*.72:0,now,ease);follow(this.shape.frequency,cut,now,ease);follow(this.side.pan,pan,now,.15);
+    follow(this.out.gain,this.loops.length?level*.72:0,now,ease);follow(this.shape.frequency,Math.min(cut,20000),now,ease);follow(this.side.pan,pan,now,.15);
   }
   stop(){for(const s of this.loops){s.stop();s.disconnect()}this.loops=[];if(this.quiet)this.bank.drop(this.key)}
 }
@@ -176,6 +176,6 @@ export class Mover {
       follow(gain,level,now+.034,.05);this.settled=now+.06;
     }else{follow(this.wire.delayTime,lag,now,.07);if(now>this.settled)follow(this.out.gain,level,now,.07)}
     this.far=lag;
-    follow(this.pan.pan,clamp(pan,-1,1),now,.07);follow(this.shape.frequency,cut,now,.08);
+    follow(this.pan.pan,clamp(pan,-1,1),now,.07);follow(this.shape.frequency,Math.min(cut,20000),now,.08);
   }
 }
