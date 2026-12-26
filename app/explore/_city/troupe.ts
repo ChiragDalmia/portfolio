@@ -15,7 +15,7 @@ void main(){
   if(abs(part.x)<well.x&&part.y>.21&&part.y<well.y&&part.z>well.z&&part.z<well.w)discard;
   // In a close-up through the windscreen, the hood and the roof edge nearest the lens go dark (see dim), and the faces behind them are what is lit.
   // A pane in the roof, so the camera behind a car can see who is in it. Its seal is black.
-  float hole=part.y>hatch.y?max(abs(part.x)-hatch.x,max(hatch.z-part.z,part.z-hatch.w)):1.;if(hole<0.)discard;`).replace("gl_FragColor=emit(","if(hole<.03)c*=.1;if(veil<-1.5){vec3 v=normalize(away);float edge=1.-max(0.,-dot(v,n));c+=base*(skyTop*.55+key*.16+vec3(.1,.125,.15))+(skyTop+.05)*vec3(.5,.75,1.1)*edge*edge*max(0.,dot(n,normalize(vec3(-v.z,.35,v.x))))*.5;}if(part.y>well.y-.3){float dim=mix(1.,mix(.15,1.,smoothstep(3.2,8.,length(away))),smoothstep(well.w-1.2,well.w-.7,part.z));c*=dim;extra*=dim;}gl_FragColor=emit(");
+  float hole=part.y>hatch.y?max(abs(part.x)-hatch.x,max(hatch.z-part.z,part.z-hatch.w)):1.;if(hole<0.)discard;`).replace("gl_FragColor=emit(","if(hole<.03)c*=.1;if(veil<-1.5){vec3 v=normalize(away);float edge=1.-max(0.,-dot(v,n));c+=base*(skyTop*.55+key*.16+vec3(.1,.125,.15))+(skyTop+.05)*vec3(.5,.75,1.1)*edge*edge*max(0.,dot(n,normalize(vec3(-v.z,.35,v.x))))*.5;}if(veil>-1.5&&part.y>well.y-.3){float dim=mix(1.,mix(.15,1.,smoothstep(3.2,8.,length(away))),smoothstep(well.w-2.4,well.w-1.5,part.z));c*=dim;extra*=dim;}gl_FragColor=emit(");
 // One draw for every copy of a model. Poses, places and paint live in a texture.
 export class Troupe {
   max:number;pane?:T.Mesh;low?:Troupe;open=false;over=0;n=0;near=0;shown=0;cast=0;cells:Float32Array;map:T.DataTexture;
