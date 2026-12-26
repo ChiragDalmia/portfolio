@@ -353,7 +353,7 @@ export function tops(k:Tools,list:Building[]){
     else if(kind===3){for(const z of [-.1,.12,.32])line(s,-w*.36,z*d,w*.2,z*d);s.put("chair",w*.3,d*.2,1)}
     else if(kind===4){for(let i=0;i<Math.min(4,Math.floor(d/3.4));i++)for(const a of [-.22,.12])s.bit("wedge",a*w,.05,d*.38-i*3,w*.28,1,1.7,"#2f5fb0");cooler(s,x,hz+.6)}
     else{cooler(s,x,-d*.2);cooler(s,x+q*3.4,-d*.2);s.box(x,.1,d*.12,.7,.7,d*.4,"#9fb0b8",{soft:true});s.rod([x,0,d*.38],[x,6.5,d*.38],.07,"#d5563f");s.box(x,6.4,d*.38,.3,.3,.3,"#ff3b2f",{soft:true,glow:240})}
-    for(const a of [.3,.42]){s.drum(-q*w*a,0,d*.42,.34,.12,"#6d767c",{sides:8});s.drum(-q*w*a,.1,d*.42,.2,.62,"#b9c0c2",{sides:8,soft:true});s.drum(-q*w*a,.72,d*.42,.42,.2,"#a9b1b4",{top:.12,sides:10,soft:true})}
+    for(const a of [.3,.42]){s.drum(-q*w*a,0,d*.42,.34,.12,"#6d767c",{sides:8,soft:true});s.drum(-q*w*a,.1,d*.42,.2,.62,"#b9c0c2",{sides:8,soft:true});s.drum(-q*w*a,.72,d*.42,.42,.2,"#a9b1b4",{top:.12,sides:10,soft:true})}
   }
 }
 // Gull Gas and the Flamingo Motel, on the first corner off the beach.
