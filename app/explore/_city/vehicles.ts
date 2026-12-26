@@ -124,7 +124,7 @@ export class Vehicles {
     frame.at.compose(v.set(c.x,c.y+bob+heave+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0)+pivot,c.z),q.setFromEuler(e.set(c.pitch-dive+chop,c.yaw,sway+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035),"YXZ")),one);if(pivot)frame.at.multiply(n.makeTranslation(0,-pivot,0));
     Object.assign(frame,{steer,mount,near:d,veil,pivot:undefined,turn:undefined});
     // Only the door on his side swings, and it follows him in and out.
-    const rode=!!c.driver||own;if(rode!==s.rode){if(s.live&&d<40)s.ajar=.62;s.rode=rode}s.ajar=Math.max(0,s.ajar-dt);const board=(game.hero as {board?:{car:string;side:number;t:number;out:boolean}}).board,by=board?.car===c.id?board.out?clamp(Math.min(board.t/.25,(1-board.t)/.38)):clamp(Math.min((board.t-.12)/.23,(1-board.t)/.2)):undefined,wide=by??(s.ajar>.12?1:0),swing=Math.min(1,dt*(by!==undefined?30:s.ajar>.12?14:10));
+    const rode=!!c.driver||own;if(rode!==s.rode){if(s.live&&d<40)s.ajar=.62;s.rode=rode}s.ajar=Math.max(0,s.ajar-dt);const board=game.hero.board,by=board?.car===c.id?board.out?clamp(Math.min(board.t/.25,(1-board.t)/.38)):clamp(Math.min((board.t-.12)/.23,(1-board.t)/.2)):undefined,wide=by??(s.ajar>.12?1:0),swing=Math.min(1,dt*(by!==undefined?30:s.ajar>.12?14:10));
     if(board?.car===c.id&&board.side<0){s.other+=(wide-s.other)*swing;s.door-=s.door*swing}else{s.door+=(wide-s.door)*swing;s.other-=s.other*Math.min(1,dt*10)}
     if(own){const [y,z,wide,tilt]=badges[c.model];this.plated=c.model;this.badge.multiplyMatrices(frame.at,n.compose(v.set(0,y,z),q.setFromEuler(e.set(tilt,Math.PI,0,"XYZ")),axis.setScalar(wide)))}
     if(this.used>=this.rows)return;const kind=this.kind(c.model),l=this.pick(kind,fine,time,own?0:d);if(!l)return;

@@ -299,6 +299,8 @@ export class Game {
       for(const id of [c.driver,c.mate])if(id&&this.named.has(id)){const a=this.actor(id);if(a)Object.assign(a,{x:c.x,y:c.y+.4,z:c.z,yaw:c.yaw,vx:0,vy:0,vz:0,state:"drive"})}
       if(c.id===h.ride)continue;
       const d=Math.hypot(c.x-h.x,c.z-h.z);c.fuse=Math.max(0,c.fuse-dt);c.daze=Math.max(0,c.daze-dt);
+      // Other people have theirs mended once it is out of sight.
+      if(d>160&&c.dents&&!c.left&&!c.mine&&!c.keep){c.dents=undefined;c.harm=0}
       if(c.sunk){
         ride(c,this.world,still,dt);
         if(c.sunk>2.6){const {driver,goal}=c;if(driver==="npc")this.respawn(c);else if(specs[c.model].kind==="car"||specs[c.model].kind==="bike"){this.tow(c,c);c.driver=driver;c.goal=goal}}
@@ -403,8 +405,8 @@ export class Game {
           a.vx+=nx*p*mb;a.vz+=nz*p*mb;b.vx-=nx*p*ma;b.vz-=nz*p*ma;
           if(a!==own)a.spin+=(Math.cos(a.yaw)*nx-Math.sin(a.yaw)*nz)*Math.sign(ka)*hard*4.8*mb/all;if(b!==own)b.spin-=(Math.cos(b.yaw)*nx-Math.sin(b.yaw)*nz)*Math.sign(kb)*hard*4.8*ma/all;
           for(const o of [a,b])if(hard>.25&&o.id!==h.ride&&(o===a?mb:ma)>all*.15){o.vy+=hard*7;o.ground=false;o.daze=.5+hard}
-          // Both of them carry it away, the lighter one the more.
-          if(hard>.03){const k=1.3*-into;for(const [o,m,way,at] of [[a,mb,-1,ka],[b,ma,1,kb]] as const){const share=k*Math.min(1,1.25*m/all);o.harm+=hard*Math.min(1,1.4*m/all);dent(o,nx*way,nz*way,share,at)}}
+          // Both of them carry it away, the lighter one the more. Two in a queue that touch have nothing to show for it.
+          if(hard>.03){const k=1.3*-into;for(const [o,m,way,at] of [[a,mb,-1,ka],[b,ma,1,kb]] as const){const share=k*Math.min(1,1.25*m/all);o.harm+=hard*Math.min(1,1.4*m/all);if(own||hard>.22)dent(o,nx*way,nz*way,share,at)}}
           if(hard>.03)this.emit("crash",{x:(a.x+b.x)/2,y:a.y+.6,z:(a.z+b.z)/2},hard,a.model);
         }
       }

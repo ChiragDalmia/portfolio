@@ -131,8 +131,9 @@ function* seek(plan:Plan,from:Spot,to:Spot,rides:Ride[]):Slow<Point[]>{
   const on=streets(plan),far=Math.max(Math.abs(to.x-from.x),Math.abs(to.z-from.z)),there=(x:number,z:number,y:number)=>Math.hypot(x-to.x,z-to.z)<2.6&&(to.y===undefined||Math.abs(to.y-y)<1.4),road=(x:number,z:number,y:number)=>Math.abs((on.get(square(x,z))??99)-y)<1;
   const wet=w.land(to.x,to.z)<-.4&&(to.y===undefined||to.y<1.2),reach=(p:Point)=>Math.hypot(p.x-to.x,p.z-to.z);
   const find=function*(done:typeof there,fine:boolean):Slow<{end:Spot;way:Spot[]}|undefined>{
+    // On wheels it first looks for a way with room for a car.
     let near:Spot[]|undefined,wide=0;const goal=done===there;
-    for(const [pace,r,span] of fine?[[2,1.05,46],[1,.42,34],[.5,.42,60]]:[[2,1.05,46],[1,.42,34]]){
+    for(const [pace,r,span] of [...from.ride?[[2,2.3,46]]:[],[2,1.05,46],[1,.42,34],...fine?[[.5,.42,60]]:[]]){
       if(goal&&far>pace*span+3)continue;const way=yield* feel(w,from,done,pace,r,span,goal?to:undefined);if(!way)continue;const end=way[way.length-1];
       if(goal&&wet||done(end.x,end.z,end.y??0))return {end,way:yield* pull(w,from,way,r*.9)};if(!near||reach(end)<reach(near[near.length-1])){near=way;wide=r*.9}
     }

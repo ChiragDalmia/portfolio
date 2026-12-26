@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { plan } from "../city/plan.ts";
 import { World } from "../city/world.ts";
-import { body,ride,specs,speed } from "../city/ride.ts";
+import { body,dent,ride,specs,speed } from "../city/ride.ts";
 import { random } from "../city/spatial.ts";
 
 const city=plan([]),world=new World(city),dt=1/60;
@@ -56,4 +56,13 @@ test("a plane takes off, climbs and lands, and a boat stays afloat",()=>{
   assert.ok(p.y>40,`climbed to ${p.y.toFixed()}`);
   const b=body("launch",200,0,-200,.4);for(let i=0;i<60*40;i++)ride(b,world,{go:1,steer:Math.sin(i/90),boost:true,hop:false},dt);
   assert.ok(world.water(b.x,b.z)&&b.y>=0&&b.y<8);
+});
+test("metal gives where it was hit, deeper for a harder hit, and never without end",()=>{
+  const soft=body("sedan",0,0,0,0),hard=body("sedan",0,0,0,0);dent(soft,0,1,9);dent(hard,0,1,34);
+  assert.ok(soft.dents[0][2]>1.5&&hard.dents[0][2]>1.5,"a front hit is in front");assert.ok(hard.dents[0][3]>soft.dents[0][3]*2);assert.ok(hard.dents.length>1,"a hard one folds the panels beside it");
+  // Turned round, the same wall is on the other side of the car. The driver sits on the left, at plus x.
+  const side=body("sedan",0,0,0,Math.PI/2);dent(side,0,1,25);assert.ok(side.dents[0][0]<-.6&&Math.abs(side.dents[0][2])<1,JSON.stringify(side.dents));
+  const nudge=body("sedan",0,0,0,0);dent(nudge,0,1,3);assert.equal(nudge.dents,undefined);const boat=body("launch",0,0,0,0);dent(boat,0,1,30);assert.equal(boat.dents,undefined);
+  const rng=random(3),all=body("coupe",0,0,0,0);for(let i=0;i<200;i++){const a=rng()*6.283;dent(all,Math.sin(a),Math.cos(a),5+rng()*60)}
+  assert.ok(all.dents.length<=6&&all.dents.every(d=>d.every(Number.isFinite)&&d[3]<=.55));
 });
