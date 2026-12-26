@@ -33,12 +33,14 @@ test("a held slide pays out as a boost, and a tap of the button does not",()=>{
 });
 test("nobody can take a cent or a step from you, whatever you do to them",()=>{
   // Punch everybody in reach, drive at the rest, bring the patrol and stand in the traffic.
-  const g=new Game(city),m=new Games(g,{}),h=g.hero,rng=random(21);g.cash=500;let floor=500,thrown=0,punches=0;
+  const g=new Game(city),m=new Games(g,{}),h=g.hero,rng=random(21);g.cash=500;let floor=500,thrown=0,punches=0,fast=0;
   const watch=()=>{assert.ok(g.cash>=floor,"cash fell to "+g.cash);floor=g.cash;for(const e of g.events){if((e.kind==="punch"||e.kind==="hit")&&Math.hypot(e.x-h.x,e.z-h.z)<.1&&e.who&&e.who!=="zip")thrown++;if(e.kind==="punch")punches++}g.events.length=0};
   for(let k=0;k<14;k++){
     const a=g.actors.filter(a=>!a.fixed&&a.state!=="drive"&&a.floor===undefined&&shore(a.x,a.z)>4).sort((p,q)=>Math.hypot(p.x-h.x,p.z-h.z)-Math.hypot(q.x-h.x,q.z-h.z))[Math.floor(rng()*3)];if(!a)break;
-    for(let i=0;i<60*4;i++){if(i>120)g.actors.forEach(o=>{if(o.state==="fight")o.until=g.time+9});const d=Math.hypot(a.x-h.x,a.z-h.z);g.step(dt,{...toward(g,a,{y:d>1.3?1:0,sprint:true}),act:i%24<2});if(k>6)m.heat=6;m.update(dt);watch()}
-    assert.notEqual(h.state,"tumble","knocked down on the pavement");
+    for(let i=0;i<60*4;i++){if(i>120)g.actors.forEach(o=>{if(o.state==="fight")o.until=g.time+9});const d=Math.hypot(a.x-h.x,a.z-h.z);g.step(dt,{...toward(g,a,{y:d>1.3?1:0,sprint:true}),act:i%24<2});if(k>6)m.heat=6;const v=Math.hypot(h.vx,h.vz);m.update(dt);
+      // He can run in front of a car that has no room left to stop. Nobody drives at him, and nobody knocks down a man who stands still.
+      if(g.events.some(e=>e.kind==="hit"&&Math.hypot(e.x-h.x,e.z-h.z)<.1)){const c=g.cars.filter(c=>c.driver).sort((p,q)=>g.gap(p,h)-g.gap(q,h))[0];assert.equal(c.driver,"npc","run down by "+c.id);assert.ok(fast>3,"knocked down where he stood")}
+      fast=v;watch()}
   }
   assert.ok(punches>5,"never landed a punch");assert.equal(thrown,0,"somebody hit back");
   for(const x of [28,34])for(const z of [-60,140]){Object.assign(h,{x,z,y:g.world.floor(x,z,3),vx:0,vy:0,vz:0,state:"foot"});for(let i=0;i<60*6;i++){g.step(dt,idle);m.update(dt);watch()}}

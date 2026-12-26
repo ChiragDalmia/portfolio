@@ -153,6 +153,8 @@ export class Games {
   // Afterwards they get back in and drive off like anybody else, and are only taken away once out of sight.
   depart(){
     const g=this.game,h=g.hero,o=this.officer;
+    // A patrol pulls up short of whoever is on foot. It is after a word, not after him.
+    if(h.state!=="ride")for(const c of [...this.cops,...this.leaving]){const x=h.x-c.x,z=h.z-c.z,v=Math.hypot(c.vx,c.vz),top=Math.max(2,Math.sqrt(18*Math.max(0,Math.hypot(x,z)-4)));if(v>top&&x*c.vx+z*c.vz>0){c.vx*=top/v;c.vz*=top/v}}
     if(o){
       // No patrol car runs into its own officer.
       for(const c of [...this.cops,...this.leaving]){const v=Math.hypot(c.vx,c.vz),top=Math.max(2,(gap(c,o)-4)*3);if(v>top&&h.ride!==c.id){c.vx*=top/v;c.vz*=top/v}}
