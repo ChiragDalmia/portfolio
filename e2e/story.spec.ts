@@ -19,11 +19,10 @@ test("a slow story is waited for behind black, and starts when it lands",async({
   await expect(page.getByText("The crew is on its way.")).toBeVisible();
   land();await reels(page);await run(page,.5);expect(await now(page)).toMatchObject({ready:true,holding:false,started:true});
 });
-test("a story ten seconds late leaves him the city, and never snatches him off it",async({page})=>{
+test("a story ten seconds late leaves him the city until then, and opens with its film if he is still on foot",async({page})=>{
   let land!:()=>void;const gate=new Promise<void>(r=>{land=r});await page.route(isStory,async route=>{await gate;await route.continue()});
   await early(page);await run(page,10);expect(await now(page)).toMatchObject({ready:false,holding:false});expect(await walk(page)).toBeGreaterThan(2);
-  const before=await now(page);land();await reels(page);await run(page,1);const after=await now(page);
-  expect(after).toMatchObject({ready:true,started:false,film:false});expect(Math.hypot(after.x-before.x,after.z-before.z)).toBeLessThan(1);
+  land();await reels(page);await run(page,1);expect(await now(page)).toMatchObject({ready:true,started:true,film:true,holding:false});
 });
 test("a story that does not download leaves the city open, and arrives on a later try",async({page})=>{
   let tries=0;await page.route(isStory,route=>++tries>1?route.continue():route.abort());
@@ -47,7 +46,9 @@ test("the first visit opens with a film of under forty seconds that can be skipp
   // TODO(drive): mission 1 is still a stub. This starts running when it has its film.
   test.skip(stub,"Waiting for the drive mission.");
   await page.evaluate(()=>window.port510.town.menu!.name!("Max"));await frames(page,2);expect((await now(page)).film).toBe(true);
-  const seconds=await page.evaluate(()=>{const p=window.port510;let t=0;for(p.last||=performance.now();p.story.film&&t<60*60;t++){const d=p.scene.draw;p.scene.draw=()=>{};p.frame(p.last+1000/60);cancelAnimationFrame(p.raf);p.scene.draw=d}return t/60});
+  const seconds=await page.evaluate(()=>{const p=window.port510;let t=0;
+    // Black is not film: while the cast is still loading its clock stands.
+    for(p.last||=performance.now();p.story.film&&t<60*60;){if(!p.story.film.wait)t++;const d=p.scene.draw;p.scene.draw=()=>{};p.frame(p.last+1000/60);cancelAnimationFrame(p.raf);p.scene.draw=d}return t/60});
   expect(seconds).toBeLessThan(40);
 });
 
