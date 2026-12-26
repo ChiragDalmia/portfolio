@@ -58,7 +58,7 @@ class Car:
         if s.ledge:z=np.linspace(s.ledge[1],s.ledge[2],36);s.skin.ridge((1,.55,0),np.stack([0*z+s.half,s.ledge[0](z),z],-1),(-.35,1,0),s.ledge[3],8,m=81)
         if s.power:z=np.linspace(s.nose(.7)-.06,.95,24);s.skin.ridge((0,1,0),np.stack([s.power[1](z),0*z,z],-1),(-1,0,0),.12,5,m=81)
         x=np.linspace(-.05,s.half-.07,24);k=x/s.half;h=s.top(-s.tail(.9));s.skin.ridge((0,1,-1),np.stack([x,0*x+h,-s.tail(h)+s.stern[0]*k*k+s.stern[1]*k**5],-1),(0,1,1),.06,4)
-    def seed(s,names,way,at):return s.skin.cast((V(*at) if at else s.lines[names.split()[-1]].p.mean(0))[None],unit(V(*way)))[0]
+    def seed(s,names,way,at):return s.skin.cast((V(*at) if at is not None else s.lines[names.split()[-1]].p.mean(0))[None],unit(V(*way)))[0]
     def panel(s,way,names,at,stuff="paint",joint="Body",twin=True,rim=None,**k):
         """One panel: seen from way, inside these lines, round the point at."""
         c=Chart(way);sk=k.pop("skin",s.skin);k.setdefault("deep",[.014,.008,0][s.level]);k.setdefault("gap",[.0022,.002,0][s.level]);k.setdefault("r",[.008,.008,0][s.level]);k.setdefault("lip",[.0022,.003,0][s.level])
