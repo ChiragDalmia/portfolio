@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { Town } from "../../../city/town";
 import { sheets } from "./acting";
+import { sheet } from "./lettering";
 import { autograph,billed,brush,envelope,khan,plainly,signs,type,within,type Draw } from "./print";
 import { wreck } from "./props";
 import { total } from "./corners";
@@ -73,7 +74,7 @@ export class Pages {
   stage:Stage;group=new T.Group();made=new Map<string,Item>();
   constructor(stage:Stage){this.stage=stage;stage.scene.scene.add(this.group);for(const name of Object.keys(pages))stage.scene.jobs.push(()=>this.make(name))}
   make(name:string){
-    let o=this.made.get(name);if(o)return o;const p=pages[name],s=sheets[name],k=this.stage.scene.small?.6:1,c=document.createElement("canvas");c.width=Math.round(p.px[0]*k*(p.back?2:1));c.height=Math.round(p.px[1]*k);
+    let o=this.made.get(name);if(o)return o;const p=pages[name],s=sheets[name],k=this.stage.scene.small?.6:1,c=sheet(Math.round(p.px[0]*k*(p.back?2:1)),Math.round(p.px[1]*k));
     const quads:Quad[]=[],n=s.bend?8:1,z=(v:number)=>(s.bend??0)*Math.sin(v*3.2),half=p.back?.5:1;
     for(const e of p.one?[1]:[1,-1])for(let i=0;i<n;i++){
       const a=i/n,b=(i+1)/n,at=(x:number,v:number)=>[s.x+e*x*s.w/2,s.y+(v-.5)*s.h,z(v)+e*s.d],left=e<0&&p.back?.5:0;

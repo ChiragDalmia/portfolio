@@ -14,7 +14,10 @@ import { common } from "./shading";
 
 // What the film crew builds, as the camera sees it. Each set in city/sets.ts has its picture here, made once and shown while it stands.
 type Solid={mesh:Caster;node:T.Object3D;kit:Kit;print?:T.Mesh<T.BufferGeometry,T.ShaderMaterial>};
-type Shown={prop:Prop;group:T.Group;solids:Solid[];parts:{node:T.Group;part:Part}[];screens:{screen:Screen;mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;g:CanvasRenderingContext2D;map:T.CanvasTexture;key?:string|number}[];lamps:{at:T.Vector4}[];up:boolean;key:string;still:number};
+type Shown={prop:Prop;group:T.Group;solids:Solid[];parts:{node:T.Group;part:Part}[];screens:{screen:Screen;mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;g:CanvasRenderingContext2D;map:T.CanvasTexture;key?:string|number}[];lamps:{at:T.Vector4}[];up:boolean;key:string;still:number;sheet?:Generator<void>;dressed?:boolean};
+// Every set of each scene in the order it goes up, so the next few can be painted before anybody looks at them. One that is missing here is painted as it goes up.
+const drums="drum0 drum1 drum2 drum3 drum4 drum5 drum6 drum7",queue:Record<string,string>={drive:"carts cart lot frames roof",sheet:`lot photos ferry twin frames notice bays mat cart ${drums} ninth plate0 plate1 plate2 plate3 plate4 plate5 plate6 course dolly crane ${drums} pass`,wrecks:"tarps cart balloons roller",bolt:"yard cart meter torch0 torch1 torch2 notice form torch3",sideb:"view pads clue stock list album",boat:"ferry light0 light1 light2 light3 light4 cart view tenth smoke",
+  weather:"view smoke tenth dish hatch cross can form vision",unit:"notice chart cart drivein row",take:"grid box",wanted:"garage kerb shutter sign load account tenth clapper"};
 export type Quad=[number[][],uv:number[],glow:number,warm:number];
 export const flat=(list:Quad[])=>{
   const pos:number[]=[],uv:number[]=[],shine:number[]=[],index:number[]=[];
@@ -22,7 +25,7 @@ export const flat=(list:Quad[])=>{
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.setAttribute("shine",new T.Float32BufferAttribute(shine,2));g.setIndex(index);return g;
 };
 export class Stage {
-  scene:Scene;group=new T.Group();casters:Caster[]=[];shown=new Map<string,Shown>();time=0;pages:Pages;
+  scene:Scene;group=new T.Group();casters:Caster[]=[];shown=new Map<string,Shown>();time=0;pages:Pages;line:string[]=[];film="";open=0;glass=false;fit?:boolean;
   constructor(scene:Scene){
     this.scene=scene;scene.scene.add(this.group);
     // The one new shader is compiled before anybody needs it, and the shapes are cut one a frame while nothing is happening.
@@ -45,13 +48,14 @@ export class Stage {
     const solids=[solid(prop.kit,group)],parts=(prop.parts??[]).map(part=>{const node=new T.Group();node.rotation.order="YXZ";node.position.set(...part.at??[0,0,0]);group.add(node);solids.push(solid(part.kit,node,part.thin));return {node,part}});
     this.shown.set(name,s={prop,group,solids,parts,screens:[],lamps:[],up:false,key:"",still:0});return s;
   }
-  // One sheet holds every word and picture on the set. It is painted when the set goes up and thrown away when it comes down.
-  dress(s:Shown){
+  // One sheet holds every word and picture on the set. It is painted before the set goes up, a few pictures a frame if there is time, and thrown away when it comes down.
+  *dress(s:Shown):Generator<void>{
     const small=this.scene.small,W=small?1024:2048,k=small?.55:1,all=s.solids.flatMap(o=>o.kit.prints.map(p=>{const z=Math.min(p.px*k,W*.7/Math.max(p.w,p.h));return {o,p,w:Math.max(4,Math.round(p.w*z)),h:Math.max(4,Math.round(p.h*z)),x:0,y:0}}));
     let x=2,y=2,row=0;for(const e of [...all].sort((a,b)=>b.h-a.h)){if(x+e.w+4>W){x=2;y+=row+4;row=0}e.x=x;e.y=y;x+=e.w+4;row=Math.max(row,e.h)}
     if(all.length){
-      const H=y+row+2,c=sheet(W,H),g=c.getContext("2d")!,mat=this.paper(this.picture(c));for(const {p,x,y,w,h} of all){g.save();g.translate(x,y);g.beginPath();g.rect(0,0,w,h);g.clip();p.draw(g,w,h);g.restore()}
+      const H=y+row+2,c=sheet(W,H),g=c.getContext("2d")!,mat=this.paper(this.picture(c));for(const {p,x,y,w,h} of all){g.save();g.translate(x,y);g.beginPath();g.rect(0,0,w,h);g.clip();p.draw(g,w,h);g.restore();yield}
       for(const o of s.solids){const list=all.filter(e=>e.o===o);if(!list.length)continue;o.print=new T.Mesh(flat(list.map(({p,x,y,w,h})=>[p.at,[x/W,1-(y+h)/H,(x+w)/W,1-y/H],p.glow,p.warm])),mat);o.print.renderOrder=o.node===s.group?2:3;o.node.add(o.print)}
+      this.scene.renderer.initTexture(mat.uniforms.map.value);yield;
     }
     for(const screen of s.prop.screens??[]){
       const f=small?.5:1,c=sheet(screen.px[0]*f,screen.px[1]*f),yaw=screen.yaw??0,quads:Quad[]=[];
@@ -59,20 +63,52 @@ export class Stage {
       const map=this.picture(c),mesh=new T.Mesh(flat(quads),this.paper(map));mesh.renderOrder=2;s.group.add(mesh);s.screens.push({screen,mesh,g:c.getContext("2d")!,map});
     }
   }
+  private sheet(s:Shown){return s.sheet??=this.dress(s)}
+  // The next few sets of this scene, a little at a time. True if that was this frame's piece of work.
+  ahead({story,game:{sets}}:Town){
+    const id=story.started&&story.mission?.id||"";if(id!==this.film){this.film=id;this.line=(queue[id]??"").split(" ")}
+    for(const name of sets.keys()){const i=this.line.indexOf(name);if(i>=0&&i<9)this.line.splice(0,i+1)}
+    const next=this.line.slice(0,14);for(const [name,s] of this.shown)if(!s.up&&s.sheet&&!next.includes(name)){this.strip(s);return true}
+    for(const name of next){const made=this.shown.has(name),s=this.make(name);if(!s||s.up||s.dressed)continue;if(!made)return true;const g=this.sheet(s);for(const end=performance.now()+3;performance.now()<end;)if(g.next().done){s.dressed=true;break}return true}
+    return false;
+  }
   raise(s:Shown){
-    const {scenery}=this.scene;s.up=true;s.key="";this.dress(s);this.group.add(s.group);for(const {mesh} of s.solids)if(mesh.layers.isEnabled(STILL))scenery.still.push(mesh);else if(mesh.layers.isEnabled(MOVING))this.casters.push(mesh);
+    const {scenery}=this.scene;s.up=true;s.key="";for(const g=this.sheet(s);!g.next().done;);this.group.add(s.group);for(const {mesh} of s.solids)if(mesh.layers.isEnabled(STILL))scenery.still.push(mesh);else if(mesh.layers.isEnabled(MOVING))this.casters.push(mesh);
   }
   lower(s:Shown){
-    const {scenery}=this.scene;s.up=false;s.group.removeFromParent();for(const o of s.solids){const {mesh}=o,list=mesh.layers.isEnabled(STILL)?scenery.still:this.casters;const i=list.indexOf(mesh);if(i>=0)list.splice(i,1);mesh.geometry.dispose();if(o.print){o.print.removeFromParent();o.print.geometry.dispose();o.print.material.uniforms.map.value.dispose();o.print.material.dispose();o.print=undefined}}
-    for(const {mesh,map} of s.screens){mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();map.dispose()}s.screens=[];this.scene.version++;this.light(s);
+    const {scenery}=this.scene;s.up=false;s.group.removeFromParent();for(const {mesh} of s.solids){const list=mesh.layers.isEnabled(STILL)?scenery.still:this.casters,i=list.indexOf(mesh);if(i>=0)list.splice(i,1);mesh.geometry.dispose()}
+    this.strip(s);this.scene.version++;this.light(s);
+  }
+  private strip(s:Shown){
+    s.sheet=undefined;s.dressed=false;for(const o of s.solids){if(o.print){o.print.removeFromParent();o.print.geometry.dispose();o.print.material.uniforms.map.value.dispose();o.print.material.dispose();o.print=undefined}}
+    for(const {mesh,map} of s.screens){mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();map.dispose()}s.screens=[];
   }
   // Pools of light move with whatever carries the lamps, once it has come to rest.
   light(s:Shown,p?:Pose){
     const {scenery,bake}=this.scene;if(!s.lamps.length&&!s.prop.kit.lamps.length)return;scenery.lampAt=scenery.lampAt.filter(l=>!s.lamps.includes(l));s.lamps=p?s.prop.kit.lamps.map(([x,y,z,w])=>{const e=offset(p,p.yaw,x,z);return {at:new T.Vector4(e.x,p.y+y,e.z,w*.2)}}):[];scenery.lampAt.push(...s.lamps);if(bake?.ready)bake.lamps(scenery.lit());
   }
+  // The first film of a visit opens on a finished picture. Once everything it needs is there, its first shot is drawn a few times behind the black, and the last time waits for the graphics card to finish.
+  short({story:{film}}:Town){return this.open<(film&&film.i<0?1:5)}
+  private settle(town:Town){
+    const {scene}=this,{film,started}=town.story,{players,light,renderer}=scene,{acting}=players;
+    // Glass with somebody behind it is one shader for every car, and one car stands in for all of them.
+    if(!this.glass&&acting){this.glass=true;const car=players.crew("sedan");if(car){acting.glaze(car,light,acting.seats.sedan,false);void scene.ready(car.pane!)}}
+    if(this.open>4)return;if(started&&!film?.wait){this.open=9;return}if(!film?.wait)return;
+    if(!this.open&&(scene.busy||players.short(town)||players.wanted.size))return;
+    if(film.i<0)this.open=1;else if(++this.open===5){const gl=renderer.getContext();renderer.setRenderTarget(null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))}
+  }
+  // The shaders of the next step up in quality, one at a time while the last one is still on the glass. True once it can be switched on without a jolt.
+  finer(){
+    if(this.fit===undefined){
+      this.fit=false;const {scene}=this,{cinema,bake,scenery}=scene,met=new Set<string>(),list:T.Object3D[]=Object.values(cinema.passes).map(p=>new T.Mesh(cinema.quad.geometry,p));if(bake)list.push(bake.grass);
+      for(const m of [...scenery.still,...scene.casters()]){const a=(m as Caster).shade as T.ShaderMaterial|undefined,key=a&&JSON.stringify(a.defines)+a.vertexShader.length+!!(m as unknown as T.InstancedMesh).isInstancedMesh+!!(m as unknown as T.InstancedMesh).instanceColor;if(!key||met.has(key))continue;met.add(key);const one=m.clone(false);one.material=a!;list.push(one)}
+      void (async()=>{for(const o of list)await scene.ready(o);this.fit=true})();
+    }
+    return this.fit;
+  }
   update(town:Town,dt:number,time:number,calm:boolean){
-    const {sets}=town.game,{scene}=this;this.time+=dt;const renamed=starring(town.name);for(const [name,s] of this.shown)if(s.up&&(renamed||!sets.has(name)))this.lower(s);this.pages.update(town);
-    if(town.room){const {dress,open}=scene.indoors,own=open&&!sets.has("course");if(dress.visible!==own){dress.visible=own;scene.version++}}
+    const {sets}=town.game,{scene}=this;this.time+=dt;const renamed=starring(town.name);for(const [name,s] of this.shown)if(s.up&&(renamed||!sets.has(name)))this.lower(s);else if(renamed&&s.sheet)this.strip(s);this.settle(town);this.pages.update(town);
+    if(town.room){const {dress,open}=scene.indoors!,own=open&&!sets.has("course");if(dress.visible!==own){dress.visible=own;scene.version++}}
     const eye=scene.eye.position,far=(p:Point)=>Math.hypot(p.x-eye.x,p.z-eye.z);
     for(const [name,p] of sets){
       const s=this.make(name);if(!s)continue;if(!s.up)this.raise(s);const {group}=s,floats=name.startsWith("light")&&!calm,d=far(p);
@@ -90,5 +126,5 @@ export class Stage {
       }
     }
   }
-  dispose(){for(const s of this.shown.values())if(s.up)this.lower(s);this.pages.dispose();this.group.removeFromParent()}
+  dispose(){for(const s of this.shown.values())if(s.up)this.lower(s);else this.strip(s);this.pages.dispose();this.group.removeFromParent()}
 }

@@ -43,7 +43,7 @@ export class Chart {
   fit(aspect:number){
     const s=sheets[aspect<1?"tall":this.small?"wide":"desk"],m=this.printer;
     if(s!==this.s||!this.c){
-      this.s=s;this.base=undefined;this.c=sheet(s.W,s.H);const g=this.c.getContext("2d")!;g.fillStyle="#efeae0";g.fillRect(0,0,s.W,s.H);
+      this.s=s;this.base=undefined;this.c=sheet(s.W,s.H,true);const g=this.c.getContext("2d")!;g.fillStyle="#efeae0";g.fillRect(0,0,s.W,s.H);
       this.t?.dispose();this.t=new T.CanvasTexture(this.c);this.t.colorSpace=T.NoColorSpace;this.t.anisotropy=4;this.mesh.material.uniforms.map.value=this.t;
     }
     if(m)this.base??=m.draw(s,this.plan,this.works);else if(!this.asked){this.asked=true;void import("./survey").then(m=>{this.printer=m;this.fit(aspect)}).catch(()=>{setTimeout(()=>{this.asked=false},2000)})}

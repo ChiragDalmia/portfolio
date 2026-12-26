@@ -1,0 +1,102 @@
+import type { Actor,Event,Game } from "../../../city/game";
+import { cellSize,north,nx,shore,west } from "../../../city/land";
+import { axes,specs,speed } from "../../../city/ride";
+import { lead } from "../../../city/story";
+import { clamp } from "../../../city/spatial";
+import { flame } from "./players";
+import type { Scene } from "./scene";
+
+// Dust, sparks, smoke and the words in the air. Nothing of it is in the first picture, so it comes with the crew's gear.
+const words={punch:["POW!","BAM!","WHAP!"],crash:["CRUNCH!","KRASH!","WHAM!"],hit:["OOF!","BONK!"]};
+const cast=new Set(["zip",...Object.keys(lead)]);
+const inks=["#ffd23f","#ff7a5c","#5fe3ff"];
+// Sand, grass and earth throw up dust. Squares, yards, car parks and anything built are as hard as the road.
+const loose=new Set([0,3,5]),soft=({world,plan}:Game,x:number,y:number,z:number)=>!world.road(x,z)&&y-world.land(x,z)<.2&&loose.has(plan.zone[Math.floor((z-north)/cellSize)*nx+Math.floor((x-west)/cellSize)]);
+// Fireworks go up where you are looking.
+const show=(view:Scene,n:number,at:{x:number;y:number;z:number})=>{for(let i=0;i<n;i++){const a=view.lens.yaw+(Math.random()-.5)*1.3,d=48+Math.random()*55;view.booms.push({t:view.time+.2+i*.3,x:at.x+Math.sin(a)*d,y:at.y+15+Math.random()*24,z:at.z+Math.cos(a)*d,n:1})}};
+const comic=(view:Scene,list:string[],p:{x:number;y:number;z:number},big=1)=>{if(view.shot||view.time-view.words<.16)return;view.words=view.time;const i=Math.floor(Math.random()*3);view.talk.say(list[Math.floor(Math.random()*list.length)],inks[i],{x:p.x,y:p.y+1.2,z:p.z},view.time,.75,{big:big*1.5,drift:1.5})};
+// Every event in the simulation has a look.
+export function play(view:Scene,e:Event,game:Game){
+  const {air,calm}=view,h=game.hero,d=Math.hypot(e.x-h.x,e.z-h.z),own=d<4,r=()=>Math.random()-.5,sand=shore(e.x,e.z)<30&&e.y<2;
+  if(d>150&&e.kind!=="blast"&&e.kind!=="say")return;
+  const dust=(n:number,k:number,c=sand?"#f3d9a4":"#cfc4b4")=>air.burst(view.small?Math.ceil(n*.5):n,()=>({x:e.x+r()*k,y:e.y+.12,z:e.z+r()*k,vx:r()*k*5,vy:.6+Math.random()*k*1.6,vz:r()*k*5,life:.45+Math.random()*.5,size:.14*k+.08,grow:.55*k,color:c,alpha:.5,drag:3.2}));
+  const sparks=(n:number,k:number)=>air.burst(view.small?Math.ceil(n*.5):n,()=>({x:e.x+r(),y:e.y+.7,z:e.z+r(),vx:r()*13*k,vy:2+Math.random()*6*k,vz:r()*13*k,life:.35+Math.random()*.5,size:.045,color:flame[Math.floor(Math.random()*3)],alpha:1,gravity:14,drag:.7,shape:1,glow:1,floor:e.y}));
+  const paper=(n:number,colors:string[],k=1,up=5)=>air.burst(n,i=>({x:e.x+r()*k,y:e.y+.9,z:e.z+r()*k,vx:r()*7*k,vy:up*(.6+Math.random()*.6),vz:r()*7*k,life:1.1+Math.random()*1.1,size:.12,color:colors[i%colors.length],alpha:1,gravity:7,drag:1.5,shape:2,spin:9,floor:e.y+.05}));
+  const spray=(n:number,k:number)=>air.burst(view.small?Math.ceil(n*.5):n,()=>({x:e.x+r()*k,y:.1,z:e.z+r()*k,vx:r()*7*k,vy:2.5+Math.random()*5*k,vz:r()*7*k,life:.6+Math.random()*.5,size:.13,grow:.32,color:"#e9fbff",alpha:.75,gravity:15,drag:.6}));
+  switch(e.kind){
+    case "jump":dust(5,.5);view.players.squash=1.16;break;
+    case "land":if(e.what){dust(16,1.4);view.knock(.35*e.force+.15,.3,110,e.force*.7)}else{dust(6+e.force*10,.6+e.force*.5);if(own){view.players.squash=.8-.18*e.force;if(e.force>.6)view.knock(.4,.2,90,.35)}}break;
+    case "splash":spray(26,1+e.force);if(own)view.knock(.2,.4,140,.2);break;
+    case "swing":if(own)view.knock(0,.12,30,0);break;
+    case "punch":sparks(7,.5);dust(5,.4,"#fff7e8");comic(view,words.punch,e,e.force);view.stop=e.force>.8?.085:.05;view.knock(.15+.65*e.force,.1+.6*e.force,60+80*e.force,.4);break;
+    case "hit":dust(8,.8);comic(view,words.hit,e,.9);if(own)view.knock(.25+.45*e.force,.5*e.force,160,.6);break;
+    // The dust rolls away from the wreck so the hit itself stays in view.
+    case "crash":if(own&&e.force>.3)air.hush(h.x,h.z,8,.1);sparks(8+e.force*30,.6+e.force);air.burst((view.small?.5:1)*(6+e.force*14),i=>{const a=i*2.4,k=1.2+e.force*1.2;return {x:e.x+Math.sin(a)*k,y:e.y+.12,z:e.z+Math.cos(a)*k,vx:Math.sin(a)*(3+e.force*4),vy:.5+Math.random(),vz:Math.cos(a)*(3+e.force*4),life:.4+Math.random()*.4,size:.13,grow:.5,color:"#a9a3a8",alpha:.28,drag:3}});if(own&&e.force>.12)view.bump=view.time;if(e.force>.3)comic(view,words.crash,e,.9+e.force*.7);if(d<9){view.knock(e.force,e.force*.9,80+e.force*180,.25+e.force*.9);if(e.force>.35)view.stop=.04+e.force*.06}break;
+    case "break":{if(e.what==="pin"){dust(4,.5);view.knock(.1+e.force*.4,.3,60,.1);break}const c=e.what==="melon"?["#e8343f","#2f8f4a"]:e.what==="castle"||e.what==="cactus"?["#f3d9a4"]:e.what==="parasol"||e.what==="flamingo"?["#ff7fa5","#fff7e8"]:e.what==="crate"||e.what==="bench"||e.what==="lounger"?["#c98f5a","#e8c08a"]:["#cfd6dc","#ffb52e"];paper(9,c,.8,4);dust(5,.6);if(e.what==="hydrant")view.booms.push({t:view.time,x:e.x,y:e.y,z:e.z,n:-1});if(d<7)view.knock(.25+e.force*.3,.4,70,.18+e.force*.25);break}
+    case "coin":paper(10,["#7be08a","#ffe08a"],.7,5);if(own)view.knock(0,.3,50,0);break;
+    case "shut":view.knock(.1,.5,90,.06);break;
+    case "parcel":paper(26,["#4fe3ff","#ffe08a","#ff7fa5"],1.2,8);sparks(12,.6);view.talk.say("+$25","#7dffa0",{x:e.x,y:e.y+.6,z:e.z},view.time,1.1,{big:1.3,drift:1.6});view.knock(.2,.7,160,.15);break;
+    case "door":if(e.what==="in"||e.what==="out"){view.behind(h.yaw);break}if(own){dust(6,.7);view.knock(.25,.4,80,.12)}break;
+    case "bail":dust(14,1);view.knock(.5,.5,150,.4);break;
+    case "chute":view.knock(.3,.5,160,.3);break;
+    case "boost":if(own)view.knock(.25,.6,180,.12);break;
+    case "cheer":case "win":if(!e.force)break;for(let i=0;i<4;i++)paper(view.small?8:16,["#ff5a3c","#ffd23f","#4fe3ff","#ff7fa5","#fff7e8"],2.4,8+i*2.5);if(e.kind==="win"&&!calm)show(view,5,e);view.knock(.3,.8,260,.12);break;
+    case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0");paper(24,["#ffb52e","#fff7e8","#24304a"],2.2,11);comic(view,["BOOM!"],e,1.8);view.knock(1,1,320,.9);view.stop=.09;break;
+    case "rescue":dust(12,1.4,"#fff7e8");if(own&&game.riding)view.behind(game.riding.yaw);break;
+    case "honk":if(view.chart.stamps.captions&&d<45)view.talk.say("HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},view.time,.8,{big:.8,drift:.6});break;
+    case "say":{const a=game.actor(e.who!);if(a&&(d<70||cast.has(a.id)))speak(view,a,game);break}
+    // Losing drains the colour out of the day until you are back on the line.
+    case "fail":view.loss=1.7;dust(10,1.6,"#6d6a75");view.knock(.25,.7,420,.2);break;
+    case "start":if(e.what==="retry"){view.loss=0;view.behind(h.yaw);dust(14,1.6);if(own)view.knock(.3,.5,120,.2)}
+      else if(e.what==="race"){
+        // The flag drops far enough ahead to be driven through.
+        const far=16+Math.hypot(h.vx,h.vz)*.55,x=h.x+Math.sin(h.yaw)*far,z=h.z+Math.cos(h.yaw)*far;view.words=0;comic(view,["GO!"],{x,y:h.y+2.2,z},4);view.knock(.6,.8,260,.4);
+        air.burst(view.small?40:90,i=>({x:x+r()*17,y:h.y+4+Math.random()*4,z:z+r()*17,vx:r()*6,vy:Math.random()*4,vz:r()*6,life:1.6+Math.random(),size:.16,color:["#ffd23f","#ff5a3c","#fff7e8"][i%3],alpha:1,gravity:5,drag:1.2,shape:2,spin:9,floor:h.y+.05}));
+        if(!calm)for(let i=0;i<4;i++)view.booms.push({t:view.time+.1+i*.2,x:x+Math.sin(h.yaw)*50+r()*50,y:h.y+24+Math.random()*12,z:z+Math.cos(h.yaw)*50+r()*50,n:1});
+      }
+      else if(e.what==="siren"){if(view.chart.stamps.captions)view.talk.say("WEE-OO!","#5fb8ff",{x:e.x,y:e.y+2.4,z:e.z},view.time,1.4,{big:.9,hold:true})}else if(e.what==="job"||e.what==="test")paper(12,["#fff7e8","#ffd23f"],1,5);else if(e.what!=="piano"){sparks(16,.9);if(own)view.knock(.2,.6,120,.1)}break;
+  }
+}
+function speak(view:Scene,a:Actor,game:Game){
+  const own=cast.has(a.id),h=game.hero,d=Math.hypot(a.x-h.x,a.z-h.z),met=a.state!=="stroll"&&a.state!=="chat"&&d<9;
+  // Indoors, and wherever the camera stands still, only the scene speaks. Strangers keep it to themselves.
+  const step=view.town.story.now;if(!own&&(step?.view||game.city&&step?.indoors))return;view.talk.say(a.say,own?"#fff3c4":"#ffffff",a,view.time,Math.max(1.5,a.said-game.time),{who:a,hold:own,big:own?1.35:d<5?1.1:met?1:.8,rank:own?2:met?1:0});
+}
+// Smoke, sand, foam, flame and wind that last as long as their cause.
+export function trails(view:Scene,game:Game,dt:number){
+  if(game.hero.ride)view.rode=game.hero.ride;const {air,calm}=view,r=()=>Math.random()-.5,often=(rate:number)=>Math.random()<rate*dt*(view.small?.55:1);
+  for(const [i,c] of game.cars.entries()){
+    const x=c.x-view.lens.x,z=c.z-view.lens.z;if(x*x+z*z>8100)continue;const s=specs[c.model],f=speed(c),own=c.id===game.hero.ride,half=s.spots[s.spots.length-1]||.8,sin=Math.sin(c.yaw),cos=Math.cos(c.yaw),bx=c.x-sin*half,bz=c.z-cos*half;
+    const slip=Math.abs(c.vx*cos-c.vz*sin),dirt=c.ground&&s.kind!=="boat"&&s.kind!=="plane"&&c.y<4&&soft(game,c.x,c.y,c.z);
+    if(c.sunk){
+      const far=1.2+Math.min(1,c.sunk)*1.4;
+      if(often(c.sunk<1?90:34)){const a=Math.random()*6.283;air.add({x:c.x+Math.cos(a)*far*Math.random(),y:.06,z:c.z+Math.sin(a)*far*Math.random(),vx:Math.cos(a)*.7,vy:1.2+Math.random()*(c.sunk<1?3.4:1.2),vz:Math.sin(a)*.7,life:.8,size:.17,grow:.6,color:"#f1fdff",alpha:.62,gravity:5,drag:1,floor:.02})}
+      if(often(16)){const a=Math.random()*6.283;air.add({x:c.x+Math.cos(a)*far,y:.05,z:c.z+Math.sin(a)*far,vx:Math.cos(a)*.5,vz:Math.sin(a)*.5,life:2.4,size:.6,grow:1.5,color:"#e4fbff",alpha:.34,drag:1.5,floor:.04})}
+      continue;
+    }
+    if(s.kind==="boat"){
+      if(f>3)for(const k of [-1,1])for(let n=view.small?1:4;n--;)if(often(f*1.6)){const t=Math.random()*dt*1.3,w=k*(.45+Math.random()*.6);air.add({x:bx+cos*w-c.vx*t,y:.1+Math.random()*.25,z:bz-sin*w-c.vz*t,vx:cos*k*Math.random()*(1+f*.09)+r()*2,vy:.6+Math.random()*(1+f*.06),vz:-sin*k*Math.random()*(1+f*.09)+r()*2,life:.25+Math.random()*.35,size:.025+Math.random()*.07,grow:.1+Math.random()*.2,color:"#f1fdff",alpha:.18+Math.random()*(view.small?.14:.3),gravity:8,drag:.9,floor:.02})}
+      view.foam.lay(i,bx,c.yaw,bz,c.yaw,half>1.5?.8:.45,view.time,f>3&&c.y<.6);continue;
+    }
+    if(s.kind==="plane"){const [w]=axes(c);if(!c.ground)for(const k of [-1,1])if(often(28))air.add({x:c.x+w[0]*k*5-sin,y:c.y+1.5+w[1]*k*5,z:c.z+w[2]*k*5-cos,life:1.3,size:.09,grow:.5,color:"#ffffff",alpha:.32,drag:0});continue}
+    const sliding=!(own&&f<8||c.id===view.rode&&view.time-view.bump<.7)&&c.ground&&(s.kind==="bike"?slip>5:slip>4.5||c.drift>.55&&f>8);
+    if(own){const w=s.kind==="bike"?0:.72;for(const k of [0,1])view.skids.lay(k,bx+cos*(k*2-1)*w,c.y,bz-sin*(k*2-1)*w,c.yaw,s.kind==="bike"?.07:.13,view.time,sliding&&!dirt&&(w>0||k===0))}
+    // Tyre smoke rides along behind you and takes the colour of the boost you have saved.
+    const {charge,turbo}=c,ripe=charge>=1?"#ffb3e6":charge>=.7?"#ffd9a0":charge>=.35?"#bfeaff":"#f1ecee";
+    if(sliding)for(const k of [-1,1])for(let i=own&&!view.small?2:1;i--;)if(often(own?58:34))air.add({x:bx+cos*k*.7+r()*.4-c.vx*dt*i*.5,y:c.y+.2,z:bz-sin*k*.7+r()*.4-c.vz*dt*i*.5,vx:c.vx*(own?.36:.12)+r()*2,vy:.9+Math.random()*.8,vz:c.vz*(own?.36:.12)+r()*2,life:.7+Math.random()*.4,size:own?.34:.28,grow:own?1.7:1.35,color:dirt?"#efd29a":own?ripe:"#e9e4e8",alpha:own?.36:.42,drag:1.5,floor:c.y});
+    if(dirt&&f>7&&view.mood.wet<.3&&often(f*.8))air.add({x:bx+r(),y:c.y+.12,z:bz+r(),vx:-sin*f*.1+r()*2,vy:1.2+f*.045,vz:-cos*f*.1+r()*2,life:.85,size:.2,grow:.95,color:"#f0d6a0",alpha:.5,gravity:1.6,drag:1.3,floor:c.y});
+    if(own&&charge>=.35&&sliding)for(const k of [-1,1])if(often(70))air.add({x:bx+cos*k*.72,y:c.y+.1,z:bz-sin*k*.72,vx:c.vx*.35+r()*5,vy:1.5+Math.random()*3.5,vz:c.vz*.35+r()*5,life:.28+Math.random()*.2,size:.05+charge*.03,color:charge>=1?"#ff5fd0":charge>=.7?"#ffb02e":"#5fd4ff",alpha:1,gravity:9,shape:1,glow:1,drag:.4,floor:c.y});
+    if(own&&(turbo>0||f>s.top*1.02)&&!calm)for(const k of s.kind==="bike"?[.4]:[-1,1])air.add({x:bx+cos*k*.62-sin*.25,y:c.y+.32+r()*.06,z:bz-sin*k*.62-cos*.25,vx:c.vx*.9-sin*3,vy:.2,vz:c.vz*.9-cos*3,life:.1+Math.random()*.09,size:.13,grow:-.1,color:Math.random()<.5?"#58c8ff":"#ffb55a",alpha:.95,shape:1,glow:1,drag:0});
+  }
+  const h=game.hero,p=Math.hypot(h.vx,h.vz);
+  if(h.state==="foot"&&h.ground&&p>3){view.steps+=p*dt;if(view.steps>(p>7?2.1:1.5)){view.steps=0;const beach=shore(h.x,h.z)<32&&h.y<1;game.emit("step",h,clamp(p/11),beach?"sand":"stone");if(beach||p>7)air.burst(beach?3:1,()=>({x:h.x+r()*.3,y:h.y+.06,z:h.z+r()*.3,vx:-h.vx*.12+r(),vy:.7+Math.random(),vz:-h.vz*.12+r(),life:.42,size:.07,grow:.28,color:beach?"#f6dfae":"#ddd3c4",alpha:.5,gravity:3,drag:2}))}}
+  if(h.state==="swim"){if(often(p*3+3))air.add({x:h.x+r()*.9,y:.06,z:h.z+r()*.9,vx:r()*1.6,vy:p*.2+.4,vz:r()*1.6,life:.8,size:.12,grow:.7,color:"#f1fdff",alpha:.5,gravity:4,drag:1,floor:.02})}
+  for(const a of game.actors)if((a.wet??0)>game.time&&often(16))air.add({x:a.x+r()*.7,y:a.y+.5+Math.random()*1.1,z:a.z+r()*.7,life:.6,size:.035,color:"#c9f3ff",alpha:.85,gravity:9,drag:.2,floor:a.y+.02});
+  for(let i=view.booms.length;i--;){
+    const b=view.booms[i],age=view.time-b.t;if(age<0)continue;
+    if(b.n<0){if(age>9||Math.hypot(b.x-h.x,b.z-h.z)>70)view.booms.splice(i,1);else if(often(60))air.add({x:b.x+r()*.2,y:b.y+.3,z:b.z+r()*.2,vx:r()*2.4,vy:9+Math.random()*3,vz:r()*2.4,life:1.2,size:.16,grow:.55,color:"#e2f8ff",alpha:.6,gravity:11,drag:.3,floor:b.y});continue}
+    view.booms.splice(i,1);const c=["#ff5a7d","#ffd23f","#5fe3ff","#9dff8a","#ff9a4d"][Math.floor(Math.random()*5)];
+    air.burst(view.small?26:58,k=>{const a=k*2.399,y=1-2*((k+.5)/(view.small?26:58)),q=Math.sqrt(1-y*y),f=11+Math.random()*2.5;return {x:b.x,y:b.y,z:b.z,vx:Math.cos(a)*q*f,vy:y*f+2,vz:Math.sin(a)*q*f,life:1.4+Math.random()*.5,size:.3,color:k%5?c:"#ffffff",alpha:1,gravity:4.5,drag:1.1,shape:1,glow:1}});
+    game.emit("start",{x:b.x,y:b.y,z:b.z},.6,"firework");
+  }
+}

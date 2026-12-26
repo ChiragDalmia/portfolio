@@ -111,7 +111,7 @@ const west=-580,north=-640,side=1280,LAYERS=14,BAKED=5;
 const camera=new T.OrthographicCamera(-1,1,1,-1,0,1);
 export class Bake {
   renderer:T.WebGLRenderer;light:CityLight;stage=new T.Scene();quad:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;small:boolean;
-  grass:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;textures:T.WebGLArrayRenderTarget;ground:T.WebGLRenderTarget;sky:T.WebGLRenderTarget;glow:T.WebGLRenderTarget;pools?:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;ready=false;
+  grass:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;textures:T.WebGLArrayRenderTarget;ground:T.WebGLRenderTarget;sky:T.WebGLRenderTarget;glow:T.WebGLRenderTarget;pools?:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;ready=false;lit:T.ShaderMaterial;
   constructor(renderer:T.WebGLRenderer,light:CityLight,small:boolean){
     this.renderer=renderer;this.light=light;this.small=small;const n=small?256:512,map=(side:number,mips=false)=>new T.WebGLRenderTarget(side,side,{depthBuffer:mips,type:mips?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:mips,minFilter:mips?T.LinearMipmapLinearFilter:T.LinearFilter});
     this.textures=new T.WebGLArrayRenderTarget(n,n,LAYERS,{depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,anisotropy:small?2:4});
@@ -120,15 +120,16 @@ export class Bake {
     lawn.setIndex(order);lawn.setAttribute("position",new T.Float32BufferAttribute(at,3));lawn.instanceCount=ROW*ROW;
     const blade=paintMaterial(light,{CITY:1,BLADE:1},true,facade);blade.vertexShader=blades;this.grass=new T.Mesh(lawn,blade);this.grass.frustumCulled=false;this.grass.visible=false;
     const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
+    this.lit=new T.ShaderMaterial({...pools,uniforms:{field:light.field},blending:T.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide});
     this.quad=new T.Mesh(g,this.pass(skins,{layer:{value:0}},{SIDE:n+"."}));this.quad.frustumCulled=false;this.stage.add(this.quad);this.stage.matrixWorldAutoUpdate=false;
   }
   private pass(fragmentShader:string,uniforms:Record<string,T.IUniform>,defines={}){return new T.ShaderMaterial({vertexShader:flat,fragmentShader,uniforms,defines,depthTest:false,depthWrite:false})}
   private draw(scene:T.Scene,eye:T.Camera,target:T.WebGLRenderTarget,layer=0){const r=this.renderer;r.setRenderTarget(target,layer);r.render(scene,eye);r.setRenderTarget(null)}
   // Each step is small enough to hide inside one frame. The first few only start the shaders.
   *steps(scene:T.Scene,still:T.Object3D[],lamps:()=>Iterable<T.Vector4>):Generator<void>{
-    const {light,quad,renderer,ground,sky}=this,paint=quad.material,march=this.pass(open,{map:{value:ground.texture},size:{value:side}}),plain=new T.ShaderMaterial({...above,side:T.DoubleSide}),all=[paint,march,plain];
+    const {light,quad,renderer,ground,sky}=this,paint=quad.material,march=this.pass(open,{map:{value:ground.texture},size:{value:side}}),plain=new T.ShaderMaterial({...above,side:T.DoubleSide}),all=[paint,march,plain,this.lit];
     const built=(m:T.Material)=>(renderer.properties.get(m) as {currentProgram?:{isReady():boolean}}).currentProgram?.isReady()??true;
-    for(const m of all){quad.material=m;renderer.compile(this.stage,camera);yield}
+    for(const m of all){quad.material=m as T.ShaderMaterial;renderer.compile(this.stage,camera);yield}
     if(!this.small){renderer.compile(this.grass,camera,scene);yield}
     while(!all.every(built))yield;
     quad.material=paint;for(let i=0;i<LAYERS;i++){paint.uniforms.layer.value=i;this.draw(this.stage,camera,this.textures,i);yield}
@@ -150,7 +151,7 @@ export class Bake {
     const at=[...list].flatMap(l=>l.toArray()),{light}=this;
     if(!this.pools){
       const g=new T.InstancedBufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
-      this.pools=new T.Mesh(g,new T.ShaderMaterial({...pools,uniforms:{field:light.field},blending:T.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide}));this.pools.frustumCulled=false;
+      this.pools=new T.Mesh(g,this.lit);this.pools.frustumCulled=false;
     }
     const g=this.pools.geometry;g.dispose();g.setAttribute("at",new T.InstancedBufferAttribute(new Float32Array(at),4));g.instanceCount=at.length/4;
     this.stage.remove(this.quad);this.stage.add(this.pools);this.draw(this.stage,camera,this.glow);this.stage.remove(this.pools);this.stage.add(this.quad);light.lampMap.value=this.glow.texture;
@@ -163,5 +164,5 @@ export class Bake {
   }
   // Detail and baked light ease in, so nobody sees the city change.
   ease(dt:number){const {detail,field}=this.light;if(detail.value)detail.value=Math.min(1,detail.value+dt*.8);if(this.ready)field.value.w=Math.min(1,field.value.w+dt*.6)}
-  dispose(){this.grass.removeFromParent();this.grass.geometry.dispose();this.grass.material.dispose();for(const t of [this.textures,this.ground,this.sky,this.glow])t.dispose();this.quad.geometry.dispose();this.quad.material.dispose();this.pools?.geometry.dispose();this.pools?.material.dispose()}
+  dispose(){this.grass.removeFromParent();this.grass.geometry.dispose();this.grass.material.dispose();for(const t of [this.textures,this.ground,this.sky,this.glow])t.dispose();this.quad.geometry.dispose();this.quad.material.dispose();this.pools?.geometry.dispose();this.lit.dispose()}
 }

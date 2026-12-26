@@ -29,7 +29,7 @@ const words=["FLAMMABLE","CORROSIVE","UNDER PRESSURE","TOXIC"];
 // The diamond itself. The mark is cut on a sheet of its own, so its holes show the colour behind.
 const warning=(i:number):Draw=>(g,w)=>{
   within(g,w/2,w/2,()=>{g.rotate(Math.PI/4);const s=w*.69;for(const [k,c] of [[1,ink],[.955,"#fffaf0"],[.88,ink],[.855,tints[i]]] as const){g.fillStyle=c;g.beginPath();g.roundRect(-s*k/2,-s*k/2,s*k,s*k,s*.05*k);g.fill()}});
-  const c=document.createElement("canvas"),n=c.width=c.height=Math.max(8,Math.round(w*.5)),m=c.getContext("2d")!;m.translate(n/2,n/2);m.scale(n*.42,n*.42);m.fillStyle=m.strokeStyle=ink;marks[i](m);g.drawImage(c,w*.25,w*.25);
+  const c=document.createElement("canvas"),n=c.width=c.height=Math.max(8,Math.round(w*.5)),m=c.getContext("2d",{willReadFrequently:true})!;m.translate(n/2,n/2);m.scale(n*.42,n*.42);m.fillStyle=m.strokeStyle=ink;marks[i](m);g.drawImage(c,w*.25,w*.25);
 };
 const round=(k:Kit,y:number,r:number,w:number,h:number,draw:Draw,px=300,warm=.6)=>{for(let i=0;i<4;i++){const a=i*Math.PI/2;k.print(Math.sin(a)*r,y,Math.cos(a)*r,w,h,draw,{yaw:a,px,warm})}};
 function body(k:Kit,color:Paint,r=.35,h=.98){

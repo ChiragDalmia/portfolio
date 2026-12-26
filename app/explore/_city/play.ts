@@ -54,7 +54,7 @@ const rouse=async()=>{if(!/Windows/.test(navigator.userAgent))return false;try{c
 export class Play {
   props:SessionProps;canvas:HTMLCanvasElement;glass:HTMLElement;off=new AbortController();store=new Store();save:Save=fresh();town!:Town;hud!:Hud;scene!:Scene;controls!:Controls;sound?:Sound;audio?:AudioContext;awake?:Promise<boolean>;
   clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;next?:keyof typeof venues;ready=false;gone=false;lost=false;leaving=false;
-  saved=0;loud=false;roamed=0;tips=new Set<string>();coach?:Coach;pace=1;world=0;job="";drop=0;behind=0;spoken="";told="";gaps:number[]=[];voices:NonNullable<Manifest["voices"]>={};chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
+  saved=0;loud=false;roamed=0;tips=new Set<string>();coach?:Coach;pace=1;world=0;job="";drop=0;behind=0;better?:number;due=0;spoken="";told="";gaps:number[]=[];voices:NonNullable<Manifest["voices"]>={};chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
   constructor(canvas:HTMLCanvasElement,glass:HTMLElement,props:SessionProps){this.canvas=canvas;this.glass=glass;this.props=props}
   get game(){return this.town.game}
   get story(){return this.town.story}
@@ -109,7 +109,10 @@ export class Play {
   rank(g:number){return [this.small?3:0,4,this.small?3:2,0][g]}
   // A machine that cannot hold sixty at the last step holds a steady thirty one step richer.
   settle(gap:number,cost:number){
-    const q=this.quality,was=q.level;if(this.scene.unrest){q.rest();return}if(q.observe(gap,cost))this.size();
+    const q=this.quality,was=q.level,c=this.scene,{better}=this;
+    // A better picture is got ready first, and comes on at a cut or behind a panel, or after ten seconds without either.
+    if(better!==undefined&&(this.due+=gap)&&c.stage!.finer()&&(this.due>1e4||c.cuts!==this.story.cuts||this.town.menu)){q.level=better;q.risen=0;this.better=undefined;this.size();return}
+    if(c.unrest){q.rest();return}if(q.observe(gap,cost)){if(q.level<was&&c.stage){this.better=q.level;q.level=was;this.due=0;return}this.better=undefined;this.size()}
     if(q.fps===60&&was===5&&q.level===5&&(this.behind+=gap>21?1:-.2)>90){q.limit(30);q.level=4;q.rest();this.size()}else this.behind=Math.max(0,this.behind);
   }
   size=()=>{const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight),r=Math.min(devicePixelRatio||1,this.small?2:3,Math.sqrt(pixels[this.quality.level]*(this.small?.62:1)/(w*h)));this.scene.rank(this.quality.level);this.scene.size(w,h,r)};
@@ -158,6 +161,8 @@ export class Play {
     const t=this.town,g=t.game,film=this.story.film;
     // Six seconds of black is as long as anybody waits for the cast.
     if(film?.wait){if((film.held+=dt)<6&&this.scene.short(t))return;film.wait=false}
+    // A door opens on the dark for as long as the room behind it is still on its way.
+    if(t.room&&!this.scene.indoors){this.scene.send();return}
     this.between.mark(g);const cmd:Command=this.controls.sample();t.step(dt,cmd);
     // After the black of a slow start, the moment before the first shot is black too.
     const on=this.story.film;if(on)on.wait=on.i<0?t.hold>0&&this.story.cuts<2||this.scene.short(t):!on.i&&on.t<=dt&&this.scene.short(t);
@@ -206,7 +211,7 @@ export class Play {
     if(this.settings.graphics===0&&this.cost)this.settle(gap,this.cost);
     this.sketch();c.chart.again=this.story.again;c.prepare(this.town,this.trail(),t,this.roamed>1.6);this.hud.update(this.town,this.controls.using,c.chart.open,this.settings.leftHand,!!this.settings.captions);
     this.sound?.update(this.town,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},c.hour%24,t);
-    c.draw(this.town);this.between.restore();c.later();
+    c.draw(this.town);this.between.restore();c.later(this.town,performance.now()-begin);
     const b=c.beat;if(b.strong+b.weak>0){this.rumble(b.strong,b.weak,b.ms);c.beat={strong:0,weak:0,ms:0}}
     this.cost=performance.now()-begin;
     if((this.saved-=t)<=0){this.saved=6;this.keep()}
