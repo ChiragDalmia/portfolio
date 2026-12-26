@@ -8,7 +8,7 @@ const put=(page:Page,x:number,z:number,yaw=0)=>page.evaluate(([x,z,yaw])=>{const
 const hut=(page:Page,i:number)=>page.evaluate(i=>{const {id,title}=window.port510.game.plan.works[i],{x,z,yaw}=window.port510.town.doors.find(d=>d.name===title)!;return {id,title,x,z,yaw}},i);
 const moved=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(b.x-a.x,b.z-a.z);
 const stamp=(page:Page,name:string)=>page.evaluate(name=>{
-  const {s,box:b}=window.port510.scene.chart,q=s.box(["sound","music","captions","motion","graphics","text","look","invert","hand","exit"].indexOf(name));
+  const {s,box:b,order}=window.port510.scene.chart,q=s.box(order.indexOf(name as never));
   return [(b.x+q.x/s.W*b.z+1)/2*innerWidth,(1-(b.y-q.y/s.H*b.w))/2*innerHeight,q.r*b.z/s.W*innerWidth] as const;
 },name);
 const cursor=(page:Page)=>page.evaluate(()=>{const {s,box:b,cursor:c}=window.port510.scene.chart;return [(b.x+c.x/s.W*b.z+1)/2*innerWidth,(1-(b.y-c.y/s.H*b.w))/2*innerHeight] as const});
