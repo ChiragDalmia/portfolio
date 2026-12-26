@@ -38,7 +38,7 @@ const drops={
       }
       // A drop is only as bright as the light behind it.
       vec3 c=skyTop*.95+key*.1;
-      if(field.w>0.)c+=texture2D(lampMap,(p.xz-field.xy)*field.z).rgb*lamp*(1.-sun)*smoothstep(11.,3.,p.y-floor0)*1.1;
+      if(field.w>0.)c+=texture2D(lampMap,(p.xz-field.xy)*field.z).r*lamp*(1.-sun)*smoothstep(11.,3.,p.y-floor0)*1.1;
       vec3 b=p-beam[0].xyz;float len=length(b);if(beam[0].w>.01)c+=vec3(1.5,1.4,1.2)*beam[0].w*smoothstep(.8,.97,dot(b/len,beamDir[0]))*max(0.,1.-len/40.);
       ink=vec4(c,a*murk.w*smoothstep(.45,1.3,d));
       gl_Position=ink.a>.004?projectionMatrix*viewMatrix*vec4(w,1.):vec4(2.,2.,2.,1.);

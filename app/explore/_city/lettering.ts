@@ -33,10 +33,10 @@ export function signage(signs:Sign[],light:Light,{spots,H,map}:ReturnType<typeof
     quad(s,wide,h*1.18,.07,[a/W,1-b/H,(a+w)/W,1-(b+row)/H],color(s.color),s.glow);
   }
   const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(pos,3));geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));geo.setAttribute("ink",new T.Float32BufferAttribute(ink,4));geo.setIndex(index);
-  const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,uniforms:{...light,map:{value:map}},
+  const mat=new T.ShaderMaterial({transparent:true,uniforms:{...light,map:{value:map}},
     vertexShader:`attribute vec4 ink;varying vec4 tint;varying vec2 uv0;varying vec3 spot;void main(){uv0=uv;tint=vec4(pow(ink.rgb,vec3(2.2)),ink.a);spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}`,
     fragmentShader:`varying vec4 tint;varying vec2 uv0;varying vec3 spot;uniform sampler2D map;${common}
-      void main(){float a=uv0.x<-.5?1.:texture2D(map,uv0).a;if(a<.03||spot.y>190.&&!gl_FrontFacing)discard; // Indoors the camera may stand behind a sign.
+      void main(){float a=uv0.x<-.5?1.:texture2D(map,uv0).a;if(a<.03)discard;
       vec3 c=tint.rgb*(skyTop*1.1+key*.34)+tint.rgb*tint.a*(.35+1.5*(1.-sun));gl_FragColor=vec4(emit(fogged(c,spot),1.).rgb,a);}`});
   const mesh=new T.Mesh(geo,mat);mesh.renderOrder=2;return mesh;
 }

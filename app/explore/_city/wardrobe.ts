@@ -41,7 +41,7 @@ export class Wardrobe {
   worn=new Map<string,Look>();pool=new Set<string>();private swept=0;
   // Whoever is suddenly somewhere else has become somebody else. "cost" says how dear a body is that is not here yet.
   keep(id:string,kind:string,name:string,x:number,z:number,time:number,cost:(cast:string)=>number=()=>0):Look{
-    const w=this.worn.get(id);if(w){const jump=Math.hypot(w.x-x,w.z-z)>8+70*Math.max(0,time-w.t);w.x=x;w.z=z;w.t=time;if(!jump||w.own)return w}
+    const w=this.worn.get(id);if(w){const jump=Math.hypot(w.x-x,w.z-z)>8+70*Math.max(0,time-w.t);w.x=x;w.z=z;w.t=time;if(!jump&&w.kind===kind||w.own)return w}
     if(time-this.swept>20){this.swept=time;for(const [k,o] of this.worn)if(time-o.t>150)this.worn.delete(k)}
     return this.dress(id,kind,name,x,z,time,cost);
   }

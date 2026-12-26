@@ -21,7 +21,8 @@ void around(vec3 p,vec3 n,float night,inout float open,inout vec3 low,inout vec3
   open*=mix(1.,min(1.,k/(.52+.48*max(0.,n.y))),field.w);
   low=mix(low,g.rgb*g.rgb*(key*max(0.,sunDir.y)*k+skyTop*k)+low*.12,field.w);
   if(night>.02){
-    pool+=texture2D(lampMap,uv).rgb*lamp*1.5*smoothstep(12.,3.,y-abs(textureLod(groundMap,uv,0.).a))*(.5+.5*max(0.,n.y))*field.w;
+    vec2 l=texture2D(lampMap,uv).rg;float h=y-abs(textureLod(groundMap,uv,0.).a);
+    pool+=mix(l.g,l.r,smoothstep(-1.1,-.2,h))*lamp*1.5*smoothstep(12.,3.,h)*(.5+.5*max(0.,n.y))*field.w;
   }
 }
 #ifdef DRESSED

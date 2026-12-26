@@ -81,9 +81,10 @@ void main(){
   }
   gl_FragColor=sum*.1;
 }`;
+// Red is what shines on the top of whatever stands there, green what reaches the space beneath it.
 const pools={
-  vertexShader:`attribute vec4 at;uniform vec4 field;varying vec2 q;varying float k;void main(){q=position.xy;k=at.w;gl_Position=vec4(((at.xz+q*18.-field.xy)*field.z)*2.-1.,0.,1.);}`,
-  fragmentShader:`varying vec2 q;varying float k;void main(){float f=max(0.,1.-dot(q,q));gl_FragColor=vec4(vec3(f*f*k*.42),1.);}`,
+  vertexShader:`attribute vec4 at;uniform vec4 field;uniform sampler2D groundMap;varying vec2 q;varying float k;varying float high;varying float under;varying vec2 on;void main(){q=position.xy;k=at.w;high=at.y;on=(at.xz+q*18.-field.xy)*field.z;under=abs(textureLod(groundMap,(at.xz-field.xy)*field.z,0.).a);gl_Position=vec4(((at.xz+q*18.-field.xy)*field.z)*2.-1.,0.,1.);}`,
+  fragmentShader:`varying vec2 q;varying float k;varying float high;varying float under;varying vec2 on;uniform sampler2D groundMap;void main(){float f=max(0.,1.-dot(q,q)),h=abs(textureLod(groundMap,on,0.).a);f*=f*k*.42;gl_FragColor=vec4(f*step(h,high),high<h?f:h>under-1.&&h-1.<under&&h>2.5?0.:f*smoothstep(8.,3.,high-h),0.,1.);}`,
 };
 // Blades of grass on whatever lawn is near. The graphics card plants them from the baked map as the lens moves.
 const ROW=84,GAP=.4;
@@ -122,7 +123,7 @@ export class Bake {
     lawn.setIndex(order);lawn.setAttribute("position",new T.Float32BufferAttribute(at,3));lawn.instanceCount=ROW*ROW;
     const blade=paintMaterial(light,{CITY:1,BLADE:1},true,facade);blade.vertexShader=blades;this.grass=new T.Mesh(lawn,blade);this.grass.frustumCulled=false;this.grass.visible=false;
     const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
-    this.lit=new T.ShaderMaterial({...pools,uniforms:{field:light.field},blending:T.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
+    this.lit=new T.ShaderMaterial({...pools,uniforms:{field:light.field,groundMap:light.groundMap},blending:T.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
     this.quad=new T.Mesh(g,this.skin(0));this.quad.frustumCulled=false;this.stage.add(this.quad);this.stage.matrixWorldAutoUpdate=false;
   }
   private skin(i:number){return this.pass(skins,{},{SIDE:this.textures.width+".",LAYER:i+"."})}
