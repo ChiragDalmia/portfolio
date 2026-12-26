@@ -26,8 +26,8 @@ const upon=(f:(s:Story)=>Look,to=f)=>(s:Story,k:number):Look=>{const l=mixed(f(s
 
 // The town is told to be afraid of him, politely, and it does as it is asked. Whoever is near stops, and turns away, or lifts a phone.
 const wary=new WeakMap<Story,Set<Actor>>();
-const thaw=(s:Story,all=true)=>{const l=wary.get(s),h=s.game.hero;for(const a of l??[])if(all||gap(a,h)>52){if(a.state==="still"&&!a.fixed)a.state="stroll";a.clip=a.hold=undefined;l!.delete(a)}};
-function chill(s:Story,dt:number,share=1){
+export const thaw=(s:Story,all=true)=>{const l=wary.get(s),h=s.game.hero;for(const a of l??[])if(all||gap(a,h)>52){if(a.state==="still"&&!a.fixed)a.state="stroll";a.clip=a.hold=undefined;l!.delete(a)}};
+export function chill(s:Story,dt:number,share=1){
   const g=s.game,h=g.hero;let l=wary.get(s);if(!l)wary.set(s,l=new Set());
   if(g.tick%10===0){
     thaw(s,false);
