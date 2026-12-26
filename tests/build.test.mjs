@@ -4,7 +4,7 @@ import {gunzipSync,gzipSync} from "node:zlib";
 import {test} from "node:test";
 import {garage} from "../city/garage.ts";
 import {readModels} from "../city/model.ts";
-import {pack} from "../city/pack.ts";
+import {first,pack} from "../city/pack.ts";
 import {specs} from "../city/ride.ts";
 import {address,current,models} from "../city/transport.ts";
 import {tailor,outfits} from "../city/wardrobe.ts";
@@ -16,7 +16,7 @@ test("two builds agree, every name matches its contents and the game asks for th
   const again=await bundle();
   assert.deepEqual(again.manifest,manifest);assert.deepEqual(again.files,files);
   assert.equal(digest(JSON.stringify({...manifest,revision:""})),manifest.revision);
-  assert.equal(files.size,4+Object.keys(manifest.audio).length);
+  assert.equal(files.size,new Set([manifest.models,manifest.mason,manifest.licences,...Object.values(manifest.sound),...Object.values(manifest.people),...Object.values(manifest.audio).map(a=>a[0])]).size,"something is packed that nobody asks for");
   for(const [name,body] of files)assert.equal(digest(name.endsWith(".bin")?gunzipSync(body):body),name.slice(0,40));
   assert.equal(pack,manifest.models,"Run node tools/city/build.ts and commit city/pack.ts");
   assert.equal(files.get(pack)[9],255);
@@ -40,13 +40,13 @@ test("the pack returns each model as drawn, with a sound rig, and every vehicle 
   for(const name of names)assert.ok(specs[name],name+" is not in the game");
 });
 test("models load once, try again after a dropped connection and report a lasting one",async t=>{
-  const asked=[],reply=()=>new Response(files.get(pack));let answers=[()=>{throw new TypeError("offline")},()=>new Response("",{status:503})];
+  const asked=[],reply=()=>new Response(files.get(pack));let answers=[()=>new Response("",{status:404}),()=>new Response("",{status:404})];
   t.mock.method(globalThis,"fetch",async(url,{cache})=>{asked.push([url,cache]);return answers.shift()()});
   await assert.rejects(models());
-  answers=[()=>new Response("cut short"),reply];
+  answers=[()=>{throw new TypeError("offline")},()=>new Response("",{status:503}),reply];
   const [a,b]=await Promise.all([models(),models()]);
   assert.equal(a,b);assert.equal(a.size,names.length);assert.equal(await models(),a);
-  const url="/port510/packs/"+pack;assert.deepEqual(asked,[[url,"default"],[url,"reload"],[url,"default"],[url,"reload"]]);
+  const url="/port510/packs/"+pack;assert.deepEqual(asked,[[url,"default"],[url,"reload"],[url,"default"],[url,"reload"],[url,"reload"]]);
 });
 test("only packs have an address, and an old page learns about a new version",async t=>{
   for(const odd of ["","../secret.bin","x.js",pack+"?","A".repeat(40)+".bin",pack.replace(".bin",".html")])assert.throws(()=>address(odd));

@@ -47,7 +47,7 @@ const city=async(small,work,given=list)=>{
     for(const [o,k] of [[mix.place,"update"],[mix.place,"body"],[mix.street,"update"],[mix.street,"siren"],[mix.rider,"update"],[mix.radio,"update"],[sound,"put"],[sound,"echo"],[sound,"floor"],[mix.stage,"play"]])guard(o,k);
     const ask=mix.store.ask;mix.store.ask=function(key,...a){const k=key.split("#")[0];if(!given[k]&&!Object.hasOwn(recipes,k))broken??=new Error("nobody knows "+key);return ask.call(this,key,...a)};
     const heard=()=>new Set(card.played.map(p=>p.buffer.key)),state={hour:13,room:undefined,free:true,view:undefined};
-    const run=async(seconds,each,cmd=idle)=>{for(let i=0;i<seconds*60;i++){card.currentTime+=1/60;g.events.length=0;if(state.free)g.step(1/60,cmd);each?.(i);for(const e of g.events)sound.play(e,g);const h=g.riding??g.hero;sound.update({game:g,room:state.room,doors:town.doors,story:{air,chasers:[]},games:{cops:[]},disc:state.disc},{x:h.x,y:h.y+3,z:h.z-6,yaw:0},state.hour,1/60);if(i%4===0)await new Promise(r=>setImmediate(r))}if(broken)throw broken};
+    const run=async(seconds,each,cmd=idle)=>{for(let i=0;i<seconds*60;i++){card.currentTime+=1/60;g.events.length=0;if(state.free)g.step(1/60,cmd);each?.(i);for(const e of g.events)sound.play(e,g);const h=g.riding??g.hero;sound.update({game:g,room:state.room,doors:town.doors,sky:{air},games:{cops:[]},disc:state.disc},{x:h.x,y:h.y+3,z:h.z-6,yaw:0},state.hour,1/60);if(i%4===0)await new Promise(r=>setImmediate(r))}if(broken)throw broken};
     const live=k=>card.played.some(p=>p.buffer.key===k&&p.node.loop&&p.stop>card.currentTime);
     await work({sound,mix,town,g,card,run,heard,live,state,air,asked,kept});sound.dispose();
   }finally{for(const [k,d] of was)if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]}
