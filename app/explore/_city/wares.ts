@@ -228,7 +228,8 @@ ${rain}
     base*=.55+.45*cleft2;
     n=normalize(n+lumps*(1.-.6*smoothstep(60.,260.,dist)));
   }
-  if(wet>.01){float full=lawn||cliff||spot.y>4.5?0.:soak(g,f,m)*wet*smoothstep(42.,20.,dist);base*=mix(1.,.5,wet*(lawn?.4:1.))*(1.-.4*full);rough=mix(mix(rough,.5,wet*.6),.07,full);n=normalize(mix(n,vec3(0.,1.,0.),full*.97));}
+  if(wet>.01){// Sand drinks the rain and only turns dark.
+    float full=lawn||cliff||bare&&p.x>-20.||spot.y>4.5?0.:soak(g,f,m)*wet*smoothstep(42.,20.,dist);base*=mix(vec3(1.),vec3(.45,.41,.37),wet*(lawn?.4:1.))*(1.-.4*full);rough=mix(mix(rough,.5,wet*.6),.07,full);n=normalize(mix(n,vec3(0.,1.,0.),full*.97));}
 }`;
 
 const shops=`uniform sampler2DArray coat;uniform sampler2DArray relief;uniform float arrive;
