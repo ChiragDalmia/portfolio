@@ -90,13 +90,14 @@ export class Kit extends Mesh {
       for(const z of [-.2,.2]){this.rod([-w,.03,z],[w,s,z],.02,frame,4);this.rod([w,.03,z],[-w,s,z],.02,frame,4);this.rod([-w,.03,z],[w,.03,z],.018,frame,4)}
       for(const a of [-w,w]){this.rod([a,.03,-.24],[a,.03,.24],.022,frame,4);this.box(a,s,0,.05,.04,.5,frame);this.box(a,s+.24,.02,.06,.035,.46,frame);this.rod([a,s,.2],[a,s+.24,.2],.02,frame,4);this.rod([a,s,-.22],[a,s+.68,-.27],.022,frame,4);if(tall)this.rod([a,s*.45,-.22],[a,s*.45,.22],.018,frame,4)}
       this.k("cloth").box(0,s+.01,0,w*2,.035,.42,cloth);this.box(0,s+.53,-.25,w*2+.05,.24,.03,cloth);
-      for(const f of [0,1])this.print(0,s+.53,f?-.232:-.268,.54,.2,sign([name],{bg:"",ink:cream}),{yaw:f?0:Math.PI,px:420})});
+      // Everything built is rounded to the centimetre, so nothing lies nearer than that on top of something else.
+      for(const f of [0,1])this.print(0,s+.53,f?-.222:-.278,.54,.2,sign([name],{bg:"",ink:cream}),{yaw:f?0:Math.PI,px:420})});
   }
   // A small field monitor, with a hood.
   monitor(x:number,y:number,z:number,yaw:number,pitch:number,w:number,draw:Draw){
     const h=w*.6;this.put(x,y,z,yaw,()=>{this.k("plain").box(0,0,-.04,w+.06,h+.06,.08,"#17191f");for(const s of [-1,1])this.quad([s*(w/2+.03),-h/2,0],[s*(w/2+.03),-h/2,.12],[s*(w/2+.05),h/2,.16],[s*(w/2+.03),h/2,0],"#17191f");this.quad([-w/2-.03,h/2+.03,0],[-w/2-.05,h/2+.03,.16],[w/2+.05,h/2+.03,.16],[w/2+.03,h/2+.03,0],"#17191f");this.print(0,0,.003,w,h,draw,{glow:.85,px:260})},pitch);
   }
-  tyres(x:number,z:number,n:number,r=.34,y=0,color:Paint="#1d1e22",band=""){this.k("rubber");for(let i=0;i<n;i++){const a=x+Math.sin(i*2.4+x)*.03,b=z+Math.cos(i*1.7+z)*.03,h=.22;this.cylinder(a,y+i*h+.03,b,r*.9,.06,color,14,r);this.cylinder(a,y+i*h+.11,b,r,.1,color,14);this.cylinder(a,y+i*h+.19,b,r,.06,color,14,r*.9);if(band)this.k("plain").disc(a,y+i*h+.222,b,r*1.5,r*1.5,band,14);this.k("rubber").disc(a,y+i*h+.226,b,r*1.15,r*1.15,"#08090b",12)}}
+  tyres(x:number,z:number,n:number,r=.34,y=0,color:Paint="#1d1e22",band=""){this.k("rubber");for(let i=0;i<n;i++){const a=x+Math.sin(i*2.4+x)*.03,b=z+Math.cos(i*1.7+z)*.03,h=.22;this.cylinder(a,y+i*h+.03,b,r*.9,.06,color,14,r);this.cylinder(a,y+i*h+.11,b,r,.1,color,14);this.cylinder(a,y+i*h+.19,b,r,.06,color,14,r*.9);if(band)this.k("plain").disc(a,y+i*h+.235,b,r*1.5,r*1.5,band,14);this.k("rubber").disc(a,y+i*h+.25,b,r*1.15,r*1.15,"#08090b",12)}}
   cone(x:number,z:number,size=1,y=0){this.k("plain").box(x,y+.02*size,z,.42*size,.04*size,.42*size,"#1f2127",x);this.cylinder(x,y+.2*size,z,.16*size,.32*size,"#e8551f",10,.095*size);this.cylinder(x,y+.42*size,z,.095*size,.12*size,"#f2efe6",10,.07*size);this.cylinder(x,y+.57*size,z,.07*size,.18*size,"#e8551f",10,.028*size)}
   drum(x:number,z:number,color:Paint,h=.88,r=.29,y=0){this.k("plain").cylinder(x,y+h/2,z,r,h,color,14);for(const t of [.03,.34,.66,.97])this.cylinder(x,y+h*t,z,r+.018,.035,color,14);this.disc(x,y+h+.019,z,r*1.8,r*1.8,shaded(color),14);this.cylinder(x+r*.5,y+h+.03,z,.035,.03,steel,6)}
   // A steel crowd barrier along x, with feet.

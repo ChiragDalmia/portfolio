@@ -8,6 +8,7 @@ import * as reels from "../city/reels/index.ts";
 import {specs} from "../city/ride.ts";
 import {shape} from "../city/shape.ts";
 import {Town} from "../city/town.ts";
+import {open} from "./reels/run.mjs";
 
 const load=async file=>{const o=await build({entryPoints:[new URL("../app/explore/_city/"+file,import.meta.url).pathname.replace(/^\/(\w:)/,"$1")],bundle:true,write:false,format:"cjs",platform:"node",logLevel:"error",external:["three","./wing","./framing"]});const m={exports:{}};new Function("module","exports","require",o.outputFiles[0].text)(m,m.exports,createRequire(import.meta.url));return m.exports};
 const {Lens,Walls}=await load("lens.ts"),T=await import("three"),city=plan(works),chunks=shape(city),walls=new Walls(chunks),town=new Town(city,{name:"Max"}),game=town.game,{hero,world}=game,{story}=town;
@@ -78,6 +79,18 @@ test("with reduced motion the riding camera never turns faster than 120 degrees 
   const c=game.car("lens boat","launch",330,0,0,"#fff",0);c.driver="hero";Object.assign(hero,{ride:c.id,state:"ride",x:c.x,y:c.y,z:c.z,yaw:0});const l=camera(0,{calm:true});let most=0,was=l.yaw;
   for(let i=0;i<600;i++){const a=i%90<20?Math.PI:0,yaw=Math.floor(i/90)*2.1;c.yaw=yaw;c.vx=hero.vx=Math.sin(yaw+a)*16;c.vz=hero.vz=Math.cos(yaw+a)*16;l.update(game,1/60,1.6,true);most=Math.max(most,Math.abs(Math.atan2(Math.sin(l.yaw-was),Math.cos(l.yaw-was)))*60*180/Math.PI);was=l.yaw}
   hero.ride="";hero.state="foot";game.cars.splice(game.cars.indexOf(c),1);assert.ok(most>60&&most<121,"turned at "+most.toFixed(0));
+});
+test("with reduced motion no film shot turns faster either, and without it the camera looks exactly where the shot says",()=>{
+  const wrap=r=>Math.atan2(Math.sin(r),Math.cos(r));
+  for(const [id,take] of [["wrecks",7],["take",6],["drive",7],["unit",9]])for(const aspect of [1.6,.46]){
+    const h=open(id,{take}),s=h.story;for(let i=0;i<30&&!s.film;i++)h.b.step();const film=s.film,calm=new Lens(h.game),free=new Lens(h.game);let cut=-1,most=0,asked=0,n=0;
+    while(s.film===film&&n++<3000){
+      const v=film.view(s,true,aspect);if(v){const snap=cut!==s.cuts,a=calm.yaw,p=calm.pitch,was=free.yaw;cut=s.cuts;calm.shoot(v,h.game,aspect,{},1/60,snap?9:2.1/60);free.shoot(v,h.game,aspect,{});
+        assert.ok(Math.abs(wrap(free.yaw-Math.atan2(v[3]-v[0],v[5]-v[2])))<1e-6);if(!snap){most=Math.max(most,Math.hypot(wrap(calm.yaw-a),calm.pitch-p));asked=Math.max(asked,Math.abs(wrap(free.yaw-was)))}else assert.ok(Math.abs(wrap(calm.yaw-free.yaw))<1e-6,"a cut is not a turn")}
+      h.b.step();
+    }
+    const deg=r=>r*60*180/Math.PI;assert.ok(deg(asked)>140,id+" has nothing to hold back");assert.ok(deg(most)<121,id+" turns at "+deg(most).toFixed(0));
+  }
 });
 test("a stranger's words stop at a wall, and carry across an open street",async()=>{
   const {Talk}=await load("lettering.ts"),d=shops[0],[ax,az]=beside(d,0,6),[bx,bz]=beside(d,2,-14),[cx,cz]=beside(d,7,6),at=(x,z)=>new T.Vector3(x,d.y+2.2,z),walled=(a,b)=>Talk.prototype.walled(world,a,b);

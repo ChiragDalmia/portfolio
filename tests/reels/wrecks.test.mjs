@@ -1,7 +1,7 @@
 // "Fake Wrecks", played with the buttons a visitor has: a bowling duel, a tail, a talk and a run for a door.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aims,ball,Bowl,line } from "../../city/bowl.ts";
+import { aims,ball,Bowl,line,how } from "../../city/bowl.ts";
 import { route } from "../../city/trail.ts";
 import { open,through } from "./run.mjs";
 
@@ -87,6 +87,12 @@ test("somebody who only finds the gutter beats him at the third try",()=>{
 });
 test("the lane can be left and come back to",()=>{
   const h=open("wrecks",{take:1});h.b.wait(4);h.b.tap("jump");h.b.wait(1);assert.ok(!h.town.bowl);assert.match(h.town.todo,/Skeet/);h.b.press("Back to the game",{x:95.9,z:-433.9},{near:.6});h.b.wait(.2);assert.equal(h.town.bowl?.foe?.name,"Skeet");bowl(h);h.b.wait(.1);assert.equal(h.story.step,2);
+});
+test("how to bowl stays on the screen until the first ball is thrown, comes back with the nagging, and is there again for whoever has been away",()=>{
+  const h=open("wrecks",{take:1}),{b,town,game:g}=h,shown=()=>g.time<=(town.note?.until??0)&&town.note.text===how,mine=()=>{let n=0;while((town.bowl.theirs||town.bowl.phase!=="aim"||!town.bowl.armed)&&n++<1800)b.step()};
+  const first=()=>{mine();b.wait(.1);for(let i=0;i<20;i++){b.wait(.5);assert.ok(shown(),"gone after "+i/2+" s")}const was=town.bowl.rolls.flat().length;for(let i=0;i<40;i++)b.step({act:true});assert.ok(shown());b.step();b.wait(.8);assert.ok(!shown(),"in the way of the ball");mine();assert.ok(town.bowl.rolls.flat().length>was)};
+  first();b.wait(5);assert.ok(!shown());b.wait(2.3);assert.ok(shown(),"no help with the nagging");
+  b.tap("jump");b.wait(1);assert.ok(!town.bowl);b.press("Back to the game",{x:95.9,z:-433.9},{near:.6});first();
 });
 test("too close is lost and so is too far, and in between is not",()=>{
   const near=open("wrecks",{take:3});follow(near,5);assert.match(near.town.menu?.title??"",/close/i);near.retry();near.b.wait(.2);assert.equal(near.game.hero.ride,"first");

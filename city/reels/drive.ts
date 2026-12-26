@@ -305,7 +305,7 @@ function float(s:Story,g:Game,dt:number){
   if(g.tick%5===0){shoo(s,-44,287,42,4);quiet(g)}if(l?.id.startsWith("drive-air")&&!s.n[l.id]){s.n[l.id]=1;l.until=g.time+Math.max(.3,s.lasts(l.id)*k);s.free=l.until}
 }
 // Nobody drives across the end of the street he comes down in.
-const quiet=(g:Game)=>{for(const c of g.cars)if(c.driver==="npc"&&!c.keep&&Math.abs(c.z-287)<36&&c.x>-108&&c.x<20)g.respawn(c)};
+const quiet=(g:Game)=>{for(const c of g.cars)if(c.driver==="npc"&&!c.keep&&Math.abs(c.z-287)<36&&c.x>-108&&c.x<42)g.respawn(c)};
 // The camera beside him draws in as the towers do.
 const squeeze=(h:Hero)=>Math.min(1,Math.max(0,(h.x+96)/11));
 // A light that flies along with them, out of frame on the camera's side.
@@ -328,8 +328,8 @@ const over:Step={mark:run,begin(s){if(s.cold)top(s)},film:[
   // He gets out on his own side this time, and has one thing to add.
   {lamp:"gaffer",from:me(h=>[h.x+3.5,h.y+1.75,h.z-1.7,h.x+.45,h.y+1.53,h.z+1.85,25]),to:me(h=>[h.x+3.2,h.y+1.72,h.z-1.4,h.x+.5,h.y+1.55,h.z+1.85,21]),tall:me(h=>[h.x+3.7,h.y+1.8,h.z-1.6,h.x+.62,h.y+1.52,h.z+1.95,24]),say:["drive-land-5"],
     begin(s,g){shoo(s,4,287,22,8);const c=s.go("stunt");c.mate="";g.emit("door",c,.9,"coupe");s.put("khan",c.x+.7,c.z+1.95,-3);s.pose("khan",undefined,"umbrella");gaffer(s,c.x+12,c.z-6.5,c.x+.7,c.z+1.9)}},
-  // And walks off into the light, as he has at the end of every film he ever made.
-  {for:3.2,lamp:"gaffer",from:star(k=>[-1.6,1.5,288.3,k.x,2.05,k.z,34]),to:star(k=>[-2.2,1.55,288.3,k.x,2.2,k.z,32]),tall:star(k=>[-2.4,1.6,288.4,k.x,2.6,k.z,50]),fade:"out",begin(s){const c=s.go("stunt");gaffer(s,c.x+19,c.z+1.9,c.x,c.z);s.put("khan",c.x+1.6,c.z+1.9,east);s.pose("khan",undefined,"umbrella");s.walk("khan",c.x+15,c.z+1.7,1.9)}},
+  // And walks off into the light, as he has at the end of every film he ever made. The street at the end of it is his alone.
+  {for:3.2,lamp:"gaffer",from:star(k=>[-1.6,1.5,288.3,k.x,2.05,k.z,34]),to:star(k=>[-2.2,1.55,288.3,k.x,2.2,k.z,32]),tall:star(k=>[-2.4,1.6,288.4,k.x,2.6,k.z,50]),fade:"out",begin(s){const c=s.go("stunt");gaffer(s,c.x+19,c.z+1.9,c.x,c.z);s.put("khan",c.x+1.6,c.z+1.9,east);s.pose("khan",undefined,"umbrella");s.walk("khan",c.x+15,c.z+1.7,1.9)},tick:(_,g)=>quiet(g)},
   // The song comes back in on the title, for two bars.
   {for:3.75,card:"One More Take",from:seat,begin(s,g){g.emit("cue",g.hero,1,"back")}},
 ],end(s,g){
