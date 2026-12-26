@@ -132,3 +132,7 @@ test("everybody in the yard stands on the ground, and three cones or a walk is w
   for(let i=0;i<2000&&!s.over;i++)b.step({...idle,y:1,x:Math.sin(i*.05)});assert.ok(said.some(t=>/Three cones down/.test(t))===s.hits>2,said.join("|"));while(s.over)b.step();
   said.length=0;b.step({y:1});b.off();b.wait(.5);assert.ok(said.some(t=>/Back in the car/.test(t)),said.join("|"));
 });
+test("a new film never opens under the last thing said, and Vale has turned to us by the end of his shot",()=>{
+  const h=open("sheet",{take:3,films:"watch"}),{b,town,story:s}=h;b.wait(.4);s.say("sheet-slow-1",0);b.wait(.3);assert.ok(s.line);town.school.pass("labels");for(let i=0;i<9&&!s.film;i++)b.step();assert.equal(s.step,4);assert.notEqual(s.line?.id,"sheet-slow-1");
+  const v=open("sheet",{films:"watch"}),f=v.story;let look;while(f.film&&f.film.i<3){if(f.film.i===2){const a=f.who("vale"),[x,,z]=f.film.view(f);look=Math.abs(wrap(a.yaw-Math.atan2(x-a.x,z-a.z)));assert.ok(!a.hold,"a pen again")}v.b.step()}assert.ok(look<.2,"he looks past us by "+look);
+});

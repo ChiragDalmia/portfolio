@@ -31,15 +31,20 @@ const warning=(i:number):Draw=>(g,w)=>{
   within(g,w/2,w/2,()=>{g.rotate(Math.PI/4);const s=w*.69;for(const [k,c] of [[1,ink],[.955,"#fffaf0"],[.88,ink],[.855,tints[i]]] as const){g.fillStyle=c;g.beginPath();g.roundRect(-s*k/2,-s*k/2,s*k,s*k,s*.05*k);g.fill()}});
   const c=document.createElement("canvas"),n=c.width=c.height=Math.max(8,Math.round(w*.5)),m=c.getContext("2d",{willReadFrequently:true})!;m.translate(n/2,n/2);m.scale(n*.42,n*.42);m.fillStyle=m.strokeStyle=ink;marks[i](m);g.drawImage(c,w*.25,w*.25);
 };
-const round=(k:Kit,y:number,r:number,w:number,h:number,draw:Draw,px=300,warm=.6)=>{for(let i=0;i<4;i++){const a=i*Math.PI/2;k.print(Math.sin(a)*r,y,Math.cos(a)*r,w,h,draw,{yaw:a,px,warm})}};
+// A label goes round the drum, so it is painted once and cut into upright strips that lie on the tin. Four of them, one for every side.
+const round=(k:Kit,y:number,r:number,w:number,h:number,draw:Draw,px=300,warm=.6)=>{
+  const n=Math.ceil(w/.13),wide=w/r/n;let whole:HTMLCanvasElement|undefined;
+  const cut=(i:number):Draw=>(g,a,b)=>{if(whole?.width!==a*n){whole=document.createElement("canvas");whole.width=a*n;whole.height=b;draw(whole.getContext("2d")!,a*n,b)}g.drawImage(whole,i*a,0,a,b,0,0,a,b)};
+  for(let side=0;side<4;side++)for(let i=0;i<n;i++){const a=side*Math.PI/2+(i-(n-1)/2)*wide,l=r*Math.cos(wide/2);k.print(Math.sin(a)*l,y,Math.cos(a)*l,2.1*r*Math.sin(wide/2),h,cut(i),{yaw:a,px,warm})}
+};
 function body(k:Kit,color:Paint,r=.35,h=.98){
   k.k("metal").cylinder(0,0,0,r,h,color,20);for(const y of [-.48,-.17,.17,.48])k.cylinder(0,y*h/.98,0,r+.018,.035,color,20);
 }
 function drum(i:number):Prop{
   const k=kit(),label=kit();body(k,["#5d87a8","#7a8f86","#a9896a","#8c8398"][(i*3+(i>>2))%4]);k.k("plain").cylinder(0,.495,0,.31,.02,"#4a5663",18);k.k("chrome").cylinder(.16,.512,0,.05,.03,"#d5d9de",10);
   // Chalk on a square of blackboard paint, in two lines if it needs them.
-  round(k,.0,.372,.5,.32,(g,w,h)=>{sign(load[i].toUpperCase().split(" "),{bg:"#1c2126",ink:"#fbf7ea",font:plainly,pad:.12})(g,w,h);g.strokeStyle="rgba(251,247,234,.7)";g.lineWidth=h*.025;g.strokeRect(h*.06,h*.06,w-h*.12,h*.88)},420);
-  round(label,0,.384,.66,.66,warning(i%4),420,.8);
+  round(k,.0,.378,.5,.32,(g,w,h)=>{sign(load[i].toUpperCase().split(" "),{bg:"#1c2126",ink:"#fbf7ea",font:plainly,pad:.12})(g,w,h);g.strokeStyle="rgba(251,247,234,.7)";g.lineWidth=h*.025;g.strokeRect(h*.06,h*.06,w-h*.12,h*.88)},420);
+  round(label,0,.388,.6,.6,warning(i%4),420,.8);
   // It turns over in the air about its own middle.
   const pose:Part["pose"]=p=>({pitch:p.t}),at:XYZ=[0,.5,0];
   return {kit:kit(),moves:true,parts:[{kit:k,at,pose},{kit:label,at,pose:p=>({pitch:p.t,show:p.on})}]};
@@ -67,7 +72,7 @@ function cloud(i:number):Prop{
 // The ninth drum. It lies on its side with its axis along x, and rolls towards +z. Below nothing `t` stands it up: -1 is straight, and either side of that it is on one edge.
 function ninth():Prop{
   const k=kit(),lid=kit(),lay=(o:Kit,draw:()=>void)=>o.put(0,0,0,0,draw,0,Math.PI/2),pose:Part["pose"]=p=>!p.on?{roll:.6}:p.t<0?{roll:-Math.PI/2+p.t+1,y:.13}:{pitch:p.t};
-  lay(k,()=>{body(k,"#c2483a");round(k,.0,.372,.5,.32,sign(["NOTHING"],{bg:"#1c2126",ink:"#fbf7ea",font:plainly,pad:.2}),420);k.k("plain").cylinder(0,-.495,0,.31,.02,"#5b2620",18)});
+  lay(k,()=>{body(k,"#c2483a");round(k,.0,.378,.5,.32,sign(["NOTHING"],{bg:"#1c2126",ink:"#fbf7ea",font:plainly,pad:.2}),420);k.k("plain").cylinder(0,-.495,0,.31,.02,"#5b2620",18)});
   lay(lid,()=>{lid.k("plain").cylinder(0,.495,0,.33,.03,"#7e2f26",18);lid.k("chrome").cylinder(.16,.515,0,.05,.03,"#d5d9de",10)});
   // With the lid off, it is dark in there.
   const mouth=kit();lay(mouth,()=>{mouth.k("plain").put(0,.506,0,0,()=>mouth.disc(0,0,0,.6,.6,"#0b0c10",18))});

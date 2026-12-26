@@ -8,7 +8,7 @@ import type { Line } from "../story.ts";
 //   Honest route: the whole scene. It is two safety tests.
 export const words:Record<string,Line>={
   // FILM chair. The empty set, (-118,340). Khan alone in his chair with a cup, facing a street with nobody in it. Then what he says, as he says
-  // it: a very kind smile behind a pen, a cream car landing on its roof in the middle of the street, and the same car going up a ferry ramp.
+  // it: a pair of good shoes, two folded hands and a face with the sun behind it, a cream car landing on its roof in the middle of the street, and the same car going up a ferry ramp.
   "sheet-chair-1":["max","You came back here?"],
   "sheet-chair-2":["khan","Nobody looks for an actor at nine."],
   "sheet-chair-3":["khan","Vale. He produces my films. And steals cars."],
