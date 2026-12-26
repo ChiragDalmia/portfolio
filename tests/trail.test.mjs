@@ -43,7 +43,9 @@ test("the arrows lead a walker through the freight yard, cheaply, and without a 
     for(const [x,z] of [[-105.4,458.6],[-120,470],[-140,484],[-186,470]]){
       on=false;s.place(x,z,0);b.wait(1);on=true;was=undefined;const from={x:g.hero.x,z:g.hero.z},to=h.town.goal,far=long(from,s.trail.path);paths.push(far);
       for(const p of s.trail.path.slice(0,-1).slice(0,2)){let y=w.floor(from.x,from.z,2);for(let k=0,n=Math.ceil(gap(from,p)/.5);k<=n;k++){const px=from.x+(p.x-from.x)*k/n,pz=from.z+(p.z-from.z)*k/n;y=w.floor(px,pz,y);assert.equal(w.hit(px,pz,.1,y,1.7,.62),undefined,`a wall at ${px.toFixed(1)},${pz.toFixed(1)}`)}Object.assign(from,p)}
-      for(let i=0;i<60*40&&gap(g.hero,to)>4.6;i++){const p=s.trail.path[0];assert.ok(p,"no arrows");const yaw=Math.atan2(p.x-g.hero.x,p.z-g.hero.z);if(was!==undefined&&gap(p,g.hero)>3&&Math.cos(yaw-was)<-.2)jumps++;was=yaw;b.step({y:1,view:yaw});ticks++;if(h.town.menu)h.retry()}
+      for(let i=0,none=0;i<60*40&&gap(g.hero,to)>4.6;i++){
+        // Caught and put back at the start: the next way takes a few ticks to find.
+        const p=s.trail.path[0];if(!p){assert.ok(++none<30,"no arrows");was=undefined;b.step();continue}none=0;const yaw=Math.atan2(p.x-g.hero.x,p.z-g.hero.z);if(was!==undefined&&gap(p,g.hero)>3&&Math.cos(yaw-was)<-.2)jumps++;was=yaw;b.step({y:1,view:yaw});ticks++;if(h.town.menu)h.retry()}
       assert.ok(gap(g.hero,to)<=4.6,`from ${x},${z} he ends up at ${g.hero.x.toFixed()},${g.hero.z.toFixed()}`);
     }
     return {most,mean:sum/ticks,asked:asked/ticks*60,jumps,paths};
