@@ -76,7 +76,7 @@ function arrive(s:Story,g:Game){const c=g.riding;s.place(-26.4,-453.4,half);if(c
 const bust=(x:number,eye:number,z:number,cx:number,cz:number,d=2.4,y=eye):Look=>{const l=Math.hypot(cx-x,cz-z);return [x+(cx-x)/l*d,y,z+(cz-z)/l*d,x,eye-.09*d,z,44]};
 const evening:Shot[]=[
   {for:.7,fade:"black",from:()=>[-25.2,2.1,-446.2,-29.2,3.3,-466,42],begin(s,g){arrive(s,g);shop(s,g,At.shut)}},
-  {for:4,fade:"in",over:"Three weeks later",from:()=>[-25.2,2.1,-446.2,-29.2,3.3,-466,42],to:()=>[-26,2.3,-449,-29.6,3.2,-466,40],tall:(s,k)=>[mix(-27.4,-27.9,k),2.1,mix(-448.6,-451,k),-29.8,3.4,-466,50],begin(s){s.stroll(-29.8,-461.4)}},
+  {for:4,fade:"in",over:"Three weeks later",from:()=>[-35.4,1.9,-461,-27,3,-461,44],to:()=>[-34.6,1.9,-461.4,-27.4,2.9,-462.3,42],tall:(s,k)=>[mix(-35.4,-34.8,k),1.9,-463.2,-27.5,3.1,mix(-460.2,-460.6,k),54],begin(s){s.stroll(-29.8,-461.4)}},
   {for:3.2,from:()=>[-28.6,2.85,-465.7,-30.5,2.7,-464.6,42],to:()=>[-28.8,2.85,-465.7,-30.6,2.72,-464.5,38],tall:()=>bust(-30.5,2.7,-464.5,-28.5,-465.8,2.6,2.85),begin(s){s.place(-30.5,-463.3,half);s.stroll(-30.6,-464.4);s.act(undefined,"keys")}},
 ];
 const opening:Step={film:evening,end(s,g){if(gap(g.hero,door)>4)s.place(-30.6,-464.4,half);shop(s,g,At.shut);s.act()}};
@@ -125,12 +125,12 @@ const crooked:Step={
   film:[
     // The trailer has this one: the sign, and the man under it.
     {for:2.6,from:()=>[-25.6,1.7,-455.9,-27.7,3.9,-466.5,44],to:()=>[-26,1.8,-456.5,-27.9,4.1,-466.5,41],tall:(s,k)=>[-28.2,1.9,mix(-453.6,-454.4,k),-28.6,4,-466.5,66],begin(s,g){s.place(back.x,back.z,half);s.act("look");s.hush();shop(s,g,At.hung)}},
-    {say:["wanted-sign-1"],from:()=>[-29.9,2.35,-463.5,-28.85,2.58,-460.6,34],to:()=>[-29.8,2.35,-463.3,-28.85,2.6,-460.6,32],tall:()=>bust(-28.9,2.72,-460.6,-29.9,-463.5,2.5,2.35),begin(s){s.act()}},
+    {say:["wanted-sign-1"],from:()=>[-30.9,2.45,-462.6,-28.75,2.6,-460.6,34],to:()=>[-30.75,2.45,-462.5,-28.75,2.62,-460.6,32],tall:()=>bust(-28.85,2.72,-460.6,-30.9,-462.6,2.5,2.45),begin(s){s.act()}},
     // And this one. They have been reading it too.
     {for:4.2,from:()=>[-24.3,2.2,-452.6,-25,3.1,-466,46],to:()=>[-24.4,2.25,-453.6,-25,3,-466,45],tall:()=>[-30.6,2.95,-461.7,-22,2.3,-464.3,50],
       begin(s){queue(s);for(const id of order)if(id!=="skeet"){toward(s,id,plate,1);s.pose(id,id==="invoice"||id==="nana"?"arms":"look")}},
       tick(s,g,t){const h=g.hero;if(t>1.5)s.act();if(t>1.7)h.yaw+=wrap(angle(h,{x:-24,z:-463.5})-h.yaw)*.12;if(t>2.3)for(const id of order){toward(s,id,h,.14);s.pose(id,id==="moxie"&&t>3?"wave":"listen",g.actor(id)!.hold)}}},
-    {for:2.2,from:()=>[-29.9,3,-460.9,-24.6,2.55,-463.5,34],to:()=>[-29.6,2.95,-461,-24.6,2.55,-463.5,33],tall:()=>[-29.7,3.05,-461.3,-25.2,2.4,-463.5,40],begin(s,g){s.place(boss[0]-.2,boss[1],boss[2]);for(const id of order)toward(s,id,g.hero,1);s.pose("moxie","wave")}},
+    {for:2.2,from:()=>[-29.9,3,-460.9,-24.6,2.55,-463.5,34],to:()=>[-29.6,2.95,-461,-24.6,2.55,-463.5,33],tall:()=>[-30.3,2.95,-461,-24.9,2.35,-463.6,46],begin(s,g){s.place(boss[0]-.2,boss[1],boss[2]);for(const id of order)toward(s,id,g.hero,1);s.pose("moxie","wave")}},
   ],
   end(s,g){s.place(...boss);shop(s,g,At.hung);queue(s);s.act()},
 };
@@ -217,20 +217,24 @@ const khan:Step={
 const sidewalk:Shot[]=[
   {say:["wanted-taxi-1"],from:()=>[-27,1.7,-465.3,-25.7,2.05,-461.3,46],to:()=>[-27.05,1.75,-465.1,-25.7,2.1,-461.3,44],tall:()=>[-27.2,1.9,-465.5,-26,2.15,-461.5,56],begin(s,g){halt(s,g);s.place(-28.6,-464.6,.9);s.act();toward(s,"khan",g.hero,1)}},
   {say:["wanted-taxi-2"],from:()=>[-27,2.9,-460.6,-27.7,2.62,-463.1,34],tall:()=>bust(-27.6,2.75,-463.1,-27,-460.6,2.4,2.85),begin(s,g){s.place(-27.6,-463.1,.9);toward(s,"khan",g.hero,1)}},
-  {for:2.9,say:["wanted-taxi-3"],from:()=>[-27.25,2.85,-463.9,-26.15,2.62,-461.5,36],to:()=>[-27.2,2.85,-463.75,-26.15,2.62,-461.5,34],tall:()=>bust(-26.2,2.78,-461.5,-27.5,-463.9,2.4,2.85),tick(s,g,t){if(t>1.5)s.pose("khan","arms")}},
+  // The sun is right behind him, as if he had asked for it.
+  {for:2.9,say:["wanted-taxi-3"],from:()=>[-28.2,2.7,-462.5,-26.15,2.66,-461.5,36],to:()=>[-28.05,2.7,-462.42,-26.15,2.66,-461.5,34],tall:()=>bust(-26.15,2.78,-461.5,-28.2,-462.5,2.4,2.7),tick(s,g,t){if(t>1.5)s.pose("khan","arms")}},
 ];
 
 // The bill, read aloud and to the end, by a man who has never done that before. The top of it is in the hands of whoever stands in `at`.
-const desk:Point={x:-26.9,z:-465},lean=-.56,down=(d:number,side=0):Point=>({x:desk.x+Math.sin(lean)*d+Math.cos(lean)*side,z:desk.z+Math.cos(lean)*d-Math.sin(lean)*side}),foot=down(2.42,.76);
+const desk:Point={x:-26.9,z:-465.2},lean=.3,down=(d:number,side=0):Point=>({x:desk.x+Math.sin(lean)*d+Math.cos(lean)*side,z:desk.z+Math.cos(lean)*d-Math.sin(lean)*side}),foot=down(2.73,-.69);
 const page=(s:Story,t:number)=>{if(!s.game.sets.has("account"))s.build("account");s.move("account",{x:desk.x+Math.sin(lean)*.33,z:desk.z+Math.cos(lean)*.33,y:high,yaw:lean,t})};
 const cast=(s:Story)=>{
-  s.place(-28.9,-465.2,1.5);stand(s,"khan",[desk.x,desk.z,lean,"read"]);stand(s,"invoice",[-25.2,-465.5,-1,"arms"]);stand(s,"moxie",[-32.6,-465.4,1.5]);stand(s,"pip",[-27.8,-466.5,.3,"look"]);
+  s.place(-28.9,-464.4,1.8);stand(s,"khan",[desk.x,desk.z,lean,"read"]);stand(s,"invoice",[-25.2,-465.5,-1,"arms"]);stand(s,"moxie",[-32.6,-465.4,1.5]);stand(s,"pip",[-27.8,-466.5,.3,"look"]);
   stand(s,"skeet",[-23,-466.75,-.4,"lean"]);stand(s,"duke",[-34.2,-464.8,1.2,"arms"]);stand(s,"nana",[-31.9,-463,1.4,"arms"]);stand(s,"ferro",[-34.4,-463.2,1.3,undefined,"cup"]);
 };
+// Where he reads: the sheet itself from `d` metres in front of it, or his face over the top of it from `a` to one side.
+const reader=(d:number,y:number,ty:number,fov:number):Look=>{const p=down(.33+d);return [p.x,y,p.z,desk.x,ty,desk.z,fov]};
+const above=(a:number,d:number,fov:number):Look=>[desk.x+Math.sin(lean+a)*d,2.8,desk.z+Math.cos(lean+a)*d,desk.x,2.74,desk.z,fov];
 // Down on the last of it, over the hand that signs: what it comes to, and whose name is under it.
 const insert=(y:number):Look=>{const a=down(3.02,-.12),b=down(2.1,.06);return [a.x,y,a.z,b.x,high,b.z,36]};
 // He signs where it says to, and that is on the ground.
-const signs=(s:Story)=>{stand(s,"invoice",[desk.x,desk.z,lean,"read"]);stand(s,"khan",[foot.x,foot.z,lean-half/2,"kneel","pen"])};
+const signs=(s:Story)=>{stand(s,"invoice",[desk.x,desk.z,lean,"read"]);stand(s,"khan",[foot.x,foot.z,lean+half/2,"kneel","pen"])};
 // It is paid, so Invoice has it back, and Khan has his hands to himself.
 const paid=(s:Story)=>{cast(s);s.game.sets.delete("account");stand(s,"khan",[desk.x,desk.z,lean]);stand(s,"invoice",[-25.2,-465.5,-1,undefined,"bill"])};
 const mouth=(s:Story,g:Game)=>{const a=s.who("khan");if(Math.sin(g.time*2.6)>-.4)a.said=Math.max(a.said,g.time+.1)};
@@ -239,19 +243,22 @@ const bill:Step={
   film:[
     ...sidewalk,
     // Nobody has breathed out since page one.
-    {for:3.1,from:()=>[-30.1,2.7,-459.9,-27,2.1,-465.2,46],to:()=>[-29.6,2.65,-460.8,-27,2.15,-465.2,43],tall:(s,k)=>[mix(-29.6,-29,k),2.75,mix(-460.2,-461.2,k),-27,2.15,-464.9,54],begin(s,g){cast(s);page(s,0);cue(g,s.who("khan"),1,"paper")},tick:mouth},
-    {for:1.5,from:()=>[-27.95,2.8,-463.1,-26.95,2.72,-464.95,38],tick:mouth},
+    {for:2.8,from:()=>[-27.1,2.15,-459.7,-26.9,2.2,-465.2,46],to:()=>[-27.05,2.15,-460.3,-26.9,2.25,-465.2,44],tall:(s,k)=>[-27.3,2.3,mix(-459.9,-460.6,k),-26.8,2.15,-465,54],begin(s,g){cast(s);page(s,0);cue(g,s.who("khan"),1,"paper")},tick:mouth},
+    // What it says, line by line, and in good light.
+    {for:3.4,from:()=>reader(1.1,2.4,2.37,34),to:()=>reader(1.02,2.03,2,34),tall:(s,k)=>reader(1.55,mix(2.3,1.98,k),mix(2.26,1.94,k),46),tick:mouth},
     {for:1.4,from:()=>[-26.7,2.72,-463.7,-25.2,2.62,-465.5,34]},
-    {say:["wanted-bill-1"],from:()=>[-27.85,2.85,-463.3,-26.95,2.81,-464.95,34],to:()=>[-27.8,2.85,-463.38,-26.95,2.82,-464.95,33]},
+    {say:["wanted-bill-1"],from:()=>above(-.35,1.9,34),to:()=>above(-.35,1.8,33)},
     {say:["wanted-bill-2"],from:()=>[-26.45,2.75,-463.9,-25.2,2.66,-465.5,32]},
     // Outside the school, he would have been signing by now.
-    {for:1.5,from:()=>[-27.2,2.85,-464.6,-28.9,2.64,-465.2,34],tall:()=>bust(-28.9,2.78,-465.2,-27.2,-464.6,2,2.88),begin(s,g){g.hero.yaw=angle(g.hero,desk)}},
-    {say:["wanted-bill-3"],from:()=>[-27.9,2.8,-463.2,-26.95,2.72,-464.95,36]},
+    {for:1.5,from:()=>[-27.3,2.85,-463.6,-28.9,2.64,-464.4,34],tall:()=>bust(-28.9,2.78,-464.4,-27.3,-463.6,2,2.88),begin(s,g){g.hero.yaw=angle(g.hero,desk)}},
+    {say:["wanted-bill-3"],from:()=>above(.1,2,36)},
     // The whole length of it, and the biggest film star in the city on his knees at the other end.
-    {say:["wanted-bill-4"],from:()=>[-29.9,2.2,-461.8,-27.3,2.15,-464.1,46],to:()=>[-29.7,2.2,-462.1,-27.3,2.2,-464.2,42],begin(s){signs(s);page(s,0);s.place(-28.7,-466.2,.9);s.act("arms")}},
-    {for:2.8,from:()=>insert(2.75),to:()=>insert(2.65),begin(s,g){cue(g,s.who("khan"),1,"pen")},tick(s,g,t){if(t<1.4)page(s,clamp(t-.2,0,.8)*.625);else if(!s.n.stamped){s.n.stamped=1;page(s,1);cue(g,s.who("invoice"),1,"stamp")}}},
+    {say:["wanted-bill-4"],from:()=>[-23.6,3,-463.5,-26.7,1.95,-463.7,46],to:()=>[-23.8,2.95,-463.5,-26.7,1.97,-463.75,44],tall:()=>[-25.4,3.05,-459.9,-26.7,2,-463.6,56],begin(s){signs(s);page(s,0);s.place(-28.7,-466.2,.9);s.act("arms")}},
+    {for:2.8,from:()=>insert(2.75),to:()=>insert(2.65),begin(s,g){cue(g,s.who("khan"),1,"pen")},tick(s,g,t){
+      // The hand goes with the name, and then gets out of the way of the stamp.
+      const k=clamp((t-.2)/.8),off=smooth((t-1.05)/.3)*.5,p=down(mix(2.73,2.66,k),mix(-.69,-.45,k)-off);Object.assign(s.who("khan"),p);if(t<1.4)page(s,k*.5);else if(!s.n.stamped){s.n.stamped=1;page(s,1);cue(g,s.who("invoice"),1,"stamp")}}},
     // Behind them, something with one bad wheel.
-    {for:4.4,from:()=>[-27.2,2.3,-457,-28.9,2.75,-465,48],to:()=>[-27.4,2.3,-457.6,-29.1,2.75,-465,47],tall:(s,k)=>[-27.4,2.4,mix(-457,-457.6,k),mix(-29.9,-30.3,k),2.6,-465,57],begin(s,g){paid(s);s.pose("invoice","read","account");roll(s,g,.7)},tick(s,g,t){roll(s,g,t+.9);if(t>1.4){const h=g.hero;h.yaw+=wrap(angle(h,rolled)-h.yaw)*.1;for(const id of ["invoice","khan","pip","moxie"]){s.pose(id,"listen",id==="invoice"?"bill":undefined);toward(s,id,rolled,.08)}}}},
+    {for:4.4,from:()=>[-27.2,2.3,-457,-28.9,2.75,-465,48],to:()=>[-27.4,2.3,-457.6,-29.1,2.75,-465,47],tall:(s,k)=>[-26.8,2.2,mix(-453.4,-454,k),-29.1,2.4,-465,55],begin(s,g){paid(s);s.pose("invoice","read","account");roll(s,g,.7)},tick(s,g,t){roll(s,g,t+.9);if(t>1.4){const h=g.hero;h.yaw+=wrap(angle(h,rolled)-h.yaw)*.1;for(const id of ["invoice","khan","pip","moxie"]){s.pose(id,"listen",id==="invoice"?"bill":undefined);toward(s,id,rolled,.08)}}}},
   ],
   end(s,g){paid(s);roll(s,g,9);s.act();s.place(-27.6,-461.2,angle({x:-27.6,z:-461.2},rolled))},
 };
@@ -269,7 +276,7 @@ const signed:Step={
   film:[
     {say:["wanted-clap-2"],from:()=>over,tall:()=>overTall,begin(s){stand(s,"khan",[rolled.x-.48*1.7,rolled.z-.88*1.7,1.25]);s.place(-27.8,-463.7,-1)}},
     // The names have it to themselves: he waits behind the camera.
-    {for:2.2,from:()=>board(2.5,40),to:()=>board(2.3,40),tall:(s,k)=>board(mix(3.1,2.9,k),52),begin(s){stand(s,"khan",[-33.5,-459.8])}},
+    {for:2.2,from:()=>board(2.6,40),to:()=>board(2.42,40),tall:(s,k)=>board(mix(3.5,3.3,k),52),begin(s){stand(s,"khan",[-33.5,-459.8])}},
     // He says it to him, and the rest is up to him.
     {say:["wanted-clap-3"],from:()=>[-27.6,2.95,-463.2,-30.2,2.8,-463.9,34],to:()=>[-27.7,2.95,-463.2,-30.2,2.78,-463.9,32],tall:()=>bust(-30.2,2.86,-463.9,-27.6,-463.2,2.4,2.95),begin:(s,g)=>ready(s,g)},
   ],
@@ -287,7 +294,7 @@ const last:Step={
 const face1=():Look=>[-27.8,2.84,-462,-27.8,2.84,-466,43],upright=(z:number,fov:number):Look=>[-27,2.82,z,-27,2.74,-466,fov];
 const clack:Step={
   film:[
-    {for:2.6,from:()=>[-29.1,2.85,-461.5,-26.9,2.6,-465.8,44],to:()=>[-28.6,2.85,-461.7,-27.1,2.68,-465.8,41],tall:(s,k)=>[mix(-28.2,-27.6,k),2.9,mix(-460.4,-461.4,k),mix(-26.5,-27,k),2.6,-465.8,62],begin(s,g){s.place(-25.7,-464.7,0);g.hero.yaw=angle(g.hero,{x:-26.6,z:-466});s.act("reach");s.hush();cue(g,g.hero,1,"hush");for(const id in ring){const [x,z,,c,h]=ring[id];stand(s,id,[x,z,angle({x,z},{x:-27,z:-466}),c,h])}s.move("clapper",{t:0})},
+    {for:2.6,from:()=>[-29.1,2.85,-461.5,-26.9,2.6,-465.8,44],to:()=>[-28.6,2.85,-461.7,-27.1,2.68,-465.8,41],tall:(s,k)=>[mix(-26.8,-27.9,k),2.8,mix(-460.9,-459.1,k),mix(-26.6,-27.9,k),2.6,-465.8,67],begin(s,g){s.place(-25.7,-464.7,0);g.hero.yaw=angle(g.hero,{x:-26.6,z:-466});s.act("reach");s.hush();cue(g,g.hero,1,"hush");for(const id in ring){const [x,z,,c,h]=ring[id];stand(s,id,[x,z,angle({x,z},{x:-27,z:-466}),c,h])}s.move("clapper",{t:0})},
       tick(s,g,t){const k=t<.7?0:t<.82?(t-.7)/.12*.13:Math.min(1,.13+Math.max(0,t-1.35)/.95);s.move("clapper",{t:k});if(t>.8&&!s.n.clack){s.n.clack=1;g.emit("shut",{x:-27,y:3.2,z:-465.8},1);cue(g,{x:-27,y:3,z:-465.8},1,"slate")}if(t>1.35&&!s.n.open){s.n.open=1;cue(g,g.hero,1,"back")}}},
     {for:1.7,from:()=>[-27.75,2.84,-461.6,-27.75,2.84,-466,43],to:face1,tall:(s,k)=>upright(mix(-462,-462.5,k),65),begin(s){s.move("clapper",{t:1});s.place(-24.7,-464.3,-2.2)}},
   ],
@@ -300,10 +307,10 @@ const letter:Step={
 };
 
 // The way out of the lot and down the strip, and everybody who saw him off, on one call sheet.
-const out:Point[]=[{x:-24.4,z:-447},{x:-17,z:-441.4},{x:12,z:-440.8},{x:23.6,z:-431},{x:24.6,z:-396},{x:24.6,z:-250}];
+const out:Point[]=[{x:-17,z:-441.4},{x:12,z:-440.8},{x:23.6,z:-431},{x:24.6,z:-396},{x:24.6,z:-250}];
 const sheet=(s:Story)=>["Monday. Reverse: Skeet. Forward: Moxie.","Phones: Pip. Jacks: Nana Bolt.","Weather: Cap Ferro. The sign: Duke, pending.","Stunts: Invoice. Paid.","Dinner: Mrs. Gupta. Not optional.","Passenger: Khan. Learning.","Driver: "+s.town.name+". Experienced."];
 const each=1.7,cross:Point={x:22,z:-432};
-const leave=(s:Story)=>{const {n}=s,i=n.leg??0;if(!s.to&&i<out.length){s.drive(out[i].x,out[i].z,i<2?7:i<5?11:15);n.leg=i+1}};
+const leave=(s:Story)=>{const {n}=s,i=n.leg??0;if(!s.to&&i<out.length){s.drive(out[i].x,out[i].z,i<1?7:i<4?11:15);n.leg=i+1}};
 const reads=(s:Story,g:Game,shot:Shot,i:number)=>{
   shot.over=sheet(s)[Math.min(6,i)];leave(s);const c=s.go("taxi"),x=Math.sin(c.yaw),z=Math.cos(c.yaw);c.mate="khan";
   // Everybody lets him out. It is that sort of evening.
@@ -317,16 +324,18 @@ const swing=(s:Story,tall=false):Look=>{const c=s.go("taxi"),k=smooth((s.film!.t
 // Whoever stopped for him is gone on the cut: the lens rides ahead of the taxi, and would go straight through them.
 const road=(s:Story,g:Game)=>{const c=s.go("taxi"),way=[c,...out.slice(s.n.leg?s.n.leg-1:0)],on=(o:Point,[a,b]:Point[])=>{const x=b.x-a.x,z=b.z-a.z,k=clamp(((o.x-a.x)*x+(o.z-a.z)*z)/(x*x+z*z||1),0,1);return Math.hypot(o.x-a.x-x*k,o.z-a.z-z*k)<4.2};
   for(const o of [...g.cars])if(o.driver==="npc"&&way.some((a,i)=>i>0&&on(o,[way[i-1],a])))g.cars.splice(g.cars.indexOf(o),1)};
-const waving:Shot={for:each*3,over:" ",from:()=>[-27.6,1.9,-449.6,-27,3.1,-463,46],to:()=>[-27.8,2.3,-453,-27.2,3,-463,50],tall:(s,k)=>[-28.2,2.2,-450.4,mix(-30.6,-24.6,k),3,-463,56],tick(s,g,t){reads(s,g,this,Math.floor(t/each))}};
+const waving:Shot={for:each*3,over:" ",from:()=>[-27.6,1.9,-446.6,-26.4,2.7,-463,44],to:()=>[-27.4,2.2,-451.6,-27.2,3,-463,48],tall:(s,k)=>[-28.2,2.2,mix(-449,-450.4,k),mix(-29.4,-25.4,k),3,-463,60],tick(s,g,t){reads(s,g,this,Math.floor(t/each))}};
 const glass:Shot={for:each*3,over:" ",from:s=>{const c=s.go("taxi"),x=Math.sin(c.yaw),z=Math.cos(c.yaw);return [c.x+x*4.6-z*.9,c.y+1.8,c.z+z*4.6+x*.9,c.x+x*.3,c.y+1.36,c.z+z*.3,33]},tall:s=>{const c=s.go("taxi"),x=Math.sin(c.yaw),z=Math.cos(c.yaw);return [c.x+x*4.9-z*.9,c.y+1.9,c.z+z*4.9+x*.9,c.x+x*.3,c.y+1.2,c.z+z*.3,48]},begin:road,tick(s,g,t){reads(s,g,this,3+Math.floor(t/each))}};
 const strip:Shot={for:6.2,over:" ",from:s=>swing(s),tall:s=>swing(s,true),begin(s,g){
   road(s,g);const c=s.go("taxi");// Traffic goes on somewhere else in town. A car parked where the camera has to run is simply not there today.
   for(const o of [...g.cars])if(o!==c&&!o.mine){const near=()=>Math.abs(o.x-c.x)<70&&Math.abs(o.z-c.z)<200;if(o.driver==="npc"&&near())g.respawn(o);if(o.driver==="npc"?near():Math.abs(o.z-c.z)<170&&o.x>c.x-12&&o.x<c.x)g.cars.splice(g.cars.indexOf(o),1)}},tick(s,g,t){reads(s,g,this,6);if(t>5.4)this.over=undefined}};
 const seat=(s:Story,g:Game,x:number,z:number,yaw:number)=>{cab(s,g,x,z,yaw);const c=s.ride("taxi");c.mate="khan";c.yaw=g.hero.yaw=yaw;return c};
+// Through the windscreen, `a` metres ahead of the middle of the taxi and `b` to his side of it, with the sun on both of them.
+const cabin=(s:Story,a:number,b:number,up:number,eye:number,fov:number):Look=>{const c=s.go("taxi"),x=Math.sin(c.yaw),z=Math.cos(c.yaw);return [c.x+x*a+z*b,c.y+up,c.z+z*a-x*b,c.x+x*.2,c.y+eye,c.z+z*.2,fov]};
 const drive:Step={
   film:[
     // The end of the first day.
-    {fade:"in",say:["wanted-drive-1","wanted-drive-2","wanted-drive-3"],from:()=>[-23.7,2.72,-449.2,-24.4,2.36,-452.4,38],to:()=>[-24.1,2.72,-449.7,-24.4,2.4,-452.4,38],tall:(s,k)=>[mix(-23.9,-24.2,k),2.78,mix(-449.2,-449.6,k),-24.4,2.3,-452.4,58],begin(s,g){for(const id in wave)stand(s,id,wave[id]);clear(g);for(const c of [...g.cars])if(c.driver==="npc"&&c.x>-12&&c.x<34&&c.z>-456&&c.z<-392)g.cars.splice(g.cars.indexOf(c),1);trolley(s,-35.2,-462.4,.8,false);seat(s,g,-24.4,-452.4,0);s.n.leg=0}},
+    {fade:"in",say:["wanted-drive-1","wanted-drive-2","wanted-drive-3"],from:s=>cabin(s,2.9,.5,1.5,1.24,36),to:s=>cabin(s,2.6,.2,1.48,1.26,36),tall:(s,k)=>cabin(s,mix(3,2.7,k),.1,1.55,1.2,56),begin(s,g){for(const id in wave)stand(s,id,wave[id]);clear(g);for(const c of [...g.cars])if(c.driver==="npc"&&c.x>-12&&c.x<34&&c.z>-456&&c.z<-392)g.cars.splice(g.cars.indexOf(c),1);trolley(s,-35.2,-462.4,.8,false);seat(s,g,-24.4,-452.4,.8);s.n.leg=0}},
     waving,glass,strip,
   ],
   // He is at the wheel, there is somebody in the other seat, and the road is empty. Everything after this is his.
