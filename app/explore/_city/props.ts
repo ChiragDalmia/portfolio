@@ -340,12 +340,12 @@ function drivein():Prop{
   for(const [x,z] of [[4.3,-3],[4.3,-8],[4.3,-13],[4.3,-18]])k.k("plain").cylinder(x,.1,z,.07,.2,"#ffd58a",7,.05,230);
   return {kit:k,screens:[{at:[[0,10.2,-67.35]],w:29.6,h:13,px:[656,288],glow:1.05,key:(p,t)=>p.on?Math.floor(p.t*tour.length*12)+(p.t?0:Math.floor(t*2)%2):"off",draw:(g,w,h,p)=>tour.draw(g,w,h,p.on?p.t:-1)}]};
 }
-// Eight parked cars put their lights on, from both ends of the row towards the middle. World places, turned to the set's own.
+// Eight parked cars put their lights on, one after another along the row. Any car's lamps shine once it is dark, so each pair has a dark cover until it is its turn. How high they are and how far apart, in the order of unit.ts.
 function row():Prop{
   // Two pools of light that start at the lamps and are gone before the paper ends.
-  const wash:Draw=(g,w,h)=>{for(const e of [-1,1]){g.save();g.translate(w*(.5+e*.1),0);g.scale(w*.4/(h*.5),1);const s=g.createRadialGradient(0,h*.05,0,0,h*.5,h*.5);for(const [at,a] of [[0,.5],[.12,.36],[.35,.19],[.65,.07],[1,0]])s.addColorStop(at,`rgba(255,226,180,${a})`);g.fillStyle=s;g.fillRect(-h,0,h*2,h);g.restore()}};
-  const at:[x:number,z:number,y:number,half:number][]=[[-357.7,71,.72,.64],[-304.9,83,.68,.64],[-352.9,82.2,.8,.72],[-309.7,71.2,.7,.6],[-348.1,70.7,.8,.66],[-314.5,83,.7,.64],[-343.3,82.6,.8,.7],[-319.3,71,.66,.66]];
-  return {kit:kit(),parts:at.map(([x,z,y,half],i)=>{const l=kit(),a=-328.9-x,b=79-z;for(const s of [-half,half]){l.k("plain").put(a+s,y,b+.05,0,()=>l.disc(0,0,0,.34,.26,"#fff1cf",12,255),Math.PI/2)}l.print(a,.03,b+6.4,8,12,wash,{pitch:-Math.PI/2,glow:.8,px:26});return {kit:l,thin:true,pose:p=>({show:p.t*8>i+.5})}})};
+  const wash:Draw=(g,w,h)=>{for(const e of [-1,1]){g.save();g.translate(w*(.5+e*.1),0);g.scale(w*.4/(h*.5),1);const s=g.createRadialGradient(0,h*.05,0,0,h*.5,h*.5);for(const [at,a] of [[0,.42],[.12,.28],[.35,.13],[.65,.045],[1,0]])s.addColorStop(at,`rgba(${[255,226,180].map(v=>Math.round(v*Math.min(1,.2+a*3)))},${a})`);g.fillStyle=s;g.fillRect(-h,0,h*2,h);g.restore()}};
+  const at=[[.655,.625],[.51,.69],[.655,.655],[1.11,.805],[.98,.73],[.58,.61],[.655,.65],[.805,.695]];
+  return {kit:kit(),parts:at.flatMap(([y,half],i):Part[]=>{const on=kit(),off=kit(),a=-25.4+i*3.1,b=2;for(const s of [-half,half]){on.k("plain").put(a+s,y,b+.04,0,()=>on.disc(0,0,0,.34,.26,"#fff1cf",12,255),Math.PI/2);off.k("plain").box(a+s,y,b-.02,.42,.2,.1,"#23262e")}on.print(a,.03,b+5.4,4,10,wash,{pitch:-Math.PI/2,glow:.8,px:26});return [{kit:on,thin:true,pose:p=>({show:p.t*8>i+.5})},{kit:off,thin:true,pose:p=>({show:p.t*8<=i+.5})}]})};
 }
 // The harbour in chalk and chart paper, six toy cars in a queue and one ferry that has seen soap.
 function chart():Prop{

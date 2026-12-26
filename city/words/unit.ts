@@ -2,7 +2,7 @@ import type { Line } from "../story.ts";
 
 // 8. SECOND UNIT. Friday, dusk into night. Song "hush", with "rain" for the driving lesson.
 //   call: "Meet the crew at Nana Bolt's"
-//   Hook: six cars, four drivers, and one of them is Skeet. Surprise: the back row of the drive-in is not full of strangers.
+//   Hook: six cars, and the only driver is Skeet. Surprise: the back row of the drive-in is not full of strangers.
 //   Laugh: Khan learns which one goes. Trailer moment: headlights come on along the back row, one car after another.
 //   Honest route: posters, a class and sitting still. Nobody has to be outrun, though he may if he likes.
 export const words:Record<string,Line>={
@@ -17,7 +17,7 @@ export const words:Record<string,Line>={
   "unit-plan-2":["khan","The podium speaks live, on every screen he owns."],
   "unit-plan-3":["max","So we race, and we rob a ferry."],
   "unit-plan-4":["gupta","Nobody's robbing, dear. We're collecting."],
-  "unit-plan-5":["nana","I count four drivers. One's Skeet."],
+  "unit-plan-5":["nana","I need six drivers. I have Skeet."],
   // PLAY "load", straight after, on the way to the car.
   "unit-load-1":["max","The owners can drive."],
   "unit-load-2":["moxie","Bring their keys? They think the cars are dead!"],
@@ -53,7 +53,7 @@ export const words:Record<string,Line>={
   // The patrol, once, on the long leg. Stopping for her is only a friendly word:
   "unit-sandy-1":["sandy","Pull over, please! There's paste on the road!"],
   "unit-sandy-2":["sandy","That's a warning. For the paste."],
-  "unit-sandy-3":["sandy","They told my sister her van was wrecked. Keep left, love."],
+  "unit-sandy-3":["sandy","They told my sister her van was wrecked. Mind how you go, love."],
   // A sedan that has come alongside:
   "unit-heavy-1":["heavy","He'd only like a chat, sir. There's a chair."],
   "unit-heavy-2":["heavy","Bring your keys. That's quite good, that."],
@@ -89,7 +89,7 @@ export const words:Record<string,Line>={
   "unit-issue-1":["rosa","It's got my face on it. I look insured."],
   "unit-check-1":["khan","They have confirmed that I am me. It is a relief."],
   // The sum at the end. Everybody looks at the only car with nobody in it, and then at him.
-  "unit-count-1":["nana","Six cars. Five drivers."],
+  "unit-count-1":["nana","Six cars. Five drivers. Who takes the taxi?"],
   "unit-count-2":["moxie","Khan?"],
   "unit-count-3":["khan","I have people for that."],
   // In the wrong place. Each of them says what is wrong with it, and the sheet says it again beside the answer:
