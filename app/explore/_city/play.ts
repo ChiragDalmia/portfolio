@@ -9,7 +9,7 @@ import { clamp,wrap,type Point } from "../../../city/spatial";
 import { lead } from "../../../city/story";
 import { Town } from "../../../city/town";
 import { Clock,dt,Presentation,Quality } from "../../../city/time";
-import { current,models,type Manifest } from "../../../city/transport";
+import { models } from "../../../city/transport";
 import { onto,type Stamp } from "./chart";
 import { Controls } from "./controls";
 import type { SessionProps } from "./entry";
@@ -52,7 +52,7 @@ const rouse=async()=>{if(!/Windows/.test(navigator.userAgent))return false;try{c
 export class Play {
   props:SessionProps;canvas:HTMLCanvasElement;glass:HTMLElement;off=new AbortController();store=new Store();save:Save=fresh();town!:Town;hud!:Hud;scene!:Scene;controls!:Controls;sound?:Sound;audio?:AudioContext;awake?:Promise<boolean>;
   clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;ready=false;gone=false;lost=false;leaving=false;
-  saved=0;loud=false;roamed=0;tips=new Set<string>();coach?:Coach;pace=1;world=0;job="";drop=0;behind=0;better?:number;due=0;spoken="";told="";gaps:number[]=[];voices:NonNullable<Manifest["voices"]>={};chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
+  saved=0;loud=false;roamed=0;tips=new Set<string>();coach?:Coach;pace=1;world=0;job="";drop=0;behind=0;better?:number;due=0;spoken="";told="";gaps:number[]=[];chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
   constructor(canvas:HTMLCanvasElement,glass:HTMLElement,props:SessionProps){this.canvas=canvas;this.glass=glass;this.props=props}
   get game(){return this.town.game}
   get story(){return this.town.story}
@@ -181,8 +181,8 @@ export class Play {
   tell(e:Event){const h=this.game.hero;if(e.what&&(Math.hypot(e.x-h.x,e.z-h.z)<16||Object.values(lead).some(([name])=>e.what!.startsWith(name))))this.aloud(e.what)}
   // The story travels after the city is open, while a name is being typed. A bad line is tried again, and the city is open to roam meanwhile.
   reels(wait=1500):Promise<void>{
-    return import("../../../city/reels/index").then(async({missions,sets,script,people,corners})=>{
-      const {voices={}}=await current().catch(()=>({} as Partial<Manifest>));if(this.gone)return;const fresh=!this.story.ready;this.voices=voices;this.story.load({missions,sets,script,people,corners},Object.fromEntries(Object.entries(voices).map(([id,v])=>[id,v[1]])));
+    return import("../../../city/reels/index").then(({missions,sets,script,people,corners})=>{
+      if(this.gone)return;const fresh=!this.story.ready;this.story.load({missions,sets,script,people,corners});
       if(fresh&&(this.save.mission||this.save.take)&&!this.story.done&&!this.save.at)this.story.resume();
     }).catch(()=>{
       if(this.gone)return;const t=this.town;

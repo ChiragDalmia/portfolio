@@ -7,11 +7,11 @@ export type Layer={data:Float32Array;period:number;cycle:number;load:number};
 // Which recordings an engine is built from, each with what its cycles are worth in this one: an eight fires twice as often as a four at the same revs.
 // `real` is how much of what you hear is recorded. The rest is worked out from its pipes and valves, which is all there is where no recording reaches.
 export type Voice={banks:[name:string,worth:number,only?:number][];real:number;level:number;gears?:number;pops?:boolean};
-const four:Voice["banks"]=[["v8",2,0],["four",1]],six:Voice["banks"]=[["v8",1.333,0],["four",.667]],eight:Voice["banks"]=[["v8",1],["six",1.5]];
+const four:Voice["banks"]=[["v8",2,0],["four",1]],six:Voice["banks"]=[["v8",1.333,0],["four",.667]],eight:Voice["banks"]=[["v8",1,0],["four",.5]];
 export const voices:Record<string,Voice>={
   hatch:{banks:four,real:.8,level:.85},sedan:{banks:six,real:.8,level:.8},taxi:{banks:eight,real:.72,level:.85},convertible:{banks:four,real:.82,level:.95,pops:true},
-  coupe:{banks:six,real:.85,level:1,gears:.5,pops:true},comet:{banks:eight,real:.62,level:1.1,gears:.35,pops:true},gold:{banks:[["v8",.8,0],["four",.42]],real:.75,level:1.05,gears:.4,pops:true},
-  buggy:{banks:four,real:.6,level:.95,pops:true},wagon:{banks:six,real:.75,level:.8},pickup:{banks:eight,real:.7,level:.95},camper:{banks:[["diesel",1.2]],real:.75,level:.85},van:{banks:[["diesel",1.5]],real:.75,level:.85},
+  coupe:{banks:six,real:.85,level:1,gears:.5,pops:true},comet:{banks:eight,real:.8,level:1.1,gears:.35,pops:true},gold:{banks:[["v8",.8,0],["four",.42]],real:.75,level:1.05,gears:.4,pops:true},
+  buggy:{banks:four,real:.75,level:.95,pops:true},wagon:{banks:six,real:.75,level:.8},pickup:{banks:eight,real:.7,level:.95},camper:{banks:[["diesel",1.2]],real:.75,level:.85},van:{banks:[["diesel",1.5]],real:.75,level:.85},
   bus:{banks:[["diesel",1]],real:.85,level:1.1,gears:.3},moto:{banks:[["bike",1]],real:.8,level:1,pops:true},launch:{banks:[["inboard",1]],real:.8,level:.95},jetski:{banks:[["outboard",1.6]],real:.75,level:.9},
   tug:{banks:[["diesel",.5]],real:.8,level:1},ferry:{banks:[["diesel",.22]],real:.8,level:1},plane:{banks:[["prop",1]],real:.8,level:1.05},
 };
@@ -70,7 +70,7 @@ export class Grains {
 // The whole machine: the recording, the model under it, what the pedal does to both, the air it swallows, its gears and the fuel that burns late.
 export class Engine {
   v:Voice;car?:Car;grains?:Grains;rate:number;r:Rng;rpm=0;load=0;speed=0;turns:number;cylinders:number;idle:number;top:number;
-  s={rpm:0,load:0};dry:Float32Array;wet:Float32Array;real=0;dull:Filter;body:Filter;air:Filter;beat=0;gear=0;late=0;spit=0;soft=.05;loud=1;
+  s={rpm:0,load:0};dry:Float32Array;wet:Float32Array;real=0;dull:Filter;body:Filter;air:Filter;beat=0;gear=0;late=0;spit=0;soft=.05;loud=1;sway=0;
   // `lite` is for everybody else on the road: the recording alone, at a quarter of the work, and further under the noise of its tyres.
   constructor(id:string,rate:number,layers:(name:string)=>Layer[]|undefined,lite=false,seed=1){
     const m=motors[id];this.v=voices[id]??{banks:[],real:0,level:1};this.loud=this.v.level*(lite?.6:1);this.rate=rate;this.r=random(seed);this.turns=m.turns;this.cylinders=m.fire.length;this.idle=m.idle;this.top=m.top;
@@ -80,11 +80,12 @@ export class Engine {
   }
   run(out:Float32Array){
     const {s,dry,wet,v,rate,r}=this,from=s.rpm,n=out.length,ease=1-Math.exp(-n/(rate*.02));s.rpm+=(this.rpm-s.rpm)*ease;s.load+=(this.load-s.load)*(1-Math.exp(-n/(rate*.045)));
-    dry.fill(0);wet.fill(0);const cycle=(from+s.rpm)/2/60/this.turns,open=s.load,high=Math.min(1,s.rpm/this.top);
+    dry.fill(0);wet.fill(0);// No engine holds a note. The road and the mixture push it about by half a percent.
+    this.sway+=(r()-.5)*.02-this.sway*n/rate*3;const cycle=(from+s.rpm)/2/60/this.turns*(1+.006*Math.tanh(this.sway*9)),open=s.load,high=Math.min(1,s.rpm/this.top);
     // Far from any recording its voice would come out wrong, and a starter motor was never recorded.
     const far=this.grains?.reach(Math.max(.5,cycle))??9,hold=s.rpm<this.idle*.5?0:this.car?Math.min(1,Math.max(0,(2.4-far)/.9)):1,was=this.real;this.real+=((hold*(this.car?v.real:1))-this.real)*.08;
     if(this.grains&&this.real>.003)this.grains.run(wet,cycle,open);
-    if(this.car){Object.assign(this.car,{rpm:s.rpm,load:open,speed:this.speed,slip:0,wet:0});this.car.run(dry);
+    if(this.car){Object.assign(this.car,{rpm:cycle*60*this.turns,load:open,speed:this.speed,slip:0,wet:0});this.car.run(dry);
       // Some of the models idle at a whisper. Both halves are brought to one level before they are mixed.
       if(s.rpm>this.idle*.6){let sum=0;for(const x of dry)sum+=x*x;this.soft+=(Math.sqrt(sum/n)-this.soft)*.004}}
     // The pedal opens the sound as much as it raises it.
@@ -94,7 +95,7 @@ export class Engine {
     if(v.pops&&this.late>0){this.late-=n/rate;if(r()<n/rate*17*high)this.spit=(.5+.5*r())*Math.min(1,this.late*2)}
     const even=this.cylinders?Math.min(9,.15/(this.soft+.004)):1.6,push=.42+.5*open+.2*high,drive=1+1.6*open;
     for(let i=0;i<n;i++){
-      const k=was+(this.real-was)*i/n,white=r()*2-1;let y=this.dull.run(wet[i])*k*1.5*push+this.body.run(dry[i])*Math.sqrt(1-k*k)*even*push;
+      const k=was+(this.real-was)*i/n,white=r()*2-1;let y=this.dull.run(wet[i])*k*1.5*push+this.body.run(dry[i])*Math.min(1,1.35*(1-k))*even*push;
       // Each breath of the intake, once for every cylinder.
       this.beat+=cycle*Math.max(1,this.cylinders)/rate;if(this.beat>=1)this.beat-=1;
       if(this.cylinders)y+=this.air.run(white)*open*open*(.25+.75*high)*.16*(1-Math.cos(this.beat*Math.PI*2));

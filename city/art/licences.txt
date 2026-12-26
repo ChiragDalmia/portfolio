@@ -65,8 +65,6 @@ https://archive.org/details/Red_Library_Animals_Birds
   birds: R01-24-Birds_Chirping_Outside.mp3
   gull: R01-71-Close_up_Seagull.mp3
   gull: R04-46-Seagulls_at_Beach.mp3
-https://archive.org/details/Red_Library_Cars_3
-  six: R16-54-Loud_Motor_Running.mp3
 https://archive.org/details/Red_Library_Doors
   door: R09-30-Lightweight_Door.mp3
   door: R09-35-Door_Being_Opened_and_Shut.mp3

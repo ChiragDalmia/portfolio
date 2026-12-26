@@ -15,10 +15,10 @@ class Speaker {
     this.stage=stage;this.list=list;const a=stage.audio;this.thin=a.createBiquadFilter();this.thin.type="highpass";this.thin.frequency.value=floor;this.shape=a.createBiquadFilter();this.shape.type="lowpass";this.shape.frequency.value=8000;
     this.out=a.createGain();this.out.gain.value=0;this.pan=a.createStereoPanner();this.thin.connect(this.shape).connect(this.out).connect(this.pan).connect(stage.buses.music);
   }
-  // A phone lets a player start by itself only if a finger has started it once.
+  // A phone lets a player start by itself only if a finger has started it once. Nothing at all does for that, so no station is fetched before somebody listens to it.
   prime(){
     if(this.primed||!Object.keys(this.list).some(k=>k.startsWith("radio-")))return;this.primed=true;
-    try{const el=this.el=new Audio();el.loop=true;el.preload="none";this.stage.audio.createMediaElementSource(el).connect(this.thin);this.load(stations[0][0]);void el.play().then(()=>{if(!this.level)el.pause()}).catch(()=>{this.primed=!!this.track&&!el.error})}catch{}
+    try{const el=this.el=new Audio();el.loop=true;el.preload="none";this.stage.audio.createMediaElementSource(el).connect(this.thin);el.src=new URL("./hush.wav",import.meta.url).href;void el.play().then(()=>{if(!this.level)el.pause()}).catch(()=>{})}catch{}
   }
   load(track:string){
     const r=this.list[track];if(!this.el||!r||this.track===track)return;this.track=track;this.el.src=address(r[0]);

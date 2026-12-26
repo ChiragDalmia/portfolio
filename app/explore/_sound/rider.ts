@@ -54,7 +54,7 @@ export class Rider {
     if(load<.12&&this.foot>.55)this.engine.node.port.postMessage("lift");this.foot+=(load-this.foot)*(1-Math.exp(-dt/.12));
     // A held note tires the ear, so cruising sinks back and any change of pace returns.
     this.steady+=((speed>8&&Math.abs(drive.push)<2.2?1:0)-this.steady)*(1-Math.exp(-dt/(Math.abs(drive.push)<2.2?1.6:.15)));
-    this.motor.move(0,0,(c?.wet||sunk?.5:.95)*(1-.36*this.steady),sunk?420:c?.wet&&s.kind!=="boat"?2200:18000,now);
+    this.motor.move(0,0,(c?.wet||sunk?.5:.95)*(1-.48*this.steady),sunk?420:c?.wet&&s.kind!=="boat"?2200:18000,now);
     this.rubber(c,speed,air,said,ground,rain,now);
     if(c)this.effort(c,s.kind,speed,rpm,said,now);
     // Nothing left to hear, so give the audio thread its time back.
@@ -64,7 +64,7 @@ export class Rider {
     const s=specs[this.model],wheels=!!c&&(s.kind==="car"||s.kind==="bike"),down=wheels&&!air&&!c!.wet&&!c!.sunk,on=said.surface??ground,loose=soft.includes(on),[loud,pitch]=tyre[this.model]??[1,1],v=clamp(speed/38);
     let slip=0;if(down&&speed>3){const side=Math.abs(c!.vx*Math.cos(c!.yaw)-c!.vz*Math.sin(c!.yaw));slip=said.slip!==undefined?clamp(said.slip):clamp(Math.max((side-3)/11,(c!.drift-.25)*1.05,speed>5&&this.drive.push<-16?.4:0))}
     const go=down?clamp(speed/2):0,bite=slip*slip*(3-2*slip);
-    this.roll.set(loose?0:go*loud*(.05+.42*v**1.25),2400+9000*v,.09,0,(.62+.62*v)*pitch**.35);
+    this.roll.set(loose?0:go*loud*(.06+.6*v**1.25),2400+9000*v,.09,0,(.62+.62*v)*pitch**.35);
     this.dust.set(loose?go*loud*(.1+.4*v):0,on==="grass"?2100:5200,.1,0,.55+.4*v);
     // On tar a tyre hums before it screams. On the loose stuff it only throws it about, and in the wet it hisses.
     const dry=1-.75*rain;this.skid.set(loose||!down?0:bite*dry*loud*.62,12000,slip>this.over?.03:.12,0,(.82+.22*v)*pitch);
