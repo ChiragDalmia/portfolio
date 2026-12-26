@@ -14,7 +14,7 @@ import type { Press } from "./squeeze";
 
 // The surfaces everything shares, in the order they are fetched. What stands on the beach comes first.
 const PANES=4;
-const shelf=["sand","trod","prints","rock","scrub","turf","bark","wood","canvas","smooth","concrete","scans","more","leaves","plants","fronds",...Array.from({length:8},(_,i)=>"shop"+i)],urgent=[0,1,2,8,9,7,6,15,14,13,3,5,4,16,17,18,19,20,21,22,23,10,11,12];
+const shelf=["sand","trod","prints","rock","scrub","turf","bark","wood","canvas","smooth","concrete","scans","more","leaves","plants","fronds",...Array.from({length:9},(_,i)=>"shop"+i)],urgent=[0,1,2,8,9,7,6,15,14,13,3,5,4,16,17,18,19,20,21,22,23,24,10,11,12];
 type Shape={n:number;low:number[];span:number;cuts:number[];near?:number[]};
 type Skins={coat:{value:T.Texture|null};relief:{value:T.Texture|null}};
 

@@ -277,7 +277,7 @@ export function building(m:Mesh,b:Building){
   }else if(style==="school"){
     // Safe Enough: white walls, a teal band, daylight in every bay and four hazard signs by the door.
     const teal="#1f6f73";wall(stuff.plaster,()=>box(0,h/2-1.5,0,w,h+3,d,color));box(0,.35,0,w+.16,.7,d+.16,teal);box(0,h+.2,0,w+1.4,.4,d+1.4,teal);box(0,h+.46,0,w+.4,.16,d+.4,milk);box(0,3.95,f+.05,w,.5,.2,teal);
-    for(const s of [-1,1]){shop(s*5.1,f+.08,5,view("hut"),.7,2.9);for(const e of [2.4,7.8])box(s*e,2.1,f+.16,.2,3.4,.34,teal)}
+    for(const s of [-1,1]){shop(s*5.1,f+.08,5,view(style),.7,2.9);for(const e of [2.4,7.8])box(s*e,2.1,f+.16,.2,3.4,.34,teal)}
     for(let j=1;j<4;j++)windows(j,2.1,9,3.4,2.4,2,2);door(0,f+.1,teal,2.2,2.8);box(0,3.75,f+1.2,4.6,.22,2.4,teal,0,true);for(const s of [-1,1])bar([s*2.1,0,f+2.2],[s*2.1,3.7,f+2.2],.08,milk);
     ["#e8584a","#9a6be0","#8ccf5a","#ffb52e"].forEach((c,i)=>{const x=-6.6+i*4.4,y=5.5,r=.72;m.face([at(x,y-r,f+.06),at(x+r,y,f+.06),at(x,y+r,f+.06),at(x-r,y,f+.06)],ink);m.face([at(x,y-r*.8,f+.09),at(x+r*.8,y,f+.09),at(x,y+r*.8,f+.09),at(x-r*.8,y,f+.09)],c,1,60)});
   }else if(style==="sail"){
