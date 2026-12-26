@@ -27,7 +27,7 @@ const sheets:Record<"desk"|"tall"|"wide",Sheet>={
 };
 // A folded paper map, held up in both hands. Tap it and the pin goes in.
 export class Chart {
-  scene=new T.Scene();node=new T.Group();mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;base?:HTMLCanvasElement;c?:HTMLCanvasElement;t!:T.CanvasTexture;s:Sheet=sheets.desk;small:boolean;works:{title:string;x:number;z:number}[];best:Partial<Record<string,number>>={};printer?:typeof import("./survey");asked=false;up=0;open=false;away=false;pin?:Point;cursor={x:645,y:640};drawn=-1;stamps:Stamps;box=new T.Vector4();over?:Stamp;plan:Plan;
+  scene=new T.Scene();node=new T.Group();mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;base?:HTMLCanvasElement;c?:HTMLCanvasElement;t!:T.CanvasTexture;s:Sheet=sheets.desk;small:boolean;works:{title:string;x:number;z:number}[];again=false;best:Partial<Record<string,number>>={};printer?:typeof import("./survey");asked=false;up=0;open=false;away=false;pin?:Point;cursor={x:645,y:640};drawn=-1;stamps:Stamps;box=new T.Vector4();over?:Stamp;plan:Plan;
   constructor(light:Light,plan:Plan,stamps:Stamps,works:{title:string;x:number;z:number}[],small:boolean){
     this.stamps=stamps;this.plan=plan;this.works=works;this.small=small;
     const g=new T.PlaneGeometry(1,1,24,16);

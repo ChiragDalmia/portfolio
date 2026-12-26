@@ -23,7 +23,7 @@ const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const looks=["#69727e","#74725b","#86594d","#516489","#8d8c88"];
 export class Town {
   plan:Plan;game:Game;story:Story;games:Games;trade:Trade;jobs:Jobs;school:School;pulse=new Pulse();doors:Door[];huts:Map<string,Hut>;
-  room?:Room;menu?:Menu;bowl?:Bowl;certs=new Set<Cert>();owned:string[]=[];kit=new Set<string>();name=usual;look=0;note?:{text:string;until:number};card?:{over:string;title:string;until:number};after?:Point&{kind:Job;until:number};disc=0;tip?:Point&{y:number;i:number};held=false;pressed=false;mute=false;hold=0;rail:Loose[]=[];expects=false;letter=false;spots:Spot[]=[];wait=0;
+  room?:Room;menu?:Menu;bowl?:Bowl;certs=new Set<Cert>();owned:string[]=[];kit=new Set<string>();name=usual;look=0;note?:{text:string;until:number};card?:{over:string;title:string;until:number};after?:Point&{kind:Job;until:number};disc=0;tip?:Point&{y:number;i:number};held=false;pressed=false;mute=false;hold=0;rail:Loose[]=[];expects=false;letter=false;spots:Spot[]=[];ours=0;print={scene:0,until:0};idea?:Point&{y?:number;text:string};wait=0;
   constructor(plan:Plan,save?:Partial<Save>,small=false,huts:Hut[]=[]){
     this.plan=plan;const g=this.game=new Game(plan,small);this.doors=doors(plan);this.huts=new Map(huts.map(h=>[h.title,h]));this.trade=new Trade(g);this.jobs=new Jobs(this);this.school=new School(this);
     this.certs=new Set(save?.certs??[]);this.owned=[...save?.owned??[]];this.kit=new Set(save?.kit??[]);this.look=save?.look??0;this.call(save?.name??usual);this.fit();g.cash=save?.cash??0;g.parcels=new Set(save?.parcels??[]);
@@ -34,9 +34,12 @@ export class Town {
   fit(){this.game.shoes=this.kit.has("shoes")?1.12:1;this.game.fins=this.kit.has("fins")?1.35:1}
   get inside(){return this.room?.door.firm??""}
   site(id:string){return this.doors.find(d=>d.firm===id)}
-  tell(text:string){this.note={text,until:this.game.time+5.5}}
+  tell(text:string,seconds=5.5){this.note={text,until:this.game.time+seconds}}
   title(m:Mission){this.card={over:"Scene "+(this.story.index+1),title:m.title,until:this.game.time+4}}
-  won(m:Mission){const text=[m.pay?"You were paid "+cash(m.pay)+".":"",m.opens?"Open now: "+m.opens+".":""].join(" ").trim();if(text)this.tell(text)}
+  // In the can. A scene shot again gets its print and nothing else.
+  won(m:Mission,again:boolean){this.print={scene:this.story.missions.indexOf(m)+1,until:this.game.time+5.5};if(again)return;const text=[m.pay?"You were paid "+cash(m.pay)+".":"",m.opens?"Open now: "+m.opens+".":""].join(" ").trim();if(text)this.tell(text);else if(this.story.done)this.tell("The city is yours. Your garage has every scene, if you want another take.",9)}
+  // Whoever is still pressing his way through the last film hits nobody and opens no shop.
+  get fresh(){return this.game.time<this.print.until}
   open(menu:Menu){this.menu=menu;this.game.busy=true}
   close(){this.menu=undefined}
   // Whatever has to happen out in the city while you stand in a room.
@@ -60,21 +63,21 @@ export class Town {
     // In an alley, look along it.
     const yaw=[0,1,-1].map(n=>d.yaw+n*Math.PI/2).sort((a,b)=>open(g.world,p,b)-open(g.world,p,a))[0];Object.assign(g.hero,{...p,yaw,...to,vx:0,vy:0,vz:0,state:"foot",ground:true,air:0});g.emit("door",g.hero,.7,"out");
   }
-  // Something you own, brought to the kerb.
+  // Something you own, brought to the curb.
   bring(model:string,at:Point=this.game.hero):Vehicle{
     return this.outside(()=>{const g=this.game,id="own-"+model,kind=specs[model].kind,c=g.vehicle(id)??g.car(id,model,at.x,at.z,0,deals.findIndex(d=>d[0]===model)%2?"#2fa6a0":"#ffb52e");if(kind==="boat"||kind==="plane"){const p=g.sea(at);g.put(c,p.x,p.z,c.yaw,0)}else g.tow(c,at);c.mine=c.keep=true;return c});
   }
-  // Back from a break: whatever you drive most is waiting by the kerb.
+  // Back from a break: whatever you drive most is waiting by the curb.
   arrive(){const m=[...this.owned].reverse().find(o=>specs[o].kind==="car"||specs[o].kind==="bike");if(m)this.bring(m)}
   buy(model:string){const d=deals.find(o=>o[0]===model)!;if(this.owned.includes(model)||!this.trade.spend(d[2]))return false;this.owned.push(model);this.bring(model,this.room?.door??this.game.hero);this.tell(d[1]+" is yours. It is parked outside.");this.game.emit("win",this.game.hero,.6,"deal");return true}
   // Panels for the people and the places.
   get leave():Row{return {text:"Leave",act:()=>this.close()}}
-  job(kind:Job,text:string,note:string,opens=0):Row{const on=this.story.index>=opens||this.story.done,busy=!!this.jobs.now;return {text,note:on?busy?"Finish the job you have first.":note:"Opens after scene "+opens+".",off:!on||busy,act:()=>{this.close();this.outside(()=>this.jobs.start(kind))}}}
+  job(kind:Job,text:string,note:string,opens=0):Row{const on=this.story.index>=opens||this.story.done,busy=!!this.jobs.now||!!this.story.now;return {text,note:on?busy?"Finish the "+(this.jobs.now?"job":"scene")+" you have first.":note:"Opens after scene "+opens+".",off:!on||busy,act:()=>{this.close();this.outside(()=>this.jobs.start(kind))}}}
   quit():Row[]{return this.jobs.now?[{text:"Drop the current job",act:()=>{this.close();this.outside(()=>this.jobs.stop("Job dropped."))}}]:[]}
   dispatch():Menu{return {title:"Courier desk",text:"Parcels all over town. Quick hands get tips.",rows:[this.job("courier","Take a courier run",this.certs.has("labels")?"Every other load is hazardous and pays more.":"Pays by distance. Hazardous loads need a Safe Enough certificate.",1),...this.quit(),this.leave]}}
   deal():Menu{const g=this.game;return {title:"Nana Bolt's garage",text:"Everything runs. Most of it stops.",facts:[["You have",cash(g.cash)]],rows:[this.job("tow","Recover a car","Follow the owner until he stops, then drive it here.",3),...deals.map(([m,name,price,note])=>this.owned.includes(m)?{text:name,value:"Yours",note:"Bring it round",act:()=>{this.close();this.bring(m,this.room?.door??g.hero)}}:{text:name,value:cash(price),note,off:g.cash<price,act:()=>{if(this.buy(m))this.close()}}),...this.quit(),this.leave]}}
   sail():Menu{return {title:"Cap Ferro",text:"Forty years at sea and I have only sunk twice.",rows:[this.job("boat","Take guests out","Three sights and back. Slow down at each one.",6),this.job("courier","Take a parcel for Ferro","Pays by distance.",1),...this.quit(),this.leave]}}
-  valet(title:string,text:string):Menu{return {title,text,rows:[...this.owned.map(m=>({text:"Bring the "+called(m),act:()=>{this.close();this.bring(m,this.room!.door);this.tell("The "+called(m)+(specs[m].kind==="boat"||specs[m].kind==="plane"?" is on the nearest water.":" is at the kerb."))}})),this.leave]}}
+  valet(title:string,text:string):Menu{return {title,text,rows:[...this.owned.map(m=>({text:"Bring the "+called(m),act:()=>{this.close();this.bring(m,this.room!.door);this.tell("The "+called(m)+(specs[m].kind==="boat"||specs[m].kind==="plane"?" is on the nearest water.":" is at the curb."))}})),this.leave]}}
   pay(n:number,then:()=>void,text:string):()=>void{return ()=>{if(!this.trade.spend(n)){this.game.emit("shut",this.game.hero);return}then();this.close();this.tell(text)}}
   desk(d:Door):Menu{
     const g=this.game,{leave}=this,row=(text:string,n:number,note:string,then:()=>void,said:string,off=false):Row=>({text,value:n?cash(n):"",note,off:off||g.cash<n,act:this.pay(n,then,said)}),f=firms.find(o=>o.id===d.firm);
@@ -104,9 +107,9 @@ export class Town {
     }
   }
   hint(at:Point){const l=this.plan.parcels.map((p,i)=>({...p,i})).filter(p=>!this.game.parcels.has(p.i)).sort((a,b)=>gap(a,at)-gap(b,at))[0];if(l)this.tip=l}
-  // Everything E could do from here, the most important first.
+  // Everything E could do from here, the most important first. The first `ours` of them belong to the scene, and win over all the rest.
   offers():Spot[]{
-    const g=this.game,h=g.hero,r=this.room,out:Spot[]=[];
+    const g=this.game,h=g.hero,r=this.room,out:Spot[]=[];this.ours=0;
     if(r){
       if(r.kind==="yard")return [];const own=this.school.spots();out.push(...own);if(this.school.now==="labels"&&this.school.held)return out;
       out.push({...r.at(0,.3),r:1.4,text:"Go outside",go:()=>this.exit()});
@@ -117,20 +120,25 @@ export class Town {
       for(const [id,words] of [["lift","Take the lift"],["piano","Play Duke's piano"],["wheels","Look at the keys"],["stairs","Climb to the lamp"],["plane","Look over the plane"]])if(r.layout.marks[id])out.push({...r.mark(id),r:1.5,text:words,go:()=>{const m=this.desk(d);if(id==="piano"||id==="stairs")m.rows[0].act?.();else this.open(m)}});
       return out;
     }
-    const s=this.story.now;if(!this.story.film)out.push(...s?.spots?.(this.story,g)??[],...this.story.corners(this.story));
-    out.push(...this.jobs.spots());const a=this.after,index=this.story.done?count:this.story.index,c=g.riding;
+    const {story}=this,s=story.now,c=g.riding;if(s&&!story.film){out.push(...s.spots?.(story,g)??[]);this.ours=out.length}if(!story.film)out.push(...story.corners(story));
+    // A scene has the street to itself: no work, no shopkeepers. In the thick of it the only door that opens is the one he is sent to.
+    if(s){if(!c&&!this.school.now)this.ways(out,story.busy&&(story.goal??h));return out}
+    out.push(...this.jobs.spots());const a=this.after,index=story.done?count:story.index;
     if(a&&g.time<a.until&&!this.jobs.now)if(a.kind==="courier"&&this.jobs.honest)out.push({x:a.x,z:a.z,r:7,ride:true,text:"Take another run",go:()=>this.jobs.start("courier")});
-    for(const [id,text,menu] of [["moxie","Talk to Moxie",()=>this.dispatch()],["nana","Talk to Nana Bolt",()=>this.deal()],["ferro","Talk to Cap Ferro",()=>this.sail()]] as const){const p=g.actor(id);if(p&&p.state==="still"&&index)out.push({x:p.x,z:p.z,y:p.y,r:c?9:2.6,ride:true,text,go:()=>this.open(menu())})}
+    for(const [id,text,menu] of [["moxie","Talk to Moxie",()=>this.dispatch()],["nana","Talk to Nana Bolt",()=>this.deal()],["ferro","Talk to Cap Ferro",()=>this.sail()]] as const){const p=g.actor(id);if(p&&p.state==="still"&&index&&!this.fresh)out.push({x:p.x,z:p.z,y:p.y,r:c?9:2.6,ride:true,text,go:()=>this.open(menu())})}
     if(c){if(c.mine&&specs[c.model].kind==="car"&&index>1&&!this.jobs.now)for(const d of this.doors)if(d.building.style==="deco"&&Math.abs(d.x-h.x)<14&&Math.abs(d.z-h.z)<14)out.push({x:d.x,z:d.z,y:d.y,r:13,ride:true,text:"Pick up a fare",go:()=>this.jobs.start("taxi")});return out}
     out.push({x:line.x,z:line.z+2,r:3.2,text:"Bowl five frames",go:()=>this.lane()});
-    for(const d of this.doors)if(Math.abs(d.x-h.x)<2&&Math.abs(d.z-h.z)<2)out.push({x:d.x,z:d.z,y:d.y,r:1.7,text:"Go into "+d.name,go:()=>this.enter(d)});
-    return out;
+    this.ways(out);return out;
   }
+  ways(out:Spot[],only:Point|false=false){const h=this.game.hero;for(const d of this.doors)if(Math.abs(d.x-h.x)<2&&Math.abs(d.z-h.z)<2&&(!only||only!==h&&gap(d,only)<4))out.push({x:d.x,z:d.z,y:d.y,r:1.7,text:"Go into "+d.name,go:()=>this.enter(d)})}
   prompt(){
-    const g=this.game,h=g.hero;g.prompt=undefined;this.spots=this.offers();if(this.menu||this.bowl||h.state==="tumble"||h.state==="chute")return;
+    const g=this.game,h=g.hero,s=this.story;g.prompt=undefined;this.spots=this.offers();
+    // Nobody is hit, robbed or knocked down while the story is talking to him, and never anybody who is in it.
+    g.cast=s.now&&s.extras;g.calm=this.fresh||!!s.now&&!s.film&&!s.uses?.includes("box")&&!s.chasers.length&&(this.ours>0||!s.quiet)&&g.actors.some(a=>gap(a,h)<8&&(g.named.has(a.id)||s.extras.has(a.id)));if(this.menu||this.bowl||h.state==="tumble"||h.state==="chute")return;
     const c=g.riding;if(c&&speed(c)>4||!c&&h.state!=="foot"&&h.state!=="swim")return;let best:Spot|undefined,cost=Infinity;
-    this.spots.forEach((s,i)=>{const d=gap(s,h);if(c&&!s.ride||d>s.r||s.y!==undefined&&Math.abs(s.y-h.y)>3)return;const k=d+(s.ride?-3:0)+i*.01;if(k<cost){cost=k;best=s}});
-    if(!c){const v=g.beside();if(v&&g.gap(v,h)<cost)best={x:v.x,z:v.z,r:0,text:this.label(v),go:()=>g.enter(v)}}
+    this.spots.forEach((s,i)=>{const d=gap(s,h);if(c&&!s.ride||d>s.r||s.y!==undefined&&Math.abs(s.y-h.y)>3)return;const k=d+(s.ride?-3:0)+i*.01-(i<this.ours?99:0);if(k<cost){cost=k;best=s}});
+    // With nowhere to go and somebody talking, he is listening.
+    if(!c&&!(s.now&&!s.quiet&&!s.goal)){const v=g.beside();if(v&&g.gap(v,h)<cost)best={x:v.x,z:v.z,r:0,text:this.label(v),go:()=>g.enter(v)}}
     if(best)g.prompt=best;
   }
   label(c:Vehicle){const on=specs[c.model].kind==="bike"||c.model==="jetski"?"Get on ":"Get in ";return c.id==="first"?on+"Moxie's bike":c.id==="gold"?on+"Duke's gold car":c.id==="taxi"?on+"the taxi":c.id==="wings"?on+"Cap Ferro's plane":c.id==="boat"?on+"Cap Ferro's boat":c.mine?on+"your "+called(c.model):c.loan?on+"the "+called(c.model):"Take the "+called(c.model)}
@@ -158,9 +166,9 @@ export class Town {
     }
   }
   // The words and the arrow on the screen.
-  get todo(){return this.bowl?"":this.school.todo||this.jobs.todo||this.story.todo}
+  get todo(){return this.bowl?"":this.school.todo||this.jobs.todo||this.story.todo||(this.idea?.text??"")}
   get goal():(Point&{y?:number})|undefined{if(this.room)return this.school.goal??(this.story.now?.indoors?this.story.goal:undefined);return this.jobs.now?this.jobs.goal:this.story.goal??(this.tip&&!this.game.parcels.has(this.tip.i)?this.tip:undefined)}
-  get left(){const s=this.school.left;if(s>=0)return s;const t=this.story.n.left;return t===undefined?this.jobs.left:Math.max(0,Math.ceil(t))}
+  get left(){const s=this.school.left;if(s>=0)return s;const {timed,n:{left:t}}=this.story;return !timed?this.jobs.left:Math.max(0,Math.ceil(t))}
   // What the music listens to.
   get signs():Signs{
     const g=this.game,h=g.hero,c=g.riding;let chase=0;
@@ -177,7 +185,7 @@ export class Town {
     // Nobody says a word until there is a name to say.
     if(this.menu?.name){g.step(dt,{...idle,view:cmd.view});return}
     // The first scene is worth a few seconds of black if the line is slow. After that the city opens and the crew turns up when it can.
-    if(this.holding){this.hold+=dt;g.busy=true;g.step(dt,{...idle,view:cmd.view});return}
+    if(this.holding){this.hold+=dt;if(this.hold>=8)this.tell("The crew is running late. Have a look round.",9);g.busy=true;g.step(dt,{...idle,view:cmd.view});return}
     if(this.tip&&g.parcels.has(this.tip.i))this.tip=undefined;if(this.note&&g.time>this.note.until)this.note=undefined;if(this.card&&g.time>this.card.until)this.card=undefined;
     this.prompt();const free=!this.menu;if(film&&free){g.led=this.story.legs();g.step(dt,idle);g.led=undefined;this.story.update(dt);this.pulse.step(dt,this.signs);return}
     // Wedged behind a sofa. Back to the mat.

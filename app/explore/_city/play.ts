@@ -46,6 +46,8 @@ const keepsake=(c:Scene)=>({hour:c.hour,yaw:c.lens.yaw,pitch:c.lens.pitch,pin:c.
 const wear=(c:Scene,k:ReturnType<typeof keepsake>)=>{const {hour,yaw,pitch,pin,left,at}=k;Object.assign(c,{hour});Object.assign(c.lens,{yaw,pitch,still:true});c.chart.pin=pin;Object.assign(c.sand,{left,at})};
 // The city holds its breath while you read about a project, then carries on from the same second.
 let nap:{save:Save;town:Town;chunks?:ReturnType<typeof shape>;tips:Set<string>;roamed:number;look:ReturnType<typeof keepsake>}|undefined;
+// The games with no record in them yet, at the wheel and on foot.
+const ideas:Record<keyof typeof venues,[string,string]>={bowl:["Bowl five frames","Bowl five frames"],box:["Box with Mrs. Gupta","Box with Mrs. Gupta"],air:["Try the long jump","Get some wheels for the long jump"],flat:["Go flat out on the strip","Get some wheels and go flat out"],buoy:["Hit the buoys","Get a boat for the buoy run"]};
 // Opening a sleeping sound card stops a page on Windows for a third of a second, so a silent clip wakes it first.
 const rouse=async()=>{if(!/Windows/.test(navigator.userAgent))return false;try{const hush=new Audio(new URL("../_sound/hush.wav",import.meta.url).href);hush.muted=true;return await Promise.race([hush.play().then(()=>true),new Promise<boolean>(r=>setTimeout(r,1500,false))])}catch{return false}};
 export class Play {
@@ -117,6 +119,10 @@ export class Play {
     const {audio}=this;void audio?.resume().catch(()=>{});
     void Promise.all([import("./sound"),this.awake]).then(([m])=>{if(this.gone)return;this.sound=new m.Sound(this.small,audio);this.sound.set({sound:this.settings.sound,music:this.settings.music});this.sound.start()}).catch(()=>{setTimeout(()=>{this.loud=false},3000)});
   };
+  // What the trail is for once the story is over, and what to say while it leads to something to ride.
+  trail(){
+    const t=this.town,c=this.game.riding,to=this.goal,next=c&&specs[c.model].kind==="boat"?"buoy":this.next;t.idea=to&&next&&!t.goal?{x:to.x,z:to.z,y:to.y,text:ideas[next][+!c]}:undefined;return to;
+  }
   // With the city won, the way leads to the nearest game nobody has a record in yet, by way of something to ride if it takes one.
   get goal():(Point&{y?:number})|undefined{
     const t=this.town,s=this.story,g=this.game,h=g.hero,c=g.riding,{best,now,buoys}=this.games,to=t.goal;if(to||t.room||t.bowl||t.jobs.now||!s.done||s.film)return to;
@@ -137,7 +143,7 @@ export class Play {
       // A pin beside a named place goes to its door. Nobody can walk into a tower, so a pin on one slides to its street.
       const {city,world}=this.game,w=city?.world??world,p=c.pin!,y=w.land(p.x,p.z),b=w.hit(p.x,p.z,.6,y+.3,1.6)?.block,r=c.place(p)??(b?.kind==="wall"&&b.top>y+3?w.street(p.x,p.z):undefined);if(r)c.pin={x:r.x,z:r.z};
       this.sound?.cue("pin");this.rumble(.2,.5,70);setTimeout(()=>{if(!this.gone)this.map(false)},380);return}
-    this.sound?.cue(hit==="lift"?"move":"stamp");if(hit==="lift")return;if(hit==="exit"){this.leave();return}
+    this.sound?.cue(hit==="lift"?"move":"stamp");if(hit==="lift")return;if(hit==="exit"){if(this.story.again){this.map(false);this.story.home()}else this.leave();return}
     this.stamp(hit,s);
   };
   stamp(k:Exclude<Stamp,"exit">,s:Settings){
@@ -150,7 +156,7 @@ export class Play {
   step=()=>{
     const t=this.town,g=t.game;this.between.mark(g);const cmd:Command=this.controls.sample();t.step(dt,cmd);
     if(Math.abs(cmd.x)+Math.abs(cmd.y)>.2)this.roamed+=dt;
-    for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="line")this.aloud(this.story.line!.name+": "+e.what);if(e.kind==="parcel"||e.kind==="win"||e.kind==="start"||e.what==="spend")this.saved=0}
+    for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="line")this.aloud(this.story.speaker(e.who!)+": "+e.what);if(e.kind==="parcel"||e.kind==="win"||e.kind==="start"||e.what==="spend")this.saved=0}
     g.events.length=0;this.hints(cmd);if(t.letter&&!this.shut)this.write();
     // What the glass says is said aloud too, once.
     const word=t.note?.text??(t.menu?"":t.todo.replace(/ \(.*/,""));if(word&&word!==this.told){this.told=word;this.aloud(this.hud.words(word))}
@@ -203,7 +209,7 @@ export class Play {
     this.between.blend(alpha);
     // A step in quality clears the glass, so it comes before the picture and never after.
     if(this.settings.graphics===0&&this.cost)this.settle(gap,this.cost);
-    this.sketch();c.prepare(this.town,this.goal,t,this.roamed>1.6);this.hud.update(this.town,this.controls.using,c.chart.open,this.settings.leftHand,!!this.settings.captions);
+    this.sketch();c.chart.again=this.story.again;c.prepare(this.town,this.trail(),t,this.roamed>1.6);this.hud.update(this.town,this.controls.using,c.chart.open,this.settings.leftHand,!!this.settings.captions);
     this.sound?.update(this.town,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},c.hour%24,t);
     c.draw(this.town);this.between.restore();c.later();
     const b=c.beat;if(b.strong+b.weak>0){this.rumble(b.strong,b.weak,b.ms);c.beat={strong:0,weak:0,ms:0}}

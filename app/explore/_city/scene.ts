@@ -157,7 +157,7 @@ export class Scene {
       case "bail":dust(14,1);this.knock(.5,.5,150,.4);break;
       case "chute":this.knock(.3,.5,160,.3);break;
       case "boost":if(own)this.knock(.25,.6,180,.12);break;
-      case "cheer":case "win":for(let i=0;i<4;i++)paper(this.small?8:16,["#ff5a3c","#ffd23f","#4fe3ff","#ff7fa5","#fff7e8"],2.4,8+i*2.5);if(e.kind==="win"&&!calm)this.show(5,e);this.knock(.3,.8,260,.12);break;
+      case "cheer":case "win":if(!e.force)break;for(let i=0;i<4;i++)paper(this.small?8:16,["#ff5a3c","#ffd23f","#4fe3ff","#ff7fa5","#fff7e8"],2.4,8+i*2.5);if(e.kind==="win"&&!calm)this.show(5,e);this.knock(.3,.8,260,.12);break;
       case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0");paper(24,["#ffb52e","#fff7e8","#24304a"],2.2,11);this.comic(["BOOM!"],e,1.8);this.knock(1,1,320,.9);this.stop=.09;break;
       case "rescue":dust(12,1.4,"#fff7e8");if(own&&game.riding)this.behind(game.riding.yaw);break;
       case "honk":if(this.chart.stamps.captions&&d<45)this.talk.say("HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},this.time,.8,{big:.8,drift:.6});break;
@@ -234,7 +234,7 @@ export class Scene {
     // A film hands him back with the camera behind him, not where the last shot stood.
     if(was&&!this.shot){this.behind((c??h).yaw);lens.pitch=.16}
     // Time of day follows the story, then drifts on its own once it is over.
-    const drift=story.done&&!story.film,want=drift?this.hour+dt/70:story.film?.hour??story.mission?.hour??17.6;if(snap&&!drift)this.hour=want;if(drift)this.hour=want>53.9?want-24:want;else this.hour+=clamp(want-this.hour,-1,1)*Math.min(1,dt*.09)+Math.sign(want-this.hour)*Math.min(Math.abs(want-this.hour),dt*.012);
+    if(story.dawn){this.hour=story.dawn;story.dawn=0}const drift=story.done&&!story.film,want=drift?this.hour+dt/70:story.film?.hour??story.mission?.hour??17.6;if(snap&&!drift)this.hour=want;if(drift)this.hour=want>53.9?want-24:want;else this.hour+=clamp(want-this.hour,-1,1)*Math.min(1,dt*.09)+Math.sign(want-this.hour)*Math.min(Math.abs(want-this.hour),dt*.012);
     // Out of the door the city goes, and only what is in the room is left.
     if(indoors.set(town.room)){this.version++;lens.still=true;const out=!town.room;scenery.group.visible=sky.water.visible=out;sky.dome.visible=out||indoors.open;this.scene.background=out||indoors.open?null:night;for(const b of this.talk.pool)b.until=0;this.players.bodies.delete("guest0");this.players.bodies.delete("guest1")}
     const {shot,mood}=this;for(const k of ["wet","rain","fog"] as const)mood[k]+=(story.air[k]-mood[k])*(snap?1:1-Math.exp(-dt*(k==="wet"?.3:.7)));

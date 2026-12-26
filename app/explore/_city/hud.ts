@@ -24,7 +24,7 @@ const deal=(text:string,room:number)=>{
 // Everything the glass says: the one thing to do, what is being said, and a call sheet when there is something to choose.
 export class Hud {
   root:HTMLElement;host:Host;menu?:Menu;hand:Hand="keys";was=new Map<Node,string>();off=new AbortController();rows:HTMLElement[]=[];tipped?:{key:string;text:string;until:number};
-  scene=-1;print=0;job="";fresh=0;air=false;heard?:Town["story"]["line"];since=0;parts:string[]=[];
+  job="";fresh=0;air=false;heard?:Town["story"]["line"];since=0;parts:string[]=[];
   way=el("i");far=el("b");lead=el("div","p-way","",[this.way,this.far]);todo=el("span","p-todo");docket=el("div","p-docket","",[this.lead,this.todo]);wrapped=el("b");note=el("span");slip=el("div","p-note","",[this.wrapped,this.note]);
   clock=el("b","p-clock");dash=el("div","p-dash","",[this.clock]);gauges?:Gauges;asked=false;
   money=el("b","p-cash");over=el("span");title=el("strong");card=el("div","p-card","",[el("i"),this.over,this.title]);
@@ -61,15 +61,14 @@ export class Hud {
     const {root,story}={root:this.root,story:town.story},g=town.game,h=g.hero,c=g.riding,kind=c&&specs[c.model].kind,now=g.time,flag=(k:string,v:string|boolean)=>{const s=String(v);if(root.dataset[k]!==s)root.dataset[k]=s};
     this.air=kind==="plane";if(town.menu!==this.menu)this.swap(town);this.hand=hand;flag("hand",hand);flag("left",left);flag("map",map);flag("panel",!!town.menu);flag("lane",!!town.bowl);flag("cut",story.failed&&!!town.menu);
     const key=(k:string)=>this.key(k),n=story.n;this.put(this.money,cash(g.cash));this.put(this.mapKey,key("map"));this.put(this.backKey,key("reset"));
-    // The title has the glass to itself, and is gone in under three seconds.
-    const card=town.card&&town.card.until-now>1.2?town.card:undefined;this.put(this.over,card?.over??"");this.put(this.title,card?.title??"");this.show(this.card,!!card);flag("title",!!card);
+    // The title has the glass to itself, and is gone in under three seconds. Other words on the picture come first.
+    const shown=story.film?.shot,card=town.card&&town.card.until-now>1.2&&!shown?.over&&!shown?.card?town.card:undefined;this.put(this.over,card?.over??"");this.put(this.title,card?.title??"");this.show(this.card,!!card);flag("title",!!card);
     // What to do next arrives loud, then settles. A number counting inside it is not news.
     const todo=this.words(town.todo),job=todo.replace(/[\d(].*/,"");if(job!==this.job){this.job=job;this.fresh=now+4}if(card)this.fresh=now+4;this.put(this.todo,todo);this.docket.toggleAttribute("data-new",now<this.fresh);
-    const to=town.goal,d=to?Math.hypot(to.x-h.x,to.z-h.z):0,near=d<7;this.show(this.docket,!!todo);
+    const to=town.goal??town.idea,d=to?Math.hypot(to.x-h.x,to.z-h.z):0,near=d<7;this.show(this.docket,!!todo);
     if(this.show(this.lead,!!to)){this.put(this.far,near?"Here":d>995?(d/1000).toFixed(1)+" km":Math.round(d/(d>100?10:5))*(d>100?10:5)+" m");this.lead.toggleAttribute("data-near",near);if(!near)this.dial(this.way,"rotate",Math.round(wrap(g.view-Math.atan2(to!.x-h.x,to!.z-h.z))*36/Math.PI)*5+"deg")}
     const t=town.left;this.put(this.clock,t<0?"":minutes(t));this.clock.toggleAttribute("data-late",t>=0&&t<11);
-    if(this.scene>=0&&story.index>this.scene||story.done&&this.scene===story.index)this.print=now+5.5;this.scene=story.done?99:story.index;
-    this.put(this.wrapped,now<this.print?"Scene "+(story.done?story.index+1:story.index)+". That's a print.":"");this.put(this.note,this.words(town.note?.text??""));this.show(this.slip,!!town.note||now<this.print);
+    const print=now<town.print.until;this.put(this.wrapped,print?"Scene "+town.print.scene+". That's a print.":"");this.put(this.note,this.words(town.note?.text??""));this.show(this.slip,!!town.note||print);
     // The dials come when something first needs one.
     if(this.gauges)this.gauges.update(town);else if(!this.asked&&(n.place??n.seen??town.bowl??(kind==="plane"?1:undefined))!==undefined){this.asked=true;void import("./gauges").then(m=>{this.gauges=new m.Gauges(this)},()=>{setTimeout(()=>{this.asked=false},2000)})}
     const p=town.menu?undefined:g.prompt;this.put(this.cap,key("act"));this.put(this.offer,p?.text??"");this.show(this.act,!!p);

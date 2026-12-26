@@ -30,7 +30,7 @@ export const walk=5.4,run=11;
 export class Game {
   zip:Actor;heavy:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
-  cash=0;parcels=new Set<number>();pinch:number[][]=[];view=0;pace=0;traffic:number;grid=new Map<number,Prop[]>();buffered=0;coyote=0;leapt=false;acted=false;held=false;pressed=false;busy=false;prompt?:Prompt;spent=false;led?:Command;focus?:Point&{y:number;yaw:number;vx:number;vz:number};pep=0;won=false;shoes=1;fins=1;items:Loose[]=[];sets=new Map<string,Pose>();named=new Set<string>();small:boolean;city?:{world:World;actors:Actor[];cars:Vehicle[];loose:Loose[];drops:Drop[];items:Loose[];grid:Map<number,Prop[]>};
+  cash=0;parcels=new Set<number>();pinch:number[][]=[];view=0;pace=0;traffic:number;grid=new Map<number,Prop[]>();buffered=0;calm=false;cast?:Set<string>;coyote=0;leapt=false;acted=false;held=false;pressed=false;busy=false;prompt?:Prompt;spent=false;led?:Command;focus?:Point&{y:number;yaw:number;vx:number;vz:number};pep=0;won=false;shoes=1;fins=1;items:Loose[]=[];sets=new Map<string,Pose>();named=new Set<string>();small:boolean;city?:{world:World;actors:Actor[];cars:Vehicle[];loose:Loose[];drops:Drop[];items:Loose[];grid:Map<number,Prop[]>};
   constructor(plan:Plan,small=false){
     this.plan=plan;this.small=small;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;
@@ -80,7 +80,7 @@ export class Game {
     else if(again)this.reset();
     // E takes what is in front of him, and hits when nothing is.
     else if(press&&this.prompt&&(h.state!=="ride"||speed(this.riding!)<4)){this.spent=true;const {go}=this.prompt;this.prompt=undefined;go()}
-    else if(press&&(h.state==="foot"||h.state==="swim")&&h.swing<=.12)this.punch();
+    else if(press&&(h.state==="foot"||h.state==="swim")&&h.swing<=.12&&!this.calm)this.punch();
     if(h.state==="ride")this.drive(dt,input,jump&&!this.busy);else this.foot(dt,input,jump&&!this.busy);
     this.zip.x=h.x;this.zip.y=h.y;this.zip.z=h.z;
     if(!this.city)this.flow.step();this.crowd.step(dt);this.motor(dt);this.clash();this.fly(dt);this.collect();
@@ -263,7 +263,7 @@ export class Game {
   get eye(){return this.focus??this.hero}
   punch(){
     const h=this.hero;h.swing=.32;h.combo=(h.combo+1)%2;let best:Actor|undefined,near=2.9;
-    for(const a of this.actors){const dx=a.x-h.x,dz=a.z-h.z,d=Math.hypot(dx,dz);if(Math.abs(a.y-h.y)>1.4||a.state==="drive")continue;if(d>.8&&(dx*Math.sin(h.yaw)+dz*Math.cos(h.yaw))/d<.3)continue;const k=d+(a.state==="down"?1.2:0)+(a.fixed?1.6:0);if(k<near){near=k;best=a}}
+    for(const a of this.actors){const dx=a.x-h.x,dz=a.z-h.z,d=Math.hypot(dx,dz);if(Math.abs(a.y-h.y)>1.4||a.state==="drive"||this.cast&&(this.named.has(a.id)||this.cast.has(a.id))&&a.role!=="pads")continue;if(d>.8&&(dx*Math.sin(h.yaw)+dz*Math.cos(h.yaw))/d<.3)continue;const k=d+(a.state==="down"?1.2:0)+(a.fixed?1.6:0);if(k<near){near=k;best=a}}
     if(best){const d=Math.hypot(best.x-h.x,best.z-h.z);h.yaw=angle(h,best);this.crowd.strike(best,h.x,h.z,6.5);const go=clamp((d-.9)*9,1.5,12);h.vx=Math.sin(h.yaw)*go;h.vz=Math.cos(h.yaw)*go;return}
     for(const p of this.near(h.x+Math.sin(h.yaw),h.z+Math.cos(h.yaw))){
       const f=props[p.kind];if(this.gone.has(p)||heft(p)>7||Math.hypot(p.x-h.x-Math.sin(h.yaw)*.8,p.z-h.z-Math.cos(h.yaw)*.8)>f[0]+.7)continue;
@@ -370,8 +370,8 @@ export class Game {
         if(!deep)continue;
         // Deep inside each other they part along the line between them, the same way every step.
         if(deep>.7){const x=a.x-b.x,z=a.z-b.z,d=Math.hypot(x,z);if(d>.05){nx=x/d;nz=z/d}}
-        // Traffic bounces off anyone the story needs on the road. Nobody shoves the player: whoever drives into him takes the bump himself.
-        const own=a.id===h.ride?a:b.id===h.ride?b:undefined,lead=(c:Vehicle,o:Vehicle)=>this.named.has(c.driver)&&o.driver==="npc"?14:1,ma=sa.mass*lead(a,b),mb=sb.mass*lead(b,a),all=ma+mb;
+        // Traffic bounces off anyone the story needs on the road, and off whatever it has left at the curb. Nobody shoves the player: whoever drives into him takes the bump himself.
+        const own=a.id===h.ride?a:b.id===h.ride?b:undefined,lead=(c:Vehicle,o:Vehicle)=>(this.named.has(c.driver)||c.keep&&!c.driver)&&o.driver==="npc"?14:1,ma=sa.mass*lead(a,b),mb=sb.mass*lead(b,a),all=ma+mb;
         if(own){const o=own===a?b:a,k=own===a?1:-1,at=(o.vx*nx+o.vz*nz)*k;if(at>0){o.vx-=nx*at*k*1.2;o.vz-=nz*at*k*1.2}}
         const into=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;
         // Whoever has room gives way. A wall behind you means the other one moves.

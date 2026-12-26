@@ -117,7 +117,8 @@ export class Crowd {
         if(pace&&l>.1&&!(face&&a.state==="fight"))a.yaw+=wrap(Math.atan2(tx,tz)-a.yaw)*Math.min(1,step*9);else if(face)a.yaw+=wrap(look-a.yaw)*Math.min(1,step*(a.state==="fight"?12:6));else if(a.look!==undefined&&a.state==="stroll")a.yaw+=wrap(a.look-a.yaw)*Math.min(1,step*4);
         if(d<.75&&level&&(foot||h.state==="tumble")){
           const push=d>.01?d:1;
-          a.x-=dx/push*(.75-d);a.z-=dz/push*(.75-d);if(g.pace>1.5&&g.time>a.hush-3&&a.state!=="fight")this.react(a,"bump")
+          // Whoever has been told where to stand is not walked off the set. He goes round.
+          const give=(.75-d)/push,k=a.fixed&&a.state==="still"&&foot?.03:1;a.x-=dx*give*k;a.z-=dz*give*k;h.x+=dx*give*(1-k);h.z+=dz*give*(1-k);if(g.pace>1.5&&g.time>a.hush-3&&a.state!=="fight")this.react(a,"bump")
         }
       }else if(a.y<=this.floor(a)+.02){const k=Math.exp(-3*step);a.vx*=k;a.vz*=k}
       // Whoever stands still needs no looking after.
