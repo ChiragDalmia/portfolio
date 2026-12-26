@@ -40,4 +40,6 @@ export const car=(name:string,how:Detail):Promise<CarMesh>=>once(name+"."+how,as
   if(how!=="far")return assemble(new Uint8Array(await fetched(cars[how][name])),false);
   const l=await traffic();return assemble(l.get(name)??(await list(cars.rest)).get(name)!,l.has(name));
 });
+// Whether a vehicle can be drawn from what came first, before anything else is sent for.
+export const early=async(name:string)=>(await traffic()).has(name);
 export const known=(name:string)=>name in cars.near;

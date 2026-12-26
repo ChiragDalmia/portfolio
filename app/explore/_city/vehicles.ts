@@ -5,7 +5,7 @@ import { badges,mounts,type Mount } from "../../../city/garage";
 import type { XYZ } from "../../../city/mesh";
 import { specs } from "../../../city/ride";
 import { clamp,wrap } from "../../../city/spatial";
-import { car,known,type Detail } from "../../../city/transport";
+import { car,early,known,type Detail } from "../../../city/transport";
 import { body,dents,first,look,printed,shade,under,width } from "./coachwork";
 import { MIRROR,MOVING,type Light } from "./daylight";
 
@@ -25,7 +25,8 @@ class Kind {
 }
 export class Vehicles {
   group=new T.Group();frames=new Map<string,Frame>();kinds=new Map<string,Kind>();states=new Map<string,State>();
-  cells:Float32Array;fleet:T.DataTexture;rows:number;used=0;light:Light;small:boolean;free=false;
+  cells:Float32Array;fleet:T.DataTexture;rows:number;used=0;light:Light;small:boolean;fine:boolean;free=false;shades:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;
+  wishes:{kind:Kind;level:number;rank:number}[]=[];busy=0;open=false;now=0;
   round:T.WebGLCubeRenderTarget;eyes:T.CubeCamera;side=0;turns=0;shared:Record<string,T.IUniform>;shade:T.ShaderMaterial;
   // Where the speed plate is fixed, ready to hand to a mesh.
   badge=new T.Matrix4();plated="";
@@ -38,12 +39,19 @@ export class Vehicles {
     this.shades=new T.Mesh(g,new T.ShaderMaterial({...under,uniforms:{fleet:this.shared.fleet},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));this.shades.frustumCulled=false;this.shades.renderOrder=1;this.group.add(this.shades);
     scene.add(this.group);
   }
-  fine:boolean;shades:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;
   private table(){const t=new T.DataTexture(this.cells,width,this.rows,T.RGBAFormat,T.FloatType);t.needsUpdate=true;return t}
-  // A vehicle that is not here yet is sent for. What did not arrive is asked for again a little later.
-  private want(kind:Kind,level:number,now:number){
-    if(kind.levels[level]||now-kind.asked[level]<5)return;kind.asked[level]=now;
-    car(known(kind.name)?kind.name:"coupe",details[level]).then(d=>{if(this.group.parent)kind.levels[level]=this.make(d)},()=>{});
+  // What is not here yet goes on a list: every kind from far off first, then closer, the nearest before the rest. What did not arrive is asked for again a little later.
+  private want(kind:Kind,level:number,now:number,d:number){if(!kind.levels[level]&&now-kind.asked[level]>5&&(this.open||level===0))this.wishes.push({kind,level,rank:level*1e4+d})}
+  // From here on the rest may travel: the game is running.
+  release(){if(this.open)return;this.open=true;for(const k of this.kinds.values())k.asked.fill(-1e9)}
+  private send(now:number){
+    this.wishes.sort((a,b)=>a.rank-b.rank);
+    for(const {kind,level} of this.wishes){
+      if(this.busy>1)break;if(now-kind.asked[level]<5)continue;kind.asked[level]=now;this.busy++;const name=known(kind.name)?kind.name:"coupe";
+      // Until the game is ready, only what came with the first picture is used.
+      void (this.open?car(name,details[level]):early(name).then(here=>here?car(name,"far"):undefined)).then(d=>{if(d&&this.group.parent)kind.levels[level]=this.make(d)},()=>{}).finally(()=>{this.busy--});
+    }
+    this.wishes.length=0;
   }
   private make(d:CarMesh):Level{
     const g=new T.InstancedBufferGeometry(),rows=new T.InstancedBufferAttribute(new Float32Array(this.rows*2),2);rows.setUsage(T.DynamicDrawUsage);
@@ -78,7 +86,7 @@ export class Vehicles {
     s.veil=clamp(s.veil+(over||!this.free&&from<to?dt:-dt)/.2);return s.veil;
   }
   // Nothing is drawn until it has been counted.
-  begin(){this.frames.clear();this.used=0;this.plated="";for(const k of this.kinds.values())for(const l of k.levels)if(l)l.n=0}
+  begin(time:number){this.now=time;this.frames.clear();this.used=0;this.plated="";for(const k of this.kinds.values())for(const l of k.levels)if(l)l.n=0}
   // Everything on wheels, on water and in the air that can be seen, placed and handed over in one table.
   update(game:Game,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,night:number,wet=0){
     const lens=v.copy(eye.position).clone(),to=eye.getWorldDirection(ahead),zoom=Math.tan(eye.fov*Math.PI/360)*1.9,far=this.small?170:280,h=game.hero,near:{c:Vehicle;d:number}[]=[];
@@ -93,10 +101,10 @@ export class Vehicles {
   // The plane that tows a banner is nobody's.
   extra(id:string,model:string,at:T.Matrix4,paint:string,time:number,level=0){
     const s=this.state({id} as Vehicle);if(s.ink!==paint){s.ink=paint;s.paint.set(paint)}
-    const kind=this.kind(model),l=this.pick(kind,level,time);if(!l||this.used>=this.rows)return;this.fill(l,s,at,this.used*width*4,{time,steer:0,spin:0,prop:time*40,heave:0,dive:0,lean:0},[0,0,0,0,0,0],0,0,0,0);this.put(l,this.used++,1);
+    const kind=this.kind(model),l=this.pick(kind,level,time,500);if(!l||this.used>=this.rows)return;this.fill(l,s,at,this.used*width*4,{time,steer:0,spin:0,prop:time*40,heave:0,dive:0,lean:0},[0,0,0,0,0,0],0,0,0,0);this.put(l,this.used++,1);
   }
   private kind(name:string){let k=this.kinds.get(name);if(!k)this.kinds.set(name,k=new Kind(name));return k}
-  private pick(k:Kind,level:number,time:number){for(let i=0;i<=level;i++)if(i===0||i===level)this.want(k,i,time);for(let i=level;i>=0;i--)if(k.levels[i])return k.levels[i];return k.best}
+  private pick(k:Kind,level:number,time:number,d:number){for(let i=0;i<=level;i++)if(i===0||i===level)this.want(k,i,time,d);for(let i=level;i>=0;i--)if(k.levels[i])return k.levels[i];return k.best}
   private put(l:Level,row:number,fade:number){const a=l.rows.array as Float32Array;a[l.n*2]=row;a[l.n*2+1]=fade;l.n++}
   private one(c:Vehicle,s:State,game:Game,dt:number,time:number,calm:boolean,night:number,wet:number,d:number,veil:number,fine:number,own:boolean){
     const spec=specs[c.model],mount=mounts[c.model],f=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),boat=spec.kind==="boat",bike=spec.kind==="bike",wheels=spec.kind==="car",live=!calm&&spec.kind!=="plane"&&d<70;
@@ -112,7 +120,7 @@ export class Vehicles {
     // A door swings when somebody gets in or out.
     const rode=!!c.driver||own;if(rode!==s.rode){if(s.live&&d<40)s.ajar=.62;s.rode=rode}s.ajar=Math.max(0,s.ajar-dt);s.door+=((s.ajar>.12?1:0)-s.door)*Math.min(1,dt*(s.ajar>.12?14:10));
     if(own){const [y,z,wide,tilt]=badges[c.model];this.plated=c.model;this.badge.multiplyMatrices(frame.at,n.compose(v.set(0,y,z),q.setFromEuler(e.set(tilt,Math.PI,0,"XYZ")),axis.setScalar(wide)))}
-    if(this.used>=this.rows)return;const kind=this.kind(c.model),l=this.pick(kind,fine,time);if(!l)return;
+    if(this.used>=this.rows)return;const kind=this.kind(c.model),l=this.pick(kind,fine,time,own?0:d);if(!l)return;
     // One degree of detail melts into the next.
     const at=l.mesh===kind.levels[2]?.mesh?2:l.mesh===kind.levels[1]?.mesh?1:0;if(s.detail!==at){s.was=time-s.seen<.2?s.detail:-1;s.detail=at;s.fade=s.was<0?1:0}s.seen=time;s.fade=Math.min(1,s.fade+dt/.22);
     const row=this.used++,blink=Math.sin(time*8.4+s.seed*6)>0?6:0,dark=clamp((night-.22)*5),lamps=rode&&!c.sunk?1:0,hazard=c.harm>=1||c.daze>0&&!own?1:0,side=!own&&Math.abs(c.spin)>.3&&Math.abs(f)>1?Math.sign(c.spin):0;
@@ -137,6 +145,7 @@ export class Vehicles {
     }
   }
   end(){
+    this.send(this.now);
     this.shades.geometry.instanceCount=this.used;this.shades.visible=this.used>0;
     for(const k of this.kinds.values())for(const l of k.levels)if(l){l.geometry.instanceCount=l.n;const on=l.n>0;l.solid.visible=l.shadow.visible=on;if(l.glass)l.glass.visible=on;if(on){l.rows.clearUpdateRanges();l.rows.addUpdateRange(0,l.n*2);l.rows.needsUpdate=true}}
     if(this.used)this.fleet.needsUpdate=true;if(this.states.size>400)for(const id of this.states.keys())if(!this.frames.has(id))this.states.delete(id);
