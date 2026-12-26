@@ -69,7 +69,7 @@ Eight people have something to ask. Their missions are optional, and nobody ever
 Use Node 24 and the pinned pnpm version. Run these commands from the repository root.
 
 - The city is made from code when the game starts. `city/plan.ts` lays it out, `city/game.ts` runs it and `app/explore/_city` draws it. Its textures and baked light are drawn on the graphics card once the game is running (`bake.ts`), so they add nothing to the download.
-- `pnpm city:build` packs the models in `city/art/glb`, the recordings and the sound scripts into `public/port510`, and writes the name of the model pack to `city/pack.ts`. Commit that file when it changes. `pnpm dev` and `pnpm build` run this first.
+- `pnpm city:build` packs the vehicles, the people, the recordings and the sound scripts into `public/port510`, and writes the names the game asks for to `city/pack.ts`. Commit that file when it changes. `pnpm dev` and `pnpm build` run this first.
 - Install the test browser with `pnpm exec playwright install chromium`. After `pnpm build`, `node tools/qa/local-release.mjs` checks the routes, script sizes, headers and a first visit on port 3521, and `pnpm exec playwright test --project=chromium --project=touch` runs the browser tests on port 3510. They turn the game's frames by hand, so a slow machine gives the same result. Set `PORT510_SQL_FIXTURE=memory` to include a local Guestlog.
 - The missions are in `city/gigs.ts` and the rules they run on in `city/missions.ts`. `node --test tests/missions.test.mjs` plays each one from start to end with the buttons a visitor has.
 - `town.status` in `city/town.ts` holds everything the screen has to show as plain values.

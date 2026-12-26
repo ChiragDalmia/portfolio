@@ -1,7 +1,6 @@
 import * as T from "three";
 import { Mesh } from "../../../city/mesh";
 import type { Actor,Vehicle } from "../../../city/game";
-import type { Mount } from "../../../city/garage";
 import { specs } from "../../../city/ride";
 import { clamp } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
@@ -9,9 +8,8 @@ import type { Caster } from "./daylight";
 import { HAND } from "./motion";
 import { People,type Going,type Soul } from "./people";
 import { geometry } from "./rig";
+import type { Frame } from "./vehicles";
 
-// Where a vehicle is on the screen this frame, how far its wheels are turned, and where people sit in it. A wheel or a pair of bars turns about `pivot`.
-export type Frame={at:T.Matrix4;steer:number;mount?:Mount;pivot?:T.Vector3;turn?:T.Quaternion;near:number;veil:number};
 // The bodies each kind of person comes in. A name in the town goes before a trade.
 export const looks:Record<string,string>={
   khan:"khan",moxie:"moxie",skeet:"skeet",duke:"duke",nana:"nana",ferro:"ferro",gupta:"gupta",blair:"blair",

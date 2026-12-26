@@ -143,7 +143,7 @@ const clouds={
 };
 type Glim={d:number;x:number;y:number;z:number;c:T.Color;size:number;ground:number;tall:number;axis?:0|1;hue?:number;off?:()=>boolean};
 const card=()=>{const g=new T.InstancedBufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);return g};
-const bulb=["#ff3b2f","#ffb52e","#3fe08a"].map(c=>new T.Color(c)),white=new T.Color(1.5,1.38,1.15),red=new T.Color(1.7,.07,.05),was=new T.Vector3(),look=new T.Vector3(),p0=new T.Vector3(),p1=new T.Vector3();
+const bulb=["#ff3b2f","#ffb52e","#3fe08a"].map(c=>new T.Color(c)),white=new T.Color(1.5,1.38,1.15),red=new T.Color(1.7,.07,.05),was=new T.Vector3(),look=new T.Vector3(),p0=new T.Vector3(),p1=new T.Vector3(),p2=new T.Vector3(),p3=new T.Vector3();
 
 export class Weather {
   scene:Scene;group=new T.Group();ready=false;max:number;n=0;list:Glim[]=[];data:Float32Array[];drift=new T.Vector3();
@@ -168,19 +168,11 @@ export class Weather {
   private put(kind:number,x:number,y:number,z:number,w:number,ax:number,ay:number,az:number,c:T.Color,k:number,more=0){
     if(this.n>=this.max||k<.002)return;const i=this.n++*4,[a,b,d]=this.data;a[i]=x;a[i+1]=y;a[i+2]=z;a[i+3]=w;b[i]=ax;b[i+1]=ay;b[i+2]=az;b[i+3]=kind;d[i]=c.r*k;d[i+1]=c.g*k;d[i+2]=c.b*k;d[i+3]=more;
   }
-  // Where the lamps of a model are, front then back, read once from the paint that glows. A bike has one of each.
-  private lampsOf(model:string,g:T.BufferGeometry,scale:number){
-    let l=this.ends.get(model);if(l)return l;const at=g.getAttribute("position"),ink=g.getAttribute("paint"),joint=g.getAttribute("joint"),sum=[[0,0,0,0],[0,0,0,0]];let long=0;
-    for(let i=0;i<at.count;i++)if(joint.getX(i)<.5)long=Math.max(long,at.getZ(i)*scale);
-    for(let i=0;i<at.count;i++){const z=at.getZ(i)*scale,y=at.getY(i)*scale;if(joint.getX(i)<.5&&ink.getW(i)>.7&&y<1.5&&Math.abs(z)>long*.7){const s=sum[z>0?0:1];s[0]+=Math.abs(at.getX(i)*scale);s[1]+=y;s[2]+=z;s[3]++}}
-    l=sum.map(([x,y,z,n],i)=>n?new T.Vector3(x/n<.2?0:x/n,y/n,z/n):new T.Vector3(.6,.6,i?-long:long));this.ends.set(model,l);return l;
-  }
   private car(c:Vehicle,own:boolean,night:number,far:number,ground:number){
     // The glow sits where the body was drawn this frame, springs, nose dive, roll and all.
-    const crew=this.scene.players.crews.get(c.model);if(!crew)return;const m=crew.cells,row=crew.map.image.width*4;let o=-1,near=4;
-    for(let i=0;i<crew.shown;i++){const j=i*row,d=(m[j+3]-c.x)**2+(m[j+7]-c.y)**2+(m[j+11]-c.z)**2;if(d<near){near=d;o=j}}if(o<0)return;
-    const at=(to:T.Vector3,x:number,{y,z}:T.Vector3)=>to.set(m[o]*x+m[o+1]*y+m[o+2]*z+m[o+3],m[o+4]*x+m[o+5]*y+m[o+6]*z+m[o+7],m[o+8]*x+m[o+9]*y+m[o+10]*z+m[o+11]);
-    const [front,back]=this.lampsOf(c.model,crew.mesh.geometry,crew.mesh.material.uniforms.ratio.value as number),wide=front.x,{wet,rain,fog}=this.scene.mood,{x:ex,z:ez}=this.scene.eye.position,air=clamp(fog+rain*.45),sin=m[o+2],up=m[o+6],cos=m[o+10];
+    const frame=this.scene.vehicles.frames.get(c.id),{head,tail}=this.scene.vehicles.lamps(c.model);if(!frame||!head||!tail)return;
+    const at=(to:T.Vector3,x:number,{y,z}:T.Vector3)=>to.set(x,y,z).applyMatrix4(frame.at),m=frame.at.elements;
+    const front=p2.set(...head),back=p3.set(...tail),wide=front.x<.2?0:front.x,{wet,rain,fog}=this.scene.mood,{x:ex,z:ez}=this.scene.eye.position,air=clamp(fog+rain*.45),sin=m[8],up=m[9],cos=m[10];
     const d=Math.hypot(ex-c.x,ez-c.z)||1,face=((ex-c.x)*sin+(ez-c.z)*cos)/d,seen=clamp(face),behind=clamp(-face),k=night*(1-smooth((far-65)/35)),low=c.y-ground<2.5;
     for(const i of wide?[-1,1]:[0]){
       const f=at(p0,wide*i,front),b=at(p1,back.x*i,back);
@@ -222,7 +214,7 @@ export class Weather {
     const u=this.deck.material.uniforms,rise=out?smooth((y-55)/70):0,over=smooth((y-DECK)/30);this.deck.visible=rise>0;
     if(rise){const rainy=Math.max(over,rain),within=y>DECK-2&&y<TOP+1;(u.bank.value as T.Vector4).set(mix(17,8,rainy),mix(12,-18,rainy),y>DECK?TOP:DECK,within?1:0);u.amount.value=rise;u.white.value=smooth((y-DECK-2)/14)*(1-smooth((y-DECK-24)/14))*.9;scene.sky.uniforms.cover.value=mix(scene.sky.uniforms.cover.value,-1.6,smooth((y-70)/70))}
   }
-  ends=new Map<string,T.Vector3[]>();near:Glim[]=[];sea:Glim[]=[];beat=0;
+  near:Glim[]=[];sea:Glim[]=[];beat=0;
   // Four times a second the lights near enough to matter are picked out, nearest first.
   private watch(x:number,y:number,z:number,reach:number,dt:number){
     if((this.beat-=dt)>0)return;this.beat=.25;const {floods,city}=this,now=new Set(this.scene.scenery.lampAt);

@@ -1,13 +1,13 @@
 import {chromium,expect} from "@playwright/test";
 import {mkdirSync} from "node:fs";
 import {gzipSync} from "node:zlib";
-import {first} from "../../city/pack.ts";
+import {weights} from "../../city/pack.ts";
 
 export const limit=700*1024;
 // Gzipped here, because some computers unpack responses before the browser counts them.
 const weigh=async r=>{const body=await r?.body().catch(()=>undefined);return body?Math.min(body.length,gzipSync(body).length):0};
 // A first visit on a laptop and on a phone. The qa address exposes the running game.
-export async function smoke(origin,manifest){
+export async function smoke(origin){
   const browser=await chromium.launch(origin.startsWith("http://127.0.0.1:")?{args:["--enable-unsafe-swiftshader"]}:{}),visits=[];
   mkdirSync(".port510/qa",{recursive:true});
   try{
@@ -22,7 +22,8 @@ export async function smoke(origin,manifest){
       const begin=Date.now();await page.goto("/explore?qa");
       await page.waitForFunction(()=>window.port510?.ready,null,{timeout:60000});
       const ready=Date.now()-begin,bytes=(await Promise.all(sizes.values())).reduce((a,n)=>a+n,0);
-      expect([...packs].map(p=>p.split("/").pop()).sort()).toEqual([manifest.models,manifest.mason,...Object.values(first)].sort());
+      // What the first picture is made of, each once. Whatever follows is on its way behind it.
+      for(const key of Object.keys(weights))expect(packs.has(origin+"/port510/packs/"+key),key).toBe(true);
       expect(bytes).toBeLessThan(limit);
       const canvas=page.locator(".p-canvas"),spot=()=>page.evaluate(()=>{const {x,z}=window.port510.game.hero;return [x,z]});
       await expect(page.locator(".p-poster")).toHaveAttribute("data-gone","true");

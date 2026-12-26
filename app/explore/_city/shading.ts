@@ -137,13 +137,6 @@ const vec4 makes[23]=vec4[](vec4(0.,.34,.88,0.),vec4(1.,.5,.44,0.),vec4(1.,.5,.4
   vec4(6.,1.6,.92,0.),vec4(9.,.6,.6,0.),vec4(12.,.8,.95,0.),vec4(11.,.2,.9,0.),vec4(1.,1.,.78,0.),vec4(1.,.6,.2,1.),vec4(13.,.5,.86,0.),vec4(1.,.2,.06,0.),vec4(1.,.2,.05,0.),
   vec4(1.,.5,.4,0.),vec4(1.,.5,.4,0.),vec4(10.,.6,.96,0.),vec4(1.,1.,.34,.15),vec4(1.,1.,.5,0.),vec4(1.,1.,.42,0.),vec4(1.,1.,.62,0.));
 const vec2 touches[14]=vec2[](vec2(.55,.6),vec2(.2,.3),vec2(.2,.3),vec2(.8,1.),vec2(.8,.8),vec2(1.5,1.),vec2(1.4,.6),vec2(.5,.4),vec2(.3,.5),vec2(1.3,1.),vec2(1.6,1.),vec2(.2,.2),vec2(.1,.1),vec2(1.2,1.));
-#ifdef BONES
-  attribute float joint;
-  attribute float dye;
-  uniform float ratio;
-  uniform highp sampler2D troupe;
-  vec4 cell(int i){return texelFetch(troupe,ivec2(i,gl_InstanceID),0);}
-#endif
 #ifdef SWAY
   #ifndef RAMP
     #define RAMP 60.
@@ -162,17 +155,6 @@ void main(){
   make=makes[int(kind)];touch=touches[min(int(kind),13)];
   bend=facing.xyz;
   vec4 local=vec4(position,1.);
-  #ifdef BONES
-    // The bone, and over 32 how many 64ths of the way to the next one. What lies between keeps most of its distance from the joint.
-    int b=int(joint+.1),far=b/32;b=(b-far*32)*3;
-    vec4 at=vec4(position*ratio,1.),p=cell(b),q=cell(b+1),r=cell(b+2);
-    float span=0.;vec3 hub=vec3(p.w,q.w,r.w);
-    if(far>0){float k=float(far)/64.;span=length(p.xyz)*length(at.xyz);p=mix(p,cell(b+3),k);q=mix(q,cell(b+4),k);r=mix(r,cell(b+5),k);}
-    local=vec4(dot(p,at),dot(q,at),dot(r,at),1.);
-    if(far>0)local.xyz=hub+(local.xyz-hub)*pow(span/max(1e-5,length(local.xyz-hub)),.6);
-    bend=vec3(dot(p.xyz,bend),dot(q.xyz,bend),dot(r.xyz,bend));
-    if(dye>.1)ink*=cell(96+int(dye+.1)).rgb;
-  #endif
   #ifdef USE_INSTANCING
     #ifdef SWAY
       vec3 root=instanceMatrix[3].xyz;
@@ -284,10 +266,6 @@ void main(){
   vec3 n=dot(bend,bend)<.2?face:normalize(bend);
   #if !defined(SWAY)&&!defined(BLADE)
     float square=dot(n,face);if(square<0.)n=-n;
-    #ifdef BONES
-      // Where a joint bends cloth out of its smooth shading, the cloth says which way it faces.
-      n=normalize(mix(face,n,smoothstep(0.,.5,abs(square))));
-    #endif
   #endif
   vec3 base=pigment;
   #ifdef CARDS
@@ -331,20 +309,6 @@ void main(){
       // Lights come on one by one as evening settles.
       float a=mark/255.,awake=smoothstep(.0,.35,night-.12*fract(a*97.3));
       extra+=pigment*(a*(mark>165.?3.:1.75)*awake+step(200.,mark)*a*.35*(1.-awake));
-    }
-  #endif
-  #ifdef BONES
-    // With the sun behind somebody, the pale ground in front of them gives a little back to the face.
-    if(kind>19.5||kind>10.5&&kind<11.5)extra+=base*key*(1.-cover*smoothstep(0.,.4,nl))*max(0.,dot(v,sunDir))*max(0.,-dot(n,v))*.16;
-    // People keep a little of the night sky on the side you see, and a cool edge from above, so a face never sinks into the dark. Behind the glass of a car (see the veil in troupe.ts) the dials warm them from below, and the street puts a cold line down one side.
-    if(night>.02&&(kind>19.5||kind>6.5&&kind<7.5||kind>10.5&&kind<11.5)){
-      float facing=max(0.,-dot(n,v)),edge=1.-facing;
-      if(veil<-1.5)extra+=night*(base*(vec3(.62,.6,.62)*(.45+.55*facing)+vec3(1.9,1.15,.6)*(kind>19.5?1.:.4)*smoothstep(.55,-.75,n.y))+(base*.6+.05)*vec3(.55,.85,1.35)*edge*(.3+edge)*max(0.,dot(n,normalize(vec3(-v.z,.35,v.x)))));
-      else extra+=night*(base*vec3(.22,.235,.29)*(kind>19.5&&kind<20.5?1.65:1.)*(.45+.55*facing)*(.75+.25*n.y)+(base*.5+.05)*vec3(.3,.4,.62)*edge*edge*edge*(.55+.45*n.y));
-    }else if(night>.02&&(kind<13.5||kind>14.5||n.y<-.5)){
-      // A car keeps its colour at night, with the sky along its edges and the street under it.
-      float edge=1.-max(0.,-dot(n,v));
-      extra+=night*(base*vec3(.12,.12,.15)+(base+.03)*vec3(.42,.6,1.)*edge*edge*edge*min(1.,1.+n.y)+vec3(.12,.072,.038)*max(0.,-n.y)*(kind>13.5&&kind<14.5?.4:1.));
     }
   #endif
   #ifndef CITY
