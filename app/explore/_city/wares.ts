@@ -13,6 +13,7 @@ import { common,holes,shader,vertex } from "./shading";
 import type { Press } from "./squeeze";
 
 // The surfaces everything shares, in the order they are fetched. What stands on the beach comes first.
+const PANES=4;
 const shelf=["sand","trod","prints","rock","scrub","turf","bark","wood","canvas","smooth","concrete","scans","more","leaves","plants","fronds",...Array.from({length:8},(_,i)=>"shop"+i)],urgent=[0,1,2,8,9,7,6,15,14,13,3,5,4,16,17,18,19,20,21,22,23,10,11,12];
 type Shape={n:number;low:number[];span:number;cuts:number[];near?:number[]};
 type Skins={coat:{value:T.Texture|null};relief:{value:T.Texture|null}};
@@ -231,6 +232,7 @@ const shops=`uniform sampler2DArray coat;uniform sampler2DArray relief;uniform f
 vec3 behind(vec2 q,float theme,float top,float lod,out float solid){
   vec4 c=textureLod(coat,vec3(q.x,(q.y*top+(top>.3?0.:.375)+mod(theme,2.)*.5),16.+floor(theme*.5)),lod);solid=c.a;return pow(c.rgb,vec3(2.2));
 }
+bool bare=false;
 vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){
   float cells=max(1.,floor(w/12.+.5)),cw=w/cells,id=min(floor(p.x/cw),cells-1.),s=rnd(vec2(id+1.3,floor(w*16.+.5))),x=p.x-(id+.5)*cw,lod=log2(max(1.,length(fwidth(p))*80.)),a;
   // Measured in rooms: half a width, a height and a depth are one each. The pictures were taken the same way.
@@ -240,11 +242,20 @@ vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){
   vec3 space=behind(clamp(q,vec2(.002,.006),vec2(.998,.994)),theme,.375,lod,a)*(.8+.2*smoothstep(0.,.4,h.z));
   // Goods stand on a shelf just inside. From above its board is seen, in front of them and behind.
   vec2 m=vec2(x,p.y)+d.xy*(.4/d.z),g=vec2(fract(m.x/6.4+.5+floor(s*4.)*.25),1.-(m.y-.05)/.8);float board=d.y<0.?(.05-p.y)/d.y*d.z:9.;
-  if(g.y>0.&&g.y<1.){vec3 ware=behind(clamp(g,vec2(.002,.01),vec2(.998,.99)),theme,.125,lod,a);a=smoothstep(.35,.65,a);if(board<.75)space=vec3(.34,.24,.16);space=mix(space,ware,a);}
+  if(!bare&&g.y>0.&&g.y<1.){vec3 ware=behind(clamp(g,vec2(.002,.01),vec2(.998,.99)),theme,.125,lod,a);a=smoothstep(.35,.65,a);if(board<.75)space=vec3(.34,.24,.16);space=mix(space,ware,a);}
   else if(board<.75)space=vec3(.34,.24,.16)*(.55+.45*smoothstep(.36,.1,board));
   return space*mix(vec3(.4,.41,.43)*(.3+sun),vec3(1.22,1.,.74),.12+.88*awake)*(cells>1.5?.1+.9*smoothstep(.05,.07,cw*.5-abs(x)):1.);
 }
 `;
+
+// Where a car went through, a pane is gone but for the teeth in its frame, and the ones beside it are cracked from side to side.
+const gap=`rough=.04;
+      {float cw=size.x/cells,off=(fract(p.x/size.x*cells)-.5)*cw;
+      for(int i=0;i<${PANES};i++){vec4 b=broken[i];float along=dot(b.xyz,t),miss=abs(along-uv.x+off)-cw*.5;if(b.w==0.||miss>b.w+1.6||abs(dot(b.xyz-spot,q))>1.||abs(b.y-spot.y)>5.)continue;
+        vec2 h=vec2(uv.x-along,spot.y-b.y+.6);float a=atan(h.y,h.x)*4.3,c=floor(a),bite=.05+(.1+.62*rnd(vec2(c,floor(along)))*rnd(vec2(c,9.)))*(1.-abs(fract(a)-.5)*2.);
+        if(miss<b.w){if(edge>bite+.012){base=vec3(0.);rough=1.;bare=true;extra=shopfront(p,size.x,d,smoothstep(.02,.3,night),dist,mark-36.)*.8;return;}base=edge>bite-.012?vec3(.85,.95,.93):vec3(.3,.42,.41)*(.7+.6*rnd(vec2(c,5.)));rough=.12;return;}
+        else if(abs(fract(a*.7+.08*sin(length(h)*5.))-.5)*length(h)<.01+.5*foot||abs(length(h)-1.7-.5*rnd(vec2(c,2.)))<.008+.5*foot){base=vec3(.8,.9,.88);rough=.4;return;}}}
+      `;
 
 // Walls and boards near the eye take their grain from photographs: plaster that has cracked and been patched, planks that have greyed.
 const worn=`
@@ -321,6 +332,7 @@ const ranges:Record<string,number>={shell:26,star:26,flops:30,weed:42,bucket:45,
 export class Wares {
   skins:Skins={coat:{value:null},relief:{value:null}};paint!:T.ShaderMaterial;cast!:T.ShaderMaterial;earth!:T.ShaderMaterial;front!:T.ShaderMaterial;stock:Stock[]=[];arrive={value:0};gone=false;scenery:Scenery;light:CityLight;small:boolean;fine:boolean;group=new T.Group();over?:T.Group;
   water:T.Mesh;
+  broken={value:Array.from({length:PANES},()=>new T.Vector4())};shards?:T.Mesh;next=0;
   constructor(scenery:Scenery,light:CityLight,small:boolean,fine:boolean,water:T.Mesh){this.water=water;this.scenery=scenery;this.light=light;this.small=small;this.fine=fine;scenery.better=this;scenery.loose.add(this.group)}
   // The sea lies flat, but for a strip along the beach where the waves stand up.
   private roll(){
@@ -342,7 +354,8 @@ export class Wares {
     this.paint=new T.ShaderMaterial({uniforms:u,defines:{...def,CITY:1},vertexShader:at,fragmentShader:surfaceOf,side:T.DoubleSide,alphaToCoverage:true});
     this.cast=new T.ShaderMaterial({uniforms:u,vertexShader:at,fragmentShader:shadowOf,side:T.DoubleSide,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.4,polygonOffsetUnits:2});
     this.earth=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive},defines:{...def,CITY:1,DRESSED:1,EARTH:1},vertexShader:vertex,fragmentShader:shader(facade.replace("void dress(","void plainly(").replace(/#else\n#ifdef GLASS/,land+"\n#else\n#ifdef GLASS")),side:T.DoubleSide});
-    this.front=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive},defines:{...def,CITY:1,DRESSED:1,GLASS:1},vertexShader:vertex,fragmentShader:shader(facade.replace(/\/\/ A shop from far off[\s\S]*?(?=#endif)/,()=>shops).replace("  #ifdef SOFT\n    // Rain draws",()=>worn+"  #ifdef SOFT\n    // Rain draws").replace("vec3 q=rim.x>-1.?n:face,t=",()=>`if(arrive<${holes})discard;\n  vec3 q=rim.x>-1.?n:face,t=`)),side:T.DoubleSide});
+    this.front=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive,broken:this.broken},defines:{...def,CITY:1,DRESSED:1,GLASS:1},vertexShader:vertex,fragmentShader:shader(facade.replace(/\/\/ A shop from far off[\s\S]*?(?=#endif)/,()=>`uniform vec4 broken[${PANES}];
+`+shops).replace("base=vec3(0.);rough=.04;extra=shopfront(",()=>gap+"base=vec3(0.);extra=shopfront(").replace("  #ifdef SOFT\n    // Rain draws",()=>worn+"  #ifdef SOFT\n    // Rain draws").replace("vec3 q=rim.x>-1.?n:face,t=",()=>`if(arrive<${holes})discard;\n  vec3 q=rim.x>-1.?n:face,t=`)),side:T.DoubleSide});
     const waves=this.roll();await ready(waves.children[0]);if(this.gone)return;this.water.add(waves);(this.water.material as T.ShaderMaterial).uniforms.rolled.value=1;
     const kinds=unpack(data),have=new Set<number>();await pause();
     const extra=dressing(scenery,small);await pause();
@@ -375,6 +388,21 @@ export class Wares {
     }
     scenery.group.add(over);
   }
+  // The last few panes that were driven into stay out, and their glass lies on the pavement until nobody is near.
+  shatter(e:{x:number;y:number;z:number;force:number;yaw?:number},floor:(x:number,z:number)=>number){
+    if(!this.front||this.broken.value.some(b=>b.w&&Math.hypot(b.x-e.x,b.z-e.z)<1.2))return;
+    const each=this.small?50:170,slot=this.next++%this.broken.value.length,s=Math.sin(e.yaw!),c=Math.cos(e.yaw!),r=Math.random;
+    if(!this.shards){
+      const n=each*this.broken.value.length*3,g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute("paint",new T.BufferAttribute(new Uint8Array(n*4),4,true));g.setAttribute("facing",new T.BufferAttribute(new Int8Array(n*4),4,true));
+      this.shards=new T.Mesh(g,this.front);this.shards.frustumCulled=false;this.group.add(this.shards);
+    }
+    const {position,paint,facing}=this.shards.geometry.attributes as Record<string,T.BufferAttribute>;
+    for(let i=0;i<each;i++){
+      const u=(r()+r()-1)*2.6,o=.1+r()**2.4*3,x=e.x+c*u+s*o,z=e.z-s*u+c*o,y=floor(x,z)+.02,size=.03+r()**2*.17,turn=r()*6.28,lean=[(r()-.5)*.5,(r()-.5)*.5],light=190+r()*60;
+      for(let k=0;k<3;k++){const a=turn+k*2.1+r()*.8,v=(slot*each+i)*3+k,px=Math.cos(a)*size*(.4+r()*.6),pz=Math.sin(a)*size*(.4+r()*.6);position.setXYZ(v,x+px,y+Math.abs(px*lean[0]+pz*lean[1]),z+pz);(paint.array as Uint8Array).set([light*.86,light,light*.97,0],v*4);(facing.array as Int8Array).set([-lean[0]*110,110,-lean[1]*110,5],v*4)}
+    }
+    for(const a of [position,paint,facing])a.needsUpdate=true;this.broken.value[slot].set(e.x,e.y,e.z,.3+e.force);this.shards.visible=true;
+  }
   private field(kind:PropKind,list:(Bit&{y:number})[],shape:Shape){
     const n=list.length,upright=["shrub","tuft","bloom","pot"].includes(kind),base=new Float32Array(n*16),tint=new Float32Array(n*3).fill(1),tall=shape.span,seen=new T.InstancedMesh(new T.BufferGeometry(),this.paint,n) as unknown as Field["seen"],cast=new T.InstancedMesh(new T.BufferGeometry(),this.cast,n);
     const plain:Prop[]=list.map(b=>({kind,x:b.x,z:b.z,y:b.y,yaw:b.yaw??0,size:b.size??1,tint:b.tint??"#ffffff"})),q=new T.Quaternion(),up=new T.Vector3(0,1,0),lean=new T.Quaternion(),v=new T.Vector3(),{heights}=this.scenery.plan;
@@ -383,7 +411,8 @@ export class Wares {
     this.scenery.fields.push({kind,list:plain,far:Math.min(this.scenery.reach.value,(ranges[kind]??95)*(this.small?.7:1)),tall,base,ink:tint,seen,cast,shy:new Uint8Array(n).fill(1)});
   }
   // A little further every frame, and the plain shapes go once nothing of them shows.
-  ease(dt:number){
+  ease(dt:number,near:{x:number;z:number}){
+    if(this.shards?.visible){let left=false;for(const b of this.broken.value)if(b.w){if(Math.hypot(b.x-near.x,b.z-near.z)>150)b.w=0;else left=true}this.shards.visible=left}
     for(const s of this.stock)if(s.due&&s.swap<1)s.swap=Math.min(1,s.swap+dt*1.4);
     if(this.over?.parent&&this.arrive.value<1){this.arrive.value=Math.min(1,this.arrive.value+dt*.9);if(this.arrive.value>=1){const {scenery}=this;for(const o of scenery.chunks as T.Mesh[])o.material=o.material===scenery.earth?this.earth:this.front;scenery.earth=this.earth;scenery.paint=this.front;this.over.removeFromParent()}}
   }

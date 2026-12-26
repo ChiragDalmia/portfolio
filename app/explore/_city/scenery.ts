@@ -156,7 +156,7 @@ export class Scenery {
     }
   }
   update(town:Town,time:number,dt:number,calm:boolean){
-    const {game,missions,games}=town;this.better?.ease(dt);
+    const {game,missions,games}=town;this.better?.ease(dt,game.hero);
     const w=this.plan.spots.wheel,turn=time*.16;this.wheel.rotation.z=turn;
     for(let i=0;i<12;i++){const a=turn+i*Math.PI/6;this.cabins.setMatrixAt(i,at(w.x+Math.sin(a)*-17,w.y+20.5+Math.cos(a)*17,w.z,0,0,Math.sin(time*.9+i)*.04,cm))}this.cabins.instanceMatrix.needsUpdate=true;
     // The rings are there to be flown through. A job about something else puts them away.

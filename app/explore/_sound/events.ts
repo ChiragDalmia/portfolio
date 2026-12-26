@@ -62,6 +62,7 @@ export function hear(e:Event,own:boolean,ground:string,seat="",r=Math.random):He
         {key:"crash:car",level:.25+.45*k,rate:1.05-.2*f,cut:700+900*f},...(f>.12&&f<=.58?[{key:"scrape",level:.55*k,delay:.02}]:[]),...(f>.34?[{key:"glass",level:.5*k,delay:.03+.05*r()}]:[]),...(f>.8?[{key:"crash",level:.5,rate:.8,delay:.22}]:[]),
       ],{size:own?18:13,range:200,dip:f>.22&&own?[1-.7*k,.12+.7*f]:undefined});
     }
+    case "glass":return out([{key:"glass",level:.45+.5*f,rate:.92},{key:"glass",level:.3+.3*f,rate:.74,delay:.14+.08*r()}],{size:18,range:140});
     case "break":{
       const [main,pitch,more]=stuff[e.what as PropKind]??["wood",1],k=f**.6;
       return out([{key:broken(main),level:.4+.55*k,rate:pitch*(1.08-.14*f)},...(more?[{key:broken(more),level:.25+.35*k,delay:.012}]:[]),...(main==="drum"?[{key:"metal",level:.4*k,rate:.7}]:[]),...(e.what==="meter"?[0,.07,.15].map((delay,i)=>({key:"coin",level:(.4-.08*i)*(.3+.7*k),rate:.94+.05*i,delay:.1+delay})):[])],{size:12,range:110,dip:f>.7&&own?[.8,.12]:undefined});
