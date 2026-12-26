@@ -24,6 +24,8 @@ export class Controls {
   constructor(el:HTMLCanvasElement,host:Host){
     this.el=el;this.host=host;const o={signal:this.off.signal};
     addEventListener("keydown",this.key,o);addEventListener("keyup",this.up,o);addEventListener("blur",this.clear,o);
+    // A thumb that was down when the phone turned is no longer where it was. It lets go, and the next move starts a new stick.
+    matchMedia("(orientation:portrait)").addEventListener("change",this.clear,o);
     el.addEventListener("pointerdown",this.press,o);addEventListener("pointermove",this.move,o);addEventListener("pointerup",this.lift,o);addEventListener("pointercancel",this.cancel,o);
     document.addEventListener("pointerlockchange",this.lock,o);document.addEventListener("visibilitychange",()=>{if(document.hidden)this.clear()},o);
     addEventListener("pointerup",e=>{if(e.pointerType!=="touch")this.down.delete("click")},o);addEventListener("gamepaddisconnected",()=>{this.pad.clear();this.axes=[0,0,0,0];this.buttons=[]},o);el.addEventListener("contextmenu",e=>e.preventDefault(),o);
@@ -78,7 +80,7 @@ export class Controls {
     }
     if(!live)return;this.using="keys";
     if(this.host.reading()){if(!this.locked)this.host.aim(...this.at(e));this.host.press();return}
-    // The first click only takes the pointer. From then on a click is another E, on foot.
+    // The first click only takes the pointer. From then on a click is a punch, on foot.
     if(!this.locked){this.drag={x:e.clientX,y:e.clientY};this.grab();return}
     if(!this.host.riding())this.hold("click");
   };
@@ -133,7 +135,7 @@ export class Controls {
     const [px,py]=shut?[0,0]:[this.axes[0],-this.axes[1]];
     const x=on("right")-on("left")+px+this.stick.x,y=on("up")-on("down")+(riding&&(b(7)||b(6))?b(7)-b(6):py)+this.stick.y;
     if(riding==="plane"){const cmd=this.fly(on,b,shut);taps.clear();return cmd}
-    const act=!shut&&(!!on("act")||!!on("click")||!!on("door")||b(1)>0||b(2)>0),hop=!shut&&(!!on("hop")||b(0)>0),out={x:clamp(x,-1,1),y:clamp(y,-1,1),sprint:!!on("run")||b(10)>0||b(5)>0||!!(riding?this.stick.push:this.stick.run),reset:!shut&&(!!on("reset")||b(8)>0),view:this.host.view(),...this.wheels(riding,act,hop,!!on("door"))};
+    const click=!!on("click"),act=!shut&&(!!on("act")||click||!!on("door")||b(1)>0||b(2)>0),hop=!shut&&(!!on("hop")||b(0)>0),out={x:clamp(x,-1,1),y:clamp(y,-1,1),click:click&&!on("act"),sprint:!!on("run")||b(10)>0||b(5)>0||!!(riding?this.stick.push:this.stick.run),reset:!shut&&(!!on("reset")||b(8)>0),view:this.host.view(),...this.wheels(riding,act,hop,!!on("door"))};
     taps.clear();return out;
   }
   // The key that got him in gets him out again, and the one that jumps slides the back round. On glass each button says what it does.

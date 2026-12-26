@@ -139,3 +139,10 @@ test("in an alley with a wall right at his shoulder the camera changes sides ins
       for(const yaw of [0,.35,-.35].flatMap(o=>[b.yaw+o,b.yaw+Math.PI+o])){const back=[1,2,3,4,5].some(i=>world.hit(x-Math.sin(yaw)*i,z-Math.cos(yaw)*i,.3,hero.y,1.7));if(back)continue;seen++;const l=camera(yaw);if(l.inside||l.near>.3)bad.push([x.toFixed(1),z.toFixed(1),yaw.toFixed(1),l.near.toFixed(1)].join())}}}
   assert.ok(seen>60,"places "+seen);assert.deepEqual(bad,[]);
 });
+test("whoever waits behind his bike does not push the camera into his back",()=>{
+  const far={};for(const model of ["","sedan","taxi","van"]){
+    const e=model&&game.car("tail-"+model,model,24,-66,0);if(e)game.put(e,24,-65.5,0);const c=game.cars.find(c=>c.id==="first");game.put(c,24,-60,0);game.enter(c);Object.assign(hero,{x:24,z:-60});
+    const l=camera(0,{aspect:.46,seconds:2});far[model]=Math.hypot(l.x-hero.x,l.z-hero.z);game.leave();if(e)game.cars.splice(game.cars.indexOf(e),1);
+  }
+  for(const [m,d] of Object.entries(far))assert.ok(d>far[""]*.9,m+" leaves "+d.toFixed(1)+" m of "+far[""].toFixed(1));
+});

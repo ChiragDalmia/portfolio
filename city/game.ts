@@ -11,7 +11,7 @@ import { Search } from "./trail.ts";
 import { smashed } from "./trades.ts";
 import { World } from "./world.ts";
 
-export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;drift?:boolean;view:number;reset?:boolean;pitch?:number;yaw?:number;power?:number;throttle?:number};
+export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;click?:boolean;drift?:boolean;view:number;reset?:boolean;pitch?:number;yaw?:number;power?:number;throttle?:number};
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
 export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"shut"|"line"|"cue"|"glass";x:number;y:number;z:number;force:number;yaw?:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower"|"help";
@@ -90,8 +90,8 @@ export class Game {
     // Reading a panel keeps his hands busy.
     if(this.busy){this.buffered=0;this.spent=true;input={...idle,view:input.view}}
     else if(again)this.reset();
-    // E takes what is in front of him, and hits when nothing is.
-    else if(press&&this.prompt&&(this.prompt.now||h.state!=="ride"||speed(this.riding!)<7)){this.spent=true;const {go}=this.prompt;this.prompt=undefined;go()}
+    // E takes what is in front of him, and hits when nothing is. A click only ever hits: it also turns the camera, and nobody means to go through a door by looking round.
+    else if(press&&!input.click&&this.prompt&&(this.prompt.now||h.state!=="ride"||speed(this.riding!)<7)){this.spent=true;const {go}=this.prompt;this.prompt=undefined;go()}
     else if(press&&(h.state==="foot"||h.state==="swim")&&h.swing<=.12)this.punch();
     if(h.state==="ride")this.drive(dt,input,jump&&!this.busy);else this.foot(dt,input,jump&&!this.busy);
     this.zip.x=h.x;this.zip.y=h.y;this.zip.z=h.z;

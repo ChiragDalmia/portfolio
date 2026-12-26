@@ -42,9 +42,9 @@ const getaway:Mission={id:"getaway",title:"The getaway",who:"khan",icon:"chase",
 const sprint:Mission={id:"sprint",title:"Flat out",who:"skeet",icon:"flag",ask:"Race Skeet down the strip",won:"There was a pebble. A big one. Write that down.",timed:true,pay:250,at:[40.6,-471.4,-1.2],
   text:"Skeet says nobody beats him from one end of Flamingo Drive to the other. First over the line at the far end.",
   steps:[
-    {todo:m=>wheels(m.game)?m.n.near?"Now point it down the strip":"Line up beside Skeet":"Take the yellow car, or anything quick",goal:m=>wheels(m.game)?{x:24,z:-478}:m.go("sprint-loan"),
-      begin(m,g){m.lend("sprint-loan");const c=m.lend("skeet-car",0);if(g.hero.ride===c.id)g.leave();g.put(c,32.5,-478,0);c.driver="skeet";m.say("skeet","End to end. No excuses. I brought some just in case.")},
-      tick(m,g,dt){const h=g.hero,c=wheels(g),near=Math.abs(h.x-24)<3.4&&Math.abs(h.z+478)<7,behind=near&&Math.cos(h.yaw)>.8;m.n.near=+(near&&!behind);const s=m.go("skeet-car");s.goal={x:s.x,z:s.z,v:0};if(!c)return gone(m,"Skeet went to lunch.");if(m.n.count!==undefined||behind&&speed(c)<3)return count(m,"skeet",behind,dt)}},
+    {todo:m=>m.n.count!==undefined?"Wait for go. Then flat out":wheels(m.game)?"Line up behind Skeet, nose first":"Take the yellow car, or anything quick",goal:m=>wheels(m.game)?{x:24,z:-478}:m.go("sprint-loan"),
+      begin(m,g){m.lend("sprint-loan");const c=m.lend("skeet-car",0);if(g.hero.ride===c.id)g.leave();g.put(c,27.6,-464,0);c.driver="skeet";m.say("skeet","End to end. I start in front. I always start in front.")},
+      tick(m,g,dt){const h=g.hero,c=wheels(g),near=Math.abs(h.x-24)<3.4&&Math.abs(h.z+478)<7,behind=near&&Math.cos(h.yaw)>.8;const s=m.go("skeet-car");s.goal={x:s.x,z:s.z,v:0};if(!c)return gone(m,"Skeet went to lunch.");if(m.n.count!==undefined||behind&&speed(c)<3)return count(m,"skeet",behind,dt)}},
     {todo:"Beat Skeet to the far end of Flamingo Drive",goal:()=>({x:28,z:462}),part:m=>(m.game.hero.z+478)/940,
       begin(m){m.n.s=0},
       tick(m,g,dt){
@@ -63,13 +63,14 @@ const valet:Mission={id:"valet",title:"Wrong keys",who:"gupta",icon:"eye",ask:"T
     {todo:m=>{const d=gap(m.go("purple"),m.game.hero);return !m.game.riding?"Take something and follow the purple car":d<20?"Hang back. He is nervous":d>110?"Do not lose him":"Follow the purple car"},goal:m=>m.go("purple"),part:m=>m.n.s/m.n.total,
       begin(m,g){
         const line=m.road=way(g,{x:28,z:-150},{x:-252,z:350}),total=length(line);let s=20;for(let k=0;k<120;k+=8){const p=ahead(line,k+10);if(g.flow.hidden(p.x,p.z,150)){s=k+10;break}}
-        const c=m.car("purple","sedan",28,-150,0,"#9a6be0");c.driver="valet";lift(g,c,line,s);m.n.s=s;m.n.total=total;m.n.seen=0;m.n.far=0;
+        const c=m.car("purple","sedan",28,-150,0,"#9a6be0");c.driver="valet";lift(g,c,line,s);m.n.s=s;m.n.total=total;m.n.seen=m.n.eye=m.n.far=0;
         m.say("gupta","That young man has my car! The purple one. He thinks it is a guest's.");m.say("gupta","Do not chase him, dear. He panics. See where he parks.");
       },
       tick(m,g,dt){
         const c=m.go("purple"),h=g.hero,d=gap(c,h),n=m.n;n.s=drive(g,c,m.road,d>90?11:15,dt).s;
         // Somebody still looking for a car gets longer.
-        n.seen=clamp(n.seen+(d<12?dt:-dt*.5),0,3);n.far=d>170?n.far+dt*(g.riding?1:.5):0;if(n.seen>=3)return "He saw you and drove off.";if(n.far>16)return "You lost him.";
+        // The bar fills as he comes near, and runs out of room while he stays there.
+        n.eye=clamp(n.eye+(d<12?dt:-dt*.5),0,3);n.seen=Math.max(n.eye/3,clamp((28-d)/16)*.7);n.far=d>170?n.far+dt*(g.riding?1:.5):0;if(n.eye>=3)return "He saw you and drove off.";if(n.far>16)return "You lost him.";
         if(d<17)m.bark("gupta","Not so close, dear. He keeps looking in the mirror.",12);return n.total-n.s<12;
       }},
     {todo:"Take the purple car",goal:m=>m.go("purple"),

@@ -1,7 +1,7 @@
 import * as T from "./engine";
 import { Mesh,stuff,type XYZ } from "../../../city/mesh";
-import { board,lane,leaf,up,type Room } from "../../../city/rooms";
-import { load } from "../../../city/school";
+import { board,gates,lane,leaf,up,type Room } from "../../../city/rooms";
+import { bays,load } from "../../../city/school";
 import { mix,offset } from "../../../city/spatial";
 import { World } from "../../../city/world";
 import type { Caster } from "./daylight";
@@ -12,6 +12,8 @@ import type { Scenery } from "./scenery";
 import { cityMaterial,type CityLight } from "./facade";
 import { geometry } from "./rig";
 
+// Just clear of the corners of a drum, which has ten.
+export const label=.383;
 const cm=.01,bare=()=>{const k=new Mesh();k.box(0,0,0,.1,.1,.1,"#ffffff");return geometry(k.build())};
 const flat:XYZ[]=[[0,1,0],[0,1,0],[0,1,0],[0,1,0]];
 // A flat lot with nothing on it, from its middle front, and how low the tar lies over it.
@@ -20,13 +22,15 @@ const bright=(hex:string)=>{const n=parseInt(hex.slice(1),16);return (n>>16)*.3+
 // The panel: what each of them gives, and where he sits.
 const marking:[string,number,number][]=[["3",-9.6,1],["2",-6.6,0],["3",-3.8,1],["NO",-.6,0],["1",2.4,1],["3.5",5.6,0]];
 const drop=(s:ReturnType<typeof signage>)=>{s.removeFromParent();s.geometry.dispose();(s.material.uniforms.map.value as T.Texture).dispose();s.material.dispose()};
+// A long name in two rows, so its letters stay as big as a short one's.
+const split=(s:string)=>{const i=s.length>10?s.lastIndexOf(" "):-1;return i<0?[s]:[s.slice(0,i),s.slice(i+1)]};
 // The room he is in, built when he walks in. Its walls only show from inside, so the camera may stand behind them.
-// Flat signs that were set back to back at the origin, laid round a drum.
-export function bend(g:T.BufferGeometry,r:number){
+// Flat signs that were set round the origin, `n` to a turn, laid on a drum.
+export function bend(g:T.BufferGeometry,r:number,n=2){
   const [p,u,c]=["position","uv","ink"].map(k=>g.getAttribute(k).array),pos:number[]=[],uv:number[]=[],ink:number[]=[],index:number[]=[];
   for(let q=0;q<p.length/12;q++){
-    const i=q*12,z=p[i+2],plate=Math.abs(z)<.05,half=plate?Math.PI/2:Math.abs(p[i+3]-p[i])/r/2,out=r+(plate?.003:.006),n=pos.length/3;
-    for(let j=0;j<=16;j++)for(const top of [0,1]){const t=j/16,a=(t*2-1)*half+(z<0?Math.PI:0);pos.push(Math.sin(a)*out,p[i+1+top*6],Math.cos(a)*out);uv.push(mix(u[q*8],u[q*8+2],t),u[q*8+1+top*4]);ink.push(...c.slice(q*16,q*16+4));if(j<16&&top)index.push(n+j*2,n+j*2+2,n+j*2+3,n+j*2,n+j*2+3,n+j*2+1)}
+    const i=q*12,x=(p[i]+p[i+3])/2,z=(p[i+2]+p[i+5])/2,plate=Math.hypot(x,z)<.05,half=plate?Math.PI/n:Math.hypot(p[i+3]-p[i],p[i+5]-p[i+2])/r/2,out=r+(plate?.003:.006),turn=Math.atan2(x,z),at=pos.length/3;
+    for(let j=0;j<=16;j++)for(const top of [0,1]){const t=j/16,a=(t*2-1)*half+turn;pos.push(Math.sin(a)*out,p[i+1+top*6],Math.cos(a)*out);uv.push(mix(u[q*8],u[q*8+2],t),u[q*8+1+top*4]);ink.push(...c.slice(q*16,q*16+4));if(j<16&&top)index.push(at+j*2,at+j*2+2,at+j*2+3,at+j*2,at+j*2+3,at+j*2+1)}
   }
   g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.setAttribute("ink",new T.Float32BufferAttribute(ink,4));g.setIndex(index);
 }
@@ -60,6 +64,12 @@ export class Indoors {
       const k=new Mesh();this.grounds(k);this.yardage.geometry=geometry(k.build());paint([{text:"SAFE ENOUGH",x:-6,z:-2.92,y:3.46,yaw:0,h:.75,color:"#1f6f73",glow:0,wide:6,back:"#fff7e8"}],this.group);
       paint([{text:"SILENCE. SOMEBODY IS TRYING.",x:-2,z:49.68,y:5.5,yaw:Math.PI,h:.42,color:"#fff7e8",glow:0},...marking.map(([text,x,row])=>({text,x:x-.34,y:.6+row*.7+1.3,z:51+row*1.5-.4,yaw:Math.PI,h:.5,color:"#24304a",glow:0}))],this.dress);
     }else paint([{text:kind==="school"?"SAFE ENOUGH":door.name.toUpperCase(),x:0,z:l.d-.14,y:b.y,yaw:Math.PI,h:b.h,color:bright(l.trim)?"#24304a":"#fff7e8",glow:.4,wide:b.wide,back:l.trim},...l.labels.map(o=>({...o,x:-o.x,yaw:0,glow:.3}))],this.group);
+    if(kind==="school"){
+      // What belongs in each bay, on the wall over it and on the mat in front of it.
+      const names=bays.map(b=>split(b.toUpperCase())),all=names.flatMap((rows,i)=>rows.map((text,j)=>({text,at:room.layout.marks["bay"+i],y:(rows.length-1)/2-j,two:rows.length>1})));
+      paint(all.map(({text,at,y,two})=>({text,x:-9.85,z:at.z,y:1.55+y*.29,yaw:Math.PI/2,h:two?.25:.36,wide:1.8,color:"#24304a",glow:.15})),this.group);
+      paint(all.map(({text,at,y},i)=>({text,x:-at.z,y:7.95-y*-.4,z:0,yaw:0,h:.34,wide:1.9,color:i===1||i===0?"#fff7e8":"#24304a",glow:.1})),this.group);this.signs[this.signs.length-1].rotation.set(-Math.PI/2,Math.PI/2,0,"YXZ");this.signs[this.signs.length-1].position.y=-.03;
+    }
     return true;
   }
   // Tar with a kerb, open to the sky.
@@ -101,6 +111,8 @@ export class Indoors {
       const t=.7+n*.93,wide=(n*7%5-2)*.22,run=1.1+n*3%4*.35;for(const s of [-.72,.72])for(let i=0;i<8;i++){const at=(u:number)=>{const [x,z]=lane(t+u*.28*run),[p,q]=lane(t+u*.28*run+.01),l=Math.hypot(p-x,q-z)||1,o=s+wide+Math.sin(u*2.4)*u*(n%2?1.5:-1.4);return {x:-(x-(q-z)/l*o),z:z+(p-x)/l*o,a:-(q-z)/l,b:-(p-x)/l}},p=at(i/8),q=at((i+1)/8),w=.1;
         k.face([[p.x+p.a*w,.012,p.z+p.b*w],[p.x-p.a*w,.012,p.z-p.b*w],[q.x-q.a*w,.012,q.z-q.b*w],[q.x+q.a*w,.012,q.z+q.b*w]],"#28282b",1,0,0,flat);k.face([[q.x+q.a*w,.012,q.z+q.b*w],[q.x-q.a*w,.012,q.z-q.b*w],[p.x-p.a*w,.012,p.z-p.b*w],[p.x+p.a*w,.012,p.z+p.b*w]],"#28282b",1,0,0,flat)}
     }
+    // The line to follow, in one piece from the first gate to the last.
+    k.of=stuff.paint;for(let t=.12;t<gates.length+1;t+=.1){const at=(t:number)=>{const [x,z]=lane(t),[p,q]=lane(t+.01),l=Math.hypot(p-x,q-z)||1;return [[-x-(q-z)/l*.12,.016,z-(p-x)/l*.12],[-x+(q-z)/l*.12,.016,z+(p-x)/l*.12]] as XYZ[]},[a,b]=at(t),[c,d]=at(t+.1);k.face([a,b,d,c],"#fff7e8",1,0,0,flat);k.face([c,d,b,a],"#fff7e8",1,0,0,flat)}
     k.of=-1;
     // More tires, wherever the last lot worked.
     for(const [x,z,n] of [[29.9,16.5,4],[29.9,17.7,3],[29.9,18.9,4],[-29.9,14,3],[-29.9,15.2,4],[-29.9,22,2],[12,44.7,3],[13.2,44.7,2],[-20,44.7,4],[-21.2,44.7,3],[9,1.3,3],[10.2,1.3,2]])for(let i=0;i<n;i++){k.cylinder(x,i*.27+.13,z,.5,.26,i===n-1?"#fff7e8":"#24262c",14);k.disc(x,i*.27+.265,z,.5,.5,"#15161a",10)}
@@ -112,10 +124,10 @@ export class Indoors {
     const u=this.light,{room}=this;if(this.open||!room)return;const s=offset({x:0,z:0},room.yaw,.34,-.42);u.sunDir.value.set(s.x,.86,s.z).normalize();
     this.inner.hour();u.sun.value=.72;u.key.value.set(1.7,1.42,1.04);u.skyTop.value.set(.6,.57,.57);u.skyLow.value.set(.42,.35,.31);u.mist.value.setRGB(.5,.42,.36);u.zenith.value.setRGB(.34,.3,.32);u.glow.value.setRGB(0,0,0);u.lamp.value.set(0,0,0);u.exposure.value=.95;
   }
-  // One paper label goes round each drum with the name on it twice, and follows wherever the drum goes.
+  // One paper label goes round each drum with the name on it three times, so it reads from any side, and follows wherever the drum goes.
   tags(drums:readonly {x:number;y:number;z:number;yaw:number;tilt:number;is:number}[]){
     if(!drums.length&&!this.notes.length)return;const {position:o,rotation:r}=this.group;
-    if(this.notes.length!==drums.length){for(const n of this.notes.splice(0))drop(n);for(const d of drums){const n=signage([0,Math.PI].map(yaw=>({text:load[d.is].toUpperCase(),x:0,z:0,y:.51,yaw,h:.155,wide:.78,color:"#24304a",glow:.1,back:"#f4efe2"})),this.light,wording([{text:load[d.is].toUpperCase()} as Parameters<typeof wording>[0][0]]));bend(n.geometry,.3625);this.notes.push(n);this.group.add(n)}}
+    if(this.notes.length!==drums.length){for(const n of this.notes.splice(0))drop(n);for(const d of drums){const rows=load[d.is].toUpperCase().split(" "),s=rows.flatMap((text,j)=>[0,1,2].map(i=>({text,x:0,z:0,y:.52+(rows.length/2-.5-j)*.235,yaw:i*Math.PI/1.5,h:.17,wide:.62,color:"#24304a",glow:.1,back:"#f4efe2"}))),n=signage(s,this.light,wording(s));bend(n.geometry,label,3);this.notes.push(n);this.group.add(n)}}
     drums.forEach((d,i)=>{const n=this.notes[i],p=offset({x:0,z:0},-r.y,d.x-o.x,d.z-o.z);n.position.set(p.x,d.y-o.y,p.z);n.rotation.set(d.tilt,d.yaw-r.y,0,"YXZ")});
   }
   wipe(){for(const n of this.notes.splice(0))drop(n);this.shell.geometry.dispose();this.stuff.geometry.dispose();this.yardage.geometry.dispose();for(const s of this.signs.splice(0))drop(s)}

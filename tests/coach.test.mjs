@@ -57,3 +57,10 @@ test("in free fall the only word is Parachute",()=>{
 test("nobody held on a starting line is told to put himself back on the road",()=>{
   const h=watched(glass),{b,g}=h,c=h.sit("comet");for(let t=0;t<9;t+=dt){Object.assign(c,{vx:0,vz:0,touch:0});b.step({y:1})}assert.ok(!h.said.some(s=>/Reset|Back on/.test(s.text)),h.said.map(s=>s.text).join(", "));void g;
 });
+test("a thumb that pushes the plane is not told to push it",()=>{
+  const h=watched(glass),{b,g}=h;h.sit("trainer-plane");b.wait(1);assert.match(h.tip.text,/thumb up to go/);b.step({y:1});b.step({y:1});
+  while(Math.hypot(g.riding.vx,g.riding.vz)<23){b.step({y:1,power:1});assert.ok(!h.tip?.ring&&!/to go$/.test(h.tip?.text??""),"told again at "+Math.round(Math.hypot(g.riding.vx,g.riding.vz)*3.6)+" km/h")}
+});
+test("half a second of strolling is enough to know how to walk",()=>{
+  for(const hands of [glass,keys]){const h=watched(hands),{b}=h;for(let i=0;i<36;i++)b.step({y:.3});b.wait(30);assert.ok(!h.said.some(s=>/walk$/i.test(s.text)),h.said.map(s=>s.text).join(", "))}
+});

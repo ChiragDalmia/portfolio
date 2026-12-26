@@ -94,3 +94,17 @@ test("everything anybody says is short, and written the way the rest is",()=>{
   const said=[];for(const f of ["gigs","missions"])for(const m of readFileSync(new URL("../city/"+f+".ts",import.meta.url),"utf8").matchAll(/"([^"\\\n]*[a-z] [^"\\\n]*)"/g))said.push(m[1]);assert.ok(said.length>90);
   for(const s of said){assert.ok(s.length<=150,s);assert.ok(!/[\u2013\u2014]|We Know/.test(s),s)}
 });
+test("a click looks or punches, and never goes through a door or takes a job",()=>{
+  const {town,g,b,gig}=open("sprint");assert.equal(g.prompt.text,gig.ask);b.step({act:true,click:true});assert.equal(town.missions.now,undefined);assert.ok(g.hero.swing>0,"nor did it punch");b.wait(1);b.tap("act");assert.equal(town.missions.now,gig);
+  town.missions.drop();const d=town.doors[0];town.enter(d);b.wait(.2);assert.equal(g.prompt.text,"Go outside");b.step({act:true,click:true});b.wait(.2);assert.ok(town.room,"a click put him out in the street");
+});
+test("Skeet waits where he can be seen, the words hold still, and the bar starts empty",()=>{
+  const h=open("sprint");h.take();const {b,m,g}=h,said=[];h.b.watch.push(()=>{const t=h.town.todo;if(said.at(-1)!==t)said.push(t)});plays.sprint(h);
+  const s=said.filter(Boolean);assert.deepEqual(s.map(t=>s.indexOf(t)).filter((n,i)=>n!==i&&i<3),[]);assert.equal(new Set(s).size,s.length,"the words went back and forth: "+s.join(" / "));assert.ok(s.some(t=>/go/i.test(t)&&!/Line up/.test(t)),"no word for the countdown");
+  const again=open("sprint");again.take();const c=again.g.vehicle("skeet-car"),to=again.m.go("sprint-loan");assert.ok(c.z>-478+5&&Math.abs(c.x-24)<6,"he is out of the picture at "+c.x+", "+c.z);void to;
+  again.b.board("sprint-loan");again.b.wait(.1);again.m.step=1;again.m.n.s=0;const r=again.g.riding;Object.assign(r,{x:24,z:-478});Object.assign(again.g.hero,{x:24,z:-478});assert.ok(again.m.marker.done<.01,"the bar begins at "+again.m.marker.done);void b;void m;void g;
+});
+test("the eyes open as soon as somebody says hang back",()=>{
+  const h=open("valet");h.take();const {g,m,town,b}=h,c=m.go("purple");g.enter(g.cars.find(c=>!c.driver&&!c.keep&&specs[c.model].kind==="car"));b.wait(.1);
+  for(const d of [18,14]){const r=g.riding;for(let i=0;i<3;i++){Object.assign(r,{x:c.x-Math.sin(c.yaw)*d,z:c.z-Math.cos(c.yaw)*d});Object.assign(g.hero,{x:r.x,z:r.z});b.step()}assert.match(town.todo,/Hang back/);assert.ok(m.n.seen>=.35&&m.n.seen<1,d+" m away it says "+m.n.seen)}
+});

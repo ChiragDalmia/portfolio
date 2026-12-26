@@ -7,16 +7,17 @@
 .p-hud[data-bold=true] :is(.p-docket,.p-note,.p-clock,.p-cash,.p-tool,.p-line,.p-do,.p-tip){outline:2px solid #fff}
 .p-hud[data-map=true]>*{visibility:hidden}
 .p-hud[data-map=true][data-hand=touch] .p-map{visibility:visible}
-.p-hud[data-map=true]::before,.p-hud[data-map=true]::after{display:none}
+.p-hud[data-map=true]::before,.p-hud[data-map=true]::after,[data-map=true] .p-tools>:not(.p-map){display:none}
 .p-hud [hidden]{display:none!important}
 .p-hud button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .p-hud kbd{flex:none;display:inline-grid;place-items:center;min-width:1.6em;height:1.6em;padding:0 .35em;border-radius:3px;background:var(--paper);color:var(--ink);font:italic 800 1em/1 var(--type)}
-.p-hud kbd:empty{display:none}
+:is(.p-hud kbd:empty,.p-hud[data-hand=touch] kbd){display:none}
 
 /* Work on the left, the clock in the middle, the rest out of the way. */
 .p-glass{position:absolute;top:var(--top);left:var(--gap);right:var(--gap);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px 14px;align-items:start}
 .p-left{display:grid;justify-items:start;gap:8px;max-width:520px}
-.p-docket{position:relative;display:flex;align-items:stretch;background:var(--plate);border-radius:4px;overflow:hidden;font-size:.9375em;font-weight:600}
+.p-docket{position:relative;justify-self:start;display:flex;align-items:stretch;background:var(--plate);border-radius:4px;overflow:hidden;font-size:.9375em;font-weight:600}
+.p-docket[data-job]{pointer-events:auto;cursor:pointer}
 .p-docket::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--signal);transform-origin:0 0;transform:scaleX(var(--full,0));transition:transform .5s var(--quick)}
 .p-docket[data-new]::after{background:var(--ink)}
 .p-hud .p-job{pointer-events:auto;border-radius:0;flex:none;display:flex;align-items:center;gap:7px;min-width:40px;min-height:40px;padding:0 8px;border:0;background:var(--signal);color:var(--ink)}
@@ -38,9 +39,10 @@
 .p-clock[data-late]{background:var(--signal);color:var(--ink);animation:p-beat 1s infinite}
 .p-tools{grid-column:3;display:flex;justify-content:end;align-items:center;gap:6px}
 .p-cash{display:flex;gap:.45em;padding:0 .4em;font:italic 800 1.75em/1.35 var(--type);font-variant-numeric:tabular-nums;background:var(--plate);border-radius:4px;animation:p-rise .2s var(--quick)}
+.p-cash:not([hidden])~.p-radio{display:none}
 .p-cash span:first-child{color:var(--signal)}
 .p-cash[data-less] span:first-child{color:var(--soft)}
-.p-tool{pointer-events:auto;display:flex;align-items:center;gap:6px;min-height:30px;padding:2px 10px 2px 5px;border:0;border-radius:4px;background:var(--plate);font-weight:550;font-size:.875em}
+.p-tool{pointer-events:auto;display:flex;align-items:center;gap:6px;min-height:30px;padding:2px 10px 2px 5px;border:0;border-radius:4px;background:var(--plate);font-weight:550;font-size:.875em;white-space:nowrap}
 
 /* What is said, the hint and the prompt share one column, so they can never cross. */
 .p-low{position:absolute;left:0;right:0;bottom:max(28px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:8px;padding:0 var(--gap)}
@@ -71,40 +73,18 @@
 .p-hud[data-only=true] .p-hop{width:124px;height:124px;border-color:var(--ink);background:var(--signal);color:var(--ink);font-size:24px}
 [data-only=true] .p-wing{visibility:hidden}
 :is(.p-thumbs,.p-wing) button:active{background:var(--paper);color:var(--ink)}
-[data-hand=touch] .p-tool{min-height:44px;min-width:52px;justify-content:center;padding:4px 10px}
+[data-hand=touch] .p-tool{flex:none;min-height:44px;min-width:52px;justify-content:center;padding:4px 10px}
 [data-hand=touch] .p-low{bottom:max(130px,env(safe-area-inset-bottom))}
-[data-hand=touch] .p-do{min-height:48px;padding:8px 18px}
+[data-hand=touch] .p-do{min-height:48px;padding:8px 18px;justify-self:end}
+[data-hand=touch] .p-tip{justify-self:start}
+[data-hand=touch][data-left=true] .p-do{justify-self:start}
+[data-hand=touch][data-left=true] .p-low .p-tip{justify-self:end}
 
 [data-lane=true] .p-note{position:fixed;left:50%;translate:-50% 0;bottom:max(76px,env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 2*var(--gap));animation:none}
 [data-lane=true] .p-tip{position:fixed;right:var(--gap);bottom:28px}
 [data-lane=true] .p-tools :is(.p-cash,.p-tool:last-child){display:none}
 [data-panel=true] :is(.p-tools,.p-thumbs,.p-wing,.p-left){visibility:hidden}
 
-/* A panel. */
-.p-sheet{pointer-events:auto;user-select:text;-webkit-user-select:text;position:absolute;right:max(var(--gap),5vw);top:50%;translate:0 -50%;width:min(440px,calc(100vw - 2*var(--gap)));max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain;padding:22px 22px 12px;border-radius:4px;background:var(--paper);color:var(--ink);box-shadow:0 10px 50px oklch(.12 .01 70/.5);animation:p-rise .28s var(--quick)}
-.p-sheet h2{font:italic 800 2.5em/.94 var(--type);letter-spacing:-.015em;text-wrap:balance}
-.p-hud .p-sheet>p{margin-top:10px;line-height:1.5;text-wrap:pretty}
-.p-sheet dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px 18px;margin:14px 0 0;padding-top:10px;border-top:1px solid var(--rule)}
-.p-sheet dt{font-size:.875em;color:var(--grey)}
-.p-sheet dd{margin:0;font-weight:600}
-.p-hud .p-sheet ul{display:grid;gap:6px;margin:14px 0 0;padding:0;list-style:none;line-height:1.45}
-.p-rows{display:grid;margin:16px -22px 0;border-top:3px solid var(--ink)}
-.p-row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;min-height:50px;align-content:center;padding:9px 22px;border:0;border-radius:0;border-bottom:1px solid var(--rule);background:none;text-align:left;text-decoration:none}
-.p-row:last-child{border:0}
-.p-row:has(kbd:not(:empty)){grid-template-columns:auto 1fr auto}
-[data-hand=touch] kbd{display:none}
-.p-hud[data-hand=touch] .p-row{grid-template-columns:1fr auto}
-.p-row kbd{grid-row:span 2;align-self:start;background:var(--ink);color:var(--paper);font-size:1.0625em}
-.p-row :is(.p-word,.p-value){font:italic 800 1.4375em/1.05 var(--type)}
-.p-row .p-value{font-variant-numeric:tabular-nums}
-.p-row small{grid-column:-3/-1;font-size:.9375em;line-height:1.35;color:var(--grey)}
-.p-hud .p-row:disabled{cursor:default;color:var(--grey)}
-.p-row:disabled kbd{background:var(--grey)}
-.p-row:is([data-hand=keys] :hover,:focus-visible):not(:disabled){background:var(--ink);color:var(--paper)}
-.p-row:is([data-hand=keys] :hover,:focus-visible):not(:disabled) :is(.p-value,small){color:var(--signal)}
-.p-row:is([data-hand=keys] :hover,:focus-visible):not(:disabled) kbd{background:var(--signal);color:var(--ink)}
-.p-hud .p-row:focus-visible{outline:3px solid var(--signal);outline-offset:-3px}
-.p-hud .p-row:active:not(:disabled){background:var(--signal);color:var(--ink)}
 @keyframes p-rise{from{opacity:0;transform:translateY(12px)}}
 @keyframes p-wipe{from{opacity:0;clip-path:inset(0 100% 0 0)}to{clip-path:inset(-20% -20% -20% 0)}}
 @keyframes p-beat{50%{background:var(--paper)}}
@@ -112,28 +92,28 @@
 
 @media (max-aspect-ratio:4/5){
   .p-glass{grid-template-columns:minmax(0,1fr) auto}
-  .p-tools{grid-column:2;grid-row:1;flex-wrap:wrap;max-width:190px}.p-radio{order:1}
-  .p-cash{order:1}
+  .p-tools{grid-column:2;grid-row:1;display:grid;grid-template-columns:auto auto;justify-items:end;gap:6px 0}
+  .p-map~.p-tool{margin-left:6px;grid-column:2}
+  :is(.p-cash,.p-radio){order:1;grid-column:1/-1}
   .p-dash{grid-column:1/-1;grid-row:2}
-  .p-left>*{max-width:100%}
+  /* The job stands beside the buttons. What there is to read about it has the whole width under them. */
+  .p-left{display:contents}
+  .p-left>:not(.p-docket){grid-column:1/-1;justify-self:start;max-width:100%}
   .p-docket{flex-wrap:wrap}
-  .p-docket[data-new]{font-size:1.25em}
+  .p-docket[data-new]{font-size:1.15em}
   .p-way{flex:auto}
-  .p-sheet{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;max-height:76dvh;border-radius:0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
   .p-hud[data-hand=touch][data-only=true] .p-low{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 136px);padding:0 var(--gap)}
 }
 @media (max-height:480px) and (orientation:landscape){
-  .p-sheet{max-height:100dvh;top:0;translate:none;right:0}
-  .p-sheet h2{font-size:1.875em}
   .p-clock{font-size:2.25em}
   .p-docket[data-new]{font-size:1.25em}
   /* Between the thumbs, as low as it goes. */
   [data-hand=touch] .p-low{bottom:max(6px,env(safe-area-inset-bottom));gap:4px;padding:0 178px}
   [data-hand=touch] .p-line{padding:.25em .7em;font-size:1em;line-height:1.3}
   [data-hand=touch][data-lane=true] .p-note{max-width:calc(100vw - 356px)}
-  /* What the yellow button would do is written over the button, and a tip over the thumb it is for. The middle is free for what is being said. */
-  [data-hand=touch] .p-tip{position:absolute;left:var(--gap);bottom:132px}
-  [data-hand=touch][data-left=true] .p-tip{left:auto;right:var(--gap)}
+  /* What the yellow button would do is written over the button. The middle is free for what is being said. */
+  [data-hand=touch] .p-low .p-tip{position:absolute;left:var(--gap);bottom:132px}
+  [data-hand=touch][data-left=true] .p-low .p-tip{left:auto;right:var(--gap)}
   [data-hand=touch] .p-do{min-height:44px}
   [data-hand=touch] .p-do{position:absolute;right:var(--gap);bottom:114px}
   [data-hand=touch][data-left=true] .p-do{right:auto;left:var(--gap)}
