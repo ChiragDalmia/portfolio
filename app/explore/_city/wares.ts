@@ -138,6 +138,7 @@ void street(vec2 p,vec3 spot,vec3 given,vec3 worn,vec4 g,vec4 f,vec4 m,float dis
     }
   }
 }
+uniform float settle;
 void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,inout vec3 n,inout vec3 base,inout float rough,inout float metal,inout vec3 extra){
   if(arrive<${holes})discard;
   bool cliff=mark>6.5&&mark<7.5,bare=mark<.5;
@@ -157,6 +158,7 @@ ${rain}
   }
   vec3 given=bare&&p.x>-20.&&spot.y<.1?vec3(.68,.56,.36):base,c;vec2 s;float shine,near=1.-smoothstep(9.,34.,dist);
   if(bare&&!lawn&&spot.y<4.5&&p.x>-20.){
+    vec3 first=base,flat0=n;
     // Sand: lumps that feet left, the wind's own slow shapes, single grains close to the lens, and prints of bare feet.
     blended(1.,p,dx.xz,dy.xz,.42,g.g,c,s,shine);
     float tide=spot.y+(g.g-.5)*.34+(f.r-.5)*.05,since;
@@ -179,6 +181,8 @@ ${rain}
     float lip=reach-spot.y,patchy=smoothstep(.4,.66,texture2D(grain,p*.031+last.z*.37).b*.6+texture2D(grain,vec2(p.y*.11,p.x*.034)+last.z*.21).r*.5)*(1.-.55*smoothstep(.1,.34,lip)),edge=smoothstep(-.004,.006,lip)*smoothstep(.05,.008,lip),froth=clamp(max(edge*(.55+.6*f.r),lace(vec2(p.x*.24,p.y*.38),(1.-since)*patchy)*smoothstep(0.,.06,lip)*.8),0.,1.);
     base=mix(base,vec3(.78,.75,.7),froth*(1.-smoothstep(120.,220.,dist)));
     n=normalize(mix(n,vec3(0.,1.,0.),soaked)+vec3(k.x,0.,k.y)*(1.-smoothstep(70.,190.,dist)));rough=mix(mix(.93,mix(.55,.13,soaked),damp),.7,froth);
+    // It starts out as the sand of the first picture and turns into this over a quarter of a minute.
+    float turned=max(settle,max(film,froth));if(turned<1.){float r0=rough,m0=0.;vec3 e0=vec3(0.);plainly(spot,v,face,dist,dx,dy,night,flat0,first,r0,m0,e0);base=mix(first,base,turned);n=normalize(mix(flat0,n,turned));rough=mix(r0,rough,turned);extra*=turned;}
   }else{
     // Hills: turf that is lush in the hollows and burnt on the ridges, bare earth where it is steep, and rock under it all.
     float apart=length(hillside),knoll=smoothstep(190.,170.,apart),steep=1.-n.y;
@@ -342,7 +346,7 @@ async function dressing(scenery:Scenery,small:boolean){
 }
 const ranges:Record<string,number>={shell:26,star:26,flops:30,weed:42,bucket:45,tuft:75,bloom:75,stone:120,shrub:420,crag:420,tree:420};
 export class Wares {
-  skins:Skins={coat:{value:null},relief:{value:null}};paint!:T.ShaderMaterial;cast!:T.ShaderMaterial;earth!:T.ShaderMaterial;front!:T.ShaderMaterial;stock:Stock[]=[];arrive={value:0};gone=false;scenery:Scenery;light:CityLight;small:boolean;fine:boolean;group=new T.Group();over?:T.Group;
+  skins:Skins={coat:{value:null},relief:{value:null}};paint!:T.ShaderMaterial;cast!:T.ShaderMaterial;earth!:T.ShaderMaterial;front!:T.ShaderMaterial;stock:Stock[]=[];arrive={value:0};settle={value:0};gone=false;scenery:Scenery;light:CityLight;small:boolean;fine:boolean;group=new T.Group();over?:T.Group;
   water:T.Mesh;
   broken={value:Array.from({length:PANES},()=>new T.Vector4())};shards?:T.Mesh;next=0;
   constructor(scenery:Scenery,light:CityLight,small:boolean,fine:boolean,water:T.Mesh){this.water=water;this.scenery=scenery;this.light=light;this.small=small;this.fine=fine;scenery.better=this;scenery.loose.add(this.group)}
@@ -365,7 +369,7 @@ export class Wares {
     const u={...light,...skins},def=soft(this.fine);
     this.paint=new T.ShaderMaterial({uniforms:u,defines:{...def,CITY:1},vertexShader:at,fragmentShader:surfaceOf,side:T.DoubleSide,alphaToCoverage:true});
     this.cast=new T.ShaderMaterial({uniforms:u,vertexShader:at,fragmentShader:shadowOf,side:T.DoubleSide,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.4,polygonOffsetUnits:2});
-    this.earth=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive},defines:{...def,CITY:1,DRESSED:1,EARTH:1},vertexShader:vertex,fragmentShader:shader(facade.replace("void dress(","void plainly(").replace(/#else\n#ifdef GLASS/,land+"\n#else\n#ifdef GLASS")),side:T.DoubleSide});
+    this.earth=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive,settle:this.settle},defines:{...def,CITY:1,DRESSED:1,EARTH:1},vertexShader:vertex,fragmentShader:shader(facade.replace("void dress(","void plainly(").replace(/#else\n#ifdef GLASS/,land+"\n#else\n#ifdef GLASS")),side:T.DoubleSide});
     this.front=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive,broken:this.broken},defines:{...def,CITY:1,DRESSED:1,GLASS:1},vertexShader:vertex,fragmentShader:shader(facade.replace(/\/\/ A shop from far off[\s\S]*?(?=#endif)/,()=>`uniform vec4 broken[${PANES}];
 `+shops).replace("base=vec3(0.);rough=.04;extra=shopfront(",()=>gap+"base=vec3(0.);extra=shopfront(").replace("  #ifdef SOFT\n    // Rain draws",()=>worn+"  #ifdef SOFT\n    // Rain draws").replace("vec3 q=rim.x>-1.?n:face,t=",()=>`if(arrive<${holes})discard;\n  vec3 q=rim.x>-1.?n:face,t=`)),side:T.DoubleSide});
     const calm=this.water.material as T.ShaderMaterial;calm.uniforms.swimmers={value:Array.from({length:swimmers*2},()=>new T.Vector4())};
@@ -431,6 +435,7 @@ export class Wares {
     if(this.shards?.visible){let left=false;for(const b of this.broken.value)if(b.w){if(Math.hypot(b.x-near.x,b.z-near.z)>150)b.w=0;else left=true}this.shards.visible=left}
     for(const s of this.stock)if(s.due&&s.swap<1)s.swap=Math.min(1,s.swap+dt*1.4);
     if(this.over?.parent&&this.arrive.value<1){this.arrive.value=Math.min(1,this.arrive.value+dt*.9);if(this.arrive.value>=1){const {scenery}=this;for(const o of scenery.chunks as T.Mesh[])o.material=o.material===scenery.earth?this.earth:this.front;scenery.earth=this.earth;scenery.paint=this.front;this.over.removeFromParent()}}
+    else if(this.arrive.value>=1&&this.settle.value<1)this.settle.value=Math.min(1,this.settle.value+dt/15);
   }
   dispose(){this.gone=true;this.skins.coat.value?.dispose();this.skins.relief.value?.dispose();this.earth?.dispose();this.front?.dispose()}
 }

@@ -29,7 +29,7 @@ void around(vec3 p,vec3 n,float night,inout float open,inout vec3 low,inout vec3
 vec4 skin(vec2 uv,vec2 gx,vec2 gy,float layer){return textureGrad(skins,vec3(uv,layer),gx,gy);}
 #ifdef EARTH
 ${turf}${soak}
-float dent(vec2 p){return texture2D(grain,p*.37).r*.42+texture2D(grain,p.yx*.83).g*.38+texture2D(grain,p*2.1).b*.2;}
+float dent(vec2 p){return texture2D(grain,p*.23).r*.6+texture2D(grain,p.yx*.61).g*.3+texture2D(grain,p*2.1).b*.1;}
 // Skins: 0 wild ground, 1 tar, 2 paving, 3 wave mosaic, 4 checks, 5 concrete, 6 line paint, 7 rock, 8 water.
 void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,inout vec3 n,inout vec3 base,inout float rough,inout float metal,inout vec3 extra){
   vec2 p=spot.xz,hill=p-vec2(-268.,-92.);
@@ -77,7 +77,7 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
     // Trampled sand, as close as noise alone gets to the photographs that take its place.
     float damp=1.-smoothstep(.3,.66,spot.y+(g.g-.5)*.34),here=dent(p);vec2 k=vec2(here-dent(p+vec2(.05,0.)),here-dent(p+vec2(0.,.05)))*(1.-smoothstep(70.,190.,dist));
     base*=.86+.3*(g.b-.5)+.26*(m.r-.5)+.08+(here-.5)*.35;base*=vec3(1.,.96,.9);
-    n=normalize(n+vec3(k.x,0.,k.y)*2.2*(1.-damp*.6));base*=mix(vec3(1.),vec3(.56,.52,.49),damp);rough=mix(.93,.55,damp);
+    n=normalize(n+vec3(k.x,0.,k.y)*1.5*(1.-damp*.6));base*=mix(vec3(1.),vec3(.56,.52,.49),damp);rough=mix(.93,.55,damp);
   }else if(mark>.5&&mark<1.5){
     // Old tar: patches, seams, oil down the middle of the lane and a shine where tyres run.
     float patchy=smoothstep(.56,.6,texture2D(grain,floor(p*.35)*.137).r),seam=abs(fract(p.x*.05+g.r*.3)-.5)*20.;
