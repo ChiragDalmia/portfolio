@@ -293,10 +293,12 @@ export function building(m:Mesh,b:Building){
     m.of=stuff.coat;for(const s of [-1,1]){m.quad(at(s*5.6,-1,-30),at(s*5.6,-1,18),at(s*6,2.7,20),at(s*6,2.7,-18),milk);m.quad(at(s*5.6,-1,18),at(s*3.4,-1,26),at(s*4.9,2.95,25.4),at(s*6,2.7,20),milk);m.quad(at(s*3.4,-1,26),at(s*2,-1,30),at(s*3.6,3.2,30.8),at(s*4.9,2.95,25.4),milk);m.face([at(s*2,-1,30),at(0,3.3,33.4),at(s*3.6,3.2,30.8)],milk);m.quad(at(s*6,2.05,-19),at(s*6,2.05,20),at(s*6.05,2.4,20),at(s*6.05,2.4,-19),"#d8a63a")}
     m.face([at(-2,-1,30),at(2,-1,30),at(0,3.3,33.4)],milk);m.of=-1;m.face([at(-6,2.7,20),at(-4.9,2.95,25.4),at(-3.6,3.2,30.8),at(0,3.3,33.4),at(3.6,3.2,30.8),at(4.9,2.95,25.4),at(6,2.7,20)],plank);for(let i=0;i<10;i++)m.quad(at(-6,2.69,-18+i*1.6),at(-6,2.69,-16.4+i*1.6),at(6,2.69,-16.4+i*1.6),at(6,2.69,-18+i*1.6),planks[i%2]);box(0,.2,-26,10,.9,8,plank);
     box(0,4.2,13.5,12,3,15,milk);box(0,4.2,23.2,9.4,3,4.4,milk);wall(stuff.glass,()=>{box(0,4.4,13.8,12.06,1.3,12.6,glass);box(0,4.4,23.2,9.46,1.3,3.2,glass);box(0,7.3,19.9,5.1,.9,1.7,glass);box(0,7.52,19.9,4.4,.7,2.3,glass)});box(0,5.65,13.5,12,.3,15,milk);box(0,5.65,23.2,9.4,.3,4.4,milk);
-    // Two stairs, planked, with a lit edge on the wide one so it reads from the stern at night.
+    // Two stairs with a lit edge on the wide one so it reads from the stern at night.
     const stair=(w:number,z0:number,y0:number,z1:number,y1:number)=>{
-      const n=Math.round(Math.abs(z1-z0)/.95),k=Math.sign(z1-z0),y=(t:number)=>y0+(y1-y0)*t+.02,z=(t:number)=>z0+(z1-z0)*t;
-      for(let i=0;i<n;i++)m.quad(at(-w/2*k,y(i/n),z(i/n)),at(-w/2*k,y((i+1)/n),z((i+1)/n)),at(w/2*k,y((i+1)/n),z((i+1)/n)),at(w/2*k,y(i/n),z(i/n)),planks[i%2]);
+      const n=Math.round((y1-y0)/.17),k=Math.sign(z1-z0),y=(t:number)=>y0+(y1-y0)*clamp(t)+.02,z=(t:number)=>z0+(z1-z0)*t;
+      const slab=(ya:number,za:number,yb:number,zb:number,c:Paint)=>m.quad(at(-w/2*k,ya,za),at(-w/2*k,yb,zb),at(w/2*k,yb,zb),at(w/2*k,ya,za),c);
+      // White risers, planked treads and a dark strip along every edge. Each tread lies half a step above and below the slope that feet follow.
+      for(let i=0;i<=n;i++){const h=y((i+.5)/n);slab(y((i-.5)/n),z(i/n),h,z(i/n),milk);if(i<n){slab(h,z(i/n),h,z((i+.16)/n),ink);slab(h,z((i+.16)/n),h,z((i+1)/n),planks[i%2])}}
       for(const s of [-1,1]){m.face(s*k>0?[at(s*w/2,y0,z0),at(s*w/2,y0,z1),at(s*w/2,y1,z1)]:[at(s*w/2,y0,z0),at(s*w/2,y1,z1),at(s*w/2,y0,z1)],milk);bar([s*(w/2-.12),y0+.06,z0],[s*(w/2-.12),y1+.06,z1],.09,"#ffe2a0",4,200)}
     };
     stair(12,-2.6,2.7,6,5.8);stair(7,30.8,3.2,25.4,5.8);
