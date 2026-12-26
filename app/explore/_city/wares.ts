@@ -7,7 +7,7 @@ import { current,fetched,picture } from "../../../city/transport";
 import { FAR,MOVING,color,type Caster } from "./daylight";
 import { facade,type CityLight } from "./facade";
 import { soft } from "./rig";
-import { surf } from "./sky";
+import { Sea,deepsea,net,ripples,stand,surf,swimmers } from "./ocean";
 import type { Field,Scenery,Ware as Better } from "./scenery";
 import { common,holes,shader,vertex } from "./shading";
 import type { Press } from "./squeeze";
@@ -228,7 +228,8 @@ ${rain}
     base*=.55+.45*cleft2;
     n=normalize(n+lumps*(1.-.6*smoothstep(60.,260.,dist)));
   }
-  if(wet>.01){float full=lawn||cliff||spot.y>4.5?0.:soak(g,f,m)*wet*smoothstep(42.,20.,dist);base*=mix(1.,.5,wet*(lawn?.4:1.))*(1.-.4*full);rough=mix(mix(rough,.5,wet*.6),.07,full);n=normalize(mix(n,vec3(0.,1.,0.),full*.97));}
+  if(wet>.01){// Sand drinks the rain and only turns dark.
+    float full=lawn||cliff||bare&&p.x>-20.||spot.y>4.5?0.:soak(g,f,m)*wet*smoothstep(42.,20.,dist);base*=mix(vec3(1.),vec3(.45,.41,.37),wet*(lawn?.4:1.))*(1.-.4*full);rough=mix(mix(rough,.5,wet*.6),.07,full);n=normalize(mix(n,vec3(0.,1.,0.),full*.97));}
 }`;
 
 const shops=`uniform sampler2DArray coat;uniform sampler2DArray relief;uniform float arrive;
@@ -271,7 +272,7 @@ const worn=`
     float peel=smoothstep(.6,.72,texture2D(grain,uv*.13+.4).b+dirt*.5+.16*smoothstep(1.4,0.,spot.y))*close;base=mix(base,base*vec3(.72,.68,.62),peel*.55);rough=clamp(rough+.12*peel,.1,1.);
   }
 `;
-const stand=/* glsl */`
+const slope=/* glsl */`
 attribute vec3 lean;varying vec3 world;varying float off;varying vec2 inland;uniform float time;uniform sampler2D grain;
 ${surf}
 void main(){
@@ -279,16 +280,6 @@ void main(){
   vec4 w=surf(world.xz,off);float h=w.x*position.y;world.y+=.004+h;world.xz+=lean.xy*h*h*1.1*smoothstep(.3,.6,w.y);
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`;
-// A body goes on under the surface: darker, bent by the ripples, and lost a metre down.
-const sunk=/* glsl */`
-  vec3 down=refract(v,normalize(vec3(slope.x*1.6,1.,slope.y*1.6)),.752);
-  for(int i=0;i<SWIMMERS;i++){
-    vec4 a4=swimmers[i*2],b4=swimmers[i*2+1];if(a4.w<=0.)break;vec3 o=world-a4.xyz,w3=b4.xyz-a4.xyz;if(dot(o,o)>12.)continue;
-    float e=dot(down,w3),l=dot(w3,w3),s1=clamp((dot(w3,o)-e*dot(down,o))/max(.001,l-e*e),0.,1.),deepness=max(0.,dot(w3*s1-o,down)),off3=length(o+down*deepness-w3*s1),wide=mix(.27,.13,s1);
-    deep=mix(deep,mix(vec3(.045,.06,.09),vec3(.42,.25,.17),b4.w)*light*(1.-.45*s1),smoothstep(wide+.07,wide-.07,off3)*exp(-deepness*1.15)*.9*(1.-.65*s1*s1)*a4.w);
-  }
-  vec3 c=mix(deep*`;
-export const swimmers=6;
 const cm=new T.Matrix4(),m=new T.Matrix4();
 // One kind of thing at its three sizes. The first is for close by, the last for the end of the street.
 class Stock implements Better {
@@ -348,12 +339,14 @@ const ranges:Record<string,number>={shell:26,star:26,flops:30,weed:42,bucket:45,
 export class Wares {
   skins:Skins={coat:{value:null},relief:{value:null}};paint!:T.ShaderMaterial;cast!:T.ShaderMaterial;earth!:T.ShaderMaterial;front!:T.ShaderMaterial;stock:Stock[]=[];arrive={value:0};settle={value:0};gone=false;scenery:Scenery;light:CityLight;small:boolean;fine:boolean;group=new T.Group();over?:T.Group;
   water:T.Mesh;
+  // The open sea, from the moment it stands up in waves.
+  sea?:Sea;
   broken={value:Array.from({length:PANES},()=>new T.Vector4())};shards?:T.Mesh;next=0;
   constructor(scenery:Scenery,light:CityLight,small:boolean,fine:boolean,water:T.Mesh){this.water=water;this.scenery=scenery;this.light=light;this.small=small;this.fine=fine;scenery.better=this;scenery.loose.add(this.group)}
   // The sea lies flat, but for a strip along the beach where the waves stand up.
   private roll(){
     const flat=this.water.material as T.ShaderMaterial,step=this.small?4:2.2,wide=this.small?14:26,from=-560,to=330,rows=Math.round((to-from)/step),piece=Math.ceil(rows/6),g=new T.Group();
-    const paint=new T.ShaderMaterial({uniforms:flat.uniforms,defines:{...flat.defines,ROLL:1},vertexShader:stand,fragmentShader:flat.fragmentShader,transparent:true,depthWrite:false});
+    const paint=new T.ShaderMaterial({uniforms:flat.uniforms,defines:{...flat.defines,ROLL:1},vertexShader:slope,fragmentShader:flat.fragmentShader,transparent:true,depthWrite:false});
     for(let a=0;a<rows;a+=piece){
       const n=Math.min(piece,rows-a),pos:number[]=[],lean:number[]=[],index:number[]=[];
       for(let j=0;j<=n;j++){const z=from+(a+j)*step,x=coast(z),e=(coast(z+1)-coast(z-1))/2,l=Math.hypot(1,e),calm=smooth((z-from)/40)*smooth((to-z)/40);
@@ -373,8 +366,8 @@ export class Wares {
     this.front=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive,broken:this.broken},defines:{...def,CITY:1,DRESSED:1,GLASS:1},vertexShader:vertex,fragmentShader:shader(facade.replace(/\/\/ A shop from far off[\s\S]*?(?=#endif)/,()=>`uniform vec4 broken[${PANES}];
 `+shops).replace("base=vec3(0.);rough=.04;extra=shopfront(",()=>gap+"base=vec3(0.);extra=shopfront(").replace("  #ifdef SOFT\n    // Rain draws",()=>worn+"  #ifdef SOFT\n    // Rain draws").replace("vec3 q=rim.x>-1.?n:face,t=",()=>`if(arrive<${holes})discard;\n  vec3 q=rim.x>-1.?n:face,t=`)),side:T.DoubleSide});
     const calm=this.water.material as T.ShaderMaterial;calm.uniforms.swimmers={value:Array.from({length:swimmers*2},()=>new T.Vector4())};
-    const clear=new T.ShaderMaterial({uniforms:calm.uniforms,defines:calm.defines,vertexShader:calm.vertexShader,transparent:true,fragmentShader:calm.fragmentShader.replace("void main(){",`uniform vec4 swimmers[${swimmers*2}];\nvoid main(){`).replace("vec3 c=mix(deep*",()=>sunk.replace("SWIMMERS",String(swimmers)))});
-    await ready(new T.Mesh(this.water.geometry,clear));if(this.gone)return;this.water.material=clear;calm.dispose();
+    const clear=new T.ShaderMaterial({uniforms:calm.uniforms,defines:calm.defines,vertexShader:stand,transparent:true,fragmentShader:deepsea});
+    calm.uniforms.ripples={value:ripples()};const far=net(small);await ready(new T.Mesh(far,clear));if(this.gone)return;this.water.material=clear;calm.dispose();this.water.geometry.dispose();this.water.geometry=far;this.sea=new Sea(small);
     const waves=this.roll();await ready(waves.children[0]);if(this.gone)return;this.water.add(waves);clear.uniforms.rolled.value=1;
     const kinds=await unpack(data),have=new Set<number>();await pause();
     const extra=await dressing(scenery,small);await pause();

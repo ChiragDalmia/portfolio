@@ -192,8 +192,11 @@ test("two minutes of random play never breaks the world",()=>{
   }
 });
 test("a wet road is a slippery one, and it dries again",()=>{
-  const t=new Town(city),{world}=t.game;t.sky.air={wet:1,rain:.6,fog:.1};t.sky.next=1e9;for(let i=0;i<60*30;i++)t.step(1/60,{...idle});assert.ok(world.wet>.9,""+world.wet);
-  t.sky.air={wet:0,rain:0,fog:0};for(let i=0;i<60*60;i++)t.step(1/60,{...idle});assert.ok(world.wet<.1,""+world.wet);
+  const t=new Town(city),{world}=t.game;t.sky.air={wet:1,rain:.6,fog:.1};t.sky.next=1e9;
+  // The sky closes before the first drop, the road fills after it, and nothing happens in one go.
+  const {now}=t.sky,run=s=>{let most=0;for(let i=0;i<60*s;i++){const was={...now};t.step(1/60,{...idle});for(const k in now)most=Math.max(most,Math.abs(now[k]-was[k])*60)}return most},steep=run(20);
+  assert.ok(now.grey>.3&&!now.rain&&!world.wet,JSON.stringify(now));assert.ok(Math.max(steep,run(80))<.05);assert.ok(now.grey>.99&&now.rain>.59&&world.wet>.9,JSON.stringify(now));
+  t.sky.air={wet:0,rain:0,fog:0};run(60);assert.ok(!now.rain&&now.grey<.5&&world.wet>.5,"the sky is open again long before the road is dry "+JSON.stringify(now));run(130);assert.ok(world.wet<.1,""+world.wet);
 });
 test("a current turns a swimmer back before the edge of the map, and says so once",()=>{
   const town=new Town(city),g=town.game;g.cars=[];Object.assign(g.hero,{x:30,z:592,y:-1.05,state:"swim"});let told=0,far=0,text="";

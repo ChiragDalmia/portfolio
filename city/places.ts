@@ -101,8 +101,8 @@ function pier(site:Kit){
     for(const s of [-1,1]){if(bay&&s<0)continue;d.rod([x,1.9,s*8.7],[x,6.4,s*8.7],.09,"#2fa6a0");d.box(x+.75,5.2,s*8.7,1.4,.95,.05,party[(i*2+(s>0?1:0))%5],{soft:true})}
     if(i<11)d.wire([x,6.2,i%2?8.7:-8.7],[x+12.6,6.2,i%2?-8.7:8.7],party[i%5==1?4:(i*2)%5]);if(!bay)d.wire([x,6.2,-8.7],[x,6.2,8.7]);
   }
-  // Pools that run into one another, so the deck never flashes under a car at full speed.
-  for(let x=-67;x<60;x+=9)d.glow(x,9,0,"#ffc987",15);
+  // Lanterns on one side and then the other: dark between them, and never a flash under a car at full speed.
+  for(let i=0;i<12;i++){const x=-67+i*12.6,z=i%2?-6.6:6.6;d.glow(x,6.7,z,"#ffc987",7);if(i%2<1||i<4||i>5)d.drum(x,6.2,z*1.32,.2,.5,"#ffe08a",{glow:240,sides:6,soft:true})}
   for(let i=0;i<9;i++){const x=-60+i*15.4,s=i%2?1:-1;if(s<0&&x>-22&&x<12)continue;d.put("stall",x,s*7.1,s>0?Math.PI:0,{tint:party[i%5]});d.put(i%3?"bin":"bench",x+3.4,s*7.8,s>0?Math.PI:0)}
   d.pad(72.5,0,2.6,16.8,"#fff1ce",4,1);
   // The end of the pier: a carousel on one side, a snack dome on the other.

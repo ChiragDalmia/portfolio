@@ -49,8 +49,7 @@ export class Scene {
     this.plate=new Plate(scene,light);this.chart=new Chart(light,game.plan,o.stamps,o.works,o.small);
     const bit=new Mesh();bit.quad([0,0,0],[1,0,0],[1,1,0],[0,1,0],"#fff",1);this.bit=geometry(bit.build());
     this.lens=new Lens(game);if(chunks)this.lay(chunks);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);if(h.ride||game.world.ground(h.x,h.z,h.y)!=="sand")this.sand.left=0;
-    // Coming back in the rain, the first picture is already grey and the road already wet.
-    Object.assign(this.mood,town.sky.over(town.missions.now?.air));this.jobs.push(()=>this.chart.fit(this.eye.aspect));
+    this.jobs.push(()=>this.chart.fit(this.eye.aspect));
     if(gear)this.crew();
     // The shaders write finished colour themselves, so drawing straight to the glass needs no second set.
     scene.matrixWorldAutoUpdate=true;this.renderer.outputColorSpace=T.LinearSRGBColorSpace;
@@ -132,7 +131,7 @@ export class Scene {
     const s=this.scenery;s.kite.position.set(x-Math.sin(yaw)*19.5,y+1.2,z-Math.cos(yaw)*19.5);s.kite.rotation.set(0,yaw-Math.PI/2,0);
     s.shout("PORT 510");
   }
-  mood={wet:0,rain:0,fog:0};
+  mood={wet:0,rain:0,fog:0,grey:0};
   prepare(town:Town,goal:Point&{y?:number}|undefined,dt:number,moved=false){
     const {game,missions,games}=town,{indoors,scenery,sky}=this,{eye,lens,light,vehicles}=this,h=game.hero,c=game.riding;this.time+=dt;this.frame++;light.time.value=this.time;
     // Loading, and the first seconds of anything new, say nothing about how fast this machine is.
@@ -140,8 +139,8 @@ export class Scene {
     // Out of the door the city goes, and only what is in the room is left.
     if(indoors?.set(town.room)){this.version++;lens.still=true;const out=!town.room;scenery.group.visible=sky.water.visible=out;sky.dome.visible=out||indoors.open;this.scene.background=out||indoors.open?null:night;for(const b of this.talk.pool)b.until=0}
     indoors?.tags(town.school.drums);
-    this.hour=town.sky.hour;const {mood}=this,air=town.sky.over(missions.now?.air);for(const k of ["wet","rain","fog"] as const)mood[k]+=(air[k]-mood[k])*(1-Math.exp(-dt*(k==="wet"?.12:.25)));
-    const inside=!!town.room&&!indoors?.open,hour=this.hour,grey=town.room?0:Math.max(Math.min(1,mood.rain*2.5),mood.wet*.45,mood.fog*.8),day=daylight(light,hour,{cover:mix(.03,1,grey),sea:true}),u=this.sky.uniforms;
+    this.hour=town.sky.hour;const mood=Object.assign(this.mood,town.sky.now);
+    const inside=!!town.room&&!indoors?.open,hour=this.hour,grey=town.room?0:mood.grey,day=daylight(light,hour,{cover:mix(.03,1,grey),sea:true}),u=this.sky.uniforms;
     indoors?.shine();u.trueSun.value.copy(day.real);const wet=h.state==="swim"&&!town.room;u.swimmer.value.set(h.x,h.z,wet?.62:0);if(this.pool){this.pool.visible=wet;this.pool.position.x=h.x;this.pool.position.z=h.z}u.cover.value=mix(.17,1,grey);u.night.value=day.nightly*(1-grey);u.rush.value=this.look.speed;light.haze.value=inside?0:mix(.34,.7,grey);light.wet.value=town.room?0:mood.wet;light.murk.value.z=town.room?0:mood.fog;light.murk.value.w=town.room?0:mood.rain;
     // At night low cloud and fog hold the glow of the city.
     if(grey)light.mist.value.lerp(m0.setRGB(.034+.075*mood.fog,.031+.082*mood.fog,.044+.1*mood.fog),grey*day.nightly*.9);
@@ -155,10 +154,11 @@ export class Scene {
     this.sky.dome.position.copy(eye.position);light.eye.value.copy(eye.position);light.subject.value.set(h.x,h.y+1,h.z,1);
     fwd.set(Math.sin(lens.yaw),0,Math.cos(lens.yaw));
     this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
+    const flat=town.room?undefined:this.scenery.better?.sea?.lift(this,game,dt,this.calm);
     vehicles.begin(this.time);if(!town.room||indoors?.open){if(!town.room)this.tow(game,this.time,day.nightly>.6);vehicles.update(game,eye,dt,this.time,this.calm,day.nightly,mood.wet,this.level)}vehicles.end();this.crowd?.update(town,eye,dt,this.time,this.calm,vehicles.frames,Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);this.weather?.update(town,day.nightly,dt);
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
     if(!town.room){this.scenery.update(town,this.time,dt,this.calm);if(this.scenery.fell(game)){if(!this.small)this.version++;if(this.bake?.ready)this.bake.lamps(this.scenery.lit())}}this.bake?.ease(dt);this.scenery.sift(game,eye,this.spin);if(this.bake)this.bake.grass.visible=this.level<3&&!town.room&&this.bake.lawn(game.plan,eye.position.x,eye.position.z);
-    this.effects?.trails(this,game,dt);this.air.step(dt);this.talk.update(this.time,eye,game.world);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide?.lane(town.bowl,h.y);else this.guide?.update(game,missions.trail,!!town.room,pin??goal,!!pin,eye);
+    this.effects?.trails(this,game,dt);flat?.();this.air.step(dt);this.talk.update(this.time,eye,game.world);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide?.lane(town.bowl,h.y);else this.guide?.update(game,missions.trail,!!town.room,pin??goal,!!pin,eye);
     this.chart.know(games.best);this.chart.update(game,goal,eye,dt,this.time,this.calm);
     // Headlights once it is dark enough to want them.
     this.beams(game,day.nightly>.1&&!town.room?day.nightly:0);

@@ -206,6 +206,10 @@ void main(){
   if(kind>15.5&&kind<17.5)pigment=ink;
   else if(mark<49.5)pigment=mix(vec3(dot(pigment,vec3(.25,.65,.1))),pigment,.7)*.86;
   gl_Position=projectionMatrix*viewMatrix*world;
+  #ifdef DARK
+    // A bulb is light, and light throws no shadow.
+    if(mark>229.5)gl_Position=vec4(2.);
+  #endif
   #ifdef EARTH
     // Paint sits on tar and tar on turf at any distance.
     gl_Position.z-=gl_Position.w*3e-6*(mark<.5||mark>6.5&&mark<7.5?0.:mark<1.5?2.:mark<5.5?1.:mark<6.5?4.:3.);
@@ -261,7 +265,7 @@ uniform vec4 lamps[${LAMPS}];uniform vec3 lamp;
 ${city}
 void main(){
   float dist=length(away),night=1.-sun,open=1.,alpha=1.;
-  vec3 v=away/dist,spot=away+cameraPosition,dx=dFdx(away),dy=dFdy(away),face=normalize(cross(dx,dy)),low=skyLow,extra=vec3(0.);
+  vec3 v=away/dist,spot=away+cameraPosition,dx=dFdx(away),dy=dFdy(away),face=normalize(cross(dx,dy)),low=skyLow,extra=vec3(0.),pool=extra;
   #if defined(SWAY)||defined(PROP)
     if(gone>${holes})discard;
     vec3 sight=subject.xyz-cameraPosition;
@@ -302,12 +306,13 @@ void main(){
     if(kind>13.5&&kind<14.5)base*=.08;
   #endif
   #ifdef CITY
-    around(spot,n,night,open,low,extra);
-    extra*=base;
+    around(spot,n,night,open,low,pool);
   #endif
   #ifdef DRESSED
     dress(spot,v,face,dist,dx,dy,night,n,base,rough,metal,extra);
   #endif
+  // Lamplight falls on the finished surface, grain, grooves, rain and all.
+  extra+=pool*base*(1.-metal);
   float nl=dot(n,sunDir),cover=nl>0.?shadowAt(spot,face):0.;
   #ifdef SWAY
     // Thin leaves let the sun through from behind.

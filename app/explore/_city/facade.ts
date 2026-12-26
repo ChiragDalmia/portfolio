@@ -4,7 +4,7 @@ import { paintMaterial,type Light } from "./rig";
 // What a lawn is coloured, seen from above.
 export const turf=`vec3 turf(vec2 p){vec4 g=texture2D(grain,p*.021);return mix(vec3(.085,.125,.036),mix(vec3(.15,.155,.055),vec3(.055,.1,.028),texture2D(grain,p.yx*.173).g),smoothstep(.3,.7,g.r));}`;
 // Where rain gathers: low places in the road, the same for the road itself and for the lights lying on it.
-export const soak=`float soak(vec4 g,vec4 f,vec4 m){return smoothstep(.572,.592,g.b*.55+f.r*.2+m.g*.25);}`;
+export const soak=`float soak(vec4 g,vec4 f,vec4 m){return smoothstep(.54,.62,g.b*.55+f.r*.2+m.g*.25);}`;
 // Only the city uses these: textures and baked light that arrive once the game is running, and a finish for walls, windows and ground.
 export const facade=`
 uniform mediump sampler2DArray skins;uniform float detail;
@@ -92,7 +92,7 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
   if(wet>.01){
     // Rain darkens the ground, fills its low places and rings where it lands. What stands in them is found by mirrored().
     float hard=wet*(mark>.5?1.:lawn?.3:.5),full=mark>.5?soak(g,f,m)*wet*smoothstep(42.,20.,dist):0.,fine=1.-smoothstep(9.,24.,dist);
-    base*=mix(vec3(1.),vec3(.4,.41,.44),hard);extra*=1.-.7*hard;rough=mix(mix(rough,.63,hard),.07,full);
+    base*=mix(vec3(1.),vec3(.4,.41,.44),hard);rough=mix(mix(rough,.46,hard),.07,full);
     n=normalize(mix(n,vec3(0.,1.,0.),max(full*.97,hard*.72)));
     if(murk.w*fine>.01){
       vec2 q=p*2.6,c=floor(q);float r=rnd(c),t=fract(time*1.7+r),e;
@@ -112,8 +112,8 @@ vec3 room(vec2 p,vec2 size,vec3 d,float seed,float on){
   vec3 lampside=mix(vec3(1.,.62,.32),vec3(.95,.9,.8),step(.6,fract(seed*5.7)));
   return tone*(lampside*on*1.5+(key*.16+skyTop*.5)*exp(-h.z*.75))+lampside*on*2.*float(k==s.y&&d.y>0.)*step(abs(fract(h.x*.4)-.5),.16)*step(abs(h.z-1.5),.3);
 }
-// A shop from far off. What is really for sale comes with the photographs.
-vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){return room(vec2(mod(p.x,3.),p.y+.3),vec2(3.,3.),d,.3+.02*theme,awake)*1.4;}
+// A shop from far off: dim glass with the street and the sky in it. What is really for sale comes with the photographs.
+vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){return room(vec2(mod(p.x,3.),p.y+.3),vec2(3.,3.),d,.3+.02*theme,awake)*1.6+(skyTop*.15+key*.024)*(.45+.3*p.y+.5*smoothstep(.1,.9,sin(p.x*1.1+p.y*.6+d.x*3.)));}
 #endif
 void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,inout vec3 n,inout vec3 base,inout float rough,inout float metal,inout vec3 extra){
   vec3 q=rim.x>-1.?n:face,t=abs(q.y)>.985?vec3(1.,0.,0.):normalize(vec3(q.z,0.,-q.x)),b=cross(q,t);
@@ -172,7 +172,7 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
   }
   #endif
   float seen=detail*(1.-smoothstep(70.,160.,dist)),up=abs(n.y),dirt=0.;
-  base*=1.-wet*mix(.2,.52,step(.6,n.y));rough=mix(rough,.32,wet*step(.6,n.y)*.8);
+  base*=1.-wet*mix(.2,.52,step(.6,n.y));rough=mix(rough,.06+.4*drip,wet*step(.6,n.y)*.9);
   // Until the skins are baked a brick wall draws its own courses, laid out as the skin has them, so no wall turns to brick while somebody watches.
   if(detail<1.&&kind>12.5&&kind<13.5){
     vec2 g=uv*make.y*vec2(8.,24.);g.x+=.5*mod(floor(g.y),2.);

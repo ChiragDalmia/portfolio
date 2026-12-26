@@ -30,7 +30,12 @@ const drops={
       p=s*box+(hit>.5?vec3(0.):fall*time);p=mod(p-mid,box)-box*.5+mid;
       vec4 g=field.w>0.?textureLod(groundMap,(p.xz-field.xy)*field.z,0.):vec4(0.,0.,0.,hit>.5?99.:-9.);
       float floor0=abs(g.a),d=distance(p,e),a;vec3 to=normalize(p-e);
-      if(hit>.5){p.y=floor0+.02;vec3 side=normalize(cross(to,vec3(0.,1.,0.)));float k=.018+.05*life;w=p+side*q.x*k+vec3(0.,1.,0.)*(q.y*.5+.5)*k*1.7;d=distance(p,e);a=(1.-life)*.85*step(floor0,e.y);}
+      if(hit>.5){
+        // Half of them throw up a jet, the other half leave a ring that widens.
+        p.y=floor0+.02;d=distance(p,e);if(mod(i,10.)<.5){kind=2.;w=p+vec3(q.x,0.,q.y)*(.02+.13*life);a=(1.-life)*(1.-life)*.5*step(0.,g.a);}
+        else{float k=.02+.05*sqrt(life);w=p+normalize(cross(to,vec3(0.,1.,0.)))*q.x*max(.006,d*.0011)+vec3(0.,1.,0.)*(q.y*.5+.5)*k*1.5;a=(1.-life)*.6;}
+        a*=step(floor0,e.y)*smoothstep(13.,5.,d);
+      }
       else{
         vec3 way=fall-drift*.85;float speed=length(way),run=clamp(speed*(near>.5?.02:.038),.18,1.7);way/=speed;
         w=p+way*run*q.y*.5+normalize(cross(way,to))*q.x*max(near>.5?.0042:.007,d*.0013);
@@ -45,7 +50,8 @@ const drops={
     }`,
   fragmentShader:`varying vec2 q;varying vec4 ink;varying float kind;uniform float direct;${finish}
     void main(){
-      float a=(1.-q.x*q.x)*(1.-q.y*q.y);
+      float a=(1.-q.x*q.x)*(1.-q.y*q.y),r=length(q);
+      if(kind>1.5)a=smoothstep(.55,.85,r)*smoothstep(1.,.85,r);
       a*=ink.a;gl_FragColor=vec4((direct>.5?finish(ink.rgb):ink.rgb)*a,a*.45);
     }`,
 };
@@ -89,7 +95,7 @@ const lights={
         else{n+=(textureGrad(grain,p*.047+time*vec2(-.019,.013),e*.047,f*.047).gb-.5)*.3+(textureGrad(grain,p*.163+time*vec2(.041,-.03),e*.163,f*.163).ba-.5)*.26*exp(-d*.012);k=.085+.0001*d;}
         a=1./(1.+dot(n,n)/(k*k));a=a*a*mix(1.,3.4,wet)*(.035+.965*pow(1.-max(0.,-v.y),5.))*x*smoothstep(0.,.08,t)*smoothstep(1.,.86,t);
         // Sand, planks and grass drink the rain.
-        if(sea<.5&&field.w>0.){vec4 g=textureLod(groundMap,(p-field.xy)*field.z,0.);a*=g.a<0.?.03:1.-.97*smoothstep(.08,.17,g.r-g.b)*smoothstep(.5,.6,g.r);}
+        if(sea<.5&&field.w>0.){vec4 g=textureLod(groundMap,(p-field.xy)*field.z,0.);a*=g.a<0.?.03:g.a>4.5?1.:1.-.97*smoothstep(.08,.17,g.r-g.b)*smoothstep(.5,.6,g.r);}
       }
       // Light on the ground thins out where the ground climbs through it or falls away, and does not stop at a line.
       if(kind>1.5&&kind<3.5&&field.w>0.){float rise=abs(textureLod(groundMap,(spot.xz-field.xy)*field.z,0.).a)-spot.y;if(rise<2.)a*=(1.-smoothstep(-.02,.0,rise))*smoothstep(-.7,-.25,rise);}
@@ -163,6 +169,7 @@ export class Weather {
     const add=(x:number,y:number,z:number,c:T.Color,size:number,more:Partial<Glim>={})=>{const ground=Math.max(.02,world.floor(x,z,y,0));this.list.push({d:0,x,y,z,c,size,ground,tall:0,...more});};
     const lamp=new T.Color(1.35,.92,.5);
     for(const {at,of} of scene.scenery.lampAt)if(of)add(at.x,at.y-.1,at.z,lamp,.16,{tall:1,off:()=>scene.scenery.hid.has(of)});
+    for(const g of plan.glows)if(g.r<8)add(g.x,g.y-.3,g.z,lamp,.16);
     // A word in neon is one light as wide as the word.
     for(const s of plan.signs)if(s.glow>.8&&s.y<30)add(s.x+Math.sin(s.yaw)*.4,s.y,s.z+Math.cos(s.yaw)*.4,new T.Color(s.color).multiplyScalar(Math.min(2.4,s.glow)*.55),Math.min(2.6,(s.wide??s.text.length*s.h*.4)*.4));
     for(const s of plan.signals)for(const [k,x,y] of [[0,-4.6,5.35],[1,-.02,3.4]])add(s.x+Math.cos(s.yaw)*x+Math.sin(s.yaw)*.4,s.y+y,s.z-Math.sin(s.yaw)*x+Math.cos(s.yaw)*.4,bulb[0],.16,{axis:s.axis,hue:k});

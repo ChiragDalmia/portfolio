@@ -27,6 +27,6 @@ export function paintMaterial(light:Light,defines:Record<string,number|string>={
   return new T.ShaderMaterial({uniforms:light,side:T.DoubleSide,defines:{...soft(fine),...defines},vertexShader:vertex,fragmentShader:shader(more)});
 }
 export function castMaterial(light:Light,defines:Record<string,number|string>={}) {
-  return new T.ShaderMaterial({uniforms:light,side:T.DoubleSide,defines,vertexShader:vertex,fragmentShader:depthFragment,
+  return new T.ShaderMaterial({uniforms:light,side:T.DoubleSide,defines:{DARK:1,...defines},vertexShader:vertex,fragmentShader:depthFragment,
     colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.4,polygonOffsetUnits:2});
 }

@@ -86,7 +86,7 @@ export class Scenery {
     this.tally=new Tally(plan,light);this.group.add(this.tally.mesh);
     this.banner=this.ribbon();this.kite.add(this.banner);this.group.add(this.kite);
     for(const p of plan.props)if(p.kind==="lamp")this.lampAt.push({at:new T.Vector4(p.x+Math.sin(p.yaw)*2.1,p.y+5.7,p.z+Math.cos(p.yaw)*2.1,1),of:p});
-    for(const g of plan.glows)this.lampAt.push({at:new T.Vector4(g.x,g.y,g.z,.8)});
+    for(const g of plan.glows)this.lampAt.push({at:new T.Vector4(g.x,g.y,g.z,g.r<8?.75:.8)});
     scene.add(this.group,this.loose);
   }
   lay(chunks:Chunk[]){

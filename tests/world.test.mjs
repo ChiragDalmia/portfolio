@@ -10,14 +10,23 @@ import {shape} from "../city/shape.ts";
 import {World} from "../city/world.ts";
 
 const load=async file=>{const o=await build({entryPoints:[new URL("../app/explore/_city/"+file,import.meta.url).pathname.replace(/^\/(\w:)/,"$1")],bundle:true,write:false,format:"cjs",platform:"node",logLevel:"error",external:["three","./wing"]});const m={exports:{}};new Function("module","exports","require",o.outputFiles[0].text)(m,m.exports,createRequire(import.meta.url));return m.exports};
-const {Foam}=await load("foam.ts"),{signage}=await load("lettering.ts"),{lot,bend}=await load("indoors.ts"),city=plan(works);
+const {Foam,bodies}=await load("foam.ts"),{Sea}=await load("ocean.ts"),{signage}=await load("lettering.ts"),{lot,bend}=await load("indoors.ts"),city=plan(works);
 
-const water=()=>{const game=new Game(city,false),drops=[],view={small:false,time:0,lens:{x:0,z:0},sky:{uniforms:{}},gone:false,ready:()=>new Promise(()=>{}),scene:{},air:{small:false,burst:(n,f)=>{for(let i=0;i<n;i++)drops.push(f())}}};return {game,view,drops,foam:new Foam(view,game)}};
+const water=()=>{const game=new Game(city,false),drops=[],view={small:false,time:0,lens:{x:0,z:0},sky:{uniforms:{}},scenery:{},gone:false,ready:()=>new Promise(()=>{}),scene:{},air:{small:false,burst:(n,f)=>{for(let i=0;i<n;i++)drops.push(f())}}};return {game,view,drops,foam:new Foam(view,game)}};
 test("a boat that lies still leaves nothing on the water, and one that goes leaves a wake that spreads",()=>{
   const {game,view,foam}=water(),boat=game.cars.find(c=>c.model==="jetski"||c.model==="speedboat")??game.cars.find(c=>/boat|jet/.test(c.model));assert.ok(boat);
   const run=(v,from=foam.n)=>{for(let i=0;i<90;i++){view.time+=1/60;boat.vz=v;boat.vx=0;boat.y=0;foam.wake(0,boat,240,-420+v*i/60)}return foam.n-from};
   assert.equal(run(0),0);const slow=run(5),fast=run(16);assert.ok(slow>3&&fast>slow,slow+" then "+fast);
-  const sides=new Set();for(let i=0;i<foam.n;i++)if(foam.how.getZ(14+i)===1)sides.add(Math.sign(foam.run.getX(14+i)));assert.deepEqual([...sides].sort(),[-1,1],"both arms move outwards");
+  const sides=new Set();for(let i=0;i<foam.n;i++)if(foam.how.getZ(bodies+i)===1)sides.add(Math.sign(foam.run.getX(bodies+i)));assert.deepEqual([...sides].sort(),[-1,1],"both arms move outwards");
+});
+test("the sea rolls out in the bay and lies still at the sand and in the harbour, and a boat sits on it only while the picture is made",()=>{
+  const {game}=water(),sea=new Sea(false),boat=game.cars.find(c=>c.model==="launch"),view={time:0,light:{murk:{value:{w:0}}},eye:{position:{x:300,z:-300}},scenery:{fields:[]},sky:{uniforms:{heave:{value:{x:0,y:0,z:0}},dip:{value:{x:0,y:0,set(x,y){this.x=x;this.y=y}}}}}};
+  Object.assign(boat,{x:300,z:-300,y:0,pitch:0,roll:0,vx:0,vz:0,ground:true});let low=9,high=-9;
+  for(let i=0;i<1500;i++){view.time+=1/30;const back=sea.lift(view,game,1/30,false),y=boat.y;low=Math.min(low,y);high=Math.max(high,y);assert.ok(Math.abs(boat.pitch)<.35&&Math.abs(boat.roll)<.35);back();assert.equal(boat.y+boat.pitch+boat.roll,0)}
+  assert.ok(high>.35&&high<1.3&&low<-.25&&low>-1,low+" to "+high);
+  for(const [x,z] of [[112,-330],[118,430]])for(let i=0;i<40;i++){view.time+=.7;assert.equal(sea.rise(view,x,z),0)}
+  // Whoever swims has the sea let down to the height the game holds him at.
+  Object.assign(game.hero,{x:310,z:-300,y:0,state:"swim"});for(let i=0;i<90;i++){view.time+=1/30;sea.lift(view,game,1/30,false)()}assert.ok(Math.abs(sea.rise(view,310.5,-300))<.02);
 });
 test("a splash is as big as the fall",()=>{
   const sizes=[.2,1,2.2].map(f=>{const {view,drops,foam}=water();foam.splash(200,-300,f);view.time=1;foam.update(new Game(city,false),()=>false);return [drops.length,Math.max(...drops.map(d=>d.vy))]});
