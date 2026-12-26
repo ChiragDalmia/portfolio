@@ -275,6 +275,16 @@ void main(){
   vec4 w=surf(world.xz,off);float h=w.x*position.y;world.y+=.004+h;world.xz+=lean.xy*h*h*1.1*smoothstep(.3,.6,w.y);
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`;
+// A body goes on under the surface: darker, bent by the ripples, and lost a metre down.
+const sunk=/* glsl */`
+  vec3 down=refract(v,normalize(vec3(slope.x*1.6,1.,slope.y*1.6)),.752);
+  for(int i=0;i<SWIMMERS;i++){
+    vec4 a4=swimmers[i*2],b4=swimmers[i*2+1];if(a4.w<=0.)break;vec3 o=world-a4.xyz,w3=b4.xyz-a4.xyz;if(dot(o,o)>12.)continue;
+    float e=dot(down,w3),l=dot(w3,w3),s1=clamp((dot(w3,o)-e*dot(down,o))/max(.001,l-e*e),0.,1.),deepness=max(0.,dot(w3*s1-o,down)),off3=length(o+down*deepness-w3*s1),wide=mix(.27,.13,s1);
+    deep=mix(deep,mix(vec3(.045,.06,.09),vec3(.42,.25,.17),b4.w)*light*(1.-.45*s1),smoothstep(wide+.07,wide-.07,off3)*exp(-deepness*1.15)*.9*(1.-.65*s1*s1)*a4.w);
+  }
+  vec3 c=mix(deep*`;
+export const swimmers=6;
 const cm=new T.Matrix4(),m=new T.Matrix4();
 // One kind of thing at its three sizes. The first is for close by, the last for the end of the street.
 class Stock implements Better {
@@ -358,7 +368,10 @@ export class Wares {
     this.earth=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive},defines:{...def,CITY:1,DRESSED:1,EARTH:1},vertexShader:vertex,fragmentShader:shader(facade.replace("void dress(","void plainly(").replace(/#else\n#ifdef GLASS/,land+"\n#else\n#ifdef GLASS")),side:T.DoubleSide});
     this.front=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive,broken:this.broken},defines:{...def,CITY:1,DRESSED:1,GLASS:1},vertexShader:vertex,fragmentShader:shader(facade.replace(/\/\/ A shop from far off[\s\S]*?(?=#endif)/,()=>`uniform vec4 broken[${PANES}];
 `+shops).replace("base=vec3(0.);rough=.04;extra=shopfront(",()=>gap+"base=vec3(0.);extra=shopfront(").replace("  #ifdef SOFT\n    // Rain draws",()=>worn+"  #ifdef SOFT\n    // Rain draws").replace("vec3 q=rim.x>-1.?n:face,t=",()=>`if(arrive<${holes})discard;\n  vec3 q=rim.x>-1.?n:face,t=`)),side:T.DoubleSide});
-    const waves=this.roll();await ready(waves.children[0]);if(this.gone)return;this.water.add(waves);(this.water.material as T.ShaderMaterial).uniforms.rolled.value=1;
+    const calm=this.water.material as T.ShaderMaterial;calm.uniforms.swimmers={value:Array.from({length:swimmers*2},()=>new T.Vector4())};
+    const clear=new T.ShaderMaterial({uniforms:calm.uniforms,defines:calm.defines,vertexShader:calm.vertexShader,transparent:true,fragmentShader:calm.fragmentShader.replace("void main(){",`uniform vec4 swimmers[${swimmers*2}];\nvoid main(){`).replace("vec3 c=mix(deep*",()=>sunk.replace("SWIMMERS",String(swimmers)))});
+    await ready(new T.Mesh(this.water.geometry,clear));if(this.gone)return;this.water.material=clear;calm.dispose();
+    const waves=this.roll();await ready(waves.children[0]);if(this.gone)return;this.water.add(waves);clear.uniforms.rolled.value=1;
     const kinds=await unpack(data),have=new Set<number>();await pause();
     const extra=await dressing(scenery,small);await pause();
     for(const kind of new Set(extra.map(b=>b.kind)))if(kinds.has(kind)){this.field(kind as PropKind,extra.filter(b=>b.kind===kind),kinds.get(kind)!.shape);await pause()}
