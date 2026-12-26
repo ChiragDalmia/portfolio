@@ -170,8 +170,8 @@ export class Lens {
     // A pole may cross the view. Whatever hides both shoulders, or a shoulder and the head, brings the camera in.
     if(o){const x=sx-Math.sin(this.yaw)*flat,z=sz-Math.cos(this.yaw)*flat,ray=(a:number,b:number)=>o.ray(this.ax+rx*a,this.ay-b,this.az+rz*a,x-rx*a,up+b,z-rz*a);open=Math.min(open,[ray(0,0),ray(half,.45),ray(-half,.45)].sort((a,b)=>a-b)[1]-.35/this.far)}
     // Another car, bus or boat is a wall as well, but one that comes and goes: the arm draws in softly, a little before it arrives.
-    // On foot a low car that stands there is no wall: the lens goes over it, further down. For somebody lying in the road none is.
-    let clear=1;if(!indoors)for(const e of game.cars)if(e!==c&&(c||specs[e.model].tall>1.9||!down&&Math.hypot(e.vx,e.vz)>2))clear=Math.min(clear,this.block(e,h.y,sx-Math.sin(this.yaw)*flat,up,sz-Math.cos(this.yaw)*flat));
+    // A low car that stands there is no wall for whoever is slow himself: the lens goes over it, further down. So whoever waits behind him at a light does not push it into his back. For somebody lying in the road none is.
+    let clear=1;if(!indoors)for(const e of game.cars)if(e!==c&&(c&&v>3||specs[e.model].tall>(c?2.6:1.9)||!down&&Math.hypot(e.vx,e.vz)>2))clear=Math.min(clear,this.block(e,h.y,sx-Math.sin(this.yaw)*flat,up,sz-Math.cos(this.yaw)*flat));
     this.clear+=(clear-this.clear)*(cut?1:1-Math.exp(-dt*(clear<this.clear?9:2.2)));open=Math.min(Math.max(near,open),Math.max(c?near:1.3/this.far,this.clear));
     // It stays between the walls and under the ceiling. Only the wall with the door lets it step back, straight behind whoever comes in. While it is still on its way round a shelf, that shelf thins out.
     if(indoors)open=this.room(indoors,h,this.yaw,side,flat,up,1.6);
