@@ -54,7 +54,7 @@ export const blocks=(a:At,h:At,p:At)=>{
 export const sunny=(x:number,z:number,hour:number,wet:number)=>hour>7.5&&hour<19.6&&wet<.4&&x>30&&shore(x,z)<84;
 // Everybody in town but the one you play. Bodies are sent for as people come near, the nearest first.
 export class Crowd {
-  people:People;wanted=new Map<string,number>();loading=0;clothes?:typeof Wear;closet?:Wear.Wardrobe;held=new Map<string,{since:number;seen:number}>();things:Record<string,Things>;group=new T.Group();seen=0;
+  people:People;wanted=new Map<string,number>();loading=0;clothes?:typeof Wear;closet?:Wear.Wardrobe;held=new Map<string,number>();things:Record<string,Things>;group=new T.Group();seen=0;
   constructor(people:People,paint:T.Material){this.people=people;people.group.parent?.add(this.group);const cell=new Things(phone(),paint,this.group);this.things={phone:cell,text:cell,film:cell,drink:new Things(cup(),paint,this.group),pads:new Things(mitt(),paint,this.group),sweep:new Things(sweeper(),paint,this.group),parcel:new Things(parcel(),paint,this.group)};["#23262c","#7d2430","#2c5a6b"].forEach((c,i)=>{this.things["brolly"+i]=new Things(brolly(c)(),paint,this.group)})}
   get casters():Caster[]{return this.people.casters}
   // The clothes come after the first picture, like the bodies that wear them.
@@ -73,10 +73,9 @@ export class Crowd {
   }
   // Whoever is about to be looked at without a body of their own puts on one that is here, for good.
   private body(id:string,kind:string,d:number,time:number,name:string,x:number,z:number):Soul|undefined{
-    // Nobody comes out of thin air. Whoever has no body yet while the lens is on them waits until it looks away, unless they are some way off.
-    const {people}=this,cloth=this.clothes!,wait=this.held.get(id),held=wait&&wait.seen>people.frame-3?wait:undefined,stay=()=>{if(held)held.seen=people.frame;else this.held.set(id,{since:time,seen:people.frame})};let w=this.look(id,kind,name,x,z,time,d,true),body=cloth.bodyOf(w.cast);
+    // Whoever has no body yet while the lens is on them fades in as soon as there is one. Somebody unseen who talks and can be hit is worse.
+    const {people}=this,cloth=this.clothes!,wait=this.held.get(id),held=wait!==undefined&&wait>people.frame-3,stay=()=>{this.held.set(id,people.frame)};let w=this.look(id,kind,name,x,z,time,d,true),body=cloth.bodyOf(w.cast);
     if(!people.casts.has(body)){if(w.own||people.casts.size<7){stay();return}w=this.closet!.dress(id,kind,name,x,z,time,this.have,this.bare(kind,x,z));body=cloth.bodyOf(w.cast);if(!people.casts.has(body)){stay();return}}
-    if(held&&d<24&&time-held.since<(w.own?3:30)){stay();return}
     this.held.delete(id);const old=people.souls.get(id);if(old?.wears===w){if(old.seen<people.frame-2&&d>55)old.age=0;return old}
     const b=people.soul(id,body,hash(id)%997/97);b.wears=w;b.sex=cloth.women.has(w.cast)?"f":"m";b.size=w.size;b.wide=w.wide;b.dyes=cloth.mixed(w,people.figures.get(body)?.tone);b.age=held||d>55?0:9;return b;
   }
@@ -118,12 +117,12 @@ export class Crowd {
     const {people}=this,far=people.small?56:62;
     for(const p of this.sunny??=game.plan.props.filter(p=>p.kind==="lounger")){
       if(abs(p.x-at.x)>far||abs(p.z-at.z)>far||game.gone.has(p))continue;const id="bed"+Math.round(p.x*7)+","+Math.round(p.z*7),k=hash(id);if(k%5<2)continue;const d=hypot(p.x-at.x,p.y+.5-at.y,p.z-at.z);if(d>far||d<1.2||!shown(p.x,p.y+.5,p.z,d))continue;
-      const b=this.body(id,"bather",d,time,"",p.x,p.z);if(!b)continue;b.seen=people.frame;b.age+=dt;b.veil=1-b.age/.25;people.lounge(b,p.x,p.y,p.z,p.yaw,dt,time,d<18);people.show(b,p.x,p.y,p.z);
+      const b=this.body(id,"bather",d,time,"",p.x,p.z);if(!b)continue;b.seen=people.frame;b.age+=dt;b.veil=1-b.age/.5;people.lounge(b,p.x,p.y,p.z,p.yaw,dt,time,d<18);people.show(b,p.x,p.y,p.z);
     }
   }
   // Whoever stands right in front of the lens is out of the shot altogether. Nobody is ever half there for long.
   private veil(b:Soul,x:number,y:number,z:number,h:{x:number;y:number;z:number},dt:number){
-    spot.x=x;spot.y=y;spot.z=z;b.fog=clamp(b.fog+(blocks(this.people.lens,h,spot)?dt/.12:-dt/.3));b.age+=dt;b.veil=max(b.fog,1-b.age/.25);
+    spot.x=x;spot.y=y;spot.z=z;b.fog=clamp(b.fog+(blocks(this.people.lens,h,spot)?dt/.12:-dt/.3));b.age+=dt;b.veil=max(b.fog,1-b.age/.5);
   }
   private actor(a:Actor,b:Soul,i:number,town:Town,dt:number,time:number,calm:boolean,d:number){
     const {people}=this,{game}=town,h=game.hero,go=hypot(a.vx,a.vz),says=a.said>game.time,wet=a.y<-.9&&(a.state!=="down"||a.until-game.time<.8),down=a.state==="down"&&!wet,near=d<26;b.wait+=dt;b.seen=people.frame;
@@ -187,7 +186,7 @@ export class Crowd {
       people.carry(b,g,dt,time,(x,z,y)=>game.world.floor(x,z,y),true);people.show(b,g.x,g.y,g.z);return;
     }
     people.ride(b,{at:f.at,mount:f.mount!,steer:f.steer,pivot:f.pivot,turn:f.turn,mate,speed:c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),top:specs[c.model].top,bike:specs[c.model].kind==="bike"||c.model==="jetski",pedal:c.model==="bmx",yaw:c.yaw,ground:c.ground,air:c.model==="jetski"?0:c.air,low:c.low?.[+mate]??0,says:!!actor&&actor.said>game.time,calm,door:on&&door&&on.side>0&&on.t>.6&&f.door>.02?this.edge(c,f,1,.5,false):undefined},dt,time,f.near<26);
-    b.veil=own?0:1-b.age/.25;people.show(b,b.sx,b.sy,b.sz);
+    b.veil=own?0:1-b.age/.5;people.show(b,b.sx,b.sy,b.sz);
   }
   dispose(){this.group.removeFromParent();for(const t of new Set(Object.values(this.things))){t.mesh.geometry.dispose();t.mesh.dispose()}}
 }

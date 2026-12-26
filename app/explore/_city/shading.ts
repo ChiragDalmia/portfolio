@@ -20,20 +20,20 @@ float hit(sampler2DShadow map,vec3 s,float r){
 float shadowAt(vec3 p,vec3 n){
   if(casting.y<.5)return 1.;
   float near=1.,far=1.,k=0.;
-  if(casting.x>.5){
+  if(casting.x>0.){
     vec3 s=(nearMat*vec4(p+n*.045,1.)).xyz;
     vec2 e=abs(s.xy-.5);
     k=smoothstep(.5,.42,max(e.x,e.y));
     if(k>0.)near=hit(nearMap,vec3(s.xy,s.z-.00016),casting.z*1.45);
   }
-  // The wide map is only read where the sharp one runs out.
-  if(k<1.){
+  // The wide map is read where the sharp one runs out, and everywhere while the sharp one holds only what moves.
+  if(k<1.||casting.x<.75){
     vec3 s=(farMat*vec4(p+n*.24,1.)).xyz;
     vec2 e=abs(s.xy-.5);
     float edge=smoothstep(.5,.43,max(e.x,e.y));
     if(edge>0.)far=mix(1.,hit(farMap,vec3(s.xy,s.z-.0006),casting.w*1.1),edge);
   }
-  return mix(far,near,k);
+  return casting.x<.75?min(far,mix(1.,near,k)):mix(far,near,k);
 }
 vec3 skyColor(vec3 v){
   float h=clamp(v.y,0.,1.);

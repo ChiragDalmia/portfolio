@@ -108,8 +108,8 @@ export class Play {
   // A machine that cannot hold sixty at the last step holds a steady thirty one step richer.
   settle(gap:number,cost:number){
     const q=this.quality,was=q.level,c=this.scene,{better}=this;
-    // A better picture is got ready first, and comes on behind a panel, or after ten seconds without one.
-    if(better!==undefined&&(this.due+=gap)&&c.finer()&&(this.due>1e4||this.town.menu)){q.level=better;q.risen=0;this.better=undefined;this.size();return}
+    // A better picture is got ready first, and comes on behind a panel, or after three seconds without one.
+    if(better!==undefined&&(this.due+=gap)&&c.finer()&&(this.due>3e3||this.town.menu)){q.level=better;q.risen=0;this.better=undefined;this.size();return}
     if(c.unrest){q.rest();return}if(q.observe(gap,cost)){if(q.level<was&&c.weather){this.better=q.level;q.level=was;this.due=0;return}this.better=undefined;this.size()}
     if(q.fps===60&&was===5&&q.level===5&&(this.behind+=gap>21?1:-.2)>90){q.limit(30);q.level=4;q.rest();this.size()}else this.behind=Math.max(0,this.behind);
   }

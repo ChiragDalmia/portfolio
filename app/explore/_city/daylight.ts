@@ -139,8 +139,8 @@ export class Shadows {
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
     matrix.multiplyMatrices(bias,look.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
   }
-  draw(scene:T.Scene,focus:T.Vector3,ahead:T.Vector3,still:Iterable<Caster>,moving:Iterable<Caster>,version:number,near:boolean,high:number,room=0){
-    const {light,renderer}=this,on=light.key.value.length()>.02;
+  draw(scene:T.Scene,focus:T.Vector3,ahead:T.Vector3,still:Iterable<Caster>,moving:Iterable<Caster>,version:number,level:number,high:number,room=0){
+    const {light,renderer}=this,on=light.key.value.length()>.02,near=level<5,all=level<3||room>0;
     light.casting.value.set(0,0,1/this.near.target.width,1/this.far.target.width);
     // The very first time it goes on in the dark as well, so the shadow shaders are built while the page loads.
     if(!on&&this.far.key)return;
@@ -165,14 +165,15 @@ export class Shadows {
         renderer.setRenderTarget(this.far.target);renderer.render(scene,this.far.camera);for(const m of fine)m.visible=true;
       }
       if(near){
-        const half=room||(this.small?25:34);
+        // Lower down only what moves is drawn again, close by: without a shadow of their own people hang in the air.
+        const half=room||(all?this.small?25:34:15);if(all)this.near.camera.layers.enable(STILL);else this.near.camera.layers.disable(STILL);
         this.aim(this.near,centre.copy(focus).addScaledVector(ahead,room?0:half*.62).clone(),half,460,light.nearMat.value);
         look.multiplyMatrices(this.near.camera.projectionMatrix,this.near.camera.matrixWorldInverse);
         for(const m of still)if(m.parts&&m.shade){m.geometry.groups=inside(m.parts,look.elements);m.material=[m.shade]}
         renderer.setRenderTarget(this.near.target);renderer.render(scene,this.near.camera);
       }
     }finally{for(const [m,old] of swapped)m.material=old;for(const m of still)if(m.parts)m.geometry.groups=[];renderer.autoClear=clear}
-    light.casting.value.x=near?1:0;light.casting.value.y=1;
+    light.casting.value.x=near?all?1:.5:0;light.casting.value.y=1;
   }
   dispose(){for(const c of [this.near,this.far]){c.target.depthTexture?.dispose();c.target.dispose()}}
 }
