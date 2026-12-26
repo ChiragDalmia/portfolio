@@ -112,7 +112,7 @@ vec3 room(vec2 p,vec2 size,vec3 d,float seed,float on){
   return tone*(lampside*on*1.5+(key*.16+skyTop*.5)*exp(-h.z*.75))+lampside*on*2.*float(k==s.y&&d.y>0.)*step(abs(fract(h.x*.4)-.5),.16)*step(abs(h.z-1.5),.3);
 }
 // A shop from far off. What is really for sale comes with the photographs.
-vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){return room(vec2(mod(p.x,3.),p.y+.3),vec2(3.,3.),d,.3+.1*theme,awake)*1.4;}
+vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){return room(vec2(mod(p.x,3.),p.y+.3),vec2(3.,3.),d,.3+.02*theme,awake)*1.4;}
 #endif
 void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,inout vec3 n,inout vec3 base,inout float rough,inout float metal,inout vec3 extra){
   vec3 q=rim.x>-1.?n:face,t=abs(q.y)>.985?vec3(1.,0.,0.):normalize(vec3(q.z,0.,-q.x)),b=cross(q,t);

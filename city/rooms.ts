@@ -1,10 +1,11 @@
 import type { Block,Building,Plan } from "./plan.ts";
 import { firms } from "./trade.ts";
 import { hash,offset,type Point } from "./spatial.ts";
+import { kinds,styles,type Kind } from "./trades.ts";
 import { World } from "./world.ts";
+export type { Kind } from "./trades.ts";
 
 // Every named building has a door, and behind it a room of its own high above the city, out of everybody's way.
-export type Kind="records"|"food"|"cafe"|"pawn"|"salon"|"gear"|"laundry"|"hotel"|"project"|"crown"|"garage"|"villa"|"courier"|"light"|"hangar"|"park"|"school"|"yard"|"mango"|"cup"|"taco"|"raft"|"sunset";
 export type Door=Point&{id:number;name:string;kind:Kind;firm:string;yaw:number;y:number;building:Building};
 // One solid or painted box. x runs to the right of whoever walks in, z runs into the room, y is where it starts. "as" names what is really seen there.
 export type Thing={x:number;z:number;y:number;w:number;h:number;d:number;color:string;glow:number;solid:boolean;round:boolean;as?:string;top?:string;n?:number};
@@ -19,12 +20,6 @@ const line:[x:number,z:number][]=[[-27,6.5],...gates,[4,40]];
 export function lane(t:number):[x:number,z:number]{
   const n=line.length-1,i=Math.min(n-1,Math.max(0,Math.floor(t))),k=t-i,p=[i-1,i,i+1,i+2].map(j=>line[Math.min(n,Math.max(0,j))]),at=(a:0|1)=>.5*(2*p[1][a]+(p[2][a]-p[0][a])*k+(2*p[0][a]-5*p[1][a]+4*p[2][a]-p[3][a])*k*k+(3*p[1][a]-p[0][a]-3*p[2][a]+p[3][a])*k*k*k);return [at(0),at(1)];
 }
-const kinds:Record<string,Kind>={
-  "Mango Records":"records","Vinyl Fantasy":"records","Hot Dang Dogs":"food","Taco Volcano":"food","Guava Grill":"food","Big Fish Sushi":"food","Bao Down":"food","The Pickle Bar":"food","Taco Tuesday":"food",
-  "Cup O' Sun":"cafe","Dr. Donut":"cafe","Lime Lounge":"cafe","Pawn Stars Moon":"pawn","Paradise Pawn":"pawn","Cash 4 Clams":"pawn","Neon Nails":"salon","Tiki Tattoo":"salon","Disco Dentist":"salon",
-  "Wax & Fin":"gear","Rent-a-Raft":"gear","Snorkel Shack":"gear","Flip Flop Shop":"gear","Bongo Bikes":"gear","Lucky Laundry":"laundry",
-};
-const styles:Record<string,Kind>={deco:"hotel",hut:"project",crown:"crown",garage:"garage",mansion:"villa",shack:"courier",lighthouse:"light",hangar:"hangar",parking:"park",school:"school"};
 // Where the door is drawn, from the middle of the front, and how far out its step is.
 export const front=(b:Building):[x:number,step:number]=>{
   const s=b.style;return s==="shop"?[-b.w/4+.2,1.1]:s==="hut"||s==="shack"?[-b.w*.26,1.1]:s==="deco"?[0,1.9]:s==="mansion"?[2.5,1.4]:s==="garage"?[5,-18.6]:[0,1.3];

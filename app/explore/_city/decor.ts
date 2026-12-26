@@ -1,5 +1,4 @@
 import * as T from "./engine";
-import { random } from "../../../city/spatial";
 import type { Kind,Thing } from "../../../city/rooms";
 import { prints,type Rect } from "./posters";
 
@@ -222,4 +221,4 @@ export const pieces:Record<string,Piece>={
 };
 // What hangs on a bare stretch of wall.
 export function frame(k:Solid,x:number,y:number,z:number,yaw:number,i:number,size=1){const w=.62*size,h=.92*size;k.at(x,y,z,yaw).of(i%2?WOOD:PAINT,i%2?walnut:"#2a2d33",.4).box(0,-.04,.0,w+.08,h+.08,.035,.008).of(PRINT,"#ffffff",.3).sheet(0,0,-.02,w,h,prints.poster(i%4))}
-export {guitar,random,trophy,till,cup};
+export {bottle,camera,clock,cup,folded,goods,guitar,jar,parcel,plantIn,plate,radio,shoes,sleeve,tin,trophy};
