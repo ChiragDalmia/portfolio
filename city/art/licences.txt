@@ -1,14 +1,42 @@
 Port 510 • Chirag Dalmia
 
-The city, its characters, vehicles and motion are original work made for this
-portfolio. The sound is original too, but for the recordings listed below. The Explore posters, backdrops and share picture are drawn by
-the game. The tour, Grand Prix and Pit Wall illustrations belong to the same
-project. The profile subtitle was generated for this project using OpenAI image
-generation. The existing portrait is retained.
+The city, its vehicles, words and light are original work made for this
+portfolio. The people and the recordings listed below come from others. The
+Explore posters, backdrops and share picture are drawn by the game. The tour,
+Grand Prix and Pit Wall illustrations belong to the same project. The profile
+subtitle was generated for this project using OpenAI image generation. The
+existing portrait is retained.
 
 The app uses the project’s Barlow Condensed and Inter fonts under the SIL
 Open Font License 1.1. Three.js is distributed under the MIT licence.
-No remote model, animation, map or game asset is required.
+Everything the game needs is served with it. Nothing comes from another site.
+
+People
+The bodies, faces, clothes and movement of everybody in the city are adapted
+from the Microsoft Rocketbox avatar library, under the MIT licence:
+https://github.com/microsoft/Microsoft-Rocketbox
+Changed: fewer triangles, smaller pictures, new colours and packed movement.
+
+  MIT License
+  Copyright (c) 2020 Microsoft
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
 
 Sound recordings
 The engines, tyres, footsteps, sea, weather, crowds and impacts in city/audio

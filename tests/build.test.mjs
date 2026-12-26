@@ -6,7 +6,7 @@ import {garage} from "../city/garage.ts";
 import {readModels} from "../city/model.ts";
 import {first,pack} from "../city/pack.ts";
 import {specs} from "../city/ride.ts";
-import {address,current,models} from "../city/transport.ts";
+import {address,current,models,once,take} from "../city/transport.ts";
 import {tailor,outfits} from "../city/wardrobe.ts";
 import {bundle,digest} from "../tools/city/build.ts";
 import {names,readGlb} from "../tools/city/models.ts";
@@ -47,6 +47,9 @@ test("models load once, try again after a dropped connection and report a lastin
   const [a,b]=await Promise.all([models(),models()]);
   assert.equal(a,b);assert.equal(a.size,names.length);assert.equal(await models(),a);
   const url="/port510/packs/"+pack;assert.deepEqual(asked,[[url,"default"],[url,"reload"],[url,"default"],[url,"reload"],[url,"reload"]]);
+});
+test("a picture that is let go is fetched afresh for the next visit",async()=>{
+  let n=0;const open=async()=>++n;void once("a.avif",open);assert.equal(await take("a.avif",open),1);assert.equal(await take("a.avif",open),2);
 });
 test("only packs have an address, and an old page learns about a new version",async t=>{
   for(const odd of ["","../secret.bin","x.js",pack+"?","A".repeat(40)+".bin",pack.replace(".bin",".html")])assert.throws(()=>address(odd));
