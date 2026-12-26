@@ -88,9 +88,10 @@ export class Talk {
       // Whoever has left the picture takes their words along.
       if(!b.hold&&b.who&&(Math.abs(toward.x)>1.04||toward.y<-1||this.mute))b.shut=true;b.dim+=(((b.rank||b===chat)&&!b.shut?1:0)-b.dim)*(age<.05&&b.shut?1:ease);if(b.dim<.02){m.visible=false;continue}
       const ahead=toward.z<1,d=Math.max(1.5,b.at.distanceTo(eye.position));
-      if(!b.hold&&(!ahead||d>60)){m.visible=false;continue}
+      // What he could not make out from there is not written at all.
+      if(!b.hold&&(!ahead||d>(b.who&&b.rank<2?24:60))){m.visible=false;continue}
       // Words from someone out of shot wait at the edge of the picture, below the clock.
-      let nx=toward.x,ny=toward.y;const h=(b.big*(d<9?.075:Math.max(.05,.075-.0006*(d-9)))*this.size*Math.max(1,this.low,1.35/Math.max(.78,eye.aspect)*.75))*2,half=b.w*h/eye.aspect/2;
+      let nx=toward.x,ny=toward.y;const h=(b.big*(d<9||b.who?.075:Math.max(.05,.075-.0006*(d-9)))*this.size*Math.max(b.who?1.27:1,this.low,1.35/Math.max(.78,eye.aspect)*.75))*2,half=b.w*h/eye.aspect/2;
       if(b.hold){if(!ahead){nx=-Math.sign(nx)*.9;ny=.25}ny=Math.max(-.55,ny)}
       const k=half>.94?.94/half:1,full=h*b.tall;ny+=(full-h)*k/4;if(b.hold)ny=Math.min(ny,(eye.aspect<1?.56:eye.aspect>1.9?.66:.8)-full*k/4);nx=Math.max(-.97+half*k,Math.min(.97-half*k,nx));
       for(const r of rows)if(Math.abs(r[0]-nx)<r[2]+half*k&&Math.abs(r[1]-ny)<(full+r[3])*.31)ny=r[1]+(full+r[3])*.33;

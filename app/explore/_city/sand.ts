@@ -26,18 +26,19 @@ export class Sand {
   update(dt:number,gone:boolean){if(gone)this.left=Math.max(0,this.left-dt*.5);this.mesh.visible=this.left>0;this.mesh.material.uniforms.alpha.value=this.left}
   dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();(this.mesh.material.uniforms.map.value as T.Texture|null)?.dispose();this.mesh.material.dispose()}
 }
-type Drop={x:number;y:number;z:number;spin:number;until:number};
-// Money that has fallen out of somebody's pocket.
+type Drop={x:number;y:number;z:number;vy:number;spin:number;until:number};
+// Money that has fallen out of somebody's pocket: a few loose notes on the ground, and the wind lifts a corner now and then.
 export class Notes {
-  mesh:T.InstancedMesh<T.PlaneGeometry,T.ShaderMaterial>;max=160;
+  mesh:T.InstancedMesh<T.PlaneGeometry,T.ShaderMaterial>;max=240;
   constructor(scene:T.Scene,light:Light){
-    this.mesh=new T.InstancedMesh(new T.PlaneGeometry(.56,.27,4,1),new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...light},
-      vertexShader:"varying vec2 uv0;varying float lit;void main(){uv0=uv;vec3 p=position;p.z+=sin(uv.x*6.28)*.045;vec4 w=instanceMatrix*vec4(p,1.);vec3 n=normalize(mat3(instanceMatrix)*vec3(-cos(uv.x*6.28)*.5,0.,1.));lit=.62+.38*abs(n.y);gl_Position=projectionMatrix*viewMatrix*w;}",
-      fragmentShader:`varying vec2 uv0;varying float lit;${common} void main(){vec2 d=abs(uv0-.5);float rim=step(.44,max(d.x,d.y)),disc=1.-step(.23,length((uv0-.5)*vec2(2.1,1.)));vec3 c=mix(mix(vec3(.12,.62,.24),vec3(.75,1.,.68),rim),vec3(.75,1.,.68),disc);gl_FragColor=emit(c*(skyTop+key*.34)*lit,1.);}`}),this.max);
+    this.mesh=new T.InstancedMesh(new T.PlaneGeometry(.31,.14,4,1),new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...light},
+      vertexShader:"varying vec2 uv0;varying float lit;void main(){uv0=uv;vec3 p=position;p.z+=sin(uv.x*6.28)*.014;vec4 w=instanceMatrix*vec4(p,1.);vec3 n=normalize(mat3(instanceMatrix)*vec3(-cos(uv.x*6.28)*.5,0.,1.));lit=.62+.38*abs(n.y);gl_Position=projectionMatrix*viewMatrix*w;}",
+      fragmentShader:`varying vec2 uv0;varying float lit;${common} void main(){vec2 d=abs(uv0-.5);float rim=step(.44,max(d.x,d.y)),disc=1.-step(.23,length((uv0-.5)*vec2(2.1,1.)));vec3 c=mix(mix(vec3(.2,.52,.27),vec3(.74,.9,.68),rim),vec3(.74,.9,.68),disc);gl_FragColor=emit(c*(skyTop+key*.34)*lit,1.);}`}),this.max);
     this.mesh.frustumCulled=false;this.mesh.count=0;scene.add(this.mesh);
   }
   update(list:readonly Drop[]|undefined,now:number,time:number){
-    let n=0;for(const d of list??[]){const left=d.until-now;if(n>=this.max||left<4&&left*6%1<.4)continue;at.setFromEuler(turn.set(.35,time*2.6+d.spin,Math.sin(time*3+d.spin)*.25));this.mesh.setMatrixAt(n++,pose.compose(spot.set(d.x,d.y+.42+Math.sin(time*3.4+d.spin)*.08,d.z),at,unit))}
+    let n=0;for(const d of list??[]){const left=d.until-now;if(left<4&&left*6%1<.4)continue;
+      for(let i=0;i<4&&n<this.max;i++){const a=i*2.4+d.x*9,r=d.vy?.1:.12+i*.09,lift=d.vy?d.spin+i:Math.max(0,Math.sin(time*2.1+a*3))**4*.6;at.setFromEuler(turn.set(lift-Math.PI/2,0,a*2));this.mesh.setMatrixAt(n++,pose.compose(spot.set(d.x+Math.sin(a)*r,d.y-.085+i*.004+(d.vy?i*.06:lift*.07),d.z+Math.cos(a)*r),at,unit))}}
     this.mesh.count=n;if(n)this.mesh.instanceMatrix.needsUpdate=true;
   }
   dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose();this.mesh.dispose()}
