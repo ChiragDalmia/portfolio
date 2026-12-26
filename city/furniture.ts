@@ -1,4 +1,4 @@
-import { board,furniture,gates,lane,leaf,type Kind,type Label,type Layout,type Thing } from "./rooms.ts";
+import { board,furniture,leaf,type Kind,type Label,type Layout,type Thing } from "./rooms.ts";
 import type { Point } from "./spatial.ts";
 
 const wood="#b98a63",dark="#24304a",milk="#fff7e8",gold="#ffc23d",red="#e8584a",teal="#2fa6a0",blue="#3a6fd0",pink="#ff7fa5",sun="#ffb52e";
@@ -54,14 +54,13 @@ const plans:Record<Kind,(k:Kit,seed:number,name:string)=>Shell>={
   // Safe Enough: a desk, a course wall, four bays and the way out to the yard.
   school(k){
     k.counter(0,5.4,3.6,"#1f6f73",milk).rug(0,3,3.2,3.4,"#1f6f73").screen(0,13.9,7,2.2,1.3,"#bfeadf",100).box(0,12,3.4,1,.9,wood).as("desk").sofa(-7.6,2.4,teal).plant(-9,1).plant(9,1);for(let i=0;i<3;i++)k.put("monitor",-1.1+i*1.1,12.1,.8,.05,.55,dark,1.02);
-    [red,"#9a6be0","#8ccf5a",sun].forEach((c,i)=>{const z=4.6+i*2.5;k.rug(8.6,z,2.4,2.2,c).box(9.86,z,.1,2,1.4,c,1.2,70,false).as("bay",{n:i}).mark("bay"+i,8.2,z)});
+    [red,"#9a6be0","#8ccf5a",sun].forEach((c,i)=>{const z=4.6+i*2.5;k.rug(8.6,z,2.4,2.2,c).box(9.86,z,.1,2,1.8,c,1.2,70,false).as("bay",{n:i}).mark("bay"+i,8.2,z)});
     for(let i=0;i<8;i++)k.mark("drum"+i,3+i%2*1.1,6+Math.floor(i/2)*1.7);
     k.box(-9.8,10,.12,3,2.8,"#c8d2d8",0,30,false).as("gate");
     return k.lamp(0,5,3.6).lamp(0,11,3.6).lamp(7,8,3.6).lamp(-7,8,3.6).mark("course",0,10.8).mark("yard",-8.6,10).mark("labels",5.4,4),shell(20,14.4,"#dfe7ea","#f4f8f7","#1f6f73",{x:0,z:4.2},["suit",0,6.6],4.6);
   },
   // The yard behind it, coned off for driving tests.
   yard(k){
-    for(let t=.12;t<gates.length+1;t+=.16)k.tub(...lane(t),.17,.02,milk,0,0,false);
     for(const [x,z,w,d] of [[-27,4.1,5,.16],[-27,8.9,5,.16],[-24.5,6.5,.16,4.8],[4.4,37.4,8,.16],[4.4,42.6,8,.16],[8.4,40,.16,5.2]])k.box(x,z,w,d,.02,sun,0,0,false);
     // Old tires where people used to go straight on.
     for(const [x,z] of [[30.4,8],[30.4,10],[30.4,12],[30.4,24],[30.4,26],[-30.4,30],[-30.4,34],[-30.4,36],[-30.4,38],[20,42],[22,42]])for(let i=0;i<3;i++)k.tub(x,z,.62,.32,i%2?milk:dark,i*.33);

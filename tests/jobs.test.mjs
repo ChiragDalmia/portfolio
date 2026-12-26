@@ -47,12 +47,27 @@ test("three tests at Safe Enough earn three certificates, and those open better 
   const {town,b,g,far}=start({cash:100,owned:["moto","taxi"]}),d=town.doors.find(o=>o.kind==="school"),s=town.school;put(g,{x:d.x+Math.sin(d.yaw),z:d.z+Math.cos(d.yaw),y:d.y});b.press("Go into "+d.name,d,{near:.5});
   b.press("Ask about",town.room.mark("desk"),{near:.4});b.choose("Hazard");const bays=["flammable","corrosive","gas under pressure","toxic"];
   while(s.now==="labels")if(!s.held)b.press("Pick up",s.drums.filter(o=>!o.on).sort((p,q)=>far(p)-far(q))[0],{near:.5,seconds:30});else b.press("Put it with "+bays[s.held.is%4],town.room.mark("bay"+s.held.is%4),{near:.4,seconds:30});
-  assert.ok(town.certs.has("labels"));if(town.menu)b.choose("Leave");
+  assert.ok(town.certs.has("labels"));assert.ok(town.menu.seal,"no certificate to see");b.choose("Take the certificate");
   b.press("Cone course",town.room.mark("yard"),{near:.4});for(let n=0;s.now==="cones"&&n<9000;n++){const q=town.goal,c=g.riding,off=Math.atan2(q.x-c.x,q.z-c.z)-c.yaw,a=Math.atan2(Math.sin(off),Math.cos(off)),v=Math.hypot(c.vx,c.vz);b.step({y:v<(Math.abs(a)>.5?7:12)?1:-.3,x:Math.max(-1,Math.min(1,-a*2.4))})}
-  assert.ok(town.certs.has("cones"));if(town.menu)b.choose("Leave");
-  b.press("Course builder",town.room.mark("course"),{near:.4});for(const x of ["Enrolment","Identity","Training","Attendance","Assessment","Issuance","Verification","Launch"])b.choose(x);assert.deepEqual([...town.certs].sort(),["cones","course","labels"]);
+  assert.ok(town.certs.has("cones"));assert.ok(town.menu.seal);b.choose("Take the certificate");assert.equal(town.room.kind,"school");
+  b.press("Course builder",town.room.mark("course"),{near:.4});for(const x of ["Enrolment","Identity","Training","Attendance","Assessment","Issuance","Verification","Launch"])b.choose(x);assert.deepEqual([...town.certs].sort(),["cones","course","labels"]);b.choose("Take the certificate");
   town.exit();const plain=start({owned:["taxi"]}),offer=(t,kind)=>{t.jobs.done=1;t.jobs.start(kind);const j=t.jobs.now;t.jobs.now=undefined;return j};
   for(const kind of ["courier","taxi"]){assert.ok(offer(town,kind).hot,kind);assert.ok(!offer(plain.town,kind).hot,kind)}assert.ok(town.trade.trained&&!plain.town.trade.trained);
+});
+const lesson=(id,save={})=>{const o=start(save),{town,b}=o,d=town.doors.find(o=>o.kind==="school");town.enter(d);b.wait(.1);town.school[id]();b.wait(.1);return {...o,s:town.school}};
+test("between two mats the nearer bay is the one on offer, and the third wrong drum ends the test",()=>{
+  const {town,b,g,s}=lesson("labels"),order=["flammable","corrosive","gas under pressure","toxic"];s.held=s.drums[0];
+  for(let i=0;i<4;i++){const p=s.bay(i);for(const off of [-.9,0,.9]){put(g,{...town.room.at(8.2,town.room.local(p).z+off),y:200});b.step();assert.equal(g.prompt?.text,"Put it with "+order[i],off+" m from the middle of bay "+i)}}
+  for(let i=1;i<3;i++){s.held=s.drums.find(d=>!d.on);s.drop((s.held.is+1)%4);assert.match(town.note.text,/Mistake/);assert.match(s.todo,new RegExp("mistakes "+i+" of 2"));b.wait(1.4)}
+  s.held=s.drums.find(d=>!d.on);s.drop((s.held.is+1)%4);assert.ok(s.over>0,"he may go on for ever");b.wait(2);assert.equal(s.wrong,0);assert.equal(s.drums.filter(d=>d.on).length,0);assert.ok(!town.certs.has("labels"));
+});
+test("a wrong step in the course builder says so",()=>{
+  const {town,b}=lesson("build");b.choose("Issuance");assert.match(town.menu.text,/Not yet: issuance comes later\..*Mistakes left: 2/);b.choose("Enrolment");assert.match(town.menu.text,/^What comes after enrolment/);
+});
+test("cones stand still until somebody hits them",()=>{
+  const {town,b,g,s}=lesson("drive"),size=s.cones.map(o=>o.size),q=town.goal;b.wait(1);assert.deepEqual(s.cones.map(o=>o.size),size);
+  Object.assign(g.riding,{x:q.x,z:q.z});Object.assign(g.hero,{x:q.x,z:q.z});for(let i=0;i<30&&!s.gate;i++){const c=g.riding,[x,z]=[town.room.at(-9,8).x-c.x,town.room.at(-9,8).z-c.z],l=Math.hypot(x,z);Object.assign(c,{x:c.x+x/l*.2,z:c.z+z/l*.2});Object.assign(g.hero,{x:c.x,z:c.z});b.step()}
+  assert.equal(s.gate,1);b.step();assert.ok(s.cones.filter(o=>!o.down).every(o=>o.y===200&&!o.vy),"a cone hopped");
 });
 test("a shop sells while you play and at no other time",()=>{
   const {town,b}=start({shops:{mango:{...shop}}}),book=()=>town.trade.books.mango;b.wait(30);const till=book().till;assert.ok(till>0&&book().stock<40);
