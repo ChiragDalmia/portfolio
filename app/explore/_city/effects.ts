@@ -13,7 +13,7 @@ const flame=["#ffb52e","#ff7a3c","#ffe08a"];
 // Sand, grass and earth throw up dust. Squares, yards, car parks and anything built are as hard as the road.
 const loose=new Set([0,3,5]),soft=({world,plan}:Game,x:number,y:number,z:number)=>!world.road(x,z)&&y-world.land(x,z)<.2&&loose.has(plan.zone[Math.floor((z-north)/cellSize)*nx+Math.floor((x-west)/cellSize)]);
 // Water has no dust: what would raise some there throws white drops instead.
-export const awash=({world}:Game,x:number,y:number,z:number)=>world.land(x,z)<-.02&&y<.8;
+const awash=({world}:Game,x:number,y:number,z:number)=>world.land(x,z)<-.02&&y<.8;
 // Fireworks go up where you are looking.
 const show=(view:Scene,n:number,at:{x:number;y:number;z:number})=>{for(let i=0;i<n;i++){const a=view.lens.yaw+(Math.random()-.5)*1.3,d=48+Math.random()*55;view.booms.push({t:view.time+.2+i*.3,x:at.x+Math.sin(a)*d,y:at.y+15+Math.random()*24,z:at.z+Math.cos(a)*d,n:1})}};
 
