@@ -10,7 +10,7 @@ import type { Plan } from "./plan.ts";
 import { specs,speed } from "./ride.ts";
 import { callers,Room,doors,furniture,open,up,type Door,type Kind } from "./rooms.ts";
 import type { Save } from "./save.ts";
-import { School,type Cert } from "./school.ts";
+import type { Cert,School } from "./school.ts";
 import { golden,Sky } from "./sky.ts";
 import { clamp,type Point } from "./spatial.ts";
 import { Trade,firms } from "./trade.ts";
@@ -34,11 +34,14 @@ const names:Record<string,string>={moto:"motorbike",bmx:"bike",hatch:"hatchback"
 const called=(m:string)=>names[m]??m;
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const looks=["#69727e","#74725b","#86594d","#516489","#8d8c88"];
+// The tests come a moment after the first picture (school.ts puts itself here), and until then nobody is taking one.
+export const lessons:{open?:(t:Town)=>School}={};
+const shut={now:"",todo:"",left:-1,drums:[],clear(){},step(){},spots:()=>[]} as unknown as School;
 export class Town {
-  plan:Plan;game:Game;missions:Missions;sky:Sky;games:Games;trade:Trade;jobs:Jobs;school:School;doors:Door[];huts:Map<string,Hut>;
+  plan:Plan;game:Game;missions:Missions;sky:Sky;games:Games;trade:Trade;jobs:Jobs;taught?:School;doors:Door[];huts:Map<string,Hut>;
   room?:Room;menu?:Menu;bowl?:Bowl;certs=new Set<Cert>();owned:string[]=[];kit=new Set<string>();look=0;note?:{text:string;until:number};after?:Point&{kind:Job;until:number};disc=0;tip?:Point&{y:number;i:number};held=false;mute=false;rail:Loose[]=[];spots:Spot[]=[];gift?:{id:string;from:string};change?:Status["change"];had=0;
   constructor(plan:Plan,save?:Partial<Save>,small=false,huts:Hut[]=[]){
-    this.plan=plan;const g=this.game=new Game(plan,small);this.doors=doors(plan);this.huts=new Map(huts.map(h=>[h.title,h]));this.trade=new Trade(g);this.jobs=new Jobs(this);this.school=new School(this);
+    this.plan=plan;const g=this.game=new Game(plan,small);this.doors=doors(plan);this.huts=new Map(huts.map(h=>[h.title,h]));this.trade=new Trade(g);this.jobs=new Jobs(this);
     this.certs=new Set(save?.certs??[]);this.owned=[...save?.owned??[]];this.kit=new Set(save?.kit??[]);this.look=save?.look??0;this.fit();g.cash=this.had=save?.cash??0;g.parcels=new Set(save?.parcels??[]);
     for(const [id,b] of Object.entries(save?.shops??{}))this.trade.books[id]={...b};this.trade.trained=this.certs.has("course");
     this.games=new Games(g,{...save?.best});this.missions=new Missions(this,save?.missions);this.sky=new Sky(save?.hour??golden,save?.rain);g.world.wet=this.sky.air.wet;this.rail=[...this.pins()];g.items.push(...this.rail);
@@ -107,6 +110,7 @@ export class Town {
   get leave():Row{return {text:"Leave",act:()=>this.close()}}
   job(kind:Job,text:string,note:string):Row{const busy=!!this.jobs.now||!!this.missions.now;return {text,note:busy?"Finish the job you have first.":note,off:busy,act:()=>{this.close();this.outside(()=>this.jobs.start(kind))}}}
   quit():Row[]{return this.jobs.now?[{text:"Drop the current job",act:()=>{this.close();this.outside(()=>this.jobs.stop("Job dropped."))}}]:[]}
+  get school(){return this.taught??(lessons.open?this.taught=lessons.open(this):shut)}
   dispatch():Menu{return {title:"Courier desk",text:"Parcels all over town. Quick hands get tips.",rows:[this.job("courier","Take a courier run",this.certs.has("labels")?"Every other load is hazardous and pays more.":"Pays by distance. Hazardous loads need a Safe Enough certificate."),...this.quit(),this.leave]}}
   deal():Menu{const g=this.game;return {title:"Nana Bolt's garage",text:"Everything runs. Most of it stops.",facts:[["You have",cash(g.cash)]],rows:[this.job("tow","Recover a car","Follow the owner until he stops, then drive it here."),...deals.map(([m,name,price,note])=>this.owned.includes(m)?{text:name,value:"Yours",note:"Bring it round",act:()=>{this.close();this.fetch(m,"Here comes the "+called(m)+".")}}:{text:name,value:cash(price),note,off:g.cash<price,act:()=>{if(this.buy(m))this.close()}}),...this.quit(),this.leave]}}
   sail():Menu{return {title:"Cap Ferro",text:"Forty years at sea and I have only sunk twice.",rows:[this.job("boat","Take guests out","Three sights and back. Slow down at each one."),this.job("courier","Take a parcel for Ferro","Pays by distance."),...this.quit(),this.leave]}}

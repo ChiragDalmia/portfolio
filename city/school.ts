@@ -2,7 +2,7 @@ import type { Loose,Vehicle } from "./game.ts";
 import type { Menu,Row } from "./menu.ts";
 import { gates,lane,up } from "./rooms.ts";
 import { offset,type Point } from "./spatial.ts";
-import type { Spot,Town } from "./town.ts";
+import { lessons,type Spot,type Town } from "./town.ts";
 
 // Safe Enough. Three tests, three certificates, and better work for whoever has them.
 export type Cert="labels"|"cones"|"course";
@@ -143,3 +143,4 @@ export class School {
     return [{...r.mark("labels"),r:1.5,text:"Hazard label test",go:()=>this.labels()},{...r.mark("yard"),r:1.6,text:"Cone course",go:()=>this.drive()},{...r.mark("course"),r:1.5,text:"Course builder",go:()=>this.build()}];
   }
 }
+lessons.open=t=>new School(t);
