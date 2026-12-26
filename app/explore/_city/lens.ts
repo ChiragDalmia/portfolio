@@ -76,12 +76,13 @@ export class Lens {
     if(!o)return 1;o.about(game,x,y,z);const k=skip/far;return Math.min(1,Math.max(0,k+o.ray(x+dx*k,y+dy*k,z+dz*k,dx*(1-k),dy*(1-k),dz*(1-k))*(1-k)-.25/far));
   }
   // Somebody else holds the camera. A narrow screen widens the lens and steps back, so both people stay in the picture.
-  shoot([x,y,z,tx,ty,tz,fov=46]:Look,game:Game,aspect:number,shot?:Pick<Shot,"clear"|"hand">&{tall?:unknown},dt=0){
-    const slim=aspect<1&&shot?.tall?1:Math.max(1,1.5/aspect),wide=Math.min(1.6,slim),back=clamp(slim*.72/wide,1,1.6)-1,hand=dt?shot?.hand??0:0;
+  // With reduced motion the hands are still, and it turns by no more than `most` in a frame: whatever is quicker than that leaves the picture.
+  shoot([x,y,z,tx,ty,tz,fov=46]:Look,game:Game,aspect:number,shot?:Pick<Shot,"clear"|"hand">&{tall?:unknown},dt=0,most=0){
+    const was=this.yaw,tilt=this.pitch,slim=aspect<1&&shot?.tall?1:Math.max(1,1.5/aspect),wide=Math.min(1.6,slim),back=clamp(slim*.72/wide,1,1.6)-1,hand=dt&&!most?shot?.hand??0:0;
     if(shot?.clear){const k=this.open(game,tx,ty,tz,x-tx,y-ty,z-tz,.6);if(k*Math.hypot(x-tx,y-ty,z-tz)>1){x=tx+(x-tx)*k;y=ty+(y-ty)*k;z=tz+(z-tz)*k}}
     if(back){const k=back*this.open(game,x,y,z,(x-tx)*back,(y-ty)*back,(z-tz)*back);x+=(x-tx)*k;y+=(y-ty)*k;z+=(z-tz)*k}
     const dx=tx-x,dy=ty-y,dz=tz-z,t=this.t+=dt,sway=(a:number)=>hand*(Math.sin(t*1.3+a)+.6*Math.sin(t*2.9+a*2)+.25*Math.sin(t*7.1+a));this.lane=true;this.still=true;this.inside=false;this.x=x+sway(1)*.012;this.z=z+sway(4)*.012;this.y=Math.max(y,game.world.floor(x,z,y,.2)+.3)+sway(2)*.014;
-    this.yaw=Math.atan2(dx,dz)+sway(0)*.0045;this.pitch=-Math.atan2(dy,Math.hypot(dx,dz)||.01)+sway(3)*.004;this.roll=sway(5)*.0025;this.shake*=.9;this.near=close;this.fov=wide===1?fov:Math.min(92,2*Math.atan(Math.tan(fov*Math.PI/360)*wide)*180/Math.PI);
+    this.yaw=Math.atan2(dx,dz)+sway(0)*.0045;this.pitch=-Math.atan2(dy,Math.hypot(dx,dz)||.01)+sway(3)*.004;if(most){const a=wrap(this.yaw-was),b=this.pitch-tilt,k=Math.min(1,most/(Math.hypot(a,b)||1));this.yaw=wrap(was+a*k);this.pitch=tilt+b*k}this.roll=sway(5)*.0025;this.shake*=.9;this.near=close;this.fov=wide===1?fov:Math.min(92,2*Math.atan(Math.tan(fov*Math.PI/360)*wide)*180/Math.PI);
   }
   // Once everybody is in place the heads are given theirs in the picture. Whoever does that comes with the first film.
   compose(...a:Parameters<typeof import("./framing").frame> extends [unknown,...infer R]?R:never){if(operator)operator(this,...a);else if(!sent){sent=true;import("./framing").then(m=>{operator=m.frame},()=>{setTimeout(()=>{sent=false},9000)})}}

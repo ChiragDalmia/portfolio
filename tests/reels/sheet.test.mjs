@@ -54,6 +54,16 @@ test("with a drum in his arms he is shown the way to the bays, and before that b
   const ahead=p=>Math.abs(wrap(Math.atan2(p.x-g.hero.x,p.z-g.hero.z)-g.hero.yaw));assert.ok(s.drums.every(d=>ahead(d)<.5));assert.ok([0,1,2].every(i=>ahead(s.bay(i))<.65));assert.match(town.note.text,/bays are by the sea/);
   const d=s.drums[0];b.press("Pick up the "+load[d.is].toLowerCase(),()=>({x:d.x,z:d.z}),{near:.3,seconds:20});assert.ok(s.held);assert.ok(town.goal.x>62&&gap(town.goal,g.hero)>7,"no arrow with a drum");assert.ok([0,1,2,3].every(i=>gap(town.goal,s.bay(i))>3),"it gives the answer away");
 });
+test("he knows the cart when he can see it",()=>{
+  const h=open("sheet"),{b,game:g}=h;let seen=0;b.watch.push(()=>{for(const e of g.events)if(e.kind==="line"&&e.who==="sheet-labels-2"){const c=g.sets.get("cart");seen++;assert.ok(gap(c,g.hero)<16.1&&Math.abs(wrap(Math.atan2(c.x-g.hero.x,c.z-g.hero.z)-g.view))<.5,"it is behind him")}});
+  h.film();away(h);h.film();sort(h);assert.equal(seen,1);
+});
+test("the plates have no music under them, and it is back when Khan has said his line, watched or skipped",()=>{
+  for(const films of ["watch","skip"]){
+    const h=open("sheet",{take:3,films});sort(h);h.film();const all=h.log.events.map(e=>e.kind==="line"?e.who:e.kind==="cue"?e.what:""),a=all.indexOf("hush"),b=all.lastIndexOf("back");
+    assert.ok(b>a,films+": the band never comes back");if(films==="watch")assert.ok(a>=0&&a<all.indexOf("sheet-plates-4")&&b>all.indexOf("sheet-plates-4"),"tin with a tune");
+  }
+});
 test("he is told to stop where he has to stop",()=>{
   const h=open("sheet",{take:1}),{b,story:s}=h,said=new Set();b.watch.push(()=>{if(s.step===1&&!s.film&&h.game.riding&&gap(h.game.hero,{x:49,z:-183})<25&&Math.hypot(h.game.riding.vx,h.game.riding.vz)>6)said.add(h.town.todo)});away(h);assert.deepEqual([...said],["Stop at Safe Enough"]);
 });

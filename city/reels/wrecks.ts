@@ -42,7 +42,7 @@ const cards=new WeakMap<Story,number[][]>();
 // A ball that is nobody's turn: the lane shows it, and keeps no score.
 const first=new WeakMap<Story,Bowl>();
 const roll=(s:Story,g:Game,dt:number)=>{const b=first.get(s)!,t=s.town;b.step(dt,{x:0,act:false});for(const f of b.hits)g.emit("break",{x:lane.x+b.x,y:1.7,z:lane.z-b.z},f,"pin");t.bowl=b;t.show();t.bowl=undefined};
-const duel=(s:Story)=>{const b=s.town.bowl!,rolls=(b.against("Skeet",[]),b.foe!.rolls);for(const r of cards.get(s)??[]){rolls.push(ball(s,b));b.rolls.splice(-1,0,[...r])}s.n.threw=rolls.length;s.n.rolls=b.rolls.flat().length;if(s.takes<4)s.say(pick("one",s.takes),.3)};
+const duel=(s:Story)=>{const b=s.town.bowl!,rolls=(b.against("Skeet",[]),b.foe!.rolls);for(const r of cards.get(s)??[]){rolls.push(ball(s,b));b.rolls.splice(-1,0,[...r])}s.n.threw=rolls.length;s.n.first=s.n.rolls=b.rolls.flat().length;if(s.takes<4)s.say(pick("one",s.takes),.3)};
 // What he has already said, from one take to the next. Nobody hears the same joke twice in one match.
 const kept=new WeakMap<Story,Record<string,number>>();
 const recall=(s:Story)=>{const was=kept.get(s);if(s.takes>1&&was)for(const k in was)if(k.startsWith("bark-"))s.n[k]=was[k];kept.set(s,s.n)};
@@ -203,10 +203,10 @@ const steps:Step[]=[
       if(b.theirs)serve(s,g,b);
       else{
         if(s.n.turn>=0){s.n.turn=-1;
-          // How it is done is said when it is your ball, and not before.
-          if(!s.n.told){s.n.told=1;t.tell(how)}
           if(acts[Math.min(s.takes,acts.length)-1][f.rolls.length-1])s.cuts++;s.pose("skeet","arms")}
-        Object.assign(a,{x:a.x+(his.x-a.x)*.08,z:a.z+(his.z-a.z)*.08,yaw:2.4});a.clip??="arms";s.n.idle=b.phase==="aim"?(s.n.idle??0)+1/60:0;if(s.n.idle>7){s.n.idle=0;chat(s,"idle",4,14,4)}
+        Object.assign(a,{x:a.x+(his.x-a.x)*.08,z:a.z+(his.z-a.z)*.08,yaw:2.4});a.clip??="arms";s.n.idle=b.phase==="aim"?(s.n.idle??0)+1/60:0;
+        // How it is done stays up from your first ball until you have thrown it, and comes back whenever you only stand there.
+        if(rolls===s.n.first&&(b.phase==="aim"||b.phase==="power"))t.tell(how,.6);if(s.n.idle>7){s.n.idle=0;t.tell(how,7);chat(s,"idle",4,14,4)}
       }
       if(f.rolls.length>s.n.threw){s.n.threw=f.rolls.length;if(b.note==="STRIKE")g.emit("cheer",a,.5)}
       if(rolls>s.n.rolls){
@@ -216,7 +216,7 @@ const steps:Step[]=[
       }
     },
     // He is still in the lane when the panel comes up over it.
-    spots:spot({x:lane.x,z:lane.z+2},"Back to the game",s=>{s.town.lane()},3.4)},
+    spots:spot({x:lane.x,z:lane.z+2},"Back to the game",s=>{s.town.lane();s.town.note=undefined},3.4)},
 
   {film:[
     {...close("skeet",.18,2.9,32,{side:.4,turn:-.08}),say:["wrecks-tip-1"],fade:"in",begin:s=>{s.town.note=undefined;crew(s);shoo(s,lane,46);empty(s,{x:his.x-6,z:his.z-5},16);s.put("skeet",his.x,his.z,.72,undefined,"shrug");s.place(95.9,-432.5,-2.42)},tick:calm},
