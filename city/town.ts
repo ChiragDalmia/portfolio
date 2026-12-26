@@ -141,7 +141,7 @@ export class Town {
     if(!c&&!(s.now&&!s.quiet&&!s.goal)){const v=g.beside();if(v&&g.gap(v,h)<cost)best={x:v.x,z:v.z,r:0,text:this.label(v),go:()=>g.enter(v)}}
     if(best)g.prompt=best;
   }
-  label(c:Vehicle){const on=specs[c.model].kind==="bike"||c.model==="jetski"?"Get on ":"Get in ";return c.id==="first"?on+"Moxie's bike":c.id==="gold"?on+"Duke's gold car":c.id==="taxi"?on+"the taxi":c.id==="wings"?on+"Cap Ferro's plane":c.id==="boat"?on+"Cap Ferro's boat":c.mine?on+"your "+called(c.model):c.loan?on+"the "+called(c.model):"Take the "+called(c.model)}
+  label(c:Vehicle){const on=specs[c.model].kind==="bike"||c.model==="jetski"?"Get on ":"Get in ";return c.id==="first"?on+"Moxie's bike":c.id==="gold"?on+"Duke's gold car":c.id==="taxi"?on+"the taxi":c.id==="blue"?on+"the blue car":c.id==="wings"?on+"Cap Ferro's plane":c.id==="boat"?on+"Cap Ferro's boat":c.mine?on+"your "+called(c.model):c.loan?on+"the "+called(c.model):"Take the "+called(c.model)}
   // Bowling. The pins stand there whether or not anybody is playing.
   *pins():Generator<Loose>{for(const p of new Bowl().pins)yield this.piece("pin",p.x0,p.z0,.44)}
   piece(kind:Loose["kind"],x:number,z:number,size:number):Loose{const px=line.x+x,pz=line.z-z,o={kind,x:px,z:pz,y:this.game.world.land(px,pz)+.06,yaw:0,size,tint:kind==="ball"?"#3a6fd0":"#fff7e8",vx:0,vy:0,vz:0,spin:0,tilt:0,gone:1e12} as Loose;o.at=o;return o}

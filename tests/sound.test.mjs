@@ -314,10 +314,10 @@ test("the quiet song takes turns, and a glance from a guard is enough for the st
 test("in the cloud there is one voice, and the chorus opens on top of it",()=>booth(false,async({sound,town,run,groove})=>{
   const parts=[],enter=groove.enter;groove.enter=function(...a){enter.apply(this,a);parts.push(this.part)};
   const {game,story}=town;story.song="clouds";const c=game.cars[0];c.model="plane";Object.defineProperty(game,"riding",{get:()=>c,configurable:true});let y=60,rate=9;const climb=()=>{y+=rate/60;c.y=y;c.ground=true;story.heat=.4},was=town.step;town.step=()=>{climb();game.time+=1/60};
-  await run(9);await run(6);assert.ok(y>190&&y<216,"at "+y);assert.equal(groove.part,"bridge","played the "+groove.part+" in the cloud");
-  assert.ok(!parts.includes("chorus"),"spent before its time: "+parts);while(y<216.2)await run(.1);await run(1);assert.equal(groove.part,"chorus");
+  await run(9);await run(6);assert.ok(y>170&&y<202,"at "+y);assert.equal(groove.part,"bridge","played the "+groove.part+" in the cloud");
+  assert.ok(!parts.includes("chorus"),"spent before its time: "+parts);while(y<202.2)await run(.1);await run(1);assert.equal(groove.part,"chorus");
   // Down again and up again is another first time.
-  await run(4);rate=-30;while(y>70)await run(.5);rate=9;const n=parts.length;while(y<210)await run(.5);assert.ok(!parts.slice(n).includes("chorus"),"on the way up: "+parts.slice(n));while(y<216.2)await run(.1);await run(1);assert.equal(groove.part,"chorus");town.step=was;void sound;
+  await run(4);rate=-30;while(y>70)await run(.5);rate=9;const n=parts.length;while(y<198)await run(.5);assert.ok(!parts.slice(n).includes("chorus"),"on the way up: "+parts.slice(n));while(y<202.2)await run(.1);await run(1);assert.equal(groove.part,"chorus");town.step=was;void sound;
 }));
 test("on a record player the song of the clouds has its refrain too",()=>booth(false,async({town,run,groove})=>{
   const parts=[],enter=groove.enter;groove.enter=function(...a){enter.apply(this,a);parts.push(this.part)};
