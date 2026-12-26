@@ -1,4 +1,4 @@
-import * as T from "../core.js";
+import * as T from "./engine";
 import type { Hand } from "./controls";
 import { font,picture,sheet } from "./lettering";
 import type { Light } from "./rig";

@@ -1,4 +1,4 @@
-import * as T from "../core.js";
+import * as T from "./engine";
 import { clamp,offset } from "../../../city/spatial";
 import { coast,north,shore,southern,west,easternmost } from "../../../city/land";
 import { finish,house,start } from "../../../city/games";

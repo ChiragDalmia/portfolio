@@ -1,4 +1,4 @@
-import * as T from "../core.js";
+import * as T from "./engine";
 import { MIRROR,MOVING } from "./daylight";
 import { facade } from "./facade";
 import { count,spin,times,V,type Pose } from "./motion";

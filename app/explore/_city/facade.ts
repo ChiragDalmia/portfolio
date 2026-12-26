@@ -1,4 +1,4 @@
-import * as T from "../core.js";
+import * as T from "./engine";
 import { paintMaterial,type Light } from "./rig";
 
 // What a lawn is coloured, seen from above.

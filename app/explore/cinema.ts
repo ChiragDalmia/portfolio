@@ -1,4 +1,4 @@
-import * as T from "./core.js";
+import * as T from "three";
 
 // Everything is lit in linear light. This is the only place that turns it
 // into display colour, so the city, the circuits and a fallback frame match.

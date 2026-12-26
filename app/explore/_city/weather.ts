@@ -1,10 +1,10 @@
-import * as T from "../core.js";
+import * as T from "./engine";
 import type { Vehicle } from "../../../city/game";
 import { specs } from "../../../city/ride";
 import { shore } from "../../../city/land";
 import { clamp,mix,smooth } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
-import { finish } from "../cinema";
+import { finish } from "./engine";
 import { soak } from "./facade";
 import { phase } from "./scenery";
 import type { Scene } from "./scene";
