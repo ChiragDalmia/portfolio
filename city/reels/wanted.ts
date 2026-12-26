@@ -200,7 +200,7 @@ const seen=(s:Story,g:Game,dt:number)=>{settle(s,g,dt);steer(s,g,dt)};
 const after=(s:Story,x:number,z:number,fov:number):Look=>{const c=s.go("taxi");return [x,1.9,z,c.x,2,c.z,fov]};
 const parks:Step={
   film:[
-    {for:3.2,from:()=>[-29.6,2.75,-465.4,-22.6,1.7,-446,44],to:()=>[-29.3,2.7,-465,-24.6,1.7,-449,42],tall:(s,k)=>[-28.7,2.85,-465.8,mix(-21,-26.2,k),1.9,-446,62],begin(s,g){s.place(-29.1,-462.9,.7);s.act();for(const id of order){const p=posts[id];stand(s,id,[p[0],p[1],angle({x:p[0],z:p[1]},{x:-24.4,z:-452}),p[3],p[4]])}void g},tick:(s,g,t,dt)=>seen(s,g,dt)},
+    {for:3.2,from:()=>[-29.6,2.75,-465.4,-22.6,1.7,-446,44],to:()=>[-29.3,2.7,-465,-24.6,1.7,-449,42],tall:(s,k)=>[-29,2.85,-465.5,mix(-21.5,-26.4,k),1.9,-446,62],begin(s,g){s.place(-29.1,-462.9,.7);s.act();for(const id of order){const p=posts[id];stand(s,id,[p[0],p[1],angle({x:p[0],z:p[1]},{x:-24.4,z:-452}),p[3],p[4]])}void g},tick:(s,g,t,dt)=>seen(s,g,dt)},
     {for:4.1,from:()=>[-28.6,1.75,-463,-24.5,1.75,-457.4,46],to:()=>[-28.5,1.7,-463.2,-24.3,1.7,-459.4,46],tall:s=>after(s,-31.4,-461.6,68),begin(s){s.place(-29.6,-464.9,.8);s.act("arms")},tick:(s,g,t,dt)=>seen(s,g,dt)},
     {for:3.4,from:()=>[-20.7,1.7,-463.6,-24.4,1.75,-458.4,52],to:()=>[-20.5,1.68,-463.8,-24.3,1.75,-460,50],tall:s=>after(s,-19.6,-463.9,62),begin(s){s.pose("invoice","look")},tick:(s,g,t,dt)=>seen(s,g,dt)},
     {for:2.6,from:()=>[-29.4,2.35,-460.9,-25.6,2.35,-461.8,46],to:()=>[-29.2,2.35,-461,-25.6,2.35,-461.8,43],tall:()=>[-29.7,2.3,-460.9,-26,2.25,-461.6,50],begin(s,g){s.pose("invoice","arms");s.pose("pip","clap");void g},tick(s,g,t,dt){settle(s,g,dt);if(t<.45)steer(s,g,dt);else if(!s.n.out){s.n.out=1;halt(s,g);g.emit("door",s.go("taxi"),.8,"taxi")}}},
