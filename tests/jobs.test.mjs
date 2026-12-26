@@ -86,7 +86,8 @@ test("guests see the water and pay for it",()=>{const t=start(all),{b,g}=t;b.pre
 test("a parcel is carried in his arms to somebody who waits at the door, and his hands are free afterwards",()=>{
   const {town,b,g}=start();put(g,{x:30,z:-150});b.wait(.2);town.jobs.start("courier");b.wait(.1);const j=town.jobs.now,d=j.door;assert.equal(g.hero.clip,"carry");
   put(g,{x:d.x+Math.sin(d.yaw)*7,z:d.z+Math.cos(d.yaw)*7,y:d.y});b.wait(.3);assert.ok(j.taker&&Math.hypot(j.taker.x-d.x,j.taker.z-d.z)<1,"nobody came to the door");
-  put(g,{x:d.x+Math.sin(d.yaw)*1.4,z:d.z+Math.cos(d.yaw)*1.4,y:d.y});b.wait(.2);assert.match(g.prompt.text,/parcel/i);b.tap("act");assert.ok(g.cash>0);assert.notEqual(g.hero.clip,"carry");assert.ok(!j.taker.stay);
+  put(g,{x:d.x+Math.sin(d.yaw)*1.4,z:d.z+Math.cos(d.yaw)*1.4,y:d.y});b.wait(.2);assert.match(g.prompt.text,/parcel/i);b.tap("act");assert.equal(g.cash,0,"paid before anybody has it");
+  for(let i=0;i<180&&town.jobs.now;i++)b.wait(1/60);assert.ok(g.cash>0);assert.notEqual(g.hero.clip,"carry");assert.equal(j.taker.clip,"carry","the box is in nobody's arms");assert.ok(Math.hypot(j.taker.x-g.hero.x,j.taker.z-g.hero.z)<1.3,"it flew from one to the other");assert.ok(!j.taker.stay);
 });
 test("a reload puts him back behind the same wheel, at the same hour, in the same rain",()=>{
   const {town,b,g}=start({hour:21});put(g,{x:30,z:-150});const c=g.car("mine","coupe",30,-150,0,"#ff7fa5");g.enter(c);b.wait(1.5);Object.assign(town.sky,{wet:true,next:1e9,air:{wet:1,rain:.7,fog:.1}});b.wait(.1);

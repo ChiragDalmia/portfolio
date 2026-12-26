@@ -171,7 +171,7 @@ export class Play {
     this.between.blend(alpha);
     // A step in quality clears the glass, so it comes before the picture and never after.
     if(this.settings.graphics===0&&this.cost)this.settle(gap,this.cost);
-    this.sketch();c.prepare(this.town,this.town.goal,t,this.roamed>1.6);this.hud.update(this.town,this.controls.using,c.chart.open,this.settings.leftHand,!!this.settings.captions);
+    this.sketch();c.prepare(this.town,this.town.goal,t,this.roamed>1.6);c.talk.mute=!this.settings.captions;this.hud.update(this.town,this.controls.using,c.chart.open,this.settings.leftHand,!!this.settings.captions);
     this.sound?.update(this.town,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},c.hour,t);
     c.draw(this.town);this.between.restore();c.later(performance.now()-begin);
     const b=c.beat;if(b.strong+b.weak>0){this.rumble(b.strong,b.weak,b.ms);c.beat={strong:0,weak:0,ms:0}}

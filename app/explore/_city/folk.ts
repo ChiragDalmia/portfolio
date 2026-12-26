@@ -15,7 +15,7 @@ import type { Frame } from "./vehicles";
 
 // The bodies each kind of person comes in. A name in the town goes before a trade.
 export const looks:Record<string,string>={
-  khan:"khan",moxie:"moxie",skeet:"skeet",duke:"duke",nana:"nana",ferro:"ferro",gupta:"gupta",blair:"blair",
+  valet:"waistcoat",khan:"khan",moxie:"moxie",skeet:"skeet",duke:"duke",nana:"nana",ferro:"ferro",gupta:"gupta",blair:"blair",
   surfer:"swim wave sun blond",influencer:"glam disco mint plum",kid:"boy lad girl",gym:"gym fit swim",retiree:"tweed argyle vest blair cardigan",lifeguard:"gym swim fit",tourist:"polo rose sky tee brown pink",
   detector:"vest argyle polo",yogi:"fit mint sun",dancer:"disco glam zipper hood",suit:"navy black exec blair waistcoat shirt",foodie:"cardigan sky rose plum red shirt",skater:"zipper hood track cowl lad",preacher:"waistcoat tweed",mime:"black",
   goon:"black duke waistcoat",cop:"patrol",crew:"worker",mechanic:"worker",clerk:"shirt exec tee",sailor:"ferro",bather:"swim sun gym fit",
@@ -113,7 +113,7 @@ export class Crowd {
       const p=a.pal,hx=h.x-a.x,hz=h.z-a.z,close=hx*hx+hz*hz;if(p&&a.state==="chat"){eyes.x=p.x;eyes.y=p.y+1.6;eyes.z=p.z;g.look=eyes}else if(near&&close<(a.fixed||a.state!=="stroll"?90:26)&&(says||a.fixed||a.state!=="stroll"||(time*.13+b.seed)%1<.6)){eyes.x=h.x;eyes.y=h.y+1.6;eyes.z=h.z;g.look=eyes}
       people.carry(b,g,min(.1,b.wait),time,(x,z,y)=>game.world.floor(x,z,y),near);b.wait=0;
     }
-    if(d<16||b.fog||b.age<1)this.veil(b,a.x,a.y,a.z,h,dt);else b.veil=0;this.seen++;people.show(b,a.x,a.y,a.z);if(d<46&&b.act){const what=b.act==="brolly"?"brolly"+hash(a.id)%3:b.act;if(what in this.things&&(d<22||b.act==="brolly"))this.hold(b,what,a.x,a.y,a.z)}
+    if(d<16||b.fog||b.age<1)this.veil(b,a.x,a.y,a.z,h,dt);else b.veil=0;this.seen++;people.show(b,a.x,a.y,a.z);if(d<46&&b.act){const what=b.act==="brolly"?"brolly"+hash(a.id)%3:b.act==="carry"?"parcel":b.act;if(what in this.things&&(d<22||b.act!==what))this.hold(b,what,a.x,a.y,a.z)}
   }
   private doing(a:Actor,b:Soul,go:number,says:boolean,time:number,rain:boolean):string|undefined{
     const calm=a.state==="stroll"||a.state==="chat"||a.state==="greet"||a.state==="still";if(rain&&calm&&!a.clip&&a.y>-.5&&covered(a))return "brolly";

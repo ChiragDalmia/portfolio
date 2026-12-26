@@ -340,7 +340,7 @@ export function plan(works:Work[]=[]):Plan{
   for(const [k,x,z,w,yaw] of [["dancer",84.4,-334.4,0,1.6],["influencer",91.6,-332.6,0,-2.1],["surfer",101,-333,5,0],["kid",90,-324,4,0],["gym",76,-343,0,1.4],["retiree",104.5,-340,0,2.8],["lifeguard",78,-319,5,0],["dancer",84.2,-337.2,0,1.2],["tourist",68,-338,6,0],["yogi",108,-326,0,3]] as [string,number,number,number,number][])cast(k,x,z,w,yaw);
   for(let i=0;i<26;i++){const z=-440+rng()*400,x=76+rng()*(coast(z)-90);if(Math.abs(z+250)>14&&!lane(x,z))cast(beach[i%beach.length],x,z,i%3?7:0)}
   for(let i=0;i<16;i++){const z=-470+i*27;if(Math.abs(z+250)>18)cast(town[i%town.length],61+rng()*4,z,9)}
-  for(let i=0;i<15;i++){const k=i%2?1:-1;cast(town[(i*3+1)%town.length],106+i*9.4,pier.z+k*(5.9+rng()*1.4),1.5,k>0?Math.PI:0,pier.y)}
+  for(let i=0;i<15;i++){const k=i%2?1:-1;cast(town[(i*3+1)%town.length],106+i*9.4,pier.z+k*(5.9+rng()*1.4),i%3?10:0,i%3?Math.PI/2:k>0?0:Math.PI,pier.y)}
   for(const t of tracks)if(t.way.walk)for(let s=22;s<t.length-15;s+=t.way.id==="strip"?46:62){
     const p=along(t,s),k=rng()<.5?-1:1,q=offset(p,p.yaw,k*(t.way.width/2+t.way.walk-1.1),0);
     if(open(q.x,q.z,.5)&&clear(q.x,q.z,.6))cast(pick(q.z>90?["suit","suit","tourist","foodie","preacher","mime"]:town),q.x,q.z,10,p.yaw);
