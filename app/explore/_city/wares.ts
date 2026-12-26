@@ -13,7 +13,7 @@ import { common,holes,shader,vertex } from "./shading";
 import type { Press } from "./squeeze";
 
 // The surfaces everything shares, in the order they are fetched. What stands on the beach comes first.
-const shelf=["sand","trod","prints","rock","scrub","turf","bark","wood","canvas","smooth","concrete","scans","more","leaves","plants","fronds"],urgent=[0,1,2,8,9,7,6,15,14,13,3,5,4,10,11,12];
+const shelf=["sand","trod","prints","rock","scrub","turf","bark","wood","canvas","smooth","concrete","scans","more","leaves","plants","fronds",...Array.from({length:8},(_,i)=>"shop"+i)],urgent=[0,1,2,8,9,7,6,15,14,13,3,5,4,16,17,18,19,20,21,22,23,10,11,12];
 type Shape={n:number;low:number[];span:number;cuts:number[];near?:number[]};
 type Skins={coat:{value:T.Texture|null};relief:{value:T.Texture|null}};
 
@@ -227,69 +227,22 @@ ${rain}
 }`;
 
 const shops=`uniform sampler2DArray coat;uniform sampler2DArray relief;uniform float arrive;
-// A shop behind the glass. Theme 0 is retail, 1 an arcade, 2 a workshop and 3 a studio.
+// The room behind the door and the goods in its window, both photographed: two trades to a layer.
+vec3 behind(vec2 q,float theme,float top,float lod,out float solid){
+  vec4 c=textureLod(coat,vec3(q.x,(q.y*top+(top>.3?0.:.375)+mod(theme,2.)*.5),16.+floor(theme*.5)),lod);solid=c.a;return pow(c.rgb,vec3(2.2));
+}
 vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){
-  float cells=max(1.,floor(w/3.1+.5)),cw=w/cells,id=min(floor(p.x/cw),cells-1.),x0=id*cw,s=rnd(vec2(id+1.3,floor(w*16.+.5)));
-  vec2 slope=max(abs(d.xy),.001)*(step(0.,d.xy)*2.-1.);
-  vec3 t=vec3(((d.x>=0.?x0+cw:x0)-p.x)/slope.x,((d.y>=0.?2.66:-.45)-p.y)/slope.y,2.3/d.z);
-  float k=min(t.x,min(t.y,t.z)),fine=1.-smoothstep(26.,60.,dist);
-  vec3 h=vec3(p,0.)+d*k,tone=s<.33?vec3(.5,.34,.22):s<.66?vec3(.3,.36,.35):vec3(.44,.38,.28);
-  if(theme>2.5)tone=mix(tone,vec3(.72,.66,.55),.6);else if(theme>1.5)tone=vec3(.24,.26,.29);else if(theme>.5)tone=vec3(.08,.05,.13);
-  vec3 space=tone;float lod=log2(max(1.,length(fwidth(p))*260.*(1.+h.z*.4)));
-  #define SKIN(l,q) (textureLod(coat,vec3(q,l),lod).rgb*2.)
-  if(k==t.z){
-    vec2 q=vec2(h.x/.27,h.y/.58),c=floor(q),f=fract(q);
-    float r=rnd(c+s*17.);space*=mix(vec3(1.),theme>.5&&theme<1.5?vec3(1.):SKIN(7.,h.yx*.5),.8);
-    vec3 item=.08+.5*pow(vec3(.5+.5*cos(6.28*(r+vec3(0.,.33,.67)))),vec3(1.4));
-    float on=step(theme<.5?.24:theme<1.5?2.:theme<2.5?.5:.72,r)*step(abs(f.x-.5),.36)*step(.08,f.y)*step(f.y,.32+.5*fract(r*7.3))*step(0.,h.y)*step(h.y,2.3);
-    float tall=.32+.5*fract(r*7.3),side=(f.x-.5)/.36;item*=(r>.55?.45+.65*sqrt(max(0.,1.-side*side)):.8+.2*step(side,.7))*(1.-.35*smoothstep(.12,.0,f.y-.08))*(.8+.5*step(abs(f.y/tall-.45),.16)*step(.4,fract(r*31.)));
-    space*=1.-.3*smoothstep(.75,1.,f.y)*step(theme,2.5)*fine;space=mix(space,item,on*fine*.94);
-    if(theme<.5||theme>1.5&&theme<2.5)space*=1.-.62*step(f.y,.08)*fine;
-    if(theme>.5&&theme<1.5)space+=vec3(1.6,.2,.75)*step(abs(h.y-2.1),.035)+vec3(.1,.95,1.2)*step(abs(h.y-1.86),.025);
-  }else if(k==t.y)space=d.y>0.?vec3(1.,.9,.74)*(.5+2.2*step(abs(h.x-x0-cw*.5),cw*.3)*step(abs(h.z-1.2),.1)):vec3(.3,.2,.13)*SKIN(7.,h.xz*.6)*(theme>1.5&&theme<2.5?.6:1.);
-  else space*=.66*mix(vec3(1.),SKIN(10.,h.zy*.4),.6);
-  // Corners are darker than walls.
-  vec3 near=vec3(min(h.x-x0,x0+cw-h.x),min(h.y+.45,2.66-h.y),2.3-h.z);if(k==t.x)near.x=9.;else if(k==t.y)near.y=9.;else near.z=9.;
-  space*=.55+.45*smoothstep(0.,.45,min(near.x,min(near.y,near.z)));
-  space*=1.18-.26*h.z;
-  // Window dressing stands just behind the pane.
-  vec2 m=p+d.xy*(.5/d.z)-vec2(x0+cw*.5,0.);
-  float dress=fract(s*9.7),here=0.;vec3 prop=tone;
-  if(theme>.5&&theme<1.5){
-    vec2 q=vec2((fract(m.x/.86)-.5)*.86,m.y);
-    float r=rnd(vec2(floor(m.x/.86),s*13.)),beat=.8+.2*sin(time*(2.+r*3.)+r*40.);
-    vec3 neon=.5+.5*cos(6.28*(r+vec3(0.,.33,.67)));
-    here=step(abs(q.x),.31)*step(q.y,1.72);
-    prop=mix(vec3(.05,.05,.08),neon*.25,step(.23,abs(q.x)));
-    prop=mix(prop,neon*2.1*beat*(.55+.45*step(.5,fract(q.y*13.+time*.7))),step(abs(q.x),.21)*step(abs(q.y-1.16),.17));
-    prop=mix(prop,neon*2.4,step(abs(q.x),.29)*step(abs(q.y-1.62),.07));
-  }else if(theme>1.5&&theme<2.5){
-    vec2 q=vec2(m.x+cw*.22,m.y),u=vec2(m.x-cw*.24,fract(m.y/.27)*.27-.135);
-    float chest=step(abs(q.x),.52)*step(q.y,1.02)*step(.06,q.y),tyre=step(abs(u.x),.36-1.6*u.y*u.y)*step(m.y,1.08);
-    here=max(chest,tyre);
-    prop=chest>.5?vec3(.4,.05,.04)*(1.-.5*step(fract(q.y*5.2),.12)):vec3(.03,.03,.035)*(1.+2.*step(abs(u.y),.025));
-  }else if(theme>2.5&&dress>.2){
-    vec2 q=vec2((fract(m.x/1.25)-.5)*1.25,m.y);
-    float r=rnd(vec2(floor(m.x/1.25),s*23.)),desk=step(abs(m.y-.7),.035)+step(abs(abs(q.x)-.55),.022)*step(m.y,.7);
-    float bezel=step(abs(q.x),.34)*step(abs(q.y-1.1),.23)+step(abs(q.x),.035)*step(abs(q.y-.8),.1),glass=step(abs(q.x),.31)*step(abs(q.y-1.1),.2);
-    here=max(desk,bezel);prop=desk>.5?vec3(.36,.24,.15):vec3(.04,.04,.05);
-    float code=step(abs(fract(q.y*17.)-.5),.24)*step(q.x,.24-.4*rnd(vec2(floor(q.y*17.),r*9.)))*step(-.26,q.x);
-    prop=mix(prop,mix(vec3(.05,.16,.3),r<.5?vec3(.45,1.25,1.1):vec3(1.3,.85,.3),code),glass);
-  }else if(dress<.7){
-    // Potted plants, cut from photographs.
-    vec2 q=vec2(abs(m.x)-cw*.27,m.y);float r=.17+.05*q.y,pot=step(abs(q.x),r)*step(q.y,.46);
-    here=pot;prop=vec3(.4,.2,.13)*(.35+.75*sqrt(max(0.,1.-q.x*q.x/(r*r))))*(1.-.4*step(.4,q.y)*step(q.y,.42));
-    for(int i=0;i<3;i++){float e=float(i)-1.,big=1.+.25*rnd(vec2(id,e+s));vec2 z=vec2((q.x-e*.1)*(i==1?-1.:1.)/big+.5,(q.y-.36+abs(e)*.08)/big);
-      if(z.x>.01&&z.x<.99&&z.y>.01&&z.y<.99){vec4 leaf=textureLod(coat,vec3((z*vec2(1.,-1.)+vec2(fract(s*3.)>.5?1.:0.,1.))*.5,14.),lod);if(leaf.a>.4){here=1.;prop=pow(leaf.rgb,vec3(2.2))*vec3(.75,.95,.7)*(.5+.6*z.y);}}}
-    vec2 u=vec2(abs(fract(m.x/.8)-.5)*.8,m.y);
-    if(step(abs(u.x),.17-.4*(u.y-1.92))*step(1.92,u.y)*step(u.y,2.14)>.5){here=1.;prop=vec3(1.5,1.1,.6);}
-  }else{
-    float top=step(abs(m.y-.62),.05)*step(abs(m.x),cw*.4),leg=step(abs(abs(m.x)-cw*.35),.03)*step(m.y,.6),r=rnd(vec2(floor(m.x/.34),s*31.));
-    float ware=step(abs(fract(m.x/.34)-.5),.34)*step(.66,m.y)*step(m.y,.8+.42*r)*step(abs(m.x),cw*.38);
-    here=max(max(top,leg),ware);float bow=(fract(m.x/.34)-.5)/.34;prop=ware>.5?(.08+.4*vec3(r,fract(r*5.1),fract(r*9.7)))*(.4+.7*sqrt(max(0.,1.-bow*bow))):vec3(.32,.2,.11)*SKIN(7.,m*.9);
-  }
-  space=mix(space,prop*(.85+.3*step(m.x,0.)),here*fine);
-  return space*mix(vec3(.3,.31,.34)*(.3+sun),vec3(1.62,1.3,.92),.12+.88*awake);
+  float cells=max(1.,floor(w/12.+.5)),cw=w/cells,id=min(floor(p.x/cw),cells-1.),s=rnd(vec2(id+1.3,floor(w*16.+.5))),x=p.x-(id+.5)*cw,lod=log2(max(1.,length(fwidth(p))*80.)),a;
+  // Measured in rooms: half a width, a height and a depth are one each. The pictures were taken the same way.
+  vec3 size=vec3(max(4.6,cw*.5),3.3,8.),e=vec3(x,p.y+.5,0.)/size,r=d/size;r.xy=max(abs(r.xy),.0001)*(step(0.,r.xy)*2.-1.);
+  vec3 h=e+r*min(min(((r.x>=0.?1.:-1.)-e.x)/r.x,((r.y>=0.?1.:0.)-e.y)/r.y),1./r.z);
+  vec2 q=vec2(.5+.5*h.x/(1.+h.z/1.75),.55-(h.y-.45)/(1.+h.z/1.75));
+  vec3 space=behind(clamp(q,vec2(.002,.006),vec2(.998,.994)),theme,.375,lod,a)*(.8+.2*smoothstep(0.,.4,h.z));
+  // Goods stand on a shelf just inside. From above its board is seen, in front of them and behind.
+  vec2 m=vec2(x,p.y)+d.xy*(.4/d.z),g=vec2(fract(m.x/6.4+.5+floor(s*4.)*.25),1.-(m.y-.05)/.8);float board=d.y<0.?(.05-p.y)/d.y*d.z:9.;
+  if(g.y>0.&&g.y<1.){vec3 ware=behind(clamp(g,vec2(.002,.01),vec2(.998,.99)),theme,.125,lod,a);a=smoothstep(.35,.65,a);if(board<.75)space=vec3(.34,.24,.16);space=mix(space,ware,a);}
+  else if(board<.75)space=vec3(.34,.24,.16)*(.55+.45*smoothstep(.36,.1,board));
+  return space*mix(vec3(.4,.41,.43)*(.3+sun),vec3(1.22,1.,.74),.12+.88*awake)*(cells>1.5?.1+.9*smoothstep(.05,.07,cw*.5-abs(x)):1.);
 }
 `;
 
@@ -400,7 +353,7 @@ export class Wares {
       const [a,b]=await Promise.all([picture(files[shelf[l]+size+".color"]),picture(files[shelf[l]+size+".relief"])]);if(this.gone)return;await press.add(a,b,skins.coat.value,skins.relief.value,l);if(this.gone)return;have.add(l);
       if(first){first=false;await ready(this.every(waiting[0].k.solids[0]));if(this.gone)return}
       for(const w of waiting)if(!w.f.ware&&[...w.k.of].every(i=>have.has(i))){w.f.ware=w.s;w.s.due=true;this.shadow(w.f,w.k);dirty()}
-      if(have.has(0)&&have.has(1)&&have.has(2)&&have.has(3)&&have.has(4)&&have.has(5)&&have.has(7)&&have.has(10)&&have.has(14)&&!this.over)await this.ground(ready);
+      if(have.has(0)&&have.has(1)&&have.has(2)&&have.has(3)&&have.has(4)&&have.has(5)&&have.has(7)&&have.has(10)&&have.has(14)&&have.has(23)&&!this.over)await this.ground(ready);
     }
   }
   // One of each way these paints are ever drawn, so no shader is made on the first step.
