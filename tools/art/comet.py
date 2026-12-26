@@ -26,10 +26,9 @@ def make(lod=0,wing=False):
     b.edge("tail",(-.004,-.040,.020),.006,"amber",lambda q:(q[:,1]>.83)&(q[:,0]>.62));b.edge("tail",(-.004,-.040,.020),.006,"reverse",lambda q:(q[:,1]>.83)&(q[:,0]<.58))
     c.pocket("number",(0,0,-1),.03,.96,"black",twin=False);number(m,(0,.49,-2.185),True,lod)
     if near:
-        # Blades in the front openings and under the tail.
+        # Blades in the front openings.
         for i in(-1,1):q=c.skin.shifted(.03).cast(np.stack([np.linspace(.44,.74,5),np.full(5,.275+i*.035),np.zeros(5)],-1),V(0,0,1));m.add(tube(q[~np.isnan(q[:,0])],.006,6,flat=2),"satin",twin=True)
         m.add(moved(lathe([(-.004,.032),(.008,.032),(.011,.026),(.008,.02),(.008,.0)],24,"z"),c.skin.cast(V(0,.505,0)[None],V(0,0,1))[0],spin(x=-46)),"chrome")
-        for x in(.08,.24,.40):m.add(box((x,.235,-2.10),(.010,.13,.22),.004,spin(x=12)),"plastic",twin=True)
     if lod<2:
         a=np.linspace(-1.45,1.45,[41,15][lod]);q=c.reach(V(0,.16,1.0),np.stack([np.sin(a),0*a,np.cos(a)],-1));q=q[q[:,2]>1.82];n=c.skin.normal(q);n[:,1]=0;n=unit(n);m.add(loft([[p-k*.05,p-k*.05+V(0,-.022,0),p+k*.045+V(0,-.022,0),p+k*.045+V(0,-.010,0)] for p,k in zip(q,n)],True,True,30),"black")
         # Louvres over the engine.

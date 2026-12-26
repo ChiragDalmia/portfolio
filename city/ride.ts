@@ -29,7 +29,7 @@ export type Ground="asphalt"|"pavement"|"grass"|"sand"|"wood"|"water";
 const hold:Record<Ground,[grip:number,drag:number]>={asphalt:[1,0],pavement:[.96,0],wood:[.86,0],grass:[.66,.06],sand:[.6,.12],water:[.4,0]};
 // Where metal has been pushed in: how far to the left, up and ahead of the middle, and how deep.
 export type Dent=[x:number,y:number,z:number,deep:number];
-export type Body={dents?:Dent[];model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;charge:number;turbo:number;paid:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;sunk:number;rpm:number;gear:number;load:number;slip:number;surface:Ground;push:number;shift:number;seen?:number[];ease?:{x:number;z:number};walls?:number[][];wing?:Wing};
+export type Body={dents?:Dent[];model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;charge:number;turbo:number;paid:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;sunk:number;rpm:number;gear:number;load:number;slip:number;surface:Ground;push:number;shift:number;seen?:number[];knock?:number;round?:number;ease?:{x:number;z:number};walls?:number[][];wing?:Wing};
 export const body=(model:string,x:number,y:number,z:number,yaw:number):Body=>({model,x,y,z,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,drift:0,charge:0,turbo:0,paid:0,wheel:0,air:0,crash:0,held:false,hopped:false,nx:0,nz:0,touch:0,sunk:0,rpm:0,gear:1,load:0,slip:0,surface:"asphalt",push:0,shift:0});
 export const speed=(b:Body)=>Math.hypot(b.vx,b.vz);
 export const wheels=(s:Spec)=>s.kind==="car"||s.kind==="bike";
@@ -74,7 +74,7 @@ export function ride(b:Body,world:World,input:Drive,dt:number){
     const c=world.hit(b.x,b.z,s.r,b.y,s.tall,.3);if(c){b.x+=c.nx*c.depth;b.z+=c.nz*c.depth;const into=Math.min(0,b.vx*c.nx+b.vz*c.nz);b.vx-=c.nx*into;b.vz-=c.nz*into}
     b.y=Math.max(world.floor(b.x,b.z,b.y,.3),b.y-(b.sunk<.4?.3:2.2)*dt);b.pitch+=(.55-b.pitch)*Math.min(1,dt*1.6);b.ground=false;return;
   }
-  const from={x:b.x,y:b.y,z:b.z,yaw:b.yaw};let deep=wedged(b,world,s),{x,y,z,yaw}=b;if(b.ground)b.ease=undefined;
+  const from={x:b.x,y:b.y,z:b.z,yaw:b.yaw};let deep=wedged(b,world,s),{x,y,z,yaw}=b;if(b.ground)b.ease=undefined;if(!b.touch)b.round=0;if(b.knock){const k=b.knock*Math.min(1,dt*10);b.yaw+=k;b.knock=Math.abs(b.knock)<.004?0:b.knock-k}
   if(s.kind==="plane")soar(b,s,world,input,dt);else if(s.kind==="car"&&!b.wet)roll(b,s,world,input,dt);else steer(b,s,world,input,dt);
   const n=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vy,b.vz)*dt/Math.min(.4,s.r*.7)));
   for(let i=0;i<n;i++){
@@ -264,7 +264,7 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
   b.x+=b.vx*dt;b.z+=b.vz*dt;
   for(let pass=0;pass<3;pass++){let any=false;for(const k of s.spots){
     const h=world.hit(b.x+Math.sin(b.yaw)*k,b.z+Math.cos(b.yaw)*k,s.r,b.y,s.tall,boat?.2:.75);
-    if(h){bounce(b,h.nx,h.nz,h.depth);press.push([h.nx,h.nz,.05]);any=true}
+    if(h){const hard=-(b.vx*h.nx+b.vz*h.nz);bounce(b,h.nx,h.nz,h.depth);press.push([h.nx,h.nz,.05]);any=true;if(k*input.go>0&&!pass&&was&&!boat&&!plane)scrape(b,world,s,h.nx,h.nz,k,input,dt,hard)}
   }if(!any)break}
   // Wing tips feel a wall too.
   if(plane&&!was){const [l]=axes(b);for(const k of [-4.4,4.4]){const h=world.hit(b.x+l[0]*k,b.z+l[2]*k,.5,b.y+1.2+l[1]*k,.6,0);if(h)bounce(b,h.nx,h.nz,Math.min(h.depth,.2))}}
@@ -309,6 +309,15 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
   b.wet=wheels(s)&&b.y<afloat+.2&&solid<afloat;if(b.wet&&solid<-1.1)b.sunk=dt;
   if(!plane)tilt(b,s,world,v,dt);
 }
+// Whoever keeps his foot down against a wall scrapes round along it: the nose goes the way he steers, or else the way it already points. Dead square, it goes to one side. A hard knock throws the tail round by itself.
+function scrape(b:Body,world:World,s:Spec,nx:number,nz:number,k:number,{go,steer}:Drive,dt:number,hard:number){
+  const slow=Math.max(0,1-Math.hypot(b.vx,b.vz)/7),side=nx*Math.cos(b.yaw)-nz*Math.sin(b.yaw),far=Math.abs(side);
+  // In a corner it keeps to the way it chose.
+  if(Math.abs(steer)>.2&&far<.5)b.round=Math.sign(steer);else b.round||=Math.sign(far>.02?side:Math.sin(b.x*7.1+b.z*3.7))||1;
+  // Not when the tail has a wall beside it too.
+  const way=b.round*Math.sign(k),by=b.yaw+Math.min(2.8,far*5+1.1)*way*Math.abs(go)*slow*dt;if(world.hit(b.x-Math.sin(by)*k,b.z-Math.cos(by)*k,s.r,b.y,s.tall,.75))return;
+  b.yaw=by;if(hard>4&&far<.7)b.knock=way*Math.min(.35,hard*.02);
+}
 function tilt(b:Body,s:Spec,world:World,v:number,dt:number){
   const boat=s.kind==="boat",reach=s.spots[s.spots.length-1]||1,sx=Math.sin(b.yaw)*reach,sz=Math.cos(b.yaw)*reach,pace=clamp(v/s.top);
   let pitch:number;
@@ -341,8 +350,6 @@ export function dent(b:Body,nx:number,nz:number,hard:number,along=0){
   const odd=(b.dents.length%2?-1:1)*(Math.sin(b.x*7.1+b.z*3.7)>0?1:-1);
   if(Math.abs(f)>Math.abs(u)*.8){
     const x=clamp(u/Math.abs(f),-1,1)*wide*.8,z=Math.sign(f)*long;put(x,.58,z,deep);
-    // At a real speed the shock runs right through, and the far end gives a little too.
-    if(deep>.36)put(-odd*wide*.62,.62,-z,.17);
     if(deep>.16){put(clamp(x+odd*.62,-wide,wide),.46,z,deep*.86);put(clamp(x-odd*.6,-wide,wide),.62,z,deep*.52)}
   }else{
     const x=Math.sign(u)*wide,z=clamp(f/Math.abs(u)*long*.8+along,-long*.85,long*.85);put(x,.6,z,deep*.8);

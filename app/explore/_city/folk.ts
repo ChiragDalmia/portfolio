@@ -4,7 +4,7 @@ import type { Actor,Vehicle } from "../../../city/game";
 import type { Prop } from "../../../city/plan";
 import { specs } from "../../../city/ride";
 import { covered } from "../../../city/crowd";
-import { clamp } from "../../../city/spatial";
+import { clamp,wrap } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
 import type { Caster } from "./daylight";
 import { HAND } from "./motion";
@@ -84,7 +84,8 @@ export class Crowd {
       if(!dressed)break;const a=game.actors[i];if(seats.has(a.id))continue;const d=hypot(a.x-at.x,a.y+1-at.y,a.z-at.z);if(d>far||!shown(a.x,a.y+1,a.z,d)){this.look(a.id,this.trade(a,town),a.name,a.x,a.z,time,d,false);continue}
       const b=this.body(a.id,this.trade(a,town),d,time,a.name,a.x,a.z);if(b)this.actor(a,b,i,town,dt,time,calm,d);
     }
-    if(h.state!=="ride"){people.hero(town,dt,time,calm,seen);const b=people.souls.get("zip");if(seen&&b&&h.clip==="carry"&&town.jobs.now)this.hold(b,"parcel",h.x,h.y,h.z)}
+    if(h.state!=="ride"){
+      const b0=h.board,c=b0?.out?game.vehicle(b0.car):undefined,f=c&&frames.get(c.id),on=c&&f?.mount&&hypot(h.x-c.x,h.z-c.z)<3;people.hero(town,dt,time,calm,seen,on&&f.mount!.door&&b0!.t>.45&&f.door>.02?this.edge(c,f,b0!.side,1):undefined,on&&specs[c.model].kind==="bike"?b0!.side:0);const b=people.souls.get("zip");if(seen&&b&&h.clip==="carry"&&town.jobs.now)this.hold(b,"parcel",h.x,h.y,h.z)}
     if(game.world.wet<.2&&town.sky.hour>8.5&&town.sky.hour<19.4&&!town.room&&dressed)this.beds(town,at,shown,dt,time);people.end();for(const t of new Set(Object.values(this.things)))t.end();this.send();
     if(people.souls.size>260)for(const [id,s] of people.souls)if(s.seen<people.frame-600)people.souls.delete(id);
   }
@@ -135,18 +136,24 @@ export class Crowd {
     v.set(what==="pads"?0:-.045,what==="pads"?0:-.085,what==="pads"?0:.03).applyQuaternion(hand);v.x+=p[o*3];v.y+=p[o*3+1];v.z+=p[o*3+2];v.multiplyScalar(b.size).applyQuaternion(q);v.x+=x;v.y+=y;v.z+=z;
     this.things[what].add(m.compose(v,q.multiply(hand),small));
   }
+  // A place on an open door, a share of its length from the hinge: in the city, or as the car sees it.
+  private edge(c:Vehicle,f:Frame,side:number,far:number,city=true){
+    const [z,long]=f.mount!.door!,l=(long-.05)*far;v.set(side*(specs[c.model].r-.07+Math.sin(f.door)*l),.92,z-Math.cos(f.door)*l);if(city)v.applyMatrix4(f.at);return {x:v.x,y:v.y,z:v.z,i:side>0?1:0};
+  }
   private rider(town:Town,c:Vehicle,f:Frame,who:string,mate:boolean,own:boolean,dt:number,time:number,calm:boolean){
     const {people}=this,{game}=town,actor=own?game.zip:game.actor(who),id=own?"zip":actor?who:"in:"+c.id+(mate?"2":""),b=own?people.soul("zip","max",.37):this.body(id,actor?.kind??(who in this.clothes!.looks?who:c.model==="taxi"?"tourist":["tourist","foodie","suit","retiree","skater"][hash(c.id)%5]),f.near,time,actor?.name??"",c.x,c.z+(mate?1:0));if(!b||!people.casts.has(b.cast))return;
     b.seen=people.frame;b.age+=dt;
     // He walks to the door before he is in the seat.
     const on=own&&!game.hero.board?.out?game.hero.board:undefined;
-    if(on&&on.t<walkup){
-      const s=specs[c.model],z=f.mount!.seat[2];v.set(on.side*(s.r+.32),0,z+.1).applyMatrix4(f.at);const dx=v.x-on.x,dz=v.z-on.z,far=hypot(dx,dz),k=on.t/walkup,go=far>.25?far/(walkup*on.last):0,g=going;
-      Object.assign(g,{x:on.x+dx*k,y:on.y+(c.y-on.y)*k,z:on.z+dz*k,yaw:go?Math.atan2(dx,dz):on.yaw,vx:go*dx/(far||1),vy:0,vz:go*dz/(far||1),ground:true,air:0,state:"foot",says:false,swing:0,combo:0,calm,pads:0,look:undefined,guard:false,clip:undefined});
+    // Past the end of the door he waits for it to swing, one hand on its edge, and steps in behind it.
+    const door=f.mount?.door,until=door?.44:walkup;if(on&&on.t<until){
+      const s=specs[c.model],z=f.mount!.seat[2],stay=door?.24:until,k=clamp(on.t/stay),step=door?clamp((on.t-.34)/.1):0;v.set(on.side*(s.r+(door?.38:.32)),0,door?door[0]-door[1]-.12:z+.1).applyMatrix4(f.at);let dx=v.x-on.x,dz=v.z-on.z,far=hypot(dx,dz),go=far>.25&&k<1?far/(stay*on.last):0;const g=going,home=c.yaw-on.side*.6,face=go?Math.atan2(dx,dz)+wrap(home-Math.atan2(dx,dz))*clamp(k*4-3):home,sx=on.x+dx,sz=on.z+dz;
+      if(step){v.set(on.side*(s.r+.12),0,z).applyMatrix4(f.at);dx=v.x-sx;dz=v.z-sz;far=hypot(dx,dz);go=far/(.1*on.last)}
+      Object.assign(g,{x:step?sx+dx*step:on.x+dx*k,y:on.y+(c.y-on.y)*k,z:step?sz+dz*step:on.z+dz*k,yaw:door?face:go?Math.atan2(dx,dz):on.yaw,hold:door?this.edge(c,f,on.side,1):undefined,off:0,vx:go*dx/(far||1),vy:0,vz:go*dz/(far||1),ground:true,air:0,state:"foot",says:false,swing:0,combo:0,calm,pads:0,look:undefined,guard:false,clip:undefined});
       people.carry(b,g,dt,time,(x,z,y)=>game.world.floor(x,z,y),true);people.show(b,g.x,g.y,g.z);return;
     }
-    people.ride(b,{at:f.at,mount:f.mount!,steer:f.steer,pivot:f.pivot,turn:f.turn,mate,speed:c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),top:specs[c.model].top,bike:specs[c.model].kind==="bike"||c.model==="jetski",pedal:c.model==="bmx",yaw:c.yaw,ground:c.ground,air:c.air,low:c.low?.[+mate]??0,says:!!actor&&actor.said>game.time,calm},dt,time,f.near<26);
-    b.veil=max(f.veil,own?0:1-b.age/.25);people.show(b,b.sx,b.sy,b.sz);
+    people.ride(b,{at:f.at,mount:f.mount!,steer:f.steer,pivot:f.pivot,turn:f.turn,mate,speed:c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),top:specs[c.model].top,bike:specs[c.model].kind==="bike"||c.model==="jetski",pedal:c.model==="bmx",yaw:c.yaw,ground:c.ground,air:c.model==="jetski"?0:c.air,low:c.low?.[+mate]??0,says:!!actor&&actor.said>game.time,calm,door:on&&door&&on.side>0&&on.t>.6&&f.door>.02?this.edge(c,f,1,.5,false):undefined},dt,time,f.near<26);
+    b.veil=own?0:1-b.age/.25;people.show(b,b.sx,b.sy,b.sz);
   }
   dispose(){this.group.removeFromParent();for(const t of new Set(Object.values(this.things))){t.mesh.geometry.dispose();t.mesh.dispose()}}
 }

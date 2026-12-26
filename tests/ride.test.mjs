@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { works } from "../city/guide.ts";
 import { plan } from "../city/plan.ts";
 import { World } from "../city/world.ts";
 import { body,dent,ride,specs,speed } from "../city/ride.ts";
 import { random } from "../city/spatial.ts";
 
-const city=plan([]),world=new World(city),dt=1/60;
+const city=plan([]),world=new World(city),huts=new World(plan(works)),dt=1/60;
 const inside=b=>{const s=specs[b.model];return Math.max(0,...s.spots.map(k=>world.hit(b.x+Math.sin(b.yaw)*k,b.z+Math.cos(b.yaw)*k,s.r,b.y,s.tall,.75)?.depth??0))};
 
 test("no building stands on a road",()=>{
@@ -65,4 +66,19 @@ test("metal gives where it was hit, deeper for a harder hit, and never without e
   const nudge=body("sedan",0,0,0,0);dent(nudge,0,1,3);assert.equal(nudge.dents,undefined);const boat=body("launch",0,0,0,0);dent(boat,0,1,30);assert.equal(boat.dents,undefined);
   const rng=random(3),all=body("coupe",0,0,0,0);for(let i=0;i<200;i++){const a=rng()*6.283;dent(all,Math.sin(a),Math.cos(a),5+rng()*60)}
   assert.ok(all.dents.length<=6&&all.dents.every(d=>d.every(Number.isFinite)&&d[3]<=.55));
+});
+test("a nose held against a wall scrapes round and drives on, the way he steers",()=>{
+  // The hut at the foot of Flamingo Drive, which stands square across the way.
+  for(const model of ["coupe","taxi","van","bus"])for(const steer of [0,1,-1]){
+    const z=-306,b=body(model,30,huts.floor(30,z,3),z,Math.PI/2+.05);b.vx=16;let out=0,most=0;
+    for(let i=0;i<60*4;i++){ride(b,huts,{go:1,steer:steer&&b.touch?steer:0,boost:false,hop:false},dt);if(!out&&b.touch)out=i;if(out&&i-out>30)most=Math.max(most,speed(b))}
+    assert.ok(out,model+" never reached the hut");assert.ok(most>5,`${model} steering ${steer} still stands at ${b.x.toFixed(1)},${b.z.toFixed(1)}`);
+  }
+});
+test("a hit with the nose leaves the tail whole, at the hut and at any speed",()=>{
+  for(const model of ["comet","coupe","gold"]){
+    const b=body(model,24,huts.floor(24,-303,3),-303,Math.PI/2);b.vx=36;for(let i=0;i<90&&!b.dents;i++)ride(b,huts,{go:1,steer:0,boost:false,hop:false},dt);
+    assert.ok(b.dents?.length>1,model+" missed the hut");assert.ok(b.dents.every(d=>d[2]>1),model+" "+JSON.stringify(b.dents));
+  }
+  for(const hard of [9,20,34,60]){const b=body("sedan",0,0,0,0);dent(b,0,1,hard);assert.ok(b.dents.every(d=>d[2]>1.5));const t=body("sedan",0,0,0,0);dent(t,0,-1,hard);assert.ok(t.dents.every(d=>d[2]<-1.5))}
 });

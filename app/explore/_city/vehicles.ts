@@ -10,12 +10,13 @@ import { body,dents,first,look,printed,shade,under,width } from "./coachwork";
 import { MIRROR,MOVING,type Light } from "./daylight";
 
 // Where a body is on the screen this frame, how far its wheels are turned, and where people sit in it. A wheel or a pair of bars turns about `pivot`.
-export type Frame={at:T.Matrix4;steer:number;mount?:Mount;pivot?:T.Vector3;turn?:T.Quaternion;near:number;veil:number};
+export type Frame={at:T.Matrix4;steer:number;mount?:Mount;pivot?:T.Vector3;turn?:T.Quaternion;near:number;door:number};
 // Springs, doors and lamps of one vehicle, for as long as it is anywhere near.
-type State={travel:number;x:number;z:number;y:number;yaw:number;speed:number;rise:number;heave:number;dive:number;lean:number;vh:number;vd:number;vl:number;live:boolean;veil:number;door:number;other:number;ajar:number;rode?:boolean;brake:number;blink:number;seed:number;paint:T.Color;trim:T.Color;ink:string;detail:number;was:number;fade:number;seen:number;level:number};
+type State={drop:number[];nose:number;lay:number;rest:number;travel:number;x:number;z:number;y:number;yaw:number;speed:number;rise:number;heave:number;dive:number;lean:number;vh:number;vd:number;vl:number;live:boolean;door:number;other:number;ajar:number;rode?:boolean;brake:number;blink:number;seed:number;paint:T.Color;trim:T.Color;ink:string;detail:number;was:number;fade:number;seen:number;level:number};
 type Batch={geometry:T.InstancedBufferGeometry;rows:T.InstancedBufferAttribute;n:number};
 type Level=Batch&{mesh:CarMesh;solid:T.Mesh;glass?:T.Mesh;shadow:T.Mesh;cast:Batch};
 const details:Detail[]=["far","mid","near"],q=new T.Quaternion(),p=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),n=new T.Matrix4(),one=new T.Vector3(1,1,1),axis=new T.Vector3(),ahead=new T.Vector3();
+const corner=(name:string,x:number)=>(name[name.length-2]==="F"?0:2)+(x<0?1:0);
 const hash=(s:string)=>{let h=7;for(let i=0;i<s.length;i++)h=Math.imul(h,31)+s.charCodeAt(i)|0;h=Math.imul(h^h>>>15,0x2c1b3c6d);return (h^h>>>13)>>>0};
 // Seats and trimmings nobody chose.
 const hides=["#1b1b1d","#2a211b","#5a3420","#b9a78c","#3a1715","#23272e"].map(c=>new T.Color(c));
@@ -26,7 +27,7 @@ class Kind {
 }
 export class Vehicles {
   group=new T.Group();frames=new Map<string,Frame>();kinds=new Map<string,Kind>();states=new Map<string,State>();
-  cells:Float32Array;fleet:T.DataTexture;rows:number;used=0;light:Light;small:boolean;blank:Level;free=false;shades:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;
+  cells:Float32Array;fleet:T.DataTexture;rows:number;used=0;light:Light;small:boolean;blank:Level;wall=0;shown=0;cut=true;eyed=new T.Vector3();shades:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;
   wishes:{kind:Kind;level:number;rank:number}[]=[];busy=0;open=false;now=0;low=false;
   round:T.WebGLCubeRenderTarget;eyes:T.CubeCamera;side=0;turns=0;shared:Record<string,T.IUniform>;solid:T.ShaderMaterial;glass:T.ShaderMaterial;cast:T.ShaderMaterial;
   // Where the speed plate is fixed, ready to hand to a mesh.
@@ -70,7 +71,7 @@ export class Vehicles {
   }
   state(c:Vehicle):State{
     let s=this.states.get(c.id);if(s)return s;const h=hash(c.id);
-    s={travel:h%100,x:0,z:0,y:0,yaw:0,speed:0,rise:0,heave:0,dive:0,lean:0,vh:0,vd:0,vl:0,live:false,veil:0,door:0,other:0,ajar:0,brake:0,blink:0,seed:h%997/997,paint:new T.Color(),trim:new T.Color("#1c1d20"),ink:"",detail:-1,was:-1,fade:1,seen:0,level:0};
+    s={drop:[0,0,0,0],nose:0,lay:0,rest:0,travel:h%100,x:0,z:0,y:0,yaw:0,speed:0,rise:0,heave:0,dive:0,lean:0,vh:0,vd:0,vl:0,live:false,door:0,other:0,ajar:0,brake:0,blink:0,seed:h%997/997,paint:new T.Color(),trim:new T.Color("#1c1d20"),ink:"",detail:-1,was:-1,fade:1,seen:0,level:0};
     this.states.set(c.id,s);return s;
   }
   // A sprung body over wheels that stay on the road.
@@ -84,67 +85,70 @@ export class Vehicles {
     s.vh+=(-pull*1.5*s.heave-damp*1.1*s.vh)*h-(c.ground?clamp(rise-s.rise,-3,3)*.55:0);s.heave=clamp(s.heave+s.vh*h,-.11,.11);s.rise=rise;
     s.brake=clamp(s.brake+(gain<-2.5&&speed>1?dt*12:-dt*5));
   }
-  // Any car that parks itself in front of yours or has the camera inside it thins out.
-  private screen(s:State,c:Vehicle,lens:T.Vector3,hero:Game["hero"],dt:number){
-    const {x,y,z}=c,{spots,tall,r}=specs[c.model],u=lens.x-x,w=lens.z-z,a=Math.sin(c.yaw),k=Math.cos(c.yaw),room=r+.4,long=spots[spots.length-1],over=Math.abs(u*k-w*a)<room&&Math.abs(u*a+w*k)<long+room&&lens.y>y-.5&&lens.y<y+tall+.15;
-    const P=hero.x-x,Q=hero.z-z;let from=0,to=.84;for(const [i,j,m] of [[u*k-w*a,P*k-Q*a,r],[u*a+w*k,P*a+Q*k,long+r],[lens.y-y-tall/2,hero.y+1.35-y-tall/2,tall/2]]){const g=[(-m-i)/(j-i||1e-6),(m-i)/(j-i||1e-6)];from=Math.max(from,Math.min(...g));to=Math.min(to,Math.max(...g))}
-    s.veil=clamp(s.veil+(over||!this.free&&from<to?dt:-dt)/.2);return s.veil;
-  }
   // Nothing is drawn until it has been counted.
-  begin(time:number){this.now=time;this.frames.clear();this.used=0;this.plated="";for(const k of this.kinds.values())for(const l of k.levels)if(l)l.n=l.cast.n=0}
+  begin(time:number){this.now=time;const t=performance.now()/1000;this.wall=Math.min(.1,t-this.shown);this.shown=t;this.frames.clear();this.used=0;this.plated="";for(const k of this.kinds.values())for(const l of k.levels)if(l)l.n=l.cast.n=0}
   // Everything on wheels, on water and in the air that can be seen, placed and handed over in one table.
   update(game:Game,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,night:number,wet=0,rank=0){
-    const lens=v.copy(eye.position).clone(),to=eye.getWorldDirection(ahead),zoom=Math.tan(eye.fov*Math.PI/360)*1.9,far=this.small?170:280,h=game.hero,near:{c:Vehicle;d:number}[]=[];
+    const lens=v.copy(eye.position).clone(),to=eye.getWorldDirection(ahead),zoom=Math.tan(eye.fov*Math.PI/360)*1.9,far=this.small?rank>2?140:170:280,h=game.hero,near:{c:Vehicle;d:number}[]=[];this.cut=lens.distanceTo(this.eyed)>6;this.eyed.copy(lens);
     for(const c of game.cars){const dx=c.x-lens.x,dy=c.y-lens.y,dz=c.z-lens.z,d=Math.hypot(dx,dy,dz);if(d<far&&(d<24||dx*to.x+dy*to.y+dz*to.z>-8))near.push({c,d})}
     // The nearest few are drawn down to the stitching.
     // On a phone that struggles nothing is, and only what stands within a few steps is drawn better than from far off.
-    near.sort((a,b)=>a.d-b.d);const low=this.low=rank>2,{small}=this;let best=small?+!low:low?1:3,good=low?small?3:7:small?5:11;const touch=small?8:13,close=small?low?15:26:46,mine=small&&low?1:2;
+    near.sort((a,b)=>a.d-b.d);const low=this.low=rank>2,{small}=this;let best=small?+!low:low?1:3,good=low?small?2:7:small?5:11;const touch=small?8:13,close=small?low?15:26:46,mine=small&&low?1:2;
     for(const {c,d} of near){
       const s=this.state(c),own=c.id===h.ride,seen=d*zoom,keep=s.level===2?1.25:1,fine=own?mine:best>0&&seen<touch*keep?2:good>0&&seen<close*(s.level===1?1.15:1)?1:0;if(fine===2)best--;else if(fine===1)good--;
-      s.level=fine;this.one(c,s,game,dt,time,calm,night,wet,d,own?0:this.screen(s,c,lens,h,dt),fine,own);
+      s.level=fine;this.one(c,s,game,dt,time,calm,night,wet,d,fine,own);
     }
   }
   // The plane that tows a banner is nobody's.
   extra(id:string,model:string,at:T.Matrix4,paint:string,time:number,level=0){
     const s=this.state({id} as Vehicle);if(s.ink!==paint){s.ink=paint;s.paint.set(paint)}
-    const kind=this.kind(model),l=this.pick(kind,level,time,500);if(!l||this.used>=this.rows)return;this.fill(l,s,at,this.used*width*4,{time,steer:0,spin:0,prop:time*40,heave:0,dive:0,lean:0},[0,0,0,0,0,0],0,0,0,0);this.put(l,this.used++,1);
+    const kind=this.kind(model),l=this.pick(kind,level,time,500);if(!l||this.used>=this.rows)return;this.fill(l,s,at,this.used*width*4,{time,steer:0,spin:0,prop:time*40,heave:0,dive:0,lean:0},[0,0,0,0,0,0],0,0,0);this.put(l,this.used++,1);
   }
   private kind(name:string){let k=this.kinds.get(name);if(!k)this.kinds.set(name,k=new Kind(name));return k}
   private pick(k:Kind,level:number,time:number,d:number){for(let i=0;i<=level;i++)if(i===0||i===level)this.want(k,i,time,d);for(let i=level;i>=0;i--)if(k.levels[i])return k.levels[i];return k.best}
   private put(l:Batch,row:number,fade:number){const a=l.rows.array as Float32Array;a[l.n*2]=row;a[l.n*2+1]=fade;l.n++}
-  private one(c:Vehicle,s:State,game:Game,dt:number,time:number,calm:boolean,night:number,wet:number,d:number,veil:number,fine:number,own:boolean){
-    const spec=specs[c.model],mount=mounts[c.model],f=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),boat=spec.kind==="boat",bike=spec.kind==="bike",wheels=spec.kind==="car",live=!calm&&spec.kind!=="plane"&&d<70;
+  private one(c:Vehicle,s:State,game:Game,dt:number,time:number,calm:boolean,night:number,wet:number,d:number,fine:number,own:boolean){
+    const spec=specs[c.model],mount=mounts[c.model],f=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),boat=spec.kind==="boat",bike=spec.kind==="bike",wheels=spec.kind==="car",live=!calm&&spec.kind!=="plane"&&d<70,cut=!s.live;
     if(s.ink!==c.color){s.ink=c.color;s.paint.set(c.color)}
-    // Past a certain speed spokes only blur, so the eye is given a slower wheel.
-    s.travel+=clamp(f,-19,19)*dt;if(live)this.settle(s,c,dt,bike?1.1:boat?1.7:clamp(spec.mass,.6,2.4));
+    // Past a certain speed spokes seem to turn backwards on a screen, so the eye is given a slower wheel.
+    s.travel+=9*Math.tanh(f/9)*dt;if(live)this.settle(s,c,dt,bike?1.1:boat?1.7:clamp(spec.mass,.6,2.4));
     const heave=live?s.heave*(boat?1.6:1):0,dive=live?s.dive*(bike?.8:boat?.9:1.5):0,lean=live&&!bike?s.lean*(boat?-1.4:1.5):0,sway=wheels?.085*Math.tanh((c.roll+lean)/.085):c.roll+lean;
     const steer=clamp(c.spin*(bike?.11:.24),-.55,.55),idle=boat?clamp(1-Math.abs(f)/12):0,bob=boat&&!calm?Math.sin(time*1.3+c.home.x)*.09*(.35+idle*.65):0,chop=boat&&!calm&&c.ground?clamp(Math.abs(f)/30)*Math.sin(time*9.5+c.home.z)*.022:0;
-    let frame=this.frames.get(c.id);if(!frame)this.frames.set(c.id,frame={at:new T.Matrix4(),steer:0,near:d,veil});
+    // It stands on the ground under its four wheels, not only on the middle of itself.
+    let nose=0,lay=0,rest=0;if(wheels&&live&&d<45&&c.ground&&!c.wet&&!c.wheel&&Math.abs(c.pitch)<.6&&Math.abs(c.roll)<.5){
+      const a=Math.sin(c.yaw),b=Math.cos(c.yaw),far=spec.spots[spec.spots.length-1],half=spec.r*.85,at=(x:number,z:number)=>{const u=c.x+b*x+a*z,w=c.z-a*x+b*z,y=game.world.floor(u,w,c.y+.3,.35);return Math.abs(y-c.y)>.75?c.y:y},[p,q,r,o]=[at(half,far),at(-half,far),at(half,-far),at(-half,-far)];
+      nose=clamp(Math.atan2((r+o-p-q)/2,far*2)-c.pitch,-.3,.3);lay=clamp(Math.atan2((p+r-q-o)/2,half*2),-.35,.35);rest=clamp((p+q+r+o)/4-c.y,-.18,.18)}
+    const settle=cut?1:1-Math.exp(-dt*(c.ground?15:3));s.nose+=(nose-s.nose)*settle;s.lay+=(lay-s.lay)*settle;s.rest+=(rest-s.rest)*settle;
+    let frame=this.frames.get(c.id);if(!frame)this.frames.set(c.id,frame={at:new T.Matrix4(),steer:0,near:d,door:0});
     const pivot=spec.kind==="plane"?1.5:0;
-    frame.at.compose(v.set(c.x,c.y+bob+heave+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0)+pivot,c.z),q.setFromEuler(e.set(c.pitch-dive+chop,c.yaw,sway+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035),"YXZ")),one);if(pivot)frame.at.multiply(n.makeTranslation(0,-pivot,0));
-    Object.assign(frame,{steer,mount,near:d,veil,pivot:undefined,turn:undefined});
+    frame.at.compose(v.set(c.x,c.y+bob+heave+s.rest+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0)+pivot,c.z),q.setFromEuler(e.set(c.pitch-dive+chop+s.nose,c.yaw,sway+s.lay+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035),"YXZ")),one);if(pivot)frame.at.multiply(n.makeTranslation(0,-pivot,0));
+    Object.assign(frame,{steer,mount,near:d,pivot:undefined,turn:undefined});
     // Only the door on his side swings, and it follows him in and out.
-    const rode=!!c.driver||own;s.rode??=rode;if(rode!==s.rode){if(s.live&&d<40)s.ajar=.62;s.rode=rode}s.ajar=Math.max(0,s.ajar-dt);const board=game.hero.board,by=board?.car===c.id?board.out?clamp(Math.min(board.t/.25,(1-board.t)/.38)):clamp(Math.min((board.t-.12)/.23,(1-board.t)/.2)):undefined,wide=by??(s.ajar>.12?1:0),swing=Math.min(1,dt*(by!==undefined?30:s.ajar>.12?14:10));
-    if(board?.car===c.id&&board.side<0){s.other+=(wide-s.other)*swing;s.door-=s.door*swing}else{s.door+=(wide-s.door)*swing;s.other-=s.other*Math.min(1,dt*10)}
+    const rode=!!c.driver||own;s.rode??=rode;if(rode!==s.rode){if(s.live&&d<40)s.ajar=.62;s.rode=rode}s.ajar=Math.max(0,s.ajar-dt);const board=game.hero.board,by=board?.car===c.id?board.out?clamp(Math.min(board.t/.25,(1-board.t)/.38)):clamp(Math.min((board.t-(mount?.door?.2:.12))/(mount?.door?.14:.23),(1-board.t)/.2)):undefined,wide=by??(s.ajar>.12?1:0),swing=Math.min(1,dt*(by!==undefined?30:s.ajar>.12?14:10));
+    if(board?.car===c.id&&board.side<0){s.other+=(wide-s.other)*swing;s.door-=s.door*swing}else{s.door+=(wide-s.door)*swing;s.other-=s.other*Math.min(1,dt*10)}frame.door=(board?.car===c.id&&board.side<0?s.other:s.door)*1.05;
     if(own){const [y,z,wide,tilt]=badges[c.model];this.plated=c.model;this.badge.multiplyMatrices(frame.at,n.compose(v.set(0,y,z),q.setFromEuler(e.set(tilt,Math.PI,0,"XYZ")),axis.setScalar(wide)))}
     if(this.used>=this.rows)return;const kind=this.kind(c.model),l=this.pick(kind,fine,time,own?0:d);if(!l)return;
-    // One degree of detail melts into the next.
-    const at=l.mesh===kind.levels[2]?.mesh?2:l.mesh===kind.levels[1]?.mesh?1:0;if(s.detail!==at){s.was=time-s.seen<.2?s.detail:-1;s.detail=at;s.fade=s.was<0?1:0}s.seen=time;s.fade=Math.min(1,s.fade+dt/.22);
+    // One degree of detail melts into the next, by the clock on the wall: a slow phone must not stretch it. After a leap of the lens there is nothing to melt from.
+    const at=l.mesh===kind.levels[2]?.mesh?2:l.mesh===kind.levels[1]?.mesh?1:0;if(s.detail!==at){s.was=time-s.seen<.2&&!this.cut?s.detail:-1;s.detail=at;s.fade=s.was<0?1:0}s.seen=time;s.fade=Math.min(1,s.fade+this.wall/.16);
+    // Close by, every wheel finds the road for itself: up on the kerb, down in the gutter, hanging in the air.
+    const near=wheels&&live&&fine===2&&!c.wet,ease=near?1-Math.exp(-dt*26):1;for(const [name,,[x,,z]] of l.mesh.joints)if(name.startsWith("Wheel")){
+      let to=0;if(near){v.set(x,0,z).applyMatrix4(frame.at);const flat=v.y-heave-z*dive-x*sway;to=c.ground?clamp(game.world.floor(v.x,v.z,flat+.1,.3)-flat,-.13,.17):-.09}
+      const i=corner(name,x);s.drop[i]+=(to-s.drop[i])*ease}
     const row=this.used++,blink=Math.sin(time*8.4+s.seed*6)>0?6:0,dark=clamp((night-.22)*5),lamps=rode&&!c.sunk?1:0,hazard=c.harm>=1||c.daze>0&&!own?1:0,side=!own&&Math.abs(c.spin)>.3&&Math.abs(f)>1?Math.sign(c.spin):0;
-    this.fill(l,s,frame.at,row*width*4,{time,steer,spin:s.travel,prop:c.driver||own?time*31:0,heave,dive,lean:wheels?sway:lean},[lamps*(1.2+dark*9),lamps*(c.held?1:s.brake),blink*(hazard||(side>0?1:0)),blink*(hazard||(side<0?1:0)),lamps&&f<-.5?5:0,lamps*dark*1.5],c.harm,veil,clamp(Math.abs(f)/78),dark*lamps,frame);
-    this.scars(c,row*width*4);const o=row*width*4;this.cells[o+59]=wet;this.cells[o+63]=(boat||spec.kind==="plane"?0:c.ground?1:clamp(1-c.air*3))*(1-veil);
+    this.fill(l,s,frame.at,row*width*4,{time,steer,spin:s.travel,prop:c.driver||own?time*31:0,heave,dive,lean:wheels?sway:lean},[lamps*(1.2+dark*9),lamps*(c.held?1:s.brake),blink*(hazard||(side>0?1:0)),blink*(hazard||(side<0?1:0)),lamps&&f<-.5?5:0,lamps*dark*1.5],c.harm,clamp(Math.abs(f)/78),dark*lamps,frame);
+    this.scars(c,row*width*4);const o=row*width*4;this.cells[o+59]=wet;this.cells[o+63]=(boat||spec.kind==="plane"?0:c.ground?1:clamp(1-c.air*3));
     // A shadow has no use for stitching: from the far body, or on a computer from the one after the nearest.
-    if(!this.low&&veil<.5&&d<(this.small?45:80)){const from=kind.levels[!this.small&&fine===2?1:0]??kind.levels[0];if(from)this.put(from.cast,row,1)}
+    if(!this.low&&d<(this.small?45:80)){const from=kind.levels[!this.small&&fine===2?1:0]??kind.levels[0];if(from)this.put(from.cast,row,1)}
     this.put(l,row,s.fade);if(s.fade<1){const old=kind.levels[s.was];if(old)this.put(old,row,s.fade-1.001)}
   }
   private scars(c:Vehicle,o:number){const list=c.dents??[];for(let i=0;i<dents;i++){const d=list[i],k=o+(8+i)*4;for(let j=0;j<4;j++)this.cells[k+j]=d?d[j]:0}}
-  private fill(l:Level,s:State,at:T.Matrix4,o:number,r:{time:number;steer:number;spin:number;prop:number;heave:number;dive:number;lean:number},[head,brake,left,right,back,tail]:number[],harm:number,veil:number,speed:number,glow:number,frame?:Frame){
+  private fill(l:Level,s:State,at:T.Matrix4,o:number,r:{time:number;steer:number;spin:number;prop:number;heave:number;dive:number;lean:number},[head,brake,left,right,back,tail]:number[],harm:number,speed:number,glow:number,frame?:Frame){
     const c=this.cells,w=at.elements,{joints}=l.mesh;for(let i=0;i<3;i++){c[o+i*4]=w[i];c[o+i*4+1]=w[i+4];c[o+i*4+2]=w[i+8];c[o+i*4+3]=w[i+12]}
-    const hide=hides[Math.floor(s.seed*hides.length)];c.set([s.paint.r*.86,s.paint.g*.86,s.paint.b*.86,.12+s.seed*.25,s.trim.r,s.trim.g,s.trim.b,harm,head,brake,left,right,back,tail,s.seed,veil,hide.r,hide.g,hide.b,0],o+12);const [low,high]=l.mesh.box;c.set([speed,.12+speed*.6,glow,0,high[0],high[1]*.5,(high[2]-low[2])/2,0],o+56);
+    const hide=hides[Math.floor(s.seed*hides.length)];c.set([s.paint.r*.86,s.paint.g*.86,s.paint.b*.86,.12+s.seed*.25,s.trim.r,s.trim.g,s.trim.b,harm,head,brake,left,right,back,tail,s.seed,0,hide.r,hide.g,hide.b,0],o+12);const [low,high]=l.mesh.box;c.set([speed,.12+speed*.6,glow,0,high[0],high[1]*.5,(high[2]-low[2])/2,0],o+56);
     for(let j=1;j<joints.length;j++){
       const [name,up,place]=joints[j],k=o+(first+j*2)*4;let [x,y,z]=place;q.identity();
       // The body heaves and rolls while every wheel stays on the road.
-      if(name.startsWith("Wheel")||name.startsWith("Hub")){const front=name[name.length-2]==="F",turn=front?r.steer:0;q.setFromEuler(e.set(name[0]==="W"?r.spin/Math.max(.2,y):0,turn,0,"YXZ"));y+=-r.heave-z*r.dive-x*r.lean}
+      if(name.startsWith("Wheel")||name.startsWith("Hub")){const front=name[name.length-2]==="F",turn=front?r.steer:0;q.setFromEuler(e.set(name[0]==="W"?r.spin/Math.max(.2,y):0,turn,0,"YXZ"));y+=-r.heave-z*r.dive-x*r.lean+s.drop[corner(name,x)]}
       else if(name==="Steer"||name==="Fork"){const rake=frame?.mount?.rake??.42;if(name==="Fork")axis.set(0,Math.cos(rake),-Math.sin(rake));else axis.set(0,Math.sin(rake),-Math.cos(rake));q.setFromAxisAngle(axis,r.steer*(frame?.mount?.turns??4.4));if(frame){frame.pivot=new T.Vector3(x,y,z);frame.turn=q.clone()}}
       else if(name.startsWith("Door"))q.setFromEuler(e.set(0,name==="DoorL"?s.door*-1.05:s.other*1.05,0));
       else if(name==="Crank")q.setFromEuler(e.set(r.spin*1.5,0,0));

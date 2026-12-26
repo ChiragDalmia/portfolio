@@ -56,10 +56,11 @@ export class Walls {
 const close=.22;
 // Which way round to look for a clear view of something that stands still: the least turn first.
 const ways=[0,.4,-.4,.8,-.8,1.2,-1.2,1.7,-1.7,2.3,-2.3,Math.PI];
+const rough={asphalt:.012,pavement:.05,wood:.11,grass:.17,sand:.13,water:0};
 let chase:typeof import("./wing").wing|undefined,asked=false;
 // One camera for every body. It leads fast things, frames slow ones and never enters a wall.
 export class Lens {
-  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;near=close;rear=0;rode="";turn?:number;round?:number;due=0;still=true;inside=false;lane=false;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;fell=false;over=0;wide=0;
+  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;near=close;rear=0;rode="";turn?:number;round?:number;due=0;still=true;inside=false;lane=false;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;fell=false;over=0;clear=1;wide=0;
   walls=new Walls();
   constructor(game:Game){this.yaw=game.hero.yaw;this.snap(game)}
   snap(game:Game){this.still=true;this.update(game,1/60,16/9,false)}
@@ -152,15 +153,17 @@ export class Lens {
     const near=Math.min(1,(c?2.8:2)/this.far),o=indoors?undefined:this.walls?.about(game,h.x,h.y,h.z),rx=-Math.cos(this.yaw),rz=Math.sin(this.yaw),half=kind==="foot"?.22:kind==="bike"?.3:.7;
     // A pole may cross the view. Whatever hides both shoulders, or a shoulder and the head, brings the camera in.
     if(o){const x=sx-Math.sin(this.yaw)*flat,z=sz-Math.cos(this.yaw)*flat,ray=(a:number,b:number)=>o.ray(this.ax+rx*a,this.ay-b,this.az+rz*a,x-rx*a,up+b,z-rz*a);open=Math.min(open,[ray(0,0),ray(half,.45),ray(-half,.45)].sort((a,b)=>a-b)[1]-.35/this.far)}
-    open=Math.max(near,open);
+    // Another car, bus or boat is a wall as well, but one that comes and goes: the arm draws in softly, a little before it arrives.
+    let clear=1;if(!indoors)for(const e of game.cars)if(e!==c)clear=Math.min(clear,this.block(e,h.y,sx-Math.sin(this.yaw)*flat,up,sz-Math.cos(this.yaw)*flat));
+    this.clear+=(clear-this.clear)*(cut?1:1-Math.exp(-dt*(clear<this.clear?9:2.2)));open=Math.min(Math.max(near,open),Math.max(c?near:.1,this.clear));
     // It stays between the walls and under the ceiling. Only the wall with the door lets it step back, straight behind whoever comes in. While it is still on its way round a shelf, that shelf thins out.
     if(indoors&&!yard)open=this.room(indoors,h,this.yaw,side,flat,up,1.6);
     this.gap+=(open-this.gap)*(cut?1:open<this.gap?1-Math.exp(-dt*26):1-Math.exp(-dt*3.2));
     const g=Math.min(this.gap,open+.06);
     this.x=this.ax+sx*g-Math.sin(this.yaw)*flat*g;this.z=this.az+sz*g-Math.cos(this.yaw)*flat*g;this.y=this.ay+up*(indoors&&!yard?Math.max(g,Math.min(.8,(indoors.layout.h-.4-this.ay+indoors.y)/up)):g);
-    // On foot it goes over a parked car, never through one.
-    let over=0;if(!c&&!indoors)for(const o of game.cars){const u=this.x-o.x,k=this.z-o.z,q=specs[o.model],long=q.spots[q.spots.length-1]+q.r;if(u*u+k*k>(long+2)**2||o.y>h.y+3)continue;const a=Math.sin(o.yaw),b=Math.cos(o.yaw),out=Math.max(Math.abs(u*b-k*a)-q.r,Math.abs(u*a+k*b)-long);over=Math.max(over,(1-smooth(out/1.6))*(o.y+q.tall+.35-this.y))}
-    this.over+=(over-this.over)*(cut?1:1-Math.exp(-dt*(over>this.over?16:4)));if(!indoors)this.y+=this.over;
+    // Where there is no room in front of a car it goes over it, never through it.
+    let over=0;if(!indoors)for(const o of game.cars){if(o===c||!c&&specs[o.model].tall>1.9)continue;const u=this.x-o.x,k=this.z-o.z,q=specs[o.model],long=q.spots[q.spots.length-1]+q.r;if(u*u+k*k>(long+2)**2||o.y>h.y+3)continue;const a=Math.sin(o.yaw),b=Math.cos(o.yaw),out=Math.max(Math.abs(u*b-k*a)-q.r,Math.abs(u*a+k*b)-long);over=Math.max(over,(1-smooth(out/(c?.9:1.6)))*(o.y+q.tall+.35-this.y))}
+    this.over+=(over-this.over)*(cut?1:1-Math.exp(-dt*(over>this.over?c?9:16:4)));if(!indoors)this.y+=this.over;
     const floor=Math.max(.35,w.land(this.x,this.z),w.floor(this.x,this.z,this.y+(c?.6:0),c?.6:0))+.38;if(!calm)this.jolt(game,v,dt);this.y+=this.bob;if(this.y<floor)this.y=floor;
     this.inside=!indoors&&!!w.hit(this.x,this.z,.15,this.y-.1,.2,0);if(o)this.cut(o,h,c?s!.spots.at(-1)!*Math.abs(Math.cos(this.yaw-c.yaw))+s!.r*Math.abs(Math.sin(this.yaw-c.yaw)):.24,half,!c);
     const boost=c&&v>s!.top*1.03?1:0;this.kick+=(boost-this.kick)*(1-Math.exp(-dt*4));
@@ -168,6 +171,18 @@ export class Lens {
     this.fov+=(Math.min(98,(base+fast)*(1+narrow*.32))-this.fov)*(cut?1:1-Math.exp(-dt*5));
     this.roll+=((calm?0:c&&kind!=="boat"?clamp(c.spin*pace*.035,-.06,.06):0)+this.tip-this.roll)*(1-Math.exp(-dt*7));
     this.shake=calm?0:Math.max(0,this.shake-dt*3.2);
+  }
+  // How far the arm reaches before another car, where that car is now or will be in a moment.
+  block(o:Game["cars"][number],y:number,dx:number,dy:number,dz:number){
+    const s=specs[o.model],long=s.spots[s.spots.length-1]+s.r+.3,wide=s.r+.3,far=this.far+long+4;if(Math.abs(o.x-this.ax)>far||Math.abs(o.z-this.az)>far||Math.abs(o.y-y)>5)return 1;
+    const a=Math.sin(o.yaw),b=Math.cos(o.yaw);let best=1;
+    for(const soon of [0,.18,.36]){
+      const x=this.ax-o.x-o.vx*soon,z=this.az-o.z-o.vz*soon;let from=-1,to=1;
+      for(const [p,d,m] of [[x*b-z*a,dx*b-dz*a,wide],[x*a+z*b,dx*a+dz*b,long],[this.ay-o.y-s.tall/2,dy,s.tall/2+(this.rode?.25:.8)]]){const g=[(-m-p)/(d||1e-6),(m-p)/(d||1e-6)];from=Math.max(from,Math.min(...g));to=Math.min(to,Math.max(...g))}
+      // Beside a car, looking away from it, nothing is in the way.
+      if(from<to&&to>.12)best=Math.min(best,Math.max(0,from));
+    }
+    return best;
   }
   // What still stands between them is cut away, as on a stage: the picture starts behind it. With his back to a wall there is nothing to cut, so he looks out of his own eyes.
   cut(o:Walls,h:Game["hero"],deep:number,half:number,foot:boolean){
@@ -177,9 +192,10 @@ export class Lens {
     if(at.length<2)return;const most=far(h.x,h.y+1,h.z)-deep,want=at[+(at[0]+.04>most)]+.04;
     if(want<most||!foot)this.near=Math.max(close,Math.min(want,most));else{this.x=h.x;this.y=h.y+1.6;this.z=h.z}
   }
-  // A landing pushes the camera down on its springs, and a near miss knocks it over for a blink.
+  // A landing pushes the camera down on its springs, rough ground rattles it, and a near miss knocks it over for a blink.
   jolt(game:Game,v:number,dt:number){
     const h=game.hero,c=game.riding;dt=Math.min(dt,.034);if(!h.ground)this.fall=Math.max(0,-h.vy);else if(this.fall){if(this.fall>3.5)this.bobbing-=Math.min(4.5,this.fall*.26);this.fall=0}
+    if(c&&h.ground){const way=(h.x+h.z)*1.3;this.bobbing+=rough[c.surface]*Math.min(v,26)*(Math.sin(way)+Math.sin(way*1.7+1))*dt}
     this.bobbing-=(this.bob*170+this.bobbing*15)*dt;this.bob+=this.bobbing*dt;this.tip*=Math.exp(-dt*7);
     if(c&&v>16&&game.time>this.passed+.7)for(const o of game.cars){const x=o.x-h.x,z=o.z-h.z,d=x*x+z*z;if(o===c||d>13||Math.abs(o.y-h.y)>2||Math.hypot(o.vx-h.vx,o.vz-h.vz)<13)continue;this.passed=game.time;this.tip=.05*Math.sign(x*Math.cos(c.yaw)-z*Math.sin(c.yaw));this.hit(.38);break}
   }

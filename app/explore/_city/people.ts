@@ -20,13 +20,15 @@ type Sex="m"|"f";
 export class Soul {
   seed:number;cast:string;size=1;wide=1;sex:Sex="m";dyes?:readonly number[];wears?:Wear.Look;pose=new Pose();out=new Pose();off=new Float32Array(256);ox=0;oy=0;oz=0;fade=0;ease=.2;key="";
   feet=new Feet();phase=0;v=0;side=0;firm=1;lean=new Spring();roll=new Spring();bob=new Spring();twist=new Spring();was={v:0,yaw:0,x:0,y:0,z:0};turn=new Float32Array([0,0,0,1]);
-  yaw=0;nod=0;eye=0;up=0;blink=1;next=1;dart=0;dartUp=0;until=0;talk=0;mood=0;act="";t=0;last=0;share=0;doll?:Doll;rise=0;calm=0;veil=0;hop=0;fresh=0;near=0;fog=0;fist=0;age=9;wait=0;seen=0;sx=0;sy=0;sz=0;pace=0;
+  yaw=0;nod=0;eye=0;up=0;blink=1;next=1;dart=0;dartUp=0;until=0;talk=0;mood=0;act="";t=0;last=0;share=0;doll?:Doll;rise=0;calm=0;veil=0;hop=0;fresh=0;near=0;fog=0;fist=0;age=9;wait=0;seen=0;sx=0;sy=0;sz=0;pace=0;grasp=0;held:Hold={x:0,y:0,z:0,i:0};
   // Where they were last drawn, and where they are still coming from when a seat and the ground change places.
   px=0;py=0;pz=0;pt=new Float32Array([0,0,0,1]);gx=0;gy=0;gz=0;gt=new Float32Array([0,0,0,1]);glide=0;gease=.4;spare?:Float32Array;
   constructor(cast:string,seed:number){this.cast=cast;this.seed=seed;this.phase=seed%1;this.next=1+seed%3}
 }
-export type Going={x:number;y:number;z:number;yaw:number;vx:number;vy:number;vz:number;ground:boolean;air:number;state:string;clip?:string;says:boolean;look?:Spot;swing:number;combo:number;calm:boolean;guard?:boolean;pads?:number};
-export type Seat={at:T.Matrix4;mount:Mount;steer:number;pivot?:T.Vector3;turn?:T.Quaternion;mate:boolean;speed:number;top:number;bike:boolean;pedal:boolean;yaw:number;ground:boolean;air:number;low:number;says:boolean;calm:boolean};
+export type Going={x:number;y:number;z:number;yaw:number;vx:number;vy:number;vz:number;ground:boolean;air:number;state:string;clip?:string;says:boolean;look?:Spot;swing:number;combo:number;calm:boolean;guard?:boolean;pads?:number;hold?:Hold;off?:number};
+// Something one hand is on, and which hand.
+export type Hold={x:number;y:number;z:number;i:number};
+export type Seat={at:T.Matrix4;mount:Mount;steer:number;pivot?:T.Vector3;turn?:T.Quaternion;mate:boolean;speed:number;top:number;bike:boolean;pedal:boolean;yaw:number;ground:boolean;air:number;low:number;says:boolean;calm:boolean;door?:Hold};
 const spare=new Pose(),A=new Float32Array(4),B=new Float32Array(4),spot=new T.Vector3(),grip=new T.Vector3(),way=new T.Quaternion();
 const {sin,cos,abs,exp,hypot,max,min,PI}=Math;
 export class People {
@@ -59,7 +61,8 @@ export class People {
       b.out.copy(p);b.out.w.set(p.w);b.out.p.set(p.p);b.rise=1;b.key="down";Object.assign(was,{x:g.x,y:g.y,z:g.z,yaw:g.yaw});this.stand(b,g.yaw);return;
     }
     if(b.doll){b.doll=undefined;b.off.fill(0);b.feet.fresh=true;b.key="down"}
-    const air=!g.ground&&g.state==="foot",wet=g.state==="swim",chute=g.state==="chute",walks=!air&&!wet&&!chute;
+    // Getting off something is a step down, not a fall: the legs unfold exactly as fast as the seat is left.
+    const seat=b.key.startsWith("ride"),off=(seat||b.glide>0)&&hypot(g.vx,g.vy,g.vz)<5,air=!g.ground&&g.state==="foot"&&!off,wet=g.state==="swim",chute=g.state==="chute",walks=!air&&!wet&&!chute;
     b.v+=(go-b.v)*(1-exp(-dt*(go>b.v?16:13)));
     // Which way the legs go: turned toward the way of travel, or backward when that is nearer.
     let way=go>.4?Math.atan2(side,fwd):0,sign=1;if(abs(way)>1.9){way-=PI*Math.sign(way);sign=-1}b.side+=(clamp(way,-1.1,1.1)-b.side)*(1-exp(-dt*9));
@@ -85,8 +88,10 @@ export class People {
     this.look(b,g,dt,t,near);
     // A change of what a body is doing starts from where it was and lets the difference die away.
     if(b.key.startsWith("ride"))this.slide(b,g.x,g.y,g.z,.42);b.glide=max(0,b.glide-dt/b.gease);
-    if(b.key!==key){if(b.key&&near){const from=b.key==="down";settle(b,p,from?.95:air||key.startsWith("hit")?.13:g.ground&&b.key==="foot"?.16:.3)}b.key=key}
+    if(b.key!==key){if(b.key&&near){const from=b.key==="down";settle(b,p,from?.95:off?seat?.42:max(.16,b.glide*b.gease):air||key.startsWith("hit")?.13:g.ground&&b.key==="foot"?.16:.3)}b.key=key}
     if(b.fade>0){b.fade=max(0,b.fade-dt/b.ease);blend(b,p,smooth(b.fade))}
+    // The far leg goes over the back of the saddle.
+    if(off&&g.off&&!seat){const i=g.off>0?1:0,k=sin(PI*b.glide);p.bend(THIGH[i],.75*k);p.bend(CALF[i],.7*k);p.bend(PELVIS,.25*k)}
     // Getting up goes by way of hands and knees.
     const rising=b.rise;if(rising>0){b.rise=max(0,rising-dt/1.15*(go>3?1.6:1));this.kneel(p,smooth(clamp(rising*1.7)))}
     this.face(b,g,dt,t,near,false);
@@ -97,6 +102,7 @@ export class People {
     if(near&&b.firm>.02){b.feet.plant(p,joints,{x:g.x,y:g.y,z:g.z,yaw:g.yaw,size,go,dt,floor:(x,z)=>floor(x,z,g.y),firm:b.firm});b.feet.apply(p,joints,g.yaw,size,b.firm,0,bob,0)}else b.feet.fresh=true;
     b.fist+=(+(!!g.guard||g.swing>0)-b.fist)*(1-exp(-dt*(g.swing>0?26:11)));if(b.fist>.02&&near)this.fists(b,p,joints,g,t);
     if(near&&(act==="carry"||act==="pads"||act==="bow"||act==="brolly"||act==="sweep"))this.work(p,joints,act,g.pads??0);
+    if(near)this.hold(b,p,g,dt);
     b.out.copy(p);b.out.w.set(p.w);b.out.p.set(p.p);Object.assign(was,{x:g.x,y:g.y,z:g.z});
     this.stand(b,g.yaw,wet?0:chute?clamp(go*.02,0,.25):0);
   }
@@ -182,6 +188,7 @@ export class People {
         // Which way the back of the hand and the fingers lie: over the top of a bar, round the side of a wheel.
         const dir=mate?[-m*.35,-.1,.9]:free&&!i?[m*.3,.95,0]:o.bike||n.stand?[-m*.12,-.3,.95]:[-m*.2,.3,.93],palm=mate?[-m,0,0]:o.bike||n.stand?[0,-.95,-.3]:free&&!i?[0,0,1]:[-m*.95,-.2,-.12];
         if(!mate&&!o.bike&&o.turn){grip.set(dir[0],dir[1],dir[2]).applyQuaternion(o.turn);dir[0]=grip.x;dir[1]=grip.y;dir[2]=grip.z;grip.set(palm[0],palm[1],palm[2]).applyQuaternion(o.turn);palm[0]=grip.x;palm[1]=grip.y;palm[2]=grip.z}
+        if(!i&&!mate&&o.door){const far=hypot(o.door.x-x-.19,o.door.y-y-.42,o.door.z-z),k=smooth(clamp((.74-far)/.18));spot.lerp(grip.set(o.door.x,o.door.y,o.door.z),k)}
         const l=hypot(dir[0],dir[1],dir[2]);spot.x+=-dir[0]/l*.088-palm[0]*.028;spot.y+=-dir[1]/l*.088-palm[1]*.028;spot.z+=-dir[2]/l*.088-palm[2]*.028;
         p.reach(ARM[i],FORE[i],HAND[i],(spot.x-x)/size,(spot.y-y)/size,(spot.z-z)/size,[m*(o.bike?.95:.6),-.75,-.4]);
         this.lay(p,joints,i,dir,palm);
@@ -195,6 +202,11 @@ export class People {
     if(o.pedal){b.phase+=max(0,o.speed)*dt*.24;b.phase%=1}
     b.out.copy(p);b.out.w.set(p.w);b.out.p.set(p.p);b.fresh=1;b.feet.fresh=true;b.doll=undefined;b.rise=0;
     o.at.decompose(spot,way,grip);b.turn[0]=way.x;b.turn[1]=way.y;b.turn[2]=way.z;b.turn[3]=way.w;spot.set(x,y,z).applyMatrix4(o.at);b.sx=spot.x;b.sy=spot.y;b.sz=spot.z;b.glide=max(0,b.glide-dt/b.gease);if(from)this.slide(b,b.sx,b.sy,b.sz,.4);Object.assign(b.was,{x:b.sx,y:b.sy,z:b.sz,yaw:o.yaw});
+  }
+  // A hand on the edge of a door, for as long as the arm reaches it.
+  private hold(b:Soul,p:Pose,g:Going,dt:number){
+    const h=b.held,c=g.hold;let on=0;if(c){const x=c.x-g.x,z=c.z-g.z,s=sin(g.yaw),k=cos(g.yaw);h.x=(x*k-z*s)/b.size;h.y=(c.y-g.y)/b.size;h.z=(x*s+z*k)/b.size;h.i=c.i;const a=ARM[c.i]*3;on=hypot(h.x-p.p[a],h.y-p.p[a+1],h.z-p.p[a+2])<.84?1:0}
+    b.grasp+=(on-b.grasp)*(1-exp(-dt*16));const k=b.grasp,o=HAND[h.i]*3;if(k>.02)p.reach(ARM[h.i],FORE[h.i],HAND[h.i],mix(p.p[o],h.x,k),mix(p.p[o+1],h.y,k),mix(p.p[o+2],h.z,k),[h.i?-.6:.6,-1,-.3]);
   }
   // Both fists where the pose before only meant them to be: by the chin, or out in front.
   private fists(b:Soul,p:Pose,joints:Float32Array,g:Going,t:number){
@@ -240,11 +252,11 @@ export class People {
   }
   begin(eye:T.PerspectiveCamera){this.lens.copy(eye.position);this.zoom=Math.tan(eye.fov*PI/360)*1.9;this.frame++}
   end(){for(const c of this.casts.values())c.end()}
-  hero({game}:Town,dt:number,time:number,calm:boolean,seen:boolean){
+  hero({game}:Town,dt:number,time:number,calm:boolean,seen:boolean,hold?:Hold,off=0){
     if(!this.casts.has("max"))return false;const h=game.hero,b=this.soul("zip","max",.37),floor=(x:number,z:number,y:number)=>game.world.floor(x,z,y);
     // Against a wall he goes nowhere, so his legs do not either.
     const go=hypot(h.vx,h.vz),real=h.state==="foot"&&go>.4?clamp(game.pace/go):1;
-    this.carry(b,{x:h.x,y:h.y,z:h.z,yaw:h.yaw,vx:h.vx*real,vy:h.vy,vz:h.vz*real,ground:h.ground,air:h.air,state:h.state,clip:h.clip,says:game.zip.said>game.time,swing:h.swing,combo:h.combo,calm},dt,time,floor);
+    this.carry(b,{x:h.x,y:h.y,z:h.z,yaw:h.yaw,vx:h.vx*real,vy:h.vy,vz:h.vz*real,ground:h.ground,air:h.air,state:h.state,clip:h.clip,says:game.zip.said>game.time,swing:h.swing,combo:h.combo,calm,hold,off},dt,time,floor);
     if(seen)this.show(b,h.x,h.y,h.z);return true;
   }
   dispose(){this.gone=true;for(const n of [...this.casts.keys()])this.drop(n);this.group.removeFromParent()}

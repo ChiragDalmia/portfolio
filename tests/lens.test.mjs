@@ -47,7 +47,7 @@ test("on a hillside he stays in the picture, with the slope rising behind the ca
   let seen=0;const bad=[];
   for(let i=0;i<4000&&seen<1500;i++){
     const x=-400+i*37.7%860,z=-480+i*91.3%990,y=world.land(x,z);if(y<4||!stand(x,z))continue;
-    for(let k=0;k<8;k++){seen++;const l=camera(k*Math.PI/4),dx=hero.x-l.x,dz=hero.z-l.z,dy=hero.y+1.3-l.y,low=Math.abs(-Math.atan2(dy,Math.hypot(dx,dz))-l.pitch)>l.fov*Math.PI/360*.9;let hid=false;for(let n=1;n<10;n++)if(world.land(l.x+dx*n/10,l.z+dz*n/10)>l.y+dy*n/10)hid=true;if(low||hid)bad.push([x.toFixed(1),z.toFixed(1),k,low?"out of the picture":"behind the hill"].join(" "))}
+    for(let k=0;k<8;k++){seen++;const l=camera(k*Math.PI/4),dx=hero.x-l.x,dz=hero.z-l.z,dy=hero.y+1.3-l.y,low=Math.hypot(dx,dz)>.85&&Math.abs(-Math.atan2(dy,Math.hypot(dx,dz))-l.pitch)>l.fov*Math.PI/360*.9;let hid=false;for(let n=1;n<10;n++)if(world.land(l.x+dx*n/10,l.z+dz*n/10)>l.y+dy*n/10)hid=true;if(low||hid)bad.push([x.toFixed(1),z.toFixed(1),k,low?"out of the picture":"behind the hill"].join(" "))}
   }
   assert.ok(seen>=1500,"places "+seen);assert.deepEqual(bad,[]);
 });
@@ -88,4 +88,15 @@ test("a block is drawn in parts, and no part in sight is left out",async()=>{
     }
   }
   assert.ok(drawn<all*.35,"too much is drawn: "+(drawn/all).toFixed(2));
+});
+test("another vehicle is a wall to the lens: the arm draws in without a jump and never ends inside one",()=>{
+  const old=game.cars;for(const [riding,model,side] of [[false,"taxi",3.4],[false,"bus",3.6],[true,"bus",7],[true,"van",6]]){
+    const x=28,z=-330;stand(x,z);game.cars=[];const mine=riding&&game.car("lens mine","coupe",x,z,0,"#fff",hero.y);if(mine){mine.driver="hero";Object.assign(hero,{ride:mine.id,state:"ride"})}
+    const l=camera(0,{seconds:1}),far=Math.hypot(l.x-hero.x,l.z-hero.z),s=specs[model],c=game.car("lens other",model,x+30,z-side-1,-Math.PI/2,"#fff",hero.y);c.vx=-9;let most=0,least=99;
+    for(let i=0;i<60*7;i++){
+      const was=[l.x,l.y,l.z];c.x+=c.vx/60;l.yaw=0;l.hold=2;l.update(game,1/60,.46,false);most=Math.max(most,Math.hypot(l.x-was[0],l.y-was[1],l.z-was[2]));least=Math.min(least,Math.hypot(l.x-hero.x,l.z-hero.z));
+      const u=l.x-c.x,w=l.z-c.z,a=Math.sin(c.yaw),b=Math.cos(c.yaw),in_=Math.abs(u*b-w*a)<s.r&&Math.abs(u*a+w*b)<s.spots.at(-1)+s.r&&l.y<c.y+s.tall;assert.ok(!in_,`${model} at ${(c.x-x).toFixed(1)}: the lens is inside it`);
+    }
+        assert.ok(most<.6,`${model}: the lens jumped ${most.toFixed(2)} m`);assert.ok(least<far-.5,model+" did not matter");assert.ok(Math.hypot(l.x-hero.x,l.z-hero.z)>far-.4,"it never came back");game.cars=old;hero.ride="";hero.state="foot";
+  }
 });

@@ -211,6 +211,14 @@ test("a wreck stays a wreck until it is brought back or put away",()=>{
   for(let i=0;i<90;i++)g.step(dt,{...idle,y:1});assert.ok(c.dents?.length>1&&c.harm>.4,`${c.harm}`);g.leave(true);g.enter(c);assert.ok(c.dents?.length>1&&c.harm>.4,"getting in again mends nothing");
   g.put(c,108,174,0,0);assert.equal(c.dents,undefined);assert.equal(c.harm,0);
 });
+test("a bus or a van that noses up to a stopped car stays on the road",()=>{
+  for(const [model,yaw] of [["bus",0],["bus",Math.PI],["van",0]])for(const v of [2,5,9]){
+    const g=new Game(city),w=g.world;g.cars=[];g.actors=[];Object.assign(g.hero,{x:36,z:-292,y:w.floor(36,-292,4)});
+    const s=Math.cos(yaw),c=g.car("c","coupe",28,-295,Math.PI/2,"#f60",w.floor(28,-295,4)),b=g.car("b",model,28,-295-14*s,yaw,"#60f",w.floor(28,-295-14*s,4));let near=99;
+    for(let i=0;i<600;i++){if(i<300)b.vz=s*v;g.step(dt,idle);near=Math.min(near,Math.hypot(b.x-c.x,b.z-c.z));for(const o of [b,c])assert.ok(o.y-w.floor(o.x,o.z,o.y,.4)<.3&&Math.abs(o.pitch)<.12,`${o.model} climbs ${(o.y-w.land(o.x,o.z)).toFixed(2)}, nose ${o.pitch.toFixed(2)} at ${v} m/s`)}
+    assert.ok(near<9,model+" never got there: "+near.toFixed(1));
+  }
+});
 test("a car breaks the shop window it drives into, and a bare wall gives no glass",()=>{
   const drive=(b,u,v,side=0)=>{const g=new Game(city),yaw=b.yaw+side,s=Math.sin(yaw),c=Math.cos(yaw),d=(side?b.w:b.d)/2+7,x=b.x+c*u+s*d,z=b.z-s*u+c*d;g.cars=[];const car=g.car("ram","sedan",x,z,yaw+Math.PI,"#fff");car.y=g.world.floor(x,z,b.base+2);g.enter(car);g.hero.board=undefined;Object.assign(car,{vx:-s*v,vz:-c*v});const out=[];for(let i=0;i<90;i++){g.events.length=0;g.step(dt,{...idle});out.push(...g.events.filter(e=>e.kind==="glass"))}return out};
   const b=city.buildings.find(b=>b.name==="The Sunset 8"),[e,...rest]=drive(b,5.9,20);assert.ok(e&&!rest.length);assert.equal(city.buildings[+e.what],b);assert.ok(e.force>.1);assert.ok(Math.abs(Math.sin(e.yaw-b.yaw))<1e-6&&Math.cos(e.yaw-b.yaw)>0);
