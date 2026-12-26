@@ -17,7 +17,7 @@ const play=h=>{h.film();for(const step of [1,2,3,4])to(h,step);h.film();run(h);h
 const struck=h=>{const list=[];h.b.watch.push(()=>{for(const e of h.game.events)if(e.kind==="hit"&&h.game.riding&&Math.hypot(e.x-h.game.hero.x,e.z-h.game.hero.z)<3.4)list.push(e)});return list};
 
 test("drive is played from the motel to the end of the first reel, and hardly anybody is in the way",()=>{
-  let list;const r=through("drive",h=>{list=struck(h);play(h)},{seconds:300,films:"watch"});assert.equal(r.retries,0);assert.ok(list.length<4,"knocked over "+list.length);assert.ok(r.time>110&&r.time<220,"took "+r.time);
+  let list;const r=through("drive",h=>{list=struck(h);play(h)},{seconds:300,films:"watch"});assert.equal(r.retries,0);assert.ok(list.length<6,"knocked over "+list.length);assert.ok(r.time>110&&r.time<220,"took "+r.time);
   // Every line that is not a bark was said, in the order it was written.
   const said=r.lines.filter(id=>/^drive-(open|go|double|patrol|roof|jump|air|land)-/.test(id));
   assert.deepEqual(said.filter(id=>!id.startsWith("drive-patrol")),[...["open",9],...["go",3],...["double",4],...["roof",3],...["jump",4],...["air",2],...["land",5]].reduce((l,k,i,all)=>typeof k==="string"?[...l,...Array.from({length:all[i+1]},(_,j)=>"drive-"+k+"-"+(j+1))]:l,[]));

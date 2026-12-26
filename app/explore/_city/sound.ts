@@ -123,11 +123,11 @@ export class Sound {
   stakes(story:Story,game:Game,level:number,at:{y:number},now:number,dt:number){
     const {groove}=this.mix!,c=game.riding,{song}=story;groove.hold=undefined;if(song!=="clouds")this.above=groove.save=false;if(!song){this.deck=at.y;this.float=0;return level}
     if(song==="clouds"){
-      level=Math.max(level*.6,clamp(at.y/150)*.74);if(this.deck<216&&at.y>=216&&now>this.calm){this.calm=now+40;this.above=true;groove.hit()}
+      level=Math.max(level*.6,clamp(at.y/150)*.74);if(this.deck<202&&at.y>=202&&now>this.calm){this.calm=now+40;this.above=true;groove.hit()}
       // Nobody hears the refrain on his way up before he has seen the top of them. Another way up is another first time.
       const up=specs[c?.model??""]?.kind==="plane";if(up&&at.y<120&&this.above){this.above=false;this.calm=0}groove.save=up&&!this.above;
       // Inside the cloud there is no beat and one voice, for as long as it takes. The chorus is waiting on top.
-      if(c&&at.y>150&&at.y<216&&now>this.calm){groove.hold="bridge";if(groove.song===song&&groove.part!=="bridge"&&!groove.snap&&!groove.still)groove.go("bridge")}
+      if(c&&at.y>150&&at.y<202&&now>this.calm){groove.hold="bridge";if(groove.song===song&&groove.part!=="bridge"&&!groove.snap&&!groove.still)groove.go("bridge")}
     }
     // A long jump is long enough to see coming.
     this.float=c&&!c.ground&&["car","bike"].includes(specs[c.model].kind)?this.float+dt:0;if(this.float>.75&&Math.hypot(c!.vx,c!.vz)>16&&now>this.calm){this.calm=now+25;if(!songs[song]?.calm)groove.hit()}

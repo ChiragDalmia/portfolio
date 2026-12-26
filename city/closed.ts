@@ -38,6 +38,8 @@ export function hold(s:Story,shot:Shot,now:Look,k:number){
   for(const c of g.cars){
     if(!town(s,c)||Math.abs(c.x-now[0])>60||Math.abs(c.z-now[2])>60)continue;
     const inside=inWay(all,c);if(inside&&all.every(e=>(c.x-e.x)*e.ux+(c.z-e.z)*e.uz<-3))g.respawn(c);
-    else if(inside||[.5,1,1.5].some(t=>inWay(all,c,t))){c.daze=.2;c.vx*=.9;c.vz*=.9}
+    else if(inside||[.5,1,1.5].some(t=>inWay(all,c,t))){
+      // Slowly at first, and then not at all: the one behind may be leaning on it.
+      const k=Math.hypot(c.vx,c.vz)<3?0:.9;c.daze=.2;c.vx*=k;c.vz*=k}
   }
 }

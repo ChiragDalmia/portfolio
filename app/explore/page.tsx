@@ -20,7 +20,7 @@ export const metadata=pageMetadata({
   title:"Port 510, a beach city you can play | "+author.name,
   description:"One More Take: a playable film about a broke driver, a guilty star and a lot of stolen cars. An open beach city by "+author.name+", with a real project in every beach hut.",
   path:"/explore",
-  image:{url:"/explore/opengraph-image.jpg",width:1200,height:630,alt:"A courier with a glowing backpack pulls a wheelie on a motorbike along a golden beach, with a big wheel, a pier and the Port 510 skyline ahead."},
+  image:{url:"/explore/opengraph-image.jpg",width:1200,height:630,alt:"Two men in the front of a red car on a rainy film set at night. The young driver has started talking. The film star beside him has not been asked to get in."},
 });
 export const viewport:Viewport={viewportFit:"cover",themeColor:"#9db9c9"};
 
