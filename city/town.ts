@@ -8,7 +8,7 @@ import { nearestAlong } from "./land.ts";
 import { Missions,type Marker } from "./missions.ts";
 import type { Plan } from "./plan.ts";
 import { specs,speed } from "./ride.ts";
-import { Room,doors,furniture,open,up,type Door,type Kind } from "./rooms.ts";
+import { callers,Room,doors,furniture,open,up,type Door,type Kind } from "./rooms.ts";
 import type { Save } from "./save.ts";
 import { School,type Cert } from "./school.ts";
 import { golden,Sky } from "./sky.ts";
@@ -59,7 +59,7 @@ export class Town {
     g.city??={world:g.world,actors:g.actors,cars:g.cars,loose:g.loose,drops:g.drops,items:g.items,grid:g.grid};
     const a=g.person("clerk:"+d.id,"Clerk",look,c.x,c.z,Math.atan2(r.at(to.x,to.z).x-c.x,r.at(to.x,to.z).z-c.z),0,up);Object.assign(a,{fixed:true,state:"still",floor:undefined,cash:0});
     // Somebody is always looking round.
-    const guests=[a];if(!["project","school","yard","garage","light","villa","park"].includes(r.kind))for(let i=0;i<2;i++){const l=r.layout,q=r.at((i?1:-1)*l.w*(.2+g.rng()*.16),2+g.rng()*(l.d-5)),kinds=["tourist","foodie","retiree","skater","dancer"];if(r.world.hit(q.x,q.z,.5,up,1.7,.2))continue;const p=g.person("guest"+i,"Guest",kinds[Math.floor(g.rng()*5)],q.x,q.z,g.rng()*6,0,up);p.cash=0;guests.push(p)}
+    const guests=[a];for(const [i,[id,who]] of callers(d,r.kind).entries()){const l=r.layout,spot=()=>r.at((i?1:-1)*l.w*(.12+g.rng()*.26),2+g.rng()*(l.d-5)),full=(o:Point)=>r.world.hit(o.x,o.z,.5,up,1.7,.2);let q=spot();for(let n=0;n<12&&full(q);n++)q=spot();if(full(q))continue;const p=g.person(id,"Guest",who,q.x,q.z,g.rng()*6,0,up);p.cash=0;guests.push(p)}
     Object.assign(g,{world:r.world,actors:guests,cars:[],loose:[],drops:[],items:[],grid:new Map()});Object.assign(h,{...p,y:up,vx:0,vy:0,vz:0,yaw:r.yaw,state:"foot",ground:true,stun:0,swing:0,air:0});g.emit("door",h,.7,"in");
   }
   // The same door, another room behind it.
@@ -147,7 +147,7 @@ export class Town {
       if(r.kind==="yard")return [];const own=this.school.spots();out.push(...own);if(this.school.now==="labels"&&this.school.held)return out;
       out.push({...r.at(0,.3),r:1.4,text:"Go outside",go:()=>this.exit()});
       const d=r.door,desk=r.mark("desk"),text:Partial<Record<Kind,string>>={project:"Look at the project",records:"Pick a record",hotel:"Ask at the desk",light:"Ask about the lamp",school:"Ask about the tests"};
-      out.push({...desk,r:1.9,text:text[r.kind]??(d.firm?this.trade.owns(d.firm)?"Run the shop":"Ask about the shop":"Ask at the counter"),go:()=>this.open(this.desk(d))});
+      if(r.kind!=="courier"||this.jobs.now?.kind!=="courier")out.push({...desk,r:1.9,text:text[r.kind]??(d.firm?this.trade.owns(d.firm)?"Run the shop":"Ask about the shop":"Ask at the counter"),go:()=>this.open(this.desk(d))});
       for(const [id,words] of [["lift","Take the lift"],["piano","Play Duke's piano"],["wheels","Look at the keys"],["stairs","Climb to the lamp"],["plane","Look over the plane"]])if(r.layout.marks[id])out.push({...r.mark(id),r:1.5,text:words,go:()=>{const m=this.desk(d);if(id==="piano"||id==="stairs")m.rows[0].act?.();else this.open(m)}});
       return out;
     }
@@ -162,10 +162,11 @@ export class Town {
   // Guests get into his own car, or into any taxi.
   hires(c:Vehicle){return specs[c.model].kind==="car"&&(!!c.mine||c.model==="taxi")}
   ways(out:Spot[]){const h=this.game.hero;if(furniture.plan)for(const d of this.doors)if(Math.abs(d.x-h.x)<2&&Math.abs(d.z-h.z)<2)out.push({x:d.x,z:d.z,y:d.y,r:1.7,text:"Go into "+d.name,go:()=>this.enter(d)})}
+  // An offer that is up stays up while he creeps, so it cannot vanish under his finger.
   prompt(){
-    const g=this.game,h=g.hero;g.prompt=undefined;this.spots=this.offers();if(this.menu||this.bowl)return;
+    const g=this.game,h=g.hero,had=g.prompt;g.prompt=undefined;this.spots=this.offers();if(this.menu||this.bowl)return;
     const c=g.riding,any=this.spots.find(s=>s.now);if(any){g.prompt=any;return}
-    if(h.state==="tumble"||h.state==="chute"||c&&speed(c)>4||!c&&h.state!=="foot"&&h.state!=="swim")return;let best:Spot|undefined,cost=Infinity;
+    if(h.state==="tumble"||h.state==="chute"||c&&speed(c)>(had?6:4)||!c&&h.state!=="foot"&&h.state!=="swim")return;let best:Spot|undefined,cost=Infinity;
     this.spots.forEach((s,i)=>{const d=gap(s,h);if(c&&!s.ride||d>s.r||s.y!==undefined&&Math.abs(s.y-h.y)>3)return;const k=d+(s.ride?-3:0)+i*.01;if(k<cost){cost=k;best=s}});
     // The car he was sent to comes before a door or a chat. The one he has just got out of comes after both.
     if(!c){const {goal}=this,v=g.beside(goal);if(v&&(v===goal||g.gap(v,h)+(v.left&&g.time-v.left<8?2:0)<cost))best={x:v.x,z:v.z,r:0,text:this.label(v),go:()=>g.enter(v)}}

@@ -46,7 +46,8 @@ type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;
 const right=new T.Vector3(),toward=new T.Vector3();
 // Rank 2 is somebody he knows, 1 is anything the player caused, 0 is small talk.
 export class Talk {
-  last=0;slim=false;pool:Balloon[]=[];name=face();scene=new T.Scene();size=1;low=1;bold=false;
+  // No words over anybody's head once captions are off.
+  mute=false;last=0;slim=false;pool:Balloon[]=[];name=face();scene=new T.Scene();size=1;low=1;bold=false;
   constructor(count=9){
     for(let i=0;i<count;i++){
       const c=sheet(768,196),t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
@@ -57,7 +58,7 @@ export class Talk {
     }
   }
   say(text:string,tint:string,at:{x:number;y:number;z:number},now:number,seconds:number,o:{who?:object;big?:number;drift?:number;hold?:boolean;rank?:number}={}){
-    const rank=o.rank??1;
+    const rank=o.rank??1;if(this.mute&&o.who)return;
     // Two of those at most: a new one hurries out the oldest.
     if(rank>1){const cast=this.pool.filter(p=>p.rank>1&&p.until>now&&p.who!==o.who).sort((p,q)=>p.born-q.born);if(cast.length>1)cast[0].until=Math.min(cast[0].until,now+.25)}
     // And two strangers: a crowd that all talks at once says nothing.
@@ -83,7 +84,9 @@ export class Talk {
       const m=b.mesh;m.visible=now<b.until;if(!m.visible){b.who=undefined;continue}
       const w=b.who as {x:number;y:number;z:number;size?:number;lift?:number}|undefined;if(w)b.at.set(w.x,w.y+2.35*(w.size??1)+(w.lift??0),w.z);
       const age=now-b.born;toward.copy(b.at);toward.y+=b.drift*Math.sqrt(age);toward.project(eye);
-      if(b.rank<2&&now>=b.due){b.due=now+.2;b.shut=this.walled(world,eye.position,b.at)}b.dim+=(((b.rank||b===chat)&&!b.shut?1:0)-b.dim)*(age<.05&&b.shut?1:ease);if(b.dim<.02){m.visible=false;continue}
+      if(b.rank<2&&now>=b.due){b.due=now+.2;b.shut=this.walled(world,eye.position,b.at)}
+      // Whoever has left the picture takes their words along.
+      if(!b.hold&&b.who&&(Math.abs(toward.x)>1.04||toward.y<-1||this.mute))b.shut=true;b.dim+=(((b.rank||b===chat)&&!b.shut?1:0)-b.dim)*(age<.05&&b.shut?1:ease);if(b.dim<.02){m.visible=false;continue}
       const ahead=toward.z<1,d=Math.max(1.5,b.at.distanceTo(eye.position));
       if(!b.hold&&(!ahead||d>60)){m.visible=false;continue}
       // Words from someone out of shot wait at the edge of the picture, below the clock.

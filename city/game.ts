@@ -8,13 +8,14 @@ import { props,paints } from "./props.ts";
 import { bank,body,bounce,dent,ride,shove,specs,speed,wedged,type Body,type Drive } from "./ride.ts";
 import { angle,clamp,hash,random,wrap,type Point } from "./spatial.ts";
 import { Search } from "./trail.ts";
+import { smashed } from "./trades.ts";
 import { World } from "./world.ts";
 
 export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;drift?:boolean;view:number;reset?:boolean;pitch?:number;yaw?:number;power?:number;throttle?:number};
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
-export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"shut"|"line"|"cue";x:number;y:number;z:number;force:number;what?:string;who?:string};
+export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"shut"|"line"|"cue"|"glass";x:number;y:number;z:number;force:number;yaw?:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower";
-export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;look?:number;role?:string;pal?:Actor;stay?:boolean;wet?:number;size?:number;lift?:number;clip?:"talk"|"pads"|"wave"|"shrug"};
+export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;look?:number;role?:string;pal?:Actor;stay?:boolean;wet?:number;size?:number;lift?:number;clip?:"talk"|"pads"|"wave"|"shrug"|"carry";rest?:number};
 export type Vehicle=Body&{id:string;color:string;driver:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;goal?:Point&{v?:number};way?:Point[];hunt?:Search;fuse:number;daze:number;harm:number;keep:boolean;honk:number;mine?:boolean;loan?:boolean;mate?:string;low?:[wheel:number,mate:number]};
 export type Loose=Prop&{vx:number;vy:number;vz:number;spin:number;tilt:number;gone:number;at:Prop};
 export type Drop=Point&{y:number;vx:number;vy:number;vz:number;value:number;spin:number;born:number;until:number};
@@ -83,7 +84,7 @@ export class Game {
     if(this.busy){this.buffered=0;this.spent=true;input={...idle,view:input.view}}
     else if(again)this.reset();
     // E takes what is in front of him, and hits when nothing is.
-    else if(press&&this.prompt&&(this.prompt.now||h.state!=="ride"||speed(this.riding!)<4)){this.spent=true;const {go}=this.prompt;this.prompt=undefined;go()}
+    else if(press&&this.prompt&&(this.prompt.now||h.state!=="ride"||speed(this.riding!)<7)){this.spent=true;const {go}=this.prompt;this.prompt=undefined;go()}
     else if(press&&(h.state==="foot"||h.state==="swim")&&h.swing<=.12)this.punch();
     if(h.state==="ride")this.drive(dt,input,jump&&!this.busy);else this.foot(dt,input,jump&&!this.busy);
     this.zip.x=h.x;this.zip.y=h.y;this.zip.z=h.z;
@@ -266,7 +267,7 @@ export class Game {
     if(c.wet&&!wet)this.emit("splash",c,clamp(speed(c)/30,.4),c.model);
     // Cars do not float. Riders do.
     if(c.sunk){this.emit("splash",c,1,c.model);this.leave();const k=Math.min(1,11/(speed(c)||1));Object.assign(h,{state:"foot",vx:h.vx*k,vz:h.vz*k,vy:5,safe:2,stun:0});return}
-    if(c.crash>.02){c.harm+=c.crash;this.emit("crash",c,c.crash,c.model);if(c.crash>.45)this.crowd.witness("crash",c.x,c.z,18)}
+    if(c.crash>.02){c.harm+=c.crash;this.emit("crash",c,c.crash,c.model);const glass=c.crash>.08&&smashed(this.plan.buildings,c,s.spots,s.r);if(glass)this.events.push({kind:"glass",...glass,force:c.crash});if(c.crash>.45)this.crowd.witness("crash",c.x,c.z,18)}
     if(!was&&c.ground&&air>.25){
       this.emit(s.kind==="boat"||c.wet||s.kind==="plane"&&c.y<.1?"splash":"land",c,clamp(-vy/20),c.model);
       // Real air pays out in speed, and the street loves it.

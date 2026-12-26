@@ -38,15 +38,19 @@ export function play(view:Scene,e:Event,game:Game){
       if(e.force>.12&&c){const n=specs[c.model],long=n.spots.at(-1)!+n.r,{nx=0,nz=0}=c,back=c.touch?Math.sign(-(nx*Math.sin(c.yaw)+nz*Math.cos(c.yaw)))||1:1,x=c.x+Math.sin(c.yaw)*long*back,z=c.z+Math.cos(c.yaw)*long*back,bits=["#cfe6ea","#e9f4f4","#1b1d20",c.color,"#cfe6ea","#d9382a"];
         air.burst((view.small?10:26)*(.4+e.force),i=>({x:x+r()*1.7,y:c.y+.5+Math.random()*.4,z:z+r()*1.7,vx:c.vx*.25+nx*3+r()*7,vy:1.5+Math.random()*4.5*(.5+e.force),vz:c.vz*.25+nz*3+r()*7,life:1.6+Math.random()*1.6,size:.018+Math.random()*(i%6===3?.09:.045),color:bits[i%6],alpha:1,gravity:13,drag:.5,shape:3,spin:9+Math.random()*8,floor:c.y+.03}))}
       air.burst((view.small?.5:1)*(6+e.force*14),i=>{const a=i*2.4,k=1.2+e.force*1.2;return {x:e.x+Math.sin(a)*k,y:e.y+.12,z:e.z+Math.cos(a)*k,vx:Math.sin(a)*(3+e.force*4),vy:.5+Math.random(),vz:Math.cos(a)*(3+e.force*4),life:.4+Math.random()*.4,size:.13,grow:.5,color:"#a9a3a8",alpha:.28,drag:3}});if(own&&e.force>.12)view.bump=view.time;if(d<9){view.knock(e.force,e.force*.9,80+e.force*180,.25+e.force*.9);if(e.force>.35)view.stop=.04+e.force*.06}break}
+    // A pane comes down like a curtain, most of it on the pavement.
+    case "glass":{
+      const s=Math.sin(e.yaw!),c=Math.cos(e.yaw!);view.scenery.better?.shatter(e,(x,z)=>game.world.floor(x,z,e.y));
+      air.burst(view.small?26:80,i=>{const u=r()*3.4,o=.1+Math.random()*.3,v=1+Math.random()*(2+e.force*6);return {x:e.x+c*u+s*o,y:e.y-1+Math.random()*2.6,z:e.z-s*u+c*o,vx:s*v+r()*1.6,vy:r()*1.4,vz:c*v+r()*1.6,life:1.1+Math.random(),size:.015+Math.random()**2*.09,color:i%3?"#d6ebe8":"#f6ffff",alpha:.9,gravity:11,drag:.3,shape:3,spin:6+Math.random()*9,floor:e.y-1.42}});break}
     case "break":{if(e.what==="pin"){dust(4,.5);view.knock(.1+e.force*.4,.3,60,.1);break}const c=e.what==="melon"?["#e8343f","#2f8f4a"]:e.what==="castle"||e.what==="cactus"?["#f3d9a4"]:e.what==="parasol"||e.what==="flamingo"?["#ff7fa5","#fff7e8"]:e.what==="crate"||e.what==="bench"||e.what==="lounger"?["#c98f5a","#e8c08a"]:["#cfd6dc","#ffb52e"];paper(9,c,.8,4);dust(5,.6);if(e.what==="hydrant")view.booms.push({t:view.time,x:e.x,y:e.y,z:e.z,n:-1});if(d<7)view.knock(.25+e.force*.3,.4,70,.18+e.force*.25);break}
-    case "coin":paper(10,["#7be08a","#ffe08a"],.7,5);if(own)view.knock(0,.3,50,0);break;
+    case "coin":if(own)view.knock(0,.3,50,0);break;
     case "shut":view.knock(.1,.5,90,.06);break;
-    case "parcel":paper(26,["#4fe3ff","#ffe08a","#ff7fa5"],1.2,8);sparks(12,.6);view.talk.say("+$25","#7dffa0",{x:e.x,y:e.y+.6,z:e.z},view.time,1.1,{big:1.3,drift:1.6});view.knock(.2,.7,160,.15);break;
+    case "parcel":view.talk.say("+$25","#7dffa0",{x:e.x,y:e.y+.6,z:e.z},view.time,1.1,{big:1.3,drift:1.6});view.knock(.2,.7,160,.15);break;
     case "door":if(e.what==="in"||e.what==="out"){view.behind(h.yaw);break}if(own){dust(6,.7);view.knock(.25,.4,80,.12)}break;
     case "bail":dust(14,1);view.knock(.5,.5,150,.4);break;
     case "chute":view.knock(.3,.5,160,.3);break;
     case "boost":if(own)view.knock(.25,.6,180,.12);break;
-    case "cheer":case "win":if(!e.force)break;for(let i=0;i<4;i++)paper(view.small?8:16,["#ff5a3c","#ffd23f","#4fe3ff","#ff7fa5","#fff7e8"],2.4,8+i*2.5);if(e.kind==="win"&&!calm)show(view,5,e);view.knock(.3,.8,260,.12);break;
+    case "cheer":case "win":if(!e.force)break;if(e.kind==="win")for(let i=0;i<4;i++)paper(view.small?8:16,["#ff5a3c","#ffd23f","#4fe3ff","#ff7fa5","#fff7e8"],2.4,8+i*2.5);if(e.kind==="win"&&!calm)show(view,5,e);view.knock(.3,.8,260,.12);break;
     case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0",.5);paper(24,["#ffb52e","#fff7e8","#24304a"],2.2,11);view.knock(1,1,320,.9);view.stop=.09;break;
     case "rescue":dust(12,1.4);if(own&&game.riding)view.behind(game.riding.yaw);break;
     case "honk":if(view.chart.stamps.captions&&d<45)view.talk.say("HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},view.time,.8,{big:.8,drift:.6});break;
@@ -57,7 +61,7 @@ export function play(view:Scene,e:Event,game:Game){
     case "fail":view.loss=1.7;dust(10,1.6,"#6d6a75");view.knock(.25,.7,420,.2);break;
     case "start":if(e.what==="retry"){view.loss=0;view.behind(h.yaw);dust(14,1.6);if(own)view.knock(.3,.5,120,.2)}
       else if(e.what==="go")view.knock(.35,.6,220,.2);
-      else if(e.what==="siren"){if(view.chart.stamps.captions)view.talk.say("WEE-OO!","#5fb8ff",{x:e.x,y:e.y+2.4,z:e.z},view.time,1.4,{big:.9,hold:true})}else if(e.what==="job"||e.what==="test")paper(12,["#fff7e8","#ffd23f"],1,5);else if(e.what!=="piano"){sparks(16,.9);if(own)view.knock(.2,.6,120,.1)}break;
+      else if(e.what==="siren"){if(view.chart.stamps.captions)view.talk.say("WEE-OO!","#5fb8ff",{x:e.x,y:e.y+2.4,z:e.z},view.time,1.4,{big:.9,hold:true})}else if(e.what!=="job"&&e.what!=="test"&&e.what!=="piano"){sparks(16,.9);if(own)view.knock(.2,.6,120,.1)}break;
   }
 }
 function speak(view:Scene,a:Actor,game:Game){
@@ -84,8 +88,9 @@ export function trails(view:Scene,game:Game,dt:number){
     if(s.kind==="plane"){const [w]=axes(c);if(!c.ground)for(const k of [-1,1])if(often(28))air.add({x:c.x+w[0]*k*5-sin,y:c.y+1.5+w[1]*k*5,z:c.z+w[2]*k*5-cos,life:1.3,size:.09,grow:.5,color:"#ffffff",alpha:.32,drag:0});continue}
     // A radiator that was hit steams. A wrecked engine smokes black, and at the worst it burns.
     if(c.harm>.7&&s.kind==="car"&&!c.wet&&(own||x*x+z*z<3600)){
-      const nose=half+.35,px=c.x+sin*nose,pz=c.z+cos*nose,bad=clamp((c.harm-1.1)/1.2);
-      if(often(own?16+bad*16:9))air.add({x:px+r()*.6,y:c.y+.85,z:pz+r()*.6,vx:c.vx*.5+r()*.6,vy:1.3+bad*1.1,vz:c.vz*.5+r()*.6,life:1+bad*.9+Math.random()*.6,size:.16,grow:1+bad*.9,color:bad>.3?"#2c2b2e":"#d9d9dc",alpha:.24+bad*.24,drag:.9});
+      // Next to the lens it would be a white sheet over the picture, so there it is only a wisp.
+      const nose=half+.35,px=c.x+sin*nose,pz=c.z+cos*nose,bad=clamp((c.harm-1.1)/1.2),room=own?1:clamp((Math.hypot(px-view.eye.position.x,pz-view.eye.position.z)-3)/7);
+      if(often((own?16+bad*16:9)*(.15+.85*room)))air.add({x:px+r()*.6,y:c.y+.85,z:pz+r()*.6,vx:c.vx*.5+r()*.6,vy:1.3+bad*1.1,vz:c.vz*.5+r()*.6,life:1+bad*.9+Math.random()*.6,size:.16,grow:1+bad*.9,color:bad>.3?"#2c2b2e":"#d9d9dc",alpha:(.24+bad*.24)*(.3+.7*room),drag:.9});
       if(bad>.75&&often(22))air.add({x:px+r()*.5,y:c.y+.78,z:pz+r()*.5,vx:c.vx*.85+r()*.4,vy:1.8+Math.random(),vz:c.vz*.85+r()*.4,life:.25+Math.random()*.25,size:.16,grow:-.08,color:Math.random()<.5?"#ff8a2a":"#ffc04a",alpha:.8,shape:0,glow:1,drag:.4});
     }
     const sliding=!(own&&f<8||c.id===view.rode&&view.time-view.bump<.7)&&c.ground&&(s.kind==="bike"?slip>5:slip>4.5||c.drift>.55&&f>8);

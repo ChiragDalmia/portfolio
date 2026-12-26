@@ -12,7 +12,7 @@ import { MIRROR,MOVING,type Light } from "./daylight";
 // Where a body is on the screen this frame, how far its wheels are turned, and where people sit in it. A wheel or a pair of bars turns about `pivot`.
 export type Frame={at:T.Matrix4;steer:number;mount?:Mount;pivot?:T.Vector3;turn?:T.Quaternion;near:number;door:number};
 // Springs, doors and lamps of one vehicle, for as long as it is anywhere near.
-type State={drop:number[];nose:number;lay:number;rest:number;travel:number;x:number;z:number;y:number;yaw:number;speed:number;rise:number;heave:number;dive:number;lean:number;vh:number;vd:number;vl:number;live:boolean;door:number;other:number;ajar:number;rode:boolean;brake:number;blink:number;seed:number;paint:T.Color;trim:T.Color;ink:string;detail:number;was:number;fade:number;seen:number;level:number};
+type State={drop:number[];nose:number;lay:number;rest:number;travel:number;x:number;z:number;y:number;yaw:number;speed:number;rise:number;heave:number;dive:number;lean:number;vh:number;vd:number;vl:number;live:boolean;door:number;other:number;ajar:number;rode?:boolean;brake:number;blink:number;seed:number;paint:T.Color;trim:T.Color;ink:string;detail:number;was:number;fade:number;seen:number;level:number};
 type Batch={geometry:T.InstancedBufferGeometry;rows:T.InstancedBufferAttribute;n:number};
 type Level=Batch&{mesh:CarMesh;solid:T.Mesh;glass?:T.Mesh;shadow:T.Mesh;cast:Batch};
 const details:Detail[]=["far","mid","near"],q=new T.Quaternion(),p=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),n=new T.Matrix4(),one=new T.Vector3(1,1,1),axis=new T.Vector3(),ahead=new T.Vector3();
@@ -71,7 +71,7 @@ export class Vehicles {
   }
   state(c:Vehicle):State{
     let s=this.states.get(c.id);if(s)return s;const h=hash(c.id);
-    s={drop:[0,0,0,0],nose:0,lay:0,rest:0,travel:h%100,x:0,z:0,y:0,yaw:0,speed:0,rise:0,heave:0,dive:0,lean:0,vh:0,vd:0,vl:0,live:false,door:0,other:0,ajar:0,rode:false,brake:0,blink:0,seed:h%997/997,paint:new T.Color(),trim:new T.Color("#1c1d20"),ink:"",detail:-1,was:-1,fade:1,seen:0,level:0};
+    s={drop:[0,0,0,0],nose:0,lay:0,rest:0,travel:h%100,x:0,z:0,y:0,yaw:0,speed:0,rise:0,heave:0,dive:0,lean:0,vh:0,vd:0,vl:0,live:false,door:0,other:0,ajar:0,brake:0,blink:0,seed:h%997/997,paint:new T.Color(),trim:new T.Color("#1c1d20"),ink:"",detail:-1,was:-1,fade:1,seen:0,level:0};
     this.states.set(c.id,s);return s;
   }
   // A sprung body over wheels that stay on the road.
@@ -89,11 +89,11 @@ export class Vehicles {
   begin(time:number){this.now=time;const t=performance.now()/1000;this.wall=Math.min(.1,t-this.shown);this.shown=t;this.frames.clear();this.used=0;this.plated="";for(const k of this.kinds.values())for(const l of k.levels)if(l)l.n=l.cast.n=0}
   // Everything on wheels, on water and in the air that can be seen, placed and handed over in one table.
   update(game:Game,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,night:number,wet=0,rank=0){
-    const lens=v.copy(eye.position).clone(),to=eye.getWorldDirection(ahead),zoom=Math.tan(eye.fov*Math.PI/360)*1.9,far=this.small?170:280,h=game.hero,near:{c:Vehicle;d:number}[]=[];this.cut=lens.distanceTo(this.eyed)>6;this.eyed.copy(lens);
+    const lens=v.copy(eye.position).clone(),to=eye.getWorldDirection(ahead),zoom=Math.tan(eye.fov*Math.PI/360)*1.9,far=this.small?rank>2?140:170:280,h=game.hero,near:{c:Vehicle;d:number}[]=[];this.cut=lens.distanceTo(this.eyed)>6;this.eyed.copy(lens);
     for(const c of game.cars){const dx=c.x-lens.x,dy=c.y-lens.y,dz=c.z-lens.z,d=Math.hypot(dx,dy,dz);if(d<far&&(d<24||dx*to.x+dy*to.y+dz*to.z>-8))near.push({c,d})}
     // The nearest few are drawn down to the stitching.
     // On a phone that struggles nothing is, and only what stands within a few steps is drawn better than from far off.
-    near.sort((a,b)=>a.d-b.d);const low=this.low=rank>2,{small}=this;let best=small?+!low:low?1:3,good=low?small?3:7:small?5:11;const touch=small?8:13,close=small?low?15:26:46,mine=small&&low?1:2;
+    near.sort((a,b)=>a.d-b.d);const low=this.low=rank>2,{small}=this;let best=small?+!low:low?1:3,good=low?small?2:7:small?5:11;const touch=small?8:13,close=small?low?15:26:46,mine=small&&low?1:2;
     for(const {c,d} of near){
       const s=this.state(c),own=c.id===h.ride,seen=d*zoom,keep=s.level===2?1.25:1,fine=own?mine:best>0&&seen<touch*keep?2:good>0&&seen<close*(s.level===1?1.15:1)?1:0;if(fine===2)best--;else if(fine===1)good--;
       s.level=fine;this.one(c,s,game,dt,time,calm,night,wet,d,fine,own);
@@ -124,7 +124,7 @@ export class Vehicles {
     frame.at.compose(v.set(c.x,c.y+bob+heave+s.rest+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0)+pivot,c.z),q.setFromEuler(e.set(c.pitch-dive+chop+s.nose,c.yaw,sway+s.lay+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035),"YXZ")),one);if(pivot)frame.at.multiply(n.makeTranslation(0,-pivot,0));
     Object.assign(frame,{steer,mount,near:d,pivot:undefined,turn:undefined});
     // Only the door on his side swings, and it follows him in and out.
-    const rode=!!c.driver||own;if(rode!==s.rode){if(s.live&&d<40)s.ajar=.62;s.rode=rode}s.ajar=Math.max(0,s.ajar-dt);const board=game.hero.board,by=board?.car===c.id?board.out?clamp(Math.min(board.t/.25,(1-board.t)/.38)):clamp(Math.min((board.t-(mount?.door?.2:.12))/(mount?.door?.14:.23),(1-board.t)/.2)):undefined,wide=by??(s.ajar>.12?1:0),swing=Math.min(1,dt*(by!==undefined?30:s.ajar>.12?14:10));
+    const rode=!!c.driver||own;s.rode??=rode;if(rode!==s.rode){if(s.live&&d<40)s.ajar=.62;s.rode=rode}s.ajar=Math.max(0,s.ajar-dt);const board=game.hero.board,by=board?.car===c.id?board.out?clamp(Math.min(board.t/.25,(1-board.t)/.38)):clamp(Math.min((board.t-(mount?.door?.2:.12))/(mount?.door?.14:.23),(1-board.t)/.2)):undefined,wide=by??(s.ajar>.12?1:0),swing=Math.min(1,dt*(by!==undefined?30:s.ajar>.12?14:10));
     if(board?.car===c.id&&board.side<0){s.other+=(wide-s.other)*swing;s.door-=s.door*swing}else{s.door+=(wide-s.door)*swing;s.other-=s.other*Math.min(1,dt*10)}frame.door=(board?.car===c.id&&board.side<0?s.other:s.door)*1.05;
     if(own){const [y,z,wide,tilt]=badges[c.model];this.plated=c.model;this.badge.multiplyMatrices(frame.at,n.compose(v.set(0,y,z),q.setFromEuler(e.set(tilt,Math.PI,0,"XYZ")),axis.setScalar(wide)))}
     if(this.used>=this.rows)return;const kind=this.kind(c.model),l=this.pick(kind,fine,time,own?0:d);if(!l)return;

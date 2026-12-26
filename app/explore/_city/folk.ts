@@ -4,29 +4,21 @@ import type { Actor,Vehicle } from "../../../city/game";
 import type { Prop } from "../../../city/plan";
 import { specs } from "../../../city/ride";
 import { covered } from "../../../city/crowd";
-import { hes } from "../../../city/names";
 import { clamp,wrap } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
 import type { Caster } from "./daylight";
 import { HAND } from "./motion";
-import { People,type Going,type Soul } from "./people";
+import { late,People,type Going,type Soul } from "./people";
 import { geometry } from "./rig";
 import type { Frame } from "./vehicles";
+import type * as Wear from "./wardrobe";
 
-// The bodies each kind of person comes in. A name in the town goes before a trade.
-export const looks:Record<string,string>={
-  khan:"khan",moxie:"moxie",skeet:"skeet",duke:"duke",nana:"nana",ferro:"ferro",gupta:"gupta",blair:"blair",
-  surfer:"swim wave sun blond",influencer:"glam disco mint plum",kid:"boy lad girl",gym:"gym fit swim",retiree:"tweed argyle vest blair cardigan",lifeguard:"gym swim fit",tourist:"polo rose sky tee brown pink",
-  detector:"vest argyle polo",yogi:"fit mint sun",dancer:"disco glam zipper hood",suit:"navy black exec blair waistcoat shirt",foodie:"cardigan sky rose plum red shirt",skater:"zipper hood track cowl lad",preacher:"waistcoat tweed",mime:"black",
-  goon:"black duke waistcoat",cop:"patrol",crew:"worker",mechanic:"worker",clerk:"shirt exec tee",sailor:"ferro",bather:"swim sun gym fit",
-};
-const women=new Set("glam pink girl fit sun blair tee mint disco exec rose zipper moxie nana gupta plum".split(" "));
 // What somebody with nowhere to be gets up to, a few seconds of each. An empty one is standing about.
 const habits:Record<string,string>={
   dancer:"dance dance  dance",yogi:"stretch  stretch",gym:"stretch   look",influencer:"film text film ",suit:"phone  text ",tourist:"look film  ",foodie:"drink  text drink",surfer:"stretch  look ",kid:"cheer  look dance",retiree:" look scratch ",
   preacher:"argue  argue ",mime:"shrug  wave ",detector:"look  crouch",skater:"text   ",lifeguard:"look  look ",goon:"listen   ",cop:"look  phone",
 };
-const hash=(s:string)=>{let h=7;for(let i=0;i<s.length;i++)h=Math.imul(h,31)+s.charCodeAt(i)|0;h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39);return (h^h>>>15)>>>0};
+export const hash=(s:string)=>{let h=7;for(let i=0;i<s.length;i++)h=Math.imul(h,31)+s.charCodeAt(i)|0;h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39);return (h^h>>>15)>>>0};
 export const grain=1e4;
 const ahead=new T.Vector3(),m=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),hand=new T.Quaternion(),small=new T.Vector3().setScalar(1/grain),clear=new T.Matrix4().makeScale(0,0,0);
 const {abs,hypot,max,min}=Math;
@@ -49,48 +41,54 @@ export const sweeper=()=>{const k=fine();k.rod([0,.06,-.34],[0,-.02,0],.016,"#2a
 export const parcel=()=>{const k=fine();k.box(0,0,0,.44,.3,.34,"#a87f52");k.box(0,.002,0,.07,.302,.342,"#d8c39a");k.box(.12,.151,.05,.13,.002,.1,"#f4efe2");return geometry(k.build())};
 // Everybody in town but the one you play. Bodies are sent for as people come near, the nearest first.
 export class Crowd {
-  people:People;wanted=new Map<string,number>();loading=0;waited=new Map<string,number>();things:Record<string,Things>;group=new T.Group();seen=0;
+  people:People;wanted=new Map<string,number>();loading=0;clothes?:typeof Wear;closet?:Wear.Wardrobe;things:Record<string,Things>;group=new T.Group();seen=0;
   constructor(people:People,paint:T.Material){this.people=people;people.group.parent?.add(this.group);const cell=new Things(phone(),paint,this.group);this.things={phone:cell,text:cell,film:cell,drink:new Things(cup(),paint,this.group),pads:new Things(mitt(),paint,this.group),sweep:new Things(sweeper(),paint,this.group),parcel:new Things(parcel(),paint,this.group)};["#23262c","#7d2430","#2c5a6b"].forEach((c,i)=>{this.things["brolly"+i]=new Things(brolly(c)(),paint,this.group)})}
   get casters():Caster[]{return this.people.casters}
-  // The body somebody has: one that goes with their name, and not the one worn by whoever stands beside them.
-  worn=new Map<string,{cast:string;x:number;z:number;t:number}>();
-  cast(id:string,kind:string,name:string,x:number,z:number,time:number){
-    const own=this.worn.get(id);if(own&&hypot(own.x-x,own.z-z)<40){own.x=x;own.z=z;own.t=time;return own.cast}
-    let l=(looks[id]??looks[kind]??looks.tourist).split(" ");if(l.length>1&&name){const he=hes.has(name),same=l.filter(c=>women.has(c)!==he);if(same.length)l=same}
-    const from=hash(id)%l.length;let cast=l[from],least=9;for(let i=0;i<l.length&&least;i++){const c=l[(from+i)%l.length];let n=0;for(const [o,w] of this.worn)if(o!==id&&w.cast===c&&time-w.t<3&&hypot(w.x-x,w.z-z)<14)n++;if(n<least){least=n;cast=c}}
-    this.worn.set(id,{cast,x,z,t:time});return cast;
+  // The clothes come after the first picture, like the bodies that wear them.
+  open(clothes:typeof Wear){this.clothes=clothes;this.closet=new clothes.Wardrobe()}
+  // A body that is here already is as good as another one, until two of the same would stand side by side.
+  // A phone makes do with fewer of them, and with what they wear.
+  private cost=(cast:string)=>{const {pool}=this.closet!;return this.people.casts.has(cast)?0:pool.has(cast)?.2:pool.size<this.most?1:this.people.small?40:9};
+  private have=(cast:string)=>this.people.casts.has(cast)?0:1e3;
+  get most(){return this.people.small?16:32}
+  // How somebody looks. Their body is on its way long before anyone could see them.
+  private look(id:string,kind:string,name:string,x:number,z:number,time:number,d:number,seen:boolean){
+    const w=this.closet!.keep(id,kind,name,x,z,time,this.cost),body=this.clothes!.bodyOf(w.cast);
+    if(d<(this.people.small?110:150)&&!this.people.casts.has(body)){const n=d+(seen?0:60);this.wanted.set(body,min(n,this.wanted.get(body)??1e9))}
+    return w;
   }
+  // Whoever is about to be looked at without a body of their own puts on one that is here, for good.
   private body(id:string,kind:string,d:number,time:number,name:string,x:number,z:number):Soul|undefined{
-    const {people}=this,first=this.cast(id,kind,name,x,z,time),old=people.souls.get(id);
-    if(!people.casts.has(first)){this.wanted.set(first,min(d,this.wanted.get(first)??1e9));if(!old||!people.casts.has(old.cast)){
-      // Rather than stay away for long, they come in whatever else their kind wears.
-      const since=this.waited.get(id)??time;this.waited.set(id,since);if(time-since<5)return;const other=(looks[id]??looks[kind]??looks.tourist).split(" ").find(n=>people.casts.has(n));if(!other)return;return this.meet(id,other)}}
-    return old&&people.casts.has(old.cast)?old:this.meet(id,first);
+    const {people}=this,cloth=this.clothes!;let w=this.look(id,kind,name,x,z,time,d,true),body=cloth.bodyOf(w.cast);
+    if(!people.casts.has(body)){if(w.own||people.casts.size<7)return;w=this.closet!.dress(id,kind,name,x,z,time,this.have);body=cloth.bodyOf(w.cast);if(!people.casts.has(body))return}
+    const old=people.souls.get(id);if(old?.wears===w)return old;
+    const b=people.soul(id,body,hash(id)%997/97);b.wears=w;b.sex=cloth.women.has(w.cast)?"f":"m";b.size=w.size;b.wide=w.wide;b.dyes=cloth.mixed(w,people.figures.get(body)?.tone);b.age=0;return b;
   }
-  private meet(id:string,cast:string){const h=hash(id),b=this.people.soul(id,cast,h%997/97);b.sex=women.has(cast)?"f":"m";b.size=.965+(h>>>9)%8*.01;b.age=0;return b}
-  // Two bodies at a time, and a finer one for whoever is right in front of the lens.
+  // A few bodies at a time, the nearest first.
   private send(){
-    const {people}=this;if(this.loading>1||!this.wanted.size)return;
+    const {people}=this;if(this.loading>(people.small?1:2)||!this.wanted.size)return;
     let best="",d=1e9;for(const [n,w] of this.wanted)if(w<d&&!people.asked.has(n)){best=n;d=w}this.wanted.clear();if(!best)return;
-    people.asked.add(best);this.loading++;const name=best.replace("+","");people.bring(name,24,best.endsWith("+")?"":".s").catch(()=>{setTimeout(()=>people.asked.delete(best),3000)}).finally(()=>{this.loading--});
+    people.asked.add(best);this.loading++;people.bring(best,24,".s").catch(()=>{setTimeout(()=>people.asked.delete(best),3000)}).finally(()=>{this.loading--});
   }
   update(town:Town,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,frames:Map<string,Frame>,seen:boolean){
-    const {people}=this,{game}=town,h=game.hero,at=eye.position,look=eye.getWorldDirection(ahead),far=people.small?70:125;this.seen=0;people.begin(eye);
+    const {people}=this,{game}=town,h=game.hero,at=eye.position,look=eye.getWorldDirection(ahead),far=people.small?70:125;this.seen=0;people.begin(eye);if(!this.clothes&&late.clothes)this.open(late.clothes);const dressed=!!this.clothes;
     const shown=(x:number,y:number,z:number,d:number)=>d<9||(x-at.x)*look.x+(y-at.y)*look.y+(z-at.z)*look.z>d*(eye.aspect>1?.32:.5)-3;
     const seats=new Set<string>();for(const c of game.cars)for(const id of [c.driver,c.mate])if(id&&id.length>4)seats.add(id);
     for(const c of game.cars){
-      const f=frames.get(c.id),own=c.id===h.ride;if(!f?.mount||!own&&f.near>(specs[c.model].kind==="car"?people.small?24:42:far))continue;
+      const f=frames.get(c.id),own=c.id===h.ride;if(!own&&!dressed||!f?.mount||!own&&f.near>(specs[c.model].kind==="car"?people.small?24:42:far))continue;
       if(own||c.driver)this.rider(town,c,f,own?"zip":c.driver,false,own,dt,time,calm);if(c.mate)this.rider(town,c,f,c.mate,true,false,dt,time,calm);
     }
     for(let i=0;i<game.actors.length;i++){
-      const a=game.actors[i];if(seats.has(a.id))continue;const d=hypot(a.x-at.x,a.y+1-at.y,a.z-at.z);if(d>far||!shown(a.x,a.y+1,a.z,d))continue;
-      const b=this.body(a.id,a.kind,d,time,a.name,a.x,a.z);if(b)this.actor(a,b,i,town,dt,time,calm,d);
+      if(!dressed)break;const a=game.actors[i];if(seats.has(a.id))continue;const d=hypot(a.x-at.x,a.y+1-at.y,a.z-at.z);if(d>far||!shown(a.x,a.y+1,a.z,d)){this.look(a.id,this.trade(a,town),a.name,a.x,a.z,time,d,false);continue}
+      const b=this.body(a.id,this.trade(a,town),d,time,a.name,a.x,a.z);if(b)this.actor(a,b,i,town,dt,time,calm,d);
     }
     if(h.state!=="ride"){
       const b0=h.board,c=b0?.out?game.vehicle(b0.car):undefined,f=c&&frames.get(c.id),on=c&&f?.mount&&hypot(h.x-c.x,h.z-c.z)<3;people.hero(town,dt,time,calm,seen,on&&f.mount!.door&&b0!.t>.45&&f.door>.02?this.edge(c,f,b0!.side,1):undefined,on&&specs[c.model].kind==="bike"?b0!.side:0);const b=people.souls.get("zip");if(seen&&b&&h.clip==="carry"&&town.jobs.now)this.hold(b,"parcel",h.x,h.y,h.z)}
-    if(game.world.wet<.2&&town.sky.hour>8.5&&town.sky.hour<19.4&&!town.room)this.beds(town,at,shown,dt,time);people.end();for(const t of new Set(Object.values(this.things)))t.end();this.send();
+    if(game.world.wet<.2&&town.sky.hour>8.5&&town.sky.hour<19.4&&!town.room&&dressed)this.beds(town,at,shown,dt,time);people.end();for(const t of new Set(Object.values(this.things)))t.end();this.send();
     if(people.souls.size>260)for(const [id,s] of people.souls)if(s.seen<people.frame-600)people.souls.delete(id);
   }
+  // Behind the counter of a kitchen stands a cook.
+  private trade(a:Actor,town:Town){return a.id.startsWith("clerk")&&(town.room?.kind==="food"||town.room?.kind==="taco")?"cook":a.kind}
   private sunny?:Prop[];
   // Every other sunbed has somebody on it while the sun is out.
   private beds({game}:Town,at:T.Vector3,shown:(x:number,y:number,z:number,d:number)=>boolean,dt:number,time:number){
@@ -114,7 +112,7 @@ export class Crowd {
       const p=a.pal,hx=h.x-a.x,hz=h.z-a.z,close=hx*hx+hz*hz;if(p&&a.state==="chat"){eyes.x=p.x;eyes.y=p.y+1.6;eyes.z=p.z;g.look=eyes}else if(near&&close<(a.fixed||a.state!=="stroll"?90:26)&&(says||a.fixed||a.state!=="stroll"||(time*.13+b.seed)%1<.6)){eyes.x=h.x;eyes.y=h.y+1.6;eyes.z=h.z;g.look=eyes}
       people.carry(b,g,min(.1,b.wait),time,(x,z,y)=>game.world.floor(x,z,y),near);b.wait=0;
     }
-    if(d<16||b.fog||b.age<1)this.veil(b,a.x,a.y,a.z,h,dt);else b.veil=0;this.seen++;people.show(b,a.x,a.y,a.z);if(d<46&&b.act){const what=b.act==="brolly"?"brolly"+hash(a.id)%3:b.act;if(what in this.things&&(d<22||b.act==="brolly"))this.hold(b,what,a.x,a.y,a.z)}
+    if(d<16||b.fog||b.age<1)this.veil(b,a.x,a.y,a.z,h,dt);else b.veil=0;this.seen++;people.show(b,a.x,a.y,a.z);if(d<46&&b.act){const what=b.act==="brolly"?"brolly"+hash(a.id)%3:b.act==="carry"?"parcel":b.act;if(what in this.things&&(d<22||b.act!==what))this.hold(b,what,a.x,a.y,a.z)}
   }
   private doing(a:Actor,b:Soul,go:number,says:boolean,time:number,rain:boolean):string|undefined{
     const calm=a.state==="stroll"||a.state==="chat"||a.state==="greet"||a.state==="still";if(rain&&calm&&!a.clip&&a.y>-.5&&covered(a))return "brolly";
@@ -141,7 +139,7 @@ export class Crowd {
     const [z,long]=f.mount!.door!,l=(long-.05)*far;v.set(side*(specs[c.model].r-.07+Math.sin(f.door)*l),.92,z-Math.cos(f.door)*l);if(city)v.applyMatrix4(f.at);return {x:v.x,y:v.y,z:v.z,i:side>0?1:0};
   }
   private rider(town:Town,c:Vehicle,f:Frame,who:string,mate:boolean,own:boolean,dt:number,time:number,calm:boolean){
-    const {people}=this,{game}=town,actor=own?game.zip:game.actor(who),id=own?"zip":actor?who:"in:"+c.id+(mate?"2":""),b=own?people.soul("zip","max",.37):this.body(id,actor?.kind??(looks[who]?who:c.model==="taxi"?"tourist":["tourist","foodie","suit","retiree","skater"][hash(c.id)%5]),f.near,time,actor?.name??"",c.x,c.z+(mate?1:0));if(!b||!people.casts.has(b.cast))return;
+    const {people}=this,{game}=town,actor=own?game.zip:game.actor(who),id=own?"zip":actor?who:"in:"+c.id+(mate?"2":""),b=own?people.soul("zip","max",.37):this.body(id,actor?.kind??(who in this.clothes!.looks?who:c.model==="taxi"?"tourist":["tourist","foodie","suit","retiree","skater"][hash(c.id)%5]),f.near,time,actor?.name??"",c.x,c.z+(mate?1:0));if(!b||!people.casts.has(b.cast))return;
     b.seen=people.frame;b.age+=dt;
     // He walks to the door before he is in the seat.
     const on=own&&!game.hero.board?.out?game.hero.board:undefined;

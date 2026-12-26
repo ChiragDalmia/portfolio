@@ -69,10 +69,12 @@ export class Play {
     const s=this.save,rest=nap&&nap.save.cash===s.cash&&nap.save.missions.length===s.missions.length?nap:undefined;
     const own=rest?undefined:site??building(this.props.works),p=rest?.town.plan??await own!.plan;if(this.gone)return;await breath();const t=this.town=rest?.town??new Town(p,s,this.small,this.props.works),g=t.game;g.events.length=0;
     if(rest)Object.assign(this,{chunks:rest.chunks,tips:rest.tips,roamed:rest.roamed});
-    else if(s.at){Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,s.at.y??60)});t.arrive(s.ride)}
+    else if(s.at){for(const id of ["move","run","boost","off"])this.tips.add(id);Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,s.at.y??60)});t.arrive(s.ride)}
     // A link to one project puts you at its door.
     const hut=p.works.find(w=>w.id===this.props.at),door=hut&&t.doors.find(d=>d.name===hut.title);
     if(door){t.close();t.exit();if(g.riding)g.leave();const {x,y,z,yaw}=door;Object.assign(g.hero,{x,y,z,yaw:yaw+Math.PI,vx:0,vy:0,vz:0,state:"foot"})}
+    // The picture is of the beach. Anybody who wakes up somewhere else sees it out of focus, so nothing doubles as it clears.
+    if(rest||s.at||door)this.canvas.closest(".p-stage")?.toggleAttribute("data-away",true);
     await breath();this.build(view.Scene);if(rest){wear(this.scene,rest.look);if(this.props.at)this.scene.lens.yaw=g.hero.yaw}
     this.controls=new Controls(this.canvas,{
       tune:this.station,settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},offered:()=>!!this.game.prompt,panel:()=>!!this.town.menu,menu:this.pick,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
@@ -171,7 +173,7 @@ export class Play {
     this.between.blend(alpha);
     // A step in quality clears the glass, so it comes before the picture and never after.
     if(this.settings.graphics===0&&this.cost)this.settle(gap,this.cost);
-    this.sketch();c.prepare(this.town,this.town.goal,t,this.roamed>1.6);this.hud.update(this.town,this.controls.using,c.chart.open,this.settings.leftHand,!!this.settings.captions);
+    this.sketch();c.prepare(this.town,this.town.goal,t,this.roamed>1.6);c.talk.mute=!this.settings.captions;this.hud.update(this.town,this.controls.using,c.chart.open,this.settings.leftHand,!!this.settings.captions);
     this.sound?.update(this.town,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},c.hour,t);
     c.draw(this.town);this.between.restore();c.later(performance.now()-begin);
     const b=c.beat;if(b.strong+b.weak>0){this.rumble(b.strong,b.weak,b.ms);c.beat={strong:0,weak:0,ms:0}}

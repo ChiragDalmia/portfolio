@@ -86,7 +86,8 @@ test("guests see the water and pay for it",()=>{const t=start(all),{b,g}=t;b.pre
 test("a parcel is carried in his arms to somebody who waits at the door, and his hands are free afterwards",()=>{
   const {town,b,g}=start();put(g,{x:30,z:-150});b.wait(.2);town.jobs.start("courier");b.wait(.1);const j=town.jobs.now,d=j.door;assert.equal(g.hero.clip,"carry");
   put(g,{x:d.x+Math.sin(d.yaw)*7,z:d.z+Math.cos(d.yaw)*7,y:d.y});b.wait(.3);assert.ok(j.taker&&Math.hypot(j.taker.x-d.x,j.taker.z-d.z)<1,"nobody came to the door");
-  put(g,{x:d.x+Math.sin(d.yaw)*1.4,z:d.z+Math.cos(d.yaw)*1.4,y:d.y});b.wait(.2);assert.match(g.prompt.text,/parcel/i);b.tap("act");assert.ok(g.cash>0);assert.notEqual(g.hero.clip,"carry");assert.ok(!j.taker.stay);
+  put(g,{x:d.x+Math.sin(d.yaw)*1.4,z:d.z+Math.cos(d.yaw)*1.4,y:d.y});b.wait(.2);assert.match(g.prompt.text,/parcel/i);b.tap("act");assert.equal(g.cash,0,"paid before anybody has it");
+  for(let i=0;i<180&&town.jobs.now;i++)b.wait(1/60);assert.ok(g.cash>0);assert.notEqual(g.hero.clip,"carry");assert.equal(j.taker.clip,"carry","the box is in nobody's arms");assert.ok(Math.hypot(j.taker.x-g.hero.x,j.taker.z-g.hero.z)<1.3,"it flew from one to the other");assert.ok(!j.taker.stay);
 });
 test("a reload puts him back behind the same wheel, at the same hour, in the same rain",()=>{
   const {town,b,g}=start({hour:21});put(g,{x:30,z:-150});const c=g.car("mine","coupe",30,-150,0,"#ff7fa5");g.enter(c);b.wait(1.5);Object.assign(town.sky,{wet:true,next:1e9,air:{wet:1,rain:.7,fog:.1}});b.wait(.1);
@@ -97,4 +98,10 @@ test("a reload puts him back behind the same wheel, at the same hour, in the sam
 test("fewer people are out on a wet night than on a dry afternoon",()=>{
   const out=save=>{const {town,b,g}=start(save);put(g,{x:86,z:-330});if(save.rain)town.sky.next=1e9;b.wait(1);return g.actors.filter(a=>!a.fixed&&a.x>74&&Math.hypot(a.x-86,a.z+330)<90).length},day=out({hour:14}),night=out({hour:23,rain:.8});
   assert.ok(day>5&&night<day*.7,night+" at night, "+day+" by day");
+});
+test("people on the pier stroll or stand, and nobody turns round and round",()=>{
+  const {b,g}=start({hour:14}),pier=g.plan.spots.pier;put(g,{x:pier.x,z:pier.z,y:pier.y});const out=g.actors.filter(a=>a.floor!==undefined&&!a.fixed&&!a.stay&&Math.abs(a.x-pier.x)<70&&Math.abs(a.z-pier.z)<12),turns=new Map(out.map(a=>[a,[0,a.yaw]]));
+  assert.ok(out.length>4,out.length+" on the pier");
+  for(let i=0;i<600;i++){b.wait(.1);for(const [a,t] of turns){t[0]+=Math.abs(Math.atan2(Math.sin(a.yaw-t[1]),Math.cos(a.yaw-t[1])));t[1]=a.yaw}}
+  for(const [a,[t]] of turns)assert.ok(t<Math.PI*8,a.name+" turned "+(t/Math.PI/2).toFixed(1)+" times in a minute");
 });

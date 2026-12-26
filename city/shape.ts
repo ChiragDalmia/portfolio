@@ -1,4 +1,4 @@
-import { view } from "./trades.ts";
+import { panes,view } from "./trades.ts";
 import { Mesh,shade,stuff,type Geometry,type Paint,type XYZ } from "./mesh.ts";
 import { cellSize,isle,junctions,north,nx,nz,sample,shore,straight,street,west,type Track } from "./land.ts";
 import { planter,type Bit,type Block,type Building,type Plan } from "./plan.ts";
@@ -112,8 +112,6 @@ export function roads(plan:Plan,sink:Sink){
   });
   const rect=(x0:number,z0:number,x1:number,z1:number,y:number,c:Paint,skin:number)=>sink.at((x0+x1)/2,(z0+z1)/2,"ground").quad([x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0],c,1,skin);
   const tar=street+.01,paint=street+.02,path=street+.03,edge=street+.04;
-  // The face of a kerb, without which the lawn under the city shows as a green thread along the road.
-  const stand=(a:XYZ,b:XYZ)=>{const low=(p:XYZ):XYZ=>[p[0],p[1]-.08,p[2]];sink.at((a[0]+b[0])/2,(a[2]+b[2])/2,"ground").quad(low(a),low(b),b,a,shade(kerb,.72),1,5)};
   // The first edge of every piece of road runs across it. The shader finds the lanes by that.
   for(const t of tracks){
     if(t.way.kind==="bridge")continue;
@@ -124,14 +122,15 @@ export function roads(plan:Plan,sink:Sink){
       const u=t.x[0]===t.x[t.n-1],X=t.x[0],Z=t.z[0],lo=u?Math.min(Z,t.z[t.n-1]):Math.min(X,t.x[t.n-1]),hi=u?Math.max(Z,t.z[t.n-1]):Math.max(X,t.x[t.n-1]);
       const lay=(a:number,b:number,s0:number,s1:number,y:number,c:Paint,skin:number)=>{for(let k=a;k<b-.01;k+=48){const e=Math.min(b,k+48);if(u)sink.at(X+(s0+s1)/2,(k+e)/2,"ground").quad([X+s0,y,e],[X+s1,y,e],[X+s1,y,k],[X+s0,y,k],c,1,skin);else rect(k,Z+s0,e,Z+s1,y,c,skin)}};
       const met=joints.filter(j=>u?j.x===X&&j.z>=lo-1&&j.z<=hi+1:j.z===Z&&j.x>=lo-1&&j.x<=hi+1).map(j=>({at:u?j.z:j.x,gap:u?j.hh:j.hv})).sort((a,b)=>a.at-b.at);
-      lay(lo,hi,-half,half,tar,tarry,1);
+      // The tar runs on a little under the kerbs, or the lawn below shows between the two.
+      const out=half+(walk?.5:0);lay(lo,hi,-out,out,tar,tarry,1);
       // Pavements and paint stop wherever another road needs the space.
       const spans=(pad:number,side:number)=>{
         let a=lo,b=hi;const wet=(k:number)=>loops.some(o=>{const x=u?X+side:k,z=u?k:Z+side;for(let i=0;i<o.n;i++)if((o.x[i]-x)**2+(o.z[i]-z)**2<(o.way.width/2+pad+.3)**2)return true;return false});
         while(a<hi&&wet(a))a+=.5;while(b>lo&&wet(b))b-=.5;
         const out:[number,number][]=[];for(const m of met){if(m.at-m.gap-pad>a)out.push([a,m.at-m.gap-pad]);a=Math.max(a,m.at+m.gap+pad)}if(b>a+.5)out.push([a,b]);return out;
       };
-      if(walk)for(const s of [-1,1])for(const [a,b] of spans(0,s*(half+walk/2))){lay(a,b,Math.min(s*half,s*(half+walk)),Math.max(s*half,s*(half+walk)),path,paving,2);lay(a,b,Math.min(s*half,s*(half+.4)),Math.max(s*half,s*(half+.4)),edge,kerb,5);if(u)stand([X+s*half,edge,a],[X+s*half,edge,b]);else stand([a,edge,Z+s*half],[b,edge,Z+s*half])}
+      if(walk)for(const s of [-1,1])for(const [a,b] of spans(0,s*(half+walk/2))){lay(a,b,Math.min(s*half,s*(half+walk)),Math.max(s*half,s*(half+walk)),path,paving,2);lay(a,b,Math.min(s*half,s*(half+.4)),Math.max(s*half,s*(half+.4)),edge,kerb,5)}
       for(const [a,b] of spans(5.4,0)){
         if(t.way.marks===4){
           for(const s of [-.18,.18])lay(a,b,s-.08,s+.08,paint,amber,6);
@@ -143,12 +142,12 @@ export function roads(plan:Plan,sink:Sink){
     }
     const tint=t.way.kind==="hill"?"#616561":t.way.id==="runway"?"#6a6a6e":t.way.kind==="track"?"#c0a27a":tarry,soft=t.way.kind==="track"&&t.way.id!=="runway";
     for(let i=0;i<t.n-1;i++){
-      strip(i,-half,half,lift,tint,soft?0:1);
+      {const out=half+(walk?.5:0);strip(i,-out,out,lift,tint,soft?0:1)}
       const x=(t.x[i]+t.x[i+1])/2,z=(t.z[i]+t.z[i+1])/2,busy=crosses(t,x,z,2.5),up=lift+.01;
       if(walk)for(const s of [-1,1]){
         const o=offset({x:t.x[i],z:t.z[i]},t.yaw[i],s*(half+walk/2),1.5);
         if(crosses(t,o.x,o.z,1.2))continue;
-        strip(i,s*half,s*(half+walk),lift+.03,paving,2);strip(i,s*half,s*(half+.4),lift+.04,kerb,5);stand(p(i,s*half,lift+.04),p(i+1,s*half,lift+.04));
+        strip(i,s*half,s*(half+walk),lift+.03,paving,2);strip(i,s*half,s*(half+.4),lift+.04,kerb,5);
       }
       if(busy||!t.way.marks)continue;
       const centre=t.way.marks===4||t.way.kind==="hill",bend=Math.sin(t.yaw[i+1]-t.yaw[i]);
@@ -163,13 +162,14 @@ export function roads(plan:Plan,sink:Sink){
   }
   for(const j of joints){
     const {x,z,hv,hh,wv,wh}=j,has=(yaw:number)=>j.arms.some(a=>a.yaw===yaw),gate=tracks.some(t=>t.way.kind==="bridge"&&Math.hypot(t.x[0]-x,t.z[0]-z)<9);
-    rect(x-hv,z-hh,x+hv,z+hh,tar+.004,yard,1);if(gate)rect(x+hv,z-hh-.5,x+hv+wv+1.3,z+hh+.5,edge+.01,yard,1);
-    for(const [yaw,s] of [[0,1],[Math.PI,-1]])if(!has(yaw)){const a=z+s*hh,b=z+s*(hh+wh),k=z+s*(hh+.4);rect(x-hv-wv,Math.min(a,b),x+hv+wv,Math.max(a,b),path,paving,2);rect(x-hv,Math.min(a,k),x+hv,Math.max(a,k),edge,kerb,5);stand([x-hv,edge,a],[x+hv,edge,a])}
-    for(const [yaw,s] of [[Math.PI/2,1],[-Math.PI/2,-1]])if(!has(yaw)&&!(gate&&s>0)){const a=x+s*hv,b=x+s*(hv+wv),k=x+s*(hv+.4);rect(Math.min(a,b),z-hh-wh,Math.max(a,b),z+hh+wh,path,paving,2);rect(Math.min(a,k),z-hh,Math.max(a,k),z+hh,edge,kerb,5);stand([a,edge,z-hh],[a,edge,z+hh])}
+    rect(x-hv,z-hh,x+hv,z+hh,tar+.004,yard,1);if(gate)rect(x+hv-.5,z-hh-.5,x+hv+wv+1.3,z+hh+.5,edge+.01,yard,1);
+    for(const [yaw,s] of [[0,1],[Math.PI,-1]])if(!has(yaw)){const a=z+s*hh,b=z+s*(hh+wh),k=z+s*(hh+.4);rect(x-hv-wv,Math.min(a,b),x+hv+wv,Math.max(a,b),path,paving,2);rect(x-hv,Math.min(a,k),x+hv,Math.max(a,k),edge,kerb,5)}
+    for(const [yaw,s] of [[Math.PI/2,1],[-Math.PI/2,-1]])if(!has(yaw)&&!(gate&&s>0)){const a=x+s*hv,b=x+s*(hv+wv),k=x+s*(hv+.4);rect(Math.min(a,b),z-hh-wh,Math.max(a,b),z+hh+wh,path,paving,2);rect(Math.min(a,k),z-hh,Math.max(a,k),z+hh,edge,kerb,5)}
     // Rounded kerbs, ladders for walkers, a stop line and an arrow for drivers.
     for(const sx of [-1,1])for(const sz of [-1,1]){
       if(!has(sx>0?Math.PI/2:-Math.PI/2)&&!(gate&&sx>0)||!has(sz>0?0:Math.PI))continue;
       const r=2.8,cx=x+sx*(hv+r),cz=z+sz*(hh+r),arc=(k:number,q:number):XYZ=>[cx-sx*Math.sin(k*Math.PI/12)*q,edge+.01,cz-sz*Math.cos(k*Math.PI/12)*q],m=sink.at(cx,cz,"ground"),corner:XYZ=[x+sx*hv,edge+.01,z+sz*hh];
+      rect(Math.min(x+sx*(hv-.5),cx),Math.min(z+sz*(hh-.5),cz),Math.max(x+sx*(hv-.5),cx),Math.max(z+sz*(hh-.5),cz),tar,yard,1);
       for(let k=0;k<6;k++){m.face([corner,arc(k,r),arc(k+1,r)],yard,1,1);m.quad(arc(k,r-.4),arc(k,r),arc(k+1,r),arc(k+1,r-.4),kerb,1,5)}
     }
     if(j.arms.length<3)continue;
@@ -204,13 +204,13 @@ export function building(m:Mesh,b:Building){
     for(let y=4.4;y<h;y+=3.4){const e=Math.min(y+2.55,h-.12);box(0,e,0,w+.5,.16,d+.5,e<y+2.55?milk:trim);for(const s of [-1,1])box(s*(w/4+.6),e+.15,f+.45,w/2-2,.14,1.1,milk,0,true)}
     for(const s of [-1,1]){const n=Math.max(1,Math.floor((w/2-1.6)/2.7));for(let y=5.9;y<h-1;y+=3.4)for(let i=0;i<n;i++)window(s*(2+(i+.5)*(w/2-2.2)/n),y,f+.03,1.9,2,seed(),0)}
     for(let j=1;j<4;j++)windows(j,5.9,3.4,3.3,1.5,1.6);
-    for(const s of [-1,1]){shop(s*(w/4+.7),f+.06,w/2-2.2,view(style,b.name));box(s*(w/4+.7),3.5,f+.8,w/2-1.4,.22,1.8,trim,0,true)}
+    for(const p of panes(b)){shop(p.x,f+.06,p.w,view(style,b.name));box(p.x,3.5,f+.8,p.w+.8,.22,1.8,trim,0,true)}
     door(0,f+.86,trim,1.9,2.7);box(0,3.3,f+1.4,4,.3,2.4,trim,60,true);
     for(const s of [-1,1]){const e=planter(b,s);m.box(...at(e.x,.45,e.z),e.w,1,.5,trim,yaw+e.turn);m.of=stuff.leaf;m.box(...at(e.x,1.22,e.z),e.w-.2,.56,.38,"#4c6b38",yaw+e.turn);m.of=-1}
   }else if(style==="shop"){
     wall(b.seed%3?stuff.plaster:stuff.brick,()=>box(0,h/2-1.5,0,w,h+3,d,b.seed%3?color:["#a5644c","#94664f","#b07a5a"][b.seed%9/3]));wall(stuff.concrete,()=>{box(0,h+.15,0,w+.3,.34,d+.3,milk);box(0,.3,0,w+.14,.6,d+.14,shade(color,.6))});
     for(let j=0;j<4;j++)windows(j,5.9,3.3,3.2,1.6,1.8,b.seed%4);
-    const sw=w/2+w/4-1.6;if(b.name){door(-w/4+.2,f+.06,shade(color,.55),1.2,2.3);shop(w/2-sw/2-.4,f+.06,sw,view(style,b.name))}else wall(stuff.ribbed,()=>box(0,1.9,f+.04,w-1.2,2.7,.08,"#b4babd"));
+    if(b.name){door(-w/4+.2,f+.06,shade(color,.55),1.2,2.3);for(const p of panes(b))shop(p.x,f+.06,p.w,view(style,b.name))}else wall(stuff.ribbed,()=>box(0,1.9,f+.04,w-1.2,2.7,.08,"#b4babd"));
     const n=Math.max(4,Math.round(w/1.1)),a=[red,"#3c8a86","#d19a3c","#46659a"][b.seed%4];m.of=stuff.cloth;
     for(let i=0;i<n;i++){const l=(i/n-.5)*(w-.3),r=((i+1)/n-.5)*(w-.3),c=i%2?milk:a;m.quad(at(l,3.05,f+1.7),at(r,3.05,f+1.7),at(r,3.75,f+.05),at(l,3.75,f+.05),c)}m.of=-1;
   }else if(style==="tower"||style==="crown"){
@@ -222,7 +222,7 @@ export function building(m:Mesh,b:Building){
       wall(stone?stuff.plaster:stuff.metal,()=>{if(gold||stone||rib)for(let i=0;i<=n;i++)g.box((i/n-.5)*(width-.4),h/2,deep+.12,gold?.34:stone?.6:.16,h,stone?.5:.34,gold?"#d6b26a":stone?shade(color,1.05):"#8d949b")});
       if(!gold&&rib<2)for(let y=5.4;y<h;y+=rib?14.4:3.6)g.box(0,y,deep+.1,width+.2,rib?.7:.3,.36,stone?shade(color,.9):"#aab0b2");
       if(gold)for(let y=7.6;y<h-1;y+=4)for(let i=0;i<n;i++)g.window((i+.5)/n*(width-.4)-(width-.4)/2,y,deep+.06,width/n-1,2.9,seed(),1);
-      for(let i=0;i<n;i++)g.shop((i+.5)/n*(width-1)-(width-1)/2,deep+.3,width/n-1.2,view(gold?style:"hut"),.6,3);
+      for(const p of panes(b,j))g.shop(p.x,deep+.3,p.w,view(gold?style:"hut"),.6,3);
     }
     if(gold){door(0,f+.36,"#d6a83f",2.6,3.4);box(0,4.5,f+1.5,6,.3,2.6,"#d6a83f",60,true)}
     if(gold){box(0,h+.03,0,w-1,.06,d-1,kerb);m.disc(b.x,base+h+.09,b.z,11,11,red,24);m.disc(b.x,base+h+.12,b.z,9.6,9.6,milk,24)}
@@ -423,7 +423,7 @@ export function clutter(kind:PropKind):Geometry{
       }
     }
     for(let i=0;i<4;i++)m.cylinder(x+Math.sin(i*1.6)*.26,y-.12,Math.cos(i*1.6)*.26,.13,.26,i%2?"#7d8a45":"#7a5a3c",6,.08);
-  }else if(kind==="lamp"){drum(0,.3,0,.2,.6,ink,6,.13);bar([0,.5,0],[0,5.7,0],.08,ink);bar([0,5.6,0],[0,6.1,1.9],.06,ink);box(0,6.08,2.1,.5,.14,1,ink);box(0,5.98,2.1,.4,.08,.85,"#fff0c4",240,true)}
+  }else if(kind==="lamp"){const c="#39504f",a=(t:number):XYZ=>[0,5.38+.72*Math.sin(t*1.95),1.98*t**1.15];drum(0,.18,0,.2,.36,c,8,.165);drum(0,.6,0,.13,.5,c,8,.085);drum(0,3.1,0,.075,4.7,c,6,.046);for(let i=0;i<4;i++)bar(a(i/4),a(i/4+.25),.04,c);drum(0,5.98,2.08,.33,.18,c,10,.07);drum(0,5.83,2.08,.12,.13,"#fff0c4",10,.27,240)}
   else if(kind==="tree"){wall(stuff.bark,()=>{drum(0,1.2,0,.22,2.4,"#7d6a58",8,.15);bar([0,2.2,0],[.75,3.3,.4],.09,"#7d6a58");bar([0,2.1,0],[-.7,3.3,-.5],.09,"#7d6a58")});crown([[0,3.95,0,1.6],[.95,3.35,.5,1.1],[-.85,3.4,-.6,1.15],[.1,3.3,-.95,.95]],17,1.3)}
   else if(kind==="parasol"){bar([0,0,0],[0,2.3,0],.03,"#d8d4ca");m.of=stuff.cloth;for(let i=0;i<8;i++){const a=i*Math.PI/4,b=a+Math.PI/4;m.face([[Math.sin(a)*1.5,1.95,Math.cos(a)*1.5],[Math.sin(b)*1.5,1.95,Math.cos(b)*1.5],[0,2.55,0]],white,i%2?1:.62)}m.of=-1}
   else if(kind==="lounger"){box(0,.34,.25,.66,.09,1.3,white);m.quad([-.33,.34,-.4],[.33,.34,-.4],[.33,.86,-.92],[-.33,.86,-.92],white);for(const s of [-1,1])for(const z of [-.5,.7])box(s*.27,.15,z,.06,.3,.06,"#e8d9c0")}
