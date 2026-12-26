@@ -93,8 +93,10 @@ void main(){
   vec2 a=texture2D(grain,p*.0135+vec2(t*.011,t*.006)).rg-.5;
   vec2 b=texture2D(grain,p.yx*.047+vec2(-t*.019,t*.013)).gb-.5;
   vec2 c2=texture2D(grain,p*.163+vec2(t*.041,-t*.03)).ba-.5;
+  // Close by, the wind's own ripples break the sun up into glitter.
+  vec2 fine=texture2D(grain,p*.73+vec2(-t*.09,t*.07)).rg+texture2D(grain,p.yx*1.61+vec2(t*.12,-t*.08)).gb-1.;
   float fade=1./(1.+d*.011);
-  vec2 slope=(a*.62+b*.4+c2*.3*fade)*mix(.5,.09,smoothstep(20.,320.,d));
+  vec2 slope=(a*.62+b*.4+c2*.3*fade)*mix(.5,.09,smoothstep(20.,320.,d))+fine*.21*smoothstep(70.,6.,d);
   #ifdef ROLL
     float s=off;vec4 w=surf(p,s);slope-=inland*(surf(p,s+.25).x-surf(p,s-.25).x)*1.7;
   #else
