@@ -13,7 +13,7 @@ import { geometry } from "./rig";
 // Where a vehicle is on the screen this frame, how far its wheels are turned, and where people sit in it. A wheel or a pair of bars turns about `pivot`.
 export type Frame={at:T.Matrix4;steer:number;mount?:Mount;pivot?:T.Vector3;turn?:T.Quaternion;near:number;veil:number};
 // The bodies each kind of person comes in. A name in the town goes before a trade.
-const looks:Record<string,string>={
+export const looks:Record<string,string>={
   khan:"khan",moxie:"moxie",skeet:"skeet",duke:"duke",nana:"nana",ferro:"ferro",gupta:"gupta",blair:"blair",
   surfer:"swim wave sun blond",influencer:"glam disco mint plum",kid:"boy lad girl",gym:"gym fit swim",retiree:"tweed argyle vest blair cardigan",lifeguard:"gym swim fit",tourist:"polo rose sky tee brown pink",
   detector:"vest argyle polo",yogi:"fit mint sun",dancer:"disco glam zipper hood",suit:"navy black exec blair waistcoat shirt",foodie:"cardigan sky rose plum red shirt",skater:"zipper hood track cowl lad",preacher:"waistcoat tweed",mime:"black",
@@ -28,7 +28,8 @@ const habits:Record<string,string>={
 // How the work clips in the city's own words come out on a body.
 const said:Record<string,string>={arms:"listen",lean:"",point:"talk2",slump:"sit",bow:"",kneel:"crouch",write:"text",read:"text",push:"",carry:"",pat:"",argue:"argue",salute:"wave",reach:"look",up:"look",listen:"listen"};
 const hash=(s:string)=>{let h=7;for(let i=0;i<s.length;i++)h=Math.imul(h,31)+s.charCodeAt(i)|0;h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39);return (h^h>>>15)>>>0};
-const ahead=new T.Vector3(),m=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),hand=new T.Quaternion(),one=new T.Vector3(1,1,1),clear=new T.Matrix4().makeScale(0,0,0);
+export const grain=1e4;
+const ahead=new T.Vector3(),m=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),hand=new T.Quaternion(),small=new T.Vector3().setScalar(1/grain),clear=new T.Matrix4().makeScale(0,0,0);
 const {abs,hypot,max,min}=Math;
 // Small things that are only ever in somebody's hand.
 class Things {
@@ -37,8 +38,10 @@ class Things {
   add(at:T.Matrix4){if(this.n<16)this.mesh.setMatrixAt(this.n++,at)}
   end(){this.mesh.count=this.n;this.mesh.visible=this.n>0;if(this.n)this.mesh.instanceMatrix.needsUpdate=true;this.n=0}
 }
-const phone=()=>{const k=new Mesh();k.box(0,.05,0,.072,.148,.009,"#17181c");k.box(0,.05,.0052,.064,.136,.001,"#8fb6d8",4);return geometry(k.build())};
-const cup=()=>{const k=new Mesh();k.rod([0,-.02,0],[0,.1,0],.037,"#f1ede4",10);k.rod([0,.098,0],[0,.108,0],.04,"#2b2b2e",10);return geometry(k.build())};
+// Drawn a hundred times finer than the street, because a phone is a centimetre thick.
+const fine=()=>new Mesh({x:0,z:0},grain);
+export const phone=()=>{const k=fine();k.box(0,.05,0,.072,.148,.009,"#17181c");k.box(0,.05,.0052,.064,.136,.001,"#8fb6d8",4);return geometry(k.build())};
+export const cup=()=>{const k=fine();k.rod([0,-.02,0],[0,.1,0],.037,"#f1ede4",10);k.rod([0,.098,0],[0,.108,0],.04,"#2b2b2e",10);return geometry(k.build())};
 // Everybody in town but the one you play. Bodies are sent for as people come near, the nearest first.
 export class Crowd {
   people:People;wanted=new Map<string,number>();loading=0;waited=new Map<string,number>();things:Record<string,Things>;group=new T.Group();seen=0;
@@ -106,7 +109,7 @@ export class Crowd {
   private hold(b:Soul,what:string,x:number,y:number,z:number){
     const o=HAND[1],{w,p}=b.out;hand.set(w[o*4],w[o*4+1],w[o*4+2],w[o*4+3]);q.set(b.turn[0],b.turn[1],b.turn[2],b.turn[3]);
     v.set(-.045,-.085,.03).applyQuaternion(hand);v.x+=p[o*3];v.y+=p[o*3+1];v.z+=p[o*3+2];v.multiplyScalar(b.size).applyQuaternion(q);v.x+=x;v.y+=y;v.z+=z;
-    this.things[what].add(m.compose(v,q.multiply(hand),one));
+    this.things[what].add(m.compose(v,q.multiply(hand),small));
   }
   private rider(town:Town,c:Vehicle,f:Frame,who:string,mate:boolean,own:boolean,dt:number,time:number,calm:boolean){
     const {people}=this,{game}=town,actor=own?game.zip:game.actor(who),id=own?"zip":actor?who:"in:"+c.id+(mate?"2":""),b=own?people.soul("zip","max",.37):this.body(id,actor?.kind??(looks[who]?who:c.model==="taxi"?"tourist":["tourist","foodie","suit","retiree","skater"][hash(c.id)%5]),f.near,time);if(!b||!people.casts.has(b.cast))return;
