@@ -53,6 +53,8 @@ export const sets:Record<string,Set3>={
   // Safe Enough, out on the boardwalk: the signs of the four bays, what goes in them, and the evidence. The story says where each one is.
   bays:{x:63.4,z:-203,y:1.44,yaw:-Math.PI/2,blocks:[-6.6,-2.2,2.2,6.6].map(x=>wall(x,-1.45,2.3,.24,2.8,0))},
   photos:{x:-116.95,z:340,y:1.2,yaw:-Math.PI/2,blocks:[wall(0,0,1.3,.75,.55,0)]},
+  // What Moxie lands on, a wheel off the car that did not get on the ferry, her card, and the street of paint in the yard behind the school, which is two hundred metres up.
+  mat:{x:55.6,z:-189.2,y:1.44,yaw:0,blocks:[deck(0,0,3,3,.75,0)]},twin:{x:-127,z:337,y:1.2,yaw:.5},pass:{x:57,z:-193.4,y:2.7,yaw:0},course:{x:52,z:-196,y:200,yaw:0},dolly:{x:52,z:-196,y:200,yaw:0},crane:{x:52,z:-196,y:200,yaw:0},
   ...Object.fromEntries(["ninth",...[0,1,2,3,4,5,6,7].map(i=>"drum"+i),...[0,1,2,3].map(i=>"cloud"+i),...[0,1,2,3,4,5,6].map(i=>"plate"+i)].map(id=>[id,{x:60,z:-198,y:1.44,yaw:0}])),
   dish:{x:71,z:176,y:113.2,yaw:0,blocks:[wall(12.4,3,2.2,2.2,1.4),wall(-10.4,2,1,1.6,1.7),wall(-11.8,4.6,1.7,.8,1.1)]},
   // The top of the stairs, on the same roof. The door swings out at t 1, and somebody can stand inside.

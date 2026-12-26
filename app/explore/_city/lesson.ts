@@ -1,11 +1,12 @@
 import type { Paint,XYZ } from "../../../city/mesh";
+import { lane } from "../../../city/rooms";
 import { load } from "../../../city/school";
 import { Kit,cream,dark,pine,ply,steel } from "./kit";
-import { car,hazard,plainly,sign,stencil,within,type Draw } from "./print";
+import { brush,car,hazard,plainly,sign,stencil,type,within,type Draw } from "./print";
 import type { Part,Prop } from "./props";
 
 // Call Sheet, as the camera sees it: eight drums with a name chalked on them, four bays with a sign you can read from the road,
-// four small clouds, one drum that rattles, and what was in it.
+// four small clouds, one drum that rattles, and what was in it. Then the street the cones stand in, which is paint and pine.
 type G=CanvasRenderingContext2D;
 const kit=()=>new Kit(),ink="#17181c";
 // The four warnings, drawn for this town. Each has its own shape and its own word, so nothing depends on the colour.
@@ -94,4 +95,113 @@ function photos():Prop{
   k.k("chrome").cylinder(.53,.66,-.24,.05,.3,"#7b1f26",12);k.cylinder(.53,.83,-.24,.042,.05,steel,12);k.k("plain").cylinder(.42,.54,-.27,.04,.06,cream,10,.046);k.disc(.42,.572,-.27,.07,.07,"#5a3520",10);
   k.k("plain").box(-.6,.25,.37,.02,.02,.02,dark);return {kit:k};
 }
-export const lesson:Record<string,()=>Prop>={bays,ninth,photos,...Object.fromEntries([...load.map((_,i)=>["drum"+i,()=>drum(i)] as const),...tints.map((_,i)=>["cloud"+i,()=>cloud(i)] as const),...plates.map((_,i)=>["plate"+i,()=>plate(i)] as const)])};
+// Three metres of blue foam with a joke on it. It gives when somebody lands on it: `t` is seconds since they did, and nothing happens at nothing.
+function mat():Prop{
+  const top=(h:number,dip:number):Kit=>{
+    const k=kit(),n=9,at=(i:number,j:number):XYZ=>{const x=(i/n-.5)*3,z=(j/n-.5)*3;return [x,h-dip*Math.exp(-(x*x+z*z)*1.3)+(dip<0?-dip*.3*Math.exp(-((Math.hypot(x,z)-1.1)**2)*6):0),z]};k.k("cloth");
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++)k.quad(at(i,j+1),at(i+1,j+1),at(i+1,j),at(i,j),"#2f62b8");
+    for(let a=0;a<4;a++)k.put(0,0,0,a*Math.PI/2,()=>{k.quad([-1.5,.04,1.5],[1.5,.04,1.5],[1.5,h,1.5],[-1.5,h,1.5],"#254f98");k.box(0,h-.03,1.505,3.02,.05,.03,"#ffc93c");k.box(0,.07,1.505,3.02,.05,.03,"#ffc93c");for(const x of [-1,1])k.box(x,h*.5,1.52,.34,.07,.03,"#17181c");
+      if(a!==2)k.print(0,h*.52,1.515,1.5,h*.5,sign(["SOFT ENOUGH"],{bg:"",ink:"#fffaf0",pad:.04}),{px:240,warm:.7})});
+    return k;
+  };
+  const cut=[0,.02,.14,.3,.46,.64,99],frames=[top(.75,.03),top(.55,.46),top(.62,.3),top(.86,-.2),top(.71,.12),top(.75,.03)];
+  return {kit:kit(),moves:true,parts:frames.map((k,i)=>({kit:k,pose:p=>({show:i?p.t>=cut[i]&&p.t<cut[i+1]:p.t<cut[1]})}))};
+}
+// The one wheel that did not want to stay with the rest. `t` rolls it.
+function twin():Prop{
+  const k=kit();k.put(0,0,0,0,()=>{k.k("rubber").cylinder(0,-.11,0,.34,.22,"#17181c",18);k.k("chrome").cylinder(0,-.12,0,.2,.24,"#b9bfc7",10)},0,Math.PI/2);
+  return {kit:kit(),moves:true,parts:[{kit:k,pose:p=>({pitch:p.t,show:p.on})}]};
+}
+// A stunt card: whoever it belongs to, photographed at the wrong moment by somebody who was laughing. `text` is the name on it.
+const terrible=(g:G,w:number,h:number)=>{
+  const u=w/100,oval=(x:number,y:number,a:number,b:number,c:string,tilt=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x*u,y*u,a*u,b*u,tilt,0,7);g.fill()},shape=(c:string,...p:number[])=>{g.fillStyle=c;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i]*u,p[i+1]*u);g.fill()};
+  g.save();g.beginPath();g.rect(0,0,w,h);g.clip();g.fillStyle="#8fcbd6";g.fillRect(0,0,w,h);for(let i=0;i<9;i++)shape("#ffffff66",108,8+i*14,60+i%3*9,11+i*14,108,12+i*14);
+  g.translate(0,h*.5-56*u);shape("#ff5a3c",12,125,20,96,40,86,62,87,82,98,90,125);shape("#c98f68",40,72,60,72,62,92,50,99,38,90);oval(50,54,22,28,"#dca67c",.12);oval(27,58,4,7,"#c98f68",.2);
+  // Hair with a train to catch.
+  shape("#3a2418",30,46,33,28,46,20,62,24,72,38,69,44,60,34,48,31,36,38);for(const [x,y,a,b] of [[66,30,96,14],[70,37,99,30],[62,25,86,4],[52,21,70,-2]])shape("#3a2418",x-7,y+2,a,b,x+4,y+9);
+  // One eye open, one eye not, and a mouth that can see it coming.
+  oval(41,47,7,7.6,"#fff");oval(42.5,48,2.6,3,"#1c120c");g.strokeStyle="#1c120c";g.lineCap="round";g.lineWidth=2.4*u;for(const [a,b,c,d] of [[56,44,68,49],[56,51,67,47],[33,35,47,33],[56,36,69,40]]){g.beginPath();g.moveTo(a*u,b*u);g.lineTo(c*u,d*u);g.stroke()}
+  oval(51,68,11,12.5,"#4a1518",.1);shape("#fff",42,60,60,62,58,65.5,43,63.5);oval(53,75,6.5,4.6,"#e2707a",.1);oval(34,60,5,3,"#e88f77");oval(66,63,5,3,"#e88f77");g.restore();
+};
+function pass():Prop{
+  const k=kit(),w=.34,h=.22;k.k("plain").box(0,0,-.004,w+.008,h+.008,.006,"#d99a12");  return {kit:k,moves:true,screens:[{at:[[0,0,.0005]],w,h,px:[1020,660],glow:.16,key:p=>p.text??"",draw:(g,a,b,p)=>{
+    g.fillStyle="#ffcb2e";g.fillRect(0,0,a,b);g.fillStyle=ink;g.fillRect(0,0,a,b*.19);sign(["STUNT CARD"],{bg:"",ink:"#ffcb2e",pad:.12})(g,a,b*.19);
+    within(g,a*.05,b*.26,()=>{g.fillStyle="#fffaf0";g.fillRect(-a*.012,-a*.012,a*.4+a*.024,b*.66+a*.024);terrible(g,a*.4,b*.66)});
+    within(g,a*.49,b*.27,()=>sign([(p.text||"DRIVER").toUpperCase()],{bg:"",ink,font:plainly,pad:.03,align:"left"})(g,a*.47,b*.2));g.fillStyle=ink;g.fillRect(a*.5,b*.48,a*.44,b*.007);
+    within(g,a*.49,b*.5,()=>sign(["DRUMS  8 OF 8","CONES  SOME"],{bg:"",ink,font:type,pad:.06,align:"left"})(g,a*.46,b*.2));
+    within(g,a*.73,b*.82,()=>{g.rotate(-.09);g.strokeStyle="#b3121d";g.lineWidth=b*.016;g.strokeRect(-a*.2,-b*.085,a*.4,b*.17);within(g,-a*.2,-b*.085,()=>sign(["CLEARED"],{bg:"",ink:"#b3121d",font:plainly,pad:.1})(g,a*.4,b*.17))})}}]};
+}
+// The yard behind Safe Enough, as a film crew left it. Drawn in the yard's own metres, whose x runs the other way.
+const fronts:[name:string,wall:string,trim:string][]=[["BANK","#d8cdb4","#5b5344"],["SOUP","#c96a4a","#fff1d6"],["TOWN HALL","#e9e2cf","#1f6f73"],["TOYS","#6f9fc4","#fff7e8"],["HOTEL","#8a4b5c","#ffe2a0"],["PETS","#7fae7a","#fff7e8"],["CINEMA","#3a4368","#ffcf5a"],["BAKERY","#e6b65a","#7c2f34"]];
+const house=([name,wall,trim]:typeof fronts[number]):Draw=>(g,w,h)=>{
+  g.fillStyle=wall;g.fillRect(0,0,w,h);g.fillStyle="#00000014";for(let y=0;y<h;y+=h*.055)g.fillRect(0,y,w,h*.012);g.fillStyle=trim;g.fillRect(0,0,w,h*.05);g.fillRect(0,h*.62,w,h*.035);for(const x of [0,w*.965])g.fillRect(x,0,w*.035,h);
+  // Every window has the same painted lamp in it, and nobody home.
+  for(const y of [.1,.36])for(let i=0;i<3;i++){const x=w*(.12+i*.285);g.fillStyle=trim;g.fillRect(x-w*.012,h*y-w*.012,w*.214,h*.2+w*.024);const s=g.createLinearGradient(0,h*y,0,h*(y+.2));s.addColorStop(0,"#22344e");s.addColorStop(1,"#5d86a0");g.fillStyle=s;g.fillRect(x,h*y,w*.19,h*.2);g.fillStyle="#ffffff38";g.beginPath();g.moveTo(x,h*(y+.2));g.lineTo(x+w*.1,h*y);g.lineTo(x+w*.15,h*y);g.lineTo(x+w*.05,h*(y+.2));g.fill();g.fillStyle=trim;g.fillRect(x+w*.09,h*y,w*.012,h*.2)}
+  within(g,w*.06,h*.665,()=>sign([name],{bg:trim,ink:wall,pad:.12})(g,w*.88,h*.1));
+  g.fillStyle="#1d2430";g.fillRect(w*.08,h*.79,w*.42,h*.18);g.fillStyle="#ffffff30";g.fillRect(w*.1,h*.8,w*.12,h*.16);g.fillStyle="#3b2a24";g.fillRect(w*.62,h*.79,w*.22,h*.21);g.fillStyle="#d8b45a";g.fillRect(w*.79,h*.89,w*.02,w*.03);
+};
+// Port 510 from the sea on a very good morning. The last fifth is still a drawing.
+const skyline:Draw=(g,w,h)=>{
+  const s=g.createLinearGradient(0,0,0,h);s.addColorStop(0,"#2f7fa8");s.addColorStop(.55,"#9fd3cf");s.addColorStop(.78,"#ffd9a0");g.fillStyle=s;g.fillRect(0,0,w,h);const sea=h*.8;
+  g.fillStyle="#fff3c4";g.beginPath();g.arc(w*.3,h*.52,h*.13,0,7);g.fill();g.fillStyle="#ffffff40";g.beginPath();g.arc(w*.3,h*.52,h*.2,0,7);g.fill();g.fillStyle="#fffaf0";for(const [x,y,r] of [[.1,.2,.07],[.15,.17,.1],[.2,.21,.07],[.52,.13,.06],[.56,.1,.09],[.61,.14,.06],[.42,.34,.05],[.45,.32,.06]]){g.beginPath();g.ellipse(w*x,h*y,h*r*1.9,h*r*.7,0,0,7);g.fill()}
+  g.fillStyle="#6fa39a";g.beginPath();g.moveTo(0,sea);for(let i=0;i<=24;i++)g.lineTo(w*i/24,h*(.66-.07*Math.sin(i*.9)-.03*Math.sin(i*2.3)));g.lineTo(w,sea);g.fill();
+  for(let i=0;i<30;i++){const x=w*(.03+i*.0325),q=h*(.12+((i*7)%11)*.021);g.fillStyle=["#c96a4a","#e9e2cf","#3f7f94","#e6b65a","#a9596a","#dfe9e4"][i*5%6];g.fillRect(x,sea-q,w*.03,q);g.fillStyle="#22344e90";for(let y=sea-q+h*.02;y<sea-h*.03;y+=h*.04)for(const k of [.005,.018])g.fillRect(x+w*k,y,w*.007,h*.02)}
+  // The Crown, the lighthouse and a crane, so that nobody can mistake it.
+  g.fillStyle="#f4e6bf";g.fillRect(w*.47,h*.2,w*.04,sea-h*.2);g.fillStyle="#ffc23d";g.beginPath();for(let i=0;i<=6;i++)g.lineTo(w*(.462+i*.0093),h*(i%2?.2:.1));g.lineTo(w*.518,h*.24);g.lineTo(w*.462,h*.24);g.fill();g.fillStyle="#22344e90";for(let y=.28;y<.78;y+=.05)g.fillRect(w*.474,h*y,w*.032,h*.022);
+  for(let i=0;i<5;i++){g.fillStyle=i%2?"#c8372d":"#fffaf0";g.fillRect(w*(.095+i*.001),sea-h*(.09*(i+1)),w*(.022-i*.002),h*.09)}g.strokeStyle="#c8372d";g.lineWidth=h*.014;g.beginPath();g.moveTo(w*.66,sea);g.lineTo(w*.66,h*.36);g.lineTo(w*.74,h*.44);g.moveTo(w*.66,h*.44);g.lineTo(w*.63,h*.44);g.stroke();
+  g.fillStyle="#2b7f92";g.fillRect(0,sea,w,h-sea);g.fillStyle="#ffffff50";for(let i=0;i<60;i++)g.fillRect(w*((i*37)%100)/100,sea+h*.02+(i*13%17)/17*h*.16,w*.018,h*.006);
+  const bare=w*.8;g.fillStyle="#efe6d0";g.beginPath();g.moveTo(w,0);g.lineTo(bare,0);for(let i=0;i<=10;i++)g.lineTo(bare+Math.sin(i*2.7)*w*.018,h*i/10);g.lineTo(w,h);g.fill();
+  g.strokeStyle="#7d7466";g.lineWidth=h*.006;for(let i=0;i<5;i++){const q=h*(.2+(i*3%4)*.06);g.strokeRect(w*(.835+i*.031),sea-q,w*.026,q)}g.beginPath();g.moveTo(w*.82,sea);g.lineTo(w,sea);g.stroke();within(g,w*.835,h*.2,()=>sign(["MORE SKY","THURSDAY"],{bg:"",ink:"#7d7466",font:brush,pad:.05})(g,w*.13,h*.2));
+};
+function course():Prop{
+  const k=kit(),X=(x:number)=>-x,half=Math.PI/2;
+  // Houses, one plank thick, down both sides. The left side of the street faces the right side, and neither can see its own back.
+  const front=(x:number,z:number,yaw:number,w:number,h:number,i:number)=>k.put(X(x),0,z,yaw,()=>{
+    k.k("wood").box(0,h/2,-.05,w,h,.08,ply);k.print(0,h/2,0,w,h,house(fronts[i%fronts.length]),{px:52,warm:.8});for(const u of [-w*.36,w*.36]){k.k("wood").box(u,h/2,-.13,.1,h-.1,.09,pine);k.rod([u,h*.72,-.16],[u,.04,-1.9],.05,pine,4);k.sandbag(u,-1.8,u)}
+    if(i%3===1)k.print(0,h*.6,-.1,w*.6,h*.2,stencil("THIS IS THE BACK","#5a3d22"),{yaw:Math.PI,px:60});
+  });
+  for(let i=0;i<5;i++){front(34.4,4.4+i*8.6,half*1,7.4,5.2+(i*5%3)*.7,i);front(-34.4,6.4+i*8.4,-half,7.2,5+(i*7%3)*.8,i+4)}
+  // The sky, on a frame, with somebody still painting it.
+  const far=58.6,wide=50,tall=13;k.k("cloth").box(X(1),tall/2+.8,far+.06,wide,tall,.06,"#efe6d0");k.print(X(1),tall/2+.8,far,wide,tall,skyline,{yaw:Math.PI,px:28,warm:.8});
+  for(const x of [-24.4,-8,8.6,26.4])k.truss([X(x),0,far+.6],[X(x),tall+1.4,far+.6],.5,steel);k.truss([X(-24.4),tall+1.1,far+.6],[X(26.4),tall+1.1,far+.6],.5,steel);
+  k.k("wood");for(const x of [19.6,20.5])k.rod([X(x),0,far-2.4],[X(x),9.4,far-.15],.05,"#d8a63a",5);for(let i=1;i<17;i++)k.rod([X(19.6),i*.55,far-2.4+i*.132],[X(20.5),i*.55,far-2.4+i*.132],.03,"#d8a63a",4);
+  for(const [x,c] of [[18.4,"#2f7fa8"],[17.9,"#ffd9a0"],[18.2,"#c96a4a"]] as const)k.k("plain").cylinder(X(x),.17,far-2.6+(x-18)*.7,.16,.34,c,12);
+  // Lamps down both sides, looking in over the houses' shoulders, and two soft ones at the start.
+  for(const [x,z] of [[-32.8,2.2],[-32.8,19],[-32.8,43],[32.8,1.4],[32.8,17.4],[32.8,42]]){const yaw=Math.atan2(X(0)-X(x),23-z);k.stand(X(x),z,4.6,dark,.7,false);k.head(X(x),4.9,z,yaw,.42,.36,"#fff0cf",dark,0)}
+  for(const [x,z] of [[-22,-1.9],[-15,-1.9]]){k.stand(X(x),z,2.6,dark,.6);k.softbox(X(x),2.9,z,Math.atan2(X(-27)-X(x),6.5-z),.2,1.3,1,"#fff2d8",0)}
+  // Mats on the rail wherever somebody has already gone straight on.
+  const pad=(x:number,z:number,yaw:number,i:number)=>k.put(X(x),0,z,yaw,()=>{const c=["#2f62b8","#c8372d","#e6a92f"][i%3];k.k("cloth").put(0,.66,0,0,()=>k.pillow(2.5,1.32,.44,c,6),-.07);for(const y of [.36,.96])k.box(0,y,.235,2.4,.06,.02,"#17181c")});
+  for(let i=0;i<4;i++)pad(31.5,14.4+i*2.6,half,i);for(let i=0;i<3;i++)pad(-31.5,21.4+i*2.6,-half,i+1);for(let i=0;i<4;i++)pad(12.4+i*2.6,45.5,Math.PI,i);for(let i=0;i<5;i++)pad(-24+i*2.6,45.5,Math.PI,i+2);
+  k.tyres(X(-28.9),1.7,4,.36,0,"#1d1e22","#fff7e8");k.tyres(X(-28.1),1.6,5,.36);k.tyres(X(-27.3),1.7,4,.36,0,"#1d1e22","#c8372d");
+  // The middle of it: a tower of lamps on a heap of cases, and somebody's idea of road markings.
+  k.truss([X(-19),0,17.5],[X(-19),7.4,17.5],.7,steel);k.box(X(-19),7.5,17.5,2.6,.12,.9,dark);for(const [a,yaw] of [[-.9,-.7],[0,.4],[.9,2.4]] as const)k.head(X(-19)+a,8,17.5,yaw,.5,.4,"#fff0cf",dark,0);k.trunk(X(-20.2),0,17.4,1.1,.7,.8,.2,"#2b2f3a","BULBS");k.trunk(X(-17.8),0,17.8,1.1,.7,.8,-.3,"#5a4c36","MORE BULBS");k.trunk(X(-17.8),.7,17.8,.9,.5,.6,.1,"#2b2f3a","SNACKS");
+  for(let i=0;i<9;i++)k.tape(X(-20.4),3+i*.82,2.6,.46,"#e9e4d6",0,.012);for(let i=0;i<9;i++)k.tape(X(17.6)+(i-4)*.8,25,.46,2.6,"#e9e4d6",-.35,.012);
+  k.print(X(6.6),.013,31.5,13,3.4,(g,w,h)=>{g.globalAlpha=.5;sign(["MIND THE CONES"],{bg:"",ink:"#fffaf0",pad:.05})(g,w,h);g.globalAlpha=1},{yaw:Math.PI,pitch:-Math.PI/2,px:50});
+  // Everything he left on the tar the last time somebody took this test.
+  for(const [a,b] of [[2.55,3.4],[4.5,5.7],[6.2,7.1],[8.5,9.6]])for(const s of [-.78,.78])for(let t=a;t<b;t+=.05){const [x0,z0]=lane(t),[x1,z1]=lane(t+.05),dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz),out=1.1*Math.sin((t-a)/(b-a)*Math.PI);k.tape(X(x0+dx/2+dz/l*(s+out)),z0+dz/2-dx/l*(s+out),.2,l*1.1,s>0?"#40434f":"#464a57",Math.atan2(-dx,dz),.011)}
+  // The camera's own railway along the near side, and three boards that have seen people like him before.
+  for(const z of [-1.1,-1.9])k.k("chrome").rod([X(-26),.09,z],[X(26),.09,z],.035,"#aeb4bd",6);k.k("wood");for(let i=0;i<27;i++)k.box(X(-26+i*2),.03,-1.5,.16,.06,1.3,pine);
+  const board=(x:number,w:number,lines:string[],bg:string,tint:string)=>{k.k("wood");for(const s of [-1,1])k.rod([X(x)+s*w*.4,0,-2.6],[X(x)+s*w*.4,3.2,-2.6],.05,pine,5);k.box(X(x),2.5,-2.55,w,1.5,.06,ply);k.print(X(x),2.5,-2.515,w-.06,1.44,sign(lines,{bg,ink:tint,edge:tint}),{px:150,warm:.8})};
+  board(-9,4.2,["SLOW IN","TIDY OUT"],"#1f6f73","#fff7e8");board(4,4.6,["QUIET PLEASE","CONES RESTING"],"#ffc93c",ink);board(17,4.6,["ACTORS, PLEASE","USE THE BRAKE"],"#b3121d","#fff7e8");
+  // Flags from lamp post to lamp post.
+  const flags=(a:XYZ,b:XYZ,sag:number,n:number)=>{k.k("plain").hang(a,b,sag,.018,"#fffaf0",16);for(let i=0;i<n;i++){const t=(i+.5)/n,p=(u:number):XYZ=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u-sag*4*u*(1-u),a[2]+(b[2]-a[2])*u],l=p(t-.32/n),r=p(t+.32/n),m=p(t),d:XYZ=[m[0],m[1]-.85,m[2]],c=["#ff5a3c","#ffd23f","#1f9f9a","#fffaf0","#3a6fc4"][i%5];k.k("cloth").face([l,r,d],c);k.face([r,l,d],c)}};
+  flags([X(-30.8),8.4,1],[X(30.8),8.4,1],1.3,40);flags([X(-30.8),8.4,45],[X(30.8),8.4,45],1.3,40);for(const x of [-30.8,30.8])flags([X(x),8.4,1],[X(x),8.4,45],1.2,28);flags([X(-30.8),8.6,1],[X(30.8),8.6,45],1.8,44);
+  // Three examiners and what they think of him. `text` is a figure each.
+  const marks=[-1.7,0,1.7],table=4.6;k.k("cloth").box(X(table),.42,47.7,5.6,.84,.9,"#24304a");k.print(X(5.7),.46,47.24,3.1,.5,sign(["EXAMINERS"],{bg:"",ink:"#ffd9a0",pad:.04}),{yaw:Math.PI,px:130});
+  for(const x of marks){k.k("wood").box(X(table)+x,1.12,47.62,.96,.52,.04,ply);k.k("plain").box(X(table)+x,.86,47.7,.5,.04,.3,dark)}for(const x of [-2.5,2.4])k.k("plain").cylinder(X(table)+x,.92,47.85,.05,.16,cream,10,.06);
+  k.chair(X(9.6),49.2,Math.PI,"KHAN","#7b1f26");
+  return {kit:k,moves:true,screens:marks.map((x,i)=>({at:[[X(table)+x,1.12,47.595]] as XYZ[],w:.9,h:.46,yaw:Math.PI,px:[220,112] as [number,number],glow:.1,key:p=>p.text?.[i]??"-",draw:(g,w,h,p)=>sign([p.text?.[i]??"-"],{bg:"#fffaf0",ink,font:plainly,pad:.06})(g,w,h)}))};
+}
+// A camera on the end of a long arm, which looks wherever `t` says.
+function crane():Prop{
+  const k=kit(),arm=kit();k.k("plain").box(0,.34,0,2,.3,2,"#c8372d");k.k("rubber");for(const x of [-.85,.85])for(const z of [-.75,.75])k.put(x,.3,z,0,()=>k.cylinder(0,0,0,.3,.24,"#17181c",14),0,Math.PI/2);k.k("plain").cylinder(0,1.4,0,.2,1.9,dark,12);k.print(0,.36,1.01,1.7,.24,sign(["DO NOT CLIMB, STEVE"],{bg:"",ink:"#fffaf0",font:plainly,pad:.04}),{px:200});
+  arm.put(0,2.5,0,0,()=>{arm.truss([0,0,-2.4],[0,0,6.4],.34,"#d9dde3",.03);arm.k("plain");for(const z of [-2.6,-2.25])arm.box(0,-.1,z,.8,.7,.28,"#23262e");arm.put(0,-.55,6.5,0,()=>{arm.k("plain").box(0,0,0,.3,.36,.6,"#25272d");arm.put(0,0,.4,0,()=>arm.cylinder(0,0,0,.1,.26,"#101116",14,.13),Math.PI/2);arm.rod([0,.15,0],[0,.6,0],.04,steel,6);arm.box(.17,.1,-.1,.02,.06,.06,"#ff3b30",0,220)},.3)},-.28);
+  return {kit:k,moves:true,parts:[{kit:arm,pose:p=>({yaw:p.t})}]};
+}
+// A camera on a trolley, which runs beside him as far as the rails go.
+function dolly():Prop{
+  const k=kit();k.k("wood").box(0,.2,0,1.7,.08,1.1,ply);k.k("rubber");for(const x of [-.6,.6])for(const z of [-.4,.4])k.put(x,.12,z,0,()=>k.cylinder(0,0,0,.09,.07,"#17181c",12),Math.PI/2);k.k("chrome");for(const z of [-.48,.48])k.rod([.8,.24,z],[.8,1.05,z],.022,"#aeb4bd",5);k.rod([.8,1.05,-.48],[.8,1.05,.48],.024,"#aeb4bd",5);
+  k.k("plain").cylinder(.2,.62,.1,.07,.8,dark,10);k.put(.2,1.28,.12,0,()=>{k.k("plain").box(0,0,0,.24,.3,.52,"#25272d");k.box(0,.24,-.08,.1,.2,.42,"#17181c");k.put(0,0,.34,0,()=>k.cylinder(0,0,0,.09,.22,"#101116",14,.11),Math.PI/2);k.box(0,.02,-.3,.1,.1,.12,"#c8372d");k.put(0,.1,.46,0,()=>k.quad([-.2,0,0],[.2,0,0],[.23,.05,.16],[-.23,.05,.16],"#17181c"))},.06);k.k("chrome").rod([.2,1.2,-.1],[.36,1.02,-.5],.014,steel,5);
+  return {kit:k,moves:true};
+}
+export const lesson:Record<string,()=>Prop>={bays,ninth,photos,mat,twin,pass,course,dolly,crane,...Object.fromEntries([...load.map((_,i)=>["drum"+i,()=>drum(i)] as const),...tints.map((_,i)=>["cloud"+i,()=>cloud(i)] as const),...plates.map((_,i)=>["plate"+i,()=>plate(i)] as const)])};

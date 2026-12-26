@@ -10,16 +10,19 @@ export const certs:Record<Cert,[title:string,opens:string]>={labels:["Hazard lab
 export const facts:[string,string][]=[["Days since the last incident","0"],["Cones lost","1,204"],["Cones found","3"]];
 export const bays=["Flammable","Corrosive","Gas under pressure","Toxic"];
 // What is chalked on each drum. Its bay is its number, four at a time.
-export const load=["Petrol","Battery acid","Laughing gas","Rat poison","Paint thinner","Drain cleaner","Welding gas","Weed killer"];
+export const load=["Gasoline","Battery acid","Laughing gas","Rat poison","Paint thinner","Drain cleaner","Welding gas","Weed killer"];
 const tints=["#e8584a","#9a6be0","#8ccf5a","#ffb52e"];
 export const steps=["Enrolment","Identity","Training","Attendance","Assessment","Issuance","Verification"];
 const clues=["A learner signs up","Prove who is learning","Take the course","Show who turned up","Check what they know","Give out the credential","An employer checks it"];
 export const limits={labels:60,cones:26};
 export const half=3,slip=5;
 export type News="pick"|"throw"|"right"|"wrong"|"slow"|"gate"|"miss"|"cone"|"again"|"pass";
+export type Loss="late"|"hit"|"out";
 // A mission may borrow a test. It hears every move as it is made, with the number of the drum, bay, gate, cone or step, and brings its own words.
 // It ends in `last`: ok is true once it is passed. Until then a lost take starts again by itself.
-export type Dress={hear?:(news:News,n:number)=>void;lost?:[title:string,text:string][];
+export type Dress={hear?:(news:News,n:number)=>void;
+  // What it says when a take is lost, by the reason, and `n` counts them.
+  lost?:(why:Loss,n:number)=>[title:string,text:string];
   // The label test somewhere other than the classroom.
   field?:{y:number;yaw:number;drums:Point[];bays:Point[]};
   // The course builder: its name, what it asks for step n, and the last button.
@@ -53,7 +56,7 @@ export class School {
     const t=this.town,g=t.game,r=t.room,f=by.field;if(!f&&!r)return;this.open("labels",by,again);this.y=f?.y??up;const order=load.map((_,i)=>i).sort(()=>g.rng()-.5);
     this.drums=order.map((is,i)=>{const home=f?f.drums[i]:r!.mark("drum"+i);return this.item("drum",home,"#c8d2d8",1.05,{is,done:false,t:0,on:false,born:g.time,busy:false,home})});for(const d of this.drums)d.yaw=f?.yaw??r!.yaw;
     // The film crew's own drums have writing on them. Without them, plain ones do.
-    if(f)for(const d of this.drums)g.sets.set("drum"+d.is,d);if(!f||!t.story.sets.drum0)g.items.push(...this.drums);if(!again)t.tell("Read each drum and take it to its bay. {act} picks up, and throws.");
+    if(f)for(const d of this.drums)g.sets.set("drum"+d.is,d);if(!f||!t.story.sets.drum0)g.items.push(...this.drums);if(!again)t.tell("Read each drum and take it to the bay it belongs in. You can carry it, or throw it.");
   }
   bay(i:number):Point{return this.by.field?.bays[i]??this.town.room!.mark("bay"+i)}
   // Which bay this is standing in.
@@ -84,13 +87,13 @@ export class School {
       const n=this.row.length,left=3-this.wrong,lines=this.row.map((s,i)=>i+1+". "+s),title=by.title??"Build a course";
       if(n===steps.length){t.open({title:"Ready to launch",text:"All seven steps are in order, from the first sign-up to an employer checking the credential.",lines,rows:[{text:by.launch??"Launch the course",act:()=>{t.close();this.pass("course")}}]});return}
       t.open({title,text:why||(by.ask?.(n,left)??"What comes "+(n?"after "+steps[n-1].toLowerCase():"first")+"? Mistakes left: "+left+"."),lines,rows:[...order.filter(i=>!this.row.includes(steps[i])).map(i=>({text:steps[i],note:clues[i],act:()=>{
-        why="";if(i===n){this.row.push(steps[i]);g.emit("coin",g.hero,.2);this.hear("right",i)}else{this.wrong++;g.emit("shut",g.hero);this.hear("wrong",n);if(this.wrong>2){this.fail("The order went wrong three times.");return}}show()}})),{text:"Stop",act:()=>{t.close();this.now=""}}]});
+        why="";if(i===n){this.row.push(steps[i]);g.emit("coin",g.hero,.2);this.hear("right",i)}else{this.wrong++;g.emit("shut",g.hero);this.hear("wrong",n);if(this.wrong>2){this.fail("hit","The order went wrong three times.");return}}show()}})),{text:"Stop",act:()=>{t.close();this.now=""}}]});
     };show();
   }
   pass(c:Cert){const t=this.town;this.last={id:c,ok:true,at:t.game.time};this.hear("pass");this.clear(true);const first=!t.certs.has(c);t.certs.add(c);t.trade.trained=t.certs.has("course");if(c==="cones")t.swap("school");t.game.emit("win",t.game.hero,.8,"cert");t.tell(first?"Certificate earned. "+certs[c][1]+".":"Passed again.")}
   // No panel and no question. A word about it, a moment to see what happened, and the same test again.
-  fail(why:string){
-    const t=this.town,c=this.now as Cert,l=this.by.lost,[title,text]=l?l[this.tries%l.length]:["Again",why];this.tries++;this.last={id:c,ok:false,at:t.game.time};t.game.emit("fail",t.game.hero,.4,"test");
+  fail(loss:Loss,why:string){
+    const t=this.town,c=this.now as Cert,l=this.by.lost,[title,text]=l?l(loss,this.tries):["Again",why];this.tries++;this.last={id:c,ok:false,at:t.game.time};t.game.emit("fail",t.game.hero,.4,"test");
     if(c==="course"){this.build(this.by,true,title+". "+text);return}t.tell(title+". "+text);this.free();this.over=1.5;
   }
   clear(keep=false){
@@ -120,9 +123,9 @@ export class School {
         if(off<half+.3){g.emit("coin",h,.4);for(const o of this.cones)if(o.gate===n&&!o.down){o.vy=4.4;o.spin=0}this.hear("gate",n)}else{this.time+=3;g.emit("shut",h);t.tell("Missed the gate. Three seconds gone.");this.hear("miss",n)}
         this.gate++;if(this.gate>=gates.length&&this.hits<3){this.pass("cones");return}
       }
-      if(h.state!=="ride"){if(this.by.hear)this.fail("");else{this.clear();t.swap("school")}return}if(this.hits>2){this.fail("Three cones down. Slow in, tidy out.");return}
+      if(h.state!=="ride"){if(this.by.hear)this.fail("out","Back in the car.");else{this.clear();t.swap("school")}return}if(this.hits>2){this.fail("hit","Three cones down. Slow in, tidy out.");return}
     }
-    if(this.time>limits[c])this.fail("Out of time.");
+    if(this.time>limits[c])this.fail("late","Out of time.");
   }
   // Drums and cones in the air, and what becomes of them.
   fly(dt:number){

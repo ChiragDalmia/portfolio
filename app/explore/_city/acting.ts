@@ -113,6 +113,7 @@ export const carries:Record<Hold,Carry>={
   // A phone up in front of the face, sideways, filming.
   film:{s:1,both:true,at:[0,-.02,0],turn:[-.08,PI,-PI/2],level:true,grip:.9,arm(p,c,t){p.arm(1,1.18,.02,1.2,.56);p.arm(-1,1.18,.02,1.2,.56);each(s=>p.level(s,-1.2));p.look(.05*sin(t*.6),.02)}},
   camera:{s:1,both:true,at:[0,0,0],turn:[0,0,0],level:true,grip:1.1,arm(p,c,t){p.arm(1,1.05,.12,1.92,.22);p.level(1,-PI/2);p.arm(-1,1.1,.06,1.55,.5);p.level(-1,-PI/2);p.set(2,.03,.02*sin(t*.7),.1)}},
+  card:{s:1,at:[0,-.04,0],turn:[-.5,.1,0],level:true,grip:.85,arm(p,c){if(c.clip==="reach")return;p.arm(1,.5,.08,1.32,.24);p.level(1,-1.75)}},
   envelope:{s:1,at:[0,-.05,0],turn:[-.5,.1,0],level:true,grip:.75,arm(p,c){if(c.clip==="reach"){
     // Kept for years, so she holds it up beside her face.
     if(c.who==="gupta"){p.arm(1,.84,.2,1.42,.02);p.level(1,-1.7)}return}if(c.clip==="carry"){both(p,c,.42,1.5,.18);return}p.arm(1,.5,.08,1.32,.24);p.level(1,-1.75)}},
