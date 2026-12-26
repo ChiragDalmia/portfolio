@@ -6,10 +6,10 @@ import { clamp,mix,smooth,wrap } from "../../../city/spatial";
 import { rgb,type Paint,type RGB } from "../../../city/mesh";
 import { chrome,Clay,cloth,enamel,gloss,metal,rubber,sides,tone,wood } from "./figures";
 import { acts,Pose,stand } from "./poses";
-import type { Light,Puppet } from "./rig";
+import { jointed,run,type Light,type Puppet } from "./rig";
 import { common } from "./shading";
 import type { Troupe } from "./troupe";
-import { suits } from "./costumes";
+import { suits,type Sculpting } from "./costumes";
 import { crowd,folk,street } from "./crowd";
 
 const {sin,cos,PI,abs,max,min,floor}=Math;
@@ -264,7 +264,7 @@ void main(){if(abs(part.x)>hatch.x||part.z<hatch.z||part.z>hatch.w)discard;vec3 
 }
 
 // ---- Props. Each is a small model with its grip at the middle of the hand.
-const thing=(f:(c:Clay,root:number)=>void)=>():ModelData=>{const c=new Clay(),r=c.bone("Root",-1,[0,0,0]);f(c,r);return c.done("prop",[1,1,1])};
+const thing=(f:(c:Clay,root:number)=>void)=>():ModelData=>{const c=new Clay(),r=c.bone("Root",-1,[0,0,0]);f(c,r);return run(c.done("prop",[1,1,1]))};
 type Row=[number,number,number,number,number?];
 const ink=rgb("#16171b"),paper=rgb("#ece4d0"),gold=rgb("#c99a3e"),steel=rgb("#aeb4bb");
 const frames=(c:Clay,j:number)=>{c.on(j);each(s=>{c.pen(j,chrome,gold).tube(Array.from({length:19},(_,i)=>{const a=i/18*PI*2;return [s*.036+sin(a)*.027,cos(a)*.027,0,.0022] as Row}),6,[0,0,1],false);c.tube([[s*.063,.006,0,.002],[s*.084,.008,-.04,.002],[s*.088,-.004,-.1,.0022]],5)});c.tube([[-.009,.006,0,.002],[.009,.006,0,.002]],5)};
@@ -373,9 +373,11 @@ export const prop=(h:string)=>h==="folded"?"prop:umbrella":h==="film"||h==="suit
 
 // ---- Everybody this chunk can dress, and how many of each may be on at once.
 // The same figure, but a stroke at a time.
-export const sculpt=(id:string)=>suits[id]?.()??street(id);
+// The body, and then the smooth skin over it, so that putting it on takes no time.
+function* sewn(g:Sculpting):Sculpting{const d=yield* g;d.cut=yield* jointed(d);return d}
+export const sculpt=(id:string)=>{const g=suits[id]?.()??street(id);return g&&sewn(g)};
 export { crowd,folk };
-export const cast:Record<string,()=>ModelData>={...Object.fromEntries(Object.entries(suits).map(([k,f])=>[k,()=>{for(const g=f();;){const r=g.next();if(r.done)return r.value}}])),...Object.fromEntries(Object.entries(props).map(([k,f])=>["prop:"+k,f]))};
+export const cast:Record<string,()=>ModelData>={...Object.fromEntries(Object.entries(suits).map(([k,f])=>[k,()=>run(f())])),...Object.fromEntries(Object.entries(props).map(([k,f])=>["prop:"+k,f]))};
 // A crowd with phones, a row of owners with keys and a shop full of customers all fit from the start: nobody is ever empty-handed for a frame.
 const room:Record<string,number>={phone:28,keys:14,envelope:14,sleeve:14,umbrella:12,clipboard:10,...Object.fromEntries(Object.keys(habits).map(k=>[k,20]))};
 export const copies:Record<string,number>={crew:8,mechanic:4,...Object.fromEntries(Object.keys(props).map(k=>["prop:"+k,room[k]??8]))};

@@ -88,9 +88,11 @@ function made(dye:number,paint:RGB,person:boolean){
   if(hi<70)return b>r*1.6&&b>32?stuff.glass:stuff.rubber;
   return hi-lo<hi*.14&&hi<240?stuff.chrome:hi-lo>hi*.4&&b===hi&&r<130?stuff.glass:guess(paint);
 }
+// All of a job that can also be done a little at a time.
+export const run=<R>(g:Generator<void,R>)=>{for(;;){const r=g.next();if(r.done)return r.value}};
 // Vertex data for a model: the joint and dye each vertex follows, and normals that run
 // smoothly over every bend and break at every crease.
-export function jointed(data:ModelData&{made?:Uint8Array;low?:Uint16Array;lean?:Uint8Array}){
+export function* jointed(data:ModelData&{made?:Uint8Array;low?:Uint16Array;lean?:Uint8Array}):Generator<void,T.BufferGeometry>{
   const n=data.vertices,count=data.indices,from=new Int16Array(data.geometry,0,n*3),ink=new Uint8Array(data.geometry,n*6,n*4),order=new Uint16Array(data.geometry,n*10,count),owner=new Uint8Array(n),person=data.joints.some(j=>j.name==="Head");
   // A sheet may run from one joint to the next, so its slope is taken with every joint where it hangs.
   const rest=new Float32Array(data.joints.length*3);
@@ -105,13 +107,13 @@ export function jointed(data:ModelData&{made?:Uint8Array;low?:Uint16Array;lean?:
   // Each spot lists the triangles that meet there, in order.
   const flat=new Float32Array(count),long=new Float64Array(count),head=new Int32Array(n).fill(-1),next=new Int32Array(count);
   for(let i=count-3;i>=0;i-=3){
-    const a=order[i]*3,b=order[i+1]*3,c=order[i+2]*3,A=owner[a/3]*3,B=owner[b/3]*3,C=owner[c/3]*3,to=(v:number,V:number,k:number)=>from[v+k]-from[a+k]+(V===A?0:rest[V+k]-rest[A+k]),x=to(b,B,0),y=to(b,B,1),z=to(b,B,2),p=to(c,C,0),q=to(c,C,1),r=to(c,C,2);
+    if(i%12288===0)yield;const a=order[i]*3,b=order[i+1]*3,c=order[i+2]*3,A=owner[a/3]*3,B=owner[b/3]*3,C=owner[c/3]*3,to=(v:number,V:number,k:number)=>from[v+k]-from[a+k]+(V===A?0:rest[V+k]-rest[A+k]),x=to(b,B,0),y=to(b,B,1),z=to(b,B,2),p=to(c,C,0),q=to(c,C,1),r=to(c,C,2);
     flat[i]=y*r-z*q;flat[i+1]=z*p-x*r;flat[i+2]=x*q-y*p;long[i]=Math.sqrt(flat[i]*flat[i]+flat[i+1]*flat[i+1]+flat[i+2]*flat[i+2]);
     for(let k=i+2;k>=i;k--){const o=spot[order[k]];next[k]=head[o];head[o]=k}
   }
   const index=new Uint16Array(count),first=new Int32Array(n).fill(-1),more=new Int32Array(count),places=new Int16Array(count*3),paint=new Uint8Array(count*4),facing=new Int8Array(count*4),joint=new Uint16Array(count),dye=new Uint8Array(count);let total=0;
   for(let i=0;i<count;i++){
-    const v=order[i],t=i-i%3,x=flat[t],y=flat[t+1],z=flat[t+2],crease=(data.made?.15:.62)*(long[t]||1);let u=0,w=0,o=0;
+    if(i%12288===0)yield;const v=order[i],t=i-i%3,x=flat[t],y=flat[t+1],z=flat[t+2],crease=(data.made?.15:.62)*(long[t]||1);let u=0,w=0,o=0;
     for(let k=head[spot[v]];k>=0;k=next[k]){
       const f=k-k%3,a=flat[f],b=flat[f+1],c=flat[f+2],dot=a*x+b*y+c*z,near=crease*long[f],s=dot>near?1:dot<-near?-1:0;
       u+=a*s;w+=b*s;o+=c*s;

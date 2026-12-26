@@ -1,11 +1,13 @@
+import type { BufferGeometry } from "three";
 import { rgb,stuff,type Paint,type RGB,type XYZ } from "../../../city/mesh";
 import type { Joint,ModelData } from "../../../city/model";
 import { clamp,mix,smooth } from "../../../city/spatial";
+import { run } from "./rig";
 
 // The people the camera comes close to. Each is modelled as whole sheets of cloth and skin over the same skeleton
 // the street wears, with eyes, lids, brows, a jaw and fingers of their own. Made after the city is open.
 const {cloth,skin:flesh,hair:mane,rubber,chrome,coat:gloss,metal,wood,paint:enamel}=stuff,{sin,cos,atan,PI,abs,floor,hypot,max,min,round,sign,sqrt}=Math,sides=[-1,1] as const;
-export type Made=ModelData&{made:Uint8Array;low:Uint16Array;lean:Uint8Array};
+export type Made=ModelData&{made:Uint8Array;low:Uint16Array;lean:Uint8Array;cut?:BufferGeometry};
 // Every other line of a sheet, for a shadow or a figure across the street.
 const thin=(n:number,loop=false)=>{const l=[];for(let i=0;i<n;i+=n>4?2:1)l.push(i);if(!loop&&l[l.length-1]!==n-1)l.push(n-1);return l};
 type Dot=[x:number,y:number,z:number,c?:RGB,j?:number,d?:number,m?:number];
@@ -29,8 +31,10 @@ export class Clay {
   // A bone and a part of the way to the next one, in small steps: 7.5 hangs halfway between bones 7 and 8.
   dot([x,y,z,c=this.c,j=this.j,d=this.d,m=this.m]:Dot){const {o,k}=this;this.at.push(o[0]+x*k,o[1]+y*k,o[2]+z*k);this.ink.push(c[0],c[1],c[2]);this.dye.push(d);this.own.push(j);this.mat.push(m);return this.own.length-1}
   tri(a:number,b:number,c:number){this.ix.push(a,b,c)}
-  sheet(nu:number,nv:number,f:(u:number,v:number,i:number,k:number)=>Dot,loop=false){
-    const first=this.own.length,n=loop?nu:nu-1;for(let k=0;k<nv;k++)for(let i=0;i<nu;i++)this.dot(f(i/n,k/(nv-1||1),i,k));
+  sheet(nu:number,nv:number,f:(u:number,v:number,i:number,k:number)=>Dot,loop=false){return run(this.weave(nu,nv,f,loop))}
+  // The same, for a big one: a few rows and a pause.
+  *weave(nu:number,nv:number,f:(u:number,v:number,i:number,k:number)=>Dot,loop=false){
+    const first=this.own.length,n=loop?nu:nu-1;for(let k=0;k<nv;k++,k%8||(yield))for(let i=0;i<nu;i++)this.dot(f(i/n,k/(nv-1||1),i,k));
     for(let k=0;k<nv-1;k++)for(let i=0;i<n;i++){const a=first+k*nu+i,b=first+k*nu+(i+1)%nu;this.tri(a,b,b+nu);this.tri(a,b+nu,a+nu)}
     if(nu*nv>6){const U=thin(nu,loop),V=thin(nv);for(let k=1;k<V.length;k++)for(let i=loop?0:1;i<U.length;i++){const a=first+V[k-1]*nu,b=first+V[k]*nu,p=U[i],q=U[i?i-1:U.length-1];this.low.push(a+q,a+p,b+p,a+q,b+p,b+q)}}
     return first;
@@ -49,13 +53,13 @@ export class Clay {
     this.sheet(nu,nv+1,(u,v)=>{const a=(u+.5/nu)*PI*2,b=(v-.5)*PI,c=pow(cos(b),e),p:XYZ=[pow(sin(a),e)*c,pow(sin(b),e),pow(cos(a),e)*c],q=f?.(...p);return [x+(q?.[0]??p[0])*w,y+(q?.[1]??p[1])*h,z+(q?.[2]??p[2])*d,q?.[3]]},true);
   }
   brick(x:number,y:number,z:number,w:number,h:number,d:number,e=.22){this.ball(x,y,z,w/2,h/2,d/2,e,12,6)}
-  done(name:string,size:XYZ):Made{
+  *done(name:string,size:XYZ):Generator<void,Made>{
     const n=this.own.length,scale=6000,first=this.bones.map(()=>0),order=new Uint16Array(n),to=new Uint16Array(n),count=this.ix.length,geometry=new ArrayBuffer(n*10+count*2),pos=new Int16Array(geometry,0,n*3),ink=new Uint8Array(geometry,n*6,n*4),dye=new Uint8Array(n),made=new Uint8Array(n),lean=new Uint8Array(n),own=this.own.map(floor);
     if(n>65535)throw new Error(name+" has too many corners");
     for(const o of own)first[o]++;const count0=[...first];for(let i=0,at=0;i<first.length;i++){at+=count0[i];first[i]=at-count0[i]}const next=[...first];own.forEach((o,i)=>{order[next[o]++]=i});
     const joints:Joint[]=this.bones.map(({name,parent,at},i)=>({name,parent,offset:parent<0?at:at.map((v,k)=>v-this.bones[parent].at[k]) as XYZ,first:first[i],count:count0[i]}));
-    order.forEach((v,i)=>{to[v]=i;const b=this.bones[own[v]].at;for(let k=0;k<3;k++){pos[i*3+k]=Math.round((this.at[v*3+k]-b[k])*scale);ink[i*4+k]=this.ink[v*3+k]}dye[i]=this.dye[v];made[i]=this.mat[v];lean[i]=round((this.own[v]-own[v])*64)});
-    new Uint16Array(geometry,n*10,count).set(this.ix.map(i=>to[i]));return {name,scale,vertices:n,indices:count,geometry,joints,size,dye,made,lean,low:Uint16Array.from(this.low,i=>to[i])};
+    for(let i=0;i<n;i++){if(i%4096===0)yield;const v=order[i];to[v]=i;const b=this.bones[own[v]].at;for(let k=0;k<3;k++){pos[i*3+k]=Math.round((this.at[v*3+k]-b[k])*scale);ink[i*4+k]=this.ink[v*3+k]}dye[i]=this.dye[v];made[i]=this.mat[v];lean[i]=round((this.own[v]-own[v])*64)}
+    yield;const corners=new Uint16Array(geometry,n*10,count),low=new Uint16Array(this.low.length);for(let i=0;i<count;i++)corners[i]=to[this.ix[i]];for(let i=0;i<low.length;i++)low[i]=to[this.low[i]];return {name,scale,vertices:n,indices:count,geometry,joints,size,dye,made,lean,low};
   }
 }
 const cross=(a:XYZ,b:XYZ):XYZ=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=(v:XYZ):XYZ=>{const l=hypot(...v)||1;return [v[0]/l,v[1]/l,v[2]/l]};
@@ -80,7 +84,7 @@ function skeleton(b:Build){
   return {c,b,H,thigh,shin,far,tx,fit:0,crease:0,root,hips,chest,head,jaw,half,eyes,lids,brows,l};
 }
 
-export function head(p:Parts,o:Face){
+export function* head(p:Parts,o:Face){
   const {c,b}=p,{jaw=1,wide=1,long=1,chin=1,brow=1,cheek=1,age=0,blush=1}=o,[nl,nw,nb,hook=0]=o.nose??[1,1,1],[es,open,tilt=0,bag=0]=o.eye??[1,1],[lt,lw,curl,lp]=o.lips??[1,1,0],own=o.skin?rgb(o.skin):undefined,base:RGB=own??[255,255,255],D=own?0:3;
   c.on(p.head,b.big);const mouth=.0685,mw=.0265*lw;
   const list=[...bones.map(([h,x,w,y,t],i)=>[h*[brow,1,cheek,cheek,chin,chin,lt,lt,1,1,1,1][i],x*(i===8?lw:1),w*(i===6||i===7?lw:1),y,t]),...o.more??[]];
@@ -98,7 +102,7 @@ export function head(p:Parts,o:Face){
   const cols=b.lite?39:61,every=[.016,.02,.025,.031,.037,.043,.0485,.0525,.056,.0592,.0622,.065,mouth-.0005,mouth,mouth+.0002,mouth+.0005,.0712,.0735,.0762,.079,.0825,.0862,.0895,.0925,.0955,.0985,.1015,.1048,.109,.1145,.12,.1265,.133,.139,.1445,.15,.1555,.161,.1665,.172,.1775,.183,.1885,.195,.204,.214,.225,.236,.247,.257,.2655,.2725,.278,.2815,.283],ys=b.lite?every.filter((_,i)=>i<20||i%2||i>52):every;
   const red=rgb(lp??(own?blend(base,rgb("#a8433c"),.42):"#e29a90")),dark=rgb("#2a1012");
   c.pen(p.head,flesh,base,D);
-  c.sheet(cols,ys.length,(u,_v,_i,k)=>{
+  yield* c.weave(cols,ys.length,(u,_v,_i,k)=>{
     const t=u*2-1,a=PI*(.36*t+.64*t**3),y=ys[k],[w,f,bk]=part(y),q=(f+bk)/2+.004,ca=cos(a),e=2/2.35,x=pow(sin(a),e)*w,z0=q+pow(ca,e)*(ca>0?f-q:q-bk),face=smooth(ca*3);
     const inner=k===13||k===14,seam=k>=12&&k<=15,on=ca>0&&abs(x)<mw?sqrt(1-(x/mw)**2):0;let yy=y+curl*min(1.6,(x/.028)**2)*hump(y-mouth,.014)*.004,z=z0+bump(x,y)*face;
     if(seam){if(inner)z-=.014*on;yy+=[.0005,-.002,.0035,-.0004][k-12]*on}
@@ -113,11 +117,11 @@ export function head(p:Parts,o:Face){
   });
   if(o.plain)return {front,part};
   // Teeth wait behind the lips.
-  c.pen(p.head,enamel,"#e6ddcf").sheet(11,3,(u,v)=>{const x=(u*2-1)*mw*.8;return [x,(.0742-v*.0062)*long,front(0,.0725)[2]-.0115-(x/mw)**2*.012,tone([232,224,210],1-.25*(u*2-1)**2)]});
+  yield;  c.pen(p.head,enamel,"#e6ddcf").sheet(11,3,(u,v)=>{const x=(u*2-1)*mw*.8;return [x,(.0742-v*.0062)*long,front(0,.0725)[2]-.0115-(x/mw)**2*.012,tone([232,224,210],1-.25*(u*2-1)**2)]});
   if(o.ears!==false)for(const s of sides)c.pen(p.head,flesh,base,D).sheet(14,6,(u,v)=>{const a=u*PI*2,r=[1,.98,.84,.66,.4,0][5-Math.round(v*5)],h=[0,.55,1,.35,.12,.1][5-Math.round(v*5)],y=.142+cos(a)*.033*r*(sin(a)*-1>0?1:1)-(cos(a)<0?0:-.002),z=-.013+sin(a)*(.0185-(cos(a)<0?.006:0)*abs(cos(a)))*r,w=part(clamp(y,.1,.18))[0];return [s*(w*.985+.015*h+(-z-.013)*.35),(y+h*.0)*long,z,tone(blend(base,own?rgb("#b5483a"):[255,190,176],.14),r<.7?.74:1)]},true);
   // Eyes: a wet ball with a painted iris, a lower lid that stays and an upper one that blinks.
   const R=.0176*es,white=rgb(o.white??"#f1ece3"),iris=rgb(o.iris??"#5a3a22");
-  sides.forEach((s,i)=>{
+  for(const s of sides){const i=s<0?0:1;yield;
     c.on(p.eyes[i],b.big).pen(p.eyes[i],gloss,white);const rows=[[0,0],[.25,0],[.265,1],[.4,2],[.56,3],[.59,4],[.66,5],[.95,5],[1.5,6],[2.1,6]],tint=[[8,7,8],tone(iris,.55),iris,tone(iris,1.35),tone(iris,.35),white,tone(white,.8)] as RGB[];
     c.sheet(b.lite?14:20,rows.length,(u,_v,_i,k)=>{const a=u*PI*2,[t,n]=rows[k];return [sin(a)*sin(t)*R,cos(a)*sin(t)*R*long,cos(t)*R+(t<.5?.0006:0),tint[n]]},true);
     const lid=(lo:boolean,edge:(f:number)=>number,over:number,shut:number)=>c.sheet(b.lite?11:15,7,(u,_v,_i,k)=>{const f=(u-.5)*2.95,e0=edge(f*s),e=k===0?e0:k===1?e0+(lo?-.07:.09):mix(e0+(lo?-.07:.09),over,(k-1)/5),r=R*(lo?1.05:1.095),d=shut;return [sin(f)*cos(e)*r+d,sin(e)*r*(lo?long:1),cos(f)*cos(e)*r,k===0?rgb(lo?"#6d4136":"#1c1214"):k===1&&!lo?blend(base,rgb("#3a211c"),own?.6:.35):tone(base,lo?.93:.86),undefined,k?D:0,k===0?rubber:flesh]});
@@ -127,14 +131,14 @@ export function head(p:Parts,o:Face){
     const [bt,bl,ar,bp,low=0]=o.brows??[1,0,1],bc=rgb(bp??"#2a1d1a"),B=c.bones[p.brows[i]].at,H0=c.bones[p.head].at;
     c.on(p.head,b.big).pen(p.brows[i],mane,bc,bp?0:4);void B;void H0;
     c.sheet(17,5,(u,v)=>{const x=mix(.0095,.0575,u),y=.1795-low*.004+.006*ar*sin(u*2.3)+(u-.4)*bl*-.012,w=(.0072*bt)*(1-u*.66)*sqrt(smooth(u*4+.2))*(1+.06*sin(u*23)),a=v*2-1,f=front(s*x,y+a*w);return [f[0],f[1],f[2]+.0045*bt*(1-a*a)*(1-u*.5)-.0008,tone(bp?bc:[255,255,255],.88+.16*sin(u*31+v*5))]});
-  });
+  }
   c.on(p.head,b.big);return {front,part};
 }
-type Skin=ReturnType<typeof head>;
+type Skin=ReturnType<typeof head> extends Generator<void,infer R>?R:never;
 // Short hair one hair at a time: slivers that lie along the skin and point down and back. `f` says how thick it grows.
-export function bristle(p:Parts,k:Skin,n:number,f:(x:number,y:number)=>number,paint:(x:number,y:number,r:number)=>RGB,o:{long?:number;w?:number;box?:[number,number,number]}={}){
+export function* bristle(p:Parts,k:Skin,n:number,f:(x:number,y:number)=>number,paint:(x:number,y:number,r:number)=>RGB,o:{long?:number;w?:number;box?:[number,number,number]}={}){
   const {long=.011,w=.0011,box=[.082,.02,.15]}=o;p.c.on(p.head,p.b.big).pen(p.head,mane,[255,255,255]);
-  for(let i=0,got=0;got<n&&i<n*6;i++){const r=(j:number)=>{const v=sin((i+1)*j)*43758.5453;return v-Math.floor(v)},x=(r(12.9898)*2-1)*box[0],y=mix(box[1],box[2],r(78.233)),X=abs(x);if(r(37.719)>f(X,y)||X>k.part(max(.016,y-long*.8))[0]*.93)continue;got++;
+  for(let i=0,got=0;got<n&&i<n*6;i++){const r=(j:number)=>{const v=sin((i+1)*j)*43758.5453;return v-Math.floor(v)};if(i%400===399)yield;const x=(r(12.9898)*2-1)*box[0],y=mix(box[1],box[2],r(78.233)),X=abs(x);if(r(37.719)>f(X,y)||X>k.part(max(.016,y-long*.8))[0]*.93)continue;got++;
     const s=sign(x)||1,l=long*(.7+.6*r(4.898))*(1-.5*smooth((X-.045)/.03)),dx=s*l*(.12+X*5+.5*(r(9.17)-.5)),dy=-l*(.95-X*3),c=paint(X,y,r(21.3)),jaw=y<.0685&&X<.05,own=jaw?p.jaw:p.head,q=k.front(x,y,.0012),m=k.front(x+dx*.5,y+dy*.5,.0036),e=k.front(x+dx,y+dy,.0024);
     p.c.sheet(2,3,(u,_v,_i,t)=>{const h=[q,m,e][t],g=(u-.5)*2*w*[1,.9,.15][t];return [h[0]+g*Math.sqrt(max(.1,1-(X/.085)**2)),h[1],h[2]-g*s*X*6,tone(c,[.8,1,1.12][t]),own]})}
 }
@@ -146,9 +150,9 @@ function crown(part:Skin["part"],dx:number,dy:number,dz:number,long=1){
 const aim=(a:number,t:number):XYZ=>[sin(a)*sin(t),cos(t),cos(a)*sin(t)];
 export type Do={line:(a:number)=>number;lift:(a:number,t:number)=>number;paint:(a:number,t:number)=>RGB;comb?:(a:number,t:number)=>number;d?:number};
 // Hair as one combed shell that ends in a hairline, and locks laid over it.
-export function hair(p:Parts,k:Skin,o:Do,long=1){
+export function* hair(p:Parts,k:Skin,o:Do,long=1){
   const {c,b}=p;c.on(p.head,b.big).pen(p.head,mane,[255,255,255],o.d??0);
-  const N=b.lite?11:16;c.sheet(b.lite?36:64,N+1,(u,_v,_i,n)=>{const v=n/N,a=u*PI*2,end=o.line(a>PI?a-PI*2:a),t=n===N?end:end*v**.8,d=aim(a,max(.001,t)),s=crown(k.part,...d,long),w=a>PI?a-PI*2:a,h=n===N?-.004:o.lift(w,t)*smooth((1-v)*7+.12)+.0022*sin(o.comb?.(w,t)??w*34);return [s[0]+d[0]*h,s[1]+d[1]*h,s[2]+d[2]*h,tone(o.paint(w,t),.86+.2*sin((o.comb?.(w,t)??w*34)+.8)-(n>N-2?.12:0))]},true);
+  const N=b.lite?11:16;yield* c.weave(b.lite?36:64,N+1,(u,_v,_i,n)=>{const v=n/N,a=u*PI*2,end=o.line(a>PI?a-PI*2:a),t=n===N?end:end*v**.8,d=aim(a,max(.001,t)),s=crown(k.part,...d,long),w=a>PI?a-PI*2:a,h=n===N?-.004:o.lift(w,t)*smooth((1-v)*7+.12)+.0022*sin(o.comb?.(w,t)??w*34);return [s[0]+d[0]*h,s[1]+d[1]*h,s[2]+d[2]*h,tone(o.paint(w,t),.86+.2*sin((o.comb?.(w,t)??w*34)+.8)-(n>N-2?.12:0))]},true);
 }
 export function lock(p:Parts,k:Skin,way:[a:number,t:number,out:number][],w:number,th:number,c:RGB,long=1,d=0){
   const thin=w<.008||p.b.lite?2:3,tab=way.map((q,i)=>[i,...q]),fine=way.length*thin-thin+1;way=Array.from({length:fine},(_,i)=>curve(tab,i/thin) as [number,number,number]);

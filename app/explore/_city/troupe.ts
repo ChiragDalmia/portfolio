@@ -2,7 +2,7 @@ import * as T from "three";
 import type { ModelData } from "../../../city/model";
 import { MIRROR,MOVING } from "./daylight";
 import { facade } from "./facade";
-import { jointed,Puppet,type Light } from "./rig";
+import { jointed,Puppet,run,type Light } from "./rig";
 import { depthFragment,shader,vertex } from "./shading";
 
 const width=102;
@@ -23,10 +23,10 @@ export class Troupe {
   max:number;pane?:T.Mesh;low?:Troupe;open=false;over=0;n=0;near=0;shown=0;cast=0;cells:Float32Array;map:T.DataTexture;
   mesh:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>&{shade?:T.ShaderMaterial};
   // `kin` is the same figure close up. From further off, and in shadow and water, half as many lines each way are enough.
-  constructor(data:ModelData&{low?:Uint16Array},light:Light,max:number,fine:boolean,kin?:Troupe){
+  constructor(data:ModelData&{low?:Uint16Array;cut?:T.BufferGeometry},light:Light,max:number,fine:boolean,kin?:Troupe){
     this.max=max;this.cells=new Float32Array(width*max*4);
     this.map=new T.DataTexture(this.cells,width,max,T.RGBAFormat,T.FloatType);this.map.needsUpdate=true;
-    const g=new T.InstancedBufferGeometry(),from=kin?.mesh.geometry??jointed(data),many=data.indices,few=data.low?.length;
+    const g=new T.InstancedBufferGeometry(),from=kin?.mesh.geometry??data.cut??run(jointed(data)),many=data.indices,few=data.low?.length;
     for(const [k,v] of Object.entries(from.attributes))g.setAttribute(k,v as T.BufferAttribute);g.setIndex(from.index);g.instanceCount=0;
     const uniforms={...light,troupe:{value:this.map},ratio:{value:1/data.scale},hatch:{value:new T.Vector4(0,99,0,0)},well:{value:new T.Vector4()}},defines={RIG:1,BONES:1,CITY:1,...fine?{SOFT:1}:{}};
     this.mesh=new T.Mesh(g,new T.ShaderMaterial({side:T.DoubleSide,vertexShader:thin,fragmentShader:screen,defines,uniforms})) as Troupe["mesh"];

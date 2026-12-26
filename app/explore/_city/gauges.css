@@ -1,4 +1,8 @@
-/* The timing screen, the watching eyes, the plane and the bowling lane. They come with gauges.ts. */
+/* The timing screen, the watching eyes, the plane and the bowling lane. They come with gauges.ts.
+   A bar is a plain box stretched over another, because the first sight of a gradient, or of a round outline, holds the picture up for up to a third of a second. */
+:where(.p-wear,.p-seen i,.p-air i,.p-lever,.p-power)::before{content:"";position:absolute;inset:0;transform-origin:0 100%}
+.p-wear,.p-seen i,.p-air i{position:relative}
+:is(.p-seen,.p-air) i::before{transform:scaleX(var(--full,0))}
 .p-race{display:flex;flex-wrap:wrap;justify-content:center;background:var(--plate);border-radius:4px;overflow:hidden}
 .p-race>div{display:grid;align-content:center;min-width:3.7em;padding:.35em .7em .4em;border-left:1px solid oklch(.45 .012 75)}
 .p-race>:first-child{border:0}
@@ -7,24 +11,28 @@
 .p-race .p-place{background:var(--signal);color:var(--ink)}
 .p-place small{display:none}
 .p-place b{font-size:2.25em}
-.p-wear{background:linear-gradient(90deg,var(--paper) calc(var(--left)*100%),#0000 0) 0 100%/100% 4px no-repeat}
+.p-wear::before{top:auto;height:4px;background:var(--paper);transform:scaleX(var(--left,0))}
 .p-race [data-hot] :is(b,small){color:var(--signal)}
 .p-seen{display:flex;align-items:center;gap:.7em;padding:.4em .8em;border-radius:4px;background:var(--plate);font-weight:600}
-.p-seen i{width:9em;height:10px;border-radius:2px;background:linear-gradient(90deg,var(--paper) calc(var(--full)*100%),oklch(.45 .012 75) 0)}
+.p-seen i{width:9em;height:10px;border-radius:2px;overflow:hidden;background:oklch(.45 .012 75)}
+.p-seen i::before{background:var(--paper)}
 .p-seen[data-hot]{background:var(--signal);color:var(--ink)}
-.p-seen[data-hot] i{background:linear-gradient(90deg,var(--ink) calc(var(--full)*100%),oklch(.7 .14 88) 0)}
+.p-seen[data-hot] i{background:oklch(.7 .14 88)}
+.p-seen[data-hot] i::before{background:var(--ink)}
 .p-air{display:grid;grid-template-columns:auto auto;border-radius:4px;overflow:hidden;background:var(--plate)}
 .p-air div{min-width:5.6em;padding:.35em .7em .3em}
 .p-air div+div{border-left:1px solid oklch(.45 .012 75)}
 .p-air small{display:block;font-size:.8125em;line-height:1.2;color:var(--soft)}
 .p-air b{font:italic 800 1.5em/1 var(--type);font-variant-numeric:tabular-nums}
-.p-air i{grid-column:1/-1;height:6px;background:linear-gradient(90deg,var(--signal) calc(var(--full)*100%),oklch(.45 .012 75) 0)}
+.p-air i{grid-column:1/-1;height:6px;background:oklch(.45 .012 75)}
+.p-air i::before{background:var(--signal)}
 .p-air[data-hot] :is(b,small){color:var(--signal)}
 .p-wing{position:absolute;right:var(--gap);bottom:calc(max(26px,env(safe-area-inset-bottom)) + 104px);display:flex;align-items:end;gap:10px}
 .p-hud[data-left=true] .p-wing{right:auto;left:var(--gap)}
 .p-hud[data-left=true] .p-lever{order:-1}
 .p-hud .p-wing button{width:64px;height:64px;font-size:17px}
-.p-lever{pointer-events:auto;touch-action:none;cursor:ns-resize;position:relative;width:64px;height:min(168px,38vh);border-radius:4px;border:2px solid var(--paper);background:linear-gradient(0deg,var(--signal) calc(var(--full)*100%),var(--plate) 0)}
+.p-lever{pointer-events:auto;touch-action:none;cursor:ns-resize;position:relative;width:64px;height:min(168px,38vh);border-radius:4px;border:2px solid var(--paper);background:var(--plate)}
+.p-lever::before{border-radius:0 0 2px 2px;background:var(--signal);transform:scaleY(var(--full,0))}
 .p-lever i{position:absolute;left:-6px;right:-6px;bottom:calc(var(--full)*(100% - 14px));height:14px;border-radius:3px;background:var(--paper);border:2px solid var(--ink)}
 .p-lever span{position:absolute;right:0;bottom:calc(100% + 6px);padding:0 .4em;border-radius:3px;background:var(--plate);font:italic 800 17px/1.4 var(--type)}
 .p-lane{position:absolute;top:var(--top);left:50%;translate:-50% 0;display:grid;width:min(340px,calc(100vw - 2*var(--gap)));padding:4px 10px 10px;border-radius:4px;background:var(--paper);color:var(--ink)}
@@ -34,8 +42,10 @@
 .p-board td{height:34px;border:1px solid var(--grey);text-align:center;font:italic 800 24px/1 var(--type)}
 .p-board td[data-now]{background:var(--signal)}
 .p-board .p-sum td{font-size:20px}
-.p-power{position:absolute;bottom:max(36px,env(safe-area-inset-bottom));left:50%;translate:-50% 0;width:min(340px,60vw);box-shadow:0 0 0 4px var(--ink);height:16px;border-radius:2px;overflow:hidden;background:linear-gradient(90deg,var(--grey) 25%,var(--paper) 25% 93%,var(--grey) 93%)}
-.p-power i{position:absolute;inset:0;background:var(--signal);transform-origin:0 50%;transform:scaleX(0)}
+.p-power{position:absolute;bottom:max(36px,env(safe-area-inset-bottom));left:50%;translate:-50% 0;width:calc(min(340px,60vw) + 8px);height:24px;margin-bottom:-4px;border-radius:6px;background:var(--ink)}
+.p-power::after{content:"";position:absolute;inset:4px;z-index:-1;border-radius:2px;background:var(--grey)}
+.p-power::before{inset:4px calc(7% + 3.4px) 4px calc(25% + 2px);background:var(--paper)}
+.p-power i{position:absolute;inset:4px;border-radius:2px 0 0 2px;background:var(--signal);transform-origin:0 50%;transform:scaleX(0)}
 /* What is said stands on top of the power bar, and the score of the throw on top of that. */
 /* Nobody needs the way to a lane he is standing in. */
 .p-hud[data-lane=true] .p-way{display:none}

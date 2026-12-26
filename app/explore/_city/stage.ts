@@ -68,12 +68,14 @@ export class Stage {
   ahead({story,game:{sets}}:Town){
     const id=story.started&&story.mission?.id||"";if(id!==this.film){this.film=id;this.line=(queue[id]??"").split(",")}
     for(const name of sets.keys()){const i=this.line.indexOf(name);if(i>=0&&i<9)this.line.splice(0,i+1)}
-    const next=this.line.slice(0,14);for(const [name,s] of this.shown)if(!s.up&&s.sheet&&!next.includes(name)){this.strip(s);return true}
+    const next=this.line.slice(0,14);for(const [name,s] of this.shown)if(!s.up&&s.sheet&&!next.includes(name)&&!sets.has(name)){this.strip(s);return true}
     for(const name of next){const made=this.shown.has(name),s=this.make(name);if(!s||s.up||s.dressed)continue;if(!made)return true;const g=this.sheet(s);for(const end=performance.now()+3;performance.now()<end;)if(g.next().done){s.dressed=true;break}return true}
     return false;
   }
-  raise(s:Shown){
-    const {scenery}=this.scene;s.up=true;s.key="";for(const g=this.sheet(s);!g.next().done;);this.group.add(s.group);for(const {mesh} of s.solids)if(mesh.layers.isEnabled(STILL))scenery.still.push(mesh);else if(mesh.layers.isEnabled(MOVING))this.casters.push(mesh);
+  // Far off it may take a few frames.
+  raise(s:Shown,slow:boolean){
+    for(const g=this.sheet(s),end=performance.now()+3;!g.next().done;)if(slow&&performance.now()>end)return false;
+    const {scenery}=this.scene;s.up=true;s.key="";this.group.add(s.group);for(const {mesh} of s.solids)if(mesh.layers.isEnabled(STILL))scenery.still.push(mesh);else if(mesh.layers.isEnabled(MOVING))this.casters.push(mesh);
   }
   lower(s:Shown){
     const {scenery}=this.scene;s.up=false;s.group.removeFromParent();for(const {mesh} of s.solids){const list=mesh.layers.isEnabled(STILL)?scenery.still:this.casters,i=list.indexOf(mesh);if(i>=0)list.splice(i,1);mesh.geometry.dispose()}
@@ -111,7 +113,7 @@ export class Stage {
     if(town.room){const {dress,open}=scene.indoors!,own=open&&!sets.has("course");if(dress.visible!==own){dress.visible=own;scene.version++}}
     const eye=scene.eye.position,far=(p:Point)=>Math.hypot(p.x-eye.x,p.z-eye.z);
     for(const [name,p] of sets){
-      const s=this.make(name);if(!s)continue;if(!s.up)this.raise(s);const {group}=s,floats=name.startsWith("light")&&!calm,d=far(p);
+      const s=this.make(name),d=far(p);if(!s||!s.up&&!this.raise(s,d>90&&!town.story.film))continue;const {group}=s,floats=name.startsWith("light")&&!calm;
       // What stands in the street is not in the room, and what stands in the room is not in the street.
       group.visible=d<(scene.small?320:600)&&p.y>150===!!town.room;
       group.position.set(p.x,p.y+(floats?Math.sin(time*1.1+p.x)*.13:0),p.z);group.rotation.set(floats?Math.sin(time*.9+p.z)*.045:0,p.yaw,floats?Math.sin(time*.7+p.x)*.045:0,"YXZ");
