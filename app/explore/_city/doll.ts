@@ -52,7 +52,7 @@ export class Doll {
 }
 const Q=new Float32Array(4),L=new Float32Array(45),sub=(a:Float32Array,i:number,j:number)=>[a[i*3]-a[j*3],a[i*3+1]-a[j*3+1],a[i*3+2]-a[j*3+2]];
 // A turn whose left and up are given.
-function frame(x:number[],y:number[],out:Float32Array){
+export function frame(x:number[],y:number[],out:Float32Array){
   const l=Math.hypot(...y)||1;const uy=y.map(v=>v/l),d=x[0]*uy[0]+x[1]*uy[1]+x[2]*uy[2];let ux=x.map((v,i)=>v-uy[i]*d);const m=Math.hypot(...ux)||1;ux=ux.map(v=>v/m);
   const [a,b,c]=ux,[e,f,g]=uy,h=b*g-c*f,i=c*e-a*g,j=a*f-b*e,t=a+f+j;
   if(t>0){const s=.5/Math.sqrt(t+1);out[3]=.25/s;out[0]=(g-i)*s;out[1]=(h-c)*s;out[2]=(b-e)*s}

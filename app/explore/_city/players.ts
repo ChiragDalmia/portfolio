@@ -12,7 +12,7 @@ import type { Caster } from "./daylight";
 import { acts,boxing,carry,cheer,cower,film,flail,gaits,greet,hang,leap,phase,Pose,punch,reach,slots,speech,sprawl,squash,stand,strides,swim,talk,tuck,walk,width,type Bone } from "./poses";
 import { Puppet,type Light,type PaintKit } from "./rig";
 import { Troupe } from "./troupe";
-import { People } from "./people";
+import type { Crowd,Frame } from "./folk";
 
 const kits:Record<string,string[]>={
   zip:[looks[0],"#e4dfd4","#c08a60","#2b1f1b","#33363c"],moxie:["#ffb52e","#f0483e","#8a5230","#ff6f9f","#3a6fd0"],skeet:["#3b2f4f","#8ccf5a","#d9966a","#8ccf5a","#24304a"],
@@ -37,7 +37,7 @@ const place=(out:T.Matrix4,x:number,y:number,z:number,yaw:number,pitch=0,roll=0,
 // The cast stays dressed for as long as the page is open, also when the graphics card has let go of the picture.
 let kept:{acting:typeof import("./acting");data:Map<string,ModelData>}|undefined;
 export class Players {
-  people?:People;group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();roster=new Map<string,number>();wanted=new Set<string>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
+  crowd?:Crowd;frames=new Map<string,Frame>();group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();roster=new Map<string,number>();wanted=new Set<string>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
   light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;built=0;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero:{x:number;y:number;z:number;ride?:string}={x:0,y:0,z:0};jacket=0;
   // Where the speed plate is fixed, ready to hand to a mesh.
   badge=new T.Matrix4();plated="";screened=0;free=false;slow=true;due=false;last=[0,0];zoom=1;cuts=0;
@@ -148,12 +148,12 @@ export class Players {
     const {line}=town.missions;this.leads=[{who:"zip",x:h.x,y:h.y+1.5,z:h.z}];for(const a of game.actors)if(a.fixed&&this.acting&&(a.x-at.x)**2+(a.z-at.z)**2<900)this.leads.push({who:a.id,x:a.x,y:a.y+1.5*this.tall(a),z:a.z});
     this.voice=line&&this.leads.find(o=>o.who===(line.who));
     const seats=new Set<string>();for(const c of game.cars)for(const id of [c.driver,c.mate])if(id)seats.add(id);
-    this.plated="";if(this.jacket!==town.look){this.jacket=town.look;kits.zip[0]=looks[town.look];this.bodies.get("zip")?.p.set(this.kit("zip","zip"))}
+    this.frames.clear();this.plated="";if(this.jacket!==town.look){this.jacket=town.look;kits.zip[0]=looks[town.look];this.bodies.get("zip")?.p.set(this.kit("zip","zip"))}
     for(const c of game.cars){
       const d=Math.hypot(c.x-at.x,c.y-at.y,c.z-at.z);if(d>wheels||!shown(c.x,c.y,c.z,d,8)||this.waits(c.model,d))continue;
       this.machine(c,game,dt,time,calm,d);
     }
-    for(let i=0;i<game.actors.length;i++){
+    if(this.crowd){this.crowd.update(town,eye,dt,time,calm,this.frames,seen)}else for(let i=0;i<game.actors.length;i++){
       const a=game.actors[i];if(seats.has(a.id))continue;
       const d=Math.hypot(a.x-at.x,a.z-at.z);if(d>far&&!a.fixed||d>170||!shown(a.x,a.y,a.z,d,3))continue;
       const name=this.closer(a.id,this.dress(a.id,a.kind,a.hold),d);if(this.waits(name,d))continue;const b=this.body(a.id,name,()=>this.kit(a.id,a.kind));b.near=d;
@@ -162,7 +162,7 @@ export class Players {
       const veil=d<14||b.veil?this.veil(b,a.x,a.y,a.z,dt):0;this.crew(name)?.add(b.p,m,d<48,veil,this.far(d));if(a.state!=="down")this.held(b,a.id,a.clip,b.gift??a.hold??b.habit,m,dt,d<30,veil);
     }
     // In somebody else's car he has been drawn already, and one body cannot sit and stand at once.
-    this.people?.begin(eye);if(h.state!=="ride"&&!seats.has("max")&&!this.people?.hero(town,dt,time,calm,seen))this.zip(town,dt,time,calm,seen);this.people?.end();
+    if(!this.crowd&&h.state!=="ride"&&!seats.has("max"))this.zip(town,dt,time,calm,seen);
     for(const [id,c] of this.crews){
       c.end();const {over}=c;if(!over)continue;c.over=0;
       // Nobody in the story is ever left out for want of a costume.
@@ -202,7 +202,7 @@ export class Players {
     if(!mount||!own&&d>90)return;
     if(!open){const g=this.body(c.id+"cabin","prop:cabin");g.p.rotate("Helm",0,0,-steer*2.4);const room=this.acting!.seats[c.model],trim=g.p.byName.get("Trim")!,u=room.up,[mid,half]=room.well??[0,.8];trim.at.y=room.belt-mount.seat[1];trim.at.z=mid-mount.seat[2];g.p.byName.get("Dash")!.at.y=u;g.p.byName.get("Helm")!.at.y=.2-u*.4;g.p.update();g.p.byName.get("Seats")!.transform.scale(s.setScalar(room.size**1.6));trim.transform.scale(s.set(1,room.well?(room.belt-.225)/.63:.03,half));const car=this.crew(c.model);if(car)this.acting!.glaze(car,this.light,room,!this.free&&(this.lens.x-c.x)*Math.sin(c.yaw)+(this.lens.z-c.z)*Math.cos(c.yaw)<-2.4);this.crew("prop:cabin")?.add(g.p,n.copy(m).multiply(k.makeTranslation(0,mount.seat[1],mount.seat[2])),d<30,this.screened||-2)}
     // The seats move with the car, and `m` is needed again for the next one.
-    seat.copy(m);if(c.driver)this.rider(c,seat,own,f,p,game,dt,time,calm,d,mount,steer,false);if(c.mate)this.rider(c,seat,own,f,p,game,dt,time,calm,d,mount,steer,true);
+    seat.copy(m);if(this.crowd){const j=p.byName.get("Fork")??p.byName.get("Helm");this.frames.set(c.id,{at:m.clone(),steer,mount,pivot:j?.at,turn:j?.q,near:d,veil:this.screened});return}if(c.driver)this.rider(c,seat,own,f,p,game,dt,time,calm,d,mount,steer,false);if(c.mate)this.rider(c,seat,own,f,p,game,dt,time,calm,d,mount,steer,true);
   }
   // The body heaves and rolls while every wheel stays on the road.
   roll(b:Body,mount:Mount|undefined,steer:number,heave:number,dive:number,lean:number,time:number){

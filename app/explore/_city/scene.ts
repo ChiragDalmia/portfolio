@@ -18,6 +18,7 @@ import type { Indoors } from "./indoors";
 import { Lens } from "./lens";
 import { Plate,Talk } from "./lettering";
 import { Players } from "./players";
+import { Crowd } from "./folk";
 import { People } from "./people";
 import { geometry,mirrorRig,type Light } from "./rig";
 import { Scenery,coastMap } from "./scenery";
@@ -73,7 +74,7 @@ export class Scene {
     scene.matrixWorldAutoUpdate=true;this.renderer.outputColorSpace=T.LinearSRGBColorSpace;
   }
   // The player's own body. The finer one follows by itself.
-  async body(){const p=this.people;await p.open();if(this.gone)return;await this.ready(p.group);if(this.gone)return;this.players.people=p;setTimeout(()=>{if(!this.gone)p.rest().catch(()=>{})},1500)}
+  async body(){const p=this.people;await p.open();if(this.gone)return;await this.ready(p.group);if(this.gone)return;this.players.crowd=new Crowd(p,this.scenery.paint);setTimeout(()=>{if(!this.gone)p.rest().catch(()=>{})},900)}
   // Every event in the simulation has a look.
   play(e:Event,game:Game){this.effects?.play(this,e,game)}
   private crew(){const [W,I,E]=gear!,{scenery}=this,rooms=new I(this.scene,this.light,scenery.paint,scenery.cast,this.players.fine);void this.ready(rooms.shell);this.indoors=rooms;this.effects=E;this.weather=new W(this,this.town)}
@@ -201,7 +202,7 @@ export class Scene {
     // Words and the map go on last, where no glow or sun can wash them out.
     r.autoClear=false;r.setRenderTarget(null);r.render(this.chart.up<.01?this.talk.scene:this.chart.scene,this.eye);r.autoClear=true;
   }
-  *casters():Generator<Caster>{yield* this.scenery.moving;for(const f of this.scenery.fields)yield f.seen as unknown as Caster;yield* this.players.casters;if(this.players.people)yield* this.people.casters;yield this.canopy as Caster}
+  *casters():Generator<Caster>{yield* this.scenery.moving;for(const f of this.scenery.fields)yield f.seen as unknown as Caster;yield* this.players.casters;if(this.players.crowd)yield* this.people.casters;yield this.canopy as Caster}
   dispose(){this.gone=true;this.weather?.dispose();this.scenery.dispose();this.players.dispose();this.guide.dispose();this.talk.dispose();this.plate.dispose();this.indoors?.dispose();this.chart.dispose();this.sand.dispose();this.notes.dispose();this.air.dispose();this.cinema.dispose();this.shadows.dispose();this.bake?.dispose();this.renderer.dispose()}
 }
 const q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1);

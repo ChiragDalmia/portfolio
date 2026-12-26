@@ -18,9 +18,9 @@ export const bones=[["Pelvis"],["Spine","Pelvis"],["Spine1","Spine"],["Spine2","
   ...hand("L"),...hand("R"),
   ...["LEye","REye","LEyeBlinkTop","REyeBlinkTop","LEyeBlinkBottom","REyeBlinkBottom","MJaw","LMouthCorner","RMouthCorner","LInnerEyebrow","RInnerEyebrow","MUpperLip"].map(n=>[n,"Head"])];
 const index=new Map(bones.map(([n],i)=>[n,i])),parents=bones.map(([,p],i)=>p===undefined?-1:p===-1?i-1:index.get(p));
-const melt={LOuterEyebrow:"LInnerEyebrow",ROuterEyebrow:"RInnerEyebrow",LUpperlip:"MUpperLip",RUpperlip:"MUpperLip",MBottomLip:"MJaw",MTongue:"MJaw",LMouthBottom:"MJaw",RMouthBottom:"MJaw",Bip01:"Pelvis"};
-const slot=n=>{n=n.replace(/^Bip01_/,"");return index.get(melt[n]??n)??index.get("Head")};
-const bind=root=>{let mesh;root.updateMatrixWorld(true);root.traverse(n=>{if(n.isSkinnedMesh)mesh=n});const all=new Map(mesh.skeleton.bones.map((b,i)=>[b.name.replace(/^Bip01_/,""),mesh.skeleton.boneInverses[i].clone().invert()]));return {mesh,all}};
+const melt={LOuterEyebrow:"LInnerEyebrow",ROuterEyebrow:"RInnerEyebrow",LUpperlip:"MUpperLip",RUpperlip:"MUpperLip",MBottomLip:"MJaw",MTongue:"MJaw",LMouthBottom:"MJaw",RMouthBottom:"MJaw",Bip01:"Pelvis",Bip02:"Pelvis"};
+const slot=n=>{n=n.replace(/^Bip0\d_/,"");return index.get(melt[n]??n)??index.get("Head")};
+const bind=root=>{let mesh;root.updateMatrixWorld(true);root.traverse(n=>{if(n.isSkinnedMesh)mesh=n});const all=new Map(mesh.skeleton.bones.map((b,i)=>[b.name.replace(/^Bip0\d_/,""),mesh.skeleton.boneInverses[i].clone().invert()]));return {mesh,all}};
 // Every body shares the pose of this one when nothing moves it.
 const canon=source=>bind(read(source+"/Male_Adult_12/Male_Adult_12.fbx")).all;
 const turn=m=>new T.Quaternion().setFromRotationMatrix(m),spot=m=>new T.Vector3().setFromMatrixPosition(m);
@@ -36,11 +36,12 @@ if(job==="bodies"){
   const { MeshoptSimplifier,MeshoptEncoder }=await import("meshoptimizer");await MeshoptSimplifier.ready;await MeshoptEncoder.ready;
   const rest=canon(source);
   for(const entry of list){
-    const [avatar,name]=entry.split("="),dir=source+"/"+avatar+"/",{mesh,all}=bind(read(dir+avatar+".fbx")),g=mesh.geometry.applyMatrix4(mesh.matrixWorld),{position:P,normal:N,uv:U,skinIndex:I,skinWeight:S}=g.attributes;
+    const [avatar,name,grey]=entry.split(/[=:]/),dir=source+"/"+avatar+"/",{mesh,all}=bind(read(dir+avatar+".fbx")),g=mesh.geometry.applyMatrix4(mesh.matrixWorld),{position:P,normal:N,uv:U,skinIndex:I,skinWeight:S}=g.attributes;
+    parents.forEach((p,i)=>{const [n]=bones[i];if(!all.has(n)){console.log("no",n);const up=bones[p][0];all.set(n,all.get(up).clone().multiply(rest.get(up).clone().invert()).multiply(rest.get(n)))}});
     // Turn each bone from this body's own pose into the shared one, and put the joints back where they then belong.
     const bend=bones.map(([n])=>turn(rest.get(n)).multiply(turn(all.get(n)).invert())),from=bones.map(([n])=>spot(all.get(n))),to=[];
     parents.forEach((p,i)=>to.push(p<0?from[i].clone():from[i].clone().sub(from[p]).applyQuaternion(bend[p]).add(to[p])));
-    const files=readdirSync(dir),find=k=>files.find(f=>f.toLowerCase().endsWith("_"+k+".tga")),layers=["body","head","opacity"],mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+    const files=readdirSync(dir),find=k=>files.find(f=>new RegExp("_"+k+"(_a)?\\.tga$","i").test(f)),layers=["body","head","opacity"],mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
     const kind=mats.map(m=>Math.max(0,layers.findIndex(l=>m.name.toLowerCase().includes(l)))),of=new Uint8Array(P.count);for(const {start,count,materialIndex} of g.groups)of.fill(kind[materialIndex],start,start+count);
     const seen=new Map(),verts=[],order=[],v=new T.Vector3(),w=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3();
     for(let i=0;i<P.count;i++){
@@ -63,7 +64,7 @@ if(job==="bodies"){
     const head={name,n:sorted.length,tris:lods.map(l=>l.length),joints:to.map(j=>j.toArray().map(x=>Math.round(x*100)/1e4)),layers:kind.includes(2)?3:2,low:new Set(lods.slice(1).flatMap(l=>[...l])).size};
     const garment=sorted.map(c=>{const j=c[8];return c[16]?0:j>=1&&j<=3||j>=6&&j<=8||j>=10&&j<=12?1:j===0||j===14||j===15||j===18||j===19?2:0});
     const file=(tag,n,lods)=>{const col=k=>sorted.slice(0,n).map(c=>c[k]);return save(name+tag+".body",pack({...head,n,tris:lods.map(l=>l.length)},[...[0,1,2].flatMap(k=>zig(col(k))),...[3,4,5].map(k=>col(k).map(x=>x&255)),...[6,7].flatMap(k=>zig(col(k))),...[8,9,10,11,12,13,14,15,16].map(col),shade.slice(0,n),garment.slice(0,n),...zig(lods.flatMap(l=>[...l].map(i=>place.get(i))))]))};file("",sorted.length,lods);file(".s",head.low,lods.slice(1));
-    await paint(name,dir,find,layers.slice(0,head.layers));
+    await paint(name,dir,find,layers.slice(0,head.layers),grey);
   }
 }
 // How much open air each corner sees: rays through a coarse grid of the body's own triangles.
@@ -81,7 +82,7 @@ function occlude(verts,index){
   });
 }
 // Colour in one picture. In the other, for each layer: where there is skin (or hair, on the layer of loose hair), the two slopes of the relief, and the shine.
-async function paint(name,dir,find,layers){
+async function paint(name,dir,find,layers,grey){
   const tga=file=>{const b=readFileSync(dir+file),w=b.readUInt16LE(12),h=b.readUInt16LE(14),c=b[16]/8,up=!(b[17]&32),px=b.subarray(18+b[0],18+b[0]+w*h*c),o=Buffer.alloc(w*h*c);if(b[2]!==2)throw Error(file+" is packed");for(let y=0;y<h;y++){const s=(up?h-1-y:y)*w*c;for(let x=0;x<w;x++){const i=s+x*c,j=(y*w+x)*c;o[j]=px[i+2];o[j+1]=px[i+1];o[j+2]=px[i];if(c>3)o[j+3]=px[i+3]}}return {raw:o,info:{raw:{width:w,height:h,channels:c}}}};
   const at=async(t,size,n=3)=>sharp(t.raw,t.info).resize(size,size,{kernel:"lanczos3"}).raw().toBuffer({resolveWithObject:true}).then(r=>r);
   const src=layers.map(l=>({color:tga(find(l+"_color")),normal:find(l+"_normal")&&tga(find(l+"_normal")),shine:find(l+"_specular")&&tga(find(l+"_specular"))}));
@@ -91,6 +92,8 @@ async function paint(name,dir,find,layers){
     const color=[],aux=[];
     for(const [k,s] of src.entries()){
       const c=await at(s.color,size),ch=c.info.channels;const rgb=Buffer.alloc(size*size*3);for(let i=0;i<size*size;i++)for(let j=0;j<3;j++)rgb[i*3+j]=c.data[i*ch+j];color.push(rgb);
+      // Grey hair: whatever on the head is dark and not skin.
+      if(grey&&k)for(let i=0;i<size*size*3;i+=3){const t=rgb[i]+rgb[i+1]+rgb[i+2]+1,l=t/3,far=Math.hypot(rgb[i]/t-hue[0],rgb[i+1]/t-hue[1],rgb[i+2]/t-hue[2]),mix=k===2?1:Math.max(0,Math.min(1,(105-l)/35))*(far>.03||l<62?1:0);if(mix)[.99,.975,.95].forEach((w,j)=>{rgb[i+j]+=(Math.min(228,84+l*1.35)*w-rgb[i+j])*mix})}
       const m=await at(s.color,small),mc=m.info.channels,mask=Buffer.alloc(small*small);
       for(let i=0;i<small*small;i++){if(k===2){mask[i]=mc>3?m.data[i*mc+3]:255;continue}const r=m.data[i*mc],g=m.data[i*mc+1],b=m.data[i*mc+2],t=r+g+b+1,d=Math.hypot(r/t-hue[0],g/t-hue[1],b/t-hue[2]),l=t/3/lum;mask[i]=255*Math.max(0,Math.min(1,(.075-d)/.03))*Math.max(0,Math.min(1,(l-.3)/.2))*Math.max(0,Math.min(1,(1.9-l)/.3))}
       aux.push(k===2?mask:await sharp(mask,{raw:{width:small,height:small,channels:1}}).blur(small/300).extractChannel(0).raw().toBuffer());
@@ -106,11 +109,13 @@ async function paint(name,dir,find,layers){
 if(job==="moves"){
   const rest=canon(source),flip=bones.slice(0,52).map(([n])=>turn(rest.get(n)).invert()),[file,...clips]=list,heads=[],data=[[],[]],marks=[],high=spot(rest.get("Pelvis")).y;
   for(const entry of clips){
-    const [clip,name=clip,rate="30",loop="1"]=entry.split(":"),o=read(source+"/../clips/"+clip+".fbx"),anim=o.animations[0],mix=new T.AnimationMixer(o),fps=+rate,keys=Math.max(...anim.tracks.map(t=>t.times.length)),time=(keys-1)/30,gait=loop==="gait",n=gait?keys-1:Math.max(2,Math.round(time*fps)+(loop==="0"?1:0));mix.clipAction(anim).setLoop(T.LoopOnce).play();mix._actions[0].clampWhenFinished=true;
+    const [clip,name=clip,rate="30",loop="1",most="99"]=entry.split(":"),o=read(source+"/../clips/"+clip+".fbx"),anim=o.animations[0],mix=new T.AnimationMixer(o),fps=+rate,keys=Math.max(...anim.tracks.map(t=>t.times.length)),whole=(keys-1)/30,time=Math.min(whole,+most),gait=loop==="gait",n=gait?keys-1:Math.max(2,Math.round(time*fps)+(loop==="0"?1:0));mix.clipAction(anim).setLoop(T.LoopOnce).play();mix._actions[0].clampWhenFinished=true;
     const nodes=bones.slice(0,52).map(([b])=>{let r;o.traverse(x=>{if(x.name==="Bip01_"+b)r=x});return r}),q=new T.Quaternion(),frames=[],roots=[],feet=[];
-    const at=t=>{mix.setTime(Math.min(t,time-1e-4));o.updateMatrixWorld(true)};at(0);const first=nodes[0].getWorldPosition(new T.Vector3());at(time);const last=nodes[0].getWorldPosition(new T.Vector3()),dist=gait?(last.z-first.z)/high:0,side=gait?(last.x-first.x)/high:0;
+    const at=t=>{mix.setTime(Math.min(t,whole-1e-4));o.updateMatrixWorld(true)};at(0);const first=nodes[0].getWorldPosition(new T.Vector3());at(time);const last=nodes[0].getWorldPosition(new T.Vector3()),dist=gait?(last.z-first.z)/high:0,side=gait?(last.x-first.x)/high:0;
     for(let f=0;f<n;f++){
-      at(f/(loop==="0"?n-1:n)*time);const world=nodes.map((b,i)=>b.getWorldQuaternion(new T.Quaternion()).multiply(flip[i])),p=nodes[0].getWorldPosition(new T.Vector3());
+      const look=t=>{at(t);return {world:nodes.map((b,i)=>b.getWorldQuaternion(new T.Quaternion()).multiply(flip[i])),p:nodes[0].getWorldPosition(new T.Vector3())}};
+      // A clip that was cut short ends on the way it began, so it goes round without a jolt.
+      const lap=time<whole-.7&&loop==="1"?.6:0,t=f/(loop==="0"?n-1:n)*time,{world,p}=look(t+lap),k=lap?Math.max(0,1-(time-t)/lap):0;if(k>0){const a=look(t+lap-time);world.forEach((w,i)=>w.slerp(a.world[i],k));p.lerp(a.p,k)}
       frames.push(world.map((w,i)=>{q.copy(parents[i]<0?w:world[parents[i]].clone().invert().multiply(w));if(q.w<0)q.set(-q.x,-q.y,-q.z,-q.w);return [q.x,q.y,q.z].map(x=>Math.round(x*4096))}));
       roots.push([p.x/high-side*f/n-(gait?first.x/high:0),p.y/high,p.z/high-first.z/high-dist*f/n]);
       feet.push(["L","R"].map(s=>{const foot=o.getObjectByName("Bip01_"+s+"_Foot").getWorldPosition(new T.Vector3()),toe=o.getObjectByName("Bip01_"+s+"_Toe0").getWorldPosition(new T.Vector3());return [Math.min(foot.y-10.2,toe.y)/100,(foot.z+toe.z)/200]}));

@@ -82,7 +82,7 @@ void main(){
   }
   if(hair>.05){
     vec3 along=normalize(cross(g,cross(vec3(0.,1.,0.)+g*.01,g))+n*.25),h=normalize(sunDir-v);float th=dot(along,h),s=sqrt(max(0.,1.-th*th)),ring=pow(s,38.)*.5,wide=pow(s,9.)*.16;
-    lit+=hair*key*cover*smoothstep(-.2,.4,gl)*(ring*vec3(.16)+wide*(base*2.+.02))+hair*base*key*pow(max(0.,dot(v,sunDir)),5.)*max(0.,.4-gl)*.9*cover;
+    lit+=hair*key*cover*smoothstep(-.2,.4,gl)*(ring*(base*1.4+.035)+wide*(base*1.6+.004))+hair*base*key*pow(max(0.,dot(v,sunDir)),5.)*max(0.,.4-gl)*.9*cover;
   }
   float nv=max(0.,-dot(n,v)),rim=1.-nv;
   // Fine fibres catch the light round the edge of cloth.
