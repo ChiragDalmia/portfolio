@@ -46,7 +46,7 @@ const still:Record<string,((p:Pose,c:Cue,t:number)=>void)|undefined>={
 const pace:Record<string,number>={duke:4,nana:3.8,ferro:4.2,moxie:3.2,skeet:2.2};
 export const knows=(who:string)=>who in still||who in pace;
 export function rest(p:Pose,c:Cue){
-  const t=c.calm?0:c.t,f=still[c.who];if(f)f(p,c,t);else{stand(p,t,{calm:c.calm});acts[c.who]?.(p,t,c.calm?1:floor(t/(pace[c.who]??5)))}
+  const t=c.calm?0:c.t,f=still[c.who];if(f)f(p,c,t);else{stand(p,t,{calm:c.calm});if(c.hold!=="record")acts[c.who]?.(p,t,c.calm?1:floor(t/(pace[c.who]??5)))}
   return c.who+(f?"":floor(t/(pace[c.who]??5)));
 }
 // Nobody in this film talks alike either.
@@ -110,6 +110,8 @@ export const carries:Record<Hold,Carry>={
   phone:{s:1,at:[0,-.02,0],turn:[-.6,PI,0],level:true,grip:.95,arm(p,c){if(c.clip==="phone")return;p.arm(1,.72,.05,1.52,.34);p.level(1,-1.9);p.add(2,.26)}},
   // Held low in both hands, and looked at for longer than a picture takes.
   photo:{s:1,both:true,at:[0,-.02,0],turn:[-.62,PI,0],level:true,grip:.95,arm(p,c,t){each(s=>{p.arm(s,.6,.04,1.42,.2+(s<0?.02:0));p.level(s,-1.5)});p.add(1,.05);p.look(.03*sin(t*.4),.36+.015*sin(t*.9))}},
+  // Thirty centimetres of cardboard, held by one edge with the front of it towards whoever is looking.
+  record:{s:-1,at:[-.1,-.095,.02],turn:[-.2,-.1,0],level:true,grip:.8,arm(p){p.arm(-1,.5,.06,1.42,.3)}},
   // A phone up in front of the face, sideways, filming.
   film:{s:1,both:true,at:[0,-.02,0],turn:[-.08,PI,-PI/2],level:true,grip:.9,arm(p,c,t){p.arm(1,1.18,.02,1.2,.56);p.arm(-1,1.18,.02,1.2,.56);each(s=>p.level(s,-1.2));p.look(.05*sin(t*.6),.02)}},
   camera:{s:1,both:true,at:[0,0,0],turn:[0,0,0],level:true,grip:1.1,arm(p,c,t){p.arm(1,1.05,.12,1.92,.22);p.level(1,-PI/2);p.arm(-1,1.1,.06,1.55,.5);p.level(-1,-PI/2);p.set(2,.03,.02*sin(t*.7),.1)}},
@@ -117,7 +119,6 @@ export const carries:Record<Hold,Carry>={
     // Kept for years, so she holds it up beside her face.
     if(c.who==="gupta"){p.arm(1,.84,.2,1.42,.02);p.level(1,-1.7)}return}if(c.clip==="carry"){both(p,c,.42,1.5,.18);return}p.arm(1,.5,.08,1.32,.24);p.level(1,-1.75)}},
   sleeve:{s:1,both:true,at:[0,0,0],turn:[-.2,0,0],level:true,grip:.75,arm(p,c){if(c.clip!=="reach")both(p,c,.42,1.52,.06)}},
-  record:{s:1,both:true,at:[0,0,0],turn:[-.2,0,0],level:true,grip:.75,arm(p,c){if(c.clip!=="reach")both(p,c,.42,1.52,.06)}},
   // Somebody else's reading glasses: offered, and then up to the nose.
   glasses:{s:1,at:[0,-.03,.02],turn:[-.2,0,0],level:true,grip:.85,arm(p,c){if(c.clip!=="reach")p.arm(1,.98,.05,2.02,.34)}},
   card:{s:1,at:[0,0,0],turn:[-.3,.1,0],level:true,grip:.75,arm(p,c){if(c.clip==="reach")return;p.arm(1,.62,.08,1.6,.3);p.level(1,-1.75)}},
@@ -247,7 +248,7 @@ const thing=(f:(c:Clay,root:number)=>void)=>():ModelData=>{const c=new Clay(),r=
 type Row=[number,number,number,number,number?];
 const ink=rgb("#16171b"),paper=rgb("#ece4d0"),gold=rgb("#c99a3e"),steel=rgb("#aeb4bb");
 // Hand lettering, three dots wide.
-const glyphs:Record<string,string>={T:"111010010010010",H:"101101111101101",E:"111100110100111",N:"111101101101101",D:"110101101101110",I:"111010010010111",S:"111100111001111",U:"101101101101111",A:"010101111101101",Y:"101101010010010"};
+const glyphs:Record<string,string>={T:"111010010010010",H:"101101111101101",E:"111100110100111",N:"111101101101101",D:"110101101101110",I:"111010010010111",S:"111100111001111",U:"101101101101111",A:"010101111101101",Y:"101101010010010",K:"101101110101101",G:"111100101101111"};
 // Things with something printed on them: how big, where the middle is from the grip, how far the print is from the middle, and how much the paper curls.
 // pages.ts prints on both sides of these.
 export type Sheet={w:number;h:number;x:number;y:number;d:number;bend?:number};

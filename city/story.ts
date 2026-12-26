@@ -21,6 +21,8 @@ export type Step={
   // A step with a mark builds its whole world in `begin`, so the story can always start again from here.
   // A camera that stays put while he plays: beside a ring, behind a counter. The stick still means what it looks like.
   view?:(s:Story,aspect?:number)=>Look|undefined;
+  // That camera frames an upright phone by itself.
+  tall?:boolean;
   mark?:Mark;lost?:[title:string,text:string];indoors?:boolean;busy?:boolean;
   // One word beside the clock, for what it is counting.
   clock?:string;
@@ -101,7 +103,7 @@ export class Story {
   speak(){
     const g=this.game,q=this.queue[0];if(this.line&&g.time>=this.line.until)this.line=undefined;if(!q||g.time<this.free||g.time<q.at)return;
     this.queue.shift();const who=this.script[q.id]?.[0]??"",text=this.text(q.id),until=g.time+this.lasts(q.id),a=who==="max"?g.zip:g.actor(who);
-    this.line={id:q.id,who,name:this.speaker(q.id),text,until};this.free=until+.18;if(a){a.said=until;a.hush=until+4}// Anybody too far off to be heard is on the radio, which is in the car with him.
+    this.line={id:q.id,who,name:this.speaker(q.id),text,until};this.free=until+.18;if(a){a.said=until;a.hush=Math.max(a.hush,until+4)}// Anybody too far off to be heard is on the radio, which is in the car with him.
     g.emit("line",a&&near(a,g.eye,60)?a:g.hero,1,text,q.id);
   }
 

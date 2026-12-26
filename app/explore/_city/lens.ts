@@ -60,7 +60,7 @@ export class Lens {
     if(!o)return 1;if(Math.hypot(x-o.x,z-o.z)>3||Math.abs(y-o.y)>3)o.gather(x,y,z);const k=skip/far;return Math.min(1,Math.max(0,k+o.ray(x+dx*k,y+dy*k,z+dz*k,dx*(1-k),dy*(1-k),dz*(1-k))*(1-k)-.25/far));
   }
   // Somebody else holds the camera. A narrow screen widens the lens and steps back, so both people stay in the picture.
-  shoot([x,y,z,tx,ty,tz,fov=46]:Look,game:Game,aspect:number,shot?:Shot,dt=0){
+  shoot([x,y,z,tx,ty,tz,fov=46]:Look,game:Game,aspect:number,shot?:Pick<Shot,"clear"|"hand">&{tall?:unknown},dt=0){
     const slim=aspect<1&&shot?.tall?1:Math.max(1,1.5/aspect),wide=Math.min(1.6,slim),back=clamp(slim*.72/wide,1,1.6)-1,hand=dt?shot?.hand??0:0;
     if(shot?.clear){const k=this.open(game,tx,ty,tz,x-tx,y-ty,z-tz,.6);if(k*Math.hypot(x-tx,y-ty,z-tz)>1){x=tx+(x-tx)*k;y=ty+(y-ty)*k;z=tz+(z-tz)*k}}
     if(back){const k=back*this.open(game,x,y,z,(x-tx)*back,(y-ty)*back,(z-tz)*back);x+=(x-tx)*k;y+=(y-ty)*k;z+=(z-tz)*k}

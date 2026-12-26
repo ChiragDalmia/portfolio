@@ -21,6 +21,7 @@ export const words:Record<string,Line>={
 
   // PLAY "round". mark: in the ring, (84,-182). todo: "Last one round". uses: ["box"]
   // Thirty seconds. She holds the pads, he hits them, she is never where she was. Khan's signed photograph is taped to the left one.
+  // The clock waits until both of them are in the picture. When she is a step too far off, the same key steps in and hits.
   // Leaving the ring, or fewer than eight hits, is a lost take.
   // lost: ["Sit down, dear","She has brought orange quarters. They are for herself."]
   // lost: ["Round one, again","The pads won on points."]
@@ -34,7 +35,7 @@ export const words:Record<string,Line>={
   // A hit, one of:
   "sideb-hit-1":["gupta","There. Was that so terrible?"],
   "sideb-hit-2":["gupta","My grandson would have felt that. He's four."],
-  "sideb-hit-3":["gupta","Better. Stop apologising to it."],
+  "sideb-hit-3":["gupta","Better. Stop apologizing to it."],
   "sideb-hit-4":["gupta","Good. That was for the bus I take now."],
   // A miss, one of:
   "sideb-miss-1":["gupta","That was air, dear. We've plenty."],
@@ -67,13 +68,14 @@ export const words:Record<string,Line>={
   "sideb-ride-8":["khan","He wired it to its own battery. He did not trust passengers."],
 
   // PLAY "shift". Inside Mango Records. mark: the door, (-106,-119). todo: "Look after the shop"
-  // Skeet has arranged it, by telephone. The owner is at lunch and may not know. Three bins: slow, steady, loud. Six customers, one at a time,
-  // each with a problem instead of a title. Four sold and the bell goes for the courier. The honest way is to listen to what they ask.
+  // Skeet has arranged it, and says so on his way out of the door. The owner is at lunch and may not know. Three bins: slow, steady, loud. Six customers, one at a time,
+  // each with a problem instead of a title. Nobody asks for
+  // anything until line 7 has landed. Four sold and the bell goes for the courier. The honest way is to listen to what they ask.
   // lost: ["The queue has left","It went to the shop next door. That is a dentist."]
   // lost: ["Lunch is over","The owner is back, and he has met you now."]
   // lost: ["Again, softly","Listen to the person first. Then the record."]
   "sideb-shift-1":["skeet","You're on till two. I know the owner. I know of the owner."],
-  "sideb-shift-2":["khan","There is a rack holding the door open. You may ignore it."],
+  "sideb-shift-2":["khan","There is a rack by the door. You may ignore it."],
   "sideb-shift-3":["max","'Khan Sings'?"],
   "sideb-shift-4":["khan","It was ahead of its time."],
   "sideb-shift-5":["max","It's marked down."],
@@ -81,7 +83,7 @@ export const words:Record<string,Line>={
   "sideb-shift-7":["max","It's holding the door open."],
   // Extras customer1 to customer6, all named "Customer". Each has a question, the bin it lives in, and a word for the right and the wrong record.
   // Slow:
-  "sideb-want-1":["customer1","It's for a break up. Hers, not mine. Well. Mine now."],
+  "sideb-want-1":["customer1","It's for a breakup. Hers, not mine. Well. Mine now."],
   "sideb-yes-1":["customer1","Oh. That's exactly what it feels like."],
   "sideb-no-1":["customer1","This is for a different emotion."],
   // Loud:
@@ -113,8 +115,9 @@ export const words:Record<string,Line>={
   "sideb-bill-1":["invoice","One album, to avoid suspicion, twenty. Hearing it, twenty more."],
   "sideb-bill-2":["invoice","Two hundred and fifty to date. Side B is worse."],
 
-  // FILM courier, silent 3. The bell. Pip, soaked with nerves, and Max behind the counter: they know each other, and both decide not to. At
-  // the name of the album the whole shop goes quiet and turns round, customer by customer.
+  // FILM courier, silent 3. The bell. Pip, soaked with nerves, and Max behind the counter: they know each other, and both decide not to. A
+  // full shop is dancing when the door opens. The song stops, everybody freezes and turns, and Pip has to ask in front of all of them. Then they all
+  // turn and look at Khan.
   "sideb-courier-1":["pip","Hi. Sorry. Do you have 'Khan Sings'?"],
   "sideb-courier-2":["max","Nobody's ever asked me that."],
   "sideb-courier-3":["pip","It's for work. He's so nice about everything. I haven't slept."],
@@ -122,12 +125,13 @@ export const words:Record<string,Line>={
   "sideb-courier-5":["pip","B. It's always side B."],
 
   // PLAY "list". mark: at the counter. todo: "Read the list while Pip talks"
-  // Khan has carried the album over himself. A folded list falls out: six cars, a ferry, a time. While Khan signs the sleeve, Max reads it under
-  // the counter. When it goes quiet Pip looks round, and has to be asked something. Then he hands it over, because that is what Pip came for.
+  // Khan has carried the album over himself. A folded list falls out: six cars, a ferry, a time. While Khan signs the sleeve, Max reads it close
+  // to his chest: one shot, the list in large type with Pip's face over the top of it. About twelve seconds of holding in all. When it goes quiet Pip
+  // looks round, and has to be asked something. Being caught costs the line he was on. Then, in the film, he hands it over, because Pip came for it.
   "sideb-sign-1":["khan","Allow me to sign it. I will sign anything. It is how we got here."],
   "sideb-sign-2":["pip","Would you? Sorry. Could you put 'to Mum'? It's not for Mum."],
   "sideb-chat-1":["max","Is that your scooter outside?"],
-  "sideb-chat-2":["pip","Is it on the line? It's on the line. I'll apologise to it on the way out."],
+  "sideb-chat-2":["pip","Is it on the line? It's on the line. I'll apologize to it on the way out."],
   "sideb-chat-3":["max","What's it like, working for Vale?"],
   "sideb-chat-4":["pip","There's fruit. You have to ask for the fruit. I've never asked."],
   "sideb-chat-5":["max","Do you like the album?"],

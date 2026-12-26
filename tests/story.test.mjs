@@ -57,8 +57,8 @@ for(const [index,m] of missions.entries()){
     assert.equal(s.step,take);b.wait(.2);assert.equal(s.failed,false,"lost within a moment");
     const h=g.hero,c=g.riding,mark=m.steps[take].mark;
     assert.ok([h.x,h.y,h.z].every(Number.isFinite));assert.ok(h.x>west&&h.x<easternmost&&h.z>north&&h.z<southern&&h.y>-3&&h.y<300,"outside the world at "+[h.x,h.y,h.z].map(n=>n.toFixed(1)));
-    // A film may walk him about, and a race is picked up at speed. Anywhere else he is still on his mark.
-    if(mark&&!s.film&&(take||!index))assert.ok(Math.hypot(h.x-mark[0],h.z-mark[1])<4+(c?Math.hypot(c.vx,c.vz)*.2:0),"off his mark at "+[h.x,h.z].map(n=>n.toFixed(1)));
+    // A film may walk him about, and a race is picked up at speed. Anywhere else he is still on his mark, or in the shop whose door it is.
+    if(mark&&!s.film&&(take||!index))assert.ok(Math.hypot(h.x-mark[0],h.z-mark[1])<(town.room?14:4)+(c?Math.hypot(c.vx,c.vz)*.2:0),"off his mark at "+[h.x,h.z].map(n=>n.toFixed(1)));
     if(c)assert.ok(!wedged(c,g.world),"his "+c.model+" is stuck in a wall");
     else{const wall=g.world.hit(h.x,h.z,.3,h.y,1.7,.62);assert.ok(!wall||wall.depth<.1,"inside something at "+[h.x,h.y,h.z].map(n=>n.toFixed(1)));assert.ok(h.state==="swim"||shore(h.x,h.z)>-1||h.y>-.5,"under the water")}
     // Words that are worked out as the step goes can only be read while it runs.

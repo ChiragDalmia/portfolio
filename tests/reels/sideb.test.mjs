@@ -5,7 +5,7 @@ import { open,through } from "./run.mjs";
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),wants=[0,2,1,2,0,1];
 // Hits a pad a little after it goes up, from where he stands, or after a step in when `feet` is set.
 const box=({town,game:g,b},{late=.4,feet=true,seconds=40}={})=>{
-  const h=g.hero;let since=0;for(let i=0;i<seconds*60&&town.games.now==="box"||i<5;i++){
+  const h=g.hero;let since=0;for(let i=0;i<seconds*60&&h.state==="foot"&&(b.town.story.step===2);i++){
     const f=g.actor("gupta"),up=town.games.open;since=up?since+1/60:0;b.view=Math.atan2(f.x-h.x,f.z-h.z);b.step({act:since>late&&i%14<2,y:feet&&gap(f,h)>2.3?1:0});if(town.menu)return}b.wait(.1);
 };
 const ask=({b,story})=>{b.press("Talk to Mrs. Gupta",()=>({x:77.6,z:-182}),{near:.6,seconds:40});b.until(()=>story.step>1,()=>({x:83,z:-182}),{near:.5,seconds:40})};
@@ -23,6 +23,7 @@ const read=({b,story,game:g,town},seconds=80)=>{
   const end=g.time+seconds;while(story.step===7&&!town.menu&&g.time<end){const {look=0}=story.n;if(look===2){b.wait(.4);assert.match(g.prompt.text,/^Keep/);b.tap("act")}else b.step({act:look===0})}
 };
 const play=h=>{h.film();ask(h);box(h);h.film();drive(h);behind(h);serve(h);h.film();read(h);h.film()};
+const count=(h,id)=>h.log.lines.filter(l=>l==="sideb-"+id).length;
 
 test("Side B can be played to its last line, kindly",()=>{
   const r=through("sideb",play,{seconds:330});assert.equal(r.retries,0);assert.ok(r.time>120&&r.time<300,"took "+r.time);
@@ -37,7 +38,7 @@ test("one key is enough to last the round",()=>{
   const h=open("sideb",{take:2,limit:60});box(h,{feet:false,late:.6});assert.equal(h.log.retries,0);assert.ok(h.story.step===3,"step "+h.story.step);
 });
 test("standing about loses the round, and so does walking out, and each take starts the same",()=>{
-  const h=open("sideb",{take:2,limit:120});h.b.wait(31);h.retry();assert.equal(h.town.games.now,"box");assert.equal(h.story.n.hits??0,0);
+  const h=open("sideb",{take:2,limit:120});h.b.wait(34);h.retry();assert.equal(h.story.n.hits??0,0);assert.equal(h.story.n.left,undefined);h.b.wait(2);assert.equal(h.town.games.now,"box");
   h.b.view=Math.PI*1.5;for(let i=0;i<400&&!h.town.menu;i++)h.b.step({y:1,sprint:true,jump:i%40<3});h.retry();box(h);assert.equal(h.story.step,3);
 });
 test("the shop forgives a wrong record and runs out of patience in the end",()=>{
@@ -49,11 +50,47 @@ test("he can walk out of the shop and find it as he left it",()=>{
   behind(h);serve(h);assert.equal(h.story.step,6);
 });
 test("reading while Pip looks is noticed, three times at most",()=>{
-  const h=open("sideb",{take:7,limit:200});behind(h);while(!h.town.menu)h.b.step({act:true});assert.equal(h.log.lines.filter(l=>/peek/.test(l)).length,2);h.retry();behind(h);read(h);h.film();h.b.wait(1);assert.ok(h.log.won);
+  const h=open("sideb",{take:7,limit:200});while(!h.town.menu)h.b.step({act:true});assert.equal(h.log.lines.filter(l=>/peek/.test(l)).length,2);h.retry();h.b.wait(.3);assert.ok(h.town.room.at(-3.45,10.25).x-h.game.hero.x<.1,"another take starts with the list in front of him");read(h);h.film();h.b.wait(1);assert.ok(h.log.won);
 });
 test("every mark builds its own scene from cold",()=>{
   for(const take of [1,2,4,5,7]){const h=open("sideb",{take,limit:60});h.b.wait(1);assert.equal(h.story.step,take);assert.equal(!!h.town.room,take===5||take===7);assert.ok(h.town.todo.length<40,h.town.todo)}
 });
 test("losing the coupe brings it back",()=>{
   const h=open("sideb",{take:4,limit:120}),{b,game:g}=h;b.wait(1);b.off();const c=g.vehicle("b-coupe");Object.assign(c,{x:300,z:-150});b.wait(1.5);assert.ok(gap(c,g.hero)<60,"it is "+gap(c,g.hero));assert.match(h.town.todo,/Get back/);
+});
+test("a parked car gets a word out of Khan, and every word is a written one",()=>{
+  const h=open("sideb",{take:4,limit:120});h.b.wait(26);assert.ok(h.log.lines.includes("sideb-wait-1"),h.log.lines.join(" "));assert.ok(h.log.lines.every(l=>/^sideb-[a-z]+-\d$/.test(l)),h.log.lines.join(" "));
+});
+test("the round waits for both of them, and the key that says step in steps in and hits",()=>{
+  const h=open("sideb",{take:2,limit:60}),{b,game:g,town,story}=h;b.wait(.5);assert.equal(town.games.now,"");assert.match(g.prompt.text,/^Hit the pad/);assert.equal(story.n.left,undefined);b.tap("act");
+  let stepped=0;for(let i=0;i<2400&&story.step===2&&!town.menu;i++){const far=/^Step in/.test(g.prompt?.text??""),was=story.n.hits??0;if(!far){b.step();continue}b.tap("act");b.wait(.45);assert.ok((story.n.hits??0)>was,"stepped in and hit nothing");stepped++}
+  assert.ok(stepped>1,"stepped in "+stepped+" times");assert.equal(h.log.lines.filter(l=>/miss/.test(l)).length,0);
+});
+test("the joke about the rack is over before anybody asks for a record, and Pip asks once",()=>{
+  const h=open("sideb",{take:5,limit:300,films:"watch"});behind(h);serve(h);const l=h.log.lines,at=id=>l.indexOf("sideb-"+id);assert.equal(l.slice(at("shift-1"),at("shift-7")+1).length,7);assert.ok(at("want-1")>at("shift-7"));
+  h.film();assert.equal(count(h,"courier-1"),1);assert.equal(h.story.step,7);
+});
+test("the list is read in about twelve seconds of holding, and being caught costs one line",()=>{
+  const h=open("sideb",{take:7,limit:120}),{b,story,game:g}=h;let held=0,most=0;while(story.step===7){const {look=0,read:r=0,wait=1}=story.n,on=look===0&&!wait;if(on&&r<1)held+=1/60;if(look===2){b.tap("act");continue}b.step({act:on});most=Math.max(most,story.n.read??0)}
+  assert.ok(held>10&&held<15,"held for "+held);assert.equal(h.log.lines.filter(l=>/peek/.test(l)).length,0);assert.equal(most,1);
+  const k=open("sideb",{take:7,limit:120});while((k.story.n.read??0)<.4)k.b.step({act:k.story.n.look===0&&!k.story.n.wait||k.story.n.look===2&&k.game.tick%8<2});while(!k.story.n.caught)k.b.step({act:true});assert.ok(Math.abs(k.story.n.read-1/3)<.02,"left with "+k.story.n.read);assert.ok(g);
+});
+test("nobody in the shop is in anybody else's street, and every hand has its own thing",()=>{
+  const h=open("sideb",{take:5,limit:300}),said=[];h.b.watch.push(t=>{for(const e of t.game.events)if(e.kind==="say")said.push(e.what)});behind(h);serve(h);h.film();const holds=h.game.actors.map(a=>a.hold).filter(Boolean);read(h);assert.deepEqual(said,[]);
+  assert.ok(!holds.includes("envelope"));assert.ok(holds.filter(x=>x==="sleeve").length<=3&&holds.filter(x=>x==="record").length<=6,holds.join());
+});
+test("skipping Pip's entrance still leaves Pip at the counter",()=>{const h=open("sideb",{take:5,limit:300});behind(h);serve(h);h.b.wait(.8);assert.ok(h.story.film);h.story.skip();h.b.wait(3);assert.ok(h.game.actor("pip"));read(h);assert.equal(h.story.step,8)});
+// How far the middle of the picture is from somebody, in degrees across.
+const off=(look,p)=>{const a=Math.atan2(look[3]-look[0],look[5]-look[2])-Math.atan2(p.x-look[0],p.z-look[2]);return Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))*180/Math.PI};
+test("whoever is talking is in the picture",()=>{
+  const see=(h,wide)=>h.story.mission.steps[h.story.step].view(h.story,wide),h=open("sideb",{take:1,limit:300}),{b,story,game:g}=h,seen=(p,tall)=>off(see(h,tall?.46:1.6),p)<(tall?15:26);
+  b.press("Talk to Mrs. Gupta",()=>({x:77.6,z:-182}),{near:.6,seconds:40});b.until(()=>g.hero.x>82.8,()=>({x:83,z:-182}),{near:.1,seconds:20});b.wait(1);
+  assert.equal(story.step,1);for(const tall of [false,true]){assert.ok(seen(g.actor("gupta"),tall),"Gupta is not in it");assert.ok(seen(g.hero,tall),"nor is he")}
+  // The joke is told by the man next to the rack, and nothing can be played over it.
+  const k=open("sideb",{take:5,limit:300});behind(k);k.b.until(()=>count(k,"shift-3"),()=>k.game.hero,{near:9,seconds:30});
+  for(const tall of [.46,1.6])assert.ok(off(see(k,tall),k.game.actor("khan"))<12);assert.doesNotMatch(k.game.prompt?.text??"",/^Play/);
+});
+test("Khan looks at whoever has asked for him",()=>{
+  const h=open("sideb",{take:5,limit:300});behind(h);serve(h);h.b.wait(12);assert.ok(h.story.film);const k=h.game.actor("khan"),p=h.game.actor("pip"),to=Math.atan2(p.x-k.x,p.z-k.z)-k.yaw;
+  assert.ok(Math.abs(Math.atan2(Math.sin(to),Math.cos(to)))<.6,"his back is to Pip");
 });
