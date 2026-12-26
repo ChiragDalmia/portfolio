@@ -275,6 +275,17 @@ export function building(m:Mesh,b:Building){
       for(const u of [-1,1])for(const v of [-1,1])box(u*w/2,h/2,v*f,.16,h,.16,milk);bar([-w/2-.52,h+1.82,0],[w/2+.52,h+1.82,0],.07,shade(color,.6),6);
       for(const u of [-1,1])for(const v of [-1,1])bar([u*(w/2+.5),h-.16,v*(f+.82)],[u*(w/2+.5),h+1.76,0],.06,milk,4);box(0,h-.06,f+.8,w+1,.16,.06,milk);box(w*.17,.82,f+.2,w*.5+.2,.08,.34,milk);box(-w*.26,.09,f+.75,1.5,.18,.7,plank);
       door(-w*.26,f+.08,shade(color,.5),1.2,2.2);shop(w*.17,f+.08,w*.5,view(style),.9,1.7);
+      if(style==="hut"){
+        // The street sees the backs: each has its own paint, a way out, a meter, a vent and what nobody wants to look at from the beach.
+        const g=local(m,b.x,base,b.z,yaw+Math.PI),k=Math.round((b.z+478)/12),c=["#2f9c96","#d95b4a","#e2a336","#4a6fa8","#dc86a2","#6f9e5a","#8a6fb0"][k*3%7],e=k%2?1:-1,grey="#8b9196",way=k%4;
+        wall(stuff.wood,()=>{if(way===1)for(let i=0;i<4;i++)g.box((i-1.5)*w/3.6,h/2,f+.02,w/7,h,.05,c);else g.box(0,way?h/2:.8,f+.02,w-.1,way?h:1.6,.05,c)});
+        if(way===2)mural(m,{kind:"mural",x:g.at(-e*.9,0,f+.06)[0],y:base+.4,z:g.at(-e*.9,0,f+.06)[2],yaw:yaw+Math.PI,w:3.6,h:2.9,d:0,color:c,glow:0,sides:k+1>>2});
+        else{g.box(-e*1.1,3.03,f+.05,1,.56,.06,ink);for(let i=0;i<4;i++)g.box(-e*1.1,2.84+i*.13,f+.1,.94,.05,.1,milk);
+          if(way!==1){g.window(-e*.6,1.75,f+.09,1.1,.95,seed(),0);for(const s of [-1,1])g.box(-e*.6+s*.86,1.75,f+.09,.5,1,.07,shade(c,.62))}}
+        g.box(e*1.9,1.12,f+.05,1.2,2.24,.12,milk);g.box(e*1.9,1.06,f+.1,.96,2.04,.1,shade(c,.6));g.box(e*1.55,1.05,f+.18,.07,.16,.08,grey);g.box(e*1.9,.08,f+.36,1.3,.16,.66,"#a9a59c");g.box(e*1.9,2.44,f+.2,.24,.18,.28,"#ffe2a0",200);
+        g.box(-e*2.86,1.5,f+.13,.4,.58,.2,grey);g.box(-e*2.86,1.58,f+.24,.2,.2,.03,milk);g.bar([-e*2.86,1.8,f+.1],[-e*2.86,h,f+.1],.03,grey);g.bar([e*3.06,0,f+.12],[e*3.06,h-.1,f+.12],.05,milk);
+        if(k%3){for(let i=0;i<k%3;i++){const x=-e*(2+i*.72);g.box(x,.52,f+.44,.58,.92,.56,i?"#46659a":"#3f6a50");g.box(x,1.01,f+.46,.64,.08,.64,ink)}}else for(let i=0;i<2;i++)g.drum(-e*(1.9+i*.42),.5,f+.34,.17,.98,i?milk:"#e2a336",8,.13);
+      }
       if(style==="shack")for(let i=0;i<5;i++){const x=-w/2-.4+i*.05,p=at(x,1.3,-f+1+i*1.6);m.box(...p,.12,2.6,.6,[red,"#d19a3c","#3c8a86","#c98a94","#46659a"][i],yaw)}
     }
   }else if(style==="lighthouse"){
