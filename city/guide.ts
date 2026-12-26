@@ -11,7 +11,7 @@ function built(p:Project):Hut{
 }
 function worked(e:ExperienceItem):Hut{
   // The city has its own school, with its own opinions.
-  if(e.id==="wkt")return {id:e.id,title:"Safe Enough",text:"The city's driving school. One yellow car, ten gates and twenty cones.",facts:[],links:[]};
+  if(e.id==="wkt")return {id:e.id,title:"Safe Enough",text:"The city's driving school. One orange car, ten gates and twenty cones.",facts:[],links:[]};
   return {id:e.id,title:e.linkText,text:e.description??"",points:e.highlights,
     facts:[["Role",[e.prefix,e.linkText,e.suffix].join("").trim()],...e.dateRange?[["When",e.dateRange] as [string,string]]:[]],
     links:[...study(e.caseStudy),...e.url?[{text:"Visit the site",href:e.url}]:[]]};

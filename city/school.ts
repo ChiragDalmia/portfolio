@@ -5,7 +5,7 @@ import { gates,lane,up } from "./rooms.ts";
 import type { Point } from "./spatial.ts";
 import { lessons,type Spot,type Town } from "./town.ts";
 
-// Safe Enough, the driving school. One yellow car, ten gates and twenty cones, as often as he likes.
+// Safe Enough, the driving school. One orange car, ten gates and twenty cones, as often as he likes.
 export const half=3,rule="Follow the white line through every gate. Two cones is the most you may touch.";
 const seconds=(n:number)=>n.toFixed(1)+" seconds";
 type Cone=Loose&{gate:number;down:boolean};
@@ -21,7 +21,7 @@ export class School {
   item(p:Point,gate:number){const o={kind:"cone",x:p.x,z:p.z,y:up,yaw:0,size:1.3,tint:"#ff8a3c",vx:0,vy:0,vz:0,spin:0,tilt:0,gone:1e12,gate,down:false} as unknown as Cone;o.at=o;return o}
   menu():Menu{
     const t=this.town,mine=t.games.best.cones,[who,n]=house.cones;
-    return {title:"Safe Enough",text:"Driving school. Ten gates, twenty cones and one yellow car.",facts:[["Fastest here",who[0]+who.slice(1).toLowerCase()+", "+seconds(n)],...mine===undefined?[]:[["Your best",seconds(mine)] as [string,string]]],rows:[{text:"Drive the cone course",note:mine===undefined?"Get round once and taxi fares pay more.":"Beat your time for the full prize.",act:()=>this.drive()},{text:"Leave",act:()=>t.close()}]};
+    return {title:"Safe Enough",text:"Driving school. Ten gates, twenty cones and one orange car.",facts:[["Fastest here",who[0]+who.slice(1).toLowerCase()+", "+seconds(n)],...mine===undefined?[]:[["Your best",seconds(mine)] as [string,string]]],rows:[{text:"Drive the cone course",note:mine===undefined?"Get round once and taxi fares pay more.":"Beat your time for the full prize.",act:()=>this.drive()},{text:"Leave",act:()=>t.close()}]};
   }
   // The yard: ten gates, one car and nobody else's bumper to worry about.
   drive(again=false){
