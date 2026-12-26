@@ -62,6 +62,6 @@ export class Coach {
     if(this.known.has("move")||g.hero.state==="tumble"||g.hero.state==="chute")return;
     const what=!c?g.hero.state==="swim"?"swim":"walk":kind==="boat"?"steer":"drive";
     if(touch)return this.idle>(c?.3:1.5)||this.id==="move"&&this.now?["move",{key:"",text:"Slide your "+thumb+" thumb to "+what,ring:true}]:undefined;
-    return this.idle>(c?stay:.8)||this.id==="move"&&this.now&&v<3?["move",{key:"up left down right",text:what[0].toUpperCase()+what.slice(1)}]:undefined;
+    return this.idle>(c?stay:9)||this.id==="move"&&this.now&&v<3?["move",{key:"up left down right",text:what[0].toUpperCase()+what.slice(1)}]:undefined;
   }
 }

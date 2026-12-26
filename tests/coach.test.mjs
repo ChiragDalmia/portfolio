@@ -31,7 +31,7 @@ test("every piece of a line gets its turn, and one word stays long enough to rea
 });
 test("a stranger is shown the way to walk, on glass and on keys, until he walks",()=>{
   for(const [hands,text] of [[glass,"Slide your left thumb to walk"],[{...glass,left:true},"Slide your right thumb to walk"],[keys,"Walk"]]){
-    const {b,...h}=watched(hands),now=()=>h.said.at(-1)?.text;b.wait(3);assert.equal(now(),text);assert.equal(!!h.said.at(-1).tip.ring,hands.touch);if(!hands.touch)assert.equal(h.said.at(-1).tip.key,"up left down right");
+    const {b,...h}=watched(hands),now=()=>h.said.at(-1)?.text;b.wait(hands.touch?3:10);assert.equal(now(),text);assert.equal(!!h.said.at(-1).tip.ring,hands.touch);if(!hands.touch)assert.equal(h.said.at(-1).tip.key,"up left down right");
     b.wait(20);assert.ok(h.said.at(-1).for>15,"it went away before he had learned it");const n=h.said.length;for(let t=0;t<2;t+=dt)b.step({y:1});b.wait(1);assert.ok(!h.said.slice(n).some(s=>s.text===text));
   }
 });

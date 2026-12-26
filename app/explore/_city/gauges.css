@@ -39,7 +39,7 @@
 .p-power i{position:absolute;inset:4px;border-radius:2px 0 0 2px;background:var(--signal);transform-origin:0 50%;transform:scaleX(0)}
 /* What is said stands on top of the power bar, and the score of the throw on top of that. */
 /* Nobody needs the way to a lane he is standing in. */
-.p-hud[data-lane=true] .p-way{display:none}
+.p-hud[data-lane=true] :is(.p-way,.p-job){display:none}
 .p-hud[data-lane=true] .p-docket{font-size:1em}
 .p-hud[data-lane=true] .p-low{bottom:max(68px,env(safe-area-inset-bottom))}
 .p-hud[data-lane=true]:has(.p-line:not([hidden])) .p-note{bottom:150px}

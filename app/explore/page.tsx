@@ -5,7 +5,10 @@ import ExploreLink from "@/components/ExploreLink";
 import ThemeToggle from "@/components/ThemeToggle";
 import { pageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/config";
+import { preload } from "react-dom";
 import { rows } from "../../city/guide";
+import { first,mason,pack } from "../../city/pack";
+import { address } from "../../city/transport";
 import Launch from "./_city/Launch";
 import tour from "./art/streetcar.webp";
 import race from "./art/grand-prix.webp";
@@ -33,13 +36,14 @@ const works=rows.flatMap(r=>r.huts);
 const slug=(name:string)=>name.toLowerCase().replaceAll(" ","-");
 
 export default function Explore(){
+  // The parcels are named in the page itself, so they travel beside the scripts instead of after them.
+  for(const key of [mason,pack,...Object.values(first)])preload(address(key),{as:"fetch",crossOrigin:"anonymous"});
   return <Launch works={works}
     poster={<>
       <picture>
         <source media="(max-aspect-ratio: 4/5)" srcSet={tall.src}/>
         <img src={wide.src} alt="" width={wide.width} height={wide.height} fetchPriority="high"/>
       </picture>
-      <i aria-hidden/>
     </>}
     bar={<><ExploreLink href="/" className="back">Portfolio</ExploreLink><ThemeToggle/></>}>
     <div className="p-top" data-github={link("github")} data-linkedin={link("linkedin")}>

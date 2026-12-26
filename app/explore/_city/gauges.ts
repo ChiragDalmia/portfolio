@@ -21,11 +21,11 @@ export class Gauges {
     const drag=(e:Event)=>{const r=this.lever.getBoundingClientRect();hud.host.wing().throttle=Math.min(1,Math.max(0,(r.bottom-(e as PointerEvent).clientY-14)/(r.height-28)))};
     turn(this.lever,drag,()=>{hud.host.wing().throttle=undefined});this.lever.addEventListener("pointermove",e=>{if(hud.host.wing().throttle!==undefined)drag(e)},o);
   }
-  update(town:Town){this.contest(town.missions.n);this.fly(town);this.score(town)}
-  // His place in the race, and how close he is to being noticed. A mission only has to write the numbers down.
-  contest(n:Record<string,number>){
-    const s=n.seen;if(this.hud.show(this.race,n.place!==undefined))this.hud.put(this.race,"P"+n.place);
-    if(this.hud.show(this.spy,s!==undefined)){const w=["Unseen","Careful","Nearly seen"];this.hud.put(this.seen,w[s<.35?0:s<.75?1:2]);this.spy.toggleAttribute("data-hot",s>=.75);this.hud.dial(this.meter,"--full",Math.round(Math.min(1,Math.max(0,s))*50)/50)}
+  update(town:Town){this.contest(town);this.fly(town);this.score(town)}
+  // His place in the race, and how close he is to being noticed or caught. A mission only has to write the numbers down.
+  contest({missions:{n},status:{chase:c}}:Town){
+    const s=n.seen??(c.who?c.level:undefined);if(this.hud.show(this.race,n.place!==undefined))this.hud.put(this.race,"P"+n.place);
+    if(this.hud.show(this.spy,s!==undefined)){this.hud.put(this.seen,n.seen===undefined?c.who==="patrol"?"Patrol":c.count+" after you":["Unseen","Careful","Nearly seen"][s<.35?0:s<.75?1:2]);this.spy.toggleAttribute("data-hot",s>=.75);this.hud.dial(this.meter,"--full",Math.round(Math.min(1,Math.max(0,s))*50)/50)}
   }
   // One glance: how high, how fast, how much engine. The lever itself is only for glass.
   fly({game}:Town){
