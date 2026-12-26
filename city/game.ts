@@ -2,6 +2,7 @@ import { along,easternmost,nearestAlong,north,shore,southern,west,type Track } f
 import { tempers,type Mood } from "./cast.ts";
 import { Crowd } from "./crowd.ts";
 import { Flow } from "./flow.ts";
+import { mounts } from "./garage.ts";
 import { type Plan,type Prop } from "./plan.ts";
 import { props,paints } from "./props.ts";
 import { bank,body,bounce,dent,ride,shove,specs,speed,wedged,type Body,type Drive } from "./ride.ts";
@@ -234,7 +235,7 @@ export class Game {
     const seen=!taken&&!c.keep&&!c.mine&&!c.loan&&this.actors.find(a=>a.state==="stroll"&&!a.fixed&&Math.hypot(a.x-c.x,a.z-c.z)<9&&this.time>a.hush);if(seen)this.react(seen,"swipe");
   }
   // The side of it he is nearest to. From the far end of it he needs a moment longer to walk round.
-  door(c:Vehicle,h:{x:number;y:number;z:number;yaw:number},out:boolean):Boarding{const dx=h.x-c.x,dz=h.z-c.z;return {car:c.id,side:dx*Math.cos(c.yaw)-dz*Math.sin(c.yaw)>0?1:-1,t:0,last:out?.5:clamp(.45+Math.hypot(dx,dz)*.2,.7,1.15),out,x:h.x,y:h.y,z:h.z,yaw:h.yaw}}
+  door(c:Vehicle,h:{x:number;y:number;z:number;yaw:number},out:boolean):Boarding{const dx=h.x-c.x,dz=h.z-c.z;return {car:c.id,side:dx*Math.cos(c.yaw)-dz*Math.sin(c.yaw)>0?1:-1,t:0,last:out?.5:clamp(.6+Math.hypot(dx,dz)*.2,.85,1.25),out,x:h.x,y:h.y,z:h.z,yaw:h.yaw}}
   spare(ok:(a:Actor)=>boolean=()=>true){
     // The furthest passer-by quietly becomes whoever was at the wheel.
     let best:Actor|undefined,far=90;for(const a of this.actors)if(!a.fixed&&a.floor===undefined&&a.kind!=="goon"&&ok(a)){const d=Math.hypot(a.x-this.hero.x,a.z-this.hero.z);if(d>far){far=d;best=a}}return best;
@@ -245,9 +246,9 @@ export class Game {
     const v=speed(c),s=specs[c.model],high=c.y-Math.max(0,this.world.floor(c.x,c.z,c.y)),half=s.spots[s.spots.length-1];
     h.ride="";c.driver="";c.left=this.time;this.buffered=0;
     let x=c.x,z=c.z,y=c.y+s.tall,score=0;
-    // Step out where there is room, and onto a jetty before the water.
-    for(const a of [Math.PI/2,-Math.PI/2,Math.PI,0])for(const far of [.5,1.7]){
-      const d=s.r+(Math.abs(Math.cos(a))>.5?half:0)+far,px=c.x+Math.sin(c.yaw+a)*d,pz=c.z+Math.cos(c.yaw+a)*d,deck=this.world.floor(px,pz,c.y+.3,1.5);
+    // Step out where there is room, clear of the door that has to shut again, and onto a jetty before the water.
+    const door=mounts[c.model]?.door,aft=door?door[0]-door[1]-.12:0;for(const a of [Math.PI/2,-Math.PI/2,Math.PI,0])for(const far of [.5,1.7]){
+      const d=s.r+(Math.abs(Math.cos(a))>.5?half:0)+(door&&far<1?.4:far),by=Math.abs(Math.cos(a))>.5?0:aft,px=c.x+Math.sin(c.yaw+a)*d+Math.sin(c.yaw)*by,pz=c.z+Math.cos(c.yaw+a)*d+Math.cos(c.yaw)*by,deck=this.world.floor(px,pz,c.y+.3,1.5);
       if(this.world.hit(px,pz,.36,Math.max(c.y,deck)+.1,1.6))continue;const k=(s.kind==="boat"&&high<1&&deck>-.5?4:2)-far*.1-Math.abs(Math.cos(a))*.2;if(k>score){score=k;x=px;z=pz;y=Math.max(c.y,k>3?deck:c.y)+.1}
     }
     Object.assign(h,{x,z,y,yaw:c.yaw,vx:c.vx*.86,vz:c.vz*.86,vy:v>7?1.6:v>2?.6:0,ground:false,roll:0,air:0,peak:c.y,board:this.door(c,{x,y,z,yaw:c.yaw},true)});this.leapt=false;

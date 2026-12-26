@@ -75,7 +75,7 @@ void main(){
   float dist=length(away),night=1.-sun;int kind=int(finishes.w+.5);
   float grid=mesh(gl_FragCoord.xy*.5)*.25+mesh(gl_FragCoord.xy);
   // One degree of detail melts into the next, and a car in the way of the lens thins out.
-  if(state.w>.01&&grid<state.w||shown<.999&&(shown>=0.?grid>=shown:grid<1.+shown))discard;
+  if(shown<.999&&(shown>=0.?grid>=shown:grid<1.+shown))discard;
   vec3 v=away/dist,at=away+cameraPosition,side=cross(dFdx(away),dFdy(away)),n=normalize(bend),face=dot(side,side)>0.?normalize(side):n; // A splinter thinner than a dot has no side, and one bad dot fills the whole picture.
   if(dot(face,v)>0.)face=-face;if(dot(n,face)<0.)n=-n;
   float crush=state.x,rough=finishes.x,metal=makes[kind*2],coat=makes[kind*2+1],ao=tone.a*tone.a,alpha=1.;

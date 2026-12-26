@@ -49,7 +49,7 @@ def make(lod=0):
     screen,back,side=(0,1,1.2),(0,1,-.4),(1,.4,0)
     for way,names,at,joint in((screen,"middle screen",(.2,1.1,.6),"Body"),(side,"glass pillar pillar2",(.8,1.08,0),"DoorL"),(side,"glass pillar pillar2",(.8,1.08,-.85),"Body"),(back,"middle backlight",(.2,1.2,-1.0),"Body")):
         p(way,names,at,"glass" if lod<2 else "pane",joint=joint,gap=.001,lip=0,deep=0,r=0)
-        if near:c.ring(way,names,at,.022 if joint=="Body" and "glass" not in names else .012,"black",joint,lift=.0006)
+        if near or lod==1 and (joint=="DoorL" or way[2]>.05):wide=joint=="Body" and "glass" not in names;c.ring(way,names,at,(.022 if near else .034) if wide else .012 if near else .026,"black",joint,lift=.0006 if near else .004)
     p(side,"glass pillar pillar2",(.8,1.08,-.64),"black",gap=0,deep=0,r=0)
     c.gaps("hoodside hoodfront cowl doorF doorB doorT lidfront lidside lidlow noseside tailside sill fuel")
     c.liners();c.floor(z0=-1.0,z1=1.05);c.wheels(("twin",5),.815,wide=.262,rim=.258,dish=.05)

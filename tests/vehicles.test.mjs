@@ -30,3 +30,6 @@ test("vehicles travel together and come apart again",()=>{
   assert.equal(out.length,2);assert.deepEqual(out[1],a);assert.equal(readHead(a)[0].name,"coupe");
   assert.throws(()=>make(a.slice(0,-1)),/Unreadable/);
 });
+test("handlebars have both their halves on the part that steers",()=>{
+  for(const name of ["moto","bmx","jetski"])for(const how of ["near","mid"]){const m=make(file(name,how)),fork=m.joints.findIndex(j=>j[0]==="Fork");let low=0,high=0;for(let i=0;i<m.place.length/4;i++)if(m.place[i*4+3]%32===fork){low=Math.min(low,m.place[i*4]);high=Math.max(high,m.place[i*4])}assert.ok(high/grid>.25&&-low>high*.9,`${name} ${how}: ${low} to ${high}`)}
+});

@@ -22,7 +22,7 @@ export function* readCar(file:Uint8Array):Generator<void,CarMesh>{
   if(pictures+pictured*2!==file.length)throw new Error("Unreadable vehicle "+head.name);
   let corners=0,indices=0;for(const [,on,twin,v,i] of parts){const n=on.length*(twin?2:1);corners+=v*n;indices+=i*n}
   const place=new Int16Array(corners*4),slope=new Int16Array(corners*2),ink=new Uint8Array(corners*4),skin=new Uint8Array(corners*4),index=corners>65535?new Uint32Array(indices):new Uint16Array(indices),low:XYZ=[9,9,9],high:XYZ=[-9,-9,-9];
-  const other=joints.map(([n])=>Math.max(0,joints.findIndex(j=>j[0]===n.slice(0,-1)+(n.endsWith("L")?"R":"L")))),last=[0,0,0,0,0],glows:Record<string,number[]>={head:[0,0,0,0],tail:[0,0,0,0]};
+  const other=joints.map(([n],i)=>{const o=joints.findIndex(j=>j[0]===n.slice(0,-1)+(n.endsWith("L")?"R":"L"));return o<0?i:o}),last=[0,0,0,0,0],glows:Record<string,number[]>={head:[0,0,0,0],tail:[0,0,0,0]};
   let shade=0,v=0,t=0,uv=0,out=0,put=0,solid=0;
   for(const [what,on,twin,n,m,has] of parts){
     const [kind,r,g,b,rough]=stuff[what],from=out,clear=kind>5&&kind<9,hub=on[0]?joints[on[0]][2]:[0,0,0],lamp=glows[kinds[kind]];

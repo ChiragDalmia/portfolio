@@ -55,7 +55,8 @@ class Closed:
         panes=[(s.SW,"middle screen",(.1,sum(screen[:2])/2,3),"Body")]+([(s.BW,"middle backlight",(.1,sum(back[:2])/2,-3),"Body")] if back else [])+[(SIDE,pl,(1.1,yg,cuts[i]*.42+cuts[i+1]*.58 if i==0 else cuts[i]*.6+cuts[i+1]*.4 if i==len(cuts)-2 else (cuts[i]+cuts[i+1])/2),joints[i] if i<len(joints) else "Body") for i in range(len(cuts)-1)]
         for way,n,at,j in panes:
             at=c.skin.cast(V(*at)[None],V(1,0,0) if way is SIDE else V(0,0,np.sign(at[2])))[0];p(way,n,at,G,joint=j,gap=.001,lip=0,deep=0,r=0)
-            if near:c.ring(way,n,at,.022 if "middle" in n else .012,"black",j,lift=.0006)
+            # Simple models keep the black edge at the front only, wider: without it the windscreen posts fall apart.
+            if near or lod==1 and at[2]>0:c.ring(way,n,at,(.022 if near else .034) if "middle" in n else .012 if near else .026,"black",j,lift=.0006 if near else .004)
         for a,b,w in pillars:p(SIDE,pl,c.skin.cast(V(1.1,yg,(a+b)/2)[None],V(1,0,0))[0],posts,gap=0,deep=0,r=0)
         c.gaps(s.L(["hoodside hoodfront cowl",*s.names,"doorT",E,"noseside tailside sill",fuel_]));c.liners()
     def clear(s,holes,x,y,e):
@@ -127,5 +128,6 @@ def cut(c,view,q,joint="Body",r=.0035,**k):
     p=c.skin.seam(view,q,**k).p;c.m.add(tube(p[::3]-c.skin.normal(p[::3])*r*.4,r,5),"well",joint,True)
 def plank(c,q,stuff,joint="Body",lift=.003,view="side",way=SIDE,edge=None,**k):
     """A sheet stuck on the body: wood, a stripe, a sign. edge frames it."""
+    lift+=c.level*.009  # Coarse bodies wander further from the true shape than fine ones.
     n=f"plank{len(c.lines)}";c.line(n,view,q,**{"loop":True,"r":.008,"bend":False,**k});u=Chart(way);at=Polygon(u.flat(c.lines[n].p)).buffer(0).representative_point();c.panel(way,n,c.skin.lift(u,np.array([[at.x,at.y]]))[0],stuff,joint,skin=c.skin.shifted(-lift),gap=0,deep=0,r=0)
     if edge and c.level==0:p=c.loop(n,90);c.m.add(tube(p+c.skin.normal(p)*lift,.007,6,True),edge,joint,True)
