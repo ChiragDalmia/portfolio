@@ -114,7 +114,7 @@ export class Crowd {
           if(a.goal&&Math.hypot(a.goal.x-a.x,a.goal.z-a.z)<.8&&!(a.rest!>g.time)&&g.rng()<(a.walk<4?.9:a.axis===undefined?.3:.7)&&!w.wet){a.rest=g.time+(a.walk<4?5:2)+g.rng()*5;a.goal=undefined}
           if(!(a.rest!>g.time)&&(!a.goal||Math.hypot(a.goal.x-a.x,a.goal.z-a.z)<.8||g.time>a.until)){let s=(g.rng()-.5)*a.walk*2;const q=a.axis===undefined?undefined:(g.rng()-.5)*1.4;
             // Along a street or a pier he goes on to the other end of his stretch before he turns.
-            if(q!==undefined)s=(Math.abs(s)*.45+a.walk*.55)*((a.x-a.home.x)*Math.sin(a.axis!)+(a.z-a.home.z)*Math.cos(a.axis!)>0?-1:1);a.goal=q===undefined?{x:a.home.x+s,z:a.home.z+(g.rng()-.5)*a.walk*2}:{x:a.home.x+Math.sin(a.axis!)*s+Math.cos(a.axis!)*q,z:a.home.z+Math.cos(a.axis!)*s-Math.sin(a.axis!)*q};a.until=g.time+(q===undefined?4:16)+g.rng()*7}
+            if(q!==undefined)s=(Math.abs(s)*.45+a.walk*.55)*Math.max(1,a.pace/2.4)*((a.x-a.home.x)*Math.sin(a.axis!)+(a.z-a.home.z)*Math.cos(a.axis!)>0?-1:1);a.goal=q===undefined?{x:a.home.x+s,z:a.home.z+(g.rng()-.5)*a.walk*2}:{x:a.home.x+Math.sin(a.axis!)*s+Math.cos(a.axis!)*q,z:a.home.z+Math.cos(a.axis!)*s-Math.sin(a.axis!)*q};a.until=g.time+(q===undefined?4:16)+g.rng()*7}
           if(a.goal){tx=a.goal.x-a.x;tz=a.goal.z-a.z;pace=d<3&&foot?0:a.pace}
         }else if(Math.hypot(a.home.x-a.x,a.home.z-a.z)>1.5){tx=a.home.x-a.x;tz=a.home.z-a.z;pace=a.pace}
         // Whoever stands with others joins in now and then.

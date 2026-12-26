@@ -85,8 +85,8 @@ export class Flow {
   get dull(){return this.dark||this.game.world.wet>.4}
   // Out of your sight they put something on, and four in five leave the beach. In the morning they are back in their swimwear.
   evening(fresh:boolean){
-    const {game:g,dark,dull}=this,h=g.hero,n=g.actors.length;
-    for(let i=fresh?n:14;i--;){
+    const {game:g,dull}=this,h=g.hero,n=g.actors.length;
+    for(let i=fresh?n:Math.min(n,14);i--;){
       const a=g.actors[this.turn++%n];if(a.fixed||a.stay||a.state!=="stroll"||a.id[0]!=="p"||!fresh&&!this.hidden(a.x,a.z,110,30))continue;
       if(dull&&dressed[a.kind]){a.day=a.kind;a.kind=dressed[a.kind]}else if(!dull&&a.day){a.kind=a.day;a.day=undefined}
       if(!dull||a.floor!==undefined||shore(a.x,a.z)>95||a.y>2.2||a.roll<.2)continue;
