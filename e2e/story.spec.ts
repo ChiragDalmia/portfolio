@@ -25,10 +25,10 @@ test("a story ten seconds late leaves him the city until then, and opens with it
   land();await reels(page);await run(page,1);expect(await now(page)).toMatchObject({ready:true,started:true,film:true,holding:false});
 });
 test("a story that does not download leaves the city open, and arrives on a later try",async({page})=>{
-  let tries=0;await page.route(isStory,route=>++tries>1?route.continue():route.abort());
-  await early(page);await run(page,10);expect(tries).toBeGreaterThan(0);expect(await walk(page)).toBeGreaterThan(2);
+  let tries=0,bad=true;await page.route(isStory,route=>{tries++;return bad?route.abort():route.continue()});
+  await early(page);await run(page,10);expect(tries).toBeGreaterThan(0);expect(await walk(page)).toBeGreaterThan(2);const were=tries;
   // The game asks again by itself, on the real clock.
-  await reels(page);expect(tries).toBeGreaterThan(1);await run(page,.5);expect((await now(page)).ready).toBe(true);
+  bad=false;await reels(page);expect(tries).toBeGreaterThan(were);await run(page,.5);expect((await now(page)).ready).toBe(true);
 });
 
 test("a reload in the middle of a mission comes back to the same mark",async({page})=>{
