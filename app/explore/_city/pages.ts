@@ -1,8 +1,9 @@
 import * as T from "three";
 import type { Town } from "../../../city/town";
 import { sheets } from "./acting";
+import { stunt } from "./lesson";
 import { sheet } from "./lettering";
-import { autograph,billed,brush,envelope,khan,plainly,signs,type,within,type Draw } from "./print";
+import { autograph,billed,brush,envelope,khan,plainly,type,within,type Draw } from "./print";
 import { statement,wreck } from "./props";
 import { total } from "./corners";
 import { flat,type Quad,type Stage } from "./stage";
@@ -15,17 +16,6 @@ type Page={px:[number,number];key?:(t:Town)=>string;draw:(g:G,w:number,h:number,
 const ink="#17181c",red="#c8372d";
 const say=(g:G,s:string,x:number,y:number,px:number,tint=ink,font=plainly,align:CanvasTextAlign="center",wide=9999)=>{g.font=font.replace("@",String(px));g.textAlign=align;g.textBaseline="middle";g.fillStyle=tint;g.fillText(s,x,y,wide)};
 const fill=(g:G,w:number,h:number,c:string)=>{g.fillStyle=c;g.fillRect(0,0,w,h)},star=(t:Town)=>t.name;
-// The camera caught him in the middle of a sneeze. There was one photograph.
-const sneeze=(g:G,w:number,h:number)=>{
-  const u=w/100,at=(x:number,y:number,a:number,b:number,c:string,tilt=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x*u,y*u,a*u,b*u,tilt,0,7);g.fill()},line=(c:string,wide:number,...p:number[])=>{g.strokeStyle=c;g.lineWidth=wide*u;g.lineCap="round";g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i]*u,p[i+1]*u);g.stroke()};
-  g.save();g.beginPath();g.rect(0,0,w,h);g.clip();fill(g,w,h,"#9fc3cf");g.translate(4*u,3*u);g.rotate(.1);
-  at(50,128,46,36,"#5f6d80");at(50,96,15,18,"#b97e5e");at(48,60,29,36,"#cf9470");at(19,62,5,8,"#b97e5e");at(77,60,5,8,"#b97e5e");
-  at(48,27,32,17,"#241a16",-.08);for(const [x,y,a] of [[22,36,.5],[34,22,.2],[60,17,-.5],[73,32,-.7]])at(x,y,12,7,"#241a16",a);line("#241a16",3.4,58,14,70,-2);line("#241a16",3,40,14,34,0);
-  // One eye shut, one trying.
-  line("#241a16",2.6,30,55,36,58,43,55);line("#241a16",3.4,28,44,42,49);at(62,54,6.4,5,"#fff");at(63,56,2.6,3,ink);at(62,50.6,7,2.8,"#cf9470");line("#241a16",3.4,54,42,70,38);
-  at(47,68,6,4.6,"#c0805f");at(48,83,13,10,"#5a2420");at(48,88,8,4.4,"#d8736c");g.fillStyle="#fff";g.fillRect(40*u,74.5*u,16*u,4*u);
-  for(const [x,y] of [[72,84],[80,78],[78,92],[88,86]])at(x,y,1.8,2.6,"#e9f7fb",1);g.restore();
-};
 const pages:Record<string,Page>={
   sleeve:{px:[640,640],draw:khan(true),back(g,w,h){
     const u=w/100,s=g.createLinearGradient(0,0,0,h);s.addColorStop(0,"#5b2a86");s.addColorStop(1,"#3a1a5c");g.fillStyle=s;g.fillRect(0,0,w,h);say(g,"KHAN SINGS",w/2,10*u,11*u,"#ffe08a");
@@ -38,12 +28,7 @@ const pages:Record<string,Page>={
     g.fillStyle="#1b2740";g.fillRect(0,64*u,w,36*u);g.fillStyle="#ffffff30";for(let i=0;i<6;i++)g.fillRect((26+i*3)*u,(68+i*5)*u,(48-i*6)*u,1.4*u);
     say(g,"THE LATE TRAINS",w/2,10*u,11*u,"#fff7e8",plainly,"center",92*u);say(g,"Everybody Sit Down",w/2,93*u,7*u,"#ffd26f",type,"center",92*u);
   }},
-  card:{px:[640,400],key:star,draw(g,w,h){
-    const u=h/100;fill(g,w,h,"#ffc21f");g.fillStyle=ink;g.fillRect(0,0,w,19*u);say(g,"SAFE ENOUGH",w*.04,10*u,12*u,"#ffc21f",plainly,"left");say(g,"No. 510",w*.96,10*u,8*u,"#ffc21f",type,"right");
-    g.fillStyle="#fff";g.fillRect(5*u,25*u,54*u,69*u);within(g,7*u,27*u,()=>sneeze(g,50*u,65*u));
-    say(g,"STUNT DRIVER",66*u,33*u,16*u,"#8b1f16",plainly,"left",w-71*u);say(g,billed(),66*u,54*u,20*u,ink,plainly,"left",w-71*u);g.fillStyle=ink;g.fillRect(66*u,66*u,w-72*u,1*u);say(g,"Cones hit: not many",66*u,74*u,7.4*u,ink,type,"left",w-71*u);
-    autograph(g,signs(),66*u+(w-72*u)*.42,93*u,13*u,"#1f3f9a",-.05,2,w-74*u);
-  }},
+  card:{px:[640,400],key:star,draw:(g,w,h)=>stunt(g,w,h,billed())},
   form:{px:[620,876],key:star,draw:(g,w,h)=>wreck(g,w,h,"DRIVER|"+billed())},
   statement:{px:[620,876],draw:(g,w,h)=>statement(g,w,h)},
   can:{px:[560,560],key:star,draw(g,w,h){

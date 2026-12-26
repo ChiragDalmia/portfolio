@@ -123,13 +123,16 @@ const terrible=(g:G,w:number,h:number)=>{
   oval(41,47,7,7.6,"#fff");oval(42.5,48,2.6,3,"#1c120c");g.strokeStyle="#1c120c";g.lineCap="round";g.lineWidth=2.4*u;for(const [a,b,c,d] of [[56,44,68,49],[56,51,67,47],[33,35,47,33],[56,36,69,40]]){g.beginPath();g.moveTo(a*u,b*u);g.lineTo(c*u,d*u);g.stroke()}
   oval(51,68,11,12.5,"#4a1518",.1);shape("#fff",42,60,60,62,58,65.5,43,63.5);oval(53,75,6.5,4.6,"#e2707a",.1);oval(34,60,5,3,"#e88f77");oval(66,63,5,3,"#e88f77");g.restore();
 };
+// The card itself, for the close-up and for the hand that gets it.
+export const stunt=(g:G,a:number,b:number,name:string)=>{
+  g.fillStyle="#ffcb2e";g.fillRect(0,0,a,b);g.fillStyle=ink;g.fillRect(0,0,a,b*.19);sign(["STUNT CARD"],{bg:"",ink:"#ffcb2e",pad:.12})(g,a,b*.19);
+  within(g,a*.05,b*.26,()=>{g.fillStyle="#fffaf0";g.fillRect(-a*.012,-a*.012,a*.4+a*.024,b*.66+a*.024);terrible(g,a*.4,b*.66)});
+  within(g,a*.49,b*.27,()=>sign([name.toUpperCase()],{bg:"",ink,font:plainly,pad:.03,align:"left"})(g,a*.47,b*.2));g.fillStyle=ink;g.fillRect(a*.5,b*.48,a*.44,b*.007);
+  within(g,a*.49,b*.5,()=>sign(["DRUMS  8 OF 8","CONES  SOME"],{bg:"",ink,font:type,pad:.06,align:"left"})(g,a*.46,b*.2));
+  within(g,a*.73,b*.82,()=>{g.rotate(-.09);g.strokeStyle="#b3121d";g.lineWidth=b*.016;g.strokeRect(-a*.2,-b*.085,a*.4,b*.17);within(g,-a*.2,-b*.085,()=>sign(["CLEARED"],{bg:"",ink:"#b3121d",font:plainly,pad:.1})(g,a*.4,b*.17))})
+};
 function pass():Prop{
-  const k=kit(),w=.34,h=.22;k.k("plain").box(0,0,-.004,w+.008,h+.008,.006,"#d99a12");  return {kit:k,moves:true,screens:[{at:[[0,0,.0005]],w,h,px:[1020,660],glow:.16,key:p=>p.text??"",draw:(g,a,b,p)=>{
-    g.fillStyle="#ffcb2e";g.fillRect(0,0,a,b);g.fillStyle=ink;g.fillRect(0,0,a,b*.19);sign(["STUNT CARD"],{bg:"",ink:"#ffcb2e",pad:.12})(g,a,b*.19);
-    within(g,a*.05,b*.26,()=>{g.fillStyle="#fffaf0";g.fillRect(-a*.012,-a*.012,a*.4+a*.024,b*.66+a*.024);terrible(g,a*.4,b*.66)});
-    within(g,a*.49,b*.27,()=>sign([(p.text||"DRIVER").toUpperCase()],{bg:"",ink,font:plainly,pad:.03,align:"left"})(g,a*.47,b*.2));g.fillStyle=ink;g.fillRect(a*.5,b*.48,a*.44,b*.007);
-    within(g,a*.49,b*.5,()=>sign(["DRUMS  8 OF 8","CONES  SOME"],{bg:"",ink,font:type,pad:.06,align:"left"})(g,a*.46,b*.2));
-    within(g,a*.73,b*.82,()=>{g.rotate(-.09);g.strokeStyle="#b3121d";g.lineWidth=b*.016;g.strokeRect(-a*.2,-b*.085,a*.4,b*.17);within(g,-a*.2,-b*.085,()=>sign(["CLEARED"],{bg:"",ink:"#b3121d",font:plainly,pad:.1})(g,a*.4,b*.17))})}}]};
+  const k=kit(),w=.34,h=.22;k.k("plain").box(0,0,-.004,w+.008,h+.008,.006,"#d99a12");  return {kit:k,moves:true,screens:[{at:[[0,0,.0005]],w,h,px:[1020,660],glow:.16,key:p=>p.text??"",draw:(g,a,b,p)=>stunt(g,a,b,p.text||"DRIVER")}]};
 }
 // The yard behind Safe Enough, as a film crew left it. Drawn in the yard's own metres, whose x runs the other way.
 const fronts:[name:string,wall:string,trim:string][]=[["BANK","#d8cdb4","#5b5344"],["SOUP","#c96a4a","#fff1d6"],["TOWN HALL","#e9e2cf","#1f6f73"],["TOYS","#6f9fc4","#fff7e8"],["HOTEL","#8a4b5c","#ffe2a0"],["PETS","#7fae7a","#fff7e8"],["CINEMA","#3a4368","#ffcf5a"],["BAKERY","#e6b65a","#7c2f34"]];

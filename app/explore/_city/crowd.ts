@@ -161,7 +161,8 @@ function* figure(name:string,o:Who):Sculpting{
   // Under a shirt that hangs out there is nothing to see, and nothing should show through when they bend.
   const loose=(top==="tee"||top==="aloha"||top==="shirt")&&!has("police")&&!has("boiler");
   pelvis(p,W,{d:legs==="skirt"?2:legs==="robe"?1:pants,grow:legs==="shorts"?.012:.006,to:loose||has("police")?.02:undefined,belt:loose||has("police")||legs==="skirt"||legs==="robe"?undefined:["#4a3428","#b8a26a"]});
-  if(legs==="skirt"||legs==="robe"){const long=legs==="robe",low=long?-H+.09:-.3;c.o=[0,0,0];c.pen(skirt,cloth,W,long?1:2).sheet(37,long?14:8,(u,v)=>{const a=u*PI*2,y=mix(.085,low,v),q=B.at(a,clamp(y,-.12,.09),long?.02:.012),g=(long?.11:.1)*smooth(v*1.15)+(long?.012:.014)*sin(a*(long?9:11)+v*2)*v,z=v>.99?-.006:0;return [q[0]+sin(a)*(g+z),H+y,q[2]+cos(a)*(g+z)*.9,tone(W,.94+.1*sin(a*(long?9:11)+v*2)*v),y>.01?p.hips:skirt]},true)}
+  // Under a jacket only the front of the waistband shows. The rest stops below the turn of the waist, or it comes through when she twists.
+  if(legs==="skirt"||legs==="robe"){const long=legs==="robe",low=long?-H+.09:-.3;c.o=[0,0,0];c.pen(skirt,cloth,W,long?1:2).sheet(37,long?14:8,(u,v)=>{const a=u*PI*2,y=mix(top==="suit"?.015+.07*smooth(cos(a)*2-.6):.085,low,v),q=B.at(a,clamp(y,-.12,.09),long?.02:.012),g=(long?.11:.1)*smooth(v*1.15)+(long?.012:.014)*sin(a*(long?9:11)+v*2)*v,z=v>.99?-.006:0;return [q[0]+sin(a)*(g+z),H+y,q[2]+cos(a)*(g+z)*.9,tone(W,.94+.1*sin(a*(long?9:11)+v*2)*v),y>.01?p.hips:skirt]},true)}
   for(const s of sides){yield;const i=s<0?0:1;
     if(top==="bare"||top==="tank"||top==="bikini")arm(p,s,{bare:[undefined]});
     else if(top==="tee"||top==="aloha"||top==="shirt"&&!has("stripes"))arm(p,s,{bare:[undefined],c:W,d:1,to:top==="aloha"?.175:.15,loose:1.3,fold:.0045});

@@ -84,7 +84,7 @@ const moves:Record<Clip,Move>={
   lean(p,c,t){const b=sin(t*1.5)*.01;p.shift(0,-.055,.12);p.set(0,-.16);p.foot(1,.24,0,0,.03);p.foot(-1,-.12,.2,.35,.03);p.set(1,-.03+b);p.set(2,.16,.14*sin(t*.4));if(!c.hold)crossed(p,t);else p.arm(-1,.05,.2,.9,.5)},
   arms(p,c,t){stand(p,t,{wide:.055,calm:c.calm});crossed(p,t);p.add(1,-.03);p.look(.08*sin(t*.5),.02)},
   shrug(p,c,t,n){const k=beat(n,0,.28)*(1-beat(n,1.15,1.7));rest(p,c);if(k>0){each(s=>{const o=s<0?18:36;for(const [i,v] of [[0,-.38],[1,s*.55],[2,s*.34],[3,-1.62],[6,.5]])p.a[o+i]=mix(p.a[o+i],v,k)});p.add(1,-.03*k);p.look(.1*k,-.05*k,.2*k);p.shift(0,.012*k)}},
-  point(p,c,t,_n,g){stand(p,t,{wide:.05,calm:c.calm});p.foot(g,.16,0,0,.03);p.foot(-g,-.12,0,0,.05);p.add(1,.05,-g*.22);p.arm(g,1.38+.012*sin(t*2.2),.06,.08,.02,-.08);p.arm(-g,-.1,.2,.6,.1);p.look(g*.18)},
+  point(p,c,t,_n,g){stand(p,t,{wide:.05,calm:c.calm});p.foot(g,.16,0,0,.03);p.foot(-g,-.12,0,0,.05);p.add(1,.05,-g*.22);p.arm(g,1.3+.012*sin(t*2.2),.06,.08,.02,-.08);p.arm(-g,-.1,.2,.6,.1);p.look(g*.18)},
   wave(p,c,t,_n,g){stand(p,t,{calm:c.calm});const w=sin(t*7.5);p.arm(g,2.35,.42+.12*w,.55+.18*w,0,-.1);p.a[(g<0?8:14)*3+2]=.3*w;p.add(1,-.03,0,-g*.05);p.look(0,-.06,g*.05)},
   clap(p,c,t){stand(p,t,{calm:c.calm});const w=c.calm?.5:.5+.5*sin(t*13);each(s=>p.arm(s,.86,.0,1.28,.5-.24*w,.05));p.look(0,-.02+.02*w)},
   bow(p,c,_t,n){const k=beat(n,.05,.75)*(1-beat(n,1.7,2.5));stand(p,0,{wide:-.02,calm:true});p.shift(0,-.02*k,-.1*k);p.set(0,.55*k);p.foot(-1,0,0,0,-.01);p.foot(1,0,0,0,-.01);p.set(1,.32*k);p.set(2,.12*k);p.arm(-1,mix(0,-.55,k),.14,mix(.25,.9,k),-.5*k);p.arm(1,mix(0,.75,k),.05,mix(.25,1.45,k),.85*k)},

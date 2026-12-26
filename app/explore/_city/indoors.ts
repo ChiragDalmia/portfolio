@@ -89,10 +89,11 @@ export class Indoors {
     const c=sheet(128,256),g=c.getContext("2d")!,pos:number[]=[],uv:number[]=[],ink:number[]=[],index:number[]=[];
     for(let i=0;i<9;i++){const x=12+i*13,s=g.createLinearGradient(x-10,0,x+10,0);s.addColorStop(0,"rgba(255,255,255,0)");s.addColorStop(.5,`rgba(255,255,255,${.05+i*5%4*.045})`);s.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=s;g.fillRect(x-10,0,20,256)}
     g.fillStyle="#fff";for(let i=0;i<90;i++){g.globalAlpha=.12+i%3*.1;g.beginPath();g.arc(8+i*47%112,i*83%256,.5+i%4*.22,0,7);g.fill()}g.globalAlpha=1;
-    g.globalCompositeOperation="destination-in";const fade=g.createLinearGradient(0,0,0,256);fade.addColorStop(0,"#fff");fade.addColorStop(.45,"rgba(0,0,0,.7)");fade.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=fade;g.fillRect(0,0,128,256);
+    g.globalCompositeOperation="destination-in";const fade=g.createLinearGradient(0,0,0,256);fade.addColorStop(0,"rgba(0,0,0,0)");fade.addColorStop(.4,"#fff");fade.addColorStop(.6,"rgba(0,0,0,.7)");fade.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=fade;g.fillRect(0,0,128,256);
     const lay=(a:XYZ,b:XYZ,p:XYZ,q:XYZ,k:number)=>{const i=pos.length/3;pos.push(...a,...b,...p,...q);uv.push(0,1,1,1,1,0,0,0);for(let n=0;n<4;n++)ink.push(1,.86,.6,k);index.push(i,i+2,i+1,i,i+3,i+2)};
-    for(const y of [1,1.7,2.45])lay([-1.05,y,.06],[1.05,y,.06],[1.05+y*.5,.03,.06+y*1.9],[-1.05+y*.5,.03,.06+y*1.9],.5);for(let i=0;i<3;i++)lay([-1.05,.03+i*.004,.1],[1.05,.03+i*.004,.1],[2.4,.03+i*.004,5.6],[.1,.03+i*.004,5.6],1.2);
-    const m=inked(pos,uv,ink,index,picture(c),this.light);this.signs.push(m);this.group.add(m);
+    for(const y of [1.9,2.45])lay([-1.05,y,.06],[1.05,y,.06],[1.05+y*.5,.03,.06+y*1.9],[-1.05+y*.5,.03,.06+y*1.9],.5);for(let i=0;i<3;i++)lay([-1.05,.03+i*.004,.1],[1.05,.03+i*.004,.1],[2.4,.03+i*.004,5.6],[.1,.03+i*.004,5.6],1.2);
+    // Dust is not a thing: whatever stands in it, and the focus of the lens, looks straight through.
+    const m=inked(pos,uv,ink,index,picture(c),this.light);m.material.depthWrite=false;this.signs.push(m);this.group.add(m);
   }
   // What a driving test looks like from the inside: six examiners who have seen it all, and the marks of those who came before.
   grounds(k:Mesh){
