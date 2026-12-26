@@ -207,8 +207,8 @@ export function arm(p:Parts,s:number,o:{r?:number;loose?:number;to?:number;c?:RG
   if(o.c){const L=loose,z=o.to!;c.on(A).pen(A,o.m??cloth,o.c,o.d??0);
     if(z!==undefined&&z<.2)cap([[-.145,q*1.06*L],[-z-.03,q*1.1*L],[-z-.042,q*1.12*L],[-z-.04,q*.9*L]],L*.98,p.fit);
     else{cap([[-.145,q*.98*L],[-.175,q*.93*L],[-.2,q*.97*L],[-.225,e*1.03*L],[-.26,e*1*L],[-.29,e*.78*L],[-.312,.006]],L,p.fit);
-      c.on(E);put([[.054,.006],[.034,e*.76*L],[0,e*1*L],[-.022,e*1.07*L],[-.045,e*.99*L],[-.075,e*1.04*L],[-.115,e*.95*L],[-.15,e*.94*L],[-.18,e*.9*L],[-to+.012,e*.88*L],[-to,e*.86*L],[-to+.004,e*.6*L]],E,s+5)}}
-  if(o.cuff){const [w,cc,cd=0,cl=.034]=o.cuff;c.on(E).pen(E,cloth,cc,cd);put([[-to+.004,e*.6],[-to+.002,e*w],[-to-cl*.5,e*w*1.03],[-to-cl,e*w*.96],[-to-cl+.003,e*w*.6]],E,0,.0004)}
+      c.on(E);put([[.054,.006],[.034,e*.76*L],[0,e*1*L],[-.022,e*1.07*L],[-.045,e*.99*L],[-.075,e*1.04*L],[-.115,e*.95*L],[-.15,e*.94*L],[-.18,e*.9*L],[-to+.012,e*.8*L],[-to,e*.74*L],[-to+.004,e*.5*L]],E,s+5)}}
+  if(o.cuff){const [wide,cc,cd=0,cl=.034]=o.cuff,w=wide*.76;c.on(E).pen(E,cloth,cc,cd);put([[-to+.004,e*.5],[-to+.002,e*w],[-to-cl*.5,e*w*1.03],[-to-cl,e*w*.96],[-to-cl+.003,e*.48]],E,0,.0004)}
 }
 // The line over the shoulder from the collar (0) to where the arm drops away (1), for anything worn on it, and the bone it is worn on there.
 export const worn=(p:Parts,i:number,u:number)=>hung(p,i,drop(u*2.7));
