@@ -5,11 +5,11 @@ import { finish,house,start } from "../../../city/games";
 import type { Board } from "../../../city/games";
 import type { Game } from "../../../city/game";
 import type { Town } from "../../../city/town";
-import { Mesh,type Geometry } from "../../../city/mesh";
+import { Mesh,stuff,type Geometry } from "../../../city/mesh";
 import type { Plan,Prop,Sign } from "../../../city/plan";
 import { props,tinted,type PropKind } from "../../../city/props";
 import type { Chunk } from "../../../city/shape";
-import { FAR,MOVING,STILL,color,type Caster } from "./daylight";
+import { FAR,MOVING,STILL,color,type Caster,pare } from "./daylight";
 import { font,picture,sheet,signage,wording } from "./lettering";
 import { specs } from "../../../city/ride";
 import { cityMaterial,sprig,type CityLight } from "./facade";
@@ -89,7 +89,7 @@ export class Scenery {
   }
   lay(chunks:Chunk[]){
     for(const c of chunks){
-      const mesh=new T.Mesh(geometry(c),c.layer==="ground"?this.earth:this.paint) as Caster;mesh.position.set(c.x,0,c.z);mesh.scale.setScalar(cm);mesh.shade=this.cast;
+      const mesh=new T.Mesh(geometry(c),c.layer==="ground"?this.earth:this.paint) as Caster;mesh.position.set(c.x,0,c.z);mesh.scale.setScalar(cm);mesh.shade=this.cast;mesh.parts=c.parts;if(c.parts)pare(mesh,c.parts);
       mesh.matrixAutoUpdate=false;mesh.updateMatrix();this.group.add(mesh);this.chunks.push(mesh);if(c.layer!=="ground"){mesh.layers.enable(STILL);this.still.push(mesh)}
     }
   }
@@ -156,7 +156,7 @@ export class Scenery {
     this.rings.visible=(!missions.busy||!!missions.uses?.includes("sky"))&&(!!game.riding&&!game.riding.ground&&specs[game.riding.model].kind==="plane"||game.hero.state==="chute");
     games.rings.forEach((r,i)=>{const fresh=game.time-r.taken>20;this.rings.setMatrixAt(i,at(r.x,r.y,r.z,0,r.yaw,calm?0:time*.5,(fresh?cm:cm*.35)*r.size));this.rings.setColorAt(i,ink.set(fresh?"#ffb52e":"#4fe3ff").multiplyScalar(fresh?2.1+Math.sin(time*3+i)*.4:.8))});
     this.rings.instanceMatrix.needsUpdate=true;this.rings.instanceColor!.needsUpdate=true;
-    this.plan.parcels.forEach((p,i)=>this.parcels.setMatrixAt(i,game.parcels.has(i)?m.makeScale(0,0,0):at(p.x,p.y+1+Math.sin(time*2.2+i)*.16,p.z,0,time*1.4+i,0,cm*1.25)));this.parcels.instanceMatrix.needsUpdate=true;
+    let near=0;const {x:ex,z:ez}=this.light.eye.value;this.plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i)&&Math.hypot(p.x-ex,p.z-ez)<(this.small?120:260))this.parcels.setMatrixAt(near++,at(p.x,p.y+1+Math.sin(time*2.2+i)*.16,p.z,0,time*1.4+i,0,cm*1.25))});this.parcels.count=near;this.parcels.instanceMatrix.needsUpdate=true;
     this.tally.update(town);this.change(time);
     const eye=this.light.eye.value,h=game.hero;
     this.boards.forEach(b=>{
@@ -196,7 +196,8 @@ export class Scenery {
   }
   cabin(){const k=new Mesh();k.cylinder(0,-1.9,0,1.05,1.1,"#ffffff",8,1.2);k.box(0,-1.3,0,2.2,.12,1.9,"#fff7e8");for(const a of [-1,1])for(const b of [-1,1])k.rod([a*.85,-1.4,b*.6],[a*.7,-.1,b*.5],.05,"#fff7e8",3);k.cylinder(0,.15,0,1.35,.55,"#ffffff",8,.12);return k.build()}
   hoop(){const k=new Mesh(),n=22,p=(i:number,r:number,z:number):[number,number,number]=>[Math.sin(i/n*6.2832)*r,Math.cos(i/n*6.2832)*r,z];for(let i=0;i<n;i++){k.quad(p(i,6.4,.4),p(i+1,6.4,.4),p(i+1,7.2,0),p(i,7.2,0),"#ffffff",1,30);k.quad(p(i,6.4,-.4),p(i+1,6.4,-.4),p(i+1,7.2,0),p(i,7.2,0),"#ffffff",.9,30);k.quad(p(i,6.4,-.4),p(i+1,6.4,-.4),p(i+1,6.4,.4),p(i,6.4,.4),"#ffffff",.8,30)}return k.build()}
-  parcel(){const k=new Mesh();k.box(0,0,0,.95,.7,.75,"#d99a62",0,40,true);k.box(0,.01,0,.99,.74,.2,"#4fe3ff",0,220,true);k.box(0,.01,0,.2,.74,.79,"#4fe3ff",0,220,true);k.box(.16,.44,0,.3,.16,.12,"#4fe3ff",.5,220);k.box(-.16,.44,0,.3,.16,.12,"#4fe3ff",-.5,220);return k.build()}
+  // A courier's box: brown card, tape, an address nobody can read, and one bright band to find it by.
+  parcel(){const k=new Mesh();k.of=stuff.paint;k.box(0,0,0,.8,.56,.6,"#a87f52",0,0,true);k.box(0,.004,0,.12,.57,.61,"#d8c39a",0,0,true);k.box(-.24,0,0,.05,.575,.615,"#4fe3ff",0,170,true);k.box(.2,.283,.06,.26,.006,.3,"#f4efe2");for(let i=0;i<3;i++)k.box(.2,.288,-.02+i*.07,.18-i*.03,.004,.018,"#24304a");k.box(.2,.02,.302,.22,.16,.006,"#f4efe2");return k.build()}
   gull(){
     const g=new T.InstancedBufferGeometry(),n=this.small?10:18;g.setAttribute("position",new T.Float32BufferAttribute([0,0,.5,-.16,0,-.1,.16,0,-.1, -.1,0,.12,-1.25,0,-.18,-.12,0,-.16, .1,0,.12,.12,0,-.16,1.25,0,-.18, 0,0,-.05,-.14,0,-.5,.14,0,-.5],3));
     const mat=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...this.light,flap:{value:0}},vertexShader:`uniform float flap;varying vec3 spot;varying float tip;void main(){float s=instanceMatrix[3].y,t=flap*(.1+fract(s*7.7)*.06)+s*3.;vec3 p=position;tip=abs(p.x);p.y+=abs(p.x)*(.16+.34*sin(flap*(5.+fract(s*3.3)*3.)+s*9.)*step(.15,fract(flap*.07+s)));
