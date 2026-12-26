@@ -50,10 +50,5 @@ export const motors:Record<string,Motor>={
   racer:engine(6,.02,{fire:[0,.125,1/3,.4583,2/3,.7917],runner:[.42,.45],pipe:1.1,tail:.45,muffle:1500,open:34,intake:[[260,2.6,1],[610,3.2,.9],[1320,3.4,.6],[2600,2.6,.35]],block:.5,size:1.3,roar:1.2,level:.76,idle:4300,top:11800,gears:[200,123,88.7,68,54,45,36.3],snap:.2,tyre:[.5,.5],cry:[1.12,1],
     extra:[["turbo",{hz:9800,level:.4}],["whine",{ratio:22,wheel:.72,teeth:11,poles:3,level:.3}]]}),
 };
-// Other people's vehicles, drawn once at a steady pace. `pace` is the speed in
-// metres a second that the moving loop was drawn at, and `loose` how many bits
-// of tin on board are shaken by every turn of the engine.
-const town={pace:14,gear:2};
-export const passing:Record<string,{pace:number;gear?:number;surface?:string;loose?:number}>={
-  hatch:town,sedan:{pace:14},taxi:town,coupe:{pace:14,gear:1},pickup:town,wagon:{pace:14,gear:1},van:town,convertible:town,bus:{pace:13,gear:3},moto:{pace:16,gear:2},buggy:{pace:18,gear:2},comet:{pace:24,gear:2},gold:{pace:24,gear:2},racer:{pace:55,gear:4},plane:{pace:38},ferry:{pace:2.7,surface:"water",loose:3},
-};
+// The car beside you in a race is drawn once, at this many metres a second and in this gear.
+export const rival={pace:55,gear:4};

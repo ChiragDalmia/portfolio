@@ -11,9 +11,3 @@ export function carAt(kmh:number,part:"both"|"tyres"|"engine"="both"):Target{
   });
   return {at:octaves,level,width:1,source:"EU common noise method, light vehicles (Directive 2015/996, table F-1)",link:"https://eur-lex.europa.eu/eli/dir/2015/996/oj"};
 }
-const shore=[100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000];
-export const water:Target={at:shore,level:shore.map(f=>f<=1600?0:-5.5*Math.log2(f/1600)),width:3,
-  source:"Waves at the shore, Tollefsen and Byrne, Canadian Acoustics 39 (2011)",link:"https://jcaa.caa-aca.ca/index.php/jcaa/article/view/2485"};
-// Brightness in hertz of lab-made footsteps that listeners named correctly.
-export const steps={source:"Lab-made footsteps that listeners named by ear, Turchet et al., Applied Acoustics 111 (2016), table 1",link:"https://discovery.ucl.ac.uk/id/eprint/1489922/",
-  bright:{pavement:[1121,2093],wood:[777,1878],water:[935,1905]} as Record<string,[number,number]>};

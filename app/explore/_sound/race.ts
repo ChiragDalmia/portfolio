@@ -3,7 +3,7 @@ import type {Frame} from "../grand-prix/drive";
 import type {Bank} from "./bank";
 import {once} from "./cues";
 import {Drive} from "./drive";
-import {motors,passing} from "./motors";
+import {motors,rival} from "./motors";
 import {Bed,follow,Mover,type Stage} from "./stage";
 
 const top=88,ribs=7,grass=7.65;
@@ -50,7 +50,7 @@ export class Race {
       this.rival.connect(this.other.wire);this.rival.start(now,Math.random());
     }
     const ahead=near.s-s,d=Math.hypot(ahead,near.x-x);
-    follow(this.rival.playbackRate,clamp(Math.sqrt(near.speed/passing.racer.pace),.5,1.4),now,.08);
+    follow(this.rival.playbackRate,clamp(Math.sqrt(near.speed/rival.pace),.5,1.4),now,.08);
     this.other.move(d,(near.x-x)/(2.5+Math.abs(ahead)*.25),7/(7+d)*.42*clamp(near.speed/8)*clamp((190-d)/60),18000/(1+(d/45)**1.3)*(ahead<0?.7:1),now);
   }
   mute(){

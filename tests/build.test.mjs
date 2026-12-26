@@ -16,13 +16,13 @@ test("two builds agree, every name matches its contents and the game asks for th
   const again=await bundle();
   assert.deepEqual(again.manifest,manifest);assert.deepEqual(again.files,files);
   assert.equal(digest(JSON.stringify({...manifest,revision:""})),manifest.revision);
-  assert.equal(files.size,4);
+  assert.equal(files.size,4+Object.keys(manifest.audio).length);
   for(const [name,body] of files)assert.equal(digest(name.endsWith(".bin")?gunzipSync(body):body),name.slice(0,40));
   assert.equal(pack,manifest.models,"Run node tools/city/build.ts and commit city/pack.ts");
   assert.equal(files.get(pack)[9],255);
   assert.ok(files.get(pack).length<56*1024);
-  // What travels: scores are text and pack to a third.
-  for(const name of Object.values(manifest.sound))assert.ok(gzipSync(files.get(name)).length<38*1024,name+" is "+gzipSync(files.get(name)).length);
+  // What travels before anything is heard.
+  for(const name of Object.values(manifest.sound))assert.ok(gzipSync(files.get(name)).length<24*1024,name+" is "+gzipSync(files.get(name)).length);
 });
 test("the pack returns each model as drawn, with a sound rig, and every vehicle and character has one",()=>{
   const all=readModels(Uint8Array.from(gunzipSync(files.get(pack))).buffer);

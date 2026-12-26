@@ -2,7 +2,9 @@ import { readModels, type ModelData } from "./model.ts";
 import { Delivery } from "./delivery.ts";
 import { first,pack,weights } from "./pack.ts";
 
-export type Manifest={format:number;revision:string;models:string;sound:{render:string;live:string};mason:string;licences:string;people:Record<string,string>;voices?:Record<string,[file:string,seconds:number]>};
+// What it is: a loop, a few takes of one thing, the cycles of an engine, or a track for a radio. Each cut is where it starts and how long it runs, in seconds; an engine adds its pitch, its turns and its load.
+export type Recording=[file:string,seconds:number,kind:"loop"|"shots"|"bank"|"track",cuts:number[][]];
+export type Manifest={format:number;revision:string;models:string;sound:{render:string;live:string};mason:string;licences:string;people:Record<string,string>;audio:Record<string,Recording>};
 export const base="/port510/",format=2;
 export const validName=/^[a-f0-9]{40}\.(?:bin|js|txt|mp3|avif)$/;
 export function address(key:string) {

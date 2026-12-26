@@ -2,7 +2,7 @@ import {vary} from "./dsp.ts";
 import type {Cue} from "../stage/cue";
 import type {Bank} from "./bank.ts";
 import type {Cast,Stage} from "./stage.ts";
-import {nearest} from "./tuning.ts";
+import {nearest} from "./bars.ts";
 
 // Things on the desk and in the garage that have a sound of their own.
 // Anything else sounds like a tap on whatever it is made of.
@@ -15,7 +15,7 @@ export const prop=(stage:Stage,bank:Bank,{name,material,force,pan}:Cue)=>once(st
 // Struck bars, one after another and slightly uneven, as a hand would play.
 // The phrase waits until every bar in it has been drawn.
 export function ring(stage:Stage,bank:Bank,notes:number[]){
-  const bars=notes.map(note=>nearest("bar",note)),keys=new Set(bars.map(b=>b.key));
+  const bars=notes.map(note=>nearest(note)),keys=new Set(bars.map(b=>b.key));
   let left=keys.size;
   for(const key of keys)bank.soon(key,()=>{
     if(--left)return;
