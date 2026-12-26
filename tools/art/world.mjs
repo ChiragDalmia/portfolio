@@ -116,7 +116,7 @@ async function shapes(small){
     const kits=(own.has(name)?[0,1,2]:[0]).map(l=>{const k=new Kit();f(k,l);k.A=shade(k);return k}),all=new Kit();all.A=[];const lods=[];let from=0;
     for(const k of kits){for(const p of "PNUCWLFA")for(const v of k[p])all[p].push(v);lods.push(k.I.map(i=>i+from));from+=k.P.length/3}
     if(kits.length===1){const P=new Float32Array(all.P),I=new Uint32Array(all.I.length?all.I:lods[0]),att=new Float32Array(all.P.length/3*6);for(let i=0;i<att.length/6;i++){att.set(all.N.slice(i*3,i*3+3),i*6);att.set(all.C.slice(i*3,i*3+3).map(v=>v/255),i*6+3)}
-      const less=(share,error)=>Array.from(simpler(I,P,att,6,[.25,.25,.25,.5,.5,.5],Math.max(24,Math.round(I.length*share/3))*3,error));if(small)lods[0]=less(.32,.02);lods.push(less(small?.12:.3,.03),less(small?.04:.08,.09))}
+      const many=name==="parasol"&&small?3:1,less=(share,error)=>Array.from(simpler(I,P,att,6,[.25,.25,.25,.5,.5,.5],Math.max(24,Math.round(I.length*share*many/3))*3,error));if(small)lods[0]=less(.32,.02);lods.push(less(small?.12:.3,.03),less(small?.04:.08,.09))}
     if(small&&lods.length===3&&own.has(name))lods[0]=lods[1];
     // Only the corners somebody uses, in the order they are first asked for.
     const map=new Map(),order=[],same=new Map(),key=i=>[...all.P.slice(i*3,i*3+3).map(v=>v.toFixed(5)),...all.N.slice(i*3,i*3+3).map(v=>v.toFixed(2)),...all.U.slice(i*2,i*2+2).map(v=>v.toFixed(4)),...all.C.slice(i*3,i*3+3).map(Math.round),all.L[i],all.F[i]].join();

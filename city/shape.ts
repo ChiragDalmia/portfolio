@@ -6,20 +6,20 @@ import { clamp,offset,random } from "./spatial.ts";
 
 const ink="#2b313b",milk="#ece6da",cream="#ffd28e",glass="#24506e",lemon="#e0a63a",red="#c9463c",wood="#a0744f",plank="#b48a63",sand="#e6d2a8";
 const planks=["#b9906a",plank,"#a87f5a","#c19a74"],paving="#b3aca0",tarry="#5b605b",yard="#5d5d60",kerb="#c2beb5",line="#e6e3da",amber="#d9a13c";
-export type Chunk=Geometry&{x:number;z:number;layer:"ground"|"solid";parts?:number[]};
+export type Chunk=Geometry&{x:number;z:number;layer:"ground"|"solid";parts?:number[];trim?:number[]};
 const tile={ground:320,solid:160};
 // Hands out a fresh mesh before one can overflow its 16-bit indices.
 // A tile's triangles in sixteen squares, one after another, so a shadow can draw the squares it needs.
-// Eight numbers each: the first index, how many, and the box they fill in metres.
+// Eight numbers each: the first index, how many, and the box they fill in metres. Faces no bigger than a hand come last, as the trim.
 function sorted(m:Mesh){
-  const {positions:p,indices:I,origin}=m,side=tile.solid/4,bins:number[][]=Array.from({length:16},()=>[]),parts:number[]=[],cell=(v:number)=>clamp(Math.floor(v/300/side)+2,0,3);
-  for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3;bins[cell(p[a]+p[b]+p[c])*4+cell(p[a+2]+p[b+2]+p[c+2])].push(I[i],I[i+1],I[i+2])}
-  let n=0;for(const list of bins){
+  const {positions:p,indices:I,origin}=m,side=tile.solid/4,bins:number[][]=Array.from({length:32},()=>[]),parts:number[]=[],trim:number[]=[],cell=(v:number)=>clamp(Math.floor(v/300/side)+2,0,3);
+  for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3;const u=[0,1,2].map(n=>p[b+n]-p[a+n]),v=[0,1,2].map(n=>p[c+n]-p[a+n]),fine=Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])<1600;bins[(fine?16:0)+cell(p[a]+p[b]+p[c])*4+cell(p[a+2]+p[b+2]+p[c+2])].push(I[i],I[i+1],I[i+2])}
+  let n=0;for(const [k,list] of bins.entries()){
     if(!list.length)continue;const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity],from=n;
     for(const i of list){I[n++]=i;for(let k=0;k<3;k++){const v=p[i*3+k]/100;if(v<lo[k])lo[k]=v;if(v>hi[k])hi[k]=v}}
-    parts.push(from,list.length,lo[0]+origin.x,lo[1],lo[2]+origin.z,hi[0]+origin.x,hi[1],hi[2]+origin.z);
+    (k<16?parts:trim).push(from,list.length,lo[0]+origin.x,lo[1],lo[2]+origin.z,hi[0]+origin.x,hi[1],hi[2]+origin.z);
   }
-  return parts;
+  return {parts,trim};
 }
 export class Sink {
   open=new Map<number,Mesh>();done:Chunk[]=[];
@@ -29,7 +29,7 @@ export class Sink {
     if(!m){m=new Mesh({x:(i+.5)*size,z:(j+.5)*size});if(layer==="ground")m.of=0;this.open.set(k,m)}
     return m;
   }
-  close(m:Mesh,layer:Chunk["layer"]){if(!m.indices.length)return;const parts=layer==="solid"?sorted(m):undefined;this.done.push({...m.build(),x:m.origin.x,z:m.origin.z,layer,parts})}
+  close(m:Mesh,layer:Chunk["layer"]){if(!m.indices.length)return;const cut=layer==="solid"?sorted(m):{};this.done.push({...m.build(),x:m.origin.x,z:m.origin.z,layer,...cut})}
   finish(){for(const [k,m] of this.open)this.close(m,k&1?"ground":"solid");this.open.clear();return this.done}
 }
 function local(m:Mesh,x:number,y:number,z:number,yaw:number){

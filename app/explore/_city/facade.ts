@@ -4,7 +4,7 @@ import { paintMaterial,type Light } from "./rig";
 // What a lawn is coloured, seen from above.
 export const turf=`vec3 turf(vec2 p){vec4 g=texture2D(grain,p*.021);return mix(vec3(.085,.125,.036),mix(vec3(.15,.155,.055),vec3(.055,.1,.028),texture2D(grain,p.yx*.173).g),smoothstep(.3,.7,g.r));}`;
 // Where rain gathers: low places in the road, the same for the road itself and for the lights lying on it.
-export const soak=`float soak(vec4 g,vec4 f,vec4 m){return smoothstep(.53,.63,g.b*.55+f.r*.2+m.g*.25);}`;
+export const soak=`float soak(vec4 g,vec4 f,vec4 m){return smoothstep(.572,.592,g.b*.55+f.r*.2+m.g*.25);}`;
 // Only the city uses these: textures and baked light that arrive once the game is running, and a finish for walls, windows and ground.
 export const facade=`
 uniform mediump sampler2DArray skins;uniform float detail;
