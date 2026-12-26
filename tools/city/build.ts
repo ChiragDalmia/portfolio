@@ -26,6 +26,7 @@ export async function bundle() {
   zipped[9]=255;
   const manifest:Manifest={format,revision:"",models:put(models,"bin",zipped),
     sound:{render:await script("app/explore/_sound/worker.ts"),live:await script("app/explore/_sound/live.ts")},
+    mason:await script("city/mason.ts"),
     licences:put(Buffer.from(readFileSync("city/art/licences.txt","utf8").replaceAll("\r\n","\n")),"txt"),people:{}};
   // A recording for any line of the script goes in city/voice, named after the line: khan-drive.mp3 is "khan-drive".
   const booth="city/voice/",takes=existsSync(booth)?readdirSync(booth).filter(n=>n.endsWith(".mp3")).sort():[];
@@ -42,8 +43,9 @@ export async function publish(root="public/port510") {
   for(const name of readdirSync(packs))if(!files.has(name))rmSync(packs+name);
   for(const [name,body] of files)writeFileSync(packs+name,body);
   writeFileSync(root+"/current.json",JSON.stringify(manifest));
-  // What the first picture needs is known before anything has been fetched.
-  const first=Object.fromEntries(["core.moves","max.s.body","max.s.color","max.s.relief"].map(n=>[n,manifest.people[n]])),line="export const pack="+JSON.stringify(manifest.models)+";\nexport const first:Record<string,string>="+JSON.stringify(first)+";\n";
+  // What the first picture needs is known before anything has been fetched, and so is how much of it there is.
+  const first=Object.fromEntries(["core.moves","max.s.body","max.s.color","max.s.relief"].map(n=>[n,manifest.people[n]])),weights=Object.fromEntries([manifest.models,...Object.values(first)].map(n=>[n,files.get(n)!.length]));
+  const line="export const pack="+JSON.stringify(manifest.models)+",mason="+JSON.stringify(manifest.mason)+";\nexport const first:Record<string,string>="+JSON.stringify(first)+";\nexport const weights:Record<string,number>="+JSON.stringify(weights)+";\n";
   if(readFileSync("city/pack.ts","utf8")!==line)writeFileSync("city/pack.ts",line);
   return {manifest,files};
 }

@@ -5,6 +5,7 @@ import { Component,Suspense,useEffect,useEffectEvent,useRef,useState,useSyncExte
 import { flushSync } from "react-dom";
 import type { Hut } from "../../../city/guide";
 import type { SessionProps } from "./entry";
+import { building,progress } from "./site";
 
 const trouble={
   graphics:["This browser can’t draw the beach","It needs WebGL 2, which is missing or switched off here. Every project below works without it."],
@@ -33,10 +34,11 @@ function Stage({works,at,poster,met,fail}:{works:Hut[];at?:string;poster:ReactNo
   useEffect(()=>{
     if(!plays(read()))return;
     let here=true;const face=getComputedStyle(stage.current!).getPropertyValue("--display").split(",")[0];
+    building(works);
     // Signs and speech are drawn with the display face, so it has to arrive first.
-    Promise.all([whole(),document.fonts.load("italic 800 1em "+face).catch(()=>{})]).then(([m])=>{if(here)setSession(()=>m.Session)},()=>{if(here)lost("network")});
+    Promise.all([whole(),document.fonts.load("italic 800 1em "+face).catch(()=>{})]).then(([m])=>{if(here){progress.set("script",1);setSession(()=>m.Session)}},()=>{if(here)lost("network")});
     return ()=>{here=false};
-  },[]);
+  },[works]);
   function open(){
     flushSync(()=>{setReady(true);met()});const node=stage.current;
     if(location.hash&&plays(read()))history.replaceState(history.state,"",location.pathname+location.search);

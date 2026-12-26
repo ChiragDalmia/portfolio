@@ -3,7 +3,7 @@ import type { Actor,Game } from "../../../city/game";
 import { first } from "../../../city/pack";
 import { clamp,mix,smooth,wrap } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
-import { address,current,fetched } from "../../../city/transport";
+import { bring,current,fetched } from "../../../city/transport";
 import type { Caster } from "./daylight";
 import { Doll } from "./doll";
 import { ARM,BROW,CALF,CHEST,CLAV,CORNER,EYE,FOOT,FORE,Feet,HAND,HEAD,JAW,LIDB,LIDT,LIP,NECK,PELVIS,Pose,SPINE,Spring,THIGH,TOE,WAIST,arms as armsOnly,gait,readMoves,upper,type Move } from "./motion";
@@ -30,7 +30,7 @@ export class People {
   // The player's own body, small, before anything else. The rest of the town follows once the city is open.
   async open(){await Promise.all([this.learn("core"),this.bring("max",1,true)])}
   async learn(name:string){for(const m of readMoves(await fetched(this.files[name+".moves"])))this.moves.set(m.name,m)}
-  private async picture(key:string){const r=await fetch(address(key));if(!r.ok)throw new Error("Something did not load");return createImageBitmap(await r.blob(),{premultiplyAlpha:"none",colorSpaceConversion:"none"})}
+  private picture(key:string){return bring(key,async r=>createImageBitmap(await r.blob(),{premultiplyAlpha:"none",colorSpaceConversion:"none"}))}
   private async clothes(name:string,size:string,layers:number){const [a,b]=await Promise.all([this.picture(this.files[name+size+".color"]),this.picture(this.files[name+size+".relief"])]);return this.press.press(a,b,layers)}
   async bring(name:string,copies:number,tiny=false){
     const fig=readFigure(await fetched(this.files[name+(tiny?".s":"")+".body"])),wear=await this.clothes(name,tiny||this.small&&name!=="max"?".s":"",fig.layers);if(this.gone)return;

@@ -24,7 +24,7 @@ export type Person=Point&{yaw:number;y?:number;kind:string;name:string;walk:numb
 export type Bit=Point&{kind:"box"|"drum"|"ball"|"gable"|"wedge"|"pane"|"mural"|"shop"|"rod"|"wire";y:number;yaw:number;w:number;h:number;d:number;color:string;glow:number;sides:number};
 export type Signal=Prop&{axis:0|1};
 export type Pad=Point&{w:number;d:number;yaw:number;y:number;color:string;skin:number;round?:number};
-export type Plan={tracks:Track[];heights:Float32Array;zone:Uint8Array;pads:Pad[];bits:Bit[];signals:Signal[];blocks:Block[];buildings:Building[];props:Prop[];signs:Sign[];glows:Glow[];parked:Parked[];people:Person[];spots:Record<string,Spot>;ramps:Spot[];parcels:Spot[];works:{id:string;title:string;x:number;z:number;yaw:number}[];rng:Rng};
+export type Plan={tracks:Track[];heights:Float32Array;zone:Uint8Array;pads:Pad[];bits:Bit[];signals:Signal[];blocks:Block[];buildings:Building[];props:Prop[];signs:Sign[];glows:Glow[];parked:Parked[];people:Person[];spots:Record<string,Spot>;ramps:Spot[];parcels:Spot[];works:{id:string;title:string;x:number;z:number;yaw:number}[]};
 const deco=["#ecd2c3","#cddcd3","#e6c3c0","#efe6cc","#d0d8e2","#dfb196","#dbe0c8","#ddd2dc"];
 const stucco=["#d3aa7e","#b9735c","#dfcaa0","#93a69d","#c79a8d","#a3aebd","#cfb57c","#a88484","#a5b094","#e8dcc6"];
 const glassy=["#4b6b7a","#40596a","#5c7686","#4c5f78","#4a6e70"];
@@ -35,7 +35,7 @@ export const mooring={x:111.8,z:402};
 const leaves=["#67833f","#748f4a","#5b7640","#7f9650","#8b9558","#6e8848"],shrubs=["#5f7c42","#6f8a4c","#84915a","#5a743f"];
 const hotels=["The Conch","Starfish","La Brisa","The Avalon Bay","Coral Court","The Tide","Hotel Papaya","The Sunset 8","Casa Neón","The Lido","Saltwater","The Gull"];
 const shops=["Mango Records","Hot Dang Dogs","Wax & Fin","Taco Volcano","Pawn Stars Moon","Cup O' Sun","Lucky Laundry","Neon Nails","Big Fish Sushi","Bao Down","Vinyl Fantasy","Rent-a-Raft","Dr. Donut","Cash 4 Clams","Snorkel Shack","The Pickle Bar","Flip Flop Shop","Guava Grill","Tiki Tattoo","Paradise Pawn"];
-type Work={id:string;title:string};
+export type Work={id:string;title:string};
 
 const slab:Record<string,number>={shop:.32,deco:.4,tower:.4,mansion:.45};
 // The smallest box round a road.
@@ -379,7 +379,7 @@ export function plan(works:Work[]=[]):Plan{
   // Nothing stands on a doorstep.
   for(const b of buildings)if(b.name){const p=step(b);for(let i=list.length;i--;)if(Math.hypot(list[i].x-p.x,list[i].z-p.z)<1.7&&!placed.has(list[i]))list.splice(i,1)}
   blocks.push(...footings(blocks,ground));
-  return {tracks,heights:h,zone,pads,bits,signals,blocks,buildings,props:list,signs,glows,parked,people,spots,ramps,parcels,works:huts,rng};
+  return {tracks,heights:h,zone,pads,bits,signals,blocks,buildings,props:list,signs,glows,parked,people,spots,ramps,parcels,works:huts};
 }
 // Where the planter on one side of a hotel's entrance tower stands, from the middle of the hotel.
 export function planter(b:Building,side:number){

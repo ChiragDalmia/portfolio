@@ -1,0 +1,41 @@
+import type { Load } from "../../../city/mason";
+import { mason } from "../../../city/pack";
+import type { Plan,Work } from "../../../city/plan";
+import type { Chunk } from "../../../city/shape";
+import { address,van } from "../../../city/transport";
+
+// How far along the city is, from 0 to 1. The game is one part script, one part parcels, one part building and one part paint.
+const share={script:.3,parcels:.3,city:.2,paint:.2};
+type Step=keyof typeof share;
+class Progress {
+  done:Record<Step,number>={script:0,parcels:0,city:0,paint:0};best=0;moved=0;ears=new Set<()=>void>();
+  constructor(){van.heard=()=>this.set("parcels",van.part)}
+  // It never runs backwards, also when a parcel has to be sent again.
+  set(step:Step,part:number){this.done[step]=part;const n=(Object.keys(share) as Step[]).reduce((sum,k)=>sum+share[k]*this.done[k],0);if(n>this.best){this.best=n;this.moved=performance.now()}for(const ear of this.ears)ear()}
+  get stuck(){return van.stuck}
+  listen(ear:()=>void){this.ears.add(ear);return ()=>void this.ears.delete(ear)}
+}
+export const progress=new Progress();
+
+export type Site={plan:Promise<Plan>;chunks:Promise<Chunk[]>};
+let site:Site|undefined;
+// Should the thread fail to start, the page does the work itself.
+async function byHand(works:Work[]){const [{plan},{shape}]=await Promise.all([import("../../../city/plan"),import("../../../city/shape")]),made=plan(works);return {made,chunks:()=>shape(made)}}
+// The city is planned and built on another thread from the first moment, and once per visit.
+export function building(works:Work[],from={x:0,z:0}):Site{
+  if(site)return site;
+  let planned!:(p:Plan)=>void,built!:(c:Chunk[])=>void,no!:(e:unknown)=>void;const list:Chunk[]=[];
+  const plan=new Promise<Plan>((yes,fail)=>{planned=yes;no=fail}),chunks=new Promise<Chunk[]>((yes,fail)=>{built=yes;const was=no;no=e=>{was(e);fail(e);site=undefined}});chunks.catch(()=>{});plan.catch(()=>{});
+  const start=(turn:number)=>{
+    let heard=false;const again=()=>{worker.terminate();if(heard||turn>2)void byHand(works).then(({made,chunks})=>{planned(made);built(chunks());progress.set("city",1)}).catch(no);else setTimeout(()=>start(turn+1),300*turn)};
+    const worker=new Worker(address(mason),{type:"module",name:"Port 510 city"});
+    worker.onerror=e=>{e.preventDefault();again()};
+    worker.onmessage=(e:MessageEvent<Load>)=>{
+      const m=e.data;if("fault" in m){heard=true;again();return}heard=true;
+      if("plan" in m){planned(m.plan);progress.set("city",.5);return}
+      list.push(...m.chunks);progress.set("city",.5+.5*list.length/(list.length+m.left));if(!m.left){worker.terminate();built(list)}
+    };
+    worker.postMessage({works,...from});
+  };
+  site={plan,chunks};start(1);return site;
+}

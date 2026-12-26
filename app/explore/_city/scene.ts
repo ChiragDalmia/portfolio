@@ -54,7 +54,7 @@ let gear:[typeof Stage,typeof Weather,typeof Indoors,typeof import("./effects")]
 export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works:{title:string;x:number;z:number}[];level:number};
 export type Beat={strong:number;weak:number;ms:number};
 export class Scene {
-  gone=false;town:Town;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors?:Indoors;
+  gone=false;town:Town;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;people:People;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors?:Indoors;
   plate:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;loss=0;shot?:Look;cuts=-1;stage?:Stage;weather?:Weather;staging?:Promise<void>;effects?:typeof import("./effects");stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;unrest=3;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;
   jobs:(()=>unknown)[]=[];weak:boolean;bake?:Bake;baking?:Generator|null;sent?:Promise<void>;busy=0;usual=8;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,town:Town,models:Map<string,ModelData>,chunks:Chunk[]|undefined,o:Options){
@@ -63,7 +63,7 @@ export class Scene {
     const {light,scene}=this;light.haze.value=.34;light.wind.value=.42;
     this.sky=heavens(light,o.fine,coastMap());scene.add(this.sky.dome,this.sky.water);
     this.cinema=new Cinema(this.renderer,o.small,light);this.shadows=new Shadows(this.renderer,light,o.small);light.direct.value=this.cinema.capable&&o.level<4?0:1;
-    this.scenery=new Scenery(scene,light,game.plan,o.small,o.fine);this.players=new Players(scene,light,models,game,o.small,o.fine);{const p=new People(scene,light,this.renderer,o.small,o.fine);p.open().then(()=>{this.players.people=p;return p.rest()}).catch(e=>console.error(e))}
+    this.scenery=new Scenery(scene,light,game.plan,o.small,o.fine);this.players=new Players(scene,light,models,game,o.small,o.fine);this.people=new People(scene,light,this.renderer,o.small,o.fine);
     this.guide=new Guide(scene,light);this.air=new Particles(scene,light,o.small?260:620);this.skids=new Skids(scene,light.time);this.foam=new Skids(scene,light.time,light);this.talk=new Talk(9);
     this.plate=new Plate(scene,light);this.chart=new Chart(light,game.plan,o.stamps,o.works,o.small);
     this.canopy=new T.Mesh(geometry(parachute()),this.scenery.paint);this.canopy.scale.setScalar(.01);this.canopy.shade=this.scenery.cast;this.canopy.layers.enable(3);this.canopy.visible=false;scene.add(this.canopy);
@@ -74,11 +74,13 @@ export class Scene {
     // The shaders write finished colour themselves, so drawing straight to the glass needs no second set.
     scene.matrixWorldAutoUpdate=true;this.renderer.outputColorSpace=T.LinearSRGBColorSpace;
   }
+  // The player's own body. The finer one follows by itself.
+  async body(){const p=this.people;await p.open();if(this.gone)return;this.players.people=p;setTimeout(()=>{if(!this.gone)p.rest().catch(()=>{})},1500)}
   // Every event in the simulation has a look.
   play(e:Event,game:Game){this.effects?.play(this,e,game)}
   private crew(){const [S,W,I,E]=gear!,{scenery}=this,rooms=new I(this.scene,this.light,scenery.paint,scenery.cast,this.players.fine);void this.ready(rooms.shell);this.indoors=rooms;this.effects=E;this.weather=new W(this,this.town);this.stage=new S(this)}
   // Lights a set brings with it: every one that is up now, each time that changes. They join the baked light of the street.
-  lay(chunks:Chunk[]){this.scenery.lay(chunks);this.lens.walls=new Walls(chunks);this.lens.still=true}
+  lay(chunks:Chunk[]){this.scenery.lay(chunks);this.lens.walls.add(chunks);this.lens.still=true}
   rank(level:number){this.level=level;this.light.direct.value=this.cinema.capable&&level<4?0:1}
   // Where a point of the world falls on the glass, both axes from -1 to 1.
   where(x:number,y:number,z:number){v.set(x,y,z).project(this.eye);return [v.x,v.y] as const}
@@ -93,7 +95,7 @@ export class Scene {
     dot.dispose();this.busy--;
   }
   // Every shader is started together, and each is drawn once out of sight the moment it is ready, because Windows finishes a shader on its first draw.
-  async warm(town:Town,goal?:Point){
+  async warm(town:Town,goal?:Point,tell?:(part:number)=>void){
     const r=this.renderer,draw=r.render,end=performance.now()+6000,met=new Set<string>();let left:[T.Mesh,{isReady():boolean}][]=[];
     // Two hundred buildings share three materials, so one mesh of each kind stands in for all of them.
     const meet=(o:T.Object3D)=>{
@@ -103,13 +105,13 @@ export class Scene {
     // What is already here goes first, so its shaders compile while the characters are made.
     this.scene.traverse(meet);r.render=s=>s.traverse(meet);this.prepare(town,goal,1/60);const shy:T.Object3D[]=[];this.scene.traverse(o=>{if(!o.visible){o.visible=true;shy.push(o)}});
     try{meet(new T.Mesh(this.canopy.geometry,this.scenery.earth));meet(this.chart.mesh);this.draw(town)}finally{r.render=draw;for(const o of shy)o.visible=false}
-    const dot=new T.WebGLRenderTarget(4,4),stage=new T.Scene();
+    const dot=new T.WebGLRenderTarget(4,4),stage=new T.Scene(),all=left.length;
     while(!this.gone&&left.length&&performance.now()<end){
-      const now=left.filter(([,p])=>p.isReady());left=left.filter(l=>!now.includes(l));
+      tell?.(1-left.length/all);const now=left.filter(([,p])=>p.isReady());left=left.filter(l=>!now.includes(l));
       if(now.length){stage.children=now.map(([one])=>one);r.setRenderTarget(dot);r.render(stage,this.eye);for(const [one] of now)(one as T.InstancedMesh).dispose?.()}
       if(left.length)await new Promise(done=>setTimeout(done,4));
     }
-    dot.dispose();this.version++;
+    dot.dispose();this.version++;tell?.(1);
   }
   // The crew's own gear comes with the story, after the first picture or with it, and so does the inside of every room.
   send(){this.players.fetch();if(!this.stage)this.staging??=Promise.all([import("./stage"),import("./weather"),import("./indoors"),import("./effects")]).then(([a,b,c,d])=>{gear=[a.Stage,b.Weather,c.Indoors,d];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}

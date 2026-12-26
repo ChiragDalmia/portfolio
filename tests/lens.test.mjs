@@ -11,7 +11,7 @@ import {Town} from "../city/town.ts";
 import {open} from "./reels/run.mjs";
 
 const load=async file=>{const o=await build({entryPoints:[new URL("../app/explore/_city/"+file,import.meta.url).pathname.replace(/^\/(\w:)/,"$1")],bundle:true,write:false,format:"cjs",platform:"node",logLevel:"error",external:["three","./wing","./framing"]});const m={exports:{}};new Function("module","exports","require",o.outputFiles[0].text)(m,m.exports,createRequire(import.meta.url));return m.exports};
-const {Lens,Walls}=await load("lens.ts"),T=await import("three"),city=plan(works),chunks=shape(city),walls=new Walls(chunks),town=new Town(city,{name:"Max"}),game=town.game,{hero,world}=game,{story}=town;
+const {Lens,Walls}=await load("lens.ts"),T=await import("three"),city=plan(works),chunks=shape(city),walls=new Walls().add(chunks),town=new Town(city,{name:"Max"}),game=town.game,{hero,world}=game,{story}=town;
 story.load(reels);story.started=story.prompt=false;
 
 // Everything that is drawn near a place, worked out here rather than by the camera.

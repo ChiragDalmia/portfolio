@@ -1,10 +1,9 @@
 import type { Coach } from "../../../city/coach";
 import type { Command,Event,Game } from "../../../city/game";
 import { usual } from "../../../city/menu";
-import { plan } from "../../../city/plan";
 import { fresh,type Save,type Settings } from "../../../city/save";
 import { specs } from "../../../city/ride";
-import { shape } from "../../../city/shape";
+import type { Chunk } from "../../../city/shape";
 import { clamp,wrap,type Point } from "../../../city/spatial";
 import { lead } from "../../../city/story";
 import { Town } from "../../../city/town";
@@ -16,6 +15,7 @@ import type { SessionProps } from "./entry";
 import { Hud,type Go } from "./hud";
 import type { Scene } from "./scene";
 import type { Sound } from "./sound";
+import { building,progress } from "./site";
 import { hushed,Store } from "./store";
 
 // Asked for at once, so the models travel while the city is being planned.
@@ -46,13 +46,15 @@ const marks=(s:Settings)=>({sound:s.sound,music:s.music,captions:s.captions,moti
 const keepsake=(c:Scene)=>({hour:c.hour,yaw:c.lens.yaw,pitch:c.lens.pitch,pin:c.chart.pin,left:c.sand.left,at:c.sand.at});
 const wear=(c:Scene,k:ReturnType<typeof keepsake>)=>{const {hour,yaw,pitch,pin,left,at}=k;Object.assign(c,{hour});Object.assign(c.lens,{yaw,pitch,still:true});c.chart.pin=pin;Object.assign(c.sand,{left,at})};
 // The city holds its breath while you read about a project, then carries on from the same second.
-let nap:{save:Save;town:Town;chunks?:ReturnType<typeof shape>;tips:Set<string>;roamed:number;look:ReturnType<typeof keepsake>}|undefined;
+let nap:{save:Save;town:Town;chunks?:Chunk[];tips:Set<string>;roamed:number;look:ReturnType<typeof keepsake>}|undefined;
 // Opening a sleeping sound card stops a page on Windows for a third of a second, so a silent clip wakes it first.
 const rouse=async()=>{if(!/Windows/.test(navigator.userAgent))return false;try{const hush=new Audio(new URL("../_sound/hush.wav",import.meta.url).href);hush.muted=true;return await Promise.race([hush.play().then(()=>true),new Promise<boolean>(r=>setTimeout(r,1500,false))])}catch{return false}};
+// Lets the page draw a frame between two pieces of work.
+const breath=()=>new Promise<void>(done=>{const next=(globalThis as {scheduler?:{yield?:()=>Promise<void>}}).scheduler;if(next?.yield)void next.yield().then(done);else setTimeout(done)});
 export class Play {
   props:SessionProps;canvas:HTMLCanvasElement;glass:HTMLElement;off=new AbortController();store=new Store();save:Save=fresh();town!:Town;hud!:Hud;scene!:Scene;controls!:Controls;sound?:Sound;audio?:AudioContext;awake?:Promise<boolean>;
   clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;ready=false;gone=false;lost=false;leaving=false;
-  saved=0;loud=false;roamed=0;tips=new Set<string>();coach?:Coach;pace=1;world=0;job="";drop=0;behind=0;better?:number;due=0;spoken="";told="";gaps:number[]=[];voices:NonNullable<Manifest["voices"]>={};chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
+  saved=0;loud=false;roamed=0;tips=new Set<string>();coach?:Coach;pace=1;world=0;job="";drop=0;behind=0;better?:number;due=0;spoken="";told="";gaps:number[]=[];voices:NonNullable<Manifest["voices"]>={};chunks?:Chunk[];fleet?:Awaited<ReturnType<typeof models>>;
   constructor(canvas:HTMLCanvasElement,glass:HTMLElement,props:SessionProps){this.canvas=canvas;this.glass=glass;this.props=props}
   get game(){return this.town.game}
   get story(){return this.town.story}
@@ -62,21 +64,18 @@ export class Play {
   async boot(){
     const gl=this.canvas.getContext("webgl2",{alpha:false,antialias:false,stencil:false,depth:true,powerPreference:"high-performance"});if(!gl)throw new Error("webgl");this.gl=gl;
     if(!hushed())this.awake=rouse();
-    // The city is planned while the rest is still on its way, and takes shape then too if the line is slow. A slow phone
-    // needs a moment to unpack what has already arrived, and the shaders should not wait behind the city for that.
-    const parts=Promise.all([models(),this.props.scene()]),opened=this.store.open(),laid=nap?undefined:plan(this.props.works);
-    if(laid&&!await Promise.race([parts,new Promise(r=>setTimeout(r,200))]))this.chunks=shape(laid);
-    const [fleet,view]=await parts,saved=await opened;await document.fonts?.ready;if(this.gone)return;
+    // The city is built on another thread, the parcels travel, and the page only ever waits for the slowest of them.
+    const site=nap?undefined:building(this.props.works),opened=this.store.open(),[fleet,view]=await Promise.all([models(),this.props.scene()]),saved=await opened;await document.fonts?.ready;if(this.gone)return;
     this.fleet=fleet;this.save=(this.store.state==="visit"?nap?.save:undefined)??saved??nap?.save??fresh({contrast:matchMedia("(prefers-contrast: more)").matches});
     if(!this.settings.chosen)this.settings.motion=matchMedia("(prefers-reduced-motion: reduce)").matches?0:1;
     const s=this.save,rest=nap&&nap.save.cash===s.cash&&nap.save.done===s.done&&nap.save.mission===s.mission&&nap.save.take===s.take?nap:undefined;
-    const p=rest?.town.plan??laid??plan(this.props.works),t=this.town=rest?.town??new Town(p,s,this.small,this.props.works),g=t.game;g.events.length=0;
+    const own=rest?undefined:site??building(this.props.works),p=rest?.town.plan??await own!.plan;if(this.gone)return;await breath();const t=this.town=rest?.town??new Town(p,s,this.small,this.props.works),g=t.game;g.events.length=0;
     if(rest)Object.assign(this,{chunks:rest.chunks,tips:rest.tips,roamed:rest.roamed});
     else if(s.mission>0||s.take>0||s.done){if(s.at)Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,s.at.y??60)});if(!s.take)t.arrive()}
     // A link to one project puts you at its door.
     const hut=p.works.find(w=>w.id===this.props.at),door=hut&&t.doors.find(d=>d.name===hut.title);
     if(door){t.story.prompt=false;t.hold=99;t.close();t.exit();if(g.riding)g.leave();const {x,y,z,yaw}=door;Object.assign(g.hero,{x,y,z,yaw:yaw+Math.PI,vx:0,vy:0,vz:0,state:"foot"})}
-    this.build(view.Scene);if(rest){wear(this.scene,rest.look);if(this.props.at)this.scene.lens.yaw=g.hero.yaw}
+    await breath();this.build(view.Scene);if(rest){wear(this.scene,rest.look);if(this.props.at)this.scene.lens.yaw=g.hero.yaw}
     this.controls=new Controls(this.canvas,{
       settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},fresh:()=>this.roamed<.6,panel:()=>!!this.town.menu||this.town.letter,menu:this.pick,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
       look:(x,y)=>this.scene.lens.look(x,y),map:this.map,aim:(x,y)=>this.aim(()=>this.scene.chart.aim(x,y)),nudge:(x,y)=>this.aim(()=>this.scene.chart.nudge(x,y)),turn:n=>this.aim(()=>this.scene.chart.turn(n)),off:()=>this.scene.chart.away,press:this.press,wake:this.wake,
@@ -89,11 +88,11 @@ export class Play {
       clearTimeout(this.drop);const look=keepsake(this.scene);this.build(view.Scene);const c=this.scene;wear(c,look);this.sketch();
       void c.warm(t,this.goal).then(()=>{if(c===this.scene&&!this.gl.isContextLost()){this.lost=false;this.last=0;this.clock.clear();this.sound?.pause(document.hidden)}});
     },o);
-    // The shaders compile elsewhere, which leaves time for the shape of the city.
-    const c=this.scene,warm=c.warm(t,this.goal);if(!this.chunks)c.lay(this.chunks=shape(p));
+    // The shaders compile elsewhere, which leaves time to lay the city a few blocks at a time.
+    const c=this.scene,body=c.body(),warm=c.warm(t,this.goal,n=>progress.set("paint",n));if(!this.chunks){this.chunks=await own!.chunks;for(let i=0;i<this.chunks.length&&!this.gone;i+=6){c.lay(this.chunks.slice(i,i+6));await breath()}}
     if(this.settings.sound||this.settings.music)void this.awake?.then(up=>{if(!up||this.ready||this.gone||this.loud)return;this.audio=new AudioContext({latencyHint:"interactive"});return this.audio.suspend()}).catch(()=>{});
     // Somebody halfway through the story waits a moment for the rest of it. A first visit asks for it once the city is open.
-    const late=!this.story.ready&&(s.mission>0||s.take>0)&&!s.done?this.reels():undefined;if(late)c.send();await warm;if(late)await Promise.race([late,new Promise(r=>setTimeout(r,4000))]);if(this.gone)return;t.expects=true;
+    const late=!this.story.ready&&(s.mission>0||s.take>0)&&!s.done?this.reels():undefined;if(late)c.send();await warm;await body;if(late)await Promise.race([late,new Promise(r=>setTimeout(r,4000))]);if(this.gone)return;t.expects=true;
     nap=undefined;this.ready=true;if(!s.name&&!t.menu)t.ask(()=>{s.name=t.name;this.keep(true)});this.frame(performance.now());this.last=this.cost=0;this.props.ready();if(!this.story.ready&&!late)void this.reels();void import("../../../city/coach").then(m=>{this.coach=new m.Coach(this.tips)},()=>{});this.canvas.focus({preventScroll:true});
   }
   // A lost picture gets eight seconds of somebody looking before the game gives up.

@@ -8,13 +8,13 @@ import { clamp,mix,wrap } from "../../../city/spatial";
 
 // The walls as drawn, gathered a few metres around the hero, so trim, awnings, shop signs and whatever the film crew has built count too.
 export class Walls {
-  x=1e9;y=0;z=1e9;due=0;near:number[]=[];all;town?:Set<Block>;
-  constructor(chunks:Chunk[]){
-    this.all=chunks.filter(c=>c.layer==="solid").map(c=>{
+  x=1e9;y=0;z=1e9;due=0;near:number[]=[];all:{p:Int16Array;ix:Uint16Array;x:number;z:number;box:number[]}[]=[];town?:Set<Block>;
+  add(chunks:Chunk[]){
+    this.all.push(...chunks.filter(c=>c.layer==="solid").map(c=>{
       const p=new Int16Array(c.geometry,0,c.vertices*3),box=[1e9,-1e9,1e9,-1e9];
       for(let i=0;i<p.length;i+=3){box[0]=Math.min(box[0],p[i]);box[1]=Math.max(box[1],p[i]);box[2]=Math.min(box[2],p[i+2]);box[3]=Math.max(box[3],p[i+2])}
       return {p,ix:new Uint16Array(c.geometry,c.vertices*10,c.indices),x:c.x,z:c.z,box};
-    });
+    }));this.x=1e9;return this;
   }
   // Sets come and go, so what is near is gathered again now and then even if he stands still.
   about(game:Game,x:number,y:number,z:number){
@@ -60,7 +60,7 @@ let chase:typeof import("./wing").wing|undefined,asked=false,operator:typeof imp
 // One camera for every body. It leads fast things, frames slow ones and never enters a wall.
 export class Lens {
   yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;near=close;rear=0;rode="";turn?:number;due=0;still=true;inside=false;star=false;lane=false;t=0;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;
-  walls?:Walls;
+  walls=new Walls();
   constructor(game:Game){this.yaw=game.hero.yaw;this.snap(game)}
   snap(game:Game){this.still=true;this.update(game,1/60,16/9,false)}
   look(x:number,y:number){this.yaw=wrap(this.yaw+x);this.pitch=clamp(this.pitch+y,this.air?-1.5:-.42,this.air?1.5:1.05);this.hold=2.2}

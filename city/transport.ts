@@ -1,7 +1,8 @@
 import { readModels, type ModelData } from "./model.ts";
-import { pack } from "./pack.ts";
+import { Delivery } from "./delivery.ts";
+import { pack,weights } from "./pack.ts";
 
-export type Manifest={format:number;revision:string;models:string;sound:{render:string;live:string};licences:string;people:Record<string,string>;voices?:Record<string,[file:string,seconds:number]>};
+export type Manifest={format:number;revision:string;models:string;sound:{render:string;live:string};mason:string;licences:string;people:Record<string,string>;voices?:Record<string,[file:string,seconds:number]>};
 export const base="/port510/",format=2;
 export const validName=/^[a-f0-9]{40}\.(?:bin|js|txt|mp3|avif)$/;
 export function address(key:string) {
@@ -15,13 +16,9 @@ export async function current(signal?:AbortSignal):Promise<Manifest> {
   if(manifest.format!==format)throw new Error("There is a new version. Refresh to use it.");
   return manifest;
 }
-// Anything packed, opened up. A copy that arrived broken is asked for once more.
-export async function unpack(key:string,cache:RequestCache="default"):Promise<ArrayBuffer> {
-  const response=await fetch(address(key),{cache});
-  if(!response.ok||!response.body)throw new Error("Something did not load");
-  return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-}
-export const fetched=(key:string)=>unpack(key).catch(()=>unpack(key,"reload"));
-const load=async(cache:RequestCache):Promise<Map<string,ModelData>>=>readModels(await unpack(pack,cache));
+// One van for everything, so it knows how much is still on the road.
+export const van=new Delivery();
+export const bring=<T>(key:string,open:(body:Response)=>Promise<T>)=>van.bring(address(key),weights[key]??0,open);
+export const fetched=(key:string)=>bring(key,r=>new Response(r.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 let ready:Promise<Map<string,ModelData>>|undefined;
-export const models=()=>ready??=load("default").catch(()=>load("reload")).catch(e=>{ready=undefined;throw e});
+export const models=()=>ready??=fetched(pack).then(readModels).catch(e=>{ready=undefined;throw e});
