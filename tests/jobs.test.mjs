@@ -67,6 +67,17 @@ const work=({town,b,g},kind)=>{
     b.until(()=>!town.jobs.now||kind==="boat"&&j.stage<3&&Math.hypot(q.x-g.hero.x,q.z-g.hero.z)<24||JSON.stringify(town.goal)!==JSON.stringify(q)||g.prompt&&!other.test(g.prompt.text),()=>town.goal??g.hero,{near:2.4,seconds:160});if(town.menu)return;if(g.prompt&&town.jobs.now&&!other.test(g.prompt.text))b.tap("act");b.wait(.1)}
 };
 const all={cash:100,owned:["moto","taxi"],shops:{mango:shop}};
+test("a car just bought stands in sight of the door, and the arrow is on it until he gets in",()=>{
+  const {town,b,g}=start({done:true,cash:3000}),d=town.doors.find(o=>o.kind==="garage"),off=[...town.plan.tracks];town.enter(d);assert.ok(town.buy("hatch"));assert.equal(town.todo,"Get in your hatchback");town.exit();b.wait(.1);
+  const c=g.vehicle("own-hatch"),h=g.hero,to=Math.atan2(c.x-h.x,c.z-h.z),turn=a=>Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));
+  assert.ok(Math.hypot(c.x-h.x,c.z-h.z)<24,"it is "+Math.hypot(c.x-h.x,c.z-h.z)+" m away");assert.ok(turn(to-h.yaw)<.6,"in front of him");assert.ok(turn(to+Math.PI-c.yaw)<.5,"and facing him");assert.ok(town.doors.every(o=>Math.hypot(o.x-c.x,o.z-c.z)>4),"clear of every door");assert.ok(off.length);
+  assert.equal(town.goal,c);b.board("own-hatch",{seconds:30});b.wait(.1);assert.equal(town.gift,undefined);assert.notEqual(town.goal,c);
+});
+test("the taxi he is left with takes a fare first, and any other day a stranger's taxi takes none",()=>{
+  const t=start({done:true}),{town,b,g,far}=t;assert.equal(town.hail,undefined);const c=g.car("taxi","taxi",g.hero.x+3,g.hero.z,0,"#fc0");assert.equal(town.hail.text,"Take the taxi out");g.enter(c);b.wait(.1);assert.equal(town.hail.text,"Pick up a fare");
+  const d=town.doors.filter(o=>o.building.style==="deco").sort((p,q)=>far(p)-far(q))[0];assert.deepEqual([town.hail.x,town.hail.z],[d.x,d.z]);b.press("Pick up a fare",d,{near:7});assert.equal(town.jobs.now.kind,"taxi");town.jobs.settle();assert.equal(town.hail,undefined,"once is enough");
+  town.story.done=false;assert.equal(town.hires(c),false);
+});
 test("a taxi fare is picked up, dropped off and paid",()=>{
   const t=start(all),{town,b,g,far}=t;b.fetch("own-taxi","taxi");const d=town.doors.filter(o=>o.building.style==="deco").sort((p,q)=>far(p)-far(q))[0];b.press("Pick up a fare",d,{near:7});work(t,"taxi");assert.ok(g.cash>120,"paid "+(g.cash-100));
 });

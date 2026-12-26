@@ -8,6 +8,7 @@ import { plan } from "../city/plan.ts";
 import { longest } from "../city/menu.ts";
 import { wedged } from "../city/ride.ts";
 import { missions,people,script,sets } from "../city/reels/index.ts";
+import * as cast from "../city/cast.ts";
 import { count,lead } from "../city/story.ts";
 import { Town } from "../city/town.ts";
 import { Bot } from "./bot.mjs";
@@ -44,10 +45,28 @@ test("every line anybody is asked to say is written, by somebody the story knows
   }
 });
 test("no word file or reel has a long dash or our company in it",()=>{for(const [name,text] of sources)clean(text,name)});
+// Every string anywhere inside a value.
+const strings=v=>typeof v==="string"?[v]:v&&typeof v==="object"?Object.values(v).flatMap(strings):[];
+test("the street keeps to our own words and our own spelling",()=>{
+  const all=strings({...cast});assert.ok(all.length>300,all.length+" lines");
+  for(const text of all){clean(text,text);assert.doesNotMatch(text,/michelin|light ?weight,? baby|this is pavement/i,"borrowed: "+text);assert.doesNotMatch(text,/\b(practis\w+|tyres?|kerb|bonnet|pavement|trolley|mum|itemised|recognise\w*|apologise\w*|petrol|lorry)\b/i,"spelling: "+text)}
+});
 test("every set a mission names exists",()=>{
   for(const name of found(reels,/\.(?:build|move|strike)\(\s*["']([\w-]+)["']/g))assert.ok(sets[name],"no set called "+name);
 });
 
+// A page closed in a film never costs him what he won just before it, and never skips something he has yet to do.
+test("a film that follows something he has won never hands it back to him",()=>{
+  for(const [index,m] of missions.entries()){
+    const town=new Town(city,{name:"Max",mission:index,cash:10}),s=town.story;s.load({missions,sets,script});s.started=true;
+    m.steps.forEach((step,i)=>{
+      s.step=i;s.film=step.film&&{};const {mission,take,done,cash}=town.save(),from=s.take,played=m.steps.slice(from,i).some(o=>!o.film),later=m.steps.slice(i+1),on=mission>index||done;
+      assert.ok(on||!take||m.steps[take].mark,m.id+" step "+i+" has no mark at "+take);assert.equal(cash,10+(on?m.pay:0));
+      if(!step.film||!played){assert.deepEqual([mission,take],[index,from]);return}
+      if(step.mark)assert.equal(take,i);else if(later.some(o=>o.mark))assert.ok(take>i,m.id+" step "+i+" goes back to "+take);else assert.equal(on,later.every(o=>o.film),m.id+" step "+i);
+    });
+  }
+});
 // Every place a visit can start from: the top of each mission and every mark in it.
 for(const [index,m] of missions.entries()){
   const marks=m.steps.flatMap((s,i)=>!i||s.mark?[i]:[]);

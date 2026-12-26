@@ -9,6 +9,15 @@ import { dt } from "../city/time.ts";
 import { open } from "./reels/run.mjs";
 
 const keys={touch:false,left:false,invert:false,unsaved:false},glass={...keys,touch:true};
+test("a bowler is told how to leave the lane, and a thumb has a button for it",()=>{
+  const {town}=open("drive"),say=hands=>new Coach(new Set()).step(town,idle,dt,hands);town.story.film=undefined;town.lane();assert.deepEqual(say(keys),{key:"hop",text:"Leave the lane"});assert.equal(say(glass),undefined);
+  town.open({title:"Score",rows:[]});assert.equal(say(keys),undefined);
+});
+test("a thumb is not told to drive when the job is to walk away",()=>{
+  const {town}=open("drive"),{game,story}=town,say=()=>{const coach=new Coach(new Set());let tip;for(let t=0;t<1;t+=dt)tip=coach.step(town,idle,dt,glass);return tip};story.film=undefined;const c=game.cars.find(c=>!c.driver);game.enter(c);
+  const todo=text=>Object.defineProperty(story,"todo",{configurable:true,value:text});
+  todo("Drive on");assert.match(say().text,/left thumb/);todo("Walk away. Press {hop}");assert.equal(say(),undefined);
+});
 // Somebody plays while the coach looks on. `said` is every tip in turn, with the seconds it stood there and what was going on.
 const watched=(id,hands,how)=>{
   const h=open(id,how),{b}=h,coach=new Coach(new Set()),said=[],step=b.step.bind(b);

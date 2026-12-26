@@ -102,7 +102,9 @@
 [data-hand=touch] .p-do{min-height:48px;padding:8px 18px}
 
 [data-lane=true] .p-note{position:fixed;left:50%;translate:-50% 0;bottom:max(76px,env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 2*var(--gap));animation:none}
-:is([data-panel=true],[data-lane=true]) .p-tools,[data-panel=true] :is(.p-thumbs,.p-wing,.p-left),[data-lane=true] .p-tip,[data-title=true] :is(.p-docket,.p-note),[data-cut=true] .p-dash{visibility:hidden}
+[data-lane=true] .p-tip{position:fixed;right:var(--gap);bottom:28px}
+[data-lane=true] .p-tools :is(.p-cash,.p-tool:last-child){display:none}
+[data-panel=true] :is(.p-tools,.p-thumbs,.p-wing,.p-left),[data-title=true] :is(.p-docket,.p-note),[data-cut=true] .p-dash{visibility:hidden}
 
 /* A call sheet. */
 .p-sheet{pointer-events:auto;user-select:text;-webkit-user-select:text;position:absolute;right:max(var(--gap),5vw);top:50%;translate:0 -50%;width:min(440px,calc(100vw - 2*var(--gap)));max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain;padding:0 22px 12px;border-radius:4px;background:var(--paper);color:var(--ink);box-shadow:0 10px 50px oklch(.12 .01 70/.5);animation:p-rise .28s var(--quick)}

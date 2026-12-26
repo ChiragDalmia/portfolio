@@ -30,7 +30,7 @@ export const walk=5.4,run=11;
 export class Game {
   zip:Actor;heavy:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
-  cash=0;parcels=new Set<number>();pinch:number[][]=[];view=0;pace=0;traffic:number;grid=new Map<number,Prop[]>();buffered=0;calm=false;cast?:Set<string>;coyote=0;leapt=false;acted=false;held=false;pressed=false;busy=false;prompt?:Prompt;spent=false;led?:Command;focus?:Point&{y:number;yaw:number;vx:number;vz:number};pep=0;won=false;shoes=1;fins=1;items:Loose[]=[];sets=new Map<string,Pose>();named=new Set<string>();small:boolean;city?:{world:World;actors:Actor[];cars:Vehicle[];loose:Loose[];drops:Drop[];items:Loose[];grid:Map<number,Prop[]>};
+  cash=0;parcels=new Set<number>();pinch:number[][]=[];view=0;pace=0;traffic:number;grid=new Map<number,Prop[]>();buffered=0;calm=false;hush=false;cast?:Set<string>;coyote=0;leapt=false;acted=false;held=false;pressed=false;busy=false;prompt?:Prompt;spent=false;led?:Command;focus?:Point&{y:number;yaw:number;vx:number;vz:number};pep=0;won=false;shoes=1;fins=1;items:Loose[]=[];sets=new Map<string,Pose>();named=new Set<string>();small:boolean;city?:{world:World;actors:Actor[];cars:Vehicle[];loose:Loose[];drops:Drop[];items:Loose[];grid:Map<number,Prop[]>};
   constructor(plan:Plan,small=false){
     this.plan=plan;this.small=small;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;
@@ -204,12 +204,12 @@ export class Game {
   // One when it is right in the way of the bumper, nothing when it is alongside.
   ahead(c:Vehicle,p:Point){const s=specs[c.model],half=s.spots[s.spots.length-1],u=clamp((p.x-c.x)*Math.sin(c.yaw)+(p.z-c.z)*Math.cos(c.yaw),-half,half),dx=p.x-c.x-Math.sin(c.yaw)*u,dz=p.z-c.z-Math.cos(c.yaw)*u;return (dx*c.vx+dz*c.vz)/((Math.hypot(dx,dz)||1)*(speed(c)||1))}
   gap(c:Vehicle,p:Point){let d=Infinity;const s=specs[c.model];for(const k of s.spots)d=Math.min(d,Math.hypot(p.x-c.x-Math.sin(c.yaw)*k,p.z-c.z-Math.cos(c.yaw)*k)-s.r);return d}
-  // The nearest thing he could get into, and how it would feel about that.
-  beside():Vehicle|undefined{
+  // The nearest thing he could get into. The one he was sent to comes first, whatever is parked against it.
+  beside(first?:unknown):Vehicle|undefined{
     const h=this.hero;if(h.state!=="foot"&&h.state!=="swim")return;let best:Vehicle|undefined,near=h.state==="swim"?2.6:reach;
     for(const c of this.cars){
       if(Math.abs(c.x-h.x)>9||Math.abs(c.z-h.z)>9||Math.abs(c.y-h.y)>2.6||c.sunk||c.driver&&(c.keep||c.driver!=="npc")||speed(c)>7)continue;
-      const d=this.gap(c,h);if(d<near){near=d;best=c}
+      const d=this.gap(c,h);if(c===first&&d<(h.state==="swim"?2.6:reach))return c;if(d<near){near=d;best=c}
     }
     return best;
   }

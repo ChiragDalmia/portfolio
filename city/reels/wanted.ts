@@ -312,4 +312,4 @@ const drive:Step={
   // He is at the wheel, there is somebody in the other seat, and the road is empty. Everything after this is his.
   end(s,g){const h=g.hero;if(h.ride!=="taxi"||Math.abs(h.x-24.6)>3||h.z<-400)seat(s,g,24.6,-398,0);const c=g.riding!;if(c.vz<9)c.vz=9;c.vx=0;c.mate="khan";s.say("wanted-end-1",1.2)},
 };
-export const mission:Mission={id:"wanted",title:"Driver Wanted",hour:9.7,pay:0,call:"See the place Khan found",song:"home",end:"quiet",at:[-27,-466,0],steps:[opening,lift,hang,straight,crooked,meet,hank,comes,parks,khan,bill,ten,signed,last,clack,letter,drive]};
+export const mission:Mission={id:"wanted",title:"Driver Wanted",hour:9.7,pay:0,call:"See the place Khan found",song:"home",end:"quiet",still:meet,at:[-27,-466,0],steps:[opening,lift,hang,straight,crooked,meet,hank,comes,parks,khan,bill,ten,signed,last,clack,letter,drive]};

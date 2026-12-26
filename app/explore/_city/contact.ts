@@ -1,9 +1,11 @@
 // The signed clapperboard opens to this. Loaded only then, so it costs the first picture nothing.
 import { check, clean, fields, problem, type Field } from "../../../lib/contact.ts";
+import { toward, type Go } from "./hud";
 
 // Typed words outlive closing the sheet. `id` stops one message arriving twice.
 const blank=()=>({name:"",email:"",message:"",id:Math.random().toString(36).slice(2),take:1,since:Date.now()});
-let draft=blank(),open:(()=>void)|undefined;
+type Sheet={close:()=>void;turn:(way:Go)=>void};
+let draft=blank(),open:Sheet|undefined;
 // A send that lands after its sheet was closed: the sheet that is open by then shows it, or the next one says so.
 let late="",landed:((email:string)=>void)|undefined;
 
@@ -46,7 +48,18 @@ const css=`
 .pc-done h3{display:inline-block;padding:.1em .35em .16em;border:4px solid var(--signal);border-radius:8px;color:var(--signal);font:italic 800 3.6em/1 var(--face);rotate:-3deg;outline:none;animation:pc-stamp .3s cubic-bezier(.16,1,.3,1)}
 .pc-done p{margin-top:20px;max-width:46ch;overflow-wrap:anywhere}
 .pc :is(a,button,input,textarea):hover{filter:brightness(1.06)}
+.pc button{user-select:none;-webkit-user-select:none}
 .pc button:active{translate:0 1px}
+/* What a pad presses, and the letters it writes with. */
+.pc-close kbd{display:none;margin-right:8px;padding:.1em .4em .16em;border-radius:99px;background:var(--gold,oklch(.85 .16 86));color:var(--ink);font:inherit}
+.pc[data-pad] .pc-close kbd{display:inline-block}
+.pc[data-pad] .pc-slate{padding-right:150px}
+.pc-keys{flex:none;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;padding:12px 28px;border-top:2px solid var(--ink)}
+.pc-keys button{min-height:40px;padding:0;border:0;border-radius:4px;background:var(--line);color:var(--ink);font:italic 800 1.25em/1 var(--face)}
+.pc-keys button:focus-visible{background:var(--ink);color:var(--paper)}
+.pc-keys .pc-wide{grid-column:span 2}
+.pc-row [data-to]{outline:3px solid var(--signal);outline-offset:2px}
+.pc:has(.pc-keys:not([hidden])) :is(.pc-lead,.pc-foot){display:none}
 .pc :is(a,button,input,textarea,h3):focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .pc .pc-close:focus-visible{outline-color:var(--gold,oklch(.85 .16 86))}
 @keyframes pc-clap{from{transform:rotate(-7deg)}}
@@ -85,19 +98,19 @@ const labels:Record<Field,[string,Props]>={
   message:["Your message",{rows:"5"}],
 };
 
-// `onLate` hears how it went when the answer comes after the sheet was closed.
-export function openContact({root,onClose,onLate,name}:{root:HTMLElement;onClose:()=>void;onLate:(sent:boolean)=>void;name:string}):()=>void {
+// `onLate` hears how it went when the answer comes after the sheet was closed. A pad steers with `turn`.
+export function openContact({root,onClose,onLate,name,pad}:{root:HTMLElement;onClose:()=>void;onLate:(sent:boolean)=>void;name:string;pad:boolean}):Sheet {
   if(open)return open;
   const off=new AbortController(),o={signal:off.signal},who=clean(name)||"Max",trap=make("input",{name:"extra",tabindex:"-1",autocomplete:"off"});
-  const inputs={} as Record<Field,HTMLInputElement|HTMLTextAreaElement>,errors={} as Record<Field,HTMLElement>,touched=new Set<Field>();
+  const inputs={} as Record<Field,HTMLInputElement|HTMLTextAreaElement>,errors={} as Record<Field,HTMLElement>,touched=new Set<Field>();let to:Field|undefined;
   const show=(f:Field,text="")=>{errors[f].textContent=text;inputs[f].setAttribute("aria-invalid",String(!!text))};
   const rows=fields.map(f=>{
     const [label,props]=labels[f],id="pc-"+f,input=f==="message"?make("textarea",{id,name:f,required:"","aria-describedby":id+"-err",...props}):make("input",{id,name:f,required:"","aria-describedby":id+"-err",...props});
     const error=make("p",{class:"pc-err",id:id+"-err"});inputs[f]=input;errors[f]=error;input.value=draft[f];
     const value=()=>clean(input.value,f==="message");
-    // Errors wait until the field is left, then clear as soon as it is right.
-    input.addEventListener("input",()=>{draft[f]=input.value;touched.add(f);if(error.textContent&&!problem(f,value()))show(f)},o);
-    input.addEventListener("blur",()=>{if(touched.has(f))show(f,problem(f,value()))},o);
+    // Errors wait until the field is left. From then on they say what is still missing, and go as soon as it is right.
+    input.addEventListener("input",()=>{draft[f]=input.value;touched.add(f);if(error.textContent)show(f,problem(f,value()))},o);
+    input.addEventListener("blur",()=>{if(touched.has(f)&&to!==f)show(f,problem(f,value()))},o);
     return make("div",{class:"pc-row"},make("label",{for:id},label),make("div",{},input,error));
   });
   const note=make("p",{class:"pc-note",role:"status"}),ways=make("div",{class:"pc-ways",hidden:""});
@@ -108,11 +121,12 @@ export function openContact({root,onClose,onLate,name}:{root:HTMLElement;onClose
   const lead=make("p",{class:"pc-lead"},late?`Your last message was delivered to Chirag's mail. He can reply to ${late}.`:`${who}'s story ends here. Yours can start with a message to the person who built this city.`);
   const body=make("div",{class:"pc-body"},title,lead,form);
   const foot=make("div",{class:"pc-foot"},make("p",{},"Your email is used only so Chirag can reply."),go);
-  const shut=make("button",{type:"button",class:"pc-close"},"Close");
+  const shut=make("button",{type:"button",class:"pc-close"},make("kbd",{"aria-hidden":"true"},"B"),"Close"),keys=make("div",{class:"pc-keys",hidden:""});
   const box=make("dialog",{class:"pc","aria-labelledby":"pc-title"},make("style",{},css),
     make("div",{class:"pc-sticks","aria-hidden":"true"},make("i"),make("i")),
     make("div",{class:"pc-slate"},make("span",{},"Port 510"),make("span",{},"Scene: driver wanted"),make("span",{},"Take ",take)),
-    shut,body,foot);
+    shut,body,keys,foot);
+  box.toggleAttribute("data-pad",pad);
 
   const copy=make("button",{type:"button"},"Copy message");
   // The page holds these two links, so the game never has to carry the whole site config.
@@ -133,7 +147,7 @@ export function openContact({root,onClose,onLate,name}:{root:HTMLElement;onClose
     back.addEventListener("click",close,o);
     title.hidden=lead.hidden=form.hidden=foot.hidden=true;box.setAttribute("aria-label","Message sent");box.removeAttribute("aria-labelledby");
     body.append(make("div",{class:"pc-done"},head,make("p",{role:"status"},`Your message was delivered to Chirag's mail. He can reply to ${email}.`),make("div",{class:"pc-ways"},back)));
-    body.scrollTop=0;head.focus();
+    write();body.scrollTop=0;(box.hasAttribute("data-pad")?back:head).focus();
   };
   landed=sent;
   form.addEventListener("submit",async e=>{
@@ -153,12 +167,25 @@ export function openContact({root,onClose,onLate,name}:{root:HTMLElement;onClose
     if(status===200)return sent(values.email);
     mine.take++;take.textContent=String(mine.take);
     if(data.error==="unavailable")return tell("This form cannot send yet: email is not set up on this site. Your words are still here. Copy them and reach Chirag on GitHub or LinkedIn.",true);
-    if(status===422&&data.fields){for(const f of fields)show(f,data.fields[f]);return tell("Check the fields marked above, then send again.")}
+    if(status===422&&data.fields){for(const f of fields)show(f,data.fields[f]);tell("Check the fields marked above, then send again.");const bad=fields.find(f=>data.fields![f]);if(bad)inputs[bad].focus();return}
     if(status===429)return tell(held<=10?"That was quick. Wait a few seconds, then send again. Your words are still here.":`Too many messages from this connection. Try again in ${Math.ceil(held/60)} minutes. Your words are still here.`,held>10);
     if(!status)return tell("Could not reach the server: no connection, or it took too long. Your words are still here. Check your connection and send again.",true);
     tell(status>=500?"The message did not go through on our side. Your words are still here. Send again, or copy them and use another way.":"The server refused the message. Copy your words, reload the page and try again.",true);
   },o);
 
+  // Pressing a field with a pad brings out letters for it, and Done puts them away again.
+  const type=(edit:(was:string)=>string)=>{const i=inputs[to!];if(i.readOnly)return;i.value=edit(i.value);i.scrollLeft=i.scrollWidth;i.scrollTop=i.scrollHeight;i.dispatchEvent(new Event("input"))};
+  const key=(text:string,press:()=>void,wide=false)=>{const b=make("button",{type:"button",...wide?{class:"pc-wide"}:{}},text);b.addEventListener("click",press,o);return b};
+  // A name, and the first word of anything said, starts with a capital.
+  keys.append(...[..."1234567890qwertyuiopasdfghjkl'zxcvbnm,.?"].map(c=>key(c,()=>type(was=>was+((to==="name"?/(^|[\s'-])$/:to==="message"?/(^|[.?!]\s)$/:/(?!)/).test(was)?c.toUpperCase():c)))),
+    ...[..."@_-!"].map(c=>key(c,()=>type(was=>was+c))),key("Space",()=>type(was=>was+" "),true),key("Rub out",()=>type(was=>was.slice(0,-1)),true),key("Done",()=>{const f=to!;write();show(f,problem(f,clean(inputs[f].value,f==="message")));(inputs[fields[fields.indexOf(f)+1]]??go).focus()},true));
+  function write(f?:Field){if(to)inputs[to].removeAttribute("data-to");to=f;keys.hidden=!f;if(!f)return;inputs[f].setAttribute("data-to","");keys.querySelectorAll("button")[14].focus();inputs[f].scrollIntoView({block:"nearest"})}
+  const live=()=>[...(keys.hidden?box:keys).querySelectorAll<HTMLElement>("button,a[href],input,textarea")].filter(n=>n.tabIndex>=0&&n.offsetParent!==null);
+  function turn(way:Go){
+    box.setAttribute("data-pad","");const now=document.activeElement as HTMLElement,list=live(),f=fields.find(f=>inputs[f]===now);
+    if(way==="close"){if(to){const f=to;write();inputs[f].focus()}else close()}
+    else if(!list.includes(now))list[keys.hidden?1:0]?.focus();else if(way==="press"){if(!f)now.click();else if(!busy)write(f)}else toward(list,now,way)?.focus();
+  }
   function close(){
     if(gone)return;gone=true;open=landed=undefined;off.abort();if(box.open)box.close();box.remove();
     (root.querySelector("canvas")??document.querySelector<HTMLCanvasElement>("canvas.p-canvas"))?.focus({preventScroll:true});onClose();
@@ -166,11 +193,10 @@ export function openContact({root,onClose,onLate,name}:{root:HTMLElement;onClose
   shut.addEventListener("click",close,o);box.addEventListener("close",close,o);
   // Ahead of the game's own listeners on the window: no key pressed here reaches the city. Releases still pass, so nothing sticks.
   addEventListener("keydown",e=>{
-    e.stopImmediatePropagation();
+    e.stopImmediatePropagation();box.removeAttribute("data-pad");if(to){const f=to;write();inputs[f].focus()}
     if(e.key==="Escape"&&!e.isComposing){e.preventDefault();close();return}
     if(e.key!=="Tab")return;
-    const list=[...box.querySelectorAll<HTMLElement>("button,a[href],input,textarea")].filter(n=>n.tabIndex>=0&&n.offsetParent!==null);
-    const i=list.indexOf(document.activeElement as HTMLElement),next=i<0?(e.shiftKey?-1:0):i+(e.shiftKey?-1:1);
+    const list=live(),i=list.indexOf(document.activeElement as HTMLElement),next=i<0?(e.shiftKey?-1:0):i+(e.shiftKey?-1:1);
     e.preventDefault();list.at(next%list.length)?.focus();
   },{...o,capture:true});
   // The keyboard on a phone shrinks only the visual viewport.
@@ -186,5 +212,5 @@ export function openContact({root,onClose,onLate,name}:{root:HTMLElement;onClose
   root.append(box);box.showModal();fit();
   // On glass, focusing a field would raise the keyboard over the question.
   (matchMedia("(pointer: coarse)").matches?title:draft.name?inputs.message:inputs.name).focus({preventScroll:true});
-  return open=close;
+  return open={close,turn};
 }

@@ -34,6 +34,8 @@ export type Mission={id:string;title:string;hour:number;pay:number;opens?:string
   call?:string;follow?:boolean;
   // It ends in silence: no fanfare, no paper in the air. The "win" it sends has no force in it.
   end?:"quiet";
+  // Until this step begins nobody in the street has anything to say.
+  still?:Step;
   air?:Partial<Air>;song?:string;at:Mark;dress?:(s:Story,g:Game)=>void;steps:Step[]};
 // Everything a set puts in the way of feet and wheels, measured from its own middle with its front along +z. The picture of it is in stage.ts.
 export type Set3={x:number;z:number;yaw:number;y?:number;blocks?:Block[];
@@ -51,6 +53,8 @@ export const lead:Record<string,[name:string,kind:string,x:number,z:number,yaw:n
   khan:["Khan","khan",-118,340,1.6],invoice:["Invoice","invoice",-112,340,0],vale:["Vale","vale",44,190,-1.6],moxie:["Moxie","surfer",77.4,-287.6,-1.57],skeet:["Skeet","goon",88,-436,-.6],
   duke:["Duke","suit",-262,-92,1.6],nana:["Nana Bolt","retiree",-268.5,390,3.1],ferro:["Cap Ferro","tourist",118,382,0],gupta:["Mrs. Gupta","gupta",74,-186,1.2],
 };
+// In front of his own garage, looking at it.
+const shop:Mark=[-27,-458,Math.PI];
 const near=(a:Point,b:Point,r:number)=>(a.x-b.x)**2+(a.z-b.z)**2<r*r;
 // As long as it takes to read, unless somebody has recorded it.
 export const length=(text:string)=>clamp(.9+text.length*.052,1.5,6);
@@ -79,6 +83,17 @@ export class Story {
   get timed(){return this.started&&this.n.left!==undefined}
   // The last safe place to come back to, for the save and for another take.
   get take(){const m=this.mission;return !m||!this.started?this.from:this.safe(this.step)}
+  // What a closed page keeps. A film after something he has won never costs him the win: the story goes on from the next mark, or from the next scene.
+  get kept():{index:number;take:number;done:boolean;pay:number}{
+    const {index,take,done,step:i}=this,m=this.mission,l=m?.steps,now={index,take,done,pay:0};if(this.again)return {...now,index:count-1,take:0,done:true};
+    if(!m||!l||!this.film||l[i].film&&(l[i].mark||l.slice(take,i).every(s=>s.film)))return now;
+    const next=l.findIndex((s,k)=>k>i&&s.mark);if(next>0)return {...now,take:next};if(l.slice(i+1).some(s=>!s.film))return now;
+    const last=index===count-1;return {index:last?index:index+1,take:0,done:last,pay:m.pay};
+  }
+  // Where he wakes up when he closed the page in a scene that has no mark for him yet, or that he was only shooting again.
+  get bed():Mark|undefined{const {index,take,done}=this.kept;return this.again?shop:this.started&&!done&&!take?this.missions[index].at:undefined}
+  // While somebody has a line, and on a morning that starts without strangers, the street keeps its jokes to itself.
+  get hushed(){const m=this.mission;return !this.quiet||this.started&&!!m?.still&&this.step<m.steps.indexOf(m.still)}
   safe(i:number){const l=this.mission!.steps;i=clamp(i,0,l.length-1);while(i>0&&!l[i].mark)i--;return i}
   who(id:string){return this.game.actor(id)!}
   go(id:string){return this.game.vehicle(id)!}
@@ -164,7 +179,7 @@ export class Story {
   // Back to the shop from a scene that was only being shot again.
   home(){
     const t=this.town,g=this.game;this.again=this.started=this.failed=false;this.film=g.focus=undefined;this.cut();t.school.clear();t.games.halt();t.bowl=undefined;t.close();this.act();if(t.room)t.exit();
-    this.index=count-1;this.step=this.from=0;this.takes=1;this.done=true;this.n={};this.song="";this.air={...dry};this.dawn=8.2;this.cuts++;this.clean(true);this.place(-27,-458,Math.PI);
+    this.index=count-1;this.step=this.from=0;this.takes=1;this.done=true;this.n={};this.song="";this.air={...dry};this.dawn=8.2;this.cuts++;this.clean(true);this.place(...shop);
   }
   begin(){
     const s=this.now!,{game}=this;this.flag=this.time=0;this.queue=[];this.to=undefined;this.act();this.film=s.film?new Film(s.film):undefined;s.begin?.(this,game);
