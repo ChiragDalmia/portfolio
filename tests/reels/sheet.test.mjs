@@ -58,7 +58,7 @@ test("he is told to stop where he has to stop",()=>{
   const h=open("sheet",{take:1}),{b,story:s}=h,said=new Set();b.watch.push(()=>{if(s.step===1&&!s.film&&h.game.riding&&gap(h.game.hero,{x:49,z:-183})<25&&Math.hypot(h.game.riding.vx,h.game.riding.vz)>6)said.add(h.town.todo)});away(h);assert.deepEqual([...said],["Stop at Safe Enough"]);
 });
 test("the cone rules are up when he gets the wheel, there is a song, and it ends with the pass and no classroom",()=>{
-  const h=open("sheet",{take:5}),{b,town,story:s}=h;h.film();b.wait(.1);assert.equal(s.step,6);assert.equal(town.note.text,rule);assert.ok(town.note.until-h.game.time>6);assert.equal(s.song,"strip");assert.ok(s.heat<.7);
+  const h=open("sheet",{take:5}),{b,town,story:s}=h;h.film();b.wait(.1);assert.equal(s.step,6);assert.equal(town.note.text,rule);assert.ok(town.note.until-h.game.time>6);assert.equal(s.song,"strip");assert.ok(s.heat<.7);assert.ok(h.log.events.some(e=>e.kind==="cue"&&e.what==="hit"),"it opens with a verse");
   town.school.time=limits.cones-6;b.wait(.1);assert.ok(s.heat>.8,"nobody is worried");town.school.time=0;
   town.school.pass("cones");assert.equal(s.step,7);assert.equal(s.song,"");assert.equal(s.film.dark,1);b.step();assert.equal(town.room,undefined);assert.ok(s.film.dark>.9);
 });

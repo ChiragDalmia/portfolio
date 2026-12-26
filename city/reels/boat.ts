@@ -174,8 +174,10 @@ const hold=again({busy:true,mark:[238,262,.1,"boat"],todo:s=>afloat(s,"Get close
     // While she waits there is no clock to watch. It starts when she does, and she says so.
     const time=Math.max(0,mouth-n.way)+n.halt;s.heat=clamp(.45+.5*(1-time/32));
     if(away)delete n.left;else{if(n.left===undefined&&s.time>2)horn(g,p,.8);n.left=time}
+    // And with her the song from the night they met. It is on its way up from the first bar.
+    if(!away&&(s.time>2||s.takes>1)&&!n.band){n.band=1;s.song="take";g.emit("cue",h,1,"music:build")}
     // Right across her bow, in the low sun: the one moment of the scene that everybody on both boats will talk about.
-    if(!n.cross&&bow>14&&bow<60&&Math.abs(side)<10&&speed(c)>16){n.cross=1;n.slow=.32;n.ease=g.time+.62;s.hush();horn(g,p);s.say(bow<34?"boat-captain-4":"boat-bow-1",.1);s.who("guest1").clip="cheer";n.sit=g.time+1.5}
+    if(!n.cross&&bow>14&&bow<60&&Math.abs(side)<10&&speed(c)>16){n.cross=1;n.slow=.32;n.ease=g.time+.62;s.hush();horn(g,p);g.emit("cue",h,1,"hit");s.say(bow<34?"boat-captain-4":"boat-bow-1",.1);s.who("guest1").clip="cheer";n.sit=g.time+1.5}
     if(n.ease&&g.time>n.ease){delete n.slow;n.ease=0}
     if(!dark(s).length){n.end=(n.end??0)+dt;return n.end>1.7}
     return n.way>=mouth?"fail":undefined;
@@ -183,7 +185,8 @@ const hold=again({busy:true,mark:[238,262,.1,"boat"],todo:s=>afloat(s,"Get close
 const dark=(s:Story)=>lamps.map((l,i)=>({...l,i})).filter(l=>!s.game.sets.get(light(l.i))?.on);
 function flip(s:Story,i:number){
   const g=s.game,p=g.sets.get(light(i))!,{n}=s,k=dark(s).length;p.on=true;n.halt+=rest;g.emit("cue",{x:p.x,y:3.8,z:p.z},.9,"switch");s.who("guest1").clip="reach";n.sit=g.time+.9;
-  if(k===1){s.hush();horn(g,g.sets.get("ferry")!);s.say("boat-lights-4",.5);return}
+  // The last one: she blows, and there is nothing else left to hear.
+  if(k===1){s.hush();g.emit("cue",g.hero,1,"hush");horn(g,g.sets.get("ferry")!);s.say("boat-lights-4",.5);return}
   if(s.queue.length>2)s.hush();if(k===4)s.say("boat-captain-2",.3);else if(k===2)s.say("boat-captain-3",.4);else{n.slap=(n.slap??0)+1;s.say(`boat-slap-${n.slap}`,0);if(k===5)s.say("boat-captain-1",.3)}
 }
 
@@ -200,10 +203,10 @@ const away=[[86,13,372],[125,17,385],[168,24,398],[222,38,414],[300,62,436],[400
 const berth={x:242,z:436.2};
 // It has a mark, so that a visit that ends here comes back to the film and not to five lamps he has already done.
 const finish:Step={busy:true,mark:[264,435.2,-half,"boat"],begin:(s,g)=>{
-    harbour(s,8,turned-8);if(s.n.vale!==2)guests(s,2);const c=boat(s);for(let i=0;i<5;i++)s.build(light(i)).on=true;s.move("ferry",{x:219,z:berth.z,yaw:half});s.n.stare=-.4;load(s);if(s.town.game.hero.ride!=="boat")s.ride("boat");g.put(c,264,435.2,-half,0);c.driver="hero";s.game.hero.vx=s.game.hero.vz=0;seat(s);s.car("vplane","plane",330,250,Math.PI,"#c41f2c",1);s.build("smoke")},
+    harbour(s,8,turned-8);if(s.n.vale!==2)guests(s,2);const c=boat(s);for(let i=0;i<5;i++)s.build(light(i)).on=true;s.move("ferry",{x:219,z:berth.z,yaw:half});s.n.stare=-.4;load(s);if(s.town.game.hero.ride!=="boat")s.ride("boat");g.put(c,264,435.2,-half,0);c.driver="hero";s.game.hero.vx=s.game.hero.vz=0;seat(s);s.car("vplane","plane",330,250,Math.PI,"#c41f2c",1);s.build("smoke");s.song="";s.heat=.2},
   film:[
     // On the water, beside three people in a very small boat. She does not stop, and does not stop, and stops.
-    {from:still(268.6,1.1,430.6,258.5,2.6,436,56),to:still(267.4,.85,430.6,259.2,3.7,436,62),for:5.2,hour:17.2,hand:.7,tall:(s,k)=>[271-k*.6,1.2-k*.2,429.7,260,2.6+k*1.2,436.4,62],begin:(s,g)=>horn(g,{x:236,z:437}),
+    {from:still(268.6,1.1,430.6,258.5,2.6,436,56),to:still(267.4,.85,430.6,259.2,3.7,436,62),for:5.2,hour:17.2,hand:.7,tall:(s,k)=>[271-k*.6,1.2-k*.2,429.7,260,2.6+k*1.2,436.4,62],begin:(s,g)=>{g.emit("cue",g.hero,1,"hush");horn(g,{x:236,z:437})},
       tick:(s,g,t)=>{
         const k=1-(1-clamp(t/4.2))**2.2,x=mix(219,berth.x,k),c=boat(s),w=smooth((t-1.6)/1.6),swell=w*Math.exp(-Math.max(0,t-3.4)*.5);s.move("ferry",{x,z:berth.z,yaw:half});load(s);
         // Her wash gets there first, and lifts them.
@@ -212,7 +215,7 @@ const finish:Step={busy:true,mark:[264,435.2,-half,"boat"],begin:(s,g)=>{
         if(!s.n.drop&&t>3.5){s.n.drop=1;horn(g,{x:x+10,z:berth.z});g.emit("splash",{x:x+16.5,y:0,z:431},1);g.emit("cue",{x:x+16,y:4,z:436},1,"splash")}}},
     {from:still(234.05,7.3,439.3,233.72,6.86,436.2,38),to:still(234,7.3,438.9,233.7,6.86,436.2,34),tall:(s,k)=>[234.05,7.3,439.5-k*.3,233.66,6.9,436.2,42],say:["boat-hold-1"],begin:s=>{s.pose("captain","argue","megaphone");s.n.stare=-.75;load(s)},hand:.4,tick:seat},
     // His plane, and what comes out of the back of it.
-    {from:still(252,1.2,421.8,266,5,427,56),to:still(252.6,1.1,422.4,266,5.6,428.4,58),for:4,say:["boat-hold-2"],tall:()=>[246.6,1.3,419,264.6,6,434,60],tick:(s,_,t)=>{seat(s);plane(s,.35+t*.7)}},
+    {from:still(252,1.2,421.8,266,5,427,56),to:still(252.6,1.1,422.4,266,5.6,428.4,58),for:4,say:["boat-hold-2"],begin:(s,g)=>g.emit("cue",g.hero,1,"back"),tall:()=>[246.6,1.3,419,264.6,6,434,60],tick:(s,_,t)=>{seat(s);plane(s,.35+t*.7)}},
     {from:still(112.7,2.75,381.1,118,2.3,381.1,33),to:still(113.3,2.7,381.1,118,2.36,381.1,27),tall:(s,k)=>[115+k*.2,2.5,381.05,118,2.26,381.1,46],say:["boat-bill-1"],hour:17.6,begin:(s,g)=>{ashore(s,g);s.move("smoke",{on:false});s.pose("invoice",undefined,"bill")},tick:(_,g)=>evening(g)},
     {from:still(121.1,2.5,381.5,117,2.3,380.5,36),to:still(120.8,2.48,381.45,117,2.32,380.5,34),tall:(s,k)=>[120.4-k*.2,2.5,384.2-k*.1,117.1,2.2,381.2,54],say:["boat-hold-3","boat-hold-4"],begin:s=>s.put("invoice",116.4,378.8,1.3),tick:(_,g)=>evening(g)},
     {from:still(112.4,2,379.6,150,11,392,46),to:still(112.2,1.9,379.5,152,16,395,42),say:["boat-hold-5","boat-hold-6"],tall:(s,k)=>[109.6,2.3,380.8,150,12+k*5,383,70],tick:(s,g,t)=>{evening(g);plane(s,t+1.1,away,22)},fade:"out"},

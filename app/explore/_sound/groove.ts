@@ -227,7 +227,8 @@ export class Groove {
       if(next){this.bpm=next.bpm;this.stage.tempo(this.bpm);this.enter(first??((next.tense?edge>next.tense:level>.72&&!next.calm)?"build":"intro"),at)}else this.bpm=tempo(level);
       return;
     }
-    if(!s){if(snap){this.snap=false;this.asked=undefined;this.crash=true}return}
+    // A song that is still being drawn keeps its place in the queue: it begins with what was asked for.
+    if(!s){if(snap){this.snap=false;if(!want)this.asked=undefined;this.crash=true}return}
     if(this.asked){const to=this.asked;this.asked=undefined;this.snap=false;this.enter(to,at);return}
     if(this.step)return;
     const {calm,tense,parts}=s,over=this.bar>=sheet(song,part)!.bars,pair=over||this.bar>0&&this.bar%2===0,verse=verses.includes(part);this.stock(song,.5,this.size);if(!s.laps&&this.heard)this.stock(song,1.4,Math.min(3,this.heard));
@@ -281,7 +282,7 @@ export class Groove {
         if(this.crash&&this.step%4===0){this.crash=false;this.put(drum("cymbal",.5,.2),at);this.put(drum("kick",.9),at)}
         // Round the last corner: the new players are counted in.
         if(now&&this.step>9&&this.grow&&this.grown&&(this.part!=="chorus"||this.bar>2))this.put(drum(this.step%2?"tom":"snare",.3+.07*(this.step-9),(this.step-13)*.15),at);
-        if(hurry&&this.step%(left>5?4:2)===0)this.put({...drum("meter",this.step%4?.5:.85,.2),rate:watch},at);
+        if(hurry&&this.step%(left>5?4:2)===0)this.put({...drum("meter",this.step%4?1.2:1.7,.2),rate:watch},at);
         for(const h of now?play(this.song,this.part,this.bar,this.step,level,this.size):score(this.bar,this.step,level,edge))this.put(h,at);
       }
       this.next+=tick;if(++this.step===16){this.step=0;this.bar++}

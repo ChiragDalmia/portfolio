@@ -152,8 +152,8 @@ const label:Shot[]=[
 ];
 // What the light behind him was.
 const screens:Shot[]=[
-  // Over the heads of whoever stopped first, square on to the biggest of them.
-  {from:()=>[35.4,1.8,176.4,53,8.9,176,46],to:()=>[36.2,1.85,176.4,53,9.3,176,44],tall:(s,k)=>[32+k*.6,3.2,171,53,8.6,175.8,84],for:3.5,say:["weather-screens-1"],begin:s=>plaza(s),tick:(s,g,t)=>{s.move("vision",{t:clamp(t/2)})}},
+  // What the cello said when Khan drove off, for the whole city this time. Over the heads of whoever stopped first, square on to the biggest of them.
+  {from:()=>[35.4,1.8,176.4,53,8.9,176,46],to:()=>[36.2,1.85,176.4,53,9.3,176,44],tall:(s,k)=>[32+k*.6,3.2,171,53,8.6,175.8,84],for:3.5,say:["weather-screens-1"],begin:(s,g)=>{plaza(s);s.song="rain";g.emit("cue",g.hero,1,"music:chorus")},tick:(s,g,t)=>{s.move("vision",{t:clamp(t/2)})}},
   {from:()=>[36.6,4.2,176.4,53,10.4,176,40],to:()=>[37.4,4.4,176.3,53,10.5,176,38],tall:(s,k)=>[35+k*.4,4.6,172,53,10,175.8,82-k*2],for:4.9,say:["weather-screens-2"],begin:s=>s.move("vision",{t:1,text:s.town.name})},
   // Where it comes from: one lamp, one camera, a clean pier and a man who is very sorry.
   {from:()=>[353.4,4.6,191.1,352.35,4.2,187.5,30],to:()=>[353.3,4.6,190.8,352.3,4.22,187.5,28],tall:(s,k)=>[353.5,4.65,191.4-k*.3,352.3,4.05,187.5,44],for:3.9,say:["weather-screens-3"],begin:s=>{s.put("vale",352,187.5,.55,2.7);s.pose("vale",undefined,"mic");s.extra("lens","Camera","goon",353.25,188.8,Math.atan2(352-353.25,187.5-188.8),2.7);s.pose("lens",undefined,"camera")}},
@@ -265,7 +265,7 @@ const steps=():Mission["steps"]=>[
   job([58.6,180.6,-2.5,undefined,roof.y],{x:54.7,z:174.6},"Look over the edge",s=>{rooftop(s,1);s.put("invoice",60.9,182.1,-2.5,roof.y);s.pose("invoice","point","clipboard");s.build("vision");guests(s)}),
   {mark:[58.6,180.6,-2.5,undefined,roof.y],film:screens,begin:s=>{rooftop(s,1);s.build("vision");guests(s)},end:s=>{onward(s);s.act();s.place(50.4,183,-1.6)}},
 ];
-export const mission:Mission={id:"weather",title:"Above the Weather",hour:7.4,pay:0,call:"Take a boat to the airfield",at:[470,-98,0],air:{wet:.3,fog:.08},dress:s=>{ferro(s)},steps:steps()};
+export const mission:Mission={id:"weather",title:"Above the Weather",hour:7.4,pay:0,call:"Take a boat to the airfield",at:[470,-98,0],end:"quiet",air:{wet:.3,fog:.08},dress:s=>{ferro(s)},steps:steps()};
 function handy(s:Story,c:Vehicle){
   let best=s.n.next,least=Infinity;s.town.games.rings.forEach((r,i)=>{const d=Math.hypot(r.x-c.x,r.z-c.z),cost=d+150*Math.abs(wrap(Math.atan2(r.x-c.x,r.z-c.z)-c.yaw))+Math.abs(r.y-c.y);if(!s.n["r"+i]&&d>70&&cost<least){least=cost;best=i}});return best;
 }

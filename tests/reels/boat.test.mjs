@@ -87,3 +87,9 @@ test("the ferry stops a metre short of a boat that has turned to face her",()=>{
   while(s.film?.i<1){b.step();const p=g.sets.get("ferry"),c=g.vehicle("boat");near=Math.min(near,c.x-2.9-(p.x+17.4));lift=Math.max(lift,c.y)}
   assert.ok(near>.6&&near<2.5,"she stops at "+near);assert.ok(lift>.3,"no wash");assert.ok(Math.cos(g.vehicle("boat").yaw+Math.PI/2)>.95);
 });
+test("the chase has its song from the moment she moves, a retry has it at once, and the last lamp ends it",()=>{
+  const h=open("boat",{take:6,limit:400}),{story:s,log}=h,cues=()=>log.events.filter(e=>e.kind==="cue").map(e=>e.what);assert.equal(s.song,"");
+  chase(h,6);const c=cues();assert.equal(c.filter(w=>w==="music:build").length,1);assert.ok(c.lastIndexOf("hush")>c.indexOf("music:build"),"it plays on after the last lamp");h.film();assert.equal(s.song,"");
+  const k=open("boat",{take:6,limit:400}),near=n=>{for(let i=0;i<60*n;i++){const p=k.game.sets.get("ferry");k.game.put(k.game.riding,p.x+60,p.z-30,0,0);k.b.step()}};near(3);assert.equal(k.story.song,"take");
+  for(let i=0;i<200&&!k.town.menu;i++)k.b.wait(1);k.retry();near(.5);assert.equal(k.story.song,"take");
+});

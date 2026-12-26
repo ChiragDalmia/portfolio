@@ -149,3 +149,7 @@ test("Keep climbing is not taken back, How. waits for the door, and four misses 
   for(let i=0,end=g.time+90;i<8;i++){const at=s.n.next;while(s.n.next===at&&g.time<end&&!town.menu){const r=town.games.rings[at];b.step(b.fly({x:r.x+Math.cos(r.yaw)*32,z:r.z-Math.sin(r.yaw)*32},Math.max(30,r.y+12),46))}if(s.n.tip>g.time)assert.match(town.todo,/Slow down/);b.wait(2.5)}
   for(let i=1;i<5;i++)assert.ok(h.log.lines.filter(l=>l==="weather-miss-"+i).length<2,"miss "+i+" again");assert.ok(s.n.miss<=4);
 });
+test("the city looks up at the screens to the sad refrain, and nobody cheers",()=>{
+  const h=open("weather",{take:14,films:"watch",limit:60}),{story:s,log}=h;h.b.wait(.2);assert.equal(s.song,"rain");assert.ok(log.events.some(e=>e.kind==="cue"&&e.what==="music:chorus"));
+  h.film();h.b.wait(1);assert.ok(log.won);assert.equal(log.events.find(e=>e.kind==="win").force,0);
+});

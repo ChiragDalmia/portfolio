@@ -133,18 +133,18 @@ export class Indoors {
     for(let i=0;i<64;i++){const a=i/64*Math.PI*2,far=i%2,r=far?205:138+i*31%26,h=far?22+i*47%46:8+i*29%17,w=9+i*13%9,x=Math.sin(a)*r,z=23+Math.cos(a)*r,c=far?["#8f9fc0","#a08fb5","#8fb0bd"][i%3]:["#e6a48c","#f3d9b0","#8fc4bd","#d98f9d","#c9b6d9"][i%5];k.box(x,h/2-.1,z,w,h,w*.8,c,-a);if(!far){k.box(x,h+.3,z,w+.8,.7,w*.8+.8,"#fff7e8",-a);const s=Math.sin(a),q=Math.cos(a);for(let f=2.4;f<h-1.5;f+=3)k.box(x-s*w*.41,f,z-q*w*.41,w*.8,1.1,.3,"#5f7f95",-a)}}
   }
   // The same good light at any hour: a high warm lamp over his shoulder and a bright room.
-  shine(){
-    const u=this.light,{room}=this;this.front.visible=this.rays.visible=!!room?.mood;if(this.open||!room)return;if(room.mood){this.play(room,room.mood);return}const s=offset({x:0,z:0},room.yaw,.34,-.42);u.sunDir.value.set(s.x,.86,s.z).normalize();
+  shine(calm=false){
+    const u=this.light,{room}=this;this.front.visible=this.rays.visible=!!room?.mood;if(this.open||!room)return;if(room.mood){this.play(room,room.mood,calm);return}const s=offset({x:0,z:0},room.yaw,.34,-.42);u.sunDir.value.set(s.x,.86,s.z).normalize();
     u.sun.value=.72;u.key.value.set(1.7,1.46,1.12);u.skyTop.value.set(.74,.7,.66);u.skyLow.value.set(.5,.42,.36);u.mist.value.setRGB(.5,.42,.36);u.zenith.value.setRGB(.34,.3,.32);u.glow.value.setRGB(0,0,0);u.lamp.value.set(0,0,0);u.exposure.value=.95;
   }
   // A story in here is lit by the door and by the record. Whatever changes takes a moment, and time only for as long as he is not looking.
-  play({yaw,layout,door}:Room,{day,tone,cut}:Mood){
+  play({yaw,layout,door}:Room,{day,tone,cut}:Mood,calm:boolean){
     const u=this.light,time=u.time.value,want=[day,...tones[tone].flat(),tone==="loud"?1:0],was=this.cut===cut?this.now:undefined,k=was?1-Math.exp(-Math.min(.1,time-was[11])*(tone==="still"?16:3.2)):1,now=this.now=want.map((v,i)=>was?mix(was[i],v,k):v);now[11]=time;this.cut=cut;
     const d=now[0],a=mix(-.42,.3,d),e=mix(.4,.13,d)+Math.sin(d*Math.PI)*.22,flat=Math.cos(e),s=offset({x:0,z:0},yaw,-Math.sin(a)*flat,-Math.cos(a)*flat);
     u.sunDir.value.set(s.x,Math.sin(e),s.z).normalize();this.way.value.set(Math.sin(a),-Math.tan(e),Math.cos(a)).multiplyScalar(13);this.strong.value=.011;
     u.sun.value=.72;u.key.value.set(mix(3.6,4.6,d),mix(3.2,2.7,d),mix(2.7,1.1,d));
-    // On a loud one the lamps take turns, about once a second, between the red and the blue.
-    const beat=now[10]*(.5+.5*Math.sin(time*7.2)),c=(i:number,to:number)=>mix(now[i],to,beat*.75);u.skyTop.value.set(c(1,.16),c(2,.16),c(3,.5));u.skyLow.value.set(c(4,.1),c(5,.08),c(6,.26));u.lamp.value.set(c(7,.4),c(8,.5),c(9,1.7));
+    // On a loud one the lamps take turns, about once a second, between the red and the blue. Whoever asked for less motion gets both at once.
+    const beat=now[10]*(calm?.5:.5+.5*Math.sin(time*7.2)),c=(i:number,to:number)=>mix(now[i],to,beat*.75);u.skyTop.value.set(c(1,.16),c(2,.16),c(3,.5));u.skyLow.value.set(c(4,.1),c(5,.08),c(6,.26));u.lamp.value.set(c(7,.4),c(8,.5),c(9,1.7));
     let n=0;for(const t of layout.things)if(t.round&&t.glow>200&&t.y>2){const p=offset(door,yaw,-t.x,t.z);u.lamps.value[n++].set(p.x,up+t.y,p.z,1)}if(u.lamps.value[n])u.lamps.value[n].w=0;
     u.mist.value.setRGB(now[4],now[5],now[6]);u.zenith.value.setRGB(now[1]*.6,now[2]*.6,now[3]*.6);u.glow.value.setRGB(0,0,0);u.exposure.value=1.05;
   }
