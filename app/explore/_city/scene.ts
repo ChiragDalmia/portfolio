@@ -117,8 +117,10 @@ export class Scene {
   short(town:Town){this.send();return this.players.short(town)||!this.weather?.ready||this.stage!.short(town)||this.baking!==null&&!this.weak&&!town.room}
   // Whatever could wait for the first picture, one piece a frame, and nothing at all in a frame that has cost more than most. Behind the black before a film it all goes at once.
   later(town:Town,spent:number){
-    if(town.story.film?.wait){if(!this.chart.base)this.chart.fit(this.eye.aspect);for(const end=performance.now()+9;performance.now()<end&&this.chore(town,true););return}
-    const slow=spent>this.usual*1.4+2;this.usual+=(spent-this.usual)*.06;if(this.frame<8)return;this.send();if(!slow)this.chore(town);
+    if(town.story.film?.wait){if(!this.chart.base)this.chart.fit(this.eye.aspect);this.players.sew(14);for(const end=performance.now()+9;performance.now()<end&&this.chore(town,true););return}
+    const slow=spent>this.usual*1.4+2;this.usual+=(spent-this.usual)*.06;if(this.frame<8)return;this.send();
+    // A frame that has just missed its turn on the glass has time to spare until the next one.
+    if(slow||!this.chore(town))this.players.sew(clamp(12.7-spent%16.7,.1,3),spent<9);
   }
   private chore(town:Town,rush=false):unknown{
     const {players}=this;if(players.built&&!rush)return;for(const name of players.wanted){players.wanted.delete(name);return players.crew(name)??true}
@@ -135,7 +137,7 @@ export class Scene {
   tow(game:Game,time:number){
     const w=3.72-time*.11,x=222+Math.cos(w)*116,z=-190+Math.sin(w)*230,yaw=Math.atan2(Math.sin(w)*116,-Math.cos(w)*230),y=25+Math.sin(time*.4)*1.2;
     if(!this.players.waits("plane",99)){
-      const b=this.players.body("tow","plane",{body:"#f0483e",scarf:"#fff7e8"});b.p.rotate("Propeller",0,0,time*40);b.p.update();
+      const b=this.players.body("tow","plane",()=>({body:"#f0483e",scarf:"#fff7e8"}));b.p.rotate("Propeller",0,0,time*40);b.p.update();
       m.compose(v.set(x,y,z),q.setFromEuler(e.set(0,yaw,-.12,"YXZ")),one);this.players.crew("plane")!.add(b.p,m);
     }
     const s=this.scenery;s.kite.position.set(x-Math.sin(yaw)*19.5,y+1.2,z-Math.cos(yaw)*19.5);s.kite.rotation.set(0,yaw-Math.PI/2,0);

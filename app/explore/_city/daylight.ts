@@ -124,7 +124,8 @@ export class Shadows {
   draw(scene:T.Scene,focus:T.Vector3,ahead:T.Vector3,still:Iterable<Caster>,moving:Iterable<Caster>,version:number,near:boolean,high:number,room=0,tight=0){
     const {light,renderer}=this,on=light.key.value.length()>.02;
     light.casting.value.set(0,0,1/this.near.target.width,1/this.far.target.width);
-    if(!on)return;
+    // The very first time it goes on in the dark as well, so the shadow shaders are built while the page loads.
+    if(!on&&this.far.key)return;
     // Quantized light. A second of game time moves it by less than a texel.
     const d=light.sunDir.value;
     this.dir.set(Math.round(d.x*700)/700,Math.max(.07,Math.round(d.y*700)/700),Math.round(d.z*700)/700).normalize();

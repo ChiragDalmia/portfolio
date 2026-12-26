@@ -65,20 +65,20 @@ function curtain(p:Parts,k:Skin,L:number,o:{j?:number;top?:number;low:number;wid
   const {j=p.head,top=.2,low,wide=2.1,g=.013,out=.0,lift=0}=o,{c}=p;c.on(p.head,p.b.big).pen(j,mane,W,4);
   c.sheet(29,8,(u,v)=>{const w=u*2-1,a=PI+w*wide,y=mix(top,low,min(1,v*1.06))+lift*abs(w)*v,[x,f,b]=k.part(clamp(y,.075,.21)),e=v>.95?.6:1,t=g*(v===0?.1:1)*e+out*v*v+.003*sin(a*19+v*3);return [sin(a)*(x+t),y*L,(cos(a)>0?cos(a)*(f+t):cos(a)*(t-b)),tone(W,.84+.13*sin(a*23+v*5)-(v>.95?.25:0)-.16*(1-smooth((1-abs(w))*9)))]});
 }
-function mop(p:Parts,k:Skin,o:Who,L:number){
+function* mop(p:Parts,k:Skin,o:Who,L:number){
   const {hair:style,hat,f}=o,{c}=p,edge=(a:number)=>(f?.9:1)+.44*smooth((abs(a)-.7)/.6)+.4*smooth((abs(a)-1.75)/.6),seam=.35,under=!!hat&&hat!=="band"&&hat!=="visor"&&hat!=="scarf";
   const shell=(lift:(a:number,t:number)=>number,comb:(a:number,t:number)=>number=a=>a*24,line=edge,dim=1)=>hair(p,k,{line,lift:(a,t)=>under?min(.0095,lift(a,t)):lift(a,t),comb,paint:(a,t)=>tone(W,dim*(.9+.1*sin(a*13+t*5))),d:4},L);
   const strand=(way:[number,number,number][],w:number,th:number,i:number)=>lock(p,k,way,w,th,tone(W,.86+.14*sin(i*5.3)),L,4),swept=(a:number,t:number)=>a*22+Math.sign(a)*t*5;
   const tail=(at:XYZ,drop:(j:number)=>void)=>{const q=c.bones[p.head].at,b=p.b.big,j=c.bone("Tail",p.head,[q[0]+at[0]*b,q[1]+at[1]*b,q[2]+at[2]*b]);drop(j)};
   if(style==="bald")return;
   if(style==="fringe"){curtain(p,k,L,{top:.185,low:.1,wide:2.0,g:.011});return}
-  if(style==="crop"){shell(()=>.0042,a=>a*37);return}
-  if(style==="mohawk"){shell(()=>.0022,a=>a*31,edge,.5);c.on(p.head,p.b.big);for(let i=0;i<9;i++){const t=-.75+i*.27,q=(n:number,lean:number):[number,number,number]=>[.004*sin(i*5+n*40),(.165+cos(t)*(.12+n))*L,-.012-sin(t)*(.112+n)-lean];c.pen(p.head,mane,tone(W,.85+.15*sin(i*4)),4).tube([[...q(-.01,0),.013,.028],[...q(.03,.004),.012,.026],[...q(.062,.014),.008,.017],[...q(.09+.012*sin(i*3),.026),.002,.005]],5,[1,0,0])}return}
-  if(style==="afro"){shell((a,t)=>.056+.006*sin(a*11+t*7)+.005*sin(a*5-t*13)-.03*hump(a,.5)*smooth((t-.6)/.4),(a,t)=>a*41+sin(t*29)*4,a=>edge(a)+.05);return}
-  if(style==="pomp"){shell((a,t)=>.008+.036*hump(t-.72,.34)*max(0,cos(a*.8)),(a,t)=>a*22-t*3);for(let i=0;i<9;i++){const a=-.7+i*.175;strand([[a,.93,.002],[a*.95,.8,.03],[a*.9,.55,.047],[a*1.1+.1,.25,.032]],.016,.007,i)}return}
-  if(style==="short"){shell((a,t)=>.013+.005*sin(a*7+t*9));if(!under)for(let i=0;i<13;i++){const a=-1.15+i*.19,z=sin(i*7.3)*.5;strand([[a*.4+.3,.25,.018],[a*.8+.12,.55,.031+z*.008],[a+.12,.85,.027],[a+.3,1.0+z*.1,.013+abs(z)*.012]],.0165,.0075,i)}return}
+  if(style==="crop"){yield* shell(()=>.0042,a=>a*37);return}
+  if(style==="mohawk"){yield* shell(()=>.0022,a=>a*31,edge,.5);c.on(p.head,p.b.big);for(let i=0;i<9;i++){const t=-.75+i*.27,q=(n:number,lean:number):[number,number,number]=>[.004*sin(i*5+n*40),(.165+cos(t)*(.12+n))*L,-.012-sin(t)*(.112+n)-lean];c.pen(p.head,mane,tone(W,.85+.15*sin(i*4)),4).tube([[...q(-.01,0),.013,.028],[...q(.03,.004),.012,.026],[...q(.062,.014),.008,.017],[...q(.09+.012*sin(i*3),.026),.002,.005]],5,[1,0,0])}return}
+  if(style==="afro"){yield* shell((a,t)=>.056+.006*sin(a*11+t*7)+.005*sin(a*5-t*13)-.03*hump(a,.5)*smooth((t-.6)/.4),(a,t)=>a*41+sin(t*29)*4,a=>edge(a)+.05);return}
+  if(style==="pomp"){yield* shell((a,t)=>.008+.036*hump(t-.72,.34)*max(0,cos(a*.8)),(a,t)=>a*22-t*3);for(let i=0;i<9;i++){const a=-.7+i*.175;strand([[a,.93,.002],[a*.95,.8,.03],[a*.9,.55,.047],[a*1.1+.1,.25,.032]],.016,.007,i)}return}
+  if(style==="short"){yield* shell((a,t)=>.013+.005*sin(a*7+t*9));if(!under)for(let i=0;i<13;i++){const a=-1.15+i*.19,z=sin(i*7.3)*.5;strand([[a*.4+.3,.25,.018],[a*.8+.12,.55,.031+z*.008],[a+.12,.85,.027],[a+.3,1.0+z*.1,.013+abs(z)*.012]],.0165,.0075,i)}return}
   // Everybody else has enough of it to part.
-  shell((a,t)=>style==="bob"||style==="long"?.013-.005*hump(a-seam,.07)*smooth((1.1-t)*3):f?.0125+.004*hump(t-.55,.3):.0085,swept);
+  yield* shell((a,t)=>style==="bob"||style==="long"?.013-.005*hump(a-seam,.07)*smooth((1.1-t)*3):f?.0125+.004*hump(t-.55,.3):.0085,swept);
   // A few hairs that would not stay tied.
   if(f&&(style==="tail"||style==="bun")&&!under)for(const s of [-1,1])for(let i=0;i<2;i++)strand([[s*(.5+i*.1),.86,.006],[s*(.86+i*.12),1.04,.022],[s*(1.05+i*.1),1.42,.017-i*.004],[s*(1.0+i*.14),1.78-i*.2,.021]],.0085,.005,i+s);
   if(style==="bun"){c.on(p.head,p.b.big).pen(p.head,mane,W,4).ball(0,(under?.2:.272)*L,under?-.135:-.085,.042,.036,.042,1,12,8,(x,y,z)=>{const q=1+.05*sin(Math.atan2(x,z)*7+y*8);return [x*q,y*q,z*q,tone(W,.86+.13*sin(Math.atan2(x,z)*7+y*8))]});return}
@@ -117,9 +117,9 @@ function foot(p:Parts,s:number,strap:boolean){
 const specs=(p:Parts,k:Skin,paint:Paint)=>{const {c}=p;each(s=>{const [x,y,z]=k.front(s*.034,.15,.0225);c.on(p.head,p.b.big);ring(p,p.head,rubber,paint,[x,y,z],.0255,.0023,.92,14);c.pen(p.head,rubber,paint).tube([[s*.059,y+.006,z-.002,.002],[s*.089,y+.008,z-.034,.002],[s*.094,y+.004,-.02,.002]],4)});const [,y,z]=k.front(0,.153,.0165);c.pen(p.head,rubber,paint).tube([[-.0095,y,z,.002],[0,y+.003,z+.001,.002],[.0095,y,z,.002]],4)};
 
 function* figure(name:string,o:Who):Sculpting{
-  const {f,s:shape,top,legs}=o,has=(w:string)=>!!o.wear?.split(" ").includes(w),[sh,wa,belly,hi,li,lg,big]=shape,p=start(sh,wa,belly,hi,li,lg,big,f?.65:0,!(name in known)),B=body(p),{c,l,H}=p,face=features(name,o),L=face.long!,skirt=legs==="skirt"||legs==="robe"?c.bone("Skirt",p.hips,[0,H,0]):p.hips,k=head(p,face);
+  const {f,s:shape,top,legs}=o,has=(w:string)=>!!o.wear?.split(" ").includes(w),[sh,wa,belly,hi,li,lg,big]=shape,p=start(sh,wa,belly,hi,li,lg,big,f?.65:0,!(name in known)),B=body(p),{c,l,H}=p,face=features(name,o),L=face.long!,skirt=legs==="skirt"||legs==="robe"?c.bone("Skirt",p.hips,[0,H,0]):p.hips,k=yield* head(p,face);
   yield;neck(p,face.skin,f?.8:mix(1,1.35,smooth((sh-1.05)*3)));
-  yield;mop(p,k,o,L);if(o.beard&&o.beard>1.1)whiskers(p,k,L,o.beard-1);if(has("tash"))moustache(p,k,L);
+  yield;yield* mop(p,k,o,L);if(o.beard&&o.beard>1.1){yield;whiskers(p,k,L,o.beard-1)}if(has("tash"))moustache(p,k,L);
   yield;if(o.hat)hats(p,k,L,o.hat);if(has("shades"))shades(p,k,"#33343a","#16181d");if(has("specs"))specs(p,k,"#3a2c26");if(has("phones"))headset(p,k,"#26282e","#3a3d45",L,false);
   if(has("hoops"))each(s=>{c.on(p.head,p.b.big);c.pen(p.head,chrome,"#d9ae52").tube(Array.from({length:11},(_,i)=>{const a=i/10*PI*2;return [s*(k.part(.12)[0]+.008),.085+cos(a)*.024,-.012+sin(a)*.024,.0024] as [number,number,number,number]}),4,[1,0,0],false)});
   if(has("wire")){c.on(p.head,p.b.big);const x=-k.part(.14)[0]-.012;c.pen(p.head,rubber,"#e5dfd2").tube(Array.from({length:12},(_,i)=>[x+.004*sin(i*2),.128-i*.0125,-.02-i*.003+.004*cos(i*2),.0022] as [number,number,number,number]),4)}
@@ -172,13 +172,13 @@ function* figure(name:string,o:Who):Sculpting{
     hand(p,s,{glove,skin:undefined,ring:has("hoops")?"#d9ae52":undefined});const E=l.Elbow[i],K=l.Knee[i],r=.053*li;
     if(has("wrist"))c.on(E).pen(E,cloth,W,2).tube([[0,-.165,0,r*.74],[0,-.17,0,r*.8],[0,-.2,0,r*.77],[0,-.204,0,r*.68]],12,[0,0,1],false);if(has("police")&&s<0)c.on(E).pen(E,rubber,"#1d1c1f").tube([[0,-.195,0,r*.72],[0,-.215,0,r*.7]],12,[0,0,1],false);
     if(has("pads")){c.on(K).pen(K,rubber,"#26282e").ball(0,.004,.046,.043,.055,.026,.7,10,6);c.on(E).pen(E,rubber,"#26282e").ball(0,.004,-.036,.034,.042,.022,.7,10,6)}
-    if(legs==="skirt"||legs==="robe")leg(p,s,{c:W,d:legs==="robe"?1:2,bare:[undefined],short:.05,top:.08});else if(legs==="shorts")leg(p,s,{c:W,d:pants,bare:[undefined],short:f?.17:.235,top:f?.092:.1,fold:.005});
+    yield;if(legs==="skirt"||legs==="robe")leg(p,s,{c:W,d:legs==="robe"?1:2,bare:[undefined],short:.05,top:.08});else if(legs==="shorts")leg(p,s,{c:W,d:pants,bare:[undefined],short:f?.17:.235,top:f?.092:.1,fold:.005});
     else leg(p,s,{c:W,d:pants,...top==="bikini"||name==="yogi:1"?{top:.083,knee:.057,hem:.044,fold:.0012}:kindly(name)?{top:.087,knee:.062,hem:.095,fold:.003}:top==="suit"?{top:.088,knee:.066,hem:.063,fold:.002}:{top:loose?.085:.092,knee:.069,hem:.064,fold:.0045,stack:.8},to:p.shin+(top==="suit"?.016:.004)});
     if(has("socks")&&open)c.on(K).pen(K,cloth,"#e9e2d2").sheet(12,5,(u,_v,_i,n)=>{const a=u*PI*2,y=-p.shin+[-.05,.03,.085,.12,.122][n],w=[.04,.0385,.045,.05,.046][n]*(.55+.45*li);return [sin(a)*w,y,cos(a)*w*1.04-.006,n===3?rgb("#b5583f"):undefined]},true);
     if(!o.feet)foot(p,s,name!=="surfer:0"&&!name.startsWith("yogi"));else shoe(p,s,{kind:top==="suit"||has("white")?"dress":"trainer",c:o.feet,sole:top==="suit"||has("police")?"#17130f":"#ddd7c9"});
   }
   if(has("police")){c.o=[0,0,0];c.k=1;c.pen(p.hips,rubber,"#1d1c1f");for(const [x,z] of [[.165,0],[-.165,.02],[-.14,-.075]])c.brick(x*hi,H+.05,z,.036,.085,.06,.35)}
-  return fin(p,name);
+  return yield* fin(p,name);
 }
 // Only one of them dances in flares.
 const kindly=(name:string)=>name.startsWith("dancer");
