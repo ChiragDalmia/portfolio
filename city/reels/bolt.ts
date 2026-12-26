@@ -316,7 +316,7 @@ export const mission:Mission={id:"bolt",title:"One Bolt",end:"quiet",hour:22.5,p
   {mark:[-99,456,Math.PI],busy:true,todo:"Get in. Khan is waiting",goal:s=>s.go("hero"),begin(s,g){if(s.cold)dress(s,g,true);const c=s.go("hero"),y=yards.get(s)!;y.held=undefined;s.track=undefined;if(gap(c,g.hero)>120&&g.hero.ride!=="hero")park(s);s.n={};s.act();s.heat=0;s.hush();s.put("invoice",-94.6,449.4,-2.4);s.pose("invoice",undefined,"bill");},
     tick(s,g,dt){live(s,dt);empty(g);if(!s.n.bill&&s.quiet){s.n.bill=1;s.say("bolt-bill-1",0)}return g.hero.ride==="hero"}},
   // Vale has gone home. Nobody is watching the street.
-  {film:car,mark:[-99,456,Math.PI],begin(s){if(s.cold)empties(s);s.put("vale",44,190,-1.6)},end(s){s.air={wet:1,rain:.8,fog:.35};gone(s);park(s);s.ride("hero")}},
+  {film:car,mark:[-99,456,Math.PI],begin(s){if(s.cold)empties(s);s.put("vale",44,190,-1.6)},end(s){s.air={wet:1,rain:.8,fog:.35};s.song="rain";gone(s);park(s);s.ride("hero")}},
   // He gets out himself. The engine never starts.
   {todo:s=>s.game.riding?"Walk away. Press {hop}":"Walk away",mark:[curb[0],curb[1],curb[2],"hero"],begin(s){if(!s.cold)return;empties(s);s.song="rain";s.air={wet:1,rain:.8,fog:.35}},busy:true,goal:s=>s.game.riding?undefined:{x:-99,z:472},tick(s,g,dt){const c=s.go("hero"),h=g.hero;empty(g);live(s,dt);if(h.ride==="hero"){Object.assign(c,{x:curb[0],z:curb[1],yaw:curb[2],vx:0,vz:0});Object.assign(h,{vx:0,vz:0})}s.pose("khan","slump");return !g.riding&&gap(h,c)>11}},
   {film:alone,end(s){for(const n of ["torch0","torch1","torch2","torch3","meter","form"])s.strike(n);s.place(-98.8,506,0);s.clean(true);s.sweep(true);s.air={wet:1,rain:.5,fog:.45};s.pose("khan");s.song="";s.n={}}},

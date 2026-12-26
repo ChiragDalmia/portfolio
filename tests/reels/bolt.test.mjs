@@ -143,3 +143,6 @@ test("it can be picked up from every mark, and the city is left as it was",()=>{
   const c=open("bolt",{take:9,limit:90});assert.equal(c.game.hero.ride,"hero");assert.equal(c.game.vehicle("hero").mate,"khan");c.b.off();c.b.view=-.15;until(c,()=>{c.b.step({y:1});return c.story.film},20);
   const h=open("bolt",{take:7,limit:200}),g=h.game;home(h);h.b.wait(1);assert.ok(h.log.won);assert.deepEqual([...g.sets.keys()].filter(k=>!/^(tenth|frames|view|cross|notice)$/.test(k)),[]);assert.ok(!g.actors.some(a=>/mechanic|gateman/.test(a.id)));assert.equal(g.vehicle("hero")?.mate??"","");assert.ok(!g.hero.clip&&!h.story.who("khan").clip);
 });
+test("whoever skips the talk in the car still walks away to the rain song",()=>{
+  const h=open("bolt",{take:8,limit:60});until(h,()=>h.story.step===9,20);assert.equal(h.story.song,"rain");
+});
