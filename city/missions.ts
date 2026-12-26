@@ -26,7 +26,7 @@ export type Step={
 };
 // Plain values for whoever draws it.
 export type Marker={id:string;icon:Icon;title:string;text:string;todo:string;pay:number;again:boolean;
-  // On is the one he is doing. Led is the one the arrow points at.
+  // On is the one he is doing, and done how much of what it asks for now is behind him. Led is the one the arrow points at.
   on:boolean;led:boolean;at?:Place;far?:number;done:number;place?:[now:number,of:number]};
 export type Icon="chase"|"flag"|"eye"|"jump"|"boat"|"plane"|"cup"|"rain";
 export type Mission={id:string;title:string;who:string;icon:Icon;text:string;ask:string;pay:number;
@@ -68,7 +68,7 @@ export class Missions {
   // What the marker at the side of the screen shows: the thing in hand, or the nearest one going.
   get marker():Marker|undefined{
     const m=this.now??this.near;if(!m)return;const on=!!this.now,at=on?this.goal:this.spot(m),h=this.game.hero,{place,of}=this.n;
-    return {id:m.id,icon:m.icon,title:m.title,text:m.text,todo:this.todo,pay:this.pay(m),again:this.done.has(m.id),on,led:this.led,at,far:at&&gap(at,h),done:on?clamp((this.step+clamp(this.at!.part?.(this)??0))/m.steps.length):0,place:on&&of?[place,of]:undefined};
+    return {id:m.id,icon:m.icon,title:m.title,text:m.text,todo:this.todo,pay:this.pay(m),again:this.done.has(m.id),on,led:this.led,at,far:at&&gap(at,h),done:on?clamp(this.at!.part?.(this)??0):0,place:on&&of?[place,of]:undefined};
   }
   pay(m:Mission){return this.done.has(m.id)?Math.round(m.pay*.4):m.pay}
   // A press on the marker. It says what the job is and shows the way there, or puts the way there out again. In the middle of one, a second press drops it.
