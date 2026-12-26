@@ -91,7 +91,7 @@ const extra={
   rock(k){scanned(k,stones[0],2200,[0,0],"more",{move:[-.12,-.2,0],size:.86,turn:20,color:"#8f8a84"});scanned(k,stones[1],900,[1,0],"more",{move:[1.02,-.08,.42],size:1.05,turn:70,color:"#8f8a84"})},
   stone(k){scanned(k,stones[1],420,[1,0],"more",{move:[0,-.06,0],size:.5,color:"#8f8a84"})},
   drift(k){scanned(k,centred(named("dry_branches_medium_01",/_a$/)),1100,[0,1],"more",{move:[0,-.05,0],size:1.25,color:"#a49a8c"})},
-  crag(k){scanned(k,centred([one("boulder_01")]),1500,[1,1],"more",{move:[0,-.14,0],size:1.5,color:"#8f8a84"})},
+  crag(k){scanned(k,centred([one("boulder_01")]),1500,[1,1],"more",{move:[0,-.14,0],size:1.5,color:"#66727a"})},
   pot(k){scanned(k,centred([one("planter_pot_clay")]),700,[1,1],"scans",{size:2.3,color:"#867a74"});k.of("scrub","#5d4938").lathe([[.27,.43],[0,.45]],14);for(let i=0;i<4;i++)k.put([0,.42,0],[0,i*50,0],1,()=>{const t=[[-.5,0],[.5,0],[.5,1],[-.5,1]].map(([e,f])=>k.corner([e*.75,f*.75,0],[e*.6,.8,0],[.5+(e+.5)*.5,.5+(1-f)*.5],[132,132,132],f*.3));k.F.fill(2,k.F.length-4);k.L.fill(layers.indexOf("plants"),k.L.length-4);k.tri(t[0],t[1],t[2]);k.tri(t[0],t[2],t[3])})},
 };
 // How much of the sky every corner sees, looked up from many sides at once.

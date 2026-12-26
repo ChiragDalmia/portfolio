@@ -7,6 +7,7 @@ import { current,fetched,picture } from "../../../city/transport";
 import { FAR,MOVING,color,type Caster } from "./daylight";
 import { facade,type CityLight } from "./facade";
 import { soft } from "./rig";
+import { surf } from "./sky";
 import type { Field,Scenery,Ware as Better } from "./scenery";
 import { common,holes,shader,vertex } from "./shading";
 import type { Press } from "./squeeze";
@@ -91,8 +92,10 @@ void main(){if(mod(floor(what.y/2.+.25),2.)>.5&&what.x>12.5&&texture(coat,vec3(l
 // Ground from photographs of sand, turf and rock. Everything the city laid itself, roads and squares, keeps the skin it has.
 const land=/* glsl */`
 uniform sampler2DArray coat;uniform sampler2DArray relief;uniform float arrive;
+${surf}
 vec4 colorOf(float l,vec2 q,vec2 a,vec2 b){return textureGrad(coat,vec3(q,l),a,b);}
 vec4 shapeOf(float l,vec2 q,vec2 a,vec2 b){vec4 s=textureGrad(relief,vec3(q,l),a,b);return vec4(s.a*2.-1.,1.-s.g*2.,s.r,1.);}
+vec2 gully(vec2 u){return pow(abs(sin(u*.13+sin(u*.047)*2.2)),vec2(.7))*(.7+.3*abs(sin(u*.41+1.)));}
 // One surface laid three times at sizes and turns that never line up again.
 void blended(float l,vec2 p,vec2 a,vec2 b,float k,float seed,out vec3 c,out vec2 s,out float shine){
   mat2 m=mat2(.8,-.6,.6,.8),o=mat2(.28,.96,-.96,.28);
@@ -111,7 +114,9 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
   if(bare&&!lawn&&spot.y<4.5&&p.x>-20.){
     // Sand: lumps that feet left, the wind's own slow shapes, single grains close to the lens, and prints of bare feet.
     blended(1.,p,dx.xz,dy.xz,.42,g.g,c,s,shine);
-    float tide=spot.y+(g.g-.5)*.34+(f.r-.5)*.05,damp=1.-smoothstep(.12,.52,tide),soaked=1.-smoothstep(-.02,.2,tide),dry=1.-damp;
+    float tide=spot.y+(g.g-.5)*.34+(f.r-.5)*.05,since;
+    // Each wave runs up the sand, thins out at an uneven lip and slides back, and leaves a shine that dries.
+    vec4 last=surf(p,-.2);since=fract(.68-last.y);float reach=.05+.4*last.w*smoothstep(0.,.16,since)*(1.-smoothstep(.16,.95,since))+(texture2D(grain,p*.057).r-.5)*.16+(f.g-.5)*.05,film=smoothstep(-.004,.012,reach-spot.y),damp=max(film,1.-smoothstep(.3,.66,tide)),soaked=max(film,(1.-smoothstep(.1,.46,tide))*(1.-.6*since)),dry=1.-damp;
     vec2 k=s*mix(.5,1.05,smoothstep(.3,.75,m.g+(f.g-.5)*.4));
     float busy=smoothstep(.36,.6,texture2D(grain,p*.013+.3).b)*(1.-soaked);
     vec4 foot=shapeOf(2.,p*.25,dx.xz*.25,dy.xz*.25);float pressed=textureGrad(coat,vec3(p*.25,2.),dx.xz*.25,dy.xz*.25).a;
@@ -125,8 +130,10 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
     vec3 pale=given*vec3(1.02,.99,.95);
     base=pale*pow(c*2.,vec3(1.35))*(.86+.3*(g.b-.5)+.26*(m.r-.5)+.12);base*=mix(vec3(1.),vec3(.88,.93,1.02),smoothstep(.45,.75,m.b)*.4);
     base*=1.-.12*pressed*busy;base=mix(base,base*vec3(.42,.36,.27),line*.6*(1.-smoothstep(30.,80.,dist)));
-    base*=mix(vec3(1.),vec3(.56,.52,.49),smoothstep(0.,1.,damp));k*=1.-damp*.75;
-    n=normalize(n+vec3(k.x,0.,k.y)*(1.-smoothstep(70.,190.,dist)));rough=mix(.93,mix(.5,.1,soaked),damp);
+    base*=mix(vec3(1.),vec3(.56,.52,.49),smoothstep(0.,1.,damp));k*=1.-max(damp*.6,film*.96);
+    float lip=reach-spot.y,edge=smoothstep(-.004,.006,lip)*smoothstep(.05,.008,lip),froth=clamp(max(edge*(.55+.6*f.r),smoothstep(.52+.4*since,1.,lace(p*.41))*smoothstep(0.,.06,lip)*(1.-since)*.8),0.,1.);
+    base=mix(base,vec3(.78,.75,.7),froth*(1.-smoothstep(120.,220.,dist)));
+    n=normalize(mix(n,vec3(0.,1.,0.),soaked)+vec3(k.x,0.,k.y)*(1.-smoothstep(70.,190.,dist)));rough=mix(mix(.93,mix(.55,.13,soaked),damp),.7,froth);
   }else{
     // Hills: turf that is lush in the hollows and burnt on the ridges, bare earth where it is steep, and rock under it all.
     float apart=length(hillside),knoll=smoothstep(190.,170.,apart),steep=1.-n.y;
@@ -136,15 +143,23 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
     blended(5.,p,dx.xz,dy.xz,lawn&&spot.y<3.?.5:.36,g.r,c,s,shine);
     float moist=clamp(.5+(wide-.5)*1.5+(mid-.5)*.9+(g.g-.5)*.4,0.,1.);
     vec3 lush=mix(vec3(.105,.135,.036),vec3(.062,.1,.028),f.g),burnt=mix(vec3(.3,.235,.105),vec3(.235,.2,.085),g.b),green=mix(burnt,lush,lawn&&spot.y<3.?.45+.55*smoothstep(.2,.55,moist):smoothstep(.34,.7,moist));
-    vec3 grass=green*pow(c*2.,vec3(1.8));vec2 slope=s*.9;
+    vec3 grass=green*pow(c*2.,vec3(1.8));float cleft2=1.;vec2 slope=s*.9;float high=smoothstep(3.,9.,spot.y),cleft=1.;vec3 folds=vec3(0.);
+    if(high>0.){
+      // Rain has cut gullies down every steep side, and green follows the water.
+      float wx=abs(n.x)/(abs(n.x)+abs(n.z)+.001),cutin=smoothstep(.04,.24,steep)*high;
+      vec2 u=vec2(p.y,p.x)+(g.r-.5)*34.+(f.b-.5)*3.,here=gully(u);vec2 fall=(gully(u+.6)-gully(u-.6))*3.4*cutin;
+      cleft=mix(1.,mix(here.y,here.x,wx),cutin);cleft2=smoothstep(0.,.55,cleft);folds=-vec3(fall.y*(1.-wx),0.,fall.x*wx);grass=mix(grass,lush*(.75+.5*f.g),(1.-smoothstep(.1,.5,cleft))*.75);
+    }
     if(!lawn||spot.y>3.){
       vec2 e=p*.085;vec4 soil=colorOf(4.,e,dx.xz*.085,dy.xz*.085);vec4 lump=shapeOf(4.,e,dx.xz*.085,dy.xz*.085);
       float bald=smoothstep(.42,.78,(1.-soil.a)*.55+steep*1.7+(mid-.5)*.6+(f.b-.5)*.25);
       grass=mix(grass,vec3(.27,.19,.115)*pow(soil.rgb*2.,vec3(1.6))*(.8+.4*g.b),bald*.85);slope=mix(slope,lump.xy,.5);
     }
     if(!cliff&&!lawn&&spot.y<3.)grass=given*pow(c*2.,vec3(1.3))*(.85+.35*(g.b-.5)+.15);
-    base=grass;vec3 lumps=vec3(slope.x,0.,slope.y);rough=.92;
-    float stone=cliff?smoothstep(.2,.42,steep+(g.r-.5)*.28+(f.r-.5)*.16):smoothstep(.36,.5,steep+(g.r-.5)*.2);
+    base=grass;vec3 lumps=vec3(slope.x,0.,slope.y)+folds;rough=.92;float layer=texture2D(grain,vec2((p.x+p.y)*.0023,spot.y*.021+g.r*.05)).g+(f.r-.5)*.12;
+    float high2=smoothstep(4.,11.,spot.y),stone=cliff?smoothstep(.2,.42,steep+(g.r-.5)*.28+(f.r-.5)*.16):smoothstep(.36,.5,steep+(g.r-.5)*.2);
+    // Harder layers stand out of the slope as bands of bare rock.
+    stone=max(stone,smoothstep(.55,.63,layer)*smoothstep(.13,.27,steep+(g.b-.5)*.12)*high2);
     if(stone>0.){
       vec3 k=vec3(0.);vec3 ink=vec3(0.);
       for(int i=0;i<2;i++){float z=i==0?.19:.051,part=i==0?.6:.4;
@@ -152,13 +167,105 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
         vec2 sx=shapeOf(3.,spot.zy*z,dx.zy*z,dy.zy*z).xy,sy=shapeOf(3.,p*z,dx.xz*z,dy.xz*z).xy,sz=shapeOf(3.,spot.xy*z,dx.xy*z,dy.xy*z).xy;k+=part*(vec3(0.,sx.y,sx.x)*w.x+vec3(sy.x,0.,sy.y)*w.y+vec3(sz.x,sz.y,0.)*w.z);}
       float band=texture2D(grain,vec2(p.x+p.y,spot.y*3.4)*.012).r;
       vec3 rock=mix(vec3(.33,.262,.2),vec3(.27,.235,.205),g.g)*pow(ink*2.,vec3(1.7))*(.7+.55*band);rock=mix(rock,rock*vec3(.7,.78,.55),smoothstep(.5,.8,n.y+(f.g-.5)*.5)*.6);
-      base=mix(base,rock,stone);lumps=mix(lumps,k*1.7,stone);
+      base=mix(base,rock*(.72+.5*smoothstep(.55,.75,layer)),stone);lumps=mix(lumps,k*1.9+folds*.7,stone);
     }
+    // Scrub too small and too far to be a plant of its own.
+    float wild=high2*(1.-stone*.75)*smoothstep(26.,80.,dist);
+    if(wild>0.){
+      for(int i=0;i<2;i++){float z=i==0?.34:.19;vec2 q=p*z+float(i)*7.3,c=floor(q);float r=rnd(c);vec2 o=(fract(q)-.5-(vec2(fract(r*7.1),fract(r*13.7))-.5)*.5)/(.24+.2*fract(r*3.3));float d=dot(o,o),bush=step(r,.2+.62*moist)*smoothstep(1.,.7,d+(f.b-.5)*.8)*wild,under=step(r,.2+.62*moist)*smoothstep(1.9,.4,dot(o+sunDir.xz*.7,o+sunDir.xz*.7))*wild;
+        base*=1.-.45*under;base=mix(base,mix(vec3(.05,.075,.026),vec3(.12,.125,.045),fract(r*5.7))*(.7+.6*f.g),bush*.92);lumps=mix(lumps,vec3(o.x,.2,o.y)*1.1,bush);}
+    }
+    base*=.55+.45*cleft2;
     n=normalize(n+lumps*(1.-.6*smoothstep(60.,260.,dist)));
   }
   if(wet>.01){base*=mix(1.,.55,wet*(lawn?.4:.7));rough=mix(rough,.5,wet*.6);}
 }`;
 
+const shops=`uniform sampler2DArray coat;uniform sampler2DArray relief;uniform float arrive;
+// A shop behind the glass. Theme 0 is retail, 1 an arcade, 2 a workshop and 3 a studio.
+vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){
+  float cells=max(1.,floor(w/3.1+.5)),cw=w/cells,id=min(floor(p.x/cw),cells-1.),x0=id*cw,s=rnd(vec2(id+1.3,floor(w*16.+.5)));
+  vec2 slope=max(abs(d.xy),.001)*(step(0.,d.xy)*2.-1.);
+  vec3 t=vec3(((d.x>=0.?x0+cw:x0)-p.x)/slope.x,((d.y>=0.?2.66:-.45)-p.y)/slope.y,2.3/d.z);
+  float k=min(t.x,min(t.y,t.z)),fine=1.-smoothstep(26.,60.,dist);
+  vec3 h=vec3(p,0.)+d*k,tone=s<.33?vec3(.5,.34,.22):s<.66?vec3(.3,.36,.35):vec3(.44,.38,.28);
+  if(theme>2.5)tone=mix(tone,vec3(.72,.66,.55),.6);else if(theme>1.5)tone=vec3(.24,.26,.29);else if(theme>.5)tone=vec3(.08,.05,.13);
+  vec3 space=tone;float lod=log2(max(1.,length(fwidth(p))*260.*(1.+h.z*.4)));
+  #define SKIN(l,q) (textureLod(coat,vec3(q,l),lod).rgb*2.)
+  if(k==t.z){
+    vec2 q=vec2(h.x/.27,h.y/.58),c=floor(q),f=fract(q);
+    float r=rnd(c+s*17.);space*=mix(vec3(1.),theme>.5&&theme<1.5?vec3(1.):SKIN(7.,h.yx*.5),.8);
+    vec3 item=.08+.5*pow(vec3(.5+.5*cos(6.28*(r+vec3(0.,.33,.67)))),vec3(1.4));
+    float on=step(theme<.5?.24:theme<1.5?2.:theme<2.5?.5:.72,r)*step(abs(f.x-.5),.36)*step(.08,f.y)*step(f.y,.32+.5*fract(r*7.3))*step(0.,h.y)*step(h.y,2.3);
+    float tall=.32+.5*fract(r*7.3),side=(f.x-.5)/.36;item*=(r>.55?.45+.65*sqrt(max(0.,1.-side*side)):.8+.2*step(side,.7))*(1.-.35*smoothstep(.12,.0,f.y-.08))*(.8+.5*step(abs(f.y/tall-.45),.16)*step(.4,fract(r*31.)));
+    space*=1.-.3*smoothstep(.75,1.,f.y)*step(theme,2.5)*fine;space=mix(space,item,on*fine*.94);
+    if(theme<.5||theme>1.5&&theme<2.5)space*=1.-.62*step(f.y,.08)*fine;
+    if(theme>.5&&theme<1.5)space+=vec3(1.6,.2,.75)*step(abs(h.y-2.1),.035)+vec3(.1,.95,1.2)*step(abs(h.y-1.86),.025);
+  }else if(k==t.y)space=d.y>0.?vec3(1.,.9,.74)*(.5+2.2*step(abs(h.x-x0-cw*.5),cw*.3)*step(abs(h.z-1.2),.1)):vec3(.3,.2,.13)*SKIN(7.,h.xz*.6)*(theme>1.5&&theme<2.5?.6:1.);
+  else space*=.66*mix(vec3(1.),SKIN(10.,h.zy*.4),.6);
+  // Corners are darker than walls.
+  vec3 near=vec3(min(h.x-x0,x0+cw-h.x),min(h.y+.45,2.66-h.y),2.3-h.z);if(k==t.x)near.x=9.;else if(k==t.y)near.y=9.;else near.z=9.;
+  space*=.55+.45*smoothstep(0.,.45,min(near.x,min(near.y,near.z)));
+  space*=1.18-.26*h.z;
+  // Window dressing stands just behind the pane.
+  vec2 m=p+d.xy*(.5/d.z)-vec2(x0+cw*.5,0.);
+  float dress=fract(s*9.7),here=0.;vec3 prop=tone;
+  if(theme>.5&&theme<1.5){
+    vec2 q=vec2((fract(m.x/.86)-.5)*.86,m.y);
+    float r=rnd(vec2(floor(m.x/.86),s*13.)),beat=.8+.2*sin(time*(2.+r*3.)+r*40.);
+    vec3 neon=.5+.5*cos(6.28*(r+vec3(0.,.33,.67)));
+    here=step(abs(q.x),.31)*step(q.y,1.72);
+    prop=mix(vec3(.05,.05,.08),neon*.25,step(.23,abs(q.x)));
+    prop=mix(prop,neon*2.1*beat*(.55+.45*step(.5,fract(q.y*13.+time*.7))),step(abs(q.x),.21)*step(abs(q.y-1.16),.17));
+    prop=mix(prop,neon*2.4,step(abs(q.x),.29)*step(abs(q.y-1.62),.07));
+  }else if(theme>1.5&&theme<2.5){
+    vec2 q=vec2(m.x+cw*.22,m.y),u=vec2(m.x-cw*.24,fract(m.y/.27)*.27-.135);
+    float chest=step(abs(q.x),.52)*step(q.y,1.02)*step(.06,q.y),tyre=step(abs(u.x),.36-1.6*u.y*u.y)*step(m.y,1.08);
+    here=max(chest,tyre);
+    prop=chest>.5?vec3(.4,.05,.04)*(1.-.5*step(fract(q.y*5.2),.12)):vec3(.03,.03,.035)*(1.+2.*step(abs(u.y),.025));
+  }else if(theme>2.5&&dress>.2){
+    vec2 q=vec2((fract(m.x/1.25)-.5)*1.25,m.y);
+    float r=rnd(vec2(floor(m.x/1.25),s*23.)),desk=step(abs(m.y-.7),.035)+step(abs(abs(q.x)-.55),.022)*step(m.y,.7);
+    float bezel=step(abs(q.x),.34)*step(abs(q.y-1.1),.23)+step(abs(q.x),.035)*step(abs(q.y-.8),.1),glass=step(abs(q.x),.31)*step(abs(q.y-1.1),.2);
+    here=max(desk,bezel);prop=desk>.5?vec3(.36,.24,.15):vec3(.04,.04,.05);
+    float code=step(abs(fract(q.y*17.)-.5),.24)*step(q.x,.24-.4*rnd(vec2(floor(q.y*17.),r*9.)))*step(-.26,q.x);
+    prop=mix(prop,mix(vec3(.05,.16,.3),r<.5?vec3(.45,1.25,1.1):vec3(1.3,.85,.3),code),glass);
+  }else if(dress<.7){
+    // Potted plants, cut from photographs.
+    vec2 q=vec2(abs(m.x)-cw*.27,m.y);float r=.17+.05*q.y,pot=step(abs(q.x),r)*step(q.y,.46);
+    here=pot;prop=vec3(.4,.2,.13)*(.35+.75*sqrt(max(0.,1.-q.x*q.x/(r*r))))*(1.-.4*step(.4,q.y)*step(q.y,.42));
+    for(int i=0;i<3;i++){float e=float(i)-1.,big=1.+.25*rnd(vec2(id,e+s));vec2 z=vec2((q.x-e*.1)*(i==1?-1.:1.)/big+.5,(q.y-.36+abs(e)*.08)/big);
+      if(z.x>.01&&z.x<.99&&z.y>.01&&z.y<.99){vec4 leaf=textureLod(coat,vec3((z*vec2(1.,-1.)+vec2(fract(s*3.)>.5?1.:0.,1.))*.5,14.),lod);if(leaf.a>.4){here=1.;prop=pow(leaf.rgb,vec3(2.2))*vec3(.75,.95,.7)*(.5+.6*z.y);}}}
+    vec2 u=vec2(abs(fract(m.x/.8)-.5)*.8,m.y);
+    if(step(abs(u.x),.17-.4*(u.y-1.92))*step(1.92,u.y)*step(u.y,2.14)>.5){here=1.;prop=vec3(1.5,1.1,.6);}
+  }else{
+    float top=step(abs(m.y-.62),.05)*step(abs(m.x),cw*.4),leg=step(abs(abs(m.x)-cw*.35),.03)*step(m.y,.6),r=rnd(vec2(floor(m.x/.34),s*31.));
+    float ware=step(abs(fract(m.x/.34)-.5),.34)*step(.66,m.y)*step(m.y,.8+.42*r)*step(abs(m.x),cw*.38);
+    here=max(max(top,leg),ware);float bow=(fract(m.x/.34)-.5)/.34;prop=ware>.5?(.08+.4*vec3(r,fract(r*5.1),fract(r*9.7)))*(.4+.7*sqrt(max(0.,1.-bow*bow))):vec3(.32,.2,.11)*SKIN(7.,m*.9);
+  }
+  space=mix(space,prop*(.85+.3*step(m.x,0.)),here*fine);
+  return space*mix(vec3(.3,.31,.34)*(.3+sun),vec3(1.62,1.3,.92),.12+.88*awake);
+}
+`;
+
+// Walls and boards near the eye take their grain from photographs: plaster that has cracked and been patched, planks that have greyed.
+const worn=`
+  float close=1.-smoothstep(14.,60.,dist);
+  if(close>0.&&up<.8&&(kind<.5||kind>3.5&&kind<6.5)){
+    bool board=kind>3.5&&kind<4.5;float l=board?7.:10.,z=board?.62:.4;vec2 w=board?uv.yx*z:uv*z,wx=(board?vec2(dot(dx,b),dot(dx,t)):vec2(dot(dx,t),dot(dx,b)))*z,wy=(board?vec2(dot(dy,b),dot(dy,t)):vec2(dot(dy,t),dot(dy,b)))*z;
+    vec3 c=textureGrad(coat,vec3(w,l),wx,wy).rgb*2.;vec4 r=textureGrad(relief,vec3(w,l),wx,wy);vec2 s=vec2(r.a,r.g)*2.-1.;if(board)s=s.yx;
+    base*=mix(vec3(1.),pow(c,vec3(board?1.5:1.1)),close*(board?.85:.7));n=normalize(n+(t*s.x-b*s.y)*(board?.8:.5)*close);
+    float peel=smoothstep(.6,.72,texture2D(grain,uv*.13+.4).b+dirt*.5+.16*smoothstep(1.4,0.,spot.y))*close;base=mix(base,base*vec3(.72,.68,.62),peel*.55);rough=clamp(rough+.12*peel,.1,1.);
+  }
+`;
+const stand=/* glsl */`
+attribute vec3 lean;varying vec3 world;varying float off;varying vec2 inland;uniform float time;uniform sampler2D grain;
+${surf}
+void main(){
+  world=(modelMatrix*vec4(position.x,0.,position.z,1.)).xyz;off=lean.z;inland=lean.xy*position.y;
+  vec4 w=surf(world.xz,off);float h=w.x*position.y;world.y+=.004+h;world.xz+=lean.xy*h*h*1.1*smoothstep(.3,.6,w.y);
+  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+}`;
 const cm=new T.Matrix4(),m=new T.Matrix4();
 // One kind of thing at its three sizes. The first is for close by, the last for the end of the street.
 class Stock implements Better {
@@ -202,20 +309,33 @@ function dressing(scenery:Scenery,small:boolean){
   for(let i=0;i<(small?110:300);i++){const z=-486+r()*540,edge=coast(z),k=r(),x=edge-(k<.4?6.5+r()*3.5:9+r()*22);if(x<74||!free(x,z,.3)||built(x,z,.1))continue;out.push({kind:k<.4?"weed":k<.72?"shell":k<.8?"star":k<.9?"stone":"drift",x,z,yaw:r()*6.3,size:k>=.8&&k<.9?.25+r()*.4:.8+r()*.6})}
   for(const p of plan.props){if(p.x<72||p.z>60||p.z<-486)continue;const k=r(),a=r()*6.3,x=p.x+Math.sin(a)*1.7,z=p.z+Math.cos(a)*1.7;if(p.kind==="parasol"&&free(x,z,.5))out.push({kind:k<.55?"towel":k<.8?"cooler":"flops",x,z,yaw:a+(r()-.5),tint:cloths[Math.floor(r()*6)]});else if(p.kind==="castle"&&free(x,z,.2))out.push({kind:"bucket",x:p.x+Math.sin(a)*1.3,z:p.z+Math.cos(a)*1.3,yaw:a,tint:cloths[Math.floor(r()*6)]})}
   // The hills: shrubs in drifts, grass between them, and stones where it is steep.
-  for(let i=0,n=0;i<9000&&n<(small?420:1500);i++){
+  for(let i=0,n=0;i<16000&&n<(small?700:2600);i++){
     const x=west+20+r()*(64-west),z=north+20+r()*(600-north),y=h(x,z);if(y<3.2||!off(x,z))continue;const slope=Math.abs(h(x+3,z)-h(x-3,z))+Math.abs(h(x,z+3)-h(x,z-3)),drift=Math.sin(x*.061+z*.043)+Math.sin(z*.09-x*.037+1)+Math.sin(x*.21)*.5;
     if(!free(x,z,.5)||built(x,z,.8))continue;const k=r();
-    if(slope>4.6){if(k<.3){out.push({kind:k<.1?"crag":"stone",x,z,yaw:r()*6.3,size:.6+r()*1.3});n++}else if(k<.55){out.push({kind:"shrub",x,z,yaw:r()*6.3,size:.6+r()*.7});n++}}
+    if(slope>3.4){if(k<.12){out.push({kind:k<.07?"crag":"stone",x,z,yaw:r()*6.3,size:.6+r()*1.5});n++}else if(k<.2){out.push({kind:"tree",x,z,yaw:r()*6.3,size:.35+r()*.4,tint:["#7d8a4a","#6b7b42","#8b8a50"][Math.floor(r()*3)]});n++}else if(k<.8&&drift>-.5){out.push({kind:"shrub",x,z,yaw:r()*6.3,size:.8+r()*1.5});n++}}
     else if(drift>.1&&k<.75){out.push({kind:k<.34?"shrub":k<.62?"tuft":k<.68?"stone":"bloom",x,z,yaw:r()*6.3,size:.7+r()*.9});n++}
   }
   // Pots beside the doors of shops.
   for(const b of plan.buildings){if(b.style!=="shop"&&b.style!=="deco"||out.length>4200)continue;for(const s of [-1,1]){const u=s*(b.w/2-.7),w=b.d/2+.55,x=b.x+Math.cos(b.yaw)*u+Math.sin(b.yaw)*w,z=b.z-Math.sin(b.yaw)*u+Math.cos(b.yaw)*w;if(hash(b.seed+s,b.style)%5<2&&free(x,z,.4)&&off(x,z))out.push({kind:"pot",x,z,yaw:b.seed*7,y:b.base})}}
   void clamp;void shore;void smooth;void nz;void zone;return out.map(b=>({...b,y:b.y??h(b.x,b.z)}));
 }
-const ranges:Record<string,number>={shell:26,star:26,flops:30,weed:42,bucket:45,tuft:75,bloom:75,stone:120,shrub:220,crag:260};
+const ranges:Record<string,number>={shell:26,star:26,flops:30,weed:42,bucket:45,tuft:75,bloom:75,stone:120,shrub:420,crag:420,tree:420};
 export class Wares {
-  skins:Skins={coat:{value:null},relief:{value:null}};paint!:T.ShaderMaterial;cast!:T.ShaderMaterial;earth!:T.ShaderMaterial;stock:Stock[]=[];arrive={value:0};gone=false;scenery:Scenery;light:CityLight;small:boolean;fine:boolean;group=new T.Group();over?:T.Group;
-  constructor(scenery:Scenery,light:CityLight,small:boolean,fine:boolean){this.scenery=scenery;this.light=light;this.small=small;this.fine=fine;scenery.better=this;scenery.loose.add(this.group)}
+  skins:Skins={coat:{value:null},relief:{value:null}};paint!:T.ShaderMaterial;cast!:T.ShaderMaterial;earth!:T.ShaderMaterial;front!:T.ShaderMaterial;stock:Stock[]=[];arrive={value:0};gone=false;scenery:Scenery;light:CityLight;small:boolean;fine:boolean;group=new T.Group();over?:T.Group;
+  water:T.Mesh;
+  constructor(scenery:Scenery,light:CityLight,small:boolean,fine:boolean,water:T.Mesh){this.water=water;this.scenery=scenery;this.light=light;this.small=small;this.fine=fine;scenery.better=this;scenery.loose.add(this.group)}
+  // The sea lies flat, but for a strip along the beach where the waves stand up.
+  private roll(){
+    const flat=this.water.material as T.ShaderMaterial,step=this.small?4:2.2,wide=this.small?14:26,from=-560,to=330,rows=Math.round((to-from)/step),piece=Math.ceil(rows/6),g=new T.Group();
+    const paint=new T.ShaderMaterial({uniforms:flat.uniforms,defines:{...flat.defines,ROLL:1},vertexShader:stand,fragmentShader:flat.fragmentShader,transparent:true});
+    for(let a=0;a<rows;a+=piece){
+      const n=Math.min(piece,rows-a),pos:number[]=[],lean:number[]=[],index:number[]=[];
+      for(let j=0;j<=n;j++){const z=from+(a+j)*step,x=coast(z),e=(coast(z+1)-coast(z-1))/2,l=Math.hypot(1,e),calm=smooth((z-from)/40)*smooth((to-z)/40);
+        for(let i=0;i<=wide;i++){const d=34*(i/wide)**1.25;pos.push(x+d/l,calm,z-e*d/l);lean.push(-1/l,e/l,-d);if(j<n&&i<wide){const o=j*(wide+1)+i;index.push(o,o+wide+1,o+1,o+1,o+wide+1,o+wide+2)}}}
+      const b=new T.BufferGeometry();b.setAttribute("position",new T.Float32BufferAttribute(pos,3));b.setAttribute("lean",new T.Float32BufferAttribute(lean,3));b.setIndex(index);b.computeBoundingSphere();const o=new T.Mesh(b,paint);o.renderOrder=0;g.add(o);
+    }
+    g.rotation.x=Math.PI/2;return g;
+  }
   // Everything comes in one after another, and whatever is complete takes its place while the rest is still on the road.
   async open(press:Press,ready:(root:T.Object3D)=>Promise<void>,dirty:()=>void){
     const {small,skins,light,scenery}=this,files=(await current()).world,size=small?".s":"",data=await fetched(files["things"+size]);if(this.gone)return;
@@ -224,6 +344,8 @@ export class Wares {
     this.paint=new T.ShaderMaterial({uniforms:u,defines:{...def,CITY:1},vertexShader:at,fragmentShader:surfaceOf,side:T.DoubleSide,alphaToCoverage:true});
     this.cast=new T.ShaderMaterial({uniforms:u,vertexShader:at,fragmentShader:shadowOf,side:T.DoubleSide,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.4,polygonOffsetUnits:2});
     this.earth=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive},defines:{...def,CITY:1,DRESSED:1,EARTH:1},vertexShader:vertex,fragmentShader:shader(facade.replace("void dress(","void plainly(").replace(/#else\n#ifdef GLASS/,land+"\n#else\n#ifdef GLASS")),side:T.DoubleSide});
+    this.front=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive},defines:{...def,CITY:1,DRESSED:1,GLASS:1},vertexShader:vertex,fragmentShader:shader(facade.replace(/\/\/ A shop from far off[\s\S]*?(?=#endif)/,()=>shops).replace("  #ifdef SOFT\n    // Rain draws",()=>worn+"  #ifdef SOFT\n    // Rain draws").replace("vec3 q=rim.x>-1.?n:face,t=",()=>`if(arrive<${holes})discard;\n  vec3 q=rim.x>-1.?n:face,t=`)),side:T.DoubleSide});
+    const waves=this.roll();await ready(waves.children[0]);if(this.gone)return;this.water.add(waves);(this.water.material as T.ShaderMaterial).uniforms.rolled.value=1;
     const kinds=unpack(data),have=new Set<number>();await pause();
     const extra=dressing(scenery,small);await pause();
     for(const kind of new Set(extra.map(b=>b.kind)))if(kinds.has(kind))this.field(kind as PropKind,extra.filter(b=>b.kind===kind),kinds.get(kind)!.shape);
@@ -233,7 +355,7 @@ export class Wares {
       const [a,b]=await Promise.all([picture(files[shelf[l]+size+".color"]),picture(files[shelf[l]+size+".relief"])]);if(this.gone)return;await press.add(a,b,skins.coat.value,skins.relief.value,l);if(this.gone)return;have.add(l);
       if(first){first=false;const probe=this.stock[0].meshes[0].clone(false) as T.InstancedMesh,dark=probe.clone(false) as T.InstancedMesh;dark.material=this.cast;const g=new T.Group();g.add(probe,dark);await ready(g);if(this.gone)return}
       for(const w of waiting)if(!w.f.ware&&[...w.k.of].every(i=>have.has(i))){w.f.ware=w.s;w.s.due=true;this.shadow(w.f,w.k);dirty()}
-      if(have.has(0)&&have.has(1)&&have.has(2)&&have.has(3)&&have.has(4)&&have.has(5)&&!this.over)await this.ground(ready);
+      if(have.has(0)&&have.has(1)&&have.has(2)&&have.has(3)&&have.has(4)&&have.has(5)&&have.has(7)&&have.has(10)&&have.has(14)&&!this.over)await this.ground(ready);
     }
   }
   // The far shadow map holds every one of a kind, so it is drawn from the plainest shape.
@@ -244,9 +366,12 @@ export class Wares {
     f.list.forEach((p,i)=>{if(!this.scenery.hid.has(p))f.cast.setMatrixAt(i,m.fromArray(deep,i*16))});f.cast.instanceMatrix.needsUpdate=true;
   }
   private async ground(ready:(root:T.Object3D)=>Promise<void>){
-    const {scenery}=this,old=scenery.chunks.filter(o=>(o as T.Mesh).material===scenery.earth) as T.Mesh[];if(!old.length)return;const over=this.over=new T.Group();
-    await ready(new T.Mesh(old[0].geometry,this.earth));if(this.gone)return;
-    for(const o of old){const n=new T.Mesh(o.geometry,this.earth);n.matrixAutoUpdate=false;n.matrix.copy(o.matrix);n.matrixWorldNeedsUpdate=true;n.renderOrder=1;over.add(n)}scenery.group.add(over);
+    const {scenery}=this,over=this.over=new T.Group();
+    for(const [was,now] of [[scenery.earth,this.earth],[scenery.paint,this.front]] as const){
+      const old=(scenery.chunks as T.Mesh[]).filter(o=>o.material===was);if(!old.length)continue;await ready(new T.Mesh(old[0].geometry,now));if(this.gone)return;
+      for(const o of old){const n=new T.Mesh(o.geometry,now);n.matrixAutoUpdate=false;n.matrix.copy(o.matrix);n.matrixWorldNeedsUpdate=true;n.renderOrder=1;over.add(n)}
+    }
+    scenery.group.add(over);
   }
   private field(kind:PropKind,list:(Bit&{y:number})[],shape:Shape){
     const n=list.length,upright=["shrub","tuft","bloom","pot"].includes(kind),base=new Float32Array(n*16),tint=new Float32Array(n*3).fill(1),tall=shape.span,seen=new T.InstancedMesh(new T.BufferGeometry(),this.paint,n) as unknown as Field["seen"],cast=new T.InstancedMesh(new T.BufferGeometry(),this.cast,n);
@@ -258,9 +383,9 @@ export class Wares {
   // A little further every frame, and the plain shapes go once nothing of them shows.
   ease(dt:number){
     for(const s of this.stock)if(s.due&&s.swap<1)s.swap=Math.min(1,s.swap+dt*1.4);
-    if(this.over&&this.arrive.value<1){this.arrive.value=Math.min(1,this.arrive.value+dt*.9);if(this.arrive.value>=1){const {scenery}=this;for(const o of scenery.chunks as T.Mesh[])if(o.material===scenery.earth)o.material=this.earth;this.over.removeFromParent()}}
+    if(this.over?.parent&&this.arrive.value<1){this.arrive.value=Math.min(1,this.arrive.value+dt*.9);if(this.arrive.value>=1){const {scenery}=this;for(const o of scenery.chunks as T.Mesh[])o.material=o.material===scenery.earth?this.earth:this.front;scenery.earth=this.earth;scenery.paint=this.front;this.over.removeFromParent()}}
   }
-  dispose(){this.gone=true;this.skins.coat.value?.dispose();this.skins.relief.value?.dispose();this.earth?.dispose()}
+  dispose(){this.gone=true;this.skins.coat.value?.dispose();this.skins.relief.value?.dispose();this.earth?.dispose();this.front?.dispose()}
 }
 const pause=()=>new Promise(done=>setTimeout(done));
 type Kind={shape:Shape;solids:T.BufferGeometry[];of:Set<number>};
