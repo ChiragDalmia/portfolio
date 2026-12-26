@@ -45,7 +45,7 @@ export type Site=ReturnType<Kit>;
 export function places(k:Tools){
   const site=kit(k);
   opening(site);pier(site);climb(k,site);sundial(k,site);plaza(site);island(site);kink(k,site);marina(k,site);yard(site);works(k,site);lots(k,site);skate(site);drivein(k,site);meadow(k,site);corner(k,site);
-  run(k,site,-144,-142,0,3,[["Mango Records","#e8694f"],["Hot Dang Dogs","#57b0a8"],["Tiki Tattoo","#f7d488"],["Pawn Stars Moon","#ef8f8f"],["Neon Nails","#7a9fd6"],["Guava Grill","#f2a65a"]]);
+  run(k,site,-144,-142,0,3,[["Mango Records","#e8694f"],["Hot Dang Dogs","#57b0a8"],["Tiki Tattoo","#f7d488"],["Pawn of the Tide","#ef8f8f"],["Neon Nails","#7a9fd6"],["Guava Grill","#f2a65a"]]);
   run(k,site,-143,-15,Math.PI,2,[["Bongo Boards","#7a9fd6"],["Disco Dentist","#ef8f8f"],["Lime Lounge","#57b0a8"],["Taco Tuesday","#f2a65a"]]);
 }
 const party=["#ff6f61","#2fa6a0","#ffb52e","#ff9ec0","#fff1ce"];
@@ -145,7 +145,7 @@ function climb(k:Tools,site:Kit){
 // The beach south of the causeway: muscles, hoops and the biggest clock in town.
 function sundial(k:Tools,site:Kit){
   k.claim(43,-13,136,106);for(const [x,z,r] of [[74,12,14],[66,56,15],[72,90,16],[104,10,9],[106,42,9],[90,27,6],[132,95,14],[108,84,10]])k.hold(x,z,r);const g=site(74,12);
-  g.pad(0,0,26,24,"#e2b9a0",5);for(const x of [-8.4,8.4]){g.box(x,0,-13,.5,6.6,.5,"#2fa6a0");g.bit("ball",x,6.5,-13,.45,.8,0,"#ffd873",{glow:200})}g.sign("MUSCLE BEACH",0,5.4,-13,0,1.9,"#ff5f57",2.4,"#fff1ce");g.sign("MUSCLE BEACH",0,5.4,-13.1,Math.PI,1.9,"#ff5f57",2.4,"#fff1ce");
+  g.pad(0,0,26,24,"#e2b9a0",5);for(const x of [-8.4,8.4]){g.box(x,0,-13,.5,6.6,.5,"#2fa6a0");g.bit("ball",x,6.5,-13,.45,.8,0,"#ffd873",{glow:200})}g.sign("FLEX BEACH",0,5.4,-13,0,1.9,"#ff5f57",2.4,"#fff1ce");g.sign("FLEX BEACH",0,5.4,-13.1,Math.PI,1.9,"#ff5f57",2.4,"#fff1ce");
   for(let i=0;i<4;i++){const x=-8+i*5.4;g.box(x,.4,-3,.7,.16,2,"#24304a",{soft:true});g.rod([x-1.2,1.3,-3.8],[x+1.2,1.3,-3.8],.05,"#c8d2d8");for(const e of [-1,1]){g.drum(x+e*1.2,.85,-3.8,.12,.9,"#f0483e",{soft:true});g.rod([x+e*.7,0,-3.8],[x+e*.7,1.3,-3.8],.05,"#24304a")}}
   for(const [x,h] of [[-9,2.4],[-6,3],[-3,2.4]]){for(const e of [-1,1])g.rod([x+e*1.2,0,6],[x+e*1.2,h,6],.07,"#ffb52e");g.rod([x-1.2,h,6],[x+1.2,h,6],.06,"#fff1ce")}g.cast("gym",-8,-1.4,0,0);g.cast("gym",2.8,-1.4,0,0);g.cast("gym",-6,7.4,1);g.cast("influencer",6,4,2);for(const [x,z] of [[8,6],[9,7],[8.4,8]])g.put("drum",x,z);
   const b=site(66,56);court(b,15,26,"#ffb52e","#e8694f");hoop(b,0,-14.4,0);hoop(b,0,14.4,Math.PI);b.put("ball",-3,2,0,{size:.32,tint:"#ff8a3c"});b.cast("skater",2,6,4);b.cast("gym",-3,-4,4);b.cast("kid",1,-8,4);stand(b,11.4,0,half,18,3);

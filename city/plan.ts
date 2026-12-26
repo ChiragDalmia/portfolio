@@ -26,7 +26,7 @@ const glassy=["#4b6b7a","#cdbfa9","#6f8f92","#4c5f78","#c9a093"];
 const homes=["#ead9bd","#cbd6cb","#dfbfae","#d5d8df","#efe9dc","#dfc999"];
 const leaves=["#67833f","#748f4a","#5b7640","#7f9650","#8b9558","#6e8848"],shrubs=["#5f7c42","#6f8a4c","#84915a","#5a743f"];
 const hotels=["The Conch","Starfish","La Brisa","The Avalon Bay","Coral Court","The Tide","Hotel Papaya","The Sunset 8","Casa Neón","The Lido","Saltwater","The Gull"];
-const shops=["Mango Records","Hot Dang Dogs","Wax & Fin","Taco Volcano","Pawn Stars Moon","Cup O' Sun","Lucky Laundry","Neon Nails","Big Fish Sushi","Bao Down","Vinyl Fantasy","Rent-a-Raft","Dr. Donut","Cash 4 Clams","Snorkel Shack","The Pickle Bar","Flip Flop Shop","Guava Grill","Tiki Tattoo","Paradise Pawn"];
+const shops=["Mango Records","Hot Dang Dogs","Wax & Fin","Taco Volcano","Pawn of the Tide","Cup O' Sun","Lucky Laundry","Neon Nails","Big Fish Sushi","Bao Down","Needle Drop","Rent-a-Raft","Dr. Donut","Cash 4 Clams","Snorkel Shack","The Pickle Bar","Flip Flop Shop","Guava Grill","Tiki Tattoo","Paradise Pawn"];
 export type Work={id:string;title:string};
 
 const slab:Record<string,number>={shop:.32,deco:.4,tower:.4,mansion:.45};
