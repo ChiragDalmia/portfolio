@@ -1,5 +1,6 @@
 import { along,hill,nearestAlong,type Track } from "./land.ts";
-import { props,type Bit,type Block,type Building,type Glow,type Pad,type Parked,type Prop,type PropKind,type Sign,type Spot } from "./plan.ts";
+import { type Bit,type Block,type Building,type Glow,type Pad,type Parked,type Prop,type Sign,type Spot } from "./plan.ts";
+import { props,type PropKind } from "./props.ts";
 import { offset,type Rng } from "./spatial.ts";
 
 export type Late=[string,number,number,number,number,number?];

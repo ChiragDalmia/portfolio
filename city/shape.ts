@@ -1,6 +1,7 @@
 import { Mesh,shade,stuff,type Geometry,type Paint,type XYZ } from "./mesh.ts";
 import { cellSize,isle,junctions,north,nx,nz,shore,straight,street,west,type Track } from "./land.ts";
-import { planter,type Bit,type Block,type Building,type Plan,type PropKind } from "./plan.ts";
+import { planter,type Bit,type Block,type Building,type Plan } from "./plan.ts";
+import { type PropKind } from "./props.ts";
 import { clamp,offset,random } from "./spatial.ts";
 
 const ink="#2b313b",milk="#ece6da",cream="#ffd28e",glass="#24506e",lemon="#e0a63a",red="#c9463c",wood="#a0744f",plank="#b48a63",sand="#e6d2a8";

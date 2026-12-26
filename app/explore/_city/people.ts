@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "../core.js";
 import type { Mount } from "../../../city/garage";
 import { first } from "../../../city/pack";
 import { clamp,mix,smooth,wrap } from "../../../city/spatial";

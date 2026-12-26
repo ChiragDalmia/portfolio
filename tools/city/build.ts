@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { gzipSync } from "node:zlib";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
+import { engine } from "./engine.ts";
 import { format, type Manifest, type Recording } from "../../city/transport.ts";
 
 export const digest=(data:Uint8Array|string)=>createHash("sha256").update(data).digest("hex").slice(0,40);
@@ -44,7 +45,7 @@ export async function bundle() {
   return {manifest,files};
 }
 export async function publish(root="public/port510") {
-  const {manifest,files}=await bundle(),packs=root+"/packs/";
+  const [{manifest,files}]=await Promise.all([bundle(),engine()]),packs=root+"/packs/";
   mkdirSync(packs,{recursive:true});
   for(const name of readdirSync(packs))if(!files.has(name))rmSync(packs+name);
   for(const [name,body] of files)writeFileSync(packs+name,body);

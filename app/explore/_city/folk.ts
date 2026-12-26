@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "../core.js";
 import { Mesh } from "../../../city/mesh";
 import type { Actor,Vehicle } from "../../../city/game";
 import { specs } from "../../../city/ride";

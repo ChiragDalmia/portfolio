@@ -3,7 +3,8 @@ import { along,easternmost,nearestAlong,north,shore,southern,west,type Track } f
 import { tempers,type Mood } from "./cast.ts";
 import { Crowd } from "./crowd.ts";
 import { Flow } from "./flow.ts";
-import { props,paints,type Plan,type Prop } from "./plan.ts";
+import { type Plan,type Prop } from "./plan.ts";
+import { props,paints } from "./props.ts";
 import { bank,body,bounce,ride,shove,specs,speed,wedged,type Body,type Drive } from "./ride.ts";
 import { angle,clamp,hash,random,wrap,type Point } from "./spatial.ts";
 import { Search } from "./trail.ts";

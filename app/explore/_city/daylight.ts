@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "../core.js";
 import { clamp,mix,smooth } from "../../../city/spatial";
 import { grade } from "../cinema";
 

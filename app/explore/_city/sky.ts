@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "../core.js";
 import type { Light } from "./rig";
 import { MIRROR } from "./daylight";
 import { common } from "./shading";

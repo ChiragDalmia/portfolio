@@ -1,6 +1,6 @@
 import {clamp} from "../../../city/spatial.ts";
 import type {Event} from "../../../city/game.ts";
-import type {PropKind} from "../../../city/plan.ts";
+import type { PropKind } from "../../../city/props.ts";
 import {specs} from "../../../city/ride.ts";
 import {nearest} from "./bars.ts";
 import type {Bus} from "./stage.ts";

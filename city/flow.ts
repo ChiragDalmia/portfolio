@@ -1,7 +1,7 @@
 import { tempers } from "./cast.ts";
 import type { Actor,Game,Vehicle } from "./game.ts";
 import { along,cellSize,coast,nearestAlong,north,nx,track,west,type Track } from "./land.ts";
-import { paints,props } from "./plan.ts";
+import { paints,props } from "./props.ts";
 import { speed } from "./ride.ts";
 import { clamp,wrap,type Point } from "./spatial.ts";
 
