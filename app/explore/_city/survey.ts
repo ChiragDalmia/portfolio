@@ -5,7 +5,7 @@ import { clamp,type Point } from "../../../city/spatial";
 import { edge,k,onto,order,places,span,spot,venues,type Chart,type Sheet,type Stamp } from "./chart";
 import { font,sheet } from "./lettering";
 
-// The unit's location map, on the same paper as the call sheet. It is only needed once somebody opens it.
+// The map of the town, drawn on paper. It is only needed once somebody opens it.
 const paper="#efeae0",ink="#191512",signal="#ffc51a",grey="#a49d92";
 const names:Record<Stamp,string>={sound:"SOUND",music:"MUSIC",captions:"CAPTIONS",motion:"MOTION",graphics:"PICTURE",text:"TEXT SIZE",look:"LOOK SPEED",invert:"FLIP LOOK",exit:"LEAVE"};
 const label=(g:CanvasRenderingContext2D,t:string,x:number,y:number,px:number,align:CanvasTextAlign="center",color=ink)=>{g.font=font(px);g.textAlign=align;g.textBaseline="middle";g.lineJoin="round";g.lineWidth=px*.3;g.strokeStyle=paper;g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y)};
