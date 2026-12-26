@@ -73,7 +73,7 @@ test("rain, night, a wreck and a swim are all heard, and a shop keeps the city o
   Object.assign(air,{rain:0,wet:0});await run(12);assert.ok(live("crickets")&&!live("rain"),"it never stopped raining");
   const h=g.hero;sound.play({kind:"crash",x:h.x,y:h.y,z:h.z,force:.9,what:"comet"},g);await run(.6);assert.ok(heard().has("crash-big")&&heard().has("glass"));
   const from=card.played.length;for(let i=0;i<40;i++)sound.play({kind:"crash",x:h.x+9,y:h.y,z:h.z,force:.9,what:"hatch"},g);assert.ok(card.played.slice(from).length<=60+18);assert.ok(mix.stage.slots.filter(s=>s.until>card.currentTime).length<=18);
-  const door=town.doors.find(d=>d.kind==="cafe"||d.kind==="cup");state.free=false;state.room=new Room(g.plan,door);await run(10);assert.ok(live("cafe")&&!live("surf")&&!live("town"));assert.equal(mix.stage.zone,"room");assert.ok(mix.radio.shop.level>0,"a silent café");
+  const door=town.doors.find(d=>d.kind==="cafe"||d.kind==="cup");state.free=false;state.room=new Room(g.plan,door);await run(10);assert.ok(live("cafe")&&!live("surf")&&!live("town"));assert.equal(mix.stage.zone,"room");assert.ok(mix.radio.shop.level>0,"a silent café");const {level}=mix.radio.shop;state.disc=4;await run(1);assert.equal(mix.radio.shop.track,"radio-4","the record that was picked");assert.ok(mix.radio.shop.level>level);state.disc=0;
   state.room=undefined;state.free=true;Object.assign(g.hero,{x:200,z:-300,y:0});await run(6,undefined,{...idle,y:1});assert.ok(heard().has("stroke")&&live("lap"));
 }));
 test("missing music and missing sounds are only silent",()=>city(true,async({sound,g,run})=>{

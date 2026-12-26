@@ -23,7 +23,7 @@ type Chaser={id:string;x:number;y:number;z:number};
 export type City={game:Game;room?:Room;doors?:Door[];disc?:number;games?:{cops?:Chaser[]};missions?:{chasers?:Chaser[];now?:{air?:Partial<Air>}};sky?:{air?:Partial<Air>;over?:(own?:Partial<Air>)=>Partial<Air>}};
 function look(t:City){
   const air=t.sky?.over?.(t.missions?.now?.air)??t.sky?.air,cops=t.games?.cops??[];
-  return {game:t.game,room:t.room,doors:t.doors??[],disc:(t.disc??0)>0,rain:clamp(air?.rain??0),wet:clamp(Math.max(air?.wet??0,air?.rain??0)),cops,chasers:[...t.missions?.chasers??[],...cops].map(c=>c.id)};
+  return {game:t.game,room:t.room,doors:t.doors??[],disc:t.disc??0,rain:clamp(air?.rain??0),wet:clamp(Math.max(air?.wet??0,air?.rain??0)),cops,chasers:[...t.missions?.chasers??[],...cops].map(c=>c.id)};
 }
 const steps=[0,.45,.72,1],halls:Hall[]=["street","open","room","tunnel","hall"],boards=["records","raft","courier","sunset","mango","villa","taco"],concrete=["garage","hangar","park"];
 const open=["buggy","convertible","racer","cart"],small=["deal","deed","cert"];
@@ -95,7 +95,7 @@ export class Sound {
       if(now<this.slow)return;this.slow=now+.045;
       place.update({game,ear:this.ear,hour:(hour%24+24)%24,now,ground:this.ground,rain:inside?rain:rain*clamp(1-(this.ear.y-90)/60),room,doors});
       if(!inside){street.update(game,this.ear,now,chasers);street.siren(this.ear,now,cops)}else for(const l of street.lanes)if(l.who)street.empty(l);
-      const kind=specs[c?.model??""]?.kind,shut=kind==="car"&&!open.includes(c!.model);radio.update({ear:this.ear,doors,room,riding:kind==="car"||c?.model==="launch",loud:disc});
+      const kind=specs[c?.model??""]?.kind,shut=kind==="car"&&!open.includes(c!.model);radio.update({ear:this.ear,doors,room,riding:kind==="car"||c?.model==="launch",disc});
       // The world sinks behind the paper while the map is up, behind the glass of a car and under the water.
       if(this.map)stage.shut(1400,.45);else if(h.state==="swim")stage.shut(5200,.8);else if(shut)stage.shut(5600,.8,.25);else stage.shut(18000,1,.2);
       this.echo(stage,store,room,inside);
