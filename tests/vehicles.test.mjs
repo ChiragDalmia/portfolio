@@ -33,3 +33,14 @@ test("vehicles travel together and come apart again",()=>{
 test("handlebars have both their halves on the part that steers",()=>{
   for(const name of ["moto","bmx","jetski"])for(const how of ["near","mid"]){const m=make(file(name,how)),fork=m.joints.findIndex(j=>j[0]==="Fork");let low=0,high=0;for(let i=0;i<m.place.length/4;i++)if(m.place[i*4+3]%32===fork){low=Math.min(low,m.place[i*4]);high=Math.max(high,m.place[i*4])}assert.ok(high/grid>.25&&-low>high*.9,`${name} ${how}: ${low} to ${high}`)}
 });
+// The dark of a seam once ran out over whole doors and roofs, because a big triangle spreads what each of its corners knows.
+test("no smudge runs over the paint of a smooth body",()=>{
+  for(const name of ["comet","gold","coupe","sedan","hatch","van"])for(const how of ["near","mid"]){
+    const m=make(file(name,how)),p=v=>[0,1,2].map(k=>m.place[v*4+k]/grid);let all=0,dark=0;
+    for(let i=0;i<m.index.length;i+=3){
+      const t=[0,1,2].map(k=>m.index[i+k]);if(m.place[t[0]*4+3]>>5)continue;const [a,b,c]=t.map(p),u=b.map((v,k)=>v-a[k]),w=c.map((v,k)=>v-a[k]),size=Math.hypot(u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0])/2;
+      if(size<.004)continue;const light=t.map(v=>(m.ink[v*4+3]/255)**2);all+=size;if(Math.max(...light)-Math.min(...light)>.3)dark+=size;
+    }
+    assert.ok(dark<all*.08,`${name} ${how}: ${(dark/all*100).toFixed(1)}% of the paint`);
+  }
+});

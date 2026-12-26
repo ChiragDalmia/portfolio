@@ -7,6 +7,7 @@ import { gigs } from "../city/missions.ts";
 import { works } from "../city/guide.ts";
 import { plan } from "../city/plan.ts";
 import { specs,speed } from "../city/ride.ts";
+import { wrap } from "../city/spatial.ts";
 import { dt } from "../city/time.ts";
 import { Town } from "../city/town.ts";
 import { Bot } from "./bot.mjs";
@@ -27,7 +28,7 @@ const won=(h,seconds)=>{
 };
 const plays={
   getaway(h){h.b.board("khan-car");run(h,()=>h.m.who("khan"),()=>h.m.step===1,20);h.b.wait(.2);assert.equal(h.m.chasers.length,3);run(h,()=>({x:62,z:-250,stop:false}),()=>!h.m.now,140)},
-  sprint(h){h.b.board("sprint-loan");h.b.go({x:24,z:-496},3,{fast:false});h.b.go({x:24,z:-480},2,{fast:false});while(h.m.step===0)h.b.step();run(h,()=>({x:26,z:520,stop:false}),()=>!h.m.now,60)},
+  sprint(h){h.b.board("sprint-loan");for(let i=0;i<4&&h.m.step===0;i++){h.b.go({x:24,z:-496},3,{fast:false});h.b.go({x:24,z:-480},2,{fast:false});for(const end=h.g.time+8;h.m.step===0&&h.g.time<end;)h.b.step(speed(h.g.riding)>.5?{y:-1}:{})}run(h,()=>({x:26,z:520,stop:false}),()=>!h.m.now,60)},
   valet(h){
     h.b.board(h.g.cars.filter(c=>!c.driver&&!c.sunk&&specs[c.model].kind==="car"&&gap(c,h.g.hero)<140&&!c.keep).sort((a,b)=>gap(a,h.g.hero)-gap(b,h.g.hero))[0].id);const car=()=>h.m.go("purple");
     run(h,car,()=>h.m.step===1,200,to=>{const d=gap(to,h.g.hero),c=h.b.steer(to,{near:.5});return d<34?{...c,y:-1*(speed(h.g.riding)>1)}:c});
@@ -39,9 +40,11 @@ const plays={
     const end=g.time+20;while(h.m.now&&g.time<end){b.path=[{x:-60,z:298}];b.due=Infinity;b.for="-60,298";const c=b.steer({x:-60,z:298,stop:false},{near:.5});b.step(g.riding.ground?{...c,y:1}:{y:1})}
   },
   buoys(h){h.b.board("boat");
-    // Too close and pointing the wrong way: straight on for a bit, and round again.
-    const g=h.g;let out=0;run(h,()=>({...h.m.goal,stop:false}),()=>!h.m.now,230,to=>{const d=gap(to,g.hero),off=Math.abs(Math.atan2(Math.sin(Math.atan2(to.x-g.hero.x,to.z-g.hero.z)-g.hero.yaw),Math.cos(Math.atan2(to.x-g.hero.x,to.z-g.hero.z)-g.hero.yaw)));
-      out=d<13&&off>.8?1:Math.max(0,out-dt);const c=h.b.steer(to,{near:.5});return out?{y:1}:c})},
+    // A hull slides on the way it was going, so the wheel looks at that as well. Too close and going past: straight on for a bit, and round again.
+    const g=h.g,at=to=>Math.atan2(to.x-g.hero.x,to.z-g.hero.z);let out=0;run(h,()=>({...h.m.goal,stop:false}),()=>!h.m.now,230,to=>{
+      const c=h.b.steer(to,{near:.5}),d=gap(to,g.hero),v=speed(g.riding),aim=h.b.path[0]??to,slip=v>5?wrap(at(aim)-Math.atan2(g.hero.vx,g.hero.vz)):0;out=d<13&&Math.abs(slip)>1?1:Math.max(0,out-dt);if(out)return {y:1};
+      return h.b.back>0?c:{...c,x:Math.max(-1,Math.min(1,c.x-slip*1.6)),y:Math.abs(slip)>.5&&v>14?-1:c.y};
+    })},
   rings(h){
     const {b,g,m}=h;b.board("trainer-plane");while(m.step===1){const r=m.goal;b.step(b.fly(r,r.y,44))}assert.ok(m.now,h.town.note?.text);const to={x:92,z:-300};
     while(g.riding){const d=gap(g.hero,to);if(d<75&&g.hero.y>45){b.step({jump:true});b.step()}else b.step(b.fly(to,95,44))}

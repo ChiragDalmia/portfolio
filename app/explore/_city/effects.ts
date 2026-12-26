@@ -1,3 +1,4 @@
+import * as T from "./engine";
 import type { Actor,Event,Game } from "../../../city/game";
 import { cellSize,north,nx,shore,west } from "../../../city/land";
 import { axes,specs,speed } from "../../../city/ride";
@@ -6,7 +7,24 @@ import { clamp } from "../../../city/spatial";
 import { HAND } from "./motion";
 import type { Scene } from "./scene";
 export { Foam,bowl } from "./foam";
+export { Canopy } from "./canopy";
+export { Guide } from "./guide";
 
+// Ribbons that remember where the tyres let go.
+export class Skids {
+  n=0;max=360;mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;pos:T.BufferAttribute;born:T.BufferAttribute;last:(number[]|undefined)[]=[];
+  constructor(time:{value:number}){
+    const g=new T.BufferGeometry(),i:number[]=[];this.pos=new T.BufferAttribute(new Float32Array(this.max*12),3);this.born=new T.BufferAttribute(new Float32Array(this.max*4).fill(-99),1);
+    for(let k=0;k<this.max;k++)i.push(k*4,k*4+1,k*4+2,k*4,k*4+2,k*4+3);g.setAttribute("position",this.pos);g.setAttribute("born",this.born);g.setIndex(i);
+    this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,uniforms:{time},vertexShader:"attribute float born;uniform float time;varying float a;void main(){a=1.-smoothstep(5.,14.,time-born);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}",fragmentShader:"varying float a;void main(){if(a<.01)discard;gl_FragColor=vec4(.012,.012,.02,a*.5);}"}));
+    this.mesh.frustumCulled=false;this.mesh.renderOrder=1;
+  }
+  lay(k:number,x:number,y:number,z:number,yaw:number,w:number,time:number,on:boolean){
+    const px=Math.cos(yaw)*w,pz=-Math.sin(yaw)*w,now=[x-px,y+.035,z-pz,x+px,y+.035,z+pz,time],old=this.last[k];if(!on){this.last[k]=undefined;return}
+    if(old){const d=Math.hypot(old[0]-now[0],old[2]-now[2]);if(d<.5)return;if(d<5){const i=this.n++%this.max,p=this.pos.array as Float32Array;p.set([old[0],old[1],old[2],old[3],old[4],old[5],now[3],now[4],now[5],now[0],now[1],now[2]],i*12);(this.born.array as Float32Array).set([old[6],old[6],time,time],i*4);for(const a of [this.pos,this.born]){a.needsUpdate=true}}}
+    this.last[k]=now;
+  }
+}
 // Dust, sparks and smoke. Nothing of it is in the first picture, so it comes with the crew's gear.
 const cast=new Set(["zip",...Object.keys(residents)]);
 const dipped=[0,0];
@@ -56,7 +74,7 @@ export function play(view:Scene,e:Event,game:Game){
     case "cheer":case "win":if(!e.force)break;if(e.kind==="win")for(let i=0;i<4;i++)paper(view.small?8:16,["#ff5a3c","#ffd23f","#4fe3ff","#ff7fa5","#fff7e8"],2.4,8+i*2.5);if(e.kind==="win"&&!calm)show(view,5,e);view.knock(.3,.8,260,.12);break;
     case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0",.5);paper(24,["#ffb52e","#fff7e8","#24304a"],2.2,11);view.knock(1,1,320,.9);view.stop=.09;break;
     case "rescue":dust(12,1.4);if(own&&game.riding)view.behind(game.riding.yaw);break;
-    case "honk":if(view.chart.stamps.captions&&d<45)view.talk.say("HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},view.time,.8,{big:.8,drift:.6});break;
+    case "honk":if(view.chart.stamps.captions&&d<45)view.talk.say(e.who??"HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},view.time,e.who?2:.8,{big:.8,drift:.6});break;
     // A name over a car, for as long as it takes to read, and the flash of a camera.
     case "cue":{if(e.what==="camera"&&!calm)air.burst(1,()=>({x:e.x,y:e.y,z:e.z,vx:0,vy:0,vz:0,life:.09,size:.5,color:"#f4f8ff",alpha:1,glow:1}));const c=e.what==="name"&&game.vehicle(e.who!);if(c)view.talk.say(c.driver.toUpperCase(),c.color,e,view.time,2.8,{who:c,big:1.1});break}
     case "say":{const a=game.actor(e.who!);if(a&&(d<70||cast.has(a.id)))speak(view,a,game);break}
@@ -88,7 +106,7 @@ export function trails(view:Scene,game:Game,dt:number){
       view.foam!.wake(i,c,bx,bz);if(f>3)for(const k of [-1,1])for(let n=view.small?2:6;n--;)if(often(f*1.6)){const t=Math.random()*dt*1.3,w=k*(.45+Math.random()*.6);air.add({x:bx+cos*w-c.vx*t,y:.1+Math.random()*.25,z:bz-sin*w-c.vz*t,vx:cos*k*Math.random()*(1+f*.09)+r()*2,vy:.6+Math.random()*(1+f*.06),vz:-sin*k*Math.random()*(1+f*.09)+r()*2,life:.25+Math.random()*.35,size:.012+Math.random()**3*.06,grow:.01,color:"#f1fdff",alpha:.35+Math.random()*.45,shape:1,gravity:8,drag:.9,floor:.02})}
       continue;
     }
-    if(s.kind==="plane"){const [w]=axes(c);if(!c.ground&&Math.abs(w[1])>.5)for(const k of [-1,1])if(often(55))air.add({x:c.x+w[0]*k*5-sin,y:c.y+1.5+w[1]*k*5,z:c.z+w[2]*k*5-cos,life:.5,size:.08,grow:.12,color:"#ffffff",alpha:.2,drag:0});continue}
+    if(s.kind==="plane"){const [w]=axes(c);if(c.wing?.dead&&often(40))air.add({x:c.x+sin*2+r()*.6,y:c.y+1.5,z:c.z+cos*2+r()*.6,vx:c.vx*.4+r()*.6,vy:1.8,vz:c.vz*.4+r()*.6,life:1.8+Math.random(),size:.35,grow:1.7,color:"#2c2b2e",alpha:.5,drag:.9});if(!c.ground&&Math.abs(w[1])>.5)for(const k of [-1,1])if(often(55))air.add({x:c.x+w[0]*k*5-sin,y:c.y+1.5+w[1]*k*5,z:c.z+w[2]*k*5-cos,life:.5,size:.08,grow:.12,color:"#ffffff",alpha:.2,drag:0});continue}
     // A radiator that was hit steams. A wrecked engine smokes black, and at the worst it burns.
     if(c.harm>.7&&s.kind==="car"&&!c.wet&&(own||x*x+z*z<3600)){
       // Next to the lens it would be a white sheet over the picture, so there it is only a wisp.
@@ -97,7 +115,7 @@ export function trails(view:Scene,game:Game,dt:number){
       if(bad>.75&&often(22))air.add({x:px+r()*.5,y:c.y+.78,z:pz+r()*.5,vx:c.vx*.85+r()*.4,vy:1.8+Math.random(),vz:c.vz*.85+r()*.4,life:.25+Math.random()*.25,size:.16,grow:-.08,color:Math.random()<.5?"#ff8a2a":"#ffc04a",alpha:.8,shape:0,glow:1,drag:.4});
     }
     const sliding=!wade&&!(own&&f<8||c.id===view.rode&&view.time-view.bump<.7)&&c.ground&&(s.kind==="bike"?slip>5:slip>4.5||c.drift>.55&&f>8);
-    if(own){const w=s.kind==="bike"?0:.72;for(const k of [0,1])view.skids.lay(k,bx+cos*(k*2-1)*w,c.y,bz-sin*(k*2-1)*w,c.yaw,s.kind==="bike"?.07:.13,view.time,sliding&&!dirt&&(w>0||k===0))}
+    if(own){const w=s.kind==="bike"?0:.72;for(const k of [0,1])view.skids?.lay(k,bx+cos*(k*2-1)*w,c.y,bz-sin*(k*2-1)*w,c.yaw,s.kind==="bike"?.07:.13,view.time,sliding&&!dirt&&(w>0||k===0))}
     // Tyre smoke rides along behind you and takes the colour of the boost you have saved.
     const {charge,turbo}=c,ripe=charge>=1?"#ffb3e6":charge>=.7?"#ffd9a0":charge>=.35?"#bfeaff":"#f1ecee";
     if(sliding)for(const k of [-1,1])for(let i=own&&!view.small?2:1;i--;)if(often(own?58:34))air.add({x:bx+cos*k*.7+r()*.4-c.vx*dt*i*.5,y:c.y+.2,z:bz-sin*k*.7+r()*.4-c.vz*dt*i*.5,vx:c.vx*(own?.36:.12)+r()*2,vy:.9+Math.random()*.8,vz:c.vz*(own?.36:.12)+r()*2,life:.7+Math.random()*.4,size:dirt?.14:own?.34:.28,grow:dirt?.8:own?1.7:1.35,color:dirt?"#e2c795":own?ripe:"#e9e4e8",alpha:dirt?.17:own?.36:.42,drag:1.5,floor:c.y});

@@ -4,6 +4,7 @@ import { works } from "../city/guide.ts";
 import { plan } from "../city/plan.ts";
 import { World } from "../city/world.ts";
 import { body,dent,ride,specs,speed } from "../city/ride.ts";
+import { shore } from "../city/land.ts";
 import { random } from "../city/spatial.ts";
 
 const city=plan([]),world=new World(city),huts=new World(plan(works)),dt=1/60;
@@ -81,4 +82,17 @@ test("a hit with the nose leaves the tail whole, at the hut and at any speed",()
     assert.ok(b.dents?.length>1,model+" missed the hut");assert.ok(b.dents.every(d=>d[2]>1),model+" "+JSON.stringify(b.dents));
   }
   for(const hard of [9,20,34,60]){const b=body("sedan",0,0,0,0);dent(b,0,1,hard);assert.ok(b.dents.every(d=>d[2]>1.5));const t=body("sedan",0,0,0,0);dent(t,0,-1,hard);assert.ok(t.dents.every(d=>d[2]<-1.5))}
+});
+// A keel is no wheel.
+test("a boat that meets the beach at full speed stops within a few metres, leans on its keel and backs off again",()=>{
+  const w=world,dt=1/60,still={go:0,steer:0,boost:false,hop:false};let beaches=0;
+  for(const model of ["launch","jetski"])for(let z=-560;z<560;z+=37){
+    let x=620;while(x>40&&shore(x,z)<-3)x-=1;const from=x+130;if(from>640||shore(from,z)>-3||w.hit(x+6,z,3,0,3,.2)||w.floor(x-9,z,3)>1.4)continue;
+    const b=body(model,from,0,z,-Math.PI/2);for(let i=0;i<60*4&&b.x>x+30;i++)ride(b,w,{...still,go:1,boost:true},dt);if(Math.abs(b.z-z)>4||b.x>x+31)continue;
+    let far=-99,crash=0;for(let i=0;i<60*6;i++){ride(b,w,{...still,go:1,boost:true},dt);far=Math.max(far,shore(b.x,b.z));crash=Math.max(crash,b.crash)}
+    if(shore(b.x,b.z)<-1.6)continue;beaches++;const at=`${model} at ${z}`;
+    assert.ok(far<6,`${at} ran ${far.toFixed(1)} m up the sand`);assert.ok(Math.hypot(b.vx,b.vz)<1.2,at+" still creeps");if(shore(b.x,b.z)>0)assert.ok(Math.abs(b.roll)>.1,at+" sits upright");assert.ok(b.y<3,at+" was thrown up");
+    for(let i=0;i<60*8;i++)ride(b,w,{...still,go:-1},dt);assert.ok(shore(b.x,b.z)<-3,`${at} is stuck at ${shore(b.x,b.z).toFixed(1)}`);
+  }
+  assert.ok(beaches>8,`only ${beaches} beaches`);
 });

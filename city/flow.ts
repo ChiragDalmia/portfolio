@@ -1,7 +1,7 @@
 import { tempers } from "./cast.ts";
 import type { Actor,Game,Vehicle } from "./game.ts";
 import { along,cellSize,coast,nearestAlong,north,nx,track,west,type Track } from "./land.ts";
-import { paints,props } from "./props.ts";
+import { props } from "./props.ts";
 import { speed } from "./ride.ts";
 import { clamp,wrap,type Point } from "./spatial.ts";
 
@@ -124,7 +124,7 @@ export class Flow {
       if(o.t===this.hill&&this.trail?.().some(([x,z])=>nearestAlong(this.hill,{x,z}).d<9))break;
       // Always on the way past you.
       const i=sands.includes(o.t)?spare.findIndex(q=>rough.has(q.model)):0;if(i<0)break;
-      const c=spare.splice(i,1)[0];c.color=paints[Math.floor(g.rng()*paints.length)];g.place(c,o.t,s,-side);if(o.t===this.hill)room--;if(gap<56)close++;if(!spare.length||!fresh||close>=this.cars)return;
+      const c=spare.splice(i,1)[0];g.place(c,o.t,s,-side);if(o.t===this.hill)room--;if(gap<56)close++;if(!spare.length||!fresh||close>=this.cars)return;
     }
   }
 }

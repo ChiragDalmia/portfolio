@@ -262,7 +262,7 @@ export function extras(k:Tools){
   const j=site(197,200,0,1.2);for(let z=-44;z<62;z+=4){const p=j.at(0,z);wipe(p.x,p.z,5.6)}
   j.pad(0,-24,7,36,"#e8c98f",6,1);j.ramp(0,0,0,8,11,2.6);for(const [i,d] of [20,30,40,50].entries()){j.pad(0,5.5+d,9,.6,i%2?milk:red,6,2);for(const e of [-1,1]){j.rod([e*5.2,0,5.5+d],[e*5.2,1.3,5.5+d],.06,ink);j.sign(String(d),e*5.2,1.5,5.5+d,Math.PI,.8,ink,.6,gold,{wide:1.2})}}
   for(const e of [-1,1]){j.rod([e*5.4,0,-9],[e*5.4,5.6,-9],.14,sea);j.bit("ball",e*5.4,5.6,-9,.3,.6,0,gold,{glow:200})}j.box(0,4.3,-9,11,1.3,.2,sea,{soft:true});for(const e of [0,Math.PI])j.sign("LONG JUMP",0,4.95,e?-9.14:-8.86,e,1.05,milk,1.6);
-  j.car("moto",-2.4,-39,0,sun);j.car("buggy",2.2,-40,0,red);tally(k,j,"air",8.6,-11,Math.PI,sea);k.spot("jump",197,163,0,1.2);j.hide(0,37,.6);j.cast("retiree",7.4,24,0,-half);j.cast("kid",-7.2,31,4);j.cast("influencer",7.8,-3,0,-half);j.glow(0,3,-9,"#ffd28e",11);
+  j.car("moto",-.6,-39,0,sun);j.car("buggy",2.8,-40,0,red);tally(k,j,"air",8.6,-11,Math.PI,sea);k.spot("jump",197,163,0,1.2);j.hide(0,37,.6);j.cast("retiree",7.4,24,0,-half);j.cast("kid",-7.2,31,4);j.cast("influencer",7.8,-3,0,-half);j.glow(0,3,-9,"#ffd28e",11);
   // Castle cup: the big one has a way up, the small ones have a short future.
   const c=site(195,287,-half,1.2);wipe(195,287,14);c.drum(0,0,0,3.4,2.2,"#e9c885",{sides:10,top:3.1});c.drum(0,2.2,0,1.9,1.1,"#f3dca6",{sides:10});c.drum(0,3.3,0,2.1,.24,"#e9c885",{sides:10,soft:true});
   for(const a of [-1,1])for(const b of [-1,1]){c.drum(a*3.1,0,b*3.1,.95,2.9,pale,{sides:8});c.drum(a*3.1,2.9,b*3.1,1.15,1.3,red,{sides:8,top:.05,soft:true});c.rod([a*3.1,4.1,b*3.1],[a*3.1,5.2,b*3.1],.04,milk);c.box(a*3.1+.4,4.8,b*3.1,.8,.4,.04,a*b>0?sun:sea,{soft:true})}
@@ -425,7 +425,7 @@ function lots(k:Tools,site:Kit){
   truck(site,-172,331,Math.PI,"SOUP DREAMS","#ff6f61","#24304a");truck(site,-152,331,Math.PI,"WOK STAR","#2fa6a0","#ffb52e");truck(site,-120,331,Math.PI,"DR. DONUT","#ff9ec0","#6a3b7c");
   for(let i=0;i<8;i++)s.put(i%3===2?"flower":"cafe",-38+i*10.6,26+(i%2)*4);for(const x of [-42,-14,14,42])s.rod([x,0,24],[x,5,24],.1,"#24304a");for(let i=0;i<3;i++){s.wire([-42+i*28,5,24],[-14+i*28,5,24]);s.wire([-42+i*28,5,24],[-14+i*28,5,24.2],"#ff9ec0")}s.cast("foodie",-10,30,3);s.cast("suit",4,28,3);s.cast("tourist",24,31,3);s.cast("kid",-30,28,4);
   const b=site(-170,257);b.pad(0,0,17,22,"#2fa6a0",6,1.6);b.pad(0,0,15,20,"#5a86c9",6,2.4);hoop(b,0,-10.4,0);b.put("ball",2,2,0,{size:.32,tint:"#ff8a3c"});b.cast("gym",1,-3,3);b.cast("skater",-3,4,3);
-  const t=site(-120,257);for(let i=0;i<4;i++)t.pad(-10+i*6.6,0,.16,12,"#fff4e0",6,2);t.car("taxi",-6.6,0,0,"#ffb52e");t.car("taxi",0,1,0,"#ffb52e");t.car("van",6.6,-1,Math.PI,"#fff1ce");t.box(13.4,0,0,3,3,9,"#ffb52e");t.sign("TAXI!",11.8,3.9,0,-half,1.3,"#24304a",.6,"#ffd34a");t.ramp(-12,-2,Math.PI,5,9,2.6);t.put("tree",16,-10);for(const [x,z] of [[-14,-11],[-12.8,-11],[-13.4,-10]])t.put("crate",x,z);palms(s,[[-40,38],[40,40],[-40,-42],[42,-40]]);
+  const t=site(-120,257);for(let i=0;i<4;i++)t.pad(-10+i*6.6,0,.16,12,"#fff4e0",6,2);t.car("taxi",-6.6,0,0,"#ffb52e");t.car("taxi",0,1,0,"#f4efe2");t.car("van",6.6,-1,Math.PI,"#fff1ce");t.box(13.4,0,0,3,3,9,"#ffb52e");t.sign("TAXI!",11.8,3.9,0,-half,1.3,"#24304a",.6,"#ffd34a");t.ramp(-12,-2,Math.PI,5,9,2.6);t.put("tree",16,-10);for(const [x,z] of [[-14,-11],[-12.8,-11],[-13.4,-10]])t.put("crate",x,z);palms(s,[[-40,38],[40,40],[-40,-42],[42,-40]]);
 }
 // The working end of town: a crane, a maze of boxes and the water tower everyone steers by.
 function works(k:Tools,site:Kit){

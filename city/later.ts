@@ -2,5 +2,6 @@
 import "./evening.ts";
 import "./furniture.ts";
 import "./gigs.ts";
+import "./jobs.ts";
 import "./school.ts";
 import "./talk.ts";

@@ -189,15 +189,20 @@ def order(T):
 def oct(n):
     n=n/np.abs(n).sum(1,keepdims=True);q=n[:,:2].copy();low=n[:,2]<0;s=np.where(q>=0,1,-1);q[low]=((1-np.abs(n[:,1::-1]))*s)[low];return q
 GRID=4000
+FELT=np.array([(.78,.11,.11),(.11,.78,.11),(.11,.11,.78),(.45,.45,.1),(.1,.45,.45),(.45,.1,.45),(1/3,1/3,1/3)])
 def spread(m,P,N,A,T,at,rays=20):
-    """The dark of a narrow gap must not run out over the big triangles of a simple model, so a corner of one takes the mean light of the metal round it instead of its own."""
+    """The dark of a narrow gap must not run out over a big triangle, nor the dark under a panel that covers one end of it. So a corner of one takes the light its open metal has near that corner, instead of its own."""
     d=unit(np.random.default_rng(7).normal(size=(rays,3)));out,w=np.zeros(len(P)),np.zeros(len(P));P=P+at
     for t in T:
-        p,n=P[t],N[t];size=np.linalg.norm(np.cross(p[1]-p[0],p[2]-p[0]))
-        for k,v in enumerate(t):
-            a=A[v]
-            if size>.0012:b=np.full(3,.22);b[k]=.56;up=unit((b@n)[None])[0];o=Vector(b@p+up*.012);a=sum(1 if h is None else min(1,(h/.7)**.8)*.8 for h in(m.tree.ray_cast(o,Vector(r),.7)[3] for r in unit(d+up*1.02)))/rays
-            out[v]+=a*size;w[v]+=size
+        p,n=P[t],N[t];size=np.linalg.norm(np.cross(p[1]-p[0],p[2]-p[0]));near,a=np.eye(3),A[t]
+        if size>.0012:
+            felt=[]
+            for b in FELT:
+                up=unit((b@n)[None])[0];o=Vector(b@p+up*.012);h=[m.tree.ray_cast(o,Vector(r),.7)[3] for r in unit(d+up*1.02)]
+                felt.append((sum(1 if k is None else min(1,(k/.7)**.8)*.8 for k in h)/rays,sum(k is not None and k<.05 for k in h)<rays*.7))
+            felt,seen=np.array(felt).T
+            if seen.any():near=FELT**2*seen[:,None];near/=near.sum(0);a=felt@near
+        for k,v in enumerate(t):out[v]+=a[k]*size;w[v]+=size
     return np.where(w>0,out/np.maximum(w,1e-12),A)
 def thin(m,pieces,most):
     """Hands every piece to thin.mjs and takes back the triangles that stay."""
@@ -210,7 +215,7 @@ def thin(m,pieces,most):
     m.off,at,out=v[0]/1000,1,[]
     for p in pieces:n=v[at];out.append(v[at+1:at+1+n*3].reshape(-1,3));at+=1+n*3
     m.left=sum(len(t)*p[5] for t,p in zip(out,pieces));return out
-def pack(m,most=0,soft=False):
+def pack(m,most=0):
     """A model as bytes: a list of parts, then each kind of number on its own, as steps from the one before."""
     names=[j[0] for j in m.joints];group={}
     for i,(P,N,T,stuff,j,twin,uv) in enumerate(m.parts):group.setdefault((stuff,j if type(j) is tuple else (j,),bool(twin),type(j) is tuple),[]).append(i)
@@ -227,7 +232,7 @@ def pack(m,most=0,soft=False):
     for (P,N,A,*_,key,g),fit in zip(pieces,thin(m,[p[:6] for p in pieces],most) if most else [p[4] for p in pieces]):
         if not len(fit):continue
         T,keep=order(fit);key=key[keep]
-        if soft and not clear(g):key[:,5]=np.round(spread(m,P[keep],N[keep],A[keep],T,np.array(m.joints[names.index(g[1][0])][2]))*63)
+        if not clear(g):key[:,5]=np.round(spread(m,P[keep],N[keep],A[keep],T,np.array(m.joints[names.index(g[1][0])][2]))*63)
         parts.append([used.index(g[0]),[names.index(j) for j in g[1]],int(g[2]),len(key),len(T)*3]+([1] if key[:,6:].any() else []));pos.append(key[:,:3]);nor.append(key[:,3:5]);ao.append(key[:,5]);uvs.append(key[:,6:] if key[:,6:].any() else key[:0,6:])
         top=0;code=[]
         for v in T.ravel():

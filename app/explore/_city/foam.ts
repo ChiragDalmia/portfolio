@@ -40,11 +40,13 @@ void main(){
     lean=o*cos(gap*9.-time*4.6+(n-.5)*2.)*near*(.62+much*.6)*step(-.12,gap);
     foam=lace(p*1.7+time*.03,smoothstep(.34+much*.3,0.,abs(gap)+(n-.5)*.24)*(.42+much*.6));milk=smoothstep(.09,0.,abs(gap))*.22;
   }
+  // The same small ripples as on the sea round it.
+  vec2 fine=(texture2D(grain,p*.73+vec2(-time*.09,time*.07)).rg+texture2D(grain,p.yx*1.61+vec2(time*.12,-time*.08)).gb-1.)*.21;
   float ends=smoothstep(.1,-1.6,off),bend=length(lean);
-  vec3 v=normalize(world-cameraPosition),m=normalize(vec3(lean.x*.42,1.,lean.y*.42)),sunny=key*max(0.,sunDir.y)*.8+skyTop*.9;
+  vec3 v=normalize(world-cameraPosition),m=normalize(vec3(lean.x*.42+fine.x,1.,lean.y*.42+fine.y)),sunny=key*max(0.,sunDir.y)*.8+skyTop*.9;
   if(dot(m,v)>-.02)m=normalize(m-v*(dot(m,v)+.02));
   vec3 r=reflect(v,m);r.y=abs(r.y);float f=.035+.965*pow(1.-clamp(-dot(v,m),0.,1.),4.4);
-  vec3 c=mix(vec3(.01,.1,.14)*sunny,skyColor(normalize(r)),f);c+=key*pow(max(0.,dot(m,normalize(sunDir-v))),180.)*2.2;
+  vec3 c=mix(vec3(.01,.1,.14)*sunny,skyColor(normalize(r)),f);c+=key*pow(max(0.,dot(m,normalize(sunDir-v))),420.)*3.;
   float a=min(.62,bend*.9);c=mix(c,vec3(.16,.42,.42)*sunny,milk/(milk+a+.001));a=max(a,milk*.8);
   float shade=shadowAt(world,vec3(0.,1.,0.));foam=clamp(foam,0.,1.)*(.62+.5*texture2D(grain,p*2.3).r);
   c=mix(c,(key*shade*.6+skyTop)*.74,clamp(foam/(foam+a*.6+.001),0.,1.));a=max(a,foam*.92)*ends;

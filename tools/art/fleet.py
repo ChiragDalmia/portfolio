@@ -10,5 +10,5 @@ if __name__=="__main__":
     for n in names:
         for l,how in enumerate(MOST):
             if how not in wanted:continue
-            t=time.time();m=importlib.import_module(n).make(l);was=m.tris();m.shade(rays=[48,32,24][l]);b=parts.pack(m,int(MOST[how]*DEEP.get(n,1)),how!="near");open(f"{shed}/{n}.{how}.bin","wb").write(b)
+            t=time.time();m=importlib.import_module(n).make(l);was=m.tris();m.shade(rays=[48,32,24][l]);b=parts.pack(m,int(MOST[how]*DEEP.get(n,1)));open(f"{shed}/{n}.{how}.bin","wb").write(b)
             print(n,how,was,"to",m.left,"triangles, off by at most",m.off,"mm,",len(gzip.compress(b,9)),"bytes,",round(time.time()-t),"s",flush=True)
