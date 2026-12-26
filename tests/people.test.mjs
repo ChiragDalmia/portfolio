@@ -56,6 +56,11 @@ test("somebody who falls stays in one piece, however they go down",async()=>{
     assert.ok(far<3,`${name}: the body lies ${far} m from where the game has it`);assert.ok(d.at[1]<.5,name+": still upright");
   }
 });
+test("somebody who falls from a tower stays where the game has them all the way down",async()=>{
+  const {Doll}=await load("doll.ts"),{Pose,readMoves}=await load("motion.ts"),{readFigure}=await load("skin.ts"),{bones,hip}=readFigure(read("max.body")),idle=readMoves(read("core.moves")).find(m=>m.name==="idle"),p=new Pose();p.start();p.add(idle,.2,1);p.even();p.solve(bones,hip);
+  const g={x:0,y:80,z:0},d=new Doll(p,0,80,0,0,1,0,5,4,1,.3);let vy=5,far=0;for(let i=0;i<400;i++){vy=Math.max(-42,vy-28.6/60);g.y=Math.max(0,g.y+vy/60);d.step(1/60,()=>0,g);far=Math.max(far,Math.abs(d.at[1]-g.y-.9))}
+  assert.ok(far<2.4,`the body is ${far} m from where the game has it`);assert.ok(d.at[1]<.5,"still upright");
+});
 const read=n=>{const b=readFileSync(new URL("../city/art/people/"+n,import.meta.url));return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)};
 // Somebody who can move, without a picture of them.
 const stand=async cast=>{

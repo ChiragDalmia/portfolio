@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { plan } from "../city/plan.ts";
 import { Game,idle } from "../city/game.ts";
+import { bed } from "../city/crowd.ts";
 import { tempers } from "../city/cast.ts";
 import { Games } from "../city/games.ts";
 import { along,coast,north,shore,southern,west } from "../city/land.ts";
@@ -272,4 +273,15 @@ test("a boat on the sand goes back into the water with a shoulder against it",()
     const g=new Game(city),h=g.hero;g.cars=[];g.actors=[];let x=600;while(shore(x,-180)<0)x-=.2;const c=g.car("test",model,x-1.5,-180,-Math.PI/2,"#fff",0);run(g,1);assert.ok(shore(c.x,c.z)>0);
     Object.assign(h,{x:c.x-4,z:c.z,y:g.world.floor(c.x-4,c.z,3),vx:0,vz:0,state:"foot"});for(let i=0;i<60*12&&shore(c.x,c.z)>-3;i++)g.step(dt,toward(g,c));assert.ok(shore(c.x,c.z)<=-3,`${model} is still at ${shore(c.x,c.z).toFixed(1)}`);
   }
+});
+test("a fall from a tower keeps him down for longer than a fall from a roof, and he does not run off afterwards",()=>{
+  const fall=high=>{const g=new Game(city),h=g.hero;g.cars=[];g.actors=[];const x=30,z=-60,y=g.world.floor(x,z,3);Object.assign(h,{x,z,y:y+high,vx:0,vy:0,vz:0,state:"foot",ground:false});let down=0;for(let i=0;i<60*14;i++){g.step(dt,idle);if(h.state==="tumble"&&h.ground)down+=dt;if(down&&h.state==="foot")break}
+    for(let i=0;i<90;i++)g.step(dt,{...idle,y:1,sprint:true});return [down,Math.hypot(h.vx,h.vz)]};
+  const [roof,off]=fall(9),[tower,limp]=fall(70);assert.ok(roof>1&&roof<3,"roof "+roof);assert.ok(tower>roof+2,"tower "+tower);assert.ok(limp<off*.75,`${limp} against ${off}`);
+});
+test("a crash clears the street round it, and sunbathers get up and run",()=>{
+  const g=new Game(city),h=g.hero;g.crowd.sunny=true;g.cars=[];const beds=g.plan.props.filter(p=>bed(p)&&g.world.land(p.x,p.z)<2.5),at=beds.map(p=>[beds.filter(q=>Math.hypot(p.x-q.x,p.z-q.z)<12).length,p]).sort((a,b)=>b[0]-a[0])[0][1];
+  Object.assign(h,{x:at.x+3,z:at.z+20,y:g.world.floor(at.x+3,at.z+20,3)});run(g,.5);const n=g.actors.length;g.crowd.scare(at.x,at.z,14);assert.ok(g.actors.length>=n+3,"got up: "+(g.actors.length-n));
+  const near=g.actors.filter(a=>!a.fixed&&!a.stay&&Math.hypot(a.x-at.x,a.z-at.z)<14),was=near.map(a=>Math.hypot(a.x-at.x,a.z-at.z));run(g,2.5);
+  const left=near.filter((a,i)=>Math.hypot(a.x-at.x,a.z-at.z)<Math.max(11,was[i]));assert.ok(near.length>3);assert.deepEqual(left.map(a=>a.id),[]);
 });

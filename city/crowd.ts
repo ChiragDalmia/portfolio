@@ -1,8 +1,9 @@
 import { lineOf,pick,tempers,words,type Mood,type Said } from "./cast.ts";
 import type { Actor,Game } from "./game.ts";
+import type { Prop } from "./plan.ts";
 import { shore } from "./land.ts";
 import { specs,speed } from "./ride.ts";
-import { clamp,wrap } from "./spatial.ts";
+import { clamp,hash,wrap,type Point } from "./spatial.ts";
 
 const gravity=26;
 // Nobody to walk with and nowhere special to look.
@@ -10,8 +11,10 @@ export const alone={look:undefined,role:undefined,pal:undefined};
 // Everyone on foot: what they notice, what they say and where they run.
 // Two in three have an umbrella with them. It is always the same people.
 export const covered=(a:{id:string})=>{let h=0;for(const c of a.id)h=h*31+c.charCodeAt(0)|0;return Math.abs(h)%3<2};
+// Three in five sunbeds have somebody on them while the sun is out.
+export const bed=(p:Prop)=>{if(p.kind!=="lounger")return "";const id="bed"+Math.round(p.x*7)+","+Math.round(p.z*7);return hash(0,id)%5<2?"":id};
 export class Crowd {
-  game:Game;said:Said={};later:{t:number;a:Actor;text:string}[]=[];talking=0;gossip=2;horn=0;flat=false;close:Actor[]=[];
+  game:Game;said:Said={};later:{t:number;a:Actor;text:string}[]=[];talking=0;gossip=2;horn=0;flat=false;danger?:Point&{r:number;until:number};up=new Set<Prop>();beds?:Prop[];sunny=false;close:Actor[]=[];
   constructor(game:Game){this.game=game}
   speak(a:Actor,text:string,seconds=2.1){
     const g=this.game;if(g.busy)return;text=text.replace(/\{name\}/g,g.zip.name);if(!text||g.time-this.said[text]<60){a.hush=Math.max(a.hush,g.time+3);return}a.say=text;a.said=g.time+seconds;a.hush=g.time+seconds+2.5+g.rng()*4;this.talking++;
@@ -31,18 +34,29 @@ export class Crowd {
   }
   // The street reacts together: nearest first, a beat apart.
   witness(mood:"fight"|"crash"|"cheer",x:number,z:number,r:number,loud=2,victim?:Actor){
-    const g=this.game,seen:[number,Actor][]=[];
+    const g=this.game,seen:[number,Actor][]=[];if(mood==="crash"){this.scare(x,z,r*.6,3.5);return}
     for(const a of g.actors){if(a===victim||a.fixed||a.state!=="stroll"&&a.state!=="greet"&&a.state!=="chat"&&a.state!=="film")continue;const d=Math.hypot(a.x-x,a.z-z);if(d<r&&Math.abs(a.y-g.hero.y)<12)seen.push([d,a])}
     seen.sort((p,q)=>p[0]-q[0]);
     seen.slice(0,14).forEach(([d,a],i)=>{
       const kind=tempers[a.kind]?.react??"flee",ours=victim?.kind==="goon";let text=i<loud?this.line(a.kind,mood):"";
-      if(mood!=="fight")this.pose(a,mood==="crash"&&kind==="film"?"film":"cheer",mood==="crash"?1.1:1.8);
+      if(mood!=="fight")this.pose(a,"cheer",1.8);
       else if(ours)this.pose(a,kind==="film"?"film":"cheer",2.4);
       else if(kind==="flee"){this.pose(a,"flee",3.5);if(i%2&&i<loud)text=this.word(words.help)||text}
       else if(kind==="fight"&&(a.kind==="lifeguard"||a.kind==="gym")&&d<9&&g.rng()<.5)this.pose(a,"fight",6);
       else this.pose(a,kind==="freeze"?"cower":"film",3.5);
       if(i<loud)this.later.push({t:g.time+.12+i*.5,a,text});
     });
+  }
+  // Something burns, falls out of the sky or comes through a window. Whoever is close runs from it, whatever they were doing, and whoever is not looks on from there.
+  scare(x:number,z:number,r:number,seconds=5){
+    const g=this.game,seen:[number,Actor][]=[];this.danger={x,z,r:Math.min(r,9),until:g.time+24};
+    for(const p of this.sunny&&g.world.wet<.2?this.beds??=g.plan.props.filter(bed):[]){const id=bed(p);if(this.up.has(p)||g.gone.has(p)||Math.hypot(p.x-x,p.z-z)>r)continue;this.up.add(p);const a=g.person(id,"","bather",p.x,p.z,p.yaw,14,p.y);g.actors.push(a)}
+    for(const a of g.actors){if(a.fixed||a.stay||a.state==="down"||a.state==="drive"||a.state==="follow"||a.state==="fight")continue;const d=Math.hypot(a.x-x,a.z-z);if(d<r*2.6&&Math.abs(a.y-g.hero.y)<14)seen.push([d,a])}
+    seen.sort((p,q)=>p[0]-q[0]);let loud=0;
+    for(const [d,a] of seen.slice(0,40)){
+      if(d<r){const again=a.state==="flee"&&a.fear;a.role=a.look=a.pal=undefined;this.pose(a,"flee",seconds+a.roll*2);a.fear={x,z};a.walk=a.walk||14;if(!again&&loud++<3)this.later.push({t:g.time+.1+loud*.3,a,text:this.word(words.help)})}
+      else if(a.state!=="flee"&&a.state!=="film")this.pose(a,"film",5+a.roll*3);
+    }
   }
   // Somebody goes flying. Every head turns, whoever is close steps back, and one or two come over to ask.
   gather(force:number){
@@ -69,7 +83,10 @@ export class Crowd {
     this.talking=0;for(const a of g.actors)if(a.said>g.time&&Math.abs(a.x-h.x)<30&&Math.abs(a.z-h.z)<30)this.talking++;
     for(let i=this.later.length;i--;){const l=this.later[i];if(g.time<l.t)continue;this.later.splice(i,1);if(l.a.state!=="down"&&this.talking<4)this.speak(l.a,l.text)}
     const flat=h.state==="tumble";if(flat&&!this.flat)this.gather(clamp(Math.hypot(h.vx,h.vz)/24));this.flat=flat;
-    this.mingle();this.horn=Math.max(0,this.horn-dt);const close=this.close;close.length=0;
+    // A plane down among them, or just over their heads, sends them running before it lands on somebody.
+    if(c?.model==="plane"&&g.tick%12===0&&cv>9&&h.y-Math.max(0,w.floor(h.x,h.z,h.y))<7)this.scare(h.x+c.vx*.5,h.z+c.vz*.5,17,3);
+    if(g.tick%240===7&&this.up.size)for(const p of this.up)if(Math.hypot(p.x-h.x,p.z-h.z)>130){this.up.delete(p);const id=bed(p);g.actors=g.actors.filter(a=>a.id!==id)}
+    const risk=this.danger&&g.time<this.danger.until?this.danger:undefined;this.mingle();this.horn=Math.max(0,this.horn-dt);const close=this.close;close.length=0;
     for(let i=0;i<g.actors.length;i++){
       const a=g.actors[i],dx=h.x-a.x,dz=h.z-a.z,d=Math.hypot(dx,dz),dy=h.y-a.y,level=Math.abs(dy)<1.3;
       if(d>120&&!a.fixed||a.state==="drive")continue;
@@ -86,11 +103,11 @@ export class Crowd {
         face=d<8;if(d>4.2){tx=dx;tz=dz;pace=3}else if(d<2.4){tx=-dx;tz=-dz;pace=2.6}
         if(g.time>a.until||d>28)a.state="stroll";else if(d<12)this.react(a,"fight",false);
       }else if(a.state==="flee"){
-        tx=-dx;tz=-dz;pace=5+a.roll;face=false;
+        const f=a.fear??h,ex=a.x-f.x||Math.sin(a.roll*6),ez=a.z-f.z||Math.cos(a.roll*6),away=Math.hypot(ex,ez);tx=ex;tz=ez;pace=5+a.roll;face=false;
         // Panic runs along the waterline, not into the sea.
-        if(shore(a.x+tx/(d||1)*3,a.z+tz/(d||1)*3)<2){const k=(a.home.x-a.x)*-dz+(a.home.z-a.z)*dx>0?1:-1;tx=-dz*k-4;tz=dx*k}
+        if(shore(a.x+tx/(away||1)*3,a.z+tz/(away||1)*3)<2){const k=(a.home.x-a.x)*ez-(a.home.z-a.z)*ex>0?1:-1;tx=ez*k-4;tz=-ex*k}
         if(brisk&&d<7&&(h.vx*-dx+h.vz*-dz)>0){a.until=Math.max(a.until,g.time+1);this.react(a,"chase",false)}
-        if(g.time>a.until||d>34)a.state="stroll";
+        if(g.time>a.until||away>34){a.state="stroll";if(a.fear)a.daze=g.time+3+a.roll*4;a.fear=undefined}
       }else if(a.state==="film"){face=true;if(d>7&&d<30){tx=dx;tz=dz;pace=1.6}if(g.time>a.until)a.state="stroll"}
       else if(a.state==="cheer"){face=true;if(!a.vy&&(g.tick+i*7)%26===0)a.vy=3.2;if(g.time>a.until)a.state="stroll"}
       else if(a.state==="greet"||a.state==="chat"){
@@ -123,6 +140,8 @@ export class Crowd {
         else if(foot&&level&&d<(brisk?8:5.5)&&g.time>a.hush&&this.talking<3){if(!brisk)this.pose(a,"greet",2.2);this.react(a,"near")}
       }
       else if(a.state==="still"&&foot&&level&&d<3.4&&!brisk&&g.time>a.hush&&this.talking<2){this.react(a,"near");a.hush+=5}
+      // Nobody strolls up to a wreck.
+      if(risk&&!busy&&a.state!=="flee"&&a.state!=="help"){const ex=a.x-risk.x,ez=a.z-risk.z;if(Math.hypot(ex,ez)<risk.r&&Math.abs(dy)<9){tx=ex;tz=ez;pace=2.6;a.goal=undefined}}
       // Whoever has just jumped clear of a car stands and looks after it.
       if(a.daze!>g.time&&a.state==="stroll"&&!busy){tx=tz=pace=0;face=true;if(flat&&d<2.9){tx=-dx;tz=-dz;pace=1.4;back=true}}
       // Anyone in the path of a fast car dives aside. A slow one gets the horn first.

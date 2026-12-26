@@ -15,7 +15,7 @@ export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;d
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
 export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"shut"|"line"|"cue"|"glass";x:number;y:number;z:number;force:number;yaw?:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower"|"help";
-export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;look?:number;role?:string;day?:string;pal?:Actor;stay?:boolean;wet?:number;size?:number;lift?:number;clip?:"talk"|"pads"|"wave"|"shrug"|"carry";rest?:number;daze?:number};
+export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;look?:number;role?:string;day?:string;pal?:Actor;stay?:boolean;wet?:number;size?:number;lift?:number;clip?:"talk"|"pads"|"wave"|"shrug"|"carry";fear?:Point;rest?:number;daze?:number};
 export type Vehicle=Body&{id:string;color:string;driver:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;goal?:Point&{v?:number};way?:Point[];hunt?:Search;fuse:number;daze:number;harm:number;keep:boolean;honk:number;mine?:boolean;loan?:boolean;mate?:string;low?:[wheel:number,mate:number]};
 export type Loose=Prop&{vx:number;vy:number;vz:number;spin:number;tilt:number;gone:number;at:Prop};
 export type Drop=Point&{y:number;vx:number;vy:number;vz:number;value:number;spin:number;born:number;until:number};
@@ -37,7 +37,7 @@ export const stroll=1.4,walk=4.2,run=8.2,stroke=3,crawl=5;
 export class Game {
   zip:Actor;heavy:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
-  cash=0;parcels=new Set<number>();pinch:number[][]=[];view=0;pace=0;traffic:number;grid=new Map<number,Prop[]>();buffered=0;hush=false;coyote=0;leapt=false;acted=false;held=false;pressed=false;busy=false;horn=0;prompt?:Prompt;spent=false;pep=0;swept=0;shoes=1;fins=1;items:Loose[]=[];named=new Set<string>();small:boolean;city?:{world:World;actors:Actor[];cars:Vehicle[];loose:Loose[];drops:Drop[];items:Loose[];grid:Map<number,Prop[]>};
+  cash=0;parcels=new Set<number>();pinch:number[][]=[];view=0;pace=0;traffic:number;grid=new Map<number,Prop[]>();buffered=0;hush=false;coyote=0;lame=0;leapt=false;acted=false;held=false;pressed=false;busy=false;horn=0;prompt?:Prompt;spent=false;pep=0;swept=0;shoes=1;fins=1;items:Loose[]=[];named=new Set<string>();small:boolean;city?:{world:World;actors:Actor[];cars:Vehicle[];loose:Loose[];drops:Drop[];items:Loose[];grid:Map<number,Prop[]>};
   constructor(plan:Plan,small=false){
     this.plan=plan;this.small=small;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;
@@ -121,7 +121,7 @@ export class Game {
     const deep=h.state==="swim"&&(h.y<-1.06||h.vy<-4);
     if(h.state==="swim"&&!wet&&w.floor(h.x,h.z,h.y+1.2)>-.85)h.state="foot";
     if(h.state==="tumble"&&h.ground&&h.stun<=0&&Math.hypot(h.vx,h.vz)<6)h.state="foot";
-    const swim=h.state==="swim",free=h.state==="foot"||swim,chute=h.state==="chute",fast=input.sprint,push=m>.15,quick=(this.time<this.pep?1.25:1)*(swim?this.fins:this.shoes),
+    const swim=h.state==="swim",free=h.state==="foot"||swim,chute=h.state==="chute",fast=input.sprint&&(swim||chute||this.time>this.lame),push=m>.15,quick=(this.time<this.pep?1.25:1)*(swim?this.fins:this.shoes),
       // A thumb that is only half way over strolls.
       top=(swim?deep?1:fast?crawl:stroke:fast?run:stroll+(walk-stroll)*clamp((m-.15)/.85))*quick/Math.max(m>1?1:m,.15);
     // Out where the map ends a current sets back to land, stronger the farther he goes.
@@ -161,7 +161,7 @@ export class Game {
       const floor=h.state==="swim"?deep?Math.min(-1.05,w.land(h.x,h.z)+.4):-1.05:w.floor(h.x,h.z,h.y,h.ground?.62:.3);
       if(deep){if(h.y>=-1.05&&h.vy>=0){h.y=-1.05;h.vy=0}else if(h.y<floor){h.y=floor;h.vy=Math.max(0,h.vy)}h.ground=true}
       else if(h.y<=floor||h.ground&&h.vy<=0&&h.y-floor<.45){
-        if(!h.ground&&h.vy<-5){this.emit(h.state==="swim"?"splash":"land",h,clamp(-h.vy/22));if(h.vy<-19&&(h.state==="foot"||h.state==="tumble")){h.state="tumble";h.stun=Math.max(h.stun,1.8+clamp((-h.vy-19)/20)*1.2);h.vx*=.5;h.vz*=.5}}
+        if(!h.ground&&h.vy<-5){this.emit(h.state==="swim"?"splash":"land",h,clamp(-h.vy/22));if(h.vy<-19&&(h.state==="foot"||h.state==="tumble")){h.state="tumble";h.stun=Math.max(h.stun,1.8+clamp((-h.vy-19)/23)*3.6);if(h.vy<-27)this.lame=this.time+h.stun+8;h.vx*=.5;h.vz*=.5}}
         if(h.state==="chute")h.state="foot";
         h.y=floor;h.vy=0;h.ground=true;h.air=0;h.peak=floor;
         // Ground that rises into an overhang is a wall.
@@ -285,7 +285,7 @@ export class Game {
       Object.assign(h,{vx:h.vx*k,vz:h.vz*k,safe:2},s.kind==="bike"?{state:"tumble",vy:3.2,stun:.4}:{state:"foot",vy:5,stun:0});return}
     if(c.crash>.02){c.harm+=c.crash;this.emit("crash",c,c.crash,c.model);const glass=c.crash>.08&&smashed(this.plan.buildings,c,s.spots,s.r);if(glass)this.events.push({kind:"glass",...glass,force:c.crash});if(c.crash>.45)this.crowd.witness("crash",c.x,c.z,18)}
     // A plane that has hit something throws him clear, away from what it hit. He can still open his parachute, and he always gets up.
-    if(c.wing?.dead&&!dead){this.emit("blast",c,.6);const {nx,nz}=c;this.leave();Object.assign(h,{state:"tumble",vx:nx*6+c.vx*.5,vz:nz*6+c.vz*.5,vy:5,stun:2.4,safe:4,ground:false});return}
+    if(c.wing?.dead&&!dead){this.emit("blast",c,.6);this.crowd.scare(c.x,c.z,24);const {nx,nz}=c;this.leave();Object.assign(h,{state:"tumble",vx:nx*6+c.vx*.5,vz:nz*6+c.vz*.5,vy:5,stun:2.4,safe:4,ground:false});return}
     if(!was&&c.ground&&air>.25){
       this.emit(s.kind==="boat"||c.wet||s.kind==="plane"&&c.y<.1?"splash":"land",c,clamp(-vy/20),c.model);
       // Real air pays out in speed, and the street loves it.

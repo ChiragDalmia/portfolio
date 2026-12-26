@@ -4,7 +4,7 @@ import type { Actor,Vehicle } from "../../../city/game";
 import { shore } from "../../../city/land";
 import type { Prop } from "../../../city/plan";
 import { specs } from "../../../city/ride";
-import { covered } from "../../../city/crowd";
+import { bed,covered } from "../../../city/crowd";
 import { callers,furniture,layout } from "../../../city/rooms";
 import { clamp,hash as seed,smooth,wrap } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
@@ -100,7 +100,7 @@ export class Crowd {
     }
     if(h.state!=="ride"){
       const b0=h.board,c=b0?.out?game.vehicle(b0.car):undefined,f=c&&frames.get(c.id),on=c&&f?.mount&&hypot(h.x-c.x,h.z-c.z)<3;people.hero(town,dt,time,calm,seen,on&&f.mount!.door&&b0!.t>.45&&f.door>.02?this.edge(c,f,b0!.side,1):undefined,on&&specs[c.model].kind==="bike"?b0!.side:0);const b=people.souls.get("zip");if(seen&&b&&h.clip==="carry"&&town.jobs.now)this.hold(b,"parcel",h.x,h.y,h.z)}
-    if(game.world.wet<.2&&town.sky.hour>8.5&&town.sky.hour<19.4&&!town.room&&dressed)this.beds(town,at,shown,dt,time);people.end();for(const t of new Set(Object.values(this.things)))t.end();this.send();
+    if(game.world.wet<.2&&game.crowd.sunny&&!town.room&&dressed)this.beds(town,at,shown,dt,time);people.end();for(const t of new Set(Object.values(this.things)))t.end();this.send();
     if(people.souls.size>260)for(const [id,s] of people.souls)if(s.seen<people.frame-600)people.souls.delete(id);
   }
   // Behind the counter of a kitchen stands a cook.
@@ -112,11 +112,10 @@ export class Crowd {
     for(const [id,kind,name] of [["clerk:"+near.id,this.trade("clerk",layout(near.kind,seed(near.id,near.name)).clerk[0],near.kind),"Clerk"],...callers(near).map(([id,kind])=>[id,kind,"Guest"])])this.look(id,kind,name,x,z,time,best/9,true);
   }
   private sunny?:Prop[];
-  // Every other sunbed has somebody on it while the sun is out.
   private beds({game}:Town,at:T.Vector3,shown:(x:number,y:number,z:number,d:number)=>boolean,dt:number,time:number){
     const {people}=this,far=people.small?56:62;
     for(const p of this.sunny??=game.plan.props.filter(p=>p.kind==="lounger")){
-      if(abs(p.x-at.x)>far||abs(p.z-at.z)>far||game.gone.has(p))continue;const id="bed"+Math.round(p.x*7)+","+Math.round(p.z*7),k=hash(id);if(k%5<2)continue;const d=hypot(p.x-at.x,p.y+.5-at.y,p.z-at.z);if(d>far||d<1.2||!shown(p.x,p.y+.5,p.z,d))continue;
+      if(abs(p.x-at.x)>far||abs(p.z-at.z)>far||game.gone.has(p)||game.crowd.up.has(p))continue;const id=bed(p);if(!id)continue;const d=hypot(p.x-at.x,p.y+.5-at.y,p.z-at.z);if(d>far||d<1.2||!shown(p.x,p.y+.5,p.z,d))continue;
       const b=this.body(id,"bather",d,time,"",p.x,p.z);if(!b)continue;b.seen=people.frame;b.age+=dt;b.veil=1-b.age/.5;people.lounge(b,p.x,p.y,p.z,p.yaw,dt,time,d<18);people.show(b,p.x,p.y,p.z);
     }
   }

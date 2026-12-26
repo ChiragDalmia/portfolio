@@ -60,7 +60,7 @@ export class People {
     // Whoever goes into the sea falling is limp until the water has slowed him, and only then swims.
     b.soak=g.state==="swim"?b.soak+dt:0;const sunk=g.state==="swim"&&!!b.doll&&b.soak<(hypot(g.vx,g.vz)>2.4&&b.soak>.5?.8:1.4),low=g.state==="down"||g.state==="tumble",rest=low&&!sunk&&!g.sea&&g.ground&&(g.stun??9)<wake&&hypot(g.vx,g.vz)<1.8,down=low&&!rest||sunk;
     if(down&&late.Doll){
-      if(!b.doll){const v=hypot(g.vx,g.vy,g.vz);b.hurt=clamp((v-2)/13);b.ache=b.veer=0;b.doll=new late.Doll(b.out,was.x,was.y,was.z,was.yaw,size,g.vx,g.vy,g.vz,clamp(go*.17,0,2)+.6,b.seed)}
+      if(!b.doll){const v=hypot(g.vx,g.vy,g.vz);b.hurt=max(clamp((v-2)/13),clamp(((g.stun??0)-1.8)/2));b.ache=b.veer=0;b.doll=new late.Doll(b.out,was.x,was.y,was.z,was.yaw,size,g.vx,g.vy,g.vz,clamp(go*.17,0,2)+.6,b.seed)}
       b.doll.step(dt,(x,z,y)=>floor(x,z,y),g,sunk||g.sea);b.doll.dress(p,joints,g.x,g.y,g.z,g.yaw,size);this.face(b,g,dt,t,near,!sunk);for(let i=52;i<64;i++)p.link(i,joints);
       b.out.copy(p);b.out.w.set(p.w);b.out.p.set(p.p);b.rise=sunk?0:1;b.key="down";Object.assign(was,{x:g.x,y:g.y,z:g.z,yaw:g.yaw});this.stand(b,g.yaw);return;
     }

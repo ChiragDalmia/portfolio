@@ -47,7 +47,7 @@ export function play(view:Scene,e:Event,game:Game){
   const spray=(n:number,k:number)=>air.burst(view.small?Math.ceil(n*.5):n,()=>({x:e.x+r()*k,y:.1,z:e.z+r()*k,vx:r()*7*k,vy:2.5+Math.random()*5*k,vz:r()*7*k,life:.5+Math.random()*.5,size:.02+Math.random()**3*.09,grow:.05+Math.random()*.1,color:"#e9fbff",alpha:.55,gravity:15,drag:.6,floor:.02}));
   switch(e.kind){
     case "jump":dust(5,.5);break;
-    case "land":if(e.what){dust(16,1.4);view.knock(.35*e.force+.15,.3,110,e.force*.7)}else{dust(6+e.force*10,.6+e.force*.5);if(own&&e.force>.6)view.knock(.4,.2,90,.35)}break;
+    case "land":if(e.what){dust(16,1.4);view.knock(.35*e.force+.15,.3,110,e.force*.7)}else{dust(6+e.force*10,.6+e.force*.5);if(own&&h.stun>3){view.loss=1.2+h.stun*.4;view.knock(1,.7,300,.9)}else if(own&&e.force>.6)view.knock(.4,.2,90,.35)}break;
     case "splash":view.foam!.splash(e.x,e.z,e.force,e.what?1.5:1);if(own)view.knock(.2+e.force*.3,.4,140,.15+e.force*.3);break;
     case "swing":if(own)view.knock(0,.12,30,0);break;
     case "punch":view.stop=e.force>.8?.085:.05;view.knock(.15+.65*e.force,.1+.6*e.force,60+80*e.force,.4);break;

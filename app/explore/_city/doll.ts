@@ -16,6 +16,8 @@ export class Doll {
     this.least=apart.map(([a,b,k])=>k*(d(a,b)>.2?Math.min(d(a,b),k*1.05/k):.3));
   }
   step(dt:number,floor:(x:number,z:number,y:number)=>number,hold?:{x:number;y:number;z:number},sea=false){
+    // On a long way down it may tumble about, but never stays behind.
+    if(hold){const d=this.at[1]-hold.y,o=d>1.7?1.7-d:d<-1.2?-1.2-d:0;if(o)for(let i=1;i<45;i+=3){this.at[i]+=o;this.was[i]+=o}}
     const {at,was}=this,n=Math.max(1,Math.min(4,Math.round(dt*120))),h=dt/n,damp=1-.35*h;this.age+=dt;
     for(let k=n;k--;){
       let moved=0;
