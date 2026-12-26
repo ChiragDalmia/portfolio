@@ -26,10 +26,13 @@ export async function bundle() {
   zipped[9]=255;
   const manifest:Manifest={format,revision:"",models:put(models,"bin",zipped),
     sound:{render:await script("app/explore/_sound/worker.ts"),live:await script("app/explore/_sound/live.ts")},
-    licences:put(Buffer.from(readFileSync("city/art/licences.txt","utf8").replaceAll("\r\n","\n")),"txt")};
+    licences:put(Buffer.from(readFileSync("city/art/licences.txt","utf8").replaceAll("\r\n","\n")),"txt"),people:{}};
   // A recording for any line of the script goes in city/voice, named after the line: khan-drive.mp3 is "khan-drive".
   const booth="city/voice/",takes=existsSync(booth)?readdirSync(booth).filter(n=>n.endsWith(".mp3")).sort():[];
   if(takes.length)manifest.voices=Object.fromEntries(takes.map(n=>{const body=readFileSync(booth+n);return [n.slice(0,-4),[put(body,"mp3"),seconds(body)]]}));
+  // People: bodies and moves are packed, pictures already are.
+  const crowd="city/art/people/",cast:Record<string,string>=manifest.people;
+  for(const n of readdirSync(crowd).sort()){const body=readFileSync(crowd+n),picture=n.endsWith(".avif");let zip:Uint8Array|undefined;if(!picture){zip=gzipSync(body,{level:9});zip[9]=255}cast[n.replace(/\.avif$/,"")]=put(body,picture?"avif":"bin",zip)}
   manifest.revision=digest(JSON.stringify(manifest));
   return {manifest,files};
 }
@@ -39,7 +42,8 @@ export async function publish(root="public/port510") {
   for(const name of readdirSync(packs))if(!files.has(name))rmSync(packs+name);
   for(const [name,body] of files)writeFileSync(packs+name,body);
   writeFileSync(root+"/current.json",JSON.stringify(manifest));
-  const line="export const pack="+JSON.stringify(manifest.models)+";\n";
+  // What the first picture needs is known before anything has been fetched.
+  const first=Object.fromEntries(["core.moves","max.s.body","max.s.color","max.s.relief"].map(n=>[n,manifest.people[n]])),line="export const pack="+JSON.stringify(manifest.models)+";\nexport const first:Record<string,string>="+JSON.stringify(first)+";\n";
   if(readFileSync("city/pack.ts","utf8")!==line)writeFileSync("city/pack.ts",line);
   return {manifest,files};
 }

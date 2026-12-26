@@ -12,6 +12,7 @@ import type { Caster } from "./daylight";
 import { acts,boxing,carry,cheer,cower,film,flail,gaits,greet,hang,leap,phase,Pose,punch,reach,slots,speech,sprawl,squash,stand,strides,swim,talk,tuck,walk,width,type Bone } from "./poses";
 import { Puppet,type Light,type PaintKit } from "./rig";
 import { Troupe } from "./troupe";
+import { People } from "./people";
 
 const kits:Record<string,string[]>={
   zip:[looks[0],"#e4dfd4","#c08a60","#2b1f1b","#33363c"],moxie:["#ffb52e","#f0483e","#8a5230","#ff6f9f","#3a6fd0"],skeet:["#3b2f4f","#8ccf5a","#d9966a","#8ccf5a","#24304a"],
@@ -36,7 +37,7 @@ const place=(out:T.Matrix4,x:number,y:number,z:number,yaw:number,pitch=0,roll=0,
 // The cast stays dressed for as long as the page is open, also when the graphics card has let go of the picture.
 let kept:{acting:typeof import("./acting");data:Map<string,ModelData>}|undefined;
 export class Players {
-  group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();roster=new Map<string,number>();wanted=new Set<string>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
+  people?:People;group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();roster=new Map<string,number>();wanted=new Set<string>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
   light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;built=0;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero:{x:number;y:number;z:number;ride?:string}={x:0,y:0,z:0};jacket=0;
   // Where the speed plate is fixed, ready to hand to a mesh.
   badge=new T.Matrix4();plated="";screened=0;free=false;slow=true;due=false;last=[0,0];zoom=1;cuts=0;
@@ -167,7 +168,7 @@ export class Players {
       const veil=d<14||b.veil?this.veil(b,a.x,a.y,a.z,dt):0;this.crew(name)?.add(b.p,m,d<48,veil,this.far(d));if(a.state!=="down")this.held(b,a.id,a.clip,b.gift??a.hold??b.habit,m,dt,d<30,veil);
     }
     // In somebody else's car he has been drawn already, and one body cannot sit and stand at once.
-    if(h.state!=="ride"&&!seats.has("max"))this.zip(town,dt,time,calm,seen);
+    this.people?.begin(eye);if(h.state!=="ride"&&!seats.has("max")&&!this.people?.hero(town,dt,time,calm,seen))this.zip(town,dt,time,calm,seen);this.people?.end();
     for(const [id,c] of this.crews){
       c.end();const {over}=c;if(!over)continue;c.over=0;
       // Nobody in the story is ever left out for want of a costume.
