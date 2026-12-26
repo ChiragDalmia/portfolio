@@ -153,7 +153,7 @@ const stern:Step={busy:true,begin:(s,g)=>{const c=boat(s);g.put(c,322,160.5,half
 
 const clock=100;
 const smash=again({busy:true,mark:[330,140,-2.4,"boat"],spots:unhook,todo:s=>afloat(s,"Smash the buoys: "+left(s).length+" to go"),goal:s=>goal(s,left(s).sort((a,b)=>gap(a,boat(s))-gap(b,boat(s)))[0]),
-  begin:(s,g)=>{harbour(s,2);if(s.n.vale!==2)guests(s,2);const c=boat(s);if(!s.cold)g.put(c,330,140,-2.4,0).driver="hero";s.song="";s.n.left=clock;s.say("boat-buoys-1",.3);s.say("boat-buoys-2",.1)},
+  begin:(s,g)=>{harbour(s,2);const c=boat(s);if(!s.cold)g.put(c,330,140,-2.4,0).driver="hero";guests(s,2);s.song="";s.n.left=clock;s.say("boat-buoys-1",.3);s.say("boat-buoys-2",.1)},
   tick:(s,g,dt)=>{
     const {n}=s;crew(s,g,dt);n.left-=dt;s.heat=clamp(1-n.left/clock)*.7+.2;
     if(pop(s,g)){const l=left(s).length;if(l===4){s.hush();s.say("boat-buoys-3",.3)}else if(n.kind){n.kind=0;s.bark("boat-tour-8",60)}else say(s,"pop",4,4);if(!l){n.left=0;return true}}

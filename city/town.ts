@@ -157,7 +157,7 @@ export class Town {
   prompt(){
     const g=this.game,h=g.hero,s=this.story;g.prompt=undefined;this.spots=this.offers();
     // Nobody is hit, robbed or knocked down while the story is talking to him, and never anybody who is in it.
-    g.cast=s.now&&s.extras;g.calm=this.fresh||!!s.now&&!s.film&&!s.uses?.includes("box")&&!s.chasers.length&&(this.ours>0||!s.quiet)&&g.actors.some(a=>gap(a,h)<8&&(g.named.has(a.id)||s.extras.has(a.id)));if(this.menu||this.bowl||h.state==="tumble"||h.state==="chute")return;
+    g.cast=s.now&&s.extras;g.calm=this.fresh||!!s.now&&!s.film&&!s.uses?.includes("box")&&!s.chasers.length&&(this.ours>0||!s.quiet)&&g.actors.some(a=>gap(a,h)<8&&(g.named.has(a.id)||s.extras.has(a.id)));if(this.menu||this.bowl||s.film||h.state==="tumble"||h.state==="chute")return;
     const c=g.riding;if(c&&speed(c)>4||!c&&h.state!=="foot"&&h.state!=="swim")return;let best:Spot|undefined,cost=Infinity;
     this.spots.forEach((s,i)=>{const d=gap(s,h);if(c&&!s.ride||d>s.r||s.y!==undefined&&Math.abs(s.y-h.y)>3)return;const k=d+(s.ride?-3:0)+i*.01-(i<this.ours?99:0);if(k<cost){cost=k;best=s}});
     // With nowhere to go and somebody talking, he is listening.

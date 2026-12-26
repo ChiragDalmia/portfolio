@@ -166,7 +166,9 @@ export class Game {
     return b.y;
   }
   put(c:Vehicle,x:number,z:number,yaw:number,y=this.world.floor(x,z,9)){
-    Object.assign(c,{x,z,y,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,sunk:0,touch:0,wing:undefined,fuse:0,daze:0,harm:0,left:this.time,driver:"",track:undefined,goal:undefined,way:undefined,home:{x,y,z,yaw}});return c;
+    Object.assign(c,{x,z,y,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,sunk:0,touch:0,wing:undefined,fuse:0,daze:0,harm:0,left:this.time,driver:"",track:undefined,goal:undefined,way:undefined,home:{x,y,z,yaw}});
+    // Whoever is in it is there at once, and so is the camera behind him.
+    if(this.hero.ride===c.id)Object.assign(this.hero,{x,y,z,yaw});return c;
   }
   // Half up on the kerb of the nearest street, out of the way of traffic.
   tow(c:Vehicle,at:Point=this.hero){

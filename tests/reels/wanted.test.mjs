@@ -106,3 +106,7 @@ test("whoever wanders off is asked to come back, and nothing is lost",()=>{
   const asked=log.lines.filter(l=>l.startsWith("wanted-wait"));assert.ok(asked.length>1&&asked.length<4,asked.join());assert.ok(!s.failed);assert.equal(s.step,5);play(h,5);assert.ok(log.won);
 });
 test("the words of the last scene are all used, and none of them is long",()=>{assert.equal(everything,17);for(const step of mission.steps)if(typeof step.todo==="string")assert.ok(step.todo.length<34,step.todo)});
+test("after the credits Khan gets out when the driver does, and back in with him",()=>{
+  const h=open("wanted",{take:16,limit:200}),{b,game:g}=h;play(h,16);assert.ok(h.log.won);b.wait(20);const c=g.vehicle("taxi");g.put(c,24.6,-280,0).driver="hero";b.wait(1);assert.equal(c.mate,"khan");
+  g.leave();b.wait(4);assert.equal(c.mate,"");b.board("taxi",{seconds:20});assert.equal(g.hero.ride+" "+c.mate,"taxi khan");
+});

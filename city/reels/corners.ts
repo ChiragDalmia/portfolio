@@ -43,8 +43,9 @@ function keep(s:Story,g:Game,b:Found,out:Spot[]){
   if(h.state==="foot"&&!b.open&&s.quiet&&!s.town.games.cops.length)out.push({...board,r:3.2,text:"Open the clapperboard",go:()=>{b.open=.001;h.yaw=Math.PI;const at={x:-27,y:3,z:-465.8};g.emit("shut",at,1);g.emit("cue",at,1,"slate")}});
   // The director always wants another one.
   if(h.state==="foot"&&!b.open&&idle(s,g))out.push({x:-29.6,z:-463.6,y:1.2,r:1.8,text:"Shoot a scene again",go:()=>s.town.open({title:"Which scene?",text:"Pick one. You will be back here in the morning. The map takes you home sooner.",rows:[...s.missions.map((m,i)=>({text:m.title,value:"Scene "+(i+1),act:()=>{s.town.close();s.replay(i)}})),{text:"Not today",act:()=>s.town.close()}]})});
-  // Khan does not stay in a car by himself, not since he learned to.
+  // Khan does not stay in a car by himself, not since he learned to. He gets back in with the driver.
   const cab=g.vehicle("taxi"),khan=s.who("khan");if(cab?.mate==="khan"&&h.ride!=="taxi"){cab.mate="";s.put("khan",cab.x+Math.cos(cab.yaw)*1.9,cab.z-Math.sin(cab.yaw)*1.9,cab.yaw)}
+  else if(cab&&h.ride==="taxi"&&!cab.mate&&khan.state==="still"&&gap(khan,cab)<4)cab.mate="khan";
   if(b.swept++%60)return;
   // Everybody goes home once nobody is looking, and the taxi with its driver.
   if(gap(h,shop)>95&&(s.extras.size||[...s.fleet].some(id=>id!==h.ride)||Object.entries(lead).some(([id,[,,x,z]])=>{const a=s.who(id);return a.state!=="drive"&&gap(a,{x,z})>9&&gap(a,h)>75&&gap({x,z},h)>75})))s.clean();

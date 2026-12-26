@@ -81,8 +81,8 @@ test("the reveal is aimed from its first picture, however hard she was turning",
     while(s.film.i<1){b.step();if(!s.film.i)seen.push(aim(s,c))}const end=seen.at(-1);for(const [i,p] of seen.entries())assert.ok(Math.hypot(p[0]-end[0],p[1]-end[1])<8,"picture "+i+" is "+[p[0]-end[0],p[1]-end[1]].map(Math.round)+" degrees off")}
 });
 test("Take him to his yacht can be read, and is not over until he is at the stern",()=>{
-  const h=open("boat",{take:3,films:"watch"}),{b,town,story:s,game:g}=h,yacht={x:352,z:160};let shown=0;b.watch.push(()=>{if(town.todo==="Take him to his yacht")shown+=1/60});
-  chase(h,3);assert.ok(shown>2.5,"on screen for "+shown);assert.ok(gap(g.hero,yacht)<12,"it ends "+gap(g.hero,yacht)+" m away");
+  const h=open("boat",{take:3,films:"watch"}),{b,town,story:s,game:g}=h,yacht={x:352,z:160};let shown=0,last=99;b.watch.push(()=>{if(s.step===3)last=gap(g.hero,yacht);if(town.todo==="Take him to his yacht")shown+=1/60});
+  chase(h,3);assert.ok(shown>2.5,"on screen for "+shown);assert.ok(last<12,"it ends "+last+" m away");
   // The first picture has all of it in, and he is on his feet on his own deck before anybody cuts to him.
   while(s.film.i<1){b.step();const [x,y,z]=s.film.view(s);assert.ok(s.film.i||y>5&&gap({x,z},yacht)>35)}
   const v=g.actor("vale");assert.ok(v.y>.6&&!["sit","slump"].includes(v.clip)&&!v.hold,"still sitting: "+v.clip);
@@ -102,4 +102,8 @@ test("her two warning horns reach him from the far side of the bay",()=>{
   const h=open("boat",{take:5,limit:400}),{b,story:s,game:g}=h,heard=[],p=g.riding;b.watch.push(()=>{for(const e of g.events)if(e.what==="ferry")heard.push(gap(e,g.hero))});
   const far=()=>{g.put(p,20,-344,0,0);b.wait(.1);assert.ok(gap(g.hero,{x:200,z:389})>600)};far();s.n.left=30.2;b.wait(.5);assert.equal(heard.length,1);
   for(const o of buoys(g))g.smash(o,0,0);b.until?.(()=>s.step>5,undefined,{seconds:5});b.wait(1);assert.equal(heard.length,2);assert.ok(heard.every(d=>d<140),heard.join());
+});
+test("the first picture after the yacht has everybody in the boat, and nothing to press",()=>{
+  const h=open("boat",{take:4,limit:60}),{story:s,game:g,b}=h;b.wait(1);while(s.film){assert.equal(g.prompt,undefined);b.step()}
+  const c=g.vehicle("boat");assert.equal(s.step,5);assert.equal(g.prompt,undefined);assert.ok(Math.hypot(g.hero.x-c.x,g.hero.z-c.z)<.1,"he is not in his boat");for(const id of ["guest1","invoice"]){const a=g.actor(id);assert.ok(Math.hypot(a.x-c.x,a.z-c.z)<2,id+" sits on the water")}
 });

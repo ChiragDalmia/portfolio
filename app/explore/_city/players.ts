@@ -166,7 +166,8 @@ export class Players {
       place(m,a.x,a.y-(a.y<-.9?.05:0),a.z,a.yaw,b.tilt,0,.9,b.lift,this.tall(a));
       const veil=d<14||b.veil?this.veil(b,a.x,a.y,a.z,dt):0;this.crew(name)?.add(b.p,m,d<48,veil,this.far(d));if(a.state!=="down")this.held(b,a.id,a.clip,b.gift??a.hold??b.habit,m,dt,d<30,veil);
     }
-    if(h.state!=="ride")this.zip(town,dt,time,calm,seen);
+    // In somebody else's car he has been drawn already, and one body cannot sit and stand at once.
+    if(h.state!=="ride"&&!seats.has("max"))this.zip(town,dt,time,calm,seen);
     for(const [id,c] of this.crews){
       c.end();const {over}=c;if(!over)continue;c.over=0;
       // Nobody in the story is ever left out for want of a costume.
@@ -357,7 +358,7 @@ export class Players {
     this.eyes("zip",h.x,h.y+1.5,h.z,h.yaw,game.zip.said>game.time,dt,time,calm);this.finish(b,key,dt,ease,calm);this.trim(b,h.state==="foot"?go:0,time);
     place(m,h.x,y,h.z,h.yaw,pitch+b.tilt,roll,pivot,lift);
     if(this.squash!==1){const w=mix(1,this.squash,.6);m.multiply(k.makeScale(1/Math.sqrt(w),w,1/Math.sqrt(w)))}
-    if(seen&&!game.cars.some(c=>c.mate==="max")){this.crew("zip")!.add(b.p,m);if(h.state==="foot")this.held(b,"zip",h.clip,h.hold,m,dt,true)}
+    if(seen){this.crew("zip")!.add(b.p,m);if(h.state==="foot")this.held(b,"zip",h.clip,h.hold,m,dt,true)}
   }
   dispose(){for(const c of this.crews.values())c.dispose();this.group.removeFromParent()}
 }
