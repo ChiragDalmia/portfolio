@@ -1,42 +1,6 @@
-import {between,fade,Filter,noise,peak,TAU,type Rng} from "./dsp.ts";
+import {between,fade,Filter,noise,TAU,type Rng} from "./dsp.ts";
 import {strike} from "./hits.ts";
 
-// `width` is how much of each cycle the diaphragm spends moving air, and
-// `throat` the resonances of the trumpet: pitch, sharpness and strength.
-// European rules want most of a car horn between 1800 and 3550 Hz.
-type Horn={notes:number[];width:number;throat:[number,number,number][];rise:number;fall:number;long:[number,number];breath:number;level:number};
-export const honks:Record<string,Horn>={
-  car:{notes:[411,508],width:.075,throat:[[420,.7,.5],[1950,2.6,1],[2700,3.4,1],[3450,4,.6]],rise:.032,fall:.03,long:[.34,.5],breath:.02,level:.3},
-  low:{notes:[334,418],width:.09,throat:[[340,.7,.6],[1850,2.4,1],[2450,3.4,.9],[3250,4,.5]],rise:.036,fall:.034,long:[.36,.55],breath:.02,level:.3},
-  small:{notes:[437],width:.07,throat:[[450,.8,.35],[2150,2.6,1],[3050,3.6,.9]],rise:.024,fall:.026,long:[.26,.4],breath:.02,level:.36},
-  truck:{notes:[262,311,392],width:.17,throat:[[300,.6,1],[860,1.3,.9],[1500,2,.6],[2350,2.6,.3]],rise:.075,fall:.07,long:[.55,.75],breath:.05,level:.24},
-  boat:{notes:[372,466],width:.15,throat:[[400,.7,1],[1150,1.5,.9],[2050,2.2,.6]],rise:.05,fall:.05,long:[.5,.7],breath:.05,level:.3},
-  // A freight ferry telling the whole bay that it is leaving.
-  ferry:{notes:[87,131,175],width:.26,throat:[[130,.6,1],[390,1,1],[760,1.7,.6],[1450,2,.25]],rise:.2,fall:.24,long:[2,2.4],breath:.08,level:.42},
-  tug:{notes:[181,228],width:.22,throat:[[190,.6,1],[520,1.1,.9],[980,1.8,.5],[1700,2,.22]],rise:.11,fall:.12,long:[.9,1.15],breath:.07,level:.42},
-};
-export function honk(kind:string,r:Rng,rate:number){
-  const h=honks[kind],held=between(r,...h.long),n=Math.round((held+h.fall*5+.03)*rate),out=new Float32Array(n),air=noise(n,r);
-  for(const note of h.notes){
-    const hz=note*between(r,.994,1.006),bank=h.throat.map(([f,q])=>new Filter("band",f*between(r,.98,1.02),q,rate)),round=new Filter("low",7000,.6,rate);
-    let phase=r(),drift=0,last=0;
-    for(let i=0;i<n;i++){
-      const t=i/rate,up=1-Math.exp(-t/h.rise),down=t>held?Math.exp(-(t-held)/h.fall):1;
-      drift+=(air[i]-drift)*.0009;
-      phase+=hz*(.965+.035*up-.02*(1-down)+drift*.12)/rate;
-      if(phase>=1)phase-=1;
-      const width=h.width*(1.5-.5*up),push=phase<width?Math.sin(Math.PI*phase/width)**2:0;
-      const x=round.run((push-last)*3.2+(push-width/2)*.5+air[i]*h.breath*(.4+push));
-      last=push;
-      let y=0;
-      for(let k=0;k<bank.length;k++)y+=bank[k].run(x)*h.throat[k][2];
-      out[i]+=y*up**1.5*down*h.level*1.9;
-    }
-  }
-  const most=peak(out);
-  if(most>.92)for(let i=0;i<n;i++)out[i]*=.92/most;
-  return [fade(out,rate,.001,.03)];
-}
 // A thumb lever spins two strikers against the inside of a steel dome.
 export function ringer(r:Rng,rate:number){
   const n=Math.round(1.25*rate),out=new Float32Array(n),pitch=between(r,.97,1.03),dome=[[2140,.95,1],[2152,.9,.6],[4870,.5,.7],[8230,.22,.35]] as const;

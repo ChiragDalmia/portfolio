@@ -1,7 +1,9 @@
-import { clamp,hash,mix,offset,random,type Point,type Rng } from "./spatial.ts";
+import { clamp,hash,mix,offset,random,type Point } from "./spatial.ts";
 import { step } from "./rooms.ts";
 import { extras,places,shows,squares,tops,type Late,type Tools } from "./places.ts";
+import { mooring,paints,props,type PropKind } from "./props.ts";
 import { along,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,street,junctions,track,ways,west,type Track } from "./land.ts";
+import type { Stock } from "./stock.ts";
 
 // Everything that stands in the city, from one seed, so nothing about the map has to be downloaded.
 export type Block=Point&{w:number;d:number;yaw:number;base:number;top:number;rise:number;kind:"wall"|"deck"|"ramp"|"rail"|"pool";plain?:boolean;hang?:number;fill?:string;wave?:boolean};
@@ -10,28 +12,17 @@ export type Prop=Point&{kind:PropKind;y:number;yaw:number;size:number;tint:strin
 export type Sign=Point&{text:string;y:number;yaw:number;h:number;color:string;back?:string;glow:number;wide?:number;face?:string};
 export type Glow=Point&{color:string;r:number;y:number};
 export type Parked=Point&{model:string;yaw:number;color:string;id?:string;y?:number};
-// Radius, height, and the speed in metres a second that knocks it flying.
-export const props={
-  lamp:[.22,6.2,9],palm:[.3,9,17],tree:[.4,7,17],parasol:[.12,2.4,1.5],lounger:[.55,.6,1.5],bin:[.32,1.05,2],bench:[.7,.9,6],hydrant:[.28,.9,7],
-  meter:[.14,1.4,3],crate:[.5,.9,2],cone:[.22,.7,.5],stall:[1.15,2.5,7],cafe:[.6,2.5,3],barrel:[.42,1.1,3],board:[.25,2.3,1.5],castle:[.7,.8,1],
-  bush:[.5,1,3],flower:[.6,.8,4],box:[.36,1.2,3],buoy:[.5,1.3,2],pin:[.62,3.4,2],tyres:[.65,1.2,4],flamingo:[.3,1.5,1.5],fence:[.95,1.05,2.5],
-  signal:[.2,5.6,9],hedge:[.8,1.1,4],pump:[.5,1.9,6],speaker:[.16,1.3,2],chair:[.3,.9,1.5],duck:[.9,1.5,2],mast:[.18,9,99],rock:[1.1,1.4,99],cactus:[.34,2.2,3],ball:[1.1,2.2,99],drum:[.4,1,2],melon:[.4,.5,.5],
-} satisfies Record<string,[number,number,number]>;
-export type PropKind=keyof typeof props;
 export type Spot=Point&{y:number;yaw:number};
 export type Person=Point&{yaw:number;y?:number;kind:string;name:string;walk:number;seed:number};
 // Loose pieces a set is built from. Width, height and depth mean what the kind needs them to.
 export type Bit=Point&{kind:"box"|"drum"|"ball"|"gable"|"wedge"|"pane"|"mural"|"shop"|"rod"|"wire";y:number;yaw:number;w:number;h:number;d:number;color:string;glow:number;sides:number};
 export type Signal=Prop&{axis:0|1};
 export type Pad=Point&{w:number;d:number;yaw:number;y:number;color:string;skin:number;round?:number};
-export type Plan={tracks:Track[];heights:Float32Array;zone:Uint8Array;pads:Pad[];bits:Bit[];signals:Signal[];blocks:Block[];buildings:Building[];props:Prop[];signs:Sign[];glows:Glow[];parked:Parked[];people:Person[];spots:Record<string,Spot>;ramps:Spot[];parcels:Spot[];works:{id:string;title:string;x:number;z:number;yaw:number}[]};
+export type Plan={stock?:Stock;tracks:Track[];heights:Float32Array;zone:Uint8Array;pads:Pad[];bits:Bit[];signals:Signal[];blocks:Block[];buildings:Building[];props:Prop[];signs:Sign[];glows:Glow[];parked:Parked[];people:Person[];spots:Record<string,Spot>;ramps:Spot[];parcels:Spot[];works:{id:string;title:string;x:number;z:number;yaw:number}[]};
 const deco=["#ecd2c3","#cddcd3","#e6c3c0","#efe6cc","#d0d8e2","#dfb196","#dbe0c8","#ddd2dc"];
 const stucco=["#d3aa7e","#b9735c","#dfcaa0","#93a69d","#c79a8d","#a3aebd","#cfb57c","#a88484","#a5b094","#e8dcc6"];
 const glassy=["#4b6b7a","#40596a","#5c7686","#4c5f78","#4a6e70"];
 const homes=["#ead9bd","#cbd6cb","#dfbfae","#d5d8df","#efe9dc","#dfc999"];
-export const paints=["#f0483e","#ffb52e","#2fa6a0","#3a6fd0","#f4efe2","#ff7fa5","#24304a","#8ccf5a","#ff8a3c","#9a6be0"];
-// Beside the long pontoon, close enough to step aboard.
-export const mooring={x:111.8,z:402};
 const leaves=["#67833f","#748f4a","#5b7640","#7f9650","#8b9558","#6e8848"],shrubs=["#5f7c42","#6f8a4c","#84915a","#5a743f"];
 const hotels=["The Conch","Starfish","La Brisa","The Avalon Bay","Coral Court","The Tide","Hotel Papaya","The Sunset 8","Casa Neón","The Lido","Saltwater","The Gull"];
 const shops=["Mango Records","Hot Dang Dogs","Wax & Fin","Taco Volcano","Pawn Stars Moon","Cup O' Sun","Lucky Laundry","Neon Nails","Big Fish Sushi","Bao Down","Vinyl Fantasy","Rent-a-Raft","Dr. Donut","Cash 4 Clams","Snorkel Shack","The Pickle Bar","Flip Flop Shop","Guava Grill","Tiki Tattoo","Paradise Pawn"];

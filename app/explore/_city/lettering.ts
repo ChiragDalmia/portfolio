@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "../core.js";
 import type { Sign } from "../../../city/plan";
 import { mix,offset } from "../../../city/spatial";
 import type { World } from "../../../city/world";

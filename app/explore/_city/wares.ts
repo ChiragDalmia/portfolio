@@ -1,7 +1,8 @@
-import * as T from "three";
+import * as T from "../core.js";
 import { clamp,hash,random,smooth } from "../../../city/spatial";
 import { coast,hill,north,nx,nz,cellSize,sample,shore,west } from "../../../city/land";
-import { props,type Prop,type PropKind } from "../../../city/plan";
+import type { Prop } from "../../../city/plan";
+import { props,type PropKind } from "../../../city/props";
 import { current,fetched,picture } from "../../../city/transport";
 import { FAR,MOVING,color,type Caster } from "./daylight";
 import { facade,type CityLight } from "./facade";
@@ -76,7 +77,7 @@ void main(){
   around(spot,n,night,open,low,extra);extra*=base;open*=shade;low*=.35+.65*shade;
   float nl=dot(n,sunDir),lightOn=nl>0.?shadowAt(spot,face):0.;
   // The sun comes through leaves and awnings from behind.
-  if(leaf){float c=shadowAt(spot,sunDir*3.);lightOn=nl>0.?mix(lightOn,c,.5):0.;extra+=base*vec3(1.15,1.2,.5)*key*(max(0.,-nl)*.42+.12+pow(max(dot(v,sunDir),0.),4.)*.65)*c*shade;}
+  if(leaf){float c=shadowAt(spot,sunDir*3.);lightOn=nl>0.?mix(lightOn,c,.5):0.;extra+=base*(layer>13.5&&layer<14.5?vec3(.8,.7,.42):vec3(1.12,1.12,.5))*key*(max(0.,-nl)*.42+.12+pow(max(dot(v,sunDir),0.),4.)*.65)*c*shade;}
   else if(cloth)extra+=base*(.4+.6*base)*key*max(0.,-nl)*.62*shadowAt(spot+sunDir*.3,sunDir)*(.8+.2*skin.g);
   vec3 c=surface(base,rough,metal,n,v,lightOn,open,low);
   if(lit)extra+=base*(night*3.4+.12);

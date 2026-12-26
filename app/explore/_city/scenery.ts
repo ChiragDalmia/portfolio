@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "../core.js";
 import { clamp,offset } from "../../../city/spatial";
 import { coast,north,shore,southern,west,easternmost } from "../../../city/land";
 import { finish,house,start } from "../../../city/games";
@@ -6,8 +6,9 @@ import type { Board } from "../../../city/games";
 import type { Game } from "../../../city/game";
 import type { Town } from "../../../city/town";
 import { Mesh,type Geometry } from "../../../city/mesh";
-import { props,type Plan,type Prop,type PropKind,type Sign } from "../../../city/plan";
-import { clutter,tinted,type Chunk } from "../../../city/shape";
+import { type Plan,type Prop,type Sign } from "../../../city/plan";
+import { props,tinted,type PropKind } from "../../../city/props";
+import type { Chunk } from "../../../city/shape";
 import { FAR,MOVING,STILL,color,type Caster } from "./daylight";
 import { font,picture,sheet,signage,wording } from "./lettering";
 import { specs } from "../../../city/ride";
@@ -27,10 +28,9 @@ const extra:Partial<Record<PropKind,number>>={pin:10,ball:1,drum:12,cone:64};
 // 0 red, 1 amber, 2 green. The two streets of a junction take turns.
 export const phase=(time:number,axis:0|1)=>{const t=(time+axis*11)%22;return t<9?2:t<11?1:0};
 
-// Metres to the waterline for every point of the bay, small enough to sample in a shader.
-export function coastMap(){
-  const n=384,data=new Uint8Array(n*n),w=easternmost-west+160,d=southern-north+160,box=new T.Vector4(west-80,north-80,w,d);
-  for(let j=0;j<n;j++)for(let i=0;i<n;i++)data[j*n+i]=clamp((shore(west-80+(i+.5)/n*w,north-80+(j+.5)/n*d)+64)/128)*255;
+// How far the waterline is, for a shader to look up.
+export function coastMap(data:Uint8Array<ArrayBuffer>){
+  const n=Math.sqrt(data.length),w=easternmost-west+160,d=southern-north+160,box=new T.Vector4(west-80,north-80,w,d);
   const map=new T.DataTexture(data,n,n,T.RedFormat);map.minFilter=map.magFilter=T.LinearFilter;map.needsUpdate=true;return {map,box};
 }
 // Every sign reads from behind as well, and an arrow still points the way the road goes.
@@ -104,7 +104,7 @@ export class Scenery {
     const {light,plan}=this,loose=cityMaterial(light,{PROP:1},fine);
     for(const kind of Object.keys(props) as PropKind[]){
       const list=plan.props.filter(p=>p.kind===kind),spare=extra[kind]??0;if(!list.length&&!spare)continue;
-      const g=geometry(clutter(kind)),leafy=kind==="palm"||kind==="tree"||kind==="bush",n=list.length,room=n+spare;
+      const g=geometry(plan.stock!.things[kind]),leafy=kind==="palm"||kind==="tree"||kind==="bush",n=list.length,room=n+spare;
       const more={...light,reach:this.reach,leaf:{value:kind==="palm"?new T.Vector2(.8,790):new T.Vector2(.5,kind==="tree"?340:40)}},def={SWAY:1};
       const seen=new T.InstancedMesh(g,leafy?cityMaterial(more,def,fine):loose,room) as Field["seen"],cast=new T.InstancedMesh(g,leafy?castMaterial(more,{...def,CITY:1}):this.cast,Math.max(1,n));if(!n)cast.count=0;
       seen.shade=leafy?castMaterial(more,{...def,CITY:1}):this.cast;seen.frustumCulled=cast.frustumCulled=false;seen.layers.enable(MOVING);cast.layers.set(FAR);cast.visible=props[kind][1]>1.6;

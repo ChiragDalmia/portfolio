@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "../core.js";
 import { MIRROR,MOVING } from "./daylight";
 import { facade } from "./facade";
 import { count,spin,times,V,type Pose } from "./motion";

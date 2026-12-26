@@ -7,7 +7,7 @@ import type { Chunk } from "../../../city/shape";
 import { clamp,wrap } from "../../../city/spatial";
 import { Town } from "../../../city/town";
 import { Clock,dt,Presentation,Quality } from "../../../city/time";
-import { models } from "../../../city/transport";
+import { traffic } from "../../../city/transport";
 import { onto,type Stamp } from "./chart";
 import { Controls } from "./controls";
 import type { SessionProps } from "./entry";
@@ -17,8 +17,8 @@ import type { Sound } from "./sound";
 import { building,progress } from "./site";
 import { hushed,Store } from "./store";
 
-// Asked for at once, so the models travel while the city is being planned.
-models().catch(()=>{});
+// Asked for at once, so the cars travel while the city is being planned.
+traffic().catch(()=>{});
 const small=()=>matchMedia("(pointer:coarse)").matches||Math.min(innerHeight,innerWidth)<=569||navigator.hardwareConcurrency<=4;
 // How many pixels each step of quality may spend.
 const pixels=[2.9e6,2.1e6,1.5e6,1.05e6,.72e6,.46e6];
@@ -53,7 +53,7 @@ const breath=()=>new Promise<void>(done=>{const next=(globalThis as {scheduler?:
 export class Play {
   props:SessionProps;canvas:HTMLCanvasElement;glass:HTMLElement;off=new AbortController();store=new Store();save:Save=fresh();town!:Town;hud!:Hud;scene!:Scene;controls!:Controls;sound?:Sound;audio?:AudioContext;awake?:Promise<boolean>;
   clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;ready=false;gone=false;lost=false;leaving=false;
-  saved=0;loud=false;roamed=0;tips=new Set<string>();coach?:Coach;pace=1;world=0;job="";drop=0;behind=0;better?:number;due=0;spoken="";told="";gaps:number[]=[];chunks?:Chunk[];fleet?:Awaited<ReturnType<typeof models>>;
+  saved=0;loud=false;roamed=0;tips=new Set<string>();coach?:Coach;pace=1;world=0;job="";drop=0;behind=0;better?:number;due=0;spoken="";told="";gaps:number[]=[];chunks?:Chunk[];
   constructor(canvas:HTMLCanvasElement,glass:HTMLElement,props:SessionProps){this.canvas=canvas;this.glass=glass;this.props=props}
   get game(){return this.town.game}
   get games(){return this.town.games}
@@ -63,8 +63,8 @@ export class Play {
     const gl=this.canvas.getContext("webgl2",{alpha:false,antialias:false,stencil:false,depth:true,powerPreference:"high-performance"});if(!gl)throw new Error("webgl");this.gl=gl;
     if(!hushed())this.awake=rouse();
     // The city is built on another thread, the parcels travel, and the page only ever waits for the slowest of them.
-    const site=nap?undefined:building(this.props.works),opened=this.store.open(),[fleet,view]=await Promise.all([models(),this.props.scene()]),saved=await opened;await document.fonts?.ready;if(this.gone)return;
-    this.fleet=fleet;this.save=(this.store.state==="visit"?nap?.save:undefined)??saved??nap?.save??fresh({contrast:matchMedia("(prefers-contrast: more)").matches});
+    const site=nap?undefined:building(this.props.works),opened=this.store.open(),[view]=await Promise.all([this.props.scene(),traffic()]),saved=await opened;await document.fonts?.ready;if(this.gone)return;
+    this.save=(this.store.state==="visit"?nap?.save:undefined)??saved??nap?.save??fresh({contrast:matchMedia("(prefers-contrast: more)").matches});
     if(!this.settings.chosen)this.settings.motion=matchMedia("(prefers-reduced-motion: reduce)").matches?0:1;
     const s=this.save,rest=nap&&nap.save.cash===s.cash&&nap.save.missions.length===s.missions.length?nap:undefined;
     const own=rest?undefined:site??building(this.props.works),p=rest?.town.plan??await own!.plan;if(this.gone)return;await breath();const t=this.town=rest?.town??new Town(p,s,this.small,this.props.works),g=t.game;g.events.length=0;
@@ -75,10 +75,10 @@ export class Play {
     if(door){t.close();t.exit();if(g.riding)g.leave();const {x,y,z,yaw}=door;Object.assign(g.hero,{x,y,z,yaw:yaw+Math.PI,vx:0,vy:0,vz:0,state:"foot"})}
     await breath();this.build(view.Scene);if(rest){wear(this.scene,rest.look);if(this.props.at)this.scene.lens.yaw=g.hero.yaw}
     this.controls=new Controls(this.canvas,{
-      settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},fresh:()=>this.roamed<.6,panel:()=>!!this.town.menu,menu:this.pick,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
-      look:(x,y)=>this.scene.lens.look(x,y),map:this.map,job:()=>{this.tips.add("job");this.town.missions.read();this.sound?.cue("stamp")},aim:(x,y)=>this.aim(()=>this.scene.chart.aim(x,y)),nudge:(x,y)=>this.aim(()=>this.scene.chart.nudge(x,y)),turn:n=>this.aim(()=>this.scene.chart.turn(n)),off:()=>this.scene.chart.away,press:this.press,wake:this.wake,
+      tune:this.station,settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},fresh:()=>this.roamed<.6,panel:()=>!!this.town.menu,menu:this.pick,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
+      look:(x,y)=>this.scene.lens.look(x,y),map:this.map,job:this.work,aim:(x,y)=>this.aim(()=>this.scene.chart.aim(x,y)),nudge:(x,y)=>this.aim(()=>this.scene.chart.nudge(x,y)),turn:n=>this.aim(()=>this.scene.chart.turn(n)),off:()=>this.scene.chart.away,press:this.press,wake:this.wake,
     });
-    this.hud=new Hud(this.glass,{key:k=>this.controls.label(k),hold:(k,on)=>{if(on)this.wake();this.controls.hold(k,on)},wing:()=>this.controls.wing,map:()=>this.map(),turn:open=>{this.controls.free(open);if(!open)this.canvas.focus({preventScroll:true})},cue:name=>this.sound?.cue(name)});
+    this.hud=new Hud(this.glass,{key:k=>this.controls.label(k),hold:(k,on)=>{if(on)this.wake();this.controls.hold(k,on)},wing:()=>this.controls.wing,map:()=>this.map(),job:this.work,tune:this.station,dial:()=>this.sound?.dial??"",turn:open=>{this.controls.free(open);if(!open)this.canvas.focus({preventScroll:true})},cue:name=>this.sound?.cue(name)});
     this.sketch();const o={signal:this.off.signal};this.back();
     // What the card forgot is let go of while it is still forgotten. Afterwards nothing would know whose it was.
     addEventListener("resize",this.size,o);addEventListener("pagehide",()=>this.keep(true),o);addEventListener("pageshow",this.back,o);addEventListener("focus",this.back,o);document.addEventListener("visibilitychange",()=>{this.sound?.pause(document.hidden||this.lost);this.clock.clear();this.last=0;if(document.hidden)this.keep(true);else this.back();if(this.lost)this.patience()},o);
@@ -99,7 +99,7 @@ export class Play {
     const g=this.settings.graphics;this.quality=new Quality(g===1?30:60);this.quality.level=this.rank(g);
     // Whatever the last picture was loading when it was cut off has left its settings behind.
     for(const flip of [this.gl.UNPACK_FLIP_Y_WEBGL,this.gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL])this.gl.pixelStorei(flip,false);
-    this.scene=new Make(this.canvas,this.gl,this.town,this.fleet!,this.chunks,{small:this.small,fine:!this.small,calm:this.calm,stamps:marks(this.settings),works:this.game.plan.works,level:this.quality.level});
+    this.scene=new Make(this.canvas,this.gl,this.town,this.chunks,{small:this.small,fine:!this.small,calm:this.calm,stamps:marks(this.settings),works:this.game.plan.works,level:this.quality.level});
     if(!g&&this.scene.weak)this.quality.level=5;this.tune();this.size();
   }
   rank(g:number){return [this.small?3:0,4,this.small?3:2,0][g]}
@@ -123,6 +123,8 @@ export class Play {
   pick=(way:Go)=>this.hud.go(way,this.town);
   aim(fn:()=>void){const c=this.scene.chart,was=c.over;fn();if(c.over&&c.over!==was)this.sound?.cue("over")}
   map=(on=!this.scene.chart.open)=>{const c=this.scene.chart;if(on===c.open||on&&(this.town.menu||this.town.bowl?.phase==="power"))return;c.open=on;this.tips.add("map");if(on){c.over=undefined;c.away=false;const [x,y]=onto(this.game.hero);c.cursor={x,y}}this.sound?.cue(on?"open":"close");this.rumble(0,.25,40)};
+  station=()=>{this.wake();this.sound?.tune()};
+  work=()=>{this.wake();this.tips.add("job");this.town.missions.read();this.sound?.cue("stamp")};
   press=()=>{
     const c=this.scene.chart,hit=c.press(),s=this.settings;if(!hit)return;if(hit==="away"){this.map(false);return}
     if(hit==="pin"){

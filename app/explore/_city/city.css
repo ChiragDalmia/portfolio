@@ -11,24 +11,33 @@
 .p-hud kbd{flex:none;display:inline-grid;place-items:center;min-width:1.6em;height:1.6em;padding:0 .35em;border-radius:3px;background:var(--paper);color:var(--ink);font:italic 800 1em/1 var(--type)}
 .p-hud kbd:empty{display:none}
 
-/* The job on the left, the clock in the middle, the rest out of the way. */
+/* Work on the left, the clock in the middle, the rest out of the way. */
 .p-glass{position:absolute;top:var(--top);left:var(--gap);right:var(--gap);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px 14px;align-items:start}
-.p-left{display:grid;justify-items:start;gap:8px;max-width:400px}
-.p-docket{display:flex;align-items:stretch;background:var(--plate);border-radius:4px;overflow:hidden;font-size:.9375em;font-weight:600}
+.p-left{display:grid;justify-items:start;gap:8px;max-width:520px}
+.p-docket{position:relative;display:flex;align-items:stretch;background:var(--plate);border-radius:4px;overflow:hidden;font-size:.9375em;font-weight:600}
+.p-docket::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--signal);transform-origin:0 0;transform:scaleX(var(--full,0));transition:transform .5s var(--quick)}
+.p-docket[data-new]::after{background:var(--ink)}
+.p-hud .p-job{pointer-events:auto;border-radius:0;flex:none;display:flex;align-items:center;gap:7px;min-width:40px;min-height:40px;padding:0 8px;border:0;background:var(--signal);color:var(--ink)}
+.p-job svg{display:block;width:24px;height:24px;fill:currentColor}
+.p-hud .p-job kbd{background:var(--ink);color:var(--paper)}
+.p-hud .p-job:active{background:var(--paper)}
+[data-hand=touch] .p-job{min-width:48px;min-height:48px;justify-content:center}
 .p-docket[data-new]{background:var(--signal);color:var(--ink);font:italic 800 1.625em/1.05 var(--type);animation:p-wipe .45s var(--quick)}
-.p-todo{padding:.5em .8em;text-wrap:balance}
+.p-todo{align-self:center;padding:.5em .8em;text-wrap:pretty}
 .p-way{flex:none;display:flex;align-items:center;gap:.4em;padding:.4em .6em;color:var(--signal);font:italic 800 1.25em/1 var(--type);font-variant-numeric:tabular-nums;white-space:nowrap}
 .p-docket[data-new] .p-way{background:var(--ink);font-size:1em}
 .p-way i{width:.85em;height:.95em;background:currentColor;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}
 .p-way[data-near] i{display:none}
-.p-note{padding:.45em .8em;border-radius:4px;background:var(--plate);font-weight:500;text-wrap:pretty;animation:p-wipe .4s var(--quick)}
+.p-note{max-width:26em;padding:.45em .8em;border-radius:4px;background:var(--plate);font-weight:500;text-wrap:pretty;animation:p-wipe .4s var(--quick)}
 .p-dash{grid-column:2;display:grid;justify-items:center;gap:8px}
 .p-clock{padding:.08em .22em .04em;border-radius:4px;background:var(--plate);font:italic 800 3.25em/1 var(--type);font-variant-numeric:tabular-nums}
 .p-clock small{display:inline-block;padding-right:.4em;font-size:.4em;vertical-align:.12em;color:var(--signal)}
 .p-clock[data-late] small{color:inherit}
 .p-clock[data-late]{background:var(--signal);color:var(--ink);animation:p-beat 1s infinite}
 .p-tools{grid-column:3;display:flex;justify-content:end;align-items:center;gap:6px}
-.p-cash{padding:0 .5em;font:italic 800 1.375em/30px var(--type);font-variant-numeric:tabular-nums;background:var(--plate);border-radius:4px}
+.p-cash{display:flex;gap:.45em;padding:0 .4em;font:italic 800 1.75em/1.35 var(--type);font-variant-numeric:tabular-nums;background:var(--plate);border-radius:4px;animation:p-rise .2s var(--quick)}
+.p-cash span:first-child{color:var(--signal)}
+.p-cash[data-less] span:first-child{color:var(--soft)}
 .p-tool{pointer-events:auto;display:flex;align-items:center;gap:6px;min-height:30px;padding:2px 10px 2px 5px;border:0;border-radius:4px;background:var(--plate);font-weight:550;font-size:.875em}
 
 /* What is said, the hint and the prompt share one column, so they can never cross. */
@@ -97,8 +106,8 @@
 
 @media (max-aspect-ratio:4/5){
   .p-glass{grid-template-columns:minmax(0,1fr) auto}
-  .p-tools{grid-column:2;grid-row:1;display:grid;grid-template-columns:auto auto;justify-items:end}
-  .p-cash{grid-column:1/-1;grid-row:2}
+  .p-tools{grid-column:2;grid-row:1;flex-wrap:wrap;max-width:190px}
+  .p-cash{order:1}
   .p-dash{grid-column:1/-1;grid-row:2}
   .p-left>*{max-width:100%}
   .p-docket{flex-wrap:wrap}

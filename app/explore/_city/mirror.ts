@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "../core.js";
 import { MIRROR } from "./daylight";
 import type { Mirrored } from "./rig";
 

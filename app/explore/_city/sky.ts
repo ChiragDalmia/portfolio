@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "../core.js";
 import type { Light } from "./rig";
 import { MIRROR } from "./daylight";
 import { common } from "./shading";
@@ -116,14 +116,14 @@ void main(){
     c+=lamp*l.w*pow(max(dot(normalize(to-v),n),0.),220.)*1.4*smoothstep(60.,8.,length(l.xyz-world));
   }
   // Two foam fronts roll up to the sand and break against walls and piers.
-  float churn=texture2D(grain,p*.09+vec2(t*.013,-t*.02)).r,n1=texture2D(grain,p*.17+a*.22-vec2(t*.008,0.)).g,n2=texture2D(grain,p.yx*.39+b*.12+vec2(0.,t*.011)).r;
+  float churn=texture2D(grain,p*.09+vec2(t*.013,-t*.02)).r,n1=texture2D(grain,p*.36+a*.3-vec2(t*.008,0.)).g,n2=texture2D(grain,p.yx*.93+b*.2+vec2(0.,t*.011)).r;
   float lace=1.-min(abs(n1-.5)*7.,1.)*min(abs(n2-.5)*6.,1.);
   float swell=s+churn*5.-2.6;
   float roll=fract(swell*.11-t*.075);
   float edge=s+churn*2.4-1.2+sin(t*.55+churn*9.)*.7,thick=max(smoothstep(-7.5,.3,edge)*.72+smoothstep(-.7,.1,edge)*.4,smoothstep(.7,.97,roll)*smoothstep(1.,.97,roll)*smoothstep(-16.,-4.,s)*.95);
-  float foam=smoothstep(1.-thick,1.28-thick,lace)*smoothstep(0.,.12,thick);
+  float foam=smoothstep(1.-thick,1.5-thick,lace)*(.62+.5*texture2D(grain,p*2.3+b*.3).r)*smoothstep(0.,.12,thick);
   float cap=smoothstep(.1,.42,a.x+b.x+c2.y*.7)*smoothstep(.5,.74,texture2D(grain,p*.62+vec2(t*.03,t*.02)).b);
-  c=mix(c,(key*shade*.6+skyTop)*.74,clamp(foam,0.,.92));
+  c=mix(c,(key*shade*.6+skyTop)*.74,clamp(foam,0.,.88));
   c+=(key*shade*.4+skyTop)*cap*.16*smoothstep(110.,12.,d);
   gl_FragColor=emit(fogged(c,world),1.);
 }
