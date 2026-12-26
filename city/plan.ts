@@ -281,7 +281,7 @@ export function plan(works:Work[]=[]):Plan{
     if(r<.4)put("stall",55.2,z,Math.PI/2);else if(r<.6)put("cafe",55.6,z);else if(r<.75)put("bench",54,z,Math.PI/2);else if(r<.86)put("bin",66,z);
     put("palm",69.5,z+6,rng()*6,{size:.8+rng()*.35});
   }
-  put("ball",103.2,-331.5,0,{force:true,tint:"#ff5f57"});
+  put("ball",103.2,-331.5,0,{force:true,tint:"#ffffff"});
   // One lane of planks on the sand, with a gutter and a kerb either side.
   pads.push({x:96,z:-446,w:4.2,d:24,yaw:0,y:ground(96,-446)+.05,color:"#d9a566",skin:0});for(const s of [-1,1]){pads.push({x:96+s*2.45,z:-446,w:.7,d:24,yaw:0,y:ground(96,-446)+.03,color:"#24304a",skin:0});block("wall",96+s*3,-446,.4,24,0,-1,ground(96,-446)+.34)}
   spot("bowling",96,-432,Math.PI);spot("ring",77,-182,Math.PI/2);

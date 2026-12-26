@@ -427,7 +427,7 @@ export class Wares {
     const plain:Prop[]=list.map(b=>({kind,x:b.x,z:b.z,y:b.y,yaw:b.yaw??0,size:b.size??1,tint:b.tint??"#ffffff"})),q=new T.Quaternion(),up=new T.Vector3(0,1,0),lean=new T.Quaternion(),v=new T.Vector3(),{heights}=this.scenery.plan;
     plain.forEach((p,i)=>{const e=.6;v.set(sample(heights,p.x-e,p.z)-sample(heights,p.x+e,p.z),2*e,sample(heights,p.x,p.z-e)-sample(heights,p.x,p.z+e)).normalize();q.setFromAxisAngle(up,p.yaw);if(!upright)q.premultiply(lean.setFromUnitVectors(up,v));m.compose(v.set(p.x,p.y,p.z),q,new T.Vector3().setScalar(.01*p.size)).toArray(base,i*16);const c=color(p.tint);tint.set([c.r**2.2,c.g**2.2,c.b**2.2],i*3)});
     seen.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3);cast.visible=false;cast.layers.set(FAR);
-    this.scenery.fields.push({kind,list:plain,far:Math.min(this.scenery.reach.value,(ranges[kind]??95)*(this.small?.7:1)),tall,base,ink:tint,seen,cast});
+    this.scenery.fields.push({kind,list:plain,far:Math.min(this.scenery.reach.value,(ranges[kind]??95)*(this.small?.7:1)),tall,base,ink:tint,seen,cast,shy:new Uint8Array(n).fill(1)});
   }
   // A little further every frame, and the plain shapes go once nothing of them shows.
   ease(dt:number){
