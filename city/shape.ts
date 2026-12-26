@@ -112,6 +112,8 @@ export function roads(plan:Plan,sink:Sink){
   });
   const rect=(x0:number,z0:number,x1:number,z1:number,y:number,c:Paint,skin:number)=>sink.at((x0+x1)/2,(z0+z1)/2,"ground").quad([x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0],c,1,skin);
   const tar=street+.01,paint=street+.02,path=street+.03,edge=street+.04;
+  // The face of a kerb, without which the lawn under the city shows as a green thread along the road.
+  const stand=(a:XYZ,b:XYZ)=>{const low=(p:XYZ):XYZ=>[p[0],p[1]-.08,p[2]];sink.at((a[0]+b[0])/2,(a[2]+b[2])/2,"ground").quad(low(a),low(b),b,a,shade(kerb,.72),1,5)};
   // The first edge of every piece of road runs across it. The shader finds the lanes by that.
   for(const t of tracks){
     if(t.way.kind==="bridge")continue;
@@ -129,7 +131,7 @@ export function roads(plan:Plan,sink:Sink){
         while(a<hi&&wet(a))a+=.5;while(b>lo&&wet(b))b-=.5;
         const out:[number,number][]=[];for(const m of met){if(m.at-m.gap-pad>a)out.push([a,m.at-m.gap-pad]);a=Math.max(a,m.at+m.gap+pad)}if(b>a+.5)out.push([a,b]);return out;
       };
-      if(walk)for(const s of [-1,1])for(const [a,b] of spans(0,s*(half+walk/2))){lay(a,b,Math.min(s*half,s*(half+walk)),Math.max(s*half,s*(half+walk)),path,paving,2);lay(a,b,Math.min(s*half,s*(half+.4)),Math.max(s*half,s*(half+.4)),edge,kerb,5)}
+      if(walk)for(const s of [-1,1])for(const [a,b] of spans(0,s*(half+walk/2))){lay(a,b,Math.min(s*half,s*(half+walk)),Math.max(s*half,s*(half+walk)),path,paving,2);lay(a,b,Math.min(s*half,s*(half+.4)),Math.max(s*half,s*(half+.4)),edge,kerb,5);if(u)stand([X+s*half,edge,a],[X+s*half,edge,b]);else stand([a,edge,Z+s*half],[b,edge,Z+s*half])}
       for(const [a,b] of spans(5.4,0)){
         if(t.way.marks===4){
           for(const s of [-.18,.18])lay(a,b,s-.08,s+.08,paint,amber,6);
@@ -146,7 +148,7 @@ export function roads(plan:Plan,sink:Sink){
       if(walk)for(const s of [-1,1]){
         const o=offset({x:t.x[i],z:t.z[i]},t.yaw[i],s*(half+walk/2),1.5);
         if(crosses(t,o.x,o.z,1.2))continue;
-        strip(i,s*half,s*(half+walk),lift+.03,paving,2);strip(i,s*half,s*(half+.4),lift+.04,kerb,5);
+        strip(i,s*half,s*(half+walk),lift+.03,paving,2);strip(i,s*half,s*(half+.4),lift+.04,kerb,5);stand(p(i,s*half,lift+.04),p(i+1,s*half,lift+.04));
       }
       if(busy||!t.way.marks)continue;
       const centre=t.way.marks===4||t.way.kind==="hill",bend=Math.sin(t.yaw[i+1]-t.yaw[i]);
@@ -161,9 +163,9 @@ export function roads(plan:Plan,sink:Sink){
   }
   for(const j of joints){
     const {x,z,hv,hh,wv,wh}=j,has=(yaw:number)=>j.arms.some(a=>a.yaw===yaw),gate=tracks.some(t=>t.way.kind==="bridge"&&Math.hypot(t.x[0]-x,t.z[0]-z)<9);
-    rect(x-hv,z-hh,x+hv,z+hh,tar+.004,yard,1);if(gate)rect(x+hv,z-hh-.5,x+hv+wv+1,z+hh+.5,edge+.01,yard,1);
-    for(const [yaw,s] of [[0,1],[Math.PI,-1]])if(!has(yaw)){const a=z+s*hh,b=z+s*(hh+wh),k=z+s*(hh+.4);rect(x-hv-wv,Math.min(a,b),x+hv+wv,Math.max(a,b),path,paving,2);rect(x-hv,Math.min(a,k),x+hv,Math.max(a,k),edge,kerb,5)}
-    for(const [yaw,s] of [[Math.PI/2,1],[-Math.PI/2,-1]])if(!has(yaw)&&!(gate&&s>0)){const a=x+s*hv,b=x+s*(hv+wv),k=x+s*(hv+.4);rect(Math.min(a,b),z-hh-wh,Math.max(a,b),z+hh+wh,path,paving,2);rect(Math.min(a,k),z-hh,Math.max(a,k),z+hh,edge,kerb,5)}
+    rect(x-hv,z-hh,x+hv,z+hh,tar+.004,yard,1);if(gate)rect(x+hv,z-hh-.5,x+hv+wv+1.3,z+hh+.5,edge+.01,yard,1);
+    for(const [yaw,s] of [[0,1],[Math.PI,-1]])if(!has(yaw)){const a=z+s*hh,b=z+s*(hh+wh),k=z+s*(hh+.4);rect(x-hv-wv,Math.min(a,b),x+hv+wv,Math.max(a,b),path,paving,2);rect(x-hv,Math.min(a,k),x+hv,Math.max(a,k),edge,kerb,5);stand([x-hv,edge,a],[x+hv,edge,a])}
+    for(const [yaw,s] of [[Math.PI/2,1],[-Math.PI/2,-1]])if(!has(yaw)&&!(gate&&s>0)){const a=x+s*hv,b=x+s*(hv+wv),k=x+s*(hv+.4);rect(Math.min(a,b),z-hh-wh,Math.max(a,b),z+hh+wh,path,paving,2);rect(Math.min(a,k),z-hh,Math.max(a,k),z+hh,edge,kerb,5);stand([a,edge,z-hh],[a,edge,z+hh])}
     // Rounded kerbs, ladders for walkers, a stop line and an arrow for drivers.
     for(const sx of [-1,1])for(const sz of [-1,1]){
       if(!has(sx>0?Math.PI/2:-Math.PI/2)&&!(gate&&sx>0)||!has(sz>0?0:Math.PI))continue;

@@ -64,7 +64,7 @@ void main(){
 }`;
 // From straight above: what colour everything is and how high it stands, with lawns marked by a minus.
 const above={
-  vertexShader:`attribute vec4 paint;varying vec3 c;varying float y;void main(){vec4 w=modelMatrix*vec4(position,1.);c=pow(paint.rgb,vec3(1.1));y=clamp(w.y,0.,90.)*(paint.a<.002&&paint.g>paint.r*1.04&&w.y>.3?-1.:1.);gl_Position=projectionMatrix*viewMatrix*w;}`,
+  vertexShader:`attribute vec4 paint;varying vec3 c;varying float y;void main(){vec4 w=modelMatrix*vec4(position,1.);c=pow(paint.rgb,vec3(1.1));y=clamp(w.y,0.,90.)*(paint.a<.002&&paint.g>paint.r*1.04&&paint.b<paint.g*.78&&w.y>.3?-1.:1.);gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader:`varying vec3 c;varying float y;void main(){gl_FragColor=vec4(c*.92,y);}`,
 };
 // How much of the sky reaches four heights over every spot, past whatever stands around it.
