@@ -115,7 +115,7 @@ void main(){
   #ifdef CITY
     around(at,n,night,open,low,pool);
   #endif
-  float nv=max(.02,-dot(n,v)),nl=clamp(dot(n,sunDir),0.,1.),cover=nl>0.?shadowAt(at,face):0.;
+  float nv=clamp(-dot(n,v),.02,1.),nl=clamp(dot(n,sunDir),0.,1.),cover=nl>0.?shadowAt(at,face):0.;
   vec3 r=reflect(v,n),h=normalize(sunDir-v),amb=mix(low*ao,skyTop*open+walls*(ao-open)*step(open,ao),n.y*.5+.5);
   // Under the sills the road is in the car's own shade.
   float sky=mix(.08,1.,smoothstep(.0,.8,ao))*mix(1.,mix(.3,1.,smoothstep(.1,1.2,spot.y)),smoothstep(.1,-.4,r.y));

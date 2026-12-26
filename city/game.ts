@@ -424,7 +424,7 @@ export class Game {
         if(p.state==="down"||p.fixed||Math.abs(p.x-a.x)>6||Math.abs(p.z-a.z)>6||Math.abs(p.y-a.y)>1.6||this.gap(a,p)>.3)continue;
         this.crowd.bowl(p,a.vx,a.vz,a.id===h.ride);
       }
-      if(a.driver&&a.id!==h.ride&&h.state!=="ride"&&va>6&&Math.abs(h.y-a.y)<1.4&&this.gap(a,h)<.36&&this.ahead(a,h)>.45)this.knock(a.vx*.8,a.vz*.8,clamp(va/40,.2));
+      if(a.driver&&a.id!==h.ride&&h.state!=="ride"&&va>3.5&&Math.abs(h.y-a.y)<1.4&&this.gap(a,h)<.36&&this.ahead(a,h)>.45)this.knock(a.vx*.8,a.vz*.8,clamp(va/40,.2));
     }
   }
   smash(p:Prop,vx:number,vz:number){

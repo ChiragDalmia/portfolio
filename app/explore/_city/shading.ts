@@ -124,7 +124,7 @@ vec3 mirrored(vec3 r,float rough){
 vec3 walls=vec3(0.);
 // Diffuse and microfacet light from the sun, then the sky and its reflection. "low" is what the ground gives back.
 vec3 surface(vec3 base,float rough,float metal,vec3 n,vec3 v,float cover,float open,vec3 low){
-  float nv=max(.03,-dot(n,v)),nl=clamp(dot(n,sunDir),0.,1.)*cover,a=max(.0004,rough*rough*rough*rough);
+  float nv=clamp(-dot(n,v),.03,1.),nl=clamp(dot(n,sunDir),0.,1.)*cover,a=max(.0004,rough*rough*rough*rough);
   vec3 h=normalize(sunDir-v),f=mix(vec3(.04),base,metal),amb=mix(low,skyTop*open+walls*(1.-open),n.y*.5+.5);
   float nh=clamp(dot(n,h),0.,1.),lh=clamp(dot(sunDir,h),0.,1.),q=nh*nh*(a-1.)+1.;
   vec4 r=rough*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);

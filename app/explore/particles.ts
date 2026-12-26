@@ -39,8 +39,8 @@ export class Particles {
           if(look.x>1.5)p.x*=.55+.45*sin(look.z*2.3);
           eye.xy+=p*spot.w;
           gl_Position=projectionMatrix*eye;
-          // Paper up against the lens would be a coloured square over the picture.
-          ink.a*=look.x>1.5?smoothstep(1.6,4.5,-eye.z):smoothstep(.6,look.x<.5?3.2:1.4,-eye.z);seed=fract(look.z*1.7+tint.a*13.)*40.;
+          // A scrap or a spark up against the lens would be a coloured blot over the picture.
+          ink.a*=look.x>.5?smoothstep(1.6,4.5,-eye.z):smoothstep(.6,3.2,-eye.z);seed=fract(look.z*1.7+tint.a*13.)*40.;
           // Smoke thins out where it meets the ground instead of being cut.
           float up=spot.y+(p.x*viewMatrix[1][0]+p.y*viewMatrix[1][1])*spot.w-look.w;
           soft=look.x<.5?up/(spot.w*.9+.02):1.;

@@ -55,6 +55,7 @@ export class Walls {
 const close=.22;
 // Which way round to look for a clear view of something that stands still: the least turn first.
 const ways=[0,.4,-.4,.8,-.8,1.2,-1.2,1.7,-1.7,2.3,-2.3,Math.PI];
+const rough={asphalt:.012,pavement:.05,wood:.11,grass:.17,sand:.13,water:0};
 let chase:typeof import("./wing").wing|undefined,asked=false;
 // One camera for every body. It leads fast things, frames slow ones and never enters a wall.
 export class Lens {
@@ -156,9 +157,10 @@ export class Lens {
     if(at.length<2)return;const most=far(h.x,h.y+1,h.z)-deep,want=at[+(at[0]+.04>most)]+.04;
     if(want<most||!foot)this.near=Math.max(close,Math.min(want,most));else{this.x=h.x;this.y=h.y+1.6;this.z=h.z}
   }
-  // A landing pushes the camera down on its springs, and a near miss knocks it over for a blink.
+  // A landing pushes the camera down on its springs, rough ground rattles it, and a near miss knocks it over for a blink.
   jolt(game:Game,v:number,dt:number){
     const h=game.hero,c=game.riding;dt=Math.min(dt,.034);if(!h.ground)this.fall=Math.max(0,-h.vy);else if(this.fall){if(this.fall>3.5)this.bobbing-=Math.min(4.5,this.fall*.26);this.fall=0}
+    if(c&&h.ground){const way=(h.x+h.z)*1.3;this.bobbing+=rough[c.surface]*Math.min(v,26)*(Math.sin(way)+Math.sin(way*1.7+1))*dt}
     this.bobbing-=(this.bob*170+this.bobbing*15)*dt;this.bob+=this.bobbing*dt;this.tip*=Math.exp(-dt*7);
     if(c&&v>16&&game.time>this.passed+.7)for(const o of game.cars){const x=o.x-h.x,z=o.z-h.z,d=x*x+z*z;if(o===c||d>13||Math.abs(o.y-h.y)>2||Math.hypot(o.vx-h.vx,o.vz-h.vz)<13)continue;this.passed=game.time;this.tip=.05*Math.sign(x*Math.cos(c.yaw)-z*Math.sin(c.yaw));this.hit(.38);break}
   }

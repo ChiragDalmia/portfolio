@@ -112,11 +112,14 @@ class Lod:
     def __init__(s,sag,turn,long,small):s.sag=sag;s.turn=turn;s.long=long;s.small=small
 def tile(skin,chart,poly,lod,hold=None):
     """Triangles over a flat shape, finer where the body curves."""
-    rings=[]
+    rings=[];wide=poly.buffer(-.04).buffer(.045);shapely.prepare(wide)
     for g in [poly.exterior,*poly.interiors]:
         k=max(12,int(g.length/.004));q=np.array([g.interpolate(t,normalized=True).coords[0] for t in np.arange(k)/k])
         q=np.unique(np.r_[q,np.array(g.coords)[:-1]].round(6),axis=0);t=np.array([g.project(Point(*v)) for v in q]);q=q[np.argsort(t)]
-        P=skin.lift(chart,q);ok=~np.isnan(P[:,0]);q,P=q[ok],P[ok];N=skin.normal(P);i=thin(P,N,lod.sag,lod.turn*1.3,lod.long);rings.append((q[i],P[i],N[i]))
+        P=skin.lift(chart,q);ok=~np.isnan(P[:,0]);q,P=q[ok],P[ok];N=skin.normal(P);i=thin(P,N,lod.sag,lod.turn*1.3,lod.long)
+        # Both edges of a window post are cut from fine points, or they would cross and take the post away.
+        if lod.small>.03:j=thin(P,N,.0025,lod.turn,lod.long*.5);i=np.union1d(i,j[~shapely.contains_xy(wide,q[j,0],q[j,1])])
+        rings.append((q[i],P[i],N[i]))
     q=np.concatenate([r[0] for r in rings]);P=np.concatenate([r[1] for r in rings]);N=np.concatenate([r[2] for r in rings])
     ends=np.cumsum([0]+[len(r[0]) for r in rings]);edges=[(a+i,a+(i+1)%(b-a)) for a,b in zip(ends,ends[1:]) for i in range(b-a)];edge=len(q);turns=None
     x0,y0,x1,y1=poly.bounds;h=lod.long;gx,gy=np.meshgrid(np.arange(x0+h*.4,x1,h),np.arange(y0+h*.4,y1,h*.87));gx=gx+(np.arange(len(gx))%2*h/2)[:,None]
