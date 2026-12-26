@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { plan } from "../city/plan.ts";
 import { World } from "../city/world.ts";
 import { Game,idle } from "../city/game.ts";
-import { axes,body,face,ride,wedged } from "../city/ride.ts";
-import { easternmost,north,southern,west } from "../city/land.ts";
+import { axes,body,face,ride,speed,wedged } from "../city/ride.ts";
+import { along,easternmost,north,southern,west } from "../city/land.ts";
 import { random,wrap } from "../city/spatial.ts";
 import { Town } from "../city/town.ts";
 import { Bot } from "./bot.mjs";
@@ -22,9 +22,36 @@ test("an attitude goes into angles and comes back out, straight up and straight 
     axes(a).flat().forEach((n,k)=>assert.ok(Math.abs(n-axes(b).flat()[k])<1e-6,JSON.stringify([a,b])));
   }
 });
-test("pull back and it goes all the way round, wings level",()=>{
-  const b=aloft(150,46,1);let top=0,slow=99,over=false;const t=fly(b,8,{pitch:1},b=>{top=Math.max(top,b.y);slow=Math.min(slow,v(b));const up=axes(b)[1][1];over||=up<-.9;return over&&up>.99});
-  assert.ok(over&&t<5,`${t.toFixed(1)} s`);assert.ok(top>180&&top<215,`top ${top.toFixed()}`);assert.ok(slow>22);assert.ok(Math.abs(b.roll)<1e-6&&Math.abs(wrap(b.yaw))<1e-6);
+// Pulling with all his might climbs. Only somebody who dives for the speed first goes over the top, and only once.
+test("a full pull is a steady climb from the water, from level and at any throttle, and a loop has to be earned",()=>{
+  for(const [name,b,power] of [["the water",body("plane",350,0,-440,0),1],["level",aloft(25,46,1),0],["slow",aloft(25,34,.5),0],["no throttle",aloft(60,46,0),0]]){
+    let low=9,deep=0,down=0,high=b.y;fly(b,20,(b,t)=>({power,pitch:name==="the water"&&t<1.6?0:1}),(b,t)=>{low=Math.min(low,axes(b)[1][1]);deep=Math.max(deep,b.wing.stall);high=Math.max(high,b.y);if(name!=="no throttle"&&t>4)down=Math.max(down,high-b.y)});
+    assert.ok(low>.5,name+" went over");assert.ok(deep<.5,name+" stalled "+deep.toFixed(2));assert.ok(down<2,`${name} sank ${down.toFixed()} m`);if(power||name==="level")assert.ok(b.y>180,`${name} is only at ${b.y.toFixed()} m`);
+  }
+  const b=aloft(260,46,1);fly(b,9,{pitch:-.6},b=>b.pitch>.75&&v(b)>62);let round=0,up=true,slow=99;fly(b,16,{pitch:1},b=>{const u=axes(b)[1][1];if(u<-.9)up=false;if(!up&&u>.95){up=true;round++}slow=Math.min(slow,v(b))});
+  assert.equal(round,1);assert.ok(slow>20&&b.vy>0,`${slow.toFixed()} m/s`);assert.ok(Math.abs(b.roll)<.01);
+});
+test("a beginner with one thumb takes off, turns for home and lands",()=>{
+  // Glass only knows full up, full down, full left and full right, and he is never exact.
+  const b=body("plane",330,0,-140,0);let hit=0;const go=(s,y,x,done)=>fly(b,s,(_,t)=>({go:y,pitch:-y,steer:t%.6<.45?x:0}),b=>{hit=Math.max(hit,b.crash);return done?.(b)});
+  fly(b,12,b=>v(b)<30&&b.ground?{go:1}:{go:0,power:1,pitch:1},b=>b.y>45);assert.ok(b.y>45,`only ${b.y.toFixed()} m up`);
+  let low=99;go(14,0,.7,b=>{low=Math.min(low,b.y);return Math.abs(wrap(b.yaw))>2.9});assert.ok(Math.abs(wrap(b.yaw))>2.9,"never came round");assert.ok(low>25,`sank to ${low.toFixed()} m in the turn`);
+  // Then on until there is only sea ahead, and down.
+  fly(b,3,b=>({steer:b.roll>.05?.5:b.roll<-.05?-.5:0}));fly(b,60,b=>({power:-1,pitch:b.y<9?(b.vy<-2?.5:0):b.pitch<.2?-.4:0}),b=>{hit=Math.max(hit,b.crash);return b.ground&&v(b)<2});assert.ok(b.ground&&b.y<.5&&!b.wing.dead&&hit<.2,`y ${b.y.toFixed(1)} hit ${hit.toFixed(2)}`);
+});
+test("a tower ends the flight: the engine dies, it drops, he is thrown clear and gets up",()=>{
+  const tall=city.blocks.filter(b=>b.kind==="wall"&&b.top>45&&b.w>14).slice(0,6);assert.ok(tall.length>3);
+  for(const w of tall){
+    const g=new Game(city),h=g.hero;g.actors=[];g.cars=[];let c;for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){const x=w.x-Math.sin(yaw)*75,z=w.z-Math.cos(yaw)*75;c=g.car("test","plane",x,z,yaw,"#fff",w.top*.6);let clear=true;for(let d=0;d<75-Math.max(w.w,w.d)/2-9;d+=4)if(world.hit(x+Math.sin(yaw)*d,z+Math.cos(yaw)*d,5,w.top*.6-2,5,0))clear=false;if(clear)break;g.cars=[];c=undefined}
+    if(!c)continue;g.enter(c);h.board=undefined;Object.assign(c,{ground:false,vx:Math.sin(c.yaw)*52,vz:Math.cos(c.yaw)*52,wing:{throttle:.8,p:0,q:0,stall:0,low:0,right:0}});let out=0,up=0,crash=0;
+    for(let i=0;i<60*14;i++){g.events.length=0;g.step(dt,idle);for(const e of g.events)if(e.kind==="crash"||e.kind==="blast")crash=Math.max(crash,e.force);if(!h.ride&&!out)out=i/60;if(out&&!up&&h.state==="foot"&&h.ground)up=i/60}
+    assert.ok(out&&out<3,"he is still in it");assert.ok(c.wing.dead&&c.harm>.8&&crash>.5,`harm ${c.harm}`);assert.ok(c.ground&&speed(c)<1,`hangs at ${c.y.toFixed()}`);assert.ok(up-out>1.8&&up-out<9||h.state==="swim",`up after ${(up-out).toFixed(1)} s, ${h.state}`);
+    assert.notEqual(g.beside(),c,"he can get back into a wreck");
+  }
+});
+test("floats are no wheels: on a street it slides to a stop and stays, and the runway and the bay still let it go",()=>{
+  const t=city.tracks.find(t=>t.way.id==="strip"),p=along(t,300),b=body("plane",p.x,world.floor(p.x,p.z,3),p.z,p.yaw);b.vx=Math.sin(p.yaw)*26;b.vz=Math.cos(p.yaw)*26;fly(b,3,{go:1,power:1});assert.ok(Math.hypot(b.x-p.x,b.z-p.z)<24,`slid ${Math.hypot(b.x-p.x,b.z-p.z).toFixed()} m`);
+  let top=0;fly(b,15,{go:1,power:1},b=>{top=Math.max(top,v(b))});assert.ok(top<4&&b.ground,`taxis at ${top.toFixed()} m/s`);
 });
 test("it rolls at once, right round, and stays where it is left",()=>{
   const b=aloft(200,46,.7);const t=fly(b,3,{steer:-1},b=>b.roll>Math.PI/3);assert.ok(t<.45,`${t.toFixed(2)} s to sixty degrees`);
@@ -87,7 +114,9 @@ test("flown blind into the whole city it never gets inside anything, and bounces
   assert.ok(hits>40,`only ${hits} knocks`);
 });
 test("a dive into the sea is a bounce, not an end, and it finds its feet",()=>{
-  for(const [pitch,roll] of [[1.3,0],[.7,2.6],[.3,Math.PI],[0,1.5]]){const b=aloft(50,50,.5);Object.assign(b,{pitch,roll,vy:-50*Math.sin(pitch),vz:50*Math.cos(pitch)});let up=0;fly(b,12,{throttle:0},b=>{up=Math.max(up,b.vy)});assert.ok(up<14);assert.ok(b.ground&&Math.abs(b.roll)<.05,`${pitch} ${roll}: ${b.y.toFixed(1)} roll ${b.roll.toFixed(2)}`)}
+  // Straight down at full speed is the end of the plane. Anything flatter is not.
+  const n=aloft(50,50,.5);Object.assign(n,{pitch:1.3,vy:-48,vz:13});fly(n,12,{throttle:0});assert.ok(n.wing.dead&&n.ground&&v(n)<1);
+  for(const [pitch,roll] of [[.6,0],[.7,2.6],[.3,Math.PI],[0,1.5]]){const b=aloft(50,50,.5,610,-560);Object.assign(b,{pitch,roll,vy:-50*Math.sin(pitch),vz:50*Math.cos(pitch)});let up=0;fly(b,12,{throttle:0},b=>{up=Math.max(up,b.vy)});assert.ok(up<14);assert.ok(b.ground&&Math.abs(b.roll)<.05,`${pitch} ${roll}: ${b.y.toFixed(1)} roll ${b.roll.toFixed(2)}`)}
 });
 test("the same hands always fly the same flight",()=>{
   const run=()=>{const b=aloft(90),rng=random(8);let input=still;for(let i=0;i<60*40;i++){if(i%17===0)input={...still,pitch:rng()*2-1,steer:rng()*2-1,yaw:rng()*2-1,power:rng()*2-1};ride(b,world,input,dt)}return b};assert.deepEqual(run(),run());

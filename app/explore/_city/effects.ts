@@ -55,7 +55,7 @@ export function play(view:Scene,e:Event,game:Game){
     case "cheer":case "win":if(!e.force)break;if(e.kind==="win")for(let i=0;i<4;i++)paper(view.small?8:16,["#ff5a3c","#ffd23f","#4fe3ff","#ff7fa5","#fff7e8"],2.4,8+i*2.5);if(e.kind==="win"&&!calm)show(view,5,e);view.knock(.3,.8,260,.12);break;
     case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0",.5);paper(24,["#ffb52e","#fff7e8","#24304a"],2.2,11);view.knock(1,1,320,.9);view.stop=.09;break;
     case "rescue":dust(12,1.4);if(own&&game.riding)view.behind(game.riding.yaw);break;
-    case "honk":if(view.chart.stamps.captions&&d<45)view.talk.say("HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},view.time,.8,{big:.8,drift:.6});break;
+    case "honk":if(view.chart.stamps.captions&&d<45)view.talk.say(e.who??"HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},view.time,e.who?2:.8,{big:.8,drift:.6});break;
     // A name over a car, for as long as it takes to read, and the flash of a camera.
     case "cue":{if(e.what==="camera"&&!calm)air.burst(1,()=>({x:e.x,y:e.y,z:e.z,vx:0,vy:0,vz:0,life:.09,size:.5,color:"#f4f8ff",alpha:1,glow:1}));const c=e.what==="name"&&game.vehicle(e.who!);if(c)view.talk.say(c.driver.toUpperCase(),c.color,e,view.time,2.8,{who:c,big:1.1});break}
     case "say":{const a=game.actor(e.who!);if(a&&(d<70||cast.has(a.id)))speak(view,a,game);break}
@@ -87,7 +87,7 @@ export function trails(view:Scene,game:Game,dt:number){
       if(f>3)for(const k of [-1,1])for(let n=view.small?1:4;n--;)if(often(f*1.6)){const t=Math.random()*dt*1.3,w=k*(.45+Math.random()*.6);air.add({x:bx+cos*w-c.vx*t,y:.1+Math.random()*.25,z:bz-sin*w-c.vz*t,vx:cos*k*Math.random()*(1+f*.09)+r()*2,vy:.6+Math.random()*(1+f*.06),vz:-sin*k*Math.random()*(1+f*.09)+r()*2,life:.25+Math.random()*.35,size:.025+Math.random()*.07,grow:.1+Math.random()*.2,color:"#f1fdff",alpha:.18+Math.random()*(view.small?.14:.3),gravity:8,drag:.9,floor:.02})}
       view.foam.lay(i,bx,c.yaw,bz,c.yaw,half>1.5?.8:.45,view.time,f>3&&c.y<.6);continue;
     }
-    if(s.kind==="plane"){const [w]=axes(c);if(!c.ground)for(const k of [-1,1])if(often(28))air.add({x:c.x+w[0]*k*5-sin,y:c.y+1.5+w[1]*k*5,z:c.z+w[2]*k*5-cos,life:1.3,size:.09,grow:.5,color:"#ffffff",alpha:.32,drag:0});continue}
+    if(s.kind==="plane"){const [w]=axes(c);if(c.wing?.dead&&often(40))air.add({x:c.x+sin*2+r()*.6,y:c.y+1.5,z:c.z+cos*2+r()*.6,vx:c.vx*.4+r()*.6,vy:1.8,vz:c.vz*.4+r()*.6,life:1.8+Math.random(),size:.35,grow:1.7,color:"#2c2b2e",alpha:.5,drag:.9});if(!c.ground)for(const k of [-1,1])if(often(28))air.add({x:c.x+w[0]*k*5-sin,y:c.y+1.5+w[1]*k*5,z:c.z+w[2]*k*5-cos,life:1.3,size:.09,grow:.5,color:"#ffffff",alpha:.32,drag:0});continue}
     // A radiator that was hit steams. A wrecked engine smokes black, and at the worst it burns.
     if(c.harm>.7&&s.kind==="car"&&!c.wet&&(own||x*x+z*z<3600)){
       // Next to the lens it would be a white sheet over the picture, so there it is only a wisp.

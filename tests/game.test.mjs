@@ -153,7 +153,7 @@ test("every ride, and Zip, survive being thrown at everything",()=>{
     const kind=specs[model]?.kind,c=kind&&g.car("test",model,0,0,0,"#fff");if(c)c.keep=true;
     for(let run=0;run<5;run++){
       if(h.ride)g.leave(true);let s;for(let i=0;i<90;i++){s=start(kind,run);Object.assign(c??h,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,state:"foot"});if(inside(c)<.05)break}
-      const v=c&&run%2===0?specs[model].top*1.2:0,o=c??h;Object.assign(o,{vx:Math.sin(s.yaw)*v,vz:Math.cos(s.yaw)*v,vy:0,ground:!s.air,px:s.x,pz:s.z,stuck:0,spin:0,sunk:0});if(c){g.enter(c);h.board=undefined}else h.stun=0;
+      const v=c&&run%2===0?specs[model].top*1.2:0,o=c??h;Object.assign(o,{vx:Math.sin(s.yaw)*v,vz:Math.cos(s.yaw)*v,vy:0,ground:!s.air,px:s.x,pz:s.z,stuck:0,spin:0,sunk:0,wing:undefined});if(c){g.enter(c);h.board=undefined}else h.stun=0;
       let input={...idle,y:1,sprint:true,view:s.yaw},from={...s},push=0,flips=0,last={x:0,z:0},hurt=-1;
       for(let i=0;i<60*9;i++){
         if(run===1&&i%25===0)input={x:rng()*2-1,y:rng()<.75?1:-1,sprint:rng()<.6,jump:c?false:rng()<.25,act:c?rng()<.25:false,view:rng()*6.283};
@@ -163,7 +163,7 @@ test("every ride, and Zip, survive being thrown at everything",()=>{
         const at=()=>`${model} run ${run} step ${i} at ${o.x.toFixed(1)},${o.y.toFixed(1)},${o.z.toFixed(1)}`,moved=Math.hypot(o.x-b.x,o.y-b.y,o.z-b.z),saved=g.events.some(e=>e.kind==="rescue");
         assert.ok(Number.isFinite(o.x+o.y+o.z+o.yaw+o.vx+o.vy+o.vz),`not a number: ${at()}`);
         assert.ok(i<3||saved||moved<Math.max(b.v,Math.hypot(o.vx,o.vy,o.vz))*dt*1.5+.8,`jumped ${moved.toFixed(1)} m: ${at()}`);
-        const floor=w.floor(o.x,o.z,o.y,.4);assert.ok(o.y>(shore(o.x,o.z)<0?Math.max(-1.3,Math.min(floor,-1.3)):floor)-.25,`under the ground: ${at()}`);
+        const floor=w.floor(o.x,o.z,o.y,.4);assert.ok(!c&&h.state==="swim"||o.y>(shore(o.x,o.z)<0?Math.max(-1.3,Math.min(floor,-1.3)):floor)-.25,`under the ground: ${at()}`);
         assert.ok(inside(c)<(c?.3:.13),`inside something: ${at()}`);if(kind!=="plane")assert.ok(o.y<w.land(o.x,o.z)+150,`launched: ${at()}`);
         if(Math.hypot(o.x-from.x,o.z-from.z)>1.5||Math.abs(o.y-from.y)>2){from={x:o.x,y:o.y,z:o.z};push=0}else if(c){push++;if(push===150)input={...idle,y:-1,x:rng()<.5?-1:1};if(push===330)count.stuck++}
         const m={x:o.x-b.x,z:o.z-b.z};flips=m.x*last.x+m.z*last.z<-1e-4?flips+1:Math.max(0,flips-.34);last=m;if(flips>7){count.jitter++;flips=-60}
@@ -224,4 +224,50 @@ test("a car breaks the shop window it drives into, and a bare wall gives no glas
   const b=city.buildings.find(b=>b.name==="The Sunset 8"),[e,...rest]=drive(b,5.9,20);assert.ok(e&&!rest.length);assert.equal(city.buildings[+e.what],b);assert.ok(e.force>.1);assert.ok(Math.abs(Math.sin(e.yaw-b.yaw))<1e-6&&Math.cos(e.yaw-b.yaw)>0);
   assert.ok(Math.abs((e.x-b.x)*Math.sin(b.yaw)+(e.z-b.z)*Math.cos(b.yaw)-b.d/2)<.1,"it is not in the wall");
   assert.equal(drive(b,5.9,5).length,0,"a gentle press broke it");assert.equal(drive(b,0,20,Math.PI).length,0,"the back has no window");
+});
+// One driver of a kind on the long street, up to speed, and Zip suddenly that far in front of him.
+const met=(model,v,ahead,aside=0)=>{
+  const g=new Game(city),h=g.hero,car=g.cars.find(c=>c.driver==="npc"),t=city.tracks.find(t=>t.way.id==="strip");g.cars=[car];car.model=model;g.place(car,t,300,1);const s=Math.sin(car.yaw),c=Math.cos(car.yaw);
+  Object.assign(h,{x:car.x-s*20,z:car.z-c*20});h.y=g.world.floor(h.x,h.z,car.y+1);run(g,1.5);Object.assign(h,{x:car.x+s*ahead+c*aside,z:car.z+c*ahead-s*aside,state:"foot",vx:0,vz:0,vy:0,safe:0,stun:0});h.y=g.world.floor(h.x,h.z,car.y+1);car.vx=s*v;car.vz=c*v;
+  const o={g,car,hit:0,at:0,up:0,far:0,honks:0,said:"",brake:0,stop:0,side:0,rider:0},x=car.x,z=car.z,hx=h.x,hz=h.z;
+  for(let i=0;i<60*9;i++){
+    g.events.length=0;const was=speed(car);g.step(dt,idle);for(const e of g.events){if(e.kind==="hit"&&!o.hit){o.hit=was;o.at=i;o.stun=h.stun}if(e.kind==="honk"){o.honks++;o.said||=e.who??""}}
+    if(o.hit&&!o.up&&h.state==="foot")o.up=(i-o.at)/60;o.far=Math.max(o.far,Math.hypot(h.x-hx,h.z-hz));if(!o.hit&&was>1.5&&was<specs[model].top)o.brake=Math.max(o.brake,(was-speed(car))*60);if(!o.stop&&speed(car)<1)o.stop=Math.hypot(car.x-x,car.z-z);
+    o.side=Math.max(o.side,Math.abs((car.x-x)*c-(car.z-z)*s));if(g.actors.some(a=>a.state==="down"))o.rider++;
+  }
+  return o;
+};
+test("traffic brakes like traffic: a longer way for more speed, and round him when there is no way left",()=>{
+  const slow=met("sedan",11,30),fast=met("sedan",18,45);for(const o of [slow,fast]){assert.equal(o.hit,0);assert.ok(o.stop&&o.brake<14,`${o.brake.toFixed(0)} m/s2`);assert.ok(o.honks>1)}
+  assert.ok(met("sedan",11,14).stop>6,"stops dead");const late=met("sedan",15.3,14);assert.equal(late.hit,0,"drove into him");assert.ok(late.side>1.4&&late.honks,`swerved ${late.side.toFixed(1)} m`);
+});
+test("the faster the hit, the farther he flies and the longer he lies, and he always gets up",()=>{
+  let last;for(const v of [6.5,11,20]){
+    const o=met("sedan",v,2.9);assert.ok(o.hit>5,`no hit at ${v}`);assert.ok(o.stun>=2&&o.stun<=3.01&&o.up>1.9&&o.up<3.6,`stun ${o.stun} up after ${o.up}`);assert.ok(o.honks&&o.said,"the driver has nothing to say");
+    if(last){assert.ok(o.far>last.far+1.5,`${last.far.toFixed(1)} then ${o.far.toFixed(1)} m`);assert.ok(o.stun>last.stun)}last=o;
+  }
+  assert.ok(last.far>8);
+});
+test("a rider who runs into him comes off, gets up again and his bike is there again later",()=>{
+  const o=met("moto",15,3),{g,car}=o;assert.ok(o.hit&&o.rider>60,"he sits there as if nothing had happened");assert.equal(car.driver,"");assert.ok(car.down&&Math.abs(car.roll)>1,"the bike stands up by itself");assert.ok(!g.actors.some(a=>a.state==="down"),"he never got up");
+  g.enter(car);assert.ok(!car.down);run(g,1.5);assert.ok(Math.abs(car.roll)<.3);const soft=met("scooter"in specs?"scooter":"moto",6,2.6);if(soft.hit)assert.equal(soft.car.driver,"npc");
+});
+test("whoever lies on the road is waited for",()=>{
+  const g=new Game(city),h=g.hero,car=g.cars.find(c=>c.driver==="npc"),t=city.tracks.find(t=>t.way.id==="strip"),a=g.actors.find(a=>!a.fixed&&a.floor===undefined);g.cars=[car];g.actors=[a];g.place(car,t,300,1);const s=Math.sin(car.yaw),c=Math.cos(car.yaw);
+  Object.assign(h,{x:car.x+s*20+c*9,z:car.z+c*20-s*9});h.y=g.world.floor(h.x,h.z,car.y+1);Object.assign(a,{x:car.x+s*28,z:car.z+c*28,y:car.y,vx:0,vz:0,vy:0});g.fell(a,6);let least=99;
+  for(let i=0;i<60*5.5;i++){g.step(dt,idle);least=Math.min(least,g.gap(car,a))}assert.equal(a.state,"down");assert.ok(least>.8,`${least.toFixed(1)} m`);run(g,14);assert.ok(Math.hypot(car.x-a.x,car.z-a.z)>12,"waits for ever");
+});
+test("the higher the fall into the sea, the bigger the splash and the longer he is under",()=>{
+  let last={splash:0,under:0};for(const y of [6,16,40]){
+    const g=new Game(city),h=g.hero;g.cars=[];g.actors=[];Object.assign(h,{x:500,z:-300,y,vx:0,vz:0,vy:0,ground:false,state:"foot"});const o={splash:0,under:0};
+    for(let i=0;i<60*12;i++){g.events.length=0;g.step(dt,idle);for(const e of g.events)if(e.kind==="splash")o.splash=Math.max(o.splash,e.force);if(h.y<-1.4)o.under+=dt;assert.ok(h.y>-7)}
+    assert.ok(o.splash>last.splash+.3&&o.under>last.under+.1,JSON.stringify([y,last,o]));assert.ok(o.under<3.5&&h.state==="swim"&&Math.abs(h.y+1.05)<.1);last=o;
+  }
+  assert.ok(last.splash>2.4);
+});
+test("a boat on the sand goes back into the water with a shoulder against it",()=>{
+  for(const model of ["jetski","launch"]){
+    const g=new Game(city),h=g.hero;g.cars=[];g.actors=[];let x=600;while(shore(x,-180)<0)x-=.2;const c=g.car("test",model,x-1.5,-180,-Math.PI/2,"#fff",0);run(g,1);assert.ok(shore(c.x,c.z)>0);
+    Object.assign(h,{x:c.x-4,z:c.z,y:g.world.floor(c.x-4,c.z,3),vx:0,vz:0,state:"foot"});for(let i=0;i<60*12&&shore(c.x,c.z)>-3;i++)g.step(dt,toward(g,c));assert.ok(shore(c.x,c.z)<=-3,`${model} is still at ${shore(c.x,c.z).toFixed(1)}`);
+  }
 });

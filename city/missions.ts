@@ -112,7 +112,7 @@ export class Missions {
   // Something that is always parked here. If he left it across town it is back in its place.
   lend(id:string,far=26){
     const g=this.game,c=this.go(id),p=g.plan.parked.find(p=>p.id===id)!;c.loan=true;if(g.hero.ride===id)return c;c.driver=c.mate="";
-    if(c.sunk||gap(c,p)>far||Math.abs(c.y-(p.y??c.y))>2)g.put(c,p.x,p.z,p.yaw,p.y);return c;
+    if(c.sunk||c.wing?.dead||gap(c,p)>far||Math.abs(c.y-(p.y??c.y))>2)g.put(c,p.x,p.z,p.yaw,p.y);return c;
   }
   // Behind the wheel, wherever that is.
   ride(id:string){const g=this.game,c=this.go(id),h=g.hero;if(h.ride!==id){if(g.riding)g.leave();g.enter(c)}c.driver="hero";Object.assign(h,{x:c.x,y:c.y,z:c.z,yaw:c.yaw});return c}
