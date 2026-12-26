@@ -9,7 +9,7 @@ import type { Town } from "../../../city/town";
 import type { Hand } from "./controls";
 
 export type Go="up"|"down"|"left"|"right"|"press"|"close";
-export type Host={key:(name:string)=>string;hold:(name:string,on:boolean)=>void;wing:()=>{yaw:number;throttle?:number};map:()=>void;job:()=>void;tune:()=>void;dial:()=>string;turn:(open:boolean)=>void;cue:(name:"open"|"close"|"over"|"stamp")=>void};
+export type Host={key:(name:string)=>string;hold:(name:string,on:boolean)=>void;wing:()=>{yaw:number;throttle?:number};thumb:()=>{x:number;y:number;dx:number;dy:number;run:boolean}|undefined;map:()=>void;job:()=>void;tune:()=>void;dial:()=>string;turn:(open:boolean)=>void;cue:(name:"open"|"close"|"over"|"stamp")=>void};
 // What the pad has printed where a keyboard has letters.
 const pads:Record<string,string>={hop:"A",act:"X",map:"Y",job:"LB",reset:"Back",run:"RB",up:"LS",down:"LS",veer:"LB",slow:"LT",tune:"Right"};
 export const el=<K extends keyof HTMLElementTagNameMap>(tag:K,name="",text="",inside:Node[]=[])=>{const n=document.createElement(tag);if(name)n.className=name;if(text)n.textContent=text;n.append(...inside);return n};
@@ -43,15 +43,18 @@ export class Hud {
   why=el("small");tick=el("span");clock=el("b","p-clock","",[this.why,this.tick]);dash=el("div","p-dash","",[this.clock]);gauges?:Gauges;asked=false;
   gain=el("span");purse=el("span");money=el("b","p-cash","",[this.gain,this.purse]);
   cap=el("kbd");offer=el("span");act=button("p-do","",[this.cap,this.offer]);tipKeys=el("span","p-keys");tipText=el("span");tip=el("div","p-tip","",[this.tipKeys,this.tipText]);
-  hop=button("p-hop");hit=button("p-hit");thumbs=el("div","p-thumbs","",[this.hop,this.hit]);mapKey=el("kbd");map=button("p-tool","",[this.mapKey,el("span","","Map")]);radioKey=el("kbd","","T");station=el("span");radio=button("p-tool p-radio","",[this.radioKey,this.station]);dialled="";heardAt=0;backKey=el("kbd");back=button("p-tool","",[this.backKey,el("span","","Reset")]);
-  sheet=el("div","p-sheet");
+  hop=button("p-hop");hit=button("p-hit");thumbs=el("div","p-thumbs","",[this.hop,this.hit]);mapKey=el("kbd");map=button("p-tool p-map","",[this.mapKey]);radioKey=el("kbd","","T");station=el("span");radio=button("p-tool p-radio","",[this.radioKey,this.station]);dialled="";heardAt=0;backKey=el("kbd");back=button("p-tool","",[this.backKey,el("span","","Reset")]);
+  grip=el("div","p-grip","",[el("i")]);sheet=el("div","p-sheet");mapWord=el("span","","Map");touched=false;
   // Whoever is speaking.
   who=el("b");said=el("span");line=el("div","p-line","",[this.who,this.said]);
   constructor(root:HTMLElement,host:Host){
     this.root=root;this.host=host;const o={signal:this.off.signal};this.sheet.role="dialog";this.sheet.ariaModal="true";this.sheet.setAttribute("aria-labelledby","p-name");this.sheet.hidden=true;
-    root.append(el("div","p-glass","",[el("div","p-left","",[this.docket,this.slip]),this.dash,el("div","p-tools","",[this.money,this.radio,this.map,this.back])]),el("div","p-low","",[this.line,this.tip,this.act]),this.thumbs,this.sheet);
+    root.append(el("div","p-glass","",[el("div","p-left","",[this.docket,this.slip]),this.dash,el("div","p-tools","",[this.money,this.radio,this.map,this.back])]),el("div","p-low","",[this.line,this.tip,this.act]),this.grip,this.thumbs,this.sheet);this.map.append(this.mapWord);
     for(const [b,name] of [[this.hop,"hop"],[this.hit,"act"],[this.back,"reset"],[this.act,"act"]] as const)this.thumb(b,name);
     this.badge.tabIndex=this.map.tabIndex=-1;this.badge.addEventListener("click",()=>host.job(),o);this.map.addEventListener("click",()=>host.map(),o);this.radio.tabIndex=-1;this.radio.addEventListener("click",()=>host.tune(),o);
+    // The finger that opened a panel is still down when it appears. Lifting it is not a choice: only a press that began on the panel is.
+    this.sheet.addEventListener("pointerdown",()=>{this.touched=true},{...o,capture:true});
+    this.sheet.addEventListener("click",e=>{if(e.detail&&!this.touched){e.preventDefault();e.stopPropagation()}this.touched=false},{...o,capture:true});
     // The number beside a choice picks it.
     addEventListener("keydown",e=>{const n=/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];if(n&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&this.menu)this.rows[+n-1]?.click()},o);
     this.sheet.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const list=this.live(),i=list.indexOf(document.activeElement as HTMLElement);e.preventDefault();list.at((i+(e.shiftKey?-1:1)+list.length)%list.length)?.focus()},o);
@@ -79,6 +82,9 @@ export class Hud {
     const dial=this.host.dial();if(dial!==this.dialled){this.dialled=dial;this.heardAt=now}
     if(this.show(this.radio,!!dial&&(hand==="touch"||now<this.heardAt+5))){this.put(this.station,dial);this.put(this.radioKey,hand==="pad"?pads.tune:"T")}
     this.mapped||=map;this.show(this.map,hand==="touch"||!this.mapped);this.show(this.back,hand==="touch"&&(!!c||this.tipped?.text.startsWith("Reset")===true));
+    // The stick is drawn under the thumb, wherever it came down, and turns yellow when it is pushed all the way.
+    const s=town.menu||map?undefined:this.host.thumb();if(this.show(this.grip,!!s)&&s){const {grip}=this;this.dial(grip,"--x",Math.round(s.x)+"px");this.dial(grip,"--y",Math.round(s.y)+"px");this.dial(grip,"--dx",Math.round(s.dx)+"px");this.dial(grip,"--dy",Math.round(s.dy)+"px");grip.toggleAttribute("data-run",s.run)}
+    this.put(this.mapWord,map?"Close":"Map");
     const {line}=missions;
     // What to do next arrives loud, then settles. A number counting inside it is not news.
     const todo=this.words(task),job=todo.replace(/[\d(].*/,"");if(job!==this.job){this.job=job;this.fresh=now+4}
@@ -117,7 +123,7 @@ export class Hud {
       const b=button("p-row","",inside);b.disabled=!!r.off;b.addEventListener("click",()=>{this.host.cue("stamp");r.act?.()});list.append(b);this.rows.push(b);
     }
     if(menu.rows.length)body.push(list);sheet.replaceChildren(...body);
-    if(!was||sheet.hidden){sheet.hidden=false;this.host.turn(true);this.host.cue("open")}
+    if(!was||sheet.hidden){sheet.hidden=false;this.touched=false;this.host.turn(true);this.host.cue("open")}
     if(!was||was.title!==menu.title)sheet.scrollTop=0;
     const live=this.live(),same=was?.title===menu.title&&at>=0?this.rows[at]:undefined;(same&&live.includes(same)?same:live[0])?.focus({preventScroll:!same});
   }

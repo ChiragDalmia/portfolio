@@ -89,7 +89,7 @@ export function trails(view:Scene,game:Game,dt:number){
       view.foam!.wake(i,c,bx,bz);if(f>3)for(const k of [-1,1])for(let n=view.small?2:6;n--;)if(often(f*1.6)){const t=Math.random()*dt*1.3,w=k*(.45+Math.random()*.6);air.add({x:bx+cos*w-c.vx*t,y:.1+Math.random()*.25,z:bz-sin*w-c.vz*t,vx:cos*k*Math.random()*(1+f*.09)+r()*2,vy:.6+Math.random()*(1+f*.06),vz:-sin*k*Math.random()*(1+f*.09)+r()*2,life:.25+Math.random()*.35,size:.012+Math.random()**3*.06,grow:.01,color:"#f1fdff",alpha:.35+Math.random()*.45,shape:1,gravity:8,drag:.9,floor:.02})}
       continue;
     }
-    if(s.kind==="plane"){const [w]=axes(c);if(!c.ground)for(const k of [-1,1])if(often(28))air.add({x:c.x+w[0]*k*5-sin,y:c.y+1.5+w[1]*k*5,z:c.z+w[2]*k*5-cos,life:1.3,size:.09,grow:.5,color:"#ffffff",alpha:.32,drag:0});continue}
+    if(s.kind==="plane"){const [w]=axes(c);if(!c.ground&&Math.abs(w[1])>.5)for(const k of [-1,1])if(often(55))air.add({x:c.x+w[0]*k*5-sin,y:c.y+1.5+w[1]*k*5,z:c.z+w[2]*k*5-cos,life:.5,size:.08,grow:.12,color:"#ffffff",alpha:.2,drag:0});continue}
     // A radiator that was hit steams. A wrecked engine smokes black, and at the worst it burns.
     if(c.harm>.7&&s.kind==="car"&&!c.wet&&(own||x*x+z*z<3600)){
       // Next to the lens it would be a white sheet over the picture, so there it is only a wisp.

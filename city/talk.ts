@@ -35,6 +35,9 @@ words.chasing=["Mr. Palomar would like a word!","He said please! Pull over!","Br
 // What a bystander shouts, and what a friend says back.
 words.help=["Help! Somebody!","Call the patrol!","Is this a race?","That's the driver! Over there!"];
 words.replies=["No way!","Tell me more.","Ha! Right?","Classic Tuesday.","You didn't hear that.","Shut UP.","And then what?","I said that yesterday.","Speak for yourself.","Again? Really?","Don't quote me.","My cousin did that too.","Bold. Wrong, but bold.","On a Tuesday?","That explains the smell.","Say less.","You're making that up.","Same, honestly."];
+// He is always fine.
+words.fine=["I'm good. I'm good.","Nothing broken. Except pride.","I meant to do that.","Is the jacket okay?","Tell nobody.","Ow. Give me a second."];
+words.own.mime.hurt=["(mimes a stretcher)","(offers invisible bandage)"];
 // Nobody in town says what was said a minute ago. Out of words of your own, you borrow the street's.
 words.street={
   near:["Nice day for a getaway.","Are you anybody?","You're in the background. So am I.","Whatever it is, I'm innocent.","Slow down and smell the sea.","Did they say action?"],
@@ -51,4 +54,5 @@ words.street={
   crash:["Ooh. That's expensive.","Called it.","Anybody got a broom?","That'll buff out.","Insurance job! Has to be!"],
   fight:["FIGHT!","Ooh! Right hook!","My money's on the denim.","Somebody film this!","Ten on the little one!"],
   cheer:["WOOO!","Encore! Whatever that was!","What a legend!","Did everybody see that?","Put that face on a stamp!"],
+  hurt:["You okay? How many fingers?","Easy. Don't get up too fast.","Did you just bounce?","Stay down a second. Breathe.","That looked expensive. You okay?","Want some ice? I've got a slushie.","Nobody got the plate. Sorry.","Anything loose? Teeth? Shoes?","You landed like my uncle.","Walk it off. Slowly."],
 };

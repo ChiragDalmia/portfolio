@@ -53,16 +53,20 @@ const plays={
 for(const gig of gigs)test(gig.title+" can be won with the buttons a visitor has",()=>{
   const h=open(gig.id);h.take();assert.ok(h.town.todo);assert.ok(h.m.marker.on);plays[gig.id](h);won(h,300);assert.ok(h.log.lines.length>1,"nobody said a word");
 });
-const fail=h=>{for(let t=0;t<400&&h.m.now;t+=dt)h.b.step();h.b.step()};
-for(const gig of gigs)test(gig.title+" lost to somebody who does nothing gives him the same button for another go",()=>{
+// He leaves it all standing, and after a while is on the other side of town.
+const fail=h=>{for(let t=0;t<400&&h.m.now;t+=dt){if(t>70&&t-dt<=70){const p=h.g.hero,far=[[-240,440],[60,-440]].sort((a,b)=>gap(p,{x:b[0],z:b[1]})-gap(p,{x:a[0],z:a[1]}))[0];if(p.ride)h.g.leave();Object.assign(p,{x:far[0],z:far[1],y:h.g.world.floor(...far,9),vx:0,vz:0,state:"foot"})}h.b.step()}h.b.step()};
+for(const gig of gigs)test(gig.title+" lost to somebody who walks away gives him the same button for another go",()=>{
   const h=open(gig.id);h.take();fail(h);if(h.m.now){assert.fail(gig.id+" never ends for somebody who walked away: "+h.town.todo)}
   assert.ok(h.log.kinds.includes("fail:"+gig.id));assert.equal(h.g.cash,0);assert.equal(h.g.hero.stun,0);assert.ok(h.town.note.text.length<70);assert.equal(h.town.status.retry,gig.title);assert.equal(h.g.prompt.text,"Try again");
   h.b.tap("act");assert.equal(h.m.now,gig);assert.ok(h.log.kinds.includes("start:retry"));assert.ok(gap(h.g.hero,{x:gig.at[0],z:gig.at[1]})<2);
   // Dropping it leaves nothing behind but the offer.
   h.m.drop();h.b.wait(1);assert.deepEqual([h.m.now,h.m.chasers.length,h.town.menu],[undefined,0,undefined]);assert.match(h.g.prompt?.text??"",new RegExp("^"+gig.ask));const {x}=h.g.hero;h.b.view=0;for(let i=0;i<60;i++)h.b.step({x:1});assert.ok(Math.abs(h.g.hero.x-x)>1,"he cannot walk away");
 });
+test("nobody is hurried: whoever stands beside the car he was sent to still has the job minutes later",()=>{
+  for(const id of ["sprint","getaway","race","rings"]){const h=open(id);h.take();h.b.wait(150);assert.ok(h.m.now,id+" was taken away from him: "+h.town.note?.text)}
+});
 test("after a while the offer to try again goes away, and nothing else is in the way",()=>{
-  const h=open("rings");h.take();fail(h);h.b.wait(15);assert.equal(h.m.lost,undefined);assert.equal(h.town.status.retry,undefined);assert.equal(h.g.prompt?.text,"Fly the rings");
+  const h=open("rings");h.take();fail(h);h.b.wait(15);assert.equal(h.m.lost,undefined);assert.equal(h.town.status.retry,undefined);const [x,z]=gigs.find(m=>m.id==="rings").at;Object.assign(h.g.hero,{x,z,y:h.g.world.floor(x,z,9)});h.b.wait(.5);assert.equal(h.g.prompt?.text,"Fly the rings");
 });
 test("a mission done before pays less, and the marker points at one still to do",()=>{
   const h=open("sprint",{missions:["sprint"]});assert.notEqual(h.m.marker.id,"sprint");h.take();assert.equal(h.m.marker.pay,100);assert.equal(h.m.marker.again,true);h.m.win();assert.equal(h.g.cash,100);
