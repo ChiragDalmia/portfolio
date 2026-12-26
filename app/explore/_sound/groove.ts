@@ -126,7 +126,7 @@ export class Groove {
     return left;
   }
   // The first two bars of a song that is not far off, kept on the shelf however full it is. Whatever nobody has asked for lately makes room.
-  prime(next:string){const [name,part="intro"]=next.split(":");if(name!==this.song)for(const [key,k] of needs(name,0,part as Part)){if(k)break;this.bank.ask(key,1,3)}}
+  prime(next:string){const [name,part="intro"]=next.split(":");if(name===this.song)return;this.bank.ask("kit:boom",1,3);for(const [key,k] of needs(name,0,part as Part)){if(k)break;this.bank.ask(key,1,3)}}
   // The part a song comes in on: what was asked for, its refrain if it was here a moment ago, and otherwise from the top or from the middle of the trouble.
   opens(name:string,level:number,edge:number,at:number):Part{const s=songs[name];return this.asked??(this.left?.song===name&&at-this.left.at<12&&!s.calm?"chorus":(s.tense?edge>s.tense:level>.72&&!s.calm)?"build":"intro")}
   put(h:Hit,at:number,bus:Bus="music"){
@@ -284,8 +284,8 @@ export class Groove {
       if(!this.step||this.snap&&this.step%4===0)this.turn(level,edge,set,this.next);
       const now=songs[this.song],tick=15/this.bpm,at=this.next+(this.step%2?tick*(now?now.swing??0:.08):0);
       if(!now)this.bpm+=(tempo(level)-this.bpm)*.05;
-      // A silence or a goodbye does not clear the shelf of the song that is in it.
-      if(this.step%4===0&&want===this.song){if(want&&this.silent)this.stock(want,.6,this.size);for(const next of ahead)this.prime(next)}else if(this.step%4===0&&this.part==="outro"&&this.song)this.stock(this.song,.6,this.size);
+      // A held breath or a goodbye does not clear the shelf of the song that is in it.
+      if(this.step%4===0){if(this.song&&(this.still||this.silent||!want))this.stock(this.song,.6,this.size);if(want===this.song)for(const next of ahead)this.prime(next)}
       if(at>=this.rest&&!this.silent){
         if(this.crash&&this.step%4===0){this.crash=false;this.put(drum("cymbal",.5,.2),at);this.put(drum("kick",.9),at)}
         // Round the last corner: the new players are counted in.

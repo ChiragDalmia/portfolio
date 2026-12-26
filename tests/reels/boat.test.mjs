@@ -93,3 +93,8 @@ test("the chase has its song from the moment she moves, a retry has it at once, 
   const k=open("boat",{take:6,limit:400}),near=n=>{for(let i=0;i<60*n;i++){const p=k.game.sets.get("ferry");k.game.put(k.game.riding,p.x+60,p.z-30,0,0);k.b.step()}};near(3);assert.equal(k.story.song,"take");
   for(let i=0;i<200&&!k.town.menu;i++)k.b.wait(1);k.retry();near(.5);assert.equal(k.story.song,"take");
 });
+test("her two warning horns reach him from the far side of the bay",()=>{
+  const h=open("boat",{take:5,limit:400}),{b,story:s,game:g}=h,heard=[],p=g.riding;b.watch.push(()=>{for(const e of g.events)if(e.what==="ferry")heard.push(gap(e,g.hero))});
+  const far=()=>{g.put(p,20,-344,0,0);b.wait(.1);assert.ok(gap(g.hero,{x:200,z:389})>600)};far();s.n.left=30.2;b.wait(.5);assert.equal(heard.length,1);
+  for(const o of buoys(g))g.smash(o,0,0);b.until?.(()=>s.step>5,undefined,{seconds:5});b.wait(1);assert.equal(heard.length,2);assert.ok(heard.every(d=>d<140),heard.join());
+});

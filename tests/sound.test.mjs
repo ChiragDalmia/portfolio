@@ -360,6 +360,9 @@ test("the next song cuts the old one off on the next beat, and comes in as soon 
   // Known beforehand, there is no gap at all.
   for(const key of needs("rain",0,"chorus").filter(([,k])=>!k))bank.ask(key[0],1,3);await run(1.5,hot);town.story.song="rain";sound.ask("music:chorus",1);at=card.currentTime;await run(1);assert.equal(groove.song+":"+groove.part,"rain:chorus");assert.ok(groove.entered-at<60/songs.strip.bpm+.1,"came "+(groove.entered-at));
 }));
+test("a held breath does not clear the shelf of the song it falls on",()=>booth(false,async({sound,town,card,run,groove})=>{
+  town.story.song="final";await run(8);sound.ask("hush",1);await run(6);assert.equal(groove.part,"hush");for(const [key] of needs("final",groove.size))assert.ok(card.currentTime-groove.bank.shelves.get(key).used<1.5,key+" was left to go");
+}));
 test("what is drawn ahead of time exists, and is what the song opens on",()=>{
   const ids=new Set(new Town(plan([]),{name:"Zip"}).story.missions.map(m=>m.id));
   for(const [id,list] of Object.entries(ahead))for(const next of Object.values(list).flat()){const [song,part="intro"]=next.split(":");assert.ok(songs[song]?.parts[part]||song==="hush",id+" waits for "+next);if(ids.size)assert.ok(ids.has(id),id);

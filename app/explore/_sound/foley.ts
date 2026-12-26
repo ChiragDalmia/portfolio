@@ -29,10 +29,10 @@ export class Foley {
     // The grandstand rises with the race.
     const grid=at(["grid"],38,420),noise=Math.max((grid?.level??0)*(.22+.4*pulse+.6*this.joy),.5*this.joy);this.stands.set(noise,grid?Math.max(1500,grid.cut):5000,.35,(grid?.pan??0)*.5);
     const reel=at(["drivein","dish"],5,60);this.whirr.set((reel?.level??0)*.4,reel?.cut??9000,.2,reel?.pan??0);
-    // Trolleys rattle while they roll. One that got away is heard all down an empty street, one on a string behind the car is mostly drowned by it, and one in the sea says nothing.
+    // Trolleys rattle while they roll. One that got away is heard all down an empty street and over his own engine, one on a string behind the car is mostly drowned by it, and one in the sea says nothing.
     for(const name of ["carts","cart"]){
       const p=sets.get(name),old=this.was.get(name);if(!p){this.was.delete(name);continue}this.was.set(name,{x:p.x,y:p.y,z:p.z});const v=old?Math.hypot(p.x-old.x,p.z-old.z)/.045:0;if(v<.3||v>70||p.y<.5)continue;
-      const one=name==="cart",tow=one&&c&&(p.x-c.x)*Math.sin(c.yaw)+(p.z-c.z)*Math.cos(c.yaw)<-2;this.wheel=ear.place({x:p.x,y:p.y+.7,z:p.z},one&&!tow?60:7,one?180:70);if(tow)this.wheel.level*=.5;this.shake=Math.max(this.shake,clamp(v/3.2));
+      const one=name==="cart",tow=one&&c&&(p.x-c.x)*Math.sin(c.yaw)+(p.z-c.z)*Math.cos(c.yaw)<-2;this.wheel=ear.place({x:p.x,y:p.y+.7,z:p.z},one&&!tow?60:7,one?180:70);this.wheel.level*=tow?.5:one&&c?5:1;this.shake=Math.max(this.shake,clamp(v/3.2));
     }
     const q=this.wheel;this.carts.set(this.shake*(q?.level??.5)*.9,q?.cut??9000,.07,q?.pan??0);if(this.shake<.01)this.wheel=undefined;
     for(let i=0;i<5;i++){const p=sets.get("light"+i),old=this.lights.get("light"+i);if(p){if(old!==undefined&&old!==p.on)put("switch",{x:p.x,y:p.y+3,z:p.z},1);this.lights.set("light"+i,p.on)}else if(old!==undefined)this.lights.delete("light"+i)}

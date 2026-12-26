@@ -58,9 +58,9 @@ export class Sound {
   put({layers,size,range,dip,drop}:Heard,p:{x:number;y:number;z:number},own:boolean){
     const {stage,bank,groove}=this.mix!,q=own?{d:0,pan:0,level:1,cut:18000}:this.ear.place(p,size,range);
     if(q.level<.012)return;
-    // Ten things breaking at once are one crash, not ten.
+    // Ten things breaking at once are one crash, not ten. Thunder and the ferry are never part of it.
     const now=stage.audio.currentTime;this.full=Math.max(0,this.full-(now-this.last)*9);this.last=now;
-    const share=1/(1+.22*this.full);this.full+=layers.length*.5;
+    const share=range>999?1:1/(1+.22*this.full);this.full+=layers.length*.5;
     for(const l of layers){
       const cast:Cast={bus:l.bus??"engine",level:l.level*q.level*share,pan:q.pan*.85,rate:l.rate,delay:(l.delay??0)+q.d/343,cut:Math.min(l.cut??18000,q.cut),echo:l.echo??.12+.14*clamp(q.d/40)};
       bank.soon(l.key,b=>stage.play(b,cast),own?.5:.3,/^(heel|toe):/.test(l.key)?4:3);
