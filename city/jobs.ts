@@ -34,7 +34,7 @@ export class Jobs {
       const d=this.pick(at,300,760,o=>o.building.style==="deco"||o.building.style==="shop"),smart=t.certs.has("cones");job.to=d;job.name=d.name;job.hot=smart;job.par=Math.round(gap(d,at)/12+14);job.pay=Math.round((60+gap(d,at)*.13)*(smart?1.6:1));job.car=g.hero.ride;
       const p=g.actors.filter(a=>!a.fixed&&!a.stay&&a.floor===undefined&&gap(a,g.hero)<60).sort((a,b)=>gap(a,g.hero)-gap(b,g.hero))[0];if(p){job.fare=p;g.actors=g.actors.filter(a=>a!==p);g.speak(g.zip,"Hop in!",1.6)}
     }else if(kind==="boat"){
-      const c=g.vehicle("boat")!;if(g.hero.ride!==c.id&&!c.driver)g.put(c,mooring.x,mooring.z,0,0);c.loan=true;job.stops=views.map(v=>({...v,y:0}));job.to=job.stops[0];job.name=job.stops[0].name;job.pay=220;job.par=150;job.car=c.id;
+      const c=g.vehicle("boat")!;if(g.hero.ride!==c.id&&!c.driver)g.put(c,mooring.x,mooring.z,mooring.yaw,0);c.loan=true;job.stops=views.map(v=>({...v,y:0}));job.to=job.stops[0];job.name=job.stops[0].name;job.pay=220;job.par=150;job.car=c.id;
       const p=g.actor("ferro")!;g.speak(p,"Three guests. Show them the sights!");
     }else{
       const roads=g.plan.tracks.filter(o=>o.way.traffic&&o.way.kind==="street"&&o.length>200),h=g.hero;let best:Vehicle|undefined;
