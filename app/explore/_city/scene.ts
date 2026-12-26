@@ -17,7 +17,7 @@ import { cityRig } from "./facade";
 import type { Guide } from "./guide";
 import type { Indoors } from "./indoors";
 import { Lens } from "./lens";
-import { Plate,Talk } from "./lettering";
+import { Talk } from "./lettering";
 import { Crowd } from "./folk";
 import { late,People } from "./people";
 import { Queue } from "./queue";
@@ -36,7 +36,7 @@ export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works
 export type Beat={strong:number;weak:number;ms:number};
 export class Scene {
   lit=new Set<string>();gone=false;town:Town;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;pool?:T.Mesh;cinema:Cinema;shadows:Shadows;scenery:Scenery;vehicles:Vehicles;people:People;crowd?:Crowd;guide?:Guide;talk:Talk;air:Particles;skids?:Skids;foam?:Foam;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors?:Indoors;
-  plate:Plate;canopy?:Canopy;bit:T.BufferGeometry;look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;loss=0;weather?:Weather;staging?:Promise<void>;effects?:typeof import("./effects");stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;unrest=3;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];
+  canopy?:Canopy;bit:T.BufferGeometry;look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;loss=0;weather?:Weather;staging?:Promise<void>;effects?:typeof import("./effects");stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;unrest=3;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];
   jobs:(()=>unknown)[]=[];weak:boolean;fine:boolean;bake?:Bake;baking?:Generator|null;sent?:Promise<void>;queue:Queue;busy=0;usual=8;fit?:boolean;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,town:Town,chunks:Chunk[]|undefined,o:Options){
     const {game}=this.town=town;this.small=o.small;this.calm=o.calm;this.level=o.level;this.fine=o.fine;this.weak=emulated(context);
@@ -46,7 +46,7 @@ export class Scene {
     this.cinema=new Cinema(this.renderer,o.small,light);this.shadows=new Shadows(this.renderer,light,o.small);light.direct.value=this.cinema.capable&&o.level<4?0:1;
     this.scenery=new Scenery(scene,light,game.plan,o.small,o.fine);this.vehicles=new Vehicles(scene,light,game,o.small,o.fine);this.people=new People(scene,light,this.renderer,o.small,o.fine);
     this.air=new Particles(scene,light,o.small?260:620);this.talk=new Talk(9);
-    this.plate=new Plate(scene,light);this.chart=new Chart(light,game.plan,o.stamps,o.works,o.small);
+    this.chart=new Chart(light,game.plan,o.stamps,o.works,o.small);
     const bit=new Mesh();bit.quad([0,0,0],[1,0,0],[1,1,0],[0,1,0],"#fff",1);this.bit=geometry(bit.build());
     this.lens=new Lens(game);if(chunks)this.lay(chunks);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);if(h.ride||game.world.ground(h.x,h.z,h.y)!=="sand")this.sand.left=0;
     // Coming back in the rain, the first picture is already grey and the road already wet.
@@ -164,12 +164,6 @@ export class Scene {
     this.beams(game,day.nightly>.1&&!town.room?day.nightly:0);
     if(games.cops.length&&!this.calm){const o=games.cops[Math.floor(this.time*2)%games.cops.length],on=Math.floor(this.time*9)%2;this.air.add({x:o.x+(on?.3:-.3)*Math.cos(o.yaw),y:o.y+1.95,z:o.z-(on?.3:-.3)*Math.sin(o.yaw),vx:o.vx,vz:o.vz,life:.12,size:.75,color:on?"#ff3b3b":"#3b7bff",alpha:.6,glow:1,drag:0})}
     this.canopy?.update(game,dt,this.time,!!town.room);
-    // The numbers live on the plate you drive.
-    const text=games.text;this.plate.mesh.visible=!!vehicles.plated;
-    if(c&&vehicles.plated){
-      this.plate.mesh.matrixAutoUpdate=false;this.plate.mesh.matrix.copy(vehicles.badge);this.plate.mesh.matrixWorldNeedsUpdate=true;
-      this.plate.set(text||Math.round(Math.hypot(speed(c),c.model==="plane"?c.vy:0)*3.6)+" KM/H");
-    }
     const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.3)-l.speed)*Math.min(1,dt*4);this.loss=Math.max(0,this.loss-dt);l.mute=Math.min(1,this.loss*2.2);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly)+.3*light.murk.value.z*day.nightly;l.shaft.set(.13,.085,.045).multiplyScalar(day.golden*.8+.15);if(inside){l.sun=undefined;l.bloom=.5;l.shaft.set(0,0,0)}
     return day;
   }
@@ -192,13 +186,13 @@ export class Scene {
     // Nobody sees a room before it has arrived.
     if(room&&!indoors){r.setRenderTarget(null);r.clear();return}focus.set(h.x,Math.max(0,h.y),h.z);ahead.copy(fwd);
     this.shadows.draw(this.scene,focus,ahead,room?indoors!.casters:this.scenery.still,this.casters(),this.version,this.level<3,h.y,room?indoors!.open?30:13:0);
-    this.vehicles.reflect(r,this.scene,this.vehicles.stand(focus),[this.people.group,this.air.mesh,...this.guide?[this.guide.marks]:[],this.plate.mesh],!room&&this.level<3&&(!this.small||this.level<2),this.light.direct);
+    this.vehicles.reflect(r,this.scene,this.vehicles.stand(focus),[this.people.group,this.air.mesh,...this.guide?[this.guide.marks]:[]],!room&&this.level<3&&(!this.small||this.level<2),this.light.direct);
     if(this.light.direct.value>.5){r.setRenderTarget(null);r.render(this.scene,this.eye)}
     else{this.light.blend.value=this.level>1?.5:.03;l.occlude=this.level<2?1:0;this.cinema.render(this.scene,this.eye,this.w,this.h,l,this.level>3?0:this.level>1?Math.min(2,this.samples):this.samples,this.time)}
     // Words and the map go on last, where no glow or sun can wash them out.
     r.autoClear=false;r.setRenderTarget(null);r.render(this.chart.up<.01?this.talk.scene:this.chart.scene,this.eye);r.autoClear=true;
   }
   *casters():Generator<Caster>{yield* this.scenery.moving;for(const f of this.scenery.fields)yield f.seen as unknown as Caster;if(this.crowd)yield* this.people.casters;if(this.canopy)yield this.canopy.mesh as Caster}
-  dispose(){this.gone=true;this.weather?.dispose();this.foam?.dispose();this.scenery.dispose();this.vehicles.dispose();this.crowd?.dispose();this.people.dispose();this.guide?.dispose();this.talk.dispose();this.plate.dispose();this.indoors?.dispose();this.chart.dispose();this.sand.dispose();this.notes.dispose();this.air.dispose();this.cinema.dispose();this.shadows.dispose();this.bake?.dispose();this.renderer.dispose()}
+  dispose(){this.gone=true;this.weather?.dispose();this.foam?.dispose();this.scenery.dispose();this.vehicles.dispose();this.crowd?.dispose();this.people.dispose();this.guide?.dispose();this.talk.dispose();this.indoors?.dispose();this.chart.dispose();this.sand.dispose();this.notes.dispose();this.air.dispose();this.cinema.dispose();this.shadows.dispose();this.bake?.dispose();this.renderer.dispose()}
 }
 const q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1);
