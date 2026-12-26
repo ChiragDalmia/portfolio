@@ -10,14 +10,15 @@ import { ARM,BROW,CALF,CHEST,CLAV,CORNER,EYE,FOOT,FORE,Feet,HAND,HEAD,JAW,LIDB,L
 import type { Light } from "./rig";
 import { Cast,readFigure,type Figure } from "./skin";
 import { Press } from "./squeeze";
+import type * as Wear from "./wardrobe";
 
 type Spot={x:number;y:number;z:number};
 // What a body does once its legs are gone. It comes after the first picture, before anybody can fall.
-export const late:{Doll?:typeof Doll}={};
+export const late:{Doll?:typeof Doll;clothes?:typeof Wear}={};
 type Sex="m"|"f";
 // Somebody in the world, and everything about how they have been moving that the next frame has to carry on from.
 export class Soul {
-  seed:number;cast:string;size=1;sex:Sex="m";dyes?:readonly number[];pose=new Pose();out=new Pose();off=new Float32Array(256);ox=0;oy=0;oz=0;fade=0;ease=.2;key="";
+  seed:number;cast:string;size=1;wide=1;sex:Sex="m";dyes?:readonly number[];wears?:Wear.Look;pose=new Pose();out=new Pose();off=new Float32Array(256);ox=0;oy=0;oz=0;fade=0;ease=.2;key="";
   feet=new Feet();phase=0;v=0;side=0;firm=1;lean=new Spring();roll=new Spring();bob=new Spring();twist=new Spring();was={v:0,yaw:0,x:0,y:0,z:0};turn=new Float32Array([0,0,0,1]);
   yaw=0;nod=0;eye=0;up=0;blink=1;next=1;dart=0;dartUp=0;until=0;talk=0;mood=0;act="";t=0;last=0;share=0;doll?:Doll;rise=0;calm=0;veil=0;hop=0;fresh=0;near=0;fog=0;fist=0;age=9;wait=0;seen=0;sx=0;sy=0;sz=0;pace=0;
   // Where they were last drawn, and where they are still coming from when a seat and the ground change places.
@@ -235,7 +236,7 @@ export class People {
     const c=this.casts.get(b.cast);if(!c)return;let turn=b.turn;
     if(b.glide>0){const k=smooth(b.glide);x+=(b.gx-x)*k;y+=(b.gy-y)*k;z+=(b.gz-z)*k;let dot=0,l=0;for(let i=0;i<4;i++)dot+=b.gt[i]*turn[i];for(let i=0;i<4;i++){A[i]=turn[i]*(1-k)+b.gt[i]*k*(dot<0?-1:1);l+=A[i]*A[i]}l=Math.sqrt(l)||1;for(let i=0;i<4;i++)A[i]/=l;turn=A}
     b.px=x;b.py=y;b.pz=z;b.pt.set(turn);const d=hypot(x-this.lens.x,y+1-this.lens.y,z-this.lens.z)*this.zoom;b.near=d;
-    c.add(b.out,x,y,z,turn,b.size,d<(this.small?5:9)?0:d<(this.small?14:26)?1:2,b.veil,b.dyes);
+    c.add(b.out,x,y,z,turn,b.size,d<(this.small?3.2:5.5)?0:d<(this.small?13:22)?1:2,b.veil,b.dyes,b.wide);
   }
   begin(eye:T.PerspectiveCamera){this.lens.copy(eye.position);this.zoom=Math.tan(eye.fov*PI/360)*1.9;this.frame++}
   end(){for(const c of this.casts.values())c.end()}
