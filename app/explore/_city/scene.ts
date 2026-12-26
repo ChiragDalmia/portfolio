@@ -66,7 +66,7 @@ export class Scene {
     this.guide=new Guide(scene,light);this.air=new Particles(scene,light,o.small?260:620);this.skids=new Skids(scene,light.time);this.foam=new Skids(scene,light.time,light);this.talk=new Talk(9);
     this.plate=new Plate(scene,light);this.chart=new Chart(light,game.plan,o.stamps,o.works,o.small);
     this.canopy=new T.Mesh(geometry(parachute()),this.scenery.paint);this.canopy.scale.setScalar(.01);this.canopy.shade=this.scenery.cast;this.canopy.layers.enable(3);this.canopy.visible=false;scene.add(this.canopy);
-    this.lens=new Lens(game);if(chunks)this.lay(chunks);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);
+    this.lens=new Lens(game);if(chunks)this.lay(chunks);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);if(h.ride||game.world.ground(h.x,h.z,h.y)!=="sand")this.sand.left=0;
     this.jobs.push(()=>this.chart.fit(this.eye.aspect));
     if(gear)this.crew();
     // The shaders write finished colour themselves, so drawing straight to the glass needs no second set.
