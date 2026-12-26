@@ -48,3 +48,11 @@ test("nothing of the city stands on the driving yard that borrows its view",()=>
   }
   assert.equal(bad,0);
 });
+test("friends are not doubles of each other, and a street has one mime at most",()=>{
+  let pairs=0,twins=0;
+  for(const at of [[-60,-60],[-170,-90],[-42,-268],[20,-150],[60,60],[-120,120]]){
+    const l=people(14,at).filter(a=>a.state!=="drive"&&!a.fixed&&Math.hypot(a.x-at[0],a.z-at[1])<80);
+    for(const [i,a] of l.entries())for(const b of l.slice(i+1)){const d=Math.hypot(a.x-b.x,a.z-b.z);assert.ok(a.kind!=="mime"||b.kind!=="mime"||d>60,"two mimes at "+at);if(d<1.8&&a.role&&b.role){pairs++;twins+=+(a.kind===b.kind)}}
+  }
+  assert.ok(pairs>12,"pairs "+pairs);assert.ok(twins<=pairs*.12,`${twins} doubles in ${pairs}`);
+});

@@ -99,11 +99,13 @@ export class Flow {
       let lead:Actor|undefined;
       // Whose stroll would lead across the ring road stays where he is.
       const far=nearestAlong(this.ring,s).d,roam=far>30||s.yaw!==undefined&&[-12,-6,6,12].every(k=>nearestAlong(this.ring,{x:s.x+Math.sin(s.yaw!)*k,z:s.z+Math.cos(s.yaw!)*k}).d>this.ring.way.width/2+1);
+      // Friends are not doubles of each other, and one mime is enough for any street.
+      const here=new Set<string>(),mimed=g.actors.some(a=>a.kind==="mime"&&Math.hypot(a.x-s.x,a.z-s.z)<90);
       for(const p of this.knot(s)){
         const y=w.floor(p.x,p.z,p.y,.7);if(!idle.length||Math.abs(y-p.y)>.6||w.hit(p.x,p.z,.45,y,1.7)||g.near(p.x,p.z).some(q=>Math.hypot(q.x-p.x,q.z-p.z)<props[q.kind][0]*q.size+.45)||!fresh&&!this.hidden(p.x,p.z,105)){if(!lead)break;continue}
-        let best=0,most=-1;idle.forEach((a,i)=>{const k=Math.min(400,Math.hypot(a.x-h.x,a.z-h.z))+(sandy.has(a.kind)===s.sand?500:0)+(p.role==="act"&&acts[s.sand?"sand":"town"].includes(a.kind)?900:0);if(k>most){most=k;best=i}});
+        let best=0,most=-Infinity;idle.forEach((a,i)=>{const k=Math.min(400,Math.hypot(a.x-h.x,a.z-h.z))+(sandy.has(a.kind)===s.sand?500:0)+(p.role==="act"&&acts[s.sand?"sand":"town"].includes(a.kind)?900:0)-(here.has(a.kind)?250:0)-(a.kind==="mime"&&(mimed||here.has("mime"))?3000:0);if(k>most){most=k;best=i}});
         const a=idle.splice(best,1)[0];Object.assign(a,{x:p.x,y,z:p.z,home:{x:p.x,z:p.z},axis:s.queue?undefined:s.yaw,walk:roam?p.walk:0,yaw:p.look??0,look:p.walk&&roam?undefined:p.look,role:p.role,pal:p.role==="pal"?lead:undefined,vx:0,vy:0,vz:0,goal:undefined,until:0,hush:0,sore:0,hp:2,cash:tempers[a.kind]?.cash??0});
-        lead??=a;n--;if(Math.hypot(a.x-at.x,a.z-at.z)<28)close++;
+        here.add(a.kind);lead??=a;n--;if(Math.hypot(a.x-at.x,a.z-at.z)<28)close++;
       }
     }
   }
