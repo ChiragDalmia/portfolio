@@ -19,7 +19,7 @@ export const specs:Record<string,Spec>={
 // A plane also hears its rudder and its throttle: power moves it, throttle sets it. Pitch is nose up. With no pitch at all, go is only the throttle.
 export type Drive={go:number;steer:number;boost:boolean;hop:boolean;pitch?:number;yaw?:number;power?:number;throttle?:number};
 // What a plane remembers: its throttle, how fast it rolls and pitches, how far into a stall it is, how much of it hangs below the floats, and a moment to find its feet.
-export type Wing={throttle:number;p:number;q:number;stall:number;low:number;right:number};
+export type Wing={throttle:number;p:number;q:number;stall:number;low:number;right:number;run?:boolean};
 export type Body={model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;charge:number;turbo:number;paid:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;sunk:number;slip?:{x:number;z:number};walls?:number[][];wing?:Wing};
 export const body=(model:string,x:number,y:number,z:number,yaw:number):Body=>({model,x,y,z,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,drift:0,charge:0,turbo:0,paid:0,wheel:0,air:0,crash:0,held:false,hopped:false,nx:0,nz:0,touch:0,sunk:0});
 export const speed=(b:Body)=>Math.hypot(b.vx,b.vz);
@@ -109,7 +109,9 @@ export function face(b:{yaw:number;pitch:number;roll:number},[l,u,f]:Axes){
 }
 // A plane goes where its wings and its propeller take it. Nothing levels it, nothing turns it and nothing holds its height.
 function soar(b:Body,s:Spec,world:World,input:Drive,dt:number){
-  const on=b.ground,{go}=input,clear=b.y-Math.max(0,world.floor(b.x,b.z,b.y,.75)),w=b.wing??={throttle:clear>3?.8:0,p:0,q:0,stall:0,low:0,right:0},pull=input.pitch??0,power=input.power??+input.boost,side=input.yaw??0;
+  const on=b.ground,{go}=input,clear=b.y-Math.max(0,world.floor(b.x,b.z,b.y,.75)),w=b.wing??={throttle:clear>3?.8:0,p:0,q:0,stall:0,low:0,right:0},power=input.power??+input.boost,side=input.yaw??0;let pull=input.pitch??0;
+  // Forward was the throttle on the run. Held on into the air it is still that, until it has been let go of once.
+  if(on&&go>0)w.run=true;else if(go<=0&&pull<=0)w.run=false;if(w.run)pull=Math.max(0,pull);
   const e=axes(b),[l,u,f]=e,fly=[b.vx,b.vy,b.vz],ease=(k:number)=>Math.min(1,k*dt);
   const v=Math.hypot(...fly),air=clamp((680-b.y)/200);let fore=dot(fly,f);
   b.touch=Math.max(0,b.touch-dt);w.right=Math.max(0,w.right-dt);b.held=input.hop;

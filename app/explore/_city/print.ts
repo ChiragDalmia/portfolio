@@ -91,8 +91,8 @@ export function footage(g:G,w:number,h:number,shot:number,t=0){
   if(shot===0)car(g,w*.5,h*.86,w*.62,"#d9433a");
   if(shot===1){ball(g,w*.5,h*.42,h*.2,"#c98a5e");slab(g,w*.5-h*.36,h*.62,h*.72,h*.5,h*.16,"#7b1f26");g.fillStyle=ink;g.beginPath();g.arc(w*.5,h*.36,h*.21,Math.PI,0);g.fill();g.fillRect(w*.5-h*.15,h*.4,h*.13,h*.06);g.fillRect(w*.5+h*.02,h*.4,h*.13,h*.06)}
   if(shot===2){car(g,w*.4,h*.86,w*.42,"#f2c22b");g.strokeStyle="#b9cdf0";g.lineWidth=u*.8;for(let i=0;i<26;i++){const x=i*53%100/100*w,y=i*31%70/100*h;g.beginPath();g.moveTo(x,y);g.lineTo(x-u*5,y+u*16);g.stroke()}}
-  if(shot===5){// The wreck that never was: the crew lowers a dented shell while the real car drives off whole.
-    const p=(t%7)/7;car(g,w*(.36+p*.9),h*.84,w*.3,"#f2c22b");within(g,w*.3,h*(.3+Math.min(1,p*2.4)*.54),()=>{g.strokeStyle="#c9ced6";g.lineWidth=u;g.beginPath();g.moveTo(0,-h);g.lineTo(0,-h*.16);g.stroke();g.rotate(.09);car(g,0,0,w*.3,"#7d6320")});text(g,"TAKE "+(1+Math.floor(t/7)%4),w*.05,h*.95,u*9,"#fff",type);slab(g,w*.62,h*.06,w*.34,h*.13,3,red);text(g,"NOT A WRECK",w*.79,h*.155,u*8.5,"#fff",plainly,"center")}
+  // The proof, small: a copy burns on the left while the real one goes home behind it.
+  if(shot===5){const p=(t%7)/7;car(g,w*(.36+p*.9),h*.8,w*.26,"#f2c22b");car(g,w*.3,h*.9,w*.4,"#2a2024");for(let i=0;i<14;i++){const k=(t*.9+i*.37)%1;ball(g,w*(.14+i*.024)+Math.sin(i*5+t*4)*u*2,h*(.74-k*.4),u*(9-k*7),k<.5?"#ffb347":"#ff6a2a")}}
   g.strokeStyle="rgba(255,255,255,.75)";g.lineWidth=Math.max(1,u);for(const [x,y,a,b] of [[.06,.08,1,1],[.94,.08,-1,1],[.06,.92,1,-1],[.94,.92,-1,-1]]){if(shot===5&&b<0)continue;g.beginPath();g.moveTo(w*x+a*u*9,h*y);g.lineTo(w*x,h*y);g.lineTo(w*x,h*y+b*u*9);g.stroke()}if(shot!==5||t%1<.5)ball(g,w*.12,h*.17,u*3.4,"#ff3324");
 }
 // Mr. Vale, live, in his kindest white suit. `t` is the time, `live` how far the grey has cleared, and `wanted` the name under the picture beside him.
