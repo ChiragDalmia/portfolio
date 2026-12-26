@@ -1,4 +1,4 @@
-import * as T from "../core.js";
+import * as T from "./engine";
 import { cellSize,nx,north as top,west as edge } from "../../../city/land";
 import type { Plan } from "../../../city/plan";
 import { paintMaterial } from "./rig";

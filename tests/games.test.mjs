@@ -1,3 +1,4 @@
+import "../city/later.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { plan } from "../city/plan.ts";

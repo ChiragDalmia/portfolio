@@ -1,6 +1,6 @@
-import * as T from "../core.js";
+import * as T from "./engine";
 import { clamp,mix,smooth } from "../../../city/spatial";
-import { grade } from "../cinema";
+import { grade } from "./engine";
 
 export const LAMPS=8;
 // Layers: 0 the view, 1 still casters, 2 seen in water, 3 moving casters, 4 still casters too many to redraw every frame.

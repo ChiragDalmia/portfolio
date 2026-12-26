@@ -1,4 +1,4 @@
-import * as T from "../core.js";
+import * as T from "./engine";
 import { clamp,hash,random,smooth } from "../../../city/spatial";
 import { coast,hill,north,nx,nz,cellSize,sample,shore,west } from "../../../city/land";
 import type { Prop } from "../../../city/plan";

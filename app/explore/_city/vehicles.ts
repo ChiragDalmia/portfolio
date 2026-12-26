@@ -1,5 +1,4 @@
-import * as T from "../core.js";
-import { WebGLCubeRenderTarget } from "./engine";
+import * as T from "./engine";
 import type { CarMesh } from "../../../city/cars";
 import type { Game,Vehicle } from "../../../city/game";
 import { badges,mounts,type Mount } from "../../../city/garage";
@@ -32,7 +31,7 @@ export class Vehicles {
   badge=new T.Matrix4();plated="";
   constructor(scene:T.Scene,light:Light,game:Game,small:boolean,fine:boolean){
     this.light=light;this.small=small;this.rows=Math.max(48,game.cars.length+16);this.cells=new Float32Array(this.rows*width*4);this.fleet=this.table();
-    this.round=new WebGLCubeRenderTarget(small?64:128,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});this.eyes=new T.CubeCamera(.3,420,this.round);
+    this.round=new T.WebGLCubeRenderTarget(small?64:128,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});this.eyes=new T.CubeCamera(.3,420,this.round);
     this.shared={...light,fleet:{value:this.fleet},round:{value:this.round.texture},rounded:{value:0},prints:{value:printed()}};
     this.fine=fine;this.shade=new T.ShaderMaterial({vertexShader:body,fragmentShader:shade,defines:{CAST:1},side:T.DoubleSide,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.2,polygonOffsetUnits:2});
     const g=new T.InstancedBufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array([-1,0,-1,-1,0,1,1,0,1,1,0,-1]),3));g.setIndex([0,1,2,0,2,3]);g.setAttribute("row",new T.InstancedBufferAttribute(Float32Array.from({length:this.rows},(_,i)=>i),1));

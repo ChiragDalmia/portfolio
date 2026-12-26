@@ -1,4 +1,4 @@
-import { chasing } from "./cast.ts";
+import { words } from "./cast.ts";
 import type { Game,Vehicle } from "./game.ts";
 import { specs } from "./ride.ts";
 import { clamp,wrap,type Point } from "./spatial.ts";
@@ -28,7 +28,7 @@ export class Hunt {
       if(front&&f<5&&off<3.4)this.push(c,h.vx+fz*(i%2?1:-1)*7,h.vz-fx*(i%2?1:-1)*7,4,dt);
       else this.push(c,h.vx*slow+px*go,h.vz*slow+pz*go,4,dt);
       const w=Math.hypot(c.vx,c.vz);if(w>top){c.vx*=top/w;c.vz*=top/w}
-      if(d<14&&g.time>this.word){this.word=g.time+7;Object.assign(g.heavy,{x:c.x,y:c.y,z:c.z});g.emit("honk",c,1,c.model);g.crowd.speak(g.heavy,g.crowd.word(chasing),2)}
+      if(d<14&&g.time>this.word){this.word=g.time+7;Object.assign(g.heavy,{x:c.x,y:c.y,z:c.z});g.emit("honk",c,1,c.model);g.crowd.speak(g.heavy,g.crowd.word(words.chasing),2)}
     });
     this.boxed=clamp(this.boxed+(round&&v<3.5&&h.state==="ride"?dt:-dt*2),0,5);
     return this.boxed>=4.5;

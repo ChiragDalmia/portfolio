@@ -1,3 +1,4 @@
+import "../city/later.ts";
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync,statSync} from "node:fs";
 import test from "node:test";

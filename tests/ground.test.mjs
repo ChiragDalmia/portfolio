@@ -1,3 +1,4 @@
+import "../city/later.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { along,junctions,nearestAlong,shore } from "../city/land.ts";

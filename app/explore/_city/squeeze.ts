@@ -1,4 +1,4 @@
-import * as T from "../core.js";
+import * as T from "./engine";
 
 // Pictures travel as small AVIF files and are packed into the blocks a graphics card reads by the card itself, so a street full of people costs a quarter of the memory and no thread stops to do it.
 export type Squeezed=T.Texture;

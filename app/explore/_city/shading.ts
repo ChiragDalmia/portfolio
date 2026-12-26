@@ -1,4 +1,4 @@
-import { finish } from "../cinema";
+import { finish } from "./engine";
 import { LAMPS } from "./daylight";
 
 // Light shared by everything outdoors: sun, sky, shadows, air and one physically based surface.

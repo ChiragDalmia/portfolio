@@ -1,5 +1,5 @@
 import type { Game } from "./game.ts";
-import type { Mission,Missions,Place } from "./missions.ts";
+import { gigs,type Mission,type Missions,type Place } from "./missions.ts";
 import { abreast,ahead,drive,lap,length,lift,type Line } from "./race.ts";
 import { specs,speed } from "./ride.ts";
 import { angle,clamp,mix,type Point } from "./spatial.ts";
@@ -186,4 +186,4 @@ const rain:Mission={id:"rain",title:"Catch that van",who:"nana",icon:"rain",ask:
       begin(m){m.say("courier","Oh! OH! The door! I thought that was the wind.",0)},
       tick(m){const c=m.go("van");c.goal={x:c.x,z:c.z,v:0};if(m.n.told)return true;return m.time>60?"He drove on with the door open.":undefined}},
   ],leave(m,g){const c=g.vehicle("van");if(c){c.goal=undefined;c.driver="npc"}m.go("nana-truck").loan=false}};
-export const gigs:Mission[]=[getaway,sprint,valet,leap,buoy,rings,race,rain];
+gigs.push(getaway,sprint,valet,leap,buoy,rings,race,rain);

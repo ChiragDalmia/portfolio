@@ -1,4 +1,4 @@
-import * as T from "../core.js";
+import * as T from "./engine";
 import type { Game } from "../../../city/game";
 import { easternmost,north,southern,west } from "../../../city/land";
 import type { Plan } from "../../../city/plan";

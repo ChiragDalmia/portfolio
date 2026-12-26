@@ -1,4 +1,4 @@
-import * as T from "./core.js";
+import * as T from "three";
 import { finish } from "./cinema";
 
 // One pooled, instanced draw for every puff, spark, drop and leaf in a scene.

@@ -1,4 +1,4 @@
-import * as T from "../core.js";
+import * as T from "./engine";
 import type { Geometry } from "../../../city/mesh";
 import { color,lightRig,type Light } from "./daylight";
 import { depthFragment,shader,vertex } from "./shading";

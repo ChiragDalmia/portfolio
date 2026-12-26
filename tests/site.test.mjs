@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {existsSync,readFileSync,readdirSync} from "node:fs";
+import {dirname,join} from "node:path";
 import {plan} from "../city/plan.ts";
 import {clutter,shape} from "../city/shape.ts";
 import {props} from "../city/props.ts";
@@ -18,3 +20,14 @@ test("the thread sends the same city the page would have made, nearest first",()
   for(const c of want){const o=got.find(o=>o.x===c.x&&o.z===c.z&&o.layer===c.layer);assert.deepEqual(new Uint8Array(o.geometry),new Uint8Array(c.geometry))}
 });
 test("a fault is told, not swallowed",()=>{posts.length=0;self.onmessage({data:{works:null,x:0,z:0}});assert.ok("fault" in posts.at(-1))});
+test("nothing the page loads needs the plan, the places or the shapes, which only the thread builds",()=>{
+  const heavy=/city\/(plan|places|shape|stock)\.ts$/,met=new Map(),open=(f,from)=>{
+    if(met.has(f))return;met.set(f,from);if(heavy.test(f))return;
+    for(const [,what,to] of readFileSync(f,"utf8").matchAll(/^(?:import|export)\s+(?!type\b)([^;]*?)\s*from\s*"(\.[^"]+)"/gm)){
+      if(/^\{[^}]*\}$/.test(what)&&what.slice(1,-1).split(",").every(n=>/^\s*type\s/.test(n)))continue;
+      const at=join(dirname(f),to).replaceAll("\\","/"),real=[at,at+".ts",at+".tsx"].find(n=>/\.tsx?$/.test(n)&&existsSync(n));if(real)open(real,f);
+    }
+  };
+  for(const f of readdirSync("app/explore/_city").filter(n=>/(?<!\.d)\.tsx?$/.test(n)))open("app/explore/_city/"+f,"the page");
+  assert.ok(met.size>40);assert.deepEqual([...met].filter(([f])=>heavy.test(f)),[]);
+});

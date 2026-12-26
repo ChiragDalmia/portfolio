@@ -1,4 +1,4 @@
-import * as T from "../core.js";
+import * as T from "./engine";
 import { clamp,offset } from "../../../city/spatial";
 import { coast,north,shore,southern,west,easternmost } from "../../../city/land";
 import { finish,house,start } from "../../../city/games";
@@ -6,7 +6,7 @@ import type { Board } from "../../../city/games";
 import type { Game } from "../../../city/game";
 import type { Town } from "../../../city/town";
 import { Mesh,type Geometry } from "../../../city/mesh";
-import { type Plan,type Prop,type Sign } from "../../../city/plan";
+import type { Plan,Prop,Sign } from "../../../city/plan";
 import { props,tinted,type PropKind } from "../../../city/props";
 import type { Chunk } from "../../../city/shape";
 import { FAR,MOVING,STILL,color,type Caster } from "./daylight";
