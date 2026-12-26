@@ -28,7 +28,9 @@ export const tops=({b,story,film})=>{
   for(const [todo,x,z] of [["Open the roof door",65,165.4],["Play the film",63.5,180.2],["Take the film cans",59.4,179.6],["Look over the edge",54.7,174.6]]){b.press(todo,{x,z,y:113.2},{seconds:30});film()}
   assert.ok(!story.film);
 };
-const play=h=>{h.film();rings(h);h.film();chase(h,()=>h.story.step>=5);h.film();jump(h);tops(h)};
+// Down the pavement and away from the square, on foot.
+const leave=h=>{for(const z of [208,236,268])if(!h.log.won)h.b.go({x:43,z},2.5,{seconds:30})};
+const play=h=>{h.film();rings(h);h.film();chase(h,()=>h.story.step>=5);h.film();jump(h);tops(h);leave(h)};
 
 const lost=(h,title)=>{for(let i=0;i<60*40&&!h.town.menu;i++)h.b.step(typeof title==="function"?title():{});assert.ok(h.town.menu,"nobody called for another take: step "+h.story.step+" "+h.town.todo)};
 
@@ -131,7 +133,7 @@ test("Jump! is a promise: whoever follows the marker and obeys it lands on the r
     assert.ok(g.hero.y>112,"from "+from.toFixed()+" m off and "+up.toFixed()+" m up, falling for "+late+" s, he came down at "+g.hero.y.toFixed(1));
   }
 });
-test("a visit that ends in the last film comes back to the film",()=>{const r=through("weather",h=>h.film(),{seconds:60,take:14,films:"watch"});assert.equal(r.lines.at(-1),"weather-screens-5")});
+test("a visit that ends in the last film comes back to the film",()=>{const r=through("weather",h=>{h.film();leave(h)},{seconds:80,take:14,films:"watch"});assert.equal(r.lines.at(-1),"weather-screens-5")});
 test("below the edge of the roof the way up is the lift, at once",()=>{
   const h=open("weather",{take:6}),{b,town,game:g}=h;h.film();b.wait(.5);b.off();Object.assign(g.hero,{x:47,z:176,y:120,vx:0,vz:0,vy:-9});b.step();assert.doesNotMatch(town.todo,/lift/);
   while(g.hero.y>111)b.step();assert.match(town.todo,/lift/);assert.ok(gap(town.goal,{x:52,z:176})<1);
@@ -151,5 +153,20 @@ test("Keep climbing is not taken back, How. waits for the door, and four misses 
 });
 test("the city looks up at the screens to the sad refrain, and nobody cheers",()=>{
   const h=open("weather",{take:14,films:"watch",limit:60}),{story:s,log}=h;h.b.wait(.2);assert.equal(s.song,"rain");assert.ok(log.events.some(e=>e.kind==="cue"&&e.what==="music:chorus"));
-  h.film();h.b.wait(1);assert.ok(log.won);assert.equal(log.events.find(e=>e.kind==="win").force,0);
+  h.film();leave(h);h.b.wait(1);assert.ok(log.won);assert.equal(log.events.find(e=>e.kind==="win").force,0);
+});
+test("he walks out through a street that stares and says nothing, watched or skipped, and after a new visit too",()=>{
+  for(const [take,films] of [[14,"watch"],[14,"skip"],[15,"skip"]]){
+    const h=open("weather",{take,films,limit:80}),{b,story:s,town,game:g,log}=h,how=take+" "+films;h.film();const from=log.events.length;b.wait(1);
+    const folk=g.actors.filter(a=>!g.named.has(a.id)&&a.kind!=="goon"&&a.kind!=="cop"&&gap(a,g.hero)<30);assert.ok(folk.length>35,how+": only "+folk.length+" people");
+    assert.ok(folk.every(a=>a.state==="still"&&a.clip!=="up"),how+": somebody has not heard");assert.equal(town.todo,s.missions[s.index+1].call);assert.equal(s.song,"rain");
+    leave(h);b.wait(.5);assert.ok(log.won,how+": the square will not let him go");assert.ok(!log.events.slice(from).some(e=>e.kind==="say"&&gap(e,{x:46,z:194})<16),how+": the crowd still has jokes");
+    assert.ok(!g.actors.some(a=>a.state==="still"&&!a.fixed),how+": somebody is left standing there");
+  }
+});
+test("nobody drives through the square while the city looks up",()=>{
+  for(let k=0;k<6;k++){
+    const h=open("weather",{take:13,films:"watch",limit:80}),{b,story:s}=h;b.wait(k*3+.3);const from=h.log.events.length;s.n.done=1;b.wait(.1);assert.equal(s.step,14);h.film();
+    assert.deepEqual(h.log.events.slice(from).filter(e=>/break|crash|hit/.test(e.kind)&&gap(e,{x:46,z:190})<14).map(e=>e.kind+" "+e.what),[]);
+  }
 });

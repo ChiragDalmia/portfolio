@@ -16,7 +16,7 @@ const sun=(hour:number)=>{mission.hour=hour};
 // Two of them are a head shorter than the rest, two are taller by a head of hair, and a lens that forgets it cuts somebody.
 const brow:Record<string,number>={nana:1.17,gupta:1.24,rosa:1.38,khan:1.6,skeet:1.6};
 // Whoever drives into the lens has gone round by the next street.
-const bypass=(s:Story,at:Point,r=13)=>{for(const c of s.game.cars)if(c.driver==="npc"&&c.track&&!c.keep&&near(c,at,r)){const l=c.track.length;s.game.place(c,c.track,(c.s+c.dir*44+l)%l,c.dir)}};
+export const bypass=(s:Story,at:Point,r=13)=>{for(const c of s.game.cars)if(c.driver==="npc"&&c.track&&!c.keep&&near(c,at,r)){const l=c.track.length;s.game.place(c,c.track,(c.s+c.dir*44+l)%l,c.dir)}};
 // A close shot: so far in front of a face, a little to one side, looking at it.
 const face=(s:Story,id:string,d=1.7,side=.5,fov=30):Look=>{const a=id==="max"?s.game.zip:s.who(id),yaw=id==="max"?s.game.hero.yaw:a.yaw,p=offset(a,yaw,side,d),e=a.y+(brow[id]??1.5);return [p.x,e+.08,p.z,a.x,e-.05,a.z,fov]};
 // The same, seen from just beside whoever they are talking to, or from beside a place.
@@ -26,8 +26,8 @@ const upon=(f:(s:Story)=>Look,to=f)=>(s:Story,k:number):Look=>{const l=mixed(f(s
 
 // The town is told to be afraid of him, politely, and it does as it is asked. Whoever is near stops, and turns away, or lifts a phone.
 const wary=new WeakMap<Story,Set<Actor>>();
-const thaw=(s:Story,all=true)=>{const l=wary.get(s),h=s.game.hero;for(const a of l??[])if(all||gap(a,h)>52){if(a.state==="still"&&!a.fixed)a.state="stroll";a.clip=a.hold=undefined;l!.delete(a)}};
-function chill(s:Story,dt:number,share=1){
+export const thaw=(s:Story,all=true)=>{const l=wary.get(s),h=s.game.hero;for(const a of l??[])if(all||gap(a,h)>52){if(a.state==="still"&&!a.fixed)a.state="stroll";a.clip=a.hold=undefined;l!.delete(a)}};
+export function chill(s:Story,dt:number,share=1){
   const g=s.game,h=g.hero;let l=wary.get(s);if(!l)wary.set(s,l=new Set());
   if(g.tick%10===0){
     thaw(s,false);

@@ -3,10 +3,11 @@ import type { Game,Loose,Vehicle } from "../game.ts";
 import type { Look,Shot } from "../film.ts";
 import { falling } from "../glass.ts";
 import { axes,speed } from "../ride.ts";
-import { clamp,offset,wrap } from "../spatial.ts";
+import { angle,clamp,offset,wrap } from "../spatial.ts";
 import type { Mark,Mission,Story } from "../story.ts";
 import type { Spot } from "../town.ts";
-import { crowd,kind,spot } from "./kit.ts";
+import { crowd,gap,kind,spot } from "./kit.ts";
+import { bypass,chill,thaw } from "./unit.ts";
 
 // Above the Weather. A first flight, then a line drawn through the sky by somebody else, and a roof to fall on.
 const mine="trainer-plane",his="vale-plane",roof={x:71,z:176,y:113.2},door={x:65,z:165.4},cans={x:59.4,z:179.6},need=5;
@@ -150,21 +151,28 @@ const label:Shot[]=[
   {from:()=>[59.62,114.95,179.9,59.48,114.1,180.58,34],to:()=>[59.58,114.8,180,59.48,114.1,180.58,32],say:["weather-take-2"],begin:s=>{s.strike("can");s.build("form");s.move("form",{x:59.48,z:180.6,y:roof.y+.9,yaw:Math.PI+.12,text:"GOLD SPORTS CAR||SUNDAY"})}},
   {from:()=>[60.9,115.2,178.9,60,114.55,181.9,40],tall:()=>[60.8,115.1,177.6,59.85,114.35,181.95,60],say:["weather-bill-1"],begin:s=>{s.strike("form");s.act(undefined,"bill");s.put("invoice",60.9,182.1,-1.75,roof.y);s.pose("invoice","write","clipboard")}},
 ];
+// Whoever drives past the square has gone round it. Held up behind the lens they would end in the hedges, and on somebody.
+const empty=(s:Story)=>bypass(s,{x:33,z:186},34);
 // What the light behind him was.
 const screens:Shot[]=[
   // What the cello said when Khan drove off, for the whole city this time. Over the heads of whoever stopped first, square on to the biggest of them.
-  {from:()=>[35.4,1.8,176.4,53,8.9,176,46],to:()=>[36.2,1.85,176.4,53,9.3,176,44],tall:(s,k)=>[32+k*.6,3.2,171,53,8.6,175.8,84],for:3.5,say:["weather-screens-1"],begin:(s,g)=>{plaza(s);s.song="rain";g.emit("cue",g.hero,1,"music:chorus")},tick:(s,g,t)=>{s.move("vision",{t:clamp(t/2)})}},
-  {from:()=>[36.6,4.2,176.4,53,10.4,176,40],to:()=>[37.4,4.4,176.3,53,10.5,176,38],tall:(s,k)=>[35+k*.4,4.6,172,53,10,175.8,82-k*2],for:4.9,say:["weather-screens-2"],begin:s=>s.move("vision",{t:1,text:s.town.name})},
+  {from:()=>[35.4,1.8,176.4,53,8.9,176,46],to:()=>[36.2,1.85,176.4,53,9.3,176,44],tall:(s,k)=>[32+k*.6,3.2,171,53,8.6,175.8,84],for:3.5,say:["weather-screens-1"],begin:(s,g)=>{plaza(s);s.song="rain";g.emit("cue",g.hero,1,"music:chorus")},tick:(s,g,t)=>{empty(s);s.move("vision",{t:clamp(t/2)})}},
+  {from:()=>[36.6,4.2,176.4,53,10.4,176,40],to:()=>[37.4,4.4,176.3,53,10.5,176,38],tall:(s,k)=>[35+k*.4,4.6,172,53,10,175.8,82-k*2],for:4.9,say:["weather-screens-2"],begin:s=>s.move("vision",{t:1,text:s.town.name}),tick:s=>empty(s)},
   // Where it comes from: one lamp, one camera, a clean pier and a man who is very sorry.
-  {from:()=>[353.4,4.6,191.1,352.35,4.2,187.5,30],to:()=>[353.3,4.6,190.8,352.3,4.22,187.5,28],tall:(s,k)=>[353.5,4.65,191.4-k*.3,352.3,4.05,187.5,44],for:3.9,say:["weather-screens-3"],begin:s=>{s.put("vale",352,187.5,.55,2.7);s.pose("vale",undefined,"mic");s.extra("lens","Camera","goon",353.25,188.8,Math.atan2(352-353.25,187.5-188.8),2.7);s.pose("lens",undefined,"camera")}},
+  {from:()=>[353.4,4.6,191.1,352.35,4.2,187.5,30],to:()=>[353.3,4.6,190.8,352.3,4.22,187.5,28],tall:(s,k)=>[353.5,4.65,191.4-k*.3,352.3,4.05,187.5,44],for:3.9,say:["weather-screens-3"],begin:s=>{s.put("vale",352,187.5,.55,2.7);s.pose("vale",undefined,"mic");s.extra("lens","Camera","goon",353.25,188.8,Math.atan2(352-353.25,187.5-188.8),2.7);s.pose("lens",undefined,"camera")},tick:s=>empty(s)},
   // The two of them at the edge, with nowhere in the city left to look.
   {from:()=>[51.4,114.95,175.9,54.7,114.55,175.3,33],to:()=>[51.6,114.95,175.85,54.7,114.6,175.3,30],tall:(s,k)=>[50.6+k*.3,115.1,175.6,54.7,114.4,175.4,58],for:3.3,begin:s=>{s.say("weather-screens-4",0);s.say("weather-screens-5",.1);s.place(54.7,174.7,-1.45,undefined,roof.y);s.put("invoice",54.6,175.9,-1.75,roof.y)}},
-  // And under what Invoice thinks of it, the whole street, looking up. The sun has come over the tower by now, and it is on their faces.
-  {hour:11,from:()=>[49.3,3.9,177.6,45,2.35,175.6,38],to:()=>[49,6,177.6,43.9,1.6,175.6,41],tall:(s,k)=>[49.3,4+k*2,177,45-k,2.2-k*.6,175.8,54],for:3.5,fade:"out",begin:s=>{street.forEach((_,i)=>s.pose("town"+i,i%4?"up":"point"))}},
+  // And under what Invoice thinks of it, the whole street, looking up at the last of the screens. It hangs where the morning comes round the
+  // corner of the tower, so the same low sun is on their faces.
+  {from:()=>[50.4,3.4,190.6,44,2.3,196,42],to:()=>[49.6,5.5,189.6,43.7,1.7,196,44],tall:(s,k)=>[50.4-k*.8,3.6+k*2,190.4-k*.8,44.8-k*.6,2.3-k*.6,196,56],for:3.5,fade:"out",begin:s=>{sunlit(s);street.forEach((_,i)=>s.pose("town"+i,i%4?"up":"point"))}},
 ];
 // Everybody else who was on their way to work. They are there from the first picture, so that all of them have a face by the last one.
 const plaza=(s:Story)=>crowd(s,Array.from({length:30},(_,i)=>{const x=47.7-i%6*1.35-(i%2)*.3,z=169+(i*5.3)%14;return {x,z,yaw:Math.atan2(52.6-x,176-z)}}),"still",0).forEach((a,i)=>{a.clip=i%5?"up":"look";a.hold=undefined});
-const onward=(s:Story)=>{for(const a of s.fans)if(a.state==="still"){a.state="stroll";a.clip=undefined}};
+const sunlit=(s:Story)=>[...street.map((_,i)=>s.who("town"+i)),...s.fans].map(a=>{a.z=a.home.z+20;a.yaw=angle(a,{x:53,z:189});return a});
+// Out of the tower and round its corner, with all of them in front of him.
+const out:Mark=[51.2,190.2,-1.05];
+// They have heard who he is. Now he has to walk out through them, and not one of them has anything to say to him.
+const shunned=(s:Story)=>{for(const a of sunlit(s))Object.assign(a,{fixed:false,state:"stroll",walk:6,home:{x:a.x,z:a.z},hush:s.game.time+9})};
 // The other plane tips a wing over the tower and leaves by the way it came. He needs both hands for the wheel, so his own flies level meanwhile.
 const level=(s:Story,g:Game,t:number)=>{const c=wing(g);if(c)glide(c,[[320,236,600],[over[0],over[4]!,over[1]],[over[0]-50,over[4]!,over[1]-78]],t,30)};
 const dropping:Shot[]=[
@@ -263,7 +271,9 @@ const steps=():Mission["steps"]=>[
   {film:label,begin:s=>{clear(s);rooftop(s,1);s.place(59.1,181.8,2.9,undefined,roof.y)}},
   // Something down there has begun to glow.
   job([58.6,180.6,-2.5,undefined,roof.y],{x:54.7,z:174.6},"Look over the edge",s=>{rooftop(s,1);s.put("invoice",60.9,182.1,-2.5,roof.y);s.pose("invoice","point","clipboard");s.build("vision");guests(s)}),
-  {mark:[58.6,180.6,-2.5,undefined,roof.y],film:screens,begin:s=>{rooftop(s,1);s.build("vision");guests(s)},end:s=>{onward(s);s.act();s.place(50.4,183,-1.6)}},
+  {mark:[58.6,180.6,-2.5,undefined,roof.y],film:screens,begin:s=>{rooftop(s,1);s.build("vision");guests(s)},end:s=>{s.act();s.place(...out)}},
+  {mark:out,begin:s=>{if(s.cold){guests(s);plaza(s);s.build("vision");s.move("vision",{t:1,text:s.town.name})}shunned(s);s.song="rain"},
+    goal:s=>{const [x,z]=s.missions[s.index+1].at;return {x,z}},todo:s=>s.missions[s.index+1].call!,tick:(s,g,dt)=>{chill(s,dt);return s.again||gap(g.hero,{x:53,z:189})>70},end:s=>thaw(s)},
 ];
 export const mission:Mission={id:"weather",title:"Above the Weather",hour:7.4,pay:0,call:"Take a boat to the airfield",at:[470,-98,0],end:"quiet",air:{wet:.3,fog:.08},dress:s=>{ferro(s)},steps:steps()};
 function handy(s:Story,c:Vehicle){
