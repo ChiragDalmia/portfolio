@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { gzipSync } from "node:zlib";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
-import { format, type Manifest } from "../../city/transport.ts";
+import { format, type Manifest, type Recording } from "../../city/transport.ts";
 import { names, packModels, readGlb } from "./models.ts";
 
 export const digest=(data:Uint8Array|string)=>createHash("sha256").update(data).digest("hex").slice(0,40);
@@ -30,6 +30,9 @@ export async function bundle() {
   // A recording for any line of the script goes in city/voice, named after the line: khan-drive.mp3 is "khan-drive".
   const booth="city/voice/",takes=existsSync(booth)?readdirSync(booth).filter(n=>n.endsWith(".mp3")).sort():[];
   if(takes.length)manifest.voices=Object.fromEntries(takes.map(n=>{const body=readFileSync(booth+n);return [n.slice(0,-4),[put(body,"mp3"),seconds(body)]]}));
+  // Recordings from the world. Where each one is cut is in marks.json; anything without a mark is a whole track for the radio.
+  const tapes="city/audio/",marks:Partial<Record<string,{kind:Recording[2];cuts:number[][]}>>=JSON.parse(readFileSync(tapes+"marks.json","utf8"));
+  manifest.audio=Object.fromEntries(readdirSync(tapes).filter(n=>n.endsWith(".mp3")).sort().map(n=>{const body=readFileSync(tapes+n),name=n.slice(0,-4),{kind="track",cuts=[]}=marks[name]??{};return [name,[put(body,"mp3"),seconds(body),kind,cuts] satisfies Recording]}));
   manifest.revision=digest(JSON.stringify(manifest));
   return {manifest,files};
 }

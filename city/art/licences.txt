@@ -1,11 +1,130 @@
 Port 510 • Chirag Dalmia
 
-The city, its characters, vehicles, motion and sound are original work made for
-this portfolio. The Explore posters, backdrops and share picture are drawn by
+The city, its characters, vehicles and motion are original work made for this
+portfolio. The sound is original too, but for the recordings listed below. The Explore posters, backdrops and share picture are drawn by
 the game. The tour, Grand Prix and Pit Wall illustrations belong to the same
 project. The profile subtitle was generated for this project using OpenAI image
 generation. The existing portrait is retained.
 
 The app uses the project’s Barlow Condensed and Inter fonts under the SIL
 Open Font License 1.1. Three.js is distributed under the MIT licence.
-No remote model, animation, sample, map or game asset is required.
+No remote model, animation, map or game asset is required.
+
+Sound recordings
+The engines, tyres, footsteps, sea, weather, crowds and impacts in city/audio
+are cut from real recordings. Everything else that is heard is worked out by
+the game itself.
+
+Port 510 original, generated for this game: radio-1, radio-2, radio-3, radio-4,
+sting-win, sting-jump, bike, v8.
+
+four: "2002-Honda-F20C.ogg" by Tyler Riddle, licensed under CC BY 3.0
+  https://creativecommons.org/licenses/by/3.0/
+  https://commons.wikimedia.org/wiki/File:2002-Honda-F20C.ogg
+  Changed: cut into short stretches, evened out in pitch and level.
+
+The rest come from the USC Cinema and Sunset Editorial sound effect tapes,
+digitised by Craig Smith and given to the public domain under CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/). They have been trimmed,
+cleaned and levelled. Name in the game, then the file it was cut from:
+
+https://archive.org/details/GOLD_TAPE_03_Aircraft-Light_Planes
+  prop: G03-05-Light_Plane_Steady.mp3
+https://archive.org/details/GOLD_TAPE_13_13.1_Cars
+  brake: G13.1-19-Car_with_Handbrake.mp3
+  spray: G13.1-30-Car_on_Wet_Road.mp3
+https://archive.org/details/GOLD_TAPE_14_Trucks
+  diesel: G14-07-Low_Rumbling_Truck.mp3
+https://archive.org/details/GOLD_TAPE_16_17_18_Ambience
+  beach-crowd: G16-04-Kids_Play_at_Beach..mp3
+  crickets: G16-07-Crickets_Near_and_Far.mp3
+  roll: G18-02-Highway_Traffic.mp3
+https://archive.org/details/GOLD_TAPE_21_Birds
+  birds: G21-04-Whistling_Birds.mp3
+https://archive.org/details/GOLD_TAPE_22_Boats
+  outboard: G22-07-Steady_Motor_Buzz.mp3
+  inboard: G22-14-Low-Pitched_Motor.mp3
+https://archive.org/details/GOLD_TAPE_24_Body_Falls
+  body: G24-02-Body_Fall_on_Dirt.mp3
+https://archive.org/details/GOLD_TAPE_26_Crashes
+  glass: G26-07-Windows_Breaking.mp3
+  metal: G26-08-Garbage_Cans.mp3
+  wood: G26-12a-Wood_Splinters.mp3
+https://archive.org/details/GOLD_TAPE_28_29_30_Crowds
+  crowd: G28-21-Crowd_Walla_at_Outdoor_Event.mp3
+https://archive.org/details/GOLD_TAPE_37_Horns
+  fog: G37-06-Fog_Horn.mp3
+  horn: G37-11-Car_Horn_Beeps.mp3
+  horn, horn-big: G37-12-Assorted_Car_Horns.mp3
+https://archive.org/details/GOLD_TAPE_53_54_Water
+  swell: G53-01-Quiet_Surf.mp3
+  wave: G53-03-Foamy_Surf.mp3
+  lap: G54-04-Pier_Lap.mp3
+  stroke: G54-26-Person_Swimming.mp3
+https://archive.org/details/Red_Library_Animals_Birds
+  birds: R01-24-Birds_Chirping_Outside.mp3
+  gull: R01-71-Close_up_Seagull.mp3
+  gull: R04-46-Seagulls_at_Beach.mp3
+https://archive.org/details/Red_Library_Cars_3
+  six: R16-54-Loud_Motor_Running.mp3
+https://archive.org/details/Red_Library_Doors
+  door: R09-30-Lightweight_Door.mp3
+  door: R09-35-Door_Being_Opened_and_Shut.mp3
+https://archive.org/details/Red_Library_Footsteps_1
+  step-wood: R10-21-Walking_with_Boots_on_Wooden_Floor.mp3
+  step-tile: R10-22-Shoes_on_Tile_Floor.mp3
+  step-wood: R10-24-Footsteps_on_Wooden_Floor.mp3
+https://archive.org/details/Red_Library_Footsteps_2
+  step-water: R10-31-Walking_in_Water.mp3
+  step-soft: R10-40-Muffled_Running_or_Jogging.mp3
+https://archive.org/details/Red_Library_Footsteps_4
+  step-sand: R19-19-Slow_Footsteps_Deep_Dirt.mp3
+  step-hard: R27-45-Footsteps_on_Hard_Surface.mp3
+https://archive.org/details/Red_Library_Nature_Rain
+  rain: R30-25a-Steady_Heavy_Rain.mp3
+https://archive.org/details/Red_Library_Water_1
+  splash: R23-10-Water_Splashes.mp3
+https://archive.org/details/Red_Library_Water_2
+  plunge: R23-45-Jumping_Into_Water.mp3
+https://archive.org/details/SSE_Library_AMBIENCE
+  cafe: AMBRest_Cafe_ambience_good_walla_CS_USC.mp3
+  dishes: AMBRest_Restaurant_background_walla_and_dishes_CS_USC.mp3
+  kids: AMBSchl_Kids_play_on_school_playground_outdoors_CS_USC.mp3
+  hum: AMBTraf_Distant_traffic_rumble_CS_USC.mp3
+  town: AMBTraf_Light_traffic_on_Sunset_Blvd_CS_USC.mp3
+https://archive.org/details/SSE_Library_BOATS
+  hull: BOATWash_Excursion_boat_with_water_surges_on_bow__CS_USC.mp3
+https://archive.org/details/SSE_Library_CROWDS
+  laugh: CRWDLaff_Small_group_laughing_loudly_indoors_several_CS_USC.mp3
+  cheer: CRWDReac_Crowd_reactions_oohs_ahh_cheering_laughing__CS_USC.mp3
+  gasp: CRWDReac_Horrified_crowd_reaction_exterior_CS_USC.mp3
+https://archive.org/details/SSE_Library_DESTRUCTION
+  crash-big: DESTRCrsh_Big_auto_car_crash_with_glass_CS_USC.mp3
+  crash: DESTRCrsh_Big_heavy_car_crash_CS_USC.mp3
+https://archive.org/details/SSE_Library_FIGHT
+  body: FGHTBf_Body_falls_on_dirt_grunts_CS_USC.mp3
+  punch: FGHTImpt_Body_hits_boxing_punches_very_noisy_CS_USC.mp3
+https://archive.org/details/SSE_Library_GLASS
+  glass: GLASBrk_Small_medium_glass_breaking_many_takes_CS_USC.mp3
+https://archive.org/details/SSE_Library_METAL
+  crash-big, crash: METLImpt_Car_Crashes_four_versions_CS_USC.mp3
+  crash: METLImpt_Car_crash_metal_sweetener_CS_USC.mp3
+  scrape: METLImpt_Car_crash_sweetener_sideswiping_fender_CS_USC.mp3
+  scrape: METLImpt_Metal_foley_for_car_crash_much_crunching_CS_USC.mp3
+  metal: METLImpt_Metal_objects_hitting_and_fall_CS_USC.mp3
+  belly: METLMvmt_Car_skids_on_its_belly_on_cement_foley_CS_USC.mp3
+https://archive.org/details/SSE_Library_RAIN
+  roof: RAINInt_Rain_on_a_flat_roof_CS_USC.mp3
+https://archive.org/details/SSE_Library_VEHICLES
+  car-door: VEHDoor_Car_door_movement_CS_USC.mp3
+  slide: VEHSkid_Car_skid_on_dirt_no_engine_CS_USC.mp3
+  chirp: VEHSkid_Car_skids_in_underground_garage_CS_USC.mp3
+  skid: VEHSkid_Choice_heavy_car_skids_medium_distance__CS_USC.mp3
+  squeal: VEHSkid_Dull_car_skids_might_work_as_sweeteners_CS_USC.mp3
+https://archive.org/details/SSE_Library_VOICES
+  grunt: VOXEfrt_Man_Grunts_CS_USC.mp3
+https://archive.org/details/SSE_Library_WATER
+  surf: WATRSurf_Close_up_surf_CS_USC.mp3
+https://archive.org/details/SSE_Library_WEATHER
+  thunder: THUN_Rolling_thunder_rumble_CS_USC.mp3
+  thunder: THUN_Thunder_long_distant_rolling_sound_CS_USC.mp3
