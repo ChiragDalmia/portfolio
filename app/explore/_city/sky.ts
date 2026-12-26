@@ -151,7 +151,7 @@ void main(){
     clear=max(clamp(foam,0.,1.),smoothstep(.2,-4.6,s));
   #endif
   #ifdef ROLL
-    clear*=smoothstep(-34.,-28.,s);
+    clear*=smoothstep(-34.,-28.,s)*smoothstep(.05,-1.6,s);
   #endif
   gl_FragColor=emit(fogged(c,world),clear);
 }

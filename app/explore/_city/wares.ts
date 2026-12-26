@@ -109,8 +109,8 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
   if(!cliff&&!bare){plainly(spot,v,face,dist,dx,dy,night,n,base,rough,metal,extra);return;}
   vec2 p=spot.xz,hillside=p-vec2(${hill.x}.,${hill.z}.);
   vec4 g=texture2D(grain,p*.021),f=texture2D(grain,p.yx*.173),m=texture2D(grain,p*.0043);
-  bool lawn=bare&&base.g>base.r*1.04;metal=0.;rough=.94;
-  vec3 given=base,c;vec2 s;float shine,near=1.-smoothstep(9.,34.,dist);
+  bool lawn=bare&&base.g>base.r*1.04&&spot.y>.1;metal=0.;rough=.94;
+  vec3 given=bare&&p.x>-20.&&spot.y<.1?vec3(.68,.56,.36):base,c;vec2 s;float shine,near=1.-smoothstep(9.,34.,dist);
   if(bare&&!lawn&&spot.y<4.5&&p.x>-20.){
     // Sand: lumps that feet left, the wind's own slow shapes, single grains close to the lens, and prints of bare feet.
     blended(1.,p,dx.xz,dy.xz,.42,g.g,c,s,shine);
@@ -131,7 +131,7 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
     base=pale*pow(c*2.,vec3(1.35))*(.86+.3*(g.b-.5)+.26*(m.r-.5)+.12);base*=mix(vec3(1.),vec3(.88,.93,1.02),smoothstep(.45,.75,m.b)*.4);
     base*=1.-.12*pressed*busy;base=mix(base,base*vec3(.42,.36,.27),line*.6*(1.-smoothstep(30.,80.,dist)));
     base*=mix(vec3(1.),vec3(.56,.52,.49),smoothstep(0.,1.,damp));k*=1.-max(damp*.6,film*.96);
-    float lip=reach-spot.y,edge=smoothstep(-.004,.006,lip)*smoothstep(.05,.008,lip),froth=clamp(max(edge*(.55+.6*f.r),smoothstep(.52+.4*since,1.,lace(p*.41))*smoothstep(0.,.06,lip)*(1.-since)*.8),0.,1.);
+    float lip=reach-spot.y,patchy=smoothstep(.4,.66,texture2D(grain,p*.031+last.z*.37).b*.6+texture2D(grain,vec2(p.y*.11,p.x*.034)+last.z*.21).r*.5)*(1.-.55*smoothstep(.1,.34,lip)),edge=smoothstep(-.004,.006,lip)*smoothstep(.05,.008,lip),froth=clamp(max(edge*(.55+.6*f.r),smoothstep(.5+.4*since+.9*(1.-patchy),1.1,mix(lace(p*.27),lace(p.yx*.55),g.r))*smoothstep(0.,.06,lip)*(1.-since)*.8*patchy),0.,1.);
     base=mix(base,vec3(.78,.75,.7),froth*(1.-smoothstep(120.,220.,dist)));
     n=normalize(mix(n,vec3(0.,1.,0.),soaked)+vec3(k.x,0.,k.y)*(1.-smoothstep(70.,190.,dist)));rough=mix(mix(.93,mix(.55,.13,soaked),damp),.7,froth);
   }else{
@@ -170,10 +170,11 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
       base=mix(base,rock*(.72+.5*smoothstep(.55,.75,layer)),stone);lumps=mix(lumps,k*1.9+folds*.7,stone);
     }
     // Scrub too small and too far to be a plant of its own.
-    float wild=high2*(1.-stone*.75)*smoothstep(26.,80.,dist);
+    bool side=steep>.28;vec2 lie=side?vec2(w.x>w.z?p.y:p.x,spot.y*1.15):p;
+    float wild=high2*(1.-stone*.75)*smoothstep(34.,100.,dist)*smoothstep(0.,.05,abs(steep-.28))*(side?smoothstep(0.,.25,abs(w.x-w.z)):1.),leafy=texture2D(grain,lie*.61).g-.5;
     if(wild>0.){
-      for(int i=0;i<2;i++){float z=i==0?.34:.19;vec2 q=p*z+float(i)*7.3,c=floor(q);float r=rnd(c);vec2 o=(fract(q)-.5-(vec2(fract(r*7.1),fract(r*13.7))-.5)*.5)/(.24+.2*fract(r*3.3));float d=dot(o,o),bush=step(r,.2+.62*moist)*smoothstep(1.,.7,d+(f.b-.5)*.8)*wild,under=step(r,.2+.62*moist)*smoothstep(1.9,.4,dot(o+sunDir.xz*.7,o+sunDir.xz*.7))*wild;
-        base*=1.-.45*under;base=mix(base,mix(vec3(.05,.075,.026),vec3(.12,.125,.045),fract(r*5.7))*(.7+.6*f.g),bush*.92);lumps=mix(lumps,vec3(o.x,.2,o.y)*1.1,bush);}
+      for(int i=0;i<2;i++){float z=i==0?.34:.19;vec2 q=lie*z+float(i)*7.3,c=floor(q);float r=rnd(c);vec2 o=(fract(q)-.5-(vec2(fract(r*7.1),fract(r*13.7))-.5)*.5)/(.24+.2*fract(r*3.3));float d=dot(o,o),bush=step(r,.2+.62*moist)*smoothstep(1.,.72,d+leafy*1.5)*wild,under=step(r,.2+.62*moist)*smoothstep(1.9,.4,dot(o+sunDir.xz*.7,o+sunDir.xz*.7))*wild;
+        base*=1.-.45*under;base=mix(base,mix(vec3(.05,.075,.026),vec3(.12,.125,.045),fract(r*5.7))*(.85+1.3*leafy),bush*.92);lumps=mix(lumps,vec3(o.x,.2-leafy,side?0.:o.y)*1.1,bush);}
     }
     base*=.55+.45*cleft2;
     n=normalize(n+lumps*(1.-.6*smoothstep(60.,260.,dist)));
@@ -309,10 +310,10 @@ function dressing(scenery:Scenery,small:boolean){
   for(let i=0;i<(small?110:300);i++){const z=-486+r()*540,edge=coast(z),k=r(),x=edge-(k<.4?6.5+r()*3.5:9+r()*22);if(x<74||!free(x,z,.3)||built(x,z,.1))continue;out.push({kind:k<.4?"weed":k<.72?"shell":k<.8?"star":k<.9?"stone":"drift",x,z,yaw:r()*6.3,size:k>=.8&&k<.9?.25+r()*.4:.8+r()*.6})}
   for(const p of plan.props){if(p.x<72||p.z>60||p.z<-486)continue;const k=r(),a=r()*6.3,x=p.x+Math.sin(a)*1.7,z=p.z+Math.cos(a)*1.7;if(p.kind==="parasol"&&free(x,z,.5))out.push({kind:k<.55?"towel":k<.8?"cooler":"flops",x,z,yaw:a+(r()-.5),tint:cloths[Math.floor(r()*6)]});else if(p.kind==="castle"&&free(x,z,.2))out.push({kind:"bucket",x:p.x+Math.sin(a)*1.3,z:p.z+Math.cos(a)*1.3,yaw:a,tint:cloths[Math.floor(r()*6)]})}
   // The hills: shrubs in drifts, grass between them, and stones where it is steep.
-  for(let i=0,n=0;i<16000&&n<(small?700:2600);i++){
+  for(let i=0,n=0;i<26000&&n<(small?700:2600);i++){
     const x=west+20+r()*(64-west),z=north+20+r()*(600-north),y=h(x,z);if(y<3.2||!off(x,z))continue;const slope=Math.abs(h(x+3,z)-h(x-3,z))+Math.abs(h(x,z+3)-h(x,z-3)),drift=Math.sin(x*.061+z*.043)+Math.sin(z*.09-x*.037+1)+Math.sin(x*.21)*.5;
     if(!free(x,z,.5)||built(x,z,.8))continue;const k=r();
-    if(slope>3.4){if(k<.12){out.push({kind:k<.07?"crag":"stone",x,z,yaw:r()*6.3,size:.6+r()*1.5});n++}else if(k<.2){out.push({kind:"tree",x,z,yaw:r()*6.3,size:.35+r()*.4,tint:["#7d8a4a","#6b7b42","#8b8a50"][Math.floor(r()*3)]});n++}else if(k<.8&&drift>-.5){out.push({kind:"shrub",x,z,yaw:r()*6.3,size:.8+r()*1.5});n++}}
+    if(slope>3.4){if(k<.12){out.push({kind:k<.07?"crag":"stone",x,z,yaw:r()*6.3,size:.6+r()*1.5});n++}else if(k<.3){out.push({kind:"tree",x,z,yaw:r()*6.3,size:.35+r()*.4,tint:["#7d8a4a","#6b7b42","#8b8a50"][Math.floor(r()*3)]});n++}else if(k<.8&&drift>-.5){out.push({kind:"shrub",x,z,yaw:r()*6.3,size:.8+r()*1.5});n++}}
     else if(drift>.1&&k<.75){out.push({kind:k<.34?"shrub":k<.62?"tuft":k<.68?"stone":"bloom",x,z,yaw:r()*6.3,size:.7+r()*.9});n++}
   }
   // Pots beside the doors of shops.
@@ -327,7 +328,7 @@ export class Wares {
   // The sea lies flat, but for a strip along the beach where the waves stand up.
   private roll(){
     const flat=this.water.material as T.ShaderMaterial,step=this.small?4:2.2,wide=this.small?14:26,from=-560,to=330,rows=Math.round((to-from)/step),piece=Math.ceil(rows/6),g=new T.Group();
-    const paint=new T.ShaderMaterial({uniforms:flat.uniforms,defines:{...flat.defines,ROLL:1},vertexShader:stand,fragmentShader:flat.fragmentShader,transparent:true});
+    const paint=new T.ShaderMaterial({uniforms:flat.uniforms,defines:{...flat.defines,ROLL:1},vertexShader:stand,fragmentShader:flat.fragmentShader,transparent:true,depthWrite:false});
     for(let a=0;a<rows;a+=piece){
       const n=Math.min(piece,rows-a),pos:number[]=[],lean:number[]=[],index:number[]=[];
       for(let j=0;j<=n;j++){const z=from+(a+j)*step,x=coast(z),e=(coast(z+1)-coast(z-1))/2,l=Math.hypot(1,e),calm=smooth((z-from)/40)*smooth((to-z)/40);
@@ -353,10 +354,14 @@ export class Wares {
     let first=true;
     for(const l of urgent){
       const [a,b]=await Promise.all([picture(files[shelf[l]+size+".color"]),picture(files[shelf[l]+size+".relief"])]);if(this.gone)return;await press.add(a,b,skins.coat.value,skins.relief.value,l);if(this.gone)return;have.add(l);
-      if(first){first=false;const probe=this.stock[0].meshes[0].clone(false) as T.InstancedMesh,dark=probe.clone(false) as T.InstancedMesh;dark.material=this.cast;const g=new T.Group();g.add(probe,dark);await ready(g);if(this.gone)return}
+      if(first){first=false;await ready(this.every(waiting[0].k.solids[0]));if(this.gone)return}
       for(const w of waiting)if(!w.f.ware&&[...w.k.of].every(i=>have.has(i))){w.f.ware=w.s;w.s.due=true;this.shadow(w.f,w.k);dirty()}
       if(have.has(0)&&have.has(1)&&have.has(2)&&have.has(3)&&have.has(4)&&have.has(5)&&have.has(7)&&have.has(10)&&have.has(14)&&!this.over)await this.ground(ready);
     }
+  }
+  // One of each way these paints are ever drawn, so no shader is made on the first step.
+  private every(g:T.BufferGeometry){
+    const all=new T.Group();for(const m of [this.paint,this.cast])for(const dyed of [true,false]){const o=new T.InstancedMesh(g,m,1);if(dyed)o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3),3);all.add(o)}return all;
   }
   // The far shadow map holds every one of a kind, so it is drawn from the plainest shape.
   private shadow(f:Field,k:Kind){
