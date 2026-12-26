@@ -45,7 +45,7 @@ float leafy(float a){vec2 e=max(abs(dFdx(lay)),abs(dFdy(lay)))*vec2(textureSize(
 const surfaceOf=/* glsl */`
 varying vec4 tone;varying vec3 bend;varying vec2 lay;varying vec3 what;varying vec3 dyed;
 uniform sampler2DArray coat;uniform sampler2DArray relief;uniform float blend;uniform vec4 subject;uniform vec3 lamp;
-uniform vec4 beam;uniform vec3 beamDir;
+
 ${common}
 ${facade.slice(0,facade.indexOf("#ifdef DRESSED"))}
 ${cover}
@@ -82,7 +82,7 @@ void main(){
   else if(cloth)extra+=base*(.4+.6*base)*key*max(0.,-nl)*.62*shadowAt(spot+sunDir*.3,sunDir)*(.8+.2*skin.g);
   vec3 c=surface(base,rough,metal,n,v,lightOn,open,low);
   if(lit)extra+=base*(night*3.4+.12);
-  if(beam.w>.01){vec3 d=spot-beam.xyz;float q=dot(d,d);if(q<2100.){float len=sqrt(q);extra+=base*vec3(1.5,1.4,1.2)*smoothstep(.76,.97,dot(d/len,beamDir))*beam.w*(1.-len/46.)*(1.-len/46.)*(.25+.75*max(0.,-dot(d/len,n)))*smoothstep(.4,3.,len);}}
+  extra+=base*beams(spot,n);
   gl_FragColor=emit(fogged(c+extra,spot),alpha);
 }`;
 const shadowOf=/* glsl */`

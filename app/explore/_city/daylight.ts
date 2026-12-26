@@ -2,7 +2,7 @@ import * as T from "./engine";
 import { clamp,mix,smooth } from "../../../city/spatial";
 import { grade } from "./engine";
 
-export const LAMPS=8;
+export const LAMPS=8,BEAMS=3;
 // Layers: 0 the view, 1 still casters, 2 seen in water, 3 moving casters, 4 still casters too many to redraw every frame.
 export const STILL=1,MIRROR=2,MOVING=3,FAR=4;
 export const color=(hex:string)=>new T.Color(hex).convertLinearToSRGB();
@@ -43,7 +43,7 @@ export const lightRig=()=>({
   nearMap:{value:null as T.Texture|null},farMap:{value:null as T.Texture|null},
   nearMat:{value:new T.Matrix4()},farMat:{value:new T.Matrix4()},casting:{value:new T.Vector4(0,0,0,0)},
   lamps:{value:Array.from({length:LAMPS},()=>new T.Vector4(0,0,0,0))},lamp:{value:new T.Vector3(1,.62,.27)},
-  beam:{value:new T.Vector4(0,0,0,0)},beamDir:{value:new T.Vector3(0,0,1)},
+  beam:{value:Array.from({length:BEAMS},()=>new T.Vector4(0,0,0,0))},beamDir:{value:Array.from({length:BEAMS},()=>new T.Vector3(0,0,1))},
   eye:{value:new T.Vector3()},reach:{value:250},subject:{value:new T.Vector4(0,0,0,0)},
   direct:{value:1},...grade(),
 });

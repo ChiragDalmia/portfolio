@@ -1,5 +1,5 @@
 import { finish } from "./engine";
-import { LAMPS } from "./daylight";
+import { BEAMS,LAMPS } from "./daylight";
 
 // Light shared by everything outdoors: sun, sky, shadows, air and one physically based surface.
 export const common=`
@@ -54,6 +54,18 @@ vec3 fogged(vec3 c,vec3 world){
   if(murk.z>0.){
     float a=max(0.,cameraPosition.y)*.19,b=max(0.,world.y)*.19,e=b-a,thin=abs(e)<.01?exp(-a):(exp(-a)-exp(-b))/e;vec2 o=world.xz-murk.xy;float sea=smoothstep(40.,150.,mix(cameraPosition.x,world.x,.6));
     c=mix(c,mist*1.15,(1.-exp(-murk.z*d*thin*(.4+1.2*texture2D(grain,world.xz*.0071+time*vec2(.0011,.0007)).r)*(.022+.05*sea+.06*exp(-dot(o,o)*.00016))))*.96);
+  }
+  return c;
+}
+// Low beams of the car you drive and of those nearest to it: wide, cut off at the height of the lamp, and brightest where the road begins to need it.
+uniform vec4 beam[${BEAMS}];uniform vec3 beamDir[${BEAMS}];
+vec3 beams(vec3 p,vec3 n){
+  vec3 c=vec3(0.);
+  for(int i=0;i<${BEAMS};i++){
+    float on=beam[i].w;if(on<.01)break;vec3 d=p-beam[i].xyz,w=beamDir[i];float l=dot(d,d);if(l>1764.||l<.3)continue;
+    l=sqrt(l);d/=l;float along=dot(d.xz,w.xz);if(along<.3)continue;float side=(d.x*w.z-d.z*w.x)/along;
+    float wide=exp(-side*side*3.2)+.5*exp(-side*side*22.),cut=mix(.1,1.,smoothstep(.035,-.012,d.y-w.y)),reach=smoothstep(42.,9.,l)*smoothstep(.6,4.5,l);
+    c+=vec3(1.5,1.38,1.16)*on*wide*cut*reach*(.42+.58*max(0.,-dot(d,n)));
   }
   return c;
 }
@@ -236,7 +248,7 @@ varying float kind;
 varying vec4 make;
 varying vec2 touch;
 ${common}
-uniform vec4 lamps[${LAMPS}];uniform vec3 lamp;uniform vec4 beam;uniform vec3 beamDir;
+uniform vec4 lamps[${LAMPS}];uniform vec3 lamp;
 #if defined(SWAY)||defined(PROP)
   uniform vec4 subject;varying float gone;
 #endif
@@ -327,13 +339,7 @@ void main(){
       if(q<196.){float fall=1.-q/196.;extra+=base*lamp*l.w*fall*fall*fall*(.3+.7*max(0.,dot(n,d*inversesqrt(q))));}
     }
   #endif
-  if(beam.w>.01){
-    vec3 d=spot-beam.xyz;float q=dot(d,d);
-    if(q<2100.){
-      float len=sqrt(q),cone=smoothstep(.76,.97,dot(d/len,beamDir));
-      extra+=base*vec3(1.5,1.4,1.2)*cone*beam.w*(1.-len/46.)*(1.-len/46.)*(.25+.75*max(0.,-dot(d/len,n)))*smoothstep(.4,3.,len);
-    }
-  }
+  extra+=base*beams(spot,n);
   #ifdef USE_INSTANCING_COLOR
     extra+=max(vec3(0.),pigment-1.)*1.6;
   #endif

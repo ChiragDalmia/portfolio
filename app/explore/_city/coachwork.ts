@@ -25,11 +25,17 @@ void main(){
   if(joint>0){vec4 q=cell(${first}+joint*2),t=cell(${first+1}+joint*2);if(kind==18)round=length(p.yz)/t.w;p=turned(q,p)+t.xyz;n=turned(q,n);if(kind!=18&&kind!=5)spot=p;}
   vec4 trim=cell(4),glow=cell(5),more=cell(6),ride=cell(14);float crush=0.;
   if(trim.w>.0&&(joint==0||kind!=18&&kind!=5&&kind!=19)){
+    vec3 half0=cell(15).xyz;float tail=0.;
     // The metal goes in where it was hit, towards the middle, and folds on the way.
     for(int i=0;i<${dents};i++){
-      vec4 d=cell(8+i);if(d.w<=0.)break;float reach=.28+d.w*1.5,far=distance(p,d.xyz);if(far>reach)continue;
-      float k=1.-far/reach;k*=k*(3.-2.*k);vec3 a=d.xyz/cell(15).xyz;vec3 way=abs(a.y)>max(abs(a.x),abs(a.z))?vec3(0.,-1.,0.):abs(a.x)>abs(a.z)?vec3(-sign(a.x),0.,0.):vec3(0.,0.,-sign(a.z));
-      float fold=.72+.28*sin(p.x*31.+p.y*47.+d.x*9.)*sin(p.z*37.-p.y*23.);p+=way*d.w*k*fold+vec3(0.,-.18,0.)*d.w*k*abs(way.z);crush=max(crush,k*min(1.,d.w*7.));
+      vec4 d=cell(8+i);if(d.w<=0.)break;vec3 a=d.xyz/half0;bool end=abs(a.z)>=abs(a.x);
+      // A hard knock from the front or the back buckles the lid, and tears one side of the bumper loose.
+      if(end&&d.w>.14){float q=abs(p.z-d.z),near=smoothstep(1.15,.2,abs(p.x-d.x));p.y+=step(.42,n.y)*smoothstep(.62,.72,p.y)*near*(d.w-.1)*.4*smoothstep(.22,.62,q)*smoothstep(1.35,.72,q);
+        if(i==0&&d.w>.2){float side=clamp(.5+p.x*(more.z>.5?.55:-.55),0.,1.),low=1.-smoothstep(.5,.62,p.y);tail=low*side*side*smoothstep(.8,.15,q)*min(.2,d.w*.5);p.y-=tail;p.z+=sign(d.z)*tail*.55;}
+      }
+      float reach=.3+d.w*1.7,far=distance(p*vec3(1.,.8,1.),d.xyz*vec3(1.,.8,1.));if(far>reach)continue;
+      float k=1.-far/reach;k*=k*(3.-2.*k);vec3 way=abs(a.y)>max(abs(a.x),abs(a.z))?vec3(0.,-1.,0.):abs(a.x)>abs(a.z)?vec3(-sign(a.x),0.,0.):vec3(0.,0.,-sign(a.z));
+      float fold=.74+.26*sin(p.x*17.+p.y*29.+d.x*9.)*sin(p.z*21.-p.y*13.+d.y*40.)+.1*sin(p.x*43.-p.z*37.+p.y*31.);p+=way*d.w*k*fold+vec3(0.,-.18,0.)*d.w*k*abs(way.z);crush=max(crush,k*min(1.,d.w*7.));
     }
   }
   vec3 world=vec3(dot(cell(0),vec4(p,1.)),dot(cell(1),vec4(p,1.)),dot(cell(2),vec4(p,1.)));
@@ -37,7 +43,7 @@ void main(){
     shown=row.y;
     away=world-cameraPosition;bend=vec3(dot(cell(0).xyz,n),dot(cell(1).xyz,n),dot(cell(2).xyz,n));
     vec4 coat=cell(3);vec3 c=pow(ink.rgb,vec3(2.2));c=kind==0?c*coat.rgb*(.55+.45*coat.rgb):kind==1?trim.rgb:kind==13?c*cell(7).rgb:c;
-    tone=vec4(c,ink.a);finishes=vec4(skin.xyz,float(kind));state=vec4(crush,trim.w,more.zw);
+    if(crush>.3&&kind>8&&kind<13)c*=.18;tone=vec4(c,ink.a);finishes=vec4(skin.xyz,float(kind));state=vec4(crush,trim.w,more.zw);
     // What each lamp gives off. One that has been hit stays dark.
     float on=kind==9?glow.x:kind==10||kind==8?max(more.y*.8,glow.y*5.):kind==11?(p.x>0.?glow.z:glow.w):kind==12?more.x:0.;
     lit=vec4(crush>.3?0.:on,ride.xyz);
@@ -54,7 +60,7 @@ void main(){vec2 q=abs(at)-wide+.3;float d=length(max(q,0.))+min(max(q.x,q.y),0.
 export const shade=`void main(){gl_FragColor=vec4(1.);}`;
 export const look=`
 varying vec3 bend;varying vec3 spot;varying vec4 tone;varying vec4 finishes;varying vec4 state;varying vec4 lit;varying float shown;
-uniform vec3 lamp;uniform samplerCube round;uniform float rounded;uniform sampler2D prints;uniform vec4 beam;uniform vec3 beamDir;
+uniform vec3 lamp;uniform samplerCube round;uniform float rounded;uniform sampler2D prints;
 ${common}
 ${facade}
 const float makes[${kinds.length*2}]=float[](${makes});
@@ -70,17 +76,17 @@ void main(){
   float grid=mesh(gl_FragCoord.xy*.5)*.25+mesh(gl_FragCoord.xy);
   // One degree of detail melts into the next, and a car in the way of the lens thins out.
   if(state.w>.01&&grid<state.w||shown<.999&&(shown>=0.?grid>=shown:grid<1.+shown))discard;
-  vec3 v=away/dist,at=away+cameraPosition,face=normalize(cross(dFdx(away),dFdy(away))),n=normalize(bend);
+  vec3 v=away/dist,at=away+cameraPosition,side=cross(dFdx(away),dFdy(away)),n=normalize(bend),face=dot(side,side)>0.?normalize(side):n; // A splinter thinner than a dot has no side, and one bad dot fills the whole picture.
   if(dot(face,v)>0.)face=-face;if(dot(n,face)<0.)n=-n;
   float crush=state.x,rough=finishes.x,metal=makes[kind*2],coat=makes[kind*2+1],ao=tone.a*tone.a,alpha=1.;
   vec3 base=tone.rgb,extra=vec3(0.),low=skyLow;
   // A dent breaks the light along its folds.
-  if(crush>.02&&kind!=18){vec3 g=texture2D(grain,spot.zy*1.9+spot.x).rgb+texture2D(grain,spot.xy*4.3).gbr-1.;n=normalize(mix(n,face,min(1.,crush*1.6))+g*crush*.55);}
+  if(crush>.02&&kind!=18){vec3 g=texture2D(grain,spot.zy*1.9+spot.x).rgb+texture2D(grain,spot.xy*4.3).gbr-1.;n=normalize(mix(n,face,min(.75,crush*1.2))+g*crush*.4);}
   float close=1.-smoothstep(5.,16.,dist);
   if(kind<2){
     float dirt=finishes.y,dust=dirt*smoothstep(1.05,.15,spot.y)*(.35+.9*texture2D(grain,spot.zy*.7+spot.x*.3).r);
     // Scratches show the primer and then the steel.
-    if(state.y>.0){float s=texture2D(grain,vec2(spot.z*.35+spot.x*.4,spot.y*9.)).g*.6+texture2D(grain,spot.zy*2.3).b*.4,k=smoothstep(.62,.7,s+crush*.42-.12+state.y*.03);base=mix(base,mix(vec3(.17,.165,.16),vec3(.42,.43,.45),smoothstep(.72,.8,s+crush*.3)),k);coat*=1.-k;rough=mix(rough,.5,k);}
+    if(state.y>.0){float s=texture2D(grain,vec2(spot.z*.35+spot.x*.4,spot.y*9.)).g*.45+texture2D(grain,vec2(spot.z+spot.x,spot.y)*3.1).b*.55,k=smoothstep(.62,.68,s+crush*.17-.1+min(state.y,2.)*.015);base=mix(base,mix(vec3(.17,.165,.16),vec3(.42,.43,.45),smoothstep(.7,.78,s+crush*.12)),k);coat*=1.-k;rough=mix(rough,.5,k);}
     base=mix(base,vec3(.17,.145,.115),dust);coat*=1.-dust;metal*=1.-dust;rough=mix(rough,.9,dust);
     // Flakes of metal in the paint, each at its own angle.
     if(kind==0&&close>0.){vec2 q=(abs(n.y)>.6?spot.xz:abs(n.x)>.6?spot.zy:spot.xy)*900.;vec3 f=vec3(cell2(floor(q)),cell2(floor(q)+7.),cell2(floor(q)+19.))-.5;n=n;extra+=base*key*close*(1.-dust)*pow(max(0.,dot(normalize(n+f*.55),normalize(sunDir-v))),240.)*6.*smoothstep(1.5,.2,length(fwidth(q))*.5);base*=1.+close*(f.x*.22)*smoothstep(2.,.3,length(fwidth(q))*.5);}
@@ -115,12 +121,14 @@ void main(){
   float sky=mix(.08,1.,smoothstep(.0,.8,ao))*mix(1.,mix(.3,1.,smoothstep(.1,1.2,spot.y)),smoothstep(.1,-.4,r.y));
   float fresnel=pow(1.-nv,5.);
   if(kind>5&&kind<9||kind==26){
+    // A window that took the blow is gone, but for the splinters that stick in the frame.
+    if(kind!=7&&kind!=8&&crush>.2){vec2 q=(abs(n.x)>.6?spot.zy:spot.xy)*7.;q=vec2(q.x+q.y*.6,q.y-q.x*.4);vec2 g=fract(q)-.5;if(crush>.24+.5*cell2(floor(q)+step(g.x,g.y)*31.))discard;}
     // Glass. The tint is what it takes away, the rest is what it gives back.
     float f=.075+.92*fresnel;if(!gl_FrontFacing&&kind!=26)f*=.45;
     vec3 c=seen(r,.0)*f*sky+key*cover*pow(max(dot(r,sunDir),0.),4000.)*9.*step(.0,dot(n,sunDir));
     alpha=kind==6?mix(.42,.7,fresnel):kind==7?.07+.2*fresnel:kind==8?.72:1.;alpha=max(alpha,f);
     vec3 own=kind==8?base*(key*nl*cover+amb)*.8+base*lit.x*1.6+vec3(lit.x*.35,0.,0.):base*(key*nl*cover*.25+amb*.5);
-    if(crush>.04||state.y>.55&&kind==6){vec2 q=(abs(n.x)>.6?spot.zy:spot.xy)-vec2(.13,.95);float k=cracks(q)*smoothstep(.0,.25,crush+state.y-.5);own=mix(own,vec3(.6)*(amb+key*nl*cover*.6),k*.8);alpha=max(alpha,k*.8);}
+    if(crush>.04||state.y>.55&&kind==6){vec2 q=(abs(n.x)>.6?spot.zy:spot.xy)-vec2(state.z*.9-.45,1.02);float k=max(cracks(q),state.y>1.2?cracks(q.yx*1.1+vec2(-.1,.42)):0.)*smoothstep(.0,.25,crush+state.y-.5);own=mix(own,vec3(.6)*(amb+key*nl*cover*.6),k*.8);alpha=max(alpha,k*.8);}
     c+=own*alpha;
     #ifndef GLASS
       gl_FragColor=emit(fogged(c,at),1.);return;
@@ -139,8 +147,8 @@ void main(){
   if(kind>8&&kind<13){vec3 hue=kind==9?vec3(1.,.96,.9):kind==10?vec3(1.,.028,.012):kind==11?vec3(1.,.34,.02):vec3(1.,.97,.92);extra+=hue*lit.x;}
   // The dials light the cabin a little.
   if(night>.02&&kind>12&&kind<16)extra+=base*vec3(.5,.62,.8)*lit.w*night*.16*(1.-ao*.5);
-  if(beam.w>.01){vec3 d=at-beam.xyz;float l=dot(d,d);if(l<2100.&&l>9.){float s=sqrt(l),cone=smoothstep(.76,.97,dot(d/s,beamDir));extra+=(base+.04)*vec3(1.5,1.4,1.2)*cone*beam.w*(1.-s/46.)*(1.-s/46.)*(.25+.75*max(0.,-dot(d/s,n)));}}
-  gl_FragColor=emit(fogged(c+extra,at),1.);
+  extra+=(base+.04)*beams(at,n);
+  gl_FragColor=emit(max(fogged(c+extra,at),0.),1.);
 }`;
 // Letters for the number plates, the faces of the dials and what is on the screen in the dash. All of it made up.
 let prints:T.Texture|undefined;
