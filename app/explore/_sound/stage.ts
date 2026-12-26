@@ -111,7 +111,7 @@ export class Stage {
   }
   // What a song needs and a race does not: more players, and an echo a dotted eighth long that crosses from side to side, so tunes keep time with themselves.
   reel(){
-    this.band.push(...this.voices(this.small?23:36));
+    this.band.push(...this.voices(this.small?35:36));
     const a=this.audio,into=a.createGain(),thin=a.createBiquadFilter(),dull=a.createBiquadFilter(),back=a.createGain(),lags=[0,1].map(()=>a.createDelay(1));
     thin.type="highpass";thin.frequency.value=260;dull.type="lowpass";dull.frequency.value=3200;back.gain.value=.38;
     into.connect(lags[0]).connect(lags[1]).connect(thin).connect(dull).connect(back).connect(lags[0]);

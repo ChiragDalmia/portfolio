@@ -145,10 +145,10 @@ export const songs:Record<string,Song>={
   }},
   // What he should have read before he signed it.
   rain:{bpm:66,key:5,calm:true,parts:{
-    intro:{bars:1,chords:"Gm",tracks:[{on:"keys",p:"1.......3...5...",v:.6,len:14},{on:"keys",p:"1...............",v:.6,len:16,up:-24}]},
+    intro:{bars:1,chords:"Gm",gain:1.7,tracks:[{on:"keys",p:"1.......3...5...",v:.6,len:14},{on:"keys",p:"1...............",v:.6,len:16,up:-24}]},
     // Four bars alone at the piano, and then the strings know. It has to be said before he is out of the car.
-    verse:{bars:4,chords:"Gm Eb/G Cm7 D7",tracks:[...grief,{on:"keys",t:"-:4 D5:4 Bb4:6 A4:2 | G4:12 -:4 | -:4 Eb5:4 C5:6 Bb4:2 | A4:12 -:4",v:.95,pan:.12}]},
-    second:{bars:4,chords:"Gm Bb/F Ebmaj7 D7",tracks:[...grief,{on:"keys",t:"-:4 D5:4 G5:6 F5:2 | D5:8 F4:4 G4:4 | Bb4:6 G4:2 D5:8 | C5:4 A4:4 F#4:8",v:.95,pan:.12}]},
+    verse:{bars:4,chords:"Gm Eb/G Cm7 D7",gain:1.7,tracks:[...grief,{on:"keys",t:"-:4 D5:4 Bb4:6 A4:2 | G4:12 -:4 | -:4 Eb5:4 C5:6 Bb4:2 | A4:12 -:4",v:.95,pan:.12}]},
+    second:{bars:4,chords:"Gm Bb/F Ebmaj7 D7",gain:1.6,tracks:[...grief,{on:"keys",t:"-:4 D5:4 G5:6 F5:2 | D5:8 F4:4 G4:4 | Bb4:6 G4:2 D5:8 | C5:4 A4:4 F#4:8",v:.95,pan:.12}]},
     chorus:{bars:8,chords:"Ebmaj7 F Gm Gm/F Ebmaj7 Cm7 D7sus D",gain:1.1,tracks:[
       {on:"keys",p:"1...3...5...3...",v:.46,len:8,pan:-.12},{on:"keys",p:"1...............",v:.7,len:16,up:-24,pan:-.16},{on:"bow",p:"1...............",v:.7,len:16,up:-24,cut:1500,pan:-.3},{on:"bow",p:"P",v:.32,len:16,cut:1900,wide:.6},
       {on:"bow",t:"G4:8 Bb4:8 | A4:12 C5:4 | D5:16 | Bb4:8 D5:8 | Eb5:12 D5:4 | C5:8 G4:8 | G4:16 | F#4:16",v:1.1,pan:.14,cut:4200},{on:"keys",t:"-:16 | -:12 C5:4 | D5:16 | -:8 D5:8 | Eb5:12 D5:4 | C5:8 G4:8 | G4:16 | F#4:16",v:.6,pan:.12}]},

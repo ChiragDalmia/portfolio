@@ -28,7 +28,7 @@ const quiet=(m?:object)=>!!m&&"end" in m&&m.end==="quiet";
 // The whole city by ear. Without a sound card or a worklet it says nothing.
 export class Sound {
   small:boolean;audio?:AudioContext;mix?:Mix;levels:{sound:Volume;music:Volume}={sound:2,music:2};ear=new Ear();
-  ground="sand";look=0;at={x:1e9,z:0};slow=0;paused=false;filled=false;gone=false;index=-1;step=0;greet=0;map=false;lull=0;full=0;last=0;deck=0;float=0;calm=0;above=false;story?:Story;told="";nod=0;card="";titled=-9;after=0;heard:Record<string,number>={};
+  ground="sand";look=0;at={x:1e9,z:0};slow=0;paused=false;filled=false;gone=false;index=-1;step=0;greet=0;map=false;lull=0;full=0;last=0;deck=0;float=0;calm=0;above=false;shown=false;story?:Story;told="";nod=0;card="";titled=-9;after=0;heard:Record<string,number>={};
   constructor(small:boolean,audio?:AudioContext){this.small=small;this.audio=audio}
   start(){
     if(this.gone)return;
@@ -104,9 +104,10 @@ export class Sound {
       const moved=Math.hypot(at.x-this.at.x,at.z-this.at.z);
       if(now>this.look&&moved>.8){this.look=now+.1;this.at={x:at.x,z:at.z};this.ground=footing(game,at.x,at.y,at.z)}
       rider.update(game,Math.min(dt,.1),now,this.ground,story.air.wet);rider.body(game,now);booth.update(story,game,this.ear,now);
-      const level=this.stakes(story,game,pulse.level,at,now,dt);
+      // Behind the retry sheet nothing is at stake, and no clock runs.
+      const level=story.failed?Math.min(.2,pulse.level):this.stakes(story,game,pulse.level,at,now,dt);
       this.lap();
-      groove.update(level,this.levels.music>0,{song:story.song,edge:Math.max(story.heat,signs.danger,.8*signs.chase),talk:booth.taped(story),left:story.film?0:town.left,ahead:story.mission?.song??ahead[story.mission?.id??""]});
+      groove.update(level,this.levels.music>0,{song:story.song,edge:Math.max(story.heat,signs.danger,.8*signs.chase),talk:booth.taped(story),left:story.film||story.failed?0:town.left,film:!!story.film,ahead:story.mission?.song??ahead[story.mission?.id??""]});
       if(now<this.slow)return;this.slow=now+.045;
       groove.meter=foley.update({game,air:story.air,ear:this.ear,now,pulse:level,ticking:groove.song==="hush",put:(name,p,force)=>this.put(hear({kind:"cue",...p,force,what:name},false,this.ground),p,false)});
       beach.update(game,story,this.ear,hour,now,this.ground,story.air.rain);
@@ -146,6 +147,8 @@ export class Sound {
     if(this.after&&now>this.after+7){if(groove.still===this.after)groove.back();this.after=0}
     if(next)this.greet=quiet(story.missions[this.index])?0:now+4.2;this.index=story.index;this.step=story.step;
     if(!film&&story.started){const todo=story.todo;if(on&&todo&&todo!==this.told&&now>this.nod){this.nod=now+1.5;groove.sting("step",muted)}if(todo)this.told=todo}
+    // The film hands him the wheel in the middle of something. Where it is quiet, everybody is still waiting for the moment itself.
+    if(this.shown&&!film&&!next&&story.game.riding&&story.heat>=.35)groove.start();this.shown=!!film;
     if(this.greet&&now>this.greet){this.greet=0;if(story.started&&!story.done&&!film)groove.sting("start",muted)}
   }
   // Words on the screen: the name of a scene, and the name of the film.
