@@ -100,3 +100,11 @@ test("another vehicle is a wall to the lens: the arm draws in without a jump and
         assert.ok(most<.6,`${model}: the lens jumped ${most.toFixed(2)} m`);assert.ok(least<far-.5,model+" did not matter");assert.ok(Math.hypot(l.x-hero.x,l.z-hero.z)>far-.4,"it never came back");game.cars=old;hero.ride="";hero.state="foot";
   }
 });
+test("getting out of a car never brings the lens up to his head, and it stays out of the car",()=>{
+  const old=game.cars;for(const model of ["comet","hatch","pickup"])for(const side of [-1,1])for(const yaw of [0,.9,1.8,2.7,-.9,-1.8]){
+    const x=28,z=-330;stand(x,z);game.cars=[];const s=specs[model],c=game.car("lens left",model,x-side*(s.r+.6),z,0,"#fff",hero.y);
+    const l=camera(yaw,{seconds:2}),far=Math.hypot(l.x-hero.x,l.z-hero.z,l.y-hero.y-1.5);game.cars=old;
+    assert.ok(far>1.9,`${model}, side ${side}, yaw ${yaw}: ${far.toFixed(2)} m from his head`);
+    const u=l.x-c.x,w=l.z-c.z;assert.ok(!(Math.abs(u)<s.r&&Math.abs(w)<s.spots.at(-1)+s.r&&l.y<c.y+s.tall),`${model}, side ${side}, yaw ${yaw}: the lens is inside it`);
+  }
+});
