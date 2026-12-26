@@ -20,8 +20,15 @@ export const specs:Record<string,Spec>={
 export type Drive={go:number;steer:number;boost:boolean;hop:boolean;pitch?:number;yaw?:number;power?:number;throttle?:number};
 // What a plane remembers: its throttle, how fast it rolls and pitches, how far into a stall it is, how much of it hangs below the floats, and a moment to find its feet.
 export type Wing={throttle:number;p:number;q:number;stall:number;low:number;right:number;run?:boolean};
-export type Body={model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;charge:number;turbo:number;paid:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;sunk:number;slip?:{x:number;z:number};walls?:number[][];wing?:Wing};
-export const body=(model:string,x:number,y:number,z:number,yaw:number):Body=>({model,x,y,z,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,drift:0,charge:0,turbo:0,paid:0,wheel:0,air:0,crash:0,held:false,hopped:false,nx:0,nz:0,touch:0,sunk:0});
+// What a car stands on: how far before and behind its middle the axles are, how high its weight sits, how much of the drive goes to the back, and its gears.
+type Chassis=[front:number,back:number,high:number,pull:number,gears:number];
+const usual:Chassis=[1.44,1.42,.5,1,5],chassis:Record<string,Chassis>={comet:[1.4,1.36,.38,1,6],gold:[1.4,1.36,.38,.7,6],racer:[1.75,1.7,.3,1,6],coupe:[1.42,1.42,.46,1,6],convertible:[1.38,1.38,.48,1,4],taxi:[1.46,1.46,.56,1,4],hatch:[1.27,1.25,.52,0,5],wagon:[1.55,1.47,.58,1,4],
+  pickup:[1.63,1.52,.72,1,5],van:[1.8,1.62,.82,0,5],camper:[1.88,1.88,.95,1,4],bus:[2.75,2.65,1,1,4],cart:[.82,.82,.45,1,1],buggy:[1.2,1.15,.5,1,4]};
+export type Ground="asphalt"|"pavement"|"grass"|"sand"|"wood"|"water";
+// How hard rubber holds on to each kind of ground, and how much of the speed it eats.
+const hold:Record<Ground,[grip:number,drag:number]>={asphalt:[1,0],pavement:[.96,0],wood:[.86,0],grass:[.66,.06],sand:[.6,.12],water:[.4,0]};
+export type Body={model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;charge:number;turbo:number;paid:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;sunk:number;rpm:number;gear:number;load:number;slip:number;surface:Ground;push:number;shift:number;seen?:number[];ease?:{x:number;z:number};walls?:number[][];wing?:Wing};
+export const body=(model:string,x:number,y:number,z:number,yaw:number):Body=>({model,x,y,z,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,drift:0,charge:0,turbo:0,paid:0,wheel:0,air:0,crash:0,held:false,hopped:false,nx:0,nz:0,touch:0,sunk:0,rpm:0,gear:1,load:0,slip:0,surface:"asphalt",push:0,shift:0});
 export const speed=(b:Body)=>Math.hypot(b.vx,b.vz);
 export const wheels=(s:Spec)=>s.kind==="car"||s.kind==="bike";
 const gravity=22,afloat=-.35,paddle=21,edge=14,press:number[][]=[];
@@ -65,8 +72,8 @@ export function ride(b:Body,world:World,input:Drive,dt:number){
     const c=world.hit(b.x,b.z,s.r,b.y,s.tall,.3);if(c){b.x+=c.nx*c.depth;b.z+=c.nz*c.depth;const into=Math.min(0,b.vx*c.nx+b.vz*c.nz);b.vx-=c.nx*into;b.vz-=c.nz*into}
     b.y=Math.max(world.floor(b.x,b.z,b.y,.3),b.y-(b.sunk<.4?.3:2.2)*dt);b.pitch+=(.55-b.pitch)*Math.min(1,dt*1.6);b.ground=false;return;
   }
-  const from={x:b.x,y:b.y,z:b.z,yaw:b.yaw};let deep=wedged(b,world,s),{x,y,z,yaw}=b;if(b.ground)b.slip=undefined;
-  if(s.kind==="plane")soar(b,s,world,input,dt);else steer(b,s,input,dt);
+  const from={x:b.x,y:b.y,z:b.z,yaw:b.yaw};let deep=wedged(b,world,s),{x,y,z,yaw}=b;if(b.ground)b.ease=undefined;
+  if(s.kind==="plane")soar(b,s,world,input,dt);else if(s.kind==="car"&&!b.wet)roll(b,s,world,input,dt);else steer(b,s,world,input,dt);
   const n=Math.max(1,Math.ceil(Math.hypot(b.vx,b.vy,b.vz)*dt/Math.min(.4,s.r*.7)));
   for(let i=0;i<n;i++){
     const ux=b.vx,uz=b.vz;press.length=0;move(b,s,world,input,dt/n);if(press.length||b.walls?.length)corner(b,s,world,{x,y,z,yaw},input.go<0,deep,dt/n);
@@ -80,7 +87,7 @@ export function ride(b:Body,world:World,input:Drive,dt:number){
       const drop=b.y<y;b.y=Math.max(b.y,y);b.yaw=yaw;b.x=x+ux*dt/n;b.z=z+uz*dt/n;now=wedged(b,world,s);
       // Backing out of a tight gap is always allowed. So is sliding off whatever it landed across.
       if(now<=deep+1e-6){b.vx=ux;b.vz=uz}else{b.x=x;b.y=y;b.z=z;b.vx*=-.2;b.vz*=-.2;b.spin*=-.2;now=deep}
-      if(drop){const c=world.hit(b.x,b.z,s.r,y-.35,s.tall,.75);let mx=(c?.nx??b.nx)*7*dt,mz=(c?.nz??b.nz)*7*dt;if(b.slip&&b.slip.x*mx+b.slip.z*mz<0){mx*=-1;mz*=-1}if(!shove(b,world,mx,mz)&&shove(b,world,-mx,-mz)){mx*=-1;mz*=-1}b.slip={x:mx,z:mz};b.vy=Math.max(b.vy,-1);now=wedged(b,world,s)}
+      if(drop){const c=world.hit(b.x,b.z,s.r,y-.35,s.tall,.75);let mx=(c?.nx??b.nx)*7*dt,mz=(c?.nz??b.nz)*7*dt;if(b.ease&&b.ease.x*mx+b.ease.z*mz<0){mx*=-1;mz*=-1}if(!shove(b,world,mx,mz)&&shove(b,world,-mx,-mz)){mx*=-1;mz*=-1}b.ease={x:mx,z:mz};b.vy=Math.max(b.vy,-1);now=wedged(b,world,s)}
       deep=now;break;
     }
     deep=now;({x,y,z,yaw}=b);
@@ -150,15 +157,81 @@ function soar(b:Body,s:Spec,world:World,input:Drive,dt:number){
   if(b.vx*ex+b.vz*ez>0){const t=Math.hypot(ex,ez)*2.4*dt*(b.vz*ex-b.vx*ez>0?-1:1),sn=Math.sin(t),cs=Math.cos(t),x=b.vx;b.yaw+=t;b.vx=x*cs+b.vz*sn;b.vz=b.vz*cs-x*sn}
   w.low=Math.max(5*Math.abs(a[1])-.2*o[1],1.5*o[1]+(n[1]<0?-2.7:2)*n[1],-3.4*n[1],-1.1*o[1])-1.5;
 }
-function steer(b:Body,s:Spec,input:Drive,dt:number){
+// What the tyres are on. Looked up again once the body has gone a stride.
+function feel(b:Body,world:World){
+  const at=b.seen;if(at&&(at[0]-b.x)**2+(at[1]-b.z)**2<.4&&Math.abs(at[2]-b.y)<.5)return;
+  b.seen=[b.x,b.z,b.y];b.surface=world.ground(b.x,b.z,b.y);
+}
+// Turns the engine over and finds a gear. Gives back how much of its pull reaches the wheels: none of it leaves the box while a gear goes in.
+function engine(b:Body,s:Spec,f:number,go:number,spun:number,dt:number){
+  const gears=(chassis[b.model]??usual)[4]*(s.kind==="car"?1:0)||(s.kind==="bike"?5:1),top=(g:number)=>s.top*1.04*((g+.35)/(gears+.35))**.86,back=f<-.4||go<0&&f<.5;
+  b.shift=Math.max(0,b.shift-dt);b.load+=(Math.max(0,back?-go:go)*(b.shift?.1:1)-b.load)*Math.min(1,dt*22);
+  if(back)b.gear=-1;else if(b.gear<1)b.gear=1;
+  if(!back&&!b.shift){const at=Math.abs(f)/top(b.gear);if(b.gear<gears&&at>(go>0?.94:.74)){b.gear++;b.shift=.14}else if(b.gear>1&&Math.abs(f)<top(b.gear-1)*(go>.5?.74:.5)){b.gear--;b.shift=.1}}
+  const want=clamp(.12+.88*Math.max(Math.abs(f)/(back?s.top*.28:top(b.gear)),go&&Math.abs(f)<4?.3*Math.abs(go):0)*(1+spun*.5),0,1.04);b.rpm+=(want-b.rpm)*Math.min(1,dt*(b.shift?14:18));
+  // It pulls hardest in the middle of its range.
+  return b.shift?.25:1.12-.9*(b.rpm-.66)**2;
+}
+// How much a tyre holds against how far it is made to slip, 1 being the most it has. Past that it lets go slowly.
+const bite=(x:number)=>{const a=Math.abs(x);return Math.sign(x)*(a<1?1.5*a-.5*a**3:Math.max(.74,1-.11*(a-1)))};
+// A car on its tyres. Braking and power move its weight between the axles, and each axle holds only as much as the weight on it. The driver has quick hands: he steers into a slide by himself.
+function roll(b:Body,s:Spec,world:World,input:Drive,dt:number){
+  const [front,back,high,pull]=chassis[b.model]??usual,long=front+back,{go}=input;let f=b.vx*Math.sin(b.yaw)+b.vz*Math.cos(b.yaw),l=b.vx*Math.cos(b.yaw)-b.vz*Math.sin(b.yaw);
+  b.turbo=Math.max(0,b.turbo-dt);b.touch=Math.max(0,b.touch-dt);b.held=input.hop;b.wheel=0;feel(b,world);
+  const top=s.top*(input.boost?s.boost:1)*(b.turbo>0?1.16:1),pace=clamp(Math.abs(f)/s.top);
+  if(!b.ground){
+    // In the air the wheel still nudges, and the engine races.
+    engine(b,s,f,go,.6,dt);b.slip=0;b.push=0;b.spin+=(input.steer*1.7-b.spin)*Math.min(1,dt*4);if(b.air>.1){l+=input.steer*13*dt;if(go<0||f<top)f+=go*9*dt}
+    b.vx=Math.sin(b.yaw)*f+Math.cos(b.yaw)*l;b.vz=Math.cos(b.yaw)*f-Math.sin(b.yaw)*l;b.yaw+=b.spin*dt;return;
+  }
+  const [grip,eat]=hold[b.surface],mu=grip*(b.surface==="sand"?1:1-.3*world.wet),most=(27+s.grip*3.6)*mu,brake=input.hop&&Math.abs(f)>1.5;
+  // What the driver asks for, along the road.
+  let drive=0,stop=0;const gain=engine(b,s,f,go,b.slip*(b.load>.5?1:0),dt);
+  if(go>0){if(f<-.3)stop=s.brake*go;else if(f<top)drive=Math.min((top-f)/dt,s.accel*(input.boost?1.5:1)*(b.turbo>0?1.5:1)*1.3*go*gain*(1-(f/top)**2*.86))}
+  else if(go<0){if(f>.5)stop=-s.brake*go;else drive=Math.max(go*s.accel*.7,(-s.top*.26-f)/dt)}
+  if(brake)drive*=.35;
+  // The weight it has on each axle, which lags a moment behind the push.
+  const lead=clamp(back/long-b.push*high/(26*long),.28,.74),hands=clamp(1-Math.abs(f)/9);let slid=0,worst=0;const h=dt/4,was=f;
+  const Cf=most*lead,Cr=most*(1-lead),fore=(want:number,has:number)=>{const x=want/(has*1.14);if(Math.abs(x)>1){slid=Math.max(slid,Math.min(1,(Math.abs(x)-1)*1.6+.25));return Math.sign(x)*has*1.14*.9}return want};
+  // Brakes let go just before the wheels lock. The handbrake does not.
+  const halt=Math.min(stop,most*1.15),dir=Math.sign(f),flow=Math.hypot(f,l),Xf=fore(drive*(1-pull),Cf)-dir*Math.min(halt*.64,Cf*1.2),Xr=fore(drive*pull,Cr)-dir*(brake?Cr*.3:Math.min(halt*.36,Cr*1.1));if(brake)slid=Math.max(slid,clamp(Math.abs(f)/14)*.8);
+  const side=(X:number,has:number,least:number)=>Math.sqrt(Math.max(least*least,1-(X/(has*1.25))**2)),Yf=Cf*side(Xf,Cf,.45),Yr=Cr*(brake?.42:side(Xr,Cr,.55));
+  // How fast it would turn if it had all the grip in the world, and no more than a dry road gives.
+  const full=Math.abs(f)<.01?0:input.steer*s.turn*clamp(Math.abs(f)/7)*Math.sign(f)*(1-pace*.62),limit=(27+s.grip*3.6)*Math.sqrt(mu)*.97/Math.max(Math.abs(f),4),ask=clamp(full,-limit,limit)*(brake?1.35:1);
+  for(let i=0;i<4;i++){
+    if(f>1.5){
+      const v=Math.max(f,6),drift=Math.atan2(l,v),nose=Math.atan2(l+front*b.spin,v),tail=Math.atan2(l-back*b.spin,v);
+      // Far enough round for the turn, a little more or less to catch the car up with it, and into the slide when the tail comes out.
+      const loose=clamp((Math.abs(tail)-.1)*5),wheel=clamp(ask*long/v+(ask-b.spin)*(.16+.1*loose)+drift*(brake?.45:.95)*loose,-.62,.62),a=clamp((wheel-nose)/.12,-1.25,1.25),r=-tail/.115,A=bite(a)*Yf,R=bite(r)*Yr;
+      worst=Math.max(worst,Math.abs(r),Math.abs(a)*.8);
+      f+=(Xf+Xr-A*Math.sin(wheel)*.45+l*b.spin)*h;l+=(A*Math.cos(wheel)+R-f*b.spin)*h;b.spin+=(front*A-back*R)/(front*back*1.05)*h;
+      // It never quite swaps ends unless it is made to, and what the tyres win back from a slide goes into the new heading.
+      const round=Math.abs(drift)-(brake?.75:.3);if(round>0&&drift*b.spin<0)b.spin-=b.spin*Math.min(1,round*(brake?9:14)*h);
+    }else{
+      const old=f;f+=(Xf+Xr)*h;if(go>=0&&old<0&&f>0&&stop||go<=0&&old>0&&f<0&&(stop||brake))f=0;l*=Math.exp(-(b.touch?s.grip:14)*mu*h);b.spin+=(ask-b.spin)*Math.min(1,h*16);
+    }
+    b.yaw+=b.spin*h;
+  }
+  if(f>4&&worst>1&&!stop){const lost=flow-Math.hypot(f,l);if(lost>0)f+=lost*.62*Math.min(1,worst-1)}
+  // At a crawl it simply rolls where it points.
+  if(hands>0&&f>0&&!brake){b.spin+=(ask-b.spin)*hands*Math.min(1,dt*9);l*=1-hands*Math.min(1,dt*7)}
+  const drag=(go===0&&!brake?.55:f>top?.8:.02+.53*clamp((f/top-Math.abs(go)/.75)*4))+eat*(1+pace);f-=f*Math.min(1,drag*dt);if(go===0&&Math.abs(f)<.4)f=0;
+  b.push+=(clamp((f-was)/dt,-50,50)-b.push)*Math.min(1,dt*9);b.slip=Math.max(clamp((worst-1)/1.7),slid);
+  // A long slide is worth something to whoever is watching.
+  const tail=clamp((worst-1)/1.2);b.drift+=((f>8?tail:0)-b.drift)*Math.min(1,dt*(tail>b.drift?10:5));
+  if(b.drift>.35&&f>9)b.charge=Math.min(1,b.charge+dt*(.3+.4*b.drift));else if(b.charge&&b.drift<.12){if(b.charge>.3)b.paid=b.charge;b.charge=0}
+  b.vx=Math.sin(b.yaw)*f+Math.cos(b.yaw)*l;b.vz=Math.cos(b.yaw)*f-Math.sin(b.yaw)*l;
+}
+// Two wheels, a hull, or a car that is swimming.
+function steer(b:Body,s:Spec,world:World,input:Drive,dt:number){
   const fx=Math.sin(b.yaw),fz=Math.cos(b.yaw),boat=s.kind==="boat";
   let f=b.vx*fx+b.vz*fz,l=b.vx*fz-b.vz*fx;
-  b.turbo=Math.max(0,b.turbo-dt);b.touch=Math.max(0,b.touch-dt);
-  const tap=input.hop&&!b.held;b.held=input.hop;
+  b.turbo=Math.max(0,b.turbo-dt);b.touch=Math.max(0,b.touch-dt);if(boat||b.wet)b.surface="water";else feel(b,world);
+  const grip=boat||b.wet?1:hold[b.surface][0]*(1-.25*world.wet),gain=engine(b,s,f,input.go,0,dt),tap=input.hop&&!b.held;b.held=input.hop;
   const best=b.wet?Math.min(s.top,paddle):s.top,top=best*(input.boost?s.boost:1)*(b.turbo>0?1.16:1),pace=clamp(Math.abs(f)/s.top);
   if(b.ground){
     const go=input.go,push=s.accel*(input.boost?1.5:1)*(b.turbo>0?1.9:1)*(boat?pace<.3?.75:1.3:1);
-    if(go>0)f+=f<0?s.brake*go*dt:f<top?Math.min(top-f,push*go*(1-(f/top)**2*.86)*dt):0;
+    if(go>0)f+=f<0?s.brake*go*dt:f<top?Math.min(top-f,push*go*(s.kind==="bike"?gain*1.04:1)*(1-(f/top)**2*.86)*dt):0;
     else if(go<0)f+=f>.5?Math.max(go*s.brake*dt,-f):Math.max(go*s.accel*.7*dt,-s.top*.26-f);
     // Coasting and overspeed both bleed away.
     const drag=go===0?.55:f>top?b.wet?1.5:.8:.02+.53*clamp((f/top-Math.abs(go)/.75)*4);f-=f*Math.min(1,drag*dt);
@@ -169,7 +242,7 @@ function steer(b:Body,s:Spec,input:Drive,dt:number){
     else if(b.charge){if(b.charge>.3&&!b.wet){b.paid=b.charge;b.turbo=.45+b.charge*1.15;f+=s.top*.07*b.charge}b.charge=0}
     b.drift+=((loose||Math.abs(l)>7?1:0)-b.drift)*Math.min(1,dt*(loose?9:4));
     b.wheel+=((s.kind==="bike"&&!loose&&input.go>0&&(stunt||b.turbo>0||input.boost&&f>2&&f<top*.42)?1:0)-b.wheel)*Math.min(1,dt*6);
-    const pull=Math.hypot(f,l);l*=Math.exp(-(b.wet?1.4:mix(s.grip,s.slide,b.drift))*dt);
+    const pull=Math.hypot(f,l);b.slip=boat?0:clamp((Math.abs(l)-2.2)/8);l*=Math.exp(-(b.wet?1.4:mix(s.grip,s.slide,b.drift)*grip)*dt);
     // What the tyres win back from a slide goes into the new heading.
     if(b.drift>.3&&f>0&&!boat)f=mix(f,Math.sqrt(Math.max(0,pull*pull-l*l)),.9*b.drift);
     const bite=clamp(Math.abs(f)/7)*(f<0?-1:1)*(1-pace*.62),turn=input.steer*s.turn*bite*(1+b.drift*.42);
@@ -242,7 +315,7 @@ function tilt(b:Body,s:Spec,world:World,v:number,dt:number){
   else if(b.ground){const a=world.floor(b.x+sx,b.z+sz,b.y,1.1),c=world.floor(b.x-sx,b.z-sz,b.y,1.1);pitch=-Math.atan2(clamp(a-c,-reach*2,reach*2),reach*2)-b.wheel*.62}
   else pitch=-Math.atan2(b.vy,Math.max(v,12))*.8;
   b.pitch+=(pitch-b.pitch)*Math.min(1,dt*(b.ground?boat?9:16:4));
-  const lean=s.kind==="bike"?clamp(-b.spin*clamp(v/22)*.42,-.75,.75):boat?-b.spin*pace*.3:b.spin*pace*.06;
+  const lean=s.kind==="bike"?clamp(-b.spin*clamp(v/22)*.42,-.75,.75):boat?-b.spin*pace*.3:0;
   b.roll+=(lean-b.roll)*Math.min(1,dt*9);
 }
 export function bounce(b:Body,nx:number,nz:number,depth:number,give=.28){
@@ -251,6 +324,6 @@ export function bounce(b:Body,nx:number,nz:number,depth:number,give=.28){
   // A gentle press just rests there. Only a real hit springs back.
   const hard=-into,back=hard<3?0:give;b.vx-=nx*into*(1+back);b.vz-=nz*into*(1+back);
   // A graze slides along the wall. A square hit costs the speed. Neither one ever turns the wheel for you.
-  const rub=1-Math.min(.5,Math.max(0,hard-2)*.008);b.vx*=rub;b.vz*=rub;
+  const rub=1-Math.min(.5,Math.max(0,hard-2)*.011);b.vx*=rub;b.vz*=rub;
   if(hard>4)b.crash=Math.max(b.crash,clamp((hard-4)/34));
 }
