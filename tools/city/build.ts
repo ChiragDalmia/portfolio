@@ -17,6 +17,15 @@ export function seconds(mp3:Uint8Array){
   }
   return Math.round(time*100)/100;
 }
+const zip=(body:Uint8Array)=>{const z=gzipSync(body,{level:9});z[9]=255;return z};
+// The vehicles by the first stretch of sand. How they look from far off is all the first picture needs.
+export const first=["coupe"];
+// Vehicles are drawn by tools/art and kept in city/art/cars. All of them travel once as they look from far off, and each one again, twice, for when it is near and when it is close enough to touch.
+export function vehicles(put:(body:Uint8Array,ext:string,packed?:Uint8Array)=>string){
+  const all=readdirSync("city/art/cars").filter(n=>n.endsWith(".far.bin")).map(n=>n.slice(0,-8)).sort(),read=(n:string,how:string)=>new Uint8Array(readFileSync("city/art/cars/"+n+"."+how+".bin")),store=(b:Uint8Array)=>put(b,"bin",zip(b));
+  const many=(names:string[])=>store(Buffer.concat(names.flatMap(n=>{const b=read(n,"far"),l=Buffer.alloc(4);l.writeUInt32LE(b.length);return [l,b]})));
+  return {first:many(all.filter(n=>first.includes(n))),rest:many(all.filter(n=>!first.includes(n))),mid:Object.fromEntries(all.map(n=>[n,store(read(n,"mid"))])),near:Object.fromEntries(all.map(n=>[n,store(read(n,"near"))]))};
+}
 // Packs are named after what they unpack to, so every system agrees on the name.
 export async function bundle() {
   const files=new Map<string,Uint8Array>();
@@ -24,7 +33,7 @@ export async function bundle() {
   const script=async(entry:string)=>put((await build({entryPoints:[entry],bundle:true,write:false,format:"esm",target:"es2022",minify:true})).outputFiles[0].contents,"js");
   const models=packModels(names.map(readGlb)),zipped=gzipSync(models,{level:9});
   zipped[9]=255;
-  const manifest:Manifest={format,revision:"",models:put(models,"bin",zipped),
+  const cars=vehicles(put),manifest:Manifest={format,revision:"",models:put(models,"bin",zipped),cars,
     sound:{render:await script("app/explore/_sound/worker.ts"),live:await script("app/explore/_sound/live.ts")},
     licences:put(Buffer.from(readFileSync("city/art/licences.txt","utf8").replaceAll("\r\n","\n")),"txt")};
   // A recording for any line of the script goes in city/voice, named after the line: khan-drive.mp3 is "khan-drive".
@@ -39,7 +48,7 @@ export async function publish(root="public/port510") {
   for(const name of readdirSync(packs))if(!files.has(name))rmSync(packs+name);
   for(const [name,body] of files)writeFileSync(packs+name,body);
   writeFileSync(root+"/current.json",JSON.stringify(manifest));
-  const line="export const pack="+JSON.stringify(manifest.models)+";\n";
+  const line="export const pack="+JSON.stringify(manifest.models)+";\n// Vehicles: how they look from far off, those by the beach first, then each of them closer.\nexport const cars:{first:string;rest:string;mid:Record<string,string>;near:Record<string,string>}="+JSON.stringify(manifest.cars)+";\n";
   if(readFileSync("city/pack.ts","utf8")!==line)writeFileSync("city/pack.ts",line);
   return {manifest,files};
 }

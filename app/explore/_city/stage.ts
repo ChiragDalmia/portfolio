@@ -92,9 +92,7 @@ export class Stage {
   // The first film of a visit opens on a finished picture. Once everything it needs is there, its first shot is drawn a few times behind the black, and the last time waits for the graphics card to finish.
   short({story:{film}}:Town){return this.open<(film&&film.i<0?1:5)}
   private settle(town:Town){
-    const {scene}=this,{film,started}=town.story,{players,light,renderer}=scene,{acting}=players;
-    // Glass with somebody behind it is one shader for every car, and one car stands in for all of them.
-    if(!this.glass&&acting){this.glass=true;const car=players.crew("sedan");if(car){acting.glaze(car,light,acting.seats.sedan,false);void scene.ready(car.pane!)}}
+    const {scene}=this,{film,started}=town.story,{players,renderer}=scene;
     if(this.open>4)return;if(started&&!film?.wait){this.open=9;return}if(!film?.wait)return;
     if(!this.open&&(scene.busy||players.short(town)||players.wanted.size))return;
     if(film.i<0)this.open=1;else if(++this.open===5){const gl=renderer.getContext();renderer.setRenderTarget(null);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))}

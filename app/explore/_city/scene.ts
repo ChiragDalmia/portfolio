@@ -25,6 +25,7 @@ import { Notes,Sand } from "./sand";
 import { common } from "./shading";
 import { heavens } from "./sky";
 import type { Stage } from "./stage";
+import { Vehicles } from "./vehicles";
 import type { Weather } from "./weather";
 
 const m=new T.Matrix4(),v=new T.Vector3(),fwd=new T.Vector3(),focus=new T.Vector3(),ahead=new T.Vector3();
@@ -53,7 +54,7 @@ let gear:[typeof Stage,typeof Weather,typeof Indoors,typeof import("./effects")]
 export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works:{title:string;x:number;z:number}[];level:number};
 export type Beat={strong:number;weak:number;ms:number};
 export class Scene {
-  gone=false;town:Town;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors?:Indoors;
+  gone=false;town:Town;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;vehicles:Vehicles;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors?:Indoors;
   plate:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;loss=0;shot?:Look;cuts=-1;stage?:Stage;weather?:Weather;staging?:Promise<void>;effects?:typeof import("./effects");stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;unrest=3;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;
   jobs:(()=>unknown)[]=[];weak:boolean;bake?:Bake;baking?:Generator|null;sent?:Promise<void>;busy=0;usual=8;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,town:Town,models:Map<string,ModelData>,chunks:Chunk[]|undefined,o:Options){
@@ -62,7 +63,7 @@ export class Scene {
     const {light,scene}=this;light.haze.value=.34;light.wind.value=.42;
     this.sky=heavens(light,o.fine,coastMap());scene.add(this.sky.dome,this.sky.water);
     this.cinema=new Cinema(this.renderer,o.small,light);this.shadows=new Shadows(this.renderer,light,o.small);light.direct.value=this.cinema.capable&&o.level<4?0:1;
-    this.scenery=new Scenery(scene,light,game.plan,o.small,o.fine);this.players=new Players(scene,light,models,game,o.small,o.fine);
+    this.scenery=new Scenery(scene,light,game.plan,o.small,o.fine);this.vehicles=new Vehicles(scene,light,game,o.small,o.fine);this.players=new Players(scene,light,this.vehicles,models,game,o.small,o.fine);
     this.guide=new Guide(scene,light);this.air=new Particles(scene,light,o.small?260:620);this.skids=new Skids(scene,light.time);this.foam=new Skids(scene,light.time,light);this.talk=new Talk(9);
     this.plate=new Plate(scene,light);this.chart=new Chart(light,game.plan,o.stamps,o.works,o.small);
     this.canopy=new T.Mesh(geometry(parachute()),this.scenery.paint);this.canopy.scale.setScalar(.01);this.canopy.shade=this.scenery.cast;this.canopy.layers.enable(3);this.canopy.visible=false;scene.add(this.canopy);
@@ -136,16 +137,13 @@ export class Scene {
   // The aircraft over the bay tows the name of whatever is being filmed.
   tow(game:Game,time:number){
     const w=3.72-time*.11,x=222+Math.cos(w)*116,z=-190+Math.sin(w)*230,yaw=Math.atan2(Math.sin(w)*116,-Math.cos(w)*230),y=25+Math.sin(time*.4)*1.2;
-    if(!this.players.waits("plane",99)){
-      const b=this.players.body("tow","plane",()=>({body:"#f0483e",scarf:"#fff7e8"}));b.p.rotate("Propeller",0,0,time*40);b.p.update();
-      m.compose(v.set(x,y,z),q.setFromEuler(e.set(0,yaw,-.12,"YXZ")),one);this.players.crew("plane")!.add(b.p,m);
-    }
+    this.vehicles.extra("tow","plane",m.compose(v.set(x,y,z),q.setFromEuler(e.set(0,yaw,-.12,"YXZ")),one),"#f0483e",time);
     const s=this.scenery;s.kite.position.set(x-Math.sin(yaw)*19.5,y+1.2,z-Math.cos(yaw)*19.5);s.kite.rotation.set(0,yaw-Math.PI/2,0);
     s.shout(this.advert);
   }
   advert="ONE MORE TAKE";mood={wet:0,rain:0,fog:0};
   prepare(town:Town,goal:Point&{y?:number}|undefined,dt:number,moved=false){
-    const {game,story,games}=town,{indoors,scenery,sky}=this,{eye,lens,light,players}=this,h=game.hero,c=game.riding;this.time+=dt;this.frame++;light.time.value=this.time;
+    const {game,story,games}=town,{indoors,scenery,sky}=this,{eye,lens,light,players,vehicles}=this,h=game.hero,c=game.riding;this.time+=dt;this.frame++;light.time.value=this.time;
     // A cut is a cut: the light, the weather and the lens are all where they should be on its first frame.
     const snap=this.cuts!==story.cuts;this.cuts=story.cuts;const was=this.shot;this.shot=story.film?story.film.view(story,this.calm,eye.aspect):story.now?.view?.(story,eye.aspect);if(snap){lens.still=true;this.version++}
     // Loading, and the first seconds of anything new, say nothing about how fast this machine is.
@@ -174,8 +172,8 @@ export class Scene {
     this.sky.dome.position.copy(eye.position);light.eye.value.copy(eye.position);light.subject.value.set(h.x,h.y+1,h.z,shot?0:1);
     players.squash+=(1-players.squash)*Math.min(1,dt*13);if(h.vy>3&&h.state==="foot")players.squash=Math.max(players.squash,1.07);
     fwd.set(Math.sin(lens.yaw),0,Math.cos(lens.yaw));
-    if(!town.room)this.tow(game,this.time);this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
-    players.free=!!shot;players.update(town,eye,dt,this.time,this.calm,!!shot||Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);if(shot&&story.film?.shot){lens.compose(game,story.film.shot,shot,players.bodies.values(),eye,dt);light.eye.value.copy(eye.position)}this.stage?.update(town,dt,this.time,this.calm);this.weather?.update(town,day.nightly,dt,snap);
+    this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
+    players.free=this.vehicles.free=!!shot;vehicles.begin();if(!town.room){this.tow(game,this.time);vehicles.update(game,eye,dt,this.time,this.calm,day.nightly,mood.wet)}vehicles.end();players.update(town,eye,dt,this.time,this.calm,!!shot||Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);if(shot&&story.film?.shot){lens.compose(game,story.film.shot,shot,players.bodies.values(),eye,dt);light.eye.value.copy(eye.position)}this.stage?.update(town,dt,this.time,this.calm);this.weather?.update(town,day.nightly,dt,snap);
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
     if(!town.room){this.scenery.update(town,this.time,dt,this.calm);if(this.scenery.fell(game)){if(!this.small)this.version++;if(this.bake?.ready)this.bake.lamps(this.scenery.lit())}}this.bake?.ease(story.film?snap?9:0:dt);this.scenery.sift(game,eye,this.spin);if(this.bake)this.bake.grass.visible=this.level<3&&!town.room&&this.bake.lawn(game.plan,eye.position.x,eye.position.z);
     this.effects?.trails(this,game,dt);this.air.step(dt);this.talk.mute=!!story.film;this.talk.update(this.time,eye,game.world);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide.lane(town.bowl,h.y);else this.guide.update(game,story.trail,!!town.room,pin??goal,!!pin,eye,story.track);
@@ -189,9 +187,9 @@ export class Scene {
     const cab=town.story.n.turn?game.vehicle("taxi"):undefined;if(cab&&this.time*1.5%1<.5){const f=Math.sin(cab.yaw),k=Math.cos(cab.yaw);for(const e of [1.95,-2])this.air.add({x:cab.x+f*e-k*.78*town.story.n.turn,y:cab.y+.74,z:cab.z+k*e+f*.78*town.story.n.turn,vx:cab.vx,vz:cab.vz,life:.06,size:e>0?.26:.22,color:"#ffa126",alpha:.9,glow:1,drag:0})}
     this.canopy.visible=h.state==="chute";if(this.canopy.visible){this.canopy.position.set(h.x,h.y+2.1,h.z);this.canopy.rotation.set(clamp(Math.hypot(h.vx,h.vz)*.018,0,.24),h.yaw,Math.sin(this.time*1.6)*.05,"YXZ")}
     // The numbers live on the plate you drive.
-    const text=games.text;this.plate.mesh.visible=!!players.plated;
-    if(c&&players.plated){
-      this.plate.mesh.matrixAutoUpdate=false;this.plate.mesh.matrix.copy(players.badge);this.plate.mesh.matrixWorldNeedsUpdate=true;
+    const text=games.text;this.plate.mesh.visible=!!vehicles.plated;
+    if(c&&vehicles.plated){
+      this.plate.mesh.matrixAutoUpdate=false;this.plate.mesh.matrix.copy(vehicles.badge);this.plate.mesh.matrixWorldNeedsUpdate=true;
       this.plate.set(text||Math.round(Math.hypot(speed(c),c.model==="plane"?c.vy:0)*3.6)+" KM/H");
     }
     // On film the rays leave the shadows dark, and a close-up hardly has any: faces come first.
@@ -205,13 +203,14 @@ export class Scene {
     // Near shadows go where the camera is looking, which in a film may be nowhere near the hero.
     if(this.shot){const [x,y,z,tx,ty,tz]=this.shot,k=Math.min(1,26/(Math.hypot(tx-x,tz-z)||1));away=Math.hypot(tx-this.lens.x,ty-this.lens.y,tz-this.lens.z);focus.set(x+(tx-x)*k,Math.max(0,y+(ty-y)*k),z+(tz-z)*k);ahead.multiplyScalar(0)}
     this.shadows.draw(this.scene,focus,ahead,room?indoors!.still:this.scenery.still,this.casters(),this.version,this.level<3,h.y,room?indoors!.open?30:13:0,away&&clamp(away*1.6,15,this.small?25:34));l.film=away>0;l.focus=this.level<2?away:0;
+    this.vehicles.reflect(r,this.scene,this.vehicles.stand(focus),[this.players.group,this.air.mesh,this.guide.marks,this.plate.mesh],!room&&this.level<3&&(!this.small||this.level<2),this.light.direct);
     if(this.light.direct.value>.5){r.setRenderTarget(null);r.render(this.scene,this.eye)}
     else{this.light.blend.value=this.level>1?.5:.03;l.occlude=this.level<2?1:0;this.cinema.render(this.scene,this.eye,this.w,this.h,l,this.level>1?0:this.samples,this.time)}
     // Words and the map go on last, where no glow or sun can wash them out.
     r.autoClear=false;r.setRenderTarget(null);r.render(this.chart.up<.01?this.talk.scene:this.chart.scene,this.eye);r.autoClear=true;
   }
   *casters():Generator<Caster>{yield* this.scenery.moving;for(const f of this.scenery.fields)yield f.seen as unknown as Caster;yield* this.players.casters;if(this.stage)yield* this.stage.casters;yield this.canopy as Caster}
-  dispose(){this.gone=true;this.stage?.dispose();this.weather?.dispose();this.scenery.dispose();this.players.dispose();this.guide.dispose();this.talk.dispose();this.plate.dispose();this.indoors?.dispose();this.chart.dispose();this.sand.dispose();this.notes.dispose();this.air.dispose();this.cinema.dispose();this.shadows.dispose();this.bake?.dispose();this.renderer.dispose()}
+  dispose(){this.gone=true;this.stage?.dispose();this.weather?.dispose();this.scenery.dispose();this.vehicles.dispose();this.players.dispose();this.guide.dispose();this.talk.dispose();this.plate.dispose();this.indoors?.dispose();this.chart.dispose();this.sand.dispose();this.notes.dispose();this.air.dispose();this.cinema.dispose();this.shadows.dispose();this.bake?.dispose();this.renderer.dispose()}
 }
 const q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1);
 function parachute(){
