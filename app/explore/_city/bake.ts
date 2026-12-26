@@ -97,7 +97,9 @@ void main(){
   vec2 cell=floor(eye.xz/${GAP})+vec2(gl_InstanceID%${ROW},gl_InstanceID/${ROW})-${ROW/2}.;
   float a=r1(cell),b=r1(cell+7.3);vec2 root=(cell+vec2(a,b))*${GAP};
   vec4 g=textureLod(groundMap,(root-field.xy)*field.z,0.);
-  float off=distance(root,eye.xz),tall=(.1+.17*b)*(1.-smoothstep(${ROW*GAP*.3},${ROW*GAP*.49},off))*smoothstep(.2,.9,-g.a)*step(g.r*1.05,g.g);
+  float off=distance(root,eye.xz),tall=(.1+.17*b)*(1.-smoothstep(${ROW*GAP*.3},${ROW*GAP*.49},off))*smoothstep(.2,.9,-g.a)*step(g.r*1.08,g.g);
+  // No lawn ends in a drop: a green awning or a planter does.
+  for(int i=0;i<4;i++){vec2 o=i<2?vec2(float(i)*4.-2.,0.):vec2(0.,float(i)*4.-10.);tall*=step(abs(textureLod(groundMap,(root+o-field.xy)*field.z,0.).a-g.a),1.1);}
   float t=position.y,turn=a*6.28;vec2 lean=vec2(sin(turn),cos(turn));
   vec3 p=vec3(position.x*lean.y+position.z*lean.x,0.,-position.x*lean.x+position.z*lean.y);
   p.xz+=(lean*(.3+.5*b)*tall+vec2(.05,.03)*wind*sin(time*1.7+root.x*.6+root.y*.4))*t*t;p.y=t*tall;

@@ -89,7 +89,24 @@ export function daylight(u:Light,hour:number,weather:{cover:number;sea?:boolean}
 const look=new T.Matrix4(),q=new T.Quaternion(),centre=new T.Vector3(),back=new T.Vector3(),upward=new T.Vector3(0,1,0),origin=new T.Vector3();
 const bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
 type Cascade={target:T.WebGLRenderTarget;camera:T.OrthographicCamera;key:string};
-export type Caster=T.Mesh&{shade?:T.Material};
+export type Caster=T.Mesh&{shade?:T.Material;parts?:number[]};
+// The runs of a tile's squares that a camera can see, in one matrix from the world to its picture.
+export function inside(parts:number[],m:ArrayLike<number>){
+  const runs:{start:number;count:number;materialIndex:number}[]=[];
+  for(let i=0;i<parts.length;i+=8){
+    const x=(parts[i+2]+parts[i+5])/2,y=(parts[i+3]+parts[i+6])/2,z=(parts[i+4]+parts[i+7])/2,a=parts[i+5]-x,b=parts[i+6]-y,c=parts[i+7]-z;
+    let seen=true;for(let k=0;k<2&&seen;k++)for(const s of [-1,1]){const p=m[3]+s*m[k],q=m[7]+s*m[k+4],r=m[11]+s*m[k+8];if(p*x+q*y+r*z+m[15]+s*m[k+12]+Math.abs(p)*a+Math.abs(q)*b+Math.abs(r)*c<0)seen=false}
+    if(!seen)continue;const last=runs[runs.length-1];if(last&&last.start+last.count===parts[i])last.count+=parts[i+1];else runs.push({start:parts[i],count:parts[i+1],materialIndex:0});
+  }
+  return runs;
+}
+// A tile in the picture draws from its first square in sight to its last.
+export function pare(mesh:Caster,parts:number[]){
+  mesh.onBeforeRender=(_r,_s,eye)=>{
+    const g=mesh.geometry;if(!(eye as T.PerspectiveCamera).isPerspectiveCamera){g.setDrawRange(0,Infinity);return}
+    const runs=inside(parts,look.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse).elements),last=runs[runs.length-1];g.setDrawRange(runs[0]?.start??0,last?last.start+last.count-runs[0].start:0);
+  };
+}
 export class Shadows {
   renderer:T.WebGLRenderer;light:Light;small:boolean;
   near:Cascade;far:Cascade;
@@ -148,9 +165,11 @@ export class Shadows {
       if(near){
         const half=room||(this.small?25:34);
         this.aim(this.near,centre.copy(focus).addScaledVector(ahead,room?0:half*.62).clone(),half,460,light.nearMat.value);
+        look.multiplyMatrices(this.near.camera.projectionMatrix,this.near.camera.matrixWorldInverse);
+        for(const m of still)if(m.parts&&m.shade){m.geometry.groups=inside(m.parts,look.elements);m.material=[m.shade]}
         renderer.setRenderTarget(this.near.target);renderer.render(scene,this.near.camera);
       }
-    }finally{for(const [m,old] of swapped)m.material=old;renderer.autoClear=clear}
+    }finally{for(const [m,old] of swapped)m.material=old;for(const m of still)if(m.parts)m.geometry.groups=[];renderer.autoClear=clear}
     light.casting.value.x=near?1:0;light.casting.value.y=1;
   }
   dispose(){for(const c of [this.near,this.far]){c.target.depthTexture?.dispose();c.target.dispose()}}

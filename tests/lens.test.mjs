@@ -75,3 +75,17 @@ test("a stranger's words stop at a wall, and carry across an open street",async(
   const {Talk}=await load("lettering.ts"),d=shops[0],[ax,az]=beside(d,0,6),[bx,bz]=beside(d,2,-14),[cx,cz]=beside(d,7,6),at=(x,z)=>new T.Vector3(x,d.y+2.2,z),walled=(a,b)=>Talk.prototype.walled(world,a,b);
   assert.equal(walled(at(ax,az),at(bx,bz)),true);assert.equal(walled(at(ax,az),at(cx,cz)),false);
 });
+
+test("a block is drawn in parts, and no part in sight is left out",async()=>{
+  const {inside}=await load("daylight.ts"),tiles=chunks.filter(c=>c.layer==="solid"),m=new T.Matrix4(),v=new T.Vector3();let drawn=0,all=0;
+  for(const c of tiles){let n=0;for(let i=0;i<c.parts.length;i+=8){assert.equal(c.parts[i],n);n+=c.parts[i+1]}assert.equal(n,c.indices)}
+  const wide=new T.PerspectiveCamera(60,16/9,.1,2000),flat=new T.OrthographicCamera(-30,30,30,-30,0,400);
+  for(const eye of [wide,flat])for(let k=0;k<6;k++){
+    eye.position.set(93-k*40,eye===flat?90:3,-352+k*90);eye.lookAt(eye.position.x+Math.sin(k*1.3)*50,0,eye.position.z+Math.cos(k*1.3)*50);eye.updateMatrixWorld();m.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse);
+    for(const c of tiles){
+      const runs=inside(c.parts,m.elements),p=new Int16Array(c.geometry,0,c.vertices*3),at=new Uint16Array(c.geometry,c.vertices*10,c.indices);all+=c.indices;for(const r of runs)drawn+=r.count;
+      for(let i=0;i<at.length;i+=3){v.set(p[at[i]*3]/100+c.x,p[at[i]*3+1]/100,p[at[i]*3+2]/100+c.z);const front=v.clone().applyMatrix4(eye.matrixWorldInverse).z<0;v.applyMatrix4(m);if(front&&Math.abs(v.x)<1&&Math.abs(v.y)<1&&!runs.some(r=>i>=r.start&&i<r.start+r.count))assert.fail("a wall in sight is not drawn")}
+    }
+  }
+  assert.ok(drawn<all*.35,"too much is drawn: "+(drawn/all).toFixed(2));
+});

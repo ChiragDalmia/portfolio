@@ -1,14 +1,26 @@
 import { Mesh,shade,stuff,type Geometry,type Paint,type XYZ } from "./mesh.ts";
-import { cellSize,isle,junctions,north,nx,nz,shore,straight,street,west,type Track } from "./land.ts";
+import { cellSize,isle,junctions,north,nx,nz,sample,shore,straight,street,west,type Track } from "./land.ts";
 import { planter,type Bit,type Block,type Building,type Plan } from "./plan.ts";
 import { type PropKind } from "./props.ts";
 import { clamp,offset,random } from "./spatial.ts";
 
 const ink="#2b313b",milk="#ece6da",cream="#ffd28e",glass="#24506e",lemon="#e0a63a",red="#c9463c",wood="#a0744f",plank="#b48a63",sand="#e6d2a8";
-const planks=["#b9906a",plank,"#a87f5a","#c19a74"],paving="#b3aca0",tarry="#5d5d60",kerb="#c2beb5",line="#e6e3da",amber="#d9a13c";
-export type Chunk=Geometry&{x:number;z:number;layer:"ground"|"solid"};
+const planks=["#b9906a",plank,"#a87f5a","#c19a74"],paving="#b3aca0",tarry="#5b605b",yard="#5d5d60",kerb="#c2beb5",line="#e6e3da",amber="#d9a13c";
+export type Chunk=Geometry&{x:number;z:number;layer:"ground"|"solid";parts?:number[]};
 const tile={ground:320,solid:160};
 // Hands out a fresh mesh before one can overflow its 16-bit indices.
+// A tile's triangles in sixteen squares, one after another, so a shadow can draw the squares it needs.
+// Eight numbers each: the first index, how many, and the box they fill in metres.
+function sorted(m:Mesh){
+  const {positions:p,indices:I,origin}=m,side=tile.solid/4,bins:number[][]=Array.from({length:16},()=>[]),parts:number[]=[],cell=(v:number)=>clamp(Math.floor(v/300/side)+2,0,3);
+  for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3;bins[cell(p[a]+p[b]+p[c])*4+cell(p[a+2]+p[b+2]+p[c+2])].push(I[i],I[i+1],I[i+2])}
+  let n=0;for(const list of bins){
+    if(!list.length)continue;const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity],from=n;
+    for(const i of list){I[n++]=i;for(let k=0;k<3;k++){const v=p[i*3+k]/100;if(v<lo[k])lo[k]=v;if(v>hi[k])hi[k]=v}}
+    parts.push(from,list.length,lo[0]+origin.x,lo[1],lo[2]+origin.z,hi[0]+origin.x,hi[1],hi[2]+origin.z);
+  }
+  return parts;
+}
 export class Sink {
   open=new Map<number,Mesh>();done:Chunk[]=[];
   at(x:number,z:number,layer:Chunk["layer"]="solid"){
@@ -17,7 +29,7 @@ export class Sink {
     if(!m){m=new Mesh({x:(i+.5)*size,z:(j+.5)*size});if(layer==="ground")m.of=0;this.open.set(k,m)}
     return m;
   }
-  close(m:Mesh,layer:Chunk["layer"]){if(m.indices.length)this.done.push({...m.build(),x:m.origin.x,z:m.origin.z,layer})}
+  close(m:Mesh,layer:Chunk["layer"]){if(!m.indices.length)return;const parts=layer==="solid"?sorted(m):undefined;this.done.push({...m.build(),x:m.origin.x,z:m.origin.z,layer,parts})}
   finish(){for(const [k,m] of this.open)this.close(m,k&1?"ground":"solid");this.open.clear();return this.done}
 }
 function local(m:Mesh,x:number,y:number,z:number,yaw:number){
@@ -95,6 +107,7 @@ export function roads(plan:Plan,sink:Sink){
   });
   const rect=(x0:number,z0:number,x1:number,z1:number,y:number,c:Paint,skin:number)=>sink.at((x0+x1)/2,(z0+z1)/2,"ground").quad([x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0],c,1,skin);
   const tar=street+.01,paint=street+.02,path=street+.03,edge=street+.04;
+  // The first edge of every piece of road runs across it. The shader finds the lanes by that.
   for(const t of tracks){
     if(t.way.kind==="bridge")continue;
     const half=t.way.width/2,walk=t.way.walk,lift=t.way.kind==="hill"?.06:t.way.kind==="loop"?.01:.02;
@@ -102,7 +115,7 @@ export function roads(plan:Plan,sink:Sink){
     const strip=(i:number,a:number,b:number,up:number,c:Paint,skin:number)=>sink.at(t.x[i],t.z[i],"ground").quad(p(i,a,up),p(i,b,up),p(i+1,b,up),p(i+1,a,up),c,1,skin);
     if(straight(t)){
       const u=t.x[0]===t.x[t.n-1],X=t.x[0],Z=t.z[0],lo=u?Math.min(Z,t.z[t.n-1]):Math.min(X,t.x[t.n-1]),hi=u?Math.max(Z,t.z[t.n-1]):Math.max(X,t.x[t.n-1]);
-      const lay=(a:number,b:number,s0:number,s1:number,y:number,c:Paint,skin:number)=>{for(let k=a;k<b-.01;k+=48){const e=Math.min(b,k+48);if(u)rect(X+s0,k,X+s1,e,y,c,skin);else rect(k,Z+s0,e,Z+s1,y,c,skin)}};
+      const lay=(a:number,b:number,s0:number,s1:number,y:number,c:Paint,skin:number)=>{for(let k=a;k<b-.01;k+=48){const e=Math.min(b,k+48);if(u)sink.at(X+(s0+s1)/2,(k+e)/2,"ground").quad([X+s0,y,e],[X+s1,y,e],[X+s1,y,k],[X+s0,y,k],c,1,skin);else rect(k,Z+s0,e,Z+s1,y,c,skin)}};
       const met=joints.filter(j=>u?j.x===X&&j.z>=lo-1&&j.z<=hi+1:j.z===Z&&j.x>=lo-1&&j.x<=hi+1).map(j=>({at:u?j.z:j.x,gap:u?j.hh:j.hv})).sort((a,b)=>a.at-b.at);
       lay(lo,hi,-half,half,tar,tarry,1);
       // Pavements and paint stop wherever another road needs the space.
@@ -121,7 +134,7 @@ export function roads(plan:Plan,sink:Sink){
       }
       continue;
     }
-    const tint=t.way.kind==="hill"?"#646466":t.way.id==="runway"?"#6a6a6e":t.way.kind==="track"?"#c0a27a":tarry,soft=t.way.kind==="track"&&t.way.id!=="runway";
+    const tint=t.way.kind==="hill"?"#616561":t.way.id==="runway"?"#6a6a6e":t.way.kind==="track"?"#c0a27a":tarry,soft=t.way.kind==="track"&&t.way.id!=="runway";
     for(let i=0;i<t.n-1;i++){
       strip(i,-half,half,lift,tint,soft?0:1);
       const x=(t.x[i]+t.x[i+1])/2,z=(t.z[i]+t.z[i+1])/2,busy=crosses(t,x,z,2.5),up=lift+.01;
@@ -143,14 +156,14 @@ export function roads(plan:Plan,sink:Sink){
   }
   for(const j of joints){
     const {x,z,hv,hh,wv,wh}=j,has=(yaw:number)=>j.arms.some(a=>a.yaw===yaw),gate=tracks.some(t=>t.way.kind==="bridge"&&Math.hypot(t.x[0]-x,t.z[0]-z)<9);
-    rect(x-hv,z-hh,x+hv,z+hh,tar,tarry,1);if(gate)rect(x+hv,z-hh-.5,x+hv+wv+1,z+hh+.5,edge+.01,tarry,1);
+    rect(x-hv,z-hh,x+hv,z+hh,tar+.004,yard,1);if(gate)rect(x+hv,z-hh-.5,x+hv+wv+1,z+hh+.5,edge+.01,yard,1);
     for(const [yaw,s] of [[0,1],[Math.PI,-1]])if(!has(yaw)){const a=z+s*hh,b=z+s*(hh+wh),k=z+s*(hh+.4);rect(x-hv-wv,Math.min(a,b),x+hv+wv,Math.max(a,b),path,paving,2);rect(x-hv,Math.min(a,k),x+hv,Math.max(a,k),edge,kerb,5)}
     for(const [yaw,s] of [[Math.PI/2,1],[-Math.PI/2,-1]])if(!has(yaw)&&!(gate&&s>0)){const a=x+s*hv,b=x+s*(hv+wv),k=x+s*(hv+.4);rect(Math.min(a,b),z-hh-wh,Math.max(a,b),z+hh+wh,path,paving,2);rect(Math.min(a,k),z-hh,Math.max(a,k),z+hh,edge,kerb,5)}
     // Rounded kerbs, ladders for walkers, a stop line and an arrow for drivers.
     for(const sx of [-1,1])for(const sz of [-1,1]){
       if(!has(sx>0?Math.PI/2:-Math.PI/2)&&!(gate&&sx>0)||!has(sz>0?0:Math.PI))continue;
       const r=2.8,cx=x+sx*(hv+r),cz=z+sz*(hh+r),arc=(k:number,q:number):XYZ=>[cx-sx*Math.sin(k*Math.PI/12)*q,edge+.01,cz-sz*Math.cos(k*Math.PI/12)*q],m=sink.at(cx,cz,"ground"),corner:XYZ=[x+sx*hv,edge+.01,z+sz*hh];
-      for(let k=0;k<6;k++){m.face([corner,arc(k,r),arc(k+1,r)],tarry,1,1);m.quad(arc(k,r-.4),arc(k,r),arc(k+1,r),arc(k+1,r-.4),kerb,1,5)}
+      for(let k=0;k<6;k++){m.face([corner,arc(k,r),arc(k+1,r)],yard,1,1);m.quad(arc(k,r-.4),arc(k,r),arc(k+1,r),arc(k+1,r-.4),kerb,1,5)}
     }
     if(j.arms.length<3)continue;
     for(const a of j.arms){
@@ -245,6 +258,8 @@ export function building(m:Mesh,b:Building){
     }else{
       wall(stuff.wood,()=>{box(0,h/2-1,0,w,h+2,d,color);const n=Math.round(w/.9);for(let i=0;i<n;i+=2)box((i-(n-1)/2)*w/n,h/2,f+.02,w/n,h,.05,milk);for(const s of [-1,1])m.face([at(s*w/2,h,f),at(s*w/2,h,-f),at(s*w/2,h+1.7,0)],color)});m.of=stuff.ribbed;
       for(const s of [-1,1])m.quad(at(-w/2-.5,h-.1,s*(f+.8)),at(w/2+.5,h-.1,s*(f+.8)),at(w/2+.5,h+1.8,0),at(-w/2-.5,h+1.8,0),shade(color,.75));m.of=-1;
+      for(const u of [-1,1])for(const v of [-1,1])box(u*w/2,h/2,v*f,.16,h,.16,milk);bar([-w/2-.52,h+1.82,0],[w/2+.52,h+1.82,0],.07,shade(color,.6),6);
+      for(const u of [-1,1])for(const v of [-1,1])bar([u*(w/2+.5),h-.16,v*(f+.82)],[u*(w/2+.5),h+1.76,0],.06,milk,4);box(0,h-.06,f+.8,w+1,.16,.06,milk);box(w*.17,.82,f+.2,w*.5+.2,.08,.34,milk);box(-w*.26,.09,f+.75,1.5,.18,.7,plank);
       door(-w*.26,f+.08,shade(color,.5),1.2,2.2);shop(w*.17,f+.08,w*.5,style==="hut"?3:2,.9,1.7);
       if(style==="shack")for(let i=0;i<5;i++){const x=-w/2-.4+i*.05,p=at(x,1.3,-f+1+i*1.6);m.box(...p,.12,2.6,.6,[red,"#d19a3c","#3c8a86","#c98a94","#46659a"][i],yaw)}
     }
@@ -433,10 +448,25 @@ export function clutter(kind:PropKind):Geometry{
   else if(kind==="melon"){drum(0,.13,0,.2,.26,"#3f8a4c",8,.34);drum(0,.36,0,.34,.2,"#58ab57",8,.18)}
   return m.build();
 }
+// Where the boardwalk stops: a beam across the boards, a step down in the middle, posts, and sand blown up over the corners.
+function landing(sink:Sink,plan:Plan,z:number,s:number){
+  const x=60,top=street+.24,m=sink.at(x,z-s),{box,at}=local(m,x,0,z,s>0?0:Math.PI),beam=shade(wood,.82);m.of=stuff.wood;
+  box(0,top-.2,.09,15.3,.44,.18,beam);box(0,top+.012,-.17,15.3,.045,.36,"#a98660");
+  box(0,top-.21,.52,4.6,.07,.62,"#a98660");box(0,top-.32,.52,4.4,.2,.5,beam);
+  for(const u of [-7.5,-2.6,2.6,7.5]){box(u,top+.2,.1,.2,1.5,.2,shade(wood,.9),0,true);box(u,top+.97,.1,.28,.07,.28,milk)}m.of=-1;
+  // Only the far end lies on open sand.
+  if(s<0)for(const [from,to] of [[-7.9,-3],[2.9,7.9]]){
+    const e=sink.at(x,z-s,"ground"),wide=9,long=8,spots:XYZ[]=[],up:XYZ[]=[];
+    const height=(u:number,v:number)=>{const [px,,pz]=at(u,0,v),low=sample(plan.heights,px,pz)-.07,k=(u-from)/(to-from),rise=Math.sin(Math.PI*clamp(k,0,1))**.5*(1+.13*Math.sin(u*2.1+z)),r=clamp((1.7-v)/1.6,0,1),q=clamp(-v/(1.5+.7*Math.sin(u*1.3+z*.2)),0,1);return low+(top+.06-low)*Math.min(1.02,rise*r*r*(3-2*r))-.2*q*q};
+    for(let j=0;j<=long;j++)for(let i=0;i<=wide;i++){const u=from+(to-from)*i/wide,v=1.8-j*3.9/long,y=height(u,v),a=(height(u-.1,v)-height(u+.1,v))/.2,b=(height(u,v-.1)-height(u,v+.1))/.2,l=Math.hypot(a,1,b);spots.push(at(u,y,v));up.push([a*s/l,1/l,b*s/l])}
+    for(let j=0;j<long;j++)for(let i=0;i<wide;i++){const k=j*(wide+1)+i,four=[k,k+1,k+wide+2,k+wide+1];e.face(four.map(n=>spots[n]),soils[5][0],1,0,0,four.map(n=>up[n]))}
+  }
+}
 export function shape(plan:Plan){
   const sink=new Sink();ground(plan,sink);roads(plan,sink);
   for(const b of plan.buildings)building(sink.at(b.x,b.z),b);
   for(const b of plan.blocks)if(!b.plain)platform(sink.at(b.x,b.z),b);
   for(const b of plan.bits)piece(sink.at(b.x,b.z),b);
+  landing(sink,plan,-486,-1);landing(sink,plan,-48,1);
   return sink.finish();
 }
