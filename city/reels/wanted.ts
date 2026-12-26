@@ -230,7 +230,7 @@ const cast=(s:Story)=>{
 };
 // Where he reads: the sheet itself from `d` metres in front of it, or his face over the top of it from `a` to one side.
 const reader=(d:number,y:number,ty:number,fov:number):Look=>{const p=down(.33+d);return [p.x,y,p.z,desk.x,ty,desk.z,fov]};
-const above=(a:number,d:number,fov:number):Look=>[desk.x+Math.sin(lean+a)*d,2.8,desk.z+Math.cos(lean+a)*d,desk.x,2.74,desk.z,fov];
+const above=(a:number,d:number,fov:number):Look=>[desk.x+Math.sin(lean+a)*d,2.8,desk.z+Math.cos(lean+a)*d,desk.x,2.79,desk.z,fov];
 // Down on the last of it, over the hand that signs: what it comes to, and whose name is under it.
 const insert=(y:number):Look=>{const a=down(3.02,-.12),b=down(2.1,.06);return [a.x,y,a.z,b.x,high,b.z,36]};
 // He signs where it says to, and that is on the ground.
@@ -247,7 +247,7 @@ const bill:Step={
     // What it says, line by line, and in good light.
     {for:3.4,from:()=>reader(1.1,2.4,2.37,34),to:()=>reader(1.02,2.03,2,34),tall:(s,k)=>reader(1.55,mix(2.3,1.98,k),mix(2.26,1.94,k),46),tick:mouth},
     {for:1.4,from:()=>[-26.7,2.72,-463.7,-25.2,2.62,-465.5,34]},
-    {say:["wanted-bill-1"],from:()=>above(-.35,1.9,34),to:()=>above(-.35,1.8,33)},
+    {say:["wanted-bill-1"],from:()=>above(-.35,2,34),to:()=>above(-.35,1.9,34)},
     {say:["wanted-bill-2"],from:()=>[-26.45,2.75,-463.9,-25.2,2.66,-465.5,32]},
     // Outside the school, he would have been signing by now.
     {for:1.5,from:()=>[-27.3,2.85,-463.6,-28.9,2.64,-464.4,34],tall:()=>bust(-28.9,2.78,-464.4,-27.3,-463.6,2,2.88),begin(s,g){g.hero.yaw=angle(g.hero,desk)}},
