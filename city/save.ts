@@ -1,5 +1,4 @@
 import type { Records } from "./games.ts";
-import type { Cert } from "./school.ts";
 import { firms,most,type Ledger } from "./trade.ts";
 import { easternmost,north,southern,west } from "./land.ts";
 import { clamp } from "./spatial.ts";
@@ -11,7 +10,7 @@ export type Settings={
 export type Save={
   version:7;cash:number;parcels:number[];best:Records;
   // The missions he has done, by name.
-  missions:string[];certs:Cert[];owned:string[];kit:string[];look:number;shops:Ledger;
+  missions:string[];owned:string[];kit:string[];look:number;shops:Ledger;
   at?:{x:number;y?:number;z:number;yaw:number};
   // The time of day he left it at.
   hour?:number;
@@ -20,14 +19,14 @@ export type Save={
 };
 export const version=7;
 export const keys={up:"KeyW",down:"KeyS",left:"KeyA",right:"KeyD",run:"ShiftLeft",hop:"Space",act:"KeyE",map:"KeyM",job:"KeyJ",reset:"KeyR",veer:"KeyQ",slow:"KeyZ"};
-const games:(keyof Records)[]=["bowl","box","air","flat","buoy","sky"];
+const games:(keyof Records)[]=["bowl","box","air","flat","buoy","sky","cones"];
 const loose=(v:unknown):Record<string,unknown>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const number=(v:unknown,low:number,high:number,other:number)=>typeof v==="number"&&!Number.isNaN(v)?clamp(v,low,high):other;
 const whole=(v:unknown,high:number,other:number)=>Math.round(number(v,0,high,other));
 const flag=(v:unknown,other:boolean)=>typeof v==="boolean"?v:other;
 
 export function fresh(settings:Partial<Settings>={}):Save {
-  return {version,cash:0,parcels:[],best:{},missions:[],certs:[],owned:[],kit:[],look:0,shops:{},settings:{
+  return {version,cash:0,parcels:[],best:{},missions:[],owned:[],kit:[],look:0,shops:{},settings:{
     sound:2,music:2,captions:1,motion:1,chosen:false,graphics:0,text:1,keys:{...keys},deadzone:.16,leftHand:false,contrast:false,look:1,invert:false,...settings,
   }};
 }
@@ -72,10 +71,12 @@ export function verify(raw:unknown):Save {
   const old=s.version===5;if(!old&&s.version!==6&&s.version!==version)return readable(raw)?{...d,settings:carry(s.preferences)}:d;
   const own=loose(s.best),best:Records={},at=loose(s.at),parcels=Array.isArray(s.parcels)?s.parcels.filter(n=>Number.isInteger(n)&&n>=0&&n<256):[];
   for(const id of games){const n=own[id];if(typeof n==="number"&&n>=0&&n<1e5)best[id]=n}
+  // An older save kept a card for the cone course and no time, so it gets a slow one. The other two cards belong to tests that are gone.
+  if(Array.isArray(s.certs)&&s.certs.includes("cones"))best.cones??=41;
   return {
     version,cash:whole(s.cash,1e7,0),parcels:[...new Set<number>(parcels)].sort((a,b)=>a-b),best,
     ...!old&&[at.x,at.z,at.yaw].every(Number.isFinite)?{at:{x:number(at.x,west,easternmost,0),y:number(at.y,-9,60,60),z:number(at.z,north,southern,0),yaw:(at.yaw as number)%(Math.PI*2)}}:{},
-    ...typeof s.hour==="number"&&s.hour>=0&&s.hour<24?{hour:s.hour}:{},...typeof s.rain==="number"&&s.rain>0&&s.rain<=1?{rain:s.rain}:{},...!old&&/^[a-z]{2,16}$/.test(String(loose(s.ride).model))&&/^#[0-9a-f]{6}$/i.test(String(loose(s.ride).color))?{ride:{model:String(loose(s.ride).model),color:String(loose(s.ride).color)}}:{},missions:Array.isArray(s.missions)?[...new Set<string>(s.missions.filter(id=>typeof id==="string"&&/^[a-z]{2,16}$/.test(id)))].slice(0,40):[],certs:some(s.certs,["labels","cones","course"]),owned:some(s.owned,rides),kit:some(s.kit,["shoes","fins"]),look:whole(s.look,4,0),shops:books(s.shops),
+    ...typeof s.hour==="number"&&s.hour>=0&&s.hour<24?{hour:s.hour}:{},...typeof s.rain==="number"&&s.rain>0&&s.rain<=1?{rain:s.rain}:{},...!old&&/^[a-z]{2,16}$/.test(String(loose(s.ride).model))&&/^#[0-9a-f]{6}$/i.test(String(loose(s.ride).color))?{ride:{model:String(loose(s.ride).model),color:String(loose(s.ride).color)}}:{},missions:Array.isArray(s.missions)?[...new Set<string>(s.missions.filter(id=>typeof id==="string"&&/^[a-z]{2,16}$/.test(id)))].slice(0,40):[],owned:some(s.owned,rides),kit:some(s.kit,["shoes","fins"]),look:whole(s.look,4,0),shops:books(s.shops),
     settings:settle(s.settings),
   };
 }

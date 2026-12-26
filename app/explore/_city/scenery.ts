@@ -25,8 +25,8 @@ export type Ware={swap:number;sort:(to:Float32Array,tint:Float32Array|undefined,
 const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),s=new T.Vector3(),view=new T.Frustum(),ball=new T.Sphere(),ink=new T.Color();
 const at=(x:number,y:number,z:number,rx=0,ry=0,rz=0,k=1)=>m.compose(v.set(x,y,z),q.setFromEuler(e.set(rx,ry,rz,"YXZ")),s.set(k,k,k));
 const cm=.01,bulb=["#ff3b2f","#ffb52e","#3fe08a"];
-// Room for the things a job or a game puts out: pins, the ball, drums and cones.
-const extra:Partial<Record<PropKind,number>>={pin:10,ball:1,drum:12,cone:64};
+// Room for the things a job or a game puts out: pins, the ball and cones.
+const extra:Partial<Record<PropKind,number>>={pin:10,ball:1,cone:64};
 // 0 red, 1 amber, 2 green. The two streets of a junction take turns.
 export const phase=(time:number,axis:0|1)=>{const t=(time+axis*11)%22;return t<9?2:t<11?1:0};
 
@@ -37,7 +37,7 @@ export function coastMap(data:Uint8Array<ArrayBuffer>){
 }
 // Every sign reads from behind as well, and an arrow still points the way the road goes.
 const twice=(signs:Sign[])=>signs.flatMap(s=>[s,{...s,yaw:s.yaw+Math.PI,text:s.text.replace(/[<>]/g,c=>c==="<"?">":"<")}]);
-const titles:Record<Board,string>={bowl:"BOWLING",box:"PAD WORK",air:"LONGEST JUMP",flat:"FLAT OUT",buoy:"BUOY RUN",sky:"SKY RINGS"},games=Object.keys(titles) as (Board)[];
+const titles:Record<Exclude<Board,"cones">,string>={bowl:"BOWLING",box:"PAD WORK",air:"LONGEST JUMP",flat:"FLAT OUT",buoy:"BUOY RUN",sky:"SKY RINGS"},games=Object.keys(titles) as (keyof typeof titles)[];
 const mark=(id:Board,n:number)=>id==="air"?n+" M":id==="flat"||id==="buoy"?n.toFixed(1)+" S":id==="sky"?n+" OF 9":String(n);
 // One sheet, a row for each board: the game, and the name and number at the top of it.
 class Tally {

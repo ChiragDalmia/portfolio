@@ -19,14 +19,14 @@ export type Ledger=Record<string,Books>;
 // One crate is always left in the back.
 export const opened=():Books=>({stock:load,price:1,staff:false,till:0,got:0});
 export class Trade {
-  game:Game;books:Ledger={};trained=false;due:Record<string,number>={};
+  game:Game;books:Ledger={};due:Record<string,number>={};
   constructor(game:Game){this.game=game}
   firm(id:string){return firms.find(f=>f.id===id)!}
   owns(id:string){return id in this.books}
   // Businesses in town, without the pier.
   get count(){return Object.keys(this.books).filter(k=>k!=="pier").length}
   // What a minute behind the counter takes, before wages.
-  rate(f:Firm,b:Books){return f.wants[b.price]*(this.trained&&b.staff?1.2:1)}
+  rate(f:Firm,b:Books){return f.wants[b.price]*(b.staff?1.2:1)}
   // Somebody has to serve: staff if you hired any, or you while you are in the room. You are good with people, so it sells twice as fast.
   step(dt:number,inside:string){
     for(const f of firms){

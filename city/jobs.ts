@@ -27,11 +27,11 @@ export class Jobs {
   start(kind:Kind,at:Point=this.g.hero){
     const g=this.g,t=this.town,job:Job={kind,stage:0,to:at,name:"",pay:0,par:0,time:0,care:1,stops:[],hot:false,car:"",near:0,far:0};this.now=job;g.emit("start",g.hero,.6,"job");
     if(kind==="courier"){
-      const first=!this.done,d=this.pick(at,first?160:230,first?380:620,o=>(o.building.style==="shop"||o.building.style==="deco"));job.hot=t.certs.has("labels")&&this.done%2===1;
+      const first=!this.done,d=this.pick(at,first?160:230,first?380:620,o=>(o.building.style==="shop"||o.building.style==="deco"));job.hot=this.done%2===1;
       job.to=job.door=d;job.name=d.name;job.par=Math.round(gap(d,at)/11+16);job.pay=Math.round((45+gap(d,at)*.12)*(job.hot?1.6:1));
-      if(job.hot)t.tell("Hazardous load. Drive it gently.");
+      if(job.hot)t.tell("This one is fragile. Drive it gently.");
     }else if(kind==="taxi"){
-      const d=this.pick(at,300,760,o=>o.building.style==="deco"||o.building.style==="shop"),smart=t.certs.has("cones");job.to=d;job.name=d.name;job.hot=smart;job.par=Math.round(gap(d,at)/12+14);job.pay=Math.round((60+gap(d,at)*.13)*(smart?1.6:1));job.car=g.hero.ride;
+      const d=this.pick(at,300,760,o=>o.building.style==="deco"||o.building.style==="shop"),smart=t.games.best.cones!==undefined;job.to=d;job.name=d.name;job.hot=smart;job.par=Math.round(gap(d,at)/12+14);job.pay=Math.round((60+gap(d,at)*.13)*(smart?1.6:1));job.car=g.hero.ride;
       const p=g.actors.filter(a=>!a.fixed&&!a.stay&&a.floor===undefined&&gap(a,g.hero)<60).sort((a,b)=>gap(a,g.hero)-gap(b,g.hero))[0];if(p){job.fare=p;g.actors=g.actors.filter(a=>a!==p);g.speak(g.zip,"Hop in!",1.6)}
     }else if(kind==="boat"){
       const c=g.vehicle("boat")!;if(g.hero.ride!==c.id&&!c.driver)g.put(c,mooring.x,mooring.z,mooring.yaw,0);c.loan=true;job.stops=views.map(v=>({...v,y:0}));job.to=job.stops[0];job.name=job.stops[0].name;job.pay=220;job.par=150;job.car=c.id;
@@ -66,7 +66,7 @@ export class Jobs {
   }
   get todo(){
     const j=this.now;if(!j)return "";
-    if(j.kind==="courier")return (j.hot?"Hazardous load to ":"Parcel for ")+j.name;
+    if(j.kind==="courier")return (j.hot?"Fragile parcel for ":"Parcel for ")+j.name;
     if(j.kind==="taxi")return this.g.hero.ride===j.car?"Fare to "+j.name:"Get back in your car";
     if(j.kind==="boat")return this.g.hero.ride!==j.car?"Take Cap Ferro's boat":j.stage<3?"Slow down beside "+j.name:"Take them back to Cap Ferro";
     return j.stage===0?this.g.riding?"Stay close to the purple car until he stops":"Get some wheels and follow the purple car":j.stage===1?"Take the purple car":"Drive it to Nana Bolt";
@@ -99,7 +99,7 @@ export class Jobs {
         // He runs along the streets, a bit faster than he should.
         if(c.track&&!c.fuse){const t=c.track,s=nearestAlong(t,c).s,to=s+c.dir*22;if(to<4||to>t.length-4){c.goal=undefined;g.turn(c)}else{const p=along(t,to),l=t.way.width/4;const yaw=p.yaw+(c.dir<0?Math.PI:0);c.goal={x:p.x-Math.cos(yaw)*l,z:p.z+Math.sin(yaw)*l,v:d<60?19:12}}}
         j.near+=d<26?dt:0;j.far=d>240?j.far+dt:0;if(j.far>14){this.stop("He got away. Ask Nana for another.");return}
-        if(j.near>(this.town.certs.has("cones")?6:10)){j.stage=1;const p=g.spare();c.goal=c.track=undefined;c.driver="";c.left=g.time;c.loan=true;c.vx*=.3;c.vz*=.3;if(p){Object.assign(p,{x:c.x+Math.cos(c.yaw)*2.2,z:c.z-Math.sin(c.yaw)*2.2,y:c.y,vx:0,vy:0,vz:0,state:"stroll"});g.speak(p,"Fine! Take it! It pulls left!",2.6)}}
+        if(j.near>(this.town.games.best.cones===undefined?10:6)){j.stage=1;const p=g.spare();c.goal=c.track=undefined;c.driver="";c.left=g.time;c.loan=true;c.vx*=.3;c.vz*=.3;if(p){Object.assign(p,{x:c.x+Math.cos(c.yaw)*2.2,z:c.z-Math.sin(c.yaw)*2.2,y:c.y,vx:0,vy:0,vz:0,state:"stroll"});g.speak(p,"Fine! Take it! It pulls left!",2.6)}}
       }else if(j.stage===1&&h.ride===j.car){j.stage=2;j.to=g.plan.spots.nana}
     }
   }

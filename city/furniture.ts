@@ -51,15 +51,15 @@ const plans:Record<Kind,(k:Kit,seed:number,name:string)=>Shell>={
   light(k){k.tub(0,4.5,1.1,6,milk).as("spiral").reach(0,4.5,4,4,6,.3).box(3.2,7,1.4,.8,.9,wood).as("desk").tub(-3.2,7.2,.5,1.2,red).as("buoy").lamp(-3,3.4,3.4).lamp(3.2,6.6).mark("stairs",-2,2.6);return shell(9.6,9,"#9a8f80","#f4efe2",red,{x:3.2,z:5.8},["lifeguard",3.2,8],6.4)},
   hangar(k){k.counter(-4.4,9.6,3.4,blue).screen(-4.4,12.9,4,2,1.4,"#8fd8ff",90).box(3.4,6.6,1.3,6,1.2,red,.7).as("craft",{y:0}).reach(3.4,6,7.1,1.5,.3,1.6);for(let i=0;i<3;i++)k.tub(-6,2+i*1.2,.5,1,[sun,teal,red][i]).as("drum");return k.lamp(-4.4,9,4).lamp(3.4,6,5).mark("plane",.9,7),shell(16,13,"#8d8a92","#7a9fd6",sun,{x:-4.4,z:8.4},["lifeguard",-4.4,10.8],6)},
   park(k){k.counter(0,6.4,4,sun,dark).put("pegboard",0,8.92,6,.06,1.4,wood,1.1);for(const x of [-4.2,4.2])k.box(x,4.4,.7,.7,3.8,"#c9b8a2").as("pillar");k.box(-4,1.8,1.6,.6,.5,blue).as("bench").lamp(0,6).screen(4.4,8.95,1.6,1.6,1.4,blue,120);return shell(11,9,"#77798a","#c9b8a2",blue,{x:0,z:5.2},["gym",0,7.6])},
-  // Safe Enough: a desk, a course wall, four bays and the way out to the yard.
+  // Safe Enough: a desk, lockers and spare tires for whoever is learning, and the way out to the yard.
   school(k){
     k.counter(0,5.4,3.6,"#1f6f73",milk).rug(0,3,3.2,3.4,"#1f6f73").screen(0,13.9,7,2.2,1.3,"#bfeadf",100).box(0,12,3.4,1,.9,wood).as("desk").sofa(-7.6,2.4,teal).plant(-9,1).plant(9,1);for(let i=0;i<3;i++)k.put("monitor",-1.1+i*1.1,12.1,.8,.05,.55,dark,1.02);
-    [red,"#9a6be0","#8ccf5a",sun].forEach((c,i)=>{const z=4.6+i*2.5;k.rug(8.6,z,2.4,2.2,c).box(9.86,z,.1,2,1.8,c,1.2,70,false).as("bay",{n:i}).mark("bay"+i,8.2,z)});
-    for(let i=0;i<8;i++)k.mark("drum"+i,3+i%2*1.1,6+Math.floor(i/2)*1.7);
+    // What the cars have left of their tires, and somewhere to put on a brave face.
+    k.box(9.4,6.6,.8,5,2,teal).as("lockers").box(7.2,6.6,.6,2.4,.5,wood).as("bench").rug(7.6,6.6,2.6,5.4,sun).table(5.4,2.6,sun);for(const [x,z,n] of [[8.9,11,4],[8.9,12.6,3],[7.4,12.8,4]])for(let i=0;i<n;i++)k.tub(x,z,.7,.32,dark,i*.34).as("tyre");
     k.box(-9.8,10,.12,3,2.8,"#c8d2d8",0,30,false).as("gate");
-    return k.lamp(0,5,3.6).lamp(0,11,3.6).lamp(7,8,3.6).lamp(-7,8,3.6).mark("course",0,10.8).mark("yard",-8.6,10).mark("labels",5.4,4),shell(20,14.4,"#dfe7ea","#f4f8f7","#1f6f73",{x:0,z:4.2},["suit",0,6.6],4.6);
+    return k.lamp(0,5,3.6).lamp(0,11,3.6).lamp(7,8,3.6).lamp(-7,8,3.6).mark("yard",-8.6,10),shell(20,14.4,"#dfe7ea","#f4f8f7","#1f6f73",{x:0,z:4.2},["suit",0,6.6],4.6);
   },
-  // The yard behind it, coned off for driving tests.
+  // The yard behind it, coned off for learners.
   yard(k){
     for(const [x,z,w,d] of [[-27,4.1,5,.16],[-27,8.9,5,.16],[-24.5,6.5,.16,4.8],[4.4,37.4,8,.16],[4.4,42.6,8,.16],[8.4,40,.16,5.2]])k.box(x,z,w,d,.02,sun,0,0,false);
     // Old tires where people used to go straight on.

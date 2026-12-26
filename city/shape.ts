@@ -291,11 +291,11 @@ export function building(m:Mesh,b:Building){
   }else if(style==="lighthouse"){
     wall(stuff.plaster,()=>{for(let i=0;i<5;i++)drum(0,i*5+2.5,0,4.3-i*.42,5,i%2?red:milk,20,3.88-i*.42)});drum(0,25.3,0,3.2,.5,ink,14);drum(0,27,0,1.7,3,cream,10,1.7,240);drum(0,29.5,0,2.2,2.2,red,12,.1);box(0,1.6,f-.5,2.3,3.2,1.1,red);door(0,f+.1,milk);
   }else if(style==="school"){
-    // Safe Enough: white walls, a teal band, daylight in every bay and four hazard signs by the door.
+    // Safe Enough: white walls, a teal band, daylight in every room and a checkered band over the door.
     const teal="#1f6f73";wall(stuff.plaster,()=>box(0,h/2-1.5,0,w,h+3,d,color));foot(.08,.7,teal);box(0,h+.2,0,w+1.4,.4,d+1.4,teal);box(0,h+.46,0,w+.4,.16,d+.4,milk);box(0,3.95,f+.05,w,.5,.2,teal);
     for(const s of [-1,1]){shop(s*5.1,f+.08,5,view(style),.7,2.9);for(const e of [2.4,7.8])box(s*e,2.1,f+.16,.2,3.4,.34,teal)}
     for(let j=1;j<4;j++)windows(j,2.1,9,3.4,2.4,2,2);door(0,f+.1,teal,2.2,2.8);box(0,3.75,f+1.2,4.6,.22,2.4,teal,0,true);for(const s of [-1,1])bar([s*2.1,0,f+2.2],[s*2.1,3.7,f+2.2],.08,milk);
-    ["#e8584a","#9a6be0","#8ccf5a","#ffb52e"].forEach((c,i)=>{const x=-6.6+i*4.4,y=5.5,r=.72;m.face([at(x,y-r,f+.06),at(x+r,y,f+.06),at(x,y+r,f+.06),at(x-r,y,f+.06)],ink);m.face([at(x,y-r*.8,f+.09),at(x+r*.8,y,f+.09),at(x,y+r*.8,f+.09),at(x-r*.8,y,f+.09)],c,1,60)});
+    const n=Math.round(w/.4),z=f+.09;box(0,5.2,f+.04,w,.8,.08,ink);for(let i=0;i<n;i++){const x=-w/2+i*.4,y=4.8+i%2*.4;m.face([at(x,y,z),at(x+.4,y,z),at(x+.4,y+.4,z),at(x,y+.4,z)],milk)}
   }else if(style==="sail"){
     for(const s of [-1,1]){m.quad(at(s*.2,-.4,-4.6),at(s*.2,-.4,3),at(s*1.5,1,2.6),at(s*1.5,1,-4.8),milk)}m.face([at(-1.5,1,2.6),at(0,1.1,5.4),at(1.5,1,2.6)],plank);
     for(const s of [-1,1])m.face([at(s*.2,-.4,3),at(0,1.1,5.4),at(s*1.5,1,2.6)],milk);m.quad(at(-1.5,1,-4.8),at(1.5,1,-4.8),at(1.5,1,2.6),at(-1.5,1,2.6),plank);

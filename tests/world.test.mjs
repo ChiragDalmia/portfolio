@@ -10,7 +10,7 @@ import {shape} from "../city/shape.ts";
 import {World} from "../city/world.ts";
 
 const load=async file=>{const o=await build({entryPoints:[new URL("../app/explore/_city/"+file,import.meta.url).pathname.replace(/^\/(\w:)/,"$1")],bundle:true,write:false,format:"cjs",platform:"node",logLevel:"error",external:["three","./wing"]});const m={exports:{}};new Function("module","exports","require",o.outputFiles[0].text)(m,m.exports,createRequire(import.meta.url));return m.exports};
-const {Foam,bodies}=await load("foam.ts"),{Sea}=await load("ocean.ts"),{signage}=await load("lettering.ts"),{lot,bend}=await load("indoors.ts"),city=plan(works);
+const {Foam,bodies}=await load("foam.ts"),{Sea}=await load("ocean.ts"),{signage}=await load("lettering.ts"),{lot}=await load("indoors.ts"),city=plan(works);
 
 const water=()=>{const game=new Game(city,false),drops=[],view={small:false,time:0,lens:{x:0,z:0},sky:{uniforms:{}},scenery:{},gone:false,ready:()=>new Promise(()=>{}),scene:{},air:{small:false,burst:(n,f)=>{for(let i=0;i<n;i++)drops.push(f())}}};return {game,view,drops,foam:new Foam(view,game)}};
 test("a boat that lies still leaves nothing on the water, and one that goes leaves a wake that spreads",()=>{
@@ -44,10 +44,9 @@ test("the pier is busiest in the evening",()=>{
 });
 
 const print=o=>signage([{text:"A",x:0,y:1,z:0,yaw:0,h:.3,color:"#ffffff",glow:0,...o}],{},{spots:new Map([["A",[0,0,200]]]),H:512,map:null}).geometry;
-test("a sign is read from one side only, and a label lies round its drum",()=>{
+test("a sign is read from one side only",()=>{
   const facing=g=>{const p=g.getAttribute("position").array,ix=g.index.array,out=[];for(let i=0;i<ix.length;i+=3){const [a,b,c]=[0,1,2].map(k=>[...p.slice(ix[i+k]*3,ix[i+k]*3+3)]),u=b.map((v,k)=>v-a[k]),w=c.map((v,k)=>v-a[k]);out.push(u[0]*w[1]-u[1]*w[0])}return out};
   assert.ok(facing(print({back:"#223344"})).every(z=>z>0));
-  const r=.3625,label=print({back:"#223344"});bend(label,r);const p=label.getAttribute("position").array;for(let i=0;i<p.length;i+=3){const d=Math.hypot(p[i],p[i+2]);assert.ok(d>r&&d<r+.02,"a corner is "+d.toFixed(3)+" from the middle")}
 });
 test("nothing of the city stands on the driving yard that borrows its view",()=>{
   const w=World.of(city),s=Math.sin(lot.yaw),c=Math.cos(lot.yaw);let bad=0;
