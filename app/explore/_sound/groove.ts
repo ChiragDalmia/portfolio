@@ -93,13 +93,16 @@ export function parts(){
 }
 // Who may take a voice from whom when there are too few: a tune is worth more than a shaker, and strings that hold a whole bar are missed at once.
 const worth=(key:string)=>/^(sing|bass):/.test(key)||/^kit:(kick|snare)/.test(key)?5:/^bow:/.test(key)?4:/^(lead|keys|brass|pad):/.test(key)?2.4:/^kit:(shaker|hat|brush)/.test(key)?.6:1;
+// A watch is smaller than the meter in a taxi, and always at your ear.
+const watch=1.5;
 const reach=.26,takes=(key:string)=>/^kit:(?!riser|swell|boom)/.test(key)?2:1;
 // What the music should know: the song the story asked for, how close the trouble is, whether somebody is speaking, and what may be needed next.
-export type Scene={song?:string;edge?:number;talk?:boolean;ahead?:string};
+// `left` is how many seconds a job has to go, if somebody is counting.
+export type Scene={song?:string;edge?:number;talk?:boolean;ahead?:string;left?:number};
 // Plays a little ahead of itself, so a slow frame never moves the beat.
 export class Groove {
   stage:Stage;bank:Bank;bar=0;step=0;next=0;bpm=tempo(0);ready=false;wait=0;rest=0;crash=false;calm=0;
-  song="";part:Part="verse";lift=0;laps=0;raised=-9;runs=0;turns=0;rounds=0;forks=0;heard=0;want="";since=0;asked?:Part;snap=false;surge=0;talk:0|1|2=0;grow=false;
+  song="";part:Part="verse";lift=0;laps=0;tall=0;raised=-9;runs=0;turns=0;rounds=0;forks=0;heard=0;entered=-9;named=false;want="";since=0;asked?:Part;snap=false;surge=0;talk:0|1|2=0;grow=false;
   // When somebody asked for silence, whether it has fallen yet, and the song it fell on.
   still=0;silent=false;left?:{song:string;laps:number;heard:number;at:number};
   // A part that goes round until it is let go, and a chorus that is kept for its moment.
@@ -125,7 +128,7 @@ export class Groove {
   put(h:Hit,at:number,bus:Bus="music"){
     const {audio}=this.stage;let {pan,level}=h;
     this.bank.ask(h.key,1,.05);
-    if(h.key==="kit:meter"&&this.meter){pan=this.meter.pan;level*=this.meter.level}
+    if(h.key==="kit:meter"&&h.rate!==watch&&this.meter){pan=this.meter.pan;level*=this.meter.level}
     // Nobody sings over a line.
     if(this.talk)level*=h.key.startsWith("sing:")?this.talk>1?.6:.35:this.talk<2&&/^(lead|brass|bar):/.test(h.key)?.7:1;
     const delay=Math.max(0,at+h.late-audio.currentTime+.003*Math.random());
@@ -141,26 +144,34 @@ export class Groove {
   }
   sting(name:Sting,muted=false){
     if(muted){const h=nod[name]&&tuned("tine",nod[name],.2);if(h)this.bank.soon(h.key,()=>this.put(h,this.stage.audio.currentTime,"ui"),.5,1);return}
-    const {score,hush}=stings[name],now=this.stage.audio.currentTime+.02,key=this.song?songs[this.song].key+climb(this.song,this.lift):0;
+    const {audio}=this.stage,key=this.song?songs[this.song].key+climb(this.song,this.size):0,{score,hush}=stings[name],now=audio.currentTime+.02;
+    // The refrain is coming in under the name of the film, or has just done so. Then nothing stops for it.
+    if(name==="title"&&this.song){if(this.asked==="chorus"){this.named=true;return}if(this.part==="chorus"&&audio.currentTime<this.entered+.6){this.bells(this.entered);return}}
     if(hush)this.drop(hush,name!=="fail"&&name!=="title",true);
     for(const [at,kind,note,level,hold] of score){
       const h=kind==="kit"?drum(note as string,level):tuned(kind,note as number+key,level*1.15,0,hold);
       this.bank.soon(h.key,()=>this.put(h,now+at),.35,1);
     }
   }
+  // The bells of the title ring the first notes of the tune along with the band, an octave up.
+  bells(at:number){const up=12+songs[this.song].key+climb(this.song,this.size);for(const [late,kind,note,level] of stings.title.score)if(kind==="tine")this.put(tuned(kind,note as number+up,level*1.15),at+late-.24);this.named=false}
   // Now: the jump, the overtake, the top of the clouds. The chorus comes in on the next beat, whatever was playing.
   hit(){this.still=0;this.snap=true;this.asked="chorus";this.surge=this.stage.audio.currentTime+9}
   // On the next beat the band stops dead, or falls back on what the song has for holding one's breath. Rain and engines go on.
   hush(){this.still=this.stage.audio.currentTime;this.snap=true;this.grow=false;this.surge=0;this.asked=undefined}
-  // And in again: with the refrain on the next beat if that is where it stopped, and from the verse if not.
+  // And in again: with the refrain on the next beat if it was there or on its way there, and from the verse if not.
   back(){
-    if(!this.still)return;this.still=0;if(!this.song){this.snap=false;return}
-    if(this.part==="hush"||this.part==="chorus"&&!songs[this.song].calm)this.hit();else{this.snap=true;this.asked="verse"}
+    if(!this.still)return;this.still=0;
+    // A song that was cleared in the meantime does not come back to say goodbye.
+    if(this.silent&&!this.want)this.leave("");
+    const s=songs[this.song] as Song|undefined,next=songs[this.want] as Song|undefined;if(!s||!next){this.snap=false;return}
+    if(s!==next){this.snap=true;this.asked=next.calm?"verse":undefined}
+    else if(this.part==="hush"||!s.calm&&(this.part==="chorus"||this.part==="build"&&!s.tense))this.hit();else{this.snap=true;this.asked="verse"}
   }
   // A push: the parts that come in with more going on stay in for a while.
   nudge(seconds:number){this.surge=Math.max(this.surge,this.stage.audio.currentTime+seconds)}
-  // A part by name, on the next bar line.
-  go(part:Part){this.still=0;this.asked=part}
+  // A part by name, on the next bar line. A refrain that has only just begun is not begun again.
+  go(part:Part){this.still=0;if(part!=="chorus"||this.part!==part||this.song!==this.want||this.bar>3)this.asked=part}
   // Another take: the drums count him back in and the refrain is not far behind. Not in a quiet song.
   again(song:string){const s=songs[song] as Song|undefined;if(s&&!s.calm&&!s.tense)this.go("build")}
   // One lap further: more players, from the third a step up, and in the last the whole city. The refrain brings them in as soon as they are here.
@@ -170,7 +181,7 @@ export class Groove {
     this.raised=now;this.laps=Math.min(3,to);this.grow=this.laps>this.lift;this.stock(this.song,.3,this.laps);
   }
   // How big the band is. Without laps to count it grows a little every time the refrain comes round.
-  get size(){return songs[this.song].climb?this.lift:Math.min(3,Math.max(0,this.heard-1))}
+  get size(){return songs[this.song].laps?this.lift:this.tall}
   get grown(){return this.grow&&this.part!=="hush"&&!this.still&&!this.stock(this.song,.2,this.laps)}
   enter(part:Part,at:number,cut=this.step>0){
     const s=songs[this.song],list=verses.filter(p=>s.parts[p]);let real:Part=s.parts[part]?part:part==="build"?"chorus":"verse";
@@ -178,7 +189,9 @@ export class Groove {
     if(real==="verse")real=list[this.turns++%list.length];
     this.rounds=verses.includes(real)?this.rounds+1:0;this.runs=real==="chorus"?this.runs+1:0;
     if(this.lift!==this.laps&&!this.stock(this.song,.2,this.laps)){this.lift=this.laps;this.grow=false}
-    if(real==="chorus")this.heard++;this.part=real;this.bar=this.step=0;this.silent=false;if(cut)this.stage.clip(at);
+    // A step up has to be drawn first. Until then the refrain stays where it was.
+    if(real==="chorus"){const to=Math.min(3,this.heard++);if(climb(this.song,to)===climb(this.song,this.tall)||!this.stock(this.song,.2,to))this.tall=to}
+    this.part=real;this.bar=this.step=0;this.entered=at;this.silent=false;if(cut)this.stage.clip(at);if(this.named&&real==="chorus")this.bells(at);
     if(real==="chorus"&&at>=this.rest)if(cut)this.slam(.8,at);else this.put(drum("boom",.42),at);
   }
   slam(level:number,at:number){this.put(drum("boom",level),at);this.put(drum("cymbal",.6,.2),at);this.put(drum("cymbal",.45,-.5),at+.01)}
@@ -186,8 +199,8 @@ export class Groove {
   turn(level:number,edge:number,set:boolean,at:number){
     const {want,song,part}=this,snap=this.snap,s=songs[song] as Song|undefined;
     if(this.still){
-      // Another song asked for since then ends the silence by itself.
-      if(want&&want!==song&&this.since>this.still)this.still=0;
+      // Another song asked for since then ends the silence by itself. The sound card's clock moves on between a cue and the frame it belongs to, so a tenth of a second later is still the same moment.
+      if(want&&want!==song&&this.since>this.still+.1)this.still=0;
       else{
         this.snap=false;if(s?.parts.hush&&want===song){if(part!=="hush")this.enter("hush",at,true);return}
         if(!this.silent)this.stage.clip(at);this.silent=true;if(!want){if(song)this.left={song,laps:this.laps,heard:this.heard,at};this.leave("")}return;
@@ -200,14 +213,14 @@ export class Groove {
         // A song says goodbye before it leaves, unless another one is waiting.
         if(part!=="outro"){this.enter("outro",at);return}if(this.bar<sheet(song,"outro")!.bars)return;
       }
-      if(this.step)this.stage.clip(at);const {left}=this,again=left?.song===want&&at-left.at<12,first=this.asked??(again&&!songs[want].calm?"chorus":undefined),next=songs[want] as Song|undefined;this.leave(want);if(again){this.lift=this.laps=left!.laps;this.heard=left!.heard}this.left=undefined;this.snap=false;this.asked=undefined;
+      if(this.step)this.stage.clip(at);const {left}=this,again=left?.song===want&&at-left.at<12,first=this.asked??(again&&!songs[want].calm?"chorus":undefined),next=songs[want] as Song|undefined;this.leave(want);if(again){this.lift=this.laps=left!.laps;this.heard=left!.heard;this.tall=Math.min(3,Math.max(0,left!.heard-1))}this.left=undefined;this.snap=false;this.asked=undefined;
       if(next){this.bpm=next.bpm;this.stage.tempo(this.bpm);this.enter(first??((next.tense?edge>next.tense:level>.72&&!next.calm)?"build":"intro"),at)}else this.bpm=tempo(level);
       return;
     }
     if(!s){if(snap){this.snap=false;this.asked=undefined;this.crash=true}return}
     if(this.asked){const to=this.asked;this.asked=undefined;this.snap=false;this.enter(to,at);return}
     if(this.step)return;
-    const {calm,tense,parts}=s,over=this.bar>=sheet(song,part)!.bars,pair=over||this.bar>0&&this.bar%2===0,verse=verses.includes(part);this.stock(song,.5,this.lift);
+    const {calm,tense,parts}=s,over=this.bar>=sheet(song,part)!.bars,pair=over||this.bar>0&&this.bar%2===0,verse=verses.includes(part);this.stock(song,.5,this.size);if(!s.laps&&this.heard)this.stock(song,1.4,Math.min(3,this.heard));
     // A refrain that has only just come in is heard for four bars first.
     if(this.grow&&this.grown&&(part!=="chorus"||this.bar>3)){this.runs=0;this.enter("chorus",at,true)}
     // In a song for sneaking only trouble counts. Two bars after somebody looks round the strings are there, and two bars after he loses interest it is only the clock.
@@ -227,7 +240,7 @@ export class Groove {
     else if(part==="chorus")this.enter(this.lift>2?"build":!calm&&level<.42?"verse":!calm&&this.runs===1&&level>.78?"chorus":this.forks++%2===0&&parts.bridge?"bridge":"verse",at);
     else this.enter(part==="bridge"?"build":part==="build"?"chorus":"verse",at);
   }
-  leave(song:string){this.song=song;this.bar=this.step=0;this.lift=this.laps=this.runs=this.turns=this.rounds=this.forks=this.heard=0;this.grow=false}
+  leave(song:string){this.song=song;this.bar=this.step=0;this.lift=this.laps=this.tall=this.runs=this.turns=this.rounds=this.forks=this.heard=0;this.grow=false}
   // The very next beat, even if it has been laid out already. What lies beyond it is taken back.
   strike(now:number){
     const tick=15/this.bpm,all=this.bar*16+this.step,s=songs[this.song] as Song|undefined;let k=this.step%4;while(k+4<=all&&this.next-(k+4)*tick>now+.03)k+=4;if(this.next-k*tick<=now+.03)k=0;
@@ -235,10 +248,12 @@ export class Groove {
     if(s&&this.want===this.song&&this.part==="chorus"&&this.asked==="chorus"&&this.lift===this.laps&&!this.silent){this.snap=false;this.asked=undefined;this.slam(.7,this.next+(k?-k:(4-this.step%4)%4)*tick);return}
     if(k){this.next-=k*tick;this.bar=Math.floor((all-k)/16);this.step=(all-k)%16;this.stage.clip(this.next)}
   }
-  update(level:number,on:boolean,{song="",edge=0,talk=false,ahead=""}:Scene={}){
+  update(level:number,on:boolean,{song="",edge=0,talk=false,ahead="",left=0}:Scene={}){
     const now=this.stage.audio.currentTime,want=song in songs?song:"";this.talk=talk?edge>.5?2:1:0;
     if(!on){this.ready=this.silent=false;this.song="";this.still=0;return}
     if(want!==this.want){this.want=want;this.since=now}
+    // The last ten seconds are heard: the band closes in, and a clock counts the beats, then twice as many.
+    const hurry=left>0&&left<=10;if(hurry)level=Math.max(level,.92-.02*left);
     if(now<this.surge)level=Math.max(level,.86);
     // The next song is drawn while the old music plays on.
     const late=now-this.since,set=want===this.song||(want?!this.stock(want,.02,this.laps)||late>8:!this.gather(level)||late>5);
@@ -256,6 +271,7 @@ export class Groove {
         if(this.crash&&this.step%4===0){this.crash=false;this.put(drum("cymbal",.5,.2),at);this.put(drum("kick",.9),at)}
         // Round the last corner: the new players are counted in.
         if(now&&this.step>9&&this.grow&&this.grown&&(this.part!=="chorus"||this.bar>2))this.put(drum(this.step%2?"tom":"snare",.3+.07*(this.step-9),(this.step-13)*.15),at);
+        if(hurry&&this.step%(left>5?4:2)===0)this.put({...drum("meter",this.step%4?.5:.85,.2),rate:watch},at);
         for(const h of now?play(this.song,this.part,this.bar,this.step,level,this.size):score(this.bar,this.step,level,edge))this.put(h,at);
       }
       this.next+=tick;if(++this.step===16){this.step=0;this.bar++}

@@ -194,7 +194,7 @@ test("the live engine stays inside its headroom",()=>{
 test("the two scripts are small and keep inside the site's rules",async()=>{
   for(const name of ["worker","live"]){
     const out=await build({entryPoints:["app/explore/_sound/"+name+".ts"],bundle:true,minify:true,write:false,format:"esm",target:"es2022"}),{text}=out.outputFiles[0];
-    assert.ok(text.length<(name==="worker"?106000:64000),name+" is "+text.length);
+    assert.ok(text.length<(name==="worker"?108000:64000),name+" is "+text.length);
     assert.doesNotMatch(text,/\beval\(|new Function|blob:|importScripts|https?:/);
   }
 });
@@ -259,7 +259,8 @@ const booth=async(small,work)=>{
     const {Sound}=await import("../app/explore/_city/sound.ts"),card=new Deaf(),sound=new Sound(small,card),town=new Town(plan([]),{name:"Zip"}),g=town.game;town.menu=undefined;sound.start();for(let i=0;i<50&&!sound.mix;i++)await new Promise(r=>setTimeout(r,4));assert.ok(sound.mix,"never started");
     // The guards in the game would hide a mistake. Here it is one.
     for(const [o,k] of [[sound.mix.groove,"update"],[sound.mix.foley,"update"],[sound.mix.beach,"update"],[sound.mix.traffic,"update"],[sound.mix.rider,"update"],[sound.mix.booth,"update"],[sound,"stakes"],[sound,"put"],[sound,"room"]]){const f=o[k];o[k]=function(...a){try{return f.apply(this,a)}catch(e){broken??=e;throw e}}}
-    let broken;const run=async(seconds,each)=>{for(let i=0;i<seconds*60;i++){card.currentTime+=1/60;g.events.length=0;town.step(1/60,idle);each?.();for(const e of g.events)sound.play(e,g);const h=g.hero;sound.update(town,{x:h.x,y:h.y+3,z:h.z-6,yaw:0},20,1/60);if(i%4===0)await new Promise(r=>setImmediate(r))}if(broken)throw broken};
+    // `card.slip` lets the clock run on between a cue and the frame it belongs to, as it does in a browser.
+    let broken;const run=async(seconds,each)=>{for(let i=0;i<seconds*60;i++){card.currentTime+=1/60;g.events.length=0;town.step(1/60,idle);each?.();for(const e of g.events)sound.play(e,g);card.currentTime+=card.slip??0;const h=g.hero;sound.update(town,{x:h.x,y:h.y+3,z:h.z-6,yaw:0},20,1/60);if(i%4===0)await new Promise(r=>setImmediate(r))}if(broken)throw broken};
     await work({sound,town,g,card,run,groove:sound.mix.groove});sound.dispose();
   }finally{for(const [k,v] of was)globalThis[k]=v}
 };
@@ -294,6 +295,49 @@ test("a hush is silence within a beat, in any song or none, until somebody lets 
   // Another song ends it, and so does the next thing there is to do.
   town.story.song="rain";await run(5);assert.equal(groove.song,"rain");assert.ok(band(card,card.currentTime-4).length>2);
   sound.ask("hush",1);await run(1);assert.ok(groove.silent);town.story.step++;await run(1);assert.ok(!groove.silent);
+}));
+test("a silence asked for in the same frame as the next song is kept, however the clock runs",()=>booth(false,async({sound,town,card,run,groove})=>{
+  const hot=()=>{town.story.heat=.9};
+  for(const slip of [.004,.011,.03]){
+    town.story.song="take";await run(8,hot);card.slip=slip;town.story.song="home";sound.ask("hush",1);const at=card.currentTime;await run(3);assert.ok(groove.silent&&groove.still);assert.deepEqual(band(card,at+.6).map(p=>p.buffer.key),[],"the clock slipped "+slip);
+    sound.ask("back",1);await run(1);assert.equal(groove.song+":"+groove.part,"home:verse");town.story.song="";await run(14);card.slip=0;
+  }
+}));
+test("a near miss is answered with the refrain if the band was on its way there",()=>booth(false,async({sound,town,card,run,groove})=>{
+  const hot=()=>{town.story.heat=.9};town.story.song="strip";await run(1,hot);for(let i=0;i<200&&groove.part!=="build";i++)await run(.2,hot);assert.equal(groove.part,"build");
+  sound.ask("hush",1);await run(2,hot);assert.ok(groove.silent);sound.ask("back",1);const at=card.currentTime;await run(1,hot);assert.equal(groove.part,"chorus");assert.ok(groove.entered-at<.7,"late by "+(groove.entered-at));
+  // Asked for again a bar later it goes on, and does not start over.
+  await run(2,hot);const was=groove.entered;sound.ask("music:chorus",1);await run(3,hot);assert.equal(groove.entered,was);
+  // A heartbeat on the red lights, and everybody at once on the green.
+  town.story.song="final";await run(9,hot);sound.ask("hush",1);await run(2.5,hot);assert.equal(groove.part,"hush");sound.ask("hit",1);const green=card.currentTime;await run(1,hot);assert.equal(groove.part,"chorus");assert.ok(groove.entered-green<60/songs.final.bpm+.1);
+}));
+test("a scene that ends in silence keeps it, and the street comes up alone",()=>booth(false,async({sound,town,card,run,groove})=>{
+  const {story}=town,scene=(id,end)=>({id,end,title:id,hour:12,pay:0,call:id,at:[0,0,0],steps:[{todo:"Wait"}]});await run(1);story.missions=[scene("bolt","quiet"),scene("next")];story.index=0;await run(24,()=>{story.song="rain"});assert.equal(groove.part,"chorus");
+  sound.ask("hush",1);await run(1.8);story.song="";story.index=1;const at=card.currentTime;await run(5);assert.deepEqual(band(card,at).map(p=>p.buffer.key),[]);await run(9);assert.equal(groove.still,0);assert.equal(groove.song,"");assert.ok(band(card,at+7).length&&!band(card,at).some(p=>p.at<at+5));story.missions=[];
+}));
+test("the name of the film comes up on the refrain and stops nobody",()=>booth(false,async({sound,town,card,run,groove})=>{
+  const hot=()=>{town.story.heat=.9};town.story.song="take";await run(12,hot);
+  // The card can come up a moment before the band does, or a moment after it.
+  for(const wait of [0,.55]){
+    sound.ask("hush",1);await run(3,hot);const from=card.currentTime;sound.ask("hit",1);if(wait)await run(wait,hot);groove.sting("title",false);await run(3.6-wait,hot);const at=groove.entered;assert.equal(groove.part,"chorus");assert.ok(at-from<.6);
+    const played=band(card,at-.01).filter(p=>p.at<at+3);for(let s=0;s<2.9;s+=.5)assert.ok(played.some(p=>p.at>=at+s&&p.at<at+s+.5&&p.buffer.key.startsWith("kit:")),"the band stopped "+s+" s into the title");
+    assert.ok(played.some(p=>p.buffer.key.startsWith("tine:")),"no bells");
+  }
+  // Anywhere else in a song the card still gets its own chord and the room to ring.
+  await run(4,hot);const from=card.currentTime;groove.sting("title",false);await run(2.4,hot);assert.ok(card.played.some(p=>p.at>=from&&p.at<from+.1&&p.buffer.key==="kit:boom"));assert.ok(!band(card,from+1.4).some(p=>p.at<from+2.3&&p.buffer.key.startsWith("kit:")));
+}));
+test("the last ten seconds can be heard",()=>booth(false,async({town,card,run,groove})=>{
+  let time=30;Object.defineProperty(town,"left",{get:()=>time,configurable:true});town.story.song="strip";await run(6);
+  const count=async t=>{time=t;const from=card.currentTime+.4;await run(4);return card.played.filter(p=>p.at>=from&&p.at<from+3.4&&p.buffer.key==="kit:meter").length};
+  assert.equal(await count(30),0);const slow=await count(9),fast=await count(4);assert.ok(slow>=6&&fast>slow*1.7,slow+" then "+fast);assert.ok(["build","chorus"].includes(groove.part),groove.part);assert.equal(await count(0),0);
+}));
+test("the ferry has an engine, a loose plate, and a place in the bay",()=>booth(true,async({sound,g,run})=>{
+  const {traffic}=sound.mix,h=g.hero,on=()=>traffic.lanes.find(l=>l.who==="ferry");await run(1);assert.ok(!on());
+  const f={x:h.x+20,y:0,z:h.z,yaw:0,t:0,on:true,born:0};g.sets.set("ferry",f);await run(4,()=>{f.z+=2.7/60});assert.ok(on(),"nobody hears her");assert.ok(Math.abs(traffic.hull.v-2.7)<.2,"makes "+traffic.hull.v);const [roll,idle]=on().parts;assert.ok(roll.gain.gain.value>.8&&idle.gain.gain.value<.4);
+  await run(3);assert.ok(on().parts[0].gain.gain.value<.1&&on().parts[1].gain.gain.value>.8,"does not idle");f.x+=300;await run(2);assert.ok(!on(),"heard from the other side of the bay");
+}));
+test("the sad song gets to its refrain while there is still somebody in the car",()=>booth(true,async({town,card,run,groove})=>{
+  const enter=groove.enter;let at=0;groove.enter=function(...a){enter.apply(this,a);if(this.part==="chorus")at||=a[1]};await run(1);town.story.song="rain";const from=card.currentTime;await run(24);assert.ok(at&&at-from<21,"after "+(at-from).toFixed(1)+" s");
 }));
 test("without laps to count a song gets bigger every time the refrain comes round, silence or not",()=>booth(false,async({sound,town,run,groove})=>{
   const hot=()=>{town.story.heat=.9},sizes=[],enter=groove.enter;groove.enter=function(...a){enter.apply(this,a);if(this.part==="chorus")sizes.push(this.size)};
@@ -345,11 +389,16 @@ test("with the music off there is no band, only a soft note",()=>booth(false,asy
   for(const name of ["win","fail","parcel","start","step","title"]){const from=card.played.length;groove.sting(name,true);await run(1.5);const heard=card.played.slice(from).filter(p=>/^(brass|bass|lead|pad|tine|kit):/.test(p.buffer.key));assert.ok(heard.length===(name==="title"?0:1)&&heard.every(p=>p.buffer.key.startsWith("tine")),name+" plays "+heard.map(p=>p.buffer.key))}
   void town;
 }));
-test("music stays down between two lines of a film, and stays up in a chase",()=>booth(false,async({sound,town,g,run})=>{
-  await run(1);const {stage}=sound.mix,{story}=town,say=(id,s)=>{story.line={id,who:"vale",name:"vale",text:"Nobody was hurt.",until:g.time+s}},music=()=>stage.under.music.gain.value;
-  story.film={shots:[{},{say:["b"]}],i:0,t:3,len:4};say("a",1);await run(.5);assert.ok(music()<.45);story.line=undefined;await run(.3,()=>{story.line=undefined});assert.ok(music()<.45,"came up between two lines");
-  story.film=undefined;await run(.3);assert.equal(music(),1);
-  await run(.5,()=>{story.heat=.9;say("c",1)});assert.ok(music()>.55&&music()<.75);assert.ok(stage.mouth.gain.value<-4);await run(.3,()=>{story.line=undefined});assert.equal(music(),1);assert.equal(stage.mouth.gain.value,0);
+test("music sinks for a voice, hardly moves for a mumble, stays up in a chase, and is back as soon as there is time",()=>booth(false,async({sound,town,g,run})=>{
+  town.story.voices={a:2,b:2,c:2};sound.mix.booth.voices=Object.fromEntries(["a","b","c"].map(k=>[k,["c".repeat(40)+".mp3",2]]));
+  await run(1);const {stage,groove}=sound.mix,{story}=town,say=(id,s)=>{story.line={id,who:"vale",name:"vale",text:"Nobody was hurt.",until:g.time+s}},quiet=()=>{story.line=undefined},music=()=>stage.under.music.gain.value;
+  // A film with another line in under a second holds its breath. With more time than that the music comes back.
+  story.film={shots:[{},{say:["b"]}],i:0,t:3.2,len:4};say("a",1);await run(.5);assert.ok(music()<.45);assert.equal(groove.talk,1);quiet();await run(.3,quiet);assert.ok(music()<.45,"came up between two lines");
+  story.film={shots:[{},{say:["b"]}],i:0,t:2,len:4};await run(.1,quiet);assert.equal(music(),1,"stayed down with two seconds to go");
+  story.film=undefined;await run(.3,quiet);assert.equal(music(),1);
+  await run(.5,()=>{story.heat=.9;say("c",1)});assert.ok(music()>.55&&music()<.7);assert.ok(stage.mouth.gain.value<-4);await run(.3,quiet);assert.equal(music(),1);assert.equal(stage.mouth.gain.value,0);
+  // Nobody recorded this one, so there is nothing to make room for but a few words on the screen.
+  for(const heat of [0,.9]){await run(.5,()=>{story.heat=heat;say("nobody",1)});assert.ok(music()>=.7&&music()<.8&&stage.under.world.gain.value>=.7,"sank to "+music());assert.equal(groove.talk,0,"the band stepped back for a mumble");await run(.2,quiet);assert.equal(music(),1)}
 }));
 test("a recorded line plays once, the rest sinks for it, and a skip stops it at once",()=>booth(false,async({sound,town,g,card,run})=>{
   town.story.voices={said:2};await run(1);const {stage}=sound.mix,say=(id,who,text,s)=>{town.story.line={id,who,name:who,text,until:g.time+s};town.story.free=g.time+s},tapes=()=>card.played.filter(p=>p.buffer.key==="recording");

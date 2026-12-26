@@ -28,10 +28,12 @@ export class Booth {
     const now=this.stage.audio.currentTime;this.out.gain.cancelScheduledValues(now);this.out.gain.setTargetAtTime(0,now,.006);
     try{this.source?.stop(now+.04)}catch{}this.source=undefined;this.beats=[];this.open=0;
   }
-  // A film knows what is said next, so the music does not breathe in and out between two sentences.
-  duck({line,queue,film,heat}:Story,time:number){
-    const next=queue.length?queue[0].at-time:film&&film.shots[film.i+1]?.say?.length?film.len-film.t:9,more=this.stage.hushed>0&&next<(film?1.7:.5);
-    this.stage.hush(line||more?heat>.5?2:1:0,film?.7:.25);
+  // Whether somebody is really speaking. A line without a recording, or with one that would not load, is only mumbled.
+  taped(story:Story){const {line}=story;return !!line&&!!this.voices[line.id]&&story.voiced(line.id)&&!this.reels.some(r=>r.id===line.id&&r.failed)}
+  // A film knows what is said next, so the music does not breathe in and out between two sentences. With more than a second to go it does.
+  duck(story:Story,time:number){
+    const {line,queue,film,heat}=story,next=queue.length?queue[0].at-time:film&&film.shots[film.i+1]?.say?.length?film.len-film.t:9;
+    if(line)this.stage.hush(!this.taped(story)?3:heat>.5?2:1);else if(next>1)this.stage.hush(0);
   }
   update(story:Story,game:Game,ear:Ear,now:number){
     const {line}=story,own=(id?:string)=>id&&story.voiced(id)?id:undefined;
