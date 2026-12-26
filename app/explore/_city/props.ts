@@ -474,16 +474,18 @@ function torch():Prop{
   return {kit:kit(),moves:true,screens:[{at:[[0,.05,beam.far/2]],w:wide,h:beam.far,px:[Math.round(wide/beam.far*320),320],glow:1.25,yaw:Math.PI,pitch:-Math.PI/2,key:p=>p.on?p.text+","+Math.round(p.t*8):"",draw}]};
 }
 // Under the sheet: a yellow bonnet, a dark windscreen and a fare that has been running for years.
+// `t` lifts it: a little and the back hem is up in somebody's hands, all the way and the camera is in there with it.
 function meter():Prop{
-  const k=kit(),red="#ff3a28",roof:Paint="#26221c";k.k("cloth");k.quad([.95,.2,-.5],[-.95,.2,-.5],[-.95,1.32,-.42],[.95,1.32,-.42],roof);k.quad([.95,1.32,-.42],[-.95,1.32,-.42],[-.8,1.22,1],[.8,1.22,1],roof);for(const s of [-1,1])k.quad([s*.95,.2,s>0?-.5:1],[s*.95,.2,s>0?1:-.5],[s*.85,1.25,s>0?1:-.5],[s*.85,1.25,s>0?-.5:1],roof);
+  const under=kit(),k=kit(),flap=kit(),red="#ff3a28",roof:Paint="#26221c";k.k("cloth");k.quad([.95,.2,-.5],[-.95,.2,-.5],[-.95,1.32,-.42],[.95,1.32,-.42],roof);k.quad([.95,1.32,-.42],[-.95,1.32,-.42],[-.8,1.22,1],[.8,1.22,1],roof);for(const s of [-1,1])k.quad([s*.95,.2,s>0?-.5:1],[s*.95,.2,s>0?1:-.5],[s*.85,1.25,s>0?1:-.5],[s*.85,1.25,s>0?-.5:1],roof);
   k.k("coat").box(0,.5,.1,1.8,.24,1.1,"#e0a72c");k.box(0,.63,-.05,1.7,.05,.5,"#c98f1e");k.k("plain");for(let i=0;i<9;i++)k.box(-.72+i*.18,.6,.655,.09,.09,.012,i%2?"#17181c":"#f1e8d2");
   k.box(0,.82,-.1,.44,.28,.2,"#17181c");k.box(0,.82,.002,.4,.24,.012,"#0c0d10");for(const s of [-1,1])k.cylinder(s*.26,.82,-.08,.018,.06,"#8b919c",8);k.put(.27,.93,-.06,0,()=>k.rod([0,-.02,0],[.02,.15,.02],.012,"#c9ced6",6));k.box(.29,1.09,-.04,.13,.07,.02,"#c8372d");
   k.print(0,.735,.012,.34,.045,sign(["FOR HIRE     WAITING     TARIFF 1"],{bg:"",ink:"#c9a86a",font:type}),{px:900,glow:.5});
   // A photograph somebody tucked into the corner of the glass.
   k.print(-.33,.78,.01,.13,.17,(g,w,h)=>{g.fillStyle="#e9dfc6";g.fillRect(0,0,w,h);g.fillStyle="#7e95a3";g.fillRect(w*.08,h*.07,w*.84,h*.72);car(g,w*.58,h*.76,w*.66,"#e0a72c");g.fillStyle="#3a2a20";g.beginPath();g.arc(w*.26,h*.38,w*.09,0,7);g.fill();g.fillRect(w*.18,h*.48,w*.17,h*.3);g.beginPath();g.arc(w*.45,h*.55,w*.065,0,7);g.fill();g.fillRect(w*.39,h*.62,w*.12,h*.17)},{px:1400,warm:.8});
-  k.lamp(0,.8,.5,.35);
+  under.lamp(0,.8,.5,.35);
+  flap.k("cloth");for(let i=0;i<8;i++){const at=(n:number,z:number,y:number):XYZ=>[(n/4-1)*.97,y+Math.sin(n*2.1)*.02*z,-1.95-z*(.98+.03*Math.sin(n*1.7))];flap.quad(at(i+1,0,.98),at(i,0,.98),at(i,1,1.1),at(i+1,1,1.1),"#a39a78",1-.05*(i%2));flap.quad(at(i+1,1,1.1),at(i,1,1.1),at(i,1.03,.98),at(i+1,1.03,.98),"#8f8768")}
   const fare=(t:number)=>(48211.4+Math.floor(t)*.2).toFixed(2);
-  return {kit:k,screens:[
+  return {kit:under,parts:[{kit:k,pose:p=>({show:p.t>.5})},{kit:flap,pose:p=>({show:p.t>0&&p.t<.5})}],screens:[
     {at:[[0,.845,.0125]],w:.37,h:.13,px:[592,208],glow:1.5,key:(_p,t)=>fare(t),draw(g,w,h,_p,t){g.fillStyle="#180605";g.fillRect(0,0,w,h);g.textAlign="right";g.textBaseline="middle";g.font=plainly.replace("@",String(h*.8));g.fillStyle="#3a0d09";g.fillText("88888.88",w*.97,h*.54);g.fillStyle=red;g.shadowColor=red;g.shadowBlur=h*.09;g.fillText(fare(t),w*.97,h*.54)}},
     // From outside it is only a red light that comes and goes under the hem.
     {at:[[0,.03,0]],w:3.6,h:6.2,px:[116,200],glow:1.6,yaw:Math.PI,pitch:-Math.PI/2,key:(_p,t)=>t%1<.5?1:0,draw(g,w,h,_p,t){const c=g.createRadialGradient(w/2,h/2,w*.2,w/2,h/2,w*.5);c.addColorStop(0,"rgba(255,58,40,"+(t%1<.5?.5:.22)+")");c.addColorStop(1,"rgba(255,58,40,0)");g.save();g.translate(0,h/2);g.scale(1,h/w);g.translate(0,-h/2+(h-w)/2-(h-w)/2);g.fillStyle=c;g.fillRect(0,-h,w,h*3);g.restore()}}]};

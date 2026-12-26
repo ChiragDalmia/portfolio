@@ -32,7 +32,7 @@ export class Gauges {
       put("place","P"+n.place);put("lap",n.lap?n.lap+(n.laps?"/"+n.laps:""):"");put("gap",n.gap===undefined?"":(n.gap<0?"-":"+")+Math.abs(n.gap).toFixed(1));
       put("wear",n.wear===undefined?"":Math.round((1-n.wear)*100)+"%",n.wear>.7);this.hud.dial(cell.wear.parentElement!,"--left",Math.round((1-(n.wear??0))*50)/50);put("rain",n.rainIn===undefined?"":n.rainIn>0?Math.ceil(n.rainIn)+" s":"Now",n.rainIn<15);
     }
-    if(this.hud.show(this.spy,s!==undefined)){this.hud.put(this.seen,(n.guest?["In the light","Wandering off","Nearly lost"]:["Unseen","Careful","Nearly seen"])[s<.35?0:s<.75?1:2]);this.spy.toggleAttribute("data-hot",s>=.75);this.hud.dial(this.meter,"--full",Math.round(Math.min(1,Math.max(0,s))*50)/50)}
+    if(this.hud.show(this.spy,s!==undefined)){const w=n.guest?["In the light","Wandering off","Nearly lost"]:[n.lit?"In the light":"Unseen","Careful","Nearly seen"];this.hud.put(this.seen,w[s<.35?0:s<.75?1:2]);this.spy.toggleAttribute("data-hot",s>=.75);this.hud.dial(this.meter,"--full",Math.round(Math.min(1,Math.max(0,s))*50)/50)}
   }
   // One glance: how high, how fast, how much engine. The lever itself is only for glass.
   fly({game}:Town){

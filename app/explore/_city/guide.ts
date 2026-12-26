@@ -43,20 +43,22 @@ export class Guide {
     this.marks.count=6;this.marks.instanceMatrix.needsUpdate=true;
   }
   // `trail` leads to where the story wants him. His own pin has a trail of its own, which the city knows nothing about.
-  update(game:Game,trail:Trail,indoors:boolean,to:Point&{y?:number}|undefined,own:boolean,eye:T.PerspectiveCamera){
+  update(game:Game,trail:Trail,indoors:boolean,to:Point&{y?:number}|undefined,own:boolean,eye:T.PerspectiveCamera,track?:number[][]){
     this.marks.visible=this.flare.visible=!!to;if(!own)this.pinned=undefined;if(!to)return;
     this.tint.set(own?"#35e0ff":"#ffc51a");
     // Indoors a small light over the spot is enough.
     if(indoors){this.marks.visible=false;this.flare.position.set(to.x,to.y??game.hero.y,to.z);this.flare.scale.set(.7,2.6,.7);return}
     const h=game.hero,c=game.riding,kind=c?specs[c.model].kind:"foot";
+    // On foot a mission may know the way better than the map does. Such a line starts where he stands.
+    const walked=kind==="foot"&&!own&&track&&track.length>1&&Math.hypot(track[0][0]-h.x,track[0][1]-h.z)<3;
     if(own){trail=this.pinned??=new Trail(game.plan);trail.step(game.plan,h,to,kind,game.time,game.cars)}
     if(trail.path!==this.way){this.way=trail.path;this.corner=kind==="bike"||kind==="car"?bend([{x:h.x,z:h.z},...this.way]):undefined}
     // Straight on where there is no road to follow.
-    const way:Point[]=[{x:h.x,z:h.z},...trail.path];let n=0,carry=3,go=0;
+    const way:Point[]=[{x:h.x,z:h.z},...walked?track.slice(1).map(([x,z])=>({x,z})):trail.path];let n=0,carry=3,go=0;
     for(let i=1;i<way.length&&n<count-3;i++){
       const a=way[i-1],b=way[i],d=Math.hypot(b.x-a.x,b.z-a.z);if(d<.01)continue;const yaw=Math.atan2(b.x-a.x,b.z-a.z);
       let t=carry;for(;t<d&&n<count-3;t+=6){
-        const x=a.x+(b.x-a.x)*t/d,z=a.z+(b.z-a.z)*t/d,dist=Math.hypot(x-h.x,z-h.z),floor=kind==="plane"?h.y-2.6:Math.max(kind==="boat"?0:-.4,game.world.floor(x,z,h.y+1.5+dist*.24,.8));
+        const x=a.x+(b.x-a.x)*t/d,z=a.z+(b.z-a.z)*t/d,dist=Math.hypot(x-h.x,z-h.z),floor=kind==="plane"?h.y-2.6:Math.max(kind==="boat"?0:-.4,game.world.floor(x,z,h.y+1.5+(walked?0:dist*.24),.8));
         if(kind==="plane"&&go+t>90)break;const y=Math.max(floor,.02)+(kind==="boat"?.3:.09),at=(dx:number,dz:number)=>Math.max(.02,game.world.floor(x+dx,z+dz,floor+1,.8)),fx=Math.sin(yaw)*1.4,fz=Math.cos(yaw)*1.4,flat=kind==="plane"||kind==="boat",slope=flat?0:Math.atan2(at(-fx,-fz)-at(fx,fz),2.8),bank=flat?0:Math.atan2(at(fz,-fx)-at(-fz,fx),2.8);
         const size=(kind==="foot"?.62:kind==="boat"?1.5:1.12)*(.6+.4*clamp(dist/14));
         this.marks.setMatrixAt(n,m.compose(v.set(x,y,z),q.setFromEuler(e.set(clamp(slope,-.7,.7),yaw,clamp(bank,-.5,.5),"YXZ")),s.set(size,1,size)));
