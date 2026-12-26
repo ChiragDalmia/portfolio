@@ -36,7 +36,7 @@ export class Troupe {
   add(p:Puppet,at:T.Matrix4,near=true,veil=0,far=false){
     if(far&&this.low){this.low.add(p,at,near,veil);return}
     if(this.n>=this.max){this.over++;return}
-    const c=this.cells,row=width*4,w=at.elements;let o=this.n++*row;
+    p.world.copy(at);const c=this.cells,row=width*4,w=at.elements;let o=this.n++*row;
     if(near){const i=this.near++*row;if(i<o){c.copyWithin(o,i,i+row);o=i}}
     for(let j=0;j<p.joints.length;j++){
       const m=p.joints[j].transform.elements,i=o+j*12;

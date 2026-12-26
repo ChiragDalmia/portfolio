@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { Sign } from "../../../city/plan";
-import { offset } from "../../../city/spatial";
+import { mix,offset } from "../../../city/spatial";
+import type { World } from "../../../city/world";
 import { color } from "./daylight";
 import type { Light } from "./rig";
 import { common } from "./shading";
@@ -41,7 +42,7 @@ export function signage(signs:Sign[],light:Light,{spots,H,map}:ReturnType<typeof
 }
 
 // Speech and comic knocks hang in the air above whoever made them.
-type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;t:T.CanvasTexture;born:number;until:number;w:number;who?:object;at:T.Vector3;big:number;tall:number;drift:number;hold:boolean;rank:number;dim:number};
+type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;t:T.CanvasTexture;born:number;until:number;w:number;who?:object;at:T.Vector3;big:number;tall:number;drift:number;hold:boolean;rank:number;dim:number;due:number;shut:boolean};
 const right=new T.Vector3(),toward=new T.Vector3();
 // Rank 2 is the story, 1 is anything the player caused, 0 is small talk.
 export class Talk {
@@ -52,7 +53,7 @@ export class Talk {
       const mesh=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{map:{value:t},alpha:{value:1},wide:{value:1},high:{value:1}},
         vertexShader:"uniform float wide,high;varying vec2 uv0;void main(){uv0=vec2(.5+(uv.x-.5)*wide,1.-(1.-uv.y)*high);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
         fragmentShader:"uniform sampler2D map;uniform float alpha;varying vec2 uv0;void main(){vec4 c=texture2D(map,uv0);if(c.a<.02)discard;gl_FragColor=vec4(c.rgb/max(c.a,.01),c.a*alpha);}"}));
-      mesh.renderOrder=20;mesh.visible=false;mesh.frustumCulled=false;this.scene.add(mesh);this.pool.push({mesh,c,t,born:0,until:0,w:1,at:new T.Vector3(),big:1,tall:1,drift:0,hold:false,rank:0,dim:1});
+      mesh.renderOrder=20;mesh.visible=false;mesh.frustumCulled=false;this.scene.add(mesh);this.pool.push({mesh,c,t,born:0,until:0,w:1,at:new T.Vector3(),big:1,tall:1,drift:0,hold:false,rank:0,dim:1,due:0,shut:false});
     }
   }
   say(text:string,tint:string,at:{x:number;y:number;z:number},now:number,seconds:number,o:{who?:object;big?:number;drift?:number;hold?:boolean;rank?:number}={}){
@@ -68,9 +69,13 @@ export class Talk {
     const full=Math.max(...rows.map(size));if(full>720)g.font=font(px*720/full,this.name);
     g.clearRect(0,0,768,196);g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
     g.strokeStyle=this.bold?"#000":"#16203a";g.lineWidth=this.bold?30:17;rows.forEach((s,i)=>g.strokeText(s,384,60+i*82));g.fillStyle=this.bold?"#fff":tint;rows.forEach((s,i)=>g.fillText(s,384,60+i*82));
-    b.w=(Math.min(720,full)+40)/112;b.t.needsUpdate=true;Object.assign(b,{born:now,until:now+seconds,who:o.who,text,tall:rows.length>1?1.75:1,big:o.big??1,drift:o.drift??0,hold:!!o.hold,rank,dim:rank?1:0});b.at.set(at.x,at.y,at.z);
+    b.w=(Math.min(720,full)+40)/112;b.t.needsUpdate=true;Object.assign(b,{born:now,until:now+seconds,who:o.who,text,tall:rows.length>1?1.75:1,big:o.big??1,drift:o.drift??0,hold:!!o.hold,rank,dim:rank?1:0,due:0,shut:false});b.at.set(at.x,at.y,at.z);
   }
-  update(now:number,eye:T.PerspectiveCamera){
+  // Whether a wall stands between the lens and a point. Asked once in a while, and only about words that could be read.
+  walled(world:World,a:T.Vector3,b:T.Vector3){
+    const n=Math.ceil(a.distanceTo(b)/.35);for(let i=2;i<n-1;i++){const t=i/n,o=world.hit(mix(a.x,b.x,t),mix(a.z,b.z,t),.05,mix(a.y,b.y,t),.05,0)?.block;if(o&&o.kind!=="ramp"&&o.kind!=="rail"&&Math.min(o.w,o.d)>.1&&Math.max(o.w,o.d)>1.2)return true}return false;
+  }
+  update(now:number,eye:T.PerspectiveCamera,world:World){
     right.setFromMatrixColumn(eye.matrixWorld,0);const tall=Math.tan(eye.fov*Math.PI/360),rows:number[][]=[],ease=Math.min(1,Math.max(0,now-this.last)*9);this.last=now;this.slim=eye.aspect<1;if(this.mute)for(const b of this.pool)b.until=0;
     const loud=this.pool.some(b=>b.rank>1&&now<b.until);let chat:Balloon|undefined,near=24;
     if(!loud)for(const b of this.pool)if(!b.rank&&now<b.until){const d=b.at.distanceTo(eye.position);if(d<near){near=d;chat=b}}
@@ -78,7 +83,7 @@ export class Talk {
       const m=b.mesh;m.visible=now<b.until;if(!m.visible){b.who=undefined;continue}
       const w=b.who as {x:number;y:number;z:number;size?:number;lift?:number}|undefined;if(w)b.at.set(w.x,w.y+2.35*(w.size??1)+(w.lift??0),w.z);
       const age=now-b.born;toward.copy(b.at);toward.y+=b.drift*Math.sqrt(age);toward.project(eye);
-      b.dim+=((b.rank||b===chat?1:0)-b.dim)*ease;if(b.dim<.02){m.visible=false;continue}
+      if(b.rank<2&&now>=b.due){b.due=now+.2;b.shut=this.walled(world,eye.position,b.at)}b.dim+=(((b.rank||b===chat)&&!b.shut?1:0)-b.dim)*(age<.05&&b.shut?1:ease);if(b.dim<.02){m.visible=false;continue}
       const ahead=toward.z<1,d=Math.max(1.5,b.at.distanceTo(eye.position));
       if(!b.hold&&(!ahead||d>60)){m.visible=false;continue}
       // Words from someone out of shot wait at the edge of the picture, below the clock.
