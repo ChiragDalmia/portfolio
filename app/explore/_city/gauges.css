@@ -48,6 +48,8 @@
   [data-hand=touch]:not([data-film=true]):has(.p-wing:not([hidden])) .p-low{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 180px);padding-right:92px}
   [data-hand=touch][data-left=true]:not([data-film=true]):has(.p-wing:not([hidden])) .p-low{padding:0 var(--gap) 0 92px}
   .p-lane{top:72px}
+  /* The score has the whole line to itself. */
+  .p-hud[data-lane=true] .p-tools{display:none}
   /* Both thumbs are busy at the bottom of the lane, so everything there is to read goes above them. */
   [data-hand=touch][data-lane=true] .p-power{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 100px)}
   [data-hand=touch][data-lane=true] .p-note{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 130px)}

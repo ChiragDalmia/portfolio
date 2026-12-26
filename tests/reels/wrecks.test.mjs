@@ -137,7 +137,7 @@ for(const take of marks)test("a visit that starts at step "+take+" ends well, an
 });
 test("the screen has the score from the first ball, and says what the last one is worth",()=>{
   const h=open("wrecks",{take:1}),said=new Set();h.b.watch.push(()=>{if(h.town.bowl)said.add(h.town.todo)});h.b.wait(.1);assert.equal(h.town.todo,"Beat Skeet. You 0, Skeet 0");
-  score(h,[[9,0],[8,0],[9,0],[9,0],[8,0]]);const last=[...said].filter(t=>/^Last frame/.test(t));assert.ok([...said].some(t=>/^Beat Skeet. You 9, Skeet \d+$/.test(t)));assert.match(last[0]??"",/^Last frame\. (One pin wins|[2-9] pins win) it$/);
+  score(h,[[9,0],[8,0],[9,0],[9,0],[8,0]]);const last=[...said].filter(t=>/ it$/.test(t));assert.ok([...said].some(t=>/^Beat Skeet. You 9, Skeet \d+$/.test(t)));assert.match(last[0]??"",/^You \d+, Skeet \d+\. (One pin wins|[2-9] pins win) it$/);
 });
 test("Skeet performs at least two balls in every take, and says nothing twice",()=>{
   const h=open("wrecks",{take:1});for(let take=1;take<4;take++){
