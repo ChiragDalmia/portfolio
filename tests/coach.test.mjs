@@ -1,9 +1,10 @@
 // What the glass says: the captions it deals out, and the one tip a stranger needs next.
+import "../city/later.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Coach } from "../city/coach.ts";
 import { idle } from "../city/game.ts";
-import { gigs } from "../city/gigs.ts";
+import { gigs } from "../city/missions.ts";
 import { deal,falling,piece } from "../city/glass.ts";
 import { plan } from "../city/plan.ts";
 import { dt } from "../city/time.ts";

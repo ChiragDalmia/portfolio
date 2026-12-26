@@ -1,7 +1,9 @@
+import "../city/later.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { along,junctions,nearestAlong,shore } from "../city/land.ts";
-import { mooring,plan,props } from "../city/plan.ts";
+import { plan } from "../city/plan.ts";
+import { mooring,props } from "../city/props.ts";
 import { Game,idle } from "../city/game.ts";
 import { body,ride } from "../city/ride.ts";
 import { shape } from "../city/shape.ts";

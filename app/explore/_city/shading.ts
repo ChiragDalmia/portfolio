@@ -1,4 +1,4 @@
-import { finish } from "../cinema";
+import { finish } from "./engine";
 import { LAMPS } from "./daylight";
 
 // Light shared by everything outdoors: sun, sky, shadows, air and one physically based surface.
@@ -132,6 +132,9 @@ varying vec2 rim;
 varying float kind;
 varying vec4 make;
 varying vec2 touch;
+#if defined(SWAY)||defined(PROP)
+  varying float gone;
+#endif
 // Texture, repeats a metre, roughness, metal. Then how deep its relief is and how much it stains.
 const vec4 makes[23]=vec4[](vec4(0.,.34,.88,0.),vec4(1.,.5,.44,0.),vec4(1.,.5,.4,.45),vec4(2.,.5,.6,0.),vec4(3.,.3,.86,0.),vec4(4.,.5,.72,0.),vec4(5.,.5,.46,.3),
   vec4(6.,1.6,.92,0.),vec4(9.,.6,.6,0.),vec4(12.,.8,.95,0.),vec4(11.,.2,.9,0.),vec4(1.,1.,.78,0.),vec4(1.,.6,.2,1.),vec4(13.,.5,.86,0.),vec4(1.,.2,.06,0.),vec4(1.,.2,.05,0.),
@@ -174,6 +177,9 @@ void main(){
     #endif
     bend=mat3(instanceMatrix)*bend;
   #endif
+  #if defined(USE_INSTANCING)&&(defined(SWAY)||defined(PROP))
+    gone=instanceMatrix[0].w;local.w=1.;
+  #endif
   vec4 world=modelMatrix*local;
   bend=mat3(modelMatrix)*bend;bend/=max(1e-6,length(bend));
   away=world.xyz-cameraPosition;
@@ -214,7 +220,7 @@ void main(){
   gl_FragColor=vec4(1.);
 }`;
 // A screen of holes, for whatever thins out in front of the lens.
-const holes="fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))";
+export const holes="fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))";
 export const shader=(city="")=>`
 varying vec3 pigment;
 #ifndef CITY
@@ -230,7 +236,7 @@ varying vec2 touch;
 ${common}
 uniform vec4 lamps[${LAMPS}];uniform vec3 lamp;uniform vec4 beam;uniform vec3 beamDir;
 #if defined(SWAY)||defined(PROP)
-  uniform vec4 subject;
+  uniform vec4 subject;varying float gone;
 #endif
 #if defined(SWAY)&&defined(CITY)
   #define CARDS
@@ -242,6 +248,7 @@ void main(){
   float dist=length(away),night=1.-sun,open=1.,alpha=1.;
   vec3 v=away/dist,spot=away+cameraPosition,dx=dFdx(away),dy=dFdy(away),face=normalize(cross(dx,dy)),low=skyLow,extra=vec3(0.);
   #if defined(SWAY)||defined(PROP)
+    if(gone>${holes})discard;
     vec3 sight=subject.xyz-cameraPosition;
     float along=dot(away,sight)/dot(sight,sight),off=length(away-sight*along);
   #endif

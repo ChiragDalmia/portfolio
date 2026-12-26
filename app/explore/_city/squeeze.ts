@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "./engine";
 
 // Pictures travel as small AVIF files and are packed into the blocks a graphics card reads by the card itself, so a street full of people costs a quarter of the memory and no thread stops to do it.
 export type Squeezed=T.Texture;
@@ -81,34 +81,41 @@ export class Press {
     const {gl}=this,slow=gl.getExtension("KHR_parallel_shader_compile"),both=[this.program(true),this.program(false)];gl.flush();if(!slow)return;
     for(const p of both)for(const end=performance.now()+8000;!gl.isContextLost()&&!gl.getProgramParameter(p,slow.COMPLETION_STATUS_KHR)&&performance.now()<end;)await new Promise(done=>setTimeout(done,16));
   }
+  // Room for a stack that is filled one layer at a time, for surfaces that repeat.
+  pile(side:number,layers:number){const t=this.shelf(side,layers),{gl}=this;for(const w of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D_ARRAY,w,gl.REPEAT);this.renderer.resetState();const out=this.wrap(t);out.userData.side=side;return out}
+  add(paint:ImageBitmap,plain:ImageBitmap,coat:T.Texture,relief:T.Texture,layer:number){return this.press(paint,plain,1,{coat,relief,layer})}
   // The two pictures of a set, both already unpacked, become two stacks of blocks. One stack a turn, so no frame has to wait for more.
-  press(paint:ImageBitmap|undefined,plain:ImageBitmap,layers:number):Promise<{coat:T.Texture;relief:T.Texture}>{
+  press(paint:ImageBitmap|undefined,plain:ImageBitmap,layers:number,into?:{coat:T.Texture;relief:T.Texture;layer:number}):Promise<{coat:T.Texture;relief:T.Texture}>{
     const next=this.line.then(async()=>{
       await this.built();
       const {gl,renderer}=this,load=(b:ImageBitmap,inner:number,format:number)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.texImage2D(gl.TEXTURE_2D,0,inner,format,gl.UNSIGNED_BYTE,b);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);for(const w of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE);b.close();return t};
       const a=paint&&load(paint,gl.RGBA8,gl.RGBA),wide=paint?.width??0,small=plain.width,b=load(plain,gl.R8,gl.RED);renderer.resetState();await breath();
-      const coat=this.stack(a??b,b,wide||small,layers,true);renderer.resetState();await breath();const relief=this.stack(a??b,b,small,layers,false);if(a)gl.deleteTexture(a);gl.deleteTexture(b);renderer.resetState();return {coat,relief};
+      const coat=this.stack(a??b,b,into?.coat.userData.side??(wide||small),layers,true,into&&[into.coat,into.layer]);renderer.resetState();await breath();const relief=this.stack(a??b,b,into?.relief.userData.side??small,layers,false,into&&[into.relief,into.layer]);if(a)gl.deleteTexture(a);gl.deleteTexture(b);renderer.resetState();return {coat,relief};
     });
     this.line=next.catch(()=>{});return next;
   }
-  private stack(paint:WebGLTexture,plain:WebGLTexture,side:number,layers:number,coat:boolean){
-    const {gl}=this,flat=this.way==="flat",levels=Math.log2(side)-(flat?0:1),p=this.program(coat),out=gl.createTexture(),view=gl.createFramebuffer(),n=side/4,u=(k:string)=>gl.getUniformLocation(p,k);
+  private wrap(out:WebGLTexture){const t=new T.ExternalTexture(out);t.addEventListener("dispose",()=>this.gl.deleteTexture(out));return t}
+  private shelf(side:number,layers:number){
+    const {gl}=this,out=gl.createTexture();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D_ARRAY,out);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.log2(side)-(this.way==="flat"?0:1),this.kind,side,side,layers);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    const e=gl.getExtension("EXT_texture_filter_anisotropic");if(e)gl.texParameterf(gl.TEXTURE_2D_ARRAY,e.TEXTURE_MAX_ANISOTROPY_EXT,4);return out;
+  }
+  private stack(paint:WebGLTexture,plain:WebGLTexture,side:number,layers:number,coat:boolean,into?:[T.Texture,number]){
+    const {gl}=this,flat=this.way==="flat",levels=Math.log2(side)-(flat?0:1),p=this.program(coat),out=into?(into[0] as T.ExternalTexture).sourceTexture as WebGLTexture:this.shelf(side,layers),view=gl.createFramebuffer(),n=side/4,u=(k:string)=>gl.getUniformLocation(p,k);
     gl.bindVertexArray(null);gl.useProgram(p);for(const k of [gl.BLEND,gl.DEPTH_TEST,gl.CULL_FACE,gl.SCISSOR_TEST,gl.STENCIL_TEST])gl.disable(k);gl.colorMask(true,true,true,true);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,paint);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,plain);gl.uniform1i(u("paint"),0);gl.uniform1i(u("plain"),1);gl.uniform1f(u("layers"),layers);
-    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D_ARRAY,out);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,levels,this.kind,side,side,layers);
+    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D_ARRAY,out);
     gl.bindFramebuffer(gl.FRAMEBUFFER,view);let cells:WebGLTexture|null=null,wait:WebGLBuffer|null=null;
     if(!flat){cells=gl.createTexture();gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,cells);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32UI,n,n);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,cells,0);wait=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,wait);gl.bufferData(gl.PIXEL_PACK_BUFFER,n*n*16,gl.STREAM_COPY);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);gl.activeTexture(gl.TEXTURE2)}
     for(let l=0;l<layers;l++)for(let m=0;m<levels;m++){
       const s=side>>m;gl.uniform1f(u("layer"),l);gl.uniform1f(u("side"),s);
-      if(flat){gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,out,m,l);gl.viewport(0,0,s,s);gl.drawArrays(gl.TRIANGLES,0,3);continue}
+      if(flat){gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,out,m,l+(into?.[1]??0));gl.viewport(0,0,s,s);gl.drawArrays(gl.TRIANGLES,0,3);continue}
       const k=s/4;gl.viewport(0,0,k,k);gl.drawArrays(gl.TRIANGLES,0,3);
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER,wait);gl.readPixels(0,0,k,k,gl.RGBA_INTEGER,gl.UNSIGNED_INT,0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
-      gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER,wait);gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY,m,0,0,l,s,s,1,this.kind,k*k*16,0);gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER,null);
+      gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER,wait);gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY,m,0,0,l+(into?.[1]??0),s,s,1,this.kind,k*k*16,0);gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER,null);
     }
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    const e=gl.getExtension("EXT_texture_filter_anisotropic");if(e)gl.texParameterf(gl.TEXTURE_2D_ARRAY,e.TEXTURE_MAX_ANISOTROPY_EXT,4);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(view);if(cells)gl.deleteTexture(cells);if(wait)gl.deleteBuffer(wait);
-    const t=new T.ExternalTexture(out);t.addEventListener("dispose",()=>gl.deleteTexture(out));return t;
+    return into?into[0]:this.wrap(out);
   }
 }
 const breath=()=>new Promise(done=>setTimeout(done));

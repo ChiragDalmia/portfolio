@@ -1,7 +1,7 @@
 import type { Actor,Vehicle } from "./game.ts";
 import { along,nearestAlong } from "./land.ts";
 import { cash } from "./menu.ts";
-import { mooring } from "./plan.ts";
+import { mooring } from "./props.ts";
 import { specs,speed } from "./ride.ts";
 import type { Door } from "./rooms.ts";
 import { clamp,type Point } from "./spatial.ts";

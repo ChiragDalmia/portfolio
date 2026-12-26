@@ -43,7 +43,7 @@ export class Hud {
   why=el("small");tick=el("span");clock=el("b","p-clock","",[this.why,this.tick]);dash=el("div","p-dash","",[this.clock]);gauges?:Gauges;asked=false;
   gain=el("span");purse=el("span");money=el("b","p-cash","",[this.gain,this.purse]);
   cap=el("kbd");offer=el("span");act=button("p-do","",[this.cap,this.offer]);tipKeys=el("span","p-keys");tipText=el("span");tip=el("div","p-tip","",[this.tipKeys,this.tipText]);
-  hop=button("p-hop");hit=button("p-hit");thumbs=el("div","p-thumbs","",[this.hop,this.hit]);mapKey=el("kbd");map=button("p-tool","",[this.mapKey,el("span","","Map")]);radioKey=el("kbd","","T");station=el("span");radio=button("p-tool","",[this.radioKey,this.station]);dialled="";heardAt=0;backKey=el("kbd");back=button("p-tool","",[this.backKey,el("span","","Reset")]);
+  hop=button("p-hop");hit=button("p-hit");thumbs=el("div","p-thumbs","",[this.hop,this.hit]);mapKey=el("kbd");map=button("p-tool","",[this.mapKey,el("span","","Map")]);radioKey=el("kbd","","T");station=el("span");radio=button("p-tool p-radio","",[this.radioKey,this.station]);dialled="";heardAt=0;backKey=el("kbd");back=button("p-tool","",[this.backKey,el("span","","Reset")]);
   sheet=el("div","p-sheet");
   // Whoever is speaking.
   who=el("b");said=el("span");line=el("div","p-line","",[this.who,this.said]);

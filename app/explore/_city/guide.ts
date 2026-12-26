@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "./engine";
 import { line,type Bowl } from "../../../city/bowl";
 import type { Game } from "../../../city/game";
 import { specs } from "../../../city/ride";

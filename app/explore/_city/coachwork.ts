@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "./engine";
 import { kinds } from "../../../city/cars";
 import { facade } from "./facade";
 import { picture,sheet } from "./lettering";

@@ -1,4 +1,5 @@
 // Plays Port 510 through the same few buttons a visitor has. No teleports and no edits to the state.
+import "../city/later.ts";
 import { route } from "../city/trail.ts";
 import { specs,speed } from "../city/ride.ts";
 import { shore } from "../city/land.ts";

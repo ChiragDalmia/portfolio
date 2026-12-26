@@ -1,3 +1,4 @@
+import "../../city/later.ts";
 import {along,shore} from "../../city/land.ts";
 import {idle,type Command} from "../../city/game.ts";
 import {plan} from "../../city/plan.ts";

@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "./engine";
 import type { Event,Game } from "../../../city/game";
 import type { Prop } from "../../../city/plan";
 import { specs,speed } from "../../../city/ride";
@@ -6,9 +6,9 @@ import type { Chunk } from "../../../city/shape";
 import { clamp,mix,type Point } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
 import { Mesh } from "../../../city/mesh";
-import { Cinema,emulated,look } from "../cinema";
+import { Cinema,emulated,look } from "./engine";
 import type { Bake } from "./bake";
-import { Particles } from "../particles";
+import { Particles } from "./engine";
 import { Chart,type Stamps } from "./chart";
 import { Shadows,daylight,lightRig,type Caster } from "./daylight";
 import { cityRig } from "./facade";
@@ -59,7 +59,7 @@ export class Scene {
     const {game}=this.town=town;this.small=o.small;this.calm=o.calm;this.level=o.level;this.fine=o.fine;this.weak=emulated(context);
     this.renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false});this.renderer.info.autoReset=false;this.renderer.capabilities.getMaxAnisotropy();this.renderer.debug.checkShaderErrors=process.env.NODE_ENV!=="production"||location.search.includes("qa");
     const {light,scene}=this;light.haze.value=.34;light.wind.value=.42;
-    this.sky=heavens(light,o.fine,coastMap());scene.add(this.sky.dome,this.sky.water);
+    this.sky=heavens(light,o.fine,coastMap(game.plan.stock!.coast));scene.add(this.sky.dome,this.sky.water);
     this.cinema=new Cinema(this.renderer,o.small,light);this.shadows=new Shadows(this.renderer,light,o.small);light.direct.value=this.cinema.capable&&o.level<4?0:1;
     this.scenery=new Scenery(scene,light,game.plan,o.small,o.fine);this.vehicles=new Vehicles(scene,light,game,o.small,o.fine);this.people=new People(scene,light,this.renderer,o.small,o.fine);
     this.guide=new Guide(scene,light);this.air=new Particles(scene,light,o.small?260:620);this.skids=new Skids(scene,light.time);this.foam=new Skids(scene,light.time,light);this.talk=new Talk(9);
@@ -110,7 +110,7 @@ export class Scene {
     dot.dispose();this.version++;tell?.(1);
   }
   // The weather, the inside of every room and the dust come after the first picture.
-  send(){if(!this.weather)this.staging??=Promise.all([import("./weather"),import("./indoors"),import("./effects")]).then(([a,b,c])=>{gear=[a.Weather,b.Indoors,c];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
+  send(){if(!this.weather)this.staging??=Promise.all([import("./weather"),import("./indoors"),import("./effects"),import("../../../city/later")]).then(([a,b,c])=>{gear=[a.Weather,b.Indoors,c];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
   // Whatever could wait for the first picture, one piece a frame, and nothing at all in a frame that has cost more than most.
   later(spent:number){
     this.vehicles.release();
@@ -123,6 +123,7 @@ export class Scene {
     // Not part of the first visit's download. Should it never arrive, the city simply stays plain.
     this.sent??=import("./bake").then(({Bake})=>{if(this.gone)return;this.bake=new Bake(this.renderer,this.light,this.small);this.baking=this.bake.steps(this.scene,this.scenery.chunks,()=>this.scenery.lit())},()=>{this.baking=null});
     if(this.baking?.next().done)this.baking=null;
+    if(this.baking===null)this.scenery.wares??=import("./wares").then(({Wares})=>{if(this.gone)return;const w=new Wares(this.scenery,this.light,this.small,this.fine);w.open(this.people.press,o=>this.ready(o),()=>{this.version++}).catch(e=>{if(!this.gone)console.warn(e)});return w});
   }
   // The shaders of the next step up in quality, one at a time while the last one is still on the glass. True once it can be switched on without a jolt.
   finer(){
@@ -190,7 +191,7 @@ export class Scene {
     this.shadows.draw(this.scene,focus,ahead,room?indoors!.still:this.scenery.still,this.casters(),this.version,this.level<3,h.y,room?indoors!.open?30:13:0);
     this.vehicles.reflect(r,this.scene,this.vehicles.stand(focus),[this.people.group,this.air.mesh,this.guide.marks,this.plate.mesh],!room&&this.level<3&&(!this.small||this.level<2),this.light.direct);
     if(this.light.direct.value>.5){r.setRenderTarget(null);r.render(this.scene,this.eye)}
-    else{this.light.blend.value=this.level>1?.5:.03;l.occlude=this.level<2?1:0;this.cinema.render(this.scene,this.eye,this.w,this.h,l,this.level>1?0:this.samples,this.time)}
+    else{this.light.blend.value=this.level>1?.5:.03;l.occlude=this.level<2?1:0;this.cinema.render(this.scene,this.eye,this.w,this.h,l,this.level>3?0:this.level>1?Math.min(2,this.samples):this.samples,this.time)}
     // Words and the map go on last, where no glow or sun can wash them out.
     r.autoClear=false;r.setRenderTarget(null);r.render(this.chart.up<.01?this.talk.scene:this.chart.scene,this.eye);r.autoClear=true;
   }

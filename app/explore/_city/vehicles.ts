@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "./engine";
 import type { CarMesh } from "../../../city/cars";
 import type { Game,Vehicle } from "../../../city/game";
 import { badges,mounts,type Mount } from "../../../city/garage";

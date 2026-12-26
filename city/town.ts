@@ -7,9 +7,8 @@ import { cash,type Menu,type Row } from "./menu.ts";
 import { nearestAlong } from "./land.ts";
 import { Missions,type Marker } from "./missions.ts";
 import type { Plan } from "./plan.ts";
-import { Pulse,type Signs } from "./pulse.ts";
 import { specs,speed } from "./ride.ts";
-import { Room,doors,open,up,type Door,type Kind } from "./rooms.ts";
+import { Room,doors,furniture,open,up,type Door,type Kind } from "./rooms.ts";
 import type { Save } from "./save.ts";
 import { School,type Cert } from "./school.ts";
 import { golden,Sky } from "./sky.ts";
@@ -36,7 +35,7 @@ const called=(m:string)=>names[m]??m;
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const looks=["#69727e","#74725b","#86594d","#516489","#8d8c88"];
 export class Town {
-  plan:Plan;game:Game;missions:Missions;sky:Sky;games:Games;trade:Trade;jobs:Jobs;school:School;pulse=new Pulse();doors:Door[];huts:Map<string,Hut>;
+  plan:Plan;game:Game;missions:Missions;sky:Sky;games:Games;trade:Trade;jobs:Jobs;school:School;doors:Door[];huts:Map<string,Hut>;
   room?:Room;menu?:Menu;bowl?:Bowl;certs=new Set<Cert>();owned:string[]=[];kit=new Set<string>();look=0;note?:{text:string;until:number};after?:Point&{kind:Job;until:number};disc=0;tip?:Point&{y:number;i:number};held=false;mute=false;rail:Loose[]=[];spots:Spot[]=[];gift?:{id:string;from:string};change?:Status["change"];had=0;
   constructor(plan:Plan,save?:Partial<Save>,small=false,huts:Hut[]=[]){
     this.plan=plan;const g=this.game=new Game(plan,small);this.doors=doors(plan);this.huts=new Map(huts.map(h=>[h.title,h]));this.trade=new Trade(g);this.jobs=new Jobs(this);this.school=new School(this);
@@ -112,7 +111,7 @@ export class Town {
     switch(this.room!.kind){
       case "food":return {title:d.name,rows:[row("Eat something",4,"You run faster for a while.",fed,"That hit the spot. Run!"),leave]};
       case "cafe":return {title:d.name,rows:[row("Order the usual",3,"You run faster for a while.",fed,"Everything is slightly louder now."),leave]};
-      case "records":return {title:d.name,text:"Pick something for the shop.",rows:[["Something slow",.05],["Something steady",.45],["Something loud",.95]].map(([text,n])=>({text:text as string,act:()=>{this.disc=n as number;this.close()}} as Row)).concat(leave)};
+      case "records":return {title:d.name,text:"Pick something for the shop.",rows:[["Something slow",3],["Something steady",1],["Something loud",4]].map(([text,n])=>({text:text as string,act:()=>{this.disc=n as number;this.close()}} as Row)).concat(leave)};
       case "pawn":return {title:d.name,text:"People bring in all sorts. Mostly other people's.",facts:[["Lost parcels found",g.parcels.size+" of "+this.plan.parcels.length]],rows:[row("Ask about lost parcels",5,"Marks the nearest one.",()=>this.hint(d),"It is on your map.",g.parcels.size>=this.plan.parcels.length),leave]};
       case "salon":return {title:d.name,text:"Sit. We will make you someone else.",rows:[row("Change your colours",10,"New jacket, same driver.",()=>{this.look=(this.look+1)%looks.length},"Looking sharp."),leave]};
       case "gear":return {title:d.name,rows:[row("Running shoes",40,"You run a little faster for good.",()=>{this.kit.add("shoes");this.fit()},"They squeak. They are quick.",this.kit.has("shoes")),row("Swim fins",30,"You swim faster for good.",()=>{this.kit.add("fins");this.fit()},"Half driver, half duck.",this.kit.has("fins")),leave]};
@@ -154,7 +153,7 @@ export class Town {
   }
   // Guests get into his own car, or into any taxi.
   hires(c:Vehicle){return specs[c.model].kind==="car"&&(!!c.mine||c.model==="taxi")}
-  ways(out:Spot[]){const h=this.game.hero;for(const d of this.doors)if(Math.abs(d.x-h.x)<2&&Math.abs(d.z-h.z)<2)out.push({x:d.x,z:d.z,y:d.y,r:1.7,text:"Go into "+d.name,go:()=>this.enter(d)})}
+  ways(out:Spot[]){const h=this.game.hero;if(furniture.plan)for(const d of this.doors)if(Math.abs(d.x-h.x)<2&&Math.abs(d.z-h.z)<2)out.push({x:d.x,z:d.z,y:d.y,r:1.7,text:"Go into "+d.name,go:()=>this.enter(d)})}
   prompt(){
     const g=this.game,h=g.hero;g.prompt=undefined;this.spots=this.offers();if(this.menu||this.bowl)return;
     const c=g.riding,any=this.spots.find(s=>s.now);if(any){g.prompt=any;return}
@@ -194,16 +193,13 @@ export class Town {
   get goal():(Point&{y?:number})|undefined{if(this.room)return this.school.goal;return this.jobs.now?this.jobs.goal:this.missions.now?this.missions.goal:this.news??this.missions.goal??(this.tip&&!this.game.parcels.has(this.tip.i)?this.tip:undefined)}
   get left(){const s=this.school.left;return s>=0?s:this.jobs.left}
   get status():Status{
-    const g=this.game,h=g.hero,{missions:m,goal,games,signs}=this,rivals=m.chasers.length;
+    const g=this.game,h=g.hero,{missions:m,goal,games,threat}=this,rivals=m.chasers.length;
     return {mission:m.marker,todo:this.todo,goal,far:goal&&gap(goal,h),prompt:this.menu?undefined:g.prompt?.text,retry:m.lost?.mission.title,line:m.line,note:this.note?.text,left:this.left,
-      chase:{level:signs.chase,who:rivals?"rivals":games.cops.length?"patrol":"",count:rivals||games.cops.length},cash:g.cash,change:this.change};
+      chase:{level:threat,who:rivals?"rivals":games.cops.length?"patrol":"",count:rivals||games.cops.length},cash:g.cash,change:this.change};
   }
-  // What the music listens to.
-  get signs():Signs{
-    const g=this.game,h=g.hero,c=g.riding;let chase=0;
-    if(!this.room)for(const o of [...this.missions.chasers,...this.games.cops])chase=Math.max(chase,clamp(1.15-gap(o,h)/130));chase=Math.max(chase,this.missions.heat);
-    const left=this.left,time=left<0?0:left<25?1-left/40:.3,fall=!h.ground&&h.state!=="ride"&&h.state!=="swim"&&h.y>12&&!this.room?.8:0;
-    return {speed:c?speed(c)/Math.min(46,specs[c.model].top):g.pace/60,chase,time:this.room&&!this.school.now?0:time,danger:Math.max(fall,this.missions.pack.boxed/4,this.games.heat>=5?.4:0)};
+  // How close whoever is after you has come, from nothing to one.
+  get threat(){
+    let n=this.missions.heat;if(!this.room)for(const o of [...this.missions.chasers,...this.games.cops])n=Math.max(n,clamp(1.15-gap(o,this.game.hero)/130));return n;
   }
   step(dt:number,cmd:Command){
     const g=this.game,press=cmd.act||cmd.jump,{ride}=g.hero;g.hush=!this.missions.quiet;
@@ -217,7 +213,6 @@ export class Town {
     const {missions}=this;missions.update(dt);this.sky.step(dt,missions.now);if(free){this.jobs.step(dt);this.school.step(dt);this.trade.step(dt,this.inside)}
     if(!this.room)this.games.update(dt,missions.busy||!!this.jobs.now||!!this.bowl,missions.uses);
     if(g.cash!==this.had){const c=this.change;this.change={by:g.cash-this.had+(c&&g.time<c.until?c.by:0),until:g.time+3};this.had=g.cash}else if(this.change&&g.time>this.change.until)this.change=undefined;
-    if(this.disc&&this.room)this.pulse.level+=(this.disc-this.pulse.level)*(1-Math.exp(-dt*2));else this.pulse.step(dt,this.signs);
   }
   save():Pick<Save,"cash"|"parcels"|"best"|"missions"|"certs"|"owned"|"kit"|"look"|"shops"|"hour">{
     return {cash:Math.round(this.game.cash),parcels:[...this.game.parcels],best:this.games.best,missions:[...this.missions.done],certs:[...this.certs],owned:[...this.owned],kit:[...this.kit],look:this.look,shops:this.trade.books,hour:Math.round(this.sky.hour*100)/100%24};

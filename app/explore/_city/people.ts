@@ -1,9 +1,9 @@
-import * as T from "three";
+import * as T from "./engine";
 import type { Mount } from "../../../city/garage";
 import { first } from "../../../city/pack";
 import { clamp,mix,smooth,wrap } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
-import { current,fetched,once,picture } from "../../../city/transport";
+import { current,fetched,once,picture,take } from "../../../city/transport";
 import type { Caster } from "./daylight";
 import { Doll,frame } from "./doll";
 import { ARM,BROW,CALF,CHEST,CLAV,CORNER,EYE,FOOT,FORE,Feet,HAND,HEAD,JAW,LIDB,LIDT,LIP,NECK,PELVIS,Pose,SPINE,Spring,THIGH,TOE,WAIST,FINGER,gait,readMoves,spin,times,upper,V,type Move } from "./motion";
@@ -31,7 +31,7 @@ export class People {
   // The player's own body, small, before anything else. The rest of the town follows once the city is open.
   async open(){await Promise.all([this.learn("core"),this.bring("max",1,".s",true)])}
   async learn(name:string){for(const m of readMoves(await once(this.files[name+".moves"],fetched)))this.moves.set(m.name,m)}
-  private async clothes(name:string,size:string,layers:number,tiny:boolean){const get=(key:string)=>tiny?once(key,picture):picture(key),[a,b]=await Promise.all([get(this.files[name+size+".color"]),get(this.files[name+size+".relief"])]);return (tiny?this.plain:this.press).press(a,b,layers)}
+  private async clothes(name:string,size:string,layers:number,tiny:boolean){const get=(key:string)=>tiny?take(key,picture):picture(key),[a,b]=await Promise.all([get(this.files[name+size+".color"]),get(this.files[name+size+".relief"])]);return (tiny?this.plain:this.press).press(a,b,layers)}
   // Size "s" is the small one. The very first body is not squeezed, because that takes a shader of its own.
   async bring(name:string,copies:number,size:""|".s"="",tiny=false){
     if(!this.files[name+size+".body"])this.files={...(await current()).people,...first};

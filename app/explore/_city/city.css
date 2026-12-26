@@ -106,7 +106,7 @@
 
 @media (max-aspect-ratio:4/5){
   .p-glass{grid-template-columns:minmax(0,1fr) auto}
-  .p-tools{grid-column:2;grid-row:1;flex-wrap:wrap;max-width:190px}
+  .p-tools{grid-column:2;grid-row:1;flex-wrap:wrap;max-width:190px}.p-radio{order:1}
   .p-cash{order:1}
   .p-dash{grid-column:1/-1;grid-row:2}
   .p-left>*{max-width:100%}

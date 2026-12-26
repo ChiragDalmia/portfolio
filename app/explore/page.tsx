@@ -5,7 +5,6 @@ import ExploreLink from "@/components/ExploreLink";
 import ThemeToggle from "@/components/ThemeToggle";
 import { pageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/config";
-import { preload } from "react-dom";
 import { rows } from "../../city/guide";
 import { cars,first,mason } from "../../city/pack";
 import { address } from "../../city/transport";
@@ -32,13 +31,13 @@ const more=[
   {href:"/explore/grand-prix",title:"Grand Prix",text:"Race in 3D",image:race},
   {href:"/explore/pit-wall",title:"Pit Wall",text:"Call the strategy",image:pit},
 ];
+// The parcels are named in the page itself, so they travel beside the scripts instead of after them. Whoever only came to read is sent none.
+const early="if(/^(#place\\/|#?$)/.test(location.hash))for(const h of "+JSON.stringify([mason,cars.first,...Object.values(first)].map(address))+")document.head.append(Object.assign(document.createElement('link'),{rel:'preload',as:'fetch',crossOrigin:'anonymous',href:h}))";
 const works=rows.flatMap(r=>r.huts);
 const slug=(name:string)=>name.toLowerCase().replaceAll(" ","-");
 
 export default function Explore(){
-  // The parcels are named in the page itself, so they travel beside the scripts instead of after them.
-  for(const key of [mason,cars.first,...Object.values(first)])preload(address(key),{as:"fetch",crossOrigin:"anonymous"});
-  return <Launch works={works}
+  return <><script dangerouslySetInnerHTML={{__html:early}}/><Launch works={works}
     poster={<>
       <picture>
         <source media="(max-aspect-ratio: 4/5)" srcSet={tall.src}/>
@@ -80,5 +79,5 @@ export default function Explore(){
         <footer><Link href="/" prefetch={false}>Portfolio</Link><Link href="/projects" prefetch={false}>All projects</Link><Link href="/guestlog" prefetch={false}>Guestlog</Link></footer>
       </div>
     </div>
-  </Launch>;
+  </Launch></>;
 }

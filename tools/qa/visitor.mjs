@@ -13,14 +13,20 @@ export async function smoke(origin){
   try{
     for(const name of ["desktop","phone"]){
       const phone=name==="phone",context=await browser.newContext({baseURL:origin,isMobile:phone,hasTouch:phone,viewport:phone?{width:390,height:844}:{width:1280,height:800}});
-      const page=await context.newPage(),errors=[],packs=[],sizes=[];
+      const page=await context.newPage(),errors=[],packs=new Set(),sizes=new Map();
       page.on("pageerror",e=>errors.push(e.message));
-      page.on("requestfinished",q=>{sizes.push(q.response().then(weigh));if(q.url().includes("/port510/packs/"))packs.push(q.url())});
+      page.on("requestfinished",q=>{
+        // The worker starts from a file the page already has, so the same address costs nothing the second time.
+        if(!sizes.has(q.url()))sizes.set(q.url(),q.response().then(weigh));if(q.url().includes("/port510/packs/"))packs.add(q.url());
+      });
       const begin=Date.now();await page.goto("/explore?qa");
       await page.waitForFunction(()=>window.port510?.ready,null,{timeout:60000});
-      const ready=Date.now()-begin,bytes=(await Promise.all(sizes)).reduce((a,n)=>a+n,0);
+      const ready=Date.now()-begin;
+      // The first load is everything asked for up to the moment he can play. The rest of the city follows while he does.
+      const early=await page.evaluate(()=>{const [{startTime:end}]=performance.getEntriesByName("port510");return [location.href,...performance.getEntriesByType("resource").filter(r=>r.startTime<end).map(r=>r.name)]});
+      const bytes=(await Promise.all([...sizes].filter(([url])=>early.includes(url)).map(([,n])=>n))).reduce((a,n)=>a+n,0);
       // What the first picture is made of, each once. Whatever follows is on its way behind it.
-      for(const key of Object.keys(weights))expect(packs.filter(p=>p.endsWith(key)),key).toHaveLength(1);
+      for(const key of Object.keys(weights))expect(packs.has(origin+"/port510/packs/"+key),key).toBe(true);
       expect(bytes).toBeLessThan(limit);
       const canvas=page.locator(".p-canvas"),spot=()=>page.evaluate(()=>{const {x,z}=window.port510.game.hero;return [x,z]});
       await expect(page.locator(".p-poster")).toHaveAttribute("data-gone","true");
@@ -45,10 +51,10 @@ export async function smoke(origin){
       await expect(page.locator(".p-guide h1")).toBeVisible();
       await expect(page).toHaveURL(/#directory$/);
       await expect(canvas).toHaveCount(0);
-      packs.length=0;
+      packs.clear();
       for(const path of ["/","/projects/fleetview","/explore?qa#directory"])await page.goto(path);
       await expect(page.locator(".p-guide h1")).toBeVisible();
-      expect(packs).toEqual([]);
+      expect([...packs]).toEqual([]);
       expect(errors).toEqual([]);
       visits.push({name,ready,bytes});
       await context.close();

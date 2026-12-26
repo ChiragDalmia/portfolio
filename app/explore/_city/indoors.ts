@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "./engine";
 import { Mesh,rgb,type RGB,type XYZ } from "../../../city/mesh";
 import { lane,leaf,up,type Room } from "../../../city/rooms";
 import { mix,offset } from "../../../city/spatial";

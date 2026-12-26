@@ -1,3 +1,4 @@
+import "../city/later.ts";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import test from "node:test";
@@ -13,7 +14,8 @@ import {recipes,render} from "../app/explore/_sound/recipes.ts";
 import {bands,likeness,loudness} from "../tools/sound/analyse.ts";
 import {carAt} from "../tools/sound/published.ts";
 import {cellSize,north,nx,nz,west} from "../city/land.ts";
-import {plan,props as things} from "../city/plan.ts";
+import { plan } from "../city/plan.ts";
+import { props as things } from "../city/props.ts";
 import {specs} from "../city/ride.ts";
 import {Town} from "../city/town.ts";
 
