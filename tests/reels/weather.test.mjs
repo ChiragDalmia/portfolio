@@ -131,6 +131,7 @@ test("Jump! is a promise: whoever follows the marker and obeys it lands on the r
     assert.ok(g.hero.y>112,"from "+from.toFixed()+" m off and "+up.toFixed()+" m up, falling for "+late+" s, he came down at "+g.hero.y.toFixed(1));
   }
 });
+test("a visit that ends in the last film comes back to the film",()=>{const r=through("weather",h=>h.film(),{seconds:60,take:14,films:"watch"});assert.equal(r.lines.at(-1),"weather-screens-5")});
 test("below the edge of the roof the way up is the lift, at once",()=>{
   const h=open("weather",{take:6}),{b,town,game:g}=h;h.film();b.wait(.5);b.off();Object.assign(g.hero,{x:47,z:176,y:120,vx:0,vz:0,vy:-9});b.step();assert.doesNotMatch(town.todo,/lift/);
   while(g.hero.y>111)b.step();assert.match(town.todo,/lift/);assert.ok(gap(town.goal,{x:52,z:176})<1);

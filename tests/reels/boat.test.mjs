@@ -41,7 +41,7 @@ test("too slow is a retry sheet, and the retry starts from the same harbour",()=
     assert.equal(said.size,3);
   }
 });
-test("every mark can be a cold start",()=>{for(const take of [1,3,5,6])through("boat",h=>play(h),{seconds:300,take})});
+test("every mark can be a cold start",()=>{for(const take of [1,3,5,6,7])through("boat",h=>play(h),{seconds:300,take})});
 
 test("the boat is never lost, however he leaves it",()=>{
   const h=open("boat",{take:5,limit:400}),{b,town,story:s,game:g}=h;b.wait(1);b.off();assert.notEqual(g.hero.ride,"boat");assert.match(town.todo,/Back to the boat/);s.n.left=400;

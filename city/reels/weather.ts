@@ -96,14 +96,16 @@ const guest=(s:Story)=>s.put("invoice",door.x,door.z-2.1,0,roof.y);
 
 const lesson:Shot[]=[
   // Wet runway, the first sun on a big engine, one old man with a mug beside it and one young one in the seat above him.
-  {from:()=>[484.5,4.65,-98.5,479.3,5.3,-103.1,42],to:()=>[484.1,4.75,-98.8,479.4,5.35,-103,40],tall:(s,k)=>[484.2-k*.2,5.1,-98.6-k*.1,481,5.1,-101.4,54],say:["weather-lesson-1"],for:3.6},
-  {from:()=>[481.2,6.45,-101.6,478,5.9,-104.1,34],to:()=>[480.9,6.45,-101.8,478,5.92,-104.1,31],tall:()=>[480.9,6.5,-101.7,478,5.9,-104.1,42],say:["weather-lesson-2"]},
-  {from:()=>[483.5,5.3,-99.7,481.3,4.98,-100.75,34],to:()=>[483.3,5.3,-99.8,481.3,5,-100.75,31],tall:()=>[483.4,5.3,-99.7,481.4,4.95,-100.5,44],say:["weather-lesson-3"]},
-  {from:()=>[476.4,9.4,-116.4,478.3,5.2,-80,46],to:()=>[477.4,8.4,-114.6,478.2,5.1,-80,44],say:["weather-lesson-4"]},
+  {from:()=>[484.5,4.65,-98.5,479.3,5.3,-103.1,42],to:()=>[484.1,4.75,-98.8,479.4,5.35,-103,40],tall:(s,k)=>[484.2-k*.2,5.1,-98.6-k*.1,480.9,4.85,-101.4,52],say:["weather-lesson-1"],for:3.6},
+  {from:()=>[481.2,6.45,-101.6,478,5.9,-104.1,34],to:()=>[480.9,6.45,-101.8,478,5.92,-104.1,31],tall:()=>[480.1,6.85,-101.5,478,5.75,-104.15,38],say:["weather-lesson-2"]},
+  {from:()=>[483.5,5.2,-99.7,481.3,4.78,-100.75,33],to:()=>[483.3,5.2,-99.8,481.3,4.8,-100.75,31],tall:()=>[483.4,5.3,-99.7,481.4,4.8,-100.5,44],say:["weather-lesson-3"]},
+  {from:()=>[476.4,9.4,-116.4,478.3,5.2,-80,46],to:()=>[477.4,8.4,-114.6,478.2,5.1,-80,44],tall:(s,k)=>[477.7,7.6-k*.5,-112.5+k*1.5,478.1,5.2,-80,46],say:["weather-lesson-4"]},
 ];
 const airborne:Shot[]=[
   // From the waves: red smoke, two white lines, then his floats right over the lens.
-  {from:()=>[303.5,1.3,186,312.6,1.8,250,24],to:()=>[303.5,1.3,186,303,7.4,192,60],for:2.9,say:["weather-follow-1"],begin:s=>{s.n.run=80},tick:(s,g,t,dt)=>{s.n.run+=dt*(12+t*7);trail(s,46);wait(s,g,34)}},
+  {from:()=>[303.5,1.3,186,312.6,1.8,250,24],to:()=>[303.5,1.3,186,303,7.4,192,60],tall:(s,k)=>[303.5,1.3,186,312.6-9.6*k,1.8+5.6*k,250-58*k,30+34*k],for:2.9,say:["weather-follow-1"],begin:s=>{s.n.run=80},
+    // The smoke comes on as he goes over. From dead ahead a line of it is only a red ball.
+    tick:(s,g,t,dt)=>{s.n.run+=dt*(12+t*7);trail(s,46,t>1.95);wait(s,g,34)}},
   // In front of him, looking back: the red one, and the purple one that has just turned in behind it.
   {from:s=>beside(s,-6.5,2.6,15,30),to:s=>beside(s,-5,2,11.5,32),tall:s=>beside(s,-3.4,4.6,17,44),say:["weather-follow-2"],tick:(s,g,t,dt)=>{s.n.run+=dt*44;trail(s,46);wait(s,g,34)}},
 ];
@@ -118,8 +120,8 @@ const found:Shot[]=[
   // The door, from behind him. Somebody is already standing in it, and only then is there something to ask.
   {from:()=>[66.7,115.2,170.4,64.9,114.5,165,36],to:()=>[66.3,115,169.6,64.9,114.5,165,32],for:2.3,tick:(s,g,t)=>{if(t>.7)s.move("hatch",{t:clamp((t-.7)/.8)})}},
   {from:()=>[65.1,114.5,167.2,65,114.52,163.3,34],to:()=>[65.1,114.5,166.8,65,114.54,163.3,31],tall:()=>[65.1,114.7,166.9,65,114.35,163.3,50],begin:s=>{s.move("hatch",{t:1});s.say("weather-roof-1",.4);s.say(s.n.lift?"weather-reels-8":"weather-reels-1",.5)}},
-  {from:()=>[64.5,114.95,165.5,65.3,114.7,167.6,32],say:["weather-reels-2"]},
-  {from:()=>[65.2,115,169.8,65,114.45,163.3,36],to:()=>[65.2,114.8,168.6,65,114.45,163.3,30],say:["weather-reels-3"],begin:s=>s.place(66.4,167.7,-2.5,undefined,roof.y)},
+  {from:()=>[64.5,114.9,165.5,65.3,114.52,167.6,32],say:["weather-reels-2"]},
+  {from:()=>[65.2,115,169.8,65,114.45,163.3,36],to:()=>[65.2,114.8,168.6,65,114.45,163.3,30],tall:(s,k)=>[64.9,115,169.5-k*1.1,64.95,114.35,163.3,46],say:["weather-reels-3"],begin:s=>s.place(66.4,167.7,-2.5,undefined,roof.y)},
 ];
 // What was in the cans: Monday, in Vale's yard, the evening before Max was hired. A copy of the taxi burns with a stuntman beside it, and the
 // taxi itself goes home behind the pair of them.
@@ -130,13 +132,13 @@ const burnt=(s:Story)=>{s.strike("blaze");for(const id of ["fake","real"]){s.fle
 const reveal:Shot[]=[
   {from:()=>[63.7,114.75,179.35,62,114.62,180.6,34],to:()=>[62.75,114.65,180.05,62,114.62,180.6,30],tall:(s,k)=>[64.25-k*.6,114.9,178.75+k*.5,62,114.62,180.6,52],for:1.7,begin:s=>watching(s)},
   // His camera, his fire. Everybody looks at the flames, and that is what they are for.
-  {hour:taped,tape:monday,from:()=>[-150.6,2.5,448.4,-147,2.4,462,44],to:()=>[-150.2,2.6,450.2,-149.4,2.3,466,35],tall:(s,k)=>[-150.6+k*.3,2.5,446.6+k*1.6,-148.4-k*1.6,2.6,460,62-k*4],for:3.9,begin:s=>{onset(s);s.say("weather-reels-4",1)},tick:(s,g,t)=>going(s,t)},
+  {hour:taped,tape:monday,from:()=>[-150.6,2.5,448.4,-147,2.4,462,44],to:()=>[-150.2,2.6,450.2,-149.4,2.3,466,35],tall:(s,k)=>[-150.6+k*.3,2.4,449.3+k*1.7,-148.2-k*1.4,3,460,60-k*4],for:3.9,begin:s=>{onset(s);s.say("weather-reels-4",1)},tick:(s,g,t)=>going(s,t)},
   {tape:monday,from:()=>[-149.2,2.7,451.3,-149.9,2.55,456.5,38],to:()=>[-149.1,2.7,451.8,-149.9,2.6,456.5,34],tall:(s,k)=>[-149.2,2.7,450.9+k*.4,-149.7,2.5,456.5,46],say:["weather-reels-5"],tick:(s,g,t)=>going(s,3.9+t*.4)},
   // And whoever was holding it, as he turns it round to see that it is running.
   {tape:monday,from:()=>[-150.2,2.85,446.5,-149.4,2.72,448.4,34],tall:()=>[-150.3,2.85,446.3,-149.5,2.6,448.4,46],for:1.7,begin:s=>{s.put("vale",-149.6,448.5,-2.8,1.2,"clap")}},
   // Back at the face it is all about.
-  {hour:7.4,from:()=>[61.7,114.95,179.5,63.6,114.7,180.25,32],to:()=>[62,114.93,179.6,63.6,114.68,180.25,29],tall:(s,k)=>[61.7+k*.3,114.95,179.5+k*.1,63.5,114.74,180.2,46],for:3.4,say:["weather-reels-6"],begin:s=>{burnt(s);s.put("vale",352,187.5,.55,2.7);s.move("dish",{t:3.4/40})}},
-  {from:()=>[63,115,180.9,64.7,114.72,181.5,32],say:["weather-reels-7"]},
+  {hour:7.4,from:()=>[61.7,114.95,179.5,63.6,114.58,180.25,32],to:()=>[62,114.93,179.6,63.6,114.56,180.25,29],tall:(s,k)=>[61.5+k*.2,114.95,179.4+k*.1,63.6,114.6,180.42,48],for:3.4,say:["weather-reels-6"],begin:s=>{burnt(s);s.put("vale",352,187.5,.55,2.7);s.move("dish",{t:3.4/40})}},
+  {from:()=>[63,115,180.9,64.7,114.52,181.5,32],say:["weather-reels-7"]},
 ];
 // The town, stopped on the pavement under the screens.
 const street:[number,number][]=[[40.1,174.2],[40.4,176.3],[39.9,178.3],[45.4,171.6],[43.2,173.4],[46.2,176],[42,177.2],[44.4,179],[46.4,181.4],[42.6,182.2],[44.6,185],[41.4,187]];
@@ -146,28 +148,28 @@ const label:Shot[]=[
   // The one without any dust on it, then what was folded under it, then his face.
   {from:()=>[59.62,114.85,179.95,59.48,114.1,180.6,30],to:()=>[59.6,114.72,180.05,59.48,114.1,180.6,28],for:3,begin:s=>{s.build("can");s.move("can",{text:s.town.name});s.act("read","bill");s.say("weather-take-1",.6)}},
   {from:()=>[59.62,114.95,179.9,59.48,114.1,180.58,34],to:()=>[59.58,114.8,180,59.48,114.1,180.58,32],say:["weather-take-2"],begin:s=>{s.strike("can");s.build("form");s.move("form",{x:59.48,z:180.6,y:roof.y+.9,yaw:Math.PI+.12,text:"GOLD SPORTS CAR||SUNDAY"})}},
-  {from:()=>[60.9,115.2,178.9,60,114.55,181.9,40],tall:()=>[60.9,115.2,177.6,59.95,114.5,181.95,70],say:["weather-bill-1"],begin:s=>{s.strike("form");s.act(undefined,"bill");s.put("invoice",60.9,182.1,-1.75,roof.y);s.pose("invoice","write","clipboard")}},
+  {from:()=>[60.9,115.2,178.9,60,114.55,181.9,40],tall:()=>[60.8,115.1,177.6,59.85,114.35,181.95,60],say:["weather-bill-1"],begin:s=>{s.strike("form");s.act(undefined,"bill");s.put("invoice",60.9,182.1,-1.75,roof.y);s.pose("invoice","write","clipboard")}},
 ];
 // What the light behind him was.
 const screens:Shot[]=[
   // Over the heads of whoever stopped first, square on to the biggest of them.
-  {from:()=>[35.4,1.8,176.4,53,8.9,176,46],to:()=>[36.2,1.85,176.4,53,9.3,176,44],tall:(s,k)=>[32+k*.6,3.2,171,53,8.6,175.8,84],for:3.5,say:["weather-screens-1"],tick:(s,g,t)=>{s.move("vision",{t:clamp(t/2)})}},
+  {from:()=>[35.4,1.8,176.4,53,8.9,176,46],to:()=>[36.2,1.85,176.4,53,9.3,176,44],tall:(s,k)=>[32+k*.6,3.2,171,53,8.6,175.8,84],for:3.5,say:["weather-screens-1"],begin:s=>plaza(s),tick:(s,g,t)=>{s.move("vision",{t:clamp(t/2)})}},
   {from:()=>[36.6,4.2,176.4,53,10.4,176,40],to:()=>[37.4,4.4,176.3,53,10.5,176,38],tall:(s,k)=>[35+k*.4,4.6,172,53,10,175.8,82-k*2],for:4.9,say:["weather-screens-2"],begin:s=>s.move("vision",{t:1,text:s.town.name})},
   // Where it comes from: one lamp, one camera, a clean pier and a man who is very sorry.
-  {from:()=>[354.7,4.75,193.1,352.6,3.95,187.6,33],to:()=>[354.5,4.7,192.8,352.6,4,187.6,31],for:3.9,say:["weather-screens-3"],begin:s=>{s.put("vale",352,187.5,.55,2.7);s.pose("vale",undefined,"mic");s.extra("lens","Camera","goon",354.3,190.6,Math.atan2(352-354.3,187.5-190.6),2.7);s.pose("lens",undefined,"camera")}},
+  {from:()=>[353.4,4.6,191.1,352.35,4.2,187.5,30],to:()=>[353.3,4.6,190.8,352.3,4.22,187.5,28],tall:(s,k)=>[353.5,4.65,191.4-k*.3,352.3,4.05,187.5,44],for:3.9,say:["weather-screens-3"],begin:s=>{s.put("vale",352,187.5,.55,2.7);s.pose("vale",undefined,"mic");s.extra("lens","Camera","goon",353.25,188.8,Math.atan2(352-353.25,187.5-188.8),2.7);s.pose("lens",undefined,"camera")}},
   // The two of them at the edge, with nowhere in the city left to look.
   {from:()=>[51.4,114.95,175.9,54.7,114.55,175.3,33],to:()=>[51.6,114.95,175.85,54.7,114.6,175.3,30],tall:(s,k)=>[50.6+k*.3,115.1,175.6,54.7,114.4,175.4,58],for:3.3,begin:s=>{s.say("weather-screens-4",0);s.say("weather-screens-5",.1);s.place(54.7,174.7,-1.45,undefined,roof.y);s.put("invoice",54.6,175.9,-1.75,roof.y)}},
-  // And under what Invoice thinks of it, the whole street, looking up.
-  {from:()=>[50.4,2.3,177.4,43,3,175.4,42],to:()=>[50.7,3.5,177.5,43,2.6,175.3,42],tall:(s,k)=>[50.6,2.5+k,176.8,43,3-k*.4,175.6,58],for:3.5,fade:"out",begin:s=>{street.forEach((_,i)=>s.pose("town"+i,i%4?"up":"point"));plaza(s)}},
+  // And under what Invoice thinks of it, the whole street, looking up. The sun has come over the tower by now, and it is on their faces.
+  {hour:11,from:()=>[49.3,3.9,177.6,45,2.35,175.6,38],to:()=>[49,6,177.6,43.9,1.6,175.6,41],tall:(s,k)=>[49.3,4+k*2,177,45-k,2.2-k*.6,175.8,54],for:3.5,fade:"out",begin:s=>{street.forEach((_,i)=>s.pose("town"+i,i%4?"up":"point"))}},
 ];
-// Everybody else who was on their way to work.
-const plaza=(s:Story)=>crowd(s,Array.from({length:26},(_,i)=>{const x=47.6-i%5*1.75-(i%2)*.4,z=167.5+(i*7.3)%18;return {x,z,yaw:Math.atan2(52.6-x,176-z)}}),"still",0).forEach((a,i)=>{a.clip=i%5?"up":"look";a.hold=undefined});
+// Everybody else who was on their way to work. They are there from the first picture, so that all of them have a face by the last one.
+const plaza=(s:Story)=>crowd(s,Array.from({length:30},(_,i)=>{const x=47.7-i%6*1.35-(i%2)*.3,z=169+(i*5.3)%14;return {x,z,yaw:Math.atan2(52.6-x,176-z)}}),"still",0).forEach((a,i)=>{a.clip=i%5?"up":"look";a.hold=undefined});
 const onward=(s:Story)=>{for(const a of s.fans)if(a.state==="still"){a.state="stroll";a.clip=undefined}};
 // The other plane tips a wing over the tower and leaves by the way it came. He needs both hands for the wheel, so his own flies level meanwhile.
 const level=(s:Story,g:Game,t:number)=>{const c=wing(g);if(c)glide(c,[[320,236,600],[over[0],over[4]!,over[1]],[over[0]-50,over[4]!,over[1]-78]],t,30)};
 const dropping:Shot[]=[
-  {from:s=>{const c=s.go(his);return [74,233.5,206,c.x,c.y-1.8,c.z,15]},to:s=>{const c=s.go(his);return [74,233.5,206,c.x,c.y-1.8,c.z,24]},tall:s=>{const c=s.go(his);return [74,233.5,206,c.x,c.y-2.4,c.z,27]},for:3.7,say:["weather-drop-1"],begin:s=>{s.n.run=long[36]-34;s.n.cans=0},
-    tick:(s,g,t,dt)=>{s.n.run+=dt*44;const c=trail(s,44);if(t>1.1&&!s.n.cans){s.n.cans=1;drop(s,g,c)}sink(s,dt);level(s,g,t)}},
+  {from:s=>{const c=s.go(his);return [74,233.5,206,c.x,c.y-1.8,c.z,15]},to:s=>{const c=s.go(his);return [74,233.5,206,c.x,c.y-1.8,c.z,24]},tall:(s,k)=>{const c=s.go(his);return [74,233.5,206,c.x,c.y-1.8-k*.6,c.z,15+k*12]},for:3.7,say:["weather-drop-1"],begin:s=>{s.n.run=long[36]+3;s.n.cans=0},
+    tick:(s,g,t,dt)=>{s.n.run+=dt*34;const c=trail(s,34);if(t>1.1&&!s.n.cans){s.n.cans=1;drop(s,g,c)}sink(s,dt);level(s,g,t)}},
   // From under them, with the roof they are for.
   {from:()=>[84,164,205,70,113,174,40],to:()=>[82,159,203,70,113,175,36],tall:(s,k)=>[82,158-k*4,202,70,113,175,58],for:3.4,say:["weather-drop-2"],begin:(s,g)=>drop(s,g,{x:77,y:153,z:190}),tick:(s,g,t,dt)=>{sink(s,dt);level(s,g,t+3.7)}},
 ];
@@ -261,7 +263,7 @@ const steps=():Mission["steps"]=>[
   {film:label,begin:s=>{clear(s);rooftop(s,1);s.place(59.1,181.8,2.9,undefined,roof.y)}},
   // Something down there has begun to glow.
   job([58.6,180.6,-2.5,undefined,roof.y],{x:54.7,z:174.6},"Look over the edge",s=>{rooftop(s,1);s.put("invoice",60.9,182.1,-2.5,roof.y);s.pose("invoice","point","clipboard");s.build("vision");guests(s)}),
-  {film:screens,begin:s=>{s.build("vision");guests(s)},end:s=>{onward(s);s.act();s.place(50.4,183,-1.6)}},
+  {mark:[58.6,180.6,-2.5,undefined,roof.y],film:screens,begin:s=>{rooftop(s,1);s.build("vision");guests(s)},end:s=>{onward(s);s.act();s.place(50.4,183,-1.6)}},
 ];
 export const mission:Mission={id:"weather",title:"Above the Weather",hour:7.4,pay:0,call:"Take a boat to the airfield",at:[470,-98,0],air:{wet:.3,fog:.08},dress:s=>{ferro(s)},steps:steps()};
 function handy(s:Story,c:Vehicle){

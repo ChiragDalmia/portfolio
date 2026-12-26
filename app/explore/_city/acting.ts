@@ -93,7 +93,7 @@ const moves:Record<Clip,Move>={
   reach(p,c,t,n,g){const k=beat(n,0,.5);if(c.hold&&gives.has(c.hold))g=-g;stand(p,t*.5,{calm:c.calm});p.foot(g,.14*k,0,0,.03);p.foot(-g,-.1*k,0,0,.04);p.arm(g,1.15*k,.06,mix(.24,.32,k),.02,-.05);p.a[(g<0?8:14)*3+1]=-g*1.1*k;p.arm(-g,-.08,.14,.35);p.add(1,.12*k,-g*.12*k);p.look(0,.04*k)},
   // A hand goes to the brow for one look and comes down again. Two of them would never.
   // Something high up is holding everybody's attention.
-  up(p,c,t){stand(p,t*.4,{calm:c.calm});p.add(1,-.09,.04*sin(t*.5));p.look(.05*sin(t*.7),-.36+.02*sin(t*1.1))},
+  up(p,c,t){stand(p,t*.4,{calm:c.calm});p.add(1,-.15,.04*sin(t*.5));p.look(.05*sin(t*.7),-.52+.02*sin(t*1.1))},
   look(p,c,t,n){
     const proud=c.who==="khan"||c.who==="vale",k=smooth(.5+1.6*sin(t*.55)),w=mix(-.62,.62,k)*(proud?.3:1),up=proud||c.calm?0:beat(n,.1,.45)*(1-beat(n,1.7,2.3));stand(p,t*(proud?.5:1),{wide:proud?.04:0,calm:c.calm});
     p.arm(1,mix(.04,1.55,up),mix(.13,.62,up),mix(.34,2.2,up),mix(.06,.3,up),.1*up);p.arm(-1,-.05,.16,.3);p.add(1,-.02,w*.35);p.look(c.calm?0:w*.7,proud?.07:-.03);

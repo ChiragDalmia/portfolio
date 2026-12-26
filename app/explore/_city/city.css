@@ -208,4 +208,4 @@
 /* A very narrow window keeps the keys and drops their names. */
 @media (max-width:380px){.p-hud:not([data-hand=touch]) .p-tool{padding-right:5px}.p-hud:not([data-hand=touch]) .p-tool span{position:absolute;clip-path:inset(50%)}}
 [data-calm=true] *{animation:none!important;transition:none!important}
-@media (prefers-reduced-motion:reduce){.p-hud *{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.p-hud *,.p-hud ::before{animation:none!important;transition:none!important}}

@@ -108,7 +108,7 @@ export const words:Record<string,Line>={
   // On the fifth:
   "boat-lights-4":["guest1","Five stars. When's the next one?"],
 
-  // FILM hold, silent 5. On the water behind the launch, which has turned to face her. The bow comes on until there is no sky left, and does
+  // FILM hold, silent 5. On the water beside the launch, which has turned to face her. The bow comes on until it stands over them, and does
   // not stop, and does not stop, and stops. Her wash lifts them first. The anchor goes. Then a seaplane goes over from the yacht, low enough to part Max's hair.
   "boat-hold-1":["captain","We're on hold."],
   "boat-hold-2":["ferro","Till Saturday. Buoys need a man and a kettle."],

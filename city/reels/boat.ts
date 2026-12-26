@@ -106,8 +106,8 @@ const dock:Step={busy:true,
   film:[
     // Over two shoulders at a very large, very tired ferry. A yellow taxi goes up her ramp with nobody singing in it.
     {from:still(101.4,2.7,380.9,150,4.4,385.6,21),to:still(102.4,2.65,381,150,4.6,385.7,19),for:4,say:["boat-dock-1"],hand:.25,tall:(s,k)=>[110.7,2.7+k*.2,381.8,150,3.6,386.2,58],begin:(s,g)=>{horn(g,{x:184,z:389},.7);g.emit("cue",s.go("taxi"),.9,"meter")},tick:(s,_,t)=>taxi(s,t)},
-    {from:still(122.2,2.5,382.2,117,2.3,382.5,31),to:still(121.7,2.45,382.3,117,2.34,382.5,28),say:["boat-dock-2","boat-dock-3"],tick:(s,_,t)=>{taxi(s,4.4+t);s.pose("ferro",t>2&&t<4.2?"shrug":"arms")}},
-    {from:still(212,1.2,404,190,4,391,48),to:still(207,1.1,408,190,4.4,390,46),say:["boat-dock-4"],tall:(s,k)=>[218-k*4,1.6,407,190,4.6,390,58],begin:s=>s.pose("ferro","point"),tick:s=>taxi(s,99)},
+    {from:still(122.2,2.5,382.2,117,2.3,382.5,31),to:still(121.7,2.45,382.3,117,2.34,382.5,28),tall:(s,k)=>[120.7-k*.2,2.5,386.2-k*.1,117.1,2.2,382.8,54],say:["boat-dock-2","boat-dock-3"],tick:(s,_,t)=>{taxi(s,4.4+t);s.pose("ferro",t>2&&t<4.2?"shrug":"arms")}},
+    {from:still(212,1.2,404,190,4,391,48),to:still(207,1.1,408,190,4.4,390,46),say:["boat-dock-4"],tall:(s,k)=>[217-k*4,1.4,408,194.5-k,5.6,390,56],begin:s=>s.pose("ferro","point"),tick:s=>taxi(s,99)},
     // And at three people who paid for this.
     {from:rig([-2.3,1.9,1.1],[0,1.15,-1.2],38),to:rig([-1.9,1.85,.9],[.1,1.15,-1.2],35),say:["boat-dock-5"],begin:s=>guests(s,0),tick:s=>seat(s)},
   ],
@@ -127,9 +127,9 @@ const tour:Step={busy:true,mark:[out[0],out[1],out[2],"boat"],spots:unhook,
 const reveal:Step={busy:true,begin:s=>{s.song="hush";guests(s,0)},
   film:[
     // A hat, asleep. Then it sits up, and a hand comes up and takes it off, and it was him all along.
-    {from:rig([1.35,2,.05],[.25,1.18,-1.15],50),to:rig([1.15,1.85,-.05],[.45,1.16,-1.15],43),for:2,begin:s=>{const c=boat(s);s.drive(c.x+Math.sin(c.yaw)*80,c.z+Math.cos(c.yaw)*80,5)},hand:.4,tick:seat},
-    {from:rig([.98,1.5,.5],[.52,1.35,-1.15],39),to:rig([.86,1.5,.25],[.52,1.38,-1.15],35),for:5.6,begin:s=>{s.n.vale=1;s.pose("vale","sit","hat");s.say("boat-guest-1",1.6)},hand:.4,tick:seat},
-    {from:rig([1.3,1.62,.12],[.3,1.31,-1.25],43),to:rig([1.22,1.6,0],[.3,1.33,-1.25],40),say:["boat-guest-2","boat-guest-3"],hand:.4,tick:seat},
+    {from:rig([1.68,1.9,-.38],[.14,1.38,-1.24],43),to:rig([1.55,1.8,-.38],[.2,1.36,-1.24],40),for:2,begin:s=>{const c=boat(s);s.drive(c.x+Math.sin(c.yaw)*80,c.z+Math.cos(c.yaw)*80,2)},hand:.4,tick:seat},
+    {from:rig([1.6,1.5,-.05],[.42,1.33,-1.15],38),to:rig([1.45,1.5,-.1],[.45,1.36,-1.15],34),for:5.6,begin:s=>{s.n.vale=1;s.pose("vale","sit","hat");s.say("boat-guest-1",1.6)},hand:.4,tick:seat},
+    {from:rig([1.35,1.65,.05],[.2,1.3,-1.25],43),to:rig([1.25,1.63,-.02],[.2,1.32,-1.25],40),say:["boat-guest-2","boat-guest-3"],hand:.4,tick:seat},
     {from:rig([.75,2,2.6],[.2,1.38,-.8],32),to:rig([.7,1.96,2.3],[.2,1.4,-.8],30),say:["boat-guest-9"],hand:.4,tick:seat},
   ],end:s=>guests(s,1)};
 const tail=(s:Story)=>near(boat(s),yacht,10);
@@ -198,23 +198,24 @@ const plane=(s:Story,t:number,path=flight,v=29)=>{const c=s.go("vplane");c.drive
 const away=[[86,13,372],[125,17,385],[168,24,398],[222,38,414],[300,62,436],[400,96,460]];
 // Where the bow stops: a metre short of the small boat, with the last lamp beside it.
 const berth={x:242,z:436.2};
-const finish:Step={busy:true,begin:(s,g)=>{
-    const c=boat(s);for(let i=0;i<5;i++)s.build(light(i)).on=true;s.move("ferry",{x:219,z:berth.z,yaw:half});s.n.stare=-.4;load(s);if(s.town.game.hero.ride!=="boat")s.ride("boat");g.put(c,264,435.2,-half,0);c.driver="hero";s.game.hero.vx=s.game.hero.vz=0;seat(s);s.car("vplane","plane",330,250,Math.PI,"#c41f2c",1);s.build("smoke")},
+// It has a mark, so that a visit that ends here comes back to the film and not to five lamps he has already done.
+const finish:Step={busy:true,mark:[264,435.2,-half,"boat"],begin:(s,g)=>{
+    harbour(s,8,turned-8);if(s.n.vale!==2)guests(s,2);const c=boat(s);for(let i=0;i<5;i++)s.build(light(i)).on=true;s.move("ferry",{x:219,z:berth.z,yaw:half});s.n.stare=-.4;load(s);if(s.town.game.hero.ride!=="boat")s.ride("boat");g.put(c,264,435.2,-half,0);c.driver="hero";s.game.hero.vx=s.game.hero.vz=0;seat(s);s.car("vplane","plane",330,250,Math.PI,"#c41f2c",1);s.build("smoke")},
   film:[
-    // On the water, behind three people in a very small boat. She does not stop, and does not stop, and stops.
-    {from:still(271,.95,434.2,258,3.1,436.2,50),to:still(267.7,2.05,435.1,257.6,4.35,436.2,52),for:5.2,hour:17.2,hand:.7,tall:(s,k)=>[272.6-k*1.2,1,433.8,259,3.3+k*1.2,436.3,62],begin:(s,g)=>horn(g,{x:236,z:437}),
+    // On the water, beside three people in a very small boat. She does not stop, and does not stop, and stops.
+    {from:still(268.6,1.1,430.6,258.5,2.6,436,56),to:still(267.4,.85,430.6,259.2,3.7,436,62),for:5.2,hour:17.2,hand:.7,tall:(s,k)=>[271-k*.6,1.2-k*.2,429.7,260,2.6+k*1.2,436.4,62],begin:(s,g)=>horn(g,{x:236,z:437}),
       tick:(s,g,t)=>{
         const k=1-(1-clamp(t/4.2))**2.2,x=mix(219,berth.x,k),c=boat(s),w=smooth((t-1.6)/1.6),swell=w*Math.exp(-Math.max(0,t-3.4)*.5);s.move("ferry",{x,z:berth.z,yaw:half});load(s);
         // Her wash gets there first, and lifts them.
         Object.assign(c,{x:264+.4*w,z:435.2-.2*w,yaw:-half+.1*w,y:swell*(.34+.3*Math.sin(t*2.6)),pitch:-swell*.2*Math.cos(t*2.6),roll:swell*.16*Math.sin(t*2.1),vx:0,vz:0});seat(s);
         if(t<4&&g.tick%5===0)g.emit("splash",{x:x+17.3,y:0,z:berth.z+(g.tick%2?3.4:-3.4)},.32);if(t>1.6&&g.tick%16===0)g.emit("splash",{x:c.x-2,y:0,z:c.z+1.4},.16);
         if(!s.n.drop&&t>3.5){s.n.drop=1;horn(g,{x:x+10,z:berth.z});g.emit("splash",{x:x+16.5,y:0,z:431},1);g.emit("cue",{x:x+16,y:4,z:436},1,"splash")}}},
-    {from:still(234.05,7.3,439.3,233.72,6.98,436.2,38),to:still(234,7.3,438.9,233.7,7,436.2,34),tall:(s,k)=>[234.05,7.3,439.5-k*.3,233.66,6.9,436.2,42],say:["boat-hold-1"],begin:s=>{s.pose("captain","argue","megaphone");s.n.stare=-.75;load(s)},hand:.4,tick:seat},
+    {from:still(234.05,7.3,439.3,233.72,6.86,436.2,38),to:still(234,7.3,438.9,233.7,6.86,436.2,34),tall:(s,k)=>[234.05,7.3,439.5-k*.3,233.66,6.9,436.2,42],say:["boat-hold-1"],begin:s=>{s.pose("captain","argue","megaphone");s.n.stare=-.75;load(s)},hand:.4,tick:seat},
     // His plane, and what comes out of the back of it.
-    {from:still(252,1.2,421.8,266,5,427,56),to:still(252.6,1.1,422.4,266,5.6,428.4,58),for:4,say:["boat-hold-2"],tall:()=>[246.6,1.3,419,264.6,6,431.8,60],tick:(s,_,t)=>{seat(s);plane(s,.35+t*.7)}},
-    {from:still(114.9,2.5,381.1,118,2.3,381.1,36),to:still(115.2,2.48,381.1,118,2.32,381.1,31),tall:(s,k)=>[115+k*.2,2.5,381.05,118,2.26,381.1,46],say:["boat-bill-1"],hour:17.6,begin:(s,g)=>{ashore(s,g);s.move("smoke",{on:false});s.pose("invoice",undefined,"bill")},tick:(_,g)=>evening(g)},
-    {from:still(120.5,2.5,381.7,117,2.3,381.1,37),to:still(120.2,2.48,381.65,117,2.32,381.1,34),say:["boat-hold-3","boat-hold-4"],begin:s=>s.put("invoice",116.4,378.8,1.3),tick:(_,g)=>evening(g)},
-    {from:still(112.4,2,379.6,150,11,392,46),to:still(112.2,1.9,379.5,152,16,395,42),say:["boat-hold-5","boat-hold-6"],tall:(s,k)=>[112,2.2,378.2,150,12+k*4,393,60],tick:(s,g,t)=>{evening(g);plane(s,t+1.1,away,22)},fade:"out"},
+    {from:still(252,1.2,421.8,266,5,427,56),to:still(252.6,1.1,422.4,266,5.6,428.4,58),for:4,say:["boat-hold-2"],tall:()=>[246.6,1.3,419,264.6,6,434,60],tick:(s,_,t)=>{seat(s);plane(s,.35+t*.7)}},
+    {from:still(112.7,2.75,381.1,118,2.3,381.1,33),to:still(113.3,2.7,381.1,118,2.36,381.1,27),tall:(s,k)=>[115+k*.2,2.5,381.05,118,2.26,381.1,46],say:["boat-bill-1"],hour:17.6,begin:(s,g)=>{ashore(s,g);s.move("smoke",{on:false});s.pose("invoice",undefined,"bill")},tick:(_,g)=>evening(g)},
+    {from:still(121.1,2.5,381.5,117,2.3,380.5,36),to:still(120.8,2.48,381.45,117,2.32,380.5,34),tall:(s,k)=>[120.4-k*.2,2.5,384.2-k*.1,117.1,2.2,381.2,54],say:["boat-hold-3","boat-hold-4"],begin:s=>s.put("invoice",116.4,378.8,1.3),tick:(_,g)=>evening(g)},
+    {from:still(112.4,2,379.6,150,11,392,46),to:still(112.2,1.9,379.5,152,16,395,42),say:["boat-hold-5","boat-hold-6"],tall:(s,k)=>[109.6,2.3,380.8,150,12+k*5,383,70],tick:(s,g,t)=>{evening(g);plane(s,t+1.1,away,22)},fade:"out"},
   ],
   end:(s,g)=>{ashore(s,g);night(g);for(const c of g.cars)if(c.id==="vplane")c.driver="";s.move("ferry",{...berth,yaw:half});load(s);s.town.games.reset();s.pose("ferro");s.pose("invoice");s.strike("cart");s.strike("smoke")}};
 // Everybody back on the quay, and the launch where he can find it.

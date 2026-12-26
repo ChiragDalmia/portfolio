@@ -20,7 +20,7 @@ export type Shot={
   lamp?:string;
   // Words on the picture: a card over black, or a line of type over the shot.
   card?:string;over?:string;
-  // Somebody else filmed this one: old tape, scratched, with this written along the bottom.
+  // Somebody else filmed this one: old tape, scratched, with this written across the top.
   tape?:string;fade?:"in"|"out"|"both"|"black";
 };
 export class Film {

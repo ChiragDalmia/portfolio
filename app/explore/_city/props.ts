@@ -463,13 +463,13 @@ const smoke=():Prop=>({kit:kit(),moves:true,puffs:[{at:[0,1.3,-4.6],rate:32,as:{
 // Fire. A flame is a puff that is brighter than the lamps, small and quick at the bottom and gone before it is a cloud. The last five are on whoever stands at `burning`.
 const burning:XYZ=[-2.5,.02,-2.9];
 function blaze():Prop{
-  const k=kit(),lit=(at:XYZ,rate:number,size:number,color="#ff7a24")=>({at,rate,as:{life:.62,size,grow:-.35,color,glow:.85,alpha:.62,gravity:-1.6,drag:.2,vx:.35,vz:.05}});
+  const k=kit(),lit=(at:XYZ,rate:number,size:number,color="#ff7a24",life=.62)=>({at,rate,as:{life,size,grow:-.35,color,glow:.85,alpha:.62,gravity:-1.6,drag:.2,vx:.35,vz:.05}});
   // What fell off it: a door, a hubcap and two tires.
   k.put(2.9,.05,-2.1,.7,()=>k.k("plain").box(0,0,0,1.1,.07,.8,"#6b5420"));k.k("plain").cylinder(-3.6,.04,1.1,.24,.05,"#8b919c",14);k.tyres(3.6,.9,2);k.lamp(-.6,1.9,-1.6,3.4);
   return {kit:k,moves:true,puffs:[
     ...([[-1.5,.9,.2],[-.8,1.3,-.5],[0,1.5,.4],[.7,1.4,-.4],[1.5,1,.1],[-.2,.8,-1]] as XYZ[]).flatMap(p=>[lit(p,16,.62),lit([p[0]+.2,p[1]-.15,p[2]],9,.34,"#ffc04a")]),
     ...([[0,.8,0],[-1,1.2,0]] as XYZ[]).map(at=>({at,rate:9,as:{life:2.6,size:.7,grow:1.1,color:"#3a3436",alpha:.3,vy:2.4,vx:.7}})),
-    ...([[0,1.5,.16],[-.26,1.36,.05],[.26,1.36,.05],[-.3,.95,.05],[.1,.7,.14]] as XYZ[]).map(([x,y,z],i)=>lit([burning[0]+x,burning[1]+y,burning[2]+z],22,.24,i%2?"#ffb040":"#ff7a24")),
+    ...([[0,1.5,.16],[-.26,1.36,.05],[.26,1.36,.05],[-.3,.95,.05],[.1,.7,.14],[-.42,1.7,0],[.42,1.7,0]] as XYZ[]).map(([x,y,z],i)=>lit([burning[0]+x,burning[1]+y,burning[2]+z],34,.2,i%2?"#ffb040":"#ff7a24",.3)),
   ]};
 }
 const ease=(t:number)=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
@@ -490,7 +490,9 @@ function hatch():Prop{
 function vision():Prop{
   const k=kit(),big=[[0,9.4,13.4],[-12.4,7.8,7.6],[12.4,7.8,7.6]];k.k("plain");
   for(const [x,y,w] of big){const h=w*.5625;k.box(x,y,.22,w+.5,h+.5,.34,dark);k.box(x,y+h/2+.34,.26,w*.6,.14,.5,steel);for(const s of [-1,1])k.rod([x+s*w*.4,y-h/2-.2,.1],[x+s*w*.4,y-h/2-.9,-.1],.06,steel,6)}
-  return {kit:k,screens:big.map(([x,y,w],i)=>({at:[[x,y,.41]] as XYZ[],w,h:w*.5625,px:(i?[320,180]:[640,360]) as [number,number],glow:1.05,key:(p:Pose,t:number)=>(p.t*3.4<i?"off":Math.floor(t*10))+(p.text??""),draw:(g:CanvasRenderingContext2D,w:number,h:number,p:Pose,t:number)=>{if(p.t*3.4<i){g.fillStyle="#0d1018";g.fillRect(0,0,w,h);return}broadcast(g,w,h,t,Math.min(1,(p.t*3.4-i)*1.1),i?"":p.text)}}))};
+  // What they throw on the faces under them.
+  for(const x of [-5,1,7])k.lamp(x,3.8,6,3);
+  return {kit:k,screens:big.map(([x,y,w],i)=>({at:[[x,y,.41]] as XYZ[],w,h:w*.5625,px:(i?[320,180]:[640,360]) as [number,number],glow:1.6,key:(p:Pose,t:number)=>(p.t*3.4<i?"off":Math.floor(t*10))+(p.text??""),draw:(g:CanvasRenderingContext2D,w:number,h:number,p:Pose,t:number)=>{if(p.t*3.4<i){g.fillStyle="#0d1018";g.fillRect(0,0,w,h);return}broadcast(g,w,h,t,Math.min(1,(p.t*3.4-i)*1.1),i?"":p.text)}}))};
 }
 // The roller door at Nana Bolt's. Its foot is at y 0, and it goes up behind the wall over the mouth.
 function roller():Prop{
