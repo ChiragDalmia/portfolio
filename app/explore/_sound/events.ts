@@ -49,7 +49,7 @@ export function hear(e:Event,own:boolean,ground:string,seat="",r=Math.random):He
       if(!e.what)return out([...foot(ground,1,true,r).map(l=>({...l,level:l.level*(.8+.7*f),rate:(l.rate??1)*.88})),...foot(ground,.7,false,r).map(l=>({...l,delay:.045+.03*r()})),...(f>.45?[{key:"body",level:.5*f,rate:1.1}]:[]),{key:"cloth",level:.12+.2*f}],{size:8,range:50});
       return out([{key:of==="boat"?"crash:boat":"land:"+of,level:.35+.6*f,rate:1.14-.26*f,cut:4000+9000*f},...(f>.35?[{key:"metal",level:.2*f,rate:.7,cut:6000},{key:"scrape#0",level:.3*f,rate:.9,delay:.03}]:[])],{dip:own&&f>.6?[.75,.12]:undefined});
     }
-    case "splash":return out(f>.55||of==="car"?[{key:"plunge",level:.45+.55*f,rate:of==="body"?1.1:.84},{key:"splash",level:.5*f,rate:.7,delay:.14}]:[{key:"splash",level:.3+.7*f,rate:1.2-.4*f}],{range:100});
+    case "splash":return out(f>.55||of==="car"?[{key:"plunge",level:.45+.55*f,rate:of==="body"?1.1:.84},{key:"splash",level:.5*f,rate:.7,delay:.14},...(e.force>1.3?[{key:"plunge",level:.2*Math.min(2,e.force-1),rate:.55,delay:.05},{key:"splash",level:.22*Math.min(2,e.force-1),rate:.52,delay:.6}]:[])]:[{key:"splash",level:.3+.7*f,rate:1.2-.4*f}],{range:100});
     case "punch":return out([{key:"punch",level:.5+.35*f,rate:1.12-.2*f},...(f>.9?[{key:"body",level:.5,rate:1.05,delay:.012}]:[])],{range:70,dip:f>.9?[.7,.1]:undefined});
     case "swing":return out([{key:"swing",level:.6},{key:"cloth",level:.25}],{size:6,range:40});
     case "hit":return out([{key:"body",level:.45+.45*f,rate:.95},{key:"punch",level:.3+.3*f,rate:.8},...(f>.4&&own?[{key:"grunt",level:.34*f,delay:.05}]:[])],{dip:own?[.65,.18]:undefined});

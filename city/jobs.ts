@@ -5,7 +5,7 @@ import { mooring } from "./props.ts";
 import { specs,speed } from "./ride.ts";
 import type { Door } from "./rooms.ts";
 import { clamp,type Point } from "./spatial.ts";
-import type { Spot,Town } from "./town.ts";
+import { labour,type Spot,type Town } from "./town.ts";
 
 // Honest work. Each kind of job has somebody who gives it out and somewhere to go.
 export type Kind="courier"|"taxi"|"boat"|"tow";
@@ -114,3 +114,4 @@ export class Jobs {
     return out;
   }
 }
+labour.open=t=>new Jobs(t);
