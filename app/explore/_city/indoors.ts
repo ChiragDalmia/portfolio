@@ -1,14 +1,26 @@
 import * as T from "three";
-import { Mesh,type XYZ } from "../../../city/mesh";
+import { four,Mesh,rgb,stuff,type XYZ } from "../../../city/mesh";
 import { lane,leaf,up,type Room } from "../../../city/rooms";
-import { offset } from "../../../city/spatial";
+import { clamp,mix,offset,smooth } from "../../../city/spatial";
 import type { Caster } from "./daylight";
-import { signage,wording } from "./lettering";
+import { inked,picture,sheet,signage,wording } from "./lettering";
 import { cityMaterial,type CityLight } from "./facade";
 import { geometry } from "./rig";
 
 const cm=.01,bare=()=>{const k=new Mesh();k.box(0,0,0,.1,.1,.1,"#ffffff");return geometry(k.build())};
 const bright=(hex:string)=>{const n=parseInt(hex.slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150};
+// A street seen out of a shop at noon, out of focus: every corner of a coarse sheet has its own colour, and they run into each other.
+const front=["#e8907c","#f3dcb4","#7fc3bd","#dd8f9f","#c9b6d9"];
+function street(x:number,y:number){
+  const near=(at:number,half:number,v=x)=>smooth((half-Math.abs(v-at))/.12),lay=(c:number[],to:string,k:number)=>c.map((v,i)=>mix(v,rgb(to)[i],clamp(k,0,1))),b=Math.floor((x+3.6)/1.25),in1=((x+3.6)/1.25-b-.5)*1.25,roof=2.05+[.25,0,.4,.1,.3,.15][b];
+  let c=lay([...rgb("#fff3d8")],"#9fd2ea",smooth((y-1.9)/1));
+  c=lay(c,front[b%5],smooth((roof-y)/.12));for(const s of [-1,1])c=lay(c,"#6d7f96",near(s*.3,.13,in1)*near(1.78,.13,y)*.8);
+  c=lay(c,b%2?"#e8584a":"#2fa6a0",near(0,.5,in1)*near(1.42,.09,y));c=lay(c,"#4a5468",near(0,.46,in1)*near(1.1,.2,y)*.85);
+  c=lay(c,"#fff2d6",smooth((.86-y)/.08));c=lay(c,"#8d8f9c",smooth((.74-y)/.1));c=lay(c,"#fff0cf",smooth((.3-y)/.12));
+  c=lay(c,"#ffc02e",near(-.95,.72)*near(.72,.17,y));c=lay(c,"#ffc02e",near(-.95,.4)*near(.98,.13,y));c=lay(c,"#33415c",near(-.95,.3)*near(.99,.07,y));for(const s of [-1.45,-.45])c=lay(c,"#24262c",near(s,.14)*near(.55,.1,y));
+  c=lay(c,"#7a5638",near(1.15+(y-1)*.12,.05)*near(1.4,.9,y));for(let i=0;i<5;i++)c=lay(c,"#4f9a5c",near(1.3+(i-2)*.24,.16)*near(2.42-(i-2)**2*.07,.13,y));
+  return c;
+}
 // The panel: what each of them gives, and where he sits.
 const marking:[string,number,number][]=[["3",-9.6,1],["2",-6.6,0],["3",-3.8,1],["NO",-.6,0],["1",2.4,1],["3.5",5.6,0]];
 // The room he is in, built when he walks in. Its walls only show from inside, so the camera may stand behind them.
@@ -32,6 +44,7 @@ export class Indoors {
       const k=new Mesh();this.grounds(k);this.yardage.geometry=geometry(k.build());paint([{text:"SAFE ENOUGH",x:-6,z:-2.92,y:3.2,yaw:0,h:1.1,color:"#1f6f73",glow:0}],this.group);
       paint([{text:"SILENCE. SOMEBODY IS TRYING.",x:-2,z:49.68,y:5.5,yaw:Math.PI,h:.42,color:"#fff7e8",glow:0},...marking.map(([text,x,row])=>({text,x:x-.34,y:.6+row*.7+1.3,z:51+row*1.5-.4,yaw:Math.PI,h:.5,color:"#24304a",glow:0}))],this.dress);
     }else paint([{text:kind==="school"?"SAFE ENOUGH":door.name.toUpperCase(),x:0,z:l.d-.14,y:l.h-.62,yaw:Math.PI,h:.62,color:bright(l.trim)?"#24304a":"#fff7e8",glow:.4,wide:l.w*.62,back:l.trim},...l.labels.map(o=>({...o,x:-o.x,yaw:0,glow:.3}))],this.group);
+    if(!this.open)this.shafts();
     return true;
   }
   walls({layout:{w,d,h,floor,wall,trim}}:Room){
@@ -40,8 +53,12 @@ export class Indoors {
     // Four walls, each with a skirting board and a band of colour under the ceiling.
     const side=(a:XYZ,b:XYZ,light:number)=>{for(const [lo,hi,c,s] of [[0,.2,trim,.8],[.2,1.05,wall,.86],[1.05,1.13,trim,1],[1.13,h-.24,wall,1],[h-.24,h,trim,.94]] as const)k.quad([a[0],lo,a[2]],[b[0],lo,b[2]],[b[0],hi,b[2]],[a[0],hi,a[2]],c,light*s)};
     side([x,0,d],[-x,0,d],1);side([-x,0,d],[-x,0,0],.9);side([x,0,0],[x,0,d],.96);side([-x,0,0],[-1.1,0,0],.92);side([1.1,0,0],[x,0,0],.92);
-    // The way out is a doorway full of daylight.
-    k.quad([-1.1,2.5,0],[1.1,2.5,0],[1.1,h,0],[-1.1,h,0],wall,.92);k.quad([-1.1,0,-.05],[1.1,0,-.05],[1.1,2.5,-.05],[-1.1,2.5,-.05],"#fff1ce",1,225);
+    // The way out is a doorway with the street in it.
+    k.quad([-1.1,2.5,0],[1.1,2.5,0],[1.1,h,0],[-1.1,h,0],wall,.92);k.quad([-1.1,0,0],[1.1,0,0],[3.4,0,-2],[-3.4,0,-2],"#fff0cf",1,150);k.of=stuff.paint;
+    for(let i=0;i<48;i++)for(let j=0;j<22;j++)for(const three of [[[0,0],[1,0],[1,1]],[[0,0],[1,1],[0,1]]]){
+      const p=three.map(([a,b]):XYZ=>[(i+a)/48*6.8-3.4,(j+b)/22*3.1,-2]),at=k.colors.length;k.face(p,"#ffffff");p.forEach(([x,y],n)=>{const [r,g,b]=street(x,y);k.colors[at+n]=four(r,g,b,170)});
+    }
+    k.of=-1;
     for(const [a,b,lo,hi] of [[-1.26,-1.1,0,2.66],[1.1,1.26,0,2.66],[-1.1,1.1,2.5,2.66]])k.quad([a,lo,.03],[b,lo,.03],[b,hi,.03],[a,hi,.03],trim);
     k.quad([-x,h,0],[x,h,0],[x,h,d],[-x,h,d],wall,.8);return k.build();
   }
@@ -67,6 +84,16 @@ export class Indoors {
     }else k.box(0,.015,.95,2,.03,1.3,"#24304a");
     return k.build();
   }
+  // The sun comes in with whoever opens the door: leaning sheets of lit dust across the opening, and the patch they end in.
+  shafts(){
+    const c=sheet(128,256),g=c.getContext("2d")!,pos:number[]=[],uv:number[]=[],ink:number[]=[],index:number[]=[];
+    for(let i=0;i<9;i++){const x=12+i*13,s=g.createLinearGradient(x-10,0,x+10,0);s.addColorStop(0,"rgba(255,255,255,0)");s.addColorStop(.5,`rgba(255,255,255,${.05+i*5%4*.045})`);s.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=s;g.fillRect(x-10,0,20,256)}
+    g.fillStyle="#fff";for(let i=0;i<90;i++){g.globalAlpha=.12+i%3*.1;g.beginPath();g.arc(8+i*47%112,i*83%256,.5+i%4*.22,0,7);g.fill()}g.globalAlpha=1;
+    g.globalCompositeOperation="destination-in";const fade=g.createLinearGradient(0,0,0,256);fade.addColorStop(0,"#fff");fade.addColorStop(.45,"rgba(0,0,0,.7)");fade.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=fade;g.fillRect(0,0,128,256);
+    const lay=(a:XYZ,b:XYZ,p:XYZ,q:XYZ,k:number)=>{const i=pos.length/3;pos.push(...a,...b,...p,...q);uv.push(0,1,1,1,1,0,0,0);for(let n=0;n<4;n++)ink.push(1,.86,.6,k);index.push(i,i+2,i+1,i,i+3,i+2)};
+    for(const y of [1,1.7,2.45])lay([-1.05,y,.06],[1.05,y,.06],[1.05+y*.5,.03,.06+y*1.9],[-1.05+y*.5,.03,.06+y*1.9],.5);for(let i=0;i<3;i++)lay([-1.05,.03+i*.004,.1],[1.05,.03+i*.004,.1],[2.4,.03+i*.004,5.6],[.1,.03+i*.004,5.6],1.2);
+    const m=inked(pos,uv,ink,index,picture(c),this.light);this.signs.push(m);this.group.add(m);
+  }
   // What a driving test looks like from the inside: six examiners who have seen it all, and the marks of those who came before.
   grounds(k:Mesh){
     const coats=["#7d5a78","#3f6a6c","#a5583f","#59658a","#8a7a4a","#6a4f68"],skins=["#c99a78","#8a5230","#e0b394","#6b3f28","#d9a283","#a8703f"],hair=["#d6d1c4","#2a1f1b","#a59a8c","#1f1a18","#6b4731","#e4dfd4"];
@@ -91,10 +118,10 @@ export class Indoors {
     for(let i=0;i<26;i++){const a=(i+.5)/26*Math.PI*2,r=52+i*37%23,x=Math.sin(a)*r*1.15,z=25+Math.cos(a)*r;if(Math.abs(x)<44&&z>-14&&z<62)continue;const h=6+i*5%4,bend=(i%3-1)*.7;k.rod([x,-.1,z],[x+bend,h*.6,z],.2,"#8a6340",6);k.rod([x+bend,h*.6,z],[x+bend*1.6,h,z],.16,"#8a6340",6);for(let j=0;j<8;j++){const b=j*.785+i,s=Math.sin(b),c=Math.cos(b),o=(d:number,y:number,w=0):XYZ=>[x+bend*1.6+s*d+c*w,h+y,z+c*d-s*w];for(const e of [1,-1])k.face(e>0?[o(0,0),o(1.3,.5,.34),o(2.9,-.7),o(1.3,.5,-.34)]:[o(1.3,.5,-.34),o(2.9,-.7),o(1.3,.5,.34),o(0,0)],j%2?leaf:"#3f7f58")}}
     for(let i=0;i<64;i++){const a=i/64*Math.PI*2,far=i%2,r=far?205:138+i*31%26,h=far?22+i*47%46:8+i*29%17,w=9+i*13%9,x=Math.sin(a)*r,z=23+Math.cos(a)*r,c=far?["#8f9fc0","#a08fb5","#8fb0bd"][i%3]:["#e6a48c","#f3d9b0","#8fc4bd","#d98f9d","#c9b6d9"][i%5];k.box(x,h/2-.1,z,w,h,w*.8,c,-a);if(!far){k.box(x,h+.3,z,w+.8,.7,w*.8+.8,"#fff7e8",-a);const s=Math.sin(a),q=Math.cos(a);for(let f=2.4;f<h-1.5;f+=3)k.box(x-s*w*.41,f,z-q*w*.41,w*.8,1.1,.3,"#5f7f95",-a)}}
   }
-  // The same good light at any hour: a high warm lamp over his shoulder and a bright room.
+  // The same good light at any hour: a high warm lamp over his shoulder, and a room dark enough for the door to be the brightest thing in it.
   shine(){
     const u=this.light;if(this.open||!this.room)return;const s=offset({x:0,z:0},this.room.yaw,.34,-.42);u.sunDir.value.set(s.x,.86,s.z).normalize();
-    u.sun.value=.72;u.key.value.set(1.7,1.46,1.12);u.skyTop.value.set(.74,.7,.66);u.skyLow.value.set(.5,.42,.36);u.mist.value.setRGB(.5,.42,.36);u.zenith.value.setRGB(.34,.3,.32);u.glow.value.setRGB(0,0,0);u.lamp.value.set(0,0,0);u.exposure.value=.95;
+    u.sun.value=.72;u.key.value.set(1.7,1.42,1.04);u.skyTop.value.set(.6,.57,.57);u.skyLow.value.set(.42,.35,.31);u.mist.value.setRGB(.5,.42,.36);u.zenith.value.setRGB(.34,.3,.32);u.glow.value.setRGB(0,0,0);u.lamp.value.set(0,0,0);u.exposure.value=.95;
   }
   wipe(){this.shell.geometry.dispose();this.stuff.geometry.dispose();this.yardage.geometry.dispose();for(const s of this.signs.splice(0)){s.removeFromParent();s.geometry.dispose();(s.material.uniforms.map.value as T.Texture).dispose();s.material.dispose()}}
   dispose(){this.wipe();this.shell.material.dispose();this.group.removeFromParent()}
