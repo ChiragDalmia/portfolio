@@ -307,7 +307,7 @@ export function plan(works:Work[]=[]):Plan{
   car("gold",hill.x+13,hill.z+4,.9,"#ffc22e",{id:"gold"});car("launch",mooring.x,mooring.z,0,"#24304a",{id:"boat",y:0});car("tug",125.4,434,Math.PI,"#2fa6a0",{y:0});car("jetski",98,440,Math.PI,"#ffb52e",{y:0});
   car("plane",330,173,-Math.PI/2,"#ffb52e",{id:"wings",y:0});car("launch",341,164,0,"#f4efe2",{y:0});
   car("plane",478,-104,0,"#9a6be0",{id:"trainer-plane"});car("racer",466,-86,0,"#3a6fd0");car("bmx",62,-300,.4);car("bmx",61,-298,.6);car("bmx",-95,-60,.3);car("moto",-250,416,.5,"#24304a");car("cart",120,300,1.2);
-  car("bus",-300,356.5+10,-Math.PI/2,"#ff8a3c");car("moto",park.x+8,park.z+34,2,"#ff7fa5");car("bmx",park.x-6,park.z+35,3);car("buggy",96,-120,.2,"#ff8a3c");car("moto",-100,40,.2,"#9a6be0");car("buggy",416,24,2.2,"#f4efe2");
+  car("bus",-300,356.5+10,-Math.PI/2,"#ff8a3c");car("moto",park.x+8,park.z+34,2,"#ff7fa5");car("bmx",park.x-6,park.z+35,3);car("buggy",96,-120,.2,"#ff8a3c");car("moto",-97.4,34,.2,"#9a6be0");car("buggy",416,24,2.2,"#f4efe2");
   car("comet",-160,292,Math.PI/2,"#3a6fd0",{y:deckY});car("camper",72,-398,.3,"#33a7a0");
 
   // What the people who give out work have ready for him.
