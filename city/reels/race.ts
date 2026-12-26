@@ -61,11 +61,13 @@ export function limit(r:Ring,s:number,grip:number){const [a,b,c]=r.tops,k=grip*5
 
 // Who they are. pace is against the player's own, start is how they leave the line, late is how often they brake too late, wet is what rain does to
 // them. A guard covers the inside once. A mule never leaves his line. A ham looks at himself on the big screens, every lap, in the last corner.
+// Duke's car is the twin of the one that was stolen from him, down to the paint, and it is the only gold one out there.
+export const gold="#ffc22e";
 export type Driver={id:string;name:string;model:string;color:string;pace:number;start:number;late:number;rain:number;tyre:Tyre;stop:number;guard?:boolean;mule?:boolean;ham?:boolean};
 export const field:Driver[]=[
-  {id:"duke",name:"DUKE",model:"gold",color:"#f4ead2",pace:1.022,start:1.05,late:.05,rain:.985,tyre:"soft",stop:2,guard:true,ham:true},
+  {id:"duke",name:"DUKE",model:"gold",color:gold,pace:1.022,start:1.05,late:.05,rain:.985,tyre:"soft",stop:2,guard:true,ham:true},
   {id:"vera",name:"VERA",model:"comet",color:"#1f9c93",pace:1.004,start:1,late:.02,rain:1.015,tyre:"medium",stop:2},
-  {id:"gus",name:"GUS",model:"racer",color:"#e85a2a",pace:.985,start:1.3,late:.08,rain:.95,tyre:"soft",stop:2,guard:true},
+  {id:"gus",name:"GUS",model:"racer",color:"#e9ecef",pace:.985,start:1.3,late:.08,rain:.95,tyre:"soft",stop:2,guard:true},
   {id:"mabel",name:"MABEL",model:"convertible",color:"#d9a4c8",pace:.972,start:.9,late:0,rain:1.02,tyre:"hard",stop:3,mule:true},
   {id:"tobi",name:"TOBI",model:"comet",color:"#3a63d8",pace:.99,start:1.1,late:.5,rain:.955,tyre:"medium",stop:2},
   {id:"ines",name:"INES",model:"coupe",color:"#8a4fd0",pace:.968,start:.95,late:.03,rain:1.05,tyre:"medium",stop:2},
@@ -104,7 +106,9 @@ export class Race {
       const near=this.all.filter(o=>o!==c&&Math.abs(o.s-c.s)<90),grip=hold(c.tyre,c.wear,this.wet),lap=Math.floor(c.s/track),here=c.s-lap*track;c.wear=Math.min(1,c.wear+wears(c.tyre,this.wet)*c.v*dt/track);
       let v=limit(r,c.s+c.v*.12,grip)*pace(c.tyre,c.wear,this.wet)*w.pace*mix(1,w.rain,clamp(this.wet*1.4))*T,o=line(r,c.s+c.v*.4)*(w.mule?.5:.86)+(i%3-1)*.8;
       // Kept in the same picture, and never by much: the leash only pulls once somebody is half a straight away.
-      const last=me.s>track*(this.laps-1),far=w.ham?42:last?46:54,back=w.ham?-40:-50;v*=1+(g>far?-Math.min(.11,(g-far)/1100):g<back?Math.min(w.ham?.075:.05,(back-g)/1800):0);
+      const last=me.s>track*(this.laps-1),far=last?38:32,back=w.ham?-40:-50;v*=1+(g>far?-Math.min(.16,(g-far)/600):g<back?Math.min(w.ham?.075:.05,(back-g)/1800):0);
+      // Until then the gold car is the one to look at: never far in front for long, and never let go of.
+      if(w.ham&&duel===undefined&&!last&&this.time>9&&me.v>14&&g<70)v=Math.min(clamp(me.v+(20-g)*.5,v*.86,v*1.05),limit(r,c.s+c.v*.12,grip)*1.04);
       if(w.ham&&duel!==undefined)v=Math.min(clamp(me.v+(duel-g)*.55,v*.86,v*(g<-60?1.4:1.12)),limit(r,c.s+c.v*.12,grip)*(g<-150?1.36:g<-60?1.22:1.08));
       // Whoever cut a corner pays the time back.
       if(this.owed)v*=1.08;
