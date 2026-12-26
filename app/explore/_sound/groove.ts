@@ -212,6 +212,8 @@ export class Groove {
         if(!this.silent)this.stage.clip(at);this.silent=true;if(!want){if(song)this.left={song,laps:this.laps,heard:this.heard,at};this.leave("")}return;
       }
     }
+    // The next song is not ready. The old one does not come back to fill the gap.
+    if(this.silent&&want&&want!==song&&!set)return;
     if(want!==song&&(set||!want)){
       if(!want&&s?.parts.outro&&!this.silent){
         // A blow on the very last note: one big chord, and it rings out.

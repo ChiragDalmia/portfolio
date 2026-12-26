@@ -342,6 +342,10 @@ test("a song that was still being drawn when the band fell silent comes back wit
   const {stock}=groove,hot=()=>{town.story.heat=.9};groove.stock=()=>9;town.story.song="take";await run(1,hot);sound.ask("hit",1);await run(.5,hot);sound.ask("hush",1);await run(2,hot);assert.equal(groove.song,"");groove.stock=stock;
   await run(1,hot);sound.ask("back",1);groove.sting("title",false);await run(1,hot);assert.equal(groove.song+":"+groove.part,"take:chorus");assert.ok(!groove.named);
 }));
+test("nobody fills the gap with the old song when the next one is late",()=>booth(false,async({sound,town,card,run,groove})=>{
+  town.story.song="hush";await run(6);const {stock}=groove;groove.stock=function(name,...rest){return name==="home"?9:stock.call(this,name,...rest)};
+  town.story.song="home";sound.ask("hush",1);await run(1.3);sound.ask("back",1);const at=card.currentTime;await run(2);assert.deepEqual(band(card,at).map(p=>p.buffer.key),[]);groove.stock=stock;await run(1);assert.equal(groove.song+":"+groove.part,"home:verse");
+}));
 test("the last ten seconds can be heard",()=>booth(false,async({town,card,run,groove})=>{
   let time=30;Object.defineProperty(town,"left",{get:()=>time,configurable:true});town.story.song="strip";await run(6);
   const count=async t=>{time=t;const from=card.currentTime+.4;await run(4);return card.played.filter(p=>p.at>=from&&p.at<from+3.4&&p.buffer.key==="kit:meter").length};
