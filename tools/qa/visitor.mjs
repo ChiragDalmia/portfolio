@@ -17,8 +17,9 @@ export async function smoke(origin){
       page.on("pageerror",e=>errors.push(e.message));
       page.on("requestfinished",q=>{
         // The worker starts from a file the page already has, so the same address costs nothing the second time.
-        if(!sizes.has(q.url()))sizes.set(q.url(),q.response().then(weigh));if(q.url().includes("/port510/packs/"))packs.add(q.url());
+        if(!sizes.has(q.url()))sizes.set(q.url(),q.response().then(weigh));
       });
+      page.on("request",q=>{if(q.url().includes("/port510/packs/"))packs.add(q.url())});
       const begin=Date.now();await page.goto("/explore?qa");
       await page.waitForFunction(()=>window.port510?.ready,null,{timeout:60000});
       const ready=Date.now()-begin;

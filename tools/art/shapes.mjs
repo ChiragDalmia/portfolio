@@ -7,7 +7,7 @@ export const flags={dye:1,leaf:2,cloth:4,glow:8,metal:16,wild:32};
 const often={sand:.55,trod:.4,prints:.4,rock:.35,scrub:.3,turf:.5,bark:1.1,wood:.9,canvas:3,smooth:1.4,concrete:.6,scans:1,more:1,leaves:1,plants:1,fronds:1};
 export const rgb=c=>typeof c==="string"?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)):c;
 export function random(seed){return ()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
-const {sin,cos,PI,hypot,abs,max,min,pow,sqrt,floor}=Math,TAU=PI*2;
+const {sin,cos,PI,hypot,abs,max,min,floor}=Math,TAU=PI*2;
 const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>min(b,max(a,v)),smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
 const h3=(x,y,z)=>{const s=sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-floor(s)};
 export const noise=(x,y,z=0)=>{const i=floor(x),j=floor(y),k=floor(z),f=smooth(x-i),g=smooth(y-j),h=smooth(z-k),c=(a,b,d)=>h3(i+a,j+b,k+d);return mix(mix(mix(c(0,0,0),c(1,0,0),f),mix(c(0,1,0),c(1,1,0),f),g),mix(mix(c(0,0,1),c(1,0,1),f),mix(c(0,1,1),c(1,1,1),f),g),h)*2-1};

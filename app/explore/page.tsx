@@ -12,8 +12,8 @@ import Launch from "./_city/Launch";
 import tour from "./art/streetcar.webp";
 import race from "./art/grand-prix.webp";
 import pit from "./art/pit-wall.webp";
-import tall from "./art/poster-tall.webp";
-import wide from "./art/poster-wide.webp";
+import tall from "./art/poster-tall.avif";
+import wide from "./art/poster-wide.avif";
 import "./guide.css";
 
 const {author}=siteConfig;
@@ -22,7 +22,7 @@ export const metadata=pageMetadata({
   title:"Port 510, a beach city you can play | "+author.name,
   description:"An open beach city by "+author.name+": drive, sail, fly and take odd jobs, with a real project in every beach hut.",
   path:"/explore",
-  image:{url:"/explore/opengraph-image.jpg",width:1200,height:630,alt:"A young man in a grey hoodie stands on a beach at golden hour. A buggy, a motorbike and a red car wait on the sand, with a big wheel on the pier behind."},
+  image:{url:"/explore/opengraph-image.jpg",width:1200,height:630,alt:"A man in a denim jacket stands on a wide beach at golden hour. Cars wait on the sand in front of him, with a big wheel on the pier behind and hotel towers on the right."},
 });
 export const viewport:Viewport={viewportFit:"cover",themeColor:"#9db9c9"};
 

@@ -112,12 +112,12 @@ vec3 mirrored(vec3 r,float rough){
 vec3 walls=vec3(0.);
 // Diffuse and microfacet light from the sun, then the sky and its reflection. "low" is what the ground gives back.
 vec3 surface(vec3 base,float rough,float metal,vec3 n,vec3 v,float cover,float open,vec3 low){
-  float nv=max(.03,-dot(n,v)),nl=clamp(dot(n,sunDir),0.,1.)*cover,a=max(.0016,rough*rough*rough*rough);
+  float nv=max(.03,-dot(n,v)),nl=clamp(dot(n,sunDir),0.,1.)*cover,a=max(.0004,rough*rough*rough*rough);
   vec3 h=normalize(sunDir-v),f=mix(vec3(.04),base,metal),amb=mix(low,skyTop*open+walls*(1.-open),n.y*.5+.5);
   float nh=clamp(dot(n,h),0.,1.),lh=clamp(dot(sunDir,h),0.,1.),q=nh*nh*(a-1.)+1.;
   vec4 r=rough*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);
   vec2 e=vec2(-1.04,1.04)*(min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y)+r.zw;
-  vec3 c=base*(1.-metal)*(key*nl+amb)+key*nl*f*min(60.,a/(q*q*max(.1,lh*lh)*(rough*4.+2.)));
+  vec3 c=base*(1.-metal)*(key*nl+amb)+key*nl*f*min(mix(60.,.6,wet),a/(q*q*max(.1,lh*lh)*(rough*4.+2.)));
   if(rough<.62)amb=mix(mirrored(reflect(v,n),rough)*(.35+.65*open),amb,smoothstep(.0,.62,rough));
   return c+amb*(f*e.x+e.y);
 }

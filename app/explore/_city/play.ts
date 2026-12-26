@@ -82,9 +82,9 @@ export class Play {
     this.sketch();const o={signal:this.off.signal};this.back();
     // What the card forgot is let go of while it is still forgotten. Afterwards nothing would know whose it was.
     addEventListener("resize",this.size,o);addEventListener("pagehide",()=>this.keep(true),o);addEventListener("pageshow",this.back,o);addEventListener("focus",this.back,o);document.addEventListener("visibilitychange",()=>{this.sound?.pause(document.hidden||this.lost);this.clock.clear();this.last=0;if(document.hidden)this.keep(true);else this.back();if(this.lost)this.patience()},o);
-    this.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();this.scene.dispose();this.lost=true;this.sound?.pause(true);this.patience()},o);this.canvas.addEventListener("webglcontextrestored",()=>{
+    this.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();this.scene.dispose();this.lost=true;this.canvas.style.visibility="hidden";this.sound?.pause(true);this.patience()},o);this.canvas.addEventListener("webglcontextrestored",()=>{
       clearTimeout(this.drop);const look=keepsake(this.scene);this.build(view.Scene);const c=this.scene;wear(c,look);this.sketch();
-      void c.warm(t,t.goal).then(()=>{if(c===this.scene&&!this.gl.isContextLost()){this.lost=false;this.last=0;this.clock.clear();this.sound?.pause(document.hidden)}});
+      void c.warm(t,t.goal).then(()=>{if(c===this.scene&&!this.gl.isContextLost()){this.lost=false;this.canvas.style.visibility="";this.last=0;this.clock.clear();this.sound?.pause(document.hidden)}});
     },o);
     // The shaders compile elsewhere, which leaves time to lay the city a few blocks at a time.
     const c=this.scene,body=c.body(),warm=c.warm(t,t.goal,n=>progress.set("paint",n));if(!this.chunks){this.chunks=await own!.chunks;for(let i=0;i<this.chunks.length&&!this.gone;i+=6){c.lay(this.chunks.slice(i,i+6));await breath()}}

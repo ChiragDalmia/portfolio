@@ -2,7 +2,7 @@ import { Kit,TAU,clamp,mix,noise,random,smooth } from "./shapes.mjs";
 
 // Everything loose in the city, in metres, with its feet on the ground and its front to +Z.
 const {sin,cos,PI,abs,max,min,sqrt,pow}=Math;
-const steel="#b9bdc0",white="#f4f1e8",cream="#efe3c8",navy="#26324a",iron="#2b3138",teal="#4c9c98",coral="#e8735c",lemon="#f2c75a",teak="#b98a5a",pine="#cfa877",rubber="#2a2a2c",red="#d8463a",leaf="#6d8f45";
+const steel="#b9bdc0",white="#f4f1e8",iron="#2b3138",teal="#4c9c98",coral="#e8735c",lemon="#f2c75a",teak="#b98a5a",pine="#cfa877",rubber="#2a2a2c",red="#d8463a";
 const dye={dye:1},cloth={flag:4},metal={flag:16};
 const ring=(r,y,n=24,turn=0)=>Array.from({length:n},(_,i)=>{const a=i/n*TAU+turn;return [sin(a)*r,y,cos(a)*r]});
 const arc=(from,to,n,f)=>Array.from({length:n+1},(_,i)=>f(mix(from,to,i/n)));
@@ -21,7 +21,7 @@ function canopy(k,{r=1.5,low=1.95,high=2.5,n=8,hem=.17,gay=false}={}){
 }
 const pole=(k,top,r=.021,c=white)=>k.of("smooth",c).lathe([[r,-.15],[r,top*.52],[r*1.3,top*.52+.005],[r*1.3,top*.52+.05],[r*.86,top*.52+.055],[r*.86,top]],10);
 // Slats across a frame, each its own board.
-const slats=(k,n,at,size,gap=.012)=>{for(let i=0;i<n;i++)k.box(at(i),size,.006,{grain:0})};
+const slats=(k,n,at,size)=>{for(let i=0;i<n;i++)k.box(at(i),size,.006,{grain:0})};
 function chair(k,{metalFrame="#e9e6df",of="canvas"}={}){
   for(const s of [-1,1]){k.of("smooth",metalFrame);k.tube([[s*.24,0,.23],[s*.24,.44,-.16],[s*.235,.92,-.29]],.011,7);k.tube([[s*.215,0,-.25],[s*.215,.44,.22]],.011,7);k.of("wood",teak);k.box([s*.255,.63,-.02],[.045,.022,.44],.008,{grain:2})}
   k.of("smooth",metalFrame);k.tube([[-.24,.02,.225],[.24,.02,.225]],.009,6);k.tube([[-.215,.02,-.24],[.215,.02,-.24]],.009,6);
@@ -29,7 +29,7 @@ function chair(k,{metalFrame="#e9e6df",of="canvas"}={}){
   else{k.of("wood","#ffffff",dye);slats(k,7,i=>[0,.448,.2-i*.066],[.46,.016,.05]);slats(k,4,i=>[0,.6+i*.085,-.215-i*.022],[.46,.06,.014])}
 }
 // Leafy cards round a heart, all lit as one crown.
-export function crown(k,blobs,each,size,tiles,{of="leaves",tone=[.74,1.06],flat=.72,seed=3,bend=.35,open=0}={}){
+export function crown(k,blobs,each,size,tiles,{tone=[.74,1.06],flat=.72,seed=3,bend=.35}={}){
   const r=random(seed);
   for(const [x,y,z,R,Y=R*flat] of blobs)for(let i=0;i<each;i++){
     const up=1-1.8*(i+.5)/each,a=i*2.4+x*5+seed,s=sqrt(max(0,1-up*up)),n=[sin(a)*s,up,cos(a)*s],q=size*(.75+r()*.5),deep=.62+.3*r(),lean=(r()-.5)*1.2,turn=(r()-.5)*1.1,tile=tiles[Math.floor(r()*tiles.length)];
@@ -41,7 +41,7 @@ export function crown(k,blobs,each,size,tiles,{of="leaves",tone=[.74,1.06],flat=
     const base=pts.map((p,j)=>{const [e,f]=[[-.5,-.35],[.5,-.35],[.5,.65],[-.5,.65]][j],m=[0,1,2].map(d=>n[d]+(w[d]*e+h[d]*f)*bend*2+(d===1?.3:0));return k.corner(p,m,[tu+(e+.5)*tw,tv+(.65-f)*tw],undefined,clamp((p[1])*.12+.05))});
     k.tri(base[0],base[1],base[2]);k.tri(base[0],base[2],base[3]);
   }
-  void open;return k;
+  return k;
 }
 // Upright cards that cross, for low plants. The light on them is the light on the ground.
 export function tuft(k,n,size,tile,{of="plants",seed=1,spread=.05,tall=1,tint=[128,128,128]}={}){
@@ -51,7 +51,7 @@ export function tuft(k,n,size,tile,{of="plants",seed=1,spread=.05,tall=1,tint=[1
   return k;
 }
 // One palm frond along a curve: a stem with a row of narrow leaves on each side, the way it grows.
-export function frond(k,{long=3,rise=1,droop=1,rows=30,seed=1,dry=false,cut=2,turn=0}={}){
+export function frond(k,{long=3,rise=1,droop=1,rows=30,seed=1,dry=false,cut=2}={}){
   const r=random(seed),path=t=>{const a=rise-droop*t*(.55+.75*t);return a},pts=[[0,0,0]];const n=14;for(let i=1;i<=n;i++){const a=path((i-.5)/n),p=pts[i-1];pts.push([0,p[1]+sin(a)*long/n,p[2]+cos(a)*long/n])}
   const at=t=>{const f=clamp(t)*n,i=min(n-1,Math.floor(f)),q=f-i;return [0,1,2].map(j=>mix(pts[i][j],pts[i+1][j],q))},tan=t=>{const a=path(t);return [0,sin(a),cos(a)]};
   const green=dry?[122,112,84]:[92,124,52];
@@ -64,7 +64,7 @@ export function frond(k,{long=3,rise=1,droop=1,rows=30,seed=1,dry=false,cut=2,tu
     const row=p.map((q,j)=>{const w=wide*[.35,1,.8,0.02][min(3,Math.round(j/(cut+1)*3))]*.5,e=[0,d[1]*w,d[2]*w],side=j/(cut+1);return [-1,1].map(z=>k.corner([q[0],q[1]+z*e[1]-.0,q[2]+z*e[2]],[nm[0]+z*.0,nm[1]+z*d[1]*.45,nm[2]+z*d[2]*.45],[.5+z*.04,side],c.map(v=>v*(.92+.16*side)),.25+.75*t+side*.25))});
     for(let j=0;j<=cut;j++){k.tri(row[j][0],row[j][1],row[j+1][1]);k.tri(row[j][0],row[j+1][1],row[j+1][0])}
   }
-  void turn;return {at,tan};
+  return {at,tan};
 }
 const palmHead=[1.35,8.12];
 function trunk(k,seg,rows){

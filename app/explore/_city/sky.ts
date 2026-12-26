@@ -112,7 +112,7 @@ void main(){
   float shoal=smoothstep(-34.,-1.,s);
   vec3 light=key*max(0.,sunDir.y)*.8+skyTop*.9;
   #ifdef COAST
-    vec3 deep=mix(vec3(.012,.07,.1),mix(vec3(.02,.19,.22),vec3(.13,.43,.37),smoothstep(-16.,-2.,s)),smoothstep(-70.,-6.,s))*light;
+    vec3 deep=mix(vec3(.012,.07,.1),mix(vec3(.035,.15,.175),vec3(.17,.33,.29),smoothstep(-16.,-2.,s)),smoothstep(-70.,-6.,s))*light;
   #else
     vec3 deep=mix(vec3(.004,.05,.105),vec3(.02,.27,.3),shoal*.85)*light;
   #endif
