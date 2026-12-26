@@ -88,9 +88,11 @@ const lights={
         // With its slopes given, Windows can skip this for the streets instead of working both out.
         else{n+=(textureGrad(grain,p*.047+time*vec2(-.019,.013),e*.047,f*.047).gb-.5)*.3+(textureGrad(grain,p*.163+time*vec2(.041,-.03),e*.163,f*.163).ba-.5)*.26*exp(-d*.012);k=.085+.0001*d;}
         a=1./(1.+dot(n,n)/(k*k));a=a*a*mix(1.,3.4,wet)*(.035+.965*pow(1.-max(0.,-v.y),5.))*x*smoothstep(0.,.08,t)*smoothstep(1.,.86,t);
-        // Sand and planks drink the rain.
-        if(sea<.5&&field.w>0.){vec4 g=textureLod(groundMap,(p-field.xy)*field.z,0.);a*=1.-.97*smoothstep(.08,.17,g.r-g.b)*smoothstep(.5,.6,g.r)*step(0.,g.a);}
+        // Sand, planks and grass drink the rain.
+        if(sea<.5&&field.w>0.){vec4 g=textureLod(groundMap,(p-field.xy)*field.z,0.);a*=g.a<0.?.03:1.-.97*smoothstep(.08,.17,g.r-g.b)*smoothstep(.5,.6,g.r);}
       }
+      // Light on the ground thins out where the ground climbs through it or falls away, and does not stop at a line.
+      if(kind>1.5&&kind<3.5&&field.w>0.){float rise=abs(textureLod(groundMap,(spot.xz-field.xy)*field.z,0.).a)-spot.y;if(rise<2.)a*=(1.-smoothstep(-.02,.0,rise))*smoothstep(-.7,-.25,rise);}
       vec3 o=c*a*exp(-d*murk.z*mix(.012,.03,step(3.5,kind)));
       // Straight to the glass there is no light left to add up, only colour, and that never adds up to more than white.
       gl_FragColor=vec4(direct>.5?min(finish(o)-finish(vec3(0.)),o*1.7):o,1.);
@@ -181,14 +183,14 @@ export class Weather {
       if(!own)this.put(GLOW,f.x,f.y,f.z,.3+air*.35+far*.011,0,0,0,white,k*Math.sqrt(seen)*(.6+air*.4));
       this.put(GLOW,b.x,b.y,b.z,.22+air*.25+far*.006,0,0,0,red,k*behind*(.34+air*.3));
       // Only on a road that is really wet, and only where the lamp itself shines: from the front the car stands in the way, and from the side a red streak belongs to nobody.
-      if(wet>.12&&low)this.put(STREAK,b.x,b.y,b.z,.2,0,0,0,red,k*wet*wet*behind*1.7,ground+.035);
+      if(wet>.12&&low)this.put(STREAK,b.x,b.y,b.z,.2,0,0,0,red,k*wet*wet*behind*1.7,ground+.06);
     }
     const f=at(p0,0,front),b=at(p1,0,back);
     if(air>.02)this.put(SHAFT,f.x,f.y,f.z,own?1.9:1.7,sin*14,up*14-.45,cos*14,white,k*air*(own?.07:.12),.5);
-    if(!own&&wet>.02&&low)this.put(STREAK,f.x,f.y,f.z,Math.max(.12,wide*.6),0,0,0,white,k*wet*seen*3.2,ground+.035);
+    if(!own&&wet>.02&&low)this.put(STREAK,f.x,f.y,f.z,Math.max(.12,wide*.6),0,0,0,white,k*wet*seen*3.2,ground+.06);
     if(!c.ground||!low)return;
-    if(!own&&!this.scene.lit.has(c.id))this.put(POOL,f.x+sin*.3,c.y+.05,f.z+cos*.3,2.6,sin*15,up*15,cos*15,white,k*.085*(1-.4*wet));
-    this.put(RED,b.x+sin*.35,c.y+.05,b.z+cos*.35,1.5,-sin*2.4,-up*2.4,-cos*2.4,red,k*(.05+.04*behind));
+    if(!own&&!this.scene.lit.has(c.id))this.put(POOL,f.x+sin*.3,c.y+.07,f.z+cos*.3,2.6,sin*15,up*15,cos*15,white,k*.085*(1-.4*wet));
+    this.put(RED,b.x+sin*.35,c.y+.07,b.z+cos*.35,1.5,-sin*2.4,-up*2.4,-cos*2.4,red,k*(.05+.04*behind));
   }
   update(town:Town,night:number,dt:number){
     const {scene}=this,{eye,mood,small,lens}=scene,{game}=town,{x,y,z}=eye.position,out=!town.room&&this.ready,{wet,rain,fog}=mood;
@@ -205,7 +207,7 @@ export class Weather {
       if(air>.02||wet>.02)for(const g of this.near){
         const d=Math.hypot(g.x-x,g.z-z);if(this.n>this.max-4)break;if(d>reach||(g.x-x)*look.x+(g.z-z)*look.z<-3||g.off?.())continue;if(Number.isNaN(g.ground)){g.ground=game.world.floor(g.x,g.z,g.y,0);if(g.y-g.ground<3.4){g.off=()=>true;continue}}
         const on=g.axis===undefined?2:phase(time,g.axis),c=g.axis===undefined?g.c:bulb[on],k=dark*smooth((reach-d)/(reach*.35)),h=g.axis===undefined?g.y:g.y+(1-on)*.38;
-        if(wet>.02)this.put(STREAK,g.x,h,g.z,g.size,0,0,0,c,k*wet*(g.tall?2.2:1.5),Math.min(g.ground,road)+.035);
+        if(wet>.02)this.put(STREAK,g.x,h,g.z,g.size,0,0,0,c,k*wet*(g.tall?2.2:1.5),Math.min(g.ground,road)+.06);
         if(air>.02){this.put(GLOW,g.x,h,g.z,(g.tall?1.9:.7)+g.size*.9+fog*2.6,0,0,0,c,k*air*(g.tall?.5:.24));if(g.tall)this.put(SHAFT,g.x,h,g.z,2.4*g.tall,0,(g.ground-h)*.98,0,c,k*air*(.14+.14*fog)*g.tall,.14)}
       }
       // Whatever stands along the shore is seen in the sea.
