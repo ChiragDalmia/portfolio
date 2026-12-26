@@ -8,6 +8,7 @@ import { finish } from "./engine";
 import { soak } from "./facade";
 import { phase } from "./scenery";
 import type { Scene } from "./scene";
+import { BEAMS } from "./daylight";
 import { common } from "./shading";
 
 // Rain, the clouds you can fly through, and every light that shines on a wet road or into the fog.
@@ -17,7 +18,7 @@ import { common } from "./shading";
 const drops={
   vertexShader:`
     uniform float time;uniform vec4 murk;uniform vec3 drift;uniform vec3 heading;uniform float wind;uniform vec3 skyTop;uniform vec3 key;uniform vec3 lamp;uniform float sun;
-    uniform sampler2D groundMap;uniform sampler2D lampMap;uniform vec4 field;uniform vec4 beam;uniform vec3 beamDir;
+    uniform sampler2D groundMap;uniform sampler2D lampMap;uniform vec4 field;uniform vec4 beam[${BEAMS}];uniform vec3 beamDir[${BEAMS}];
     varying vec2 q;varying vec4 ink;varying float kind;
     float r(float n){return fract(sin(n*12.9898)*43758.5453);}
     void main(){
@@ -38,7 +39,7 @@ const drops={
       // A drop is only as bright as the light behind it.
       vec3 c=skyTop*.55+key*.1;
       if(field.w>0.)c+=texture2D(lampMap,(p.xz-field.xy)*field.z).rgb*lamp*(1.-sun)*smoothstep(11.,3.,p.y-floor0)*1.1;
-      vec3 b=p-beam.xyz;float len=length(b);if(beam.w>.01)c+=vec3(1.5,1.4,1.2)*beam.w*smoothstep(.8,.97,dot(b/len,beamDir))*max(0.,1.-len/40.);
+      vec3 b=p-beam[0].xyz;float len=length(b);if(beam[0].w>.01)c+=vec3(1.5,1.4,1.2)*beam[0].w*smoothstep(.8,.97,dot(b/len,beamDir[0]))*max(0.,1.-len/40.);
       ink=vec4(c,a*murk.w*smoothstep(.45,1.3,d));
       gl_Position=ink.a>.004?projectionMatrix*viewMatrix*vec4(w,1.):vec4(2.,2.,2.,1.);
     }`,
@@ -48,8 +49,8 @@ const drops={
       a*=ink.a;gl_FragColor=vec4((direct>.5?finish(ink.rgb):ink.rgb)*a,a*.45);
     }`,
 };
-// Every lamp, sign and car light is up to four quads: a glow that faces the lens, a shaft through the air, a pool on the road and its reflection in the wet, or in the sea.
-const GLOW=0,SHAFT=1,POOL=2,STREAK=3,SEA=4;
+// RED is a pool too, short and soft: what a tail lamp leaves on the road. Every lamp, sign and car light is up to four quads: a glow that faces the lens, a shaft through the air, a pool on the road and its reflection in the wet, or in the sea.
+const GLOW=0,SHAFT=1,POOL=2,RED=2.3,STREAK=3,SEA=4;
 const lights={
   vertexShader:`
     attribute vec4 at;attribute vec4 aim;attribute vec4 ink;uniform sampler2D groundMap;uniform vec4 field;
@@ -75,6 +76,7 @@ const lights={
       vec2 q=vec2(at0.x/at0.z,at0.y);vec2 e=dFdx(spot.xz),f=dFdy(spot.xz);float a,t=clamp(q.y*.5+.5,0.,1.),x=max(0.,1.-q.x*q.x);vec3 v=spot-cameraPosition;float d=length(v);v/=d;
       if(kind<.5){float r=length(q);a=max(0.,1.-r);a=a*a*a;}
       else if(kind<1.5)a=x*x*pow(1.-t,1.3)*smoothstep(0.,.05,t)*(.45+1.1*texture2D(grain,spot.xz*.045+vec2(spot.y*.03+time*.013,time*.008)).r);
+      else if(kind>2.2&&kind<2.5)a=x*x*(1.-t)*(1.-t)*smoothstep(0.,.3,t);
       else if(kind<2.5)a=(exp(-pow(abs(q.x)-.3,2.)*14.)+.35*x)*x*pow(1.-t,1.5)*smoothstep(0.,.14,t);
       else{
         vec3 h=normalize(from-spot)-v;vec2 p=spot.xz,n=h.xz/h.y;float sea=step(3.5,kind),wet=0.,k;
@@ -178,15 +180,15 @@ export class Weather {
       const f=at(p0,wide*i,front),b=at(p1,back.x*i,back);
       if(!own)this.put(GLOW,f.x,f.y,f.z,.3+air*.35+far*.011,0,0,0,white,k*Math.sqrt(seen)*(.6+air*.4));
       this.put(GLOW,b.x,b.y,b.z,.22+air*.25+far*.006,0,0,0,red,k*behind*(.34+air*.3));
-      // Only where the lamp itself shines: from the front the car stands in the way, and from the side a red streak belongs to nobody.
-      if(wet>.02&&low)this.put(STREAK,b.x,b.y,b.z,.12,0,0,0,red,k*wet*behind*2.9,ground+.035);
+      // Only on a road that is really wet, and only where the lamp itself shines: from the front the car stands in the way, and from the side a red streak belongs to nobody.
+      if(wet>.12&&low)this.put(STREAK,b.x,b.y,b.z,.2,0,0,0,red,k*wet*wet*behind*1.7,ground+.035);
     }
     const f=at(p0,0,front),b=at(p1,0,back);
     if(air>.02)this.put(SHAFT,f.x,f.y,f.z,own?1.9:1.7,sin*14,up*14-.45,cos*14,white,k*air*(own?.07:.12),.5);
     if(!own&&wet>.02&&low)this.put(STREAK,f.x,f.y,f.z,Math.max(.12,wide*.6),0,0,0,white,k*wet*seen*3.2,ground+.035);
     if(!c.ground||!low)return;
-    if(!own)this.put(POOL,f.x+sin*.3,c.y+.05,f.z+cos*.3,2.6,sin*15,up*15,cos*15,white,k*.085*(1-.4*wet));
-    this.put(POOL,b.x,c.y+.05,b.z,1.7,-sin*4.2,-up*4.2,-cos*4.2,red,k*(.045+.05*behind));
+    if(!own&&!this.scene.lit.has(c.id))this.put(POOL,f.x+sin*.3,c.y+.05,f.z+cos*.3,2.6,sin*15,up*15,cos*15,white,k*.085*(1-.4*wet));
+    this.put(RED,b.x+sin*.35,c.y+.05,b.z+cos*.35,1.5,-sin*2.4,-up*2.4,-cos*2.4,red,k*(.05+.04*behind));
   }
   update(town:Town,night:number,dt:number){
     const {scene}=this,{eye,mood,small,lens}=scene,{game}=town,{x,y,z}=eye.position,out=!town.room&&this.ready,{wet,rain,fog}=mood;

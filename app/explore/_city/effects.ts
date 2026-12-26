@@ -21,7 +21,7 @@ export function play(view:Scene,e:Event,game:Game){
   if(d>150&&e.kind!=="blast"&&e.kind!=="say")return;
   // Sand and earth fly up. A road has only a little dirt on it.
   const bare=!sand&&!soft(game,e.x,e.y,e.z),dust=(n:number,k:number,c=sand?"#e6cc98":bare?"#8f8a84":"#b9a98c",thick=bare?.13:.4)=>air.burst(Math.ceil(n*(view.small?.5:1)*(bare?.6:1)),()=>({x:e.x+r()*k,y:e.y+.08,z:e.z+r()*k,vx:r()*k*5,vy:.3+Math.random()*k*(bare?.7:1.5),vz:r()*k*5,life:.4+Math.random()*.5,size:.12*k+.06,grow:.5*k,color:c,alpha:thick,drag:3.4}));
-  const sparks=(n:number,k:number)=>air.burst(view.small?Math.ceil(n*.5):n,()=>({x:e.x+r(),y:e.y+.7,z:e.z+r(),vx:r()*13*k,vy:2+Math.random()*6*k,vz:r()*13*k,life:.35+Math.random()*.5,size:.045,color:flame[Math.floor(Math.random()*3)],alpha:1,gravity:14,drag:.7,shape:1,glow:1,floor:e.y}));
+  const sparks=(n:number,k:number)=>air.burst(view.small?Math.ceil(n*.5):n,()=>({x:e.x+r(),y:e.y+.7,z:e.z+r(),vx:r()*13*k,vy:2+Math.random()*6*k,vz:r()*13*k,life:.35+Math.random()*.5,size:.014+Math.random()*.022,color:flame[Math.floor(Math.random()*3)],alpha:1,gravity:14,drag:.7,shape:1,glow:1,floor:e.y}));
   const paper=(n:number,colors:string[],k=1,up=5)=>air.burst(n,i=>({x:e.x+r()*k,y:e.y+.9,z:e.z+r()*k,vx:r()*7*k,vy:up*(.6+Math.random()*.6),vz:r()*7*k,life:1.1+Math.random()*1.1,size:.12,color:colors[i%colors.length],alpha:1,gravity:7,drag:1.5,shape:2,spin:9,floor:e.y+.05}));
   const spray=(n:number,k:number)=>air.burst(view.small?Math.ceil(n*.5):n,()=>({x:e.x+r()*k,y:.1,z:e.z+r()*k,vx:r()*7*k,vy:2.5+Math.random()*5*k,vz:r()*7*k,life:.5+Math.random()*.5,size:.02+Math.random()**3*.09,grow:.05+Math.random()*.1,color:"#e9fbff",alpha:.55,gravity:15,drag:.6,floor:.02}));
   switch(e.kind){
@@ -32,7 +32,12 @@ export function play(view:Scene,e:Event,game:Game){
     case "punch":view.stop=e.force>.8?.085:.05;view.knock(.15+.65*e.force,.1+.6*e.force,60+80*e.force,.4);break;
     case "hit":dust(8,.8);if(own)view.knock(.25+.45*e.force,.5*e.force,160,.6);break;
     // The dust rolls away from the wreck so the hit itself stays in view.
-    case "crash":if(own&&e.force>.3)air.hush(h.x,h.z,8,.1);sparks(8+e.force*30,.6+e.force);air.burst((view.small?.5:1)*(6+e.force*14),i=>{const a=i*2.4,k=1.2+e.force*1.2;return {x:e.x+Math.sin(a)*k,y:e.y+.12,z:e.z+Math.cos(a)*k,vx:Math.sin(a)*(3+e.force*4),vy:.5+Math.random(),vz:Math.cos(a)*(3+e.force*4),life:.4+Math.random()*.4,size:.13,grow:.5,color:"#a9a3a8",alpha:.28,drag:3}});if(own&&e.force>.12)view.bump=view.time;if(d<9){view.knock(e.force,e.force*.9,80+e.force*180,.25+e.force*.9);if(e.force>.35)view.stop=.04+e.force*.06}break;
+    case "crash":{if(own&&e.force>.3)air.hush(h.x,h.z,8,.1);sparks(10+e.force*46,.7+e.force);
+      // What comes off is glass and paint, thrown the way it was going. It lies there for a moment.
+      const c=game.cars.reduce((a,o)=>Math.hypot(o.x-e.x,o.z-e.z)<Math.hypot(a.x-e.x,a.z-e.z)?o:a,game.cars[0]);
+      if(e.force>.12&&c){const n=specs[c.model],long=n.spots.at(-1)!+n.r,{nx=0,nz=0}=c,back=c.touch?Math.sign(-(nx*Math.sin(c.yaw)+nz*Math.cos(c.yaw)))||1:1,x=c.x+Math.sin(c.yaw)*long*back,z=c.z+Math.cos(c.yaw)*long*back,bits=["#cfe6ea","#e9f4f4","#1b1d20",c.color,"#cfe6ea","#d9382a"];
+        air.burst((view.small?10:26)*(.4+e.force),i=>({x:x+r()*1.7,y:c.y+.5+Math.random()*.4,z:z+r()*1.7,vx:c.vx*.25+nx*3+r()*7,vy:1.5+Math.random()*4.5*(.5+e.force),vz:c.vz*.25+nz*3+r()*7,life:1.6+Math.random()*1.6,size:.018+Math.random()*(i%6===3?.09:.045),color:bits[i%6],alpha:1,gravity:13,drag:.5,shape:3,spin:9+Math.random()*8,floor:c.y+.03}))}
+      air.burst((view.small?.5:1)*(6+e.force*14),i=>{const a=i*2.4,k=1.2+e.force*1.2;return {x:e.x+Math.sin(a)*k,y:e.y+.12,z:e.z+Math.cos(a)*k,vx:Math.sin(a)*(3+e.force*4),vy:.5+Math.random(),vz:Math.cos(a)*(3+e.force*4),life:.4+Math.random()*.4,size:.13,grow:.5,color:"#a9a3a8",alpha:.28,drag:3}});if(own&&e.force>.12)view.bump=view.time;if(d<9){view.knock(e.force,e.force*.9,80+e.force*180,.25+e.force*.9);if(e.force>.35)view.stop=.04+e.force*.06}break}
     case "break":{if(e.what==="pin"){dust(4,.5);view.knock(.1+e.force*.4,.3,60,.1);break}const c=e.what==="melon"?["#e8343f","#2f8f4a"]:e.what==="castle"||e.what==="cactus"?["#f3d9a4"]:e.what==="parasol"||e.what==="flamingo"?["#ff7fa5","#fff7e8"]:e.what==="crate"||e.what==="bench"||e.what==="lounger"?["#c98f5a","#e8c08a"]:["#cfd6dc","#ffb52e"];paper(9,c,.8,4);dust(5,.6);if(e.what==="hydrant")view.booms.push({t:view.time,x:e.x,y:e.y,z:e.z,n:-1});if(d<7)view.knock(.25+e.force*.3,.4,70,.18+e.force*.25);break}
     case "coin":paper(10,["#7be08a","#ffe08a"],.7,5);if(own)view.knock(0,.3,50,0);break;
     case "shut":view.knock(.1,.5,90,.06);break;
@@ -77,6 +82,12 @@ export function trails(view:Scene,game:Game,dt:number){
       view.foam.lay(i,bx,c.yaw,bz,c.yaw,half>1.5?.8:.45,view.time,f>3&&c.y<.6);continue;
     }
     if(s.kind==="plane"){const [w]=axes(c);if(!c.ground)for(const k of [-1,1])if(often(28))air.add({x:c.x+w[0]*k*5-sin,y:c.y+1.5+w[1]*k*5,z:c.z+w[2]*k*5-cos,life:1.3,size:.09,grow:.5,color:"#ffffff",alpha:.32,drag:0});continue}
+    // A radiator that was hit steams. A wrecked engine smokes black, and at the worst it burns.
+    if(c.harm>.7&&s.kind==="car"&&!c.wet&&(own||x*x+z*z<3600)){
+      const nose=half+.35,px=c.x+sin*nose,pz=c.z+cos*nose,bad=clamp((c.harm-1.1)/1.2);
+      if(often(own?16+bad*16:9))air.add({x:px+r()*.6,y:c.y+.85,z:pz+r()*.6,vx:c.vx*.5+r()*.6,vy:1.3+bad*1.1,vz:c.vz*.5+r()*.6,life:1+bad*.9+Math.random()*.6,size:.16,grow:1+bad*.9,color:bad>.3?"#2c2b2e":"#d9d9dc",alpha:.24+bad*.24,drag:.9});
+      if(bad>.75&&often(22))air.add({x:px+r()*.5,y:c.y+.78,z:pz+r()*.5,vx:c.vx*.85+r()*.4,vy:1.8+Math.random(),vz:c.vz*.85+r()*.4,life:.25+Math.random()*.25,size:.16,grow:-.08,color:Math.random()<.5?"#ff8a2a":"#ffc04a",alpha:.8,shape:0,glow:1,drag:.4});
+    }
     const sliding=!(own&&f<8||c.id===view.rode&&view.time-view.bump<.7)&&c.ground&&(s.kind==="bike"?slip>5:slip>4.5||c.drift>.55&&f>8);
     if(own){const w=s.kind==="bike"?0:.72;for(const k of [0,1])view.skids.lay(k,bx+cos*(k*2-1)*w,c.y,bz-sin*(k*2-1)*w,c.yaw,s.kind==="bike"?.07:.13,view.time,sliding&&!dirt&&(w>0||k===0))}
     // Tyre smoke rides along behind you and takes the colour of the boost you have saved.

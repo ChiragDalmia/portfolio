@@ -45,7 +45,7 @@ float leafy(float a){vec2 e=max(abs(dFdx(lay)),abs(dFdy(lay)))*vec2(textureSize(
 const surfaceOf=/* glsl */`
 varying vec4 tone;varying vec3 bend;varying vec2 lay;varying vec3 what;varying vec3 dyed;
 uniform sampler2DArray coat;uniform sampler2DArray relief;uniform float blend;uniform vec4 subject;uniform vec3 lamp;
-uniform vec4 beam;uniform vec3 beamDir;
+
 ${common}
 ${facade.slice(0,facade.indexOf("#ifdef DRESSED"))}
 ${cover}
@@ -82,7 +82,7 @@ void main(){
   else if(cloth)extra+=base*(.4+.6*base)*key*max(0.,-nl)*.62*shadowAt(spot+sunDir*.3,sunDir)*(.8+.2*skin.g);
   vec3 c=surface(base,rough,metal,n,v,lightOn,open,low);
   if(lit)extra+=base*(night*3.4+.12);
-  if(beam.w>.01){vec3 d=spot-beam.xyz;float q=dot(d,d);if(q<2100.){float len=sqrt(q);extra+=base*vec3(1.5,1.4,1.2)*smoothstep(.76,.97,dot(d/len,beamDir))*beam.w*(1.-len/46.)*(1.-len/46.)*(.25+.75*max(0.,-dot(d/len,n)))*smoothstep(.4,3.,len);}}
+  extra+=base*beams(spot,n);
   gl_FragColor=emit(fogged(c+extra,spot),alpha);
 }`;
 const shadowOf=/* glsl */`
@@ -380,7 +380,7 @@ export class Wares {
     const plain:Prop[]=list.map(b=>({kind,x:b.x,z:b.z,y:b.y,yaw:b.yaw??0,size:b.size??1,tint:b.tint??"#ffffff"})),q=new T.Quaternion(),up=new T.Vector3(0,1,0),lean=new T.Quaternion(),v=new T.Vector3(),{heights}=this.scenery.plan;
     plain.forEach((p,i)=>{const e=.6;v.set(sample(heights,p.x-e,p.z)-sample(heights,p.x+e,p.z),2*e,sample(heights,p.x,p.z-e)-sample(heights,p.x,p.z+e)).normalize();q.setFromAxisAngle(up,p.yaw);if(!upright)q.premultiply(lean.setFromUnitVectors(up,v));m.compose(v.set(p.x,p.y,p.z),q,new T.Vector3().setScalar(.01*p.size)).toArray(base,i*16);const c=color(p.tint);tint.set([c.r**2.2,c.g**2.2,c.b**2.2],i*3)});
     seen.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3);cast.visible=false;cast.layers.set(FAR);
-    this.scenery.fields.push({kind,list:plain,far:Math.min(this.scenery.reach.value,(ranges[kind]??95)*(this.small?.7:1)),tall,base,ink:tint,seen,cast});
+    this.scenery.fields.push({kind,list:plain,far:Math.min(this.scenery.reach.value,(ranges[kind]??95)*(this.small?.7:1)),tall,base,ink:tint,seen,cast,shy:new Uint8Array(n).fill(1)});
   }
   // A little further every frame, and the plain shapes go once nothing of them shows.
   ease(dt:number){

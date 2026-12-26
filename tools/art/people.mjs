@@ -84,7 +84,7 @@ function occlude(verts,index){
 // Colour in one picture. In the other, for each layer: where there is skin (or hair, on the layer of loose hair), the two slopes of the relief, and the shine.
 async function paint(name,dir,find,layers,grey){
   const tga=file=>{const b=readFileSync(dir+file),w=b.readUInt16LE(12),h=b.readUInt16LE(14),c=b[16]/8,up=!(b[17]&32),px=b.subarray(18+b[0],18+b[0]+w*h*c),o=Buffer.alloc(w*h*c);if(b[2]!==2)throw Error(file+" is packed");for(let y=0;y<h;y++){const s=(up?h-1-y:y)*w*c;for(let x=0;x<w;x++){const i=s+x*c,j=(y*w+x)*c;o[j]=px[i+2];o[j+1]=px[i+1];o[j+2]=px[i];if(c>3)o[j+3]=px[i+3]}}return {raw:o,info:{raw:{width:w,height:h,channels:c}}}};
-  const at=async(t,size,n=3)=>sharp(t.raw,t.info).resize(size,size,{kernel:"lanczos3"}).raw().toBuffer({resolveWithObject:true}).then(r=>r);
+  const at=async(t,size)=>sharp(t.raw,t.info).resize(size,size,{kernel:"lanczos3"}).raw().toBuffer({resolveWithObject:true}).then(r=>r);
   const src=layers.map(l=>({color:tga(find(l+"_color")),normal:find(l+"_normal")&&tga(find(l+"_normal")),shine:find(l+"_specular")&&tga(find(l+"_specular"))}));
   // The colour of this person's skin, from the middle of the face.
   const face=(await at(src[1].color,256)).data,tone=[0,0,0];let n=0;for(let y=88;y<104;y++)for(let x=96;x<160;x++){const i=(y*256+x)*3;for(let k=0;k<3;k++)tone[k]+=face[i+k];n++}for(let k=0;k<3;k++)tone[k]/=n;const sum=tone[0]+tone[1]+tone[2],hue=tone.map(c=>c/sum),lum=sum/3;

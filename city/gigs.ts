@@ -66,7 +66,8 @@ const valet:Mission={id:"valet",title:"Wrong keys",who:"gupta",icon:"eye",ask:"T
       },
       tick(m,g,dt){
         const c=m.go("purple"),h=g.hero,d=gap(c,h),n=m.n;n.s=drive(g,c,m.road,d>90?11:15,dt).s;
-        n.seen=clamp(n.seen+(d<12?dt:-dt*.5),0,3);n.far=d>170?n.far+dt:0;if(n.seen>=3)return "He saw you and drove off.";if(n.far>16)return "You lost him.";
+        // Somebody still looking for a car gets longer.
+        n.seen=clamp(n.seen+(d<12?dt:-dt*.5),0,3);n.far=d>170?n.far+dt*(g.riding?1:.5):0;if(n.seen>=3)return "He saw you and drove off.";if(n.far>16)return "You lost him.";
         if(d<17)m.bark("gupta","Not so close, dear. He keeps looking in the mirror.",12);return n.total-n.s<12;
       }},
     {todo:"Take the purple car",goal:m=>m.go("purple"),

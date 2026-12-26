@@ -5,7 +5,7 @@ export const PELVIS=0,SPINE=1,WAIST=2,CHEST=3,NECK=4,HEAD=5,CLAV=[6,10],ARM=[7,1
 export const parents=[-1,0,1,2,3,4,3,6,7,8,3,10,11,12,0,14,15,16,0,18,19,20,...[9,13].flatMap(h=>Array.from({length:15},(_,i)=>i%3?-2:h)),5,5,52,53,52,53,5,5,5,5,5,5].map((p,i)=>p===-2?i-1:p);
 type Head={name:string;n:number;fps:number;loop:boolean;dist:number;still:number[]};
 export type Move=Head&{time:number;keys:Float32Array;at:Int32Array;roots:Float32Array;down:Uint8Array};
-const {hypot,sqrt,sin,cos,acos,abs,min,max,exp,PI}=Math;
+const {hypot,sqrt,sin,cos,abs,min,max,exp,PI}=Math;
 
 export function readMoves(data:ArrayBuffer):Move[]{
   const cut=new DataView(data).getUint32(0,true)+4,heads:Head[]=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,cut-4))),body=new Uint8Array(data,cut);
@@ -150,4 +150,13 @@ export class Feet {
       spin(p.w,F*4,joints[TOE[i]*3]-joints[o],joints[TOE[i]*3+1]-joints[o+1],joints[TOE[i]*3+2]-joints[o+2]);for(let k=0;k<3;k++)p.p[TOE[i]*3+k]=p.p[o+k]+V[k];
     }
   }
+}
+// A turn whose left and up are given.
+export function frame(x:number[],y:number[],out:Float32Array){
+  const l=Math.hypot(...y)||1;const uy=y.map(v=>v/l),d=x[0]*uy[0]+x[1]*uy[1]+x[2]*uy[2];let ux=x.map((v,i)=>v-uy[i]*d);const m=Math.hypot(...ux)||1;ux=ux.map(v=>v/m);
+  const [a,b,c]=ux,[e,f,g]=uy,h=b*g-c*f,i=c*e-a*g,j=a*f-b*e,t=a+f+j;
+  if(t>0){const s=.5/Math.sqrt(t+1);out[3]=.25/s;out[0]=(g-i)*s;out[1]=(h-c)*s;out[2]=(b-e)*s}
+  else if(a>f&&a>j){const s=2*Math.sqrt(1+a-f-j);out[3]=(g-i)/s;out[0]=.25*s;out[1]=(e+b)/s;out[2]=(h+c)/s}
+  else if(f>j){const s=2*Math.sqrt(1+f-a-j);out[3]=(h-c)/s;out[0]=(e+b)/s;out[1]=.25*s;out[2]=(i+g)/s}
+  else{const s=2*Math.sqrt(1+j-a-f);out[3]=(b-e)/s;out[0]=(h+c)/s;out[1]=(i+g)/s;out[2]=.25*s}
 }

@@ -10,14 +10,14 @@ import { Cinema,emulated,look } from "./engine";
 import type { Bake } from "./bake";
 import { Particles } from "./engine";
 import { Chart,type Stamps } from "./chart";
-import { Shadows,daylight,lightRig,type Caster } from "./daylight";
+import { BEAMS,Shadows,daylight,lightRig,type Caster } from "./daylight";
 import { cityRig } from "./facade";
 import { Guide } from "./guide";
 import type { Indoors } from "./indoors";
 import { Lens } from "./lens";
 import { Plate,Talk } from "./lettering";
 import { Crowd } from "./folk";
-import { People } from "./people";
+import { late,People } from "./people";
 import { geometry,mirrorRig,type Light } from "./rig";
 import { Scenery,coastMap } from "./scenery";
 import { Notes,Sand } from "./sand";
@@ -52,7 +52,7 @@ let gear:[typeof Weather,typeof Indoors,typeof import("./effects")]|undefined;
 export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works:{title:string;x:number;z:number}[];level:number};
 export type Beat={strong:number;weak:number;ms:number};
 export class Scene {
-  gone=false;town:Town;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;vehicles:Vehicles;people:People;crowd?:Crowd;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors?:Indoors;
+  lit=new Set<string>();gone=false;town:Town;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;vehicles:Vehicles;people:People;crowd?:Crowd;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors?:Indoors;
   plate:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;loss=0;weather?:Weather;staging?:Promise<void>;effects?:typeof import("./effects");stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;unrest=3;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];
   jobs:(()=>unknown)[]=[];weak:boolean;fine:boolean;bake?:Bake;baking?:Generator|null;sent?:Promise<void>;busy=0;usual=8;fit?:boolean;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,town:Town,chunks:Chunk[]|undefined,o:Options){
@@ -110,7 +110,7 @@ export class Scene {
     dot.dispose();this.version++;tell?.(1);
   }
   // The weather, the inside of every room and the dust come after the first picture.
-  send(){if(!this.weather)this.staging??=Promise.all([import("./weather"),import("./indoors"),import("./effects"),import("../../../city/later")]).then(([a,b,c])=>{gear=[a.Weather,b.Indoors,c];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
+  send(){if(!this.weather)this.staging??=Promise.all([import("./weather"),import("./indoors"),import("./effects"),import("./doll"),import("../../../city/later")]).then(([a,b,c,d])=>{late.Doll=d.Doll;gear=[a.Weather,b.Indoors,c];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
   // Whatever could wait for the first picture, one piece a frame, and nothing at all in a frame that has cost more than most.
   later(spent:number){
     this.vehicles.release();
@@ -173,7 +173,7 @@ export class Scene {
     this.effects?.trails(this,game,dt);this.air.step(dt);this.talk.update(this.time,eye,game.world);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide.lane(town.bowl,h.y);else this.guide.update(game,missions.trail,!!town.room,pin??goal,!!pin,eye);
     this.chart.know(games.best);this.chart.update(game,goal,eye,dt,this.time,this.calm);
     // Headlights once it is dark enough to want them.
-    const b=light.beam.value,q=c,s=q&&specs[q.model];if(q&&s&&s.kind!=="boat"&&day.nightly>.1&&!town.room)b.set(q.x+Math.sin(q.yaw)*1.6,q.y+.8,q.z+Math.cos(q.yaw)*1.6,day.nightly*1.15);else b.w=0;if(q)light.beamDir.value.set(Math.sin(q.yaw),-.1,Math.cos(q.yaw)).normalize();
+    this.beams(game,day.nightly>.1&&!town.room?day.nightly:0);
     if(games.cops.length&&!this.calm){const o=games.cops[Math.floor(this.time*2)%games.cops.length],on=Math.floor(this.time*9)%2;this.air.add({x:o.x+(on?.3:-.3)*Math.cos(o.yaw),y:o.y+1.95,z:o.z-(on?.3:-.3)*Math.sin(o.yaw),vx:o.vx,vz:o.vz,life:.12,size:.75,color:on?"#ff3b3b":"#3b7bff",alpha:.6,glow:1,drag:0})}
     this.canopy.visible=h.state==="chute";if(this.canopy.visible){this.canopy.position.set(h.x,h.y+2.1,h.z);this.canopy.rotation.set(clamp(Math.hypot(h.vx,h.vz)*.018,0,.24),h.yaw,Math.sin(this.time*1.6)*.05,"YXZ")}
     // The numbers live on the plate you drive.
@@ -184,6 +184,20 @@ export class Scene {
     }
     const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.3)-l.speed)*Math.min(1,dt*4);this.loss=Math.max(0,this.loss-dt);l.mute=Math.min(1,this.loss*2.2);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly)+.3*light.murk.value.z*day.nightly;l.shaft.set(.13,.085,.045).multiplyScalar(day.golden*.8+.15);if(inside){l.sun=undefined;l.bloom=.5;l.shaft.set(0,0,0)}
     return day;
+  }
+  // Yours first, then the nearest cars that somebody drives and that shine on anything in sight.
+  private beams(game:Game,night:number){
+    const {light,eye,lit}=this,own=game.riding,most=this.level>2?1:this.small?2:BEAMS;lit.clear();let n=0;
+    if(night){
+      const near:[Game["cars"][number],number][]=[];for(const o of game.cars){if(o!==own&&(!o.driver||o.harm>1.2)||o.sunk||specs[o.model].kind==="boat"||specs[o.model].kind==="plane"&&o!==own)continue;const x=o.x+Math.sin(o.yaw)*12-eye.position.x,z=o.z+Math.cos(o.yaw)*12-eye.position.z,d=Math.hypot(x,z);if(o===own||d<60&&x*fwd.x+z*fwd.z>-6)near.push([o,o===own?-1:d])}
+      near.sort((a,b)=>a[1]-b[1]);
+      for(const [o,d] of near.slice(0,most)){
+        // Lamps that were smashed light nothing. Further off a beam fades, so that none jumps on.
+        const nose=specs[o.model].spots.at(-1)!+.5,s=Math.sin(o.yaw),c=Math.cos(o.yaw),dim=o===own?1:clamp((60-d)/20),broke=(o.dents??[]).filter(q=>q[2]>nose*.7&&q[3]>.2).length;
+        const w=night*1.5*dim*Math.max(.12,1-broke*.32);if(w<.01)continue;light.beam.value[n].set(o.x+s*nose,o.y+.78,o.z+c*nose,w);light.beamDir.value[n].set(s,-Math.sin(o.pitch)*.9-.012,c).normalize();lit.add(o.id);n++;
+      }
+    }
+    for(;n<BEAMS;n++)light.beam.value[n].w=0;
   }
   draw({game,room}:Town){
     const r=this.renderer,h=game.hero,l=this.look,{indoors}=this;r.info.reset();

@@ -3,7 +3,7 @@ import { finish } from "./cinema";
 
 // One pooled, instanced draw for every puff, spark, drop and leaf in a scene.
 export type Puff={x:number;y:number;z:number;vx?:number;vy?:number;vz?:number;life?:number;size?:number;grow?:number;
-  color?:string;alpha?:number;gravity?:number;drag?:number;shape?:0|1|2;glow?:number;spin?:number;floor?:number};
+  color?:string;alpha?:number;gravity?:number;drag?:number;shape?:0|1|2|3;glow?:number;spin?:number;floor?:number};
 const paint=new T.Color();
 const palette=new Map<string,[number,number,number]>();
 const rgb=(hex:string)=>{
@@ -56,7 +56,9 @@ export class Particles {
           float d=length(uv0),a=ink.a*smoothstep(0.,1.,soft);
           if(kind.x<.5){float n=cloud(uv0*1.9+seed)*.62+cloud(uv0*4.3-seed)*.38;a*=smoothstep(1.,.1,d+(.5-n)*.75)*(.35+n*.95);}
           else if(kind.x<1.5)a*=smoothstep(1.,.72,d);
-          else a*=step(abs(uv0.y),.6);
+          else if(kind.x<2.5)a*=step(abs(uv0.y),.6);
+          // A splinter of glass or paint: a crooked triangle that catches the light as it turns.
+          else a*=step(-.7,uv0.y)*step(uv0.y*.8+abs(uv0.x+uv0.y*.35)*1.7,.62);
           if(a<.004)discard;
           float form=.72+.28*clamp(uv0.y*.8+.4,0.,1.);
           vec3 c=ink.rgb*((key*.4+skyTop)*form*(1.-min(1.,kind.y))+kind.y*3.4);

@@ -27,7 +27,9 @@ const usual:Chassis=[1.44,1.42,.5,1,5],chassis:Record<string,Chassis>={comet:[1.
 export type Ground="asphalt"|"pavement"|"grass"|"sand"|"wood"|"water";
 // How hard rubber holds on to each kind of ground, and how much of the speed it eats.
 const hold:Record<Ground,[grip:number,drag:number]>={asphalt:[1,0],pavement:[.96,0],wood:[.86,0],grass:[.66,.06],sand:[.6,.12],water:[.4,0]};
-export type Body={model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;charge:number;turbo:number;paid:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;sunk:number;rpm:number;gear:number;load:number;slip:number;surface:Ground;push:number;shift:number;seen?:number[];ease?:{x:number;z:number};walls?:number[][];wing?:Wing};
+// Where metal has been pushed in: how far to the left, up and ahead of the middle, and how deep.
+export type Dent=[x:number,y:number,z:number,deep:number];
+export type Body={dents?:Dent[];model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;charge:number;turbo:number;paid:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;sunk:number;rpm:number;gear:number;load:number;slip:number;surface:Ground;push:number;shift:number;seen?:number[];ease?:{x:number;z:number};walls?:number[][];wing?:Wing};
 export const body=(model:string,x:number,y:number,z:number,yaw:number):Body=>({model,x,y,z,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,drift:0,charge:0,turbo:0,paid:0,wheel:0,air:0,crash:0,held:false,hopped:false,nx:0,nz:0,touch:0,sunk:0,rpm:0,gear:1,load:0,slip:0,surface:"asphalt",push:0,shift:0});
 export const speed=(b:Body)=>Math.hypot(b.vx,b.vz);
 export const wheels=(s:Spec)=>s.kind==="car"||s.kind==="bike";
@@ -326,4 +328,24 @@ export function bounce(b:Body,nx:number,nz:number,depth:number,give=.28){
   // A graze slides along the wall. A square hit costs the speed. Neither one ever turns the wheel for you.
   const rub=1-Math.min(.5,Math.max(0,hard-2)*.011);b.vx*=rub;b.vz*=rub;
   if(hard>4)b.crash=Math.max(b.crash,clamp((hard-4)/34));
+  if(give===.28)dent(b,-nx,-nz,hard);
+}
+// Metal gives where it was hit. A hard knock folds the panels beside it as well, one side always worse than the other. The same place only goes deeper.
+export function dent(b:Body,nx:number,nz:number,hard:number,along=0){
+  const s=specs[b.model];if(s.kind!=="car"||hard<7)return;
+  const sin=Math.sin(b.yaw),cos=Math.cos(b.yaw),u=nx*cos-nz*sin,f=nx*sin+nz*cos,wide=s.r*.93,long=s.spots[s.spots.length-1]+s.r*.93,deep=(.05+clamp((hard-5)/30)*.42)*Math.min(1,s.r),list=b.dents??=[];
+  const put=(x:number,y:number,z:number,d:number)=>{
+    const old=list.find(o=>(o[0]-x)**2+(o[1]-y)**2+(o[2]-z)**2<.2);if(old){old[3]=Math.min(.55,Math.max(old[3],d)+Math.min(old[3],d)*.35);return}
+    if(list.length<6)list.push([x,y,z,d]);else{const least=list.reduce((a,o)=>o[3]<a[3]?o:a);if(least[3]<d)least.splice(0,4,x,y,z,d)}
+  };
+  const odd=(b.dents.length%2?-1:1)*(Math.sin(b.x*7.1+b.z*3.7)>0?1:-1);
+  if(Math.abs(f)>Math.abs(u)*.8){
+    const x=clamp(u/Math.abs(f),-1,1)*wide*.8,z=Math.sign(f)*long;put(x,.58,z,deep);
+    // At a real speed the shock runs right through, and the far end gives a little too.
+    if(deep>.36)put(-odd*wide*.62,.62,-z,.17);
+    if(deep>.16){put(clamp(x+odd*.62,-wide,wide),.46,z,deep*.86);put(clamp(x-odd*.6,-wide,wide),.62,z,deep*.52)}
+  }else{
+    const x=Math.sign(u)*wide,z=clamp(f/Math.abs(u)*long*.8+along,-long*.85,long*.85);put(x,.6,z,deep*.8);
+    if(deep>.16)put(x,.5,clamp(z+odd*.75,-long*.9,long*.9),deep*.55);
+  }
 }
