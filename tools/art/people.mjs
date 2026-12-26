@@ -1,9 +1,14 @@
 // Turns Microsoft Rocketbox bodies (MIT) and their motion capture into what the game reads. Run by hand after new art comes in:
-// node tools/art/people.mjs bodies <source> <Avatar=name> ... | moves <source> <file> <clip[:name][:fps][:loop]> ...
+// node tools/art/people.mjs bodies|shapes <source> <Avatar=name> ... (shapes leaves the pictures alone) | moves <source> <file> <clip[:name][:fps][:loop]> ...
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { gzipSync } from "node:zlib";
 import * as T from "three";
+// Clothes nearly the colour of skin, and hair nearly the colour of skin, need a closer look than the rest.
+const rosy=new Set(["rose","pink","moxie","polo"]),fair=new Set(["rose","moxie","mint","girl","sun","glam","blond","blair"]);
+// Every head is laid out the same way, so hair starts at the same line on all of them: across the forehead, over the ears and down to the nape.
+const hairline=[[0,.38],[.1,.38],[.2,.34],[.25,.25],[.29,.23],[.33,.16],[.4,.125],[.5,.115]];
+const scalp=(u,v)=>{u=.5-Math.abs(u-.5);let i=0;while(i<hairline.length-2&&u>hairline[i+1][0])i++;const [a,b]=[hairline[i],hairline[i+1]],k=(u-a[0])/(b[0]-a[0]);return Math.max(0,Math.min(1,(a[1]+(b[1]-a[1])*k-v)/.03+.5))};
 
 globalThis.window??=globalThis;globalThis.document??={createElementNS:()=>({addEventListener(){},removeEventListener(){},style:{}})};
 const { FBXLoader }=await import("three/examples/jsm/loaders/FBXLoader.js");
@@ -32,40 +37,67 @@ const pack=(head,parts)=>{
 const save=(name,data)=>{mkdirSync(out,{recursive:true});writeFileSync(out+name,data);console.log(name,(data.length/1024).toFixed(0)+" KB, "+(gzipSync(data).length/1024).toFixed(0)+" KB packed")};
 
 const [job,source,...list]=process.argv.slice(2);
-if(job==="bodies"){
+// Things a body wears that have a picture of their own go in an empty corner of the head's or the body's: layer, left, top, width, height. Glasses stay at home, so everybody has eyes.
+const kit={helmet:[1,.68,.7,.32,.3],tools:[1,.36,.84,.31,.16],equipment:[0,.36,.83,.28,.17],glasses:null};
+if(job==="bodies"||job==="shapes"){
   const { MeshoptSimplifier,MeshoptEncoder }=await import("meshoptimizer");await MeshoptSimplifier.ready;await MeshoptEncoder.ready;
   const rest=canon(source);
   for(const entry of list){
-    const [avatar,name,grey]=entry.split(/[=:]/),dir=source+"/"+avatar+"/",{mesh,all}=bind(read(dir+avatar+".fbx")),g=mesh.geometry.applyMatrix4(mesh.matrixWorld),{position:P,normal:N,uv:U,skinIndex:I,skinWeight:S}=g.attributes;
+    const [avatar,name]=entry.split("="),dir=source+"/"+avatar+"/",{mesh,all}=bind(read(dir+avatar+".fbx")),g=mesh.geometry.applyMatrix4(mesh.matrixWorld),{position:P,normal:N,uv:U,skinIndex:I,skinWeight:S}=g.attributes;
     parents.forEach((p,i)=>{const [n]=bones[i];if(!all.has(n)){console.log("no",n);const up=bones[p][0];all.set(n,all.get(up).clone().multiply(rest.get(up).clone().invert()).multiply(rest.get(n)))}});
     // Turn each bone from this body's own pose into the shared one, and put the joints back where they then belong.
     const bend=bones.map(([n])=>turn(rest.get(n)).multiply(turn(all.get(n)).invert())),from=bones.map(([n])=>spot(all.get(n))),to=[];
     parents.forEach((p,i)=>to.push(p<0?from[i].clone():from[i].clone().sub(from[p]).applyQuaternion(bend[p]).add(to[p])));
-    const files=readdirSync(dir),find=k=>files.find(f=>new RegExp("_"+k+"(_a)?\\.tga$","i").test(f)),layers=["body","head","opacity"],mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
-    const kind=mats.map(m=>Math.max(0,layers.findIndex(l=>m.name.toLowerCase().includes(l)))),of=new Uint8Array(P.count);for(const {start,count,materialIndex} of g.groups)of.fill(kind[materialIndex],start,start+count);
+    const files=readdirSync(dir),find=k=>files.find(f=>new RegExp("^[a-z]+\\d+(_[A-Z])?_"+k+"(_a)?\\.tga$","i").test(f)),layers=["body","head","opacity"],mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+    const more=mats.map(m=>Object.keys(kit).find(k=>m.name.toLowerCase().includes(k))),kind=mats.map((m,i)=>more[i]?kit[more[i]]?.[0]??9:Math.max(0,layers.findIndex(l=>m.name.toLowerCase().includes(l)))),of=new Uint8Array(P.count),worn=Array(P.count);for(const {start,count,materialIndex} of g.groups){of.fill(kind[materialIndex],start,start+count);worn.fill(more[materialIndex],start,start+count)}
     const seen=new Map(),verts=[],order=[],v=new T.Vector3(),w=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3();
     for(let i=0;i<P.count;i++){
       const part=new Map();for(let k=0;k<4;k++){const s=S.getComponent(i,k);if(s>0){const j=slot(mesh.skeleton.bones[I.getComponent(i,k)].name);part.set(j,(part.get(j)??0)+s)}}
       const ws=[...part].sort((x,y)=>y[1]-x[1]).slice(0,4),sum=ws.reduce((n,x)=>n+x[1],0);v.fromBufferAttribute(P,i);w.fromBufferAttribute(N,i);a.set(0,0,0);b.set(0,0,0);
       for(const [j,s] of ws){a.addScaledVector(v.clone().sub(from[j]).applyQuaternion(bend[j]).add(to[j]),s/sum);b.addScaledVector(w.clone().applyQuaternion(bend[j]),s/sum)}b.normalize();
       const eight=ws.map(x=>Math.round(x[1]/sum*255));eight[0]+=255-eight.reduce((n,x)=>n+x,0);while(ws.length<4){ws.push([ws[0][0],0]);eight.push(0)}
-      const c=[...a.toArray().map(x=>Math.round(x/100*4096)),...b.toArray().map(x=>Math.round(x*127)),Math.round((U.getX(i)%1+1)%1*65535),Math.round(((1-U.getY(i))%1+1)%1*65535),...ws.map(x=>x[0]),...eight,of[i]],key=c.join();
+      const c=[...a.toArray().map(x=>Math.round(x/100*4096)),...b.toArray().map(x=>Math.round(x*127)),...place(U.getX(i),U.getY(i),kit[worn[i]]).map(x=>Math.round(x*65535)),...ws.map(x=>x[0]),...eight,of[i],+!!worn[i]],key=c.join();
       let n=seen.get(key);if(n===undefined){seen.set(key,n=verts.length);verts.push(c)}order.push(n);
     }
     // A seam in the cut of the cloth is not an edge of the body, so the simplifier may look across it.
-    let index=Uint32Array.from(order.filter((_,i)=>{const t=i-i%3;return order[t]!==order[t+1]&&order[t+1]!==order[t+2]&&order[t]!==order[t+2]}));
-    const pos=Float32Array.from(verts.flatMap(c=>c.slice(0,3).map(x=>x/4096))),extra=Float32Array.from(verts.flatMap(c=>[c[3]/127,c[4]/127,c[5]/127,c[6]/65535,c[7]/65535]));
-    const lod=(tris,err)=>{const [i]=MeshoptSimplifier.simplifyWithAttributes(index,pos,3,extra,5,[.4,.4,.4,.6,.6],null,tris*3,err,[]);return i};
-    let lods=[index,lod(2600,.06),lod(800,.3)];if(lods[2].length>3600)lods[2]=MeshoptSimplifier.simplifySloppy(index,pos,3,null,900*3,.3)[0];
-    
+    let index=Uint32Array.from(order.filter((_,i)=>{const t=i-i%3;return of[t]<9&&order[t]!==order[t+1]&&order[t+1]!==order[t+2]&&order[t]!==order[t+2]}));
+    const extra=Float32Array.from(verts.flatMap(c=>[c[3]/127,c[4]/127,c[5]/127,c[6]/65535,c[7]/65535])),pos=loupe(verts,to);
+    // A body right in front of the lens on a phone, one across the pavement, and one across the street.
+    // Loose hair is thinned by itself, or it would eat what the face and the legs need.
+    const [skin,hair]=[0,1].map(k=>index.filter((_,i)=>+(verts[index[i-i%3]][16]===2)===k)),thin=(l,tris,uv,flags)=>l.length?MeshoptSimplifier.simplifyWithAttributes(l,pos,3,extra,5,[.4,.4,.4,uv,uv],null,Math.min(l.length,Math.round(tris)*3),1,flags)[0]:l;
+    const lod=(tris,share,uv,...flags)=>{const h=thin(hair,Math.min(tris*share,hair.length/3),.6,["Prune","Permissive"]);return Uint32Array.from([...thin(skin,tris-h.length/3,uv,flags),...h])},close=lod(4600,.3,.6),lods=[index,lod(1700,.18,.6),lod(780,.16,2,"Prune","Permissive")];
     // Corners in the order they are first drawn.
-    const place=new Map(),sorted=[];for(const l of [...lods].reverse())for(const i of l)if(!place.has(i)){place.set(i,sorted.length);sorted.push(verts[i])}
-    const shade=occlude(sorted,Uint32Array.from(index,i=>place.get(i)));
-    const head={name,n:sorted.length,tris:lods.map(l=>l.length),joints:to.map(j=>j.toArray().map(x=>Math.round(x*100)/1e4)),layers:kind.includes(2)?3:2,low:new Set(lods.slice(1).flatMap(l=>[...l])).size};
-    const garment=sorted.map(c=>{const j=c[8];return c[16]?0:j>=1&&j<=3||j>=6&&j<=8||j>=10&&j<=12?1:j===0||j===14||j===15||j===18||j===19?2:0});
-    const file=(tag,n,lods)=>{const col=k=>sorted.slice(0,n).map(c=>c[k]);return save(name+tag+".body",pack({...head,n,tris:lods.map(l=>l.length)},[...[0,1,2].flatMap(k=>zig(col(k))),...[3,4,5].map(k=>col(k).map(x=>x&255)),...[6,7].flatMap(k=>zig(col(k))),...[8,9,10,11,12,13,14,15,16].map(col),shade.slice(0,n),garment.slice(0,n),...zig(lods.flatMap(l=>[...l].map(i=>place.get(i))))]))};file("",sorted.length,lods);file(".s",head.low,lods.slice(1));
-    await paint(name,dir,find,layers.slice(0,head.layers),grey);
+    const at=new Map(),sorted=[];for(const l of [lods[2],lods[1],close,lods[0]])for(const i of l)if(!at.has(i)){at.set(i,sorted.length);sorted.push(verts[i])}
+    const shade=occlude(sorted,Uint32Array.from(index,i=>at.get(i)));
+    const head={name,n:sorted.length,tris:lods.map(l=>l.length),joints:to.map(j=>j.toArray().map(x=>Math.round(x*100)/1e4)),layers:kind.includes(2)?3:2,low:new Set([close,...lods.slice(1)].flatMap(l=>[...l])).size,kinds:1};
+    // What each corner is: 1 and 2 are clothes above and below the waist, 3 an eye, 4 the inside of the mouth, 5 something worn that is neither cloth, skin nor hair.
+    const part=islands(sorted,Uint32Array.from(index,i=>at.get(i))),garment=sorted.map((c,i)=>c[17]?5:part[i]);
+    if(job==="bodies")await paint(name,dir,find,layers.slice(0,head.layers),name);head.tone=await tones(name,sorted,garment);console.log(name,head.tris.map(t=>t/3).join(),close.length/3,head.low,head.tone.join());
+    const file=(tag,n,lods)=>{const col=k=>sorted.slice(0,n).map(c=>c[k]);return save(name+tag+".body",pack({...head,n,tris:lods.map(l=>l.length)},[...[0,1,2].flatMap(k=>zig(col(k))),...[3,4,5].map(k=>col(k).map(x=>x&255)),...[6,7].flatMap(k=>zig(col(k))),...[8,9,10,11,12,13,14,15,16].map(col),shade.slice(0,n),garment.slice(0,n),...zig(lods.flatMap(l=>[...l].map(i=>at.get(i))))]))};file("",sorted.length,lods);file(".s",head.low,[close,...lods.slice(1)]);
   }
+}
+function place(u,v,box){u=(u%1+1)%1;v=((1-v)%1+1)%1;return box?[box[1]+u*box[3],box[2]+v*box[4]]:[u,v]}
+// The simplifier is shown a body whose head is three times too big, and whose eyes and mouth are bigger still, so that is where it keeps its corners.
+function loupe(verts,to){
+  const names=bones.map(b=>b[0]),of=n=>to[names.indexOf(n)].clone().divideScalar(100),n=of("Neck"),h=of("Head"),spots=[of("LEye"),of("REye"),of("LMouthCorner").add(of("RMouthCorner")).divideScalar(2)],k=3,L=h.y-n.y;
+  return Float32Array.from(verts.flatMap(c=>{
+    const p=new T.Vector3(c[0]/4096,c[1]/4096,c[2]/4096),o=p.clone();for(const s of spots){const d=o.clone().sub(s);p.addScaledVector(d,1.4*Math.exp(-d.lengthSq()/.035**2))}
+    const s=Math.max(0,Math.min(1,(p.y-n.y)/L)),t=s*s*(3-2*s),up=L*(s**3-s**4/2)+Math.max(0,p.y-h.y),arm=c[8]>=6&&c[8]<=13||c[8]>=22&&c[8]<52;if(arm)return p.toArray();
+    return [h.x+(p.x-h.x)*(1+(k-1)*t),p.y+(k-1)*up,h.z+(p.z-h.z)*(1+(k-1)*t)];
+  }));
+}
+// Which patch of its picture a corner lies on tells an eye and the inside of the mouth from the rest of the head, and a jacket down to its hem from the trousers under it.
+function islands(verts,index){
+  const up=verts.map((_,i)=>i),root=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i},same=new Map();verts.forEach((c,i)=>{const k=c[16]+","+c[6]+","+c[7];if(same.has(k))up[root(i)]=root(same.get(k));else same.set(k,i)});
+  for(let t=0;t<index.length;t+=3){up[root(index[t])]=root(index[t+1]);up[root(index[t+1])]=root(index[t+2])}
+  const box=new Map();verts.forEach((c,i)=>{const r=root(i),b=box.get(r)??box.set(r,[1,1,0,0,0,0,0,0]).get(r),u=c[6]/65535,v=c[7]/65535,j=c[8];b[0]=Math.min(b[0],u);b[1]=Math.min(b[1],v);b[2]=Math.max(b[2],u);b[3]=Math.max(b[3],v);b[4]++;b[5]+=j===52||j===53?1:0;b[6]+=j>=2&&j<=3||j>=6&&j<=8||j>=10&&j<=12?1:0;b[7]+=j===0||j===1||j===14||j===15||j===18||j===19?1:0});
+  return verts.map((c,i)=>{const b=box.get(root(i));if(c[16]===0)return b[6]>b[4]*.1?1:b[7]>b[4]*.35?2:0;if(c[16]!==1)return 0;return b[5]>b[4]*.8&&b[2]-b[0]<.25?3:b[2]<.24&&b[1]>.55&&c[8]!==52&&c[8]!==53?4:0});
+}
+// How light the clothes above and below the waist and the hair are, so that a dye can be laid on at its own strength.
+async function tones(name,verts,garment){
+  const {data,info}=await sharp(out+name+".s.color.avif").raw().toBuffer({resolveWithObject:true}),aux=await sharp(out+name+".s.relief.avif").raw().toBuffer({resolveWithObject:true}),W=info.width,M=aux.info.width,sum=[[0,0],[0,0],[0,0]];
+  verts.forEach((c,i)=>{const g=c[16]?garment[i]?0:3:garment[i];if(g<1||g>3)return;const L=c[16],u=c[6]/65536,v=c[7]/65536,o=(Math.floor(v*W)+L*W)*W+Math.floor(u*W),skin=L===2?0:aux.data[((Math.floor(v*M)+L*4*M)*M+Math.floor(u*M))*aux.info.channels]/255,l=(data[o*info.channels]*.3+data[o*info.channels+1]*.59+data[o*info.channels+2]*.11)/255;const w=Math.max(0,1-skin*1.2);sum[g-1][0]+=l*w;sum[g-1][1]+=w});
+  return sum.map(([a,b])=>b>8?Math.round(a/b*100)/100:0);
 }
 // How much open air each corner sees: rays through a coarse grid of the body's own triangles.
 function occlude(verts,index){
@@ -75,27 +107,31 @@ function occlude(verts,index){
   const hits=(o,d,p)=>{const [a,b,c]=p,e=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],f=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],q=[d[1]*f[2]-d[2]*f[1],d[2]*f[0]-d[0]*f[2],d[0]*f[1]-d[1]*f[0]],det=e[0]*q[0]+e[1]*q[1]+e[2]*q[2];if(Math.abs(det)<1e-12)return false;const s=[o[0]-a[0],o[1]-a[1],o[2]-a[2]],u=(s[0]*q[0]+s[1]*q[1]+s[2]*q[2])/det;if(u<0||u>1)return false;const r=[s[1]*e[2]-s[2]*e[1],s[2]*e[0]-s[0]*e[2],s[0]*e[1]-s[1]*e[0]],v=(d[0]*r[0]+d[1]*r[1]+d[2]*r[2])/det;if(v<0||u+v>1)return false;const t=(f[0]*r[0]+f[1]*r[1]+f[2]*r[2])/det;return t>.004&&t<far};
   const cache=new Map();
   return verts.map(c=>{
-    const id=c.slice(0,6).join(),old=cache.get(id);if(old!==undefined)return old;
+    const id=c.slice(0,6).join()+(c[16]===2),old=cache.get(id);if(old!==undefined)return old;
     const n=[c[3]/127,c[4]/127,c[5]/127],o=[c[0]/4096+n[0]*.006,c[1]/4096+n[1]*.006,c[2]/4096+n[2]*.006];let open=0,all=0;
     for(const d of rays){const k=d[0]*n[0]+d[1]*n[1]+d[2]*n[2];if(k<=.05)continue;all+=k;let hit=false;for(let s=.01;s<far&&!hit;s+=cell*.5){const l=grid.get(key(Math.floor((o[0]+d[0]*s)/cell),Math.floor((o[1]+d[1]*s)/cell),Math.floor((o[2]+d[2]*s)/cell)));if(l)for(const p of l)if(hits(o,d,p)){hit=true;break}}if(!hit)open+=k}
-    const v=Math.round(255*open/(all||1));cache.set(id,v);return v;
+    // Strands lie so close on the head that no ray gets out from under them. They still see most of the sky.
+    const v=Math.max(c[16]===2?165:0,Math.round(255*open/(all||1)));cache.set(id,v);return v;
   });
 }
 // Colour in one picture. In the other, for each layer: where there is skin (or hair, on the layer of loose hair), the two slopes of the relief, and the shine.
-async function paint(name,dir,find,layers,grey){
+async function paint(name,dir,find,layers){
   const tga=file=>{const b=readFileSync(dir+file),w=b.readUInt16LE(12),h=b.readUInt16LE(14),c=b[16]/8,up=!(b[17]&32),px=b.subarray(18+b[0],18+b[0]+w*h*c),o=Buffer.alloc(w*h*c);if(b[2]!==2)throw Error(file+" is packed");for(let y=0;y<h;y++){const s=(up?h-1-y:y)*w*c;for(let x=0;x<w;x++){const i=s+x*c,j=(y*w+x)*c;o[j]=px[i+2];o[j+1]=px[i+1];o[j+2]=px[i];if(c>3)o[j+3]=px[i+3]}}return {raw:o,info:{raw:{width:w,height:h,channels:c}}}};
   const at=async(t,size)=>sharp(t.raw,t.info).resize(size,size,{kernel:"lanczos3"}).raw().toBuffer({resolveWithObject:true}).then(r=>r);
   const src=layers.map(l=>({color:tga(find(l+"_color")),normal:find(l+"_normal")&&tga(find(l+"_normal")),shine:find(l+"_specular")&&tga(find(l+"_specular"))}));
+  // Whatever else they wear, shrunk into its corner.
+  for(const [k,box] of Object.entries(kit))if(box&&find(k+"_color"))for(const [n,file] of [["color","_color"],["normal","_normal"],["shine","_specular"]]){
+    const t=src[box[0]][n],f=find(k+file);if(!t||!f)continue;const {width:w,height:h,channels:c}=t.info.raw,[x,y,W,H]=[box[1]*w,box[2]*h,box[3]*w,box[4]*h].map(Math.round),s=tga(f),p=await sharp(s.raw,s.info).resize(W,H,{fit:"fill"}).raw().toBuffer({resolveWithObject:true});
+    for(let j=0;j<Math.min(H,h-y);j++)for(let i=0;i<Math.min(W,w-x);i++)for(let q=0;q<3;q++)t.raw[((y+j)*w+x+i)*c+q]=p.data[(j*W+i)*p.info.channels+q];
+  }
   // The colour of this person's skin, from the middle of the face.
   const face=(await at(src[1].color,256)).data,tone=[0,0,0];let n=0;for(let y=88;y<104;y++)for(let x=96;x<160;x++){const i=(y*256+x)*3;for(let k=0;k<3;k++)tone[k]+=face[i+k];n++}for(let k=0;k<3;k++)tone[k]/=n;const sum=tone[0]+tone[1]+tone[2],hue=tone.map(c=>c/sum),lum=sum/3;
   for(const [tag,size,small,q] of [["",1024,1024,52],[".s",512,256,46]]){
     const color=[],aux=[];
     for(const [k,s] of src.entries()){
       const c=await at(s.color,size),ch=c.info.channels;const rgb=Buffer.alloc(size*size*3);for(let i=0;i<size*size;i++)for(let j=0;j<3;j++)rgb[i*3+j]=c.data[i*ch+j];color.push(rgb);
-      // Grey hair: whatever on the head is dark and not skin.
-      if(grey&&k)for(let i=0;i<size*size*3;i+=3){const t=rgb[i]+rgb[i+1]+rgb[i+2]+1,l=t/3,far=Math.hypot(rgb[i]/t-hue[0],rgb[i+1]/t-hue[1],rgb[i+2]/t-hue[2]),mix=k===2?1:Math.max(0,Math.min(1,(105-l)/35))*(far>.03||l<62?1:0);if(mix)[.99,.975,.95].forEach((w,j)=>{rgb[i+j]+=(Math.min(228,84+l*1.35)*w-rgb[i+j])*mix})}
       const m=await at(s.color,small),mc=m.info.channels,mask=Buffer.alloc(small*small);
-      for(let i=0;i<small*small;i++){if(k===2){mask[i]=mc>3?m.data[i*mc+3]:255;continue}const r=m.data[i*mc],g=m.data[i*mc+1],b=m.data[i*mc+2],t=r+g+b+1,d=Math.hypot(r/t-hue[0],g/t-hue[1],b/t-hue[2]),l=t/3/lum;mask[i]=255*Math.max(0,Math.min(1,(.075-d)/.03))*Math.max(0,Math.min(1,(l-.3)/.2))*Math.max(0,Math.min(1,(1.9-l)/.3))}
+      for(let i=0;i<small*small;i++){if(k===2){mask[i]=mc>3?m.data[i*mc+3]:255;continue}const r=m.data[i*mc],g=m.data[i*mc+1],b=m.data[i*mc+2],t=r+g+b+1,d=Math.hypot(r/t-hue[0],g/t-hue[1],b/t-hue[2]),l=t/3/lum;const far=k||!rosy.has(name)?.075:.05;mask[i]=255*Math.max(0,Math.min(1,(far-d)/.03))*(k===1&&fair.has(name)?1-scalp((i%small+.5)/small,(Math.floor(i/small)+.5)/small):1)*Math.max(0,Math.min(1,(l-.3)/.2))*Math.max(0,Math.min(1,(1.9-l)/.3))}
       aux.push(k===2?mask:await sharp(mask,{raw:{width:small,height:small,channels:1}}).blur(small/300).extractChannel(0).raw().toBuffer());
       const N=s.normal&&await at(s.normal,small),H=s.shine&&await at(s.shine,small);
       for(const j of [0,1])aux.push(Buffer.from(Uint8Array.from({length:small*small},(_,i)=>N?N.data[i*N.info.channels+j]:128)));

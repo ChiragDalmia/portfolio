@@ -12,7 +12,7 @@ import { MIRROR,MOVING,type Light } from "./daylight";
 // Where a body is on the screen this frame, how far its wheels are turned, and where people sit in it. A wheel or a pair of bars turns about `pivot`.
 export type Frame={at:T.Matrix4;steer:number;mount?:Mount;pivot?:T.Vector3;turn?:T.Quaternion;near:number;veil:number};
 // Springs, doors and lamps of one vehicle, for as long as it is anywhere near.
-type State={travel:number;x:number;z:number;y:number;yaw:number;speed:number;rise:number;heave:number;dive:number;lean:number;vh:number;vd:number;vl:number;live:boolean;veil:number;door:number;other:number;ajar:number;rode:boolean;brake:number;blink:number;seed:number;paint:T.Color;trim:T.Color;ink:string;detail:number;was:number;fade:number;seen:number;level:number};
+type State={travel:number;x:number;z:number;y:number;yaw:number;speed:number;rise:number;heave:number;dive:number;lean:number;vh:number;vd:number;vl:number;live:boolean;veil:number;door:number;other:number;ajar:number;rode?:boolean;brake:number;blink:number;seed:number;paint:T.Color;trim:T.Color;ink:string;detail:number;was:number;fade:number;seen:number;level:number};
 type Batch={geometry:T.InstancedBufferGeometry;rows:T.InstancedBufferAttribute;n:number};
 type Level=Batch&{mesh:CarMesh;solid:T.Mesh;glass?:T.Mesh;shadow:T.Mesh;cast:Batch};
 const details:Detail[]=["far","mid","near"],q=new T.Quaternion(),p=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),n=new T.Matrix4(),one=new T.Vector3(1,1,1),axis=new T.Vector3(),ahead=new T.Vector3();
@@ -70,7 +70,7 @@ export class Vehicles {
   }
   state(c:Vehicle):State{
     let s=this.states.get(c.id);if(s)return s;const h=hash(c.id);
-    s={travel:h%100,x:0,z:0,y:0,yaw:0,speed:0,rise:0,heave:0,dive:0,lean:0,vh:0,vd:0,vl:0,live:false,veil:0,door:0,other:0,ajar:0,rode:false,brake:0,blink:0,seed:h%997/997,paint:new T.Color(),trim:new T.Color("#1c1d20"),ink:"",detail:-1,was:-1,fade:1,seen:0,level:0};
+    s={travel:h%100,x:0,z:0,y:0,yaw:0,speed:0,rise:0,heave:0,dive:0,lean:0,vh:0,vd:0,vl:0,live:false,veil:0,door:0,other:0,ajar:0,brake:0,blink:0,seed:h%997/997,paint:new T.Color(),trim:new T.Color("#1c1d20"),ink:"",detail:-1,was:-1,fade:1,seen:0,level:0};
     this.states.set(c.id,s);return s;
   }
   // A sprung body over wheels that stay on the road.
@@ -124,7 +124,7 @@ export class Vehicles {
     frame.at.compose(v.set(c.x,c.y+bob+heave+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0)+pivot,c.z),q.setFromEuler(e.set(c.pitch-dive+chop,c.yaw,sway+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035),"YXZ")),one);if(pivot)frame.at.multiply(n.makeTranslation(0,-pivot,0));
     Object.assign(frame,{steer,mount,near:d,veil,pivot:undefined,turn:undefined});
     // Only the door on his side swings, and it follows him in and out.
-    const rode=!!c.driver||own;if(rode!==s.rode){if(s.live&&d<40)s.ajar=.62;s.rode=rode}s.ajar=Math.max(0,s.ajar-dt);const board=game.hero.board,by=board?.car===c.id?board.out?clamp(Math.min(board.t/.25,(1-board.t)/.38)):clamp(Math.min((board.t-.12)/.23,(1-board.t)/.2)):undefined,wide=by??(s.ajar>.12?1:0),swing=Math.min(1,dt*(by!==undefined?30:s.ajar>.12?14:10));
+    const rode=!!c.driver||own;s.rode??=rode;if(rode!==s.rode){if(s.live&&d<40)s.ajar=.62;s.rode=rode}s.ajar=Math.max(0,s.ajar-dt);const board=game.hero.board,by=board?.car===c.id?board.out?clamp(Math.min(board.t/.25,(1-board.t)/.38)):clamp(Math.min((board.t-.12)/.23,(1-board.t)/.2)):undefined,wide=by??(s.ajar>.12?1:0),swing=Math.min(1,dt*(by!==undefined?30:s.ajar>.12?14:10));
     if(board?.car===c.id&&board.side<0){s.other+=(wide-s.other)*swing;s.door-=s.door*swing}else{s.door+=(wide-s.door)*swing;s.other-=s.other*Math.min(1,dt*10)}
     if(own){const [y,z,wide,tilt]=badges[c.model];this.plated=c.model;this.badge.multiplyMatrices(frame.at,n.compose(v.set(0,y,z),q.setFromEuler(e.set(tilt,Math.PI,0,"XYZ")),axis.setScalar(wide)))}
     if(this.used>=this.rows)return;const kind=this.kind(c.model),l=this.pick(kind,fine,time,own?0:d);if(!l)return;

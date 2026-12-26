@@ -64,7 +64,7 @@ test("in every room the camera sees all of him from a fair way off, wherever he 
     for(let i=0;i<60*24;i++){
       const a=room.yaw+turn*Math.PI/2-l.yaw,was=[h.x,h.z];game.step(1/60,{...idle,x:-Math.sin(a),y:Math.cos(a),view:l.yaw});game.events.length=0;l.update(game,1/60,1.6,false,room);
       stuck=Math.hypot(h.x-was[0],h.z-was[1])<.02?stuck+1:0;if(stuck>12){turn+=i%7<5?1:2;stuck=0}
-      const far=Math.hypot(l.x-h.x,l.y-h.y-1.2,l.z-h.z);close=far<1.6?close+1:0;worst=Math.max(worst,close);if(far<near)near=far,where=d.name+" "+Object.values(room.local(h)).map(n=>n.toFixed(1))+" lens "+Object.values(room.local(l)).map(n=>n.toFixed(1));
+      const far=Math.hypot(l.x-h.x,l.y-h.y-1.2,l.z-h.z);close=far<1.6?close+1:0;worst=Math.max(worst,close);if(far<near){near=far;where=d.name+" "+Object.values(room.local(h)).map(n=>n.toFixed(1))+" lens "+Object.values(room.local(l)).map(n=>n.toFixed(1))}
     }
     town.empty();
   }

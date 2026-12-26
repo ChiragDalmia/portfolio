@@ -67,7 +67,8 @@ export class Scene {
     this.plate=new Plate(scene,light);this.chart=new Chart(light,game.plan,o.stamps,o.works,o.small);
     this.canopy=new T.Mesh(geometry(parachute()),this.scenery.paint);this.canopy.scale.setScalar(.01);this.canopy.shade=this.scenery.cast;this.canopy.layers.enable(3);this.canopy.visible=false;scene.add(this.canopy);
     this.lens=new Lens(game);if(chunks)this.lay(chunks);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);if(h.ride||game.world.ground(h.x,h.z,h.y)!=="sand")this.sand.left=0;
-    this.jobs.push(()=>this.chart.fit(this.eye.aspect));
+    // Coming back in the rain, the first picture is already grey and the road already wet.
+    Object.assign(this.mood,town.sky.over(town.missions.now?.air));this.jobs.push(()=>this.chart.fit(this.eye.aspect));
     if(gear)this.crew();
     // The shaders write finished colour themselves, so drawing straight to the glass needs no second set.
     scene.matrixWorldAutoUpdate=true;this.renderer.outputColorSpace=T.LinearSRGBColorSpace;
@@ -114,7 +115,7 @@ export class Scene {
   // The first picture is finished behind the loading screen, so the first step the player takes is as smooth as the last.
   async settle(town:Town){this.draw(town);await this.queue.drained(1500)}
   // The weather, the inside of every room and the dust come after the first picture.
-  send(){if(!this.weather)this.staging??=Promise.all([import("./weather"),import("./indoors"),import("./effects"),import("./doll"),import("../../../city/later")]).then(([a,b,c,d])=>{late.Doll=d.Doll;gear=[a.Weather,b.Indoors,c];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
+  send(){if(!this.weather)this.staging??=Promise.all([import("./weather"),import("./indoors"),import("./effects"),import("./doll"),import("../../../city/later"),import("./wardrobe")]).then(([a,b,c,d,,w])=>{late.Doll=d.Doll;late.clothes=w;gear=[a.Weather,b.Indoors,c];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
   // Whatever could wait for the first picture, one piece a frame, and nothing at all in a frame that has cost more than most.
   later(spent:number){
     this.vehicles.release();

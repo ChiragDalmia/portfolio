@@ -39,6 +39,14 @@ export function doors(plan:Plan):Door[]{
 }
 // The name over the counter: how high its middle hangs, how tall it is and how wide its board.
 export const board=({w,h}:Pick<Layout,"w"|"h">)=>h>4.5?{y:h-.75,h:.62,wide:w*.62}:{y:h-.46,h:.4,wide:w*.45};
+// Who comes in to look round, by what there is to see. The same two are always in the same shop, so they can be ready before the door opens.
+const trades:Partial<Record<Kind,string>>={
+  records:"dancer skater surfer tourist influencer",food:"foodie tourist suit retiree kid",taco:"foodie skater surfer tourist",cafe:"influencer foodie suit yogi tourist",cup:"suit influencer retiree foodie",mango:"yogi influencer gym tourist",pawn:"tourist retiree skater suit detector",
+  salon:"influencer dancer suit tourist retiree",gear:"surfer tourist kid yogi skater gym",raft:"surfer tourist kid lifeguard",laundry:"retiree skater foodie gym",hotel:"tourist suit influencer retiree",crown:"suit influencer foodie",sunset:"dancer influencer suit foodie",courier:"suit retiree tourist",hangar:"tourist suit detector",
+};
+export function callers(d:Door,kind:Kind=d.kind):[id:string,kind:string][]{
+  const l=trades[kind]?.split(" ");if(!l)return [];const n=hash(d.id,d.name+"caller"),a=n%l.length,b=(a+1+(n>>>8)%(l.length-1))%l.length;return [a,b].map((k,i)=>["guest:"+d.id+":"+i,l[k]]);
+}
 export const leaf="#4f9a6c";
 // What stands in each kind of room is in furniture.ts and follows the first picture. No door opens before it.
 export const furniture:{plan?:(kind:Kind,seed:number,name:string)=>Layout}={};
