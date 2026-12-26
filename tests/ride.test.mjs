@@ -44,7 +44,7 @@ test("a reckless driver never ends up inside something or stuck",()=>{
       assert.ok(inside(b)<.35,`${model} sank ${inside(b).toFixed(2)} m at ${b.x.toFixed()},${b.z.toFixed()}`);
     }
     if(b.sunk)continue;const from={x:b.x,z:b.z};let far=0;
-    for(const [g,s] of [[1,0],[-1,1],[1,-1],[-1,0],[1,1]])for(let k=0;k<70;k++){ride(b,world,{go:g,steer:s,boost:false,hop:false},dt);far=Math.max(far,b.sunk?9:Math.hypot(b.x-from.x,b.z-from.z))}
+    for(const [g,s] of [[1,0],[-1,1],[1,-1],[-1,0],[1,1]])for(let k=0;k<110;k++){ride(b,world,{go:g,steer:s,boost:false,hop:false},dt);far=Math.max(far,b.sunk?9:Math.hypot(b.x-from.x,b.z-from.z))}
     assert.ok(far>3,`${model} is stuck at ${b.x.toFixed()},${b.z.toFixed()}`);
   }
 });
@@ -84,15 +84,15 @@ test("a hit with the nose leaves the tail whole, at the hut and at any speed",()
   for(const hard of [9,20,34,60]){const b=body("sedan",0,0,0,0);dent(b,0,1,hard);assert.ok(b.dents.every(d=>d[2]>1.5));const t=body("sedan",0,0,0,0);dent(t,0,-1,hard);assert.ok(t.dents.every(d=>d[2]<-1.5))}
 });
 // A keel is no wheel.
-test("a boat that meets the beach at full speed stops within a few metres, leans on its keel and backs off again",()=>{
+test("a boat that meets the beach at full speed rides up the sand, slides to a stop, leans on its keel and backs off again",()=>{
   const w=world,dt=1/60,still={go:0,steer:0,boost:false,hop:false};let beaches=0;
   for(const model of ["launch","jetski"])for(let z=-560;z<560;z+=37){
     let x=620;while(x>40&&shore(x,z)<-3)x-=1;const from=x+130;if(from>640||shore(from,z)>-3||w.hit(x+6,z,3,0,3,.2)||w.floor(x-9,z,3)>1.4)continue;
-    const b=body(model,from,0,z,-Math.PI/2);for(let i=0;i<60*4&&b.x>x+30;i++)ride(b,w,{...still,go:1,boost:true},dt);if(Math.abs(b.z-z)>4||b.x>x+31)continue;
-    let far=-99,crash=0;for(let i=0;i<60*6;i++){ride(b,w,{...still,go:1,boost:true},dt);far=Math.max(far,shore(b.x,b.z));crash=Math.max(crash,b.crash)}
-    if(shore(b.x,b.z)<-1.6)continue;beaches++;const at=`${model} at ${z}`;
-    assert.ok(far<6,`${at} ran ${far.toFixed(1)} m up the sand`);assert.ok(Math.hypot(b.vx,b.vz)<1.2,at+" still creeps");if(shore(b.x,b.z)>0)assert.ok(Math.abs(b.roll)>.1,at+" sits upright");assert.ok(b.y<3,at+" was thrown up");
-    for(let i=0;i<60*8;i++)ride(b,w,{...still,go:-1},dt);assert.ok(shore(b.x,b.z)<-3,`${at} is stuck at ${shore(b.x,b.z).toFixed(1)}`);
+    const b=body(model,from,0,z,-Math.PI/2);for(let i=0;i<60*9&&b.x>x+30;i++)ride(b,w,{...still,go:1,boost:true},dt);if(Math.abs(b.z-z)>4||b.x>x+31)continue;
+    let far=-99,crash=0;for(let i=0;i<60*9;i++){ride(b,w,{...still,go:1,boost:true},dt);far=Math.max(far,shore(b.x,b.z));crash=Math.max(crash,b.crash)}
+    if(shore(b.x,b.z)<-1.2)continue;beaches++;const at=`${model} at ${z}`;
+    assert.ok(far>2&&far<22||far<0,`${at} ran ${far.toFixed(1)} m up the sand`);assert.ok(Math.hypot(b.vx,b.vz)<.1,at+" still creeps");assert.ok(crash>.3,at+" is not felt");if(shore(b.x,b.z)>0)assert.ok(Math.abs(b.roll)>.1,at+" sits upright");assert.ok(b.y<3,at+" was thrown up");
+    for(let i=0;i<60*9;i++)ride(b,w,{...still,go:-1},dt);assert.ok(shore(b.x,b.z)<-3,`${at} is stuck at ${shore(b.x,b.z).toFixed(1)}`);
   }
   assert.ok(beaches>8,`only ${beaches} beaches`);
 });

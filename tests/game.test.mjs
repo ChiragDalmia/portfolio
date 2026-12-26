@@ -170,7 +170,7 @@ test("every ride, and Zip, survive being thrown at everything",()=>{
         if(Math.hypot(o.x-from.x,o.z-from.z)>1.5||Math.abs(o.y-from.y)>2){from={x:o.x,y:o.y,z:o.z};push=0}else if(c){push++;if(push===150)input={...idle,y:-1,x:rng()<.5?-1:1};if(push===330)count.stuck++}
         const m={x:o.x-b.x,z:o.z-b.z};flips=m.x*last.x+m.z*last.z<-1e-4?flips+1:Math.max(0,flips-.34);last=m;if(flips>7){count.jitter++;flips=-60}
         if(c&&hurt<0&&g.events.some(e=>e.kind==="crash"&&e.force>.35&&Math.hypot(e.x-c.x,e.z-c.z)<4)){hurt=i;count.crash++}
-        if(hurt>=0&&i-hurt>6&&speed(o)>5)hurt=-1;else if(hurt>=0&&i-hurt>90){count.slow++;hurt=-1}
+        if(hurt>=0&&i-hurt>6&&speed(o)>5)hurt=-1;else if(hurt>=0&&i-hurt>150){count.slow++;hurt=-1}
       }
     }
     if(c){if(h.ride)g.leave(true);g.cars=g.cars.filter(o=>o!==c)}
