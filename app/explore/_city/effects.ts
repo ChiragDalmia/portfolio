@@ -1,3 +1,4 @@
+import * as T from "./engine";
 import type { Actor,Event,Game } from "../../../city/game";
 import { cellSize,north,nx,shore,west } from "../../../city/land";
 import { axes,specs,speed } from "../../../city/ride";
@@ -7,7 +8,24 @@ import { Foam } from "./foam";
 import { HAND } from "./motion";
 import type { Scene } from "./scene";
 export { Foam };
+export { Canopy } from "./canopy";
+export { Guide } from "./guide";
 
+// Ribbons that remember where the tyres let go.
+export class Skids {
+  n=0;max=360;mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;pos:T.BufferAttribute;born:T.BufferAttribute;last:(number[]|undefined)[]=[];
+  constructor(time:{value:number}){
+    const g=new T.BufferGeometry(),i:number[]=[];this.pos=new T.BufferAttribute(new Float32Array(this.max*12),3);this.born=new T.BufferAttribute(new Float32Array(this.max*4).fill(-99),1);
+    for(let k=0;k<this.max;k++)i.push(k*4,k*4+1,k*4+2,k*4,k*4+2,k*4+3);g.setAttribute("position",this.pos);g.setAttribute("born",this.born);g.setIndex(i);
+    this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,uniforms:{time},vertexShader:"attribute float born;uniform float time;varying float a;void main(){a=1.-smoothstep(5.,14.,time-born);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}",fragmentShader:"varying float a;void main(){if(a<.01)discard;gl_FragColor=vec4(.012,.012,.02,a*.5);}"}));
+    this.mesh.frustumCulled=false;this.mesh.renderOrder=1;
+  }
+  lay(k:number,x:number,y:number,z:number,yaw:number,w:number,time:number,on:boolean){
+    const px=Math.cos(yaw)*w,pz=-Math.sin(yaw)*w,now=[x-px,y+.035,z-pz,x+px,y+.035,z+pz,time],old=this.last[k];if(!on){this.last[k]=undefined;return}
+    if(old){const d=Math.hypot(old[0]-now[0],old[2]-now[2]);if(d<.5)return;if(d<5){const i=this.n++%this.max,p=this.pos.array as Float32Array;p.set([old[0],old[1],old[2],old[3],old[4],old[5],now[3],now[4],now[5],now[0],now[1],now[2]],i*12);(this.born.array as Float32Array).set([old[6],old[6],time,time],i*4);for(const a of [this.pos,this.born]){a.needsUpdate=true}}}
+    this.last[k]=now;
+  }
+}
 // Dust, sparks and smoke. Nothing of it is in the first picture, so it comes with the crew's gear.
 const cast=new Set(["zip",...Object.keys(residents)]);
 const dipped=[0,0];
@@ -98,7 +116,7 @@ export function trails(view:Scene,game:Game,dt:number){
       if(bad>.75&&often(22))air.add({x:px+r()*.5,y:c.y+.78,z:pz+r()*.5,vx:c.vx*.85+r()*.4,vy:1.8+Math.random(),vz:c.vz*.85+r()*.4,life:.25+Math.random()*.25,size:.16,grow:-.08,color:Math.random()<.5?"#ff8a2a":"#ffc04a",alpha:.8,shape:0,glow:1,drag:.4});
     }
     const sliding=!wade&&!(own&&f<8||c.id===view.rode&&view.time-view.bump<.7)&&c.ground&&(s.kind==="bike"?slip>5:slip>4.5||c.drift>.55&&f>8);
-    if(own){const w=s.kind==="bike"?0:.72;for(const k of [0,1])view.skids.lay(k,bx+cos*(k*2-1)*w,c.y,bz-sin*(k*2-1)*w,c.yaw,s.kind==="bike"?.07:.13,view.time,sliding&&!dirt&&(w>0||k===0))}
+    if(own){const w=s.kind==="bike"?0:.72;for(const k of [0,1])view.skids?.lay(k,bx+cos*(k*2-1)*w,c.y,bz-sin*(k*2-1)*w,c.yaw,s.kind==="bike"?.07:.13,view.time,sliding&&!dirt&&(w>0||k===0))}
     // Tyre smoke rides along behind you and takes the colour of the boost you have saved.
     const {charge,turbo}=c,ripe=charge>=1?"#ffb3e6":charge>=.7?"#ffd9a0":charge>=.35?"#bfeaff":"#f1ecee";
     if(sliding)for(const k of [-1,1])for(let i=own&&!view.small?2:1;i--;)if(often(own?58:34))air.add({x:bx+cos*k*.7+r()*.4-c.vx*dt*i*.5,y:c.y+.2,z:bz-sin*k*.7+r()*.4-c.vz*dt*i*.5,vx:c.vx*(own?.36:.12)+r()*2,vy:.9+Math.random()*.8,vz:c.vz*(own?.36:.12)+r()*2,life:.7+Math.random()*.4,size:dirt?.14:own?.34:.28,grow:dirt?.8:own?1.7:1.35,color:dirt?"#e2c795":own?ripe:"#e9e4e8",alpha:dirt?.17:own?.36:.42,drag:1.5,floor:c.y});

@@ -24,7 +24,7 @@ function bend(line:Point[]):Bend|undefined{
 // The way there is painted on the road itself, and a flare burns where it ends.
 export class Guide {
   marks:T.InstancedMesh<T.BufferGeometry,T.ShaderMaterial>;flare:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;way?:Point[];corner?:Bend;pinned?:Trail;tint=new T.Color();
-  constructor(scene:T.Scene,light:Light){
+  constructor(light:Light){
     const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([0,0,2,1.45,0,.1,1.45,0,-1.5, 0,0,.5,-1.45,0,-1.5,-1.45,0,.1],3));g.setIndex([0,1,2,0,2,3,0,3,4,0,4,5]);
     this.marks=new T.InstancedMesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8,uniforms:{...light,tint:{value:this.tint},time:light.time},
       vertexShader:"varying vec3 spot;varying float s;void main(){vec4 w=instanceMatrix*vec4(position,1.);s=instanceMatrix[1].y;spot=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
@@ -34,7 +34,7 @@ export class Guide {
     this.flare=new T.Mesh(c,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{...light,tint:{value:this.tint}},
       vertexShader:"varying vec3 spot;varying float up;varying vec3 nn;void main(){up=position.y;nn=normalize(vec3(position.x,0.,position.z));spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}",
       fragmentShader:`varying vec3 spot;varying float up;varying vec3 nn;uniform vec3 tint;${common} void main(){vec3 v=normalize(spot-cameraPosition);float d=length(spot-cameraPosition),rim=abs(dot(normalize(v*vec3(1.,0.,1.)),nn)),band=.75+.25*sin(spot.y*.9-time*5.);float a=pow(max(0.,1.-up),2.2)*(.25+.75*rim)*band*smoothstep(6.,15.,d);gl_FragColor=vec4(tint*a*(direct>.5?.7:1.7),a);}`}));
-    this.flare.frustumCulled=false;this.flare.renderOrder=4;scene.add(this.marks,this.flare);
+    this.flare.frustumCulled=false;this.flare.renderOrder=4;
   }
   // Down the lane, the marks show where the ball is pointed.
   lane({phase,aim}:Bowl,y:number){
