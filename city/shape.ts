@@ -111,26 +111,28 @@ export function roads(plan:Plan,sink:Sink){
     const near=(o.way.width/2+m)**2;for(let k=0;k<o.n;k++)if((o.x[k]-x)**2+(o.z[k]-z)**2<near)return true;return false;
   });
   const rect=(x0:number,z0:number,x1:number,z1:number,y:number,c:Paint,skin:number)=>sink.at((x0+x1)/2,(z0+z1)/2,"ground").quad([x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0],c,1,skin);
-  const tar=street+.01,paint=street+.02,path=street+.03,edge=street+.04;
+  // Heights are kept in whole centimetres, so whatever may overlap is at least one apart: the lawn, tar, crossings, paint, pavements, kerbs.
+  const tar=street+.01,paint=street+.03,path=street+.04,edge=street+.05;
   // The first edge of every piece of road runs across it. The shader finds the lanes by that.
   for(const t of tracks){
     if(t.way.kind==="bridge")continue;
-    const half=t.way.width/2,walk=t.way.walk,lift=t.way.kind==="hill"?.06:t.way.kind==="loop"?.01:.02;
+    const half=t.way.width/2,walk=t.way.walk,lift=t.way.kind==="hill"?.06:t.way.id==="key-n"?.05:.02;
     const p=(i:number,side:number,up:number):XYZ=>[t.x[i]+Math.cos(t.yaw[i])*side,t.y[i]+up,t.z[i]-Math.sin(t.yaw[i])*side];
     const strip=(i:number,a:number,b:number,up:number,c:Paint,skin:number)=>sink.at(t.x[i],t.z[i],"ground").quad(p(i,a,up),p(i,b,up),p(i+1,b,up),p(i+1,a,up),c,1,skin);
     if(straight(t)){
       const u=t.x[0]===t.x[t.n-1],X=t.x[0],Z=t.z[0],lo=u?Math.min(Z,t.z[t.n-1]):Math.min(X,t.x[t.n-1]),hi=u?Math.max(Z,t.z[t.n-1]):Math.max(X,t.x[t.n-1]);
       const lay=(a:number,b:number,s0:number,s1:number,y:number,c:Paint,skin:number)=>{for(let k=a;k<b-.01;k+=48){const e=Math.min(b,k+48);if(u)sink.at(X+(s0+s1)/2,(k+e)/2,"ground").quad([X+s0,y,e],[X+s1,y,e],[X+s1,y,k],[X+s0,y,k],c,1,skin);else rect(k,Z+s0,e,Z+s1,y,c,skin)}};
-      const met=joints.filter(j=>u?j.x===X&&j.z>=lo-1&&j.z<=hi+1:j.z===Z&&j.x>=lo-1&&j.x<=hi+1).map(j=>({at:u?j.z:j.x,gap:u?j.hh:j.hv})).sort((a,b)=>a.at-b.at);
+      const met=joints.filter(j=>u?j.x===X&&j.z>=lo-1&&j.z<=hi+1:j.z===Z&&j.x>=lo-1&&j.x<=hi+1).map(j=>({at:u?j.z:j.x,gap:u?j.hh:j.hv,walk:u?0:j.wv})).sort((a,b)=>a.at-b.at);
       // The tar runs on a little under the kerbs, or the lawn below shows between the two.
       const out=half+(walk?.5:0);lay(lo,hi,-out,out,tar,tarry,1);
       // Pavements and paint stop wherever another road needs the space.
-      const spans=(pad:number,side:number)=>{
+      const spans=(pad:number,side:number,corner=0)=>{
         let a=lo,b=hi;const wet=(k:number)=>loops.some(o=>{const x=u?X+side:k,z=u?k:Z+side;for(let i=0;i<o.n;i++)if((o.x[i]-x)**2+(o.z[i]-z)**2<(o.way.width/2+pad+.3)**2)return true;return false});
         while(a<hi&&wet(a))a+=.5;while(b>lo&&wet(b))b-=.5;
-        const out:[number,number][]=[];for(const m of met){if(m.at-m.gap-pad>a)out.push([a,m.at-m.gap-pad]);a=Math.max(a,m.at+m.gap+pad)}if(b>a+.5)out.push([a,b]);return out;
+        const out:[number,number][]=[];for(const m of met){const g=m.gap+pad+m.walk*corner;if(m.at-g>a)out.push([a,m.at-g]);a=Math.max(a,m.at+g)}if(b>a+.5)out.push([a,b]);return out;
       };
-      if(walk)for(const s of [-1,1])for(const [a,b] of spans(0,s*(half+walk/2))){lay(a,b,Math.min(s*half,s*(half+walk)),Math.max(s*half,s*(half+walk)),path,paving,2);lay(a,b,Math.min(s*half,s*(half+.4)),Math.max(s*half,s*(half+.4)),edge,kerb,5)}
+      // The pavement round a corner belongs to the road that runs north.
+      if(walk)for(const s of [-1,1]){for(const [a,b] of spans(0,s*(half+walk/2),1))lay(a,b,Math.min(s*half,s*(half+walk)),Math.max(s*half,s*(half+walk)),path,paving,2);for(const [a,b] of spans(0,s*(half+walk/2)))lay(a,b,Math.min(s*half,s*(half+.4)),Math.max(s*half,s*(half+.4)),edge,kerb,5)}
       for(const [a,b] of spans(5.4,0)){
         if(t.way.marks===4){
           for(const s of [-.18,.18])lay(a,b,s-.08,s+.08,paint,amber,6);
@@ -162,14 +164,14 @@ export function roads(plan:Plan,sink:Sink){
   }
   for(const j of joints){
     const {x,z,hv,hh,wv,wh}=j,has=(yaw:number)=>j.arms.some(a=>a.yaw===yaw),gate=tracks.some(t=>t.way.kind==="bridge"&&Math.hypot(t.x[0]-x,t.z[0]-z)<9);
-    rect(x-hv,z-hh,x+hv,z+hh,tar+.004,yard,1);if(gate)rect(x+hv-.5,z-hh-.5,x+hv+wv+1.3,z+hh+.5,edge+.01,yard,1);
+    rect(x-hv-.5,z-hh-.5,x+hv+.5,z+hh+.5,tar+.01,yard,1);if(gate)rect(x+hv-.5,z-hh,x+hv+wv+1.3,z+hh,edge,yard,1);
     for(const [yaw,s] of [[0,1],[Math.PI,-1]])if(!has(yaw)){const a=z+s*hh,b=z+s*(hh+wh),k=z+s*(hh+.4);rect(x-hv-wv,Math.min(a,b),x+hv+wv,Math.max(a,b),path,paving,2);rect(x-hv,Math.min(a,k),x+hv,Math.max(a,k),edge,kerb,5)}
-    for(const [yaw,s] of [[Math.PI/2,1],[-Math.PI/2,-1]])if(!has(yaw)&&!(gate&&s>0)){const a=x+s*hv,b=x+s*(hv+wv),k=x+s*(hv+.4);rect(Math.min(a,b),z-hh-wh,Math.max(a,b),z+hh+wh,path,paving,2);rect(Math.min(a,k),z-hh,Math.max(a,k),z+hh,edge,kerb,5)}
+    for(const [yaw,s] of [[Math.PI/2,1],[-Math.PI/2,-1]])if(!has(yaw)&&!(gate&&s>0)){const a=x+s*hv,b=x+s*(hv+wv),k=x+s*(hv+.4);rect(Math.min(a,b),z-hh,Math.max(a,b),z+hh,path,paving,2);rect(Math.min(a,k),z-hh,Math.max(a,k),z+hh,edge,kerb,5)}
     // Rounded kerbs, ladders for walkers, a stop line and an arrow for drivers.
     for(const sx of [-1,1])for(const sz of [-1,1]){
       if(!has(sx>0?Math.PI/2:-Math.PI/2)&&!(gate&&sx>0)||!has(sz>0?0:Math.PI))continue;
       const r=2.8,cx=x+sx*(hv+r),cz=z+sz*(hh+r),arc=(k:number,q:number):XYZ=>[cx-sx*Math.sin(k*Math.PI/12)*q,edge+.01,cz-sz*Math.cos(k*Math.PI/12)*q],m=sink.at(cx,cz,"ground"),corner:XYZ=[x+sx*hv,edge+.01,z+sz*hh];
-      rect(Math.min(x+sx*(hv-.5),cx),Math.min(z+sz*(hh-.5),cz),Math.max(x+sx*(hv-.5),cx),Math.max(z+sz*(hh-.5),cz),tar,yard,1);
+      {const e=x+sx*(hv+.5),f=z+sz*(hh+.5);rect(Math.min(e,cx),Math.min(f,cz),Math.max(e,cx),Math.max(f,cz),tar,yard,1)}
       for(let k=0;k<6;k++){m.face([corner,arc(k,r),arc(k+1,r)],yard,1,1);m.quad(arc(k,r-.4),arc(k,r),arc(k+1,r),arc(k+1,r-.4),kerb,1,5)}
     }
     if(j.arms.length<3)continue;
@@ -178,7 +180,7 @@ export function roads(plan:Plan,sink:Sink){
       const n=Math.floor((a.half*2-1)/1.25);for(let i=0;i<n;i++){const s=(i-(n-1)/2)*1.25;bar(s-.34,s+.34,.7,3.5)}
       if(a.t.way.kind==="bridge")continue;
       bar(a.t.way.marks===4?.4:.25,a.half-.3,4.4,4.95);
-      for(const s of a.t.way.marks===4?[a.half*.25,a.half*.75]:[a.half*.5]){bar(s-.13,s+.13,9.2,12);m.face([at(s-.55,9.3),at(s,7.9),at(s+.55,9.3)],line,1,6)}
+      for(const s of a.t.way.marks===4?[a.half*.25,a.half*.75]:[a.half*.5]){bar(s-.13,s+.13,9.3,12);m.face([at(s-.55,9.3),at(s,7.9),at(s+.55,9.3)],line,1,6)}
     }
   }
 }
@@ -314,7 +316,7 @@ export function platform(m:Mesh,b:Block){
     const boards=Math.min(60,Math.round(b.d/1.6)),thick=b.top-b.base>1.6?b.top-b.base:Math.min(.5,b.top-b.base);m.of=stuff.wood;
     box(0,b.top-thick/2-.03,0,b.w,thick,b.d,shade(wood,.8),0,true);
     for(let i=0;i<boards;i++){const z0=-hd+i*b.d/boards,z1=z0+b.d/boards-.07;m.quad(at(-hw,b.top,z0),at(-hw,b.top,z1),at(hw,b.top,z1),at(hw,b.top,z0),planks[i*7%4])}
-    if(b.base>1||b.base<-.3)for(let i=0;i<=Math.floor(b.d/9);i++)for(const s of [-1,1]){const p=at(s*(hw-.4),0,-hd+.5+i*(b.d-1)/Math.max(1,Math.floor(b.d/9)));m.cylinder(p[0],(b.top-6)/2,p[2],.32,b.top+6,"#6f5440",8)}
+    if(b.base>1||b.base<-.3)for(let i=0;i<=Math.floor(b.d/9);i++)for(const s of [-1,1]){const p=at(s*(hw-.4),0,-hd+.5+i*(b.d-1)/Math.max(1,Math.floor(b.d/9)));m.cylinder(p[0],(b.top-6.1)/2,p[2],.32,b.top+5.9,"#6f5440",8)}
     m.of=-1;return;
   }
   const lo=b.top-b.rise/2,hi=b.top+b.rise/2;

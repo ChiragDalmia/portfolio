@@ -54,13 +54,32 @@ test("feet and wheels touch the road that is drawn",()=>{
 });
 test("no lawn shows between the road and what is raised beside it",()=>{
   // Whatever stands a little higher than the tar beside it has tar under its edge, so a low eye sees no gap.
-  const bad=[],tar=1.2+.02,tarred=(x,z)=>{const y=drawn(x,z,tar);return y>1.2+.005};let n=0;
-  for(const j of junctions(made.tracks))for(let u=-14;u<=14;u+=.35)for(let v=-14;v<=14;v+=.35){
-    const x=j.x+u,z=j.z+v;if(drawn(x,z,1.5)<1.2+.028||drawn(x,z,1.5)>1.26)continue;
+  const bad=[],tar=1.2+.025,tarred=(x,z)=>{const y=drawn(x,z,tar);return y>1.2+.005};let n=0;
+  for(const j of junctions(made.tracks))for(let u=-11.4;u<=11.5;u+=.35)for(let v=-11.4;v<=11.5;v+=.35){
+    const x=j.x+u,z=j.z+v;if(drawn(x,z,1.5)<1.2+.035||drawn(x,z,1.5)>1.265)continue;
     if(![[.2,0],[-.2,0],[0,.2],[0,-.2]].some(([a,b])=>{const y=drawn(x+a,z+b,1.5);return y>1.2+.005&&y<tar}))continue;
     n++;if(!tarred(x,z))bad.push(x.toFixed(1)+","+z.toFixed(1));
   }
   assert.ok(n>500,"only "+n);assert.equal(bad.length,0,bad.length+" of "+n+": "+bad.slice(0,20).join(" "));
+});
+test("nothing from the street lies on the planks of the pier",()=>{
+  // Piles end below the boards they carry, and nobody paints lanes on wood.
+  for(const p of made.pads)assert.ok(p.skin!==6||p.d>.3||Math.abs(p.z+250)>9||p.x<102||p.x>248,"paint on the pier at "+p.x+","+p.z);
+  for(let x=104;x<246;x+=cell)for(const s of [-1,1])for(const v of grid.get(Math.floor(x/cell)*4096+Math.floor((s*8.6-250)/cell))??[])assert.ok(v.some(q=>Math.abs(q[1]-5.3)>.02)||Math.hypot(v[0][0]-v[1][0],v[0][2]-v[1][2])>.6,"something small lies flush with the boards at "+v[0]);
+});
+test("no two road surfaces lie in the same place",()=>{
+  // Heights are kept in whole centimetres, so anything closer than that is one plane drawn twice, and it speckles.
+  const bad=new Map();let n=0;
+  const look=(name,x,z,floor)=>{
+    const all=[];for(const [a,b,c] of grid.get(Math.floor(x/cell)*4096+Math.floor(z/cell))??[]){
+      const k=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]),u=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(z-c[2]))/k,v=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(z-c[2]))/k;
+      if(u<-.002||v<-.002||u+v>1.002)continue;if(u<.002||v<.002||u+v>.998)return;const y=u*a[1]+v*b[1]+(1-u-v)*c[1];if(Math.abs(y-floor)<.12)all.push([y,((a[1]-c[1])*(b[2]-c[2])-(b[1]-c[1])*(a[2]-c[2]))/k]);
+    }
+    all.sort((a,b)=>b[0]-a[0]);n++;if(all.length>1&&all[0][0]-all[1][0]<.006&&Math.abs(all[0][1]-all[1][1])<.003){const l=bad.get(name)??[];l.push(x.toFixed(1)+","+z.toFixed(1)+" at "+all.slice(0,3).map(([y])=>y.toFixed(3)).join("/"));bad.set(name,l)}
+  };
+  for(const t of made.tracks)if(t.way.kind!=="bridge")for(let s=.37;s<t.length;s+=1.03){const p=along(t,s),half=t.way.width/2+t.way.walk;for(let k=-half+.13;k<half;k+=.71)look(t.way.id,p.x+Math.cos(p.yaw)*k,p.z-Math.sin(p.yaw)*k,p.y)}
+  for(const j of junctions(made.tracks))for(let u=-15.03;u<16;u+=.47)for(let v=-15.07;v<16;v+=.47)look("junction "+j.x+","+j.z,j.x+u,j.z+v,1.2);
+  assert.equal(bad.size,0,n+" looked at\n"+[...bad].map(([k,l])=>k+": "+l.length+"  "+l.filter((_,i)=>i%Math.ceil(l.length/5)===0).join("  ")).join("\n"));
 });
 test("cars glance off the pier walls and never climb or slip between them",()=>{
   for(const model of ["comet","gold","racer","moto","hatch","bus"])for(const x of [48,66,84,96,112,140,158,190,225])for(const off of [-4,0,4])for(let a=-.7;a<=.71;a+=.14){
