@@ -19,6 +19,11 @@ test("the tour is won with a wheel and a throttle, and the harbour is left as it
 test("it plays the same for somebody who watches every film",()=>{const r=through("boat",h=>play(h),{seconds:320,films:"watch"});tidy(r.town);assert.ok(r.time<260,"it took "+r.time)});
 test("a late and unsteady thumb gets there too",()=>{for(const thumb of [.6,1]){const r=through("boat",h=>play(h,thumb),{seconds:600});assert.ok(r.retries<4,"it took "+r.retries+" retries")}});
 
+test("there is no clock while the ferry waits, and it runs from the moment she moves",()=>{
+  const h=open("boat",{take:6,limit:400}),{b,story:s,game:g}=h;let was,moved=0;g.put(g.riding,352,120,0,0);
+  for(let i=0;i<60*60;i++){b.step();assert.equal(s.n.left,undefined,"a clock for somebody who is not there")}
+  const p=g.sets.get("ferry");g.put(g.riding,p.x+60,p.z-30,0,0);for(let i=0;i<60*4;i++){b.step();if(was!==undefined&&s.n.left<was)moved++;was=s.n.left}assert.ok(was>5&&moved>120,"it does not run: "+was+" "+moved);
+});
 test("the honest way round: every buoy is unhooked and every lamp is switched by hand",()=>{
   const r=through("boat",h=>{const {b,film,story:s,town,game:g}=h;
     // Comes alongside, stops, and presses the button.
@@ -43,6 +48,12 @@ test("the boat is never lost, however he leaves it",()=>{
   // He swims for it, a long way, and the boat gives up waiting before he does.
   const c=()=>g.vehicle("boat");for(let i=0;i<60*24;i++)b.step({y:1});assert.ok(gap(g.hero,c())<60,"the boat is "+gap(g.hero,c())+" away");assert.ok(shore(c().x,c().z)<0,"the boat is on dry land");
   b.board("boat");assert.match(town.todo,/Smash the buoys/);play(h);assert.ok(h.log.won);
+});
+test("the launch comes to him once and stays there, however long he stands on shore",()=>{
+  const h=open("boat",{take:5,limit:400}),{b,story:s,game:g}=h;b.wait(1);b.off();s.n.left=300;const c=g.vehicle("boat");
+  for(const [x,z] of [[96,360],[60,430]]){Object.assign(g.hero,{x,z,y:g.world.floor(x,z,40),vx:0,vy:0,vz:0,state:"foot"});let was=[c.x,c.z],far=gap(g.hero,c),moves=0;
+    for(let i=0;i<60*45;i++){b.step();if(Math.hypot(c.x-was[0],c.z-was[1])>5){moves++;assert.ok(gap(g.hero,c)<far,"it went away from him")}was=[c.x,c.z];far=gap(g.hero,c)}
+    assert.ok(moves<=1,"it jumped "+moves+" times")}
 });
 test("a minute of doing nothing, the map, a reset and walking about do no harm",()=>{
   const h=open("boat",{take:1,limit:500}),{b,town,story:s}=h;b.wait(60);assert.equal(s.step,1);assert.equal(town.menu,undefined);b.tap("reset");b.wait(1);b.off();b.wait(3);b.board("boat");

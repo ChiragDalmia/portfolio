@@ -319,7 +319,8 @@ export class Players {
       const strike=h.swing>0?1-h.swing/.32:-1;
       const own=this.acting,said=game.zip.said>game.time,cue={who:"zip",clip:h.clip,hold:h.hold,t:time,dt,calm,talks:said,size:1,go};
       if(air||strike>=0||go>.6&&!h.clip&&!h.hold)own?.grip(b.p,strike>=0?1.45:go>3?1:.4,dt);
-      if(air){leap(p,h.vy,b.phase<.5?1:-1,h.air,time);key="air"+(b.phase<.5);ease=.12}
+      // Falling far, he lies on the air with everything spread out.
+      if(air){leap(p,h.vy,b.phase<.5?1:-1,h.air,time);pitch+=1.12*clamp((-h.vy-14)/12);key="air"+(b.phase<.5);ease=.12}
       else if(go>.6){walk(p,b.phase,go);key="run";if(own&&(h.clip||h.hold||said))key+=own.play(p,b.p,cue)}
       else if(own&&strike<0&&(h.clip||h.hold||said)){key=own.play(p,b.p,cue);ease=.35;b.rest=0}
       else if(bowl&&bowl.phase!=="over"&&strike<0){stand(p,time,{calm:true});p.arm(1,bowl.phase==="power"?-1.1*bowl.power:.75,.1,.35);p.add(1,.22);key="bowl"+bowl.phase;b.rest=0}
