@@ -170,7 +170,7 @@ def tile(skin,chart,poly,lod,hold=None):
     m,T=cut()
     if len(m)!=len(q):# The cutter merged some points: read the body again at the ones it kept.
         P=skin.lift(chart,m);N=skin.normal(P)
-    on=np.abs(P[:,0])<2.5e-3;P[on,0]=0;N[on,0]=0;N=unit(N)
+    on=np.abs(P[:,0])<max(2.5e-3,lod.sag*1.2);P[on,0]=0;N[on,0]=0;N=unit(N)
     # Outward is towards the eye of the chart.
     flip=np.einsum("ij,j->i",np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]),chart.d)<0;T[flip]=T[flip][:,::-1]
     return P,N,T,(turns or [np.arange(a,b) for a,b in zip(ends,ends[1:])]) if len(m)==len(q) else []

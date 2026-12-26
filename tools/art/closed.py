@@ -16,7 +16,7 @@ class Closed:
         s.c,s.m,s.lod,s.joints,s.doors=c,m,lod,joints,doors;near=lod==0;p=c.panel;s.L=" ".join
         if near:c.flow()
         zs,_,b=c.screen;h0,h1,zf,bow=hood;cw=lambda x:zs+cowl-b*(x/.65)**2;zd=doors[0][1][0]
-        c.line("hoodside","top",[(h0-.01,cw(h0)-.06),(h0,cw(h0)+.2),(h0*.6+h1*.4,(cw(h0)+zf)/2+.1),(h1+.01,zf-.12),(h1-.02,zf+.12)]);c.line("hoodfront","top",[(x,zf-bow*(x/h1)**2) for x in(-.05,.2,.4,h1,h1+.10)])
+        c.line("hoodside","top",[(h0-.01,cw(h0)-.06),(h0,cw(h0)+.2),(h0*.6+h1*.4,(cw(h0)+zf)/2+.1),(h1+.01,zf-.12),(h1,zf-bow+.02)]);c.line("hoodfront","top",[(x,zf-bow*(x/h1)**2) for x in(-.05,.2,.4,h1,h1+.10)])
         c.line("cowl","top",[*((x,cw(x)) for x in(-.05,.25,.5,h0)),(c.plan(zd)+.02,zd-fall)]);w0=screen[2];c.line("cowlside","top",[(w0-.03,zs-b*(w0/.65)**2-.10),(w0+.01,cw(w0)-.10),(w0+.05,cw(w0+.05)+.03)],bend=False)
         s.SW,q=pane(c,True,*screen);c.line("screen",s.SW,q,loop=True,r=.02,bend=False)
         if back:s.BW,q=pane(c,False,*back);c.line("backlight",s.BW,q,loop=True,r=.02,bend=False)
@@ -33,6 +33,8 @@ class Closed:
             x0,x1,za,zb,yl=lid;c.line("lidfront","top",[(-.05,za),(x0*.5,za+.012),(x0*.85,za+.05),(x0+.02,za+.09)]);c.line("lidside",(0,1,-.9),[(x0,1,za+.12),(x0+.01,1,za-.1),(x1,1,(za+zb)/2),(x1,1,zb),(x1-.01,(c.top(zb)+yl)/2,zb-.03),(x1-.02,yl,zb),(x1-.025,yl-.06,zb)]);c.line("lidlow","back",[(-.05,yl),(x1*.6,yl),(x1+.01,yl+.004)]);E="lidfront lidside lidlow"
         else:gx0,gx1,gt,gb=gate;q=[(gx0,gt),(gx0+(gx1-gx0)*.5,(gt+gb)/2),(gx1,gb)];q=[tuple(v) for v in s.tuck("back",q,.45)];c.line("gate","back",q+[(-x,y) for x,y in q[::-1]],loop=True,r=.07,bend=False);E="gate"
         if skirt:c.line("skirt","back",skirt)
+        if skirt:c.knit(("skirt","archB"))
+        if lid:c.knit(("lidfront","lidside"),("lidside","lidlow"))
         c.knit(("noseside","hoodfront"),("noseside","archF"),("tailside","archB"),("tailside","gate" if gate else "lidside"),("cowl","door0"),("hoodside","cowl"),("hoodside","hoodfront"),*(("arch"+k,"low") for k in"FB"),*((d,"low") for d in("door0",f"door{len(doors)-1}")),*((f"door{i}","doorT") for i in range(len(doors))))
         s.names=[f"door{i}" for i in range(len(doors))];last=s.names[-1];mid=(c.sill+c.belt)/2;face_=lambda x,y,s:c.skin.cast(V(x,y,0)[None],V(0,0,s))[0];on=lambda y,z:c.skin.cast(V(1.1,y,z)[None],V(1,0,0))[0];s.at=[on(mid+.08,(a[1][0]+b[1][0])/2) for a,b in zip(doors,doors[1:])];ra=c.axles[1]
         p((0,1,.12),"middle hoodside hoodfront cowl "+F,(.2,0,(cw(0)+zf)/2));p(FENDER,f"hoodside hoodfront door0 noseside archF sill low cowl "+F,on(c.R+c.arch+.05,c.axles[0]))
@@ -43,8 +45,8 @@ class Closed:
         if fuel:p(QUARTER,"fuel",None,r=.004)
         if lid:p((0,1,-.9),"middle lidfront lidside lidlow "+B,(.2,1.0,(za+zb)/2))
         else:p((0,.12,-1),f"middle gate {bl} "+B,face_(.15,gb+.05,-1))
-        p(FRONT,"middle hoodfront hoodside noseside archF low "+F,face_(.62,c.sill+.10,1));low=lid[4] if lid else gate[3]
-        p(TAIL,"middle "+("lidlow lidside" if lid else "gate")+" tailside archB low "+("skirt " if skirt else "")+B,face_(.6,low-.07,-1))
+        p(FRONT,"middle hoodfront hoodside noseside archF low "+F,s.clear(front,.62,c.sill+.10,1));low=lid[4] if lid else gate[3]
+        p(TAIL,"middle "+("lidlow lidside" if lid else "gate")+" tailside archB low "+("skirt " if skirt else "")+B,face_(.6,low-.10,-1))
         if skirt:p((.4,-.2,-1),"middle skirt archB low tailside "+B,face_(.3,c.sill+.06,-1),"plastic")
         p((0,1,.6),"middle cowl screen cowlside",(.2,c.belt,zs+cowl*.6),"plastic",deep=0,gap=0,r=0)
         # Glass, the black edge that hides its glue, and the posts between the windows.
@@ -56,6 +58,11 @@ class Closed:
             if near:c.ring(way,n,at,.022 if "middle" in n else .012,"black",j,lift=.0006)
         for a,b,w in pillars:p(SIDE,pl,c.skin.cast(V(1.1,yg,(a+b)/2)[None],V(1,0,0))[0],posts,gap=0,deep=0,r=0)
         c.gaps(s.L(["hoodside hoodfront cowl",*s.names,"doorT",E,"noseside tailside sill",fuel_]));c.liners()
+    def clear(s,holes,x,y,e):
+        """A point of the bumper that is in none of the openings."""
+        P=[Polygon(q).buffer(.02) for v,q,_ in holes.values() if v=="front"]
+        while any(g.contains(Point(x,y)) for g in P):y+=.02
+        return s.c.skin.cast(V(x,y,0)[None],V(0,0,e))[0]
     def tuck(s,view,q,deep):
         """Drawn from the end of the car, a lamp may run off its corner. Its points are drawn in until they land no further along the side than deep."""
         way=1 if view=="front" else -1;q=np.array(q,float);end=(s.c.nose if way>0 else s.c.tail)(q[:,1])-deep;hit=lambda k:s.c.skin.cast(np.c_[q[:,0]*k,q[:,1],0*k],V(0,0,way))[:,2]*way;lo,hi=0*end,0*end+1;ok=hit(hi)>=end

@@ -27,7 +27,7 @@ export function* readCar(file:Uint8Array):Generator<void,CarMesh>{
   for(const [what,on,twin,n,m,has] of parts){
     const [kind,r,g,b,rough]=stuff[what],from=out,clear=kind>5&&kind<9,hub=on[0]?joints[on[0]][2]:[0,0,0],lamp=glows[kinds[kind]];
     for(let i=0;i<n;i++,v++,out++){
-      for(let k=0;k<5;k++){const d=steps[k](v);last[k]+=d>>>1^-(d&1)}shade=shade+(file[shades+v]>>>1^-(file[shades+v]&1))&255;
+      for(let k=0;k<5;k++){const d=steps[k](v);last[k]=last[k]+(d>>>1^-(d&1))<<16>>16}shade=shade+(file[shades+v]>>>1^-(file[shades+v]&1))&255;
       const o=out*4;place[o]=last[0];place[o+1]=last[1];place[o+2]=last[2];place[o+3]=on[0]+kind*32;slope[out*2]=last[3];slope[out*2+1]=last[4];ink[o]=r;ink[o+1]=g;ink[o+2]=b;ink[o+3]=Math.min(255,shade*4+2);skin[o]=rough;
       if(has){skin[o+1]=file[pictures+uv];skin[o+2]=file[pictures+pictured+uv];uv++}
       for(let k=0;k<3;k++){const w=last[k]/grid+hub[k];low[k]=Math.min(low[k],w);high[k]=Math.max(high[k],w)}

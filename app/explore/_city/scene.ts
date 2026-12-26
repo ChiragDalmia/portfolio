@@ -166,7 +166,7 @@ export class Scene {
     this.sky.dome.position.copy(eye.position);light.eye.value.copy(eye.position);light.subject.value.set(h.x,h.y+1,h.z,1);
     fwd.set(Math.sin(lens.yaw),0,Math.cos(lens.yaw));
     this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
-    vehicles.begin(this.time);if(!town.room){this.tow(game,this.time);vehicles.update(game,eye,dt,this.time,this.calm,day.nightly,mood.wet)}vehicles.end();this.crowd?.update(town,eye,dt,this.time,this.calm,vehicles.frames,Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);this.weather?.update(town,day.nightly,dt);
+    vehicles.begin(this.time);if(!town.room){this.tow(game,this.time);vehicles.update(game,eye,dt,this.time,this.calm,day.nightly,mood.wet,this.level)}vehicles.end();this.crowd?.update(town,eye,dt,this.time,this.calm,vehicles.frames,Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);this.weather?.update(town,day.nightly,dt);
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
     if(!town.room){this.scenery.update(town,this.time,dt,this.calm);if(this.scenery.fell(game)){if(!this.small)this.version++;if(this.bake?.ready)this.bake.lamps(this.scenery.lit())}}this.bake?.ease(dt);this.scenery.sift(game,eye,this.spin);if(this.bake)this.bake.grass.visible=this.level<3&&!town.room&&this.bake.lawn(game.plan,eye.position.x,eye.position.z);
     this.effects?.trails(this,game,dt);this.air.step(dt);this.talk.update(this.time,eye,game.world);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide.lane(town.bowl,h.y);else this.guide.update(game,missions.trail,!!town.room,pin??goal,!!pin,eye);

@@ -13,7 +13,8 @@ import { MIRROR,MOVING,type Light } from "./daylight";
 export type Frame={at:T.Matrix4;steer:number;mount?:Mount;pivot?:T.Vector3;turn?:T.Quaternion;near:number;veil:number};
 // Springs, doors and lamps of one vehicle, for as long as it is anywhere near.
 type State={travel:number;x:number;z:number;y:number;yaw:number;speed:number;rise:number;heave:number;dive:number;lean:number;vh:number;vd:number;vl:number;live:boolean;veil:number;door:number;ajar:number;rode:boolean;brake:number;blink:number;seed:number;paint:T.Color;trim:T.Color;ink:string;detail:number;was:number;fade:number;seen:number;level:number};
-type Level={mesh:CarMesh;geometry:T.InstancedBufferGeometry;rows:T.InstancedBufferAttribute;solid:T.Mesh;glass?:T.Mesh;shadow:T.Mesh;n:number};
+type Batch={geometry:T.InstancedBufferGeometry;rows:T.InstancedBufferAttribute;n:number};
+type Level=Batch&{mesh:CarMesh;solid:T.Mesh;glass?:T.Mesh;shadow:T.Mesh;cast:Batch};
 const details:Detail[]=["far","mid","near"],q=new T.Quaternion(),p=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),n=new T.Matrix4(),one=new T.Vector3(1,1,1),axis=new T.Vector3(),ahead=new T.Vector3();
 const hash=(s:string)=>{let h=7;for(let i=0;i<s.length;i++)h=Math.imul(h,31)+s.charCodeAt(i)|0;h=Math.imul(h^h>>>15,0x2c1b3c6d);return (h^h>>>13)>>>0};
 // Seats and trimmings nobody chose.
@@ -58,13 +59,14 @@ export class Vehicles {
     this.wishes.length=0;
   }
   private make(d:CarMesh):Level{
-    const g=new T.InstancedBufferGeometry(),rows=new T.InstancedBufferAttribute(new Float32Array(this.rows*2),2);rows.setUsage(T.DynamicDrawUsage);
-    g.setAttribute("place",new T.BufferAttribute(d.place,4));g.setAttribute("slope",new T.BufferAttribute(d.slope,2));g.setAttribute("ink",new T.BufferAttribute(d.ink,4,true));g.setAttribute("skin",new T.BufferAttribute(d.skin,4,true));g.setAttribute("row",rows);g.setIndex(new T.BufferAttribute(d.index,1));g.instanceCount=0;
-    const mesh=(material:T.ShaderMaterial,from:number,count:number)=>{const o=new T.Mesh(g,material);o.frustumCulled=false;o.onBeforeRender=()=>g.setDrawRange(from,count);this.group.add(o);return o};
+    const data={place:new T.BufferAttribute(d.place,4),slope:new T.BufferAttribute(d.slope,2),ink:new T.BufferAttribute(d.ink,4,true),skin:new T.BufferAttribute(d.skin,4,true)},index=new T.BufferAttribute(d.index,1);
+    // Who is seen in this degree of detail and whose shadow is drawn with it are two lists over the same corners.
+    const batch=():Batch=>{const geometry=new T.InstancedBufferGeometry(),rows=new T.InstancedBufferAttribute(new Float32Array(this.rows*2),2);rows.setUsage(T.DynamicDrawUsage);for(const [k,a] of Object.entries({...data,row:rows}))geometry.setAttribute(k,a);geometry.setIndex(index);geometry.instanceCount=0;return {geometry,rows,n:0}},seen=batch(),cast=batch();
+    const mesh=(material:T.ShaderMaterial,from:number,count:number,g=seen.geometry)=>{const o=new T.Mesh(g,material);o.frustumCulled=false;o.onBeforeRender=()=>g.setDrawRange(from,count);this.group.add(o);return o};
     const solid=mesh(this.solid,0,d.solid);solid.layers.enable(MIRROR);
     let glass:T.Mesh|undefined;if(d.solid<d.index.length){glass=mesh(this.glass,d.solid,d.index.length-d.solid);glass.renderOrder=2}
-    const shadow=mesh(this.cast,0,d.solid);shadow.layers.set(MOVING);
-    return {mesh:d,geometry:g,rows,solid,glass,shadow,n:0};
+    const shadow=mesh(this.cast,0,d.solid,cast.geometry);shadow.layers.set(MOVING);
+    return {...seen,mesh:d,solid,glass,shadow,cast};
   }
   state(c:Vehicle):State{
     let s=this.states.get(c.id);if(s)return s;const h=hash(c.id);
@@ -89,15 +91,16 @@ export class Vehicles {
     s.veil=clamp(s.veil+(over||!this.free&&from<to?dt:-dt)/.2);return s.veil;
   }
   // Nothing is drawn until it has been counted.
-  begin(time:number){this.now=time;this.frames.clear();this.used=0;this.plated="";for(const k of this.kinds.values())for(const l of k.levels)if(l)l.n=0}
+  begin(time:number){this.now=time;this.frames.clear();this.used=0;this.plated="";for(const k of this.kinds.values())for(const l of k.levels)if(l)l.n=l.cast.n=0}
   // Everything on wheels, on water and in the air that can be seen, placed and handed over in one table.
-  update(game:Game,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,night:number,wet=0){
+  update(game:Game,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,night:number,wet=0,rank=0){
     const lens=v.copy(eye.position).clone(),to=eye.getWorldDirection(ahead),zoom=Math.tan(eye.fov*Math.PI/360)*1.9,far=this.small?170:280,h=game.hero,near:{c:Vehicle;d:number}[]=[];
     for(const c of game.cars){const dx=c.x-lens.x,dy=c.y-lens.y,dz=c.z-lens.z,d=Math.hypot(dx,dy,dz);if(d<far&&(d<24||dx*to.x+dy*to.y+dz*to.z>-8))near.push({c,d})}
     // The nearest few are drawn down to the stitching.
-    near.sort((a,b)=>a.d-b.d);let best=this.small?1:3,good=this.small?5:14;
+    // On a phone that struggles nothing is, and only what stands within a few steps is drawn better than from far off.
+    near.sort((a,b)=>a.d-b.d);const low=rank>2,{small}=this;let best=small?+!low:low?1:3,good=low?small?3:7:small?5:11;const touch=small?8:13,close=small?low?15:26:46,mine=small&&low?1:2;
     for(const {c,d} of near){
-      const s=this.state(c),own=c.id===h.ride,seen=d*zoom,keep=s.level===2?1.25:1,fine=own||best>0&&seen<(this.small?8:13)*keep?2:good>0&&seen<(this.small?26:46)*(s.level===1?1.15:1)?1:0;if(fine===2)best--;else if(fine===1)good--;
+      const s=this.state(c),own=c.id===h.ride,seen=d*zoom,keep=s.level===2?1.25:1,fine=own?mine:best>0&&seen<touch*keep?2:good>0&&seen<close*(s.level===1?1.15:1)?1:0;if(fine===2)best--;else if(fine===1)good--;
       s.level=fine;this.one(c,s,game,dt,time,calm,night,wet,d,own?0:this.screen(s,c,lens,h,dt),fine,own);
     }
   }
@@ -108,7 +111,7 @@ export class Vehicles {
   }
   private kind(name:string){let k=this.kinds.get(name);if(!k)this.kinds.set(name,k=new Kind(name));return k}
   private pick(k:Kind,level:number,time:number,d:number){for(let i=0;i<=level;i++)if(i===0||i===level)this.want(k,i,time,d);for(let i=level;i>=0;i--)if(k.levels[i])return k.levels[i];return k.best}
-  private put(l:Level,row:number,fade:number){const a=l.rows.array as Float32Array;a[l.n*2]=row;a[l.n*2+1]=fade;l.n++}
+  private put(l:Batch,row:number,fade:number){const a=l.rows.array as Float32Array;a[l.n*2]=row;a[l.n*2+1]=fade;l.n++}
   private one(c:Vehicle,s:State,game:Game,dt:number,time:number,calm:boolean,night:number,wet:number,d:number,veil:number,fine:number,own:boolean){
     const spec=specs[c.model],mount=mounts[c.model],f=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),boat=spec.kind==="boat",bike=spec.kind==="bike",wheels=spec.kind==="car",live=!calm&&spec.kind!=="plane"&&d<70;
     if(s.ink!==c.color){s.ink=c.color;s.paint.set(c.color)}
@@ -129,6 +132,8 @@ export class Vehicles {
     const row=this.used++,blink=Math.sin(time*8.4+s.seed*6)>0?6:0,dark=clamp((night-.22)*5),lamps=rode&&!c.sunk?1:0,hazard=c.harm>=1||c.daze>0&&!own?1:0,side=!own&&Math.abs(c.spin)>.3&&Math.abs(f)>1?Math.sign(c.spin):0;
     this.fill(l,s,frame.at,row*width*4,{time,steer,spin:s.travel,prop:c.driver||own?time*31:0,heave,dive,lean:wheels?sway:lean},[lamps*(1.2+dark*9),lamps*(c.held?1:s.brake),blink*(hazard||(side>0?1:0)),blink*(hazard||(side<0?1:0)),lamps&&f<-.5?5:0,lamps*dark*1.5],c.harm,veil,clamp(Math.abs(f)/78),dark*lamps,frame);
     this.scars(c,row*width*4);const o=row*width*4;this.cells[o+59]=wet;this.cells[o+63]=boat||spec.kind==="plane"?0:c.ground?1:clamp(1-c.air*3);
+    // A shadow has no use for stitching: from the far body, or on a computer from the one after the nearest.
+    if(rank<3&&d<(this.small?45:80)){const from=kind.levels[!this.small&&fine===2?1:0]??kind.levels[0];if(from)this.put(from.cast,row,1)}
     this.put(l,row,s.fade);if(s.fade<1){const old=kind.levels[s.was];if(old)this.put(old,row,s.fade-1.001)}
   }
   private scars(c:Vehicle,o:number){const list=(c as {dents?:number[][]}).dents??[];for(let i=0;i<dents;i++){const d=list[i],k=o+(8+i)*4;for(let j=0;j<4;j++)this.cells[k+j]=d?d[j]:0}}
@@ -150,7 +155,7 @@ export class Vehicles {
   end(){
     this.send(this.now);
     this.shades.geometry.instanceCount=this.used;this.shades.visible=this.used>0;
-    for(const k of this.kinds.values())for(const l of k.levels)if(l){l.geometry.instanceCount=l.n;const on=l.n>0;l.solid.visible=l.shadow.visible=on;if(l.glass)l.glass.visible=on;if(on){l.rows.clearUpdateRanges();l.rows.addUpdateRange(0,l.n*2);l.rows.needsUpdate=true}}
+    for(const k of this.kinds.values())for(const l of k.levels)if(l){l.solid.visible=l.n>0;l.shadow.visible=l.cast.n>0;if(l.glass)l.glass.visible=l.n>0;for(const b of [l,l.cast]){b.geometry.instanceCount=b.n;if(b.n){b.rows.clearUpdateRanges();b.rows.addUpdateRange(0,b.n*2);b.rows.needsUpdate=true}}}
     if(this.used)this.fleet.needsUpdate=true;if(this.states.size>400)for(const id of this.states.keys())if(!this.frames.has(id))this.states.delete(id);
   }
   // Where the lamps of a model are, left one of each pair.
@@ -166,5 +171,5 @@ export class Vehicles {
     for(let i=this.turns<6?6:1;i>0;i--){round.texture.generateMipmaps=i===1;renderer.setRenderTarget(round,this.side);renderer.render(scene,eyes.children[this.side] as T.Camera);this.side=(this.side+1)%6;this.turns++}
     renderer.setRenderTarget(was);renderer.autoClear=clear;for(const o of left)o.visible=true;this.group.visible=true;this.shared.rounded.value=1;
   }
-  dispose(){this.group.removeFromParent();this.round.dispose();this.fleet.dispose();for(const k of this.kinds.values())for(const l of k.levels)l?.geometry.dispose();this.blank.geometry.dispose();for(const m of [this.solid,this.glass,this.cast])m.dispose()}
+  dispose(){this.group.removeFromParent();this.round.dispose();this.fleet.dispose();for(const k of this.kinds.values())for(const l of [this.blank,...k.levels]){l?.geometry.dispose();l?.cast.geometry.dispose()}for(const m of [this.solid,this.glass,this.cast])m.dispose()}
 }

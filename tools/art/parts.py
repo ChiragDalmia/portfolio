@@ -9,7 +9,7 @@ from shell import V, unit
 
 # What each thing is made of: how the game shades it, then colour and roughness. Paint takes the colour of the car.
 KINDS=["paint","trim","gloss","rubber","chrome","alloy","glass","lens","red","head","tail","amber","reverse","leather","plastic","cloth","dial","plate","tyre","disc","under","wood","mesh","flat","screen","mirror","pane"]
-STUFF={"paint":("paint",(1,1,1),.3),"trim":("trim",(1,1,1),.35),"black":("gloss",(.012,.012,.014),.08),"plastic":("plastic",(.03,.031,.034),.55),"rubber":("rubber",(.014,.014,.015),.8),
+STUFF={"paint":("paint",(1,1,1),.3),"seam":("paint",(.62,.62,.62),.4),"trim":("trim",(1,1,1),.35),"black":("gloss",(.012,.012,.014),.08),"plastic":("plastic",(.03,.031,.034),.55),"rubber":("rubber",(.014,.014,.015),.8),
     "chrome":("chrome",(.78,.79,.8),.06),"satin":("alloy",(.42,.43,.45),.28),"alloy":("alloy",(.5,.51,.53),.2),"dark":("alloy",(.05,.052,.058),.25),"iron":("alloy",(.12,.115,.11),.6),
     "glass":("glass",(.02,.028,.027),.02),"pane":("pane",(.016,.021,.022),.05),"lens":("lens",(.9,.92,.95),.02),"red":("red",(.5,.008,.012),.05),"head":("head",(.9,.95,1),.1),"drl":("head",(.95,.97,1),.2),"tail":("tail",(.9,.02,.015),.2),
     "amber":("amber",(1,.36,.02),.2),"reverse":("reverse",(.9,.92,.95),.2),"leather":("leather",(1,1,1),.5),"soft":("plastic",(.022,.022,.025),.7),"grey":("plastic",(.16,.165,.175),.6),"roof":("cloth",(.42,.41,.39),.9),
@@ -224,7 +224,7 @@ def pack(m,most=0):
             if v==top:top+=1
         idx.append(np.array(code))
     head=dict(m.info,name=m.name,joints=[[n,p,[round(v,4) for v in a]] for n,p,a in m.joints],stuff=[[KINDS.index(STUFF[u][0]),*[round(float(v)**(1/2.2)*255) for v in STUFF[u][1]],round(STUFF[u][2]*255)] for u in used],parts=parts)
-    head=json.dumps(head,separators=(",",":")).encode();walk=lambda v:(lambda d:((d<<1)^(d>>31))&65535)(np.diff(v,axis=0,prepend=v[:1]*0).astype(np.int32));cat=np.concatenate;P,N=cat(pos),cat(nor)
+    head=json.dumps(head,separators=(",",":")).encode();walk=lambda v:(lambda d:((d<<1)^(d>>15))&65535)(np.diff(v,axis=0,prepend=v[:1]*0).astype(np.int16).astype(np.int32));cat=np.concatenate;P,N=cat(pos),cat(nor)
     if np.abs(P).max()>32000:raise ValueError(m.name+" is too big")
     s=[walk(P[:,0]),walk(P[:,1]),walk(P[:,2]),walk(N[:,0]),walk(N[:,1]),cat(idx)];b=b"".join((v&255).astype(np.uint8).tobytes()+(v>>8).astype(np.uint8).tobytes() for v in s)+walk(cat(ao)).astype(np.uint8).tobytes()+cat(uvs).T.astype(np.uint8).tobytes()
     head+=b" "*(-len(head)%4);return struct.pack("<I",len(head))+head+b

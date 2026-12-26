@@ -34,7 +34,7 @@ class Car:
         if s.rear:zr,cot,b=s.rear;g=most(g,(-z-(zr-np.maximum(u,0)*cot-b*k*k))/np.hypot(1,cot)*1.6,s.post)
         else:g=np.maximum(g,-z-s.axles[1]*-1-.5)
         return most(g,s.belt-.25-y,.02)
-    def f(s,p):return least(s.lower(p),s.cabin(p),s.blend)
+    def f(s,p):return least(s.lower(p),s.cabin(p),s.blend) if s.roof else s.lower(p)
     # ---- lines and panels
     def reach(s,o,d):
         """How far the inside goes from a point, in each direction."""
@@ -69,14 +69,16 @@ class Car:
             s.lines[a]=Line(np.r_[g[::-1],l.p] if e==0 else np.r_[l.p,g],s.skin,l.middle)
     def panel(s,way,names,at,stuff="paint",joint="Body",twin=True,rim=None,**k):
         """One panel: seen from way, inside these lines, round the point at."""
-        c=Chart(way);sk=k.pop("skin",s.skin);k.setdefault("deep",[.014,.008,0][s.level]);k.setdefault("gap",[.0022,.002,0][s.level]);k.setdefault("r",[.008,.008,0][s.level]);k.setdefault("lip",[.0022,.003,0][s.level])
+        c=Chart(way);sk=k.pop("skin",s.skin);fine=s.level==0
+        for n,v in(("deep",.014),("gap",.0022),("r",.008),("lip",.0022)):k[n]=k.get(n,v)*fine  # Further off a real gap is thinner than a dot of the screen and would break up.
         seed=s.seed(names,way,at);g=panel(sk,c,[s.lines[n] for n in names.split()],seed,k.pop("lod",s.L),**k);s.m.add(g,stuff,joint,twin,rim);return g
     def gaps(s,names,joint="Body"):
-        if s.level:return
+        """Up close there is something dark behind a gap. From further off a gap is a soft line in the paint."""
+        if s.level>1:return
         for n in names.split():
             l=s.lines[n];p=l.p;ok=(p[:,1]>s.sill+.03)&np.all([np.hypot(p[:,2]-a,p[:,1]-s.R)>s.arch+.01 for a in s.axles],0);cut=np.where(np.diff(ok.astype(int)))[0]+1
             for q,k in zip(np.split(p,cut),np.split(ok,cut)):
-                if k[0] and len(q)>4:s.m.add(ribbon(Line(q,s.skin),s.skin,s.L),"well",joint,True)
+                if k[0] and len(q)>4:s.m.add(ribbon(Line(q,s.skin),s.skin,s.L) if s.level==0 else ribbon(Line(q,s.skin),s.skin,s.L,.011,-.0015),"well" if s.level==0 else "seam",joint,True)
     def ring(s,way,names,at,wide,stuff,joint="Body",twin=True,gap=0,deep=0,skin=None,lift=0,**k):
         """A band just inside a loop: a seal, a bezel, the black edge of a screen."""
         c=Chart(way);seed=s.seed(names,way,at);g=face(c,[s.lines[n] for n in names.split()],seed,s.skin);g=g.buffer(-gap) if gap else g;h=Polygon(g.exterior,[g.buffer(-wide).exterior.coords])
