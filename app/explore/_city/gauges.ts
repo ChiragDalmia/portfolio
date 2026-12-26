@@ -23,16 +23,15 @@ export class Gauges {
     const drag=(e:Event)=>{const r=this.lever.getBoundingClientRect();hud.host.wing().throttle=Math.min(1,Math.max(0,(r.bottom-(e as PointerEvent).clientY-14)/(r.height-28)))};
     turn(this.lever,drag,()=>{hud.host.wing().throttle=undefined});this.lever.addEventListener("pointermove",e=>{if(hud.host.wing().throttle!==undefined)drag(e)},o);
   }
-  update(town:Town){this.contest(town.story.n);this.fly(town);this.score(town)}
+  update(town:Town){this.contest(town.missions.n);this.fly(town);this.score(town)}
   // The timing screen, and how close he is to being noticed. A mission only has to write the numbers down.
-  // A guest is the other way round: he wants to be seen, and the bar is how nearly they have lost him.
   contest(n:Record<string,number>){
     const s=n.seen,{cell}=this,put=(k:keyof typeof cell,text:string,hot=false)=>{this.hud.put(cell[k],text);const box=cell[k].parentElement!;this.hud.show(box,!!text);box.toggleAttribute("data-hot",hot)};
     if(this.hud.show(this.race,n.place!==undefined)){
       put("place","P"+n.place);put("lap",n.lap?n.lap+(n.laps?"/"+n.laps:""):"");put("gap",n.gap===undefined?"":(n.gap<0?"-":"+")+Math.abs(n.gap).toFixed(1));
       put("wear",n.wear===undefined?"":Math.round((1-n.wear)*100)+"%",n.wear>.7);this.hud.dial(cell.wear.parentElement!,"--left",Math.round((1-(n.wear??0))*50)/50);put("rain",n.rainIn===undefined?"":n.rainIn>0?Math.ceil(n.rainIn)+" s":"Now",n.rainIn<15);
     }
-    if(this.hud.show(this.spy,s!==undefined)){const w=n.guest?["In the light","Wandering off","Nearly lost"]:[n.lit?"In the light":"Unseen","Careful","Nearly seen"];this.hud.put(this.seen,w[s<.35?0:s<.75?1:2]);this.spy.toggleAttribute("data-hot",s>=.75);this.hud.dial(this.meter,"--full",Math.round(Math.min(1,Math.max(0,s))*50)/50)}
+    if(this.hud.show(this.spy,s!==undefined)){const w=["Unseen","Careful","Nearly seen"];this.hud.put(this.seen,w[s<.35?0:s<.75?1:2]);this.spy.toggleAttribute("data-hot",s>=.75);this.hud.dial(this.meter,"--full",Math.round(Math.min(1,Math.max(0,s))*50)/50)}
   }
   // One glance: how high, how fast, how much engine. The lever itself is only for glass.
   fly({game}:Town){
@@ -42,12 +41,8 @@ export class Gauges {
   }
   score({bowl:b,menu}:Town){
     this.hud.show(this.lane,!!b);const swing=!!b&&!menu&&b.phase!=="roll"&&b.phase!=="settle";this.hud.show(this.power,swing);if(!b)return;
-    const f=b.foe,key=JSON.stringify([b.rolls,f?.rolls,b.theirs])+!!menu;if(this.hud.was.get(this.board)!==key){
+    const key=JSON.stringify(b.rolls)+!!menu;if(this.hud.was.get(this.board)!==key){
       this.hud.was.set(this.board,key);const card=tally(b.rolls);
-      // Two names on the board, his first, because he throws first.
-      if(f)return this.board.replaceChildren(el("thead","","",[el("tr","","",["",...Array.from({length:frames},(_,i)=>String(i+1)),"All"].map(n=>el("th","",n)))]),el("tbody","","",[
-        el("tr","","",[el("th","",f.name),...Array.from({length:frames},(_,i)=>{const n=f.rolls[i],d=el("td","",n===undefined?" ":n===10?"X":n?String(n):"-");d.toggleAttribute("data-now",b.theirs&&i===f.rolls.length);return d}),el("td","",String(b.his))]),
-        el("tr","","",[el("th","","You"),...Array.from({length:frames},(_,i)=>{const d=el("td","",marks(card[i].rolls).join(" ")||" ");d.toggleAttribute("data-now",!b.theirs&&i===b.frame);return d}),el("td","",String(b.live))])]));
       this.board.replaceChildren(el("thead","","",[el("tr","","",Array.from({length:frames},(_,i)=>{const h=el("th","",String(i+1));h.scope="col";return h}))]),el("tbody","","",[
         el("tr","","",Array.from({length:frames},(_,i)=>{const now=i===b.frame&&!closed(b.rolls[i],i===frames-1);const d=el("td","",marks(card[i].rolls).join(" ")||" ");d.toggleAttribute("data-now",now);return d})),
         el("tr","p-sum","",card.map(f=>el("td","",f.total===undefined?" ":String(f.total))))]));

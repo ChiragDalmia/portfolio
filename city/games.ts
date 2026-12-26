@@ -1,14 +1,13 @@
 import type { Actor,Game,Vehicle } from "./game.ts";
 import type { Prop } from "./plan.ts";
-import { specs } from "./ride.ts";
+import { specs,speed } from "./ride.ts";
 import { angle,clamp,wrap,type Point } from "./spatial.ts";
 import { along,nearestAlong } from "./land.ts";
 import { roads,Search } from "./trail.ts";
 
 // Side games begin when you arrive and end when you leave. The score is on the screen or the board beside the game.
 export type Board="bowl"|"box"|"air"|"flat"|"buoy"|"sky";
-// "final" is where he came in the race. It is on no board.
-export type Records=Partial<Record<Board|"final",number>>;
+export type Records=Partial<Record<Board,number>>;
 // Who holds each record until you do.
 export const house:Record<Board,[string,number]>={bowl:["MOXIE",70],box:["GUPTA",25],air:["FERRO",40],flat:["DUKE",19],buoy:["MOXIE",55],sky:["FERRO",5]};
 export type Ring=Point&{y:number;yaw:number;taken:number;size:number};
@@ -33,17 +32,14 @@ export class Games {
   // A new best pays properly. After that it is mostly for the fun of it.
   pay(cash:number,big=false){cash=Math.round(big?cash:cash*.2);this.game.cash+=cash;this.game.emit("coin",this.game.hero,clamp(cash/300));if(big)this.game.emit("cheer",this.game.hero)}
   end(){this.now="";this.score=0;this.time=0}
-  // The story may ask for some of these in the middle of a scene, whoever is chasing whom. Then those run and the rest stay shut.
-  update(dt:number,busy=false,between=false,uses?:string[]){
+  // A mission may ask for some of these. Then those run and the rest stay shut.
+  update(dt:number,busy=false,uses?:string[]){
     this.time+=dt;this.depart();
     if(uses){if(this.now&&!uses.includes(this.now))this.halt();for(const k of uses)if(k==="patrol")this.patrol(dt);else if(k!=="bowl")this[k as "air"]();return}
-    // A job has the whole stage once it is under way. On the road to one, whatever needs no clock and no police is open.
-    if(busy&&!between||busy&&(this.now==="flat"||this.now==="buoy"||this.cops.length)){this.halt();return}
-    if(busy){this.heat=0;this.air();this.sky();this.box();return}
+    // A mission has the whole stage. On a job, whatever needs no clock and no police stays open.
+    if(busy){if(this.now==="flat"||this.now==="buoy"||this.cops.length)this.halt();this.heat=0;this.air();this.sky();this.box();return}
     this.air();this.flat();this.buoy();this.sky();this.box();this.patrol(dt);
   }
-  // The patrol turns out because the story says so.
-  call(){this.heat=8}
   halt(){
     if(this.now==="buoy")this.reset();this.bow();
     if(this.now)this.end();this.until=0;this.leap=undefined;if(this.cops.length)this.stand();this.heat=0;
@@ -66,13 +62,16 @@ export class Games {
     }else if(!this.now&&c&&h.vz>9&&Math.abs(h.x-28)<13&&h.z>start.z&&h.z<start.z+6){this.now="flat";this.time=0;g.emit("start",h)}
   }
   buoy(){
-    const g=this.game,c=g.riding;for(const p of this.buoys)if(g.gone.has(p))this.struck.add(p);else if(this.now==="buoy"&&this.struck.has(p))g.gone.add(p);else this.struck.delete(p);
+    const g=this.game,c=g.riding;
+    // The bow wave of a boat at speed is enough.
+    if(c&&specs[c.model].kind==="boat"&&speed(c)>5)for(const p of this.buoys)if(gap(p,c)<4.5&&!g.gone.has(p))g.smash(p,c.vx,c.vz);
+    for(const p of this.buoys)if(g.gone.has(p))this.struck.add(p);else if(this.now==="buoy"&&this.struck.has(p))g.gone.add(p);else this.struck.delete(p);
     const hit=this.struck.size;
     if(this.now==="buoy"){
       if(!c||specs[c.model].kind!=="boat"){this.reset();this.end();return}
       if(hit>this.score){this.score=hit;g.emit("coin",c,.3)}
-      this.show(hit+"/"+this.buoys.length+" "+Math.max(0,70-this.time).toFixed(0),.4);
-      if(hit===this.buoys.length||this.time>70){const all=hit===this.buoys.length,top=all&&this.record("buoy",Math.round(this.time*10)/10,true);this.show(all?this.time.toFixed(1)+(top?" !":""):"TIME",3);if(all)this.pay(300,!!top);this.reset();this.end()}
+      this.show(hit+"/"+this.buoys.length+" "+Math.max(0,120-this.time).toFixed(0),.4);
+      if(hit===this.buoys.length||this.time>120){const all=hit===this.buoys.length,top=all&&this.record("buoy",Math.round(this.time*10)/10,true);this.show(all?this.time.toFixed(1)+(top?" !":""):"TIME",3);if(all)this.pay(300,!!top);this.reset();this.end()}
     }else if(!this.now&&hit&&c&&specs[c.model].kind==="boat"){this.now="buoy";this.time=0;this.score=0;g.emit("start",c)}
   }
   reset(){const g=this.game;this.struck.clear();for(const p of this.buoys)g.gone.delete(p);g.loose=g.loose.filter(p=>p.kind!=="buoy")}

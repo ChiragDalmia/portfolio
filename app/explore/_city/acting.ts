@@ -1,5 +1,5 @@
 import * as T from "three";
-import type { Clip,Hold } from "../../../city/film";
+import type { Clip,Hold } from "../../../city/pose";
 import type { ModelData } from "../../../city/model";
 import type { Mount } from "../../../city/garage";
 import { clamp,mix,smooth,wrap } from "../../../city/spatial";
@@ -73,7 +73,7 @@ const lay=(p:Pose,s:number,on=.66)=>{
   const bend=PI-Math.acos((.26**2+.23**2-d*d)/(2*.26*.23)),up=Math.atan2(z,-y)-Math.acos(clamp((.26**2+d*d-.23**2)/(2*.26*d),-1,1)),way=.23*sin(bend),inward=clamp(.06/way,0,.4);
   p.arm(s,up+c,(inward*way-.05)/(.26+.23*cos(bend)),bend,inward,f-up-bend-.12);p.a[(s<0?8:14)*3+1]=-s*1.25;
 };
-const moves:Record<Clip,Move>={
+const moves:Partial<Record<Clip,Move>>={
   sit(p,c,t){
     const b=sin(t*1.7)*.01;seat(p,c,.1);p.set(1,.06+b,.03*sin(t*.4));p.set(2,-.02);
     if(c.who==="khan"){p.foot(1,.3,.0,0,.12);p.foot(-1,.42,0,0,.1);p.set(1,-.12+b);p.arm(-1,.2,.5,.9,.1)}
@@ -176,7 +176,7 @@ export function play(p:Pose,b:Puppet,c:Cue){
   if(c.go>.35){
     // On the move only the arms are asked for. The legs know what to do.
     if(c.clip==="push")each(s=>p.arm(s,1,.02,.6,.02,-.5));else if(c.clip==="carry")each(s=>p.arm(s,.55,.08,1.28,.12,.1));else if(c.clip==="phone")p.arm(g,1.02,.62,2.38,.42);
-  }else if(c.clip){stout=max(0,-(b.byName.get("FingerL")?.at.y??0)-.0896)*3+(c.who==="gupta"?.11:0);moves[c.clip](p,c,t,m.since,g)}
+  }else if(c.clip){stout=max(0,-(b.byName.get("FingerL")?.at.y??0)-.0896)*3+(c.who==="gupta"?.11:0);const move=moves[c.clip];if(move)move(p,c,t,m.since,g);else rest(p,c)}
   else key=rest(p,c);
   // Talking moves the arms, unless they already have a job.
   if(c.talks){if(c.go<.35&&!(c.clip&&jobs.has(c.clip)))say(p,c);key+="says"}

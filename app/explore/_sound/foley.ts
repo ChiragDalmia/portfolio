@@ -1,7 +1,7 @@
 import type {Actor,Game,Vehicle} from "../../../city/game.ts";
 import {specs} from "../../../city/ride.ts";
 import {clamp} from "../../../city/spatial.ts";
-import type {Air} from "../../../city/story.ts";
+import type {Air} from "../../../city/sky.ts";
 import type {Bank} from "./bank.ts";
 import {vary} from "./dsp.ts";
 import type {Ear,Placed,Spot} from "./ear.ts";

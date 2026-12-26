@@ -1,6 +1,6 @@
 import * as T from "three";
 import { tempers } from "../../../city/cast";
-import type { Clip,Hold } from "../../../city/film";
+import type { Clip,Hold } from "../../../city/pose";
 import type { Actor,Game,Hero,Vehicle } from "../../../city/game";
 import { badges,garage,mounts,type Mount } from "../../../city/garage";
 import type { ModelData } from "../../../city/model";
@@ -95,12 +95,6 @@ export class Players {
       this.needle=undefined;this.making.shift();this.wanted.add(id);if(ms<9||performance.now()>end)return;
     }
   }
-  // Whether anybody on this set is still being dressed. They go to the front of the line.
-  short({game}:Town){
-    const a=this.acting;if(!a){this.fetch();return true}const {focus}=game,h=game.hero,need=new Set(["zip"]);if(h.hold)need.add(a.prop(h.hold));
-    for(const o of game.actors){if(!o.fixed||focus&&Math.hypot(o.x-focus.x,o.z-focus.z)>120)continue;need.add(this.dress(o.id,o.kind,o.hold));if(o.hold)need.add(a.prop(o.hold))}
-    const [now,...rest]=this.making,left=rest.filter(id=>need.has(id));if(left.length)this.making=[now,...left,...rest.filter(id=>!need.has(id))];return left.length>0||need.has(now);
-  }
   drop(id:string){const c=this.crews.get(id);if(!c)return;c.dispose();this.group.remove(c.mesh);this.casters=this.casters.filter(o=>o!==c.mesh&&o!==c.low?.mesh);this.crews.delete(id)}
   // Somebody far off waits a frame or two for an outfit nobody has worn yet, so the first picture is not kept waiting. So does the second new outfit of any frame.
   waits(name:string,d:number){if(d<24&&!this.built||this.crews.has(name)||!this.roster.has(name))return false;if(!this.making.includes(name))this.wanted.add(name);return true}
@@ -147,12 +141,12 @@ export class Players {
   // Everyone in range is posed, placed and handed to one draw per outfit.
   update(town:Town,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,seen=true){
     this.built=0;this.due=false;if(++this.asked%600===30)this.fetch();
-    this.cuts=town.story.cuts;const {game}=town,h=game.hero,at=this.lens.copy(eye.position),look=eye.getWorldDirection(ahead),far=this.small?62:105,wheels=this.small?150:260;this.hero=h;this.slow=Math.hypot(h.x-this.last[0],h.z-this.last[1])<9*dt;this.last=[h.x,h.z];this.zoom=Math.tan(eye.fov*Math.PI/360)*1.9;
+    const {game}=town,h=game.hero,at=this.lens.copy(eye.position),look=eye.getWorldDirection(ahead),far=this.small?62:105,wheels=this.small?150:260;this.hero=h;this.slow=Math.hypot(h.x-this.last[0],h.z-this.last[1])<9*dt;this.last=[h.x,h.z];this.zoom=Math.tan(eye.fov*Math.PI/360)*1.9;
     const shown=(x:number,y:number,z:number,d:number,r:number)=>{const dx=x-at.x,dy=y-at.y,dz=z-at.z;return d<20||dx*look.x+dy*look.y+dz*look.z>-r};
     // Whoever has the line is where everybody looks.
     this.papers=0;this.gifts=[];for(const [n,p] of game.sets){const what=n==="clue"?"envelope":n==="account"||n==="pads"?n:n.startsWith("torch")?"torch":undefined;if(what)this.gifts.push([what,p])}
-    const line=town.story.line;this.leads=[{who:"zip",x:h.x,y:h.y+1.5,z:h.z}];for(const a of game.actors)if(a.fixed&&this.acting&&(a.x-at.x)**2+(a.z-at.z)**2<900)this.leads.push({who:a.id,x:a.x,y:a.y+1.5*this.tall(a),z:a.z});
-    this.voice=line&&this.leads.find(o=>o.who===(line.who==="max"?"zip":line.who));
+    const {line}=town.missions;this.leads=[{who:"zip",x:h.x,y:h.y+1.5,z:h.z}];for(const a of game.actors)if(a.fixed&&this.acting&&(a.x-at.x)**2+(a.z-at.z)**2<900)this.leads.push({who:a.id,x:a.x,y:a.y+1.5*this.tall(a),z:a.z});
+    this.voice=line&&this.leads.find(o=>o.who===(line.who));
     const seats=new Set<string>();for(const c of game.cars)for(const id of [c.driver,c.mate])if(id)seats.add(id);
     this.plated="";if(this.jacket!==town.look){this.jacket=town.look;kits.zip[0]=looks[town.look];this.bodies.get("zip")?.p.set(this.kit("zip","zip"))}
     for(const c of game.cars){

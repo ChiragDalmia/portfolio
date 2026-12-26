@@ -18,9 +18,9 @@ const {author}=siteConfig;
 const link=(name:string)=>siteConfig.social.find(s=>s.name===name)?.url;
 export const metadata=pageMetadata({
   title:"Port 510, a beach city you can play | "+author.name,
-  description:"One More Take: a playable film about a broke driver, a guilty star and a lot of stolen cars. An open beach city by "+author.name+", with a real project in every beach hut.",
+  description:"An open beach city by "+author.name+": drive, sail, fly and take odd jobs, with a real project in every beach hut.",
   path:"/explore",
-  image:{url:"/explore/opengraph-image.jpg",width:1200,height:630,alt:"Two men in the front of a red car on a rainy film set at night. The young driver has started talking. The film star beside him has not been asked to get in."},
+  image:{url:"/explore/opengraph-image.jpg",width:1200,height:630,alt:"A young man in a grey hoodie stands on a beach at golden hour. A buggy, a motorbike and a red car wait on the sand, with a big wheel on the pier behind."},
 });
 export const viewport:Viewport={viewportFit:"cover",themeColor:"#9db9c9"};
 

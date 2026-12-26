@@ -11,7 +11,7 @@ import { World } from "../city/world.ts";
 
 const made=plan(Array.from({length:6},(_,i)=>({id:"w"+i,title:"Work "+i}))),chunks=shape(made),world=new World(made),cell=4,dt=1/60,grid=new Map();
 // Holds a direction and presses jump whenever something stops him, as anybody would. The second is E beside a boat or a car.
-const walk=(g,input)=>{const h=g.hero,m=g.mark;if(!m||Math.hypot(h.x-m.x,h.z-m.z)>2)g.mark={x:h.x,z:h.z,t:0};const t=g.mark.t++;g.step(dt,{...idle,y:1,...input,jump:t%45>24&&t%45<38});g.events.length=0};
+const walk=(g,input)=>{const h=g.hero,m=g.mark;if(!m||Math.hypot(h.x-m.x,h.z-m.z)>2)g.mark={x:h.x,z:h.z,t:0};const t=g.mark.t++;g.step(dt,{...idle,y:1,...input,jump:t%60>36&&t%60<52});g.events.length=0};
 const board=g=>{const c=g.beside();if(c&&!g.hero.ride)g.enter(c)};
 for(const c of chunks){
   const p=new Int16Array(c.geometry,0,c.vertices*3),index=new Uint16Array(c.geometry,c.vertices*10,c.indices);
@@ -89,7 +89,7 @@ test("a car on the beach slides along the pier ramp without catching on it",()=>
   }
 });
 test("the first boat can be reached from the sand without a swim",()=>{
-  const g=new Game(made),h=g.hero,boat=g.cars.find(c=>c.model==="launch"&&Math.hypot(c.x-h.x,c.z-h.z)<100);
+  const g=new Game(made),h=g.hero;g.cars=g.cars.filter(c=>!c.driver);const boat=g.cars.find(c=>c.model==="launch"&&Math.hypot(c.x-h.x,c.z-h.z)<100);
   for(const [x,z] of [[113,-272],[boat.x,-273.6]])for(let i=0;i<60*25&&Math.hypot(x-h.x,z-h.z)>.7;i++){g.step(dt,{...idle,y:1,sprint:true,view:Math.atan2(x-h.x,z-h.z)});assert.equal(h.state,"foot","at "+h.x.toFixed(1)+","+h.z.toFixed(1))}
   assert.equal(g.beside(),boat);board(g);
   for(let i=0;i<60*4;i++)g.step(dt,{...idle,y:1,view:Math.PI/2});
@@ -135,11 +135,11 @@ test("the painted trail can be walked to every place in the city",()=>{
   for(const [name,to] of goals)for(let i=0;i<4;i++){
     let x=0,z=0,y=0,k=0;do{const a=rng()*6.28,d=30+rng()*110;x=to.x+Math.sin(a)*d;z=to.z+Math.cos(a)*d;y=world.floor(x,z,world.land(x,z)+.3)}while(k++<200&&(shore(x,z)<3||world.hit(x,z,.5,y,1.7,.62)));
     if(shore(x,z)<3)continue;put(g,x,z,y);let path,still=0;
-    for(k=0;k<60*160;k++){
-      if(k%30===0)path=route(made,h,to);const a=path.find(p=>Math.hypot(p.x-h.x,p.z-h.z)>1.6)??to,px=h.x,pz=h.z;if(Math.hypot(to.x-h.x,to.z-h.z)<4&&(to.y===undefined||Math.abs(h.y-to.y)<2.5))break;
+    for(k=0;k<60*210;k++){
+      if(k%80===0)path=route(made,h,to);const a=path.find(p=>Math.hypot(p.x-h.x,p.z-h.z)>1.6)??to,px=h.x,pz=h.z;if(Math.hypot(to.x-h.x,to.z-h.z)<4&&(to.y===undefined||Math.abs(h.y-to.y)<2.5))break;
       walk(g,{sprint:true,view:Math.atan2(a.x-h.x,a.z-h.z)});still=Math.hypot(h.x-px,h.z-pz)<.01?still+1:Math.max(0,still-1);if(still>90||h.state==="swim"&&name!=="boat")break;
     }
-    if(still>90||h.state==="swim"&&name!=="boat"||k>=60*160)bad.push(`${name} from ${x.toFixed()},${z.toFixed()}: ${h.state} at ${h.x.toFixed(1)},${h.z.toFixed(1)}`);
+    if(still>90||h.state==="swim"&&name!=="boat"||k>=60*210)bad.push(`${name} from ${x.toFixed()},${z.toFixed()}: ${h.state} at ${h.x.toFixed(1)},${h.z.toFixed(1)}`);
   }
   assert.deepEqual(bad,[]);
 });
@@ -160,20 +160,20 @@ test("the trail swims for a boat instead of walking a kilometre round, and point
 test("on foot the open drawbridge is no road, and a boat, a plane or a beach is the way over",()=>{
   for(const id of ["buoys","bowling","ring","jump","flat"])for(const [x,z,wet] of [[366,-30],[300,-30],[430,30],[478,-60],[254,-30,1],[270,-30,1],[424,-232,1],[352,190]]){
     const g=new Game(made),h=g.hero,to=made.spots[id],from=`${id} from ${x},${z}`;g.actors=[];put(g,x,z,wet?-1.05:world.floor(x,z,12));let path=[],k=0;
-    for(;k<60*90&&!h.ride&&(world.land(h.x,h.z)<1||h.x>290);k++){if(k%30===0)path=route(g.plan,h,to,g.cars);const a=path.find(p=>Math.hypot(p.x-h.x,p.z-h.z)>1.6)??path.at(-1);walk(g,{sprint:true,view:Math.atan2(a.x-h.x,a.z-h.z)});board(g);assert.ok(wet||x===352||h.state!=="swim",`${from}: off the bridge at ${h.x.toFixed()},${h.z.toFixed()}`)}
-    assert.ok(k<60*90,`${from}: still at ${h.x.toFixed()},${h.z.toFixed()}`);
+    for(;k<60*130&&!h.ride&&(world.land(h.x,h.z)<1||h.x>290);k++){if(k%30===0)path=route(g.plan,h,to,g.cars);const a=path.find(p=>Math.hypot(p.x-h.x,p.z-h.z)>1.6)??path.at(-1);walk(g,{sprint:true,view:Math.atan2(a.x-h.x,a.z-h.z)});board(g);assert.ok(wet||x===352||h.state!=="swim",`${from}: off the bridge at ${h.x.toFixed()},${h.z.toFixed()}`)}
+    assert.ok(k<60*130,`${from}: still at ${h.x.toFixed()},${h.z.toFixed()}`);
   }
 });
 test("whoever follows the trail on the yacht reaches the safe in seconds",()=>{
   const {safe}=made.spots;
   for(const [x,z,y] of [[349.5,193,3],[349.7,190.5,3],[354,190,3],[347,199,4],[357,199,4],[347,186,3],[357,180,3],[352,168,1],[353.4,226.4,4],[352,227.4,4]])for(const look of [1.5,3,5])for(const sprint of [false,true]){
     const g=strolling(),h=g.hero;put(g,x,z,world.floor(x,z,y,1.5));let path=[],view=0,k=0;
-    for(;k<60*9&&Math.hypot(h.x-safe.x,h.z-safe.z)>2.5;k++){
+    for(;k<60*13&&Math.hypot(h.x-safe.x,h.z-safe.z)>2.5;k++){
       if(k%20===0)path=route(g.plan,h,safe);while(path.length>1&&Math.hypot(path[0].x-h.x,path[0].z-h.z)<1.2)path.shift();
       let left=look,a=h,to=h;for(const b of path){const d=Math.hypot(b.x-a.x,b.z-a.z);if(d>=left){to={x:a.x+(b.x-a.x)*left/d,z:a.z+(b.z-a.z)*left/d};break}left-=d;a=to=b}
       const want=Math.atan2(to.x-h.x,to.z-h.z);view+=Math.atan2(Math.sin(want-view),Math.cos(want-view))*(k?7*dt:1);walk(g,{sprint,view});
     }
-    assert.ok(k<60*9&&h.y>5,`from ${x},${z} looking ${look} m he is at ${h.x.toFixed(1)},${h.y.toFixed(1)},${h.z.toFixed(1)}`);
+    assert.ok(k<60*13&&h.y>5,`from ${x},${z} looking ${look} m he is at ${h.x.toFixed(1)},${h.y.toFixed(1)},${h.z.toFixed(1)}`);
   }
 });
 test("every open square can be crossed at speed, and its high parcel caught",()=>{

@@ -1,12 +1,11 @@
 import { line,type Bowl } from "../../../city/bowl";
 import type { Game } from "../../../city/game";
 import { specs } from "../../../city/ride";
-import type { Look,Shot } from "../../../city/film";
 import type { Block } from "../../../city/plan";
 import type { Chunk } from "../../../city/shape";
 import { clamp,mix,wrap } from "../../../city/spatial";
 
-// The walls as drawn, gathered a few metres around the hero, so trim, awnings, shop signs and whatever the film crew has built count too.
+// The walls as drawn, gathered a few metres around the hero, so trim, awnings and shop signs count too.
 export class Walls {
   x=1e9;y=0;z=1e9;due=0;near:number[]=[];all:{p:Int16Array;ix:Uint16Array;x:number;z:number;box:number[]}[]=[];town?:Set<Block>;
   add(chunks:Chunk[]){
@@ -16,7 +15,7 @@ export class Walls {
       return {p,ix:new Uint16Array(c.geometry,c.vertices*10,c.indices),x:c.x,z:c.z,box};
     }));this.x=1e9;return this;
   }
-  // Sets come and go, so what is near is gathered again now and then even if he stands still.
+  // What is near is gathered again now and then even if he stands still.
   about(game:Game,x:number,y:number,z:number){
     if(Math.hypot(x-this.x,z-this.z)<=3&&Math.abs(y-this.y)<=3&&Math.abs(game.time-this.due)<1)return this;
     this.gather(x,y,z);this.due=game.time;const quad=(a:number[],b:number[],c:number[],d:number[])=>{for(const [p,q] of [[b,c],[c,d]])this.near.push(...[a[0]-x,a[1]-y,a[2]-z,p[0]-a[0],p[1]-a[1],p[2]-a[2],q[0]-a[0],q[1]-a[1],q[2]-a[2]].map(n=>n*100))};
@@ -56,10 +55,10 @@ export class Walls {
 const close=.22;
 // Which way round to look for a clear view of something that stands still: the least turn first.
 const ways=[0,.4,-.4,.8,-.8,1.2,-1.2,1.7,-1.7,2.3,-2.3,Math.PI];
-let chase:typeof import("./wing").wing|undefined,asked=false,operator:typeof import("./framing").frame|undefined,sent=false;
+let chase:typeof import("./wing").wing|undefined,asked=false;
 // One camera for every body. It leads fast things, frames slow ones and never enters a wall.
 export class Lens {
-  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;near=close;rear=0;rode="";turn?:number;due=0;still=true;inside=false;star=false;lane=false;t=0;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;
+  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;near=close;rear=0;rode="";turn?:number;due=0;still=true;inside=false;lane=false;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;
   walls=new Walls();
   constructor(game:Game){this.yaw=game.hero.yaw;this.snap(game)}
   snap(game:Game){this.still=true;this.update(game,1/60,16/9,false)}
@@ -70,22 +69,11 @@ export class Lens {
     const h=game.hero,z=line.z+5-(calm?0:clamp(lane.z*.8,0,12.6)),fov=aspect<1?72:52,k=this.lane&&this.fov===fov?1-Math.exp(-dt*(lane.phase==="aim"?3:6)):1;this.lane=true;this.still=true;
     this.x+=(line.x-this.x)*k;this.y+=(h.y+2.7-this.y)*k;this.z+=(z-this.z)*k;this.yaw=Math.PI;this.pitch=.14;this.roll=this.shake=0;this.fov=fov;this.inside=false;
   }
-  // How much of the way from one point to another is open, for a camera that is not on the hero.
+  // How much of the way from one point to another is open.
   open(game:Game,x:number,y:number,z:number,dx:number,dy:number,dz:number,skip=0){
     const far=Math.hypot(dx,dy,dz),n=Math.ceil(far/.3),o=this.walls;for(let i=Math.ceil(skip/.3);i<=n;i++){const t=i/n,b=game.world.hit(x+dx*t,z+dz*t,.22,y+dy*t-.2,.4,0)?.block;if(b&&b.kind!=="ramp")return Math.max(0,(i-1)/n)}
     if(!o)return 1;o.about(game,x,y,z);const k=skip/far;return Math.min(1,Math.max(0,k+o.ray(x+dx*k,y+dy*k,z+dz*k,dx*(1-k),dy*(1-k),dz*(1-k))*(1-k)-.25/far));
   }
-  // Somebody else holds the camera. A narrow screen widens the lens and steps back, so both people stay in the picture.
-  // With reduced motion the hands are still, and after the first pictures of a shot it turns by no more than `most` in a frame: whatever is quicker than that leaves the picture.
-  shoot([x,y,z,tx,ty,tz,fov=46]:Look,game:Game,aspect:number,shot?:Pick<Shot,"clear"|"hand">&{tall?:unknown},dt=0,most=0){
-    const was=this.yaw,tilt=this.pitch,slim=aspect<1&&shot?.tall?1:Math.max(1,1.5/aspect),wide=Math.min(1.6,slim),back=clamp(slim*.72/wide,1,1.6)-1,hand=dt&&!most?shot?.hand??0:0;
-    if(shot?.clear){const k=this.open(game,tx,ty,tz,x-tx,y-ty,z-tz,.6);if(k*Math.hypot(x-tx,y-ty,z-tz)>1){x=tx+(x-tx)*k;y=ty+(y-ty)*k;z=tz+(z-tz)*k}}
-    if(back){const k=back*this.open(game,x,y,z,(x-tx)*back,(y-ty)*back,(z-tz)*back);x+=(x-tx)*k;y+=(y-ty)*k;z+=(z-tz)*k}
-    const dx=tx-x,dy=ty-y,dz=tz-z,t=this.t+=dt,sway=(a:number)=>hand*(Math.sin(t*1.3+a)+.6*Math.sin(t*2.9+a*2)+.25*Math.sin(t*7.1+a));this.lane=true;this.still=true;this.inside=false;this.x=x+sway(1)*.012;this.z=z+sway(4)*.012;this.y=Math.max(y,game.world.floor(x,z,y,.2)+.3)+sway(2)*.014;
-    this.yaw=Math.atan2(dx,dz)+sway(0)*.0045;this.pitch=-Math.atan2(dy,Math.hypot(dx,dz)||.01)+sway(3)*.004;if(most){const a=wrap(this.yaw-was),b=this.pitch-tilt,k=Math.min(1,most/(Math.hypot(a,b)||1));this.yaw=wrap(was+a*k);this.pitch=tilt+b*k}this.roll=sway(5)*.0025;this.shake*=.9;this.near=close;this.fov=wide===1?fov:Math.min(92,2*Math.atan(Math.tan(fov*Math.PI/360)*wide)*180/Math.PI);
-  }
-  // Once everybody is in place the heads are given theirs in the picture. Whoever does that comes with the first film.
-  compose(...a:Parameters<typeof import("./framing").frame> extends [unknown,...infer R]?R:never){if(operator)operator(this,...a);else if(!sent){sent=true;import("./framing").then(m=>{operator=m.frame},()=>{setTimeout(()=>{sent=false},9000)})}}
   update(game:Game,dt:number,aspect:number,calm:boolean,indoors=false){
     if(this.lane){this.lane=false;this.still=true}this.near=close;const was=this.yaw,tilt=this.pitch;
     // A plane has a camera of its own, which can point anywhere and is fetched when the first plane is boarded. Whoever jumps out of one gets the usual view back gently.
@@ -115,13 +103,11 @@ export class Lens {
     const dive=!c&&h.state==="foot"&&!h.ground?clamp(h.y-game.world.floor(h.x,h.z,h.y,0)>40?(-h.vy-1)/7:(-h.vy-13)/12):0;if(dive&&free)this.pitch+=(.62-this.pitch)*(1-Math.exp(-dt*2.6*dive));
     // Walls hide nothing from inside a room, so the camera stands back and looks down a little.
     if(indoors){if(free)this.pitch+=(.44-this.pitch)*(cut?1:1-Math.exp(-dt*3));this.pitch=Math.max(.16,this.pitch)}
-    // The winner is seen from the front, a little from below.
-    if(this.star&&free){const k=calm?1:1-Math.exp(-dt*1.5);this.yaw=wrap(this.yaw+wrap(h.yaw+Math.PI-1.05-this.yaw)*k);this.pitch+=(-.02-this.pitch)*k}
     // With reduced motion nothing whips round, whatever has just been hit.
     if(calm&&c&&!cut&&free){const most=2.1*dt;this.yaw=wrap(was+clamp(wrap(this.yaw-was),-most,most));this.pitch=tilt+clamp(this.pitch-tilt,-most,most)}
     const high=h.state==="chute"?1:0,narrow=clamp((1.25-aspect)/.75);
     // A hard start leaves the camera behind for a moment. At full pace it sits close and low.
-    this.push=cut?0:this.push+(clamp((v-this.v)/dt*.05,-.7,1)*+!calm-this.push)*(1-Math.exp(-dt*3));this.v=v;const want=indoors?6.6:kind==="foot"?h.state==="chute"?8.5:this.star?7.6:mix(mix(3.8,4.7,pace),6.4,dive):kind==="bike"?mix(5.5,5,pace)+this.push:kind==="car"?mix(7.1,6.3,pace)+this.push+((s!.spots[2]??1)-1.35)*2.3:mix(7.4,9,pace)+(s!.mass>3?4:0);
+    this.push=cut?0:this.push+(clamp((v-this.v)/dt*.05,-.7,1)*+!calm-this.push)*(1-Math.exp(-dt*3));this.v=v;const want=indoors?6.6:kind==="foot"?h.state==="chute"?8.5:mix(mix(3.8,4.7,pace),6.4,dive):kind==="bike"?mix(5.5,5,pace)+this.push:kind==="car"?mix(7.1,6.3,pace)+this.push+((s!.spots[2]??1)-1.35)*2.3:mix(7.4,9,pace)+(s!.mass>3?4:0);
     this.far+=(want*(1+narrow*.24)-this.far)*(cut?1:1-Math.exp(-dt*3));
     // The point the camera watches eases after the hero, tight sideways and soft in height. On a long fall it looks ahead, or he would leave by the bottom.
     const lead=calm?0:kind==="foot"?.07:.045,tx=h.x+h.vx*lead,tz=h.z+h.vz*lead,ty=h.y+rise+high*.4+dive*(h.vy/(7-h.vy*.5)-1.1);

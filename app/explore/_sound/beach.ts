@@ -1,7 +1,6 @@
 import type {Game} from "../../../city/game.ts";
 import {basin,shore} from "../../../city/land.ts";
 import {specs} from "../../../city/ride.ts";
-import type {Story} from "../../../city/story.ts";
 import {clamp} from "../../../city/spatial.ts";
 import {vary} from "./dsp.ts";
 import type {Bank} from "./bank.ts";
@@ -16,7 +15,7 @@ export class Beach {
     this.stage=stage;this.bank=bank;
     [this.surf,this.wash,this.wind,this.leaves,this.city,this.crowd,this.silk]=["surf","wash","wind","rustle","city","murmur","flutter"].map(k=>new Bed(stage,bank,k));
   }
-  update(game:Game,story:Story,ear:Ear,hour:number,now:number,ground:string,rain=0){
+  update(game:Game,ear:Ear,hour:number,now:number,ground:string,rain=0){
     const {bank,stage}=this,{x,y,z}=ear,h=game.hero,c=game.riding,at=c??h,d=shore(x,z),e=6,gx=shore(x+e,z)-shore(x-e,z),gz=shore(x,z+e)-shore(x,z-e),steep=Math.hypot(gx,gz)||1;
     const night=hour<5.4||hour>20.4,high=clamp((y-4)/55),speed=Math.hypot(at.vx,at.vz),calm=clamp(1-Math.max(basin.x0-x,x-basin.x1,basin.z0-z,z-basin.z1,0)/45),afloat=d<0;
     // The sea is always on one side of you, and turning turns it.

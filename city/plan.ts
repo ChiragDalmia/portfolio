@@ -114,10 +114,10 @@ export function plan(works:Work[]=[]):Plan{
   block("deck",290,-232,6,20,0,-.6,.72);block("ramp",286,-243,4,14,0,-.6,3,-4.55);
   hold(113,-272,5);hold(121,-277,5);
 
-  // Buildings that carry the story, placed before anything else can take the ground.
+  // Buildings with a place of their own, put down before anything else can take the ground.
   const tower=raise("crown",71,176,36,36,112,-Math.PI/2,"#e0b04a","Crown Tower");
   spot("roof",71,176,-Math.PI/2,tower.base+tower.h);spot("tower",38,176,Math.PI/2);
-  sign("VALE",71-18.3,tower.base+92,176,-Math.PI/2,7,"#ffd873",2);sign("VALE",71,tower.base+tower.h+7.4,176-16.9,Math.PI,6,"#ffd873",2);
+  sign("CROWN",71-18.3,tower.base+92,176,-Math.PI/2,6,"#ffd873",2);sign("CROWN",71,tower.base+tower.h+7.4,176-16.9,Math.PI,6,"#ffd873",2);
   const garage={x:-262,z:402};
   raise("garage",garage.x,garage.z,26,20,8.6,Math.PI,"#e8694f","Nana Bolt's",false);
   for(const s of [-1,1])block("wall",garage.x+s*12.6,garage.z,.8,20,0,0,street+8.6);
@@ -271,7 +271,7 @@ export function plan(works:Work[]=[]):Plan{
   }
   function clearOf(t:Track,x:number,z:number,r:number){for(let k=0;k<t.n;k++)if((t.x[k]-x)**2+(t.z[k]-z)**2<(t.way.width/2+r)**2)return false;return true}
   // The beach.
-  spot("spawn",93,-352,.1);
+  spot("spawn",93,-352,.6);
   const lane=(x:number,z:number)=>Math.abs(x-104)<4.5&&z>-350&&z<70||Math.hypot(x-93,z+346)<11||(x>70&&x<112&&z>-350&&z<-318&&Math.abs(x-90)<6);
   for(let i=0;i<330;i++){
     const z=-478+rng()*528,edge=coast(z),x=73+rng()*(edge-73-14);
@@ -308,7 +308,7 @@ export function plan(works:Work[]=[]):Plan{
   for(const [x,z] of [[178,-346],[186,-318],[182,-196],[166,-120],[170,-70],[250,140],[300,60],[210,420]])put("buoy",x,z,0,{force:true,y:0});
 
   // Things to ride. The first few are the opening picture.
-  car("moto",96.2,-345.5,.35,"#ffb52e",{id:"first"});car("comet",88,-336,.058,"#f0332e",{id:"comet"});car("buggy",72,-352,.2,"#2fa6a0");
+  car("moto",96.2,-345.5,.35,"#ffb52e",{id:"first"});car("comet",88,-336,.058,"#f0332e",{id:"comet"});car("buggy",104,-346.5,.5,"#2fa6a0");
   car("launch",129,-275.6,Math.PI/2,"#ff3f7a",{y:0});car("jetski",135.6,-275.4,1.4,"#ffb52e",{y:0});car("jetski",134,-268.6,1.7,"#4fe3ff",{y:0});
   car("plane",303,-226,.15,"#f0483e",{y:0});car("launch",297,-240,.2,"#f4efe2",{y:0});
   car("gold",hill.x+13,hill.z+4,.9,"#ffc22e",{id:"gold"});car("launch",mooring.x,mooring.z,0,"#24304a",{id:"boat",y:0});car("tug",125.4,434,Math.PI,"#2fa6a0",{y:0});car("jetski",98,440,Math.PI,"#ffb52e",{y:0});
@@ -317,7 +317,10 @@ export function plan(works:Work[]=[]):Plan{
   car("bus",-300,356.5+10,-Math.PI/2,"#ff8a3c");car("moto",park.x+8,park.z+34,2,"#ff7fa5");car("bmx",park.x-6,park.z+35,3);car("buggy",96,-120,.2,"#ff8a3c");car("moto",-100,40,.2,"#9a6be0");car("buggy",416,24,2.2,"#f4efe2");
   car("comet",-160,292,Math.PI/2,"#3a6fd0",{y:deckY});car("camper",72,-398,.3,"#33a7a0");
 
-  // Billboards of the man himself. Five of them stand in the way downtown.
+  // What the people who give out work have ready for him.
+  for(const [id,model,x,z,yaw,color] of [["khan-car","convertible",-111,342.3,Math.PI/2,"#33a7a0"],["skeet-car","coupe",39.7,-460,0,"#ff7fa5"],["sprint-loan","comet",39.7,-478,0,"#ffc22e"],["leap-bike","moto",-190,272,Math.PI/2,"#ff7fa5"],
+    ["duke-car","comet",-391,-188,0,"#24304a"],["rival-a","coupe",-391,-179,0,"#b3382c"],["rival-b","convertible",-391,-170,0,"#f4efe2"],["race-loan","racer",-391,-213,0,"#3a6fd0"],["nana-truck","pickup",-259,384,.4,"#33a7a0"]] as const){car(model,x,z,yaw,color,{id});for(let i=list.length;i--;)if(Math.hypot(list[i].x-x,list[i].z-z)<3.4)list.splice(i,1)}
+  // Billboards. Five of them stand in the way downtown.
   boards.forEach(([x,z,yaw],i)=>{spot("board"+i,x,z,yaw)});
   // Projects live in the row of beach huts behind the boardwalk.
   const huts=works.map((w,i)=>{

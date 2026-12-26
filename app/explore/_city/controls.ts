@@ -6,7 +6,7 @@ import type { Go } from "./hud";
 export type Hand="keys"|"pad"|"touch";
 type Host={
   settings:()=>Settings;live:()=>boolean;riding:()=>string|undefined;fresh:()=>boolean;view:()=>number;reading:()=>boolean;panel:()=>boolean;menu:(go:Go)=>void;
-  look:(x:number,y:number)=>void;map:(on?:boolean)=>void;aim:(x:number,y:number)=>void;nudge:(x:number,y:number)=>void;turn:(n:number)=>void;off:()=>boolean;press:()=>void;wake:()=>void;
+  look:(x:number,y:number)=>void;map:(on?:boolean)=>void;job:()=>void;aim:(x:number,y:number)=>void;nudge:(x:number,y:number)=>void;turn:(n:number)=>void;off:()=>boolean;press:()=>void;wake:()=>void;
 };
 type Finger={side:"move"|"look";x:number;y:number;x0:number;y0:number;far:number};
 const arrows:Record<string,string>={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",ShiftRight:"run"},air=["veer","slow"];
@@ -48,7 +48,7 @@ export class Controls {
     if(!this.host.live()){if(steer)this.down.add(name);return}
     if(reading&&(e.code==="Tab"||e.code==="Enter"||name==="act"||name==="hop")){e.preventDefault();if(e.code==="Tab")this.host.turn(e.shiftKey?-1:1);else if(!e.repeat){this.host.wake();this.host.press()}return}
     if(!name||e.code==="Tab")return;e.preventDefault();this.host.wake();if(link)this.el.focus({preventScroll:true});if(e.repeat&&!steer)return;this.using="keys";
-    if(name==="map")this.host.map();else if(reading&&e.code.startsWith("Arrow"))this.down.add("point:"+name);else if(steer)this.down.add(name);else this.hold(name);
+    if(name==="map")this.host.map();else if(name==="job")this.host.job();else if(reading&&e.code.startsWith("Arrow"))this.down.add("point:"+name);else if(steer)this.down.add(name);else this.hold(name);
   };
   // A Mac never says that a key went up while Cmd was down.
   up=(e:KeyboardEvent)=>{if(e.key==="Meta"){this.down.clear();return}for(const all of [true,false]){const name=this.name(e.code,e.key,all);if(!name)continue;this.down.delete(name);this.down.delete("point:"+name)}};
@@ -115,7 +115,7 @@ export class Controls {
     p.buttons.forEach((b,i)=>{
       if(b.pressed&&(this.stale||panel||this.host.reading()))this.spent.add(i);const fresh=b.pressed&&!this.pad.has(i)&&!this.stale;if(b.pressed)this.pad.add(i);else this.pad.delete(i);if(!fresh||!live)return;this.using="pad";this.host.wake();
       if(panel){const go=({0:"press",1:"close",2:"press",12:"up",13:"down",14:"left",15:"right"} as Record<number,Go>)[i];if(go)this.host.menu(go)}
-      else if(i===3||i===9)this.host.map();else if(this.host.reading()){if(i===0||i===2)this.host.press();if(i===1)this.host.map(false)}
+      else if(i===3||i===9)this.host.map();else if(i===4&&this.host.riding()!=="plane"&&!this.host.reading())this.host.job();else if(this.host.reading()){if(i===0||i===2)this.host.press();if(i===1)this.host.map(false)}
       else{const k=({0:"hop",1:"act",2:"act",8:"reset"} as Record<number,string>)[i];if(k)this.taps.add(k)}
     });
     this.stale=false;if(!live)return;

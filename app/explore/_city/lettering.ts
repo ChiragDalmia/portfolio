@@ -44,9 +44,9 @@ export function signage(signs:Sign[],light:Light,{spots,H,map}:ReturnType<typeof
 // Speech and comic knocks hang in the air above whoever made them.
 type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;t:T.CanvasTexture;born:number;until:number;w:number;who?:object;at:T.Vector3;big:number;tall:number;drift:number;hold:boolean;rank:number;dim:number;due:number;shut:boolean};
 const right=new T.Vector3(),toward=new T.Vector3();
-// Rank 2 is the story, 1 is anything the player caused, 0 is small talk.
+// Rank 2 is somebody he knows, 1 is anything the player caused, 0 is small talk.
 export class Talk {
-  last=0;slim=false;mute=false;pool:Balloon[]=[];name=face();scene=new T.Scene();size=1;low=1;bold=false;
+  last=0;slim=false;pool:Balloon[]=[];name=face();scene=new T.Scene();size=1;low=1;bold=false;
   constructor(count=9){
     for(let i=0;i<count;i++){
       const c=sheet(768,196),t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
@@ -57,8 +57,8 @@ export class Talk {
     }
   }
   say(text:string,tint:string,at:{x:number;y:number;z:number},now:number,seconds:number,o:{who?:object;big?:number;drift?:number;hold?:boolean;rank?:number}={}){
-    if(this.mute)return;const rank=o.rank??1;
-    // Two story lines at most: a new one hurries out the oldest.
+    const rank=o.rank??1;
+    // Two of those at most: a new one hurries out the oldest.
     if(rank>1){const cast=this.pool.filter(p=>p.rank>1&&p.until>now&&p.who!==o.who).sort((p,q)=>p.born-q.born);if(cast.length>1)cast[0].until=Math.min(cast[0].until,now+.25)}
     // And two strangers: a crowd that all talks at once says nothing.
     if(rank===1&&o.who){const some=this.pool.filter(p=>p.rank===1&&p.who&&p.until>now&&p.who!==o.who).sort((p,q)=>p.born-q.born);if(some.length>1)some[0].until=Math.min(some[0].until,now+.2)}
@@ -76,7 +76,7 @@ export class Talk {
     const n=Math.ceil(a.distanceTo(b)/.35);for(let i=2;i<n-1;i++){const t=i/n,o=world.hit(mix(a.x,b.x,t),mix(a.z,b.z,t),.05,mix(a.y,b.y,t),.05,0)?.block;if(o&&o.kind!=="ramp"&&o.kind!=="rail"&&Math.min(o.w,o.d)>.1&&Math.max(o.w,o.d)>1.2)return true}return false;
   }
   update(now:number,eye:T.PerspectiveCamera,world:World){
-    right.setFromMatrixColumn(eye.matrixWorld,0);const tall=Math.tan(eye.fov*Math.PI/360),rows:number[][]=[],ease=Math.min(1,Math.max(0,now-this.last)*9);this.last=now;this.slim=eye.aspect<1;if(this.mute)for(const b of this.pool)b.until=0;
+    right.setFromMatrixColumn(eye.matrixWorld,0);const tall=Math.tan(eye.fov*Math.PI/360),rows:number[][]=[],ease=Math.min(1,Math.max(0,now-this.last)*9);this.last=now;this.slim=eye.aspect<1;
     const loud=this.pool.some(b=>b.rank>1&&now<b.until);let chat:Balloon|undefined,near=24;
     if(!loud)for(const b of this.pool)if(!b.rank&&now<b.until){const d=b.at.distanceTo(eye.position);if(d<near){near=d;chat=b}}
     for(const b of this.pool.sort((p,q)=>q.rank-p.rank)){
