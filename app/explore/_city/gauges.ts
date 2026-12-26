@@ -5,17 +5,15 @@ import { button,el,type Hud } from "./hud";
 
 // How a throw is written down: a strike, a spare, a miss or a number.
 const marks=(rolls:number[])=>rolls.map((n,i)=>n===10&&(!i||rolls[i-1]===10||i===2)?"X":i&&rolls[i-1]<10&&rolls[i-1]+n===10&&(i===1||rolls[0]===10)?"/":n?String(n):"-");
-const cells=[["place","Place"],["lap","Lap"],["gap","Gap"],["wear","Tires"],["rain","Rain"]] as const;
-// The dials: a race, a pair of eyes, a plane and a bowling lane. They load when one is first wanted.
+// The dials: his place in a race, a pair of eyes, a plane and a bowling lane. They load when one is first wanted.
 export class Gauges {
   hud:Hud;
-  race=el("div","p-race");cell={} as Record<typeof cells[number][0],HTMLElement>;seen=el("b");meter=el("i");spy=el("div","p-seen","",[this.seen,this.meter]);
+  race=el("b","p-race");seen=el("b");meter=el("i");spy=el("div","p-seen","",[this.seen,this.meter]);
   board=el("table","p-board");fill=el("i");power=el("div","p-power","",[this.fill]);lane=el("div","p-lane","",[this.board]);
   high=el("b");fast=el("b");strip=el("div","p-air","",[el("div","","",[el("small","","Height"),this.high]),el("div","","",[el("small","","Speed"),this.fast]),el("i")]);
   lever=el("div","p-lever","",[el("i"),el("span","","Power")]);port=button("","Left");starboard=button("","Right");wing=el("div","p-wing","",[this.port,this.starboard,this.lever]);
   constructor(hud:Hud){
     this.hud=hud;const o={signal:hud.off.signal};this.board.setAttribute("aria-label","Scorecard, five frames");for(const n of [this.race,this.spy,this.lane,this.power,this.wing,this.strip])n.hidden=true;
-    for(const [id,name] of cells)this.race.append(el("div","p-"+id,"",[el("small","",name),this.cell[id]=el("b")]));
     hud.dash.append(this.race,this.spy,this.strip);hud.thumbs.before(this.lane,this.power,this.wing);
     const turn=(b:HTMLElement,on:EventListener,off:()=>void)=>{b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);on(e)},o);for(const k of ["pointerup","pointercancel","lostpointercapture"] as const)b.addEventListener(k,off,o)};
     for(const [b,yaw] of [[this.port,-1],[this.starboard,1]] as const){b.tabIndex=-1;turn(b,()=>{hud.host.wing().yaw=yaw},()=>{const w=hud.host.wing();if(w.yaw===yaw)w.yaw=0})}
@@ -24,13 +22,9 @@ export class Gauges {
     turn(this.lever,drag,()=>{hud.host.wing().throttle=undefined});this.lever.addEventListener("pointermove",e=>{if(hud.host.wing().throttle!==undefined)drag(e)},o);
   }
   update(town:Town){this.contest(town.missions.n);this.fly(town);this.score(town)}
-  // The timing screen, and how close he is to being noticed. A mission only has to write the numbers down.
+  // His place in the race, and how close he is to being noticed. A mission only has to write the numbers down.
   contest(n:Record<string,number>){
-    const s=n.seen,{cell}=this,put=(k:keyof typeof cell,text:string,hot=false)=>{this.hud.put(cell[k],text);const box=cell[k].parentElement!;this.hud.show(box,!!text);box.toggleAttribute("data-hot",hot)};
-    if(this.hud.show(this.race,n.place!==undefined)){
-      put("place","P"+n.place);put("lap",n.lap?n.lap+(n.laps?"/"+n.laps:""):"");put("gap",n.gap===undefined?"":(n.gap<0?"-":"+")+Math.abs(n.gap).toFixed(1));
-      put("wear",n.wear===undefined?"":Math.round((1-n.wear)*100)+"%",n.wear>.7);this.hud.dial(cell.wear.parentElement!,"--left",Math.round((1-(n.wear??0))*50)/50);put("rain",n.rainIn===undefined?"":n.rainIn>0?Math.ceil(n.rainIn)+" s":"Now",n.rainIn<15);
-    }
+    const s=n.seen;if(this.hud.show(this.race,n.place!==undefined))this.hud.put(this.race,"P"+n.place);
     if(this.hud.show(this.spy,s!==undefined)){const w=["Unseen","Careful","Nearly seen"];this.hud.put(this.seen,w[s<.35?0:s<.75?1:2]);this.spy.toggleAttribute("data-hot",s>=.75);this.hud.dial(this.meter,"--full",Math.round(Math.min(1,Math.max(0,s))*50)/50)}
   }
   // One glance: how high, how fast, how much engine. The lever itself is only for glass.

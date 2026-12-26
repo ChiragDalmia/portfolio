@@ -38,7 +38,7 @@ function books(v:unknown){
 }
 // Two actions on one key would leave one of them out of reach.
 function bindings(v:unknown){
-  const own=loose(v),used=new Set(Object.values(own)),list=Object.entries(keys).map(([name,usual])=>{const code=own[name];return [name,typeof code==="string"&&/^(?!Escape$|Tab$)[A-Z][A-Za-z0-9]{1,24}$/.test(code)?code:
+  const own=loose(v),used=new Set(Object.keys(keys).map(k=>own[k])),list=Object.entries(keys).map(([name,usual])=>{const code=own[name];return [name,typeof code==="string"&&/^(?!Escape$|Tab$)[A-Z][A-Za-z0-9]{1,24}$/.test(code)?code:
     // The key for missions came later, and may already be doing something else.
     name==="job"&&used.has(usual)?["KeyN","KeyU","KeyO"].find(k=>!used.has(k))!:usual]});
   return new Set(list.map(l=>l[1])).size===list.length?Object.fromEntries(list) as Record<string,string>:{...keys};

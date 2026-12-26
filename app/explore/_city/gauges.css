@@ -1,18 +1,9 @@
-/* The timing screen, the watching eyes, the plane and the bowling lane. They come with gauges.ts.
+/* A place in a race, the watching eyes, the plane and the bowling lane. They come with gauges.ts.
    A bar is a plain box stretched over another, because the first sight of a gradient, or of a round outline, holds the picture up for up to a third of a second. */
-:where(.p-wear,.p-seen i,.p-air i,.p-lever,.p-power)::before{content:"";position:absolute;inset:0;transform-origin:0 100%}
-.p-wear,.p-seen i,.p-air i{position:relative}
+:where(.p-seen i,.p-air i,.p-lever,.p-power)::before{content:"";position:absolute;inset:0;transform-origin:0 100%}
+.p-seen i,.p-air i{position:relative}
 :is(.p-seen,.p-air) i::before{transform:scaleX(var(--full,0))}
-.p-race{display:flex;flex-wrap:wrap;justify-content:center;background:var(--plate);border-radius:4px;overflow:hidden}
-.p-race>div{display:grid;align-content:center;min-width:3.7em;padding:.35em .7em .4em;border-left:1px solid oklch(.45 .012 75)}
-.p-race>:first-child{border:0}
-.p-race small{font-size:.8125em;line-height:1.2;color:var(--soft)}
-.p-race b{font:italic 800 1.5em/1 var(--type);font-variant-numeric:tabular-nums}
-.p-race .p-place{background:var(--signal);color:var(--ink)}
-.p-place small{display:none}
-.p-place b{font-size:2.25em}
-.p-wear::before{top:auto;height:4px;background:var(--paper);transform:scaleX(var(--left,0))}
-.p-race [data-hot] :is(b,small){color:var(--signal)}
+.p-race{padding:.2em .4em;border-radius:4px;background:var(--signal);color:var(--ink);font:italic 800 2.25em/1 var(--type);font-variant-numeric:tabular-nums}
 .p-seen{display:flex;align-items:center;gap:.7em;padding:.4em .8em;border-radius:4px;background:var(--plate);font-weight:600}
 .p-seen i{width:9em;height:10px;border-radius:2px;overflow:hidden;background:oklch(.45 .012 75)}
 .p-seen i::before{background:var(--paper)}
@@ -53,8 +44,6 @@
 .p-hud[data-lane=true] .p-low{bottom:max(68px,env(safe-area-inset-bottom))}
 .p-hud[data-lane=true]:has(.p-line:not([hidden])) .p-note{bottom:150px}
 @media (max-aspect-ratio:4/5){
-  .p-race{flex-wrap:nowrap}
-  .p-race>div{min-width:3em;padding:.35em .5em .4em}
   [data-hand=touch]:has(.p-wing:not([hidden])) .p-low{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 180px);padding-right:92px}
   [data-hand=touch][data-left=true]:has(.p-wing:not([hidden])) .p-low{padding:0 var(--gap) 0 92px}
   .p-lane{top:72px}

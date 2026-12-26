@@ -115,10 +115,12 @@ export class Missions {
   // Somebody after him, from round a corner.
   tail(count:number,model="sedan"){
     const g=this.game,h=g.hero,roads=g.plan.tracks.filter(t=>t.way.traffic).flatMap(t=>Array.from({length:Math.floor(t.length/16)},(_,i)=>along(t,8+i*16))).filter(p=>gap(p,h)>60).sort((a,b)=>gap(a,h)-gap(b,h));
+    const from=this.chasers.length;
     for(const p of roads){
       if(this.chasers.length>=count)break;if(!g.flow.unseen(p.x,p.z,p.yaw)&&gap(p,h)<200||g.cars.some(c=>gap(c,p)<8))continue;
       const id="tail"+this.serial++,c=this.car(id,model,p.x,p.z,Math.cos(p.yaw-Math.atan2(h.x-p.x,h.z-p.z))<0?p.yaw+Math.PI:p.yaw,"#24304a");c.driver="goon";c.loan=false;this.chasers.push(c);
     }
+    return this.chasers.slice(from);
   }
   // They pull over and think about their lives.
   release(){for(const c of this.chasers)c.goal={x:c.x+Math.sin(c.yaw)*14,z:c.z+Math.cos(c.yaw)*14,v:0};this.chasers=[];this.pack.boxed=0;this.heat=0}
