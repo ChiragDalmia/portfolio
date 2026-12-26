@@ -335,10 +335,10 @@ const cabin=(s:Story,a:number,b:number,up:number,eye:number,fov:number):Look=>{c
 const drive:Step={
   film:[
     // The end of the first day.
-    {fade:"in",say:["wanted-drive-1","wanted-drive-2","wanted-drive-3"],from:s=>cabin(s,2.9,.5,1.5,1.24,36),to:s=>cabin(s,2.6,.2,1.48,1.26,36),tall:(s,k)=>cabin(s,mix(3,2.7,k),.1,1.55,1.2,56),begin(s,g){for(const id in wave)stand(s,id,wave[id]);clear(g);for(const c of [...g.cars])if(c.driver==="npc"&&c.x>-12&&c.x<34&&c.z>-456&&c.z<-392)g.cars.splice(g.cars.indexOf(c),1);trolley(s,-35.2,-462.4,.8,false);seat(s,g,-24.4,-452.4,.8);s.n.leg=0}},
+    {fade:"in",say:["wanted-drive-1","wanted-drive-2","wanted-drive-3"],from:s=>cabin(s,2.9,.5,1.5,1.24,36),to:s=>cabin(s,2.6,.2,1.48,1.26,36),tall:(s,k)=>cabin(s,mix(3,2.7,k),.1,1.55,1.2,56),begin(s,g){cue(g,g.hero,1,"music:chorus");for(const id in wave)stand(s,id,wave[id]);clear(g);for(const c of [...g.cars])if(c.driver==="npc"&&c.x>-12&&c.x<34&&c.z>-456&&c.z<-392)g.cars.splice(g.cars.indexOf(c),1);trolley(s,-35.2,-462.4,.8,false);seat(s,g,-24.4,-452.4,.8);s.n.leg=0}},
     waving,glass,strip,
   ],
   // He is at the wheel, there is somebody in the other seat, and the road is empty. Everything after this is his.
   end(s,g){const h=g.hero;if(h.ride!=="taxi"||Math.abs(h.x-24.6)>3||h.z<-400)seat(s,g,24.6,-398,0);const c=g.riding!;if(c.vz<9)c.vz=9;c.vx=0;c.mate="khan";s.say("wanted-end-1",1.2)},
 };
-export const mission:Mission={id:"wanted",title:"Driver Wanted",hour:18.3,pay:0,call:"See the place Khan found",song:"home",end:"quiet",at:[-27,-466,0],steps:[opening,lift,hang,straight,crooked,meet,hank,comes,parks,khan,bill,ten,signed,last,clack,letter,drive]};
+export const mission:Mission={id:"wanted",title:"Driver Wanted",hour:18.3,pay:0,call:"See the place Khan found",song:"home",end:"quiet",still:meet,at:[-27,-466,0],steps:[opening,lift,hang,straight,crooked,meet,hank,comes,parks,khan,bill,ten,signed,last,clack,letter,drive]};

@@ -86,3 +86,20 @@ test("somebody the scene has placed stays put when he is walked into",()=>{
   const {b,s,g}=scene({begin:st=>st.put("khan",96,-348,0)}),khan=s.who("khan");b.wait(.1);b.view=0;let close=9;for(let t=0;t<180;t++){b.step({y:1});close=Math.min(close,Math.hypot(khan.x-g.hero.x,khan.z-g.hero.z))}
   assert.ok(close<1.2,"he did walk into him");assert.ok(Math.hypot(khan.x-96,khan.z+348)<1.2,"moved "+Math.hypot(khan.x-96,khan.z+348));
 });
+test("the street holds its tongue while somebody in the story is speaking",()=>{
+  const {b,s,g}=scene({}),pip=g.person("pip","Pip","skater",98,-350);g.actors.push(pip);let n=0;const says=()=>{g.events.length=0;g.speak(pip,"Nice shoes, "+n++);return g.events.some(e=>e.kind==="say")};
+  b.wait(.1);assert.ok(says());s.say("a-one",0);b.wait(.1);assert.ok(s.line);assert.ok(!says());b.wait(4);assert.ok(says());
+  s.mission.still=s.mission.steps[1];b.wait(.1);assert.ok(says());s.mission.still={};s.mission.steps.push(s.mission.still);b.wait(.1);assert.ok(!says(),"nor on a morning without strangers");
+});
+test("the car he is sent to wins over any other that is closer",()=>{
+  const {b,g}=scene({goal:s=>s.go("prop"),begin:s=>{s.car("mine","convertible",94,-352,0);s.car("prop","coupe",98.2,-352,0)}});g.hero.x=95.95;b.wait(.1);const near=g.beside();assert.equal(near.id,"mine");assert.equal(g.beside(g.vehicle("prop")).id,"prop");b.tap("act");assert.equal(g.hero.ride,"prop");
+});
+test("he wakes up at the start of the scene whose opening he closed, or in front of his garage",()=>{
+  const {b,s}=open();b.wait(1);assert.ok(s.film);assert.deepEqual(s.bed,s.missions[0].at);b.tap("act");b.wait(.1);assert.equal(s.step,1);assert.equal(s.bed,undefined);s.done=true;s.replay(0);assert.deepEqual(s.bed.slice(0,2),[-27,-458]);
+});
+test("what he came in, and whatever else is his, waits down the street while a scene is shot",()=>{
+  for(const mine of [true,false]){
+    const {town,b,s}=open(),g=town.game,c=g.car("came","convertible",93,-352,0);c.mine=mine;s.mission.dress=s=>s.place(96,-352,0);g.enter(c);b.wait(.2);assert.ok(s.film);assert.equal(g.hero.ride,"");assert.ok(Math.hypot(c.x-93,c.z+352)>=32,"it is in the picture");
+    if(!mine)continue;g.put(c,97,-351,0);b.tap("act");b.tap("act");b.wait(.7);b.tap("act");b.wait(.1);assert.equal(s.step,1);assert.ok(Math.hypot(c.x-96,c.z+352)>=32,"nor on the mark of the next step");
+  }
+});

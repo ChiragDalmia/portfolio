@@ -3,6 +3,7 @@ import { clamp,random } from "./spatial.ts";
 
 // Five frames, two throws each. The ball hits pins, and pins hit pins. A little off the middle is where the strikes are.
 export const line={x:96,z:-436},back=17,pocket=1.2,ball={r:.46,m:4.6},pin={r:.25,h:1.5},frames=5,wide=2.1;
+export const how="Left and right to aim. Hold {act} for power, let go to throw.";
 export type Pin={x:number;z:number;x0:number;z0:number;vx:number;vz:number;tilt:number;dir:number;down:boolean;out:boolean};
 export type Phase="aim"|"power"|"roll"|"settle"|"over";
 export type Frame={rolls:number[];total?:number};

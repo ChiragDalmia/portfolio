@@ -8,6 +8,10 @@ export type Levels=Record<Bus|"volume",number>&{voice?:number};
 export type Cast={bus?:Bus;into?:AudioNode;level?:number;pan?:number;rate?:number;delay?:number;cut?:number;echo?:number;hold?:number;soft?:boolean;tape?:number;loop?:number;fade?:number;rank?:number};
 type Slot={shape:BiquadFilterNode;out:GainNode;pan:StereoPannerNode;echo:GainNode;live:{source:AudioBufferSourceNode;end:number}[];into?:AudioNode;off?:AudioNode;level:number;until:number};
 export const follow=(v:AudioParam,value:number,now:number,ease=.06)=>v.setTargetAtTime(value,now,ease);
+// What is left of the music, the world and the engines under a line, and how many decibels the middle of the music gives away.
+// For a recording the music sinks. In a chase it stays up and gives away only its middle. A mumble says nothing that the caption does not, so hardly anything moves for it.
+export type Room=0|1|2|3;
+const room:Record<Room,number[]>={0:[1,1,1,0],1:[.36,.42,.36,0],2:[.64,.42,.36,-7],3:[.72,.75,.75,-2]};
 // Whatever this voice was told to do from then on.
 const forget=(s:Slot,at:number)=>{for(const v of [s.out.gain,s.shape.frequency,s.pan.pan,s.echo.gain])v.cancelScheduledValues(at)};
 
@@ -17,7 +21,7 @@ export class Stage {
   buses:Record<Bus,GainNode>;main:GainNode;room:BiquadFilterNode;tone:BiquadFilterNode;duck:GainNode;send:GainNode;
   sends:Record<Bus,GainNode>;slots:Slot[];band:Slot[];hall?:Hall;halls=new Map<Hall,GainNode>();ready=false;
   // Speech pushes these three down and nothing else touches them. The voice itself goes round them.
-  under:Record<"music"|"world"|"engine",GainNode>;mouth:BiquadFilterNode;voice:GainNode;hushed=0;
+  under:Record<"music"|"world"|"engine",GainNode>;mouth:BiquadFilterNode;voice:GainNode;hushed:Room=0;
   // Music that breathes with the kick drum, and an echo that keeps time. Only the city asks for these.
   swell:GainNode;tape?:{into:GainNode;lags:DelayNode[]};concert?:ConvolverNode;
   constructor(audio:AudioContext,small:boolean){
@@ -100,16 +104,14 @@ export class Stage {
   pump(at:number,{depth,hold,down,up}:{depth:number;hold:number;down:number;up:number}){const {gain}=this.swell;gain.setTargetAtTime(depth,at,down);gain.setTargetAtTime(1,at+hold,up)}
   // The band stops where a new part begins. Nobody holds an old chord over it.
   clip(at:number){for(const s of this.band)if(s.until>at+.12){forget(s,at);s.out.gain.setTargetAtTime(0,at,.03);for(const o of s.live){o.source.stop(at+.2);o.end=at+.21}s.until=at+.21}}
-  // Speech is heard over everything. The rest sinks for it, waits a moment in case there is more, and comes back slowly.
-  // At one the music makes room by sinking. At two it is a chase: it stays up and gives away only its middle.
-  hush(on:0|1|2,wait=.25){
-    if(on===this.hushed)return;const now=this.audio.currentTime,fresh=!this.hushed;this.hushed=on;
-    const to=(v:AudioParam,value:number)=>{v.cancelScheduledValues(now);follow(v,value,on?now:now+wait,on?.07:.45)};
-    to(this.under.music.gain,on?on>1?.64:.36:1);to(this.mouth.gain,on>1?-7:0);if(!on||fresh){to(this.under.world.gain,on?.42:1);to(this.under.engine.gain,on?.36:1)}
+  // Speech is heard over everything. The rest sinks for it, waits a moment in case there is more, and is back within half a second.
+  hush(on:Room){
+    if(on===this.hushed)return;const now=this.audio.currentTime;this.hushed=on;
+    [this.under.music.gain,this.under.world.gain,this.under.engine.gain,this.mouth.gain].forEach((v,i)=>{v.cancelScheduledValues(now);follow(v,room[on][i],on?now:now+.08,on?.07:.13)});
   }
   // What a song needs and a race does not: more players, and an echo a dotted eighth long that crosses from side to side, so tunes keep time with themselves.
   reel(){
-    this.band.push(...this.voices(this.small?23:36));
+    this.band.push(...this.voices(this.small?35:36));
     const a=this.audio,into=a.createGain(),thin=a.createBiquadFilter(),dull=a.createBiquadFilter(),back=a.createGain(),lags=[0,1].map(()=>a.createDelay(1));
     thin.type="highpass";thin.frequency.value=260;dull.type="lowpass";dull.frequency.value=3200;back.gain.value=.38;
     into.connect(lags[0]).connect(lags[1]).connect(thin).connect(dull).connect(back).connect(lags[0]);

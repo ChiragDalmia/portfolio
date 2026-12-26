@@ -57,8 +57,8 @@ export const sets:Record<string,Set3>={
   // Safe Enough, out on the boardwalk: the signs of the four bays, what goes in them, and the evidence. The story says where each one is.
   bays:{x:63.4,z:-203,y:1.44,yaw:-Math.PI/2,blocks:[-6.6,-2.2,2.2,6.6].map(x=>wall(x,-1.45,2.3,.24,2.8,0))},
   photos:{x:-116.95,z:340,y:1.2,yaw:-Math.PI/2,blocks:[wall(0,0,1.3,.75,.55,0)]},
-  // What Moxie lands on, a wheel off the car that did not get on the ferry, her card, and the street of paint in the yard behind the school, which is two hundred metres up.
-  mat:{x:55.6,z:-189.2,y:1.44,yaw:0,blocks:[deck(0,0,3,3,.75,0)]},twin:{x:-127,z:337,y:1.2,yaw:.5},pass:{x:57,z:-193.4,y:2.7,yaw:0},course:{x:52,z:-196,y:200,yaw:0},dolly:{x:52,z:-196,y:200,yaw:0},crane:{x:52,z:-196,y:200,yaw:0},
+  // What Moxie lands on, a wheel off the car that did not get on the ferry, and the street of paint in the yard behind the school, which is two hundred metres up.
+  mat:{x:55.6,z:-189.2,y:1.44,yaw:0,blocks:[deck(0,0,3,3,.75,0)]},twin:{x:-127,z:337,y:1.2,yaw:.5},course:{x:52,z:-196,y:200,yaw:0},dolly:{x:52,z:-196,y:200,yaw:0},crane:{x:52,z:-196,y:200,yaw:0},
   ...Object.fromEntries(["ninth",...[0,1,2,3,4,5,6,7].map(i=>"drum"+i),...[0,1,2,3].map(i=>"cloud"+i),...[0,1,2,3,4,5,6].map(i=>"plate"+i)].map(id=>[id,{x:60,z:-198,y:1.44,yaw:0}])),
   // The can with a name on it, on top of the others, and the red smoke behind Vale's plane.
   can:{x:59.48,z:180.62,y:114.095,yaw:Math.PI+.12},smoke:{x:318,z:330,y:-40,yaw:0},

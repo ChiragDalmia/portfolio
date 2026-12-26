@@ -13,7 +13,7 @@ type Lane={move:Mover;who:string;parts:Part[];gone:number};
 const loud:Record<string,number>={bus:1.35,moto:1.2,buggy:1.25,comet:1.15,gold:1.15};
 // The nearest few vehicles keep a rolling and an idling loop each until they are out of earshot.
 export class Traffic {
-  stage:Stage;bank:Bank;lanes:Lane[];wail=0;gulp=0;by=new Map<string,number>();
+  stage:Stage;bank:Bank;lanes:Lane[];hull={x:0,z:0,at:0,v:0};wail=0;gulp=0;by=new Map<string,number>();
   constructor(stage:Stage,bank:Bank){
     this.stage=stage;this.bank=bank;
     this.lanes=Array.from({length:stage.small?2:4},()=>({move:new Mover(stage),who:"",parts:[],gone:0}));
@@ -33,6 +33,9 @@ export class Traffic {
       // Something close going by much faster or slower than you moves the air.
       const gap=Math.hypot(c.vx-me.vx,c.vz-me.vz);if(q.d<10&&gap>11&&now>(this.by.get(c.id)??0)){this.by.set(c.id,now+2.6);if(this.by.size>40)this.by.clear();this.bank.soon("whoosh",b=>this.stage.play(b,{bus:"engine",level:.5*clamp((gap-6)/26)*(1-q.d/16),pan:q.pan,rate:clamp(.72+gap/60,.75,1.5)*vary(.06),cut:9000}),.2,3)}
     }
+    // The ferry is part of the scenery, so nobody drives it and its speed is only how far it has come.
+    const f=game.sets.get("ferry"),{hull}=this;
+    if(f){const dt=now-hull.at,v=Math.hypot(f.x-hull.x,f.z-hull.z)/Math.max(.01,dt);if(dt>.25){if(v<9)hull.v=v;Object.assign(hull,{x:f.x,z:f.z,at:now})}const q=ear.place({...f,y:f.y+3},17,150);if(q.level>.04)near.push({who:"ferry",model:"ferry",speed:hull.v,q,first:q.level*2.4})}
     near.sort((a,b)=>b.first-a.first).splice(this.lanes.length);
     for(const lane of this.lanes){
       const mine=near.find(o=>o.who===lane.who);
@@ -51,7 +54,8 @@ export class Traffic {
   }
   fill(lane:Lane,o:Other,now:number){
     const {audio}=this.stage,rolling="pass:"+o.model,idle="idle:"+o.model;
-    this.bank.ask(rolling,1,2.6);this.bank.ask(idle,1,2.9);
+    // Both or neither: whoever starts without the second one would stand still in silence for the rest of his life.
+    if([this.bank.ask(rolling,1,2.6),this.bank.ask(idle,1,2.7)].some(s=>!s.takes.length&&s.tries<3))return;
     const first=this.bank.pick(rolling);if(!first)return;
     lane.who=o.who;lane.gone=0;
     lane.parts=[first,this.bank.pick(idle)].flatMap((buffer,i)=>{
