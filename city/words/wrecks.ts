@@ -3,7 +3,7 @@ import type { Line } from "../story.ts";
 // 3. FAKE WRECKS. Wednesday, late sun into dusk. Song "strip" from the moment the sedans appear.
 //   call: "Find Skeet at the bowling lane"
 //   Hook: the only man who knows will not say, unless you beat him. Surprise: there is somebody asleep in the back of the car.
-//   Laugh: "I am booked to die in this car on Thursday." Trailer moment: Nana's door coming down and the blue car sliding under it.
+//   Laugh: "Officially, I died in this car in March." Trailer moment: Nana's door coming down and the blue car sliding under it.
 //   Honest route: bowl him, follow at a distance, and the driver hands you the keys himself. Then drive well. Nobody is touched.
 export const words:Record<string,Line>={
   // FILM lane, silent 1. (92,-428). Skeet polishing a ball with his own sleeve, one foot up on the bench, waiting to be asked. Moxie leans
@@ -16,8 +16,8 @@ export const words:Record<string,Line>={
 
   // PLAY "bowl". mark: the lane. uses: ["bowl"]
   // Five frames each, turn about, on the city's own lane. Skeet throws one ball a frame and stands behind him and helps.
-  // On a good day he has 58 or more. On the second try he has his average, and on the third he has three.
-  // lost: ["Skeet wins","He has asked for a statue. He has asked who does statues."]
+  // He keeps just far enough ahead that the last ball decides it: by seven pins, then by five, then by none. Another take starts at the fourth frame.
+  // lost: ["Skeet wins","He has asked for a statue. Moxie says the last two frames don't count."]
   // lost: ["Again","The pins are still there. That was the problem."]
   // lost: ["Best of three","He is telling Moxie about it. She was here."]
   // One each time they start again:
@@ -29,11 +29,14 @@ export const words:Record<string,Line>={
   "wrecks-strike-2":["skeet","I was about to tell you to do that!"],
   "wrecks-strike-3":["skeet","That's my ball. That's just my ball working."],
   "wrecks-strike-4":["skeet","Yeah, well, it's not a sport."],
-  // A gutter or next to nothing, one of:
+  // A gutter, one of:
   "wrecks-gutter-1":["skeet","That's how I open. Lets the lane relax."],
   "wrecks-gutter-2":["skeet","Leave it. The gutter's where I do my best work."],
   "wrecks-gutter-3":["skeet","I'm not laughing. I've got a condition."],
   "wrecks-gutter-4":["skeet","See, now I feel bad. I don't, but I could."],
+  // Down the middle, and nothing falls, one of:
+  "wrecks-miss-1":["skeet","It moved! Pins do that when I look at them."],
+  "wrecks-miss-2":["skeet","So close. That's bowling for no."],
   // Waiting, one of:
   "wrecks-idle-1":["skeet","You throwing it or adopting it?"],
   "wrecks-idle-2":["skeet","I bowled a perfect game once. Lights were off."],
@@ -44,7 +47,7 @@ export const words:Record<string,Line>={
   // (8,-460), and turns up the street. Moxie sees it first.
   "wrecks-tip-1":["skeet","I let you have that. Somebody write that down."],
   "wrecks-tip-2":["moxie","Nobody's writing it down."],
-  "wrecks-tip-3":["skeet","Port 510 Cargo, by the docks. They wash them at Gull Gas first."],
+  "wrecks-tip-3":["skeet","Port 510 Cargo, by the docks. They wash them at the gas station first."],
   "wrecks-tip-4":["moxie","Wash them like that blue one? That one there? Leaving?"],
 
   // As Max gets on her bike:
@@ -80,18 +83,17 @@ export const words:Record<string,Line>={
   "wrecks-keys-5":["mover","Suit yourself. It's scrap anyway. Lovely engine."],
 
   // PLAY "strip". mark: (22.4,-436) facing south in the blue hatch. todo: "Get to Nana's before the door shuts". Countdown on screen.
-  // He is hardly in the seat when three sedans come round the corner behind him, and somebody sits up in the seat beside him. Say strip-1 to strip-3 in the
-  // first straight. Then down the strip, and west to (-267,411). At about z 0 the supermarket cart crosses the road, in no hurry.
+  // He is hardly in the seat when the one beside him says good evening, and three sedans come round the corner. Everybody says his piece before the
+  // clock starts, because the run belongs to the horns. Then down the strip, and west to (-267,411). At about z 0 the supermarket cart crosses the road, in no hurry.
   // It can go wrong on the clock or by being boxed in.
   // lost: ["The door is shut","Nana does not open doors twice. She made an exception."]
   // lost: ["Boxed in","Three cars, one gap, and you were very polite about it."]
   // lost: ["Once more","Invoice would like it noted that he was facing backwards."]
   "wrecks-strip-1":["invoice","Good evening. Please do not brake suddenly."],
   "wrecks-strip-2":["max","How long have you been there?"],
-  "wrecks-strip-3":["invoice","I am booked to die in this car on Thursday. I came early."],
-  "wrecks-strip-4":["nana","Nana Bolt. My door drops in forty. It doesn't stop."],
-  "wrecks-strip-5":["max","Not now."],
-  "wrecks-strip-6":["nana","The motor's warm. Ten seconds. Don't lift. Duck."],
+  "wrecks-strip-3":["invoice","Officially, I died in this car in March. I sleep very well in it."],
+  "wrecks-strip-4":["nana","Nana Bolt. Moxie called. My garage door drops in forty seconds."],
+  "wrecks-strip-6":["nana","I can hear you. Don't lift. Duck."],
   // The tenth cart, crossing at about z 0:
   "wrecks-cart-1":["invoice","That trolley has right of way."],
   // One street before the harbour:
@@ -111,11 +113,10 @@ export const words:Record<string,Line>={
   "wrecks-slow-2":["nana","That's six seconds. Buy them back."],
   "wrecks-slow-3":["invoice","My head has met the other window."],
   "wrecks-slow-4":["nana","It's a hatch. Hit nothing. It feels everything."],
-  // Off the road to Nana's, one of:
-  "wrecks-wrong-1":["nana","South. The sea's on your left. South."],
-  "wrecks-wrong-2":["nana","Wrong street. Eight seconds. Turn."],
-  "wrecks-wrong-3":["invoice","This is a scenic route. I do not bill for those."],
-  "wrecks-wrong-4":["nana","You're leaving. Don't leave. Turn."],
+  // Any street will do. Off the strip, one of:
+  "wrecks-wrong-1":["nana","That's not the strip. Fine. Follow the arrows."],
+  "wrecks-wrong-2":["invoice","This is a scenic route. I do not bill for those."],
+  "wrecks-wrong-3":["nana","Long way round. Drive it like the short one."],
 
   // FILM proof, silent 1. The door hits the ground behind them. Nana is already reading the number off the bonnet, wrench in hand.
   // On the last two lines Invoice takes a bolt out of his breast pocket and holds it to the light like a jewel. Cut on it.
