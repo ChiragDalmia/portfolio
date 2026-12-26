@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import {afterEach,beforeEach,test} from "node:test";
 import {fresh,keys,readable,verify,version} from "../city/save.ts";
 import {count} from "../city/story.ts";
+import {plan} from "../city/plan.ts";
+import {World} from "../city/world.ts";
 import {Store} from "../app/explore/_city/store.ts";
 
 const disk=new Map();
@@ -57,9 +59,14 @@ test("the last city's save keeps what was owned and learnt, and starts this stor
   const {at,...own}=fifth;assert.ok(at);assert.deepEqual(verify(fifth),{...own,version,mission:0,take:0,done:false});
 });
 test("this version comes back exactly as it was written, with the mark to restart from",()=>{
-  const good={...fresh({sound:1,keys:{...keys,act:"KeyF"}}),name:"Ada",mission:3,take:2,cash:420,parcels:[2,5],best:{flat:14.2},certs:["labels"],owned:["moto"],kit:["shoes"],look:2,shops:{mango:{stock:4,price:1,staff:true,till:12,got:90}},at:{x:90,z:-340,yaw:1}};
+  const good={...fresh({sound:1,keys:{...keys,act:"KeyF"}}),name:"Ada",mission:3,take:2,cash:420,parcels:[2,5],best:{flat:14.2},certs:["labels"],owned:["moto"],kit:["shoes"],look:2,shops:{mango:{stock:4,price:1,staff:true,till:12,got:90}},at:{x:90,y:2,z:-340,yaw:1}};
   assert.equal(good.version,6);assert.deepEqual(verify(good),good);assert.deepEqual(verify(JSON.parse(JSON.stringify(good))),good);
   const won={...good,mission:count-1,take:0,done:true};assert.deepEqual(verify(won),won);
+});
+test("he wakes up on the floor he closed the page on, and not on the roof over it",()=>{
+  // The end of the third scene, inside Nana Bolt's doorway.
+  const world=new World(plan([])),wake=at=>{const {x,y,z}=verify({version,at:{yaw:0,...at}}).at;return world.floor(x,z,y)};
+  assert.ok(wake({x:-257.4,y:1.2,z:394.6})<2);assert.ok(wake({x:-257.4,y:10.2,z:394.6})>10);assert.ok(wake({x:-150,y:12,z:287})>11);assert.ok(wake({x:-257.4,z:394.6})>10,"an older save has no height");
 });
 test("any odd save reads as something playable",()=>{
   for(const raw of [undefined,null,7,"save",[],{},{version:99},{version:7,mission:3},{version:6},{version:5},{version:4},{version:3},{version:1,preferences:7},{version:6,settings:[],best:"x",at:null,parcels:{},shops:[],name:{},owned:"plane",take:"2"}]){

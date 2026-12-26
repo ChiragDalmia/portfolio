@@ -45,6 +45,10 @@ test("a good clean race is won inside the first two takes, with the ferry told i
   h.film();h.story.place(38.4,-458,-1.5);h.b.wait(.3);for(let i=0;i<8&&!h.log.won;i++)h.film();assert.ok(h.log.won);
   assert.ok(Math.abs(h.game.cars.length-before)<=1,"cars "+before+" then "+h.game.cars.length);assert.equal(h.story.extras.size,0);assert.equal(h.story.fleet.size,0);assert.equal(h.game.vehicle("taxi"),undefined);assert.ok(!h.story.n.turn&&!h.story.n.slow)});
 
+test("whoever leaves the race halfway, shot again, gives the street its traffic back",()=>{
+  const {town,b}=open("take"),s=town.story,g=town.game,traffic=()=>g.cars.filter(c=>c.driver==="npc").length;s.home();b.wait(1);const was=traffic();assert.ok(was>20);
+  for(let i=0;i<2;i++){s.replay(8);b.wait(1);s.skip();b.wait(1);assert.ok(traffic()<was/2);s.home();b.wait(1);assert.equal(traffic(),was)}
+});
 test("a clumsy driver who keeps trying gets a podium",()=>{const h=drive({},{skill:.8,shaky:.5,boost:false});assert.ok(h.story.step>=6);assert.ok(h.log.retries<=3,h.log.retries+" retries")});
 
 test("Duke is with him on the last lap, however the race went",()=>{for(const how of [{skill:.9,tyre:"Medium"},{skill:.86,shaky:.25,tyre:"Hard",pits:[2]},{skill:.94,tyre:"Hard",pits:[2]}]){

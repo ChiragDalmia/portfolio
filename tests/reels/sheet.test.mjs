@@ -129,8 +129,15 @@ test("anywhere in a bay the button puts the drum down, whoever stands near",()=>
 test("everybody in the yard stands on the ground, and three cones or a walk is what he is told",()=>{
   const h=open("sheet",{take:6}),{b,town,game:g}=h,s=town.school,said=[];const was=town.tell.bind(town);town.tell=t=>{said.push(t);was(t)};b.wait(1);assert.equal(town.room.kind,"yard");
   for(const id of ["khan","moxie","invoice","grip","painter","judge0","judge1","judge2"])assert.ok(Math.abs(g.actor(id).y-town.room.y)<.35,id+" is at "+(g.actor(id).y-town.room.y));
-  for(let i=0;i<2000&&!s.over;i++)b.step({...idle,y:1,x:Math.sin(i*.05)});assert.ok(said.some(t=>/Three cones down/.test(t))===s.hits>2,said.join("|"));while(s.over)b.step();
+  for(let i=0;i<2000&&!s.over;i++)b.step({...idle,y:1,x:Math.sin(i*.05)});assert.ok(said.some(t=>/Too many cones down/.test(t))===s.hits>2,said.join("|"));while(s.over)b.step();
   said.length=0;b.step({y:1});b.off();b.wait(.5);assert.ok(said.some(t=>/Back in the car/.test(t)),said.join("|"));
+});
+test("the cone course gets kinder after three lost takes and again after six, and says how it is done",()=>{
+  const h=open("sheet",{take:6}),{b,town}=h,s=town.school,said=[],was=town.tell.bind(town);town.tell=t=>{said.push(t);was(t)};b.wait(1);
+  for(const [cones,left] of [[2,26],[2,26],[2,26],[3,31],[3,31],[3,31],[5,41],[5,41]]){
+    assert.deepEqual([s.left,s.todo.endsWith(" of "+cones)],[left,true],s.tries+" lost: "+s.todo);s.hits=cones;b.wait(.1);assert.ok(!s.over);s.hits++;b.wait(.1);assert.ok(s.over);assert.match(said.at(-1),/Brake before the gate|Slow in, quick out/);while(s.over)b.step();
+  }
+  assert.equal(said.filter(t=>/three cones now/.test(t)).length,1);assert.equal(said.filter(t=>/five cones now/.test(t)).length,1);s.time=33;b.wait(.1);assert.ok(!s.over);s.time=0;lap(h);assert.ok(town.certs.has("cones"));
 });
 test("a new film never opens under the last thing said, and Vale has turned to us by the end of his shot",()=>{
   const h=open("sheet",{take:3,films:"watch"}),{b,town,story:s}=h;b.wait(.4);s.say("sheet-slow-1",0);b.wait(.3);assert.ok(s.line);town.school.pass("labels");for(let i=0;i<9&&!s.film;i++)b.step();assert.equal(s.step,4);assert.notEqual(s.line?.id,"sheet-slow-1");

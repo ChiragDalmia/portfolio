@@ -111,7 +111,8 @@ export function face(b:{yaw:number;pitch:number;roll:number},[l,u,f]:Axes){
 function soar(b:Body,s:Spec,world:World,input:Drive,dt:number){
   const on=b.ground,{go}=input,clear=b.y-Math.max(0,world.floor(b.x,b.z,b.y,.75)),w=b.wing??={throttle:clear>3?.8:0,p:0,q:0,stall:0,low:0,right:0},power=input.power??+input.boost,side=input.yaw??0;let pull=input.pitch??0;
   // Forward was the throttle on the run. Held on into the air it is still that, until it has been let go of once.
-  if(on&&go>0)w.run=true;else if(go<=0&&pull<=0)w.run=false;if(w.run)pull=Math.max(0,pull);
+  // A thumb that slides from up to down has let go too. Two keys held at once have not.
+  if(on&&go>0)w.run=true;else if(go<0||!go&&pull<=0)w.run=false;if(w.run)pull=Math.max(0,pull);
   const e=axes(b),[l,u,f]=e,fly=[b.vx,b.vy,b.vz],ease=(k:number)=>Math.min(1,k*dt);
   const v=Math.hypot(...fly),air=clamp((680-b.y)/200);let fore=dot(fly,f);
   b.touch=Math.max(0,b.touch-dt);w.right=Math.max(0,w.right-dt);b.held=input.hop;

@@ -1,3 +1,11 @@
+test("nobody is ever sent to a mark in the air or on the water, and a late story picks up every scene by itself",()=>{
+  for(const [index,m] of missions.entries())m.steps.forEach((step,take)=>{
+    if(!step.mark&&!step.film)return;const where=m.id+" step "+take,town=new Town(city,{name:"Max",mission:index,take}),s=town.story,g=town.game,b=new Bot(town);town.expects=true;Object.assign(g.hero,{x:93,z:-330});b.wait(.1);
+    // Somebody who came in by the door of one project finds the scene where it began.
+    s.load({missions,sets,script});const {x,y,z}=s.next,land=g.world.floor(x,z,g.world.land(x,z)+1);assert.ok(y===undefined&&land>.4&&!g.world.water(x,z),where+" sends him to "+[x,y,z]);
+    if(!take&&index)return;b.wait(.1);assert.ok(s.started,where+" waits for him");assert.equal(s.step,take,where);
+  });
+});
 // What every mission has to keep to, without knowing anything about what happens in it.
 import test from "node:test";
 import assert from "node:assert/strict";

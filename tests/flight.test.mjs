@@ -53,6 +53,13 @@ test("it is off the runway long before the end, and off the water",()=>{
   const c=body("plane",478,world.floor(478,-104,9),-104,0);fly(c,20,{go:1},c=>c.y>world.floor(c.x,c.z,c.y)+.3);assert.ok(c.z<64,`z ${c.z.toFixed()}`);
   const s=body("plane",350,0,-440,0);fly(s,9,(b,t)=>({power:1,pitch:t>1.6&&b.pitch>-.3?.5:0}),b=>b.y>12);assert.ok(s.y>12);
 });
+test("one thumb that slides up, down and up again flies the whole way, and a second key does not take the throttle away",()=>{
+  // Glass sends one number for both: up is the throttle on the ground and nose down in the air.
+  const thumb=y=>({go:y,pitch:-y}),roll=()=>{const b=body("plane",478,world.floor(478,-104,9),-104,0);fly(b,20,thumb(1),b=>v(b)>27);return b},high=b=>b.y>world.floor(b.x,b.z,b.y)+18;
+  const b=roll();fly(b,.2,(b,t)=>thumb(1-t*10));fly(b,6,thumb(-1),high);assert.ok(high(b)&&b.pitch<-.2,"never climbed");fly(b,.2,(b,t)=>thumb(t*10-1));const t=fly(b,4,thumb(1),b=>b.pitch>.1);assert.ok(t<3,"the nose stays "+(-b.pitch*57).toFixed()+" degrees up");
+  // Both keys down are no throttle either way, and he still has the first one down when he lets go of the second.
+  const k=roll();fly(k,3,{go:0,pitch:1},k=>k.pitch<-.25&&!k.ground);assert.ok(!k.ground);fly(k,2,thumb(1),k=>{assert.ok(k.pitch<.02,"sent back into the ground");return false});fly(k,.1,{});fly(k,4,thumb(1),k=>k.pitch>.1);assert.ok(k.pitch>.1);
+});
 test("it lands on the sea and on the runway and stops",()=>{
   const b=aloft(20,36,0);let hit=0;fly(b,40,b=>({pitch:b.y<5&&v(b)>12?.16:0,power:-1}),b=>{hit=Math.max(hit,b.crash);return b.ground&&v(b)<1});assert.ok(b.ground&&b.y===0&&hit===0,`${b.y} ${hit}`);assert.ok(Math.abs(b.roll)<.05&&Math.abs(b.pitch)<.1);
   const r=aloft(24,34,0,478,-420);fly(r,40,r=>({pitch:Math.max(-.6,Math.min(.6,(-(r.y-3.4)*.24-1-r.vy)*.12+(r.z>-150?.05:0))),power:r.z<-130?+(v(r)<30):-1}),r=>r.ground&&v(r)<1);assert.ok(r.ground&&r.z>-125&&r.z<64&&r.y>3,`z ${r.z.toFixed()} y ${r.y.toFixed()}`);

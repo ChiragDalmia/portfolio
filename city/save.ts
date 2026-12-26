@@ -13,7 +13,7 @@ export type Save={
   version:6;mission:number;take:number;done:boolean;cash:number;parcels:number[];best:Records;
   // An empty name means nobody has asked yet.
   name:string;certs:Cert[];owned:string[];kit:string[];look:number;shops:Ledger;
-  at?:{x:number;z:number;yaw:number};settings:Settings;
+  at?:{x:number;y?:number;z:number;yaw:number};settings:Settings;
 };
 export const version=6;
 export const keys={up:"KeyW",down:"KeyS",left:"KeyA",right:"KeyD",run:"ShiftLeft",hop:"Space",act:"KeyE",map:"KeyM",reset:"KeyR",veer:"KeyQ",slow:"KeyZ"};
@@ -69,7 +69,7 @@ export function verify(raw:unknown):Save {
   for(const id of games){const n=own[id];if(typeof n==="number"&&n>=0&&n<1e5)best[id]=n}
   return {
     version,mission:old?0:whole(s.mission,9,0),take:old?0:whole(s.take,40,0),done:!old&&s.done===true,cash:whole(s.cash,1e7,0),parcels:[...new Set<number>(parcels)].sort((a,b)=>a-b),best,
-    ...!old&&[at.x,at.z,at.yaw].every(Number.isFinite)?{at:{x:number(at.x,west,easternmost,0),z:number(at.z,north,southern,0),yaw:(at.yaw as number)%(Math.PI*2)}}:{},
+    ...!old&&[at.x,at.z,at.yaw].every(Number.isFinite)?{at:{x:number(at.x,west,easternmost,0),y:number(at.y,-9,60,60),z:number(at.z,north,southern,0),yaw:(at.yaw as number)%(Math.PI*2)}}:{},
     name:typeof s.name==="string"&&s.name?tidy(s.name):"",certs:some(s.certs,["labels","cones","course"]),owned:some(s.owned,rides),kit:some(s.kit,["shoes","fins"]),look:whole(s.look,4,0),shops:books(s.shops),
     settings:settle(s.settings),
   };

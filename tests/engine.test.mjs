@@ -33,6 +33,10 @@ test("winning leaves him where he is, and the next scene waits for him",()=>{
   b.wait(.2);b.board("prop",{seconds:30});s.takes=2;b.wait(2.3);assert.equal(s.index,1);assert.equal(town.todo,"Find Khan");b.off();const {x,z}=g.hero;b.wait(5);assert.ok(Math.hypot(g.hero.x-x,g.hero.z-z)<1);assert.equal(s.started,false);assert.equal(town.save().take,0);
   let jump=0;b.watch.push(()=>{jump=Math.max(jump,Math.hypot(g.hero.vx,g.hero.vz))});b.until(()=>s.started,()=>town.goal,{seconds:40});assert.equal(town.todo,"Here");assert.ok(jump<20);
 });
+test("a retry in the same car, however far away it was lost, starts at the mark with everything he sees",()=>{
+  const {b,s,g}=scene({mark:[96,-352,1,"first"],tick:s=>s.takes===1&&s.time>1?"fail":false});
+  b.wait(.2);assert.equal(g.hero.ride,"first");g.put(g.riding,300,-100,2);g.riding.driver="hero";b.wait(1.2);assert.ok(s.failed);const emit=g.emit.bind(g);let e;g.emit=(kind,p,force,what)=>{if(what==="retry")e={...p};emit(kind,p,force,what)};b.choose("One more take");assert.ok(Math.hypot(e.x-96,e.z+352)<1,"the retry is at "+[e.x,e.z]);assert.ok(Math.hypot(g.hero.x-96,g.hero.z+352)<1);
+});
 test("a set can move, and its walls go with it",()=>{
   const {town,b,s}=open({mission:0,take:1}),w=town.game.world;b.wait(.2);assert.ok(w.hit(60,-352,.4,1,1.7));s.move("crate",{x:70,z:-352,yaw:1});assert.ok(!w.hit(60,-352,.4,1,1.7));assert.ok(w.hit(70,-352,.4,1,1.7));s.strike("crate");assert.ok(!w.hit(70,-352,.4,1,1.7));
 });
@@ -42,8 +46,8 @@ test("a side game the scene asks for runs in the middle of a chase",()=>{
 test("the button that skips a film does not throw him out of the car it left him in",()=>{
   const {town,b,s}=open(),m=s.missions[0];m.steps[0].end=st=>{st.car("prop","coupe",96,-346,0);st.ride("prop")};b.wait(1);for(let i=0;i<20;i++)b.step({jump:true});assert.equal(town.game.hero.ride,"prop");b.step();b.tap("jump");b.wait(.2);assert.equal(town.game.hero.ride,"");
 });
-test("a late reel never snatches anybody off the road",()=>{
-  const log=[],town=new Town(city,{name:"Ada",mission:0,take:1}),b=new Bot(town);town.expects=true;b.wait(1);b.go({x:93,z:-330});const x=town.game.hero.z;town.story.load(reel(log));b.wait(1);assert.ok(Math.abs(town.game.hero.z-x)<1);assert.equal(town.story.started,false);
+test("a late reel still puts him back in the scene he was in, once his hands are free",()=>{
+  const log=[],town=new Town(city,{name:"Ada",mission:0,take:1}),b=new Bot(town);town.expects=true;b.wait(1);b.go({x:93,z:-330});town.open({title:"Moxie",text:"",rows:[]});town.story.load(reel(log));b.wait(1);assert.equal(town.story.started,false);town.close();b.wait(.2);assert.equal(town.story.step,1);assert.ok(Math.abs(town.game.hero.z+352)<1);
   const n=new Town(city,{name:"Ada"}),c=new Bot(n);n.expects=true;c.wait(2);assert.ok(n.holding);n.story.load(reel(log));c.wait(.2);assert.ok(n.story.film);
 });
 // The same reel with one step of the test's own in place of the last two, already begun.

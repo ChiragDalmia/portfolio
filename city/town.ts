@@ -162,8 +162,8 @@ export class Town {
     this.spots.forEach((s,i)=>{const d=gap(s,h);if(c&&!s.ride||d>s.r||s.y!==undefined&&Math.abs(s.y-h.y)>3)return;const k=d+(s.ride?-3:0)+i*.01-(i<this.ours?99:0);if(k<cost){cost=k;best=s}});
     // With nowhere to go and somebody talking, he is listening.
     if(!c&&!(s.now&&!s.quiet&&!s.goal)){const {goal}=this,v=g.beside(goal);
-      // Nothing else is on offer beside the car the scene is about.
-      if(v&&g.gap(v,h)<cost&&!(s.now&&goal&&goal!==v&&"model" in goal&&gap(goal,h)<7))best={x:v.x,z:v.z,r:0,text:this.label(v),go:()=>g.enter(v)}}
+      // Nothing else is on offer beside the car the scene is about, and no car on the mat of the door it is about.
+      if(v&&g.gap(v,h)<cost&&!(s.now&&goal&&goal!==v&&("model" in goal?gap(goal,h)<7:best&&gap(goal,best)<1)))best={x:v.x,z:v.z,r:0,text:this.label(v),go:()=>g.enter(v)}}
     if(best)g.prompt=best;
   }
   label(c:Vehicle){const on=specs[c.model].kind==="bike"||c.model==="jetski"?"Get on ":"Get in ";return c.id==="first"?on+"Moxie's bike":c.id==="gold"?on+"Duke's gold car":c.id==="taxi"?on+"the taxi":c.id==="blue"?on+"the blue car":c.id==="wings"?on+"Cap Ferro's plane":c.id==="boat"?on+"Cap Ferro's boat":c.mine?on+"your "+called(c.model):c.loan?on+"the "+called(c.model):"Take the "+called(c.model)}
@@ -171,9 +171,10 @@ export class Town {
   *pins():Generator<Loose>{for(const p of new Bowl().pins)yield this.piece("pin",p.x0,p.z0,.44)}
   piece(kind:Loose["kind"],x:number,z:number,size:number):Loose{const px=line.x+x,pz=line.z-z,o={kind,x:px,z:pz,y:this.game.world.land(px,pz)+.06,yaw:0,size,tint:kind==="ball"?"#3a6fd0":"#fff7e8",vx:0,vy:0,vz:0,spin:0,tilt:0,gone:1e12} as Loose;o.at=o;return o}
   lane(){const g=this.game;this.bowl=new Bowl(g.tick);Object.assign(g.hero,{x:line.x+.9,z:line.z+1.1,yaw:Math.PI,vx:0,vz:0});this.held=true;this.show();this.tell(how,9)}
+  // The ball stands on its lowest point, so turning it about its middle also moves that point.
   show(){
     const g=this.game,b=this.bowl;g.items=g.items.filter(o=>!this.rail.includes(o));this.rail=[];
-    if(!b)this.rail=[...this.pins()];else{for(const p of b.pins)if(!p.out){const o=this.piece("pin",p.x,p.z,.44);o.tilt=p.tilt;o.yaw=Math.PI-p.dir;this.rail.push(o)}if(b.phase!=="over"){const o=this.piece("ball",b.x+(b.phase==="aim"||b.phase==="power"?Math.sin(b.aim)*.6:0),b.z+.1,ball.r/1.1);o.y+=.02;o.tilt=b.z/ball.r;this.rail.push(o)}}
+    if(!b)this.rail=[...this.pins()];else{for(const p of b.pins)if(!p.out){const o=this.piece("pin",p.x,p.z,.44);o.tilt=p.tilt;o.yaw=Math.PI-p.dir;this.rail.push(o)}if(b.phase!=="over"){const o=this.piece("ball",b.x+(b.phase==="aim"||b.phase==="power"?Math.sin(b.aim)*.6:0),b.z+.1,ball.r/1.1);const t=-b.z/ball.r;o.tilt=t;o.y+=.02+ball.r*(1-Math.cos(t));o.z-=ball.r*Math.sin(t);this.rail.push(o)}}
     g.items.push(...this.rail);
   }
   play(dt:number,cmd:Command){

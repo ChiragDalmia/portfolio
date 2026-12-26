@@ -16,7 +16,7 @@ const late:Record<"labels"|"clouds"|"cones",[title:string,text:string][]>={
   clouds:[["Out of time","Every cloud costs five seconds. It was quite a good colour, though."],["Out of time","Two of those drums must never meet. You introduced them."]],
   cones:[["Out of time","Slow in, quick out. Not slow in, slow out, lunch."],["Out of time","The cones waited as long as they could."]],
 };
-const knocked:[string,string][]=[["Three cones down","They are in a cone hospital. It is a shed."],["Three cones down","You went through the gate. So did the gate."]];
+const knocked:[string,string][]=[["Too many cones down","They are in a cone hospital. It is a shed. Brake before the gate."],["Too many cones down","You went through the gate. So did the gate. Slow in, quick out."]];
 const lost=(s:Story,test:"labels"|"cones")=>(why:Loss,n:number)=>why==="out"?["Back in the car","It is a driving test. The driving is most of it."] as [string,string]:(why==="hit"?knocked:late[test==="labels"&&s.town.school.wrong>1?"clouds":test])[n%2];
 // One of four, in turn, and only when nobody is talking.
 const one=(s:Story,base:string,every=0,of=4)=>{
@@ -121,8 +121,8 @@ function chase(s:Story,g:Game,dt:number){
   const c=g.sets.get("crane");if(c)c.t+=wrap(angle(c,g.hero)-c.yaw-c.t)*Math.min(1,dt*1.6);
 }
 const cones=(s:Story):Dress=>({lost:lost(s,"cones"),hear(news,n){
-  const g=s.game,score=(text:string)=>s.move("course",{text});if(news==="cone")score(["321","22-","1--"][Math.min(2,s.town.school.hits-1)]);else if(news==="gate"&&!s.town.school.hits)score(marks[n%5]);else if(news==="again")score("---");
-  if(news==="cone"){s.cut();if(n>4&&n<8&&!s.n.bent){s.n.bent=1;s.say("sheet-cone-4",0)}else one(s,"cone",0,3)}
+  const g=s.game,score=(text:string)=>s.move("course",{text});if(news==="cone")score(["321","22-","1--"][Math.min(2,s.town.school.hits-1)]);else if(news==="gate"&&!s.town.school.hits)score(marks[n%5]);else if(news==="again"){score("---");if(n===3||n===6)s.town.tell("You may hit "+(n>3?"five":"three")+" cones now, and there is more time. Brake before the gate.")}
+  if(news==="cone"){s.cut();if(n>4&&n<8&&!s.n.bent){s.n.bent=1;s.say("sheet-cone-4",0)}else if(s.town.school.tries<3)one(s,"cone",0,3)}
   else if(news==="gate"&&(n===3||n===6||n===8)&&!s.town.school.hits)one(s,"gate",3);
   else if(news==="pass"){g.actors=[];for(const name of ["course","dolly","crane"])s.strike(name);
     // The film has the picture from this very tick, so nobody sees the classroom he comes back through.

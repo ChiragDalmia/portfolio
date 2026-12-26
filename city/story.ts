@@ -34,6 +34,8 @@ export type Mission={id:string;title:string;hour:number;pay:number;opens?:string
   call?:string;follow?:boolean;
   // It ends in silence: no fanfare, no paper in the air. The "win" it sends has no force in it.
   end?:"quiet";
+  // Puts back what the scene took out of the city, for whoever walks out halfway.
+  leave?:(g:Game)=>void;
   // Until this step begins nobody in the street has anything to say.
   still?:Step;
   air?:Partial<Air>;song?:string;at:Mark;dress?:(s:Story,g:Game)=>void;steps:Step[]};
@@ -69,12 +71,13 @@ export class Story {
     this.trail=new Trail(game.plan);
   }
   people:Record<string,string>={};corners:(s:Story)=>Spot[]=()=>[];
-  load({missions,sets,script,people={},corners=()=>[]}:Reels,voices:Record<string,number>={}){if(!this.ready&&(this.town.hold>=8&&this.game.hero.ride||this.town.expects&&(this.index||this.from)))this.prompt=false;this.people=people;this.corners=corners;this.missions=missions;this.sets=sets;this.script=script;this.voices=voices}
+  // Whoever was halfway through a scene is put back in it, however late this comes. Only a first visitor who has found himself a car keeps it.
+  load({missions,sets,script,people={},corners=()=>[]}:Reels,voices:Record<string,number>={}){if(!this.ready&&this.town.hold>=8&&this.game.hero.ride)this.prompt=false;this.people=people;this.corners=corners;this.missions=missions;this.sets=sets;this.script=script;this.voices=voices}
   get ready(){return this.missions.length>0}
   get mission():Mission|undefined{return this.done?undefined:this.missions[this.index]}
   get now():Step|undefined{return this.started?this.mission?.steps[this.step]:undefined}
-  // Between scenes the city is his. The next one starts where the crew is waiting.
-  get next(){const m=this.mission;if(!m||this.started)return;const [x,z,,,y]=m.steps[this.from]?.mark??m.at;return {x,z,y}}
+  // Between scenes the city is his. The next one starts where the crew is waiting, which is never the mark of a later step: that can be up in the clouds.
+  get next(){const m=this.mission;if(!m||this.started)return;const [x,z,,,y]=m.at;return {x,z,y}}
   get goal():Place|undefined{return this.film?undefined:this.started?this.now?.goal?.(this):this.next}
   get todo(){const t=this.film?"":this.started?this.now?.todo:this.mission?.call??"";return typeof t==="function"?t(this):t??""}
   get uses(){return this.film?undefined:this.now?.uses}
@@ -126,8 +129,8 @@ export class Story {
   }
   walk(id:string,x:number,z:number,pace=2.2){const a=this.who(id);Object.assign(a,{state:"follow",goal:{x,z},home:{x,z},pace,clip:undefined});return a}
   car(id:string,model:string,x:number,z:number,yaw:number,color="#24304a",y?:number){const g=this.game,c=g.vehicle(id)??g.car(id,model,x,z,yaw,color,y);g.put(c,x,z,yaw,y);c.color=color;c.keep=c.loan=true;c.mate="";this.fleet.add(id);return c}
-  // Behind the wheel of something, wherever that is.
-  ride(id:string){const g=this.game,c=this.go(id),h=g.hero;if(h.ride===id){c.driver="hero";return c}if(g.riding)g.riding.driver="";g.enter(c);Object.assign(h,{x:c.x,y:c.y,z:c.z,yaw:c.yaw});return c}
+  // Behind the wheel of something, wherever that is. If it has just been moved he has moved with it.
+  ride(id:string){const g=this.game,c=this.go(id),h=g.hero;if(h.ride===id)c.driver="hero";else{if(g.riding)g.riding.driver="";g.enter(c)}Object.assign(h,{x:c.x,y:c.y,z:c.z,yaw:c.yaw});return c}
   // In a film the hero goes where he is told, on foot or at the wheel.
   stroll(x:number,z:number,run=false){this.to={x,z,run}}
   drive(x:number,z:number,v=16){this.to={x,z,v}}
@@ -175,8 +178,8 @@ export class Story {
   replay(index:number){this.again=true;this.done=false;this.index=index;this.from=0;this.takes=1;this.start()}
   // Back to the shop from a scene that was only being shot again.
   home(){
-    const t=this.town,g=this.game;this.again=this.started=this.failed=false;this.film=g.focus=undefined;this.cut();t.school.clear();t.games.halt();t.bowl=undefined;t.close();this.act();if(t.room)t.exit();
-    this.index=count-1;this.step=this.from=0;this.takes=1;this.done=true;this.n={};this.song="";this.air={...dry};this.dawn=8.2;this.cuts++;this.clean(true);this.place(...shop);
+    const t=this.town,g=this.game,m=this.mission;this.again=this.started=this.failed=false;this.film=g.focus=undefined;this.cut();t.school.clear();t.games.halt();t.bowl=undefined;t.close();this.act();if(t.room)t.exit();
+    this.index=count-1;this.step=this.from=0;this.takes=1;this.done=true;this.n={};this.song="";this.air={...dry};this.dawn=8.2;this.cuts++;this.clean(true);this.place(...shop);m?.leave?.(g);
   }
   begin(){
     const s=this.now!,{game}=this;this.flag=this.time=0;this.queue=[];this.to=undefined;this.act();this.film=s.film?new Film(s.film):undefined;s.begin?.(this,game);

@@ -195,6 +195,7 @@
   /* Between the thumbs, as low as it goes. */
   [data-hand=touch] .p-low{bottom:max(6px,env(safe-area-inset-bottom));gap:4px;padding:0 178px}
   [data-hand=touch] .p-line{padding:.25em .7em;font-size:1em;line-height:1.3}
+  [data-hand=touch][data-lane=true] .p-note{max-width:calc(100vw - 356px)}
   /* What the yellow button would do is written over the button, and a tip over the thumb it is for. The middle is free for what is being said. */
   [data-hand=touch] .p-tip{position:absolute;left:var(--gap);bottom:132px}
   [data-hand=touch][data-left=true] .p-tip{left:auto;right:var(--gap)}

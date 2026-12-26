@@ -45,7 +45,7 @@ const css=`
 .pc .pc-go{min-height:52px;min-width:11em;padding:0 24px;border:0;border-radius:6px;background:var(--signal);color:var(--white);font:italic 800 1.6em/1 var(--face);cursor:pointer}
 .pc-go[aria-disabled=true]{background:var(--soft);cursor:progress}
 .pc-done{padding:12px 0 4px}
-.pc-done h3{display:inline-block;padding:.1em .35em .16em;border:4px solid var(--signal);border-radius:8px;color:var(--signal);font:italic 800 3.6em/1 var(--face);rotate:-3deg;outline:none;animation:pc-stamp .3s cubic-bezier(.16,1,.3,1)}
+.pc-done h3{display:inline-block;padding:.1em .35em .16em;border:4px solid var(--signal);border-radius:8px;color:var(--signal);font:italic 800 3.6em/1 var(--face);rotate:-3deg;animation:pc-stamp .3s cubic-bezier(.16,1,.3,1)}
 .pc-done p{margin-top:20px;max-width:46ch;overflow-wrap:anywhere}
 .pc :is(a,button,input,textarea):hover{filter:brightness(1.06)}
 .pc button{user-select:none;-webkit-user-select:none}
@@ -138,16 +138,16 @@ export function openContact({root,onClose,onLate,name,pad}:{root:HTMLElement;onC
   },o);
   const tell=(text:string,help=false)=>{note.textContent=text;ways.hidden=!help;copy.textContent="Copy message";if(text)(help?ways:note).scrollIntoView({block:"nearest"})};
 
-  let busy=false,gone=false;late="";
+  let busy=false,gone=false,done=0;late="";
   const working=(on:boolean)=>{busy=on;go.setAttribute("aria-disabled",String(on));go.textContent=on?"Sending...":"Send message";form.setAttribute("aria-busy",String(on));for(const f of fields)inputs[f].readOnly=on};
   const sent=(email:string)=>{
     // Sent again from a second sheet while the first was still on its way: one of them says so.
     if(title.hidden)return;
-    const head=make("h3",{tabindex:"-1"},"Cut. Print it."),back=make("button",{type:"button"},"Back to the city");
+    const head=make("h3",{},"Cut. Print it."),back=make("button",{type:"button","aria-describedby":"pc-told"},"Back to the city");
     back.addEventListener("click",close,o);
     title.hidden=lead.hidden=form.hidden=foot.hidden=true;box.setAttribute("aria-label","Message sent");box.removeAttribute("aria-labelledby");
-    body.append(make("div",{class:"pc-done"},head,make("p",{role:"status"},`Your message was delivered to Chirag's mail. He can reply to ${email}.`),make("div",{class:"pc-ways"},back)));
-    write();body.scrollTop=0;(box.hasAttribute("data-pad")?back:head).focus();
+    body.append(make("div",{class:"pc-done"},head,make("p",{id:"pc-told",role:"status"},`Your message was delivered to Chirag's mail. He can reply to ${email}.`),make("div",{class:"pc-ways"},back)));
+    write();body.scrollTop=0;back.focus();done=performance.now();
   };
   landed=sent;
   form.addEventListener("submit",async e=>{
@@ -195,6 +195,8 @@ export function openContact({root,onClose,onLate,name,pad}:{root:HTMLElement;onC
   addEventListener("keydown",e=>{
     e.stopImmediatePropagation();box.removeAttribute("data-pad");if(to){const f=to;write();inputs[f].focus()}
     if(e.key==="Escape"&&!e.isComposing){e.preventDefault();close();return}
+    // The thank-you closes like every other sheet, but not on the very press that sent the message.
+    if(done&&/^(Enter|e| )$/i.test(e.key)){e.preventDefault();if(!e.repeat&&performance.now()-done>600)close();return}
     if(e.key!=="Tab")return;
     const list=live(),i=list.indexOf(document.activeElement as HTMLElement),next=i<0?(e.shiftKey?-1:0):i+(e.shiftKey?-1:1);
     e.preventDefault();list.at(next%list.length)?.focus();

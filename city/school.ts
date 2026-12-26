@@ -33,10 +33,13 @@ type Cone=Loose&{gate:number;down:boolean;base:number};
 export class School {
   town:Town;now:""|Cert="";time=0;drums:Drum[]=[];held?:Drum;wrong=0;gate=0;hits=0;row:string[]=[];cones:Cone[]=[];car?:Vehicle;last={id:"",ok:false,at:-1};by:Dress={};tries=0;going=false;over=0;idle=0;y=up;
   constructor(town:Town){this.town=town}
-  get left(){return this.now==="labels"||this.now==="cones"?Math.max(0,Math.ceil(limits[this.now]-this.time)):-1}
+  // After three lost takes of the cone course there is room for one more cone and five more seconds, and after six for plenty.
+  get most(){return this.tries<3?2:this.tries<6?3:5}
+  get limit(){return this.now==="cones"?limits.cones+this.most*5-10:limits.labels}
+  get left(){return this.now==="labels"||this.now==="cones"?Math.max(0,Math.ceil(this.limit-this.time)):-1}
   get todo(){
     if(this.now==="labels")return this.held?"Carry the "+load[this.held.is].toLowerCase()+" to its bay":"Sort the drums: "+this.drums.filter(d=>d.on).length+" of "+load.length;
-    if(this.now==="cones")return "Gate "+Math.min(gates.length,this.gate+1)+" of "+gates.length+", cones hit "+this.hits+" of 2";
+    if(this.now==="cones")return "Gate "+Math.min(gates.length,this.gate+1)+" of "+gates.length+", cones hit "+this.hits+" of "+this.most;
     return "";
   }
   get goal():Point|undefined{
@@ -121,11 +124,11 @@ export class School {
       }
       if(on>0&&on<4&&off<8){
         if(off<half+.3){g.emit("coin",h,.4);for(const o of this.cones)if(o.gate===n&&!o.down){o.vy=4.4;o.spin=0}this.hear("gate",n)}else{this.time+=3;g.emit("shut",h);t.tell("Missed the gate. Three seconds gone.");this.hear("miss",n)}
-        this.gate++;if(this.gate>=gates.length&&this.hits<3){this.pass("cones");return}
+        this.gate++;if(this.gate>=gates.length&&this.hits<=this.most){this.pass("cones");return}
       }
-      if(h.state!=="ride"){if(this.by.hear)this.fail("out","Back in the car.");else{this.clear();t.swap("school")}return}if(this.hits>2){this.fail("hit","Three cones down. Slow in, tidy out.");return}
+      if(h.state!=="ride"){if(this.by.hear)this.fail("out","Back in the car.");else{this.clear();t.swap("school")}return}if(this.hits>this.most){this.fail("hit","Too many cones down. Slow in, quick out.");return}
     }
-    if(this.time>limits[c])this.fail("late","Out of time.");
+    if(this.time>this.limit)this.fail("late","Out of time.");
   }
   // Drums and cones in the air, and what becomes of them.
   fly(dt:number){

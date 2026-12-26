@@ -1,7 +1,7 @@
 // "Fake Wrecks", played with the buttons a visitor has: a bowling duel, a tail, a talk and a run for a door.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aims,Bowl } from "../../city/bowl.ts";
+import { aims,ball,Bowl,line } from "../../city/bowl.ts";
 import { route } from "../../city/trail.ts";
 import { open,through } from "./run.mjs";
 
@@ -165,4 +165,9 @@ test("the way out of the wash is clear of people",()=>{
 });
 test("running into the cart sounds like a hit, and nothing on the strip sounds like a line from the past",()=>{
   const h=open("wrecks",{take:8});run(h,{look:0});const cues=h.log.events.filter(e=>e.kind==="cue").map(e=>e.what);assert.ok(cues.includes("hit"),cues.join(" "));assert.ok(!cues.includes("back"));
+});
+test("the ball rolls down the lane about its middle, and never digs itself in",()=>{
+  const {town,b,story:s}=open("wrecks"),g=town.game;s.home();town.close();b.wait(.2);town.lane();const bowl=town.bowl,seen=[];b.watch.push(()=>{const o=g.items.find(o=>o.kind==="ball");if(o&&town.bowl?.phase==="roll")seen.push([o,town.bowl.z])});
+  b.wait(.2);while(bowl.phase!=="power"||bowl.power<.6)b.step({act:true});for(let i=0;i<400&&bowl.phase!=="aim";i++)b.step();assert.ok(seen.length>40);let turn=0;
+  for(const [o,z] of seen){const y=o.y+ball.r*Math.cos(o.tilt),deep=o.z+ball.r*Math.sin(o.tilt);assert.ok(Math.abs(y-ball.r-g.world.land(o.x,deep))<.2,"its middle is at "+y.toFixed(2));assert.ok(Math.abs(deep-(line.z-z-.1))<1e-6);assert.ok(o.tilt<=turn,"rolls backwards");turn=o.tilt}assert.ok(turn<-9);
 });

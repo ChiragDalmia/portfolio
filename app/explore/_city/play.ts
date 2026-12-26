@@ -72,7 +72,7 @@ export class Play {
     const s=this.save,rest=nap&&nap.save.cash===s.cash&&nap.save.done===s.done&&nap.save.mission===s.mission&&nap.save.take===s.take?nap:undefined;
     const p=rest?.town.plan??laid??plan(this.props.works),t=this.town=rest?.town??new Town(p,s,this.small,this.props.works),g=t.game;g.events.length=0;
     if(rest)Object.assign(this,{chunks:rest.chunks,tips:rest.tips,roamed:rest.roamed});
-    else if(s.mission>0||s.take>0||s.done){if(s.at)Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,60)});if(!s.take)t.arrive()}
+    else if(s.mission>0||s.take>0||s.done){if(s.at)Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,s.at.y??60)});if(!s.take)t.arrive()}
     // A link to one project puts you at its door.
     const hut=p.works.find(w=>w.id===this.props.at),door=hut&&t.doors.find(d=>d.name===hut.title);
     if(door){t.story.prompt=false;t.hold=99;t.close();t.exit();if(g.riding)g.leave();const {x,y,z,yaw}=door;Object.assign(g.hero,{x,y,z,yaw:yaw+Math.PI,vx:0,vy:0,vz:0,state:"foot"})}
@@ -211,7 +211,7 @@ export class Play {
   keep(now=false){
     if(!this.ready)return;const t=this.town,s=this.save,h=t.game.hero,d=t.room?.door,{name}=s,{bed,film}=this.story;Object.assign(s,t.save());s.name=name&&t.name;
     // Somebody indoors comes back to the doorstep, and somebody the camera is moving about does not wake up where it left him.
-    if(bed)s.at={x:bed[0],z:bed[1],yaw:bed[2]};else if(!film&&(d||h.state==="foot"&&h.ground&&h.y<40)){const {x,z,yaw}=d??h;s.at={x,z,yaw}}
+    if(bed)s.at={x:bed[0],z:bed[1],yaw:bed[2]};else if(!film&&(d||h.state==="foot"&&h.ground&&h.y<40)){const {x,y,z,yaw}=d??h;s.at={x,y,z,yaw}}
     void this.store.save(s,now);
   }
   leave(place?:string){if(this.leaving)return;this.leaving=true;this.keep(true);if(document.pointerLockElement)document.exitPointerLock();this.canvas.style.transition=this.calm?"none":"opacity .32s ease";this.canvas.style.opacity="0";setTimeout(()=>{if(!this.gone)this.props.exit(place)},this.calm?0:330)}

@@ -409,7 +409,7 @@ const opening:Shot[]=[
 ];
 // Nobody who has won it is asked to win it again, or to walk there again: every film of the ending can start from nothing.
 const stage:[number,number,number]=[39.2,-457.9,3];
-export const mission:Mission={id:"take",title:"One More Take",hour:19.3,pay:0,call:"Get to the starting grid",at:[24,flag-20,0],song:"final",end:"quiet",air:{wet:0,fog:.06},
+export const mission:Mission={id:"take",title:"One More Take",hour:19.3,pay:0,call:"Get to the starting grid",at:[24,flag-20,0],song:"final",end:"quiet",air:{wet:0,fog:.06},leave:reopen,
   dress:s=>{s.build("grid");s.build("box")},
   steps:[
     {film:opening,end:(s,g)=>{s.put("duke",0,-520,0);world(s,g,1);wheel(s)}},

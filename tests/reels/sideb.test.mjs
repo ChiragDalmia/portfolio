@@ -84,6 +84,11 @@ test("while Pip says she has not slept, nobody behind her holds up a record",()=
   const h=open("sideb",{take:8,limit:60,films:"watch"});h.b.until(()=>h.log.lines.includes("sideb-courier-3"),()=>h.game.hero,{near:9,seconds:40});h.b.wait(.5);
   assert.deepEqual(h.game.actors.filter(a=>/khan|customer|invoice/.test(a.id)&&a.hold).map(a=>a.id),[]);
 });
+test("on the mat of Mango Records the door is on offer, and never the coupe parked against it",()=>{
+  const {town,story:s,game:g,b}=open("sideb",{take:7,limit:300});b.wait(.4);if(town.room)town.exit();const c=g.vehicle("b-coupe")??s.car("b-coupe","coupe",-104,-121.6,-.65),h=g.hero;
+  for(const [x,z,yaw] of [[-105.6,-120.5,-1.57],[-104,-121.6,-.65],[-106,-120.6,1.57]]){g.put(c,x,z,yaw);for(const [i,j] of [[0,.1],[.6,-.3],[-.7,-.4],[-1.1,.1],[1,0]]){Object.assign(h,{x:-106+i,z:-119+j,vx:0,vz:0});town.prompt();assert.equal(g.prompt?.text,"Go into Mango Records",[x,z,i,j].join())}}
+  Object.assign(h,{x:-102.4,z:-120.4});g.put(c,-104,-121.6,-.65);town.prompt();assert.match(g.prompt?.text??"",/^Get in/);
+});
 test("losing the coupe brings it back",()=>{
   const h=open("sideb",{take:6,limit:120}),{b,game:g}=h;b.wait(1);b.off();const c=g.vehicle("b-coupe");Object.assign(c,{x:300,z:-150});b.wait(1.5);assert.ok(gap(c,g.hero)<60,"it is "+gap(c,g.hero));assert.match(h.town.todo,/Get back/);
 });
