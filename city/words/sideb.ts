@@ -1,11 +1,19 @@
 import type { Line } from "../story.ts";
 
-// 5. SIDE B. Thursday, late morning, very bright, which nobody is in the mood for.
-//   call: "Meet Khan by the boxing ring"
+// 5. SIDE B. Thursday. It rained all night and has just stopped. The sun is low, which nobody is in the mood for.
+//   It runs straight on from One Bolt: "Meet Khan by the boxing ring"
 //   Hook: Khan has no excuse, and Mrs. Gupta has heard every word. Surprise: Vale hides his shipping list inside Khan's own album.
 //   Laugh: the photograph on the pads. Trailer moment: Max's glove hits Khan's paper face in slow motion, and the needle drops.
 //   Honest route: pad work only. She never hits back and nobody is hurt. In the shop he sells records and reads what he is handed.
 export const words:Record<string,Line>={
+  // FILM morning, then PLAY "way". The coupe is where he left it and Khan is not. Three messages on the telephone, spread along the road.
+  "sideb-way-1":["khan","This is a message. I have left you the car. The keys are on the front tire."],
+  "sideb-way-2":["khan","I walked. It is a long city on foot. Nobody asked me to sign anything."],
+  "sideb-way-3":["khan","I am at the boxing ring, on the beach. I would like to say it out loud. Once."],
+  "sideb-way-4":["max","I'm only returning the car."],
+  "sideb-way-5":["khan","It is me again. I have bought two coffees. Yours is getting cold. So is mine."],
+  "sideb-way-6":["khan","There is a lady here, wrapping her hands. She knows my name. I do not enjoy how."],
+
   // FILM sorry, silent 2. (72,-190). Khan on the ring steps with two coffees, one of them cold. Max stays standing. Behind them both, out
   // of focus, a small woman in a quilted robe stops wrapping her hands. After line 3 she walks into focus.
   "sideb-sorry-1":["khan","He held out a pen, and I was late for a fitting. That is my whole defence."],
@@ -26,6 +34,8 @@ export const words:Record<string,Line>={
   // lost: ["Sit down, dear","She has brought orange quarters. They are for herself."]
   // lost: ["Round one, again","The pads won on points."]
   // lost: ["Back in","You left by the ropes. She has seen husbands do it faster."]
+  "sideb-bell-1":["gupta","I hold up a pad, dear. You hit it. Then we're friends."],
+  // The first time the left one comes up:
   "sideb-round-1":["khan","Is that my face on the pad?"],
   "sideb-round-2":["gupta","It's a very good likeness. Left hand, dear."],
   // At eight hits, which is enough, then fourteen, then twenty:
@@ -74,7 +84,7 @@ export const words:Record<string,Line>={
   // lost: ["The queue has left","It went to the shop next door. That is a dentist."]
   // lost: ["Lunch is over","The owner is back, and he has met you now."]
   // lost: ["Again, softly","Listen to the person first. Then the record."]
-  "sideb-shift-1":["skeet","You're on till two. I know the owner. I know of the owner."],
+  "sideb-shift-1":["skeet","You're on till four. I know the owner. I know of the owner."],
   "sideb-shift-2":["khan","There is a rack by the door. You may ignore it."],
   "sideb-shift-3":["max","'Khan Sings'?"],
   "sideb-shift-4":["khan","It was ahead of its time."],
@@ -141,14 +151,14 @@ export const words:Record<string,Line>={
   "sideb-list-1":["pip","You didn't read that, did you?"],
   "sideb-list-2":["max","I read everything."],
   "sideb-list-3":["pip","That's... actually, that's really good. Bye."],
-  // Outside, on the telephone. A cart full of "Khan Sings" stands at the kerb with a sign on it: PLEASE.
+  // Outside, on the telephone. A cart full of "Khan Sings" stands at the curb with a sign on it: PLEASE.
   "sideb-end-1":["max","It doesn't say tonight. It says six o'clock."],
   "sideb-end-2":["khan","Then we need a boat. I know a captain. He has only sunk twice."],
 
   // BARKS on the ride. One of each four.
   "sideb-wait-1":["khan","You may shout at me and drive. I have seen you do harder things."],
   "sideb-wait-2":["khan","If this is my punishment, it is very well parked."],
-  "sideb-wait-3":["khan","The shop shuts at two. I know because I once cut its ribbon."],
+  "sideb-wait-3":["khan","The shop shuts at four. I know because I once cut its ribbon."],
   "sideb-wait-4":["khan","I can be quiet. I have been told that I cannot."],
   "sideb-wrong-1":["khan","West, I think. I say it with no authority at all."],
   "sideb-wrong-2":["khan","I would follow you anywhere. This may be anywhere."],

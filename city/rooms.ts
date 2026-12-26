@@ -116,8 +116,10 @@ const store=new Map<string,Layout>();
 export function layout(kind:Kind,seed=0):Layout{
   const key=kind+seed%7;let l=store.get(key);if(!l){const k=new Kit(),r=plans[kind](k,seed%7);l={...r,things:k.things,marks:k.marks,labels:k.labels};store.set(key,l)}return l;
 }
+// How a story lights a room: the time of day that comes in at the door, from morning at 0 to evening at 1, and what the record does to everything else. "still" is the moment it stops.
+export type Mood={day:number;tone:"house"|"slow"|"steady"|"loud"|"still"};
 export class Room {
-  door:Door;kind:Kind;layout:Layout;world:World;yaw:number;y=up;
+  mood?:Mood;door:Door;kind:Kind;layout:Layout;world:World;yaw:number;y=up;
   constructor(plan:Plan,door:Door,kind:Kind=door.kind){
     this.door=door;this.kind=kind;this.yaw=door.yaw+Math.PI;const l=this.layout=layout(kind,hash(door.id,door.name));
     const blocks:Block[]=[],put=(x:number,z:number,w:number,d:number,base:number,top:number,k:Block["kind"]="wall")=>{const p=this.at(x,z);blocks.push({kind:k,...p,w,d,yaw:this.yaw,base:up+base,top:up+top,rise:0})};

@@ -16,7 +16,8 @@ export function open(id,{take=0,films="skip",limit=600,reel=story,save={}}={}){
   const town=new Town(city,{name:"Max",mission:index,take,...save}),s=town.story,g=town.game,b=new Bot(town),log={retries:0,lines:[],events:[],won:false};
   // A line nobody wrote is never shown, so it is caught where it is asked for.
   const say=s.say;s.say=(id,...rest)=>{assert.ok(reel.script[id],"no line called "+id);say.call(s,id,...rest)};
-  s.load(reel);
+  // The test ends with its own mission. One that would follow on by itself waits to be asked.
+  s.load({...reel,missions:reel.missions.map((m,i)=>i===index+1?{...m,follow:false}:m)});
   b.watch.push(()=>{
     for(const e of g.events){
       if(e.kind==="step")continue;log.events.push(e);
