@@ -1,6 +1,7 @@
 import * as T from "./engine";
 import { Mesh,rgb,type RGB,type XYZ } from "../../../city/mesh";
 import { lane,leaf,up,type Room } from "../../../city/rooms";
+import { load } from "../../../city/school";
 import { mix,offset } from "../../../city/spatial";
 import type { Caster } from "./daylight";
 import { signage,wording } from "./lettering";
@@ -28,9 +29,11 @@ const rays=(light:CityLight,way:{value:T.Vector3},strong:{value:number})=>{
 const high=3.5;
 // Every other shop has the same hour of the afternoon at its door: which way the light falls, and how much of that it does before it meets the floor.
 const sun=[.27,-.4,.87] as const,reach=2.5/.4;
+const drop=(s:ReturnType<typeof signage>)=>{s.removeFromParent();s.geometry.dispose();(s.material.uniforms.map.value as T.Texture).dispose();s.material.dispose()};
 // The room he is in, built when he walks in. Its walls only show from inside, so the camera may stand behind them.
 export class Indoors {
   light:CityLight;room?:Room;group=new T.Group();shell:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;stuff:Caster;signs:ReturnType<typeof signage>[]=[];still:Caster[];
+  notes:ReturnType<typeof signage>[]=[];
   // What stands round the cones.
   dress=new T.Group();yardage:Caster;
   // The light that gets through the door.
@@ -134,6 +137,12 @@ export class Indoors {
     const u=this.light,{room}=this;this.rays.visible=!!room&&!this.open;if(this.open||!room)return;this.rays.scale.y=(room.kind==="mango"?1:2.5/high)/cm;const s=offset({x:0,z:0},room.yaw,.34,-.42);u.sunDir.value.set(s.x,.86,s.z).normalize();
     u.sun.value=.72;this.way.value.set(sun[0],sun[1]*high/2.5,sun[2]).multiplyScalar(9);this.strong.value=.04;u.key.value.set(1.7,1.42,1.04);u.skyTop.value.set(.6,.57,.57);u.skyLow.value.set(.42,.35,.31);u.mist.value.setRGB(.5,.42,.36);u.zenith.value.setRGB(.34,.3,.32);u.glow.value.setRGB(0,0,0);u.lamp.value.set(0,0,0);u.exposure.value=.95;
   }
-  wipe(){this.shell.geometry.dispose();this.stuff.geometry.dispose();this.yardage.geometry.dispose();for(const s of this.signs.splice(0)){s.removeFromParent();s.geometry.dispose();(s.material.uniforms.map.value as T.Texture).dispose();s.material.dispose()}}
+  // What is in each drum is written on both its sides, and the words go where the drum goes.
+  tags(drums:readonly {x:number;y:number;z:number;yaw:number;tilt:number;is:number}[]){
+    if(!drums.length&&!this.notes.length)return;const {position:o,rotation:r}=this.group;
+    if(this.notes.length!==drums.length){for(const n of this.notes.splice(0))drop(n);for(const d of drums){const n=signage([0,Math.PI].map(yaw=>({text:load[d.is].toUpperCase(),x:0,z:yaw?-.345:.345,y:.51,yaw,h:.15,wide:.5,color:"#24304a",glow:.1,back:"#f4efe2"})),this.light,wording([{text:load[d.is].toUpperCase()} as Parameters<typeof wording>[0][0]]));this.notes.push(n);this.group.add(n)}}
+    drums.forEach((d,i)=>{const n=this.notes[i],p=offset({x:0,z:0},-r.y,d.x-o.x,d.z-o.z);n.position.set(p.x,d.y-o.y,p.z);n.rotation.set(d.tilt,d.yaw-r.y,0,"YXZ")});
+  }
+  wipe(){for(const n of this.notes.splice(0))drop(n);this.shell.geometry.dispose();this.stuff.geometry.dispose();this.yardage.geometry.dispose();for(const s of this.signs.splice(0))drop(s)}
   dispose(){this.wipe();this.shell.material.dispose();this.rays.geometry.dispose();(this.rays.material as T.Material).dispose();this.group.removeFromParent()}
 }

@@ -11,6 +11,8 @@ export const facts:[string,string][]=[["Days since the last incident","0"],["Con
 export const bays=["Flammable","Corrosive","Gas under pressure","Toxic"];
 // What is chalked on each drum. Its bay is its number, four at a time.
 export const load=["Gasoline","Battery acid","Laughing gas","Rat poison","Paint thinner","Drain cleaner","Welding gas","Weed killer"];
+// The colour of a drum says nothing. What is written on it does.
+const shell=["#3f6fa8","#c8a24a","#4c8f8b","#b9b4a6","#8a5a3c","#6b7b52","#5f6f86","#a5583f"];
 const tints=["#e8584a","#9a6be0","#8ccf5a","#ffb52e"];
 export const steps=["Enrolment","Identity","Training","Attendance","Assessment","Issuance","Verification"];
 const clues=["A learner signs up","Prove who is learning","Take the course","Show who turned up","Check what they know","Give out the credential","An employer checks it"];
@@ -45,7 +47,7 @@ export class School {
   // Read what is written on a drum, then carry or throw it to the right bay.
   labels(again=false){
     const t=this.town,g=t.game,r=t.room;if(!r)return;this.open("labels",again);const order=load.map((_,i)=>i).sort(()=>g.rng()-.5);
-    this.drums=order.map((is,i)=>{const home=r.mark("drum"+i);return this.item("drum",home,"#c8d2d8",1.05,{is,t:0,on:false,busy:false,home})});for(const d of this.drums)d.yaw=r.yaw;
+    this.drums=order.map((is,i)=>{const home=r.mark("drum"+i);return this.item("drum",home,shell[is],1.05,{is,t:0,on:false,busy:false,home})});for(const d of this.drums)d.yaw=r.yaw;
     g.items.push(...this.drums);if(!again)t.tell("Read each drum and take it to the bay it belongs in. You can carry it, or throw it.");
   }
   bay(i:number):Point{return this.town.room!.mark("bay"+i)}
