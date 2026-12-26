@@ -152,7 +152,8 @@ export class Play {
     // Six seconds of black is as long as anybody waits for the cast.
     if(film?.wait){if((film.held+=dt)<6&&this.scene.short(t))return;film.wait=false}
     this.between.mark(g);const cmd:Command=this.controls.sample();t.step(dt,cmd);
-    const on=this.story.film;if(on?.shot&&on.t<=dt)on.wait=this.scene.short(t)&&!on.i;
+    // After the black of a slow start, the moment before the first shot is black too.
+    const on=this.story.film;if(on)on.wait=on.i<0?t.hold>0&&this.story.cuts<2||this.scene.short(t):!on.i&&on.t<=dt&&this.scene.short(t);
     if(Math.abs(cmd.x)+Math.abs(cmd.y)>.2)this.roamed+=dt;
     for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="line")this.aloud(this.story.line!.name+": "+e.what);if(e.kind==="parcel"||e.kind==="win"||e.kind==="start"||e.what==="spend")this.saved=0}
     g.events.length=0;this.hints(cmd);if(t.letter&&!this.shut)this.write();

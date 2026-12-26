@@ -194,8 +194,8 @@ export function follow(b:Puppet,leap=0){
     const j=J[i],n=j.name,hand=n[n.length-1]==="L"?0:1,s=hand?1:-1;
     if(n.startsWith("Finger"))j.q.setFromEuler(e.set(0,0,-s*m.grip[hand]));
     else if(n.startsWith("Tip"))j.q.setFromEuler(e.set(0,0,-s*m.grip[hand]*1.15));
-    // Front tails ride the thigh. Back tails trail it.
-    else if(n.startsWith("Coat")){const a=n[5]?thigh(n[5]):(thigh("L")+thigh("R"))/2,front=n[4]==="F",x=front?min(0,a)*.8:min(0,a)<-1.1?a*.72:max(0,a)*.9+.12*min(0,a);j.q.setFromEuler(e.set(x+(front?-leap*.3:leap),0,s*(front?.02:.05)+s*.05*abs(leap)))}
+    // Front tails ride the thigh. Back tails trail it, or are sat on.
+    else if(n.startsWith("Coat")){const a=n[5]?thigh(n[5]):(thigh("L")+thigh("R"))/2,front=n[4]==="F",x=front?min(0,a)*.8:min(0,a)<-1.1?a*.96:max(0,a)*.9+.12*min(0,a);j.q.setFromEuler(e.set(x+(front?-leap*.3:leap),0,s*(front?.02:.05)+s*.05*abs(leap)))}
     // The top of a sleeve goes half the way with the arm.
     else if(n.startsWith("Sleeve")){const k=b.byName.get("Arm"+n[6])!;j.q.identity().slerp(k.q,.5);j.at.copy(k.at)}
     else continue;
@@ -258,6 +258,8 @@ export const props:Record<string,()=>ModelData>={
     c.on(r).pen(r,rubber,"#22242a").brick(0,-.1,.1,.14,.1,.7,.4);
     // The body is cut open down to its floor (see the well in troupe.ts), and this lines the hole: a floor, four walls and the back seat. One long each way from the middle, and it hangs from the window sills.
     const f=c.bone("Trim",r,[0,0,0]);c.on(f).pen(f,cloth,"#2a2826").brick(0,-.62,0,1.74,.02,2,0);c.pen(f,cloth,"#3a322c");for(const s of sides)c.brick(s*.86,-.31,0,.03,.62,2,0);c.pen(f,rubber,"#22242a");for(const s of sides)c.brick(0,-.31,s*.99,1.74,.62,.02,0);
+    // Under the floor, for the shots from below: a guard, two beams and the pipe out to the back.
+    c.pen(f,metal,"#4a4d55").brick(0,-.685,.4,1.24,.07,.72,.12);for(const z of [-.42,-1.05])c.brick(0,-.67,z,1.3,.06,.09,.2);c.pen(f,metal,"#7d8088").tube([[.3,-.69,.05,.035],[.3,-.7,-.7,.035],[.46,-.69,-1.05,.035],[.46,-.69,-1.72,.03]],8,[1,0,0]);c.pen(f,metal,"#6a6d75").ball(.46,-.69,-1.3,.12,.055,.2,.4,12,8);
     c.pen(f,cloth,hide).ball(0,-.33,-.56,.76,.13,.24,.3,16,8);c.ball(0,-.06,-.84,.76,.27,.09,.3,16,8);
     c.on(d).pen(d,rubber,"#22242a").ball(0,.06,.28,.8,.11,.2,.4,16,8);c.ball(.37,.16,.16,.17,.05,.1,.6,12,6);c.pen(d,enamel,"#c9c0a8");for(const x of [.31,.43])c.ball(x,.155,.066,.034,.034,.006,1,12,4);
     c.on(k).pen(k,rubber,"#17181c").tube(Array.from({length:21},(_,i)=>{const a=i/20*PI*2;return [sin(a)*.165,cos(a)*.155,-cos(a)*.06,.0125] as Row}),7,[0,0,1],false);c.pen(k,metal,"#5a5d64").tube([[-.15,0,0,.012,.007],[0,-.015,.02,.02,.012],[.15,0,0,.012,.007]],6,[0,0,1]);c.pen(k,rubber,"#17181c").tube([[0,-.01,.02,.035],[0,-.03,.16,.025]],10,[0,1,0])}),

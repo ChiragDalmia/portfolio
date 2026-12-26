@@ -316,10 +316,10 @@ void main(){
       float facing=max(0.,-dot(n,v)),edge=1.-facing;
       if(veil<-1.5)extra+=night*(base*(vec3(.62,.6,.62)*(.45+.55*facing)+vec3(1.9,1.15,.6)*smoothstep(.55,-.75,n.y))+(base*.6+.05)*vec3(.55,.85,1.35)*edge*(.3+edge)*max(0.,dot(n,normalize(vec3(-v.z,.35,v.x)))));
       else extra+=night*(base*vec3(.22,.235,.29)*(kind>19.5&&kind<20.5?1.65:1.)*(.45+.55*facing)*(.75+.25*n.y)+(base*.5+.05)*vec3(.3,.4,.62)*edge*edge*edge*(.55+.45*n.y));
-    }else if(night>.02&&(kind<13.5||kind>14.5)){
+    }else if(night>.02&&(kind<13.5||kind>14.5||n.y<-.5)){
       // A car keeps its colour at night, with the sky along its edges and the street under it.
       float edge=1.-max(0.,-dot(n,v));
-      extra+=night*(base*vec3(.12,.12,.15)+(base+.03)*vec3(.42,.6,1.)*edge*edge*edge*min(1.,1.+n.y)+vec3(.12,.072,.038)*max(0.,-n.y));
+      extra+=night*(base*vec3(.12,.12,.15)+(base+.03)*vec3(.42,.6,1.)*edge*edge*edge*min(1.,1.+n.y)+vec3(.12,.072,.038)*max(0.,-n.y)*(kind>13.5&&kind<14.5?.4:1.));
     }
   #endif
   #ifndef CITY
