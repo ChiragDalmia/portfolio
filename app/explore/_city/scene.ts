@@ -60,7 +60,7 @@ export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works
 export type Beat={strong:number;weak:number;ms:number};
 export class Scene {
   gone=false;town:Town;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors:Indoors;
-  plate:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;loss=0;shot?:Look;cuts=-1;stage?:Stage;weather?:Weather;staging?:Promise<void>;stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;
+  plate:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;loss=0;shot?:Look;cuts=-1;stage?:Stage;weather?:Weather;staging?:Promise<void>;stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;unrest=3;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;
   jobs:(()=>unknown)[]=[];weak:boolean;bake?:Bake;baking?:Generator;sent?:Promise<void>;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,town:Town,models:Map<string,ModelData>,chunks:Chunk[]|undefined,o:Options){
     const {game}=this.town=town;this.small=o.small;this.calm=o.calm;this.level=o.level;this.weak=emulated(context);
@@ -115,12 +115,15 @@ export class Scene {
     }
     dot.dispose();this.version++;
   }
+  // The crew's own gear comes with the story, after the first picture or with it.
+  send(){this.players.fetch();if(!this.stage)this.staging??=Promise.all([import("./stage"),import("./weather")]).then(([a,b])=>{gear=[a.Stage,b.Weather];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
+  // Whether a film would open on strangers and bare ground.
+  short(town:Town){this.send();return this.players.short(town)||!this.weather?.ready}
   // Whatever could wait for the first picture, one piece a frame.
   later(){
     if(this.frame<8)return;for(const name of this.players.wanted){this.players.wanted.delete(name);return this.players.crew(name)}
     const job=this.jobs.shift();if(job)return job();
-    // The crew's own gear comes with the story, after the first picture.
-    if(!this.stage)this.staging??=Promise.all([import("./stage"),import("./weather")]).then(([a,b])=>{gear=[a.Stage,b.Weather];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)});
+    this.send();
     if(this.weak||!this.scenery.group.visible)return;
     // Not part of the first visit's download. Should it never arrive, the city simply stays plain.
     this.sent??=import("./bake").then(({Bake})=>{if(this.gone)return;this.bake=new Bake(this.renderer,this.light,this.small);this.baking=this.bake.steps(this.scene,this.scenery.chunks,()=>this.scenery.lit())},()=>{});
@@ -232,6 +235,8 @@ export class Scene {
     const {game,story,games}=town,{indoors,scenery,sky}=this,{eye,lens,light,players}=this,h=game.hero,c=game.riding;this.time+=dt;this.frame++;light.time.value=this.time;
     // A cut is a cut: the light, the weather and the lens are all where they should be on its first frame.
     const snap=this.cuts!==story.cuts;this.cuts=story.cuts;const was=this.shot;this.shot=story.film?story.film.view(story,this.calm,eye.aspect):story.now?.view?.(story,eye.aspect);if(snap){lens.still=true;this.version++}
+    // Loading, and the first seconds of anything new, say nothing about how fast this machine is.
+    this.unrest=!!was!==!!this.shot||this.time<14&&(this.jobs.length>0||!!this.baking)?3:Math.max(0,this.unrest-dt);
     // A film hands him back with the camera behind him, not where the last shot stood.
     if(was&&!this.shot){this.behind((c??h).yaw);lens.pitch=.16}
     // Time of day follows the story, then drifts on its own once it is over.
@@ -240,7 +245,7 @@ export class Scene {
     if(indoors.set(town.room)){this.version++;lens.still=true;const out=!town.room;scenery.group.visible=sky.water.visible=out;sky.dome.visible=out||indoors.open;this.scene.background=out||indoors.open?null:night;for(const b of this.talk.pool)b.until=0;this.players.bodies.delete("guest0");this.players.bodies.delete("guest1")}
     const {shot,mood}=this;for(const k of ["wet","rain","fog"] as const)mood[k]+=(story.air[k]-mood[k])*(snap?1:1-Math.exp(-dt*(k==="wet"?.3:.7)));
     const inside=!!town.room&&!indoors.open,hour=this.hour%24,grey=town.room?0:Math.max(mood.rain*.92,mood.wet*.45,mood.fog*.8),day=daylight(light,hour,{cover:mix(.03,1,grey),sea:true}),u=this.sky.uniforms;
-    indoors.shine();u.trueSun.value.copy(day.real);u.cover.value=mix(.17,1,grey);u.night.value=day.nightly*(1-grey);light.haze.value=inside?0:mix(.34,.7,grey);light.wet.value=town.room?0:mood.wet;light.murk.value.z=town.room?0:mood.fog;light.murk.value.w=town.room?0:mood.rain;
+    indoors.shine();u.trueSun.value.copy(day.real);u.cover.value=mix(.17,1,grey);u.night.value=day.nightly*(1-grey);u.rush.value=this.look.speed;light.haze.value=inside?0:mix(.34,.7,grey);light.wet.value=town.room?0:mood.wet;light.murk.value.z=town.room?0:mood.fog;light.murk.value.w=town.room?0:mood.rain;
     // At night low cloud and fog hold the glow of the city.
     if(grey)light.mist.value.lerp(m0.setRGB(.034+.075*mood.fog,.031+.082*mood.fog,.044+.1*mood.fog),grey*day.nightly*.9);
     // A low sun sets the edge of the sky alight and leaves the top of it deep.
@@ -276,7 +281,8 @@ export class Scene {
       this.plate.mesh.matrixAutoUpdate=false;this.plate.mesh.matrix.copy(players.badge);this.plate.mesh.matrixWorldNeedsUpdate=true;
       this.plate.set(text||Math.round(speed(c)*3.6)+" KM/H");
     }
-    const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.3)-l.speed)*Math.min(1,dt*4);this.loss=Math.max(0,this.loss-dt);l.mute=Math.min(1,this.loss*2.2);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly)+.3*light.murk.value.z*day.nightly;l.under=shot&&day.up<=.02?.5:0;l.shaft.set(.13,.085,.045).multiplyScalar(day.golden*.8+.15);if(inside){l.sun=undefined;l.bloom=.5;l.shaft.set(0,0,0)}
+    // On film the rays leave the shadows dark, and a close-up hardly has any: faces come first.
+    const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.3)-l.speed)*Math.min(1,dt*4);this.loss=Math.max(0,this.loss-dt);l.mute=Math.min(1,this.loss*2.2);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly)+.3*light.murk.value.z*day.nightly;l.under=shot&&day.up<=.02?.5:0;l.shaft.set(.13,.085,.045).multiplyScalar((day.golden*.8+.15)*(shot?clamp((Math.hypot(shot[3]-shot[0],shot[4]-shot[1],shot[5]-shot[2])-1)/14,.1,.6):1));if(inside){l.sun=undefined;l.bloom=.5;l.shaft.set(0,0,0)}
     return day;
   }
   draw({game,room}:Town){

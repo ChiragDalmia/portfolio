@@ -7,10 +7,12 @@ import { depthFragment,shader,vertex } from "./shading";
 
 const width=102;
 // A body in the way of the lens thins out through a fixed screen, and still casts its shadow. Below nothing, only its windows do (dark blue rubber counts as glass, so they go by how pale they are), so whoever is inside can be seen. At minus two it is one of them, under a roof: a little light finds them through the windows and off the dials.
-const thin=vertex.replace("void main(){","varying float veil;varying vec3 part;\nvoid main(){\n  veil=cell(96).a;part=joint<.5&&veil<-.5&&veil>-1.5?position*ratio:vec3(0.);if(veil<0.&&veil>-1.5&&paint.g<.2)veil=0.;"),screen=shader(facade).replace("void main(){",`varying float veil;varying vec3 part;uniform vec4 hatch;
+const thin=vertex.replace("void main(){","varying float veil;varying vec3 part;\nvoid main(){\n  veil=cell(96).a;part=joint<.5&&veil<-.5&&veil>-1.5?position*ratio:vec3(0.);if(veil<0.&&veil>-1.5&&paint.g<.2)veil=0.;"),screen=shader(facade).replace("void main(){",`varying float veil;varying vec3 part;uniform vec4 hatch;uniform vec4 well;
 float mesh(vec2 p){p=floor(p);return fract(p.x*.5+p.y*p.y*.75);}
 void main(){
   if(veil>.01&&mesh(gl_FragCoord.xy*.5)*.25+mesh(gl_FragCoord.xy)<veil||veil<-.5&&veil>-1.5&&kind>13.5&&kind<14.5)discard;
+  // Most cars are solid up to their windows. This takes the paint out of the middle, so there is room in there for whoever is in it.
+  if(abs(part.x)<well.x&&part.y>.21&&part.y<well.y&&part.z>well.z&&part.z<well.w)discard;
   // A pane in the roof, so the camera behind a car can see who is in it. Its seal is black.
   float hole=part.y>hatch.y?max(abs(part.x)-hatch.x,max(hatch.z-part.z,part.z-hatch.w)):1.;if(hole<0.)discard;`).replace("gl_FragColor=emit(","if(hole<.03)c*=.1;if(veil<-1.5)c+=base*(skyTop*.55+key*.16+vec3(.1,.125,.15));gl_FragColor=emit(");
 // One draw for every copy of a model. Poses, places and paint live in a texture.
@@ -23,7 +25,7 @@ export class Troupe {
     this.map=new T.DataTexture(this.cells,width,max,T.RGBAFormat,T.FloatType);this.map.needsUpdate=true;
     const g=new T.InstancedBufferGeometry(),from=kin?.mesh.geometry??jointed(data),many=data.indices,few=data.low?.length;
     for(const [k,v] of Object.entries(from.attributes))g.setAttribute(k,v as T.BufferAttribute);g.setIndex(from.index);g.instanceCount=0;
-    const uniforms={...light,troupe:{value:this.map},ratio:{value:1/data.scale},hatch:{value:new T.Vector4(0,99,0,0)}},defines={RIG:1,BONES:1,CITY:1,...fine?{SOFT:1}:{}};
+    const uniforms={...light,troupe:{value:this.map},ratio:{value:1/data.scale},hatch:{value:new T.Vector4(0,99,0,0)},well:{value:new T.Vector4()}},defines={RIG:1,BONES:1,CITY:1,...fine?{SOFT:1}:{}};
     this.mesh=new T.Mesh(g,new T.ShaderMaterial({side:T.DoubleSide,vertexShader:thin,fragmentShader:screen,defines,uniforms})) as Troupe["mesh"];
     this.mesh.shade=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:vertex,fragmentShader:depthFragment,defines:{BONES:1},uniforms,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.2,polygonOffsetUnits:2});
     this.mesh.onBeforeRender=(_r,_s,eye)=>{const flat=(eye as T.OrthographicCamera).isOrthographicCamera;g.instanceCount=flat?this.cast:this.shown;if(few){const l=kin||flat||eye.layers.mask===1<<MIRROR;g.setDrawRange(l?many:0,l?few:many)}};

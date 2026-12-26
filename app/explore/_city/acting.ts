@@ -221,8 +221,8 @@ export function follow(b:Puppet,leap=0){
     const j=J[i],n=j.name,hand=n[n.length-1]==="L"?0:1,s=hand?1:-1;
     if(n.startsWith("Finger"))j.q.setFromEuler(e.set(0,0,-s*m.grip[hand]));
     else if(n.startsWith("Tip"))j.q.setFromEuler(e.set(0,0,-s*m.grip[hand]*1.15));
-    // Front tails ride the thigh. Back tails trail it.
-    else if(n.startsWith("Coat")){const a=n[5]?thigh(n[5]):(thigh("L")+thigh("R"))/2,front=n[4]==="F",x=front?min(0,a)*.8:min(0,a)<-1.1?a*.72:max(0,a)*.9+.12*min(0,a);j.q.setFromEuler(e.set(x+(front?-leap*.3:leap),0,s*(front?.02:.05)+s*.05*abs(leap)))}
+    // Front tails ride the thigh. Back tails trail it, or are sat on.
+    else if(n.startsWith("Coat")){const a=n[5]?thigh(n[5]):(thigh("L")+thigh("R"))/2,front=n[4]==="F",x=front?min(0,a)*.8:min(0,a)<-1.1?a*.96:max(0,a)*.9+.12*min(0,a);j.q.setFromEuler(e.set(x+(front?-leap*.3:leap),0,s*(front?.02:.05)+s*.05*abs(leap)))}
     // The top of a sleeve goes half the way with the arm.
     else if(n.startsWith("Sleeve")){const k=b.byName.get("Arm"+n[6])!;j.q.identity().slerp(k.q,.5);j.at.copy(k.at)}
     else continue;
@@ -231,8 +231,8 @@ export function follow(b:Puppet,leap=0){
 }
 
 // Windows with somebody behind them are drawn again as real glass: a dark tint, and more sky the flatter you look at it.
-export function glaze(t:Troupe,light:Light,roof?:number[]){
-  if(t.pane)return;const {hatch}=t.mesh.material.uniforms;if(roof)hatch.value.set(...roof);const p=t.pane=new T.Mesh(t.mesh.geometry,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{...light,hatch,troupe:{value:t.map},ratio:t.mesh.material.uniforms.ratio},
+export function glaze(t:Troupe,light:Light,{roof,well,belt}:Seat,behind:boolean){
+  const {hatch}=t.mesh.material.uniforms;if(roof)hatch.value.set(roof[0],behind?roof[1]:99,roof[2],roof[3]);if(t.pane)return;if(well)t.mesh.material.uniforms.well.value.set(.86,belt+.04,well[0]-well[1],well[0]+well[1]);const p=t.pane=new T.Mesh(t.mesh.geometry,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{...light,hatch,troupe:{value:t.map},ratio:t.mesh.material.uniforms.ratio},
     vertexShader:`attribute vec4 paint;attribute vec4 facing;attribute float joint;uniform float ratio;uniform vec4 hatch;uniform highp sampler2D troupe;varying vec3 spot;varying vec3 bend;varying vec3 part;
 vec4 cell(int i){return texelFetch(troupe,ivec2(i,gl_InstanceID),0);}
 void main(){int b=int(joint+.1)*3;vec4 at=vec4(position*ratio,1.);spot=vec3(dot(cell(b),at),dot(cell(b+1),at),dot(cell(b+2),at));bend=vec3(dot(cell(b).xyz,facing.xyz),dot(cell(b+1).xyz,facing.xyz),dot(cell(b+2).xyz,facing.xyz));
@@ -298,10 +298,13 @@ export const props:Record<string,()=>ModelData>={
     c.o=[0,0,0];c.pen(r,enamel,"#c9c3b4");for(const y of [.055,.01,-.035])c.brick(0,y,.0055,.25,.003,.001,0);for(const x of [-.045,.045])c.brick(x,-.058,.0055,.003,.045,.001,0);c.pen(r,enamel,"#e9e4d8");c.brick(-.06,.075,.0056,.09,.014,.001,0);c.brick(.05,.03,.0056,.12,.016,.001,0);c.brick(-.085,-.06,.0056,.035,.022,.001,0);c.brick(0,-.06,.0056,.025,.022,.001,0);c.brick(.085,-.06,.0056,.03,.022,.001,0)}),
   // What is behind the windows of a closed car. The origin is between the two front seats, at the height of a hip.
   cabin:thing((c,r)=>{
-    const hide=rgb("#4b3a30"),d=c.bone("Dash",r,[0,.0,.4]),k=c.bone("Helm",d,[.37,.2,.4]),seats=c.bone("Seats",r,[0,0,0]);c.on(seats);for(const s of sides){c.pen(seats,cloth,hide).ball(s*.37,-.13,.08,.24,.075,.27,.5,14,8);c.ball(s*.37,.13,-.2,.235,.3,.075,.5,14,10,(x,y,z)=>[x*(1-.12*max(0,y)),y,z-.75*y,tone(hide,.95+.12*sin(x*9)**2)]);c.ball(s*.37,.5,-.29,.1,.055,.045,.6,10,6)}
+    const hide=rgb("#3d312b"),d=c.bone("Dash",r,[0,.0,.4]),k=c.bone("Helm",d,[.37,.2,.4]),seats=c.bone("Seats",r,[0,0,0]);c.on(seats);for(const s of sides){c.pen(seats,cloth,hide).ball(s*.37,-.13,.08,.24,.075,.27,.5,14,8);c.ball(s*.37,.13,-.2,.235,.3,.075,.5,14,10,(x,y,z)=>[x*(1-.12*max(0,y)),y,z-.75*y,tone(hide,.95+.12*sin(x*9)**2)]);c.ball(s*.37,.5,-.29,.1,.055,.045,.6,10,6)}
     c.on(r).pen(r,rubber,"#22242a").brick(0,-.1,.1,.14,.1,.7,.4);
-    // Most cars here are solid up to their windows, so dark trim covers the paint inside.
-    const f=c.bone("Trim",r,[0,0,0]);c.on(f).pen(f,cloth,"#292523").brick(0,0,-.2,1.62,.02,2.3,.2);
+    // The body is cut open down to its floor (see the well in troupe.ts), and this lines the hole: a floor, four walls and the back seat. One long each way from the middle, and it hangs from the window sills.
+    const f=c.bone("Trim",r,[0,0,0]);c.on(f).pen(f,cloth,"#2a2826").brick(0,-.62,0,1.74,.02,2,0);c.pen(f,cloth,"#3a322c");for(const s of sides)c.brick(s*.86,-.31,0,.03,.62,2,0);c.pen(f,rubber,"#22242a");for(const s of sides)c.brick(0,-.31,s*.99,1.74,.62,.02,0);
+    // Under the floor, for the shots from below: a guard, two beams and the pipe out to the back.
+    c.pen(f,metal,"#4a4d55").brick(0,-.685,.4,1.24,.07,.72,.12);for(const z of [-.42,-1.05])c.brick(0,-.67,z,1.3,.06,.09,.2);c.pen(f,metal,"#7d8088").tube([[.3,-.69,.05,.035],[.3,-.7,-.7,.035],[.46,-.69,-1.05,.035],[.46,-.69,-1.72,.03]],8,[1,0,0]);c.pen(f,metal,"#6a6d75").ball(.46,-.69,-1.3,.12,.055,.2,.4,12,8);
+    c.pen(f,cloth,hide).ball(0,-.33,-.56,.76,.13,.24,.3,16,8);c.ball(0,-.06,-.84,.76,.27,.09,.3,16,8);
     c.on(d).pen(d,rubber,"#22242a").ball(0,.06,.28,.8,.11,.2,.4,16,8);c.ball(.37,.16,.16,.17,.05,.1,.6,12,6);c.pen(d,enamel,"#c9c0a8");for(const x of [.31,.43])c.ball(x,.155,.066,.034,.034,.006,1,12,4);
     c.on(k).pen(k,rubber,"#17181c").tube(Array.from({length:21},(_,i)=>{const a=i/20*PI*2;return [sin(a)*.165,cos(a)*.155,-cos(a)*.06,.0125] as Row}),7,[0,0,1],false);c.pen(k,metal,"#5a5d64").tube([[-.15,0,0,.012,.007],[0,-.015,.02,.02,.012],[.15,0,0,.012,.007]],6,[0,0,1]);c.pen(k,rubber,"#17181c").tube([[0,-.01,.02,.035],[0,-.03,.16,.025]],10,[0,1,0])}),
   // Lunch, a hobby and a warning.
@@ -349,7 +352,7 @@ export const cast:Record<string,()=>ModelData>={...Object.fromEntries(Object.ent
 const room:Record<string,number>={phone:28,keys:14,envelope:14,sleeve:14,umbrella:12,clipboard:10,...Object.fromEntries(Object.keys(habits).map(k=>[k,20]))};
 export const copies:Record<string,number>={crew:8,mechanic:4,...Object.fromEntries(Object.keys(props).map(k=>["prop:"+k,room[k]??8]))};
 // Seats in cars with a roof, in the same terms as the open ones.
-type Seat=Mount&{size:number;up:number;belt:number;roof?:number[]};
-// Hips, how big people are in here, how far the dashboard has to come up to be seen over the bonnet, and where the windows begin.
-const sit=(y:number,z:number,x=.37,size=1,up=0,belt=y-.3):Seat=>({belt,seat:[x,y,z],hands:[.155,y+.215+up*.6,z+.43],feet:[.12,y-.27,z+.66],lean:-.2,rake:1.1,turns:0,size,up});
-export const seats:Record<string,Seat>={coupe:{...sit(.35,.15,.36,.77,.19,.66),roof:[.62,1.1,-1.4,.44]},comet:sit(.35,-.24,.36,.86,.24),gold:sit(.35,-.24,.36,.86,.24),sedan:{...sit(.6,.12,.37,.93,.1,.85),roof:[.56,1.45,-1.7,.56]},taxi:sit(.6,.12,.37,.93,.1,.85),hatch:sit(.6,.12,.37,.93,.1,.85),wagon:sit(.6,.2,.37,.93,.1,.85),pickup:sit(.93,.35),van:sit(1.25,1.2),camper:sit(1.35,1.4),bus:sit(1.55,4.0,.6)};
+type Seat=Mount&{size:number;up:number;belt:number;roof?:number[];well?:number[]};
+// Hips, how big people are in here, how far the dashboard has to come up to be seen over the bonnet, and where the windows begin. A well is the middle of the cabin and how far it reaches from there.
+const sit=(y:number,z:number,x=.37,size=1,up=0,belt=y-.3):Seat=>({belt,seat:[x,y,z],hands:[.155,y+.215+up*.6,z+.43],feet:[.12,Math.max(.27,y-.27),z+.66],lean:-.2,rake:1.1,turns:0,size,up});
+export const seats:Record<string,Seat>={coupe:{...sit(.42,.13,.36,.77,.12,.66),roof:[.62,1.1,-1.4,.44],well:[-.24,1.1]},comet:sit(.35,-.24,.36,.86,.24),gold:sit(.35,-.24,.36,.86,.24),sedan:{...sit(.6,.12,.37,.93,.1,.85),roof:[.56,1.45,-1.7,.56],well:[-.27,1.17]},taxi:{...sit(.6,.12,.37,.93,.1,.85),well:[-.27,1.17]},hatch:{...sit(.6,.12,.37,.93,.1,.85),well:[-.2,1.06]},wagon:{...sit(.6,.2,.37,.93,.1,.85),well:[-.2,1.17]},pickup:sit(.93,.35),van:sit(1.25,1.2),camper:sit(1.35,1.4),bus:sit(1.55,4.0,.6)};

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { open } from "./reels/run.mjs";
 import { plan } from "../city/plan.ts";
 import { Game,idle } from "../city/game.ts";
 import { Games } from "../city/games.ts";
@@ -59,4 +60,8 @@ test("trouble brings the patrol, which gives a warning, takes nothing and drives
 test("a patrol that loses you gives up, and a patrol car you take is yours",()=>{
   const {p,run}=make();p.heat=6;run(.1);assert.ok(p.cops.length);p.seen=true;for(let i=0;i<7&&p.cops.length;i++){for(const c of p.cops)Object.assign(c,{x:-300,z:560});run(1)}assert.equal(p.cops.length,0);
   const q=make();q.p.heat=6;q.run(.1);const c=q.p.cops[0],n=q.p.cops.length;q.g.enter(c);q.run(.1);assert.equal(q.p.cops.length,n-1);assert.ok(q.g.cars.includes(c)&&c.home.x);
+});
+test("a drum in your hands comes before a chat with whoever stands beside its bay",()=>{
+  const {town,game,b}=open("sheet",{take:3}),h=game.hero,m=game.actor("moxie");b.wait(.4);const d=town.school.drums[0];b.press("Pick up",()=>({x:d.x,z:d.z}),{near:.3,seconds:20});assert.ok(town.school.held);
+  Object.assign(h,{x:m.x+.5,y:m.y,z:m.z,vx:0,vz:0});b.step();assert.ok(!/^Talk/.test(game.prompt?.text??""),game.prompt?.text);b.tap("act");assert.equal(town.menu,undefined);
 });

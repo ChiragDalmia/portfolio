@@ -58,15 +58,17 @@ class Tally {
 export class Scenery {
   light:CityLight;plan:Plan;group=new T.Group();loose=new T.Group();chunks:T.Object3D[]=[];still:Caster[]=[];moving:Caster[]=[];fields:Field[]=[];small:boolean;
   wheel=new T.Group();cabins:T.InstancedMesh;rings:T.InstancedMesh;parcels:T.InstancedMesh;gulls:T.InstancedMesh;
+  // The arch at the start of the strip, and its name.
+  gate:T.Object3D[];
   boards:{node:T.Group;fresh:T.Mesh;hunted:T.Mesh}[]=[];
   kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;bulbs:T.InstancedMesh;lampAt:{at:T.Vector4;of?:Prop}[]=[];hung:Float32Array;hid=new Set<Prop>();paint:T.ShaderMaterial;plain:T.ShaderMaterial;earth:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};beat=-1;tally:Tally;
   constructor(scene:T.Scene,light:CityLight,plan:Plan,small:boolean,fine:boolean){
     this.light=light;this.plan=plan;this.small=small;this.reach.value=small?230:400;
     light.sprig.value=sprig();this.paint=cityMaterial(light,{GLASS:1},fine);this.plain=cityMaterial(light,{},fine);this.earth=cityMaterial(light,{EARTH:1},fine);this.cast=castMaterial(light);
     this.clutter(fine);
-    const sets=[twice(plan.signs),[{text:"FLAT OUT",x:start.x,y:8.7,z:start.z-.7,yaw:Math.PI,h:1.9,color:"#ffe08a",glow:2},{text:"FLAT OUT",x:start.x,y:8.7,z:start.z+.7,yaw:0,h:1.9,color:"#ffe08a",glow:2},{text:"THE END (OF THE ROAD)",x:finish.x,y:8.7,z:finish.z-.7,yaw:Math.PI,h:1.5,color:"#ffe08a",glow:2}]],words=wording(sets.flat()),signs=sets.map(s=>signage(s,light,words));
+    const sets=[twice(plan.signs),[{text:"FLAT OUT",x:start.x,y:8.7,z:start.z-.7,yaw:Math.PI,h:1.9,color:"#ffe08a",glow:2},{text:"FLAT OUT",x:start.x,y:8.7,z:start.z+.7,yaw:0,h:1.9,color:"#ffe08a",glow:2}],[{text:"THE END (OF THE ROAD)",x:finish.x,y:8.7,z:finish.z-.7,yaw:Math.PI,h:1.5,color:"#ffe08a",glow:2}]],words=wording(sets.flat()),signs=sets.map(s=>signage(s,light,words));
     signs[0].material.side=T.FrontSide;this.group.add(...signs);
-    this.arches();
+    this.gate=[this.arch(start,"#ff7a4d"),signs[1]];this.arch(finish,"#2fa6a0");
     // The big wheel turns on its own axle at the end of the pier.
     const w=plan.spots.wheel,hub=w.y+20.5;
     this.solid(this.stand(),w.x,w.y,w.z);
@@ -152,8 +154,14 @@ export class Scenery {
     this.rings.instanceMatrix.needsUpdate=true;this.rings.instanceColor!.needsUpdate=true;
     this.plan.parcels.forEach((p,i)=>this.parcels.setMatrixAt(i,game.parcels.has(i)?m.makeScale(0,0,0):at(p.x,p.y+1+Math.sin(time*2.2+i)*.16,p.z,0,time*1.4+i,0,cm*1.25)));this.parcels.instanceMatrix.needsUpdate=true;
     this.tally.update(town);this.change(time);
+    // On race night the grid has a gantry of its own.
+    for(const o of this.gate)o.visible=!story.film&&(story.mission?.id!=="take"||!story.started);
+    const eye=this.light.eye.value,h=game.hero;
     this.boards.forEach((b,i)=>{
-b.node.visible=(b.node.position.x-game.hero.x)**2+(b.node.position.z-game.hero.z)**2<1e5;b.fresh.visible=story.posters.has(i);b.hunted.visible=!b.fresh.visible&&story.started&&story.mission?.id==="unit";
+      // A board steps aside while the camera stands in it, or behind it.
+      const {x,y,z}=b.node.position,s=Math.sin(b.node.rotation.y),c=Math.cos(b.node.rotation.y),far=(p:{x:number;z:number})=>(p.x-x)*s+(p.z-z)*c,a=far(eye),o=far(h),k=a/(a-o||1),side=(p:{x:number;z:number})=>(p.x-x)*c-(p.z-z)*s,at=Math.abs(a)<.7?0:a*o<0?k:2,u=side(eye)+(side(h)-side(eye))*at,up=eye.y+(h.y+1-eye.y)*at-y;
+      const near=!!this.light.subject.value.w&&at<1&&Math.abs(u)<4.8&&up<7.6&&Math.hypot(eye.x-x,eye.z-z)<14;
+      b.node.visible=!near&&(x-h.x)**2+(z-h.z)**2<1e5;b.fresh.visible=story.posters.has(i);b.hunted.visible=!b.fresh.visible&&story.started&&story.mission?.id==="unit";
     });
     (this.gulls.material as T.ShaderMaterial).uniforms.flap.value=calm?.2:time;
   }
@@ -168,12 +176,10 @@ b.node.visible=(b.node.position.x-game.hero.x)**2+(b.node.position.z-game.hero.z
     this.plan.signals.forEach((p,i)=>{const on=phase(time,p.axis);for(let j=0;j<6;j++)this.bulbs.setColorAt(i*6+j,ink.set(bulb[j%3]).multiplyScalar(j%3===on?3.2:.1))});this.bulbs.instanceColor!.needsUpdate=true;
   }
   // Two uprights and a beam over the longest straight in town.
-  arches(){
-    for(const [p,c] of [[start,"#ff7a4d"],[finish,"#2fa6a0"]] as const){
-      const k=new Mesh();for(const x of [-1,1]){k.box(x*11.4,5,0,.7,10,.7,c);k.box(x*11.4,.5,0,1.3,1,1.3,"#24304a");k.cylinder(x*11.4,10.4,0,.5,.8,"#ffe08a",8,.1,200)}
-      k.box(0,8.7,0,23.4,2.6,.9,"#24304a",0,0,true);for(let i=0;i<30;i++)for(const y of [7.18,10.2])k.box((i-14.5)*.77,y,0,.77,.36,1,(i+(y>8?1:0))%2?"#fff7e8":"#24304a");
-      this.solid(k.build(),p.x,1.2,p.z);
-    }
+  arch(p:{x:number;z:number},c:string){
+    const k=new Mesh();for(const x of [-1,1]){k.box(x*11.4,5,0,.7,10,.7,c);k.box(x*11.4,.5,0,1.3,1,1.3,"#24304a");k.cylinder(x*11.4,10.4,0,.5,.8,"#ffe08a",8,.1,200)}
+    k.box(0,8.7,0,23.4,2.6,.9,"#24304a",0,0,true);for(let i=0;i<30;i++)for(const y of [7.18,10.2])k.box((i-14.5)*.77,y,0,.77,.36,1,(i+(y>8?1:0))%2?"#fff7e8":"#24304a");
+    return this.solid(k.build(),p.x,1.2,p.z);
   }
   rim(){
     const k=new Mesh(),r=17,n=24,p=(i:number,q:number,z:number):[number,number,number]=>[Math.sin(i/n*Math.PI*2)*q,Math.cos(i/n*Math.PI*2)*q,z];
