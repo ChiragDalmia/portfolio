@@ -221,7 +221,7 @@ const list:Step[]=[
   ] as Shot[]).map((x):Shot=>({tick:(s,_,__,dt)=>chill(s,dt),...x})),end:s=>{sun(17.95);s.strike("chart");for(const [id] of cold){const a=s.game.actor(id);if(a)a.clip=a.hold=undefined}}},
 
   // First the car, then the tin. Nothing is counted until both of them are open.
-  {mark:[-258,373,-2.7,"blue"],clock:"Paste",busy:true,clock:"Paste",uses:["patrol"],lost:["Cut!","You were recognized by a man who thought you were taller."],
+  {mark:[-258,373,-2.7,"blue"],busy:true,clock:"Paste",uses:["patrol"],lost:["Cut!","You were recognized by a man who thought you were taller."],
     begin:s=>{
       const g=s.game,c=hatch(s,-258,373,-2.7),by=offset(c,c.yaw,-2.2,.5);if(!s.cold){c.driver="";s.place(by.x,by.z,angle(by,c))}for(const i of [0,1,2,3,4])s.posters.delete(i);
       s.extra("nico","Nico","skater",-256,374,0);aboard(s);meet(s,true);const p=s.build("cart");free(s);Object.assign(p,offset(c,c.yaw,0,-4.2),{yaw:c.yaw});
