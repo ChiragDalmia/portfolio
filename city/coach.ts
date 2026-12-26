@@ -19,12 +19,12 @@ export class Coach {
     if(cmd.sprint)known.add(c?"boost":"run");if(c&&c.charge>.2)known.add("drift");
     if(town.bowl&&!town.menu&&!hands.touch)return this.keep("lane",{key:"hop",text:"Leave the lane"});
     if(town.menu||town.bowl||town.school.now)return this.now=undefined;
-    this.time+=dt;if(push>.5&&(this.pushed+=dt)>.3)known.add("move");this.idle=push>.2||v>3?0:this.idle+dt;
+    this.time+=dt;if(push>.2&&(this.pushed+=dt)>.3)known.add("move");this.idle=push>.2||v>3?0:this.idle+dt;
     if(kind==="plane"&&!c!.ground){if((this.flown+=dt)>2)known.add("fly")}else this.flown=0;
     // Pushing, and going nowhere. A car that is held on a starting grid touches nothing, so it is not stuck.
     this.stuck=!c||cmd.reset||v>4?0:push>.5&&v<1.2&&(c.touch>0||kind==="boat")?this.stuck+dt:this.stuck;
     // Some things stay up until he has done them.
-    const last=this.lasting(town,hands);if(last)return this.keep(last[0],last[1]);
+    const last=this.lasting(town,hands,Math.max(push,cmd.power??0)>.3);if(last)return this.keep(last[0],last[1]);
     const free=!m.now&&!town.jobs.now;
     const lessons:Lesson[]=[
       {id:"leap",when:h.state==="swim",after:2.5,key:"hop",text:"Leap out of the water",touch:"Tap Jump to leap out of the water",urgent:true},
@@ -48,7 +48,7 @@ export class Coach {
     return this.now;
   }
   keep(id:string,tip:Tip){if(!this.now||this.id!==id||this.now.text!==tip.text)this.now=tip;this.id=id;return this.now}
-  lasting({game:g,missions:m}:Town,{touch,left,invert}:Hands):[string,Tip]|undefined{
+  lasting({game:g,missions:m}:Town,{touch,left,invert}:Hands,pushing:boolean):[string,Tip]|undefined{
     const c=g.riding,kind=c&&specs[c.model].kind,v=c?speed(c):0,thumb=left?"right":"left";
     // On glass the big button says it already.
     if(falling(g))return touch?undefined:["chute",{key:"hop",text:"Open the parachute"}];
@@ -56,7 +56,8 @@ export class Coach {
     if(c&&/\{hop\}/.test(m.todo)&&!(touch&&kind==="plane"))return ["jump",{key:touch?"":"hop",text:touch?"Tap Get out":kind==="plane"?"Jump out":"Get out"}];
     if(kind==="plane"){
       if(!c!.ground||this.known.has("fly")&&this.idle<patience)return;
-      return v<24?["go",{key:touch?"":"up",text:touch?"Push your "+thumb+" thumb up to go":"Go",ring:touch}]:["nose",{key:touch?"":invert?"up":"down",text:touch?(invert?"Push up":"Pull down")+" to lift the nose":"Nose up"}];
+      // Nobody has to be told what he is doing already.
+      return v<24?pushing?undefined:["go",{key:touch?"":"up",text:touch?"Push your "+thumb+" thumb up to go":"Go",ring:touch}]:["nose",{key:touch?"":invert?"up":"down",text:touch?(invert?"Push up":"Pull down")+" to lift the nose":"Nose up"}];
     }
     if(this.stuck>2.5){const road=kind==="car"||kind==="bike";return ["reset",{key:touch?"":"reset",text:touch?"Reset puts you back on "+(road?"the road":"open water"):road?"Back on the road":"Back to open water"}]}
     if(this.known.has("move")||g.hero.state==="tumble"||g.hero.state==="chute")return;
