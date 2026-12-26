@@ -5,6 +5,7 @@ import { load } from "../../../city/school";
 import { mix,offset } from "../../../city/spatial";
 import { World } from "../../../city/world";
 import type { Caster } from "./daylight";
+import { Glass } from "./glass";
 import { Interior } from "./interior";
 import { signage,wording } from "./lettering";
 import type { Scenery } from "./scenery";
@@ -30,7 +31,7 @@ export function bend(g:T.BufferGeometry,r:number){
   g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.setAttribute("ink",new T.Float32BufferAttribute(ink,4));g.setIndex(index);
 }
 export class Indoors {
-  light:CityLight;room?:Room;group=new T.Group();shell:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;stuff:Caster;signs:ReturnType<typeof signage>[]=[];still:Caster[];
+  light:CityLight;room?:Room;glass=new Glass();group=new T.Group();shell:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;stuff:Caster;signs:ReturnType<typeof signage>[]=[];still:Caster[];
   notes:ReturnType<typeof signage>[]=[];
   // What stands round the cones, and the real town round that: the yard borrows a bare lot in the middle of it.
   dress=new T.Group();town=new T.Group();yardage:Caster;
@@ -38,7 +39,7 @@ export class Indoors {
     // Every room behind a door. The yard has walls of its own.
   scenery:Scenery;inner:Interior;scene:T.Scene;renderer:T.WebGLRenderer;closed:Caster[];outside:T.Object3D[];
   constructor(scene:T.Scene,light:CityLight,scenery:Scenery,fine:boolean,renderer:T.WebGLRenderer,outside:T.Object3D[]){
-    const {paint,cast,small}=scenery;this.scenery=scenery;this.scene=scene;this.renderer=renderer;this.outside=outside;this.inner=new Interior(light,cast,small,fine);this.group.add(this.inner.group);this.closed=[this.inner.stuff];
+    const {paint,cast,small}=scenery;this.scenery=scenery;this.scene=scene;this.renderer=renderer;this.outside=outside;this.inner=new Interior(light,cast,small,fine);this.group.add(this.inner.group,this.glass.group);this.closed=[this.inner.stuff];
     this.light=light;this.shell=new T.Mesh(bare(),cityMaterial(light,{GLASS:1},fine));this.stuff=new T.Mesh(bare(),paint);this.yardage=new T.Mesh(bare(),paint);this.still=[this.stuff,this.yardage];for(const o of this.still){o.shade=cast;o.layers.enable(1)}
     for(const o of [this.shell,this.stuff,this.yardage]){o.scale.setScalar(cm);o.frustumCulled=false;(o===this.yardage?this.dress:this.group).add(o)}this.group.add(this.dress);this.dress.add(this.town);const o=offset({x:0,z:0},-lot.yaw,-lot.x,-lot.z);this.town.position.set(o.x,-lot.y,o.z);this.town.rotation.y=-lot.yaw;this.group.visible=false;
     scene.add(this.group);
@@ -47,7 +48,7 @@ export class Indoors {
   get open(){return this.room?.kind==="yard"}
   // True on the frame the room changes.
   set(room?:Room){
-    if(room===this.room)return false;this.room=room;this.group.visible=!!room;this.wipe();if(!room)return true;
+    if(room===this.room)return false;this.room=room;this.group.visible=!!room;this.wipe();this.glass.set(room);if(!room)return true;
     // One sided from here on. Until now it matched the buildings, so both share a shader.
     this.shell.material.side=T.FrontSide;
     const {door,yaw,layout:l,kind}=room,b=board(l);if(!this.open){this.inner.take(this.renderer,this.scene,this.outside,room,World.of(room.plan),door.y);this.inner.set(room,door.name.toUpperCase())}this.inner.group.visible=!this.open;this.shell.visible=this.stuff.visible=this.open;this.group.position.set(door.x,up,door.z);this.group.rotation.y=yaw;this.dress.visible=this.open;if(this.open){this.shell.geometry=geometry(this.yard(l.w,l.d));this.stuff.geometry=geometry(this.things(room))}
@@ -118,5 +119,5 @@ export class Indoors {
     drums.forEach((d,i)=>{const n=this.notes[i],p=offset({x:0,z:0},-r.y,d.x-o.x,d.z-o.z);n.position.set(p.x,d.y-o.y,p.z);n.rotation.set(d.tilt,d.yaw-r.y,0,"YXZ")});
   }
   wipe(){for(const n of this.notes.splice(0))drop(n);this.shell.geometry.dispose();this.stuff.geometry.dispose();this.yardage.geometry.dispose();for(const s of this.signs.splice(0))drop(s)}
-  dispose(){this.wipe();this.inner.dispose();this.shell.material.dispose();this.group.removeFromParent()}
+  dispose(){this.wipe();this.glass.dispose();this.inner.dispose();this.shell.material.dispose();this.group.removeFromParent()}
 }

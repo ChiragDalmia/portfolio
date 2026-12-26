@@ -28,6 +28,13 @@ test("Back from a case study returns to its place in the list",async({page})=>{
   await page.goBack();await expect(page).toHaveURL(new RegExp("#"+work.id+"$"));await expect(page.locator("#"+work.id)).toBeInViewport();
   await page.goBack();await expect(page).toHaveURL(/#directory$/);await guide(page);
 });
+test("a swipe that starts on the project index still moves the page",async({browser})=>{
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),page=await context.newPage();await page.goto("/explore#directory");await guide(page);
+  const index=page.locator(".p-index");await index.evaluate(e=>scrollTo(0,e.getBoundingClientRect().top+scrollY-200));
+  const from=await page.evaluate(()=>scrollY),client=await context.newCDPSession(page);
+  for(const [type,y] of [["touchStart",600],["touchMove",500],["touchMove",400],["touchMove",300],["touchEnd",0]] as const){await client.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x:195,y}]});await page.waitForTimeout(30)}
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(from+150);await context.close();
+});
 test("the guide has no accessibility faults",async({page})=>{
   for(const [width,height] of [[1280,800],[390,844]]){
     await page.setViewportSize({width,height});await page.goto("/explore#directory");await guide(page);
