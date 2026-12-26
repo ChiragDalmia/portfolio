@@ -76,6 +76,8 @@ export class Double {
         // A door is a door: into the side of him there is not much speed left over.
         if(own&&!this.touch&&f>0&&f<4.8&&Math.abs(l)<3.2){this.touch=1;const n=Math.min(1,12/Math.max(1,v));own.vx*=n;own.vz*=n}
         c.goal={x:c.x+Math.sin(c.yaw)*6,z:c.z+Math.cos(c.yaw)*6,v:0};c.vx+=(this.way.x*w+rx*q-c.vx)*k;c.vz+=(this.way.z*w+rz*q-c.vz)*k;c.yaw+=wrap(this.square-c.yaw)*ease(5,dt);c.spin=0;
+        // Leaned on with the foot down, he gives up his place and rolls on out of the way.
+        if(this.touch&&own&&g.pace<4&&this.t>1.6&&(this.touch+=dt)>2){const p=ease(3,dt);c.vx+=(Math.sin(c.yaw)*8-c.vx)*p;c.vz+=(Math.cos(c.yaw)*8-c.vz)*p}
         if(f<-3||this.t>9||d>40&&this.t>3)this.turn("mirror");return ""}
       case "brake":F=-4;L=0;quick=2;{const k=ease(3.2,dt);c.goal={x:c.x+fx*20,z:c.z+fz*20,v:v*.5};c.vx+=(h.vx*.5-c.vx)*k;c.vz+=(h.vz*.5-c.vz)*k}if(this.t>.85||f<5){this.side=l>0?1:-1;this.turn("mirror")}return out;
     }
