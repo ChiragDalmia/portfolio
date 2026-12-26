@@ -28,6 +28,11 @@ export class Booth {
     const now=this.stage.audio.currentTime;this.out.gain.cancelScheduledValues(now);this.out.gain.setTargetAtTime(0,now,.006);
     try{this.source?.stop(now+.04)}catch{}this.source=undefined;this.beats=[];this.open=0;
   }
+  // A film knows what is said next, so the music does not breathe in and out between two sentences.
+  duck({line,queue,film,heat}:Story,time:number){
+    const next=queue.length?queue[0].at-time:film&&film.shots[film.i+1]?.say?.length?film.len-film.t:9,more=this.stage.hushed>0&&next<(film?1.7:.5);
+    this.stage.hush(line||more?heat>.5?2:1:0,film?.7:.25);
+  }
   update(story:Story,game:Game,ear:Ear,now:number){
     const {line}=story,own=(id?:string)=>id&&story.voiced(id)?id:undefined;
     if(line!==this.line){
@@ -36,7 +41,7 @@ export class Booth {
     }
     // Only one line ahead: whoever is next in the queue.
     const after=story.queue.find(q=>q.id!==line?.id)?.id??story.film?.shots[story.film.i+1]?.say?.[0];this.fetch(own(after));
-    this.reels=this.reels.filter(r=>r.id===line?.id||r.id===after);this.stage.hush(!!line);
+    this.reels=this.reels.filter(r=>r.id===line?.id||r.id===after);this.duck(story,game.time);
     if(!line)return;
     // He is in the middle of the picture, wherever he stands. Distance only leans on him a little.
     const who=line.who==="max"?game.hero:game.actor(line.who),q=who?ear.place({x:who.x,y:who.y+1.6,z:who.z},12,90):undefined,film=!!story.film;

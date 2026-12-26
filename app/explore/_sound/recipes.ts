@@ -40,7 +40,7 @@ const makers:Record<Tuned,(note:number,r:Rng,rate:number,seconds:number,wide?:bo
 };
 for(const kind of Object.keys(ranges) as Tuned[])for(let note:number=ranges[kind][0];note<=ranges[kind][1];note+=3)recipes[kind+":"+note]=(r,rate,small)=>makers[kind](note,r,rate,ring[kind]*(small?.72:1),!small);
 // Sung lines belong to one song each, in every key it is sung in.
-for(const name of Object.keys(songs))for(const lift of [0,2])for(const [key] of needs(name,lift))if(key.startsWith("sing:"))recipes[key]=(r,rate,small)=>sing(key,r,rate,small);
+for(const name of Object.keys(songs))for(const lift of [0,2,3])for(const [key] of needs(name,lift))if(key.startsWith("sing:"))recipes[key]=(r,rate,small)=>sing(key,r,rate,small);
 export function render(key:string,take:number,rate:number,small=false){
   const recipe=recipes[key];
   if(!recipe)throw new Error("Unknown sound "+key);

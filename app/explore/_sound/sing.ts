@@ -52,6 +52,8 @@ export function sing(key:string,r:Rng,rate:number,small:boolean){
     one(tune,{tune:0,level:.95});for(const pan of [-.62,.62])one(tune,{pan,level:.55});
     for(const pan of [-.9,.9])one(under,{pan,level:.5});
     if(!small){one(tune,{shift:-12,pan:-.3,level:.42,size:.92});if(high)one(tune,{shift:12,pan:.35,level:.13,air:.16,vowel:"u"})}
+    // By the last lap the grandstand knows it too.
+    if(choir==="all")for(let i=0,all=small?3:6;i<all;i++)one(i%3===2?under:tune,{pan:(i/(all-1)-.5)*1.9,level:.42,tune:between(r,-.18,.18),late:between(r,.005,.04),size:between(r,.9,1.1),shift:i%2?-12:0,air:.12});
   }
   // A phone keeps one channel, and the player doubles it by singing it twice.
   if(small){sides[0].forEach((v,i)=>{sides[0][i]=v+sides[1][i]});sides.pop()}
