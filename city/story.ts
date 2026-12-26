@@ -24,6 +24,8 @@ export type Step={
   // That camera frames an upright phone by itself.
   tall?:boolean;
   mark?:Mark;lost?:[title:string,text:string];indoors?:boolean;busy?:boolean;
+  // He is here on foot, and no vehicle is offered to him.
+  foot?:boolean;
   // One word beside the clock, for what it is counting.
   clock?:string;
   // The side games that stay open in this step. Their results are in `town.games.last`, and nothing else opens a panel over them.
@@ -60,9 +62,10 @@ const shop:Mark=[-27,-458,Math.PI];
 const near=(a:Point,b:Point,r:number)=>(a.x-b.x)**2+(a.z-b.z)**2<r*r;
 // As long as it takes to read, unless somebody has recorded it.
 export const length=(text:string)=>clamp(.9+text.length*.052,1.5,6);
+// `playing` is the song that can really be heard, told by the loudspeakers. Without music it is nothing at all.
 export class Story {
   town:Town;game:Game;pack:Hunt;missions:Mission[]=[];sets:Record<string,Set3>={};script:Record<string,Line>={};voices:Record<string,number>={};
-  index:number;again=false;step=0;from=0;time=0;flag=0;takes=1;n:Record<string,number>={};film?:Film;air:Air={...dry};song="";heat=0;track?:number[][];
+  index:number;again=false;playing?:string;step=0;from=0;time=0;flag=0;takes=1;n:Record<string,number>={};film?:Film;air:Air={...dry};song="";heat=0;track?:number[][];
   done:boolean;started=false;cold=true;failed=false;waited=0;solid=new Map<string,Block[]>();won=0;chasers:Vehicle[]=[];extras=new Set<string>();fleet=new Set<string>();posters=new Set<number>();fans:Actor[]=[];to?:Point&{run?:boolean;v?:number};trail:Trail;serial=0;cuts=0;stale=new Set<string>();
   queue:{id:string;at:number}[]=[];line?:{id:string;who:string;name:string;text:string;until:number};free=0;prompt=false;came?:Vehicle;named=true;dawn=0;told:Record<string,number>={};
   constructor(town:Town,index=0,take=0,done=false){

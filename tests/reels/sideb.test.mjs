@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { clear } from "../../city/reels/watch.ts";
 import { open,through } from "./run.mjs";
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),wants=[0,2,1,2,0,1];
@@ -48,7 +49,7 @@ test("the shop forgives a wrong record and runs out of patience in the end",()=>
   assert.ok(h.log.lines.includes("sideb-no-1"));const t=h.game.time;while(!h.town.menu&&h.game.time<t+150)h.b.step();h.retry();assert.ok(h.town.room);behind(h);serve(h);assert.equal(h.story.step,8);
 });
 test("he can walk out of the shop and find it as he left it",()=>{
-  const h=open("sideb",{take:7,limit:300});behind(h);serve(h,undefined,22);const {b,town}=h;go(h,()=>town.room.at(-1.4,9.7));b.press("Go outside",()=>town.room.at(0,.3),{near:.4,seconds:20});b.wait(2);assert.match(town.todo,/Go into/);
+  const h=open("sideb",{take:7,limit:300});behind(h);serve(h,undefined,22);const {b,town}=h;go(h,()=>town.room.at(-1.4,9.7));b.press("Go outside",()=>town.room.at(0,.3),{near:.4,seconds:20});b.wait(.1);assert.ok(h.game.hero.z<-123,"clear of the awning");b.wait(2);assert.match(town.todo,/Go into/);
   behind(h);serve(h);assert.equal(h.story.step,8);
 });
 test("reading while Pip looks is noticed, three times at most",()=>{
@@ -88,6 +89,26 @@ test("on the mat of Mango Records the door is on offer, and never the coupe park
   const {town,story:s,game:g,b}=open("sideb",{take:7,limit:300});b.wait(.4);if(town.room)town.exit();const c=g.vehicle("b-coupe")??s.car("b-coupe","coupe",-104,-121.6,-.65),h=g.hero;
   for(const [x,z,yaw] of [[-105.6,-120.5,-1.57],[-104,-121.6,-.65],[-106,-120.6,1.57]]){g.put(c,x,z,yaw);for(const [i,j] of [[0,.1],[.6,-.3],[-.7,-.4],[-1.1,.1],[1,0]]){Object.assign(h,{x:-106+i,z:-119+j,vx:0,vz:0});town.prompt();assert.equal(g.prompt?.text,"Go into Mango Records",[x,z,i,j].join())}}
   Object.assign(h,{x:-102.4,z:-120.4});g.put(c,-104,-121.6,-.65);town.prompt();assert.match(g.prompt?.text??"",/^Get in/);
+});test("nobody walks or drives behind his face in the phone film",()=>{
+  const h=open("sideb",{films:"watch"}),{game:g,b}=h;for(const [i,a] of g.actors.filter(a=>!a.fixed&&a.state==="stroll").slice(0,3).entries())Object.assign(a,{x:-83-i,z:458+i});
+  b.wait(.1);for(let i=0;i<600&&h.story.film;i++){b.step();assert.ok(!g.actors.some(a=>!a.fixed&&a.state!=="drive"&&gap(a,{x:-81.7,z:454.6})<25),"somebody is behind him");assert.ok(!g.cars.some(c=>c.driver==="npc"&&gap(c,{x:-81.7,z:454.6})<18),"traffic behind him")}
+});
+test("wherever he parks to hear Khan out, no wall is in front of the camera",()=>{
+  for(const [x,z,yaw] of [[-105.6,-122.4,0],[-103,-122.2,.3],[-108,-122.6,-.4],[-105.6,-128,1.57],[-105.6,-123,Math.PI]]){
+    const h=open("sideb",{take:6,limit:60}),{game:g,story:s,b}=h;b.wait(.5);const c=g.vehicle("b-coupe");g.put(c,x,z,yaw);for(const o of [...g.cars])if(o!==c&&gap(o,c)<14)g.respawn(o);b.wait(2);
+    for(const aspect of [1.6,.46]){const v=s.now.view(s,aspect);assert.ok(v,"no two-shot at "+[x,z]);assert.ok(clear(g.world,c,{x:v[0],z:v[2]}),"a wall at "+[x,z,aspect])}
+  }
+});
+test("with the car nose to the door, the door still opens",()=>{
+  const h=open("sideb",{take:7,limit:60}),{game:g,town,b}=h;b.wait(.5);town.exit();b.wait(.1);g.put(g.vehicle("b-coupe"),-105.6,-120.33,0);
+  for(const [x,z] of [[-104.1,-120.3],[-107,-119.7]]){Object.assign(g.hero,{x,z});b.wait(.1);assert.equal(g.prompt?.text,"Go into Mango Records")}
+});
+test("a record is judged once it has been heard, and nobody loses patience while it plays",()=>{
+  const h=open("sideb",{take:7,limit:200}),{story:s,b,game:g}=h;let real,at=0;
+  // Loudspeakers that need three seconds to change the record.
+  s.playing="strip";b.watch.push(()=>{if(s.song!==real){real=s.song;at=g.time+3}if(real&&g.time>at)s.playing=real});
+  behind(h);b.until(()=>h.log.lines.includes("sideb-want-1"),()=>g.hero,{near:9,seconds:60});b.wait(.6);bin(h)(0);const put=g.time;
+  b.until(()=>h.log.lines.some(l=>/(yes|no)-1/.test(l)),()=>g.hero,{near:9,seconds:20});assert.ok(g.time-put>6,"judged after "+(g.time-put));assert.ok(g.time-put<9);assert.ok(h.log.lines.includes("sideb-yes-1"));
 });
 test("losing the coupe brings it back",()=>{
   const h=open("sideb",{take:6,limit:120}),{b,game:g}=h;b.wait(1);b.off();const c=g.vehicle("b-coupe");Object.assign(c,{x:300,z:-150});b.wait(1.5);assert.ok(gap(c,g.hero)<60,"it is "+gap(c,g.hero));assert.match(h.town.todo,/Get back/);

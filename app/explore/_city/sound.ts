@@ -107,7 +107,7 @@ export class Sound {
       // Behind the retry sheet nothing is at stake, and no clock runs.
       const level=story.failed?Math.min(.2,pulse.level):this.stakes(story,game,pulse.level,at,now,dt);
       this.lap();
-      groove.update(level,this.levels.music>0,{song:story.song,edge:Math.max(story.heat,signs.danger,.8*signs.chase),talk:booth.taped(story),left:story.film||story.failed?0:town.left,film:!!story.film,ahead:story.mission?.song??ahead[story.mission?.id??""]});
+      groove.update(level,this.levels.music>0,{song:story.song,edge:Math.max(story.heat,signs.danger,.8*signs.chase),talk:booth.taped(story),left:story.film||story.failed?0:town.left,film:!!story.film,ahead:story.mission?.song??ahead[story.mission?.id??""]});story.playing=this.levels.music?groove.song:undefined;
       if(now<this.slow)return;this.slow=now+.045;
       groove.meter=foley.update({game,air:story.air,ear:this.ear,now,pulse:level,ticking:groove.song==="hush",put:(name,p,force)=>this.put(hear({kind:"cue",...p,force,what:name},false,this.ground),p,false)});
       beach.update(game,story,this.ear,hour,now,this.ground,story.air.rain);
