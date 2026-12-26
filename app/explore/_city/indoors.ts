@@ -1,5 +1,5 @@
 import * as T from "./engine";
-import { Mesh,type XYZ } from "../../../city/mesh";
+import { Mesh,stuff,type XYZ } from "../../../city/mesh";
 import { board,lane,leaf,up,type Room } from "../../../city/rooms";
 import { load } from "../../../city/school";
 import { mix,offset } from "../../../city/spatial";
@@ -12,6 +12,7 @@ import { cityMaterial,type CityLight } from "./facade";
 import { geometry } from "./rig";
 
 const cm=.01,bare=()=>{const k=new Mesh();k.box(0,0,0,.1,.1,.1,"#ffffff");return geometry(k.build())};
+const flat:XYZ[]=[[0,1,0],[0,1,0],[0,1,0],[0,1,0]];
 // A flat lot with nothing on it, from its middle front, and how low the tar lies over it.
 export const lot={x:-72,y:1.32,z:498,yaw:Math.PI};
 const bright=(hex:string)=>{const n=parseInt(hex.slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150};
@@ -55,14 +56,14 @@ export class Indoors {
     if(this.open){
       // All of a tile, whatever part of it the lens last saw from the street.
       for(const c of this.scenery.chunks as Caster[]){if(c.trim||Math.hypot(c.position.x-lot.x,c.position.z-lot.z)>(this.scenery.small?260:460))continue;const o=new T.Mesh(c.geometry,c.material);o.position.copy(c.position);o.scale.copy(c.scale);o.onBeforeRender=()=>o.geometry.setDrawRange(0,Infinity);this.town.add(o)}
-      const k=new Mesh();this.grounds(k);this.yardage.geometry=geometry(k.build());paint([{text:"SAFE ENOUGH",x:-6,z:-2.92,y:3.2,yaw:0,h:1.1,color:"#1f6f73",glow:0}],this.group);
+      const k=new Mesh();this.grounds(k);this.yardage.geometry=geometry(k.build());paint([{text:"SAFE ENOUGH",x:-6,z:-2.92,y:3.46,yaw:0,h:.75,color:"#1f6f73",glow:0,wide:6,back:"#fff7e8"}],this.group);
       paint([{text:"SILENCE. SOMEBODY IS TRYING.",x:-2,z:49.68,y:5.5,yaw:Math.PI,h:.42,color:"#fff7e8",glow:0},...marking.map(([text,x,row])=>({text,x:x-.34,y:.6+row*.7+1.3,z:51+row*1.5-.4,yaw:Math.PI,h:.5,color:"#24304a",glow:0}))],this.dress);
     }else paint([{text:kind==="school"?"SAFE ENOUGH":door.name.toUpperCase(),x:0,z:l.d-.14,y:b.y,yaw:Math.PI,h:b.h,color:bright(l.trim)?"#24304a":"#fff7e8",glow:.4,wide:b.wide,back:l.trim},...l.labels.map(o=>({...o,x:-o.x,yaw:0,glow:.3}))],this.group);
     return true;
   }
   // Tar with a kerb, open to the sky.
   yard(w:number,d:number){
-    const k=new Mesh({x:0,z:0},100),x=w/2;k.quad([-x,0,d],[x,0,d],[x,0,0],[-x,0,0],"#5d5a57");
+    const k=new Mesh({x:0,z:0},100),x=w/2;k.of=stuff.concrete;k.face([[-x,0,d],[x,0,d],[x,0,0],[-x,0,0]],"#5d5a57",1,0,0,flat);
     return k.build();
   }
   things({layout:l}:Room){
@@ -95,10 +96,11 @@ export class Indoors {
     const flags=(a:XYZ,b:XYZ,n:number)=>{const at=(t:number):XYZ=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-Math.sin(t*Math.PI)*.9,a[2]+(b[2]-a[2])*t];for(let i=0;i<n;i++){const p=at(i/n),q=at((i+1)/n),c=[(p[0]+q[0])/2,(p[1]+q[1])/2-.62,(p[2]+q[2])/2] as XYZ,tint=["#e8584a","#fff7e8","#2fa6a0","#ffb52e"][i%4];k.rod(p,q,.012,"#fff7e8",3);k.face([p,q,c],tint);k.face([q,p,c],tint)}};
     const pole=(x:number,z:number)=>k.cylinder(x,2.6,z,.07,5.2,"#fff7e8",6);for(const x of [-31.6,31.6]){for(const z of [6,20,34,45])pole(x,z);for(const [a,b] of [[6,20],[20,34],[34,45]])flags([x,5.1,a],[x,5.1,b],16)}flags([-17,5.7,49.6],[-31.6,5.1,45],14);flags([13,5.7,49.6],[31.6,5.1,45],18);
     // Everybody brakes in the same places, and too late.
-    for(let n=0;n<11;n++){
+    k.of=stuff.rubber;for(let n=0;n<11;n++){
       const t=.7+n*.93,wide=(n*7%5-2)*.22,run=1.1+n*3%4*.35;for(const s of [-.72,.72])for(let i=0;i<8;i++){const at=(u:number)=>{const [x,z]=lane(t+u*.28*run),[p,q]=lane(t+u*.28*run+.01),l=Math.hypot(p-x,q-z)||1,o=s+wide+Math.sin(u*2.4)*u*(n%2?1.5:-1.4);return {x:-(x-(q-z)/l*o),z:z+(p-x)/l*o,a:-(q-z)/l,b:-(p-x)/l}},p=at(i/8),q=at((i+1)/8),w=.1;
-        k.quad([p.x+p.a*w,.012,p.z+p.b*w],[p.x-p.a*w,.012,p.z-p.b*w],[q.x-q.a*w,.012,q.z-q.b*w],[q.x+q.a*w,.012,q.z+q.b*w],"#28282b");k.quad([q.x+q.a*w,.012,q.z+q.b*w],[q.x-q.a*w,.012,q.z-q.b*w],[p.x-p.a*w,.012,p.z-p.b*w],[p.x+p.a*w,.012,p.z+p.b*w],"#28282b")}
+        k.face([[p.x+p.a*w,.012,p.z+p.b*w],[p.x-p.a*w,.012,p.z-p.b*w],[q.x-q.a*w,.012,q.z-q.b*w],[q.x+q.a*w,.012,q.z+q.b*w]],"#28282b",1,0,0,flat);k.face([[q.x+q.a*w,.012,q.z+q.b*w],[q.x-q.a*w,.012,q.z-q.b*w],[p.x-p.a*w,.012,p.z-p.b*w],[p.x+p.a*w,.012,p.z+p.b*w]],"#28282b",1,0,0,flat)}
     }
+    k.of=-1;
     // More tires, wherever the last lot worked.
     for(const [x,z,n] of [[29.9,16.5,4],[29.9,17.7,3],[29.9,18.9,4],[-29.9,14,3],[-29.9,15.2,4],[-29.9,22,2],[12,44.7,3],[13.2,44.7,2],[-20,44.7,4],[-21.2,44.7,3],[9,1.3,3],[10.2,1.3,2]])for(let i=0;i<n;i++){k.cylinder(x,i*.27+.13,z,.5,.26,i===n-1?"#fff7e8":"#24262c",14);k.disc(x,i*.27+.265,z,.5,.5,"#15161a",10)}
     // The town they are not allowed out into yet: palms, then roofs, then towers.
