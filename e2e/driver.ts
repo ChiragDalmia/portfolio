@@ -15,8 +15,8 @@ export const test=base.extend<{city:void}>({
 // Once the game is ready its own clock is stopped, and the tests turn the frames by hand.
 // A slow graphics card then changes neither the result nor the time a test takes.
 export const ready=async(page:Page)=>{await page.waitForFunction(()=>window.port510?.ready&&!window.port510.gone,null,{timeout:60000});await page.evaluate(()=>cancelAnimationFrame(window.port510.raf))};
-// Into the city, with two frames turned. Rooms and weather are the next thing to land, and no door opens before them.
-export const enter=async(page:Page,path="/explore?qa")=>{await page.goto("about:blank");await page.goto(path);await ready(page);await frames(page,2);await page.waitForFunction(()=>{window.port510.scene.send();return !!window.port510.scene.indoors},null,{timeout:30000})};
+// Into the city, with two frames turned. Rooms, weather and missions land next: no door opens and no job starts before them.
+export const enter=async(page:Page,path="/explore?qa")=>{await page.goto("about:blank");await page.goto(path);await ready(page);await frames(page,2);await page.waitForFunction(()=>{const {scene,town}=window.port510;scene.send();town.missions.find();return !!scene.indoors&&!!town.missions.near},null,{timeout:30000})};
 // Only the last frame is painted, and only when asked for.
 export const frames=(page:Page,n:number,paint=false)=>page.evaluate(([n,paint])=>{
   const p=window.port510,c=p.scene,draw=c.draw;p.last||=performance.now();

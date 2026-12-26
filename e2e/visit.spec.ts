@@ -17,7 +17,7 @@ for(const [width,height] of [[1440,900],[390,844]] as const)test.describe(width+
 test("the picture can be lost and given back in the middle of a mission",async({page})=>{
   await enter(page);await page.evaluate(()=>{const {missions}=window.port510.town;missions.start(missions.near!)});await frames(page,30,true);
   await page.evaluate(()=>{const p=window.port510;Object.assign(window,{ext:p.gl.getExtension("WEBGL_lose_context")});(window as unknown as {ext:WEBGL_lose_context}).ext.loseContext()});
-  await page.waitForFunction(()=>window.port510.lost);await frames(page,30);
+  await page.waitForFunction(()=>window.port510.lost);await frames(page,30);await expect(page.locator("canvas.p-canvas")).toBeHidden();
   await page.evaluate(()=>(window as unknown as {ext:WEBGL_lose_context}).ext.restoreContext());
   await page.waitForFunction(()=>!window.port510.lost,null,{timeout:30000});await page.evaluate(()=>cancelAnimationFrame(window.port510.raf));
   await frames(page,30,true);expect(await page.evaluate(()=>!!window.port510.town.missions.now)).toBe(true);await expect(page.locator(".p-guide")).not.toBeInViewport();
