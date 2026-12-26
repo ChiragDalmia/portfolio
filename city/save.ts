@@ -1,5 +1,5 @@
 import type { Records } from "./games.ts";
-import { firms,most,type Ledger } from "./trade.ts";
+import { firms,type Ledger } from "./trade.ts";
 import { easternmost,north,southern,west } from "./land.ts";
 import { clamp } from "./spatial.ts";
 
@@ -34,7 +34,7 @@ const rides=["moto","hatch","jetski","taxi","pickup","convertible","launch","com
 const some=<T extends string>(v:unknown,known:T[])=>known.filter(k=>Array.isArray(v)&&v.includes(k));
 function books(v:unknown){
   const own=loose(v),out:Ledger={};
-  for(const {id} of firms)if(own[id]&&typeof own[id]==="object"){const b=loose(own[id]);out[id]={stock:whole(b.stock,most,0),price:whole(b.price,2,1) as 0|1|2,staff:flag(b.staff,false),till:number(b.till,0,1e6,0),got:number(b.got,0,1e9,0)}}
+  for(const {id} of firms)if(own[id]&&typeof own[id]==="object"){const b=loose(own[id]);out[id]={till:number(b.till,0,1e6,0)}}
   return out;
 }
 // Two actions on one key would leave one of them out of reach.

@@ -6,9 +6,10 @@ import { works } from "../city/guide.ts";
 import { plan } from "../city/plan.ts";
 import { speed } from "../city/ride.ts";
 import { Town } from "../city/town.ts";
+import { firms,holds } from "../city/trade.ts";
 import { Bot } from "./bot.mjs";
 
-const city=plan(works),shop={stock:40,price:1,staff:true,till:0,got:0};
+const city=plan(works),shop={till:0};
 const start=(save={})=>{const town=new Town(city,save);return {town,b:new Bot(town),g:town.game,far:p=>Math.hypot(p.x-town.game.hero.x,p.z-town.game.hero.z)}};
 const put=(g,p,yaw=0)=>Object.assign(g.hero,{x:p.x,z:p.z,y:p.y??g.world.floor(p.x,p.z,3),yaw,vx:0,vy:0,vz:0,state:"foot",ground:true,ride:"",stun:0});
 
@@ -64,10 +65,12 @@ test("cones stand still until somebody hits them",()=>{
   Object.assign(g.riding,{x:q.x,z:q.z});Object.assign(g.hero,{x:q.x,z:q.z});for(let i=0;i<30&&!s.gate;i++){const c=g.riding,[x,z]=[town.room.at(-9,8).x-c.x,town.room.at(-9,8).z-c.z],l=Math.hypot(x,z);Object.assign(c,{x:c.x+x/l*.2,z:c.z+z/l*.2});Object.assign(g.hero,{x:c.x,z:c.z});b.step()}
   assert.equal(s.gate,1);b.step();assert.ok(s.cones.filter(o=>!o.down).every(o=>o.y===200&&!o.vy),"a cone hopped");
 });
-test("a shop sells while you play and at no other time",()=>{
-  const {town,b}=start({shops:{mango:{...shop}}}),book=()=>town.trade.books.mango;b.wait(30);const till=book().till;assert.ok(till>0&&book().stock<40);
-  town.open({title:"Paused",rows:[]});b.wait(30);assert.equal(book().till,till);const later=new Town(city,{shops:{mango:{...book()}}});assert.equal(later.trade.books.mango.till,till);
-  const bare=start({shops:{mango:{...shop,stock:0}}});bare.b.wait(30);assert.equal(bare.town.trade.books.mango.till,0);
+test("a shop earns while you play and at no other time, until its till is full",()=>{
+  const {town,b,g}=start({cash:700}),f=firms[0],desk=town.doors.find(d=>d.firm===f.id),book=()=>town.trade.books[f.id];town.enter(desk);town.open(town.desk(desk));b.choose("Buy "+f.name);assert.equal(g.cash,700-f.price);town.close();
+  b.wait(30);const {till}=book();assert.ok(Math.abs(till-f.earns/2)<1,till+" in half a minute");town.open({title:"Paused",rows:[]});b.wait(30);assert.equal(book().till,till);assert.equal(new Town(city,{shops:town.save().shops}).trade.books[f.id].till,till);
+  book().till=f.earns*holds-1;town.close();b.wait(5);assert.equal(book().till,f.earns*holds);town.open(town.desk(desk));assert.match(town.menu.text,/full/);b.choose("Collect");assert.equal(book().till,0);assert.equal(g.cash,700-f.price+f.earns*holds);
+  // What an older shop had put by is never cut down.
+  const rich=start({shops:{[f.id]:{till:5000}}});rich.b.wait(2);assert.equal(rich.town.trade.books[f.id].till,5000);
 });
 const spot=p=>p&&p.x+","+p.z;
 // Does whatever the words on the screen ask until the job is over.

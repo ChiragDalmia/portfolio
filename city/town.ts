@@ -47,7 +47,6 @@ export class Town {
     this.games=new Games(g,{...save?.best});this.missions=new Missions(this,save?.missions);this.sky=new Sky(save?.hour??golden,save?.rain);g.flow.hour=this.sky.hour;g.world.wet=this.sky.air.wet;this.rail=[...this.pins()];g.items.push(...this.rail);
   }
   fit(){this.game.shoes=this.kit.has("shoes")?1.12:1;this.game.fins=this.kit.has("fins")?1.35:1}
-  get inside(){return this.room?.door.firm??""}
   site(id:string){return this.doors.find(d=>d.firm===id)}
   tell(text:string,seconds=5.5){this.note={text,until:this.game.time+seconds}}
   open(menu:Menu){this.menu=menu;this.game.busy=true}
@@ -152,7 +151,7 @@ export class Town {
       if(r.kind==="yard")return [];out.push(...this.school.spots());
       out.push({...r.at(0,.3),r:1.4,text:"Go outside",go:()=>this.exit()});
       const d=r.door,desk=r.mark("desk"),text:Partial<Record<Kind,string>>={project:"Look at the project",records:"Pick a record",hotel:"Ask at the desk",light:"Ask about the lamp",school:"Ask about driving"};
-      if(r.kind!=="courier"||this.jobs.now?.kind!=="courier")out.push({...desk,r:1.9,text:text[r.kind]??(d.firm?this.trade.owns(d.firm)?"Run the shop":"Ask about the shop":"Ask at the counter"),go:()=>this.open(this.desk(d))});
+      if(r.kind!=="courier"||this.jobs.now?.kind!=="courier")out.push({...desk,r:1.9,text:text[r.kind]??(d.firm?this.trade.owns(d.firm)?"Collect the takings":"Ask about the shop":"Ask at the counter"),go:()=>this.open(this.desk(d))});
       for(const [id,words] of [["lift","Take the lift"],["piano","Play Duke's piano"],["wheels","Look at the keys"],["stairs","Climb to the lamp"],["plane","Look over the plane"]])if(r.layout.marks[id])out.push({...r.mark(id),r:1.5,text:words,go:()=>{const m=this.desk(d);if(id==="piano"||id==="stairs")m.rows[0].act?.();else this.open(m)}});
       return out;
     }
@@ -224,7 +223,7 @@ export class Town {
     this.prompt();const free=!this.menu;
     // Wedged behind a sofa. Back to the mat.
     if(cmd.reset&&this.room&&free&&!g.riding)Object.assign(g.hero,this.room.at(0,.9),{y:up,vx:0,vy:0,vz:0,state:"foot"});if(this.bowl&&free)this.play(dt,cmd);g.step(dt,this.bowl||!free?{...idle,view:cmd.view}:cmd);if(this.bowl)Object.assign(g.hero,{vx:0,vz:0});if(g.events.some(e=>e.what==="current"))this.tell("The current turns here. It is taking you back to the beach.");
-    const {missions}=this;missions.update(dt);this.sky.step(dt,missions.now);g.flow.hour=this.sky.hour;g.crowd.sunny=this.sky.hour>8.5&&this.sky.hour<19.4;const {world}=this.game;world.wet=this.sky.now.wet;if(free){this.jobs.step(dt);this.school.step(dt);this.trade.step(dt,this.inside)}
+    const {missions}=this;missions.update(dt);this.sky.step(dt,missions.now);g.flow.hour=this.sky.hour;g.crowd.sunny=this.sky.hour>8.5&&this.sky.hour<19.4;const {world}=this.game;world.wet=this.sky.now.wet;if(free){this.jobs.step(dt);this.school.step(dt);this.trade.step(dt)}
     if(!this.room)this.games.update(dt,missions.busy||!!this.jobs.now||!!this.bowl,missions.uses);
     if(g.cash!==this.had){const c=this.change;this.change={by:g.cash-this.had+(c&&g.time<c.until?c.by:0),until:g.time+3};this.had=g.cash}else if(this.change&&g.time>this.change.until)this.change=undefined;
   }
