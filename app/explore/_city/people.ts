@@ -20,7 +20,7 @@ export class Soul {
   yaw=0;nod=0;eye=0;up=0;blink=1;next=1;dart=0;dartUp=0;until=0;talk=0;mood=0;act="";t=0;last=0;share=0;doll?:Doll;rise=0;calm=0;veil=0;hop=0;fresh=0;near=0;fog=0;fist=0;age=9;wait=0;seen=0;sx=0;sy=0;sz=0;pace=0;spare?:Float32Array;
   constructor(cast:string,seed:number){this.cast=cast;this.seed=seed;this.phase=seed%1;this.next=1+seed%3}
 }
-export type Going={x:number;y:number;z:number;yaw:number;vx:number;vy:number;vz:number;ground:boolean;air:number;state:string;clip?:string;says:boolean;look?:Spot;swing:number;combo:number;calm:boolean;guard?:boolean};
+export type Going={x:number;y:number;z:number;yaw:number;vx:number;vy:number;vz:number;ground:boolean;air:number;state:string;clip?:string;says:boolean;look?:Spot;swing:number;combo:number;calm:boolean;guard?:boolean;pads?:number};
 export type Seat={at:T.Matrix4;mount:Mount;steer:number;pivot?:T.Vector3;turn?:T.Quaternion;mate:boolean;speed:number;top:number;bike:boolean;pedal:boolean;yaw:number;ground:boolean;air:number;low:number;says:boolean;calm:boolean};
 const spare=new Pose(),A=new Float32Array(4),B=new Float32Array(4),spot=new T.Vector3(),grip=new T.Vector3(),way=new T.Quaternion();
 const {sin,cos,abs,exp,hypot,max,min,PI}=Math;
@@ -65,7 +65,7 @@ export class People {
     else{p.add(idle,t/idle.time*(.92+.16*(b.seed%1)),1-share);if(walk&&share>0){p.add(walk[0],b.phase,share*(1-walk[2]));p.add(walk[1],b.phase,share*walk[2])}p.even()}
     // Whatever the hands are up to goes over the top of the walk.
     const act=wet||chute||air?undefined:g.clip;if(act!==b.act){b.act=act??"";b.last=b.t;key+=b.act}if(act)key=(go>.4?"go":"")+act;
-    if(act)this.gesture(p,b,act,go,t);
+    if(act==="bow"){p.y-=.05;p.bend(PELVIS,.5+.03*sin(t*7));p.bend(SPINE,.3);p.bend(CHEST,.16+.05*sin(t*7));p.bend(NECK,-.3);for(const i of [0,1]){p.bend(THIGH[i],-.85);p.bend(CALF[i],.7);p.bend(FOOT[i],-.35)}}else if(act)this.gesture(p,b,act,go,t);
     if(g.guard&&!g.swing){this.guard(p,b,t,go);key="guard"}
     if(g.swing>0){this.punch(p,b,g);key="hit"+g.combo}
     // Weight. Pushing off tips a body forward and stopping rocks it back, and it leans into a bend.
@@ -90,6 +90,7 @@ export class People {
     b.firm+=((walks&&b.rise<.4?1:0)-b.firm)*(1-exp(-dt*(walks?18:30)));
     if(near&&b.firm>.02){b.feet.plant(p,joints,{x:g.x,y:g.y,z:g.z,yaw:g.yaw,size,go,dt,floor:(x,z)=>floor(x,z,g.y),firm:b.firm});b.feet.apply(p,joints,g.yaw,size,b.firm,0,bob,0)}else b.feet.fresh=true;
     b.fist+=(+(!!g.guard||g.swing>0)-b.fist)*(1-exp(-dt*(g.swing>0?26:11)));if(b.fist>.02&&near)this.fists(b,p,joints,g,t);
+    if(near&&(act==="carry"||act==="pads"||act==="bow"))this.work(p,joints,act,g.pads??0);
     b.out.copy(p);b.out.w.set(p.w);b.out.p.set(p.p);Object.assign(was,{x:g.x,y:g.y,z:g.z});
     this.stand(b,g.yaw,wet?0:chute?clamp(go*.02,0,.25):0);
   }
@@ -196,6 +197,15 @@ export class People {
       const m=i?-1:1,o=HAND[i]*3,out=i===w?hit:0,sway=.012*sin(t*5.2+i*2),tx=p.p[H]+m*mix(.105,.02,out),ty=p.p[H+1]+mix(i?-.13:-.1,-.06,out)+sway,tz=p.p[H+2]+mix(i?.19:.3,.68,out)+sway*.6;
       p.reach(ARM[i],FORE[i],HAND[i],mix(p.p[o],tx,k),mix(p.p[o+1],ty,k),mix(p.p[o+2],tz,k),[m*mix(.35,.6,out),-1,-.15]);
       const e=FORE[i]*3;this.lay(p,joints,i,[p.p[o]-p.p[e],p.p[o+1]-p.p[e+1],p.p[o+2]-p.p[e+2]],[-m*(1-out)*.9,-out,-.35*(1-out)]);
+    }
+  }
+  // Hands that have a job: round a drum, inside two mitts, or on the knees while he gets his breath back.
+  private work(p:Pose,joints:Float32Array,act:string,show:number){
+    const H=HEAD*3;
+    for(const i of [0,1]){
+      const m=i?-1:1,K=CALF[i]*3,up=act==="pads"?clamp(show*-m):0,[x,y,z]=act==="bow"?[p.p[K]+m*.03,p.p[K+1]+.09,p.p[K+2]+.07]:act==="carry"?[m*.27,.98,.5]:[p.p[H]+m*mix(.27,.17,up),p.p[H+1]-mix(.52,.1,up),p.p[H+2]+mix(.2,.46,up)];
+      p.reach(ARM[i],FORE[i],HAND[i],x,y,z,[m*.7,-1,-.4]);
+      if(act==="bow")this.lay(p,joints,i,[-m*.2,-.9,.35],[0,-.35,-1]);else if(act==="carry")this.lay(p,joints,i,[-m*.25,-.1,1],[-m,0,-.2]);else this.lay(p,joints,i,[0,mix(.35,1,up),mix(.9,.05,up)],[-m*(1-up)*.4,mix(-.9,0,up),mix(.3,1,up)]);
     }
   }
   // Turn a hand so its fingers point one way and its palm another, and bring the fingers along.
