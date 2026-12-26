@@ -86,7 +86,7 @@ test("the lesson never plays with an empty car, however he gets to it",()=>{
   }
 });
 test("the posters stay the job while the patrol is about, and the cart gets both its lines",()=>{
-  const said=[],h=open("unit",{take:3,limit:500}),{b,town,story:s}=h;let was="",met=0;b.watch.push(()=>{const id=s.line?.id??"";if(id!==was&&id)said.push(id);was=id;if(s.step===3&&town.games.cops.length){met=1;assert.match(s.todo,/paste/i)}});
+  const said=[],h=open("unit",{take:3,limit:500}),{b,town,story:s}=h;let was="",met=0;b.watch.push(()=>{const id=s.line?.id??"";if(id!==was&&id){said.push(id);if(/cart-[12]/.test(id))assert.equal(s.posters.size,3,"said on the way, while the cart is in front of him")}was=id;if(s.step===3&&town.games.cops.length){met=1;assert.match(s.todo,/paste/i)}});
   posters(h,{fast:false,stop:true});assert.equal(s.step,4);assert.ok(met,"she did come");for(const id of ["unit-cart-1","unit-cart-2"])assert.equal(said.filter(n=>n===id).length,1,id);
 });
 test("a wrong answer says why and is off the list, and only a failed class is told to begin again",()=>{
@@ -98,6 +98,13 @@ test("a wrong answer says why and is off the list, and only a failed class is to
 test("Vale's men do come, and they find a car that is standing about",()=>{
   const h=open("unit",{take:10,limit:400}),{b,town,story:s,game:g}=h;let seen=false;for(let i=0;i<60*6;i++)b.step(b.steer(s.goal,{fast:false}));for(let i=0;i<60*120&&!town.menu;i++){b.step(Math.hypot(g.hero.vx,g.hero.vz)>.5?{y:-1}:{});seen||=!!g.vehicle("search")}
   assert.ok(seen);assert.equal(town.menu?.title,"Found you");h.retry();assert.equal(s.step,10);b.until(()=>s.step!==10,()=>s.goal);assert.equal(s.step,11);
+});
+test("Vale's men are seen ahead on the drive to the Starlite, twice, and never touch him",()=>{
+  for(const how of [{fast:true},{fast:false}]){
+    const h=open("unit",{take:10,limit:300}),{b,story:s,game:g}=h,seen={};let near=99;
+    b.watch.push(()=>{if(s.step!==10)return;for(const id of ["search","other"]){const o=g.vehicle(id);if(!o)continue;const d=gap(o,g.hero);near=Math.min(near,d);if(d<80&&(o.x-g.hero.x)*Math.sin(g.hero.yaw)+(o.z-g.hero.z)*Math.cos(g.hero.yaw)>.6*d)seen[id]=(seen[id]??0)+1/60}});
+    b.until(()=>s.step!==10,()=>s.goal,how);assert.equal(s.step,11);assert.ok(near>3.6,"clear by "+near.toFixed(1));assert.ok(seen.search>.8&&seen.other>.8,JSON.stringify(seen));
+  }
 });
 test("getting down works at the first press, and down is down",()=>{
   const h=open("unit",{take:11,limit:300}),{b,story:s,game:g}=h;for(const [x,z] of [[-331,108],[-331.3,92],[-330,83],[-328.9,74]])b.until(()=>gap(g.hero,{x,z})<3.5,{x,z},{fast:false,near:.5});
