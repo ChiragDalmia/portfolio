@@ -17,7 +17,7 @@ type Sex="m"|"f";
 export class Soul {
   seed:number;cast:string;size=1;sex:Sex="m";dyes?:readonly number[];pose=new Pose();out=new Pose();off=new Float32Array(256);ox=0;oy=0;oz=0;fade=0;ease=.2;key="";
   feet=new Feet();phase=0;v=0;side=0;firm=1;lean=new Spring();roll=new Spring();bob=new Spring();twist=new Spring();was={v:0,yaw:0,x:0,y:0,z:0};turn=new Float32Array([0,0,0,1]);
-  yaw=0;nod=0;eye=0;up=0;blink=1;next=1;dart=0;dartUp=0;until=0;talk=0;mood=0;act="";t=0;last=0;share=0;doll?:Doll;rise=0;calm=0;veil=0;hop=0;fresh=0;near=0;fog=0;age=9;wait=0;seen=0;sx=0;sy=0;sz=0;pace=0;spare?:Float32Array;
+  yaw=0;nod=0;eye=0;up=0;blink=1;next=1;dart=0;dartUp=0;until=0;talk=0;mood=0;act="";t=0;last=0;share=0;doll?:Doll;rise=0;calm=0;veil=0;hop=0;fresh=0;near=0;fog=0;fist=0;age=9;wait=0;seen=0;sx=0;sy=0;sz=0;pace=0;spare?:Float32Array;
   constructor(cast:string,seed:number){this.cast=cast;this.seed=seed;this.phase=seed%1;this.next=1+seed%3}
 }
 export type Going={x:number;y:number;z:number;yaw:number;vx:number;vy:number;vz:number;ground:boolean;air:number;state:string;clip?:string;says:boolean;look?:Spot;swing:number;combo:number;calm:boolean;guard?:boolean};
@@ -87,6 +87,7 @@ export class People {
     p.solve(joints,hip);
     b.firm+=((walks&&b.rise<.4?1:0)-b.firm)*(1-exp(-dt*(walks?18:30)));
     if(near&&b.firm>.02){b.feet.plant(p,joints,{x:g.x,y:g.y,z:g.z,yaw:g.yaw,size,go,dt,floor:(x,z)=>floor(x,z,g.y),firm:b.firm});b.feet.apply(p,joints,g.yaw,size,b.firm,0,bob,0)}else b.feet.fresh=true;
+    b.fist+=(+(!!g.guard||g.swing>0)-b.fist)*(1-exp(-dt*(g.swing>0?26:11)));if(b.fist>.02&&near)this.fists(b,p,joints,g,t);
     b.out.copy(p);b.out.w.set(p.w);b.out.p.set(p.p);Object.assign(was,{x:g.x,y:g.y,z:g.z});
     this.stand(b,g.yaw,wet?0:chute?clamp(go*.02,0,.25):0);
   }
@@ -130,9 +131,9 @@ export class People {
   // Side on, knees soft, fists by the chin, never quite still.
   private guard(p:Pose,b:Soul,t:number,go=0){
     const k=go>.5?0:1,u=sin(t*5.2),w=sin(t*2.6);
-    if(k){p.x=.02*w;p.y=.945+.012*u;p.z=0;p.left=p.right=1;p.set(PELVIS,.06,-.42);for(const i of [0,1]){p.set(THIGH[i],i?.16:-.5,i?-.25:.1,(i?-1:1)*.07);p.set(CALF[i],i?.52:.5);p.set(FOOT[i],i?-.18:.02)}}
+    if(k){p.x=.02*w;p.y=.955+.012*u;p.z=0;p.left=p.right=1;p.set(PELVIS,.06,-.42);for(const i of [0,1]){p.set(THIGH[i],i?.1:-.4,i?-.25:.1,(i?-1:1)*.07);p.set(CALF[i],i?.52:.5);p.set(FOOT[i],i?-.18:.02)}}
     p.set(SPINE,.1,.08*k);p.set(WAIST,.04,.08*k);p.set(CHEST,.1+.012*u,.1*k);p.set(NECK,.05,.1*k);p.set(HEAD,.02,.06*k);
-    for(const i of [0,1]){const m=i?-1:1;p.set(CLAV[i],0,-m*.08,m*.06);p.set(ARM[i],0,0,-m*.38);p.bend(ARM[i],i?-.62:-.95,m*.2,0);p.set(FORE[i],i?-2.05:-1.72,-m*(i?.55:.4)+.04*w,0);p.set(HAND[i],0,0,m*.1);p.grip(i,1)}
+    for(const i of [0,1]){const m=i?-1:1;p.set(CLAV[i],0,-m*.08,m*.05);p.set(ARM[i],0,0,-m*.7);p.set(FORE[i],0);p.set(HAND[i],0);p.grip(i,1)}
     void b;
   }
   // It starts at the back foot, goes round with the hips and only then down the arm, and the other hand stays up.
@@ -140,7 +141,7 @@ export class People {
     const u=clamp(1-g.swing/.32),i=g.combo?0:1,m=i?-1:1,out=u<.42?smooth(u/.42):1-smooth((u-.42)/.58)*.9,wind=clamp(1-u*5);this.guard(p,b,b.t,g.air?1:hypot(g.vx,g.vz)>5?1:0);
     if(hypot(g.vx,g.vz)<=5&&g.ground){p.z=.13*out-.03*wind;p.y-=.03*out;p.bend(THIGH[1],.22*out,0,0);p.bend(FOOT[1],.3*out)}
     p.bend(PELVIS,.05*out,-m*(-.34*out+.12*wind));p.bend(SPINE,.05*out,m*.16*out);p.bend(WAIST,0,m*.2*out);p.bend(CHEST,.1*out,m*(.3*out-.2*wind));p.bend(NECK,0,-m*.4*out);p.bend(HEAD,0,-m*.3*out);
-    p.set(CLAV[i],0,-m*.28*out,m*.08*out);p.set(ARM[i],0,0,-m*mix(.38,.62,out));p.bend(ARM[i],mix(-.6,-1.5,out)+wind*.35,m*mix(.2,0,out),0);p.set(FORE[i],-mix(2,.14,out),-m*mix(.5,.05,out));p.set(HAND[i],0);
+    p.set(CLAV[i],0,-m*.3*out,m*.08*out);
   }
   private kneel(p:Pose,k:number){
     if(k<=0)return;spare.copy(p);const q=spare;q.y=mix(p.y,.52,1);q.bend(PELVIS,.75);q.bend(NECK,-.5);for(const i of [0,1]){const m=i?-1:1;q.set(THIGH[i],i?-1.9:-1.1,0,m*.12);q.set(CALF[i],i?1.75:1.95);q.set(FOOT[i],.2);q.set(ARM[i],-.9,0,-m*.45);q.set(FORE[i],-.35)}p.toward(q,k);
@@ -165,7 +166,7 @@ export class People {
     const key="ride"+mate;if(b.key!==key){if(b.key&&near){settle(b,p,.32);b.ox=b.oy=b.oz=0}b.key=key;b.act=""}if(b.fade>0){b.fade=max(0,b.fade-dt/b.ease);blend(b,p,smooth(b.fade))}
     if(!mate&&!free)for(const i of [0,1])p.grip(i,.86);this.face(b,g,dt,t,near,false);p.solve(joints,hip);
     for(const i of [0,1]){
-      const m=i?-1:1,finger=FINGER[i]+6;
+      const m=i?-1:1;
       if(!mate||back){
         if(mate)spot.set(m*.15,n.seat[1]+.02,n.seat[2]+.02);else if(free&&!i)spot.set(m*.6+x,y+1.05+.06*sin(t*11),z+.05+.12*sin(t*9));
         else{spot.set((o.bike?0:x)+m*n.hands[0],n.hands[1],n.hands[2]);if(o.pivot&&o.turn){spot.sub(o.pivot).applyQuaternion(o.turn).add(o.pivot)}}
@@ -174,9 +175,7 @@ export class People {
         if(!mate&&!o.bike&&o.turn){grip.set(dir[0],dir[1],dir[2]).applyQuaternion(o.turn);dir[0]=grip.x;dir[1]=grip.y;dir[2]=grip.z;grip.set(palm[0],palm[1],palm[2]).applyQuaternion(o.turn);palm[0]=grip.x;palm[1]=grip.y;palm[2]=grip.z}
         const l=hypot(dir[0],dir[1],dir[2]);spot.x+=-dir[0]/l*.088-palm[0]*.028;spot.y+=-dir[1]/l*.088-palm[1]*.028;spot.z+=-dir[2]/l*.088-palm[2]*.028;
         p.reach(ARM[i],FORE[i],HAND[i],(spot.x-x)/size,(spot.y-y)/size,(spot.z-z)/size,[m*(o.bike?.95:.6),-.75,-.4]);
-        // The hand as the body was made, turned to lie like that.
-        const H=HAND[i]*3,F=finger*3,d=[joints[F]-joints[H],joints[F+1]-joints[H+1],joints[F+2]-joints[H+2]];frame([m*d[1],-m*d[0],0],d,A);A[0]*=-1;A[1]*=-1;A[2]*=-1;frame(palm,dir,B);times(B,0,A,0,p.w,HAND[i]*4);
-        for(let k=FINGER[i];k<FINGER[i]+15;k++)p.link(k,joints);
+        this.lay(p,joints,i,dir,palm);
       }
       if(n.stand)continue;
       const turn=b.phase*2*PI+(i?PI:0),lx=(o.bike?0:x)+m*n.feet[0],ly=n.feet[1]+.085+(o.pedal?cos(turn)*.15:0),lz=n.feet[2]-.06+(o.pedal?sin(turn)*.15:0)-(back?.12:0)-(free?.15:0);
@@ -187,6 +186,20 @@ export class People {
     if(o.pedal){b.phase+=max(0,o.speed)*dt*.24;b.phase%=1}
     b.out.copy(p);b.out.w.set(p.w);b.out.p.set(p.p);b.fresh=1;b.feet.fresh=true;b.doll=undefined;b.rise=0;
     o.at.decompose(spot,way,grip);b.turn[0]=way.x;b.turn[1]=way.y;b.turn[2]=way.z;b.turn[3]=way.w;spot.set(x,y,z).applyMatrix4(o.at);b.sx=spot.x;b.sy=spot.y;b.sz=spot.z;Object.assign(b.was,{x:b.sx,y:b.sy-1,z:b.sz,yaw:o.yaw});
+  }
+  // Both fists where the pose before only meant them to be: by the chin, or out in front.
+  private fists(b:Soul,p:Pose,joints:Float32Array,g:Going,t:number){
+    const u=g.swing>0?clamp(1-g.swing/.32):1,hit=g.swing>0?u<.42?smooth(u/.42):1-smooth((u-.42)/.58):0,w=g.swing>0?g.combo?0:1:-1,H=HEAD*3,k=b.fist;
+    for(const i of [0,1]){
+      const m=i?-1:1,o=HAND[i]*3,out=i===w?hit:0,sway=.012*sin(t*5.2+i*2),tx=p.p[H]+m*mix(.105,.02,out),ty=p.p[H+1]+mix(i?-.13:-.1,-.06,out)+sway,tz=p.p[H+2]+mix(i?.19:.3,.68,out)+sway*.6;
+      p.reach(ARM[i],FORE[i],HAND[i],mix(p.p[o],tx,k),mix(p.p[o+1],ty,k),mix(p.p[o+2],tz,k),[m*mix(.35,.6,out),-1,-.15]);
+      const e=FORE[i]*3;this.lay(p,joints,i,[p.p[o]-p.p[e],p.p[o+1]-p.p[e+1],p.p[o+2]-p.p[e+2]],[-m*(1-out)*.9,-out,-.35*(1-out)]);
+    }
+  }
+  // Turn a hand so its fingers point one way and its palm another, and bring the fingers along.
+  private lay(p:Pose,joints:Float32Array,i:number,dir:number[],palm:number[]){
+    const m=i?-1:1,H=HAND[i]*3,F=(FINGER[i]+6)*3,d=[joints[F]-joints[H],joints[F+1]-joints[H+1],joints[F+2]-joints[H+2]];frame([m*d[1],-m*d[0],0],d,A);A[0]*=-1;A[1]*=-1;A[2]*=-1;frame(palm,dir,B);times(B,0,A,0,p.w,HAND[i]*4);
+    for(let k=FINGER[i];k<FINGER[i]+15;k++)p.link(k,joints);
   }
   // Draw somebody where they are now.
   show(b:Soul,x:number,y:number,z:number){
