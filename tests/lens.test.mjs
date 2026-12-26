@@ -22,7 +22,7 @@ const around=(x,y,z,r=15)=>{
     const s=Math.sin(b.yaw),c=Math.cos(b.yaw),at=(i,h,j)=>[b.x+i*b.w/2*c+j*b.d/2*s,h?b.top:b.base,b.z-i*b.w/2*s+j*b.d/2*c];
     for(const [i,j,k,l] of [[-1,1,1,1],[1,1,1,-1],[1,-1,-1,-1],[-1,-1,-1,1]])quad(at(i,0,j),at(k,0,l),at(k,1,l),at(i,1,j));quad(at(-1,1,1),at(1,1,1),at(1,1,-1),at(-1,1,-1));
   }
-  for(const o of city.signs)if(o.back&&Math.hypot(o.x-x,o.z-z)<r){const w=((o.wide??o.text.length*o.h*.55)+o.h*.5)/2,c=Math.cos(o.yaw)*w,s=Math.sin(o.yaw)*w,h=o.h*.72;quad([o.x-c,o.y-h,o.z+s],[o.x+c,o.y-h,o.z-s],[o.x+c,o.y+h,o.z-s],[o.x-c,o.y+h,o.z+s])}
+  for(const o of city.signs)if((o.back||o.h>5)&&Math.hypot(o.x-x,o.z-z)<r+30){const w=((o.wide??o.text.length*o.h*.55)+o.h*.5)/2,c=Math.cos(o.yaw)*w,s=Math.sin(o.yaw)*w,h=o.h*.72;quad([o.x-c,o.y-h,o.z+s],[o.x+c,o.y-h,o.z-s],[o.x+c,o.y+h,o.z-s],[o.x-c,o.y+h,o.z+s])}
   return out;
 };
 const crosses=(list,o,d,near,deep,front)=>list.some(([a,b,c])=>{
@@ -49,6 +49,14 @@ test("on foot no wall, awning or sign hides him for long: at every door, under a
   const rest=[...[100,124,170].flatMap(x=>[-262,-250,-239].map(z=>[x,z,Math.max(0,world.land(x,z))])),[-150,262],[-150,300],[-186,268.6],[-119,281],[-262,402],[-267,411],[-251,404]];assert.deepEqual(sweep(rest).bad,[]);
   story.build("yard");const hut=sweep([[-103.64,469.96],[-105.4,466],[-106.9,469.8],[-103.7,462],[-105.4,469.5],[-106,473],[-102.2,466]]);story.strike("yard");assert.ok(hut.seen>90);assert.deepEqual(hut.bad,[]);
   story.build("garage");story.build("shutter");story.move("shutter",{t:1});const max=sweep([[-29.5,-467.2],[-31.5,-468],[-27,-466.5],[-34,-466]]);story.strike("garage");story.strike("shutter");assert.deepEqual(max.bad,[]);
+});
+test("on a hillside he stays in the picture, with the slope rising behind the camera or falling away",()=>{
+  let seen=0;const bad=[];
+  for(let i=0;i<4000&&seen<1500;i++){
+    const x=-400+i*37.7%860,z=-480+i*91.3%990,y=world.land(x,z);if(y<4||!stand(x,z))continue;
+    for(let k=0;k<8;k++){seen++;const l=camera(k*Math.PI/4),dx=hero.x-l.x,dz=hero.z-l.z,dy=hero.y+1.3-l.y,low=Math.abs(-Math.atan2(dy,Math.hypot(dx,dz))-l.pitch)>l.fov*Math.PI/360*.9;let hid=false;for(let n=1;n<10;n++)if(world.land(l.x+dx*n/10,l.z+dz*n/10)>l.y+dy*n/10)hid=true;if(low||hid)bad.push([x.toFixed(1),z.toFixed(1),k,low?"out of the picture":"behind the hill"].join(" "))}
+  }
+  assert.ok(seen>=1500,"places "+seen);assert.deepEqual(bad,[]);
 });
 test("walking in and out of the yard office and along the shops he is never lost for more than a blink",()=>{
   const walk=(path,y)=>{const list=around(path[0][0],(y??1.2)+1,path[0][1],24);stand(...path[0],y);const l=camera(Math.atan2(path[1][0]-path[0][0],path[1][1]-path[0][1]));let run=0,most=0;
@@ -77,9 +85,9 @@ test("a stranger's words stop at a wall, and carry across an open street",async(
 });
 test("a close-up ends with the eyes a third of the way down and no head cut off, and a good one is left alone",async()=>{
   const {frame}=await load("framing.ts");
-  const take=(heads,{aspect=1.6,tall,aim=[0,1.6,3],fov=30}={})=>{
+  const take=(heads,{aspect=1.6,tall,aim=[0,1.6,3],fov=30,cars=[]}={})=>{
     const data={joints:[{name:"Head",first:0,count:1}],vertices:1,geometry:new Int16Array([0,3100,0]).buffer,scale:10000},eye=new T.PerspectiveCamera(fov,aspect,.2,100),lens={x:0,y:1.6,z:0,yaw:0,pitch:0,open:()=>1};eye.rotation.set(0,Math.PI,0,"YXZ");eye.position.set(0,1.6,0);eye.updateProjectionMatrix();eye.updateMatrixWorld();
-    const bodies=heads.map(([x,y,z])=>({p:{data,world:new T.Matrix4().makeTranslation(x,y,z),byName:new Map([["Head",{transform:new T.Matrix4()}]])}}));frame(lens,{cars:[],sets:new Map()},{tall},[0,1.6,0,...aim],bodies,eye,1/60);
+    const bodies=heads.map(([x,y,z])=>({p:{data,world:new T.Matrix4().makeTranslation(x,y,z),byName:new Map([["Head",{transform:new T.Matrix4()}]])}}));frame(lens,{cars,sets:new Map()},{tall},[0,1.6,0,...aim],bodies,eye,1/60);
     const bar=Math.min(.16,Math.max(.11,(1-aspect/2.1)/2));return {fov:eye.fov,z:eye.position.z,at:heads.map(([x,y,z])=>[.15,.31].map(h=>((new T.Vector3(x,y+h,z).project(eye).y+1)/2-bar)/(1-2*bar)))};
   };
   // Low in the picture with nothing but sky above: lifted.
@@ -90,4 +98,9 @@ test("a close-up ends with the eyes a third of the way down and no head cut off,
   const good=take([[0,1.62,3]],{aim:[0,1.7,3]});assert.equal(good.fov,30);assert.ok(good.at[0][0]>.6);const far=take([[0,.2,13]],{aim:[0,.2,30],fov:40});assert.equal(far.z,0);assert.equal(far.fov,40);
   // One small face alone on an upright phone comes nearer. A shot with a tall version of its own keeps it.
   assert.ok(take([[0,1.5,6]],{aspect:.46,aim:[0,1.6,6],fov:40}).fov<35);assert.equal(take([[0,1.5,6]],{aspect:.46,aim:[0,1.6,6],fov:40,tall:()=>0}).fov,40);
+  // Two in the front seats, seen from beyond the hood: it goes in past the windscreen, and the faces are no smaller. From the side, or with somebody at the window, it stays out.
+  const pair=[[-.36,1.5,4],[.36,1.5,4]],near=(yaw,more=[],aspect)=>take([...pair,...more],{aim:[0,1.6,4],aspect,cars:[{model:"sedan",driver:"hero",x:0,z:4.3,yaw}]}),wide=take(pair,{aim:[0,1.6,4]}).fov;
+  for(const aspect of [1.6,.46]){const go=near(Math.PI,[],aspect);assert.ok(go.z>2.2&&go.z<3.2,"stands at "+go.z);assert.ok(go.at.every(([e,h])=>e>.55&&h<.99),"eyes "+go.at)}
+  assert.ok((4-near(Math.PI).z)*Math.tan(near(Math.PI).fov*Math.PI/360)<=4*Math.tan(wide*Math.PI/360)*1.02);
+  assert.ok(near(1.6).z<=0);assert.ok(near(Math.PI,[[.9,1.5,4.4]]).z<=0);
 });

@@ -135,8 +135,10 @@ export class Players {
   screen(b:Body,c:Vehicle,dt:number){
     const {x,y,z}=c,{kind,spots,tall,r}=specs[c.model],a=this.lens,h=this.hero,u=a.x-x,w=a.z-z,s=Math.sin(c.yaw),k=Math.cos(c.yaw),room=r+(this.free?1.4:.5),over=Math.abs(u*k-w*s)<room&&Math.abs(u*s+w*k)<spots[spots.length-1]+room&&a.y>y-.5&&a.y<y+tall+1;
     if(this.free||over){b.veil=clamp(b.veil+(over&&(!this.free||kind==="car"&&Math.hypot(c.vx,c.vz)>1)?dt:-dt)/.07);return b.veil}
+    // Nor does the one he is standing beside hide him.
+    const p=h.x-x,q=h.z-z;let from=0,to=1;for(const [i,j,m] of [[u*k-w*s,p*k-q*s,r],[u*s+w*k,p*s+q*k,spots[spots.length-1]+r],[a.y-y-tall/2,h.y+1.1-y-tall/2,tall/2]]){const g=[(-m-i)/(j-i||1e-6),(m-i)/(j-i||1e-6)];from=Math.max(from,Math.min(...g));to=Math.min(to,Math.max(...g))}
     const dx=h.x-a.x,dz=h.z-a.z,far=Math.hypot(dx,dz)||1,on=((x-a.x)*dx+(z-a.z)*dz)/far,off=Math.abs((x-a.x)*dz-(z-a.z)*dx)/far;
-    b.veil=clamp(b.veil+(off<1.9&&on>-2.5&&on<far-2&&Math.abs(y-h.y)<2.6?dt:-dt)/.2);return b.veil;
+    b.veil=clamp(b.veil+(from<to||off<1.9&&on>-2.5&&on<far-2&&Math.abs(y-h.y)<2.6?dt:-dt)/.2);return b.veil;
   }
   // Everyone in range is posed, placed and handed to one draw per outfit.
   update(town:Town,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,seen=true){

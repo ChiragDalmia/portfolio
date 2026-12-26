@@ -23,7 +23,8 @@ export class Walls {
     const {plan,world}=game,own=this.town??=new Set(plan.blocks),built=new Set<Block>();for(const i of [-13,0,13])for(const j of [-13,0,13])for(const b of world.near(x+i,z+j))if(!own.has(b)&&b.kind!=="ramp")built.add(b);
     for(const b of built){const s=Math.sin(b.yaw),c=Math.cos(b.yaw),at=(i:number,y:number,j:number)=>[b.x+c*i*b.w/2+s*j*b.d/2,y,b.z-s*i*b.w/2+c*j*b.d/2];
       for(const [i,j,k,l] of [[-1,1,1,1],[1,1,1,-1],[1,-1,-1,-1],[-1,-1,-1,1]])quad(at(i,b.base,j),at(k,b.base,l),at(k,b.top,l),at(i,b.top,j));quad(at(-1,b.top,1),at(1,b.top,1),at(1,b.top,-1),at(-1,b.top,-1));quad(at(-1,b.base,-1),at(1,b.base,-1),at(1,b.base,1),at(-1,b.base,1))}
-    for(const o of plan.signs)if(o.back&&Math.abs(o.x-x)<13&&Math.abs(o.z-z)<13){const w=((o.wide??o.text.length*o.h*.55)+o.h*.5)/2,h=o.h*.72,c=Math.cos(o.yaw)*w,s=Math.sin(o.yaw)*w;quad([o.x-c,o.y-h,o.z+s],[o.x+c,o.y-h,o.z-s],[o.x+c,o.y+h,o.z-s],[o.x-c,o.y+h,o.z+s])}
+    // A sign with a board counts, and so do letters taller than a house.
+    for(const o of plan.signs)if(o.back||o.h>5){const w=((o.wide??o.text.length*o.h*.55)+o.h*.5)/2;if(Math.abs(o.x-x)>13+w||Math.abs(o.z-z)>13+w)continue;const h=o.h*.72,c=Math.cos(o.yaw)*w,s=Math.sin(o.yaw)*w;quad([o.x-c,o.y-h,o.z+s],[o.x+c,o.y-h,o.z-s],[o.x+c,o.y+h,o.z-s],[o.x-c,o.y+h,o.z+s])}
     return this;
   }
   gather(x:number,y:number,z:number){
@@ -127,10 +128,12 @@ export class Lens {
     if(this.still||Math.hypot(tx-this.ax,tz-this.az)>40){this.ax=tx;this.ay=ty;this.az=tz;this.still=false;this.gap=1}
     this.ax+=(tx-this.ax)*quick;this.ay+=(ty-this.ay)*soft;this.az+=(tz-this.az)*quick;
     const dx=h.x-this.ax,dz=h.z-this.az,off=Math.hypot(dx,dz),most=kind==="foot"?1:1.5;if(off>most){this.ax+=dx*(1-most/off);this.az+=dz*(1-most/off)}
+    // With the hill or a ramp rising behind him, it looks down along the slope. Otherwise it would stand on the slope and look out over his head.
+    const w=game.world;if(!indoors){let steep=-1,g=h.y;for(let i=1;i<5;i++){const d=this.far*i/4;g=w.floor(this.ax-Math.sin(this.yaw)*d,this.az-Math.cos(this.yaw)*d,g+this.far*.2,0);steep=Math.max(steep,Math.atan2(g+.6-this.ay-.35,d))}if(steep>this.pitch)this.pitch+=(Math.min(steep,.9)-this.pitch)*(cut?1:1-Math.exp(-dt*5))}
     const flat=Math.cos(this.pitch)*this.far,up=Math.sin(this.pitch)*this.far+(kind==="foot"?.35:.75);
     // A foot of shoulder keeps the horizon and the road in view.
     const side=kind==="foot"&&h.state!=="swim"?.52:0,sx=-Math.cos(this.yaw)*side,sz=Math.sin(this.yaw)*side;
-    let open=1;const w=game.world,n=Math.ceil(this.far/.45);
+    let open=1;const n=Math.ceil(this.far/.45);
     for(let i=1;i<=n&&!indoors;i++){
       const t=i/n,x=this.ax+sx*t-Math.sin(this.yaw)*flat*t,z=this.az+sz*t-Math.cos(this.yaw)*flat*t,y=this.ay+up*t,k=w.hit(x,z,.26,y-.3,.6,.0);
       if(k&&k.block.kind!=="ramp"){open=(i-1.2)/n;break}
