@@ -1,14 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {plan} from "../city/plan.ts";
-import {shape} from "../city/shape.ts";
+import {clutter,shape} from "../city/shape.ts";
+import {props} from "../city/props.ts";
+import {easternmost,north,shore,southern,west} from "../city/land.ts";
 
 const works=[{id:"one",title:"One"}],posts=[];
 globalThis.self=globalThis;globalThis.postMessage=(m,transfer)=>posts.push(structuredClone(m,{transfer}));
 await import("../city/mason.ts");
 test("the thread sends the same city the page would have made, nearest first",()=>{
   self.onmessage({data:{works,x:0,z:0}});
-  const [first,...rest]=posts,made=plan(works);assert.deepEqual(first.plan,made);
+  const [first,...rest]=posts,made=plan(works),{stock,...bare}=first.plan;assert.deepEqual(bare,made);
+  assert.deepEqual(Object.keys(stock.things),Object.keys(props));for(const k of Object.keys(props))assert.ok(Buffer.from(stock.things[k].geometry).equals(Buffer.from(clutter(k).geometry)),k);
+  const n=Math.sqrt(stock.coast.length),w=easternmost-west+160,d=southern-north+160;for(let i=0;i<n;i+=7)for(let j=0;j<n;j+=7){const m=shore(west-80+(i+.5)/n*w,north-80+(j+.5)/n*d);if(Math.abs(m)<62)assert.ok(Math.abs(stock.coast[j*n+i]/255*128-64-m)<.6)}
   const got=rest.flatMap(m=>m.chunks),want=shape(made);assert.equal(got.length,want.length);assert.equal(rest.at(-1).left,0);assert.ok(rest.slice(0,-1).every(m=>m.left>0));
   assert.ok(got.every((c,i)=>!i||Math.hypot(c.x,c.z)>=Math.hypot(got[i-1].x,got[i-1].z)));
   for(const c of want){const o=got.find(o=>o.x===c.x&&o.z===c.z&&o.layer===c.layer);assert.deepEqual(new Uint8Array(o.geometry),new Uint8Array(c.geometry))}
