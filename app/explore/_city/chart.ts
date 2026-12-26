@@ -27,7 +27,7 @@ const sheets:Record<"desk"|"tall"|"wide",Sheet>={
 };
 // A folded paper map, held up in both hands. Tap it and the pin goes in.
 export class Chart {
-  scene=new T.Scene();node=new T.Group();mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;base?:HTMLCanvasElement;c?:HTMLCanvasElement;t!:T.CanvasTexture;s:Sheet=sheets.desk;small:boolean;works:{title:string;x:number;z:number}[];best:Partial<Record<string,number>>={};printer?:typeof import("./survey");asked=false;up=0;open=false;away=false;pin?:Point;cursor={x:645,y:640};drawn=-1;stamps:Stamps;box=new T.Vector4();over?:Stamp;plan:Plan;
+  scene=new T.Scene();node=new T.Group();mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;base?:HTMLCanvasElement;c?:HTMLCanvasElement;t!:T.CanvasTexture;s:Sheet=sheets.desk;small:boolean;works:{title:string;x:number;z:number}[];best:Partial<Record<string,number>>={};printer?:typeof import("./survey");asked=false;up=0;open=false;led=false;away=false;pin?:Point;cursor={x:645,y:640};drawn=-1;stamps:Stamps;box=new T.Vector4();over?:Stamp;plan:Plan;
   constructor(light:Light,plan:Plan,stamps:Stamps,works:{title:string;x:number;z:number}[],small:boolean){
     this.stamps=stamps;this.plan=plan;this.works=works;this.small=small;
     const g=new T.PlaneGeometry(1,1,24,16);
@@ -52,9 +52,9 @@ export class Chart {
   place(p:Point){return places.map(([,at])=>spot(this.plan,at)).find(s=>s&&Math.hypot(s.x-p.x,s.z-p.z)<14)}
   know(best:Partial<Record<string,number>>){this.best=best}
   // Screen position, both axes from -1 to 1, to a point on the sheet.
-  aim(nx:number,ny:number){const b=this.box,x=(nx-b.x)/b.z,y=(b.y-ny)/b.w;this.away=Math.abs(x-.5)>.53||Math.abs(y-.5)>.53;this.cursor={x:clamp(x)*this.s.W,y:clamp(y)*this.s.H};this.feel()}
+  aim(nx:number,ny:number){this.led=false;const b=this.box,x=(nx-b.x)/b.z,y=(b.y-ny)/b.w;this.away=Math.abs(x-.5)>.53||Math.abs(y-.5)>.53;this.cursor={x:clamp(x)*this.s.W,y:clamp(y)*this.s.H};this.feel()}
   // The cursor stops at the last row of stamps, so running along the edge meets every one.
-  nudge(x:number,y:number){const {W,H,box}=this.s,end=box(exit);this.away=false;this.cursor.x=clamp(this.cursor.x+x,20,Math.min(W-20,end.x));this.cursor.y=clamp(this.cursor.y+y,20,Math.max(end.y,Math.min(H-20,1224)));this.feel()}
+  nudge(x:number,y:number){this.led=true;const {W,H,box}=this.s,end=box(exit);this.away=false;this.cursor.x=clamp(this.cursor.x+x,20,Math.min(W-20,end.x));this.cursor.y=clamp(this.cursor.y+y,20,Math.max(end.y,Math.min(H-20,1224)));this.feel()}
   turn(n:number){const at=this.over?order.indexOf(this.over)+n:n>0?0:-1,{x,y}=this.s.box((at+order.length)%order.length);this.away=false;this.cursor={x,y};this.feel()}
   feel(){
     let best=1.3;this.over=undefined;if(!this.away)order.forEach((id,i)=>{const b=this.s.box(i),d=Math.hypot(b.x-this.cursor.x,b.y-this.cursor.y)/b.r*(i<exit?1:1.3);if(d<best){best=d;this.over=id}});

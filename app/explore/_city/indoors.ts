@@ -38,7 +38,7 @@ export class Indoors {
     if(room===this.room)return false;this.room=room;this.group.visible=!!room;this.wipe();if(!room)return true;
     // One sided from here on. Until now it matched the buildings, so both share a shader.
     this.shell.material.side=T.FrontSide;
-    const {door,yaw,layout:l,kind}=room,b=board(l);if(!this.open){this.inner.take(this.renderer,this.scene,this.outside,room,World.of(room.plan),door.y);this.inner.set(room,door.name.toUpperCase())}this.inner.group.visible=!this.open;this.shell.visible=true;this.stuff.visible=this.open;this.group.position.set(door.x,up,door.z);this.group.rotation.y=yaw;this.dress.visible=this.open;if(this.open){this.shell.geometry=geometry(this.yard(l.w,l.d));this.stuff.geometry=geometry(this.things(room))}
+    const {door,yaw,layout:l,kind}=room,b=board(l);if(!this.open){this.inner.take(this.renderer,this.scene,this.outside,room,World.of(room.plan),door.y);this.inner.set(room,door.name.toUpperCase())}this.inner.group.visible=!this.open;this.shell.visible=this.stuff.visible=this.open;this.group.position.set(door.x,up,door.z);this.group.rotation.y=yaw;this.dress.visible=this.open;if(this.open){this.shell.geometry=geometry(this.yard(l.w,l.d));this.stuff.geometry=geometry(this.things(room))}
     const paint=(s:Parameters<typeof signage>[0],to:T.Group)=>{const m=signage(s,this.light,wording(s));this.signs.push(m);to.add(m)};
     if(this.open){
       const k=new Mesh();this.grounds(k);this.yardage.geometry=geometry(k.build());paint([{text:"SAFE ENOUGH",x:-6,z:-2.92,y:3.2,yaw:0,h:1.1,color:"#1f6f73",glow:0}],this.group);

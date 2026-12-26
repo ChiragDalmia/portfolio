@@ -93,6 +93,13 @@ test("two thumbs are enough",async({page},info)=>{
   await page.getByRole("button",{name:/Map/}).tap();expect((await peek(page)).map).toBe(true);await run(page,.7);
   const [x,y,wide]=await stamp(page,"text"),text=(await peek(page)).settings.text;expect(wide).toBeGreaterThan(44);await touch(page,"down",3,x,y);await touch(page,"up",3,x,y);expect((await peek(page)).settings.text).not.toBe(text);
 });
+test("the finger that opens a counter does not also choose from it",async({page},info)=>{
+  test.skip(!thumbs(info.project.name));await enter(page);await page.evaluate(()=>{const {town}=window.port510;town.enter(town.doors.find(d=>d.kind==="courier")!);const {x,z}=town.room!.layout.desk;Object.assign(town.game.hero,town.room!.at(x,z))});await run(page,.2);
+  const cdp=await page.context().newCDPSession(page),box=(await page.locator(".p-hit").boundingBox())!,touchPoints=[{x:box.x+30,y:box.y+30}];
+  await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints});await frames(page,3);const sheet=page.getByRole("dialog");await expect(sheet).toBeVisible();
+  await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await frames(page,3);await expect(sheet).toBeVisible();
+  await sheet.getByRole("button").last().tap();await frames(page,2);await expect(sheet).toBeHidden();
+});
 test("a gamepad walks, reads the marker, boards, leaves and reads the map",async({page},info)=>{
   test.skip(info.project.name!=="chromium");
   await page.addInitScript(()=>{const pad={index:0,connected:true,mapping:"standard",axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};Object.assign(window,{pad});navigator.getGamepads=()=>[pad] as never});

@@ -108,3 +108,9 @@ test("getting out of a car never brings the lens up to his head, and it stays ou
     const u=l.x-c.x,w=l.z-c.z;assert.ok(!(Math.abs(u)<s.r&&Math.abs(w)<s.spots.at(-1)+s.r&&l.y<c.y+s.tall),`${model}, side ${side}, yaw ${yaw}: the lens is inside it`);
   }
 });
+test("at the start of the cone course the lens is behind the car, and nobody stands before it",()=>{
+  const town=new Town(city);town.enter(town.doors.find(d=>d.kind==="school"));town.school.drive();
+  const g=town.game,l=new Lens(g);l.yaw=1;for(let i=0;i<60;i++){town.step(1/60,{x:0,y:0,sprint:false,jump:false,act:false,view:0});l.update(g,1/60,16/9,false)}
+  const c=g.riding,off=Math.atan2(Math.sin(l.yaw-c.yaw),Math.cos(l.yaw-c.yaw));assert.ok(Math.abs(off)<.1,"it looks "+off.toFixed(2)+" away from where the car points");
+  for(const a of g.actors){const x=a.x-l.x,z=a.z-l.z,s=Math.sin(l.yaw),k=Math.cos(l.yaw),far=x*s+z*k,side=Math.abs(x*k-z*s);assert.ok(far<0||far>9||side>1.2,a.name+" blocks the view")}
+});

@@ -103,7 +103,7 @@ export class Lens {
       this.turn=undefined;this.rear=clamp(this.rear+(c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw)<-1.5?dt:-dt*2),0,.5);const back=this.rear>.3,flow=Math.atan2(h.vx,h.vz),aim=back?flow:c.yaw+clamp(wrap(flow-c.yaw)*.5+(calm?0:c.spin*.16),-.55,.55);
       this.yaw=wrap(this.yaw+wrap(aim-this.yaw)*(1-Math.exp(-dt*mix(2.2,5.2,clamp(v/26)))));
       this.pitch+=((calm?.115:mix(.13,.075,clamp(v/s!.top)))-this.pitch)*(1-Math.exp(-dt*1.6));
-    }else if(c&&free&&!indoors){
+    }else if(c&&free&&!indoors&&!game.city){
       // Standing under an awning or against a wall, it goes round to where the street is.
       if((this.due-=dt)<=0){
         this.due=.3;const view=(yaw:number)=>this.open(game,h.x,h.y+rise,h.z,-Math.sin(yaw)*7,1.6,-Math.cos(yaw)*7,1.2),now=this.turn??this.yaw;
@@ -117,13 +117,15 @@ export class Lens {
     if(!c&&h.state==="chute"&&free)this.pitch+=(.32-this.pitch)*(1-Math.exp(-dt*1.4));
     // In a long fall it stands back and looks down past him, at what he is falling towards. Out of a plane it does so from the start.
     const dive=!c&&h.state==="foot"&&!h.ground?clamp(h.y-game.world.floor(h.x,h.z,h.y,0)>40?(-h.vy-1)/7:(-h.vy-13)/12):0;if(dive&&free){this.fell=true;this.pitch+=(.62-this.pitch)*(1-Math.exp(-dt*2.6*dive))}
-    // In a room the camera stands closer and looks down a little. The yard has no ceiling, so there it stands back.
-    const yard=indoors?.kind==="yard";if(indoors){if(free)this.pitch+=((yard?.44:.24)-this.pitch)*(cut?1:1-Math.exp(-dt*3));this.pitch=Math.max(yard?.16:-.5,this.pitch)}
+    // At the start of the cone course it lines up behind the car.
+    if(c&&free&&v<2.5&&game.city)this.yaw=wrap(this.yaw+wrap(c.yaw-this.yaw)*(cut?1:1-Math.exp(-dt*5)));
+    // In a room the camera stands closer and looks down a little.
+    if(indoors){if(free)this.pitch+=(.24-this.pitch)*(cut?1:1-Math.exp(-dt*3));this.pitch=Math.max(-.5,this.pitch)}
     // With reduced motion nothing whips round, whatever has just been hit.
     if(calm&&c&&!cut&&free){const most=2.1*dt;this.yaw=wrap(was+clamp(wrap(this.yaw-was),-most,most));this.pitch=tilt+clamp(this.pitch-tilt,-most,most)}
     const high=h.state==="chute"?1:0,narrow=clamp((1.25-aspect)/.75);
     // A hard start leaves the camera behind for a moment. At full pace it sits close and low.
-    this.push=cut?0:this.push+(clamp((v-this.v)/dt*.05,-.7,1)*+!calm-this.push)*(1-Math.exp(-dt*3));this.v=v;const want=indoors?yard?6.6:4.4:kind==="foot"?h.state==="chute"?8.5:mix(mix(3.8,4.7,pace),6.4,dive):kind==="bike"?mix(5.5,5,pace)+this.push:kind==="car"?mix(7.1,6.3,pace)+this.push+((s!.spots[2]??1)-1.35)*2.3:mix(7.4,9,pace)+(s!.mass>3?4:0);
+    this.push=cut?0:this.push+(clamp((v-this.v)/dt*.05,-.7,1)*+!calm-this.push)*(1-Math.exp(-dt*3));this.v=v;const want=indoors?4.4:kind==="foot"?h.state==="chute"?8.5:mix(mix(3.8,4.7,pace),6.4,dive):kind==="bike"?mix(5.5,5,pace)+this.push:kind==="car"?mix(7.1,6.3,pace)+this.push+((s!.spots[2]??1)-1.35)*2.3:mix(7.4,9,pace)+(s!.mass>3?4:0);
     this.far+=(want*(1+narrow*.24)-this.far)*(cut?1:1-Math.exp(-dt*3));
     // The point the camera watches eases after the hero, tight sideways and soft in height. On a long fall it looks ahead, or he would leave by the bottom.
     const lead=calm?0:kind==="foot"?.07:.045,tx=h.x+h.vx*lead,tz=h.z+h.vz*lead,ty=h.y+rise+high*.4+dive*(h.vy/(7-h.vy*.5)-1.1);
@@ -139,7 +141,7 @@ export class Lens {
     const face=kind==="foot"&&v<1.5&&game.actors.some(a=>a.said>game.time&&Math.abs(a.x-h.x)<3.2&&Math.abs(a.z-h.z)<3.2);this.wide+=((face?.42:0)-this.wide)*(cut?1:1-Math.exp(-dt*3));
     const side=kind==="foot"&&h.state!=="swim"?.52+this.wide:0;
     // With a wall or a shelf at its back it goes round him, the shorter way, until it has room again. It looks where he will be a moment from now, too.
-    if(indoors&&!yard){
+    if(indoors){
       const long=Math.hypot(side,flat,up),sees=(turn:number)=>Math.min(...[0,.35].map(soon=>this.room(indoors,h,this.yaw+turn,side,flat,up,.1,soon)))*long,now=sees(0);
       if(now>=2.5)this.round=undefined;else{let best=0,most=now;if(this.round!==undefined&&sees(wrap(this.round-this.yaw))>1.9)best=wrap(this.round-this.yaw);else for(let i=1;i<=30;i++){const a=(i+1>>1)*(i%2?.21:-.21),k=sees(a);if(k>most+.05){most=k;best=a}if(k>2.7)break}this.round=wrap(this.yaw+best);this.yaw=wrap(this.yaw+best*(cut?1:1-Math.exp(-dt*mix(26,4,clamp((now-1)/1.5)))))}
     }
@@ -158,10 +160,10 @@ export class Lens {
     let clear=1;if(!indoors)for(const e of game.cars)if(e!==c&&(c||specs[e.model].tall>1.9||Math.hypot(e.vx,e.vz)>2))clear=Math.min(clear,this.block(e,h.y,sx-Math.sin(this.yaw)*flat,up,sz-Math.cos(this.yaw)*flat));
     this.clear+=(clear-this.clear)*(cut?1:1-Math.exp(-dt*(clear<this.clear?9:2.2)));open=Math.min(Math.max(near,open),Math.max(c?near:1.3/this.far,this.clear));
     // It stays between the walls and under the ceiling. Only the wall with the door lets it step back, straight behind whoever comes in. While it is still on its way round a shelf, that shelf thins out.
-    if(indoors&&!yard)open=this.room(indoors,h,this.yaw,side,flat,up,1.6);
+    if(indoors)open=this.room(indoors,h,this.yaw,side,flat,up,1.6);
     this.gap+=(open-this.gap)*(cut?1:open<this.gap?1-Math.exp(-dt*26):1-Math.exp(-dt*3.2));
     const g=Math.min(this.gap,open+.06);
-    this.x=this.ax+sx*g-Math.sin(this.yaw)*flat*g;this.z=this.az+sz*g-Math.cos(this.yaw)*flat*g;this.y=this.ay+up*(indoors&&!yard?Math.max(g,Math.min(.8,(indoors.layout.h-.4-this.ay+indoors.y)/up)):g);
+    this.x=this.ax+sx*g-Math.sin(this.yaw)*flat*g;this.z=this.az+sz*g-Math.cos(this.yaw)*flat*g;this.y=this.ay+up*(indoors?Math.max(g,Math.min(.8,(indoors.layout.h-.4-this.ay+indoors.y)/up)):g);
     // Where there is no room in front of a car it goes over it, never through it.
     let over=0;if(!indoors)for(const o of game.cars){if(o===c||!c&&specs[o.model].tall>1.9)continue;const u=this.x-o.x,k=this.z-o.z,q=specs[o.model],long=q.spots[q.spots.length-1]+q.r;if(u*u+k*k>(long+2)**2||o.y>h.y+3)continue;const a=Math.sin(o.yaw),b=Math.cos(o.yaw),out=Math.max(Math.abs(u*b-k*a)-q.r,Math.abs(u*a+k*b)-long);over=Math.max(over,(1-smooth(out/(c?.9:1.6)))*(o.y+q.tall+.35-this.y))}
     this.over+=(over-this.over)*(cut?1:1-Math.exp(-dt*(over>this.over?c?9:16:4)));if(!indoors)this.y+=this.over;
