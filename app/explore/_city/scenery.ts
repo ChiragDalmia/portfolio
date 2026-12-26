@@ -1,6 +1,6 @@
 import * as T from "./engine";
-import { clamp,offset } from "../../../city/spatial";
-import { coast,north,shore,southern,west,easternmost } from "../../../city/land";
+import { offset } from "../../../city/spatial";
+import { coast,north,southern,west,easternmost } from "../../../city/land";
 import { finish,house,start } from "../../../city/games";
 import type { Board } from "../../../city/games";
 import type { Game } from "../../../city/game";
