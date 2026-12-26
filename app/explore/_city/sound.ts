@@ -22,8 +22,8 @@ export type Volume=0|1|2|3;
 export type Paper="open"|"close"|"move"|"pin"|"stamp"|"over";
 const steps=[0,.45,.72,1],halls:Hall[]=["open","street"];
 type Mix={stage:Stage;bank:Bank;beach:Beach;traffic:Traffic;rider:Rider;groove:Groove;talk:Talk;booth:Booth;foley:Foley};
-// The song each mission is heading for, drawn early so that it can start on time.
-const ahead:Record<string,string>={drive:"take",sheet:"strip",wrecks:"strip",bolt:"hush",sideb:"rain",boat:"take",weather:"clouds",unit:"rain",take:"final",wanted:"home"};
+// The song each mission is heading for, from which step on, and the part it will come in on. Its first bars are drawn early so that it can start on time.
+export const ahead:Record<string,Record<number,string[]>>={sheet:{4:["strip:chorus"]},wrecks:{1:["hush"],4:["strip"]},bolt:{6:["rain"]},sideb:{6:["rain:verse","clouds:verse","strip:verse"],8:["hush"]},boat:{0:["hush"],4:["take:build"]},weather:{0:["clouds"],11:["rain:chorus"]},unit:{1:["strip"],5:["rain"],8:["strip"],10:["hush"],11:["home:verse"]},take:{9:["home"]}};
 const quiet=(m?:object)=>!!m&&"end" in m&&m.end==="quiet";
 // The whole city by ear. Without a sound card or a worklet it says nothing.
 export class Sound {
@@ -58,9 +58,9 @@ export class Sound {
   put({layers,size,range,dip,drop}:Heard,p:{x:number;y:number;z:number},own:boolean){
     const {stage,bank,groove}=this.mix!,q=own?{d:0,pan:0,level:1,cut:18000}:this.ear.place(p,size,range);
     if(q.level<.012)return;
-    // Ten things breaking at once are one crash, not ten.
+    // Ten things breaking at once are one crash, not ten. Thunder and the ferry are never part of it.
     const now=stage.audio.currentTime;this.full=Math.max(0,this.full-(now-this.last)*9);this.last=now;
-    const share=1/(1+.22*this.full);this.full+=layers.length*.5;
+    const share=range>999?1:1/(1+.22*this.full);this.full+=layers.length*.5;
     for(const l of layers){
       const cast:Cast={bus:l.bus??"engine",level:l.level*q.level*share,pan:q.pan*.85,rate:l.rate,delay:(l.delay??0)+q.d/343,cut:Math.min(l.cut??18000,q.cut),echo:l.echo??.12+.14*clamp(q.d/40)};
       bank.soon(l.key,b=>stage.play(b,cast),own?.5:.3,/^(heel|toe):/.test(l.key)?4:3);
@@ -90,7 +90,8 @@ export class Sound {
       if(e.kind==="boost"&&own&&e.force>.5)mix.groove.nudge(4);
       if(e.kind==="say"){mix.talk.say(e,this.ear,game.time);return}
       if(e.kind==="step"){this.put(hear(e,true,this.ground),{x:e.x,y:e.y,z:e.z},true);return}
-      if(!own&&this.ear.place(e,40,600).level<.02)return;
+      // A cue says for itself how far it carries.
+      if(!own&&e.kind!=="cue"&&this.ear.place(e,40,600).level<.02)return;
       const heard=hear(e,own,this.ground,c?.model);
       this.put(heard,e,own||heard.sting==="win"||heard.sting==="fail");
       if(heard.sting){mix.groove.sting(heard.sting,!this.levels.music)}
@@ -107,7 +108,7 @@ export class Sound {
       // Behind the retry sheet nothing is at stake, and no clock runs.
       const level=story.failed?Math.min(.2,pulse.level):this.stakes(story,game,pulse.level,at,now,dt);
       this.lap();
-      groove.update(level,this.levels.music>0,{song:story.song,edge:Math.max(story.heat,signs.danger,.8*signs.chase),talk:booth.taped(story),left:story.film||story.failed?0:town.left,film:!!story.film,ahead:story.mission?.song??ahead[story.mission?.id??""]});story.playing=this.levels.music?groove.song:undefined;
+      groove.update(level,this.levels.music>0,{song:story.song,edge:Math.max(story.heat,signs.danger,.8*signs.chase),talk:booth.taped(story),left:story.film||story.failed?0:town.left,film:!!story.film,ahead:this.next(story)});story.playing=this.levels.music?groove.song:undefined;
       if(now<this.slow)return;this.slow=now+.045;
       groove.meter=foley.update({game,air:story.air,ear:this.ear,now,pulse:level,ticking:groove.song==="hush",put:(name,p,force)=>this.put(hear({kind:"cue",...p,force,what:name},false,this.ground),p,false)});
       beach.update(game,story,this.ear,hour,now,this.ground,story.air.rain);
@@ -118,11 +119,14 @@ export class Sound {
       this.room(stage,bank);
     }catch{}
   }
+  next({mission:m,step,started}:Story){if(!started&&m?.song)return [m.song];const list=ahead[m?.id??""];for(let i=step;list&&i>=0;i--)if(list[i])return list[i]}
   // In the race the board says which lap it is. Anywhere else a lap is whatever the scene calls one.
   lap(called=false){const {song,n}=this.story??{song:"",n:{} as Record<string,number>};if(song==="final"&&n.lap)this.mix!.groove.raise(n.lap-1);else if(called)this.mix!.groove.raise()}
   // How much is at stake, for the music. In the air it is height, and the first look over the clouds is worth a chorus.
   stakes(story:Story,game:Game,level:number,at:{y:number},now:number,dt:number){
-    const {groove}=this.mix!,c=game.riding,{song}=story;groove.hold=undefined;if(song!=="clouds")this.above=groove.save=false;if(!song){this.deck=at.y;this.float=0;return level}
+    const {groove}=this.mix!,c=game.riding,{song}=story;groove.hold=undefined;if(song!=="clouds"){this.above=false;
+      // The last evening keeps its refrain for the drive home. Until then people are talking.
+      groove.save=song==="home"&&story.mission?.id==="wanted"}if(!song){this.deck=at.y;this.float=0;return level}
     if(song==="clouds"){
       level=Math.max(level*.6,clamp(at.y/150)*.74);if(this.deck<202&&at.y>=202&&now>this.calm){this.calm=now+40;this.above=true;groove.hit()}
       // Nobody hears the refrain on his way up before he has seen the top of them. Another way up is another first time.

@@ -97,7 +97,8 @@ const afloat=(s:Story,todo:string)=>s.game.hero.ride==="boat"?todo:"Back to the 
 const goal=(s:Story,to?:Point)=>s.game.hero.ride==="boat"?to&&{x:to.x,z:to.z,y:0}:boat(s);
 // Three retry sheets, taken in turn.
 const again=(step:Step,sheets:[string,string][])=>{const {begin}=step;step.begin=(s,g)=>{step.lost=sheets[(s.takes-1)%sheets.length];begin?.(s,g)};return step};
-const horn=(g:Game,p:Point,force=1)=>g.emit("cue",{...p,y:9},force,"ferry");
+// It carries over water. However far off she lies, he hears her as if from across the harbour.
+const horn=(g:Game,p:Point,force=1)=>{const h=g.hero,k=Math.min(1,130/(gap(p,h)||1));g.emit("cue",{x:h.x+(p.x-h.x)*k,y:9,z:h.z+(p.z-h.z)*k},force,"ferry")};
 // The cart Max lost, on its own tour.
 const tide=(s:Story,t:number)=>{const x=Math.min(236,223+t*.5),z=Math.min(336,304+t*.9);if(s.game.sets.has("cart"))s.move("cart",{x,z,y:-.2+Math.sin(t*1.7)*.05,yaw:1.1+Math.sin(t*.5)*.4});return {x,z}};
 
