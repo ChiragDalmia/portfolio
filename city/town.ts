@@ -1,7 +1,6 @@
 import { back,Bowl,ball,how,line } from "./bowl.ts";
 import { Game,idle,type Command,type Loose,type Vehicle } from "./game.ts";
 import { Games } from "./games.ts";
-import { gigs } from "./gigs.ts";
 import type { Hut } from "./guide.ts";
 import { Jobs,type Kind as Job } from "./jobs.ts";
 import { cash,type Menu,type Row } from "./menu.ts";
@@ -100,11 +99,9 @@ export class Town {
   // Panels for the people and the places.
   get leave():Row{return {text:"Leave",act:()=>this.close()}}
   job(kind:Job,text:string,note:string):Row{const busy=!!this.jobs.now||!!this.missions.now;return {text,note:busy?"Finish the job you have first.":note,off:busy,act:()=>{this.close();this.outside(()=>this.jobs.start(kind))}}}
-  // A mission whose giver has other things to sell is done again from the counter.
-  again(id:string):Row[]{const m=gigs.find(m=>m.id===id)!;return this.missions.done.has(id)&&!this.missions.now&&!this.jobs.now?[{text:m.title,note:"Once more, for "+cash(m.pay*.4)+".",act:()=>{this.close();this.outside(()=>this.missions.start(m))}}]:[]}
   quit():Row[]{return this.jobs.now?[{text:"Drop the current job",act:()=>{this.close();this.outside(()=>this.jobs.stop("Job dropped."))}}]:[]}
   dispatch():Menu{return {title:"Courier desk",text:"Parcels all over town. Quick hands get tips.",rows:[this.job("courier","Take a courier run",this.certs.has("labels")?"Every other load is hazardous and pays more.":"Pays by distance. Hazardous loads need a Safe Enough certificate."),...this.quit(),this.leave]}}
-  deal():Menu{const g=this.game;return {title:"Nana Bolt's garage",text:"Everything runs. Most of it stops.",facts:[["You have",cash(g.cash)]],rows:[this.job("tow","Recover a car","Follow the owner until he stops, then drive it here."),...this.again("rain"),...deals.map(([m,name,price,note])=>this.owned.includes(m)?{text:name,value:"Yours",note:"Bring it round",act:()=>{this.close();this.fetch(m,"Here comes the "+called(m)+".")}}:{text:name,value:cash(price),note,off:g.cash<price,act:()=>{if(this.buy(m))this.close()}}),...this.quit(),this.leave]}}
+  deal():Menu{const g=this.game;return {title:"Nana Bolt's garage",text:"Everything runs. Most of it stops.",facts:[["You have",cash(g.cash)]],rows:[this.job("tow","Recover a car","Follow the owner until he stops, then drive it here."),...deals.map(([m,name,price,note])=>this.owned.includes(m)?{text:name,value:"Yours",note:"Bring it round",act:()=>{this.close();this.fetch(m,"Here comes the "+called(m)+".")}}:{text:name,value:cash(price),note,off:g.cash<price,act:()=>{if(this.buy(m))this.close()}}),...this.quit(),this.leave]}}
   sail():Menu{return {title:"Cap Ferro",text:"Forty years at sea and I have only sunk twice.",rows:[this.job("boat","Take guests out","Three sights and back. Slow down at each one."),this.job("courier","Take a parcel for Ferro","Pays by distance."),...this.quit(),this.leave]}}
   valet(title:string,text:string):Menu{return {title,text,rows:[...this.owned.map(m=>({text:"Bring the "+called(m),act:()=>{this.close();this.fetch(m,"Here comes the "+called(m)+".")}})),this.leave]}}
   pay(n:number,then:()=>void,text:string):()=>void{return ()=>{if(!this.trade.spend(n)){this.game.emit("shut",this.game.hero);return}then();this.close();this.tell(text)}}

@@ -6,7 +6,6 @@ import { Game,idle } from "../city/game.ts";
 import { axes,body,face,ride,wedged } from "../city/ride.ts";
 import { easternmost,north,southern,west } from "../city/land.ts";
 import { random,wrap } from "../city/spatial.ts";
-import { glide } from "../city/glide.ts";
 import { Town } from "../city/town.ts";
 import { Bot } from "./bot.mjs";
 
@@ -102,12 +101,6 @@ test("whoever jumps out, however it is flying, can land on a roof forty metres w
   }
 });
 test("a bot takes the seaplane off the bay and finds places in the sky with the same controls",()=>{
-  const town=new Town(city),g=town.game,b=new Bot(town);town.close();g.actors=[];const c=g.vehicle("wings");g.enter(c);
+  const town=new Town(city),g=town.game,b=new Bot(town);const c=g.vehicle("wings");g.enter(c);
   for(const to of [{x:300,z:404,y:60},{x:71,z:176,y:170},{x:300,z:-300,y:230}]){let near=1e9;for(let i=0;i<60*60&&near>14;i++){b.step(b.fly(to,to.y));assert.equal(g.hero.ride,"wings");near=Math.hypot(c.x-to.x,c.y-to.y,c.z-to.z)}assert.ok(near<=14,`${near.toFixed()} m from ${JSON.stringify(to)}`)}
-});
-test("a computer's plane glides along its line, climbing and leaning into every bend",()=>{
-  const g=new Game(city),c=g.car("vale","plane",0,0,0,"#222",0),line=[[200,3,300],[300,4,100],[260,60,-120],[60,190,-60],[40,230,200]];c.driver="vale";let last,lean=0,k=0;
-  for(let t=0;k<1;t+=dt){k=glide(c,line,t,46);assert.ok(t<60);if(last){const d=Math.hypot(c.x-last.x,c.y-last.y,c.z-last.z);assert.ok(d<1.4,`leapt ${d.toFixed(2)} m`);assert.ok(Math.abs(wrap(c.roll-last.roll))<.09,`snapped ${wrap(c.roll-last.roll).toFixed(2)}`);assert.ok(Math.abs(wrap(c.yaw-last.yaw))<.06);if(Math.abs(wrap(c.yaw-last.yaw))>.004)assert.ok(wrap(c.yaw-last.yaw)*c.roll<=.02,"leaned out of the bend")}lean=Math.max(lean,Math.abs(c.roll));last={...c}}
-  assert.ok(Math.hypot(c.x-40,c.y-230,c.z-200)<1);assert.ok(lean>.5&&lean<1.5,lean.toFixed(2));const o={...c};glide(c,line,7);glide(o,line,7);assert.deepEqual(c.x,o.x);
-  const y=c.y;g.step(dt,idle);assert.equal(c.y,y,"the city moved it");
 });

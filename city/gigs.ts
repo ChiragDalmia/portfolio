@@ -167,7 +167,7 @@ const race:Mission={id:"race",title:"Once round the Kink",who:"duke",icon:"cup",
 
 // Round the middle of town, wide enough for a van in the wet.
 const block:Line=[[-84,350],[8,350],[23,343],[28,328],[28,-284],[22,-297],[10,-300],[-74,-300],[-86,-296],[-90,-284],[-90,334],[-89,345]];
-const rain:Mission={id:"rain",title:"Catch that van",who:"nana",icon:"rain",ask:"Talk to Nana Bolt",pay:420,at:[-268.5,387.4,3.1],hour:22.4,air:{wet:1,rain:.85,fog:.22},
+const rain:Mission={id:"rain",title:"Catch that van",who:"nana",icon:"rain",ask:"Catch Nana's van",pay:420,at:[-263,378.5,.6],hour:22.4,air:{wet:1,rain:.85,fog:.22},
   text:"A van has left Nana's garage with her best engine in the back and the door open. The driver cannot hear a thing. Get beside him.",
   steps:[
     {todo:m=>!m.game.riding?"Take Nana's truck and catch the yellow van":m.n.by>0?"Stay beside him":"Catch the yellow van",goal:m=>m.game.riding?m.go("van"):m.go("nana-truck"),part:m=>m.n.by/3.6,
@@ -184,6 +184,6 @@ const rain:Mission={id:"rain",title:"Catch that van",who:"nana",icon:"rain",ask:
       }},
     {todo:"Tell him about the engine",goal:m=>m.go("van"),spots:(m):Spot[]=>{const c=m.go("van");return [{x:c.x,z:c.z,r:9,ride:true,text:"Shout about the engine",go:()=>{m.n.told=1}}]},
       begin(m){m.say("courier","Oh! OH! The door! I thought that was the wind.",0)},
-      tick(m,g){const c=m.go("van");c.goal={x:c.x,z:c.z,v:0};if(m.n.told)return true;return m.time>60?"He drove on with the door open.":undefined}},
+      tick(m){const c=m.go("van");c.goal={x:c.x,z:c.z,v:0};if(m.n.told)return true;return m.time>60?"He drove on with the door open.":undefined}},
   ],leave(m,g){const c=g.vehicle("van");if(c){c.goal=undefined;c.driver="npc"}m.go("nana-truck").loan=false}};
 export const gigs:Mission[]=[getaway,sprint,valet,leap,buoy,rings,race,rain];

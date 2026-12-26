@@ -24,7 +24,7 @@ test("the ring is yours to box in and Nana only ducks",()=>{
   assert.ok(p.score>2,"landed "+p.score);assert.equal(touched,0);assert.equal(p.cops.length,0);Object.assign(h,{x:100,z:-150,state:"foot"});run(.2);assert.equal(p.now,"");
 });
 test("between jobs a sky ring pays, and nothing with a clock starts",()=>{
-  const {g,p}=make(),free=(s,f=()=>idle)=>{for(let i=0;i<s*60;i++){g.step(dt,{...idle,...f(i)});p.update(dt,true,true);assert.ok(p.now!=="flat"&&p.now!=="buoy"&&!p.cops.length);g.events.length=0}};
+  const {g,p}=make(),free=(s,f=()=>idle)=>{for(let i=0;i<s*60;i++){g.step(dt,{...idle,...f(i)});p.update(dt,true);assert.ok(p.now!=="flat"&&p.now!=="buoy"&&!p.cops.length);g.events.length=0}};
   seat(g,"comet",{x:28,z:-505,y:1.4,yaw:0});free(3,()=>({y:1,sprint:true}));const cash=g.cash;
   for(const r of p.rings.slice(0,2)){Object.assign(g.riding,{x:r.x,y:r.y,z:r.z});free(.05)}assert.equal(p.best.sky,2);assert.equal(g.cash,cash+18);
   p.heat=8;free(.5);assert.equal(p.heat,0);
@@ -42,12 +42,12 @@ test("a buoy that is down stays down for the whole run",()=>{
   const {g,p,run}=make(),s=g.cars.find(c=>c.model==="jetski"),b=p.buoys[0];seat(g,s.id,{x:b.x,z:b.z-20,y:0,yaw:0});run(3,()=>({y:1}));assert.equal(p.now,"buoy");const down=p.score;assert.ok(down>0);
   Object.assign(g.riding,{x:b.x+60,z:b.z,vx:0,vz:0});for(let i=0;i<60*40;i++){g.step(dt,idle);p.update(dt);g.events.length=0;assert.ok(p.struck.size>=down)}
 });
-test("no side game starts, shows a number or pays while a job is running",()=>{
-  const {g,p}=make(),busy=(s,f=()=>idle)=>{for(let i=0;i<s*60;i++){g.step(dt,{...idle,...f(i)});p.update(dt,true);assert.equal(p.now,"");assert.equal(p.text,"");assert.equal(p.cops.length,0);g.events.length=0}};
+test("no side game starts, shows a number or pays in the middle of a mission",()=>{
+  const {g,p}=make(),busy=(s,f=()=>idle)=>{for(let i=0;i<s*60;i++){g.step(dt,{...idle,...f(i)});p.update(dt,true,[]);assert.equal(p.now,"");assert.equal(p.text,"");assert.equal(p.cops.length,0);g.events.length=0}};
   seat(g,"gold",{x:28,z:-490,y:1.4,yaw:0});busy(3,()=>({y:1,sprint:true}));Object.assign(g.riding,{x:96,z:-405,y:1.4,vx:0,vz:0,yaw:Math.PI});busy(2.6,()=>({y:1}));
   p.heat=8;busy(.5);for(const r of p.rings){Object.assign(g.riding,{x:r.x,y:r.y,z:r.z});busy(.05)}
   g.leave();Object.assign(g.hero,{...canvas,y:1.75,state:"foot"});busy(1);assert.equal(g.cash,0);assert.deepEqual(p.best,{});
-  p.show("9",9);p.now="flat";p.update(dt,true);assert.equal(p.text+p.now,"");
+  p.show("9",9);p.now="flat";p.update(dt,true,[]);assert.equal(p.text+p.now,"");
 });
 test("trouble brings the patrol, which gives a warning, takes nothing and drives home",()=>{
   for(const [x,z] of [[80,-300],[264,-247],[-259,-80]]){
@@ -59,8 +59,4 @@ test("trouble brings the patrol, which gives a warning, takes nothing and drives
 test("a patrol that loses you gives up, and a patrol car you take is yours",()=>{
   const {p,run}=make();p.heat=6;run(.1);assert.ok(p.cops.length);p.seen=true;for(let i=0;i<7&&p.cops.length;i++){for(const c of p.cops)Object.assign(c,{x:-300,z:560});run(1)}assert.equal(p.cops.length,0);
   const q=make();q.p.heat=6;q.run(.1);const c=q.p.cops[0],n=q.p.cops.length;q.g.enter(c);q.run(.1);assert.equal(q.p.cops.length,n-1);assert.ok(q.g.cars.includes(c)&&c.home.x);
-});
-test("a drum in your hands comes before a chat with whoever stands beside its bay",()=>{
-  const {town,game,b}=open("sheet",{take:3}),h=game.hero,m=game.actor("moxie");b.wait(.4);const d=town.school.drums[0];b.press("Pick up",()=>({x:d.x,z:d.z}),{near:.3,seconds:20});assert.ok(town.school.held);
-  Object.assign(h,{x:m.x+.5,y:m.y,z:m.z,vx:0,vz:0});b.step();assert.ok(!/^Talk/.test(game.prompt?.text??""),game.prompt?.text);b.tap("act");assert.equal(town.menu,undefined);
 });

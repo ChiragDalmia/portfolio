@@ -1,4 +1,5 @@
 // The eight missions, each one played from the marker to the money on the real engine, with the buttons a visitor has.
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { gigs } from "../city/gigs.ts";
@@ -13,7 +14,7 @@ const city=plan(works),gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 // A town with him standing where this mission is given out.
 function open(id,save={}){
   const town=new Town(city,save),g=town.game,m=town.missions,b=new Bot(town),gig=gigs.find(o=>o.id===id),log={lines:[],kinds:[]};
-  b.watch.push(()=>{for(const e of g.events){log.kinds.push(e.kind+":"+(e.what??""));if(e.kind==="line")log.lines.push(e.what)}assert.ok(!town.menu||!m.now,"a panel opened in the middle of it");assert.ok(!g.busy,"he was held still")});
+  b.watch.push(()=>{for(const e of g.events){log.kinds.push(e.kind+":"+(e.what??""));if(e.kind==="line")log.lines.push(e.what)}assert.ok(town.todo.length<80&&!/\{(?!hop|act)/.test(town.todo),town.todo);assert.ok(!town.menu||!m.now,"a panel opened in the middle of it");assert.ok(!g.busy,"he was held still")});
   const [x,z,yaw,y]=gig.at;Object.assign(g.hero,{x,z,yaw,y:y??g.world.floor(x,z,g.world.land(x,z)+1.4),vx:0,vz:0});b.wait(.1);
   return {town,g,m,b,gig,log,take(){b.press(gig.ask,{x,z},{seconds:5});assert.equal(m.now,gig);b.wait(.1)}};
 }
@@ -46,8 +47,42 @@ const plays={
     while(m.now){const s=g.hero.state,d=gap(g.hero,to);b.view=Math.atan2(to.x-g.hero.x,to.z-g.hero.z);b.step(s==="chute"?{y:d>4?1:0}:{jump:g.hero.vy<-8&&g.tick%2===0})}
   },
   race(h){const {b,g,m}=h;b.board("race-loan");b.go({x:-404,z:-214},3,{fast:false});while(m.step===0)b.step(speed(g.riding)>.5?{y:-1}:{});run(h,()=>({...m.goal,stop:false}),()=>!m.now,170,to=>{const c=b.steer(to,{near:.5});b.path=[to];return c})},
-  rain(h){const {b,g,m}=h;b.board("nana-truck");run(h,()=>({x:m.go("van").x,z:m.go("van").z,stop:false}),()=>m.step===1,200);b.press("Shout",()=>m.go("van"),{seconds:30})},
+  rain(h){const {b,m}=h;b.board("nana-truck");run(h,()=>({x:m.go("van").x,z:m.go("van").z,stop:false}),()=>m.step===1,200);b.press("Shout",()=>m.go("van"),{seconds:30})},
 };
 for(const gig of gigs)test(gig.title+" can be won with the buttons a visitor has",()=>{
   const h=open(gig.id);h.take();assert.ok(h.town.todo);assert.ok(h.m.marker.on);plays[gig.id](h);won(h,300);assert.ok(h.log.lines.length>1,"nobody said a word");
+});
+const fail=h=>{for(let t=0;t<400&&h.m.now;t+=dt)h.b.step();h.b.step()};
+for(const gig of gigs)test(gig.title+" lost to somebody who does nothing gives him the same button for another go",()=>{
+  const h=open(gig.id);h.take();fail(h);if(h.m.now){assert.fail(gig.id+" never ends for somebody who walked away: "+h.town.todo)}
+  assert.ok(h.log.kinds.includes("fail:"+gig.id));assert.equal(h.g.cash,0);assert.equal(h.g.hero.stun,0);assert.ok(h.town.note.text.length<70);assert.equal(h.town.status.retry,gig.title);assert.equal(h.g.prompt.text,"Try again");
+  h.b.tap("act");assert.equal(h.m.now,gig);assert.ok(h.log.kinds.includes("start:retry"));assert.ok(gap(h.g.hero,{x:gig.at[0],z:gig.at[1]})<2);
+  // Dropping it leaves nothing behind but the offer.
+  h.m.drop();h.b.wait(1);assert.deepEqual([h.m.now,h.m.chasers.length,h.town.menu],[undefined,0,undefined]);assert.match(h.g.prompt?.text??"",new RegExp("^"+gig.ask));const {x}=h.g.hero;h.b.view=0;for(let i=0;i<60;i++)h.b.step({x:1});assert.ok(Math.abs(h.g.hero.x-x)>1,"he cannot walk away");
+});
+test("after a while the offer to try again goes away, and nothing else is in the way",()=>{
+  const h=open("rings");h.take();fail(h);h.b.wait(15);assert.equal(h.m.lost,undefined);assert.equal(h.town.status.retry,undefined);assert.equal(h.g.prompt?.text,"Fly the rings");
+});
+test("a mission done before pays less, and the marker points at one still to do",()=>{
+  const h=open("sprint",{missions:["sprint"]});assert.notEqual(h.m.marker.id,"sprint");h.take();assert.equal(h.m.marker.pay,100);assert.equal(h.m.marker.again,true);h.m.win();assert.equal(h.g.cash,100);
+  const all=open("sprint",{missions:gigs.map(m=>m.id)});assert.equal(all.m.marker.id,"sprint","with all of them done it is the nearest");assert.deepEqual(all.town.save().missions.sort(),gigs.map(m=>m.id).sort());
+});
+test("the marker at the side says what, how far and for how much, and one press shows the way",()=>{
+  const town=new Town(city),m=town.missions,b=new Bot(town);b.wait(.6);const {status}=town,s=status.mission;assert.ok(!s.on&&!s.led&&s.far>5&&s.pay>0&&s.title&&s.icon&&s.text);assert.equal(status.goal,undefined,"no arrows nobody asked for");assert.equal(status.todo,"");
+  m.read();b.wait(.5);assert.ok(town.status.mission.led&&town.status.goal&&m.trail.path.length);assert.match(town.status.note,/\$\d/);m.read();b.wait(.2);assert.equal(town.status.goal,undefined);assert.equal(town.status.note,undefined);
+  // In the middle of one the first press reminds him and the second drops it.
+  m.start(gigs[0]);b.wait(.2);assert.ok(town.status.mission.on);m.read();assert.equal(m.now,gigs[0]);m.read();assert.equal(m.now,undefined);
+});
+test("the glass is told who is after him and what his money did",()=>{
+  const town=new Town(city),g=town.game,b=new Bot(town);b.wait(.1);assert.deepEqual([town.status.chase.who,town.status.change],["",undefined]);g.cash+=40;b.step();g.cash+=5;b.step();assert.equal(town.status.change.by,45);b.wait(4);assert.equal(town.status.change,undefined);
+  town.missions.tail(2);b.step();assert.deepEqual([town.status.chase.who,town.status.chase.count],["rivals",2]);town.missions.release();town.games.heat=6;b.wait(.2);assert.equal(town.status.chase.who,"patrol");
+  const later=new Town(city,{cash:900});new Bot(later).wait(.1);assert.equal(later.status.change,undefined,"a save that opens is not a pay day");
+});
+test("on a first visit he stands on the beach at golden hour, moves in the frame of the first key, and something with an engine is a few steps away",()=>{
+  const town=new Town(city),{game:g}=town,h=g.hero,b=new Bot(town),{x,z}=h;assert.equal(town.menu,undefined);assert.equal(h.state,"foot");assert.ok(town.sky.hour>16&&town.sky.hour<19.5,"it is "+town.sky.hour);
+  b.view=h.yaw;b.step({y:1});assert.ok(Math.hypot(h.x-x,h.z-z)>0,"he waited");assert.ok(g.cars.some(c=>!c.driver&&["car","bike"].includes(specs[c.model].kind)&&gap(c,h)<16));assert.ok(g.actors.filter(a=>gap(a,h)<45).length>4,"nobody about");
+});
+test("everything anybody says is short, and written the way the rest is",()=>{
+  const said=[];for(const f of ["gigs","missions"])for(const m of readFileSync(new URL("../city/"+f+".ts",import.meta.url),"utf8").matchAll(/"([^"\\\n]*[a-z] [^"\\\n]*)"/g))said.push(m[1]);assert.ok(said.length>90);
+  for(const s of said){assert.ok(s.length<=150,s);assert.ok(!/[\u2013\u2014]|We Know/.test(s),s)}
 });
