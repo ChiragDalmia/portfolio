@@ -35,10 +35,14 @@ const noise=(x:number,z:number)=>Math.sin(x*.071+z*.033)+Math.sin(z*.083-x*.041+
 export const soils:[string,number][]=[["",0],[paving,2],["#a8a398",5],["#84a062",0],[tarry,1],["#c8ab84",0],["#c4a48c",4],["#d8d2c6",3]];
 export function ground(plan:Plan,sink:Sink){
   const h=plan.heights,Y=(i:number,j:number)=>h[j*nx+i];
-  const tone=(x:number,z:number,y:number,slope:number):[string,number]=>{
-    const d=shore(x,z),n=noise(x,z),east=x>49&&z<108&&z>-512,key=x>330&&Math.hypot((x-isle.x)/isle.rx,(z-isle.z)/isle.rz)>.72;
-    if(d<3&&y<-.6)return ["#a9b59a",0];
-    if(east||key||d<11)return [n>.9?"#ecdab3":sand,0];
+  // How far inside the sand a corner lies, in metres and a little uneven. Below nothing it is grass or rock.
+  const beaches:number[]=new Array(nx*nz),beach=(i:number,j:number)=>{
+    const x=west+i*cellSize,z=north+j*cellSize;return beaches[j*nx+i]??=Math.max(11-shore(x,z),Math.min(x-49,108-z,z+512),x>330?Math.hypot((x-isle.x)/isle.rx,(z-isle.z)/isle.rz)*90-65:-9)+noise(x,z);
+  };
+  const tone=(x:number,z:number,y:number,slope:number,sandy:boolean):[string,number]=>{
+    const n=noise(x,z);
+    if(y<-.6&&shore(x,z)<3)return ["#a9b59a",0];
+    if(sandy)return [n>.9?"#ecdab3":sand,0];
     if(slope>3.1)return ["#a08468",7];
     return [["#7c9a5c","#88a266","#6f8f56"][n>.6?1:n<-.7?2:0],0];
   };
@@ -47,6 +51,8 @@ export function ground(plan:Plan,sink:Sink){
     const k=j*nx+i;if(leans[k])return leans[k];
     const at=(di:number,dj:number)=>clamp(Y(clamp(i+di,0,nx-1),clamp(j+dj,0,nz-1))-Y(i,j),-3.4,3.4),x=(at(-1,0)-at(1,0))/2/cellSize,z=(at(0,-1)-at(0,1))/2/cellSize,l=Math.sqrt(x*x+1+z*z);return leans[k]=[x/l,1/l,z/l];
   };
+  // How much flatter than rock a corner is, in the metres a square climbs.
+  const easy=(i:number,j:number)=>{const [x,y,z]=lean(i,j);return 3.11-(Math.abs(x)+Math.abs(z))/y*cellSize};
   for(let j=0;j<nz-1;j++){
     const z=north+j*cellSize;let from=-1,paint="",skin=0,level=0;
     const flush=(to:number)=>{
@@ -57,10 +63,19 @@ export function ground(plan:Plan,sink:Sink){
     for(let i=0;i<nx-1;i++){
       const x=west+i*cellSize,a=Y(i,j),b=Y(i+1,j),c=Y(i,j+1),d=Y(i+1,j+1),lo=Math.min(a,b,c,d),hi=Math.max(a,b,c,d);
       if(hi<-5){flush(i);continue}
-      const zone=plan.zone[j*nx+i],[p,s]=zone&&hi-lo<(zone===5?3.11:2.6)?soils[zone]:tone(x+2,z+2,(a+d)/2,hi-lo);
-      if(hi-lo<.004){if(from>=0&&(p!==paint||s!==skin||Math.abs(a-level)>.004))flush(i);if(from<0){from=i;paint=p;skin=s;level=a}continue}
+      const zone=plan.zone[j*nx+i],yard=zone===5&&hi-lo<4.5,edge=yard?easy:beach,rim=zone&&!yard&&hi-lo<2.6||yard&&hi-lo<1.5?[]:[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)],soil=yard?!rim.length||rim[0]>0:zone&&hi-lo<2.6,mixed=rim.some(r=>r>0)&&rim.some(r=>r<=0)&&(a+d)/2>=-.6,[p,s]=soil?soils[zone]:tone(x+2,z+2,(a+d)/2,hi-lo,rim[0]>0);
+      if(hi-lo<.004&&!mixed){if(from>=0&&(p!==paint||s!==skin||Math.abs(a-level)>.004))flush(i);if(from<0){from=i;paint=p;skin=s;level=a}continue}
       flush(i);
       const m=sink.at(x+2,z+2,"ground"),soft=hi-lo<3.4||s===7?[lean(i,j),lean(i,j+1),lean(i+1,j),lean(i+1,j+1)]:undefined;
+      if(mixed){
+        // Sand and grass, or a yard and the hill behind it, share this square: the line between them runs from edge to edge, so it is a curve and not a staircase.
+        const at:XYZ[]=[[x,a,z],[x,c,z+cellSize],[x+cellSize,b,z],[x+cellSize,d,z+cellSize]],by=soft??at.map(():XYZ=>[0,1,0]),mid=(u:XYZ,v:XYZ,t:number):XYZ=>[u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t,u[2]+(v[2]-u[2])*t];
+        for(const [side,[paint,skin]] of [[1,yard?soils[5]:tone(x+2,z+2,(a+d)/2,hi-lo,true)],[-1,tone(x+2,z+2,(a+d)/2,yard?4:hi-lo,false)]] as const)for(const three of [[0,1,2],[2,1,3]]){
+          const pts:XYZ[]=[],up:XYZ[]=[];three.forEach((k,n)=>{const o=three[(n+1)%3];if(rim[k]>0===side>0){pts.push(at[k]);up.push(by[k])}if(rim[k]>0!==rim[o]>0){const t=rim[k]/(rim[k]-rim[o]);pts.push(mid(at[k],at[o],t));up.push(mid(by[k],by[o],t))}});
+          if(pts.length>2)m.face(pts,paint,1,skin,0,up);
+        }
+        continue;
+      }
       m.face([[x,a,z],[x,c,z+cellSize],[x+cellSize,b,z]],p,1,s,0,soft&&[soft[0],soft[1],soft[2]]);m.face([[x+cellSize,b,z],[x,c,z+cellSize],[x+cellSize,d,z+cellSize]],p,1,s,0,soft&&[soft[2],soft[1],soft[3]]);
     }
     flush(nx-1);

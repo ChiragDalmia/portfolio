@@ -236,10 +236,12 @@ export class Weather {
     if(out&&dark>.01){
       const reach=small?60:85,time=scene.time;this.watch(x,y,z,reach,snap,dt);
       for(const [c,d] of game.cars.filter(c=>(c.driver||c.id===game.hero.ride)&&!c.sunk&&/car|bike/.test(specs[c.model].kind)).map(c=>[c,Math.hypot(c.x-x,c.z-z)] as const).filter(([c,d])=>d<100&&((c.x-x)*look.x+(c.z-z)*look.z>-14)).sort((a,b)=>a[1]-b[1]).slice(0,small?5:8))this.car(c,c.id===game.hero.ride&&!scene.shot,dark,d,game.world.floor(c.x,c.z,c.y+.5,0));
+      // The shine lies on the road in front of the lens, also when the lamp stands on something higher.
+      const road=wet>.02?game.world.floor(x,z,y,0):0;
       if(air>.02||wet>.02)for(const g of this.near){
         const d=Math.hypot(g.x-x,g.z-z);if(this.n>this.max-4)break;if(d>reach||(g.x-x)*look.x+(g.z-z)*look.z<-3||g.off?.())continue;if(Number.isNaN(g.ground)){g.ground=game.world.floor(g.x,g.z,g.y,0);if(g.y-g.ground<3.4){g.off=()=>true;continue}}
         const on=g.axis===undefined?2:phase(time,g.axis),c=g.axis===undefined?g.c:bulb[on],k=dark*smooth((reach-d)/(reach*.35)),h=g.axis===undefined?g.y:g.y+(1-on)*.38;
-        if(wet>.02)this.put(STREAK,g.x,h,g.z,g.size,0,0,0,c,k*wet*(g.tall?2.2:1.5),g.ground+.035);
+        if(wet>.02)this.put(STREAK,g.x,h,g.z,g.size,0,0,0,c,k*wet*(g.tall?2.2:1.5),Math.min(g.ground,road)+.035);
         if(air>.02){this.put(GLOW,g.x,h,g.z,(g.tall?1.9:.7)+g.size*.9+fog*2.6,0,0,0,c,k*air*(g.tall?.5:.24));if(g.tall)this.put(SHAFT,g.x,h,g.z,2.4*g.tall,0,(g.ground-h)*.98,0,c,k*air*(.14+.14*fog)*g.tall,.14)}
       }
       // Whatever stands along the shore is seen in the sea.

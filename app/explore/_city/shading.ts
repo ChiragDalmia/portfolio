@@ -80,11 +80,28 @@ vec3 mirrored(vec3 r,float rough){
     // Follow the ray over the baked map of the city until it runs into something.
     if(field.w>0.&&rough<.3&&r.y<.94&&dot(away,away)<FAR2){
       vec3 p=away+cameraPosition;float t=2.4;
+      #ifdef BONES
+      // On paint and glass the town is a soft shape, never a picture: heights are blurred, every step adds a little, and a ray on its way up meets walls and undersides instead of the colour of a roof.
+      float most=field.w*.55,left=most;vec3 seen=vec3(0.);
+      #endif
       for(int i=0;i<STEPS;i++){
-        vec3 q=p+r*t;vec4 g=textureLod(groundMap,(q.xz-field.xy)*field.z,rough*5.);
+        vec3 q=p+r*t;vec4 g=textureLod(groundMap,(q.xz-field.xy)*field.z,
+          #ifdef BONES
+          3.);
+          #else
+          rough*5.);
+          #endif
+        #ifdef BONES
+        float hit=left*smoothstep(0.,2.6,abs(g.a)-q.y);
+        if(hit>0.){float lift=max(smoothstep(0.,8.,q.y),smoothstep(0.,.1,r.y));seen+=hit*mix(g.rgb*g.rgb*(key*max(0.,sunDir.y)*.8+skyTop),vec3(.36,.34,.32)*(key*.2+skyTop*.6)+wet*(1.-sun)*vec3(.07,.05,.03),lift);left-=hit;if(left<.03)break;}
+        #else
         if(q.y<abs(g.a)){float lift=smoothstep(0.,8.,q.y);c=mix(c,mix(g.rgb*g.rgb*(key*max(0.,sunDir.y)*.8+skyTop),vec3(.36,.34,.32)*(key*.2+skyTop*.6)+wet*(1.-sun)*vec3(.07,.05,.03),lift),field.w*(1.-.35*smoothstep(40.,160.,t)));break;}
+        #endif
         t*=STRIDE;
       }
+      #ifdef BONES
+      c=c*(1.-most+left)+seen;
+      #endif
     }
   #endif
   return c;
@@ -300,7 +317,7 @@ void main(){
       c+=mirrored(r,.05)*f*(.3+.7*open)+key*cover*min(24.,pow(max(dot(r,sunDir),0.),900.)*20.);
     }
     extra+=mark/255.*pigment*night*2.6;
-    if(kind>19.5&&kind<20.5)extra+=base*vec3(.5,.16,.08)*key*smoothstep(-.45,.1,nl)*smoothstep(.35,-.05,nl)*.35;
+    if(kind>19.5&&kind<20.5)extra+=base*vec3(.5,.19,.1)*key*smoothstep(-.6,.08,nl)*smoothstep(.5,-.05,nl)*.24;
   #else
     if(mark>49.5&&(kind<15.5||kind>17.5)){
       // Lights come on one by one as evening settles.
@@ -310,7 +327,7 @@ void main(){
   #endif
   #ifdef BONES
     // With the sun behind somebody, the pale ground in front of them gives a little back to the face.
-    if(kind>19.5||kind>10.5&&kind<11.5)extra+=base*key*(1.-cover)*max(0.,dot(v,sunDir))*max(0.,-dot(n,v))*.16;
+    if(kind>19.5||kind>10.5&&kind<11.5)extra+=base*key*(1.-cover*smoothstep(0.,.4,nl))*max(0.,dot(v,sunDir))*max(0.,-dot(n,v))*.16;
     // People keep a little of the night sky on the side you see, and a cool edge from above, so a face never sinks into the dark. Behind the glass of a car (see the veil in troupe.ts) the dials warm them from below, and the street puts a cold line down one side.
     if(night>.02&&(kind>19.5||kind>6.5&&kind<7.5||kind>10.5&&kind<11.5)){
       float facing=max(0.,-dot(n,v)),edge=1.-facing;

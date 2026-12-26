@@ -27,7 +27,7 @@ const build:Record<string,number>={duke:1.13,skeet:1.05,ferro:1.07,nana:.92,moxi
 const hash=(s:string)=>{let h=7;for(let i=0;i<s.length;i++)h=h*31+s.charCodeAt(i)|0;h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39);return (h^h>>>15)>>>1};
 export const flame=["#ffb52e","#ff7a3c","#ffe08a"];
 type Spot={x:number;y:number;z:number};type Beam={x:number;z:number;t:number;on:boolean};type Given="torch"|"account"|"envelope"|"pads";
-type Body={p:Puppet;bones:Bone[];seed:number;size:number;key:string;off:Float32Array;out:Float32Array;fade:number;ease:number;phase:number;fresh:number;travel:number;tilt:number;lift:number;gaze:number;rest:number;thud:number;sway:number;kick:number;was:number;phone:boolean;veil:number;near:number;habit?:string;gift?:Given};
+type Body={p:Puppet;bones:Bone[];seed:number;size:number;key:string;off:Float32Array;out:Float32Array;fade:number;ease:number;phase:number;fresh:number;travel:number;tilt:number;lift:number;gaze:number;rest:number;thud:number;sway:number;kick:number;was:number;phone:boolean;veil:number;near:number;cut:number;habit?:string;gift?:Given};
 const pose=new Pose(),m=new T.Matrix4(),n=new T.Matrix4(),k=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),pole=new T.Vector3(),s=new T.Vector3(1,1,1),ahead=new T.Vector3(),seat=new T.Matrix4(),still={at:new T.Vector3(),transform:new T.Matrix4()};
 // Turn a body about its middle, so a fall tumbles rather than swings from the feet.
 const place=(out:T.Matrix4,x:number,y:number,z:number,yaw:number,pitch=0,roll=0,pivot=0,lift=pivot,grow=1)=>
@@ -39,7 +39,7 @@ export class Players {
   group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();roster=new Map<string,number>();wanted=new Set<string>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
   light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;built=0;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero:{x:number;y:number;z:number;ride?:string}={x:0,y:0,z:0};jacket=0;
   // Where the speed plate is fixed, ready to hand to a mesh.
-  badge=new T.Matrix4();plated="";screened=0;free=false;zoom=1;
+  badge=new T.Matrix4();plated="";screened=0;free=false;zoom=1;cuts=0;
   // Close-up bodies, story clothes, clips and props. They come once the city is open.
   acting?:typeof import("./acting");asked=0;making:string[]=[];needle?:ReturnType<typeof import("./acting")["sculpt"]>;voice?:Spot&{who:string};
   // Everything printed that is in somebody's hand this frame, for whoever does the printing. And where the torches are.
@@ -114,7 +114,7 @@ export class Players {
     const old=this.bodies.get(id),data=this.model(name);if(old&&old.p.data===data)return old;
     const p=new Puppet(data),h=hash(id),bones=slots.map(i=>p.byName.get(i)!);
     // New clothes, same person: they go on doing what they were doing.
-    const b:Body=old&&bones[0]&&old.bones[0]?{...old,p,bones}:{p,bones,seed:h%997/9,size:1,key:"",off:new Float32Array(width),out:new Float32Array(width),fade:0,ease:.2,phase:h%100/100,fresh:0,travel:0,tilt:0,lift:.9,gaze:0,rest:0,thud:0,sway:0,kick:0,was:0,phone:false,veil:0,near:0};
+    const b:Body=old&&bones[0]&&old.bones[0]?{...old,p,bones}:{p,bones,seed:h%997/9,size:1,key:"",off:new Float32Array(width),out:new Float32Array(width),fade:0,ease:.2,phase:h%100/100,fresh:0,travel:0,tilt:0,lift:.9,gaze:0,rest:0,thud:0,sway:0,kick:0,was:0,phone:false,veil:0,near:0,cut:-1};
     if(b.bones[0])b.size=-(b.bones[4].at.y+b.bones[5].at.y)/.71;
     p.set(kit);this.bodies.set(id,b);return b;
   }
@@ -141,7 +141,7 @@ export class Players {
   // Everyone in range is posed, placed and handed to one draw per outfit.
   update(town:Town,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,seen=true){
     this.built=0;if(++this.asked%600===30)this.fetch();this.sew(town.story.film?.wait);
-    const {game}=town,h=game.hero,at=this.lens.copy(eye.position),look=eye.getWorldDirection(ahead),far=this.small?62:105,wheels=this.small?150:260;this.hero=h;this.zoom=Math.tan(eye.fov*Math.PI/360)*1.9;
+    this.cuts=town.story.cuts;const {game}=town,h=game.hero,at=this.lens.copy(eye.position),look=eye.getWorldDirection(ahead),far=this.small?62:105,wheels=this.small?150:260;this.hero=h;this.zoom=Math.tan(eye.fov*Math.PI/360)*1.9;
     const shown=(x:number,y:number,z:number,d:number,r:number)=>{const dx=x-at.x,dy=y-at.y,dz=z-at.z;return d<20||dx*look.x+dy*look.y+dz*look.z>-r};
     // Whoever has the line is where everybody looks.
     this.papers=0;this.gifts=[];for(const [n,p] of game.sets){const what=n==="clue"?"envelope":n==="account"||n==="pads"?n:n.startsWith("torch")?"torch":undefined;if(what)this.gifts.push([what,p])}
@@ -172,7 +172,7 @@ export class Players {
   tall(a:Actor){return a.size??build[a.id]??(a.kind==="kid"?.74:.95+(hash(a.id)%9)*.012)}
   // What is in the hand goes where the hand went.
   held(b:Body,id:string,clip:Clip|undefined,hold:string|undefined,at:T.Matrix4,dt:number,near:boolean,veil=0){
-    const a=this.acting;if(!a)return;for(const h of [hold??(clip==="phone"?clip:undefined),clip==="write"&&hold!=="pen"?"pen":undefined] as const)if(h){const name=a.prop(h),c=this.crew(name);if(c){const g=this.body(id+name,name,{});const to=a.carried(b.p,h,at,dt,g.p);c.add(g.p,to,near,veil,near&&this.far(b.near));if(a.sheets[h]&&veil<.5){const o=this.pages[this.papers++]??=({hold:h,at:new T.Matrix4(),lit:true});o.hold=h;o.at.copy(to);o.lit=!!this.given(to.elements[12],to.elements[14],1.2)?.[1].on}}}
+    const a=this.acting;if(!a)return;for(const h of [hold??(clip==="phone"?clip:undefined),clip==="write"&&hold!=="pen"?"pen":undefined] as const)if(h){const name=a.prop(h),c=this.crew(name);if(c){const g=this.body(id+name,name,{});const to=a.carried(b.p,h,at,dt,g.p,this.free?this.lens:undefined);c.add(g.p,to,near,veil,near&&this.far(b.near));if(a.sheets[h]&&veil<.5){const o=this.pages[this.papers++]??=({hold:h,at:new T.Matrix4(),lit:true});o.hold=h;o.at.copy(to);o.lit=!!this.given(to.elements[12],to.elements[14],1.2)?.[1].on}}}
   }
   // Whoever stands where a torch shines from has it in his hand, and whoever stands at the long invoice is holding it.
   given(x:number,z:number,r=.6){return this.gifts.find(([,p])=>Math.abs(p.x-x)<r&&Math.abs(p.z-z)<r)}
@@ -224,7 +224,7 @@ export class Players {
     // Low roofs fit people a touch smaller.
     n.multiplyMatrices(at,k.makeTranslation(ox,oy,oz)).scale(v.setScalar(fit));
     if(d<45||own||!b.key){
-      const gain=calm?0:clamp((f-b.was)/Math.max(dt,.004),-40,40);b.was=f;b.kick+=((-gain*.0075-b.sway)*120-b.kick*11)*dt;b.sway=calm?0:clamp(b.sway+b.kick*dt,-.3,.35);
+      const cut=this.free&&b.cut!==this.cuts;if(cut)b.sway=b.kick=0;const gain=calm||cut?0:clamp((f-b.was)/Math.max(dt,.004),-40,40);b.was=f;b.kick+=((-gain*.0075-b.sway)*120-b.kick*11)*dt;b.sway=calm?0:clamp(b.sway+b.kick*dt,-.3,.35);
       const fast=clamp(f/specs[c.model].top),lean=mount.lean+(bike?fast*.34:0),air=!c.ground&&c.air>.35&&!calm,free=air&&c.air>.55&&own&&bike,slide=clamp(c.spin*fast*.5,-1,1);
       this.fit(b);p.start();
       if(mount.stand){stand(p,t,{calm:true});p.shift(0,-.07-Math.abs(b.sway)*.2,-.02);p.plant(.1,.1);p.set(0,.08-b.sway*.5);p.set(1,.1+fast*.1-b.sway*.8,0,slide*.12);p.set(2,-.1)}
@@ -239,7 +239,7 @@ export class Players {
       if(rival&&Math.hypot(h.x-c.x,h.z-c.z)<60&&Math.sin(t*1.3)>-.2){const y=Math.abs(mark)<1.2?mark:Math.sign(mark)*2.3;p.add(1,0,y*.32);p.add(2,-.1,y*.5)}
       const talks=!!actor&&actor.said>game.time,tall=h.y+1;this.eyes(me?"zip":who,n.elements[12],tall,n.elements[14],c.yaw,talks,dt,t,calm);
       if(this.faces.to)this.faces.to={x:this.faces.to.x+Math.sin(c.yaw)*(mate?.6:9),y:tall,z:this.faces.to.z+Math.cos(c.yaw)*(mate?.6:9)};
-      if(mate)this.acting?.ride(p,b.p,{who:kind,hold:actor&&"hold" in actor?actor.hold as Hold|undefined:undefined,t,dt,calm,talks,size:1,go:0},slide,b.sway,back);else this.acting?.grip(b.p,1.25,dt);
+      if(mate)this.acting?.ride(p,b.p,{who:kind,hold:actor&&"hold" in actor?actor.hold as Hold|undefined:undefined,t,dt,calm,talks,size:1,go:Math.abs(f)},slide,b.sway,back);else this.acting?.grip(b.p,1.25,dt);
       this.finish(b,mate?"mate":bike?"ride":"drive",dt,.22,calm);
       const [gx,gy,gz]=mount.hands,[fx,fy,fz]=mount.feet,column=ride.byName.get("Fork")??ride.byName.get("Helm")??still,{at:pivot,transform:turned}=column,wide=bike?0:ox,wheel=column===still?steer*2.4:0;
       for(const i of [-1,1]){
@@ -260,10 +260,10 @@ export class Players {
   }
   hip(b:Body){return b.p.data.joints[1].offset[1]}
   fit(b:Body){pose.thigh=-b.bones[4].at.y;pose.shin=-b.bones[5].at.y;pose.hip=this.hip(b);pose.ankle=pose.hip-pose.thigh-pose.shin}
-  // A change of pose keeps the old one's offset and lets it die away, so nothing ever snaps.
+  // A change of pose keeps the old one's offset and lets it die away, so nothing ever snaps. Except across a cut, where nobody may see him arrive.
   finish(b:Body,key:string,dt:number,ease:number,calm:boolean){
-    const a=pose.a;
-    if(b.key!==key){if(b.key&&!calm){for(let i=0;i<width;i++){const o=b.out[i]-a[i];b.off[i]=i<45?wrap(o):o}b.fade=1;b.ease=ease}b.key=key}
+    const a=pose.a,cut=this.free&&b.cut!==this.cuts;b.cut=this.cuts;if(cut)b.fade=0;
+    if(b.key!==key){if(b.key&&!calm&&!cut){for(let i=0;i<width;i++){const o=b.out[i]-a[i];b.off[i]=i<45?wrap(o):o}b.fade=1;b.ease=ease}b.key=key}
     else if(b.fade>0)b.fade=Math.max(0,b.fade-dt/b.ease);
     if(b.fade>0){const w=smooth(b.fade);for(let i=0;i<width;i++)a[i]+=b.off[i]*w}
     b.out.set(a);
@@ -285,7 +285,7 @@ export class Players {
     const down=state==="down",flying=down&&Math.abs(a.vy)>.4,rising=down&&a.until-game.time<.42;
     if(flying){b.tilt-=a.spin*dt;b.lift=.9}else if(down&&!rising){b.tilt+=wrap(-1.52-b.tilt)*Math.min(1,dt*15);b.lift+=(.2-b.lift)*Math.min(1,dt*15)}else{b.tilt+=wrap(-b.tilt)*Math.min(1,dt*8);b.lift+=(.9-b.lift)*Math.min(1,dt*9);if(Math.abs(b.tilt)<.01){b.tilt=0;b.lift=.9}}
     // Up close a phone is a thing in a hand, and so are lunch and the end of the world.
-    const own=this.acting,near=!!own&&b.p.byName.has("Jaw"),films=near&&state==="film"&&!a.hold,given=near&&(a.fixed||a.role==="pads")&&this.gifts.length&&(!a.hold||a.hold==="pen")?this.given(a.x,a.z):undefined,gift=b.gift=given?.[0],hold=films?"film" as const:gift??a.hold,plays=own&&!down&&a.y>-.9&&(a.clip||hold||state==="still"&&own.knows(kind)),cue={who:kind,clip:a.clip,hold,t,dt,calm,talks:said,size:this.tall(a),go,up:given?.[1].t};
+    const own=this.acting,near=!!own&&b.p.byName.has("Jaw"),films=near&&state==="film"&&!a.hold,given=near&&(a.fixed||a.role==="pads")&&this.gifts.length&&(!a.hold||a.hold==="pen")?this.given(a.x,a.z):undefined,gift=b.gift=given?.[0],hold=films?"film" as const:gift??a.hold,plays=own&&!down&&a.y>-.9&&(a.clip||hold||state==="still"&&own.knows(kind)),cue={who:kind,clip:a.clip,hold,t,dt,calm,talks:said,size:this.tall(a),go,up:given?.[1].t,film:this.free};
     b.habit=films?"film":near&&!plays&&own.habits[kind]&&!down&&a.y>-.9&&!["flee","fight","cower","cheer","greet"].includes(state)?kind:undefined;
     this.eyes(a.id,a.x,a.y+1.5*cue.size,a.z,a.yaw,said,dt,t,calm,down);if(!plays)own?.grip(b.p,state==="fight"?1.4:go>3?.9:.4,dt);
     let key=kind,ease=.24;
@@ -307,7 +307,7 @@ export class Players {
       else if(state==="greet"){greet(p,t,odd);key="greet"}
       else if(state==="cheer"){cheer(p,t,odd);key="cheer"}
       else if(said||state==="chat"){(speech[kind]??talk)(p,t);key+="says"}
-      else if(acts[kind]&&(!this.free||a.fixed)){acts[kind](p,t,turn);key+=turn}
+      else if(acts[kind]&&!this.free){acts[kind](p,t,turn);key+=turn}
       this.glance(a,b,h,dt,kind==="gym"||kind==="dancer"||kind==="yogi"?.25:1);
     }
     if(b.habit&&!films)own?.wield(p,b.p,cue);
@@ -332,7 +332,7 @@ export class Players {
     else if(h.state==="tumble"){tuck(p);key="tumble";ease=.1;b.tilt=h.roll;b.lift+=(.5-b.lift)*Math.min(1,dt*12);roll=0}
     else{
       const strike=h.swing>0?1-h.swing/.32:-1;
-      const own=this.acting,said=game.zip.said>game.time,cue={who:"zip",clip:h.clip,hold:h.hold,t:time,dt,calm,talks:said,size:1,go};
+      const own=this.acting,said=game.zip.said>game.time,cue={who:"zip",clip:h.clip,hold:h.hold,t:time,dt,calm,talks:said,size:1,go,film:this.free};
       if(air||strike>=0||go>.6&&!h.clip&&!h.hold)own?.grip(b.p,strike>=0?1.45:go>3?1:.4,dt);
       // Falling far, he lies on the air with everything spread out.
       if(air){leap(p,h.vy,b.phase<.5?1:-1,h.air,time);pitch+=1.12*clamp((-h.vy-14)/12);key="air"+(b.phase<.5);ease=.12}
@@ -341,7 +341,7 @@ export class Players {
       else if(bowl&&bowl.phase!=="over"&&strike<0){stand(p,time,{calm:true});p.arm(1,bowl.phase==="power"?-1.1*bowl.power:.75,.1,.35);p.add(1,.22);key="bowl"+bowl.phase;b.rest=0}
       else{
         if(own&&b.rest>1.1){key=own.play(p,b.p,cue);ease=.45}else stand(p,time,{calm});b.rest+=dt;
-        if(!calm&&b.rest>9&&b.rest%13>8){const i=Math.floor(b.rest/13)%4;key+=i;own?.grip(b.p,i===1?.9:.3,dt);if(i===0){for(const w of [-1,1])p.arm(w,.95,.12,2.25,-.12);p.shift(0,.02*Math.max(0,Math.sin(time*7)))}else if(i===1){p.arm(1,.85,.1,1.85,.75);p.look(-.1,.36)}else if(i===2){p.arms(2.75,.3,1.2);p.add(1,-.22);p.look(0,-.2)}else{p.arm(1,-.42,.78,1.55,.9);p.arm(-1,-.42,.78,1.55,.9)}}
+        if(!calm&&!this.free&&b.rest>9&&b.rest%13>8){const i=Math.floor(b.rest/13)%4;key+=i;own?.grip(b.p,i===1?.9:.3,dt);if(i===0){for(const w of [-1,1])p.arm(w,.95,.12,2.25,-.12);p.shift(0,.02*Math.max(0,Math.sin(time*7)))}else if(i===1){p.arm(1,.85,.1,1.85,.75);p.look(-.1,.36)}else if(i===2){p.arms(2.75,.3,1.2);p.add(1,-.22);p.look(0,-.2)}else{p.arm(1,-.42,.78,1.55,.9);p.arm(-1,-.42,.78,1.55,.9)}}
       }
       if(go>.6||air||strike>=0)b.rest=0;
       if(b.thud>0&&!air)squash(p,b.thud*(go>6?.45:1));

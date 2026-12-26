@@ -120,6 +120,8 @@ export function broadcast(g:G,w:number,h:number,t:number,live:number,wanted=""){
 // The night shift's one spreadsheet.
 export const ledger:Draw=(g,w,h)=>{g.fillStyle="#0d1f17";g.fillRect(0,0,w,h);const u=h/100;text(g,"OUTGOING, HONEST MARGARET",w*.05,u*14,u*9,"#7ff0a8",type);[["TAXI, YELLOW","SCRAP"],["WAGON, BLUE","SCRAP"],["COUPE, GOLD","SCRAP"],["ANCHOVIES","ANCHOVIES"]].forEach(([a,b],i)=>{text(g,a,w*.05,u*(34+i*16),u*9,"#c9f7d8",type);text(g,b,w*.95,u*(34+i*16),u*9,i<3?"#ffb35c":"#c9f7d8",type,"right")});g.fillStyle="#7ff0a8";g.fillRect(w*.05,u*90,u*6,u*3)};
 // The big screens. The first line of what they are told is the title, the rest is the running order.
+// The seven red figures of the old meter. With nothing to show they are only the glass they were behind.
+export function digits(g:G,w:number,h:number,fare=""){const red="#ff3a28",at=(s:string,c:string)=>{g.fillStyle=c;g.fillText(s,w*.97,h*.54,w*.94)};g.fillStyle="#180605";g.fillRect(0,0,w,h);g.textAlign="right";g.textBaseline="middle";g.font=plainly.replace("@",String(h*.8));at("88888.88","#3a0d09");if(fare){g.shadowColor=red;g.shadowBlur=h*.09;at(fare,red);g.shadowBlur=0}}
 // What the live camera sees. ROAD is a dark street with somebody coming, METER is an old taxi meter, and MUTE is the moment after it.
 function live(g:G,w:number,h:number,[what,by="0",on=""]:string[]){
   const u=h/100,t=Number(by);g.fillStyle="#05060a";g.fillRect(0,0,w,h);
@@ -133,8 +135,10 @@ function live(g:G,w:number,h:number,[what,by="0",on=""]:string[]){
     // A charming man, a desk, some flowers.
     wash(g,w,h,"#2a1f33","#6b3f4e");for(let i=0;i<7;i++)slab(g,w*(.02+i*.145),0,w*.1,h*.7,0,i%2?"#4c2f42":"#573749");ball(g,w*.5,h*.36,h*.15,"#e6b58f");slab(g,w*.5-h*.17,h*.17,h*.34,h*.12,h*.06,"#d9b36a");slab(g,w*.5-h*.3,h*.52,h*.6,h*.5,h*.12,"#e9e2d3");slab(g,w*.5-h*.07,h*.5,h*.14,h*.3,h*.03,ink);
     for(const x of [-.05,.05])ball(g,w*.5+h*x,h*.35,h*.014,ink);g.strokeStyle=ink;g.lineWidth=u*1.2;g.beginPath();g.arc(w*.5,h*.38,h*.055,.35,2.8);g.stroke();slab(g,w*.12,h*.78,w*.76,h*.3,u*2,"#3b231c");slab(g,w*.23,h*.6,w*.06,h*.2,u*2,"#dfe6ee");for(let i=0;i<7;i++)ball(g,w*(.2+(i%4)*.04),h*(.42+(i*37%5)*.04),h*.055,["#ff7fa5","#fff3dc","#f0483e"][i%3]);
-  }else if(what==="METER"){
-    slab(g,w*.06,h*.12,w*.88,h*.76,u*5,"#15161c");slab(g,w*.1,h*.24,w*.8,h*.44,u*3,"#1c0503");text(g,"FARE",w*.11,h*.82,u*8,"#8d8a80");text(g,"HIRED",w*.89,h*.82,u*8,"#ffb648",plainly,"right");g.shadowColor="#ff2a14";g.shadowBlur=u*7;text(g,"510.00",w*.5,h*.6,u*42,"#ff3a22",type,"center");g.shadowBlur=0}
+  }else{
+    // The one from under the tarp, three fares on. "METER\n-1" is one click of it earlier, and MUTE is the moment it stops.
+    const on=what==="METER",W=w*.88,H=W*.36;slab(g,w*.06,h*.17,W,h*.74,u*5,"#15161c");within(g,w*.06+(W-H/.3513*.96)/2,h*.24,()=>digits(g,H/.3513*.96,H*.96,on?(48219.6+.2*t).toFixed(2):""));
+    [["FOR HIRE",.1,"left"],["WAITING",.5,"center"],["TARIFF 1",.9,"right"]].forEach(([s,x,a])=>text(g,s as string,w*(x as number),h*.86,u*7,on?"#ffb648":"#4a4436",plainly,a as CanvasTextAlign))}
   text(g,"LIVE",w*.955,h*.105,u*8,"#fff",plainly,"right");if(what!=="MUTE")ball(g,w*.84,h*.078,u*2.4,"#ff3324");
 }
 export function board(g:G,w:number,h:number,words?:string,page=0){

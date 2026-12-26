@@ -55,7 +55,7 @@ export type Beat={strong:number;weak:number;ms:number};
 export class Scene {
   gone=false;town:Town;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;players:Players;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors?:Indoors;
   plate:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;loss=0;shot?:Look;cuts=-1;stage?:Stage;weather?:Weather;staging?:Promise<void>;effects?:typeof import("./effects");stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;unrest=3;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];words=0;
-  jobs:(()=>unknown)[]=[];weak:boolean;bake?:Bake;baking?:Generator;sent?:Promise<void>;busy=0;usual=8;
+  jobs:(()=>unknown)[]=[];weak:boolean;bake?:Bake;baking?:Generator|null;sent?:Promise<void>;busy=0;usual=8;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,town:Town,models:Map<string,ModelData>,chunks:Chunk[]|undefined,o:Options){
     const {game}=this.town=town;this.small=o.small;this.calm=o.calm;this.level=o.level;this.weak=emulated(context);
     this.renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false});this.renderer.info.autoReset=false;this.renderer.capabilities.getMaxAnisotropy();this.renderer.debug.checkShaderErrors=process.env.NODE_ENV!=="production"||location.search.includes("qa");
@@ -113,7 +113,8 @@ export class Scene {
   // The crew's own gear comes with the story, after the first picture or with it, and so does the inside of every room.
   send(){this.players.fetch();if(!this.stage)this.staging??=Promise.all([import("./stage"),import("./weather"),import("./indoors"),import("./effects")]).then(([a,b,c,d])=>{gear=[a.Stage,b.Weather,c.Indoors,d];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
   // Whether a film would open on strangers and bare ground.
-  short(town:Town){this.send();return this.players.short(town)||!this.weather?.ready||this.stage!.short(town)}
+  // Bricks, planks and tiles are painted while it is still black: a wall is one thing for the whole film.
+  short(town:Town){this.send();return this.players.short(town)||!this.weather?.ready||this.stage!.short(town)||this.baking!==null&&!this.weak&&!town.room}
   // Whatever could wait for the first picture, one piece a frame, and nothing at all in a frame that has cost more than most. Behind the black before a film it all goes at once.
   later(town:Town,spent:number){
     if(town.story.film?.wait){if(!this.chart.base)this.chart.fit(this.eye.aspect);for(const end=performance.now()+9;performance.now()<end&&this.chore(town,true););return}
@@ -121,11 +122,11 @@ export class Scene {
   }
   private chore(town:Town,rush=false):unknown{
     const {players}=this;if(players.built&&!rush)return;for(const name of players.wanted){players.wanted.delete(name);return players.crew(name)??true}
-    if(this.stage?.ahead(town))return true;if(rush)return;const job=this.jobs.shift();if(job)return job();
+    if(this.stage?.ahead(town))return true;const job=rush?undefined:this.jobs.shift();if(job)return job();
     if(this.weak||!this.scenery.group.visible)return;
     // Not part of the first visit's download. Should it never arrive, the city simply stays plain.
-    this.sent??=import("./bake").then(({Bake})=>{if(this.gone)return;this.bake=new Bake(this.renderer,this.light,this.small);this.baking=this.bake.steps(this.scene,this.scenery.chunks,()=>this.scenery.lit())},()=>{});
-    if(this.baking?.next().done)this.baking=undefined;
+    this.sent??=import("./bake").then(({Bake})=>{if(this.gone)return;this.bake=new Bake(this.renderer,this.light,this.small);this.baking=this.bake.steps(this.scene,this.scenery.chunks,()=>this.scenery.lit())},()=>{this.baking=null});
+    if(this.baking?.next().done){this.baking=null;if(rush)this.bake!.ease(9)}return rush&&!!this.baking;
   }
   size(w:number,h:number,ratio:number){this.w=Math.max(2,Math.round(w*ratio));this.h=Math.max(2,Math.round(h*ratio));this.renderer.setPixelRatio(1);this.renderer.setSize(this.w,this.h,false);if(Math.abs(this.eye.aspect-w/h)>.05)this.lens.still=true;this.eye.aspect=w/h;this.talk.low=760/h}
   knock(strong:number,weak:number,ms:number,shake=strong){this.lens.hit(shake);if(strong+weak>this.beat.strong+this.beat.weak)this.beat={strong,weak,ms}}
@@ -174,7 +175,7 @@ export class Scene {
     if(!town.room)this.tow(game,this.time);this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
     players.free=!!shot;players.update(town,eye,dt,this.time,this.calm,!!shot||Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);this.stage?.update(town,dt,this.time,this.calm);this.weather?.update(town,day.nightly,dt,snap);
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
-    if(!town.room){this.scenery.update(town,this.time,dt,this.calm);if(this.scenery.fell(game)){if(!this.small)this.version++;if(this.bake?.ready)this.bake.lamps(this.scenery.lit())}}this.bake?.ease(dt);this.scenery.sift(game,eye,this.spin);if(this.bake)this.bake.grass.visible=this.level<3&&!town.room&&this.bake.lawn(game.plan,eye.position.x,eye.position.z);
+    if(!town.room){this.scenery.update(town,this.time,dt,this.calm);if(this.scenery.fell(game)){if(!this.small)this.version++;if(this.bake?.ready)this.bake.lamps(this.scenery.lit())}}this.bake?.ease(story.film?snap?9:0:dt);this.scenery.sift(game,eye,this.spin);if(this.bake)this.bake.grass.visible=this.level<3&&!town.room&&this.bake.lawn(game.plan,eye.position.x,eye.position.z);
     this.effects?.trails(this,game,dt);this.air.step(dt);this.talk.mute=!!story.film;this.talk.update(this.time,eye);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide.lane(town.bowl,h.y);else this.guide.update(game,story.trail,!!town.room,pin??goal,!!pin,eye,story.track);
     this.chart.know(games.best);this.chart.update(game,goal,eye,dt,this.time,this.calm);
     // Headlights once it is dark enough to want them.

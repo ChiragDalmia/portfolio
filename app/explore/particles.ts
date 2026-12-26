@@ -92,7 +92,7 @@ export class Particles {
       at[k]=s[j];at[k+1]=s[j+1];at[k+2]=s[j+2];at[k+3]=s[j+8]+s[j+9]*Math.sqrt(u);
       look[k]=this.kind[i];look[k+1]=this.base[k+3];look[k+2]=i*2.4+s[j+13]*s[j+6];look[k+3]=s[j+14];
       tint[k]=this.base[k];tint[k+1]=this.base[k+1];tint[k+2]=this.base[k+2];
-      tint[k+3]=s[j+12]*Math.min(1,u*9)*(1-u)*(1+u*.6);
+      tint[k+3]=s[j+12]*Math.min(1,Math.max(u,s[j+6]*.9)*9)*(1-u)*(1+u*.6);
       i++;
     }
     this.mesh.geometry.instanceCount=this.n;this.mesh.visible=this.n>0;

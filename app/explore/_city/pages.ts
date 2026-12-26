@@ -3,7 +3,7 @@ import type { Town } from "../../../city/town";
 import { sheets } from "./acting";
 import { sheet } from "./lettering";
 import { autograph,billed,brush,envelope,khan,plainly,signs,type,within,type Draw } from "./print";
-import { wreck } from "./props";
+import { statement,wreck } from "./props";
 import { total } from "./corners";
 import { flat,type Quad,type Stage } from "./stage";
 
@@ -45,6 +45,7 @@ const pages:Record<string,Page>={
     autograph(g,signs(),66*u+(w-72*u)*.42,93*u,13*u,"#1f3f9a",-.05,2,w-74*u);
   }},
   form:{px:[620,876],key:star,draw:(g,w,h)=>wreck(g,w,h,"DRIVER|"+billed())},
+  statement:{px:[620,876],draw:(g,w,h)=>statement(g,w,h)},
   can:{px:[560,560],key:star,draw(g,w,h){
     const u=w/100,s=g.createRadialGradient(w*.36,h*.3,0,w/2,h/2,w*.56);s.addColorStop(0,"#dfe4e8");s.addColorStop(1,"#8f979f");g.fillStyle=s;g.beginPath();g.arc(w/2,h/2,w*.5,0,7);g.fill();g.strokeStyle="#6d757e";g.lineWidth=1.4*u;for(const r of [47,40]){g.beginPath();g.arc(w/2,h/2,r*u,0,7);g.stroke()}
     // A strip of white tape across the lid, and the name on it.

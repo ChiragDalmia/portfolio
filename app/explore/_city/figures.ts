@@ -76,7 +76,7 @@ function skeleton(b:Build){
     at("Thigh",hips,[s*tx,H,0]);at("Knee",l.Thigh[i],[s*tx,H-thigh,0]);at("Foot",l.Knee[i],[s*tx,.12,0]);at("Arm",chest,[s*far,H+.425,0]);at("Sleeve",chest,[s*far,H+.425,0]);at("Elbow",l.Arm[i],[s*far,H+.165,0]);at("Hand",l.Elbow[i],[s*far,H-.065,0]);const q=1.08*(.55+.45*b.li);at("Finger",l.Hand[i],[s*far,H-.065-.083*q,0]);at("Tip",l.Finger[i],[s*far,H-.065-.119*q,0])}
   const f=(x:number,y:number,z:number):XYZ=>[x*k,F+y*k,.005+z*k];
   const jaw=c.bone("Jaw",head,f(0,.108,-.012)),half=c.bone("Lip",head,f(0,.108,-.012)),eyes=sides.map((s,i)=>c.bone("Eye"+"LR"[i],head,f(s*.034,.153,.0605))),lids=c.bone("Lids",head,f(0,.153,.0605)),brows=sides.map((s,i)=>c.bone("Brow"+"LR"[i],head,f(s*.034,.18,.09)));
-  return {c,b,H,thigh,shin,far,tx,root,hips,chest,head,jaw,half,eyes,lids,brows,l};
+  return {c,b,H,thigh,shin,far,tx,fit:0,crease:0,root,hips,chest,head,jaw,half,eyes,lids,brows,l};
 }
 
 export function head(p:Parts,o:Face){
@@ -94,18 +94,18 @@ export function head(p:Parts,o:Face){
     if(age){const k=clamp((.094-y)/.028);if(y<.1&&y>.055)z-=.0032*age*hump(abs(x)-mix(.018,.034,k),.0032)*smooth((y-.055)/.01)*smooth((.1-y)/.01);for(const q of [.2,.211,.222])z-=.0013*age*hump(y-q-.002*cos(x*70),.0016)*smooth((.045-abs(x))/.02)}return z};
   // Any place on the face, a little way out.
   const front=(x:number,y:number,out=0):XYZ=>{const [w,f,bk]=part(y),q=(f+bk)/2+.004,z=q+(f-q)*max(0,1-abs(x/w)**2.35)**(1/2.35);return [x,y*long,z+bump(x,y)+out]};
-  const cols=b.lite?39:61,every=[.016,.02,.025,.031,.037,.043,.0485,.0525,.056,.0592,.0622,.065,mouth-.0009,mouth,mouth+.0002,mouth+.0006,.0712,.0735,.0762,.079,.0825,.0862,.0895,.0925,.0955,.0985,.1015,.1048,.109,.1145,.12,.1265,.133,.139,.1445,.15,.1555,.161,.1665,.172,.1775,.183,.1885,.195,.204,.214,.225,.236,.247,.257,.2655,.2725,.278,.2815,.283],ys=b.lite?every.filter((_,i)=>i<20||i%2||i>52):every;
+  const cols=b.lite?39:61,every=[.016,.02,.025,.031,.037,.043,.0485,.0525,.056,.0592,.0622,.065,mouth-.0005,mouth,mouth+.0002,mouth+.0005,.0712,.0735,.0762,.079,.0825,.0862,.0895,.0925,.0955,.0985,.1015,.1048,.109,.1145,.12,.1265,.133,.139,.1445,.15,.1555,.161,.1665,.172,.1775,.183,.1885,.195,.204,.214,.225,.236,.247,.257,.2655,.2725,.278,.2815,.283],ys=b.lite?every.filter((_,i)=>i<20||i%2||i>52):every;
   const red=rgb(lp??(own?blend(base,rgb("#a8433c"),.42):"#e29a90")),dark=rgb("#2a1012");
   c.pen(p.head,flesh,base,D);
   c.sheet(cols,ys.length,(u,_v,_i,k)=>{
     const t=u*2-1,a=PI*(.36*t+.64*t**3),y=ys[k],[w,f,bk]=part(y),q=(f+bk)/2+.004,ca=cos(a),e=2/2.35,x=pow(sin(a),e)*w,z0=q+pow(ca,e)*(ca>0?f-q:q-bk),face=smooth(ca*3);
     const inner=k===13||k===14,seam=k>=12&&k<=15,on=ca>0&&abs(x)<mw?sqrt(1-(x/mw)**2):0;let yy=y+curl*min(1.6,(x/.028)**2)*hump(y-mouth,.014)*.004,z=z0+bump(x,y)*face;
-    if(seam&&inner){z-=.014*on;yy+=(k===13?-.002:.0035)*on}
+    if(seam){if(inner)z-=.014*on;yy+=[.0005,-.002,.0035,-.0004][k-12]*on}
     // Paint. Blood nearer the surface on cheeks, nose and lips, shade in the corners.
     let col=base;const warm=.1*hump(abs(x)-.05,.022)*hump(y-.115,.022)+.42*hump(x,.016)*hump(y-.102,.012),X=abs(x);
     col=blend(col,own?blend(base,rgb("#a8503f"),.55):[255,206,192],warm*.55*blush*face);
     col=tone(col,1-.2*hump(X-.034,.02)*hump(y-.156,.013)*face-(.08+.08*age)*hump(X-mix(.018,.034,clamp((.094-y)/.028)),.004)*(y<.097&&y>.058?1:0)-.16*hump(y-.0515,.004)*hump(x,.02)-(.25*bag+.04)*hump(X-.035,.017)*hump(y-.135,.005)-.15*hump(X-.0075,.0045)*hump(y-.0885,.0028)-.22*smooth((.036-y)/.014));
-    const lip=on&&(y>mouth?1-smooth((y-mouth-.0052*lt*(1-.5*(x/mw)**2))/.0022):1-smooth((mouth-y-.0075*lt*sqrt(on))/.0028));if(lip)col=blend(col,red,min(1,lip*1.25)*smooth(on*4));if(inner&&on>.12)col=dark;
+    const lip=on&&(y>mouth?1-smooth((y-mouth-.0052*lt*(1-.5*(x/mw)**2))/.0022):1-smooth((mouth-y-.0075*lt*sqrt(on))/.0028));if(lip)col=blend(col,red,min(1,lip*1.25)*smooth(on*4));if(inner&&on>.12)col=dark;else if(seam)col=blend(col,dark,.55*on);
     if(o.beard){const [bc,g]=o.beard,n=g(X,y,ca);if(n>0){col=blend(col,rgb(bc),n);z+=n*n*.0032}}
     const reach=mix(.026,.09,smooth((mouth-y)/.034)),g=ca>-.1?1-smooth((X-reach*.5)/(reach*.62)):0,low=k<=13;
     return [x,yy*long,z,col,low?g>.66?p.jaw:g>.22?p.half:p.head:p.head];
@@ -119,13 +119,13 @@ export function head(p:Parts,o:Face){
   sides.forEach((s,i)=>{
     c.on(p.eyes[i],b.big).pen(p.eyes[i],gloss,white);const rows=[[0,0],[.25,0],[.265,1],[.4,2],[.56,3],[.59,4],[.66,5],[.95,5],[1.5,6],[2.1,6]],tint=[[8,7,8],tone(iris,.55),iris,tone(iris,1.35),tone(iris,.35),white,tone(white,.8)] as RGB[];
     c.sheet(b.lite?14:20,rows.length,(u,_v,_i,k)=>{const a=u*PI*2,[t,n]=rows[k];return [sin(a)*sin(t)*R,cos(a)*sin(t)*R*long,cos(t)*R+(t<.5?.0006:0),tint[n]]},true);
-    const lid=(lo:boolean,edge:(f:number)=>number,over:number,shut:number)=>c.sheet(b.lite?11:15,7,(u,_v,_i,k)=>{const f=(u-.5)*2.95,e0=edge(f*s),e=k===0?e0:k===1?e0+(lo?-.07:.09):mix(e0+(lo?-.07:.09),over,(k-1)/5),r=R*(lo?1.05:1.075),d=shut;return [sin(f)*cos(e)*r+d,sin(e)*r*long,cos(f)*cos(e)*r,k===0?rgb(lo?"#6d4136":"#1c1214"):k===1&&!lo?blend(base,rgb("#3a211c"),own?.6:.35):tone(base,lo?.93:.86),undefined,k<1||k===1&&!lo&&!own?0:D,k===0?rubber:flesh]});
+    const lid=(lo:boolean,edge:(f:number)=>number,over:number,shut:number)=>c.sheet(b.lite?11:15,7,(u,_v,_i,k)=>{const f=(u-.5)*2.95,e0=edge(f*s),e=k===0?e0:k===1?e0+(lo?-.07:.09):mix(e0+(lo?-.07:.09),over,(k-1)/5),r=R*(lo?1.05:1.095),d=shut;return [sin(f)*cos(e)*r+d,sin(e)*r*(lo?long:1),cos(f)*cos(e)*r,k===0?rgb(lo?"#6d4136":"#1c1214"):k===1&&!lo?blend(base,rgb("#3a211c"),own?.6:.35):tone(base,lo?.93:.86),undefined,k<1||k===1&&!lo&&!own?0:D,k===0?rubber:flesh]});
     c.pen(p.head,flesh,base,D);lid(true,f=>-.43*open*cos(f)**.7+tilt*.1*f-.03,-1.5,0);
     c.on(p.lids,b.big).pen(p.lids,flesh,base,D);lid(false,f=>.34*open*cos(f*.96)**.8+tilt*.16*f+.02,2.3,s*.034);
     // Brows are hair on a ridge, thick at the nose and thin at the temple.
     const [bt,bl,ar,bp,low=0]=o.brows??[1,0,1],bc=rgb(bp??"#2a1d1a"),B=c.bones[p.brows[i]].at,H0=c.bones[p.head].at;
     c.on(p.head,b.big).pen(p.brows[i],mane,bc,bp?0:4);void B;void H0;
-    c.sheet(11,5,(u,v)=>{const x=mix(.0095,.0575,u),y=.1795-low*.004+.006*ar*sin(u*2.3)+(u-.4)*bl*-.012,w=(.0072*bt)*(1-u*.66)*smooth(u*5+.35)*(1+.12*sin(u*37)),a=v*2-1,f=front(s*x,y+a*w);return [f[0],f[1],f[2]+.0045*bt*(1-a*a)*(1-u*.5)-.0008,tone(bp?bc:[255,255,255],.85+.25*sin(u*46+v*5))]});
+    c.sheet(17,5,(u,v)=>{const x=mix(.0095,.0575,u),y=.1795-low*.004+.006*ar*sin(u*2.3)+(u-.4)*bl*-.012,w=(.0072*bt)*(1-u*.66)*sqrt(smooth(u*4+.2))*(1+.06*sin(u*23)),a=v*2-1,f=front(s*x,y+a*w);return [f[0],f[1],f[2]+.0045*bt*(1-a*a)*(1-u*.5)-.0008,tone(bp?bc:[255,255,255],.88+.16*sin(u*31+v*5))]});
   });
   c.on(p.head,b.big);return {front,part};
 }
@@ -133,7 +133,7 @@ type Skin=ReturnType<typeof head>;
 // Short hair one hair at a time: slivers that lie along the skin and point down and back. `f` says how thick it grows.
 export function bristle(p:Parts,k:Skin,n:number,f:(x:number,y:number)=>number,paint:(x:number,y:number,r:number)=>RGB,o:{long?:number;w?:number;box?:[number,number,number]}={}){
   const {long=.011,w=.0011,box=[.082,.02,.15]}=o;p.c.on(p.head,p.b.big).pen(p.head,mane,[255,255,255]);
-  for(let i=0,got=0;got<n&&i<n*6;i++){const r=(j:number)=>{const v=sin((i+1)*j)*43758.5453;return v-Math.floor(v)},x=(r(12.9898)*2-1)*box[0],y=mix(box[1],box[2],r(78.233)),X=abs(x);if(r(37.719)>f(X,y))continue;got++;
+  for(let i=0,got=0;got<n&&i<n*6;i++){const r=(j:number)=>{const v=sin((i+1)*j)*43758.5453;return v-Math.floor(v)},x=(r(12.9898)*2-1)*box[0],y=mix(box[1],box[2],r(78.233)),X=abs(x);if(r(37.719)>f(X,y)||X>k.part(max(.016,y-long*.8))[0]*.93)continue;got++;
     const s=sign(x)||1,l=long*(.7+.6*r(4.898))*(1-.5*smooth((X-.045)/.03)),dx=s*l*(.12+X*5+.5*(r(9.17)-.5)),dy=-l*(.95-X*3),c=paint(X,y,r(21.3)),jaw=y<.0685&&X<.05,own=jaw?p.jaw:p.head,q=k.front(x,y,.0012),m=k.front(x+dx*.5,y+dy*.5,.0036),e=k.front(x+dx,y+dy,.0024);
     p.c.sheet(2,3,(u,_v,_i,t)=>{const h=[q,m,e][t],g=(u-.5)*2*w*[1,.9,.15][t];return [h[0]+g*Math.sqrt(max(.1,1-(X/.085)**2)),h[1],h[2]-g*s*X*6,tone(c,[.8,1,1.12][t]),own]})}
 }
@@ -147,50 +147,67 @@ export type Do={line:(a:number)=>number;lift:(a:number,t:number)=>number;paint:(
 // Hair as one combed shell that ends in a hairline, and locks laid over it.
 export function hair(p:Parts,k:Skin,o:Do,long=1){
   const {c,b}=p;c.on(p.head,b.big).pen(p.head,mane,[255,255,255],o.d??0);
-  const N=b.lite?11:16;c.sheet(b.lite?36:48,N+1,(u,_v,_i,n)=>{const v=n/N,a=u*PI*2,end=o.line(a>PI?a-PI*2:a),t=n===N?end:end*v**.8,d=aim(a,max(.001,t)),s=crown(k.part,...d,long),w=a>PI?a-PI*2:a,h=n===N?-.004:o.lift(w,t)*smooth((1-v)*7+.12)+.0022*sin(o.comb?.(w,t)??w*34);return [s[0]+d[0]*h,s[1]+d[1]*h,s[2]+d[2]*h,tone(o.paint(w,t),.86+.2*sin((o.comb?.(w,t)??w*34)+.8)-(n>N-2?.12:0))]},true);
+  const N=b.lite?11:16;c.sheet(b.lite?36:64,N+1,(u,_v,_i,n)=>{const v=n/N,a=u*PI*2,end=o.line(a>PI?a-PI*2:a),t=n===N?end:end*v**.8,d=aim(a,max(.001,t)),s=crown(k.part,...d,long),w=a>PI?a-PI*2:a,h=n===N?-.004:o.lift(w,t)*smooth((1-v)*7+.12)+.0022*sin(o.comb?.(w,t)??w*34);return [s[0]+d[0]*h,s[1]+d[1]*h,s[2]+d[2]*h,tone(o.paint(w,t),.86+.2*sin((o.comb?.(w,t)??w*34)+.8)-(n>N-2?.12:0))]},true);
 }
 export function lock(p:Parts,k:Skin,way:[a:number,t:number,out:number][],w:number,th:number,c:RGB,long=1,d=0){
   const thin=w<.008||p.b.lite?2:3,tab=way.map((q,i)=>[i,...q]),fine=way.length*thin-thin+1;way=Array.from({length:fine},(_,i)=>curve(tab,i/thin) as [number,number,number]);
   const pts=way.map(([a,t,h])=>{const q=aim(a,t),s=crown(k.part,...q,long);return [s[0]+q[0]*h,s[1]+q[1]*h,s[2]+q[2]*h] as XYZ}),n=pts.length,m=way[n>>1],up=aim(m[0],m[1]);
   p.c.on(p.head,p.b.big).pen(p.head,mane,c,d).tube(pts.map((q,i)=>{const e=i/(n-1),r=sin(PI*(.14+.83*e))**.75;return [...q,w*r,th*r,tone(c,.82+.3*e)] as [...XYZ,number,number,RGB]}),thin*2,up);
 }
-export function neck(p:Parts,skin:Paint|undefined,r=1,c2?:(y:number)=>RGB){
-  const {c,b,H}=p,g=b.big;c.o=[0,0,0];c.k=1;c.pen(p.chest,flesh,skin??"#ffffff",skin?0:3);const F=H+neckline;
-  c.sheet(20,8,(u,v)=>{const a=u*PI*2,y=mix(H+.432,F+.062*g,v),e=v*v,w=mix(.128*b.sh,.056*g*r,1-(1-smooth(v*2.1))**1.6),d=mix(.082,.058*g,smooth(v*1.9))*r,cord=.004*hump(abs(sin(a))-.62,.18)*max(0,cos(a))*sin(v*PI);return [sin(a)*(w+cord),y,cos(a)*(d+cord)-.014+.006*v,c2?.(v)??tone(c.c,.8+.2*(1-e)),v<.4?p.chest:p.head]},true);
+// The neck grows out of the trunk in one piece, from as far down as a collar is open.
+export function neck(p:Parts,skin:Paint|undefined,r=1,low=.4){
+  const {c,b,H}=p,g=b.big,B=body(p),top=neckline+.062*g,ys=[...Array.from({length:Math.ceil((.4-low)/.03)},(_,i)=>low+i*.03),.4,.425,.445,.46,.474,.487,.5,.514,.53,.55,top];B.flat();c.pen(p.chest,flesh,skin??"#ffffff",skin?0:3);
+  c.sheet(26,ys.length,(u,_v,_i,n)=>{const a=u*PI*2,y=ys[n],k=smooth((y-.462)/.056),q=B.at(a,min(y,.505),-.002),w=.056*g*r,d=.058*g*r,cord=.004*hump(abs(sin(a))-.62,.18)*max(0,cos(a))*hump(y-.5,.05);return [mix(q[0],sin(a)*(w+cord),k),H+y,mix(q[2],cos(a)*(d+cord)-.013,k),tone(c.c,1-.12*hump(a>PI?a-PI*2:a,.12)*smooth((.4-y)*12)),y<.49?p.chest:p.head]},true);
 }
 // Trunk: half width, front and back at each height above the hip joint.
 const trunk=(b:Build)=>{const w=(b.hi+b.wa)/2,q=(b.wa+b.sh)/2,d=b.sh>1.3?1.12:.94+.06*b.sh,B=b.belly;return [[-.15,.13*b.hi,.07,-.085],[-.1,.158*b.hi,.094,-.112],[-.05,.168*b.hi,.102+B*.02,-.12],[.02,.16*w,.102+B*.07,-.11],[.09,.15*b.wa,.1+B*.1,-.096],[.18,.157*q,(.108+B*.08)*d,-.1*d],[.27,.177*b.sh,(.122+B*.03+b.bust*.03)*d,-.113*d],[.33,.18*b.sh,.118*d,-.116*d],[.375,.174*b.sh,.104*d,-.111*d],[.408,.16*b.sh,.088*d,-.1*d],[.434,.141*b.sh,.076*d,-.09*d],[.46,.108*b.sh,.064,-.08],[.482,.086*(.6+.4*b.sh),.054,-.072],[.505,.066,.05,-.064],[.53,.06,.048,-.062]]};
-type Wear={grow?:number;from:number;to:number;rows?:number;cols?:number;paint?:(a:number,y:number,x:number,z:number)=>RGB|undefined;fold?:number;gap?:(y:number)=>number;flare?:(y:number)=>number;j?:(a:number,y:number)=>number;hem?:number;dip?:(a:number)=>number};
+type Wear={grow?:number;from:number;to:number;rows?:number;cols?:number;paint?:(a:number,y:number,x:number,z:number)=>RGB|undefined;fold?:number;gap?:(y:number)=>number;flare?:(y:number)=>number;j?:(a:number,y:number)=>number;hem?:number;dip?:(a:number)=>number;over?:number};
+// Everything worn lies closer the nearer it comes to the neck.
+const snug=(y:number)=>1-.55*smooth((y-.425)/.065);
 export function body(p:Parts){
-  const {c,b,H}=p,T=trunk(b),n=2.5,at=(a:number,y:number,g=0):XYZ=>{const [w,f,k]=curve(T,y),q=(f+k)/2,e=2/n,ca=cos(a);return [pow(sin(a),e)*(w+g),H+y,q+pow(ca,e)*((ca>0?f-q:q-k)+g)]};
+  const {c,b,H,tx}=p,T=trunk(b),n=2.5,at=(a:number,y:number,g=0,leg=0):XYZ=>{
+    // Below the belt a coat has to clear the thighs inside it.
+    let [w,f,k]=curve(T,y);g*=snug(y);if(leg){const q=smooth((.04-y)/.11),r=leg*(b.li*.45+.55)+.008;w=mix(w,max(w+g,tx+r)-g,q);f=mix(f,max(f+g,r*1.04)-g,q);k=mix(k,-max(g-k,r*1.04)+g,q)}
+    const q=(f+k)/2,e=2/n,ca=cos(a);return [pow(sin(a),e)*(w+g),H+y,q+pow(ca,e)*((ca>0?f-q:q-k)+g)]};
   // A point on the front, or with a minus sign the back, by how far across it is.
-  const face=(x:number,y:number,g=0,s=1):XYZ=>{const [w,f,k]=curve(T,y),q=(f+k)/2,z=max(0,1-abs(x/(w+g))**n)**(1/n);return [x,H+y,s>0?q+(f-q+g)*z:q-(q-k+g)*z]};
+  const face=(x:number,y:number,g=0,s=1):XYZ=>{const [w,f,k]=curve(T,y),q=(f+k)/2;g*=snug(y);x=clamp(x,-.965*(w+g),.965*(w+g));const z=max(0,1-abs(x/(w+g))**n)**(1/n);return [x,H+y,s>0?q+(f-q+g)*z:q-(q-k+g)*z]};
   const side=(y:number)=>y>.065?p.chest:p.hips,flat=()=>{c.o=[0,0,0];c.k=1};
-  const wrap=(o:Wear)=>{flat();const {grow=.012,from,to,rows=16,cols=34,fold=.004,gap,flare,dip}=o;
-    c.sheet(cols,rows+(o.hem?1:0),(u,_v,_i,k)=>{const v=min(1,k/(rows-1)),y=mix(to-(dip?.(u*PI*2)??0),from,v),g=gap?.(y)??0,a=gap?g+u*(PI*2-2*g):u*PI*2,s=at(a,y,grow+(flare?.(y)??0)-(k===rows?.012:0)),q=crease(s[0],s[1],s[2],fold)*smooth(v*6),t=unit([sin(a),0,cos(a)]);return [s[0]+t[0]*q,s[1]+(k===rows?.002:0),s[2]+t[2]*q,tone(o.paint?.(a,y,s[0],s[2])??c.c,.96+q*22),o.j?.(a,y)??side(y)]},!gap)};
+  // Cloth is as thick as it looks: the neck, the hem and both front edges are turned in.
+  const wrap=(o:Wear)=>{flat();const {grow=.012,from,to,rows=16,cols=34,fold=.004,gap,flare,dip}=o,lip=to>.43&&grow>.002?1:0,leg=o.over??(from<-.06?.098:0),long=from<-.06;if(lip&&grow>=p.fit){p.fit=grow;p.crease=fold}
+    c.sheet(cols,rows+lip+(o.hem?1:0),(_u,_v,i,k0)=>{const k=k0-lip,v=clamp(k/(rows-1)),u=gap?clamp((i-1)/(cols-3)):i/cols,edge=gap&&(i===0||i===cols-1),y=mix(to-(dip?.(u*PI*2)??0),from,v),g=gap?.(y)??0,a=gap?g+u*(PI*2-2*g):u*PI*2,s=at(a,y,grow+(flare?.(y)??0)-(k===rows||k<0?.011:0)-(edge?.007:0)+(gap&&g<0?.0045*smooth(1-u*8):0),leg),q=crease(s[0],s[1],s[2],fold)*smooth(v*6),t=unit([sin(a),0,cos(a)]);
+      return [s[0]+t[0]*q,s[1]+(k===rows?.002:k<0?-.007:0),s[2]+t[2]*q,tone(o.paint?.(a,y,s[0],s[2])??c.c,(k<0?.82:.96)+q*22),o.j?.(a,y)??(long&&y<-.05?p.l.Thigh[sin(a)<0?0:1]:side(y))]},!gap)};
   // Something sewn on: a pocket, a lapel, a tie. Its edge is turned under so it has a thickness.
   const sew=(nu:number,nv:number,g:number,f:(u:number,v:number)=>[x:number,y:number,lift?:number,c?:RGB],s=1,j?:number)=>{flat();
     c.sheet(nu+2,nv+2,(_u,_v,i,k)=>{const u=clamp((i-1)/(nu-1)),v=clamp((k-1)/(nv-1)),edge=i===0||k===0||i===nu+1||k===nv+1,[x,y,l=.005,col]=f(u,v),q=face(x,y,g+(edge?-.003:l),s);return [...q,col,j??side(y)]})};
-  return {at,face,wrap,sew,flat,side};
+  // A strap over the shoulder, from one height in front to another behind.
+  const strap=(x:number,w:number,g:number,y0:number,y1=y0,lean=0,th=.0028)=>{flat();const top=.47,go=(y0:number,s:number)=>{const n=max(6,Math.ceil((top-y0)/.045));return Array.from({length:n+1},(_,i)=>{const e=i/n;return [...face(x+lean*(1-e),mix(y0,top,e),g,s),th,w] as [number,number,number,number,number]})},f=go(y0,1),k=go(y1,-1).reverse(),a=f[f.length-1],z=k[0];c.tube([...f,[(a[0]+z[0])/2,H+top+.006,(a[2]+z[2])/2,th,w],...k],8,[1,0,0])};
+  return {at,face,wrap,sew,flat,side,strap};
+}
+const spline=(p:XYZ[],t:number)=>{const i=min(p.length-2,Math.floor(t)),k=t-i,a=p[max(0,i-1)],b=p[i],c=p[i+1],d=p[min(p.length-1,i+2)];return b.map((v,n)=>.5*(2*v+(c[n]-a[n])*k+(2*a[n]-5*v+4*c[n]-d[n])*k*k+(3*v-a[n]-3*c[n]+d[n])*k**3)) as XYZ};
+// The shoulder: rings that start on the cloth of the trunk, where a sleeve is sewn in, and turn until they are the arm. Measured from the shoulder joint.
+function shoulder(p:Parts,s:number,L:number,fit:number,fold:number){
+  const {b,far}=p,B=body(p),q=.062*(.55+.45*b.li)*L,g=far/.196,sewn=(a:number,w:number,h:number,lift:number):XYZ=>{const u=s*sin(a),t=s*(PI/2-cos(a)*w),y=.36+u*h,e=B.at(t,y,fit),n=unit([sin(t),.35*smooth((y-.38)*12),cos(t)]),r=crease(e[0],e[1],e[2],fold)+lift;return [e[0]+n[0]*r-s*far,y-.425+n[1]*r,e[2]+n[2]*r]};
+  // Where a broad chest would swallow the front of the shoulder, the shoulder lies on the chest instead.
+  const bent=(a:number,[cx,cy,t,ry,rz]:number[]):XYZ=>{const r=sin(a)*q*ry,c=cos(a),x=s*cx*g+r*sin(t),y=cy*(.6+.4*g)+s*r*cos(t),z=c*q*rz-.004,X=abs(x+s*far),e=B.face(X,y+.425,fit+.004,sign(c)||1),on=smooth((B.at(PI/2,y+.425,fit)[0]-X)/.035)*smooth(abs(c)*1.7-.3)*smooth(s*sin(a)*1.5+1.2);return [x,y,mix(z,c>0?max(z,e[2]):min(z,e[2]),on)]};
+  return (a:number,end:XYZ):XYZ[]=>[sewn(a,.74,.078,fit?-.006:-.0015),sewn(a,.56,.066,(fit?.0035:.0008)-.007*smooth(-s*sin(a)*1.6-.2)),bent(a,[-.034,-.064,.62,1.03,1.12]),bent(a,[-.01,-.083,1.08,1.02,1.09]),bent(a,[0,-.106,PI/2,1.01,1.05]),end];
 }
 export function arm(p:Parts,s:number,o:{r?:number;loose?:number;to?:number;c?:RGB;d?:number;m?:number;cuff?:[wide:number,c:RGB,d?:number,long?:number];fold?:number;bare?:[Paint|undefined]}){
   const {c,b,l}=p,i=s<0?0:1,q=.062*b.li,{loose=1,to=.215,fold=.003}=o,A=l.Arm[i],E=l.Elbow[i],e=.053*b.li;
-  // The shoulder: five rings that turn from the armhole to the arm. The first two belong to the chest and the next two turn half as far as the arm does, so cloth and muscle stretch and nothing ever opens up.
-  const cap=(rows:number[][],L:number,lift=0,f=fold)=>{const q0=.062*(.55+.45*b.li),g=p.far/.196;c.sheet(b.lite?14:20,5+rows.length,(u,_v,_i,k)=>{
-    const a=u*PI*2;if(k>4){const [y,r,z=0]=rows[k-5],w=r+f*(sin(y*95+sin(a*2+s+3)*1.4+s+3)*.6+.4*sin(a*3+y*60+s*2+6))*(k<4+rows.length?1:0);return [sin(a)*w,y,cos(a)*w*1.04+z,tone(c.c,.95+(w-r)*26),A]}
-    const [cx,cy,t,ry,rz]=[[-.108,-.046,-.4,.66,.95],[-.064,-.053,.2,.98,1.14],[-.032,-.064,.62,1.01,1.11],[-.01,-.083,1.08,1.01,1.08],[0,-.106,PI/2,1.01,1.05]][k],R=q0*L,x=sin(a)*R*ry,w=1+.02*sin(a*3+k*1.7)*(k>1?1:0);
-    return [s*cx*g+x*sin(t)*w,cy*(.6+.4*g)+lift+s*x*cos(t)*w,cos(a)*R*rz*w-.004,tone(c.c,.95),k<2?p.chest:k<4?l.Sleeve[i]:A]},true)};
+  // Two rings belong to the chest and the next few turn half as far as the arm does, so cloth and muscle stretch and nothing ever opens up.
+  const cap=(rows:number[][],L:number,fit:number,f=fold)=>{const from=shoulder(p,s,L,fit,fit?p.crease:0),steps=b.lite?[0,1,2,3,4]:[0,1,1.5,2,2.5,3,3.5,4],own=b.lite?[2,4]:[3,6],n=steps.length;c.sheet(b.lite?14:22,n+rows.length,(u,_v,_i,k)=>{
+    const a=u*PI*2,ring=([y,r,z=0]:number[],last:boolean):Dot=>{const w=r+f*(sin(y*95+sin(a*2+s+3)*1.4+s+3)*.6+.4*sin(a*3+y*60+s*2+6))*(last?0:1);return [sin(a)*w,y,cos(a)*w*1.04+z,tone(c.c,.95+(w-r)*26),A]};
+    if(k>=n)return ring(rows[k-n],k===n+rows.length-1);const e=ring(rows[0],false),q=spline(from(a,[e[0],e[1],e[2]]),steps[k]);return [...q,tone(c.c,mix(1,.96,steps[k]/4)-(k||!fit?0:.12)),k<own[0]?p.chest:k<own[1]?l.Sleeve[i]:A]},true)};
   const put=(rows:number[][],J:number,seed:number,f=fold)=>c.sheet(b.lite?12:16,rows.length,(u,_v,_i,k)=>{const a=u*PI*2,[y,r,z=0]=rows[k],w=r+f*(sin(y*95+sin(a*2+seed)*1.4+seed)*.6+.4*sin(a*3+y*60+seed*2))*(k&&k<rows.length-1?1:0);return [sin(a)*w,y,cos(a)*w*1.04+z,tone(c.c,.95+(w-r)*26),J]},true);
   if(o.bare){c.on(A).pen(A,flesh,o.bare[0]??"#ffffff",o.bare[0]?0:3);if(o.c)put([[-.095,q*.55],[-.135,q*.8,.003],[-.2,q*.76],[-.26,e*.82],[-.29,e*.6],[-.304,.004]],A,1,0);else cap([[-.13,q*.95,.003],[-.17,q*.86,.002],[-.21,q*.76],[-.26,e*.82],[-.29,e*.6],[-.304,.004]],.98,0,0);
     c.on(E);put([[.044,.004],[.03,e*.6],[0,e*.82],[-.05,e*.88],[-.11,e*.74],[-.18,e*.56],[-.226,e*.5],[-.24,e*.46]],E,2,0)}
   if(o.c){const L=loose,z=o.to!;c.on(A).pen(A,o.m??cloth,o.c,o.d??0);
-    if(z!==undefined&&z<.2)cap([[-z*.5-.05,q*1.05*L],[-z,q*1.1*L],[-z-.012,q*1.12*L],[-z-.01,q*.9*L]],L*.98);
-    else{cap([[-.115,q*1.03*L],[-.14,q*.98*L],[-.175,q*.93*L],[-.2,q*.97*L],[-.225,e*1.03*L],[-.26,e*1*L],[-.29,e*.78*L],[-.312,.006]],L);
+    if(z!==undefined&&z<.2)cap([[-z*.5-.05,q*1.05*L],[-z,q*1.1*L],[-z-.012,q*1.12*L],[-z-.01,q*.9*L]],L*.98,p.fit);
+    else{cap([[-.115,q*1.03*L],[-.14,q*.98*L],[-.175,q*.93*L],[-.2,q*.97*L],[-.225,e*1.03*L],[-.26,e*1*L],[-.29,e*.78*L],[-.312,.006]],L,p.fit);
       c.on(E);put([[.054,.006],[.034,e*.76*L],[0,e*1*L],[-.022,e*1.07*L],[-.045,e*.99*L],[-.075,e*1.04*L],[-.115,e*.95*L],[-.15,e*.94*L],[-.18,e*.9*L],[-to+.012,e*.88*L],[-to,e*.86*L],[-to+.004,e*.6*L]],E,s+5)}}
   if(o.cuff){const [w,cc,cd=0,cl=.034]=o.cuff;c.on(E).pen(E,cloth,cc,cd);put([[-to+.004,e*.6],[-to+.002,e*w],[-to-cl*.5,e*w*1.03],[-to-cl,e*w*.96],[-to-cl+.003,e*w*.6]],E,0,.0004)}
 }
 // The line over the shoulder from the collar (0) to where the arm drops away (1), for anything worn on it.
-export const yoke=(p:Parts,s:number,u:number,g=0):XYZ=>{const x=mix(-.07,.056,u);return [s*(p.far+x),p.H+.425+mix(.024,-.012,u)-.036*smooth((u-.45)/.55)**2+g,-.004]};
+export const yoke=(p:Parts,s:number,u:number,g=0):XYZ=>{const a=s*PI/2,r=shoulder(p,s,1.14,p.fit,0)(a,[0,0,0]),B=body(p),q=B.at(a,.468,p.fit),line=[[q[0]-s*p.far,.043,-.006] as XYZ,r[1],r[2],r[3]],e=spline(line,clamp(u,0,.999)*2.7);return [s*p.far+e[0],p.H+.425+e[1]+g,-.004]};
 export function hand(p:Parts,s:number,o:{skin?:Paint;glove?:Paint;m?:number;ring?:Paint;wrap?:Paint;d?:number;half?:Paint}){
   const {c,b,l}=p,i=s<0?0:1,q=1.08*(.55+.45*b.li),J=l.Hand[i],K=l.Finger[i],Q=l.Tip[i],g=o.glove?rgb(o.glove):undefined,base=g??(o.skin?rgb(o.skin):[255,255,255] as RGB),D=g||o.skin?0:3,m=o.m??(g?cloth:flesh),t=g?1.12:1,N=b.lite?5:8;
   const palm=[[.012,.017,.022],[-.004,.0165,.0235],[-.022,.0175,.03,.002],[-.045,.018,.0385,.003],[-.066,.0165,.041,.001],[-.082,.0135,.0405],[-.09,.009,.037],[-.0905,.002,.02]];
@@ -224,7 +241,7 @@ export function shoe(p:Parts,s:number,o:{kind?:"trainer"|"dress"|"boot";c:Paint;
   if(o.shaft)c.on(p.l.Knee[i]).pen(p.l.Knee[i],o.m??gloss,col).sheet(16,8,(u,v)=>{const a=u*PI*2,y=-p.shin+mix(-.03,o.shaft!,v),r=mix(.05,.062,smooth(v))*(v>.92?1.05:1)*(.9+.1*b.li);return [sin(a)*r,y,cos(a)*r*1.06-.004,tone(col,.95+.1*sin(y*160+cos(a)*2))]},true);
 }
 export function pelvis(p:Parts,c0:RGB,o:{d?:number;grow?:number;belt?:[Paint,Paint];to?:number;m?:number}={}){
-  const {c}=p,B=body(p);c.pen(p.hips,o.m??cloth,c0,o.d??0);B.wrap({grow:o.grow??.004,from:-.15,to:o.to??.1,rows:11,cols:26,fold:.002,j:()=>p.hips});
+  const {c}=p,B=body(p);c.pen(p.hips,o.m??cloth,c0,o.d??0);B.wrap({grow:o.grow??.004,from:-.15,to:o.to??.1,rows:11,cols:26,fold:.002,over:0,j:()=>p.hips});
   if(o.belt){c.pen(p.hips,rubber,o.belt[0]);B.wrap({grow:(o.grow??.004)+.006,from:.052,to:.088,rows:4,cols:30,fold:0,j:()=>p.hips,hem:1});c.pen(p.hips,chrome,o.belt[1]);const q=B.face(0,.07,.014);c.brick(...q,.044,.034,.01)}
 }
 export const start=(sh=1,wa=1,belly=0,hi=1,li=1,lg=1,big=1,bust=0,lite=false)=>skeleton({sh,wa,belly,hi,li,lg,big,bust,lite});
