@@ -94,7 +94,7 @@ function speak(view:Scene,a:Actor,game:Game){
 export function trails(view:Scene,game:Game,dt:number){
   if(game.hero.ride)view.rode=game.hero.ride;const {air,calm}=view,r=()=>Math.random()-.5,often=(rate:number)=>Math.random()<rate*dt*(view.small?.55:1);
   for(const [i,c] of game.cars.entries()){
-    const x=c.x-view.lens.x,z=c.z-view.lens.z;if(x*x+z*z>8100)continue;const s=specs[c.model],f=speed(c),own=c.id===game.hero.ride,half=s.spots[s.spots.length-1]||.8,sin=Math.sin(c.yaw),cos=Math.cos(c.yaw),bx=c.x-sin*half,bz=c.z-cos*half;
+    const x=c.x-view.lens.x,z=c.z-view.lens.z;if(x*x+z*z>(c.wing?.dead?90000:8100))continue;const s=specs[c.model],f=speed(c),own=c.id===game.hero.ride,half=s.spots[s.spots.length-1]||.8,sin=Math.sin(c.yaw),cos=Math.cos(c.yaw),bx=c.x-sin*half,bz=c.z-cos*half;
     const slip=Math.abs(c.vx*cos-c.vz*sin),wade=!!c.wet||awash(game,c.x,c.y,c.z),dirt=!wade&&c.ground&&s.kind!=="boat"&&s.kind!=="plane"&&c.y<4&&soft(game,c.x,c.y,c.z);
     if(c.sunk){
       const far=1.2+Math.min(1,c.sunk)*1.4;
@@ -103,27 +103,32 @@ export function trails(view:Scene,game:Game,dt:number){
       continue;
     }
     if(s.kind==="boat"){
-      view.foam!.wake(i,c,bx,bz);if(f>3)for(const k of [-1,1])for(let n=view.small?2:6;n--;)if(often(f*1.6)){const t=Math.random()*dt*1.3,w=k*(.45+Math.random()*.6);air.add({x:bx+cos*w-c.vx*t,y:.1+Math.random()*.25,z:bz-sin*w-c.vz*t,vx:cos*k*Math.random()*(1+f*.09)+r()*2,vy:.6+Math.random()*(1+f*.06),vz:-sin*k*Math.random()*(1+f*.09)+r()*2,life:.25+Math.random()*.35,size:.012+Math.random()**3*.06,grow:.01,color:"#f1fdff",alpha:.35+Math.random()*.45,shape:1,gravity:8,drag:.9,floor:.02})}
+      view.foam!.wake(i,c,bx,bz);if(f>3&&c.ground)for(const k of [-1,1])for(let n=view.small?2:6;n--;)if(often(f*1.6)){
+        // Most of it is fine drops off the edge of the hull. Every sixth is a veil of mist that hangs behind.
+        const t=Math.random()*dt*1.3,fore=Math.random()*half*1.3,w=k*(.5+Math.random()*.45),base=c.y+.08,mist=n%6===5,o={x:bx+sin*fore+cos*w-c.vx*t,y:base+Math.random()*.2,z:bz+cos*fore-sin*w-c.vz*t,color:"#f1fdff",floor:base-.1};
+        if(mist){if(f>9)air.add({...o,vx:cos*k*(1+f*.05)+c.vx*.2+r(),vy:.7+f*.03,vz:-sin*k*(1+f*.05)+c.vz*.2+r(),life:.5+Math.random()*.4,size:.14,grow:.55+f*.016,alpha:.16,gravity:2,drag:1.5})}
+        else air.add({...o,vx:cos*k*Math.random()*(1.4+f*.12)+c.vx*.12+r()*1.2,vy:.6+Math.random()*(1+f*.07),vz:-sin*k*Math.random()*(1.4+f*.12)+c.vz*.12+r()*1.2,life:.25+Math.random()*.4,size:.006+Math.random()**3*.02,grow:.006,alpha:.4+Math.random()*.45,shape:1,gravity:9,drag:.7})}
       continue;
     }
-    if(s.kind==="plane"){const [w]=axes(c);if(c.wing?.dead&&often(40))air.add({x:c.x+sin*2+r()*.6,y:c.y+1.5,z:c.z+cos*2+r()*.6,vx:c.vx*.4+r()*.6,vy:1.8,vz:c.vz*.4+r()*.6,life:1.8+Math.random(),size:.35,grow:1.7,color:"#2c2b2e",alpha:.5,drag:.9});if(!c.ground&&Math.abs(w[1])>.5)for(const k of [-1,1])if(often(55))air.add({x:c.x+w[0]*k*5-sin,y:c.y+1.5+w[1]*k*5,z:c.z+w[2]*k*5-cos,life:.5,size:.08,grow:.12,color:"#ffffff",alpha:.2,drag:0});continue}
-    // A radiator that was hit steams. A wrecked engine smokes black, and at the worst it burns.
+    if(s.kind==="plane"){const [w]=axes(c);if(c.wing?.dead){if(often(20))air.add({x:c.x+sin*2+r()*.7,y:c.y+1.4,z:c.z+cos*2+r()*.7,vx:c.vx*.3+r()*.9,vy:2.2+Math.random()*1.4,vz:c.vz*.3+r()*.9,life:3+Math.random()*2.2,size:.25,grow:2.4+Math.random()*1.4,color:Math.random()<.5?"#4b4744":"#66615c",alpha:.26,drag:.3});if(often(12))air.add({x:c.x+sin*2+r()*.8,y:c.y+1.2,z:c.z+cos*2+r()*.8,vx:r()*.4,vy:1.6+Math.random(),vz:r()*.4,life:.3+Math.random()*.3,size:.2,grow:-.1,color:Math.random()<.5?"#ff8a2a":"#ffc04a",alpha:.7,glow:1,drag:.4})}if(!c.ground&&Math.abs(w[1])>.5)for(const k of [-1,1])if(often(55))air.add({x:c.x+w[0]*k*5-sin,y:c.y+1.5+w[1]*k*5,z:c.z+w[2]*k*5-cos,life:.5,size:.08,grow:.12,color:"#ffffff",alpha:.2,drag:0});continue}
+    // A radiator that was hit steams. A wrecked engine smokes grey in puffs that fall behind, and at the worst it burns.
     if(c.harm>.7&&s.kind==="car"&&!c.wet&&(own||x*x+z*z<3600)){
       // Next to the lens it would be a white sheet over the picture, so there it is only a wisp.
       const nose=half+.35,px=c.x+sin*nose,pz=c.z+cos*nose,bad=clamp((c.harm-1.1)/1.2),room=own?1:clamp((Math.hypot(px-view.eye.position.x,pz-view.eye.position.z)-3)/7);
-      if(often((own?16+bad*16:9)*(.15+.85*room)))air.add({x:px+r()*.6,y:c.y+.85,z:pz+r()*.6,vx:c.vx*.5+r()*.6,vy:1.3+bad*1.1,vz:c.vz*.5+r()*.6,life:1+bad*.9+Math.random()*.6,size:.16,grow:1+bad*.9,color:bad>.3?"#2c2b2e":"#d9d9dc",alpha:(.24+bad*.24)*(.3+.7*room),drag:.9});
-      if(bad>.75&&often(22))air.add({x:px+r()*.5,y:c.y+.78,z:pz+r()*.5,vx:c.vx*.85+r()*.4,vy:1.8+Math.random(),vz:c.vz*.85+r()*.4,life:.25+Math.random()*.25,size:.16,grow:-.08,color:Math.random()<.5?"#ff8a2a":"#ffc04a",alpha:.8,shape:0,glow:1,drag:.4});
+      if(often((own?11+bad*11:8)*(.15+.85*room)))air.add({x:px+r()*.8,y:c.y+.85,z:pz+r()*.8,vx:c.vx*.62+r()*.9,vy:1.7+bad*.9+Math.random()*.6,vz:c.vz*.62+r()*.9,life:1.3+bad*1.1+Math.random()*.9,size:.13,grow:.9+bad*.7+Math.random()*.5,color:bad>.3?["#35302d","#7d756e","#9c948c"][Math.floor(Math.random()*3)]:"#e4e4e6",alpha:(.34+bad*.08)*(.3+.7*room),drag:1.1});
+      if(bad>.75&&often(22))air.add({x:px+r()*.5,y:c.y+.78,z:pz+r()*.5,vx:c.vx*.85+r()*.4,vy:1.8+Math.random(),vz:c.vz*.85+r()*.4,life:.3+Math.random()*.3,size:.3,grow:-.12,color:Math.random()<.5?"#ff8a2a":"#ffc04a",alpha:.8,shape:0,glow:1,drag:.4});
     }
     const sliding=!wade&&!(own&&f<8||c.id===view.rode&&view.time-view.bump<.7)&&c.ground&&(s.kind==="bike"?slip>5:slip>4.5||c.drift>.55&&f>8);
     if(own){const w=s.kind==="bike"?0:.72;for(const k of [0,1])view.skids?.lay(k,bx+cos*(k*2-1)*w,c.y,bz-sin*(k*2-1)*w,c.yaw,s.kind==="bike"?.07:.13,view.time,sliding&&!dirt&&(w>0||k===0))}
-    // Tyre smoke rides along behind you and takes the colour of the boost you have saved.
+    // Tyre smoke stays where the rubber went, only as thick as the slide is hard and thin on a wet road. It takes the colour of the boost you have saved.
     const {charge,turbo}=c,ripe=charge>=1?"#ffb3e6":charge>=.7?"#ffd9a0":charge>=.35?"#bfeaff":"#f1ecee";
-    if(sliding)for(const k of [-1,1])for(let i=own&&!view.small?2:1;i--;)if(often(own?58:34))air.add({x:bx+cos*k*.7+r()*.4-c.vx*dt*i*.5,y:c.y+.2,z:bz-sin*k*.7+r()*.4-c.vz*dt*i*.5,vx:c.vx*(own?.36:.12)+r()*2,vy:.9+Math.random()*.8,vz:c.vz*(own?.36:.12)+r()*2,life:.7+Math.random()*.4,size:dirt?.14:own?.34:.28,grow:dirt?.8:own?1.7:1.35,color:dirt?"#e2c795":own?ripe:"#e9e4e8",alpha:dirt?.17:own?.36:.42,drag:1.5,floor:c.y});
+    const hard=sliding?clamp(Math.max((slip-4.5)/8,(c.drift-.5)*1.5)*clamp((f-5)/13))*(dirt?1:1-.75*view.mood.wet):0;
+    if(hard>.04)for(const k of [-1,1])for(let i=own&&!view.small?2:1;i--;)if(often(8+30*hard))air.add({x:bx+cos*k*.7+r()*.3-c.vx*dt*Math.random(),y:c.y+.12,z:bz-sin*k*.7+r()*.3-c.vz*dt*Math.random(),vx:c.vx*.14+r()*1.6,vy:.5+Math.random()*.6*(.5+hard),vz:c.vz*.14+r()*1.6,life:.7+Math.random()*.6+hard*.7,size:.14+.08*hard,grow:.5+1.5*hard+Math.random()*.4,color:dirt?"#e2c795":own?ripe:"#e9e4e8",alpha:dirt?.17:.05+.21*hard,drag:1.5,floor:c.y});
 // Dust stays thin and near the wheels: more with speed, most when they slide.
     const stir=clamp((f-5)/30)+clamp((slip-2)/9);
     if(dirt&&view.mood.wet<.3&&stir>0)for(const k of s.kind==="bike"?[0]:[-1,1])if(often(stir*60))air.add({x:bx+cos*k*.7+r()*.3,y:c.y+.07,z:bz-sin*k*.7+r()*.3,vx:c.vx*.5+r()*2,vy:.35+stir*.5,vz:c.vz*.5+r()*2,life:.6+stir*.2,size:.14+stir*.06,grow:.7+stir*.3,color:"#f0dcb2",alpha:.22+stir*.12,gravity:.8,drag:1.6,floor:c.y});
     if(wade&&f>1.5)for(const k of [-1,1])for(let n=view.small?1:3;n--;)if(often(f*2.2))air.add({x:c.x+sin*half*k+cos*r()*1.4,y:.08,z:c.z+cos*half*k-sin*r()*1.4,vx:c.vx*.4+cos*r()*(2+f*.3),vy:.8+Math.random()*(1+f*.13),vz:c.vz*.4-sin*r()*(2+f*.3),life:.3+Math.random()*.4,size:.02+Math.random()*.06,grow:.08+Math.random()*.16,color:"#f1fdff",alpha:.3+Math.random()*.3,gravity:9,drag:.9,floor:.02});
-    if(own&&charge>=.35&&sliding)for(const k of [-1,1])if(often(70))air.add({x:bx+cos*k*.72,y:c.y+.1,z:bz-sin*k*.72,vx:c.vx*.35+r()*5,vy:1.5+Math.random()*3.5,vz:c.vz*.35+r()*5,life:.28+Math.random()*.2,size:.05+charge*.03,color:charge>=1?"#ff5fd0":charge>=.7?"#ffb02e":"#5fd4ff",alpha:1,gravity:9,shape:1,glow:1,drag:.4,floor:c.y});
+    if(own&&charge>=.35&&hard>.04)for(const k of [-1,1])if(often(70))air.add({x:bx+cos*k*.72,y:c.y+.1,z:bz-sin*k*.72,vx:c.vx*.35+r()*5,vy:1.5+Math.random()*3.5,vz:c.vz*.35+r()*5,life:.28+Math.random()*.2,size:.05+charge*.03,color:charge>=1?"#ff5fd0":charge>=.7?"#ffb02e":"#5fd4ff",alpha:1,gravity:9,shape:1,glow:1,drag:.4,floor:c.y});
     if(own&&(turbo>0||f>s.top*1.02)&&!calm)for(const k of s.kind==="bike"?[.4]:[-1,1])air.add({x:bx+cos*k*.62-sin*.25,y:c.y+.32+r()*.06,z:bz-sin*k*.62-cos*.25,vx:c.vx*.9-sin*3,vy:.2,vz:c.vz*.9-cos*3,life:.1+Math.random()*.09,size:.13,grow:-.1,color:Math.random()<.5?"#58c8ff":"#ffb55a",alpha:.95,shape:1,glow:1,drag:0});
   }
   const h=game.hero,p=Math.hypot(h.vx,h.vz);view.foam!.update(game,a=>a.y<-.9&&a.state!=="down");

@@ -30,37 +30,37 @@ export class Particles {
       uniforms:{key,skyTop,direct,exposure},
       vertexShader:`
         attribute vec4 spot;attribute vec4 look;attribute vec4 tint;
-        varying vec2 uv0;varying vec4 ink;varying vec2 kind;varying float soft;varying float seed;
+        varying vec2 uv0;varying vec4 ink;varying vec2 kind;varying float soft;varying float seed;varying float top;
         void main(){
           uv0=position.xy;ink=tint;kind=look.xy;
           vec4 eye=viewMatrix*vec4(spot.xyz,1.);
           float c=cos(look.z),s=sin(look.z);
           vec2 p=vec2(position.x*c-position.y*s,position.x*s+position.y*c);
           if(look.x>1.5)p.x*=.55+.45*sin(look.z*2.3);
-          eye.xy+=p*spot.w;
+          eye.xy+=p*spot.w;top=p.y;
           gl_Position=projectionMatrix*eye;
           // A scrap or a spark up against the lens would be a coloured blot over the picture.
-          ink.a*=look.x>.5?smoothstep(1.6,4.5,-eye.z):smoothstep(.6,3.2,-eye.z);seed=fract(look.z*1.7+tint.a*13.)*40.;
+          ink.a*=look.x>.5?smoothstep(1.6,4.5,-eye.z):smoothstep(.8,5.,-eye.z);seed=fract(look.z*1.7+tint.a*13.)*40.;
           // Smoke thins out where it meets the ground instead of being cut.
           float up=spot.y+(p.x*viewMatrix[1][0]+p.y*viewMatrix[1][1])*spot.w-look.w;
           soft=look.x<.5?up/(spot.w*.9+.02):1.;
         }`,
       fragmentShader:`
-        varying vec2 uv0;varying vec4 ink;varying vec2 kind;varying float soft;varying float seed;
-        // Smoke and dust are torn at the edges and thicker in places.
+        varying vec2 uv0;varying vec4 ink;varying vec2 kind;varying float soft;varying float seed;varying float top;
+        // Smoke and dust are torn at the edges and thicker in places, and come apart as they age.
         float dot2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
         float cloud(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(dot2(i),dot2(i+vec2(1,0)),f.x),mix(dot2(i+vec2(0,1)),dot2(i+vec2(1,1)),f.x),f.y);}
         uniform vec3 key;uniform vec3 skyTop;uniform float direct;
         ${finish}
         void main(){
           float d=length(uv0),a=ink.a*smoothstep(0.,1.,soft);
-          if(kind.x<.5){float n=cloud(uv0*1.9+seed)*.62+cloud(uv0*4.3-seed)*.38;a*=smoothstep(1.,.1,d+(.5-n)*.75)*(.35+n*.95);}
-          else if(kind.x<1.5)a*=smoothstep(1.,.72,d);
+          if(kind.x<.5){float n=cloud(uv0*1.9+seed)*.62+cloud(uv0*4.3-seed)*.38;a*=smoothstep(.0,.8,1.-d+(n-.5)*(.8+kind.x*2.4)-kind.x*.5)*(.35+n*.95);}
+          else if(kind.x<1.5)a*=smoothstep(1.,.3,d);
           else if(kind.x<2.5)a*=step(abs(uv0.y),.6);
           // A splinter of glass or paint: a crooked triangle that catches the light as it turns.
           else a*=step(-.7,uv0.y)*step(uv0.y*.8+abs(uv0.x+uv0.y*.35)*1.7,.62);
           if(a<.004)discard;
-          float form=.72+.28*clamp(uv0.y*.8+.4,0.,1.);
+          float form=.8+.32*top;
           vec3 c=ink.rgb*((key*.4+skyTop)*form*(1.-min(1.,kind.y))+kind.y*3.4);
           gl_FragColor=vec4(direct>.5?finish(c):c,a);
         }`}));
@@ -91,11 +91,12 @@ export class Particles {
       }
       const f=Math.exp(-s[j+11]*dt);
       s[j+3]*=f;s[j+4]=s[j+4]*f-s[j+10]*dt;s[j+5]*=f;
-      s[j]+=s[j+3]*dt;s[j+1]+=s[j+4]*dt;s[j+2]+=s[j+5]*dt;
+      // The breeze takes hold of smoke as it thins.
+      if(!this.kind[i])s[j]-=s[j+6]*dt*.5;s[j]+=s[j+3]*dt;s[j+1]+=s[j+4]*dt;s[j+2]+=s[j+5]*dt;
       if(s[j+1]<s[j+14]){s[j+1]=s[j+14];s[j+4]*=-.32;s[j+3]*=.6;s[j+5]*=.6}
       const u=s[j+6]/s[j+7],k=i*4;
       at[k]=s[j];at[k+1]=s[j+1];at[k+2]=s[j+2];at[k+3]=s[j+8]+s[j+9]*Math.sqrt(u);
-      look[k]=this.kind[i];look[k+1]=this.base[k+3];look[k+2]=i*2.4+s[j+13]*s[j+6];look[k+3]=s[j+14];
+      look[k]=this.kind[i]||u*.45;look[k+1]=this.base[k+3];look[k+2]=i*2.4+s[j+13]*s[j+6];look[k+3]=s[j+14];
       tint[k]=this.base[k];tint[k+1]=this.base[k+1];tint[k+2]=this.base[k+2];
       tint[k+3]=s[j+12]*Math.min(1,Math.max(u,s[j+6]*.9)*9)*(1-u)*(1+u*.6);
       i++;

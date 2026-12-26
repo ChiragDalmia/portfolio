@@ -58,110 +58,53 @@ void main(){
   gl_FragColor=emit(c,1.);
 }
 `;
-// Waves come in one after another, each with its own size, grow where it gets shallow and break in stretches. Height, how far through the wave, which wave, and how much of it is breaking.
-export const surf=`
-vec4 surf(vec2 p,float s){
-  float q=s/15.+sin(p.y*.031+p.x*.02)*.16+sin(p.y*.083+1.)*.06-time*.07,id=floor(q),f=q-id,part=clamp(.62+.5*sin(p.y*.045+id*2.3)*sin(p.y*.017+id),0.,1.)*(.5+.5*fract(sin(id*91.7)*43.7));
-  return vec4(pow(smoothstep(.1,.6,f),2.)*(1.-smoothstep(.6,.76,f))*part*smoothstep(-34.,-10.,s)*smoothstep(-.4,-6.,s)*.8,f,id,part*smoothstep(-15.,-7.,s));
-}
-// Foam that is thick closes over, and foam that is thin tears into threads and specks. Two turned layers keep it from repeating.
-float lace(vec2 p,float much){
-  vec2 q=mat2(.8,.6,-.6,.8)*p,bend=(texture2D(grain,q*.17).rg-.5)*.7;
-  float big=texture2D(grain,p*.71+bend).g*.55+texture2D(grain,q*.47-bend).r*.45,fine=texture2D(grain,q*2.3+bend).b*.6+texture2D(grain,p*3.7).r*.4,wide=much*much*.2+much*.03;
-  return (1.-smoothstep(wide*.45,wide+.02,abs(big-.5)+(fine-.5)*.16))*smoothstep(.66-.7*much,.84-.7*much,fine)*step(.02,much);
-}
-`;
+// The sea of the first moments and of the circuits. The city's own stands up in waves once ocean.ts is here.
 const sea=`
 varying vec3 world;
-uniform vec3 swimmer;uniform sampler2D mirror;uniform mat4 mirrorMat;uniform float mirrorOn;
+uniform sampler2D mirror;uniform mat4 mirrorMat;uniform float mirrorOn;
 uniform vec4 lamps[LAMPS];uniform vec3 lamp;
 ${common}
 #ifdef COAST
-  uniform sampler2D coast;uniform vec4 coastBox;uniform float rolled;
-  float shore(vec2 p){vec2 uv=(p-coastBox.xy)/coastBox.zw;vec2 e=abs(uv-.5);return max(e.x,e.y)>.499?-60.:texture2D(coast,uv).r*128.-64.;}
-#else
-  float shore(vec2 p){return -60.;}
-#endif
-${surf}
-#ifdef ROLL
-  varying float off;varying vec2 inland;
+  uniform sampler2D coast;uniform vec4 coastBox;
 #endif
 void main(){
   vec2 p=world.xz;
-  vec3 away=world-cameraPosition;float d=length(away);vec3 v=away/d;
-  float t=time;
-  vec2 a=texture2D(grain,p*.0135+vec2(t*.011,t*.006)).rg-.5;
-  vec2 b=texture2D(grain,p.yx*.047+vec2(-t*.019,t*.013)).gb-.5;
-  vec2 c2=texture2D(grain,p*.163+vec2(t*.041,-t*.03)).ba-.5;
+  vec3 away=world-cameraPosition;float d=length(away),t=time,s=-60.;vec3 v=away/d;
+  vec2 a=texture2D(grain,vec2(p.x*.029+t*.02,p.y*.013)).rg-.5,b=texture2D(grain,p*.083+vec2(t*.031,t*.009)).gb-.5,c2=texture2D(grain,p.yx*.27+vec2(-t*.05,t*.04)).ba-.5;
   // Close by, the wind's own ripples break the sun up into glitter.
   vec2 fine=texture2D(grain,p*.73+vec2(-t*.09,t*.07)).rg+texture2D(grain,p.yx*1.61+vec2(t*.12,-t*.08)).gb-1.;
-  float fade=1./(1.+d*.011);
-  vec2 slope=(a*.62+b*.4+c2*.3*fade)*mix(.5,.09,smoothstep(20.,320.,d))+fine*.21*smoothstep(70.,6.,d);
-  #ifdef ROLL
-    float s=off;vec4 w=surf(p,s);slope-=inland*(surf(p,s+.25).x-surf(p,s-.25).x)*1.7;
-  #else
-    float s=shore(p);vec4 w=surf(p,s);
-    #ifdef COAST
-      if(rolled>.5&&s>-27.&&p.x>40.&&p.x<270.&&p.y>-558.&&p.y<328.)discard;
-    #endif
+  vec2 slope=(a*.4+b*.5+c2*.4)*mix(.36,.1,smoothstep(20.,320.,d))+fine*.2*smoothstep(70.,6.,d);
+  #ifdef COAST
+    vec2 uv=(p-coastBox.xy)/coastBox.zw,e=abs(uv-.5);if(max(e.x,e.y)<.499)s=texture2D(coast,uv).r*128.-64.;
   #endif
   vec3 n=normalize(vec3(slope.x,1.,slope.y));
   if(dot(n,v)>-.02)n=normalize(n-v*(dot(n,v)+.02));
-  float fres=.035+.965*pow(1.-clamp(-dot(v,n),0.,1.),4.4);
-  vec3 r=reflect(v,n);r.y=abs(r.y);
+  // Far off, waves too small to see still keep the water from being a clean mirror.
+  float rough=mix(.03,.16,smoothstep(10.,300.,d)),fres=.02+.98*pow(1.-clamp(-dot(v,n),0.,1.),5.*exp(-2.69*rough))/(1.+22.7*pow(rough,1.5));
+  vec3 r=reflect(v,n);r.y=abs(r.y)+rough*.9;
   vec3 image=skyColor(normalize(r));
   if(mirrorOn>.5){
-    vec4 m=mirrorMat*vec4(world.x,world.y,world.z,1.);
+    vec4 m=mirrorMat*vec4(world,1.);
     vec2 uv=clamp(m.xy/m.w+slope*vec2(.22,.42)*clamp(d*.06,.25,1.),vec2(.002),vec2(.998));
     vec4 still=texture2D(mirror,uv);
     image=mix(image,still.rgb,still.a);
   }
-  float shoal=smoothstep(-34.,-1.,s);
-  vec3 light=key*max(0.,sunDir.y)*.8+skyTop*.9;
-  #ifdef COAST
-    vec3 deep=mix(vec3(.012,.07,.1),mix(vec3(.035,.15,.175),vec3(.17,.33,.29),smoothstep(-16.,-2.,s)),smoothstep(-70.,-6.,s))*light;
-  #else
-    vec3 deep=mix(vec3(.004,.05,.105),vec3(.02,.27,.3),shoal*.85)*light;
-  #endif
-  #ifdef COAST
-    deep=mix(deep,vec3(.4,.36,.26)*light,smoothstep(-5.,.2,s)*.6);
-  #endif
-  // Crests carry a little light through the wave.
-  deep+=vec3(.01,.16,.14)*light*smoothstep(-.12,.5,a.x+b.y)*(1.-shoal*.3)*smoothstep(160.,30.,d);
-  deep+=vec3(.03,.16,.13)*light*smoothstep(.12,.6,w.x);
+  vec3 light=key*max(0.,sunDir.y)*.8+skyTop*.9,deep=mix(vec3(.0035,.03,.052),mix(vec3(.028,.135,.16),vec3(.17,.33,.29),smoothstep(-16.,-2.,s)),smoothstep(-64.,-7.,s)*(.35+.65*smoothstep(-60.,-14.,s)));
+  deep=mix(deep,vec3(.4,.36,.26),smoothstep(-5.,.2,s)*.6)*light;
   float shade=shadowAt(vec3(world.x,.05,world.z),vec3(0.,1.,0.));
-  #ifdef COAST
-    fres*=.74;
-  #endif
-  vec3 c=mix(deep*(.55+.45*shade),image,fres*.93);
-  vec3 h=normalize(sunDir-v);
-  float glint=pow(max(dot(n,h),0.),mix(620.,140.,smoothstep(30.,500.,d)))*step(.02,sunDir.y);
+  vec3 c=mix(deep*(.55+.45*shade),image,fres);
+  float glint=pow(max(dot(n,normalize(sunDir-v)),0.),mix(620.,140.,smoothstep(30.,500.,d)))*step(.02,sunDir.y);
   c+=key*glint*(4.5+6.*smoothstep(.3,.0,sunDir.y))*shade;
   for(int i=0;i<LAMPS;i++){
     vec4 l=lamps[i];if(l.w<=0.)break;
     vec3 to=normalize(l.xyz-world);
     c+=lamp*l.w*pow(max(dot(normalize(to-v),n),0.),220.)*1.4*smoothstep(60.,8.,length(l.xyz-world));
   }
-  // Foam is thick where a wave breaks, and what it leaves behind is torn into streaks.
-  float turn=w.z*1.7,torn=texture2D(grain,vec2(p.y*.21+w.z*.37,p.x*.028)).r,gaps=smoothstep(.36,.62,texture2D(grain,p*.037+w.z*.13).r);
-  vec2 q=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p*(.16+.3*fract(w.z*.37))+a*.25;
-  float crest=smoothstep(.5,.62,w.y)*smoothstep(.86,.7,w.y)*w.w,trail=smoothstep(.04,.56,w.y)*step(w.y,.62)*w.w*smoothstep(.34,.66,torn)*(.25+.75*gaps);
-  float wash=smoothstep(-5.5,-.4,s+(torn-.5)*4.)*(.3+.5*gaps),thick=max(crest*1.5,trail*.8);
-  float foam=max(lace(q,min(thick,1.)),lace(vec2(p.x*.24,p.y*.38)+b*.2,wash))*(.66+.5*texture2D(grain,p*2.3+b*.3).r);
-  float cap=smoothstep(.1,.42,a.x+b.x+c2.y*.7)*smoothstep(.48,.66,texture2D(grain,p*.62+vec2(t*.03,t*.02)).b*.5+texture2D(grain,mat2(.8,.6,-.6,.8)*p*.37-t*.02).r*.5);
-  c=mix(c,(key*shade*.6+skyTop)*.74,clamp(foam,0.,.88));
-  c+=(key*shade*.4+skyTop)*cap*.16*smoothstep(110.,12.,d);
-  // Far water is a mirror for the sky just above it.
-  c=mix(c,skyColor(normalize(vec3(v.x,.07,v.z)))*.86,smoothstep(60.,560.,d)*.62);
   float clear=1.;
   #ifdef COAST
-    clear=max(clamp(foam,0.,1.),smoothstep(.2,-4.6,s));
+    float foam=smoothstep(.5,.75,texture2D(grain,p*.31+b*.2).g+.35*smoothstep(2.6,0.,abs(s+1.8+a.x*6.)));
+    foam*=smoothstep(-6.,-2.,s);c=mix(c,(key*shade*.6+skyTop)*.74,foam*.8);clear=max(foam,smoothstep(.2,-4.6,s));
   #endif
-  #ifdef ROLL
-    clear*=smoothstep(-34.,-28.,s)*smoothstep(.05,-1.6,s);
-  #endif
-  // Close to whoever swims, what is under the surface shows through.
-  clear*=1.-swimmer.z*smoothstep(1.6,.3,length(p-swimmer.xy));
   gl_FragColor=emit(fogged(c,world),clear);
 }
 `;
@@ -169,7 +112,7 @@ void main(){
 // The dome and the sea, for the city and for every circuit.
 export function heavens(light:Light&Mirrored,fine:boolean,coast?:{map:T.Texture;box:T.Vector4}){
   const uniforms={...light,cover:{value:0},night:{value:0},rush:{value:0},
-    moonDir:{value:new T.Vector3(-.42,.68,.6).normalize()},trueSun:{value:new T.Vector3(0,1,0)},coast:{value:coast?.map??null},rolled:{value:0},swimmer:{value:new T.Vector3()},coastBox:{value:coast?.box??new T.Vector4()}};
+    moonDir:{value:new T.Vector3(-.42,.68,.6).normalize()},trueSun:{value:new T.Vector3(0,1,0)},coast:{value:coast?.map??null},rolled:{value:0},heave:{value:new T.Vector4()},dip:{value:new T.Vector2()},swimmer:{value:new T.Vector3()},coastBox:{value:coast?.box??new T.Vector4()}};
   const defines:Record<string,number>={LAMPS:8,...coast?{COAST:1}:{},...fine?{SOFT:1}:{}};
   const dome=new T.Mesh(new T.SphereGeometry(983,32,18),new T.ShaderMaterial({vertexShader:v,fragmentShader:sky,uniforms,defines,
     depthWrite:false,side:T.BackSide}));
