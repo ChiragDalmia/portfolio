@@ -117,7 +117,7 @@ export function plan(works:Work[]=[]):Plan{
   // Buildings that carry the story, placed before anything else can take the ground.
   const tower=raise("crown",71,176,36,36,112,-Math.PI/2,"#e0b04a","Crown Tower");
   spot("roof",71,176,-Math.PI/2,tower.base+tower.h);spot("tower",38,176,Math.PI/2);
-  sign("PALOMAR",71-18.3,tower.base+92,176,-Math.PI/2,7,"#ffd873",2);sign("PALOMAR",71,tower.base+tower.h+7.4,176-16.9,Math.PI,6,"#ffd873",2);
+  sign("VALE",71-18.3,tower.base+92,176,-Math.PI/2,7,"#ffd873",2);sign("VALE",71,tower.base+tower.h+7.4,176-16.9,Math.PI,6,"#ffd873",2);
   const garage={x:-262,z:402};
   raise("garage",garage.x,garage.z,26,20,8.6,Math.PI,"#e8694f","Nana Bolt's",false);
   for(const s of [-1,1])block("wall",garage.x+s*12.6,garage.z,.8,20,0,0,street+8.6);
@@ -321,8 +321,8 @@ export function plan(works:Work[]=[]):Plan{
   boards.forEach(([x,z,yaw],i)=>{spot("board"+i,x,z,yaw)});
   // Projects live in the row of beach huts behind the boardwalk.
   const huts=works.map((w,i)=>{
-    // We Know Training has outgrown a hut.
-    if(w.id==="wkt"){const b=raise("school",47.8,-196,16,6.6,8.6,Math.PI/2,"#f4f8f7",w.title);sign("WE KNOW TRAINING",51.3,b.base+6.9,-196,Math.PI/2,1.5,"#fff7e8",1.4,"#1f6f73",{wide:14.6});spot("school",52.4,-196,Math.PI/2);return {id:w.id,title:w.title,x:52.4,z:-196,yaw:Math.PI/2}}
+    // The school has outgrown a hut.
+    if(w.id==="wkt"){const b=raise("school",47.8,-196,16,6.6,8.6,Math.PI/2,"#f4f8f7",w.title);sign("SAFE ENOUGH",51.3,b.base+6.9,-196,Math.PI/2,1.5,"#fff7e8",1.4,"#1f6f73",{wide:14.6});spot("school",52.4,-196,Math.PI/2);return {id:w.id,title:w.title,x:52.4,z:-196,yaw:Math.PI/2}}
     const z=-478+i*12+(i>=10?46:0)+(i>=4?6:0)+(i>=14?26:0),b=raise("hut",47.6,z,6.4,5.4,3.7,Math.PI/2,deco[(i*3+1)%deco.length],w.title);
     sign(w.title.toUpperCase(),51.1,b.base+3.5,z,Math.PI/2,.62,"#24304a",0,"#fff7e8",{wide:5.2});
     return {id:w.id,title:w.title,x:51.6,z,yaw:Math.PI/2};

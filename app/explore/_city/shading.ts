@@ -5,7 +5,7 @@ import { LAMPS } from "./daylight";
 export const common=`
 uniform float sun;uniform vec3 sunDir;uniform vec3 key;uniform vec3 skyTop;uniform vec3 skyLow;
 uniform vec3 mist;uniform vec3 glow;uniform vec3 zenith;uniform float haze;
-uniform float wet;uniform float time;uniform sampler2D grain;
+uniform float wet;uniform vec4 murk;uniform float time;uniform sampler2D grain;
 uniform sampler2DShadow nearMap;uniform sampler2DShadow farMap;uniform mat4 nearMat;uniform mat4 farMat;uniform vec4 casting;
 uniform float direct;
 ${finish}
@@ -47,7 +47,13 @@ vec3 fogged(vec3 c,vec3 world){
   float k=haze*(.5+.5*exp(-max(0.,world.y-2.)*.03));
   vec3 f=1.-exp(-(.0000115*d*d*k*k+.0005*d*k)*vec3(.72,.95,1.3));
   float s=max(dot(v/d,sunDir),0.);
-  return mix(c,mist+glow*(pow(s,6.)*.38)*step(.02,sun),min(f,.985));
+  c=mix(c,mist+glow*(pow(s,6.)*.38)*step(.02,sun),min(f,.985));
+  // Fog lies low, deepest over water and round one place that wants hiding, and drifts in banks.
+  if(murk.z>0.){
+    float a=max(0.,cameraPosition.y)*.19,b=max(0.,world.y)*.19,e=b-a,thin=abs(e)<.01?exp(-a):(exp(-a)-exp(-b))/e;vec2 o=world.xz-murk.xy;float sea=smoothstep(40.,150.,mix(cameraPosition.x,world.x,.6));
+    c=mix(c,mist*1.15,(1.-exp(-murk.z*d*thin*(.4+1.2*texture2D(grain,world.xz*.0071+time*vec2(.0011,.0007)).r)*(.022+.05*sea+.06*exp(-dot(o,o)*.00016))))*.96);
+  }
+  return c;
 }
 vec4 emit(vec3 c,float a){return vec4(direct>.5?finish(c):c,a);}
 #ifdef CITY
@@ -74,11 +80,28 @@ vec3 mirrored(vec3 r,float rough){
     // Follow the ray over the baked map of the city until it runs into something.
     if(field.w>0.&&rough<.3&&r.y<.94&&dot(away,away)<FAR2){
       vec3 p=away+cameraPosition;float t=2.4;
+      #ifdef BONES
+      // On paint and glass the town is a soft shape, never a picture.
+      float most=field.w*.55,left=most;vec3 seen=vec3(0.);
+      #endif
       for(int i=0;i<STEPS;i++){
-        vec3 q=p+r*t;vec4 g=textureLod(groundMap,(q.xz-field.xy)*field.z,rough*5.);
-        if(q.y<abs(g.a)){float lift=smoothstep(0.,8.,q.y);c=mix(c,mix(g.rgb*g.rgb*(key*max(0.,sunDir.y)*.8+skyTop),vec3(.36,.34,.32)*(key*.2+skyTop*.6),lift),field.w*(1.-.35*smoothstep(40.,160.,t)));break;}
+        vec3 q=p+r*t;vec4 g=textureLod(groundMap,(q.xz-field.xy)*field.z,
+          #ifdef BONES
+          3.);
+          #else
+          rough*5.);
+          #endif
+        #ifdef BONES
+        float hit=left*smoothstep(0.,2.6,abs(g.a)-q.y);
+        if(hit>0.){float lift=max(smoothstep(0.,8.,q.y),smoothstep(0.,.1,r.y));seen+=hit*mix(g.rgb*g.rgb*(key*max(0.,sunDir.y)*.8+skyTop),vec3(.36,.34,.32)*(key*.2+skyTop*.6)+wet*(1.-sun)*vec3(.07,.05,.03),lift);left-=hit;if(left<.03)break;}
+        #else
+        if(q.y<abs(g.a)){float lift=smoothstep(0.,8.,q.y);c=mix(c,mix(g.rgb*g.rgb*(key*max(0.,sunDir.y)*.8+skyTop),vec3(.36,.34,.32)*(key*.2+skyTop*.6)+wet*(1.-sun)*vec3(.07,.05,.03),lift),field.w*(1.-.35*smoothstep(40.,160.,t)));break;}
+        #endif
         t*=STRIDE;
       }
+      #ifdef BONES
+      c=c*(1.-most+left)+seen;
+      #endif
     }
   #endif
   return c;
@@ -140,10 +163,14 @@ void main(){
   bend=facing.xyz;
   vec4 local=vec4(position,1.);
   #ifdef BONES
-    int b=int(joint+.1)*3;
-    vec4 at=vec4(position*ratio,1.);
-    local=vec4(dot(cell(b),at),dot(cell(b+1),at),dot(cell(b+2),at),1.);
-    bend=vec3(dot(cell(b).xyz,bend),dot(cell(b+1).xyz,bend),dot(cell(b+2).xyz,bend));
+    // The bone, and over 32 how many 64ths of the way to the next one. What lies between keeps most of its distance from the joint.
+    int b=int(joint+.1),far=b/32;b=(b-far*32)*3;
+    vec4 at=vec4(position*ratio,1.),p=cell(b),q=cell(b+1),r=cell(b+2);
+    float span=0.;vec3 hub=vec3(p.w,q.w,r.w);
+    if(far>0){float k=float(far)/64.;span=length(p.xyz)*length(at.xyz);p=mix(p,cell(b+3),k);q=mix(q,cell(b+4),k);r=mix(r,cell(b+5),k);}
+    local=vec4(dot(p,at),dot(q,at),dot(r,at),1.);
+    if(far>0)local.xyz=hub+(local.xyz-hub)*pow(span/max(1e-5,length(local.xyz-hub)),.6);
+    bend=vec3(dot(p.xyz,bend),dot(q.xyz,bend),dot(r.xyz,bend));
     if(dye>.1)ink*=cell(96+int(dye+.1)).rgb;
   #endif
   #ifdef USE_INSTANCING
@@ -256,7 +283,11 @@ void main(){
   if(dot(face,v)>0.)face=-face;
   vec3 n=dot(bend,bend)<.2?face:normalize(bend);
   #if !defined(SWAY)&&!defined(BLADE)
-    if(dot(n,face)<0.)n=-n;
+    float square=dot(n,face);if(square<0.)n=-n;
+    #ifdef BONES
+      // Where a joint bends cloth out of its smooth shading, the cloth says which way it faces.
+      n=normalize(mix(face,n,smoothstep(0.,.5,abs(square))));
+    #endif
   #endif
   vec3 base=pigment;
   #ifdef CARDS
@@ -294,12 +325,26 @@ void main(){
       c+=mirrored(r,.05)*f*(.3+.7*open)+key*cover*min(24.,pow(max(dot(r,sunDir),0.),900.)*20.);
     }
     extra+=mark/255.*pigment*night*2.6;
-    if(kind>19.5&&kind<20.5)extra+=base*vec3(.5,.16,.08)*key*smoothstep(-.45,.1,nl)*smoothstep(.35,-.05,nl)*.35;
+    if(kind>19.5&&kind<20.5)extra+=base*vec3(.5,.19,.1)*key*smoothstep(-.6,.08,nl)*smoothstep(.5,-.05,nl)*.24;
   #else
     if(mark>49.5&&(kind<15.5||kind>17.5)){
       // Lights come on one by one as evening settles.
       float a=mark/255.,awake=smoothstep(.0,.35,night-.12*fract(a*97.3));
       extra+=pigment*(a*(mark>165.?3.:1.75)*awake+step(200.,mark)*a*.35*(1.-awake));
+    }
+  #endif
+  #ifdef BONES
+    // With the sun behind somebody, the pale ground in front of them gives a little back to the face.
+    if(kind>19.5||kind>10.5&&kind<11.5)extra+=base*key*(1.-cover*smoothstep(0.,.4,nl))*max(0.,dot(v,sunDir))*max(0.,-dot(n,v))*.16;
+    // People keep a little of the night sky on the side you see, and a cool edge from above, so a face never sinks into the dark. Behind the glass of a car (see the veil in troupe.ts) the dials warm them from below, and the street puts a cold line down one side.
+    if(night>.02&&(kind>19.5||kind>6.5&&kind<7.5||kind>10.5&&kind<11.5)){
+      float facing=max(0.,-dot(n,v)),edge=1.-facing;
+      if(veil<-1.5)extra+=night*(base*(vec3(.62,.6,.62)*(.45+.55*facing)+vec3(1.9,1.15,.6)*(kind>19.5?1.:.4)*smoothstep(.55,-.75,n.y))+(base*.6+.05)*vec3(.55,.85,1.35)*edge*(.3+edge)*max(0.,dot(n,normalize(vec3(-v.z,.35,v.x)))));
+      else extra+=night*(base*vec3(.22,.235,.29)*(kind>19.5&&kind<20.5?1.65:1.)*(.45+.55*facing)*(.75+.25*n.y)+(base*.5+.05)*vec3(.3,.4,.62)*edge*edge*edge*(.55+.45*n.y));
+    }else if(night>.02&&(kind<13.5||kind>14.5||n.y<-.5)){
+      // A car keeps its colour at night, with the sky along its edges and the street under it.
+      float edge=1.-max(0.,-dot(n,v));
+      extra+=night*(base*vec3(.12,.12,.15)+(base+.03)*vec3(.42,.6,1.)*edge*edge*edge*min(1.,1.+n.y)+vec3(.12,.072,.038)*max(0.,-n.y)*(kind>13.5&&kind<14.5?.4:1.));
     }
   #endif
   #ifndef CITY

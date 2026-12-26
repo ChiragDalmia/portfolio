@@ -15,12 +15,12 @@ void main(){
 // here with the density a step toward the sun.
 const sky=`
 varying vec3 world;
-uniform float cover;uniform float night;uniform vec3 moonDir;uniform vec3 trueSun;
+uniform float cover;uniform float night;uniform float rush;uniform vec3 moonDir;uniform vec3 trueSun;
 ${common}
 float star(vec2 p){
   vec2 g=floor(p);
   float n=fract(sin(dot(g,vec2(49.71,166.13)))*13841.25);
-  return step(.974,n)*smoothstep(.16,0.,length(fract(p)-.5))*(.45+.55*sin(time*(.8+n*2.)+n*400.))*(n-.96)*32.;
+  return step(.974,n)*smoothstep(.16,0.,length(fract(p)-.5))*max(0.,.45+.55*sin(time*(.8+n*2.)+n*400.))*(n-.96)*32.;
 }
 // Each size of billow is turned a little from the last, so the noise never shows its grid.
 float puffs(vec2 p){
@@ -54,7 +54,7 @@ void main(){
   float crater=texture2D(grain,v.xy*5.).g;
   c+=vec3(.86,.92,1.)*(smoothstep(.99955,.99968,moon)*(1.7+crater*.8)+pow(max(0.,moon),700.)*.16)*night*(1.-veil*.8);
   vec2 dome=vec2(atan(v.z,v.x)*46.,asin(clamp(v.y,-1.,1.))*46.);
-  c+=vec3(.82,.9,1.)*(star(dome)+star(dome*1.7+9.)*.6)*open*smoothstep(.03,.34,v.y);
+  c+=vec3(.82,.9,1.)*(star(dome)+star(dome*1.7+9.)*.6)*open*(1.-smoothstep(.01,.09,rush))*smoothstep(.03,.34,v.y);
   gl_FragColor=emit(c,1.);
 }
 `;
@@ -127,7 +127,7 @@ void main(){
 
 // The dome and the sea, for the city and for every circuit.
 export function heavens(light:Light&Mirrored,fine:boolean,coast?:{map:T.Texture;box:T.Vector4}){
-  const uniforms={...light,cover:{value:0},night:{value:0},
+  const uniforms={...light,cover:{value:0},night:{value:0},rush:{value:0},
     moonDir:{value:new T.Vector3(-.42,.68,.6).normalize()},trueSun:{value:new T.Vector3(0,1,0)},coast:{value:coast?.map??null},coastBox:{value:coast?.box??new T.Vector4()}};
   const defines:Record<string,number>={LAMPS:8,...coast?{COAST:1}:{},...fine?{SOFT:1}:{}};
   const dome=new T.Mesh(new T.SphereGeometry(983,32,18),new T.ShaderMaterial({vertexShader:v,fragmentShader:sky,uniforms,defines,

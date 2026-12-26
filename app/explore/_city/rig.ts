@@ -47,6 +47,8 @@ export class Puppet {
     this.dyes=["#ffffff","#ef4934","#ef332e","#ce7e53","#392632","#34639b"].map(color);
     this.update();
   }
+  // Where it was last drawn.
+  world=new T.Matrix4();
   lastKit: (string|undefined)[]=[];
   set(kit:PaintKit) {
     const list=[kit.body,kit.scarf,kit.skin,kit.hair,kit.coat];
@@ -86,11 +88,15 @@ function made(dye:number,paint:RGB,person:boolean){
   if(hi<70)return b>r*1.6&&b>32?stuff.glass:stuff.rubber;
   return hi-lo<hi*.14&&hi<240?stuff.chrome:hi-lo>hi*.4&&b===hi&&r<130?stuff.glass:guess(paint);
 }
+// All of a job that can also be done a little at a time.
+export const run=<R>(g:Generator<void,R>)=>{for(;;){const r=g.next();if(r.done)return r.value}};
 // Vertex data for a model: the joint and dye each vertex follows, and normals that run
 // smoothly over every bend and break at every crease.
-export function jointed(data:ModelData){
+export function* jointed(data:ModelData&{made?:Uint8Array;low?:Uint16Array;lean?:Uint8Array}):Generator<void,T.BufferGeometry>{
   const n=data.vertices,count=data.indices,from=new Int16Array(data.geometry,0,n*3),ink=new Uint8Array(data.geometry,n*6,n*4),order=new Uint16Array(data.geometry,n*10,count),owner=new Uint8Array(n),person=data.joints.some(j=>j.name==="Head");
-  data.joints.forEach((j,i)=>owner.fill(i,j.first,j.first+j.count));
+  // A sheet may run from one joint to the next, so its slope is taken with every joint where it hangs.
+  const rest=new Float32Array(data.joints.length*3);
+  data.joints.forEach((j,i)=>{owner.fill(i,j.first,j.first+j.count);for(let k=0;k<3;k++)rest[i*3+k]=(j.offset[k]+(j.parent<0?0:rest[j.parent*3+k]/data.scale))*data.scale});
   // Vertices in one place on one joint share a spot, found through a table of plain numbers because every model passes here before the first picture.
   const size=2<<32-Math.clz32(n),table=new Int32Array(size).fill(-1),spot=new Int32Array(n);
   for(let v=0;v<n;v++){
@@ -101,13 +107,13 @@ export function jointed(data:ModelData){
   // Each spot lists the triangles that meet there, in order.
   const flat=new Float32Array(count),long=new Float64Array(count),head=new Int32Array(n).fill(-1),next=new Int32Array(count);
   for(let i=count-3;i>=0;i-=3){
-    const a=order[i]*3,b=order[i+1]*3,c=order[i+2]*3,x=from[b]-from[a],y=from[b+1]-from[a+1],z=from[b+2]-from[a+2],p=from[c]-from[a],q=from[c+1]-from[a+1],r=from[c+2]-from[a+2];
+    if(i%12288===0)yield;const a=order[i]*3,b=order[i+1]*3,c=order[i+2]*3,A=owner[a/3]*3,B=owner[b/3]*3,C=owner[c/3]*3,to=(v:number,V:number,k:number)=>from[v+k]-from[a+k]+(V===A?0:rest[V+k]-rest[A+k]),x=to(b,B,0),y=to(b,B,1),z=to(b,B,2),p=to(c,C,0),q=to(c,C,1),r=to(c,C,2);
     flat[i]=y*r-z*q;flat[i+1]=z*p-x*r;flat[i+2]=x*q-y*p;long[i]=Math.sqrt(flat[i]*flat[i]+flat[i+1]*flat[i+1]+flat[i+2]*flat[i+2]);
     for(let k=i+2;k>=i;k--){const o=spot[order[k]];next[k]=head[o];head[o]=k}
   }
-  const index=new Uint16Array(count),first=new Int32Array(n).fill(-1),more=new Int32Array(count),places=new Int16Array(count*3),paint=new Uint8Array(count*4),facing=new Int8Array(count*4),joint=new Uint8Array(count),dye=new Uint8Array(count);let total=0;
+  const index=new Uint16Array(count),first=new Int32Array(n).fill(-1),more=new Int32Array(count),places=new Int16Array(count*3),paint=new Uint8Array(count*4),facing=new Int8Array(count*4),joint=new Uint16Array(count),dye=new Uint8Array(count);let total=0;
   for(let i=0;i<count;i++){
-    const v=order[i],t=i-i%3,x=flat[t],y=flat[t+1],z=flat[t+2],crease=.62*(long[t]||1);let u=0,w=0,o=0;
+    if(i%12288===0)yield;const v=order[i],t=i-i%3,x=flat[t],y=flat[t+1],z=flat[t+2],crease=(data.made?.15:.62)*(long[t]||1);let u=0,w=0,o=0;
     for(let k=head[spot[v]];k>=0;k=next[k]){
       const f=k-k%3,a=flat[f],b=flat[f+1],c=flat[f+2],dot=a*x+b*y+c*z,near=crease*long[f],s=dot>near?1:dot<-near?-1:0;
       u+=a*s;w+=b*s;o+=c*s;
@@ -117,12 +123,13 @@ export function jointed(data:ModelData){
     if(at<0){
       at=total++;more[at]=first[v];first[v]=at;const p=at*3,q=at*4,m=v*3,c=v*4;
       for(let j=0;j<3;j++)places[p+j]=from[m+j];for(let j=0;j<4;j++)paint[q+j]=ink[c+j];
-      facing[q]=u;facing[q+1]=w;facing[q+2]=o;facing[q+3]=made(data.dye[v],[ink[c],ink[c+1],ink[c+2]],person)*5;joint[at]=owner[v];dye[at]=data.dye[v];
+      facing[q]=u;facing[q+1]=w;facing[q+2]=o;facing[q+3]=(data.made?.[v]??made(data.dye[v],[ink[c],ink[c+1],ink[c+2]],person))*5;joint[at]=owner[v]+32*(data.lean?.[v]??0);dye[at]=data.dye[v];
     }
     index[i]=at;
   }
   const g=new T.BufferGeometry(),set=(name:string,array:T.TypedArray,size:number,share=false)=>g.setAttribute(name,new T.BufferAttribute(array.slice(0,total*size),size,share));
   set("position",places,3);set("paint",paint,4,true);set("facing",facing,4,true);set("joint",joint,1);set("dye",dye,1);
-  g.setIndex(new T.BufferAttribute(index,1));
+  // The coarse way through the same corners follows the fine one.
+  const all=new Uint16Array(count+(data.low?.length??0));all.set(index);data.low?.forEach((v,i)=>{all[count+i]=first[v]});g.setIndex(new T.BufferAttribute(all,1));
   return g;
 }

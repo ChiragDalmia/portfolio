@@ -39,7 +39,8 @@ export class Particles {
           if(look.x>1.5)p.x*=.55+.45*sin(look.z*2.3);
           eye.xy+=p*spot.w;
           gl_Position=projectionMatrix*eye;
-          ink.a*=smoothstep(.35,1.4,-eye.z);
+          // Paper up against the lens would be a coloured square over the picture.
+          ink.a*=look.x>1.5?smoothstep(1.6,4.5,-eye.z):smoothstep(.35,1.4,-eye.z);
           // Smoke thins out where it meets the ground instead of being cut.
           float up=spot.y+(p.x*viewMatrix[1][0]+p.y*viewMatrix[1][1])*spot.w-look.w;
           soft=look.x<.5?up/(spot.w*.9+.02):1.;
@@ -91,7 +92,7 @@ export class Particles {
       at[k]=s[j];at[k+1]=s[j+1];at[k+2]=s[j+2];at[k+3]=s[j+8]+s[j+9]*Math.sqrt(u);
       look[k]=this.kind[i];look[k+1]=this.base[k+3];look[k+2]=i*2.4+s[j+13]*s[j+6];look[k+3]=s[j+14];
       tint[k]=this.base[k];tint[k+1]=this.base[k+1];tint[k+2]=this.base[k+2];
-      tint[k+3]=s[j+12]*Math.min(1,u*9)*(1-u)*(1+u*.6);
+      tint[k+3]=s[j+12]*Math.min(1,Math.max(u,s[j+6]*.9)*9)*(1-u)*(1+u*.6);
       i++;
     }
     this.mesh.geometry.instanceCount=this.n;this.mesh.visible=this.n>0;

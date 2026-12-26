@@ -12,8 +12,9 @@ export class Crowd {
   game:Game;said:Said={};later:{t:number;a:Actor;text:string}[]=[];talking=0;gossip=2;horn=0;
   constructor(game:Game){this.game=game}
   speak(a:Actor,text:string,seconds=2.1){
-    const g=this.game;text=text.replace(/\bZip\b/g,g.zip.name);if(!text||g.time-this.said[text]<60){a.hush=Math.max(a.hush,g.time+3);return}a.say=text;a.said=g.time+seconds;a.hush=g.time+seconds+2.5+g.rng()*4;this.talking++;
-    this.said[text]=g.time;g.emit("say",a,1,a.name+": "+text,a.id);
+    const g=this.game;if(g.focus||g.busy)return;text=text.replace(/\{name\}/g,g.zip.name);if(!text||g.time-this.said[text]<60){a.hush=Math.max(a.hush,g.time+3);return}a.say=text;a.said=g.time+seconds;a.hush=g.time+seconds+2.5+g.rng()*4;this.talking++;
+    // While the story has the floor a stranger only moves his lips. The city around him must not turn out differently for it.
+    this.said[text]=g.time;if(!g.hush||a===g.zip||a.kind==="cop")g.emit("say",a,1,a.name+": "+text,a.id);
   }
   // Something nobody has said for a minute, or nothing at all.
   word(list:string[]){return pick(list,this.game.rng(),this.said,this.game.time)}
@@ -117,7 +118,8 @@ export class Crowd {
         if(pace&&l>.1&&!(face&&a.state==="fight"))a.yaw+=wrap(Math.atan2(tx,tz)-a.yaw)*Math.min(1,step*9);else if(face)a.yaw+=wrap(look-a.yaw)*Math.min(1,step*(a.state==="fight"?12:6));else if(a.look!==undefined&&a.state==="stroll")a.yaw+=wrap(a.look-a.yaw)*Math.min(1,step*4);
         if(d<.75&&level&&(foot||h.state==="tumble")){
           const push=d>.01?d:1;
-          a.x-=dx/push*(.75-d);a.z-=dz/push*(.75-d);if(g.pace>1.5&&g.time>a.hush-3&&a.state!=="fight")this.react(a,"bump")
+          // Whoever has been told where to stand is not walked off the set. He goes round.
+          const give=(.75-d)/push,k=a.fixed&&a.state==="still"&&foot?.03:1;a.x-=dx*give*k;a.z-=dz*give*k;h.x+=dx*give*(1-k);h.z+=dz*give*(1-k);if(g.pace>1.5&&g.time>a.hush-3&&a.state!=="fight")this.react(a,"bump")
         }
       }else if(a.y<=this.floor(a)+.02){const k=Math.exp(-3*step);a.vx*=k;a.vz*=k}
       // Whoever stands still needs no looking after.

@@ -1,13 +1,15 @@
 import * as T from "three";
 import type { Sign } from "../../../city/plan";
-import { offset } from "../../../city/spatial";
+import { mix,offset } from "../../../city/spatial";
+import type { World } from "../../../city/world";
 import { color } from "./daylight";
 import type { Light } from "./rig";
 import { common } from "./shading";
 
 export const face=()=>{const own=getComputedStyle(document.querySelector(".explore")??document.body).getPropertyValue("--display").trim();return "italic 800 @px "+(own||"Impact")+", 'Arial Narrow', sans-serif"};
 export const font=(px:number,name=face())=>name.replace("@",String(px));
-export function sheet(w:number,h:number){const c=document.createElement("canvas");c.width=w;c.height=h;return c}
+// A sheet is painted by the processor and handed over finished. Asking the graphics card instead makes it learn every new kind of brush while the picture waits, which only pays for what is painted all the time.
+export function sheet(w:number,h:number,live=false){const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d",{willReadFrequently:!live});return c}
 export function picture(c:HTMLCanvasElement){const t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4;return t}
 
 const W=2048,row=64;
@@ -34,28 +36,28 @@ export function signage(signs:Sign[],light:Light,{spots,H,map}:ReturnType<typeof
   const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,uniforms:{...light,map:{value:map}},
     vertexShader:`attribute vec4 ink;varying vec4 tint;varying vec2 uv0;varying vec3 spot;void main(){uv0=uv;tint=vec4(pow(ink.rgb,vec3(2.2)),ink.a);spot=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);}`,
     fragmentShader:`varying vec4 tint;varying vec2 uv0;varying vec3 spot;uniform sampler2D map;${common}
-      void main(){float a=uv0.x<-.5?1.:texture2D(map,uv0).a;if(a<.03)discard;
+      void main(){float a=uv0.x<-.5?1.:texture2D(map,uv0).a;if(a<.03||spot.y>190.&&!gl_FrontFacing)discard; // Indoors the camera may stand behind a sign.
       vec3 c=tint.rgb*(skyTop*1.1+key*.34)+tint.rgb*tint.a*(.35+1.5*(1.-sun));gl_FragColor=vec4(emit(fogged(c,spot),1.).rgb,a);}`});
   const mesh=new T.Mesh(geo,mat);mesh.renderOrder=2;return mesh;
 }
 
 // Speech and comic knocks hang in the air above whoever made them.
-type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;t:T.CanvasTexture;born:number;until:number;w:number;who?:object;at:T.Vector3;big:number;tall:number;drift:number;hold:boolean;rank:number;dim:number};
+type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;t:T.CanvasTexture;born:number;until:number;w:number;who?:object;at:T.Vector3;big:number;tall:number;drift:number;hold:boolean;rank:number;dim:number;due:number;shut:boolean};
 const right=new T.Vector3(),toward=new T.Vector3();
 // Rank 2 is the story, 1 is anything the player caused, 0 is small talk.
 export class Talk {
-  last=0;slim=false;pool:Balloon[]=[];name=face();scene=new T.Scene();size=1;low=1;bold=false;
+  last=0;slim=false;mute=false;pool:Balloon[]=[];name=face();scene=new T.Scene();size=1;low=1;bold=false;
   constructor(count=9){
     for(let i=0;i<count;i++){
       const c=sheet(768,196),t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
       const mesh=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{map:{value:t},alpha:{value:1},wide:{value:1},high:{value:1}},
         vertexShader:"uniform float wide,high;varying vec2 uv0;void main(){uv0=vec2(.5+(uv.x-.5)*wide,1.-(1.-uv.y)*high);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
         fragmentShader:"uniform sampler2D map;uniform float alpha;varying vec2 uv0;void main(){vec4 c=texture2D(map,uv0);if(c.a<.02)discard;gl_FragColor=vec4(c.rgb/max(c.a,.01),c.a*alpha);}"}));
-      mesh.renderOrder=20;mesh.visible=false;mesh.frustumCulled=false;this.scene.add(mesh);this.pool.push({mesh,c,t,born:0,until:0,w:1,at:new T.Vector3(),big:1,tall:1,drift:0,hold:false,rank:0,dim:1});
+      mesh.renderOrder=20;mesh.visible=false;mesh.frustumCulled=false;this.scene.add(mesh);this.pool.push({mesh,c,t,born:0,until:0,w:1,at:new T.Vector3(),big:1,tall:1,drift:0,hold:false,rank:0,dim:1,due:0,shut:false});
     }
   }
   say(text:string,tint:string,at:{x:number;y:number;z:number},now:number,seconds:number,o:{who?:object;big?:number;drift?:number;hold?:boolean;rank?:number}={}){
-    const rank=o.rank??1;
+    if(this.mute)return;const rank=o.rank??1;
     // Two story lines at most: a new one hurries out the oldest.
     if(rank>1){const cast=this.pool.filter(p=>p.rank>1&&p.until>now&&p.who!==o.who).sort((p,q)=>p.born-q.born);if(cast.length>1)cast[0].until=Math.min(cast[0].until,now+.25)}
     // And two strangers: a crowd that all talks at once says nothing.
@@ -67,23 +69,27 @@ export class Talk {
     const full=Math.max(...rows.map(size));if(full>720)g.font=font(px*720/full,this.name);
     g.clearRect(0,0,768,196);g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
     g.strokeStyle=this.bold?"#000":"#16203a";g.lineWidth=this.bold?30:17;rows.forEach((s,i)=>g.strokeText(s,384,60+i*82));g.fillStyle=this.bold?"#fff":tint;rows.forEach((s,i)=>g.fillText(s,384,60+i*82));
-    b.w=(Math.min(720,full)+40)/112;b.t.needsUpdate=true;Object.assign(b,{born:now,until:now+seconds,who:o.who,text,tall:rows.length>1?1.75:1,big:o.big??1,drift:o.drift??0,hold:!!o.hold,rank,dim:rank?1:0});b.at.set(at.x,at.y,at.z);
+    b.w=(Math.min(720,full)+40)/112;b.t.needsUpdate=true;Object.assign(b,{born:now,until:now+seconds,who:o.who,text,tall:rows.length>1?1.75:1,big:o.big??1,drift:o.drift??0,hold:!!o.hold,rank,dim:rank?1:0,due:0,shut:false});b.at.set(at.x,at.y,at.z);
   }
-  update(now:number,eye:T.PerspectiveCamera){
-    right.setFromMatrixColumn(eye.matrixWorld,0);const tall=Math.tan(eye.fov*Math.PI/360),rows:number[][]=[],ease=Math.min(1,Math.max(0,now-this.last)*9);this.last=now;this.slim=eye.aspect<1;
+  // Whether a wall stands between the lens and a point. Asked once in a while, and only about words that could be read.
+  walled(world:World,a:T.Vector3,b:T.Vector3){
+    const n=Math.ceil(a.distanceTo(b)/.35);for(let i=2;i<n-1;i++){const t=i/n,o=world.hit(mix(a.x,b.x,t),mix(a.z,b.z,t),.05,mix(a.y,b.y,t),.05,0)?.block;if(o&&o.kind!=="ramp"&&o.kind!=="rail"&&Math.min(o.w,o.d)>.1&&Math.max(o.w,o.d)>1.2)return true}return false;
+  }
+  update(now:number,eye:T.PerspectiveCamera,world:World){
+    right.setFromMatrixColumn(eye.matrixWorld,0);const tall=Math.tan(eye.fov*Math.PI/360),rows:number[][]=[],ease=Math.min(1,Math.max(0,now-this.last)*9);this.last=now;this.slim=eye.aspect<1;if(this.mute)for(const b of this.pool)b.until=0;
     const loud=this.pool.some(b=>b.rank>1&&now<b.until);let chat:Balloon|undefined,near=24;
     if(!loud)for(const b of this.pool)if(!b.rank&&now<b.until){const d=b.at.distanceTo(eye.position);if(d<near){near=d;chat=b}}
     for(const b of this.pool.sort((p,q)=>q.rank-p.rank)){
       const m=b.mesh;m.visible=now<b.until;if(!m.visible){b.who=undefined;continue}
       const w=b.who as {x:number;y:number;z:number;size?:number;lift?:number}|undefined;if(w)b.at.set(w.x,w.y+2.35*(w.size??1)+(w.lift??0),w.z);
       const age=now-b.born;toward.copy(b.at);toward.y+=b.drift*Math.sqrt(age);toward.project(eye);
-      b.dim+=((b.rank||b===chat?1:0)-b.dim)*ease;if(b.dim<.02){m.visible=false;continue}
+      if(b.rank<2&&now>=b.due){b.due=now+.2;b.shut=this.walled(world,eye.position,b.at)}b.dim+=(((b.rank||b===chat)&&!b.shut?1:0)-b.dim)*(age<.05&&b.shut?1:ease);if(b.dim<.02){m.visible=false;continue}
       const ahead=toward.z<1,d=Math.max(1.5,b.at.distanceTo(eye.position));
       if(!b.hold&&(!ahead||d>60)){m.visible=false;continue}
-      // Words from someone out of shot wait at the edge of the picture.
+      // Words from someone out of shot wait at the edge of the picture, below the clock.
       let nx=toward.x,ny=toward.y;const h=(b.big*(d<9?.075:Math.max(.05,.075-.0006*(d-9)))*this.size*Math.max(1,this.low,1.35/Math.max(.55,eye.aspect)*.75))*2,half=b.w*h/eye.aspect/2;
-      if(b.hold){if(!ahead){nx=-Math.sign(nx)*.9;ny=.25}ny=Math.max(-.55,Math.min(.8,ny))}
-      const k=half>.94?.94/half:1,full=h*b.tall;ny+=(full-h)*k/4;nx=Math.max(-.97+half*k,Math.min(.97-half*k,nx));
+      if(b.hold){if(!ahead){nx=-Math.sign(nx)*.9;ny=.25}ny=Math.max(-.55,ny)}
+      const k=half>.94?.94/half:1,full=h*b.tall;ny+=(full-h)*k/4;if(b.hold)ny=Math.min(ny,(eye.aspect<1?.56:eye.aspect>1.9?.66:.8)-full*k/4);nx=Math.max(-.97+half*k,Math.min(.97-half*k,nx));
       for(const r of rows)if(Math.abs(r[0]-nx)<r[2]+half*k&&Math.abs(r[1]-ny)<(full+r[3])*.31)ny=r[1]+(full+r[3])*.33;
       if(b.rank<2&&ny+full*k/4>1){m.visible=false;continue}
       rows.push([nx,ny,half*k,full]);rows.sort((p,q)=>p[1]-q[1]);
@@ -94,7 +100,7 @@ export class Talk {
   }
   dispose(){for(const b of this.pool){b.mesh.geometry.dispose();b.mesh.material.dispose();b.t.dispose()}}
 }
-// An amber dot display. One on the backpack, one on whatever you are driving.
+// An amber dot display on whatever you are driving.
 const dots:Record<string,string>=Object.fromEntries("0ehjlphe14c4444e2eh1248v3v2421he426aiv225vgu11he668guhhe7v1248888ehhehhe9ehhf12cAehhvhhhBuhhuhhuCehghgheDsihhhisEvgguggvFvggugggGehgnhhfHhhhvhhhIe44444eJ72222icKhikokihLggggggvMhrllhhhNhhpljhhOehhhhhePuhhugggQehhhlidRuhhukihSfgge11uTv444444UhhhhhheVhhhhha4WhhhlllaXhha4ahhYhhha444Zv1248gv$4fke5u4/01248g0:0cc0cc0.00000cc!4444004-000v000+044v440%op248j3?eh12404'c480000,0000c48 0000000".match(/.{8}/g)!.map(s=>[s[0],s.slice(1)]));
 export class Plate {
   c=sheet(32,9);t:T.CanvasTexture;mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;text="";

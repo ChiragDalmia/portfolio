@@ -16,7 +16,8 @@ export class Ear {
     return {d,pan:clamp((dz*s-dx*c)/(4+d*.8),-.92,.92),level:size/(size+d)*clamp((range-d)/(range*.35)),cut:18000/(1+(d/34)**1.3)*(1-.35*behind)};
   }
 }
-const laid=["","sand","pavement","grass","asphalt","sand","pavement","pavement"];
+// The same list as `soils` in city/shape.ts, by ear.
+const laid=["","pavement","pavement","grass","asphalt","sand","pavement","pavement"];
 // What is under a point, as a foot or a tyre would tell it.
 export function footing(game:Game,x:number,y:number,z:number):string{
   const {world,plan}=game,d=shore(x,z);

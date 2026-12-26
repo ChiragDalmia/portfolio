@@ -129,7 +129,7 @@ export function greet(p:Pose,t:number,n:number){
   else if(n%3===1){p.arm(1,1.35,.6,1.62,-.1,-.2);p.a[14*3+2]=.55*w;p.add(HEAD,-.1,0,.16)}
   else{p.arms(1.9+.15*w,.95,.95,0,-.2);p.add(CHEST,-.08);p.shift(0,.012*Math.abs(w))}
 }
-const cross=(p:Pose)=>{p.arm(1,.62,.02,1.62,1.02);p.arm(-1,.78,.02,1.55,1.05)},hips=(p:Pose,s:number)=>p.arm(s,-.42,.78,1.55,.9);
+const cross=(p:Pose)=>{p.arm(1,.45,.12,1.75,1.25,.2);p.arm(-1,.72,.12,1.7,1.3,.2)},hips=(p:Pose,s:number)=>p.arm(s,-.42,.78,1.55,.9);
 const flat=(p:Pose,s:number)=>{p.level(s,-2.95)};
 // Phases of an act last this many seconds, so a change of pose can snap.
 export const phase:Record<string,number>={influencer:1.7,gym:2.6,yogi:6,dancer:3.8,mime:4.6,tourist:2.8,kid:2.6,lifeguard:3.6,skater:4,surfer:4.4,moxie:3.2,skeet:2.2,duke:4,nana:3.8,ferro:4.2,goon:4};
@@ -176,7 +176,7 @@ export const acts:Record<string,(p:Pose,t:number,n:number)=>void>={
   goon(p,t,n){p.plant(.02,.1);if(n%2){cross(p);p.look(.4*sin(t*.8))}else{const w=Math.abs(sin(t*3.4));p.arm(1,.85,.08,1.45+.12*w,.72);p.arm(-1,.85,.08,1.45-.1*w,.72);p.look(.1,.06)}},
   moxie(p,t,n){hips(p,-1);p.shift(0,.01*Math.abs(sin(t*4.2)));if(n%2){p.arm(1,.95,.75,1.75,-.7);p.add(CHEST,0,.2)}else hips(p,1);p.look(.15*sin(t*.9),-.05,.1)},
   skeet(p,t,n){p.shift(0,-.05);p.plant(.05,.05);p.add(CHEST,.34);const w=sin(t*13);p.arm(1,.75+.05*w,.02,1.72,.62);p.arm(-1,.75-.05*w,.02,1.72,.62);p.look(n%2?.75:-.75,-.24)},
-  duke(p,t,n){p.plant(.03,.1);p.add(CHEST,-.13);p.arm(-1,.2,.42,2,.62);if(n%2)p.arm(1,1.28,.32,2.12,.32);else p.arm(1,.75,.42,1.6,-.1,.05*sin(t*5));p.look(.22*sin(t*.7),-.12)},
+  duke(p,t,n){p.plant(.03,.1);p.add(CHEST,-.13);p.arm(-1,.2,.42,2,.62);if(n%2)p.arm(1,1.28,.32,2.12,.32);else p.arm(1,.02,.26,.4,.1);p.look(.22*sin(t*.7),-.12)},
   nana(p,t,n){p.plant(.02,.07);hips(p,-1);if(n%2){p.arm(1,1.2+.12*sin(t*8.5),.12,1.35,.1);p.add(CHEST,.12)}else hips(p,1);p.look(.12*sin(t),.04)},
   ferro(p,t,n){p.add(CHEST,-.1);p.shift(.025*sin(t*1.7),0);if(n%2){p.arm(1,1.55,.92,2.25,.3);p.arm(-1,.05,.12,.15)}else{p.arm(1,.45,.3,1.75,.62);p.arm(-1,.5,.28,1.7,.72)}p.look(.2*sin(t*.6),-.06)},
 };

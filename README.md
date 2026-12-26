@@ -45,30 +45,46 @@ Use Node 24 and the pnpm version pinned in `package.json`. Keep the existing Nex
 
 ## Explore
 
-Open `/explore` to play Port 510, a small open beach city. `/explore#directory` lists every project, reads without JavaScript, and has links to the three standalone experiences. The game asks for a name first, then the city is yours. Move with WASD or the arrow keys and hold Shift to go faster. E gets into vehicles, goes through doors and picks things up, and hits when there is nothing to use. Space jumps on foot and gets out of any vehicle, moving or not. While driving, hold E to drift, to hop a boat or to climb in a plane. R puts you back on your feet and M opens the map, which also holds the settings. Touch and gamepads work too, and nothing steers, boards or brakes for you. The game saves in this browser.
+Open `/explore` to play Port 510, an open beach city with a playable film in it. `/explore#directory` lists every project, reads without JavaScript, and has links to the three standalone experiences. The game asks for a name first, then the film starts. E skips a film. Move with WASD or the arrow keys and hold Shift to go faster. E gets into vehicles, goes through doors and picks things up, and hits when there is nothing to use. Space jumps on foot and gets out of any vehicle, moving or not. While driving, hold E to drift, to hop a boat or to climb in a plane. R puts you back on your feet and M opens the map, which also holds the settings. Touch and gamepads work too, and nothing steers, boards or brakes for you. The game saves in this browser.
 
-### The story of Port 510
+### The story of Port 510: One More Take
 
-You step onto Sundial Beach with $0 and a borrowed bike. Duke Palomar owns nearly everything you can see and wants Pelican Pier next. You work your way up from courier runs to a street of your own businesses, then outbid and outdrive him for the pier.
+Max is new in town, has just lost a room to somebody else and pushes supermarket carts for a living. A cash job on a rainy film set puts him at the wheel when Khan, the city's biggest film star, climbs in at the wrong moment and says "Drive." Khan's producer, Vale, has been faking car wrecks on film and stealing the real cars, one of them the yellow taxi that belonged to Khan's father. The name you give is used everywhere, and Max is only the default.
 
-No mission needs a theft or a punch, and nobody in the city can take your money. What you lose, you spend.
+Every scene has an honest way through. Nobody steers for you, robs you, fines you or hits you, and a scene that goes wrong starts again from its last mark in a couple of seconds.
 
-| # | Mission | Reason | Main action | Pay | Unlocks |
-| --- | --- | --- | --- | --- | --- |
-| 1 | First drop | Moxie needs a parcel fetched from Cap Ferro, and the rival courier Skeet Vega wants to get his in first | Borrow the bike, collect the parcel at the marina and race Skeet back to the end of the pier | $60, and $40 more for beating him | Courier runs |
-| 2 | Own two wheels | Moxie needs her bike back | Earn the price of a first vehicle and buy it from Nana Bolt | $100 | Taxi fares |
-| 3 | The gold car | Duke stopped paying Nana for the gold car, so the papers are hers | Serve the papers at Casa Palomar and bring the car down Sugar Hill while his drivers block the road | $500 | Car recovery |
-| 4 | Side B | Mango Records is closing because Duke doubled the rent | Buy the shop, stock it, set a price, hire someone and take $150 at the till | $250 | Four more businesses for sale |
-| 5 | Paper round | Duke's face is on every billboard, so nobody knows you exist | Put your own poster on five boards, with 110 seconds from the first one | $600 | Boat trips, and a quarter more customers everywhere |
-| 6 | Main Street | The pier committee only listens to established traders | Own three businesses | $500 | An invitation to bid |
-| 7 | Small print | Duke moved the pier auction to his yacht so nobody would hear of it | Sail out, copy the notice and bring it home past his jet boats | $900 | Ferro's planes |
-| 8 | Night drop | Bids close on the roof of Crown Tower, and Duke has shut the lift | Jump from Ferro's plane, open the parachute and land on the roof | $1,200 | Your bid |
-| 9 | One lap | Two bids are left, and Duke wants to settle it on the road | Beat him over one lap of the city, ending on the pier | $2,000 | The deed to the pier |
-| 10 | Pelican Pier | The pier is for sale at the opening price | Pay $5,000 and sign | The pier's takings | The party, and the city is yours |
+| # | Scene | What happens | What you play | Opens |
+| --- | --- | --- | --- | --- |
+| 1 | Drive | Khan gets in, and so does somebody driving the same car | A chase past the crowds, the beach patrol and a long jump off the car park roof | Courier runs |
+| 2 | Call Sheet | Khan explains, and stunt drivers need clearance | The label test on the film's effects drums, then the cone course at Safe Enough | |
+| 3 | Fake Wrecks | Skeet knows where the cars are kept, if you can beat him | Bowling, following a stolen car, and a sprint down the strip to Nana's closing door | Car recovery |
+| 4 | One Bolt | Invoice walks into the freight yard with a bolt in his hand | Sneaking past the mechanics, or signing the visitors' book and staying in the light | |
+| 5 | Side B | Mrs. Gupta has evidence, and Vale's list is hidden in a record shop | A round on the boxing pads, then a shift behind the counter | Mango Records is for sale |
+| 6 | Slow Boat | The ferry sails early | A tour of the bay with the wrong guests, the buoys, and the harbour lamps | Boat trips |
+| 7 | Above the Weather | The footage that proves it is on a roof with one door | Flying through the rings, following Vale above the clouds, and a parachute | Ferro's planes |
+| 8 | Second Unit | Vale turns the city against you | Posters, a class for the convoy drivers, Khan's first lesson and a night at the drive-in | |
+| 9 | One More Take | The Port 510 Grand Prix, live on every screen | Tires, rain, a pit call and a podium | |
+| 10 | Driver Wanted | Three weeks later | Your own garage, and a clapperboard that opens to a real contact form | The city |
 
-Side jobs pay between missions: courier runs from Moxie, taxi fares from any hotel, car recovery from Nana Bolt and boat trips from the marina. We Know Training, on the boardwalk, has three certificates that unlock better jobs: hazard labels for special loads, the cone course for executive fares, and course building for trained staff.
+Between scenes the city is yours. Courier runs, taxi fares, car recovery and boat trips pay cash, Safe Enough has three tests that open better jobs, and five businesses can be bought, stocked and run. There are a few things to find that no map shows. When the story is over, a scene can be shot again at the garage.
 
-The businesses are Mango Records, Cup O' Sun, Taco Volcano, Rent-a-Raft and The Sunset 8. Buy one at its counter, then stock it, set the price, hire staff and collect the till. They only earn while you are playing.
+### Capturing a trailer
+
+Finish the story once, or open `/explore?qa` and run `port510.story.replay(n)` in the console with the scene number minus one. Play in full screen at 1920 by 1080 with graphics on High, and turn off captions in the map if the cut has its own.
+
+| Scene | Moment |
+| --- | --- |
+| 1 | The red coupe leaves the car park roof, with the strip and the rain below |
+| 1 | Khan folds his umbrella and gets in |
+| 2 | Seven number plates pour out of a drum, and the yellow one stops at Khan's shoe |
+| 3 | The blue car slides under Nana's door as it comes down |
+| 4 | Invoice alone in the floodlight, with the bolt above his head |
+| 5 | The glove lands on Khan's paper face in slow motion |
+| 6 | Crossing the bow of the ferry at full speed |
+| 7 | Out of the top of the cloud into sunlight |
+| 8 | Headlights come on along the back row of the drive-in |
+| 9 | Wheel to wheel in the rain, then one slow pair of headlights rolls into the live shot |
+| 10 | "Driver wanted. Experience optional." |
 
 ### Port 510 development
 
@@ -77,6 +93,9 @@ Use Node 24 and the pinned pnpm version. Run these commands from the repository 
 - The city is made from code when the game starts. `city/plan.ts` lays it out, `city/game.ts` runs it and `app/explore/_city` draws it. Its textures and baked light are drawn on the graphics card once the game is running (`bake.ts`), so they add nothing to the download.
 - `pnpm city:build` packs the models in `city/art/glb` and the sound scripts into `public/port510`, and writes the name of the model pack to `city/pack.ts`. Commit that file when it changes. `pnpm dev` and `pnpm build` run this first.
 - Install the test browser with `pnpm exec playwright install chromium`. After `pnpm build`, `node tools/qa/local-release.mjs` checks the routes, script sizes, headers and a first visit on port 3521, and `pnpm exec playwright test --project=chromium --project=touch` runs the browser tests on port 3510. They turn the game's frames by hand, so a slow machine gives the same result. Set `PORT510_SQL_FIXTURE=memory` to include a local Guestlog.
+- The story lives in `city/reels`, one file for each scene, with its words in `city/words` and its sets in `city/sets.ts`. `node --test tests/reels/*.test.mjs` plays every scene from start to end with the buttons a visitor has.
+- To add a voice, save the recording as `city/voice/<line id>.mp3` and run `pnpm city:build`. The ids are in `city/words`. A line without a recording keeps its caption.
+- The contact form sends mail through [Resend](https://resend.com). Set `RESEND_API_KEY` and `CONTACT_TO`, and `CONTACT_FROM` once a sending domain is verified. Without them the form says so and offers the message to copy.
 - Add `?qa` to `/explore` to reach the running game as `window.port510` in the console.
 - See the [release and rollback instructions](PORT510-RELEASE.md).
 

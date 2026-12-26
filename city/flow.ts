@@ -46,14 +46,14 @@ export class Flow {
   }
   // Behind you, behind a building, or too far off to notice.
   hidden(x:number,z:number,far:number,near=24){
-    const g=this.game,h=g.hero,dx=x-h.x,dz=z-h.z,d=Math.hypot(dx,dz);if(d>far)return true;if(d<near)return false;
+    const g=this.game,h=g.eye,dx=x-h.x,dz=z-h.z,d=Math.hypot(dx,dz);if(d>far)return true;if(d<near)return false;
     if(Math.abs(wrap(Math.atan2(dx,dz)-g.view))>1.45)return true;
     const n=Math.ceil(d/5),y=Math.max(0,h.y)+2.6;for(let i=1;i<n;i++)if(g.world.hit(h.x+dx*i/n,h.z+dz*i/n,.1,y,.4,1.5)?.block.kind==="wall")return true;
     return false;
   }
   unseen(x:number,z:number,yaw:number){for(const k of [-8,0,8])if(!this.hidden(x+Math.cos(yaw)*k,z-Math.sin(yaw)*k,175))return false;return true}
   step(){
-    const g=this.game,h=g.hero;if(g.tick%10!==1)return;
+    const g=this.game,h=g.eye;if(g.tick%10!==1)return;
     const fresh=g.tick<3||Math.hypot(h.x-this.was.x,h.z-this.was.z)>40;this.was={x:h.x,z:h.z};
     this.folk=g.actors.filter(a=>a.state!=="drive"&&Math.abs(a.x-h.x)<70&&Math.abs(a.z-h.z)<70);
     if(h.y-g.world.land(h.x,h.z)>30)return;
@@ -74,7 +74,7 @@ export class Flow {
     return out;
   }
   fill(at:Point,fresh:boolean,people:number){
-    const g=this.game,h=g.hero,w=g.world;let near=0,close=0;for(const a of g.actors)if(a.state!=="drive"){const d=Math.hypot(a.x-at.x,a.z-at.z);if(d<56)near++;if(d<28)close++}
+    const g=this.game,h=g.eye,w=g.world;let near=0,close=0;for(const a of g.actors)if(a.state!=="drive"){const d=Math.hypot(a.x-at.x,a.z-at.z);if(d<56)near++;if(d<28)close++}
     const fx=Math.sin(g.view),fz=Math.cos(g.view),need=people*.55;if(near>=people*(close<need?1.35:1))return;
     const free:Slot[]=[],by:Slot[]=[],start=g.tick<3?26:9;for(const dx of [-cell,0,cell])for(const dz of [-cell,0,cell])for(const s of this.around(at.x+dx,at.z+dz)){const d=Math.hypot(s.x-at.x,s.z-at.z);if(d<52&&Math.hypot(s.x-h.x,s.z-h.z)>start)(d<28?by:free).push(s)}
     if(near>=people)free.length=0;
@@ -97,7 +97,7 @@ export class Flow {
     }
   }
   drive(at:Point,fresh:boolean){
-    const g=this.game,h=g.hero;let close=0,round=0;const spare:Vehicle[]=[];
+    const g=this.game,h=g.eye;let close=0,round=0;const spare:Vehicle[]=[];
     for(const c of g.cars){
       if(c.driver!=="npc"||!c.track||c.keep)continue;const d=Math.hypot(c.x+c.vx*1.4-at.x,c.z+c.vz*1.4-at.z),e=Math.hypot(c.x-h.x,c.z-h.z);
       if(d<54&&speed(c)>1.5)close++;if(d<150)round++;else if(e>105&&(e>230||this.hidden(c.x,c.z,190)))spare.push(c);

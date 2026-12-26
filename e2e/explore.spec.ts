@@ -1,6 +1,6 @@
 import Axe from "@axe-core/playwright";
 import type {Page} from "@playwright/test";
-import {enter,expect,ready,test} from "./driver";
+import {enter,expect,ready,test,turn} from "./driver";
 import {works} from "../city/guide";
 
 const purse=(page:Page)=>page.evaluate(()=>[window.port510.game.cash,window.port510.store.stuck]);
@@ -54,17 +54,19 @@ test("the newest tab keeps the game, and an older one catches up when it is look
 for(const refused of [false,true])test("leaving in the middle of a job and coming back carries on"+(refused?", even with storage refused":""),async({page})=>{
   if(refused)await page.addInitScript(()=>{indexedDB.open=()=>{throw new DOMException("Refused","SecurityError")}});
   await page.goto("/");await page.locator('a[href="/explore"]').first().click();await expect(page.locator(".p-canvas")).toBeVisible();await page.goBack();await expect(page).toHaveURL(/\/$/);
-  await enter(page);await page.evaluate(()=>{const p=window.port510;p.story.index=2;p.story.resume();p.story.begin();p.story.count=3;p.game.cash=640;p.settings.text=2});
-  const same=()=>page.evaluate(()=>{const p=window.port510;return [p.story.index,p.story.count,p.game.cash>=640,p.settings.text]}),play=page.locator(".p-play"),back=()=>ready(page);
-  await page.locator(".p-skip").evaluate(a=>(a as HTMLElement).click());await guide(page);await expect(page.locator(".p-canvas")).toHaveCount(0);
+  await enter(page);await turn(page,2);
+  // `kept` is nowhere in a save, so it is only still there if the town itself slept through the visit to the guide.
+  await page.evaluate(()=>{const p=window.port510;Object.assign(p.town,{kept:3});p.game.cash=640;p.settings.text=2});
+  const same=()=>page.evaluate(()=>{const p=window.port510;return [p.story.index,(p.town as {kept?:number}).kept,p.game.cash>=640,p.settings.text]}),play=page.locator(".p-play"),back=()=>ready(page);
+  await page.locator("a.p-skip").evaluate(a=>(a as HTMLElement).click());await guide(page);await expect(page.locator(".p-canvas")).toHaveCount(0);
   // Left again while it still loads, once by the skip link and once by Back.
   for(const how of ["skip","back"]){
-    expect(await page.evaluate(async how=>{let now=window.port510;const born=new Promise<void>(r=>Object.defineProperty(window,"port510",{configurable:true,get:()=>now,set(p){now=p;r()}}));document.querySelector<HTMLElement>(".p-play")!.click();await born;const early=!window.port510.ready;if(how==="back")history.back();else document.querySelector<HTMLElement>(".p-skip")!.click();return early},how)).toBe(true);
+    expect(await page.evaluate(async how=>{let now=window.port510;const born=new Promise<void>(r=>Object.defineProperty(window,"port510",{configurable:true,get:()=>now,set(p){now=p;r()}}));document.querySelector<HTMLElement>(".p-play")!.click();await born;const early=!window.port510.ready;if(how==="back")history.back();else document.querySelector<HTMLElement>("a.p-skip")!.click();return early},how)).toBe(true);
     await guide(page);await expect(page.locator(".p-canvas")).toHaveCount(0);
   }
   await play.click();await back();expect(await same()).toEqual([2,3,true,2]);
   // By Back in the middle of play, with money earned since the last save.
-  await page.evaluate(()=>{window.port510.game.cash+=7;window.port510.story.count=4});await page.goBack();await guide(page);await play.click();await back();expect(await same()).toEqual([2,4,true,2]);
+  await page.evaluate(()=>{window.port510.game.cash+=7;Object.assign(window.port510.town,{kept:4})});await page.goBack();await guide(page);await play.click();await back();expect(await same()).toEqual([2,4,true,2]);
 });
 test("the last moments before leaving are kept",async({page,context},info)=>{
   await enter(page);await earn(page,70,false);await page.reload();await ready(page);expect((await purse(page))[0]).toBe(70);

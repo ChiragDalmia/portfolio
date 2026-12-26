@@ -3,7 +3,7 @@ import { line,type Bowl } from "../../../city/bowl";
 import type { Game } from "../../../city/game";
 import { specs } from "../../../city/ride";
 import { clamp,type Point } from "../../../city/spatial";
-import { route,sail } from "../../../city/trail";
+import { Trail } from "../../../city/trail";
 import type { Light } from "./rig";
 import { common } from "./shading";
 
@@ -23,7 +23,7 @@ function bend(line:Point[]):Bend|undefined{
 }
 // The way there is painted on the road itself, and a flare burns where it ends.
 export class Guide {
-  marks:T.InstancedMesh<T.BufferGeometry,T.ShaderMaterial>;flare:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;path:Point[]=[];corner?:Bend;key="";aged=9;tint=new T.Color();from:Point={x:0,z:0};high=0;
+  marks:T.InstancedMesh<T.BufferGeometry,T.ShaderMaterial>;flare:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;way?:Point[];corner?:Bend;pinned?:Trail;tint=new T.Color();
   constructor(scene:T.Scene,light:Light){
     const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([0,0,2,1.45,0,.1,1.45,0,-1.5, 0,0,.5,-1.45,0,-1.5,-1.45,0,.1],3));g.setIndex([0,1,2,0,2,3,0,3,4,0,4,5]);
     this.marks=new T.InstancedMesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8,uniforms:{...light,tint:{value:this.tint},time:light.time},
@@ -38,26 +38,28 @@ export class Guide {
   }
   // Down the lane, the marks show where the ball is pointed.
   lane({phase,aim}:Bowl,y:number){
-    const on=phase==="aim"||phase==="power";this.marks.visible=on;this.flare.visible=false;this.key="";if(!on)return;this.tint.set("#35e0ff");
+    const on=phase==="aim"||phase==="power";this.marks.visible=on;this.flare.visible=false;if(!on)return;this.tint.set("#35e0ff");
     for(let i=0;i<6;i++){const d=2.6+i*2.2,k=.42-i*.03;this.marks.setMatrixAt(i,m.compose(v.set(line.x+Math.sin(aim)*d,y+.1,line.z-Math.cos(aim)*d),q.setFromEuler(e.set(0,Math.PI-aim,0,"YXZ")),s.set(k,1,k)));(this.marks.instanceMatrix.array as Float32Array)[i*16+5]=d}
     this.marks.count=6;this.marks.instanceMatrix.needsUpdate=true;
   }
-  update(game:Game,indoors:boolean,to:Point&{y?:number}|undefined,own:boolean,dt:number,eye:T.PerspectiveCamera){
-    this.marks.visible=this.flare.visible=!!to;if(!to){this.key="";this.path=[];return}
-    this.tint.set(own?"#35e0ff":"#ff4f7d");
+  // `trail` leads to where the story wants him. His own pin has a trail of its own, which the city knows nothing about.
+  update(game:Game,trail:Trail,indoors:boolean,to:Point&{y?:number}|undefined,own:boolean,eye:T.PerspectiveCamera,track?:number[][]){
+    this.marks.visible=this.flare.visible=!!to;if(!own)this.pinned=undefined;if(!to)return;
+    this.tint.set(own?"#35e0ff":"#ffc51a");
     // Indoors a small light over the spot is enough.
-    if(indoors){this.marks.visible=false;this.key="";this.flare.position.set(to.x,to.y??game.hero.y,to.z);this.flare.scale.set(.7,2.6,.7);return}
-    const h=game.hero,c=game.riding,kind=c?specs[c.model].kind:"foot",key=Math.round(to.x/12)+","+Math.round(to.z/12)+kind+own,moved=Math.hypot(h.x-this.from.x,h.z-this.from.z);this.aged+=dt;
-    if(key!==this.key||this.aged>.35&&(moved>(c?7:3)||Math.abs(h.y-this.high)>1.2&&h.ground)){this.key=key;this.aged=0;this.from={x:h.x,z:h.z};this.high=h.y;this.path=kind==="boat"?sail(h,to):kind==="plane"?[to]:route(game.plan,h,to,game.cars);this.corner=kind==="bike"||kind==="car"?bend([{x:h.x,z:h.z},...this.path]):undefined}
-    // At speed the first corner is behind you before the way is worked out again.
-    while(this.path.length>1){const [a,b]=this.path;if((h.x-a.x)*(b.x-a.x)+(h.z-a.z)*(b.z-a.z)<=0||Math.hypot(h.x-a.x,h.z-a.z)>(c?2+Math.hypot(h.vx,h.vz)*.6:1.2))break;this.path.shift()}
+    if(indoors){this.marks.visible=false;this.flare.position.set(to.x,to.y??game.hero.y,to.z);this.flare.scale.set(.7,2.6,.7);return}
+    const h=game.hero,c=game.riding,kind=c?specs[c.model].kind:"foot";
+    // On foot a mission may know the way better than the map does. Such a line starts where he stands.
+    const walked=kind==="foot"&&!own&&track&&track.length>1&&Math.hypot(track[0][0]-h.x,track[0][1]-h.z)<3;
+    if(own){trail=this.pinned??=new Trail(game.plan);trail.step(game.plan,h,to,kind,game.time,game.cars)}
+    if(trail.path!==this.way){this.way=trail.path;this.corner=kind==="bike"||kind==="car"?bend([{x:h.x,z:h.z},...this.way]):undefined}
     // Straight on where there is no road to follow.
-    const way:Point[]=[{x:h.x,z:h.z},...this.path];let n=0,carry=3,go=0;
+    const way:Point[]=[{x:h.x,z:h.z},...walked?track.slice(1).map(([x,z])=>({x,z})):trail.path];let n=0,carry=3,go=0;
     for(let i=1;i<way.length&&n<count-3;i++){
       const a=way[i-1],b=way[i],d=Math.hypot(b.x-a.x,b.z-a.z);if(d<.01)continue;const yaw=Math.atan2(b.x-a.x,b.z-a.z);
       let t=carry;for(;t<d&&n<count-3;t+=6){
-        const x=a.x+(b.x-a.x)*t/d,z=a.z+(b.z-a.z)*t/d,dist=Math.hypot(x-h.x,z-h.z),floor=kind==="plane"?h.y-2.6:Math.max(kind==="boat"?0:-.4,game.world.floor(x,z,h.y+1.5+dist*.24,.8));
-        if(kind==="plane"&&go+t>90)break;const y=Math.max(floor,.02)+(kind==="boat"?.3:.09),at=(dx:number,dz:number)=>Math.max(.02,game.world.floor(x+dx,z+dz,floor+1,.8)),fx=Math.sin(yaw)*1.4,fz=Math.cos(yaw)*1.4,flat=kind==="plane"||kind==="boat",slope=flat?0:Math.atan2(at(-fx,-fz)-at(fx,fz),2.8),bank=flat?0:Math.atan2(at(fz,-fx)-at(-fz,fx),2.8);
+        const x=a.x+(b.x-a.x)*t/d,z=a.z+(b.z-a.z)*t/d,dist=Math.hypot(x-h.x,z-h.z),floor=kind==="plane"?h.y-2.6:Math.max(kind==="boat"?0:-.4,game.world.floor(x,z,h.y+1.5+(walked?0:dist*.24),.8));
+        if(kind==="plane"&&go+t>Math.min(90,d-26))break;const y=Math.max(floor,.02)+(kind==="boat"?.3:.09),at=(dx:number,dz:number)=>Math.max(.02,game.world.floor(x+dx,z+dz,floor+1,.8)),fx=Math.sin(yaw)*1.4,fz=Math.cos(yaw)*1.4,flat=kind==="plane"||kind==="boat",slope=flat?0:Math.atan2(at(-fx,-fz)-at(fx,fz),2.8),bank=flat?0:Math.atan2(at(fz,-fx)-at(-fz,fx),2.8);
         const size=(kind==="foot"?.62:kind==="boat"?1.5:1.12)*(.6+.4*clamp(dist/14));
         this.marks.setMatrixAt(n,m.compose(v.set(x,y,z),q.setFromEuler(e.set(clamp(slope,-.7,.7),yaw,clamp(bank,-.5,.5),"YXZ")),s.set(size,1,size)));
         // The second column carries the distance so the pulse can run ahead.

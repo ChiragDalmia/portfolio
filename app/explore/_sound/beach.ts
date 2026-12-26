@@ -16,7 +16,7 @@ export class Beach {
     this.stage=stage;this.bank=bank;
     [this.surf,this.wash,this.wind,this.leaves,this.city,this.crowd,this.silk]=["surf","wash","wind","rustle","city","murmur","flutter"].map(k=>new Bed(stage,bank,k));
   }
-  update(game:Game,story:Story,ear:Ear,hour:number,now:number,ground:string){
+  update(game:Game,story:Story,ear:Ear,hour:number,now:number,ground:string,rain=0){
     const {bank,stage}=this,{x,y,z}=ear,h=game.hero,c=game.riding,at=c??h,d=shore(x,z),e=6,gx=shore(x+e,z)-shore(x-e,z),gz=shore(x,z+e)-shore(x,z-e),steep=Math.hypot(gx,gz)||1;
     const night=hour<5.4||hour>20.4,high=clamp((y-4)/55),speed=Math.hypot(at.vx,at.vz),calm=clamp(1-Math.max(basin.x0-x,x-basin.x1,basin.z0-z,z-basin.z1,0)/45),afloat=d<0;
     // The sea is always on one side of you, and turning turns it.
@@ -24,7 +24,7 @@ export class Beach {
     this.surf.set(near*(1-.72*high)*(1-.8*calm)*.62,(afloat?13000:15000/(1+d/42))*(1-.6*high),.5,pan);
     this.wash.set((afloat?.5:clamp(1-d/40)*.45*Math.max(calm,.35))*(1-high),afloat?12000:9000/(1+d/20),.5,pan*.6);
     const chute=h.state==="chute",plane=!!c&&specs[c.model].kind==="plane";
-    this.wind.set(.1+.1*near+.55*high+(speed/76)**1.6*(plane?.34:.42)+(chute?.45:0)+(at.ground?0:clamp(Math.abs(at.vy)/24)*.3),900+speed*62+high*4200,.18);
+    this.wind.set(.1+.1*near+.45*high+.3*clamp((y-60)/130)+.12*rain+(speed/76)**1.6*(plane?.34:.42)+(chute?.45:0)+(at.ground?0:clamp(Math.abs(at.vy)/24)*.3),900+speed*62+high*4200,.18);
     this.silk.set(chute?.5+.4*clamp(speed/14):0,9000,.12);
     this.leaves.set((ground==="grass"?.34:.08)*(1-high),11000,.7);
     this.city.set(clamp((d-10)/90)*(night?.24:.36)*(1-.55*high)+.03,4600,.8);
@@ -40,9 +40,8 @@ export class Beach {
       this.people+=(clamp(sum*.34)-this.people)*.25;
     }
     this.crowd.set(this.people*.95*(1-high),7000,.5);
-    if(story.party&&story.party<70&&now>this.cheer){this.cheer=now+2.6+Math.random()*3.4;bank.soon("cheer",b=>stage.play(b,{level:.7*vary(.3),pan:Math.random()-.5,rate:vary(.08),cut:11000,echo:.3}),3,3)}
     if(Math.abs(d)<16&&y<5||afloat&&!speed)this.lap(d,now);
-    this.animals(now,night,clamp(1-(d-20)/130),ground==="grass");
+    if(rain<.2)this.animals(now,night,clamp(1-(d-20)/130),ground==="grass");
   }
   // Small water, one lick at a time, along the nearest stretch of the edge.
   lap(d:number,now:number){

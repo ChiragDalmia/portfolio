@@ -7,9 +7,9 @@ import { facade,turf,type CityLight } from "./facade";
 // What makes the city look real but would hold up the first picture: surface textures and
 // baked light. The graphics card draws both itself, a slice a frame, so nothing is downloaded.
 const flat=`varying vec2 uv0;void main(){uv0=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`;
-// Every pattern tiles. Red and green are the slope of its relief, blue is roughness and alpha how light it is.
+// One small shader for each pattern: together in one they take ten seconds to build. Every pattern tiles. Red and green are the slope of its relief, blue is roughness and alpha how light it is.
 const skins=`
-varying vec2 uv0;uniform float layer;
+varying vec2 uv0;const float layer=LAYER;
 float h1(vec2 p){p=fract(p*vec2(.1031,.103)+.17);p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*17.3);}
 float vn(vec2 p,vec2 n){p*=n;vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);
   return mix(mix(h1(mod(i,n)),h1(mod(i+vec2(1.,0.),n)),f.x),mix(h1(mod(i+vec2(0.,1.),n)),h1(mod(i+1.,n)),f.x),f.y);}
@@ -111,7 +111,7 @@ const west=-580,north=-640,side=1280,LAYERS=14,BAKED=5;
 const camera=new T.OrthographicCamera(-1,1,1,-1,0,1);
 export class Bake {
   renderer:T.WebGLRenderer;light:CityLight;stage=new T.Scene();quad:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;small:boolean;
-  grass:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;textures:T.WebGLArrayRenderTarget;ground:T.WebGLRenderTarget;sky:T.WebGLRenderTarget;glow:T.WebGLRenderTarget;pools?:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;ready=false;
+  grass:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;textures:T.WebGLArrayRenderTarget;ground:T.WebGLRenderTarget;sky:T.WebGLRenderTarget;glow:T.WebGLRenderTarget;pools?:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;ready=false;lit:T.ShaderMaterial;
   constructor(renderer:T.WebGLRenderer,light:CityLight,small:boolean){
     this.renderer=renderer;this.light=light;this.small=small;const n=small?256:512,map=(side:number,mips=false)=>new T.WebGLRenderTarget(side,side,{depthBuffer:mips,type:mips?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:mips,minFilter:mips?T.LinearMipmapLinearFilter:T.LinearFilter});
     this.textures=new T.WebGLArrayRenderTarget(n,n,LAYERS,{depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,anisotropy:small?2:4});
@@ -120,19 +120,21 @@ export class Bake {
     lawn.setIndex(order);lawn.setAttribute("position",new T.Float32BufferAttribute(at,3));lawn.instanceCount=ROW*ROW;
     const blade=paintMaterial(light,{CITY:1,BLADE:1},true,facade);blade.vertexShader=blades;this.grass=new T.Mesh(lawn,blade);this.grass.frustumCulled=false;this.grass.visible=false;
     const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
-    this.quad=new T.Mesh(g,this.pass(skins,{layer:{value:0}},{SIDE:n+"."}));this.quad.frustumCulled=false;this.stage.add(this.quad);this.stage.matrixWorldAutoUpdate=false;
+    this.lit=new T.ShaderMaterial({...pools,uniforms:{field:light.field},blending:T.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide});
+    this.quad=new T.Mesh(g,this.skin(0));this.quad.frustumCulled=false;this.stage.add(this.quad);this.stage.matrixWorldAutoUpdate=false;
   }
+  private skin(i:number){return this.pass(skins,{},{SIDE:this.textures.width+".",LAYER:i+"."})}
   private pass(fragmentShader:string,uniforms:Record<string,T.IUniform>,defines={}){return new T.ShaderMaterial({vertexShader:flat,fragmentShader,uniforms,defines,depthTest:false,depthWrite:false})}
   private draw(scene:T.Scene,eye:T.Camera,target:T.WebGLRenderTarget,layer=0){const r=this.renderer;r.setRenderTarget(target,layer);r.render(scene,eye);r.setRenderTarget(null)}
   // Each step is small enough to hide inside one frame. The first few only start the shaders.
   *steps(scene:T.Scene,still:T.Object3D[],lamps:()=>Iterable<T.Vector4>):Generator<void>{
-    const {light,quad,renderer,ground,sky}=this,paint=quad.material,march=this.pass(open,{map:{value:ground.texture},size:{value:side}}),plain=new T.ShaderMaterial({...above,side:T.DoubleSide}),all=[paint,march,plain];
+    const {light,quad,renderer,ground,sky}=this,paints=Array.from({length:LAYERS},(_,i)=>i?this.skin(i):quad.material),march=this.pass(open,{map:{value:ground.texture},size:{value:side}}),plain=new T.ShaderMaterial({...above,side:T.DoubleSide}),all=[...paints,march,plain,this.lit];
     const built=(m:T.Material)=>(renderer.properties.get(m) as {currentProgram?:{isReady():boolean}}).currentProgram?.isReady()??true;
-    for(const m of all){quad.material=m;renderer.compile(this.stage,camera);yield}
+    for(const m of all){quad.material=m as T.ShaderMaterial;renderer.compile(this.stage,camera);yield}
     if(!this.small){renderer.compile(this.grass,camera,scene);yield}
     while(!all.every(built))yield;
-    quad.material=paint;for(let i=0;i<LAYERS;i++){paint.uniforms.layer.value=i;this.draw(this.stage,camera,this.textures,i);yield}
-    paint.dispose();light.skins.value=this.textures.texture;light.detail.value=.001;
+    for(const [i,p] of paints.entries()){quad.material=p;this.draw(this.stage,camera,this.textures,i);p.dispose();yield}
+    light.skins.value=this.textures.texture;light.detail.value=.001;
     const down=new T.OrthographicCamera(side/2,-side/2,side/2,-side/2,0,300);
     // Looking down with north at the foot of the picture, so its corners match the map's.
     down.position.set(west+side/2,150,north+side/2);down.up.set(0,0,1);down.lookAt(down.position.x,0,down.position.z);down.updateMatrixWorld();down.layers.set(BAKED);
@@ -150,7 +152,7 @@ export class Bake {
     const at=[...list].flatMap(l=>l.toArray()),{light}=this;
     if(!this.pools){
       const g=new T.InstancedBufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
-      this.pools=new T.Mesh(g,new T.ShaderMaterial({...pools,uniforms:{field:light.field},blending:T.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide}));this.pools.frustumCulled=false;
+      this.pools=new T.Mesh(g,this.lit);this.pools.frustumCulled=false;
     }
     const g=this.pools.geometry;g.dispose();g.setAttribute("at",new T.InstancedBufferAttribute(new Float32Array(at),4));g.instanceCount=at.length/4;
     this.stage.remove(this.quad);this.stage.add(this.pools);this.draw(this.stage,camera,this.glow);this.stage.remove(this.pools);this.stage.add(this.quad);light.lampMap.value=this.glow.texture;
@@ -161,7 +163,7 @@ export class Bake {
     for(let b=j-4;b<=j+4;b++)for(let a=i-4;a<=i+4;a++)if(a>=0&&a<nx&&(plan.zone[b*nx+a]===3||plan.zone[b*nx+a]===0&&edge+a*cellSize<50))return true;
     return false;
   }
-  // Detail and baked light ease in, so nobody sees the city change.
+  // Detail and baked light ease in, so nobody sees the city change. A film keeps the walls it opened with.
   ease(dt:number){const {detail,field}=this.light;if(detail.value)detail.value=Math.min(1,detail.value+dt*.8);if(this.ready)field.value.w=Math.min(1,field.value.w+dt*.6)}
-  dispose(){this.grass.removeFromParent();this.grass.geometry.dispose();this.grass.material.dispose();for(const t of [this.textures,this.ground,this.sky,this.glow])t.dispose();this.quad.geometry.dispose();this.quad.material.dispose();this.pools?.geometry.dispose();this.pools?.material.dispose()}
+  dispose(){this.grass.removeFromParent();this.grass.geometry.dispose();this.grass.material.dispose();for(const t of [this.textures,this.ground,this.sky,this.glow])t.dispose();this.quad.geometry.dispose();this.quad.material.dispose();this.pools?.geometry.dispose();this.lit.dispose()}
 }

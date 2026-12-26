@@ -9,7 +9,7 @@ type Host={
   look:(x:number,y:number)=>void;map:(on?:boolean)=>void;aim:(x:number,y:number)=>void;nudge:(x:number,y:number)=>void;turn:(n:number)=>void;off:()=>boolean;press:()=>void;wake:()=>void;
 };
 type Finger={side:"move"|"look";x:number;y:number;x0:number;y0:number;far:number};
-const arrows:Record<string,string>={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",ShiftRight:"run"};
+const arrows:Record<string,string>={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",ShiftRight:"run"},air=["veer","slow"];
 const steers=["up","down","left","right","run"];
 // What a key does while a panel is up.
 const picks:Record<string,Go>={up:"up",left:"left",down:"down",right:"right",act:"press"},codes:Record<string,Go>={Enter:"press",NumpadEnter:"press",Escape:"close"};
@@ -18,7 +18,7 @@ const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&!!t.closest('input,
 export class Controls {
   el:HTMLCanvasElement;host:Host;using:Hand=matchMedia("(pointer: coarse)").matches?"touch":"keys";
   down=new Set<string>();fingers=new Map<number,Finger>();pad=new Set<number>();buttons:number[]=[];stick:{x:number;y:number;run:boolean;push?:boolean}={x:0,y:0,run:false};axes=[0,0,0,0];controller?:number;
-  taps=new Set<string>();stale=true;spent=new Set<number>();tilt=-1;took=false;paper?:{id:number;x:number;y:number};buzzed=0;power=0;letters?:Map<string,string>;drag?:{x:number;y:number};asked=false;off=new AbortController();
+  taps=new Set<string>();stale=true;spent=new Set<number>();tilt=-1;took=false;lean=[0,0];wing:{yaw:number;throttle?:number}={yaw:0};paper?:{id:number;x:number;y:number};buzzed=0;power=0;letters?:Map<string,string>;drag?:{x:number;y:number};asked=false;off=new AbortController();
   constructor(el:HTMLCanvasElement,host:Host){
     this.el=el;this.host=host;const o={signal:this.off.signal};
     addEventListener("keydown",this.key,o);addEventListener("keyup",this.up,o);addEventListener("blur",this.clear,o);
@@ -28,8 +28,8 @@ export class Controls {
     void (navigator as {keyboard?:{getLayoutMap?:()=>Promise<Map<string,string>>}}).keyboard?.getLayoutMap?.().then(m=>{this.letters=m}).catch(()=>{});
   }
   get locked(){return document.pointerLockElement===this.el}
-  // A key with no job of its own does what the letter printed on it says.
-  name(code:string,key=""){const {keys}=this.host.settings();return Object.keys(keys).find(k=>keys[k]===code)??arrows[code]??Object.keys(keys).find(k=>keys[k]==="Key"+key.toUpperCase())}
+  // A key with no job of its own does what the letter printed on it says. The rudder and the throttle lever only have jobs in a plane.
+  name(code:string,key="",all=this.host.riding()==="plane"){const {keys}=this.host.settings();return Object.keys(keys).find(k=>keys[k]===code&&(all||!air.includes(k)))??arrows[code]??Object.keys(keys).find(k=>keys[k]==="Key"+key.toUpperCase())}
   // What is printed on the key.
   label(name:string){
     const {keys}=this.host.settings(),code=keys[name]??"",plain=code.replace(/^Key|^Digit|^Arrow/,"").replace(/(Left|Right)$/,"").replace("Control","Ctrl"),own=this.letters?.get(code);
@@ -40,7 +40,7 @@ export class Controls {
   key=(e:KeyboardEvent)=>{
     if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
     const text=typing(e.target),panel=this.host.panel();if(panel?e.code==="Tab"||text&&!codes[e.code]:text)return;
-    const link=e.target instanceof HTMLElement&&e.target.closest("a,button"),reading=this.host.reading(),name=e.code==="Escape"?"map":this.name(e.code,e.key),steer=!!name&&steers.includes(name);
+    const link=e.target instanceof HTMLElement&&e.target.closest("a,button"),reading=this.host.reading(),name=e.code==="Escape"?"map":this.name(e.code,e.key),steer=!!name&&(steers.includes(name)||air.includes(name));
     if(panel){
       const go=codes[e.code]??(e.code==="Space"?"press":picks[name??""]);if(!text)this.using="keys";if(!go)return;e.preventDefault();if(e.repeat&&(go==="press"||go==="close"))return;this.host.wake();this.host.menu(go);return;
     }
@@ -51,7 +51,7 @@ export class Controls {
     if(name==="map")this.host.map();else if(reading&&e.code.startsWith("Arrow"))this.down.add("point:"+name);else if(steer)this.down.add(name);else this.hold(name);
   };
   // A Mac never says that a key went up while Cmd was down.
-  up=(e:KeyboardEvent)=>{if(e.key==="Meta"){this.down.clear();return}const name=this.name(e.code,e.key);if(name){this.down.delete(name);this.down.delete("point:"+name)}};
+  up=(e:KeyboardEvent)=>{if(e.key==="Meta"){this.down.clear();return}for(const all of [true,false]){const name=this.name(e.code,e.key,all);if(!name)continue;this.down.delete(name);this.down.delete("point:"+name)}};
   lock=()=>{if(!this.locked&&this.asked&&this.host.live()&&document.hasFocus()&&!this.host.reading()&&!this.host.panel())this.host.map(true);this.asked=this.locked};
   // A panel needs a pointer that can be seen. Closing it hides the pointer again.
   free(on:boolean){
@@ -128,8 +128,17 @@ export class Controls {
     const {taps}=this,on=(k:string)=>+(this.down.has(k)||taps.has(k)),b=(i:number)=>this.spent.has(i)?0:this.buttons[i]??0,riding=this.host.riding(),shut=this.host.reading()||this.host.panel();
     const [px,py]=shut?[0,0]:[this.axes[0],-this.axes[1]];
     const x=on("right")-on("left")+px+this.stick.x,y=on("up")-on("down")+(riding&&(b(7)||b(6))?b(7)-b(6):py)+this.stick.y;
+    if(riding==="plane"){const cmd=this.fly(on,b,shut);taps.clear();return cmd}
     const out={x:clamp(x,-1,1),y:clamp(y,-1,1),sprint:!!on("run")||b(10)>0||b(5)>0||!!(riding?this.stick.push:this.stick.run),jump:!shut&&(!!on("hop")||b(0)>0),act:!shut&&(!!on("act")||!!on("click")||b(1)>0||b(2)>0),reset:!shut&&(!!on("reset")||b(8)>0),view:this.host.view()};
     taps.clear();return out;
+  }
+  // Stick, rudder and throttle. A key eases in, so a tap trims and a hold throws. Pulling back climbs unless the camera is inverted too.
+  fly(on:(k:string)=>number,b:(i:number)=>number,shut:boolean):Command{
+    const soft=(n:number)=>n*(.45+.55*Math.abs(n)),key=(i:number,a:number)=>{const l=this.lean;return l[i]=a?a*Math.min(1,l[i]*a>0?Math.abs(l[i])+.06:.4):0},pad=shut?[0,0]:this.axes,{x:sx,y:sy}=this.stick;
+    // Whoever still has the throttle key down as he pulls back means the pull. Such a pair is no throttle either way.
+    const {invert}=this.host.settings(),both=on("up")&&on("down"),nose=key(1,both?invert?1:-1:on("up")-on("down")),hand=soft(sy)-soft(pad[1]),y=clamp((both?0:nose)+hand,-1,1),tip=clamp(nose+hand,-1,1),x=clamp(key(0,on("right")-on("left"))+soft(pad[0])+soft(sx)*(this.stick.run?1:.6),-1,1);
+    return {x,y,pitch:invert?tip:-tip,yaw:clamp(+this.down.has("act")-on("veer")+b(5)-b(4)+this.wing.yaw,-1,1),power:clamp(on("run")-on("slow")+b(7)-b(6),-1,1),throttle:this.wing.throttle,
+      sprint:!!on("run")||b(7)>.5,jump:!shut&&(!!on("hop")||b(0)>0),act:!shut&&(!!on("act")||b(1)>0||b(2)>0),reset:!shut&&(!!on("reset")||b(8)>0),view:this.host.view()};
   }
   rumble(strong:number,weak:number,ms:number){
     const now=performance.now(),power=strong+weak;if(now<this.buzzed&&power<=this.power)return;this.buzzed=now+ms*.5;this.power=power;
@@ -138,6 +147,6 @@ export class Controls {
       else if(this.using==="touch")navigator.vibrate?.(Math.round(clamp(ms*Math.max(strong,weak*.6)*.4,5,55)));
     }catch{}
   }
-  clear=()=>{this.down.clear();this.fingers.clear();this.stick={x:0,y:0,run:false};this.axes=[0,0,0,0];this.taps.clear();this.stale=true;this.drag=this.paper=undefined};
+  clear=()=>{this.wing={yaw:0};this.down.clear();this.fingers.clear();this.stick={x:0,y:0,run:false};this.axes=[0,0,0,0];this.taps.clear();this.stale=true;this.drag=this.paper=undefined};
   dispose(){this.off.abort();this.clear();if(this.locked){this.asked=false;document.exitPointerLock()}}
 }

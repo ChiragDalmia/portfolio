@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { closed,tally } from "../city/bowl.ts";
+import { Coach } from "../city/coach.ts";
 import { works } from "../city/guide.ts";
 import { plan } from "../city/plan.ts";
 import { speed } from "../city/ride.ts";
@@ -42,7 +43,7 @@ test("every named building opens and lets you out, and no other has a door",()=>
   assert.deepEqual(bad,[]);assert.ok(kinds.size>18,[...kinds].join());
   for(const o of city.buildings.filter(o=>!named.has(o)).slice(0,60)){const x=o.x+Math.sin(o.yaw)*(o.d/2+1),z=o.z+Math.cos(o.yaw)*(o.d/2+1);put(g,{x,z});b.step();assert.ok(!/^Go into/.test(g.prompt?.text??"")||town.doors.some(d=>Math.hypot(d.x-x,d.z-z)<2.4),"a nameless building opens")}
 });
-test("three tests at We Know Training earn three certificates, and those open better work",()=>{
+test("three tests at Safe Enough earn three certificates, and those open better work",()=>{
   const {town,b,g,far}=start({mission:6,done:false,cash:100,owned:["moto","taxi"]}),d=town.doors.find(o=>o.kind==="school"),s=town.school;put(g,{x:d.x+Math.sin(d.yaw),z:d.z+Math.cos(d.yaw),y:d.y});b.press("Go into "+d.name,d,{near:.5});
   b.press("Ask about",town.room.mark("desk"),{near:.4});b.choose("Hazard");const bays=["flammable","corrosive","gas under pressure","toxic"];
   while(s.now==="labels")if(!s.held)b.press("Pick up",s.drums.filter(o=>!o.done).sort((p,q)=>far(p)-far(q))[0],{near:.5,seconds:30});else b.press("Put it with "+bays[s.held.is%4],town.room.mark("bay"+s.held.is%4),{near:.4,seconds:30});
@@ -67,6 +68,22 @@ const work=({town,b,g},kind)=>{
     b.until(()=>!town.jobs.now||kind==="boat"&&j.stage<3&&Math.hypot(q.x-g.hero.x,q.z-g.hero.z)<24||JSON.stringify(town.goal)!==JSON.stringify(q)||g.prompt&&!other.test(g.prompt.text),()=>town.goal??g.hero,{near:2.4,seconds:160});if(town.menu)return;if(g.prompt&&town.jobs.now&&!other.test(g.prompt.text))b.tap("act");b.wait(.1)}
 };
 const all={cash:100,owned:["moto","taxi"],shops:{mango:shop}};
+test("a car just bought stands in sight of the door, and the arrow is on it until he gets in",()=>{
+  const {town,b,g}=start({done:true,cash:3000}),d=town.doors.find(o=>o.kind==="garage");town.enter(d);assert.ok(town.buy("hatch"));assert.equal(town.todo,"Get in your hatchback");town.exit();b.wait(.1);
+  const c=g.vehicle("own-hatch"),h=g.hero,to=Math.atan2(c.x-h.x,c.z-h.z),turn=a=>Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));
+  assert.ok(Math.hypot(c.x-h.x,c.z-h.z)<24,"it is "+Math.hypot(c.x-h.x,c.z-h.z)+" m away");assert.ok(turn(to-h.yaw)<.6,"in front of him");assert.ok(turn(to+Math.PI-c.yaw)<.5,"and facing him");assert.ok(town.doors.every(o=>Math.hypot(o.x-c.x,o.z-c.z)>4),"clear of every door");
+  assert.equal(town.goal,c);b.board("own-hatch",{seconds:30});b.wait(.1);assert.equal(town.gift,undefined);assert.notEqual(town.goal,c);
+});
+test("the taxi he is left with takes a fare first, and any other day a stranger's taxi takes none",()=>{
+  const t=start({done:true}),{town,b,g,far}=t,coach=new Coach(new Set()),idea=()=>coach.idea(town);assert.match(idea().text,/Bowl|Box|jump|flat|buoy/);const c=g.car("taxi","taxi",g.hero.x+3,g.hero.z,0,"#fc0");assert.equal(idea().text,"Take the taxi out");g.enter(c);b.wait(.1);assert.equal(idea().text,"Pick up a fare");
+  const d=town.doors.filter(o=>o.building.style==="deco").sort((p,q)=>far(p)-far(q))[0];assert.deepEqual([idea().x,idea().z],[d.x,d.z]);b.press("Pick up a fare",d,{near:7});assert.equal(town.jobs.now.kind,"taxi");assert.equal(idea(),undefined);town.jobs.settle();assert.notEqual(idea().text,"Pick up a fare","once is enough");
+  town.story.done=false;assert.equal(town.hires(c),false);assert.equal(idea(),undefined);
+});
+test("what is left to do leads somewhere he can do it from where he sits",()=>{
+  const {town,b,g}=start({done:true,best:{bowl:9,box:9,air:9,flat:9}}),coach=new Coach(new Set()),car=g.cars.find(c=>!c.driver&&c.model==="hatch");g.enter(car);b.wait(.1);let i=coach.idea(town);
+  assert.equal(i.text,"Get a boat for the buoy run");const boat=g.cars.find(c=>c.x===i.x&&c.z===i.z);assert.ok(boat,"the arrow is on a boat");g.leave();put(g,boat);g.enter(boat);b.wait(.1);i=coach.idea(town);assert.equal(i.text,"Hit the buoys");assert.ok(town.games.buoys.some(p=>p.x===i.x&&p.z===i.z));
+  town.games.best.buoy=9;assert.equal(coach.idea(town),undefined);
+});
 test("a taxi fare is picked up, dropped off and paid",()=>{
   const t=start(all),{town,b,g,far}=t;b.fetch("own-taxi","taxi");const d=town.doors.filter(o=>o.building.style==="deco").sort((p,q)=>far(p)-far(q))[0];b.press("Pick up a fare",d,{near:7});work(t,"taxi");assert.ok(g.cash>120,"paid "+(g.cash-100));
 });

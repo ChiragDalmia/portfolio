@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {gunzipSync} from "node:zlib";
+import {gunzipSync,gzipSync} from "node:zlib";
 import {test} from "node:test";
 import {garage} from "../city/garage.ts";
 import {readModels} from "../city/model.ts";
@@ -21,7 +21,8 @@ test("two builds agree, every name matches its contents and the game asks for th
   assert.equal(pack,manifest.models,"Run node tools/city/build.ts and commit city/pack.ts");
   assert.equal(files.get(pack)[9],255);
   assert.ok(files.get(pack).length<56*1024);
-  for(const name of Object.values(manifest.sound))assert.ok(files.get(name).length<96*1024);
+  // What travels: scores are text and pack to a third.
+  for(const name of Object.values(manifest.sound))assert.ok(gzipSync(files.get(name)).length<38*1024,name+" is "+gzipSync(files.get(name)).length);
 });
 test("the pack returns each model as drawn, with a sound rig, and every vehicle and character has one",()=>{
   const all=readModels(Uint8Array.from(gunzipSync(files.get(pack))).buffer);
