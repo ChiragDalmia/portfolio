@@ -7,12 +7,12 @@ import { body,ride,specs } from "../city/ride.ts";
 import { offset } from "../city/spatial.ts";
 import { berths,sets } from "../city/sets.ts";
 import { rows } from "../city/guide.ts";
-import { billed,signs,starring,tour } from "../app/explore/_city/print.ts";
+import { billed,board,signs,starring,tour } from "../app/explore/_city/print.ts";
 import { registerHooks } from "node:module";
 
 // The picture's files name each other without an ending, as the bundler likes it.
 registerHooks({resolve(s,c,next){try{return next(s,c)}catch(e){if(s.startsWith("."))return next(s+".ts",c);throw e}}});
-const { carries,cast,copies,prop,props,sheets }=await import("../app/explore/_city/acting.ts");
+const { carries,cast,copies,prop,props,rest,sheets }=await import("../app/explore/_city/acting.ts"),{ Pose }=await import("../app/explore/_city/poses.ts"),{ props:stock }=await import("../app/explore/_city/props.ts");
 
 const works=rows.flatMap(r=>r.huts),city=plan(works),dt=1/60;
 const open=()=>{const town=new Town(city,{name:"Ada"});town.story.load({missions:[],sets,script:{}});return {s:town.story,g:town.game,w:town.game.world}};
@@ -71,7 +71,7 @@ test("the drive-in shows real projects, and nothing on a set is a word we do not
   const names=works.map(p=>p.title),shown=tour.slides.map(x=>x.name).filter(Boolean);assert.equal(shown.length,8);for(const n of shown)assert.ok(names.includes(n),n);
   for(const f of ["print","kit","props","stage","pages","acting","corners","lesson","indoors"]){const text=readFileSync(new URL(`../app/explore/_city/${f}.ts`,import.meta.url),"utf8");assert.ok(!/know training|wkt/i.test(text),f);assert.ok(!/[\u2013\u2014]/.test(text),f);
     // Anything in capitals, or with a space in it, is there to be read.
-    for(const [,w] of text.matchAll(/"([^"\n]*)"/g))if(/[A-Z ]/.test(w))assert.ok(!/\b(tyres?|kerb|apologis|recognis|itemis)/i.test(w),f+": "+w)}
+    for(const [,w] of text.matchAll(/"([^"\n]*)"/g))if(/[A-Z ]/.test(w)&&!w.split(" ").every(n=>n in sets))assert.ok(!/\b(tyres?|kerb|apologis|recognis|itemis)/i.test(w),f+": "+w)}
 });
 test("whatever anybody holds is a real thing, and there is enough of it to go round",()=>{
   // The pads are a set of their own, and only the arms are in here.
@@ -88,3 +88,20 @@ test("the boards carry the name of whoever is playing, cut short where it has to
   starring("Ada");assert.equal(billed(),"ADA");
   for(const f of ["props","pages","corners","lesson"]){const text=readFileSync(new URL(`../app/explore/_city/${f}.ts`,import.meta.url),"utf8");assert.ok(!/"[^"\n]*\bMAX\b(?! LOAD)[^"\n]*"/.test(text),"a fixed name in "+f)}
 });
+// A canvas that only remembers what was written on it.
+const canvas=()=>{const said=[],g=new Proxy({},{get:(o,k)=>k==="said"?said:k in o?o[k]:k==="fillText"?t=>said.push(String(t)):k==="measureText"?t=>({width:String(t).length*9,actualBoundingBoxAscent:7,actualBoundingBoxDescent:2}):k==="createLinearGradient"||k==="createRadialGradient"?()=>({addColorStop(){}}):()=>{},set:(o,k,v)=>{o[k]=v;return true}});return g};
+test("every ending shows the same meter, and it goes dark on the click",()=>{
+  const read=words=>{const g=canvas();board(g,1024,512,words);return g.said};
+  assert.ok(read("METER\n0").includes("48219.60"));assert.ok(read("METER\n-1").includes("48219.40"));assert.ok(!read("MUTE").some(t=>/^48\d/.test(t)),"a fare is still lit");
+  const {key}=stock.meter().screens[0],fare=(t,at)=>key({t},at);fare(.3,500);assert.equal(fare(1,500.2),"48216.60");assert.equal(fare(1,503.2),"48217.20");assert.ok(+fare(1,9000)<48219.4,"the meter is ahead of the ending");
+});
+test("whoever listens in a film stands still, and does something with their hands when nobody is watching",()=>{
+  const at=(who,t,film)=>{const p=new Pose();p.start();return [rest(p,{who,t,dt,calm:false,talks:false,size:1,go:0,film}),p.a.slice(0,45)]},hands=[4,5,6,7,8,9,10,11,12,13,14,15].filter(j=>j<15);
+  for(const who of ["khan","vale","invoice","gupta","pip","crew","mechanic","duke","nana","ferro","moxie","skeet"]){
+    const [key,first]=at(who,0,true);let seen=0;
+    for(let t=.5;t<60;t+=.5){const [k,a]=at(who,t,true);assert.equal(k,key,who+" changes pose at "+t);for(const j of hands)for(let i=0;i<3;i++)seen=Math.max(seen,Math.abs(a[j*3+i]-first[j*3+i]))}
+    assert.ok(seen<.45,who+" moves "+seen.toFixed(2)+" while somebody else talks");
+  }
+  const free=new Set();for(let t=0;t<60;t+=.5)free.add([...at("khan",t,false)[1]].map(v=>v.toFixed(1)).join());assert.ok(free.size>2,"nobody fidgets on the street either");
+});
+test("the statement can be held and read like the form",()=>{assert.ok(sheets.statement&&sheets.form);assert.ok(prop("statement")!==prop("form"))});

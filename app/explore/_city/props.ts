@@ -512,9 +512,10 @@ function meter():Prop{
   k.print(-.33,.78,.01,.13,.17,(g,w,h)=>{g.fillStyle="#e9dfc6";g.fillRect(0,0,w,h);g.fillStyle="#7e95a3";g.fillRect(w*.08,h*.07,w*.84,h*.72);car(g,w*.58,h*.76,w*.66,"#e0a72c");g.fillStyle="#3a2a20";g.beginPath();g.arc(w*.26,h*.38,w*.09,0,7);g.fill();g.fillRect(w*.18,h*.48,w*.17,h*.3);g.beginPath();g.arc(w*.45,h*.55,w*.065,0,7);g.fill();g.fillRect(w*.39,h*.62,w*.12,h*.17)},{px:1400,warm:.8});
   under.lamp(0,.8,.5,.35);
   flap.k("cloth");for(let i=0;i<8;i++){const at=(n:number,z:number,y:number):XYZ=>[(n/4-1)*.97,y+Math.sin(n*2.1)*.02*z,-1.95-z*(.98+.03*Math.sin(n*1.7))];flap.quad(at(i+1,0,.98),at(i,0,.98),at(i,1,1.1),at(i+1,1,1.1),"#a39a78",1-.05*(i%2));flap.quad(at(i+1,1,1.1),at(i,1,1.1),at(i,1.03,.98),at(i+1,1.03,.98),"#8f8768")}
-  const fare=(t:number)=>(48211.4+Math.floor(t)*.2).toFixed(2);
+  // It runs from the moment the cover is off, and never past what it reads at the end of the story.
+  let bare=0;const fare=(p:{t:number},t:number)=>{if(p.t<.5)bare=t;return (48216.6+Math.min(8,Math.max(0,Math.floor(t-bare)))*.2).toFixed(2)};
   return {kit:under,parts:[{kit:k,pose:p=>({show:p.t>.5})},{kit:flap,pose:p=>({show:p.t>0&&p.t<.5})}],screens:[
-    {at:[[0,.845,.0125]],w:.37,h:.13,px:[592,208],glow:1.5,key:(_p,t)=>fare(t),draw(g,w,h,_p,t){digits(g,w,h,fare(t))}},
+    {at:[[0,.845,.0125]],w:.37,h:.13,px:[592,208],glow:1.5,key:fare,draw(g,w,h,p,t){digits(g,w,h,fare(p,t))}},
     // From outside it is only a red light that comes and goes under the hem.
     {at:[[0,.03,0]],w:3.6,h:6.2,px:[116,200],glow:1.6,yaw:Math.PI,pitch:-Math.PI/2,key:(_p,t)=>t%1<.5?1:0,draw(g,w,h,_p,t){const c=g.createRadialGradient(w/2,h/2,w*.2,w/2,h/2,w*.5);c.addColorStop(0,"rgba(255,58,40,"+(t%1<.5?.5:.22)+")");c.addColorStop(1,"rgba(255,58,40,0)");g.save();g.translate(0,h/2);g.scale(1,h/w);g.translate(0,-h/2+(h-w)/2-(h-w)/2);g.fillStyle=c;g.fillRect(0,-h,w,h*3);g.restore()}}]};
 }
