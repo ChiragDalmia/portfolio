@@ -272,7 +272,7 @@ const cm=new T.Matrix4(),m=new T.Matrix4();
 class Stock implements Better {
   swap=0;due=false;meshes:T.InstancedMesh[]=[];box:number[];near:number;mid:number;far:number;room:number;
   constructor(shape:Shape,solids:T.BufferGeometry[],field:Field,paint:T.Material,cast:T.Material,small:boolean){
-    const [a,b]=shape.near??[small?7:13,small?20:38];this.near=small?a*.7:a;this.mid=small?b*.7:b;this.far=field.far;this.box=[...shape.low.map(v=>v*100),shape.span*100];this.room=field.seen.instanceMatrix.count;
+    const [a,b]=shape.near??[small?7:10,small?20:34];this.near=small?a*.6:a;this.mid=small?b*.5:b;this.far=field.far;this.box=[...shape.low.map(v=>v*100),shape.span*100];this.room=field.seen.instanceMatrix.count;
     for(const g of solids){const o=new T.InstancedMesh(g,paint,this.room) as T.InstancedMesh&{shade?:T.Material};o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(this.room*3).fill(1),3);o.shade=cast;o.frustumCulled=false;o.layers.enable(MOVING);o.count=0;o.visible=false;this.meshes.push(o)}
   }
   sort(from:Float32Array,tint:Float32Array|undefined,n:number,x:number,z:number){
