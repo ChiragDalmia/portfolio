@@ -2,7 +2,7 @@ import * as T from "three";
 import { clamp,offset } from "../../../city/spatial";
 import { coast,north,shore,southern,west,easternmost } from "../../../city/land";
 import { finish,house,start } from "../../../city/games";
-import type { Records } from "../../../city/games";
+import type { Board } from "../../../city/games";
 import type { Game } from "../../../city/game";
 import type { Town } from "../../../city/town";
 import { Mesh,type Geometry } from "../../../city/mesh";
@@ -32,8 +32,8 @@ export function coastMap(){
 }
 // Every sign reads from behind as well, and an arrow still points the way the road goes.
 const twice=(signs:Sign[])=>signs.flatMap(s=>[s,{...s,yaw:s.yaw+Math.PI,text:s.text.replace(/[<>]/g,c=>c==="<"?">":"<")}]);
-const titles:Record<keyof Records,string>={bowl:"BOWLING",box:"PAD WORK",air:"LONGEST JUMP",flat:"FLAT OUT",buoy:"BUOY RUN",sky:"SKY RINGS"},games=Object.keys(titles) as (keyof Records)[];
-const mark=(id:keyof Records,n:number)=>id==="air"?n+" M":id==="flat"||id==="buoy"?n.toFixed(1)+" S":id==="sky"?n+" OF 9":String(n);
+const titles:Record<Board,string>={bowl:"BOWLING",box:"PAD WORK",air:"LONGEST JUMP",flat:"FLAT OUT",buoy:"BUOY RUN",sky:"SKY RINGS"},games=Object.keys(titles) as (Board)[];
+const mark=(id:Board,n:number)=>id==="air"?n+" M":id==="flat"||id==="buoy"?n.toFixed(1)+" S":id==="sky"?n+" OF 9":String(n);
 // One sheet, a row for each board: the game, and the name and number at the top of it.
 class Tally {
   c=sheet(512,256*games.length);t=picture(this.c);mesh:T.Mesh;text:string[]=[];

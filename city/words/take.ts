@@ -48,11 +48,13 @@ export const words:Record<string,Line>={
   "take-wide-2":["nana","Three tenths, gone. Forget it."],
   "take-wide-3":["nana","Wall's not on the line."],
   "take-wide-4":["nana","Brake sooner. Leave faster."],
-  // Duke, alongside. One of:
+  // Duke, alongside. Two before the rain, two in it and two after it:
   "take-duke-1":["duke","They came to see me win!"],
   "take-duke-2":["duke","My helmet's got my face on it! Look!"],
   "take-duke-3":["duke","My hair's getting wet! It's insured!"],
   "take-duke-4":["duke","I've practiced my wave! I need this!"],
+  "take-duke-5":["duke","Is it dry? Nobody tells me anything!"],
+  "take-duke-6":["duke","I'm winning! Am I winning? Somebody read me the board!"],
   // Last lap. He pulls level down the back straight, and again into the last corner:
   "take-level-1":["nana","He's level. Hold your line."],
   "take-level-2":["duke","I can see my face in your door!"],

@@ -33,7 +33,7 @@ export class Booth {
   // A film knows what is said next, so the music does not breathe in and out between two sentences. With more than a second to go it does.
   duck(story:Story,time:number){
     const {line,queue,film,heat}=story,next=queue.length?queue[0].at-time:film&&film.shots[film.i+1]?.say?.length?film.len-film.t:9;
-    if(line)this.stage.hush(!this.taped(story)?3:heat>.5?2:1);else if(next>1)this.stage.hush(0);
+    if(story.n.silent)this.stage.hush(4);else if(line)this.stage.hush(!this.taped(story)?3:heat>.5?2:1);else if(next>1)this.stage.hush(0);
   }
   update(story:Story,game:Game,ear:Ear,now:number){
     const {line}=story,own=(id?:string)=>id&&story.voiced(id)?id:undefined;

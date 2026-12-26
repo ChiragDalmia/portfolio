@@ -10,8 +10,9 @@ type Slot={shape:BiquadFilterNode;out:GainNode;pan:StereoPannerNode;echo:GainNod
 export const follow=(v:AudioParam,value:number,now:number,ease=.06)=>v.setTargetAtTime(value,now,ease);
 // What is left of the music, the world and the engines under a line, and how many decibels the middle of the music gives away.
 // For a recording the music sinks. In a chase it stays up and gives away only its middle. A mumble says nothing that the caption does not, so hardly anything moves for it.
-export type Room=0|1|2|3;
-const room:Record<Room,number[]>={0:[1,1,1,0],1:[.36,.42,.36,0],2:[.64,.42,.36,-7],3:[.72,.75,.75,-2]};
+// Four is a silence the story asked for. Only a voice is heard in it.
+export type Room=0|1|2|3|4;
+const room:Record<Room,number[]>={0:[1,1,1,0],1:[.36,.42,.36,0],2:[.64,.42,.36,-7],3:[.72,.75,.75,-2],4:[0,.04,.04,0]};
 // Whatever this voice was told to do from then on.
 const forget=(s:Slot,at:number)=>{for(const v of [s.out.gain,s.shape.frequency,s.pan.pan,s.echo.gain])v.cancelScheduledValues(at)};
 
