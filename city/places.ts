@@ -46,7 +46,7 @@ export function places(k:Tools){
   const site=kit(k);
   opening(site);pier(site);climb(k,site);sundial(k,site);plaza(site);island(site);kink(k,site);marina(k,site);yard(site);works(k,site);lots(k,site);skate(site);drivein(k,site);meadow(k,site);corner(k,site);
   run(k,site,-144,-142,0,3,[["Mango Records","#e8694f"],["Hot Dang Dogs","#57b0a8"],["Tiki Tattoo","#f7d488"],["Pawn Stars Moon","#ef8f8f"],["Neon Nails","#7a9fd6"],["Guava Grill","#f2a65a"]]);
-  run(k,site,-143,-15,Math.PI,2,[["Bongo Bikes","#7a9fd6"],["Disco Dentist","#ef8f8f"],["Lime Lounge","#57b0a8"],["Taco Tuesday","#f2a65a"]]);
+  run(k,site,-143,-15,Math.PI,2,[["Bongo Boards","#7a9fd6"],["Disco Dentist","#ef8f8f"],["Lime Lounge","#57b0a8"],["Taco Tuesday","#f2a65a"]]);
 }
 const party=["#ff6f61","#2fa6a0","#ffb52e","#ff9ec0","#fff1ce"];
 // The first thing anyone sees out on the water: a boat with the key in it.
