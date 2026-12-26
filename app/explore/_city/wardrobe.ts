@@ -11,9 +11,11 @@ export const looks:Record<string,string>={
   retiree:"tweed argyle vest waistcoat cardigan sky blair pink rose exec plum",lifeguard:"gym swim fit sun",tourist:"polo sky brown argyle red shirt blond wave vest cardigan rose tee pink plum mint zipper disco blair",
   detector:"vest argyle polo tweed sky",yogi:"fit mint sun tee plum gym wave",dancer:"disco glam zipper plum fit hood wave red track brown",suit:"navy black waistcoat shirt tweed exec pink blair",
   foodie:"cardigan sky red shirt brown argyle polo track rose plum exec disco tee mint pink",skater:"zipper fit tee glam hood track cowl brown wave",preacher:"waistcoat tweed black navy cardigan",mime:"mime",
-  goon:"black waistcoat navy shirt",cop:"patrol",crew:"worker",mechanic:"worker",clerk:"shirt sky cardigan waistcoat exec tee pink rose plum",cook:"chef",sailor:"ferro",bather:"swim gym sun fit",
+  goon:"black waistcoat navy shirt",cop:"patrol",crew:"worker",mechanic:"worker",clerk:"shirt sky cardigan waistcoat exec tee pink rose plum",cook:"chef",sailor:"ferro",bather:"swim sun",
 };
 export const women=new Set("glam pink girl fit sun blair tee mint disco exec rose zipper moxie nana gupta plum chef".split(" "));
+// What nobody walks about town in.
+export const swimwear=new Set(["swim","sun"]);
 const ink=(s:string)=>s.split(" ").map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255) as unknown as Ink);
 // Natural colours only. The first of every set is what the clothes were made in.
 const sets:Record<string,(Ink|undefined)[]>={
@@ -40,13 +42,15 @@ const pickings=(cast:string)=>{const s=dyes[cast]??"xxx",top=sets[s[0]],bottom=s
 export class Wardrobe {
   worn=new Map<string,Look>();pool=new Set<string>();private swept=0;
   // Whoever is suddenly somewhere else has become somebody else. "cost" says how dear a body is that is not here yet.
-  keep(id:string,kind:string,name:string,x:number,z:number,time:number,cost:(cast:string)=>number=()=>0):Look{
-    const w=this.worn.get(id);if(w){const jump=Math.hypot(w.x-x,w.z-z)>8+70*Math.max(0,time-w.t);w.x=x;w.z=z;w.t=time;if(!jump||w.own)return w}
+  keep(id:string,kind:string,name:string,x:number,z:number,time:number,cost:(cast:string)=>number=()=>0,beach=true,seen=false):Look{
+    const w=this.worn.get(id);if(w){const jump=Math.hypot(w.x-x,w.z-z)>8+70*Math.max(0,time-w.t);w.x=x;w.z=z;w.t=time;if(w.own||!jump&&(beach||seen||!swimwear.has(w.cast)))return w}
     if(time-this.swept>20){this.swept=time;for(const [k,o] of this.worn)if(time-o.t>150)this.worn.delete(k)}
-    return this.dress(id,kind,name,x,z,time,cost);
+    return this.dress(id,kind,name,x,z,time,cost,beach);
   }
-  dress(id:string,kind:string,name:string,x:number,z:number,time:number,cost:(cast:string)=>number):Look{
+  dress(id:string,kind:string,name:string,x:number,z:number,time:number,cost:(cast:string)=>number,beach=true):Look{
     const own=id in looks,h=hash(id+Math.round(x)+","+Math.round(z)),near:{o:Look;d:number}[]=[];let l=(looks[own?id:kind]??looks.tourist).split(" ");
+    // Once the sun is down, or away from the sand, they have put something on.
+    if(!beach){const on=l.filter(c=>!swimwear.has(c));if(on.length)l=on}
     // "Guest" and "Clerk" are nobody's name, so they may be either.
     if(l.length>1&&name&&name!=="Guest"&&name!=="Clerk"){const he=hes.has(name),same=l.filter(c=>women.has(c)!==he);if(same.length)l=same}
     for(const [k,o] of this.worn)if(k!==id){const d=Math.hypot(o.x-x,o.z-z);if(d<95)near.push({o,d})}
