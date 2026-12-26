@@ -11,7 +11,7 @@ export class Hunt {
   constructor(game:Game){this.game=game}
   // Bends a car's speed towards what it wants. Tyres on the road, please.
   push(c:Vehicle,x:number,z:number,k:number,dt:number){
-    if(!c.ground||c.daze||c.sunk)return;const e=1-Math.exp(-k*dt);c.vx+=(x-c.vx)*e;c.vz+=(z-c.vz)*e;if(Math.hypot(x,z)>3)c.yaw+=wrap(Math.atan2(x,z)-c.yaw)*(1-Math.exp(-(k+2)*dt));
+    if(!c.ground||c.daze||c.sunk)return;const px=x-c.vx,pz=z-c.vz,e=Math.min(1-Math.exp(-k*dt),18*dt/(Math.hypot(px,pz)||1));c.vx+=px*e;c.vz+=pz*e;if(Math.hypot(x,z)>3)c.yaw+=wrap(Math.atan2(x,z)-c.yaw)*(1-Math.exp(-(k+2)*dt));
   }
   step(cars:Vehicle[],pace:number,dt:number){
     const g=this.game,h=g.hero,v=Math.hypot(h.vx,h.vz),fx=v>3?h.vx/v:Math.sin(h.yaw),fz=v>3?h.vz/v:Math.cos(h.yaw);let round=0;

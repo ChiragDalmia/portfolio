@@ -5,6 +5,7 @@ import { extras,places,shows,squares,tops,type Late,type Tools } from "./places.
 import { mooring,paints,props,type PropKind } from "./props.ts";
 import { along,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,street,junctions,track,ways,west,type Track } from "./land.ts";
 import type { Stock } from "./stock.ts";
+import { specs } from "./ride.ts";
 
 // Everything that stands in the city, from one seed, so nothing about the map has to be downloaded.
 export type Block=Point&{w:number;d:number;yaw:number;base:number;top:number;rise:number;kind:"wall"|"deck"|"ramp"|"rail"|"pool";plain?:boolean;hang?:number;fill?:string;wave?:boolean};
@@ -135,23 +136,23 @@ export function plan(works:Work[]=[]):Plan{
   buildings.push({style:"yacht",x:yacht.x,z:yacht.z,w:12,d:58,h:9,yaw:0,base:0,color:"#fdf8ee",seed:9});
   spot("yacht",yacht.x,yacht.z-25,0,.7);spot("deck",yacht.x,yacht.z-12,0,2.7);spot("safe",yacht.x,yacht.z+16.5,0,5.8);
   // The drawbridge stands open. Take it fast.
-  const rise=9.4,gap=[236,262];
+  const rise=9.4,gap=[242,256];
   block("ramp",65,-30,17,50,Math.PI/2,-9,(street+5.4)/2+.02,4.2);
-  block("ramp",150,-30,17,120,Math.PI/2,3.4,(5.4+rise)/2,rise-5.4).hang=1.2;block("ramp",(210+gap[0])/2,-30,17,gap[0]-210,Math.PI/2,rise-1.2,rise+2.2,4.4).hang=1.2;
-  block("ramp",(gap[1]+288)/2,-30,17,288-gap[1],-Math.PI/2,rise-1.2,rise+2.2,4.4).hang=1.2;
+  block("ramp",150,-30,17,120,Math.PI/2,3.4,(5.4+rise)/2,rise-5.4).hang=1.2;block("ramp",(210+gap[0])/2,-30,17,gap[0]-210,Math.PI/2,rise-1.2,rise+2.8,5.6).hang=1.2;
+  block("ramp",(gap[1]+288)/2,-30,17,288-gap[1],-Math.PI/2,rise-1.2,rise+2.8,5.6).hang=1.2;
   block("ramp",329,-30,17,82,-Math.PI/2,-6,(rise+3.2)/2,rise-3.2);
   for(const s of [-1,1]){
     block("rail",150,-30+s*8.3,.4,120,Math.PI/2,4,(5.4+rise)/2+.9,rise-5.4);block("rail",329,-30+s*8.3,.4,82,-Math.PI/2,0,(rise+3.2)/2+.9,rise-3.2);
     block("rail",67,-30+s*8.3,.4,46,Math.PI/2,-6,street+4.068,3.864);
   }
-  ramps.push({x:223,z:-30,yaw:Math.PI/2,y:rise},{x:275,z:-30,yaw:-Math.PI/2,y:rise});spot("bridge",40,-30,Math.PI/2);
+  ramps.push({x:226,z:-30,yaw:Math.PI/2,y:rise},{x:272,z:-30,yaw:-Math.PI/2,y:rise});spot("bridge",40,-30,Math.PI/2);
   // Marina quays and jetties.
   block("deck",62,427,8,78,0,-3,street+.1);block("deck",112,388,108,8,0,-3,street+.1);block("deck",112,466,108,8,0,-3,street+.1);
-  for(const [i,x] of [86,108,130].entries()){block("deck",x,412,3.6,42,0,-.6,.75);block("ramp",x,390.6,3.4,4,0,-1,.98,-.5);if(i<2)raise("sail",x+5.4,410+i*6,3.4,11,9,0,pick(paints),undefined,true).base=0}
+  for(const [i,x] of [86,108,130].entries()){block("deck",x,412,3.6,42,0,-.6,.75);block("ramp",x,390.6,3.4,4,0,-1,.98,-.5);if(i<2)raise("sail",x+5.4,410+i*15,3.4,11,9,0,pick(paints),undefined,true).base=0}
   for(const b of blocks.slice(-3))if(b.kind==="wall"){b.base=-1;b.top=1.4}
   // Ramps out at sea, a stunt park up north and the first jump on the beach.
-  for(const [x,z,yaw] of [[196,-150,2.9],[232,36,.3],[210,-372,2.4],[300,-120,1.2],[290,96,3.6]]){block("ramp",x,z,7,13,yaw,-1.4,.9,3.4).wave=true;ramps.push({x,z,yaw,y:0})}
-  kicker(108,-297,-.1,7,11,2.7);hold(96,-96,7.5);
+  for(const [x,z,yaw] of [[196,-150,2.9],[232,36,.3],[210,-372,2.4],[300,-120,1.2],[290,96,3.6]]){block("ramp",x,z,7,13,yaw,-1.4,1.2,4).wave=true;ramps.push({x,z,yaw,y:0})}
+  kicker(113,-285.5,-.1,7,11,4);hold(96,-96,7.5);
   const park={x:-296,z:-476};
   block("deck",park.x,park.z,26,16,0,0,4.6);block("ramp",park.x,park.z-19,12,22,0,0,2.4,3.5+.9);block("ramp",park.x,park.z+19,12,22,Math.PI,0,2.4,4.4);
   kicker(park.x+34,park.z-8,Math.PI/2,9,13,3.4);kicker(park.x-36,park.z+12,-Math.PI/2+.5,8,12,3.2);kicker(park.x+20,park.z+30,1.1,8,12,2.8);hold(park.x,park.z,42);spot("park",park.x,park.z+36,Math.PI);
@@ -306,9 +307,9 @@ export function plan(works:Work[]=[]):Plan{
   car("plane",303,-226,.15,"#f0483e",{y:0});car("launch",297,-240,.2,"#f4efe2",{y:0});
   car("gold",hill.x+13,hill.z+4,.9,"#ffc22e",{id:"gold"});car("launch",mooring.x,mooring.z,mooring.yaw,"#24304a",{id:"boat",y:0});car("tug",125.4,434,Math.PI,"#2fa6a0",{y:0});car("jetski",98,440,1.5,"#ffb52e",{y:0});
   car("plane",330,173,-Math.PI/2,"#ffb52e",{id:"wings",y:0});car("launch",341,164,0,"#f4efe2",{y:0});
-  car("plane",478,-104,0,"#9a6be0",{id:"trainer-plane"});car("racer",466,-86,0,"#3a6fd0");car("bmx",62,-300,.4);car("bmx",61,-298,.6);car("bmx",-98,-60,.3);car("moto",-250,416,.5,"#24304a");car("cart",120,300,1.2);
+  car("plane",478,-104,0,"#9a6be0",{id:"trainer-plane"});car("racer",466,-86,0,"#3a6fd0");car("bmx",62,-300,.4);car("bmx",61,-298,.6);car("bmx",-98,-60,.3);car("moto",-250,416,.5,"#24304a");car("cart",120,300,.2);
   car("bus",-300,356.5+10,Math.PI/2,"#ff8a3c");car("moto",park.x+8,park.z+34,2,"#ff7fa5");car("bmx",park.x-6,park.z+35,3);car("buggy",96,-120,.2,"#ff8a3c");car("moto",-97.4,34,.2,"#9a6be0");car("buggy",416,24,2.2,"#f4efe2");
-  car("comet",-160,292,Math.PI/2,"#3a6fd0",{y:deckY});car("camper",72,-398,.3,"#33a7a0");
+  car("comet",-160,292,Math.PI/2,"#3a6fd0",{y:deckY});car("camper",72,-398,.62,"#33a7a0");
 
   // What the people who give out work have ready for him.
   for(const [id,model,x,z,yaw,color] of [["khan-car","convertible",-111,342.3,Math.PI/2,"#33a7a0"],["skeet-car","coupe",39.7,-460,0,"#ff7fa5"],["sprint-loan","comet",39.7,-487,0,"#ffc22e"],["leap-bike","moto",-190,272,Math.PI/2,"#ff7fa5"],
@@ -330,7 +331,7 @@ export function plan(works:Work[]=[]):Plan{
   // Lost parcels, one for every corner worth finding.
   const hide=(x:number,z:number,y=ground(x,z))=>parcels.push({x,z,y,yaw:0});
   for(const [x,z] of [[60,-484],[-33,-214],[-120,-209],[-380,-520],[-270,-544],[-236,-92],[-330,-100],[430,50],[478,-126],[500,40],[-150,52],[-300,480],[-340,300],[8,505],[-60,-520],[72,-52],[117,300],[-372,-330]])hide(x,z);
-  hide(108,-284,street+7.4);hide(249,-30,rise+10);hide(276,-250,pier.y);hide(71,190,tower.base+tower.h);hide(-146,300,deckY);hide(-262,404,street+9);hide(yacht.x,yacht.z+31.4,3.2);
+  hide(110.8,-264,street+7.6);hide(249,-30,rise+9.2);hide(276,-250,pier.y);hide(71,190,tower.base+tower.h);hide(-146,300,deckY);hide(-262,404,street+9);hide(yacht.x,yacht.z+31.4,3.2);
   hide(130,430,.75);hide(196,-140,5);hide(-170,-92,hill.top-14);hide(hill.x+120,hill.z-9,hill.top+4);hide(park.x,park.z,4.6);
 
   // The cast. A home, a habit and a temper each.
@@ -364,6 +365,8 @@ export function plan(works:Work[]=[]):Plan{
     const y=ground(p.x,p.z);if(lost)list.splice(i,1);else if(!held&&Math.abs(y-p.y)>(p.kind==="fence"?.5:.12))p.y=y;
   }
   for(const b of [...blocks])if(b.hang&&b.d>70)for(const t of [-.3,.1,.42])block("wall",b.x+Math.sin(b.yaw)*t*b.d,b.z+Math.cos(b.yaw)*t*b.d,15,2,b.yaw,-8,b.top+t*b.rise-1.2);
+  // What a deck over the water stands on. Nothing on the water goes through it.
+  for(const b of [...blocks])if(b.kind==="deck"&&b.base>1&&!b.plain)for(let i=0,n=Math.floor(b.d/9);i<=n;i++)for(const e of [-1,1]){const u=e*(b.w/2-.4),v=-b.d/2+.5+i*(b.d-1)/Math.max(1,n),x=b.x+Math.cos(b.yaw)*u+Math.sin(b.yaw)*v,z=b.z-Math.sin(b.yaw)*u+Math.cos(b.yaw)*v;if(ground(x,z)<b.base-1)block("wall",x,z,.56,.56,b.yaw,-6,b.base-.1)}
   // Anything chunky drawn on top of a block is as solid as the block.
   for(const b of bits){
     const round=b.kind==="drum"||b.kind==="ball",w=round?b.w*1.7:b.w,d=round?b.w*1.7:b.d,high=b.y+b.h;
@@ -379,6 +382,11 @@ export function plan(works:Work[]=[]):Plan{
   for(const t of tracks)if(t.way.kind==="bridge"||t.way.kind==="hill"||t.way.kind==="track")for(let s=18,i=0;s<t.length-14;s+=17,i++){
     const p=along(t,s),q=offset(p,p.yaw,(i%2?1:-1)*(t.way.width/2-(t.way.kind==="bridge"?.05:-.7)),0),y=t.way.kind==="bridge"?p.y:ground(q.x,q.z);if(t.way.id==="pier"&&p.x>90)continue;
     bits.push({kind:"drum",...q,y,yaw:0,w:.06,h:1.1,d:.05,color:"#3d4a50",glow:0,sides:6},{kind:"drum",...q,y:y+1.1,yaw:0,w:.13,h:.2,d:.11,color:"#ffd9a0",glow:200,sides:8},{kind:"drum",...q,y:y+1.3,yaw:0,w:.18,h:.07,d:.05,color:"#3d4a50",glow:0,sides:8});glows.push({...q,y:y+1.3,color:"#ffd9a0",r:7});
+  }
+  // Nothing grows through a parked car.
+  for(const c of parked)for(let i=list.length;i--;){
+    const p=list[i],dx=p.x-c.x,dz=p.z-c.z;if(p.kind==="lamp"||p.kind==="signal"||dx*dx+dz*dz>64||Math.abs(p.y-ground(c.x,c.z))>2)continue;
+    const s=specs[c.model],sin=Math.sin(c.yaw),cos=Math.cos(c.yaw),u=clamp(dx*sin+dz*cos,-s.spots[s.spots.length-1],s.spots[s.spots.length-1]);if(Math.hypot(dx-sin*u,dz-cos*u)<s.r+props[p.kind][0]+.1)list.splice(i,1);
   }
   // Two under the pier, where the ramps leave no room for a post.
   for(const s of [-1,1])glows.push({x:28,y:4.2,z:-250+s*13,color:"#ffd9a0",r:12});

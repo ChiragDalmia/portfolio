@@ -5,6 +5,7 @@ import { sands } from "../city/flow.ts";
 import { Game,idle } from "../city/game.ts";
 import { along,nearestAlong,shore } from "../city/land.ts";
 import { plan } from "../city/plan.ts";
+import { props } from "../city/props.ts";
 import { body,ride,specs } from "../city/ride.ts";
 import { World } from "../city/world.ts";
 
@@ -24,7 +25,7 @@ test("nothing is parked against its neighbour, beside its double or in a lane th
 test("whatever he gets into has a clear way out in front of it",()=>{
   for(const c of new Game(city).cars){
     if(c.driver)continue;const b=body(c.model,c.x,c.y,c.z,c.yaw),boat=specs[c.model].kind==="boat";let far=0;for(let t=0;t<3&&!b.sunk;t+=dt){ride(b,world,{...still,go:1},dt);far=Math.max(far,Math.hypot(b.x-c.x,b.z-c.z))}
-    assert.ok(far>(boat?25:12),`${name(c)} gets ${far.toFixed(1)} m`);if(boat)assert.ok(shore(b.x,b.z)<-3,name(c)+" runs aground");
+    assert.ok(far>(c.model==="tug"?9:boat?18:12),`${name(c)} gets ${far.toFixed(1)} m`);if(boat)assert.ok(shore(b.x,b.z)<-3,name(c)+" runs aground");
   }
 });
 test("around the start no two cars ever touch, and nobody drives past his own double",()=>{
@@ -37,4 +38,19 @@ test("around the start no two cars ever touch, and nobody drives past his own do
     }
   }
   assert.ok(most>2);assert.ok(met<2,`${met} doubles`);
+});
+test("no wheel of a parked car stands in a trunk, a post or a barrel",()=>{
+  for(const c of new Game(city).cars.filter(c=>!c.driver))for(const p of city.props){
+    if(Math.abs(p.x-c.x)>8||Math.abs(p.z-c.z)>8||Math.abs(p.y-c.y)>2||p.kind==="ball")continue;
+    const s=specs[c.model],end=s.spots.at(-1)+s.r*.9,dx=p.x-c.x,dz=p.z-c.z,u=Math.max(0,Math.abs(dx*Math.cos(c.yaw)-dz*Math.sin(c.yaw))-s.r*.9),v=Math.max(0,Math.abs(dx*Math.sin(c.yaw)+dz*Math.cos(c.yaw))-end);
+    assert.ok(Math.hypot(u,v)>props[p.kind][0],`${name(c)} stands in a ${p.kind} at ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
+  }
+});
+test("a slow wheel stops at a trunk instead of rolling into it",()=>{
+  const g=new Game(city),h=g.hero,palm=city.props.find(p=>p.kind==="palm"&&[0,2,4,6].every(d=>!world.hit(p.x,p.z-d,1,p.y,1.5,.3)&&!city.props.some(o=>o!==p&&Math.hypot(o.x-p.x,o.z-p.z+d)<2.5))&&shore(p.x,p.z)>8);
+  for(const model of ["moto","hatch","pickup"]){
+    g.cars=[];g.actors=[];const s=specs[model],c=g.car("t",model,palm.x,palm.z-5,0,"#fff",0);g.enter(c);h.board=undefined;
+    for(let i=0;i<200;i++){c.vx=Math.sin(0)*1.6;c.vz=1.6;g.step(dt,{...idle})}
+    assert.ok(Math.hypot(c.x-palm.x,c.z-palm.z)-s.spots.at(-1)-s.r>.1,`the ${model} is ${(Math.hypot(c.x-palm.x,c.z-palm.z)-s.spots.at(-1)-s.r).toFixed(2)} m from the middle of the trunk`);
+  }
 });

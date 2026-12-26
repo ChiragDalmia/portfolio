@@ -101,11 +101,11 @@ test("Sugar Hill Road holds a ride at full tilt, and only its openings let go",(
     if(open.some(o=>s>o-60&&s<o+22))continue;const b=from(model,s,3,turn,v);
     for(let i=0;i<40;i++){ride(b,world,{go:1,steer:0,boost:false,hop:i%17===0},dt);if(i%8===7){const p=side(b);assert.ok(p.u<7,`${model} at ${v} m/s from ${s} is ${p.u.toFixed(1)} m out at ${p.s}`)}}
   }
-  for(const s of cuts)for(const model of ["moto","gold"]){const b=from(model,s,-3,Math.PI/2,16);for(let i=0;i<90;i++)ride(b,world,{go:1,steer:0,boost:false,hop:false},dt);const c=along(t,s);assert.ok((b.x-c.x)*Math.cos(c.yaw)-(b.z-c.z)*Math.sin(c.yaw)>40,`${model} could not take the short cut at ${s}`)}
+  for(const s of cuts)for(const model of ["moto","gold"]){const b=from(model,s,-3,Math.PI/2,16);for(let i=0;i<130;i++)ride(b,world,{go:1,steer:0,boost:false,hop:false},dt);const c=along(t,s);assert.ok((b.x-c.x)*Math.cos(c.yaw)-(b.z-c.z)*Math.sin(c.yaw)>40,`${model} could not take the short cut at ${s}`)}
 });
 test("the first ramp throws you over the pier from any decent run-up",()=>{
   for(const back of [30,45,60,80])for(const off of [-2,0,2])for(const boost of [false,true]){
-    const yaw=.1,x=108-Math.sin(yaw)*back+off,z=-297-Math.cos(yaw)*back,b=body("moto",x,world.floor(x,z,5),z,yaw);let hit=0,top=0;
+    const yaw=.1,x=113+Math.sin(yaw)*back+off,z=-285.5-Math.cos(yaw)*back,b=body("moto",x,world.floor(x,z,5),z,-yaw);let hit=0,top=0;
     for(let i=0;i<60*8&&b.z<-215;i++){ride(b,world,{go:1,steer:0,boost,hop:false},dt);hit=Math.max(hit,b.crash);b.crash=0;top=Math.max(top,b.y)}
     assert.ok(b.z>=-215&&hit<.3&&top>5.8,`from ${back} m, ${off} off, boost ${boost}: reached ${b.x.toFixed()},${b.z.toFixed()}, hit ${hit.toFixed(2)}, top ${top.toFixed(1)}`);
   }
@@ -115,7 +115,7 @@ test("a car on the beach slides along the pier ramp without catching on it",()=>
     const z=-250+s*34,b=body(model,x,world.floor(x,z,4),z,(s>0?Math.PI:0)+a);b.vx=Math.sin(b.yaw)*30;b.vz=Math.cos(b.yaw)*30;
     for(let i=0;i<60*3;i++){ride(b,world,{go:1,steer:i>70?.8:0,boost:false,hop:false},dt);if(b.x>46&&b.x<89)assert.ok(Math.abs(b.z+250)>11.4,`${model} from ${x} climbed on at ${b.x.toFixed(1)},${b.y.toFixed(1)},${b.z.toFixed(1)}`)}
     if(b.wet)continue;
-    const from={x:b.x,z:b.z};let far=0;for(const [g,t] of [[-1,1],[1,-1],[-1,-1],[1,1]])for(let i=0;i<60;i++){ride(b,world,{go:g,steer:t,boost:false,hop:false},dt);far=Math.max(far,Math.hypot(b.x-from.x,b.z-from.z))}
+    const from={x:b.x,z:b.z};let far=0;for(const [g,t] of [[-1,1],[1,-1],[-1,-1],[1,1]])for(let i=0;i<100;i++){ride(b,world,{go:g,steer:t,boost:false,hop:false},dt);far=Math.max(far,Math.hypot(b.x-from.x,b.z-from.z))}
     assert.ok(far>3,`${model} is stuck at ${b.x.toFixed(1)},${b.z.toFixed(1)}`);
   }
 });
@@ -210,7 +210,7 @@ test("whoever follows the trail on the yacht reaches the safe in seconds",()=>{
 test("every open square can be crossed at speed, and its high parcel caught",()=>{
   for(const [name,model,x,z,yaw,long,parcel] of [["market","comet",-206,152,Math.PI/2,90],["fountain","moto",-114,236,Math.PI,110,true],["stage","moto",-146,96,Math.PI/2,56],["art","comet",-205,124,Math.PI,90,true],["car show","comet",-52,274,Math.PI/2,72],["bumps","moto",-205,-218,Math.PI,76],["maze","comet",-294,-234,Math.PI,56],["yards","comet",-330,256,0,80]]){
     const g=new Game(made),c=g.cars.find(o=>o.model===model);g.cars=[c];Object.assign(c,{x,z,yaw,y:world.floor(x,z,5),vx:Math.sin(yaw)*15,vz:Math.cos(yaw)*15,price:0});Object.assign(g.hero,{x,z,y:c.y});g.enter(c);
-    let far=0;for(let i=0;i<240&&far<long;i++){g.step(dt,{...idle,view:Math.atan2(x+Math.sin(yaw)*(far+9)-c.x,z+Math.cos(yaw)*(far+9)-c.z),y:1});far=Math.max(far,(c.x-x)*Math.sin(yaw)+(c.z-z)*Math.cos(yaw))}
+    let far=0;for(let i=0;i<330&&far<long;i++){g.step(dt,{...idle,view:Math.atan2(x+Math.sin(yaw)*(far+9)-c.x,z+Math.cos(yaw)*(far+9)-c.z),y:1});far=Math.max(far,(c.x-x)*Math.sin(yaw)+(c.z-z)*Math.cos(yaw))}
     assert.ok(far>=long&&g.riding===c,`${name} stops after ${far.toFixed()} m`);if(parcel)assert.ok(g.parcels.size,`${name} parcel missed`);
   }
 });

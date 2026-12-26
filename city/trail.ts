@@ -110,7 +110,7 @@ function ledge(w:World,from:Spot,to:Point,y:number){
 function lift(from:Spot,here:number,rides:Ride[]){
   let best:Ride|undefined,least=here?Infinity:(from.y??0)>.3?90:45;
   for(const r of rides){
-    const s=specs[r.model],wheels=s.kind==="car"||s.kind==="bike",at=side(r);if(r.driver||r.sunk||at!==here&&(at||wheels||shore(r.x,r.z)<-40)||wheels&&s.top<42)continue;
+    const s=specs[r.model],wheels=s.kind==="car"||s.kind==="bike",at=side(r);if(r.driver||r.sunk||at!==here&&(at||wheels||shore(r.x,r.z)<-40)||wheels&&s.top<36)continue;
     const d=Math.hypot(r.x-from.x,r.z-from.z)*(here&&!at?2:1);if(d<least){least=d;best=r}
   }
   return best;

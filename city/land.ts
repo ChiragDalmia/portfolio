@@ -118,7 +118,7 @@ export const ways:Way[]=[
   {id:"spiral",name:"Sugar Hill Road",kind:"hill",width:13,walk:0,marks:2,traffic:false,points:spiral()},
   {id:"z30",name:"Causeway Street",kind:"street",width:16,walk:4,marks:2,traffic:true,points:[[28,-30],[-90,-30]]},
   {id:"z30w",name:"Causeway Street",kind:"street",width:14,walk:4,marks:2,traffic:false,points:[[-90,-30],[-134,-30]]},
-  {id:"causeway",name:"Lantern Causeway",kind:"bridge",width:16,walk:0,marks:2,traffic:false,points:[[28,-30],[40,-30,1.2],[90,-30,5.4],[210,-30,9.4],[236,-30,13.8],[262,-30,13.8],[288,-30,9.4],[366,-30,3.2]]},
+  {id:"causeway",name:"Lantern Causeway",kind:"bridge",width:16,walk:0,marks:2,traffic:false,points:[[28,-30],[40,-30,1.2],[90,-30,5.4],[210,-30,9.4],[242,-30,15],[256,-30,15],[288,-30,9.4],[366,-30,3.2]]},
   {id:"pier",name:"Pelican Pier",kind:"bridge",width:18,walk:0,marks:0,traffic:false,points:[[28,-250],[44,-250,1.24],[70,-250,4.1],[90,-250,5.3],[270,-250,5.3]]},
   {id:"z120",name:"Crown Avenue",kind:"street",width:15,walk:5,marks:2,traffic:true,points:[[112,120],[-388,120]]},
   {id:"z230",name:"Ledger Street",kind:"street",width:14,walk:5,marks:2,traffic:true,points:[[112,230],[-396,230]]},
