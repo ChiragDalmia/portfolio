@@ -79,7 +79,7 @@ test("a close-up ends with the eyes a third of the way down and no head cut off,
   const {frame}=await load("framing.ts");
   const take=(heads,{aspect=1.6,tall,aim=[0,1.6,3],fov=30}={})=>{
     const data={joints:[{name:"Head",first:0,count:1}],vertices:1,geometry:new Int16Array([0,3100,0]).buffer,scale:10000},eye=new T.PerspectiveCamera(fov,aspect,.2,100),lens={x:0,y:1.6,z:0,yaw:0,pitch:0,open:()=>1};eye.rotation.set(0,Math.PI,0,"YXZ");eye.position.set(0,1.6,0);eye.updateProjectionMatrix();eye.updateMatrixWorld();
-    const bodies=heads.map(([x,y,z])=>({p:{data,world:new T.Matrix4().makeTranslation(x,y,z),byName:new Map([["Head",{transform:new T.Matrix4()}]])}}));frame(lens,{cars:[],sets:new Map()},shot={tall},[0,1.6,0,...aim],bodies,eye,1/60);
+    const bodies=heads.map(([x,y,z])=>({p:{data,world:new T.Matrix4().makeTranslation(x,y,z),byName:new Map([["Head",{transform:new T.Matrix4()}]])}}));frame(lens,{cars:[],sets:new Map()},{tall},[0,1.6,0,...aim],bodies,eye,1/60);
     const bar=Math.min(.16,Math.max(.11,(1-aspect/2.1)/2));return {fov:eye.fov,z:eye.position.z,at:heads.map(([x,y,z])=>[.15,.31].map(h=>((new T.Vector3(x,y+h,z).project(eye).y+1)/2-bar)/(1-2*bar)))};
   };
   // Low in the picture with nothing but sky above: lifted.
