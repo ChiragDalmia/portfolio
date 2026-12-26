@@ -34,10 +34,10 @@ export async function bundle() {
   const manifest:Manifest={format,revision:"",cars:vehicles(put),
     sound:{render:await script("app/explore/_sound/worker.ts"),live:await script("app/explore/_sound/live.ts")},
     mason:await script("city/mason.ts"),
-    licences:put(Buffer.from(readFileSync("city/art/licences.txt","utf8").replaceAll("\r\n","\n")),"txt"),people:{},audio:{}};
-  // People: bodies and moves are packed, pictures already are.
-  const crowd="city/art/people/",cast:Record<string,string>=manifest.people;
-  for(const n of readdirSync(crowd).sort()){const body=readFileSync(crowd+n),picture=n.endsWith(".avif");cast[n.replace(/\.avif$/,"")]=put(body,picture?"avif":"bin",picture?body:zip(body))}
+    licences:put(Buffer.from(readFileSync("city/art/licences.txt","utf8").replaceAll("\r\n","\n")),"txt"),people:{},world:{},audio:{}};
+  // People and the things that stand about: shapes and moves are packed, pictures already are.
+  for(const [folder,cast] of [["city/art/people/",manifest.people],["city/art/world/",manifest.world]] as const)
+    for(const n of readdirSync(folder).sort()){const body=readFileSync(folder+n),picture=n.endsWith(".avif");cast[n.replace(/\.(avif|bin)$/,"")]=put(body,picture?"avif":"bin",picture?body:zip(body))}
   // Recordings from the world. Where each one is cut is in marks.json; anything without a mark is a whole track for the radio.
   const tapes="city/audio/",marks:Partial<Record<string,{kind:Recording[2];cuts:number[][]}>>=JSON.parse(readFileSync(tapes+"marks.json","utf8"));
   manifest.audio=Object.fromEntries(readdirSync(tapes).filter(n=>n.endsWith(".mp3")).sort().map(n=>{const body=readFileSync(tapes+n),name=n.slice(0,-4),{kind="track",cuts=[]}=marks[name]??{};return [name,[put(body,"mp3"),seconds(body),kind,cuts] satisfies Recording]}));

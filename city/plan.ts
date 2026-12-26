@@ -3,6 +3,7 @@ import { step } from "./rooms.ts";
 import { extras,places,shows,squares,tops,type Late,type Tools } from "./places.ts";
 import { mooring,paints,props,type PropKind } from "./props.ts";
 import { along,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,street,junctions,track,ways,west,type Track } from "./land.ts";
+import type { Stock } from "./stock.ts";
 
 // Everything that stands in the city, from one seed, so nothing about the map has to be downloaded.
 export type Block=Point&{w:number;d:number;yaw:number;base:number;top:number;rise:number;kind:"wall"|"deck"|"ramp"|"rail"|"pool";plain?:boolean;hang?:number;fill?:string;wave?:boolean};
@@ -17,7 +18,7 @@ export type Person=Point&{yaw:number;y?:number;kind:string;name:string;walk:numb
 export type Bit=Point&{kind:"box"|"drum"|"ball"|"gable"|"wedge"|"pane"|"mural"|"shop"|"rod"|"wire";y:number;yaw:number;w:number;h:number;d:number;color:string;glow:number;sides:number};
 export type Signal=Prop&{axis:0|1};
 export type Pad=Point&{w:number;d:number;yaw:number;y:number;color:string;skin:number;round?:number};
-export type Plan={tracks:Track[];heights:Float32Array;zone:Uint8Array;pads:Pad[];bits:Bit[];signals:Signal[];blocks:Block[];buildings:Building[];props:Prop[];signs:Sign[];glows:Glow[];parked:Parked[];people:Person[];spots:Record<string,Spot>;ramps:Spot[];parcels:Spot[];works:{id:string;title:string;x:number;z:number;yaw:number}[]};
+export type Plan={stock?:Stock;tracks:Track[];heights:Float32Array;zone:Uint8Array;pads:Pad[];bits:Bit[];signals:Signal[];blocks:Block[];buildings:Building[];props:Prop[];signs:Sign[];glows:Glow[];parked:Parked[];people:Person[];spots:Record<string,Spot>;ramps:Spot[];parcels:Spot[];works:{id:string;title:string;x:number;z:number;yaw:number}[]};
 const deco=["#ecd2c3","#cddcd3","#e6c3c0","#efe6cc","#d0d8e2","#dfb196","#dbe0c8","#ddd2dc"];
 const stucco=["#d3aa7e","#b9735c","#dfcaa0","#93a69d","#c79a8d","#a3aebd","#cfb57c","#a88484","#a5b094","#e8dcc6"];
 const glassy=["#4b6b7a","#40596a","#5c7686","#4c5f78","#4a6e70"];

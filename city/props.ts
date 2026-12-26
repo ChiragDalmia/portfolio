@@ -10,3 +10,5 @@ export type PropKind=keyof typeof props;
 export const paints=["#f0483e","#ffb52e","#2fa6a0","#3a6fd0","#f4efe2","#ff7fa5","#24304a","#8ccf5a","#ff8a3c","#9a6be0"];
 // Beside the long pontoon, close enough to step aboard.
 export const mooring={x:111.8,z:402};
+// Which of them come in the colour the plan gave them.
+export const tinted=new Set<PropKind>(["tree","bush","hedge","chair","parasol","lounger","board","stall","cafe","box","ball","flamingo","drum"]);

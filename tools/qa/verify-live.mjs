@@ -28,7 +28,7 @@ function policy(res){
 const pointer=await get("/port510/current.json");
 assert.match(pointer.headers.get("cache-control")??"",/must-revalidate|no-cache/);
 assert.match(pointer.headers.get("content-type")??"",/application\/json/);
-const m=await pointer.json(),names=[m.cars.first,m.cars.rest,...Object.values(m.cars.mid),...Object.values(m.cars.near),...Object.values(m.people),m.mason,m.sound.render,m.sound.live,m.licences,...Object.values(m.audio).map(([file])=>file)];
+const m=await pointer.json(),names=[m.cars.first,m.cars.rest,...Object.values(m.cars.mid),...Object.values(m.cars.near),...Object.values(m.people),...Object.values(m.world),m.mason,m.sound.render,m.sound.live,m.licences,...Object.values(m.audio).map(([file])=>file)];
 assert.equal(m.revision,revision,"Another release is live");
 assert.equal(digest(JSON.stringify({...m,revision:""})),revision,"The manifest was altered");
 let total=0;

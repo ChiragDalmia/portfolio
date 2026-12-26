@@ -366,7 +366,6 @@ function mural(m:Mesh,b:Bit){
   else if(kind===3){quad(-.5,0,.5,1,"#ff9ec0");for(let i=0;i<9;i++)poly(i%2?"#fff1ce":"#ff6f91",.02,-.5+i/8,0,-.5+(i+.5)/8,0,-.2+(i+.5)/8,1,-.2+i/8,1);disc(0,.5,.3,"#24304a",.04);poly("#ffc64a",.06,-.06,.32,.1,.5,-.06,.68)}
   else{quad(-.5,0,.5,1,"#2b3a63");disc(.22,.68,.17,"#fff1ce",.02);for(let i=0;i<6;i++)quad(-.5+i*.17,0,-.36+i*.17,.24+((i*7)%4)*.12,["#3d5a9a","#ff7a5c","#2fa6a0"][i%3],.04);for(let i=0;i<12;i++){const x=-.46+((i*37)%50)/54,y=.06+((i*23)%30)/100;quad(x,y,x+.02,y+.04,"#ffd873",.06)}}
 }
-export const tinted=new Set<PropKind>(["tree","bush","hedge","chair","parasol","lounger","board","stall","cafe","box","ball","flamingo","drum"]);
 // One small model for each kind of street clutter, drawn many times over.
 export function clutter(kind:PropKind):Geometry{
   const m=new Mesh(),{box,bar,drum,plane}=local(m,0,0,0,0),white="#ffffff",leaf="#5d8a45";

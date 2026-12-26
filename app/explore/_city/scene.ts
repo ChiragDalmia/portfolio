@@ -59,7 +59,7 @@ export class Scene {
     const {game}=this.town=town;this.small=o.small;this.calm=o.calm;this.level=o.level;this.fine=o.fine;this.weak=emulated(context);
     this.renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false});this.renderer.info.autoReset=false;this.renderer.capabilities.getMaxAnisotropy();this.renderer.debug.checkShaderErrors=process.env.NODE_ENV!=="production"||location.search.includes("qa");
     const {light,scene}=this;light.haze.value=.34;light.wind.value=.42;
-    this.sky=heavens(light,o.fine,coastMap());scene.add(this.sky.dome,this.sky.water);
+    this.sky=heavens(light,o.fine,coastMap(game.plan.stock!.coast));scene.add(this.sky.dome,this.sky.water);
     this.cinema=new Cinema(this.renderer,o.small,light);this.shadows=new Shadows(this.renderer,light,o.small);light.direct.value=this.cinema.capable&&o.level<4?0:1;
     this.scenery=new Scenery(scene,light,game.plan,o.small,o.fine);this.vehicles=new Vehicles(scene,light,game,o.small,o.fine);this.people=new People(scene,light,this.renderer,o.small,o.fine);
     this.guide=new Guide(scene,light);this.air=new Particles(scene,light,o.small?260:620);this.skids=new Skids(scene,light.time);this.foam=new Skids(scene,light.time,light);this.talk=new Talk(9);
@@ -122,6 +122,7 @@ export class Scene {
     // Not part of the first visit's download. Should it never arrive, the city simply stays plain.
     this.sent??=import("./bake").then(({Bake})=>{if(this.gone)return;this.bake=new Bake(this.renderer,this.light,this.small);this.baking=this.bake.steps(this.scene,this.scenery.chunks,()=>this.scenery.lit())},()=>{this.baking=null});
     if(this.baking?.next().done)this.baking=null;
+    if(this.baking===null)this.scenery.wares??=import("./wares").then(({Wares})=>{if(this.gone)return;const w=new Wares(this.scenery,this.light,this.small,this.fine);w.open(this.people.press,o=>this.ready(o),()=>{this.version++}).catch(e=>{if(!this.gone)console.warn(e)});return w});
   }
   // The shaders of the next step up in quality, one at a time while the last one is still on the glass. True once it can be switched on without a jolt.
   finer(){

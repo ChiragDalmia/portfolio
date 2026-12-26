@@ -26,7 +26,7 @@ export const progress=new Progress();
 export type Site={plan:Promise<Plan>;chunks:Promise<Chunk[]>};
 let site:Site|undefined;
 // Should the thread fail to start, the page does the work itself.
-async function byHand(works:Work[]){const [{plan},{shape}]=await Promise.all([import("../../../city/plan"),import("../../../city/shape")]),made=plan(works);return {made,chunks:()=>shape(made)}}
+async function byHand(works:Work[]){const [{plan},{shape},{furnish}]=await Promise.all([import("../../../city/plan"),import("../../../city/shape"),import("../../../city/stock")]),made=furnish(plan(works));return {made,chunks:()=>shape(made)}}
 // The city is planned and built on another thread from the first moment, and once per visit.
 export function building(works:Work[],from={x:0,z:0}):Site{
   if(site)return site;

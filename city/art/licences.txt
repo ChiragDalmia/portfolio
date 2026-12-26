@@ -154,3 +154,48 @@ https://archive.org/details/SSE_Library_WATER
 https://archive.org/details/SSE_Library_WEATHER
   thunder: THUN_Rolling_thunder_rumble_CS_USC.mp3
   thunder: THUN_Thunder_long_distant_rolling_sound_CS_USC.mp3
+
+The world: surfaces and scanned models from Poly Haven, under CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/), made smaller and recoloured
+https://polyhaven.com/a/aerial_grass_rock
+  Aerial Grass Rock, by Rob Tuytel
+https://polyhaven.com/a/boulder_01
+  Boulder 01, by Rico Cilliers
+https://polyhaven.com/a/concrete_floor_worn_001
+  Concrete Floor Worn 001, by Dimitrios Savva and Rico Cilliers
+https://polyhaven.com/a/dense_sand
+  Dense Sand, by Dimitrios Savva
+https://polyhaven.com/a/dry_branches_medium_01
+  Dry Branches Medium 01, by Rico Cilliers
+https://polyhaven.com/a/fire_hydrant
+  Fire Hydrant, by Gonçalo Felício
+https://polyhaven.com/a/flower_gazania
+  Flower Gazania, by James Ray Cock and Jenelle van Heerden
+https://polyhaven.com/a/grass_medium_02
+  Grass Medium 02, by Rico Cilliers
+https://polyhaven.com/a/leafy_grass
+  Leafy Grass, by Charlotte Baglioni
+https://polyhaven.com/a/namaqualand_boulder_04
+  Namaqualand Boulder 04, by Jenelle van Heerden
+https://polyhaven.com/a/namaqualand_boulder_06
+  Namaqualand Boulder 06, by Greg Zaal and Jenelle van Heerden
+https://polyhaven.com/a/old_tyre
+  Old Tyre, by MP
+https://polyhaven.com/a/palm_tree_bark
+  Palm Tree Bark, by Dimitrios Savva and Rico Cilliers
+https://polyhaven.com/a/periwinkle_plant
+  Periwinkle Plant, by Amal Kumar
+https://polyhaven.com/a/planter_pot_clay
+  Planter Pot Clay, by Amal Kumar
+https://polyhaven.com/a/rock_face_03
+  Rock Face 03, by Dario Barresi and Rico Cilliers
+https://polyhaven.com/a/sand_03
+  Sand 03, by Charlotte Baglioni
+https://polyhaven.com/a/searsia_lucida
+  Searsia Lucida, by James Ray Cock and Jenelle van Heerden
+https://polyhaven.com/a/shrub_02
+  Shrub 02, by Rico Cilliers
+https://polyhaven.com/a/wine_barrel_01
+  Wine Barrel 01, by James Ray Cock
+https://polyhaven.com/a/wood_planks_grey
+  Wood Planks Grey, by Rob Tuytel
