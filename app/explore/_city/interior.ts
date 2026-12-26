@@ -45,8 +45,8 @@ vec3 around(vec3 p,vec3 r,float rough){
 }
 vec2 brick(vec2 p,vec2 s,out vec2 id){p/=s;p.x+=.5*mod(floor(p.y),2.);id=floor(p);vec2 f=(.5-abs(fract(p)-.5))*s;return f;}
 void main(){
-  // From behind the front wall one looks straight through it.
-  if(from.z<.1&&at.z<.34)discard;
+  // From behind the front wall one looks straight through it, but the floor and the ceiling go on.
+  if(from.z<.1&&at.z<.34&&at.y>.03&&at.y<size.y-.42&&abs(at.x)<size.x*.5-.1)discard;
   float dist=length(away);vec3 v=(at-from)/dist,n=normalize(bend),flat3=n;
   if(loose>.5){vec3 sight=subject.xyz-cameraPosition;float along=dot(away,sight)/dot(sight,sight),off=length(away-sight*along);if(max(1.-smoothstep(.5,1.,dist),(1.-smoothstep(.3,.7,off))*.9*step(along,.9)*step(0.,along))*subject.w>${holes})discard;}
   int mat=int(what.x+.5),axis=int(what.z+.5);if(!gl_FrontFacing)n=-n;
@@ -131,17 +131,17 @@ export class Interior {
   }
   private walls({layout:{w,d,h,floor,wall,trim,things},kind}:Room,holes:Hole[],r:()=>number){
     const k=new Solid(),x=w/2,[ground,lower,upper,over]=plain[kind],dado=lower===TILE?1.35:1.05;
-    k.of(ground,floor,ground===PLANKS?.36:ground===STONE?.7:.2,0,2).card([[x,0,-.5],[-x,0,-.5],[-x,0,d],[x,0,d]]);
+    k.of(ground,floor,ground===PLANKS?.36:ground===STONE?.7:.2,0,2).card([[x,0,-4],[-x,0,-4],[-x,0,d],[x,0,d]]);
     // A length of wall from a to b, as seen from inside.
     const side=(a:[number,number],b:[number,number],lo=0,hi=h)=>{const span=(p:number,q:number,mat:number,color:string,rough:number)=>{if(q>p)k.of(mat,color,rough,0,1).card([[b[0],p,b[1]],[a[0],p,a[1]],[a[0],q,a[1]],[b[0],q,b[1]]])};span(lo,Math.min(hi,dado),lower,lower===TILE?"#f1ece0":lower===WOOD?"#a5744a":trim,lower===TILE?.12:.45);span(Math.max(lo,dado),hi,upper,upper===BRICK?(kind==="garage"?"#c98a70":"#d39a80"):wall,.85)};
-    side([-x,d],[x,d]);side([-x,0],[-x,d]);side([x,d],[x,0]);
+    side([-x,d],[x,d]);side([-x,-4],[-x,d]);side([x,d],[x,-4]);
     const cuts=[...holes].sort((a,b)=>a[0]-b[0]);let from=-x;for(const [a,b,lo,hi] of cuts){side([a,0],[from,0]);if(lo>0)side([b,0],[a,0],0,lo);side([b,0],[a,0],hi,h);from=b}side([x,0],[from,0]);
     // Skirting, a rail at the height of a chair and a moulding under the ceiling.
     const run=(y:number,t:number,o:number,mat:number,color:string,rough=.4)=>{k.at(0,0,0).of(mat,color,rough).box(0,y,d-o/2,w,t,o,.008).box(-x+o/2,y,d/2,o,t,d,.008).box(x-o/2,y,d/2,o,t,d,.008);if(y<.4||y>2.4){let e=-x;for(const [a,b,lo,hi] of [...cuts,[x,x,0,0] as Hole]){if(y<lo||y>hi)continue;if(a-e>.05)k.box((e+a)/2,y,o/2,a-e,t,o,.008);e=b}}};
     run(0,.14,.028,kind==="garage"||kind==="park"||kind==="hangar"?STONE:PAINT,lower===TILE?"#3a4048":trim);run(dado-.03,.06,.035,PAINT,trim);if(over!=="bare")run(h-.13,.13,.075,PAINT,over==="coffer"?"#f6efe2":trim);
     // Overhead.
-    const lid=over==="beam"?"#e9dcc4":over==="bare"?"#9c978d":"#f3eee4";k.of(over==="grid"?PANEL:over==="beam"?WOOD:over==="bare"?STONE:PAINT,lid,.9,0,0).card([[-x,h,-.5],[x,h,-.5],[x,h,d],[-x,h,d]]);
-    if(over==="beam"){const n=Math.round(d/1.15);k.of(WOOD,"#b08560",.6);for(let i=0;i<n;i++)k.box(0,h-.2,(i+.5)*d/n,w,.2,.13,.014);k.box(0,h-.34,d*.52,w,.16,.2,.016)}
+    const lid=over==="beam"?"#e9dcc4":over==="bare"?"#9c978d":"#f3eee4";k.of(over==="grid"?PANEL:over==="beam"?WOOD:over==="bare"?STONE:PAINT,lid,.9,0,0).card([[-x,h,-4],[x,h,-4],[x,h,d],[-x,h,d]]);
+    if(over==="beam"){const n=Math.round(d/1.15);k.of(WOOD,"#b08560",.6);for(let i=-4;i<n;i++)k.box(0,h-.2,(i+.5)*d/n,w,.2,.13,.014);k.box(0,h-.34,d*.52,w,.16,.2,.016)}
     if(over==="coffer"){k.of(PAINT,"#f7f1e6",.5);const n=Math.round(w/2.6),m=Math.round(d/2.6);for(let i=1;i<n;i++)k.box(-x+i*w/n,h-.18,d/2,.24,.18,d,.03);for(let i=1;i<m;i++)k.box(0,h-.18,i*d/m,w,.18,.24,.03);k.of(STEEL,"#caa35a",.3);for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=-x+(i+.5)*w/n,b=(j+.5)*d/m;k.ring(a,h-.01,b,.5,.018,1,28)}}
     if(over==="bare"||kind==="taco"||kind==="cup"||kind==="mango"){const y=h-.42;k.of(STEEL,"#b3b9bd",.42).rod([x-.9,y,-.4],[x-.9,y,d],.2,20);for(let z=.8;z<d;z+=1.6)k.ring(x-.9,y,z,.205,.018,2,22).of(STEEL,"#7f868b",.5).rod([x-.9,y+.18,z],[x-.9,h,z],.01,5).of(STEEL,"#b3b9bd",.42);for(let z=1.4;z<d-1;z+=2.6)k.of(PAINT,"#24282d",.7).box(x-1.05,y-.2,z,.1,.16,.44,.02).of(STEEL,"#b3b9bd",.42);k.of(PAINT,"#c0473a",.4).rod([-x+.7,h-.24,-.4],[-x+.7,h-.24,d],.035,9).of(STEEL,"#8b6a4a",.4).rod([-x+.9,h-.22,-.4],[-x+.9,h-.22,d],.022,8)}
     if(over==="grid"){k.of(STEEL,"#e6e6e2",.4);for(const s of [-1,1]){k.box(s*w*.26,h-.02,d*.62,.56,.02,.56,.004);k.of(PAINT,"#3b4046",.7);for(let i=0;i<7;i++)k.box(s*w*.26,h-.026,d*.62-.21+i*.07,.48,.01,.028,.002);k.of(STEEL,"#e6e6e2",.4)}}
