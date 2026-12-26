@@ -54,10 +54,10 @@ export function tuft(k,n,size,tile,{of="plants",seed=1,spread=.05,tall=1,tint=[1
 export function frond(k,{long=3,rise=1,droop=1,rows=30,seed=1,dry=false,cut=2,turn=0}={}){
   const r=random(seed),path=t=>{const a=rise-droop*t*(.55+.75*t);return a},pts=[[0,0,0]];const n=14;for(let i=1;i<=n;i++){const a=path((i-.5)/n),p=pts[i-1];pts.push([0,p[1]+sin(a)*long/n,p[2]+cos(a)*long/n])}
   const at=t=>{const f=clamp(t)*n,i=min(n-1,Math.floor(f)),q=f-i;return [0,1,2].map(j=>mix(pts[i][j],pts[i+1][j],q))},tan=t=>{const a=path(t);return [0,sin(a),cos(a)]};
-  const green=dry?[150,122,78]:[112,140,62];
+  const green=dry?[122,112,84]:[92,124,52];
   k.of("canvas",dry?"#a78a5a":"#a3a55c",{flag:2});k.tube(arc(0,1,7,t=>at(t)),t=>mix(.028,.004,t),5,{caps:false});
   for(let i=0;i<rows;i++)for(const s of [-1,1]){
-    const t=.13+.87*pow((i+.35*(s>0)+r()*.3)/rows,.92),o=at(t),d=tan(t),up=[0,d[2],-d[1]],wide=mix(.036,.022,t)*(dry?.7:1),size=long*.27*pow(sin(PI*clamp(.14+t*.8)),.75)*(.9+r()*.2),fore=mix(.35,1.1,t)+r()*.12,lift=mix(.45,.12,t)+(r()-.5)*.25-(dry?.9:0),sag=(.55+r()*.35)*(dry?1.5:1);
+    const t=.13+.87*pow((i+.35*(s>0)+r()*.3)/rows,.92),o=at(t),d=tan(t),up=[0,d[2],-d[1]],wide=mix(.05,.03,t)*(dry?.6:1),size=long*.28*pow(sin(PI*clamp(.14+t*.8)),.75)*(.9+r()*.2),fore=mix(.35,1.1,t)+r()*.12,lift=mix(.45,.12,t)+(r()-.5)*.25-(dry?.9:0),sag=(.55+r()*.35)*(dry?1.5:1);
     const dir=q=>{const g=lift-sag*q*1.25;return [s*cos(fore)*cos(g),0,0].map((v,j)=>j===0?v:d[j]*sin(fore)*cos(g)+up[j]*sin(g)+(j===1?-q*sag*.35:0))};
     const p=[o];for(let j=1;j<=cut+1;j++){const v=dir((j-.5)/(cut+1)),q=p[j-1];p.push(q.map((c,e)=>c+v[e]*size/(cut+1)))}
     const tone=.8+r()*.4,c=green.map((v,e)=>min(255,v*tone*(e===0?1+.25*t+(r()>.93?.3:0):1)));const nm=[up[0]+s*.25,up[1],up[2]];
@@ -73,11 +73,11 @@ function trunk(k,seg,rows){
 }
 const things={
   palm(k,lod=0){
-    trunk(k,[14,8,5][lod],[46,10,4][lod]);const [hx,hy]=palmHead,r=random(5),n=[26,22,13][lod];
+    trunk(k,[14,8,5][lod],[46,10,4][lod]);const [hx,hy]=palmHead,r=random(5),n=[28,25,15][lod];
     if(lod<2){k.of("canvas","#8f7a55");for(let i=0;i<(lod?6:16);i++){const a=i*2.4,h=i/16;k.tube([[hx+sin(a)*.09,hy-.42+h*.5,cos(a)*.09],[hx+sin(a)*.2,hy-.12+h*.42,cos(a)*.2]],t=>mix(.075,.03,t),5,{caps:false,flat:.45})}
       if(!lod)for(let i=0;i<7;i++){const a=i*.9+.3;k.of("smooth",i%3?"#8c8a3e":"#a5743c",{sway:.35});k.ball([hx+sin(a)*.21,hy-.16-(i%2)*.1,cos(a)*.21],.095,.125,.095,9,7)}}
     for(let i=0;i<n;i++){
-      const old=i/(n-1),a=i*2.39996+r()*.3,dry=old>.93,o={long:mix(3.1,3.35,sin(old*PI))*(.92+r()*.14),rise:mix(1.32,-.42,pow(old,.85))+(r()-.5)*.14,droop:mix(1.05,1.05,old)+r()*.25,rows:26,seed:i+3,dry,cut:lod?1:2};
+      const old=i/(n-1),a=i*2.39996+r()*.3,dry=old>.93,o={long:mix(3.1,3.35,sin(old*PI))*(.92+r()*.14),rise:mix(1.32,-.42,pow(old,.85))+(r()-.5)*.14,droop:mix(1.05,1.05,old)+r()*.25,rows:34,seed:i+3,dry,cut:lod?1:2};
       k.put([hx,hy+mix(.12,-.08,old),0],[0,a*180/PI,(r()-.5)*24],1,()=>{if(!lod)return frond(k,o);
         // Further off, two strips of a picture of the same frond, folded along the stem.
         const s=new Kit(),{at,tan}=frond(s,{...o,rows:2,cut:0}),m=lod===1?5:3,wide=.78*o.long/3.1,tile=dry?.5:0;k.of("fronds",dry?"#ffffff":"#ffffff",{flag:2});const tone=128*(.86+r()*.28);
@@ -176,7 +176,7 @@ const things={
   drum(k){k.of("smooth","#ffffff",dye).lathe([[.33,.0],[.352,.004],[.356,.02],[.345,.035],[.345,.3],[.358,.315],[.358,.335],[.345,.35],[.345,.62],[.358,.635],[.358,.655],[.345,.67],[.345,.93],[.356,.945],[.352,.965],[.335,.965],[.33,.94],[0,.938]],24);k.of("smooth",steel,metal);k.lathe([[.045,.938],[.045,.956],[.03,.96],[0,.96]],12,{warp:(r,y,a)=>[.18+sin(a)*r,y,cos(a)*r]})},
   melon(k){k.of("smooth","#ffffff");const r=random(3),dark=[52,92,46],light=[132,164,88];k.grid(36,18,(u,v)=>{const b=PI-v*PI,a=u*TAU;return [sin(a)*sin(b)*.235,.215+cos(b)*.215,cos(a)*sin(b)*.29]},{wide:1.4,tall:.8,color:(u,v)=>{const s=smooth((sin(u*TAU*9+noise(u*30,v*12)*1.5)+.25)*1.4);return dark.map((d,i)=>mix(d,light[i],s))}});void r;k.of("wood","#8a7a4e").tube([[0,.42,.0],[.02,.455,.01],[.05,.465,.02]],.009,5)},
   // Small things that only dress a place. Nobody bumps into them.
-  tuft(k,lod=0){for(let i=0;i<(lod?1:3);i++)k.put([i?.14*(i*2-3):0,0,i?.1:0],[0,i*70,0],1,()=>tuft(k,lod?2:4,i?.42:.6,i%2?[.5,0,.5]:[0,0,.5],{seed:i+2,tint:[150,140,112]}))},
+  tuft(k,lod=0){for(let i=0;i<(lod?1:4);i++)k.put([i?.2*Math.cos(i*2.1):0,0,i?.2*Math.sin(i*2.1):0],[0,i*70,0],1,()=>tuft(k,lod?3:4,lod?1.15:i?.75:1.05,i%2?[.5,0,.5]:[0,0,.5],{seed:i+2,spread:.12,tint:[128,132,100]}))},
   bloom(k,lod=0){for(let i=0;i<(lod?1:3);i++)k.put([i?.2*(i*2-3):0,0,i?.16:0],[0,i*80,0],1,()=>tuft(k,lod?2:3,.4,i%2?[.5,.5,.5]:[0,.5,.5],{seed:i+5}))},
   shell(k){k.of("smooth","#f3ddcb");k.grid(18,8,(u,v)=>{const a=(u-.5)*2.5,R=v*.05,f=1+.05*cos(u*PI*18)*v;return [sin(a)*R*f,.003+.022*sin(clamp(v)*PI*.75)*(.6+.4*cos(a)),cos(a)*R*f-.02]},{color:(u,v)=>{const t=.5+.5*cos(u*PI*18);return [mix(238,250,t),mix(196,232,t)-v*10,mix(176,214,t)-v*12]}})},
   star(k){k.of("sand","#d98a56");k.grid(40,6,(u,v)=>{const a=u*TAU,R=.032+.055*pow(.5+.5*cos(a*5),1.6);return [sin(a)*R*(1-v),.004+.02*smooth(v)*(.5+.5*pow(.5+.5*cos(a*5),.5)),cos(a)*R*(1-v)]},{wide:.5,tall:.1})},

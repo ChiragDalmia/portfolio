@@ -26,14 +26,14 @@ async function tiled(id,{keep=.25,hue=.5,deep=1,gloss=1,contrast=1,green=false}=
 const carve=(t,h)=>{for(let y=0;y<n;y++)for(let x=0;x<n;x++){const a=(h[y*n+wrap(x-1)]-h[y*n+wrap(x+1)])/2,b=(h[wrap(y+1)*n+x]-h[wrap(y-1)*n+x])/2,l=Math.hypot(a,b,1);t.x[y*n+x]=a/l;t.y[y*n+x]=b/l}return t};
 // Bare feet that crossed soft sand: a heel, a ball, an arch and five toes, each pressed in with a rim pushed up round it.
 function prints(){
-  const t=sheet(),h=new Float32Array(n*n),r=random(21),M=n/2.5,deep=new Float32Array(n*n);
-  const step=(X,Y,a,s,k)=>{const c=Math.cos(a),d=Math.sin(a);for(let j=-90;j<=90;j++)for(let i=-60;i<=60;i++){
+  const t=sheet(),h=new Float32Array(n*n),r=random(21),M=n/4,deep=new Float32Array(n*n);
+  const step=(X,Y,a,s,k)=>{const c=Math.cos(a),d=Math.sin(a);for(let j=-70;j<=70;j++)for(let i=-45;i<=45;i++){
     const u=i/M*s,v=j/M,o=(x,y,rx,ry)=>Math.hypot((u-x)/rx,(v-y)/ry);
     let q=Math.min(o(0,-.085,.036,.045),o(.004,.055,.05,.05),Math.max(o(.02,-.015,.028,.075),.2));for(let e=0;e<5;e++)q=Math.min(q,o(-.036+e*.02,.122-e*e*.0035,.0125-e*.0012,.014-e*.001)*1.05);
-    if(q>2.2)continue;const dent=-(1-smooth((q-.62)/.55))*11,rim=Math.exp(-(((q-1.35)/.32)**2))*3.4*(1+.5*noise(i*.09,j*.09,X)),x=wrap(Math.round(X+i*c-j*d)),y=wrap(Math.round(Y+i*d+j*c)),z=y*n+x;
+    if(q>2.2)continue;const dent=-(1-smooth((q-.62)/.55))*6.4,rim=Math.exp(-(((q-1.35)/.32)**2))*1.5*(1+.5*noise(i*.15,j*.15,X)),x=wrap(Math.round(X+i*c-j*d)),y=wrap(Math.round(Y+i*d+j*c)),z=y*n+x;
     if(k*(Math.abs(dent)+rim)>Math.abs(h[z]))h[z]=(dent+rim)*k;deep[z]=Math.max(deep[z],(1-smooth((q-.55)/.6))*k)}};
-  for(let w=0;w<4;w++){let x=r()*n,y=r()*n,a=r()*TAU;for(let i=0;i<8;i++){const s=i%2?1:-1;step(x+Math.cos(a)*s*.085*M,y+Math.sin(a)*s*.085*M,a+s*.12+(r()-.5)*.15,s,.65+r()*.35);x+=-Math.sin(a)*.6*M;y+=Math.cos(a)*.6*M;a+=(r()-.5)*.22}}
-  const soft=new Float32Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let s=0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)s+=h[wrap(y+j)*n+wrap(x+i)];soft[y*n+x]=s/25}
+  for(let w=0;w<3;w++){let x=r()*n,y=r()*n,a=r()*TAU;for(let i=0;i<9;i++){const s=i%2?1:-1;step(x+Math.cos(a)*s*.085*M,y+Math.sin(a)*s*.085*M,a+s*.12+(r()-.5)*.15,s,.65+r()*.35);x+=-Math.sin(a)*.6*M;y+=Math.cos(a)*.6*M;a+=(r()-.5)*.22}}
+  const soft=new Float32Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let s=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)s+=h[wrap(y+j)*n+wrap(x+i)];soft[y*n+x]=s/9}
   carve(t,soft);for(let i=0;i<n*n;i++){t.m[i]=deep[i];for(let e=0;e<3;e++)t.c[i*3+e]=.5*(1-.2*deep[i])}return t;
 }
 // Every picture that is not a photo repeats without a seam, because its noise does.
@@ -48,7 +48,7 @@ function bleed(c,m){let w=n;const pyramid=[{w,c:Float32Array.from(c),a:Float32Ar
 function paste(t,pic,x0,y0){for(let y=0;y<pic.h;y++)for(let x=0;x<pic.w;x++){const i=y*pic.w+x,k=(y+y0)*n+x+x0;for(let e=0;e<3;e++)t.c[k*3+e]=pic.data[i*4+e]/255;t.m[k]=pic.data[i*4+3]/255;t.x[k]=clamp(pic.way[i*3]*.8,-1,1);t.y[k]=clamp(pic.way[i*3+1]*.8,-1,1);t.s[k]=.3}}
 async function cards(list){const t=sheet();t.m.fill(0);t.c.fill(0);for(const [i,o] of list.entries()){const pic=await snap(o.parts,500,{dark:60,turn:o.turn});for(let k=0;k<500*500;k++)for(let e=0;e<3;e++)pic.data[k*4+e]=Math.min(255,pic.data[k*4+e]*(o.tone?.[e]??1));paste(t,pic,(i%2)*512+6,Math.floor(i/2)*512+6+(o.drop??0))}t.c=bleed(t.c,t.m);return t}
 const named=(id,re)=>scan(id).filter(p=>re.test(p.name));
-async function fronds(){const t=sheet();t.m.fill(0);t.c.fill(0);for(const dry of [0,1]){const k=new Kit();frond(k,{long:3.1,rise:0,droop:0,rows:30,seed:4,dry:!!dry,cut:3});const p={name:"frond",at:new T.Matrix4(),P:k.P,N:k.N,I:k.I,C:k.C};
+async function fronds(){const t=sheet();t.m.fill(0);t.c.fill(0);for(const dry of [0,1]){const k=new Kit();frond(k,{long:3.1,rise:0,droop:0,rows:42,seed:4,dry:!!dry,cut:3});const p={name:"frond",at:new T.Matrix4(),P:k.P,N:k.N,I:k.I,C:k.C};
   const pic=await snap([p],1010,{fine:2,turn:new T.Matrix4().makeRotationX(Math.PI/2),box:new T.Box3(new T.Vector3(-1.55,-3.1,-9),new T.Vector3(1.55,0,9))});
   // Seen from above the stem runs down the page: turn it round so it grows up.
   for(let y=0;y<1010;y++)for(let x=0;x<500;x++){const i=y*1010+255+x,k2=(n-1-(y+7))*n+dry*512+6+x;const j=i;t.m[k2]=pic.data[j*4+3]/255;for(let e=0;e<3;e++)t.c[k2*3+e]=pic.data[j*4+e]/255;t.x[k2]=clamp(pic.way[j*3]*.7,-1,1);t.y[k2]=clamp(-pic.way[j*3+1]*.7,-1,1);t.s[k2]=.42}}t.c=bleed(t.c,t.m);return t}
@@ -57,7 +57,7 @@ const one=(id,re=/./)=>scan(id).find(p=>re.test(p.name));
 const make={
   sand:()=>tiled("dense_sand",{keep:0,hue:.3,deep:.8,contrast:.8}),trod:()=>tiled("sand_03",{keep:0,hue:.2}),prints,
   rock:()=>tiled("rock_face_03",{hue:.55}),scrub:()=>tiled("aerial_grass_rock",{keep:.6,hue:0,green:true}),turf:()=>tiled("leafy_grass",{hue:.35,keep:.1}),bark:()=>tiled("palm_tree_bark",{hue:.35,keep:.5,deep:1}),
-  wood:()=>tiled("wood_planks_grey",{hue:.3,contrast:.72,keep:.6,gloss:1.2}),canvas,smooth:plain,concrete:()=>tiled("concrete_floor_worn_001",{hue:.3}),
+  wood:()=>tiled("wood_planks_grey",{hue:.25,contrast:.5,keep:.4,gloss:1.2}),canvas,smooth:plain,concrete:()=>tiled("concrete_floor_worn_001",{hue:.3}),
   scans:()=>worn([one("fire_hydrant"),one("wine_barrel_01"),one("old_tyre"),one("planter_pot_clay")]),more:()=>worn([one("namaqualand_boulder_04"),one("namaqualand_boulder_06"),one("dry_branches_medium_01"),one("boulder_01")]),
   leaves:()=>cards([{parts:named("searsia_lucida",/_e_/),tone:[.92,1,.9]},{parts:named("searsia_lucida",/_d_/),tone:[.92,1,.9]},{parts:named("shrub_02",/_b/),tone:[1.05,1.1,1]},{parts:named("searsia_lucida",/_a_/),tone:[.8,.95,.85]}]),
   plants:()=>cards([{parts:named("grass_medium_02",/_e/),tone:[1.15,1.15,1]},{parts:named("grass_medium_02",/_d/),tone:[1.1,1.12,1]},{parts:named("flower_gazania",/_h_/)},{parts:named("periwinkle_plant",/_01_/)}]),fronds,

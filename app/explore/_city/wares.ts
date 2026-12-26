@@ -32,7 +32,8 @@ void main(){
   away=world.xyz-cameraPosition;tone=paint;lay=uv/1024.;what=vec3(facing.z,flags,fade);
   dyed=vec3(1.);
   #ifdef USE_INSTANCING_COLOR
-    if(mod(flags,2.)>.5)dyed=instanceColor;
+    // Dye fades in the sun: no cloth stays as pure as a swatch.
+    if(mod(flags,2.)>.5)dyed=mix(vec3(dot(instanceColor,vec3(.3,.6,.1))),instanceColor,.74)*.9+.012;
   #endif
   gl_Position=projectionMatrix*viewMatrix*world;
 }`.replace("attribute vec4 facing;","uniform float time;uniform float wind;attribute float sway;attribute vec4 facing;").replace("position4.w","sway");
@@ -70,7 +71,7 @@ void main(){
   float shade=tone.a*(leaf||layer<10.5||layer>12.5?1.:.35+.65*skin.a),rough=clamp(1.-r.r,.1,1.);if(cloth||leaf)rough=max(rough,leaf?.52:.8);
   if(layer>5.5&&layer<8.5&&!leaf)rough=max(rough,.55);
   float grime=texture2D(grain,spot.xz*.31+spot.y*.23).g;
-  if(!leaf&&!lit)base*=.86+.22*grime;
+  if(!leaf&&!lit)base*=cloth?.94+.08*grime:.86+.22*grime;
   base*=1.-.3*wet*step(.2,n.y);rough=mix(rough,.24,wet*max(0.,n.y)*.7);
   around(spot,n,night,open,low,extra);extra*=base;open*=shade;low*=.35+.65*shade;
   float nl=dot(n,sunDir),lightOn=nl>0.?shadowAt(spot,face):0.;
@@ -112,9 +113,9 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
     float tide=spot.y+(g.g-.5)*.34+(f.r-.5)*.05,damp=1.-smoothstep(.12,.52,tide),soaked=1.-smoothstep(-.02,.2,tide),dry=1.-damp;
     vec2 k=s*mix(.5,1.05,smoothstep(.3,.75,m.g+(f.g-.5)*.4));
     float busy=smoothstep(.36,.6,texture2D(grain,p*.013+.3).b)*(1.-soaked);
-    vec4 foot=shapeOf(2.,p*.4,dx.xz*.4,dy.xz*.4);float pressed=textureGrad(coat,vec3(p*.4,2.),dx.xz*.4,dy.xz*.4).a;
-    vec2 q=mat2(.8,.6,-.6,.8)*p*.31+.37;mat2 turn=mat2(.8,.6,-.6,.8);vec4 other=shapeOf(2.,q,turn*dx.xz*.31,turn*dy.xz*.31);
-    k=mix(k,k*.35,pressed*busy);k+=(foot.xy+other.xy*turn*.8)*busy*1.5*(1.-smoothstep(18.,55.,dist));
+    vec4 foot=shapeOf(2.,p*.25,dx.xz*.25,dy.xz*.25);float pressed=textureGrad(coat,vec3(p*.25,2.),dx.xz*.25,dy.xz*.25).a;
+    vec2 q=mat2(.8,.6,-.6,.8)*p*.19+.37;mat2 turn=mat2(.8,.6,-.6,.8);vec4 other=shapeOf(2.,q,turn*dx.xz*.19,turn*dy.xz*.19);
+    k=mix(k,k*.35,pressed*busy);k+=(foot.xy+other.xy*turn*.8)*busy*1.25*(1.-smoothstep(18.,55.,dist));
     if(near>0.){vec4 e=shapeOf(0.,p*2.3,dx.xz*2.3,dy.xz*2.3);k+=e.xy*.5*near*(1.-damp*.6);c*=mix(vec3(1.),colorOf(0.,p*2.3,dx.xz*2.3,dy.xz*2.3).rgb*2.,near*.8);
       // Bright and dark grains, and now and then one that flashes.
       vec2 cell=p*340.;float foot2=max(length(dx.xz),length(dy.xz))*340.,one=rnd(floor(cell)),show=near*smoothstep(1.6,.5,foot2);c*=1.+(one-.5)*.34*show;extra+=key*.5*step(.9975,one)*show*dry*step(.5,fract(one*913.+dot(v.xz,vec2(9.,7.))));}
@@ -123,7 +124,7 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
     vec3 pale=given*vec3(1.02,.99,.95);
     base=pale*pow(c*2.,vec3(1.35))*(.86+.3*(g.b-.5)+.26*(m.r-.5)+.12);base*=mix(vec3(1.),vec3(.88,.93,1.02),smoothstep(.45,.75,m.b)*.4);
     base*=1.-.12*pressed*busy;base=mix(base,base*vec3(.42,.36,.27),line*.6*(1.-smoothstep(30.,80.,dist)));
-    base*=mix(vec3(1.),vec3(.47,.42,.39),smoothstep(0.,1.,damp));k*=1.-damp*.75;
+    base*=mix(vec3(1.),vec3(.56,.52,.49),smoothstep(0.,1.,damp));k*=1.-damp*.75;
     n=normalize(n+vec3(k.x,0.,k.y)*(1.-smoothstep(70.,190.,dist)));rough=mix(.93,mix(.5,.1,soaked),damp);
   }else{
     // Hills: turf that is lush in the hollows and burnt on the ridges, bare earth where it is steep, and rock under it all.
