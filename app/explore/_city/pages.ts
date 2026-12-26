@@ -44,7 +44,12 @@ const pages:Record<string,Page>={
     say(g,"STUNT DRIVER",66*u,33*u,16*u,"#8b1f16",plainly,"left",w-71*u);say(g,billed(),66*u,54*u,20*u,ink,plainly,"left",w-71*u);g.fillStyle=ink;g.fillRect(66*u,66*u,w-72*u,1*u);say(g,"Cones hit: not many",66*u,74*u,7.4*u,ink,type,"left",w-71*u);
     autograph(g,signs(),66*u+(w-72*u)*.42,93*u,13*u,"#1f3f9a",-.05,2,w-74*u);
   }},
-  statement:{px:[620,876],draw(g,w,h){fill(g,w,h,"#f1ead9");say(g,"STATEMENT",w/2,h*.1,w*.13);["I accept that all","seven cars were","destroyed.","It was all","a stunt."].forEach((s,i)=>say(g,s,w*.08,h*(.23+i*.085),w*.082,ink,type,"left"));say(g,"SIGNED",w*.08,h*.78,w*.05,"#8b8474",plainly,"left");g.fillStyle=ink;g.fillRect(w*.08,h*.86,w*.84,3);say(g,"DO NOT READ BEFORE SIGNING",w/2,h*.94,w*.05,red)}},
+  // Without her glasses he sees every line of it many times over, a little beside itself.
+  statement:{px:[620,876],key:t=>String(t.story.n.blur??0),draw(g,w,h,t){
+    const b=t.story.n.blur??0,n=b?26:1;fill(g,w,h,"#f1ead9");g.save();g.globalAlpha=b?.075:1;
+    for(let i=0;i<n;i++){const r=b*w*.017*Math.sqrt(i/n),x=Math.sin(i*2.4)*r,y=Math.cos(i*2.4)*r;
+      say(g,"STATEMENT",w/2+x,h*.1+y,w*.13);["I accept that all","seven cars were","destroyed.","It was all","a stunt."].forEach((s,k)=>say(g,s,w*.08+x,h*(.23+k*.085)+y,w*.082,ink,type,"left"));
+      say(g,"SIGNED",w*.08+x,h*.78+y,w*.05,"#8b8474",plainly,"left");g.fillStyle=ink;g.fillRect(w*.08+x,h*.86+y,w*.84,3);say(g,"DO NOT READ BEFORE SIGNING",w/2+x,h*.94+y,w*.05,red)}g.restore()}},
   form:{px:[620,876],key:star,draw:(g,w,h)=>wreck(g,w,h,"DRIVER|"+billed())},
   can:{px:[560,560],key:star,draw(g,w,h){
     const u=w/100,s=g.createRadialGradient(w*.36,h*.3,0,w/2,h/2,w*.56);s.addColorStop(0,"#dfe4e8");s.addColorStop(1,"#8f979f");g.fillStyle=s;g.beginPath();g.arc(w/2,h/2,w*.5,0,7);g.fill();g.strokeStyle="#6d757e";g.lineWidth=1.4*u;for(const r of [47,40]){g.beginPath();g.arc(w/2,h/2,r*u,0,7);g.stroke()}

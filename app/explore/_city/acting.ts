@@ -136,7 +136,8 @@ export const carries:Record<Hold,Carry>={
   pen:{s:1,at:[0,-.02,.03],turn:[.7,.3,0],level:true,grip:1,arm(p,c){if(c.clip==="reach")offer(p);else if(c.clip!=="write")p.arm(1,.5,.08,1.5,.3)}},
   keys:{s:1,at:[0,-.01,.0],turn:[0,0,0],level:true,grip:.9,arm(p,c,t){p.arm(1,.85,.08,1.18,.12);p.level(1,-PI/2+.05*sin(t*5))}},
   bill:{s:1,at:[0,-.02,0],turn:[-.45,0,0],level:true,grip:.8,arm(p,c){if(c.clip==="reach")return;p.arm(1,.38,.05,1.5,.3);p.level(1,-1.75);p.add(2,.24)}},
-  glasses:{s:1,at:[0,-.03,.02],turn:[-.2,0,0],level:true,grip:.85,arm(p,c){if(c.clip==="reach")offer(p);else p.arm(1,.98,.05,2.02,.34)}},
+  // By the end of one arm, open, so both lenses are clear of the fingers.
+  glasses:{s:1,at:[.02,-.03,.065],turn:[-.2,0,0],level:true,grip:.85,arm(p,c){if(c.clip==="reach")offer(p);else p.arm(1,.98,.05,2.02,.34)}},
   wrench:{s:1,at:[0,0,0],turn:[.35,0,.1],level:true,grip:1.25,arm(p){p.arm(1,.22,.16,1.05,.1);p.level(1,-1.25)}},
   mic:{s:1,at:[0,0,0],turn:[-.55,0,.0],level:true,grip:1.2,arm(p,c){if(c.talks)p.arm(1,.95,.14,2.02,.5);else if(c.clip==="reach")offer(p);else p.arm(1,.62,.08,1.55,.4);p.level(1,-PI/2)}},
 };

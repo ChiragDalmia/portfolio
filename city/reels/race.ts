@@ -76,7 +76,7 @@ export const field:Driver[]=[
 export type Racer={who:Driver;s:number;o:number;v:number;want:number;aim:number;tyre:Tyre;wear:number;side:number;until:number;slip:number;bend:number;stops:number;halt:number;done:number;gate:number;cover:number;boxed:boolean};
 export const me:Driver={id:"max",name:"MAX",model:"coupe",color:"",pace:1,start:1,late:0,rain:1,tyre:"medium",stop:0};
 export const enter=(who:Driver,s:number,o:number,tyre=who.tyre):Racer=>({who,s,o,v:0,want:0,aim:o,tyre,wear:0,side:0,until:0,slip:0,bend:-1,stops:0,halt:0,done:0,gate:0,cover:0,boxed:false});
-// Their crews work at the kerb just past the flag, on the far side from Gull Gas.
+// Their crews work at the curb just past the flag, on the far side from Gull Gas.
 export const kerb=(i:number)=>60+i*17;
 export class Race {
   ring:Ring;laps:number;me:Racer;cars:Racer[];rng:Rng;time=0;go=false;wet=0;soon=false;drying=false;tempo=.87;ease=0;owed=0;held=false;track:number;
@@ -118,7 +118,7 @@ export class Race {
       const next=r.bends.findIndex(b=>b-here>8&&b-here<46+c.v*.4);
       if(next>=0&&c.bend!==lap*10+next){c.bend=lap*10+next;const pushed=near.some(p=>p.s<c.s&&c.s-p.s<22),slick=c.tyre!=="wet"&&this.wet>.4;if(this.rng()<w.late*(pushed?1.5:1)+(slick?.35:0)||w.ham&&next===r.bends.length-1){c.slip=w.ham&&next===r.bends.length-1?pushed?2.1:1.5:1.7}}
       if(c.slip>0){c.slip-=dt;v*=w.ham?.87:.84;const b=r.bends.reduce((a,q)=>Math.abs(q-here)<Math.abs(a-here)?q:a,0);o=-Math.sign(line(r,b)||1)*(r.half[0]-2.2)}
-      // Fresh tyres, at the kerb. The reel can hold somebody there until the picture is right.
+      // Fresh tyres, at the curb. The reel can hold somebody there until the picture is right.
       const rest=track-here+kerb(i);if(this.drying&&lap===this.laps-2&&c.stops<2&&rest<620&&rest>260&&(w.ham||w.id==="vera"))c.boxed=true;
       const stop=c.stops<1&&lap===w.stop-1||c.boxed&&lap===this.laps-2;
       // His crew knows when the player has gone by without stopping, and lets him go at once.
@@ -130,7 +130,7 @@ export class Race {
       if(!busy){
         // Whoever is slower and in the way is gone round, on the side with room. The choice is kept for a moment, so nobody dithers.
         let block:Racer|undefined;for(const p of near){const d=p.s-c.s;if(d>3&&d<9+c.v*.75&&Math.abs(p.o-c.o)<2.8&&p.v<v+1&&(!block||d<block.s-c.s))block=p}
-        // Somebody standing at the kerb is steered round, not waited for.
+        // Somebody standing at the curb is steered round, not waited for.
         if(block){
           if(c.until<this.time||!c.side){const a=block.o+3.3,b=block.o-3.3,ra=this.room(c,a),rb=this.room(c,b);c.side=ra&&(!rb||Math.abs(a-o)<Math.abs(b-o))?1:rb?-1:0;c.until=this.time+1.6}
           const d=block.s-c.s;if(c.side&&!(w.mule&&d>16))o=block.o+c.side*3.3;if(!c.side||Math.abs(block.o-c.o)<2.3)v=Math.min(v,Math.max(block.halt>0&&c.side?7:0,block.v+(d-8)*.9))

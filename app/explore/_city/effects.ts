@@ -44,8 +44,8 @@ export function play(view:Scene,e:Event,game:Game){
     case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0");paper(24,["#ffb52e","#fff7e8","#24304a"],2.2,11);comic(view,["BOOM!"],e,1.8);view.knock(1,1,320,.9);view.stop=.09;break;
     case "rescue":dust(12,1.4,"#fff7e8");if(own&&game.riding)view.behind(game.riding.yaw);break;
     case "honk":if(view.chart.stamps.captions&&d<45)view.talk.say("HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},view.time,.8,{big:.8,drift:.6});break;
-    // A name over a car, for as long as it takes to read.
-    case "cue":{const c=e.what==="name"&&game.vehicle(e.who!);if(c)view.talk.say(c.driver.toUpperCase(),c.color,e,view.time,2.8,{who:c,big:1.1});break}
+    // A name over a car, for as long as it takes to read, and the flash of a camera.
+    case "cue":{if(e.what==="camera"&&!calm)air.burst(1,()=>({x:e.x,y:e.y,z:e.z,vx:0,vy:0,vz:0,life:.09,size:.5,color:"#f4f8ff",alpha:1,glow:1}));const c=e.what==="name"&&game.vehicle(e.who!);if(c)view.talk.say(c.driver.toUpperCase(),c.color,e,view.time,2.8,{who:c,big:1.1});break}
     case "say":{const a=game.actor(e.who!);if(a&&(d<70||cast.has(a.id)))speak(view,a,game);break}
     // Losing drains the colour out of the day until you are back on the line.
     case "fail":view.loss=1.7;dust(10,1.6,"#6d6a75");view.knock(.25,.7,420,.2);break;

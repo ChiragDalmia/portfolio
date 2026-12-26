@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { enter,field,find,hold,limit,line,me,pace,Race,ring,spot } from "../../city/reels/race.ts";
+import { mission } from "../../city/reels/take.ts";
 import { words } from "../../city/words/take.ts";
 import { city,open } from "./run.mjs";
 
@@ -53,13 +54,13 @@ test("Duke is with him on the last lap, however the race went",()=>{for(const ho
 
 // Whatever he is told to do is true while he is being told it, on every set of tires, with stops and without.
 test("the pit order is never old news, never argues with itself, and stops when it cannot be followed",()=>{const heard=new Set();
-  for(const how of [{tyre:"Medium"},{tyre:"Hard",pits:[]},{tyre:"Soft",pits:[3]}]){const h=open("take",{limit:900}),p=racer(h,{skill:.88,shaky:.15,...how});h.film();
+  for(const how of [{tyre:"Medium"},{tyre:"Hard",pits:[]},{tyre:"Soft",pits:[3]},{tyre:"Hard",pits:[],shaky:.45}]){const h=open("take",{limit:900}),p=racer(h,{skill:.88,shaky:.15,...how});h.film();
     for(let i=0;i<600*60&&h.story.step<6&&h.town.menu?.rows[0].text!=="One more take";i++){p.step();const t=h.town.todo,{wear=0,lap=1}=h.story.n,c=h.game.vehicle("nine"),board=h.game.sets.get("box")?.text??"";if(!c||!/^Pit/.test(t))continue;
       const at=find(r,c,-1),here=(at.s%r.total+r.total)%r.total;heard.add(t);
       if(/before the rain/.test(t))assert.ok(h.story.air.wet<=.2,"told to beat rain that is already here");
       if(/tires are gone/.test(t))assert.ok(wear>.8,"gone at "+wear);if(/rain tires/.test(t))assert.ok(h.story.air.rain>0||h.story.air.wet>.1,"rain tires for a dry road");
       if(/^Pit now/.test(t))assert.ok(here>r.total-1000||here<30,"now is "+(r.total-here).toFixed(0)+" m away");
-      if(lap===4&&at.d<9&&here>30&&here<r.total-60)assert.fail("no box left on the last lap: "+t);
+      if(lap===4&&here<r.total-60&&here>(c.x>20?6:45))assert.fail("no box left on the last lap: "+t);
       if(i%60===0&&!h.story.film&&/^\S+\nP /.test(board)&&!/BOX/.test(board))assert.ok(c.x<20||wear<.1,t+", but the board says "+board.split("\n")[2])}}
   assert.ok(heard.size>=3,"only heard "+[...heard])});
 
@@ -69,15 +70,21 @@ test("the road is never empty, and Duke's car is the twin of the one that was st
   for(let i=0;i<600*60&&h.story.step<6;i++){if(h.town.menu?.rows[0].text==="One more take")h.retry();p.step();if(i%30)continue;twin();const c=h.game.vehicle("nine");if(h.story.step<2||!c)continue;all++;if(h.game.cars.some(o=>o.id.startsWith("r-")&&Math.hypot(o.x-c.x,o.z-c.z)<45))close++}
   assert.ok(close/all>.6,"somebody to race for only "+Math.round(close/all*100)+"% of it");assert.ok(names>2,"his name was shown "+names+" times")});
 
+test("the dry laps are light enough to drive by, and he goes past people who are cheering for him",()=>{
+  const h=open("take",{limit:900}),p=racer(h,{skill:.9});let past=0,flash=0;const seen=new Set();h.film();h.b.watch.push(()=>{for(const e of h.game.events)if(e.kind==="cue"&&e.what==="camera")flash++});
+  for(let i=0;i<600*60&&h.story.step<6;i++){if(h.town.menu?.rows[0].text==="One more take")h.retry();p.step();const c=h.game.vehicle("nine"),now=mission.hour;if(h.story.step<2||!c||i%6)continue;
+    if(h.story.air.wet<.05)assert.ok(now<19.8,"dark and dry at "+now);const s=find(r,c,-1).s;if(s>300&&s<r.total-300)for(const a of h.story.fans)if(a.state==="cheer"&&Math.hypot(a.x-c.x,a.z-c.z)<16&&!seen.has(a.id+h.story.step)){seen.add(a.id+h.story.step);past++}}
+  assert.ok(past>150,"only "+past+" people by the road");assert.ok(flash>60,"only "+flash+" pictures")});
+
 test("whoever is fifth or worse on the last straight is not offered fourth",()=>{const h=open("take",{take:5,limit:900}),p=racer(h,{skill:.62,shaky:.1,boost:false,pits:[]});let place=0;
   for(let i=0;i<300*60&&!h.town.menu&&h.story.step===5&&!h.log.lines.includes("take-last-2");i++){if(!h.log.lines.some(l=>l.startsWith("take-last")))place=h.story.n.place;p.step()}
   assert.ok(place>4,"he was P"+place);assert.ok(h.log.lines.includes("take-last-5"),""+h.log.lines);assert.ok(!h.log.lines.includes("take-last-1"))});
 
 test("Khan reads with her glasses on, the meter stops, and the last picture is all of them going home, low and wet",()=>{
-  const h=open("take",{take:9,films:"watch"}),{story:s,game:g}=h;let given=false,read=false,meter=false,dark=false,low=Infinity;
-  h.b.watch.push(()=>{const k=s.who("khan"),t=g.sets.get("grid")?.text??"";if(k.hold==="glasses")given=true;if(given&&k.hold==="statement"&&k.clip==="read")read=true;if(t==="METER\n48219.60")meter=true;if(meter&&t.startsWith("MUTE"))dark=true;
-    if(s.step===12&&s.film&&s.film.i===s.film.shots.length-1&&s.film.t>1){low=Math.min(low,s.film.view(s)[1]);assert.ok(s.air.wet>.5);const z=g.vehicle("taxi").z;for(const c of g.cars)if(s.fleet.has(c.id)&&c.id!=="taxi"&&c.x<30&&Math.abs(c.vz)>2)assert.ok(c.z<z,c.id+" passed him")}});
-  while(!h.log.won)h.film();assert.ok(given&&read,"she never gave them to him");assert.ok(meter&&dark,"the meter never stopped");assert.ok(low<2.3,"the last picture is from "+low)});
+  const h=open("take",{take:9,films:"watch"}),{story:s,game:g}=h;let given=false,read=false,meter=false,dark=false,low=Infinity,far=0;const blur=[];
+  h.b.watch.push(()=>{const b=s.n.blur??0;if(b!==(blur.at(-1)??0))blur.push(b);const k=s.who("khan"),t=g.sets.get("grid")?.text??"";if(k.hold==="glasses")given=true;if(given&&k.hold==="statement"&&k.clip==="read")read=true;if(t==="METER\n48219.60")meter=true;if(meter&&t.startsWith("MUTE"))dark=true;
+    if(s.step===12&&s.film&&s.film.i===s.film.shots.length-1&&s.film.t>1){const v=s.film.view(s),z=g.vehicle("taxi").z;low=Math.min(low,v[1]);far=Math.max(far,z-v[2]);assert.ok(s.air.wet>.5);assert.ok(Math.hypot(s.who("duke").x-v[0],s.who("duke").z-v[2])>30,"Duke is standing in the last picture");for(const c of g.cars)if(s.fleet.has(c.id)&&c.id!=="taxi"&&c.x<30&&Math.abs(c.vz)>2)assert.ok(c.z<z,c.id+" passed him")}});
+  while(!h.log.won)h.film();assert.ok(given&&read,"she never gave them to him");assert.deepEqual(blur,[3,2,1,0],"the page never came clear");assert.ok(far<70,"the taxi ends up "+far+" m away");assert.ok(meter&&dark,"the meter never stopped");assert.ok(low<2.3,"the last picture is from "+low)});
 
 test("a race that is won says so: a lift for each lap, silence in the pits, and a face and a place at the flag",()=>{
   const h=drive({},{skill:.9,shaky:.1}),n=w=>h.log.events.filter(e=>e.kind==="cue"&&e.what===w).length;
