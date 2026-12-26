@@ -5,7 +5,9 @@ import { speed } from "../ride.ts";
 import { angle,clamp,mix,wrap,type Point } from "../spatial.ts";
 import type { Mission,Step,Story } from "../story.ts";
 import type { Spot } from "../town.ts";
+import { empty,shoo } from "./bolt.ts";
 import { gap,near,talk } from "./kit.ts";
+import { clear } from "./watch.ts";
 
 // Scene 5. Khan says it out loud, Mrs. Gupta keeps the envelope, and a shop full of people hears the name of his album.
 const west=-Math.PI/2,east=Math.PI/2,ring={x:84,z:-182,y:1.7},kerb=[62,-189,west] as const,shop:Point={x:-105.6,z:-119.1};
@@ -34,10 +36,12 @@ const early=7.6,late=16.4,sun=(hour:number)=>{mission.hour=hour};
 const side:[number,number,number]=[-84,452,Math.PI],bench:Point={x:72,z:-190};
 const left=(s:Story)=>{if(!s.game.vehicle("b-coupe"))coupe(s,...side)};
 const phone=(s:Story,id:string,after=.7)=>{s.game.emit("cue",s.game.hero,.8,"phone");s.say(id,after)};
+// Nobody else is up. Whoever strolls or drives past would be standing right behind his face.
+const asleep=(_s:Story,g:Game)=>{shoo(g);empty(g)};
 const morning:Shot[]=[
-  {for:5.4,say:[],fade:"in",from:()=>[-81.2,1.75,444.6,-83,2.35,455,36],to:()=>[-81,1.85,445.6,-82.8,2.45,455,32],tall:(_s,k)=>[-81.5,1.9,443+k*1.2,-82.7,2.55,455,50-k*4],
+  {for:5.4,say:[],fade:"in",from:()=>[-81.2,1.75,444.6,-83,2.35,455,36],to:()=>[-81,1.85,445.6,-82.8,2.45,455,32],tall:(_s,k)=>[-81.5,1.9,443+k*1.2,-82.7,2.55,455,50-k*4],tick:asleep,
     begin:s=>{coupe(s,...side);s.place(-81.9,470,Math.PI);s.act();s.stroll(-81.7,455);phone(s,"sideb-way-1",1.1)}},
-  {say:["sideb-way-2"],from:()=>[-80.5,2.75,452.5,-81.85,2.72,454.6,36],to:()=>[-80.6,2.73,452.75,-81.8,2.74,454.6,31],tall:(_s,k)=>[-80.4-k*.1,2.8,452.2,-81.8,2.6,454.6,48-k*4],begin:s=>{s.place(-81.7,454.6,2.7);s.act("phone")}},
+  {say:["sideb-way-2"],from:()=>[-80.5,2.75,452.5,-81.85,2.72,454.6,36],to:()=>[-80.6,2.73,452.75,-81.8,2.74,454.6,31],tall:(_s,k)=>[-80.4-k*.1,2.8,452.2,-81.8,2.6,454.6,48-k*4],tick:asleep,begin:s=>{s.place(-81.7,454.6,2.7);s.act("phone")}},
 ];
 const way:Step={
   mark:[-81.7,454.6,-2.6],todo:s=>s.game.hero.ride==="b-coupe"?"Meet Khan by the boxing ring":near(s.game.hero,s.go("b-coupe"),60)?"Get in the coupe":"Get to the boxing ring",
@@ -133,10 +137,12 @@ const letter:Shot[]=[
 // ---- The road
 const coupe=(s:Story,x:number,z:number,yaw:number)=>s.car("b-coupe","coupe",x,z,yaw,"#b3121d",1.2);
 const beside=(c:Point&{yaw:number},ahead:number,side:number)=>[c.x+Math.sin(c.yaw)*ahead+Math.cos(c.yaw)*side,c.z+Math.cos(c.yaw)*ahead-Math.sin(c.yaw)*side];
+// Where the camera may stand while they talk in the parked car: in front of it, over a corner of the bonnet, or beside a window. The first one that can see them is used.
+const views=[[4.3,-1.5],[2.7,-2.9],[2.7,2.9],[.8,-3.5],[.8,3.5]];
 const ride:Step={
   mark:[...kerb,"b-coupe"],tall:true,todo:s=>s.game.hero.ride!=="b-coupe"?"Get back in the car":s.n.there?"Hear him out":"Drive to Mango Records",
   // They have arrived, and nobody gets out.
-  view:(s,aspect=1.6)=>{const c=s.go("b-coupe"),{n}=s;if(!n.parked||!n.shot)return;const slim=aspect<1,[x,z]=beside(c,slim?4.6:4.1,-1.5),[u,v]=beside(c,0,-.08);return [x,c.y+(slim?1.75:1.5),z,u,c.y+(slim?.8:1),v,slim?44:34]},
+  view:(s,aspect=1.6)=>{const c=s.go("b-coupe"),{n}=s;if(!n.parked||!n.shot)return;const slim=aspect<1,[a,b]=views[n.shot-1],[x,z]=beside(c,a*(slim?1.07:.95),b),[u,v]=beside(c,0,-.08);return [x,c.y+(slim?1.75:1.5),z,u,c.y+(slim?.8:1),v,slim?44:34]},
   goal:s=>s.game.hero.ride==="b-coupe"?{x:shop.x,z:-125.4}:s.go("b-coupe"),
   begin:s=>{sun(early);if(!s.game.vehicle("b-coupe"))coupe(s,...kerb);s.ride("b-coupe");s.go("b-coupe").mate="khan"},
   tick:(s,g)=>{
@@ -147,14 +153,15 @@ const ride:Step={
     n.still=speed(c)<1.5&&d>30?(n.still??0)+1/60:0;if(quiet&&n.still>5&&one(s,"wait",12))n.still=0;
     if(quiet&&d>n.best+70&&one(s,"wrong",14))n.best=d;
     n.there=d<17&&speed(c)<4?1:0;const was=n.parked??0;n.parked=n.there&&speed(c)<.4?was+1/60:0;
-    // With a bus where the camera would stand, the usual one stays.
-    if(n.parked&&!was){const [x,z]=beside(c,4.3,-1.5);n.shot=+!g.cars.some(o=>o!==c&&near(o,{x,z},o.model==="bus"?8:4.5))}return !!n.there&&done;
+    // With a wall or a bus in the way of all of them, the usual one stays.
+    if(n.parked&&!was)n.shot=1+views.findIndex(([a,b])=>{const [x,z]=beside(c,a*1.2,b*1.2);return clear(g.world,c,{x,z})&&!g.cars.some(o=>o!==c&&near(o,{x,z},o.model==="bus"?8:4.5))});return !!n.there&&done;
   },
   end:s=>{const c=s.go("b-coupe");c.mate="";c.left=s.game.time},
 };
 
 // ---- Mango Records. x and z are metres from the mat inside the door, z running in.
-const bins=[{x:-3.4,name:"slow",level:.05,song:"rain"},{x:-4.6,name:"steady",level:.45,song:"clouds"},{x:-5.8,name:"loud",level:.95,song:"strip"}];
+// `bars` is about two bars of each in seconds, which is how long it is listened to before anybody has an opinion. The slow one counts slowly.
+const bins=[{x:-3.4,name:"slow",level:.05,song:"rain",bars:3.7},{x:-4.6,name:"steady",level:.45,song:"clouds",bars:4.4},{x:-5.8,name:"loud",level:.95,song:"strip",bars:3.6}];
 // Who comes in, in what clothes, and which of the three they need. None of them is somebody who carries a thing about, because a record is what they leave with.
 const people:[kind:string,need:number][]=[["dancer",0],["retiree",2],["surfer",1],["tourist",2],["yogi",0],["gym",1]];
 // Whoever is being served stands at the open end of the counter, where the bins cannot hide them.
@@ -164,7 +171,7 @@ type Guest={id:string;need:number;path:number[][];state:"in"|"line"|"asked"|"sta
 const clamped=(n:number)=>clamp(n,0,3);
 // Everybody in the shop, for one take. The room itself forgets them whenever he steps outside.
 class Shop {
-  s:Story;room?:Room;list:Guest[]=[];sold=0;gone=0;next=0;due=0;hear=0;disc=-1;put=0;post=false;mum=false;joke=false;phase:"shift"|"bill"|"sign"="shift";
+  s:Story;room?:Room;list:Guest[]=[];sold=0;gone=0;next=0;due=0;hear=0;on=0;late=0;disc=-1;put=0;post=false;mum=false;joke=false;phase:"shift"|"bill"|"sign"="shift";
   constructor(s:Story){this.s=s}
   get g(){return this.s.game}
   at([x,z]:number[]):Point&{y:number}{return {...this.room!.at(x,z),y:up}}
@@ -218,25 +225,29 @@ class Shop {
       const dance=v.state==="stay"||v.state==="line"&&suits(v)&&disc>=0;a.clip=dance?([undefined,"listen","clap","cheer"] as const)[disc+1]:v.left<18?"arms":undefined;if(dance&&disc===2&&!a.vy&&(g.tick+v.need*9+(+v.id.slice(-1))*13)%34===0)a.vy=3}
     for(const id of ["guest0","guest1"]){const a=this.body(id);if(a&&disc===2&&!a.vy&&(g.tick+(id==="guest1"?17:0))%30===0)a.vy=2.8}
   }
-  play(n:number){const {s,g}=this;this.disc=n;this.put=g.time;s.town.disc=bins[n].level;s.song=bins[n].song;s.act("reach");g.emit("door",g.hero,.35,"disc");const v=this.waiting[0];if(v?.state==="asked")this.hear=Math.max(g.time+1.6,g.time+s.due()+.3)}
+  // The needle comes off, and what was on stops there and then. A moment later it goes down on the next one, past the introduction.
+  play(n:number){const {s,g}=this;this.disc=n;this.put=g.time;this.on=0;this.late=g.time+10;s.town.disc=bins[n].level;s.song="";g.emit("cue",g.hero,1,"hush");s.act("reach");g.emit("door",g.hero,.35,"disc");const v=this.waiting[0];if(v?.state==="asked")this.hear=Math.max(g.time+1.6,g.time+s.due()+.3)}
   leave(v:Guest,to:"stay"|"out"){v.state=to;v.path=to==="out"?[...outward]:[[-2.7,6.2],floor[(+v.id.slice(-1)||6)-1]];v.to=undefined}
   tick(dt:number){
-    const {s,g}=this,t=g.time;if(this.put&&t>this.put+.55){this.put=0;s.act()}
+    const {s,g}=this,t=g.time;if(this.put&&t>this.put+.7){this.put=0;s.act();s.song=bins[this.disc].song;for(const w of ["switch","music:verse"])g.emit("cue",g.hero,.5,w)}if(s.song&&s.playing===s.song)this.on||=t;
     this.legs();this.moods();const all=this.waiting,v=all[0];if(this.phase!=="shift")return;this.light();
     if(this.sold+this.gone+all.length<6&&all.length<3&&t>this.due){this.come("customer"+(this.next+1),people[this.next][1]);this.next++;this.due=t+9}
     if(v?.state==="line"&&s.quiet&&!this.mum){v.state="asked";s.say(`sideb-want-${v.id.slice(-1)}`,.1);this.hear=v.need===this.disc?t+s.due()+.5:0}
-    if(v?.state==="asked"&&this.hear&&t>=this.hear&&s.quiet){
+    // Nobody has an opinion about a record that is still on its way to the loudspeakers. With the music off there is nothing to wait for.
+    if(v?.state==="asked"&&this.hear&&t>=this.hear&&s.quiet&&(s.playing===undefined||t>this.late||!!this.on&&t>this.on+bins[this.disc].bars)){
       this.hear=0;const k=v.id.slice(-1);if(v.need===this.disc){s.say(`sideb-yes-${k}`,0);this.sold++;g.cash+=5;g.emit("coin",g.hero,.5,"sale");const a=this.body(v.id);if(a)a.hold="record";this.leave(v,"stay")}
       else{s.say(`sideb-no-${k}`,0);v.left-=9;g.emit("shut",g.hero,.5)}
     }
-    // Whoever is being served waits with better grace once he has been heard.
-    for(const o of all)if(o.state!=="in"){o.left-=dt*(o===v?.8:1);if(o.left<=0){this.leave(o,"out");this.gone++;g.emit("shut",g.hero)}}
+    // Whoever is being served waits with better grace once he has been heard, and nobody walks out on a record he is listening to.
+    for(const o of all)if(o.state!=="in"&&!this.hear){o.left-=dt*(o===v?.8:1);if(o.left<=0){this.leave(o,"out");this.gone++;g.emit("shut",g.hero)}}
     const late=all.slice(1).find(o=>o.left<30);if(late&&v?.state==="asked"&&!this.hear)one(s,"queue",13);
   }
 }
 const shops=new WeakMap<Story,Shop>(),here=(s:Story)=>{let k=shops.get(s);if(!k)shops.set(s,k=new Shop(s));return k};
 // Beside the coupe, and in through the door by itself on a second take.
-const arrive=(s:Story)=>{if(!s.game.vehicle("b-coupe"))coupe(s,-114.5,-126.2,west)},enter=(s:Story)=>{const t=s.town,d=t.site("mango");if(d&&!t.room&&s.n.cold){s.n.cold=0;t.enter(d)}};
+const arrive=(s:Story)=>{if(!s.game.vehicle("b-coupe"))coupe(s,-114.5,-126.2,west)},enter=(s:Story)=>{const t=s.town,d=t.site("mango"),n=s.n;if(d&&!t.room&&n.cold){n.cold=0;t.enter(d)}
+  // Out again, and a step clear of the awning, or the edge of it lies right across the picture.
+  if(n.in&&!t.room)s.game.hero.z-=1.3;n.in=+!!t.room};
 const counter=(s:Story,aspect=1.6):Look|undefined=>{const k=here(s),r=k.room;if(!r||r!==s.town.room)return;const h=k.local(s.game.hero),x=h.x+4.6;
   // Nobody is at the counter yet, and Khan is standing next to the joke.
   if(k.joke&&k.post)return aspect<1?inside(s,[-4,1.95,5.3],[-1.62,1.15,1.45],52):inside(s,[-3.9,1.9,5.1],[-1.55,1.28,1.4],38);
@@ -316,7 +327,8 @@ const scene=(s:Story,pip=true)=>{
 };
 const list:Step={
   mark:[shop.x,-121.4,0],indoors:true,tall:true,
-  view:(s,aspect=1.6)=>{if(!here(s).room||here(s).room!==s.town.room)return;return aspect<1?inside(s,[eyes[0]-.16,1.8,eyes[1]+.3],[-2.2,.96,7.8],62):inside(s,[eyes[0],1.76,eyes[1]],[-2.2,.96,7.8],47-4*(s.n.read??0))},
+  // A phone on its side looks a little lower, so the last line of the sheet is above what Pip says.
+  view:(s,aspect=1.6)=>{if(!here(s).room||here(s).room!==s.town.room)return;const wide=aspect>1.9;return aspect<1?inside(s,[eyes[0]-.16,1.8,eyes[1]+.3],[-2.2,.96,7.8],62):inside(s,[eyes[0],1.76,eyes[1]],[-2.2,wide?.76:.96,7.8],(wide?53:47)-4*(s.n.read??0))},
   todo:s=>{const {n}=s,r=n.read??0;return s.town.inside!=="mango"?"Go into Mango Records":!n.met||r>=1?"":n.look===2?"Say something to Pip":r<1/3?"Read the list while Pip talks":r<2/3?"Six cars. Keep reading":"Six cars, one ferry. Keep reading"},
   goal:shift.goal,
   begin:s=>{s.song="hush";again(s);scene(s);s.build("list");
@@ -331,7 +343,7 @@ const list:Step={
     const p=pip(s)!,a=k.body("pip"),kh=k.body("khan");till(s,post,Math.PI+.5);k.legs();if(!a||!kh)return false;const v=k.list.find(o=>o.id==="khan")!;v.to=angle(kh,a);if(!kh.goal)Object.assign(kh,{clip:"write",hold:"sleeve"});
     const reads=!n.wait&&n.look===0&&g.acted&&n.read<1,quiet=s.quiet,me=k.at(eyes),him=angle(a,me);
     // Up while the key is down, and back against his chest the moment it is not.
-    n.up+=((reads?1:!n.wait&&n.read<1&&n.look===0?.7:0)-n.up)*Math.min(1,dt*(reads?9:14));
+    n.up+=((reads||n.read>=1&&!(t>n.end)?1:!n.wait&&n.read<1&&n.look===0?.7:0)-n.up)*Math.min(1,dt*(reads?9:14));
     const f=.26+n.up*.08,at=k.at([mix(eyes[0],-2.2,f),mix(eyes[1],7.8,f)]);s.move("list",{x:at.x,z:at.z,y:up+.4+n.up*.985,yaw:angle(at,me),t:n.read});
     s.heat=n.read>=1?0:n.look===1||n.look===2?.85:reads?.45:.2;
     if(n.read>=1){p.to=him;n.end=n.end??t+.7;return quiet&&t>n.end}

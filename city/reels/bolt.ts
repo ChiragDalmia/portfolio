@@ -53,17 +53,17 @@ function dress(s:Story,g:Game,search=false){
   y.men.forEach((_,i)=>s.build(lamp(i)));
   const c=s.car("hero","coupe",curb[0],curb[1],curb[2],"#d9433a");c.mate="khan";
   shoo(g,true);
-  // A visitor is never put down in the dark. Lars is already standing there with his torch on.
-  const m=s.now?.mark;if(y.badge&&!search&&s.cold&&m){const x=m[0]+Math.sin(m[2])*4,z=m[1]+Math.cos(m[2])*4,l=y.men[2],a=s.put(l.id,x,z,m[2]+Math.PI);a.hold=grip;Object.assign(l.eye,{x,z,yaw:a.yaw});l.look={x:m[0],z:m[1]}}
+  // A visitor is never put down in the dark. Lars is already standing there with his torch on, behind him and out of his way.
+  const m=s.now?.mark;if(y.badge&&!search&&s.cold&&m){const from={x:m[0],z:m[1]},spots=[2.2,-2.2,1.6,-1.6,3.1].map(k=>({x:m[0]+Math.sin(m[2]+k)*3.4,z:m[1]+Math.cos(m[2]+k)*3.4})),{x,z}=spots.find(p=>open(g,from,p))??spots[0],l=y.men[2],a=s.put(l.id,x,z,Math.atan2(m[0]-x,m[1]-z));a.hold=grip;Object.assign(l.eye,{x,z,yaw:a.yaw});l.look={x:m[0],z:m[1]}}
   live(s,0);
 }
 // Somewhere else, a long way from here.
 const off=(g:Game,a:Game["actors"][number])=>{const n=Math.abs(Math.round(a.home.x*3))%17,x=-20-n*1.4,z=-440+n;Object.assign(a,{x,z,y:g.world.floor(x,z,3),home:{x,z},goal:undefined,walk:Math.min(a.walk,6)})};
 // Nobody else is out here, on the pavement or on a roof, as far as the lens can see.
-const empty=(g:Game)=>{for(const a of g.actors)if(!a.fixed&&a.state!=="drive"&&Math.hypot(a.x-curb[0],a.z-curb[1])<130)off(g,a)};
+export const empty=(g:Game)=>{for(const a of g.actors)if(!a.fixed&&a.state!=="drive"&&Math.hypot(a.x-curb[0],a.z-curb[1])<130)off(g,a)};
 // The night shift is three men. Whoever wanders in turns round at the edge, and whoever the city puts down in the middle is put down elsewhere.
 // Nothing drives down this street either, so the car is where he left it.
-function shoo(g:Game,cut=false){
+export function shoo(g:Game,cut=false){
   for(const c of g.cars)if(c.driver==="npc"&&Math.abs(c.x+90)<14&&Math.abs(c.z-475)<95)g.respawn(c);
   for(const a of g.actors){
     // A joke from a passer-by would give the whole yard away.
@@ -172,7 +172,9 @@ function visit(s:Story,g:Game,y:Yard,dt:number,pace:number){
   if(!y.search){
     // Round a corner he comes the way the visitor went, and he hurries.
     const d=gap(a,h),c=y.crumbs,last=c[c.length-1]??a,open=d<14&&clear(g.world,{x:a.x,z:a.z,y:a.y},h,extra);if(gap(last,h)>1.4)c.push({x:h.x,z:h.z});if(open)c.length=0;while(c.length&&near(c[0],a,1.6))c.shift();
-    a.pace=clamp(d*.8,2.2,open?5.2:8);if(!open&&c.length)l.path=[[c[0].x,c[0].z]];else if(d>4)l.path=[[h.x+(a.x-h.x)/d*2.6,h.z+(a.z-h.z)/d*2.6]];else l.path=[];l.look=h;if(office(h)&&d<7)l.path=[]}
+    a.pace=clamp(d*.8,2.2,open?5.2:8);if(!open&&c.length)l.path=[[c[0].x,c[0].z]];else if(d>4)l.path=[[h.x+(a.x-h.x)/d*2.6,h.z+(a.z-h.z)/d*2.6]];else l.path=[];l.look=h;
+    // Walked into, he steps out of the way like anybody else.
+    const on=(a.x-h.x)*h.vx+(a.z-h.z)*h.vz,side=(a.x-h.x)*h.vz-(a.z-h.z)*h.vx<0?-1:1;if(d<1.4&&pace>.1&&on>0){const v=Math.hypot(h.vx,h.vz)||1;l.path=[[a.x+h.vz/v*side*2.4,a.z-h.vx/v*side*2.4]]}if(office(h)&&d<7)l.path=[]}
   const tour=near(h,pickup,17)?1:near(h,taxi,13)?2:near(h,desk,9)?3:0,left=bits[y.bit].lines.length-y.line,quick=tour===2&&near(h,taxi,8);
   // Lars lets whoever is talking finish the line, and the joke if it is nearly over, before he shows anybody anything. At the taxi he is quicker.
   if(tour&&!y.search&&(left!==1||quick)&&!y.said.has("tour"+tour)&&near(a,h,14)){y.next=Math.max(y.next,now+.5);if(s.quiet||quick){y.said.add("tour"+tour);cut(s,"bolt-tour-"+tour);y.next=now+3.4}}
@@ -296,15 +298,15 @@ const P=([x,z]:number[])=>({x,z});
 const reach=(s:Story,g:Game)=>{const y=yards.get(s)!,h=g.hero;if(!y.told.has("cart")&&s.quiet&&!y.held&&y.seen<.2&&near(h,cart,5)&&s.step>1){y.told.add("cart");s.say("bolt-tick-2",0);y.next=g.time+2.4}};
 export const mission:Mission={id:"bolt",title:"One Bolt",end:"quiet",hour:22.5,pay:0,call:"Meet Invoice at the freight yard",air:{fog:.42,wet:.35},song:"hush",at:[-98,487,Math.PI],steps:[
   {film:walk,begin(s){yards.delete(s)},end(s,g){dress(s,g);s.place(-98.6,481.2,0)}},
-  {mark:[-98.6,481.2,0],busy:true,todo:s=>badge(s)?"Stay in the light, and walk":(yards.get(s)?.shut??0)>0?"Wait for the light to move":"Slip past while they argue",goal:dash,begin(s,g){if(s.cold||!yards.has(s))dress(s,g);if(!badge(s))shut(s)},spots:sign,
+  {mark:[-98.6,481.2,0],busy:true,foot:true,todo:s=>badge(s)?"Stay in the light, and walk":(yards.get(s)?.shut??0)>0?"Wait for the light to move":"Slip past while they argue",goal:dash,begin(s,g){if(s.cold||!yards.has(s))dress(s,g);if(!badge(s))shut(s)},spots:sign,
     tick:run("in",(s,g,y)=>{if(y.shut!==undefined&&held(s))s.track=undefined;else lead(s,g,badge(s)?"taxi":y.shut===undefined?"corner":"wait");return near(g.hero,taxi,13)||!badge(s)&&near(g.hero,corner,2.6)})},
-  {mark:[corner.x,corner.z,-Math.PI/2],busy:true,todo:s=>badge(s)?"Stay in the light, and walk":"Find what is ticking",goal:()=>taxi,begin(s,g){if(s.cold)dress(s,g);const y=yards.get(s)!;if(y.shut!==undefined){clearGap(s);y.shut=undefined}},spots:(s,g)=>[...lift(s,g),...sign(s,g)],
+  {mark:[corner.x,corner.z,-Math.PI/2],busy:true,foot:true,todo:s=>badge(s)?"Stay in the light, and walk":"Find what is ticking",goal:()=>taxi,begin(s,g){if(s.cold)dress(s,g);const y=yards.get(s)!;if(y.shut!==undefined){clearGap(s);y.shut=undefined}},spots:(s,g)=>[...lift(s,g),...sign(s,g)],
     tick:run("in",(s,g)=>{lead(s,g,"taxi");reach(s,g);return !!s.n.lift})},
   {film:tick,end(s,g){dress(s,g);s.place(-150.7,448.2,Math.PI/2)}},
-  {mark:[-150.7,448.2,Math.PI/2],busy:true,todo:"Read the forms in the office",goal:()=>desk,begin(s,g){if(s.cold)dress(s,g);const y=yards.get(s)!,l=y.men[2];if(!y.badge){y.bit="send";y.line=0;y.told.add("sent").add("taxi");l.path=[[-117,475],[-109,475.2],[-105.4,476.2]];s.who(l.id).pace=4.2}},spots:(s,g)=>[...spot(desk,"Read the wreck forms",st=>{st.n.read=1},1.9)(s,g),...sign(s,g)],
+  {mark:[-150.7,448.2,Math.PI/2],busy:true,foot:true,todo:"Read the forms in the office",goal:()=>desk,begin(s,g){if(s.cold)dress(s,g);const y=yards.get(s)!,l=y.men[2];if(!y.badge){y.bit="send";y.line=0;y.told.add("sent").add("taxi");l.path=[[-117,475],[-109,475.2],[-105.4,476.2]];s.who(l.id).pace=4.2}},spots:(s,g)=>[...spot(desk,"Read the wreck forms",st=>{st.n.read=1},1.9)(s,g),...sign(s,g)],
     tick:run("in",(s,g)=>{lead(s,g,"desk");return !!s.n.read})},
   {film:forms,end(s,g){dress(s,g,true);s.strike("form");inn(s);g.hero.yaw=2.8}},
-  {mark:[-106.75,466,2.8,undefined,1.2],busy:true,todo:s=>badge(s)?"Sign out at the gate":yards.get(s)?.shut!==undefined?"Wait. He is at the door":"Get out through the fence",goal:s=>badge(s)?gate:{x:-99.4,z:449},
+  {mark:[-106.75,466,2.8,undefined,1.2],busy:true,foot:true,todo:s=>badge(s)?"Sign out at the gate":yards.get(s)?.shut!==undefined?"Wait. He is at the door":"Get out through the fence",goal:s=>badge(s)?gate:{x:-99.4,z:449},
     // Whoever signed in finds Vale outside the front door, on his way to the book.
     begin(s,g){if(s.cold)dress(s,g,true);const y=yards.get(s)!;s.n.done=0;if(!y.badge)return;y.shut=undefined;const v=y.men[3],a=s.put("vale",-110.2,472.6,.9);a.hold=grip;a.pace=2.2;Object.assign(v,{path:[[-106,477],[-105.6,486],[-104.6,491.2]],round:false});Object.assign(v.eye,{x:a.x,z:a.z,yaw:a.yaw});for(const m of y.men.slice(0,3)){m.path=[];m.round=false;m.look="invoice";s.pose(m.id,undefined,grip)}s.pose("gateman",undefined,"clipboard")},
     // First he tells them to look for it. Then he has time for a visitor.

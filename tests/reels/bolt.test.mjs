@@ -102,6 +102,19 @@ test("a visitor who gets lost starts again beside Lars, with nothing on the mete
   const h=open("bolt",{take:2,limit:120}),{story:s,b}=h;watchers(h.story);sneak(h,[[-104.6,461.4],[-105.4,466],[-105,473],[-104.4,484],[-103.4,488]]);act(h,"Sign the visitors");b.wait(9);
   s.start(2);for(let t=0;t<9;t+=.1){b.wait(.1);assert.ok((s.n.seen??0)<.05,"at "+t+": "+s.n.seen)}assert.ok(s.n.guest&&gap(s.who("mechanic3"),h.game.hero)<6);
 });
+test("after another take the visitor can walk straight on, and Lars gives way",()=>{
+  const h=open("bolt",{take:2,limit:200}),{story:s,game:g,b}=h;watchers(s);sneak(h,[[-104.6,461.4],[-105.4,466],[-105,473],[-104.4,484],[-103.4,488]]);act(h,"Sign the visitors");b.wait(1);
+  const walk=()=>{const from={...g.hero};b.view=from.yaw;for(let i=0;i<180;i++)b.step({y:.5});return gap(from,g.hero)};
+  for(const step of [2,4]){
+    s.start(step,true);b.wait(.1);const l=s.who("mechanic3"),p=g.hero,off=Math.atan2(l.x-p.x,l.z-p.z)-p.yaw;assert.ok(gap(l,p)<5);assert.ok(Math.cos(off)<.3,"Lars is in the way at step "+step);
+    const far=walk();assert.ok(far>4,"walked "+far+" at step "+step);
+    // Right in front of him, he steps aside.
+    s.start(step,true);b.wait(.1);Object.assign(l,{x:p.x+Math.sin(p.yaw)*1.1,z:p.z+Math.cos(p.yaw)*1.1});const past=walk();assert.ok(past>3,"stuck behind Lars at step "+step+": "+past);
+  }
+});
+test("nobody drives out of the yard in the van he hides behind",()=>{
+  for(const take of [2,4]){const h=open("bolt",{take}),v=h.game.cars.find(c=>gap(c,{x:-132,z:444})<2);assert.ok(v);Object.assign(h.game.hero,{x:v.x,z:v.z-1.9});h.b.wait(.1);assert.ok(!/Take|Get in|Drive/.test(h.game.prompt?.text??""),h.game.prompt?.text)}
+});
 test("nobody says the same thing twice, and a line cut off as it starts is never heard",()=>{
   const h=open("bolt",{take:2,limit:260}),{story:s,b}=h;b.watch.push(()=>{for(const e of h.game.events)if(e.kind==="line")assert.ok(s.line,"a line with nobody saying it: "+e.who)});
   for(let i=0;i<200*60&&!h.town.menu;i++)b.step();const l=h.log.lines.filter(o=>/argue|hum/.test(o));assert.ok(l.length>12&&new Set(l).size===l.length,l.join(" "));

@@ -161,7 +161,7 @@ export class Town {
     const c=g.riding;if(c&&speed(c)>4||!c&&h.state!=="foot"&&h.state!=="swim")return;let best:Spot|undefined,cost=Infinity;
     this.spots.forEach((s,i)=>{const d=gap(s,h);if(c&&!s.ride||d>s.r||s.y!==undefined&&Math.abs(s.y-h.y)>3)return;const k=d+(s.ride?-3:0)+i*.01-(i<this.ours?99:0);if(k<cost){cost=k;best=s}});
     // With nowhere to go and somebody talking, he is listening.
-    if(!c&&!(s.now&&!s.quiet&&!s.goal)){const {goal}=this,v=g.beside(goal);
+    if(!c&&!s.now?.foot&&!(s.now&&!s.quiet&&!s.goal)){const {goal}=this,v=g.beside(goal);
       // Nothing else is on offer beside the car the scene is about.
       if(v&&g.gap(v,h)<cost&&!(s.now&&goal&&goal!==v&&"model" in goal&&gap(goal,h)<7))best={x:v.x,z:v.z,r:0,text:this.label(v),go:()=>g.enter(v)}}
     if(best)g.prompt=best;
