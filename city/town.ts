@@ -8,7 +8,7 @@ import { nearestAlong } from "./land.ts";
 import { Missions,type Marker } from "./missions.ts";
 import type { Plan } from "./plan.ts";
 import { specs,speed } from "./ride.ts";
-import { Room,doors,open,up,type Door,type Kind } from "./rooms.ts";
+import { Room,doors,furniture,open,up,type Door,type Kind } from "./rooms.ts";
 import type { Save } from "./save.ts";
 import { School,type Cert } from "./school.ts";
 import { golden,Sky } from "./sky.ts";
@@ -153,7 +153,7 @@ export class Town {
   }
   // Guests get into his own car, or into any taxi.
   hires(c:Vehicle){return specs[c.model].kind==="car"&&(!!c.mine||c.model==="taxi")}
-  ways(out:Spot[]){const h=this.game.hero;for(const d of this.doors)if(Math.abs(d.x-h.x)<2&&Math.abs(d.z-h.z)<2)out.push({x:d.x,z:d.z,y:d.y,r:1.7,text:"Go into "+d.name,go:()=>this.enter(d)})}
+  ways(out:Spot[]){const h=this.game.hero;if(furniture.plan)for(const d of this.doors)if(Math.abs(d.x-h.x)<2&&Math.abs(d.z-h.z)<2)out.push({x:d.x,z:d.z,y:d.y,r:1.7,text:"Go into "+d.name,go:()=>this.enter(d)})}
   prompt(){
     const g=this.game,h=g.hero;g.prompt=undefined;this.spots=this.offers();if(this.menu||this.bowl)return;
     const c=g.riding,any=this.spots.find(s=>s.now);if(any){g.prompt=any;return}

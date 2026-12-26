@@ -1,5 +1,4 @@
 import type { Actor,Game,Vehicle } from "./game.ts";
-import { gigs } from "./gigs.ts";
 import { Hunt } from "./hunt.ts";
 import { along } from "./land.ts";
 import { cash } from "./menu.ts";
@@ -37,6 +36,8 @@ export type Mission={id:string;title:string;who:string;icon:Icon;text:string;ask
   hour?:number;air?:Partial<Air>;steps:Step[];
   // Puts back whatever it borrowed, however it ends.
   leave?:(m:Missions,g:Game)=>void};
+// They are written in gigs.ts, which follows the first picture.
+export const gigs:Mission[]=[];
 // The people who live here and give out work: name, clothes, where they stand and which way they look.
 export const residents:Record<string,[name:string,kind:string,x:number,z:number,yaw:number]>={
   khan:["Khan","khan",-118,340,1.6],moxie:["Moxie","surfer",77.4,-287.6,-1.57],skeet:["Skeet","goon",40.8,-469,-1.2],duke:["Duke","suit",-389,-200,-1.4],
@@ -52,7 +53,7 @@ export class Missions {
   near?:Mission;led=false;asked=0;trail:Trail;road:Line=[];
   queue:{who:string;text:string;at:number}[]=[];line?:{who:string;name:string;text:string;until:number};free=0;told:Record<string,number>={};
   constructor(town:Town,done:string[]=[]){
-    const g=this.game=(this.town=town).game;this.pack=new Hunt(g);this.done=new Set(done.filter(id=>gigs.some(m=>m.id===id)));g.flow.trail=()=>this.way();g.named=new Set(Object.keys(residents));
+    const g=this.game=(this.town=town).game;this.pack=new Hunt(g);this.done=new Set(done);g.flow.trail=()=>this.way();g.named=new Set(Object.keys(residents));
     for(const [id,[name,kind,x,z,yaw]] of Object.entries(residents)){const a=g.person(id,name,kind,x,z,yaw);Object.assign(a,{fixed:true,state:"still",floor:undefined,look:yaw});g.actors.push(a)}
     this.trail=new Trail(g.plan);this.find();
   }
@@ -79,6 +80,7 @@ export class Missions {
   go(id:string){return this.game.vehicle(id)!}
   // The nearest one he has not done, or the nearest of all once he has done the lot. It does not change its mind over a few steps.
   find(){
+    if(!gigs.length)return;
     const h=this.game.hero,left=gigs.filter(m=>!this.done.has(m.id)),list=left.length?left:gigs,far=(m:Mission)=>gap(this.spot(m),h),best=list.reduce((a,b)=>far(b)<far(a)?b:a);
     if(!this.near||!list.includes(this.near)){this.near=best;this.led=false}else if(!this.led&&far(best)<far(this.near)-40)this.near=best;
   }

@@ -1,4 +1,4 @@
-import { help,leads,lineOf,pick,replies,tempers,type Mood,type Said } from "./cast.ts";
+import { lineOf,pick,tempers,words,type Mood,type Said } from "./cast.ts";
 import type { Actor,Game } from "./game.ts";
 import { shore } from "./land.ts";
 import { specs,speed } from "./ride.ts";
@@ -20,7 +20,7 @@ export class Crowd {
   word(list:string[]){return pick(list,this.game.rng(),this.said,this.game.time)}
   line(kind:string,mood:Mood){return lineOf(kind,mood,this.game.rng(),this.said,this.game.time)}
   // Small talk waits its turn. A yelp never does.
-  react(a:Actor,mood:Mood,yelp=true){const g=this.game,own=leads[a.id]?.[mood];if(!yelp&&(this.talking>2||g.time<a.hush))return;this.speak(a,own?this.word(own):this.line(a.kind,mood))}
+  react(a:Actor,mood:Mood,yelp=true){const g=this.game,own=words.leads[a.id]?.[mood];if(!yelp&&(this.talking>2||g.time<a.hush))return;this.speak(a,own?this.word(own):this.line(a.kind,mood))}
   pose(a:Actor,state:Actor["state"],seconds:number){a.state=state;a.until=this.game.time+seconds;a.goal=undefined}
   fell(a:Actor,seconds:number){a.state="down";a.until=this.game.time+seconds;a.spin=5+this.game.rng()*5}
   temper(a:Actor){
@@ -36,7 +36,7 @@ export class Crowd {
       const kind=tempers[a.kind]?.react??"flee",ours=victim?.kind==="goon";let text=i<loud?this.line(a.kind,mood):"";
       if(mood!=="fight")this.pose(a,mood==="crash"&&kind==="film"?"film":"cheer",mood==="crash"?1.1:1.8);
       else if(ours)this.pose(a,kind==="film"?"film":"cheer",2.4);
-      else if(kind==="flee"){this.pose(a,"flee",3.5);if(i%2&&i<loud)text=this.word(help)||text}
+      else if(kind==="flee"){this.pose(a,"flee",3.5);if(i%2&&i<loud)text=this.word(words.help)||text}
       else if(kind==="fight"&&(a.kind==="lifeguard"||a.kind==="gym")&&d<9&&g.rng()<.5)this.pose(a,"fight",6);
       else this.pose(a,kind==="freeze"?"cower":"film",3.5);
       if(i<loud)this.later.push({t:g.time+.12+i*.5,a,text});
@@ -49,7 +49,7 @@ export class Crowd {
     for(let k=0;k<4&&idle.length;k++){
       const a=idle[Math.floor(g.rng()*idle.length)],b=idle.find(o=>o!==a&&Math.hypot(o.x-a.x,o.z-a.z)<8);if(!b)continue;
       this.pose(a,"chat",3.4);this.pose(b,"chat",4.2);a.goal={x:b.x,z:b.z};b.goal={x:a.x,z:a.z};
-      this.speak(a,this.line(a.kind,"chat"),2.2);this.later.push({t:g.time+2,a:b,text:b.kind==="mime"?this.line("mime","near"):this.word(replies)});return;
+      this.speak(a,this.line(a.kind,"chat"),2.2);this.later.push({t:g.time+2,a:b,text:b.kind==="mime"?this.line("mime","near"):this.word(words.replies)});return;
     }
   }
   step(dt:number){

@@ -21,7 +21,10 @@ export async function smoke(origin){
       });
       const begin=Date.now();await page.goto("/explore?qa");
       await page.waitForFunction(()=>window.port510?.ready,null,{timeout:60000});
-      const ready=Date.now()-begin,bytes=(await Promise.all(sizes.values())).reduce((a,n)=>a+n,0);
+      const ready=Date.now()-begin;
+      // The first load is everything asked for up to the moment he can play. The rest of the city follows while he does.
+      const early=await page.evaluate(()=>{const [{startTime:end}]=performance.getEntriesByName("port510");return [location.href,...performance.getEntriesByType("resource").filter(r=>r.startTime<end).map(r=>r.name)]});
+      const bytes=(await Promise.all([...sizes].filter(([url])=>early.includes(url)).map(([,n])=>n))).reduce((a,n)=>a+n,0);
       // What the first picture is made of, each once. Whatever follows is on its way behind it.
       for(const key of Object.keys(weights))expect(packs.has(origin+"/port510/packs/"+key),key).toBe(true);
       expect(bytes).toBeLessThan(limit);
