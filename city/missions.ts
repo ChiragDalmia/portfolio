@@ -34,6 +34,8 @@ export type Mission={id:string;title:string;who:string;icon:Icon;text:string;ask
   at:[x:number,z:number,yaw:number,y?:number];
   // The time of day and the weather it would like. The sky takes its time over both.
   hour?:number;air?:Partial<Air>;steps:Step[];
+  // What they have to say about it afterwards, and whether the last stretch was against the clock.
+  won:string;timed?:boolean;
   // Puts back whatever it borrowed, however it ends.
   leave?:(m:Missions,g:Game)=>void};
 // They are written in gigs.ts, which follows the first picture.
@@ -149,7 +151,7 @@ export class Missions {
     const m=this.now!,g=this.game;let step=this.step;while(step&&!m.steps[step].again)step--;this.end();this.lost={mission:m,step,until:g.time+14};g.emit("fail",g.hero,1,m.id);this.town.tell(why,4);
   }
   win(){
-    const m=this.now!,g=this.game,pay=this.pay(m);this.end();this.done.add(m.id);g.cash+=pay;g.emit("win",g.hero,1,m.id);g.crowd.witness("cheer",g.hero.x,g.hero.z,40,2);this.town.tell(m.title+" done. "+cash(pay)+".",5);this.near=undefined;this.find();
+    const m=this.now!,g=this.game,pay=this.pay(m),s=Math.floor(this.time),took=m.timed?" in "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):"";this.end();this.done.add(m.id);g.cash+=pay;g.emit("win",g.hero,1,m.id);g.crowd.witness("cheer",g.hero.x,g.hero.z,40,2);this.town.tell(m.title+" done"+took+". "+cash(pay)+".",5);this.say(m.who,m.won,1.2);this.near=undefined;this.find();
   }
   drop(){if(this.now){this.end();this.town.tell("Dropped. It is there whenever you want it.",3)}}
   update(dt:number){

@@ -21,7 +21,7 @@ const pier:Place={x:62,z:-250},strip:Line=[[28,-478],[28,470]],landing={x:92,z:-
 const rivals=["duke-car","rival-a","rival-b"];
 export const buoys=8,aim=6,clears=28;
 
-const getaway:Mission={id:"getaway",title:"The getaway",who:"khan",icon:"chase",ask:"Talk to Khan",pay:300,at:[-118,337.4,0],
+const getaway:Mission={id:"getaway",title:"The getaway",who:"khan",icon:"chase",ask:"Talk to Khan",won:"No scratches. Well. Fewer than last time.",pay:300,at:[-118,337.4,0],
   text:"Khan owes Duke Palomar a rematch and would rather not. Drive him to the pier before Duke's drivers box you in.",
   steps:[
     {todo:"Get a car and pick up Khan",goal:m=>four(m.game)?m.who("khan"):m.go("khan-car"),
@@ -37,12 +37,12 @@ const getaway:Mission={id:"getaway",title:"The getaway",who:"khan",icon:"chase",
   ],
   leave(m,g){for(const c of g.cars)if(c.mate==="khan"){c.mate="";const s=Math.cos(c.yaw),p={x:c.x+s*2.1,z:c.z-Math.sin(c.yaw)*2.1};m.put("khan",p.x,p.z,angle(p,g.hero),"wave")}else if(c.id==="khan-car")c.loan=false;if(m.who("khan").state==="drive")m.put("khan",-118,340,1.6)}};
 
-const sprint:Mission={id:"sprint",title:"Flat out",who:"skeet",icon:"flag",ask:"Race Skeet down the strip",pay:250,at:[40.6,-471.4,-1.2],
+const sprint:Mission={id:"sprint",title:"Flat out",who:"skeet",icon:"flag",ask:"Race Skeet down the strip",won:"There was a pebble. A big one. Write that down.",timed:true,pay:250,at:[40.6,-471.4,-1.2],
   text:"Skeet says nobody beats him from one end of Flamingo Drive to the other. First over the line at the far end.",
   steps:[
-    {todo:m=>wheels(m.game)?"Line up beside Skeet":"Take the yellow car, or anything quick",goal:m=>wheels(m.game)?{x:24,z:-478}:m.go("sprint-loan"),
+    {todo:m=>wheels(m.game)?m.n.near?"Now point it down the strip":"Line up beside Skeet":"Take the yellow car, or anything quick",goal:m=>wheels(m.game)?{x:24,z:-478}:m.go("sprint-loan"),
       begin(m,g){m.lend("sprint-loan");const c=m.lend("skeet-car",0);if(g.hero.ride===c.id)g.leave();g.put(c,32.5,-478,0);c.driver="skeet";m.say("skeet","End to end. No excuses. I brought some just in case.")},
-      tick(m,g,dt){const h=g.hero,c=wheels(g),behind=h.z<-471&&h.z>-505&&Math.abs(h.x-28)<13;const s=m.go("skeet-car");s.goal={x:s.x,z:s.z,v:0};if(!c)return m.time>80?"Skeet went to lunch.":undefined;if(m.n.count!==undefined||behind&&speed(c)<3)return count(m,"skeet",behind,dt)}},
+      tick(m,g,dt){const h=g.hero,c=wheels(g),near=Math.abs(h.x-24)<3.4&&Math.abs(h.z+478)<7,behind=near&&Math.cos(h.yaw)>.8;m.n.near=+(near&&!behind);const s=m.go("skeet-car");s.goal={x:s.x,z:s.z,v:0};if(!c)return m.time>80?"Skeet went to lunch.":undefined;if(m.n.count!==undefined||behind&&speed(c)<3)return count(m,"skeet",behind,dt)}},
     {todo:"Beat Skeet to the far end of Flamingo Drive",goal:()=>({x:28,z:462}),part:m=>(m.game.hero.z+478)/940,
       begin(m){m.n.s=0},
       tick(m,g,dt){
@@ -55,7 +55,7 @@ const sprint:Mission={id:"sprint",title:"Flat out",who:"skeet",icon:"flag",ask:"
   ],
   leave(m){const c=m.go("skeet-car");c.goal={x:c.x+Math.sin(c.yaw)*30,z:c.z+Math.cos(c.yaw)*30,v:0};m.go("sprint-loan").loan=false}};
 
-const valet:Mission={id:"valet",title:"Wrong keys",who:"gupta",icon:"eye",ask:"Talk to Mrs. Gupta",pay:280,at:[72,-187.6,1.2],
+const valet:Mission={id:"valet",title:"Wrong keys",who:"gupta",icon:"eye",ask:"Talk to Mrs. Gupta",won:"Oh, you are a treasure. Nobody tell Gerald.",pay:280,at:[72,-187.6,1.2],
   text:"A valet has driven off in Mrs. Gupta's purple car by mistake. Follow him without scaring him, and bring it home in one piece.",
   steps:[
     {todo:m=>{const d=gap(m.go("purple"),m.game.hero);return !m.game.riding?"Take something and follow the purple car":d<20?"Hang back. He is nervous":d>110?"Do not lose him":"Follow the purple car"},goal:m=>m.go("purple"),part:m=>m.n.s/m.n.total,
@@ -84,7 +84,7 @@ const valet:Mission={id:"valet",title:"Wrong keys",who:"gupta",icon:"eye",ask:"T
 
 // Up the long ramp and along the roof. From the street the way in is the foot of it.
 const up=(g:Game):Place=>g.hero.y<2?{x:-188,z:268.6}:g.hero.z<276&&g.hero.x<-124?{x:-121,z:268.6,y:12}:{x:-160,z:297,y:12};
-const leap:Mission={id:"leap",title:"Off the roof",who:"moxie",icon:"jump",ask:"Try the roof jump",pay:260,at:[-191.4,262,0],
+const leap:Mission={id:"leap",title:"Off the roof",who:"moxie",icon:"jump",ask:"Try the roof jump",won:"DUDE. You flew. I am telling everyone it was me.",pay:260,at:[-191.4,262,0],
   text:"Moxie has painted a ramp on the roof of the car park. Ride up, hit it flat out and clear "+clears+" metres.",
   steps:[
     {todo:m=>wheels(m.game)?"Ride up the long ramp to the roof":"Take the pink bike",goal:m=>wheels(m.game)?up(m.game):m.go("leap-bike"),
@@ -98,7 +98,7 @@ const leap:Mission={id:"leap",title:"Off the roof",who:"moxie",icon:"jump",ask:"
       }},
   ],leave(m){m.go("leap-bike").loan=false}};
 
-const buoy:Mission={id:"buoys",title:"Eight buoys",who:"ferro",icon:"boat",ask:"Try the buoy run",pay:320,at:[108,396,0,.75],
+const buoy:Mission={id:"buoys",title:"Eight buoys",who:"ferro",icon:"boat",ask:"Try the buoy run",won:"Eight! The gulls will never forgive you.",timed:true,pay:320,at:[108,396,0,.75],
   text:"Cap Ferro wants all eight buoys knocked over in two minutes. The clock starts with the first one.",
   steps:[
     {todo:m=>m.game.riding&&specs[m.game.riding.model].kind==="boat"?"Knock over the first buoy":"Take Cap Ferro's boat",uses:["buoy"],
@@ -112,7 +112,7 @@ const buoy:Mission={id:"buoys",title:"Eight buoys",who:"ferro",icon:"boat",ask:"
 // The nearest buoy still standing.
 const floats=(m:Missions)=>{const g=m.game,h=g.hero;return m.town.games.buoys.filter(p=>!g.gone.has(p)).sort((a,b)=>gap(a,h)-gap(b,h))[0]};
 
-const rings:Mission={id:"rings",title:"Six rings and a beach",who:"ferro",icon:"plane",ask:"Fly the rings",pay:380,at:[471.4,-100,1.6],hour:18.2,
+const rings:Mission={id:"rings",title:"Six rings and a beach",who:"ferro",icon:"plane",ask:"Fly the rings",won:"Not one bone broken? Show-off.",pay:380,at:[471.4,-100,1.6],hour:18.2,
   text:"Take the trainer plane through six rings, then jump out and land on the beach beside the boardwalk.",
   steps:[
     {todo:"Take the trainer plane",goal:m=>m.go("trainer-plane"),begin(m,g){const c=m.lend("trainer-plane",8);if(g.hero.ride!==c.id){const p=g.plan.parked.find(p=>p.id===c.id)!;g.put(c,p.x,p.z,p.yaw)}m.say("ferro","Stick moves the plane. Throttle moves the bill. Off you go.")},
@@ -132,7 +132,7 @@ const rings:Mission={id:"rings",title:"Six rings and a beach",who:"ferro",icon:"
       }},
   ],leave(m){m.go("trainer-plane").loan=false}};
 
-const race:Mission={id:"race",title:"Once round the Kink",who:"duke",icon:"cup",ask:"Race Duke and his drivers",pay:450,at:[-389,-202.6,-1.4],hour:19,
+const race:Mission={id:"race",title:"Once round the Kink",who:"duke",icon:"cup",ask:"Race Duke and his drivers",won:"I let you win. I let you win ALL of it.",timed:true,pay:450,at:[-389,-202.6,-1.4],hour:19,
   text:"One lap of the whole town against Duke Palomar and two of his drivers. The trophy already has his name on it.",
   steps:[
     {todo:m=>wheels(m.game)?"Line up behind the others":"Take the blue racer, or bring your own",goal:m=>wheels(m.game)?{x:-404,z:-212}:m.go("race-loan"),
@@ -167,7 +167,7 @@ const race:Mission={id:"race",title:"Once round the Kink",who:"duke",icon:"cup",
 
 // Round the middle of town, wide enough for a van in the wet.
 const block:Line=[[-84,350],[8,350],[23,343],[28,328],[28,-284],[22,-297],[10,-300],[-74,-300],[-86,-296],[-90,-284],[-90,334],[-89,345]];
-const rain:Mission={id:"rain",title:"Catch that van",who:"nana",icon:"rain",ask:"Catch Nana's van",pay:420,at:[-263,378.5,.6],hour:22.4,air:{wet:1,rain:.85,fog:.22},
+const rain:Mission={id:"rain",title:"Catch that van",who:"nana",icon:"rain",ask:"Catch Nana's van",won:"My engine! And half my van. Lovely.",pay:420,at:[-263,378.5,.6],hour:22.4,air:{wet:1,rain:.85,fog:.22},
   text:"A van has left Nana's garage with her best engine in the back and the door open. The driver cannot hear a thing. Get beside him.",
   steps:[
     {todo:m=>!m.game.riding?"Take Nana's truck and catch the yellow van":m.n.by>0?"Stay beside him":"Catch the yellow van",goal:m=>m.game.riding?m.go("van"):m.go("nana-truck"),part:m=>m.n.by/3.6,

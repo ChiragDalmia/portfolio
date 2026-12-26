@@ -1,3 +1,4 @@
+import { hes } from "./names.ts";
 import { clamp,hash,mix,offset,random,type Point } from "./spatial.ts";
 import { step } from "./rooms.ts";
 import { extras,places,shows,squares,tops,type Late,type Tools } from "./places.ts";
@@ -31,6 +32,7 @@ export type Work={id:string;title:string};
 const slab:Record<string,number>={shop:.32,deco:.4,tower:.4,mansion:.45};
 // The smallest box round a road.
 export const box=(t:Track)=>{let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(let i=0;i<t.n;i++){a=Math.min(a,t.x[i]);b=Math.max(b,t.x[i]);c=Math.min(c,t.z[i]);d=Math.max(d,t.z[i])}return [a,b,c,d]};
+const only:Record<string,boolean>={influencer:false,yogi:false,detector:true,preacher:true,mime:true,goon:true,cop:true,mechanic:true,crew:true,sailor:true};
 export function plan(works:Work[]=[]):Plan{
   const rng=random(5105),pick=<V,>(l:V[],r=rng())=>l[Math.floor(r*l.length)];
   const tracks=ways.map(w=>track(w)),h=heights(tracks);
@@ -309,7 +311,7 @@ export function plan(works:Work[]=[]):Plan{
   car("comet",-160,292,Math.PI/2,"#3a6fd0",{y:deckY});car("camper",72,-398,.3,"#33a7a0");
 
   // What the people who give out work have ready for him.
-  for(const [id,model,x,z,yaw,color] of [["khan-car","convertible",-111,342.3,Math.PI/2,"#33a7a0"],["skeet-car","coupe",39.7,-460,0,"#ff7fa5"],["sprint-loan","comet",39.7,-478,0,"#ffc22e"],["leap-bike","moto",-190,272,Math.PI/2,"#ff7fa5"],
+  for(const [id,model,x,z,yaw,color] of [["khan-car","convertible",-111,342.3,Math.PI/2,"#33a7a0"],["skeet-car","coupe",39.7,-460,0,"#ff7fa5"],["sprint-loan","comet",39.7,-487,0,"#ffc22e"],["leap-bike","moto",-190,272,Math.PI/2,"#ff7fa5"],
     ["duke-car","comet",-391,-188,0,"#24304a"],["rival-a","coupe",-391,-179,0,"#b3382c"],["rival-b","convertible",-391,-170,0,"#f4efe2"],["race-loan","racer",-391,-213,0,"#3a6fd0"],["nana-truck","pickup",-259,384,-2.75,"#33a7a0"]] as const){car(model,x,z,yaw,color,{id});for(let i=list.length;i--;)if(Math.hypot(list[i].x-x,list[i].z-z)<3.4)list.splice(i,1)}
   // Billboards. Five of them stand in the way downtown.
   boards.forEach(([x,z,yaw],i)=>{spot("board"+i,x,z,yaw)});
@@ -333,7 +335,7 @@ export function plan(works:Work[]=[]):Plan{
 
   // The cast. A home, a habit and a temper each.
   const names="Ace Bea Cleo Dex Echo Fitz Gigi Hugo Iggy Juno Kiki Lars Mabel Nico Opal Pip Quinn Rosa Sunny Tito Uma Vito Wanda Xander Yara Ziggy Alma Bruno Coco Dot Enzo Fern Gus Hattie Ivo Jazz Koa Lulu Milo Nell Otis Penny Ray Sable Tash Ugo Vera Wes Yves Zora Archie Birdie Chip Della Earl Fifi Goldie Hank Inez Jojo Knox Lola Moe Nina Olive Poppy Rex Sal Tina Ulla Van Willa Zed Bess Cass Duffy Etta Flo Greer Hal Ida Jude Kip Lou Mona Ned Oona Pax Rhea Stig Thea".split(" ");
-  const cast=(kind:string,x:number,z:number,walk=0,yaw=rng()*6.283,y?:number)=>people.push({kind,x,z,yaw,walk,y,name:names[people.length%names.length],seed:hash(people.length*31+7,kind)});
+  const cast=(kind:string,x:number,z:number,walk=0,yaw=rng()*6.283,y?:number)=>{let n=people.length;if(kind in only)while(hes.has(names[n%names.length])!==only[kind])n++;people.push({kind,x,z,yaw,walk,y,name:names[n%names.length],seed:hash(people.length*31+7,kind)})};
   const beach=["surfer","influencer","kid","gym","retiree","lifeguard","tourist","detector","yogi","dancer"],town=["suit","tourist","foodie","retiree","influencer","skater","preacher","dancer","mime","gym"];
   for(const [k,x,z,w,yaw] of [["dancer",84.4,-334.4,0,1.6],["influencer",91.6,-332.6,0,-2.1],["surfer",101,-333,5,0],["kid",90,-324,4,0],["gym",76,-343,0,1.4],["retiree",104.5,-340,0,2.8],["lifeguard",78,-319,5,0],["dancer",84.2,-337.2,0,1.2],["tourist",68,-338,6,0],["yogi",108,-326,0,3]] as [string,number,number,number,number][])cast(k,x,z,w,yaw);
   for(let i=0;i<26;i++){const z=-440+rng()*400,x=76+rng()*(coast(z)-90);if(Math.abs(z+250)>14&&!lane(x,z))cast(beach[i%beach.length],x,z,i%3?7:0)}

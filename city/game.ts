@@ -9,7 +9,7 @@ import { angle,clamp,hash,random,wrap,type Point } from "./spatial.ts";
 import { Search } from "./trail.ts";
 import { World } from "./world.ts";
 
-export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;view:number;reset?:boolean;pitch?:number;yaw?:number;power?:number;throttle?:number};
+export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;drift?:boolean;view:number;reset?:boolean;pitch?:number;yaw?:number;power?:number;throttle?:number};
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
 export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"shut"|"line"|"cue";x:number;y:number;z:number;force:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower";
@@ -17,7 +17,9 @@ export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy
 export type Vehicle=Body&{id:string;color:string;driver:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;goal?:Point&{v?:number};way?:Point[];hunt?:Search;fuse:number;daze:number;harm:number;keep:boolean;honk:number;mine?:boolean;loan?:boolean;mate?:string;low?:[wheel:number,mate:number]};
 export type Loose=Prop&{vx:number;vy:number;vz:number;spin:number;tilt:number;gone:number;at:Prop};
 export type Drop=Point&{y:number;vx:number;vy:number;vz:number;value:number;spin:number;born:number;until:number};
-export type Hero={x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;state:"foot"|"ride"|"swim"|"tumble"|"chute";ground:boolean;ride:string;swing:number;roll:number;stun:number;safe:number;air:number;peak:number;combo:number;clip?:"carry"|"bow"};
+export type Hero={x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;state:"foot"|"ride"|"swim"|"tumble"|"chute";ground:boolean;ride:string;swing:number;roll:number;stun:number;safe:number;air:number;peak:number;combo:number;clip?:"carry"|"bow";board?:Boarding};
+// Getting in or out: which side of what, how far along from 0 to 1, and where he stood when he began.
+export type Boarding={car:string;side:1|-1;t:number;last:number;out:boolean;x:number;y:number;z:number;yaw:number};
 // Something E would do right now, and the words for it.
 // With `now` it works at any speed.
 export type Prompt={text:string;go:()=>void;now?:boolean};
@@ -75,7 +77,7 @@ export class Game {
   step(dt:number,input:Command){
     this.time+=dt;this.tick++;this.view=input.view;
     const press=input.act&&!this.acted,jump=input.jump&&!this.held,again=!!input.reset&&!this.pressed;this.acted=input.act;this.held=input.jump;this.pressed=!!input.reset;if(!input.act)this.spent=false;
-    const h=this.hero;h.swing=Math.max(0,h.swing-dt);h.stun=Math.max(0,h.stun-dt);h.safe=Math.max(0,h.safe-dt);this.buffered=jump?.14:Math.max(0,this.buffered-dt);
+    const h=this.hero,b=h.board;if(b&&(b.t+=dt/b.last)>=1)h.board=undefined;h.swing=Math.max(0,h.swing-dt);h.stun=Math.max(0,h.stun-dt);h.safe=Math.max(0,h.safe-dt);this.buffered=jump?.14:Math.max(0,this.buffered-dt);
     // Reading a panel keeps his hands busy.
     if(this.busy){this.buffered=0;this.spent=true;input={...idle,view:input.view}}
     else if(again)this.reset();
@@ -144,7 +146,7 @@ export class Game {
       const cliff=h.state==="swim"?undefined:bank(w,h.x,h.z,h.y,steep?4:1.5);if(cliff){const into=Math.min(0,h.vx*cliff.nx+h.vz*cliff.nz);h.x-=cliff.nx*into*dt/n;h.z-=cliff.nz*into*dt/n;h.vx+=cliff.nx*(12*dt/n-into);h.vz+=cliff.nz*(12*dt/n-into)}
       const floor=h.state==="swim"?-1.05:w.floor(h.x,h.z,h.y,h.ground?.62:.3);
       if(h.y<=floor||h.ground&&h.vy<=0&&h.y-floor<.45){
-        if(!h.ground&&h.vy<-5){this.emit(h.state==="swim"?"splash":"land",h,clamp(-h.vy/22));if(h.vy<-24&&h.state==="foot"){h.state="tumble";h.stun=.3}}
+        if(!h.ground&&h.vy<-5){this.emit(h.state==="swim"?"splash":"land",h,clamp(-h.vy/22));if(h.vy<-19&&h.state==="foot"){h.state="tumble";h.stun=clamp((-h.vy-16)/9,.4,2.6);h.vx*=.5;h.vz*=.5}}
         if(h.state==="chute")h.state="foot";
         h.y=floor;h.vy=0;h.ground=true;h.air=0;h.peak=floor;
         // Ground that rises into an overhang is a wall.
@@ -220,7 +222,7 @@ export class Game {
   }
   // Somebody still at the wheel is asked to step out, and the whole street sees it.
   enter(c:Vehicle){
-    const h=this.hero,taken=c.driver==="npc";
+    const h=this.hero,taken=c.driver==="npc";h.board=this.door(c,h,false);
     if(taken){
       const p=this.spare();if(p){const side=c.yaw+Math.PI/2;Object.assign(p,{x:c.x+Math.sin(side)*1.9,z:c.z+Math.cos(side)*1.9,y:c.y,vx:0,vz:0,vy:0,sore:this.time+75});this.react(p,"swipe");this.crowd.temper(p)}
     }
@@ -228,9 +230,11 @@ export class Game {
     h.state="ride";h.ride=c.id;h.vx=h.vy=h.vz=0;this.emit("door",c,1,c.model,taken||!c.mine&&!c.loan&&!c.keep?"theft":undefined);
     const seen=!taken&&!c.keep&&!c.mine&&!c.loan&&this.actors.find(a=>a.state==="stroll"&&!a.fixed&&Math.hypot(a.x-c.x,a.z-c.z)<9&&this.time>a.hush);if(seen)this.react(seen,"swipe");
   }
-  spare(){
+  // The side of it he is nearest to. From the far end of it he needs a moment longer to walk round.
+  door(c:Vehicle,h:{x:number;y:number;z:number;yaw:number},out:boolean):Boarding{const dx=h.x-c.x,dz=h.z-c.z;return {car:c.id,side:dx*Math.cos(c.yaw)-dz*Math.sin(c.yaw)>0?1:-1,t:0,last:out?.5:clamp(.45+Math.hypot(dx,dz)*.2,.7,1.15),out,x:h.x,y:h.y,z:h.z,yaw:h.yaw}}
+  spare(ok=(_:Actor)=>true){
     // The furthest passer-by quietly becomes whoever was at the wheel.
-    let best:Actor|undefined,far=90;for(const a of this.actors)if(!a.fixed&&a.floor===undefined&&a.kind!=="goon"){const d=Math.hypot(a.x-this.hero.x,a.z-this.hero.z);if(d>far){far=d;best=a}}return best;
+    let best:Actor|undefined,far=90;for(const a of this.actors)if(!a.fixed&&a.floor===undefined&&a.kind!=="goon"&&ok(a)){const d=Math.hypot(a.x-this.hero.x,a.z-this.hero.z);if(d>far){far=d;best=a}}return best;
   }
   // Space always gets him out, moving or not.
   leave(){
@@ -243,14 +247,16 @@ export class Game {
       const d=s.r+(Math.abs(Math.cos(a))>.5?half:0)+far,px=c.x+Math.sin(c.yaw+a)*d,pz=c.z+Math.cos(c.yaw+a)*d,deck=this.world.floor(px,pz,c.y+.3,1.5);
       if(this.world.hit(px,pz,.36,Math.max(c.y,deck)+.1,1.6))continue;const k=(s.kind==="boat"&&high<1&&deck>-.5?4:2)-far*.1-Math.abs(Math.cos(a))*.2;if(k>score){score=k;x=px;z=pz;y=Math.max(c.y,k>3?deck:c.y)+.1}
     }
-    Object.assign(h,{x,z,y,yaw:c.yaw,vx:c.vx*.86,vz:c.vz*.86,vy:v>7?4.4:1,ground:false,roll:0,air:0,peak:c.y});this.leapt=false;
+    Object.assign(h,{x,z,y,yaw:c.yaw,vx:c.vx*.86,vz:c.vz*.86,vy:v>7?1.6:v>2?.6:0,ground:false,roll:0,air:0,peak:c.y,board:this.door(c,{x,y,z,yaw:c.yaw},true)});this.leapt=false;
     if(high>7){h.state="foot";h.vy=3;this.emit("bail",h,.6)}else if(v>7){h.state="tumble";h.stun=.35;h.safe=1;this.emit("bail",h,clamp(v/50))}else{h.state="foot";this.emit("door",c,.6,c.model)}
   }
   drive(dt:number,input:Command,out:boolean){
     const h=this.hero,c=this.riding;if(!c){h.state="foot";h.ride="";return}
     if(out){this.leave();return}
     const s=specs[c.model],was=c.ground,air=c.air,vy=c.vy,wet=c.wet;
-    const drive:Drive={...input,go:input.y,steer:-input.x,boost:input.sprint,hop:input.act&&!this.spent};
+    // Nothing moves off before he is in the seat.
+    if(h.board&&h.board.t<.7&&c.ground)input={...idle,view:input.view};
+    const drive:Drive={...input,go:input.y,steer:-input.x,boost:input.sprint,hop:input.drift??(input.act&&!this.spent)};
     ride(c,this.world,drive,dt);
     if(c.hopped)this.emit("jump",c,.6,c.model);if(c.paid)this.emit("boost",c,c.paid,c.model);
     if(c.wet&&!wet)this.emit("splash",c,clamp(speed(c)/30,.4),c.model);
@@ -277,7 +283,7 @@ export class Game {
   // Traffic that cannot stop in time knocks him over. It never costs him anything.
   knock(vx:number,vz:number,force:number){
     const h=this.hero;if(h.safe>0||h.state==="tumble"||h.state==="ride"||h.state==="chute")return;
-    Object.assign(h,{vx,vz,vy:3.6+force*3,ground:false,state:"tumble",stun:.15+force*.3,safe:1.4});this.emit("hit",h,force);
+    Object.assign(h,{vx,vz,vy:1.8+force*2.6,ground:false,state:"tumble",stun:.3+force*.7,safe:1.4});this.emit("hit",h,force);
   }
   // Notes flutter out and lie there until somebody walks over them.
   spill(p:{x:number;y:number;z:number},cash:number,sin:number,cos:number){

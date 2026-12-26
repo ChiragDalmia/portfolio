@@ -6,9 +6,9 @@ import { clamp,type Point } from "../../../city/spatial";
 import { sheet } from "./lettering";
 import type { Light } from "./rig";
 
-export type Stamp="sound"|"music"|"captions"|"motion"|"graphics"|"text"|"look"|"invert"|"exit";
+export type Stamp="sound"|"music"|"captions"|"motion"|"graphics"|"text"|"look"|"invert"|"hand"|"exit";
 export type Stamps=Record<Exclude<Stamp,"exit">,number>;
-export const order:Stamp[]=["sound","music","captions","motion","graphics","text","look","invert","exit"],exit=order.length-1;
+export const order:Stamp[]=["sound","music","captions","motion","graphics","text","look","invert","hand","exit"],exit=order.length-1;
 export const edge=56,span={x:1188,z:1168};
 export const k=Math.min(span.x/(easternmost-west),span.z/(southern-north)),left=edge+(span.x-(easternmost-west)*k)/2,top=edge+(span.z-(southern-north)*k)/2;
 export const onto=(p:Point)=>[left+(p.x-west)*k,top+(p.z-north)*k] as const;
@@ -19,11 +19,11 @@ export const spot=(plan:Plan,at:string|Point):Point|undefined=>typeof at==="stri
 // Where each game you can hold a record in is played.
 export const venues={bowl:"bowling",box:"ring",air:"jump",flat:"flat",buoy:"buoys"} as const;
 // The same map on three sheets: stamps down the side, under it on an upright phone, or in two columns on one held sideways.
-export type Sheet={W:number;H:number;u:number;title:[number,number];box:(i:number)=>{x:number;y:number;r:number}};
+export type Sheet={W:number;H:number;u:number;title?:[number,number];word:number;box:(i:number)=>{x:number;y:number;r:number}};
 const sheets:Record<"desk"|"tall"|"wide",Sheet>={
-  desk:{W:1536,H:1280,u:1,title:[1410,104],box:i=>({x:1410,y:206+i*122,r:47})},
-  tall:{W:1300,H:1812,u:1.72,title:[897,1658],box:i=>({x:156+(i<exit?i%5:4)*247,y:i<5?1364:1658,r:94})},
-  wide:{W:1950,H:1280,u:1.8,title:[1596,112],box:i=>({x:i%2||i===exit?1770:1422,y:i<exit?250+Math.floor(i/2)*206:1150,r:92})},
+  desk:{W:1536,H:1280,u:1,title:[1410,96],word:21,box:i=>({x:1410,y:184+i*112,r:40})},
+  tall:{W:1300,H:1812,u:1.72,word:44,box:i=>({x:156+i%5*247,y:i<5?1346:1612,r:92})},
+  wide:{W:1950,H:1280,u:1.8,title:[1596,76],word:40,box:i=>({x:i%2?1770:1422,y:216+Math.floor(i/2)*212,r:80})},
 };
 // A folded paper map, held up in both hands. Tap it and the pin goes in.
 export class Chart {

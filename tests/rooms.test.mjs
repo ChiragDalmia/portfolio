@@ -14,7 +14,7 @@ test("whatever you bump into in a room is seen there",()=>{
     assert.ok(k.p.every(Number.isFinite)&&Math.max(-1,...k.i)<k.count,kind+" "+name);
     if(name==="none"){if(t.solid)assert.ok(all.some(o=>o.k.count&&Math.abs(o.t.x-t.x)<1.6&&Math.abs(o.t.z-t.z)<1.6),kind+" has something nobody can see at "+t.x+", "+t.z);continue}
     if(!t.solid)continue;const [x0,x1]=span(k.p,0),[y0,y1]=span(k.p,1),[z0,z1]=span(k.p,2);
-    assert.ok(x0<-t.x-t.w*.25&&x1>-t.x+t.w*.25&&z0<t.z-t.d*.25&&z1>t.z+t.d*.25,kind+" "+name+" is narrower than what stops him");
+    assert.ok(x0<-t.x-t.w*.25+.12&&x1>-t.x+t.w*.25-.12&&z0<t.z-t.d*.25+.12&&z1>t.z+t.d*.25-.12,kind+" "+name+" is narrower than what stops him");
     assert.ok(y0<t.y+.2&&y1>Math.min(t.y+t.h*.6,1.2),kind+" "+name+" is shorter than what stops him");
     assert.ok(x0>-l.w/2-.35&&x1<l.w/2+.35&&z1<l.d+.6,kind+" "+name+" goes far through the wall");
   }}

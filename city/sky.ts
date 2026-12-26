@@ -8,7 +8,7 @@ export const golden=17.6,day=24*60;
 const rush=.55;
 export class Sky {
   hour:number;air:Air={...dry};time=0;next=420;wet=false;rng=random(4471);
-  constructor(hour=golden){this.hour=hour}
+  constructor(hour=golden,rain=0){this.hour=hour;if(rain){this.wet=true;this.next=70;this.air={wet:1,rain,fog:.15}}}
   step(dt:number,want:{hour?:number;air?:Partial<Air>}={}){
     if(want.hour===undefined)this.hour+=dt*24/day;
     // The short way round the clock, and slower as it gets there.

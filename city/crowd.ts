@@ -8,6 +8,8 @@ const gravity=26;
 // Nobody to walk with and nowhere special to look.
 export const alone={look:undefined,role:undefined,pal:undefined};
 // Everyone on foot: what they notice, what they say and where they run.
+// Two in three have an umbrella with them. It is always the same people.
+export const covered=(a:{id:string})=>{let h=0;for(const c of a.id)h=h*31+c.charCodeAt(0)|0;return Math.abs(h)%3<2};
 export class Crowd {
   game:Game;said:Said={};later:{t:number;a:Actor;text:string}[]=[];talking=0;gossip=2;horn=0;
   constructor(game:Game){this.game=game}
@@ -60,6 +62,8 @@ export class Crowd {
     for(let i=0;i<g.actors.length;i++){
       const a=g.actors[i],dx=h.x-a.x,dz=h.z-a.z,d=Math.hypot(dx,dz),dy=h.y-a.y,level=Math.abs(dy)<1.3;
       if(d>120&&!a.fixed||a.state==="drive")continue;
+      // Nobody stands about in the rain without an umbrella. They are on their way somewhere dry.
+      if(w.wet>.4&&a.state==="stroll"&&!a.fixed&&!a.stay&&a.floor===undefined&&!g.city&&!covered(a)){if(a.role||!a.walk){a.role=a.look=undefined;a.pal=undefined;a.walk=16}a.pace=Math.max(a.pace,2.9)}
       if(d>60&&(g.tick+i)%4&&!a.fixed)continue;
       const step=d>60&&!a.fixed?dt*4:dt,busy=a.state==="down"||a.fixed;a.swing=Math.max(0,a.swing-step);
       let tx=0,tz=0,pace=0,face=d<4.5&&!c;
@@ -139,13 +143,13 @@ export class Crowd {
     a.hp--;a.sore=g.time+75;a.swing=Math.min(a.swing,.6);const out=down||a.hp<=0;
     g.emit("punch",{x:a.x,y:a.y+1.1,z:a.z},out?1:.6);
     if(out){
-      a.vx=sin*power;a.vz=cos*power;a.vy=5;this.fell(a,2.4);
+      a.vx=sin*power*.8;a.vz=cos*power*.8;a.vy=1.9;this.fell(a,2.6);
       if(a.cash){g.spill(a,Math.ceil(a.cash/5),sin,cos);a.cash=0;this.react(a,"rob")}else if(!down)this.react(a,"punch");
-    }else{a.vx=sin*power*.6;a.vz=cos*power*.6;a.vy=2;this.react(a,"punch");this.temper(a)}
+    }else{a.vx=sin*power*.42;a.vz=cos*power*.42;this.react(a,"punch");this.temper(a)}
     this.witness("fight",a.x,a.z,15,2,a);
   }
   // Knocked flying by something with wheels.
   bowl(a:Actor,vx:number,vz:number,blame:boolean){
-    const g=this.game,v=Math.hypot(vx,vz);a.vx=vx*.75;a.vz=vz*.75;a.vy=4+v*.14;if(blame)a.sore=g.time+75;this.fell(a,2.2);this.react(a,"bump");g.emit("hit",a,clamp(v/40));
+    const g=this.game,v=Math.hypot(vx,vz);a.vx=vx*.72;a.vz=vz*.72;a.vy=1.4+v*.09;if(blame)a.sore=g.time+75;this.fell(a,2.2);this.react(a,"bump");g.emit("hit",a,clamp(v/40));
   }
 }
