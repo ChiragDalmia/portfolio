@@ -3,7 +3,7 @@ import gzip, importlib, os, sys, time
 sys.dont_write_bytecode=True;here=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,here)
 import bpy, parts
 FLEET=["coupe","sedan","hatch","taxi","wagon","pickup","van","camper","convertible","comet","racer","bus","moto","buggy","cart","bmx","jetski","launch","tug","plane"]
-MOST={"near":33000,"mid":7000,"far":1400};DEEP={"bus":1.2,"tug":1.2,"buggy":1.2,"taxi":1.1,"wagon":1.1}
+MOST={"near":33000,"mid":9500,"far":1400};DEEP={"gold":.94,"bus":1.1,"tug":1.1,"buggy":1.1,"taxi":1.1,"wagon":1.1}
 if __name__=="__main__":
     names=sys.argv[1].split(",") if len(sys.argv)>1 else FLEET;wanted=sys.argv[2].split(",") if len(sys.argv)>2 else list(MOST);shed=os.path.join(here,"../../city/art/cars")
     os.makedirs(shed,exist_ok=True)
