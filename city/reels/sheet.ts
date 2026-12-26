@@ -60,7 +60,7 @@ function pavement(s:Story,at:Stage){
   if(g.hero.ride!=="stunt"||at==="door"){if(g.hero.ride==="stunt"){g.hero.ride="";g.hero.state="foot"}c.driver="";c.mate="";g.put(c,kerb.x,kerb.z,.35)}
   // They have lines of their own today.
   for(const [id,[x,z,yaw]] of Object.entries(cast[at]))if(id==="max")s.place(x,z,yaw,"",walk);else s.put(id,x,z,yaw,walk).hush=g.time+90;
-  s.pose("invoice","write","clipboard");s.pose("moxie",at==="labels"?"arms":undefined);s.build("bays");s.build("mat").t=9;s.move("cart",Object.assign(s.build("cart"),at==="door"||at==="labels"?{x:55.5,z:bays.z,yaw:1.2}:{x:62.6,z:-184.2,yaw:.7},{y:walk}));for(const n of ["course","dolly","crane"])s.strike(n);
+  s.pose("invoice","write","clipboard");s.pose("moxie",at==="labels"?"arms":undefined);s.build("bays");s.build("mat").t=9;s.move("cart",Object.assign(s.build("cart"),at==="door"||at==="labels"?{x:57.4,z:-209.4,yaw:1.2}:{x:62.6,z:-184.2,yaw:.7},{y:walk}));for(const n of ["course","dolly","crane"])s.strike(n);
   if(at!=="labels")for(let i=0;i<8;i++){const d=s.build(`drum${i}`),b=bay(i%4);if(at==="door")Object.assign(d,homes[i],{on:false,yaw:-east});else Object.assign(d,offset(b,-east,(i>3?.5:-.5)*.95,0),{on:true,yaw:-east})}
   const n=s.build("ninth");Object.assign(n,{x:at==="plates"?59:62.8,z:at==="plates"?-191.6:-188,yaw:Math.PI,t:at==="plates"?-1:0,on:true,y:walk});if(later){spill(s,99);tipped(s)}else for(let i=0;i<7;i++)s.strike(`plate${i}`);
 }
@@ -159,7 +159,7 @@ const arrive:Shot[]=[
   {for:1.8,hand:.2,say:["sheet-door-3"],tall:(_,k)=>[56.1,2.98,-189.9-k*.1,58.1,2.7,-193,52],from:()=>[56.3,3,-190.5,58.05,2.75,-193,44],to:()=>[56.4,2.98,-190.6,58.05,2.76,-193,42]},
   {for:2.4,hand:.2,say:["sheet-door-4"],tall:()=>[57.7,2.95,-193.6,55.95,2.72,-191.7,40],from:()=>[57.65,2.95,-193.6,55.8,2.82,-191.6,33],to:()=>[57.55,2.95,-193.5,55.8,2.84,-191.6,31],begin(s){s.pose("moxie","shrug")}},
   // Whoever was behind him a moment ago is at his elbow now, with the sun full on the red mask. He lets it go on for exactly as long as it is worth, and then he writes it down.
-  {for:5.08,tall:(_,k)=>[59-k*.2,2.95,-193-k*.5,56.3,2.76,-195,50-k*12],from:()=>[59.1,2.95,-192.8,56.5,2.72,-194.85,36],to:()=>[58.7,2.8,-193.5,56.3,2.85,-195,27],begin(s){s.say("sheet-door-5",0);s.put("invoice",56.3,-195,.66,walk,"bow");s.place(57.7,-193.2,angle({x:57.7,z:-193.2},s.who("invoice")),"",walk)},tick(s,_,t){if(t>1.1&&!s.n.beat){s.n.beat=1;s.pose("invoice","look","clipboard");s.hush();s.say("sheet-door-6",.45)}if(t>3.6)s.pose("invoice","write","clipboard")}},
+  {for:5.08,tall:(_,k)=>[59-k*.35,2.95,-193-k*.65,56.3,2.76+k*.1,-195,50-k*17],from:()=>[59.1,2.95,-192.8,56.5,2.72,-194.85,36],to:()=>[58.55,2.85,-193.55,56.3,2.94,-195,22],begin(s){s.say("sheet-door-5",0);s.put("invoice",56.3,-195,.66,walk,"bow");s.place(57.7,-193.2,angle({x:57.7,z:-193.2},s.who("invoice")),"",walk)},tick(s,_,t){if(t>1.1&&!s.n.beat){s.n.beat=1;s.pose("invoice","look","clipboard");s.hush();s.say("sheet-door-6",.45)}if(t>3.6)s.pose("invoice","write","clipboard")}},
 ];
 const tin:Shot[]=[
   // He walks it in the way anybody walks a full drum: hands on the rim, one edge and then the other. Then it stands still, and something in it does not.
@@ -233,7 +233,7 @@ const steps:Step[]=[
       // He may wander off. The drums will not.
       if(on&&!near(h,bays,46)){c.clear();return}
       if(!on&&!c.now&&near(h,bays,s.n.on?16:46)){const first=!s.n.on;c.labels(labels(s));s.n.on=1;if(first){s.town.tell("Read a drum by the windows, then carry it to its bay. The four bays are by the sea.",8);s.say("sheet-labels-1",.4)}}
-      // It stands behind the drums it came with, and he says so when he sees it.
+      // It stands past the drums it came with, and he says so when he sees it.
       const cart=g.sets.get("cart");if(s.n.on&&!s.n.cart&&cart&&s.quiet&&near(h,cart,16)&&Math.abs(wrap(angle(h,cart)-g.view))<.4){s.n.cart=1;for(const i of [2,3])s.say(`sheet-labels-${i}`,.2)}
     },spots:s=>s.town.school.spots()},
   {mark:[59,-191.3,Math.PI],film:tin,end:(s,g)=>{pavement(s,"cones");g.emit("cue",g.hero,1,"back")}},

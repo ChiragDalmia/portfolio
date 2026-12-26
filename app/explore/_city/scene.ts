@@ -130,7 +130,7 @@ export class Scene {
   }
   size(w:number,h:number,ratio:number){this.w=Math.max(2,Math.round(w*ratio));this.h=Math.max(2,Math.round(h*ratio));this.renderer.setPixelRatio(1);this.renderer.setSize(this.w,this.h,false);if(Math.abs(this.eye.aspect-w/h)>.05)this.lens.still=true;this.eye.aspect=w/h;this.talk.low=760/h}
   knock(strong:number,weak:number,ms:number,shake=strong){this.lens.hit(shake);if(strong+weak>this.beat.strong+this.beat.weak)this.beat={strong,weak,ms}}
-  behind(yaw:number){Object.assign(this.lens,{yaw,hold:0,still:true})}
+  behind(yaw:number){if(!this.shot)Object.assign(this.lens,{yaw,hold:0,still:true})}
   // The aircraft over the bay tows the name of whatever is being filmed.
   tow(game:Game,time:number){
     const w=3.72-time*.11,x=222+Math.cos(w)*116,z=-190+Math.sin(w)*230,yaw=Math.atan2(Math.sin(w)*116,-Math.cos(w)*230),y=25+Math.sin(time*.4)*1.2;
@@ -164,7 +164,7 @@ export class Scene {
     // On a night shoot the moon is a lamp on a crane.
     if(shot&&day.nightly&&!town.room){light.key.value.multiplyScalar(1+1.6*day.nightly);light.skyTop.value.multiplyScalar(1+.7*day.nightly)}
     // Low in the seat at the drive-in there is only the screen to look at, unless he looks round.
-    lens.star=false;if(shot)lens.shoot(shot,game,eye.aspect,story.film?.shot??story.now,dt,this.calm?story.film&&!snap?2.1*dt:9:0);else if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else{if(story.n.low&&lens.hold<=0){const k=Math.min(1,dt*1.6);lens.pitch+=(.03-lens.pitch)*k;lens.yaw+=wrap(Math.atan2(-336-h.x,41-h.z)-lens.yaw)*k}lens.update(game,dt,eye.aspect,this.calm,inside)}
+    lens.star=false;if(shot)lens.shoot(shot,game,eye.aspect,story.film?.shot??story.now,dt,this.calm?!snap&&(story.film?.t??0)>.05?2.1*dt:9:0);else if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else{if(story.n.low&&lens.hold<=0){const k=Math.min(1,dt*1.6);lens.pitch+=(.03-lens.pitch)*k;lens.yaw+=wrap(Math.atan2(-336-h.x,41-h.z)-lens.yaw)*k}lens.update(game,dt,eye.aspect,this.calm,inside)}
     // From inside a wall you see out of it.
     this.scenery.paint.side=lens.inside?T.FrontSide:T.DoubleSide;
     const k=lens.shake*lens.shake,t=this.time*41;eye.position.set(lens.x+Math.sin(t)*k*.16,lens.y+Math.sin(t*1.3+2)*k*.18,lens.z+Math.cos(t*.9)*k*.16);

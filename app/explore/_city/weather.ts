@@ -217,8 +217,8 @@ export class Weather {
       const f=at(p0,wide*i,front),b=at(p1,back.x*i,back);
       if(!own)this.put(GLOW,f.x,f.y,f.z,.3+air*.35+far*.011,0,0,0,white,k*Math.sqrt(seen)*(.6+air*.4));
       this.put(GLOW,b.x,b.y,b.z,.22+air*.25+far*.006,0,0,0,red,k*behind*(.34+air*.3));
-      // From the front the car itself stands between them and the road.
-      if(wet>.02&&low)this.put(STREAK,b.x,b.y,b.z,.12,0,0,0,red,k*wet*Math.max(0,.2-face)*2.4,ground+.035);
+      // Only where the lamp itself shines: from the front the car stands in the way, and from the side a red streak belongs to nobody.
+      if(wet>.02&&low)this.put(STREAK,b.x,b.y,b.z,.12,0,0,0,red,k*wet*behind*2.9,ground+.035);
     }
     const f=at(p0,0,front),b=at(p1,0,back);
     if(air>.02)this.put(SHAFT,f.x,f.y,f.z,own?1.9:1.7,sin*14,up*14-.45,cos*14,white,k*air*(own?.07:.12),.5);

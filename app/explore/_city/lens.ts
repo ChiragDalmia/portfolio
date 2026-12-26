@@ -76,7 +76,7 @@ export class Lens {
     if(!o)return 1;o.about(game,x,y,z);const k=skip/far;return Math.min(1,Math.max(0,k+o.ray(x+dx*k,y+dy*k,z+dz*k,dx*(1-k),dy*(1-k),dz*(1-k))*(1-k)-.25/far));
   }
   // Somebody else holds the camera. A narrow screen widens the lens and steps back, so both people stay in the picture.
-  // With reduced motion the hands are still, and it turns by no more than `most` in a frame: whatever is quicker than that leaves the picture.
+  // With reduced motion the hands are still, and after the first pictures of a shot it turns by no more than `most` in a frame: whatever is quicker than that leaves the picture.
   shoot([x,y,z,tx,ty,tz,fov=46]:Look,game:Game,aspect:number,shot?:Pick<Shot,"clear"|"hand">&{tall?:unknown},dt=0,most=0){
     const was=this.yaw,tilt=this.pitch,slim=aspect<1&&shot?.tall?1:Math.max(1,1.5/aspect),wide=Math.min(1.6,slim),back=clamp(slim*.72/wide,1,1.6)-1,hand=dt&&!most?shot?.hand??0:0;
     if(shot?.clear){const k=this.open(game,tx,ty,tz,x-tx,y-ty,z-tz,.6);if(k*Math.hypot(x-tx,y-ty,z-tz)>1){x=tx+(x-tx)*k;y=ty+(y-ty)*k;z=tz+(z-tz)*k}}
