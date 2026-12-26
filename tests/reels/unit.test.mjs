@@ -45,8 +45,8 @@ test("won at the first try by somebody who can play",()=>{
 test("every film watched, driving gently and stopping for the patrol",()=>{
   let long=0,run=0;const r=through("unit",h=>{h.b.watch.push(()=>{const c=h.story.film&&h.story.step!==5;run=c?run+1/60:0;long=Math.max(long,run)});play(h,{watch:true,fast:false,stop:true})},{seconds:600,films:"watch"});
   assert.ok(long<20.1,"no more than twenty seconds without the wheel, not "+long.toFixed(1));assert.ok(r.retries<=1);
-  for(const id of ["unit-load-2","unit-paste-0","unit-radio-4","unit-row-1","unit-row-4","unit-hide-7","unit-hide-8","unit-hide-12","unit-hide-13","unit-lesson-1","unit-lesson-7","unit-loop-3"])assert.equal(said(r.lines,id),1,id);
-  assert.ok(said(r.lines,"unit-radio-3")<=1,"Vale never says it twice");
+  for(const id of ["unit-load-2","unit-paste-0","unit-row-1","unit-row-4","unit-hide-7","unit-hide-8","unit-hide-12","unit-hide-13","unit-lesson-1","unit-lesson-7","unit-loop-3"])assert.equal(said(r.lines,id),1,id);
+  for(const id of ["unit-radio-2","unit-radio-4"])assert.ok(said(r.lines,id)<=1,"Vale never says it twice");
   console.log("unit in "+r.time.toFixed(0)+" s with every film, longest film "+long.toFixed(1)+" s, "+r.retries+" retries");
 });
 test("the paste clock waits for the car, and the car is the only thing on offer",()=>{
@@ -60,7 +60,7 @@ test("standing still loses kindly, and the next take can be won",()=>{
   assert.equal(s.step,3);assert.equal(town.game.cash,0);posters(h);assert.equal(s.step,4,"five posters after two bad takes");
 });
 test("three wrong answers dismiss the class, and then it is put right",()=>{
-  const h=open("unit",{take:5,limit:500}),{town,story:s}=h;class_(h,["Test them","Hand out the passes","Test them"]);assert.ok(town.menu&&s.failed,"class dismissed");h.retry();class_(h);assert.equal(s.step,6);rest(h);assert.ok(h.log.won);
+  const h=open("unit",{take:5,limit:500}),{town,story:s}=h;class_(h,["Test them","Hand out the passes","Sign everybody up","Hand out the passes"]);assert.ok(town.menu&&s.failed,"class dismissed");h.retry();class_(h);assert.equal(s.step,6);rest(h);assert.ok(h.log.won);
 });
 test("Khan keeps his place, and his door is the only prompt",()=>{
   const h=open("unit",{take:5,limit:500}),{b,story:s,game:g}=h;class_(h);assert.equal(s.step,6);const k=s.who("khan"),at={x:k.x,z:k.z};
@@ -76,4 +76,44 @@ test("the hiding needs hiding: sitting up, letting Khan sit up and driving off a
 test("away once the lamp has gone, from a cold start",()=>{
   const h=open("unit",{take:11,limit:200});drivein(h,{late:true});assert.equal(h.story.step,12);while(h.story.film)h.b.step();assert.ok(h.log.won);
   const k=open("unit",{take:10,limit:300});for(let i=0;i<60;i++){k.b.step();assert.ok(!/Nana/.test(k.game.prompt?.text??""),"Nana is out of reach of the car")}k.b.until(()=>k.story.step!==10,()=>k.story.goal);drivein(k);while(k.story.film)k.b.step();assert.ok(k.log.won);
+});
+test("the lesson never plays with an empty car, however he gets to it",()=>{
+  // On foot, sitting in that very car, and sitting in somebody else's.
+  for(const ride of ["","blue","class1"]){
+    const h=open("unit",{take:5,limit:500}),{b,story:s,game:g}=h;class_(h);assert.equal(s.step,6);if(ride)s.ride(ride);b.until(()=>/^Hold/.test(g.prompt?.text??"")||g.prompt?.text==="Get in",()=>s.goal,{fast:false,near:2});assert.equal(g.prompt.text,"Hold the driver's door","the door comes first "+ride);b.tap("act");while(s.step===6)b.step();
+    for(const step of [7,9]){assert.equal(s.step,step);while(s.step===step){assert.equal(g.hero.ride,"");assert.equal(s.go("blue").driver,"khan","Khan is at the wheel");b.step()}if(step===7){b.press("Pat the roof",()=>s.goal);while(s.step===8)b.step()}}
+    assert.equal(s.step,10);
+  }
+});
+test("the posters stay the job while the patrol is about, and the cart gets both its lines",()=>{
+  const said=[],h=open("unit",{take:3,limit:500}),{b,town,story:s}=h;let was="",met=0;b.watch.push(()=>{const id=s.line?.id??"";if(id!==was&&id){said.push(id);if(/cart-[12]/.test(id))assert.equal(s.posters.size,3,"said on the way, while the cart is in front of him")}was=id;if(s.step===3&&town.games.cops.length){met=1;assert.match(s.todo,/paste/i)}});
+  posters(h,{fast:false,stop:true});assert.equal(s.step,4);assert.ok(met,"she did come");for(const id of ["unit-cart-1","unit-cart-2"])assert.equal(said.filter(n=>n===id).length,1,id);
+});
+test("a wrong answer says why and is off the list, and only a failed class is told to begin again",()=>{
+  const h=open("unit",{take:3,limit:900}),{b,town,story:s}=h,opening=()=>{let id="";while(!town.menu){id||=s.line?.id??"";b.step()}return id};
+  for(let i=0;i<40;i++)b.step({y:1});while(!town.menu)b.step();h.retry();posters(h);film(h);assert.equal(s.step,5);assert.equal(opening(),"unit-class-1","a dry tin is not a failed class");
+  b.choose("Test them");while(!town.menu)b.step();const row=town.menu.rows.find(r=>r.text.startsWith("Test them"));assert.ok(!row||row.off,"it cannot be picked twice");
+  class_(h,["Hand out the passes","Sign everybody up","Hand out the passes"]);assert.ok(s.failed);h.retry();assert.equal(opening(),"unit-order-6");
+});
+test("Vale's men do come, and they find a car that is standing about",()=>{
+  const h=open("unit",{take:10,limit:400}),{b,town,story:s,game:g}=h;let seen=false;for(let i=0;i<60*6;i++)b.step(b.steer(s.goal,{fast:false}));for(let i=0;i<60*120&&!town.menu;i++){b.step(Math.hypot(g.hero.vx,g.hero.vz)>.5?{y:-1}:{});seen||=!!g.vehicle("search")}
+  assert.ok(seen);assert.equal(town.menu?.title,"Found you");h.retry();assert.equal(s.step,10);b.until(()=>s.step!==10,()=>s.goal);assert.equal(s.step,11);
+});
+test("Vale's men are seen ahead on the drive to the Starlite, twice, and never touch him",()=>{
+  for(const how of [{fast:true},{fast:false}]){
+    const h=open("unit",{take:10,limit:300}),{b,story:s,game:g}=h,seen={};let near=99;
+    b.watch.push(()=>{if(s.step!==10)return;for(const id of ["search","other"]){const o=g.vehicle(id);if(!o)continue;const d=gap(o,g.hero);near=Math.min(near,d);if(d<80&&(o.x-g.hero.x)*Math.sin(g.hero.yaw)+(o.z-g.hero.z)*Math.cos(g.hero.yaw)>.6*d)seen[id]=(seen[id]??0)+1/60}});
+    b.until(()=>s.step!==10,()=>s.goal,how);assert.equal(s.step,11);assert.ok(near>3.6,"clear by "+near.toFixed(1));assert.ok(seen.search>.8&&seen.other>.8,JSON.stringify(seen));
+  }
+});
+test("getting down works at the first press, and down is down",()=>{
+  const h=open("unit",{take:11,limit:300}),{b,story:s,game:g}=h;for(const [x,z] of [[-331,108],[-331.3,92],[-330,83],[-328.9,74]])b.until(()=>gap(g.hero,{x,z})<3.5,{x,z},{fast:false,near:.5});
+  let n=0;while(g.prompt?.text!=="Get down"&&n++<600)b.step({y:Math.hypot(g.hero.vx,g.hero.vz)>.6?-1:0});b.tap("act");for(let i=0;i<60;i++)b.step();assert.equal(s.todo,"Stay down");const low=s.go("blue").low;assert.ok(low[0]>.9&&low[1]>.9,"both of them are below the glass, "+low);
+});
+test("every place it can be picked up from leads to the end",()=>{
+  for(const step of [2,4,6,7,8,9,12]){
+    const h=open("unit",{take:step,limit:900}),{b,story:s}=h;assert.equal(s.step,step);if(step<3){film(h);posters(h)}if(step<5){while(s.step===4)film(h)}if(step<6)class_(h);
+    if(step<7){b.press("Hold the driver's door",()=>s.goal);while(s.step===6)b.step()}if(step<8)film(h);if(step<9){b.press("Pat the roof",()=>s.goal);while(s.step===8)b.step()}if(step<10)film(h);
+    if(step<11){if(!s.game.hero.ride)b.press("Get in with Khan",blue(s));b.until(()=>s.step!==10,()=>s.goal);drivein(h)}while(s.film)b.step();assert.ok(h.log.won,"from "+step);
+  }
 });
