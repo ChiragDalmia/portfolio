@@ -35,7 +35,7 @@ export function corners(s:Story):Spot[]{
 
 // After the last scene.
 function keep(s:Story,g:Game,b:Found,out:Spot[]){
-  const h=g.hero;for(const n of ["garage","kerb"])up(s,n);
+  const h=g.hero;for(const n of ["garage","curb"])up(s,n);
   const set=(n:string,to:Partial<Pose>)=>{const p=g.sets.get(n);if(!p||s.stale.has(n)||Object.entries(to).some(([k,v])=>Math.abs((p[k as keyof Pose] as number)-(v as number))>.02)){up(s,n);s.move(n,to)}};
   set("shutter",{t:1});set("sign",{x:-28.6,y:5.2,t:.565});set("clapper",{y:1.32});
   // It opens before the page does, and closes by itself once he has gone.

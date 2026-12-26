@@ -240,7 +240,8 @@ function wall(s:Story,g:Game){
 }
 const roof:Step={
   mark:[-200,234,0,"stunt"],busy:true,todo:task("Up the ramp"),
-  goal:back(s=>{const h=s.game.hero;return h.y>4&&h.x>-184?{x:-121,z:270,y:12}:s.n.foot?{x:-160,z:268.6,y:5}:ramp}),
+  // From down the street the arrows go a little way up it, so the big sign stands at the turn long before he is there.
+  goal:back(s=>{const h=s.game.hero;return h.y>4&&h.x>-184?{x:-121,z:270,y:12}:s.n.foot?{x:-160,z:268.6,y:5}:gap(h,ramp)>44?{...ramp,x:-184,y:3}:ramp}),
   begin(s,g){
     if(s.cold){stunt(s,-200,234,0);s.n.roll=1}s.air={...wet};s.heat=.55;
     // The lamp in the mouth of the ramp has the night off.

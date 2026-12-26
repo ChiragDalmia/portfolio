@@ -52,8 +52,8 @@ export class Hud {
   // Only what has changed is written, so the page is left alone on most frames.
   put(n:HTMLElement,text:string,show=!!text){if(this.was.get(n)===text+show)return;this.was.set(n,text+show);if(text)n.textContent=text;n.hidden=!show}
   live(){return [...this.sheet.querySelectorAll<HTMLElement>("button:not(:disabled),a,input")].filter(n=>n.offsetParent)}
-  // A button is called whatever is printed on the one in your hand. On glass its word changes, so there it goes by its colour.
-  words(text:string){return text.replace(/(^|[.?!] )?\{(act|hop)\}/g,(_,first:string|undefined,k:"act"|"hop")=>(first??"")+(this.hand==="touch"?(first===undefined?"the ":"The ")+(k==="hop"&&this.root.dataset.only!=="true"?"dark":"yellow")+" button":this.key(k)))}
+  // A button is called whatever is printed on the one in your hand. On glass that is the word it has right now.
+  words(text:string){return text.replace(/(^|[.?!] )?\{(act|hop)\}/g,(_,first:string|undefined,k:"act"|"hop")=>(first??"")+(this.hand==="touch"?(first===undefined?"the ":"The ")+(k==="hop"?this.hop:this.hit).textContent+" button":this.key(k)))}
   key(k:string){return this.hand==="pad"?k==="run"&&this.air?"RT":pads[k]:this.host.key(k)}
   show(n:HTMLElement,on:boolean){if(n.hidden===on)n.hidden=!on;return on}
   dial(n:HTMLElement,name:string,v:string|number){v=String(v);if(n.style.getPropertyValue(name)!==v)n.style.setProperty(name,v)}

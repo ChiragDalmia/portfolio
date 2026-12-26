@@ -13,10 +13,10 @@ test("a bowler is told how to leave the lane, and a thumb has a button for it",(
   const {town}=open("drive"),say=hands=>new Coach(new Set()).step(town,idle,dt,hands);town.story.film=undefined;town.lane();assert.deepEqual(say(keys),{key:"hop",text:"Leave the lane"});assert.equal(say(glass),undefined);
   town.open({title:"Score",rows:[]});assert.equal(say(keys),undefined);
 });
-test("a thumb is not told to drive when the job is to walk away",()=>{
-  const {town}=open("drive"),{game,story}=town,say=()=>{const coach=new Coach(new Set());let tip;for(let t=0;t<1;t+=dt)tip=coach.step(town,idle,dt,glass);return tip};story.film=undefined;const c=game.cars.find(c=>!c.driver);game.enter(c);
+test("nobody is told to drive when the job is to walk away, but how to get out",()=>{
+  const {town}=open("drive"),{game,story}=town,say=(hands=glass)=>{const coach=new Coach(new Set());let tip;for(let t=0;t<1;t+=dt)tip=coach.step(town,idle,dt,hands);return tip};story.film=undefined;const c=game.cars.find(c=>!c.driver);game.enter(c);
   const todo=text=>Object.defineProperty(story,"todo",{configurable:true,value:text});
-  todo("Drive on");assert.match(say().text,/left thumb/);todo("Walk away. Press {hop}");assert.equal(say(),undefined);
+  todo("Drive on");assert.match(say().text,/left thumb/);todo("Walk away. Press {hop}");assert.equal(say().text,"Tap Get out");assert.deepEqual(say(keys),{key:"hop",text:"Get out"});
 });
 // Somebody plays while the coach looks on. `said` is every tip in turn, with the seconds it stood there and what was going on.
 const watched=(id,hands,how)=>{

@@ -134,7 +134,7 @@ const orders=(o:Run)=>{const {me,wet,drying,far,track}=o.race;if(far>laps-1&&(me
   if(me.tyre!=="wet"&&!drying&&o.rain>4)return "Pit before the rain";return far>2.7&&(me.tyre==="wet"||me.wear>.5)?"Pit for new tires, or nurse these":""};
 // Where the road goes next, or the way into the pits when it is time to decide.
 function goal(s:Story):Place|undefined{
-  const o=run(s),g=s.game,c=s.go(mine);if(!o||!c)return;if(g.hero.ride!==mine)return {x:c.x,z:c.z};const {me,ring:r}=o.race,left=r.total-((me.s%r.total)+r.total)%r.total;
+  const o=run(s),g=s.game,c=s.go(mine);if(!o||!c)return;if(g.hero.ride!==mine)return c;const {me,ring:r}=o.race,left=r.total-((me.s%r.total)+r.total)%r.total;
   if(orders(o)&&(left<340||left>r.total-12&&gap(c,box)<14))return box;
   // Off the road the arrow points at the nearest piece of it, not at a bend he cannot get to.
   const p=spot(r,o.off>1?find(r,c,me.s,true).s:Math.ceil((me.s+130)/60)*60);return {x:p.x,z:p.z};

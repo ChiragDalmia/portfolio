@@ -55,21 +55,18 @@ test("every set a mission names exists",()=>{
   for(const name of found(reels,/\.(?:build|move|strike)\(\s*["']([\w-]+)["']/g))assert.ok(sets[name],"no set called "+name);
 });
 
-// A page closed in a film never costs him what he won just before it, and never skips something he has yet to do.
-test("a film that follows something he has won never hands it back to him",()=>{
+// A page closed in a film opens on that film again: he never wins anything twice, and never misses a picture.
+test("a visit that ended in a film starts with that film",()=>{
   for(const [index,m] of missions.entries()){
     const town=new Town(city,{name:"Max",mission:index,cash:10}),s=town.story;s.load({missions,sets,script});s.started=true;
     m.steps.forEach((step,i)=>{
-      s.step=i;s.film=step.film&&{};const {mission,take,done,cash}=town.save(),from=s.take,played=m.steps.slice(from,i).some(o=>!o.film),later=m.steps.slice(i+1),on=mission>index||done;
-      assert.ok(on||!take||m.steps[take].mark,m.id+" step "+i+" has no mark at "+take);assert.equal(cash,10+(on?m.pay:0));
-      if(!step.film||!played){assert.deepEqual([mission,take],[index,from]);return}
-      if(step.mark)assert.equal(take,i);else if(later.some(o=>o.mark))assert.ok(take>i,m.id+" step "+i+" goes back to "+take);else assert.equal(on,later.every(o=>o.film),m.id+" step "+i);
+      s.step=i;s.film=step.film&&{};const {mission,take,done,cash}=town.save();assert.deepEqual([mission,take,done,cash],[index,step.film?i:s.take,false,10]);
     });
   }
 });
-// Every place a visit can start from: the top of each mission and every mark in it.
+// Every place a visit can start from: the top of each mission, every mark in it and every film.
 for(const [index,m] of missions.entries()){
-  const marks=m.steps.flatMap((s,i)=>!i||s.mark?[i]:[]);
+  const marks=m.steps.flatMap((s,i)=>!i||s.mark||s.film?[i]:[]);
   for(const take of marks)test(m.id+" starts cold at step "+take,{skip:stub(m)&&"still a stub"},()=>{
     const town=new Town(city,{name:"Max",mission:index,take}),s=town.story,g=town.game,b=new Bot(town);s.load({missions,sets,script});
     if(!take&&index)s.resume();s.prompt=false;s.start(take,take>0||!index);

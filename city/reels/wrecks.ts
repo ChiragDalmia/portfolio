@@ -162,8 +162,8 @@ function road(s:Story,g:Game,dt:number,still=false){
     if(v<13&&s.time>4||g.events.some(e=>e.kind==="crash"&&e.force>.2&&gap(e,h)<4))chat(s,"slow",4,7,2);
     if(off>26)chat(s,"wrong",3,9);
   }
-  // Stopped with a sedan on every side.
-  const round=s.chasers.filter(o=>gap(o,h)<13).length;s.pack.boxed=clamp(s.pack.boxed+(round>1&&v<4?dt:-dt*2),0,5);
+  // Stopped with a sedan on every side. Held up by a camper or a taxi he is only late.
+  const beside=(who:string)=>g.cars.filter(o=>o.driver===who&&gap(o,h)<13).length;s.pack.boxed=clamp(s.pack.boxed+(v<4&&beside("goon")>1&&!beside("npc")?dt:-dt*2),0,5);
   if(c.sunk){hatch(s,28,h.z,0);s.ride("blue");seated(s)}
   // In any other street they simply follow.
   if(off>20)s.pack.step(s.chasers,1,dt);return off<=20;

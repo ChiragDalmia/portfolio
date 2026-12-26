@@ -68,14 +68,15 @@ export class Coach {
     const c=g.riding,kind=c&&specs[c.model].kind,v=c?speed(c):0,thumb=left?"right":"left";
     // On glass the big button says it already.
     if(falling(g))return touch?undefined:["chute",{key:"hop",text:"Open the parachute"}];
+    // The job itself is to get out.
+    if(c&&/\{hop\}/.test(s.todo)&&!(touch&&kind==="plane"))return ["jump",{key:touch?"":"hop",text:touch?"Tap Get out":kind==="plane"?"Jump out":"Get out"}];
     if(kind==="plane"){
-      if(!touch&&/\{hop\}/.test(s.todo))return ["jump",{key:"hop",text:"Jump out"}];
       if(!c!.ground||this.known.has("fly")&&this.idle<patience)return;
       return v<24?["go",{key:touch?"":"up",text:touch?"Push your "+thumb+" thumb up to go":"Go",ring:touch}]:["nose",{key:touch?"":invert?"up":"down",text:touch?(invert?"Push up":"Pull down")+" to lift the nose":"Nose up"}];
     }
     if(this.stuck>2.5){const road=kind==="car"||kind==="bike";return ["reset",{key:touch?"":"reset",text:touch?"Reset puts you back on "+(road?"the road":"open water"):road?"Back on the road":"Back to open water"}]}
-    // And nobody is told to drive when the job is to wait, or to get out.
-    if(this.known.has("move")||g.hero.state==="tumble"||g.hero.state==="chute"||/^Wait|\{hop\}/.test(s.todo))return;
+    // And nobody is told to drive when the job is to wait.
+    if(this.known.has("move")||g.hero.state==="tumble"||g.hero.state==="chute"||/^Wait/.test(s.todo))return;
     const what=!c?g.hero.state==="swim"?"swim":"walk":kind==="boat"?"steer":"drive";
     if(touch)return this.idle>(c?.3:3)||this.id==="move"&&this.now?["move",{key:"",text:"Slide your "+thumb+" thumb to "+what,ring:true}]:undefined;
     return this.idle>stay||this.id==="move"&&this.now&&v<3?["move",{key:"up left down right",text:what[0].toUpperCase()+what.slice(1)}]:undefined;

@@ -35,7 +35,7 @@ test("the last morning plays from the shutter to the road, watched to the end",(
   const r=through("wanted",h=>{play(h);h.b.wait(2)},{seconds:240,films:"watch"}),lines=r.lines;console.log("watched",r.time.toFixed(0)+" s");
   assert.ok(r.time>110&&r.time<200,"it took "+r.time);assert.equal(r.retries,0);assert.equal(new Set(lines).size,lines.length,"a line was said twice");
   for(const id of ["open-1","open-2","sign-1",...[1,2,3,4,5,6,7,8,9].map(n=>"queue-"+n),"taxi-1","taxi-2","taxi-3",...[1,2,3,4].map(n=>"bill-"+n),"clap-1","clap-2","clap-3","drive-1","drive-2","drive-3","end-1"])assert.ok(lines.includes("wanted-"+id),id+" was not said");
-  const s=r.town.story,g=r.town.game;assert.ok(s.done);assert.ok(g.sets.get("tenth")===undefined||g.sets.get("tenth").y<1.4,"the cart is off the ground");assert.equal(g.hero.ride,"taxi");assert.equal(g.riding.mate,"khan");for(const n of ["garage","shutter","sign","clapper","kerb"])assert.ok(g.sets.has(n),n);
+  const s=r.town.story,g=r.town.game;assert.ok(s.done);assert.ok(g.sets.get("tenth")===undefined||g.sets.get("tenth").y<1.4,"the cart is off the ground");assert.equal(g.hero.ride,"taxi");assert.equal(g.riding.mate,"khan");for(const n of ["garage","shutter","sign","clapper","curb"])assert.ok(g.sets.has(n),n);
   // The pen and the stamp are heard once each, and one after the other.
   const heard=r.events.filter(e=>e.kind==="cue"&&["pen","stamp","slate"].includes(e.what)).map(e=>e.what);assert.deepEqual(heard,["pen","stamp","slate"]);
 });

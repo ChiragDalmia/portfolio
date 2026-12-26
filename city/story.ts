@@ -83,13 +83,8 @@ export class Story {
   get timed(){return this.started&&this.n.left!==undefined}
   // The last safe place to come back to, for the save and for another take.
   get take(){const m=this.mission;return !m||!this.started?this.from:this.safe(this.step)}
-  // What a closed page keeps. A film after something he has won never costs him the win: the story goes on from the next mark, or from the next scene.
-  get kept():{index:number;take:number;done:boolean;pay:number}{
-    const {index,take,done,step:i}=this,m=this.mission,l=m?.steps,now={index,take,done,pay:0};if(this.again)return {...now,index:count-1,take:0,done:true};
-    if(!m||!l||!this.film||l[i].film&&(l[i].mark||l.slice(take,i).every(s=>s.film)))return now;
-    const next=l.findIndex((s,k)=>k>i&&s.mark);if(next>0)return {...now,take:next};if(l.slice(i+1).some(s=>!s.film))return now;
-    const last=index===count-1;return {index:last?index:index+1,take:0,done:last,pay:m.pay};
-  }
+  // What a closed page keeps. A film starts again from its first picture: nothing he has won is asked for twice, and nothing he has not seen is missed.
+  get kept():{index:number;take:number;done:boolean}{const {index,take,done,step}=this;return this.again?{index:count-1,take:0,done:true}:{index,take:this.film&&!done?step:take,done}}
   // Where he wakes up when he closed the page in a scene that has no mark for him yet, or that he was only shooting again.
   get bed():Mark|undefined{const {index,take,done}=this.kept;return this.again?shop:this.started&&!done&&!take?this.missions[index].at:undefined}
   // While somebody has a line, and on a morning that starts without strangers, the street keeps its jokes to itself.
@@ -172,7 +167,9 @@ export class Story {
 
   // A mission, or the last safe place in one.
   start(step=0,cold=true){
-    const m=this.mission!;this.came=this.game.riding;if(cold)this.cut();this.clean(cold);this.step=this.safe(step);this.started=true;this.failed=false;this.cold=cold;this.cuts++;this.n={};this.song=m.song??"";this.air={...dry,...m.air};m.dress?.(this,this.game);this.sweep(cold);this.named=!!this.step||this.takes>1;this.begin();
+    const m=this.mission!,at=this.safe(step),film=cold&&!!m.steps[step]?.film;this.came=this.game.riding;if(cold)this.cut();this.clean(cold);this.step=at;this.started=true;this.failed=false;this.cold=cold;this.cuts++;this.n={};this.song=m.song??"";this.air={...dry,...m.air};m.dress?.(this,this.game);this.sweep(cold);this.named=!!this.step||this.takes>1;this.begin();
+    // A film without a mark plays on from the last one there is, as if everything since had just been won.
+    if(film&&at<step){while(this.step<step){this.now!.end?.(this,this.game);this.step++}this.town.bowl=this.film=undefined;this.cut();this.begin()}
   }
   // Any scene can be shot again once they are all in the can. He comes back to the city as he left it, and nobody is paid twice.
   replay(index:number){this.again=true;this.done=false;this.index=index;this.from=0;this.takes=1;this.start()}
@@ -183,11 +180,12 @@ export class Story {
   }
   begin(){
     const s=this.now!,{game}=this;this.flag=this.time=0;this.queue=[];this.to=undefined;this.act();this.film=s.film?new Film(s.film):undefined;s.begin?.(this,game);
-    if(this.cold&&s.mark){this.place(...s.mark);game.emit("start",game.hero,1,"retry")}this.cold=false;
+    // Another take, or a new visit: whatever is his has gone round the corner.
+    if(this.cold&&s.mark){this.place(...s.mark);game.emit("start",game.hero,1,"retry");this.town.aside(game.hero,40,this.came)}this.cold=false;
     this.tidy();
   }
   // What he came in, and whatever else is his, is not in the picture. The first shot gets him out of it, so it moves after that.
-  tidy(){const {came}=this,s=this.now!,at=s.indoors?undefined:s.mark??(this.step?undefined:this.mission!.at);if(came&&this.game.hero.ride===came.id)return;this.came=undefined;if(at)this.town.aside({x:at[0],z:at[1]},this.step?14:24,came)}
+  tidy(){const {came}=this,s=this.now!,at=s.indoors?undefined:s.mark??(this.step?undefined:this.mission!.at);if(!came||this.game.hero.ride!==came.id)this.came=undefined;else if(!this.film)return;if(at)this.town.aside({x:at[0],z:at[1],yaw:at[2]},this.step?14:24,came)}
   update(dt:number){
     const g=this.game;this.lead();this.speak();if(this.stale.size&&g.tick%60===0)this.sweep();if(this.won)this.won+=dt;const m=this.mission;if(!m||this.failed)return;
     if(!this.started){

@@ -61,8 +61,8 @@ export function play(view:Scene,e:Event,game:Game){
 }
 function speak(view:Scene,a:Actor,game:Game){
   const own=cast.has(a.id),h=game.hero,d=Math.hypot(a.x-h.x,a.z-h.z),met=a.state!=="stroll"&&a.state!=="chat"&&d<9;
-  // Indoors, and wherever the camera stands still, only the scene speaks. Strangers keep it to themselves.
-  const step=view.town.story.now;if(!own&&(step?.view||game.city&&step?.indoors))return;view.talk.say(a.say,own?"#fff3c4":"#ffffff",a,view.time,Math.max(1.5,a.said-game.time),{who:a,hold:own,big:own?1.35:d<5?1.1:met?1:.8,rank:own?2:met?1:0});
+  // Indoors, and wherever the camera stands still, only the scene speaks. Strangers keep it to themselves. An upright phone has room for one of them at a time.
+  const step=view.town.story.now,{talk}=view;if(!own&&(step?.view||game.city&&step?.indoors||talk.slim&&talk.pool.some(b=>b.rank&&b.who&&b.who!==a&&b.until>view.time)))return;talk.say(a.say,own?"#fff3c4":"#ffffff",a,view.time,Math.max(1.5,a.said-game.time),{who:a,hold:own,big:own?1.35:d<5?1.1:met?1:.8,rank:own?2:met?1:0});
 }
 // Smoke, sand, foam, flame and wind that last as long as their cause.
 export function trails(view:Scene,game:Game,dt:number){

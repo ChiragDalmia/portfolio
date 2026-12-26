@@ -17,7 +17,7 @@ type Solid={mesh:Caster;node:T.Object3D;kit:Kit;print?:T.Mesh<T.BufferGeometry,T
 type Shown={prop:Prop;group:T.Group;solids:Solid[];parts:{node:T.Group;part:Part}[];screens:{screen:Screen;mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;g:CanvasRenderingContext2D;map:T.CanvasTexture;key?:string|number}[];lamps:{at:T.Vector4}[];up:boolean;key:string;still:number;sheet?:Generator<void>;dressed?:boolean};
 // Every set of each scene in the order it goes up, so the next few can be painted before anybody looks at them. One that is missing here is painted as it goes up.
 const drums="drum0,drum1,drum2,drum3,drum4,drum5,drum6,drum7",queue:Record<string,string>={drive:"carts,cart,lot,frames,roof",sheet:`lot,photos,ferry,twin,frames,notice,bays,mat,cart,${drums},ninth,plate0,plate1,plate2,plate3,plate4,plate5,plate6,course,dolly,crane,${drums},pass`,wrecks:"tarps,cart,balloons,roller",bolt:"yard,cart,meter,torch0,torch1,torch2,notice,form,torch3",sideb:"view,pads,clue,stock,list,album",boat:"ferry,light0,light1,light2,light3,light4,cart,view,tenth,smoke",
-  weather:"view,smoke,tenth,dish,hatch,cross,can,form,vision",unit:"notice,chart,cart,drivein,row",take:"grid,box",wanted:"garage,kerb,shutter,sign,load,account,tenth,clapper"};
+  weather:"view,smoke,tenth,dish,hatch,cross,can,form,vision",unit:"notice,chart,cart,drivein,row",take:"grid,box",wanted:"garage,curb,shutter,sign,load,account,tenth,clapper"};
 export type Quad=[number[][],uv:number[],glow:number,warm:number];
 export const flat=(list:Quad[])=>{
   const pos:number[]=[],uv:number[]=[],shine:number[]=[],index:number[]=[];

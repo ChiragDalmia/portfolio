@@ -85,7 +85,7 @@ export class Town {
   curb(c:Vehicle,p:Point,yaw:number,least:number){for(const k of [0,9,18,27,45,60,75])for(const s of [1,-1]){this.game.tow(c,{x:p.x+Math.cos(yaw)*k*s,z:p.z-Math.sin(yaw)*k*s});if(gap(c,p)>=least&&this.clear(c))return}}
   clear(q:Point){const {next}=this.story;return !(next&&gap(q,next)<15)&&!this.doors.some(d=>gap(d,q)<4.5)&&!this.game.actors.some(a=>a.fixed&&gap(a,q)<4)}
   // A scene is about to be shot here. What he came in, and whatever else is his, waits further down the street.
-  aside(p:Point,r:number,came?:Vehicle){this.outside(()=>{const g=this.game;for(const c of g.cars)if((c.mine||c===came&&!c.keep)&&!c.driver&&gap(c,p)<r)if(["boat","plane"].includes(specs[c.model].kind)){const q=g.sea({x:p.x+40,z:p.z});g.put(c,q.x,q.z,c.yaw,0)}else this.curb(c,p,0,32)})}
+  aside(p:Point&{yaw:number},r:number,came?:Vehicle){this.outside(()=>{const g=this.game;for(const c of g.cars)if((c.mine||c===came&&!c.keep)&&!c.driver&&gap(c,p)<r)if(["boat","plane"].includes(specs[c.model].kind)){const q=g.sea({x:p.x+40,z:p.z});g.put(c,q.x,q.z,c.yaw,0)}else this.curb(c,p,p.yaw,45)})}
   // The arrow stays on it until he sits in it, or in anything else.
   fetch(model:string,text:string){const c=this.bring(model),wet=["boat","plane"].includes(specs[model].kind);this.gift={id:c.id,from:this.game.hero.ride};this.tell(text+(wet?" It is on the nearest water.":"")+" Follow the arrow.")}
   // Back from a break: whatever you drive most is waiting a few steps away.
@@ -161,7 +161,9 @@ export class Town {
     const c=g.riding;if(c&&speed(c)>4||!c&&h.state!=="foot"&&h.state!=="swim")return;let best:Spot|undefined,cost=Infinity;
     this.spots.forEach((s,i)=>{const d=gap(s,h);if(c&&!s.ride||d>s.r||s.y!==undefined&&Math.abs(s.y-h.y)>3)return;const k=d+(s.ride?-3:0)+i*.01-(i<this.ours?99:0);if(k<cost){cost=k;best=s}});
     // With nowhere to go and somebody talking, he is listening.
-    if(!c&&!(s.now&&!s.quiet&&!s.goal)){const v=g.beside(this.goal);if(v&&g.gap(v,h)<cost)best={x:v.x,z:v.z,r:0,text:this.label(v),go:()=>g.enter(v)}}
+    if(!c&&!(s.now&&!s.quiet&&!s.goal)){const {goal}=this,v=g.beside(goal);
+      // Nothing else is on offer beside the car the scene is about.
+      if(v&&g.gap(v,h)<cost&&!(s.now&&goal&&goal!==v&&"model" in goal&&gap(goal,h)<7))best={x:v.x,z:v.z,r:0,text:this.label(v),go:()=>g.enter(v)}}
     if(best)g.prompt=best;
   }
   label(c:Vehicle){const on=specs[c.model].kind==="bike"||c.model==="jetski"?"Get on ":"Get in ";return c.id==="first"?on+"Moxie's bike":c.id==="gold"?on+"Duke's gold car":c.id==="taxi"?on+"the taxi":c.id==="blue"?on+"the blue car":c.id==="wings"?on+"Cap Ferro's plane":c.id==="boat"?on+"Cap Ferro's boat":c.mine?on+"your "+called(c.model):c.loan?on+"the "+called(c.model):"Take the "+called(c.model)}
@@ -179,7 +181,7 @@ export class Town {
     for(const a of this.game.actors)if(Math.abs(a.x-line.x)<3.4&&a.z<line.z+7&&a.z>line.z-back-9){a.goal=undefined;a.x+=(a.x<line.x?-1:1)*dt*5}
     const b=this.bowl!,g=this.game,h=g.hero,was=b.phase,frame=b.frame,rolls=b.rolls[frame].length,out=cmd.jump&&!this.held;this.held=cmd.jump;if(out){this.bowl=undefined;this.show();this.note=undefined;return}
     b.step(dt,cmd);if(was==="power"&&b.phase==="roll"){h.swing=.32;g.emit("swing",h,.8)}for(const f of b.hits)g.emit("break",{x:line.x+b.x,y:h.y+.5,z:line.z-b.z},f,"pin");
-    if(b.rolls[frame].length>rolls){g.emit(b.note==="GUTTER"?"shut":"coin",h,.4);if(b.note==="STRIKE"||b.note==="SPARE"){g.emit("cheer",h,1);g.crowd.witness("cheer",h.x,h.z,40,3)}if(b.phase!=="over")this.tell(b.note==="STRIKE"?"Strike!":b.note==="SPARE"?"Spare!":b.note==="GUTTER"?"Gutter. It happens.":b.note+(b.note==="1"?" pin down.":" pins down."))}
+    if(b.rolls[frame].length>rolls){g.emit(b.note==="GUTTER"?"shut":"coin",h,.4);if(b.note==="STRIKE"||b.note==="SPARE"){g.emit("cheer",h,1);g.crowd.witness("cheer",h.x,h.z,40,3)}if(b.phase!=="over")this.tell(b.note==="STRIKE"?"Strike!":b.note==="SPARE"?"Spare!":b.note==="GUTTER"?"Gutter. It happens.":b.note==="0"?"Not one. Rude.":b.note+(b.note==="1"?" pin down.":" pins down."))}
     this.show();
     if(b.phase==="over"&&was!=="over"){
       const n=b.score,old=this.games.best.bowl??0,top=n>old;this.games.record("bowl",n);const won=Math.round(n*.6+(top?20+(n-old)*1.5:0));g.cash+=won;g.emit(top?"win":"coin",h,.8,"bowl");
@@ -224,7 +226,7 @@ export class Town {
   // Only while the opening waits for a name.
   ask(done:()=>void){this.open({title:"What do they call you?",text:"It goes on the call sheet.",rows:[],name:text=>{this.call(text);this.menu=undefined;done()}})}
   save():Pick<Save,"mission"|"take"|"done"|"cash"|"parcels"|"best"|"name"|"certs"|"owned"|"kit"|"look"|"shops">{
-    const {index,take,done,pay}=this.story.kept;return {mission:index,take,done,cash:Math.round(this.game.cash+pay),parcels:[...this.game.parcels],best:this.games.best,name:this.name,certs:[...this.certs],owned:[...this.owned],kit:[...this.kit],look:this.look,shops:this.trade.books};
+    const {index,take,done}=this.story.kept;return {mission:index,take,done,cash:Math.round(this.game.cash),parcels:[...this.game.parcels],best:this.games.best,name:this.name,certs:[...this.certs],owned:[...this.owned],kit:[...this.kit],look:this.look,shops:this.trade.books};
   }
 }
 

@@ -113,6 +113,11 @@ test("nobody is wedged between the bus and the camper",()=>{
     b.until(()=>{if(g.hero.z>215)at||=g.time;return g.hero.z>262},{x:28,z:300},{near:.1,seconds:30});assert.ok(g.time-at<6,"from "+x+" it took "+(g.time-at));
   }
 });
+test("traffic makes him late, but only the sedans can box him in",()=>{
+  for(const npc of [true,false]){const h=open("wrecks",{take:8}),{b,game:g,story:s}=h;b.until(()=>g.hero.z>-380,{x:28,z:300},{near:.1,seconds:20});
+    for(let i=0;i<60*7&&!h.town.menu;i++){const c=s.go("blue");for(const o of [c,g.hero])o.vx=o.vz=0;s.chasers.slice(0,2).forEach((o,n)=>g.put(o,c.x+(n?7:-7),c.z,0).driver="goon");for(const o of g.cars)if(o.driver==="npc"&&gap(o,c)<20)g.put(o,o.x+60,o.z,0);if(npc)s.car("lorry","camper",c.x,c.z+9,1.57,"#fff").driver="npc";b.step()}
+    assert.equal(h.town.menu?.title,npc?undefined:"Boxed in")}
+});
 test("a film can be left in any shot, and the story goes on from the same place",()=>{
   for(const [take,...shots] of [[0,2,5],[1,1,3],[4,1,4],[6,1,2],[9,1,3,5]])for(const i of shots){
     const h=open("wrecks",{take}),{b,story:s}=h;if(take){if(take===1)bowl(h);if(take===4){if(h.game.riding)b.off();b.press("Talk",()=>s.who("mover"))}if(take===6)b.board("blue");if(take===9)run(h);b.wait(.1)}

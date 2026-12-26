@@ -30,7 +30,7 @@ test("nothing to find in a car, in a chase, on a job or while somebody talks",()
 });
 test("what stands in the corners is taken down again when he is far away",()=>{const h=roam();h.put(-196,338,1.2);assert.ok(h.g.sets.has("notice"));h.put(93,-352);assert.ok(!h.g.sets.has("notice"));assert.ok(!h.g.sets.has("frames"))});
 
-const shop=h=>{for(const n of ["garage","kerb","shutter","sign","clapper"])assert.ok(h.g.sets.has(n),n+" is gone");assert.equal(h.g.sets.get("shutter").t,1);assert.ok(Math.abs(h.g.sets.get("sign").t-.565)<.01,"somebody has straightened the sign")};
+const shop=h=>{for(const n of ["garage","curb","shutter","sign","clapper"])assert.ok(h.g.sets.has(n),n+" is gone");assert.equal(h.g.sets.get("shutter").t,1);assert.ok(Math.abs(h.g.sets.get("sign").t-.565)<.01,"somebody has straightened the sign")};
 test("after a reload the shop is still there, and the clapperboard opens again and again",()=>{
   const h=roam({mission:9,done:true});h.b.step();shop(h);h.put(-27,-463,1.32);
   for(let i=0;i<2;i++){assert.equal(h.sees(),"Open the clapperboard");h.b.tap("act");h.b.wait(1.4);assert.ok(h.town.letter);assert.ok(h.g.sets.get("clapper").t>.95,"the board is shut under the form");h.town.letter=false;h.b.wait(.4)}

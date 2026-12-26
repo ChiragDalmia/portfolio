@@ -54,7 +54,7 @@ const busy=(x:number,z:number)=>x>-37&&x<-9&&z>-467&&z<-435||x>-37&&x<27&&z>-446
 function clear(g:Game){for(const a of g.actors)if(/^p\d/.test(a.id)&&busy(a.x,a.z))for(const [x,z] of [[a.x,-450],[a.x+5,-452],[a.x+22,-449],[a.x+28,-451],[a.x+34,-454],[a.x+40,-458]]){if(busy(x,z)||g.world.hit(x,z,.5,a.y+.1,1.6,.3))continue;Object.assign(a,{x,z,home:{x,z},goal:undefined,vx:0,vz:0});break}}
 const At={shut:0,open:1,hung:2,met:3,parked:4,board:5};
 function shop(s:Story,g:Game,at:number){
-  for(const n of ["garage","kerb","shutter","sign"])if(!g.sets.has(n)||s.stale.has(n))s.build(n);
+  for(const n of ["garage","curb","shutter","sign"])if(!g.sets.has(n)||s.stale.has(n))s.build(n);
   s.move("shutter",{t:at>=At.open?1:0});const [x,y,t]=hung[at>=At.hung?3:0];s.move("sign",{x,y,t});
   if(!g.actor("landlady"))s.extra("landlady","Landlady","retiree",-39.2,-463.2,1.4);stand(s,"landlady",[-39.2,-463.2,1.4,undefined,"cup"]);
   if(at>=At.met){if(!g.actor("pip"))s.extra("pip","Pip","skater",-25,-466,0);for(const id of order)stand(s,id,posts[id])}

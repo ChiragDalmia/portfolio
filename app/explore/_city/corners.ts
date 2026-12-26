@@ -27,7 +27,7 @@ const shutter=():Prop=>{
   return {kit:k,moves:true,parts:[{kit:c,pose:p=>({y:2.35*p.t})}]};
 };
 // A pavement as wide as he says it is.
-const kerb=():Prop=>{
+const curb=():Prop=>{
   const k=kit(),w=13.2,d=4.6,h=.12;k.k("concrete").box(-.2,h/2-.1,-.12,w,h+.2,d-.25,"#b9b2a4");for(let i=0;i<13;i++)k.box(-.2-w/2+w/13*(i+.5),h/2-.1,d/2-.12,w/13-.03,h+.21,.26,i%2?"#d6d0c3":"#cdc6b7");
   k.k("plain");for(let i=1;i<6;i++)k.tape(-.2-w/2+i*w/6,-.12,.025,d-.25,"#8f887b",0,h+.004);k.tape(-.2,0,w,.025,"#8f887b",0,h+.004);
   k.print(4.1,h+.012,1.62,2.7,.62,sign(["NO PARKING"],{bg:"",ink:"#c99a1e",font:plainly,pad:.02}),{pitch:-Math.PI/2,px:150});return {kit:k};
@@ -99,4 +99,4 @@ const notice=():Prop=>{
   k.put(.3,1.42,.062,0,()=>{k.print(0,0,0,.42,.56,(g,w,h)=>{g.fillStyle="#fbf6e8";g.beginPath();g.moveTo(0,0);g.lineTo(w,0);g.lineTo(w,h);g.lineTo(w*.34,h);g.lineTo(0,h*.76);g.fill();say(g,"DRIVER",w/2,h*.14,w*.2,red);say(g,"WANTED",w/2,h*.28,w*.2,red);say(g,"CASH. TONIGHT.",w/2,h*.44,w*.1);say(g,"No questions.",w/2,h*.54,w*.085,ink,type);const who=billed(9);say(g,who,w*.6,h*.76,w*Math.min(.24,1.05/who.length),"#2c4fa8",brush)},{px:360});k.k("plain").face([[-.21,-.145,.001],[-.067,-.28,.001],[-.06,-.14,.045]] as XYZ[],"#d9d0ba")},0,.04);
   k.k("plain");for(const [x,y] of [[.3,1.68],[.12,1.67],[-.3,1.55],[-.1,1.78]])k.cylinder(x,y,.075,.014,.014,red,6);return {kit:k};
 };
-export const corners=(trolley:(k:Kit,z:number,flap?:string)=>void,cover:Draw):Record<string,()=>Prop>=>({sign:sign10,shutter,kerb,tenth:tenth(trolley,cover),account,load,frames,view,cross,notice});
+export const corners=(trolley:(k:Kit,z:number,flap?:string)=>void,cover:Draw):Record<string,()=>Prop>=>({sign:sign10,shutter,curb,tenth:tenth(trolley,cover),account,load,frames,view,cross,notice});
