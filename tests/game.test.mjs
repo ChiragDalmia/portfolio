@@ -1,4 +1,5 @@
 import "../city/later.ts";
+import { Town } from "../city/town.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { plan } from "../city/plan.ts";
@@ -186,4 +187,8 @@ test("two minutes of random play never breaks the world",()=>{
     assert.ok(Number.isFinite(h.x+h.y+h.z)&&h.y>-3&&h.y<400,`${h.state} at ${h.x},${h.y},${h.z}`);
     if(h.state==="foot")assert.ok((g.world.hit(h.x,h.z,.36,h.y,1.7)?.depth??0)<.36,`inside a wall at ${h.x.toFixed(1)},${h.z.toFixed(1)}`);
   }
+});
+test("a wet road is a slippery one, and it dries again",()=>{
+  const t=new Town(city),{world}=t.game;t.sky.air={wet:1,rain:.6,fog:.1};t.sky.next=1e9;for(let i=0;i<60*30;i++)t.step(1/60,{...idle});assert.ok(world.wet>.9,""+world.wet);
+  t.sky.air={wet:0,rain:0,fog:0};for(let i=0;i<60*60;i++)t.step(1/60,{...idle});assert.ok(world.wet<.1,""+world.wet);
 });

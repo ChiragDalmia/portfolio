@@ -13,7 +13,7 @@ export const voices:Record<string,Voice>={
   coupe:{banks:six,real:.85,level:1,gears:.5,pops:true},comet:{banks:eight,real:.8,level:1.1,gears:.35,pops:true},gold:{banks:[["v8",.8,0],["four",.42]],real:.75,level:1.05,gears:.4,pops:true},
   buggy:{banks:four,real:.75,level:.95,pops:true},wagon:{banks:six,real:.75,level:.8},pickup:{banks:eight,real:.7,level:.95},camper:{banks:[["diesel",1.2]],real:.75,level:.85},van:{banks:[["diesel",1.5]],real:.75,level:.85},
   bus:{banks:[["diesel",1]],real:.85,level:1.1,gears:.3},moto:{banks:[["bike",1]],real:.8,level:1,pops:true},launch:{banks:[["inboard",1]],real:.8,level:.95},jetski:{banks:[["outboard",1.6]],real:.75,level:.9},
-  tug:{banks:[["diesel",.5]],real:.8,level:1},ferry:{banks:[["diesel",.22]],real:.8,level:1},plane:{banks:[["prop",1]],real:.8,level:1.05},
+  tug:{banks:[["diesel",.5]],real:.8,level:1},plane:{banks:[["prop",1]],real:.8,level:1.05},
 };
 type Head={from:number;run:number;at:number};
 type Part=Layer&{heads:[Head,Head];len:number;gain:number;aim:number};

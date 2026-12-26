@@ -84,7 +84,11 @@ class Line:
     """A seam. It knows which way the body faces along it, so no panel is cut by a line on the far side of the car."""
     def __init__(s,p,skin,middle=False):s.p=p;s.n=skin.normal(p);s.middle=middle
     def seen(s,d,least=.04):
-        ok=s.n@d>least;cut=np.where(np.diff(ok.astype(int)))[0]+1
+        ok=s.n@d>least;i=np.where(np.diff(np.r_[1,ok.astype(int),1]))[0]
+        # A line that dips into a crease for a moment is still the same line.
+        for a,b in zip(i[::2],i[1::2]):
+            if a and b<len(ok) and np.linalg.norm(s.p[b]-s.p[a-1])<.09:ok[a:b]=True
+        cut=np.where(np.diff(ok.astype(int)))[0]+1
         return [q for q,k in zip(np.split(s.p,cut),np.split(ok,cut)) if k[0] and len(q)>1]
 
 def thin(P,N,sag,turn,long,shut=True):

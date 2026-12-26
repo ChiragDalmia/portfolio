@@ -31,7 +31,7 @@ class Car:
         x,y,z=np.abs(p[:,0]),p[:,1],p[:,2];u=y-s.belt
         w=s.glass(z)-s.tumble*fold(u,.012)-s.barrel*np.maximum(u,0)**2;g=most(x-w,y-(s.roof(z)-s.dome*x*x),s.rail)
         k=x/.65;zs,cot,b=s.screen;g=most(g,(z-(zs-u*cot-b*k*k))/np.hypot(1,cot)*1.6,s.post)
-        if s.rear:zr,cot,b=s.rear;g=most(g,(-z-(zr-u*cot-b*k*k))/np.hypot(1,cot)*1.6,s.post)
+        if s.rear:zr,cot,b=s.rear;g=most(g,(-z-(zr-np.maximum(u,0)*cot-b*k*k))/np.hypot(1,cot)*1.6,s.post)
         else:g=np.maximum(g,-z-s.axles[1]*-1-.5)
         return most(g,s.belt-.25-y,.02)
     def f(s,p):return least(s.lower(p),s.cabin(p),s.blend)
@@ -48,8 +48,8 @@ class Car:
     def start(s,m,L,level):
         s.m,s.L,s.level,s.lines=m,L,level,{}
         # The middle of the car all the way round, and the line where its sides turn under.
-        t=np.linspace(0,2*np.pi,1100);a=np.arctan2(np.sin(t)*.5,np.cos(t));p=s.reach(V(0,.55,0),np.stack([0*t,np.sin(a),np.cos(a)],-1));p=np.roll(p,-np.argmin(p[:,1]),0);s.lines["middle"]=Line(p[p[:,1]>s.sill+.015],s.skin,True)
-        a=np.arctan2(np.sin(t)*.4,np.cos(t));s.lines["low"]=Line(s.reach(V(0,s.sill+.02,0),np.stack([np.sin(a),0*t,np.cos(a)],-1)),s.skin)
+        t=np.linspace(0,2*np.pi,1100);a=np.arctan2(np.sin(t)*.5,np.cos(t));p=s.reach(V(0,.55,0),np.stack([0*t,np.sin(a),np.cos(a)],-1));p=np.roll(p,-np.argmin(p[:,1]),0);s.lines["middle"]=Line(p[p[:,1]>s.sill+.006],s.skin,True)
+        a=np.arctan2(np.sin(t)*.4,np.cos(t));p=s.reach(V(0,s.sill+.02,0),np.stack([np.sin(a),0*t,np.cos(a)],-1));s.lines["low"]=Line(np.r_[p,p[1:4]],s.skin)
         for n,a in zip(("archF","archB"),s.axles):s.circle(n,a,s.R,s.arch)
     def flow(s,rows=17):
         """Lines along the car for the mesh to follow, close together where the body turns, so that reflections run smooth from end to end."""
@@ -59,6 +59,14 @@ class Car:
         if s.power:z=np.linspace(s.nose(.7)-.06,.95,24);s.skin.ridge((0,1,0),np.stack([s.power[1](z),0*z,z],-1),(-1,0,0),.12,5,m=81)
         x=np.linspace(-.05,s.half-.07,24);k=x/s.half;h=s.top(-s.tail(.9));s.skin.ridge((0,1,-1),np.stack([x,0*x+h,-s.tail(h)+s.stern[0]*k*k+s.stern[1]*k**5],-1),(0,1,1),.06,4)
     def seed(s,names,way,at):return s.skin.cast((V(*at) if at is not None else s.lines[names.split()[-1]].p.mean(0))[None],unit(V(*way)))[0]
+    def knit(s,*pairs):
+        """Carries the near end of one line on until it crosses another, where a drawing stopped a hair short."""
+        for a,b in pairs:
+            l,o=s.lines[a],s.lines[b];d=np.linalg.norm(l.p[:,None]-o.p[None],axis=2)
+            e=0 if d[0].min()<d[-1].min() else -1;far=d[e].min()
+            if d.min()<.0045 and far>.05:continue
+            p,q=l.p[e],o.p[d[e].argmin()];out=unit(l.p[0]-l.p[2] if e==0 else l.p[-1]-l.p[-3]);q=q+(out if far<.012 else unit(q-p))*.014;w=unit(l.n[e]+o.n[d[e].argmin()]);k=max(4,int(np.linalg.norm(q-p)/.006));t=np.linspace(0,1,k)[1:,None];g=s.skin.cast(p*(1-t)+q*t,w);g=g[~np.isnan(g[:,0])]
+            s.lines[a]=Line(np.r_[g[::-1],l.p] if e==0 else np.r_[l.p,g],s.skin,l.middle)
     def panel(s,way,names,at,stuff="paint",joint="Body",twin=True,rim=None,**k):
         """One panel: seen from way, inside these lines, round the point at."""
         c=Chart(way);sk=k.pop("skin",s.skin);k.setdefault("deep",[.014,.008,0][s.level]);k.setdefault("gap",[.0022,.002,0][s.level]);k.setdefault("r",[.008,.008,0][s.level]);k.setdefault("lip",[.0022,.003,0][s.level])

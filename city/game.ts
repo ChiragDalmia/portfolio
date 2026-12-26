@@ -1,4 +1,3 @@
-import type { Clip,Hold,Pose } from "./pose.ts";
 import { along,easternmost,nearestAlong,north,shore,southern,west,type Track } from "./land.ts";
 import { tempers,type Mood } from "./cast.ts";
 import { Crowd } from "./crowd.ts";
@@ -14,11 +13,11 @@ export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;v
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
 export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"shut"|"line"|"cue";x:number;y:number;z:number;force:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower";
-export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;look?:number;role?:string;pal?:Actor;stay?:boolean;wet?:number;size?:number;lift?:number;clip?:Clip;hold?:Hold};
+export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;look?:number;role?:string;pal?:Actor;stay?:boolean;wet?:number;size?:number;lift?:number;clip?:"talk"|"pads"|"wave"|"shrug"};
 export type Vehicle=Body&{id:string;color:string;driver:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;goal?:Point&{v?:number};way?:Point[];hunt?:Search;fuse:number;daze:number;harm:number;keep:boolean;honk:number;mine?:boolean;loan?:boolean;mate?:string;low?:[wheel:number,mate:number]};
 export type Loose=Prop&{vx:number;vy:number;vz:number;spin:number;tilt:number;gone:number;at:Prop};
 export type Drop=Point&{y:number;vx:number;vy:number;vz:number;value:number;spin:number;born:number;until:number};
-export type Hero={x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;state:"foot"|"ride"|"swim"|"tumble"|"chute";ground:boolean;ride:string;swing:number;roll:number;stun:number;safe:number;air:number;peak:number;combo:number;clip?:Clip;hold?:Hold};
+export type Hero={x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;state:"foot"|"ride"|"swim"|"tumble"|"chute";ground:boolean;ride:string;swing:number;roll:number;stun:number;safe:number;air:number;peak:number;combo:number;clip?:"carry"|"bow"};
 // Something E would do right now, and the words for it.
 // With `now` it works at any speed.
 export type Prompt={text:string;go:()=>void;now?:boolean};
@@ -32,7 +31,7 @@ export const stroll=1.4,walk=4.2,run=8.2,stroke=3,crawl=5;
 export class Game {
   zip:Actor;heavy:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
-  cash=0;parcels=new Set<number>();pinch:number[][]=[];view=0;pace=0;traffic:number;grid=new Map<number,Prop[]>();buffered=0;hush=false;coyote=0;leapt=false;acted=false;held=false;pressed=false;busy=false;prompt?:Prompt;spent=false;pep=0;shoes=1;fins=1;items:Loose[]=[];sets=new Map<string,Pose>();named=new Set<string>();small:boolean;city?:{world:World;actors:Actor[];cars:Vehicle[];loose:Loose[];drops:Drop[];items:Loose[];grid:Map<number,Prop[]>};
+  cash=0;parcels=new Set<number>();pinch:number[][]=[];view=0;pace=0;traffic:number;grid=new Map<number,Prop[]>();buffered=0;hush=false;coyote=0;leapt=false;acted=false;held=false;pressed=false;busy=false;prompt?:Prompt;spent=false;pep=0;shoes=1;fins=1;items:Loose[]=[];named=new Set<string>();small:boolean;city?:{world:World;actors:Actor[];cars:Vehicle[];loose:Loose[];drops:Drop[];items:Loose[];grid:Map<number,Prop[]>};
   constructor(plan:Plan,small=false){
     this.plan=plan;this.small=small;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;

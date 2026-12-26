@@ -23,8 +23,6 @@ const habits:Record<string,string>={
   dancer:"dance dance  dance",yogi:"stretch  stretch",gym:"stretch   look",influencer:"film text film ",suit:"phone  text ",tourist:"look film  ",foodie:"drink  text drink",surfer:"stretch  look ",kid:"cheer  look dance",retiree:" look scratch ",
   preacher:"argue  argue ",mime:"shrug  wave ",detector:"look  crouch",skater:"text   ",lifeguard:"look  look ",goon:"listen   ",cop:"look  phone",
 };
-// How the work clips in the city's own words come out on a body.
-const said:Record<string,string>={arms:"listen",lean:"",point:"talk2",slump:"sit",bow:"",kneel:"crouch",write:"text",read:"text",push:"",carry:"",pat:"",argue:"argue",salute:"wave",reach:"look",up:"look",listen:"listen"};
 const hash=(s:string)=>{let h=7;for(let i=0;i<s.length;i++)h=Math.imul(h,31)+s.charCodeAt(i)|0;h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39);return (h^h>>>15)>>>0};
 export const grain=1e4;
 const ahead=new T.Vector3(),m=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),hand=new T.Quaternion(),small=new T.Vector3().setScalar(1/grain),clear=new T.Matrix4().makeScale(0,0,0);
@@ -40,10 +38,12 @@ class Things {
 const fine=()=>new Mesh({x:0,z:0},grain);
 export const phone=()=>{const k=fine();k.box(0,.05,0,.072,.148,.009,"#17181c");k.box(0,.05,.0052,.064,.136,.001,"#8fb6d8",4);return geometry(k.build())};
 export const cup=()=>{const k=fine();k.rod([0,-.02,0],[0,.1,0],.037,"#f1ede4",10);k.rod([0,.098,0],[0,.108,0],.04,"#2b2b2e",10);return geometry(k.build())};
+// What a boxer hits: a fat round mitt with a pale middle.
+export const mitt=()=>{const k=fine();k.rod([0,-.09,-.035],[0,-.09,.045],.115,"#a3262a",18);k.rod([0,-.09,.045],[0,-.09,.052],.055,"#efe6d2",14);return geometry(k.build())};
 // Everybody in town but the one you play. Bodies are sent for as people come near, the nearest first.
 export class Crowd {
   people:People;wanted=new Map<string,number>();loading=0;waited=new Map<string,number>();things:Record<string,Things>;group=new T.Group();seen=0;
-  constructor(people:People,paint:T.Material){this.people=people;people.group.parent?.add(this.group);const cell=new Things(phone(),paint,this.group);this.things={phone:cell,text:cell,film:cell,drink:new Things(cup(),paint,this.group)}}
+  constructor(people:People,paint:T.Material){this.people=people;people.group.parent?.add(this.group);const cell=new Things(phone(),paint,this.group);this.things={phone:cell,text:cell,film:cell,drink:new Things(cup(),paint,this.group),pads:new Things(mitt(),paint,this.group)}}
   get casters():Caster[]{return this.people.casters}
   // The body somebody has, the same one every time.
   cast(id:string,kind:string){const l=(looks[id]??looks[kind]??looks.tourist).split(" ");return l[hash(id)%l.length]}
@@ -85,7 +85,7 @@ export class Crowd {
     const {people}=this,{game}=town,h=game.hero,go=hypot(a.vx,a.vz),says=a.said>game.time,down=a.state==="down"&&a.until-game.time>.8,near=d<26,wet=a.y<-.9&&!down;b.wait+=dt;b.seen=people.frame;
     const every=near||d<45&&go>.3?1:d<60?2:4;
     if((people.frame+i)%every===0||!b.fresh){
-      const g=going;Object.assign(g,{x:a.x,y:a.y,z:a.z,yaw:a.yaw,vx:a.vx,vy:a.vy,vz:a.vz,ground:abs(a.vy)<.6||a.state!=="down",air:0,state:down?"down":wet?"swim":"foot",says,swing:a.state==="fight"?a.swing:0,combo:hash(a.id)&1,calm,look:undefined,guard:a.state==="fight",clip:down||wet?undefined:this.doing(a,b,go,says,time)});
+      const g=going;Object.assign(g,{x:a.x,y:a.y,z:a.z,yaw:a.yaw,vx:a.vx,vy:a.vy,vz:a.vz,ground:abs(a.vy)<.6||a.state!=="down",air:0,state:down?"down":wet?"swim":"foot",says,swing:a.state==="fight"?a.swing:0,combo:hash(a.id)&1,calm,pads:a.clip==="pads"?town.games.pad.show:0,look:undefined,guard:a.state==="fight",clip:down||wet?undefined:this.doing(a,b,go,says,time)});
       // Eyes go to whoever is talking to them, or to somebody who has just come close.
       const p=a.pal,hx=h.x-a.x,hz=h.z-a.z,close=hx*hx+hz*hz;if(p&&a.state==="chat"){eyes.x=p.x;eyes.y=p.y+1.6;eyes.z=p.z;g.look=eyes}else if(near&&close<(a.fixed||a.state!=="stroll"?90:26)&&(says||a.fixed||a.state!=="stroll"||(time*.13+b.seed)%1<.6)){eyes.x=h.x;eyes.y=h.y+1.6;eyes.z=h.z;g.look=eyes}
       people.carry(b,g,min(.1,b.wait),time,(x,z,y)=>game.world.floor(x,z,y),near);b.wait=0;
@@ -94,7 +94,7 @@ export class Crowd {
   }
   private doing(a:Actor,b:Soul,go:number,says:boolean,time:number):string|undefined{
     const h=hash(a.id),talk=a.kind==="cop"||a.kind==="goon"||a.state==="fight"?"argue":h%3?"talk":"talk2";
-    if(a.clip)return (said[a.clip]??a.clip)||undefined;
+    if(a.clip)return a.clip;
     if(says)return go>3?undefined:talk;
     switch(a.state){
       case "film":return "film";case "cheer":return h%3?"clap":"cheer";case "greet":return "wave";case "cower":return "crouch";case "flee":case "fight":case "follow":return;
@@ -103,10 +103,10 @@ export class Crowd {
     if(go>.4)return h%7===0?"phone":undefined;
     const l=(habits[a.kind]??" look ").split(" "),turn=Math.floor((time+b.seed*7)/8.5);return l[hash(a.id+turn)%l.length]||undefined;
   }
-  // Put something in the right hand, or by the ear it is held to.
-  private hold(b:Soul,what:string,x:number,y:number,z:number){
-    const o=HAND[1],{w,p}=b.out;hand.set(w[o*4],w[o*4+1],w[o*4+2],w[o*4+3]);q.set(b.turn[0],b.turn[1],b.turn[2],b.turn[3]);
-    v.set(-.045,-.085,.03).applyQuaternion(hand);v.x+=p[o*3];v.y+=p[o*3+1];v.z+=p[o*3+2];v.multiplyScalar(b.size).applyQuaternion(q);v.x+=x;v.y+=y;v.z+=z;
+  // Put something in the right hand, or by the ear it is held to. Mitts go on both.
+  private hold(b:Soul,what:string,x:number,y:number,z:number,side=1){
+    if(what==="pads"&&side)this.hold(b,what,x,y,z,0);const o=HAND[side],{w,p}=b.out;hand.set(w[o*4],w[o*4+1],w[o*4+2],w[o*4+3]);q.set(b.turn[0],b.turn[1],b.turn[2],b.turn[3]);
+    v.set(what==="pads"?0:-.045,what==="pads"?0:-.085,what==="pads"?0:.03).applyQuaternion(hand);v.x+=p[o*3];v.y+=p[o*3+1];v.z+=p[o*3+2];v.multiplyScalar(b.size).applyQuaternion(q);v.x+=x;v.y+=y;v.z+=z;
     this.things[what].add(m.compose(v,q.multiply(hand),small));
   }
   private rider(town:Town,c:Vehicle,f:Frame,who:string,mate:boolean,own:boolean,dt:number,time:number,calm:boolean){

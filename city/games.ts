@@ -90,7 +90,7 @@ export class Games {
     const g=this.game,h=g.hero,w=canvas,inside=(p:Point&{y:number})=>Math.max(Math.abs(p.x-w.x),Math.abs(p.z-w.z))<4.4&&p.y>1.55;
     if(this.now!=="box"){
       if(this.now||h.state==="ride"||!inside(h)||this.time<4)return;this.now="box";this.score=this.time=0;this.pad={side:-1,up:9,off:.7,n:2,wind:1,puff:0,show:0};
-      let a=g.actor("gupta");if(!a){a=g.person("gupta","Mrs. Gupta","gupta",w.x,w.z);g.actors.push(a)}this.foe=a;if(!inside(a))Object.assign(a,{x:w.x+(h.x>w.x?-2:2),z:w.z+(h.z>w.z?-2:2),y:1.7});Object.assign(a,{role:"pads",state:"still",fixed:false,floor:undefined,pace:4,goal:undefined,clip:undefined,hold:undefined});
+      let a=g.actor("gupta");if(!a){a=g.person("gupta","Mrs. Gupta","gupta",w.x,w.z);g.actors.push(a)}this.foe=a;if(!inside(a))Object.assign(a,{x:w.x+(h.x>w.x?-2:2),z:w.z+(h.z>w.z?-2:2),y:1.7});Object.assign(a,{role:"pads",state:"still",fixed:false,floor:undefined,pace:4,goal:undefined,clip:undefined});
       if(g.time>a.hush)g.speak(a,"Hit the pads, dear. Not me.");g.emit("start",a);
     }
     const f=this.foe!,p=this.pad,t=this.time,left=30-t;
@@ -106,13 +106,12 @@ export class Games {
       if(move){let a=angle(h,f)+(g.rng()-.5)*2.4,best=9;for(let i=0;i<6;i++,a+=1.05){const q={x:clamp(h.x+Math.sin(a)*(far?3.6:2),w.x-3.1,w.x+3.1),z:clamp(h.z+Math.cos(a)*(far?3.6:2),w.z-1.5,w.z+1)},off=Math.abs(gap(q,h)-(far?3.6:2));if(off<best-.2){best=off;f.goal=q}}const l=gap(f.goal!,f)||1,k=1+1.2/l;f.goal={x:f.x+(f.goal!.x-f.x)*k,z:f.z+(f.goal!.z-f.z)*k};f.state="follow"}
     }
     if(f.goal&&(t>=p.up||near(f,f.goal,1.25))){f.goal=undefined;f.state="still"}
-    f.clip="carry";if(!f.goal)f.yaw+=wrap(angle(f,h)-f.yaw)*.2;p.show+=((this.open?p.side:0)-p.show)*.3;
-    g.sets.set("pads",{x:f.x,y:f.y,z:f.z,yaw:f.yaw,t:p.show,on:true,born:0});
+    f.clip="pads";if(!f.goal)f.yaw+=wrap(angle(f,h)-f.yaw)*.2;p.show+=((this.open?p.side:0)-p.show)*.3;
     // He squares up to her while his feet are still.
     if(Math.hypot(h.vx,h.vz)<1)h.yaw+=wrap(angle(h,f)-h.yaw)*.18;
   }
   // The round is over. She stays in the ring, where she lives.
-  bow(){const f=this.foe,h=this.game.hero;if(!f)return;Object.assign(f,{role:undefined,state:"still",fixed:true,clip:undefined,goal:undefined,home:{x:f.x,z:f.z}});h.clip=undefined;this.game.sets.delete("pads");this.foe=undefined}
+  bow(){const f=this.foe,h=this.game.hero;if(!f)return;Object.assign(f,{role:undefined,state:"still",fixed:true,clip:undefined,goal:undefined,home:{x:f.x,z:f.z}});h.clip=undefined;this.foe=undefined}
   // Enough chaos in public and the beach patrol comes for a word. A word is all it ever is.
   patrol(dt:number){
     const g=this.game,h=g.hero;

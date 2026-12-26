@@ -12,12 +12,12 @@ def trim(c,q,r,stuff,way=(1,0,0),lift=0,flat=.6,joint="Body",n=None,twin=True):
     q=np.array(q,float);k=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];t=np.linspace(0,k[-1],n or [22,9][c.level]);q=np.stack([np.interp(t,k,q[:,i]) for i in range(3)],-1);p=c.skin.cast(q,unit(V(*way)));p=p[~np.isnan(p[:,0])];c.m.add(tube(p+c.skin.normal(p)*lift,r,[8,4][c.level],flat=flat),stuff,joint,twin)
 class Closed:
     """hood: half width at the back and front, where it ends. lid or gate: how the back opens. holes: openings for lamps and grilles, front and back."""
-    def __init__(s,c,m,lod,hood,screen,glass,pillars,doors,nose,tail,back=None,lid=None,gate=None,front={},rear={},skirt=None,fuel=None,sills="black",posts="black",joints=("DoorL","Body"),cowl=.115,roofline=None):
+    def __init__(s,c,m,lod,hood,screen,glass,pillars,doors,nose,tail,back=None,lid=None,gate=None,front={},rear={},skirt=None,fuel=None,sills="black",posts="black",joints=("DoorL","Body"),cowl=.115,roofline=None,extra={},fall=.03):
         s.c,s.m,s.lod,s.joints,s.doors=c,m,lod,joints,doors;near=lod==0;p=c.panel;s.L=" ".join
         if near:c.flow()
         zs,_,b=c.screen;h0,h1,zf,bow=hood;cw=lambda x:zs+cowl-b*(x/.65)**2;zd=doors[0][1][0]
         c.line("hoodside","top",[(h0-.01,cw(h0)-.06),(h0,cw(h0)+.2),(h0*.6+h1*.4,(cw(h0)+zf)/2+.1),(h1+.01,zf-.12),(h1-.02,zf+.12)]);c.line("hoodfront","top",[(x,zf-bow*(x/h1)**2) for x in(-.05,.2,.4,h1,h1+.10)])
-        c.line("cowl","top",[*((x,cw(x)) for x in(-.05,.25,.5,h0)),(c.plan(zd)+.02,zd-.03)]);w0=screen[2];c.line("cowlside","top",[(w0-.03,zs-b*(w0/.65)**2-.10),(w0+.01,cw(w0)-.10),(w0+.05,cw(w0+.05)+.03)],bend=False)
+        c.line("cowl","top",[*((x,cw(x)) for x in(-.05,.25,.5,h0)),(c.plan(zd)+.02,zd-fall)]);w0=screen[2];c.line("cowlside","top",[(w0-.03,zs-b*(w0/.65)**2-.10),(w0+.01,cw(w0)-.10),(w0+.05,cw(w0+.05)+.03)],bend=False)
         s.SW,q=pane(c,True,*screen);c.line("screen",s.SW,q,loop=True,r=.02,bend=False)
         if back:s.BW,q=pane(c,False,*back);c.line("backlight",s.BW,q,loop=True,r=.02,bend=False)
         c.line("glass","side",glass,loop=True,r=.02,bend=len(glass)>8);pl=[]
@@ -25,19 +25,20 @@ class Closed:
             for k,o in(("a",.5),("b",-.5)):c.line(f"post{i}{k}","side",[(a+wide*o,c.belt-.06),(e+wide*o,c.roof(e)+.05)],bend=False);pl.append(f"post{i}{k}")
         for i,d in enumerate(doors):c.line(f"door{i}","side",d,bend=len(d)>2)
         c.line("doorT","side",[(doors[0][0][0]+.07,c.belt+.025),(0,c.belt+.03),(doors[-1][0][0]-.10,c.belt+.045)] if roofline is None else roofline);c.line("sill","side",[(c.axles[0]-.05,c.sill+.065),(c.axles[1]+.05,c.sill+.075)],bend=False)
-        c.line("noseside","side",nose);c.line("tailside",(1,0,-1),tail)
-        for n,(view,q,k) in {**front,**rear}.items():c.line(n,view,q,**{"loop":True,"r":.008,**k})
+        c.line("noseside","side",nose);c.line("tailside",(1,0,-1),tail if lid else [(gate[1]-.06,gate[3]+.05,tail[0][2])]+tail)
+        for n,(view,q,k) in {**front,**rear,**extra}.items():c.line(n,view,s.tuck(view,q,k.pop("round",.2 if n in rear else .5)) if n not in extra else q,**{"loop":True,"r":.008,**k})
         F,B=s.L(front),s.L(rear);fuel_="fuel" if fuel else "";bl="backlight" if back else ""
         if fuel:z,y=fuel;c.line("fuel","side",[(z-.075,y-.065),(z+.075,y-.06),(z+.07,y+.06),(z-.07,y+.055)],loop=True,r=.02)
         if lid:
             x0,x1,za,zb,yl=lid;c.line("lidfront","top",[(-.05,za),(x0*.5,za+.012),(x0*.85,za+.05),(x0+.02,za+.09)]);c.line("lidside",(0,1,-.9),[(x0,1,za+.12),(x0+.01,1,za-.1),(x1,1,(za+zb)/2),(x1,1,zb),(x1-.01,(c.top(zb)+yl)/2,zb-.03),(x1-.02,yl,zb),(x1-.025,yl-.06,zb)]);c.line("lidlow","back",[(-.05,yl),(x1*.6,yl),(x1+.01,yl+.004)]);E="lidfront lidside lidlow"
-        else:gx0,gx1,gt,gb=gate;q=[(gx0,gt),(gx0+(gx1-gx0)*.5,(gt+gb)/2),(gx1,gb)];c.line("gate","back",q+[(-x,y) for x,y in q[::-1]],loop=True,r=.07,bend=False);E="gate"
+        else:gx0,gx1,gt,gb=gate;q=[(gx0,gt),(gx0+(gx1-gx0)*.5,(gt+gb)/2),(gx1,gb)];q=[tuple(v) for v in s.tuck("back",q,.45)];c.line("gate","back",q+[(-x,y) for x,y in q[::-1]],loop=True,r=.07,bend=False);E="gate"
         if skirt:c.line("skirt","back",skirt)
+        c.knit(("noseside","hoodfront"),("noseside","archF"),("tailside","archB"),("tailside","gate" if gate else "lidside"),("cowl","door0"),("hoodside","cowl"),("hoodside","hoodfront"),*(("arch"+k,"low") for k in"FB"),*((d,"low") for d in("door0",f"door{len(doors)-1}")),*((f"door{i}","doorT") for i in range(len(doors))))
         s.names=[f"door{i}" for i in range(len(doors))];last=s.names[-1];mid=(c.sill+c.belt)/2;face_=lambda x,y,s:c.skin.cast(V(x,y,0)[None],V(0,0,s))[0];on=lambda y,z:c.skin.cast(V(1.1,y,z)[None],V(1,0,0))[0];s.at=[on(mid+.08,(a[1][0]+b[1][0])/2) for a,b in zip(doors,doors[1:])];ra=c.axles[1]
         p((0,1,.12),"middle hoodside hoodfront cowl "+F,(.2,0,(cw(0)+zf)/2));p(FENDER,f"hoodside hoodfront door0 noseside archF sill low cowl "+F,on(c.R+c.arch+.05,c.axles[0]))
         for i,at in enumerate(s.at):p(FLAT,f"door{i} door{i+1} doorT sill low archB",at,joint=joints[i])
         p((1,-.35,0),"archF archB sill low",on(c.sill+.045,0),sills)
-        s.top=f"middle screen glass {bl} {last} door0 doorT {E} tailside archB sill low cowl cowlside "+B;s.crown=on(c.R+c.arch+.05,ra)
+        s.top=f"middle screen glass {bl} {last} door0 doorT {E} tailside archB sill low cowl cowlside "+B+" "+s.L(extra);s.crown=on(c.R+c.arch+.05,ra)
         p(QUARTER,s.top+" "+fuel_,s.crown)
         if fuel:p(QUARTER,"fuel",None,r=.004)
         if lid:p((0,1,-.9),"middle lidfront lidside lidlow "+B,(.2,1.0,(za+zb)/2))
@@ -55,6 +56,11 @@ class Closed:
             if near:c.ring(way,n,at,.022 if "middle" in n else .012,"black",j,lift=.0006)
         for a,b,w in pillars:p(SIDE,pl,c.skin.cast(V(1.1,yg,(a+b)/2)[None],V(1,0,0))[0],posts,gap=0,deep=0,r=0)
         c.gaps(s.L(["hoodside hoodfront cowl",*s.names,"doorT",E,"noseside tailside sill",fuel_]));c.liners()
+    def tuck(s,view,q,deep):
+        """Drawn from the end of the car, a lamp may run off its corner. Its points are drawn in until they land no further along the side than deep."""
+        way=1 if view=="front" else -1;q=np.array(q,float);end=(s.c.nose if way>0 else s.c.tail)(q[:,1])-deep;hit=lambda k:s.c.skin.cast(np.c_[q[:,0]*k,q[:,1],0*k],V(0,0,way))[:,2]*way;lo,hi=0*end,0*end+1;ok=hit(hi)>=end
+        for _ in range(18):m=(lo+hi)/2;good=hit(m)>=end;lo,hi=np.where(good,m,lo),np.where(good,hi,m)
+        return np.c_[q[:,0]*np.where(ok,1,lo),q[:,1]]
     def lamp(s,name,way,deep=.09,units=(),glow="head",cover="lens",back="black",twin=True,taper=.82):
         """The cover of a lamp, the dark box behind it and what shines in there. units: (x,y,z,radius)."""
         c,lod=s.c,s.lod;names=("" if twin else "middle ")+name
@@ -93,9 +99,11 @@ def round_lamp(m,at,r,lod,rim="chrome",way=0,glow="head"):
     if lod==2:m.add(moved(lathe([(0,r),(.01,r*.8),(.02,0)],8,"z"),at),glow,"Body",True);return
     n=[28,12][lod];m.add(moved(lathe([(-.05,r*1.10),(.010,r*1.12),(.022,r*1.06),(.018,r*.98),(.0,r*.95)],n,"z"),at,u),rim,"Body",True)
     m.add(moved(lathe([(-.03,r*.3),(-.012,r*.8),(.004,r*.96)],n,"z"),at,u),"chrome","Body",True);m.add(moved(lathe([(-.028,r*.34),(-.010,r*.24),(-.006,0)],12,"z"),at,u),glow,"Body",True);m.add(moved(lathe([(.006,r*.97),(.024,r*.6),(.032,0)],n,"z"),at,u),"lens","Body",True)
-def bumper(c,y,z,r=.05,stuff="chrome",wide=None,back=False,flat=1.6,wrap=.42,guards=()):
-    """A bar that follows the body from one side round to the other."""
-    s=-1 if back else 1;w=wide or c.half;x=np.linspace(-1,1,[25,11,5][c.level]);k=1.35;p=[(np.sin(u*k)/np.sin(k)*w,y,s*(z-(1-np.cos(u*k))*wrap/(1-np.cos(k)))) for u in x];c.m.add(tube(p,r,[10,6,4][c.level],flat=flat),stuff)
+def bumper(c,y,r=.05,stuff="chrome",back=False,flat=1.6,wrap=.42,guards=(),out=None):
+    """A bar that follows the body from one side round to the other, a little way off it."""
+    s=-1 if back else 1;a=np.linspace(-1.5,1.5,240);q=c.reach(V(0,y,s*1.2),np.stack([np.sin(a),0*a,s*np.cos(a)],-1));n=c.skin.normal(q);n[:,1]=0;q=q+unit(n)*(r*.75 if out is None else out);z=(q[:,2]*s).max();q=q[q[:,2]*s>z-wrap]
+    for _ in range(30):q[1:-1]=(q[:-2]+q[1:-1]*2+q[2:])/4  # A bar is bent round a corner, never folded.
+    k=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];t=np.linspace(0,k[-1],[31,15,7][c.level]);c.m.add(tube(np.stack([np.interp(t,k,q[:,i]) for i in range(3)],-1),r,[10,6,4][c.level],flat=flat),stuff);z=z+r*.25
     if c.level<2:
         for g in guards:c.m.add(box((g,y,s*(z+r*.7)),(.05,r*3.2,.05),.018),"rubber",twin=True)
 def fin(c,z):
@@ -106,3 +114,11 @@ def slats(c,rows,stuff="satin",r=.0065,lift=.022,way=(0,0,1),n=13,flat=1):
     """Bars across a grille: (height, half width) each."""
     if c.level:return
     for y,e in rows:x=np.linspace(-e,e,n);q=c.skin.shifted(lift).cast(np.stack([x,0*x+y,0*x],-1),V(*way));c.m.add(tube(q[~np.isnan(q[:,0])],r,6,flat=flat),stuff)
+def cut(c,view,q,joint="Body",r=.0035,**k):
+    """The gap round something that opens but never does in the game: a sliding door, a flap."""
+    if c.level:return
+    p=c.skin.seam(view,q,**k).p;c.m.add(tube(p[::3]-c.skin.normal(p[::3])*r*.4,r,5),"well",joint,True)
+def plank(c,q,stuff,joint="Body",lift=.003,view="side",way=SIDE,edge=None,**k):
+    """A sheet stuck on the body: wood, a stripe, a sign. edge frames it."""
+    n=f"plank{len(c.lines)}";c.line(n,view,q,**{"loop":True,"r":.008,"bend":False,**k});u=Chart(way);at=Polygon(u.flat(c.lines[n].p)).buffer(0).representative_point();c.panel(way,n,c.skin.lift(u,np.array([[at.x,at.y]]))[0],stuff,joint,skin=c.skin.shifted(-lift),gap=0,deep=0,r=0)
+    if edge and c.level==0:p=c.loop(n,90);c.m.add(tube(p+c.skin.normal(p)*lift,.007,6,True),edge,joint,True)

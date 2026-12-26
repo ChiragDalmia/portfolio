@@ -13,7 +13,7 @@ const feel:Record<string,[metal:number,lacquer:number]>={paint:[.5,1],trim:[.35,
 const makes=kinds.flatMap(k=>feel[k]??[0,0]).map(n=>n.toFixed(2)).join();
 export const body=`
 attribute vec4 place;attribute vec2 slope;attribute vec4 ink;attribute vec4 skin;attribute vec2 row;
-uniform highp sampler2D fleet;uniform vec3 size;
+uniform highp sampler2D fleet;
 varying vec3 away;varying vec3 bend;varying vec3 spot;varying vec4 tone;varying vec4 finishes;varying vec4 state;varying vec4 lit;varying float shown;
 vec4 cell(int i){return texelFetch(fleet,ivec2(i,int(row.x+.5)),0);}
 vec3 turned(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
@@ -28,7 +28,7 @@ void main(){
     // The metal goes in where it was hit, towards the middle, and folds on the way.
     for(int i=0;i<${dents};i++){
       vec4 d=cell(8+i);if(d.w<=0.)break;float reach=.28+d.w*1.5,far=distance(p,d.xyz);if(far>reach)continue;
-      float k=1.-far/reach;k*=k*(3.-2.*k);vec3 a=d.xyz/size;vec3 way=abs(a.y)>max(abs(a.x),abs(a.z))?vec3(0.,-1.,0.):abs(a.x)>abs(a.z)?vec3(-sign(a.x),0.,0.):vec3(0.,0.,-sign(a.z));
+      float k=1.-far/reach;k*=k*(3.-2.*k);vec3 a=d.xyz/cell(15).xyz;vec3 way=abs(a.y)>max(abs(a.x),abs(a.z))?vec3(0.,-1.,0.):abs(a.x)>abs(a.z)?vec3(-sign(a.x),0.,0.):vec3(0.,0.,-sign(a.z));
       float fold=.72+.28*sin(p.x*31.+p.y*47.+d.x*9.)*sin(p.z*37.-p.y*23.);p+=way*d.w*k*fold+vec3(0.,-.18,0.)*d.w*k*abs(way.z);crush=max(crush,k*min(1.,d.w*7.));
     }
   }
@@ -48,7 +48,7 @@ void main(){
 // The road under a car sees hardly any sky.
 export const under={vertexShader:`uniform highp sampler2D fleet;attribute float row;varying vec2 at;varying vec2 wide;varying float dark;varying vec3 world;
 vec4 cell(int i){return texelFetch(fleet,ivec2(i,int(row+.5)),0);}
-void main(){vec4 s=cell(15);wide=s.xz;at=position.xz*(s.xz+.45);dark=s.w;vec4 p=vec4(at.x,.035,at.y,1.);world=vec3(dot(cell(0),p),dot(cell(1),p),dot(cell(2),p));gl_Position=s.w>.01?projectionMatrix*viewMatrix*vec4(world,1.):vec4(2.,2.,2.,1.);}`,
+void main(){vec4 s=cell(15);wide=s.xz-vec2(.08,0.);at=position.xz*(wide+.45);dark=s.w;vec4 p=vec4(at.x,.035,at.y,1.);world=vec3(dot(cell(0),p),dot(cell(1),p),dot(cell(2),p));gl_Position=s.w>.01?projectionMatrix*viewMatrix*vec4(world,1.):vec4(2.,2.,2.,1.);}`,
 fragmentShader:`varying vec2 at;varying vec2 wide;varying float dark;varying vec3 world;
 void main(){vec2 q=abs(at)-wide+.3;float d=length(max(q,0.))+min(max(q.x,q.y),0.);gl_FragColor=vec4(0.,0.,0.,dark*.78*smoothstep(.62,-.35,d)*smoothstep(90.,50.,distance(world,cameraPosition)));}`};
 export const shade=`void main(){gl_FragColor=vec4(1.);}`;
