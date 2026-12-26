@@ -14,7 +14,7 @@ export type Frame={at:T.Matrix4;steer:number;mount?:Mount;pivot?:T.Vector3;turn?
 // Springs, doors and lamps of one vehicle, for as long as it is anywhere near.
 type State={travel:number;x:number;z:number;y:number;yaw:number;speed:number;rise:number;heave:number;dive:number;lean:number;vh:number;vd:number;vl:number;live:boolean;veil:number;door:number;ajar:number;rode:boolean;brake:number;blink:number;seed:number;paint:T.Color;trim:T.Color;ink:string;detail:number;was:number;fade:number;seen:number;level:number};
 type Level={mesh:CarMesh;geometry:T.InstancedBufferGeometry;rows:T.InstancedBufferAttribute;solid:T.Mesh;glass?:T.Mesh;shadow:T.Mesh;n:number};
-const details:Detail[]=["far","mid","near"],q=new T.Quaternion(),p=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),m=new T.Matrix4(),n=new T.Matrix4(),one=new T.Vector3(1,1,1),axis=new T.Vector3(),ahead=new T.Vector3();
+const details:Detail[]=["far","mid","near"],q=new T.Quaternion(),p=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),n=new T.Matrix4(),one=new T.Vector3(1,1,1),axis=new T.Vector3(),ahead=new T.Vector3();
 const hash=(s:string)=>{let h=7;for(let i=0;i<s.length;i++)h=Math.imul(h,31)+s.charCodeAt(i)|0;h=Math.imul(h^h>>>15,0x2c1b3c6d);return (h^h>>>13)>>>0};
 // Seats and trimmings nobody chose.
 const hides=["#1b1b1d","#2a211b","#5a3420","#b9a78c","#3a1715","#23272e"].map(c=>new T.Color(c));
@@ -43,9 +43,9 @@ export class Vehicles {
   // A vehicle that is not here yet is sent for. What did not arrive is asked for again a little later.
   private want(kind:Kind,level:number,now:number){
     if(kind.levels[level]||now-kind.asked[level]<5)return;kind.asked[level]=now;
-    car(known(kind.name)?kind.name:"coupe",details[level]).then(d=>{if(this.group.parent)kind.levels[level]=this.make(d,level)},()=>{});
+    car(known(kind.name)?kind.name:"coupe",details[level]).then(d=>{if(this.group.parent)kind.levels[level]=this.make(d)},()=>{});
   }
-  private make(d:CarMesh,level:number):Level{
+  private make(d:CarMesh):Level{
     const g=new T.InstancedBufferGeometry(),rows=new T.InstancedBufferAttribute(new Float32Array(this.rows*2),2);rows.setUsage(T.DynamicDrawUsage);
     g.setAttribute("place",new T.BufferAttribute(d.place,4));g.setAttribute("slope",new T.BufferAttribute(d.slope,2));g.setAttribute("ink",new T.BufferAttribute(d.ink,4,true));g.setAttribute("skin",new T.BufferAttribute(d.skin,4,true));g.setAttribute("row",rows);g.setIndex(new T.BufferAttribute(d.index,1));g.instanceCount=0;
     const size={value:new T.Vector3(d.box[1][0],d.box[1][1]*.5,(d.box[1][2]-d.box[0][2])/2)},uniforms={...this.shared,size},defines:Record<string,number>={CITY:1,BONES:1,...this.fine?{SOFT:1}:{}};
@@ -128,7 +128,7 @@ export class Vehicles {
       const [name,up,place]=joints[j],k=o+(first+j*2)*4;let [x,y,z]=place;q.identity();
       // The body heaves and rolls while every wheel stays on the road.
       if(name.startsWith("Wheel")||name.startsWith("Hub")){const front=name[name.length-2]==="F",turn=front?r.steer:0;q.setFromEuler(e.set(name[0]==="W"?r.spin/Math.max(.2,y):0,turn,0,"YXZ"));y+=-r.heave-z*r.dive-x*r.lean}
-      else if(name==="Helm"||name==="Fork"){const rake=frame?.mount?.rake??.42;if(name==="Fork")axis.set(0,Math.cos(rake),-Math.sin(rake));else axis.set(0,Math.sin(rake),-Math.cos(rake));q.setFromAxisAngle(axis,r.steer*(frame?.mount?.turns??4.4));if(frame){frame.pivot=new T.Vector3(x,y,z);frame.turn=q.clone()}}
+      else if(name==="Steer"||name==="Fork"){const rake=frame?.mount?.rake??.42;if(name==="Fork")axis.set(0,Math.cos(rake),-Math.sin(rake));else axis.set(0,Math.sin(rake),-Math.cos(rake));q.setFromAxisAngle(axis,r.steer*(frame?.mount?.turns??4.4));if(frame){frame.pivot=new T.Vector3(x,y,z);frame.turn=q.clone()}}
       else if(name.startsWith("Door"))q.setFromEuler(e.set(0,(name==="DoorL"?1:-1)*s.door*-1.05,0));
       else if(name==="Crank")q.setFromEuler(e.set(r.spin*1.5,0,0));
       else if(name==="Propeller")q.setFromEuler(e.set(0,0,r.prop));

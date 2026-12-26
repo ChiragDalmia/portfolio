@@ -121,7 +121,7 @@ export class Shadows {
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
     matrix.multiplyMatrices(bias,look.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
   }
-  draw(scene:T.Scene,focus:T.Vector3,ahead:T.Vector3,still:Iterable<Caster>,moving:Iterable<Caster>,version:number,near:boolean,high:number,room=0,tight=0){
+  draw(scene:T.Scene,focus:T.Vector3,ahead:T.Vector3,still:Iterable<Caster>,moving:Iterable<Caster>,version:number,near:boolean,high:number,room=0){
     const {light,renderer}=this,on=light.key.value.length()>.02;
     light.casting.value.set(0,0,1/this.near.target.width,1/this.far.target.width);
     // The very first time it goes on in the dark as well, so the shadow shaders are built while the page loads.
@@ -146,7 +146,7 @@ export class Shadows {
         renderer.setRenderTarget(this.far.target);renderer.render(scene,this.far.camera);
       }
       if(near){
-        const half=room||tight||(this.small?25:34);
+        const half=room||(this.small?25:34);
         this.aim(this.near,centre.copy(focus).addScaledVector(ahead,room?0:half*.62).clone(),half,460,light.nearMat.value);
         renderer.setRenderTarget(this.near.target);renderer.render(scene,this.near.camera);
       }

@@ -28,7 +28,7 @@ function policy(res){
 const pointer=await get("/port510/current.json");
 assert.match(pointer.headers.get("cache-control")??"",/must-revalidate|no-cache/);
 assert.match(pointer.headers.get("content-type")??"",/application\/json/);
-const m=await pointer.json(),names=[m.models,m.sound.render,m.sound.live,m.licences,...Object.values(m.voices??{}).map(([file])=>file)];
+const m=await pointer.json(),names=[m.cars.first,m.cars.rest,...Object.values(m.cars.mid),...Object.values(m.cars.near),...Object.values(m.people),m.mason,m.sound.render,m.sound.live,m.licences,...Object.values(m.audio??{}).map(([file])=>file)];
 assert.equal(m.revision,revision,"Another release is live");
 assert.equal(digest(JSON.stringify({...m,revision:""})),revision,"The manifest was altered");
 let total=0;
@@ -36,7 +36,7 @@ for(const name of names){
   assert.match(name,validName);
   const res=await get("/port510/packs/"+name),type=res.headers.get("content-type")??"";
   assert.match(res.headers.get("cache-control")??"",/immutable/);
-  assert.match(type,name.endsWith(".js")?/javascript/:name.endsWith(".txt")?/text\/plain/:name.endsWith(".mp3")?/audio\/mpeg/:/application\/octet-stream/);
+  assert.match(type,name.endsWith(".js")?/javascript/:name.endsWith(".txt")?/text\/plain/:name.endsWith(".mp3")?/audio\/mpeg/:name.endsWith(".avif")?/image\/avif/:/application\/octet-stream/);
   policy(res);
   const body=Buffer.from(await res.arrayBuffer());
   assert.equal(digest(name.endsWith(".bin")?gunzipSync(body):body),name.slice(0,40),name);
@@ -58,5 +58,5 @@ const old=await get("/projects/a-fast-anonymous-photo-sharing-platform-using-pee
 assert.equal(new URL(old.headers.get("location"),origin).href,origin+"/projects/quicture");
 await get("/projects/port510-nonexistent-study",404);
 assert.match(await (await get("/robots.txt")).text(),/Disallow: \/api/);
-const visits=await smoke(origin,m.models);
+const visits=await smoke(origin);
 console.log(JSON.stringify({origin,revision,paths:paths.length,packs:total,visits}));

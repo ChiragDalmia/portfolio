@@ -1,13 +1,12 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
-import { format, type Manifest } from "../../city/transport.ts";
-import { names, packModels, readGlb } from "./models.ts";
+import { format, type Manifest, type Recording } from "../../city/transport.ts";
 
 export const digest=(data:Uint8Array|string)=>createHash("sha256").update(data).digest("hex").slice(0,40);
-// How long a recording runs, counted frame by frame, so captions stay with the voice before a byte of it is played.
+// How long a recording runs, counted frame by frame, so a radio station knows where it is before a byte of it is played.
 export function seconds(mp3:Uint8Array){
   const rates=[[44100,48000,32000],[22050,24000,16000],[11025,12000,8000]],fast=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],slow=[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160];
   let i=mp3[0]===73&&mp3[1]===68&&mp3[2]===51?10+(mp3[6]<<21|mp3[7]<<14|mp3[8]<<7|mp3[9]):0,time=0;
@@ -31,14 +30,16 @@ export async function bundle() {
   const files=new Map<string,Uint8Array>();
   const put=(body:Uint8Array,ext:string,packed=body)=>{const name=digest(body)+"."+ext;files.set(name,packed);return name};
   const script=async(entry:string)=>put((await build({entryPoints:[entry],bundle:true,write:false,format:"esm",target:"es2022",minify:true})).outputFiles[0].contents,"js");
-  const models=packModels(names.map(readGlb)),zipped=gzipSync(models,{level:9});
-  zipped[9]=255;
-  const cars=vehicles(put),manifest:Manifest={format,revision:"",models:put(models,"bin",zipped),cars,
+  const manifest:Manifest={format,revision:"",cars:vehicles(put),
     sound:{render:await script("app/explore/_sound/worker.ts"),live:await script("app/explore/_sound/live.ts")},
-    licences:put(Buffer.from(readFileSync("city/art/licences.txt","utf8").replaceAll("\r\n","\n")),"txt")};
-  // A recording for any line of the script goes in city/voice, named after the line: khan-drive.mp3 is "khan-drive".
-  const booth="city/voice/",takes=existsSync(booth)?readdirSync(booth).filter(n=>n.endsWith(".mp3")).sort():[];
-  if(takes.length)manifest.voices=Object.fromEntries(takes.map(n=>{const body=readFileSync(booth+n);return [n.slice(0,-4),[put(body,"mp3"),seconds(body)]]}));
+    mason:await script("city/mason.ts"),
+    licences:put(Buffer.from(readFileSync("city/art/licences.txt","utf8").replaceAll("\r\n","\n")),"txt"),people:{},audio:{}};
+  // People: bodies and moves are packed, pictures already are.
+  const crowd="city/art/people/",cast:Record<string,string>=manifest.people;
+  for(const n of readdirSync(crowd).sort()){const body=readFileSync(crowd+n),picture=n.endsWith(".avif");cast[n.replace(/\.avif$/,"")]=put(body,picture?"avif":"bin",picture?body:zip(body))}
+  // Recordings from the world. Where each one is cut is in marks.json; anything without a mark is a whole track for the radio.
+  const tapes="city/audio/",marks:Partial<Record<string,{kind:Recording[2];cuts:number[][]}>>=JSON.parse(readFileSync(tapes+"marks.json","utf8"));
+  manifest.audio=Object.fromEntries(readdirSync(tapes).filter(n=>n.endsWith(".mp3")).sort().map(n=>{const body=readFileSync(tapes+n),name=n.slice(0,-4),{kind="track",cuts=[]}=marks[name]??{};return [name,[put(body,"mp3"),seconds(body),kind,cuts] satisfies Recording]}));
   manifest.revision=digest(JSON.stringify(manifest));
   return {manifest,files};
 }
@@ -48,7 +49,9 @@ export async function publish(root="public/port510") {
   for(const name of readdirSync(packs))if(!files.has(name))rmSync(packs+name);
   for(const [name,body] of files)writeFileSync(packs+name,body);
   writeFileSync(root+"/current.json",JSON.stringify(manifest));
-  const line="export const pack="+JSON.stringify(manifest.models)+";\n// Vehicles: how they look from far off, those by the beach first, then each of them closer.\nexport const cars:{first:string;rest:string;mid:Record<string,string>;near:Record<string,string>}="+JSON.stringify(manifest.cars)+";\n";
+  // What the first picture needs is known before anything has been fetched, and so is how much of it there is.
+  const first=Object.fromEntries(["core.moves","max.s.body","max.s.color","max.s.relief"].map(n=>[n,manifest.people[n]])),weights=Object.fromEntries([manifest.cars.first,manifest.mason,...Object.values(first)].map(n=>[n,files.get(n)!.length]));
+  const line="export const mason="+JSON.stringify(manifest.mason)+";\n// Vehicles: how they look from far off, those by the beach first, then each of them closer.\nexport const cars:{first:string;rest:string;mid:Record<string,string>;near:Record<string,string>}="+JSON.stringify(manifest.cars)+";\nexport const first:Record<string,string>="+JSON.stringify(first)+";\nexport const weights:Record<string,number>="+JSON.stringify(weights)+";\n";
   if(readFileSync("city/pack.ts","utf8")!==line)writeFileSync("city/pack.ts",line);
   return {manifest,files};
 }

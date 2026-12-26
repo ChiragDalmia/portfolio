@@ -1,5 +1,4 @@
 import {between,crackle,Filter,noise,ping,scaled,TAU,type Rng} from "./dsp.ts";
-import {strike} from "./hits.ts";
 
 const lead=9000;
 // Slow swells that come back to where they began, so a loop has no seam.
@@ -40,36 +39,6 @@ export function rustle(r:Rng,rate:number,seconds:number){
   }
   return sides;
 }
-// The city from a few streets away. Every passing car is there, but only its
-// low half survives the distance.
-export function city(r:Rng,rate:number,seconds:number){
-  const n=Math.round(seconds*rate),sides=[new Float32Array(n),new Float32Array(n)],still=swell(r,n,5,.6);
-  const passes=Array.from({length:Math.round(seconds*1.7)},()=>({at:r()*n,wide:between(r,.7,2)*rate,from:between(r,-1,1),far:between(r,.25,1),hum:between(r,62,118)}));
-  sides.forEach((out,ch)=>{
-    const air=noise(n,r),low=new Filter("low",260,.5,rate),road=new Filter("band",640,.5,rate),lift=new Filter("high",44,.6,rate),far=new Filter("low",1500,.6,rate);
-    let a=.4,b=0;
-    for(let i=-lead;i<n;i++){
-      const at=(i+n)%n;
-      if((i+lead)%256===0){
-        a=.55+.3*still(at);b=0;
-        for(const p of passes){let d=Math.abs(at-p.at);d=Math.min(d,n-d)/p.wide;if(d<2.6)b+=p.far*Math.exp(-d*d)*(1+(ch?1:-1)*p.from*.7)}
-      }
-      const y=far.run(lift.run(low.run(air[at]))*(a+b*.5)*.5+road.run(air[at])*(.12+b*.5)*.28);
-      if(i>=0)out[i]=y;
-    }
-  });
-  // Engines idle and pull away somewhere behind the buildings.
-  for(const p of passes){
-    let turn=0;
-    for(let i=-Math.round(p.wide*2);i<p.wide*2;i++){
-      const at=((Math.round(p.at)+i)%n+n)%n,u=i/p.wide,g=Math.exp(-u*u)*p.far*.012;
-      turn+=p.hum*(1-.05*Math.tanh(u*2))/rate;
-      const y=(Math.sin(TAU*turn)+.6*Math.sin(2*TAU*turn+1)+.35*Math.sin(3*TAU*turn+2))*g*Math.min(1,(1-Math.abs(u)/2)*6);
-      sides[0][at]+=y*(1-p.from*.5);sides[1][at]+=y*(1+p.from*.5);
-    }
-  }
-  return sides;
-}
 // A canopy overhead: nylon that never stops snapping, and lines that hum.
 export function flutter(r:Rng,rate:number,seconds:number){
   const n=Math.round(seconds*rate),out=new Float32Array(n),air=noise(n,r),band=new Filter("band",620,.5,rate),top=new Filter("band",2100,.6,rate);
@@ -85,23 +54,4 @@ export function flutter(r:Rng,rate:number,seconds:number){
     if(i>=0)out[i]=y*.6;
   }
   return [out];
-}
-// A crowd clapping. Each pair of hands traps its own pocket of air, claps in
-// its own time, and tires at its own moment.
-export function applause(r:Rng,rate:number,seconds:number,hands:number){
-  const n=Math.round(seconds*rate),sides=[new Float32Array(n),new Float32Array(n)];
-  for(let k=0;k<hands;k++){
-    const cup=between(r,520,1500),beat=between(r,.2,.34),side=between(r,-1,1),far=between(r,1.4,7),stop=seconds*between(r,.45,.86),bank=Array.from({length:3},()=>{
-      const clap=new Float32Array(Math.round(.05*rate));
-      strike(clap,2,[[cup,.02,1],[cup*between(r,1.9,2.3),.012,.7],[cup*between(r,3.4,4.4),.007,.5],[between(r,190,260),.016,.3]],between(r,.3,.6),.8,r,rate);
-      const air=noise(clap.length,r),band=new Filter("band",cup*2.1,.6,rate);
-      for(let i=2;i<clap.length;i++)clap[i]+=band.run(air[i])*.5*Math.exp(-(i-2)/rate/.0045);
-      return new Filter("low",12000/(1+far*.3),.6,rate).over(clap);
-    });
-    for(let t=between(r,.02,.4);t<stop;t+=beat*between(r,.9,1.1)){
-      const clap=bank[Math.floor(r()*3)],level=.34/far*between(r,.55,1)*Math.min(1,(stop-t)/(seconds*.3));
-      for(const ch of [0,1]){const at=Math.round((t+far/343+(ch?-side:side)*.0003)*rate),g=level*(1+(ch?side:-side)*.6);for(let i=0;i<clap.length&&at+i<n;i++)if(at+i>=0)sides[ch][at+i]+=clap[i]*g}
-    }
-  }
-  return sides;
 }

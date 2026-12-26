@@ -1,4 +1,4 @@
-import { after,help,leads,lineOf,pick,replies,tempers,type Mood,type Said } from "./cast.ts";
+import { help,leads,lineOf,pick,replies,tempers,type Mood,type Said } from "./cast.ts";
 import type { Actor,Game } from "./game.ts";
 import { shore } from "./land.ts";
 import { specs,speed } from "./ride.ts";
@@ -12,15 +12,15 @@ export class Crowd {
   game:Game;said:Said={};later:{t:number;a:Actor;text:string}[]=[];talking=0;gossip=2;horn=0;
   constructor(game:Game){this.game=game}
   speak(a:Actor,text:string,seconds=2.1){
-    const g=this.game;if(g.focus||g.busy)return;text=text.replace(/\{name\}/g,g.zip.name);if(!text||g.time-this.said[text]<60){a.hush=Math.max(a.hush,g.time+3);return}a.say=text;a.said=g.time+seconds;a.hush=g.time+seconds+2.5+g.rng()*4;this.talking++;
-    // While the story has the floor a stranger only moves his lips. The city around him must not turn out differently for it.
+    const g=this.game;if(g.busy)return;text=text.replace(/\{name\}/g,g.zip.name);if(!text||g.time-this.said[text]<60){a.hush=Math.max(a.hush,g.time+3);return}a.say=text;a.said=g.time+seconds;a.hush=g.time+seconds+2.5+g.rng()*4;this.talking++;
+    // While somebody with a job for him is talking, a stranger only moves his lips.
     this.said[text]=g.time;if(!g.hush||a===g.zip||a.kind==="cop")g.emit("say",a,1,a.name+": "+text,a.id);
   }
   // Something nobody has said for a minute, or nothing at all.
   word(list:string[]){return pick(list,this.game.rng(),this.said,this.game.time)}
   line(kind:string,mood:Mood){return lineOf(kind,mood,this.game.rng(),this.said,this.game.time)}
   // Small talk waits its turn. A yelp never does.
-  react(a:Actor,mood:Mood,yelp=true){const g=this.game,own=this.game.won&&after[a.id]?.[mood]||leads[a.id]?.[mood];if(!yelp&&(this.talking>2||g.time<a.hush))return;this.speak(a,own?this.word(own):this.line(a.kind,mood))}
+  react(a:Actor,mood:Mood,yelp=true){const g=this.game,own=leads[a.id]?.[mood];if(!yelp&&(this.talking>2||g.time<a.hush))return;this.speak(a,own?this.word(own):this.line(a.kind,mood))}
   pose(a:Actor,state:Actor["state"],seconds:number){a.state=state;a.until=this.game.time+seconds;a.goal=undefined}
   fell(a:Actor,seconds:number){a.state="down";a.until=this.game.time+seconds;a.spin=5+this.game.rng()*5}
   temper(a:Actor){
@@ -53,7 +53,7 @@ export class Crowd {
     }
   }
   step(dt:number){
-    const g=this.game,h=g.hero,w=g.world,c=g.riding,cv=c?speed(c):0,foot=h.state==="foot",brisk=foot&&g.pace>7.5;
+    const g=this.game,h=g.hero,w=g.world,c=g.riding,cv=c?speed(c):0,foot=h.state==="foot",brisk=foot&&g.pace>6;
     this.talking=0;for(const a of g.actors)if(a.said>g.time&&Math.abs(a.x-h.x)<30&&Math.abs(a.z-h.z)<30)this.talking++;
     for(let i=this.later.length;i--;){const l=this.later[i];if(g.time<l.t)continue;this.later.splice(i,1);if(l.a.state!=="down"&&this.talking<4)this.speak(l.a,l.text)}
     this.mingle();this.horn=Math.max(0,this.horn-dt);
@@ -68,15 +68,15 @@ export class Crowd {
         if(g.time>a.until){a.state=a.fixed?"still":"stroll";a.hp=Math.max(a.hp,2);if(a.sore>g.time)this.temper(a)}
       }else if(a.state==="fight"){
         // He squares up and he shouts, but his hands stay where they are. Come closer and he steps back.
-        face=d<8;if(d>4.2){tx=dx;tz=dz;pace=3.4}else if(d<2.4){tx=-dx;tz=-dz;pace=4.4}
+        face=d<8;if(d>4.2){tx=dx;tz=dz;pace=3}else if(d<2.4){tx=-dx;tz=-dz;pace=2.6}
         if(g.time>a.until||d>28)a.state="stroll";else if(d<12)this.react(a,"fight",false);
       }else if(a.state==="flee"){
-        tx=-dx;tz=-dz;pace=6.4;face=false;
+        tx=-dx;tz=-dz;pace=5+a.roll;face=false;
         // Panic runs along the waterline, not into the sea.
         if(shore(a.x+tx/(d||1)*3,a.z+tz/(d||1)*3)<2){const k=(a.home.x-a.x)*-dz+(a.home.z-a.z)*dx>0?1:-1;tx=-dz*k-4;tz=dx*k}
         if(brisk&&d<7&&(h.vx*-dx+h.vz*-dz)>0){a.until=Math.max(a.until,g.time+1);this.react(a,"chase",false)}
         if(g.time>a.until||d>34)a.state="stroll";
-      }else if(a.state==="film"){face=true;if(d>7&&d<30){tx=dx;tz=dz;pace=2.8}if(g.time>a.until)a.state="stroll"}
+      }else if(a.state==="film"){face=true;if(d>7&&d<30){tx=dx;tz=dz;pace=1.6}if(g.time>a.until)a.state="stroll"}
       else if(a.state==="cheer"){face=true;if(!a.vy&&(g.tick+i*7)%26===0)a.vy=3.2;if(g.time>a.until)a.state="stroll"}
       else if(a.state==="greet"||a.state==="chat"){
         face=true;if(g.time>a.until){
@@ -92,7 +92,7 @@ export class Crowd {
         }else if(a.walk){
           if(!a.goal||Math.hypot(a.goal.x-a.x,a.goal.z-a.z)<.8||g.time>a.until){const s=(g.rng()-.5)*a.walk*2,q=a.axis===undefined?undefined:(g.rng()-.5)*1.4;a.goal=q===undefined?{x:a.home.x+s,z:a.home.z+(g.rng()-.5)*a.walk*2}:{x:a.home.x+Math.sin(a.axis!)*s+Math.cos(a.axis!)*q,z:a.home.z+Math.cos(a.axis!)*s-Math.sin(a.axis!)*q};a.until=g.time+4+g.rng()*7}
           tx=a.goal.x-a.x;tz=a.goal.z-a.z;pace=d<3&&foot?0:a.pace;
-        }else if(Math.hypot(a.home.x-a.x,a.home.z-a.z)>1.5){tx=a.home.x-a.x;tz=a.home.z-a.z;pace=Math.max(1.6,a.pace)}
+        }else if(Math.hypot(a.home.x-a.x,a.home.z-a.z)>1.5){tx=a.home.x-a.x;tz=a.home.z-a.z;pace=a.pace}
         // Whoever stands with others joins in now and then.
         else if(a.role&&d<45&&a.look!==undefined&&(g.tick+i*53)%(a.role==="talk"?290:430)===0){if(a.role==="talk"){this.pose(a,"chat",2.6);a.goal={x:a.x+Math.sin(a.look),z:a.z+Math.cos(a.look)}}else if(a.role==="watch")this.pose(a,"cheer",1.1)}
         if(foot&&level&&d<6&&a.sore>g.time&&g.time>a.hush){this.react(a,"again");this.temper(a)}
@@ -102,10 +102,10 @@ export class Crowd {
       // Anyone in the path of a fast car dives aside. A slow one gets the horn first.
       if(c&&!busy&&d<24&&Math.abs(dy)<2.4&&cv>1.5){
         const ahead=(-dx*c.vx-dz*c.vz)/cv,side=(-dx*c.vz+dz*c.vx)/cv,k=side>=0?1:-1;
-        if(cv>12&&ahead>0&&ahead<cv*.75&&Math.abs(side)<2.6){tx=c.vz*k;tz=-c.vx*k;pace=7.8;face=false;this.react(a,"car",false)}
-        else if(cv<=12&&ahead>1&&ahead<4+cv*.6&&Math.abs(side)<1.7){tx=c.vz*k;tz=-c.vx*k;pace=3.4;face=false;if(!this.horn&&specs[c.model].kind!=="bike"){this.horn=2.6;g.emit("honk",c,.7,c.model)}this.react(a,"honk",false)}
+        if(cv>12&&ahead>0&&ahead<cv*.75&&Math.abs(side)<2.6){tx=c.vz*k;tz=-c.vx*k;pace=6;face=false;this.react(a,"car",false)}
+        else if(cv<=12&&ahead>1&&ahead<4+cv*.6&&Math.abs(side)<1.7){tx=c.vz*k;tz=-c.vx*k;pace=3;face=false;if(!this.horn&&specs[c.model].kind!=="bike"){this.horn=2.6;g.emit("honk",c,.7,c.model)}this.react(a,"honk",false)}
       }else if(brisk&&!busy&&a.state!=="fight"&&d<2.6&&level){
-        const v=g.pace||1,ahead=(-dx*h.vx-dz*h.vz)/v,side=(-dx*h.vz+dz*h.vx)/v;if(ahead>0&&Math.abs(side)<.9){const k=side>=0?1:-1;tx=h.vz*k;tz=-h.vx*k;pace=5.5;face=false}
+        const v=g.pace||1,ahead=(-dx*h.vx-dz*h.vz)/v,side=(-dx*h.vz+dz*h.vx)/v;if(ahead>0&&Math.abs(side)<.9){const k=side>=0?1:-1;tx=h.vz*k;tz=-h.vx*k;pace=3.6;face=false}
       }
       // Sailing over somebody's head is worth a word.
       if(!h.ground&&!busy&&dy>1.1&&d<(c?4:1.1)&&dy<(c?14:5)){

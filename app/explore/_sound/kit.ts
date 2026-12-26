@@ -1,10 +1,11 @@
+import {midi} from "./bars";
 import {address,current} from "../../../city/transport";
 import type {Cue} from "../stage/cue";
 import {Bank} from "./bank";
 import {prop,ring} from "./cues";
 import {Race} from "./race";
 import {Stage} from "./stage";
-import {midi} from "./tuning";
+
 
 const levels={volume:.4,music:0,engine:.7,ambience:.76,ui:.84};
 // The same mixer for the games that run outside the city.

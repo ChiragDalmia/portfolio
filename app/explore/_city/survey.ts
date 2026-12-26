@@ -5,7 +5,7 @@ import { clamp,type Point } from "../../../city/spatial";
 import { edge,k,onto,order,places,span,spot,venues,type Chart,type Sheet,type Stamp } from "./chart";
 import { font,sheet } from "./lettering";
 
-// The unit's location map, on the same paper as the call sheet. It is only needed once somebody opens it.
+// The map of the town, drawn on paper. It is only needed once somebody opens it.
 const paper="#efeae0",ink="#191512",signal="#ffc51a",grey="#a49d92";
 const names:Record<Stamp,string>={sound:"SOUND",music:"MUSIC",captions:"CAPTIONS",motion:"MOTION",graphics:"PICTURE",text:"TEXT SIZE",look:"LOOK SPEED",invert:"FLIP LOOK",exit:"LEAVE"};
 const label=(g:CanvasRenderingContext2D,t:string,x:number,y:number,px:number,align:CanvasTextAlign="center",color=ink)=>{g.font=font(px);g.textAlign=align;g.textBaseline="middle";g.lineJoin="round";g.lineWidth=px*.3;g.strokeStyle=paper;g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y)};
@@ -42,16 +42,12 @@ function icon(g:CanvasRenderingContext2D,id:Stamp,x:number,y:number,r:number,on:
 // Everything that moves is drawn over the printed sheet.
 export function paint(m:Chart,game:Game,goal:Point|undefined,time:number){
   const g=m.c!.getContext("2d")!,{s,plan,over}=m,{u,title}=s;g.drawImage(m.base!,0,0);
-  if(over){const px=34*u;g.fillStyle=paper;g.fillRect(title[0]-122*u*(u===1.72?.78:1),title[1]-px,244*u*(u===1.72?.78:1),px*2);label(g,m.again&&over==="exit"?"GARAGE":names[over],...title,u===1.72?46:40*u)}
-  // While a scene is shot again, the way out goes back to the shop and says so: under the stamp, or beside it on a small sheet.
-  if(m.again){const b=s.box(order.length-1),tall=u===1.72;if(u===1)label(g,"BACK TO GARAGE",b.x,b.y+b.r+18,26);else if(!tall||!over){if(tall){g.fillStyle=paper;g.fillRect(title[0]-164,title[1]-60,328,120)}["BACK TO","GARAGE"].forEach((t,i)=>label(g,t,b.x-b.r-26,b.y-27+i*54,52,"right"))}}
+  if(over){const px=34*u;g.fillStyle=paper;g.fillRect(title[0]-122*u*(u===1.72?.78:1),title[1]-px,244*u*(u===1.72?.78:1),px*2);label(g,names[over],...title,u===1.72?46:40*u)}
   order.forEach((id,i)=>{const b=s.box(i);icon(g,id,b.x,b.y,b.r*.86,id==="exit"?1:m.stamps[id],over===id)});
-  // The shop is his once the story is over.
-  if(game.won){const [a,b]=onto({x:-27,z:-466}),r=5+u*2;g.fillStyle=ink;g.beginPath();g.arc(a,b,r,0,7);g.fill();label(g,"YOUR GARAGE",a-r-8*u,b+2*u,25*u,"right")}
   plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i))return;const [a,b]=onto(p);g.fillStyle="#5e574f";g.fillRect(a-5,b-5,10,10)});
   // A game you hold a record in turns gold.
   for(const [id,at] of Object.entries(venues))if(m.best[id]!==undefined){const [a,b]=onto(plan.spots[at]),r=8+u*3;g.fillStyle=signal;g.strokeStyle=ink;g.lineWidth=2.5*u;g.beginPath();for(let i=0;i<10;i++){const q=r*(i%2?.72:1.55),w=i*Math.PI/5;g.lineTo(a+Math.sin(w)*q,b-Math.cos(w)*q)}g.closePath();g.stroke();g.fill()}
-  // The next scene.
+  // Where the job is.
   if(goal){const [a,b]=onto(goal),r=(19+Math.sin(time*5)*3)*u;for(const [w,c] of [[13,ink],[7,signal]] as const){g.strokeStyle=c;g.lineWidth=w*u;g.beginPath();g.arc(a,b,r,0,7);g.stroke()}g.fillStyle=ink;g.beginPath();g.arc(a,b,5*u,0,7);g.fill()}
   if(m.pin){const [a,b]=onto(m.pin);needle(g,u,a,b)}
   const h=game.hero,[a,b]=onto(h);g.save();g.translate(a,b);g.scale(u,u);g.rotate(Math.PI-h.yaw);g.fillStyle=ink;g.strokeStyle="#fff";g.lineWidth=5;g.beginPath();g.moveTo(0,-19);g.lineTo(13,14);g.lineTo(0,7);g.lineTo(-13,14);g.closePath();g.stroke();g.fill();g.restore();

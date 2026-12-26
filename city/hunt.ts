@@ -4,7 +4,7 @@ import { specs } from "./ride.ts";
 import { clamp,wrap,type Point } from "./spatial.ts";
 
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
-// Duke's drivers. One pulls in front and slows down, the next sits beside you, and none of them ever touches you.
+// Duke Palomar's drivers. One pulls in front and slows down, the next sits beside you, and none of them ever touches you.
 // Stop between them for a few seconds and they have boxed you in.
 export class Hunt {
   game:Game;boxed=0;word=0;swap=0;lead=0;
