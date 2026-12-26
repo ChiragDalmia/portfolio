@@ -183,7 +183,7 @@ const rain:Mission={id:"rain",title:"Catch that van",who:"nana",icon:"rain",ask:
         if(d<46&&!beside)m.bark("courier","Ha! You want to race? In THIS weather?",16);if(beside)m.bark("courier","What? I can't hear you! What door?",12);
         if(m.time>210)return "The van has left town.";return n.by>=3.6;
       }},
-    {todo:"Tell him about the engine",goal:m=>m.go("van"),spots:(m):Spot[]=>{const c=m.go("van");return [{x:c.x,z:c.z,r:9,ride:true,text:"Shout about the engine",go:()=>{m.n.told=1}}]},
+    {todo:"Tell him about the engine",goal:m=>m.go("van"),spots:(m):Spot[]=>{const c=m.go("van");return [{x:c.x,z:c.z,r:15,ride:true,text:"Shout about the engine",go:()=>{m.n.told=1}}]},
       begin(m){m.say("courier","Oh! OH! The door! I thought that was the wind.",0)},
       tick(m){const c=m.go("van");c.goal={x:c.x,z:c.z,v:0};if(m.n.told)return true;return m.time>60?"He drove on with the door open.":undefined}},
   ],leave(m,g){const c=g.vehicle("van");if(c){c.goal=undefined;c.driver="npc"}m.go("nana-truck").loan=false}};

@@ -162,10 +162,11 @@ export class Town {
   // Guests get into his own car, or into any taxi.
   hires(c:Vehicle){return specs[c.model].kind==="car"&&(!!c.mine||c.model==="taxi")}
   ways(out:Spot[]){const h=this.game.hero;if(furniture.plan)for(const d of this.doors)if(Math.abs(d.x-h.x)<2&&Math.abs(d.z-h.z)<2)out.push({x:d.x,z:d.z,y:d.y,r:1.7,text:"Go into "+d.name,go:()=>this.enter(d)})}
+  // An offer that is up stays up while he creeps, so it cannot vanish under his finger.
   prompt(){
-    const g=this.game,h=g.hero;g.prompt=undefined;this.spots=this.offers();if(this.menu||this.bowl)return;
+    const g=this.game,h=g.hero,had=g.prompt;g.prompt=undefined;this.spots=this.offers();if(this.menu||this.bowl)return;
     const c=g.riding,any=this.spots.find(s=>s.now);if(any){g.prompt=any;return}
-    if(h.state==="tumble"||h.state==="chute"||c&&speed(c)>4||!c&&h.state!=="foot"&&h.state!=="swim")return;let best:Spot|undefined,cost=Infinity;
+    if(h.state==="tumble"||h.state==="chute"||c&&speed(c)>(had?6:4)||!c&&h.state!=="foot"&&h.state!=="swim")return;let best:Spot|undefined,cost=Infinity;
     this.spots.forEach((s,i)=>{const d=gap(s,h);if(c&&!s.ride||d>s.r||s.y!==undefined&&Math.abs(s.y-h.y)>3)return;const k=d+(s.ride?-3:0)+i*.01;if(k<cost){cost=k;best=s}});
     // The car he was sent to comes before a door or a chat. The one he has just got out of comes after both.
     if(!c){const {goal}=this,v=g.beside(goal);if(v&&(v===goal||g.gap(v,h)+(v.left&&g.time-v.left<8?2:0)<cost))best={x:v.x,z:v.z,r:0,text:this.label(v),go:()=>g.enter(v)}}

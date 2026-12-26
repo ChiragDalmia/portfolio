@@ -83,7 +83,7 @@ export class Game {
     if(this.busy){this.buffered=0;this.spent=true;input={...idle,view:input.view}}
     else if(again)this.reset();
     // E takes what is in front of him, and hits when nothing is.
-    else if(press&&this.prompt&&(this.prompt.now||h.state!=="ride"||speed(this.riding!)<4)){this.spent=true;const {go}=this.prompt;this.prompt=undefined;go()}
+    else if(press&&this.prompt&&(this.prompt.now||h.state!=="ride"||speed(this.riding!)<7)){this.spent=true;const {go}=this.prompt;this.prompt=undefined;go()}
     else if(press&&(h.state==="foot"||h.state==="swim")&&h.swing<=.12)this.punch();
     if(h.state==="ride")this.drive(dt,input,jump&&!this.busy);else this.foot(dt,input,jump&&!this.busy);
     this.zip.x=h.x;this.zip.y=h.y;this.zip.z=h.z;
