@@ -70,7 +70,8 @@ export class Pose {
     const {q,w,p}=this,a=parents[b],o=b*3,c=a*3;times(w,a*4,q,b*4,w,b*4);spin(w,a*4,joints[o]-joints[c],joints[o+1]-joints[c+1],joints[o+2]-joints[c+2]);p[o]=p[c]+V[0];p[o+1]=p[c+1]+V[1];p[o+2]=p[c+2]+V[2];
   }
   // The other way about: from turns in the world to turns between bones.
-  unfold(){const {q,w}=this;for(let b=1;b<count;b++){const a=parents[b]*4;R[0]=-w[a];R[1]=-w[a+1];R[2]=-w[a+2];R[3]=w[a+3];times(R,0,w,b*4,q,b*4)}q.set(w.subarray(0,4))}
+  // A turn that is not quite a turn would grow a little every frame until the body burst, so each is made whole first.
+  unfold(){const {q,w}=this;for(let i=0;i<count*4;i+=4){const l=hypot(w[i],w[i+1],w[i+2],w[i+3])||1;w[i]/=l;w[i+1]/=l;w[i+2]/=l;w[i+3]/=l}for(let b=1;b<count;b++){const a=parents[b]*4;R[0]=-w[a];R[1]=-w[a+1];R[2]=-w[a+2];R[3]=w[a+3];times(R,0,w,b*4,q,b*4)}q.set(w.subarray(0,4))}
   // Bend a leg or an arm so its end lands on a point, keeping the way its middle joint already points unless told otherwise.
   reach(a:number,b:number,c:number,x:number,y:number,z:number,pole?:readonly number[]){
     const {w,p}=this,A=a*3,B=b*3,C=c*3,ax=p[A],ay=p[A+1],az=p[A+2],u=hypot(p[B]-ax,p[B+1]-ay,p[B+2]-az),v=hypot(p[C]-p[B],p[C+1]-p[B+1],p[C+2]-p[B+2]);
