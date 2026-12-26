@@ -120,3 +120,11 @@ test("whoever is thrown out of a car stays in the picture until he is up again",
     if(i<90||h.state!=="tumble")continue;n++;const x=h.x-l.x,z=h.z-l.z,go=x*Math.sin(l.yaw)+z*Math.cos(l.yaw),turn=Math.atan2(h.y+.2-l.y,go)+l.pitch;if(go<1.5||Math.abs(turn)>l.fov*Math.PI/360)low++}
   assert.ok(n>20,"he never fell");assert.ok(low<n*.1,`out of the picture for ${low} of ${n} frames`);
 });
+test("in an alley with a wall right at his shoulder the camera changes sides instead of standing in the wall",()=>{
+  let seen=0;const bad=[];
+  for(const b of city.blocks){if(b.kind!=="wall"||b.top<9||b.base>1||b.w<14||b.d<14||seen>400)continue;
+    for(const s of [-1,1])for(const t of [-.25,.1,.3]){const c=Math.cos(b.yaw),n=Math.sin(b.yaw),a=s*(b.w/2+.36),k=b.d*t,x=b.x+c*a+n*k,z=b.z-n*a+c*k;if(!stand(x,z))continue;
+      // Along the wall, either way, there is always room behind him.
+      for(const yaw of [0,.35,-.35].flatMap(o=>[b.yaw+o,b.yaw+Math.PI+o])){const back=[1,2,3,4,5].some(i=>world.hit(x-Math.sin(yaw)*i,z-Math.cos(yaw)*i,.3,hero.y,1.7));if(back)continue;seen++;const l=camera(yaw);if(l.inside||l.near>.3)bad.push([x.toFixed(1),z.toFixed(1),yaw.toFixed(1),l.near.toFixed(1)].join())}}}
+  assert.ok(seen>60,"places "+seen);assert.deepEqual(bad,[]);
+});

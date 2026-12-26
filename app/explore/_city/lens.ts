@@ -60,7 +60,7 @@ const rough={asphalt:.012,pavement:.05,wood:.11,grass:.17,sand:.13,water:0};
 let chase:typeof import("./wing").wing|undefined,asked=false;
 // One camera for every body. It leads fast things, frames slow ones and never enters a wall.
 export class Lens {
-  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;near=close;rear=0;rode="";turn?:number;round?:number;due=0;still=true;inside=false;lane=false;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;fell=false;over=0;clear=1;wide=0;
+  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;near=close;rear=0;rode="";turn?:number;round?:number;due=0;still=true;inside=false;lane=false;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;fell=false;over=0;clear=1;wide=0;lean=1;shift=1;
   walls=new Walls();
   constructor(game:Game){this.yaw=game.hero.yaw;this.snap(game)}
   snap(game:Game){this.still=true;this.update(game,1/60,16/9,false)}
@@ -141,7 +141,19 @@ export class Lens {
     // A foot of shoulder keeps the horizon and the road in view.
     // While somebody talks to him it moves out wider, so that they are not behind his back.
     const face=kind==="foot"&&v<1.5&&game.actors.some(a=>a.said>game.time&&Math.abs(a.x-h.x)<3.2&&Math.abs(a.z-h.z)<3.2);this.wide+=((face?.42:0)-this.wide)*(cut?1:1-Math.exp(-dt*3));
-    const side=kind==="foot"&&h.state!=="swim"?.52+this.wide:0;
+    // Close beside a wall it changes over to his other shoulder. Where even that would stand in the wall, it slides out along it.
+    let side=kind==="foot"&&h.state!=="swim"?.52+this.wide:0;
+    if(side&&!indoors){
+      const o=this.walls?.about(game,h.x,h.y,h.z),s=Math.sin(this.yaw)*flat,k=Math.cos(this.yaw)*flat,least=2/this.far;
+      const room=(lean:number)=>{
+        const x=-Math.cos(this.yaw)*lean*side-s,z=Math.sin(this.yaw)*lean*side-k;if(w.hit(this.ax+x*least,this.az+z*least,.26,h.y+2.4,.4,0))return -1;
+        let t=Math.min(1,(o?.ray(this.ax,this.ay,this.az,x,up,z)??1)-.35/this.far);for(let i=2;i<=8&&t>i/8;i++)if(w.hit(this.ax+x*i/8,this.az+z*i/8,.26,this.ay+up*i/8-.3,.6,0))t=(i-1)/8;return t;
+      };
+      let most=room(this.lean);
+      if(most<.9){for(const a of [1,-1,-2,2,-3,3]){if(Math.abs(a)>1&&most>=0)break;const t=room(a);if(t>most+.12){most=t;this.lean=a}}}
+      else if(this.lean!==1){const a=Math.sign(this.lean);if(room(1)>.98)this.lean=1;else if(a!==this.lean&&room(a)>.9)this.lean=a}
+      this.shift+=(this.lean-this.shift)*(cut?1:1-Math.exp(-dt*4));side*=this.shift;
+    }else this.shift=this.lean=1;
     // With a wall or a shelf at its back it goes round him, the shorter way, until it has room again. It looks where he will be a moment from now, too.
     if(indoors){
       const long=Math.hypot(side,flat,up),sees=(turn:number)=>Math.min(...[0,.35].map(soon=>this.room(indoors,h,this.yaw+turn,side,flat,up,.1,soon)))*long,now=sees(0);
