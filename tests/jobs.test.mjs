@@ -83,3 +83,18 @@ test("a taxi fare is picked up, dropped off and paid",()=>{
 });
 test("a car with unpaid bills goes back to Nana",()=>{const t=start(all),{b,g}=t;b.fetch("own-moto","motorbike");b.go(()=>g.actor("nana"),6,{seconds:200});b.off();b.press("Talk to Nana",()=>g.actor("nana"),{near:1.4});b.choose("Recover");b.board("own-moto",{seconds:60});work(t,"tow");assert.ok(g.cash>120,"paid "+(g.cash-100))});
 test("guests see the water and pay for it",()=>{const t=start(all),{b,g}=t;b.press("Talk to Cap",()=>g.actor("ferro"),{near:1.4,seconds:200});b.choose("Take guests");work(t,"boat");assert.ok(g.cash>120,"paid "+(g.cash-100))});
+test("a parcel is carried in his arms to somebody who waits at the door, and his hands are free afterwards",()=>{
+  const {town,b,g}=start();put(g,{x:30,z:-150});b.wait(.2);town.jobs.start("courier");b.wait(.1);const j=town.jobs.now,d=j.door;assert.equal(g.hero.clip,"carry");
+  put(g,{x:d.x+Math.sin(d.yaw)*7,z:d.z+Math.cos(d.yaw)*7,y:d.y});b.wait(.3);assert.ok(j.taker&&Math.hypot(j.taker.x-d.x,j.taker.z-d.z)<1,"nobody came to the door");
+  put(g,{x:d.x+Math.sin(d.yaw)*1.4,z:d.z+Math.cos(d.yaw)*1.4,y:d.y});b.wait(.2);assert.match(g.prompt.text,/parcel/i);b.tap("act");assert.ok(g.cash>0);assert.notEqual(g.hero.clip,"carry");assert.ok(!j.taker.stay);
+});
+test("a reload puts him back behind the same wheel, at the same hour, in the same rain",()=>{
+  const {town,b,g}=start({hour:21});put(g,{x:30,z:-150});const c=g.car("mine","coupe",30,-150,0,"#ff7fa5");g.enter(c);b.wait(1.5);Object.assign(town.sky,{wet:true,next:1e9,air:{wet:1,rain:.7,fog:.1}});b.wait(.1);
+  const left=structuredClone(town.save());assert.deepEqual(left.ride,{model:"coupe",color:"#ff7fa5"});assert.equal(left.rain,.7);
+  const next=new Town(city,left);put(next.game,g.hero);next.arrive(left.ride);const r=next.game.riding;assert.deepEqual([r?.model,r?.color,next.sky.wet],["coupe","#ff7fa5",true]);assert.equal(next.game.hero.board,undefined);assert.ok(!next.game.cars.some(o=>o!==r&&Math.hypot(o.x-r.x,o.z-r.z)<4),"something stands in it");
+  g.leave(true);b.wait(1);assert.equal(town.save().ride,undefined);
+});
+test("fewer people are out on a wet night than on a dry afternoon",()=>{
+  const out=save=>{const {town,b,g}=start(save);put(g,{x:86,z:-330});if(save.rain)town.sky.next=1e9;b.wait(1);return g.actors.filter(a=>!a.fixed&&a.x>74&&Math.hypot(a.x-86,a.z+330)<90).length},day=out({hour:14}),night=out({hour:23,rain:.8});
+  assert.ok(day>5&&night<day*.7,night+" at night, "+day+" by day");
+});

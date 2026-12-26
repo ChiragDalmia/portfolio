@@ -5,7 +5,7 @@ export const PELVIS=0,SPINE=1,WAIST=2,CHEST=3,NECK=4,HEAD=5,CLAV=[6,10],ARM=[7,1
 export const parents=[-1,0,1,2,3,4,3,6,7,8,3,10,11,12,0,14,15,16,0,18,19,20,...[9,13].flatMap(h=>Array.from({length:15},(_,i)=>i%3?-2:h)),5,5,52,53,52,53,5,5,5,5,5,5].map((p,i)=>p===-2?i-1:p);
 type Head={name:string;n:number;fps:number;loop:boolean;dist:number;still:number[]};
 export type Move=Head&{time:number;keys:Float32Array;at:Int32Array;roots:Float32Array;down:Uint8Array};
-const {hypot,sqrt,sin,cos,acos,abs,min,max,exp,PI}=Math;
+const {hypot,sqrt,sin,cos,abs,min,max,exp,PI}=Math;
 
 export function readMoves(data:ArrayBuffer):Move[]{
   const cut=new DataView(data).getUint32(0,true)+4,heads:Head[]=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,cut-4))),body=new Uint8Array(data,cut);

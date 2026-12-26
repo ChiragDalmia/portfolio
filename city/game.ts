@@ -232,7 +232,7 @@ export class Game {
   }
   // The side of it he is nearest to. From the far end of it he needs a moment longer to walk round.
   door(c:Vehicle,h:{x:number;y:number;z:number;yaw:number},out:boolean):Boarding{const dx=h.x-c.x,dz=h.z-c.z;return {car:c.id,side:dx*Math.cos(c.yaw)-dz*Math.sin(c.yaw)>0?1:-1,t:0,last:out?.5:clamp(.45+Math.hypot(dx,dz)*.2,.7,1.15),out,x:h.x,y:h.y,z:h.z,yaw:h.yaw}}
-  spare(ok=(_:Actor)=>true){
+  spare(ok:(a:Actor)=>boolean=()=>true){
     // The furthest passer-by quietly becomes whoever was at the wheel.
     let best:Actor|undefined,far=90;for(const a of this.actors)if(!a.fixed&&a.floor===undefined&&a.kind!=="goon"&&ok(a)){const d=Math.hypot(a.x-this.hero.x,a.z-this.hero.z);if(d>far){far=d;best=a}}return best;
   }

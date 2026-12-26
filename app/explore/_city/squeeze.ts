@@ -1,7 +1,6 @@
 import * as T from "./engine";
 
 // Pictures travel as small AVIF files and are packed into the blocks a graphics card reads by the card itself, so a street full of people costs a quarter of the memory and no thread stops to do it.
-type Squeezed=T.Texture;
 const cover=`#version 300 es
 void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}`;
 // What one corner of the finished picture holds. COAT is colour and skin, the other is shine and the two slopes of the relief.

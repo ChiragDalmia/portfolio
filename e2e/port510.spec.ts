@@ -42,7 +42,7 @@ test("nothing moves, boards or turns until a button says so",async({page},info)=
   await press(page,"KeyE",hand);expect(await peek(page)).toMatchObject({state:"ride",ride:"moto"});
   const from=await peek(page);await run(page,1);expect(moved(from,await peek(page))).toBeLessThan(.3);
   if(!thumbs(hand)){await page.keyboard.down("KeyW");await run(page,1.5);await page.keyboard.up("KeyW");const on=await peek(page);expect(moved(from,on)).toBeGreaterThan(4);expect(Math.abs(on.yaw-from.yaw)).toBeLessThan(.02)}
-  thumbs(hand)?await press(page,"Space",hand):await press(page,"KeyE",hand);expect((await peek(page)).state).not.toBe("ride");
+  await press(page,thumbs(hand)?"Space":"KeyE",hand);expect((await peek(page)).state).not.toBe("ride");
 });
 test("the map opens with one key, one click sets the way and stamps change settings",async({page},info)=>{
   test.skip(thumbs(info.project.name));await enter(page);
