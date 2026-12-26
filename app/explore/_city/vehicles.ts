@@ -25,16 +25,20 @@ class Kind {
 }
 export class Vehicles {
   group=new T.Group();frames=new Map<string,Frame>();kinds=new Map<string,Kind>();states=new Map<string,State>();
-  cells:Float32Array;fleet:T.DataTexture;rows:number;used=0;light:Light;small:boolean;fine:boolean;free=false;shades:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;
+  cells:Float32Array;fleet:T.DataTexture;rows:number;used=0;light:Light;small:boolean;blank:Level;free=false;shades:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;
   wishes:{kind:Kind;level:number;rank:number}[]=[];busy=0;open=false;now=0;
-  round:T.WebGLCubeRenderTarget;eyes:T.CubeCamera;side=0;turns=0;shared:Record<string,T.IUniform>;shade:T.ShaderMaterial;
+  round:T.WebGLCubeRenderTarget;eyes:T.CubeCamera;side=0;turns=0;shared:Record<string,T.IUniform>;solid:T.ShaderMaterial;glass:T.ShaderMaterial;cast:T.ShaderMaterial;
   // Where the speed plate is fixed, ready to hand to a mesh.
   badge=new T.Matrix4();plated="";
   constructor(scene:T.Scene,light:Light,game:Game,small:boolean,fine:boolean){
     this.light=light;this.small=small;this.rows=Math.max(48,game.cars.length+16);this.cells=new Float32Array(this.rows*width*4);this.fleet=this.table();
     this.round=new T.WebGLCubeRenderTarget(small?64:128,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});this.eyes=new T.CubeCamera(.3,420,this.round);
     this.shared={...light,fleet:{value:this.fleet},round:{value:this.round.texture},rounded:{value:0},prints:{value:printed()}};
-    this.fine=fine;this.shade=new T.ShaderMaterial({vertexShader:body,fragmentShader:shade,defines:{CAST:1},side:T.DoubleSide,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.2,polygonOffsetUnits:2});
+    // The whole fleet shares three materials. A blank with nothing to show stands in for it, so they are compiled before the first car is here.
+    const {shared:uniforms}=this,defines:Record<string,number>={CITY:1,BONES:1,...fine?{SOFT:1}:{}},side=T.DoubleSide,common={vertexShader:body,fragmentShader:look,uniforms,side};this.solid=new T.ShaderMaterial({...common,defines});
+    this.glass=new T.ShaderMaterial({...common,defines:{...defines,GLASS:1},transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor});
+    this.cast=new T.ShaderMaterial({vertexShader:body,fragmentShader:shade,uniforms:{fleet:uniforms.fleet},defines:{CAST:1},side,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.2,polygonOffsetUnits:2});
+    this.blank=this.make({place:new Int16Array(12),slope:new Int16Array(6),ink:new Uint8Array(12),skin:new Uint8Array(12),index:new Uint16Array(6),solid:3,box:[[0,0,0],[1,1,1]]} as unknown as CarMesh);
     const g=new T.InstancedBufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array([-1,0,-1,-1,0,1,1,0,1,1,0,-1]),3));g.setIndex([0,1,2,0,2,3]);g.setAttribute("row",new T.InstancedBufferAttribute(Float32Array.from({length:this.rows},(_,i)=>i),1));
     this.shades=new T.Mesh(g,new T.ShaderMaterial({...under,uniforms:{fleet:this.shared.fleet},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));this.shades.frustumCulled=false;this.shades.renderOrder=1;this.group.add(this.shades);
     scene.add(this.group);
@@ -56,11 +60,10 @@ export class Vehicles {
   private make(d:CarMesh):Level{
     const g=new T.InstancedBufferGeometry(),rows=new T.InstancedBufferAttribute(new Float32Array(this.rows*2),2);rows.setUsage(T.DynamicDrawUsage);
     g.setAttribute("place",new T.BufferAttribute(d.place,4));g.setAttribute("slope",new T.BufferAttribute(d.slope,2));g.setAttribute("ink",new T.BufferAttribute(d.ink,4,true));g.setAttribute("skin",new T.BufferAttribute(d.skin,4,true));g.setAttribute("row",rows);g.setIndex(new T.BufferAttribute(d.index,1));g.instanceCount=0;
-    const size={value:new T.Vector3(d.box[1][0],d.box[1][1]*.5,(d.box[1][2]-d.box[0][2])/2)},uniforms={...this.shared,size},defines:Record<string,number>={CITY:1,BONES:1,...this.fine?{SOFT:1}:{}};
     const mesh=(material:T.ShaderMaterial,from:number,count:number)=>{const o=new T.Mesh(g,material);o.frustumCulled=false;o.onBeforeRender=()=>g.setDrawRange(from,count);this.group.add(o);return o};
-    const solid=mesh(new T.ShaderMaterial({vertexShader:body,fragmentShader:look,uniforms,defines,side:T.DoubleSide}),0,d.solid);solid.layers.enable(MIRROR);
-    let glass:T.Mesh|undefined;if(d.solid<d.index.length){glass=mesh(new T.ShaderMaterial({vertexShader:body,fragmentShader:look,uniforms,defines:{...defines,GLASS:1},side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}),d.solid,d.index.length-d.solid);glass.renderOrder=2}
-    const cast=this.shade.clone();cast.uniforms={fleet:this.shared.fleet,size};const shadow=mesh(cast,0,d.solid);shadow.layers.set(MOVING);
+    const solid=mesh(this.solid,0,d.solid);solid.layers.enable(MIRROR);
+    let glass:T.Mesh|undefined;if(d.solid<d.index.length){glass=mesh(this.glass,d.solid,d.index.length-d.solid);glass.renderOrder=2}
+    const shadow=mesh(this.cast,0,d.solid);shadow.layers.set(MOVING);
     return {mesh:d,geometry:g,rows,solid,glass,shadow,n:0};
   }
   state(c:Vehicle):State{
@@ -125,13 +128,13 @@ export class Vehicles {
     const at=l.mesh===kind.levels[2]?.mesh?2:l.mesh===kind.levels[1]?.mesh?1:0;if(s.detail!==at){s.was=time-s.seen<.2?s.detail:-1;s.detail=at;s.fade=s.was<0?1:0}s.seen=time;s.fade=Math.min(1,s.fade+dt/.22);
     const row=this.used++,blink=Math.sin(time*8.4+s.seed*6)>0?6:0,dark=clamp((night-.22)*5),lamps=rode&&!c.sunk?1:0,hazard=c.harm>=1||c.daze>0&&!own?1:0,side=!own&&Math.abs(c.spin)>.3&&Math.abs(f)>1?Math.sign(c.spin):0;
     this.fill(l,s,frame.at,row*width*4,{time,steer,spin:s.travel,prop:c.driver||own?time*31:0,heave,dive,lean:wheels?sway:lean},[lamps*(1.2+dark*9),lamps*(c.held?1:s.brake),blink*(hazard||(side>0?1:0)),blink*(hazard||(side<0?1:0)),lamps&&f<-.5?5:0,lamps*dark*1.5],c.harm,veil,clamp(Math.abs(f)/78),dark*lamps,frame);
-    this.scars(c,row*width*4);const o=row*width*4,[bx,,bz]=l.mesh.box[1];this.cells[o+59]=wet;this.cells[o+60]=bx-.08;this.cells[o+62]=bz;this.cells[o+63]=boat||spec.kind==="plane"?0:c.ground?1:clamp(1-c.air*3);
+    this.scars(c,row*width*4);const o=row*width*4;this.cells[o+59]=wet;this.cells[o+63]=boat||spec.kind==="plane"?0:c.ground?1:clamp(1-c.air*3);
     this.put(l,row,s.fade);if(s.fade<1){const old=kind.levels[s.was];if(old)this.put(old,row,s.fade-1.001)}
   }
   private scars(c:Vehicle,o:number){const list=(c as {dents?:number[][]}).dents??[];for(let i=0;i<dents;i++){const d=list[i],k=o+(8+i)*4;for(let j=0;j<4;j++)this.cells[k+j]=d?d[j]:0}}
   private fill(l:Level,s:State,at:T.Matrix4,o:number,r:{time:number;steer:number;spin:number;prop:number;heave:number;dive:number;lean:number},[head,brake,left,right,back,tail]:number[],harm:number,veil:number,speed:number,glow:number,frame?:Frame){
     const c=this.cells,w=at.elements,{joints}=l.mesh;for(let i=0;i<3;i++){c[o+i*4]=w[i];c[o+i*4+1]=w[i+4];c[o+i*4+2]=w[i+8];c[o+i*4+3]=w[i+12]}
-    const hide=hides[Math.floor(s.seed*hides.length)];c.set([s.paint.r*.86,s.paint.g*.86,s.paint.b*.86,.12+s.seed*.25,s.trim.r,s.trim.g,s.trim.b,harm,head,brake,left,right,back,tail,s.seed,veil,hide.r,hide.g,hide.b,0],o+12);c.set([speed,.12+speed*.6,glow,0,0,0,0,0],o+56);
+    const hide=hides[Math.floor(s.seed*hides.length)];c.set([s.paint.r*.86,s.paint.g*.86,s.paint.b*.86,.12+s.seed*.25,s.trim.r,s.trim.g,s.trim.b,harm,head,brake,left,right,back,tail,s.seed,veil,hide.r,hide.g,hide.b,0],o+12);const [low,high]=l.mesh.box;c.set([speed,.12+speed*.6,glow,0,high[0],high[1]*.5,(high[2]-low[2])/2,0],o+56);
     for(let j=1;j<joints.length;j++){
       const [name,up,place]=joints[j],k=o+(first+j*2)*4;let [x,y,z]=place;q.identity();
       // The body heaves and rolls while every wheel stays on the road.
@@ -163,5 +166,5 @@ export class Vehicles {
     for(let i=this.turns<6?6:1;i>0;i--){round.texture.generateMipmaps=i===1;renderer.setRenderTarget(round,this.side);renderer.render(scene,eyes.children[this.side] as T.Camera);this.side=(this.side+1)%6;this.turns++}
     renderer.setRenderTarget(was);renderer.autoClear=clear;for(const o of left)o.visible=true;this.group.visible=true;this.shared.rounded.value=1;
   }
-  dispose(){this.group.removeFromParent();this.round.dispose();this.fleet.dispose();for(const k of this.kinds.values())for(const l of k.levels)if(l){l.geometry.dispose();for(const o of [l.solid,l.glass,l.shadow])(o?.material as T.Material|undefined)?.dispose()}}
+  dispose(){this.group.removeFromParent();this.round.dispose();this.fleet.dispose();for(const k of this.kinds.values())for(const l of k.levels)l?.geometry.dispose();this.blank.geometry.dispose();for(const m of [this.solid,this.glass,this.cast])m.dispose()}
 }
