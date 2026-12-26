@@ -49,8 +49,8 @@ export const lightRig=()=>({
 });
 export type Light=ReturnType<typeof lightRig>;
 
-const day=new T.Color(.82,1,1.2),dusk=new T.Color(1.06,.69,.4),dark=new T.Color(.012,.018,.036),grey=new T.Color(.52,.57,.62),greyDark=new T.Color(.012,.016,.026);
-const noon=new T.Color(.15,.34,.78),even=new T.Color(.25,.4,.58),night=new T.Color(.0025,.0045,.013),cover=new T.Color(.26,.31,.38);
+const day=new T.Color(.82,1,1.2),dusk=new T.Color(1.06,.69,.4),dark=new T.Color(.03,.036,.062),grey=new T.Color(.52,.57,.62),greyDark=new T.Color(.024,.028,.042);
+const noon=new T.Color(.15,.34,.78),even=new T.Color(.25,.4,.58),night=new T.Color(.005,.009,.026),cover=new T.Color(.26,.31,.38);
 const amber=new T.Color(1.5,.62,.16),pale=new T.Color(1,.92,.76),tmp=new T.Color();
 export const rise=5.9,set=18.9;
 export function sunAt(hour:number,out=new T.Vector3(),sea=false){
@@ -69,10 +69,10 @@ export function daylight(u:Light,hour:number,weather:{cover:number;sea?:boolean}
   const nightly=1-u.sun.value,direct=smooth((h-.005)/.09);
   u.sunDir.value.copy(direct>.001?real:moon);
   // Low sun crosses more air, so it loses its blue long before its strength.
-  const s=direct>.001?direct*(3.1-.5*golden)*(1-c*.84):smooth((-h-.03)/.14)*.085*(1-c*.7);
+  const s=direct>.001?direct*(3.1-.5*golden)*(1-c*.84):smooth((-h-.03)/.14)*.2*(1-c*.7);
   if(direct>.001)u.key.value.set(s,(.92-.28*golden)*s,(.8-.5*golden)*s);
   else u.key.value.set(.55*s,.74*s,1.1*s);
-  const amb=mix(.05,.8,u.sun.value)*(1+.3*c*u.sun.value);
+  const amb=mix(.14,.8,u.sun.value)*(1+.3*c*u.sun.value);
   u.skyTop.value.set(mix(.62,mix(.76,.84,golden),up)*amb,mix(.8,mix(.94,.84,golden),up)*amb,mix(1.45,mix(1.12,1.02,golden),up)*amb);
   u.skyLow.value.set(mix(.6,mix(.66,.72,golden),up)*amb,mix(.58,mix(.6,.5,golden),up)*amb,mix(.9,mix(.52,.4,golden),up)*amb);
   u.mist.value.copy(dark).lerp(day,u.sun.value).lerp(dusk,golden*.74*clear);
@@ -80,7 +80,7 @@ export function daylight(u:Light,hour:number,weather:{cover:number;sea?:boolean}
   u.glow.value.copy(pale).lerp(amber,golden).multiplyScalar(up*clear*(1+golden*.35));
   u.zenith.value.copy(night).lerp(noon,u.sun.value).lerp(even,golden*.75*u.sun.value);
   u.zenith.value.lerp(tmp.copy(greyDark).lerp(cover,u.sun.value),c*.85);
-  u.lamp.value.set(1.2,.86,.5).multiplyScalar(smooth((.2-h)/.24+c*.16));
+  u.lamp.value.set(1.55,1.1,.64).multiplyScalar(smooth((.2-h)/.24+c*.16));
   // The eye opens up after dark, though never enough to turn night into day.
   u.exposure.value=mix(2.3,1.06-.02*golden,u.sun.value);
   return {up,golden,nightly,real};
@@ -89,7 +89,7 @@ export function daylight(u:Light,hour:number,weather:{cover:number;sea?:boolean}
 const look=new T.Matrix4(),q=new T.Quaternion(),centre=new T.Vector3(),back=new T.Vector3(),upward=new T.Vector3(0,1,0),origin=new T.Vector3();
 const bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
 type Cascade={target:T.WebGLRenderTarget;camera:T.OrthographicCamera;key:string};
-export type Caster=T.Mesh&{shade?:T.Material;parts?:number[]};
+export type Caster=T.Mesh&{shade?:T.Material;parts?:number[];trim?:boolean};
 // The runs of a tile's squares that a camera can see, in one matrix from the world to its picture.
 export function inside(parts:number[],m:ArrayLike<number>){
   const runs:{start:number;count:number;materialIndex:number}[]=[];
@@ -102,6 +102,7 @@ export function inside(parts:number[],m:ArrayLike<number>){
 }
 // A tile in the picture draws from its first square in sight to its last.
 export function pare(mesh:Caster,parts:number[]){
+  mesh.parts=parts;
   mesh.onBeforeRender=(_r,_s,eye)=>{
     const g=mesh.geometry;if(!(eye as T.PerspectiveCamera).isPerspectiveCamera){g.setDrawRange(0,Infinity);return}
     const runs=inside(parts,look.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse).elements),last=runs[runs.length-1];g.setDrawRange(runs[0]?.start??0,last?last.start+last.count-runs[0].start:0);
@@ -160,7 +161,8 @@ export class Shadows {
       if(drawFar){
         this.far.key=key;
         this.aim(this.far,centre.set(room?focus.x:fx,room?focus.y:Math.min(40,focus.y),room?focus.z:fz).clone(),reach,900,light.farMat.value);
-        renderer.setRenderTarget(this.far.target);renderer.render(scene,this.far.camera);
+        const fine=[...still].filter(m=>m.trim&&m.visible);for(const m of fine)m.visible=false;
+        renderer.setRenderTarget(this.far.target);renderer.render(scene,this.far.camera);for(const m of fine)m.visible=true;
       }
       if(near){
         const half=room||(this.small?25:34);

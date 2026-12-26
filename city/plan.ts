@@ -373,6 +373,13 @@ export function plan(works:Work[]=[]):Plan{
   // Nothing stands on a doorstep.
   for(const b of buildings)if(b.name){const p=step(b);for(let i=list.length;i--;)if(Math.hypot(list[i].x-p.x,list[i].z-p.z)<1.7&&!placed.has(list[i]))list.splice(i,1)}
   blocks.push(...footings(blocks,ground));
+  // Roads too narrow or too high for a lamp post have a lantern on a short post at the edge.
+  for(const t of tracks)if(t.way.kind==="bridge"||t.way.kind==="hill"||t.way.kind==="track")for(let s=18,i=0;s<t.length-14;s+=17,i++){
+    const p=along(t,s),q=offset(p,p.yaw,(i%2?1:-1)*(t.way.width/2-(t.way.kind==="bridge"?.05:-.7)),0),y=t.way.kind==="bridge"?p.y:ground(q.x,q.z);if(t.way.id==="pier"&&p.x>90)continue;
+    bits.push({kind:"drum",...q,y,yaw:0,w:.06,h:1.1,d:.05,color:"#3d4a50",glow:0,sides:6},{kind:"drum",...q,y:y+1.1,yaw:0,w:.13,h:.2,d:.11,color:"#ffd9a0",glow:200,sides:8},{kind:"drum",...q,y:y+1.3,yaw:0,w:.18,h:.07,d:.05,color:"#3d4a50",glow:0,sides:8});glows.push({...q,y:y+1.3,color:"#ffd9a0",r:7});
+  }
+  // Two under the pier, where the ramps leave no room for a post.
+  for(const s of [-1,1])glows.push({x:28,y:4.2,z:-250+s*13,color:"#ffd9a0",r:12});
   return {tracks,heights:h,zone,pads,bits,signals,blocks,buildings,props:list,signs,glows,parked,people,spots,ramps,parcels,works:huts};
 }
 // Where the planter on one side of a hotel's entrance tower stands, from the middle of the hotel.

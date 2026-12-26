@@ -117,7 +117,7 @@ vec3 surface(vec3 base,float rough,float metal,vec3 n,vec3 v,float cover,float o
   float nh=clamp(dot(n,h),0.,1.),lh=clamp(dot(sunDir,h),0.,1.),q=nh*nh*(a-1.)+1.;
   vec4 r=rough*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);
   vec2 e=vec2(-1.04,1.04)*(min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y)+r.zw;
-  vec3 c=base*(1.-metal)*(key*nl+amb)+key*nl*f*min(60.,a/(q*q*max(.1,lh*lh)*(rough*4.+2.)));
+  vec3 c=base*(1.-metal)*(key*nl+amb)+key*nl*f*min(mix(60.,.6,wet),a/(q*q*max(.1,lh*lh)*(rough*4.+2.)));
   if(rough<.62)amb=mix(mirrored(reflect(v,n),rough)*(.35+.65*open),amb,smoothstep(.0,.62,rough));
   return c+amb*(f*e.x+e.y);
 }

@@ -116,8 +116,12 @@ void street(vec2 p,vec3 spot,vec3 given,vec3 worn,vec4 g,vec4 f,vec4 m,float dis
   }
   float grey=dot(given,vec3(.333));vec3 dust=vec3(.17,.14,.105)*worn;
   base=mix(vec3(grey),given,.35)*.62*mix(vec3(1.),worn,.8)*(.78+.36*g.r+.34*(m.g-.5));rough=.88;
-  // Stones in the tar, close to the lens.
-  float stone=texture2D(grain,p*9.7).b*.5+texture2D(grain,p.yx*17.3).g*.5,show=1.-smoothstep(4.,16.,dist);base*=1.+(smoothstep(.38,.64,stone)-.45)*.5*show;
+  // Stones in the tar: one pattern laid three times, turned and sized so that no two ever line up.
+  if(detail>0.){
+    mat2 t1=mat2(.829,.559,-.559,.829)*1.37,t2=mat2(-.358,.934,-.934,-.358)*.53,t3=mat2(.98,-.199,.199,.98)*.131;
+    vec4 h1=skin(t1*p,t1*dx.xz,t1*dy.xz,7.),h2=skin(t2*p,t2*dx.xz,t2*dy.xz,7.),h3=skin(t3*p,t3*dx.xz,t3*dy.xz,7.);float seen=detail*(1.-smoothstep(70.,190.,dist));
+    base*=mix(1.,(h1.a*.9+h2.a*.7+h3.a*.4)*(.75+.5*f.g),.85*seen);s=((h1.rg*2.-1.)*t1*.5+(h2.rg*2.-1.)*t2*.9)*seen;rough=clamp(rough+(h1.b-.5)*.3*seen,.4,1.);
+  }
   float split=texture2D(grain,p*.031+.2).g,fill=smoothstep(.0065,.003,abs(split-.5))*smoothstep(.5,.58,g.b)*soft;base*=1.-.55*fill;rough-=.3*fill;
   if(given.g>max(given.r,given.b)*1.04&&broad>5.){
     float u=(on.y-.5)*broad,w=broad/(broad>11.5?4.:2.),l=(fract(u/w)-.5)*w,side=broad*.5-abs(u),track=exp(-pow((abs(l)-.8)/.3,2.))*soft,oil=exp(-l*l*9.)*(.3+g.b)*soft;

@@ -59,7 +59,7 @@ class Tally {
   }
 }
 export class Scenery {
-  light:CityLight;plan:Plan;group=new T.Group();loose=new T.Group();chunks:T.Object3D[]=[];still:Caster[]=[];moving:Caster[]=[];fields:Field[]=[];small:boolean;
+  light:CityLight;plan:Plan;group=new T.Group();loose=new T.Group();chunks:T.Object3D[]=[];trims:Caster[]=[];still:Caster[]=[];moving:Caster[]=[];fields:Field[]=[];small:boolean;
   wheel=new T.Group();cabins:T.InstancedMesh;rings:T.InstancedMesh;parcels:T.InstancedMesh;gulls:T.InstancedMesh;
   boards:T.Group[]=[];
   kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;bulbs:T.InstancedMesh;lampAt:{at:T.Vector4;of?:Prop}[]=[];hung:Float32Array;hid=new Set<Prop>();paint:T.ShaderMaterial;plain:T.ShaderMaterial;earth:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};beat=-1;tally:Tally;
@@ -89,8 +89,12 @@ export class Scenery {
   }
   lay(chunks:Chunk[]){
     for(const c of chunks){
-      const mesh=new T.Mesh(geometry(c),c.layer==="ground"?this.earth:this.paint) as Caster;mesh.position.set(c.x,0,c.z);mesh.scale.setScalar(cm);mesh.shade=this.cast;mesh.parts=c.parts;if(c.parts)pare(mesh,c.parts);
+      const mesh=new T.Mesh(geometry(c),c.layer==="ground"?this.earth:this.paint) as Caster;mesh.position.set(c.x,0,c.z);mesh.scale.setScalar(cm);mesh.shade=this.cast;if(c.parts)pare(mesh,c.parts);
       mesh.matrixAutoUpdate=false;mesh.updateMatrix();this.group.add(mesh);this.chunks.push(mesh);if(c.layer!=="ground"){mesh.layers.enable(STILL);this.still.push(mesh)}
+      if(c.trim?.length){
+        const g=new T.BufferGeometry(),{geometry:from}=mesh;for(const k in from.attributes)g.setAttribute(k,from.attributes[k]);g.setIndex(from.index);g.boundingSphere=from.boundingSphere;
+        const o=new T.Mesh(g,mesh.material) as Caster;o.position.copy(mesh.position);o.scale.copy(mesh.scale);o.matrixAutoUpdate=false;o.updateMatrix();o.shade=this.cast;pare(o,c.trim);o.layers.enable(STILL);o.trim=true;this.group.add(o);this.chunks.push(o);this.still.push(o);this.trims.push(o);
+      }
     }
   }
   solid(g:Geometry,x:number,y:number,z:number,parent:T.Object3D=this.group){
@@ -157,6 +161,8 @@ export class Scenery {
     games.rings.forEach((r,i)=>{const fresh=game.time-r.taken>20;this.rings.setMatrixAt(i,at(r.x,r.y,r.z,0,r.yaw,calm?0:time*.5,(fresh?cm:cm*.35)*r.size));this.rings.setColorAt(i,ink.set(fresh?"#ffb52e":"#4fe3ff").multiplyScalar(fresh?2.1+Math.sin(time*3+i)*.4:.8))});
     this.rings.instanceMatrix.needsUpdate=true;this.rings.instanceColor!.needsUpdate=true;
     let near=0;const {x:ex,z:ez}=this.light.eye.value;this.plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i)&&Math.hypot(p.x-ex,p.z-ez)<(this.small?120:260))this.parcels.setMatrixAt(near++,at(p.x,p.y+1+Math.sin(time*2.2+i)*.16,p.z,0,time*1.4+i,0,cm*1.25))});this.parcels.count=near;this.parcels.instanceMatrix.needsUpdate=true;
+    // Bolts, handles and thin edges are left out once they are smaller than a dot.
+    for(const o of this.trims)o.visible=Math.hypot(Math.max(0,Math.abs(o.position.x-ex)-80),Math.max(0,Math.abs(o.position.z-ez)-80))<(this.small?45:150);
     this.tally.update(town);this.change(time);
     const eye=this.light.eye.value,h=game.hero;
     this.boards.forEach(b=>{

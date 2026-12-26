@@ -29,7 +29,7 @@ function chair(k,{metalFrame="#e9e6df",of="canvas"}={}){
   else{k.of("wood","#ffffff",dye);slats(k,7,i=>[0,.448,.2-i*.066],[.46,.016,.05]);slats(k,4,i=>[0,.6+i*.085,-.215-i*.022],[.46,.06,.014])}
 }
 // Leafy cards round a heart, all lit as one crown.
-export function crown(k,blobs,each,size,tiles,{of="leaves",tone=[.74,1.06],flat=.72,seed=3,bend=.35}={}){
+export function crown(k,blobs,each,size,tiles,{tone=[.74,1.06],flat=.72,seed=3,bend=.35}={}){
   const r=random(seed);
   for(const [x,y,z,R,Y=R*flat] of blobs)for(let i=0;i<each;i++){
     const up=1-1.8*(i+.5)/each,a=i*2.4+x*5+seed,s=sqrt(max(0,1-up*up)),n=[sin(a)*s,up,cos(a)*s],q=size*(.75+r()*.5),deep=.62+.3*r(),lean=(r()-.5)*1.2,turn=(r()-.5)*1.1,tile=tiles[Math.floor(r()*tiles.length)];
