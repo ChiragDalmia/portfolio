@@ -248,6 +248,8 @@ const shops=new WeakMap<Story,Shop>(),here=(s:Story)=>{let k=shops.get(s);if(!k)
 const arrive=(s:Story)=>{if(!s.game.vehicle("b-coupe"))coupe(s,-114.5,-126.2,west)},enter=(s:Story)=>{const t=s.town,d=t.site("mango"),n=s.n;if(d&&!t.room&&n.cold){n.cold=0;t.enter(d)}
   // Out again, and a step clear of the awning, or the edge of it lies right across the picture.
   if(n.in&&!t.room)s.game.hero.z-=1.3;n.in=+!!t.room};
+// He is sent in here, so the door comes before the car, even one that is parked right up against it.
+const door=(s:Story):Spot[]=>{const t=s.town,d=t.site("mango");return d?[{...shop,r:2.6,text:"Go into Mango Records",go:()=>t.enter(d)}]:[]};
 const counter=(s:Story,aspect=1.6):Look|undefined=>{const k=here(s),r=k.room;if(!r||r!==s.town.room)return;const h=k.local(s.game.hero),x=h.x+4.6;
   // Nobody is at the counter yet, and Khan is standing next to the joke.
   if(k.joke&&k.post)return aspect<1?inside(s,[-4,1.95,5.3],[-1.62,1.15,1.45],52):inside(s,[-3.9,1.9,5.1],[-1.55,1.28,1.4],38);
@@ -264,7 +266,7 @@ const shift:Step={
   begin:s=>{
     sun(early);s.song="";shops.set(s,new Shop(s));arrive(s);s.n.cold=s.cold?1:0;if(!s.cold){const c=s.go("b-coupe"),x=c.x+Math.cos(c.yaw)*1.9,z=c.z-Math.sin(c.yaw)*1.9;s.put("khan",x,z,0);s.walk("khan",-107.6,-121.6,2.4)}
   },
-  spots:s=>{const k=here(s);if(!k.behind||k.mum||k.phase!=="shift")return [];return bins.map((b,i)=>({...k.at([b.x,9.6]),r:1.3,text:(i===k.disc?"Again: ":"Play something ")+b.name,go:()=>k.play(i)}))},
+  spots:s=>{const k=here(s);if(!s.town.room)return door(s);if(!k.behind||k.mum||k.phase!=="shift")return [];return bins.map((b,i)=>({...k.at([b.x,9.6]),r:1.3,text:(i===k.disc?"Again: ":"Play something ")+b.name,go:()=>k.play(i)}))},
   tick:(s,g,dt)=>{
     enter(s);const k=here(s),n=s.n;if(!k.open())return false;
     // Skeet is on his way out as they come in. On another take he has already been, and so has the joke.
@@ -327,14 +329,14 @@ const scene=(s:Story,pip=true)=>{
 };
 const list:Step={
   mark:[shop.x,-121.4,0],indoors:true,tall:true,
-  // A phone on its side looks a little lower, so the last line of the sheet is above what Pip says.
-  view:(s,aspect=1.6)=>{if(!here(s).room||here(s).room!==s.town.room)return;const wide=aspect>1.9;return aspect<1?inside(s,[eyes[0]-.16,1.8,eyes[1]+.3],[-2.2,.96,7.8],62):inside(s,[eyes[0],1.76,eyes[1]],[-2.2,wide?.76:.96,7.8],(wide?53:47)-4*(s.n.read??0))},
+  // A long low screen, like a phone on its side, looks a little lower, so the last line of the sheet is above what Pip says.
+  view:(s,aspect=1.6)=>{if(!here(s).room||here(s).room!==s.town.room)return;const wide=aspect>1.7;return aspect<1?inside(s,[eyes[0]-.16,1.8,eyes[1]+.3],[-2.2,.96,7.8],62):inside(s,[eyes[0],1.76,eyes[1]],[-2.2,wide?.76:.96,7.8],(wide?53:47)-4*(s.n.read??0))},
   todo:s=>{const {n}=s,r=n.read??0;return s.town.inside!=="mango"?"Go into Mango Records":!n.met||r>=1?"":n.look===2?"Say something to Pip":r<1/3?"Read the list while Pip talks":r<2/3?"Six cars. Keep reading":"Six cars, one ferry. Keep reading"},
   goal:shift.goal,
   begin:s=>{s.song="hush";again(s);scene(s);s.build("list");
     // Somebody parks it while he is busy.
     s.build("album")},
-  spots:s=>{const k=here(s),n=s.n;if(!n.met||n.wait||(n.read??0)>=1||n.look>2)return [];return n.look===1&&!s.game.acted?[]:[{...k.at(post),r:2,text:n.look===2?"Keep Pip talking":n.look===1?"Let go!":"Hold to read",go:()=>{if(n.look===2)n.ask=1}}]},
+  spots:s=>{const k=here(s),n=s.n;if(!s.town.room)return door(s);if(!n.met||n.wait||(n.read??0)>=1||n.look>2)return [];return n.look===1&&!s.game.acted?[]:[{...k.at(post),r:2,text:n.look===2?"Keep Pip talking":n.look===1?"Let go!":"Hold to read",go:()=>{if(n.look===2)n.ask=1}}]},
   tick:(s,g,dt)=>{
     enter(s);const k=here(s),n=s.n,t=g.time;if(!k.open())return false;k.light(dusk,"still");
     if(!n.met){n.met=1;n.look=n.read=n.up=0;n.wait=1;const kh=k.list.find(v=>v.id==="khan")!;kh.path=[[-.75,6.7]];pip(s)!.path=[line[0]];s.town.disc=.05;s.act();s.say("sideb-sign-1",.3)}

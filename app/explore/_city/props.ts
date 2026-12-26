@@ -512,10 +512,10 @@ function torch():Prop{
     const list=p.text?.split(",").map(Number);if(!p.on||!list||list.length<rays)return;const u=h/beam.far,warm=p.t,at=(i:number,k=1):[number,number]=>{const a=beam.half*(i/(rays-1)*2-1),d=list[i]/5*u*k;return [w/2-Math.sin(a)*d,h-Math.cos(a)*d]};
     const glow=g.createRadialGradient(w/2,h,0,w/2,h,h),tint=(a:number)=>`rgba(255,${Math.round(236-warm*92)},${Math.round(186-warm*140)},${a})`;glow.addColorStop(0,tint(.24));glow.addColorStop(.06,tint(.78+warm*.22));glow.addColorStop(.55,tint(.5+warm*.4));glow.addColorStop(.9,tint(.28+warm*.4));glow.addColorStop(1,tint(0));
     g.fillStyle=glow;g.beginPath();g.moveTo(w/2,h);for(let i=0;i<rays;i++)g.lineTo(...at(i));g.fill();
-    // Its sides fade over the last metre, and there is no light at all past where he can see.
-    g.globalCompositeOperation="destination-out";g.strokeStyle="rgba(0,0,0,.6)";g.beginPath();for(const i of [0,rays-1]){g.moveTo(w/2,h);g.lineTo(...at(i))}for(const m of [.4,.7,1,1.4,1.8]){g.lineWidth=m*u;g.stroke()}g.globalCompositeOperation="source-over";
+    // Its sides, and the edge of a shadow in it, fade over the last metre in steps too small to see, first in colour and then altogether, and there is no light at all past where he can see.
+    g.beginPath();for(const i of [0,rays-1]){g.moveTo(w/2,h);g.lineTo(...at(i))}for(let i=1;i<rays;i++)if(Math.abs(list[i]-list[i-1])>15){g.moveTo(...at(i-1));g.lineTo(...at(i))}g.lineCap="round";for(const how of ["source-atop","destination-out"] as const){g.globalCompositeOperation=how;for(let i=8;i;i--){g.globalAlpha=1-Math.sqrt(1-1/i);g.lineWidth=i*.28*u;g.stroke()}}g.globalAlpha=1;g.globalCompositeOperation="source-over";
   };
-  return {kit:kit(),moves:true,screens:[{at:[[0,.05,beam.far/2]],w:wide,h:beam.far,px:[Math.round(wide/beam.far*320),320],glow:.12,light:true,yaw:Math.PI,pitch:-Math.PI/2,key:p=>p.on?p.text+","+Math.round(p.t*8):"",draw}]};
+  return {kit:kit(),moves:true,screens:[{at:[[0,.05,beam.far/2]],w:wide,h:beam.far,px:[Math.round(wide/beam.far*320),320],glow:.1,light:true,yaw:Math.PI,pitch:-Math.PI/2,key:p=>p.on?p.text+","+Math.round(p.t*8):"",draw}]};
 }
 // Under the sheet: a yellow bonnet, a dark windscreen and a fare that has been running for years.
 // `t` lifts it: a little and the back hem is up in somebody's hands, all the way and the camera is in there with it.

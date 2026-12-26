@@ -95,6 +95,10 @@ test("wherever he parks to hear Khan out, no wall is in front of the camera",()=
     for(const aspect of [1.6,.46]){const v=s.now.view(s,aspect);assert.ok(v,"no two-shot at "+[x,z]);assert.ok(clear(g.world,c,{x:v[0],z:v[2]}),"a wall at "+[x,z,aspect])}
   }
 });
+test("with the car nose to the door, the door still opens",()=>{
+  const h=open("sideb",{take:7,limit:60}),{game:g,town,b}=h;b.wait(.5);town.exit();b.wait(.1);g.put(g.vehicle("b-coupe"),-105.6,-120.33,0);
+  for(const [x,z] of [[-104.1,-120.3],[-107,-119.7]]){Object.assign(g.hero,{x,z});b.wait(.1);assert.equal(g.prompt?.text,"Go into Mango Records")}
+});
 test("a record is judged once it has been heard, and nobody loses patience while it plays",()=>{
   const h=open("sideb",{take:7,limit:200}),{story:s,b,game:g}=h;let real,at=0;
   // Loudspeakers that need three seconds to change the record.
