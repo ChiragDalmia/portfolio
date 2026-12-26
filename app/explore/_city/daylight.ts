@@ -49,8 +49,8 @@ export const lightRig=()=>({
 });
 export type Light=ReturnType<typeof lightRig>;
 
-const day=new T.Color(.82,1,1.2),dusk=new T.Color(1.05,.62,.36),dark=new T.Color(.012,.018,.036),grey=new T.Color(.52,.57,.62),greyDark=new T.Color(.012,.016,.026);
-const noon=new T.Color(.15,.34,.78),even=new T.Color(.22,.34,.64),night=new T.Color(.0025,.0045,.013),cover=new T.Color(.26,.31,.38);
+const day=new T.Color(.82,1,1.2),dusk=new T.Color(1.06,.69,.4),dark=new T.Color(.012,.018,.036),grey=new T.Color(.52,.57,.62),greyDark=new T.Color(.012,.016,.026);
+const noon=new T.Color(.15,.34,.78),even=new T.Color(.25,.4,.58),night=new T.Color(.0025,.0045,.013),cover=new T.Color(.26,.31,.38);
 const amber=new T.Color(1.5,.62,.16),pale=new T.Color(1,.92,.76),tmp=new T.Color();
 export const rise=5.9,set=18.9;
 export function sunAt(hour:number,out=new T.Vector3(),sea=false){

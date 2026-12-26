@@ -72,7 +72,7 @@ export class Scene {
     scene.matrixWorldAutoUpdate=true;this.renderer.outputColorSpace=T.LinearSRGBColorSpace;
   }
   // The player's own body. The finer one follows by itself.
-  async body(){const p=this.people;await p.open();if(this.gone)return;await this.ready(p.group);if(this.gone)return;this.crowd=new Crowd(p,this.scenery.paint);setTimeout(()=>{if(!this.gone)p.rest().catch(()=>{})},900)}
+  async body(){const p=this.people;await p.open();if(this.gone)return;await this.ready(p.group);if(this.gone)return;await this.ready(new T.InstancedMesh(this.canopy.geometry,this.scenery.plain,1));if(this.gone)return;this.crowd=new Crowd(p,this.scenery.plain);setTimeout(()=>{if(!this.gone)p.rest().catch(()=>{})},900)}
   // Every event in the simulation has a look.
   play(e:Event,game:Game){this.effects?.play(this,e,game)}
   private crew(){const [W,I,E]=gear!,{scenery}=this,rooms=new I(this.scene,this.light,scenery.paint,scenery.cast,this.fine);void this.ready(rooms.shell);this.indoors=rooms;this.effects=E;this.weather=new W(this,this.town)}
@@ -123,7 +123,7 @@ export class Scene {
     // Not part of the first visit's download. Should it never arrive, the city simply stays plain.
     this.sent??=import("./bake").then(({Bake})=>{if(this.gone)return;this.bake=new Bake(this.renderer,this.light,this.small);this.baking=this.bake.steps(this.scene,this.scenery.chunks,()=>this.scenery.lit())},()=>{this.baking=null});
     if(this.baking?.next().done)this.baking=null;
-    if(this.baking===null)this.scenery.wares??=import("./wares").then(({Wares})=>{if(this.gone)return;const w=new Wares(this.scenery,this.light,this.small,this.fine);w.open(this.people.press,o=>this.ready(o),()=>{this.version++}).catch(e=>{if(!this.gone)console.warn(e)});return w});
+    if(this.baking===null)this.scenery.wares??=import("./wares").then(({Wares})=>{if(this.gone)return;const w=new Wares(this.scenery,this.light,this.small,this.fine,this.sky.water);w.open(this.people.press,o=>this.ready(o),()=>{this.version++}).catch(e=>{if(!this.gone)console.warn(e)});return w});
   }
   // The shaders of the next step up in quality, one at a time while the last one is still on the glass. True once it can be switched on without a jolt.
   finer(){
