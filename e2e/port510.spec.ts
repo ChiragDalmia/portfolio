@@ -8,7 +8,7 @@ const put=(page:Page,x:number,z:number,yaw=0)=>page.evaluate(([x,z,yaw])=>{const
 const hut=(page:Page,i:number)=>page.evaluate(i=>{const {id,title}=window.port510.game.plan.works[i],{x,z,yaw}=window.port510.town.doors.find(d=>d.name===title)!;return {id,title,x,z,yaw}},i);
 const moved=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(b.x-a.x,b.z-a.z);
 const stamp=(page:Page,name:string)=>page.evaluate(name=>{
-  const {s,box:b}=window.port510.scene.chart,q=s.box(["sound","music","captions","motion","graphics","text","look","invert","exit"].indexOf(name));
+  const {s,box:b}=window.port510.scene.chart,q=s.box(["sound","music","captions","motion","graphics","text","look","invert","hand","exit"].indexOf(name));
   return [(b.x+q.x/s.W*b.z+1)/2*innerWidth,(1-(b.y-q.y/s.H*b.w))/2*innerHeight,q.r*b.z/s.W*innerWidth] as const;
 },name);
 const cursor=(page:Page)=>page.evaluate(()=>{const {s,box:b,cursor:c}=window.port510.scene.chart;return [(b.x+c.x/s.W*b.z+1)/2*innerWidth,(1-(b.y-c.y/s.H*b.w))/2*innerHeight] as const});
@@ -42,7 +42,7 @@ test("nothing moves, boards or turns until a button says so",async({page},info)=
   await press(page,"KeyE",hand);expect(await peek(page)).toMatchObject({state:"ride",ride:"moto"});
   const from=await peek(page);await run(page,1);expect(moved(from,await peek(page))).toBeLessThan(.3);
   if(!thumbs(hand)){await page.keyboard.down("KeyW");await run(page,1.5);await page.keyboard.up("KeyW");const on=await peek(page);expect(moved(from,on)).toBeGreaterThan(4);expect(Math.abs(on.yaw-from.yaw)).toBeLessThan(.02)}
-  await press(page,"Space",hand);expect((await peek(page)).state).not.toBe("ride");
+  thumbs(hand)?await press(page,"Space",hand):await press(page,"KeyE",hand);expect((await peek(page)).state).not.toBe("ride");
 });
 test("the map opens with one key, one click sets the way and stamps change settings",async({page},info)=>{
   test.skip(thumbs(info.project.name));await enter(page);

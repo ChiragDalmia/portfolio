@@ -30,7 +30,7 @@ export class Particles {
       uniforms:{key,skyTop,direct,exposure},
       vertexShader:`
         attribute vec4 spot;attribute vec4 look;attribute vec4 tint;
-        varying vec2 uv0;varying vec4 ink;varying vec2 kind;varying float soft;
+        varying vec2 uv0;varying vec4 ink;varying vec2 kind;varying float soft;varying float seed;
         void main(){
           uv0=position.xy;ink=tint;kind=look.xy;
           vec4 eye=viewMatrix*vec4(spot.xyz,1.);
@@ -40,18 +40,21 @@ export class Particles {
           eye.xy+=p*spot.w;
           gl_Position=projectionMatrix*eye;
           // Paper up against the lens would be a coloured square over the picture.
-          ink.a*=look.x>1.5?smoothstep(1.6,4.5,-eye.z):smoothstep(.35,1.4,-eye.z);
+          ink.a*=look.x>1.5?smoothstep(1.6,4.5,-eye.z):smoothstep(.6,look.x<.5?3.2:1.4,-eye.z);seed=fract(look.z*1.7+tint.a*13.)*40.;
           // Smoke thins out where it meets the ground instead of being cut.
           float up=spot.y+(p.x*viewMatrix[1][0]+p.y*viewMatrix[1][1])*spot.w-look.w;
           soft=look.x<.5?up/(spot.w*.9+.02):1.;
         }`,
       fragmentShader:`
-        varying vec2 uv0;varying vec4 ink;varying vec2 kind;varying float soft;
+        varying vec2 uv0;varying vec4 ink;varying vec2 kind;varying float soft;varying float seed;
+        // Smoke and dust are torn at the edges and thicker in places.
+        float dot2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float cloud(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(dot2(i),dot2(i+vec2(1,0)),f.x),mix(dot2(i+vec2(0,1)),dot2(i+vec2(1,1)),f.x),f.y);}
         uniform vec3 key;uniform vec3 skyTop;uniform float direct;
         ${finish}
         void main(){
           float d=length(uv0),a=ink.a*smoothstep(0.,1.,soft);
-          if(kind.x<.5)a*=smoothstep(1.,.15,d);
+          if(kind.x<.5){float n=cloud(uv0*1.9+seed)*.62+cloud(uv0*4.3-seed)*.38;a*=smoothstep(1.,.1,d+(.5-n)*.75)*(.35+n*.95);}
           else if(kind.x<1.5)a*=smoothstep(1.,.72,d);
           else if(kind.x<2.5)a*=step(abs(uv0.y),.6);
           // A splinter of glass or paint: a crooked triangle that catches the light as it turns.

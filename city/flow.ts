@@ -73,10 +73,12 @@ export class Flow {
     else at(0,0,yaw+(g.rng()<.5?0:Math.PI),undefined,12);
     return out;
   }
+  // Fewer people are out after dark or in the rain, and next to nobody is on the sand.
+  dark=false;
   fill(at:Point,fresh:boolean,people:number){
-    const g=this.game,h=g.hero,w=g.world;let near=0,close=0;for(const a of g.actors)if(a.state!=="drive"){const d=Math.hypot(a.x-at.x,a.z-at.z);if(d<56)near++;if(d<28)close++}
+    const g=this.game,h=g.hero,w=g.world,dull=this.dark||w.wet>.4;people*=(this.dark?.72:1)*(1-.4*Math.min(1,w.wet));let near=0,close=0;for(const a of g.actors)if(a.state!=="drive"){const d=Math.hypot(a.x-at.x,a.z-at.z);if(d<56)near++;if(d<28)close++}
     const fx=Math.sin(g.view),fz=Math.cos(g.view),need=people*.55;if(near>=people*(close<need?1.35:1))return;
-    const free:Slot[]=[],by:Slot[]=[],start=g.tick<3?26:9;for(const dx of [-cell,0,cell])for(const dz of [-cell,0,cell])for(const s of this.around(at.x+dx,at.z+dz)){const d=Math.hypot(s.x-at.x,s.z-at.z);if(d<52&&Math.hypot(s.x-h.x,s.z-h.z)>start)(d<28?by:free).push(s)}
+    const free:Slot[]=[],by:Slot[]=[],start=g.tick<3?26:9;for(const dx of [-cell,0,cell])for(const dz of [-cell,0,cell])for(const s of this.around(at.x+dx,at.z+dz)){if(dull&&s.sand&&Math.abs(Math.floor(s.x*7+s.z*3))%5)continue;const d=Math.hypot(s.x-at.x,s.z-at.z);if(d<52&&Math.hypot(s.x-h.x,s.z-h.z)>start)(d<28?by:free).push(s)}
     if(near>=people)free.length=0;
     const idle=g.actors.filter(a=>!a.fixed&&!a.stay&&a.floor===undefined&&a.kind!=="goon"&&a.state==="stroll"&&Math.hypot(a.x-h.x,a.z-h.z)>110&&Math.hypot(a.x-at.x,a.z-at.z)>70);let line:number[][]|undefined;
     for(let n=fresh?Math.ceil(Math.max(people-near,need-close)):3,tries=fresh?90:9;n>0&&tries--&&idle.length;){

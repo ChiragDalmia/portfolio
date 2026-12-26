@@ -153,7 +153,7 @@ test("every ride, and Zip, survive being thrown at everything",()=>{
     const kind=specs[model]?.kind,c=kind&&g.car("test",model,0,0,0,"#fff");if(c)c.keep=true;
     for(let run=0;run<5;run++){
       if(h.ride)g.leave(true);let s;for(let i=0;i<90;i++){s=start(kind,run);Object.assign(c??h,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,state:"foot"});if(inside(c)<.05)break}
-      const v=c&&run%2===0?specs[model].top*1.2:0,o=c??h;Object.assign(o,{vx:Math.sin(s.yaw)*v,vz:Math.cos(s.yaw)*v,vy:0,ground:!s.air,px:s.x,pz:s.z,stuck:0,spin:0,sunk:0});if(c)g.enter(c);else h.stun=0;
+      const v=c&&run%2===0?specs[model].top*1.2:0,o=c??h;Object.assign(o,{vx:Math.sin(s.yaw)*v,vz:Math.cos(s.yaw)*v,vy:0,ground:!s.air,px:s.x,pz:s.z,stuck:0,spin:0,sunk:0});if(c){g.enter(c);h.board=undefined}else h.stun=0; // He is in the seat already.
       let input={...idle,y:1,sprint:true,view:s.yaw},from={...s},push=0,flips=0,last={x:0,z:0},hurt=-1;
       for(let i=0;i<60*9;i++){
         if(run===1&&i%25===0)input={x:rng()*2-1,y:rng()<.75?1:-1,sprint:rng()<.6,jump:c?false:rng()<.25,act:c?rng()<.25:false,view:rng()*6.283};
@@ -191,4 +191,17 @@ test("two minutes of random play never breaks the world",()=>{
 test("a wet road is a slippery one, and it dries again",()=>{
   const t=new Town(city),{world}=t.game;t.sky.air={wet:1,rain:.6,fog:.1};t.sky.next=1e9;for(let i=0;i<60*30;i++)t.step(1/60,{...idle});assert.ok(world.wet>.9,""+world.wet);
   t.sky.air={wet:0,rain:0,fog:0};for(let i=0;i<60*60;i++)t.step(1/60,{...idle});assert.ok(world.wet<.1,""+world.wet);
+});
+test("a driver stops for somebody who stands in the lane, sounds the horn and does not push him",()=>{
+  for(const off of [0,.8,1.5]){
+    const g=new Game(city),car=g.cars.find(c=>c.driver==="npc"),t=city.tracks.find(t=>t.way.id==="strip"),h=g.hero;g.cars=[car];g.place(car,t,300,1);
+    const s=Math.sin(car.yaw),c=Math.cos(car.yaw),x=car.x+s*45+c*off,z=car.z+c*45-s*off;Object.assign(h,{x,z,y:g.world.floor(x,z,car.y+1),vx:0,vz:0});let horn=0,least=99;
+    for(let i=0;i<60*12;i++){g.events.length=0;g.step(dt,idle);horn+=g.events.filter(e=>e.kind==="honk").length;least=Math.min(least,g.gap(car,h))}
+    assert.ok(Math.hypot(h.x-x,h.z-z)<.05,"he was pushed");assert.ok(least>1.2,`it came within ${least.toFixed(1)} m`);assert.ok(horn>=2,"no horn");assert.ok(speed(car)<.5);
+  }
+});
+test("a wreck stays a wreck until it is brought back or put away",()=>{
+  const g=new Game(city),c=g.car("test","sedan",108,174,-Math.PI/2,"#fff");c.y=g.world.floor(108,174,3);g.enter(c);g.hero.board=undefined;c.vx=-40;
+  for(let i=0;i<90;i++)g.step(dt,{...idle,y:1});assert.ok(c.dents?.length>1&&c.harm>.4,`${c.harm}`);g.leave(true);g.enter(c);assert.ok(c.dents?.length>1&&c.harm>.4,"getting in again mends nothing");
+  g.put(c,108,174,0,0);assert.equal(c.dents,undefined);assert.equal(c.harm,0);
 });

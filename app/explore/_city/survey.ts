@@ -7,7 +7,7 @@ import { font,sheet } from "./lettering";
 
 // The map of the town, drawn on paper. It is only needed once somebody opens it.
 const paper="#efeae0",ink="#191512",signal="#ffc51a",grey="#a49d92";
-const names:Record<Stamp,string>={sound:"SOUND",music:"MUSIC",captions:"CAPTIONS",motion:"MOTION",graphics:"PICTURE",text:"TEXT SIZE",look:"LOOK SPEED",invert:"FLIP LOOK",exit:"LEAVE"};
+const names:Record<Stamp,string>={sound:"SOUND",music:"MUSIC",captions:"CAPTIONS",motion:"MOTION",graphics:"PICTURE",text:"TEXT SIZE",look:"LOOK SPEED",invert:"FLIP LOOK",hand:"WALK LEFT",exit:"LEAVE"};
 const label=(g:CanvasRenderingContext2D,t:string,x:number,y:number,px:number,align:CanvasTextAlign="center",color=ink)=>{g.font=font(px);g.textAlign=align;g.textBaseline="middle";g.lineJoin="round";g.lineWidth=px*.3;g.strokeStyle=paper;g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y)};
 export function draw({W,H,u,title}:Sheet,plan:Plan,works:{title:string;x:number;z:number}[]){
   const c=sheet(W,H,true),g=c.getContext("2d")!;
@@ -20,7 +20,7 @@ export function draw({W,H,u,title}:Sheet,plan:Plan,works:{title:string;x:number;
   label(g,"SUNDIAL BEACH",...onto(u>1?{x:300,z:-534}:{x:262,z:-352}),34*u);
   if(works.length){const [a,b]=onto({x:works[0].x,z:-476});label(g,"BEACH HUTS",a+24*u,b,25*u,"left")}
   g.restore();g.strokeStyle=ink;g.lineWidth=6;g.strokeRect(edge,edge,span.x,span.z);
-  label(g,"PORT 510",...title,56*(1+(u-1)*.75));return c;
+  if(title)label(g,"PORT 510",...title,56*(1+(u-1)*.75));return c;
 }
 function icon(g:CanvasRenderingContext2D,id:Stamp,x:number,y:number,r:number,on:number,hot:boolean){
   g.save();g.translate(x,y);g.scale(r/54,r/54);r=54;
@@ -35,15 +35,15 @@ function icon(g:CanvasRenderingContext2D,id:Stamp,x:number,y:number,r:number,on:
   else if(id==="graphics"){for(let i=0;i<4;i++){g.globalAlpha=on===0?.95:i<on?1:.3;g.fillRect(-26+i*14,16-i*11,10,10+i*11)}g.globalAlpha=1;if(on===0){g.font=font(24);g.textAlign="center";g.fillText("AUTO",0,-14)}}
   else if(id==="text"){g.textAlign="center";g.textBaseline="middle";g.font=font([30,40,52][on]??40);g.fillText("Aa",0,2)}
   else if(id==="look"){g.beginPath();g.ellipse(0,-9,27,15,0,0,7);g.stroke();g.beginPath();g.arc(0,-9,6,0,7);g.fill();for(let i=0;i<3;i++){g.globalAlpha=i<on?1:.35;p(-21+i*15,16,-13+i*15,23,-21+i*15,30);g.stroke()}g.globalAlpha=1}
+  else if(id==="hand"){g.beginPath();g.roundRect(-31,-19,62,38,8);g.stroke();g.beginPath();g.arc(on>1?14:-14,0,9,0,7);g.fill()}
   else if(id==="invert"){p(-13,24,-13,-22);g.stroke();p(-24,-10,-13,-22,-2,-10);g.stroke();p(13,-24,13,22);g.stroke();p(2,10,13,22,24,10);g.stroke()}
   else{p(-24,-26,8,-26,8,26,-24,26);g.closePath();g.stroke();p(-6,0,30,0);g.stroke();p(18,-12,30,0,18,12);g.stroke()}
   g.restore();
 }
 // Everything that moves is drawn over the printed sheet.
 export function paint(m:Chart,game:Game,goal:Point|undefined,time:number){
-  const g=m.c!.getContext("2d")!,{s,plan,over}=m,{u,title}=s;g.drawImage(m.base!,0,0);
-  if(over){const px=34*u;g.fillStyle=paper;g.fillRect(title[0]-122*u*(u===1.72?.78:1),title[1]-px,244*u*(u===1.72?.78:1),px*2);label(g,names[over],...title,u===1.72?46:40*u)}
-  order.forEach((id,i)=>{const b=s.box(i);icon(g,id,b.x,b.y,b.r*.86,id==="exit"?1:m.stamps[id],over===id)});
+  const g=m.c!.getContext("2d")!,{s,plan,over}=m,{u}=s;g.drawImage(m.base!,0,0);
+  order.forEach((id,i)=>{const b=s.box(i),r=b.r*.86;icon(g,id,b.x,b.y,r,id==="exit"?1:m.stamps[id],over===id);label(g,id==="hand"&&m.stamps.hand>1?"WALK RIGHT":names[id],b.x,b.y+r+s.word*.78,s.word)});
   plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i))return;const [a,b]=onto(p);g.fillStyle="#5e574f";g.fillRect(a-5,b-5,10,10)});
   // A game you hold a record in turns gold.
   for(const [id,at] of Object.entries(venues))if(m.best[id]!==undefined){const [a,b]=onto(plan.spots[at]),r=8+u*3;g.fillStyle=signal;g.strokeStyle=ink;g.lineWidth=2.5*u;g.beginPath();for(let i=0;i<10;i++){const q=r*(i%2?.72:1.55),w=i*Math.PI/5;g.lineTo(a+Math.sin(w)*q,b-Math.cos(w)*q)}g.closePath();g.stroke();g.fill()}

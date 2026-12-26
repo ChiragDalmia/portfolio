@@ -19,7 +19,7 @@ export class Doll {
     const {at,was}=this,n=Math.max(1,Math.min(4,Math.round(dt*120))),h=dt/n,damp=1-.35*h;this.age+=dt;
     for(let k=n;k--;){
       let moved=0;
-      for(let i=0;i<15;i++){const o=i*3;for(let j=0;j<3;j++){const v=(at[o+j]-was[o+j])*damp;was[o+j]=at[o+j];at[o+j]+=v-(j===1?18*h*h:0);moved+=Math.abs(v)}}
+      for(let i=0;i<15;i++){const o=i*3;for(let j=0;j<3;j++){const v=(at[o+j]-was[o+j])*damp;was[o+j]=at[o+j];at[o+j]+=v-(j===1?24*h*h:0);moved+=Math.abs(v)}}
       this.rest=moved/45/h<.05?this.rest+h:0;
       // The game decides where somebody ends up. The body is drawn along with it.
       if(hold){const g=1-Math.exp(-h*14),ox=(hold.x-at[0])*g,oz=(hold.z-at[2])*g;for(let i=0;i<15;i++){at[i*3]+=ox;at[i*3+2]+=oz;was[i*3]+=ox*.9;was[i*3+2]+=oz*.9}}

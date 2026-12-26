@@ -85,8 +85,8 @@ void main(){
   float close=1.-smoothstep(5.,16.,dist);
   if(kind<2){
     float dirt=finishes.y,dust=dirt*smoothstep(1.05,.15,spot.y)*(.35+.9*texture2D(grain,spot.zy*.7+spot.x*.3).r);
-    // Scratches show the primer and then the steel.
-    if(state.y>.0){float s=texture2D(grain,vec2(spot.z*.35+spot.x*.4,spot.y*9.)).g*.45+texture2D(grain,vec2(spot.z+spot.x,spot.y)*3.1).b*.55,k=smoothstep(.62,.68,s+crush*.17-.1+min(state.y,2.)*.015);base=mix(base,mix(vec3(.17,.165,.16),vec3(.42,.43,.45),smoothstep(.7,.78,s+crush*.12)),k);coat*=1.-k;rough=mix(rough,.5,k);}
+    // Scuffed paint goes pale, and only a deep scratch shows the steel.
+    if(state.y>.0){float s=texture2D(grain,vec2(spot.z*.35+spot.x*.4,spot.y*9.)).g*.45+texture2D(grain,vec2(spot.z+spot.x,spot.y)*3.1).b*.55,k=smoothstep(.62,.68,s+crush*.17-.1+min(state.y,2.)*.015)*clamp(crush*9.+max(0.,state.y-.8)*.5,0.,1.);base=mix(base,mix(base*.6+.14,vec3(.42,.43,.45),smoothstep(.7,.78,s+crush*.12)),k);coat*=1.-k*.8;rough=mix(rough,.5,k);}
     base=mix(base,vec3(.17,.145,.115),dust);coat*=1.-dust;metal*=1.-dust;rough=mix(rough,.9,dust);
     // Flakes of metal in the paint, each at its own angle.
     if(kind==0&&close>0.){vec2 q=(abs(n.y)>.6?spot.xz:abs(n.x)>.6?spot.zy:spot.xy)*900.;vec3 f=vec3(cell2(floor(q)),cell2(floor(q)+7.),cell2(floor(q)+19.))-.5;n=n;extra+=base*key*close*(1.-dust)*pow(max(0.,dot(normalize(n+f*.55),normalize(sunDir-v))),240.)*6.*smoothstep(1.5,.2,length(fwidth(q))*.5);base*=1.+close*(f.x*.22)*smoothstep(2.,.3,length(fwidth(q))*.5);}

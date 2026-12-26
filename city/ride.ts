@@ -332,7 +332,7 @@ export function bounce(b:Body,nx:number,nz:number,depth:number,give=.28){
 }
 // Metal gives where it was hit. A hard knock folds the panels beside it as well, one side always worse than the other. The same place only goes deeper.
 export function dent(b:Body,nx:number,nz:number,hard:number,along=0){
-  const s=specs[b.model];if(s.kind!=="car"||hard<5)return;
+  const s=specs[b.model];if(s.kind!=="car"||hard<7)return;
   const sin=Math.sin(b.yaw),cos=Math.cos(b.yaw),u=nx*cos-nz*sin,f=nx*sin+nz*cos,wide=s.r*.93,long=s.spots[s.spots.length-1]+s.r*.93,deep=(.05+clamp((hard-5)/30)*.42)*Math.min(1,s.r),list=b.dents??=[];
   const put=(x:number,y:number,z:number,d:number)=>{
     const old=list.find(o=>(o[0]-x)**2+(o[1]-y)**2+(o[2]-z)**2<.2);if(old){old[3]=Math.min(.55,Math.max(old[3],d)+Math.min(old[3],d)*.35);return}

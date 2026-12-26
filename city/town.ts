@@ -41,7 +41,7 @@ export class Town {
     this.plan=plan;const g=this.game=new Game(plan,small);this.doors=doors(plan);this.huts=new Map(huts.map(h=>[h.title,h]));this.trade=new Trade(g);this.jobs=new Jobs(this);this.school=new School(this);
     this.certs=new Set(save?.certs??[]);this.owned=[...save?.owned??[]];this.kit=new Set(save?.kit??[]);this.look=save?.look??0;this.fit();g.cash=this.had=save?.cash??0;g.parcels=new Set(save?.parcels??[]);
     for(const [id,b] of Object.entries(save?.shops??{}))this.trade.books[id]={...b};this.trade.trained=this.certs.has("course");
-    this.games=new Games(g,{...save?.best});this.missions=new Missions(this,save?.missions);this.sky=new Sky(save?.hour??golden);this.rail=[...this.pins()];g.items.push(...this.rail);
+    this.games=new Games(g,{...save?.best});this.missions=new Missions(this,save?.missions);this.sky=new Sky(save?.hour??golden,save?.rain);g.world.wet=this.sky.air.wet;this.rail=[...this.pins()];g.items.push(...this.rail);
   }
   fit(){this.game.shoes=this.kit.has("shoes")?1.12:1;this.game.fins=this.kit.has("fins")?1.35:1}
   get inside(){return this.room?.door.firm??""}
@@ -93,7 +93,15 @@ export class Town {
   // The arrow stays on it until he sits in it, or in anything else.
   fetch(model:string,text:string){const c=this.bring(model),wet=["boat","plane"].includes(specs[model].kind);this.gift={id:c.id,from:this.game.hero.ride};this.tell(text+(wet?" It is on the nearest water.":"")+" Follow the arrow.")}
   // Back from a break: whatever you drive most is waiting a few steps away.
-  arrive(){const m=[...this.owned].reverse().find(o=>specs[o].kind==="car"||specs[o].kind==="bike");if(m)this.bring(m,15)}
+  arrive(last?:Save["ride"]){
+    const g=this.game,h=g.hero,s=last&&specs[last.model];
+    // What he was driving is under him again, just as he left it.
+    if(s&&(s.kind==="car"||s.kind==="bike")&&h.y<40&&!g.world.hit(h.x,h.z,s.r+.2,h.y+.3,1.2)){
+      for(const o of g.cars)if(Math.hypot(o.x-h.x,o.z-h.z)<9){if(o.driver==="npc")g.respawn(o);else g.put(o,o.x+Math.cos(h.yaw)*9,o.z-Math.sin(h.yaw)*9,o.yaw)}const mine=this.owned.includes(last.model),c=g.car((mine?"own-":"last-")+last.model,last.model,h.x,h.z,h.yaw,last.color);
+      g.put(c,h.x,h.z,h.yaw,h.y);c.mine=mine;c.loan=!mine;g.enter(c);h.board=undefined;g.events.length=0;return;
+    }
+    const m=[...this.owned].reverse().find(o=>specs[o].kind==="car"||specs[o].kind==="bike");if(m)this.bring(m,15)
+  }
   buy(model:string){const d=deals.find(o=>o[0]===model)!;if(this.owned.includes(model)||!this.trade.spend(d[2]))return false;this.owned.push(model);this.fetch(model,"The "+called(model)+" is yours.");this.game.emit("win",this.game.hero,.6,"deal");return true}
   // Panels for the people and the places.
   get leave():Row{return {text:"Leave",act:()=>this.close()}}
@@ -146,7 +154,7 @@ export class Town {
     const c=g.riding,own=this.missions.spots(),a=this.after;out.push(...own);if(this.missions.busy||this.missions.lost){if(!c)this.ways(out);return out}
     out.push(...this.jobs.spots());
     if(a&&g.time<a.until&&!this.jobs.now)if(a.kind==="courier"&&this.jobs.honest)out.push({x:a.x,z:a.z,r:7,ride:true,text:"Take another run",go:()=>this.jobs.start("courier")});
-    for(const [id,text,menu] of [["moxie","Talk to Moxie",()=>this.dispatch()],["nana","Talk to Nana Bolt",()=>this.deal()],["ferro","Talk to Cap Ferro",()=>this.sail()]] as const){const p=g.actor(id);if(p&&p.state==="still"&&!own.some(s=>gap(s,p)<4))out.push({x:p.x,z:p.z,y:p.y,r:c?9:2.6,ride:true,text,go:()=>this.open(menu())})}
+    for(const [id,text,menu] of [["moxie","Talk to Moxie",()=>this.dispatch()],["nana","Talk to Nana Bolt",()=>this.deal()],["ferro","Talk to Cap Ferro",()=>this.sail()]] as const){const p=g.actor(id);if(p&&p.state==="still"&&!own.some(s=>gap(s,p)<4))out.push({x:p.x,z:p.z,y:p.y,r:2.6,text,go:()=>this.open(menu())})}
     if(c){if(this.hires(c)&&!this.jobs.now)for(const d of this.doors)if(d.building.style==="deco"&&Math.abs(d.x-h.x)<18&&Math.abs(d.z-h.z)<18)out.push({x:d.x,z:d.z,y:d.y,r:17,ride:true,text:"Pick up a fare",go:()=>this.jobs.start("taxi")});return out}
     out.push({x:line.x,z:line.z+2,r:3.2,text:"Bowl five frames",go:()=>this.lane()});
     this.ways(out);return out;
@@ -159,8 +167,8 @@ export class Town {
     const c=g.riding,any=this.spots.find(s=>s.now);if(any){g.prompt=any;return}
     if(h.state==="tumble"||h.state==="chute"||c&&speed(c)>4||!c&&h.state!=="foot"&&h.state!=="swim")return;let best:Spot|undefined,cost=Infinity;
     this.spots.forEach((s,i)=>{const d=gap(s,h);if(c&&!s.ride||d>s.r||s.y!==undefined&&Math.abs(s.y-h.y)>3)return;const k=d+(s.ride?-3:0)+i*.01;if(k<cost){cost=k;best=s}});
-    // The car he was sent to comes before a door or a chat.
-    if(!c){const {goal}=this,v=g.beside(goal);if(v&&(v===goal||g.gap(v,h)<cost))best={x:v.x,z:v.z,r:0,text:this.label(v),go:()=>g.enter(v)}}
+    // The car he was sent to comes before a door or a chat. The one he has just got out of comes after both.
+    if(!c){const {goal}=this,v=g.beside(goal);if(v&&(v===goal||g.gap(v,h)+(v.left&&g.time-v.left<8?2:0)<cost))best={x:v.x,z:v.z,r:0,text:this.label(v),go:()=>g.enter(v)}}
     if(best)g.prompt=best;
   }
   label(c:Vehicle){const on=specs[c.model].kind==="bike"||c.model==="jetski"?"Get on ":"Get in ";return c.id==="first"?on+"Moxie's bike":c.id==="gold"?on+"Duke's gold car":c.id==="wings"?on+"Cap Ferro's plane":c.id==="boat"?on+"Cap Ferro's boat":c.mine?on+"your "+called(c.model):c.loan?on+"the "+called(c.model):"Take the "+called(c.model)}
@@ -210,11 +218,12 @@ export class Town {
     this.prompt();const free=!this.menu;
     // Wedged behind a sofa. Back to the mat.
     if(cmd.reset&&this.room&&free&&!g.riding)Object.assign(g.hero,this.room.at(0,.9),{y:up,vx:0,vy:0,vz:0,state:"foot"});if(this.bowl&&free)this.play(dt,cmd);g.step(dt,this.bowl||!free?{...idle,view:cmd.view}:cmd);if(this.bowl)Object.assign(g.hero,{vx:0,vz:0});
-    const {missions}=this;missions.update(dt);this.sky.step(dt,missions.now);const {world}=this.game;world.wet+=(this.sky.over(missions.now?.air).wet-world.wet)*(1-Math.exp(-dt*.12));if(free){this.jobs.step(dt);this.school.step(dt);this.trade.step(dt,this.inside)}
+    const {missions}=this;missions.update(dt);this.sky.step(dt,missions.now);g.flow.dark=this.sky.hour>20.3||this.sky.hour<5.4;const {world}=this.game;world.wet+=(this.sky.over(missions.now?.air).wet-world.wet)*(1-Math.exp(-dt*.12));if(free){this.jobs.step(dt);this.school.step(dt);this.trade.step(dt,this.inside)}
     if(!this.room)this.games.update(dt,missions.busy||!!this.jobs.now||!!this.bowl,missions.uses);
     if(g.cash!==this.had){const c=this.change;this.change={by:g.cash-this.had+(c&&g.time<c.until?c.by:0),until:g.time+3};this.had=g.cash}else if(this.change&&g.time>this.change.until)this.change=undefined;
   }
-  save():Pick<Save,"cash"|"parcels"|"best"|"missions"|"certs"|"owned"|"kit"|"look"|"shops"|"hour">{
-    return {cash:Math.round(this.game.cash),parcels:[...this.game.parcels],best:this.games.best,missions:[...this.missions.done],certs:[...this.certs],owned:[...this.owned],kit:[...this.kit],look:this.look,shops:this.trade.books,hour:Math.round(this.sky.hour*100)/100%24};
+  save():Pick<Save,"cash"|"parcels"|"best"|"missions"|"certs"|"owned"|"kit"|"look"|"shops"|"hour"|"rain"|"ride">{
+    const c=this.game.riding,k=c&&specs[c.model].kind;
+    return {rain:this.sky.wet?this.sky.air.rain:undefined,ride:c&&(k==="car"||k==="bike")?{model:c.model,color:c.color}:undefined,cash:Math.round(this.game.cash),parcels:[...this.game.parcels],best:this.games.best,missions:[...this.missions.done],certs:[...this.certs],owned:[...this.owned],kit:[...this.kit],look:this.look,shops:this.trade.books,hour:Math.round(this.sky.hour*100)/100%24};
   }
 }

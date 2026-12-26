@@ -38,7 +38,7 @@ export const toward=(list:HTMLElement[],now:HTMLElement,way:Go)=>{
 // Everything the glass says: work he may take, what is being said, and a panel when there is something to choose.
 export class Hud {
   root:HTMLElement;host:Host;menu?:Menu;hand:Hand="keys";was=new Map<Node,string>();off=new AbortController();rows:HTMLElement[]=[];tipped?:Tip;
-  read="";wound=0;job="";fresh=0;offered="";met=0;mapped=false;air=false;heard?:Town["missions"]["line"];since=0;parts:string[]=[];
+  read="";wound=0;job="";fresh=0;offered="";met=0;mapped=false;air=false;wheels=false;heard?:Town["missions"]["line"];since=0;parts:string[]=[];
   way=el("i");far=el("b");lead=el("div","p-way","",[this.way,this.far]);todo=el("span","p-todo");icon=draw();jobKey=el("kbd");badge=button("p-job","",[this.icon,this.jobKey]);docket=el("div","p-docket","",[this.badge,this.lead,this.todo]);note=el("span");slip=el("div","p-note","",[this.note]);
   why=el("small");tick=el("span");clock=el("b","p-clock","",[this.why,this.tick]);dash=el("div","p-dash","",[this.clock]);gauges?:Gauges;asked=false;
   gain=el("span");purse=el("span");money=el("b","p-cash","",[this.gain,this.purse]);
@@ -66,12 +66,13 @@ export class Hud {
   live(){return [...this.sheet.querySelectorAll<HTMLElement>("button:not(:disabled),a")].filter(n=>n.offsetParent)}
   // A button is called whatever is printed on the one in your hand. On glass that is the word it has right now.
   words(text:string){return text.replace(/(^|[.?!] )?\{(act|hop)\}/g,(_,first:string|undefined,k:"act"|"hop")=>(first??"")+(this.hand==="touch"?(first===undefined?"the ":"The ")+(k==="hop"?this.hop:this.hit).textContent+" button":this.key(k)))}
-  key(k:string){return this.hand==="pad"?k==="run"&&this.air?"RT":pads[k]:this.host.key(k)}
+  // On wheels or on the water the two swap: the one that got him in gets him out.
+  key(k:string,swap=this.wheels){if(swap)k=k==="act"?"hop":k==="hop"?"act":k;return this.hand==="pad"?k==="run"&&this.air?"RT":pads[k]:this.host.key(k)}
   show(n:HTMLElement,on:boolean){if(n.hidden===on)n.hidden=!on;return on}
   dial(n:HTMLElement,name:string,v:string|number){v=String(v);if(n.style.getPropertyValue(name)!==v)n.style.setProperty(name,v)}
   update(town:Town,hand:Hand,map:boolean,left:boolean,captions=true){
     const {root}=this,{missions}=town,g=town.game,h=g.hero,c=g.riding,kind=c&&specs[c.model].kind,now=g.time,flag=(k:string,v:string|boolean)=>{const s=String(v);if(root.dataset[k]!==s)root.dataset[k]=s};
-    this.air=kind==="plane";if(town.menu!==this.menu)this.swap(town);this.hand=hand;flag("hand",hand);flag("left",left);flag("map",map);flag("panel",!!town.menu);flag("lane",!!town.bowl);
+    this.air=kind==="plane";this.wheels=!!c&&!this.air;if(town.menu!==this.menu)this.swap(town);this.hand=hand;flag("hand",hand);flag("left",left);flag("map",map);flag("panel",!!town.menu);flag("lane",!!town.bowl);
     const key=(k:string)=>this.key(k),n=missions.n,{mission:m,todo:task,goal:to,change,chase}=town.status;this.put(this.mapKey,key("map"));
     // Money is news when it moves. A map he has found needs no sign, and on a keyboard the coach says when to reset.
     this.show(this.money,!!change);if(change){this.put(this.gain,(change.by<0?"-":"+")+cash(Math.abs(change.by)));this.put(this.purse,cash(g.cash));this.money.toggleAttribute("data-less",change.by<0)}
@@ -92,7 +93,7 @@ export class Hud {
     this.put(this.note,this.words(town.note?.text??""));this.show(this.slip,!!town.note);
     // The dials come when something first needs one.
     if(this.gauges)this.gauges.update(town);else if(!this.asked&&(n.place??n.seen??town.bowl??(chase.who||undefined)??(kind==="plane"?1:undefined))!==undefined){this.asked=true;void import("./gauges").then(m=>{this.gauges=new m.Gauges(this)},()=>{setTimeout(()=>{this.asked=false},2000)})}
-    const p=town.menu?undefined:g.prompt;this.put(this.cap,key("act"));this.put(this.offer,p?.text??"");this.show(this.act,!!p);
+    const p=town.menu?undefined:g.prompt;this.put(this.cap,this.key("act",false));this.put(this.offer,p?.text??"");this.show(this.act,!!p);
     const tip=town.menu?undefined:this.tipped,caps=[...new Set(tip?.key.split(" ").filter(k=>k).map(key))];if(this.was.get(this.tipKeys)!==caps.join()){this.was.set(this.tipKeys,caps.join());this.tipKeys.replaceChildren(...caps.map(k=>el("kbd","",k)))}
     this.put(this.tipText,tip?.text??"");this.show(this.tip,!!tip);flag("ring",!!tip?.ring);
     if(line!==this.heard){this.heard=line;this.since=now;if(line){const px=17*(parseFloat(root.style.getPropertyValue("--size"))||1);this.parts=deal(line.text,Math.floor((Math.min(35,(root.clientWidth-60)/px)/.52)*1.8-line.name.length));this.put(this.who,line.name);this.dial(this.line,"--hue",hues[line.who]??[...line.who].reduce((a,c)=>a*3+c.charCodeAt(0),0)%360)}}

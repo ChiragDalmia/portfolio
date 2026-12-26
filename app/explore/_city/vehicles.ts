@@ -86,8 +86,8 @@ export class Vehicles {
   }
   // Any car that parks itself in front of yours or has the camera inside it thins out.
   private screen(s:State,c:Vehicle,lens:T.Vector3,hero:Game["hero"],dt:number){
-    const {x,y,z}=c,{spots,tall,r}=specs[c.model],u=lens.x-x,w=lens.z-z,a=Math.sin(c.yaw),k=Math.cos(c.yaw),room=r+.4,long=spots[spots.length-1],over=Math.abs(u*k-w*a)<room&&Math.abs(u*a+w*k)<long+room&&lens.y>y-.5&&lens.y<y+tall+.7;
-    const P=hero.x-x,Q=hero.z-z;let from=0,to=1;for(const [i,j,m] of [[u*k-w*a,P*k-Q*a,r],[u*a+w*k,P*a+Q*k,long+r],[lens.y-y-tall/2,hero.y+1.1-y-tall/2,tall/2]]){const g=[(-m-i)/(j-i||1e-6),(m-i)/(j-i||1e-6)];from=Math.max(from,Math.min(...g));to=Math.min(to,Math.max(...g))}
+    const {x,y,z}=c,{spots,tall,r}=specs[c.model],u=lens.x-x,w=lens.z-z,a=Math.sin(c.yaw),k=Math.cos(c.yaw),room=r+.4,long=spots[spots.length-1],over=Math.abs(u*k-w*a)<room&&Math.abs(u*a+w*k)<long+room&&lens.y>y-.5&&lens.y<y+tall+.15;
+    const P=hero.x-x,Q=hero.z-z;let from=0,to=.84;for(const [i,j,m] of [[u*k-w*a,P*k-Q*a,r],[u*a+w*k,P*a+Q*k,long+r],[lens.y-y-tall/2,hero.y+1.35-y-tall/2,tall/2]]){const g=[(-m-i)/(j-i||1e-6),(m-i)/(j-i||1e-6)];from=Math.max(from,Math.min(...g));to=Math.min(to,Math.max(...g))}
     s.veil=clamp(s.veil+(over||!this.free&&from<to?dt:-dt)/.2);return s.veil;
   }
   // Nothing is drawn until it has been counted.
@@ -124,7 +124,7 @@ export class Vehicles {
     frame.at.compose(v.set(c.x,c.y+bob+heave+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0)+pivot,c.z),q.setFromEuler(e.set(c.pitch-dive+chop,c.yaw,sway+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035),"YXZ")),one);if(pivot)frame.at.multiply(n.makeTranslation(0,-pivot,0));
     Object.assign(frame,{steer,mount,near:d,veil,pivot:undefined,turn:undefined});
     // Only the door on his side swings, and it follows him in and out.
-    const rode=!!c.driver||own;if(rode!==s.rode){if(s.live&&d<40)s.ajar=.62;s.rode=rode}s.ajar=Math.max(0,s.ajar-dt);const board=(game.hero as {board?:{car:string;side:number;t:number;out:boolean}}).board,by=board?.car===c.id?board.out?clamp(Math.min(board.t/.25,(1-board.t)/.38)):clamp(Math.min((board.t-.12)/.23,(1-board.t)/.2)):undefined,wide=by??(s.ajar>.12?1:0),swing=Math.min(1,dt*(by!==undefined?30:s.ajar>.12?14:10));
+    const rode=!!c.driver||own;if(rode!==s.rode){if(s.live&&d<40)s.ajar=.62;s.rode=rode}s.ajar=Math.max(0,s.ajar-dt);const board=game.hero.board,by=board?.car===c.id?board.out?clamp(Math.min(board.t/.25,(1-board.t)/.38)):clamp(Math.min((board.t-.12)/.23,(1-board.t)/.2)):undefined,wide=by??(s.ajar>.12?1:0),swing=Math.min(1,dt*(by!==undefined?30:s.ajar>.12?14:10));
     if(board?.car===c.id&&board.side<0){s.other+=(wide-s.other)*swing;s.door-=s.door*swing}else{s.door+=(wide-s.door)*swing;s.other-=s.other*Math.min(1,dt*10)}
     if(own){const [y,z,wide,tilt]=badges[c.model];this.plated=c.model;this.badge.multiplyMatrices(frame.at,n.compose(v.set(0,y,z),q.setFromEuler(e.set(tilt,Math.PI,0,"XYZ")),axis.setScalar(wide)))}
     if(this.used>=this.rows)return;const kind=this.kind(c.model),l=this.pick(kind,fine,time,own?0:d);if(!l)return;
