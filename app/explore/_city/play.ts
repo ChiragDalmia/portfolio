@@ -80,7 +80,7 @@ export class Play {
       tune:this.station,settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},offered:()=>!!this.game.prompt,panel:()=>!!this.town.menu,menu:this.pick,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
       look:(x,y)=>this.scene.lens.look(x,y),map:this.map,job:this.work,aim:(x,y)=>this.aim(()=>this.scene.chart.aim(x,y)),nudge:(x,y)=>this.aim(()=>this.scene.chart.nudge(x,y)),turn:n=>this.aim(()=>this.scene.chart.turn(n)),off:()=>this.scene.chart.away,press:this.press,wake:this.wake,
     });
-    this.hud=new Hud(this.glass,{key:k=>this.controls.label(k),hold:(k,on)=>{if(on)this.wake();this.controls.hold(k,on)},wing:()=>this.controls.wing,thumb:()=>this.controls.thumb,map:()=>this.map(),job:this.work,tune:this.station,dial:()=>this.sound?.dial??"",turn:open=>{this.controls.free(open);if(!open)this.canvas.focus({preventScroll:true})},cue:name=>this.sound?.cue(name)});
+    this.hud=new Hud(this.glass,{key:k=>this.controls.label(k),hold:(k,on)=>{if(on)this.wake();this.controls.hold(k,on)},wing:()=>this.controls.wing,pin:()=>this.scene.chart.pin,thumb:()=>this.controls.thumb,map:()=>this.map(),job:this.work,tune:this.station,dial:()=>this.sound?.dial??"",turn:open=>{this.controls.free(open);if(!open)this.canvas.focus({preventScroll:true})},cue:name=>this.sound?.cue(name)});
     this.sketch();const o={signal:this.off.signal};this.back();
     // What the card forgot is let go of while it is still forgotten. Afterwards nothing would know whose it was.
     addEventListener("resize",this.size,o);addEventListener("pagehide",()=>this.keep(true),o);addEventListener("pageshow",this.back,o);addEventListener("focus",this.back,o);document.addEventListener("visibilitychange",()=>{this.sound?.pause(document.hidden||this.lost);this.clock.clear();this.last=0;if(document.hidden)this.keep(true);else this.back();if(this.lost)this.patience()},o);
@@ -92,7 +92,7 @@ export class Play {
     const c=this.scene,body=c.body(),warm=c.warm(t,t.goal,n=>progress.set("paint",n));if(!this.chunks){this.chunks=await own!.chunks;for(let i=0;i<this.chunks.length&&!this.gone;i+=6){c.lay(this.chunks.slice(i,i+6));await breath()}}
     if(this.settings.sound||this.settings.music)void this.awake?.then(up=>{if(!up||this.ready||this.gone||this.loud)return;this.audio=new AudioContext({latencyHint:"interactive"});return this.audio.suspend()}).catch(()=>{});
     await warm;await body;if(this.gone)return;await c.settle(t);if(this.gone)return;
-    nap=undefined;this.ready=true;performance.mark("port510");this.frame(performance.now());this.last=this.cost=0;this.props.ready();void import("../../../city/coach").then(m=>{this.coach=new m.Coach(this.tips)},()=>{});this.canvas.focus({preventScroll:true});
+    nap=undefined;this.ready=true;performance.mark("port510");this.frame(performance.now());this.last=this.cost=0;this.props.ready();this.hud.send();void import("../../../city/coach").then(m=>{this.coach=new m.Coach(this.tips)},()=>{});this.canvas.focus({preventScroll:true});
   }
   // A lost picture gets eight seconds of somebody looking before the game gives up.
   patience(){clearTimeout(this.drop);if(!document.hidden)this.drop=window.setTimeout(()=>{if(this.lost&&!this.gone)this.props.fail("graphics")},8000)}
@@ -122,7 +122,7 @@ export class Play {
     void Promise.all([import("./sound"),this.awake]).then(([m])=>{if(this.gone)return;this.sound=new m.Sound(this.small,audio);this.sound.set({sound:this.settings.sound,music:this.settings.music});this.sound.start()}).catch(()=>{setTimeout(()=>{this.loud=false},3000)});
   };
   rumble(strong:number,weak:number,ms:number){if(!this.calm)this.controls.rumble(strong,weak,ms)}
-  pick=(way:Go)=>this.hud.go(way,this.town);
+  pick=(way:Go)=>this.hud.panel?.go(way,this.town);
   aim(fn:()=>void){const c=this.scene.chart,was=c.over;fn();if(c.over&&c.over!==was)this.sound?.cue("over")}
   map=(on=!this.scene.chart.open)=>{const c=this.scene.chart;if(on===c.open||on&&(this.town.menu||this.town.bowl?.phase==="power"))return;c.open=on;this.tips.add("map");if(on){c.over=undefined;c.away=false;c.show(this.controls.using==="touch");const [x,y]=onto(this.game.hero);c.cursor={x,y}}this.sound?.cue(on?"open":"close");this.rumble(0,.25,40)};
   station=()=>{this.wake();this.sound?.tune()};
@@ -148,7 +148,8 @@ export class Play {
     // A door opens on the dark for as long as the room behind it is still on its way.
     if(t.room&&!this.scene.indoors){this.scene.send();return}
     this.between.mark(g);const cmd:Command=this.controls.sample();t.step(dt,cmd);
-    if(Math.abs(cmd.x)+Math.abs(cmd.y)>.2)this.roamed+=dt;
+    // Two steps are enough to know how to walk, whether or not anybody was there to teach it yet.
+    if(Math.abs(cmd.x)+Math.abs(cmd.y)>.2&&(this.roamed+=dt)>.3)this.tips.add("move");
     for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="line"){this.aloud(t.missions.speaker(e.who!)+": "+e.what);for(const b of this.scene.talk.pool)if(b.who&&b.rank<2)b.until=0}if(e.kind==="parcel"||e.kind==="win"||e.kind==="start"||e.what==="spend")this.saved=0}
     g.events.length=0;if(!this.scene.chart.open)this.hint(cmd);
     // What the glass says is said aloud too, once.

@@ -56,6 +56,7 @@
 }
 @media (max-height:480px) and (orientation:landscape){
   [data-hand=touch]:has(.p-wing:not([hidden])) .p-low{padding:0 236px}
+  [data-hand=touch]:has(.p-wing:not([hidden])) .p-low .p-do{position:static;justify-self:center}
   /* The strip needs the width, so the job beside it is one quiet line. */
   .p-hud:has(.p-race:not([hidden])) .p-docket{background:var(--plate);color:inherit;font-style:normal;font-weight:600;font-size:.9375em;line-height:1.35;font-family:inherit;animation:none}
   .p-hud:has(.p-race:not([hidden])) .p-way:not([data-near]) b{display:none}

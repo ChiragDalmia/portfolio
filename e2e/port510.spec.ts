@@ -100,6 +100,36 @@ test("the finger that opens a counter does not also choose from it",async({page}
   await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await frames(page,3);await expect(sheet).toBeVisible();
   await sheet.getByRole("button").last().tap();await frames(page,2);await expect(sheet).toBeHidden();
 });
+test("a phone held either way shows every button of a panel, and what there is to read scrolls beside them",async({page},info)=>{
+  test.skip(!thumbs(info.project.name));await enter(page);const w=await hut(page,0),{width,height}=page.viewportSize()!;
+  await page.evaluate(name=>{const {town}=window.port510;town.enter(town.doors.find(d=>d.name===name)!);town.open(town.desk(town.room!.door))},w.title);const sheet=page.getByRole("dialog");await expect.poll(async()=>{await frames(page,2);return sheet.isVisible()}).toBe(true);
+  for(const size of [{width,height},{width:height,height:width}]){
+    await page.setViewportSize(size);await frames(page,2);for(const b of await sheet.locator(".p-row").all()){const at=(await b.boundingBox())!;expect(at.y).toBeGreaterThanOrEqual(0);expect(at.y+at.height).toBeLessThanOrEqual(size.height+1)}
+  }
+});
+test("turning the phone lets go of the throttle",async({page},info)=>{
+  test.skip(!thumbs(info.project.name));await enter(page);const {width:w,height:h}=page.viewportSize()!;await touch(page,"down",1,w*.2,h*.62);await touch(page,"move",1,w*.2,h*.62-90);await run(page,.3);
+  const pushed=()=>page.evaluate(()=>{const c=window.port510.controls;return Math.abs(c.sample().y)});expect(await pushed()).toBeGreaterThan(.5);await page.setViewportSize({width:h,height:w});await expect.poll(pushed).toBe(0);
+});
+test("the whole badge can be pressed, and tips keep clear of his legs and thumbs",async({page},info)=>{
+  test.skip(!thumbs(info.project.name));await enter(page);await put(page,40,-440);await run(page,.3);const {height:h}=page.viewportSize()!,led=()=>page.evaluate(()=>!!window.port510.town.status.mission?.led);
+  expect(await led()).toBe(false);const at=(await page.locator(".p-todo").boundingBox())!;expect(at.width).toBeGreaterThan(30);await page.touchscreen.tap(at.x+at.width-8,at.y+at.height/2);await frames(page,2);expect(await led()).toBe(true);
+  await page.evaluate(()=>{const p=window.port510;(p as unknown as {coach:unknown}).coach={step:()=>({key:"",text:"Reset puts you back on open water"})}});await run(page,.2);
+  const tip=(await page.locator(".p-tip").boundingBox())!;expect(tip.y+tip.height).toBeLessThan(h*.4);
+});
+test("the map names itself in the size he chose, no name covers another, and a place he presses is named on the glass",async({page},info)=>{
+  test.skip(info.project.name==="firefox");await enter(page);const glass=thumbs(info.project.name),{width,height}=page.viewportSize()!;await put(page,24,-440);
+  await page.evaluate(()=>{const g=window.port510.game,c=g.cars.find(c=>c.id==="first")!;g.put(c,24,-440,0);g.enter(c)});await run(page,1);await page.evaluate(()=>window.port510.map());await run(page,.7);
+  const look=()=>page.evaluate(()=>{const c=window.port510.scene.chart;return {order:c.order.join(),names:c.names.map(n=>({...n}))}}),sizes:number[]=[];expect((await look()).order.includes("hand")).toBe(glass);
+  for(const size of glass?[{width,height},{width:height,height:width}]:[{width,height}])for(const text of [0,1,2]){
+    await page.setViewportSize(size);await page.evaluate(text=>{window.port510.scene.chart.stamps.text=text},text);await run(page,.2,true);const {names}=await look();expect(names.length).toBeGreaterThan(14);sizes[text]=names[0].px;
+    const bad=names.flatMap((a,i)=>names.slice(i+1).filter(b=>Math.abs(a.x-b.x)<(a.w+b.w)/2&&Math.abs(a.y-b.y)<(a.h+b.h)/2*.9).map(b=>a.text+" on "+b.text));expect(bad,size.width+" wide, text "+text).toEqual([]);
+  }
+  expect(sizes[2]).toBeGreaterThan(sizes[0]*1.3);
+  if(glass){await page.setViewportSize({width,height});await run(page,.2);const at=(await page.locator(".p-map").boundingBox())!;expect(at.x+at.width).toBeGreaterThan(width-20)}
+  const [x,y]=await page.evaluate(()=>{const {s,box:b,names}=window.port510.scene.chart,n=names.find(n=>n.text==="AIRFIELD")!;return [(b.x+n.x/s.W*b.z+1)/2*innerWidth,(1-(b.y-n.y/s.H*b.w))/2*innerHeight]});
+  if(glass){await touch(page,"down",3,x,y);await touch(page,"up",3,x,y)}else await page.mouse.click(x,y);await expect.poll(async()=>(await peek(page)).map).toBe(false);await run(page,.2);await expect(page.locator(".p-todo")).toHaveText("Airfield");
+});
 test("a gamepad walks, reads the marker, boards, leaves and reads the map",async({page},info)=>{
   test.skip(info.project.name!=="chromium");
   await page.addInitScript(()=>{const pad={index:0,connected:true,mapping:"standard",axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};Object.assign(window,{pad});navigator.getGamepads=()=>[pad] as never});
