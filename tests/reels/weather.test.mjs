@@ -168,5 +168,6 @@ test("nobody drives through the square while the city looks up",()=>{
   for(let k=0;k<6;k++){
     const h=open("weather",{take:13,films:"watch",limit:80}),{b,story:s}=h;b.wait(k*3+.3);const from=h.log.events.length;s.n.done=1;b.wait(.1);assert.equal(s.step,14);h.film();
     assert.deepEqual(h.log.events.slice(from).filter(e=>/break|crash|hit/.test(e.kind)&&gap(e,{x:46,z:190})<14).map(e=>e.kind+" "+e.what),[]);
+    const far=h.log.events.slice(from).filter(e=>e.kind==="crash"&&gap(e,{x:46,z:190})<90).length;assert.ok(far<10,"a pile-up round the corner: "+far+" crashes");
   }
 });

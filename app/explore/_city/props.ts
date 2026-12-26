@@ -493,7 +493,7 @@ function vision():Prop{
   for(const [x,y,w] of big){const h=w*.5625;k.box(x,y,.22,w+.5,h+.5,.34,dark);k.box(x,y+h/2+.34,.26,w*.6,.14,.5,steel);for(const s of [-1,1])k.rod([x+s*w*.4,y-h/2-.2,.1],[x+s*w*.4,y-h/2-.9,-.1],.06,steel,6)}
   // What they throw on the faces under them.
   for(const x of [-5,1,7])k.lamp(x,3.8,6,3);
-  return {kit:k,screens:big.map(([x,y,w],i)=>({at:[[x,y,.41]] as XYZ[],w,h:w*.5625,px:(i?[320,180]:[640,360]) as [number,number],glow:1.6,key:(p:Pose,t:number)=>(p.t*3.4<i?"off":Math.floor(t*10))+(p.text??""),draw:(g:CanvasRenderingContext2D,w:number,h:number,p:Pose,t:number)=>{if(p.t*3.4<i){g.fillStyle="#0d1018";g.fillRect(0,0,w,h);return}broadcast(g,w,h,t,Math.min(1,(p.t*3.4-i)*1.1),i?"":p.text)}}))};
+  return {kit:k,screens:big.map(([x,y,w],i)=>({at:[[x,y,.41]] as XYZ[],w,h:w*.5625,px:(i?[320,180]:[640,360]) as [number,number],glow:1.6,key:(p:Pose,t:number)=>(p.t*3.4<i?"off":Math.floor((t+p.t)*10))+(p.text??""),draw:(g:CanvasRenderingContext2D,w:number,h:number,p:Pose,t:number)=>{if(p.t*3.4<i){g.fillStyle="#0d1018";g.fillRect(0,0,w,h);return}broadcast(g,w,h,t,Math.min(1,(p.t*3.4-i)*1.1),i?"":p.text)}}))};
 }
 // The roller door at Nana Bolt's. Its foot is at y 0, and it goes up behind the wall over the mouth.
 function roller():Prop{

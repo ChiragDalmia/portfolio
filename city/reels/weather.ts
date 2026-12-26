@@ -7,7 +7,7 @@ import { angle,clamp,offset,wrap } from "../spatial.ts";
 import type { Mark,Mission,Story } from "../story.ts";
 import type { Spot } from "../town.ts";
 import { crowd,gap,kind,spot } from "./kit.ts";
-import { bypass,chill,thaw } from "./unit.ts";
+import { chill,thaw } from "./unit.ts";
 
 // Above the Weather. A first flight, then a line drawn through the sky by somebody else, and a roof to fall on.
 const mine="trainer-plane",his="vale-plane",roof={x:71,z:176,y:113.2},door={x:65,z:165.4},cans={x:59.4,z:179.6},need=5;
@@ -151,8 +151,8 @@ const label:Shot[]=[
   {from:()=>[59.62,114.95,179.9,59.48,114.1,180.58,34],to:()=>[59.58,114.8,180,59.48,114.1,180.58,32],say:["weather-take-2"],begin:s=>{s.strike("can");s.build("form");s.move("form",{x:59.48,z:180.6,y:roof.y+.9,yaw:Math.PI+.12,text:"GOLD SPORTS CAR||SUNDAY"})}},
   {from:()=>[60.9,115.2,178.9,60,114.55,181.9,40],tall:()=>[60.8,115.1,177.6,59.85,114.35,181.95,60],say:["weather-bill-1"],begin:s=>{s.strike("form");s.act(undefined,"bill");s.put("invoice",60.9,182.1,-1.75,roof.y);s.pose("invoice","write","clipboard")}},
 ];
-// Whoever drives past the square has gone round it. Held up behind the lens they would end in the hedges, and on somebody.
-const empty=(s:Story)=>bypass(s,{x:33,z:186},34);
+// Nobody drives past the square. Held up behind the lens they would end in the hedges, and on somebody.
+const empty=(s:Story)=>{for(const c of s.game.cars)if(c.driver==="npc"&&!c.keep&&gap(c,{x:33,z:186})<34)s.game.respawn(c)};
 // What the light behind him was.
 const screens:Shot[]=[
   // What the cello said when Khan drove off, for the whole city this time. Over the heads of whoever stopped first, square on to the biggest of them.
