@@ -28,6 +28,7 @@ void around(vec3 p,vec3 n,float night,inout float open,inout vec3 low,inout vec3
 vec4 skin(vec2 uv,vec2 gx,vec2 gy,float layer){return textureGrad(skins,vec3(uv,layer),gx,gy);}
 #ifdef EARTH
 ${turf}${soak}
+float dent(vec2 p){return texture2D(grain,p*.37).r*.42+texture2D(grain,p.yx*.83).g*.38+texture2D(grain,p*2.1).b*.2;}
 // Skins: 0 wild ground, 1 tar, 2 paving, 3 wave mosaic, 4 checks, 5 concrete, 6 line paint, 7 rock, 8 water.
 void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,inout vec3 n,inout vec3 base,inout float rough,inout float metal,inout vec3 extra){
   vec2 p=spot.xz,hill=p-vec2(-268.,-92.);
@@ -57,7 +58,7 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
   if(mark<.5)n=normalize(mix(n,normalize(vec3(hill.x/apart*.4,1.,hill.y/apart*.4)),smoothstep(.985,.93,n.y)*knoll));
   if(face.y<.5)return;
   if(lawn)base=green;
-  else if(mark<.5){layer=10.;scale=.5;}
+  else if(mark<.5)seen=0.;
   else if(mark<1.5||mark>5.5){layer=7.;scale=.45;bump=.8;rough=.82;}
   else if(mark<2.5){layer=8.;scale=.4;rough=.8;}
   else{layer=3.;scale=.3;bump=.6;stain=.6;rough=.75;}
@@ -72,11 +73,10 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
     }else base*=mix(1.,s.a*2.,stain*seen);
   }
   if(mark<.5&&!lawn){
-    float damp=1.-smoothstep(.1,.5,spot.y+(g.g-.5)*.3);
-    base*=(.9+.24*(g.b-.5)+.2*(m.r-.5));
-    vec2 q=p*mat2(.94,-.34,.34,.94);
-    n=normalize(n+vec3(.94,0.,.34)*sin(q.x*7.4+g.r*21.+f.r*5.)*.12*near*(1.-damp));
-    base*=mix(vec3(1.),vec3(.5,.46,.44),damp);rough=mix(rough,.12,damp*damp);n=normalize(mix(n,vec3(0.,1.,0.),damp*.85));
+    // Trampled sand, as close as noise alone gets to the photographs that take its place.
+    float damp=1.-smoothstep(.3,.66,spot.y+(g.g-.5)*.34),here=dent(p);vec2 k=vec2(here-dent(p+vec2(.05,0.)),here-dent(p+vec2(0.,.05)))*(1.-smoothstep(70.,190.,dist));
+    base*=.86+.3*(g.b-.5)+.26*(m.r-.5)+.08+(here-.5)*.35;base*=vec3(1.,.96,.9);
+    n=normalize(n+vec3(k.x,0.,k.y)*2.2*(1.-damp*.6));base*=mix(vec3(1.),vec3(.56,.52,.49),damp);rough=mix(.93,.55,damp);
   }else if(mark>.5&&mark<1.5){
     // Old tar: patches, seams, oil down the middle of the lane and a shine where tyres run.
     float patchy=smoothstep(.56,.6,texture2D(grain,floor(p*.35)*.137).r),seam=abs(fract(p.x*.05+g.r*.3)-.5)*20.;
@@ -154,12 +154,14 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
     if(min(i.x,i.y)<.045||size.x>1.2&&bars<.028){base*=.86;return;}
     float lit=mark>7.5?1.:step(seed,.34),on=lit*smoothstep(.0,.35,night-.3*fract(seed*37.)),drape=fract(seed*13.7),blind=fract(seed*23.1);
     vec3 inside=far<1.?room(deep+vec2(.4,.7),size+vec2(.8,1.1),d,seed,on):vec3(.02);
+    // From far off a blind that is down is a pale window, and some panes catch more sky than others.
+    float down=step(.45,drape)*(1.-.4*blind);vec3 afar=vec3(.6,.55,.47)*(key*.13+skyTop*.4)*down*.6;
     vec2 cloth=p+d.xy/d.z*.24;
     float fold=.75+.25*sin(cloth.x*38.),veil=step(abs(cloth.x/size.x-.5),.5-.34*drape);
     if(drape>.35&&veil<.5)inside=vec3(.6,.55,.48)*fold*(on*vec3(1.1,.75,.45)+(key*.12+skyTop*.4));
     else if(blind>.6&&cloth.y>size.y*(1.6-blind))inside=vec3(.6,.58,.52)*(.6+.4*step(.3,fract(cloth.y*14.)))*(on*vec3(1.,.72,.45)+(key*.14+skyTop*.45));
-    base=vec3(.004);rough=.05;extra=mix(inside*.8,vec3(1.,.66,.36)*.55*on+skyTop*.03,far);
-    n=normalize(n+(t*(fract(seed*51.)-.5)+b*(fract(seed*71.)-.5))*.03);
+    base=vec3(.004);rough=.05;extra=mix(inside*.8,vec3(1.,.66,.36)*.55*on+skyTop*.03+afar,far);
+    n=normalize(n+(t*(fract(seed*51.)-.5)+b*(fract(seed*71.)-.5))*mix(.03,.09,far));
     return;
   }
   #endif

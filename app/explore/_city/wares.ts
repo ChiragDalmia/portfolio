@@ -57,7 +57,7 @@ void main(){
   float along=dot(away,sight)/dot(sight,sight),off=length(away-sight*along),flags=floor(what.y+.5);
   bool leaf=mod(floor(flags/2.),2.)>.5,cloth=mod(floor(flags/4.),2.)>.5,lit=mod(floor(flags/8.),2.)>.5;float metal=mod(floor(flags/16.),2.);
   // Nothing comes between the lens and the player.
-  if(max(1.-smoothstep(leaf?2.2:1.2,leaf?4.4:2.4,dist),(1.-smoothstep(.7,leaf?2.1:1.5,off))*.88*step(along,.9)*step(0.,along))*subject.w>screen)discard;
+  if(max(1.-smoothstep(leaf?1.6:.9,leaf?3.2:1.7,dist),(1.-smoothstep(.4,leaf?1.6:.95,off))*.88*step(along,.9)*step(0.,along))*subject.w>screen)discard;
   if(dot(face,v)>0.)face=-face;
   float layer=floor(what.x+.5);vec4 skin=texture(coat,vec3(lay,layer)),r=texture(relief,vec3(lay,layer));
   if(leaf&&layer>12.5){
@@ -78,7 +78,7 @@ void main(){
   around(spot,n,night,open,low,extra);extra*=base;open*=shade;low*=.35+.65*shade;
   float nl=dot(n,sunDir),lightOn=nl>0.?shadowAt(spot,face):0.;
   // The sun comes through leaves and awnings from behind.
-  if(leaf){float c=shadowAt(spot,sunDir*3.);lightOn=nl>0.?mix(lightOn,c,.5):0.;extra+=base*(layer>13.5&&layer<14.5?vec3(.8,.7,.42):vec3(1.12,1.12,.5))*key*(max(0.,-nl)*.42+.12+pow(max(dot(v,sunDir),0.),4.)*.65)*c*shade;}
+  if(leaf){float c=shadowAt(spot,sunDir*3.);lightOn=nl>0.?mix(lightOn,c,.5):0.;extra+=base*(layer>13.5&&layer<14.5?vec3(.8,.7,.42):vec3(.82,.98,.4))*key*(max(0.,-nl)*.3+.06+pow(max(dot(v,sunDir),0.),6.)*.2)*c*shade;}
   else if(cloth)extra+=base*(.4+.6*base)*key*max(0.,-nl)*.62*shadowAt(spot+sunDir*.3,sunDir)*(.8+.2*skin.g);
   vec3 c=surface(base,rough,metal,n,v,lightOn,open,low);
   if(lit)extra+=base*(night*3.4+.12);
@@ -90,6 +90,7 @@ varying vec2 lay;varying vec3 what;uniform sampler2DArray coat;
 void main(){if(mod(floor(what.y/2.+.25),2.)>.5&&what.x>12.5&&texture(coat,vec3(lay,floor(what.x+.5))).a<.42)discard;if(abs(what.z)<.5)discard;gl_FragColor=vec4(1.);}`;
 
 // Ground from photographs of sand, turf and rock. Everything the city laid itself, roads and squares, keeps the skin it has.
+const rain=/  if\(wet>\.01\)\{\n    \/\/ Rain darkens[\s\S]*?\n  \}/.exec(facade)![0];
 const land=/* glsl */`
 uniform sampler2DArray coat;uniform sampler2DArray relief;uniform float arrive;
 ${surf}
@@ -103,13 +104,52 @@ void blended(float l,vec2 p,vec2 a,vec2 b,float k,float seed,out vec3 c,out vec2
   c=mix(colorOf(l,p*k,a*k,b*k).rgb,colorOf(l,m*p*k*.37,m*a*k*.37,m*b*k*.37).rgb,.35+.35*seed)*mix(vec3(1.),colorOf(l,o*p*k*.083,o*a*k*.083,o*b*k*.083).rgb*2.,.5);
   s=mix(g.xy,h.xy*m,.4);shine=mix(g.z,h.z,.4);
 }
+// Tar, the lines on it and the kerb beside it. A stretch of road knows how long and how wide it is from its own corners.
+void street(vec2 p,vec3 spot,vec3 given,vec3 worn,vec4 g,vec4 f,vec4 m,float dist,float soft,vec3 dx,vec3 dy,bool tar,bool line,inout vec2 s,inout vec3 base,inout float rough,inout float metal){
+  vec2 on=rim.yx,ex=dFdx(on),ey=dFdy(on);float det=ex.x*ey.y-ey.x*ex.y,run=0.,broad=0.;vec3 a=vec3(0.),b=a;
+  if(on.x>-1.&&abs(det)>1e-12){a=(dx*ey.y-dy*ex.y)/det;b=(dy*ex.x-dx*ey.x)/det;run=length(a);broad=length(b);}
+  if(line){float chip=smoothstep(.5,.66,f.r*.55+g.g*.3+(1.2-worn.g)*.3);base=mix(given*(.72+.3*g.r)*(.6+.4*worn),vec3(.06)*worn,chip*.8);rough=mix(.6,.85,chip);return;}
+  if(!tar){
+    base=given*worn*(.72+.3*g.g);rough=.85;
+    if(broad>0.&&broad<1.){float j=abs(fract(on.x*run)-.5)*2.,e=min(on.y,1.-on.y)*broad;base*=1.-.55*smoothstep(.975,.99,j)*soft;base*=1.-.45*smoothstep(.05,.0,e);base*=1.-.25*smoothstep(.5,.75,f.b);}
+    return;
+  }
+  float grey=dot(given,vec3(.333));vec3 dust=vec3(.17,.14,.105)*worn;
+  base=mix(vec3(grey),given,.35)*.62*mix(vec3(1.),worn,.8)*(.78+.36*g.r+.34*(m.g-.5));rough=.88;
+  // Stones in the tar, close to the lens.
+  float stone=texture2D(grain,p*9.7).b*.5+texture2D(grain,p.yx*17.3).g*.5,show=1.-smoothstep(4.,16.,dist);base*=1.+(smoothstep(.38,.64,stone)-.45)*.5*show;
+  float split=texture2D(grain,p*.031+.2).g,fill=smoothstep(.0065,.003,abs(split-.5))*smoothstep(.5,.58,g.b)*soft;base*=1.-.55*fill;rough-=.3*fill;
+  if(given.g>max(given.r,given.b)*1.04&&broad>5.){
+    float u=(on.y-.5)*broad,w=broad/(broad>11.5?4.:2.),l=(fract(u/w)-.5)*w,side=broad*.5-abs(u),track=exp(-pow((abs(l)-.8)/.3,2.))*soft,oil=exp(-l*l*9.)*(.3+g.b)*soft;
+    // Tyres polish two paths in every lane, engines drip between them, and dust gathers at the kerb.
+    base*=1.+.27*track-.3*oil;rough-=.16*track;s*=1.-.5*track;
+    base=mix(base,dust,smoothstep(1.,.05,side+(f.r-.5)*.7)*.6*soft);
+    if(run>14.&&soft>0.){
+      vec3 corner=spot-a*on.x-b*on.y;float r=rnd(floor(corner.xz+.5)),way=r>.5?1.:-1.;
+      vec2 o=vec2((on.x-.25-.5*r)*run,u-way*w*.5);float e=length(o),z=abs((on.x-fract(r*7.3))*run);
+      if(z<.75&&u*way<0.){base*=z>.7?.45:.74;s*=.6;}
+      if(e<.47){base=e>.38?vec3(.13,.125,.115)*worn:vec3(.075,.07,.066)*(.55+.75*step(.42,fract((o.x+o.y)*8.))*step(.42,fract((o.x-o.y)*8.)))*(e>.33?.45:1.);rough=e>.38?.85:.42;metal=e>.38?0.:.55;}
+      vec2 k=abs(vec2((on.x-fract(r*3.7)*.9-.05)*run,side-.3));if(k.x<.45&&k.y<.2){base=k.x>.41||k.y>.17||fract(k.x*11.)>.5?vec3(.085,.08,.075):vec3(.006);rough=.5;metal=.4;}
+    }
+  }
+}
 void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,inout vec3 n,inout vec3 base,inout float rough,inout float metal,inout vec3 extra){
   if(arrive<${holes})discard;
   bool cliff=mark>6.5&&mark<7.5,bare=mark<.5;
-  if(!cliff&&!bare){plainly(spot,v,face,dist,dx,dy,night,n,base,rough,metal,extra);return;}
   vec2 p=spot.xz,hillside=p-vec2(${hill.x}.,${hill.z}.);
   vec4 g=texture2D(grain,p*.021),f=texture2D(grain,p.yx*.173),m=texture2D(grain,p*.0043);
   bool lawn=bare&&base.g>base.r*1.04&&spot.y>.1;metal=0.;rough=.94;
+  if(!cliff&&!bare){
+    bool tar=mark<1.5,line=mark>5.5&&mark<6.5,kerb=mark>4.5&&mark<5.5;vec3 given=base,c;vec2 s;float shine;
+    if(!tar&&!line&&!kerb)plainly(spot,v,face,dist,dx,dy,night,n,base,rough,metal,extra);
+    if(face.y<.5||mark>7.5)return;
+    blended(10.,p,dx.xz,dy.xz,.62,g.g,c,s,shine);vec3 worn=pow(c*2.,vec3(1.25));float soft=1.-smoothstep(50.,150.,dist);
+    if(!tar&&!line&&!kerb){base*=mix(vec3(1.),worn,.75);n=normalize(n+vec3(s.x,0.,s.y)*.6*soft);return;}
+    street(p,spot,given,worn,g,f,m,dist,soft,dx,dy,tar,line,s,base,rough,metal);
+    n=normalize(vec3(s.x*soft,1.,s.y*soft));
+${rain}
+    return;
+  }
   vec3 given=bare&&p.x>-20.&&spot.y<.1?vec3(.68,.56,.36):base,c;vec2 s;float shine,near=1.-smoothstep(9.,34.,dist);
   if(bare&&!lawn&&spot.y<4.5&&p.x>-20.){
     // Sand: lumps that feet left, the wind's own slow shapes, single grains close to the lens, and prints of bare feet.
@@ -270,13 +310,13 @@ void main(){
 const cm=new T.Matrix4(),m=new T.Matrix4();
 // One kind of thing at its three sizes. The first is for close by, the last for the end of the street.
 class Stock implements Better {
-  swap=0;due=false;meshes:T.InstancedMesh[]=[];box:number[];near:number;mid:number;far:number;room:number;
+  swap=0;due=false;meshes:T.InstancedMesh[]=[];box:number[];near:number;mid:number;far:number;room:number;soft:number;
   constructor(shape:Shape,solids:T.BufferGeometry[],field:Field,paint:T.Material,cast:T.Material,small:boolean){
-    const [a,b]=shape.near??[small?7:10,small?20:34];this.near=small?a*.6:a;this.mid=small?b*.5:b;this.far=field.far;this.box=[...shape.low.map(v=>v*100),shape.span*100];this.room=field.seen.instanceMatrix.count;
+    const [a,b]=shape.near??[small?7:10,small?20:34];this.near=small?a*.6:a;this.mid=small?b*.5:b;this.far=field.far;this.soft=small?1:1.06;this.box=[...shape.low.map(v=>v*100),shape.span*100];this.room=field.seen.instanceMatrix.count;
     for(const g of solids){const o=new T.InstancedMesh(g,paint,this.room) as T.InstancedMesh&{shade?:T.Material};o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(this.room*3).fill(1),3);o.shade=cast;o.frustumCulled=false;o.layers.enable(MOVING);o.count=0;o.visible=false;this.meshes.push(o)}
   }
   sort(from:Float32Array,tint:Float32Array|undefined,n:number,x:number,z:number){
-    const {near,mid,far,box,meshes}=this,s=this.swap,count=[0,0,0];
+    const {near,mid,far,box,meshes,soft}=this,s=this.swap,count=[0,0,0];
     if(s>0)for(let i=0;i<n;i++){
       const o=i*16,d=Math.hypot(from[o+12]-x,from[o+14]-z);
       const put=(l:number,fade:number)=>{
@@ -286,8 +326,8 @@ class Stock implements Better {
       };
       const l=d<near?0:d<mid?1:2;
       if(s<1){put(l,s);continue}
-      const edge=l?d<near*1.12&&l===1?near:d<mid*1.12&&l===2?mid:0:0;
-      if(edge){const k=clamp((d-edge)/(edge*.12));put(l,Math.max(.001,k));if(k<1)put(l-1,-Math.max(.001,k))}
+      const edge=l?d<near*soft&&l===1?near:d<mid*soft&&l===2?mid:0:0;
+      if(edge){const k=clamp((d-edge)/(edge*(soft-1)));put(l,Math.max(.001,k));if(k<1)put(l-1,-Math.max(.001,k))}
       else put(l,d>far*.86?Math.max(.001,1-(d-far*.86)/(far*.14)):1);
     }
     meshes.forEach((o,l)=>{const n=count[l];o.count=n;o.visible=n>0;if(!n)return;const a=o.instanceMatrix,c=o.instanceColor!;a.clearUpdateRanges();a.addUpdateRange(0,n*16);a.needsUpdate=true;if(tint){c.clearUpdateRanges();c.addUpdateRange(0,n*3);c.needsUpdate=true}});
