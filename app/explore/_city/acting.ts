@@ -121,7 +121,6 @@ export const carries:Record<Hold,Carry>={
     // Kept for years, so she holds it up beside her face.
     if(c.who==="gupta"){p.arm(1,.84,.2,1.42,.02);p.level(1,-1.7)}return}if(c.clip==="carry"){both(p,c,.42,1.5,.18);return}p.arm(1,.5,.08,1.32,.24);p.level(1,-1.75)}},
   sleeve:{s:1,both:true,at:[0,0,0],turn:[-.2,0,0],level:true,grip:.75,arm(p,c){if(c.clip!=="reach")both(p,c,.42,1.52,.06)}},
-  // Somebody else's reading glasses: offered, and then up to the nose.
   card:{s:1,at:[0,0,0],turn:[-.3,.1,0],level:true,grip:.75,arm(p,c){if(c.clip==="reach")return;p.arm(1,.62,.08,1.6,.3);p.level(1,-1.75)}},
   form:{s:1,both:true,at:[0,0,0],turn:[-.42,0,0],level:true,grip:.75,arm(p,c){if(c.clip==="reach")return;both(p,c,.24,1.52,.24);p.look(0,.36)}},
   can:{s:1,both:true,at:[0,0,0],turn:[-.3,0,0],level:true,grip:.6,arm(p,c){both(p,c,.42,1.45,.08);if(!c.talks)p.look(0,.34)}},
@@ -285,7 +284,6 @@ export const props:Record<string,()=>ModelData>={
   card:thing((c,r)=>{const s=sheets.card;c.on(r).pen(r,gloss,"#e0a520").brick(s.x,s.y,0,s.w,s.h,s.d*1.7,.06)}),
   bill:leaf("bill"),account:leaf("account"),
   // Mrs. Gupta's reading glasses come with the page: they are on Khan's nose for as long as he has it. See `carried`.
-  // Mrs. Gupta's reading glasses come with the page: they are on his nose for as long as he has it. See `carried`.
   form:thing((c,r)=>{frames(c,c.bone("Specs",r,[0,0,0]));page(c,r,"form")}),glasses:thing((c,r)=>frames(c,r)),
   // Reel nine: a tin with a lid, as wide as two hands.
   can:thing((c,r)=>{const s=sheets.can,R=s.w/2;for(const [a,b,w,tint] of [[-s.d*.9,0,R-.003,"#9aa2aa"],[-.004,s.d*.9,R,"#c3cad0"]] as const){c.on(r).pen(r,metal,tint);const ring=(u:number,w:number,z:number):[number,number,number]=>[s.x+sin(u*PI*2)*w,s.y+cos(u*PI*2)*w,z];c.sheet(30,2,(u,v)=>ring(u,w,v?b:a),true);for(const z of [a,b])c.sheet(30,2,(u,v)=>ring(u,v?.001:w,z),true)}}),
