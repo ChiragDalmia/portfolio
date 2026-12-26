@@ -100,7 +100,7 @@ test("a gamepad walks, reads the marker, boards, leaves and reads the map",async
   await enter(page);
   const a=await peek(page);await page.evaluate(()=>{window.pad.axes[1]=-1});await run(page,.8);expect(moved(a,await peek(page))).toBeGreaterThan(2);await page.evaluate(()=>{window.pad.axes[1]=0});
   await button(4);expect(await page.evaluate(()=>window.port510.town.status.mission!.led)).toBe(true);await button(4);
-  const at=await page.evaluate(()=>{const {x,z}=window.port510.game.cars.find(c=>c.id==="first")!;return {x,z}});await put(page,at.x-1.6,at.z,Math.PI/2);await run(page,.2);await button(2);expect((await peek(page)).ride).toBe("moto");await button(0);await run(page,.5);expect((await peek(page)).ride).toBeUndefined();
+  const at=await page.evaluate(()=>{const {x,z}=window.port510.game.cars.find(c=>c.id==="first")!;return {x,z}});await put(page,at.x-1.6,at.z,Math.PI/2);await run(page,.2);await button(2);expect((await peek(page)).ride).toBe("moto");await button(2);await run(page,.5);expect((await peek(page)).ride).toBeUndefined();
   await button(3);expect((await peek(page)).map).toBe(true);await run(page,.7);const from=(await cursor(page))[1];await page.evaluate(()=>{window.pad.axes[1]=1});await run(page,.6);expect((await cursor(page))[1]-from).toBeGreaterThan(40);
   await page.evaluate(()=>{window.pad.axes[1]=0});await button(0);expect((await peek(page)).pin).toBeTruthy();
 });
