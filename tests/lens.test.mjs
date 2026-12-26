@@ -114,3 +114,9 @@ test("at the start of the cone course the lens is behind the car, and nobody sta
   const c=g.riding,off=Math.atan2(Math.sin(l.yaw-c.yaw),Math.cos(l.yaw-c.yaw));assert.ok(Math.abs(off)<.1,"it looks "+off.toFixed(2)+" away from where the car points");
   for(const a of g.actors){const x=a.x-l.x,z=a.z-l.z,s=Math.sin(l.yaw),k=Math.cos(l.yaw),far=x*s+z*k,side=Math.abs(x*k-z*s);assert.ok(far<0||far>9||side>1.2,a.name+" blocks the view")}
 });
+test("whoever is thrown out of a car stays in the picture until he is up again",()=>{
+  const town=new Town(city),g=town.game,c=g.cars.find(c=>c.id==="comet"),h=g.hero;g.put(c,28,-300,0);Object.assign(h,{x:30,z:-300,y:c.y});g.enter(c);const l=new Lens(g);l.walls=walls;let low=0,n=0;
+  for(let i=0;i<360;i++){if(i===60)c.vz=30;if(i===80)g.leave(true);town.step(1/60,{x:0,y:0,sprint:false,jump:false,act:false,view:l.yaw});l.update(g,1/60,16/9,false);
+    if(i<90||h.state!=="tumble")continue;n++;const x=h.x-l.x,z=h.z-l.z,go=x*Math.sin(l.yaw)+z*Math.cos(l.yaw),turn=Math.atan2(h.y+.2-l.y,go)+l.pitch;if(go<1.5||Math.abs(turn)>l.fov*Math.PI/360)low++}
+  assert.ok(n>20,"he never fell");assert.ok(low<n*.1,`out of the picture for ${low} of ${n} frames`);
+});
