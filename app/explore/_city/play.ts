@@ -186,5 +186,6 @@ export class Play {
     void this.store.save(s,now);
   }
   leave(place?:string){if(this.leaving)return;this.leaving=true;this.keep(true);if(document.pointerLockElement)document.exitPointerLock();this.canvas.style.transition=this.calm?"none":"opacity .32s ease";this.canvas.style.opacity="0";setTimeout(()=>{if(!this.gone)this.props.exit(place)},this.calm?0:330)}
-  dispose(){this.keep(true);this.gone=true;if(this.ready){const {save,town,chunks,tips,roamed}=this;nap={save,town,chunks,tips,roamed,look:keepsake(this.scene)}}clearTimeout(this.drop);this.off.abort();cancelAnimationFrame(this.raf);this.controls?.dispose();this.hud?.dispose();if(this.sound)this.sound.dispose();else void this.audio?.close().catch(()=>{});this.scene?.dispose();void this.store.close()}
+  // The whole picture is let go at once. Freed piece by piece, shaders that are still being made are asked for after they are gone.
+  dispose(){this.keep(true);this.gone=true;if(this.ready){const {save,town,chunks,tips,roamed}=this;nap={save,town,chunks,tips,roamed,look:keepsake(this.scene)}}clearTimeout(this.drop);this.off.abort();cancelAnimationFrame(this.raf);this.controls?.dispose();this.hud?.dispose();if(this.sound)this.sound.dispose();else void this.audio?.close().catch(()=>{});if(this.scene){this.gl.getExtension("WEBGL_lose_context")?.loseContext();this.scene.dispose()}void this.store.close()}
 }
