@@ -52,6 +52,16 @@ test("feet and wheels touch the road that is drawn",()=>{
   const bad=report(points);
   assert.equal(bad.length,0,bad.length+" of "+points.length+"\n"+bad.slice(0,30).join("\n"));
 });
+test("no lawn shows between the road and what is raised beside it",()=>{
+  // Whatever stands a little higher than the tar beside it has tar under its edge, so a low eye sees no gap.
+  const bad=[],tar=1.2+.02,tarred=(x,z)=>{const y=drawn(x,z,tar);return y>1.2+.005};let n=0;
+  for(const j of junctions(made.tracks))for(let u=-14;u<=14;u+=.35)for(let v=-14;v<=14;v+=.35){
+    const x=j.x+u,z=j.z+v;if(drawn(x,z,1.5)<1.2+.028||drawn(x,z,1.5)>1.26)continue;
+    if(![[.2,0],[-.2,0],[0,.2],[0,-.2]].some(([a,b])=>{const y=drawn(x+a,z+b,1.5);return y>1.2+.005&&y<tar}))continue;
+    n++;if(!tarred(x,z))bad.push(x.toFixed(1)+","+z.toFixed(1));
+  }
+  assert.ok(n>500,"only "+n);assert.equal(bad.length,0,bad.length+" of "+n+": "+bad.slice(0,20).join(" "));
+});
 test("cars glance off the pier walls and never climb or slip between them",()=>{
   for(const model of ["comet","gold","racer","moto","hatch","bus"])for(const x of [48,66,84,96,112,140,158,190,225])for(const off of [-4,0,4])for(let a=-.7;a<=.71;a+=.14){
     const b=body(model,x,world.floor(x,-250+off,8),-250+off,Math.PI/2+a);b.vx=Math.sin(b.yaw)*45;b.vz=Math.cos(b.yaw)*45;

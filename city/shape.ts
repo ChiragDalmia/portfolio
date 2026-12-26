@@ -112,8 +112,6 @@ export function roads(plan:Plan,sink:Sink){
   });
   const rect=(x0:number,z0:number,x1:number,z1:number,y:number,c:Paint,skin:number)=>sink.at((x0+x1)/2,(z0+z1)/2,"ground").quad([x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0],c,1,skin);
   const tar=street+.01,paint=street+.02,path=street+.03,edge=street+.04;
-  // The face of a kerb, without which the lawn under the city shows as a green thread along the road.
-  const stand=(a:XYZ,b:XYZ)=>{const low=(p:XYZ):XYZ=>[p[0],p[1]-.08,p[2]];sink.at((a[0]+b[0])/2,(a[2]+b[2])/2,"ground").quad(low(a),low(b),b,a,shade(kerb,.72),1,5)};
   // The first edge of every piece of road runs across it. The shader finds the lanes by that.
   for(const t of tracks){
     if(t.way.kind==="bridge")continue;
@@ -124,14 +122,15 @@ export function roads(plan:Plan,sink:Sink){
       const u=t.x[0]===t.x[t.n-1],X=t.x[0],Z=t.z[0],lo=u?Math.min(Z,t.z[t.n-1]):Math.min(X,t.x[t.n-1]),hi=u?Math.max(Z,t.z[t.n-1]):Math.max(X,t.x[t.n-1]);
       const lay=(a:number,b:number,s0:number,s1:number,y:number,c:Paint,skin:number)=>{for(let k=a;k<b-.01;k+=48){const e=Math.min(b,k+48);if(u)sink.at(X+(s0+s1)/2,(k+e)/2,"ground").quad([X+s0,y,e],[X+s1,y,e],[X+s1,y,k],[X+s0,y,k],c,1,skin);else rect(k,Z+s0,e,Z+s1,y,c,skin)}};
       const met=joints.filter(j=>u?j.x===X&&j.z>=lo-1&&j.z<=hi+1:j.z===Z&&j.x>=lo-1&&j.x<=hi+1).map(j=>({at:u?j.z:j.x,gap:u?j.hh:j.hv})).sort((a,b)=>a.at-b.at);
-      lay(lo,hi,-half,half,tar,tarry,1);
+      // The tar runs on a little under the kerbs, or the lawn below shows between the two.
+      const out=half+(walk?.5:0);lay(lo,hi,-out,out,tar,tarry,1);
       // Pavements and paint stop wherever another road needs the space.
       const spans=(pad:number,side:number)=>{
         let a=lo,b=hi;const wet=(k:number)=>loops.some(o=>{const x=u?X+side:k,z=u?k:Z+side;for(let i=0;i<o.n;i++)if((o.x[i]-x)**2+(o.z[i]-z)**2<(o.way.width/2+pad+.3)**2)return true;return false});
         while(a<hi&&wet(a))a+=.5;while(b>lo&&wet(b))b-=.5;
         const out:[number,number][]=[];for(const m of met){if(m.at-m.gap-pad>a)out.push([a,m.at-m.gap-pad]);a=Math.max(a,m.at+m.gap+pad)}if(b>a+.5)out.push([a,b]);return out;
       };
-      if(walk)for(const s of [-1,1])for(const [a,b] of spans(0,s*(half+walk/2))){lay(a,b,Math.min(s*half,s*(half+walk)),Math.max(s*half,s*(half+walk)),path,paving,2);lay(a,b,Math.min(s*half,s*(half+.4)),Math.max(s*half,s*(half+.4)),edge,kerb,5);if(u)stand([X+s*half,edge,a],[X+s*half,edge,b]);else stand([a,edge,Z+s*half],[b,edge,Z+s*half])}
+      if(walk)for(const s of [-1,1])for(const [a,b] of spans(0,s*(half+walk/2))){lay(a,b,Math.min(s*half,s*(half+walk)),Math.max(s*half,s*(half+walk)),path,paving,2);lay(a,b,Math.min(s*half,s*(half+.4)),Math.max(s*half,s*(half+.4)),edge,kerb,5)}
       for(const [a,b] of spans(5.4,0)){
         if(t.way.marks===4){
           for(const s of [-.18,.18])lay(a,b,s-.08,s+.08,paint,amber,6);
@@ -143,12 +142,12 @@ export function roads(plan:Plan,sink:Sink){
     }
     const tint=t.way.kind==="hill"?"#616561":t.way.id==="runway"?"#6a6a6e":t.way.kind==="track"?"#c0a27a":tarry,soft=t.way.kind==="track"&&t.way.id!=="runway";
     for(let i=0;i<t.n-1;i++){
-      strip(i,-half,half,lift,tint,soft?0:1);
+      {const out=half+(walk?.5:0);strip(i,-out,out,lift,tint,soft?0:1)}
       const x=(t.x[i]+t.x[i+1])/2,z=(t.z[i]+t.z[i+1])/2,busy=crosses(t,x,z,2.5),up=lift+.01;
       if(walk)for(const s of [-1,1]){
         const o=offset({x:t.x[i],z:t.z[i]},t.yaw[i],s*(half+walk/2),1.5);
         if(crosses(t,o.x,o.z,1.2))continue;
-        strip(i,s*half,s*(half+walk),lift+.03,paving,2);strip(i,s*half,s*(half+.4),lift+.04,kerb,5);stand(p(i,s*half,lift+.04),p(i+1,s*half,lift+.04));
+        strip(i,s*half,s*(half+walk),lift+.03,paving,2);strip(i,s*half,s*(half+.4),lift+.04,kerb,5);
       }
       if(busy||!t.way.marks)continue;
       const centre=t.way.marks===4||t.way.kind==="hill",bend=Math.sin(t.yaw[i+1]-t.yaw[i]);
@@ -163,13 +162,14 @@ export function roads(plan:Plan,sink:Sink){
   }
   for(const j of joints){
     const {x,z,hv,hh,wv,wh}=j,has=(yaw:number)=>j.arms.some(a=>a.yaw===yaw),gate=tracks.some(t=>t.way.kind==="bridge"&&Math.hypot(t.x[0]-x,t.z[0]-z)<9);
-    rect(x-hv,z-hh,x+hv,z+hh,tar+.004,yard,1);if(gate)rect(x+hv,z-hh-.5,x+hv+wv+1.3,z+hh+.5,edge+.01,yard,1);
-    for(const [yaw,s] of [[0,1],[Math.PI,-1]])if(!has(yaw)){const a=z+s*hh,b=z+s*(hh+wh),k=z+s*(hh+.4);rect(x-hv-wv,Math.min(a,b),x+hv+wv,Math.max(a,b),path,paving,2);rect(x-hv,Math.min(a,k),x+hv,Math.max(a,k),edge,kerb,5);stand([x-hv,edge,a],[x+hv,edge,a])}
-    for(const [yaw,s] of [[Math.PI/2,1],[-Math.PI/2,-1]])if(!has(yaw)&&!(gate&&s>0)){const a=x+s*hv,b=x+s*(hv+wv),k=x+s*(hv+.4);rect(Math.min(a,b),z-hh-wh,Math.max(a,b),z+hh+wh,path,paving,2);rect(Math.min(a,k),z-hh,Math.max(a,k),z+hh,edge,kerb,5);stand([a,edge,z-hh],[a,edge,z+hh])}
+    rect(x-hv,z-hh,x+hv,z+hh,tar+.004,yard,1);if(gate)rect(x+hv-.5,z-hh-.5,x+hv+wv+1.3,z+hh+.5,edge+.01,yard,1);
+    for(const [yaw,s] of [[0,1],[Math.PI,-1]])if(!has(yaw)){const a=z+s*hh,b=z+s*(hh+wh),k=z+s*(hh+.4);rect(x-hv-wv,Math.min(a,b),x+hv+wv,Math.max(a,b),path,paving,2);rect(x-hv,Math.min(a,k),x+hv,Math.max(a,k),edge,kerb,5)}
+    for(const [yaw,s] of [[Math.PI/2,1],[-Math.PI/2,-1]])if(!has(yaw)&&!(gate&&s>0)){const a=x+s*hv,b=x+s*(hv+wv),k=x+s*(hv+.4);rect(Math.min(a,b),z-hh-wh,Math.max(a,b),z+hh+wh,path,paving,2);rect(Math.min(a,k),z-hh,Math.max(a,k),z+hh,edge,kerb,5)}
     // Rounded kerbs, ladders for walkers, a stop line and an arrow for drivers.
     for(const sx of [-1,1])for(const sz of [-1,1]){
       if(!has(sx>0?Math.PI/2:-Math.PI/2)&&!(gate&&sx>0)||!has(sz>0?0:Math.PI))continue;
       const r=2.8,cx=x+sx*(hv+r),cz=z+sz*(hh+r),arc=(k:number,q:number):XYZ=>[cx-sx*Math.sin(k*Math.PI/12)*q,edge+.01,cz-sz*Math.cos(k*Math.PI/12)*q],m=sink.at(cx,cz,"ground"),corner:XYZ=[x+sx*hv,edge+.01,z+sz*hh];
+      rect(Math.min(x+sx*(hv-.5),cx),Math.min(z+sz*(hh-.5),cz),Math.max(x+sx*(hv-.5),cx),Math.max(z+sz*(hh-.5),cz),tar,yard,1);
       for(let k=0;k<6;k++){m.face([corner,arc(k,r),arc(k+1,r)],yard,1,1);m.quad(arc(k,r-.4),arc(k,r),arc(k+1,r),arc(k+1,r-.4),kerb,1,5)}
     }
     if(j.arms.length<3)continue;
