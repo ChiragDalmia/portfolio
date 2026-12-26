@@ -21,16 +21,18 @@ type Sex="m"|"f";
 export class Soul {
   seed:number;cast:string;size=1;wide=1;sex:Sex="m";dyes?:readonly number[];wears?:Wear.Look;pose=new Pose();out=new Pose();off=new Float32Array(256);ox=0;oy=0;oz=0;fade=0;ease=.2;key="";
   feet=new Feet();phase=0;v=0;side=0;firm=1;lean=new Spring();roll=new Spring();bob=new Spring();twist=new Spring();was={v:0,yaw:0,x:0,y:0,z:0};turn=new Float32Array([0,0,0,1]);
-  yaw=0;nod=0;eye=0;up=0;blink=1;next=1;dart=0;dartUp=0;until=0;talk=0;mood=0;act="";t=0;last=0;share=0;doll?:Doll;rise=0;calm=0;veil=0;hop=0;fresh=0;near=0;fog=0;fist=0;age=9;soak=0;open=0;scare=-9;roof=false;checked=-9;wait=0;seen=0;sx=0;sy=0;sz=0;pace=0;grasp=0;held:Hold={x:0,y:0,z:0,i:0};
+  yaw=0;nod=0;eye=0;up=0;blink=1;next=1;dart=0;dartUp=0;until=0;talk=0;mood=0;act="";t=0;last=0;share=0;doll?:Doll;rise=0;calm=0;veil=0;hop=0;fresh=0;near=0;fog=0;fist=0;age=9;soak=0;open=0;scare=-9;roof=false;checked=-9;wait=0;seen=0;sx=0;sy=0;sz=0;pace=0;grasp=0;ache=0;hurt=0;spot=0;nurse=0;veer=0;held:Hold={x:0,y:0,z:0,i:0};
   // Where they were last drawn, and where they are still coming from when a seat and the ground change places.
   px=0;py=0;pz=0;pt=new Float32Array([0,0,0,1]);gx=0;gy=0;gz=0;gt=new Float32Array([0,0,0,1]);glide=0;gease=.4;spare?:Float32Array;
   constructor(cast:string,seed:number){this.cast=cast;this.seed=seed;this.phase=seed%1;this.next=1+seed%3}
 }
-export type Going={x:number;y:number;z:number;yaw:number;vx:number;vy:number;vz:number;ground:boolean;air:number;state:string;clip?:string;says:boolean;look?:Spot;swing:number;combo:number;calm:boolean;guard?:boolean;pads?:number;hold?:Hold;off?:number;sea?:boolean};
+export type Going={x:number;y:number;z:number;yaw:number;vx:number;vy:number;vz:number;ground:boolean;air:number;state:string;clip?:string;says:boolean;look?:Spot;swing:number;combo:number;calm:boolean;guard?:boolean;pads?:number;hold?:Hold;off?:number;sea?:boolean;stun?:number};
+// How long it takes to get up off the ground, and how long before they have to be on their feet they start on it. The last of it is straightening up, which goes on while they walk.
+const rising=1.4;export const wake=1.15;
 // Something one hand is on, and which hand.
 export type Hold={x:number;y:number;z:number;i:number};
 export type Seat={at:T.Matrix4;mount:Mount;steer:number;pivot?:T.Vector3;turn?:T.Quaternion;mate:boolean;speed:number;top:number;bike:boolean;pedal:boolean;yaw:number;ground:boolean;air:number;low:number;says:boolean;calm:boolean;door?:Hold};
-const spare=new Pose(),A=new Float32Array(4),B=new Float32Array(4),spot=new T.Vector3(),grip=new T.Vector3(),way=new T.Quaternion();
+const spare=new Pose(),knee=new Pose(),A=new Float32Array(4),B=new Float32Array(4),B4=new Float32Array(4),spot=new T.Vector3(),grip=new T.Vector3(),way=new T.Quaternion();
 const {sin,cos,abs,exp,hypot,max,min,PI}=Math;
 export class People {
   group=new T.Group();casters:Caster[]=[];light:Light;small:boolean;fine:boolean;figures=new Map<string,Figure>();casts=new Map<string,Cast>();moves=new Map<string,Move>();press:Press;plain:Press;souls=new Map<string,Soul>();files:Record<string,string>={...first};
@@ -53,18 +55,24 @@ export class People {
   soul(id:string,cast:string,seed:number){let s=this.souls.get(id);if(!s||s.cast!==cast){const old=s;s=new Soul(cast,seed);if(old){s.phase=old.phase;s.feet.fresh=true}this.souls.set(id,s)}return s}
   // One body, one step on from where it was.
   carry(b:Soul,g:Going,dt:number,time:number,floor:(x:number,z:number,y:number)=>number,near=true){
-    const fig=this.figures.get(b.cast)!,{pose:p,was}=b,joints=fig.bones,hip=fig.hip,size=b.size,s=sin(g.yaw),c=cos(g.yaw),fwd=g.vx*s+g.vz*c,side=g.vx*c-g.vz*s,go=hypot(g.vx,g.vz),h=max(dt,.004),t=time+b.seed*3;
+    const fig=this.figures.get(b.cast)!,{pose:p,was}=b,joints=fig.bones,hip=fig.hip,size=b.size,s=sin(g.yaw),c=cos(g.yaw),h=max(dt,.004),t=time+b.seed*3,wet=g.state==="swim",fwd=g.vx*s+g.vz*c,side=g.vx*c-g.vz*s;let go=hypot(g.vx,g.vz);
     b.t+=dt;if(hypot(g.x-was.x,g.y-was.y,g.z-was.z)>2.5||b.fresh===0){b.feet.fresh=true;b.v=go;was.v=fwd;was.yaw=g.yaw}b.fresh=1;
     // Whoever goes into the sea falling is limp until the water has slowed him, and only then swims.
-    b.soak=g.state==="swim"?b.soak+dt:0;const sunk=g.state==="swim"&&!!b.doll&&b.soak<(hypot(g.vx,g.vz)>2.4&&b.soak>.5?.8:1.4),down=g.state==="down"||g.state==="tumble"||sunk;
+    b.soak=g.state==="swim"?b.soak+dt:0;const sunk=g.state==="swim"&&!!b.doll&&b.soak<(hypot(g.vx,g.vz)>2.4&&b.soak>.5?.8:1.4),low=g.state==="down"||g.state==="tumble",rest=low&&!sunk&&!g.sea&&g.ground&&(g.stun??9)<wake&&hypot(g.vx,g.vz)<1.8,down=low&&!rest||sunk;
     if(down&&late.Doll){
-      if(!b.doll){b.doll=new late.Doll(b.out,was.x,was.y,was.z,was.yaw,size,g.vx,g.vy,g.vz,clamp(go*.3,0,3.6)+.8,b.seed)}
+      if(!b.doll){const v=hypot(g.vx,g.vy,g.vz);b.hurt=clamp((v-2)/13);b.ache=b.veer=0;b.doll=new late.Doll(b.out,was.x,was.y,was.z,was.yaw,size,g.vx,g.vy,g.vz,clamp(go*.17,0,2)+.6,b.seed)}
       b.doll.step(dt,(x,z,y)=>floor(x,z,y),g,sunk||g.sea);b.doll.dress(p,joints,g.x,g.y,g.z,g.yaw,size);this.face(b,g,dt,t,near,!sunk);for(let i=52;i<64;i++)p.link(i,joints);
       b.out.copy(p);b.out.w.set(p.w);b.out.p.set(p.p);b.rise=sunk?0:1;b.key="down";Object.assign(was,{x:g.x,y:g.y,z:g.z,yaw:g.yaw});this.stand(b,g.yaw);return;
     }
-    if(b.doll){b.doll=undefined;b.off.fill(0);b.feet.fresh=true;b.key="down"}
+    if(b.doll){
+      // They get up the way they lie, head first, and turn round once they are on their feet. The side they came down on is the sore one.
+      const {at}=b.doll,o=b.out,q=o.q;b.spot=(b.seed*7%3|0)*2+(at[10]>at[19]?1:0);b.veer=wet?0:wrap(b.doll.yaw-g.yaw);b.ache=wet?0:.3+.7*b.hurt;
+      const a=sin(-b.veer/2),d=cos(-b.veer/2),x=q[0],y=q[1],z=q[2],w=q[3],e=sin(b.veer),f=cos(b.veer),ox=o.x,oz=o.z;q[0]=d*x+a*z;q[1]=d*y+a*w;q[2]=d*z-a*x;q[3]=d*w-a*y;o.x=ox*f-oz*e;o.z=ox*e+oz*f;
+      b.doll=undefined;b.off.fill(0);b.feet.fresh=true;b.key="down";was.yaw=g.yaw+b.veer}
+    if(b.veer){const k=b.rise>.5&&go<2?0:1-exp(-dt*(go>.6?9:4.5));b.veer=abs(b.veer)<.01?0:b.veer*(1-k);g={...g,yaw:g.yaw+b.veer}}
+    if(rest){g={...g,vx:0,vz:0};go=0}
     // Getting off something is a step down, not a fall: the legs unfold exactly as fast as the seat is left.
-    const seat=b.key.startsWith("ride"),off=(seat||b.glide>0)&&hypot(g.vx,g.vy,g.vz)<5,air=!g.ground&&g.state==="foot"&&!off,wet=g.state==="swim",chute=g.state==="chute",walks=!air&&!wet&&!chute;
+    const seat=b.key.startsWith("ride"),off=(seat||b.glide>0)&&hypot(g.vx,g.vy,g.vz)<5,air=!g.ground&&g.state==="foot"&&!off,chute=g.state==="chute",walks=!air&&!wet&&!chute;
     b.v+=(go-b.v)*(1-exp(-dt*(go>b.v?16:13)));
     // Which way the legs go: turned toward the way of travel, or backward when that is nearer.
     let way=go>.4?Math.atan2(side,fwd):0,sign=1;if(abs(way)>1.9){way-=PI*Math.sign(way);sign=-1}b.side+=(clamp(way,-1.1,1.1)-b.side)*(1-exp(-dt*9));
@@ -88,23 +96,27 @@ export class People {
       if(go<.3)p.bend(CHEST,.012*sin(t*1.45),0,0);
     }
     this.look(b,g,dt,t,near);
+    // Getting up goes by way of hands and knees.
+    const left=b.rise;if(left>0){b.rise=max(0,left-dt/rising*(go>3?1.8:1));this.kneel(p,1-left,b.spot&1)}
     // A change of what a body is doing starts from where it was and lets the difference die away.
     if(b.key.startsWith("ride"))this.slide(b,g.x,g.y,g.z,.42);b.glide=max(0,b.glide-dt/b.gease);
-    if(b.key!==key){if(b.key&&near){const from=b.key==="down";settle(b,p,from?wet?.7:.95:off?seat?.42:max(.16,b.glide*b.gease):air||key.startsWith("hit")?.13:g.ground&&b.key==="foot"?.16:.3)}b.key=key}
+    if(b.key!==key){if(b.key&&near){const from=b.key==="down";settle(b,p,from?wet?.7:.6:off?seat?.42:max(.16,b.glide*b.gease):air||key.startsWith("hit")?.13:g.ground&&b.key==="foot"?.16:.3)}b.key=key}
     if(b.fade>0){b.fade=max(0,b.fade-dt/b.ease);blend(b,p,smooth(b.fade))}
     // The far leg goes over the back of the saddle.
     if(off&&g.off&&!seat){const i=g.off>0?1:0,k=sin(PI*b.glide);p.bend(THIGH[i],.75*k);p.bend(CALF[i],.7*k);p.bend(PELVIS,.25*k)}
-    // Getting up goes by way of hands and knees.
-    const rising=b.rise;if(rising>0){b.rise=max(0,rising-dt/1.15*(go>3?1.6:1));this.kneel(p,smooth(clamp(rising*1.7)))}
+    // What hurts is favoured for a while: a stoop, and a dip onto the bad leg at every step.
+    if(b.ache>0&&walks){b.ache=max(0,b.ache-(left>.2?0:dt/5.5*(go>3.4?2.5:1)));const k=smooth(clamp(b.ache*2.4))*(1-smooth(clamp((b.v-3)/3))*.7)*(1-smooth(clamp(left*3))),i=b.spot&1,m=i?1:-1,on=(i?p.right:p.left)*share*k;p.bend(SPINE,.13*k+.05*on,0,m*.13*on);p.bend(CHEST,.12*k);p.bend(NECK,-.1*k);p.bend(CALF[i],-.22*k*share*(1-on));p.y-=.034*on}
     this.face(b,g,dt,t,near,false);
     p.solve(joints,hip);
     // Whatever is lowest rests on the ground while they do.
-    if(rising>0&&walks){let low=9;for(const j of low4)low=min(low,p.p[j*3+1]);p.y-=(low-.075)*smooth(clamp(rising*4))/hip;p.solve(joints,hip)}
-    b.firm+=((walks&&b.rise<.4?1:0)-b.firm)*(1-exp(-dt*(walks?18:30)));
+    if(left>0&&walks){let low=9;for(const j of low4)low=min(low,p.p[j*3+1]);low=min(low,p.p[1]-.05,p.p[HEAD*3+1]-.03);p.y-=(low-.075)*smooth(clamp(left*4))*smooth(clamp((1-left)*6))/hip;p.solve(joints,hip);if(near)this.prop(p,joints,1-left,b.spot&1)}
+    b.firm+=((walks&&b.rise<.3?1:0)-b.firm)*(1-exp(-dt*(walks?18:30)));
     if(near&&b.firm>.02){b.feet.plant(p,joints,{x:g.x,y:g.y,z:g.z,yaw:g.yaw,size,go,dt,floor:(x,z)=>floor(x,z,g.y),firm:b.firm});b.feet.apply(p,joints,g.yaw,size,b.firm,0,bob,0)}else b.feet.fresh=true;
     b.fist+=(+(!!g.guard||g.swing>0)-b.fist)*(1-exp(-dt*(g.swing>0?26:11)));if(b.fist>.02&&near)this.fists(b,p,joints,g,t);
     if(near&&(act==="carry"||act==="pads"||act==="bow"||act==="brolly"||act==="sweep"))this.work(p,joints,act,g.pads??0);
+    if(near&&wet)this.scull(p,joints,(.01-g.y)/size,1-smooth(clamp(go/1.7)),t);
     if(near)this.hold(b,p,g,dt);
+    b.nurse+=((b.ache>.02&&b.rise<.24&&walks&&!act&&!g.guard&&!g.swing&&!g.hold&&go<4.4?1:0)-b.nurse)*(1-exp(-dt*7));if(near&&b.nurse>.02)this.nurse(b,p,joints);
     b.out.copy(p);b.out.w.set(p.w);b.out.p.set(p.p);Object.assign(was,{x:g.x,y:g.y,z:g.z});
     this.stand(b,g.yaw,wet?0:chute?clamp(go*.02,0,.25):0);
   }
@@ -120,8 +132,8 @@ export class People {
   // Lids, eyes, jaw and brows.
   private face(b:Soul,g:Going,dt:number,t:number,near:boolean,out:boolean){
     if(!near)return;const p=b.pose;b.next-=dt;if(b.next<0){b.next=2.1+(sin(t*71.3+b.seed*9)+1)*1.7;b.blink=0}b.blink=min(1,b.blink+dt/.19);
-    const shut=out?.9:max(0,1-abs(b.blink*2-1)*1.15),wander=.012*sin(t*3.1+b.seed)+.008*sin(t*7.7),x=b.eye+wander,y=b.up;
-    b.talk+=((g.says?1:0)-b.talk)*min(1,dt*9);const say=b.talk*(.5+.5*sin(t*11.3))*(.55+.45*sin(t*6.1+1))*(.6+.4*sin(t*2.3)),joy=g.clip==="laugh"||g.clip==="cheer"||g.clip==="wave"||g.clip==="dance"?1:g.state==="fight"||g.swing>0?-.8:.12;b.mood+=(joy-b.mood)*min(1,dt*5);
+    const shut=out?.9:max(b.rise>.15?.45:0,1-abs(b.blink*2-1)*1.15),wander=.012*sin(t*3.1+b.seed)+.008*sin(t*7.7),x=b.eye+wander,y=b.up;
+    b.talk+=((g.says?1:0)-b.talk)*min(1,dt*9);const say=b.talk*(.5+.5*sin(t*11.3))*(.55+.45*sin(t*6.1+1))*(.6+.4*sin(t*2.3)),joy=g.clip==="laugh"||g.clip==="cheer"||g.clip==="wave"||g.clip==="dance"?1:g.state==="fight"||g.swing>0||b.ache>.2?-.9:.12;b.mood+=(joy-b.mood)*min(1,dt*5);
     for(const s of [0,1]){p.set(EYE[s],y,x,0);p.set(LIDT[s],-y*.45+shut*.62-.03*max(0,b.mood),-x*.8,0);p.set(LIDB[s],-y*.7-shut*.16-.1*max(0,b.mood),-x*.9,0);p.set(CORNER[s],0,0,0);p.set(BROW[s],-.05*b.mood-.05*b.talk*sin(t*1.9),0,0)}
     p.set(JAW,.03+.075*say+.1*max(0,b.mood-.5)+(out?.08:0));p.set(LIP,-.03*say);
   }
@@ -134,7 +146,7 @@ export class People {
   }
   // Front crawl when there is somewhere to go, treading water when there is not.
   private swim(p:Pose,b:Soul,go:number,t:number){
-    const k=smooth(clamp(go/2.2)),u=t*(3.6+go*.55);b.mood=0;p.start();p.even();p.left=p.right=0;p.x=0;p.y=mix(.69,1.06,k)+.02*sin(t*2.1);p.z=mix(0,-.1,k);p.set(PELVIS,mix(.12,1.42,k),mix(0,.18*sin(u),k),mix(0,.16*sin(u),k));p.set(SPINE,mix(.05,-.08,k));p.set(CHEST,mix(.05,-.1,k),k*.22*sin(u));p.set(NECK,mix(-.1,-.35,k));p.set(HEAD,mix(-.1,-.55,k),k*.35*max(0,sin(u-.4)));
+    const k=smooth(clamp(go/1.7)),u=t*(3.6+go*.55);b.mood=0;p.start();p.even();p.left=p.right=0;p.x=0;p.y=mix(.755,1.06,k)+.03*sin(t*2.1);p.z=mix(0,-.1,k);p.set(PELVIS,mix(.12,1.42,k),mix(0,.18*sin(u),k),mix(0,.16*sin(u),k));p.set(SPINE,mix(.05,-.08,k));p.set(CHEST,mix(.05,-.1,k),k*.22*sin(u));p.set(NECK,mix(-.1,-.35,k));p.set(HEAD,mix(-.1,-.55,k),k*.35*max(0,sin(u-.4)));
     for(const i of [0,1]){const m=i?-1:1,a=u+(i?PI:0),kick=sin(a*2.1);
       p.set(THIGH[i],mix(-.75+.3*sin(t*4.2+i*PI),-.08+.26*kick,k),0,m*mix(.35,.03,k));p.set(CALF[i],mix(1.05+.4*sin(t*4.2+i*PI+1),.22-.2*sin(a*2.1+.6),k));p.set(FOOT[i],mix(.5,.95,k));
       const turn=((a%(2*PI))+2*PI)%(2*PI),over=turn<PI?mix(-3.0,-.1,turn/PI):mix(-.1,3.28,(turn-PI)/PI);
@@ -160,8 +172,40 @@ export class People {
     p.bend(PELVIS,.05*out,-m*(-.34*out+.12*wind));p.bend(SPINE,.05*out,m*.16*out);p.bend(WAIST,0,m*.2*out);p.bend(CHEST,.1*out,m*(.3*out-.2*wind));p.bend(NECK,0,-m*.4*out);p.bend(HEAD,0,-m*.3*out);
     p.set(CLAV[i],0,-m*.3*out,m*.08*out);
   }
-  private kneel(p:Pose,k:number){
-    if(k<=0)return;spare.copy(p);const q=spare;q.y=mix(p.y,.52,1);q.bend(PELVIS,.75);q.bend(NECK,-.5);for(const i of [0,1]){const m=i?-1:1;q.set(THIGH[i],i?-1.9:-1.1,0,m*.12);q.set(CALF[i],i?1.75:1.95);q.set(FOOT[i],.2);q.set(ARM[i],-.9,0,-m*.45);q.set(FORE[i],-.35)}p.toward(q,k);
+  // Off the ground: hands and knees with the head hanging, the good foot under him, a hand on that knee, and only then up.
+  private kneel(p:Pose,u:number,bad:number){
+    const q=spare,sway=.05*sin(u*19);q.copy(p);q.x=.02;q.y=.5;q.z=-.12;q.set(PELVIS,1.32,0,sway*.5);q.set(SPINE,.08);q.set(WAIST,.04);q.set(CHEST,.02);q.set(NECK,.16+sway);q.set(HEAD,.22+sway*1.4,sway);
+    for(const i of [0,1]){const m=i?-1:1;q.set(THIGH[i],-1.36,0,m*.1);q.set(CALF[i],1.62);q.set(FOOT[i],.75);q.set(CLAV[i],0);q.set(HAND[i],0);q.grip(i,.12);this.aimArm(q,i,-1.28)}
+    if(u>.4){
+      const o=knee,g=1-bad,m=g?-1:1;o.copy(q);o.y=.5;o.z=-.04;o.set(PELVIS,.5,0,m*.05);o.set(SPINE,.2);o.set(CHEST,.16);o.set(NECK,-.08);o.set(HEAD,.02);o.set(THIGH[g],-1.95,0,m*.1);o.set(CALF[g],1.5);o.set(FOOT[g],-.04);o.set(THIGH[bad],-.42,0,-m*.06);o.set(CALF[bad],1.5);o.set(FOOT[bad],.62);
+      this.aimArm(o,g,-1.25,.62);this.aimArm(o,bad,-.35,.5);const k=smooth(clamp((u-.4)/.2)),fold=sin(PI*k);q.toward(o,k);
+      // The foot that comes forward is lifted past the other knee, or the whole body would ride up over it.
+      q.bend(THIGH[g],-.5*fold);q.bend(CALF[g],.95*fold);q.bend(FOOT[g],-.5*fold);
+    }
+    p.toward(q,1-smooth(clamp((u-.68)/.32)));
+  }
+  // Palms flat on the ground, and then one of them on the knee he pushes himself up from.
+  private prop(p:Pose,joints:Float32Array,u:number,bad:number){
+    const floor=1-smooth(clamp((u-.4)/.12)),up=smooth(clamp((u-.46)/.12))*(1-smooth(clamp((u-.8)/.16)));
+    for(const i of [0,1]){
+      const m=i?-1:1,o=HAND[i]*3,S=ARM[i]*3,K=CALF[i]*3,on=i===bad?0:up;if(floor<.02&&on<.02)continue;const k=max(floor,on),x=on>floor?p.p[K]+m*.02:p.p[S]+m*.05,y=on>floor?p.p[K+1]+.085:.06,z=on>floor?p.p[K+2]+.03:p.p[S+2]+.07;
+      p.reach(ARM[i],FORE[i],HAND[i],mix(p.p[o],x,k),mix(p.p[o+1],y,k),mix(p.p[o+2],z,k),[m*.6,on>floor?-.4:.1,-1]);if(k>.5)this.lay(p,joints,i,on>floor?[-m*.3,-.6,.75]:[m*.12,-.12,1],on>floor?[0,-.75,-.6]:[0,-1,-.1]);else p.trail(HAND[i],joints);
+    }
+  }
+  // An arm that hangs from the shoulder, swung forward and then bent at the elbow.
+  private aimArm(p:Pose,i:number,x:number,bend=.12){const m=i?-1:1;p.set(ARM[i],x,0,0);p.bend(ARM[i],0,0,-m*1.3);p.set(FORE[i],0,-m*bend,0)}
+  // Hands just under the surface, out and in again, and the palms push whichever way they go.
+  private scull(p:Pose,joints:Float32Array,top:number,k:number,t:number){
+    if(k<.03)return;const u=t*3.4;top=min(top,p.p[ARM[0]*3+1]+.1);for(const i of [0,1]){const m=i?-1:1,o=HAND[i]*3,s=sin(u+(i?.5:0)),v=cos(u+(i?.5:0));p.reach(ARM[i],FORE[i],HAND[i],mix(p.p[o],p.p[ARM[i]*3]+m*(.2+.19*s),k),mix(p.p[o+1],top-.09+.045*v,k),mix(p.p[o+2],p.p[ARM[i]*3+2]+.36-.08*s,k),[m*.8,-1,-.5]);
+      if(k>.6)this.lay(p,joints,i,[m*(.35+.3*s),.02,.9],[-m*v*.55,-.9,0]);else p.trail(HAND[i],joints)}
+  }
+  // One hand on what hurts: the hip he landed on, the small of the back, or the ribs on the other side.
+  private nurse(b:Soul,p:Pose,joints:Float32Array){
+    const i=b.spot&1,m=i?-1:1,kind=b.spot>>1,k=smooth(clamp(b.nurse)),h=kind===2?1-i:i,n=h?-1:1,o=HAND[h]*3,T=THIGH[i]*3,S=SPINE*3,C=CHEST*3,rub=.02*sin(b.t*6.4),
+      [x,y,z]=kind===0?[p.p[T]+m*.115,p.p[T+1]+.075+rub,p.p[T+2]+.03]:kind===1?[p.p[S]+m*.085,p.p[S+1]+.05+rub,p.p[S+2]-.165]:[p.p[C]+m*.115,p.p[C+1]-.13+rub,p.p[C+2]+.135],q=HAND[h]*4;
+    p.reach(ARM[h],FORE[h],HAND[h],mix(p.p[o],x,k),mix(p.p[o+1],y,k),mix(p.p[o+2],z,k),kind===2?[n*.7,-1,-.2]:[n*.75,-.1,-1]);
+    for(let j=0;j<4;j++)B4[j]=p.w[q+j];this.lay(p,joints,h,kind===0?[-m*.1,-.85,.5]:kind===1?[-m*.75,-.6,.1]:[-n*.85,-.25,.3],kind===0?[-m,-.05,0]:kind===1?[0,.1,1]:[-n*.25,0,-1]);
+    let dot=0,l=0;for(let j=0;j<4;j++)dot+=B4[j]*p.w[q+j];for(let j=0;j<4;j++){p.w[q+j]=B4[j]*(1-k)*(dot<0?-1:1)+p.w[q+j]*k;l+=p.w[q+j]**2}l=Math.sqrt(l)||1;for(let j=0;j<4;j++)p.w[q+j]/=l;for(let j=FINGER[h];j<FINGER[h]+15;j++)p.link(j,joints);
   }
   // A clip over the arms and back while walking, over everything while standing.
   private gesture(p:Pose,b:Soul,act:string,go:number,t:number){
@@ -234,11 +278,16 @@ export class People {
   }
   // On a sunbed: back up against the rest, legs out, one knee up now and then.
   lounge(b:Soul,x:number,y:number,z:number,yaw:number,dt:number,time:number,near:boolean){
-    const fig=this.figures.get(b.cast)!,{pose:p,size}=b,t=time+b.seed*9,k=b.seed*10%1,breath=.012*sin(t*1.3);b.t+=dt;p.start();p.even();p.left=p.right=0;p.x=0;p.y=.5/fig.hip;p.z=.02;
-    p.set(PELVIS,-1.42);p.set(SPINE,.3+breath);p.set(CHEST,.28+breath);p.set(NECK,.12);
+    const fig=this.figures.get(b.cast)!,{pose:p,size}=b,t=time+b.seed*9,k=b.seed*10%1,breath=.012*sin(t*1.3);b.t+=dt;p.start();p.even();p.left=p.right=0;p.x=0;p.y=.515/size/fig.hip;p.z=-.09/size/fig.hip;
+    p.set(PELVIS,-1.15);p.set(SPINE,.27+breath);p.set(WAIST,.12);p.set(CHEST,.05+breath);p.set(NECK,.2);p.set(HEAD,.1);
     const g={x,y,z,yaw,vx:0,vy:0,vz:0,ground:true,air:0,state:"bed",says:false,swing:0,combo:0,calm:false} as Going;this.look(b,g,dt,t*.3,near);
-    for(const i of [0,1]){const m=i?-1:1,knee=k>.45&&i===(k>.7?1:0)?1:0;p.set(THIGH[i],-.12-.62*knee,0,m*.05);p.set(CALF[i],.1+1.25*knee);p.set(FOOT[i],.35-.3*knee);p.set(ARM[i],-.1,0,-m*.42);p.set(FORE[i],-.55,m*.5,0);p.grip(i,.25)}
-    this.face(b,g,dt,t,near,k<.6);p.solve(fig.bones,fig.hip);b.out.copy(p);b.out.w.set(p.w);b.out.p.set(p.p);this.stand(b,yaw);void size;
+    for(const i of [0,1]){const m=i?-1:1,knee=k>.45&&i===(k>.7?1:0)?1:0;p.set(THIGH[i],-.4-.62*knee,0,m*.05);p.set(CALF[i],.06+1.25*knee);p.set(FOOT[i],.5-.45*knee);this.aimArm(p,i,-.1);p.grip(i,.25)}
+    this.face(b,g,dt,t,near,k<.6);p.solve(fig.bones,fig.hip);
+    // One arm behind the head, a hand on the stomach, or both down by their sides on the cushion.
+    for(const i of [0,1]){const m=i?-1:1,how=(b.seed*23+i*.37)%1,H=HEAD*3,W=WAIST*3,q=p.p;
+      if(how<.3&&!(i&&(b.seed*23)%1<.3)){p.reach(ARM[i],FORE[i],HAND[i],q[H]+m*.07,q[H+1]+.02,q[H+2]-.1,[m,.5,-.1]);this.lay(p,fig.bones,i,[-m*.9,.3,0],[0,.55,.8])}
+      else if(how<.62){p.reach(ARM[i],FORE[i],HAND[i],q[W]+m*.07,q[W+1]+.12,q[W+2]+.13,[m,-.2,-.6]);this.lay(p,fig.bones,i,[-m*.85,.1,.35],[0,-.75,-.65])}
+      else{p.reach(ARM[i],FORE[i],HAND[i],m*.27/size,.47/size,.0,[m*.8,-.3,-.6]);this.lay(p,fig.bones,i,[m*.05,-.12,1],[0,-1,-.1])}}b.out.copy(p);b.out.w.set(p.w);b.out.p.set(p.p);this.stand(b,yaw);
   }
   // Turn a hand so its fingers point one way and its palm another, and bring the fingers along.
   private lay(p:Pose,joints:Float32Array,i:number,dir:number[],palm:number[]){
@@ -260,7 +309,7 @@ export class People {
     if(!this.casts.has("max"))return false;const h=game.hero,b=this.soul("zip","max",.37),floor=(x:number,z:number,y:number)=>game.world.floor(x,z,y);
     // Against a wall he goes nowhere, so his legs do not either.
     const go=hypot(h.vx,h.vz),real=h.state==="foot"&&go>.4?clamp(game.pace/go):1;
-    this.carry(b,{x:h.x,y:h.y,z:h.z,yaw:h.yaw,vx:h.vx*real,vy:h.vy,vz:h.vz*real,ground:h.ground,air:h.air,state:h.state,clip:h.clip,says:game.zip.said>game.time,swing:h.swing,combo:h.combo,calm,hold,off,sea:h.state==="tumble"&&h.y<.4&&shore(h.x,h.z)<0},dt,time,floor);
+    this.carry(b,{x:h.x,y:h.y,z:h.z,yaw:h.yaw,vx:h.vx*real,vy:h.vy,vz:h.vz*real,ground:h.ground,air:h.air,state:h.state,clip:h.clip,says:game.zip.said>game.time,swing:h.swing,combo:h.combo,calm,hold,off,stun:h.stun,sea:h.state==="tumble"&&h.y<.4&&shore(h.x,h.z)<0},dt,time,floor);
     if(seen)this.show(b,h.x,h.y,h.z);return true;
   }
   dispose(){this.gone=true;for(const n of [...this.casts.keys()])this.drop(n);this.group.removeFromParent()}

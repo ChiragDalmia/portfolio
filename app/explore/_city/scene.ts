@@ -53,7 +53,7 @@ let gear:[typeof Weather,typeof Indoors,typeof import("./effects")]|undefined;
 export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works:{title:string;x:number;z:number}[];level:number};
 export type Beat={strong:number;weak:number;ms:number};
 export class Scene {
-  lit=new Set<string>();gone=false;town:Town;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;vehicles:Vehicles;people:People;crowd?:Crowd;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors?:Indoors;
+  lit=new Set<string>();gone=false;town:Town;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;pool?:T.Mesh;cinema:Cinema;shadows:Shadows;scenery:Scenery;vehicles:Vehicles;people:People;crowd?:Crowd;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors?:Indoors;
   plate:Plate;canopy:T.Mesh&{shade?:T.Material};full=0;look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;loss=0;weather?:Weather;staging?:Promise<void>;effects?:typeof import("./effects");stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;unrest=3;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];
   jobs:(()=>unknown)[]=[];weak:boolean;fine:boolean;bake?:Bake;baking?:Generator|null;sent?:Promise<void>;queue:Queue;busy=0;usual=8;fit?:boolean;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,town:Town,chunks:Chunk[]|undefined,o:Options){
@@ -77,7 +77,7 @@ export class Scene {
   async body(){const p=this.people;await p.open();if(this.gone)return;await this.ready(p.group);if(this.gone)return;await this.ready(new T.InstancedMesh(this.canopy.geometry,this.scenery.plain,1));if(this.gone)return;this.crowd=new Crowd(p,this.scenery.plain);setTimeout(()=>{if(!this.gone)p.rest().catch(()=>{})},900)}
   // Every event in the simulation has a look.
   play(e:Event,game:Game){this.effects?.play(this,e,game)}
-  private crew(){const [W,I,E]=gear!,{scenery}=this,rooms=new I(this.scene,this.light,scenery,this.fine,this.renderer,[scenery.group,this.sky.dome,this.sky.water,this.vehicles.group]);void this.ready(rooms.group);this.indoors=rooms;this.effects=E;this.weather=new W(this,this.town)}
+  private crew(){const [W,I,E]=gear!,{scenery}=this,rooms=new I(this.scene,this.light,scenery,this.fine,this.renderer,[scenery.group,this.sky.dome,this.sky.water,this.vehicles.group]);void this.ready(rooms.group);this.indoors=rooms;this.effects=E;this.pool=this.sky.pool();this.scene.add(this.pool);void this.ready(this.pool);this.weather=new W(this,this.town)}
   lay(chunks:Chunk[]){this.scenery.lay(chunks);this.lens.walls.add(chunks);this.lens.still=true}
   rank(level:number){this.level=level;this.light.direct.value=this.cinema.capable&&level<4?0:1}
   // Where a point of the world falls on the glass, both axes from -1 to 1.
@@ -159,7 +159,7 @@ export class Scene {
     indoors?.tags(town.school.drums);
     this.hour=town.sky.hour;const {mood}=this,air=town.sky.over(missions.now?.air);for(const k of ["wet","rain","fog"] as const)mood[k]+=(air[k]-mood[k])*(1-Math.exp(-dt*(k==="wet"?.12:.25)));
     const inside=!!town.room&&!indoors?.open,hour=this.hour,grey=town.room?0:Math.max(Math.min(1,mood.rain*2.5),mood.wet*.45,mood.fog*.8),day=daylight(light,hour,{cover:mix(.03,1,grey),sea:true}),u=this.sky.uniforms;
-    indoors?.shine();u.trueSun.value.copy(day.real);u.cover.value=mix(.17,1,grey);u.night.value=day.nightly*(1-grey);u.rush.value=this.look.speed;light.haze.value=inside?0:mix(.34,.7,grey);light.wet.value=town.room?0:mood.wet;light.murk.value.z=town.room?0:mood.fog;light.murk.value.w=town.room?0:mood.rain;
+    indoors?.shine();u.trueSun.value.copy(day.real);const wet=h.state==="swim"&&!town.room;u.swimmer.value.set(h.x,h.z,wet?.62:0);if(this.pool){this.pool.visible=wet;this.pool.position.x=h.x;this.pool.position.z=h.z}u.cover.value=mix(.17,1,grey);u.night.value=day.nightly*(1-grey);u.rush.value=this.look.speed;light.haze.value=inside?0:mix(.34,.7,grey);light.wet.value=town.room?0:mood.wet;light.murk.value.z=town.room?0:mood.fog;light.murk.value.w=town.room?0:mood.rain;
     // At night low cloud and fog hold the glow of the city.
     if(grey)light.mist.value.lerp(m0.setRGB(.034+.075*mood.fog,.031+.082*mood.fog,.044+.1*mood.fog),grey*day.nightly*.9);
     // A low sun sets the edge of the sky alight and leaves the top of it deep.
@@ -172,7 +172,7 @@ export class Scene {
     this.sky.dome.position.copy(eye.position);light.eye.value.copy(eye.position);light.subject.value.set(h.x,h.y+1,h.z,1);
     fwd.set(Math.sin(lens.yaw),0,Math.cos(lens.yaw));
     this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
-    vehicles.begin(this.time);if(!inside){this.tow(game,this.time);vehicles.update(game,eye,dt,this.time,this.calm,day.nightly,mood.wet,this.level)}vehicles.end();this.crowd?.update(town,eye,dt,this.time,this.calm,vehicles.frames,Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);this.weather?.update(town,day.nightly,dt);
+    vehicles.begin(this.time);if(!town.room||indoors?.open){if(!town.room)this.tow(game,this.time);vehicles.update(game,eye,dt,this.time,this.calm,day.nightly,mood.wet,this.level)}vehicles.end();this.crowd?.update(town,eye,dt,this.time,this.calm,vehicles.frames,Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);this.weather?.update(town,day.nightly,dt);
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
     if(!town.room){this.scenery.update(town,this.time,dt,this.calm);if(this.scenery.fell(game)){if(!this.small)this.version++;if(this.bake?.ready)this.bake.lamps(this.scenery.lit())}}this.bake?.ease(dt);this.scenery.sift(game,eye,this.spin);if(this.bake)this.bake.grass.visible=this.level<3&&!town.room&&this.bake.lawn(game.plan,eye.position.x,eye.position.z);
     this.effects?.trails(this,game,dt);this.air.step(dt);this.talk.update(this.time,eye,game.world);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide.lane(town.bowl,h.y);else this.guide.update(game,missions.trail,!!town.room,pin??goal,!!pin,eye);

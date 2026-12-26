@@ -70,7 +70,7 @@ const plans:Record<Kind,(k:Kit,seed:number,name:string)=>Shell>={
     for(let i=0;i<4;i++)k.box(2,51+i*1.5,30,1.5,.6+i*.7,[teal,milk,teal,milk][i],0,0,false);
     for(let i=0;i<11;i++)k.box(i<6?40:-41,3+i%6*8,5,7.4,2.7+(i*5%3)*2.7,many[i*3%7],0,0,false);
     for(const x of [-30.8,30.8])for(const z of [1,45])k.tub(x,z,.16,9,dark).box(x,z,1.6,1.2,.5,milk,9,120,false);
-    return k.mark("start",-27,6.5),shell(64,46,"#5a5f75","#8fb7b3","#ffb52e",{x:-28,z:4},["lifeguard",-24.5,2.2],2.4)},
+    return k.mark("start",-27,6.5),shell(64,46,"#5a5f75","#8fb7b3","#ffb52e",{x:-28,z:4},["lifeguard",-24.4,2.6],2.4)},
   // The five you can own.
   mango(k){k.counter(-4.6,8.4,3.6,sun,dark).bin(-3.4,8.42,"SLOW",blue,()=>.2).bin(-4.6,8.42,"STEADY",sun,()=>.34).bin(-5.8,8.42,"LOUD",red,i=>.3+i*5%3*.12).box(3.6,9,5.6,3,.5,dark).as("stage").box(3.6,10.9,5.6,.2,2.6,"#7a4f9e",.5).as("curtain").tub(2,9,.4,1.1,teal,.5).as("speaker").tub(5.2,9,.4,1.1,teal,.5).as("speaker").lamp(2.4,8,3.6,pink).lamp(4.8,8,3.6,"#4fe3ff").rack(-4,3.6).rack(-1.4,3.6,2).rack(1.2,3.6,4).rack(3.8,3.6,6).shelf(-4.4,10.7,4,3,1).lamp(-4.6,7).lamp(-1,3.6).rug(0,7.2,2.2,1.6,sun);return shell(13,11.4,"#7b4a52","#ffb52e","#d5443c",{x:-4.6,z:7.2},["dancer",-4.6,9.6],4.4)},
   cup(k){k.counter(0,7.6,6.4,"#c96a4a",sun).disc(0,11.3,1.1,2.1,sun,170).as("neonsun").box(0,10.9,9,.2,3,milk).as("none").put("coffee",0,11.05,8.6,.6,1,milk).table(-4,3.4,sun).table(4,3.4,sun).table(0,3.2,milk).sofa(-4.6,9.4,sun).plant(5.4,9.8).plant(5.6,1).lamp(-4,3.4).lamp(4,3.4).lamp(0,7);return shell(12.6,11.4,"#e3c48e","#ffd26f","#f2a65a",{x:0,z:6.4},["yogi",0,8.8],4.7)},

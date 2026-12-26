@@ -1,6 +1,7 @@
 import * as T from "./engine";
 import { Mesh } from "../../../city/mesh";
 import type { Actor,Vehicle } from "../../../city/game";
+import { shore } from "../../../city/land";
 import type { Prop } from "../../../city/plan";
 import { specs } from "../../../city/ride";
 import { covered } from "../../../city/crowd";
@@ -42,6 +43,15 @@ export const mitt=()=>{const k=fine();k.rod([0,-.09,-.035],[0,-.09,.045],.115,"#
 export const brolly=(ink:string)=>()=>{const k=fine();k.rod([0,-.12,0],[0,.92,0],.009,"#2a2c30",6);k.rod([0,-.16,0],[0,-.03,0],.017,"#3a2a1e",8);const n=8,ring=(r:number,y:number,i:number):[number,number,number]=>{const a=i/n*Math.PI*2;return [Math.sin(a)*r,y,Math.cos(a)*r]};for(const [r,y,R,Y] of [[.02,.92,.3,.86],[.3,.86,.56,.7]])for(let i=0;i<n;i++){k.quad(ring(R,Y,i),ring(R,Y,i+1),ring(r,y,i+1),ring(r,y,i),ink);k.quad(ring(r,y-.004,i),ring(r,y-.004,i+1),ring(R,Y-.004,i+1),ring(R,Y-.004,i),"#1b1d22")}return geometry(k.build())};
 export const sweeper=()=>{const k=fine();k.rod([0,.06,-.34],[0,-.02,0],.016,"#2a2c30",8);k.rod([0,-.02,0],[0,-.84,.86],.012,"#b9bec4",8);k.rod([0,-.86,.9],[0,-.835,.9],.13,"#26282c",16);k.box(0,.075,-.02,.07,.05,.12,"#2f3238");return geometry(k.build())};
 export const parcel=()=>{const k=fine();k.box(0,0,0,.44,.3,.34,"#a87f52");k.box(0,.002,0,.07,.302,.342,"#d8c39a");k.box(.12,.151,.05,.13,.002,.1,"#f4efe2");return geometry(k.build())};
+// Whether somebody stands in the picture between the lens and the one it follows: within arm's reach of the glass, or a little further off and right across the middle. What is just under it counts too, because their head sticks up into the view.
+type At={x:number;y:number;z:number};
+export const blocks=(a:At,h:At,p:At)=>{
+  const dx=h.x-a.x,dz=h.z-a.z,long=hypot(dx,dz)||1,along=((p.x-a.x)*dx+(p.z-a.z)*dz)/long,off=abs((p.x-a.x)*dz-(p.z-a.z)*dx)/long,over=a.y-p.y-1.85;
+  if(hypot(along,off,max(0,over,-1.9-over))<.8)return true;if(along<.1||along>2.6||along>long-1.1)return false;
+  const mid=a.y+(h.y+1-a.y)*along/long;return off<.36+.24*min(along,2)&&mid-p.y-1.85<.62*along&&mid>p.y-.62*along;
+};
+// Swimwear is for the sand while the sun is out.
+export const sunny=(x:number,z:number,hour:number,wet:number)=>hour>7.5&&hour<19.6&&wet<.4&&x>30&&shore(x,z)<84;
 // Everybody in town but the one you play. Bodies are sent for as people come near, the nearest first.
 export class Crowd {
   people:People;wanted=new Map<string,number>();loading=0;clothes?:typeof Wear;closet?:Wear.Wardrobe;held=new Map<string,{since:number;seen:number}>();things:Record<string,Things>;group=new T.Group();seen=0;
@@ -52,11 +62,12 @@ export class Crowd {
   // A body that is here already is as good as another one, until two of the same would stand side by side.
   // A phone makes do with fewer of them, and with what they wear.
   private cost=(cast:string)=>{const {pool}=this.closet!;return this.people.casts.has(cast)?0:pool.has(cast)?.2:pool.size<this.most?1:this.people.small?40:9};
+  private hour=12;private wet=0;private bare(kind:string,x:number,z:number){return kind==="bather"||sunny(x,z,this.hour,this.wet)}
   private have=(cast:string)=>this.people.casts.has(cast)?0:1e3;
   get most(){return this.people.small?16:32}
   // How somebody looks. Their body is on its way long before anyone could see them.
   private look(id:string,kind:string,name:string,x:number,z:number,time:number,d:number,seen:boolean){
-    const w=this.closet!.keep(id,kind,name,x,z,time,this.cost),body=this.clothes!.bodyOf(w.cast);
+    const w=this.closet!.keep(id,kind,name,x,z,time,this.cost,this.bare(kind,x,z),seen),body=this.clothes!.bodyOf(w.cast);
     if(d<(this.people.small?110:150)&&!this.people.casts.has(body)){const n=d+(seen?0:60);this.wanted.set(body,min(n,this.wanted.get(body)??1e9))}
     return w;
   }
@@ -64,7 +75,7 @@ export class Crowd {
   private body(id:string,kind:string,d:number,time:number,name:string,x:number,z:number):Soul|undefined{
     // Nobody comes out of thin air. Whoever has no body yet while the lens is on them waits until it looks away, unless they are some way off.
     const {people}=this,cloth=this.clothes!,wait=this.held.get(id),held=wait&&wait.seen>people.frame-3?wait:undefined,stay=()=>{if(held)held.seen=people.frame;else this.held.set(id,{since:time,seen:people.frame})};let w=this.look(id,kind,name,x,z,time,d,true),body=cloth.bodyOf(w.cast);
-    if(!people.casts.has(body)){if(w.own||people.casts.size<7){stay();return}w=this.closet!.dress(id,kind,name,x,z,time,this.have);body=cloth.bodyOf(w.cast);if(!people.casts.has(body)){stay();return}}
+    if(!people.casts.has(body)){if(w.own||people.casts.size<7){stay();return}w=this.closet!.dress(id,kind,name,x,z,time,this.have,this.bare(kind,x,z));body=cloth.bodyOf(w.cast);if(!people.casts.has(body)){stay();return}}
     if(held&&d<24&&time-held.since<(w.own?3:30)){stay();return}
     this.held.delete(id);const old=people.souls.get(id);if(old?.wears===w){if(old.seen<people.frame-2&&d>55)old.age=0;return old}
     const b=people.soul(id,body,hash(id)%997/97);b.wears=w;b.sex=cloth.women.has(w.cast)?"f":"m";b.size=w.size;b.wide=w.wide;b.dyes=cloth.mixed(w,people.figures.get(body)?.tone);b.age=held||d>55?0:9;return b;
@@ -76,7 +87,7 @@ export class Crowd {
     people.asked.add(best);this.loading++;people.bring(best,24,".s").catch(()=>{setTimeout(()=>people.asked.delete(best),3000)}).finally(()=>{this.loading--});
   }
   update(town:Town,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,frames:Map<string,Frame>,seen:boolean){
-    const {people}=this,{game}=town,h=game.hero,at=eye.position,look=eye.getWorldDirection(ahead),far=people.small?70:125;this.seen=0;people.begin(eye);if(!this.clothes&&late.clothes)this.open(late.clothes);const dressed=!!this.clothes;
+    this.hour=town.room?0:town.sky.hour;this.wet=town.game.world.wet;const {people}=this,{game}=town,h=game.hero,at=eye.position,look=eye.getWorldDirection(ahead),far=people.small?70:125;this.seen=0;people.begin(eye);if(!this.clothes&&late.clothes)this.open(late.clothes);const dressed=!!this.clothes;
     const shown=(x:number,y:number,z:number,d:number)=>d<9||(x-at.x)*look.x+(y-at.y)*look.y+(z-at.z)*look.z>d*(eye.aspect>1?.32:.5)-3;
     const seats=new Set<string>();for(const c of game.cars)for(const id of [c.driver,c.mate])if(id&&id.length>4)seats.add(id);
     for(const c of game.cars){
@@ -112,19 +123,18 @@ export class Crowd {
   }
   // Whoever stands right in front of the lens is out of the shot altogether. Nobody is ever half there for long.
   private veil(b:Soul,x:number,y:number,z:number,h:{x:number;y:number;z:number},dt:number){
-    const a=this.people.lens,dx=h.x-a.x,dz=h.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)),high=a.y+(h.y+1-a.y)*t-y,off=hypot(x-a.x-dx*t,z-a.z-dz*t),up=a.y-y,far=hypot(x-a.x,z-a.z,up>1.8?up-1.8:min(0,up)),blocks=off<.34&&far<2.4&&high>-.2&&high<1.9&&t*hypot(dx,dz)<hypot(dx,dz)-1.1&&t>0;
-    b.fog=clamp(b.fog+(far<.75||blocks?dt:-dt)/.12);b.age+=dt;b.veil=max(b.fog,1-b.age/.25);
+    spot.x=x;spot.y=y;spot.z=z;b.fog=clamp(b.fog+(blocks(this.people.lens,h,spot)?dt/.12:-dt/.3));b.age+=dt;b.veil=max(b.fog,1-b.age/.25);
   }
   private actor(a:Actor,b:Soul,i:number,town:Town,dt:number,time:number,calm:boolean,d:number){
-    const {people}=this,{game}=town,h=game.hero,go=hypot(a.vx,a.vz),says=a.said>game.time,down=a.state==="down"&&a.until-game.time>.8,near=d<26,wet=a.y<-.9&&!down;b.wait+=dt;b.seen=people.frame;
+    const {people}=this,{game}=town,h=game.hero,go=hypot(a.vx,a.vz),says=a.said>game.time,wet=a.y<-.9&&(a.state!=="down"||a.until-game.time<.8),down=a.state==="down"&&!wet,near=d<26;b.wait+=dt;b.seen=people.frame;
     const every=near||d<45&&go>.3?1:d<60?2:4;
     if((people.frame+i)%every===0||!b.fresh){
-      const g=going;Object.assign(g,{x:a.x,y:a.y,z:a.z,yaw:a.yaw,vx:a.vx,vy:a.vy,vz:a.vz,ground:abs(a.vy)<.6||a.state!=="down",air:0,state:down?"down":wet?"swim":"foot",says,swing:a.state==="fight"?a.swing:0,combo:hash(a.id)&1,calm,pads:a.clip==="pads"?town.games.pad.show:0,look:undefined,guard:a.state==="fight",clip:undefined,sea:false,hold:undefined,off:0});
+      const g=going;Object.assign(g,{x:a.x,y:a.y,z:a.z,yaw:a.yaw,vx:a.vx,vy:a.vy,vz:a.vz,ground:abs(a.vy)<.6||a.state!=="down",air:0,state:down?"down":wet?"swim":"foot",says,swing:a.state==="fight"?a.swing:0,combo:hash(a.id)&1,calm,pads:a.clip==="pads"?town.games.pad.show:0,look:undefined,guard:a.state==="fight",clip:undefined,sea:false,hold:undefined,off:0,stun:a.until-game.time});
       // A car that comes too close empties their hands. They get out of its way, look after it, and only then go on with what they were at.
       if(down||wet||a.state==="flee"||a.state==="fight"||a.state==="cower"||go>(a.pal?max(2.7,a.pace*1.9+.4):max(2.3,a.pace+.6)))b.scare=time;const shaken=time-b.scare<3.2;
       if(!down&&!wet)g.clip=this.doing(a,b,go,says,time,game.world.wet>.35&&!town.room&&!this.sheltered(a,b,town,time),shaken);
       // Eyes go to whoever is talking to them, or to somebody who has just come close.
-      const p=a.pal,hx=h.x-a.x,hz=h.z-a.z,close=hx*hx+hz*hz;if(shaken&&a.state!=="flee"&&close<2500){eyes.x=h.x;eyes.y=h.y+1;eyes.z=h.z;g.look=eyes}else if(p&&a.state==="chat"){eyes.x=p.x;eyes.y=p.y+1.6;eyes.z=p.z;g.look=eyes}else if(near&&close<(a.fixed||a.state!=="stroll"?90:26)&&(says||a.fixed||a.state!=="stroll"||(time*.13+b.seed)%1<.6)){eyes.x=h.x;eyes.y=h.y+1.6;eyes.z=h.z;g.look=eyes}
+      const p=a.pal,hx=h.x-a.x,hz=h.z-a.z,close=hx*hx+hz*hz;if((h.state==="tumble"||a.state==="help")&&close<400&&a.state!=="flee"){eyes.x=h.x;eyes.y=h.y+(h.state==="tumble"?.4:1.5);eyes.z=h.z;g.look=eyes}else if(shaken&&a.state!=="flee"&&close<2500){eyes.x=h.x;eyes.y=h.y+1;eyes.z=h.z;g.look=eyes}else if(p&&a.state==="chat"){eyes.x=p.x;eyes.y=p.y+1.6;eyes.z=p.z;g.look=eyes}else if(near&&close<(a.fixed||a.state!=="stroll"?90:26)&&(says||a.fixed||a.state!=="stroll"||(time*.13+b.seed)%1<.6)){eyes.x=h.x;eyes.y=h.y+1.6;eyes.z=h.z;g.look=eyes}
       people.carry(b,g,min(.1,b.wait),time,(x,z,y)=>game.world.floor(x,z,y),near);b.wait=0;
     }
     if(d<16||b.fog||b.age<1)this.veil(b,a.x,a.y,a.z,h,dt);else b.veil=0;this.seen++;people.show(b,a.x,a.y,a.z);b.open=clamp(b.open+(b.act==="brolly"?dt/.4:-dt/.22));
@@ -137,7 +147,7 @@ export class Crowd {
     if(a.clip)return a.clip;
     if(says)return go>3?undefined:talk;
     switch(a.state){
-      case "film":return "film";case "cheer":return h%3?"clap":"cheer";case "greet":return "wave";case "cower":return "crouch";case "flee":case "fight":case "follow":return;
+      case "film":return "film";case "cheer":return h%3?"clap":"cheer";case "greet":return "wave";case "cower":return "crouch";case "flee":case "fight":case "follow":case "help":return;
       case "chat":return a.pal&&a.pal.said>a.said?"listen":"talk";
     }
     if(go>.4)return h%7===0?"phone":undefined;
@@ -173,7 +183,7 @@ export class Crowd {
     const door=f.mount?.door,until=door?.44:walkup;if(on&&on.t<until){
       const s=specs[c.model],z=f.mount!.seat[2],stay=door?.24:until,k=clamp(on.t/stay),step=door?clamp((on.t-.34)/.1):0;v.set(on.side*(s.r+(door?.38:.32)),0,door?door[0]-door[1]-.12:z+.1).applyMatrix4(f.at);let dx=v.x-on.x,dz=v.z-on.z,far=hypot(dx,dz),go=far>.25&&k<1?far/(stay*on.last):0;const g=going,home=c.yaw-on.side*.6,face=go?Math.atan2(dx,dz)+wrap(home-Math.atan2(dx,dz))*clamp(k*4-3):home,sx=on.x+dx,sz=on.z+dz;
       if(step){v.set(on.side*(s.r+.12),0,z).applyMatrix4(f.at);dx=v.x-sx;dz=v.z-sz;far=hypot(dx,dz);go=far/(.1*on.last)}
-      Object.assign(g,{x:step?sx+dx*step:on.x+dx*k,y:on.y+(c.y-on.y)*k,z:step?sz+dz*step:on.z+dz*k,yaw:door?face:go?Math.atan2(dx,dz):on.yaw,hold:door?this.edge(c,f,on.side,1):undefined,off:0,vx:go*dx/(far||1),vy:0,vz:go*dz/(far||1),ground:true,air:0,state:"foot",says:false,swing:0,combo:0,calm,pads:0,look:undefined,guard:false,clip:undefined});
+      Object.assign(g,{x:step?sx+dx*step:on.x+dx*k,y:on.y+(c.y-on.y)*k,z:step?sz+dz*step:on.z+dz*k,yaw:door?face:go?Math.atan2(dx,dz):on.yaw,hold:door?this.edge(c,f,on.side,1):undefined,off:0,vx:go*dx/(far||1),vy:0,vz:go*dz/(far||1),ground:true,air:0,state:"foot",says:false,swing:0,combo:0,calm,pads:0,look:undefined,guard:false,clip:undefined,stun:0});
       people.carry(b,g,dt,time,(x,z,y)=>game.world.floor(x,z,y),true);people.show(b,g.x,g.y,g.z);return;
     }
     people.ride(b,{at:f.at,mount:f.mount!,steer:f.steer,pivot:f.pivot,turn:f.turn,mate,speed:c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),top:specs[c.model].top,bike:specs[c.model].kind==="bike"||c.model==="jetski",pedal:c.model==="bmx",yaw:c.yaw,ground:c.ground,air:c.model==="jetski"?0:c.air,low:c.low?.[+mate]??0,says:!!actor&&actor.said>game.time,calm,door:on&&door&&on.side>0&&on.t>.6&&f.door>.02?this.edge(c,f,1,.5,false):undefined},dt,time,f.near<26);
@@ -183,5 +193,5 @@ export class Crowd {
 }
 // How much of getting in is walking to the door.
 const walkup=.35;
-const going={} as Going,eyes={x:0,y:0,z:0};
+const spot={x:0,y:0,z:0},going={} as Going,eyes={x:0,y:0,z:0};
 

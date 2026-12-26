@@ -1,5 +1,5 @@
 // Everyone has a temper and something to say about it.
-export const moods=["near","chat","bump","punch","rob","again","chase","car","honk","jump","swipe","crash","fight","cheer"] as const;
+export const moods=["near","chat","bump","punch","rob","again","chase","car","honk","jump","swipe","crash","fight","cheer","hurt"] as const;
 export type Mood=(typeof moods)[number];
 export type Temper={react:"flee"|"fight"|"freeze"|"film";pace:number;clip:"idle"|"wave"|"walk"|"dance"|"flex"|"yoga";cash:number;look:string[]};
 const t=(react:Temper["react"],pace:number,clip:Temper["clip"],cash:number,look:string[]):Temper=>({react,pace,clip,cash,look});
@@ -23,7 +23,7 @@ export const tempers:Record<string,Temper>={
 };
 // The words themselves are in talk.ts and follow the first picture. Until they are here, nobody says a thing.
 type Lines=Partial<Record<Mood,string[]>>;
-export const words:{own:Record<string,Lines>;leads:Record<string,Lines>;street:Lines;chasing:string[];help:string[];replies:string[]}={own:{},leads:{},street:{},chasing:[],help:[],replies:[]};
+export const words:{own:Record<string,Lines>;leads:Record<string,Lines>;street:Lines;chasing:string[];help:string[];replies:string[];fine:string[]}={own:{},leads:{},street:{},chasing:[],help:[],replies:[],fine:[]};
 export type Said=Record<string,number>;
 export const pick=(list:string[],roll:number,said:Said={},now=0)=>{const fresh=list.filter(l=>!(now-said[l]<60));return fresh[Math.floor(roll*fresh.length)%fresh.length]??""};
 export const lineOf=(kind:string,mood:Mood,roll:number,said:Said={},now=0)=>pick(words.own[kind]?.[mood]??[],roll,said,now)||(kind==="mime"?"":pick(words.street[mood]??[],roll,said,now));
