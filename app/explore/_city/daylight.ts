@@ -69,7 +69,7 @@ export function daylight(u:Light,hour:number,weather:{cover:number;sea?:boolean}
   const nightly=1-u.sun.value,direct=smooth((h-.005)/.09);
   u.sunDir.value.copy(direct>.001?real:moon);
   // Low sun crosses more air, so it loses its blue long before its strength.
-  const s=direct>.001?direct*(3.1-.5*golden)*(1-c*.84):smooth((-h-.03)/.14)*.2*(1-c*.7);
+  const s=direct>.001?direct*(3.1-.5*golden)*(1-c*.97):smooth((-h-.03)/.14)*.2*(1-c*.7);
   if(direct>.001)u.key.value.set(s,(.92-.28*golden)*s,(.8-.5*golden)*s);
   else u.key.value.set(.55*s,.74*s,1.1*s);
   const amb=mix(.14,.8,u.sun.value)*(1+.3*c*u.sun.value);

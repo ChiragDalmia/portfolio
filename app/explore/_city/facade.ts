@@ -166,7 +166,7 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
   }
   #endif
   float seen=detail*(1.-smoothstep(70.,160.,dist)),up=abs(n.y),dirt=0.;
-  base*=1.-.2*wet;
+  base*=1.-wet*mix(.2,.52,step(.6,n.y));rough=mix(rough,.32,wet*step(.6,n.y)*.8);
   // Until the skins are baked a brick wall draws its own courses, laid out as the skin has them, so no wall turns to brick while somebody watches.
   if(detail<1.&&kind>12.5&&kind<13.5){
     vec2 g=uv*make.y*vec2(8.,24.);g.x+=.5*mod(floor(g.y),2.);
