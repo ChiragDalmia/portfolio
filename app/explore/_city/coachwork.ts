@@ -142,9 +142,10 @@ void main(){
   float a2=min(1.,max(.0012,rough*rough*rough*rough)+turn),nh=clamp(dot(n,h),0.,1.),lh=clamp(dot(sunDir,h),.05,1.),q=nh*nh*(a2-1.)+1.;
   vec3 f0=mix(vec3(.04),base,metal);
   vec4 e4=rough*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);vec2 e=vec2(-1.04,1.04)*(min(e4.x*e4.x,exp2(-9.28*nv))*e4.x+e4.y)+e4.zw;
-  vec3 c=base*(1.-metal*(kind<2?.72:.9))*(key*nl*cover+amb)+key*nl*cover*f0*min(40.,a2/(q*q*max(.1,lh*lh)*(rough*4.+2.)));
+  // A low sun lights up an edge, not half the car.
+  float hot=a2/(q*q*max(.1,lh*lh)*(rough*4.+2.));vec3 c=base*(1.-metal*(kind<2?.72:.9))*(key*nl*cover+amb)+key*nl*cover*f0*hot/(1.+hot*(kind<2?.45:.06));
   c+=seen(r,rough)*(f0*e.x+e.y*.5)*sky*mix(1.,.4,step(12.5,float(kind))*step(float(kind),15.5));
-  if(coat>0.){float f=(.04+.96*fresnel)*coat;c*=1.-f;c+=seen(r,.0)*f*sky+key*cover*nl*min(70.,pow(max(dot(r,sunDir),0.),.5/(.0003+turn))*.021/(.0003+turn))*coat*.6;}
+  if(coat>0.){float f=(.04+.96*fresnel)*coat;c*=1.-f;hot=pow(max(dot(r,sunDir),0.),.5/(.0003+turn))*.021/(.0003+turn);hot/=1.+hot*.09;c+=seen(r,.0)*f*sky+key*cover*nl*coat*.6*hot;}
   extra+=pool*base*(1.-metal*.5)*.7+pool*.02*coat;
   if(night>.02)extra+=night*(base*vec3(.05,.052,.07)*ao+(base+.03)*vec3(.1,.15,.26)*fresnel*open);
   if(kind>8&&kind<13){vec3 hue=kind==9?vec3(1.,.96,.9):kind==10?vec3(1.,.028,.012):kind==11?vec3(1.,.34,.02):vec3(1.,.97,.92);extra+=hue*lit.x;}

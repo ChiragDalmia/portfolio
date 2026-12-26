@@ -173,7 +173,7 @@ export class Lens {
     // Another car, bus or boat is a wall as well, but one that comes and goes: the arm draws in softly, a little before it arrives.
     // On foot a low car that stands there is no wall: the lens goes over it, further down. For somebody lying in the road none is.
     let clear=1;if(!indoors)for(const e of game.cars)if(e!==c&&(c||specs[e.model].tall>1.9||!down&&Math.hypot(e.vx,e.vz)>2))clear=Math.min(clear,this.block(e,h.y,sx-Math.sin(this.yaw)*flat,up,sz-Math.cos(this.yaw)*flat));
-    this.clear+=(clear-this.clear)*(cut?1:1-Math.exp(-dt*(clear<this.clear?9:2.2)));open=Math.min(Math.max(near,open),Math.max(c?near:1.3/this.far,this.clear));
+    this.clear+=(clear-this.clear)*(cut?1:1-Math.exp(-dt*(clear<this.clear?9:2.2)));open=Math.min(Math.max(near,open),Math.max(c?near:1.7/this.far,this.clear));
     // It stays between the walls and under the ceiling. Only the wall with the door lets it step back, straight behind whoever comes in. While it is still on its way round a shelf, that shelf thins out.
     if(indoors)open=this.room(indoors,h,this.yaw,side,flat,up,1.6);
     this.gap+=(open-this.gap)*(cut?1:open<this.gap?1-Math.exp(-dt*26):1-Math.exp(-dt*3.2));

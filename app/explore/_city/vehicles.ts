@@ -12,7 +12,7 @@ import { MIRROR,MOVING,type Light } from "./daylight";
 // Where a body is on the screen this frame, how far its wheels are turned, and where people sit in it. A wheel or a pair of bars turns about `pivot`.
 export type Frame={at:T.Matrix4;steer:number;mount?:Mount;pivot?:T.Vector3;turn?:T.Quaternion;near:number;door:number};
 // Springs, doors and lamps of one vehicle, for as long as it is anywhere near.
-type State={drop:number[];nose:number;lay:number;rest:number;travel:number;x:number;z:number;y:number;yaw:number;speed:number;rise:number;heave:number;dive:number;lean:number;vh:number;vd:number;vl:number;live:boolean;door:number;other:number;ajar:number;rode?:boolean;brake:number;blink:number;seed:number;paint:T.Color;trim:T.Color;ink:string;detail:number;was:number;fade:number;seen:number;level:number};
+type State={drop:number[];nose:number;lay:number;rest:number;travel:number;x:number;z:number;y:number;yaw:number;speed:number;rise:number;heave:number;dive:number;lean:number;vh:number;vd:number;vl:number;live:boolean;door:number;other:number;ajar:number;rode?:boolean;brake:number;blink:number;seed:number;paint:T.Color;trim:T.Color;ink:string;detail:number;was:number;fade:number;seen:number;level:number;gone:number};
 type Batch={geometry:T.InstancedBufferGeometry;rows:T.InstancedBufferAttribute;n:number};
 type Level=Batch&{mesh:CarMesh;solid:T.Mesh;glass?:T.Mesh;shadow:T.Mesh;cast:Batch};
 const details:Detail[]=["far","mid","near"],q=new T.Quaternion(),p=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),n=new T.Matrix4(),one=new T.Vector3(1,1,1),axis=new T.Vector3(),ahead=new T.Vector3();
@@ -71,7 +71,7 @@ export class Vehicles {
   }
   state(c:Vehicle):State{
     let s=this.states.get(c.id);if(s)return s;const h=hash(c.id);
-    s={drop:[0,0,0,0],nose:0,lay:0,rest:0,travel:h%100,x:0,z:0,y:0,yaw:0,speed:0,rise:0,heave:0,dive:0,lean:0,vh:0,vd:0,vl:0,live:false,door:0,other:0,ajar:0,brake:0,blink:0,seed:h%997/997,paint:new T.Color(),trim:new T.Color("#1c1d20"),ink:"",detail:-1,was:-1,fade:1,seen:0,level:0};
+    s={drop:[0,0,0,0],nose:0,lay:0,rest:0,travel:h%100,x:0,z:0,y:0,yaw:0,speed:0,rise:0,heave:0,dive:0,lean:0,vh:0,vd:0,vl:0,live:false,door:0,other:0,ajar:0,brake:0,blink:0,seed:h%997/997,paint:new T.Color(),trim:new T.Color("#1c1d20"),ink:"",detail:-1,was:-1,fade:1,seen:0,level:0,gone:0};
     this.states.set(c.id,s);return s;
   }
   // A sprung body over wheels that stay on the road.
@@ -122,7 +122,10 @@ export class Vehicles {
     let frame=this.frames.get(c.id);if(!frame)this.frames.set(c.id,frame={at:new T.Matrix4(),steer:0,near:d,door:0});
     const pivot=spec.kind==="plane"?1.5:0;
     frame.at.compose(v.set(c.x,c.y+bob+heave+s.rest+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0)+pivot,c.z),q.setFromEuler(e.set(c.pitch-dive+chop+s.nose,c.yaw,sway+s.lay+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035),"YXZ")),one);if(pivot)frame.at.multiply(n.makeTranslation(0,-pivot,0));
-    Object.assign(frame,{steer,mount,near:d,pivot:undefined,turn:undefined});
+    // A bus he leans against makes room for the lens that would be in it, with everybody on board.
+    const px=this.eyed.x-c.x,pz=this.eyed.z-c.z,sa=Math.sin(c.yaw),ca=Math.cos(c.yaw),within=!own&&spec.tall>1.9&&spec.kind!=="plane"&&this.eyed.y>c.y-.5&&this.eyed.y<c.y+spec.tall+.3&&Math.abs(px*ca-pz*sa)<spec.r+.3&&Math.abs(px*sa+pz*ca)<spec.spots[spec.spots.length-1]+spec.r+.3;
+    s.gone=cut?+within:clamp(s.gone+(within?1:-1)*this.wall/.16);
+    Object.assign(frame,{steer,mount:s.gone>.5?undefined:mount,near:d,pivot:undefined,turn:undefined});
     // Only the door on his side swings, and it follows him in and out.
     const rode=!!c.driver||own;s.rode??=rode;if(rode!==s.rode){if(s.live&&d<40)s.ajar=.62;s.rode=rode}s.ajar=Math.max(0,s.ajar-dt);const board=game.hero.board,by=board?.car===c.id?board.out?clamp(Math.min(board.t/.25,(1-board.t)/.38)):clamp(Math.min((board.t-(mount?.door?.2:.12))/(mount?.door?.14:.23),(1-board.t)/.2)):undefined,wide=by??(s.ajar>.12?1:0),swing=Math.min(1,dt*(by!==undefined?30:s.ajar>.12?14:10));
     if(board?.car===c.id&&board.side<0){s.other+=(wide-s.other)*swing;s.door-=s.door*swing}else{s.door+=(wide-s.door)*swing;s.other-=s.other*Math.min(1,dt*10)}frame.door=(board?.car===c.id&&board.side<0?s.other:s.door)*1.05;
@@ -139,7 +142,7 @@ export class Vehicles {
     this.scars(c,row*width*4);const o=row*width*4;this.cells[o+59]=wet;this.cells[o+63]=(boat||spec.kind==="plane"?0:c.ground?1:clamp(1-c.air*3));
     // A shadow has no use for stitching: from the far body, or on a computer from the one after the nearest.
     if(!this.low&&d<(this.small?45:80)){const from=kind.levels[!this.small&&fine===2?1:0]??kind.levels[0];if(from)this.put(from.cast,row,1)}
-    this.put(l,row,s.fade);if(s.fade<1){const old=kind.levels[s.was];if(old)this.put(old,row,s.fade-1.001)}
+    if(s.gone>=1)return;this.put(l,row,s.fade*(1-s.gone));if(s.fade<1&&!s.gone){const old=kind.levels[s.was];if(old)this.put(old,row,s.fade-1.001)}
   }
   private scars(c:Vehicle,o:number){const list=c.dents??[];for(let i=0;i<dents;i++){const d=list[i],k=o+(8+i)*4;for(let j=0;j<4;j++)this.cells[k+j]=d?d[j]:0}}
   private fill(l:Level,s:State,at:T.Matrix4,o:number,r:{time:number;steer:number;spin:number;prop:number;heave:number;dive:number;lean:number},[head,brake,left,right,back,tail]:number[],harm:number,speed:number,glow:number,frame?:Frame){
