@@ -241,7 +241,8 @@ const steps:Step[]=[
     begin(s){if(s.town.room&&s.town.school.now==="cones"){s.n.on=1;s.town.tell(rule,8);if(!s.n.wall)yard(s,s.game)}else{pavement(s,"cones");s.n.on=0}},
     tick(s,g,dt){
       const t=s.town,c=t.school,on=t.room?.kind==="yard"&&c.now==="cones";
-      // The first song since the wreck. It gets worried when the clock does.
+      // The first song since the wreck, and it opens with the tune. It gets worried when the clock does.
+      if(on&&!s.song)g.emit("cue",g.hero,1,"hit");
       s.song=on?"strip":"";s.heat=on?c.left<10?.9:.5:0;
       if(!s.n.on&&!t.room&&!g.riding&&g.hero.state==="foot"&&s.time>.3){s.n.on=1;c.drive(cones(s))}
       if(on){if(!g.actors.some(a=>a.id==="moxie")){yard(s,g);if(!s.n.told){s.n.told=1;s.say("sheet-cones-1",.3)}}

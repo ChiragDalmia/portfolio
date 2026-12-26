@@ -117,3 +117,6 @@ test("every place it can be picked up from leads to the end",()=>{
     if(step<11){if(!s.game.hero.ride)b.press("Get in with Khan",blue(s));b.until(()=>s.step!==10,()=>s.goal);drivein(h)}while(s.film)b.step();assert.ok(h.log.won,"from "+step);
   }
 });
+test("the song of the drive plays until the handbrake is up at the Starlite",()=>{
+  const h=open("unit",{take:10,limit:400}),{b,story:s}=h;b.until(()=>s.step!==10,()=>s.goal);b.wait(.2);assert.equal(s.step,11);assert.equal(s.song,"strip");drivein(h,{idle:true});b.wait(1);assert.equal(s.song,"hush");
+});

@@ -381,7 +381,8 @@ const list:Step[]=[
 
   // Down in the seats until Vale's man has looked. One of the two in there has never been able to stay out of a light.
   {mark:[-330.6,122,Math.PI,"blue"],todo:s=>s.n.show===undefined?s.game.hero.ride==="blue"?"Park facing the screen":"Get back in with Khan":over(s)?"Watch the end of the film":!n(s,"low")?"Get down":n(s,"up")?"Pull Khan down":"Stay down",goal:s=>s.n.show===undefined?s.game.hero.ride==="blue"?bay:s.go("blue"):undefined,busy:true,
-    begin:s=>{sun(18.85);if(s.cold)hatch(s,-330.6,122,Math.PI);const c=s.go("blue");c.mate="khan";c.low=undefined;show(s);s.move("drivein",{t:0,on:true});guests(s);delete s.n.show;delete s.n.seen;s.n.low=s.n.up=s.n.hunt=s.n.talk=s.n.wait=s.n.beam=s.n.close=0;s.song="hush";
+    // The song of the drive plays on until the handbrake is up.
+    begin:s=>{sun(18.85);if(s.cold)hatch(s,-330.6,122,Math.PI);const c=s.go("blue");c.mate="khan";c.low=undefined;show(s);s.move("drivein",{t:0,on:true});guests(s);delete s.n.show;delete s.n.seen;s.n.low=s.n.up=s.n.hunt=s.n.talk=s.n.wait=s.n.beam=s.n.close=0;
       // Whoever was behind him pulls up in the street outside, and makes a list of places to look.
       const o=s.game.vehicle("search");if(o)o.goal={x:-338,z:172,v:7}},
     // The seat goes back a long way.
@@ -391,7 +392,7 @@ const list:Step[]=[
     tick:(s,g,dt)=>{
       const k=s.n,h=g.hero,c=s.go("blue"),v=speed(c),on=h.ride==="blue";c.mate="khan";
       if(k.show===undefined){
-        if(s.time>.8)radio(s);if(on&&near(c,bay,4.6)&&v<1.2){if(Math.abs(wrap(c.yaw-Math.PI))<.95){k.show=0;g.emit("shut",h,.4);s.say("unit-hide-1",2.2);s.say("unit-hide-2");s.say("unit-hide-3")}else s.bark("unit-hide-9",9)}
+        if(s.time>.8)radio(s);if(on&&near(c,bay,4.6)&&v<1.2){if(Math.abs(wrap(c.yaw-Math.PI))<.95){k.show=0;s.song="hush";g.emit("shut",h,.4);s.say("unit-hide-1",2.2);s.say("unit-hide-2");s.say("unit-hide-3")}else s.bark("unit-hide-9",9)}
         return;
       }
       k.show=Math.min(1,k.show+dt/40);s.move("drivein",{t:k.show});sun(mix(18.85,20.5,smooth(k.show*1.15)));
