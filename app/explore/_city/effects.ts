@@ -43,14 +43,14 @@ export function play(view:Scene,e:Event,game:Game){
       const s=Math.sin(e.yaw!),c=Math.cos(e.yaw!);view.scenery.better?.shatter(e,(x,z)=>game.world.floor(x,z,e.y));
       air.burst(view.small?26:80,i=>{const u=r()*3.4,o=.1+Math.random()*.3,v=1+Math.random()*(2+e.force*6);return {x:e.x+c*u+s*o,y:e.y-1+Math.random()*2.6,z:e.z-s*u+c*o,vx:s*v+r()*1.6,vy:r()*1.4,vz:c*v+r()*1.6,life:1.1+Math.random(),size:.015+Math.random()**2*.09,color:i%3?"#d6ebe8":"#f6ffff",alpha:.9,gravity:11,drag:.3,shape:3,spin:6+Math.random()*9,floor:e.y-1.42}});break}
     case "break":{if(e.what==="pin"){dust(4,.5);view.knock(.1+e.force*.4,.3,60,.1);break}const c=e.what==="melon"?["#e8343f","#2f8f4a"]:e.what==="castle"||e.what==="cactus"?["#f3d9a4"]:e.what==="parasol"||e.what==="flamingo"?["#ff7fa5","#fff7e8"]:e.what==="crate"||e.what==="bench"||e.what==="lounger"?["#c98f5a","#e8c08a"]:["#cfd6dc","#ffb52e"];paper(9,c,.8,4);dust(5,.6);if(e.what==="hydrant")view.booms.push({t:view.time,x:e.x,y:e.y,z:e.z,n:-1});if(d<7)view.knock(.25+e.force*.3,.4,70,.18+e.force*.25);break}
-    case "coin":paper(10,["#7be08a","#ffe08a"],.7,5);if(own)view.knock(0,.3,50,0);break;
+    case "coin":if(own)view.knock(0,.3,50,0);break;
     case "shut":view.knock(.1,.5,90,.06);break;
-    case "parcel":paper(26,["#4fe3ff","#ffe08a","#ff7fa5"],1.2,8);sparks(12,.6);view.talk.say("+$25","#7dffa0",{x:e.x,y:e.y+.6,z:e.z},view.time,1.1,{big:1.3,drift:1.6});view.knock(.2,.7,160,.15);break;
+    case "parcel":view.talk.say("+$25","#7dffa0",{x:e.x,y:e.y+.6,z:e.z},view.time,1.1,{big:1.3,drift:1.6});view.knock(.2,.7,160,.15);break;
     case "door":if(e.what==="in"||e.what==="out"){view.behind(h.yaw);break}if(own){dust(6,.7);view.knock(.25,.4,80,.12)}break;
     case "bail":dust(14,1);view.knock(.5,.5,150,.4);break;
     case "chute":view.knock(.3,.5,160,.3);break;
     case "boost":if(own)view.knock(.25,.6,180,.12);break;
-    case "cheer":case "win":if(!e.force)break;for(let i=0;i<4;i++)paper(view.small?8:16,["#ff5a3c","#ffd23f","#4fe3ff","#ff7fa5","#fff7e8"],2.4,8+i*2.5);if(e.kind==="win"&&!calm)show(view,5,e);view.knock(.3,.8,260,.12);break;
+    case "cheer":case "win":if(!e.force)break;if(e.kind==="win")for(let i=0;i<4;i++)paper(view.small?8:16,["#ff5a3c","#ffd23f","#4fe3ff","#ff7fa5","#fff7e8"],2.4,8+i*2.5);if(e.kind==="win"&&!calm)show(view,5,e);view.knock(.3,.8,260,.12);break;
     case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0",.5);paper(24,["#ffb52e","#fff7e8","#24304a"],2.2,11);view.knock(1,1,320,.9);view.stop=.09;break;
     case "rescue":dust(12,1.4);if(own&&game.riding)view.behind(game.riding.yaw);break;
     case "honk":if(view.chart.stamps.captions&&d<45)view.talk.say("HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},view.time,.8,{big:.8,drift:.6});break;
@@ -61,7 +61,7 @@ export function play(view:Scene,e:Event,game:Game){
     case "fail":view.loss=1.7;dust(10,1.6,"#6d6a75");view.knock(.25,.7,420,.2);break;
     case "start":if(e.what==="retry"){view.loss=0;view.behind(h.yaw);dust(14,1.6);if(own)view.knock(.3,.5,120,.2)}
       else if(e.what==="go")view.knock(.35,.6,220,.2);
-      else if(e.what==="siren"){if(view.chart.stamps.captions)view.talk.say("WEE-OO!","#5fb8ff",{x:e.x,y:e.y+2.4,z:e.z},view.time,1.4,{big:.9,hold:true})}else if(e.what==="job"||e.what==="test")paper(12,["#fff7e8","#ffd23f"],1,5);else if(e.what!=="piano"){sparks(16,.9);if(own)view.knock(.2,.6,120,.1)}break;
+      else if(e.what==="siren"){if(view.chart.stamps.captions)view.talk.say("WEE-OO!","#5fb8ff",{x:e.x,y:e.y+2.4,z:e.z},view.time,1.4,{big:.9,hold:true})}else if(e.what!=="job"&&e.what!=="test"&&e.what!=="piano"){sparks(16,.9);if(own)view.knock(.2,.6,120,.1)}break;
   }
 }
 function speak(view:Scene,a:Actor,game:Game){

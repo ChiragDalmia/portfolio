@@ -71,7 +71,7 @@ const valet:Mission={id:"valet",title:"Wrong keys",who:"gupta",icon:"eye",ask:"T
         if(d<17)m.bark("gupta","Not so close, dear. He keeps looking in the mirror.",12);return n.total-n.s<12;
       }},
     {todo:"Take the purple car",goal:m=>m.go("purple"),
-      begin(m,g){const c=m.go("purple");c.driver="";c.goal=undefined;c.vx*=.2;c.vz*=.2;c.left=g.time;const p={x:c.x+Math.cos(c.yaw)*2.3,z:c.z-Math.sin(c.yaw)*2.3};m.extra("valet","The valet","suit",p.x,p.z,c.yaw,"shrug");m.say("valet","This is not the Hendersons' car, is it? The keys are in it. I am so sorry.")},
+      begin(m,g){const c=m.go("purple");c.driver="";c.goal=undefined;c.vx*=.2;c.vz*=.2;c.left=g.time;const s=Math.sin(c.yaw),o=Math.cos(c.yaw),p={x:c.x+s*3.1+o*1.9,z:c.z+o*3.1-s*1.9};m.extra("valet","The valet","suit",p.x,p.z,c.yaw+2.4,"shrug");m.say("valet","This is not the Hendersons' car, is it? The keys are in it. I am so sorry.")},
       tick(m,g){if(g.hero.ride==="purple")return true;return m.go("purple").sunk?"The car is in the sea.":m.time>90?"Somebody else drove it home.":undefined}},
     {todo:m=>"Bring it home in one piece. Paint: "+Math.round((m.n.care??1)*100)+"%",goal:()=>({x:61,z:-196}),
       begin(m){m.n.care=1;m.say("gupta","Mind the paint. I will be counting.")},
