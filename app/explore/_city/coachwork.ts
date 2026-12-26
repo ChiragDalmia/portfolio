@@ -14,7 +14,7 @@ const makes=kinds.flatMap(k=>feel[k]??[0,0]).map(n=>n.toFixed(2)).join();
 export const body=`
 attribute vec4 place;attribute vec2 slope;attribute vec4 ink;attribute vec4 skin;attribute vec2 row;
 uniform highp sampler2D fleet;
-varying vec3 away;varying vec3 bend;varying vec3 spot;varying vec4 tone;varying vec4 finishes;varying vec4 state;varying vec4 lit;varying float shown;
+varying vec3 away;centroid varying vec3 bend;varying vec3 spot;centroid varying vec4 tone;centroid varying vec4 finishes;varying vec4 state;varying vec4 lit;varying float shown;
 vec4 cell(int i){return texelFetch(fleet,ivec2(i,int(row.x+.5)),0);}
 vec3 turned(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 void main(){
@@ -59,14 +59,15 @@ fragmentShader:`varying vec2 at;varying vec2 wide;varying float dark;varying vec
 void main(){vec2 q=abs(at)-wide+.3;float d=length(max(q,0.))+min(max(q.x,q.y),0.);gl_FragColor=vec4(0.,0.,0.,dark*.78*smoothstep(.62,-.35,d)*smoothstep(90.,50.,distance(world,cameraPosition)));}`};
 export const shade=`void main(){gl_FragColor=vec4(1.);}`;
 export const look=`
-varying vec3 bend;varying vec3 spot;varying vec4 tone;varying vec4 finishes;varying vec4 state;varying vec4 lit;varying float shown;
+centroid varying vec3 bend;varying vec3 spot;centroid varying vec4 tone;centroid varying vec4 finishes;varying vec4 state;varying vec4 lit;varying float shown;
 uniform vec3 lamp;uniform samplerCube round;uniform float rounded;uniform sampler2D prints;
 ${common}
 ${facade}
 const float makes[${kinds.length*2}]=float[](${makes});
 float mesh(vec2 p){p=floor(p);return fract(p.x*.5+p.y*p.y*.75);}
 // The street as it is right now, seen from beside the nearest car. Without that picture, the sky and the baked map.
-vec3 seen(vec3 r,float rough){return rounded>.5?textureLod(round,r,sqrt(rough)*6.2).rgb:mirrored(r,max(rough,.05));}
+float spread=0.;
+vec3 seen(vec3 r,float rough){return rounded>.5?textureLod(round,r,max(spread,sqrt(rough)*6.2)).rgb:mirrored(r,max(rough,.05));}
 float cell2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 // Glass that has been hit: lines out from a point and rings across them.
 float cracks(vec2 p){float a=atan(p.y,p.x),r=length(p),s=floor(a*3.2),o=0.;for(int i=0;i<3;i++){float k=float(i)-1.,c=(s+k+.5+.35*(cell2(vec2(s+k,3.))-.5))/3.2;o=max(o,smoothstep(.0045,.0015,abs(sin(a-c+.12*sin(r*19.+c*7.)))*r));}
@@ -77,6 +78,8 @@ void main(){
   // One degree of detail melts into the next, and a car in the way of the lens thins out.
   if(shown<.999&&(shown>=0.?grid>=shown:grid<1.+shown))discard;
   vec3 v=away/dist,at=away+cameraPosition,side=cross(dFdx(away),dFdy(away)),n=normalize(bend),face=dot(side,side)>0.?normalize(side):n; // A splinter thinner than a dot has no side, and one bad dot fills the whole picture.
+  // Where the metal turns faster than the dots of the picture, what it mirrors is spread out instead of sparkling.
+  vec3 tx=dFdx(n),ty=dFdy(n);float turn=min(.18,.5*(dot(tx,tx)+dot(ty,ty)));spread=clamp(6.8+.5*log2(turn+1e-9),0.,6.);
   if(dot(face,v)>0.)face=-face;if(dot(n,face)<0.)n=-n;
   float crush=state.x,rough=finishes.x,metal=makes[kind*2],coat=makes[kind*2+1],ao=tone.a*tone.a,alpha=1.;
   vec3 base=tone.rgb,extra=vec3(0.),low=skyLow;
@@ -136,12 +139,12 @@ void main(){
       float air=exp(-dist*.0025);gl_FragColor=vec4(emit(c,1.).rgb*air,alpha*air);return;
     #endif
   }
-  float a2=max(.0012,rough*rough*rough*rough),nh=clamp(dot(n,h),0.,1.),lh=clamp(dot(sunDir,h),.05,1.),q=nh*nh*(a2-1.)+1.;
+  float a2=min(1.,max(.0012,rough*rough*rough*rough)+turn),nh=clamp(dot(n,h),0.,1.),lh=clamp(dot(sunDir,h),.05,1.),q=nh*nh*(a2-1.)+1.;
   vec3 f0=mix(vec3(.04),base,metal);
   vec4 e4=rough*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);vec2 e=vec2(-1.04,1.04)*(min(e4.x*e4.x,exp2(-9.28*nv))*e4.x+e4.y)+e4.zw;
   vec3 c=base*(1.-metal*(kind<2?.72:.9))*(key*nl*cover+amb)+key*nl*cover*f0*min(40.,a2/(q*q*max(.1,lh*lh)*(rough*4.+2.)));
   c+=seen(r,rough)*(f0*e.x+e.y*.5)*sky*mix(1.,.4,step(12.5,float(kind))*step(float(kind),15.5));
-  if(coat>0.){float f=(.04+.96*fresnel)*coat;c*=1.-f;c+=seen(r,.0)*f*sky+key*cover*nl*min(70.,pow(max(dot(r,sunDir),0.),1700.)*70.)*coat*.6;}
+  if(coat>0.){float f=(.04+.96*fresnel)*coat;c*=1.-f;c+=seen(r,.0)*f*sky+key*cover*nl*min(70.,pow(max(dot(r,sunDir),0.),.5/(.0003+turn))*.021/(.0003+turn))*coat*.6;}
   extra+=pool*base*(1.-metal*.5)*.7+pool*.02*coat;
   if(night>.02)extra+=night*(base*vec3(.05,.052,.07)*ao+(base+.03)*vec3(.1,.15,.26)*fresnel*open);
   if(kind>8&&kind<13){vec3 hue=kind==9?vec3(1.,.96,.9):kind==10?vec3(1.,.028,.012):kind==11?vec3(1.,.34,.02):vec3(1.,.97,.92);extra+=hue*lit.x;}

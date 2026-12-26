@@ -124,18 +124,19 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
   #ifdef GLASS
   if(kind>14.5&&kind<17.5){
     vec3 d=vec3(dot(v,t),dot(v,b),max(.05,-dot(v,n)));
-    float far=smoothstep(60.,190.,dist),foot=length(fwidth(uv));
+    float far=smoothstep(60.,190.,dist),foot=length(fwidth(uv)),w=max(foot*.7,.002);
     if(kind<15.5){
       // A curtain wall, or stone with windows let into it. Each pane hangs a hair out of true, which is what breaks up a real reflection.
       bool stone=pigment.r>pigment.b,broad=pigment.g>pigment.b*.97;
-      vec2 g=vec2(uv.x/(stone?2.6:broad?3.:1.5),(spot.y-2.)/3.6),c=floor(g),f=g-c;
+      vec2 g=vec2(uv.x/(stone?2.6:broad?3.:1.5),(spot.y-2.)/3.6),c=floor(g),f=g-c;float tall=w/3.6;
       float seed=rnd(c+floor(q.xz*9.)),crew=rnd(vec2(c.y,floor(q.x*5.)+floor(g.x/12.)));
-      float bar=max(smoothstep((stone?.31:.47)-foot,stone?.32:.48,abs(f.x-.5)),max(step(f.y,stone?.3:broad?.36:.2),step(stone?.86:.94,f.y))),on=step(seed,mix(.12,.6,step(.72,crew)))*smoothstep(.0,.4,night-.25*crew);
+      float bar=max(smoothstep((stone?.31:.47)-foot,stone?.32:.48,abs(f.x-.5)),max(clamp(((stone?.3:broad?.36:.2)-f.y)/tall+.5,0.,1.),clamp((f.y-(stone?.86:.94))/tall+.5,0.,1.))),on=step(seed,mix(.12,.6,step(.72,crew)))*smoothstep(.0,.4,night-.25*crew);
       vec3 inside=far<1.?room(vec2(mod(g.x,2.)*1.5,(f.y-.2)*3.6),vec2(3.,2.7),d,rnd(vec2(floor(g.x*.5),c.y)),on):vec3(0.);
-      extra=mix(inside*(.2+.4*night),vec3(1.,.72,.42)*.4*on,far)*(1.-step(.5,bar));
-      if(bar>.5&&(stone||broad)){vec2 h=min(abs(abs(f.x-.5)-.31)*2.6,min(abs(f.y-.3),abs(f.y-.86))*3.6)*vec2(1.);base*=(.86+.2*drip)*(stone?mix(.62,1.,smoothstep(.0,.16,min(h.x+step(.86,f.y)+step(f.y,.3),1.))):.8);rough=.8;metal=0.;}
-      else if(bar>.5){base*=.28;rough=f.y<.2||f.y>.94?.16:.35;metal=.3;}
-      else{base=mix(vec3(.24),pigment*1.7,.4);metal=1.;rough=.05;n=normalize(n+(t*(seed-.5)+b*(fract(seed*17.)-.5))*.022);}
+      extra=mix(inside*(.2+.4*night),vec3(1.,.72,.42)*.4*on,far)*(1.-bar);
+      vec3 post;float dull,steel=0.;
+      if(stone||broad){vec2 h=min(abs(abs(f.x-.5)-.31)*2.6,min(abs(f.y-.3),abs(f.y-.86))*3.6)*vec2(1.);post=base*(.86+.2*drip)*(stone?mix(.62,1.,smoothstep(.0,.16,min(h.x+step(.86,f.y)+step(f.y,.3),1.))):.8);dull=.8;}
+      else{post=base*.28;dull=f.y<.2||f.y>.94?.16:.35;steel=.3;}
+      base=mix(mix(vec3(.24),pigment*1.7,.4),post,bar);metal=mix(1.,steel,bar);rough=mix(.05,dull,bar);n=normalize(n+(t*(seed-.5)+b*(fract(seed*17.)-.5))*.022*(1.-bar));
       return;
     }
     vec2 size=pigment.rg*21.25,p=rim*size;
@@ -143,16 +144,19 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
     vec3 trim=mark<.5||mark>35.?vec3(.72,.7,.66):mark<1.5?vec3(.05,.05,.055):mark<2.5?vec3(.03,.15,.15):vec3(.3,.31,.32);
     if(kind>16.5){
       float cells=max(1.,floor(size.x/3.1+.5)),post=abs(fract(p.x/size.x*cells+.5)-.5)*size.x/cells,edge=min(min(p.y,size.y-p.y),post);
-      if(edge<.05){base=trim*.12;rough=.35;metal=.6;return;}
-      base=vec3(0.);rough=.04;extra=shopfront(p+d.xy/d.z*.05,size.x,d,smoothstep(.02,.3,night),dist,mark-36.);return;
+      float solid=clamp((.05-edge)/w+.5,0.,1.);base=trim*.12*solid;rough=mix(.04,.35,solid);metal=.6*solid;
+      extra=solid<1.?shopfront(p+d.xy/d.z*.05,size.x,d,smoothstep(.02,.3,night),dist,mark-36.)*(1.-solid):vec3(0.);return;
     }
     // Casing, then a reveal cut back into the wall, sashes, glass and whoever lives behind it.
     vec2 deep=p+d.xy/d.z*.13,e=min(p,size-p),i=min(deep,size-deep)-.09;
-    float wide=min(e.x,e.y),bars=min(abs(deep.x-size.x*.5),size.y>1.55?abs(deep.y-size.y*.66):9.);
-    base=trim;rough=.5;metal=0.;extra=vec3(0.);
-    if(wide<.09){base*=.8+.2*smoothstep(0.,.02,wide);if(wide>.075)base*=.6;return;}
-    if(min(i.x,i.y)<0.){base*=i.y<i.x&&d.y<0.?.8:.42;n=normalize(i.x<i.y?t*sign(size.x*.5-deep.x)+n*.2:b*sign(size.y*.5-deep.y)+n*.2);return;}
-    if(min(i.x,i.y)<.045||size.x>1.2&&bars<.028){base*=.86;return;}
+    // Each part covers as much of a dot as it really does, so a thin bar grows faint far away and never breaks up.
+    float wide=min(e.x,e.y),bars=min(abs(deep.x-size.x*.5),size.y>1.55?abs(deep.y-size.y*.66):9.),into=min(i.x,i.y);
+    float casing=clamp((.09-wide)/w+.5,0.,1.),reveal=clamp(.5-into/w,0.,1.),sash=max(clamp((.045-into)/w+.5,0.,1.),size.x>1.2?clamp(min(bars+w*.5,.028)-max(bars-w*.5,-.028),0.,w)/w:0.);
+    float solid=max(casing,max(reveal,sash));
+    vec3 wood=trim*mix(mix(.86,i.y<i.x&&d.y<0.?.8:.42,reveal),(.8+.2*smoothstep(0.,.02,wide))*mix(1.,.6,clamp((wide-.075)/w+.5,0.,1.)),casing);
+    base=wood;rough=.5;metal=0.;extra=vec3(0.);
+    if(reveal>.5&&casing<.5)n=normalize(i.x<i.y?t*sign(size.x*.5-deep.x)+n*.2:b*sign(size.y*.5-deep.y)+n*.2);
+    if(solid>.99)return;
     float lit=mark>7.5?1.:step(seed,.34),on=lit*smoothstep(.0,.35,night-.3*fract(seed*37.)),drape=fract(seed*13.7),blind=fract(seed*23.1);
     vec3 inside=far<1.?room(deep+vec2(.4,.7),size+vec2(.8,1.1),d,seed,on):vec3(.02);
     // From far off a blind that is down is a pale window, and some panes catch more sky than others.
@@ -161,7 +165,7 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
     float fold=.75+.25*sin(cloth.x*38.),veil=step(abs(cloth.x/size.x-.5),.5-.34*drape);
     if(drape>.35&&veil<.5)inside=vec3(.6,.55,.48)*fold*(on*vec3(1.1,.75,.45)+(key*.12+skyTop*.4));
     else if(blind>.6&&cloth.y>size.y*(1.6-blind))inside=vec3(.6,.58,.52)*(.6+.4*step(.3,fract(cloth.y*14.)))*(on*vec3(1.,.72,.45)+(key*.14+skyTop*.45));
-    base=vec3(.004);rough=.05;extra=mix(inside*.8,vec3(1.,.66,.36)*.55*on+skyTop*.03+afar,far);
+    base=mix(vec3(.004),wood,solid);rough=mix(.05,.5,solid);extra=mix(inside*.8,vec3(1.,.66,.36)*.55*on+skyTop*.03+afar,far)*(1.-solid);
     n=normalize(n+(t*(fract(seed*51.)-.5)+b*(fract(seed*71.)-.5))*mix(.03,.09,far));
     return;
   }
