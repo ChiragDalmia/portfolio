@@ -122,7 +122,7 @@ export class Bake {
     lawn.setIndex(order);lawn.setAttribute("position",new T.Float32BufferAttribute(at,3));lawn.instanceCount=ROW*ROW;
     const blade=paintMaterial(light,{CITY:1,BLADE:1},true,facade);blade.vertexShader=blades;this.grass=new T.Mesh(lawn,blade);this.grass.frustumCulled=false;this.grass.visible=false;
     const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
-    this.lit=new T.ShaderMaterial({...pools,uniforms:{field:light.field},blending:T.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide});
+    this.lit=new T.ShaderMaterial({...pools,uniforms:{field:light.field},blending:T.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
     this.quad=new T.Mesh(g,this.skin(0));this.quad.frustumCulled=false;this.stage.add(this.quad);this.stage.matrixWorldAutoUpdate=false;
   }
   private skin(i:number){return this.pass(skins,{},{SIDE:this.textures.width+".",LAYER:i+"."})}
@@ -133,6 +133,8 @@ export class Bake {
     const {light,quad,renderer,ground,sky}=this,paints=Array.from({length:LAYERS},(_,i)=>i?this.skin(i):quad.material),march=this.pass(open,{map:{value:ground.texture},size:{value:side}}),plain=new T.ShaderMaterial({...above,side:T.DoubleSide}),all=[...paints,march,plain,this.lit];
     const built=(m:T.Material)=>(renderer.properties.get(m) as {currentProgram?:{isReady():boolean}}).currentProgram?.isReady()??true;
     for(const m of all){quad.material=m as T.ShaderMaterial;renderer.compile(this.stage,camera);yield}
+    // Copies of a thing are drawn by another shader than the thing alone.
+    const met=new Set<string>();for(const o of still as T.InstancedMesh[]){const kind=!!o.isInstancedMesh+" "+!!o.instanceColor;if(!o.isMesh||met.has(kind))continue;met.add(kind);const one=o.clone(false),m=plain.clone();one.material=m;all.push(m);renderer.compile(one,camera);yield}
     if(!this.small){renderer.compile(this.grass,camera,scene);yield}
     while(!all.every(built))yield;
     for(const [i,p] of paints.entries()){quad.material=p;this.draw(this.stage,camera,this.textures,i);p.dispose();yield}
@@ -142,7 +144,7 @@ export class Bake {
     down.position.set(west+side/2,150,north+side/2);down.up.set(0,0,1);down.lookAt(down.position.x,0,down.position.z);down.updateMatrixWorld();down.layers.set(BAKED);
     for(const o of still)o.layers.enable(BAKED);
     scene.overrideMaterial=plain;const back=scene.background,alpha=renderer.getClearAlpha();scene.background=null;renderer.setClearAlpha(0);
-    try{this.draw(scene,down,ground)}finally{scene.overrideMaterial=null;scene.background=back;renderer.setClearAlpha(alpha);plain.dispose()}
+    try{this.draw(scene,down,ground)}finally{scene.overrideMaterial=null;scene.background=back;renderer.setClearAlpha(alpha);for(const m of all)if(m!==march&&m!==this.lit)m.dispose()}
     light.groundMap.value=ground.texture;yield;
     quad.material=march;const strips=16,h=sky.height/strips,clear=renderer.autoClear;
     for(let i=0;i<strips;i++){sky.scissorTest=true;sky.scissor.set(0,i*h,sky.width,h);renderer.autoClear=false;this.draw(this.stage,camera,sky);renderer.autoClear=clear;yield}

@@ -1,6 +1,6 @@
 import * as T from "./engine";
 import { clamp,hash,random,smooth } from "../../../city/spatial";
-import { coast,hill,north,nx,nz,cellSize,sample,shore,west } from "../../../city/land";
+import { coast,hill,north,sample,west } from "../../../city/land";
 import type { Prop } from "../../../city/plan";
 import { props,type PropKind } from "../../../city/props";
 import { current,fetched,picture } from "../../../city/transport";
@@ -340,8 +340,8 @@ class Stock implements Better {
 // What only dresses a place: nobody bumps into it, so it is laid out here and never slows the game down.
 type Bit={kind:string;x:number;z:number;yaw?:number;size?:number;tint?:string;y?:number};
 const cloths=["#ff7a66","#4fb0b0","#ffc857","#6d86c9","#f28fb0","#8fc7a0"];
-function dressing(scenery:Scenery,small:boolean){
-  const {plan}=scenery,out:Bit[]=[],r=random(510),h=(x:number,z:number)=>sample(plan.heights,x,z),zone=(x:number,z:number)=>plan.zone[Math.round((z-north)/cellSize-.5)*nx+Math.round((x-west)/cellSize-.5)];
+async function dressing(scenery:Scenery,small:boolean){
+  const {plan}=scenery,out:Bit[]=[],r=random(510),h=(x:number,z:number)=>sample(plan.heights,x,z);
   const grid=new Map<number,Prop[]>(),cell=(x:number,z:number)=>Math.floor(x/6)*4096+Math.floor(z/6);for(const p of plan.props){const k=cell(p.x,p.z);(grid.get(k)??grid.set(k,[]).get(k)!).push(p)}
   const free=(x:number,z:number,q:number)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const p of grid.get(cell(x+i*6,z+j*6))??[])if((p.x-x)**2+(p.z-z)**2<(props[p.kind][0]+q)**2)return false;return true};
   const roads=plan.tracks.map(t=>({t,half:t.way.width/2+(t.way.walk||1)+.6})),off=(x:number,z:number)=>roads.every(({t,half})=>{for(let k=0;k<t.n;k++){const a=t.x[k]-x,b=t.z[k]-z;if(a*a+b*b<half*half)return false}return true});
@@ -353,8 +353,10 @@ function dressing(scenery:Scenery,small:boolean){
   for(let i=0;i<(small?150:420);i++){const z=-486+r()*540,x=71+r()*r()*17,clump=Math.sin(z*.31)+Math.sin(z*.083+2)+Math.sin(x*.4);if(clump<.2||!free(x,z,.3)||built(x,z,.2))continue;out.push({kind:r()<.12?"bloom":"tuft",x,z,yaw:r()*6.3,size:.6+r()*.75})}
   for(let i=0;i<(small?110:300);i++){const z=-486+r()*540,edge=coast(z),k=r(),x=edge-(k<.4?6.5+r()*3.5:9+r()*22);if(x<74||!free(x,z,.3)||built(x,z,.1))continue;out.push({kind:k<.4?"weed":k<.72?"shell":k<.8?"star":k<.9?"stone":"drift",x,z,yaw:r()*6.3,size:k>=.8&&k<.9?.25+r()*.4:.8+r()*.6})}
   for(const p of plan.props){if(p.x<72||p.z>60||p.z<-486)continue;const k=r(),a=r()*6.3,x=p.x+Math.sin(a)*1.7,z=p.z+Math.cos(a)*1.7;if(p.kind==="parasol"&&free(x,z,.5))out.push({kind:k<.55?"towel":k<.8?"cooler":"flops",x,z,yaw:a+(r()-.5),tint:cloths[Math.floor(r()*6)]});else if(p.kind==="castle"&&free(x,z,.2))out.push({kind:"bucket",x:p.x+Math.sin(a)*1.3,z:p.z+Math.cos(a)*1.3,yaw:a,tint:cloths[Math.floor(r()*6)]})}
+  await pause();
   // The hills: shrubs in drifts, grass between them, and stones where it is steep.
   for(let i=0,n=0;i<26000&&n<(small?700:2600);i++){
+    if(i%600===599)await pause();
     const x=west+20+r()*(64-west),z=north+20+r()*(600-north),y=h(x,z);if(y<3.2||!off(x,z))continue;const slope=Math.abs(h(x+3,z)-h(x-3,z))+Math.abs(h(x,z+3)-h(x,z-3)),drift=Math.sin(x*.061+z*.043)+Math.sin(z*.09-x*.037+1)+Math.sin(x*.21)*.5;
     if(!free(x,z,.5)||built(x,z,.8))continue;const k=r();
     if(slope>3.4){if(k<.12){out.push({kind:k<.07?"crag":"stone",x,z,yaw:r()*6.3,size:.6+r()*1.5});n++}else if(k<.3){out.push({kind:"tree",x,z,yaw:r()*6.3,size:.35+r()*.4,tint:["#7d8a4a","#6b7b42","#8b8a50"][Math.floor(r()*3)]});n++}else if(k<.8&&drift>-.5){out.push({kind:"shrub",x,z,yaw:r()*6.3,size:.8+r()*1.5});n++}}
@@ -362,7 +364,7 @@ function dressing(scenery:Scenery,small:boolean){
   }
   // Pots beside the doors of shops.
   for(const b of plan.buildings){if(b.style!=="shop"&&b.style!=="deco"||out.length>4200)continue;for(const s of [-1,1]){const u=s*(b.w/2-.7),w=b.d/2+.55,x=b.x+Math.cos(b.yaw)*u+Math.sin(b.yaw)*w,z=b.z-Math.sin(b.yaw)*u+Math.cos(b.yaw)*w;if(hash(b.seed+s,b.style)%5<2&&free(x,z,.4)&&off(x,z))out.push({kind:"pot",x,z,yaw:b.seed*7,y:b.base})}}
-  void clamp;void shore;void smooth;void nz;void zone;return out.map(b=>({...b,y:b.y??h(b.x,b.z)}));
+  return out.map(b=>({...b,y:b.y??h(b.x,b.z)}));
 }
 const ranges:Record<string,number>={shell:26,star:26,flops:30,weed:42,bucket:45,tuft:75,bloom:75,stone:120,shrub:420,crag:420,tree:420};
 export class Wares {
@@ -391,10 +393,11 @@ export class Wares {
     this.earth=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive},defines:{...def,CITY:1,DRESSED:1,EARTH:1},vertexShader:vertex,fragmentShader:shader(facade.replace("void dress(","void plainly(").replace(/#else\n#ifdef GLASS/,land+"\n#else\n#ifdef GLASS")),side:T.DoubleSide});
     this.front=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive},defines:{...def,CITY:1,DRESSED:1,GLASS:1},vertexShader:vertex,fragmentShader:shader(facade.replace(/\/\/ A shop from far off[\s\S]*?(?=#endif)/,()=>shops).replace("  #ifdef SOFT\n    // Rain draws",()=>worn+"  #ifdef SOFT\n    // Rain draws").replace("vec3 q=rim.x>-1.?n:face,t=",()=>`if(arrive<${holes})discard;\n  vec3 q=rim.x>-1.?n:face,t=`)),side:T.DoubleSide});
     const waves=this.roll();await ready(waves.children[0]);if(this.gone)return;this.water.add(waves);(this.water.material as T.ShaderMaterial).uniforms.rolled.value=1;
-    const kinds=unpack(data),have=new Set<number>();await pause();
-    const extra=dressing(scenery,small);await pause();
-    for(const kind of new Set(extra.map(b=>b.kind)))if(kinds.has(kind))this.field(kind as PropKind,extra.filter(b=>b.kind===kind),kinds.get(kind)!.shape);
-    const waiting=scenery.fields.filter(f=>kinds.has(f.kind)).map(f=>{const k=kinds.get(f.kind)!,s=new Stock(k.shape,k.solids,f,this.paint,this.cast,small);this.stock.push(s);this.group.add(...s.meshes);for(const o of s.meshes)scenery.moving.push(o as unknown as Caster);return {f,s,k}});
+    const kinds=await unpack(data),have=new Set<number>();await pause();
+    const extra=await dressing(scenery,small);await pause();
+    for(const kind of new Set(extra.map(b=>b.kind)))if(kinds.has(kind)){this.field(kind as PropKind,extra.filter(b=>b.kind===kind),kinds.get(kind)!.shape);await pause()}
+    if(this.gone)return;const waiting:{f:Field;s:Stock;k:Kind}[]=[];
+    for(const f of scenery.fields){const k=kinds.get(f.kind);if(!k)continue;const s=new Stock(k.shape,k.solids,f,this.paint,this.cast,small);this.stock.push(s);this.group.add(...s.meshes);for(const o of s.meshes)scenery.moving.push(o as unknown as Caster);waiting.push({f,s,k});if(waiting.length%6===5){await pause();if(this.gone)return}}
     let first=true;
     for(const l of urgent){
       const [a,b]=await Promise.all([picture(files[shelf[l]+size+".color"]),picture(files[shelf[l]+size+".relief"])]);if(this.gone)return;await press.add(a,b,skins.coat.value,skins.relief.value,l);if(this.gone)return;have.add(l);
@@ -439,7 +442,7 @@ export class Wares {
 const pause=()=>new Promise(done=>setTimeout(done));
 type Kind={shape:Shape;solids:T.BufferGeometry[];of:Set<number>};
 // Shapes travel as differences between one corner and the next, low bytes first, which is what packs smallest.
-function unpack(data:ArrayBuffer){
+async function unpack(data:ArrayBuffer){
   const all=new Uint8Array(data),long=new DataView(data).getUint32(0,true),head:Record<string,Shape>=JSON.parse(new TextDecoder().decode(all.subarray(4,4+long))),out=new Map<string,Kind>();let o=4+long;
   for(const [name,shape] of Object.entries(head)){
     const {n,cuts}=shape,place=new Uint16Array(n*4),turn=new Int8Array(n*4),lay=new Int16Array(n*2),paint=new Uint8Array(n*4),sway=new Uint8Array(n),of=new Set<number>();
@@ -449,7 +452,7 @@ function unpack(data:ArrayBuffer){
     const total=cuts.reduce((s,c)=>s+c,0),index=new Uint16Array(total);let v=0;for(let i=0;i<total;i++){const z=all[o+i]|all[o+total+i]<<8;v=v+((z>>>1)^-(z&1))&65535;index[i]=v}o+=total*2;
     const parts:Record<string,T.BufferAttribute>={position:new T.BufferAttribute(place,4,true),facing:new T.BufferAttribute(turn,4),uv:new T.BufferAttribute(lay,2),paint:new T.BufferAttribute(paint,4,true),sway:new T.BufferAttribute(sway,1,true)},whole=new T.BufferAttribute(index,1);let from=0;
     const solids=cuts.map(c=>{const g=new T.BufferGeometry();for(const [k,a] of Object.entries(parts))g.setAttribute(k,a);g.setIndex(whole);g.setDrawRange(from,c);g.boundingSphere=new T.Sphere(new T.Vector3(.5,.5,.5),1);from+=c;return g});
-    out.set(name,{shape,solids,of});
+    out.set(name,{shape,solids,of});if(out.size%4===3)await pause();
   }
   return out;
 }
