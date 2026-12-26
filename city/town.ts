@@ -8,7 +8,7 @@ import { nearestAlong } from "./land.ts";
 import { Missions,type Marker } from "./missions.ts";
 import type { Plan } from "./plan.ts";
 import { specs,speed } from "./ride.ts";
-import { Room,doors,furniture,open,up,type Door,type Kind } from "./rooms.ts";
+import { callers,Room,doors,furniture,open,up,type Door,type Kind } from "./rooms.ts";
 import type { Save } from "./save.ts";
 import { School,type Cert } from "./school.ts";
 import { golden,Sky } from "./sky.ts";
@@ -59,7 +59,7 @@ export class Town {
     g.city??={world:g.world,actors:g.actors,cars:g.cars,loose:g.loose,drops:g.drops,items:g.items,grid:g.grid};
     const a=g.person("clerk:"+d.id,"Clerk",look,c.x,c.z,Math.atan2(r.at(to.x,to.z).x-c.x,r.at(to.x,to.z).z-c.z),0,up);Object.assign(a,{fixed:true,state:"still",floor:undefined,cash:0});
     // Somebody is always looking round.
-    const guests=[a];if(!["project","school","yard","garage","light","villa","park"].includes(r.kind))for(let i=0;i<2;i++){const l=r.layout,q=r.at((i?1:-1)*l.w*(.2+g.rng()*.16),2+g.rng()*(l.d-5)),kinds=["tourist","foodie","retiree","skater","dancer"];if(r.world.hit(q.x,q.z,.5,up,1.7,.2))continue;const p=g.person("guest"+i,"Guest",kinds[Math.floor(g.rng()*5)],q.x,q.z,g.rng()*6,0,up);p.cash=0;guests.push(p)}
+    const guests=[a];for(const [i,[id,who]] of callers(d,r.kind).entries()){const l=r.layout,spot=()=>r.at((i?1:-1)*l.w*(.12+g.rng()*.26),2+g.rng()*(l.d-5)),full=(o:Point)=>r.world.hit(o.x,o.z,.5,up,1.7,.2);let q=spot();for(let n=0;n<12&&full(q);n++)q=spot();if(full(q))continue;const p=g.person(id,"Guest",who,q.x,q.z,g.rng()*6,0,up);p.cash=0;guests.push(p)}
     Object.assign(g,{world:r.world,actors:guests,cars:[],loose:[],drops:[],items:[],grid:new Map()});Object.assign(h,{...p,y:up,vx:0,vy:0,vz:0,yaw:r.yaw,state:"foot",ground:true,stun:0,swing:0,air:0});g.emit("door",h,.7,"in");
   }
   // The same door, another room behind it.
