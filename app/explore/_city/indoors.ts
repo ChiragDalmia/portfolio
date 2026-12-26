@@ -12,6 +12,8 @@ import { cityMaterial,type CityLight } from "./facade";
 import { geometry } from "./rig";
 
 const cm=.01,bare=()=>{const k=new Mesh();k.box(0,0,0,.1,.1,.1,"#ffffff");return geometry(k.build())};
+// A flat lot with nothing on it, from its middle front, and how low the tar lies over it.
+export const lot={x:-72,y:1.32,z:498,yaw:Math.PI};
 const bright=(hex:string)=>{const n=parseInt(hex.slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150};
 // The panel: what each of them gives, and where he sits.
 const marking:[string,number,number][]=[["3",-9.6,1],["2",-6.6,0],["3",-3.8,1],["NO",-.6,0],["1",2.4,1],["3.5",5.6,0]];
@@ -20,15 +22,15 @@ const drop=(s:ReturnType<typeof signage>)=>{s.removeFromParent();s.geometry.disp
 export class Indoors {
   light:CityLight;room?:Room;group=new T.Group();shell:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;stuff:Caster;signs:ReturnType<typeof signage>[]=[];still:Caster[];
   notes:ReturnType<typeof signage>[]=[];
-  // What stands round the cones.
-  dress=new T.Group();yardage:Caster;
+  // What stands round the cones, and the real town round that: the yard borrows a bare lot in the middle of it.
+  dress=new T.Group();town=new T.Group();yardage:Caster;
   // The light that gets through the door.
     // Every room behind a door. The yard has walls of its own.
-  inner:Interior;scene:T.Scene;renderer:T.WebGLRenderer;closed:Caster[];outside:T.Object3D[];
-  constructor(scene:T.Scene,light:CityLight,{paint,cast,small}:Scenery,fine:boolean,renderer:T.WebGLRenderer,outside:T.Object3D[]){
-    this.scene=scene;this.renderer=renderer;this.outside=outside;this.inner=new Interior(light,cast,small,fine);this.group.add(this.inner.group);this.closed=[this.inner.stuff];
+  scenery:Scenery;inner:Interior;scene:T.Scene;renderer:T.WebGLRenderer;closed:Caster[];outside:T.Object3D[];
+  constructor(scene:T.Scene,light:CityLight,scenery:Scenery,fine:boolean,renderer:T.WebGLRenderer,outside:T.Object3D[]){
+    const {paint,cast,small}=scenery;this.scenery=scenery;this.scene=scene;this.renderer=renderer;this.outside=outside;this.inner=new Interior(light,cast,small,fine);this.group.add(this.inner.group);this.closed=[this.inner.stuff];
     this.light=light;this.shell=new T.Mesh(bare(),cityMaterial(light,{GLASS:1},fine));this.stuff=new T.Mesh(bare(),paint);this.yardage=new T.Mesh(bare(),paint);this.still=[this.stuff,this.yardage];for(const o of this.still){o.shade=cast;o.layers.enable(1)}
-    for(const o of [this.shell,this.stuff,this.yardage]){o.scale.setScalar(cm);o.frustumCulled=false;(o===this.yardage?this.dress:this.group).add(o)}this.group.add(this.dress);this.group.visible=false;
+    for(const o of [this.shell,this.stuff,this.yardage]){o.scale.setScalar(cm);o.frustumCulled=false;(o===this.yardage?this.dress:this.group).add(o)}this.group.add(this.dress);this.dress.add(this.town);const o=offset({x:0,z:0},-lot.yaw,-lot.x,-lot.z);this.town.position.set(o.x,-lot.y,o.z);this.town.rotation.y=-lot.yaw;this.group.visible=false;
     scene.add(this.group);
   }
   get casters(){return this.open?this.still:this.closed}
@@ -38,18 +40,20 @@ export class Indoors {
     if(room===this.room)return false;this.room=room;this.group.visible=!!room;this.wipe();if(!room)return true;
     // One sided from here on. Until now it matched the buildings, so both share a shader.
     this.shell.material.side=T.FrontSide;
-    const {door,yaw,layout:l,kind}=room,b=board(l);if(!this.open){this.inner.take(this.renderer,this.scene,this.outside,room,World.of(room.plan),door.y);this.inner.set(room,door.name.toUpperCase())}this.inner.group.visible=!this.open;this.shell.visible=true;this.stuff.visible=this.open;this.group.position.set(door.x,up,door.z);this.group.rotation.y=yaw;this.dress.visible=this.open;if(this.open){this.shell.geometry=geometry(this.yard(l.w,l.d));this.stuff.geometry=geometry(this.things(room))}
+    const {door,yaw,layout:l,kind}=room,b=board(l);if(!this.open){this.inner.take(this.renderer,this.scene,this.outside,room,World.of(room.plan),door.y);this.inner.set(room,door.name.toUpperCase())}this.inner.group.visible=!this.open;this.shell.visible=this.stuff.visible=this.open;this.group.position.set(door.x,up,door.z);this.group.rotation.y=yaw;this.dress.visible=this.open;if(this.open){this.shell.geometry=geometry(this.yard(l.w,l.d));this.stuff.geometry=geometry(this.things(room))}
     const paint=(s:Parameters<typeof signage>[0],to:T.Group)=>{const m=signage(s,this.light,wording(s));this.signs.push(m);to.add(m)};
+    this.town.clear();
     if(this.open){
+      // All of a tile, whatever part of it the lens last saw from the street.
+      for(const c of this.scenery.chunks as Caster[]){if(c.trim||Math.hypot(c.position.x-lot.x,c.position.z-lot.z)>(this.scenery.small?260:460))continue;const o=new T.Mesh(c.geometry,c.material);o.position.copy(c.position);o.scale.copy(c.scale);o.onBeforeRender=()=>o.geometry.setDrawRange(0,Infinity);this.town.add(o)}
       const k=new Mesh();this.grounds(k);this.yardage.geometry=geometry(k.build());paint([{text:"SAFE ENOUGH",x:-6,z:-2.92,y:3.2,yaw:0,h:1.1,color:"#1f6f73",glow:0}],this.group);
       paint([{text:"SILENCE. SOMEBODY IS TRYING.",x:-2,z:49.68,y:5.5,yaw:Math.PI,h:.42,color:"#fff7e8",glow:0},...marking.map(([text,x,row])=>({text,x:x-.34,y:.6+row*.7+1.3,z:51+row*1.5-.4,yaw:Math.PI,h:.5,color:"#24304a",glow:0}))],this.dress);
     }else paint([{text:kind==="school"?"SAFE ENOUGH":door.name.toUpperCase(),x:0,z:l.d-.14,y:b.y,yaw:Math.PI,h:b.h,color:bright(l.trim)?"#24304a":"#fff7e8",glow:.4,wide:b.wide,back:l.trim},...l.labels.map(o=>({...o,x:-o.x,yaw:0,glow:.3}))],this.group);
     return true;
   }
-  // Tar with a kerb, open to the sky, and scrubland as far as the haze.
+  // Tar with a kerb, open to the sky.
   yard(w:number,d:number){
-    const k=new Mesh({x:0,z:0},100),x=w/2;k.quad([-x,0,d],[x,0,d],[x,0,0],[-x,0,0],"#5a5f75");
-    for(let i=0;i<8;i++)for(let j=0;j<8;j++){const a=-160+i*40,b=-137+j*40;k.quad([a,-.06,b+40],[a+40,-.06,b+40],[a+40,-.06,b],[a,-.06,b],"#d9c08c",(i*5+j*3)%4?1:.96)}
+    const k=new Mesh({x:0,z:0},100),x=w/2;k.quad([-x,0,d],[x,0,d],[x,0,0],[-x,0,0],"#5d5a57");
     return k.build();
   }
   things({layout:l}:Room){
@@ -84,23 +88,22 @@ export class Indoors {
     // Everybody brakes in the same places, and too late.
     for(let n=0;n<11;n++){
       const t=.7+n*.93,wide=(n*7%5-2)*.22,run=1.1+n*3%4*.35;for(const s of [-.72,.72])for(let i=0;i<8;i++){const at=(u:number)=>{const [x,z]=lane(t+u*.28*run),[p,q]=lane(t+u*.28*run+.01),l=Math.hypot(p-x,q-z)||1,o=s+wide+Math.sin(u*2.4)*u*(n%2?1.5:-1.4);return {x:-(x-(q-z)/l*o),z:z+(p-x)/l*o,a:-(q-z)/l,b:-(p-x)/l}},p=at(i/8),q=at((i+1)/8),w=.1;
-        k.quad([p.x+p.a*w,.012,p.z+p.b*w],[p.x-p.a*w,.012,p.z-p.b*w],[q.x-q.a*w,.012,q.z-q.b*w],[q.x+q.a*w,.012,q.z+q.b*w],"#3b3f50");k.quad([q.x+q.a*w,.012,q.z+q.b*w],[q.x-q.a*w,.012,q.z-q.b*w],[p.x-p.a*w,.012,p.z-p.b*w],[p.x+p.a*w,.012,p.z+p.b*w],"#3b3f50")}
+        k.quad([p.x+p.a*w,.012,p.z+p.b*w],[p.x-p.a*w,.012,p.z-p.b*w],[q.x-q.a*w,.012,q.z-q.b*w],[q.x+q.a*w,.012,q.z+q.b*w],"#28282b");k.quad([q.x+q.a*w,.012,q.z+q.b*w],[q.x-q.a*w,.012,q.z-q.b*w],[p.x-p.a*w,.012,p.z-p.b*w],[p.x+p.a*w,.012,p.z+p.b*w],"#28282b")}
     }
     // More tires, wherever the last lot worked.
     for(const [x,z,n] of [[29.9,16.5,4],[29.9,17.7,3],[29.9,18.9,4],[-29.9,14,3],[-29.9,15.2,4],[-29.9,22,2],[12,44.7,3],[13.2,44.7,2],[-20,44.7,4],[-21.2,44.7,3],[9,1.3,3],[10.2,1.3,2]])for(let i=0;i<n;i++){k.cylinder(x,i*.27+.13,z,.5,.26,i===n-1?"#fff7e8":"#24262c",14);k.disc(x,i*.27+.265,z,.5,.5,"#15161a",10)}
     // The town they are not allowed out into yet: palms, then roofs, then towers.
     for(let i=0;i<26;i++){const a=(i+.5)/26*Math.PI*2,r=52+i*37%23,x=Math.sin(a)*r*1.15,z=25+Math.cos(a)*r;if(Math.abs(x)<44&&z>-14&&z<62)continue;const h=6+i*5%4,bend=(i%3-1)*.7;k.rod([x,-.1,z],[x+bend,h*.6,z],.2,"#8a6340",6);k.rod([x+bend,h*.6,z],[x+bend*1.6,h,z],.16,"#8a6340",6);for(let j=0;j<8;j++){const b=j*.785+i,s=Math.sin(b),c=Math.cos(b),o=(d:number,y:number,w=0):XYZ=>[x+bend*1.6+s*d+c*w,h+y,z+c*d-s*w];for(const e of [1,-1])k.face(e>0?[o(0,0),o(1.3,.5,.34),o(2.9,-.7),o(1.3,.5,-.34)]:[o(1.3,.5,-.34),o(2.9,-.7),o(1.3,.5,.34),o(0,0)],j%2?leaf:"#3f7f58")}}
-    for(let i=0;i<64;i++){const a=i/64*Math.PI*2,far=i%2,r=far?205:138+i*31%26,h=far?22+i*47%46:8+i*29%17,w=9+i*13%9,x=Math.sin(a)*r,z=23+Math.cos(a)*r,c=far?["#8f9fc0","#a08fb5","#8fb0bd"][i%3]:["#e6a48c","#f3d9b0","#8fc4bd","#d98f9d","#c9b6d9"][i%5];k.box(x,h/2-.1,z,w,h,w*.8,c,-a);if(!far){k.box(x,h+.3,z,w+.8,.7,w*.8+.8,"#fff7e8",-a);const s=Math.sin(a),q=Math.cos(a);for(let f=2.4;f<h-1.5;f+=3)k.box(x-s*w*.41,f,z-q*w*.41,w*.8,1.1,.3,"#5f7f95",-a)}}
   }
   // The same good light at any hour: a high warm lamp over his shoulder, and a room dark enough for the door to be the brightest thing in it.
   shine(){
     const u=this.light,{room}=this;if(this.open||!room)return;const s=offset({x:0,z:0},room.yaw,.34,-.42);u.sunDir.value.set(s.x,.86,s.z).normalize();
     this.inner.hour();u.sun.value=.72;u.key.value.set(1.7,1.42,1.04);u.skyTop.value.set(.6,.57,.57);u.skyLow.value.set(.42,.35,.31);u.mist.value.setRGB(.5,.42,.36);u.zenith.value.setRGB(.34,.3,.32);u.glow.value.setRGB(0,0,0);u.lamp.value.set(0,0,0);u.exposure.value=.95;
   }
-  // What is in each drum is written on both its sides, and the words go where the drum goes.
+  // One paper label goes round each drum with the name on it twice, and follows wherever the drum goes.
   tags(drums:readonly {x:number;y:number;z:number;yaw:number;tilt:number;is:number}[]){
     if(!drums.length&&!this.notes.length)return;const {position:o,rotation:r}=this.group;
-    if(this.notes.length!==drums.length){for(const n of this.notes.splice(0))drop(n);for(const d of drums){const n=signage([0,Math.PI].map(yaw=>({text:load[d.is].toUpperCase(),x:0,z:yaw?-.345:.345,y:.51,yaw,h:.15,wide:.5,color:"#24304a",glow:.1,back:"#f4efe2"})),this.light,wording([{text:load[d.is].toUpperCase()} as Parameters<typeof wording>[0][0]]));this.notes.push(n);this.group.add(n)}}
+    if(this.notes.length!==drums.length){for(const n of this.notes.splice(0))drop(n);for(const d of drums){const n=signage([0,Math.PI].map(yaw=>({text:load[d.is].toUpperCase(),x:0,z:0,y:.51,yaw,h:.155,wide:.78,color:"#24304a",glow:.1,back:"#f4efe2"})),this.light,wording([{text:load[d.is].toUpperCase()} as Parameters<typeof wording>[0][0]]),.3625);this.notes.push(n);this.group.add(n)}}
     drums.forEach((d,i)=>{const n=this.notes[i],p=offset({x:0,z:0},-r.y,d.x-o.x,d.z-o.z);n.position.set(p.x,d.y-o.y,p.z);n.rotation.set(d.tilt,d.yaw-r.y,0,"YXZ")});
   }
   wipe(){for(const n of this.notes.splice(0))drop(n);this.shell.geometry.dispose();this.stuff.geometry.dispose();this.yardage.geometry.dispose();for(const s of this.signs.splice(0))drop(s)}

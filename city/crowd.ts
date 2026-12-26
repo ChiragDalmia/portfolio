@@ -11,7 +11,7 @@ export const alone={look:undefined,role:undefined,pal:undefined};
 // Two in three have an umbrella with them. It is always the same people.
 export const covered=(a:{id:string})=>{let h=0;for(const c of a.id)h=h*31+c.charCodeAt(0)|0;return Math.abs(h)%3<2};
 export class Crowd {
-  game:Game;said:Said={};later:{t:number;a:Actor;text:string}[]=[];talking=0;gossip=2;horn=0;
+  game:Game;said:Said={};later:{t:number;a:Actor;text:string}[]=[];talking=0;gossip=2;horn=0;flat=false;close:Actor[]=[];
   constructor(game:Game){this.game=game}
   speak(a:Actor,text:string,seconds=2.1){
     const g=this.game;if(g.busy)return;text=text.replace(/\{name\}/g,g.zip.name);if(!text||g.time-this.said[text]<60){a.hush=Math.max(a.hush,g.time+3);return}a.say=text;a.said=g.time+seconds;a.hush=g.time+seconds+2.5+g.rng()*4;this.talking++;
@@ -44,6 +44,16 @@ export class Crowd {
       if(i<loud)this.later.push({t:g.time+.12+i*.5,a,text});
     });
   }
+  // Somebody goes flying. Every head turns, whoever is close steps back, and one or two come over to ask.
+  gather(force:number){
+    const g=this.game,h=g.hero,seen:[number,Actor][]=[];
+    for(const a of g.actors){if(a.fixed||a.stay||a.kind==="goon"||a.state!=="stroll"&&a.state!=="greet"&&a.state!=="chat"&&a.state!=="film")continue;const d=Math.hypot(a.x-h.x,a.z-h.z);if(d<20&&Math.abs(a.y-h.y)<3)seen.push([d,a])}
+    seen.sort((p,q)=>p[0]-q[0]);let asked=0;
+    for(const [d,a] of seen.slice(0,16)){
+      if(asked<(force>.25?2:1)&&d<14&&!(a.sore>g.time)&&tempers[a.kind]?.react!=="film"){this.pose(a,"help",6.5+force*2);const t=g.time+1.3+d/3.4+asked*1.7;this.later.push({t,a,text:this.line(a.kind,"hurt")});if(!asked++)this.later.push({t:t+2.3,a:g.zip,text:this.word(words.fine)})}
+      else if(tempers[a.kind]?.react==="film")this.pose(a,"film",4.5);else{a.state="stroll";a.goal=undefined;a.daze=g.time+2.6+d*.12}
+    }
+  }
   // Two strangers with nothing better to do.
   mingle(){
     const g=this.game,h=g.hero;if(g.time<this.gossip)return;this.gossip=g.time+2.5+g.rng()*3;
@@ -58,7 +68,8 @@ export class Crowd {
     const g=this.game,h=g.hero,w=g.world,c=g.riding,cv=c?speed(c):0,foot=h.state==="foot",brisk=foot&&g.pace>6;
     this.talking=0;for(const a of g.actors)if(a.said>g.time&&Math.abs(a.x-h.x)<30&&Math.abs(a.z-h.z)<30)this.talking++;
     for(let i=this.later.length;i--;){const l=this.later[i];if(g.time<l.t)continue;this.later.splice(i,1);if(l.a.state!=="down"&&this.talking<4)this.speak(l.a,l.text)}
-    this.mingle();this.horn=Math.max(0,this.horn-dt);
+    const flat=h.state==="tumble";if(flat&&!this.flat)this.gather(clamp(Math.hypot(h.vx,h.vz)/24));this.flat=flat;
+    this.mingle();this.horn=Math.max(0,this.horn-dt);const close=this.close;close.length=0;
     for(let i=0;i<g.actors.length;i++){
       const a=g.actors[i],dx=h.x-a.x,dz=h.z-a.z,d=Math.hypot(dx,dz),dy=h.y-a.y,level=Math.abs(dy)<1.3;
       if(d>120&&!a.fixed||a.state==="drive")continue;
@@ -66,7 +77,7 @@ export class Crowd {
       if(w.wet>.4&&a.state==="stroll"&&!a.fixed&&!a.stay&&a.floor===undefined&&!g.city&&!covered(a)){if(a.role||!a.walk){a.role=a.look=undefined;a.pal=undefined;a.walk=16}a.pace=Math.max(a.pace,2.9)}
       if(d>60&&(g.tick+i)%4&&!a.fixed)continue;
       const step=d>60&&!a.fixed?dt*4:dt,busy=a.state==="down"||a.fixed;a.swing=Math.max(0,a.swing-step);
-      let tx=0,tz=0,pace=0,face=d<4.5&&!c;
+      let tx=0,tz=0,pace=0,face=d<4.5&&!c,back=false;
       if(a.state==="down"){
         a.roll+=a.spin*step*(a.vy||Math.hypot(a.vx,a.vz)>1?1:0);
         if(g.time>a.until){a.state=a.fixed?"still":"stroll";a.hp=Math.max(a.hp,2);if(a.sore>g.time)this.temper(a)}
@@ -87,6 +98,11 @@ export class Crowd {
           if(!a.goal&&foot&&d<2.8&&g.pace<1.5&&level){this.pose(a,"chat",3.6);this.speak(a,this.line(a.kind,"chat"),2.6)}else{a.state="stroll";a.goal=undefined}
         }
       }else if(a.state==="cower"){face=true;if(g.time>a.until)a.state="stroll"}
+      else if(a.state==="help"){
+        // Over to him, but not on top of him.
+        face=true;if(d>1.75){tx=dx;tz=dz;pace=d>5?3.4:2}else if(d<1.2){tx=-dx;tz=-dz;pace=1.1;back=true}
+        if(g.time>a.until||d>24||c)a.state="stroll";
+      }
       else if(a.state==="follow"&&a.goal){tx=a.goal.x-a.x;tz=a.goal.z-a.z;pace=Math.hypot(tx,tz)>1.2?a.pace:0;face=!pace}
       else if(a.state==="stroll"&&!a.fixed){
         if(a.pal&&(a.stay||a.pal.stay||a.pal.state==="down"||a.pal.state==="flee"||Math.hypot(a.pal.x-a.x,a.pal.z-a.z)>14))a.pal=undefined;
@@ -98,7 +114,7 @@ export class Crowd {
           if(a.goal&&Math.hypot(a.goal.x-a.x,a.goal.z-a.z)<.8&&!(a.rest!>g.time)&&g.rng()<(a.walk<4?.9:a.axis===undefined?.3:.7)&&!w.wet){a.rest=g.time+(a.walk<4?5:2)+g.rng()*5;a.goal=undefined}
           if(!(a.rest!>g.time)&&(!a.goal||Math.hypot(a.goal.x-a.x,a.goal.z-a.z)<.8||g.time>a.until)){let s=(g.rng()-.5)*a.walk*2;const q=a.axis===undefined?undefined:(g.rng()-.5)*1.4;
             // Along a street or a pier he goes on to the other end of his stretch before he turns.
-            if(q!==undefined)s=(Math.abs(s)*.45+a.walk*.55)*((a.x-a.home.x)*Math.sin(a.axis!)+(a.z-a.home.z)*Math.cos(a.axis!)>0?-1:1);a.goal=q===undefined?{x:a.home.x+s,z:a.home.z+(g.rng()-.5)*a.walk*2}:{x:a.home.x+Math.sin(a.axis!)*s+Math.cos(a.axis!)*q,z:a.home.z+Math.cos(a.axis!)*s-Math.sin(a.axis!)*q};a.until=g.time+(q===undefined?4:16)+g.rng()*7}
+            if(q!==undefined)s=(Math.abs(s)*.45+a.walk*.55)*Math.max(1,a.pace/2.4)*((a.x-a.home.x)*Math.sin(a.axis!)+(a.z-a.home.z)*Math.cos(a.axis!)>0?-1:1);a.goal=q===undefined?{x:a.home.x+s,z:a.home.z+(g.rng()-.5)*a.walk*2}:{x:a.home.x+Math.sin(a.axis!)*s+Math.cos(a.axis!)*q,z:a.home.z+Math.cos(a.axis!)*s-Math.sin(a.axis!)*q};a.until=g.time+(q===undefined?4:16)+g.rng()*7}
           if(a.goal){tx=a.goal.x-a.x;tz=a.goal.z-a.z;pace=d<3&&foot?0:a.pace}
         }else if(Math.hypot(a.home.x-a.x,a.home.z-a.z)>1.5){tx=a.home.x-a.x;tz=a.home.z-a.z;pace=a.pace}
         // Whoever stands with others joins in now and then.
@@ -108,7 +124,7 @@ export class Crowd {
       }
       else if(a.state==="still"&&foot&&level&&d<3.4&&!brisk&&g.time>a.hush&&this.talking<2){this.react(a,"near");a.hush+=5}
       // Whoever has just jumped clear of a car stands and looks after it.
-      if(a.daze!>g.time&&a.state==="stroll"&&!busy){tx=tz=pace=0;face=true}
+      if(a.daze!>g.time&&a.state==="stroll"&&!busy){tx=tz=pace=0;face=true;if(flat&&d<2.9){tx=-dx;tz=-dz;pace=1.4;back=true}}
       // Anyone in the path of a fast car dives aside. A slow one gets the horn first.
       if(c&&!busy&&d<24&&Math.abs(dy)<2.4&&cv>1.5){
         const ahead=(-dx*c.vx-dz*c.vz)/cv,side=(-dx*c.vz+dz*c.vx)/cv,k=side>=0?1:-1;
@@ -125,11 +141,19 @@ export class Crowd {
         const l=Math.hypot(tx,tz),k=1-Math.exp(-9*step),wade=a.y<-.8?.45:1;
         a.vx+=((l>.01?tx/l*pace*wade:0)-a.vx)*k;a.vz+=((l>.01?tz/l*pace*wade:0)-a.vz)*k;
         const look=a.state==="chat"&&a.goal?Math.atan2(a.goal.x-a.x,a.goal.z-a.z):Math.atan2(dx,dz);
-        if(pace&&l>.1&&!(face&&a.state==="fight"))a.yaw+=wrap(Math.atan2(tx,tz)-a.yaw)*Math.min(1,step*9);else if(face)a.yaw+=wrap(look-a.yaw)*Math.min(1,step*(a.state==="fight"?12:6));else if(a.look!==undefined&&a.state==="stroll")a.yaw+=wrap(a.look-a.yaw)*Math.min(1,step*4);
+        if(pace&&l>.1&&!(face&&(back||a.state==="fight")))a.yaw+=wrap(Math.atan2(tx,tz)-a.yaw)*Math.min(1,step*9);else if(face)a.yaw+=wrap(look-a.yaw)*Math.min(1,step*(a.state==="fight"?12:6));else if(a.look!==undefined&&a.state==="stroll")a.yaw+=wrap(a.look-a.yaw)*Math.min(1,step*4);
         if(d<.75&&level&&(foot||h.state==="tumble")){
           const push=d>.01?d:1;
           // Whoever has been told where to stand is not walked off the set. He goes round.
           const give=(.75-d)/push,k=a.fixed&&a.state==="still"&&foot?.03:1;a.x-=dx*give*k;a.z-=dz*give*k;h.x+=dx*give*(1-k);h.z+=dz*give*(1-k);if(g.pace>1.5&&g.time>a.hush-3&&a.state!=="fight")this.react(a,"bump")
+        }
+        // Two people cannot stand in the same place. Where he can see it, they make room for each other.
+        if(d<18){
+          for(const b of close){
+            let ex=a.x-b.x,ez=a.z-b.z,e=Math.hypot(ex,ez);if(e>=.62||Math.abs(a.y-b.y)>1)continue;if(e<.01){ex=.01;ez=0;e=.01}
+            const p=a.fixed||a.stay?0:b.fixed||b.stay?1:.5,q=b.fixed||b.stay?0:1-p,r=Math.min(.62-e,1.6*step)/e;a.x+=ex*r*p;a.z+=ez*r*p;b.x-=ex*r*q;b.z-=ez*r*q;
+          }
+          close.push(a);
         }
       }else if(a.y<=this.floor(a)+.02){const k=Math.exp(-3*step);a.vx*=k;a.vz*=k}
       // Whoever stands still needs no looking after.
@@ -149,13 +173,13 @@ export class Crowd {
     a.hp--;a.sore=g.time+75;a.swing=Math.min(a.swing,.6);const out=down||a.hp<=0;
     g.emit("punch",{x:a.x,y:a.y+1.1,z:a.z},out?1:.6);
     if(out){
-      a.vx=sin*power*.8;a.vz=cos*power*.8;a.vy=1.9;this.fell(a,2.6);
+      a.vx=sin*power*.8;a.vz=cos*power*.8;a.vy=1.9;this.fell(a,3);
       if(a.cash){g.spill(a,Math.ceil(a.cash/5),sin,cos);a.cash=0;this.react(a,"rob")}else if(!down)this.react(a,"punch");
     }else{a.vx=sin*power*.42;a.vz=cos*power*.42;this.react(a,"punch");this.temper(a)}
     this.witness("fight",a.x,a.z,15,2,a);
   }
   // Knocked flying by something with wheels.
   bowl(a:Actor,vx:number,vz:number,blame:boolean){
-    const g=this.game,v=Math.hypot(vx,vz);a.vx=vx*.72;a.vz=vz*.72;a.vy=1.4+v*.09;if(blame)a.sore=g.time+75;this.fell(a,2.2);this.react(a,"bump");g.emit("hit",a,clamp(v/40));
+    const g=this.game,v=Math.hypot(vx,vz);a.vx=vx*.72;a.vz=vz*.72;a.vy=1.4+v*.09;if(blame)a.sore=g.time+75;this.fell(a,2.6+clamp(v/24)*1.2);this.react(a,"bump");g.emit("hit",a,clamp(v/40));
   }
 }

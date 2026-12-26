@@ -4,6 +4,7 @@ import {readFileSync,readdirSync} from "node:fs";
 import {createRequire} from "node:module";
 import test from "node:test";
 import {build} from "esbuild";
+import {words} from "../city/cast.ts";
 import {works} from "../city/guide.ts";
 import {residents} from "../city/missions.ts";
 import {plan} from "../city/plan.ts";
@@ -40,7 +41,7 @@ test("every room has its own people",()=>{
   for(const [c,n] of Object.entries(worn))assert.ok(n<rooms*.25,c+" is in "+n+" of "+rooms+" rooms");assert.ok(Object.keys(worn).length>26,"only "+Object.keys(worn).length+" bodies are ever seen indoors");
 });
 test("he is a he and she is a she, and hardly anybody is alone in their kind of clothes",()=>{
-  for(const [kind,list] of Object.entries(looks))if(!(kind in residents)&&!["mime","cop","crew","mechanic","cook","sailor","valet"].includes(kind))assert.ok(list.split(" ").length>2,kind+" has too few bodies");
+  for(const [kind,list] of Object.entries(looks))if(!(kind in residents)&&!["mime","cop","crew","mechanic","cook","sailor","valet","bather"].includes(kind))assert.ok(list.split(" ").length>2,kind+" has too few bodies");
   const w=new Wardrobe();for(const name of ["Ace","Hugo","Inez","Fern"])for(let i=0;i<40;i++)assert.equal(women.has(w.dress(name+i,"tourist",name,i*200,0,0,()=>0).cast),name==="Inez"||name==="Fern");
 });
 test("what is in a hand fits in a hand",()=>{
@@ -54,4 +55,70 @@ test("somebody who falls stays in one piece, however they go down",async()=>{
     for(let i=0;i<600;i++){g.v*=1-1.5/60;g.z+=g.v/60;d.step(1/60,()=>0,g);d.dress(p,bones,g.x,g.y,g.z,0,1);for(let b=1;b<64;b++){const r=Math.hypot(p.p[b*3]-p.p[0],p.p[b*3+1]-p.p[1],p.p[b*3+2]-p.p[2]);assert.ok(r<1.5,`${name}: bone ${b} is ${r} m from the hips after ${i} frames`)}far=Math.max(far,Math.hypot(d.at[0]-g.x,d.at[2]-g.z))}
     assert.ok(far<3,`${name}: the body lies ${far} m from where the game has it`);assert.ok(d.at[1]<.5,name+": still upright");
   }
+});
+const read=n=>{const b=readFileSync(new URL("../city/art/people/"+n,import.meta.url));return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)};
+// Somebody who can move, without a picture of them.
+const stand=async cast=>{
+  const {People,Soul,late,wake}=await load("people.ts"),{Doll}=await load("doll.ts"),{readFigure}=await load("skin.ts"),{readMoves}=await load("motion.ts");late.Doll=Doll;
+  const p=Object.create(People.prototype);p.figures=new Map([[cast,readFigure(read(cast+(cast==="max"?".body":".s.body")))]]);p.moves=new Map(["core","acts","fem"].flatMap(n=>readMoves(read(n+".moves"))).map(m=>[m.name,m]));
+  const b=new Soul(cast,.37),at=i=>[b.out.p[i*3],b.out.p[i*3+1],b.out.p[i*3+2]];return {p,b,at,wake};
+};
+const HEAD=5,HAND=[9,13],ARM=[7,11],THIGH=[14,18],CALF=[15,19],FOOT=[16,20];
+test("whoever is run over falls, lies there, gets up by way of hands and knees, and holds what hurts for a while",async()=>{
+  for(const [v,stun] of [[5,2.1],[16,3]]){
+    const {p,b,at,wake}=await stand("max"),g={x:0,y:0,z:0,yaw:0,vx:0,vy:0,vz:0,ground:true,air:0,state:"foot",says:false,swing:0,combo:0,calm:false,stun:0};let time=0,flat=0,crawl=0,knee=0,last=0,held=0,jump=0,when="";
+    const step=()=>{time+=1/60;p.carry(b,g,1/60,time,()=>0,true);const h=at(HEAD)[1];if(!b.doll&&time>1){if(Math.abs(h-last)>jump){jump=Math.abs(h-last);when=[g.state,g.stun.toFixed(2),b.rise.toFixed(2),!!b.doll].join(" ")}}last=h;return h};
+    for(let i=0;i<70;i++)step();assert.ok(last>1.45,"he does not stand to begin with");
+    Object.assign(g,{state:"tumble",vz:v,vy:2.4,ground:false,stun});
+    for(let i=0;i<60*11;i++){
+      if(g.state==="tumble"){g.stun-=1/60;if(!g.ground){g.vy-=26/60;g.y+=g.vy/60;if(g.y<=0){g.y=g.vy=0;g.ground=true}}else g.vz*=Math.exp(-2.4/60);g.z+=g.vz/60;if(g.stun<=0)Object.assign(g,{state:"foot",vz:0})}
+      const h=step(),hands=HAND.map(at),low=hands.every(q=>q[1]<.2);if(g.ground&&h<.45&&b.doll)flat++;if(!b.doll&&low&&h>.35&&h<.95&&at(0)[1]>.3)crawl++;if(!b.doll&&b.rise>0&&HAND.some((n,k)=>Math.hypot(...at(n).map((q,j)=>q-at(CALF[k])[j]))<.16)&&h>.8)knee++;
+      if(g.state==="tumble"&&g.stun>wake+.02)assert.ok(b.doll,"he is up again "+g.stun.toFixed(1)+" s early");
+      if(g.state==="foot"&&b.rise===0&&HAND.some(n=>{const q=at(n);return [...THIGH.map(at),at(1),at(3)].some(o=>Math.hypot(q[0]-o[0],q[1]-o[1],q[2]-o[2])<.25)}))held++;
+    }
+    assert.ok(flat>15,v+" m/s: on the ground for "+flat+" frames");assert.ok(crawl>12,v+" m/s: on hands and knees for "+crawl+" frames");assert.ok(knee>5,v+" m/s: a hand on the knee for "+knee+" frames");assert.ok(held>60,v+" m/s: held what hurts for "+held+" frames");assert.ok(jump<.12,v+" m/s: his head jumps "+jump+" m in a frame at "+when);
+    assert.equal(b.ache,0);assert.ok(last>1.45,"he never stands up straight again");const [l,r]=HAND.map(at);assert.ok(l[1]<1&&r[1]<1&&b.nurse<.02,"the hand never comes down");
+  }
+});
+test("treading water keeps the shoulders out, the hands at the surface and the legs below it",async()=>{
+  const {p,b,at}=await stand("max"),g={x:0,y:-1.05,z:0,yaw:0,vx:0,vy:0,vz:0,ground:true,air:0,state:"swim",says:false,swing:0,combo:0,calm:false,stun:0};const seen=[];
+  for(let i=0;i<400;i++){p.carry(b,g,1/60,i/60,()=>-6,true);if(i<120)continue;const up=q=>at(q)[1]*b.size-1.05;for(const a of ARM)assert.ok(up(a)>.02&&up(a)<.3,"a shoulder is "+up(a).toFixed(2)+" m above the water");for(const h of HAND)assert.ok(Math.abs(up(h))<.22,"a hand is at "+up(h).toFixed(2));for(const f of FOOT)assert.ok(up(f)<-.7);seen.push(at(HAND[0])[0])}
+  assert.ok(Math.max(...seen)-Math.min(...seen)>.2,"his arms hold still");
+});
+test("on a sunbed the back lies on the rest, the head on the pillow, and nobody has shoes on",async()=>{
+  const {swimwear}=await load("wardrobe.ts");for(const c of looks.bather.split(" ")){
+    assert.ok(swimwear.has(c),c+" is dressed for the street");const {p,b,at}=await stand(c);
+    for(const seed of [.1,.33,.62,.9]){b.seed=seed;p.lounge(b,0,0,0,0,1/60,3,true);
+      // How far a bone is from the slats of the back, as tools/art/things.mjs builds them, and how far up them.
+      const off=i=>{const [,y,z]=at(i);return (y-.33)*Math.cos(.86)+(z+.32)*Math.sin(.86)},along=i=>{const [,y,z]=at(i);return (y-.33)*Math.sin(.86)-(z+.32)*Math.cos(.86)};
+      for(const [i,least,most] of [[3,.16,.24],[HEAD,.17,.27]])assert.ok(off(i)>least&&off(i)<most,c+": bone "+i+" is "+off(i).toFixed(2)+" m from the slats");assert.ok(along(HEAD)>.5&&along(HEAD)<.72,c+": the head is "+along(HEAD).toFixed(2)+" m up the back");for(const f of FOOT)assert.ok(at(f)[1]>.38&&at(f)[1]<.62)}
+  }
+});
+test("nobody walks about in swimwear at night, in the rain or away from the sand",async()=>{
+  const {swimwear}=await load("wardrobe.ts"),{sunny}=await load("folk.ts"),w=new Wardrobe(),kinds=Object.keys(looks).filter(k=>k!=="bather");
+  assert.ok(sunny(90,-330,14,0));for(const [x,z,hour,wet] of [[90,-330,22,0],[90,-330,14,1],[-120,340,14,0],[14,-300,14,0]])assert.ok(!sunny(x,z,hour,wet),"swimwear at "+[x,z,hour,wet]);
+  for(const k of kinds)for(let i=0;i<30;i++)assert.ok(!swimwear.has(w.dress(k+i,k,"",i*200,0,0,()=>0,false).cast),k+" is out in swimwear");
+  // Whoever was on the beach by day has changed by the time he sees them again, and never while he looks.
+  let day,id;for(let i=0;!day;i++){const l=w.keep("s"+i,"surfer","",90,-330,0);if(swimwear.has(l.cast)){day=l;id="s"+i}}
+  assert.equal(w.keep(id,"surfer","",90,-330,1,()=>0,false,true),day);assert.ok(!swimwear.has(w.keep(id,"surfer","",90,-330,2,()=>0,false,false).cast));
+});
+test("whoever stands between him and the lens is out of the picture, and nobody else is",async()=>{
+  const {blocks}=await load("folk.ts"),lens={x:0,y:1.8,z:0},hero={x:0,y:0,z:4};
+  for(const [what,p,on] of [["right before the glass",{x:.2,y:0,z:.5},true],["a step off, in the middle",{x:-.3,y:0,z:1.2},true],["two metres off, a little to one side",{x:.6,y:0,z:2},true],["just behind",{x:.3,y:0,z:-1.2},false],["beside him",{x:.8,y:0,z:3.9},false],["behind him",{x:0,y:0,z:6},false],["well to one side",{x:1.6,y:0,z:2},false],["a floor below",{x:0,y:-4,z:1.5},false]])assert.equal(blocks(lens,hero,p),on,what);
+  // From behind a car the lens hangs higher: a head at the bottom of the picture is still in the way.
+  assert.ok(blocks({x:0,y:2.9,z:0},{x:0,y:0,z:7},{x:.1,y:0,z:1.9}));assert.ok(!blocks({x:0,y:5.5,z:0},{x:0,y:0,z:7},{x:0,y:0,z:1.5}));
+  // On the cone course the instructor is nowhere the lens might stand and look at the car.
+  const town=new Town(city);Object.assign(town.game.hero,{x:53.3,z:-196});town.school.drive();const c=town.school.car,who=town.game.actors.find(a=>a.id.startsWith("clerk"));
+  for(const a of [0,.4,-.4,.8,-.8])for(let k=1;k<7;k+=.5)assert.ok(Math.hypot(who.x-c.x+Math.sin(c.yaw+a)*k,who.z-c.z+Math.cos(c.yaw+a)*k)>.9,"the instructor stands in front of the lens");
+});
+test("when he is knocked down the street turns round, and somebody comes over to ask",()=>{
+  const town=new Town(city),g=town.game,h=g.hero;Object.assign(h,{x:90,z:-300,y:g.world.floor(90,-300,9),state:"foot",vx:0,vz:0});
+  const near=g.actors.filter(a=>!a.fixed&&!a.stay&&a.state==="stroll"&&!["goon","mime","influencer"].includes(a.kind)).slice(0,6);assert.equal(near.length,6);near.forEach((a,i)=>Object.assign(a,{x:90+Math.sin(i)*(2+i*1.7),z:-300+Math.cos(i)*(2+i*1.7),goal:undefined,hush:0,sore:0,pal:undefined,vx:0,vz:0,walk:3}));for(const a of near)Object.assign(a,{y:g.world.floor(a.x,a.z,9),home:{x:a.x,z:a.z}});
+  // Two of them start in one and the same place.
+  Object.assign(near[5],{x:near[4].x,z:near[4].z});
+  const quiet={x:0,y:0,jump:false,sprint:false,view:0},d=a=>Math.hypot(a.x-h.x,a.z-h.z);g.cars=g.cars.filter(c=>!c.driver);h.safe=0;g.knock(0,4,.3);h.stun=2.6;const said=new Set();let asked,face=0,close=9;
+  for(let i=0;i<60*7;i++){h.vx=h.vz=0;g.step(1/60,quiet);for(const a of near)if(a.said>g.time)said.add(a.say);if(i===60){asked=near.filter(a=>a.state==="help");face=near.filter(a=>Math.abs(Math.atan2(Math.sin(Math.atan2(h.x-a.x,h.z-a.z)-a.yaw),Math.cos(Math.atan2(h.x-a.x,h.z-a.z)-a.yaw)))<.5).length}if(asked)close=Math.min(close,...asked.map(d))}
+  assert.ok(asked.length>0&&asked.length<3,asked.length+" come over");assert.ok(face>=5,"only "+face+" of six look his way");assert.ok(close>.7&&close<2.2,"the nearest gets to "+close.toFixed(1)+" m");assert.ok([...said].some(s=>words.street.hurt.includes(s)),"nobody says a word: "+[...said].join(" / "));
+  for(const a of near)for(const b of near)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>.5,a.kind+" and "+b.kind+" stand inside each other");
+  for(let i=0;i<60*6;i++)g.step(1/60,quiet);assert.ok(!near.some(a=>a.state==="help"),"somebody is still standing over him");
 });

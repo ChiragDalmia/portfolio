@@ -105,6 +105,7 @@ export class Controls {
     if(paper?.id===e.pointerId){this.paper=undefined;if(this.host.live()&&this.host.reading()&&Math.hypot(e.clientX-paper.x,e.clientY-paper.y)<14){this.host.aim(...this.at(e));this.host.press()}return}
     const f=this.fingers.get(e.pointerId);if(!f)return;this.fingers.delete(e.pointerId);if(f.side==="move")this.stick={x:0,y:0,run:false};
   };
+  get thumb(){const f=[...this.fingers.values()].find(f=>f.side==="move");if(!f)return;const {x,y,run}=this.stick;return {x:f.x0,y:f.y0,dx:x*52,dy:-y*52,run}}
   cancel=(e:PointerEvent)=>{if(this.paper?.id===e.pointerId)this.paper=undefined;const f=this.fingers.get(e.pointerId);this.fingers.delete(e.pointerId);if(f?.side==="move")this.stick={x:0,y:0,run:false}};
   poll(dt:number){
     if(this.host.reading()){const on=(k:string)=>+this.down.has("point:"+k),x=on("right")-on("left"),y=on("down")-on("up");if(x||y)this.host.nudge(x*660*dt,y*660*dt)}

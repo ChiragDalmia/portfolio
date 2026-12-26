@@ -17,6 +17,8 @@ const count=(m:Missions,who:string,ready:boolean,dt:number)=>{
   const n=m.n;if(!ready){if(n.count!==undefined){n.count=undefined as never;delete n.count;m.queue=[];m.bark(who,"Too early! Back behind the line.",1)}return false}
   const was=n.count??3.2,now=n.count=was-dt;for(const k of [3,2,1])if(was>k&&now<=k){m.queue=[];m.free=0;m.say(who,String(k),0)}if(now>0)return false;m.queue=[];m.free=0;m.say(who,"Go!",0);m.game.emit("start",m.game.hero,1,"go");return true;
 };
+// Nobody is hurried to a car he can see. Only whoever has gone somewhere else altogether loses the job.
+const gone=(m:Missions,why:string)=>{const to=m.goal;return m.time>60&&to&&gap(to,m.game.hero)>260?why:undefined};
 const pier:Place={x:62,z:-250},strip:Line=[[28,-478],[28,470]],landing={x:92,z:-300};
 const rivals=["duke-car","rival-a","rival-b"];
 export const buoys=8,aim=6,clears=28;
@@ -26,7 +28,7 @@ const getaway:Mission={id:"getaway",title:"The getaway",who:"khan",icon:"chase",
   steps:[
     {todo:"Get a car and pick up Khan",goal:m=>four(m.game)?m.who("khan"):m.go("khan-car"),
       begin(m){m.lend("khan-car");m.say("khan","Duke wants a rematch. I want a sandwich on the pier.");m.say("khan","Take my car. I only sit in the front.")},
-      tick(m,g){const c=four(g),a=m.who("khan");if(c&&gap(c,a)<13&&speed(c)<6){c.mate="khan";g.emit("door",c,.6,c.model);m.n.car=0;return true}return m.time>90?"Khan got tired of waiting.":undefined}},
+      tick(m,g){const c=four(g),a=m.who("khan");if(c&&gap(c,a)<13&&speed(c)<6){c.mate="khan";g.emit("door",c,.6,c.model);m.n.car=0;return true}return gone(m,"Khan got tired of waiting.")}},
     {todo:"Drive Khan to the pier. Do not let them box you in",goal:()=>pier,
       begin(m){m.tail(3);m.say("khan","Ah. Those are his drivers. They never touch you. They only park around you.");m.say("khan","So do not stop!",1)},
       tick(m,g,dt){
@@ -42,7 +44,7 @@ const sprint:Mission={id:"sprint",title:"Flat out",who:"skeet",icon:"flag",ask:"
   steps:[
     {todo:m=>wheels(m.game)?m.n.near?"Now point it down the strip":"Line up beside Skeet":"Take the yellow car, or anything quick",goal:m=>wheels(m.game)?{x:24,z:-478}:m.go("sprint-loan"),
       begin(m,g){m.lend("sprint-loan");const c=m.lend("skeet-car",0);if(g.hero.ride===c.id)g.leave();g.put(c,32.5,-478,0);c.driver="skeet";m.say("skeet","End to end. No excuses. I brought some just in case.")},
-      tick(m,g,dt){const h=g.hero,c=wheels(g),near=Math.abs(h.x-24)<3.4&&Math.abs(h.z+478)<7,behind=near&&Math.cos(h.yaw)>.8;m.n.near=+(near&&!behind);const s=m.go("skeet-car");s.goal={x:s.x,z:s.z,v:0};if(!c)return m.time>80?"Skeet went to lunch.":undefined;if(m.n.count!==undefined||behind&&speed(c)<3)return count(m,"skeet",behind,dt)}},
+      tick(m,g,dt){const h=g.hero,c=wheels(g),near=Math.abs(h.x-24)<3.4&&Math.abs(h.z+478)<7,behind=near&&Math.cos(h.yaw)>.8;m.n.near=+(near&&!behind);const s=m.go("skeet-car");s.goal={x:s.x,z:s.z,v:0};if(!c)return gone(m,"Skeet went to lunch.");if(m.n.count!==undefined||behind&&speed(c)<3)return count(m,"skeet",behind,dt)}},
     {todo:"Beat Skeet to the far end of Flamingo Drive",goal:()=>({x:28,z:462}),part:m=>(m.game.hero.z+478)/940,
       begin(m){m.n.s=0},
       tick(m,g,dt){
@@ -72,7 +74,7 @@ const valet:Mission={id:"valet",title:"Wrong keys",who:"gupta",icon:"eye",ask:"T
       }},
     {todo:"Take the purple car",goal:m=>m.go("purple"),
       begin(m,g){const c=m.go("purple");c.driver="";c.goal=undefined;c.vx*=.2;c.vz*=.2;c.left=g.time;const s=Math.sin(c.yaw),o=Math.cos(c.yaw),p={x:c.x+s*3.1+o*1.9,z:c.z+o*3.1-s*1.9};m.extra("valet","The valet","suit",p.x,p.z,c.yaw+2.4,"shrug");m.say("valet","This is not the Hendersons' car, is it? The keys are in it. I am so sorry.")},
-      tick(m,g){if(g.hero.ride==="purple")return true;return m.go("purple").sunk?"The car is in the sea.":m.time>90?"Somebody else drove it home.":undefined}},
+      tick(m,g){if(g.hero.ride==="purple")return true;return m.go("purple").sunk?"The car is in the sea.":gone(m,"Somebody else drove it home.")}},
     {todo:m=>"Bring it home in one piece. Paint: "+Math.round((m.n.care??1)*100)+"%",goal:()=>({x:61,z:-196}),
       begin(m){m.n.care=1;m.say("gupta","Mind the paint. I will be counting.")},
       tick(m,g,dt){
@@ -90,7 +92,7 @@ const leap:Mission={id:"leap",title:"Off the roof",who:"moxie",icon:"jump",ask:"
   steps:[
     {todo:m=>wheels(m.game)?"Ride up the long ramp to the roof":"Take the pink bike",goal:m=>wheels(m.game)?up(m.game):m.go("leap-bike"),
       begin(m){m.lend("leap-bike");m.say("moxie","You found it! Bike's yours. Ramp's on the roof, far corner.")},
-      tick:(m,g)=>g.riding&&g.hero.y>11&&g.hero.z>278||(m.time>120?"The light has gone.":undefined)},
+      tick:(m,g)=>g.riding&&g.hero.y>11&&g.hero.z>278||gone(m,"The light has gone.")},
     {todo:"Hit the ramp flat out. Clear "+clears+" metres",goal:m=>m.game.hero.y>10?{x:-127,z:298,y:12}:up(m.game),uses:["air"],
       begin(m,g){m.n.from=g.time;m.n.best=0;m.say("moxie","All the way back. Then all the way open. Do NOT look down.")},
       tick(m,g){
@@ -105,7 +107,7 @@ const buoy:Mission={id:"buoys",title:"Eight buoys",who:"ferro",icon:"boat",ask:"
     {todo:m=>m.game.riding&&specs[m.game.riding.model].kind==="boat"?"Knock over the first buoy":"Take Cap Ferro's boat",uses:["buoy"],
       goal:m=>m.game.riding&&specs[m.game.riding.model].kind==="boat"?floats(m):m.go("boat"),
       begin(m,g){const c=m.lend("boat",10);c.loan=true;m.n.from=g.time;m.say("ferro","Barnacles. Eight buoys full of them. Give each one a good knock.")},
-      tick:m=>m.town.games.now==="buoy"||(m.time>240?"The tide has turned.":undefined)},
+      tick:m=>m.town.games.now==="buoy"||gone(m,"The tide has turned.")},
     {todo:m=>"Buoys "+m.town.games.score+" of "+buoys,goal:m=>floats(m),part:m=>m.town.games.score/buoys,uses:["buoy"],
       begin(m){m.say("ferro","That's one! Clock's running.")},
       tick(m){const {games}=m.town;if(games.last.id==="buoy"&&games.last.at>m.n.from)return true;if(games.now!=="buoy")return "Out of time.";if(games.score===5)m.bark("ferro","Five! My kettle has not even boiled.",60)}},
@@ -117,7 +119,7 @@ const rings:Mission={id:"rings",title:"Six rings and a beach",who:"ferro",icon:"
   text:"Take the trainer plane through six rings, then jump out and land on the beach beside the boardwalk.",
   steps:[
     {todo:"Take the trainer plane",goal:m=>m.go("trainer-plane"),begin(m,g){const c=m.lend("trainer-plane",8);if(g.hero.ride!==c.id){const p=g.plan.parked.find(p=>p.id===c.id)!;g.put(c,p.x,p.z,p.yaw)}m.say("ferro","Stick moves the plane. Throttle moves the bill. Off you go.")},
-      tick:(m,g)=>g.hero.ride==="trainer-plane"||(m.time>70?"Somebody booked the plane.":undefined)},
+      tick:(m,g)=>g.hero.ride==="trainer-plane"||gone(m,"Somebody booked the plane.")},
     {todo:m=>"Fly through the rings: "+m.n.i+" of "+aim,goal:m=>m.town.games.rings[m.n.i],part:m=>m.n.i/aim,uses:["sky"],
       begin(m,g){m.n.i=0;m.n.from=g.time;for(const r of m.town.games.rings)r.taken=-99},
       tick(m,g){
@@ -144,7 +146,7 @@ const race:Mission={id:"race",title:"Once round the Kink",who:"duke",icon:"cup",
       },
       tick(m,g,dt){
         const line=lap(g.plan),h=g.hero,q=abreast(line,h,true,m.n.flag),c=wheels(g);for(const id of rivals){const r=m.go(id);r.goal={x:r.x,z:r.z,v:0}}
-        const behind=q.d<13&&q.s<m.n.flag-2&&q.s>m.n.flag-45;if(!c)return m.time>90?"They started without you.":undefined;if(m.n.count!==undefined||behind&&speed(c)<3)return count(m,"duke",behind,dt);
+        const behind=q.d<13&&q.s<m.n.flag-2&&q.s>m.n.flag-45;if(!c)return gone(m,"They started without you.");if(m.n.count!==undefined||behind&&speed(c)<3)return count(m,"duke",behind,dt);
       }},
     {todo:m=>m.n.place===1?"First. Stay there":"Pass everybody. You are "+["","first","second","third","last"][m.n.place??4],goal:m=>ahead(lap(m.game.plan),m.n.s+70,true),part:m=>m.n.run/length(lap(m.game.plan),true),
       begin(m){m.n.run=0;m.n.s=m.n.flag-12;m.n.place=4;m.n.of=4;for(const [i] of rivals.entries())m.n["r"+i]=0},
@@ -185,6 +187,6 @@ const rain:Mission={id:"rain",title:"Catch that van",who:"nana",icon:"rain",ask:
       }},
     {todo:"Tell him about the engine",goal:m=>m.go("van"),spots:(m):Spot[]=>{const c=m.go("van");return [{x:c.x,z:c.z,r:15,ride:true,text:"Shout about the engine",go:()=>{m.n.told=1}}]},
       begin(m){m.say("courier","Oh! OH! The door! I thought that was the wind.",0)},
-      tick(m){const c=m.go("van");c.goal={x:c.x,z:c.z,v:0};if(m.n.told)return true;return m.time>60?"He drove on with the door open.":undefined}},
+      tick(m){const c=m.go("van");c.goal={x:c.x,z:c.z,v:0};if(m.n.told)return true;return gone(m,"He drove on with the door open.")}},
   ],leave(m,g){const c=g.vehicle("van");if(c){c.goal=undefined;c.driver="npc"}m.go("nana-truck").loan=false}};
 gigs.push(getaway,sprint,valet,leap,buoy,rings,race,rain);

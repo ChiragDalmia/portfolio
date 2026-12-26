@@ -71,8 +71,8 @@ export class Scenery {
     this.light=light;this.plan=plan;this.small=small;this.reach.value=small?230:400;
     light.sprig.value=sprig();this.paint=cityMaterial(light,{GLASS:1},fine);this.plain=cityMaterial(light,{},fine);this.earth=cityMaterial(light,{EARTH:1},fine);this.cast=castMaterial(light);
     this.clutter(fine);
-    const sets=[twice(plan.signs),[{text:"FLAT OUT",x:start.x,y:8.7,z:start.z-.7,yaw:Math.PI,h:1.9,color:"#ffe08a",glow:2},{text:"FLAT OUT",x:start.x,y:8.7,z:start.z+.7,yaw:0,h:1.9,color:"#ffe08a",glow:2}],[{text:"THE END (OF THE ROAD)",x:finish.x,y:8.7,z:finish.z-.7,yaw:Math.PI,h:1.5,color:"#ffe08a",glow:2}]],words=wording(sets.flat()),signs=sets.map(s=>signage(s,light,words));
-    signs[0].material.side=T.FrontSide;this.group.add(...signs);
+    const sets=[twice(plan.signs),[{text:"FLAT OUT",x:start.x,y:9.85,z:start.z-.45,yaw:Math.PI,h:1.9,color:"#ffe08a",glow:2},{text:"FLAT OUT",x:start.x,y:9.85,z:start.z+.45,yaw:0,h:1.9,color:"#ffe08a",glow:2}],[{text:"THE END (OF THE ROAD)",x:finish.x,y:9.85,z:finish.z-.45,yaw:Math.PI,h:1.5,color:"#ffe08a",glow:2}]],words=wording(sets.flat()),signs=sets.map(s=>signage(s,light,words));
+    this.group.add(...signs);
     this.arch(start,"#ff7a4d");this.arch(finish,"#2fa6a0");
     // The big wheel turns on its own axle at the end of the pier.
     const w=plan.spots.wheel,hub=w.y+20.5;
@@ -189,7 +189,7 @@ export class Scenery {
   // Two uprights and a beam over the longest straight in town.
   arch(p:{x:number;z:number},c:string){
     const k=new Mesh();for(const x of [-1,1]){k.box(x*11.4,5,0,.7,10,.7,c);k.box(x*11.4,.5,0,1.3,1,1.3,"#24304a");k.cylinder(x*11.4,10.4,0,.5,.8,"#ffe08a",8,.1,200)}
-    k.box(0,8.7,0,23.4,2.6,.9,"#24304a",0,0,true);for(let i=0;i<30;i++)for(const y of [7.18,10.2])k.box((i-14.5)*.77,y,0,.77,.36,1,(i+(y>8?1:0))%2?"#fff7e8":"#24304a");
+    k.box(0,8.7,0,23.4,3.4,.9,"#24304a",0,0,true);for(let i=0;i<30;i++)k.box((i-14.5)*.77,i%2?7.17:10.23,0,.77,.4,.98,"#fff7e8");
     return this.solid(k.build(),p.x,1.2,p.z);
   }
   rim(){

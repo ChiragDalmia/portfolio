@@ -8,7 +8,7 @@ export const kinds:Record<string,Kind>={
 };
 export const styles:Record<string,Kind>={deco:"hotel",hut:"project",crown:"crown",garage:"garage",mansion:"villa",shack:"courier",lighthouse:"light",hangar:"hangar",parking:"park",school:"school"};
 // The views behind the glass, in the order they are drawn in: see tools/art/shops.mjs.
-export const views:Kind[]=["records","food","cafe","pawn","salon","gear","laundry","hotel","project","crown","mango","cup","taco","raft","sunset","courier"];
+export const views:Kind[]=["records","food","cafe","pawn","salon","gear","laundry","hotel","project","crown","mango","cup","taco","raft","sunset","courier","school"];
 // Businesses that can be bought look like their own room, and not like any other shop of the kind.
 const own:Record<string,Kind>={"Mango Records":"mango","Cup O' Sun":"cup","Taco Volcano":"taco","Rent-a-Raft":"raft","The Sunset 8":"sunset"};
 export const view=(style:string,name="")=>Math.max(0,views.indexOf(own[name]??styles[style]??kinds[name]??"gear"));

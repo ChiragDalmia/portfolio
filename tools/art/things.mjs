@@ -94,7 +94,7 @@ const things={
     for(const s of [-1,1])k.tube([[s*.25,...back(.62).slice(1)],[s*.25,.29,-.5]],.011,6);
     k.of("canvas","#ffffff",{...dye,flag:4});const pad=(path,wide,fat,n)=>k.grid(16,n,(u,v)=>{const a=u*TAU,c=cos(a),s=sin(a),p=path(clamp(v)),q=pow(sin(clamp(v)*PI),.2),seam=1-.35*pow(abs(cos(clamp(v)*PI*4)),12),X=Math.sign(c)*pow(abs(c),.55)*wide*(.97+.03*q),Y=Math.sign(s)*pow(abs(s),.6)*fat*q*seam;return [X,p[1]+Y*p[3],p[2]+Y*p[4]]},{wide:wide*2.4,tall:1.2,flip:true});
     pad(t=>[0,.362-.012*sin(t*PI*3),.93-t*1.24,1,0],.295,.04,24);pad(t=>{const p=back(.02+t*1.02,.05);return [0,p[1],p[2],cos(.86),sin(.86)]},.295,.04,16);
-    k.of("canvas","#fbf6ea",{flag:4});k.put(back(.93,.125),[-50,0,0],1,()=>k.grid(16,10,(u,v)=>{const a=u*TAU,q=pow(sin(clamp(v)*PI),.32);return [(v-.5)*.44,Math.sign(sin(a))*pow(abs(sin(a)),.8)*.058*q,cos(a)*.105*(.8+.2*q)]},{wide:.35,tall:.44}));
+    k.of("canvas","#fbf6ea",{flag:4});k.put(back(.93,.1),[49.3,0,0],1,()=>k.grid(16,10,(u,v)=>{const a=u*TAU,q=pow(sin(clamp(v)*PI),.32);return [(v-.5)*.44,Math.sign(sin(a))*pow(abs(sin(a)),.8)*.034*q,cos(a)*.115*(.8+.2*q)]},{wide:.35,tall:.44}));
   },
   towel(k){k.of("canvas","#ffffff",{...dye,flag:0});const n=(u,v)=>.012+.02*max(0,noise(u*3,v*5,1))+.016*max(0,noise(u*7+4,v*9,2))+.05*pow(max(0,u+v-1.82)*4,1.2);k.grid(14,24,(u,v)=>[(u-.5)*.9+.02*sin(v*9),n(u,v),(.5-v)*1.7+.02*sin(u*7)],{wide:.9,tall:1.7,color:(u,v)=>{const e=(v*9)%1;return v<.06||v>.94||e<.34?"#fbf4e4":"#ffffff"}});
     // Its white stripes stay white, whatever it is dyed.

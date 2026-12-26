@@ -11,7 +11,7 @@ export class Doll {
   constructor(p:Pose,x:number,y:number,z:number,yaw:number,size:number,vx:number,vy:number,vz:number,spin:number,seed:number){
     const s=Math.sin(yaw),c=Math.cos(yaw),{at,was}=this;
     bones.forEach((b,i)=>{const lx=p.p[b*3]*size,ly=p.p[b*3+1]*size,lz=p.p[b*3+2]*size;at[i*3]=x+lx*c+lz*s;at[i*3+1]=y+ly;at[i*3+2]=z-lx*s+lz*c;
-      const h=1/60,up=ly-.9,wild=Math.sin(seed*7+i*2.4)*.35;was[i*3]=at[i*3]-(vx+(s*up*spin)+wild*c)*h;was[i*3+1]=at[i*3+1]-(vy-lz*spin*.5)*h;was[i*3+2]=at[i*3+2]-(vz+(c*up*spin)-wild*s)*h});
+      const h=1/60,up=ly-.9,wild=Math.sin(seed*7+i*2.4)*(i<3?.35:.35+Math.min(1.5,Math.hypot(vx,vz)*.13));was[i*3]=at[i*3]-(vx+(s*up*spin)+wild*c)*h;was[i*3+1]=at[i*3+1]-(vy-lz*spin*.5)*h;was[i*3+2]=at[i*3+2]-(vz+(c*up*spin)-wild*s)*h});
     const d=(a:number,b:number)=>Math.hypot(at[a*3]-at[b*3],at[a*3+1]-at[b*3+1],at[a*3+2]-at[b*3+2]);this.long=links.map(([a,b])=>d(a,b));
     this.least=apart.map(([a,b,k])=>k*(d(a,b)>.2?Math.min(d(a,b),k*1.05/k):.3));
   }

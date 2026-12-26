@@ -1,11 +1,31 @@
+import * as T from "./engine";
 import type { Actor,Event,Game } from "../../../city/game";
 import { cellSize,north,nx,shore,west } from "../../../city/land";
 import { axes,specs,speed } from "../../../city/ride";
 import { residents } from "../../../city/missions";
 import { clamp } from "../../../city/spatial";
+import { Foam } from "./foam";
 import { HAND } from "./motion";
 import type { Scene } from "./scene";
+export { Foam };
+export { Canopy } from "./canopy";
+export { Guide } from "./guide";
 
+// Ribbons that remember where the tyres let go.
+export class Skids {
+  n=0;max=360;mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;pos:T.BufferAttribute;born:T.BufferAttribute;last:(number[]|undefined)[]=[];
+  constructor(time:{value:number}){
+    const g=new T.BufferGeometry(),i:number[]=[];this.pos=new T.BufferAttribute(new Float32Array(this.max*12),3);this.born=new T.BufferAttribute(new Float32Array(this.max*4).fill(-99),1);
+    for(let k=0;k<this.max;k++)i.push(k*4,k*4+1,k*4+2,k*4,k*4+2,k*4+3);g.setAttribute("position",this.pos);g.setAttribute("born",this.born);g.setIndex(i);
+    this.mesh=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,uniforms:{time},vertexShader:"attribute float born;uniform float time;varying float a;void main(){a=1.-smoothstep(5.,14.,time-born);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}",fragmentShader:"varying float a;void main(){if(a<.01)discard;gl_FragColor=vec4(.012,.012,.02,a*.5);}"}));
+    this.mesh.frustumCulled=false;this.mesh.renderOrder=1;
+  }
+  lay(k:number,x:number,y:number,z:number,yaw:number,w:number,time:number,on:boolean){
+    const px=Math.cos(yaw)*w,pz=-Math.sin(yaw)*w,now=[x-px,y+.035,z-pz,x+px,y+.035,z+pz,time],old=this.last[k];if(!on){this.last[k]=undefined;return}
+    if(old){const d=Math.hypot(old[0]-now[0],old[2]-now[2]);if(d<.5)return;if(d<5){const i=this.n++%this.max,p=this.pos.array as Float32Array;p.set([old[0],old[1],old[2],old[3],old[4],old[5],now[3],now[4],now[5],now[0],now[1],now[2]],i*12);(this.born.array as Float32Array).set([old[6],old[6],time,time],i*4);for(const a of [this.pos,this.born]){a.needsUpdate=true}}}
+    this.last[k]=now;
+  }
+}
 // Dust, sparks and smoke. Nothing of it is in the first picture, so it comes with the crew's gear.
 const cast=new Set(["zip",...Object.keys(residents)]);
 const dipped=[0,0];
@@ -29,7 +49,7 @@ export function play(view:Scene,e:Event,game:Game){
   switch(e.kind){
     case "jump":dust(5,.5);break;
     case "land":if(e.what){dust(16,1.4);view.knock(.35*e.force+.15,.3,110,e.force*.7)}else{dust(6+e.force*10,.6+e.force*.5);if(own&&e.force>.6)view.knock(.4,.2,90,.35)}break;
-    case "splash":spray(26,1+e.force);if(own)view.knock(.2,.4,140,.2);break;
+    case "splash":view.foam!.splash(e.x,e.z,e.force,e.what?1.5:1);if(own)view.knock(.2+e.force*.3,.4,140,.15+e.force*.3);break;
     case "swing":if(own)view.knock(0,.12,30,0);break;
     case "punch":view.stop=e.force>.8?.085:.05;view.knock(.15+.65*e.force,.1+.6*e.force,60+80*e.force,.4);break;
     case "hit":dust(8,.8);if(own)view.knock(.25+.45*e.force,.5*e.force,160,.6);break;
@@ -84,10 +104,10 @@ export function trails(view:Scene,game:Game,dt:number){
       continue;
     }
     if(s.kind==="boat"){
-      if(f>3)for(const k of [-1,1])for(let n=view.small?1:4;n--;)if(often(f*1.6)){const t=Math.random()*dt*1.3,w=k*(.45+Math.random()*.6);air.add({x:bx+cos*w-c.vx*t,y:.1+Math.random()*.25,z:bz-sin*w-c.vz*t,vx:cos*k*Math.random()*(1+f*.09)+r()*2,vy:.6+Math.random()*(1+f*.06),vz:-sin*k*Math.random()*(1+f*.09)+r()*2,life:.25+Math.random()*.35,size:.025+Math.random()*.07,grow:.1+Math.random()*.2,color:"#f1fdff",alpha:.18+Math.random()*(view.small?.14:.3),gravity:8,drag:.9,floor:.02})}
-      view.foam.lay(i,bx,c.yaw,bz,c.yaw,half>1.5?.8:.45,view.time,f>3&&c.y<.6);continue;
+      view.foam!.wake(i,c,bx,bz);if(f>3)for(const k of [-1,1])for(let n=view.small?2:6;n--;)if(often(f*1.6)){const t=Math.random()*dt*1.3,w=k*(.45+Math.random()*.6);air.add({x:bx+cos*w-c.vx*t,y:.1+Math.random()*.25,z:bz-sin*w-c.vz*t,vx:cos*k*Math.random()*(1+f*.09)+r()*2,vy:.6+Math.random()*(1+f*.06),vz:-sin*k*Math.random()*(1+f*.09)+r()*2,life:.25+Math.random()*.35,size:.012+Math.random()**3*.06,grow:.01,color:"#f1fdff",alpha:.35+Math.random()*.45,shape:1,gravity:8,drag:.9,floor:.02})}
+      continue;
     }
-    if(s.kind==="plane"){const [w]=axes(c);if(c.wing?.dead&&often(40))air.add({x:c.x+sin*2+r()*.6,y:c.y+1.5,z:c.z+cos*2+r()*.6,vx:c.vx*.4+r()*.6,vy:1.8,vz:c.vz*.4+r()*.6,life:1.8+Math.random(),size:.35,grow:1.7,color:"#2c2b2e",alpha:.5,drag:.9});if(!c.ground)for(const k of [-1,1])if(often(28))air.add({x:c.x+w[0]*k*5-sin,y:c.y+1.5+w[1]*k*5,z:c.z+w[2]*k*5-cos,life:1.3,size:.09,grow:.5,color:"#ffffff",alpha:.32,drag:0});continue}
+    if(s.kind==="plane"){const [w]=axes(c);if(c.wing?.dead&&often(40))air.add({x:c.x+sin*2+r()*.6,y:c.y+1.5,z:c.z+cos*2+r()*.6,vx:c.vx*.4+r()*.6,vy:1.8,vz:c.vz*.4+r()*.6,life:1.8+Math.random(),size:.35,grow:1.7,color:"#2c2b2e",alpha:.5,drag:.9});if(!c.ground&&Math.abs(w[1])>.5)for(const k of [-1,1])if(often(55))air.add({x:c.x+w[0]*k*5-sin,y:c.y+1.5+w[1]*k*5,z:c.z+w[2]*k*5-cos,life:.5,size:.08,grow:.12,color:"#ffffff",alpha:.2,drag:0});continue}
     // A radiator that was hit steams. A wrecked engine smokes black, and at the worst it burns.
     if(c.harm>.7&&s.kind==="car"&&!c.wet&&(own||x*x+z*z<3600)){
       // Next to the lens it would be a white sheet over the picture, so there it is only a wisp.
@@ -96,7 +116,7 @@ export function trails(view:Scene,game:Game,dt:number){
       if(bad>.75&&often(22))air.add({x:px+r()*.5,y:c.y+.78,z:pz+r()*.5,vx:c.vx*.85+r()*.4,vy:1.8+Math.random(),vz:c.vz*.85+r()*.4,life:.25+Math.random()*.25,size:.16,grow:-.08,color:Math.random()<.5?"#ff8a2a":"#ffc04a",alpha:.8,shape:0,glow:1,drag:.4});
     }
     const sliding=!wade&&!(own&&f<8||c.id===view.rode&&view.time-view.bump<.7)&&c.ground&&(s.kind==="bike"?slip>5:slip>4.5||c.drift>.55&&f>8);
-    if(own){const w=s.kind==="bike"?0:.72;for(const k of [0,1])view.skids.lay(k,bx+cos*(k*2-1)*w,c.y,bz-sin*(k*2-1)*w,c.yaw,s.kind==="bike"?.07:.13,view.time,sliding&&!dirt&&(w>0||k===0))}
+    if(own){const w=s.kind==="bike"?0:.72;for(const k of [0,1])view.skids?.lay(k,bx+cos*(k*2-1)*w,c.y,bz-sin*(k*2-1)*w,c.yaw,s.kind==="bike"?.07:.13,view.time,sliding&&!dirt&&(w>0||k===0))}
     // Tyre smoke rides along behind you and takes the colour of the boost you have saved.
     const {charge,turbo}=c,ripe=charge>=1?"#ffb3e6":charge>=.7?"#ffd9a0":charge>=.35?"#bfeaff":"#f1ecee";
     if(sliding)for(const k of [-1,1])for(let i=own&&!view.small?2:1;i--;)if(often(own?58:34))air.add({x:bx+cos*k*.7+r()*.4-c.vx*dt*i*.5,y:c.y+.2,z:bz-sin*k*.7+r()*.4-c.vz*dt*i*.5,vx:c.vx*(own?.36:.12)+r()*2,vy:.9+Math.random()*.8,vz:c.vz*(own?.36:.12)+r()*2,life:.7+Math.random()*.4,size:dirt?.14:own?.34:.28,grow:dirt?.8:own?1.7:1.35,color:dirt?"#e2c795":own?ripe:"#e9e4e8",alpha:dirt?.17:own?.36:.42,drag:1.5,floor:c.y});
@@ -107,7 +127,7 @@ export function trails(view:Scene,game:Game,dt:number){
     if(own&&charge>=.35&&sliding)for(const k of [-1,1])if(often(70))air.add({x:bx+cos*k*.72,y:c.y+.1,z:bz-sin*k*.72,vx:c.vx*.35+r()*5,vy:1.5+Math.random()*3.5,vz:c.vz*.35+r()*5,life:.28+Math.random()*.2,size:.05+charge*.03,color:charge>=1?"#ff5fd0":charge>=.7?"#ffb02e":"#5fd4ff",alpha:1,gravity:9,shape:1,glow:1,drag:.4,floor:c.y});
     if(own&&(turbo>0||f>s.top*1.02)&&!calm)for(const k of s.kind==="bike"?[.4]:[-1,1])air.add({x:bx+cos*k*.62-sin*.25,y:c.y+.32+r()*.06,z:bz-sin*k*.62-cos*.25,vx:c.vx*.9-sin*3,vy:.2,vz:c.vz*.9-cos*3,life:.1+Math.random()*.09,size:.13,grow:-.1,color:Math.random()<.5?"#58c8ff":"#ffb55a",alpha:.95,shape:1,glow:1,drag:0});
   }
-  const h=game.hero,p=Math.hypot(h.vx,h.vz);
+  const h=game.hero,p=Math.hypot(h.vx,h.vz);view.foam!.update(game,a=>a.y<-.9&&a.state!=="down");
   if(h.state==="foot"&&h.ground&&p>3){view.steps+=p*dt;if(view.steps>(p>7?2.1:1.5)){view.steps=0;const beach=shore(h.x,h.z)<32&&h.y<1,sea=awash(game,h.x,h.y,h.z);game.emit("step",h,clamp(p/11),beach?"sand":"stone");if(beach||p>7)air.burst(beach?3:1,()=>({x:h.x+r()*.3,y:h.y+.06,z:h.z+r()*.3,vx:-h.vx*.12+r(),vy:.7+Math.random(),vz:-h.vz*.12+r(),life:.42,size:.07,grow:.28,color:sea?"#f1fdff":beach?"#f6dfae":"#ddd3c4",alpha:.4,gravity:3,drag:2}))}}
   // Drops fly up only where a hand has just gone into the water.
   const swimmer=h.state==="swim"&&view.people.souls.get("zip");if(swimmer)for(const i of [0,1]){

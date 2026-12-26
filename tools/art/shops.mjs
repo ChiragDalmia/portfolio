@@ -1,4 +1,4 @@
-// Takes the picture behind every shop window from the room behind its door: node tools/art/shops.mjs <port of a running dev server>
+// Takes the picture behind every shop window from the room behind its door: node tools/art/shops.mjs <port of a running dev server> [only these trades]
 import { mkdirSync,writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { chromium } from "@playwright/test";
@@ -24,6 +24,7 @@ const shelf={
   laundry(k,r){for(let i=0;i<8;i++){const x=-2.8+i*.8;if(i%2)goods(k,"laundry",x,.02,0,.62,i,r);else for(let j=0;j<4;j++)folded(k,x,.02+j*.105,0,.4,.3,many[(i+j)%8])}},
   hotel(k,r){for(let i=0;i<5;i++){const x=-2.6+i*1.28;k.of(PAINT,"#fbf6ea",.25).turn(x,0,0,[[0,0],[.1,0],[.15,.1],[.12,.24],[.09,.28],[.1,.3]],20);k.at(x,.26,0);plantIn(k,.36,r,.5);k.at(0,0,0)}},
   project(k,r){for(let i=0;i<5;i++){const x=-2.6+i*1.28;k.of(PAINT,"#22252b",.3).box(x,.08,0,.62,.4,.04,.012).box(x,0,.04,.24,.014,.18,.005).box(x,.0,.06,.05,.2,.03,.005).of(PRINT,"#ffffff",.2,1.1).sheet(x,.1,-.024,.58,.36,box.exports.wideOf(i));if(i%2){k.of(PAINT,"#e8e2d6",.4).turn(x+.6,0,0,[[0,0],[.06,0],[.08,.12],[.07,.13]],14);k.at(x+.6,.1,0);plantIn(k,.22,r,.3);k.at(0,0,0)}}},
+  school(k){for(let i=0;i<8;i++){const x=-2.8+i*.8;if(i%2){riser(k,x,.52,.06,"#1f6f73");k.of(PRINT,"#ffffff",.5,.4).sheet(x,.1,-.03,.44,.3,box.exports.wideOf(i)).of(PAINT,"#c98f5a",.5).box(x,.08,0,.48,.34,.02,.008)}else for(const [e,s] of [[-.17,1],[.14,.72]]){k.of(PAINT,"#24262c",.7).box(x+e,0,0,.24*s,.02,.24*s,.006).of(PAINT,"#f0622e",.45).turn(x+e,.02,0,[[0,0],[.09*s,0],[.018*s,.36*s],[0,.36*s]],18).of(PAINT,"#fbf6ea",.4).turn(x+e,.02+.13*s,0,[[.068*s,0],[.05*s,.09*s]],18)}}},
   courier(k,r){for(let i=0;i<9;i++){const x=-2.85+i*.71,h=.2+r()*.12;parcel(k,x,.0,0,.5,h,.32,i);if(i%2)parcel(k,x+.04,h,0,.34,.2,.26,i+1)}},
 };
 Object.assign(shelf,{mango:shelf.records,cup:shelf.cafe,taco:shelf.food,raft:shelf.gear,sunset:shelf.hotel,crown:shelf.hotel});box.exports.wideOf=i=>[[0,3],[1,3],[0,4],[1,4]].map(([a,b])=>[(a*512+1)/1024,1-(b===3?380+255:636+255)/1024,(a*512+511)/1024,1-(b===3?381:637)/1024])[1+i%3];
@@ -42,14 +43,16 @@ const shoot=(kind,parts,size)=>p.evaluate(async({kind,parts,size:[w,h,half,mid]}
   const f=v=>{const e=v>>10&31,k=v&1023;return (v>>15?-1:1)*(e?2**(e-15)*(1+k/1024):2**-14*k/1024)},o=new Uint8Array(w*h*4);let gain=.6;if(parts){const lit=[];for(let i=0;i<raw.length;i+=4)if(f(raw[i+3])>.5)lit.push(Math.max(f(raw[i]),f(raw[i+1]),f(raw[i+2])));lit.sort((a,b)=>a-b);gain=.55/lit[Math.floor(lit.length*.93)]}for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((h-1-y)*w+x)*4,j=(y*w+x)*4;for(let k=0;k<3;k++)o[j+k]=Math.min(1,Math.max(0,f(raw[i+k])*gain))**(1/2.2)*255;o[j+3]=Math.min(1,f(raw[i+3]))*255}
   let s="";for(let i=0;i<o.length;i+=32768)s+=String.fromCharCode(...o.subarray(i,i+32768));return btoa(s);
 },{kind,parts,size});
-const pictures=[];
+const pictures=[],only=process.argv.slice(3);
 for(const [i,kind] of views.entries()){
+  if(only.length&&!only.includes(kind)&&!only.includes(views[i^1]))continue;
   const k=new Solid();shelf[kind](k,seeded(i*97+5));k.p.forEach((_,j)=>{if(j%3===2)k.p[j]+=1.4});const raw=async(parts,w,h,half,mid)=>sharp(Buffer.from(await shoot(kind,parts,[w*2,h*2,half,mid]),"base64"),{raw:{width:w*2,height:h*2,channels:4}}).resize(w,h).raw().toBuffer();
-  const inside=await raw(undefined,wide,room,4.5,1.5),{p:pos,n,c,s,u,i:ix}=k,goodsOf=await raw({p:pos,n,c,s,u,i:ix},wide,strip,3.2,.4);pictures.push({inside,goodsOf});console.log(kind);
+  const inside=await raw(undefined,wide,room,4.5,1.5),{p:pos,n,c,s,u,i:ix}=k,goodsOf=await raw({p:pos,n,c,s,u,i:ix},wide,strip,3.2,.4);pictures[i]={inside,goodsOf};console.log(kind);
 }
 await b.close();let big=0,little=0;
 for(let l=0;l<views.length/2;l++){
-  const rgb=Buffer.alloc(wide*wide*3),grey=Buffer.alloc(wide*wide*4,128);for(let half=0;half<2;half++){const {inside,goodsOf}=pictures[l*2+half],put=(from,rows,top,mask)=>{for(let i=0;i<rows*wide;i++){const o=(half*512+top)*wide+i,a=from[i*4+3]/255;for(let e=0;e<3;e++)rgb[o*3+e]=mask&&a<.02?96:from[i*4+e];grey[o]=mask?from[i*4+3]:255}};put(inside,room,0,false);put(goodsOf,strip,room,true)}
+  if(!pictures[l*2])continue;
+  const rgb=Buffer.alloc(wide*wide*3),grey=Buffer.alloc(wide*wide*4,128);for(let half=0;half<2;half++){if(!pictures[l*2+half])continue;const {inside,goodsOf}=pictures[l*2+half],put=(from,rows,top,mask)=>{for(let i=0;i<rows*wide;i++){const o=(half*512+top)*wide+i,a=from[i*4+3]/255;for(let e=0;e<3;e++)rgb[o*3+e]=mask&&a<.02?96:from[i*4+e];grey[o]=mask?from[i*4+3]:255}};put(inside,room,0,false);put(goodsOf,strip,room,true)}
   const color=(s,q)=>sharp(rgb,{raw:{width:wide,height:wide,channels:3}}).resize(s,s).avif({quality:q,effort:7}).toBuffer(),plain=(s,q)=>sharp(grey,{raw:{width:wide,height:wide*4,channels:1}}).resize(s,s*4).toColourspace("b-w").avif({quality:q,effort:7}).toBuffer();
   const files={color:await color(1024,56),relief:await plain(512,50),"s.color":await color(512,50),"s.relief":await plain(256,50)};for(const [k,v] of Object.entries(files))writeFileSync(out+"shop"+l+"."+k+".avif",v);big+=files.color.length+files.relief.length;little+=files["s.color"].length+files["s.relief"].length;
 }

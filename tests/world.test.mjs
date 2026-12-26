@@ -1,0 +1,50 @@
+import "../city/later.ts";
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import test from "node:test";
+import {build} from "esbuild";
+import {Game} from "../city/game.ts";
+import {works} from "../city/guide.ts";
+import {plan} from "../city/plan.ts";
+import {shape} from "../city/shape.ts";
+import {World} from "../city/world.ts";
+
+const load=async file=>{const o=await build({entryPoints:[new URL("../app/explore/_city/"+file,import.meta.url).pathname.replace(/^\/(\w:)/,"$1")],bundle:true,write:false,format:"cjs",platform:"node",logLevel:"error",external:["three","./wing"]});const m={exports:{}};new Function("module","exports","require",o.outputFiles[0].text)(m,m.exports,createRequire(import.meta.url));return m.exports};
+const {Foam}=await load("foam.ts"),{signage}=await load("lettering.ts"),{lot}=await load("indoors.ts"),city=plan(works);
+
+const water=()=>{const game=new Game(city,false),drops=[],view={small:false,time:0,lens:{x:0,z:0},sky:{uniforms:{}},gone:false,ready:()=>new Promise(()=>{}),scene:{},air:{small:false,burst:(n,f)=>{for(let i=0;i<n;i++)drops.push(f())}}};return {game,view,drops,foam:new Foam(view,game)}};
+test("a boat that lies still leaves nothing on the water, and one that goes leaves a wake that spreads",()=>{
+  const {game,view,foam}=water(),boat=game.cars.find(c=>c.model==="jetski"||c.model==="speedboat")??game.cars.find(c=>/boat|jet/.test(c.model));assert.ok(boat);
+  const run=(v,from=foam.n)=>{for(let i=0;i<90;i++){view.time+=1/60;boat.vz=v;boat.vx=0;boat.y=0;foam.wake(0,boat,240,-420+v*i/60)}return foam.n-from};
+  assert.equal(run(0),0);const slow=run(5),fast=run(16);assert.ok(slow>3&&fast>slow,slow+" then "+fast);
+  const sides=new Set();for(let i=0;i<foam.n;i++)if(foam.how.getZ(14+i)===1)sides.add(Math.sign(foam.run.getX(14+i)));assert.deepEqual([...sides].sort(),[-1,1],"both arms move outwards");
+});
+test("a splash is as big as the fall",()=>{
+  const sizes=[.2,1,2.2].map(f=>{const {view,drops,foam}=water();foam.splash(200,-300,f);view.time=1;foam.update(new Game(city,false),()=>false);return [drops.length,Math.max(...drops.map(d=>d.vy))]});
+  for(const k of [0,1])assert.ok(sizes[0][k]*1.5<sizes[1][k]&&sizes[1][k]*1.3<sizes[2][k],JSON.stringify(sizes));
+});
+
+const people=(hour,at)=>{const g=new Game(city,false),h=g.hero;g.flow.hour=hour;const go=(x,z)=>{h.x=x;h.z=z;h.y=g.world.floor(x,z,60)+.1;for(let i=0;i<100;i++)g.step(1/60,{})};go(-60,-60);go(...at);return g.actors};
+test("late at night nobody is on the sand in swimwear",()=>{
+  const on=hour=>people(hour,[95,-330]).filter(a=>["bather","surfer","lifeguard","yogi","gym"].includes(a.kind)&&!a.fixed&&!a.stay&&a.x>76&&a.y<2.4).length;
+  assert.ok(on(14)>4,"by day there are bathers");assert.equal(on(22.5),0);
+});
+test("the pier is busiest in the evening",()=>{
+  const on=hour=>people(hour,[180,-250]).filter(a=>a.x>100&&a.x<280&&Math.abs(a.z+250)<20&&a.y>4).length,noon=on(12),evening=on(19);
+  assert.ok(evening>=30&&evening>noon,noon+" at noon, "+evening+" in the evening");
+});
+
+const print=(o,round)=>signage([{text:"A",x:0,y:1,z:0,yaw:0,h:.3,color:"#ffffff",glow:0,...o}],{},{spots:new Map([["A",[0,0,200]]]),H:512,map:null},round).geometry;
+test("a sign is read from one side only, and a label lies round its drum",()=>{
+  const facing=g=>{const p=g.getAttribute("position").array,ix=g.index.array,out=[];for(let i=0;i<ix.length;i+=3){const [a,b,c]=[0,1,2].map(k=>[...p.slice(ix[i+k]*3,ix[i+k]*3+3)]),u=b.map((v,k)=>v-a[k]),w=c.map((v,k)=>v-a[k]);out.push(u[0]*w[1]-u[1]*w[0])}return out};
+  assert.ok(facing(print({back:"#223344"})).every(z=>z>0));
+  const r=.3625,p=print({back:"#223344"},r).getAttribute("position").array;for(let i=0;i<p.length;i+=3){const d=Math.hypot(p[i],p[i+2]);assert.ok(d>r&&d<r+.02,"a corner is "+d.toFixed(3)+" from the middle")}
+});
+test("nothing of the city stands on the driving yard that borrows its view",()=>{
+  const w=World.of(city),s=Math.sin(lot.yaw),c=Math.cos(lot.yaw);let bad=0;
+  for(const k of shape(city)){
+    const v=new Int16Array(k.geometry,0,k.vertices*3),ix=new Uint16Array(k.geometry,k.vertices*10,k.indices);
+    for(const i of ix){const X=v[i*3]/100+k.x-lot.x,Z=v[i*3+2]/100+k.z-lot.z,a=X*c-Z*s,b=X*s+Z*c;if(Math.abs(a)<30&&b>-8&&b<48&&v[i*3+1]/100>w.land(lot.x,lot.z)+2.5)bad++}
+  }
+  assert.equal(bad,0);
+});

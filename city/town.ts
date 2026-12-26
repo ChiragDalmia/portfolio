@@ -44,7 +44,7 @@ export class Town {
     this.plan=plan;const g=this.game=new Game(plan,small);this.doors=doors(plan);this.huts=new Map(huts.map(h=>[h.title,h]));this.trade=new Trade(g);this.jobs=new Jobs(this);
     this.certs=new Set(save?.certs??[]);this.owned=[...save?.owned??[]];this.kit=new Set(save?.kit??[]);this.look=save?.look??0;this.fit();g.cash=this.had=save?.cash??0;g.parcels=new Set(save?.parcels??[]);
     for(const [id,b] of Object.entries(save?.shops??{}))this.trade.books[id]={...b};this.trade.trained=this.certs.has("course");
-    this.games=new Games(g,{...save?.best});this.missions=new Missions(this,save?.missions);this.sky=new Sky(save?.hour??golden,save?.rain);g.world.wet=this.sky.air.wet;this.rail=[...this.pins()];g.items.push(...this.rail);
+    this.games=new Games(g,{...save?.best});this.missions=new Missions(this,save?.missions);this.sky=new Sky(save?.hour??golden,save?.rain);g.flow.hour=this.sky.hour;g.world.wet=this.sky.air.wet;this.rail=[...this.pins()];g.items.push(...this.rail);
   }
   fit(){this.game.shoes=this.kit.has("shoes")?1.12:1;this.game.fins=this.kit.has("fins")?1.35:1}
   get inside(){return this.room?.door.firm??""}
@@ -223,7 +223,7 @@ export class Town {
     this.prompt();const free=!this.menu;
     // Wedged behind a sofa. Back to the mat.
     if(cmd.reset&&this.room&&free&&!g.riding)Object.assign(g.hero,this.room.at(0,.9),{y:up,vx:0,vy:0,vz:0,state:"foot"});if(this.bowl&&free)this.play(dt,cmd);g.step(dt,this.bowl||!free?{...idle,view:cmd.view}:cmd);if(this.bowl)Object.assign(g.hero,{vx:0,vz:0});if(g.events.some(e=>e.what==="current"))this.tell("The current turns here. It is taking you back to the beach.");
-    const {missions}=this;missions.update(dt);this.sky.step(dt,missions.now);g.flow.dark=this.sky.hour>20.3||this.sky.hour<5.4;const {world}=this.game;world.wet+=(this.sky.over(missions.now?.air).wet-world.wet)*(1-Math.exp(-dt*.12));if(free){this.jobs.step(dt);this.school.step(dt);this.trade.step(dt,this.inside)}
+    const {missions}=this;missions.update(dt);this.sky.step(dt,missions.now);g.flow.hour=this.sky.hour;const {world}=this.game;world.wet+=(this.sky.over(missions.now?.air).wet-world.wet)*(1-Math.exp(-dt*.12));if(free){this.jobs.step(dt);this.school.step(dt);this.trade.step(dt,this.inside)}
     if(!this.room)this.games.update(dt,missions.busy||!!this.jobs.now||!!this.bowl,missions.uses);
     if(g.cash!==this.had){const c=this.change;this.change={by:g.cash-this.had+(c&&g.time<c.until?c.by:0),until:g.time+3};this.had=g.cash}else if(this.change&&g.time>this.change.until)this.change=undefined;
   }

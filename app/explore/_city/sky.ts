@@ -73,7 +73,7 @@ float lace(vec2 p,float much){
 `;
 const sea=`
 varying vec3 world;
-uniform sampler2D mirror;uniform mat4 mirrorMat;uniform float mirrorOn;
+uniform vec3 swimmer;uniform sampler2D mirror;uniform mat4 mirrorMat;uniform float mirrorOn;
 uniform vec4 lamps[LAMPS];uniform vec3 lamp;
 ${common}
 #ifdef COAST
@@ -93,8 +93,10 @@ void main(){
   vec2 a=texture2D(grain,p*.0135+vec2(t*.011,t*.006)).rg-.5;
   vec2 b=texture2D(grain,p.yx*.047+vec2(-t*.019,t*.013)).gb-.5;
   vec2 c2=texture2D(grain,p*.163+vec2(t*.041,-t*.03)).ba-.5;
+  // Close by, the wind's own ripples break the sun up into glitter.
+  vec2 fine=texture2D(grain,p*.73+vec2(-t*.09,t*.07)).rg+texture2D(grain,p.yx*1.61+vec2(t*.12,-t*.08)).gb-1.;
   float fade=1./(1.+d*.011);
-  vec2 slope=(a*.62+b*.4+c2*.3*fade)*mix(.5,.09,smoothstep(20.,320.,d));
+  vec2 slope=(a*.62+b*.4+c2*.3*fade)*mix(.5,.09,smoothstep(20.,320.,d))+fine*.21*smoothstep(70.,6.,d);
   #ifdef ROLL
     float s=off;vec4 w=surf(p,s);slope-=inland*(surf(p,s+.25).x-surf(p,s-.25).x)*1.7;
   #else
@@ -158,6 +160,8 @@ void main(){
   #ifdef ROLL
     clear*=smoothstep(-34.,-28.,s)*smoothstep(.05,-1.6,s);
   #endif
+  // Close to whoever swims, what is under the surface shows through.
+  clear*=1.-swimmer.z*smoothstep(1.6,.3,length(p-swimmer.xy));
   gl_FragColor=emit(fogged(c,world),clear);
 }
 `;
@@ -165,12 +169,15 @@ void main(){
 // The dome and the sea, for the city and for every circuit.
 export function heavens(light:Light&Mirrored,fine:boolean,coast?:{map:T.Texture;box:T.Vector4}){
   const uniforms={...light,cover:{value:0},night:{value:0},rush:{value:0},
-    moonDir:{value:new T.Vector3(-.42,.68,.6).normalize()},trueSun:{value:new T.Vector3(0,1,0)},coast:{value:coast?.map??null},rolled:{value:0},coastBox:{value:coast?.box??new T.Vector4()}};
+    moonDir:{value:new T.Vector3(-.42,.68,.6).normalize()},trueSun:{value:new T.Vector3(0,1,0)},coast:{value:coast?.map??null},rolled:{value:0},swimmer:{value:new T.Vector3()},coastBox:{value:coast?.box??new T.Vector4()}};
   const defines:Record<string,number>={LAMPS:8,...coast?{COAST:1}:{},...fine?{SOFT:1}:{}};
   const dome=new T.Mesh(new T.SphereGeometry(983,32,18),new T.ShaderMaterial({vertexShader:v,fragmentShader:sky,uniforms,defines,
     depthWrite:false,side:T.BackSide}));
   dome.renderOrder=-4;dome.frustumCulled=false;dome.layers.enable(MIRROR);
   const water=new T.Mesh(new T.PlaneGeometry(4600,3700),new T.ShaderMaterial({vertexShader:v,fragmentShader:sea,uniforms,defines,transparent:!!coast}));
+  // What is behind the legs of whoever swims: a bowl of deep water that hangs under the surface and goes along. It is made after the first picture.
+  const pool=()=>{const o=new T.Mesh(new T.SphereGeometry(1.9,20,8,0,Math.PI*2,Math.PI/2,Math.PI/2),new T.ShaderMaterial({vertexShader:v,fragmentShader:`varying vec3 world;${common}
+void main(){gl_FragColor=emit(fogged(mix(vec3(.018,.1,.125),vec3(.004,.03,.05),clamp(-world.y/1.9,0.,1.))*(key*max(0.,sunDir.y)*.8+skyTop*.9),world),1.);}`,uniforms,defines,side:T.BackSide}));o.visible=false;o.position.y=.005;return o};
   water.rotation.x=-Math.PI/2;water.position.y=.012;water.renderOrder=coast?-1:3;
-  return {uniforms,dome,water};
+  return {uniforms,dome,water,pool};
 }

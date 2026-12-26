@@ -29,7 +29,7 @@ function icon(g:CanvasRenderingContext2D,id:Stamp,x:number,y:number,r:number,on:
   g.fillStyle=hot||on&&id!=="exit"?signal:id==="exit"?ink:paper;g.beginPath();g.roundRect(-r,-r,r*2,r*2,10);g.fill();if(!on){g.strokeStyle=grey;g.lineWidth=4;g.stroke()}
   g.strokeStyle=g.fillStyle=id==="exit"&&!hot?paper:on?ink:"#6d675f";g.lineWidth=6;g.lineCap=g.lineJoin="round";const p=(...a:number[])=>{g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1])};
   if(id==="sound"){p(-26,-9,-13,-9,2,-22,2,22,-13,9,-26,9);g.fill();if(on)for(let i=1;i<=on;i++){g.beginPath();g.arc(4,0,6+i*8,-.8,.8);g.stroke()}}
-  else if(id==="music"){g.beginPath();g.arc(-12,16,8,0,7);g.arc(16,11,8,0,7);g.fill();p(-5,16,-5,-18,23,-23,23,11);g.stroke()}
+  else if(id==="music"){if(on)for(let i=0;i<3;i++){g.globalAlpha=i<on?1:.22;g.fillRect(-15+i*11,27,8,6)}g.globalAlpha=1;g.beginPath();g.arc(-12,16,8,0,7);g.arc(16,11,8,0,7);g.fill();p(-5,16,-5,-18,23,-23,23,11);g.stroke()}
   else if(id==="captions"){g.beginPath();g.roundRect(-28,-21,56,34,8);g.stroke();p(-10,14,-16,26,2,14);g.fill();p(-16,-8,16,-8);g.stroke();p(-16,3,6,3);g.stroke()}
   else if(id==="motion"){g.beginPath();g.arc(13,-20,7,0,7);g.fill();p(6,-9,-6,6,6,14,0,30);g.stroke();p(-6,6,-20,18);g.stroke();p(6,-9,20,0);g.stroke();if(on){p(-30,-12,-14,-12);g.stroke();p(-32,0,-20,0);g.stroke()}}
   else if(id==="graphics"){for(let i=0;i<4;i++){g.globalAlpha=on===0?.95:i<on?1:.3;g.fillRect(-26+i*14,16-i*11,10,10+i*11)}g.globalAlpha=1;if(on===0){g.font=font(24);g.textAlign="center";g.fillText("AUTO",0,-14)}}
@@ -51,7 +51,8 @@ export function paint(m:Chart,game:Game,goal:Point|undefined,time:number){
   if(goal){const [a,b]=onto(goal),r=(19+Math.sin(time*5)*3)*u;for(const [w,c] of [[13,ink],[7,signal]] as const){g.strokeStyle=c;g.lineWidth=w*u;g.beginPath();g.arc(a,b,r,0,7);g.stroke()}g.fillStyle=ink;g.beginPath();g.arc(a,b,5*u,0,7);g.fill()}
   if(m.pin){const [a,b]=onto(m.pin);needle(g,u,a,b)}
   const h=game.hero,[a,b]=onto(h);g.save();g.translate(a,b);g.scale(u,u);g.rotate(Math.PI-h.yaw);g.fillStyle=ink;g.strokeStyle="#fff";g.lineWidth=5;g.beginPath();g.moveTo(0,-19);g.lineTo(13,14);g.lineTo(0,7);g.lineTo(-13,14);g.closePath();g.stroke();g.fill();g.restore();
-  if(!over)needle(g,u,m.cursor.x,m.cursor.y,.62);
+  // A finger needs no pointer, and one resting on the map would hide the names round him.
+  if(!over&&(m.led||!m.small))needle(g,u,m.cursor.x,m.cursor.y,.62);
   m.t.needsUpdate=true;
 }
 function needle(g:CanvasRenderingContext2D,u:number,x:number,y:number,alpha=1){g.save();g.translate(x,y);g.scale(u,u);g.globalAlpha=alpha;g.strokeStyle=ink;g.lineWidth=5;g.beginPath();g.moveTo(0,0);g.lineTo(7,-28);g.stroke();g.fillStyle="#1fb6d8";g.strokeStyle="#fff";g.lineWidth=4;g.beginPath();g.arc(10,-40,14,0,7);g.fill();g.stroke();g.restore()}

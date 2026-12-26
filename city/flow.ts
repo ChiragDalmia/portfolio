@@ -1,6 +1,6 @@
 import { tempers } from "./cast.ts";
 import type { Actor,Game,Vehicle } from "./game.ts";
-import { along,cellSize,coast,nearestAlong,north,nx,track,west,type Track } from "./land.ts";
+import { along,cellSize,coast,nearestAlong,north,nx,shore,track,west,type Track } from "./land.ts";
 import { props } from "./props.ts";
 import { speed } from "./ride.ts";
 import { clamp,wrap,type Point } from "./spatial.ts";
@@ -8,6 +8,8 @@ import { clamp,wrap,type Point } from "./spatial.ts";
 type Slot=Point&{y:number;yaw?:number;sand:boolean;queue?:boolean};
 type Place=Point&{y:number;look?:number;walk:number;role?:"talk"|"watch"|"act"|"pal"};
 const sandy=new Set(["surfer","influencer","kid","gym","lifeguard","detector","yogi","dancer","retiree"]),acts={sand:["dancer","gym","yogi"],town:["dancer","mime","preacher"]},cell=60,key=(x:number,z:number)=>(Math.floor(x/cell)+99)*999+Math.floor(z/cell)+99,road=(x:number,z:number)=>Math.floor(x/3+400)*2000+Math.floor(z/3+400);
+// Nobody walks about in swimwear at night. This is who they are with something on.
+export const dressed:Record<string,string>={surfer:"skater",lifeguard:"tourist",gym:"skater",yogi:"foodie",bather:"tourist",dancer:"influencer"};
 // Buggies have the run of the wet sand and carts the promenade.
 const rough=new Set(["buggy","moto","pickup","cart","convertible"]);
 const lane=(id:string,points:number[][])=>track({id,name:id,kind:"track",width:9,walk:0,marks:0,traffic:true,points});
@@ -28,9 +30,12 @@ export class Flow {
     // The marina quay, and the island well clear of the runway.
     const spread=(x0:number,x1:number,z0:number,z1:number,gap:number)=>{for(let z=z0,i=0;z<=z1;z+=gap,i++)for(let x=x0+i%2*gap/2;x<=x1;x+=gap){const y=w.floor(x,z,w.land(x,z),1.5);if(y>.7&&!this.paved.has(road(x,z)))add(x,z,y,false)}};
     spread(64,122,392,470,9);spread(390,455,-126,86,11);spread(501,512,-110,60,11);
+    for(let x=100,i=0;x<276;x+=5.5,i++)for(const k of i%3?[-1,1]:[-1,0,1]){const z=k*(x>246?13:i%2?6.2:4.4)-250;if(!w.hit(x,z,.9,5.3,1.7))add(x,z,5.3,false,Math.PI/2)}
     for(let z=-480,i=0;z<70;z+=11,i++)for(let x=63+i%2*5;x<coast(z)-7;x+=11)if(Math.abs(x-107)>4)add(x,z,w.land(x,z),true);
     for(let z=104,i=0;z<345;z+=11,i++)for(let x=128+i%2*5;x<coast(z)-5;x+=11)if(Math.abs(x-190)>4)add(x,z,w.land(x,z),true);
   }
+  // The pier fills up when the sun goes down.
+  onPier(p:Point){return p.x>92&&p.x<285&&Math.abs(p.z+250)<22}
   // Under the way through the air off a ramp, or where it comes down.
   flight(x:number,z:number){return this.game.plan.ramps.some(r=>{const dx=x-r.x,dz=z-r.z;if(dx*dx+dz*dz>6500)return false;const s=Math.sin(r.yaw??0),c=Math.cos(r.yaw??0),f=dx*s+dz*c;return f>-12&&f<80&&Math.abs(dx*c-dz*s)<5.5})}
   // The squares and everything else that is paved between the streets, worked out the first time you come near.
@@ -56,6 +61,7 @@ export class Flow {
     const g=this.game,h=g.hero;if(g.tick%10!==1)return;
     const fresh=g.tick<3||Math.hypot(h.x-this.was.x,h.z-this.was.z)>40;this.was={x:h.x,z:h.z};
     this.folk=g.actors.filter(a=>a.state!=="drive"&&Math.abs(a.x-h.x)<70&&Math.abs(a.z-h.z)<70);
+    this.evening(fresh);
     if(h.y-g.world.land(h.x,h.z)>30)return;
     const v=Math.hypot(h.vx,h.vz),reach=v>14?Math.min(1.5,80/v):0,at={x:h.x+h.vx*reach,z:h.z+h.vz*reach};
     this.fill(v>14||fresh?at:{x:h.x+Math.sin(g.view)*14,z:h.z+Math.cos(g.view)*14},fresh,this.people);
@@ -74,9 +80,22 @@ export class Flow {
     return out;
   }
   // Fewer people are out after dark or in the rain, and next to nobody is on the sand.
-  dark=false;
+  hour=17.6;turn=0;
+  get dark(){return this.hour>20.3||this.hour<5.4}
+  get dull(){return this.dark||this.game.world.wet>.4}
+  // Out of your sight they put something on, and four in five leave the beach. In the morning they are back in their swimwear.
+  evening(fresh:boolean){
+    const {game:g,dull}=this,h=g.hero,n=g.actors.length;
+    for(let i=fresh?n:Math.min(n,14);i--;){
+      const a=g.actors[this.turn++%n];if(a.fixed||a.stay||a.state!=="stroll"||a.id[0]!=="p"||!fresh&&!this.hidden(a.x,a.z,110,30))continue;
+      if(dull&&dressed[a.kind]){a.day=a.kind;a.kind=dressed[a.kind]}else if(!dull&&a.day){a.kind=a.day;a.day=undefined}
+      if(!dull||a.floor!==undefined||shore(a.x,a.z)>95||a.y>2.2||a.roll<.2)continue;
+      const free=[0,1,2].flatMap(k=>[...this.slots.get(key(40+k,a.z+(k-1)*cell))??[],...this.slots.get(key(22,a.z+(k-1)*cell))??[]]).filter(s=>!s.sand&&!s.queue&&(fresh||this.hidden(s.x,s.z,110,30))&&!g.actors.some(o=>Math.abs(o.x-s.x)<3&&Math.abs(o.z-s.z)<3)),s=free[Math.floor(a.roll*free.length)];
+      if(s&&Math.hypot(s.x-h.x,s.z-h.z)>9)Object.assign(a,{x:s.x,y:s.y,z:s.z,home:{x:s.x,z:s.z},axis:s.yaw,walk:10,yaw:s.yaw??0,look:undefined,role:undefined,pal:undefined,vx:0,vy:0,vz:0,goal:undefined,until:0});
+    }
+  }
   fill(at:Point,fresh:boolean,people:number){
-    const g=this.game,h=g.hero,w=g.world,dull=this.dark||w.wet>.4;people*=(this.dark?.72:1)*(1-.4*Math.min(1,w.wet));let near=0,close=0;for(const a of g.actors)if(a.state!=="drive"){const d=Math.hypot(a.x-at.x,a.z-at.z);if(d<56)near++;if(d<28)close++}
+    const g=this.game,h=g.hero,w=g.world,{dull}=this;people*=(this.onPier(at)&&this.hour>16.5&&this.hour<23?1.35:this.dark?.72:1)*(1-.4*Math.min(1,w.wet));let near=0,close=0;for(const a of g.actors)if(a.state!=="drive"){const d=Math.hypot(a.x-at.x,a.z-at.z);if(d<56)near++;if(d<28)close++}
     const fx=Math.sin(g.view),fz=Math.cos(g.view),need=people*.55;if(near>=people*(close<need?1.35:1))return;
     const free:Slot[]=[],by:Slot[]=[],start=g.tick<3?26:9;for(const dx of [-cell,0,cell])for(const dz of [-cell,0,cell])for(const s of this.around(at.x+dx,at.z+dz)){if(dull&&s.sand&&Math.abs(Math.floor(s.x*7+s.z*3))%5)continue;const d=Math.hypot(s.x-at.x,s.z-at.z);if(d<52&&Math.hypot(s.x-h.x,s.z-h.z)>start)(d<28?by:free).push(s)}
     if(near>=people)free.length=0;
