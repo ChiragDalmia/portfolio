@@ -66,6 +66,17 @@ test("whoever gets into something parked under an awning sees it a moment later,
   }
   assert.ok(seen>400,"seen "+seen);assert.ok(bad.length<=seen*.005,bad.join(", "));
 });
+test("a post that hides one side of a parked rider sends the camera round it",()=>{
+  const post=city.blocks.filter(b=>b.kind==="wall"&&b.w<1&&b.d<1&&b.top-b.base>4&&b.base<3);let seen=0;const bad=[];assert.ok(post.length>5,"posts "+post.length);
+  for(const p of post)for(let n=0;n<8;n++){
+    const a=n*Math.PI/4,x=p.x+Math.sin(a)*2.2,z=p.z+Math.cos(a)*2.2,y=world.floor(x,z,p.base+1.5);if(world.hit(x,z,.9,y,1.7,.7)||world.land(x,z)<-1)continue;
+    const c=game.car("lens post","moto",x,z,a+1.6,"#fff",y);c.driver="hero";Object.assign(hero,{ride:c.id,state:"ride",x:c.x,y:c.y,z:c.z,yaw:c.yaw,vx:0,vy:0,vz:0});const list=around(x,y+1,z,9);
+    for(const off of [-.2,0,.2]){const l=camera(a+off,{seconds:1.6,aspect:.46}),look=[Math.sin(l.yaw),Math.cos(l.yaw)];seen++;
+      if([[0,1.1],[.5,1],[-.5,1]].filter(([a,h])=>{const d=[hero.x-Math.cos(l.yaw)*a-l.x,hero.y+h-l.y,hero.z+Math.sin(l.yaw)*a-l.z];return crosses(list,[l.x,l.y,l.z],d,l.near,d[0]*look[0]+d[2]*look[1],l.inside)}).length)bad.push([x.toFixed(1),z.toFixed(1),off].join(" "))}
+    hero.ride="";hero.state="foot";game.cars.splice(game.cars.indexOf(c),1);
+  }
+  assert.ok(seen>60,"seen "+seen);assert.ok(bad.length<=seen*.03,bad.length+" of "+seen+": "+bad.slice(0,12).join(", "));
+});
 test("with reduced motion the riding camera never turns faster than 120 degrees a second, whatever the boat bounces off",()=>{
   const c=game.car("lens boat","launch",330,0,0,"#fff",0);c.driver="hero";Object.assign(hero,{ride:c.id,state:"ride",x:c.x,y:c.y,z:c.z,yaw:0});const l=camera(0,{calm:true});let most=0,was=l.yaw;
   for(let i=0;i<600;i++){const a=i%90<20?Math.PI:0,yaw=Math.floor(i/90)*2.1;c.yaw=yaw;c.vx=hero.vx=Math.sin(yaw+a)*16;c.vz=hero.vz=Math.cos(yaw+a)*16;l.update(game,1/60,1.6,true);most=Math.max(most,Math.abs(Math.atan2(Math.sin(l.yaw-was),Math.cos(l.yaw-was)))*60*180/Math.PI);was=l.yaw}

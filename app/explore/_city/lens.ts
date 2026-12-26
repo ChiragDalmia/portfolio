@@ -106,7 +106,8 @@ export class Lens {
     }else if(c&&free&&!indoors&&!game.city){
       // Standing under an awning or against a wall, it goes round to where the street is.
       if((this.due-=dt)<=0){
-        this.due=.3;const view=(yaw:number)=>this.open(game,h.x,h.y+rise,h.z,-Math.sin(yaw)*7,1.6,-Math.cos(yaw)*7,1.2),now=this.turn??this.yaw;
+        this.due=.3;// Both sides of him have to be in the clear, or a post stands over half the picture.
+        const view=(yaw:number)=>{let k=1;for(const a of [0,.8,-.8])if(k>.1)k=Math.min(k,this.open(game,h.x+Math.cos(yaw)*a,h.y+rise,h.z-Math.sin(yaw)*a,-Math.sin(yaw)*7,1.6,-Math.cos(yaw)*7,1.2));return k},now=this.turn??this.yaw;
         if(view(now)<.8){let best=0,most=0;for(const a of ways){const k=view(now+a);if(k>most+.05){most=k;best=a}if(k>.95)break}if(most>view(now)+.15)this.turn=wrap(now+best)}
       }
       if(this.turn!==undefined){const k=cut?1:1-Math.exp(-dt*3.4);this.yaw=wrap(this.yaw+wrap(this.turn-this.yaw)*k);this.pitch+=(.13-this.pitch)*k}
