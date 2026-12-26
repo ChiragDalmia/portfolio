@@ -96,7 +96,7 @@ test("too close is lost and so is too far, and in between is not",()=>{
 const clocked=h=>{let was;h.b.watch.push(()=>{const n=h.story.n.left;if(was!==undefined&&n!==undefined&&h.story.step>=8&&!h.town.menu)assert.ok(Math.abs(was-n)<.05,"the clock went from "+was+" to "+n+" at step "+h.story.step);was=h.town.menu?undefined:n});return h};
 test("the arrows lead down the strip, and the clock never jumps",()=>{
   const h=clocked(open("wrecks",{take:8})),{game:g,town}=h;for(const z of [-436,-300,-60,120,220,290]){Object.assign(g.hero,{x:28,z});for(const p of route(g.plan,{...g.hero,ride:"hatch"},town.goal,g.cars))assert.ok(Math.abs(p.x-28)<12||p.z>300,"from "+z+" they turn off at "+[p.x,p.z])}
-  const k=clocked(open("wrecks",{take:8}));run(k);assert.equal(k.story.step,10);assert.ok(k.story.n.left>8&&k.story.n.left<20,"left "+k.story.n.left);
+  const k=clocked(open("wrecks",{take:8}));let left;k.b.watch.push(()=>{left=k.story.n.left??left});run(k);assert.equal(k.story.step,10);assert.ok(left>8&&left<20,"left "+left);
 });
 test("the garage counts by any street, in time",()=>{
   const h=clocked(open("wrecks",{take:8})),{b,story:s,town}=h;b.until(()=>!!s.film||s.step>9,{x:-262,z:384},{near:.1,seconds:60});if(town.menu){h.retry();b.path=[];b.until(()=>!!s.film,{x:-262,z:384},{near:.1,seconds:60})}

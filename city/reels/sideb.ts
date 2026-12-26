@@ -132,7 +132,7 @@ const people:[kind:string,need:number][]=[["dancer",0],["retiree",2],["surfer",1
 // Whoever is being served stands at the open end of the counter, where the bins cannot hide them.
 const line=[[-2.15,7.8],[-1.15,7.2],[-.2,6.75],[.7,6.4]],floor=[[1.6,6.3],[2.9,6.1],[-3.6,6.3],[-5.1,6.5],[4.1,5.9],[2.2,5.2]],inward=[[0,1.1],[-.1,5.6]],outward=[[-2.7,5.5],[-2.7,1.5],[0,.4]];
 const known:Record<string,[string,string]>={khan:["Khan","khan"],invoice:["Invoice","invoice"],pip:["Pip","skater"],skeet:["Skeet","skeet"]};
-type Guest={id:string;need:number;path:number[][];state:"in"|"line"|"asked"|"stay"|"out";at:number;left:number;yaw:number;to?:number};
+type Guest={id:string;need:number;path:number[][];state:"in"|"line"|"asked"|"stay"|"out";at:number;left:number;yaw:number;to?:number;slow?:number;last?:Point};
 const clamped=(n:number)=>clamp(n,0,3);
 // Everybody in the shop, for one take. The room itself forgets them whenever he steps outside.
 class Shop {
@@ -172,7 +172,9 @@ class Shop {
     for(const v of [...this.list]){
       const a=this.body(v.id);if(!a)continue;if(v.state==="in"||v.state==="line"||v.state==="asked"){const to=line[clamped(place++)];if(v.path.length<2)v.path=[to]}
       const p=v.path[0]&&this.at(v.path[0]),d=p?gap(p,a):0;
-      if(p&&d>(v.path.length>1?.6:.22)){const k=1+1.25/d;a.goal={x:a.x+(p.x-a.x)*k,z:a.z+(p.z-a.z)*k};a.state="follow";a.pace=v.state==="out"?2.8:3.2;a.clip=undefined;v.yaw=a.yaw;continue}
+      if(p&&d>(v.path.length>1?.6:.22)){const k=1+1.25/d;a.goal={x:a.x+(p.x-a.x)*k,z:a.z+(p.z-a.z)*k};a.state="follow";a.pace=v.state==="out"?2.8:3.2;a.clip=undefined;v.yaw=a.yaw;
+        // Up against somebody who is not going to move: a step back, and round him by the middle of the floor.
+        v.slow=v.last&&gap(v.last,a)<.008?(v.slow??0)+1:0;v.last={x:a.x,z:a.z};if(v.slow>45){const q=this.local(a),z=Math.max(1,q.z-1);v.slow=0;v.path.unshift([q.x,z],[0,z],[0,q.z+1.2])}continue}
       if(v.path.length>1){v.path.shift();continue}
       a.goal=undefined;a.state="still";if(v.state==="out"){g.actors=g.actors.filter(o=>o!==a);this.list=this.list.filter(o=>o!==v);continue}
       if(v.state==="in"){v.state="line";v.at=g.time}
