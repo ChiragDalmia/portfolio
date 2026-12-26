@@ -1,6 +1,6 @@
 // Measures a sound the way the published figures do. Windows overlap past
 // both ends, so a hit at the very start counts in full.
-export function spectrum(data:Float32Array,size=8192){
+function spectrum(data:Float32Array,size=8192){
   const power=new Float64Array(size/2+1),re=new Float64Array(size),im=new Float64Array(size),hop=size/4;
   for(let at=hop-size;at<data.length;at+=hop){
     for(let i=0;i<size;i++){re[i]=(data[at+i]??0)*(.5-.5*Math.cos(2*Math.PI*i/size));im[i]=0}
@@ -9,7 +9,7 @@ export function spectrum(data:Float32Array,size=8192){
   }
   return power.map(v=>v*hop/data.length);
 }
-export function fft(re:Float64Array,im:Float64Array){
+function fft(re:Float64Array,im:Float64Array){
   const n=re.length;
   for(let i=1,j=0;i<n;i++){
     let bit=n>>1;
@@ -36,22 +36,6 @@ export function bands(data:Float32Array,rate:number,centres:number[],width=3){
     for(let i=Math.max(1,Math.floor(lo));i<=Math.min(size/2,Math.ceil(hi));i++)sum+=p[i]*Math.max(0,Math.min(i+.5,hi)-Math.max(i-.5,lo));
     return 10*Math.log10(sum+1e-12);
   });
-}
-export function centroid(data:Float32Array,rate:number){
-  const size=16384,p=spectrum(data,size);
-  let top=0,sum=0;
-  for(let i=1;i<=size/2;i++){const a=Math.sqrt(p[i]);top+=a*i*rate/size;sum+=a}
-  return top/sum;
-}
-// Millisecond envelope, then the time to rise and the time to fall 20 dB.
-export function shape(data:Float32Array,rate:number){
-  const hop=Math.round(rate/1000),env:number[]=[];
-  for(let i=0;i<data.length;i+=hop){let s=0;for(let j=i;j<i+hop&&j<data.length;j++)s+=data[j]**2;env.push(Math.sqrt(s/hop))}
-  const top=Math.max(...env),at=env.indexOf(top);
-  let from=at,to=at;
-  while(from>0&&env[from]>top*.1)from--;
-  for(let i=at;i<env.length;i++)if(env[i]>top*.1)to=i;
-  return {attack:at-from,fall:to-at};
 }
 // How alike two takes are at their best alignment, from 0 to 1.
 export function likeness(a:Float32Array,b:Float32Array,reach=240){
