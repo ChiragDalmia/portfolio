@@ -46,6 +46,35 @@ test("a good clean race is won inside the first two takes, with the ferry told i
 
 test("a clumsy driver who keeps trying gets a podium",()=>{const h=drive({},{skill:.8,shaky:.5,boost:false});assert.ok(h.story.step>=6);assert.ok(h.log.retries<=3,h.log.retries+" retries")});
 
+test("Duke is with him on the last lap, however the race went",()=>{for(const how of [{skill:.9,tyre:"Medium"},{skill:.86,shaky:.25,tyre:"Hard",pits:[2]},{skill:.94,tyre:"Hard",pits:[2]}]){
+  const h=open("take",{limit:900}),p=racer(h,how);let by=0,all=0;h.film();for(let i=0;i<600*60&&h.story.step<6;i++){if(h.town.menu?.rows[0].text==="One more take")h.retry();p.step();
+    const c=h.game.vehicle("nine"),d=h.game.vehicle("r-duke");if(h.story.step===5&&c&&d&&i%30===0){all++;if(Math.hypot(c.x-d.x,c.z-d.z)<25)by++}}
+  assert.ok(by/all>.5,how.tyre+": Duke is about for only "+Math.round(by/all*100)+"%")}});
+
+test("a race that is won says so: a lift for each lap, silence in the pits, and a face and a place at the flag",()=>{
+  const h=drive({},{skill:.9,shaky:.1}),n=w=>h.log.events.filter(e=>e.kind==="cue"&&e.what===w).length;
+  assert.ok(n("lap")>=3);assert.equal(n("hush"),n("back"));assert.ok(n("hush")>=2);
+  const s=h.story,over=new Set();h.b.watch.push(()=>{if(s.step===6&&s.film?.shot?.over)over.add(s.film.shot.over)});while(s.step===6)h.b.step();assert.equal(n("hit"),1);
+  const place="P"+(h.log.lines.find(l=>l.startsWith("take-flag-"))??"").slice(-1);assert.deepEqual([...over],[place,"510"])});
+
+test("he drives the winning car himself, under his own name, and skipping the slow motion ends it",()=>{
+  const h=open("take",{take:5,films:"watch",save:{name:"Bartholomew"}}),{story:s,game:g}=h;h.b.wait(.5);assert.match(g.sets.get("box").text,/^BARTHOLOMEW\n/);assert.match(g.sets.get("grid").text,/BARTHOLOMEW/);
+  s.n.place=2;s.step=6;s.begin();h.b.wait(.7);assert.equal(g.vehicle("nine").driver,"hero");assert.ok(s.n.slow<1);h.b.step({act:true});h.b.wait(.2);assert.equal(s.step,7);assert.ok(!s.n.slow,"he walks in slow motion")});
+
+test("leaving the road never strands him: cut a corner, press Reset, or stay lost",()=>{
+  const start=take=>{const h=open("take",{take});h.b.wait(1);return {...h,c:h.game.vehicle("nine")}},on=c=>find(r,c,-1);
+  // Out over the sand and back on a hundred metres further along: racing again at once, and the arrow is ahead of him.
+  const a=start(3),at=on(a.c).s,p=spot(r,at+110);a.game.put(a.c,p.x,p.z,p.yaw).driver="hero";a.c.vx=Math.sin(p.yaw)*30;a.c.vz=Math.cos(p.yaw)*30;a.b.wait(.2);assert.ok(!/circuit/.test(a.town.todo),a.town.todo);assert.ok(find(r,a.story.goal,at+110).s>at+110,"the arrow points back");
+  // Lost in a field: he is told, and Reset puts him back on the road and rolling.
+  const lose=h=>{const n=on(h.c);h.game.put(h.c,spot(r,n.s,70).x,spot(r,n.s,70).z,0).driver="hero"};
+  const b=start(3);lose(b);b.b.wait(.4);for(let i=0;i<600&&on(b.c).d<25;i++)b.b.step();b.b.wait(2);assert.match(b.town.todo,/Get back on the circuit/);b.b.step({reset:true});b.b.wait(.3);assert.ok(on(b.c).d<9,"off by "+on(b.c).d);assert.ok(Math.hypot(b.c.vx,b.c.vz)>15,"standing still");
+  // And whoever does nothing about it is fetched.
+  const c=start(4);lose(c);c.b.wait(14);assert.ok(on(c.c).d<12,"still "+on(c.c).d+" m away")});
+
+test("a lost race says where he came and what it needed",()=>{const h=open("take",{take:3});for(let i=0;i<300&&!h.town.menu;i++)h.b.wait(1);assert.match(h.town.menu.text,/P\d\. Top three needed\./)});
+
+test("the way into the pits is not called a mistake",()=>{const h=open("take",{limit:900}),p=racer(h,{skill:.9,shaky:.05});let told=0;h.film();h.b.watch.push(()=>{for(const e of h.game.events)if(e.kind==="line"&&e.who.startsWith("take-wide")){const c=h.game.vehicle("nine");if(c&&c.x<18&&c.z>-505&&c.z<-425)told++}});for(let i=0;i<600*60&&h.story.step<5&&!h.town.menu?.rows[0].text.includes("more");i++)p.step();assert.equal(told,0)});
+
 test("every mark starts the same world, cold, twice",()=>{for(const take of [1,3,4,5,7]){const a=open("take",{take}),b=open("take",{take});a.b.wait(.5);b.b.wait(.5);assert.equal(a.story.step,take);assert.equal(key(a),key(b));assert.ok(a.game.vehicle("nine"))}});
 
 test("the wrong things: out of the car, into the sea, or doing nothing",()=>{

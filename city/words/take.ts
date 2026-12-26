@@ -52,7 +52,10 @@ export const words:Record<string,Line>={
   "take-duke-1":["duke","They came to see me win!"],
   "take-duke-2":["duke","My helmet's got my face on it! Look!"],
   "take-duke-3":["duke","My hair's getting wet! It's insured!"],
-  "take-duke-4":["duke","I've practised my wave! I need this!"],
+  "take-duke-4":["duke","I've practiced my wave! I need this!"],
+  // Last lap. He pulls level down the back straight, and again into the last corner:
+  "take-level-1":["nana","He's level. Hold your line."],
+  "take-level-2":["duke","I can see my face in your door!"],
   // Tires going, at 30, 20, 10 and nothing left:
   "take-worn-1":["nana","Tires at thirty. Nurse them."],
   "take-worn-2":["nana","Twenty. No heroics."],
@@ -101,6 +104,10 @@ export const words:Record<string,Line>={
   "take-last-2":["vale","It has a door."],
   "take-last-3":["nana","Who's that?"],
   "take-last-4":["max","Wrong number."],
+  // FILM finish. The line in slow motion, his face with the place in big type, Nana, one of these three, and then the bill.
+  "take-flag-1":["nana","First. You can breathe now."],
+  "take-flag-2":["nana","Second. That's a podium. That's a microphone."],
+  "take-flag-3":["nana","Third. Third gets a microphone too."],
   // Rolling back in, first three:
   "take-bill-1":["invoice","One final form, observed. Fifty. That makes five hundred and ten."],
 

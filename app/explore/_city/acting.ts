@@ -99,6 +99,8 @@ const moves:Record<Clip,Move>={
 };
 // Which hand a thing lives in, how the arm carries it, and how it lies. `true` things stay upright whatever the wrist does.
 type Carry={s:number;arm:(p:Pose,c:Cue,t:number)=>void;at:[number,number,number];turn:[number,number,number];level?:boolean;grip?:number;both?:boolean;busy?:Clip[]};
+// Small things are handed over by the hand that has them.
+const offer=(p:Pose)=>{p.arm(1,1.15,.06,.32,.02,-.05);p.arm(-1,-.08,.14,.35)};
 const talkTo=(c:Cue,p:Pose,s:number)=>{if(c.talks||c.clip==="argue"){p.arm(s,1.18,.24,2.12,.42);return true}return false};
 // Flat things are held by their lower edge, with the fingers behind and the picture outwards, and can be handed over.
 const gives=new Set<Hold>(["envelope","bill","sleeve","record","card","form","keys","photo","glasses"]),wide=new Set(["sleeve","form","can","account","record"]),both=(p:Pose,c:Cue,up:number,bend:number,w:number)=>each(s=>{if(s>0&&c.clip==="write")return;p.arm(s,up,.04,bend,w);p.level(s,-1.75)});
@@ -120,7 +122,6 @@ export const carries:Record<Hold,Carry>={
     if(c.who==="gupta"){p.arm(1,.84,.2,1.42,.02);p.level(1,-1.7)}return}if(c.clip==="carry"){both(p,c,.42,1.5,.18);return}p.arm(1,.5,.08,1.32,.24);p.level(1,-1.75)}},
   sleeve:{s:1,both:true,at:[0,0,0],turn:[-.2,0,0],level:true,grip:.75,arm(p,c){if(c.clip!=="reach")both(p,c,.42,1.52,.06)}},
   // Somebody else's reading glasses: offered, and then up to the nose.
-  glasses:{s:1,at:[0,-.03,.02],turn:[-.2,0,0],level:true,grip:.85,arm(p,c){if(c.clip!=="reach")p.arm(1,.98,.05,2.02,.34)}},
   card:{s:1,at:[0,0,0],turn:[-.3,.1,0],level:true,grip:.75,arm(p,c){if(c.clip==="reach")return;p.arm(1,.62,.08,1.6,.3);p.level(1,-1.75)}},
   form:{s:1,both:true,at:[0,0,0],turn:[-.42,0,0],level:true,grip:.75,arm(p,c){if(c.clip==="reach")return;both(p,c,.24,1.52,.24);p.look(0,.36)}},
   can:{s:1,both:true,at:[0,0,0],turn:[-.3,0,0],level:true,grip:.6,arm(p,c){both(p,c,.42,1.45,.08);if(!c.talks)p.look(0,.34)}},
@@ -132,11 +133,12 @@ export const carries:Record<Hold,Carry>={
   megaphone:{s:1,at:[0,0,0],turn:[-.08,0,0],level:true,grip:1.2,arm(p,c){if(!talkTo(c,p,1)){p.arm(1,.12,.16,.4)}p.level(1,-PI/2)}},
   case:{s:1,at:[0,-.0,0],turn:[0,0,0],level:true,grip:1.3,arm(p){p.arm(1,.02,.13,.1);p.level(1,0)}},
   clapper:{s:-1,both:true,at:[0,-.02,0],turn:[-.12,0,0],level:true,grip:.9,arm(p){p.arm(-1,1.02,.02,1.1,.38);p.level(-1,-PI/2);p.arm(1,1.42,.04,1.02,.42);p.level(1,-1.9);p.add(2,.05)}},
-  pen:{s:1,at:[0,-.02,.03],turn:[.7,.3,0],level:true,grip:1,arm(p,c){if(c.clip!=="write")p.arm(1,.5,.08,1.5,.3)}},
+  pen:{s:1,at:[0,-.02,.03],turn:[.7,.3,0],level:true,grip:1,arm(p,c){if(c.clip==="reach")offer(p);else if(c.clip!=="write")p.arm(1,.5,.08,1.5,.3)}},
   keys:{s:1,at:[0,-.01,.0],turn:[0,0,0],level:true,grip:.9,arm(p,c,t){p.arm(1,.85,.08,1.18,.12);p.level(1,-PI/2+.05*sin(t*5))}},
   bill:{s:1,at:[0,-.02,0],turn:[-.45,0,0],level:true,grip:.8,arm(p,c){if(c.clip==="reach")return;p.arm(1,.38,.05,1.5,.3);p.level(1,-1.75);p.add(2,.24)}},
+  glasses:{s:1,at:[0,-.03,.02],turn:[-.2,0,0],level:true,grip:.85,arm(p,c){if(c.clip==="reach")offer(p);else p.arm(1,.98,.05,2.02,.34)}},
   wrench:{s:1,at:[0,0,0],turn:[.35,0,.1],level:true,grip:1.25,arm(p){p.arm(1,.22,.16,1.05,.1);p.level(1,-1.25)}},
-  mic:{s:1,at:[0,0,0],turn:[-.55,0,.0],level:true,grip:1.2,arm(p,c){if(c.talks)p.arm(1,.95,.14,2.02,.5);else p.arm(1,.62,.08,1.55,.4);p.level(1,-PI/2)}},
+  mic:{s:1,at:[0,0,0],turn:[-.55,0,.0],level:true,grip:1.2,arm(p,c){if(c.talks)p.arm(1,.95,.14,2.02,.5);else if(c.clip==="reach")offer(p);else p.arm(1,.62,.08,1.55,.4);p.level(1,-PI/2)}},
 };
 // What some of the crowd are never without.
 export const habits:Record<string,Carry>={
@@ -147,7 +149,7 @@ export const habits:Record<string,Carry>={
   preacher:{s:1,at:[0,0,0],turn:[-.04,0,.03],grip:1.25,arm(p){p.arm(1,.62,.22,1.7,.05);p.level(1,-PI/2)}},
 };
 export function wield(p:Pose,b:Puppet,c:Cue){const h=habits[c.who];if(!h)return;h.arm(p,c,c.t);mind(b).grip[1]=h.grip!}
-const legs=new Set<Clip>(["sit","slump","lean","kneel"]),busy=new Set<Clip>(["arms","clap","shrug","push","carry","cheer","read"]),jobs=new Set<Clip>([...busy,"argue","phone","write","slump","kneel","bow","salute","reach","pat","point","wave","look"]);
+const legs=new Set<Clip>(["sit","slump","lean","kneel"]),busy=new Set<Clip>(["arms","clap","shrug","push","carry","cheer","read"]),jobs=new Set<Clip>([...busy,"argue","phone","write","slump","kneel","bow","salute","reach","pat","point","wave","look","listen"]);
 // One body, from what it was told and what it was given. Returns a name for the pose so a change can be blended.
 export function play(p:Pose,b:Puppet,c:Cue){
   const m=mind(b),t=c.calm?0:c.t;
@@ -247,6 +249,7 @@ void main(){if(abs(part.x)>hatch.x||part.z<hatch.z||part.z>hatch.w)discard;vec3 
 const thing=(f:(c:Clay,root:number)=>void)=>():ModelData=>{const c=new Clay(),r=c.bone("Root",-1,[0,0,0]);f(c,r);return c.done("prop",[1,1,1])};
 type Row=[number,number,number,number,number?];
 const ink=rgb("#16171b"),paper=rgb("#ece4d0"),gold=rgb("#c99a3e"),steel=rgb("#aeb4bb");
+const frames=(c:Clay,j:number)=>{c.on(j);each(s=>{c.pen(j,chrome,gold).tube(Array.from({length:19},(_,i)=>{const a=i/18*PI*2;return [s*.036+sin(a)*.027,cos(a)*.027,0,.0022] as Row}),6,[0,0,1],false);c.tube([[s*.063,.006,0,.002],[s*.084,.008,-.04,.002],[s*.088,-.004,-.1,.0022]],5)});c.tube([[-.009,.006,0,.002],[.009,.006,0,.002]],5)};
 // Hand lettering, three dots wide.
 const glyphs:Record<string,string>={T:"111010010010010",H:"101101111101101",E:"111100110100111",N:"111101101101101",D:"110101101101110",I:"111010010010111",S:"111100111001111",U:"101101101101111",A:"010101111101101",Y:"101101010010010",K:"101101110101101",G:"111100101101111"};
 // Things with something printed on them: how big, where the middle is from the grip, how far the print is from the middle, and how much the paper curls.
@@ -255,7 +258,6 @@ export type Sheet={w:number;h:number;x:number;y:number;d:number;bend?:number};
 export const sheets:Record<string,Sheet>={sleeve:{w:.3,h:.3,x:0,y:.12,d:.004},record:{w:.3,h:.3,x:0,y:.12,d:.004},card:{w:.16,h:.1,x:-.058,y:.062,d:.002},form:{w:.21,h:.297,x:0,y:.14,d:.0006,bend:.016},can:{w:.27,h:.27,x:0,y:.05,d:.02},envelope:{w:.2,h:.13,x:-.075,y:.078,d:.003},bill:{w:.105,h:.36,x:-.028,y:.1,d:.0006,bend:.03},account:{w:.36,h:1.16,x:0,y:-.54,d:.0006,bend:.02},torch:{w:.066,h:.066,x:0,y:0,d:.1545}};
 const page=(c:Clay,r:number,name:string)=>{const s=sheets[name];c.on(r).pen(r,enamel,paper).sheet(3,14,(u,v)=>[s.x+(u-.5)*s.w,s.y+(v-.5)*s.h,s.bend!*sin(v*3.2)])},leaf=(name:string)=>thing((c,r)=>page(c,r,name));
 const cardboard=(name:string,edge:string)=>thing((c,r)=>{const s=sheets[name];c.on(r).pen(r,enamel,edge).brick(s.x,s.y,0,s.w,s.h,s.d*1.7,.03);c.pen(r,gloss,ink).brick(s.x,s.y+.004,0,s.w-.012,s.h,s.d*.7,.03)});
-const frames=(c:Clay,j:number)=>{c.on(j);each(s=>{c.pen(j,chrome,gold).tube(Array.from({length:19},(_,i)=>{const a=i/18*PI*2;return [s*.036+sin(a)*.027,cos(a)*.027,0,.0022] as Row}),6,[0,0,1],false);c.tube([[s*.063,.006,0,.002],[s*.084,.008,-.04,.002],[s*.088,-.004,-.1,.0022]],5)});c.tube([[-.009,.006,0,.002],[.009,.006,0,.002]],5)};
 export const props:Record<string,()=>ModelData>={
   umbrella:thing((c,r)=>{
     const top=.86,k=c.bone("Canopy",r,[0,top,0]),R=.6,drop=.21;c.on(r).pen(r,metal,"#4a4c52").tube([[0,-.1,0,.006],[0,top+.07,0,.0045]],8,[0,0,1]);
@@ -283,6 +285,7 @@ export const props:Record<string,()=>ModelData>={
   card:thing((c,r)=>{const s=sheets.card;c.on(r).pen(r,gloss,"#e0a520").brick(s.x,s.y,0,s.w,s.h,s.d*1.7,.06)}),
   bill:leaf("bill"),account:leaf("account"),
   // Mrs. Gupta's reading glasses come with the page: they are on Khan's nose for as long as he has it. See `carried`.
+  // Mrs. Gupta's reading glasses come with the page: they are on his nose for as long as he has it. See `carried`.
   form:thing((c,r)=>{frames(c,c.bone("Specs",r,[0,0,0]));page(c,r,"form")}),glasses:thing((c,r)=>frames(c,r)),
   // Reel nine: a tin with a lid, as wide as two hands.
   can:thing((c,r)=>{const s=sheets.can,R=s.w/2;for(const [a,b,w,tint] of [[-s.d*.9,0,R-.003,"#9aa2aa"],[-.004,s.d*.9,R,"#c3cad0"]] as const){c.on(r).pen(r,metal,tint);const ring=(u:number,w:number,z:number):[number,number,number]=>[s.x+sin(u*PI*2)*w,s.y+cos(u*PI*2)*w,z];c.sheet(30,2,(u,v)=>ring(u,w,v?b:a),true);for(const z of [a,b])c.sheet(30,2,(u,v)=>ring(u,v?.001:w,z),true)}}),
