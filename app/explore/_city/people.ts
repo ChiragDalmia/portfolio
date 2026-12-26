@@ -82,9 +82,11 @@ export class People {
     if(b.key!==key){if(b.key&&near){const from=b.key==="down";settle(b,p,from?.95:air||key.startsWith("hit")?.13:g.ground&&b.key==="foot"?.16:.3)}b.key=key}
     if(b.fade>0){b.fade=max(0,b.fade-dt/b.ease);blend(b,p,smooth(b.fade))}
     // Getting up goes by way of hands and knees.
-    if(b.rise>0){b.rise=max(0,b.rise-dt/.95);this.kneel(p,smooth(clamp(b.rise*1.6)))}
+    const rising=b.rise;if(rising>0){b.rise=max(0,rising-dt/1.15*(go>3?1.6:1));this.kneel(p,smooth(clamp(rising*1.7)))}
     this.face(b,g,dt,t,near,false);
     p.solve(joints,hip);
+    // Whatever is lowest rests on the ground while they do.
+    if(rising>0&&walks){let low=9;for(const j of low4)low=min(low,p.p[j*3+1]);p.y-=(low-.075)*smooth(clamp(rising*4))/hip;p.solve(joints,hip)}
     b.firm+=((walks&&b.rise<.4?1:0)-b.firm)*(1-exp(-dt*(walks?18:30)));
     if(near&&b.firm>.02){b.feet.plant(p,joints,{x:g.x,y:g.y,z:g.z,yaw:g.yaw,size,go,dt,floor:(x,z)=>floor(x,z,g.y),firm:b.firm});b.feet.apply(p,joints,g.yaw,size,b.firm,0,bob,0)}else b.feet.fresh=true;
     b.fist+=(+(!!g.guard||g.swing>0)-b.fist)*(1-exp(-dt*(g.swing>0?26:11)));if(b.fist>.02&&near)this.fists(b,p,joints,g,t);
@@ -117,7 +119,7 @@ export class People {
   }
   // Front crawl when there is somewhere to go, treading water when there is not.
   private swim(p:Pose,b:Soul,go:number,t:number){
-    const k=smooth(clamp(go/2.2)),u=t*(3.6+go*.55);b.mood=0;p.start();p.even();p.left=p.right=0;p.x=0;p.y=mix(.42,.94,k)+.02*sin(t*2.1);p.z=mix(0,-.1,k);p.set(PELVIS,mix(.12,1.42,k),mix(0,.18*sin(u),k),mix(0,.16*sin(u),k));p.set(SPINE,mix(.05,-.08,k));p.set(CHEST,mix(.05,-.1,k),k*.22*sin(u));p.set(NECK,mix(-.1,-.35,k));p.set(HEAD,mix(-.1,-.55,k),k*.35*max(0,sin(u-.4)));
+    const k=smooth(clamp(go/2.2)),u=t*(3.6+go*.55);b.mood=0;p.start();p.even();p.left=p.right=0;p.x=0;p.y=mix(.5,1.06,k)+.02*sin(t*2.1);p.z=mix(0,-.1,k);p.set(PELVIS,mix(.12,1.42,k),mix(0,.18*sin(u),k),mix(0,.16*sin(u),k));p.set(SPINE,mix(.05,-.08,k));p.set(CHEST,mix(.05,-.1,k),k*.22*sin(u));p.set(NECK,mix(-.1,-.35,k));p.set(HEAD,mix(-.1,-.55,k),k*.35*max(0,sin(u-.4)));
     for(const i of [0,1]){const m=i?-1:1,a=u+(i?PI:0),kick=sin(a*2.1);
       p.set(THIGH[i],mix(-.75+.3*sin(t*4.2+i*PI),-.08+.26*kick,k),0,m*mix(.35,.03,k));p.set(CALF[i],mix(1.05+.4*sin(t*4.2+i*PI+1),.22-.2*sin(a*2.1+.6),k));p.set(FOOT[i],mix(.5,.95,k));
       const turn=((a%(2*PI))+2*PI)%(2*PI),over=turn<PI?mix(-3.0,-.1,turn/PI):mix(-.1,3.28,(turn-PI)/PI);
@@ -215,6 +217,7 @@ export class People {
   }
   dispose(){this.gone=true;for(const n of [...this.casts.keys()])this.drop(n);this.group.removeFromParent()}
 }
+const low4=[...TOE,...FOOT,...CALF,...HAND];
 // Turn the whole body about its feet, by turning the hips and moving them along.
 function turnAll(p:Pose,x:number,_y:number,z:number){turnBone(p,PELVIS,x,0,z);p.z+=Math.sin(x)*p.y*.55;p.x-=Math.sin(z)*p.y*.8}
 // A turn on top of the one a bone already has, in its parent's frame.

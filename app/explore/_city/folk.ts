@@ -15,7 +15,7 @@ export type Frame={at:T.Matrix4;steer:number;mount?:Mount;pivot?:T.Vector3;turn?
 // The bodies each kind of person comes in. A name in the town goes before a trade.
 const looks:Record<string,string>={
   khan:"khan",moxie:"moxie",skeet:"skeet",duke:"duke",nana:"nana",ferro:"ferro",gupta:"gupta",blair:"blair",
-  surfer:"swim wave sun blond",influencer:"glam disco mint plum",kid:"boy lad girl",gym:"gym fit swim",retiree:"tweed argyle vest blair cardigan",lifeguard:"gym swim fit",tourist:"polo rose sky tee brown pink max",
+  surfer:"swim wave sun blond",influencer:"glam disco mint plum",kid:"boy lad girl",gym:"gym fit swim",retiree:"tweed argyle vest blair cardigan",lifeguard:"gym swim fit",tourist:"polo rose sky tee brown pink",
   detector:"vest argyle polo",yogi:"fit mint sun",dancer:"disco glam zipper hood",suit:"navy black exec blair waistcoat shirt",foodie:"cardigan sky rose plum red shirt",skater:"zipper hood track cowl lad",preacher:"waistcoat tweed",mime:"black",
   goon:"black duke waistcoat",cop:"patrol",crew:"worker",mechanic:"worker",clerk:"shirt exec tee",sailor:"ferro",
 };
