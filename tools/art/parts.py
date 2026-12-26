@@ -1,5 +1,5 @@
 """Turned, lofted, pressed and padded parts, and the model they are put into."""
-import json, struct
+import json, os, struct, subprocess, tempfile
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -189,11 +189,22 @@ def order(T):
 def oct(n):
     n=n/np.abs(n).sum(1,keepdims=True);q=n[:,:2].copy();low=n[:,2]<0;s=np.where(q>=0,1,-1);q[low]=((1-np.abs(n[:,1::-1]))*s)[low];return q
 GRID=4000
-def pack(m):
+def thin(m,pieces,most):
+    """Hands every piece to thin.mjs and takes back the triangles that stay."""
+    with tempfile.TemporaryDirectory() as d:
+        a,b=os.path.join(d,"a"),os.path.join(d,"b")
+        with open(a,"wb") as f:
+            f.write(struct.pack("<2i",len(pieces),most))
+            for P,N,A,U,T,n in pieces:f.write(struct.pack("<3i",len(P),len(T),n)+P.astype("<f4").tobytes()+np.c_[N,A,U[:,0]].astype("<f4").tobytes()+T.astype("<i4").tobytes())
+        subprocess.run(["node",os.path.join(os.path.dirname(os.path.abspath(__file__)),"thin.mjs"),a,b],check=True);v=np.fromfile(b,"<i4")
+    m.off,at,out=v[0]/1000,1,[]
+    for p in pieces:n=v[at];out.append(v[at+1:at+1+n*3].reshape(-1,3));at+=1+n*3
+    m.left=sum(len(t)*p[5] for t,p in zip(out,pieces));return out
+def pack(m,most=0):
     """A model as bytes: a list of parts, then each kind of number on its own, as steps from the one before."""
     names=[j[0] for j in m.joints];group={}
     for i,(P,N,T,stuff,j,twin,uv) in enumerate(m.parts):group.setdefault((stuff,j if type(j) is tuple else (j,),bool(twin),type(j) is tuple),[]).append(i)
-    clear=lambda g:STUFF[g[0]][0] in("glass","lens","red");used=sorted({g[0] for g in group});parts=[];pos,nor,ao,uvs,idx=[],[],[],[],[]
+    clear=lambda g:STUFF[g[0]][0] in("glass","lens","red");used=sorted({g[0] for g in group});parts=[];pieces=[];pos,nor,ao,uvs,idx=[],[],[],[],[]
     for g in sorted(group,key=lambda g:(clear(g),g[0],g[1])):
         P,N,A,U,T,n=[],[],[],[],[],0
         for i in group[g]:
@@ -202,7 +213,10 @@ def pack(m):
             P.append(p);N.append(q);A.append(m.ao[i]);U.append(uv if uv is not None else np.zeros((len(p),2)));T.append(t+n);n+=len(p)
         P,N,A,U,T=[np.concatenate(k) for k in(P,N,A,U,T)];N[np.isnan(N).any(1)]=(0,1,0)
         # The same corner is kept once.
-        key=np.c_[np.round(P*GRID),np.round(oct(N)*2047),np.round(A*63),np.round(U*255)].astype(int);_,f,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);T=inv.reshape(-1)[T];T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])];T,keep=order(T);key=key[f][keep]
+        key=np.c_[np.round(P*GRID),np.round(oct(N)*2047),np.round(A*63),np.round(U*255)].astype(int);_,f,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);T=inv.reshape(-1)[T];T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])];pieces.append([P[f],N[f],A[f],U[f],T,(2 if g[2] else 1)*len(g[1]),key[f],g])
+    for (*_,T,_,key,g),fit in zip(pieces,thin(m,[p[:6] for p in pieces],most) if most else [p[4] for p in pieces]):
+        if not len(fit):continue
+        T,keep=order(fit);key=key[keep]
         parts.append([used.index(g[0]),[names.index(j) for j in g[1]],int(g[2]),len(key),len(T)*3]+([1] if key[:,6:].any() else []));pos.append(key[:,:3]);nor.append(key[:,3:5]);ao.append(key[:,5]);uvs.append(key[:,6:] if key[:,6:].any() else key[:0,6:])
         top=0;code=[]
         for v in T.ravel():
