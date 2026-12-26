@@ -75,6 +75,12 @@ test("the taxi never comes through the camera on the way out, and the road ahead
   while(!s.done){b.step();const f=s.film,c=g.vehicle("taxi");if(!f||s.step!==16||!f.i)continue;for(const aspect of [2,.46]){const l=f.view(s,false,aspect);if(!l)continue;const [x,y,z]=l,d=Math.hypot(x-c.x,z-c.z);assert.ok(d>2.4||y>c.y+3||f.i===2&&aspect<1/* it rides with them */,"the lens is "+d.toFixed(1)+" m from the taxi in shot "+f.i);for(const o of g.cars)assert.ok(o===c||f.i===1||y>o.y+3.4||Math.hypot(x-o.x,z-o.z)>2.2,"the lens goes through "+o.model+" in shot "+f.i)}}
   const c=g.riding,x=Math.sin(c.yaw),z=Math.cos(c.yaw);for(const o of g.cars)if(o!==c){const ahead=(o.x-c.x)*x+(o.z-c.z)*z;assert.ok(!(ahead>0&&ahead<25&&Math.abs((o.x-c.x)*z-(o.z-c.z)*x)<1.8),"something stands in front of him")}
 });
+test("the last look at the taxi goes through no parcel, palm or cone on the curb",()=>{
+  const h=open("wanted",{take:13,limit:200,films:"watch"}),{story:s,game:g,b}=h;b.press("Open the clapperboard",at(spots.read),walk);while(s.step<15)b.step();write(h);let seen=0;
+  const all=[...g.plan.parcels.map(p=>({...p,kind:"parcel"})),...g.plan.props],top={parcel:2.3,cone:.8};
+  while(!s.done){b.step();const f=s.film;if(!f||s.step!==16||f.i!==3)continue;seen++;for(const aspect of [2,.46]){const [x,y,z]=f.view(s,false,aspect);for(const o of all)assert.ok(Math.hypot(o.x-x,o.z-z)>1.1||y>o.y+(top[o.kind]??9),"the lens is in a "+o.kind+" at "+f.t.toFixed(2))}}
+  assert.ok(seen>300);
+});
 test("the call sheet names whoever is in the picture, and the last look at the two of them is into the sun",()=>{
   const h=open("wanted",{take:13,limit:200,films:"watch"}),{story:s,game:g,b}=h;b.press("Open the clapperboard",at(spots.read),walk);while(s.step<15)b.step();write(h);let last=0,sun=0;
   // How far off the middle of the picture somebody is, as a part of half its width.

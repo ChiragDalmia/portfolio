@@ -75,6 +75,11 @@ test("it is the same man all along: he sleeps under the hat, and takes it off hi
   b.watch.push(()=>{if(s.step>3)return;const v=vale();assert.ok(gap(v,c())<2,"nobody in his seat at step "+s.step);assert.equal(v.hold,"hat");if(seen.at(-1)!==v.clip)seen.push(v.clip)});
   chase(h,1);h.film();b.wait(1);assert.deepEqual(seen,["slump","sit"]);assert.ok(!g.actor("guest2"));
 });
+test("the reveal is aimed from its first picture, however hard she was turning",()=>{
+  const aim=(s,c)=>{const [x,y,z,tx,ty,tz]=s.film.view(s),a=Math.atan2(tx-x,tz-z)-c.yaw;return [Math.atan2(Math.sin(a),Math.cos(a)),Math.atan2(ty-y,Math.hypot(tx-x,tz-z))].map(n=>n*180/Math.PI)};
+  for(const lean of [-.35,.35]){const h=open("boat",{take:1,films:"watch",limit:200}),{b,story:s,game:g}=h,c=g.vehicle("boat"),seen=[];chase(h,1);Object.assign(c,{roll:lean,spin:-lean*3});
+    while(s.film.i<1){b.step();if(!s.film.i)seen.push(aim(s,c))}const end=seen.at(-1);for(const [i,p] of seen.entries())assert.ok(Math.hypot(p[0]-end[0],p[1]-end[1])<8,"picture "+i+" is "+[p[0]-end[0],p[1]-end[1]].map(Math.round)+" degrees off")}
+});
 test("Take him to his yacht can be read, and is not over until he is at the stern",()=>{
   const h=open("boat",{take:3,films:"watch"}),{b,town,story:s,game:g}=h,yacht={x:352,z:160};let shown=0;b.watch.push(()=>{if(town.todo==="Take him to his yacht")shown+=1/60});
   chase(h,3);assert.ok(shown>2.5,"on screen for "+shown);assert.ok(gap(g.hero,yacht)<12,"it ends "+gap(g.hero,yacht)+" m away");

@@ -318,8 +318,8 @@ const reads=(s:Story,g:Game,shot:Shot,i:number)=>{
 };
 // Behind the taxi as the game would stand, so that the last picture of the film is the first one of his.
 const behind=(s:Story,tall=false):Look=>{const c=s.go("taxi"),x=Math.sin(c.yaw),z=Math.cos(c.yaw),far=tall?8.6:7.6;return [c.x-x*far,c.y+3.3,c.z-z*far,c.x,c.y+1.7,c.z,tall?78:59]};
-// Beside it first, looking across the taxi into the sun over the water, and then round to where he drives from.
-const swing=(s:Story,tall=false):Look=>{const c=s.go("taxi"),k=smooth((s.film!.t-3.6)/2.4),a=[c.x-8.9,c.y+1.5,c.z-2.4,c.x,c.y+(tall?1.9:1.7),c.z+(tall?.3:.7),tall?66:44],b=behind(s,tall);return a.map((n,i)=>mix(n,b[i]!,k)) as Look};
+// Beside it first, looking across the taxi into the sun over the water, and then round to where he drives from. It runs over the curb: a meter further out are the palms, and the parcel somebody lost at z -340.
+const swing=(s:Story,tall=false):Look=>{const c=s.go("taxi"),k=smooth((s.film!.t-3.6)/2.4),a=[c.x-7.4,c.y+1.5,c.z-1.9,c.x,c.y+(tall?1.9:1.7),c.z+(tall?.3:.7),tall?76:52],b=behind(s,tall);return a.map((n,i)=>mix(n,b[i]!,k)) as Look};
 // The first lines are read over everybody waving, the next through the windscreen, and the last one has the strip to itself.
 // Whoever stopped for him is gone on the cut: the lens rides ahead of the taxi, and would go straight through them.
 const road=(s:Story,g:Game)=>{const c=s.go("taxi"),way=[c,...s.to?[s.to]:[],...out.slice(s.n.leg)],on=(o:Point,[a,b]:Point[])=>{const x=b.x-a.x,z=b.z-a.z,k=clamp(((o.x-a.x)*x+(o.z-a.z)*z)/(x*x+z*z||1),0,1);return Math.hypot(o.x-a.x-x*k,o.z-a.z-z*k)<4.2};
@@ -339,7 +339,8 @@ const cabin=(s:Story,a:number,b:number,up:number,eye:number,fov:number,aim=0):Lo
 const drive:Step={
   film:[
     // The end of the first day.
-    {fade:"in",say:["wanted-drive-1","wanted-drive-2","wanted-drive-3"],from:s=>cabin(s,2.9,.5,1.5,1.24,36),to:s=>cabin(s,2.6,.2,1.48,1.26,36),tall:(s,k)=>cabin(s,mix(3,2.7,k),.1,1.55,1.2,56),begin(s,g){cue(g,g.hero,1,"music:chorus");for(const id in wave)stand(s,id,wave[id]);clear(g);for(const c of [...g.cars])if(c.driver==="npc"&&c.x>-12&&c.x<34&&c.z>-456&&c.z<-392)g.cars.splice(g.cars.indexOf(c),1);trolley(s,-35.2,-462.4,.8,false);seat(s,g,-24.4,-452.4,.8);s.n.leg=0}},
+    {fade:"in",say:["wanted-drive-1","wanted-drive-2","wanted-drive-3"],from:s=>cabin(s,2.9,.5,1.5,1.24,36),to:s=>cabin(s,2.6,.2,1.48,1.26,36),// A phone gets in with them, on Khan's side, or half of the picture is roof and dash.
+      tall:(s,k)=>cabin(s,.85,mix(-.52,-.44,k),1.45,.92,98,-.12),begin(s,g){cue(g,g.hero,1,"music:chorus");for(const id in wave)stand(s,id,wave[id]);clear(g);for(const c of [...g.cars])if(c.driver==="npc"&&c.x>-12&&c.x<34&&c.z>-456&&c.z<-392)g.cars.splice(g.cars.indexOf(c),1);trolley(s,-35.2,-462.4,.8,false);seat(s,g,-24.4,-452.4,.8);s.n.leg=0}},
     waving,glass,strip,
   ],
   // He is at the wheel, there is somebody in the other seat, and the road is empty. Everything after this is his.

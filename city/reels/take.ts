@@ -176,16 +176,17 @@ function drive(s:Story,g:Game,dt:number,lap:number):boolean|"fail"|void{
   if(race.go)knots(s,g,o,dt);
   // The board.
   const n=s.n,l=race.place;Object.assign(n,{place:l,lap:race.lap,laps,gap:race.gap,wear:me.wear});post(s,o);s.heat=o.pit?0:clamp(.35+race.lap*.13+(l<=3?.12:0));
-  if(me.done){const done=race.cars.filter(q=>q.done&&q.done<=me.done).length+1;n.place=done;if(done>3)return fail(s,o);s.town.games.best.final=done;return true}
+  if(me.done){const done=race.cars.filter(q=>q.done&&q.done<=me.done).length+1;n.place=done;if(done>3)return fail(s,o,lap);s.town.games.best.final=done;return true}
   // The other two steps on the podium are gone and he is nowhere near.
-  if(race.cars.filter(q=>q.done).length>2&&(race.time-race.order[2].done>9||me.s<race.track*(laps-.2)))return fail(s,o);
+  if(race.cars.filter(q=>q.done).length>2&&(race.time-race.order[2].done>9||me.s<race.track*(laps-.2)))return fail(s,o,lap);
   talk(s,g,o,c,dt,{slide,half,v,off:Math.abs(me.o)>half+1.1});
   if(lap<laps&&me.s>=race.track*lap&&!o.pit)return true;
 }
-// The joke, then where he came and the one thing to do about it. The wall only hears about it if he hit one.
+// The joke, then where he came and the one thing to do about it. The wall only hears about it if he hit one,
+// and the tires only if Nana will call him in on the lap he starts again from: the third starts on rain tires, and the last has no stop left.
 const sheets:[string,string][]=[["Fourth","Close. They do not interview close."],["Once more","Everybody was very brave. Three of them were faster."],["Cut!","The car would like the wall to know it is sorry."]];
-function fail(s:Story,o:Run):"fail"{
-  const {me,wet,place:p}=o.race,[title,joke]=sheets[p===4?0:o.wall?2:1],why=me.tyre!=="wet"&&wet>.4?" Dry tires, wet road: stop when Nana calls.":me.wear>.95?" The tires were gone: stop when Nana calls.":"";
+function fail(s:Story,o:Run,lap:number):"fail"{
+  const {me,wet,place:p}=o.race,[title,joke]=sheets[p===4?0:o.wall?2:1],why=lap<3&&me.tyre!=="wet"&&wet>.4?" Dry tires, wet road: stop when Nana calls.":lap<laps&&me.wear>.95?" The tires were gone: stop when Nana calls.":"";
   s.now!.lost=[title,`${joke} P${p}. Top three needed.${why}`];return "fail"}
 
 function talk(s:Story,g:Game,o:Run,c:Vehicle,dt:number,at:{slide:number;half:number;v:number;off:boolean}){

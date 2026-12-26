@@ -52,6 +52,10 @@ test("he can walk out of the shop and find it as he left it",()=>{
   const h=open("sideb",{take:7,limit:300});behind(h);serve(h,undefined,22);const {b,town}=h;go(h,()=>town.room.at(-1.4,9.7));b.press("Go outside",()=>town.room.at(0,.3),{near:.4,seconds:20});b.wait(.1);assert.ok(h.game.hero.z<-123,"clear of the awning");b.wait(2);assert.match(town.todo,/Go into/);
   behind(h);serve(h);assert.equal(h.story.step,8);
 });
+test("after another take in the shop the coupe is still out in the street, once",()=>{
+  for(const take of [7,9]){const h=open("sideb",{take,limit:120}),{b,game:g,story:s,town}=h;b.wait(1);assert.ok(town.room);s.lose();h.retry();b.wait(.5);assert.ok(town.room,"another take starts inside");town.exit();b.wait(.5);
+    const l=g.cars.filter(c=>c.id==="b-coupe");assert.equal(l.length,1,l.length+" coupes at "+take);assert.ok(gap(l[0],{x:-114.5,z:-126.2})<3,"it is at "+[l[0].x,l[0].z])}
+});
 test("reading while Pip looks is noticed, three times at most",()=>{
   const h=open("sideb",{take:9,limit:200});while(!h.town.menu)h.b.step({act:true});assert.equal(h.log.lines.filter(l=>/peek/.test(l)).length,2);h.retry();h.b.wait(.3);assert.ok(h.town.room.at(-3.45,10.25).x-h.game.hero.x<.1,"another take starts with the list in front of him");read(h);h.film();h.b.wait(1);assert.ok(h.log.won);
 });

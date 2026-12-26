@@ -152,7 +152,9 @@ export class Play {
     if(film?.wait){if((film.held+=dt)<6&&this.scene.short(t))return;film.wait=false}
     // A door opens on the dark for as long as the room behind it is still on its way.
     if(t.room&&!this.scene.indoors){this.scene.send();return}
-    this.between.mark(g);const cmd:Command=this.controls.sample();t.step(dt,cmd);
+    this.between.mark(g);const cmd:Command=this.controls.sample(),{cuts}=this.story;t.step(dt,cmd);
+    // Nobody is halfway from the last shot to this one.
+    if(this.story.film&&this.story.cuts!==cuts)this.between.list=[];
     // After the black of a slow start, the moment before the first shot is black too.
     const on=this.story.film;if(on)on.wait=on.i<0?t.hold>0&&this.story.cuts<2||this.scene.short(t):!on.i&&on.t<=dt&&this.scene.short(t);
     if(Math.abs(cmd.x)+Math.abs(cmd.y)>.2)this.roamed+=dt;

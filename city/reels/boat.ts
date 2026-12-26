@@ -127,7 +127,8 @@ const tour:Step={busy:true,mark:[out[0],out[1],out[2],"boat"],spots:unhook,
 const reveal:Step={busy:true,begin:s=>{s.song="hush";guests(s,0)},
   film:[
     // A hat, asleep. Then it sits up, and a hand comes up and takes it off, and it was him all along.
-    {from:rig([1.68,1.9,-.38],[.14,1.38,-1.24],43),to:rig([1.55,1.8,-.38],[.2,1.36,-1.24],40),for:2,begin:s=>{const c=boat(s);s.drive(c.x+Math.sin(c.yaw)*80,c.z+Math.cos(c.yaw)*80,2)},hand:.4,tick:seat},
+    {from:rig([1.68,1.9,-.38],[.14,1.38,-1.24],43),to:rig([1.55,1.8,-.38],[.2,1.36,-1.24],40),for:2,begin:s=>{const c=boat(s);// She comes upright on the cut. Still leaning out of the turn, she would tip the camera at the sky or the floor.
+      Object.assign(c,{spin:0,roll:0});seat(s);s.drive(c.x+Math.sin(c.yaw)*80,c.z+Math.cos(c.yaw)*80,2)},hand:.4,tick:seat},
     {from:rig([1.6,1.5,-.05],[.42,1.33,-1.15],38),to:rig([1.45,1.5,-.1],[.45,1.36,-1.15],34),for:5.6,begin:s=>{s.n.vale=1;s.pose("vale","sit","hat");s.say("boat-guest-1",1.6)},hand:.4,tick:seat},
     {from:rig([1.35,1.65,.05],[.2,1.3,-1.25],43),to:rig([1.25,1.63,-.02],[.2,1.32,-1.25],40),say:["boat-guest-2","boat-guest-3"],hand:.4,tick:seat},
     {from:rig([.75,2,2.6],[.2,1.38,-.8],32),to:rig([.7,1.96,2.3],[.2,1.4,-.8],30),say:["boat-guest-9"],hand:.4,tick:seat},

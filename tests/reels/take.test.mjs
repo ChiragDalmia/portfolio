@@ -113,6 +113,12 @@ test("leaving the road never strands him: cut a corner, press Reset, or stay los
 
 test("a lost race says where he came and what it needed",()=>{const h=open("take",{take:3});for(let i=0;i<300&&!h.town.menu;i++)h.b.wait(1);assert.match(h.town.menu.text,/P\d\. Top three needed\./)});
 
+test("a lost race only talks about tires he can do something about on the lap he starts again from",()=>{
+  // Parked on the last lap, or on the third: he starts again on the right tires. Out on dry ones in the rain on the second, he has a call to wait for.
+  for(const [take,far,hint] of [[5,0,false],[4,0,false],[3,1.75,true]]){const h=open("take",{take,limit:900}),p=racer(h,{skill:.9,pits:[]});h.b.wait(.3);const c=h.game.vehicle("nine");let s=0;
+    if(far)for(let i=0;i<60*90&&s<(far-1)*r.total;i++){p.step();s=find(r,c,-1).s}for(let i=0;i<300&&!h.town.menu;i++)h.b.wait(1);assert.match(h.town.menu.text,/Top three needed/);assert.equal(/tires/.test(h.town.menu.text),hint,"lap "+(take-1)+": "+h.town.menu.text)}
+});
+
 test("the way into the pits is not called a mistake",()=>{const h=open("take",{limit:900}),p=racer(h,{skill:.9,shaky:.05});let told=0;h.film();h.b.watch.push(()=>{for(const e of h.game.events)if(e.kind==="line"&&e.who.startsWith("take-wide")){const c=h.game.vehicle("nine");if(c&&c.x<18&&c.z>-505&&c.z<-425)told++}});for(let i=0;i<600*60&&h.story.step<5&&!h.town.menu?.rows[0].text.includes("more");i++)p.step();assert.equal(told,0)});
 
 test("a lost race only blames the wall if he hit one",()=>{for(const hit of [false,true]){const h=open("take",{take:3});h.b.wait(.3);if(hit)for(let i=0;i<60;i++)h.b.step({x:1,y:1,sprint:true});for(let i=0;i<300&&!h.town.menu;i++)h.b.wait(1);

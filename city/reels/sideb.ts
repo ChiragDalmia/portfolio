@@ -244,8 +244,8 @@ class Shop {
   }
 }
 const shops=new WeakMap<Story,Shop>(),here=(s:Story)=>{let k=shops.get(s);if(!k)shops.set(s,k=new Shop(s));return k};
-// Beside the coupe, and in through the door by itself on a second take.
-const arrive=(s:Story)=>{if(!s.game.vehicle("b-coupe"))coupe(s,-114.5,-126.2,west)},enter=(s:Story)=>{const t=s.town,d=t.site("mango"),n=s.n;if(d&&!t.room&&n.cold){n.cold=0;t.enter(d)}
+// Beside the coupe, and in through the door by itself on a second take. That one starts out on the street, or the coupe would be parked in the shop.
+const arrive=(s:Story)=>{if(s.cold&&s.town.room)s.town.exit();if(!s.game.vehicle("b-coupe"))coupe(s,-114.5,-126.2,west)},enter=(s:Story)=>{const t=s.town,d=t.site("mango"),n=s.n;if(d&&!t.room&&n.cold){n.cold=0;t.enter(d)}
   // Out again, and a step clear of the awning, or the edge of it lies right across the picture.
   if(n.in&&!t.room)s.game.hero.z-=1.3;n.in=+!!t.room};
 // He is sent in here, so the door comes before the car, even one that is parked right up against it.
