@@ -23,7 +23,7 @@ export type Paper="open"|"close"|"move"|"pin"|"stamp"|"over";
 const steps=[0,.45,.72,1],halls:Hall[]=["open","street"];
 type Mix={stage:Stage;bank:Bank;beach:Beach;traffic:Traffic;rider:Rider;groove:Groove;talk:Talk;booth:Booth;foley:Foley};
 // The song each mission is heading for, drawn early so that it can start on time.
-const ahead:Record<string,string>={drive:"take",sheet:"rain",wrecks:"strip",bolt:"hush",sideb:"rain",weather:"clouds",unit:"rain",take:"final",wanted:"home"};
+const ahead:Record<string,string>={drive:"take",sheet:"strip",wrecks:"strip",bolt:"hush",sideb:"rain",weather:"clouds",unit:"rain",take:"final",wanted:"home"};
 const quiet=(m?:object)=>!!m&&"end" in m&&m.end==="quiet";
 // The whole city by ear. Without a sound card or a worklet it says nothing.
 export class Sound {

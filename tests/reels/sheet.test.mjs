@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { lane } from "../../city/rooms.ts";
-import { bays,limits,load } from "../../city/school.ts";
+import { bays,limits,load,rule } from "../../city/school.ts";
 import { idle } from "../../city/game.ts";
 import * as story from "../../city/reels/index.ts";
 import { Town } from "../../city/town.ts";
@@ -24,7 +24,7 @@ const lap=({b,town,game},cap=12,off=0)=>{
 const play=h=>{h.film();away(h);h.film();sort(h);h.film();h.film();h.b.wait(.3);lap(h);h.film()};
 const end=h=>{for(let i=0;i<40&&!h.log.won;i++)if(h.story.film)h.film();else h.b.wait(.25)};
 // Everything the scene brought is taken away again once he has gone.
-const tidy=({town,game})=>{for(const id of ["bays","ninth","cart","photos","drum0","plate6","mat","course","dolly","crane","pass","twin","ferry"])assert.ok(!game.sets.has(id),id+" was left behind");assert.equal(town.school.now,"")};
+const tidy=({town,game})=>{for(const id of ["bays","ninth","cart","photos","drum0","plate6","mat","course","dolly","crane","twin","ferry"])assert.ok(!game.sets.has(id),id+" was left behind");assert.equal(town.school.now,"")};
 
 test("the scene is played through, watched and skipped, in good time",()=>{
   const a=through("sheet",play,{seconds:420}),b=through("sheet",play,{seconds:500,films:"watch"});
@@ -41,6 +41,32 @@ test("every mark is a place to wake up in, and it is the same place",()=>{
     assert.equal(warm.story.step,cold.story.step);assert.deepEqual([...warm.game.sets.keys()].filter(k=>!/^(lot|photos|tenth|frames|view|cross|notice)$/.test(k)).sort(),[...cold.game.sets.keys()].filter(k=>!/^(lot|photos|tenth|frames|view|cross|notice)$/.test(k)).sort());
     if(take<6)for(const id of ["khan","moxie","invoice"]){const p=warm.game.city?.actor?.(id)??warm.game.actor(id),q=cold.game.city?.actor?.(id)??cold.game.actor(id);assert.ok(gap(p,q)<.6,take+" "+id+" stands somewhere else")}
     if(take===1)away(cold);if(take<=1)cold.film();if(take<=3){sort(cold);cold.film();cold.film()}cold.b.wait(.3);lap(cold);cold.film();end(cold);assert.ok(cold.log.won,"not from "+take);
+  }
+});
+test("a save made in the middle of a film opens on that film, and never on a test he has passed",()=>{
+  for(const take of [2,4,5,7]){
+    const h=open("sheet",{take});h.b.wait(.3);assert.equal(h.story.step,take);assert.ok(h.story.film,"no film at "+take);assert.equal(h.story.take,take);
+    if(take<3){h.film();sort(h)}if(take<5)h.film();if(take<6){h.film();h.b.wait(.3);lap(h)}h.film();end(h);assert.ok(h.log.won,"not from "+take);
+  }
+});
+test("with a drum in his arms he is shown the way to the bays, and before that both the drums and the bays are ahead of him",()=>{
+  const h=open("sheet",{take:3}),{b,town,game:g}=h,s=town.school;b.wait(.4);
+  const ahead=p=>Math.abs(wrap(Math.atan2(p.x-g.hero.x,p.z-g.hero.z)-g.hero.yaw));assert.ok(s.drums.every(d=>ahead(d)<.5));assert.ok([0,1,2].every(i=>ahead(s.bay(i))<.65));assert.match(town.note.text,/bays are by the sea/);
+  const d=s.drums[0];b.press("Pick up the "+load[d.is].toLowerCase(),()=>({x:d.x,z:d.z}),{near:.3,seconds:20});assert.ok(s.held);assert.ok(town.goal.x>62&&gap(town.goal,g.hero)>7,"no arrow with a drum");assert.ok([0,1,2,3].every(i=>gap(town.goal,s.bay(i))>3),"it gives the answer away");
+});
+test("he is told to stop where he has to stop",()=>{
+  const h=open("sheet",{take:1}),{b,story:s}=h,said=new Set();b.watch.push(()=>{if(s.step===1&&!s.film&&h.game.riding&&gap(h.game.hero,{x:49,z:-183})<25&&Math.hypot(h.game.riding.vx,h.game.riding.vz)>6)said.add(h.town.todo)});away(h);assert.deepEqual([...said],["Stop at Safe Enough"]);
+});
+test("the cone rules are up when he gets the wheel, there is a song, and it ends with the pass and no classroom",()=>{
+  const h=open("sheet",{take:5}),{b,town,story:s}=h;h.film();b.wait(.1);assert.equal(s.step,6);assert.equal(town.note.text,rule);assert.ok(town.note.until-h.game.time>6);assert.equal(s.song,"strip");assert.ok(s.heat<.7);
+  town.school.time=limits.cones-6;b.wait(.1);assert.ok(s.heat>.8,"nobody is worried");town.school.time=0;
+  town.school.pass("cones");assert.equal(s.step,7);assert.equal(s.song,"");assert.equal(s.film.dark,1);b.step();assert.equal(town.room,undefined);assert.ok(s.film.dark>.9);
+});
+test("the bill for a cone is true, whether one fell or not",()=>{
+  for(const hit of [false,true]){
+    const h=open("sheet",{take:5}),{b,town,log}=h,c=town.school;h.film();b.wait(.3);
+    if(hit){c.hits=1;c.hear("cone",0)}else{b.wait(8);assert.ok(!log.lines.some(l=>l.startsWith("sheet-cones-2")||l.startsWith("sheet-cones-3")));c.time=0;c.gate=7}
+    b.wait(8);assert.ok(log.lines.some(l=>l.startsWith(hit?"sheet-cones-2":"sheet-cones-3")),log.lines.join("|"));assert.ok(!log.lines.some(l=>l.startsWith(hit?"sheet-cones-3":"sheet-cones-2")));
   }
 });
 test("a wrong bay costs time, a slow hand costs the take, and it all starts again by itself",()=>{
@@ -86,9 +112,9 @@ test("what he is told when a take is lost is what happened",()=>{
   for(let i=0;i<2;i++)carry(h,s.drums[i],(s.drums[i].is+1)%4);said.length=0;late(2);assert.ok(said.some(t=>/cloud|introduced/.test(t)),"clouds: "+said.join("|"));
   assert.ok(!said.some(t=>/cone/i.test(t)));
 });
-test("the drum rolls ahead of him, and the yellow plate stops the right way up at Khan's feet",()=>{
+test("he has his hands on the drum, and the yellow plate stops the right way up at Khan's feet",()=>{
   const h=open("sheet",{take:3,films:"watch"}),{game:g,story:s}=h;let rolled=0;sort(h);
-  while(s.film&&s.step===4){if(s.film.i===0){const p=g.sets.get("ninth");assert.ok(p.z<g.hero.z-.6,"he is inside the drum");rolled++}h.b.step();if(s.film?.i===4){const p=g.sets.get("plate6"),k=s.who("khan");assert.ok(p.on&&gap(p,k)>.6&&gap(p,k)<1.4,"plate "+gap(p,k));assert.ok(Math.abs(wrap(p.yaw+Math.PI/2))<.05)}}
+  while(s.film&&s.step===4){if(s.film.i===0){const p=g.sets.get("ninth");assert.ok(p.z<g.hero.z-.6,"he is inside the drum");assert.ok(p.z>g.hero.z-.8,"he cannot reach it");rolled++}h.b.step();if(s.film?.i===4){const p=g.sets.get("plate6"),k=s.who("khan");assert.ok(p.on&&gap(p,k)>.6&&gap(p,k)<1.4,"plate "+gap(p,k));assert.ok(Math.abs(wrap(p.yaw+Math.PI/2))<.05)}}
   assert.ok(rolled>30);
 });
 test("somebody who dawdles is teased, and the clock runs no faster for it",()=>{

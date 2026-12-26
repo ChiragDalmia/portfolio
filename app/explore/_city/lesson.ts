@@ -2,7 +2,7 @@ import type { Paint,XYZ } from "../../../city/mesh";
 import { lane } from "../../../city/rooms";
 import { load } from "../../../city/school";
 import { Kit,cream,dark,pine,ply,steel } from "./kit";
-import { brush,car,hazard,plainly,sign,stencil,type,within,type Draw } from "./print";
+import { brush,car,hazard,plainly,sign,stencil,within,type Draw } from "./print";
 import type { Part,Prop } from "./props";
 
 // Call Sheet, as the camera sees it: eight drums with a name chalked on them, four bays with a sign you can read from the road,
@@ -64,9 +64,9 @@ function cloud(i:number):Prop{
   const cut=[0,.09,.2,.42,.62,.85],frames=[puff(5,.3,.35,.5,1),puff(10,.5,.9,1.3,2),puff(14,.62,1.35,1.9,3),puff(12,.4,1.8,2.5,4),puff(9,.2,2.3,3,5)];
   return {kit:kit(),moves:true,parts:frames.map((k,j)=>({kit:k,pose:p=>({show:p.t>=cut[j]&&p.t<cut[j+1],yaw:p.t*1.3})}))};
 }
-// The ninth drum. It lies on its side with its axis along x, and rolls towards +z.
+// The ninth drum. It lies on its side with its axis along x, and rolls towards +z. Below nothing `t` stands it up: -1 is straight, and either side of that it is on one edge.
 function ninth():Prop{
-  const k=kit(),lid=kit(),lay=(o:Kit,draw:()=>void)=>o.put(0,0,0,0,draw,0,Math.PI/2),pose:Part["pose"]=p=>p.on?{pitch:p.t}:{roll:.6};
+  const k=kit(),lid=kit(),lay=(o:Kit,draw:()=>void)=>o.put(0,0,0,0,draw,0,Math.PI/2),pose:Part["pose"]=p=>!p.on?{roll:.6}:p.t<0?{roll:-Math.PI/2+p.t+1,y:.13}:{pitch:p.t};
   lay(k,()=>{body(k,"#c2483a");round(k,.0,.372,.5,.32,sign(["NOTHING"],{bg:"#1c2126",ink:"#fbf7ea",font:plainly,pad:.2}),420);k.k("plain").cylinder(0,-.495,0,.31,.02,"#5b2620",18)});
   lay(lid,()=>{lid.k("plain").cylinder(0,.495,0,.33,.03,"#7e2f26",18);lid.k("chrome").cylinder(.16,.515,0,.05,.03,"#d5d9de",10)});
   // With the lid off, it is dark in there.
@@ -111,25 +111,6 @@ function mat():Prop{
 function twin():Prop{
   const k=kit();k.put(0,0,0,0,()=>{k.k("rubber").cylinder(0,-.11,0,.34,.22,"#17181c",18);k.k("chrome").cylinder(0,-.12,0,.2,.24,"#b9bfc7",10)},0,Math.PI/2);
   return {kit:kit(),moves:true,parts:[{kit:k,pose:p=>({pitch:p.t,show:p.on})}]};
-}
-// A stunt card: whoever it belongs to, photographed at the wrong moment by somebody who was laughing. `text` is the name on it.
-const terrible=(g:G,w:number,h:number)=>{
-  const u=w/100,oval=(x:number,y:number,a:number,b:number,c:string,tilt=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x*u,y*u,a*u,b*u,tilt,0,7);g.fill()},shape=(c:string,...p:number[])=>{g.fillStyle=c;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i]*u,p[i+1]*u);g.fill()};
-  g.save();g.beginPath();g.rect(0,0,w,h);g.clip();g.fillStyle="#8fcbd6";g.fillRect(0,0,w,h);for(let i=0;i<9;i++)shape("#ffffff66",108,8+i*14,60+i%3*9,11+i*14,108,12+i*14);
-  g.translate(0,h*.5-56*u);shape("#ff5a3c",12,125,20,96,40,86,62,87,82,98,90,125);shape("#c98f68",40,72,60,72,62,92,50,99,38,90);oval(50,54,22,28,"#dca67c",.12);oval(27,58,4,7,"#c98f68",.2);
-  // Hair with a train to catch.
-  shape("#3a2418",30,46,33,28,46,20,62,24,72,38,69,44,60,34,48,31,36,38);for(const [x,y,a,b] of [[66,30,96,14],[70,37,99,30],[62,25,86,4],[52,21,70,-2]])shape("#3a2418",x-7,y+2,a,b,x+4,y+9);
-  // One eye open, one eye not, and a mouth that can see it coming.
-  oval(41,47,7,7.6,"#fff");oval(42.5,48,2.6,3,"#1c120c");g.strokeStyle="#1c120c";g.lineCap="round";g.lineWidth=2.4*u;for(const [a,b,c,d] of [[56,44,68,49],[56,51,67,47],[33,35,47,33],[56,36,69,40]]){g.beginPath();g.moveTo(a*u,b*u);g.lineTo(c*u,d*u);g.stroke()}
-  oval(51,68,11,12.5,"#4a1518",.1);shape("#fff",42,60,60,62,58,65.5,43,63.5);oval(53,75,6.5,4.6,"#e2707a",.1);oval(34,60,5,3,"#e88f77");oval(66,63,5,3,"#e88f77");g.restore();
-};
-function pass():Prop{
-  const k=kit(),w=.34,h=.22;k.k("plain").box(0,0,-.004,w+.008,h+.008,.006,"#d99a12");  return {kit:k,moves:true,screens:[{at:[[0,0,.0005]],w,h,px:[1020,660],glow:.16,key:p=>p.text??"",draw:(g,a,b,p)=>{
-    g.fillStyle="#ffcb2e";g.fillRect(0,0,a,b);g.fillStyle=ink;g.fillRect(0,0,a,b*.19);sign(["STUNT CARD"],{bg:"",ink:"#ffcb2e",pad:.12})(g,a,b*.19);
-    within(g,a*.05,b*.26,()=>{g.fillStyle="#fffaf0";g.fillRect(-a*.012,-a*.012,a*.4+a*.024,b*.66+a*.024);terrible(g,a*.4,b*.66)});
-    within(g,a*.49,b*.27,()=>sign([(p.text||"DRIVER").toUpperCase()],{bg:"",ink,font:plainly,pad:.03,align:"left"})(g,a*.47,b*.2));g.fillStyle=ink;g.fillRect(a*.5,b*.48,a*.44,b*.007);
-    within(g,a*.49,b*.5,()=>sign(["DRUMS  8 OF 8","CONES  SOME"],{bg:"",ink,font:type,pad:.06,align:"left"})(g,a*.46,b*.2));
-    within(g,a*.73,b*.82,()=>{g.rotate(-.09);g.strokeStyle="#b3121d";g.lineWidth=b*.016;g.strokeRect(-a*.2,-b*.085,a*.4,b*.17);within(g,-a*.2,-b*.085,()=>sign(["CLEARED"],{bg:"",ink:"#b3121d",font:plainly,pad:.1})(g,a*.4,b*.17))})}}]};
 }
 // The yard behind Safe Enough, as a film crew left it. Drawn in the yard's own metres, whose x runs the other way.
 const fronts:[name:string,wall:string,trim:string][]=[["BANK","#d8cdb4","#5b5344"],["SOUP","#c96a4a","#fff1d6"],["TOWN HALL","#e9e2cf","#1f6f73"],["TOYS","#6f9fc4","#fff7e8"],["HOTEL","#8a4b5c","#ffe2a0"],["PETS","#7fae7a","#fff7e8"],["CINEMA","#3a4368","#ffcf5a"],["BAKERY","#e6b65a","#7c2f34"]];
@@ -204,4 +185,4 @@ function dolly():Prop{
   k.k("plain").cylinder(.2,.62,.1,.07,.8,dark,10);k.put(.2,1.28,.12,0,()=>{k.k("plain").box(0,0,0,.24,.3,.52,"#25272d");k.box(0,.24,-.08,.1,.2,.42,"#17181c");k.put(0,0,.34,0,()=>k.cylinder(0,0,0,.09,.22,"#101116",14,.11),Math.PI/2);k.box(0,.02,-.3,.1,.1,.12,"#c8372d");k.put(0,.1,.46,0,()=>k.quad([-.2,0,0],[.2,0,0],[.23,.05,.16],[-.23,.05,.16],"#17181c"))},.06);k.k("chrome").rod([.2,1.2,-.1],[.36,1.02,-.5],.014,steel,5);
   return {kit:k,moves:true};
 }
-export const lesson:Record<string,()=>Prop>={bays,ninth,photos,mat,twin,pass,course,dolly,crane,...Object.fromEntries([...load.map((_,i)=>["drum"+i,()=>drum(i)] as const),...tints.map((_,i)=>["cloud"+i,()=>cloud(i)] as const),...plates.map((_,i)=>["plate"+i,()=>plate(i)] as const)])};
+export const lesson:Record<string,()=>Prop>={bays,ninth,photos,mat,twin,course,dolly,crane,...Object.fromEntries([...load.map((_,i)=>["drum"+i,()=>drum(i)] as const),...tints.map((_,i)=>["cloud"+i,()=>cloud(i)] as const),...plates.map((_,i)=>["plate"+i,()=>plate(i)] as const)])};

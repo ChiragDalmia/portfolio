@@ -48,7 +48,8 @@ export class Film {
   // How black the picture is, from clear at nothing.
   get dark(){
     if(this.wait)return 1;
-    const now=this.shot;if(!now)return 0;const {fade}=now,k=.5;if(fade==="black"||now.card)return 1;
+    // It is black already in the tick before its first shot.
+    const now=this.shot??(this.done?undefined:this.shots[0]);if(!now)return 0;const {fade}=now,k=.5;if(fade==="black"||now.card)return 1;
     return Math.max(fade==="in"||fade==="both"?1-this.t/k:0,fade==="out"||fade==="both"?1-(this.len-this.t)/k:0,0);
   }
 }

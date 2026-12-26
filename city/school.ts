@@ -15,7 +15,7 @@ const tints=["#e8584a","#9a6be0","#8ccf5a","#ffb52e"];
 export const steps=["Enrolment","Identity","Training","Attendance","Assessment","Issuance","Verification"];
 const clues=["A learner signs up","Prove who is learning","Take the course","Show who turned up","Check what they know","Give out the credential","An employer checks it"];
 export const limits={labels:60,cones:26};
-export const half=3,slip=5;
+export const half=3,slip=5,rule="Follow the white line through every gate. Two cones is the most you may touch.";
 export type News="pick"|"throw"|"right"|"wrong"|"slow"|"gate"|"miss"|"cone"|"again"|"pass";
 export type Loss="late"|"hit"|"out";
 // A mission may borrow a test. It hears every move as it is made, with the number of the drum, bay, gate, cone or step, and brings its own words.
@@ -76,7 +76,7 @@ export class School {
   drive(by:Dress={},again=false){
     const t=this.town,g=t.game;t.close();if(!t.room)t.enter(t.doors.find(d=>d.kind==="school")!);if(!t.room)return;this.clear();if(t.room.kind!=="yard")t.swap("yard");this.open("cones",by,again);this.y=up;
     const r=t.room!,s=r.mark("start"),c=this.car=g.car("trainer","hatch",s.x,s.z,r.yaw-Math.PI/2,"#ffb52e",up);c.loan=c.keep=true;g.enter(c);Object.assign(g.hero,{x:c.x,y:c.y,z:c.z,yaw:c.yaw});
-    gates.forEach((_,i)=>{for(const k of [-1,1])this.cones.push(this.item("cone",this.post(i,k*half),"#ff8a3c",1.3,{gate:i,down:false,base:1.3}))});g.items.push(...this.cones);if(!again)t.tell("Follow the white line through every gate. Two cones is the most you may touch.");
+    gates.forEach((_,i)=>{for(const k of [-1,1])this.cones.push(this.item("cone",this.post(i,k*half),"#ff8a3c",1.3,{gate:i,down:false,base:1.3}))});g.items.push(...this.cones);if(!again)t.tell(rule);
   }
   // A point beside the middle of a gate, square to the line.
   post(i:number,side:number):Point{const a=lane(i+.9),b=lane(i+1.1),l=Math.hypot(b[0]-a[0],b[1]-a[1]);return this.town.room!.at(gates[i][0]+(b[1]-a[1])/l*side,gates[i][1]-(b[0]-a[0])/l*side)}
