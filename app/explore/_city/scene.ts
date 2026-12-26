@@ -17,7 +17,7 @@ import type { Indoors } from "./indoors";
 import { Lens } from "./lens";
 import { Plate,Talk } from "./lettering";
 import { Crowd } from "./folk";
-import { People } from "./people";
+import { late,People } from "./people";
 import { geometry,mirrorRig,type Light } from "./rig";
 import { Scenery,coastMap } from "./scenery";
 import { Notes,Sand } from "./sand";
@@ -110,7 +110,7 @@ export class Scene {
     dot.dispose();this.version++;tell?.(1);
   }
   // The weather, the inside of every room and the dust come after the first picture.
-  send(){if(!this.weather)this.staging??=Promise.all([import("./weather"),import("./indoors"),import("./effects"),import("../../../city/later")]).then(([a,b,c])=>{gear=[a.Weather,b.Indoors,c];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
+  send(){if(!this.weather)this.staging??=Promise.all([import("./weather"),import("./indoors"),import("./effects"),import("./doll"),import("../../../city/later")]).then(([a,b,c,d])=>{late.Doll=d.Doll;gear=[a.Weather,b.Indoors,c];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
   // Whatever could wait for the first picture, one piece a frame, and nothing at all in a frame that has cost more than most.
   later(spent:number){
     this.vehicles.release();

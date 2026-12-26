@@ -151,3 +151,12 @@ export class Feet {
     }
   }
 }
+// A turn whose left and up are given.
+export function frame(x:number[],y:number[],out:Float32Array){
+  const l=Math.hypot(...y)||1;const uy=y.map(v=>v/l),d=x[0]*uy[0]+x[1]*uy[1]+x[2]*uy[2];let ux=x.map((v,i)=>v-uy[i]*d);const m=Math.hypot(...ux)||1;ux=ux.map(v=>v/m);
+  const [a,b,c]=ux,[e,f,g]=uy,h=b*g-c*f,i=c*e-a*g,j=a*f-b*e,t=a+f+j;
+  if(t>0){const s=.5/Math.sqrt(t+1);out[3]=.25/s;out[0]=(g-i)*s;out[1]=(h-c)*s;out[2]=(b-e)*s}
+  else if(a>f&&a>j){const s=2*Math.sqrt(1+a-f-j);out[3]=(g-i)/s;out[0]=.25*s;out[1]=(e+b)/s;out[2]=(h+c)/s}
+  else if(f>j){const s=2*Math.sqrt(1+f-a-j);out[3]=(h-c)/s;out[0]=(e+b)/s;out[1]=.25*s;out[2]=(i+g)/s}
+  else{const s=2*Math.sqrt(1+j-a-f);out[3]=(b-e)/s;out[0]=(h+c)/s;out[1]=(i+g)/s;out[2]=.25*s}
+}
