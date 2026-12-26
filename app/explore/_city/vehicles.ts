@@ -27,7 +27,7 @@ class Kind {
 export class Vehicles {
   group=new T.Group();frames=new Map<string,Frame>();kinds=new Map<string,Kind>();states=new Map<string,State>();
   cells:Float32Array;fleet:T.DataTexture;rows:number;used=0;light:Light;small:boolean;blank:Level;free=false;shades:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;
-  wishes:{kind:Kind;level:number;rank:number}[]=[];busy=0;open=false;now=0;
+  wishes:{kind:Kind;level:number;rank:number}[]=[];busy=0;open=false;now=0;low=false;
   round:T.WebGLCubeRenderTarget;eyes:T.CubeCamera;side=0;turns=0;shared:Record<string,T.IUniform>;solid:T.ShaderMaterial;glass:T.ShaderMaterial;cast:T.ShaderMaterial;
   // Where the speed plate is fixed, ready to hand to a mesh.
   badge=new T.Matrix4();plated="";
@@ -98,7 +98,7 @@ export class Vehicles {
     for(const c of game.cars){const dx=c.x-lens.x,dy=c.y-lens.y,dz=c.z-lens.z,d=Math.hypot(dx,dy,dz);if(d<far&&(d<24||dx*to.x+dy*to.y+dz*to.z>-8))near.push({c,d})}
     // The nearest few are drawn down to the stitching.
     // On a phone that struggles nothing is, and only what stands within a few steps is drawn better than from far off.
-    near.sort((a,b)=>a.d-b.d);const low=rank>2,{small}=this;let best=small?+!low:low?1:3,good=low?small?3:7:small?5:11;const touch=small?8:13,close=small?low?15:26:46,mine=small&&low?1:2;
+    near.sort((a,b)=>a.d-b.d);const low=this.low=rank>2,{small}=this;let best=small?+!low:low?1:3,good=low?small?3:7:small?5:11;const touch=small?8:13,close=small?low?15:26:46,mine=small&&low?1:2;
     for(const {c,d} of near){
       const s=this.state(c),own=c.id===h.ride,seen=d*zoom,keep=s.level===2?1.25:1,fine=own?mine:best>0&&seen<touch*keep?2:good>0&&seen<close*(s.level===1?1.15:1)?1:0;if(fine===2)best--;else if(fine===1)good--;
       s.level=fine;this.one(c,s,game,dt,time,calm,night,wet,d,own?0:this.screen(s,c,lens,h,dt),fine,own);
@@ -133,7 +133,7 @@ export class Vehicles {
     this.fill(l,s,frame.at,row*width*4,{time,steer,spin:s.travel,prop:c.driver||own?time*31:0,heave,dive,lean:wheels?sway:lean},[lamps*(1.2+dark*9),lamps*(c.held?1:s.brake),blink*(hazard||(side>0?1:0)),blink*(hazard||(side<0?1:0)),lamps&&f<-.5?5:0,lamps*dark*1.5],c.harm,veil,clamp(Math.abs(f)/78),dark*lamps,frame);
     this.scars(c,row*width*4);const o=row*width*4;this.cells[o+59]=wet;this.cells[o+63]=boat||spec.kind==="plane"?0:c.ground?1:clamp(1-c.air*3);
     // A shadow has no use for stitching: from the far body, or on a computer from the one after the nearest.
-    if(rank<3&&d<(this.small?45:80)){const from=kind.levels[!this.small&&fine===2?1:0]??kind.levels[0];if(from)this.put(from.cast,row,1)}
+    if(!this.low&&d<(this.small?45:80)){const from=kind.levels[!this.small&&fine===2?1:0]??kind.levels[0];if(from)this.put(from.cast,row,1)}
     this.put(l,row,s.fade);if(s.fade<1){const old=kind.levels[s.was];if(old)this.put(old,row,s.fade-1.001)}
   }
   private scars(c:Vehicle,o:number){const list=(c as {dents?:number[][]}).dents??[];for(let i=0;i<dents;i++){const d=list[i],k=o+(8+i)*4;for(let j=0;j<4;j++)this.cells[k+j]=d?d[j]:0}}
