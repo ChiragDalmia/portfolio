@@ -18,7 +18,7 @@ const up=(s:Story,name:string)=>{const p=s.game.sets.get(name);s.stale.delete(na
 export function corners(s:Story):Spot[]{
   const g=s.game,b=book(s),h=g.hero,out:Spot[]=[],free=idle(s,g);if(!s.sets.frames||g.city)return out;waiting(s);
   for(const [name,p] of Object.entries(places)){
-    // The last morning borrows the tenth cart, and the notice goes up after the first night.
+    // The last scene borrows the tenth cart, and the notice goes up after the first night.
     if(name==="tenth"&&s.started&&s.mission?.id==="wanted"||name==="notice"&&!s.done&&!s.index){if(name==="notice")s.strike(name);continue}
     // A floor on top of a lighthouse is seen from a long way off.
     const d=gap(p,h),is=g.sets.has(name),far=name==="view"?430:150;if(d<far){if(!is||s.stale.has(name)){up(s,name);s.move(name,{on:false,...p})}}else if(is&&d>far+60)s.strike(name);
@@ -35,7 +35,7 @@ export function corners(s:Story):Spot[]{
 
 // After the last scene.
 function keep(s:Story,g:Game,b:Found,out:Spot[]){
-  const h=g.hero;for(const n of ["garage","kerb"])up(s,n);
+  const h=g.hero;for(const n of ["garage","curb"])up(s,n);
   const set=(n:string,to:Partial<Pose>)=>{const p=g.sets.get(n);if(!p||s.stale.has(n)||Object.entries(to).some(([k,v])=>Math.abs((p[k as keyof Pose] as number)-(v as number))>.02)){up(s,n);s.move(n,to)}};
   set("shutter",{t:1});set("sign",{x:-28.6,y:5.2,t:.565});set("clapper",{y:1.32});
   // It opens before the page does, and closes by itself once he has gone.

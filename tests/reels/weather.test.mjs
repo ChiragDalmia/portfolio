@@ -120,3 +120,36 @@ test("he is in his seat when the scene starts with him already in the trainer",(
   const h=open("weather",{take:1}),{story:s,game:g}=h;h.film();h.b.wait(1);assert.equal(g.hero.ride,"trainer-plane");s.started=false;s.start(0);h.b.wait(.2);h.film();h.b.wait(.5);
   assert.equal(g.hero.ride,"trainer-plane");assert.equal(g.riding.driver,"hero");
 });
+test("Jump! is a promise: whoever follows the marker and obeys it lands on the roof, however long he falls",()=>{
+  const roof={x:71,z:176};
+  for(const [y,v] of [[0,42],[0,58],[226,46],[170,46]])for(const late of [.6,1.5,2.5]){
+    const h=open("weather",{take:6}),{b,town,game:g}=h;h.film();const end=g.time+40;
+    while(!town.todo.startsWith("Jump!")){assert.ok(g.time<end,"never told to jump");const to=town.goal;assert.ok(!y||to.y>g.hero.y-120);b.step(b.fly(to,y||to.y,v))}
+    const from=gap(g.hero,roof),up=g.hero.y-113;b.step({jump:true});b.step();assert.ok(!g.riding);
+    for(let t=0;g.hero.state!=="chute"&&t<9;t+=1/60)b.step({jump:t>=late&&Math.round(t*60)%2===0});
+    while(!g.hero.ground&&g.time<end+40){const d=gap(g.hero,roof);b.step({y:d>2?Math.min(1,d/12):0,view:Math.atan2(roof.x-g.hero.x,roof.z-g.hero.z)})}
+    assert.ok(g.hero.y>112,"from "+from.toFixed()+" m off and "+up.toFixed()+" m up, falling for "+late+" s, he came down at "+g.hero.y.toFixed(1));
+  }
+});
+test("a visit that ends in the last film comes back to the film",()=>{const r=through("weather",h=>h.film(),{seconds:60,take:14,films:"watch"});assert.equal(r.lines.at(-1),"weather-screens-5")});
+test("below the edge of the roof the way up is the lift, at once",()=>{
+  const h=open("weather",{take:6}),{b,town,game:g}=h;h.film();b.wait(.5);b.off();Object.assign(g.hero,{x:47,z:176,y:120,vx:0,vz:0,vy:-9});b.step();assert.doesNotMatch(town.todo,/lift/);
+  while(g.hero.y>111)b.step();assert.match(town.todo,/lift/);assert.ok(gap(town.goal,{x:52,z:176})<1);
+});
+test("the throttle key held into the air is no dive, and the pull wins over it",()=>{
+  const h=open("weather",{take:1}),{b,game:g}=h,up=()=>g.riding.y;h.film();const on=(o,t)=>{for(let i=0;i<60*t;i++)b.step(o)};
+  while(Math.hypot(g.riding.vx,g.riding.vz)<30)b.step({y:1,pitch:-1});on({y:0,pitch:.8},1.2);assert.ok(!g.riding.ground,"still on the runway");const was=up();on({y:1,pitch:-1},2.5);assert.ok(up()>=was-1,"dived with the throttle key held: "+was+" to "+up());
+  on({y:0,pitch:.3},.6);on({},.3);const high=up();on({y:1,pitch:-1},4);assert.ok(up()<high,"the stick is dead");
+});
+test("Keep climbing is not taken back, How. waits for the door, and four misses are enough remarks",()=>{
+  let h=open("weather",{take:4}),{story:s,town,game:g}=h,told=0;chase(h,()=>{if(town.todo==="Keep climbing")told++;else if(told)assert.doesNotMatch(town.todo,/Follow him up/);if(told===5)g.riding.y=Math.min(g.riding.y,158);return !!s.n.top});assert.ok(told>5);
+  h=open("weather",{take:7,films:"watch"});h.b.wait(6);assert.ok(!h.log.lines.includes("weather-roof-1"),"said to a closed door");h.b.press("Open the roof door",{x:65,z:165.4,y:113.2},{seconds:30});h.film();const l=h.log.lines;assert.ok(l.indexOf("weather-roof-1")>=0&&l.indexOf("weather-roof-1")<l.indexOf("weather-reels-1"));
+  h=open("weather",{take:1});({story:s,town,game:g}=h);const {b}=h;while(!s.n.hits)b.step(b.fly(town.games.rings[s.n.next],town.games.rings[s.n.next].y,46));
+  // Eight rings, each passed on the outside.
+  for(let i=0,end=g.time+90;i<8;i++){const at=s.n.next;while(s.n.next===at&&g.time<end&&!town.menu){const r=town.games.rings[at];b.step(b.fly({x:r.x+Math.cos(r.yaw)*32,z:r.z-Math.sin(r.yaw)*32},Math.max(30,r.y+12),46))}if(s.n.tip>g.time)assert.match(town.todo,/Slow down/);b.wait(2.5)}
+  for(let i=1;i<5;i++)assert.ok(h.log.lines.filter(l=>l==="weather-miss-"+i).length<2,"miss "+i+" again");assert.ok(s.n.miss<=4);
+});
+test("the city looks up at the screens to the sad refrain, and nobody cheers",()=>{
+  const h=open("weather",{take:14,films:"watch",limit:60}),{story:s,log}=h;h.b.wait(.2);assert.equal(s.song,"rain");assert.ok(log.events.some(e=>e.kind==="cue"&&e.what==="music:chorus"));
+  h.film();h.b.wait(1);assert.ok(log.won);assert.equal(log.events.find(e=>e.kind==="win").force,0);
+});

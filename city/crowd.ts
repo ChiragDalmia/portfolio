@@ -11,9 +11,10 @@ export const alone={look:undefined,role:undefined,pal:undefined};
 export class Crowd {
   game:Game;said:Said={};later:{t:number;a:Actor;text:string}[]=[];talking=0;gossip=2;horn=0;
   constructor(game:Game){this.game=game}
-  speak(a:Actor,text:string,seconds=2.1){if(this.game.focus||this.game.busy)return;
-    const g=this.game;text=text.replace(/\{name\}/g,g.zip.name);if(!text||g.time-this.said[text]<60){a.hush=Math.max(a.hush,g.time+3);return}a.say=text;a.said=g.time+seconds;a.hush=g.time+seconds+2.5+g.rng()*4;this.talking++;
-    this.said[text]=g.time;g.emit("say",a,1,a.name+": "+text,a.id);
+  speak(a:Actor,text:string,seconds=2.1){
+    const g=this.game;if(g.focus||g.busy)return;text=text.replace(/\{name\}/g,g.zip.name);if(!text||g.time-this.said[text]<60){a.hush=Math.max(a.hush,g.time+3);return}a.say=text;a.said=g.time+seconds;a.hush=g.time+seconds+2.5+g.rng()*4;this.talking++;
+    // While the story has the floor a stranger only moves his lips. The city around him must not turn out differently for it.
+    this.said[text]=g.time;if(!g.hush||a===g.zip||a.kind==="cop")g.emit("say",a,1,a.name+": "+text,a.id);
   }
   // Something nobody has said for a minute, or nothing at all.
   word(list:string[]){return pick(list,this.game.rng(),this.said,this.game.time)}

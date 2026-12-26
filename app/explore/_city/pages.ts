@@ -4,7 +4,7 @@ import { sheets } from "./acting";
 import { stunt } from "./lesson";
 import { sheet } from "./lettering";
 import { autograph,billed,brush,envelope,khan,plainly,type,within,type Draw } from "./print";
-import { statement,wreck } from "./props";
+import { wreck } from "./props";
 import { total } from "./corners";
 import { flat,type Quad,type Stage } from "./stage";
 
@@ -29,8 +29,13 @@ const pages:Record<string,Page>={
     say(g,"THE LATE TRAINS",w/2,10*u,11*u,"#fff7e8",plainly,"center",92*u);say(g,"Everybody Sit Down",w/2,93*u,7*u,"#ffd26f",type,"center",92*u);
   }},
   card:{px:[640,400],key:star,draw:(g,w,h)=>stunt(g,w,h,billed())},
+  // Without her glasses he sees every line of it many times over, a little beside itself.
+  statement:{px:[620,876],key:t=>String(t.story.n.blur??0),draw(g,w,h,t){
+    const b=t.story.n.blur??0,n=b?26:1;fill(g,w,h,"#f1ead9");g.save();g.globalAlpha=b?.075:1;
+    for(let i=0;i<n;i++){const r=b*w*.017*Math.sqrt(i/n),x=Math.sin(i*2.4)*r,y=Math.cos(i*2.4)*r;
+      say(g,"STATEMENT",w/2+x,h*.1+y,w*.13);["I accept that all","seven cars were","destroyed.","It was all","a stunt."].forEach((s,k)=>say(g,s,w*.08+x,h*(.23+k*.085)+y,w*.082,ink,type,"left"));
+      say(g,"SIGNED",w*.08+x,h*.78+y,w*.05,"#8b8474",plainly,"left");g.fillStyle=ink;g.fillRect(w*.08+x,h*.86+y,w*.84,3);say(g,"DO NOT READ BEFORE SIGNING",w/2+x,h*.94+y,w*.05,red)}g.restore()}},
   form:{px:[620,876],key:star,draw:(g,w,h)=>wreck(g,w,h,"DRIVER|"+billed())},
-  statement:{px:[620,876],draw:(g,w,h)=>statement(g,w,h)},
   can:{px:[560,560],key:star,draw(g,w,h){
     const u=w/100,s=g.createRadialGradient(w*.36,h*.3,0,w/2,h/2,w*.56);s.addColorStop(0,"#dfe4e8");s.addColorStop(1,"#8f979f");g.fillStyle=s;g.beginPath();g.arc(w/2,h/2,w*.5,0,7);g.fill();g.strokeStyle="#6d757e";g.lineWidth=1.4*u;for(const r of [47,40]){g.beginPath();g.arc(w/2,h/2,r*u,0,7);g.stroke()}
     // A strip of white tape across the lid, and the name on it.

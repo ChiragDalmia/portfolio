@@ -26,6 +26,27 @@ export const ring=(p:Parts,j:number,m:number,c:Paint,at:XYZ,r:number,w:number,fl
 export const grows=(x:number,y:number,soft:number)=>{const cheek=.088+.052*smooth((x-.03)/.05),low=smooth((cheek-y)/soft),tash=y>.0725&&x<.04?smooth((.0935-y)/.01)*smooth((.04-x)/.008):0;return (1-hump(y-.0675,.006)*(x<.025?1:0))*max(low*(y>.0725?smooth((x-.024)/.012):1),tash)};
 // Every figure is made a few strokes at a time, so nobody ever drops a frame for a new coat.
 export type Sculpting=Generator<void,ModelData>;
+function* vale(guise=false):Sculpting{
+  const p=start(.98,.86,0,.93,.93,1.06,.98),B=body(p),{c}=p,skin="#d2b09b",suit=rgb("#b4b8bc"),polo=rgb("#20242e"),L=1.0,k=head(p,{skin,jaw:.9,wide:.96,long:L,chin:1.15,brow:.7,cheek:1.35,blush:.5,age:.35,nose:[1,.82,1.25],eye:[.98,.74,.5,.45],iris:"#6d8795",brows:[.72,-.25,.7,"#8a7454"],lips:[.62,.95,.22]});
+  yield;neck(p,skin,.94);
+  yield;const fair=rgb("#a08660"),tint=(a:number,t:number)=>blend(fair,rgb("#cbb58d"),.35+.3*sin(a*17+t*2));
+  yield;hair(p,k,{line:a=>.8+.08*smooth((a+.2)*3)+.55*smooth((abs(a)-.7)/.6)+.42*smooth((abs(a)-1.75)/.6),lift:(a,t)=>.008+.012*hump(t-.45,.4)*(a>-.5?1:.5),paint:tint,comb:(a,t)=>a*16+Math.sin(a)*t*7},L);
+  yield;for(let i=0;i<13;i++){const e=i/12,z=sin(i*5.3)*.5;lock(p,k,[[-.62+e*.12,.9-e*.55,.002],[-.2+e*.3,.72-e*.4,.019-.004*e],[.55+e*.4,.68-e*.18,.021],[1.15+e*.55,.98,.014],[1.5+e*.8,1.34+z*.04,.006]],.0145,.006,tint(z,.6),L)}
+  // Round glasses. He looks over them when he is pleased, which is never.
+  yield;for(const s of sides){const [x,y,z]=k.front(s*.034,.15,.0235);c.on(p.head,p.b.big);ring(p,p.head,chrome,"#c8a96a",[x,y,z],.0245,.0016,1,22);c.pen(p.head,chrome,"#c8a96a").tube([[s*.058,y+.006,z-.001,.0014],[s*.088,y+.008,z-.03,.0014],[s*.093,y+.006,-.002,.0014],[s*.092,y,-.016,.0014]],5)}
+  yield;c.tube([[-.0105,.152,k.front(0,.152,.017)[2],.0014],[0,.156,k.front(0,.156,.017)[2],.0014],[.0105,.152,k.front(0,.152,.017)[2],.0014]],5);
+  yield;c.o=[0,0,0];c.k=1;c.pen(p.chest,cloth,polo).sheet(24,8,(u,v,_i,n)=>{const a=u*PI*2;if(n<2)return [...B.at(a,[.462,.483][n],.0075),tone(polo,.95)];const r=[0,0,.0665,.0625,.0635,.0655,.063,.052][n],y=[0,0,.494,.503,.512,.523,.531,.525][n];return [sin(a)*r,p.H+y+.004*-cos(a),cos(a)*r-.012,tone(polo,.9+.14*(n%2))]},true);
+  yield;B.wrap({grow:.006,from:.06,to:.486,rows:13,cols:26,fold:.002});
+  yield;const gap=(y:number)=>y>.095?-.012+.093*smooth((y-.095)/.31):-.012+.075*smooth((-.01-y)/.15);coat(p,B,{c:suit,grow:.0175,hem:-.15,x:gap,rows:26,cols:48,fold:.0022,flare:y=>.012*smooth((.04-y)/.18)});
+  yield;lapels(p,B,{c:tone(suit,1.05),x:gap,low:.1,g:.0225,wide:.05,notch:.7});for(const y of [.095,.02])button(p,B,.012+(y<.05?.008:0),y,.026,"#5d6166",.0075);
+  yield;c.pen(p.chest,cloth,"#e9e6df");B.sew(6,4,.024,(u,v)=>[.088+u*.04,.318+v*(.01+.01*abs(sin(u*5))),.003]);each(s=>{c.pen(p.hips,cloth,tone(suit,.93));B.sew(5,3,.028,(u,v)=>[s*(.085+u*.055),-.035+v*.02,.0035],1,p.hips)});
+  yield;each(s=>{arm(p,s,{c:suit,loose:1.12,to:.212,fold:.002,cuff:[1.0,polo,0,.01]});hand(p,s,{skin,ring:s<0?"#c8a96a":undefined});leg(p,s,{c:suit,top:.086,knee:.062,hem:.06,to:p.shin+.018,fold:.0016});shoe(p,s,{kind:"dress",c:"#33211a",sole:"#1b1310"})});
+  if(guise){const loud=rgb("#d9502f"),open=(y:number)=>.012+.085*smooth((y-.06)/.36);yield;coat(p,B,{c:loud,grow:.031,hem:-.075,x:open,rows:20,cols:48,fold:.004,flare:y=>.016*smooth((.05-y)/.15)});lapels(p,B,{c:tone(loud,1.12),x:open,low:.13,g:.036,wide:.06,notch:.5,up:.8});
+    // Hibiscus. He asked for the quiet one.
+    yield;for(let i=0;i<44;i++){const e=i%2?1:-1,x=((i*.618)%1*2-1)*.17,y=-.05+((i*.382+.1)%1)*.44,r=.021+.014*((i*.77)%1);if(e>0&&abs(x)<open(y)+.024)continue;c.o=[0,0,0];c.pen(p.chest,cloth,["#f3e2bd","#f0b03c","#2f8f86"][i%3]).sheet(11,2,(u,v)=>{const a=u*PI*2+i,q=v*r*(.62+.38*abs(cos(a*2.5)));return [...B.face(x+sin(a)*q,y+cos(a)*q,.047+(y<.04?.016*smooth((.05-y)/.15):0)+(v?0:.001),e),undefined,y>.065?p.chest:p.hips]})}
+    yield;each(s=>arm(p,s,{c:loud,loose:1.5,to:.15,fold:.004}))}
+  yield;pelvis(p,suit);return fin(p,"vale");
+}
 export const suits:Record<string,()=>Sculpting>={
   *zip(){
     const p=start(1,.98,0,1,1,1,1.04),B=body(p),{c}=p,skin="#b88b6c",pants=rgb("#33363c"),k=head(p,{skin,jaw:1.05,wide:1.03,long:.935,brow:.8,iris:"#7a4f2b",eye:[1.2,1.12,.3,.5],brows:[1.05,.35,1.1,"#2b1f1a"],nose:[.88,1,.75],lips:[1,1,.15],beard:["#3a2a22",(x,y,a)=>a<-.1?0:.2*smooth((.095-y)/.03)*smooth((a+.1)*4)*(1-hump(y-.068,.007)*(x<.024?1:0))]});
@@ -91,23 +112,9 @@ export const suits:Record<string,()=>Sculpting>={
       c.on(p.l.Hand[i]).pen(p.l.Hand[i],gloss,hard).brick(s*.022,-.05,0,.012,.05,.07,.4)});
     yield;pelvis(p,black,{belt:[strap,"#9a9da2"]});return fin(p,"invoice");
   },
-  *vale(){
-    const p=start(.98,.86,0,.93,.93,1.06,.98),B=body(p),{c}=p,skin="#d2b09b",suit=rgb("#b4b8bc"),polo=rgb("#20242e"),L=1.0,k=head(p,{skin,jaw:.9,wide:.96,long:L,chin:1.15,brow:.7,cheek:1.35,blush:.5,age:.35,nose:[1,.82,1.25],eye:[.98,.74,.5,.45],iris:"#6d8795",brows:[.72,-.25,.7,"#8a7454"],lips:[.62,.95,.22]});
-    yield;neck(p,skin,.94);
-    yield;const fair=rgb("#a08660"),tint=(a:number,t:number)=>blend(fair,rgb("#cbb58d"),.35+.3*sin(a*17+t*2));
-    yield;hair(p,k,{line:a=>.8+.08*smooth((a+.2)*3)+.55*smooth((abs(a)-.7)/.6)+.42*smooth((abs(a)-1.75)/.6),lift:(a,t)=>.008+.012*hump(t-.45,.4)*(a>-.5?1:.5),paint:tint,comb:(a,t)=>a*16+Math.sin(a)*t*7},L);
-    yield;for(let i=0;i<13;i++){const e=i/12,z=sin(i*5.3)*.5;lock(p,k,[[-.62+e*.12,.9-e*.55,.002],[-.2+e*.3,.72-e*.4,.019-.004*e],[.55+e*.4,.68-e*.18,.021],[1.15+e*.55,.98,.014],[1.5+e*.8,1.34+z*.04,.006]],.0145,.006,tint(z,.6),L)}
-    // Round glasses. He looks over them when he is pleased, which is never.
-    yield;for(const s of sides){const [x,y,z]=k.front(s*.034,.15,.0235);c.on(p.head,p.b.big);ring(p,p.head,chrome,"#c8a96a",[x,y,z],.0245,.0016,1,22);c.pen(p.head,chrome,"#c8a96a").tube([[s*.058,y+.006,z-.001,.0014],[s*.088,y+.008,z-.03,.0014],[s*.093,y+.006,-.002,.0014],[s*.092,y,-.016,.0014]],5)}
-    yield;c.tube([[-.0105,.152,k.front(0,.152,.017)[2],.0014],[0,.156,k.front(0,.156,.017)[2],.0014],[.0105,.152,k.front(0,.152,.017)[2],.0014]],5);
-    yield;c.o=[0,0,0];c.k=1;c.pen(p.chest,cloth,polo).sheet(24,8,(u,v,_i,n)=>{const a=u*PI*2;if(n<2)return [...B.at(a,[.462,.483][n],.0075),tone(polo,.95)];const r=[0,0,.0665,.0625,.0635,.0655,.063,.052][n],y=[0,0,.494,.503,.512,.523,.531,.525][n];return [sin(a)*r,p.H+y+.004*-cos(a),cos(a)*r-.012,tone(polo,.9+.14*(n%2))]},true);
-    yield;B.wrap({grow:.006,from:.06,to:.486,rows:13,cols:26,fold:.002});
-    yield;const gap=(y:number)=>y>.095?-.012+.093*smooth((y-.095)/.31):-.012+.075*smooth((-.01-y)/.15);coat(p,B,{c:suit,grow:.0175,hem:-.15,x:gap,rows:26,cols:48,fold:.0022,flare:y=>.012*smooth((.04-y)/.18)});
-    yield;lapels(p,B,{c:tone(suit,1.05),x:gap,low:.1,g:.0225,wide:.05,notch:.7});for(const y of [.095,.02])button(p,B,.012+(y<.05?.008:0),y,.026,"#5d6166",.0075);
-    yield;c.pen(p.chest,cloth,"#e9e6df");B.sew(6,4,.024,(u,v)=>[.088+u*.04,.318+v*(.01+.01*abs(sin(u*5))),.003]);each(s=>{c.pen(p.hips,cloth,tone(suit,.93));B.sew(5,3,.028,(u,v)=>[s*(.085+u*.055),-.035+v*.02,.0035],1,p.hips)});
-    yield;each(s=>{arm(p,s,{c:suit,loose:1.12,to:.212,fold:.002,cuff:[1.0,polo,0,.01]});hand(p,s,{skin,ring:s<0?"#c8a96a":undefined});leg(p,s,{c:suit,top:.086,knee:.062,hem:.06,to:p.shin+.018,fold:.0016});shoe(p,s,{kind:"dress",c:"#33211a",sole:"#1b1310"})});
-    yield;pelvis(p,suit);return fin(p,"vale");
-  },
+  vale:()=>vale(),
+  // The same man, with a holiday shirt buttoned over the suit.
+  guise:()=>vale(true),
   *gupta(){
     const p=start(.93,1.02,.3,1.1,.94,.92,1.06,.7),B=body(p),{c}=p,skin="#906a54",teal=rgb("#15595c"),deep=rgb("#0e3c42"),gold=rgb("#d3a03f"),L=.93,k=head(p,{skin,jaw:1.02,wide:1.02,long:L,brow:.7,cheek:1.3,age:.9,nose:[.94,1.05,.8,.6],eye:[1.02,.92,.2,.9],iris:"#3d2515",brows:[.85,.25,1.15,"#6d655e"],lips:[1.02,.98,.12,"#8a4038"]});
     yield;neck(p,skin,.95);

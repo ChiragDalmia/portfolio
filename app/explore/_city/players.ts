@@ -48,7 +48,7 @@ export class Players {
   constructor(scene:T.Scene,light:Light,models:Map<string,ModelData>,game:Game,small:boolean,fine:boolean){
     this.light=light;this.models=models;this.fine=fine;this.small=small;scene.add(this.group);
     const count=new Map<string,number>(),add=(id:string,by=1)=>count.set(id,(count.get(id)??0)+by);
-    for(const a of game.actors)add(this.dress(a.id,a.kind));
+    for(const a of game.actors)add(this.dress(a.id,a.kind,a.hold));
     for(const id of ["zip",...named])count.set(id,1);add("goon",5);add("cop",3);for(const id of ["skater","retiree","surfer","suit","gym","dancer","foodie","yogi","influencer","lifeguard","tourist"])add(id,2);
     for(const id of Object.keys(outfits))if(tempers[id])add(id,small?2:3);
     for(const [id,c] of count)this.roster.set(id,c);
@@ -94,18 +94,18 @@ export class Players {
   // Whether anybody on this set is still being dressed. They go to the front of the line.
   short({game}:Town){
     const a=this.acting;if(!a){this.fetch();return true}const {focus}=game,h=game.hero,need=new Set(["zip"]);if(h.hold)need.add(a.prop(h.hold));
-    for(const o of game.actors){if(!o.fixed||focus&&Math.hypot(o.x-focus.x,o.z-focus.z)>120)continue;need.add(this.dress(o.id,o.kind));if(o.hold)need.add(a.prop(o.hold))}
+    for(const o of game.actors){if(!o.fixed||focus&&Math.hypot(o.x-focus.x,o.z-focus.z)>120)continue;need.add(this.dress(o.id,o.kind,o.hold));if(o.hold)need.add(a.prop(o.hold))}
     const [now,...rest]=this.making,left=rest.filter(id=>need.has(id));if(left.length)this.making=[now,...left,...rest.filter(id=>!need.has(id))];return left.length>0||need.has(now);
   }
   drop(id:string){const c=this.crews.get(id);if(!c)return;c.dispose();this.group.remove(c.mesh);this.casters=this.casters.filter(o=>o!==c.mesh&&o!==c.low?.mesh);this.crews.delete(id)}
   // Somebody far off waits a frame or two for an outfit nobody has worn yet, so the first picture is not kept waiting. So does the second new outfit of any frame.
   waits(name:string,d:number){if(d<24&&!this.built||this.crews.has(name)||!this.roster.has(name))return false;if(!this.making.includes(name))this.wanted.add(name);return true}
   // Whoever has no clothes yet borrows a suit until they arrive.
-  dress(id:string,kind:string){const c=this.acting?.cast;kind=afar[id]??kind;return c?.[id]||outfits[id]?id:c?.[kind]||outfits[kind]?kind:"suit"}
+  dress(id:string,kind:string,hold?:string){const c=this.acting?.cast;if(id==="vale"&&hold==="hat"&&c)return "guise";kind=afar[id]??kind;return c?.[id]||outfits[id]?id:c?.[kind]||outfits[kind]?kind:"suit"}
   // A stranger who comes near the lens is swapped for somebody with a face, once that somebody has been made.
   // What counts is how big they look: a long lens brings a far one close.
   closer(id:string,name:string,d:number){
-    const a=this.acting,own=!!a?.folk.has(id=face(id));if(!a||!own&&!a.crowd.has(name)||(d*=this.zoom)>30&&!(own&&d<90))return name;
+    const a=this.acting,own=!!a?.folk.has(id=face(id));if(!a||name==="guise"||!own&&!a.crowd.has(name)||(d*=this.zoom)>30&&!(own&&d<90))return name;
     const to=own?id:name+":"+hash(id)%2,is=this.bodies.get(id)?.p.data;
     if(!this.crews.has(to)){if(!this.roster.has(to)){this.roster.set(to,own?2:8);this.making.splice(1,0,to)}return name}
     return d<(this.small?9:14)*(is&&is===this.data.get(to)?1.2:1)?to:name;
@@ -135,8 +135,10 @@ export class Players {
   screen(b:Body,c:Vehicle,dt:number){
     const {x,y,z}=c,{kind,spots,tall,r}=specs[c.model],a=this.lens,h=this.hero,u=a.x-x,w=a.z-z,s=Math.sin(c.yaw),k=Math.cos(c.yaw),room=r+(this.free?1.4:.5),over=Math.abs(u*k-w*s)<room&&Math.abs(u*s+w*k)<spots[spots.length-1]+room&&a.y>y-.5&&a.y<y+tall+1;
     if(this.free||over){b.veil=clamp(b.veil+(over&&(!this.free||kind==="car"&&Math.hypot(c.vx,c.vz)>1)?dt:-dt)/.07);return b.veil}
+    // Nor does the one he is standing beside hide him.
+    const p=h.x-x,q=h.z-z;let from=0,to=1;for(const [i,j,m] of [[u*k-w*s,p*k-q*s,r],[u*s+w*k,p*s+q*k,spots[spots.length-1]+r],[a.y-y-tall/2,h.y+1.1-y-tall/2,tall/2]]){const g=[(-m-i)/(j-i||1e-6),(m-i)/(j-i||1e-6)];from=Math.max(from,Math.min(...g));to=Math.min(to,Math.max(...g))}
     const dx=h.x-a.x,dz=h.z-a.z,far=Math.hypot(dx,dz)||1,on=((x-a.x)*dx+(z-a.z)*dz)/far,off=Math.abs((x-a.x)*dz-(z-a.z)*dx)/far;
-    b.veil=clamp(b.veil+(off<1.9&&on>-2.5&&on<far-2&&Math.abs(y-h.y)<2.6?dt:-dt)/.2);return b.veil;
+    b.veil=clamp(b.veil+(from<to||off<1.9&&on>-2.5&&on<far-2&&Math.abs(y-h.y)<2.6?dt:-dt)/.2);return b.veil;
   }
   // Everyone in range is posed, placed and handed to one draw per outfit.
   update(town:Town,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,seen=true){
@@ -156,7 +158,7 @@ export class Players {
     for(let i=0;i<game.actors.length;i++){
       const a=game.actors[i];if(seats.has(a.id))continue;
       const d=Math.hypot(a.x-at.x,a.z-at.z);if(d>far&&!a.fixed||d>170||!shown(a.x,a.y,a.z,d,3))continue;
-      const name=this.closer(a.id,this.dress(a.id,a.kind),d);if(this.waits(name,d))continue;const b=this.body(a.id,name,this.kit(a.id,a.kind));b.near=d;
+      const name=this.closer(a.id,this.dress(a.id,a.kind,a.hold),d);if(this.waits(name,d))continue;const b=this.body(a.id,name,this.kit(a.id,a.kind));b.near=d;
       b.fresh+=dt;if(d<34||(game.tick+i)%3===0||!b.key){this.act(a,b,game,b.fresh,time,calm);b.fresh=0}
       place(m,a.x,a.y-(a.y<-.9?.05:0),a.z,a.yaw,b.tilt,0,.9,b.lift,this.tall(a));
       const veil=d<14||b.veil?this.veil(b,a.x,a.y,a.z,dt):0;this.crew(name)?.add(b.p,m,d<48,veil,this.far(d));if(a.state!=="down")this.held(b,a.id,a.clip,b.gift??a.hold??b.habit,m,dt,d<30,veil);

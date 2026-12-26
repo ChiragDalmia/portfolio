@@ -10,12 +10,12 @@ export const words:Record<string,Line>={
   // on the ball return with chips.
   "wrecks-lane-1":["skeet","The yard? Course I know. I basically run it. They don't know that yet."],
   "wrecks-lane-2":["max","Where is it?"],
-  "wrecks-lane-3":["skeet","You'd have to beat me. Nobody beats me. Ask anybody."],
-  "wrecks-lane-4":["moxie","His average is thirty one."],
+  "wrecks-lane-3":["skeet","You'd have to beat me. I average sixty. Ask anybody."],
+  "wrecks-lane-4":["moxie","He counts his practice balls."],
   "wrecks-lane-5":["skeet","That's strategy!"],
 
   // PLAY "bowl". mark: the lane. uses: ["bowl"]
-  // Five frames each, turn about, on the city's own lane. Skeet throws one ball a frame and stands behind him and helps.
+  // Five frames each, turn about, on the city's own lane. Skeet throws one ball a frame, two of them for the gallery, and stands behind him and helps.
   // He keeps just far enough ahead that the last ball decides it: by seven pins, then by five, then by none. Another take starts at the fourth frame.
   // lost: ["Skeet wins","He has asked for a statue. Moxie says the last two frames don't count."]
   // lost: ["Again","The pins are still there. That was the problem."]
@@ -34,9 +34,18 @@ export const words:Record<string,Line>={
   "wrecks-gutter-2":["skeet","Leave it. The gutter's where I do my best work."],
   "wrecks-gutter-3":["skeet","I'm not laughing. I've got a condition."],
   "wrecks-gutter-4":["skeet","See, now I feel bad. I don't, but I could."],
+  "wrecks-gutter-5":["skeet","You're allowed to hit them. That's the whole game."],
+  "wrecks-gutter-6":["skeet","I knew a guy who bowled like that. He's in a band now."],
   // Down the middle, and nothing falls, one of:
   "wrecks-miss-1":["skeet","It moved! Pins do that when I look at them."],
   "wrecks-miss-2":["skeet","So close. That's bowling for no."],
+  "wrecks-miss-3":["skeet","Right through them. Respectful. I like it."],
+  "wrecks-miss-4":["skeet","They're only pins. They're more scared of you."],
+  // His own balls. One he throws while he is on the telephone, and one with both hands, on one knee:
+  "wrecks-call-1":["skeet","Hang on, I'm at work. Yeah. Bowling."],
+  "wrecks-call-2":["skeet","Can't talk, I'm in a final. No, sitting down soon."],
+  "wrecks-grip-1":["skeet","This is the professional grip."],
+  "wrecks-grip-2":["skeet","Two hands. That's twice the bowling."],
   // Waiting, one of:
   "wrecks-idle-1":["skeet","You throwing it or adopting it?"],
   "wrecks-idle-2":["skeet","I bowled a perfect game once. Lights were off."],
@@ -68,6 +77,8 @@ export const words:Record<string,Line>={
   "wrecks-far-2":["moxie","More pedal! The good pedal!"],
   "wrecks-far-3":["moxie","I can see him from here, and I'm at the snack bar!"],
   "wrecks-far-4":["moxie","Left! He went left! Your other one!"],
+  // Another take, after too close:
+  "wrecks-back-1":["moxie","Again! And hang back this time!"],
   // Too close, one of:
   "wrecks-close-1":["moxie","Too close! You're basically his trailer!"],
   "wrecks-close-2":["moxie","Drop back. Look at a shop. Look bored!"],
@@ -95,7 +106,7 @@ export const words:Record<string,Line>={
   "wrecks-strip-4":["nana","Nana Bolt. Moxie called. My garage door drops in forty seconds."],
   "wrecks-strip-6":["nana","I can hear you. Don't lift. Duck."],
   // The tenth cart, crossing at about z 0:
-  "wrecks-cart-1":["invoice","That trolley has right of way."],
+  "wrecks-cart-1":["invoice","That cart has right of way."],
   // One street before the harbour:
   "wrecks-turn-1":["nana","Harbour Road. Right. Brake late."],
   // The sedans, from their windows, one of:
@@ -119,7 +130,7 @@ export const words:Record<string,Line>={
   "wrecks-wrong-3":["nana","Long way round. Drive it like the short one."],
 
   // FILM proof, silent 1. The door hits the ground behind them. Nana is already reading the number off the bonnet, wrench in hand.
-  // On the last two lines Invoice takes a bolt out of his breast pocket and holds it to the light like a jewel. Cut on it.
+  // Then Invoice takes a bolt out of his breast pocket and holds it to the light like a jewel.
   "wrecks-proof-1":["nana","Number matches. Crushed in March, says the letter."],
   "wrecks-proof-2":["invoice","I died in its twin. Very well, too. The door was plywood."],
   "wrecks-proof-3":["max","So where's the paperwork?"],

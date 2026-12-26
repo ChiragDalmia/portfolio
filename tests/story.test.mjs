@@ -8,6 +8,7 @@ import { plan } from "../city/plan.ts";
 import { longest } from "../city/menu.ts";
 import { wedged } from "../city/ride.ts";
 import { missions,people,script,sets } from "../city/reels/index.ts";
+import * as cast from "../city/cast.ts";
 import { count,lead } from "../city/story.ts";
 import { Town } from "../city/town.ts";
 import { Bot } from "./bot.mjs";
@@ -44,13 +45,28 @@ test("every line anybody is asked to say is written, by somebody the story knows
   }
 });
 test("no word file or reel has a long dash or our company in it",()=>{for(const [name,text] of sources)clean(text,name)});
+// Every string anywhere inside a value.
+const strings=v=>typeof v==="string"?[v]:v&&typeof v==="object"?Object.values(v).flatMap(strings):[];
+test("the street keeps to our own words and our own spelling",()=>{
+  const all=strings({...cast});assert.ok(all.length>300,all.length+" lines");
+  for(const text of all){clean(text,text);assert.doesNotMatch(text,/michelin|light ?weight,? baby|this is pavement/i,"borrowed: "+text);assert.doesNotMatch(text,/\b(practis\w+|tyres?|kerb|bonnet|pavement|trolley|mum|itemised|recognise\w*|apologise\w*|petrol|lorry)\b/i,"spelling: "+text)}
+});
 test("every set a mission names exists",()=>{
   for(const name of found(reels,/\.(?:build|move|strike)\(\s*["']([\w-]+)["']/g))assert.ok(sets[name],"no set called "+name);
 });
 
-// Every place a visit can start from: the top of each mission and every mark in it.
+// A page closed in a film opens on that film again: he never wins anything twice, and never misses a picture.
+test("a visit that ended in a film starts with that film",()=>{
+  for(const [index,m] of missions.entries()){
+    const town=new Town(city,{name:"Max",mission:index,cash:10}),s=town.story;s.load({missions,sets,script});s.started=true;
+    m.steps.forEach((step,i)=>{
+      s.step=i;s.film=step.film&&{};const {mission,take,done,cash}=town.save();assert.deepEqual([mission,take,done,cash],[index,step.film?i:s.take,false,10]);
+    });
+  }
+});
+// Every place a visit can start from: the top of each mission, every mark in it and every film.
 for(const [index,m] of missions.entries()){
-  const marks=m.steps.flatMap((s,i)=>!i||s.mark?[i]:[]);
+  const marks=m.steps.flatMap((s,i)=>!i||s.mark||s.film?[i]:[]);
   for(const take of marks)test(m.id+" starts cold at step "+take,{skip:stub(m)&&"still a stub"},()=>{
     const town=new Town(city,{name:"Max",mission:index,take}),s=town.story,g=town.game,b=new Bot(town);s.load({missions,sets,script});
     if(!take&&index)s.resume();s.prompt=false;s.start(take,take>0||!index);

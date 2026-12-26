@@ -44,6 +44,8 @@ export function play(view:Scene,e:Event,game:Game){
     case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0");paper(24,["#ffb52e","#fff7e8","#24304a"],2.2,11);comic(view,["BOOM!"],e,1.8);view.knock(1,1,320,.9);view.stop=.09;break;
     case "rescue":dust(12,1.4,"#fff7e8");if(own&&game.riding)view.behind(game.riding.yaw);break;
     case "honk":if(view.chart.stamps.captions&&d<45)view.talk.say("HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},view.time,.8,{big:.8,drift:.6});break;
+    // A name over a car, for as long as it takes to read, and the flash of a camera.
+    case "cue":{if(e.what==="camera"&&!calm)air.burst(1,()=>({x:e.x,y:e.y,z:e.z,vx:0,vy:0,vz:0,life:.09,size:.5,color:"#f4f8ff",alpha:1,glow:1}));const c=e.what==="name"&&game.vehicle(e.who!);if(c)view.talk.say(c.driver.toUpperCase(),c.color,e,view.time,2.8,{who:c,big:1.1});break}
     case "say":{const a=game.actor(e.who!);if(a&&(d<70||cast.has(a.id)))speak(view,a,game);break}
     // Losing drains the colour out of the day until you are back on the line.
     case "fail":view.loss=1.7;dust(10,1.6,"#6d6a75");view.knock(.25,.7,420,.2);break;
@@ -59,8 +61,8 @@ export function play(view:Scene,e:Event,game:Game){
 }
 function speak(view:Scene,a:Actor,game:Game){
   const own=cast.has(a.id),h=game.hero,d=Math.hypot(a.x-h.x,a.z-h.z),met=a.state!=="stroll"&&a.state!=="chat"&&d<9;
-  // Indoors, and wherever the camera stands still, only the scene speaks. Strangers keep it to themselves.
-  const step=view.town.story.now;if(!own&&(step?.view||game.city&&step?.indoors))return;view.talk.say(a.say,own?"#fff3c4":"#ffffff",a,view.time,Math.max(1.5,a.said-game.time),{who:a,hold:own,big:own?1.35:d<5?1.1:met?1:.8,rank:own?2:met?1:0});
+  // Indoors, and wherever the camera stands still, only the scene speaks. Strangers keep it to themselves. An upright phone has room for one of them at a time.
+  const step=view.town.story.now,{talk}=view;if(!own&&(step?.view||game.city&&step?.indoors||talk.slim&&talk.pool.some(b=>b.rank&&b.who&&b.who!==a&&b.until>view.time)))return;talk.say(a.say,own?"#fff3c4":"#ffffff",a,view.time,Math.max(1.5,a.said-game.time),{who:a,hold:own,big:own?1.35:d<5?1.1:met?1:.8,rank:own?2:met?1:0});
 }
 // Smoke, sand, foam, flame and wind that last as long as their cause.
 export function trails(view:Scene,game:Game,dt:number){

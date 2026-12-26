@@ -88,7 +88,7 @@ export class Jobs {
     const g=this.g,j=this.now,h=g.hero,out:Spot[]=[];
     if(j){
       if(j.kind==="courier")out.push({...j.to,r:3.4,ride:true,text:this.honest?"Hand over the parcel":"Not in a car that isn't yours",go:()=>{if(this.honest)this.settle()}});
-      if(j.kind==="taxi"&&h.ride===j.car)out.push({...j.to,r:13,ride:true,text:"Let the fare out",go:()=>this.settle()});
+      if(j.kind==="taxi"&&h.ride===j.car)out.push({...j.to,r:17,ride:true,text:"Let the fare out",go:()=>this.settle()});
       if(j.kind==="boat"&&j.stage===3)out.push({...mooring,y:0,r:22,ride:true,text:"Let your guests off",go:()=>this.settle()});
       if(j.kind==="tow"&&j.stage===2&&h.ride===j.car)out.push({...j.to,r:12,ride:true,text:"Hand Nana the keys",go:()=>{const c=g.riding!;g.leave();this.settle();c.keep=c.loan=false;c.left=g.time-60}});
     }

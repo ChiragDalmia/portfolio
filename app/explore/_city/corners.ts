@@ -3,7 +3,7 @@ import { Kit,amber,cream,pine,red,steel,teal } from "./kit";
 import { autograph,billed,brush,car,plainly,sign,type,within,type Draw } from "./print";
 import type { Prop } from "./props";
 
-// The last morning, and the five things nobody is told about. Same workshop as props.ts, same rules.
+// The last scene, and the five things nobody is told about. Same workshop as props.ts, same rules.
 type G=CanvasRenderingContext2D;
 const paper="#efe7d3",ink="#17181c",kit=()=>new Kit();
 // A long name in a list is squeezed before it runs into its price.
@@ -26,21 +26,21 @@ const shutter=():Prop=>{
   k.k("plain").box(-1.42,.05,2.5,.1,.08,.07,"#d9b36a",.4);k.run([[-1.46,.08,2.5],[-1.46,.16,2.48],[-1.38,.16,2.52],[-1.38,.08,2.52]],.012,steel,5);
   return {kit:k,moves:true,parts:[{kit:c,pose:p=>({y:2.35*p.t})}]};
 };
-// A pavement as wide as he says it is.
-const kerb=():Prop=>{
+// A sidewalk as wide as he says it is.
+const curb=():Prop=>{
   const k=kit(),w=13.2,d=4.6,h=.12;k.k("concrete").box(-.2,h/2-.1,-.12,w,h+.2,d-.25,"#b9b2a4");for(let i=0;i<13;i++)k.box(-.2-w/2+w/13*(i+.5),h/2-.1,d/2-.12,w/13-.03,h+.21,.26,i%2?"#d6d0c3":"#cdc6b7");
   k.k("plain");for(let i=1;i<6;i++)k.tape(-.2-w/2+i*w/6,-.12,.025,d-.25,"#8f887b",0,h+.004);k.tape(-.2,0,w,.025,"#8f887b",0,h+.004);
   k.print(4.1,h+.012,1.62,2.7,.62,sign(["NO PARKING"],{bg:"",ink:"#c99a1e",font:plainly,pad:.02}),{pitch:-Math.PI/2,px:150});return {kit:k};
 };
-// The tenth. It has been everywhere, and nobody has explained it. `on` is the clapperboard lying across the top.
+// The tenth. It has been everywhere, and nobody has explained it. `on` is the clapperboard standing in it, its face to whoever pushes.
 const tenth=(trolley:(k:Kit,z:number,flap?:string)=>void,cover:Draw)=>():Prop=>{
   const k=kit(),b=kit();trolley(k,-.42,teal);k.print(0,.9,-.36,.38,.1,sign(["10"],{bg:paper,ink,font:plainly,pad:.02}),{px:700,yaw:Math.PI});
   // It has kept something from everywhere it went: a cone, some weed from the harbour, a record nobody wanted.
   k.put(-.08,.56,-.08,.3,()=>k.cone(0,0,.42));k.k("leaf").run([[.27,.98,-.1],[.3,.7,-.02],[.26,.5,.1]],.02,"#2f6b3f",4);k.k("plain").put(.1,.7,.12,.3,()=>{k.box(0,0,0,.3,.3,.012,"#d99a22");k.disc(0,.02,0,.01,.01,ink)},-.35);
-  b.put(0,1.0,.02,Math.PI+.09,()=>{b.k("plain").box(0,0,0,1.4,.07,.96,"#191b22");b.box(0,.01,-.56,1.4,.075,.14,"#f4f1e8");for(let i=0;i<6;i++)b.box(-.58+i*.235,.012,-.56,.11,.078,.142,ink);b.print(0,.038,.0,1.34,.92,cover,{pitch:-Math.PI/2,px:480,warm:1})},.04,-.03);
+  b.put(0,1.4,.02,Math.PI+.09,()=>{b.k("plain").box(0,0,0,1.4,.07,.96,"#191b22");b.box(0,.01,-.56,1.4,.075,.14,"#f4f1e8");for(let i=0;i<6;i++)b.box(-.58+i*.235,.012,-.56,.11,.078,.142,ink);b.print(0,.038,.0,1.34,.92,cover,{pitch:-Math.PI/2,px:480,warm:1})},.85,-.03);
   return {kit:k,moves:true,parts:[{kit:b,pose:p=>({show:p.on})}]};
 };
-// Every dollar since the first night, on one sheet of paper. It starts in Khan's hand and ends some way down the pavement.
+// Every dollar since the first night, on one sheet of paper. It starts in Khan's hand and ends some way down the sidewalk.
 // The top of it is a thing in his hands. The rest is on the ground.
 const items:[string,string][]=[["Roof tape","40"],["Lunch","12"],["Dramatic pauses, two","30"],["Cone, one","8"],["Nap, one","30"],["Bolt, one","5"],["Performance as bolt","85"],["Album, one","20"],["Hearing the album","20"],["Suit, pressed","60"],["Door, four hours of","100"],["Posters, five","50"],["Final form, observed","50"]];
 const list=(from:number,to:number,head=false):Draw=>(g,a,b)=>{g.fillStyle=paper;g.fillRect(0,0,a,b);const n=to-from+(head?2.4:0),u=b/n;let y=u*(head?2.9:.5);if(head){say(g,"INVOICE",a/2,u*.95,a*.15);say(g,"to Khan",a/2,u*1.9,a*.08,ink,type)}
@@ -50,10 +50,10 @@ const account=():Prop=>{
   const k=kit(),w=.36;
   k.print(.02,.02,.72,w,1.1,list(6,13),{pitch:-Math.PI/2,yaw:.03,px:620});
   k.print(.05,.024,1.72,w,.9,(g,a,b)=>{g.fillStyle=paper;g.fillRect(0,0,a,b);g.fillStyle=ink;g.fillRect(a*.06,b*.08,a*.88,b*.012);say(g,"TOTAL",a*.06,b*.2,a*.13,ink,plainly,"left");say(g,"510",a*.94,b*.2,a*.2,red,plainly,"right");say(g,"read before signing",a/2,b*.4,a*.075,ink,type);g.fillRect(a*.1,b*.74,a*.8,b*.008);say(g,"SIGNED",a*.1,b*.8,a*.06,ink,type,"left")},{pitch:-Math.PI/2,yaw:.05,px:620});
-  // Only once he has read it.
-  const s=kit();s.print(.05,.03,1.78,w*.9,.24,(g,a,b)=>autograph(g,"Khan",a*.5,b*.64,b*.5,"#1f3f9a",-.05,3),{pitch:-Math.PI/2,yaw:.05,px:700});
+  // Only once he has read it, and a stroke at a time. `t` is how much of it is there, up to a half.
+  const name=[.3,.45,.6,.75,1].map(k=>{const s=kit();s.print(.05,.03,1.78,w*.9,.24,(g,a,b)=>{g.beginPath();g.rect(0,0,a*k,b);g.clip();autograph(g,"Khan",a*.5,b*.64,b*.5,"#1f3f9a",-.05,3)},{pitch:-Math.PI/2,yaw:.05,px:700});return s});
   const paid=kit();paid.print(.05,.034,2.07,w*.95,.14,(g,a,b)=>{g.translate(a/2,b/2);g.rotate(-.06);g.strokeStyle=red;g.lineWidth=b*.05;g.strokeRect(-a*.45,-b*.34,a*.9,b*.68);say(g,"PAID IN FULL",0,b*.02,b*.32,red)},{pitch:-Math.PI/2,yaw:.05,px:700});
-  return {kit:k,moves:true,parts:[{kit:s,thin:true,pose:p=>({show:p.t>.3})},{kit:paid,thin:true,pose:p=>({show:p.t>.8})}]};
+  return {kit:k,moves:true,parts:[...name.map((s,i)=>({kit:s,thin:true,pose:(p:{t:number})=>({show:p.t>i*.1&&(i>3||p.t<=(i+1)*.1)})})),{kit:paid,thin:true,pose:p=>({show:p.t>.8})}]};
 };
 // Everything Hank and Della own, on the roof of the camper.
 const load=():Prop=>{
@@ -99,4 +99,4 @@ const notice=():Prop=>{
   k.put(.3,1.42,.062,0,()=>{k.print(0,0,0,.42,.56,(g,w,h)=>{g.fillStyle="#fbf6e8";g.beginPath();g.moveTo(0,0);g.lineTo(w,0);g.lineTo(w,h);g.lineTo(w*.34,h);g.lineTo(0,h*.76);g.fill();say(g,"DRIVER",w/2,h*.14,w*.2,red);say(g,"WANTED",w/2,h*.28,w*.2,red);say(g,"CASH. TONIGHT.",w/2,h*.44,w*.1);say(g,"No questions.",w/2,h*.54,w*.085,ink,type);const who=billed(9);say(g,who,w*.6,h*.76,w*Math.min(.24,1.05/who.length),"#2c4fa8",brush)},{px:360});k.k("plain").face([[-.21,-.145,.001],[-.067,-.28,.001],[-.06,-.14,.045]] as XYZ[],"#d9d0ba")},0,.04);
   k.k("plain");for(const [x,y] of [[.3,1.68],[.12,1.67],[-.3,1.55],[-.1,1.78]])k.cylinder(x,y,.075,.014,.014,red,6);return {kit:k};
 };
-export const corners=(trolley:(k:Kit,z:number,flap?:string)=>void,cover:Draw):Record<string,()=>Prop>=>({sign:sign10,shutter,kerb,tenth:tenth(trolley,cover),account,load,frames,view,cross,notice});
+export const corners=(trolley:(k:Kit,z:number,flap?:string)=>void,cover:Draw):Record<string,()=>Prop>=>({sign:sign10,shutter,curb,tenth:tenth(trolley,cover),account,load,frames,view,cross,notice});

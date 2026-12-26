@@ -41,7 +41,7 @@ test("too slow is a retry sheet, and the retry starts from the same harbour",()=
     assert.equal(said.size,3);
   }
 });
-test("every mark can be a cold start",()=>{for(const take of [1,3,5,6])through("boat",h=>play(h),{seconds:300,take})});
+test("every mark can be a cold start",()=>{for(const take of [1,3,5,6,7])through("boat",h=>play(h),{seconds:300,take})});
 
 test("the boat is never lost, however he leaves it",()=>{
   const h=open("boat",{take:5,limit:400}),{b,town,story:s,game:g}=h;b.wait(1);b.off();assert.notEqual(g.hero.ride,"boat");assert.match(town.todo,/Back to the boat/);s.n.left=400;
@@ -69,4 +69,27 @@ test("whatever he hits, somebody has a line for it",()=>{
     // Straight at the harbour wall, again and again, then off the map and very slowly back.
     for(let i=0;i<8;i++){g.put(c,150,449,0,0);for(let k=0;k<240;k++)b.step({y:1,sprint:true})}g.put(c,440,540,1,0);for(let k=0;k<600;k++)b.step({y:k<200?1:0});
     assert.ok(h.log.lines.some(l=>take===3?l==="boat-vale-2":/boat-(bump|wrong|slow)/.test(l)),"nobody minded: "+h.log.lines.join())}
+});
+test("it is the same man all along: he sleeps under the hat, and takes it off himself",()=>{
+  const h=open("boat",{take:1,films:"watch",limit:300}),{b,story:s,game:g}=h,seen=[];const vale=()=>g.actor("vale"),c=()=>g.vehicle("boat");
+  b.watch.push(()=>{if(s.step>3)return;const v=vale();assert.ok(gap(v,c())<2,"nobody in his seat at step "+s.step);assert.equal(v.hold,"hat");if(seen.at(-1)!==v.clip)seen.push(v.clip)});
+  chase(h,1);h.film();b.wait(1);assert.deepEqual(seen,["slump","sit"]);assert.ok(!g.actor("guest2"));
+});
+test("Take him to his yacht can be read, and is not over until he is at the stern",()=>{
+  const h=open("boat",{take:3,films:"watch"}),{b,town,story:s,game:g}=h,yacht={x:352,z:160};let shown=0;b.watch.push(()=>{if(town.todo==="Take him to his yacht")shown+=1/60});
+  chase(h,3);assert.ok(shown>2.5,"on screen for "+shown);assert.ok(gap(g.hero,yacht)<12,"it ends "+gap(g.hero,yacht)+" m away");
+  // The first picture has all of it in, and he is on his feet on his own deck before anybody cuts to him.
+  while(s.film.i<1){b.step();const [x,y,z]=s.film.view(s);assert.ok(s.film.i||y>5&&gap({x,z},yacht)>35)}
+  const v=g.actor("vale");assert.ok(v.y>.6&&!["sit","slump"].includes(v.clip)&&!v.hold,"still sitting: "+v.clip);
+});
+test("the ferry stops a metre short of a boat that has turned to face her",()=>{
+  const h=open("boat",{take:6,films:"watch"}),{b,story:s,game:g}=h;chase(h,6);let near=99,lift=0;
+  while(s.film?.i<1){b.step();const p=g.sets.get("ferry"),c=g.vehicle("boat");near=Math.min(near,c.x-2.9-(p.x+17.4));lift=Math.max(lift,c.y)}
+  assert.ok(near>.6&&near<2.5,"she stops at "+near);assert.ok(lift>.3,"no wash");assert.ok(Math.cos(g.vehicle("boat").yaw+Math.PI/2)>.95);
+});
+test("the chase has its song from the moment she moves, a retry has it at once, and the last lamp ends it",()=>{
+  const h=open("boat",{take:6,limit:400}),{story:s,log}=h,cues=()=>log.events.filter(e=>e.kind==="cue").map(e=>e.what);assert.equal(s.song,"");
+  chase(h,6);const c=cues();assert.equal(c.filter(w=>w==="music:build").length,1);assert.ok(c.lastIndexOf("hush")>c.indexOf("music:build"),"it plays on after the last lamp");h.film();assert.equal(s.song,"");
+  const k=open("boat",{take:6,limit:400}),near=n=>{for(let i=0;i<60*n;i++){const p=k.game.sets.get("ferry");k.game.put(k.game.riding,p.x+60,p.z-30,0,0);k.b.step()}};near(3);assert.equal(k.story.song,"take");
+  for(let i=0;i<200&&!k.town.menu;i++)k.b.wait(1);k.retry();near(.5);assert.equal(k.story.song,"take");
 });

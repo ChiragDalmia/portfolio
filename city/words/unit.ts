@@ -21,21 +21,19 @@ export const words:Record<string,Line>={
   // PLAY "load", straight after, on the way to the car.
   "unit-load-1":["max","The owners can drive."],
   "unit-load-2":["moxie","Bring their keys? They think the cars are dead!"],
-  "unit-load-3":["max","I kept a key once. To a flat."],
+  "unit-load-3":["max","I kept a key once. To an apartment."],
 
   // PLAY "posters". mark: outside Nana's, (-255,394). todo: "Put up the posters". goal: the nearest board without one.
   // Five boards: (44,112), (-14,239), (-100,206), (-206,262), (60,360). Nico, whose car it was, rides along with the paste. The town has seen
   // Vale's broadcast: people cross the road, point, ring. Vale's sedans turn up if he lingers, and following is all they do.
   // lost: ["Boxed in","They were very kind about it. They have a chair for you."]
   // lost: ["Once more","One board at a time. Paste side down."]
-  // lost: ["Cut!","You were recognized by a man who thought you were taller."]
+  // lost: ["Boxed in again","You were recognized by a man who thought you were taller."]
   // The clock on the screen is this, and it starts with the car.
   "unit-paste-0":["nico","Five boards. The paste dries in half a minute!"],
   "unit-paste-1":["nico","Found this outside. It's perfect for the paste."],
   "unit-paste-2":["max","Give it a minute."],
-  // Two boards later, the cart is gone:
-  "unit-paste-3":["nico","Where's the paste?"],
-  // It has come loose. It overtakes them, on the inside.
+  // Two boards later it comes loose. It overtakes them, on the inside, and stays in front until both of them have said so.
   "unit-cart-1":["nico","Is that our paste?"],
   "unit-cart-2":["max","It knows where we're going."],
   // Caught by hand, or already waiting at the last board:
@@ -50,12 +48,12 @@ export const words:Record<string,Line>={
   // Vale again, on the car radio, never raising his voice:
   "unit-radio-2":["vale","Nobody's cross with him. I've told the patrol to be gentle."],
   "unit-radio-3":["vale","If it were me, I'd want somebody to ring."],
-  // And once more on the way to the drive-in:
+  // And once more, rolling in at the drive-in:
   "unit-radio-4":["vale","He'll be hungry by now. If you feed him, ring me after."],
   // The patrol, once, on the long leg. Stopping for her is only a friendly word:
   "unit-sandy-1":["sandy","Pull over, please! There's paste on the road!"],
   "unit-sandy-2":["sandy","That's a warning. For the paste."],
-  "unit-sandy-3":["sandy","They told my sister hers was wrecked. Keep left, love."],
+  "unit-sandy-3":["sandy","They told my sister her van was wrecked. Keep left, love."],
   // A sedan that has come alongside:
   "unit-heavy-1":["heavy","He'd only like a chat, sir. There's a chair."],
   "unit-heavy-2":["heavy","Bring your keys. That's quite good, that."],
@@ -94,11 +92,14 @@ export const words:Record<string,Line>={
   "unit-count-1":["nana","Six cars. Five drivers."],
   "unit-count-2":["moxie","Khan?"],
   "unit-count-3":["khan","I have people for that."],
-  // In the wrong place, one of:
+  // In the wrong place. Each of them says what is wrong with it, and the sheet says it again beside the answer:
   "unit-order-1":["nana","No. That's fourth. We're on two."],
-  "unit-order-2":["nana","Skip that, and somebody's in the sea."],
-  "unit-order-3":["nana","Wrong. Think. Then press."],
+  "unit-order-2":["nana","Test them on what? Somebody ends up in the sea."],
+  "unit-order-3":["nana","What passes? Nobody has one."],
   "unit-order-4":["moxie","Ooh, no. That's how you get Skeet."],
+  "unit-order-5":["nana","Still too early. Passes come sixth."],
+  // Another take of the class, and only of the class:
+  "unit-order-6":["nana","Again. From the top."],
 
   // FILM lesson, silent 1.5. The same yard, the last light, two cones, the blue hatch. Khan at the wheel with both hands on it, as if it were a tray.
   // It is a funny scene until line 5. Do not cut away after line 7. He turns the key himself. Then Max pats the roof, and lets go.
@@ -117,6 +118,12 @@ export const words:Record<string,Line>={
   "unit-away-2":["khan","I went round a whole cone."],
   "unit-away-3":["max","You went over it."],
   "unit-away-4":["khan","I went round it afterwards."],
+  // A black sedan comes the other way, slowly. Khan goes below the window. Then it turns round.
+  "unit-away-5":["khan","I am not here. I am upholstery."],
+  "unit-away-6":["max","They're turning round."],
+  // If nobody drives:
+  "unit-away-7":["nana","Why are you still here? Drive!"],
+  // lost: ["Found you","He only wanted a word. He had brought a chair for it."]
 
   // PLAY "hide". mark: at the gate, the blue hatch, Khan is mate. goal: the bay in the back row, facing the screen.
   // Vale's man drives the rows with his lamp on. On the screen, a stranger's work: the portfolio tour. Get down, stay still, and pull Khan down

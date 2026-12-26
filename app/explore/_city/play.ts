@@ -1,5 +1,5 @@
 import type { Coach } from "../../../city/coach";
-import type { Command,Event,Game,Vehicle } from "../../../city/game";
+import type { Command,Event,Game } from "../../../city/game";
 import { usual } from "../../../city/menu";
 import { plan } from "../../../city/plan";
 import { fresh,type Save,type Settings } from "../../../city/save";
@@ -10,7 +10,7 @@ import { lead } from "../../../city/story";
 import { Town } from "../../../city/town";
 import { Clock,dt,Presentation,Quality } from "../../../city/time";
 import { current,models,type Manifest } from "../../../city/transport";
-import { onto,venues,type Stamp } from "./chart";
+import { onto,type Stamp } from "./chart";
 import { Controls } from "./controls";
 import type { SessionProps } from "./entry";
 import { Hud,type Go } from "./hud";
@@ -47,13 +47,11 @@ const keepsake=(c:Scene)=>({hour:c.hour,yaw:c.lens.yaw,pitch:c.lens.pitch,pin:c.
 const wear=(c:Scene,k:ReturnType<typeof keepsake>)=>{const {hour,yaw,pitch,pin,left,at}=k;Object.assign(c,{hour});Object.assign(c.lens,{yaw,pitch,still:true});c.chart.pin=pin;Object.assign(c.sand,{left,at})};
 // The city holds its breath while you read about a project, then carries on from the same second.
 let nap:{save:Save;town:Town;chunks?:ReturnType<typeof shape>;tips:Set<string>;roamed:number;look:ReturnType<typeof keepsake>}|undefined;
-// The games with no record in them yet, at the wheel and on foot.
-const ideas:Record<keyof typeof venues,[string,string]>={bowl:["Bowl five frames","Bowl five frames"],box:["Box with Mrs. Gupta","Box with Mrs. Gupta"],air:["Try the long jump","Get some wheels for the long jump"],flat:["Go flat out on the strip","Get some wheels and go flat out"],buoy:["Hit the buoys","Get a boat for the buoy run"]};
 // Opening a sleeping sound card stops a page on Windows for a third of a second, so a silent clip wakes it first.
 const rouse=async()=>{if(!/Windows/.test(navigator.userAgent))return false;try{const hush=new Audio(new URL("../_sound/hush.wav",import.meta.url).href);hush.muted=true;return await Promise.race([hush.play().then(()=>true),new Promise<boolean>(r=>setTimeout(r,1500,false))])}catch{return false}};
 export class Play {
   props:SessionProps;canvas:HTMLCanvasElement;glass:HTMLElement;off=new AbortController();store=new Store();save:Save=fresh();town!:Town;hud!:Hud;scene!:Scene;controls!:Controls;sound?:Sound;audio?:AudioContext;awake?:Promise<boolean>;
-  clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;next?:keyof typeof venues;ready=false;gone=false;lost=false;leaving=false;
+  clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;ready=false;gone=false;lost=false;leaving=false;
   saved=0;loud=false;roamed=0;tips=new Set<string>();coach?:Coach;pace=1;world=0;job="";drop=0;behind=0;better?:number;due=0;spoken="";told="";gaps:number[]=[];voices:NonNullable<Manifest["voices"]>={};chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
   constructor(canvas:HTMLCanvasElement,glass:HTMLElement,props:SessionProps){this.canvas=canvas;this.glass=glass;this.props=props}
   get game(){return this.town.game}
@@ -74,22 +72,22 @@ export class Play {
     const s=this.save,rest=nap&&nap.save.cash===s.cash&&nap.save.done===s.done&&nap.save.mission===s.mission&&nap.save.take===s.take?nap:undefined;
     const p=rest?.town.plan??laid??plan(this.props.works),t=this.town=rest?.town??new Town(p,s,this.small,this.props.works),g=t.game;g.events.length=0;
     if(rest)Object.assign(this,{chunks:rest.chunks,tips:rest.tips,roamed:rest.roamed});
-    else if(s.mission>0||s.take>0||s.done){if(s.at)Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,60)});t.arrive()}
+    else if(s.mission>0||s.take>0||s.done){if(s.at)Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,60)});if(!s.take)t.arrive()}
     // A link to one project puts you at its door.
     const hut=p.works.find(w=>w.id===this.props.at),door=hut&&t.doors.find(d=>d.name===hut.title);
     if(door){t.story.prompt=false;t.hold=99;t.close();t.exit();if(g.riding)g.leave();const {x,y,z,yaw}=door;Object.assign(g.hero,{x,y,z,yaw:yaw+Math.PI,vx:0,vy:0,vz:0,state:"foot"})}
     this.build(view.Scene);if(rest){wear(this.scene,rest.look);if(this.props.at)this.scene.lens.yaw=g.hero.yaw}
     this.controls=new Controls(this.canvas,{
-      settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},fresh:()=>this.roamed<.6,panel:()=>!!this.town.menu,menu:this.pick,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
+      settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},fresh:()=>this.roamed<.6,panel:()=>!!this.town.menu||this.town.letter,menu:this.pick,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
       look:(x,y)=>this.scene.lens.look(x,y),map:this.map,aim:(x,y)=>this.aim(()=>this.scene.chart.aim(x,y)),nudge:(x,y)=>this.aim(()=>this.scene.chart.nudge(x,y)),turn:n=>this.aim(()=>this.scene.chart.turn(n)),off:()=>this.scene.chart.away,press:this.press,wake:this.wake,
     });
     this.hud=new Hud(this.glass,{key:k=>this.controls.label(k),hold:(k,on)=>{if(on)this.wake();this.controls.hold(k,on)},wing:()=>this.controls.wing,map:()=>this.map(),turn:open=>{this.controls.free(open);if(!open)this.canvas.focus({preventScroll:true})},cue:name=>this.sound?.cue(name)});
     this.sketch();const o={signal:this.off.signal};this.back();
     // What the card forgot is let go of while it is still forgotten. Afterwards nothing would know whose it was.
     addEventListener("resize",this.size,o);addEventListener("pagehide",()=>this.keep(true),o);addEventListener("pageshow",this.back,o);addEventListener("focus",this.back,o);document.addEventListener("visibilitychange",()=>{this.sound?.pause(document.hidden||this.lost);this.clock.clear();this.last=0;if(document.hidden)this.keep(true);else this.back();if(this.lost)this.patience()},o);
-    this.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();if(!this.lost)this.scene.dispose();this.lost=true;this.sound?.pause(true);this.patience()},o);this.canvas.addEventListener("webglcontextrestored",()=>{
+    this.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();this.scene.dispose();this.lost=true;this.sound?.pause(true);this.patience()},o);this.canvas.addEventListener("webglcontextrestored",()=>{
       clearTimeout(this.drop);const look=keepsake(this.scene);this.build(view.Scene);const c=this.scene;wear(c,look);this.sketch();
-      void c.warm(t,this.goal).then(()=>{if(c===this.scene){this.lost=false;this.last=0;this.clock.clear();this.sound?.pause(document.hidden)}});
+      void c.warm(t,this.goal).then(()=>{if(c===this.scene&&!this.gl.isContextLost()){this.lost=false;this.last=0;this.clock.clear();this.sound?.pause(document.hidden)}});
     },o);
     // The shaders compile elsewhere, which leaves time for the shape of the city.
     const c=this.scene,warm=c.warm(t,this.goal);if(!this.chunks)c.lay(this.chunks=shape(p));
@@ -103,6 +101,8 @@ export class Play {
   sketch(){const c=this.controls;this.scene.sand.draw(c.using,["up","left","down","right"].map(k=>c.label(k)),this.settings.leftHand)}
   build(Make:typeof Scene){
     const g=this.settings.graphics;this.quality=new Quality(g===1?30:60);this.quality.level=this.rank(g);
+    // Whatever the last picture was loading when it was cut off has left its settings behind.
+    for(const flip of [this.gl.UNPACK_FLIP_Y_WEBGL,this.gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL])this.gl.pixelStorei(flip,false);
     this.scene=new Make(this.canvas,this.gl,this.town,this.fleet!,this.chunks,{small:this.small,fine:!this.small,calm:this.calm,stamps:marks(this.settings),works:this.game.plan.works,level:this.quality.level});
     if(!g&&this.scene.weak)this.quality.level=5;this.tune();this.size();
   }
@@ -123,24 +123,13 @@ export class Play {
     const {audio}=this;void audio?.resume().catch(()=>{});
     void Promise.all([import("./sound"),this.awake]).then(([m])=>{if(this.gone)return;this.sound=new m.Sound(this.small,audio);this.sound.set({sound:this.settings.sound,music:this.settings.music});this.sound.start()}).catch(()=>{setTimeout(()=>{this.loud=false},3000)});
   };
-  // What the trail is for once the story is over, and what to say while it leads to something to ride.
-  trail(){
-    const t=this.town,c=this.game.riding,to=this.goal,next=c&&specs[c.model].kind==="boat"?"buoy":this.next;t.idea=to&&next&&!t.goal?{x:to.x,z:to.z,y:to.y,text:ideas[next][+!c]}:undefined;return to;
-  }
-  // With the city won, the way leads to the nearest game nobody has a record in yet, by way of something to ride if it takes one.
-  get goal():(Point&{y?:number})|undefined{
-    const t=this.town,s=this.story,g=this.game,h=g.hero,c=g.riding,{best,now,buoys}=this.games,to=t.goal;if(to||t.room||t.bowl||t.jobs.now||!s.done||s.film)return to;
-    const far=(p:Point)=>Math.hypot(p.x-h.x,p.z-h.z),close=<P extends Point>(list:P[])=>list.sort((a,b)=>far(a)-far(b)).at(0),afloat=(v:Vehicle)=>specs[v.model].kind==="boat",at=(k:keyof typeof venues)=>g.plan.spots[venues[k]];
-    if(c&&afloat(c))return now==="buoy"||best.buoy===undefined?close(buoys.filter(p=>!g.gone.has(p))):undefined;
-    const left=(Object.keys(venues) as (keyof typeof venues)[]).filter(k=>best[k]===undefined);if(now||!left.length)return;
-    const near=left.reduce((a,b)=>far(at(b))<far(at(a))?b:a);if(!this.next||!left.includes(this.next)||far(at(near))<far(at(this.next))-60)this.next=near;
-    const {next}=this;return (c||next==="box"||next==="bowl"?undefined:close(g.cars.filter(v=>!v.driver&&!v.sunk&&(next==="buoy"?afloat(v):/car|bike/.test(specs[v.model].kind)&&specs[v.model].top>30&&v.y-g.world.land(v.x,v.z)<2))))??at(next);
-  }
+  // Where the trail leads. Once the story is over the coach knows something to do with the city.
+  get goal():(Point&{y?:number})|undefined{return this.town.goal??this.town.idea}
   rumble(strong:number,weak:number,ms:number){if(!this.calm)this.controls.rumble(strong,weak,ms)}
   // The first press on a pad only brings out the letters, so nobody is named before they have seen them.
-  pick=(way:Go)=>{if(this.town.menu?.name&&this.controls.using==="pad"&&this.hud.hand!=="pad")return;this.hud.go(way,this.town)};
+  pick=(way:Go)=>{if(this.town.letter){this.turn?.(way);return}if(this.town.menu?.name&&this.controls.using==="pad"&&this.hud.hand!=="pad")return;this.hud.go(way,this.town)};
   aim(fn:()=>void){const c=this.scene.chart,was=c.over;fn();if(c.over&&c.over!==was)this.sound?.cue("over")}
-  map=(on=!this.scene.chart.open)=>{const c=this.scene.chart;if(on===c.open||on&&(this.town.menu||this.town.bowl))return;c.open=on;this.tips.add("map");if(on){c.over=undefined;c.away=false;const [x,y]=onto(this.game.hero);c.cursor={x,y}}this.sound?.cue(on?"open":"close");this.rumble(0,.25,40)};
+  map=(on=!this.scene.chart.open)=>{const c=this.scene.chart;if(on===c.open||on&&(this.town.menu||this.town.letter||this.town.bowl?.phase==="power"))return;c.open=on;this.tips.add("map");if(on){c.over=undefined;c.away=false;const [x,y]=onto(this.game.hero);c.cursor={x,y}}this.sound?.cue(on?"open":"close");this.rumble(0,.25,40)};
   press=()=>{
     const c=this.scene.chart,hit=c.press(),s=this.settings;if(!hit)return;if(hit==="away"){this.map(false);return}
     if(hit==="pin"){
@@ -167,7 +156,7 @@ export class Play {
     // After the black of a slow start, the moment before the first shot is black too.
     const on=this.story.film;if(on)on.wait=on.i<0?t.hold>0&&this.story.cuts<2||this.scene.short(t):!on.i&&on.t<=dt&&this.scene.short(t);
     if(Math.abs(cmd.x)+Math.abs(cmd.y)>.2)this.roamed+=dt;
-    for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say"&&!this.story.film)this.tell(e);if(e.kind==="line")this.aloud(this.story.speaker(e.who!)+": "+e.what);if(e.kind==="parcel"||e.kind==="win"||e.kind==="start"||e.what==="spend")this.saved=0}
+    for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say"&&!this.story.film)this.tell(e);if(e.kind==="line"){this.aloud(this.story.speaker(e.who!)+": "+e.what);for(const b of this.scene.talk.pool)if(b.who&&b.rank<2)b.until=0}if(e.kind==="parcel"||e.kind==="win"||e.kind==="start"||e.what==="spend")this.saved=0}
     g.events.length=0;if(!this.scene.chart.open)this.hint(cmd);if(t.letter&&!this.shut)this.write();
     // What the glass says is said aloud too, once.
     const word=t.note?.text??(t.menu?"":t.todo.replace(/ \(.*/,""));if(word&&word!==this.told){this.told=word;this.aloud(this.hud.words(word))}
@@ -175,10 +164,10 @@ export class Play {
     const c=this.scene.chart,job=this.story.index+"."+this.story.step;if(c.pin&&!t.room&&(job!==this.job||Math.hypot(c.pin.x-g.hero.x,c.pin.z-g.hero.z)<(g.riding?13:5))){c.pin=undefined;this.sound?.cue("pin")}this.job=job;
   };
   // The clapperboard opens on a real letter to a real person. The page has it only when it is asked for.
-  shut?:()=>void;
+  shut?:()=>void;turn?:(way:Go)=>void;
   write(){
-    const t=this.town,done=()=>{this.shut=undefined;t.letter=false;if(!this.gone)this.controls.free(false)};this.shut=done;this.controls.free(true);
-    import("./contact").then(m=>{if(this.gone)return;this.shut=m.openContact({root:this.glass.parentElement!,name:t.name===usual?"":t.name,onClose:done,onLate:sent=>t.tell(sent?"Your message was sent.":"Your message did not go. Your words are still on the clapperboard.")})},()=>{done();t.tell("The form did not load. Try the clapperboard again.")});
+    const t=this.town,done=()=>{this.shut=this.turn=undefined;t.letter=false;if(!this.gone)this.controls.free(false)};this.shut=done;this.controls.free(true);
+    import("./contact").then(m=>{if(this.gone)return;const {close,turn}=m.openContact({root:this.glass.parentElement!,pad:this.controls.using==="pad",name:t.name===usual?"":t.name,onClose:done,onLate:sent=>t.tell(sent?"Your message was sent.":"Your message did not go. Your words are still on the clapperboard.")});Object.assign(this,{shut:close,turn})},()=>{done();t.tell("The form did not load. Try the clapperboard again.")});
   }
   aloud(text:string){const node=document.getElementById("p-live");if(node&&text!==this.spoken)node.textContent=this.spoken=text}
   // The coach looks on from the moment the city is open. What he says is said aloud too, with the keys by name.
@@ -209,7 +198,7 @@ export class Play {
     this.between.blend(alpha);
     // A step in quality clears the glass, so it comes before the picture and never after.
     if(this.settings.graphics===0&&this.cost)this.settle(gap,this.cost);
-    this.sketch();c.chart.again=this.story.again;c.prepare(this.town,this.trail(),t,this.roamed>1.6);this.hud.update(this.town,this.controls.using,c.chart.open,this.settings.leftHand,!!this.settings.captions);
+    this.sketch();c.chart.again=this.story.again;this.town.idea=this.coach?.idea(this.town);c.prepare(this.town,this.goal,t,this.roamed>1.6);this.hud.update(this.town,this.controls.using,c.chart.open,this.settings.leftHand,!!this.settings.captions);
     this.sound?.update(this.town,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},c.hour%24,t);
     c.draw(this.town);this.between.restore();c.later(this.town,performance.now()-begin);
     const b=c.beat;if(b.strong+b.weak>0){this.rumble(b.strong,b.weak,b.ms);c.beat={strong:0,weak:0,ms:0}}
@@ -220,9 +209,9 @@ export class Play {
   // The game went on in another tab, so this one catches up.
   back=()=>void this.store.back().then(stale=>{if(stale&&!this.gone)location.reload()});
   keep(now=false){
-    if(!this.ready)return;const t=this.town,s=this.save,h=t.game.hero,d=t.room?.door,{name}=s;Object.assign(s,t.save());s.name=name&&t.name;
-    // Somebody indoors comes back to the doorstep.
-    if(d)s.at={x:d.x,z:d.z,yaw:d.yaw};else if(h.state==="foot"&&h.ground&&h.y<40)s.at={x:h.x,z:h.z,yaw:h.yaw};
+    if(!this.ready)return;const t=this.town,s=this.save,h=t.game.hero,d=t.room?.door,{name}=s,{bed,film}=this.story;Object.assign(s,t.save());s.name=name&&t.name;
+    // Somebody indoors comes back to the doorstep, and somebody the camera is moving about does not wake up where it left him.
+    if(bed)s.at={x:bed[0],z:bed[1],yaw:bed[2]};else if(!film&&(d||h.state==="foot"&&h.ground&&h.y<40)){const {x,z,yaw}=d??h;s.at={x,z,yaw}}
     void this.store.save(s,now);
   }
   leave(place?:string){if(this.leaving)return;this.leaving=true;this.keep(true);if(document.pointerLockElement)document.exitPointerLock();this.canvas.style.transition=this.calm?"none":"opacity .32s ease";this.canvas.style.opacity="0";setTimeout(()=>{if(!this.gone)this.props.exit(place)},this.calm?0:330)}

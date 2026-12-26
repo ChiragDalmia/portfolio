@@ -81,7 +81,7 @@ vec3 mirrored(vec3 r,float rough){
     if(field.w>0.&&rough<.3&&r.y<.94&&dot(away,away)<FAR2){
       vec3 p=away+cameraPosition;float t=2.4;
       #ifdef BONES
-      // On paint and glass the town is a soft shape, never a picture: heights are blurred, every step adds a little, and a ray on its way up meets walls and undersides instead of the colour of a roof.
+      // On paint and glass the town is a soft shape, never a picture.
       float most=field.w*.55,left=most;vec3 seen=vec3(0.);
       #endif
       for(int i=0;i<STEPS;i++){
@@ -163,7 +163,7 @@ void main(){
   bend=facing.xyz;
   vec4 local=vec4(position,1.);
   #ifdef BONES
-    // The bone, and over 32 how many 64ths of the way to the next one, which turns about the same point. What lies between keeps most of its distance from that point: less and the arm is pinched, more and its skin crosses itself.
+    // The bone, and over 32 how many 64ths of the way to the next one. What lies between keeps most of its distance from the joint.
     int b=int(joint+.1),far=b/32;b=(b-far*32)*3;
     vec4 at=vec4(position*ratio,1.),p=cell(b),q=cell(b+1),r=cell(b+2);
     float span=0.;vec3 hub=vec3(p.w,q.w,r.w);
@@ -285,7 +285,7 @@ void main(){
   #if !defined(SWAY)&&!defined(BLADE)
     float square=dot(n,face);if(square<0.)n=-n;
     #ifdef BONES
-      // Where a joint bends cloth out of its own smooth shading, the cloth itself says which way it faces. Nothing flips from light to dark at an edge.
+      // Where a joint bends cloth out of its smooth shading, the cloth says which way it faces.
       n=normalize(mix(face,n,smoothstep(0.,.5,abs(square))));
     #endif
   #endif

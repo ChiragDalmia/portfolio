@@ -43,7 +43,7 @@ export const words:Record<string,Line>={
   "weather-bump-1":["ferro","That's only paint. We've got paint."],
   "weather-bump-2":["ferro","She's had worse. From me."],
   "weather-under-1":["ferro","Under it. You went under it. I'm writing that down."],
-  // Past a ring, one of:
+  // Past a ring, each of them once. After that the task line says how it is done:
   "weather-miss-1":["ferro","That was the outside of it. Roomy, out there."],
   "weather-miss-2":["ferro","It'll keep. It's a ring. Try the next one."],
   "weather-miss-3":["ferro","Close. For a bus."],
@@ -89,7 +89,7 @@ export const words:Record<string,Line>={
   "weather-above-1":["ferro","I never say anything up here either."],
 
   // FILM dropping. The other plane tips a wing and goes back down through a gap. Three beach parasols open under it, each with a film can.
-  // They land on the roof of Crown Tower, (71,176,113). Then PLAY "jump", todo: "Jump!", then in the air todo: "Land on the roof".
+  // They land on the roof of Crown Tower, (71,176,113). Then PLAY "jump", todo: "Jump!" once the roof can be reached, then in the air todo: "Land on the roof".
   // mark: in the trainer above the tower. Missing the roof is not a mistake: the lift in the lobby goes up there too.
   "weather-drop-1":["max","He's dropping them on the tower."],
   "weather-drop-2":["ferro","Then so are you. Parachute's under the seat. Should be."],
@@ -103,13 +103,11 @@ export const words:Record<string,Line>={
   "weather-short-1":["ferro","You've landed on a dentist. There's a lift in the gold tower."],
 
   // PLAY "roof". On the roof, among aerials, one supermarket cart. todo: "Open the roof door"
+  // FILM found, silent 2. He drags the bolt back. Invoice is standing exactly behind the door, straight, in the light of the lift, with his case.
   "weather-roof-1":["max","How."],
-
-  // FILM found, silent 2. He drags the bolt back. Invoice is standing exactly behind the door, straight, hands folded, a sandwich box at his
-  // feet.
   // PLAY "play". todo: "Play the film"
-  // FILM reels. The projector: the wreck, the fire, somebody shouting cut. Max does not look at the wreck. He looks behind it, where a cream
-  // car, quite whole, drives carefully across the corner of the picture and waits at a red light.
+  // FILM reels. The tape itself, the whole picture wide: Monday, the freight yard, a copy of the taxi on fire and Invoice waving beside it with
+  // his sleeves alight. Behind them the taxi, quite whole, goes home. Then Vale, warming his hands, right in front of his own camera.
   "weather-reels-1":["invoice","I took the lift."],
   "weather-reels-2":["max","Why didn't you get the film?"],
   "weather-reels-3":["invoice","This door only opens from your side. I have been here since four."],
@@ -129,7 +127,7 @@ export const words:Record<string,Line>={
 
   // PLAY "edge". todo: "Look over the edge". Invoice points.
   // FILM screens, silent 1.2. Below them, one after another, every screen in the plaza turns the same soft grey, and there is Vale, in
-  // white. The whole town stops walking to listen. By the end every face down there is looking up.
+  // white. The whole town stops walking to listen. The last picture is the street, with every face in it looking up.
   "weather-screens-1":["vale","Good morning, Port 510. I'm sorry to spoil a nice day."],
   "weather-screens-2":["vale","This is {name}. He's not a bad person. He's only dangerous."],
   "weather-screens-3":["vale","If you see him, please don't shout. Just ring me."],

@@ -1,66 +1,94 @@
 import * as T from "three";
-import { four,Mesh,rgb,stuff,type XYZ } from "../../../city/mesh";
-import { lane,leaf,up,type Room } from "../../../city/rooms";
-import { clamp,mix,offset,smooth } from "../../../city/spatial";
+import { Mesh,rgb,type RGB,type XYZ } from "../../../city/mesh";
+import { lane,leaf,up,type Mood,type Room } from "../../../city/rooms";
+import { mix,offset } from "../../../city/spatial";
 import type { Caster } from "./daylight";
-import { inked,picture,sheet,signage,wording } from "./lettering";
+import { signage,wording } from "./lettering";
 import { cityMaterial,type CityLight } from "./facade";
 import { geometry } from "./rig";
+import { common } from "./shading";
 
 const cm=.01,bare=()=>{const k=new Mesh();k.box(0,0,0,.1,.1,.1,"#ffffff");return geometry(k.build())};
 const bright=(hex:string)=>{const n=parseInt(hex.slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150};
-// A street seen out of a shop at noon, out of focus: every corner of a coarse sheet has its own colour, and they run into each other.
-const front=["#e8907c","#f3dcb4","#7fc3bd","#dd8f9f","#c9b6d9"];
-function street(x:number,y:number){
-  const near=(at:number,half:number,v=x)=>smooth((half-Math.abs(v-at))/.12),lay=(c:number[],to:string,k:number)=>c.map((v,i)=>mix(v,rgb(to)[i],clamp(k,0,1))),b=Math.floor((x+3.6)/1.25),in1=((x+3.6)/1.25-b-.5)*1.25,roof=2.05+[.25,0,.4,.1,.3,.15][b];
-  let c=lay([...rgb("#fff3d8")],"#9fd2ea",smooth((y-1.9)/1));
-  c=lay(c,front[b%5],smooth((roof-y)/.12));for(const s of [-1,1])c=lay(c,"#6d7f96",near(s*.3,.13,in1)*near(1.78,.13,y)*.8);
-  c=lay(c,b%2?"#e8584a":"#2fa6a0",near(0,.5,in1)*near(1.42,.09,y));c=lay(c,"#4a5468",near(0,.46,in1)*near(1.1,.2,y)*.85);
-  c=lay(c,"#fff2d6",smooth((.86-y)/.08));c=lay(c,"#8d8f9c",smooth((.74-y)/.1));c=lay(c,"#fff0cf",smooth((.3-y)/.12));
-  c=lay(c,"#ffc02e",near(-.95,.72)*near(.72,.17,y));c=lay(c,"#ffc02e",near(-.95,.4)*near(.98,.13,y));c=lay(c,"#33415c",near(-.95,.3)*near(.99,.07,y));for(const s of [-1.45,-.45])c=lay(c,"#24262c",near(s,.14)*near(.55,.1,y));
-  c=lay(c,"#7a5638",near(1.15+(y-1)*.12,.05)*near(1.4,.9,y));for(let i=0;i<5;i++)c=lay(c,"#4f9a5c",near(1.3+(i-2)*.24,.16)*near(2.42-(i-2)**2*.07,.13,y));
-  return c;
-}
 // The panel: what each of them gives, and where he sits.
 const marking:[string,number,number][]=[["3",-9.6,1],["2",-6.6,0],["3",-3.8,1],["NO",-.6,0],["1",2.4,1],["3.5",5.6,0]];
+// What the lamps do for each kind of record: the light from above, what comes back off the floor, and the lamps themselves.
+const tones:Record<Mood["tone"],[top:number[],low:number[],lamp:number[]]>={
+  house:[[.56,.49,.45],[.42,.34,.28],[1.9,1.36,.84]],slow:[[.25,.33,.62],[.21,.2,.4],[.95,1.05,1.9]],steady:[[.6,.45,.28],[.44,.31,.2],[2.3,1.5,.76]],loud:[[.55,.22,.4],[.35,.15,.28],[2.5,.9,1.4]],still:[[.4,.4,.45],[.33,.29,.28],[.62,.56,.5]]};
+// Sun in the air: slices through whatever comes in at the door, stretched along the light, with the dust of nine years in it.
+const rays=(light:CityLight,way:{value:T.Vector3},strong:{value:number})=>{
+  const p:number[]=[],ix:number[]=[],slice=(c:number[][])=>{const i=p.length/3;for(const q of c)p.push(...q);ix.push(i,i+1,i+2,i,i+2,i+3)};
+  for(let i=0;i<9;i++){const x=(i-4)/4.4;slice([[x,0,0],[x,1,0],[x,1,1],[x,0,1]])}for(let i=0;i<7;i++){const y=(i+.5)/7;slice([[-1,y,0],[1,y,0],[1,y,1],[-1,y,1]])}
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(p,3));g.setIndex(ix);
+  const m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{...light,way,strong},
+    vertexShader:`uniform vec3 way;varying vec3 at;varying vec3 spot;varying float seen;void main(){at=position;vec3 to=mat3(modelMatrix)*way;seen=smoothstep(0.,2.5,dot(cameraPosition-modelMatrix[3].xyz,normalize(vec3(to.x,0.,to.z))));vec4 w=modelMatrix*vec4(vec3(position.x*1.08,position.y*${high.toFixed(1)},0.)+way*position.z,1.);spot=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader:`uniform float strong;varying vec3 at;varying vec3 spot;varying float seen;${common} void main(){
+      float d=distance(spot,cameraPosition),side=(1.-smoothstep(.55,1.,abs(at.x)))*smoothstep(0.,.3,at.y)*(1.-smoothstep(.72,1.,at.y)),veil=.55+.9*texture2D(grain,spot.xy*.11+vec2(time*.006,spot.z*.09)).r;
+      vec4 a=texture2D(grain,spot.zy*.9+vec2(spot.x,time*.011)),b=texture2D(grain,spot.xz*1.1+vec2(time*.008,spot.y));float mote=smoothstep(.86,.97,a.b*.5+b.a*.5)*(1.-smoothstep(3.,9.,d))*5.;
+      gl_FragColor=emit(key*strong*seen*side*(veil+mote)*pow(max(0.,1.-at.z),1.2)*smoothstep(.25,1.6,d),1.);}`}));m.frustumCulled=false;m.renderOrder=3;return m;
+};
+// A record shop has a window over its door.
+const high=3.5;
+// Every other shop has the same hour of the afternoon at its door: which way the light falls, and how much of that it does before it meets the floor.
+const sun=[.27,-.4,.87] as const,reach=2.5/.4;
 // The room he is in, built when he walks in. Its walls only show from inside, so the camera may stand behind them.
 export class Indoors {
   light:CityLight;room?:Room;group=new T.Group();shell:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;stuff:Caster;signs:ReturnType<typeof signage>[]=[];still:Caster[];
   // What stands round the cones on an ordinary day. A film crew brings its own street, so then it is gone.
   dress=new T.Group();yardage:Caster;
+  // The wall with the door in it, for the sun only, and the light that gets through.
+  front:Caster;way={value:new T.Vector3()};strong={value:0};rays:T.Mesh;now?:number[];cut=0;
   constructor(scene:T.Scene,light:CityLight,paint:T.Material,cast:T.Material,fine:boolean){
-    this.light=light;this.shell=new T.Mesh(bare(),cityMaterial(light,{GLASS:1},fine));this.stuff=new T.Mesh(bare(),paint);this.yardage=new T.Mesh(bare(),paint);this.still=[this.stuff,this.yardage];for(const o of this.still){o.shade=cast;o.layers.enable(1)}
-    for(const o of [this.shell,this.stuff,this.yardage]){o.scale.setScalar(cm);o.frustumCulled=false;(o===this.yardage?this.dress:this.group).add(o)}this.group.add(this.dress);this.group.visible=false;scene.add(this.group);
+    this.light=light;this.shell=new T.Mesh(bare(),cityMaterial(light,{GLASS:1},fine));this.stuff=new T.Mesh(bare(),paint);this.yardage=new T.Mesh(bare(),paint);this.front=new T.Mesh(bare(),paint);this.still=[this.stuff,this.yardage,this.front];for(const o of this.still){o.shade=cast;o.layers.enable(1)}
+    this.front.layers.set(1);for(const o of [this.shell,this.stuff,this.yardage,this.front]){o.scale.setScalar(cm);o.frustumCulled=false;(o===this.yardage?this.dress:this.group).add(o)}this.group.add(this.dress);this.group.visible=false;
+    // It hangs on the walls, which are measured in centimetres, so that it is made ready together with them.
+    this.rays=rays(light,this.way,this.strong);this.rays.scale.setScalar(1/cm);this.shell.add(this.rays);scene.add(this.group);
   }
   get open(){return this.room?.kind==="yard"}
   // True on the frame the room changes.
   set(room?:Room){
-    if(room===this.room)return false;this.room=room;this.group.visible=!!room;this.wipe();if(!room)return true;
+    if(room===this.room)return false;this.room=room;this.group.visible=!!room;this.wipe();this.now=undefined;if(!room)return true;
     // One sided from here on. Until now it matched the buildings, so both share a shader.
     this.shell.material.side=T.FrontSide;
-    const {door,yaw,layout:l,kind}=room;this.group.position.set(door.x,up,door.z);this.group.rotation.y=yaw;this.shell.geometry=geometry(this.open?this.yard(l.w,l.d):this.walls(room));this.stuff.geometry=geometry(this.things(room));this.dress.visible=this.open;
+    const {door,yaw,layout:l,kind}=room;this.group.position.set(door.x,up,door.z);this.group.rotation.y=yaw;this.shell.geometry=geometry(this.open?this.yard(l.w,l.d):this.walls(room));this.stuff.geometry=geometry(this.things(room));this.dress.visible=this.open;this.front.geometry=geometry(this.mask());
     const paint=(s:Parameters<typeof signage>[0],to:T.Group)=>{const m=signage(s,this.light,wording(s));this.signs.push(m);to.add(m)};
     if(this.open){
       const k=new Mesh();this.grounds(k);this.yardage.geometry=geometry(k.build());paint([{text:"SAFE ENOUGH",x:-6,z:-2.92,y:3.2,yaw:0,h:1.1,color:"#1f6f73",glow:0}],this.group);
       paint([{text:"SILENCE. SOMEBODY IS TRYING.",x:-2,z:49.68,y:5.5,yaw:Math.PI,h:.42,color:"#fff7e8",glow:0},...marking.map(([text,x,row])=>({text,x:x-.34,y:.6+row*.7+1.3,z:51+row*1.5-.4,yaw:Math.PI,h:.5,color:"#24304a",glow:0}))],this.dress);
     }else paint([{text:kind==="school"?"SAFE ENOUGH":door.name.toUpperCase(),x:0,z:l.d-.14,y:l.h-.62,yaw:Math.PI,h:.62,color:bright(l.trim)?"#24304a":"#fff7e8",glow:.4,wide:l.w*.62,back:l.trim},...l.labels.map(o=>({...o,x:-o.x,yaw:0,glow:.3}))],this.group);
-    if(!this.open)this.shafts();
     return true;
   }
-  walls({layout:{w,d,h,floor,wall,trim}}:Room){
-    const k=new Mesh(),x=w/2,n=Math.round(w/1.2),r=Math.round(d/1.2);
+  walls({layout:{w,d,h,floor,wall,trim,things},kind}:Room){
+    const k=new Mesh(),x=w/2,n=Math.round(w/1.2),r=Math.round(d/1.2),mango=kind==="mango",top=mango?high:2.5;
     for(let i=0;i<n;i++)for(let j=0;j<r;j++){const a=-x+i*w/n,b=-x+(i+1)*w/n,p=j*d/r,q=(j+1)*d/r;k.quad([a,0,q],[b,0,q],[b,0,p],[a,0,p],floor,(i+j)%2?1:.94)}
+    // An upright phone stands behind the shop, so the floor goes on for a bit.
+    if(mango)k.quad([-x,0,d+9],[x,0,d+9],[x,0,d],[-x,0,d],floor,.8);
     // Four walls, each with a skirting board and a band of colour under the ceiling.
-    const side=(a:XYZ,b:XYZ,light:number)=>{for(const [lo,hi,c,s] of [[0,.2,trim,.8],[.2,1.05,wall,.86],[1.05,1.13,trim,1],[1.13,h-.24,wall,1],[h-.24,h,trim,.94]] as const)k.quad([a[0],lo,a[2]],[b[0],lo,b[2]],[b[0],hi,b[2]],[a[0],hi,a[2]],c,light*s)};
+    // In the record shop they are brighter behind a lamp, darker in the corners and under the ceiling.
+    const lit=(p:number,y:number,q:number)=>{if(!mango)return 1;let s=.5;for(const t of things)if(t.round&&t.glow>200&&t.y>2)s+=.62*Math.exp(-((p+t.x)**2+(q-t.z)**2)*.05-(y-t.y+.9)**2*.16);return Math.min(1.12,s)};
+    const side=(a:XYZ,b:XYZ,light:number)=>{const m=mango?Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[2]-a[2])/.8)):1,at=(i:number,y:number):XYZ=>[mix(a[0],b[0],i/m),y,mix(a[2],b[2],i/m)];
+      for(const [lo,hi,c,s] of [[0,.2,trim,.8],[.2,1.05,wall,.86],[1.05,1.13,trim,1],[1.13,h-.24,wall,1],[h-.24,h,trim,.94]] as const){const n=mango?Math.max(1,Math.round((hi-lo)/.6)):1;for(let i=0;i<m;i++)for(let j=0;j<n;j++){const y=mix(lo,hi,j/n),z=mix(lo,hi,(j+1)/n),p=at(i+.5,0);k.quad(at(i,y),at(i+1,y),at(i+1,z),at(i,z),c,light*s*lit(p[0],(y+z)/2,p[2]))}}};
     side([x,0,d],[-x,0,d],1);side([-x,0,d],[-x,0,0],.9);side([x,0,0],[x,0,d],.96);side([-x,0,0],[-1.1,0,0],.92);side([1.1,0,0],[x,0,0],.92);
-    // The way out is a doorway with the street in it.
-    k.quad([-1.1,2.5,0],[1.1,2.5,0],[1.1,h,0],[-1.1,h,0],wall,.92);k.quad([-1.1,0,0],[1.1,0,0],[3.4,0,-2],[-3.4,0,-2],"#fff0cf",1,150);k.of=stuff.paint;
-    for(let i=0;i<48;i++)for(let j=0;j<22;j++)for(const three of [[[0,0],[1,0],[1,1]],[[0,0],[1,1],[0,1]]]){
-      const p=three.map(([a,b]):XYZ=>[(i+a)/48*6.8-3.4,(j+b)/22*3.1,-2]),at=k.colors.length;k.face(p,"#ffffff");p.forEach(([x,y],n)=>{const [r,g,b]=street(x,y);k.colors[at+n]=four(r,g,b,170)});
-    }
-    k.of=-1;
-    for(const [a,b,lo,hi] of [[-1.26,-1.1,0,2.66],[1.1,1.26,0,2.66],[-1.1,1.1,2.5,2.66]])k.quad([a,lo,.03],[b,lo,.03],[b,hi,.03],[a,hi,.03],trim);
+    // The way out, and the street it leads to.
+    k.quad([-1.1,top,0],[1.1,top,0],[1.1,h,0],[-1.1,h,0],wall,mango?.8:.92);this.street(k,mango?0:3.5);
+    // Where the sun lands. In the record shop it is the real one, and moves.
+    if(!mango)k.quad([sun[0]*reach-1,.006,sun[2]*reach],[1+sun[0]*reach,.006,sun[2]*reach],[1,.006,.06],[-1,.006,.06],rgb(floor).map((v,i)=>mix(v,[255,222,160][i],.45)) as RGB,1,26);
+    for(const [a,b,lo,hi] of [[-1.26,-1.1,0,top+.16],[1.1,1.26,0,top+.16],[-1.1,1.1,2.5,2.66],...top>3?[[-1.1,1.1,top,top+.16],[-.4,-.34,2.66,top],[.34,.4,2.66,top]]:[]])k.quad([a,lo,.03],[b,lo,.03],[b,hi,.03],[a,hi,.03],trim);
     k.quad([-x,h,0],[x,h,0],[x,h,d],[-x,h,d],wall,.8);return k.build();
+  }
+  // The other side of the road, as far as anybody can see from the counter. It shines by itself, because the sun is on it all day.
+  street(k:Mesh,along:number){
+    k.quad([-60,-9,-50],[60,-9,-50],[60,9,-50],[-60,9,-50],"#f6e3c4",1,172);k.quad([-60,9,-50],[60,9,-50],[60,40,-50],[-60,40,-50],"#b9d3e6",1,172);
+    for(const [a,b,c,g] of [[0,-2.8,"#cdbfa8",96],[-2.8,-9.6,"#6d6a72",70],[-9.6,-12.4,"#cdbfa8",96]] as const)k.quad([-40,-.08,a],[40,-.08,a],[40,-.08,b],[-40,-.08,b],c,1,g);
+    k.quad([-40,-.07,-6.1],[40,-.07,-6.1],[40,-.07,-6.25],[-40,-.07,-6.25],"#f2c84b",1,110);
+    ["#e6917c","#f0dcb4","#7fc0b8","#d98f9d","#f2b56a","#a9b7d8","#e6917c","#f0dcb4"].forEach((c,i)=>{const x=along-26+i*7.2,h=6+i*5%4*1.3;k.box(x,h/2,-14.6,7,h,4.4,c,0,118);k.box(x,h+.15,-14.5,7.3,.3,4.6,"#fff7e8",0,130);
+      k.quad([x-2.9,.5,-12.36],[x+1,.5,-12.36],[x+1,2.5,-12.36],[x-2.9,2.5,-12.36],"#4d6a78",1,80);k.quad([x+1.6,0,-12.36],[x+2.7,0,-12.36],[x+2.7,2.4,-12.36],[x+1.6,2.4,-12.36],"#5b4038",1,70);
+      k.quad([x-3.2,2.75,-11.3],[x+3.2,2.75,-11.3],[x+3.2,3.3,-12.36],[x-3.2,3.3,-12.36],["#d5443c","#2fa6a0","#5b2a86","#ffb52e"][i%4],1,120);for(let f=4.1;f<h-1;f+=1.9)for(const o of [-2.1,0,2.1])k.quad([x+o-.6,f,-12.36],[x+o+.6,f,-12.36],[x+o+.6,f+1.1,-12.36],[x+o-.6,f+1.1,-12.36],"#6f8b99",1,84)});
+    for(const [x,z,h] of [[-7.4,-10.6,7.6],[3.4,-10.9,8.6],[13,-10.4,7],[-19,-10.7,8]].map(([x,z,h])=>[x+along*.6,z,h])){k.rod([x,-.1,z],[x+.5,h,z],.15,"#8f6f52",6);for(let i=0;i<9;i++){const a=i*.698+x,s=Math.sin(a),c=Math.cos(a);k.quad([x+.5,h,z],[x+.5+s*1.1+c*.2,h+.55,z+c*1.1],[x+.5+s*2.4,h-.35,z+c*2.4],[x+.5+s*1.1-c*.2,h+.45,z+c*1.1],i%2?leaf:"#3f7f58",1,90);k.quad([x+.5+s*1.1-c*.2,h+.45,z+c*1.1],[x+.5+s*2.4,h-.35,z+c*2.4],[x+.5+s*1.1+c*.2,h+.55,z+c*1.1],[x+.5,h,z],i%2?leaf:"#3f7f58",1,90)}}
+  }
+  // The front wall as the sun meets it: a door, and three panes over it.
+  mask(){
+    const k=new Mesh();for(const s of [-1,1])k.box(s*6.1,6,-.15,10,12,.2,"#ffffff");k.box(0,8+high/2,-.15,2.4,16-high,.2,"#ffffff");k.box(0,2.58,-.15,2.4,.16,.2,"#ffffff");for(const x of [-.37,.37])k.box(x,3,-.15,.07,1,.2,"#ffffff");return k.build();
   }
   // Tar with a kerb, open to the sky, and scrubland as far as the haze.
   yard(w:number,d:number){
@@ -83,17 +111,6 @@ export class Indoors {
       for(const z of [0,l.d])k.box(0,1.1,z,l.w,.1,.07,"#f4f8f7");for(const a of [-x,x])k.box(a,1.1,l.d/2,.07,.1,l.d,"#f4f8f7");
     }else k.box(0,.015,.95,2,.03,1.3,"#24304a");
     return k.build();
-  }
-  // The sun comes in with whoever opens the door: leaning sheets of lit dust across the opening, and the patch they end in.
-  shafts(){
-    const c=sheet(128,256),g=c.getContext("2d")!,pos:number[]=[],uv:number[]=[],ink:number[]=[],index:number[]=[];
-    for(let i=0;i<9;i++){const x=12+i*13,s=g.createLinearGradient(x-10,0,x+10,0);s.addColorStop(0,"rgba(255,255,255,0)");s.addColorStop(.5,`rgba(255,255,255,${.05+i*5%4*.045})`);s.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=s;g.fillRect(x-10,0,20,256)}
-    g.fillStyle="#fff";for(let i=0;i<90;i++){g.globalAlpha=.12+i%3*.1;g.beginPath();g.arc(8+i*47%112,i*83%256,.5+i%4*.22,0,7);g.fill()}g.globalAlpha=1;
-    g.globalCompositeOperation="destination-in";const fade=g.createLinearGradient(0,0,0,256);fade.addColorStop(0,"rgba(0,0,0,0)");fade.addColorStop(.4,"#fff");fade.addColorStop(.6,"rgba(0,0,0,.7)");fade.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=fade;g.fillRect(0,0,128,256);
-    const lay=(a:XYZ,b:XYZ,p:XYZ,q:XYZ,k:number)=>{const i=pos.length/3;pos.push(...a,...b,...p,...q);uv.push(0,1,1,1,1,0,0,0);for(let n=0;n<4;n++)ink.push(1,.86,.6,k);index.push(i,i+2,i+1,i,i+3,i+2)};
-    for(const y of [1.9,2.45])lay([-1.05,y,.06],[1.05,y,.06],[1.05+y*.5,.03,.06+y*1.9],[-1.05+y*.5,.03,.06+y*1.9],.5);for(let i=0;i<3;i++)lay([-1.05,.03+i*.004,.1],[1.05,.03+i*.004,.1],[2.4,.03+i*.004,5.6],[.1,.03+i*.004,5.6],1.2);
-    // Dust is not a thing: whatever stands in it, and the focus of the lens, looks straight through.
-    const m=inked(pos,uv,ink,index,picture(c),this.light);m.material.depthWrite=false;this.signs.push(m);this.group.add(m);
   }
   // What a driving test looks like from the inside: six examiners who have seen it all, and the marks of those who came before.
   grounds(k:Mesh){
@@ -120,10 +137,21 @@ export class Indoors {
     for(let i=0;i<64;i++){const a=i/64*Math.PI*2,far=i%2,r=far?205:138+i*31%26,h=far?22+i*47%46:8+i*29%17,w=9+i*13%9,x=Math.sin(a)*r,z=23+Math.cos(a)*r,c=far?["#8f9fc0","#a08fb5","#8fb0bd"][i%3]:["#e6a48c","#f3d9b0","#8fc4bd","#d98f9d","#c9b6d9"][i%5];k.box(x,h/2-.1,z,w,h,w*.8,c,-a);if(!far){k.box(x,h+.3,z,w+.8,.7,w*.8+.8,"#fff7e8",-a);const s=Math.sin(a),q=Math.cos(a);for(let f=2.4;f<h-1.5;f+=3)k.box(x-s*w*.41,f,z-q*w*.41,w*.8,1.1,.3,"#5f7f95",-a)}}
   }
   // The same good light at any hour: a high warm lamp over his shoulder, and a room dark enough for the door to be the brightest thing in it.
-  shine(){
-    const u=this.light;if(this.open||!this.room)return;const s=offset({x:0,z:0},this.room.yaw,.34,-.42);u.sunDir.value.set(s.x,.86,s.z).normalize();
-    u.sun.value=.72;u.key.value.set(1.7,1.42,1.04);u.skyTop.value.set(.6,.57,.57);u.skyLow.value.set(.42,.35,.31);u.mist.value.setRGB(.5,.42,.36);u.zenith.value.setRGB(.34,.3,.32);u.glow.value.setRGB(0,0,0);u.lamp.value.set(0,0,0);u.exposure.value=.95;
+  shine(calm=false){
+    const u=this.light,{room}=this;this.front.visible=!!room?.mood;this.rays.visible=!!room&&!this.open;if(this.open||!room)return;this.rays.scale.y=(room.kind==="mango"?1:2.5/high)/cm;if(room.mood){this.play(room,room.mood,calm);return}const s=offset({x:0,z:0},room.yaw,.34,-.42);u.sunDir.value.set(s.x,.86,s.z).normalize();
+    u.sun.value=.72;this.way.value.set(sun[0],sun[1]*high/2.5,sun[2]).multiplyScalar(9);this.strong.value=.04;u.key.value.set(1.7,1.42,1.04);u.skyTop.value.set(.6,.57,.57);u.skyLow.value.set(.42,.35,.31);u.mist.value.setRGB(.5,.42,.36);u.zenith.value.setRGB(.34,.3,.32);u.glow.value.setRGB(0,0,0);u.lamp.value.set(0,0,0);u.exposure.value=.95;
   }
-  wipe(){this.shell.geometry.dispose();this.stuff.geometry.dispose();this.yardage.geometry.dispose();for(const s of this.signs.splice(0)){s.removeFromParent();s.geometry.dispose();(s.material.uniforms.map.value as T.Texture).dispose();s.material.dispose()}}
-  dispose(){this.wipe();this.shell.material.dispose();this.group.removeFromParent()}
+  // A story in here is lit by the door and by the record. Whatever changes takes a moment, and time only for as long as he is not looking.
+  play({yaw,layout,door}:Room,{day,tone,cut}:Mood,calm:boolean){
+    const u=this.light,time=u.time.value,want=[day,...tones[tone].flat(),tone==="loud"?1:0],was=this.cut===cut?this.now:undefined,k=was?1-Math.exp(-Math.min(.1,time-was[11])*(tone==="still"?16:3.2)):1,now=this.now=want.map((v,i)=>was?mix(was[i],v,k):v);now[11]=time;this.cut=cut;
+    const d=now[0],a=mix(-.42,.3,d),e=mix(.4,.13,d)+Math.sin(d*Math.PI)*.22,flat=Math.cos(e),s=offset({x:0,z:0},yaw,-Math.sin(a)*flat,-Math.cos(a)*flat);
+    u.sunDir.value.set(s.x,Math.sin(e),s.z).normalize();this.way.value.set(Math.sin(a),-Math.tan(e),Math.cos(a)).multiplyScalar(13);this.strong.value=.011;
+    u.sun.value=.72;u.key.value.set(mix(3.6,4.6,d),mix(3.2,2.7,d),mix(2.7,1.1,d));
+    // On a loud one the lamps take turns, about once a second, between the red and the blue. Whoever asked for less motion gets both at once.
+    const beat=now[10]*(calm?.5:.5+.5*Math.sin(time*7.2)),c=(i:number,to:number)=>mix(now[i],to,beat*.75);u.skyTop.value.set(c(1,.16),c(2,.16),c(3,.5));u.skyLow.value.set(c(4,.1),c(5,.08),c(6,.26));u.lamp.value.set(c(7,.4),c(8,.5),c(9,1.7));
+    let n=0;for(const t of layout.things)if(t.round&&t.glow>200&&t.y>2){const p=offset(door,yaw,-t.x,t.z);u.lamps.value[n++].set(p.x,up+t.y,p.z,1)}if(u.lamps.value[n])u.lamps.value[n].w=0;
+    u.mist.value.setRGB(now[4],now[5],now[6]);u.zenith.value.setRGB(now[1]*.6,now[2]*.6,now[3]*.6);u.glow.value.setRGB(0,0,0);u.exposure.value=1.05;
+  }
+  wipe(){this.shell.geometry.dispose();this.front.geometry.dispose();this.stuff.geometry.dispose();this.yardage.geometry.dispose();for(const s of this.signs.splice(0)){s.removeFromParent();s.geometry.dispose();(s.material.uniforms.map.value as T.Texture).dispose();s.material.dispose()}}
+  dispose(){this.wipe();this.shell.material.dispose();this.rays.geometry.dispose();(this.rays.material as T.Material).dispose();this.group.removeFromParent()}
 }

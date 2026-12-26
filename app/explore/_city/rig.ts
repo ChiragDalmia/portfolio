@@ -47,6 +47,8 @@ export class Puppet {
     this.dyes=["#ffffff","#ef4934","#ef332e","#ce7e53","#392632","#34639b"].map(color);
     this.update();
   }
+  // Where it was last drawn.
+  world=new T.Matrix4();
   lastKit: (string|undefined)[]=[];
   set(kit:PaintKit) {
     const list=[kit.body,kit.scarf,kit.skin,kit.hair,kit.coat];

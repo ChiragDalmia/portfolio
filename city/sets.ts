@@ -57,18 +57,20 @@ export const sets:Record<string,Set3>={
   // Safe Enough, out on the boardwalk: the signs of the four bays, what goes in them, and the evidence. The story says where each one is.
   bays:{x:63.4,z:-203,y:1.44,yaw:-Math.PI/2,blocks:[-6.6,-2.2,2.2,6.6].map(x=>wall(x,-1.45,2.3,.24,2.8,0))},
   photos:{x:-116.95,z:340,y:1.2,yaw:-Math.PI/2,blocks:[wall(0,0,1.3,.75,.55,0)]},
-  // What Moxie lands on, a wheel off the car that did not get on the ferry, her card, and the street of paint in the yard behind the school, which is two hundred metres up.
-  mat:{x:55.6,z:-189.2,y:1.44,yaw:0,blocks:[deck(0,0,3,3,.75,0)]},twin:{x:-127,z:337,y:1.2,yaw:.5},pass:{x:57,z:-193.4,y:2.7,yaw:0},course:{x:52,z:-196,y:200,yaw:0},dolly:{x:52,z:-196,y:200,yaw:0},crane:{x:52,z:-196,y:200,yaw:0},
+  // What Moxie lands on, a wheel off the car that did not get on the ferry, and the street of paint in the yard behind the school, which is two hundred metres up.
+  mat:{x:55.6,z:-189.2,y:1.44,yaw:0,blocks:[deck(0,0,3,3,.75,0)]},twin:{x:-127,z:337,y:1.2,yaw:.5},course:{x:52,z:-196,y:200,yaw:0},dolly:{x:52,z:-196,y:200,yaw:0},crane:{x:52,z:-196,y:200,yaw:0},
   ...Object.fromEntries(["ninth",...[0,1,2,3,4,5,6,7].map(i=>"drum"+i),...[0,1,2,3].map(i=>"cloud"+i),...[0,1,2,3,4,5,6].map(i=>"plate"+i)].map(id=>[id,{x:60,z:-198,y:1.44,yaw:0}])),
   // The can with a name on it, on top of the others, and the red smoke behind Vale's plane.
   can:{x:59.48,z:180.62,y:114.095,yaw:Math.PI+.12},smoke:{x:318,z:330,y:-40,yaw:0},
+  // What Vale filmed on Monday, in the yard: the copy, burning, with a stuntman in it.
+  blaze:{x:-147,z:459,y:1.2,yaw:0,blocks:[]},
   dish:{x:71,z:176,y:113.2,yaw:0,blocks:[wall(12.4,3,2.2,2.2,1.4),wall(-10.4,2,1,1.6,1.7),wall(-11.8,4.6,1.7,.8,1.1)]},
   // The top of the stairs, on the same roof. The door swings out at t 1, and somebody can stand inside.
   hatch:{x:65,z:165.4,y:113.2,yaw:0,blocks:[wall(-1.05,-1.3,.9,2.6,2.7),wall(1.05,-1.3,.9,2.6,2.7),wall(0,-2.5,3,.2,2.7)],shut:[wall(0,-.1,1.2,.2,2.7)]},
   // Three big screens on the front of Crown Tower, over the shops.
   vision:{x:53,z:176,y:1.2,yaw:-Math.PI/2,blocks:[]},
   // The last morning. The roller door is solid until it is up, and the pavement in front is as wide as Khan says.
-  shutter:{x:-27,z:-469.5,y:1.2,yaw:0,blocks:[],shut:[wall(-3.9,2.06,5.4,.2,2.7)]},sign:{x:-24.25,z:-467.05,y:1.84,yaw:0},kerb:{x:-28,z:-465,y:1.2,yaw:0,blocks:[deck(-.2,0,13.2,4.6,.12)]},account:{x:-25,z:-463,y:1.3,yaw:0},load:{x:0,z:-441,y:3.2,yaw:0},
+  shutter:{x:-27,z:-469.5,y:1.2,yaw:0,blocks:[],shut:[wall(-3.9,2.06,5.4,.2,2.7)]},sign:{x:-24.25,z:-467.05,y:1.84,yaw:0},curb:{x:-28,z:-465,y:1.2,yaw:0,blocks:[deck(-.2,0,13.2,4.6,.12)]},account:{x:-25,z:-463,y:1.3,yaw:0},load:{x:0,z:-441,y:3.2,yaw:0},
   tenth:{x:191,z:138,y:3,yaw:.4,blocks:[wall(0,0,.62,1,1.05,0)]},
   // The corners nobody is told about.
   frames:{x:-105.06,z:257,y:1.2,yaw:Math.PI/2},view:{x:430,z:62,y:31,yaw:0},cross:{x:-117,z:97,y:2.3,yaw:0},notice:{x:-194,z:338,y:1.2,yaw:-Math.PI/2,blocks:[wall(0,-.03,1.2,.24,2.1)]},
