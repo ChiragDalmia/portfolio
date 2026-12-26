@@ -51,7 +51,7 @@ export class Stage {
     let x=2,y=2,row=0;for(const e of [...all].sort((a,b)=>b.h-a.h)){if(x+e.w+4>W){x=2;y+=row+4;row=0}e.x=x;e.y=y;x+=e.w+4;row=Math.max(row,e.h)}
     if(all.length){
       const H=y+row+2,c=sheet(W,H),g=c.getContext("2d")!,mat=this.paper(this.picture(c));for(const {p,x,y,w,h} of all){g.save();g.translate(x,y);g.beginPath();g.rect(0,0,w,h);g.clip();p.draw(g,w,h);g.restore()}
-      for(const o of s.solids){const list=all.filter(e=>e.o===o);if(!list.length)continue;o.print=new T.Mesh(flat(list.map(({p,x,y,w,h})=>[p.at,[x/W,1-(y+h)/H,(x+w)/W,1-y/H],p.glow,p.warm])),mat);o.print.renderOrder=2;o.node.add(o.print)}
+      for(const o of s.solids){const list=all.filter(e=>e.o===o);if(!list.length)continue;o.print=new T.Mesh(flat(list.map(({p,x,y,w,h})=>[p.at,[x/W,1-(y+h)/H,(x+w)/W,1-y/H],p.glow,p.warm])),mat);o.print.renderOrder=o.node===s.group?2:3;o.node.add(o.print)}
     }
     for(const screen of s.prop.screens??[]){
       const f=small?.5:1,c=sheet(screen.px[0]*f,screen.px[1]*f),yaw=screen.yaw??0,quads:Quad[]=[];

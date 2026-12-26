@@ -282,7 +282,7 @@ export class Scene {
   draw({game,room}:Town){
     const r=this.renderer,h=game.hero,l=this.look;let away=0;r.info.reset();focus.set(h.x,Math.max(0,h.y),h.z);ahead.copy(fwd);
     // Near shadows go where the camera is looking, which in a film may be nowhere near the hero.
-    if(this.shot){const [x,y,z,tx,ty,tz]=this.shot,k=Math.min(1,26/(Math.hypot(tx-x,tz-z)||1));away=Math.hypot(tx-x,ty-y,tz-z);focus.set(x+(tx-x)*k,Math.max(0,y+(ty-y)*k),z+(tz-z)*k);ahead.multiplyScalar(0)}
+    if(this.shot){const [x,y,z,tx,ty,tz]=this.shot,k=Math.min(1,26/(Math.hypot(tx-x,tz-z)||1));away=Math.hypot(tx-this.lens.x,ty-this.lens.y,tz-this.lens.z);focus.set(x+(tx-x)*k,Math.max(0,y+(ty-y)*k),z+(tz-z)*k);ahead.multiplyScalar(0)}
     this.shadows.draw(this.scene,focus,ahead,room?this.indoors.still:this.scenery.still,this.casters(),this.version,this.level<3,h.y,room?this.indoors.open?30:13:0,away&&clamp(away*1.6,15,this.small?25:34));l.film=away>0;l.focus=this.level<2?away:0;
     if(this.light.direct.value>.5){r.setRenderTarget(null);r.render(this.scene,this.eye)}
     else{this.light.blend.value=this.level>1?.5:.03;l.occlude=this.level<2?1:0;this.cinema.render(this.scene,this.eye,this.w,this.h,l,this.level>1?0:this.samples,this.time)}

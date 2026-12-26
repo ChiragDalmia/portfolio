@@ -99,7 +99,7 @@ export function head(p:Parts,o:Face){
   c.pen(p.head,flesh,base,D);
   c.sheet(cols,ys.length,(u,_v,_i,k)=>{
     const t=u*2-1,a=PI*(.36*t+.64*t**3),y=ys[k],[w,f,bk]=part(y),q=(f+bk)/2+.004,ca=cos(a),e=2/2.35,x=pow(sin(a),e)*w,z0=q+pow(ca,e)*(ca>0?f-q:q-bk),face=smooth(ca*3);
-    const inner=k===13||k===14,seam=k>=12&&k<=15,on=abs(x)<mw?sqrt(1-(x/mw)**2):0;let yy=y+curl*min(1.6,(x/.028)**2)*hump(y-mouth,.014)*.004,z=z0+bump(x,y)*face;
+    const inner=k===13||k===14,seam=k>=12&&k<=15,on=ca>0&&abs(x)<mw?sqrt(1-(x/mw)**2):0;let yy=y+curl*min(1.6,(x/.028)**2)*hump(y-mouth,.014)*.004,z=z0+bump(x,y)*face;
     if(seam&&inner){z-=.014*on;yy+=(k===13?-.002:.0035)*on}
     // Paint. Blood nearer the surface on cheeks, nose and lips, shade in the corners.
     let col=base;const warm=.1*hump(abs(x)-.05,.022)*hump(y-.115,.022)+.42*hump(x,.016)*hump(y-.102,.012),X=abs(x);

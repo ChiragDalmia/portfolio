@@ -1,6 +1,6 @@
 import type { Line } from "../story.ts";
 
-// 10. DRIVER WANTED. A clear morning, three weeks on. Song "home". over, on the first picture: "Three weeks later"
+// 10. DRIVER WANTED. A sunny morning, three weeks on, and the evening of the same day. Song "home". over, on the first picture: "Three weeks later"
 //   No call: it follows by itself when he comes to the shut shop beside the motel, (-27,-466). call: "See the place Khan found"
 //   Hook: the shop is next door to the room he did not get. Surprise: the tenth cart. Laugh: Invoice's bill, read aloud.
 //   Trailer moment: the sign, and the man under it who now gets to say who is experienced.
@@ -20,7 +20,7 @@ export const words:Record<string,Line>={
   "wanted-queue-3":["pip","Hi. Sorry. I can do phones. I can say no now."],
   "wanted-queue-4":["duke","I'd be willing to be on the sign."],
   "wanted-queue-5":["nana","Your left jack's four degrees off. I start Monday."],
-  "wanted-queue-6":["ferro","Smells of petrol and damp. You'll be happy here."],
+  "wanted-queue-6":["ferro","Smells of gasoline and damp. You'll be happy here."],
   "wanted-queue-7":["invoice","I have a great deal of experience. Will that be a problem?"],
   "wanted-queue-8":["max","It's optional."],
   // A teal camper goes by, loaded to the roof, horn going:
@@ -29,15 +29,15 @@ export const words:Record<string,Line>={
   // PLAY "taxi". Everybody hears it before they see it. The yellow taxi comes round the corner at a walking pace, takes two attempts at the kerb
   // and stops with one wheel on it. The meter is dark. todo: "Go and meet the taxi"
   "wanted-taxi-1":["khan","I have parked."],
-  "wanted-taxi-2":["max","That's the pavement."],
-  "wanted-taxi-3":["khan","It is a wide pavement."],
+  "wanted-taxi-2":["max","That's the sidewalk."],
+  "wanted-taxi-3":["khan","It is a wide sidewalk."],
 
   // FILM bill, silent 4. On the bonnet. Invoice unfolds one long sheet. Khan puts on his own glasses, new ones, and reads all of it, moving his
   // lips. Everybody waits. After line 2 he looks at Max, and both of them are back outside the school. He signs: his name, and no star.
   "wanted-bill-1":["khan","'Dramatic pauses, two.' I counted three."],
   "wanted-bill-2":["invoice","The third was yours."],
   "wanted-bill-3":["khan","I have read it all. Where do I sign?"],
-  "wanted-bill-4":["invoice","At the bottom. Five hundred and ten dollars. Paid in full."],
+  "wanted-bill-4":["invoice","At the bottom. $510. Paid in full."],
 
   // PLAY "clap". todo: "Open the clapperboard". While they were busy a supermarket cart has rolled down the street and stopped at the shutter.
   // The clapperboard is lying in it, covered in signatures. Nobody pushed it.
@@ -54,6 +54,8 @@ export const words:Record<string,Line>={
   "wanted-drive-1":["max","Meter?"],
   "wanted-drive-2":["khan","Leave it off."],
   "wanted-drive-3":["khan","Drive."],
+  // After the last picture, with the wheel in his hands:
+  "wanted-end-1":["khan","So. Where to, driver?"],
 
   // BARKS, if he wanders off before the end. One of:
   "wanted-wait-1":["skeet","Boss? Is it boss? What are we calling you?"],
