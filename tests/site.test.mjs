@@ -17,7 +17,8 @@ test("the thread sends the same city the page would have made, nearest first",()
   const n=Math.sqrt(stock.coast.length),w=easternmost-west+160,d=southern-north+160;for(let i=0;i<n;i+=7)for(let j=0;j<n;j+=7){const m=shore(west-80+(i+.5)/n*w,north-80+(j+.5)/n*d);if(Math.abs(m)<62)assert.ok(Math.abs(stock.coast[j*n+i]/255*128-64-m)<.6)}
   const got=rest.flatMap(m=>m.chunks),want=shape(made);assert.equal(got.length,want.length);assert.equal(rest.at(-1).left,0);assert.ok(rest.slice(0,-1).every(m=>m.left>0));
   assert.ok(got.every((c,i)=>!i||Math.hypot(c.x,c.z)>=Math.hypot(got[i-1].x,got[i-1].z)));
-  for(const c of want){const o=got.find(o=>o.x===c.x&&o.z===c.z&&o.layer===c.layer);assert.deepEqual(new Uint8Array(o.geometry),new Uint8Array(c.geometry))}
+  // A crowded block comes in two parts, in the same order. The bytes are compared as a whole: a list of every difference would not fit in memory.
+  const same=(o,c)=>o.x===c.x&&o.z===c.z&&o.layer===c.layer;for(const c of want){const nth=want.filter(o=>same(o,c)).indexOf(c),o=got.filter(o=>same(o,c))[nth];assert.ok(o&&Buffer.from(o.geometry).equals(Buffer.from(c.geometry)),[c.x,c.z,c.layer,nth].join())}
 });
 test("a fault is told, not swallowed",()=>{posts.length=0;self.onmessage({data:{works:null,x:0,z:0}});assert.ok("fault" in posts.at(-1))});
 test("nothing the page loads needs the plan, the places or the shapes, which only the thread builds",()=>{

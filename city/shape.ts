@@ -26,7 +26,7 @@ export class Sink {
   open=new Map<number,Mesh>();done:Chunk[]=[];
   at(x:number,z:number,layer:Chunk["layer"]="solid"){
     const size=tile[layer],i=Math.floor(x/size),j=Math.floor(z/size),k=(i*4096+j)*2+(layer==="ground"?1:0);let m=this.open.get(k);
-    if(m&&m.positions.length>3*52000){this.close(m,layer);m=undefined}
+    if(m&&m.positions.length>3*54000){this.close(m,layer);m=undefined}
     if(!m){m=new Mesh({x:(i+.5)*size,z:(j+.5)*size});if(layer==="ground")m.of=0;this.open.set(k,m)}
     return m;
   }
@@ -197,10 +197,15 @@ export function building(m:Mesh,b:Building){
       if(j<1||j%2)g.box(x,y-wh/2-.16,deep+.06,ww+.36,.1,.2,milk);
     }
   };
+  // The foot of a wall is a rim, open in the middle: whoever looks from behind a wall sees the ground there, not a slab.
+  const foot=(over:number,high:number,c:Paint)=>{
+    const u=w/2+over,v=d/2+over,rim=[[-u,v],[u,v],[u,-v],[-u,-v]],own=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([a,b])=>[a*w/2,b*d/2]);
+    rim.forEach(([a,b],i)=>{const j=(i+1)%4,[e,g]=rim[j];m.quad(at(a,0,b),at(e,0,g),at(e,high,g),at(a,high,b),c);m.quad(at(a,high,b),at(e,high,g),at(own[j][0],high,own[j][1]),at(own[i][0],high,own[i][1]),c)});
+  };
   // Every door that opens has a lamp over it and a mat in front. A building without one is shut.
   const door=(x:number,z:number,c:Paint,wide=1.3,tall=2.5)=>{box(x,tall/2+.06,z,wide+.36,tall+.22,.2,c);window(x,tall/2+.02,z+.12,wide,tall,seed(),9);box(x,tall+.42,z+.2,.6,.22,.32,"#ffe2a0",240);box(x,.06,z+.8,wide+.5,.08,1.1,"#24304a")};
   if(style==="deco"){
-    wall(stuff.plaster,()=>{box(0,h/2-1.5,0,w,h+3,d,color);box(0,.35,0,w+.2,.7,d+.2,shade(color,.7));box(0,h/2+1.4,f+.35,2.4,h+2.8,.9,shade(color,1.06))});
+    wall(stuff.plaster,()=>{box(0,h/2-1.5,0,w,h+3,d,color);foot(.1,.7,shade(color,.7));box(0,h/2+1.4,f+.35,2.4,h+2.8,.9,shade(color,1.06))});
     const trim=["#c98a94","#5f9a96","#d3ac63","#e8e2d6"][b.seed%4],fin=2.2+b.seed%3;box(0,h+.2,0,w+.3,.4,d+.3,trim);
     box(0,h+fin,f-.6,1.5,fin*2,1.5,trim);box(0,h/2+5.1,f+.86,.34,h-4.2,.12,"#ff9ad0",226);
     for(let y=4.4;y<h;y+=3.4){const e=Math.min(y+2.55,h-.12);box(0,e,0,w+.5,.16,d+.5,e<y+2.55?milk:trim);for(const s of [-1,1])box(s*(w/4+.6),e+.15,f+.45,w/2-2,.14,1.1,milk,0,true)}
@@ -210,7 +215,7 @@ export function building(m:Mesh,b:Building){
     door(0,f+.86,trim,1.9,2.7);box(0,3.3,f+1.4,4,.3,2.4,trim,60,true);
     for(const s of [-1,1]){const e=planter(b,s);m.box(...at(e.x,.45,e.z),e.w,1,.5,trim,yaw+e.turn);m.of=stuff.leaf;m.box(...at(e.x,1.22,e.z),e.w-.2,.56,.38,"#4c6b38",yaw+e.turn);m.of=-1}
   }else if(style==="shop"){
-    wall(b.seed%3?stuff.plaster:stuff.brick,()=>box(0,h/2-1.5,0,w,h+3,d,b.seed%3?color:["#a5644c","#94664f","#b07a5a"][b.seed%9/3]));wall(stuff.concrete,()=>{box(0,h+.15,0,w+.3,.34,d+.3,milk);box(0,.3,0,w+.14,.6,d+.14,shade(color,.6))});
+    wall(b.seed%3?stuff.plaster:stuff.brick,()=>box(0,h/2-1.5,0,w,h+3,d,b.seed%3?color:["#a5644c","#94664f","#b07a5a"][b.seed%9/3]));wall(stuff.concrete,()=>{box(0,h+.15,0,w+.3,.34,d+.3,milk);foot(.07,.6,shade(color,.6))});
     for(let j=0;j<4;j++)windows(j,5.9,3.3,3.2,1.6,1.8,b.seed%4);
     if(b.name){door(-w/4+.2,f+.06,shade(color,.55),1.2,2.3);for(const p of panes(b))shop(p.x,f+.06,p.w,view(style,b.name))}else wall(stuff.ribbed,()=>box(0,1.9,f+.04,w-1.2,2.7,.08,"#b4babd"));
     const n=Math.max(4,Math.round(w/1.1)),a=[red,"#3c8a86","#d19a3c","#46659a"][b.seed%4];m.of=stuff.cloth;
@@ -276,7 +281,7 @@ export function building(m:Mesh,b:Building){
     wall(stuff.plaster,()=>{for(let i=0;i<5;i++)drum(0,i*5+2.5,0,4.3-i*.42,5,i%2?red:milk,20,3.88-i*.42)});drum(0,25.3,0,3.2,.5,ink,14);drum(0,27,0,1.7,3,cream,10,1.7,240);drum(0,29.5,0,2.2,2.2,red,12,.1);box(0,1.6,f-.5,2.3,3.2,1.1,red);door(0,f+.1,milk);
   }else if(style==="school"){
     // Safe Enough: white walls, a teal band, daylight in every bay and four hazard signs by the door.
-    const teal="#1f6f73";wall(stuff.plaster,()=>box(0,h/2-1.5,0,w,h+3,d,color));box(0,.35,0,w+.16,.7,d+.16,teal);box(0,h+.2,0,w+1.4,.4,d+1.4,teal);box(0,h+.46,0,w+.4,.16,d+.4,milk);box(0,3.95,f+.05,w,.5,.2,teal);
+    const teal="#1f6f73";wall(stuff.plaster,()=>box(0,h/2-1.5,0,w,h+3,d,color));foot(.08,.7,teal);box(0,h+.2,0,w+1.4,.4,d+1.4,teal);box(0,h+.46,0,w+.4,.16,d+.4,milk);box(0,3.95,f+.05,w,.5,.2,teal);
     for(const s of [-1,1]){shop(s*5.1,f+.08,5,view(style),.7,2.9);for(const e of [2.4,7.8])box(s*e,2.1,f+.16,.2,3.4,.34,teal)}
     for(let j=1;j<4;j++)windows(j,2.1,9,3.4,2.4,2,2);door(0,f+.1,teal,2.2,2.8);box(0,3.75,f+1.2,4.6,.22,2.4,teal,0,true);for(const s of [-1,1])bar([s*2.1,0,f+2.2],[s*2.1,3.7,f+2.2],.08,milk);
     ["#e8584a","#9a6be0","#8ccf5a","#ffb52e"].forEach((c,i)=>{const x=-6.6+i*4.4,y=5.5,r=.72;m.face([at(x,y-r,f+.06),at(x+r,y,f+.06),at(x,y+r,f+.06),at(x-r,y,f+.06)],ink);m.face([at(x,y-r*.8,f+.09),at(x+r*.8,y,f+.09),at(x,y+r*.8,f+.09),at(x-r*.8,y,f+.09)],c,1,60)});
