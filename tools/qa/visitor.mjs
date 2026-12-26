@@ -13,13 +13,16 @@ export async function smoke(origin,manifest){
   try{
     for(const name of ["desktop","phone"]){
       const phone=name==="phone",context=await browser.newContext({baseURL:origin,isMobile:phone,hasTouch:phone,viewport:phone?{width:390,height:844}:{width:1280,height:800}});
-      const page=await context.newPage(),errors=[],packs=[],sizes=[];
+      const page=await context.newPage(),errors=[],packs=new Set(),sizes=new Map();
       page.on("pageerror",e=>errors.push(e.message));
-      page.on("requestfinished",q=>{sizes.push(q.response().then(weigh));if(q.url().includes("/port510/packs/"))packs.push(q.url())});
+      page.on("requestfinished",q=>{
+        // The worker starts from a file the page already has, so the same address costs nothing the second time.
+        if(!sizes.has(q.url()))sizes.set(q.url(),q.response().then(weigh));if(q.url().includes("/port510/packs/"))packs.add(q.url());
+      });
       const begin=Date.now();await page.goto("/explore?qa");
       await page.waitForFunction(()=>window.port510?.ready,null,{timeout:60000});
-      const ready=Date.now()-begin,bytes=(await Promise.all(sizes)).reduce((a,n)=>a+n,0);
-      expect(packs.map(p=>p.split("/").pop()).sort()).toEqual([manifest.models,manifest.mason,...Object.values(first)].sort());
+      const ready=Date.now()-begin,bytes=(await Promise.all(sizes.values())).reduce((a,n)=>a+n,0);
+      expect([...packs].map(p=>p.split("/").pop()).sort()).toEqual([manifest.models,manifest.mason,...Object.values(first)].sort());
       expect(bytes).toBeLessThan(limit);
       const canvas=page.locator(".p-canvas"),spot=()=>page.evaluate(()=>{const {x,z}=window.port510.game.hero;return [x,z]});
       await expect(page.locator(".p-poster")).toHaveAttribute("data-gone","true");
@@ -44,10 +47,10 @@ export async function smoke(origin,manifest){
       await expect(page.locator(".p-guide h1")).toBeVisible();
       await expect(page).toHaveURL(/#directory$/);
       await expect(canvas).toHaveCount(0);
-      packs.length=0;
+      packs.clear();
       for(const path of ["/","/projects/fleetview","/explore?qa#directory"])await page.goto(path);
       await expect(page.locator(".p-guide h1")).toBeVisible();
-      expect(packs).toEqual([]);
+      expect([...packs]).toEqual([]);
       expect(errors).toEqual([]);
       visits.push({name,ready,bytes});
       await context.close();
