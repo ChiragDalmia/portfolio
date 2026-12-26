@@ -331,7 +331,7 @@ void main(){
     // People keep a little of the night sky on the side you see, and a cool edge from above, so a face never sinks into the dark. Behind the glass of a car (see the veil in troupe.ts) the dials warm them from below, and the street puts a cold line down one side.
     if(night>.02&&(kind>19.5||kind>6.5&&kind<7.5||kind>10.5&&kind<11.5)){
       float facing=max(0.,-dot(n,v)),edge=1.-facing;
-      if(veil<-1.5)extra+=night*(base*(vec3(.62,.6,.62)*(.45+.55*facing)+vec3(1.9,1.15,.6)*smoothstep(.55,-.75,n.y))+(base*.6+.05)*vec3(.55,.85,1.35)*edge*(.3+edge)*max(0.,dot(n,normalize(vec3(-v.z,.35,v.x)))));
+      if(veil<-1.5)extra+=night*(base*(vec3(.62,.6,.62)*(.45+.55*facing)+vec3(1.9,1.15,.6)*(kind>19.5?1.:.4)*smoothstep(.55,-.75,n.y))+(base*.6+.05)*vec3(.55,.85,1.35)*edge*(.3+edge)*max(0.,dot(n,normalize(vec3(-v.z,.35,v.x)))));
       else extra+=night*(base*vec3(.22,.235,.29)*(kind>19.5&&kind<20.5?1.65:1.)*(.45+.55*facing)*(.75+.25*n.y)+(base*.5+.05)*vec3(.3,.4,.62)*edge*edge*edge*(.55+.45*n.y));
     }else if(night>.02&&(kind<13.5||kind>14.5||n.y<-.5)){
       // A car keeps its colour at night, with the sky along its edges and the street under it.
