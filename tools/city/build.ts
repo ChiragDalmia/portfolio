@@ -27,13 +27,12 @@ export async function bundle() {
   const manifest:Manifest={format,revision:"",models:put(models,"bin",zipped),
     sound:{render:await script("app/explore/_sound/worker.ts"),live:await script("app/explore/_sound/live.ts")},
     mason:await script("city/mason.ts"),
-    licences:put(Buffer.from(readFileSync("city/art/licences.txt","utf8").replaceAll("\r\n","\n")),"txt"),people:{}};
+    licences:put(Buffer.from(readFileSync("city/art/licences.txt","utf8").replaceAll("\r\n","\n")),"txt"),people:{},world:{}};
   // A recording for any line of the script goes in city/voice, named after the line: khan-drive.mp3 is "khan-drive".
   const booth="city/voice/",takes=existsSync(booth)?readdirSync(booth).filter(n=>n.endsWith(".mp3")).sort():[];
   if(takes.length)manifest.voices=Object.fromEntries(takes.map(n=>{const body=readFileSync(booth+n);return [n.slice(0,-4),[put(body,"mp3"),seconds(body)]]}));
-  // People: bodies and moves are packed, pictures already are.
-  const crowd="city/art/people/",cast:Record<string,string>=manifest.people;
-  for(const n of readdirSync(crowd).sort()){const body=readFileSync(crowd+n),picture=n.endsWith(".avif");let zip:Uint8Array|undefined;if(!picture){zip=gzipSync(body,{level:9});zip[9]=255}cast[n.replace(/\.avif$/,"")]=put(body,picture?"avif":"bin",zip)}
+  // People and the things that stand about: shapes and moves are packed, pictures already are.
+  for(const [folder,cast] of [["city/art/people/",manifest.people],["city/art/world/",manifest.world]] as const)for(const n of readdirSync(folder).sort()){const body=readFileSync(folder+n),picture=n.endsWith(".avif");let zip:Uint8Array|undefined;if(!picture){zip=gzipSync(body,{level:9});zip[9]=255}cast[n.replace(/\.(avif|bin)$/,"")]=put(body,picture?"avif":"bin",zip)}
   manifest.revision=digest(JSON.stringify(manifest));
   return {manifest,files};
 }

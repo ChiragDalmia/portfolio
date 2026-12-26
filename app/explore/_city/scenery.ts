@@ -14,8 +14,11 @@ import { specs } from "../../../city/ride";
 import { cityMaterial,sprig,type CityLight } from "./facade";
 import { castMaterial,geometry } from "./rig";
 import { common } from "./shading";
+import type { Wares } from "./wares";
 
-type Field={kind:PropKind;list:Prop[];far:number;tall:number;base:Float32Array;ink:Float32Array;seen:T.InstancedMesh<T.BufferGeometry,T.ShaderMaterial>&{shade?:T.ShaderMaterial};cast:T.InstancedMesh};
+export type Field={kind:PropKind;list:Prop[];far:number;tall:number;base:Float32Array;deep?:Float32Array;ink:Float32Array;seen:T.InstancedMesh<T.BufferGeometry,T.ShaderMaterial>&{shade?:T.ShaderMaterial};cast:T.InstancedMesh;ware?:Ware};
+// The better shape that takes the place of a plain one once it is here, and how far it has got.
+export type Ware={swap:number;sort:(to:Float32Array,tint:Float32Array|undefined,n:number,x:number,z:number)=>void};
 const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),s=new T.Vector3(),view=new T.Frustum(),ball=new T.Sphere(),ink=new T.Color();
 const at=(x:number,y:number,z:number,rx=0,ry=0,rz=0,k=1)=>m.compose(v.set(x,y,z),q.setFromEuler(e.set(rx,ry,rz,"YXZ")),s.set(k,k,k));
 const cm=.01,bulb=["#ff3b2f","#ffb52e","#3fe08a"];
@@ -60,6 +63,8 @@ export class Scenery {
   wheel=new T.Group();cabins:T.InstancedMesh;rings:T.InstancedMesh;parcels:T.InstancedMesh;gulls:T.InstancedMesh;
   boards:T.Group[]=[];
   kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;bulbs:T.InstancedMesh;lampAt:{at:T.Vector4;of?:Prop}[]=[];hung:Float32Array;hid=new Set<Prop>();paint:T.ShaderMaterial;plain:T.ShaderMaterial;earth:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};beat=-1;tally:Tally;
+  // Shapes and ground from photographs, once they are here.
+  wares?:Promise<Wares|undefined>;better?:Wares;
   constructor(scene:T.Scene,light:CityLight,plan:Plan,small:boolean,fine:boolean){
     this.light=light;this.plan=plan;this.small=small;this.reach.value=small?230:400;
     light.sprig.value=sprig();this.paint=cityMaterial(light,{GLASS:1},fine);this.plain=cityMaterial(light,{},fine);this.earth=cityMaterial(light,{EARTH:1},fine);this.cast=castMaterial(light);
@@ -115,7 +120,7 @@ export class Scenery {
     for(const p of turned){
       const out=!hid.delete(p),f=this.fields.find(f=>f.kind===p.kind)!,i=f.list.indexOf(p),s=this.plan.signals.findIndex(o=>o===p);if(out)hid.add(p);
       const set=(mesh:T.InstancedMesh,from:Float32Array,i:number)=>{mesh.setMatrixAt(i,out?m.makeScale(0,0,0):m.fromArray(from,i*16));mesh.instanceMatrix.needsUpdate=true};
-      set(f.cast,f.base,i);if(s>=0)for(let j=0;j<6;j++)set(this.bulbs,this.hung,s*6+j);
+      set(f.cast,f.deep??f.base,i);if(s>=0)for(let j=0;j<6;j++)set(this.bulbs,this.hung,s*6+j);
     }
     return turned.some(p=>props[p.kind][1]>1.6);
   }
@@ -138,12 +143,13 @@ export class Scenery {
         if(l.kind!==f.kind||n>=most)continue;const i=f.list.indexOf(l.at);if(i<0)continue;const mid=f.tall*.4*Math.min(1,Math.abs(l.tilt)*2);
         at(l.x,l.y+mid*(1-Math.min(1,Math.abs(Math.cos(l.tilt))))*.3,l.z,l.tilt,l.yaw+(spin.get(l.at)??0),0,cm*l.size).toArray(to,n*16);tint?.set(f.ink.subarray(i*3,i*3+3),n*3);n++;
       }
+      f.ware?.sort(to,tint,n,x,z);if(f.ware&&f.ware.swap>=1)n=0;
       f.seen.count=n;f.seen.visible=n>0;
       if(n){const a=f.seen.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(0,n*16);a.needsUpdate=true;const c=f.seen.instanceColor;if(c&&tint){c.clearUpdateRanges();c.addUpdateRange(0,n*3);c.needsUpdate=true}}
     }
   }
   update(town:Town,time:number,dt:number,calm:boolean){
-    const {game,missions,games}=town;
+    const {game,missions,games}=town;this.better?.ease(dt);
     const w=this.plan.spots.wheel,turn=time*.16;this.wheel.rotation.z=turn;
     for(let i=0;i<12;i++){const a=turn+i*Math.PI/6;this.cabins.setMatrixAt(i,at(w.x+Math.sin(a)*-17,w.y+20.5+Math.cos(a)*17,w.z,0,0,Math.sin(time*.9+i)*.04,cm))}this.cabins.instanceMatrix.needsUpdate=true;
     // The rings are there to be flown through. A job about something else puts them away.
@@ -218,7 +224,7 @@ export class Scenery {
     let px=124;g.font=font(px);const w=g.measureText(text).width;if(w>1470){px*=1470/w;g.font=font(px)}g.textAlign="center";g.textBaseline="middle";g.fillStyle="#24304a";g.fillText(text,768,88);
     const u=this.banner.material.uniforms.map;(u.value as T.Texture|null)?.dispose();u.value=picture(c);
   }
-  dispose(){this.group.add(this.loose);this.group.removeFromParent();this.group.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();for(const k of [o.material].flat() as T.ShaderMaterial[]){(k.uniforms?.map?.value as T.Texture|undefined)?.dispose?.();k.dispose()}}});poster=undefined}
+  dispose(){this.better?.dispose();this.group.add(this.loose);this.group.removeFromParent();this.group.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();for(const k of [o.material].flat() as T.ShaderMaterial[]){(k.uniforms?.map?.value as T.Texture|undefined)?.dispose?.();k.dispose()}}});poster=undefined}
 }
 let poster:T.Texture|undefined;
 // Duke Palomar, as he would like to be seen.

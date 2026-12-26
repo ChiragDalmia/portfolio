@@ -76,10 +76,6 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
     base*=(.9+.24*(g.b-.5)+.2*(m.r-.5));
     vec2 q=p*mat2(.94,-.34,.34,.94);
     n=normalize(n+vec3(.94,0.,.34)*sin(q.x*7.4+g.r*21.+f.r*5.)*.12*near*(1.-damp));
-    // Footprints, in pairs, wandering between the towels.
-    vec2 c=floor(p/1.15),o=fract(p/1.15)-.5;float r=rnd(c),turn=r*6.28+g.a*3.;
-    o=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*(o+vec2(fract(r*7.)-.5,fract(r*13.)-.5)*.3);o.x-=.09*(o.y>0.?1.:-1.);o.y=abs(o.y)-.17;
-    base*=1.-.28*smoothstep(.012,.004,dot(o*vec2(1.7,.8),o*vec2(1.7,.8)))*step(r,.62)*(1.-smoothstep(5.,26.,dist))*(1.-damp*.5);
     base*=mix(vec3(1.),vec3(.5,.46,.44),damp);rough=mix(rough,.12,damp*damp);n=normalize(mix(n,vec3(0.,1.,0.),damp*.85));
   }else if(mark>.5&&mark<1.5){
     // Old tar: patches, seams, oil down the middle of the lane and a shine where tyres run.
