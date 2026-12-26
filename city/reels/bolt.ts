@@ -124,7 +124,7 @@ function visit(s:Story,g:Game,y:Yard,dt:number,pace:number){
   const tour=near(h,pickup,17)?1:near(h,taxi,11)?2:near(h,desk,9)?3:0;if(tour&&!y.told.has("tour"+tour)&&(s.quiet||!!s.line?.id.includes("argue"))&&!y.search&&near(a,h,14)){y.told.add("tour"+tour);cut(s,"bolt-tour-"+tour);y.next=now+3.4}
   const lost=!y.search&&inside(h)&&!office(h)&&![...y.men.map(m=>({...m.eye})),{...s.who("gateman")}].some(e=>gap(e,h)<46&&clear(g.world,e,h,extra)),runs=pace>7.4||!!g.riding&&pace>3;
   y.seen=clamp(y.seen+dt*(runs?.75:lost?.2:-.35));if(y.seen>.3&&(runs||lost)&&now>y.heard){y.heard=now+5;cut(s,"bolt-badge-"+(runs?1:2));y.next=now+3}
-  s.n.seen=y.seen;s.heat=.1;s.act();if(y.seen>=1){y.caught=now+.5;s.hush()}return;
+  s.n.guest=1;s.n.seen=y.seen;s.heat=.1;s.act();if(y.seen>=1){y.caught=now+.5;s.hush()}return;
 }
 const sheets:Record<string,[string,string][]>={
   in:[["Cut!","You were not in this scene."],["Seen","They thought you were the bolt's lawyer."],["Once more","Wait for the pointing. Then don't be where it points."]],

@@ -188,7 +188,7 @@ const list:Step[]=[
     {from:s=>talk(s,"gupta","max",1.5,-.4,32,-.27),say:["unit-plan-4"]},
   ] as Shot[]).map((x):Shot=>({tick:(s,_,__,dt)=>chill(s,dt),...x})),end:s=>{sun(17.25);for(const [id] of cold){const a=s.game.actor(id);if(a)a.clip=a.hold=undefined}}},
 
-  {mark:[-258,373,-2.7,"blue"],busy:true,uses:["patrol"],lost:["Cut!","You were recognised by a man who thought you were taller."],
+  {mark:[-258,373,-2.7,"blue"],busy:true,clock:"Paste",uses:["patrol"],lost:["Cut!","You were recognised by a man who thought you were taller."],
     begin:s=>{
       const g=s.game,c=hatch(s,-258,373,-2.7);if(!s.cold){c.driver="";s.ride("blue")}for(const i of [0,1,2,3,4])s.posters.delete(i);
       s.extra("nico","Nico","skater",-256,374,0);aboard(s);meet(s,true);const p=s.build("cart");free(s);Object.assign(p,offset(c,c.yaw,0,-4.2),{yaw:c.yaw});

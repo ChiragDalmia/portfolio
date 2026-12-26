@@ -36,19 +36,26 @@
 .p-board .p-sum td{font-size:20px}
 .p-power{position:absolute;bottom:max(36px,env(safe-area-inset-bottom));left:50%;translate:-50% 0;width:min(340px,60vw);box-shadow:0 0 0 4px var(--ink);height:16px;border-radius:2px;overflow:hidden;background:linear-gradient(90deg,var(--grey) 25%,var(--paper) 25% 93%,var(--grey) 93%)}
 .p-power i{position:absolute;inset:0;background:var(--signal);transform-origin:0 50%;transform:scaleX(0)}
+/* What is said stands on top of the power bar, and the score of the throw on top of that. */
+.p-hud[data-lane=true] .p-low{bottom:max(68px,env(safe-area-inset-bottom))}
+.p-hud[data-lane=true]:has(.p-line:not([hidden])) .p-note{bottom:150px}
 @media (max-aspect-ratio:4/5){
   .p-race{flex-wrap:nowrap}
   .p-race>div{min-width:3em;padding:.35em .5em .4em}
-  [data-hand=touch]:has(.p-wing:not([hidden])) .p-low{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 180px);padding-right:92px}
-  [data-hand=touch][data-left=true]:has(.p-wing:not([hidden])) .p-low{padding:0 var(--gap) 0 92px}
+  [data-hand=touch]:not([data-film=true]):has(.p-wing:not([hidden])) .p-low{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 180px);padding-right:92px}
+  [data-hand=touch][data-left=true]:not([data-film=true]):has(.p-wing:not([hidden])) .p-low{padding:0 var(--gap) 0 92px}
   .p-lane{top:72px}
   /* Both thumbs are busy at the bottom of the lane, so everything there is to read goes above them. */
   [data-hand=touch][data-lane=true] .p-power{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 100px)}
   [data-hand=touch][data-lane=true] .p-note{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 130px)}
   [data-hand=touch][data-lane=true] .p-low{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 226px)}
 }
-@media (max-height:480px){
-  [data-hand=touch]:has(.p-wing:not([hidden])) .p-low{padding:0 236px}
+@media (max-height:480px) and (orientation:landscape){
+  [data-hand=touch]:not([data-film=true]):has(.p-wing:not([hidden])) .p-low{padding:0 236px}
+  /* The strip needs the width, so the job beside it is one quiet line. */
+  .p-hud:has(.p-race:not([hidden])) .p-docket{background:var(--plate);color:inherit;font-style:normal;font-weight:600;font-size:.9375em;line-height:1.35;font-family:inherit;animation:none}
+  .p-hud:has(.p-race:not([hidden])) .p-way:not([data-near]) b{display:none}
+  .p-hud[data-lane=true]:has(.p-line:not([hidden])) .p-note{bottom:104px}
   [data-panel=true] .p-lane{left:var(--gap);top:64px;translate:none}
 }
 .p-hud[data-bold=true] :is(.p-race,.p-seen,.p-air,.p-lever){outline:2px solid #fff}

@@ -44,7 +44,7 @@ type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;
 const right=new T.Vector3(),toward=new T.Vector3();
 // Rank 2 is the story, 1 is anything the player caused, 0 is small talk.
 export class Talk {
-  last=0;slim=false;pool:Balloon[]=[];name=face();scene=new T.Scene();size=1;low=1;bold=false;
+  last=0;slim=false;mute=false;pool:Balloon[]=[];name=face();scene=new T.Scene();size=1;low=1;bold=false;
   constructor(count=9){
     for(let i=0;i<count;i++){
       const c=sheet(768,196),t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
@@ -55,7 +55,7 @@ export class Talk {
     }
   }
   say(text:string,tint:string,at:{x:number;y:number;z:number},now:number,seconds:number,o:{who?:object;big?:number;drift?:number;hold?:boolean;rank?:number}={}){
-    const rank=o.rank??1;
+    if(this.mute)return;const rank=o.rank??1;
     // Two story lines at most: a new one hurries out the oldest.
     if(rank>1){const cast=this.pool.filter(p=>p.rank>1&&p.until>now&&p.who!==o.who).sort((p,q)=>p.born-q.born);if(cast.length>1)cast[0].until=Math.min(cast[0].until,now+.25)}
     // And two strangers: a crowd that all talks at once says nothing.
@@ -70,7 +70,7 @@ export class Talk {
     b.w=(Math.min(720,full)+40)/112;b.t.needsUpdate=true;Object.assign(b,{born:now,until:now+seconds,who:o.who,text,tall:rows.length>1?1.75:1,big:o.big??1,drift:o.drift??0,hold:!!o.hold,rank,dim:rank?1:0});b.at.set(at.x,at.y,at.z);
   }
   update(now:number,eye:T.PerspectiveCamera){
-    right.setFromMatrixColumn(eye.matrixWorld,0);const tall=Math.tan(eye.fov*Math.PI/360),rows:number[][]=[],ease=Math.min(1,Math.max(0,now-this.last)*9);this.last=now;this.slim=eye.aspect<1;
+    right.setFromMatrixColumn(eye.matrixWorld,0);const tall=Math.tan(eye.fov*Math.PI/360),rows:number[][]=[],ease=Math.min(1,Math.max(0,now-this.last)*9);this.last=now;this.slim=eye.aspect<1;if(this.mute)for(const b of this.pool)b.until=0;
     const loud=this.pool.some(b=>b.rank>1&&now<b.until);let chat:Balloon|undefined,near=24;
     if(!loud)for(const b of this.pool)if(!b.rank&&now<b.until){const d=b.at.distanceTo(eye.position);if(d<near){near=d;chat=b}}
     for(const b of this.pool.sort((p,q)=>q.rank-p.rank)){
@@ -80,10 +80,10 @@ export class Talk {
       b.dim+=((b.rank||b===chat?1:0)-b.dim)*ease;if(b.dim<.02){m.visible=false;continue}
       const ahead=toward.z<1,d=Math.max(1.5,b.at.distanceTo(eye.position));
       if(!b.hold&&(!ahead||d>60)){m.visible=false;continue}
-      // Words from someone out of shot wait at the edge of the picture.
+      // Words from someone out of shot wait at the edge of the picture, below the clock.
       let nx=toward.x,ny=toward.y;const h=(b.big*(d<9?.075:Math.max(.05,.075-.0006*(d-9)))*this.size*Math.max(1,this.low,1.35/Math.max(.55,eye.aspect)*.75))*2,half=b.w*h/eye.aspect/2;
-      if(b.hold){if(!ahead){nx=-Math.sign(nx)*.9;ny=.25}ny=Math.max(-.55,Math.min(.8,ny))}
-      const k=half>.94?.94/half:1,full=h*b.tall;ny+=(full-h)*k/4;nx=Math.max(-.97+half*k,Math.min(.97-half*k,nx));
+      if(b.hold){if(!ahead){nx=-Math.sign(nx)*.9;ny=.25}ny=Math.max(-.55,ny)}
+      const k=half>.94?.94/half:1,full=h*b.tall;ny+=(full-h)*k/4;if(b.hold)ny=Math.min(ny,(eye.aspect<1?.56:eye.aspect>1.9?.66:.8)-full*k/4);nx=Math.max(-.97+half*k,Math.min(.97-half*k,nx));
       for(const r of rows)if(Math.abs(r[0]-nx)<r[2]+half*k&&Math.abs(r[1]-ny)<(full+r[3])*.31)ny=r[1]+(full+r[3])*.33;
       if(b.rank<2&&ny+full*k/4>1){m.visible=false;continue}
       rows.push([nx,ny,half*k,full]);rows.sort((p,q)=>p[1]-q[1]);

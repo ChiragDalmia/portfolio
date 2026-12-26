@@ -1,8 +1,9 @@
+import type { Coach } from "../../../city/coach";
 import type { Command,Event,Game,Vehicle } from "../../../city/game";
 import { usual } from "../../../city/menu";
 import { plan } from "../../../city/plan";
 import { fresh,type Save,type Settings } from "../../../city/save";
-import { speed,specs } from "../../../city/ride";
+import { specs } from "../../../city/ride";
 import { shape } from "../../../city/shape";
 import { clamp,wrap,type Point } from "../../../city/spatial";
 import { lead } from "../../../city/story";
@@ -53,7 +54,7 @@ const rouse=async()=>{if(!/Windows/.test(navigator.userAgent))return false;try{c
 export class Play {
   props:SessionProps;canvas:HTMLCanvasElement;glass:HTMLElement;off=new AbortController();store=new Store();save:Save=fresh();town!:Town;hud!:Hud;scene!:Scene;controls!:Controls;sound?:Sound;audio?:AudioContext;awake?:Promise<boolean>;
   clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;next?:keyof typeof venues;ready=false;gone=false;lost=false;leaving=false;
-  saved=0;loud=false;roamed=0;tips=new Set<string>();rode=0;rest=0;swum=0;stuck=0;pace=1;world=0;job="";drop=0;behind=0;spoken="";told="";gaps:number[]=[];voices:NonNullable<Manifest["voices"]>={};chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
+  saved=0;loud=false;roamed=0;tips=new Set<string>();coach?:Coach;pace=1;world=0;job="";drop=0;behind=0;spoken="";told="";gaps:number[]=[];voices:NonNullable<Manifest["voices"]>={};chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
   constructor(canvas:HTMLCanvasElement,glass:HTMLElement,props:SessionProps){this.canvas=canvas;this.glass=glass;this.props=props}
   get game(){return this.town.game}
   get story(){return this.town.story}
@@ -95,7 +96,7 @@ export class Play {
     if(this.settings.sound||this.settings.music)void this.awake?.then(up=>{if(!up||this.ready||this.gone||this.loud)return;this.audio=new AudioContext({latencyHint:"interactive"});return this.audio.suspend()}).catch(()=>{});
     // Somebody halfway through the story waits a moment for the rest of it. A first visit asks for it once the city is open.
     const late=!this.story.ready&&(s.mission>0||s.take>0)&&!s.done?this.reels():undefined;await warm;if(late)await Promise.race([late,new Promise(r=>setTimeout(r,4000))]);if(this.gone)return;t.expects=true;
-    nap=undefined;this.ready=true;if(!s.name&&!t.menu)t.ask(()=>{s.name=t.name;this.keep(true)});this.frame(performance.now());this.last=this.cost=0;this.props.ready();if(!this.story.ready&&!late)void this.reels();this.canvas.focus({preventScroll:true});
+    nap=undefined;this.ready=true;if(!s.name&&!t.menu)t.ask(()=>{s.name=t.name;this.keep(true)});this.frame(performance.now());this.last=this.cost=0;this.props.ready();if(!this.story.ready&&!late)void this.reels();void import("../../../city/coach").then(m=>{this.coach=new m.Coach(this.tips)},()=>{});this.canvas.focus({preventScroll:true});
   }
   // A lost picture gets eight seconds of somebody looking before the game gives up.
   patience(){clearTimeout(this.drop);if(!document.hidden)this.drop=window.setTimeout(()=>{if(this.lost&&!this.gone)this.props.fail("graphics")},8000)}
@@ -156,8 +157,8 @@ export class Play {
   step=()=>{
     const t=this.town,g=t.game;this.between.mark(g);const cmd:Command=this.controls.sample();t.step(dt,cmd);
     if(Math.abs(cmd.x)+Math.abs(cmd.y)>.2)this.roamed+=dt;
-    for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="line")this.aloud(this.story.speaker(e.who!)+": "+e.what);if(e.kind==="parcel"||e.kind==="win"||e.kind==="start"||e.what==="spend")this.saved=0}
-    g.events.length=0;this.hints(cmd);if(t.letter&&!this.shut)this.write();
+    for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say"&&!this.story.film)this.tell(e);if(e.kind==="line")this.aloud(this.story.speaker(e.who!)+": "+e.what);if(e.kind==="parcel"||e.kind==="win"||e.kind==="start"||e.what==="spend")this.saved=0}
+    g.events.length=0;if(!this.scene.chart.open)this.hint(cmd);if(t.letter&&!this.shut)this.write();
     // What the glass says is said aloud too, once.
     const word=t.note?.text??(t.menu?"":t.todo.replace(/ \(.*/,""));if(word&&word!==this.told){this.told=word;this.aloud(this.hud.words(word))}
     // A pin comes out when you reach it, or when the story moves on.
@@ -167,24 +168,13 @@ export class Play {
   shut?:()=>void;
   write(){
     const t=this.town,done=()=>{this.shut=undefined;t.letter=false;if(!this.gone)this.controls.free(false)};this.shut=done;this.controls.free(true);
-    import("./contact").then(m=>{if(this.gone)return;this.shut=m.openContact({root:this.glass.parentElement!,name:t.name===usual?"":t.name,onClose:done})},()=>{done();t.tell("The form did not load. Try the clapperboard again.")});
+    import("./contact").then(m=>{if(this.gone)return;this.shut=m.openContact({root:this.glass.parentElement!,name:t.name===usual?"":t.name,onClose:done,onLate:sent=>t.tell(sent?"Your message was sent.":"Your message did not go. Your words are still on the clapperboard.")})},()=>{done();t.tell("The form did not load. Try the clapperboard again.")});
   }
   aloud(text:string){const node=document.getElementById("p-live");if(node&&text!==this.spoken)node.textContent=this.spoken=text}
-  // The one control you have not found yet, and only when it matters.
-  hints(cmd:Command){
-    const t=this.town,g=t.game,h=g.hero,c=g.riding,kind=c&&specs[c.model].kind,finger=this.controls.using==="touch";if(c&&cmd.sprint)this.tips.add("boost");if(c&&c.charge>.2)this.tips.add("drift");if(!c&&cmd.sprint)this.tips.add("run");if(cmd.reset)this.tips.add("reset");
-    if(c)this.rode+=dt;this.rest=c&&speed(c)<2?this.rest+dt:0;this.swum=h.state==="swim"?this.swum+dt:0;this.stuck=c&&Math.abs(cmd.y)>.5&&speed(c)<1.2?this.stuck+dt:0;if(t.menu||t.bowl||t.school.now||this.scene.chart.open||this.story.film||this.story.now?.view)return;
-    const say=(id:string,key:string,text:string,touch=text)=>{if(this.tips.has(id))return;this.tips.add(id);this.hud.hint(key,finger?touch:text);this.aloud(finger?touch:this.controls.label(key)+": "+text)};
-    if(!c&&!t.room&&this.roamed>5&&h.state==="foot")say("run","run","Hold to run","Push further to run");
-    if(c&&kind!=="plane"&&this.rode>2.6)say("boost","run","Hold for full speed","Push further for full speed");
-    if(c&&!t.story.busy&&!t.story.chasers.length&&(this.rode>(kind==="plane"?30:9)||this.rest>2.4))say("off","hop","Get out, moving or not","Get out works moving or not");
-    if(kind==="plane"){if(c!.ground)say("open","up","Open the throttle","Push up to open the throttle");else say("climb",this.settings.invert?"up":"down","Pull back to climb. Bank, then pull, to turn","Pull "+(this.settings.invert?"up":"down")+" to climb. Bank, then pull, to turn");if(this.rode>14&&!finger)say("lever","run","Throttle up. "+this.controls.label("slow")+" brings it down")}
-    if(this.rode>22&&Math.abs(cmd.x)>.6&&c&&speed(c)>24&&(kind==="car"||kind==="bike"))say("drift","act","Hold to drift, let go for a boost");
-    if(!h.ground&&h.vy<-8&&(h.state==="foot"||h.state==="tumble")&&h.y-g.world.floor(h.x,h.z,h.y)>9)say("drop","hop","Open the parachute");
-    if(this.swum>2.5)say("leap","hop","Leap out of the water");
-    if(this.stuck>2.5)say("reset","reset","Put yourself back on your feet");
-    if(this.store.stuck&&this.roamed>12)say("stuck","","This tab can't save your game. Another one may be open.");
-    if(this.story.index>0&&!t.room&&this.roamed>40&&!this.story.busy)say("map","map","Open the map");
+  // The coach looks on from the moment the city is open. What he says is said aloud too, with the keys by name.
+  hint(cmd:Command){
+    const {hud,controls,settings:s}=this,touch=controls.using==="touch",tip=this.coach?.step(this.town,cmd,dt,{touch,left:s.leftHand,invert:s.invert,unsaved:this.store.stuck});
+    if(tip&&tip!==hud.tipped)this.aloud([...tip.key.split(" ").filter(k=>k).map(k=>hud.key(k)),tip.text].join(" "));hud.tipped=tip;
   }
   tell(e:Event){const h=this.game.hero;if(e.what&&(Math.hypot(e.x-h.x,e.z-h.z)<16||Object.values(lead).some(([name])=>e.what!.startsWith(name))))this.aloud(e.what)}
   // The story travels after the city is open, while a name is being typed. A bad line is tried again, and the city is open to roam meanwhile.

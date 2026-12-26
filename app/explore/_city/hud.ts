@@ -1,4 +1,6 @@
 import type { Gauges } from "./gauges";
+import type { Tip } from "../../../city/coach";
+import { deal,falling,piece } from "../../../city/glass";
 import { bar,cash,longest,usual,type Menu } from "../../../city/menu";
 import { specs } from "../../../city/ride";
 import { wrap } from "../../../city/spatial";
@@ -15,20 +17,14 @@ export const button=(name:string,text="",inside:Node[]=[])=>{const b=el("button"
 const minutes=(n:number)=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
 // The colour a name is written in, so an ear off the screen still knows who is talking.
 const hues:Record<string,number>={max:95,khan:62,invoice:235,vale:350,nana:145,ferro:205,moxie:25,skeet:120,duke:310,gupta:180};
-// A caption is two lines at most. A long speech is dealt out in pieces, broken where a breath would be.
-const deal=(text:string,room:number)=>{
-  const out:string[]=[];
-  while(text.length>room){const most=Math.min(room,text.length/Math.ceil(text.length/room)+12),part=text.slice(0,most),stop=Math.max(...[". ","? ","! ",", "].map(p=>part.lastIndexOf(p)+1)),i=stop>most*.45?stop:part.lastIndexOf(" ")>0?part.lastIndexOf(" "):Math.floor(most);out.push(text.slice(0,i));text=text.slice(i).trim()}
-  return [...out,text];
-};
 // Everything the glass says: the one thing to do, what is being said, and a call sheet when there is something to choose.
 export class Hud {
-  root:HTMLElement;host:Host;menu?:Menu;hand:Hand="keys";was=new Map<Node,string>();off=new AbortController();rows:HTMLElement[]=[];tipped?:{key:string;text:string;until:number};
-  job="";fresh=0;air=false;heard?:Town["story"]["line"];since=0;parts:string[]=[];
+  root:HTMLElement;host:Host;menu?:Menu;hand:Hand="keys";was=new Map<Node,string>();off=new AbortController();rows:HTMLElement[]=[];tipped?:Tip;
+  called?:Town["card"];titled=0;read="";wound=0;job="";fresh=0;air=false;heard?:Town["story"]["line"];since=0;parts:string[]=[];
   way=el("i");far=el("b");lead=el("div","p-way","",[this.way,this.far]);todo=el("span","p-todo");docket=el("div","p-docket","",[this.lead,this.todo]);wrapped=el("b");note=el("span");slip=el("div","p-note","",[this.wrapped,this.note]);
-  clock=el("b","p-clock");dash=el("div","p-dash","",[this.clock]);gauges?:Gauges;asked=false;
+  why=el("small");tick=el("span");clock=el("b","p-clock","",[this.why,this.tick]);dash=el("div","p-dash","",[this.clock]);gauges?:Gauges;asked=false;
   money=el("b","p-cash");over=el("span");title=el("strong");card=el("div","p-card","",[el("i"),this.over,this.title]);
-  cap=el("kbd");offer=el("span");act=button("p-do","",[this.cap,this.offer]);tipKey=el("kbd");tipText=el("span");tip=el("div","p-tip","",[this.tipKey,this.tipText]);
+  cap=el("kbd");offer=el("span");act=button("p-do","",[this.cap,this.offer]);tipKeys=el("span","p-keys");tipText=el("span");tip=el("div","p-tip","",[this.tipKeys,this.tipText]);
   hop=button("p-hop");hit=button("p-hit");thumbs=el("div","p-thumbs","",[this.hop,this.hit]);mapKey=el("kbd");map=button("p-tool","",[this.mapKey,el("span","","Map")]);backKey=el("kbd");back=button("p-tool","",[this.backKey,el("span","","Reset")]);
   sheet=el("div","p-sheet");
   // The picture house: black at the top and bottom, whoever is speaking, and a card between the reels.
@@ -50,36 +46,37 @@ export class Hud {
   // Only what has changed is written, so the page is left alone on most frames.
   put(n:HTMLElement,text:string,show=!!text){if(this.was.get(n)===text+show)return;this.was.set(n,text+show);if(text)n.textContent=text;n.hidden=!show}
   live(){return [...this.sheet.querySelectorAll<HTMLElement>("button:not(:disabled),a,input")].filter(n=>n.offsetParent)}
-  // The words for a button are whatever is printed on the one in your hand.
-  words(text:string){return text.replace(/\{(act|hop)\}/g,(_,k:"act"|"hop")=>this.hand==="touch"?(k==="hop"?this.hop:this.hit).textContent??"":this.key(k))}
+  // A button is called whatever is printed on the one in your hand. On glass its word changes, so there it goes by its colour.
+  words(text:string){return text.replace(/(^|[.?!] )?\{(act|hop)\}/g,(_,first:string|undefined,k:"act"|"hop")=>(first??"")+(this.hand==="touch"?(first===undefined?"the ":"The ")+(k==="hop"?"dark":"yellow")+" button":this.key(k)))}
   key(k:string){return this.hand==="pad"?k==="run"&&this.air?"RT":pads[k]:this.host.key(k)}
-  // The one thing worth knowing right now about the controls.
-  hint(key:string,text:string,seconds=5){this.tipped={key,text,until:performance.now()+seconds*1000}}
   show(n:HTMLElement,on:boolean){if(n.hidden===on)n.hidden=!on;return on}
   dial(n:HTMLElement,name:string,v:string|number){v=String(v);if(n.style.getPropertyValue(name)!==v)n.style.setProperty(name,v)}
   update(town:Town,hand:Hand,map:boolean,left:boolean,captions=true){
     const {root,story}={root:this.root,story:town.story},g=town.game,h=g.hero,c=g.riding,kind=c&&specs[c.model].kind,now=g.time,flag=(k:string,v:string|boolean)=>{const s=String(v);if(root.dataset[k]!==s)root.dataset[k]=s};
     this.air=kind==="plane";if(town.menu!==this.menu)this.swap(town);this.hand=hand;flag("hand",hand);flag("left",left);flag("map",map);flag("panel",!!town.menu);flag("lane",!!town.bowl);flag("cut",story.failed&&!!town.menu);
     const key=(k:string)=>this.key(k),n=story.n;this.put(this.money,cash(g.cash));this.put(this.mapKey,key("map"));this.put(this.backKey,key("reset"));
-    // The title has the glass to itself, and is gone in under three seconds. Other words on the picture come first.
-    const shown=story.film?.shot,card=town.card&&town.card.until-now>1.2&&!shown?.over&&!shown?.card?town.card:undefined;this.put(this.over,card?.over??"");this.put(this.title,card?.title??"");this.show(this.card,!!card);flag("title",!!card);
+    // The title waits for a picture to stand on, has it to itself, and is gone in under three seconds. Other words on the picture come first.
+    const {film,line}=story,wait=town.holding,shot=film?.shot;if(town.card&&town.card!==this.called){this.called=town.card;this.titled=0}
+    if(this.called&&!this.titled&&!wait&&!town.menu&&(!film||film.dark<.2&&!shot?.over))this.titled=now<this.called.until+9?now+2.8:1;const card=now<this.titled?this.called:undefined;this.put(this.over,card?.over??"");this.put(this.title,card?.title??"");this.show(this.card,!!card);this.card.toggleAttribute("data-off",now>this.titled-.3);flag("title",!!card);
     // What to do next arrives loud, then settles. A number counting inside it is not news.
-    const todo=this.words(town.todo),job=todo.replace(/[\d(].*/,"");if(job!==this.job){this.job=job;this.fresh=now+4}if(card)this.fresh=now+4;this.put(this.todo,todo);this.docket.toggleAttribute("data-new",now<this.fresh);
+    const todo=town.todo.replace(/ ?\{\w+\}/g,""),job=todo.replace(/[\d(].*/,"");if(job!==this.job){this.job=job;this.fresh=now+4}if(card)this.fresh=now+4;this.put(this.todo,todo);this.docket.toggleAttribute("data-new",now<this.fresh);
     const to=town.goal??town.idea,d=to?Math.hypot(to.x-h.x,to.z-h.z):0,near=d<7;this.show(this.docket,!!todo);
     if(this.show(this.lead,!!to)){this.put(this.far,near?"Here":d>995?(d/1000).toFixed(1)+" km":Math.round(d/(d>100?10:5))*(d>100?10:5)+" m");this.lead.toggleAttribute("data-near",near);if(!near)this.dial(this.way,"rotate",Math.round(wrap(g.view-Math.atan2(to!.x-h.x,to!.z-h.z))*36/Math.PI)*5+"deg")}
-    const t=town.left;this.put(this.clock,t<0?"":minutes(t));this.clock.toggleAttribute("data-late",t>=0&&t<11);
+    // A clock that stands still says that nothing is at stake, so it leaves until it runs again.
+    const t=town.left,read=t>=0?minutes(t):"";if(read!==this.read){this.read=read;this.wound=now}this.show(this.clock,!!read&&now<this.wound+2.5);if(read)this.put(this.tick,read);this.put(this.why,town.school.left>=0?"":town.jobs.now?"Tip":story.now?.clock??"");this.clock.toggleAttribute("data-late",t>=0&&t<11);
     const print=now<town.print.until;this.put(this.wrapped,print?"Scene "+town.print.scene+". That's a print.":"");this.put(this.note,this.words(town.note?.text??""));this.show(this.slip,!!town.note||print);
     // The dials come when something first needs one.
     if(this.gauges)this.gauges.update(town);else if(!this.asked&&(n.place??n.seen??town.bowl??(kind==="plane"?1:undefined))!==undefined){this.asked=true;void import("./gauges").then(m=>{this.gauges=new m.Gauges(this)},()=>{setTimeout(()=>{this.asked=false},2000)})}
     const p=town.menu?undefined:g.prompt;this.put(this.cap,key("act"));this.put(this.offer,p?.text??"");this.show(this.act,!!p);
-    const tip=!town.menu&&!town.story.now?.view&&(!town.room||this.tipped?.key!=="run")&&this.tipped&&performance.now()<this.tipped.until?this.tipped:undefined;this.put(this.tipKey,tip?.key?key(tip.key):"");this.put(this.tipText,tip?.text??"");this.show(this.tip,!!tip);
-    const {film,line}=story,wait=town.holding,shot=film?.shot,main=shot?.card===bar;flag("film",!!film||wait);
+    const tip=town.menu?undefined:this.tipped,caps=[...new Set(tip?.key.split(" ").filter(k=>k).map(key))];if(this.was.get(this.tipKeys)!==caps.join()){this.was.set(this.tipKeys,caps.join());this.tipKeys.replaceChildren(...caps.map(k=>el("kbd","",k)))}
+    this.put(this.tipText,tip?.text??"");this.show(this.tip,!!tip);flag("ring",!!tip?.ring);const main=shot?.card===bar;flag("film",!!film||wait);
     if(line!==this.heard){this.heard=line;this.since=now;if(line){const px=(film?19:17)*(parseFloat(root.style.getPropertyValue("--size"))||1);this.parts=deal(line.text,Math.floor((Math.min(35,(root.clientWidth-60)/px)/.52)*1.8-line.name.length));this.put(this.who,line.name);this.dial(this.line,"--hue",hues[line.who]??[...line.who].reduce((a,c)=>a*3+c.charCodeAt(0),0)%360)}}
-    if(line){let i=0,k=(now-this.since)/Math.max(.1,line.until-this.since)*line.text.length;while(i<this.parts.length-1&&k>this.parts[i].length)k-=this.parts[i++].length;this.put(this.said,this.parts[i])}
+    if(line)this.put(this.said,this.parts[piece(this.parts,(now-this.since)/Math.max(.1,line.until-this.since))]);
     this.show(this.line,!!line&&(captions||!!film)&&!town.menu);
     if(main!==this.reel.hasAttribute("data-main")){this.was.delete(this.reel);this.reel.toggleAttribute("data-main",main);if(main)this.reel.replaceChildren(el("span","","One more"),el("b","","Take"));this.reel.hidden=false}if(!main)this.put(this.reel,wait?town.hold>1.2?"The crew is on its way.":"":shot?.card??"");this.put(this.type,shot?.over??"");this.put(this.next,film&&film.age>(hand==="touch"?.6:2.5)?hand==="touch"?"Skip":"Skip: "+key("act"):"");this.dial(this.film,"--dark",Math.round(Math.min(1,wait?1:film?.dark??0)*50)/50);
-    const b=town.bowl;this.put(this.hop,b?"Leave":h.state==="tumble"?"Parachute":h.state==="chute"?"Cut loose":c?"Get out":"Jump");
-    this.put(this.hit,b?"Throw":p?"Do it":this.air?"":kind==="boat"?"Hop":c?"Drift":"Hit");
+    // When everything hangs on the one button, it is the big yellow one and has the corner to itself.
+    const b=town.bowl,drop=falling(g),only=drop||this.air&&town.todo.includes("{hop}");flag("only",only);flag("view",!!story.now?.view);this.put(this.hop,b?"Leave":drop?"Parachute":h.state==="chute"?"Cut loose":c?this.air&&!c.ground?"Jump out":"Get out":"Jump");
+    this.put(this.hit,b?"Throw":only||h.state==="chute"?"":p?"Do it":this.air?"":kind==="boat"?"Hop":c?"Drift":"Hit");
   }
   // A new call sheet, or the same one with new figures on it.
   swap(town:Town,menu=town.menu){
