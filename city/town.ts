@@ -1,4 +1,4 @@
-import { back,Bowl,ball,line } from "./bowl.ts";
+import { back,Bowl,ball,how,line } from "./bowl.ts";
 import { Game,idle,type Command,type Loose,type Vehicle } from "./game.ts";
 import { Games } from "./games.ts";
 import type { Hut } from "./guide.ts";
@@ -168,7 +168,7 @@ export class Town {
   // Bowling. The pins stand there whether or not anybody is playing.
   *pins():Generator<Loose>{for(const p of new Bowl().pins)yield this.piece("pin",p.x0,p.z0,.44)}
   piece(kind:Loose["kind"],x:number,z:number,size:number):Loose{const px=line.x+x,pz=line.z-z,o={kind,x:px,z:pz,y:this.game.world.land(px,pz)+.06,yaw:0,size,tint:kind==="ball"?"#3a6fd0":"#fff7e8",vx:0,vy:0,vz:0,spin:0,tilt:0,gone:1e12} as Loose;o.at=o;return o}
-  lane(){const g=this.game;this.bowl=new Bowl(g.tick);Object.assign(g.hero,{x:line.x+.9,z:line.z+1.1,yaw:Math.PI,vx:0,vz:0});this.held=true;this.show();this.tell("Left and right to aim. Hold {act} for power, let go to throw.",9)}
+  lane(){const g=this.game;this.bowl=new Bowl(g.tick);Object.assign(g.hero,{x:line.x+.9,z:line.z+1.1,yaw:Math.PI,vx:0,vz:0});this.held=true;this.show();this.tell(how,9)}
   show(){
     const g=this.game,b=this.bowl;g.items=g.items.filter(o=>!this.rail.includes(o));this.rail=[];
     if(!b)this.rail=[...this.pins()];else{for(const p of b.pins)if(!p.out){const o=this.piece("pin",p.x,p.z,.44);o.tilt=p.tilt;o.yaw=Math.PI-p.dir;this.rail.push(o)}if(b.phase!=="over"){const o=this.piece("ball",b.x+(b.phase==="aim"||b.phase==="power"?Math.sin(b.aim)*.6:0),b.z+.1,ball.r/1.1);o.y+=.02;o.tilt=b.z/ball.r;this.rail.push(o)}}
@@ -189,7 +189,7 @@ export class Town {
     }
   }
   // The words and the arrow on the screen.
-  get todo(){return this.bowl?"":this.school.todo||this.jobs.todo||(this.news?this.label(this.news):"")||this.story.todo||(this.idea?.text??"")}
+  get todo(){return this.bowl&&!this.story.uses?.includes("bowl")?"":this.school.todo||this.jobs.todo||(this.news?this.label(this.news):"")||this.story.todo||(this.idea?.text??"")}
   // What was just brought round for him.
   get news(){return this.gift&&!this.story.now&&!this.jobs.now?(this.game.city?.cars??this.game.cars).find(c=>c.id===this.gift!.id):undefined}
   get goal():(Point&{y?:number})|undefined{if(this.room)return this.school.goal??(this.story.now?.indoors?this.story.goal:undefined);return this.jobs.now?this.jobs.goal:this.news??this.story.goal??(this.tip&&!this.game.parcels.has(this.tip.i)?this.tip:undefined)}

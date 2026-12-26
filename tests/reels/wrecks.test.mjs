@@ -47,7 +47,7 @@ export function play(h){
   pass(h);bowl(h);h.b.wait(.1);pass(h);follow(h);pass(h);h.b.off();h.b.press("Talk",()=>h.story.who("mover"));pass(h);h.b.board("blue");h.b.wait(.1);pass(h);run(h);h.b.wait(.05);
 }
 
-const marks=[1,3,4,6,8,9];
+const marks=[1,3,4,6,8,9,10];
 // From wherever he is to the end. The traffic depends on everything before it, so the drive gets a second take.
 const on=(h,from=0)=>{const s=h.story;if(s.film)pass(h);if(s.step===1&&from<=1){bowl(h);h.b.wait(.1);pass(h)}if(s.step===3){follow(h);pass(h)}if(s.step===4){if(h.game.riding)h.b.off();h.b.press("Talk",()=>s.who("mover"));pass(h)}if(s.step===6){h.b.board("blue");h.b.wait(.1);pass(h)}if(s.step>=8){run(h);if(h.town.menu){h.retry();run(h)}h.b.wait(.05)}};
 
@@ -135,4 +135,29 @@ for(const take of marks)test("a visit that starts at step "+take+" ends well, an
   const h=open("wrecks",{take});on(h);for(let i=0;i<40&&!h.log.won;i++)if(h.story.film)h.film();else h.b.wait(.25);
   assert.ok(h.log.won,"stuck at "+h.story.step+" "+h.town.todo);assert.deepEqual([...h.game.sets.keys()].filter(k=>!/^(tenth|frames|view|cross|notice)$/.test(k)),[]);assert.equal(h.story.chasers.length,0);assert.equal(h.story.n.left,undefined);
   for(const c of h.game.cars)assert.ok(!(c.driver==="npc"&&c.goal&&c.goal.v===0),c.id+" still waits");
+});
+test("the screen has the score from the first ball, and says what the last one is worth",()=>{
+  const h=open("wrecks",{take:1}),said=new Set();h.b.watch.push(()=>{if(h.town.bowl)said.add(h.town.todo)});h.b.wait(.1);assert.equal(h.town.todo,"Beat Skeet. You 0, Skeet 0");
+  score(h,[[9,0],[8,0],[9,0],[9,0],[8,0]]);const last=[...said].filter(t=>/ it$/.test(t));assert.ok([...said].some(t=>/^Beat Skeet. You 9, Skeet \d+$/.test(t)));assert.match(last[0]??"",/^You \d+, Skeet \d+\. (One pin wins|[2-9] pins win) it$/);
+});
+test("Skeet performs at least two balls in every take, and says nothing twice",()=>{
+  const h=open("wrecks",{take:1});for(let take=1;take<4;take++){
+    const seen=new Set();h.b.watch[1]=()=>{const b=h.town.bowl;if(b?.theirs&&h.story.now.view(h.story,1.8))seen.add(b.foe.rolls.length)};bowl(h,{at:.13,power:.5});h.b.wait(.1);assert.ok(seen.size>1,seen.size+" in take "+take);if(h.town.menu)h.retry();
+  }
+  assert.equal(h.story.step,2);const l=h.log.lines.filter(n=>/wrecks-(gutter|miss|strike|call|grip|one)/.test(n));assert.ok(l.length>5);assert.equal(new Set(l).size,l.length,l.join(" "));
+});
+test("whoever came too close is told so, and is not asked for more pedal",()=>{
+  const h=open("wrecks",{take:3});follow(h,5);const n=h.log.lines.length;h.retry();h.b.wait(6);const l=h.log.lines.slice(n);assert.equal(l[0],"wrecks-back-1");assert.ok(!l.some(id=>/-far-/.test(id)),l.join(" "));
+});
+test("the blue car is the one he gets, whatever he owns and has parked beside it",()=>{
+  const h=open("wrecks",{take:6}),g=h.game,own=g.cars.find(c=>c.driver==="npc"),p=g.hero;g.put(own,p.x+.6,p.z,0).driver="";own.mine=true;h.b.wait(.1);assert.equal(g.prompt?.text,"Get in the blue car");h.b.tap("act");h.b.wait(.2);assert.equal(g.hero.ride,"blue");
+});
+test("the last goal says right only until he has turned",()=>{
+  const h=open("wrecks",{take:9}),said=[];h.b.watch.push(()=>{const t=h.town.todo;if(h.story.step===9&&t!==said.at(-1))said.push(t)});run(h);assert.deepEqual(said,["Right, and under Nana's door","Under Nana's door"]);
+});
+test("the way out of the wash is clear of people",()=>{
+  const h=open("wrecks",{take:1,films:"watch"});let met=0,seen=0;h.b.watch.push(()=>{const f=h.story.film;if(h.story.step!==2||f?.i!==3)return;seen++;const c=h.story.go("blue");if(h.game.actors.some(a=>gap(a,c)<2))met++});bowl(h);h.b.wait(.1);h.film();assert.ok(seen>60);assert.equal(met,0);
+});
+test("running into the cart sounds like a hit, and nothing on the strip sounds like a line from the past",()=>{
+  const h=open("wrecks",{take:8});run(h,{look:0});const cues=h.log.events.filter(e=>e.kind==="cue").map(e=>e.what);assert.ok(cues.includes("hit"),cues.join(" "));assert.ok(!cues.includes("back"));
 });
