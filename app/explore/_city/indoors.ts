@@ -1,34 +1,20 @@
 import * as T from "./engine";
-import { Mesh,rgb,type RGB,type XYZ } from "../../../city/mesh";
+import { Mesh,type XYZ } from "../../../city/mesh";
 import { lane,leaf,up,type Room } from "../../../city/rooms";
 import { load } from "../../../city/school";
-import { mix,offset } from "../../../city/spatial";
+import { offset } from "../../../city/spatial";
+import { World } from "../../../city/world";
 import type { Caster } from "./daylight";
+import { Interior } from "./interior";
 import { signage,wording } from "./lettering";
+import type { Scenery } from "./scenery";
 import { cityMaterial,type CityLight } from "./facade";
 import { geometry } from "./rig";
-import { common } from "./shading";
 
 const cm=.01,bare=()=>{const k=new Mesh();k.box(0,0,0,.1,.1,.1,"#ffffff");return geometry(k.build())};
 const bright=(hex:string)=>{const n=parseInt(hex.slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150};
 // The panel: what each of them gives, and where he sits.
 const marking:[string,number,number][]=[["3",-9.6,1],["2",-6.6,0],["3",-3.8,1],["NO",-.6,0],["1",2.4,1],["3.5",5.6,0]];
-// Sun in the air: slices through whatever comes in at the door, stretched along the light, with the dust of nine years in it.
-const rays=(light:CityLight,way:{value:T.Vector3},strong:{value:number})=>{
-  const p:number[]=[],ix:number[]=[],slice=(c:number[][])=>{const i=p.length/3;for(const q of c)p.push(...q);ix.push(i,i+1,i+2,i,i+2,i+3)};
-  for(let i=0;i<9;i++){const x=(i-4)/4.4;slice([[x,0,0],[x,1,0],[x,1,1],[x,0,1]])}for(let i=0;i<7;i++){const y=(i+.5)/7;slice([[-1,y,0],[1,y,0],[1,y,1],[-1,y,1]])}
-  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(p,3));g.setIndex(ix);
-  const m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{...light,way,strong},
-    vertexShader:`uniform vec3 way;varying vec3 at;varying vec3 spot;varying float seen;void main(){at=position;vec3 to=mat3(modelMatrix)*way;seen=smoothstep(0.,2.5,dot(cameraPosition-modelMatrix[3].xyz,normalize(vec3(to.x,0.,to.z))));vec4 w=modelMatrix*vec4(vec3(position.x*1.08,position.y*${high.toFixed(1)},0.)+way*position.z,1.);spot=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader:`uniform float strong;varying vec3 at;varying vec3 spot;varying float seen;${common} void main(){
-      float d=distance(spot,cameraPosition),side=(1.-smoothstep(.55,1.,abs(at.x)))*smoothstep(0.,.3,at.y)*(1.-smoothstep(.72,1.,at.y)),veil=.55+.9*texture2D(grain,spot.xy*.11+vec2(time*.006,spot.z*.09)).r;
-      vec4 a=texture2D(grain,spot.zy*.9+vec2(spot.x,time*.011)),b=texture2D(grain,spot.xz*1.1+vec2(time*.008,spot.y));float mote=smoothstep(.86,.97,a.b*.5+b.a*.5)*(1.-smoothstep(3.,9.,d))*5.;
-      gl_FragColor=emit(key*strong*seen*side*(veil+mote)*pow(max(0.,1.-at.z),1.2)*smoothstep(.25,1.6,d),1.);}`}));m.frustumCulled=false;m.renderOrder=3;return m;
-};
-// A record shop has a window over its door.
-const high=3.5;
-// Every other shop has the same hour of the afternoon at its door: which way the light falls, and how much of that it does before it meets the floor.
-const sun=[.27,-.4,.87] as const,reach=2.5/.4;
 const drop=(s:ReturnType<typeof signage>)=>{s.removeFromParent();s.geometry.dispose();(s.material.uniforms.map.value as T.Texture).dispose();s.material.dispose()};
 // The room he is in, built when he walks in. Its walls only show from inside, so the camera may stand behind them.
 export class Indoors {
@@ -37,54 +23,28 @@ export class Indoors {
   // What stands round the cones.
   dress=new T.Group();yardage:Caster;
   // The light that gets through the door.
-  way={value:new T.Vector3()};strong={value:0};rays:T.Mesh;
-  constructor(scene:T.Scene,light:CityLight,paint:T.Material,cast:T.Material,fine:boolean){
+    // Every room behind a door. The yard has walls of its own.
+  inner:Interior;scene:T.Scene;renderer:T.WebGLRenderer;closed:Caster[];outside:T.Object3D[];
+  constructor(scene:T.Scene,light:CityLight,{paint,cast,small}:Scenery,fine:boolean,renderer:T.WebGLRenderer,outside:T.Object3D[]){
+    this.scene=scene;this.renderer=renderer;this.outside=outside;this.inner=new Interior(light,cast,small,fine);this.group.add(this.inner.group);this.closed=[this.inner.stuff];
     this.light=light;this.shell=new T.Mesh(bare(),cityMaterial(light,{GLASS:1},fine));this.stuff=new T.Mesh(bare(),paint);this.yardage=new T.Mesh(bare(),paint);this.still=[this.stuff,this.yardage];for(const o of this.still){o.shade=cast;o.layers.enable(1)}
     for(const o of [this.shell,this.stuff,this.yardage]){o.scale.setScalar(cm);o.frustumCulled=false;(o===this.yardage?this.dress:this.group).add(o)}this.group.add(this.dress);this.group.visible=false;
-    // It hangs on the walls, which are measured in centimetres, so that it is made ready together with them.
-    this.rays=rays(light,this.way,this.strong);this.rays.scale.setScalar(1/cm);this.shell.add(this.rays);scene.add(this.group);
+    scene.add(this.group);
   }
+  get casters(){return this.open?this.still:this.closed}
   get open(){return this.room?.kind==="yard"}
   // True on the frame the room changes.
   set(room?:Room){
     if(room===this.room)return false;this.room=room;this.group.visible=!!room;this.wipe();if(!room)return true;
     // One sided from here on. Until now it matched the buildings, so both share a shader.
     this.shell.material.side=T.FrontSide;
-    const {door,yaw,layout:l,kind}=room;this.group.position.set(door.x,up,door.z);this.group.rotation.y=yaw;this.shell.geometry=geometry(this.open?this.yard(l.w,l.d):this.walls(room));this.stuff.geometry=geometry(this.things(room));this.dress.visible=this.open;
+    const {door,yaw,layout:l,kind}=room;if(!this.open){this.inner.take(this.renderer,this.scene,this.outside,room,World.of(room.plan),door.y);this.inner.set(room,door.name.toUpperCase())}this.inner.group.visible=!this.open;this.shell.visible=true;this.stuff.visible=this.open;this.group.position.set(door.x,up,door.z);this.group.rotation.y=yaw;this.dress.visible=this.open;if(this.open){this.shell.geometry=geometry(this.yard(l.w,l.d));this.stuff.geometry=geometry(this.things(room))}
     const paint=(s:Parameters<typeof signage>[0],to:T.Group)=>{const m=signage(s,this.light,wording(s));this.signs.push(m);to.add(m)};
     if(this.open){
       const k=new Mesh();this.grounds(k);this.yardage.geometry=geometry(k.build());paint([{text:"SAFE ENOUGH",x:-6,z:-2.92,y:3.2,yaw:0,h:1.1,color:"#1f6f73",glow:0}],this.group);
       paint([{text:"SILENCE. SOMEBODY IS TRYING.",x:-2,z:49.68,y:5.5,yaw:Math.PI,h:.42,color:"#fff7e8",glow:0},...marking.map(([text,x,row])=>({text,x:x-.34,y:.6+row*.7+1.3,z:51+row*1.5-.4,yaw:Math.PI,h:.5,color:"#24304a",glow:0}))],this.dress);
-    }else paint([{text:kind==="school"?"SAFE ENOUGH":door.name.toUpperCase(),x:0,z:l.d-.14,y:l.h-.62,yaw:Math.PI,h:.62,color:bright(l.trim)?"#24304a":"#fff7e8",glow:.4,wide:l.w*.62,back:l.trim},...l.labels.map(o=>({...o,x:-o.x,yaw:0,glow:.3}))],this.group);
+    }else paint([{text:kind==="school"?"SAFE ENOUGH":door.name.toUpperCase(),x:0,z:l.d-.14,y:l.h-(l.h>4.5?.75:.46),yaw:Math.PI,h:l.h>4.5?.62:.4,color:bright(l.trim)?"#24304a":"#fff7e8",glow:.4,wide:l.w*(l.h>4.5?.62:.45),back:l.trim},...l.labels.map(o=>({...o,x:-o.x,yaw:0,glow:.3}))],this.group);
     return true;
-  }
-  walls({layout:{w,d,h,floor,wall,trim,things},kind}:Room){
-    const k=new Mesh(),x=w/2,n=Math.round(w/1.2),r=Math.round(d/1.2),mango=kind==="mango",top=mango?high:2.5;
-    for(let i=0;i<n;i++)for(let j=0;j<r;j++){const a=-x+i*w/n,b=-x+(i+1)*w/n,p=j*d/r,q=(j+1)*d/r;k.quad([a,0,q],[b,0,q],[b,0,p],[a,0,p],floor,(i+j)%2?1:.94)}
-    // An upright phone stands behind the shop, so the floor goes on for a bit.
-    if(mango)k.quad([-x,0,d+9],[x,0,d+9],[x,0,d],[-x,0,d],floor,.8);
-    // Four walls, each with a skirting board and a band of colour under the ceiling.
-    // In the record shop they are brighter behind a lamp, darker in the corners and under the ceiling.
-    const lit=(p:number,y:number,q:number)=>{if(!mango)return 1;let s=.5;for(const t of things)if(t.round&&t.glow>200&&t.y>2)s+=.62*Math.exp(-((p+t.x)**2+(q-t.z)**2)*.05-(y-t.y+.9)**2*.16);return Math.min(1.12,s)};
-    const side=(a:XYZ,b:XYZ,light:number)=>{const m=mango?Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[2]-a[2])/.8)):1,at=(i:number,y:number):XYZ=>[mix(a[0],b[0],i/m),y,mix(a[2],b[2],i/m)];
-      for(const [lo,hi,c,s] of [[0,.2,trim,.8],[.2,1.05,wall,.86],[1.05,1.13,trim,1],[1.13,h-.24,wall,1],[h-.24,h,trim,.94]] as const){const n=mango?Math.max(1,Math.round((hi-lo)/.6)):1;for(let i=0;i<m;i++)for(let j=0;j<n;j++){const y=mix(lo,hi,j/n),z=mix(lo,hi,(j+1)/n),p=at(i+.5,0);k.quad(at(i,y),at(i+1,y),at(i+1,z),at(i,z),c,light*s*lit(p[0],(y+z)/2,p[2]))}}};
-    side([x,0,d],[-x,0,d],1);side([-x,0,d],[-x,0,0],.9);side([x,0,0],[x,0,d],.96);side([-x,0,0],[-1.1,0,0],.92);side([1.1,0,0],[x,0,0],.92);
-    // The way out, and the street it leads to.
-    k.quad([-1.1,top,0],[1.1,top,0],[1.1,h,0],[-1.1,h,0],wall,mango?.8:.92);this.street(k,mango?0:3.5);
-    // Where the sun lands. In the record shop it is the real one, and moves.
-    if(!mango)k.quad([sun[0]*reach-1,.006,sun[2]*reach],[1+sun[0]*reach,.006,sun[2]*reach],[1,.006,.06],[-1,.006,.06],rgb(floor).map((v,i)=>mix(v,[255,222,160][i],.45)) as RGB,1,26);
-    for(const [a,b,lo,hi] of [[-1.26,-1.1,0,top+.16],[1.1,1.26,0,top+.16],[-1.1,1.1,2.5,2.66],...top>3?[[-1.1,1.1,top,top+.16],[-.4,-.34,2.66,top],[.34,.4,2.66,top]]:[]])k.quad([a,lo,.03],[b,lo,.03],[b,hi,.03],[a,hi,.03],trim);
-    k.quad([-x,h,0],[x,h,0],[x,h,d],[-x,h,d],wall,.8);return k.build();
-  }
-  // The other side of the road, as far as anybody can see from the counter. It shines by itself, because the sun is on it all day.
-  street(k:Mesh,along:number){
-    k.quad([-60,-9,-50],[60,-9,-50],[60,9,-50],[-60,9,-50],"#f6e3c4",1,172);k.quad([-60,9,-50],[60,9,-50],[60,40,-50],[-60,40,-50],"#b9d3e6",1,172);
-    for(const [a,b,c,g] of [[0,-2.8,"#cdbfa8",96],[-2.8,-9.6,"#6d6a72",70],[-9.6,-12.4,"#cdbfa8",96]] as const)k.quad([-40,-.08,a],[40,-.08,a],[40,-.08,b],[-40,-.08,b],c,1,g);
-    k.quad([-40,-.07,-6.1],[40,-.07,-6.1],[40,-.07,-6.25],[-40,-.07,-6.25],"#f2c84b",1,110);
-    ["#e6917c","#f0dcb4","#7fc0b8","#d98f9d","#f2b56a","#a9b7d8","#e6917c","#f0dcb4"].forEach((c,i)=>{const x=along-26+i*7.2,h=6+i*5%4*1.3;k.box(x,h/2,-14.6,7,h,4.4,c,0,118);k.box(x,h+.15,-14.5,7.3,.3,4.6,"#fff7e8",0,130);
-      k.quad([x-2.9,.5,-12.36],[x+1,.5,-12.36],[x+1,2.5,-12.36],[x-2.9,2.5,-12.36],"#4d6a78",1,80);k.quad([x+1.6,0,-12.36],[x+2.7,0,-12.36],[x+2.7,2.4,-12.36],[x+1.6,2.4,-12.36],"#5b4038",1,70);
-      k.quad([x-3.2,2.75,-11.3],[x+3.2,2.75,-11.3],[x+3.2,3.3,-12.36],[x-3.2,3.3,-12.36],["#d5443c","#2fa6a0","#5b2a86","#ffb52e"][i%4],1,120);for(let f=4.1;f<h-1;f+=1.9)for(const o of [-2.1,0,2.1])k.quad([x+o-.6,f,-12.36],[x+o+.6,f,-12.36],[x+o+.6,f+1.1,-12.36],[x+o-.6,f+1.1,-12.36],"#6f8b99",1,84)});
-    for(const [x,z,h] of [[-7.4,-10.6,7.6],[3.4,-10.9,8.6],[13,-10.4,7],[-19,-10.7,8]].map(([x,z,h])=>[x+along*.6,z,h])){k.rod([x,-.1,z],[x+.5,h,z],.15,"#8f6f52",6);for(let i=0;i<9;i++){const a=i*.698+x,s=Math.sin(a),c=Math.cos(a);k.quad([x+.5,h,z],[x+.5+s*1.1+c*.2,h+.55,z+c*1.1],[x+.5+s*2.4,h-.35,z+c*2.4],[x+.5+s*1.1-c*.2,h+.45,z+c*1.1],i%2?leaf:"#3f7f58",1,90);k.quad([x+.5+s*1.1-c*.2,h+.45,z+c*1.1],[x+.5+s*2.4,h-.35,z+c*2.4],[x+.5+s*1.1+c*.2,h+.55,z+c*1.1],[x+.5,h,z],i%2?leaf:"#3f7f58",1,90)}}
   }
   // Tar with a kerb, open to the sky, and scrubland as far as the haze.
   yard(w:number,d:number){
@@ -101,11 +61,11 @@ export class Indoors {
       else if(t.d>.11)k.cylinder(x,y,t.z,t.w/2,t.h,t.color,t.w>1.4?16:10,t.w/2,t.glow);
       else k.face(Array.from({length:20},(_,i):XYZ=>{const a=-i/20*Math.PI*2;return [x+Math.sin(a)*t.w/2,t.y+Math.cos(a)*t.h/2,t.z-.06]}),t.color,1,t.glow);
     }
-    if(this.open){
+    {
       const x=l.w/2;for(const [cx,cz,w,d] of [[0,0,l.w,.3],[0,l.d,l.w,.3],[-x,l.d/2,.3,l.d],[x,l.d/2,.3,l.d]])k.box(cx,.14,cz,w,.28,d,"#fff7e8");
       for(let i=0;i<=16;i++)for(const z of [0,l.d])k.box(-x+i*l.w/16,.6,z,.12,1.2,.12,i%2?"#ffb52e":"#1f6f73");for(let i=1;i<12;i++)for(const a of [-x,x])k.box(a,.6,i*l.d/12,.12,1.2,.12,i%2?"#ffb52e":"#1f6f73");
       for(const z of [0,l.d])k.box(0,1.1,z,l.w,.1,.07,"#f4f8f7");for(const a of [-x,x])k.box(a,1.1,l.d/2,.07,.1,l.d,"#f4f8f7");
-    }else k.box(0,.015,.95,2,.03,1.3,"#24304a");
+    }
     return k.build();
   }
   // What a driving test looks like from the inside: six examiners who have seen it all, and the marks of those who came before.
@@ -134,8 +94,8 @@ export class Indoors {
   }
   // The same good light at any hour: a high warm lamp over his shoulder, and a room dark enough for the door to be the brightest thing in it.
   shine(){
-    const u=this.light,{room}=this;this.rays.visible=!!room&&!this.open;if(this.open||!room)return;this.rays.scale.y=(room.kind==="mango"?1:2.5/high)/cm;const s=offset({x:0,z:0},room.yaw,.34,-.42);u.sunDir.value.set(s.x,.86,s.z).normalize();
-    u.sun.value=.72;this.way.value.set(sun[0],sun[1]*high/2.5,sun[2]).multiplyScalar(9);this.strong.value=.04;u.key.value.set(1.7,1.42,1.04);u.skyTop.value.set(.6,.57,.57);u.skyLow.value.set(.42,.35,.31);u.mist.value.setRGB(.5,.42,.36);u.zenith.value.setRGB(.34,.3,.32);u.glow.value.setRGB(0,0,0);u.lamp.value.set(0,0,0);u.exposure.value=.95;
+    const u=this.light,{room}=this;if(this.open||!room)return;const s=offset({x:0,z:0},room.yaw,.34,-.42);u.sunDir.value.set(s.x,.86,s.z).normalize();
+    this.inner.hour();u.sun.value=.72;u.key.value.set(1.7,1.42,1.04);u.skyTop.value.set(.6,.57,.57);u.skyLow.value.set(.42,.35,.31);u.mist.value.setRGB(.5,.42,.36);u.zenith.value.setRGB(.34,.3,.32);u.glow.value.setRGB(0,0,0);u.lamp.value.set(0,0,0);u.exposure.value=.95;
   }
   // What is in each drum is written on both its sides, and the words go where the drum goes.
   tags(drums:readonly {x:number;y:number;z:number;yaw:number;tilt:number;is:number}[]){
@@ -144,5 +104,5 @@ export class Indoors {
     drums.forEach((d,i)=>{const n=this.notes[i],p=offset({x:0,z:0},-r.y,d.x-o.x,d.z-o.z);n.position.set(p.x,d.y-o.y,p.z);n.rotation.set(d.tilt,d.yaw-r.y,0,"YXZ")});
   }
   wipe(){for(const n of this.notes.splice(0))drop(n);this.shell.geometry.dispose();this.stuff.geometry.dispose();this.yardage.geometry.dispose();for(const s of this.signs.splice(0))drop(s)}
-  dispose(){this.wipe();this.shell.material.dispose();this.rays.geometry.dispose();(this.rays.material as T.Material).dispose();this.group.removeFromParent()}
+  dispose(){this.wipe();this.inner.dispose();this.shell.material.dispose();this.group.removeFromParent()}
 }
