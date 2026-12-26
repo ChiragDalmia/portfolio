@@ -307,10 +307,10 @@ const letter:Step={
 };
 
 // The way out of the lot and down the strip, and everybody who saw him off, on one call sheet.
-const out:Point[]=[{x:-17,z:-441.4},{x:12,z:-440.8},{x:23.6,z:-431},{x:24.6,z:-396},{x:24.6,z:-250}];
+const out:Point[]=[{x:-17,z:-441.4},{x:12,z:-440.8},{x:23.6,z:-431},{x:24.6,z:-250}];
 const sheet=(s:Story)=>["Monday. Reverse: Skeet. Forward: Moxie.","Phones: Pip. Jacks: Nana Bolt.","Weather: Cap Ferro. The sign: Duke, pending.","Stunts: Invoice. Paid.","Dinner: Mrs. Gupta. Not optional.","Passenger: Khan. Learning.","Driver: "+s.town.name+". Experienced."];
 const each=1.7,cross:Point={x:22,z:-432};
-const leave=(s:Story)=>{const {n}=s,i=n.leg??0;if(!s.to&&i<out.length){s.drive(out[i].x,out[i].z,i<1?7:i<4?11:15);n.leg=i+1}};
+const leave=(s:Story)=>{const {n}=s,i=n.leg??0;if(!s.to&&i<out.length){s.drive(out[i].x,out[i].z,i<1?7:i<3?11:15);n.leg=i+1}};
 const reads=(s:Story,g:Game,shot:Shot,i:number)=>{
   shot.over=sheet(s)[Math.min(6,i)];leave(s);const c=s.go("taxi"),x=Math.sin(c.yaw),z=Math.cos(c.yaw);c.mate="khan";
   // Everybody lets him out. It is that sort of evening.
@@ -322,14 +322,18 @@ const behind=(s:Story,tall=false):Look=>{const c=s.go("taxi"),x=Math.sin(c.yaw),
 const swing=(s:Story,tall=false):Look=>{const c=s.go("taxi"),k=smooth((s.film!.t-3.6)/2.4),a=[c.x-8.9,c.y+1.5,c.z-2.4,c.x,c.y+(tall?1.9:1.7),c.z+(tall?.3:.7),tall?66:44],b=behind(s,tall);return a.map((n,i)=>mix(n,b[i]!,k)) as Look};
 // The first lines are read over everybody waving, the next through the windscreen, and the last one has the strip to itself.
 // Whoever stopped for him is gone on the cut: the lens rides ahead of the taxi, and would go straight through them.
-const road=(s:Story,g:Game)=>{const c=s.go("taxi"),way=[c,...out.slice(s.n.leg?s.n.leg-1:0)],on=(o:Point,[a,b]:Point[])=>{const x=b.x-a.x,z=b.z-a.z,k=clamp(((o.x-a.x)*x+(o.z-a.z)*z)/(x*x+z*z||1),0,1);return Math.hypot(o.x-a.x-x*k,o.z-a.z-z*k)<4.2};
+const road=(s:Story,g:Game)=>{const c=s.go("taxi"),way=[c,...s.to?[s.to]:[],...out.slice(s.n.leg)],on=(o:Point,[a,b]:Point[])=>{const x=b.x-a.x,z=b.z-a.z,k=clamp(((o.x-a.x)*x+(o.z-a.z)*z)/(x*x+z*z||1),0,1);return Math.hypot(o.x-a.x-x*k,o.z-a.z-z*k)<4.2};
   for(const o of [...g.cars])if(o.driver==="npc"&&way.some((a,i)=>i>0&&on(o,[way[i-1],a])))g.cars.splice(g.cars.indexOf(o),1)};
-const waving:Shot={for:each*3,over:" ",from:()=>[-27.6,1.9,-446.6,-26.4,2.7,-463,44],to:()=>[-27.4,2.2,-451.6,-27.2,3,-463,48],tall:(s,k)=>[-28.2,2.2,mix(-449,-450.4,k),mix(-29.4,-25.4,k),3,-463,60],tick(s,g,t){reads(s,g,this,Math.floor(t/each))}};
-const glass:Shot={for:each*3,over:" ",from:s=>{const c=s.go("taxi"),x=Math.sin(c.yaw),z=Math.cos(c.yaw);return [c.x+x*4.6-z*.9,c.y+1.8,c.z+z*4.6+x*.9,c.x+x*.3,c.y+1.36,c.z+z*.3,33]},tall:s=>{const c=s.go("taxi"),x=Math.sin(c.yaw),z=Math.cos(c.yaw);return [c.x+x*4.9-z*.9,c.y+1.9,c.z+z*4.9+x*.9,c.x+x*.3,c.y+1.2,c.z+z*.3,48]},begin:road,tick(s,g,t){reads(s,g,this,3+Math.floor(t/each))}};
+// Everybody is in the picture from the start, clear of the ramp next door. A tall screen goes along the line, and is on whoever the card is about.
+const waving:Shot={for:each*3,over:" ",from:()=>[-27.2,2,-454,-27.9,3,-463.5,44],to:()=>[-27.2,2.05,-454.7,-27.8,3,-463.5,44],tall:(s,k)=>[mix(-27.6,-27.9,k),2.2,-453.8,mix(-23.6,-30.6,smooth(k)),2.8,-463.5,56],tick(s,g,t){reads(s,g,this,Math.floor(t/each))}};
+// The last look at the two of them is on the coast road, where the sun is dead ahead and on both faces. For a tall screen the lens gets in with them, under the roof and over the dash.
+const glass:Shot={for:each*3,over:" ",from:s=>cabin(s,2.7,.5,1.42,1.3,33),to:s=>cabin(s,2.45,.2,1.42,1.3,33),tall:s=>cabin(s,1.09,0,1.42,.86,90),begin(s,g){skip(s,g,-118,-546.9,half/2,14);s.drive(-20,-545.4,14);s.n.leg=out.length;road(s,g)},tick(s,g,t){reads(s,g,this,3+Math.floor(t/each))}};
 const strip:Shot={for:6.2,over:" ",from:s=>swing(s),tall:s=>swing(s,true),begin(s,g){
-  road(s,g);const c=s.go("taxi");// Traffic goes on somewhere else in town. A car parked where the camera has to run is simply not there today.
+  skip(s,g,24.6,-391,0,15);s.n.leg=out.length-1;road(s,g);const c=s.go("taxi");// Traffic goes on somewhere else in town. A car parked where the camera has to run is simply not there today.
   for(const o of [...g.cars])if(o!==c&&!o.mine){const near=()=>Math.abs(o.x-c.x)<70&&Math.abs(o.z-c.z)<200;if(o.driver==="npc"&&near())g.respawn(o);if(o.driver==="npc"?near():Math.abs(o.z-c.z)<170&&o.x>c.x-12&&o.x<c.x)g.cars.splice(g.cars.indexOf(o),1)}},tick(s,g,t){reads(s,g,this,6);if(t>5.4)this.over=undefined}};
 const seat=(s:Story,g:Game,x:number,z:number,yaw:number)=>{cab(s,g,x,z,yaw);const c=s.ride("taxi");c.mate="khan";c.yaw=g.hero.yaw=yaw;return c};
+// Further along the way, and rolling already.
+const skip=(s:Story,g:Game,x:number,z:number,yaw:number,v:number)=>{Object.assign(seat(s,g,x,z,yaw),{vx:Math.sin(yaw)*v,vz:Math.cos(yaw)*v});s.to=undefined};
 // Through the windscreen, `a` metres ahead of the middle of the taxi and `b` to his side of it, with the sun on both of them.
 const cabin=(s:Story,a:number,b:number,up:number,eye:number,fov:number):Look=>{const c=s.go("taxi"),x=Math.sin(c.yaw),z=Math.cos(c.yaw);return [c.x+x*a+z*b,c.y+up,c.z+z*a-x*b,c.x+x*.2,c.y+eye,c.z+z*.2,fov]};
 const drive:Step={

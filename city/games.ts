@@ -6,9 +6,11 @@ import { along,nearestAlong } from "./land.ts";
 import { roads,Search } from "./trail.ts";
 
 // Side games begin when you arrive and end when you leave. The score is on the screen or the board beside the game.
-export type Records=Partial<Record<"bowl"|"box"|"air"|"flat"|"buoy"|"sky",number>>;
+export type Board="bowl"|"box"|"air"|"flat"|"buoy"|"sky";
+// "final" is where he came in the race. It is on no board.
+export type Records=Partial<Record<Board|"final",number>>;
 // Who holds each record until you do.
-export const house:Record<keyof Records,[string,number]>={bowl:["MOXIE",70],box:["GUPTA",25],air:["FERRO",40],flat:["DUKE",19],buoy:["MOXIE",55],sky:["FERRO",5]};
+export const house:Record<Board,[string,number]>={bowl:["MOXIE",70],box:["GUPTA",25],air:["FERRO",40],flat:["DUKE",19],buoy:["MOXIE",55],sky:["FERRO",5]};
 export type Ring=Point&{y:number;yaw:number;taken:number;size:number};
 const start={x:28,z:-478},finish={x:28,z:462},canvas={x:84,z:-182};
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),near=(a:Point,b:Point,r:number)=>gap(a,b)<r;
@@ -27,7 +29,7 @@ export class Games {
   show(text:string,seconds=2.2){this.shown=text;this.until=this.game.time+seconds}
   // What the plate or the board reads right now.
   get text(){return this.game.time<this.until?this.shown:""}
-  record(id:keyof Records,value:number,low=false){this.last={id,score:value,at:this.game.time};const old=this.best[id],beats=(n:number)=>low?value<n:value>n;if(old!==undefined&&!beats(old))return false;this.best[id]=value;return beats(house[id][1])}
+  record(id:Board,value:number,low=false){this.last={id,score:value,at:this.game.time};const old=this.best[id],beats=(n:number)=>low?value<n:value>n;if(old!==undefined&&!beats(old))return false;this.best[id]=value;return beats(house[id][1])}
   // A new best pays properly. After that it is mostly for the fun of it.
   pay(cash:number,big=false){cash=Math.round(big?cash:cash*.2);this.game.cash+=cash;this.game.emit("coin",this.game.hero,clamp(cash/300));if(big)this.game.emit("cheer",this.game.hero)}
   end(){this.now="";this.score=0;this.time=0}

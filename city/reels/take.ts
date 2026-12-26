@@ -9,7 +9,7 @@ import { enter,field,find,flag,gold,hold,line,me as him,pace,Race,ring,spot,wear
 // The night the whole city watches a race, and then something better. The race itself is in race.ts. This moves the cars, talks on the radio,
 // brings the rain and shows the ending.
 const laps=4,mine="nine",box={x:7.5,z:-454},red="#c4161c",south=0,night=21.5,rivals=field.map(w=>"r-"+w.id);
-type Run={race:Race;state:"hold"|"lights"|"go";clock:number;rain:number;pit:number;pitted:number;place:number;seen:number;stood:number;off:number;still:number;back:number;foot:number;quick:number;told:Set<string>;turn:Record<string,number>;fresh:number;screen:string;over:boolean;best:number;wide:boolean;out:boolean;first:boolean;knot:number;fans:Actor[][];flash:number};
+type Run={race:Race;state:"hold"|"lights"|"go";clock:number;rain:number;pit:number;pitted:number;place:number;seen:number;stood:number;off:number;still:number;back:number;foot:number;quick:number;told:Set<string>;turn:Record<string,number>;fresh:number;screen:string;over:boolean;best:number;wide:boolean;out:boolean;first:boolean;knot:number;wall:boolean;fans:Actor[][];flash:number};
 const runs=new WeakMap<Story,Run>(),civil=new WeakMap<Game,Vehicle[]>();
 const run=(s:Story)=>runs.get(s)!;
 // Putting a car down empties it, so whoever is moved with it is put back behind the wheel. The boards carry his own name.
@@ -27,7 +27,7 @@ function field0(s:Story,g:Game,lap:number){
   const cars=field.map((w,i)=>{const [d,o]=(lap===1?grid:rolling)[i],c=enter(w,at+d,o);if(lap>2){c.stops=1;c.tyre="wet";c.wear=.02*i}if(lap===2)c.wear=.3;if(lap>3&&i<3){c.tyre="soft";c.wear=0;c.stops=2}return c});
   if(lap===2)me.wear=.3;if(lap===3)me.tyre="wet";if(lap===4)me.tyre="soft";
   const race=new Race(r,laps,me,cars,g.rng);race.ease=Math.min(.13,(s.takes-1)*.045);
-  const o:Run={race,state:lap===1?"hold":"go",clock:0,rain:lap<3?0:99,pit:0,pitted:lap-2>0?lap-2:0,place:race.place,seen:race.place,stood:0,off:0,still:0,back:0,foot:0,quick:0,told:new Set(),turn:{},fresh:lap===1?0:46,screen:"",over:false,best:9,wide:false,out:false,first:true,knot:0,fans:[],flash:0};
+  const o:Run={race,state:lap===1?"hold":"go",clock:0,rain:lap<3?0:99,pit:0,pitted:lap-2>0?lap-2:0,place:race.place,seen:race.place,stood:0,off:0,still:0,back:0,foot:0,quick:0,told:new Set(),turn:{},fresh:lap===1?0:46,screen:"",over:false,best:9,wide:false,out:false,first:true,knot:0,wall:false,fans:[],flash:0};
   // What has been said on the radio by then has been said.
   for(const [id,far] of radio)if(far<lap-1)o.told.add(id);if(lap>2)o.told.add("call");if(lap>3)o.told.add("form");
   if(lap>1){race.go=true;race.time=30;race.tempo=.84}
@@ -159,7 +159,7 @@ function follow(s:Story,g:Game,o:Run,c:Vehicle,dt:number){
 
 function drive(s:Story,g:Game,dt:number,lap:number):boolean|"fail"|void{
   const o=run(s),{race}=o,{me}=race,c=s.go(mine),r=race.ring;
-  if(o.first){o.first=false;if(lap>1&&s.time<.1&&speed(c)<5){c.vx=Math.sin(c.yaw)*42;c.vz=Math.cos(c.yaw)*42}}
+  if(c.crash>.25)o.wall=true;if(o.first){o.first=false;if(lap>1&&s.time<.1&&speed(c)<5){c.vx=Math.sin(c.yaw)*42;c.vz=Math.cos(c.yaw)*42}}
   // Five red lights, and then none.
   const gate=g.sets.get("grid")!;
   if(o.state==="hold"){
@@ -176,16 +176,16 @@ function drive(s:Story,g:Game,dt:number,lap:number):boolean|"fail"|void{
   if(race.go)knots(s,g,o,dt);
   // The board.
   const n=s.n,l=race.place;Object.assign(n,{place:l,lap:race.lap,laps,gap:race.gap,wear:me.wear});post(s,o);s.heat=o.pit?0:clamp(.35+race.lap*.13+(l<=3?.12:0));
-  if(me.done){const done=race.cars.filter(q=>q.done&&q.done<=me.done).length+1;n.place=done;if(done<=3)return true;return fail(s,o)}
+  if(me.done){const done=race.cars.filter(q=>q.done&&q.done<=me.done).length+1;n.place=done;if(done>3)return fail(s,o);s.town.games.best.final=done;return true}
   // The other two steps on the podium are gone and he is nowhere near.
   if(race.cars.filter(q=>q.done).length>2&&(race.time-race.order[2].done>9||me.s<race.track*(laps-.2)))return fail(s,o);
   talk(s,g,o,c,dt,{slide,half,v,off:Math.abs(me.o)>half+1.1});
   if(lap<laps&&me.s>=race.track*lap&&!o.pit)return true;
 }
-// The joke, then where he came and the one thing to do about it.
+// The joke, then where he came and the one thing to do about it. The wall only hears about it if he hit one.
 const sheets:[string,string][]=[["Fourth","Close. They do not interview close."],["Once more","Everybody was very brave. Three of them were faster."],["Cut!","The car would like the wall to know it is sorry."]];
 function fail(s:Story,o:Run):"fail"{
-  const {me,wet,place:p}=o.race,[title,joke]=p===4?sheets[0]:sheets[1+s.takes%2],why=me.tyre!=="wet"&&wet>.4?" Dry tires, wet road: stop when Nana calls.":me.wear>.95?" The tires were gone: stop when Nana calls.":"";
+  const {me,wet,place:p}=o.race,[title,joke]=sheets[p===4?0:o.wall?2:1],why=me.tyre!=="wet"&&wet>.4?" Dry tires, wet road: stop when Nana calls.":me.wear>.95?" The tires were gone: stop when Nana calls.":"";
   s.now!.lost=[title,`${joke} P${p}. Top three needed.${why}`];return "fail"}
 
 function talk(s:Story,g:Game,o:Run,c:Vehicle,dt:number,at:{slide:number;half:number;v:number;off:boolean}){
@@ -207,7 +207,8 @@ function talk(s:Story,g:Game,o:Run,c:Vehicle,dt:number,at:{slide:number;half:num
   // Places. Only once it has settled who is in front.
   if(p!==o.seen){o.stood+=dt;if(o.stood>1.1){const up=p<o.seen;o.seen=p;o.stood=0;if(race.time>7&&!race.cars.some(q=>q.halt>0||q.gate>0))say(s,o,up?"up":"down",4,7)}}else o.stood=0;
   if(o.fresh+4<g.time)for(const [k,w] of [.7,.8,.9,.995].entries())if(me.wear>=w&&me.wear<w+.09&&(k<3||orders(o))&&once(o,"worn"+k+"-"+o.pitted))s.bark(`take-worn-${k+1}`,5);
-  if(Math.abs(duke.s-me.s)<11&&at.v>20&&duke.v>20)say(s,o,"duke",race.wet>.3?4:2,16);
+  // Duke has two things to say in the dry, two in the rain and two once it is over, and none of them twice.
+  if(Math.abs(duke.s-me.s)<11&&at.v>20&&duke.v>20&&g.time-(o.turn.duke??-99)>16){const k=race.wet>.3?3:race.drying?5:1,id=[k,k+1].map(n=>"take-duke-"+n).find(id=>!o.told.has(id));if(id&&s.bark(id,20)){o.told.add(id);o.turn.duke=g.time}}
   // The way into the pits is not a mistake, and neither is the way out.
   const lane=near(c,box,150)&&(orders(o)||c.x<18||g.time<o.fresh+6);if(!lane&&(at.off||c.crash>.25)){if(!o.wide&&at.v>8)say(s,o,"wide",4,14);o.wide=true}else o.wide=false;
   const here=((me.s%race.track)+race.track)%race.track,b=race.ring.bends.find(q=>here-q>30&&here-q<34);if(b!==undefined&&!at.off&&at.v>40)say(s,o,"fast",4,26);
@@ -253,7 +254,7 @@ function floor(s:Story){
 const phones=(s:Story,on:Actor["state"]="still")=>{for(const a of s.fans){a.state=on;a.until=1e9}};
 const calm={wet:.9,rain:.12,fog:.16};
 function late(s:Story){const g=s.game;clear(g);delete s.n.blur;s.track=undefined;mission.hour=night;s.air={...calm};s.song="";s.heat=0;for(const k of ["place","lap","laps","gap","wear","rainIn"])delete s.n[k];floor(s);if(!s.fans.length)stands(s,g);phones(s);
-  const p=g.sets.get("box");if(p)p.text=star(s)+"\nP "+(runs.get(s)?.race.place??3)+"\nBREATHE";
+  const p=g.sets.get("box");if(p)p.text=star(s)+"\nP "+rank(s)+"\nBREATHE";
   // Nobody else has any business on the grid tonight.
   for(const a of g.actors)if(!a.fixed&&!s.fans.includes(a)&&a.x>12&&a.x<44&&a.z>-486&&a.z<-366&&a.y<4){const [x,z]=[-30-(a.id.length%3)*2,a.z];Object.assign(a,{x,z,y:g.world.floor(x,z,3),home:{x,z}})}}
 const max=(s:Story,x:number,z:number,yaw:number)=>{s.to=undefined;s.place(x,z,yaw);s.act();const h=s.game.hero;h.vx=h.vz=0};
@@ -273,7 +274,8 @@ const face=(id:string,turn:number,far:number,fov:number,{side=0,push=.25,up=.05,
 // Lines that come part of the way through a shot.
 const later=(...ids:[number,string][]):NonNullable<Shot["tick"]>=>{let now=new Set<string>();return (s,_,t,dt)=>{if(t<=dt*1.5)now=new Set();seen(s,t,ids,now)}};
 
-const rank=(s:Story)=>clamp(s.n.place||3,1,3),lanes=[30.6,27,23.4];
+// Where he came is kept with the save, so a page that was closed after the flag opens on the same podium.
+const rank=(s:Story)=>clamp(s.n.place||s.town.games.best.final||3,1,3),lanes=[30.6,27,23.4];
 const finish:Shot[]=[
   // The line, from behind the fence, in slow motion, in the order they really crossed it. The lens stays with him.
   {from:s=>{const c=s.go(mine);return [38.6,2.95,-446,c.x,1.9,c.z,36]},to:s=>{const c=s.go(mine);return [38.6,2.95,-446,c.x,1.9,c.z,24]},tall:(s,k)=>{const c=s.go(mine);return [37,2.9,-448,c.x,1.9,c.z,mix(62,46,k)]},for:1.3,hand:.5,begin:(s,g)=>{
@@ -355,13 +357,13 @@ const meter:Shot[]=[
   // What the clicking was.
   {from:L(33.1,2.8,-452.6,30.9,2.5,-448.4,30),to:L(32.9,2.78,-452.4,30.92,2.55,-448.45,26),for:2.6,lamp:mine,begin:s=>{leaning(s);at7(s)}},
   // On every screen in the city, and then on none of them. Click.
-  {from:L(29.4,2.9,-465.5,33.4,8,-452,38),to:L(29.6,2.9,-464.9,33.5,8.1,-452,37),for:4,begin:s=>{leaning(s);s.car(mine,"coupe",22,-478,.1,red).driver=""},tick:(s,_,t,dt)=>{if(t>=1.8&&t-dt<1.8){cue(s,"switch",s.go("taxi"));cue(s,"meter:off");screens(s,"MUTE\n0")}}},
-  // It is the first real silence there has been. A while before he speaks, and three seconds after.
+  {from:L(29.4,2.9,-465.5,33.4,8,-452,38),to:L(29.6,2.9,-464.9,33.5,8.1,-452,37),for:4,begin:s=>{leaning(s);s.car(mine,"coupe",22,-478,.1,red).driver=""},tick:(s,_,t,dt)=>{if(t>=1.8&&t-dt<1.8){cue(s,"switch",s.go("taxi"));cue(s,"meter:off");cue(s,"hush");screens(s,"MUTE\n0")}if(t>=2)s.n.mute=1}},
+  // It is the first real silence there has been: no music, and hardly any street. A while before he speaks, and three seconds after.
   {from:L(32.7,2.78,-452.4,30.9,2.6,-448.5,26),to:L(32.4,2.76,-452,30.95,2.64,-448.5,20),for:7.4,lamp:mine,begin:s=>{leaning(s);at7(s);screens(s,"MUTE\n0")},tick:(s,_,t,dt)=>{
     if(t>.4&&t<.5)s.pose("khan","listen");if(t>.5)s.who("khan").yaw+=wrap(-2.75-s.who("khan").yaw)*.03;if(t>=2.4&&t-dt<2.4)s.say("take-meter-1",0)}},
 ];
 const portrait=(id:string,text:string,i:number,extra:Partial<Shot>={}):Shot=>{const [,,,,,,z,x]=convoy[i];return {...face(id,i%2?2.35:2.75,i%2?3.1:3.5,28,{side:-.3}),say:[text],lamp:"nine",begin:s=>{owners0(s);const c=s.car(mine,"coupe",x+4.4,z-8.6,-.38,red);c.driver="";const a=s.who(id);a.yaw=2.62},...extra}};
-const owners0=(s:Story)=>{late(s);parked7(s);s.song="home";s.go("taxi").driver="";s.put("khan",31.4,-449,2.4);s.put("vale",38.4,-456.6,-1);s.put("aide",39.4,-455.8,-1);s.pose("aide",undefined,"umbrella");s.put("invoice",36.4,-452.4,-.6);s.pose("invoice","write","clipboard");s.put("duke",31,-380,.4);screens(s,"THEM\nOTIS\nROSA\nLULU\nNICO\nHANK, DELLA");max(s,37.4,-457.6,-.5)};
+const owners0=(s:Story)=>{late(s);delete s.n.mute;parked7(s);s.song="home";s.go("taxi").driver="";s.put("khan",31.4,-449,2.4);s.put("vale",38.4,-456.6,-1);s.put("aide",39.4,-455.8,-1);s.pose("aide",undefined,"umbrella");s.put("invoice",36.4,-452.4,-.6);s.pose("invoice","write","clipboard");s.put("duke",31,-380,.4);screens(s,"THEM\nOTIS\nROSA\nLULU\nNICO\nHANK, DELLA");max(s,37.4,-457.6,-.5)};
 const owners:Shot[]=[
   // The camera swings back to him, of course.
   {...face("khan",2.55,3.3,28),say:["take-owners-1"],lamp:mine,hand:.6,begin:s=>{owners0(s);s.car(mine,"coupe",36.6,-456.6,-.62,red).driver=""},tick:(s,_,t)=>{if(t>.5)s.pose("khan","reach")}},

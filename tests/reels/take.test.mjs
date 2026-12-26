@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { enter,field,find,hold,limit,line,me,pace,Race,ring,spot } from "../../city/reels/race.ts";
 import { mission } from "../../city/reels/take.ts";
 import { words } from "../../city/words/take.ts";
+import { fresh,verify } from "../../city/save.ts";
 import { city,open } from "./run.mjs";
 
 const r=ring(city),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -109,6 +110,22 @@ test("leaving the road never strands him: cut a corner, press Reset, or stay los
 test("a lost race says where he came and what it needed",()=>{const h=open("take",{take:3});for(let i=0;i<300&&!h.town.menu;i++)h.b.wait(1);assert.match(h.town.menu.text,/P\d\. Top three needed\./)});
 
 test("the way into the pits is not called a mistake",()=>{const h=open("take",{limit:900}),p=racer(h,{skill:.9,shaky:.05});let told=0;h.film();h.b.watch.push(()=>{for(const e of h.game.events)if(e.kind==="line"&&e.who.startsWith("take-wide")){const c=h.game.vehicle("nine");if(c&&c.x<18&&c.z>-505&&c.z<-425)told++}});for(let i=0;i<600*60&&h.story.step<5&&!h.town.menu?.rows[0].text.includes("more");i++)p.step();assert.equal(told,0)});
+
+test("a lost race only blames the wall if he hit one",()=>{for(const hit of [false,true]){const h=open("take",{take:3});h.b.wait(.3);if(hit)for(let i=0;i<60;i++)h.b.step({x:1,y:1,sprint:true});for(let i=0;i<300&&!h.town.menu;i++)h.b.wait(1);
+  assert.match(h.town.menu.title,hit?/^Cut!/:/^(Once more|Fourth)/)}});
+
+test("Duke never tells the same joke twice in one race",()=>{
+  const h=open("take",{limit:900}),p=racer(h,{skill:.9}),told=[];h.film();h.b.watch.push(()=>{for(const e of h.game.events)if(e.kind==="line"&&e.who.startsWith("take-duke"))told.push(e.who)});
+  for(let i=0;i<600*60&&h.story.step<6&&!h.town.menu?.rows[0].text.includes("more");i++)p.step();assert.ok(told.length>1,"he hardly speaks");assert.equal(new Set(told).size,told.length,""+told)});
+
+test("a page closed after the flag opens on the same podium",()=>{
+  const h=open("take",{take:5});h.b.wait(.5);h.town.games.best.final=2;const kept=JSON.parse(JSON.stringify(h.town.save())),cold=take=>{const k=open("take",{take,save:{best:verify({...fresh(),...kept}).best}});k.b.wait(.7);return id=>k.game.sets.get(id).text};
+  assert.match(cold(6)("grid"),/2 MAX/);assert.match(cold(8)("box"),/\nP 2\n/)});
+
+test("the meter goes off and everything with it, until the names",()=>{
+  const h=open("take",{take:9,films:"watch"}),{story:s}=h;let click=0,quiet=0;h.b.watch.push(()=>{const c=h.game.events.filter(e=>e.kind==="cue").map(e=>e.what);if(s.step===10&&c.includes("meter:off")){click=h.game.time;assert.ok(c.includes("hush"),"the score plays on")}
+    if(s.step===10&&click&&h.game.time>click+.25){quiet++;assert.ok(s.n.mute,"the street plays on");assert.equal(s.song??"","")}if(s.step===11&&s.film?.i>=0){assert.ok(!s.n.mute,"nobody turned it up again");assert.equal(s.song,"home")}});
+  while(!h.log.won)h.film();assert.ok(quiet>7*60,"only "+(quiet/60).toFixed(1)+" s of it")});
 
 test("every mark starts the same world, cold, twice",()=>{for(const take of [1,3,4,5,7,8,9,10,11,12]){const a=open("take",{take}),b=open("take",{take});a.b.wait(.5);b.b.wait(.5);assert.equal(a.story.step,take);assert.equal(key(a),key(b));assert.ok(a.game.vehicle("nine"))}});
 
