@@ -1,15 +1,16 @@
 import { tempers } from "./cast.ts";
 import type { Actor,Game,Vehicle } from "./game.ts";
-import { along,cellSize,coast,nearestAlong,north,nx,shore,track,west,type Track } from "./land.ts";
+import { along,cellSize,coast,nearestAlong,north,nx,track,west,type Track } from "./land.ts";
 import { paints,props } from "./props.ts";
 import { speed } from "./ride.ts";
 import { clamp,wrap,type Point } from "./spatial.ts";
 
 type Slot=Point&{y:number;yaw?:number;sand:boolean;queue?:boolean};
 type Place=Point&{y:number;look?:number;walk:number;role?:"talk"|"watch"|"act"|"pal"};
-const sandy=new Set(["surfer","influencer","kid","gym","lifeguard","detector","yogi","dancer","retiree"]),acts={sand:["dancer","gym","yogi"],town:["dancer","mime","preacher"]},cell=60,key=(x:number,z:number)=>(Math.floor(x/cell)+99)*999+Math.floor(z/cell)+99,road=(x:number,z:number)=>Math.floor(x/3+400)*2000+Math.floor(z/3+400);
-// Nobody walks about in swimwear at night. This is who they are with something on.
-export const dressed:Record<string,string>={surfer:"skater",lifeguard:"tourist",gym:"skater",yogi:"foodie",bather:"tourist",dancer:"influencer"};
+// What the evening does to people comes with the late files.
+export const night:{fall?:(f:Flow,fresh:boolean)=>void}={};
+const sandy=new Set(["surfer","influencer","kid","gym","lifeguard","detector","yogi","dancer","retiree"]),acts={sand:["dancer","gym","yogi"],town:["dancer","mime","preacher"]};
+export const cell=60,key=(x:number,z:number)=>(Math.floor(x/cell)+99)*999+Math.floor(z/cell)+99,road=(x:number,z:number)=>Math.floor(x/3+400)*2000+Math.floor(z/3+400);
 // Buggies have the run of the wet sand and carts the promenade.
 const rough=new Set(["buggy","moto","pickup","cart","convertible"]);
 const lane=(id:string,points:number[][])=>track({id,name:id,kind:"track",width:9,walk:0,marks:0,traffic:true,points});
@@ -61,7 +62,7 @@ export class Flow {
     const g=this.game,h=g.hero;if(g.tick%10!==1)return;
     const fresh=g.tick<3||Math.hypot(h.x-this.was.x,h.z-this.was.z)>40;this.was={x:h.x,z:h.z};
     this.folk=g.actors.filter(a=>a.state!=="drive"&&Math.abs(a.x-h.x)<70&&Math.abs(a.z-h.z)<70);
-    this.evening(fresh);
+    night.fall?.(this,fresh);
     if(h.y-g.world.land(h.x,h.z)>30)return;
     const v=Math.hypot(h.vx,h.vz),reach=v>14?Math.min(1.5,80/v):0,at={x:h.x+h.vx*reach,z:h.z+h.vz*reach};
     this.fill(v>14||fresh?at:{x:h.x+Math.sin(g.view)*14,z:h.z+Math.cos(g.view)*14},fresh,this.people);
@@ -83,17 +84,6 @@ export class Flow {
   hour=17.6;turn=0;
   get dark(){return this.hour>20.3||this.hour<5.4}
   get dull(){return this.dark||this.game.world.wet>.4}
-  // Out of your sight they put something on, and four in five leave the beach. In the morning they are back in their swimwear.
-  evening(fresh:boolean){
-    const {game:g,dull}=this,h=g.hero,n=g.actors.length;
-    for(let i=fresh?n:Math.min(n,14);i--;){
-      const a=g.actors[this.turn++%n];if(a.fixed||a.stay||a.state!=="stroll"||a.id[0]!=="p"||!fresh&&!this.hidden(a.x,a.z,110,30))continue;
-      if(dull&&dressed[a.kind]){a.day=a.kind;a.kind=dressed[a.kind]}else if(!dull&&a.day){a.kind=a.day;a.day=undefined}
-      if(!dull||a.floor!==undefined||shore(a.x,a.z)>95||a.y>2.2||a.roll<.2)continue;
-      const free=[0,1,2].flatMap(k=>[...this.slots.get(key(40+k,a.z+(k-1)*cell))??[],...this.slots.get(key(22,a.z+(k-1)*cell))??[]]).filter(s=>!s.sand&&!s.queue&&(fresh||this.hidden(s.x,s.z,110,30))&&!g.actors.some(o=>Math.abs(o.x-s.x)<3&&Math.abs(o.z-s.z)<3)),s=free[Math.floor(a.roll*free.length)];
-      if(s&&Math.hypot(s.x-h.x,s.z-h.z)>9)Object.assign(a,{x:s.x,y:s.y,z:s.z,home:{x:s.x,z:s.z},axis:s.yaw,walk:10,yaw:s.yaw??0,look:undefined,role:undefined,pal:undefined,vx:0,vy:0,vz:0,goal:undefined,until:0});
-    }
-  }
   fill(at:Point,fresh:boolean,people:number){
     const g=this.game,h=g.hero,w=g.world,{dull}=this;people*=(this.onPier(at)&&this.hour>16.5&&this.hour<23?1.35:this.dark?.72:1)*(1-.4*Math.min(1,w.wet));let near=0,close=0;for(const a of g.actors)if(a.state!=="drive"){const d=Math.hypot(a.x-at.x,a.z-at.z);if(d<56)near++;if(d<28)close++}
     const fx=Math.sin(g.view),fz=Math.cos(g.view),need=people*.55;if(near>=people*(close<need?1.35:1))return;

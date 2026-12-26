@@ -21,16 +21,16 @@ export function wording(signs:Sign[]){
   for(const [text,[a,b]] of spots)g.fillText(text,a+6,b+row/2+3);
   return {spots,H:y+row,map:picture(c)};
 }
-export function signage(signs:Sign[],light:Light,{spots,H,map}:ReturnType<typeof wording>,round=0){
+export function signage(signs:Sign[],light:Light,{spots,H,map}:ReturnType<typeof wording>){
   const pos:number[]=[],uv:number[]=[],ink:number[]=[],index:number[]=[];
   const quad=(s:Sign,w:number,h:number,out:number,u:[number,number,number,number],tint:T.Color,glow:number)=>{
-    const i=pos.length/3,n=round?16:1;for(let j=0;j<=n;j++)for(const b of [-.5,.5]){const a=j/n,r=(a-.5)*w,e=offset(s,round?s.yaw+r/round:s.yaw,round?0:r,round+out);pos.push(e.x,s.y+b*h,e.z);uv.push(mix(u[0],u[2],a),b<0?u[3]:u[1]);ink.push(tint.r,tint.g,tint.b,glow)}
-    for(let j=i;j<i+n*2;j+=2)index.push(j,j+2,j+3,j,j+3,j+1);
+    const i=pos.length/3;for(const [a,b,p,q] of [[-.5,-.5,u[0],u[3]],[.5,-.5,u[2],u[3]],[.5,.5,u[2],u[1]],[-.5,.5,u[0],u[1]]]){const e=offset(s,s.yaw,a*w,out);pos.push(e.x,s.y+b*h,e.z);uv.push(p,q);ink.push(tint.r,tint.g,tint.b,glow)}
+    index.push(i,i+1,i+2,i,i+2,i+3);
   };
   for(const s of signs){
     const [a,b,w]=spots.get(s.text)!;let h=s.h,wide=h*w/row*1.18;if(s.wide&&wide>s.wide){h*=s.wide/wide;wide=s.wide}
-    if(s.back)quad(s,round?Math.PI*round:(s.wide??wide)+h*.5,s.h*1.45,round?.003:.02,[-1,-1,-1,-1],color(s.back),0);
-    quad(s,wide,h*1.18,round?.006:.07,[a/W,1-b/H,(a+w)/W,1-(b+row)/H],color(s.color),s.glow);
+    if(s.back)quad(s,(s.wide??wide)+h*.5,s.h*1.45,.02,[-1,-1,-1,-1],color(s.back),0);
+    quad(s,wide,h*1.18,.07,[a/W,1-b/H,(a+w)/W,1-(b+row)/H],color(s.color),s.glow);
   }
   const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(pos,3));geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));geo.setAttribute("ink",new T.Float32BufferAttribute(ink,4));geo.setIndex(index);
   const mat=new T.ShaderMaterial({transparent:true,uniforms:{...light,map:{value:map}},

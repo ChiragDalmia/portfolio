@@ -2,7 +2,7 @@ import * as T from "./engine";
 import { Mesh,type XYZ } from "../../../city/mesh";
 import { board,lane,leaf,up,type Room } from "../../../city/rooms";
 import { load } from "../../../city/school";
-import { offset } from "../../../city/spatial";
+import { mix,offset } from "../../../city/spatial";
 import { World } from "../../../city/world";
 import type { Caster } from "./daylight";
 import { Interior } from "./interior";
@@ -19,6 +19,15 @@ const bright=(hex:string)=>{const n=parseInt(hex.slice(1),16);return (n>>16)*.3+
 const marking:[string,number,number][]=[["3",-9.6,1],["2",-6.6,0],["3",-3.8,1],["NO",-.6,0],["1",2.4,1],["3.5",5.6,0]];
 const drop=(s:ReturnType<typeof signage>)=>{s.removeFromParent();s.geometry.dispose();(s.material.uniforms.map.value as T.Texture).dispose();s.material.dispose()};
 // The room he is in, built when he walks in. Its walls only show from inside, so the camera may stand behind them.
+// Flat signs that were set back to back at the origin, laid round a drum.
+export function bend(g:T.BufferGeometry,r:number){
+  const [p,u,c]=["position","uv","ink"].map(k=>g.getAttribute(k).array),pos:number[]=[],uv:number[]=[],ink:number[]=[],index:number[]=[];
+  for(let q=0;q<p.length/12;q++){
+    const i=q*12,z=p[i+2],plate=Math.abs(z)<.05,half=plate?Math.PI/2:Math.abs(p[i+3]-p[i])/r/2,out=r+(plate?.003:.006),n=pos.length/3;
+    for(let j=0;j<=16;j++)for(const top of [0,1]){const t=j/16,a=(t*2-1)*half+(z<0?Math.PI:0);pos.push(Math.sin(a)*out,p[i+1+top*6],Math.cos(a)*out);uv.push(mix(u[q*8],u[q*8+2],t),u[q*8+1+top*4]);ink.push(...c.slice(q*16,q*16+4));if(j<16&&top)index.push(n+j*2,n+j*2+2,n+j*2+3,n+j*2,n+j*2+3,n+j*2+1)}
+  }
+  g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.setAttribute("ink",new T.Float32BufferAttribute(ink,4));g.setIndex(index);
+}
 export class Indoors {
   light:CityLight;room?:Room;group=new T.Group();shell:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;stuff:Caster;signs:ReturnType<typeof signage>[]=[];still:Caster[];
   notes:ReturnType<typeof signage>[]=[];
@@ -103,7 +112,7 @@ export class Indoors {
   // One paper label goes round each drum with the name on it twice, and follows wherever the drum goes.
   tags(drums:readonly {x:number;y:number;z:number;yaw:number;tilt:number;is:number}[]){
     if(!drums.length&&!this.notes.length)return;const {position:o,rotation:r}=this.group;
-    if(this.notes.length!==drums.length){for(const n of this.notes.splice(0))drop(n);for(const d of drums){const n=signage([0,Math.PI].map(yaw=>({text:load[d.is].toUpperCase(),x:0,z:0,y:.51,yaw,h:.155,wide:.78,color:"#24304a",glow:.1,back:"#f4efe2"})),this.light,wording([{text:load[d.is].toUpperCase()} as Parameters<typeof wording>[0][0]]),.3625);this.notes.push(n);this.group.add(n)}}
+    if(this.notes.length!==drums.length){for(const n of this.notes.splice(0))drop(n);for(const d of drums){const n=signage([0,Math.PI].map(yaw=>({text:load[d.is].toUpperCase(),x:0,z:0,y:.51,yaw,h:.155,wide:.78,color:"#24304a",glow:.1,back:"#f4efe2"})),this.light,wording([{text:load[d.is].toUpperCase()} as Parameters<typeof wording>[0][0]]));bend(n.geometry,.3625);this.notes.push(n);this.group.add(n)}}
     drums.forEach((d,i)=>{const n=this.notes[i],p=offset({x:0,z:0},-r.y,d.x-o.x,d.z-o.z);n.position.set(p.x,d.y-o.y,p.z);n.rotation.set(d.tilt,d.yaw-r.y,0,"YXZ")});
   }
   wipe(){for(const n of this.notes.splice(0))drop(n);this.shell.geometry.dispose();this.stuff.geometry.dispose();this.yardage.geometry.dispose();for(const s of this.signs.splice(0))drop(s)}

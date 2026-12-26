@@ -3,10 +3,9 @@ import { cellSize,north,nx,shore,west } from "../../../city/land";
 import { axes,specs,speed } from "../../../city/ride";
 import { residents } from "../../../city/missions";
 import { clamp } from "../../../city/spatial";
-import { Foam } from "./foam";
 import { HAND } from "./motion";
 import type { Scene } from "./scene";
-export { Foam };
+export { Foam,bowl } from "./foam";
 
 // Dust, sparks and smoke. Nothing of it is in the first picture, so it comes with the crew's gear.
 const cast=new Set(["zip",...Object.keys(residents)]);

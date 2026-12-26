@@ -4,7 +4,7 @@ import { MIRROR } from "./daylight";
 import { common } from "./shading";
 import type { Mirrored } from "./rig";
 
-const v=`
+export const v=`
 varying vec3 world;
 void main(){
   world=(modelMatrix*vec4(position,1.)).xyz;
@@ -173,9 +173,6 @@ export function heavens(light:Light&Mirrored,fine:boolean,coast?:{map:T.Texture;
     depthWrite:false,side:T.BackSide}));
   dome.renderOrder=-4;dome.frustumCulled=false;dome.layers.enable(MIRROR);
   const water=new T.Mesh(new T.PlaneGeometry(4600,3700),new T.ShaderMaterial({vertexShader:v,fragmentShader:sea,uniforms,defines,transparent:!!coast}));
-  // What is behind the legs of whoever swims: a bowl of deep water that hangs under the surface and goes along. It is made after the first picture.
-  const pool=()=>{const o=new T.Mesh(new T.SphereGeometry(1.9,20,8,0,Math.PI*2,Math.PI/2,Math.PI/2),new T.ShaderMaterial({vertexShader:v,fragmentShader:`varying vec3 world;${common}
-void main(){gl_FragColor=emit(fogged(mix(vec3(.018,.1,.125),vec3(.004,.03,.05),clamp(-world.y/1.9,0.,1.))*(key*max(0.,sunDir.y)*.8+skyTop*.9),world),1.);}`,uniforms,defines,side:T.BackSide}));o.visible=false;o.position.y=.005;return o};
   water.rotation.x=-Math.PI/2;water.position.y=.012;water.renderOrder=coast?-1:3;
-  return {uniforms,dome,water,pool};
+  return {uniforms,dome,water};
 }

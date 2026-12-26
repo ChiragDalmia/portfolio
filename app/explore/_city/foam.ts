@@ -5,7 +5,7 @@ import { clamp } from "../../../city/spatial";
 import * as T from "./engine";
 import type { Scene } from "./scene";
 import { common } from "./shading";
-import { surf } from "./sky";
+import { surf,v } from "./sky";
 
 // What moves on the water: churned foam behind a hull, the crest that runs off to each side, the ring of a splash, and the ripples round whatever floats.
 const marks={
@@ -51,6 +51,11 @@ void main(){
   if(a<.012)discard;gl_FragColor=emit(fogged(c,world),a);
 }`};
 const bodies=14,cap=(v:number,a:number)=>Math.min(a,v);
+// What is behind the legs of whoever swims: a bowl of deep water that hangs under the surface and goes along.
+export function bowl({uniforms,water}:Scene["sky"]){
+  const o=new T.Mesh(new T.SphereGeometry(1.9,20,8,0,Math.PI*2,Math.PI/2,Math.PI/2),new T.ShaderMaterial({vertexShader:v,fragmentShader:`varying vec3 world;${common}
+void main(){gl_FragColor=emit(fogged(mix(vec3(.018,.1,.125),vec3(.004,.03,.05),clamp(-world.y/1.9,0.,1.))*(key*max(0.,sunDir.y)*.8+skyTop*.9),world),1.);}`,uniforms,defines:water.material.defines,side:T.BackSide}));o.visible=false;o.position.y=.005;return o;
+}
 export type Trace=[x:number,z:number,time:number];
 export class Foam {
   mesh:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;max:number;n=0;at:T.InstancedBufferAttribute;how:T.InstancedBufferAttribute;run:T.InstancedBufferAttribute;last:(Trace|undefined)[]=[];due:{t:number;go:()=>void}[]=[];floats:{x:number;z:number;r:number}[];
