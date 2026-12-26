@@ -73,7 +73,7 @@ export class Scene {
     scene.matrixWorldAutoUpdate=true;this.renderer.outputColorSpace=T.LinearSRGBColorSpace;
   }
   // The player's own body. The finer one follows by itself.
-  async body(){const p=this.people;await p.open();if(this.gone)return;this.players.people=p;setTimeout(()=>{if(!this.gone)p.rest().catch(()=>{})},1500)}
+  async body(){const p=this.people;await p.open();if(this.gone)return;await this.ready(p.group);if(this.gone)return;this.players.people=p;setTimeout(()=>{if(!this.gone)p.rest().catch(()=>{})},1500)}
   // Every event in the simulation has a look.
   play(e:Event,game:Game){this.effects?.play(this,e,game)}
   private crew(){const [W,I,E]=gear!,{scenery}=this,rooms=new I(this.scene,this.light,scenery.paint,scenery.cast,this.players.fine);void this.ready(rooms.shell);this.indoors=rooms;this.effects=E;this.weather=new W(this,this.town)}

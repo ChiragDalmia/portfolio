@@ -1,6 +1,6 @@
 import { readModels, type ModelData } from "./model.ts";
 import { Delivery } from "./delivery.ts";
-import { pack,weights } from "./pack.ts";
+import { first,pack,weights } from "./pack.ts";
 
 export type Manifest={format:number;revision:string;models:string;sound:{render:string;live:string};mason:string;licences:string;people:Record<string,string>;voices?:Record<string,[file:string,seconds:number]>};
 export const base="/port510/",format=2;
@@ -19,6 +19,11 @@ export async function current(signal?:AbortSignal):Promise<Manifest> {
 // One van for everything, so it knows how much is still on the road.
 export const van=new Delivery();
 export const bring=<T>(key:string,open:(body:Response)=>Promise<T>)=>van.bring(address(key),weights[key]??0,open);
+// What the first picture needs sets off together, before the game that asks for it has arrived.
+const sent=new Map<string,Promise<unknown>>();
+export function once<T>(key:string,open:(key:string)=>Promise<T>){let p=sent.get(key) as Promise<T>|undefined;if(!p){p=open(key);sent.set(key,p);p.catch(()=>sent.delete(key))}return p}
+export const picture=(key:string)=>bring(key,async r=>createImageBitmap(await r.blob(),{premultiplyAlpha:"none",colorSpaceConversion:"none"}));
+export function send(){void models().catch(()=>{});for(const key of Object.values(first))void once<unknown>(key,key.endsWith(".avif")?picture:fetched).catch(()=>{})}
 export const fetched=(key:string)=>bring(key,r=>new Response(r.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 let ready:Promise<Map<string,ModelData>>|undefined;
 export const models=()=>ready??=fetched(pack).then(readModels).catch(e=>{ready=undefined;throw e});

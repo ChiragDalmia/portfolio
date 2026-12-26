@@ -76,9 +76,15 @@ export class Press {
     for(const [k,s] of [[gl.VERTEX_SHADER,cover],[gl.FRAGMENT_SHADER,{s3tc,etc,flat}[this.way].replace("300 es\n","300 es\n"+(coat?"#define COAT\n":""))]] as const){const o=gl.createShader(k)!;gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o)}
     gl.linkProgram(p);this.made.set(id,p);return p;
   }
+  // The packing programs are long. Where the card can build them on its own time, the page does not wait.
+  private async built(){
+    const {gl}=this,slow=gl.getExtension("KHR_parallel_shader_compile"),both=[this.program(true),this.program(false)];gl.flush();if(!slow)return;
+    for(const p of both)for(const end=performance.now()+8000;!gl.isContextLost()&&!gl.getProgramParameter(p,slow.COMPLETION_STATUS_KHR)&&performance.now()<end;)await new Promise(done=>setTimeout(done,16));
+  }
   // The two pictures of a set, both already unpacked, become two stacks of blocks. One stack a turn, so no frame has to wait for more.
   press(paint:ImageBitmap|undefined,plain:ImageBitmap,layers:number):Promise<{coat:T.Texture;relief:T.Texture}>{
     const next=this.line.then(async()=>{
+      await this.built();
       const {gl,renderer}=this,load=(b:ImageBitmap,inner:number,format:number)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.texImage2D(gl.TEXTURE_2D,0,inner,format,gl.UNSIGNED_BYTE,b);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);for(const w of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE);b.close();return t};
       const a=paint&&load(paint,gl.RGBA8,gl.RGBA),wide=paint?.width??0,small=plain.width,b=load(plain,gl.R8,gl.RED);renderer.resetState();await breath();
       const coat=this.stack(a??b,b,wide||small,layers,true);renderer.resetState();await breath();const relief=this.stack(a??b,b,small,layers,false);if(a)gl.deleteTexture(a);gl.deleteTexture(b);renderer.resetState();return {coat,relief};

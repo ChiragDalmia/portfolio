@@ -3,7 +3,7 @@ import type { Actor,Game } from "../../../city/game";
 import { first } from "../../../city/pack";
 import { clamp,mix,smooth,wrap } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
-import { bring,current,fetched } from "../../../city/transport";
+import { current,fetched,once,picture } from "../../../city/transport";
 import type { Caster } from "./daylight";
 import { Doll } from "./doll";
 import { ARM,BROW,CALF,CHEST,CLAV,CORNER,EYE,FOOT,FORE,Feet,HAND,HEAD,JAW,LIDB,LIDT,LIP,NECK,PELVIS,Pose,SPINE,Spring,THIGH,TOE,WAIST,arms as armsOnly,gait,readMoves,upper,type Move } from "./motion";
@@ -24,16 +24,15 @@ export type Going={x:number;y:number;z:number;yaw:number;vx:number;vy:number;vz:
 const Q=new Float32Array(4),spare=new Pose();
 const {sin,cos,abs,exp,hypot,max,min,PI}=Math;
 export class People {
-  group=new T.Group();casters:Caster[]=[];light:Light;small:boolean;fine:boolean;figures=new Map<string,Figure>();casts=new Map<string,Cast>();moves=new Map<string,Move>();press:Press;souls=new Map<string,Soul>();files:Record<string,string>={...first};
+  group=new T.Group();casters:Caster[]=[];light:Light;small:boolean;fine:boolean;figures=new Map<string,Figure>();casts=new Map<string,Cast>();moves=new Map<string,Move>();press:Press;plain:Press;souls=new Map<string,Soul>();files:Record<string,string>={...first};
   zoom=1;lens=new T.Vector3();asked=new Set<string>();gone=false;frame=0;
-  constructor(scene:T.Scene,light:Light,renderer:T.WebGLRenderer,small:boolean,fine:boolean){this.light=light;this.small=small;this.fine=fine;this.press=new Press(renderer);scene.add(this.group)}
+  constructor(scene:T.Scene,light:Light,renderer:T.WebGLRenderer,small:boolean,fine:boolean){this.light=light;this.small=small;this.fine=fine;this.press=new Press(renderer);this.plain=new Press(renderer,"flat");scene.add(this.group)}
   // The player's own body, small, before anything else. The rest of the town follows once the city is open.
   async open(){await Promise.all([this.learn("core"),this.bring("max",1,true)])}
-  async learn(name:string){for(const m of readMoves(await fetched(this.files[name+".moves"])))this.moves.set(m.name,m)}
-  private picture(key:string){return bring(key,async r=>createImageBitmap(await r.blob(),{premultiplyAlpha:"none",colorSpaceConversion:"none"}))}
-  private async clothes(name:string,size:string,layers:number){const [a,b]=await Promise.all([this.picture(this.files[name+size+".color"]),this.picture(this.files[name+size+".relief"])]);return this.press.press(a,b,layers)}
+  async learn(name:string){for(const m of readMoves(await once(this.files[name+".moves"],fetched)))this.moves.set(m.name,m)}
+  private async clothes(name:string,size:string,layers:number,tiny:boolean){const get=(key:string)=>tiny?once(key,picture):picture(key),[a,b]=await Promise.all([get(this.files[name+size+".color"]),get(this.files[name+size+".relief"])]);return (tiny?this.plain:this.press).press(a,b,layers)}
   async bring(name:string,copies:number,tiny=false){
-    const fig=readFigure(await fetched(this.files[name+(tiny?".s":"")+".body"])),wear=await this.clothes(name,tiny||this.small&&name!=="max"?".s":"",fig.layers);if(this.gone)return;
+    const size=tiny||this.small&&name!=="max"?".s":"",body=this.files[name+(tiny?".s":"")+".body"],packed=await(tiny?once(body,fetched):fetched(body)),fig=readFigure(packed),wear=await this.clothes(name,size,fig.layers,tiny);if(this.gone)return;
     this.seat(name,new Cast(fig,this.light,wear,copies,this.fine));
   }
   private seat(name:string,c:Cast){this.drop(name);this.casts.set(name,c);this.figures.set(name,c.fig);this.group.add(c.group);this.casters.push(...c.meshes as unknown as Caster[])}

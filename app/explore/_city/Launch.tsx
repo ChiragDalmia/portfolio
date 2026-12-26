@@ -5,6 +5,7 @@ import { Component,Suspense,useEffect,useEffectEvent,useRef,useState,useSyncExte
 import { flushSync } from "react-dom";
 import type { Hut } from "../../../city/guide";
 import type { SessionProps } from "./entry";
+import { send } from "../../../city/transport";
 import { building,progress } from "./site";
 
 const trouble={
@@ -34,7 +35,7 @@ function Stage({works,at,poster,met,fail}:{works:Hut[];at?:string;poster:ReactNo
   useEffect(()=>{
     if(!plays(read()))return;
     let here=true;const face=getComputedStyle(stage.current!).getPropertyValue("--display").split(",")[0];
-    building(works);
+    building(works);send();
     // Signs and speech are drawn with the display face, so it has to arrive first.
     Promise.all([whole(),document.fonts.load("italic 800 1em "+face).catch(()=>{})]).then(([m])=>{if(here){progress.set("script",1);setSession(()=>m.Session)}},()=>{if(here)lost("network")});
     return ()=>{here=false};
