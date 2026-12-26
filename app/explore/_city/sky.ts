@@ -35,14 +35,14 @@ void main(){
   float veil=0.;
   if(v.y>.012){
     vec2 p=v.xz/(v.y+.2)*3.1+vec2(time*.009,time*.0032);
-    float low=mix(.56,.34,cover),d=puffs(p),mass=max(0.,d-low);
+    float shut=smoothstep(.6,1.,cover),low=mix(.56,.34,cover)-.3*shut,d=puffs(p),mass=max(0.,d-low);
     // Beer's law through the cloud, then toward the sun, with a bright silver lining.
     vec2 lit=normalize(sunDir.xz+vec2(.0001));
     float deep=max(0.,puffs(p+lit*.5)-low)+max(0.,puffs(p+lit*1.3)-low)*1.3,horizon=smoothstep(.012,.16,v.y);
     veil=(1.-exp(-mass*26.))*horizon;
     float light=exp(-deep*7.)*(.55+.45*(1.-exp(-mass*16.)));
     float rim=pow(max(dot(v,sunDir),0.),8.)*exp(-mass*14.)*step(.02,sun);
-    vec3 cloud=mist*.42+zenith*.3+skyTop*.16+key*light*.46+glow*rim*1.6;
+    vec3 cloud=mist*.42+zenith*.3+skyTop*.16+key*light*.46+glow*rim*1.6;cloud*=mix(1.,.45+.8*d,shut);
     c=mix(c,mix(mist,cloud,.35+.65*horizon),veil);
     float wisp=smoothstep(.5,.85,texture2D(grain,v.xz/(v.y+.35)*vec2(.09,.32)+time*.0004).r);
     c+=(mist*.3+key*.06)*wisp*(1.-veil)*horizon*.5;

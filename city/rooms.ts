@@ -37,6 +37,8 @@ export function doors(plan:Plan):Door[]{
   for(const f of firms){const l=out.filter(d=>d.name===f.name).sort((p,q)=>far(p)-far(q))[0];if(l){l.firm=f.id;l.kind=f.id as Kind}}
   made.set(plan,out);return out;
 }
+// The name over the counter: how high its middle hangs, how tall it is and how wide its board.
+export const board=({w,h}:Pick<Layout,"w"|"h">)=>h>4.5?{y:h-.75,h:.62,wide:w*.62}:{y:h-.46,h:.4,wide:w*.45};
 // Who comes in to look round, by what there is to see. The same two are always in the same shop, so they can be ready before the door opens.
 const trades:Partial<Record<Kind,string>>={
   records:"dancer skater surfer tourist influencer",food:"foodie tourist suit retiree kid",taco:"foodie skater surfer tourist",cafe:"influencer foodie suit yogi tourist",cup:"suit influencer retiree foodie",mango:"yogi influencer gym tourist",pawn:"tourist retiree skater suit detector",
@@ -47,15 +49,15 @@ export function callers(d:Door,kind:Kind=d.kind):[id:string,kind:string][]{
 }
 export const leaf="#4f9a6c";
 // What stands in each kind of room is in furniture.ts and follows the first picture. No door opens before it.
-export const furniture:{plan?:(kind:Kind,seed:number)=>Layout}={};
+export const furniture:{plan?:(kind:Kind,seed:number,name:string)=>Layout}={};
 const store=new Map<string,Layout>();
-export function layout(kind:Kind,seed=0):Layout{
-  const key=kind+seed%7;let l=store.get(key);if(!l){l=furniture.plan!(kind,seed%7);store.set(key,l)}return l;
+export function layout(kind:Kind,seed=0,name=""):Layout{
+  const key=kind+seed%7+name;let l=store.get(key);if(!l){l=furniture.plan!(kind,seed%7,name);store.set(key,l)}return l;
 }
 export class Room {
   plan:Plan;door:Door;kind:Kind;layout:Layout;world:World;yaw:number;y=up;
   constructor(plan:Plan,door:Door,kind:Kind=door.kind){
-    this.plan=plan;this.door=door;this.kind=kind;this.yaw=door.yaw+Math.PI;const l=this.layout=layout(kind,hash(door.id,door.name));
+    this.plan=plan;this.door=door;this.kind=kind;this.yaw=door.yaw+Math.PI;const l=this.layout=layout(kind,hash(door.id,door.name),door.name);
     const blocks:Block[]=[],put=(x:number,z:number,w:number,d:number,base:number,top:number,k:Block["kind"]="wall")=>{const p=this.at(x,z);blocks.push({kind:k,...p,w,d,yaw:this.yaw,base:up+base,top:up+top,rise:0})};
     put(0,l.d/2,l.w+2,l.d+2,-2,0,"deck");for(const s of [-1,1])put(s*(l.w/2+1),l.d/2,2,l.d+4,-2,l.h+4);put(0,-1,l.w+4,2,-2,l.h+4);put(0,l.d+1,l.w+4,2,-2,l.h+4);
     for(const t of l.things)if(t.solid)put(t.x,t.z,t.w,t.d,t.y,t.y+t.h);

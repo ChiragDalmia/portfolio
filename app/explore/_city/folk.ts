@@ -18,6 +18,8 @@ const habits:Record<string,string>={
   dancer:"dance dance  dance",yogi:"stretch  stretch",gym:"stretch   look",influencer:"film text film ",suit:"phone  text ",tourist:"look film  ",foodie:"drink  text drink",surfer:"stretch  look ",kid:"cheer  look dance",retiree:" look scratch ",
   preacher:"argue  argue ",mime:"shrug  wave ",detector:"look  crouch",skater:"text   ",lifeguard:"look  look ",goon:"listen   ",cop:"look  phone",
 };
+// Dressed for the beach. Behind a counter they wear a shirt.
+const barely=new Set(["surfer","lifeguard","gym","yogi"]);
 export const hash=(s:string)=>{let h=7;for(let i=0;i<s.length;i++)h=Math.imul(h,31)+s.charCodeAt(i)|0;h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39);return (h^h>>>15)>>>0};
 export const grain=1e4;
 const ahead=new T.Vector3(),m=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),hand=new T.Quaternion(),small=new T.Vector3().setScalar(1/grain),clear=new T.Matrix4().makeScale(0,0,0);
@@ -88,7 +90,7 @@ export class Crowd {
     if(people.souls.size>260)for(const [id,s] of people.souls)if(s.seen<people.frame-600)people.souls.delete(id);
   }
   // Behind the counter of a kitchen stands a cook.
-  private trade(a:Actor,town:Town){return a.id.startsWith("clerk")&&(town.room?.kind==="food"||town.room?.kind==="taco")?"cook":a.kind}
+  private trade(a:Actor,town:Town){const r=town.room?.kind;return !a.id.startsWith("clerk")?a.kind:r==="food"||r==="taco"?"cook":barely.has(a.kind)?"clerk":a.kind}
   private sunny?:Prop[];
   // Every other sunbed has somebody on it while the sun is out.
   private beds({game}:Town,at:T.Vector3,shown:(x:number,y:number,z:number,d:number)=>boolean,dt:number,time:number){

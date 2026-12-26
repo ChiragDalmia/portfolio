@@ -104,8 +104,6 @@ function pier(site:Kit){
   // Pools that run into one another, so the deck never flashes under a car at full speed.
   for(let x=-67;x<60;x+=9)d.glow(x,9,0,"#ffc987",15);
   for(let i=0;i<9;i++){const x=-60+i*15.4,s=i%2?1:-1;if(s<0&&x>-22&&x<12)continue;d.put("stall",x,s*7.1,s>0?Math.PI:0,{tint:party[i%5]});d.put(i%3?"bin":"bench",x+3.4,s*7.8,s>0?Math.PI:0)}
-  for(let x=-64;x<70;x+=9)d.pad(x,0,4,.22,"#fff1ce",6,1);
-  for(const s of [-1,1])d.pad(4,s*5,146,.16,"#ffc64a",6,1);
   d.pad(72.5,0,2.6,16.8,"#fff1ce",4,1);
   // The end of the pier: a carousel on one side, a snack dome on the other.
   const c=site(260,-265.2,0,5.3);
@@ -552,7 +550,7 @@ export function squares(k:Tools,buildings:Building[]){
   const p=site(-286,80);for(let i=0;i<5;i++){p.pad(i*4-8,-3,2.2,30,"#c08a62",0,1);row(p,"melon",7,i*4-8,-16,0,4.4,{size:1.6,tint:"#6bbf59"})}p.ramp(0,21,Math.PI,6,8,1.9);p.rod([10.6,0,-4],[10.6,3.2,-4],.12,"#8a5a3c");p.rod([9,2.2,-4],[12.2,2.2,-4],.1,"#8a5a3c");p.bit("ball",10.6,3.5,-4,.45,.9,0,sun);p.bit("drum",10.6,4,-4,.8,.16,.8,ink);p.box(10.6,1.4,-4,1.1,1.1,.3,red,{soft:true});
   p.car("pickup",-13,6,.2,sea);p.put("stall",-12.4,14,-half);p.sign("PICK YOUR OWN",-12.4,3,14,half,.8,ink,.6,"#9ad16a",{wide:5});lay(p,[["crate",-12.6,17],["barrel",-13,11.6],["tree",13,8],["flower",9,20]]);p.cast("retiree",-10.4,14,0,half);p.cast("kid",-6,-8,4);
   // Low and slow: a line of paintwork, and a gap exactly four cars wide.
-  const v=site(-15,262);v.pad(0,0,62,44,"#8b857b",1);for(const z of [-21,21])v.pad(0,z,60,.5,sun,6,2);gate(v,"LOW AND SLOW",-20,-22.4,7,5.6,blue);
+  const v=site(-15,262);v.pad(0,0,62,44,"#8b857b",1);for(const z of [-20,20])v.pad(0,z,54,.5,sun,6,2);gate(v,"LOW AND SLOW",-20,-22.4,7,5.6,blue);
   for(const [i,[model,x,z,coat]] of ([["comet",-24,-8,"#9a6be0"],["coupe",-11,-10,red],["convertible",2,-9,sea],["wagon",15,-10,sun]] as [string,number,number,string][]).entries()){v.pad(x,z,8,8,[milk,sun,pink][i%3],6,2,0,18);v.pad(x,z,6.8,6.8,ink,6,3,0,18);v.car(model,x,z,.5+i*.2,coat);v.put("cone",x+4.6,z+2.4)}
   v.ramp(-13,12,half,6.4,9,2.2);v.ramp(12.4,12,-half,6.4,9,2.2);for(const [i,model] of ["hatch","sedan","taxi","hatch"].entries())v.car(model,-5+i*3.4,12,0,party[i]);strings(site(-15,262,half),-17,-26,26,.4,6);lay(v,[["speaker",-29,14],["speaker",-29,16],["cafe",-26,18],["cafe",26,18],["tyres",20,4],["tyres",21,5.2],["barrel",-29,2],["bin",28,8]]);v.cast("dancer",-26,13,0,half);v.cast("influencer",6,-5,0,Math.PI);v.cast("kid",18,-4,2);v.glow(0,5,-10,"#4fe3ff",16);
   // A yard full of boxes, and a ramp pointed at them.
