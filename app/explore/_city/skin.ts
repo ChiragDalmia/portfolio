@@ -45,7 +45,7 @@ void main(){if(where.z>1.5&&texture(coat,where).a<.4)discard;gl_FragColor=vec4(1
 // Skin lets light in and gives it back a little further on, redder. Hair shines across its strands, cloth along its edge, and an eye like wet glass.
 const fragment=`precision mediump sampler2DArray;
 ${common}
-uniform sampler2DArray coat;uniform sampler2DArray relief;uniform vec4 beam;uniform vec3 beamDir;uniform vec3 lamp;
+uniform sampler2DArray coat;uniform sampler2DArray relief;uniform vec3 lamp;
 varying vec3 side;varying vec3 where;varying vec2 make;varying vec4 dye;varying float veil;
 ${facade}
 float screen(vec2 p){p=floor(p);return fract(p.x*.5+p.y*p.y*.75);}
@@ -91,7 +91,7 @@ void main(){
   // Pale ground gives a little back to a face with the sun behind it.
   extra+=base*key*(1.-cover*smoothstep(0.,.4,gl))*max(0.,dot(v,sunDir))*nv*.12*shut;
   if(night>.02)extra+=night*(base*vec3(.2,.215,.27)*(.45+.55*nv)*(.75+.25*n.y)+(base*.5+.04)*vec3(.26,.36,.56)*rim*rim*rim*(.55+.45*n.y))*shut;
-  if(beam.w>.01){vec3 d=spot-beam.xyz;float w=dot(d,d);if(w<2100.){float len=sqrt(w),cone=smoothstep(.76,.97,dot(d/len,beamDir));extra+=base*vec3(1.5,1.4,1.2)*cone*beam.w*(1.-len/46.)*(1.-len/46.)*(.25+.75*max(0.,-dot(d/len,n)))*smoothstep(.4,3.,len);}}
+  extra+=base*beams(spot,n);
   gl_FragColor=emit(fogged(lit+extra,spot),alpha);
 }`;
 export type Clothes={coat:T.Texture;relief:T.Texture};

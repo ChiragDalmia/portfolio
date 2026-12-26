@@ -81,9 +81,6 @@ def make(lod=0):
     if lod<2:m.add(tube(q[::[3,12][lod]]+V(0,-.017,.016),.0055,[6,4][lod]),"tail")
     c.pocket("number",(0,0,-1),.03,.96,"black",twin=False);number(m,(0,.557,-2.205),True,lod,lean=0);number(m,(0,.30,2.205),False,lod,wide=.46,high=.10) if near else None
     for x in(.52,.64):pipe(m,(x,.265,-2.19),.042,lod)
-    if near:
-        for x in(.12,.24,.36):m.add(box((x,.245,-2.13),(.010,.10,.20),.003),"plastic",twin=True)
-        m.add(box((0,.245,-2.13),(.010,.10,.20),.003),"plastic")
     # What hangs on it.
     mirror(m,(.985,.985,.62),lod);handle(c,-.40,.865,lod)
     wiper(c,(.02,.97,.93),(.60,.97,.82),(.02,.93,1.02),lod);wiper(c,(-.60,.97,.86),(-.04,.97,.94),(-.52,.93,.95),lod)
