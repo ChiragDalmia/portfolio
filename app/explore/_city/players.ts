@@ -37,7 +37,7 @@ const place=(out:T.Matrix4,x:number,y:number,z:number,yaw:number,pitch=0,roll=0,
 let kept:{acting:typeof import("./acting");data:Map<string,ModelData>}|undefined;
 export class Players {
   group=new T.Group();casters:Caster[]=[];crews=new Map<string,Troupe>();roster=new Map<string,number>();wanted=new Set<string>();data=new Map<string,ModelData>();bodies=new Map<string,Body>();
-  light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero:{x:number;y:number;z:number;ride?:string}={x:0,y:0,z:0};jacket=0;
+  light:Light;fine:boolean;small:boolean;models:Map<string,ModelData>;squash=1;built=0;lean=0;bank=0;was={v:0,yaw:0};lens=new T.Vector3();hero:{x:number;y:number;z:number;ride?:string}={x:0,y:0,z:0};jacket=0;
   // Where the speed plate is fixed, ready to hand to a mesh.
   badge=new T.Matrix4();plated="";screened=0;free=false;zoom=1;
   // Close-up bodies, story clothes, clips and props. They come once the city is open.
@@ -67,7 +67,7 @@ export class Players {
     let c=this.crews.get(name);const r=this.roster.get(name);if(c||!r||!this.acting&&!outfits[name]&&!garage[name]&&!this.models.has(name))return c;
     // Whatever is needed now is next in line. A thing to hold is quick to make, and nobody waits for it.
     const at=this.data.has(name)||name.startsWith("prop:")?-1:this.making.indexOf(name);if(at>=0){if(at>1){this.making.splice(at,1);this.making.splice(1,0,name)}return c}
-    c=new Troupe(this.model(name),this.light,r,this.fine);this.crews.set(name,c);this.group.add(c.mesh);this.casters.push(c.mesh);if(c.low)this.casters.push(c.low.mesh);return c;
+    c=new Troupe(this.model(name),this.light,r,this.fine);this.crews.set(name,c);this.built++;this.group.add(c.mesh);this.casters.push(c.mesh);if(c.low)this.casters.push(c.low.mesh);return c;
   }
   // The story brings its own people and cars. Room is made for them before they are on.
   reserve(count:Record<string,number>){
@@ -98,8 +98,8 @@ export class Players {
     const [now,...rest]=this.making,left=rest.filter(id=>need.has(id));if(left.length)this.making=[now,...left,...rest.filter(id=>!need.has(id))];return left.length>0||need.has(now);
   }
   drop(id:string){const c=this.crews.get(id);if(!c)return;c.dispose();this.group.remove(c.mesh);this.casters=this.casters.filter(o=>o!==c.mesh&&o!==c.low?.mesh);this.crews.delete(id)}
-  // Somebody far off waits a frame or two for an outfit nobody has worn yet, so the first picture is not kept waiting.
-  waits(name:string,d:number){if(d<24||this.crews.has(name)||!this.roster.has(name))return false;if(!this.making.includes(name))this.wanted.add(name);return true}
+  // Somebody far off waits a frame or two for an outfit nobody has worn yet, so the first picture is not kept waiting. So does the second new outfit of any frame.
+  waits(name:string,d:number){if(d<24&&!this.built||this.crews.has(name)||!this.roster.has(name))return false;if(!this.making.includes(name))this.wanted.add(name);return true}
   // Whoever has no clothes yet borrows a suit until they arrive.
   dress(id:string,kind:string){const c=this.acting?.cast;kind=afar[id]??kind;return c?.[id]||outfits[id]?id:c?.[kind]||outfits[kind]?kind:"suit"}
   // A stranger who comes near the lens is swapped for somebody with a face, once that somebody has been made.
@@ -140,7 +140,7 @@ export class Players {
   }
   // Everyone in range is posed, placed and handed to one draw per outfit.
   update(town:Town,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,seen=true){
-    if(++this.asked%600===30)this.fetch();this.sew(town.story.film?.wait);
+    this.built=0;if(++this.asked%600===30)this.fetch();this.sew(town.story.film?.wait);
     const {game}=town,h=game.hero,at=this.lens.copy(eye.position),look=eye.getWorldDirection(ahead),far=this.small?62:105,wheels=this.small?150:260;this.hero=h;this.zoom=Math.tan(eye.fov*Math.PI/360)*1.9;
     const shown=(x:number,y:number,z:number,d:number,r:number)=>{const dx=x-at.x,dy=y-at.y,dz=z-at.z;return d<20||dx*look.x+dy*look.y+dz*look.z>-r};
     // Whoever has the line is where everybody looks.

@@ -7,7 +7,8 @@ import { common } from "./shading";
 
 export const face=()=>{const own=getComputedStyle(document.querySelector(".explore")??document.body).getPropertyValue("--display").trim();return "italic 800 @px "+(own||"Impact")+", 'Arial Narrow', sans-serif"};
 export const font=(px:number,name=face())=>name.replace("@",String(px));
-export function sheet(w:number,h:number){const c=document.createElement("canvas");c.width=w;c.height=h;return c}
+// A sheet is painted by the processor and handed over finished. Asking the graphics card instead makes it learn every new kind of brush while the picture waits, which only pays for what is painted all the time.
+export function sheet(w:number,h:number,live=false){const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d",{willReadFrequently:!live});return c}
 export function picture(c:HTMLCanvasElement){const t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4;return t}
 
 const W=2048,row=64;

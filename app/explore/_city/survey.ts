@@ -10,7 +10,7 @@ const paper="#efeae0",ink="#191512",signal="#ffc51a",grey="#a49d92";
 const names:Record<Stamp,string>={sound:"SOUND",music:"MUSIC",captions:"CAPTIONS",motion:"MOTION",graphics:"PICTURE",text:"TEXT SIZE",look:"LOOK SPEED",invert:"FLIP LOOK",exit:"LEAVE"};
 const label=(g:CanvasRenderingContext2D,t:string,x:number,y:number,px:number,align:CanvasTextAlign="center",color=ink)=>{g.font=font(px);g.textAlign=align;g.textBaseline="middle";g.lineJoin="round";g.lineWidth=px*.3;g.strokeStyle=paper;g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y)};
 export function draw({W,H,u,title}:Sheet,plan:Plan,works:{title:string;x:number;z:number}[]){
-  const c=sheet(W,H),g=c.getContext("2d")!;
+  const c=sheet(W,H,true),g=c.getContext("2d")!;
   g.fillStyle=paper;g.fillRect(0,0,W,H);g.save();g.beginPath();g.rect(edge,edge,span.x,span.z);g.clip();g.fillStyle="#9fb4b6";g.fillRect(edge,edge,span.x,span.z);
   const cell=6;for(let z=north;z<southern;z+=cell)for(let x=west;x<easternmost;x+=cell){const d=shore(x+cell/2,z+cell/2);if(d<-26)continue;const [a,b]=onto({x,z});g.fillStyle=d<-9?"#adc0c0":d<0?"#c2cfcc":d<20&&x>0?"#eee0bd":Math.hypot(x+268,z+92)<120?"#c9cfb0":"#e0d9ca";g.fillRect(a,b,cell*k+1,cell*k+1)}
   g.strokeStyle="#84999c";g.lineWidth=2;for(let i=0;i<46;i++){const x=coast(-500+i*22)+50+(i*97)%420,z=-560+(i*173)%1120;if(shore(x,z)>-40)continue;const [a,b]=onto({x,z});g.beginPath();g.moveTo(a,b);g.quadraticCurveTo(a+6,b-7,a+12,b);g.quadraticCurveTo(a+18,b+7,a+24,b);g.stroke()}
