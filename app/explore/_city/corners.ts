@@ -1,6 +1,6 @@
 import type { XYZ } from "../../../city/mesh";
 import { Kit,amber,cream,pine,red,steel,teal } from "./kit";
-import { autograph,brush,car,plainly,sign,type,within,type Draw } from "./print";
+import { autograph,billed,brush,car,plainly,sign,type,within,type Draw } from "./print";
 import type { Prop } from "./props";
 
 // The last morning, and the five things nobody is told about. Same workshop as props.ts, same rules.
@@ -40,11 +40,13 @@ const tenth=(trolley:(k:Kit,z:number,flap?:string)=>void,cover:Draw)=>():Prop=>{
   return {kit:k,moves:true,parts:[{kit:b,pose:p=>({show:p.on})}]};
 };
 // Every dollar since the first night, on one sheet of paper. It starts in Khan's hand and ends some way down the pavement.
+// The top of it is a thing in his hands. The rest is on the ground.
 const items:[string,string][]=[["Roof tape","40"],["Lunch","12"],["Dramatic pauses, two","30"],["Cone, one","8"],["Nap, one","30"],["Bolt, one","5"],["Performance as bolt","85"],["Album, one","20"],["Hearing the album","20"],["Suit, pressed","60"],["Door, four hours of","100"],["Posters, five","50"],["Final form, observed","50"]];
-const account=():Prop=>{
-  const k=kit(),w=.36,list=(from:number,to:number,head=false):Draw=>(g,a,b)=>{g.fillStyle=paper;g.fillRect(0,0,a,b);const n=to-from+(head?2.4:0),u=b/n;let y=u*(head?2.9:.5);if(head){say(g,"INVOICE",a/2,u*.95,a*.15);say(g,"to Khan",a/2,u*1.9,a*.08,ink,type)}
+const list=(from:number,to:number,head=false):Draw=>(g,a,b)=>{g.fillStyle=paper;g.fillRect(0,0,a,b);const n=to-from+(head?2.4:0),u=b/n;let y=u*(head?2.9:.5);if(head){say(g,"INVOICE",a/2,u*.95,a*.15);say(g,"to Khan",a/2,u*1.9,a*.08,ink,type)}
     for(const [t,v] of items.slice(from,to)){say(g,t,a*.06,y,Math.min(u*.62,a*.066),ink,type,"left");say(g,v,a*.94,y,Math.min(u*.62,a*.072),ink,type,"right");y+=u}};
-  k.put(0,.7,.06,0,()=>{k.k("plain").quad([-w/2,-.64,-.004],[w/2,-.64,-.004],[w/2,.64,-.004],[-w/2,.64,-.004],"#d9d0ba");k.quad([w/2,-.64,-.006],[-w/2,-.64,-.006],[-w/2,.64,-.006],[w/2,.64,-.006],"#d9d0ba");k.print(0,0,0,w,1.28,list(0,6,true),{px:620})},-.1);
+export const total=list(0,6,true);
+const account=():Prop=>{
+  const k=kit(),w=.36;
   k.print(.02,.02,.72,w,1.1,list(6,13),{pitch:-Math.PI/2,yaw:.03,px:620});
   k.print(.05,.024,1.72,w,.9,(g,a,b)=>{g.fillStyle=paper;g.fillRect(0,0,a,b);g.fillStyle=ink;g.fillRect(a*.06,b*.08,a*.88,b*.012);say(g,"TOTAL",a*.06,b*.2,a*.13,ink,plainly,"left");say(g,"510",a*.94,b*.2,a*.2,red,plainly,"right");say(g,"read before signing",a/2,b*.4,a*.075,ink,type);g.fillRect(a*.1,b*.74,a*.8,b*.008);say(g,"SIGNED",a*.1,b*.8,a*.06,ink,type,"left")},{pitch:-Math.PI/2,yaw:.05,px:620});
   // Only once he has read it.
@@ -93,7 +95,7 @@ const notice=():Prop=>{
   const k=kit(),names=["RITA","TOM","BIG LEN","PRIYA","OSKAR","JUNE","WES"];k.k("wood");for(const x of [-.42,.42])k.box(x,1.05,-.06,.1,2.1,.1,"#6b4a2c");k.box(0,1.5,0,1.15,.95,.05,"#8a6340");k.box(0,2.02,0,1.3,.07,.16,"#5c3f26");
   names.forEach((n,i)=>k.put(-.27+i%4*.17+(i>3?.05:0),1.36+(i>3?.27:0)+Math.sin(i*3)*.02,.028+i*.004,0,()=>k.print(0,0,0,.3,.4,(g,w,h)=>{g.fillStyle=["#e4dac0","#d9cfb4","#efe7d3"][i%3];g.fillRect(0,0,w,h);say(g,"DRIVER",w/2,h*.14,w*.2);say(g,"WANTED",w/2,h*.3,w*.2);say(g,n,w/2,h*.62,w*.19,"#2c4fa8",brush);g.strokeStyle=red;g.lineWidth=w*.035;g.beginPath();g.moveTo(w*.12,h*.66);g.lineTo(w*.88,h*.57);g.stroke()},{px:360}),0,Math.sin(i*2.3)*.12));
   // His is on top, and one corner has come away.
-  k.put(.3,1.42,.062,0,()=>{k.print(0,0,0,.42,.56,(g,w,h)=>{g.fillStyle="#fbf6e8";g.beginPath();g.moveTo(0,0);g.lineTo(w,0);g.lineTo(w,h);g.lineTo(w*.34,h);g.lineTo(0,h*.76);g.fill();say(g,"DRIVER",w/2,h*.14,w*.2,red);say(g,"WANTED",w/2,h*.28,w*.2,red);say(g,"CASH. TONIGHT.",w/2,h*.44,w*.1);say(g,"No questions.",w/2,h*.54,w*.085,ink,type);say(g,"MAX",w*.6,h*.76,w*.24,"#2c4fa8",brush)},{px:360});k.k("plain").face([[-.21,-.145,.001],[-.067,-.28,.001],[-.06,-.14,.045]] as XYZ[],"#d9d0ba")},0,.04);
+  k.put(.3,1.42,.062,0,()=>{k.print(0,0,0,.42,.56,(g,w,h)=>{g.fillStyle="#fbf6e8";g.beginPath();g.moveTo(0,0);g.lineTo(w,0);g.lineTo(w,h);g.lineTo(w*.34,h);g.lineTo(0,h*.76);g.fill();say(g,"DRIVER",w/2,h*.14,w*.2,red);say(g,"WANTED",w/2,h*.28,w*.2,red);say(g,"CASH. TONIGHT.",w/2,h*.44,w*.1);say(g,"No questions.",w/2,h*.54,w*.085,ink,type);const who=billed(9);say(g,who,w*.6,h*.76,w*Math.min(.24,1.05/who.length),"#2c4fa8",brush)},{px:360});k.k("plain").face([[-.21,-.145,.001],[-.067,-.28,.001],[-.06,-.14,.045]] as XYZ[],"#d9d0ba")},0,.04);
   k.k("plain");for(const [x,y] of [[.3,1.68],[.12,1.67],[-.3,1.55],[-.1,1.78]])k.cylinder(x,y,.075,.014,.014,red,6);return {kit:k};
 };
 export const corners=(trolley:(k:Kit,z:number,flap?:string)=>void,cover:Draw):Record<string,()=>Prop>=>({sign:sign10,shutter,kerb,tenth:tenth(trolley,cover),account,load,frames,view,cross,notice});

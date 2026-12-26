@@ -6,6 +6,9 @@ const ink="#17181c",cream="#f1e8d2",red="#c8372d";
 let shown="";
 // The game's own display letter, asked for once.
 const display=()=>shown||=("400 @px "+(getComputedStyle(document.querySelector(".explore")??document.body).getPropertyValue("--display").trim()||"Impact")+", 'Arial Narrow', sans-serif");
+// The name on every board. It is whoever is playing, in capitals, and cut short where there is no room for it.
+let star="Max";
+export const starring=(name:string)=>{const now=name!==star;star=name;return now},billed=(most=12)=>{const s=star.toUpperCase();return s.length>most?s.slice(0,most-1).trim()+".":s},signs=()=>star;
 export const within=(g:G,x:number,y:number,draw:()=>void)=>{g.save();g.translate(x,y);draw();g.restore()};
 type Style={bg?:string;ink?:string;font?:string;edge?:string;pad?:number;sizes?:number[];align?:CanvasTextAlign};
 // Lettering. The biggest that fits, one line under another.
@@ -17,6 +20,13 @@ export const sign=(lines:string[],{bg="#1b1d24",ink:tint=cream,font="",edge="",p
   lines.forEach((s,i)=>{const p=u*k(i);g.font=name.replace("@",String(p));g.fillText(s,align==="left"?side:w/2,y+p*.55);y+=p*1.02});
 };
 export const stencil=(text:string,tint="#e8e4d8")=>sign([text],{bg:"",ink:tint,font:plainly,pad:.04});
+// The one Mrs. Gupta kept has the price of a record on it. Any other has a name, an address of sorts and a stamp.
+export function envelope(g:CanvasRenderingContext2D,w:number,h:number,mango:boolean){
+  const say=(s:string,x:number,y:number,px:number,tint:string,font=brush,wide=w)=>{g.font=font.replace("@",String(px));g.textAlign="center";g.textBaseline="middle";g.fillStyle=tint;g.fillText(s,x,y,wide)};
+  g.fillStyle="#efe6cf";g.fillRect(0,0,w,h);g.fillStyle="#c9bc99";g.globalAlpha=.35;g.fillRect(0,h*.9,w,h*.1);g.globalAlpha=1;
+  if(mango)within(g,w*.5,h*.53,()=>{g.rotate(-.06);g.translate(-w*.34,-h*.29);sign(["MANGO RECORDS","2.50"],{bg:"#ffb52e",ink:"#7c1717",edge:"#c8372d",font:plainly,pad:.12,sizes:[1,1.35]})(g,w*.68,h*.58)});
+  else{say(billed(),w*.42,h*.5,h*.17,"#22314d",brush,w*.6);say("the one in the red car",w*.42,h*.7,h*.1,"#22314d",brush,w*.7);g.fillStyle="#2fa6a0";g.fillRect(w*.82,h*.1,w*.13,h*.24);say("510",w*.885,h*.22,h*.1,"#fff7e8",plainly)}
+}
 // Slanted warning stripes.
 export const hazard=(a="#f2b21b",b=ink):Draw=>(g,w,h)=>{g.fillStyle=a;g.fillRect(0,0,w,h);g.fillStyle=b;for(let x=-h*2;x<w+h;x+=h*1.3){g.beginPath();g.moveTo(x,h);g.lineTo(x+h*.65,h);g.lineTo(x+h*1.65,0);g.lineTo(x+h,0);g.fill()}};
 // A warning diamond with a mark drawn in it, the way they are on real drums. None of these is a real class.
@@ -31,8 +41,11 @@ export const diamond=(color:string,mark:string,n:string,tint="#111"):Draw=>(g,w)
   g.font=plainly.replace("@",String(w*.14));g.textAlign="center";g.textBaseline="middle";g.fillText(n,0,w*.14);
 };
 // A name as somebody in a hurry signs it: the letters, then a flourish.
-export function autograph(g:G,name:string,x:number,y:number,px:number,tint:string,tilt:number,i:number){
-  within(g,x,y,()=>{g.rotate(tilt);g.font=brush.replace("@",String(px)).replace("900","400");g.textAlign="center";g.textBaseline="alphabetic";g.fillStyle=g.strokeStyle=tint;const w=g.measureText(name).width,a=-w*.52,b=w*.6;g.fillText(name,0,0);
+export function autograph(g:G,name:string,x:number,y:number,px:number,tint:string,tilt:number,i:number,wide=9999){
+  within(g,x,y,()=>{g.rotate(tilt);g.font=brush.replace("@",String(px)).replace("900","400");g.textAlign="center";g.textBaseline="alphabetic";g.fillStyle=g.strokeStyle=tint;
+    // A long name is signed smaller, never off the edge.
+    const fit=Math.min(1,wide/(g.measureText(name).width*1.12));if(fit<1){px*=fit;g.font=brush.replace("@",String(px)).replace("900","400")}
+    const w=g.measureText(name).width,a=-w*.52,b=w*.6;g.fillText(name,0,0);
     g.lineWidth=px*.055;g.lineCap="round";g.beginPath();g.moveTo(a,px*.24);for(let t=0;t<=1.001;t+=.04)g.lineTo(a+(b-a)*t+Math.sin(t*9+i)*px*.12*(1-t),px*(.24+Math.sin(t*(7+i%3*3)+i)*.11*(1-t*.5)-t*.12));g.stroke()});
 }
 // Khan as his record company saw him: all hair, collar and teeth. On a photograph he has signed it, on the sleeve it has a price on it.
@@ -71,7 +84,7 @@ export function footage(g:G,w:number,h:number,shot:number,t=0){
   if(shot===3||shot===4){
     wash(g,w,h,"#0c1326","#16233f");
     if(shot===3){g.strokeStyle="#3d4f78";g.lineWidth=u*7;g.lineJoin="round";g.beginPath();const p=[[.2,.2],[.72,.16],[.85,.34],[.7,.5],[.84,.72],[.5,.85],[.18,.74],[.3,.48]];p.forEach(([x,y])=>g.lineTo(w*x,h*y));g.closePath();g.stroke();g.strokeStyle="#ffe08a";g.lineWidth=u*2;g.stroke();for(const [i,c] of ["#ff4a36","#46f07a","#3c8cff"].entries())ball(g,w*p[i*2+1][0],h*p[i*2+1][1],u*5,c)}
-    else for(let j=0;j<4;j++){text(g,["TYRES","FUEL","MAX","TEA"][j],w*.08,h*(.24+j*.2),u*12,"#aebbdc");slab(g,w*.42,h*(.16+j*.2),w*.5,u*9,3,"#26355a");slab(g,w*.42,h*(.16+j*.2),w*.5*[.72,.5,.93,.2][j],u*9,3,["#46f07a","#ffe08a","#7fe0ff","#ff4a36"][j])}return;
+    else for(let j=0;j<4;j++){text(g,["TIRES","FUEL",billed(6),"TEA"][j],w*.08,h*(.24+j*.2),u*12,"#aebbdc");slab(g,w*.42,h*(.16+j*.2),w*.5,u*9,3,"#26355a");slab(g,w*.42,h*(.16+j*.2),w*.5*[.72,.5,.93,.2][j],u*9,3,["#46f07a","#ffe08a","#7fe0ff","#ff4a36"][j])}return;
   }
   wash(g,w,h,"#141b38","#5a3a52");for(let i=0;i<9;i++){const x=w*(i/8),b=h*(.2+(i*37%5)*.07);g.fillStyle="#1a2036";g.fillRect(x-w*.07,b,w*.12,ground-b);g.fillStyle="#f7c46a";for(let j=0;j<5;j++)if((i*3+j*5)%4<2)g.fillRect(x-w*.05+(j%2)*w*.045,b+h*(.05+(j>>1)*.1),w*.02,h*.04)}
   g.fillStyle="#1b1e29";g.fillRect(0,ground,w,h);g.fillStyle="#8c93a8";const go=t*w*.5;for(let i=0;i<5;i++)g.fillRect(((i*w*.26-go)%(w*1.3)+w*1.3)%(w*1.3)-w*.15,h*.86,w*.13,h*.02);

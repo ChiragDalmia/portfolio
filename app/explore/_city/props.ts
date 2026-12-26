@@ -3,7 +3,7 @@ import { stuff,type Paint,type XYZ } from "../../../city/mesh";
 import { Kit,amber,cream,dark,pine,ply,red,steel,tan } from "./kit";
 import { corners } from "./corners";
 import { lesson } from "./lesson";
-import { autograph,board,broadcast,brush,car,diamond,footage,hazard,khan,ledger,plainly,sign,stencil,tour,type,within,type Draw } from "./print";
+import { autograph,billed,board,broadcast,brush,car,diamond,footage,hazard,khan,ledger,plainly,sign,signs,stencil,tour,type,within,type Draw } from "./print";
 import { rays,torch as beam } from "../../../city/reels/watch";
 
 // Every set the crew builds, drawn to the numbers in city/sets.ts. Each stands at its own middle, front along +z.
@@ -92,7 +92,7 @@ function lot():Prop{
   k.drum(17.5,-2.95,"#e0a72c",.8,.27,.89);k.print(17.5,1.33,-2.67,.44,.44,diamond("#d63a2e","fire","3"),{px:240,warm:.7});
   k.put(15.4,0,-2.3,.35,()=>{k.k("plain").run([[-.28,0,.1],[0,1,0],[.28,0,.1]],.014,"#e8551f",4);k.run([[-.28,0,-.3],[0,1,0],[.28,0,-.3]],.014,"#e8551f",4);k.print(0,.55,.09,.5,.62,sign(["EFFECTS","ALL EMPTY","PROBABLY"],{bg:"#f2b21b",ink:"#17181c",font:plainly,sizes:[1,1.2,.8]}),{px:300,pitch:-.2})});
   // The call sheet has one line on it.
-  k.put(-5.3,0,-2.5,.45,()=>{k.k("wood");for(const s of [-.5,.5])k.rod([s,0,.14],[s*.8,1.95,0],.03,pine,4);k.rod([0,0,-.6],[0,1.8,0],.026,pine,4);k.box(0,1.2,.07,1.12,1.36,.04,"#5b4229");k.print(0,1.2,.095,.98,1.24,(g,w,h)=>{g.fillStyle=paper;g.fillRect(0,0,w,h);g.fillStyle="#17181c";g.textAlign="left";g.textBaseline="middle";const t=(s:string,y:number,px:number,font=type)=>{g.font=font.replace("@",String(px));g.fillText(s,w*.08,y)};t("CALL SHEET",h*.09,h*.085,plainly);t("Day 41 of 30",h*.17,h*.05);g.fillRect(w*.08,h*.215,w*.84,3);t("CAST        MAX, KHAN",h*.28,h*.045);t("WEATHER     OURS",h*.34,h*.045);t("LUNCH       NO",h*.4,h*.045);g.fillStyle="#fff3a8";g.fillRect(w*.05,h*.47,w*.9,h*.3);g.fillStyle="#b3231b";t("DRIVE WHEN",h*.55,h*.1,plainly);t("KHAN GETS IN.",h*.68,h*.1,plainly);g.strokeStyle="#c9c0a8";g.lineWidth=2;for(let i=0;i<3;i++){g.beginPath();g.moveTo(w*.08,h*(.84+i*.05));g.lineTo(w*.92,h*(.84+i*.05));g.stroke()}},{px:420,warm:.9});
+  k.put(-5.3,0,-2.5,.45,()=>{k.k("wood");for(const s of [-.5,.5])k.rod([s,0,.14],[s*.8,1.95,0],.03,pine,4);k.rod([0,0,-.6],[0,1.8,0],.026,pine,4);k.box(0,1.2,.07,1.12,1.36,.04,"#5b4229");k.print(0,1.2,.095,.98,1.24,(g,w,h)=>{g.fillStyle=paper;g.fillRect(0,0,w,h);g.fillStyle="#17181c";g.textAlign="left";g.textBaseline="middle";const t=(s:string,y:number,px:number,font=type,x=.08)=>{g.font=font.replace("@",String(px));g.fillText(s,w*x,y,w*(.92-x))};t("CALL SHEET",h*.09,h*.085,plainly);t("Day 41 of 30",h*.17,h*.05);g.fillRect(w*.08,h*.215,w*.84,3);[["CAST",billed()+", KHAN"],["WEATHER","OURS"],["LUNCH","NO"]].forEach(([a,b],i)=>{t(a,h*(.28+i*.06),h*.045);t(b,h*(.28+i*.06),h*.045,type,.4)});g.fillStyle="#fff3a8";g.fillRect(w*.05,h*.47,w*.9,h*.3);g.fillStyle="#b3231b";t("DRIVE WHEN",h*.55,h*.1,plainly);t("KHAN GETS IN.",h*.68,h*.1,plainly);g.strokeStyle="#c9c0a8";g.lineWidth=2;for(let i=0;i<3;i++){g.beginPath();g.moveTo(w*.08,h*(.84+i*.05));g.lineTo(w*.92,h*(.84+i*.05));g.stroke()}},{px:420,warm:.9});
     for(const [x,y] of [[-.46,1.79],[.46,1.79]])k.k("plain").put(x,y,.1,0,()=>k.disc(0,0,0,.05,.05,red,8),Math.PI/2);k.lamp(0,2,1.2,.7);k.k("plain").rod([0,1.95,0],[0,2.12,.3],.014,dark,4);k.box(0,2.12,.32,.5,.05,.08,"#ffe2b0",0,220)});
   // Trunks, an apple box or two, cones, and tape for everybody's toes.
   k.trunk(24.6,0,-3.2,1.2,.8,.7,.05,"#2b2f3a","CAMERA A");k.trunk(24.5,.82,-3.25,.8,.42,.55,-.1,"#6b2a2a","SNACKS");k.trunk(-11.6,0,-3.8,1.1,.7,.7,.3,"#2b4a6b","RAIN");k.trunk(10.6,0,4.7,.9,.55,.6,.1,"#2b2f3a","LENSES");
@@ -144,8 +144,8 @@ function yard():Prop{
   k.k("plain");for(let i=0;i<5;i++)k.quad([36.75+i*.07,.1,s+.1],[36.85+i*.07,.1,s+.12],[36.84+i*.09,2.5,s+.1],[36.74+i*.09,2.5,s+.09],"#a9bcc0",.9+i*.04);
   // The table: forms in three trays, one lamp, one stamp, one cold coffee.
   k.k("wood").box(36.15,.79,-8,1.05,.06,2.2,"#8a6340");k.k("metal");for(const a of [-.45,.45])for(const b of [-1,1])k.box(36.15+a,.38,-8+b,.05,.76,.05,"#3c4048");
-  const form=(name:string,who:string):Draw=>(g,w,h)=>{g.fillStyle=paper;g.fillRect(0,0,w,h);g.fillStyle="#17181c";g.textBaseline="middle";g.textAlign="center";g.font=plainly.replace("@",String(h*.09));g.fillText("WRECK FORM",w/2,h*.1);g.font=type.replace("@",String(h*.055));g.fillText(name,w/2,h*.2);g.fillStyle="#9a927e";for(let i=0;i<6;i++)g.fillRect(w*.1,h*(.29+i*.07),w*(.8-(i*7%3)*.12),h*.016);g.fillStyle="#17181c";g.font=type.replace("@",String(h*.05));g.textAlign="left";g.fillText("SIGNED",w*.1,h*.79);autograph(g,who,w*.6,h*.88,h*.13,"#1f3f9a",-.06,2);g.save();g.translate(w*.74,h*.62);g.rotate(-.25);g.strokeStyle=g.fillStyle="#c8372d";g.lineWidth=h*.012;g.strokeRect(-w*.2,-h*.05,w*.4,h*.1);g.font=plainly.replace("@",String(h*.075));g.textAlign="center";g.fillText("WRECKED",0,h*.005);g.restore()};
-  for(const [i,z,who,name] of [[0,-7.3,"Khan","YELLOW TAXI"],[1,-7.75,"Khan","BLUE WAGON"],[2,-8.2,"Khan","DRIVER: MAX"]] as [number,number,string,string][])k.put(36.32,.825,z,Math.PI/2+.12*(i-1),()=>{k.k("plain").box(0,.012,0,.3,.024,.42,"#e4dcc6");k.print(0,.03,0,.3,.42,form(name,who),{pitch:-Math.PI/2,px:900,warm:.9})});
+  const form=(name:string,who:string):Draw=>(g,w,h)=>{g.fillStyle=paper;g.fillRect(0,0,w,h);g.fillStyle="#17181c";g.textBaseline="middle";g.textAlign="center";g.font=plainly.replace("@",String(h*.09));g.fillText("WRECK FORM",w/2,h*.1);g.font=type.replace("@",String(h*.055));g.fillText(name,w/2,h*.2,w*.86);g.fillStyle="#9a927e";for(let i=0;i<6;i++)g.fillRect(w*.1,h*(.29+i*.07),w*(.8-(i*7%3)*.12),h*.016);g.fillStyle="#17181c";g.font=type.replace("@",String(h*.05));g.textAlign="left";g.fillText("SIGNED",w*.1,h*.79);autograph(g,who,w*.6,h*.88,h*.13,"#1f3f9a",-.06,2);g.save();g.translate(w*.74,h*.62);g.rotate(-.25);g.strokeStyle=g.fillStyle="#c8372d";g.lineWidth=h*.012;g.strokeRect(-w*.2,-h*.05,w*.4,h*.1);g.font=plainly.replace("@",String(h*.075));g.textAlign="center";g.fillText("WRECKED",0,h*.005);g.restore()};
+  for(const [i,z,who,name] of [[0,-7.3,"Khan","YELLOW TAXI"],[1,-7.75,"Khan","BLUE WAGON"],[2,-8.2,"Khan","PINK CONVERTIBLE"]] as [number,number,string,string][])k.put(36.32,.825,z,Math.PI/2+.12*(i-1),()=>{k.k("plain").box(0,.012,0,.3,.024,.42,"#e4dcc6");k.print(0,.03,0,.3,.42,form(name,who),{pitch:-Math.PI/2,px:900,warm:.9})});
   k.k("plain").box(35.85,.9,-8.8,.3,.16,.4,"#3c4048");k.box(35.85,.99,-8.8,.26,.02,.36,paper);k.cylinder(36.4,.88,-8.85,.045,.12,"#c8372d",8);k.cylinder(36.45,.87,-7.0,.035,.04,"#6d2020",8);k.cylinder(36.45,.93,-7.0,.022,.09,pine,8);
   k.run([[35.75,.82,-7],[35.75,1.25,-7],[36.1,1.42,-7.35]],.014,"#2f7a4c",5);k.put(36.12,1.4,-7.38,.6,()=>k.cylinder(0,0,0,.13,.14,"#2f7a4c",10,.05),.3);k.put(36.12,1.325,-7.38,0,()=>k.disc(0,0,0,.2,.2,"#ffe2a0",10,240),Math.PI);k.lamp(36.6,1.6,-7.4,1.2);
   k.k("metal").box(36,.68,-11.4,.7,1.34,1.2,"#5d6a62");for(const b of [-.3,.3])for(let i=0;i<4;i++)k.k("plain").box(36.36,.2+i*.33,-11.4+b,.02,.29,.55,i===2&&b>0?"#77857c":"#4f5b54");k.trunk(36,1.36,-11.5,.5,.3,.36,.1,"#8a6f4e","LOST");
@@ -279,7 +279,7 @@ function grid():Prop{
     k.print(.156,1.5,-.08,.5,.16,sign(["LIVE 5"],{bg:"",ink:"#fff",font:plainly,pad:.02}),{yaw:Math.PI/2,px:300})});k.lead([[8.9,-.4],[9.6,1.4],[12,2.6],[14.8,3]]);
   k.tape(11.2,-4,.5,.07,"#ffd23c",Math.PI/2,.035);k.put(11.2,0,-4,Math.PI/2,()=>k.tape(0,.17,.07,.3,"#ffd23c",0,.035));
   const ad=(s:string,c:string):Draw=>sign([s],{bg:c,ink:"#fff",pad:.16});
-  k.fence(-10.4,-7.4,11.4,Math.PI/2,ad("GO MAX. OR ANYONE.","#24405e"));k.fence(-10.4,7.4,11.4,Math.PI/2,ad("PORT 510 GRAND PRIX","#7b1f26"));k.fence(10.4,7.4,11.4,Math.PI/2,ad("PORT 510 GRAND PRIX","#7b1f26"));k.fence(10.4,-11,4.2,Math.PI/2,ad("GULLS DO NOT HAVE RIGHT OF WAY","#1f6a68"));
+  k.fence(-10.4,-7.4,11.4,Math.PI/2,(g,w,h)=>ad("GO "+billed()+". OR ANYONE.","#24405e")(g,w,h));k.fence(-10.4,7.4,11.4,Math.PI/2,ad("PORT 510 GRAND PRIX","#7b1f26"));k.fence(10.4,7.4,11.4,Math.PI/2,ad("PORT 510 GRAND PRIX","#7b1f26"));k.fence(10.4,-11,4.2,Math.PI/2,ad("GULLS DO NOT HAVE RIGHT OF WAY","#1f6a68"));
   // Bunting out to the lamp posts.
   for(const [a,b] of [[[-11.3,8.4,.3],[-11.3,5.6,14]],[[11.3,8.4,.3],[11.3,5.6,14]]] as [XYZ,XYZ][]){k.hang(a,b,1,.012,ink,14);for(let i=1;i<14;i++){const t=i/14,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t-4*t*(1-t),z=a[2]+(b[2]-a[2])*t;k.k("cloth").face([[x,y,z-.24],[x,y,z+.24],[x,y-.5,z]],["#c8372d","#ffe08a","#2c8f8a","#f1ede2"][i%4])}}
   const lights=(live:boolean,i:number)=>{const l=kit();for(const y of [H-.78,H-1.3])for(const f of [-.19,.19])l.k("plain").put(-1.6+i*.8,y,f,0,()=>l.disc(0,0,0,.42,.42,live?"#46f07a":"#ff2a1a",14,250),f<0?-Math.PI/2:Math.PI/2);return l};
@@ -297,7 +297,7 @@ function box():Prop{
   for(const f of [0,1])k.print(-1.63,3.95,f?-3.86:3.86,6.4,.62,sign(["NANA BOLT RACING"],{bg:plum,ink:gold,edge:gold}),{yaw:f?Math.PI:0,glow:.7,px:150});k.print(-1.63,3.36,-3.83,4,.2,sign(["EST. BEFORE YOU WERE BORN"],{bg:"",ink:"#17181c",font:plainly,pad:.02}),{yaw:Math.PI,px:170});
   k.k("plain");for(const x of [-4.4,-1.6,1.2]){k.box(x,3.42,0,.14,.07,3,"#fff0cc",0,225,true);k.lamp(x,3,0,1.25)}
   // The bay, the stop line, and where her crew keep their toes.
-  const Y=.02;for(const s of [-1,1])k.tape(s*1.75,0,.14,7,gold,0,Y);for(const z of [-3.5,3.5])k.tape(0,z,3.64,.14,gold,0,Y);k.tape(0,2.6,3.3,.3,"#eeeae0",0,Y);k.print(0,Y+.005,-4.9,3,1.5,stencil("MAX",gold),{pitch:-Math.PI/2,yaw:Math.PI,px:90});k.print(0,Y+.005,3.05,2.4,.42,stencil("STOP. NO, REALLY.","#eeeae0"),{pitch:-Math.PI/2,yaw:Math.PI,px:130});
+  const Y=.02;for(const s of [-1,1])k.tape(s*1.75,0,.14,7,gold,0,Y);for(const z of [-3.5,3.5])k.tape(0,z,3.64,.14,gold,0,Y);k.tape(0,2.6,3.3,.3,"#eeeae0",0,Y);k.print(0,Y+.005,-4.9,3,1.5,(g,w,h)=>stencil(billed(),gold)(g,w,h),{pitch:-Math.PI/2,yaw:Math.PI,px:90});k.print(0,Y+.005,3.05,2.4,.42,stencil("STOP. NO, REALLY.","#eeeae0"),{pitch:-Math.PI/2,yaw:Math.PI,px:130});
   for(const s of [-1,1])for(const z of [-1.45,1.45]){k.tape(s*2.1,z,.5,.08,"#ff5a3c",0,Y);k.tape(s*2.32,z,.08,.6,"#ff5a3c",0,Y)}
   // Tyres on shelves, in blankets, with a colour for each kind.
   k.put(-5.1,0,-1.4,0,()=>{k.k("plain");for(const a of [-.45,.45])for(const b of [-1.75,0,1.75])k.rod([a,0,b],[a,2,b],.03,"#c8372d",5);for(const y of [.28,1.12,1.96])for(const a of [-.3,.3])k.rod([a,y,-1.75],[a,y,1.75],.025,"#c8372d",5);
@@ -315,7 +315,7 @@ function box():Prop{
     for(const z of [-.7,.7]){k.k("plain").cylinder(-.35,.5,z,.03,.66,steel,6);k.cylinder(-.35,.85,z,.19,.08,"#c8372d",12)}k.cylinder(.15,1.17,1.3,.045,.13,"#f1e8d2",8);k.lamp(-.2,2,0,.9)});
   // The pit board: her words go here.
   k.put(9.2,0,-3,0,()=>{k.k("plain").rod([0,0,0],[0,2.5,0],.045,ink,8);k.cylinder(0,.04,0,.42,.08,"#4a4f5a",12);k.box(0,2.05,0,1.5,1.9,.08,ink);k.box(0,3.04,0,1.6,.08,.12,gold)});
-  return {kit:k,screens:[{at:[[9.2,2.05,.045-3]],w:1.4,h:1.8,px:[336,432],glow:.55,twin:.09,key:p=>p.text??"",draw:(g,w,h,p)=>{const l=(p.text??"MAX\nP 3\nBREATHE").split("\n");g.fillStyle="#0e0f13";g.fillRect(0,0,w,h);l.forEach((s,i)=>{const r=h/l.length;within(g,0,r*i,()=>sign([s],{bg:i%2?"#17191f":"#0e0f13",ink:["#ffe08a","#ffffff","#7fe0ff"][i%3],pad:.06})(g,w,r))})}}]};
+  return {kit:k,screens:[{at:[[9.2,2.05,.045-3]],w:1.4,h:1.8,px:[336,432],glow:.55,twin:.09,key:p=>p.text??"",draw:(g,w,h,p)=>{const l=(p.text??billed()+"\nP 3\nBREATHE").split("\n");g.fillStyle="#0e0f13";g.fillRect(0,0,w,h);l.forEach((s,i)=>{const r=h/l.length;within(g,0,r*i,()=>sign([s],{bg:i%2?"#17191f":"#0e0f13",ink:["#ffe08a","#ffffff","#7fe0ff"][i%3],pad:.06})(g,w,r))})}}]};
 }
 function drivein():Prop{
   const k=kit();for(let i=0;i<9;i++)k.cone(-7+i*1.28,2.1,1.25);
@@ -362,7 +362,7 @@ function garage():Prop{
 }
 // Everybody read it first.
 const cover:Draw=(g,a,b)=>{g.fillStyle="#1c1f27";g.fillRect(0,0,a,b);g.strokeStyle="#e9e6dc";g.lineWidth=3;const row=[.16,.36];for(const r of row){g.beginPath();g.moveTo(0,b*r);g.lineTo(a,b*r);g.stroke()}for(const x of [.36,.68]){g.beginPath();g.moveTo(a*x,b*.16);g.lineTo(a*x,b*.36);g.stroke()}g.fillStyle="#f4f1e8";g.textAlign="center";g.textBaseline="middle";const t=(s:string,x:number,y:number,px:number,f=plainly)=>{g.font=f.replace("@",String(px));g.fillText(s,a*x,b*y)};t("ONE MORE TAKE",.5,.085,b*.115);t("SCENE",.09,.2,b*.04);t("TAKE",.42,.2,b*.04);t("ROLL",.745,.2,b*.04);t("10",.2,.275,b*.13);t("LAST",.52,.275,b*.1);t("510",.85,.275,b*.13);
-    const cast:[string,number,number,number,string,number][]=[["Khan",.2,.53,.15,"#ffd166",-.07],["Invoice",.5,.49,.1,"#ff8fa3",.05],["Nana Bolt",.78,.54,.09,"#9be7ff",-.05],["Ferro",.17,.73,.1,"#c3f584",.08],["Moxie",.42,.7,.105,"#ffb86b",-.05],["Skeet",.63,.76,.09,"#e6e2d6",.06],["Duke",.86,.77,.1,"#f7a8ff",.04],["Mrs. Gupta",.3,.92,.095,"#ffffff",.02],["Max",.7,.93,.12,"#ffd166",-.05]];cast.forEach(([s,x,y,px,ink,tilt],i)=>autograph(g,s,a*x,b*y,b*px,ink,tilt,i))};
+    const cast:[string,number,number,number,string,number][]=[["Khan",.2,.53,.15,"#ffd166",-.07],["Invoice",.5,.49,.1,"#ff8fa3",.05],["Nana Bolt",.78,.54,.09,"#9be7ff",-.05],["Ferro",.17,.73,.1,"#c3f584",.08],["Moxie",.42,.7,.105,"#ffb86b",-.05],["Skeet",.63,.76,.09,"#e6e2d6",.06],["Duke",.86,.77,.1,"#f7a8ff",.04],["Mrs. Gupta",.3,.92,.095,"#ffffff",.02],[signs(),.73,.94,.12,"#ffd166",-.05]];cast.forEach(([s,x,y,px,ink,tilt],i)=>autograph(g,s,a*x,b*y,b*px,ink,tilt,i,a*.42))};
 function clapper():Prop{
   const k=kit(),w=1.8,h=1.25,y=1.42;k.k("wood");for(const s of [-1,1]){k.rod([s*.7,.03,.34],[s*.62,.76,.12],.035,pine,6);k.rod([s*.66,.03,-.5],[s*.5,2.15,-.12],.032,pine,6)}k.box(0,.76,.1,1.7,.07,.2,pine);k.rod([-.66,.4,.23],[.66,.4,.23],.022,pine,5);for(const s of [-1,1])k.rod([s*.66,.4,.23],[s*.62,.4,-.36],.02,pine,5);
   k.k("plain").box(0,y,-.02,w,h,.06,dark);
@@ -452,9 +452,9 @@ function roller():Prop{
   k.k("plain").rod([-1.6,7.2,-6.5],[-1.6,5.3,-6.5],.02,dark,3);k.cylinder(-1.6,5.2,-6.5,.42,.3,"#2f6d5a",12,.12);k.disc(-1.6,5.04,-6.5,.7,.7,"#ffe3a6",12,240);k.lamp(-1.6,4.6,-6.5,2.4);
   return {kit:k,moves:true};
 }
-// A torch in somebody's hand, and the ground it lights. The light stops where his eyes do: `text` is how far each ray got, in fifths of a metre.
+// The ground a torch lights. The torch itself is in the hand of whoever stands there. The light stops where his eyes do: `text` is how far each ray got, in fifths of a metre.
 function torch():Prop{
-  const k=kit(),wide=Math.sin(beam.half)*beam.far*2;k.put(-.3,1.12,.34,0,()=>{k.k("plain").cylinder(0,0,0,.035,.24,"#24262c",10,.045);k.disc(0,.125,0,.1,.1,"#fff1cc",10,250)},Math.PI/2);
+  const wide=Math.sin(beam.half)*beam.far*2;
   const draw:Screen["draw"]=(g,w,h,p)=>{
     const list=p.text?.split(",").map(Number);if(!p.on||!list||list.length<rays)return;const u=h/beam.far,warm=p.t,at=(i:number,k=1):[number,number]=>{const a=beam.half*(i/(rays-1)*2-1),d=list[i]/5*u*k;return [w/2-Math.sin(a)*d,h-Math.cos(a)*d]};
     const glow=g.createRadialGradient(w/2,h,0,w/2,h,h),tint=(a:number)=>`rgba(255,${Math.round(236-warm*92)},${Math.round(186-warm*140)},${a})`;glow.addColorStop(0,tint(.15));glow.addColorStop(.06,tint(.46+warm*.24));glow.addColorStop(.55,tint(.27+warm*.25));glow.addColorStop(.93,tint(.13+warm*.25));glow.addColorStop(1,tint(.05));
@@ -462,7 +462,7 @@ function torch():Prop{
     // Its edges, so that a foot over the line is a foot over the line.
     g.strokeStyle=tint(.5+warm*.4);g.lineWidth=1.6;g.beginPath();g.moveTo(...at(0,.06));g.lineTo(...at(0));for(let i=1;i<rays;i++)g.lineTo(...at(i));g.lineTo(...at(rays-1,.06));g.stroke();
   };
-  return {kit:k,moves:true,screens:[{at:[[0,.05,beam.far/2]],w:wide,h:beam.far,px:[Math.round(wide/beam.far*320),320],glow:1.25,yaw:Math.PI,pitch:-Math.PI/2,key:p=>p.on?p.text+","+Math.round(p.t*8):"",draw}]};
+  return {kit:kit(),moves:true,screens:[{at:[[0,.05,beam.far/2]],w:wide,h:beam.far,px:[Math.round(wide/beam.far*320),320],glow:1.25,yaw:Math.PI,pitch:-Math.PI/2,key:p=>p.on?p.text+","+Math.round(p.t*8):"",draw}]};
 }
 // Under the sheet: a yellow bonnet, a dark windscreen and a fare that has been running for years.
 function meter():Prop{
@@ -479,19 +479,21 @@ function meter():Prop{
     // From outside it is only a red light that comes and goes under the hem.
     {at:[[0,.03,0]],w:3.6,h:6.2,px:[116,200],glow:1.6,yaw:Math.PI,pitch:-Math.PI/2,key:(_p,t)=>t%1<.5?1:0,draw(g,w,h,_p,t){const c=g.createRadialGradient(w/2,h/2,w*.2,w/2,h/2,w*.5);c.addColorStop(0,"rgba(255,58,40,"+(t%1<.5?.5:.22)+")");c.addColorStop(1,"rgba(255,58,40,0)");g.save();g.translate(0,h/2);g.scale(1,h/w);g.translate(0,-h/2+(h-w)/2-(h-w)/2);g.fillStyle=c;g.fillRect(0,-h,w,h*3);g.restore()}}]};
 }
-// One wreck form at a time, close enough to read. What it is about is in `text`; "DRIVER|name" is the last one in the pile.
+// One wreck form, close enough to read: what it is about, or "DRIVER|name" for the last one in the pile. "CAR||DAY" has a day on it and nobody's signature yet.
+export function wreck(g:CanvasRenderingContext2D,w:number,h:number,about:string){
+  const [name="",who,day]=about.split("|"),blue="#1f3f9a",put=(s:string,x:number,y:number,px:number,font=type,align:CanvasTextAlign="left",tint="#17181c")=>{g.font=font.replace("@",String(px));g.textAlign=align;g.textBaseline="alphabetic";g.fillStyle=tint;g.fillText(s,x,y,w*.84)},rule=(y:number)=>{g.fillStyle="#b7ad95";g.fillRect(w*.08,y,w*.84,2)};
+  g.fillStyle=paper;g.fillRect(0,0,w,h);put("VALE PICTURES",w*.08,h*.065,h*.026,plainly,"left","#8b2a22");put("FORM 9",w*.92,h*.065,h*.026,plainly,"right","#8b8474");put("WRECK FORM",w/2,h*.145,h*.072,plainly,"center");rule(h*.17);
+  if(!who){put("VEHICLE",w*.08,h*.225,h*.024,plainly,"left","#8b8474");put(name,w*.08,h*.28,h*.05);rule(h*.3);put("CONDITION",w*.08,h*.35,h*.024,plainly,"left","#8b8474");put("DESTROYED IN FILMING",w*.08,h*.4,h*.043);rule(h*.42);put(day?"DATE":"OWNER TOLD",w*.08,h*.47,h*.024,plainly,"left","#8b8474");put(day??"BY LETTER, WITH PHOTOGRAPH",w*.08,h*.515,h*(day?.05:.036));rule(h*.535);within(g,w*.72,h*.62,()=>{g.rotate(-.2);g.strokeStyle="#c8372d";g.lineWidth=7;g.strokeRect(-w*.19,-h*.045,w*.38,h*.09);put("WRECKED",0,h*.023,h*.064,plainly,"center","#c8372d")})}
+  else{put("DRIVER RESPONSIBLE",w*.08,h*.225,h*.026,plainly,"left","#8b2a22");put(who,w*.08,h*.335,h*.095);rule(h*.36);put("HIRED BY",w*.08,h*.41,h*.024,plainly,"left","#8b8474");put("NOBODY. SEE DRIVER.",w*.08,h*.455,h*.04);rule(h*.475);put("DATE",w*.08,h*.525,h*.024,plainly,"left","#8b8474");put("MONDAY",w*.08,h*.585,h*.06);rule(h*.605)}
+  put("SIGNED",w*.08,h*.72,h*.026,plainly,"left","#8b8474");rule(h*.91);
+  // Large, generous, and a star at the end, as on the photographs.
+  if(!day){autograph(g,"Khan",w*.44,h*.855,h*.17,blue,-.07,2);within(g,w*.83,h*.745,()=>{g.strokeStyle=blue;g.lineWidth=h*.007;g.lineJoin="round";g.beginPath();for(let i=0;i<=5;i++){const a=i*Math.PI*.8;g.lineTo(Math.sin(a)*h*.05,-Math.cos(a)*h*.05)}g.stroke()})}
+  put("DO NOT READ BEFORE SIGNING",w/2,h*.965,h*.021,plainly,"center","#8b8474");
+}
+// One at a time, on the pile. What it is about is in `text`.
 function form():Prop{
   const k=kit();for(const [y,a,c] of [[-.026,.07,"#ddd4be"],[-.018,-.05,"#e6dec9"],[-.01,.03,"#ece5d3"]] as [number,number,string][])k.put(a*.2,y,0,a,()=>k.k("plain").box(0,0,0,.42,.006,.58,c));
-  return {kit:k,screens:[{at:[[0,0,0]],w:.42,h:.58,px:[840,1160],glow:.12,pitch:-Math.PI/2,key:p=>p.text??"",draw(g,w,h,p){
-    const [name="",who]=(p.text??"").split("|"),blue="#1f3f9a",put=(s:string,x:number,y:number,px:number,font=type,align:CanvasTextAlign="left",tint="#17181c")=>{g.font=font.replace("@",String(px));g.textAlign=align;g.textBaseline="alphabetic";g.fillStyle=tint;g.fillText(s,x,y,w*.84)},rule=(y:number)=>{g.fillStyle="#b7ad95";g.fillRect(w*.08,y,w*.84,2)};
-    g.fillStyle=paper;g.fillRect(0,0,w,h);put("VALE PICTURES",w*.08,h*.065,h*.026,plainly,"left","#8b2a22");put("FORM 9",w*.92,h*.065,h*.026,plainly,"right","#8b8474");put("WRECK FORM",w/2,h*.145,h*.072,plainly,"center");rule(h*.17);
-    if(who===undefined){put("VEHICLE",w*.08,h*.225,h*.024,plainly,"left","#8b8474");put(name,w*.08,h*.28,h*.05);rule(h*.3);put("CONDITION",w*.08,h*.35,h*.024,plainly,"left","#8b8474");put("DESTROYED IN FILMING",w*.08,h*.4,h*.043);rule(h*.42);put("OWNER TOLD",w*.08,h*.47,h*.024,plainly,"left","#8b8474");put("BY LETTER, WITH PHOTOGRAPH",w*.08,h*.515,h*.036);rule(h*.535);within(g,w*.72,h*.62,()=>{g.rotate(-.2);g.strokeStyle="#c8372d";g.lineWidth=7;g.strokeRect(-w*.19,-h*.045,w*.38,h*.09);put("WRECKED",0,h*.023,h*.064,plainly,"center","#c8372d")})}
-    else{put("DRIVER RESPONSIBLE",w*.08,h*.225,h*.026,plainly,"left","#8b2a22");put(who,w*.08,h*.335,h*.095);rule(h*.36);put("HIRED BY",w*.08,h*.41,h*.024,plainly,"left","#8b8474");put("NOBODY. SEE DRIVER.",w*.08,h*.455,h*.04);rule(h*.475);put("DATE",w*.08,h*.525,h*.024,plainly,"left","#8b8474");put("MONDAY",w*.08,h*.585,h*.06);rule(h*.605)}
-    put("SIGNED",w*.08,h*.72,h*.026,plainly,"left","#8b8474");rule(h*.91);
-    // Large, generous, and a star at the end, as on the photographs.
-    autograph(g,"Khan",w*.44,h*.855,h*.17,blue,-.07,2);within(g,w*.83,h*.745,()=>{g.strokeStyle=blue;g.lineWidth=h*.007;g.lineJoin="round";g.beginPath();for(let i=0;i<=5;i++){const a=i*Math.PI*.8;g.lineTo(Math.sin(a)*h*.05,-Math.cos(a)*h*.05)}g.stroke()});
-    put("DO NOT READ BEFORE SIGNING",w/2,h*.965,h*.021,plainly,"center","#8b8474");
-  }}]};
+  return {kit:k,screens:[{at:[[0,0,0]],w:.42,h:.58,px:[840,1160],glow:.12,pitch:-Math.PI/2,key:p=>p.text??"",draw:(g,w,h,p)=>wreck(g,w,h,p.text??"")}]};
 }
 // Mrs. Gupta's pads, worn on arms that hinge at her shoulders. `t` is which one is up: 1 for the one on his left, -1 for the other, 0 for neither.
 function pads():Prop{
@@ -502,11 +504,8 @@ function pads():Prop{
     return {kit:k,at:[s*.19,1.26,.04] as XYZ,pose:(p:Pose)=>{const up=Math.max(0,-s*p.t);return {pitch:.62-up*.72+Math.max(0,s*p.t)*.4,yaw:-s*up*.12,y:up*.05}}}};
   return {kit:kit(),parts:[mitt(-1),mitt(1)],moves:true};
 }
-// The envelope she kept. Whoever sent it closed it with the nearest sticker.
-function clue():Prop{
-  const k=kit();k.k("plain").box(0,0,0,.25,.16,.006,"#efe6cf");k.print(0,0,.004,.25,.16,(g,w,h)=>{g.fillStyle="#efe6cf";g.fillRect(0,0,w,h);g.strokeStyle="#b9ab88";g.lineWidth=w*.006;g.beginPath();g.moveTo(0,0);g.lineTo(w/2,h*.56);g.lineTo(w,0);g.stroke();
-    within(g,w*.5,h*.5,()=>{g.rotate(-.07);g.translate(-w*.24,-h*.17);sign(["MANGO RECORDS","2.50"],{bg:"#ffb52e",ink:"#7c1717",edge:"#c8372d",font:plainly,pad:.12,sizes:[1,1.35]})(g,w*.48,h*.34)})},{px:2400,glow:.25});return {kit:k,moves:true};
-}
+// The envelope she kept is the one in her hand. This only says where to look.
+const clue=():Prop=>({kit:kit(),moves:true});
 // Nine years of "Khan Sings", at the kerb, with the one word left to say.
 function album():Prop{
   const k=kit();k.k("wood").box(0,.32,0,1.7,.08,.8,ply);for(const z of [-.37,.37])k.box(0,.49,z,1.7,.26,.05,pine);for(const x of [-.83,.83])k.box(x,.49,0,.05,.26,.8,pine);k.box(0,.49,0,.04,.24,.72,pine);

@@ -44,6 +44,8 @@ const known:Record<string,Who>={
   mechanic2:{age:.7,s:[.92,.96,.25,.96,.94,.96,1.02],top:"shirt",legs:"trousers",hair:"short",hat:"back",wear:"boiler tash",mood:"scowl",feet:"#3d2f26"},
   mechanic3:{s:[.96,.84,0,.93,.9,1.08,.99],top:"shirt",legs:"trousers",hair:"long",wear:"boiler",mood:"oh",feet:"#3d2f26"},
   sandy:{f:1,age:.25,s:[1,1,.15,1.06,1,.98,1.01],top:"tee",legs:"trousers",hair:"tail",hat:"cap",wear:"police",mood:"grin",feet:"#1f1d22"},
+  // Paid by the wreck, and the only driver in town who asks for a signature.
+  mover:{age:.45,s:[1.12,1.12,.4,1.02,1.08,.98,1.01],top:"shirt",legs:"trousers",hair:"short",hat:"back",wear:"vest",mood:"grin",feet:"#3d2f26",beard:.7},
   landlady:{f:1,age:.9,s:[.98,1.14,.55,1.1,1.02,.92,1.03],top:"suit",legs:"skirt",hair:"bun",wear:"knit",mood:"scowl",feet:"#6b4731"},
 };
 export const crowd=new Set(Object.keys(kinds)),folk=new Set(Object.keys(known));
@@ -115,7 +117,7 @@ function foot(p:Parts,s:number,strap:boolean){
 const specs=(p:Parts,k:Skin,paint:Paint)=>{const {c}=p;each(s=>{const [x,y,z]=k.front(s*.034,.15,.0225);c.on(p.head,p.b.big);ring(p,p.head,rubber,paint,[x,y,z],.0255,.0023,.92,14);c.pen(p.head,rubber,paint).tube([[s*.059,y+.006,z-.002,.002],[s*.089,y+.008,z-.034,.002],[s*.094,y+.004,-.02,.002]],4)});const [,y,z]=k.front(0,.153,.0165);c.pen(p.head,rubber,paint).tube([[-.0095,y,z,.002],[0,y+.003,z+.001,.002],[.0095,y,z,.002]],4)};
 
 function* figure(name:string,o:Who):Sculpting{
-  const {f,s:shape,top,legs}=o,has=(w:string)=>!!o.wear?.split(" ").includes(w),[sh,wa,belly,hi,li,lg,big]=shape,p=start(sh,wa,belly,hi,li,lg,big,f?.65:0,true),B=body(p),{c,l,H}=p,face=features(name,o),L=face.long!,k=head(p,face);
+  const {f,s:shape,top,legs}=o,has=(w:string)=>!!o.wear?.split(" ").includes(w),[sh,wa,belly,hi,li,lg,big]=shape,p=start(sh,wa,belly,hi,li,lg,big,f?.65:0,!(name in known)),B=body(p),{c,l,H}=p,face=features(name,o),L=face.long!,k=head(p,face);
   yield;neck(p,face.skin,f?.8:mix(1,1.35,smooth((sh-1.05)*3)));
   yield;mop(p,k,o,L);if(o.beard&&o.beard>1.1)whiskers(p,k,L,o.beard-1);if(has("tash"))moustache(p,k,L);
   yield;if(o.hat)hats(p,k,L,o.hat);if(has("shades"))shades(p,k,"#33343a","#16181d");if(has("specs"))specs(p,k,"#3a2c26");if(has("phones"))headset(p,k,"#26282e","#3a3d45",L,false);

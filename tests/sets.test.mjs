@@ -7,7 +7,12 @@ import { body,ride,specs } from "../city/ride.ts";
 import { offset } from "../city/spatial.ts";
 import { berths,sets } from "../city/sets.ts";
 import { rows } from "../city/guide.ts";
-import { tour } from "../app/explore/_city/print.ts";
+import { billed,signs,starring,tour } from "../app/explore/_city/print.ts";
+import { registerHooks } from "node:module";
+
+// The picture's files name each other without an ending, as the bundler likes it.
+registerHooks({resolve(s,c,next){try{return next(s,c)}catch(e){if(s.startsWith("."))return next(s+".ts",c);throw e}}});
+const { carries,cast,copies,prop,props,sheets }=await import("../app/explore/_city/acting.ts");
 
 const works=rows.flatMap(r=>r.huts),city=plan(works),dt=1/60;
 const open=()=>{const town=new Town(city,{name:"Ada"});town.story.load({missions:[],sets,script:{}});return {s:town.story,g:town.game,w:town.game.world}};
@@ -64,5 +69,22 @@ test("building, moving and striking everything puts the city back as it was",()=
 });
 test("the drive-in shows real projects, and nothing on a set is a word we do not use",()=>{
   const names=works.map(p=>p.title),shown=tour.slides.map(x=>x.name).filter(Boolean);assert.equal(shown.length,8);for(const n of shown)assert.ok(names.includes(n),n);
-  for(const f of ["print","kit","props","stage"]){const text=readFileSync(new URL(`../app/explore/_city/${f}.ts`,import.meta.url),"utf8");assert.ok(!/know training|wkt/i.test(text),f);assert.ok(!/[\u2013\u2014]/.test(text),f)}
+  for(const f of ["print","kit","props","stage","pages","acting","corners","lesson","indoors"]){const text=readFileSync(new URL(`../app/explore/_city/${f}.ts`,import.meta.url),"utf8");assert.ok(!/know training|wkt/i.test(text),f);assert.ok(!/[\u2013\u2014]/.test(text),f);
+    // Anything in capitals, or with a space in it, is there to be read.
+    for(const [,w] of text.matchAll(/"([^"\n]*)"/g))if(/[A-Z ]/.test(w))assert.ok(!/\b(tyres?|kerb|apologis|recognis|itemis)/i.test(w),f+": "+w)}
+});
+test("whatever anybody holds is a real thing, and there is enough of it to go round",()=>{
+  // The pads are a set of their own, and only the arms are in here.
+  for(const h of Object.keys(carries))if(h!=="pads")assert.ok(cast[prop(h)],"nothing to hold for "+h);
+  for(const h of Object.keys(sheets))assert.ok(props[h],"a page with nothing behind it: "+h);
+  for(const h of ["sleeve","record","card","form","can","bill","envelope","account"])assert.ok(sheets[h],h+" is blank");
+  // The most that were ever counted at once in a scene and on the street around it, with some to spare.
+  for(const [h,n] of Object.entries({phone:17,keys:9,envelope:8,foodie:11}))assert.ok(copies["prop:"+h]>=n*1.5,"too few of "+h+": "+copies["prop:"+h]);
+  for(const [h,n] of Object.entries(copies))assert.ok(n>=4,h);
+});
+test("the boards carry the name of whoever is playing, cut short where it has to be",()=>{
+  assert.equal(starring("Bartholomew the Third"),true);assert.equal(starring("Bartholomew the Third"),false);
+  assert.equal(signs(),"Bartholomew the Third");assert.equal(billed(),"BARTHOLOMEW.");assert.ok(billed(9).length<=9);
+  starring("Ada");assert.equal(billed(),"ADA");
+  for(const f of ["props","pages","corners","lesson"]){const text=readFileSync(new URL(`../app/explore/_city/${f}.ts`,import.meta.url),"utf8");assert.ok(!/"[^"\n]*\bMAX\b(?! LOAD)[^"\n]*"/.test(text),"a fixed name in "+f)}
 });

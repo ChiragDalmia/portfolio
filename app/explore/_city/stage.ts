@@ -5,6 +5,8 @@ import { offset,type Point } from "../../../city/spatial";
 import { MIRROR,MOVING,STILL,type Caster } from "./daylight";
 import type { Kit } from "./kit";
 import { sheet } from "./lettering";
+import { Pages } from "./pages";
+import { starring } from "./print";
 import { props,type Part,type Prop,type Screen } from "./props";
 import { geometry } from "./rig";
 import type { Scene } from "./scene";
@@ -13,19 +15,19 @@ import { common } from "./shading";
 // What the film crew builds, as the camera sees it. Each set in city/sets.ts has its picture here, made once and shown while it stands.
 type Solid={mesh:Caster;node:T.Object3D;kit:Kit;print?:T.Mesh<T.BufferGeometry,T.ShaderMaterial>};
 type Shown={prop:Prop;group:T.Group;solids:Solid[];parts:{node:T.Group;part:Part}[];screens:{screen:Screen;mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;g:CanvasRenderingContext2D;map:T.CanvasTexture;key?:string|number}[];lamps:{at:T.Vector4}[];up:boolean;key:string;still:number};
-type Quad=[number[][],uv:number[],glow:number,warm:number];
-const flat=(list:Quad[])=>{
+export type Quad=[number[][],uv:number[],glow:number,warm:number];
+export const flat=(list:Quad[])=>{
   const pos:number[]=[],uv:number[]=[],shine:number[]=[],index:number[]=[];
   for(const [at,[a,b,c,d],glow,warm] of list){const i=pos.length/3;at.forEach(p=>{pos.push(...p);shine.push(glow,warm)});uv.push(a,b,c,b,c,d,a,d);index.push(i,i+1,i+2,i,i+2,i+3)}
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.setAttribute("shine",new T.Float32BufferAttribute(shine,2));g.setIndex(index);return g;
 };
 export class Stage {
-  scene:Scene;group=new T.Group();casters:Caster[]=[];shown=new Map<string,Shown>();time=0;
+  scene:Scene;group=new T.Group();casters:Caster[]=[];shown=new Map<string,Shown>();time=0;pages:Pages;
   constructor(scene:Scene){
     this.scene=scene;scene.scene.add(this.group);
     // The one new shader is compiled before anybody needs it, and the shapes are cut one a frame while nothing is happening.
     void scene.ready(new T.Mesh(flat([[[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],[0,0,1,1],0,0]]),this.paper(this.picture(sheet(4,4)))));
-    for(const name of Object.keys(props))scene.jobs.push(()=>this.make(name));
+    for(const name of Object.keys(props))scene.jobs.push(()=>this.make(name));this.pages=new Pages(this);
   }
   picture(c:HTMLCanvasElement){const t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.premultiplyAlpha=true;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=8;return t}
   // Print: paper and paint are lit like anything else, and a screen or a neon letter also shines by itself.
@@ -69,10 +71,13 @@ export class Stage {
     const {scenery,bake}=this.scene;if(!s.lamps.length&&!s.prop.kit.lamps.length)return;scenery.lampAt=scenery.lampAt.filter(l=>!s.lamps.includes(l));s.lamps=p?s.prop.kit.lamps.map(([x,y,z,w])=>{const e=offset(p,p.yaw,x,z);return {at:new T.Vector4(e.x,p.y+y,e.z,w*.2)}}):[];scenery.lampAt.push(...s.lamps);if(bake?.ready)bake.lamps(scenery.lit());
   }
   update(town:Town,dt:number,time:number,calm:boolean){
-    const {sets}=town.game,{scene}=this;this.time+=dt;this.group.visible=!town.room;for(const [name,s] of this.shown)if(s.up&&!sets.has(name))this.lower(s);
+    const {sets}=town.game,{scene}=this;this.time+=dt;const renamed=starring(town.name);for(const [name,s] of this.shown)if(s.up&&(renamed||!sets.has(name)))this.lower(s);this.pages.update(town);
+    if(town.room){const {dress,open}=scene.indoors,own=open&&!sets.has("course");if(dress.visible!==own){dress.visible=own;scene.version++}}
     const eye=scene.eye.position,far=(p:Point)=>Math.hypot(p.x-eye.x,p.z-eye.z);
     for(const [name,p] of sets){
-      const s=this.make(name);if(!s)continue;if(!s.up)this.raise(s);const {group}=s,floats=name.startsWith("light")&&!calm,d=far(p);group.visible=d<(scene.small?320:600);
+      const s=this.make(name);if(!s)continue;if(!s.up)this.raise(s);const {group}=s,floats=name.startsWith("light")&&!calm,d=far(p);
+      // What stands in the street is not in the room, and what stands in the room is not in the street.
+      group.visible=d<(scene.small?320:600)&&p.y>150===!!town.room;
       group.position.set(p.x,p.y+(floats?Math.sin(time*1.1+p.x)*.13:0),p.z);group.rotation.set(floats?Math.sin(time*.9+p.z)*.045:0,p.yaw,floats?Math.sin(time*.7+p.x)*.045:0,"YXZ");
       const key=p.x.toFixed(2)+p.y.toFixed(2)+p.z.toFixed(2)+p.yaw.toFixed(3);if(key!==s.key){s.key=key;s.still=0;if(!s.prop.moves)scene.version++}else s.still++;if(s.still===2)this.light(s,p);
       if(!group.visible)continue;
@@ -84,5 +89,5 @@ export class Stage {
       }
     }
   }
-  dispose(){for(const s of this.shown.values())if(s.up)this.lower(s);this.group.removeFromParent()}
+  dispose(){for(const s of this.shown.values())if(s.up)this.lower(s);this.pages.dispose();this.group.removeFromParent()}
 }
