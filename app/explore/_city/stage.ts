@@ -16,8 +16,8 @@ import { common } from "./shading";
 type Solid={mesh:Caster;node:T.Object3D;kit:Kit;print?:T.Mesh<T.BufferGeometry,T.ShaderMaterial>};
 type Shown={prop:Prop;group:T.Group;solids:Solid[];parts:{node:T.Group;part:Part}[];screens:{screen:Screen;mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;g:CanvasRenderingContext2D;map:T.CanvasTexture;key?:string|number}[];lamps:{at:T.Vector4}[];up:boolean;key:string;still:number;sheet?:Generator<void>;dressed?:boolean};
 // Every set of each scene in the order it goes up, so the next few can be painted before anybody looks at them. One that is missing here is painted as it goes up.
-const drums="drum0 drum1 drum2 drum3 drum4 drum5 drum6 drum7",queue:Record<string,string>={drive:"carts cart lot frames roof",sheet:`lot photos ferry twin frames notice bays mat cart ${drums} ninth plate0 plate1 plate2 plate3 plate4 plate5 plate6 course dolly crane ${drums} pass`,wrecks:"tarps cart balloons roller",bolt:"yard cart meter torch0 torch1 torch2 notice form torch3",sideb:"view pads clue stock list album",boat:"ferry light0 light1 light2 light3 light4 cart view tenth smoke",
-  weather:"view smoke tenth dish hatch cross can form vision",unit:"notice chart cart drivein row",take:"grid box",wanted:"garage kerb shutter sign load account tenth clapper"};
+const drums="drum0,drum1,drum2,drum3,drum4,drum5,drum6,drum7",queue:Record<string,string>={drive:"carts,cart,lot,frames,roof",sheet:`lot,photos,ferry,twin,frames,notice,bays,mat,cart,${drums},ninth,plate0,plate1,plate2,plate3,plate4,plate5,plate6,course,dolly,crane,${drums},pass`,wrecks:"tarps,cart,balloons,roller",bolt:"yard,cart,meter,torch0,torch1,torch2,notice,form,torch3",sideb:"view,pads,clue,stock,list,album",boat:"ferry,light0,light1,light2,light3,light4,cart,view,tenth,smoke",
+  weather:"view,smoke,tenth,dish,hatch,cross,can,form,vision",unit:"notice,chart,cart,drivein,row",take:"grid,box",wanted:"garage,kerb,shutter,sign,load,account,tenth,clapper"};
 export type Quad=[number[][],uv:number[],glow:number,warm:number];
 export const flat=(list:Quad[])=>{
   const pos:number[]=[],uv:number[]=[],shine:number[]=[],index:number[]=[];
@@ -66,7 +66,7 @@ export class Stage {
   private sheet(s:Shown){return s.sheet??=this.dress(s)}
   // The next few sets of this scene, a little at a time. True if that was this frame's piece of work.
   ahead({story,game:{sets}}:Town){
-    const id=story.started&&story.mission?.id||"";if(id!==this.film){this.film=id;this.line=(queue[id]??"").split(" ")}
+    const id=story.started&&story.mission?.id||"";if(id!==this.film){this.film=id;this.line=(queue[id]??"").split(",")}
     for(const name of sets.keys()){const i=this.line.indexOf(name);if(i>=0&&i<9)this.line.splice(0,i+1)}
     const next=this.line.slice(0,14);for(const [name,s] of this.shown)if(!s.up&&s.sheet&&!next.includes(name)){this.strip(s);return true}
     for(const name of next){const made=this.shown.has(name),s=this.make(name);if(!s||s.up||s.dressed)continue;if(!made)return true;const g=this.sheet(s);for(const end=performance.now()+3;performance.now()<end;)if(g.next().done){s.dressed=true;break}return true}
