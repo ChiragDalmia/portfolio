@@ -2,6 +2,7 @@ import { line,type Bowl } from "../../../city/bowl";
 import type { Game } from "../../../city/game";
 import { specs } from "../../../city/ride";
 import type { Block } from "../../../city/plan";
+import type { Room } from "../../../city/rooms";
 import type { Chunk } from "../../../city/shape";
 import { clamp,mix,smooth,wrap } from "../../../city/spatial";
 
@@ -75,7 +76,7 @@ export class Lens {
     const far=Math.hypot(dx,dy,dz),n=Math.ceil(far/.3),o=this.walls;for(let i=Math.ceil(skip/.3);i<=n;i++){const t=i/n,b=game.world.hit(x+dx*t,z+dz*t,.22,y+dy*t-.2,.4,0)?.block;if(b&&b.kind!=="ramp")return Math.max(0,(i-1)/n)}
     if(!o)return 1;o.about(game,x,y,z);const k=skip/far;return Math.min(1,Math.max(0,k+o.ray(x+dx*k,y+dy*k,z+dz*k,dx*(1-k),dy*(1-k),dz*(1-k))*(1-k)-.25/far));
   }
-  update(game:Game,dt:number,aspect:number,calm:boolean,indoors=false){
+  update(game:Game,dt:number,aspect:number,calm:boolean,indoors?:Room){
     if(this.lane){this.lane=false;this.still=true}this.near=close;const was=this.yaw,tilt=this.pitch;
     // A plane has a camera of its own, which can point anywhere and is fetched when the first plane is boarded. Whoever jumps out of one gets the usual view back gently.
     if(game.riding?.model==="plane"){this.air=true;if(chase){chase(this,game.riding,game,dt,aspect,calm);return}if(!asked){asked=true;import("./wing").then(m=>{chase=m.wing},()=>{setTimeout(()=>{asked=false},9000)})}}
@@ -104,13 +105,13 @@ export class Lens {
     if(!c&&h.state==="chute"&&free)this.pitch+=(.32-this.pitch)*(1-Math.exp(-dt*1.4));
     // In a long fall it stands back and looks down past him, at what he is falling towards. Out of a plane it does so from the start.
     const dive=!c&&h.state==="foot"&&!h.ground?clamp(h.y-game.world.floor(h.x,h.z,h.y,0)>40?(-h.vy-1)/7:(-h.vy-13)/12):0;if(dive&&free){this.fell=true;this.pitch+=(.62-this.pitch)*(1-Math.exp(-dt*2.6*dive))}
-    // Walls hide nothing from inside a room, so the camera stands back and looks down a little.
-    if(indoors){if(free)this.pitch+=(.44-this.pitch)*(cut?1:1-Math.exp(-dt*3));this.pitch=Math.max(.16,this.pitch)}
+    // In a room the camera stands closer and looks down a little. The yard has no ceiling, so there it stands back.
+    const yard=indoors?.kind==="yard";if(indoors){if(free)this.pitch+=((yard?.44:.24)-this.pitch)*(cut?1:1-Math.exp(-dt*3));this.pitch=Math.max(yard?.16:-.5,this.pitch)}
     // With reduced motion nothing whips round, whatever has just been hit.
     if(calm&&c&&!cut&&free){const most=2.1*dt;this.yaw=wrap(was+clamp(wrap(this.yaw-was),-most,most));this.pitch=tilt+clamp(this.pitch-tilt,-most,most)}
     const high=h.state==="chute"?1:0,narrow=clamp((1.25-aspect)/.75);
     // A hard start leaves the camera behind for a moment. At full pace it sits close and low.
-    this.push=cut?0:this.push+(clamp((v-this.v)/dt*.05,-.7,1)*+!calm-this.push)*(1-Math.exp(-dt*3));this.v=v;const want=indoors?6.6:kind==="foot"?h.state==="chute"?8.5:mix(mix(3.8,4.7,pace),6.4,dive):kind==="bike"?mix(5.5,5,pace)+this.push:kind==="car"?mix(7.1,6.3,pace)+this.push+((s!.spots[2]??1)-1.35)*2.3:mix(7.4,9,pace)+(s!.mass>3?4:0);
+    this.push=cut?0:this.push+(clamp((v-this.v)/dt*.05,-.7,1)*+!calm-this.push)*(1-Math.exp(-dt*3));this.v=v;const want=indoors?yard?6.6:4.4:kind==="foot"?h.state==="chute"?8.5:mix(mix(3.8,4.7,pace),6.4,dive):kind==="bike"?mix(5.5,5,pace)+this.push:kind==="car"?mix(7.1,6.3,pace)+this.push+((s!.spots[2]??1)-1.35)*2.3:mix(7.4,9,pace)+(s!.mass>3?4:0);
     this.far+=(want*(1+narrow*.24)-this.far)*(cut?1:1-Math.exp(-dt*3));
     // The point the camera watches eases after the hero, tight sideways and soft in height. On a long fall it looks ahead, or he would leave by the bottom.
     const lead=calm?0:kind==="foot"?.07:.045,tx=h.x+h.vx*lead,tz=h.z+h.vz*lead,ty=h.y+rise+high*.4+dive*(h.vy/(7-h.vy*.5)-1.1);
@@ -135,6 +136,11 @@ export class Lens {
     // A pole may cross the view. Whatever hides both shoulders, or a shoulder and the head, brings the camera in.
     if(o){const x=sx-Math.sin(this.yaw)*flat,z=sz-Math.cos(this.yaw)*flat,ray=(a:number,b:number)=>o.ray(this.ax+rx*a,this.ay-b,this.az+rz*a,x-rx*a,up+b,z-rz*a);open=Math.min(open,[ray(0,0),ray(half,.45),ray(-half,.45)].sort((a,b)=>a-b)[1]-.35/this.far)}
     open=Math.max(near,open);
+    if(indoors&&!yard){
+      // It stays between the walls and under the ceiling. Only the wall with the door lets it step back, straight behind whoever comes in.
+      const {w:wide,d,h:tall}=indoors.layout,a=indoors.local({x:this.ax,z:this.az}),e=indoors.local({x:this.ax+sx-Math.sin(this.yaw)*flat,z:this.az+sz-Math.cos(this.yaw)*flat}),y=this.ay-indoors.y,back=.35-2.8*Math.max(0,Math.cos(wrap(this.yaw-indoors.yaw)))**8;
+      const most=(from:number,to:number,lo:number,hi:number)=>to<lo?(lo-from)/(to-from):to>hi?(hi-from)/(to-from):1;open=clamp(Math.min(most(a.x,e.x,.32-wide/2,wide/2-.32),most(a.z,e.z,back,d-.35),most(y,y+up,.3,tall-.4)),.1);
+    }
     this.gap+=(open-this.gap)*(cut?1:open<this.gap?1-Math.exp(-dt*26):1-Math.exp(-dt*3.2));
     const g=Math.min(this.gap,open+.06);
     this.x=this.ax+sx*g-Math.sin(this.yaw)*flat*g;this.z=this.az+sz*g-Math.cos(this.yaw)*flat*g;this.y=this.ay+up*g;

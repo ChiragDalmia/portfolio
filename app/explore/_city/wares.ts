@@ -1,6 +1,6 @@
 import * as T from "./engine";
 import { clamp,hash,random,smooth } from "../../../city/spatial";
-import { coast,hill,north,nx,nz,cellSize,sample,shore,west } from "../../../city/land";
+import { coast,hill,north,sample,west } from "../../../city/land";
 import type { Prop } from "../../../city/plan";
 import { props,type PropKind } from "../../../city/props";
 import { current,fetched,picture } from "../../../city/transport";
@@ -13,7 +13,7 @@ import { common,holes,shader,vertex } from "./shading";
 import type { Press } from "./squeeze";
 
 // The surfaces everything shares, in the order they are fetched. What stands on the beach comes first.
-const shelf=["sand","trod","prints","rock","scrub","turf","bark","wood","canvas","smooth","concrete","scans","more","leaves","plants","fronds"],urgent=[0,1,2,8,9,7,6,15,14,13,3,5,4,10,11,12];
+const shelf=["sand","trod","prints","rock","scrub","turf","bark","wood","canvas","smooth","concrete","scans","more","leaves","plants","fronds",...Array.from({length:8},(_,i)=>"shop"+i)],urgent=[0,1,2,8,9,7,6,15,14,13,3,5,4,16,17,18,19,20,21,22,23,10,11,12];
 type Shape={n:number;low:number[];span:number;cuts:number[];near?:number[]};
 type Skins={coat:{value:T.Texture|null};relief:{value:T.Texture|null}};
 
@@ -175,7 +175,7 @@ ${rain}
     base=pale*pow(c*2.,vec3(1.35))*(.86+.3*(g.b-.5)+.26*(m.r-.5)+.12);base*=mix(vec3(1.),vec3(.88,.93,1.02),smoothstep(.45,.75,m.b)*.4);
     base*=1.-.12*pressed*busy;base=mix(base,base*vec3(.42,.36,.27),line*.6*(1.-smoothstep(30.,80.,dist)));
     base*=mix(vec3(1.),vec3(.56,.52,.49),smoothstep(0.,1.,damp));k*=1.-max(damp*.6,film*.96);
-    float lip=reach-spot.y,patchy=smoothstep(.4,.66,texture2D(grain,p*.031+last.z*.37).b*.6+texture2D(grain,vec2(p.y*.11,p.x*.034)+last.z*.21).r*.5)*(1.-.55*smoothstep(.1,.34,lip)),edge=smoothstep(-.004,.006,lip)*smoothstep(.05,.008,lip),froth=clamp(max(edge*(.55+.6*f.r),smoothstep(.5+.4*since+.9*(1.-patchy),1.1,mix(lace(p*.27),lace(p.yx*.55),g.r))*smoothstep(0.,.06,lip)*(1.-since)*.8*patchy),0.,1.);
+    float lip=reach-spot.y,patchy=smoothstep(.4,.66,texture2D(grain,p*.031+last.z*.37).b*.6+texture2D(grain,vec2(p.y*.11,p.x*.034)+last.z*.21).r*.5)*(1.-.55*smoothstep(.1,.34,lip)),edge=smoothstep(-.004,.006,lip)*smoothstep(.05,.008,lip),froth=clamp(max(edge*(.55+.6*f.r),lace(vec2(p.x*.24,p.y*.38),(1.-since)*patchy)*smoothstep(0.,.06,lip)*.8),0.,1.);
     base=mix(base,vec3(.78,.75,.7),froth*(1.-smoothstep(120.,220.,dist)));
     n=normalize(mix(n,vec3(0.,1.,0.),soaked)+vec3(k.x,0.,k.y)*(1.-smoothstep(70.,190.,dist)));rough=mix(mix(.93,mix(.55,.13,soaked),damp),.7,froth);
   }else{
@@ -227,69 +227,22 @@ ${rain}
 }`;
 
 const shops=`uniform sampler2DArray coat;uniform sampler2DArray relief;uniform float arrive;
-// A shop behind the glass. Theme 0 is retail, 1 an arcade, 2 a workshop and 3 a studio.
+// The room behind the door and the goods in its window, both photographed: two trades to a layer.
+vec3 behind(vec2 q,float theme,float top,float lod,out float solid){
+  vec4 c=textureLod(coat,vec3(q.x,(q.y*top+(top>.3?0.:.375)+mod(theme,2.)*.5),16.+floor(theme*.5)),lod);solid=c.a;return pow(c.rgb,vec3(2.2));
+}
 vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){
-  float cells=max(1.,floor(w/3.1+.5)),cw=w/cells,id=min(floor(p.x/cw),cells-1.),x0=id*cw,s=rnd(vec2(id+1.3,floor(w*16.+.5)));
-  vec2 slope=max(abs(d.xy),.001)*(step(0.,d.xy)*2.-1.);
-  vec3 t=vec3(((d.x>=0.?x0+cw:x0)-p.x)/slope.x,((d.y>=0.?2.66:-.45)-p.y)/slope.y,2.3/d.z);
-  float k=min(t.x,min(t.y,t.z)),fine=1.-smoothstep(26.,60.,dist);
-  vec3 h=vec3(p,0.)+d*k,tone=s<.33?vec3(.5,.34,.22):s<.66?vec3(.3,.36,.35):vec3(.44,.38,.28);
-  if(theme>2.5)tone=mix(tone,vec3(.72,.66,.55),.6);else if(theme>1.5)tone=vec3(.24,.26,.29);else if(theme>.5)tone=vec3(.08,.05,.13);
-  vec3 space=tone;float lod=log2(max(1.,length(fwidth(p))*260.*(1.+h.z*.4)));
-  #define SKIN(l,q) (textureLod(coat,vec3(q,l),lod).rgb*2.)
-  if(k==t.z){
-    vec2 q=vec2(h.x/.27,h.y/.58),c=floor(q),f=fract(q);
-    float r=rnd(c+s*17.);space*=mix(vec3(1.),theme>.5&&theme<1.5?vec3(1.):SKIN(7.,h.yx*.5),.8);
-    vec3 item=.08+.5*pow(vec3(.5+.5*cos(6.28*(r+vec3(0.,.33,.67)))),vec3(1.4));
-    float on=step(theme<.5?.24:theme<1.5?2.:theme<2.5?.5:.72,r)*step(abs(f.x-.5),.36)*step(.08,f.y)*step(f.y,.32+.5*fract(r*7.3))*step(0.,h.y)*step(h.y,2.3);
-    float tall=.32+.5*fract(r*7.3),side=(f.x-.5)/.36;item*=(r>.55?.45+.65*sqrt(max(0.,1.-side*side)):.8+.2*step(side,.7))*(1.-.35*smoothstep(.12,.0,f.y-.08))*(.8+.5*step(abs(f.y/tall-.45),.16)*step(.4,fract(r*31.)));
-    space*=1.-.3*smoothstep(.75,1.,f.y)*step(theme,2.5)*fine;space=mix(space,item,on*fine*.94);
-    if(theme<.5||theme>1.5&&theme<2.5)space*=1.-.62*step(f.y,.08)*fine;
-    if(theme>.5&&theme<1.5)space+=vec3(1.6,.2,.75)*step(abs(h.y-2.1),.035)+vec3(.1,.95,1.2)*step(abs(h.y-1.86),.025);
-  }else if(k==t.y)space=d.y>0.?vec3(1.,.9,.74)*(.5+2.2*step(abs(h.x-x0-cw*.5),cw*.3)*step(abs(h.z-1.2),.1)):vec3(.3,.2,.13)*SKIN(7.,h.xz*.6)*(theme>1.5&&theme<2.5?.6:1.);
-  else space*=.66*mix(vec3(1.),SKIN(10.,h.zy*.4),.6);
-  // Corners are darker than walls.
-  vec3 near=vec3(min(h.x-x0,x0+cw-h.x),min(h.y+.45,2.66-h.y),2.3-h.z);if(k==t.x)near.x=9.;else if(k==t.y)near.y=9.;else near.z=9.;
-  space*=.55+.45*smoothstep(0.,.45,min(near.x,min(near.y,near.z)));
-  space*=1.18-.26*h.z;
-  // Window dressing stands just behind the pane.
-  vec2 m=p+d.xy*(.5/d.z)-vec2(x0+cw*.5,0.);
-  float dress=fract(s*9.7),here=0.;vec3 prop=tone;
-  if(theme>.5&&theme<1.5){
-    vec2 q=vec2((fract(m.x/.86)-.5)*.86,m.y);
-    float r=rnd(vec2(floor(m.x/.86),s*13.)),beat=.8+.2*sin(time*(2.+r*3.)+r*40.);
-    vec3 neon=.5+.5*cos(6.28*(r+vec3(0.,.33,.67)));
-    here=step(abs(q.x),.31)*step(q.y,1.72);
-    prop=mix(vec3(.05,.05,.08),neon*.25,step(.23,abs(q.x)));
-    prop=mix(prop,neon*2.1*beat*(.55+.45*step(.5,fract(q.y*13.+time*.7))),step(abs(q.x),.21)*step(abs(q.y-1.16),.17));
-    prop=mix(prop,neon*2.4,step(abs(q.x),.29)*step(abs(q.y-1.62),.07));
-  }else if(theme>1.5&&theme<2.5){
-    vec2 q=vec2(m.x+cw*.22,m.y),u=vec2(m.x-cw*.24,fract(m.y/.27)*.27-.135);
-    float chest=step(abs(q.x),.52)*step(q.y,1.02)*step(.06,q.y),tyre=step(abs(u.x),.36-1.6*u.y*u.y)*step(m.y,1.08);
-    here=max(chest,tyre);
-    prop=chest>.5?vec3(.4,.05,.04)*(1.-.5*step(fract(q.y*5.2),.12)):vec3(.03,.03,.035)*(1.+2.*step(abs(u.y),.025));
-  }else if(theme>2.5&&dress>.2){
-    vec2 q=vec2((fract(m.x/1.25)-.5)*1.25,m.y);
-    float r=rnd(vec2(floor(m.x/1.25),s*23.)),desk=step(abs(m.y-.7),.035)+step(abs(abs(q.x)-.55),.022)*step(m.y,.7);
-    float bezel=step(abs(q.x),.34)*step(abs(q.y-1.1),.23)+step(abs(q.x),.035)*step(abs(q.y-.8),.1),glass=step(abs(q.x),.31)*step(abs(q.y-1.1),.2);
-    here=max(desk,bezel);prop=desk>.5?vec3(.36,.24,.15):vec3(.04,.04,.05);
-    float code=step(abs(fract(q.y*17.)-.5),.24)*step(q.x,.24-.4*rnd(vec2(floor(q.y*17.),r*9.)))*step(-.26,q.x);
-    prop=mix(prop,mix(vec3(.05,.16,.3),r<.5?vec3(.45,1.25,1.1):vec3(1.3,.85,.3),code),glass);
-  }else if(dress<.7){
-    // Potted plants, cut from photographs.
-    vec2 q=vec2(abs(m.x)-cw*.27,m.y);float r=.17+.05*q.y,pot=step(abs(q.x),r)*step(q.y,.46);
-    here=pot;prop=vec3(.4,.2,.13)*(.35+.75*sqrt(max(0.,1.-q.x*q.x/(r*r))))*(1.-.4*step(.4,q.y)*step(q.y,.42));
-    for(int i=0;i<3;i++){float e=float(i)-1.,big=1.+.25*rnd(vec2(id,e+s));vec2 z=vec2((q.x-e*.1)*(i==1?-1.:1.)/big+.5,(q.y-.36+abs(e)*.08)/big);
-      if(z.x>.01&&z.x<.99&&z.y>.01&&z.y<.99){vec4 leaf=textureLod(coat,vec3((z*vec2(1.,-1.)+vec2(fract(s*3.)>.5?1.:0.,1.))*.5,14.),lod);if(leaf.a>.4){here=1.;prop=pow(leaf.rgb,vec3(2.2))*vec3(.75,.95,.7)*(.5+.6*z.y);}}}
-    vec2 u=vec2(abs(fract(m.x/.8)-.5)*.8,m.y);
-    if(step(abs(u.x),.17-.4*(u.y-1.92))*step(1.92,u.y)*step(u.y,2.14)>.5){here=1.;prop=vec3(1.5,1.1,.6);}
-  }else{
-    float top=step(abs(m.y-.62),.05)*step(abs(m.x),cw*.4),leg=step(abs(abs(m.x)-cw*.35),.03)*step(m.y,.6),r=rnd(vec2(floor(m.x/.34),s*31.));
-    float ware=step(abs(fract(m.x/.34)-.5),.34)*step(.66,m.y)*step(m.y,.8+.42*r)*step(abs(m.x),cw*.38);
-    here=max(max(top,leg),ware);float bow=(fract(m.x/.34)-.5)/.34;prop=ware>.5?(.08+.4*vec3(r,fract(r*5.1),fract(r*9.7)))*(.4+.7*sqrt(max(0.,1.-bow*bow))):vec3(.32,.2,.11)*SKIN(7.,m*.9);
-  }
-  space=mix(space,prop*(.85+.3*step(m.x,0.)),here*fine);
-  return space*mix(vec3(.3,.31,.34)*(.3+sun),vec3(1.62,1.3,.92),.12+.88*awake);
+  float cells=max(1.,floor(w/12.+.5)),cw=w/cells,id=min(floor(p.x/cw),cells-1.),s=rnd(vec2(id+1.3,floor(w*16.+.5))),x=p.x-(id+.5)*cw,lod=log2(max(1.,length(fwidth(p))*80.)),a;
+  // Measured in rooms: half a width, a height and a depth are one each. The pictures were taken the same way.
+  vec3 size=vec3(max(4.6,cw*.5),3.3,8.),e=vec3(x,p.y+.5,0.)/size,r=d/size;r.xy=max(abs(r.xy),.0001)*(step(0.,r.xy)*2.-1.);
+  vec3 h=e+r*min(min(((r.x>=0.?1.:-1.)-e.x)/r.x,((r.y>=0.?1.:0.)-e.y)/r.y),1./r.z);
+  vec2 q=vec2(.5+.5*h.x/(1.+h.z/1.75),.55-(h.y-.45)/(1.+h.z/1.75));
+  vec3 space=behind(clamp(q,vec2(.002,.006),vec2(.998,.994)),theme,.375,lod,a)*(.8+.2*smoothstep(0.,.4,h.z));
+  // Goods stand on a shelf just inside. From above its board is seen, in front of them and behind.
+  vec2 m=vec2(x,p.y)+d.xy*(.4/d.z),g=vec2(fract(m.x/6.4+.5+floor(s*4.)*.25),1.-(m.y-.05)/.8);float board=d.y<0.?(.05-p.y)/d.y*d.z:9.;
+  if(g.y>0.&&g.y<1.){vec3 ware=behind(clamp(g,vec2(.002,.01),vec2(.998,.99)),theme,.125,lod,a);a=smoothstep(.35,.65,a);if(board<.75)space=vec3(.34,.24,.16);space=mix(space,ware,a);}
+  else if(board<.75)space=vec3(.34,.24,.16)*(.55+.45*smoothstep(.36,.1,board));
+  return space*mix(vec3(.4,.41,.43)*(.3+sun),vec3(1.22,1.,.74),.12+.88*awake)*(cells>1.5?.1+.9*smoothstep(.05,.07,cw*.5-abs(x)):1.);
 }
 `;
 
@@ -340,8 +293,8 @@ class Stock implements Better {
 // What only dresses a place: nobody bumps into it, so it is laid out here and never slows the game down.
 type Bit={kind:string;x:number;z:number;yaw?:number;size?:number;tint?:string;y?:number};
 const cloths=["#ff7a66","#4fb0b0","#ffc857","#6d86c9","#f28fb0","#8fc7a0"];
-function dressing(scenery:Scenery,small:boolean){
-  const {plan}=scenery,out:Bit[]=[],r=random(510),h=(x:number,z:number)=>sample(plan.heights,x,z),zone=(x:number,z:number)=>plan.zone[Math.round((z-north)/cellSize-.5)*nx+Math.round((x-west)/cellSize-.5)];
+async function dressing(scenery:Scenery,small:boolean){
+  const {plan}=scenery,out:Bit[]=[],r=random(510),h=(x:number,z:number)=>sample(plan.heights,x,z);
   const grid=new Map<number,Prop[]>(),cell=(x:number,z:number)=>Math.floor(x/6)*4096+Math.floor(z/6);for(const p of plan.props){const k=cell(p.x,p.z);(grid.get(k)??grid.set(k,[]).get(k)!).push(p)}
   const free=(x:number,z:number,q:number)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const p of grid.get(cell(x+i*6,z+j*6))??[])if((p.x-x)**2+(p.z-z)**2<(props[p.kind][0]+q)**2)return false;return true};
   const roads=plan.tracks.map(t=>({t,half:t.way.width/2+(t.way.walk||1)+.6})),off=(x:number,z:number)=>roads.every(({t,half})=>{for(let k=0;k<t.n;k++){const a=t.x[k]-x,b=t.z[k]-z;if(a*a+b*b<half*half)return false}return true});
@@ -353,8 +306,10 @@ function dressing(scenery:Scenery,small:boolean){
   for(let i=0;i<(small?150:420);i++){const z=-486+r()*540,x=71+r()*r()*17,clump=Math.sin(z*.31)+Math.sin(z*.083+2)+Math.sin(x*.4);if(clump<.2||!free(x,z,.3)||built(x,z,.2))continue;out.push({kind:r()<.12?"bloom":"tuft",x,z,yaw:r()*6.3,size:.6+r()*.75})}
   for(let i=0;i<(small?110:300);i++){const z=-486+r()*540,edge=coast(z),k=r(),x=edge-(k<.4?6.5+r()*3.5:9+r()*22);if(x<74||!free(x,z,.3)||built(x,z,.1))continue;out.push({kind:k<.4?"weed":k<.72?"shell":k<.8?"star":k<.9?"stone":"drift",x,z,yaw:r()*6.3,size:k>=.8&&k<.9?.25+r()*.4:.8+r()*.6})}
   for(const p of plan.props){if(p.x<72||p.z>60||p.z<-486)continue;const k=r(),a=r()*6.3,x=p.x+Math.sin(a)*1.7,z=p.z+Math.cos(a)*1.7;if(p.kind==="parasol"&&free(x,z,.5))out.push({kind:k<.55?"towel":k<.8?"cooler":"flops",x,z,yaw:a+(r()-.5),tint:cloths[Math.floor(r()*6)]});else if(p.kind==="castle"&&free(x,z,.2))out.push({kind:"bucket",x:p.x+Math.sin(a)*1.3,z:p.z+Math.cos(a)*1.3,yaw:a,tint:cloths[Math.floor(r()*6)]})}
+  await pause();
   // The hills: shrubs in drifts, grass between them, and stones where it is steep.
   for(let i=0,n=0;i<26000&&n<(small?700:2600);i++){
+    if(i%600===599)await pause();
     const x=west+20+r()*(64-west),z=north+20+r()*(600-north),y=h(x,z);if(y<3.2||!off(x,z))continue;const slope=Math.abs(h(x+3,z)-h(x-3,z))+Math.abs(h(x,z+3)-h(x,z-3)),drift=Math.sin(x*.061+z*.043)+Math.sin(z*.09-x*.037+1)+Math.sin(x*.21)*.5;
     if(!free(x,z,.5)||built(x,z,.8))continue;const k=r();
     if(slope>3.4){if(k<.12){out.push({kind:k<.07?"crag":"stone",x,z,yaw:r()*6.3,size:.6+r()*1.5});n++}else if(k<.3){out.push({kind:"tree",x,z,yaw:r()*6.3,size:.35+r()*.4,tint:["#7d8a4a","#6b7b42","#8b8a50"][Math.floor(r()*3)]});n++}else if(k<.8&&drift>-.5){out.push({kind:"shrub",x,z,yaw:r()*6.3,size:.8+r()*1.5});n++}}
@@ -362,7 +317,7 @@ function dressing(scenery:Scenery,small:boolean){
   }
   // Pots beside the doors of shops.
   for(const b of plan.buildings){if(b.style!=="shop"&&b.style!=="deco"||out.length>4200)continue;for(const s of [-1,1]){const u=s*(b.w/2-.7),w=b.d/2+.55,x=b.x+Math.cos(b.yaw)*u+Math.sin(b.yaw)*w,z=b.z-Math.sin(b.yaw)*u+Math.cos(b.yaw)*w;if(hash(b.seed+s,b.style)%5<2&&free(x,z,.4)&&off(x,z))out.push({kind:"pot",x,z,yaw:b.seed*7,y:b.base})}}
-  void clamp;void shore;void smooth;void nz;void zone;return out.map(b=>({...b,y:b.y??h(b.x,b.z)}));
+  return out.map(b=>({...b,y:b.y??h(b.x,b.z)}));
 }
 const ranges:Record<string,number>={shell:26,star:26,flops:30,weed:42,bucket:45,tuft:75,bloom:75,stone:120,shrub:420,crag:420,tree:420};
 export class Wares {
@@ -391,16 +346,17 @@ export class Wares {
     this.earth=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive},defines:{...def,CITY:1,DRESSED:1,EARTH:1},vertexShader:vertex,fragmentShader:shader(facade.replace("void dress(","void plainly(").replace(/#else\n#ifdef GLASS/,land+"\n#else\n#ifdef GLASS")),side:T.DoubleSide});
     this.front=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive},defines:{...def,CITY:1,DRESSED:1,GLASS:1},vertexShader:vertex,fragmentShader:shader(facade.replace(/\/\/ A shop from far off[\s\S]*?(?=#endif)/,()=>shops).replace("  #ifdef SOFT\n    // Rain draws",()=>worn+"  #ifdef SOFT\n    // Rain draws").replace("vec3 q=rim.x>-1.?n:face,t=",()=>`if(arrive<${holes})discard;\n  vec3 q=rim.x>-1.?n:face,t=`)),side:T.DoubleSide});
     const waves=this.roll();await ready(waves.children[0]);if(this.gone)return;this.water.add(waves);(this.water.material as T.ShaderMaterial).uniforms.rolled.value=1;
-    const kinds=unpack(data),have=new Set<number>();await pause();
-    const extra=dressing(scenery,small);await pause();
-    for(const kind of new Set(extra.map(b=>b.kind)))if(kinds.has(kind))this.field(kind as PropKind,extra.filter(b=>b.kind===kind),kinds.get(kind)!.shape);
-    const waiting=scenery.fields.filter(f=>kinds.has(f.kind)).map(f=>{const k=kinds.get(f.kind)!,s=new Stock(k.shape,k.solids,f,this.paint,this.cast,small);this.stock.push(s);this.group.add(...s.meshes);for(const o of s.meshes)scenery.moving.push(o as unknown as Caster);return {f,s,k}});
+    const kinds=await unpack(data),have=new Set<number>();await pause();
+    const extra=await dressing(scenery,small);await pause();
+    for(const kind of new Set(extra.map(b=>b.kind)))if(kinds.has(kind)){this.field(kind as PropKind,extra.filter(b=>b.kind===kind),kinds.get(kind)!.shape);await pause()}
+    if(this.gone)return;const waiting:{f:Field;s:Stock;k:Kind}[]=[];
+    for(const f of scenery.fields){const k=kinds.get(f.kind);if(!k)continue;const s=new Stock(k.shape,k.solids,f,this.paint,this.cast,small);this.stock.push(s);this.group.add(...s.meshes);for(const o of s.meshes)scenery.moving.push(o as unknown as Caster);waiting.push({f,s,k});if(waiting.length%6===5){await pause();if(this.gone)return}}
     let first=true;
     for(const l of urgent){
       const [a,b]=await Promise.all([picture(files[shelf[l]+size+".color"]),picture(files[shelf[l]+size+".relief"])]);if(this.gone)return;await press.add(a,b,skins.coat.value,skins.relief.value,l);if(this.gone)return;have.add(l);
       if(first){first=false;await ready(this.every(waiting[0].k.solids[0]));if(this.gone)return}
       for(const w of waiting)if(!w.f.ware&&[...w.k.of].every(i=>have.has(i))){w.f.ware=w.s;w.s.due=true;this.shadow(w.f,w.k);dirty()}
-      if(have.has(0)&&have.has(1)&&have.has(2)&&have.has(3)&&have.has(4)&&have.has(5)&&have.has(7)&&have.has(10)&&have.has(14)&&!this.over)await this.ground(ready);
+      if(have.has(0)&&have.has(1)&&have.has(2)&&have.has(3)&&have.has(4)&&have.has(5)&&have.has(7)&&have.has(10)&&have.has(14)&&have.has(23)&&!this.over)await this.ground(ready);
     }
   }
   // One of each way these paints are ever drawn, so no shader is made on the first step.
@@ -427,7 +383,7 @@ export class Wares {
     const plain:Prop[]=list.map(b=>({kind,x:b.x,z:b.z,y:b.y,yaw:b.yaw??0,size:b.size??1,tint:b.tint??"#ffffff"})),q=new T.Quaternion(),up=new T.Vector3(0,1,0),lean=new T.Quaternion(),v=new T.Vector3(),{heights}=this.scenery.plan;
     plain.forEach((p,i)=>{const e=.6;v.set(sample(heights,p.x-e,p.z)-sample(heights,p.x+e,p.z),2*e,sample(heights,p.x,p.z-e)-sample(heights,p.x,p.z+e)).normalize();q.setFromAxisAngle(up,p.yaw);if(!upright)q.premultiply(lean.setFromUnitVectors(up,v));m.compose(v.set(p.x,p.y,p.z),q,new T.Vector3().setScalar(.01*p.size)).toArray(base,i*16);const c=color(p.tint);tint.set([c.r**2.2,c.g**2.2,c.b**2.2],i*3)});
     seen.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3);cast.visible=false;cast.layers.set(FAR);
-    this.scenery.fields.push({kind,list:plain,far:Math.min(this.scenery.reach.value,(ranges[kind]??95)*(this.small?.7:1)),tall,base,ink:tint,seen,cast});
+    this.scenery.fields.push({kind,list:plain,far:Math.min(this.scenery.reach.value,(ranges[kind]??95)*(this.small?.7:1)),tall,base,ink:tint,seen,cast,shy:new Uint8Array(n).fill(1)});
   }
   // A little further every frame, and the plain shapes go once nothing of them shows.
   ease(dt:number){
@@ -439,7 +395,7 @@ export class Wares {
 const pause=()=>new Promise(done=>setTimeout(done));
 type Kind={shape:Shape;solids:T.BufferGeometry[];of:Set<number>};
 // Shapes travel as differences between one corner and the next, low bytes first, which is what packs smallest.
-function unpack(data:ArrayBuffer){
+async function unpack(data:ArrayBuffer){
   const all=new Uint8Array(data),long=new DataView(data).getUint32(0,true),head:Record<string,Shape>=JSON.parse(new TextDecoder().decode(all.subarray(4,4+long))),out=new Map<string,Kind>();let o=4+long;
   for(const [name,shape] of Object.entries(head)){
     const {n,cuts}=shape,place=new Uint16Array(n*4),turn=new Int8Array(n*4),lay=new Int16Array(n*2),paint=new Uint8Array(n*4),sway=new Uint8Array(n),of=new Set<number>();
@@ -449,7 +405,7 @@ function unpack(data:ArrayBuffer){
     const total=cuts.reduce((s,c)=>s+c,0),index=new Uint16Array(total);let v=0;for(let i=0;i<total;i++){const z=all[o+i]|all[o+total+i]<<8;v=v+((z>>>1)^-(z&1))&65535;index[i]=v}o+=total*2;
     const parts:Record<string,T.BufferAttribute>={position:new T.BufferAttribute(place,4,true),facing:new T.BufferAttribute(turn,4),uv:new T.BufferAttribute(lay,2),paint:new T.BufferAttribute(paint,4,true),sway:new T.BufferAttribute(sway,1,true)},whole=new T.BufferAttribute(index,1);let from=0;
     const solids=cuts.map(c=>{const g=new T.BufferGeometry();for(const [k,a] of Object.entries(parts))g.setAttribute(k,a);g.setIndex(whole);g.setDrawRange(from,c);g.boundingSphere=new T.Sphere(new T.Vector3(.5,.5,.5),1);from+=c;return g});
-    out.set(name,{shape,solids,of});
+    out.set(name,{shape,solids,of});if(out.size%4===3)await pause();
   }
   return out;
 }

@@ -1,8 +1,9 @@
+import { view } from "./trades.ts";
 import { Mesh,shade,stuff,type Geometry,type Paint,type XYZ } from "./mesh.ts";
 import { cellSize,isle,junctions,north,nx,nz,sample,shore,straight,street,west,type Track } from "./land.ts";
 import { planter,type Bit,type Block,type Building,type Plan } from "./plan.ts";
 import { type PropKind } from "./props.ts";
-import { clamp,offset,random } from "./spatial.ts";
+import { clamp,mix,offset,random,smooth } from "./spatial.ts";
 
 const ink="#2b313b",milk="#ece6da",cream="#ffd28e",glass="#24506e",lemon="#e0a63a",red="#c9463c",wood="#a0744f",plank="#b48a63",sand="#e6d2a8";
 const planks=["#b9906a",plank,"#a87f5a","#c19a74"],paving="#b3aca0",tarry="#5b605b",yard="#5d5d60",kerb="#c2beb5",line="#e6e3da",amber="#d9a13c";
@@ -52,6 +53,10 @@ export function ground(plan:Plan,sink:Sink){
   const beaches:number[]=new Array(nx*nz),beach=(i:number,j:number)=>{
     const x=west+i*cellSize,z=north+j*cellSize;return beaches[j*nx+i]??=Math.max(11-shore(x,z),Math.min(x-49,108-z,z+512),x>330?Math.hypot((x-isle.x)/isle.rx,(z-isle.z)/isle.rz)*90-65:-9)+noise(x,z);
   };
+  // How much bare earth is round a corner, more than grass. The line between the two is drawn through that, so it bends where the squares would step.
+  const bare=(i:number,j:number)=>{let n=0;for(let v=-3;v<3;v++)for(let u=-3;u<3;u++){const k=plan.zone[(j+v)*nx+i+u];n+=k===5?1:k?0:-1}return n/18+noise(west+i*cellSize,north+j*cellSize)*.12+.001};
+  // Earth pales into sand toward the sea.
+  const earth=(x:number,z:number):[string,number]=>{const t=Math.round(smooth((x-30)/28)*smooth((Math.abs(z)-600)/-80)*(1+noise(x*3,z*3)*.12)*10)/10;const a=shade(soils[5][0]),b=shade(sand);return ["#"+a.map((v,i)=>Math.round(mix(v,b[i],clamp(t))).toString(16).padStart(2,"0")).join(""),0]};
   const tone=(x:number,z:number,y:number,slope:number,sandy:boolean):[string,number]=>{
     const n=noise(x,z);
     if(y<-.6&&shore(x,z)<3)return ["#a9b59a",0];
@@ -76,14 +81,14 @@ export function ground(plan:Plan,sink:Sink){
     for(let i=0;i<nx-1;i++){
       const x=west+i*cellSize,a=Y(i,j),b=Y(i+1,j),c=Y(i,j+1),d=Y(i+1,j+1),lo=Math.min(a,b,c,d),hi=Math.max(a,b,c,d);
       if(hi<-5){flush(i);continue}
-      const zone=plan.zone[j*nx+i],yard=zone===5&&hi-lo<4.5,edge=yard?easy:beach,rim=zone&&!yard&&hi-lo<2.6||yard&&hi-lo<1.5?[]:[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)],soil=yard?!rim.length||rim[0]>0:zone&&hi-lo<2.6,mixed=rim.some(r=>r>0)&&rim.some(r=>r<=0)&&(a+d)/2>=-.6,[p,s]=soil?soils[zone]:tone(x+2,z+2,(a+d)/2,hi-lo,rim[0]>0);
+      const zone=plan.zone[j*nx+i],spill=(zone===5||!zone)&&hi-lo<2.6&&![beach(i,j),beach(i,j+1),beach(i+1,j),beach(i+1,j+1)].some(r=>r>0),yard=spill||zone===5&&hi-lo<4.5,edge=spill?bare:yard?easy:beach,rim=spill?[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)]:zone&&!yard&&hi-lo<2.6||yard&&hi-lo<1.5?[]:[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)],soil=yard?!rim.length||rim[0]>0:zone&&hi-lo<2.6,mixed=rim.some(r=>r>0)&&rim.some(r=>r<=0)&&(a+d)/2>=-.6,[p,s]=soil?yard||zone===5?earth(x+2,z+2):soils[zone]:tone(x+2,z+2,(a+d)/2,hi-lo,rim[0]>0);
       if(hi-lo<.004&&!mixed){if(from>=0&&(p!==paint||s!==skin||Math.abs(a-level)>.004))flush(i);if(from<0){from=i;paint=p;skin=s;level=a}continue}
       flush(i);
       const m=sink.at(x+2,z+2,"ground"),soft=hi-lo<3.4||s===7?[lean(i,j),lean(i,j+1),lean(i+1,j),lean(i+1,j+1)]:undefined;
       if(mixed){
         // Sand and grass, or a yard and the hill behind it, share this square: the line between them runs from edge to edge, so it is a curve and not a staircase.
         const at:XYZ[]=[[x,a,z],[x,c,z+cellSize],[x+cellSize,b,z],[x+cellSize,d,z+cellSize]],by=soft??at.map(():XYZ=>[0,1,0]),mid=(u:XYZ,v:XYZ,t:number):XYZ=>[u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t,u[2]+(v[2]-u[2])*t];
-        for(const [side,[paint,skin]] of [[1,yard?soils[5]:tone(x+2,z+2,(a+d)/2,hi-lo,true)],[-1,tone(x+2,z+2,(a+d)/2,yard?4:hi-lo,false)]] as const)for(const three of [[0,1,2],[2,1,3]]){
+        for(const [side,[paint,skin]] of [[1,yard?earth(x+2,z+2):tone(x+2,z+2,(a+d)/2,hi-lo,true)],[-1,tone(x+2,z+2,(a+d)/2,yard&&!spill?4:hi-lo,false)]] as const)for(const three of [[0,1,2],[2,1,3]]){
           const pts:XYZ[]=[],up:XYZ[]=[];three.forEach((k,n)=>{const o=three[(n+1)%3];if(rim[k]>0===side>0){pts.push(at[k]);up.push(by[k])}if(rim[k]>0!==rim[o]>0){const t=rim[k]/(rim[k]-rim[o]);pts.push(mid(at[k],at[o],t));up.push(mid(by[k],by[o],t))}});
           if(pts.length>2)m.face(pts,paint,1,skin,0,up);
         }
@@ -107,6 +112,8 @@ export function roads(plan:Plan,sink:Sink){
   });
   const rect=(x0:number,z0:number,x1:number,z1:number,y:number,c:Paint,skin:number)=>sink.at((x0+x1)/2,(z0+z1)/2,"ground").quad([x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0],c,1,skin);
   const tar=street+.01,paint=street+.02,path=street+.03,edge=street+.04;
+  // The face of a kerb, without which the lawn under the city shows as a green thread along the road.
+  const stand=(a:XYZ,b:XYZ)=>{const low=(p:XYZ):XYZ=>[p[0],p[1]-.08,p[2]];sink.at((a[0]+b[0])/2,(a[2]+b[2])/2,"ground").quad(low(a),low(b),b,a,shade(kerb,.72),1,5)};
   // The first edge of every piece of road runs across it. The shader finds the lanes by that.
   for(const t of tracks){
     if(t.way.kind==="bridge")continue;
@@ -124,7 +131,7 @@ export function roads(plan:Plan,sink:Sink){
         while(a<hi&&wet(a))a+=.5;while(b>lo&&wet(b))b-=.5;
         const out:[number,number][]=[];for(const m of met){if(m.at-m.gap-pad>a)out.push([a,m.at-m.gap-pad]);a=Math.max(a,m.at+m.gap+pad)}if(b>a+.5)out.push([a,b]);return out;
       };
-      if(walk)for(const s of [-1,1])for(const [a,b] of spans(0,s*(half+walk/2))){lay(a,b,Math.min(s*half,s*(half+walk)),Math.max(s*half,s*(half+walk)),path,paving,2);lay(a,b,Math.min(s*half,s*(half+.4)),Math.max(s*half,s*(half+.4)),edge,kerb,5)}
+      if(walk)for(const s of [-1,1])for(const [a,b] of spans(0,s*(half+walk/2))){lay(a,b,Math.min(s*half,s*(half+walk)),Math.max(s*half,s*(half+walk)),path,paving,2);lay(a,b,Math.min(s*half,s*(half+.4)),Math.max(s*half,s*(half+.4)),edge,kerb,5);if(u)stand([X+s*half,edge,a],[X+s*half,edge,b]);else stand([a,edge,Z+s*half],[b,edge,Z+s*half])}
       for(const [a,b] of spans(5.4,0)){
         if(t.way.marks===4){
           for(const s of [-.18,.18])lay(a,b,s-.08,s+.08,paint,amber,6);
@@ -141,7 +148,7 @@ export function roads(plan:Plan,sink:Sink){
       if(walk)for(const s of [-1,1]){
         const o=offset({x:t.x[i],z:t.z[i]},t.yaw[i],s*(half+walk/2),1.5);
         if(crosses(t,o.x,o.z,1.2))continue;
-        strip(i,s*half,s*(half+walk),lift+.03,paving,2);strip(i,s*half,s*(half+.4),lift+.04,kerb,5);
+        strip(i,s*half,s*(half+walk),lift+.03,paving,2);strip(i,s*half,s*(half+.4),lift+.04,kerb,5);stand(p(i,s*half,lift+.04),p(i+1,s*half,lift+.04));
       }
       if(busy||!t.way.marks)continue;
       const centre=t.way.marks===4||t.way.kind==="hill",bend=Math.sin(t.yaw[i+1]-t.yaw[i]);
@@ -156,9 +163,9 @@ export function roads(plan:Plan,sink:Sink){
   }
   for(const j of joints){
     const {x,z,hv,hh,wv,wh}=j,has=(yaw:number)=>j.arms.some(a=>a.yaw===yaw),gate=tracks.some(t=>t.way.kind==="bridge"&&Math.hypot(t.x[0]-x,t.z[0]-z)<9);
-    rect(x-hv,z-hh,x+hv,z+hh,tar+.004,yard,1);if(gate)rect(x+hv,z-hh-.5,x+hv+wv+1,z+hh+.5,edge+.01,yard,1);
-    for(const [yaw,s] of [[0,1],[Math.PI,-1]])if(!has(yaw)){const a=z+s*hh,b=z+s*(hh+wh),k=z+s*(hh+.4);rect(x-hv-wv,Math.min(a,b),x+hv+wv,Math.max(a,b),path,paving,2);rect(x-hv,Math.min(a,k),x+hv,Math.max(a,k),edge,kerb,5)}
-    for(const [yaw,s] of [[Math.PI/2,1],[-Math.PI/2,-1]])if(!has(yaw)&&!(gate&&s>0)){const a=x+s*hv,b=x+s*(hv+wv),k=x+s*(hv+.4);rect(Math.min(a,b),z-hh-wh,Math.max(a,b),z+hh+wh,path,paving,2);rect(Math.min(a,k),z-hh,Math.max(a,k),z+hh,edge,kerb,5)}
+    rect(x-hv,z-hh,x+hv,z+hh,tar+.004,yard,1);if(gate)rect(x+hv,z-hh-.5,x+hv+wv+1.3,z+hh+.5,edge+.01,yard,1);
+    for(const [yaw,s] of [[0,1],[Math.PI,-1]])if(!has(yaw)){const a=z+s*hh,b=z+s*(hh+wh),k=z+s*(hh+.4);rect(x-hv-wv,Math.min(a,b),x+hv+wv,Math.max(a,b),path,paving,2);rect(x-hv,Math.min(a,k),x+hv,Math.max(a,k),edge,kerb,5);stand([x-hv,edge,a],[x+hv,edge,a])}
+    for(const [yaw,s] of [[Math.PI/2,1],[-Math.PI/2,-1]])if(!has(yaw)&&!(gate&&s>0)){const a=x+s*hv,b=x+s*(hv+wv),k=x+s*(hv+.4);rect(Math.min(a,b),z-hh-wh,Math.max(a,b),z+hh+wh,path,paving,2);rect(Math.min(a,k),z-hh,Math.max(a,k),z+hh,edge,kerb,5);stand([a,edge,z-hh],[a,edge,z+hh])}
     // Rounded kerbs, ladders for walkers, a stop line and an arrow for drivers.
     for(const sx of [-1,1])for(const sz of [-1,1]){
       if(!has(sx>0?Math.PI/2:-Math.PI/2)&&!(gate&&sx>0)||!has(sz>0?0:Math.PI))continue;
@@ -197,13 +204,13 @@ export function building(m:Mesh,b:Building){
     for(let y=4.4;y<h;y+=3.4){const e=Math.min(y+2.55,h-.12);box(0,e,0,w+.5,.16,d+.5,e<y+2.55?milk:trim);for(const s of [-1,1])box(s*(w/4+.6),e+.15,f+.45,w/2-2,.14,1.1,milk,0,true)}
     for(const s of [-1,1]){const n=Math.max(1,Math.floor((w/2-1.6)/2.7));for(let y=5.9;y<h-1;y+=3.4)for(let i=0;i<n;i++)window(s*(2+(i+.5)*(w/2-2.2)/n),y,f+.03,1.9,2,seed(),0)}
     for(let j=1;j<4;j++)windows(j,5.9,3.4,3.3,1.5,1.6);
-    for(const s of [-1,1]){shop(s*(w/4+.7),f+.06,w/2-2.2,s>0?0:3);box(s*(w/4+.7),3.5,f+.8,w/2-1.4,.22,1.8,trim,0,true)}
+    for(const s of [-1,1]){shop(s*(w/4+.7),f+.06,w/2-2.2,view(style,b.name));box(s*(w/4+.7),3.5,f+.8,w/2-1.4,.22,1.8,trim,0,true)}
     door(0,f+.86,trim,1.9,2.7);box(0,3.3,f+1.4,4,.3,2.4,trim,60,true);
     for(const s of [-1,1]){const e=planter(b,s);m.box(...at(e.x,.45,e.z),e.w,1,.5,trim,yaw+e.turn);m.of=stuff.leaf;m.box(...at(e.x,1.22,e.z),e.w-.2,.56,.38,"#4c6b38",yaw+e.turn);m.of=-1}
   }else if(style==="shop"){
     wall(b.seed%3?stuff.plaster:stuff.brick,()=>box(0,h/2-1.5,0,w,h+3,d,b.seed%3?color:["#a5644c","#94664f","#b07a5a"][b.seed%9/3]));wall(stuff.concrete,()=>{box(0,h+.15,0,w+.3,.34,d+.3,milk);box(0,.3,0,w+.14,.6,d+.14,shade(color,.6))});
     for(let j=0;j<4;j++)windows(j,5.9,3.3,3.2,1.6,1.8,b.seed%4);
-    const sw=w/2+w/4-1.6;if(b.name){door(-w/4+.2,f+.06,shade(color,.55),1.2,2.3);shop(w/2-sw/2-.4,f+.06,sw,b.seed%4)}else wall(stuff.ribbed,()=>box(0,1.9,f+.04,w-1.2,2.7,.08,"#b4babd"));
+    const sw=w/2+w/4-1.6;if(b.name){door(-w/4+.2,f+.06,shade(color,.55),1.2,2.3);shop(w/2-sw/2-.4,f+.06,sw,view(style,b.name))}else wall(stuff.ribbed,()=>box(0,1.9,f+.04,w-1.2,2.7,.08,"#b4babd"));
     const n=Math.max(4,Math.round(w/1.1)),a=[red,"#3c8a86","#d19a3c","#46659a"][b.seed%4];m.of=stuff.cloth;
     for(let i=0;i<n;i++){const l=(i/n-.5)*(w-.3),r=((i+1)/n-.5)*(w-.3),c=i%2?milk:a;m.quad(at(l,3.05,f+1.7),at(r,3.05,f+1.7),at(r,3.75,f+.05),at(l,3.75,f+.05),c)}m.of=-1;
   }else if(style==="tower"||style==="crown"){
@@ -215,7 +222,7 @@ export function building(m:Mesh,b:Building){
       wall(stone?stuff.plaster:stuff.metal,()=>{if(gold||stone||rib)for(let i=0;i<=n;i++)g.box((i/n-.5)*(width-.4),h/2,deep+.12,gold?.34:stone?.6:.16,h,stone?.5:.34,gold?"#d6b26a":stone?shade(color,1.05):"#8d949b")});
       if(!gold&&rib<2)for(let y=5.4;y<h;y+=rib?14.4:3.6)g.box(0,y,deep+.1,width+.2,rib?.7:.3,.36,stone?shade(color,.9):"#aab0b2");
       if(gold)for(let y=7.6;y<h-1;y+=4)for(let i=0;i<n;i++)g.window((i+.5)/n*(width-.4)-(width-.4)/2,y,deep+.06,width/n-1,2.9,seed(),1);
-      for(let i=0;i<n;i++)g.shop((i+.5)/n*(width-1)-(width-1)/2,deep+.3,width/n-1.2,gold&&i%2?0:3,.6,3);
+      for(let i=0;i<n;i++)g.shop((i+.5)/n*(width-1)-(width-1)/2,deep+.3,width/n-1.2,view(gold?style:"hut"),.6,3);
     }
     if(gold){door(0,f+.36,"#d6a83f",2.6,3.4);box(0,4.5,f+1.5,6,.3,2.6,"#d6a83f",60,true)}
     if(gold){box(0,h+.03,0,w-1,.06,d-1,kerb);m.disc(b.x,base+h+.09,b.z,11,11,red,24);m.disc(b.x,base+h+.12,b.z,9.6,9.6,milk,24)}
@@ -260,7 +267,7 @@ export function building(m:Mesh,b:Building){
       for(const s of [-1,1])m.quad(at(-w/2-.5,h-.1,s*(f+.8)),at(w/2+.5,h-.1,s*(f+.8)),at(w/2+.5,h+1.8,0),at(-w/2-.5,h+1.8,0),shade(color,.75));m.of=-1;
       for(const u of [-1,1])for(const v of [-1,1])box(u*w/2,h/2,v*f,.16,h,.16,milk);bar([-w/2-.52,h+1.82,0],[w/2+.52,h+1.82,0],.07,shade(color,.6),6);
       for(const u of [-1,1])for(const v of [-1,1])bar([u*(w/2+.5),h-.16,v*(f+.82)],[u*(w/2+.5),h+1.76,0],.06,milk,4);box(0,h-.06,f+.8,w+1,.16,.06,milk);box(w*.17,.82,f+.2,w*.5+.2,.08,.34,milk);box(-w*.26,.09,f+.75,1.5,.18,.7,plank);
-      door(-w*.26,f+.08,shade(color,.5),1.2,2.2);shop(w*.17,f+.08,w*.5,style==="hut"?3:2,.9,1.7);
+      door(-w*.26,f+.08,shade(color,.5),1.2,2.2);shop(w*.17,f+.08,w*.5,view(style),.9,1.7);
       if(style==="shack")for(let i=0;i<5;i++){const x=-w/2-.4+i*.05,p=at(x,1.3,-f+1+i*1.6);m.box(...p,.12,2.6,.6,[red,"#d19a3c","#3c8a86","#c98a94","#46659a"][i],yaw)}
     }
   }else if(style==="lighthouse"){
@@ -268,7 +275,7 @@ export function building(m:Mesh,b:Building){
   }else if(style==="school"){
     // Safe Enough: white walls, a teal band, daylight in every bay and four hazard signs by the door.
     const teal="#1f6f73";wall(stuff.plaster,()=>box(0,h/2-1.5,0,w,h+3,d,color));box(0,.35,0,w+.16,.7,d+.16,teal);box(0,h+.2,0,w+1.4,.4,d+1.4,teal);box(0,h+.46,0,w+.4,.16,d+.4,milk);box(0,3.95,f+.05,w,.5,.2,teal);
-    for(const s of [-1,1]){shop(s*5.1,f+.08,5,3,.7,2.9);for(const e of [2.4,7.8])box(s*e,2.1,f+.16,.2,3.4,.34,teal)}
+    for(const s of [-1,1]){shop(s*5.1,f+.08,5,view("hut"),.7,2.9);for(const e of [2.4,7.8])box(s*e,2.1,f+.16,.2,3.4,.34,teal)}
     for(let j=1;j<4;j++)windows(j,2.1,9,3.4,2.4,2,2);door(0,f+.1,teal,2.2,2.8);box(0,3.75,f+1.2,4.6,.22,2.4,teal,0,true);for(const s of [-1,1])bar([s*2.1,0,f+2.2],[s*2.1,3.7,f+2.2],.08,milk);
     ["#e8584a","#9a6be0","#8ccf5a","#ffb52e"].forEach((c,i)=>{const x=-6.6+i*4.4,y=5.5,r=.72;m.face([at(x,y-r,f+.06),at(x+r,y,f+.06),at(x,y+r,f+.06),at(x-r,y,f+.06)],ink);m.face([at(x,y-r*.8,f+.09),at(x+r*.8,y,f+.09),at(x,y+r*.8,f+.09),at(x-r*.8,y,f+.09)],c,1,60)});
   }else if(style==="sail"){
@@ -364,7 +371,11 @@ export function piece(m:Mesh,b:Bit){
   else if(b.kind==="wedge"){m.quad(at(w/2,0,-d/2),at(-w/2,0,-d/2),at(-w/2,h,d/2),at(w/2,h,d/2),color,1,glow);m.quad(at(-w/2,0,d/2),at(w/2,0,d/2),at(w/2,h,d/2),at(-w/2,h,d/2),color,1,glow);for(const s of [-1,1])m.face([at(s*w/2,0,-s*-d/2),at(s*w/2,0,s*-d/2),at(s*w/2,h,d/2)],color,1,glow)}
   else if(b.kind==="pane"){if(glow)window(0,h/2,0,w,h,Math.floor(Math.abs(b.x*7.3+b.y*31+b.z*3.1)),0);else plane(0,h/2,0,w,h,color)}
   else if(b.kind==="shop")shop(0,0,w,b.sides,0,h);
-  else if(b.kind==="rod")m.rod([b.x,b.y,b.z],[b.x+w,b.y+h,b.z+d],b.sides,color,6,glow);
+  else if(b.kind==="rod"){
+    // A rod that is wider than it is long is a wheel, and a wheel is closed at both ends.
+    const r=b.sides,ends:XYZ[]=[[b.x,b.y,b.z],[b.x+w,b.y+h,b.z+d]],l=Math.hypot(w,h,d);m.rod(ends[0],ends[1],r,color,r>.3?14:6,glow);
+    if(l<r){const u=[d/l,0,-w/l];for(const e of [0,1])m.face(Array.from({length:14},(_,i)=>{const a=(e?1:-1)*i/14*6.2832,c=Math.cos(a)*r,s=Math.sin(a)*r;return [ends[e][0]+u[0]*c,ends[e][1]+s,ends[e][2]+u[2]*c] as XYZ}),color,1,glow)}
+  }
   else if(b.kind==="wire"){
     const n=Math.max(3,Math.round(Math.hypot(w,d)/2.2)),p=(i:number):XYZ=>[b.x+w*i/n,b.y+h*i/n-Math.sin(i/n*Math.PI)*n*.12,b.z+d*i/n];
     for(let i=0;i<n;i++){m.rod(p(i),p(i+1),.025,ink,3);if(i){const q=p(i);m.box(q[0],q[1]-.14,q[2],.17,.22,.17,color,0,235,true)}}
@@ -444,7 +455,7 @@ export function clutter(kind:PropKind):Geometry{
   else if(kind==="mast"){bar([0,0,0],[0,9,0],.16,"#ff7a4d",7);drum(0,9.1,0,.3,.4,lemon,8,.05,220)}
   else if(kind==="rock")wall(stuff.rock,()=>{drum(0,.4,0,1.2,.9,"#9c9184",7,.85);drum(.1,1,0,.85,.4,"#aaa092",7,.35);drum(1,.2,.5,.5,.5,"#8f857a",6,.3)});
   else if(kind==="cactus"){drum(0,1,0,.24,2,leaf,8,.2);for(const s of [-1,1]){bar([0,.9+s*.2,0],[s*.55,1+s*.2,0],.12,leaf,6);bar([s*.55,1+s*.2,0],[s*.55,1.7+s*.2,0],.12,leaf,6)}drum(0,2.05,0,.1,.12,"#ff7fa5",6)}
-  else if(kind==="ball"){for(let j=0;j<6;j++)for(let i=0;i<12;i++){const p=(a:number,b:number):XYZ=>[Math.sin(b)*Math.sin(a)*1.1,1.1-Math.cos(b)*1.1,Math.sin(b)*Math.cos(a)*1.1],a=i*Math.PI/6,b=j*Math.PI/6;m.quad(p(a,b),p(a+Math.PI/6,b),p(a+Math.PI/6,b+Math.PI/6),p(a,b+Math.PI/6),i%4<2?white:"#f0e9da")}}
+  else if(kind==="ball"){for(let j=0;j<6;j++)for(let i=0;i<12;i++){const p=(a:number,b:number):XYZ=>[Math.sin(b)*Math.sin(a)*1.1,1.1-Math.cos(b)*1.1,Math.sin(b)*Math.cos(a)*1.1],a=i*Math.PI/6,b=j*Math.PI/6;m.quad(p(a,b),p(a+Math.PI/6,b),p(a+Math.PI/6,b+Math.PI/6),p(a,b+Math.PI/6),["#fbf6ec",white,"#fbf6ec","#f2c75a","#fbf6ec","#4fa7b5"][i>>1])}}
   else if(kind==="melon"){drum(0,.13,0,.2,.26,"#3f8a4c",8,.34);drum(0,.36,0,.34,.2,"#58ab57",8,.18)}
   return m.build();
 }

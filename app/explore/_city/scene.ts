@@ -17,7 +17,8 @@ import type { Indoors } from "./indoors";
 import { Lens } from "./lens";
 import { Plate,Talk } from "./lettering";
 import { Crowd } from "./folk";
-import { People } from "./people";
+import { late,People } from "./people";
+import { Queue } from "./queue";
 import { geometry,mirrorRig,type Light } from "./rig";
 import { Scenery,coastMap } from "./scenery";
 import { Notes,Sand } from "./sand";
@@ -54,10 +55,10 @@ export type Beat={strong:number;weak:number;ms:number};
 export class Scene {
   lit=new Set<string>();gone=false;town:Town;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;vehicles:Vehicles;people:People;crowd?:Crowd;guide:Guide;talk:Talk;air:Particles;skids:Skids;foam:Skids;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors?:Indoors;
   plate:Plate;canopy:T.Mesh&{shade?:T.Material};look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;loss=0;weather?:Weather;staging?:Promise<void>;effects?:typeof import("./effects");stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;unrest=3;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];
-  jobs:(()=>unknown)[]=[];weak:boolean;fine:boolean;bake?:Bake;baking?:Generator|null;sent?:Promise<void>;busy=0;usual=8;fit?:boolean;
+  jobs:(()=>unknown)[]=[];weak:boolean;fine:boolean;bake?:Bake;baking?:Generator|null;sent?:Promise<void>;queue:Queue;busy=0;usual=8;fit?:boolean;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,town:Town,chunks:Chunk[]|undefined,o:Options){
     const {game}=this.town=town;this.small=o.small;this.calm=o.calm;this.level=o.level;this.fine=o.fine;this.weak=emulated(context);
-    this.renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false});this.renderer.info.autoReset=false;this.renderer.capabilities.getMaxAnisotropy();this.renderer.debug.checkShaderErrors=process.env.NODE_ENV!=="production"||location.search.includes("qa");
+    this.queue=new Queue(context);this.renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false});this.renderer.info.autoReset=false;this.renderer.capabilities.getMaxAnisotropy();this.renderer.debug.checkShaderErrors=process.env.NODE_ENV!=="production"||location.search.includes("qa");
     const {light,scene}=this;light.haze.value=.34;light.wind.value=.42;
     this.sky=heavens(light,o.fine,coastMap(game.plan.stock!.coast));scene.add(this.sky.dome,this.sky.water);
     this.cinema=new Cinema(this.renderer,o.small,light);this.shadows=new Shadows(this.renderer,light,o.small);light.direct.value=this.cinema.capable&&o.level<4?0:1;
@@ -65,7 +66,7 @@ export class Scene {
     this.guide=new Guide(scene,light);this.air=new Particles(scene,light,o.small?260:620);this.skids=new Skids(scene,light.time);this.foam=new Skids(scene,light.time,light);this.talk=new Talk(9);
     this.plate=new Plate(scene,light);this.chart=new Chart(light,game.plan,o.stamps,o.works,o.small);
     this.canopy=new T.Mesh(geometry(parachute()),this.scenery.paint);this.canopy.scale.setScalar(.01);this.canopy.shade=this.scenery.cast;this.canopy.layers.enable(3);this.canopy.visible=false;scene.add(this.canopy);
-    this.lens=new Lens(game);if(chunks)this.lay(chunks);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);
+    this.lens=new Lens(game);if(chunks)this.lay(chunks);this.sand=new Sand(scene,light);this.notes=new Notes(scene,light);const h=game.hero;this.sand.lay(h.x,h.y,h.z,h.yaw);if(h.ride||game.world.ground(h.x,h.z,h.y)!=="sand")this.sand.left=0;
     this.jobs.push(()=>this.chart.fit(this.eye.aspect));
     if(gear)this.crew();
     // The shaders write finished colour themselves, so drawing straight to the glass needs no second set.
@@ -75,18 +76,19 @@ export class Scene {
   async body(){const p=this.people;await p.open();if(this.gone)return;await this.ready(p.group);if(this.gone)return;await this.ready(new T.InstancedMesh(this.canopy.geometry,this.scenery.plain,1));if(this.gone)return;this.crowd=new Crowd(p,this.scenery.plain);setTimeout(()=>{if(!this.gone)p.rest().catch(()=>{})},900)}
   // Every event in the simulation has a look.
   play(e:Event,game:Game){this.effects?.play(this,e,game)}
-  private crew(){const [W,I,E]=gear!,{scenery}=this,rooms=new I(this.scene,this.light,scenery.paint,scenery.cast,this.fine);void this.ready(rooms.shell);this.indoors=rooms;this.effects=E;this.weather=new W(this,this.town)}
+  private crew(){const [W,I,E]=gear!,{scenery}=this,rooms=new I(this.scene,this.light,scenery,this.fine,this.renderer,[scenery.group,this.sky.dome,this.sky.water,this.vehicles.group]);void this.ready(rooms.group);this.indoors=rooms;this.effects=E;this.weather=new W(this,this.town)}
   lay(chunks:Chunk[]){this.scenery.lay(chunks);this.lens.walls.add(chunks);this.lens.still=true}
   rank(level:number){this.level=level;this.light.direct.value=this.cinema.capable&&level<4?0:1}
   // Where a point of the world falls on the glass, both axes from -1 to 1.
   where(x:number,y:number,z:number){v.set(x,y,z).project(this.eye);return [v.x,v.y] as const}
   // Something new for the picture: its shaders are compiled off the glass and drawn once out of sight, so it never arrives with a jolt.
   async ready(root:T.Object3D){
-    this.busy++;const r=this.renderer,left:[T.Mesh,{isReady():boolean}][]=[],end=performance.now()+4000,dot=new T.WebGLRenderTarget(4,4),stage=new T.Scene();
+    this.busy++;const r=this.renderer,left:[T.Mesh,{isReady():boolean}][]=[],end=performance.now()+9000,dot=new T.WebGLRenderTarget(4,4),stage=new T.Scene();
     root.traverse(o=>{const {material:a}=o as T.Mesh;if(!a)return;const one=o.clone(false) as T.Mesh;one.scale.setScalar(0);one.visible=true;one.frustumCulled=false;one.layers.set(0);r.compile(one,this.eye,this.scene);left.push([one,(r.properties.get(a) as {currentProgram:{isReady():boolean}}).currentProgram])});
     while(!this.gone&&left.length&&performance.now()<end){
       const i=left.findIndex(([,p])=>p.isReady());if(i<0){await new Promise(done=>setTimeout(done,8));continue}
-      const [one]=left.splice(i,1)[0],was=r.getRenderTarget(),g=one.geometry as T.InstancedBufferGeometry,n=g.instanceCount;stage.children=[one];r.setRenderTarget(dot);if(!n)g.instanceCount=1;r.render(stage,this.eye);g.instanceCount=n;r.setRenderTarget(was);(one as T.InstancedMesh).dispose?.();await new Promise(done=>setTimeout(done));
+      await this.queue.drained(400);if(this.gone)break;
+      const [one]=left.splice(i,1)[0],was=r.getRenderTarget(),g=one.geometry as T.InstancedBufferGeometry,n=g.instanceCount;stage.children=[one];r.setRenderTarget(dot);if(!n)g.instanceCount=1;r.render(stage,this.eye);g.instanceCount=n;r.setRenderTarget(was);(one as T.InstancedMesh).dispose?.();
     }
     dot.dispose();this.busy--;
   }
@@ -109,13 +111,15 @@ export class Scene {
     }
     dot.dispose();this.version++;tell?.(1);
   }
+  // The first picture is finished behind the loading screen, so the first step the player takes is as smooth as the last.
+  async settle(town:Town){this.draw(town);await this.queue.drained(1500)}
   // The weather, the inside of every room and the dust come after the first picture.
-  send(){if(!this.weather)this.staging??=Promise.all([import("./weather"),import("./indoors"),import("./effects"),import("../../../city/later")]).then(([a,b,c])=>{gear=[a.Weather,b.Indoors,c];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
+  send(){if(!this.weather)this.staging??=Promise.all([import("./weather"),import("./indoors"),import("./effects"),import("./doll"),import("../../../city/later")]).then(([a,b,c,d])=>{late.Doll=d.Doll;gear=[a.Weather,b.Indoors,c];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
   // Whatever could wait for the first picture, one piece a frame, and nothing at all in a frame that has cost more than most.
   later(spent:number){
     this.vehicles.release();
     const slow=spent>this.usual*1.4+2;this.usual+=(spent-this.usual)*.06;if(this.frame<8)return;this.send();
-    if(!slow)this.chore();
+    if(this.queue.clear){if(!slow)this.chore();if(this.jobs.length||this.baking)this.queue.mark()}
   }
   private chore():unknown{
     const job=this.jobs.shift();if(job)return job();
@@ -159,7 +163,7 @@ export class Scene {
     if(grey)light.mist.value.lerp(m0.setRGB(.034+.075*mood.fog,.031+.082*mood.fog,.044+.1*mood.fog),grey*day.nightly*.9);
     // A low sun sets the edge of the sky alight and leaves the top of it deep.
     const gold=day.golden**2*(1-grey);if(gold&&!inside){light.mist.value.lerp(m0.setRGB(.82,.43,.41),gold*.7);light.zenith.value.lerp(m0.setRGB(.09,.17,.46),gold*.6);light.glow.value.multiplyScalar(1+gold*.75)}
-    if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else lens.update(game,dt,eye.aspect,this.calm,inside);
+    if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else lens.update(game,dt,eye.aspect,this.calm,inside?town.room:undefined);
     // From inside a wall you see out of it.
     this.scenery.paint.side=lens.inside?T.FrontSide:T.DoubleSide;
     const k=lens.shake*lens.shake,t=this.time*41;eye.position.set(lens.x+Math.sin(t)*k*.16,lens.y+Math.sin(t*1.3+2)*k*.18,lens.z+Math.cos(t*.9)*k*.16);
@@ -203,7 +207,7 @@ export class Scene {
     const r=this.renderer,h=game.hero,l=this.look,{indoors}=this;r.info.reset();
     // Nobody sees a room before it has arrived.
     if(room&&!indoors){r.setRenderTarget(null);r.clear();return}focus.set(h.x,Math.max(0,h.y),h.z);ahead.copy(fwd);
-    this.shadows.draw(this.scene,focus,ahead,room?indoors!.still:this.scenery.still,this.casters(),this.version,this.level<3,h.y,room?indoors!.open?30:13:0);
+    this.shadows.draw(this.scene,focus,ahead,room?indoors!.casters:this.scenery.still,this.casters(),this.version,this.level<3,h.y,room?indoors!.open?30:13:0);
     this.vehicles.reflect(r,this.scene,this.vehicles.stand(focus),[this.people.group,this.air.mesh,this.guide.marks,this.plate.mesh],!room&&this.level<3&&(!this.small||this.level<2),this.light.direct);
     if(this.light.direct.value>.5){r.setRenderTarget(null);r.render(this.scene,this.eye)}
     else{this.light.blend.value=this.level>1?.5:.03;l.occlude=this.level<2?1:0;this.cinema.render(this.scene,this.eye,this.w,this.h,l,this.level>3?0:this.level>1?Math.min(2,this.samples):this.samples,this.time)}

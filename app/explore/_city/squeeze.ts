@@ -1,7 +1,6 @@
 import * as T from "./engine";
 
 // Pictures travel as small AVIF files and are packed into the blocks a graphics card reads by the card itself, so a street full of people costs a quarter of the memory and no thread stops to do it.
-type Squeezed=T.Texture;
 const cover=`#version 300 es
 void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}`;
 // What one corner of the finished picture holds. COAT is colour and skin, the other is shine and the two slopes of the relief.
@@ -88,8 +87,18 @@ export class Press {
   press(paint:ImageBitmap|undefined,plain:ImageBitmap,layers:number,into?:{coat:T.Texture;relief:T.Texture;layer:number}):Promise<{coat:T.Texture;relief:T.Texture}>{
     const next=this.line.then(async()=>{
       await this.built();
-      const {gl,renderer}=this,load=(b:ImageBitmap,inner:number,format:number)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.texImage2D(gl.TEXTURE_2D,0,inner,format,gl.UNSIGNED_BYTE,b);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);for(const w of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,w,gl.CLAMP_TO_EDGE);b.close();return t};
-      const a=paint&&load(paint,gl.RGBA8,gl.RGBA),wide=paint?.width??0,small=plain.width,b=load(plain,gl.R8,gl.RED);renderer.resetState();await breath();
+      // A tall picture goes over in strips, one a turn.
+      const {gl,renderer}=this,load=async(b:ImageBitmap,inner:number,format:number)=>{
+        const t=gl.createTexture(),w=b.width,h=b.height,step=Math.max(4,Math.floor(1048576/w));
+        for(let y=0;y<h;y+=step){
+          gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);if(!y)gl.texStorage2D(gl.TEXTURE_2D,1+Math.floor(Math.log2(Math.max(w,h))),inner,w,h);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,y);gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,w,Math.min(step,h-y),format,gl.UNSIGNED_BYTE,b);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);
+          if(y+step>=h){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)}
+          renderer.resetState();if(h>step)await breath();
+        }
+        b.close();return t;
+      };
+      const wide=paint?.width??0,small=plain.width,a=paint&&await load(paint,gl.RGBA8,gl.RGBA),b=await load(plain,gl.R8,gl.RED);await breath();
       const coat=this.stack(a??b,b,into?.coat.userData.side??(wide||small),layers,true,into&&[into.coat,into.layer]);renderer.resetState();await breath();const relief=this.stack(a??b,b,into?.relief.userData.side??small,layers,false,into&&[into.relief,into.layer]);if(a)gl.deleteTexture(a);gl.deleteTexture(b);renderer.resetState();return {coat,relief};
     });
     this.line=next.catch(()=>{});return next;

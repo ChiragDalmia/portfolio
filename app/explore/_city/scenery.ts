@@ -17,7 +17,9 @@ import { castMaterial,geometry } from "./rig";
 import { common } from "./shading";
 import type { Wares } from "./wares";
 
-export type Field={kind:PropKind;list:Prop[];far:number;tall:number;base:Float32Array;deep?:Float32Array;ink:Float32Array;seen:T.InstancedMesh<T.BufferGeometry,T.ShaderMaterial>&{shade?:T.ShaderMaterial};cast:T.InstancedMesh;ware?:Ware};
+export type Field={kind:PropKind;list:Prop[];far:number;tall:number;base:Float32Array;deep?:Float32Array;ink:Float32Array;seen:T.InstancedMesh<T.BufferGeometry,T.ShaderMaterial>&{shade?:T.ShaderMaterial};cast:T.InstancedMesh;ware?:Ware;
+  // Which of them came in late and close by. Those wait until nobody is looking.
+  shy?:Uint8Array};
 // The better shape that takes the place of a plain one once it is here, and how far it has got.
 export type Ware={swap:number;sort:(to:Float32Array,tint:Float32Array|undefined,n:number,x:number,z:number)=>void};
 const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),s=new T.Vector3(),view=new T.Frustum(),ball=new T.Sphere(),ink=new T.Color();
@@ -138,6 +140,7 @@ export class Scenery {
       for(let i=0;i<f.list.length&&!game.city;i++){
         const p=f.list[i],dx=p.x-x,dz=p.z-z,d=dx*dx+dz*dz;if(d>far)continue;
         if(d>1600){ball.center.set(p.x,p.y+f.tall*.5,p.z);ball.radius=f.tall*.6+1.2;if(!view.intersectsSphere(ball))continue}
+        if(f.shy?.[i]){if(!f.ware?.swap)continue;ball.center.set(p.x,p.y+f.tall*.5,p.z);ball.radius=f.tall*.6+.6;if(d<2000&&view.intersectsSphere(ball))continue;f.shy[i]=0}
         if(game.gone.has(p))continue;
         to.set(f.base.subarray(i*16,i*16+16),n*16);tint?.set(f.ink.subarray(i*3,i*3+3),n*3);n++;
       }

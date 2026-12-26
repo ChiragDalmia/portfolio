@@ -3,10 +3,12 @@ import { cellSize,north,nx,shore,west } from "../../../city/land";
 import { axes,specs,speed } from "../../../city/ride";
 import { residents } from "../../../city/missions";
 import { clamp } from "../../../city/spatial";
+import { HAND } from "./motion";
 import type { Scene } from "./scene";
 
 // Dust, sparks and smoke. Nothing of it is in the first picture, so it comes with the crew's gear.
 const cast=new Set(["zip",...Object.keys(residents)]);
+const dipped=[0,0];
 const flame=["#ffb52e","#ff7a3c","#ffe08a"];
 // Sand, grass and earth throw up dust. Squares, yards, car parks and anything built are as hard as the road.
 const loose=new Set([0,3,5]),soft=({world,plan}:Game,x:number,y:number,z:number)=>!world.road(x,z)&&y-world.land(x,z)<.2&&loose.has(plan.zone[Math.floor((z-north)/cellSize)*nx+Math.floor((x-west)/cellSize)]);
@@ -21,7 +23,7 @@ export function play(view:Scene,e:Event,game:Game){
   const bare=!sand&&!soft(game,e.x,e.y,e.z),dust=(n:number,k:number,c=sand?"#e6cc98":bare?"#8f8a84":"#b9a98c",thick=bare?.13:.4)=>air.burst(Math.ceil(n*(view.small?.5:1)*(bare?.6:1)),()=>({x:e.x+r()*k,y:e.y+.08,z:e.z+r()*k,vx:r()*k*5,vy:.3+Math.random()*k*(bare?.7:1.5),vz:r()*k*5,life:.4+Math.random()*.5,size:.12*k+.06,grow:.5*k,color:c,alpha:thick,drag:3.4}));
   const sparks=(n:number,k:number)=>air.burst(view.small?Math.ceil(n*.5):n,()=>({x:e.x+r(),y:e.y+.7,z:e.z+r(),vx:r()*13*k,vy:2+Math.random()*6*k,vz:r()*13*k,life:.35+Math.random()*.5,size:.014+Math.random()*.022,color:flame[Math.floor(Math.random()*3)],alpha:1,gravity:14,drag:.7,shape:1,glow:1,floor:e.y}));
   const paper=(n:number,colors:string[],k=1,up=5)=>air.burst(n,i=>({x:e.x+r()*k,y:e.y+.9,z:e.z+r()*k,vx:r()*7*k,vy:up*(.6+Math.random()*.6),vz:r()*7*k,life:1.1+Math.random()*1.1,size:.12,color:colors[i%colors.length],alpha:1,gravity:7,drag:1.5,shape:2,spin:9,floor:e.y+.05}));
-  const spray=(n:number,k:number)=>air.burst(view.small?Math.ceil(n*.5):n,()=>({x:e.x+r()*k,y:.1,z:e.z+r()*k,vx:r()*7*k,vy:2.5+Math.random()*5*k,vz:r()*7*k,life:.6+Math.random()*.5,size:.13,grow:.32,color:"#e9fbff",alpha:.75,gravity:15,drag:.6}));
+  const spray=(n:number,k:number)=>air.burst(view.small?Math.ceil(n*.5):n,()=>({x:e.x+r()*k,y:.1,z:e.z+r()*k,vx:r()*7*k,vy:2.5+Math.random()*5*k,vz:r()*7*k,life:.5+Math.random()*.5,size:.02+Math.random()**3*.09,grow:.05+Math.random()*.1,color:"#e9fbff",alpha:.55,gravity:15,drag:.6,floor:.02}));
   switch(e.kind){
     case "jump":dust(5,.5);break;
     case "land":if(e.what){dust(16,1.4);view.knock(.35*e.force+.15,.3,110,e.force*.7)}else{dust(6+e.force*10,.6+e.force*.5);if(own&&e.force>.6)view.knock(.4,.2,90,.35)}break;
@@ -97,7 +99,11 @@ export function trails(view:Scene,game:Game,dt:number){
   }
   const h=game.hero,p=Math.hypot(h.vx,h.vz);
   if(h.state==="foot"&&h.ground&&p>3){view.steps+=p*dt;if(view.steps>(p>7?2.1:1.5)){view.steps=0;const beach=shore(h.x,h.z)<32&&h.y<1;game.emit("step",h,clamp(p/11),beach?"sand":"stone");if(beach||p>7)air.burst(beach?3:1,()=>({x:h.x+r()*.3,y:h.y+.06,z:h.z+r()*.3,vx:-h.vx*.12+r(),vy:.7+Math.random(),vz:-h.vz*.12+r(),life:.42,size:.07,grow:.28,color:beach?"#f6dfae":"#ddd3c4",alpha:.5,gravity:3,drag:2}))}}
-  if(h.state==="swim"){if(often(p*3+3))air.add({x:h.x+r()*.9,y:.06,z:h.z+r()*.9,vx:r()*1.6,vy:p*.2+.4,vz:r()*1.6,life:.8,size:.12,grow:.7,color:"#f1fdff",alpha:.5,gravity:4,drag:1,floor:.02})}
+  // Drops fly up only where a hand has just gone into the water.
+  const swimmer=h.state==="swim"&&view.people.souls.get("zip");if(swimmer)for(const i of [0,1]){
+    const q=HAND[i]*3,[a,y,b]=swimmer.out.p.slice(q,q+3).map(v=>v*swimmer.size),s=Math.sin(h.yaw),c=Math.cos(h.yaw),up=h.y+y-.05;
+    if(up<0&&dipped[i]>=0)air.burst(view.small?4:9,()=>({x:h.x+a*c+b*s+r()*.14,y:.04,z:h.z-a*s+b*c+r()*.14,vx:h.vx*.5+r()*1.5,vy:.6+Math.random()*(.7+p*.3),vz:h.vz*.5+r()*1.5,life:.3+Math.random()*.25,size:.012+Math.random()*.022,grow:.03,color:"#f1fdff",alpha:.7,gravity:8,drag:.8,floor:.02}));dipped[i]=up;
+  }
   for(const a of game.actors)if((a.wet??0)>game.time&&often(16))air.add({x:a.x+r()*.7,y:a.y+.5+Math.random()*1.1,z:a.z+r()*.7,life:.6,size:.035,color:"#c9f3ff",alpha:.85,gravity:9,drag:.2,floor:a.y+.02});
   for(let i=view.booms.length;i--;){
     const b=view.booms[i],age=view.time-b.t;if(age<0)continue;

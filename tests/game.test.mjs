@@ -153,7 +153,7 @@ test("every ride, and Zip, survive being thrown at everything",()=>{
     const kind=specs[model]?.kind,c=kind&&g.car("test",model,0,0,0,"#fff");if(c)c.keep=true;
     for(let run=0;run<5;run++){
       if(h.ride)g.leave(true);let s;for(let i=0;i<90;i++){s=start(kind,run);Object.assign(c??h,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,state:"foot"});if(inside(c)<.05)break}
-      const v=c&&run%2===0?specs[model].top*1.2:0,o=c??h;Object.assign(o,{vx:Math.sin(s.yaw)*v,vz:Math.cos(s.yaw)*v,vy:0,ground:!s.air,px:s.x,pz:s.z,stuck:0,spin:0,sunk:0});if(c){g.enter(c);h.board=undefined}else h.stun=0; // He is in the seat already.
+      const v=c&&run%2===0?specs[model].top*1.2:0,o=c??h;Object.assign(o,{vx:Math.sin(s.yaw)*v,vz:Math.cos(s.yaw)*v,vy:0,ground:!s.air,px:s.x,pz:s.z,stuck:0,spin:0,sunk:0});if(c){g.enter(c);h.board=undefined}else h.stun=0;
       let input={...idle,y:1,sprint:true,view:s.yaw},from={...s},push=0,flips=0,last={x:0,z:0},hurt=-1;
       for(let i=0;i<60*9;i++){
         if(run===1&&i%25===0)input={x:rng()*2-1,y:rng()<.75?1:-1,sprint:rng()<.6,jump:c?false:rng()<.25,act:c?rng()<.25:false,view:rng()*6.283};
@@ -191,6 +191,12 @@ test("two minutes of random play never breaks the world",()=>{
 test("a wet road is a slippery one, and it dries again",()=>{
   const t=new Town(city),{world}=t.game;t.sky.air={wet:1,rain:.6,fog:.1};t.sky.next=1e9;for(let i=0;i<60*30;i++)t.step(1/60,{...idle});assert.ok(world.wet>.9,""+world.wet);
   t.sky.air={wet:0,rain:0,fog:0};for(let i=0;i<60*60;i++)t.step(1/60,{...idle});assert.ok(world.wet<.1,""+world.wet);
+});
+test("a current turns a swimmer back before the edge of the map, and says so once",()=>{
+  const town=new Town(city),g=town.game;g.cars=[];Object.assign(g.hero,{x:30,z:592,y:-1.05,state:"swim"});let told=0,far=0,text="";
+  for(let i=0;i<60*30;i++){g.events.length=0;town.step(1/60,{...idle,y:1,sprint:true,view:0});told+=g.events.filter(e=>e.what==="current").length;far=Math.max(far,g.hero.z);text||=town.note?.text??""}
+  assert.ok(far<southern-10,"he got to "+far);assert.equal(told,1);assert.match(text,/current/);
+  const there=g.hero.z;for(let i=0;i<60*8;i++)town.step(1/60,idle);assert.ok(g.hero.z<there-4,"it did not carry him");
 });
 test("a driver stops for somebody who stands in the lane, sounds the horn and does not push him",()=>{
   for(const off of [0,.8,1.5]){

@@ -5,13 +5,15 @@ import { clamp,mix,smooth,wrap } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
 import { current,fetched,once,picture,take } from "../../../city/transport";
 import type { Caster } from "./daylight";
-import { Doll,frame } from "./doll";
-import { ARM,BROW,CALF,CHEST,CLAV,CORNER,EYE,FOOT,FORE,Feet,HAND,HEAD,JAW,LIDB,LIDT,LIP,NECK,PELVIS,Pose,SPINE,Spring,THIGH,TOE,WAIST,FINGER,gait,readMoves,spin,times,upper,V,type Move } from "./motion";
+import type { Doll } from "./doll";
+import { ARM,BROW,CALF,CHEST,CLAV,CORNER,EYE,FOOT,FORE,Feet,HAND,HEAD,JAW,LIDB,LIDT,LIP,NECK,PELVIS,Pose,SPINE,Spring,THIGH,TOE,WAIST,FINGER,frame,gait,readMoves,spin,times,upper,V,type Move } from "./motion";
 import type { Light } from "./rig";
 import { Cast,readFigure,type Figure } from "./skin";
 import { Press } from "./squeeze";
 
 type Spot={x:number;y:number;z:number};
+// What a body does once its legs are gone. It comes after the first picture, before anybody can fall.
+export const late:{Doll?:typeof Doll}={};
 type Sex="m"|"f";
 // Somebody in the world, and everything about how they have been moving that the next frame has to carry on from.
 export class Soul {
@@ -50,8 +52,8 @@ export class People {
     const fig=this.figures.get(b.cast)!,{pose:p,was}=b,joints=fig.bones,hip=fig.hip,size=b.size,s=sin(g.yaw),c=cos(g.yaw),fwd=g.vx*s+g.vz*c,side=g.vx*c-g.vz*s,go=hypot(g.vx,g.vz),h=max(dt,.004),t=time+b.seed*3;
     b.t+=dt;if(hypot(g.x-was.x,g.y-was.y,g.z-was.z)>2.5||b.fresh===0){b.feet.fresh=true;b.v=go;was.v=fwd;was.yaw=g.yaw}b.fresh=1;
     const down=g.state==="down"||g.state==="tumble";
-    if(down){
-      if(!b.doll){b.doll=new Doll(b.out,was.x,was.y,was.z,was.yaw,size,g.vx,g.vy,g.vz,clamp(go*.3,0,3.6)+.8,b.seed)}
+    if(down&&late.Doll){
+      if(!b.doll){b.doll=new late.Doll(b.out,was.x,was.y,was.z,was.yaw,size,g.vx,g.vy,g.vz,clamp(go*.3,0,3.6)+.8,b.seed)}
       b.doll.step(dt,(x,z,y)=>floor(x,z,y),g);b.doll.dress(p,joints,g.x,g.y,g.z,g.yaw,size);this.face(b,g,dt,t,near,true);for(let i=52;i<64;i++)p.link(i,joints);
       b.out.copy(p);b.out.w.set(p.w);b.out.p.set(p.p);b.rise=1;b.key="down";Object.assign(was,{x:g.x,y:g.y,z:g.z,yaw:g.yaw});this.stand(b,g.yaw);return;
     }
