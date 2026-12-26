@@ -38,7 +38,7 @@ const plans:Record<Kind,(k:Kit,seed:number,name:string)=>Shell>={
   salon(k,s){for(let i=0;i<3;i++){const x=-3.4+i*3.4;k.box(x,5.6,.9,.9,.55,pink).as("chair").box(x,6,.9,.2,.9,pink,.55,0,false).as("none").put("mirror",x,8.94,1.5,.05,1.4,milk,1.2)}k.counter(3.6,2.4,2.2,"#9a6be0").plant(-4.4,1.4).lamp(-3.4,5).lamp(0,5).lamp(3.4,5);return shell(10.5,9,"#f4d9e2",s%2?"#e6cffa":"#bfeadf",pink,{x:0,z:4.4},["influencer",1.3,6.4])},
   gear(k,s,name){
     k.counter(-3.2,6.6,3,sun).shelf(4.4,4.6,1.4,s).box(.4,3.4,2.6,1.4,.5,wood).as("podium");
-    if(name==="Bongo Bikes")for(let i=0;i<4;i++)k.box(1.1+i%2*2.3,8.55,1.75,.5,1.05,many[(i+s)%7],i<2?0:1.45,0,i<2).as("bike",{n:i});
+    if(name==="Bongo Boards")for(let i=0;i<4;i++)k.box(1.1+i%2*2.3,8.55,1.75,.5,1.05,many[(i+s)%7],i<2?0:1.45,0,i<2).as("bike",{n:i});
     else for(let i=0;i<5;i++)k.box(.6+i*1,8.6,.6,.24,2.4,many[(i+s)%7],.1).as("board",{n:i,y:0});
     k.tub(-4.4,2,.5,.9,teal).as("basket").lamp(-3.2,6).lamp(1.6,4);return shell(11,9,"#e3c48e","#bfeadf",blue,{x:-3.2,z:5.4},["surfer",-3.2,7.8])},
   laundry(k){for(let i=0;i<6;i++)k.box(-4.2+i*1.68,8.4,1.4,1,1.5,milk).as("washer");k.box(0,4.4,5,1,.8,teal).as("folding").put("shelf",3.6,8.75,3.4,.3,.8,milk,1.9).counter(-3.8,2.2,2,blue).lamp(0,4.4,3,"#dff4ff").lamp(-3.8,2.2,3,"#dff4ff");return shell(11,9,"#c9dcff","#eaf6ff",blue,{x:-3.8,z:3.6},["retiree",-3.8,1.1])},
