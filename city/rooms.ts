@@ -116,8 +116,8 @@ const store=new Map<string,Layout>();
 export function layout(kind:Kind,seed=0):Layout{
   const key=kind+seed%7;let l=store.get(key);if(!l){const k=new Kit(),r=plans[kind](k,seed%7);l={...r,things:k.things,marks:k.marks,labels:k.labels};store.set(key,l)}return l;
 }
-// How a story lights a room: the time of day that comes in at the door, from morning at 0 to evening at 1, and what the record does to everything else. "still" is the moment it stops.
-export type Mood={day:number;tone:"house"|"slow"|"steady"|"loud"|"still"};
+// How a story lights a room: the time of day that comes in at the door, from morning at 0 to evening at 1, and what the record does to everything else. "still" is the moment it stops. A new "cut" has its light from the first frame.
+export type Mood={cut:number;day:number;tone:"house"|"slow"|"steady"|"loud"|"still"};
 export class Room {
   mood?:Mood;door:Door;kind:Kind;layout:Layout;world:World;yaw:number;y=up;
   constructor(plan:Plan,door:Door,kind:Kind=door.kind){

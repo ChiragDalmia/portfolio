@@ -84,7 +84,7 @@ export const words:Record<string,Line>={
   // lost: ["The queue has left","It went to the shop next door. That is a dentist."]
   // lost: ["Lunch is over","The owner is back, and he has met you now."]
   // lost: ["Again, softly","Listen to the person first. Then the record."]
-  "sideb-shift-1":["skeet","You're on till four. I know the owner. I know of the owner."],
+  "sideb-shift-1":["skeet","You're on till five. I know the owner. I know of the owner."],
   "sideb-shift-2":["khan","There is a rack by the door. You may ignore it."],
   "sideb-shift-3":["max","'Khan Sings'?"],
   "sideb-shift-4":["khan","It was ahead of its time."],
@@ -151,14 +151,14 @@ export const words:Record<string,Line>={
   "sideb-list-1":["pip","You didn't read that, did you?"],
   "sideb-list-2":["max","I read everything."],
   "sideb-list-3":["pip","That's... actually, that's really good. Bye."],
-  // Outside, on the telephone. A cart full of "Khan Sings" stands at the curb with a sign on it: PLEASE.
+  // Outside, with the sun going down. A cart full of "Khan Sings" stands at the curb with a sign on it: PLEASE.
   "sideb-end-1":["max","It doesn't say tonight. It says six o'clock."],
   "sideb-end-2":["khan","Then we need a boat. I know a captain. He has only sunk twice."],
 
   // BARKS on the ride. One of each four.
   "sideb-wait-1":["khan","You may shout at me and drive. I have seen you do harder things."],
   "sideb-wait-2":["khan","If this is my punishment, it is very well parked."],
-  "sideb-wait-3":["khan","The shop shuts at four. I know because I once cut its ribbon."],
+  "sideb-wait-3":["khan","The shop shuts at five. I know because I once cut its ribbon."],
   "sideb-wait-4":["khan","I can be quiet. I have been told that I cannot."],
   "sideb-wrong-1":["khan","West, I think. I say it with no authority at all."],
   "sideb-wrong-2":["khan","I would follow you anywhere. This may be anywhere."],

@@ -77,6 +77,9 @@ test("the shop changes colour with the record, and the day goes by at the door",
   const h=open("sideb",{take:7,limit:300}),tones=new Set();let day=0;h.b.watch.push(()=>{const m=h.town.room?.mood;if(m){tones.add(m.tone);assert.ok(m.day>=day-1e-6);day=m.day}});behind(h);
   serve(h);for(const t of ["house","slow","steady","loud"])assert.ok(tones.has(t),t);assert.ok(day>.4,"day "+day);
 });
+test("the light in the shop is there from the first frame of a shot",()=>{
+  const h=open("sideb",{take:8,limit:60,films:"watch"}),cuts=new Set();let last;h.b.watch.push(()=>{const m=h.town.room?.mood;if(m&&h.story.film){if(last&&last.cut===m.cut)assert.ok(Math.abs(last.day-m.day)<.01,"the sun moves inside a shot");last={...m};cuts.add(m.cut)}});h.film();assert.ok(cuts.size>3,"cuts "+cuts.size);
+});
 test("while Pip says she has not slept, nobody behind her holds up a record",()=>{
   const h=open("sideb",{take:8,limit:60,films:"watch"});h.b.until(()=>h.log.lines.includes("sideb-courier-3"),()=>h.game.hero,{near:9,seconds:40});h.b.wait(.5);
   assert.deepEqual(h.game.actors.filter(a=>/khan|customer|invoice/.test(a.id)&&a.hold).map(a=>a.id),[]);

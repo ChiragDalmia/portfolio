@@ -14,7 +14,7 @@ const bright=(hex:string)=>{const n=parseInt(hex.slice(1),16);return (n>>16)*.3+
 const marking:[string,number,number][]=[["3",-9.6,1],["2",-6.6,0],["3",-3.8,1],["NO",-.6,0],["1",2.4,1],["3.5",5.6,0]];
 // What the lamps do for each kind of record: the light from above, what comes back off the floor, and the lamps themselves.
 const tones:Record<Mood["tone"],[top:number[],low:number[],lamp:number[]]>={
-  house:[[.4,.34,.31],[.29,.22,.17],[1.9,1.36,.84]],slow:[[.17,.23,.46],[.14,.13,.28],[.95,1.05,1.9]],steady:[[.46,.33,.19],[.32,.21,.13],[2.3,1.5,.76]],loud:[[.44,.15,.3],[.26,.1,.2],[2.5,.9,1.4]],still:[[.27,.28,.32],[.21,.18,.18],[.62,.56,.5]]};
+  house:[[.56,.49,.45],[.42,.34,.28],[1.9,1.36,.84]],slow:[[.25,.33,.62],[.21,.2,.4],[.95,1.05,1.9]],steady:[[.6,.45,.28],[.44,.31,.2],[2.3,1.5,.76]],loud:[[.55,.22,.4],[.35,.15,.28],[2.5,.9,1.4]],still:[[.4,.4,.45],[.33,.29,.28],[.62,.56,.5]]};
 // Sun in the air: slices through whatever comes in at the door, stretched along the light, with the dust of nine years in it.
 const rays=(light:CityLight,way:{value:T.Vector3},strong:{value:number})=>{
   const p:number[]=[],ix:number[]=[],slice=(c:number[][])=>{const i=p.length/3;for(const q of c)p.push(...q);ix.push(i,i+1,i+2,i,i+2,i+3)};
@@ -25,7 +25,7 @@ const rays=(light:CityLight,way:{value:T.Vector3},strong:{value:number})=>{
     fragmentShader:`uniform float strong;varying vec3 at;varying vec3 spot;varying float seen;${common} void main(){
       float d=distance(spot,cameraPosition),side=(1.-smoothstep(.55,1.,abs(at.x)))*smoothstep(0.,.3,at.y)*(1.-smoothstep(.72,1.,at.y)),veil=.55+.9*texture2D(grain,spot.xy*.11+vec2(time*.006,spot.z*.09)).r;
       vec4 a=texture2D(grain,spot.zy*.9+vec2(spot.x,time*.011)),b=texture2D(grain,spot.xz*1.1+vec2(time*.008,spot.y));float mote=smoothstep(.86,.97,a.b*.5+b.a*.5)*(1.-smoothstep(3.,9.,d))*5.;
-      gl_FragColor=emit(key*strong*seen*side*(veil+mote)*pow(1.-at.z,1.2)*smoothstep(.25,1.6,d),1.);}`}));m.frustumCulled=false;m.renderOrder=3;return m;
+      gl_FragColor=emit(key*strong*seen*side*(veil+mote)*pow(max(0.,1.-at.z),1.2)*smoothstep(.25,1.6,d),1.);}`}));m.frustumCulled=false;m.renderOrder=3;return m;
 };
 // A record shop has a window over its door.
 const high=3.5;
@@ -35,7 +35,7 @@ export class Indoors {
   // What stands round the cones on an ordinary day. A film crew brings its own street, so then it is gone.
   dress=new T.Group();yardage:Caster;
   // The wall with the door in it, for the sun only, and the light that gets through.
-  front:Caster;way={value:new T.Vector3()};strong={value:0};rays:T.Mesh;now?:number[];
+  front:Caster;way={value:new T.Vector3()};strong={value:0};rays:T.Mesh;now?:number[];cut=0;
   constructor(scene:T.Scene,light:CityLight,paint:T.Material,cast:T.Material,fine:boolean){
     this.light=light;this.shell=new T.Mesh(bare(),cityMaterial(light,{GLASS:1},fine));this.stuff=new T.Mesh(bare(),paint);this.yardage=new T.Mesh(bare(),paint);this.front=new T.Mesh(bare(),paint);this.still=[this.stuff,this.yardage,this.front];for(const o of this.still){o.shade=cast;o.layers.enable(1)}
     this.front.layers.set(1);for(const o of [this.shell,this.stuff,this.yardage,this.front]){o.scale.setScalar(cm);o.frustumCulled=false;(o===this.yardage?this.dress:this.group).add(o)}this.group.add(this.dress);this.group.visible=false;
@@ -59,6 +59,8 @@ export class Indoors {
   walls({layout:{w,d,h,floor,wall,trim,things},kind}:Room){
     const k=new Mesh(),x=w/2,n=Math.round(w/1.2),r=Math.round(d/1.2),top=kind==="mango"?high:2.5;
     for(let i=0;i<n;i++)for(let j=0;j<r;j++){const a=-x+i*w/n,b=-x+(i+1)*w/n,p=j*d/r,q=(j+1)*d/r;k.quad([a,0,q],[b,0,q],[b,0,p],[a,0,p],floor,(i+j)%2?1:.94)}
+    // An upright phone stands behind the shop, so the floor goes on for a bit.
+    if(kind==="mango")k.quad([-x,0,d+9],[x,0,d+9],[x,0,d],[-x,0,d],floor,.8);
     // Four walls, each with a skirting board and a band of colour under the ceiling.
     // Brighter behind a lamp, darker in the corners and under the ceiling.
     const lit=(p:number,y:number,q:number)=>{let s=.5;for(const t of things)if(t.round&&t.glow>200&&t.y>2)s+=.62*Math.exp(-((p+t.x)**2+(q-t.z)**2)*.05-(y-t.y+.9)**2*.16);return Math.min(1.12,s)};
@@ -136,8 +138,8 @@ export class Indoors {
     u.sun.value=.72;u.key.value.set(1.7,1.46,1.12);u.skyTop.value.set(.74,.7,.66);u.skyLow.value.set(.5,.42,.36);u.mist.value.setRGB(.5,.42,.36);u.zenith.value.setRGB(.34,.3,.32);u.glow.value.setRGB(0,0,0);u.lamp.value.set(0,0,0);u.exposure.value=.95;
   }
   // A story in here is lit by the door and by the record. Whatever changes takes a moment, and time only for as long as he is not looking.
-  play({yaw,layout,door}:Room,{day,tone}:Mood){
-    const u=this.light,time=u.time.value,want=[day,...tones[tone].flat(),tone==="loud"?1:0],was=this.now,k=was?1-Math.exp(-Math.min(.1,time-was[11])*(tone==="still"?16:3.2)):1,now=this.now=want.map((v,i)=>was?mix(was[i],v,k):v);now[11]=time;
+  play({yaw,layout,door}:Room,{day,tone,cut}:Mood){
+    const u=this.light,time=u.time.value,want=[day,...tones[tone].flat(),tone==="loud"?1:0],was=this.cut===cut?this.now:undefined,k=was?1-Math.exp(-Math.min(.1,time-was[11])*(tone==="still"?16:3.2)):1,now=this.now=want.map((v,i)=>was?mix(was[i],v,k):v);now[11]=time;this.cut=cut;
     const d=now[0],a=mix(-.42,.3,d),e=mix(.4,.13,d)+Math.sin(d*Math.PI)*.22,flat=Math.cos(e),s=offset({x:0,z:0},yaw,-Math.sin(a)*flat,-Math.cos(a)*flat);
     u.sunDir.value.set(s.x,Math.sin(e),s.z).normalize();this.way.value.set(Math.sin(a),-Math.tan(e),Math.cos(a)).multiplyScalar(13);this.strong.value=.011;
     u.sun.value=.72;u.key.value.set(mix(3.6,4.6,d),mix(3.2,2.7,d),mix(2.7,1.1,d));
