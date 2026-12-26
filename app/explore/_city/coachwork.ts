@@ -36,7 +36,7 @@ void main(){
   #ifndef CAST
     shown=row.y;
     away=world-cameraPosition;bend=vec3(dot(cell(0).xyz,n),dot(cell(1).xyz,n),dot(cell(2).xyz,n));
-    vec4 coat=cell(3);vec3 c=pow(ink.rgb,vec3(2.2));c=kind==0?coat.rgb*(.55+.45*coat.rgb):kind==1?trim.rgb:kind==13?c*cell(7).rgb:c;
+    vec4 coat=cell(3);vec3 c=pow(ink.rgb,vec3(2.2));c=kind==0?c*coat.rgb*(.55+.45*coat.rgb):kind==1?trim.rgb:kind==13?c*cell(7).rgb:c;
     tone=vec4(c,ink.a);finishes=vec4(skin.xyz,float(kind));state=vec4(crush,trim.w,more.zw);
     // What each lamp gives off. One that has been hit stays dark.
     float on=kind==9?glow.x:kind==10||kind==8?max(more.y*.8,glow.y*5.):kind==11?(p.x>0.?glow.z:glow.w):kind==12?more.x:0.;
