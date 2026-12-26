@@ -37,8 +37,8 @@ varying vec3 away;varying vec3 side;varying vec3 where;varying vec3 make;varying
 void main(){
   vec3 spot;bend(spot,side);away=spot-cameraPosition;where=vec3(place,more.x);make=vec3(more.y/255.,max(0.,more.z-2.),0.);vec4 last=texelFetch(troupe,ivec2(${count*3+2},int(row+.1)),0);
   dye=more.z>2.5?vec4(0.):more.z>.5?texelFetch(troupe,ivec2(${count*3}+int(more.z-.5),int(row+.1)),0):more.x>.5?vec4(last.yzw,min(9.,last.y*999.)):vec4(0.);veil=last.x;
-  // Somebody who performs in stripes has a white face and white gloves.
-  if(texelFetch(troupe,ivec2(${count*3},int(row+.1)),0).a>20.)make.z=abs(more.x-1.)<.5?1.:abs(bone.x-9.)<.5||abs(bone.x-13.)<.5||abs(bone.x-36.5)<15.?2.:0.;
+  // Somebody who performs in stripes has a white face, long white gloves and black tights.
+  if(texelFetch(troupe,ivec2(${count*3},int(row+.1)),0).a>20.)make.z=abs(more.x-1.)<.5?1.:abs(bone.x-8.)<1.5||abs(bone.x-12.)<1.5||abs(bone.x-36.5)<15.?2.:bone.x>13.5&&bone.x<21.5?-1.:0.;
   gl_Position=projectionMatrix*viewMatrix*vec4(spot,1.);
 }`;
 const shadowVertex=`${bent}
@@ -66,10 +66,11 @@ void main(){
   vec3 paint=c.rgb;if(dye.a>0.){float l=dot(paint,vec3(.3,.59,.11)),part=head||loose?hair:1.-c.a;if(head){vec2 lip=(u-vec2(.5,.402))/vec2(.062,.034);part*=smoothstep(.8,1.3,dot(lip,lip));}
     // Under a dark suit is a white shirt, and that stays white.
     vec3 to=dye.a>20.?mix(vec3(.05),dye.rgb*.36,smoothstep(.52,.76,l)):l*dye.rgb;to*=min(1.,.93/max(to.r,max(to.g,max(to.b,.01))));paint=mix(paint,to,part*(1.-smoothstep(dye.a,dye.a*1.25,l)));}
+  if(make.z<-.5){paint=mix(paint,vec3(.05+.1*dot(paint,vec3(.33))),skin);skin=0.;}
   if(make.z>.5&&skin>.01){float l=dot(paint,vec3(.3,.59,.11));if(make.z>1.5){paint=mix(paint,vec3(.55+.5*l),skin);skin=0.;}else{vec2 lip=(u-vec2(.5,.402))/vec2(.062,.034);paint=mix(paint,vec3(.93,.9,.87)*min(1.,.3+1.05*l),skin*.82*smoothstep(.7,1.2,dot(lip,lip)));}}
   vec3 base=pow(paint,vec3(2.2)),deep=base;float shine=r.r,rough=mix(mix(.86,.62,shine),mix(.56,.4,shine),skin);
   if(eye){rough=.1;base*=.8;}if(mouth){rough=.3;base*=.35;}if(hair>.5)rough=.62;
-  if(wet>.01){float up=wet*(1.-night*.0);rough=mix(rough,.32,up*.6);base*=1.-.35*up*(1.-skin);}
+  if(wet>.01){float up=wet*(1.-night*.0);rough=mix(rough,.32,up*.6*(1.-hair));base*=1.-.35*up*(1.-skin);}
   around(spot,n,night,open,low,extra);extra*=base;
   float shut=mix(1.,make.x,.9);if(eye)shut=.75;open*=shut;walls*=shut;low*=mix(1.,shut,.8);
   float nl=dot(n,sunDir),gl=dot(g,sunDir),cover=max(nl,gl)>-.3?shadowAt(spot,g):0.;

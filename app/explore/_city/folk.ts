@@ -4,10 +4,11 @@ import type { Actor,Vehicle } from "../../../city/game";
 import type { Prop } from "../../../city/plan";
 import { specs } from "../../../city/ride";
 import { covered } from "../../../city/crowd";
-import { clamp,wrap } from "../../../city/spatial";
+import { callers,furniture,layout } from "../../../city/rooms";
+import { clamp,hash as seed,smooth,wrap } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
 import type { Caster } from "./daylight";
-import { HAND } from "./motion";
+import { HAND,HEAD } from "./motion";
 import { late,People,type Going,type Soul } from "./people";
 import { geometry } from "./rig";
 import type { Frame } from "./vehicles";
@@ -22,7 +23,7 @@ const habits:Record<string,string>={
 const barely=new Set(["surfer","lifeguard","gym","yogi"]);
 export const hash=(s:string)=>{let h=7;for(let i=0;i<s.length;i++)h=Math.imul(h,31)+s.charCodeAt(i)|0;h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39);return (h^h>>>15)>>>0};
 export const grain=1e4;
-const ahead=new T.Vector3(),m=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),hand=new T.Quaternion(),small=new T.Vector3().setScalar(1/grain),clear=new T.Matrix4().makeScale(0,0,0);
+const ahead=new T.Vector3(),m=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),hand=new T.Quaternion(),small=new T.Vector3().setScalar(1/grain),clear=new T.Matrix4().makeScale(0,0,0),up=new T.Vector3(0,1,0),tip=new T.Vector3(),low=new T.Vector3(),wide=new T.Vector3();
 const {abs,hypot,max,min}=Math;
 // Small things that are only ever in somebody's hand.
 class Things {
@@ -43,7 +44,7 @@ export const sweeper=()=>{const k=fine();k.rod([0,.06,-.34],[0,-.02,0],.016,"#2a
 export const parcel=()=>{const k=fine();k.box(0,0,0,.44,.3,.34,"#a87f52");k.box(0,.002,0,.07,.302,.342,"#d8c39a");k.box(.12,.151,.05,.13,.002,.1,"#f4efe2");return geometry(k.build())};
 // Everybody in town but the one you play. Bodies are sent for as people come near, the nearest first.
 export class Crowd {
-  people:People;wanted=new Map<string,number>();loading=0;clothes?:typeof Wear;closet?:Wear.Wardrobe;things:Record<string,Things>;group=new T.Group();seen=0;
+  people:People;wanted=new Map<string,number>();loading=0;clothes?:typeof Wear;closet?:Wear.Wardrobe;held=new Map<string,{since:number;seen:number}>();things:Record<string,Things>;group=new T.Group();seen=0;
   constructor(people:People,paint:T.Material){this.people=people;people.group.parent?.add(this.group);const cell=new Things(phone(),paint,this.group);this.things={phone:cell,text:cell,film:cell,drink:new Things(cup(),paint,this.group),pads:new Things(mitt(),paint,this.group),sweep:new Things(sweeper(),paint,this.group),parcel:new Things(parcel(),paint,this.group)};["#23262c","#7d2430","#2c5a6b"].forEach((c,i)=>{this.things["brolly"+i]=new Things(brolly(c)(),paint,this.group)})}
   get casters():Caster[]{return this.people.casters}
   // The clothes come after the first picture, like the bodies that wear them.
@@ -61,10 +62,12 @@ export class Crowd {
   }
   // Whoever is about to be looked at without a body of their own puts on one that is here, for good.
   private body(id:string,kind:string,d:number,time:number,name:string,x:number,z:number):Soul|undefined{
-    const {people}=this,cloth=this.clothes!;let w=this.look(id,kind,name,x,z,time,d,true),body=cloth.bodyOf(w.cast);
-    if(!people.casts.has(body)){if(w.own||people.casts.size<7)return;w=this.closet!.dress(id,kind,name,x,z,time,this.have);body=cloth.bodyOf(w.cast);if(!people.casts.has(body))return}
-    const old=people.souls.get(id);if(old?.wears===w)return old;
-    const b=people.soul(id,body,hash(id)%997/97);b.wears=w;b.sex=cloth.women.has(w.cast)?"f":"m";b.size=w.size;b.wide=w.wide;b.dyes=cloth.mixed(w,people.figures.get(body)?.tone);b.age=0;return b;
+    // Nobody comes out of thin air. Whoever has no body yet while the lens is on them waits until it looks away, unless they are some way off.
+    const {people}=this,cloth=this.clothes!,wait=this.held.get(id),held=wait&&wait.seen>people.frame-3?wait:undefined,stay=()=>{if(held)held.seen=people.frame;else this.held.set(id,{since:time,seen:people.frame})};let w=this.look(id,kind,name,x,z,time,d,true),body=cloth.bodyOf(w.cast);
+    if(!people.casts.has(body)){if(w.own||people.casts.size<7){stay();return}w=this.closet!.dress(id,kind,name,x,z,time,this.have);body=cloth.bodyOf(w.cast);if(!people.casts.has(body)){stay();return}}
+    if(held&&d<24&&time-held.since<(w.own?3:30)){stay();return}
+    this.held.delete(id);const old=people.souls.get(id);if(old?.wears===w){if(old.seen<people.frame-2&&d>55)old.age=0;return old}
+    const b=people.soul(id,body,hash(id)%997/97);b.wears=w;b.sex=cloth.women.has(w.cast)?"f":"m";b.size=w.size;b.wide=w.wide;b.dyes=cloth.mixed(w,people.figures.get(body)?.tone);b.age=held||d>55?0:9;return b;
   }
   // A few bodies at a time, the nearest first.
   private send(){
@@ -77,12 +80,13 @@ export class Crowd {
     const shown=(x:number,y:number,z:number,d:number)=>d<9||(x-at.x)*look.x+(y-at.y)*look.y+(z-at.z)*look.z>d*(eye.aspect>1?.32:.5)-3;
     const seats=new Set<string>();for(const c of game.cars)for(const id of [c.driver,c.mate])if(id&&id.length>4)seats.add(id);
     for(const c of game.cars){
-      const f=frames.get(c.id),own=c.id===h.ride;if(!own&&!dressed||!f?.mount||!own&&f.near>(specs[c.model].kind==="car"?people.small?24:42:far))continue;
+      const f=frames.get(c.id),own=c.id===h.ride;if(!own&&!dressed||!f?.mount||!own&&f.near>(specs[c.model].kind==="car"?people.small?58:70:far))continue;
       if(own||c.driver)this.rider(town,c,f,own?"zip":c.driver,false,own,dt,time,calm);if(c.mate)this.rider(town,c,f,c.mate,true,false,dt,time,calm);
     }
+    if(dressed&&people.frame%20===0)this.expect(town,time);
     for(let i=0;i<game.actors.length;i++){
-      if(!dressed)break;const a=game.actors[i];if(seats.has(a.id))continue;const d=hypot(a.x-at.x,a.y+1-at.y,a.z-at.z);if(d>far||!shown(a.x,a.y+1,a.z,d)){this.look(a.id,this.trade(a,town),a.name,a.x,a.z,time,d,false);continue}
-      const b=this.body(a.id,this.trade(a,town),d,time,a.name,a.x,a.z);if(b)this.actor(a,b,i,town,dt,time,calm,d);
+      if(!dressed)break;const a=game.actors[i];if(seats.has(a.id))continue;const d=hypot(a.x-at.x,a.y+1-at.y,a.z-at.z);if(d>far||!shown(a.x,a.y+1,a.z,d)){this.look(a.id,this.trade(a.id,a.kind,town.room?.kind),a.name,a.x,a.z,time,d,false);continue}
+      const b=this.body(a.id,this.trade(a.id,a.kind,town.room?.kind),d,time,a.name,a.x,a.z);if(b)this.actor(a,b,i,town,dt,time,calm,d);
     }
     if(h.state!=="ride"){
       const b0=h.board,c=b0?.out?game.vehicle(b0.car):undefined,f=c&&frames.get(c.id),on=c&&f?.mount&&hypot(h.x-c.x,h.z-c.z)<3;people.hero(town,dt,time,calm,seen,on&&f.mount!.door&&b0!.t>.45&&f.door>.02?this.edge(c,f,b0!.side,1):undefined,on&&specs[c.model].kind==="bike"?b0!.side:0);const b=people.souls.get("zip");if(seen&&b&&h.clip==="carry"&&town.jobs.now)this.hold(b,"parcel",h.x,h.y,h.z)}
@@ -90,11 +94,17 @@ export class Crowd {
     if(people.souls.size>260)for(const [id,s] of people.souls)if(s.seen<people.frame-600)people.souls.delete(id);
   }
   // Behind the counter of a kitchen stands a cook.
-  private trade(a:Actor,town:Town){const r=town.room?.kind;return !a.id.startsWith("clerk")?a.kind:r==="food"||r==="taco"?"cook":barely.has(a.kind)?"clerk":a.kind}
+  private trade(id:string,kind:string,room?:string){return !id.startsWith("clerk")?kind:room==="food"||room==="taco"?"cook":barely.has(kind)?"clerk":kind}
+  // Whoever is behind the door he walks up to has a body before he opens it.
+  private expect(town:Town,time:number){
+    if(town.room||!furniture.plan)return;const h=town.game.hero;let best=26,near:Town["doors"][number]|undefined;for(const d of town.doors){const far=hypot(d.x-h.x,d.z-h.z);if(far<best){best=far;near=d}}if(!near)return;
+    const x=near.x-Math.sin(near.yaw)*4,z=near.z-Math.cos(near.yaw)*4;
+    for(const [id,kind,name] of [["clerk:"+near.id,this.trade("clerk",layout(near.kind,seed(near.id,near.name)).clerk[0],near.kind),"Clerk"],...callers(near).map(([id,kind])=>[id,kind,"Guest"])])this.look(id,kind,name,x,z,time,best/9,true);
+  }
   private sunny?:Prop[];
   // Every other sunbed has somebody on it while the sun is out.
   private beds({game}:Town,at:T.Vector3,shown:(x:number,y:number,z:number,d:number)=>boolean,dt:number,time:number){
-    const {people}=this,far=people.small?26:44;
+    const {people}=this,far=people.small?56:62;
     for(const p of this.sunny??=game.plan.props.filter(p=>p.kind==="lounger")){
       if(abs(p.x-at.x)>far||abs(p.z-at.z)>far||game.gone.has(p))continue;const id="bed"+Math.round(p.x*7)+","+Math.round(p.z*7),k=hash(id);if(k%5<2)continue;const d=hypot(p.x-at.x,p.y+.5-at.y,p.z-at.z);if(d>far||d<1.2||!shown(p.x,p.y+.5,p.z,d))continue;
       const b=this.body(id,"bather",d,time,"",p.x,p.z);if(!b)continue;b.seen=people.frame;b.age+=dt;b.veil=1-b.age/.25;people.lounge(b,p.x,p.y,p.z,p.yaw,dt,time,d<18);people.show(b,p.x,p.y,p.z);
@@ -109,15 +119,19 @@ export class Crowd {
     const {people}=this,{game}=town,h=game.hero,go=hypot(a.vx,a.vz),says=a.said>game.time,down=a.state==="down"&&a.until-game.time>.8,near=d<26,wet=a.y<-.9&&!down;b.wait+=dt;b.seen=people.frame;
     const every=near||d<45&&go>.3?1:d<60?2:4;
     if((people.frame+i)%every===0||!b.fresh){
-      const g=going;Object.assign(g,{x:a.x,y:a.y,z:a.z,yaw:a.yaw,vx:a.vx,vy:a.vy,vz:a.vz,ground:abs(a.vy)<.6||a.state!=="down",air:0,state:down?"down":wet?"swim":"foot",says,swing:a.state==="fight"?a.swing:0,combo:hash(a.id)&1,calm,pads:a.clip==="pads"?town.games.pad.show:0,look:undefined,guard:a.state==="fight",clip:down||wet?undefined:this.doing(a,b,go,says,time,game.world.wet>.35&&!town.room)});
+      const g=going;Object.assign(g,{x:a.x,y:a.y,z:a.z,yaw:a.yaw,vx:a.vx,vy:a.vy,vz:a.vz,ground:abs(a.vy)<.6||a.state!=="down",air:0,state:down?"down":wet?"swim":"foot",says,swing:a.state==="fight"?a.swing:0,combo:hash(a.id)&1,calm,pads:a.clip==="pads"?town.games.pad.show:0,look:undefined,guard:a.state==="fight",clip:undefined,sea:false,hold:undefined,off:0});
+      // A car that comes too close empties their hands. They get out of its way, look after it, and only then go on with what they were at.
+      if(down||wet||a.state==="flee"||a.state==="fight"||a.state==="cower"||go>(a.pal?max(2.7,a.pace*1.9+.4):max(2.3,a.pace+.6)))b.scare=time;const shaken=time-b.scare<3.2;
+      if(!down&&!wet)g.clip=this.doing(a,b,go,says,time,game.world.wet>.35&&!town.room&&!this.sheltered(a,b,town,time),shaken);
       // Eyes go to whoever is talking to them, or to somebody who has just come close.
-      const p=a.pal,hx=h.x-a.x,hz=h.z-a.z,close=hx*hx+hz*hz;if(p&&a.state==="chat"){eyes.x=p.x;eyes.y=p.y+1.6;eyes.z=p.z;g.look=eyes}else if(near&&close<(a.fixed||a.state!=="stroll"?90:26)&&(says||a.fixed||a.state!=="stroll"||(time*.13+b.seed)%1<.6)){eyes.x=h.x;eyes.y=h.y+1.6;eyes.z=h.z;g.look=eyes}
+      const p=a.pal,hx=h.x-a.x,hz=h.z-a.z,close=hx*hx+hz*hz;if(shaken&&a.state!=="flee"&&close<2500){eyes.x=h.x;eyes.y=h.y+1;eyes.z=h.z;g.look=eyes}else if(p&&a.state==="chat"){eyes.x=p.x;eyes.y=p.y+1.6;eyes.z=p.z;g.look=eyes}else if(near&&close<(a.fixed||a.state!=="stroll"?90:26)&&(says||a.fixed||a.state!=="stroll"||(time*.13+b.seed)%1<.6)){eyes.x=h.x;eyes.y=h.y+1.6;eyes.z=h.z;g.look=eyes}
       people.carry(b,g,min(.1,b.wait),time,(x,z,y)=>game.world.floor(x,z,y),near);b.wait=0;
     }
-    if(d<16||b.fog||b.age<1)this.veil(b,a.x,a.y,a.z,h,dt);else b.veil=0;this.seen++;people.show(b,a.x,a.y,a.z);if(d<46&&b.act){const what=b.act==="brolly"?"brolly"+hash(a.id)%3:b.act==="carry"?"parcel":b.act;if(what in this.things&&(d<22||b.act!==what))this.hold(b,what,a.x,a.y,a.z)}
+    if(d<16||b.fog||b.age<1)this.veil(b,a.x,a.y,a.z,h,dt);else b.veil=0;this.seen++;people.show(b,a.x,a.y,a.z);b.open=clamp(b.open+(b.act==="brolly"?dt/.4:-dt/.22));
+    if(d<(people.small?46:90)&&b.open>0)this.shade(b,"brolly"+hash(a.id)%3,a.x,a.y,a.z);else{const what=b.act==="carry"?"parcel":b.act;if(d<(what==="parcel"?46:22)&&what in this.things)this.hold(b,what,a.x,a.y,a.z)}
   }
-  private doing(a:Actor,b:Soul,go:number,says:boolean,time:number,rain:boolean):string|undefined{
-    const calm=a.state==="stroll"||a.state==="chat"||a.state==="greet"||a.state==="still";if(rain&&calm&&!a.clip&&a.y>-.5&&covered(a))return "brolly";
+  private doing(a:Actor,b:Soul,go:number,says:boolean,time:number,rain:boolean,shaken:boolean):string|undefined{
+    const calm=a.state==="stroll"||a.state==="chat"||a.state==="greet"||a.state==="still";if(shaken&&!a.clip)return says&&go<3?"argue":a.state==="cower"?"crouch":undefined;if(rain&&calm&&!a.clip&&a.y>-.5&&covered(a))return "brolly";
     if(a.kind==="detector"&&a.state==="stroll"&&!says)return "sweep";
     const h=hash(a.id),talk=a.kind==="cop"||a.kind==="goon"||a.state==="fight"?"argue":h%3?"talk":"talk2";
     if(a.clip)return a.clip;
@@ -129,9 +143,19 @@ export class Crowd {
     if(go>.4)return h%7===0?"phone":undefined;
     const l=(habits[a.kind]??" look ").split(" "),turn=Math.floor((time+b.seed*7)/8.5);return l[hash(a.id+turn)%l.length]||undefined;
   }
+  // Nobody holds an umbrella up under a roof or a parasol.
+  private sheltered(a:Actor,b:Soul,{game}:Town,time:number){
+    if(time-b.checked>.7){b.checked=time;b.roof=!!game.world.hit(a.x,a.z,.25,a.y+2.1,14,0)||game.near(a.x,a.z,3).some(p=>(p.kind==="parasol"||p.kind==="stall"||p.kind==="cafe")&&!game.gone.has(p)&&hypot(p.x-a.x,p.z-a.z)<1.75*p.size)}return b.roof;
+  }
+  // An umbrella leans back over whoever is under it, and folds before it is put away.
+  private shade(b:Soul,what:string,x:number,y:number,z:number){
+    const {p}=b.out,r=HAND[1]*3,h=HEAD*3,k=smooth(b.open);tip.set(p[h]-.085-p[r],p[h+1]+.54-p[r+1],p[h+2]+.03-p[r+2]).normalize();if(k<1)tip.lerp(low.set(-.1,.5,.85),1-k).normalize();
+    q.set(b.turn[0],b.turn[1],b.turn[2],b.turn[3]);v.set(p[r]+.035,p[r+1]-.02,p[r+2]+.05).multiplyScalar(b.size).applyQuaternion(q);v.x+=x;v.y+=y;v.z+=z;
+    this.things[what].add(m.compose(v,q.multiply(hand.setFromUnitVectors(up,tip)),wide.set(.1+.9*k,1,.1+.9*k).multiplyScalar(1/grain)));
+  }
   // Put something in the right hand, or by the ear it is held to. Mitts go on both.
   private hold(b:Soul,what:string,x:number,y:number,z:number,side=1){
-    if(what==="pads"&&side)this.hold(b,what,x,y,z,0);const o=HAND[side],{w,p}=b.out,level=what==="sweep"||what==="parcel"||what.startsWith("brolly");hand.set(w[o*4],w[o*4+1],w[o*4+2],w[o*4+3]);q.set(b.turn[0],b.turn[1],b.turn[2],b.turn[3]);
+    if(what==="pads"&&side)this.hold(b,what,x,y,z,0);const o=HAND[side],{w,p}=b.out,level=what==="sweep"||what==="parcel";hand.set(w[o*4],w[o*4+1],w[o*4+2],w[o*4+3]);q.set(b.turn[0],b.turn[1],b.turn[2],b.turn[3]);
     if(level){const l=HAND[0]*3,r=o*3;if(what==="parcel")v.set((p[l]+p[r])/2,(p[l+1]+p[r+1])/2+.02,(p[l+2]+p[r+2])/2+.12);else v.set(p[r],p[r+1],p[r+2]+.06);v.multiplyScalar(b.size).applyQuaternion(q);v.x+=x;v.y+=y;v.z+=z;this.things[what].add(m.compose(v,q,small));return}
     v.set(what==="pads"?0:-.045,what==="pads"?0:-.085,what==="pads"?0:.03).applyQuaternion(hand);v.x+=p[o*3];v.y+=p[o*3+1];v.z+=p[o*3+2];v.multiplyScalar(b.size).applyQuaternion(q);v.x+=x;v.y+=y;v.z+=z;
     this.things[what].add(m.compose(v,q.multiply(hand),small));

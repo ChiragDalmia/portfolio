@@ -67,7 +67,7 @@ export function play(view:Scene,e:Event,game:Game){
   }
 }
 function speak(view:Scene,a:Actor,game:Game){
-  const own=cast.has(a.id),h=game.hero,d=Math.hypot(a.x-h.x,a.z-h.z),met=a.state!=="stroll"&&a.state!=="chat"&&d<9;
+  const own=cast.has(a.id),h=game.hero,d=Math.hypot(a.x-h.x,a.z-h.z);if(view.crowd?.held.has(a.id))return;const met=a.state!=="stroll"&&a.state!=="chat"&&d<9;
   // An upright phone has room for one of them at a time.
   const {talk}=view;if(!own&&talk.slim&&talk.pool.some(b=>b.rank&&b.who&&b.who!==a&&b.until>view.time))return;talk.say(a.say,own?"#fff3c4":"#ffffff",a,view.time,Math.max(1.5,a.said-game.time),{who:a,hold:own,big:own?1.35:d<5?1.1:met?1:.8,rank:own?2:met?1:0});
 }

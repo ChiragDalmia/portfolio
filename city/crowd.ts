@@ -107,10 +107,12 @@ export class Crowd {
         else if(foot&&level&&d<(brisk?8:5.5)&&g.time>a.hush&&this.talking<3){if(!brisk)this.pose(a,"greet",2.2);this.react(a,"near")}
       }
       else if(a.state==="still"&&foot&&level&&d<3.4&&!brisk&&g.time>a.hush&&this.talking<2){this.react(a,"near");a.hush+=5}
+      // Whoever has just jumped clear of a car stands and looks after it.
+      if(a.daze!>g.time&&a.state==="stroll"&&!busy){tx=tz=pace=0;face=true}
       // Anyone in the path of a fast car dives aside. A slow one gets the horn first.
       if(c&&!busy&&d<24&&Math.abs(dy)<2.4&&cv>1.5){
         const ahead=(-dx*c.vx-dz*c.vz)/cv,side=(-dx*c.vz+dz*c.vx)/cv,k=side>=0?1:-1;
-        if(cv>12&&ahead>0&&ahead<cv*.75&&Math.abs(side)<2.6){tx=c.vz*k;tz=-c.vx*k;pace=6;face=false;this.react(a,"car",false)}
+        if(cv>12&&ahead>0&&ahead<cv*.75&&Math.abs(side)<2.6){tx=c.vz*k;tz=-c.vx*k;pace=6;face=false;a.daze=g.time+2.4;this.react(a,"car",false)}
         else if(cv<=12&&ahead>1&&ahead<4+cv*.6&&Math.abs(side)<1.7){tx=c.vz*k;tz=-c.vx*k;pace=3;face=false;if(!this.horn&&specs[c.model].kind!=="bike"){this.horn=2.6;g.emit("honk",c,.7,c.model)}this.react(a,"honk",false)}
       }else if(brisk&&!busy&&a.state!=="fight"&&d<2.6&&level){
         const v=g.pace||1,ahead=(-dx*h.vx-dz*h.vz)/v,side=(-dx*h.vz+dz*h.vx)/v;if(ahead>0&&Math.abs(side)<.9){const k=side>=0?1:-1;tx=h.vz*k;tz=-h.vx*k;pace=3.6;face=false}
