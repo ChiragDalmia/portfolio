@@ -51,8 +51,8 @@ export class Lens {
   hit(force:number){this.shake=Math.min(1,Math.max(this.shake,force))}
   // Bowling is watched from behind the line, and from further down the lane while the ball runs.
   watch(lane:Bowl,game:Game,dt:number,aspect:number,calm:boolean){
-    const h=game.hero,z=line.z+5-(calm?0:clamp(lane.z*.8,0,12.6)),k=this.lane?1-Math.exp(-dt*(lane.phase==="aim"?3:6)):1;this.lane=true;this.still=true;
-    this.x+=(line.x-this.x)*k;this.y+=(h.y+2.7-this.y)*k;this.z+=(z-this.z)*k;this.yaw=Math.PI;this.pitch=.14;this.roll=this.shake=0;this.fov=aspect<1?72:52;this.inside=false;
+    const h=game.hero,z=line.z+5-(calm?0:clamp(lane.z*.8,0,12.6)),fov=aspect<1?72:52,k=this.lane&&this.fov===fov?1-Math.exp(-dt*(lane.phase==="aim"?3:6)):1;this.lane=true;this.still=true;
+    this.x+=(line.x-this.x)*k;this.y+=(h.y+2.7-this.y)*k;this.z+=(z-this.z)*k;this.yaw=Math.PI;this.pitch=.14;this.roll=this.shake=0;this.fov=fov;this.inside=false;
   }
   // How much of the way from one point to another is open, for a camera that is not on the hero.
   open(game:Game,x:number,y:number,z:number,dx:number,dy:number,dz:number,skip=0){

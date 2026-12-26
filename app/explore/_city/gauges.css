@@ -37,6 +37,9 @@
 .p-power{position:absolute;bottom:max(36px,env(safe-area-inset-bottom));left:50%;translate:-50% 0;width:min(340px,60vw);box-shadow:0 0 0 4px var(--ink);height:16px;border-radius:2px;overflow:hidden;background:linear-gradient(90deg,var(--grey) 25%,var(--paper) 25% 93%,var(--grey) 93%)}
 .p-power i{position:absolute;inset:0;background:var(--signal);transform-origin:0 50%;transform:scaleX(0)}
 /* What is said stands on top of the power bar, and the score of the throw on top of that. */
+/* Nobody needs the way to a lane he is standing in. */
+.p-hud[data-lane=true] .p-way{display:none}
+.p-hud[data-lane=true] .p-docket{font-size:1em}
 .p-hud[data-lane=true] .p-low{bottom:max(68px,env(safe-area-inset-bottom))}
 .p-hud[data-lane=true]:has(.p-line:not([hidden])) .p-note{bottom:150px}
 @media (max-aspect-ratio:4/5){

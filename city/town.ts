@@ -166,7 +166,7 @@ export class Town {
     }
   }
   // The words and the arrow on the screen.
-  get todo(){return this.bowl?"":this.school.todo||this.jobs.todo||this.story.todo||(this.idea?.text??"")}
+  get todo(){return this.bowl&&!this.story.uses?.includes("bowl")?"":this.school.todo||this.jobs.todo||this.story.todo||(this.idea?.text??"")}
   get goal():(Point&{y?:number})|undefined{if(this.room)return this.school.goal??(this.story.now?.indoors?this.story.goal:undefined);return this.jobs.now?this.jobs.goal:this.story.goal??(this.tip&&!this.game.parcels.has(this.tip.i)?this.tip:undefined)}
   get left(){const s=this.school.left;if(s>=0)return s;const {timed,n:{left:t}}=this.story;return !timed?this.jobs.left:Math.max(0,Math.ceil(t))}
   // What the music listens to.

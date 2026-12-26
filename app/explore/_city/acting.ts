@@ -103,11 +103,11 @@ type Carry={s:number;arm:(p:Pose,c:Cue,t:number)=>void;at:[number,number,number]
 const offer=(p:Pose)=>{p.arm(1,1.15,.06,.32,.02,-.05);p.arm(-1,-.08,.14,.35)};
 const talkTo=(c:Cue,p:Pose,s:number)=>{if(c.talks||c.clip==="argue"){p.arm(s,1.18,.24,2.12,.42);return true}return false};
 // Flat things are held by their lower edge, with the fingers behind and the picture outwards, and can be handed over.
-const gives=new Set<Hold>(["envelope","bill","sleeve","record","card","form","keys","photo","glasses"]),wide=new Set(["sleeve","form","can","account","record"]),both=(p:Pose,c:Cue,up:number,bend:number,w:number)=>each(s=>{if(s>0&&c.clip==="write")return;p.arm(s,up,.04,bend,w);p.level(s,-1.75)});
+const gives=new Set<Hold>(["envelope","bill","sleeve","record","card","form","keys","photo","glasses","clipboard"]),wide=new Set(["sleeve","form","can","account","record"]),both=(p:Pose,c:Cue,up:number,bend:number,w:number)=>each(s=>{if(s>0&&c.clip==="write")return;p.arm(s,up,.04,bend,w);p.level(s,-1.75)});
 export const carries:Record<Hold,Carry>={
   umbrella:{s:1,at:[0,0,0],turn:[-.06,0,.05],level:true,grip:1.25,arm(p,c,t){p.arm(1,.5,.08,1.72+.02*sin(t*1.7),.2);p.level(1,-PI/2)}},
   folded:{s:1,at:[0,0,0],turn:[PI-.1,0,.04],level:true,grip:1.25,arm(p){p.arm(1,.18,.2,.34,0);p.level(1,-.5)}},
-  clipboard:{s:-1,at:[.02,-.03,.02],turn:[-.8,PI-.14,0],level:true,grip:.9,arm(p,c){if(c.clip==="write"||c.clip==="read")p.arm(-1,.66,.08,1.5,.4,-.1);else p.arm(-1,.28,.05,1.66,.34)}},
+  clipboard:{s:-1,at:[.02,-.03,.02],turn:[-.8,PI-.14,0],level:true,grip:.9,arm(p,c){if(c.clip==="reach")p.arm(-1,1.1,.06,.5,.05,-.05);else if(c.clip==="write"||c.clip==="read")p.arm(-1,.66,.08,1.5,.4,-.1);else p.arm(-1,.28,.05,1.66,.34)}},
   bolt:{s:1,at:[0,0,0],turn:[.15,0,.1],level:true,grip:1.05,arm(p,c,t){p.arm(1,2.72+.03*sin(t*1.3),.1,.3,.04);p.level(1,-PI/2);p.add(2,-.1)}},
   phone:{s:1,at:[0,-.02,0],turn:[-.6,PI,0],level:true,grip:.95,arm(p,c){if(c.clip==="phone")return;p.arm(1,.72,.05,1.52,.34);p.level(1,-1.9);p.add(2,.26)}},
   // Held low in both hands, and looked at for longer than a picture takes.
@@ -329,6 +329,8 @@ export function carried(b:Puppet,hold:string,m:T.Matrix4,dt:number,prop:Puppet){
   if(hold==="envelope"&&k.clip==="carry"){v.set(.032,-.062,.004).applyMatrix4(b.byName.get("HandL")!.transform);grab.add(v).multiplyScalar(.5);grab.x-=sheets.envelope.x;grab.y-=.03}
   let [x,y,z]=c.turn;
   if(k.clip==="phone"&&hold==="phone"){x=.25;y=s*1.35;z=s*.12}
+  // Held out to be signed, it faces whoever has to sign.
+  if(k.clip==="reach"&&hold==="clipboard"){x=-.35;y=.14}
   if((hold==="mic"||hold==="megaphone")&&k.key.includes("says")){x=hold==="mic"?-.75:-.06;y=hold==="mic"?-.25:0}
   // The detector sweeps with the shoulders of whoever is listening to it.
   if(hold==="detector"){const m=b.byName.get("Chest")!.transform.elements;y=Math.atan2(m[8],m[10])*1.25}
