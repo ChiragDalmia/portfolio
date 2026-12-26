@@ -159,7 +159,7 @@ export class Story {
     // Whoever is close enough to be seen leaves on foot.
     const list=g.city?.actors??g.actors,keep=list.filter(a=>{if(!this.extras.has(a.id))return true;if(far(a))return false;Object.assign(a,{fixed:false,state:"stroll",walk:6,clip:undefined,hold:undefined});return true});if(g.city)g.city.actors=keep;else g.actors=keep;this.extras.clear();
     for(const id of this.fleet){const c=g.vehicle(id);if(c&&h.ride===id&&cut){h.ride="";h.state="foot"}else if(!c||h.ride===id)continue;c.driver=c.mate="";c.goal=undefined;c.keep=false;if(far(c)){g.cars=g.cars.filter(o=>o!==c);if(g.city)g.city.cars=g.city.cars.filter(o=>o!==c)}else c.left=g.time;this.fleet.delete(id)}
-    for(const [id,[,,x,z,yaw]] of Object.entries(lead)){const a=this.who(id);if(far(a)&&far({x,z}))this.put(id,x,z,yaw)}
+    for(const [id,[,,x,z,yaw]] of Object.entries(lead)){const a=this.who(id);a.size=undefined;if(far(a)&&far({x,z}))this.put(id,x,z,yaw)}
   }
 
   // A set is only taken down once nobody can see it.

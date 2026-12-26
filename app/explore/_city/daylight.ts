@@ -127,7 +127,7 @@ export class Shadows {
     if(!on)return;
     // Quantized light. A second of game time moves it by less than a texel.
     const d=light.sunDir.value;
-    this.dir.set(Math.round(d.x*700)/700,Math.max(.11,Math.round(d.y*700)/700),Math.round(d.z*700)/700).normalize();
+    this.dir.set(Math.round(d.x*700)/700,Math.max(.07,Math.round(d.y*700)/700),Math.round(d.z*700)/700).normalize();
     const reach=room?room*2.4:high>27?430:this.small?150:225;
     const fx=Math.round(focus.x/40)*40,fz=Math.round(focus.z/40)*40;
     const key=[this.dir.x,this.dir.y,this.dir.z].map(n=>n.toFixed(4)).join()+"/"+fx+"/"+fz+"/"+version+"/"+reach;

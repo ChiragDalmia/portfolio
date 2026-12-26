@@ -18,7 +18,7 @@ const up=(s:Story,name:string)=>{const p=s.game.sets.get(name);s.stale.delete(na
 export function corners(s:Story):Spot[]{
   const g=s.game,b=book(s),h=g.hero,out:Spot[]=[],free=idle(s,g);if(!s.sets.frames||g.city)return out;waiting(s);
   for(const [name,p] of Object.entries(places)){
-    // The last morning borrows the tenth cart, and the notice goes up after the first night.
+    // The last scene borrows the tenth cart, and the notice goes up after the first night.
     if(name==="tenth"&&s.started&&s.mission?.id==="wanted"||name==="notice"&&!s.done&&!s.index){if(name==="notice")s.strike(name);continue}
     // A floor on top of a lighthouse is seen from a long way off.
     const d=gap(p,h),is=g.sets.has(name),far=name==="view"?430:150;if(d<far){if(!is||s.stale.has(name)){up(s,name);s.move(name,{on:false,...p})}}else if(is&&d>far+60)s.strike(name);

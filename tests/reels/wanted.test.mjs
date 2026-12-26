@@ -31,7 +31,7 @@ export const play=(h,from=0)=>{
   for(let i=from;i<acts.length;i++){assert.equal(s.step,i,"at step "+s.step+" instead of "+i);acts[i]();if(!s.done&&s.step===i)b.step()}
 };
 const everything=mission.steps.length;
-test("the last morning plays from the shutter to the road, watched to the end",()=>{
+test("the last scene plays from the shutter to the road, watched to the end",()=>{
   const r=through("wanted",h=>{play(h);h.b.wait(2)},{seconds:240,films:"watch"}),lines=r.lines;console.log("watched",r.time.toFixed(0)+" s");
   assert.ok(r.time>110&&r.time<200,"it took "+r.time);assert.equal(r.retries,0);assert.equal(new Set(lines).size,lines.length,"a line was said twice");
   for(const id of ["open-1","open-2","sign-1",...[1,2,3,4,5,6,7,8,9].map(n=>"queue-"+n),"taxi-1","taxi-2","taxi-3",...[1,2,3,4].map(n=>"bill-"+n),"clap-1","clap-2","clap-3","drive-1","drive-2","drive-3","end-1"])assert.ok(lines.includes("wanted-"+id),id+" was not said");
@@ -54,18 +54,28 @@ test("the camera shows whoever is talking in the queue, on a wide screen and a t
   }
   assert.equal(seen.size,7,[...seen].join());
 });
-test("Khan holds the bill at the end he reads from, for as long as it is up",()=>{
-  const h=open("wanted",{take:9,limit:200,films:"watch"}),{story:s,game:g,b}=h;b.press("Talk to Khan",()=>s.who("khan"),walk);let n=0;
-  while(s.step<11){b.step();const p=g.sets.get("account");if(!p||!s.film)continue;const a=[s.who("khan"),s.who("invoice")].find(a=>a.clip==="read"&&Math.hypot(a.x-p.x,a.z-p.z)<.5);n++;
+test("whoever has the bill holds it at the end that is read from, and once it is signed it never goes back to Khan",()=>{
+  const h=open("wanted",{take:9,limit:200,films:"watch"}),{story:s,game:g,b}=h;b.press("Talk to Khan",()=>s.who("khan"),walk);let n=0,signed=false;
+  while(s.step<11){b.step();const p=g.sets.get("account"),k=s.who("khan"),i=s.who("invoice");signed||=p?.t===1;
+    if(signed&&s.film&&!p){assert.equal(k.hold,undefined,"Khan still has something in his hands");assert.ok(["account","bill"].includes(i.hold),"Invoice has lost the bill")}
+    if(!p||!s.film)continue;const a=[s.who("khan"),s.who("invoice")].find(a=>a.clip==="read"&&Math.hypot(a.x-p.x,a.z-p.z)<.5);n++;
     assert.ok(a,"nobody holds the paper at "+s.film.i);assert.ok(Math.abs(Math.atan2(Math.sin(a.yaw-p.yaw),Math.cos(a.yaw-p.yaw)))<.05,a.id+" has turned away from the paper")}
-  assert.ok(n>600);
+  assert.ok(n>600);assert.ok(signed,"nobody signed");
+});
+test("it is one golden evening, from the first picture to the last",()=>{
+  const h=open("wanted",{limit:240,films:"watch"});assert.equal(mission.hour,18.3);for(const step of mission.steps)for(const shot of step.film??[])assert.equal(shot.hour,undefined,"a shot has a clock of its own");play(h);
+});
+test("Khan is in the picture, in front of everything, when he hands over the scene",()=>{
+  const h=open("wanted",{take:9,limit:240,films:"watch"}),{story:s,game:g,b}=h;play({...h,film(){let seen=0;while(s.film){b.step();const f=s.film;if(f&&s.line?.id==="wanted-clap-3")for(const aspect of [2,.46]){
+    const [x,,z,tx,,tz]=f.view(s,false,aspect),a=s.who("khan"),k=Math.hypot(tx-x,tz-z),on=q=>((q.x-x)*(tx-x)+(q.z-z)*(tz-z))/k,side=q=>Math.abs((q.x-x)*(tz-z)-(q.z-z)*(tx-x))/k;seen++;
+    assert.ok(on(a)>1&&side(a)<.5,"he is out of the picture");for(const o of [...g.actors,g.hero])assert.ok(o===a||!o.id&&o!==g.hero||on(o)<.4||on(o)>on(a)||side(o)>on(o)*.35,(o.id??"he")+" stands in front of him")}}if(s.step===13)assert.ok(seen,"he never said it")}},9);
 });
 test("the taxi never comes through the camera on the way out, and the road ahead of it is clear at the end",()=>{
   const h=open("wanted",{take:13,limit:200,films:"watch"}),{story:s,game:g,b}=h;b.press("Open the clapperboard",at(spots.read),walk);while(s.step<15)b.step();write(h);
   while(!s.done){b.step();const f=s.film,c=g.vehicle("taxi");if(!f||s.step!==16||!f.i)continue;for(const aspect of [2,.46]){const l=f.view(s,false,aspect);if(!l)continue;const [x,y,z]=l,d=Math.hypot(x-c.x,z-c.z);assert.ok(d>2.4||y>c.y+3,"the lens is "+d.toFixed(1)+" m from the taxi in shot "+f.i);for(const o of g.cars)assert.ok(o===c||f.i===1||y>o.y+3.4||Math.hypot(x-o.x,z-o.z)>2.2,"the lens goes through "+o.model+" in shot "+f.i)}}
   const c=g.riding,x=Math.sin(c.yaw),z=Math.cos(c.yaw);for(const o of g.cars)if(o!==c){const ahead=(o.x-c.x)*x+(o.z-c.z)*z;assert.ok(!(ahead>0&&ahead<25&&Math.abs((o.x-c.x)*z-(o.z-c.z)*x)<1.8),"something stands in front of him")}
 });
-test("skipping every film leaves the same morning",()=>{const r=through("wanted",h=>play({...h,quick:true}),{seconds:200});console.log("skipped",r.time.toFixed(0)+" s");assert.equal(r.town.game.hero.ride,"taxi");assert.ok(r.town.story.done)});
+test("skipping every film leaves the same evening",()=>{const r=through("wanted",h=>play({...h,quick:true}),{seconds:200});console.log("skipped",r.time.toFixed(0)+" s");assert.equal(r.town.game.hero.ride,"taxi");assert.ok(r.town.story.done)});
 for(const [i,step] of mission.steps.entries())if(step.mark&&i)test("it can start cold from step "+i,()=>{
   const h=open("wanted",{take:i,limit:220});assert.equal(h.story.step,i);assert.ok(Math.hypot(h.game.hero.x-step.mark[0],h.game.hero.z-step.mark[1])<1,"the mark is inside something");play(h,i);assert.ok(h.log.won)});
 test("everybody finds their place, and nobody is left walking",()=>{
