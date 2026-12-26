@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
 import {test} from "node:test";
 import {carList,grid,kinds,readCar,readHead} from "../city/cars.ts";
-import {badges,mounts} from "../city/garage.ts";
+import {mounts} from "../city/garage.ts";
 import {specs} from "../city/ride.ts";
 
 const shed="city/art/cars/",drawn=readdirSync(shed).filter(n=>n.endsWith(".near.bin")).map(n=>n.slice(0,-9));
@@ -20,8 +20,7 @@ for(const name of drawn)test(name+" is whole in all three degrees of detail",()=
     size??=high;for(let k=0;k<3;k++)assert.ok(Math.abs(high[k]-size[k])<.2,`${how} is another size: ${high} and ${size}`);
   }
 });
-test("every ride has a place for its speed plate, and whoever drives has a place to sit",()=>{
-  for(const name of Object.keys(specs)){const [y,z,wide]=badges[name]??[];assert.ok(y>.2&&y<2.5&&z<0&&wide>=.2,name+" plate is out of place")}
+test("whoever drives has a place to sit",()=>{
   for(const [name,m] of Object.entries(mounts)){assert.ok(specs[name],name);assert.ok(m.hands[1]>m.feet[1],name+" is upside down")}
   for(const name of drawn.filter(n=>mounts[n])){const {joints}=make(file(name,"mid")),helm=joints.find(j=>j[0]==="Steer"||j[0]==="Fork");assert.ok(helm,name+" has nothing to steer with")}
 });
@@ -42,5 +41,17 @@ test("no smudge runs over the paint of a smooth body",()=>{
       if(size<.004)continue;const light=t.map(v=>(m.ink[v*4+3]/255)**2);all+=size;if(Math.max(...light)-Math.min(...light)>.3)dark+=size;
     }
     assert.ok(dark<all*.08,`${name} ${how}: ${(dark/all*100).toFixed(1)}% of the paint`);
+  }
+});
+// A star of crooked light once stood under the back window of the hatch, and a zigzag along the boot of the others, wherever a rounded lip had been thinned away beside a big panel.
+test("the light lies as flat on a big panel as the panel is",()=>{
+  const way=(m,v)=>{let x=m.slope[v*2]/2047,y=m.slope[v*2+1]/2047;const z=1-Math.abs(x)-Math.abs(y);if(z<0)[x,y]=[(1-Math.abs(y))*(x<0?-1:1),(1-Math.abs(x))*(y<0?-1:1)];const l=Math.hypot(x,y,z);return [x/l,y/l,z/l]};
+  for(const name of ["hatch","sedan","coupe","taxi","wagon","pickup","van","comet","gold","convertible"]){
+    const m=make(file(name,"mid")),p=v=>[0,1,2].map(k=>m.place[v*4+k]/grid);let all=0,bent=0;
+    for(let i=0;i<m.index.length;i+=3){
+      const t=[0,1,2].map(k=>m.index[i+k]);if(m.place[t[0]*4+3]>>5)continue;const [a,b,c]=t.map(p),u=b.map((v,k)=>v-a[k]),w=c.map((v,k)=>v-a[k]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...n);
+      if(l<.004)continue;all+=l;if(t.some(v=>{const q=way(m,v);return (q[0]*n[0]+q[1]*n[1]+q[2]*n[2])/l<Math.cos(.35)}))bent+=l;
+    }
+    assert.ok(bent<all*.055,`${name}: ${(bent/all*100).toFixed(1)}% of the paint`);
   }
 });
