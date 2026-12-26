@@ -210,8 +210,8 @@ export class Play {
   back=()=>void this.store.back().then(stale=>{if(stale&&!this.gone)location.reload()});
   keep(now=false){
     if(!this.ready)return;const t=this.town,s=this.save,h=t.game.hero,d=t.room?.door,{name}=s,{bed,film}=this.story;Object.assign(s,t.save());s.name=name&&t.name;
-    // Somebody indoors comes back to the doorstep, and somebody the camera is moving about does not wake up where it left him.
-    if(bed)s.at={x:bed[0],z:bed[1],yaw:bed[2]};else if(!film&&(d||h.state==="foot"&&h.ground&&h.y<40)){const {x,y,z,yaw}=d??h;s.at={x,y,z,yaw}}
+    // Somebody indoors comes back to the doorstep, and somebody the camera is moving about does not wake up where it left him, nor on the roof over the start of a scene.
+    if(bed)s.at={x:bed[0],y:7,z:bed[1],yaw:bed[2]};else if(!film&&(d||h.state==="foot"&&h.ground&&h.y<40)){const {x,y,z,yaw}=d??h;s.at={x,y,z,yaw}}
     void this.store.save(s,now);
   }
   leave(place?:string){if(this.leaving)return;this.leaving=true;this.keep(true);if(document.pointerLockElement)document.exitPointerLock();this.canvas.style.transition=this.calm?"none":"opacity .32s ease";this.canvas.style.opacity="0";setTimeout(()=>{if(!this.gone)this.props.exit(place)},this.calm?0:330)}
