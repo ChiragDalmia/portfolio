@@ -88,7 +88,7 @@ function made(dye:number,paint:RGB,person:boolean){
 }
 // Vertex data for a model: the joint and dye each vertex follows, and normals that run
 // smoothly over every bend and break at every crease.
-export function jointed(data:ModelData&{made?:Uint8Array;low?:Uint16Array}){
+export function jointed(data:ModelData&{made?:Uint8Array;low?:Uint16Array;lean?:Uint8Array}){
   const n=data.vertices,count=data.indices,from=new Int16Array(data.geometry,0,n*3),ink=new Uint8Array(data.geometry,n*6,n*4),order=new Uint16Array(data.geometry,n*10,count),owner=new Uint8Array(n),person=data.joints.some(j=>j.name==="Head");
   // A sheet may run from one joint to the next, so its slope is taken with every joint where it hangs.
   const rest=new Float32Array(data.joints.length*3);
@@ -107,7 +107,7 @@ export function jointed(data:ModelData&{made?:Uint8Array;low?:Uint16Array}){
     flat[i]=y*r-z*q;flat[i+1]=z*p-x*r;flat[i+2]=x*q-y*p;long[i]=Math.sqrt(flat[i]*flat[i]+flat[i+1]*flat[i+1]+flat[i+2]*flat[i+2]);
     for(let k=i+2;k>=i;k--){const o=spot[order[k]];next[k]=head[o];head[o]=k}
   }
-  const index=new Uint16Array(count),first=new Int32Array(n).fill(-1),more=new Int32Array(count),places=new Int16Array(count*3),paint=new Uint8Array(count*4),facing=new Int8Array(count*4),joint=new Uint8Array(count),dye=new Uint8Array(count);let total=0;
+  const index=new Uint16Array(count),first=new Int32Array(n).fill(-1),more=new Int32Array(count),places=new Int16Array(count*3),paint=new Uint8Array(count*4),facing=new Int8Array(count*4),joint=new Uint16Array(count),dye=new Uint8Array(count);let total=0;
   for(let i=0;i<count;i++){
     const v=order[i],t=i-i%3,x=flat[t],y=flat[t+1],z=flat[t+2],crease=(data.made?.15:.62)*(long[t]||1);let u=0,w=0,o=0;
     for(let k=head[spot[v]];k>=0;k=next[k]){
@@ -119,7 +119,7 @@ export function jointed(data:ModelData&{made?:Uint8Array;low?:Uint16Array}){
     if(at<0){
       at=total++;more[at]=first[v];first[v]=at;const p=at*3,q=at*4,m=v*3,c=v*4;
       for(let j=0;j<3;j++)places[p+j]=from[m+j];for(let j=0;j<4;j++)paint[q+j]=ink[c+j];
-      facing[q]=u;facing[q+1]=w;facing[q+2]=o;facing[q+3]=(data.made?.[v]??made(data.dye[v],[ink[c],ink[c+1],ink[c+2]],person))*5;joint[at]=owner[v];dye[at]=data.dye[v];
+      facing[q]=u;facing[q+1]=w;facing[q+2]=o;facing[q+3]=(data.made?.[v]??made(data.dye[v],[ink[c],ink[c+1],ink[c+2]],person))*5;joint[at]=owner[v]+32*(data.lean?.[v]??0);dye[at]=data.dye[v];
     }
     index[i]=at;
   }

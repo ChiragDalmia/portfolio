@@ -163,10 +163,14 @@ void main(){
   bend=facing.xyz;
   vec4 local=vec4(position,1.);
   #ifdef BONES
-    int b=int(joint+.1)*3;
-    vec4 at=vec4(position*ratio,1.);
-    local=vec4(dot(cell(b),at),dot(cell(b+1),at),dot(cell(b+2),at),1.);
-    bend=vec3(dot(cell(b).xyz,bend),dot(cell(b+1).xyz,bend),dot(cell(b+2).xyz,bend));
+    // The bone, and over 32 how many 64ths of the way to the next one, which turns about the same point. What lies between keeps most of its distance from that point: less and the arm is pinched, more and its skin crosses itself.
+    int b=int(joint+.1),far=b/32;b=(b-far*32)*3;
+    vec4 at=vec4(position*ratio,1.),p=cell(b),q=cell(b+1),r=cell(b+2);
+    float span=0.;vec3 hub=vec3(p.w,q.w,r.w);
+    if(far>0){float k=float(far)/64.;span=length(p.xyz)*length(at.xyz);p=mix(p,cell(b+3),k);q=mix(q,cell(b+4),k);r=mix(r,cell(b+5),k);}
+    local=vec4(dot(p,at),dot(q,at),dot(r,at),1.);
+    if(far>0)local.xyz=hub+(local.xyz-hub)*pow(span/max(1e-5,length(local.xyz-hub)),.6);
+    bend=vec3(dot(p.xyz,bend),dot(q.xyz,bend),dot(r.xyz,bend));
     if(dye>.1)ink*=cell(96+int(dye+.1)).rgb;
   #endif
   #ifdef USE_INSTANCING
@@ -279,7 +283,11 @@ void main(){
   if(dot(face,v)>0.)face=-face;
   vec3 n=dot(bend,bend)<.2?face:normalize(bend);
   #if !defined(SWAY)&&!defined(BLADE)
-    if(dot(n,face)<0.)n=-n;
+    float square=dot(n,face);if(square<0.)n=-n;
+    #ifdef BONES
+      // Where a joint bends cloth out of its own smooth shading, the cloth itself says which way it faces. Nothing flips from light to dark at an edge.
+      n=normalize(mix(face,n,smoothstep(0.,.5,abs(square))));
+    #endif
   #endif
   vec3 base=pigment;
   #ifdef CARDS

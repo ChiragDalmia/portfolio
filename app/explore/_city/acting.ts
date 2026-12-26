@@ -64,23 +64,31 @@ function say(p:Pose,c:Cue){const t=c.calm?0:c.t,f=speaks[c.who];if(f)f(p,t);else
 
 // ---- The moves a scene can ask for. `n` is seconds since it was asked. `g` is the hand that is free.
 type Move=(p:Pose,c:Cue,t:number,n:number,g:number)=>void;
-const seat=(p:Pose,c:Cue,back:number,z=.36)=>{p.shift(0,.535/c.size-p.hip,-.02);p.set(0,-back*.5);p.foot(-1,z/c.size+.02,0,0,.05);p.foot(1,z/c.size-.03,0,0,.05)};
+// Short legs keep their knees bent, so the feet come in.
+const seat=(p:Pose,c:Cue,back:number,z=.36)=>{p.shift(0,.535/c.size-p.hip,-.02);p.set(0,-back*.5);const down=.535/c.size-p.ankle,l=min(z/c.size,Math.sqrt(max(0,(.9*(p.thigh+p.shin))**2-down*down)));p.foot(-1,l+.02,0,0,.05);p.foot(1,l-.03,0,0,.05)};
+// A hand lies on its own thigh, `on` of the way to the knee, wherever leg and back have gone. Called last. Stout legs lift it, and so does a long skirt.
+let stout=0;
+const lay=(p:Pose,s:number,on=.66)=>{
+  const {a,thigh:L}=p,h=a[0],c=h+a[3],f=-a[s<0?9:27]-h,z=on*L*sin(f)+(.1+stout)*cos(f)-.09*sin(h)-.335*sin(c),y=-on*L*cos(f)+(.1+stout)*sin(f)-.09*cos(h)-.335*cos(c),d=clamp(Math.hypot(z,y),.12,.485);
+  const bend=PI-Math.acos((.26**2+.23**2-d*d)/(2*.26*.23)),up=Math.atan2(z,-y)-Math.acos(clamp((.26**2+d*d-.23**2)/(2*.26*d),-1,1)),way=.23*sin(bend),inward=clamp(.06/way,0,.4);
+  p.arm(s,up+c,(inward*way-.05)/(.26+.23*cos(bend)),bend,inward,f-up-bend-.12);p.a[(s<0?8:14)*3+1]=-s*1.25;
+};
 const moves:Record<Clip,Move>={
   sit(p,c,t){
-    const b=sin(t*1.7)*.01;seat(p,c,.1);p.set(1,.06+b,.03*sin(t*.4));p.set(2,-.02);each(s=>p.arm(s,.5,.1,.62,.2,.1));
-    if(c.who==="khan"){p.foot(1,.3,.0,0,.12);p.foot(-1,.42,0,0,.1);p.set(1,-.12+b);p.arm(-1,.2,.5,.9,.1);p.arm(1,.52,.12,.72,.2)}
+    const b=sin(t*1.7)*.01;seat(p,c,.1);p.set(1,.06+b,.03*sin(t*.4));p.set(2,-.02);
+    if(c.who==="khan"){p.foot(1,.3,.0,0,.12);p.foot(-1,.42,0,0,.1);p.set(1,-.12+b);p.arm(-1,.2,.5,.9,.1)}
     if(c.who==="vale"){p.a[27]-=.18;p.a[28]=0;p.leg(1,1.72,-.3,1.25,.3);each(s=>p.arm(s,.52,-.02,1.02,.55))}
-    if(c.who==="gupta")each(s=>p.arm(s,.5,.2,.85,.3));
+    else each(s=>{if(s>0||c.who!=="khan")lay(p,s)});
   },
   slump(p,c,t){const b=sin(t*1.3)*.012;seat(p,c,-.12,.42);p.shift(0,0,.05);p.set(1,.52+b);p.set(2,.34+b,.06*sin(t*.3));each(s=>{p.arm(s,.95-b,.06,.95,.3,.2)})},
   lean(p,c,t){const b=sin(t*1.5)*.01;p.shift(0,-.055,.12);p.set(0,-.16);p.foot(1,.24,0,0,.03);p.foot(-1,-.12,.2,.35,.03);p.set(1,-.03+b);p.set(2,.16,.14*sin(t*.4));if(!c.hold)crossed(p,t);else p.arm(-1,.05,.2,.9,.5)},
   arms(p,c,t){stand(p,t,{wide:.055,calm:c.calm});crossed(p,t);p.add(1,-.03);p.look(.08*sin(t*.5),.02)},
   shrug(p,c,t,n){const k=beat(n,0,.28)*(1-beat(n,1.15,1.7));rest(p,c);if(k>0){each(s=>{const o=s<0?18:36;for(const [i,v] of [[0,-.38],[1,s*.55],[2,s*.34],[3,-1.62],[6,.5]])p.a[o+i]=mix(p.a[o+i],v,k)});p.add(1,-.03*k);p.look(.1*k,-.05*k,.2*k);p.shift(0,.012*k)}},
-  point(p,c,t,_n,g){stand(p,t,{wide:.05,calm:c.calm});p.foot(g,.16,0,0,.03);p.foot(-g,-.12,0,0,.05);p.add(1,.05,-g*.22);p.arm(g,1.5+.012*sin(t*2.2),.06,.08,.02);p.arm(-g,-.1,.2,.6,.1);p.look(g*.18)},
+  point(p,c,t,_n,g){stand(p,t,{wide:.05,calm:c.calm});p.foot(g,.16,0,0,.03);p.foot(-g,-.12,0,0,.05);p.add(1,.05,-g*.22);p.arm(g,1.38+.012*sin(t*2.2),.06,.08,.02,-.08);p.arm(-g,-.1,.2,.6,.1);p.look(g*.18)},
   wave(p,c,t,_n,g){stand(p,t,{calm:c.calm});const w=sin(t*7.5);p.arm(g,2.35,.42+.12*w,.55+.18*w,0,-.1);p.a[(g<0?8:14)*3+2]=.3*w;p.add(1,-.03,0,-g*.05);p.look(0,-.06,g*.05)},
   clap(p,c,t){stand(p,t,{calm:c.calm});const w=c.calm?.5:.5+.5*sin(t*13);each(s=>p.arm(s,.86,.0,1.28,.5-.24*w,.05));p.look(0,-.02+.02*w)},
   bow(p,c,_t,n){const k=beat(n,.05,.75)*(1-beat(n,1.7,2.5));stand(p,0,{wide:-.02,calm:true});p.shift(0,-.02*k,-.1*k);p.set(0,.55*k);p.foot(-1,0,0,0,-.01);p.foot(1,0,0,0,-.01);p.set(1,.32*k);p.set(2,.12*k);p.arm(-1,mix(0,-.55,k),.14,mix(.25,.9,k),-.5*k);p.arm(1,mix(0,.75,k),.05,mix(.25,1.45,k),.85*k)},
-  kneel(p,c,t){p.shift(0,.47-p.hip,.02);p.foot(-1,.33,0,0,.05);p.foot(1,-.35,.045,1.2,.04);p.set(1,.14+.012*sin(t*1.6));p.set(2,.1);if(c.hold){p.arm(-1,.72,.12,.75,.1);p.arm(1,.55,.12,1.0,.3)}else{p.arm(-1,.5,.06,.6,.1);p.arm(1,.12,.14,.5,.2)}},
+  kneel(p,c,t){p.shift(0,.47-p.hip,.02);p.foot(-1,.33,0,0,.05);p.foot(1,-.35,.045,1.2,.04);p.set(1,.14+.012*sin(t*1.6));p.set(2,.1);if(c.hold){p.arm(-1,.72,.12,.75,.1);p.arm(1,.55,.12,1.0,.3)}else{lay(p,-1,.8);p.arm(1,.12,.14,.5,.2)}},
   write(p,c,t){if(!c.calm)p.shift(.01*sin(t*.5),0);stand(p,t*.4,{wide:.03,calm:true});p.arm(-1,.62,.1,1.55,.42,-.1);const w=c.calm?0:sin(t*9)*.035*(sin(t*1.1)>-.6?1:0);p.arm(1,.78+w*.4,.06,1.5+w,.62+w,.25);p.add(1,.08);p.look(-.1,.4+.03*sin(t*1.1))},
   // With nothing in his hands he is reading what lies in front of him, and leans on it.
   read(p,c,t){stand(p,t*.5,{wide:.03,calm:c.calm});each(s=>c.hold?p.arm(s,.72,.06,1.32,.36,-.1):p.arm(s,.5,.1,.34,.06,-.1));p.add(1,c.hold?.05:.17);p.look(.05*sin(t*1.4),.38)},
@@ -162,7 +170,7 @@ export function play(p:Pose,b:Puppet,c:Cue){
   if(c.go>.35){
     // On the move only the arms are asked for. The legs know what to do.
     if(c.clip==="push")each(s=>p.arm(s,1,.02,.6,.02,-.5));else if(c.clip==="carry")each(s=>p.arm(s,.55,.08,1.28,.12,.1));else if(c.clip==="phone")p.arm(g,1.02,.62,2.38,.42);
-  }else if(c.clip)moves[c.clip](p,c,t,m.since,g);
+  }else if(c.clip){stout=max(0,-(b.byName.get("FingerL")?.at.y??0)-.0896)*3+(c.who==="gupta"?.11:0);moves[c.clip](p,c,t,m.since,g)}
   else key=rest(p,c);
   // Talking moves the arms, unless they already have a job.
   if(c.talks){if(c.go<.35&&!(c.clip&&jobs.has(c.clip)))say(p,c);key+="says"}
@@ -196,7 +204,7 @@ export function ride(p:Pose,b:Puppet,c:Cue,slide:number,surge:number,pillion:boo
 
 // ---- Faces.
 type Look={to?:{x:number;y:number;z:number};x:number;y:number;z:number;yaw:number;talks:boolean;dt:number;t:number;calm:boolean;who:string;asleep?:boolean};
-const q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1),v=new T.Vector3(),s3=new T.Vector3();
+const q=new T.Quaternion(),e=new T.Euler(),one=new T.Vector3(1,1,1),size=one.clone(),v=new T.Vector3(),s3=new T.Vector3();
 const lids:Record<string,number>={pip:.2,khan:.13,vale:.1,skeet:.16,ferro:.14,gupta:.06,nana:.04};
 export const grip=(b:Puppet,k:number,dt:number)=>{const m=mind(b);for(const i of [0,1])m.grip[i]+=(k-m.grip[i])*min(1,dt*12)};
 // Runs after the bones are set and before anything is worked out from them.
@@ -225,12 +233,12 @@ export function follow(b:Puppet,leap=0){
     const j=J[i],n=j.name,hand=n[n.length-1]==="L"?0:1,s=hand?1:-1;
     if(n.startsWith("Finger"))j.q.setFromEuler(e.set(0,0,-s*m.grip[hand]));
     else if(n.startsWith("Tip"))j.q.setFromEuler(e.set(0,0,-s*m.grip[hand]*1.15));
-    // Front tails ride the thigh, out to the side as well. Back tails trail it, or are sat on.
-    else if(n.startsWith("Coat")){const a=n[5]?thigh(n[5]):(thigh("L")+thigh("R"))/2,front=n[4]==="F",out=front?max(.02,s*turn(n[5]).z+.015):.05,x=front?min(0,a)*.8:min(0,a)<-1.1?a*.96:max(0,a)*.9+.12*min(0,a);j.q.setFromEuler(e.set(x+(front?-leap*.3:leap),0,s*out+s*.05*abs(leap)))}
-    // The top of a sleeve goes half the way with the arm.
-    else if(n.startsWith("Sleeve")){const k=b.byName.get("Arm"+n[6])!;j.q.identity().slerp(k.q,.5);j.at.copy(k.at)}
+    // Front tails ride the thigh, out to the side as well. Back tails trail it, or are sat on. Over a knee the cloth gathers, so no corner stands out past it.
+    else if(n.startsWith("Coat")){const a=n[5]?thigh(n[5]):(thigh("L")+thigh("R"))/2,front=n[4]==="F",out=front?max(.02,s*turn(n[5]).z+.015):.05,x=front?min(0,a)*.8:min(0,a)<-1.1?a*.96:max(0,a)*.9+.12*min(0,a);j.q.setFromEuler(e.set(x+(front?-leap*.3:leap),0,s*out+s*.05*abs(leap)));size.set(1,front?1-.24*smooth(-x*1.1-.3):1,1)}
+    // Where a sleeve is sewn in: at the shoulder, but it never turns.
+    else if(n.startsWith("Sleeve"))j.at.copy(b.byName.get("Arm"+n[6])!.at);
     else continue;
-    j.transform.compose(j.at,j.q,one).premultiply(J[D[i].parent].transform);
+    j.transform.compose(j.at,j.q,size).premultiply(J[D[i].parent].transform);size.copy(one);
   }
 }
 

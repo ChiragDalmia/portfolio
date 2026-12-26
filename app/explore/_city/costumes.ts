@@ -1,7 +1,7 @@
 import { rgb,type Paint,type RGB,type XYZ } from "../../../city/mesh";
 import type { ModelData } from "../../../city/model";
 import { clamp,mix,smooth } from "../../../city/spatial";
-import { arm,blend,body,bristle,chrome,cloth,enamel,fin,flesh,gloss,hair,hand,head,hump,leg,lock,mane,metal,neck,pelvis,rubber,shoe,sides,start,tone,type Parts,type Skin,wood,yoke } from "./figures";
+import { arm,blend,body,bristle,chrome,cloth,enamel,fin,flesh,gloss,hair,hand,head,hump,leg,lock,mane,metal,neck,pelvis,rubber,shoe,sides,start,tone,type Parts,type Skin,wood,worn,yoke } from "./figures";
 
 const {sin,cos,PI,abs,max,min}=Math;
 const each=(f:(s:number)=>void)=>sides.forEach(f);
@@ -84,9 +84,10 @@ export const suits:Record<string,()=>Sculpting>={
     yield;each(s=>{c.pen(p.chest,cloth,"#0f1013");c.ball(s*.027,p.H+.462,.107,.024,.017,.011,.8,10,6,(x,y,z)=>[x,y*(.55+.45*x*s),z])});c.brick(0,p.H+.462,.111,.016,.02,.018);
     yield;each(s=>{const i=s<0?0:1;arm(p,s,{c:black,loose:1.14,to:.2,cuff:[1.05,rgb("#eee8da"),0,.02]});hand(p,s,{glove:"#1f2024",m:rubber});
       leg(p,s,{c:black,top:.088,knee:.066,hem:.062,to:p.shin-.02,stripe:["#34353d",.13,0]});shoe(p,s,{kind:"boot",c:"#1b1a1c",sole:"#0f0f11",shaft:.13,m:rubber});
-      // Guards strapped on over the good trousers.
-      const guard=(J:number,z:number,w:number,h:number,y=0)=>{c.on(J).pen(J,gloss,hard);c.ball(0,y,z,w,h,.034,.75,14,10,(x,y,q)=>[x,y,max(-.4,q)*(1-.1*abs(y)),tone(rgb(hard),abs(y)>.45&&abs(y)<.62?.7:1)]);c.pen(J,rubber,strap);for(const e of [-.62,.62])c.tube(Array.from({length:17},(_,n)=>{const a=n/16*PI*2,r=w*1.06;return [sin(a)*r,y+h*e,cos(a)*r*1.04,.004,.0105] as [number,number,number,number,number]}),6,[0,0,1],false)};
-      guard(p.l.Knee[i],.052,.062,.084,-.012);guard(p.l.Elbow[i],-.05,.05,.066,-.008);
+      // Hard guards on the good trousers.
+      // Each is a shell bent round the limb, a finger clear of the cloth and turned in at its edge.
+      const guard=(J:number,f:number,r:number,h:number,y=0)=>{c.on(J).pen(J,gloss,hard).sheet(15,11,(u,v,n,k)=>{const rim=n===0||n===14||k===0||k===10,w=u*2-1,e=v*2-1,a=w*1.25*(1-.26*e*e),q=r+(rim?-.012:.006+.012*(1-w*w)*(1-e*e));return [f*sin(a)*q,y-e*h,f*cos(a)*q,tone(rgb(hard),!rim&&abs(e)>.5&&abs(e)<.7?.7:1)]})};
+      guard(p.l.Knee[i],1,.076,.084,-.012);guard(p.l.Elbow[i],-1,.073,.062,-.012);
       c.on(p.l.Hand[i]).pen(p.l.Hand[i],gloss,hard).brick(s*.022,-.05,0,.012,.05,.07,.4)});
     yield;pelvis(p,black,{belt:[strap,"#9a9da2"]});return fin(p,"invoice");
   },
@@ -161,7 +162,7 @@ export const suits:Record<string,()=>Sculpting>={
     yield;B.wrap({grow:.021,from:-.02,to:.095,rows:7,cols:34,fold:.002});B.sew(8,7,.017,(u,v)=>[(u*2-1)*mix(.12,.075,v),mix(.03,.25,v),.004],-1);
     yield;each(s=>{B.strap(s*.088,.0165,.021,.3,.2,-s*.012);c.pen(p.chest,metal,"#c99a3e").brick(...B.face(s*.09,.315,.03),.03,.026,.008);c.pen(p.chest,cloth,denim)});c.pen(p.chest,metal,"#b9c0c7").brick(...B.face(.03,.27,.034),.01,.075,.007);c.pen(p.chest,rubber,"#c2452f").brick(...B.face(-.02,.27,.034),.01,.06,.007);
     yield;each(s=>{const i=s<0?0:1;arm(p,s,{bare:[skin],c:rose,to:.14,loose:1.3,fold:.004});hand(p,s,{glove:"#8a5d33",m:cloth});leg(p,s,{c:denim,top:.1,knee:.078,hem:.074,fold:.005,to:p.shin-.05});shoe(p,s,{kind:"boot",c:"#5e3b26",sole:"#241a14",shaft:.12,m:rubber});c.on(p.l.Elbow[i]).pen(p.l.Elbow[i],cloth,"#a5743f").tube([[0,-.165,0,.043],[0,-.235,0,.034]],14,[0,0,1],false)});
-    yield;pelvis(p,denim,{grow:.013});return fin(p,"nana");
+    yield;pelvis(p,denim,{grow:.013,to:.05});return fin(p,"nana");
   },
   *ferro(){
     const p=start(1.18,1.14,.75,1.04,1.1,1.0,1.06),B=body(p),{c}=p,skin="#ad7f66",navy=rgb("#1b2942"),gold="#d3a13c",cream=rgb("#e6dfcf"),L=.97,k=head(p,{skin,jaw:1.12,long:L,brow:1.5,cheek:1.4,age:1,nose:[1.05,1.4,1],eye:[.92,.84,-.2,1],iris:"#4b7389",brows:[1.9,-.1,1,"#d9d3c7"],lips:[.8,.9,.2],beard:["#d9d3c7",(x,y,a)=>a<0?0:smooth((.1+.06*smooth((x-.05)/.03)-y)/.012)*(1-hump(y-.0675,.006)*(x<.02?1:0))*(y>.09&&x<.03?0:1)]});
@@ -178,8 +179,8 @@ export const suits:Record<string,()=>Sculpting>={
     yield;c.pen(p.chest,cloth,cream);B.wrap({grow:.006,from:.2,to:.49,rows:9,cols:26,fold:.002});
     yield;const gap=(y:number)=>y>.24?-.012+.086*smooth((y-.24)/.2):-.012+.05*smooth((-.04-y)/.16);coat(p,B,{c:navy,grow:.02,hem:-.2,x:gap,rows:28,cols:50,fold:.003,flare:y=>.036*smooth((.06-y)/.2)});
     yield;lapels(p,B,{c:tone(navy,1.12),x:gap,low:.245,g:.025,wide:.085,notch:.5,up:1.35});each(s=>{c.o=[0,0,0];c.k=1;for(const y of [.225,.145,.065])button(p,B,s*(.06+.02*(y-.06)),y,.031,gold,.012,chrome);
-      const i=s<0?0:1;c.o=[0,0,0];c.k=1;const top=p.l.Sleeve[i];c.pen(top,cloth,gold).sheet(7,9,(u,v)=>{const [x,y]=yoke(p,s,mix(.15,.82,u),.012),z=v*2-1,w=.03+.014*smooth(u*1.4);return [x,y-.012*z*z-(abs(z)>.99?.01:0),z*w,tone(rgb(gold),abs(z)>.7?1.12:.95)]});
-      c.pen(top,cloth,tone(rgb(gold),1.05));for(let n=0;n<11;n++){const a=(n/10-.5)*2.7,[x,y]=yoke(p,s,.8,.01),q=.02*cos(a),z=.046*sin(a);c.tube([[x+s*(q-.012),y-.01*sin(a)**2,z,.0062],[x+s*(q+.002),y-.02-.01*sin(a)**2,z*1.06,.0055],[x+s*(q+.007),y-.044-.008*sin(a)**2,z*1.1,.004]],6)}
+      const i=s<0?0:1;c.o=[0,0,0];c.k=1;c.pen(p.chest,cloth,gold).sheet(7,9,(u,v)=>{const e=mix(.15,.82,u),[x,y]=yoke(p,s,e,.012),z=v*2-1,w=.03+.014*smooth(u*1.4);return [x,y-.012*z*z-(abs(z)>.99?.01:0),z*w,tone(rgb(gold),abs(z)>.7?1.12:.95),worn(p,i,e)]});
+      c.pen(worn(p,i,.8),cloth,tone(rgb(gold),1.05));for(let n=0;n<11;n++){const a=(n/10-.5)*2.7,[x,y]=yoke(p,s,.8,.01),q=.02*cos(a),z=.046*sin(a);c.tube([[x+s*(q-.012),y-.01*sin(a)**2,z,.0062],[x+s*(q+.002),y-.02-.01*sin(a)**2,z*1.06,.0055],[x+s*(q+.007),y-.044-.008*sin(a)**2,z*1.1,.004]],6)}
       arm(p,s,{c:navy,loose:1.16,to:.21,cuff:[1.02,cream,0,.014]});c.on(p.l.Elbow[i]).pen(p.l.Elbow[i],cloth,gold);for(const y of [-.15,-.172])c.tube([[0,y+.004,0,.0655*(.45+.55*p.b.li)],[0,y-.004,0,.0655*(.45+.55*p.b.li)]],16,[0,0,1],false);
       hand(p,s,{skin});leg(p,s,{c:cream,top:.095,knee:.07,hem:.066,fold:.003,to:p.shin-.08});shoe(p,s,{kind:"boot",c:"#17181c",sole:"#0e0f12",shaft:.17,m:rubber})});
     yield;pelvis(p,cream);return fin(p,"ferro");
@@ -194,10 +195,10 @@ export const suits:Record<string,()=>Sculpting>={
     // The tail swings by itself.
     yield;const t=c.bone("Tail",p.head,[0,c.bones[p.head].at[1]+.225*L*p.b.big,-.125*p.b.big]);c.on(t,1).pen(t,mane,pink);for(let i=0;i<9;i++){const a=i*2.4,r=i?.022:0,x=sin(a)*r,z=cos(a)*r*.8-.02;c.tube([[x*.3,.01,z*.3,.014],[x*1.1,-.05,z-.028,.021],[x*1.35,-.15,z-.034,.022],[x*1.1,-.25,z-.02,.017],[x*.7,-.33-.03*sin(i*3),z*.7-.006,.004]].map((q,n)=>[...q,q[3],tint(i,n)] as [number,number,number,number,number,RGB]),7)}
     yield;c.pen(t,cloth,"#b23a34").tube([[0,.012,-.006,.02],[0,-.012,-.022,.02]],10);
-    yield;c.pen(p.chest,cloth,amber);B.wrap({grow:.009,from:-.02,to:.375,rows:16,cols:40,fold:.0025,hem:1,paint:(_a,y)=>y>.36?tone(amber,.75):undefined,j:undefined});each(s=>B.strap(s*.086,.017,.002,.335,.335,s*.012));
+    yield;c.pen(p.chest,cloth,amber);B.wrap({grow:.009,from:.03,to:.375,rows:15,cols:40,fold:.0025,hem:1,dip:a=>.075*smooth((abs(sin(a))-.62)/.36)});each(s=>B.strap(s*.086,.017,.0035,.352,.352,s*.012));
     yield;c.pen(p.chest,cloth,"#f0d9a4");B.sew(9,4,.011,(u,v)=>[(u*2-1)*.075,.25+v*.03+.012*sin(u*PI*3),.002]);
     yield;each(s=>{const i=s<0?0:1;arm(p,s,{bare:[skin]});hand(p,s,{skin,glove:"#2b2c33",half:skin,m:rubber});leg(p,s,{c:blue,bare:[skin],short:.19,top:.09,fold:.003});shoe(p,s,{kind:"boot",c:"#2a2d36",sole:"#c9c0ac",shaft:.15,m:rubber});c.on(p.l.Elbow[i]).pen(p.l.Elbow[i],cloth,"#b23a34").tube([[0,-.17,0,.034],[0,-.205,0,.033]],14,[0,0,1],false)});
-    yield;pelvis(p,blue,{grow:.006,belt:["#5a3b28","#c9ccd1"]});c.pen(p.hips,rubber,"#5a3b28").brick(.165*p.b.hi,p.H+.01,.01,.05,.1,.11,.4);return fin(p,"moxie");
+    yield;pelvis(p,blue,{grow:.016,to:.08,belt:["#5a3b28","#c9ccd1"]});c.pen(p.hips,rubber,"#5a3b28").brick(.165*p.b.hi,p.H+.01,.01,.05,.1,.11,.4);return fin(p,"moxie");
   },
   *skeet(){
     const p=start(.94,.78,0,.88,.88,1.12,1.0),B=body(p),{c}=p,skin="#b58b73",plum=rgb("#3a2f49"),slime=rgb("#6f9a45"),ink=rgb("#1f2027"),L=1.02,k=head(p,{skin,jaw:.84,wide:.94,long:L,cheek:1.6,brow:1.2,nose:[1.1,.86,1.1],eye:[1.06,1,-.5,1],iris:"#7d8a3a",brows:[1.1,-.9,.6,"#4b5a2c"],lips:[.7,1,-.4]});
@@ -208,7 +209,7 @@ export const suits:Record<string,()=>Sculpting>={
     yield;c.pen(p.head,cloth,slime).sheet(41,11,(u,v)=>{const a=(u*2-1)*PI*.97,y=mix(.112,.0,v)+.012*cos(a)*(1-v)-.01*(1-v)*max(0,-cos(a)),yy=clamp(y,.03,.2),[w,f,b]=k.part(yy),q=(f+b)/2+.004,g=.009+.008*hump(a,.35)*(1-v)+.0022*sin(a*13+v*9)-(v===0?.005:0)+.012*v;const x=Math.sign(a)*abs(sin(a))**.88*(w+g),z=cos(a)>0?q+cos(a)**.88*(f-q+g):q-abs(cos(a))**.88*(q-b+g);return [x,y*L,cos(a)>.3?max(z,k.front(x*.9,yy,.0105)[2]):z,tone(slime,.93+.1*sin(a*13+v*9)),y<.07&&cos(a)>.2?p.half:p.head]});
     yield;{const z=-k.part(.08)[2]-.016;c.ball(0,.076*L,z,.017,.014,.012,.8,10,6);each(s=>c.tube([[0,.076*L,z-.004,.006,.005],[s*.022,.062*L,z-.016,.013,.004],[s*.034,.02,z-.012,.017,.003]],8,[0,0,1]))}
     yield;const gap=(y:number)=>-.01+.097*smooth((y-.18)/.25);c.o=[0,0,0];c.k=1;c.pen(p.chest,cloth,ink);B.wrap({grow:.004,from:-.02,to:.47,rows:12,cols:26,fold:.002});coat(p,B,{c:plum,grow:.02,hem:-.04,x:gap,rows:20,fold:.005,m:rubber,flare:y=>.012*hump(y-.03,.05)});lapels(p,B,{c:tone(plum,1.2),x:gap,low:.2,g:.025,wide:.07,notch:.4,up:1.7,m:rubber});c.pen(p.chest,chrome,"#8f959d");B.sew(3,12,.024,(u,v)=>[(u-.5)*.008,mix(-.03,.185,v),.002]);
-    yield;each(s=>{const i=s<0?0:1;for(let n=0;n<4;n++){const j=n>1?p.l.Sleeve[i]:p.chest;c.on(j);c.o=[0,0,0];c.k=1;c.pen(j,chrome,"#b8bdc4");const [x,y]=yoke(p,s,n*.24,.012);c.sheet(7,3,(u,_v,_i,r)=>[x+sin(u*PI*2)*[.009,.007,0][r]+s*.012*(r/2),y+[-.006,.006,.034][r],cos(u*PI*2)*[.009,.007,0][r]-.004],true)}
+    yield;each(s=>{const i=s<0?0:1;for(let n=0;n<4;n++){c.o=[0,0,0];c.k=1;c.pen(worn(p,i,n*.24),chrome,"#b8bdc4");const [x,y]=yoke(p,s,n*.24,.012);c.sheet(7,3,(u,_v,_i,r)=>[x+sin(u*PI*2)*[.009,.007,0][r]+s*.012*(r/2),y+[-.006,.006,.034][r],cos(u*PI*2)*[.009,.007,0][r]-.004],true)}
       c.pen(p.chest,chrome,"#b8bdc4").tube(Array.from({length:8},(_,n)=>{const t=n/7;return [...B.face(s*mix(.075,0,t),mix(.4,.27,t**.8),.022),.0038] as [number,number,number,number]}),6);
       arm(p,s,{c:plum,loose:1.14,to:.215,fold:.005,m:rubber,cuff:[1.02,tone(plum,.7),0,.018]});hand(p,s,{glove:"#26272e",half:skin,m:rubber});leg(p,s,{c:ink,top:.078,knee:.056,hem:.046,fold:.004,stack:1.2,to:p.shin-.1});shoe(p,s,{kind:"boot",c:"#1b1b20",sole:"#4b5a2c",shaft:.17,m:rubber})});
     yield;pelvis(p,ink,{belt:["#26201d","#b8bdc4"]});return fin(p,"skeet");
@@ -232,7 +233,7 @@ export const suits:Record<string,()=>Sculpting>={
     yield;const open=(y:number)=>.004+.07*smooth((y-.41)/.05);lapels(p,B,{c:tone(shirt,1.03),x:open,low:.4,g:.016,wide:.05,notch:0,up:1.15});
     // The badge: a face, a name, and the wrong year.
     yield;const cord=rgb("#9c3a34");each(s=>c.pen(p.chest,cloth,cord).tube([[...B.face(s*.066,.445,.028),.0065,.0022],[...B.face(s*.062,.37,.034),.0065,.0022],[...B.face(s*.04,.27,.033),.0065,.0022],[...B.face(s*.006,.182,.034),.0065,.0022]],6));{const [x,y,z]=B.face(.004,.125,.036);c.pen(p.chest,chrome,"#a9adb2").brick(x,y+.05,z,.016,.02,.006,.4);c.pen(p.chest,enamel,"#ece7da").brick(x,y,z,.062,.088,.004,.2);c.pen(p.chest,enamel,"#4b6072").brick(x,y+.031,z+.0022,.062,.018,.002,0);c.pen(p.chest,enamel,"#c79a82").ball(x,y+.004,z+.0025,.0105,.0125,.0015,1,12,4);c.pen(p.chest,enamel,"#c4708e").ball(x,y+.0125,z+.003,.0125,.0075,.0015,1,12,4);c.pen(p.chest,enamel,"#7d776c");for(const e of [0,1])c.brick(x,y-.021-e*.008,z+.0022,.04-e*.012,.0035,.001,0)}
-    yield;each(s=>{const i=s<0?0:1;arm(p,s,{bare:[skin],c:shirt,loose:1.34,to:.25,fold:.0065});c.on(p.l.Elbow[i]).pen(p.l.Elbow[i],cloth,tone(shirt,1.03)).tube([[0,.012,0,.061],[0,-.012,0,.0645],[0,-.036,0,.0635],[0,-.052,0,.0655],[0,-.066,0,.058]],16,[0,0,1]);hand(p,s,{skin});if(s<0)c.on(p.l.Elbow[i]).pen(p.l.Elbow[i],rubber,"#26282e").tube([[0,-.196,0,.031],[0,-.214,0,.0305]],14,[0,0,1],false);
+    yield;each(s=>{const i=s<0?0:1;arm(p,s,{bare:[skin],c:shirt,loose:1.34,to:.25,fold:.0065,seam:tone(vest,.84)});c.on(p.l.Elbow[i]).pen(p.l.Elbow[i],cloth,tone(shirt,1.03)).tube([[0,.012,0,.061],[0,-.012,0,.0645],[0,-.036,0,.0635],[0,-.052,0,.0655],[0,-.066,0,.058]],16,[0,0,1]);hand(p,s,{skin});if(s<0)c.on(p.l.Elbow[i]).pen(p.l.Elbow[i],rubber,"#26282e").tube([[0,-.196,0,.031],[0,-.214,0,.0305]],14,[0,0,1],false);
       leg(p,s,{c:slacks,top:.081,knee:.071,hem:.066,fold:.005,stack:1,to:p.shin+.006});shoe(p,s,{c:s<0?"#c9c2b2":"#c4bcaa",sole:"#e4ddcd",lace:s<0?"#efe9dc":"#c4708e",toe:"#ddd6c6"})});
     yield;pelvis(p,slacks,{to:.02});c.pen(p.hips,enamel,"#e8d26a").brick(...B.face(-.085,-.005,.03),.05,.05,.004,.1);return fin(p,"pip");
   },

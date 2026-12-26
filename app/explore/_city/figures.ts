@@ -4,8 +4,8 @@ import { clamp,mix,smooth } from "../../../city/spatial";
 
 // The people the camera comes close to. Each is modelled as whole sheets of cloth and skin over the same skeleton
 // the street wears, with eyes, lids, brows, a jaw and fingers of their own. Made after the city is open.
-const {cloth,skin:flesh,hair:mane,rubber,chrome,coat:gloss,metal,wood,paint:enamel}=stuff,{sin,cos,PI,abs,hypot,max,min,sign,sqrt}=Math,sides=[-1,1] as const;
-export type Made=ModelData&{made:Uint8Array;low:Uint16Array};
+const {cloth,skin:flesh,hair:mane,rubber,chrome,coat:gloss,metal,wood,paint:enamel}=stuff,{sin,cos,atan,PI,abs,floor,hypot,max,min,round,sign,sqrt}=Math,sides=[-1,1] as const;
+export type Made=ModelData&{made:Uint8Array;low:Uint16Array;lean:Uint8Array};
 // Every other line of a sheet, for a shadow or a figure across the street.
 const thin=(n:number,loop=false)=>{const l=[];for(let i=0;i<n;i+=n>4?2:1)l.push(i);if(!loop&&l[l.length-1]!==n-1)l.push(n-1);return l};
 type Dot=[x:number,y:number,z:number,c?:RGB,j?:number,d?:number,m?:number];
@@ -26,6 +26,7 @@ export class Clay {
   pen(j:number,m:number,c:Paint,d=0){this.j=j;this.m=m;this.c=rgb(c);this.d=d;return this}
   // Work in the space of one bone, at a size.
   on(j:number,k=1){this.o=this.bones[j].at;this.k=k;this.j=j;return this}
+  // A bone and a part of the way to the next one, in small steps: 7.5 hangs halfway between bones 7 and 8.
   dot([x,y,z,c=this.c,j=this.j,d=this.d,m=this.m]:Dot){const {o,k}=this;this.at.push(o[0]+x*k,o[1]+y*k,o[2]+z*k);this.ink.push(c[0],c[1],c[2]);this.dye.push(d);this.own.push(j);this.mat.push(m);return this.own.length-1}
   tri(a:number,b:number,c:number){this.ix.push(a,b,c)}
   sheet(nu:number,nv:number,f:(u:number,v:number,i:number,k:number)=>Dot,loop=false){
@@ -49,12 +50,12 @@ export class Clay {
   }
   brick(x:number,y:number,z:number,w:number,h:number,d:number,e=.22){this.ball(x,y,z,w/2,h/2,d/2,e,12,6)}
   done(name:string,size:XYZ):Made{
-    const n=this.own.length,scale=6000,first=this.bones.map(()=>0),order=new Uint16Array(n),to=new Uint16Array(n),count=this.ix.length,geometry=new ArrayBuffer(n*10+count*2),pos=new Int16Array(geometry,0,n*3),ink=new Uint8Array(geometry,n*6,n*4),dye=new Uint8Array(n),made=new Uint8Array(n);
+    const n=this.own.length,scale=6000,first=this.bones.map(()=>0),order=new Uint16Array(n),to=new Uint16Array(n),count=this.ix.length,geometry=new ArrayBuffer(n*10+count*2),pos=new Int16Array(geometry,0,n*3),ink=new Uint8Array(geometry,n*6,n*4),dye=new Uint8Array(n),made=new Uint8Array(n),lean=new Uint8Array(n),own=this.own.map(floor);
     if(n>65535)throw new Error(name+" has too many corners");
-    for(const o of this.own)first[o]++;const count0=[...first];for(let i=0,at=0;i<first.length;i++){at+=count0[i];first[i]=at-count0[i]}const next=[...first];this.own.forEach((o,i)=>{order[next[o]++]=i});
+    for(const o of own)first[o]++;const count0=[...first];for(let i=0,at=0;i<first.length;i++){at+=count0[i];first[i]=at-count0[i]}const next=[...first];own.forEach((o,i)=>{order[next[o]++]=i});
     const joints:Joint[]=this.bones.map(({name,parent,at},i)=>({name,parent,offset:parent<0?at:at.map((v,k)=>v-this.bones[parent].at[k]) as XYZ,first:first[i],count:count0[i]}));
-    order.forEach((v,i)=>{to[v]=i;const b=this.bones[this.own[v]].at;for(let k=0;k<3;k++){pos[i*3+k]=Math.round((this.at[v*3+k]-b[k])*scale);ink[i*4+k]=this.ink[v*3+k]}dye[i]=this.dye[v];made[i]=this.mat[v]});
-    new Uint16Array(geometry,n*10,count).set(this.ix.map(i=>to[i]));return {name,scale,vertices:n,indices:count,geometry,joints,size,dye,made,low:Uint16Array.from(this.low,i=>to[i])};
+    order.forEach((v,i)=>{to[v]=i;const b=this.bones[own[v]].at;for(let k=0;k<3;k++){pos[i*3+k]=Math.round((this.at[v*3+k]-b[k])*scale);ink[i*4+k]=this.ink[v*3+k]}dye[i]=this.dye[v];made[i]=this.mat[v];lean[i]=round((this.own[v]-own[v])*64)});
+    new Uint16Array(geometry,n*10,count).set(this.ix.map(i=>to[i]));return {name,scale,vertices:n,indices:count,geometry,joints,size,dye,made,lean,low:Uint16Array.from(this.low,i=>to[i])};
   }
 }
 const cross=(a:XYZ,b:XYZ):XYZ=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=(v:XYZ):XYZ=>{const l=hypot(...v)||1;return [v[0]/l,v[1]/l,v[2]/l]};
@@ -155,9 +156,10 @@ export function lock(p:Parts,k:Skin,way:[a:number,t:number,out:number][],w:numbe
   p.c.on(p.head,p.b.big).pen(p.head,mane,c,d).tube(pts.map((q,i)=>{const e=i/(n-1),r=sin(PI*(.14+.83*e))**.75;return [...q,w*r,th*r,tone(c,.82+.3*e)] as [...XYZ,number,number,RGB]}),thin*2,up);
 }
 // The neck grows out of the trunk in one piece, from as far down as a collar is open.
+// A thick neck shows behind the head when it nods, so its top is closed.
 export function neck(p:Parts,skin:Paint|undefined,r=1,low=.4){
-  const {c,b,H}=p,g=b.big,B=body(p),top=neckline+.062*g,ys=[...Array.from({length:Math.ceil((.4-low)/.03)},(_,i)=>low+i*.03),.4,.425,.445,.46,.474,.487,.5,.514,.53,.55,top];B.flat();c.pen(p.chest,flesh,skin??"#ffffff",skin?0:3);
-  c.sheet(26,ys.length,(u,_v,_i,n)=>{const a=u*PI*2,y=ys[n],k=smooth((y-.462)/.056),q=B.at(a,min(y,.505),-.002),w=.056*g*r,d=.058*g*r,cord=.004*hump(abs(sin(a))-.62,.18)*max(0,cos(a))*hump(y-.5,.05);return [mix(q[0],sin(a)*(w+cord),k),H+y,mix(q[2],cos(a)*(d+cord)-.013,k),tone(c.c,1-.12*hump(a>PI?a-PI*2:a,.12)*smooth((.4-y)*12)),y<.49?p.chest:p.head]},true);
+  const {c,b,H}=p,g=b.big,B=body(p),top=neckline+.062*g,ys=[...Array.from({length:Math.ceil((.4-low)/.03)},(_,i)=>low+i*.03),.4,.425,.445,.46,.474,.487,.5,.514,.53,.55,top,top+.012];B.flat();c.pen(p.chest,flesh,skin??"#ffffff",skin?0:3);
+  c.sheet(26,ys.length,(u,_v,_i,n)=>{const a=u*PI*2,y=ys[n],k=smooth((y-.462)/.056),q=B.at(a,min(y,.505),-.002),shut=n===ys.length-1?.1:1,w=.056*g*r*shut,d=.058*g*r*shut,cord=.004*hump(abs(sin(a))-.62,.18)*max(0,cos(a))*hump(y-.5,.05);return [mix(q[0],sin(a)*(w+cord),k),H+y,mix(q[2],cos(a)*(d+cord)-.013,k),tone(c.c,1-.12*hump(a>PI?a-PI*2:a,.12)*smooth((.4-y)*12)),y<.49?p.chest:p.head]},true);
 }
 // Trunk: half width, front and back at each height above the hip joint.
 const trunk=(b:Build)=>{const w=(b.hi+b.wa)/2,q=(b.wa+b.sh)/2,d=b.sh>1.3?1.12:.94+.06*b.sh,B=b.belly;return [[-.15,.13*b.hi,.07,-.085],[-.1,.158*b.hi,.094,-.112],[-.05,.168*b.hi,.102+B*.02,-.12],[.02,.16*w,.102+B*.07,-.11],[.09,.15*b.wa,.1+B*.1,-.096],[.18,.157*q,(.108+B*.08)*d,-.1*d],[.27,.177*b.sh,(.122+B*.03+b.bust*.03)*d,-.113*d],[.33,.18*b.sh,.118*d,-.116*d],[.375,.174*b.sh,.104*d,-.111*d],[.408,.16*b.sh,.088*d,-.1*d],[.434,.141*b.sh,.076*d,-.09*d],[.46,.108*b.sh,.064,-.08],[.482,.086*(.6+.4*b.sh),.054,-.072],[.505,.066,.05,-.064],[.53,.06,.048,-.062]]};
@@ -188,25 +190,28 @@ const spline=(p:XYZ[],t:number)=>{const i=min(p.length-2,Math.floor(t)),k=t-i,a=
 function shoulder(p:Parts,s:number,L:number,fit:number,fold:number){
   const {b,far}=p,B=body(p),q=.062*(.55+.45*b.li)*L,g=far/.196,sewn=(a:number,w:number,h:number,lift:number):XYZ=>{const u=s*sin(a),t=s*(PI/2-cos(a)*w),y=.36+u*h,e=B.at(t,y,fit),n=unit([sin(t),.35*smooth((y-.38)*12),cos(t)]),r=crease(e[0],e[1],e[2],fold)+lift;return [e[0]+n[0]*r-s*far,y-.425+n[1]*r,e[2]+n[2]*r]};
   // Where a broad chest would swallow the front of the shoulder, the shoulder lies on the chest instead.
-  const bent=(a:number,[cx,cy,t,ry,rz]:number[]):XYZ=>{const r=sin(a)*q*ry,c=cos(a),x=s*cx*g+r*sin(t),y=cy*(.6+.4*g)+s*r*cos(t),z=c*q*rz-.004,X=abs(x+s*far),e=B.face(X,y+.425,fit+.004,sign(c)||1),on=smooth((B.at(PI/2,y+.425,fit)[0]-X)/.035)*smooth(abs(c)*1.7-.3)*smooth(s*sin(a)*1.5+1.2);return [x,y,mix(z,c>0?max(z,e[2]):min(z,e[2]),on)]};
-  return (a:number,end:XYZ):XYZ[]=>[sewn(a,.74,.078,fit?-.006:-.0015),sewn(a,.56,.066,(fit?.0035:.0008)-.007*smooth(-s*sin(a)*1.6-.2)),bent(a,[-.034,-.064,.62,1.03,1.12]),bent(a,[-.01,-.083,1.08,1.02,1.09]),bent(a,[0,-.106,PI/2,1.01,1.05]),end];
+  const bent=(a:number,[cx,cy,t,ry,rz]:number[]):XYZ=>{const r=sin(a)*q*ry,c=cos(a),x=s*cx*g+r*sin(t),y=cy*min(1.05,.6+.4*g)+s*r*cos(t),z=c*q*rz-.004,X=abs(x+s*far),e=B.face(X,y+.425,fit+.004,sign(c)||1),on=smooth((B.at(PI/2,y+.425,fit)[0]-X)/.035)*smooth(abs(c)*1.7-.3)*smooth(s*sin(a)*1.5+1.2);return [x,y,mix(z,c>0?max(z,e[2]):min(z,e[2]),on)]};
+  return (a:number,end:XYZ):XYZ[]=>[sewn(a,.74,.078,fit?-.006:-.0015),sewn(a,.56,.066,(fit?.0035:.0008)-.007*smooth(-s*sin(a)*1.6-.2)),bent(a,[-.034,-.064,.62,1.03,1.12]),bent(a,[-.012,-.088,.95,1.02,1.1]),bent(a,[-.002,-.115,1.3,1.01,1.06]),end];
 }
-export function arm(p:Parts,s:number,o:{r?:number;loose?:number;to?:number;c?:RGB;d?:number;m?:number;cuff?:[wide:number,c:RGB,d?:number,long?:number];fold?:number;bare?:[Paint|undefined]}){
+// Where a sleeve is sewn in it stays with the chest. From there down the arm, cloth and muscle go a little more with it at every ring, so they stretch and nothing opens up. The ring gives way by the angle at which the front of the arm is seen from the joint: any slower or later and a raised sleeve turns inside out over the shoulder.
+const hung=(p:Parts,i:number,down:number)=>p.l.Arm[i]+round(64-64*min(1,atan(max(0,down-.02)/.065)/1.326))/64,drop=(step:number)=>curve([[0,0],[1,.045],[2,.064],[3,.088],[4,.115]],step)[0];
+// `seam` is the edge of a vest: the sleeve wears it until it has come out from under.
+export function arm(p:Parts,s:number,o:{r?:number;loose?:number;to?:number;c?:RGB;d?:number;m?:number;cuff?:[wide:number,c:RGB,d?:number,long?:number];fold?:number;bare?:[Paint|undefined];seam?:RGB}){
   const {c,b,l}=p,i=s<0?0:1,q=.062*b.li,{loose=1,to=.215,fold=.003}=o,A=l.Arm[i],E=l.Elbow[i],e=.053*b.li;
-  // Two rings belong to the chest and the next few turn half as far as the arm does, so cloth and muscle stretch and nothing ever opens up.
-  const cap=(rows:number[][],L:number,fit:number,f=fold)=>{const from=shoulder(p,s,L,fit,fit?p.crease:0),steps=b.lite?[0,1,2,3,4]:[0,1,1.5,2,2.5,3,3.5,4],own=b.lite?[2,4]:[3,6],n=steps.length;c.sheet(b.lite?14:22,n+rows.length,(u,_v,_i,k)=>{
-    const a=u*PI*2,ring=([y,r,z=0]:number[],last:boolean):Dot=>{const w=r+f*(sin(y*95+sin(a*2+s+3)*1.4+s+3)*.6+.4*sin(a*3+y*60+s*2+6))*(last?0:1);return [sin(a)*w,y,cos(a)*w*1.04+z,tone(c.c,.95+(w-r)*26),A]};
-    if(k>=n)return ring(rows[k-n],k===n+rows.length-1);const e=ring(rows[0],false),q=spline(from(a,[e[0],e[1],e[2]]),steps[k]);return [...q,tone(c.c,mix(1,.96,steps[k]/4)-(k||!fit?0:.12)),k<own[0]?p.chest:k<own[1]?l.Sleeve[i]:A]},true)};
-  const put=(rows:number[][],J:number,seed:number,f=fold)=>c.sheet(b.lite?12:16,rows.length,(u,_v,_i,k)=>{const a=u*PI*2,[y,r,z=0]=rows[k],w=r+f*(sin(y*95+sin(a*2+seed)*1.4+seed)*.6+.4*sin(a*3+y*60+seed*2))*(k&&k<rows.length-1?1:0);return [sin(a)*w,y,cos(a)*w*1.04+z,tone(c.c,.95+(w-r)*26),J]},true);
-  if(o.bare){c.on(A).pen(A,flesh,o.bare[0]??"#ffffff",o.bare[0]?0:3);if(o.c)put([[-.095,q*.55],[-.135,q*.8,.003],[-.2,q*.76],[-.26,e*.82],[-.29,e*.6],[-.304,.004]],A,1,0);else cap([[-.13,q*.95,.003],[-.17,q*.86,.002],[-.21,q*.76],[-.26,e*.82],[-.29,e*.6],[-.304,.004]],.98,0,0);
+  const cap=(rows:number[][],L:number,fit:number,f=fold)=>{const path=shoulder(p,s,L,fit,fit?p.crease:0),steps=b.lite?[0,1,2,3,4]:o.seam?[0,.6,1.15,1.15,1.5,2,2.5,3,3.5,4]:[0,1,1.5,2,2.5,3,3.5,4],n=steps.length;c.sheet(b.lite?14:22,n+rows.length,(u,_v,_i,k)=>{
+    const a=u*PI*2,ring=([y,r,z=0]:number[],last:boolean):Dot=>{const w=r+f*(sin(y*95+sin(a*2+s+3)*1.4+s+3)*.6+.4*sin(a*3+y*60+s*2+6))*(last?0:1);return [sin(a)*w,y,cos(a)*w*1.04+z,tone(c.c,.95+(w-r)*26),hung(p,i,-y)]};
+    if(k>=n)return ring(rows[k-n],k===n+rows.length-1);const e=ring(rows[0],false),q=spline(path(a,[e[0],e[1],e[2]]),steps[k]);return [...q,o.seam&&k<3?o.seam:tone(c.c,mix(1,.96,steps[k]/4)-(k||!fit?0:.12)),hung(p,i,drop(steps[k]))]},true)};
+  const put=(rows:number[][],J:number,seed:number,f=fold)=>c.sheet(b.lite?12:16,rows.length,(u,_v,_i,k)=>{const a=u*PI*2,[y,r,z=0]=rows[k],w=r+f*(sin(y*95+sin(a*2+seed)*1.4+seed)*.6+.4*sin(a*3+y*60+seed*2))*(k&&k<rows.length-1?1:0);return [sin(a)*w,y,cos(a)*w*1.04+z,tone(c.c,.95+(w-r)*26),J===A?hung(p,i,-y):J]},true);
+  if(o.bare){c.on(A).pen(A,flesh,o.bare[0]??"#ffffff",o.bare[0]?0:3);if(o.c)put([[-.095,q*.55],[-.135,q*.8,.003],[-.2,q*.76],[-.26,e*.82],[-.29,e*.6],[-.304,.004]],A,1,0);else cap([[-.145,q*.93,.003],[-.175,q*.85,.002],[-.21,q*.76],[-.26,e*.82],[-.29,e*.6],[-.304,.004]],.98,0,0);
     c.on(E);put([[.044,.004],[.03,e*.6],[0,e*.82],[-.05,e*.88],[-.11,e*.74],[-.18,e*.56],[-.226,e*.5],[-.24,e*.46]],E,2,0)}
   if(o.c){const L=loose,z=o.to!;c.on(A).pen(A,o.m??cloth,o.c,o.d??0);
-    if(z!==undefined&&z<.2)cap([[-z*.5-.05,q*1.05*L],[-z,q*1.1*L],[-z-.012,q*1.12*L],[-z-.01,q*.9*L]],L*.98,p.fit);
-    else{cap([[-.115,q*1.03*L],[-.14,q*.98*L],[-.175,q*.93*L],[-.2,q*.97*L],[-.225,e*1.03*L],[-.26,e*1*L],[-.29,e*.78*L],[-.312,.006]],L,p.fit);
+    if(z!==undefined&&z<.2)cap([[-.145,q*1.06*L],[-z-.03,q*1.1*L],[-z-.042,q*1.12*L],[-z-.04,q*.9*L]],L*.98,p.fit);
+    else{cap([[-.145,q*.98*L],[-.175,q*.93*L],[-.2,q*.97*L],[-.225,e*1.03*L],[-.26,e*1*L],[-.29,e*.78*L],[-.312,.006]],L,p.fit);
       c.on(E);put([[.054,.006],[.034,e*.76*L],[0,e*1*L],[-.022,e*1.07*L],[-.045,e*.99*L],[-.075,e*1.04*L],[-.115,e*.95*L],[-.15,e*.94*L],[-.18,e*.9*L],[-to+.012,e*.88*L],[-to,e*.86*L],[-to+.004,e*.6*L]],E,s+5)}}
   if(o.cuff){const [w,cc,cd=0,cl=.034]=o.cuff;c.on(E).pen(E,cloth,cc,cd);put([[-to+.004,e*.6],[-to+.002,e*w],[-to-cl*.5,e*w*1.03],[-to-cl,e*w*.96],[-to-cl+.003,e*w*.6]],E,0,.0004)}
 }
-// The line over the shoulder from the collar (0) to where the arm drops away (1), for anything worn on it.
+// The line over the shoulder from the collar (0) to where the arm drops away (1), for anything worn on it, and the bone it is worn on there.
+export const worn=(p:Parts,i:number,u:number)=>hung(p,i,drop(u*2.7));
 export const yoke=(p:Parts,s:number,u:number,g=0):XYZ=>{const a=s*PI/2,r=shoulder(p,s,1.14,p.fit,0)(a,[0,0,0]),B=body(p),q=B.at(a,.468,p.fit),line=[[q[0]-s*p.far,.043,-.006] as XYZ,r[1],r[2],r[3]],e=spline(line,clamp(u,0,.999)*2.7);return [s*p.far+e[0],p.H+.425+e[1]+g,-.004]};
 export function hand(p:Parts,s:number,o:{skin?:Paint;glove?:Paint;m?:number;ring?:Paint;wrap?:Paint;d?:number;half?:Paint}){
   const {c,b,l}=p,i=s<0?0:1,q=1.08*(.55+.45*b.li),J=l.Hand[i],K=l.Finger[i],Q=l.Tip[i],g=o.glove?rgb(o.glove):undefined,base=g??(o.skin?rgb(o.skin):[255,255,255] as RGB),D=g||o.skin?0:3,m=o.m??(g?cloth:flesh),t=g?1.12:1,N=b.lite?5:8;
@@ -226,7 +231,7 @@ export function leg(p:Parts,s:number,o:{c:RGB;d?:number;m?:number;top?:number;kn
     c.sheet(st?19:b.lite?12:16,rows.length,(u,_v,n,k)=>{const a=st?cuts[n]:u*PI*2,[y,r,z=0,x=0]=rows[k],w=r*q+f*(sin(y*70+sin(a+i)*1.6+i*2)*.65+.35*sin(a*3+y*48))*(k&&k<rows.length-1?1:0);return [sin(a)*w+x*s,y,cos(a)*w*1.03+z,st&&n>15&&n<18?tone(rgb(st[0]),.95+(w-r*q)*20):tone(c.c,.95+(w-r*q)*24),J,st&&n>15&&n<18?0:undefined]},true)};
   if(o.bare){c.on(A).pen(A,flesh,o.bare[0]??"#ffffff",o.bare[0]?0:3);put([[.02,.07],[-.1,.079],[-thigh*.6,.069,.002],[-thigh+.03,.056],[-thigh-.02,.05],[-thigh-.045,.02]],A,0,true);c.on(K);put([[.045,.01],[.03,.044],[0,.054],[-.05,.054,-.006],[-.11,.057,-.012],[-shin*.6,.047,-.008],[-shin*.85,.036],[-shin-.02,.034],[-shin-.05,.036]],K,0,true)}
   c.on(A).pen(A,o.m??cloth,o.c,o.d??0);
-  if(o.short){put([[.05,.03],[.03,top*.9],[-.03,top*1.02],[-.1,top*1.03],[-o.short+.01,top*1.08],[-o.short,top*1.1],[-o.short+.004,top*.9]],A,fold);return}
+  if(o.short){put([[.05,.03],[.03,top*.78],[-.03,top*1.02],[-.1,top*1.03],[-o.short+.01,top*1.08],[-o.short,top*1.1],[-o.short+.004,top*.9]],A,fold);return}
   put([[.05,.03],[.03,top*.9],[-.02,top],[-.07,top*.99],[-.12,top*.965],[-.17,mix(top,knee,.5)],[-.22,mix(top,knee,.65)],[-thigh+.09,mix(top,knee,.84)],[-thigh+.05,knee*1.05],[-thigh+.02,knee*1.03],[-thigh,knee],[-thigh-.036,knee*.8],[-thigh-.062,.006]],A,fold);
   c.on(K);const f=(k:number)=>mix(knee,hem,k);put([[.064,.006],[.04,knee*.78],[0,knee],[-.025,knee*1.04,-.002],[-.055,f(.1)*1.0,-.003],[-.09,f(.3)*1.04,-.006],[-.13,f(.45),-.007],[-.17,f(.6)*1.02,-.006],[-.21,f(.75),-.005],[-to+.075,f(.85)*(1+stack*.05),-.003],[-to+.05,f(.9)*(1-stack*.05),-.001],[-to+.03,f(.95)*(1+stack*.08)],[-to+.008,hem*(1-stack*.02)],[-to,hem],[-to+.004,hem*.7]],K,fold);
 }
