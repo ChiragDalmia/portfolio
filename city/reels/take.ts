@@ -357,13 +357,13 @@ const meter:Shot[]=[
   // What the clicking was.
   {from:L(33.1,2.8,-452.6,30.9,2.5,-448.4,30),to:L(32.9,2.78,-452.4,30.92,2.55,-448.45,26),for:2.6,lamp:mine,begin:s=>{leaning(s);at7(s)}},
   // On every screen in the city, and then on none of them. Click.
-  {from:L(29.4,2.9,-465.5,33.4,8,-452,38),to:L(29.6,2.9,-464.9,33.5,8.1,-452,37),for:4,begin:s=>{leaning(s);s.car(mine,"coupe",22,-478,.1,red).driver=""},tick:(s,_,t,dt)=>{if(t>=1.8&&t-dt<1.8){cue(s,"switch",s.go("taxi"));cue(s,"meter:off");cue(s,"hush");screens(s,"MUTE\n0")}if(t>=2)s.n.mute=1}},
+  {from:L(29.4,2.9,-465.5,33.4,8,-452,38),to:L(29.6,2.9,-464.9,33.5,8.1,-452,37),for:4,begin:s=>{leaning(s);s.car(mine,"coupe",22,-478,.1,red).driver=""},tick:(s,_,t,dt)=>{if(t>=1.8&&t-dt<1.8){cue(s,"switch",s.go("taxi"));cue(s,"meter:off");cue(s,"hush");screens(s,"MUTE\n0")}if(t>=2)s.n.silent=1}},
   // It is the first real silence there has been: no music, and hardly any street. A while before he speaks, and three seconds after.
   {from:L(32.7,2.78,-452.4,30.9,2.6,-448.5,26),to:L(32.4,2.76,-452,30.95,2.64,-448.5,20),for:7.4,lamp:mine,begin:s=>{leaning(s);at7(s);screens(s,"MUTE\n0")},tick:(s,_,t,dt)=>{
     if(t>.4&&t<.5)s.pose("khan","listen");if(t>.5)s.who("khan").yaw+=wrap(-2.75-s.who("khan").yaw)*.03;if(t>=2.4&&t-dt<2.4)s.say("take-meter-1",0)}},
 ];
 const portrait=(id:string,text:string,i:number,extra:Partial<Shot>={}):Shot=>{const [,,,,,,z,x]=convoy[i];return {...face(id,i%2?2.35:2.75,i%2?3.1:3.5,28,{side:-.3}),say:[text],lamp:"nine",begin:s=>{owners0(s);const c=s.car(mine,"coupe",x+4.4,z-8.6,-.38,red);c.driver="";const a=s.who(id);a.yaw=2.62},...extra}};
-const owners0=(s:Story)=>{late(s);delete s.n.mute;parked7(s);s.song="home";s.go("taxi").driver="";s.put("khan",31.4,-449,2.4);s.put("vale",38.4,-456.6,-1);s.put("aide",39.4,-455.8,-1);s.pose("aide",undefined,"umbrella");s.put("invoice",36.4,-452.4,-.6);s.pose("invoice","write","clipboard");s.put("duke",31,-380,.4);screens(s,"THEM\nOTIS\nROSA\nLULU\nNICO\nHANK, DELLA");max(s,37.4,-457.6,-.5)};
+const owners0=(s:Story)=>{late(s);delete s.n.silent;parked7(s);s.song="home";s.go("taxi").driver="";s.put("khan",31.4,-449,2.4);s.put("vale",38.4,-456.6,-1);s.put("aide",39.4,-455.8,-1);s.pose("aide",undefined,"umbrella");s.put("invoice",36.4,-452.4,-.6);s.pose("invoice","write","clipboard");s.put("duke",31,-380,.4);screens(s,"THEM\nOTIS\nROSA\nLULU\nNICO\nHANK, DELLA");max(s,37.4,-457.6,-.5)};
 const owners:Shot[]=[
   // The camera swings back to him, of course.
   {...face("khan",2.55,3.3,28),say:["take-owners-1"],lamp:mine,hand:.6,begin:s=>{owners0(s);s.car(mine,"coupe",36.6,-456.6,-.62,red).driver=""},tick:(s,_,t)=>{if(t>.5)s.pose("khan","reach")}},

@@ -78,9 +78,9 @@ test("the taxi never comes through the camera on the way out, and the road ahead
 test("the call sheet names whoever is in the picture, and the last look at the two of them is into the sun",()=>{
   const h=open("wanted",{take:13,limit:200,films:"watch"}),{story:s,game:g,b}=h;b.press("Open the clapperboard",at(spots.read),walk);while(s.step<15)b.step();write(h);let last=0,sun=0;
   // How far off the middle of the picture somebody is, as a part of half its width.
-  const off=(id,aspect)=>{const [x,,z,tx,,tz,fov]=s.film.view(s,false,aspect),a=s.who(id),f=Math.atan2(tx-x,tz-z);return Math.abs(Math.tan(Math.atan2(a.x-x,a.z-z)-f))/(Math.tan(fov*Math.PI/360)*aspect)};
+  const off=(id,aspect,still=false)=>{const [x,,z,tx,,tz,fov]=s.film.view(s,still,aspect),a=s.who(id),f=Math.atan2(tx-x,tz-z);return Math.abs(Math.tan(Math.atan2(a.x-x,a.z-z)-f))/(Math.tan(fov*Math.PI/360)*aspect)};
   while(!s.done){b.step();const f=s.film;if(!f||s.step!==16)continue;
-    if(f.i===1){for(const id of ["skeet","moxie","pip","nana","ferro","duke"])assert.ok(off(id,1.6)<1,id+" is outside the wide picture");if(f.t>4.2){last++;for(const id of ["ferro","duke"])assert.ok(off(id,.462)<1,id+" is outside the tall picture")}if(f.t<1.2)for(const id of ["skeet","moxie"])assert.ok(off(id,.462)<1,id+" is outside the tall picture")}
+    if(f.i===1){for(const id of ["skeet","moxie","pip","nana","ferro","duke"])assert.ok(off(id,1.6)<1,id+" is outside the wide picture");for(const still of [false,true]){const [from,to,ids]=f.t<1.6?[0,1.6,["skeet","moxie","pip"]]:[2.9,9,["nana","ferro","duke"]];if(f.t>from&&f.t<to){last++;for(const id of ids)assert.ok(off(id,.462,still)<1,id+" is outside the tall picture")}}}
     if(f.i===2){const c=g.vehicle("taxi");sun++;assert.ok(Math.abs(Math.sin(c.yaw)-1)<.1,"the taxi has turned out of the sun")}}
   assert.ok(last&&sun)});
 test("skipping every film leaves the same evening",()=>{const r=through("wanted",h=>play({...h,quick:true}),{seconds:200});console.log("skipped",r.time.toFixed(0)+" s");assert.equal(r.town.game.hero.ride,"taxi");assert.ok(r.town.story.done)});

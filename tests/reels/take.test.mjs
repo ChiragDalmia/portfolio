@@ -124,7 +124,7 @@ test("a page closed after the flag opens on the same podium",()=>{
 
 test("the meter goes off and everything with it, until the names",()=>{
   const h=open("take",{take:9,films:"watch"}),{story:s}=h;let click=0,quiet=0;h.b.watch.push(()=>{const c=h.game.events.filter(e=>e.kind==="cue").map(e=>e.what);if(s.step===10&&c.includes("meter:off")){click=h.game.time;assert.ok(c.includes("hush"),"the score plays on")}
-    if(s.step===10&&click&&h.game.time>click+.25){quiet++;assert.ok(s.n.mute,"the street plays on");assert.equal(s.song??"","")}if(s.step===11&&s.film?.i>=0){assert.ok(!s.n.mute,"nobody turned it up again");assert.equal(s.song,"home")}});
+    if(s.step===10&&click&&h.game.time>click+.25){quiet++;assert.ok(s.n.silent,"the street plays on");assert.equal(s.song??"","")}if(s.step===11&&s.film?.i>=0){assert.ok(!s.n.silent,"nobody turned it up again");assert.equal(s.song,"home")}});
   while(!h.log.won)h.film();assert.ok(quiet>7*60,"only "+(quiet/60).toFixed(1)+" s of it")});
 
 test("every mark starts the same world, cold, twice",()=>{for(const take of [1,3,4,5,7,8,9,10,11,12]){const a=open("take",{take}),b=open("take",{take});a.b.wait(.5);b.b.wait(.5);assert.equal(a.story.step,take);assert.equal(key(a),key(b));assert.ok(a.game.vehicle("nine"))}});
