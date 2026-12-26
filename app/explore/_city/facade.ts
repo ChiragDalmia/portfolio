@@ -144,8 +144,9 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
     vec3 trim=mark<.5||mark>35.?vec3(.72,.7,.66):mark<1.5?vec3(.05,.05,.055):mark<2.5?vec3(.03,.15,.15):vec3(.3,.31,.32);
     if(kind>16.5){
       float cells=max(1.,floor(size.x/3.1+.5)),post=abs(fract(p.x/size.x*cells+.5)-.5)*size.x/cells,edge=min(min(p.y,size.y-p.y),post);
-      float solid=clamp((.05-edge)/w+.5,0.,1.);base=trim*.12*solid;rough=mix(.04,.35,solid);metal=.6*solid;
-      extra=solid<1.?shopfront(p+d.xy/d.z*.05,size.x,d,smoothstep(.02,.3,night),dist,mark-36.)*(1.-solid):vec3(0.);return;
+      float solid=clamp((.05-edge)/w+.5,0.,1.);if(solid>.99){base=trim*.12;rough=.35;metal=.6;return;}
+      base=vec3(0.);rough=.04;extra=shopfront(p+d.xy/d.z*.05,size.x,d,smoothstep(.02,.3,night),dist,mark-36.);
+      base+=trim*.12*solid;rough=mix(rough,.35,solid);metal=.6*solid;extra*=1.-solid;return;
     }
     // Casing, then a reveal cut back into the wall, sashes, glass and whoever lives behind it.
     vec2 deep=p+d.xy/d.z*.13,e=min(p,size-p),i=min(deep,size-deep)-.09;

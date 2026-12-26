@@ -31,3 +31,7 @@ test("nothing the page loads needs the plan, the places or the shapes, which onl
   for(const f of readdirSync("app/explore/_city").filter(n=>/(?<!\.d)\.tsx?$/.test(n)))open("app/explore/_city/"+f,"the page");
   assert.ok(met.size>40);assert.deepEqual([...met].filter(([f])=>heavy.test(f)),[]);
 });
+test("what the shop windows and the sea add to a shader still finds its place there",()=>{
+  const read=n=>readFileSync(`app/explore/_city/${n}.ts`,"utf8").replaceAll("\r",""),into=read("facade")+read("sky")+read("wares").split("}`.replace(")[0],from=read("wares");
+  for(const [,a] of from.slice(from.indexOf("this.earth=")).matchAll(/\.replace\("((?:[^"\\]|\\.)*)"/g))if(a!=="SWIMMERS")assert.ok(into.includes(JSON.parse(`"${a}"`)),a);
+});
