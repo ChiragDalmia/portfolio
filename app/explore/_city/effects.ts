@@ -1,20 +1,20 @@
 import type { Actor,Event,Game } from "../../../city/game";
 import { cellSize,north,nx,shore,west } from "../../../city/land";
 import { axes,specs,speed } from "../../../city/ride";
-import { lead } from "../../../city/story";
+import { residents } from "../../../city/missions";
 import { clamp } from "../../../city/spatial";
 import { flame } from "./players";
 import type { Scene } from "./scene";
 
 // Dust, sparks, smoke and the words in the air. Nothing of it is in the first picture, so it comes with the crew's gear.
 const words={punch:["POW!","BAM!","WHAP!"],crash:["CRUNCH!","KRASH!","WHAM!"],hit:["OOF!","BONK!"]};
-const cast=new Set(["zip",...Object.keys(lead)]);
+const cast=new Set(["zip",...Object.keys(residents)]);
 const inks=["#ffd23f","#ff7a5c","#5fe3ff"];
 // Sand, grass and earth throw up dust. Squares, yards, car parks and anything built are as hard as the road.
 const loose=new Set([0,3,5]),soft=({world,plan}:Game,x:number,y:number,z:number)=>!world.road(x,z)&&y-world.land(x,z)<.2&&loose.has(plan.zone[Math.floor((z-north)/cellSize)*nx+Math.floor((x-west)/cellSize)]);
 // Fireworks go up where you are looking.
 const show=(view:Scene,n:number,at:{x:number;y:number;z:number})=>{for(let i=0;i<n;i++){const a=view.lens.yaw+(Math.random()-.5)*1.3,d=48+Math.random()*55;view.booms.push({t:view.time+.2+i*.3,x:at.x+Math.sin(a)*d,y:at.y+15+Math.random()*24,z:at.z+Math.cos(a)*d,n:1})}};
-const comic=(view:Scene,list:string[],p:{x:number;y:number;z:number},big=1)=>{if(view.shot||view.time-view.words<.16)return;view.words=view.time;const i=Math.floor(Math.random()*3);view.talk.say(list[Math.floor(Math.random()*list.length)],inks[i],{x:p.x,y:p.y+1.2,z:p.z},view.time,.75,{big:big*1.5,drift:1.5})};
+const comic=(view:Scene,list:string[],p:{x:number;y:number;z:number},big=1)=>{if(view.time-view.words<.16)return;view.words=view.time;const i=Math.floor(Math.random()*3);view.talk.say(list[Math.floor(Math.random()*list.length)],inks[i],{x:p.x,y:p.y+1.2,z:p.z},view.time,.75,{big:big*1.5,drift:1.5})};
 // Every event in the simulation has a look.
 export function play(view:Scene,e:Event,game:Game){
   const {air,calm}=view,h=game.hero,d=Math.hypot(e.x-h.x,e.z-h.z),own=d<4,r=()=>Math.random()-.5,sand=shore(e.x,e.z)<30&&e.y<2;
@@ -61,8 +61,8 @@ export function play(view:Scene,e:Event,game:Game){
 }
 function speak(view:Scene,a:Actor,game:Game){
   const own=cast.has(a.id),h=game.hero,d=Math.hypot(a.x-h.x,a.z-h.z),met=a.state!=="stroll"&&a.state!=="chat"&&d<9;
-  // Indoors, and wherever the camera stands still, only the scene speaks. Strangers keep it to themselves. An upright phone has room for one of them at a time.
-  const step=view.town.story.now,{talk}=view;if(!own&&(step?.view||game.city&&step?.indoors||talk.slim&&talk.pool.some(b=>b.rank&&b.who&&b.who!==a&&b.until>view.time)))return;talk.say(a.say,own?"#fff3c4":"#ffffff",a,view.time,Math.max(1.5,a.said-game.time),{who:a,hold:own,big:own?1.35:d<5?1.1:met?1:.8,rank:own?2:met?1:0});
+  // An upright phone has room for one of them at a time.
+  const {talk}=view;if(!own&&talk.slim&&talk.pool.some(b=>b.rank&&b.who&&b.who!==a&&b.until>view.time))return;talk.say(a.say,own?"#fff3c4":"#ffffff",a,view.time,Math.max(1.5,a.said-game.time),{who:a,hold:own,big:own?1.35:d<5?1.1:met?1:.8,rank:own?2:met?1:0});
 }
 // Smoke, sand, foam, flame and wind that last as long as their cause.
 export function trails(view:Scene,game:Game,dt:number){

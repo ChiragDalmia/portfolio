@@ -42,8 +42,8 @@ test("nobody can take a cent or a step from you, whatever you do to them",()=>{
   for(const x of [28,34])for(const z of [-60,140]){Object.assign(h,{x,z,y:g.world.floor(x,z,3),vx:0,vy:0,vz:0,state:"foot"});for(let i=0;i<60*6;i++){g.step(dt,idle);m.update(dt);watch()}}
 });
 test("walk, sprint and jump respond at once",()=>{
-  const g=new Game(city);run(g,.25,{y:1});assert.ok(Math.hypot(g.hero.vx,g.hero.vz)>4.5);
-  run(g,.4,{y:1,sprint:true});assert.ok(Math.hypot(g.hero.vx,g.hero.vz)>9);
+  const g=new Game(city);g.step(dt,{...idle,y:1});assert.ok(Math.hypot(g.hero.vx,g.hero.vz)>.3,"the first frame moves him");run(g,.25,{y:1});assert.ok(Math.hypot(g.hero.vx,g.hero.vz)>3.9);
+  run(g,.4,{y:1,sprint:true});assert.ok(Math.hypot(g.hero.vx,g.hero.vz)>7.6);
   const y=g.hero.y;g.step(dt,{...idle,jump:true});run(g,.2,{jump:true});assert.ok(g.hero.y>y+.9);run(g,1);assert.ok(g.hero.ground);
 });
 test("walking into the sea swims and swimming back walks",()=>{

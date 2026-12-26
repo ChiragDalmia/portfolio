@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { open } from "./reels/run.mjs";
 import { plan } from "../city/plan.ts";
 import { Game,idle } from "../city/game.ts";
 import { Games } from "../city/games.ts";

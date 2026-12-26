@@ -1,6 +1,6 @@
 import * as T from "three";
 import { Mesh,rgb,type RGB,type XYZ } from "../../../city/mesh";
-import { lane,leaf,up,type Mood,type Room } from "../../../city/rooms";
+import { lane,leaf,up,type Room } from "../../../city/rooms";
 import { mix,offset } from "../../../city/spatial";
 import type { Caster } from "./daylight";
 import { signage,wording } from "./lettering";
@@ -12,9 +12,6 @@ const cm=.01,bare=()=>{const k=new Mesh();k.box(0,0,0,.1,.1,.1,"#ffffff");return
 const bright=(hex:string)=>{const n=parseInt(hex.slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150};
 // The panel: what each of them gives, and where he sits.
 const marking:[string,number,number][]=[["3",-9.6,1],["2",-6.6,0],["3",-3.8,1],["NO",-.6,0],["1",2.4,1],["3.5",5.6,0]];
-// What the lamps do for each kind of record: the light from above, what comes back off the floor, and the lamps themselves.
-const tones:Record<Mood["tone"],[top:number[],low:number[],lamp:number[]]>={
-  house:[[.56,.49,.45],[.42,.34,.28],[1.9,1.36,.84]],slow:[[.25,.33,.62],[.21,.2,.4],[.95,1.05,1.9]],steady:[[.6,.45,.28],[.44,.31,.2],[2.3,1.5,.76]],loud:[[.55,.22,.4],[.35,.15,.28],[2.5,.9,1.4]],still:[[.4,.4,.45],[.33,.29,.28],[.62,.56,.5]]};
 // Sun in the air: slices through whatever comes in at the door, stretched along the light, with the dust of nine years in it.
 const rays=(light:CityLight,way:{value:T.Vector3},strong:{value:number})=>{
   const p:number[]=[],ix:number[]=[],slice=(c:number[][])=>{const i=p.length/3;for(const q of c)p.push(...q);ix.push(i,i+1,i+2,i,i+2,i+3)};
@@ -34,23 +31,23 @@ const sun=[.27,-.4,.87] as const,reach=2.5/.4;
 // The room he is in, built when he walks in. Its walls only show from inside, so the camera may stand behind them.
 export class Indoors {
   light:CityLight;room?:Room;group=new T.Group();shell:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;stuff:Caster;signs:ReturnType<typeof signage>[]=[];still:Caster[];
-  // What stands round the cones on an ordinary day. A film crew brings its own street, so then it is gone.
+  // What stands round the cones.
   dress=new T.Group();yardage:Caster;
-  // The wall with the door in it, for the sun only, and the light that gets through.
-  front:Caster;way={value:new T.Vector3()};strong={value:0};rays:T.Mesh;now?:number[];cut=0;
+  // The light that gets through the door.
+  way={value:new T.Vector3()};strong={value:0};rays:T.Mesh;
   constructor(scene:T.Scene,light:CityLight,paint:T.Material,cast:T.Material,fine:boolean){
-    this.light=light;this.shell=new T.Mesh(bare(),cityMaterial(light,{GLASS:1},fine));this.stuff=new T.Mesh(bare(),paint);this.yardage=new T.Mesh(bare(),paint);this.front=new T.Mesh(bare(),paint);this.still=[this.stuff,this.yardage,this.front];for(const o of this.still){o.shade=cast;o.layers.enable(1)}
-    this.front.layers.set(1);for(const o of [this.shell,this.stuff,this.yardage,this.front]){o.scale.setScalar(cm);o.frustumCulled=false;(o===this.yardage?this.dress:this.group).add(o)}this.group.add(this.dress);this.group.visible=false;
+    this.light=light;this.shell=new T.Mesh(bare(),cityMaterial(light,{GLASS:1},fine));this.stuff=new T.Mesh(bare(),paint);this.yardage=new T.Mesh(bare(),paint);this.still=[this.stuff,this.yardage];for(const o of this.still){o.shade=cast;o.layers.enable(1)}
+    for(const o of [this.shell,this.stuff,this.yardage]){o.scale.setScalar(cm);o.frustumCulled=false;(o===this.yardage?this.dress:this.group).add(o)}this.group.add(this.dress);this.group.visible=false;
     // It hangs on the walls, which are measured in centimetres, so that it is made ready together with them.
     this.rays=rays(light,this.way,this.strong);this.rays.scale.setScalar(1/cm);this.shell.add(this.rays);scene.add(this.group);
   }
   get open(){return this.room?.kind==="yard"}
   // True on the frame the room changes.
   set(room?:Room){
-    if(room===this.room)return false;this.room=room;this.group.visible=!!room;this.wipe();this.now=undefined;if(!room)return true;
+    if(room===this.room)return false;this.room=room;this.group.visible=!!room;this.wipe();if(!room)return true;
     // One sided from here on. Until now it matched the buildings, so both share a shader.
     this.shell.material.side=T.FrontSide;
-    const {door,yaw,layout:l,kind}=room;this.group.position.set(door.x,up,door.z);this.group.rotation.y=yaw;this.shell.geometry=geometry(this.open?this.yard(l.w,l.d):this.walls(room));this.stuff.geometry=geometry(this.things(room));this.dress.visible=this.open;this.front.geometry=geometry(this.mask());
+    const {door,yaw,layout:l,kind}=room;this.group.position.set(door.x,up,door.z);this.group.rotation.y=yaw;this.shell.geometry=geometry(this.open?this.yard(l.w,l.d):this.walls(room));this.stuff.geometry=geometry(this.things(room));this.dress.visible=this.open;
     const paint=(s:Parameters<typeof signage>[0],to:T.Group)=>{const m=signage(s,this.light,wording(s));this.signs.push(m);to.add(m)};
     if(this.open){
       const k=new Mesh();this.grounds(k);this.yardage.geometry=geometry(k.build());paint([{text:"SAFE ENOUGH",x:-6,z:-2.92,y:3.2,yaw:0,h:1.1,color:"#1f6f73",glow:0}],this.group);
@@ -85,10 +82,6 @@ export class Indoors {
       k.quad([x-2.9,.5,-12.36],[x+1,.5,-12.36],[x+1,2.5,-12.36],[x-2.9,2.5,-12.36],"#4d6a78",1,80);k.quad([x+1.6,0,-12.36],[x+2.7,0,-12.36],[x+2.7,2.4,-12.36],[x+1.6,2.4,-12.36],"#5b4038",1,70);
       k.quad([x-3.2,2.75,-11.3],[x+3.2,2.75,-11.3],[x+3.2,3.3,-12.36],[x-3.2,3.3,-12.36],["#d5443c","#2fa6a0","#5b2a86","#ffb52e"][i%4],1,120);for(let f=4.1;f<h-1;f+=1.9)for(const o of [-2.1,0,2.1])k.quad([x+o-.6,f,-12.36],[x+o+.6,f,-12.36],[x+o+.6,f+1.1,-12.36],[x+o-.6,f+1.1,-12.36],"#6f8b99",1,84)});
     for(const [x,z,h] of [[-7.4,-10.6,7.6],[3.4,-10.9,8.6],[13,-10.4,7],[-19,-10.7,8]].map(([x,z,h])=>[x+along*.6,z,h])){k.rod([x,-.1,z],[x+.5,h,z],.15,"#8f6f52",6);for(let i=0;i<9;i++){const a=i*.698+x,s=Math.sin(a),c=Math.cos(a);k.quad([x+.5,h,z],[x+.5+s*1.1+c*.2,h+.55,z+c*1.1],[x+.5+s*2.4,h-.35,z+c*2.4],[x+.5+s*1.1-c*.2,h+.45,z+c*1.1],i%2?leaf:"#3f7f58",1,90);k.quad([x+.5+s*1.1-c*.2,h+.45,z+c*1.1],[x+.5+s*2.4,h-.35,z+c*2.4],[x+.5+s*1.1+c*.2,h+.55,z+c*1.1],[x+.5,h,z],i%2?leaf:"#3f7f58",1,90)}}
-  }
-  // The front wall as the sun meets it: a door, and three panes over it.
-  mask(){
-    const k=new Mesh();for(const s of [-1,1])k.box(s*6.1,6,-.15,10,12,.2,"#ffffff");k.box(0,8+high/2,-.15,2.4,16-high,.2,"#ffffff");k.box(0,2.58,-.15,2.4,.16,.2,"#ffffff");for(const x of [-.37,.37])k.box(x,3,-.15,.07,1,.2,"#ffffff");return k.build();
   }
   // Tar with a kerb, open to the sky, and scrubland as far as the haze.
   yard(w:number,d:number){
@@ -137,21 +130,10 @@ export class Indoors {
     for(let i=0;i<64;i++){const a=i/64*Math.PI*2,far=i%2,r=far?205:138+i*31%26,h=far?22+i*47%46:8+i*29%17,w=9+i*13%9,x=Math.sin(a)*r,z=23+Math.cos(a)*r,c=far?["#8f9fc0","#a08fb5","#8fb0bd"][i%3]:["#e6a48c","#f3d9b0","#8fc4bd","#d98f9d","#c9b6d9"][i%5];k.box(x,h/2-.1,z,w,h,w*.8,c,-a);if(!far){k.box(x,h+.3,z,w+.8,.7,w*.8+.8,"#fff7e8",-a);const s=Math.sin(a),q=Math.cos(a);for(let f=2.4;f<h-1.5;f+=3)k.box(x-s*w*.41,f,z-q*w*.41,w*.8,1.1,.3,"#5f7f95",-a)}}
   }
   // The same good light at any hour: a high warm lamp over his shoulder, and a room dark enough for the door to be the brightest thing in it.
-  shine(calm=false){
-    const u=this.light,{room}=this;this.front.visible=!!room?.mood;this.rays.visible=!!room&&!this.open;if(this.open||!room)return;this.rays.scale.y=(room.kind==="mango"?1:2.5/high)/cm;if(room.mood){this.play(room,room.mood,calm);return}const s=offset({x:0,z:0},room.yaw,.34,-.42);u.sunDir.value.set(s.x,.86,s.z).normalize();
+  shine(){
+    const u=this.light,{room}=this;this.rays.visible=!!room&&!this.open;if(this.open||!room)return;this.rays.scale.y=(room.kind==="mango"?1:2.5/high)/cm;const s=offset({x:0,z:0},room.yaw,.34,-.42);u.sunDir.value.set(s.x,.86,s.z).normalize();
     u.sun.value=.72;this.way.value.set(sun[0],sun[1]*high/2.5,sun[2]).multiplyScalar(9);this.strong.value=.04;u.key.value.set(1.7,1.42,1.04);u.skyTop.value.set(.6,.57,.57);u.skyLow.value.set(.42,.35,.31);u.mist.value.setRGB(.5,.42,.36);u.zenith.value.setRGB(.34,.3,.32);u.glow.value.setRGB(0,0,0);u.lamp.value.set(0,0,0);u.exposure.value=.95;
   }
-  // A story in here is lit by the door and by the record. Whatever changes takes a moment, and time only for as long as he is not looking.
-  play({yaw,layout,door}:Room,{day,tone,cut}:Mood,calm:boolean){
-    const u=this.light,time=u.time.value,want=[day,...tones[tone].flat(),tone==="loud"?1:0],was=this.cut===cut?this.now:undefined,k=was?1-Math.exp(-Math.min(.1,time-was[11])*(tone==="still"?16:3.2)):1,now=this.now=want.map((v,i)=>was?mix(was[i],v,k):v);now[11]=time;this.cut=cut;
-    const d=now[0],a=mix(-.42,.3,d),e=mix(.4,.13,d)+Math.sin(d*Math.PI)*.22,flat=Math.cos(e),s=offset({x:0,z:0},yaw,-Math.sin(a)*flat,-Math.cos(a)*flat);
-    u.sunDir.value.set(s.x,Math.sin(e),s.z).normalize();this.way.value.set(Math.sin(a),-Math.tan(e),Math.cos(a)).multiplyScalar(13);this.strong.value=.011;
-    u.sun.value=.72;u.key.value.set(mix(3.6,4.6,d),mix(3.2,2.7,d),mix(2.7,1.1,d));
-    // On a loud one the lamps take turns, about once a second, between the red and the blue. Whoever asked for less motion gets both at once.
-    const beat=now[10]*(calm?.5:.5+.5*Math.sin(time*7.2)),c=(i:number,to:number)=>mix(now[i],to,beat*.75);u.skyTop.value.set(c(1,.16),c(2,.16),c(3,.5));u.skyLow.value.set(c(4,.1),c(5,.08),c(6,.26));u.lamp.value.set(c(7,.4),c(8,.5),c(9,1.7));
-    let n=0;for(const t of layout.things)if(t.round&&t.glow>200&&t.y>2){const p=offset(door,yaw,-t.x,t.z);u.lamps.value[n++].set(p.x,up+t.y,p.z,1)}if(u.lamps.value[n])u.lamps.value[n].w=0;
-    u.mist.value.setRGB(now[4],now[5],now[6]);u.zenith.value.setRGB(now[1]*.6,now[2]*.6,now[3]*.6);u.glow.value.setRGB(0,0,0);u.exposure.value=1.05;
-  }
-  wipe(){this.shell.geometry.dispose();this.front.geometry.dispose();this.stuff.geometry.dispose();this.yardage.geometry.dispose();for(const s of this.signs.splice(0)){s.removeFromParent();s.geometry.dispose();(s.material.uniforms.map.value as T.Texture).dispose();s.material.dispose()}}
+  wipe(){this.shell.geometry.dispose();this.stuff.geometry.dispose();this.yardage.geometry.dispose();for(const s of this.signs.splice(0)){s.removeFromParent();s.geometry.dispose();(s.material.uniforms.map.value as T.Texture).dispose();s.material.dispose()}}
   dispose(){this.wipe();this.shell.material.dispose();this.rays.geometry.dispose();(this.rays.material as T.Material).dispose();this.group.removeFromParent()}
 }

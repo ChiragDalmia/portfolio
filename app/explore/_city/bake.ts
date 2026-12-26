@@ -163,7 +163,7 @@ export class Bake {
     for(let b=j-4;b<=j+4;b++)for(let a=i-4;a<=i+4;a++)if(a>=0&&a<nx&&(plan.zone[b*nx+a]===3||plan.zone[b*nx+a]===0&&edge+a*cellSize<50))return true;
     return false;
   }
-  // Detail and baked light ease in, so nobody sees the city change. A film keeps the walls it opened with.
+  // Detail and baked light ease in, so nobody sees the city change.
   ease(dt:number){const {detail,field}=this.light;if(detail.value)detail.value=Math.min(1,detail.value+dt*.8);if(this.ready)field.value.w=Math.min(1,field.value.w+dt*.6)}
   dispose(){this.grass.removeFromParent();this.grass.geometry.dispose();this.grass.material.dispose();for(const t of [this.textures,this.ground,this.sky,this.glow])t.dispose();this.quad.geometry.dispose();this.quad.material.dispose();this.pools?.geometry.dispose();this.lit.dispose()}
 }
