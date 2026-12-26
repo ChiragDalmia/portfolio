@@ -48,12 +48,21 @@ test("the light in the gap has to be waited for, and says so to whoever does not
   sneak(h,[[-104.6,489],[-104.9,480]]);assert.match(h.town.todo,/Wait for the light/);let turned=0;until(h,()=>{if(!turned&&Math.abs(l.yaw-Math.PI/2)>.6)turned=h.game.time;return turned&&Math.hypot(l.x+116.6,l.z-474.9)>3},14);
   assert.ok((s.n.seen??0)<.05,"nobody is seen for waiting");sneak(h,long.slice(3,8));assert.ok(!h.town.menu&&s.step===2);
 });
+test("whoever only follows the arrows is led up to the light, stops there and is never seen",()=>{
+  for(const wait of [0,8]){const h=open("bolt",{take:1,limit:60}),{story:s,b,game:g}=h;b.wait(wait+.1);let stood=0;
+    while(s.step===1&&!s.film){assert.ok(!h.town.menu,h.town.menu?.text);assert.ok((s.n.seen??0)<.05,"seen at "+g.hero.z);const l=s.track,y=/Wait for/.test(h.town.todo);let i=1;while(l&&i<l.length-1&&gap(g.hero,P(l[i]))<(l[i][0]>-101.4&&l[i][1]>453?2.6:1))i++;
+      if(y&&l)assert.ok(l.every(p=>p[1]>479),"an arrow through the light");if(!l){assert.ok(!s.goal);stood+=1/60;b.step();continue}const p=P(l[i]);b.view=Math.atan2(p.x-g.hero.x,p.z-g.hero.z);b.step({y:1})}
+    assert.ok(stood>2&&stood<11,"he stood there for "+stood)}
+});
+test("from the desk he can see who is at the door",()=>{const h=open("bolt",{take:6,limit:20});h.b.wait(1);const v=h.story.who("vale"),k=(461.6-468.5)/(v.z-468.5);assert.ok(-107.6+(v.x+107.6)*k>-105.3,"behind the door post")});
 test("under the floodlight, in front of them, he is noticed without a torch",()=>{
   const h=open("bolt",{take:2,limit:60}),{story:s}=h;Object.assign(h.game.hero,{x:-124.6,z:478.4});until(h,()=>s.n.seen>=.4,8);const [m]=watchers(s);assert.ok(gap(m.eye,h.game.hero)<18);
 });
 test("the desk is safe while Vale talks, and whoever comes in says so first",()=>{
   const h=open("bolt",{take:6,limit:60}),{story:s,b,game:g}=h;let said=0;b.watch.push(()=>{if(s.line?.id==="bolt-vale-5")said||=g.time;if(!said)assert.ok((s.n.seen??0)<.05,"seen while he talks, at "+g.time)});
   until(h,()=>h.town.menu,50);assert.ok(said&&g.time-said>7,"time to go once they have said it: "+(g.time-said));assert.match(h.town.menu.text,/looks in at the back/);
+  // Whichever way his light is going when he turns round.
+  for(let k=1;k<7;k++){const o=open("bolt",{take:6,limit:60});o.b.wait(k*.8);o.story.start(6);let top=0;until(o,()=>{top=Math.max(top,o.story.n.seen??0);return !/^Wait/.test(o.town.todo)},20);assert.ok(top<.05,"seen at the desk, "+k+": "+top)}
   // Out of the door while he is standing on the step is a mistake, at any pace.
   for(const run of [true,false]){const o=open("bolt",{take:6,limit:60});sneak(o,[[-104.6,461.4],[-103,457.4],[-103,452.4]],{careful:false,run});until(o,()=>o.town.menu,3);assert.match(o.town.menu.text,/walk off first/)}
 });
