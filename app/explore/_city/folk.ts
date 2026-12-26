@@ -26,6 +26,8 @@ const habits:Record<string,string>={
   dancer:"dance dance  dance",yogi:"stretch  stretch",gym:"stretch   look",influencer:"film text film ",suit:"phone  text ",tourist:"look film  ",foodie:"drink  text drink",surfer:"stretch  look ",kid:"cheer  look dance",retiree:" look scratch ",
   preacher:"argue  argue ",mime:"shrug  wave ",detector:"look  crouch",skater:"text   ",lifeguard:"look  look ",goon:"listen   ",cop:"look  phone",
 };
+// Dressed for the beach. Behind a counter they wear a shirt.
+const barely=new Set(["surfer","lifeguard","gym","yogi"]);
 const hash=(s:string)=>{let h=7;for(let i=0;i<s.length;i++)h=Math.imul(h,31)+s.charCodeAt(i)|0;h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39);return (h^h>>>15)>>>0};
 export const grain=1e4;
 const ahead=new T.Vector3(),m=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),hand=new T.Quaternion(),small=new T.Vector3().setScalar(1/grain),clear=new T.Matrix4().makeScale(0,0,0);
@@ -84,7 +86,7 @@ export class Crowd {
     }
     for(let i=0;i<game.actors.length;i++){
       const a=game.actors[i];if(seats.has(a.id))continue;const d=hypot(a.x-at.x,a.y+1-at.y,a.z-at.z);if(d>far||!shown(a.x,a.y+1,a.z,d))continue;
-      const b=this.body(a.id,a.kind,d,time,a.name,a.x,a.z);if(b)this.actor(a,b,i,town,dt,time,calm,d);
+      const b=this.body(a.id,barely.has(a.kind)&&a.id.startsWith("clerk:")?"clerk":a.kind,d,time,a.name,a.x,a.z);if(b)this.actor(a,b,i,town,dt,time,calm,d);
     }
     if(h.state!=="ride"){people.hero(town,dt,time,calm,seen);const b=people.souls.get("zip");if(seen&&b&&h.clip==="carry"&&town.jobs.now)this.hold(b,"parcel",h.x,h.y,h.z)}
     if(game.world.wet<.2&&town.sky.hour>8.5&&town.sky.hour<19.4&&!town.room)this.beds(town,at,shown,dt,time);people.end();for(const t of new Set(Object.values(this.things)))t.end();this.send();

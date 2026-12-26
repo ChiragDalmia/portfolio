@@ -1,6 +1,6 @@
 import * as T from "./engine";
 import { Mesh,type XYZ } from "../../../city/mesh";
-import { lane,leaf,up,type Room } from "../../../city/rooms";
+import { board,lane,leaf,up,type Room } from "../../../city/rooms";
 import { load } from "../../../city/school";
 import { offset } from "../../../city/spatial";
 import { World } from "../../../city/world";
@@ -38,12 +38,12 @@ export class Indoors {
     if(room===this.room)return false;this.room=room;this.group.visible=!!room;this.wipe();if(!room)return true;
     // One sided from here on. Until now it matched the buildings, so both share a shader.
     this.shell.material.side=T.FrontSide;
-    const {door,yaw,layout:l,kind}=room;if(!this.open){this.inner.take(this.renderer,this.scene,this.outside,room,World.of(room.plan),door.y);this.inner.set(room,door.name.toUpperCase())}this.inner.group.visible=!this.open;this.shell.visible=true;this.stuff.visible=this.open;this.group.position.set(door.x,up,door.z);this.group.rotation.y=yaw;this.dress.visible=this.open;if(this.open){this.shell.geometry=geometry(this.yard(l.w,l.d));this.stuff.geometry=geometry(this.things(room))}
+    const {door,yaw,layout:l,kind}=room,b=board(l);if(!this.open){this.inner.take(this.renderer,this.scene,this.outside,room,World.of(room.plan),door.y);this.inner.set(room,door.name.toUpperCase())}this.inner.group.visible=!this.open;this.shell.visible=true;this.stuff.visible=this.open;this.group.position.set(door.x,up,door.z);this.group.rotation.y=yaw;this.dress.visible=this.open;if(this.open){this.shell.geometry=geometry(this.yard(l.w,l.d));this.stuff.geometry=geometry(this.things(room))}
     const paint=(s:Parameters<typeof signage>[0],to:T.Group)=>{const m=signage(s,this.light,wording(s));this.signs.push(m);to.add(m)};
     if(this.open){
       const k=new Mesh();this.grounds(k);this.yardage.geometry=geometry(k.build());paint([{text:"SAFE ENOUGH",x:-6,z:-2.92,y:3.2,yaw:0,h:1.1,color:"#1f6f73",glow:0}],this.group);
       paint([{text:"SILENCE. SOMEBODY IS TRYING.",x:-2,z:49.68,y:5.5,yaw:Math.PI,h:.42,color:"#fff7e8",glow:0},...marking.map(([text,x,row])=>({text,x:x-.34,y:.6+row*.7+1.3,z:51+row*1.5-.4,yaw:Math.PI,h:.5,color:"#24304a",glow:0}))],this.dress);
-    }else paint([{text:kind==="school"?"SAFE ENOUGH":door.name.toUpperCase(),x:0,z:l.d-.14,y:l.h-(l.h>4.5?.75:.46),yaw:Math.PI,h:l.h>4.5?.62:.4,color:bright(l.trim)?"#24304a":"#fff7e8",glow:.4,wide:l.w*(l.h>4.5?.62:.45),back:l.trim},...l.labels.map(o=>({...o,x:-o.x,yaw:0,glow:.3}))],this.group);
+    }else paint([{text:kind==="school"?"SAFE ENOUGH":door.name.toUpperCase(),x:0,z:l.d-.14,y:b.y,yaw:Math.PI,h:b.h,color:bright(l.trim)?"#24304a":"#fff7e8",glow:.4,wide:b.wide,back:l.trim},...l.labels.map(o=>({...o,x:-o.x,yaw:0,glow:.3}))],this.group);
     return true;
   }
   // Tar with a kerb, open to the sky, and scrubland as far as the haze.
