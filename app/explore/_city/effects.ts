@@ -5,20 +5,20 @@ import { residents } from "../../../city/missions";
 import { clamp } from "../../../city/spatial";
 import type { Scene } from "./scene";
 
-// Dust, sparks, smoke and the words in the air. Nothing of it is in the first picture, so it comes with the crew's gear.
-const words={punch:["POW!","BAM!","WHAP!"],crash:["CRUNCH!","KRASH!","WHAM!"],hit:["OOF!","BONK!"]};
+// Dust, sparks and smoke. Nothing of it is in the first picture, so it comes with the crew's gear.
 const cast=new Set(["zip",...Object.keys(residents)]);
-const flame=["#ffb52e","#ff7a3c","#ffe08a"],inks=["#ffd23f","#ff7a5c","#5fe3ff"];
+const flame=["#ffb52e","#ff7a3c","#ffe08a"];
 // Sand, grass and earth throw up dust. Squares, yards, car parks and anything built are as hard as the road.
 const loose=new Set([0,3,5]),soft=({world,plan}:Game,x:number,y:number,z:number)=>!world.road(x,z)&&y-world.land(x,z)<.2&&loose.has(plan.zone[Math.floor((z-north)/cellSize)*nx+Math.floor((x-west)/cellSize)]);
 // Fireworks go up where you are looking.
 const show=(view:Scene,n:number,at:{x:number;y:number;z:number})=>{for(let i=0;i<n;i++){const a=view.lens.yaw+(Math.random()-.5)*1.3,d=48+Math.random()*55;view.booms.push({t:view.time+.2+i*.3,x:at.x+Math.sin(a)*d,y:at.y+15+Math.random()*24,z:at.z+Math.cos(a)*d,n:1})}};
-const comic=(view:Scene,list:string[],p:{x:number;y:number;z:number},big=1)=>{if(view.time-view.words<.16)return;view.words=view.time;const i=Math.floor(Math.random()*3);view.talk.say(list[Math.floor(Math.random()*list.length)],inks[i],{x:p.x,y:p.y+1.2,z:p.z},view.time,.75,{big:big*1.5,drift:1.5})};
+
 // Every event in the simulation has a look.
 export function play(view:Scene,e:Event,game:Game){
   const {air,calm}=view,h=game.hero,d=Math.hypot(e.x-h.x,e.z-h.z),own=d<4,r=()=>Math.random()-.5,sand=shore(e.x,e.z)<30&&e.y<2;
   if(d>150&&e.kind!=="blast"&&e.kind!=="say")return;
-  const dust=(n:number,k:number,c=sand?"#f3d9a4":"#cfc4b4")=>air.burst(view.small?Math.ceil(n*.5):n,()=>({x:e.x+r()*k,y:e.y+.12,z:e.z+r()*k,vx:r()*k*5,vy:.6+Math.random()*k*1.6,vz:r()*k*5,life:.45+Math.random()*.5,size:.14*k+.08,grow:.55*k,color:c,alpha:.5,drag:3.2}));
+  // Sand and earth fly up. A road has only a little dirt on it.
+  const bare=!sand&&!soft(game,e.x,e.y,e.z),dust=(n:number,k:number,c=sand?"#e6cc98":bare?"#8f8a84":"#b9a98c",thick=bare?.13:.4)=>air.burst(Math.ceil(n*(view.small?.5:1)*(bare?.6:1)),()=>({x:e.x+r()*k,y:e.y+.08,z:e.z+r()*k,vx:r()*k*5,vy:.3+Math.random()*k*(bare?.7:1.5),vz:r()*k*5,life:.4+Math.random()*.5,size:.12*k+.06,grow:.5*k,color:c,alpha:thick,drag:3.4}));
   const sparks=(n:number,k:number)=>air.burst(view.small?Math.ceil(n*.5):n,()=>({x:e.x+r(),y:e.y+.7,z:e.z+r(),vx:r()*13*k,vy:2+Math.random()*6*k,vz:r()*13*k,life:.35+Math.random()*.5,size:.045,color:flame[Math.floor(Math.random()*3)],alpha:1,gravity:14,drag:.7,shape:1,glow:1,floor:e.y}));
   const paper=(n:number,colors:string[],k=1,up=5)=>air.burst(n,i=>({x:e.x+r()*k,y:e.y+.9,z:e.z+r()*k,vx:r()*7*k,vy:up*(.6+Math.random()*.6),vz:r()*7*k,life:1.1+Math.random()*1.1,size:.12,color:colors[i%colors.length],alpha:1,gravity:7,drag:1.5,shape:2,spin:9,floor:e.y+.05}));
   const spray=(n:number,k:number)=>air.burst(view.small?Math.ceil(n*.5):n,()=>({x:e.x+r()*k,y:.1,z:e.z+r()*k,vx:r()*7*k,vy:2.5+Math.random()*5*k,vz:r()*7*k,life:.6+Math.random()*.5,size:.13,grow:.32,color:"#e9fbff",alpha:.75,gravity:15,drag:.6}));
@@ -27,10 +27,10 @@ export function play(view:Scene,e:Event,game:Game){
     case "land":if(e.what){dust(16,1.4);view.knock(.35*e.force+.15,.3,110,e.force*.7)}else{dust(6+e.force*10,.6+e.force*.5);if(own&&e.force>.6)view.knock(.4,.2,90,.35)}break;
     case "splash":spray(26,1+e.force);if(own)view.knock(.2,.4,140,.2);break;
     case "swing":if(own)view.knock(0,.12,30,0);break;
-    case "punch":sparks(7,.5);dust(5,.4,"#fff7e8");comic(view,words.punch,e,e.force);view.stop=e.force>.8?.085:.05;view.knock(.15+.65*e.force,.1+.6*e.force,60+80*e.force,.4);break;
-    case "hit":dust(8,.8);comic(view,words.hit,e,.9);if(own)view.knock(.25+.45*e.force,.5*e.force,160,.6);break;
+    case "punch":view.stop=e.force>.8?.085:.05;view.knock(.15+.65*e.force,.1+.6*e.force,60+80*e.force,.4);break;
+    case "hit":dust(8,.8);if(own)view.knock(.25+.45*e.force,.5*e.force,160,.6);break;
     // The dust rolls away from the wreck so the hit itself stays in view.
-    case "crash":if(own&&e.force>.3)air.hush(h.x,h.z,8,.1);sparks(8+e.force*30,.6+e.force);air.burst((view.small?.5:1)*(6+e.force*14),i=>{const a=i*2.4,k=1.2+e.force*1.2;return {x:e.x+Math.sin(a)*k,y:e.y+.12,z:e.z+Math.cos(a)*k,vx:Math.sin(a)*(3+e.force*4),vy:.5+Math.random(),vz:Math.cos(a)*(3+e.force*4),life:.4+Math.random()*.4,size:.13,grow:.5,color:"#a9a3a8",alpha:.28,drag:3}});if(own&&e.force>.12)view.bump=view.time;if(e.force>.3)comic(view,words.crash,e,.9+e.force*.7);if(d<9){view.knock(e.force,e.force*.9,80+e.force*180,.25+e.force*.9);if(e.force>.35)view.stop=.04+e.force*.06}break;
+    case "crash":if(own&&e.force>.3)air.hush(h.x,h.z,8,.1);sparks(8+e.force*30,.6+e.force);air.burst((view.small?.5:1)*(6+e.force*14),i=>{const a=i*2.4,k=1.2+e.force*1.2;return {x:e.x+Math.sin(a)*k,y:e.y+.12,z:e.z+Math.cos(a)*k,vx:Math.sin(a)*(3+e.force*4),vy:.5+Math.random(),vz:Math.cos(a)*(3+e.force*4),life:.4+Math.random()*.4,size:.13,grow:.5,color:"#a9a3a8",alpha:.28,drag:3}});if(own&&e.force>.12)view.bump=view.time;if(d<9){view.knock(e.force,e.force*.9,80+e.force*180,.25+e.force*.9);if(e.force>.35)view.stop=.04+e.force*.06}break;
     case "break":{if(e.what==="pin"){dust(4,.5);view.knock(.1+e.force*.4,.3,60,.1);break}const c=e.what==="melon"?["#e8343f","#2f8f4a"]:e.what==="castle"||e.what==="cactus"?["#f3d9a4"]:e.what==="parasol"||e.what==="flamingo"?["#ff7fa5","#fff7e8"]:e.what==="crate"||e.what==="bench"||e.what==="lounger"?["#c98f5a","#e8c08a"]:["#cfd6dc","#ffb52e"];paper(9,c,.8,4);dust(5,.6);if(e.what==="hydrant")view.booms.push({t:view.time,x:e.x,y:e.y,z:e.z,n:-1});if(d<7)view.knock(.25+e.force*.3,.4,70,.18+e.force*.25);break}
     case "coin":paper(10,["#7be08a","#ffe08a"],.7,5);if(own)view.knock(0,.3,50,0);break;
     case "shut":view.knock(.1,.5,90,.06);break;
@@ -40,8 +40,8 @@ export function play(view:Scene,e:Event,game:Game){
     case "chute":view.knock(.3,.5,160,.3);break;
     case "boost":if(own)view.knock(.25,.6,180,.12);break;
     case "cheer":case "win":if(!e.force)break;for(let i=0;i<4;i++)paper(view.small?8:16,["#ff5a3c","#ffd23f","#4fe3ff","#ff7fa5","#fff7e8"],2.4,8+i*2.5);if(e.kind==="win"&&!calm)show(view,5,e);view.knock(.3,.8,260,.12);break;
-    case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0");paper(24,["#ffb52e","#fff7e8","#24304a"],2.2,11);comic(view,["BOOM!"],e,1.8);view.knock(1,1,320,.9);view.stop=.09;break;
-    case "rescue":dust(12,1.4,"#fff7e8");if(own&&game.riding)view.behind(game.riding.yaw);break;
+    case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0",.5);paper(24,["#ffb52e","#fff7e8","#24304a"],2.2,11);view.knock(1,1,320,.9);view.stop=.09;break;
+    case "rescue":dust(12,1.4);if(own&&game.riding)view.behind(game.riding.yaw);break;
     case "honk":if(view.chart.stamps.captions&&d<45)view.talk.say("HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},view.time,.8,{big:.8,drift:.6});break;
     // A name over a car, for as long as it takes to read, and the flash of a camera.
     case "cue":{if(e.what==="camera"&&!calm)air.burst(1,()=>({x:e.x,y:e.y,z:e.z,vx:0,vy:0,vz:0,life:.09,size:.5,color:"#f4f8ff",alpha:1,glow:1}));const c=e.what==="name"&&game.vehicle(e.who!);if(c)view.talk.say(c.driver.toUpperCase(),c.color,e,view.time,2.8,{who:c,big:1.1});break}
@@ -49,12 +49,7 @@ export function play(view:Scene,e:Event,game:Game){
     // Losing drains the colour out of the day until you are back on the line.
     case "fail":view.loss=1.7;dust(10,1.6,"#6d6a75");view.knock(.25,.7,420,.2);break;
     case "start":if(e.what==="retry"){view.loss=0;view.behind(h.yaw);dust(14,1.6);if(own)view.knock(.3,.5,120,.2)}
-      else if(e.what==="race"){
-        // The flag drops far enough ahead to be driven through.
-        const far=16+Math.hypot(h.vx,h.vz)*.55,x=h.x+Math.sin(h.yaw)*far,z=h.z+Math.cos(h.yaw)*far;view.words=0;comic(view,["GO!"],{x,y:h.y+2.2,z},4);view.knock(.6,.8,260,.4);
-        air.burst(view.small?40:90,i=>({x:x+r()*17,y:h.y+4+Math.random()*4,z:z+r()*17,vx:r()*6,vy:Math.random()*4,vz:r()*6,life:1.6+Math.random(),size:.16,color:["#ffd23f","#ff5a3c","#fff7e8"][i%3],alpha:1,gravity:5,drag:1.2,shape:2,spin:9,floor:h.y+.05}));
-        if(!calm)for(let i=0;i<4;i++)view.booms.push({t:view.time+.1+i*.2,x:x+Math.sin(h.yaw)*50+r()*50,y:h.y+24+Math.random()*12,z:z+Math.cos(h.yaw)*50+r()*50,n:1});
-      }
+      else if(e.what==="go")view.knock(.35,.6,220,.2);
       else if(e.what==="siren"){if(view.chart.stamps.captions)view.talk.say("WEE-OO!","#5fb8ff",{x:e.x,y:e.y+2.4,z:e.z},view.time,1.4,{big:.9,hold:true})}else if(e.what==="job"||e.what==="test")paper(12,["#fff7e8","#ffd23f"],1,5);else if(e.what!=="piano"){sparks(16,.9);if(own)view.knock(.2,.6,120,.1)}break;
   }
 }

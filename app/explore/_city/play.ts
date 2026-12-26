@@ -41,7 +41,7 @@ class Between {
 }
 // How fast the camera turns, in three steps.
 const paces=[.65,1,1.6],pace=(look:number)=>look<.85?1:look<1.3?2:3;
-const marks=(s:Settings)=>({sound:s.sound,music:s.music,captions:s.captions,motion:s.motion,graphics:s.graphics,text:s.text,look:pace(s.look),invert:+s.invert});
+const marks=(s:Settings)=>({sound:s.sound,music:s.music,captions:s.captions,motion:s.motion,graphics:s.graphics,text:s.text,look:pace(s.look),invert:+s.invert,hand:1+ +s.leftHand});
 const keepsake=(c:Scene)=>({yaw:c.lens.yaw,pitch:c.lens.pitch,pin:c.chart.pin,left:c.sand.left,at:c.sand.at});
 const wear=(c:Scene,k:ReturnType<typeof keepsake>)=>{const {yaw,pitch,pin,left,at}=k;Object.assign(c.lens,{yaw,pitch,still:true});c.chart.pin=pin;Object.assign(c.sand,{left,at})};
 // The city holds its breath while you read about a project, then carries on from the same second.
@@ -69,13 +69,13 @@ export class Play {
     const s=this.save,rest=nap&&nap.save.cash===s.cash&&nap.save.missions.length===s.missions.length?nap:undefined;
     const own=rest?undefined:site??building(this.props.works),p=rest?.town.plan??await own!.plan;if(this.gone)return;await breath();const t=this.town=rest?.town??new Town(p,s,this.small,this.props.works),g=t.game;g.events.length=0;
     if(rest)Object.assign(this,{chunks:rest.chunks,tips:rest.tips,roamed:rest.roamed});
-    else if(s.at){Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,s.at.y??60)});t.arrive()}
+    else if(s.at){Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,s.at.y??60)});t.arrive(s.ride)}
     // A link to one project puts you at its door.
     const hut=p.works.find(w=>w.id===this.props.at),door=hut&&t.doors.find(d=>d.name===hut.title);
     if(door){t.close();t.exit();if(g.riding)g.leave();const {x,y,z,yaw}=door;Object.assign(g.hero,{x,y,z,yaw:yaw+Math.PI,vx:0,vy:0,vz:0,state:"foot"})}
     await breath();this.build(view.Scene);if(rest){wear(this.scene,rest.look);if(this.props.at)this.scene.lens.yaw=g.hero.yaw}
     this.controls=new Controls(this.canvas,{
-      tune:this.station,settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},fresh:()=>this.roamed<.6,panel:()=>!!this.town.menu,menu:this.pick,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
+      tune:this.station,settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},offered:()=>!!this.game.prompt,panel:()=>!!this.town.menu,menu:this.pick,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
       look:(x,y)=>this.scene.lens.look(x,y),map:this.map,job:this.work,aim:(x,y)=>this.aim(()=>this.scene.chart.aim(x,y)),nudge:(x,y)=>this.aim(()=>this.scene.chart.nudge(x,y)),turn:n=>this.aim(()=>this.scene.chart.turn(n)),off:()=>this.scene.chart.away,press:this.press,wake:this.wake,
     });
     this.hud=new Hud(this.glass,{key:k=>this.controls.label(k),hold:(k,on)=>{if(on)this.wake();this.controls.hold(k,on)},wing:()=>this.controls.wing,map:()=>this.map(),job:this.work,tune:this.station,dial:()=>this.sound?.dial??"",turn:open=>{this.controls.free(open);if(!open)this.canvas.focus({preventScroll:true})},cue:name=>this.sound?.cue(name)});
@@ -137,7 +137,7 @@ export class Play {
   stamp(k:Exclude<Stamp,"exit">,s:Settings){
     const next=(n:number,of:number)=>(n+1)%of;
     if(k==="sound")s.sound=([1,2,3,0] as const)[s.sound];else if(k==="music")s.music=([1,2,3,0] as const)[s.music];else if(k==="captions")s.captions=next(s.captions,2) as 0|1;else if(k==="motion"){s.motion=next(s.motion,2) as 0|1;s.chosen=true}
-    else if(k==="look")s.look=paces[pace(s.look)%3];else if(k==="invert")s.invert=!s.invert;
+    else if(k==="look")s.look=paces[pace(s.look)%3];else if(k==="invert")s.invert=!s.invert;else if(k==="hand")s.leftHand=!s.leftHand;
     else if(k==="text")s.text=next(s.text,3) as 0|1|2;else{s.graphics=next(s.graphics,4) as 0|1|2|3;this.quality.limit(s.graphics===1?30:60);this.quality.level=this.rank(s.graphics);this.better=undefined;this.size()}
     if((k==="sound"||k==="music")&&!this.sound)this.wake();this.tune();this.keep(true);
   }

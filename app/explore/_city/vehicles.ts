@@ -86,8 +86,8 @@ export class Vehicles {
   }
   // Any car that parks itself in front of yours or has the camera inside it thins out.
   private screen(s:State,c:Vehicle,lens:T.Vector3,hero:Game["hero"],dt:number){
-    const {x,y,z}=c,{spots,tall,r}=specs[c.model],u=lens.x-x,w=lens.z-z,a=Math.sin(c.yaw),k=Math.cos(c.yaw),room=r+.4,long=spots[spots.length-1],over=Math.abs(u*k-w*a)<room&&Math.abs(u*a+w*k)<long+room&&lens.y>y-.5&&lens.y<y+tall+.7;
-    const P=hero.x-x,Q=hero.z-z;let from=0,to=1;for(const [i,j,m] of [[u*k-w*a,P*k-Q*a,r],[u*a+w*k,P*a+Q*k,long+r],[lens.y-y-tall/2,hero.y+1.1-y-tall/2,tall/2]]){const g=[(-m-i)/(j-i||1e-6),(m-i)/(j-i||1e-6)];from=Math.max(from,Math.min(...g));to=Math.min(to,Math.max(...g))}
+    const {x,y,z}=c,{spots,tall,r}=specs[c.model],u=lens.x-x,w=lens.z-z,a=Math.sin(c.yaw),k=Math.cos(c.yaw),room=r+.4,long=spots[spots.length-1],over=Math.abs(u*k-w*a)<room&&Math.abs(u*a+w*k)<long+room&&lens.y>y-.5&&lens.y<y+tall+.15;
+    const P=hero.x-x,Q=hero.z-z;let from=0,to=.84;for(const [i,j,m] of [[u*k-w*a,P*k-Q*a,r],[u*a+w*k,P*a+Q*k,long+r],[lens.y-y-tall/2,hero.y+1.35-y-tall/2,tall/2]]){const g=[(-m-i)/(j-i||1e-6),(m-i)/(j-i||1e-6)];from=Math.max(from,Math.min(...g));to=Math.min(to,Math.max(...g))}
     s.veil=clamp(s.veil+(over||!this.free&&from<to?dt:-dt)/.2);return s.veil;
   }
   // Nothing is drawn until it has been counted.

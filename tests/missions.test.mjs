@@ -22,12 +22,12 @@ function open(id,save={}){
 // Drives a line of points, and answers when the test is met.
 const run=(h,to,done,seconds,how)=>{const end=h.g.time+seconds;while(!done()){assert.ok(h.g.time<end,"gave up: "+h.town.todo+" at "+[h.g.hero.x,h.g.hero.y,h.g.hero.z].map(Math.round));h.b.step(typeof how==="function"?how(to()):h.b.steer(to(),{near:.5,...how}))}};
 const won=(h,seconds)=>{
-  assert.ok(h.m.done.has(h.gig.id),h.gig.id+" not won: "+h.town.todo+" "+h.town.note?.text);assert.equal(h.g.cash>=h.gig.pay,true);assert.match(h.town.note.text,/done\. \$/);assert.ok(h.log.kinds.includes("win:"+h.gig.id));
+  assert.ok(h.m.done.has(h.gig.id),h.gig.id+" not won: "+h.town.todo+" "+h.town.note?.text);assert.equal(h.g.cash>=h.gig.pay,true);assert.match(h.town.note.text,/done( in \d:\d\d)?\. \$/);assert.ok(h.log.kinds.includes("win:"+h.gig.id));
   assert.ok(h.g.time<seconds,h.gig.id+" took "+h.g.time);assert.equal(h.m.now,undefined);
 };
 const plays={
   getaway(h){h.b.board("khan-car");run(h,()=>h.m.who("khan"),()=>h.m.step===1,20);h.b.wait(.2);assert.equal(h.m.chasers.length,3);run(h,()=>({x:62,z:-250,stop:false}),()=>!h.m.now,140)},
-  sprint(h){h.b.board("sprint-loan");h.b.go({x:24,z:-479},2.5,{fast:false});while(h.m.step===0)h.b.step();run(h,()=>({x:26,z:520,stop:false}),()=>!h.m.now,60)},
+  sprint(h){h.b.board("sprint-loan");h.b.go({x:24,z:-496},3,{fast:false});h.b.go({x:24,z:-480},2,{fast:false});while(h.m.step===0)h.b.step();run(h,()=>({x:26,z:520,stop:false}),()=>!h.m.now,60)},
   valet(h){
     h.b.board(h.g.cars.filter(c=>!c.driver&&!c.sunk&&specs[c.model].kind==="car"&&gap(c,h.g.hero)<140&&!c.keep).sort((a,b)=>gap(a,h.g.hero)-gap(b,h.g.hero))[0].id);const car=()=>h.m.go("purple");
     run(h,car,()=>h.m.step===1,200,to=>{const d=gap(to,h.g.hero),c=h.b.steer(to,{near:.5});return d<34?{...c,y:-1*(speed(h.g.riding)>1)}:c});

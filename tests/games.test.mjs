@@ -11,7 +11,7 @@ const seat=(g,id,at)=>{const c=g.vehicle(id);g.enter(c);Object.assign(c,{vx:0,vz
 
 test("the strip times itself between the arches",()=>{
   const {g,p,run}=make();g.cars=g.cars.filter(c=>!c.driver);
-  seat(g,"gold",{x:28,z:-505,y:1.4,yaw:0});run(1.6,()=>({y:1}));assert.equal(p.now,"flat");
+  seat(g,"gold",{x:28,z:-505,y:1.4,yaw:0});run(2.2,()=>({y:1}));assert.equal(p.now,"flat");
   for(let i=0;i<60*40&&p.now;i++){const c=g.riding;run(1/60,()=>({y:1,sprint:true,x:Math.max(-1,Math.min(1,(c.x-28)*.05+c.yaw*2))}))}
   assert.ok(p.best.flat>5&&p.best.flat<30,`${p.best.flat}`);
 });

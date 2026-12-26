@@ -3,7 +3,7 @@ import type { Game } from "../../../city/game";
 import { specs } from "../../../city/ride";
 import type { Block } from "../../../city/plan";
 import type { Chunk } from "../../../city/shape";
-import { clamp,mix,wrap } from "../../../city/spatial";
+import { clamp,mix,smooth,wrap } from "../../../city/spatial";
 
 // The walls as drawn, gathered a few metres around the hero, so trim, awnings and shop signs count too.
 export class Walls {
@@ -58,7 +58,7 @@ const ways=[0,.4,-.4,.8,-.8,1.2,-1.2,1.7,-1.7,2.3,-2.3,Math.PI];
 let chase:typeof import("./wing").wing|undefined,asked=false;
 // One camera for every body. It leads fast things, frames slow ones and never enters a wall.
 export class Lens {
-  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;near=close;rear=0;rode="";turn?:number;due=0;still=true;inside=false;lane=false;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;
+  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;near=close;rear=0;rode="";turn?:number;due=0;still=true;inside=false;lane=false;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;fell=false;over=0;wide=0;
   walls=new Walls();
   constructor(game:Game){this.yaw=game.hero.yaw;this.snap(game)}
   snap(game:Game){this.still=true;this.update(game,1/60,16/9,false)}
@@ -97,10 +97,12 @@ export class Lens {
       }
       if(this.turn!==undefined){const k=cut?1:1-Math.exp(-dt*3.4);this.yaw=wrap(this.yaw+wrap(this.turn-this.yaw)*k);this.pitch+=(.13-this.pitch)*k}
     }else if(!c&&free&&v>1.5&&h.state!=="tumble")this.yaw=wrap(this.yaw+Math.sin(wrap(h.yaw-this.yaw))*Math.min(1,v/7)*dt*(calm?.7:1.15));
+    // What a long fall tipped down comes back up as soon as he has landed.
+    if(this.fell&&h.ground&&!c){if(free)this.pitch+=(.1-this.pitch)*(1-Math.exp(-dt*3));if(!free||this.pitch<.14)this.fell=false}
     // Under a parachute it sinks below the canopy, so that what he is aiming at is in the picture.
     if(!c&&h.state==="chute"&&free)this.pitch+=(.32-this.pitch)*(1-Math.exp(-dt*1.4));
     // In a long fall it stands back and looks down past him, at what he is falling towards. Out of a plane it does so from the start.
-    const dive=!c&&h.state==="foot"&&!h.ground?clamp(h.y-game.world.floor(h.x,h.z,h.y,0)>40?(-h.vy-1)/7:(-h.vy-13)/12):0;if(dive&&free)this.pitch+=(.62-this.pitch)*(1-Math.exp(-dt*2.6*dive));
+    const dive=!c&&h.state==="foot"&&!h.ground?clamp(h.y-game.world.floor(h.x,h.z,h.y,0)>40?(-h.vy-1)/7:(-h.vy-13)/12):0;if(dive&&free){this.fell=true;this.pitch+=(.62-this.pitch)*(1-Math.exp(-dt*2.6*dive))}
     // Walls hide nothing from inside a room, so the camera stands back and looks down a little.
     if(indoors){if(free)this.pitch+=(.44-this.pitch)*(cut?1:1-Math.exp(-dt*3));this.pitch=Math.max(.16,this.pitch)}
     // With reduced motion nothing whips round, whatever has just been hit.
@@ -119,7 +121,9 @@ export class Lens {
     const w=game.world;if(!indoors){let steep=-1,g=h.y;for(let i=1;i<5;i++){const d=this.far*i/4;g=w.floor(this.ax-Math.sin(this.yaw)*d,this.az-Math.cos(this.yaw)*d,g+this.far*.2,0);steep=Math.max(steep,Math.atan2(g+.6-this.ay-.35,d))}if(steep>this.pitch)this.pitch+=(Math.min(steep,.9)-this.pitch)*(cut?1:1-Math.exp(-dt*5))}
     const flat=Math.cos(this.pitch)*this.far,up=Math.sin(this.pitch)*this.far+(kind==="foot"?.35:.75);
     // A foot of shoulder keeps the horizon and the road in view.
-    const side=kind==="foot"&&h.state!=="swim"?.52:0,sx=-Math.cos(this.yaw)*side,sz=Math.sin(this.yaw)*side;
+    // While somebody talks to him it moves out wider, so that they are not behind his back.
+    const face=kind==="foot"&&v<1.5&&game.actors.some(a=>a.said>game.time&&Math.abs(a.x-h.x)<3.2&&Math.abs(a.z-h.z)<3.2);this.wide+=((face?.42:0)-this.wide)*(cut?1:1-Math.exp(-dt*3));
+    const side=kind==="foot"&&h.state!=="swim"?.52+this.wide:0,sx=-Math.cos(this.yaw)*side,sz=Math.sin(this.yaw)*side;
     let open=1;const n=Math.ceil(this.far/.45);
     for(let i=1;i<=n&&!indoors;i++){
       const t=i/n,x=this.ax+sx*t-Math.sin(this.yaw)*flat*t,z=this.az+sz*t-Math.cos(this.yaw)*flat*t,y=this.ay+up*t,k=w.hit(x,z,.26,y-.3,.6,.0);
@@ -133,6 +137,9 @@ export class Lens {
     this.gap+=(open-this.gap)*(cut?1:open<this.gap?1-Math.exp(-dt*26):1-Math.exp(-dt*3.2));
     const g=Math.min(this.gap,open+.06);
     this.x=this.ax+sx*g-Math.sin(this.yaw)*flat*g;this.z=this.az+sz*g-Math.cos(this.yaw)*flat*g;this.y=this.ay+up*g;
+    // On foot it goes over a parked car, never through one.
+    let over=0;if(!c&&!indoors)for(const o of game.cars){const u=this.x-o.x,k=this.z-o.z,q=specs[o.model],long=q.spots[q.spots.length-1]+q.r;if(u*u+k*k>(long+2)**2||o.y>h.y+3)continue;const a=Math.sin(o.yaw),b=Math.cos(o.yaw),out=Math.max(Math.abs(u*b-k*a)-q.r,Math.abs(u*a+k*b)-long);over=Math.max(over,(1-smooth(out/1.6))*(o.y+q.tall+.35-this.y))}
+    this.over+=(over-this.over)*(cut?1:1-Math.exp(-dt*(over>this.over?16:4)));if(!indoors)this.y+=this.over;
     const floor=Math.max(.35,w.land(this.x,this.z),w.floor(this.x,this.z,this.y+(c?.6:0),c?.6:0))+.38;if(!calm)this.jolt(game,v,dt);this.y+=this.bob;if(this.y<floor)this.y=floor;
     this.inside=!indoors&&!!w.hit(this.x,this.z,.15,this.y-.1,.2,0);if(o)this.cut(o,h,c?s!.spots.at(-1)!*Math.abs(Math.cos(this.yaw-c.yaw))+s!.r*Math.abs(Math.sin(this.yaw-c.yaw)):.24,half,!c);
     const boost=c&&v>s!.top*1.03?1:0;this.kick+=(boost-this.kick)*(1-Math.exp(-dt*4));

@@ -45,7 +45,7 @@ Use Node 24 and the pnpm version pinned in `package.json`. Keep the existing Nex
 
 ## Explore
 
-Open `/explore` to play Port 510, an open beach city. `/explore#directory` lists every project, reads without JavaScript, and has links to the three standalone experiences. The game starts on the beach with the controls in your hands. Move with WASD or the arrow keys and hold Shift to go faster. E gets into vehicles, goes through doors and picks things up, and hits when there is nothing to use. Space jumps on foot and gets out of any vehicle, moving or not. While driving, hold E to drift, to hop a boat or to climb in a plane. J reads the mission marker at the side of the screen and shows the way there, R puts you back on your feet and M opens the map, which also holds the settings. Touch and gamepads work too, and nothing steers, boards or brakes for you. The game saves in this browser.
+Open `/explore` to play Port 510, an open beach city. `/explore#directory` lists every project, reads without JavaScript, and has links to the three standalone experiences. The game starts on the beach with the controls in your hands. Move with WASD or the arrow keys and hold Shift to go faster. E or F gets into vehicles and out of them again, moving or not, goes through doors and picks things up, and E hits when there is nothing to use. Space jumps on foot. While driving, hold Space to drift or to hop a boat. In a plane Space jumps out. J reads the mission marker at the side of the screen and shows the way there, R puts you back on your feet and M opens the map, which also holds the settings. Touch and gamepads work too, and nothing steers, boards or brakes for you. The game saves in this browser.
 
 ### Things to do in Port 510
 

@@ -62,7 +62,7 @@ test("a save from the middle of either story keeps all he had, and he simply roa
   assert.deepEqual(verify(sixth),{...own,version,missions:[],best:{bowl:120,flat:14},at:{x:90,y:2,z:-340,yaw:1}});
 });
 test("this version comes back exactly as it was written, with the hour he left at",()=>{
-  const good={...fresh({sound:1,keys:{...keys,act:"KeyF"}}),missions:["buoys","race"],hour:21.5,cash:420,parcels:[2,5],best:{flat:14.2},certs:["labels"],owned:["moto"],kit:["shoes"],look:2,shops:{mango:{stock:4,price:1,staff:true,till:12,got:90}},at:{x:90,y:2,z:-340,yaw:1}};
+  const good={...fresh({sound:1,keys:{...keys,act:"KeyF"}}),missions:["buoys","race"],hour:21.5,rain:.6,ride:{model:"coupe",color:"#ff7fa5"},cash:420,parcels:[2,5],best:{flat:14.2},certs:["labels"],owned:["moto"],kit:["shoes"],look:2,shops:{mango:{stock:4,price:1,staff:true,till:12,got:90}},at:{x:90,y:2,z:-340,yaw:1}};
   assert.equal(good.version,7);assert.deepEqual(verify(good),good);assert.deepEqual(verify(JSON.parse(JSON.stringify(good))),good);
   // A key he had already moved onto the new one stays where he put it.
   const {job,...before}=keys;assert.ok(job);const moved=verify({...good,settings:{...good.settings,keys:{...before,map:"KeyJ"}}}).settings.keys;assert.deepEqual([moved.map,moved.job],["KeyJ","KeyN"]);

@@ -9,10 +9,11 @@ import type { Spot,Town } from "./town.ts";
 
 // Honest work. Each kind of job has somebody who gives it out and somewhere to go.
 export type Kind="courier"|"taxi"|"boat"|"tow";
-type Job={kind:Kind;stage:number;to:Point&{y?:number};name:string;pay:number;par:number;time:number;care:number;stops:(Point&{y?:number;name:string})[];hot:boolean;car:string;near:number;far:number;fare?:Actor};
+type Job={kind:Kind;stage:number;to:Point&{y?:number};name:string;pay:number;par:number;time:number;care:number;stops:(Point&{y?:number;name:string})[];hot:boolean;car:string;near:number;far:number;fare?:Actor;door?:Door;taker?:Actor;met?:boolean;waved?:boolean};
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 const views=[{x:300,z:-250,name:"the end of the pier"},{x:352,z:120,name:"Palomar's yacht"},{x:392,z:88,name:"Lantern Light"}];
 const jobless={courier:"Courier run",taxi:"Taxi fare",boat:"Boat trip",tow:"Car recovery"};
+const indoors=new Set(["suit","tourist","foodie","retiree","skater"]);
 export class Jobs {
   town:Town;now?:Job;done=0;last="";
   constructor(town:Town){this.town=town}
@@ -25,7 +26,7 @@ export class Jobs {
     const g=this.g,t=this.town,job:Job={kind,stage:0,to:at,name:"",pay:0,par:0,time:0,care:1,stops:[],hot:false,car:"",near:0,far:0};this.now=job;g.emit("start",g.hero,.6,"job");
     if(kind==="courier"){
       const first=!this.done,d=this.pick(at,first?160:230,first?380:620,o=>(o.building.style==="shop"||o.building.style==="deco"));job.hot=t.certs.has("labels")&&this.done%2===1;
-      job.to=d;job.name=d.name;job.par=Math.round(gap(d,at)/11+16);job.pay=Math.round((45+gap(d,at)*.12)*(job.hot?1.6:1));
+      job.to=job.door=d;job.name=d.name;job.par=Math.round(gap(d,at)/11+16);job.pay=Math.round((45+gap(d,at)*.12)*(job.hot?1.6:1));
       if(job.hot)t.tell("Hazardous load. Drive it gently.");
     }else if(kind==="taxi"){
       const d=this.pick(at,300,760,o=>o.building.style==="deco"||o.building.style==="shop"),smart=t.certs.has("cones");job.to=d;job.name=d.name;job.hot=smart;job.par=Math.round(gap(d,at)/12+14);job.pay=Math.round((60+gap(d,at)*.13)*(smart?1.6:1));job.car=g.hero.ride;
@@ -41,7 +42,7 @@ export class Jobs {
     }
   }
   stop(why=""){
-    const g=this.g,j=this.now;if(!j)return;this.now=undefined;
+    const g=this.g,j=this.now;if(!j)return;this.now=undefined;if(j.kind==="courier"){g.hero.clip=undefined;if(j.taker){j.taker.stay=false;j.taker.walk=12}}
     if(j.fare){Object.assign(j.fare,{x:g.hero.x+Math.cos(g.hero.yaw)*2.2,z:g.hero.z-Math.sin(g.hero.yaw)*2.2,y:g.hero.y,state:"stroll",goal:undefined});(g.city?.actors??g.actors).push(j.fare)}
     if(j.kind==="tow"){const c=g.vehicle(j.car);if(c){c.keep=c.loan=false;if(c.driver==="npc")c.goal=undefined}}
     if(j.kind==="boat"){const c=g.vehicle("boat");if(c)c.loan=false}
@@ -68,6 +69,12 @@ export class Jobs {
   get left(){const j=this.now;return j&&!(j.kind==="tow"&&j.stage)?Math.max(0,Math.ceil(j.par*1.5-j.time)):-1}
   step(dt:number){
     const j=this.now,g=this.g,h=g.hero;if(!j)return;if(!g.city)j.time+=dt;
+    if(j.kind==="courier"){
+      h.clip=h.state==="foot"&&h.ground&&!g.city?"carry":undefined;
+      // Whoever it is for has come to the door by the time he gets there.
+      const d=j.door;if(d&&!j.met&&!g.city&&gap(d,h)<75&&g.flow.hidden(d.x,d.z,75,2)||d&&!j.met&&gap(d,h)<16){j.met=true;const p=g.spare(a=>indoors.has(a.kind));if(p){Object.assign(p,{x:d.x+Math.sin(d.yaw+Math.PI)*-.2,z:d.z+Math.cos(d.yaw+Math.PI)*-.2,y:d.y+.07,yaw:d.yaw,look:d.yaw,home:{x:d.x,z:d.z},walk:0,role:undefined,pal:undefined,stay:true,state:"stroll",goal:undefined});j.taker=p}}
+      if(j.taker&&!j.waved&&gap(j.taker,h)<17){j.waved=true;g.crowd.pose(j.taker,"greet",2.4);g.speak(j.taker,"Is that for me?",1.8)}
+    }
     for(const e of g.events)if(e.kind==="crash"&&g.riding&&gap(e,h)<4&&e.force>.12){const was=j.care;j.care=Math.max(0,j.care-e.force*.5);if(was>.5&&j.care<=.5&&(j.hot||j.fare))g.speak(g.zip,j.fare?"Sorry! Sorry!":"Careful with that!",1.6)}
     if(j.kind==="boat"&&j.stage<3){
       const c=g.vehicle(j.car)!;if(c.sunk){this.stop("The boat went down. No pay today.");return}
@@ -87,7 +94,7 @@ export class Jobs {
   spots():Spot[]{
     const g=this.g,j=this.now,h=g.hero,out:Spot[]=[];
     if(j){
-      if(j.kind==="courier")out.push({...j.to,r:3.4,ride:true,text:this.honest?"Hand over the parcel":"Not in a car that isn't yours",go:()=>{if(this.honest)this.settle()}});
+      if(j.kind==="courier")out.push({...j.to,r:3.4,ride:true,text:this.honest?"Hand over the parcel":"Not in a car that isn't yours",go:()=>{if(!this.honest)return;const p=j.taker;this.settle();if(p){p.yaw=Math.atan2(h.x-p.x,h.z-p.z);g.speak(p,["Finally! Thank you!","You are quick. Keep the change.","It is smaller than the picture."][this.done%3],2.2)}}});
       if(j.kind==="taxi"&&h.ride===j.car)out.push({...j.to,r:17,ride:true,text:"Let the fare out",go:()=>this.settle()});
       if(j.kind==="boat"&&j.stage===3)out.push({...mooring,y:0,r:22,ride:true,text:"Let your guests off",go:()=>this.settle()});
       if(j.kind==="tow"&&j.stage===2&&h.ride===j.car)out.push({...j.to,r:12,ride:true,text:"Hand Nana the keys",go:()=>{const c=g.riding!;g.leave();this.settle();c.keep=c.loan=false;c.left=g.time-60}});

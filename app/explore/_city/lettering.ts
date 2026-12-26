@@ -64,12 +64,12 @@ export class Talk {
     if(rank===1&&o.who){const some=this.pool.filter(p=>p.rank===1&&p.who&&p.until>now&&p.who!==o.who).sort((p,q)=>p.born-q.born);if(some.length>1)some[0].until=Math.min(some[0].until,now+.2)}
     const b=(o.who&&this.pool.find(p=>p.who===o.who&&p.until>now))||this.pool.reduce((a,p)=>p.until<a.until?p:a),g=b.c.getContext("2d")!;
     // A long line breaks in two at the middle, so its letters stay as big as anyone's.
-    const px=74,size=(s:string)=>g.measureText(s).width;g.letterSpacing="3px";g.font=font(px,this.name);let rows=[text];
+    const px=74,size=(s:string)=>g.measureText(s).width;g.letterSpacing="2px";g.font=font(px,this.name);let rows=[text];
     if(size(text)>(this.slim?430:720)){const gap=[...text.matchAll(/ /g)].map(m=>m.index).sort((p,q)=>Math.abs(p-text.length/2)-Math.abs(q-text.length/2))[0];if(gap)rows=[text.slice(0,gap),text.slice(gap+1)]}
     const full=Math.max(...rows.map(size));if(full>720)g.font=font(px*720/full,this.name);
     g.clearRect(0,0,768,196);g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
-    g.strokeStyle=this.bold?"#000":"#16203a";g.lineWidth=this.bold?30:17;rows.forEach((s,i)=>g.strokeText(s,384,60+i*82));g.fillStyle=this.bold?"#fff":tint;rows.forEach((s,i)=>g.fillText(s,384,60+i*82));
-    b.w=(Math.min(720,full)+40)/112;b.t.needsUpdate=true;Object.assign(b,{born:now,until:now+seconds,who:o.who,text,tall:rows.length>1?1.75:1,big:o.big??1,drift:o.drift??0,hold:!!o.hold,rank,dim:rank?1:0,due:0,shut:false});b.at.set(at.x,at.y,at.z);
+    g.strokeStyle=this.bold?"#000":"#10141ce0";g.lineWidth=this.bold?30:10;rows.forEach((s,i)=>g.strokeText(s,384,60+i*82));g.fillStyle=this.bold?"#fff":tint;rows.forEach((s,i)=>g.fillText(s,384,60+i*82));
+    b.w=(Math.min(720,full)+40)/112;b.t.needsUpdate=true;Object.assign(b,{born:now,until:now+seconds,who:o.who,text,tall:rows.length>1?1.75:1,big:(o.big??1)*(this.bold?1:.74),drift:o.drift??0,hold:!!o.hold,rank,dim:rank?1:0,due:0,shut:false});b.at.set(at.x,at.y,at.z);
   }
   // Whether a wall stands between the lens and a point. Asked once in a while, and only about words that could be read.
   walled(world:World,a:T.Vector3,b:T.Vector3){
