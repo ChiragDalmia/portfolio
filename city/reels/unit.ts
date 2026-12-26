@@ -77,7 +77,7 @@ function cast(s:Story){
 function stick(s:Story,i:number){
   const g=s.game,h=g.hero,k=s.n,b=boards[i],up=s.posters.size,at=(r:number,f:number)=>offset(b,b.yaw,r,f);if(s.posters.has(i))return;
   cast(s);s.posters.add(i);k.last=i;k.stuck=g.time;k.slow=.35;if(k.left!==undefined&&up<4)k.left+=9;g.emit("parcel",h,1);g.emit("punch",{x:h.x,y:h.y+1.2,z:h.z},.5,"pads");s.pose("nico","reach");
-  if(up===4)s.town.tell("All five are up");const due=s.queue.filter(q=>/cart-2|paste/.test(q.id));s.hush();s.queue.push(...due);if(k.loose===2&&k.for===i){s.say("unit-cart-4",.1);s.say("unit-cart-5");k.loose=4}
+  if(up===4)s.town.tell("All five are up");const due=s.queue.filter(q=>/cart-2|paste|load-3/.test(q.id));s.hush();s.queue.push(...due);if(k.loose===2&&k.for===i){s.say("unit-cart-4",.1);s.say("unit-cart-5");k.loose=4}
   if(up<4){s.say(`unit-key-${up+1}`,k.loose===4?.1:.35);const a=s.who(owners[up][0]),to=at(-1.6,2.4);if(a&&gap(a,b)<30){a.hush=g.time+9;s.walk(a.id,to.x,to.z,2.6);k.reads=up+1}}
   if(up===0)s.say("unit-load-3",.4);
 }
@@ -223,13 +223,18 @@ function men(s:Story,dt:number){
   k.held=close<18&&v<3?n(s,"held")+dt:Math.max(0,n(s,"held")-dt*2);return k.held>7;
 }
 const show=(s:Story)=>{if(!s.game.sets.has("drivein"))s.build("drivein")};
-function guests(s:Story){const d=owner(s,4,-320.6,70.4,Math.PI),h=owner(s,3,-318.4,70.4,Math.PI);d.clip="lean";h.clip="lean";h.hold="cup";s.game.heavy.kind="goon"}
+function guests(s:Story){
+  // On a second visit the back row is still side by side from the last one, and the man with the lamp has to get through.
+  for(const [,model] of keys){const [c,p]=theirs(s,model);set(c,p.x,p.z,p.yaw)}
+  const d=owner(s,4,-320.6,70.4,Math.PI),h=owner(s,3,-318.4,70.4,Math.PI);d.clip="lean";h.clip="lean";h.hold="cup";s.game.heavy.kind="goon";
+}
 function search(s:Story,at:number,v:number){const g=s.game,c=g.vehicle("search")??s.car("search","sedan",-338,150,Math.PI,"#24304a"),p=ahead(hunt,at),q=ahead(hunt,at+3);c.driver="goon";set(c,p.x,p.z,angle(p,q),v);c.y=1.2;Object.assign(g.heavy,{x:c.x,y:1.2,z:c.z});return c}
 const over=(s:Story)=>n(s,"hunt")>stop+22;
 // What gave them away, told by somebody who is not cross about it.
 const caught=(s:Story,why:number)=>{s.now!.lost=([["Once more","Hitting your mark means staying on it."],["He found his light","Khan sat up, and the lamp was very happy to see him. Keep him down."],["Lights","You have been asked to leave by a man with an ice cream. Get down before he comes round."]] as [string,string][])[why];return "fail" as const};
 // The back row: whose it is, which of the parked cars, and how far it is from its middle to its lamps. They light up in this order, towards him. The set called "row" hangs its lights on these.
 const keys=[["skeet","hatch",2.03],["moxie","coupe",2.25],["hank","sedan",2.38],["della","camper",3.23],["nico","van",3],["lulu","convertible",2.17],["rosa","wagon",2.58],["otis","pickup",2.63]] as const,spot=(i:number)=>-303.5-i*3.1;
+const theirs=(s:Story,model:string)=>{const g=s.game,i=g.plan.parked.findIndex(p=>p.model===model&&p.x>-360&&p.x<-303&&p.z>70&&p.z<88),p=g.plan.parked[i];return [g.vehicle("v"+i)??g.car("v"+i,model,p.x,p.z,p.yaw,p.color),p] as const};
 
 const list:Step[]=[
   // His own face, four metres high, and the man himself underneath it in dry weather with an umbrella up.
@@ -281,7 +286,7 @@ const list:Step[]=[
       chill(s,dt,up<3?1:up<4?.6:.3);cast(s);read(s);sun(17.7+up*.06);
       // Nico says what is about to happen, and then the lid comes off.
       if(h.ride==="blue"&&!k.told){k.told=1;if(s.takes<2){s.say("unit-paste-0",0);s.say("unit-paste-1",.3);s.say("unit-paste-2")}}
-      if(c&&v>1.5)k.moved=1;if(k.left===undefined&&k.moved&&!s.queue.length){k.left=32+9*Math.min(3,s.takes-1);g.emit("shut",h,.5)}
+      if(c&&v>1.5)k.moved=1;if(k.left===undefined&&k.moved&&!s.queue.some(q=>q.id==="unit-paste-0")){k.left=32+9*Math.min(3,s.takes-1);g.emit("shut",h,.5)}
       if(ride.sunk){hatch(s,boards[left(s)[0]??4].stand.x,boards[left(s)[0]??4].stand.z,boards[left(s)[0]??4].yaw+Math.PI/2);s.ride("blue");aboard(s)}if(g.time-n(s,"stuck")>.14)delete k.slow;if(g.time-n(s,"stuck")>.8&&s.who("nico").clip)s.pose("nico",undefined,"bill");
       if(k.loose===0||k.loose===3)tow(s,ride);else if(k.loose===1)roll(s,dt);
       if(up===5)return s.quiet&&g.time-n(s,"stuck")>1.4;
@@ -351,7 +356,7 @@ const list:Step[]=[
   // He is asked for one thing, and it is letting go.
   {mark:[pane.x,pane.z,pane.yaw],todo:"Pat the roof and let him go",goal:s=>s.go("blue"),begin:s=>{sun(17.8);if(s.cold)settle(s);clear(s);lesson(s);gather(s);s.put("ferro",-266.4,370.9,-1.5,1.2);beside(s);s.song="rain";delete s.n.go},
     spots:(s,g)=>s.n.go?[]:[{...start,r:g.riding?9:6.6,ride:true,text:"Pat the roof",go:()=>{s.n.go=g.time;s.act("pat");g.emit("punch",{...s.go("blue"),y:2.6},.5,"hatch")}}],
-    tick:(s,g)=>{mum(s);const c=s.go("blue");c.driver="khan";return !!s.n.go&&g.time-s.n.go>.9}},
+    tick:(s,g)=>{mum(s);s.free=g.time+.1;const c=s.go("blue");c.driver="khan";return !!s.n.go&&g.time-s.n.go>.9}},
 
   // It starts as hiccups and it ends as driving.
   {mark:[-263.4,362.2,-1],begin:s=>{if(s.cold)settle(s);s.song="rain"},film:[
@@ -430,7 +435,7 @@ const list:Step[]=[
     // The lamp goes out. For a moment there is only the screen, and it has gone to get a cup of tea.
     {from:()=>[-328.9,3.1,82.6,-333,7.4,41,46],to:()=>[-328.9,2.9,81.4,-333,7.4,41,44],tall:()=>[-328.6,2.7,81.5,-336.7,5.6,41,66],for:1.2,fade:"in",hour:20.6,begin:s=>{night(s);s.heat=.2;s.game.emit("cue",s.game.hero,1,"hush")}},
     // Eight dark cars, noses to the lens, and then the far one is not dark.
-    {from:()=>[-308.4,2.2,65,-306.6,3.2,77,46],to:()=>[-314.4,2.2,58.4,-314.4,4.4,77,46],tall:(_,k)=>mixed([-312,2.2,72.4,-298,3.6,79,60],[-333,4.3,72.2,-319,4.3,77.8,62],k),for:4.3,begin:s=>{
+    {from:()=>[-308.4,2.2,65,-306.6,3.2,77,46],to:()=>[-313.6,2.2,58.4,-314.4,4.4,77,46],tall:(_,k)=>mixed([-312,2.2,72.4,-298,3.6,79,60],[-333,4.3,72.2,-319,4.3,77.8,62],k),rest:true,for:4.3,begin:s=>{
       // The blue one and its people are out of this picture.
       night(s);set(s.go("blue"),-352,70,Math.PI);s.place(-354,70,0);s.put("khan",-355,70,0);s.put("gupta",-356,70,0);s.song="home";s.game.emit("cue",s.game.hero,1,"back")},tick:(s,g,t)=>{const lit=clamp(Math.floor((t+.05)/.4),0,8);if(lit>n(s,"lit")){s.n.lit=lit;g.emit("shut",{x:spot(lit-1),y:1.5,z:80},.7)}s.move("row",{t:lit/8})}},
     // Along their faces, one key after another, to the two who have waited longest.
@@ -456,7 +461,7 @@ function night(s:Story,lit=0){
   if(g.riding)s.place(-330.9,73.2,Math.PI);else s.place(-330.9,73.2,-2.8);s.act();c.mate="";for(const a of g.actors)if(!a.fixed&&near(a,{x:-316,z:74},30))Object.assign(a,{x:-300+a.roll*12,z:106+a.roll*37%8,goal:undefined,home:{x:-296,z:108}});s.put("khan",-326.8,72.6,-2.7);s.put("gupta",-331.9,71.9,1.1);
   owner(s,0,0,0,0);owner(s,1,0,0,0);owner(s,2,0,0,0);owner(s,3,0,0,0);owner(s,4,0,0,0);s.extra("nico","Nico","skater",0,0,0);for(const [i,[id,model,front]] of keys.entries()){
     // Those same parked cars, side by side. Nobody stands in front of them until their lights are on, so they wait behind the hedge.
-    const j=g.plan.parked.findIndex(p=>p.model===model&&p.x>-360&&p.x<-303&&p.z>70&&p.z<88),p=g.plan.parked[j],c=g.vehicle("v"+j)??g.car("v"+j,model,p.x,p.z,p.yaw,p.color);set(c,spot(i),77+front,Math.PI);c.y=1.2;s.put(id,lit?spot(i)+1.55:-378,lit?76.4:64+i,Math.PI,1.2);
+    const [c]=theirs(s,model);set(c,spot(i),77+front,Math.PI);c.y=1.2;s.put(id,lit?spot(i)+1.55:-378,lit?76.4:64+i,Math.PI,1.2);
   }
 }
 

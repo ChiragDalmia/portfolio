@@ -40,7 +40,7 @@ export function play(h,how={}){
 const rest=(h,how)=>{const {b,story:s}=h;lesson(h);if(!s.game.hero.ride)b.press("Get in with Khan",blue(s));b.until(()=>s.step!==10,()=>s.goal);drivein(h,how);while(s.film)b.step()};
 
 test("won at the first try by somebody who can play",()=>{
-  const r=through("unit",play,{seconds:420});assert.equal(r.retries,0);for(const id of ["unit-paste-1","unit-paste-2","unit-cart-2"])assert.equal(said(r.lines,id),1,id+", however fast he is");console.log("unit in "+r.time.toFixed(0)+" s with films skipped");
+  const r=through("unit",play,{seconds:420});assert.equal(r.retries,0);for(const id of ["unit-paste-1","unit-paste-2","unit-cart-2","unit-load-3"])assert.equal(said(r.lines,id),1,id+", however fast he is");console.log("unit in "+r.time.toFixed(0)+" s with films skipped");
 });
 test("every film watched, driving gently and stopping for the patrol",()=>{
   let long=0,run=0;const r=through("unit",h=>{h.b.watch.push(()=>{const c=h.story.film&&h.story.step!==5;run=c?run+1/60:0;long=Math.max(long,run)});play(h,{watch:true,fast:false,stop:true})},{seconds:600,films:"watch"});
@@ -118,13 +118,19 @@ test("every place it can be picked up from leads to the end",()=>{
   }
 });
 test("nobody talks over Khan while he waits for the pat on the roof, and nobody stands in his window",()=>{
-  const h=open("unit",{take:8,limit:100}),{b,game:g,story:s}=h;for(let i=0;i<60*20;i++){b.step();for(const id of ["ferro","skeet","moxie","gupta","rosa","nana"]){const a=s.who(id);assert.ok(!a.say&&gap(a,g.hero)>2,id+" "+a.say)}}
+  const h=open("unit",{take:7,limit:100}),{b,game:g,story:s}=h;film(h,true);assert.equal(s.step,8);h.log.events.length=0;
+  // One of the strangers was halfway through a chat when the film ended.
+  g.crowd.later.push({t:g.time+1,a:g.actors.find(a=>a.state==="stroll"&&gap(a,g.hero)<45),text:"Don't quote me."});
+  for(let i=0;i<60*20;i++){b.step();for(const id of ["ferro","skeet","moxie","gupta","rosa","nana"]){const a=s.who(id);assert.ok(!a.say&&gap(a,g.hero)>2,id+" "+a.say)}}
+  assert.deepEqual(h.log.events.filter(e=>e.kind==="say").map(e=>e.what),[]);
 });
 test("the back row is eight cars side by side with their lights on, watched or skipped",()=>{
   for(const watch of [true,false]){
     const h=open("unit",{take:12,limit:100}),{b,story:s,game:g}=h,row=()=>g.cars.filter(c=>c.id[0]==="v"&&c.x>-326&&c.x<-303&&c.z>78.9&&c.z<80.4).sort((p,q)=>p.x-q.x);
-    while(!s.film?.shot)b.step();const lit=g.sets.get("row");if(watch){while(s.film.i<1)b.step();assert.equal(lit.t,0);const seen=[];while(s.film?.i===1){if(seen.at(-1)!==lit.t)seen.push(lit.t);b.step()}assert.equal(seen.length,9,"one after another")}film(h,watch);
+    while(!s.film?.shot)b.step();const lit=g.sets.get("row");if(watch){while(s.film.i<1)b.step();assert.equal(lit.t,0);assert.deepEqual(s.film.view(s,true),s.film.shot.to(s),"all eight, for whoever asked for no motion");const seen=[];while(s.film?.i===1){if(seen.at(-1)!==lit.t)seen.push(lit.t);b.step()}assert.equal(seen.length,9,"one after another")}film(h,watch);
     const l=row();assert.equal(l.length,8);l.forEach((c,i)=>{assert.ok(Math.abs(Math.abs(c.yaw)-Math.PI)<.01);if(i)assert.ok(Math.abs(c.x-l[i-1].x-3.1)<.02)});assert.equal(lit.t,1);assert.ok(gap(s.go("blue"),{x:-328.9,z:74})<.1,"and the blue one is where he left it");
+    // On a second visit every car is back in its own place, or the man with the lamp would drive through them.
+    s.index--;s.start(11);assert.equal(row().length,0);for(const c of g.cars)if(c.id[0]==="v"&&gap(c,{x:-316,z:76})<30){const p=g.plan.parked[+c.id.slice(1)];assert.ok(gap(c,p)<.1,c.model)}
   }
 });
 test("the song of the drive plays until the handbrake is up at the Starlite",()=>{

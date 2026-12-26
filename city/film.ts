@@ -16,6 +16,8 @@ export type Shot={
   hour?:number;
   // Hands on the camera, from still at nothing to a run at one. `clear` keeps it on this side of any wall. An upright phone may frame the shot its own way, and `k` runs from 0 to 1 over the shot.
   hand?:number;clear?:boolean;tall?:(s:Story,k:number)=>Look;
+  // For somebody who asked for no moving pictures the camera stands where it starts. A shot that is only worth it from where it ends says so.
+  rest?:boolean;
   // The parked car whose headlights are on whoever stands in front of it.
   lamp?:string;
   // Words on the picture: a card over black, or a line of type over the shot.
@@ -42,7 +44,7 @@ export class Film {
   aim(s:Story){const v=this.view(s)!,[x,y,z,tx,,tz]=v;s.game.focus={x,y,z,yaw:Math.atan2(tx-x,tz-z),vx:0,vz:0};return v}
   // Slow at both ends, like somebody with hands on the camera.
   view(s:Story,still=false,aspect=2):Look|undefined{
-    const now=this.shot;if(!now)return;const k=still?0:clamp(this.t/this.len),e=k*k*(3-2*k);if(aspect<1&&now.tall)return now.tall(s,e);const a=now.from(s);if(!now.to||still)return a;
+    const now=this.shot;if(!now)return;const k=still?+!!now.rest:clamp(this.t/this.len),e=k*k*(3-2*k);if(aspect<1&&now.tall)return now.tall(s,e);const a=now.from(s);if(!now.to)return a;
     const b=now.to(s);return a.map((n,i)=>mix(n as number,(b[i]??n) as number,e)) as Look;
   }
   // A film opens once its cast is dressed and its set is up. Whoever draws it may keep it black until then, and for how long that has been.
