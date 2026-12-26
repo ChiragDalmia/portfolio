@@ -111,63 +111,8 @@ vec3 room(vec2 p,vec2 size,vec3 d,float seed,float on){
   vec3 lampside=mix(vec3(1.,.62,.32),vec3(.95,.9,.8),step(.6,fract(seed*5.7)));
   return tone*(lampside*on*1.5+(key*.16+skyTop*.5)*exp(-h.z*.75))+lampside*on*2.*float(k==s.y&&d.y>0.)*step(abs(fract(h.x*.4)-.5),.16)*step(abs(h.z-1.5),.3);
 }
-// A shop behind the glass. Theme 0 is retail, 1 an arcade, 2 a workshop and 3 a studio.
-vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){
-  float cells=max(1.,floor(w/3.1+.5)),cw=w/cells,id=min(floor(p.x/cw),cells-1.),x0=id*cw,s=rnd(vec2(id+1.3,floor(w*16.+.5)));
-  vec2 slope=max(abs(d.xy),.001)*(step(0.,d.xy)*2.-1.);
-  vec3 t=vec3(((d.x>=0.?x0+cw:x0)-p.x)/slope.x,((d.y>=0.?2.66:-.45)-p.y)/slope.y,2.3/d.z);
-  float k=min(t.x,min(t.y,t.z)),fine=1.-smoothstep(26.,60.,dist);
-  vec3 h=vec3(p,0.)+d*k,tone=s<.33?vec3(.5,.34,.22):s<.66?vec3(.3,.36,.35):vec3(.44,.38,.28);
-  if(theme>2.5)tone=mix(tone,vec3(.72,.66,.55),.6);else if(theme>1.5)tone=vec3(.24,.26,.29);else if(theme>.5)tone=vec3(.08,.05,.13);
-  vec3 space=tone;
-  if(k==t.z){
-    vec2 q=vec2(h.x/.27,h.y/.58),c=floor(q),f=fract(q);
-    float r=rnd(c+s*17.);
-    vec3 item=.08+.5*pow(vec3(.5+.5*cos(6.28*(r+vec3(0.,.33,.67)))),vec3(1.4));
-    float on=step(theme<.5?.24:theme<1.5?2.:theme<2.5?.5:.72,r)*step(abs(f.x-.5),.36)*step(.08,f.y)*step(f.y,.32+.5*fract(r*7.3))*step(0.,h.y)*step(h.y,2.3);
-    space=mix(space,item,on*fine*.9);
-    if(theme<.5||theme>1.5&&theme<2.5)space*=1.-.62*step(f.y,.08)*fine;
-    if(theme>.5&&theme<1.5)space+=vec3(1.6,.2,.75)*step(abs(h.y-2.1),.035)+vec3(.1,.95,1.2)*step(abs(h.y-1.86),.025);
-  }else if(k==t.y)space=d.y>0.?vec3(1.,.9,.74)*(.5+2.2*step(abs(h.x-x0-cw*.5),cw*.3)*step(abs(h.z-1.2),.1)):vec3(.2,.14,.1)*(.8+.4*step(.5,fract(h.x*2.2)));
-  else space*=.66;
-  space*=1.18-.26*h.z;
-  // Window dressing stands just behind the pane.
-  vec2 m=p+d.xy*(.5/d.z)-vec2(x0+cw*.5,0.);
-  float dress=fract(s*9.7),here=0.;vec3 prop=tone;
-  if(theme>.5&&theme<1.5){
-    vec2 q=vec2((fract(m.x/.86)-.5)*.86,m.y);
-    float r=rnd(vec2(floor(m.x/.86),s*13.)),beat=.8+.2*sin(time*(2.+r*3.)+r*40.);
-    vec3 neon=.5+.5*cos(6.28*(r+vec3(0.,.33,.67)));
-    here=step(abs(q.x),.31)*step(q.y,1.72);
-    prop=mix(vec3(.05,.05,.08),neon*.25,step(.23,abs(q.x)));
-    prop=mix(prop,neon*2.1*beat*(.55+.45*step(.5,fract(q.y*13.+time*.7))),step(abs(q.x),.21)*step(abs(q.y-1.16),.17));
-    prop=mix(prop,neon*2.4,step(abs(q.x),.29)*step(abs(q.y-1.62),.07));
-  }else if(theme>1.5&&theme<2.5){
-    vec2 q=vec2(m.x+cw*.22,m.y),u=vec2(m.x-cw*.24,fract(m.y/.27)*.27-.135);
-    float chest=step(abs(q.x),.52)*step(q.y,1.02)*step(.06,q.y),tyre=step(abs(u.x),.36-1.6*u.y*u.y)*step(m.y,1.08);
-    here=max(chest,tyre);
-    prop=chest>.5?vec3(.4,.05,.04)*(1.-.5*step(fract(q.y*5.2),.12)):vec3(.03,.03,.035)*(1.+2.*step(abs(u.y),.025));
-  }else if(theme>2.5&&dress>.2){
-    vec2 q=vec2((fract(m.x/1.25)-.5)*1.25,m.y);
-    float r=rnd(vec2(floor(m.x/1.25),s*23.)),desk=step(abs(m.y-.7),.035)+step(abs(abs(q.x)-.55),.022)*step(m.y,.7);
-    float bezel=step(abs(q.x),.34)*step(abs(q.y-1.1),.23)+step(abs(q.x),.035)*step(abs(q.y-.8),.1),glass=step(abs(q.x),.31)*step(abs(q.y-1.1),.2);
-    here=max(desk,bezel);prop=desk>.5?vec3(.36,.24,.15):vec3(.04,.04,.05);
-    float code=step(abs(fract(q.y*17.)-.5),.24)*step(q.x,.24-.4*rnd(vec2(floor(q.y*17.),r*9.)))*step(-.26,q.x);
-    prop=mix(prop,mix(vec3(.05,.16,.3),r<.5?vec3(.45,1.25,1.1):vec3(1.3,.85,.3),code),glass);
-  }else if(dress<.7){
-    vec2 q=vec2(abs(m.x)-cw*.27,m.y);
-    float leaf=step(dot((q-vec2(0.,.98))*vec2(1.,.82),(q-vec2(0.,.98))*vec2(1.,.82)),.115+.02*sin(atan(q.y-.98,q.x)*9.)),pot=step(abs(q.x),.17+.05*q.y)*step(q.y,.52);
-    here=max(leaf,pot);prop=leaf>.5?vec3(.05,.13,.05):vec3(.45,.25,.16);
-    vec2 u=vec2(abs(fract(m.x/.8)-.5)*.8,m.y);
-    if(step(abs(u.x),.17-.4*(u.y-1.92))*step(1.92,u.y)*step(u.y,2.14)>.5){here=1.;prop=vec3(1.5,1.1,.6);}
-  }else{
-    float top=step(abs(m.y-.62),.05)*step(abs(m.x),cw*.4),leg=step(abs(abs(m.x)-cw*.35),.03)*step(m.y,.6),r=rnd(vec2(floor(m.x/.34),s*31.));
-    float ware=step(abs(fract(m.x/.34)-.5),.34)*step(.66,m.y)*step(m.y,.8+.42*r)*step(abs(m.x),cw*.38);
-    here=max(max(top,leg),ware);prop=ware>.5?.1+.45*vec3(r,fract(r*5.1),fract(r*9.7)):vec3(.32,.2,.11);
-  }
-  space=mix(space,prop*(.85+.3*step(m.x,0.)),here*fine);
-  return space*mix(vec3(.3,.31,.34)*(.3+sun),vec3(1.62,1.3,.92),.12+.88*awake);
-}
+// A shop from far off. What is really for sale comes with the photographs.
+vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){return room(vec2(mod(p.x,3.),p.y+.3),vec2(3.,3.),d,.3+.1*theme,awake)*1.4;}
 #endif
 void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,inout vec3 n,inout vec3 base,inout float rough,inout float metal,inout vec3 extra){
   vec3 q=rim.x>-1.?n:face,t=abs(q.y)>.985?vec3(1.,0.,0.):normalize(vec3(q.z,0.,-q.x)),b=cross(q,t);
@@ -180,13 +125,15 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
     vec3 d=vec3(dot(v,t),dot(v,b),max(.05,-dot(v,n)));
     float far=smoothstep(60.,190.,dist),foot=length(fwidth(uv));
     if(kind<15.5){
-      // A curtain wall. Each pane hangs a hair out of true, which is what breaks up a real reflection.
-      vec2 g=vec2(uv.x/1.5,(spot.y-2.)/3.6),c=floor(g),f=g-c;
+      // A curtain wall, or stone with windows let into it. Each pane hangs a hair out of true, which is what breaks up a real reflection.
+      bool stone=pigment.r>pigment.b,broad=pigment.g>pigment.b*.97;
+      vec2 g=vec2(uv.x/(stone?2.6:broad?3.:1.5),(spot.y-2.)/3.6),c=floor(g),f=g-c;
       float seed=rnd(c+floor(q.xz*9.)),crew=rnd(vec2(c.y,floor(q.x*5.)+floor(g.x/12.)));
-      float bar=max(smoothstep(.46-foot,.47,abs(f.x-.5)),max(step(f.y,.2),step(.94,f.y))),on=step(seed,mix(.12,.6,step(.72,crew)))*smoothstep(.0,.4,night-.25*crew);
+      float bar=max(smoothstep((stone?.31:.47)-foot,stone?.32:.48,abs(f.x-.5)),max(step(f.y,stone?.3:broad?.36:.2),step(stone?.86:.94,f.y))),on=step(seed,mix(.12,.6,step(.72,crew)))*smoothstep(.0,.4,night-.25*crew);
       vec3 inside=far<1.?room(vec2(mod(g.x,2.)*1.5,(f.y-.2)*3.6),vec2(3.,2.7),d,rnd(vec2(floor(g.x*.5),c.y)),on):vec3(0.);
       extra=mix(inside*(.2+.4*night),vec3(1.,.72,.42)*.4*on,far)*(1.-step(.5,bar));
-      if(bar>.5){base*=.28;rough=f.y<.2||f.y>.94?.16:.35;metal=.3;}
+      if(bar>.5&&(stone||broad)){vec2 h=min(abs(abs(f.x-.5)-.31)*2.6,min(abs(f.y-.3),abs(f.y-.86))*3.6)*vec2(1.);base*=(.86+.2*drip)*(stone?mix(.62,1.,smoothstep(.0,.16,min(h.x+step(.86,f.y)+step(f.y,.3),1.))):.8);rough=.8;metal=0.;}
+      else if(bar>.5){base*=.28;rough=f.y<.2||f.y>.94?.16:.35;metal=.3;}
       else{base=mix(vec3(.24),pigment*1.7,.4);metal=1.;rough=.05;n=normalize(n+(t*(seed-.5)+b*(fract(seed*17.)-.5))*.022);}
       return;
     }

@@ -58,16 +58,28 @@ void main(){
   gl_FragColor=emit(c,1.);
 }
 `;
+// Waves come in one after another, each with its own size, grow where it gets shallow and break in stretches. Height, how far through the wave, which wave, and how much of it is breaking.
+export const surf=`
+vec4 surf(vec2 p,float s){
+  float q=s/15.+sin(p.y*.031+p.x*.02)*.16+sin(p.y*.083+1.)*.06-time*.07,id=floor(q),f=q-id,part=clamp(.62+.5*sin(p.y*.045+id*2.3)*sin(p.y*.017+id),0.,1.)*(.5+.5*fract(sin(id*91.7)*43.7));
+  return vec4(pow(smoothstep(.1,.6,f),2.)*(1.-smoothstep(.6,.76,f))*part*smoothstep(-34.,-10.,s)*smoothstep(-.4,-6.,s)*.8,f,id,part*smoothstep(-15.,-7.,s));
+}
+float lace(vec2 p){return 1.-min(abs(texture2D(grain,p).g-.5)*7.,1.)*min(abs(texture2D(grain,p.yx*2.6+.3).r-.5)*6.,1.);}
+`;
 const sea=`
 varying vec3 world;
 uniform sampler2D mirror;uniform mat4 mirrorMat;uniform float mirrorOn;
 uniform vec4 lamps[LAMPS];uniform vec3 lamp;
 ${common}
 #ifdef COAST
-  uniform sampler2D coast;uniform vec4 coastBox;
+  uniform sampler2D coast;uniform vec4 coastBox;uniform float rolled;
   float shore(vec2 p){vec2 uv=(p-coastBox.xy)/coastBox.zw;vec2 e=abs(uv-.5);return max(e.x,e.y)>.499?-60.:texture2D(coast,uv).r*128.-64.;}
 #else
   float shore(vec2 p){return -60.;}
+#endif
+${surf}
+#ifdef ROLL
+  varying float off;varying vec2 inland;
 #endif
 void main(){
   vec2 p=world.xz;
@@ -77,11 +89,18 @@ void main(){
   vec2 b=texture2D(grain,p.yx*.047+vec2(-t*.019,t*.013)).gb-.5;
   vec2 c2=texture2D(grain,p*.163+vec2(t*.041,-t*.03)).ba-.5;
   float fade=1./(1.+d*.011);
-  vec2 slope=(a*.62+b*.4+c2*.3*fade)*mix(.52,.24,smoothstep(20.,420.,d));
+  vec2 slope=(a*.62+b*.4+c2*.3*fade)*mix(.5,.09,smoothstep(20.,320.,d));
+  #ifdef ROLL
+    float s=off;vec4 w=surf(p,s);slope-=inland*(surf(p,s+.25).x-surf(p,s-.25).x)*1.7;
+  #else
+    float s=shore(p);vec4 w=surf(p,s);
+    #ifdef COAST
+      if(rolled>.5&&s>-33.&&p.x>40.&&p.x<270.&&p.y>-558.&&p.y<328.)discard;
+    #endif
+  #endif
   vec3 n=normalize(vec3(slope.x,1.,slope.y));
   if(dot(n,v)>-.02)n=normalize(n-v*(dot(n,v)+.02));
   float fres=.035+.965*pow(1.-clamp(-dot(v,n),0.,1.),4.4);
-  float s=shore(p);
   vec3 r=reflect(v,n);r.y=abs(r.y);
   vec3 image=skyColor(normalize(r));
   if(mirrorOn>.5){
@@ -93,7 +112,7 @@ void main(){
   float shoal=smoothstep(-34.,-1.,s);
   vec3 light=key*max(0.,sunDir.y)*.8+skyTop*.9;
   #ifdef COAST
-    vec3 deep=mix(vec3(.005,.085,.16),mix(vec3(.012,.3,.36),vec3(.12,.62,.55),smoothstep(-14.,-.5,s)),smoothstep(-95.,-3.,s))*light;
+    vec3 deep=mix(vec3(.012,.07,.1),mix(vec3(.02,.19,.22),vec3(.13,.43,.37),smoothstep(-16.,-2.,s)),smoothstep(-70.,-6.,s))*light;
   #else
     vec3 deep=mix(vec3(.004,.05,.105),vec3(.02,.27,.3),shoal*.85)*light;
   #endif
@@ -101,7 +120,8 @@ void main(){
     deep=mix(deep,vec3(.4,.36,.26)*light,smoothstep(-5.,.2,s)*.6);
   #endif
   // Crests carry a little light through the wave.
-  deep+=vec3(.01,.16,.14)*light*smoothstep(.02,.3,a.x+b.y)*(1.-shoal*.3);
+  deep+=vec3(.01,.16,.14)*light*smoothstep(.02,.3,a.x+b.y)*(1.-shoal*.3)*smoothstep(160.,30.,d);
+  deep+=vec3(.03,.16,.13)*light*smoothstep(.12,.6,w.x);
   float shade=shadowAt(vec3(world.x,.05,world.z),vec3(0.,1.,0.));
   #ifdef COAST
     fres*=.74;
@@ -115,29 +135,37 @@ void main(){
     vec3 to=normalize(l.xyz-world);
     c+=lamp*l.w*pow(max(dot(normalize(to-v),n),0.),220.)*1.4*smoothstep(60.,8.,length(l.xyz-world));
   }
-  // Two foam fronts roll up to the sand and break against walls and piers.
-  float churn=texture2D(grain,p*.09+vec2(t*.013,-t*.02)).r,n1=texture2D(grain,p*.36+a*.3-vec2(t*.008,0.)).g,n2=texture2D(grain,p.yx*.93+b*.2+vec2(0.,t*.011)).r;
-  float lace=1.-min(abs(n1-.5)*7.,1.)*min(abs(n2-.5)*6.,1.);
-  float swell=s+churn*5.-2.6;
-  float roll=fract(swell*.11-t*.075);
-  float edge=s+churn*2.4-1.2+sin(t*.55+churn*9.)*.7,thick=max(smoothstep(-7.5,.3,edge)*.72+smoothstep(-.7,.1,edge)*.4,smoothstep(.7,.97,roll)*smoothstep(1.,.97,roll)*smoothstep(-16.,-4.,s)*.95);
-  float foam=smoothstep(1.-thick,1.5-thick,lace)*(.62+.5*texture2D(grain,p*2.3+b*.3).r)*smoothstep(0.,.12,thick);
+  // Foam is thick where a wave breaks, and what it leaves behind is torn into streaks.
+  float turn=w.z*1.7,torn=texture2D(grain,vec2(p.y*.21+w.z*.37,p.x*.028)).r,gaps=smoothstep(.36,.62,texture2D(grain,p*.037+w.z*.13).r);
+  vec2 q=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p*(.16+.3*fract(w.z*.37))+a*.25;
+  float crest=smoothstep(.5,.62,w.y)*smoothstep(.86,.7,w.y)*w.w,trail=smoothstep(.04,.56,w.y)*step(w.y,.62)*w.w*smoothstep(.34,.66,torn)*(.25+.75*gaps);
+  float wash=smoothstep(-5.5,-.4,s+(torn-.5)*4.)*(.3+.5*gaps),thick=max(crest*1.5,trail*.8);
+  float foam=max(smoothstep(1.-thick,1.45-thick,lace(q))*step(.02,thick),smoothstep(1.-wash,1.5-wash,lace(p*.41+b*.2))*step(.02,wash))*(.66+.5*texture2D(grain,p*2.3+b*.3).r);
   float cap=smoothstep(.1,.42,a.x+b.x+c2.y*.7)*smoothstep(.5,.74,texture2D(grain,p*.62+vec2(t*.03,t*.02)).b);
   c=mix(c,(key*shade*.6+skyTop)*.74,clamp(foam,0.,.88));
   c+=(key*shade*.4+skyTop)*cap*.16*smoothstep(110.,12.,d);
-  gl_FragColor=emit(fogged(c,world),1.);
+  // Far water is a mirror for the sky just above it.
+  c=mix(c,skyColor(normalize(vec3(v.x,.07,v.z)))*.86,smoothstep(60.,560.,d)*.62);
+  float clear=1.;
+  #ifdef COAST
+    clear=max(clamp(foam,0.,1.),smoothstep(.2,-4.6,s));
+  #endif
+  #ifdef ROLL
+    clear*=smoothstep(-34.,-28.,s)*smoothstep(.05,-1.6,s);
+  #endif
+  gl_FragColor=emit(fogged(c,world),clear);
 }
 `;
 
 // The dome and the sea, for the city and for every circuit.
 export function heavens(light:Light&Mirrored,fine:boolean,coast?:{map:T.Texture;box:T.Vector4}){
   const uniforms={...light,cover:{value:0},night:{value:0},rush:{value:0},
-    moonDir:{value:new T.Vector3(-.42,.68,.6).normalize()},trueSun:{value:new T.Vector3(0,1,0)},coast:{value:coast?.map??null},coastBox:{value:coast?.box??new T.Vector4()}};
+    moonDir:{value:new T.Vector3(-.42,.68,.6).normalize()},trueSun:{value:new T.Vector3(0,1,0)},coast:{value:coast?.map??null},rolled:{value:0},coastBox:{value:coast?.box??new T.Vector4()}};
   const defines:Record<string,number>={LAMPS:8,...coast?{COAST:1}:{},...fine?{SOFT:1}:{}};
   const dome=new T.Mesh(new T.SphereGeometry(983,32,18),new T.ShaderMaterial({vertexShader:v,fragmentShader:sky,uniforms,defines,
     depthWrite:false,side:T.BackSide}));
   dome.renderOrder=-4;dome.frustumCulled=false;dome.layers.enable(MIRROR);
-  const water=new T.Mesh(new T.PlaneGeometry(4600,3700),new T.ShaderMaterial({vertexShader:v,fragmentShader:sea,uniforms,defines}));
-  water.rotation.x=-Math.PI/2;water.position.y=.012;water.renderOrder=3;
+  const water=new T.Mesh(new T.PlaneGeometry(4600,3700),new T.ShaderMaterial({vertexShader:v,fragmentShader:sea,uniforms,defines,transparent:!!coast}));
+  water.rotation.x=-Math.PI/2;water.position.y=.012;water.renderOrder=coast?-1:3;
   return {uniforms,dome,water};
 }

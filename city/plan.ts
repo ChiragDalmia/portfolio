@@ -21,7 +21,7 @@ export type Pad=Point&{w:number;d:number;yaw:number;y:number;color:string;skin:n
 export type Plan={stock?:Stock;tracks:Track[];heights:Float32Array;zone:Uint8Array;pads:Pad[];bits:Bit[];signals:Signal[];blocks:Block[];buildings:Building[];props:Prop[];signs:Sign[];glows:Glow[];parked:Parked[];people:Person[];spots:Record<string,Spot>;ramps:Spot[];parcels:Spot[];works:{id:string;title:string;x:number;z:number;yaw:number}[]};
 const deco=["#ecd2c3","#cddcd3","#e6c3c0","#efe6cc","#d0d8e2","#dfb196","#dbe0c8","#ddd2dc"];
 const stucco=["#d3aa7e","#b9735c","#dfcaa0","#93a69d","#c79a8d","#a3aebd","#cfb57c","#a88484","#a5b094","#e8dcc6"];
-const glassy=["#4b6b7a","#40596a","#5c7686","#4c5f78","#4a6e70"];
+const glassy=["#4b6b7a","#cdbfa9","#6f8f92","#4c5f78","#c9a093"];
 const homes=["#ead9bd","#cbd6cb","#dfbfae","#d5d8df","#efe9dc","#dfc999"];
 const leaves=["#67833f","#748f4a","#5b7640","#7f9650","#8b9558","#6e8848"],shrubs=["#5f7c42","#6f8a4c","#84915a","#5a743f"];
 const hotels=["The Conch","Starfish","La Brisa","The Avalon Bay","Coral Court","The Tide","Hotel Papaya","The Sunset 8","Casa Neón","The Lido","Saltwater","The Gull"];

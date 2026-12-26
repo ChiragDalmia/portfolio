@@ -37,7 +37,9 @@ float shadowAt(vec3 p,vec3 n){
 }
 vec3 skyColor(vec3 v){
   float h=clamp(v.y,0.,1.);
-  vec3 c=mix(mist,zenith,1.-pow(1.-h,3.2));
+  float t=1.-pow(1.-h,3.2);
+  // Between an amber horizon and a blue sky real air is pale gold, not violet.
+  vec3 c=mix(mist,zenith,t)+max(0.,mist.r-mist.b)*vec3(.2,.34,-.12)*t*(1.-t);
   float s=max(dot(v,sunDir),0.);
   return c+glow*(pow(s,5.)*.2+pow(s,48.)*.5)*step(.02,sun);
 }

@@ -52,13 +52,14 @@ async function fronds(){const t=sheet();t.m.fill(0);t.c.fill(0);for(const dry of
   const pic=await snap([p],1010,{fine:2,turn:new T.Matrix4().makeRotationX(Math.PI/2),box:new T.Box3(new T.Vector3(-1.55,-3.1,-9),new T.Vector3(1.55,0,9))});
   // Seen from above the stem runs down the page: turn it round so it grows up.
   for(let y=0;y<1010;y++)for(let x=0;x<500;x++){const i=y*1010+255+x,k2=(n-1-(y+7))*n+dry*512+6+x;const j=i;t.m[k2]=pic.data[j*4+3]/255;for(let e=0;e<3;e++)t.c[k2*3+e]=pic.data[j*4+e]/255;t.x[k2]=clamp(pic.way[j*3]*.7,-1,1);t.y[k2]=clamp(-pic.way[j*3+1]*.7,-1,1);t.s[k2]=.42}}t.c=bleed(t.c,t.m);return t}
-async function worn(list){const t=sheet();for(const [i,p] of list.entries()){const s=512,[c,a,o]=await Promise.all([pixels(p.color,s),pixels(p.arm,s),pixels(p.normal,s)]);for(let y=0;y<s;y++)for(let x=0;x<s;x++){const q=(y*s+x)*4,k=(y+(i>>1)*s)*n+x+(i%2)*s;for(let e=0;e<3;e++)t.c[k*3+e]=c.data[q+e]/255;t.m[k]=a.data[q]/255;t.x[k]=o.data[q]/127.5-1;t.y[k]=o.data[q+1]/127.5-1;t.s[k]=1-a.data[q+1]/255}}return t}
+// Rock is greyed and brought to one brightness, so a boulder looks like the hill it lies on.
+async function worn(list,rocks=[]){const t=sheet();for(const [i,p] of list.entries()){const s=512,[c,a,o]=await Promise.all([pixels(p.color,s),pixels(p.arm,s),pixels(p.normal,s)]);if(rocks.includes(i)){const L=k=>c.data[k]*.3+c.data[k+1]*.6+c.data[k+2]*.1;let sum=0;for(let k=0;k<s*s*4;k+=4)sum+=L(k);const up=128/(sum/s/s);for(let k=0;k<s*s*4;k+=4){const l=L(k);for(let e=0;e<3;e++)c.data[k+e]=Math.min(255,mix(l,c.data[k+e],.25)*up)}}for(let y=0;y<s;y++)for(let x=0;x<s;x++){const q=(y*s+x)*4,k=(y+(i>>1)*s)*n+x+(i%2)*s;for(let e=0;e<3;e++)t.c[k*3+e]=c.data[q+e]/255;t.m[k]=a.data[q]/255;t.x[k]=o.data[q]/127.5-1;t.y[k]=o.data[q+1]/127.5-1;t.s[k]=1-a.data[q+1]/255}}return t}
 const one=(id,re=/./)=>scan(id).find(p=>re.test(p.name));
 const make={
   sand:()=>tiled("dense_sand",{keep:0,hue:.3,deep:.8,contrast:.8}),trod:()=>tiled("sand_03",{keep:0,hue:.2}),prints,
   rock:()=>tiled("rock_face_03",{hue:.55}),scrub:()=>tiled("aerial_grass_rock",{keep:.6,hue:0,green:true}),turf:()=>tiled("leafy_grass",{hue:.35,keep:.1}),bark:()=>tiled("palm_tree_bark",{hue:.35,keep:.5,deep:1}),
   wood:()=>tiled("wood_planks_grey",{hue:.25,contrast:.5,keep:.4,gloss:1.2}),canvas,smooth:plain,concrete:()=>tiled("concrete_floor_worn_001",{hue:.3}),
-  scans:()=>worn([one("fire_hydrant"),one("wine_barrel_01"),one("old_tyre"),one("planter_pot_clay")]),more:()=>worn([one("namaqualand_boulder_04"),one("namaqualand_boulder_06"),one("dry_branches_medium_01"),one("boulder_01")]),
+  scans:()=>worn([one("fire_hydrant"),one("wine_barrel_01"),one("old_tyre"),one("planter_pot_clay")]),more:()=>worn([one("namaqualand_boulder_04"),one("namaqualand_boulder_06"),one("dry_branches_medium_01"),one("boulder_01")],[0,1,3]),
   leaves:()=>cards([{parts:named("searsia_lucida",/_e_/),tone:[.92,1,.9]},{parts:named("searsia_lucida",/_d_/),tone:[.92,1,.9]},{parts:named("shrub_02",/_b/),tone:[1.05,1.1,1]},{parts:named("searsia_lucida",/_a_/),tone:[.8,.95,.85]}]),
   plants:()=>cards([{parts:named("grass_medium_02",/_e/),tone:[1.15,1.15,1]},{parts:named("grass_medium_02",/_d/),tone:[1.1,1.12,1]},{parts:named("flower_gazania",/_h_/)},{parts:named("periwinkle_plant",/_01_/)}]),fronds,
 };
@@ -70,11 +71,16 @@ async function layer(name){
   for(const [k,b] of Object.entries(files)){writeFileSync(out+name+"."+k+".avif",b);sum+=" "+k+" "+(b.length/1024).toFixed(0)}console.log(name.padEnd(9)+sum);return [files.color.length+files.relief.length,files["s.color"].length+files["s.relief"].length];
 }
 if(only!=="shapes"){let a=0,b=0;for(const name of layers){if(only&&only!=="layers"&&only!==name)continue;const [x,y]=await layer(name);a+=x;b+=y}console.log("surfaces",(a/1024).toFixed(0),"KB, phone",(b/1024).toFixed(0),"KB")}
+// Seams keep a shape from getting simpler. Where they stand in the way, they give.
+function simpler(I,P,att,size,weights,count,error){
+  let o;for(const flags of [[],["Permissive"],["Permissive","Prune"]]){[o]=MeshoptSimplifier.simplifyWithAttributes(I,P,3,att,size,weights,null,count,error,flags);if(o.length<=count*1.25)return o;error*=1.6}
+  return MeshoptSimplifier.simplifySloppy(I,P,3,null,count,.3)[0];
+}
 // Scans keep their own picture, and only as many corners as their outline needs.
 function scanned(k,parts,tris,cell,of,{move=[0,0,0],size=1,turn=0,color="#808080"}={}){
   k.of(of,color);k.put(move,[0,turn,0],size,()=>{for(const p of parts){
     const share=Math.max(60,Math.round(tris*p.I.length/parts.reduce((s,q)=>s+q.I.length,0))),m=p.at,P=new Float32Array(p.P.length),v=new T.Vector3(),q=new T.Matrix3().getNormalMatrix(m);for(let i=0;i<P.length;i+=3)v.fromArray(p.P,i).applyMatrix4(m).toArray(P,i);
-    const [index]=MeshoptSimplifier.simplifyWithAttributes(p.I,P,3,p.N,3,[.4,.4,.4],null,share*3,.05,[]),map=new Map(),base=i=>{if(!map.has(i)){v.fromArray(p.N,i*3).applyMatrix3(q);const s=.006,u=Math.min(1-s,Math.max(s,p.U[i*2])),w=Math.min(1-s,Math.max(s,p.U[i*2+1]));map.set(i,k.corner([P[i*3],P[i*3+1],P[i*3+2]],[v.x,v.y,v.z],[(cell[0]+u)/2,(cell[1]+w)/2]))}return map.get(i)};
+    const index=simpler(p.I,P,p.N,3,[.4,.4,.4],share*3,.05),map=new Map(),base=i=>{if(!map.has(i)){v.fromArray(p.N,i*3).applyMatrix3(q);const s=.006,u=Math.min(1-s,Math.max(s,p.U[i*2])),w=Math.min(1-s,Math.max(s,p.U[i*2+1]));map.set(i,k.corner([P[i*3],P[i*3+1],P[i*3+2]],[v.x,v.y,v.z],[(cell[0]+u)/2,(cell[1]+w)/2]))}return map.get(i)};
     for(let i=0;i<index.length;i+=3)k.tri(base(index[i]),base(index[i+1]),base(index[i+2]))}});
 }
 const centred=parts=>{const b=bounds(parts),c=b.getCenter(new T.Vector3());return parts.map(p=>({...p,at:new T.Matrix4().makeTranslation(-c.x,-b.min.y,-c.z).multiply(p.at)}))};
@@ -83,10 +89,10 @@ const extra={
   hydrant(k){const p=centred(named("fire_hydrant",/^(?!.*aged)(?!.*chain)/));scanned(k,p,3400,[0,0],"scans",{size:1.12,turn:0})},
   barrel(k){scanned(k,centred(scan("wine_barrel_01")),1800,[1,0],"scans",{size:1.16})},
   tyres(k){const p=one("old_tyre"),flat={...p,at:new T.Matrix4().makeRotationX(Math.PI/2).multiply(p.at)};for(let i=0;i<5;i++)scanned(k,[flat],900,[0,1],"scans",{move:[.03*Math.sin(i*4),.16+i*.232,.03*Math.cos(i*5)],size:[1.95,1.45,1.95],turn:i*70,color:i%2?"#f0ece2":"#808080"})},
-  rock(k){scanned(k,stones[0],2200,[0,0],"more",{move:[-.12,-.2,0],size:.86,turn:20,color:"#8f8a84"});scanned(k,stones[1],900,[1,0],"more",{move:[1.02,-.08,.42],size:1.05,turn:70,color:"#8f8a84"})},
-  stone(k){scanned(k,stones[1],420,[1,0],"more",{move:[0,-.06,0],size:.5,color:"#8f8a84"})},
+  rock(k){scanned(k,stones[0],2200,[0,0],"more",{move:[-.12,-.2,0],size:.86,turn:20,color:"#7f776d"});scanned(k,stones[1],900,[1,0],"more",{move:[1.02,-.08,.42],size:1.05,turn:70,color:"#7f776d"})},
+  stone(k){scanned(k,stones[1],420,[1,0],"more",{move:[0,-.06,0],size:.5,color:"#827a70"})},
   drift(k){scanned(k,centred(named("dry_branches_medium_01",/_a$/)),1100,[0,1],"more",{move:[0,-.05,0],size:1.25,color:"#a49a8c"})},
-  crag(k){scanned(k,centred([one("boulder_01")]),1500,[1,1],"more",{move:[0,-.14,0],size:1.5,color:"#8f8a84"})},
+  crag(k){scanned(k,centred([one("boulder_01")]),1500,[1,1],"more",{move:[0,-.14,0],size:1.5,color:"#7c746a"})},
   pot(k){scanned(k,centred([one("planter_pot_clay")]),700,[1,1],"scans",{size:2.3,color:"#867a74"});k.of("scrub","#5d4938").lathe([[.27,.43],[0,.45]],14);for(let i=0;i<4;i++)k.put([0,.42,0],[0,i*50,0],1,()=>{const t=[[-.5,0],[.5,0],[.5,1],[-.5,1]].map(([e,f])=>k.corner([e*.75,f*.75,0],[e*.6,.8,0],[.5+(e+.5)*.5,.5+(1-f)*.5],[132,132,132],f*.3));k.F.fill(2,k.F.length-4);k.L.fill(layers.indexOf("plants"),k.L.length-4);k.tri(t[0],t[1],t[2]);k.tri(t[0],t[2],t[3])})},
 };
 // How much of the sky every corner sees, looked up from many sides at once.
@@ -110,7 +116,7 @@ async function shapes(small){
     const kits=(own.has(name)?[0,1,2]:[0]).map(l=>{const k=new Kit();f(k,l);k.A=shade(k);return k}),all=new Kit();all.A=[];const lods=[];let from=0;
     for(const k of kits){for(const p of "PNUCWLFA")for(const v of k[p])all[p].push(v);lods.push(k.I.map(i=>i+from));from+=k.P.length/3}
     if(kits.length===1){const P=new Float32Array(all.P),I=new Uint32Array(all.I.length?all.I:lods[0]),att=new Float32Array(all.P.length/3*6);for(let i=0;i<att.length/6;i++){att.set(all.N.slice(i*3,i*3+3),i*6);att.set(all.C.slice(i*3,i*3+3).map(v=>v/255),i*6+3)}
-      const less=(share,error)=>{const [o]=MeshoptSimplifier.simplifyWithAttributes(I,P,3,att,6,[.25,.25,.25,.5,.5,.5],null,Math.max(24,Math.round(I.length*share/3))*3,error,[]);return Array.from(o)};if(small)lods[0]=less(.6,.012);lods.push(less(.3,.03),less(.08,.09))}
+      const less=(share,error)=>Array.from(simpler(I,P,att,6,[.25,.25,.25,.5,.5,.5],Math.max(24,Math.round(I.length*share/3))*3,error));if(small)lods[0]=less(.4,.02);lods.push(less(.3,.03),less(.08,.09))}
     if(small&&lods.length===3&&own.has(name))lods[0]=lods[1];
     // Only the corners somebody uses, in the order they are first asked for.
     const map=new Map(),order=[],same=new Map(),key=i=>[...all.P.slice(i*3,i*3+3).map(v=>v.toFixed(5)),...all.N.slice(i*3,i*3+3).map(v=>v.toFixed(2)),...all.U.slice(i*2,i*2+2).map(v=>v.toFixed(4)),...all.C.slice(i*3,i*3+3).map(Math.round),all.L[i],all.F[i]].join();

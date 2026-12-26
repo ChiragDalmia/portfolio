@@ -194,18 +194,19 @@ export function building(m:Mesh,b:Building){
     const n=Math.max(4,Math.round(w/1.1)),a=[red,"#3c8a86","#d19a3c","#46659a"][b.seed%4];m.of=stuff.cloth;
     for(let i=0;i<n;i++){const l=(i/n-.5)*(w-.3),r=((i+1)/n-.5)*(w-.3),c=i%2?milk:a;m.quad(at(l,3.05,f+1.7),at(r,3.05,f+1.7),at(r,3.75,f+.05),at(l,3.75,f+.05),c)}m.of=-1;
   }else if(style==="tower"||style==="crown"){
-    const gold=style==="crown";
+    const gold=style==="crown",stone=!gold&&parseInt(color.slice(1,3),16)>parseInt(color.slice(5,7),16),rib=b.seed%3;
     wall(gold?stuff.plaster:stuff.tower,()=>box(0,h/2-1.5,0,w,h+3,d,gold?"#cfa96a":color));wall(stuff.concrete,()=>box(0,2.4,0,w+.5,4.8,d+.5,gold?"#7a6250":"#6a6d70"));
     if(gold)for(let y=6;y<h;y+=4)box(0,y,0,w+.22,.3,d+.22,milk);
     for(let j=0;j<4;j++){
       const {g,width,deep}=side(j),n=Math.floor(width/(gold?6:5));
-      wall(stuff.metal,()=>{for(let i=0;i<=n;i++)g.box((i/n-.5)*(width-.4),h/2,deep+.12,gold?.34:.16,h,.34,gold?"#d6b26a":"#8d949b")});
+      wall(stone?stuff.plaster:stuff.metal,()=>{if(gold||stone||rib)for(let i=0;i<=n;i++)g.box((i/n-.5)*(width-.4),h/2,deep+.12,gold?.34:stone?.6:.16,h,stone?.5:.34,gold?"#d6b26a":stone?shade(color,1.05):"#8d949b")});
+      if(!gold&&rib<2)for(let y=5.4;y<h;y+=rib?14.4:3.6)g.box(0,y,deep+.1,width+.2,rib?.7:.3,.36,stone?shade(color,.9):"#aab0b2");
       if(gold)for(let y=7.6;y<h-1;y+=4)for(let i=0;i<n;i++)g.window((i+.5)/n*(width-.4)-(width-.4)/2,y,deep+.06,width/n-1,2.9,seed(),1);
       for(let i=0;i<n;i++)g.shop((i+.5)/n*(width-1)-(width-1)/2,deep+.3,width/n-1.2,gold&&i%2?0:3,.6,3);
     }
     if(gold){door(0,f+.36,"#d6a83f",2.6,3.4);box(0,4.5,f+1.5,6,.3,2.6,"#d6a83f",60,true)}
     if(gold){box(0,h+.03,0,w-1,.06,d-1,kerb);m.disc(b.x,base+h+.09,b.z,11,11,red,24);m.disc(b.x,base+h+.12,b.z,9.6,9.6,milk,24)}
-    else{box(0,h+.9,0,w*.6,1.8,d*.5,ink);if(b.seed%2)bar([0,h+1,0],[0,h+9,0],.14,red,5,220);box(0,h+.2,0,w+.5,.4,d+.5,milk)}
+    else{wall(stuff.ribbed,()=>box(0,h+.9,0,w*.6,1.8,d*.5,"#7c8184"));if(b.seed%2)bar([0,h+1,0],[0,h+9,0],.14,red,5,220);box(0,h+.2,0,w+.5,.4,d+.5,milk)}
   }else if(style==="house"){
     const roof=["#a8573f","#8c5a48","#b57649","#6d6a68"][b.seed%4];
     wall(stuff.plaster,()=>{box(0,h/2-1.5,0,w,h+3,d,color);for(const s of [-1,1])m.face([at(s*w/2,h,f),at(s*w/2,h,-f),at(s*w/2,h+2.15,0)],color)});m.of=stuff.tile;
