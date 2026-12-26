@@ -72,16 +72,20 @@ export class Town {
   }
   // In plain sight and nose towards him: under the open sky, off the road, and not in front of a door, a person or the start of a scene.
   park(c:Vehicle,p:Point&{y:number;yaw:number},least:number){
-    const g=this.game,w=g.world,{next}=this.story,clear=(q:Point)=>!(next&&gap(q,next)<15)&&!this.doors.some(d=>gap(d,q)<4.5)&&!g.actors.some(a=>a.fixed&&gap(a,q)<4),spots=[];
-    for(const a of [0,.25,.5,.8,1.1,1.5,2,2.6,Math.PI])for(const k of [1,-1])for(let r=least;r<least+20;r+=2)spots.push({x:p.x+Math.sin(p.yaw+a*k)*r,z:p.z+Math.cos(p.yaw+a*k)*r,far:r+a*7});
+    const g=this.game,w=g.world,clear=(q:Point)=>this.clear(q),spots=[];
+    for(const a of [0,.25,.5,.8,1.1,1.5,2,2.6,Math.PI])for(const k of [1,-1])for(let r=least;r<least+20;r+=2)spots.push({x:p.x+Math.sin(p.yaw+a*k)*r,z:p.z+Math.cos(p.yaw+a*k)*r,far:r+a*12});
     for(const q of spots.sort((a,b)=>a.far-b.far)){
       const yaw=Math.atan2(p.x-q.x,p.z-q.z)+.35,y=clear(q)?g.fits(c,q.x,q.z,yaw,p.y):undefined;if(y===undefined||w.floor(q.x,q.z,p.y+30)>y+.6)continue;
-      if([.2,.4,.6,.8].some(k=>w.hit(p.x+(q.x-p.x)*k,p.z+(q.z-p.z)*k,.4,y+.6,1))||g.plan.tracks.some(t=>nearestAlong(t,q).d<t.way.width/2+1))continue;
+      if([2,3,4,5,6,7,8,9,10].some(k=>w.hit(p.x+(q.x-p.x)*k/12,p.z+(q.z-p.z)*k/12,1,y+.6,1))||g.plan.tracks.some(t=>nearestAlong(t,q).d<t.way.width/2+1))continue;
       return g.put(c,q.x,q.z,yaw,y);
     }
     // Nowhere like that here: along the curb, as far from the door as it takes.
-    for(const k of [0,9,-9,18,-18,27,-27]){g.tow(c,{x:p.x+Math.cos(p.yaw)*k,z:p.z-Math.sin(p.yaw)*k});if(clear(c))break}
+    this.curb(c,p,p.yaw,0);
   }
+  curb(c:Vehicle,p:Point,yaw:number,least:number){for(const k of [0,9,18,27,45,60,75])for(const s of [1,-1]){this.game.tow(c,{x:p.x+Math.cos(yaw)*k*s,z:p.z-Math.sin(yaw)*k*s});if(gap(c,p)>=least&&this.clear(c))return}}
+  clear(q:Point){const {next}=this.story;return !(next&&gap(q,next)<15)&&!this.doors.some(d=>gap(d,q)<4.5)&&!this.game.actors.some(a=>a.fixed&&gap(a,q)<4)}
+  // A scene is about to be shot here. What he came in, and whatever else is his, waits further down the street.
+  aside(p:Point,r:number,came?:Vehicle){this.outside(()=>{const g=this.game;for(const c of g.cars)if((c.mine||c===came&&!c.keep)&&!c.driver&&gap(c,p)<r)if(["boat","plane"].includes(specs[c.model].kind)){const q=g.sea({x:p.x+40,z:p.z});g.put(c,q.x,q.z,c.yaw,0)}else this.curb(c,p,0,32)})}
   // The arrow stays on it until he sits in it, or in anything else.
   fetch(model:string,text:string){const c=this.bring(model),wet=["boat","plane"].includes(specs[model].kind);this.gift={id:c.id,from:this.game.hero.ride};this.tell(text+(wet?" It is on the nearest water.":"")+" Follow the arrow.")}
   // Back from a break: whatever you drive most is waiting a few steps away.
@@ -149,12 +153,6 @@ export class Town {
   }
   // Guests get into his own car, and once the film is over into the taxi it left him.
   hires(c:Vehicle){return c.mine?specs[c.model].kind==="car":c.id==="taxi"&&this.story.done}
-  // Somebody has just asked him where to. The nearest hotel door, or the taxi if he has got out of it, until he has had one fare.
-  get hail():(Point&{y?:number;text:string})|undefined{
-    const g=this.game,h=g.hero,cab=g.vehicle("taxi"),c=g.riding;if(!this.story.done||this.jobs.done||this.jobs.now||!cab||cab.sunk||c&&!this.hires(c)||gap(cab,h)>300)return;
-    if(!c)return {x:cab.x,z:cab.z,y:cab.y,text:"Take the taxi out"};
-    const {x,z,y}=this.doors.filter(d=>d.building.style==="deco").reduce((a,b)=>gap(b,h)<gap(a,h)?b:a);return {x,z,y,text:"Pick up a fare"};
-  }
   ways(out:Spot[],only:Point|false=false){const h=this.game.hero;for(const d of this.doors)if(Math.abs(d.x-h.x)<2&&Math.abs(d.z-h.z)<2&&(!only||only!==h&&gap(d,only)<4))out.push({x:d.x,z:d.z,y:d.y,r:1.7,text:"Go into "+d.name,go:()=>this.enter(d)})}
   prompt(){
     const g=this.game,h=g.hero,s=this.story;g.prompt=undefined;this.spots=this.offers();
@@ -205,7 +203,7 @@ export class Town {
   }
   step(dt:number,cmd:Command){
     const g=this.game,film=this.story.film,press=cmd.act||cmd.jump,tap=press&&!this.pressed,{ride}=g.hero;this.pressed=press;g.hush=this.story.hushed;
-    if(this.gift&&(this.story.now||ride&&ride!==this.gift.from))this.gift=undefined;if(film&&!this.menu&&tap){this.story.skip();this.mute=true}
+    if(this.gift&&(this.story.now||ride&&ride!==this.gift.from))this.gift=this.note=undefined;if(film&&!this.menu&&tap){this.story.skip();this.mute=true}
     // The press that skipped a film, or answered a panel, does nothing else.
     if(!press)this.mute=false;else if(this.mute)cmd={...cmd,act:false,jump:false};g.busy=!!this.menu||!!this.bowl||!!this.story.film||this.letter;
     // Somebody is writing to the person who made the city.

@@ -1,5 +1,5 @@
 import type { Coach } from "../../../city/coach";
-import type { Command,Event,Game,Vehicle } from "../../../city/game";
+import type { Command,Event,Game } from "../../../city/game";
 import { usual } from "../../../city/menu";
 import { plan } from "../../../city/plan";
 import { fresh,type Save,type Settings } from "../../../city/save";
@@ -10,7 +10,7 @@ import { lead } from "../../../city/story";
 import { Town } from "../../../city/town";
 import { Clock,dt,Presentation,Quality } from "../../../city/time";
 import { current,models,type Manifest } from "../../../city/transport";
-import { onto,venues,type Stamp } from "./chart";
+import { onto,type Stamp } from "./chart";
 import { Controls } from "./controls";
 import type { SessionProps } from "./entry";
 import { Hud,type Go } from "./hud";
@@ -47,13 +47,11 @@ const keepsake=(c:Scene)=>({hour:c.hour,yaw:c.lens.yaw,pitch:c.lens.pitch,pin:c.
 const wear=(c:Scene,k:ReturnType<typeof keepsake>)=>{const {hour,yaw,pitch,pin,left,at}=k;Object.assign(c,{hour});Object.assign(c.lens,{yaw,pitch,still:true});c.chart.pin=pin;Object.assign(c.sand,{left,at})};
 // The city holds its breath while you read about a project, then carries on from the same second.
 let nap:{save:Save;town:Town;chunks?:ReturnType<typeof shape>;tips:Set<string>;roamed:number;look:ReturnType<typeof keepsake>}|undefined;
-// The games with no record in them yet, at the wheel and on foot.
-const ideas:Record<keyof typeof venues,[string,string]>={bowl:["Bowl five frames","Bowl five frames"],box:["Box with Mrs. Gupta","Box with Mrs. Gupta"],air:["Try the long jump","Get some wheels for the long jump"],flat:["Go flat out on the strip","Get some wheels and go flat out"],buoy:["Get a boat for the buoy run","Get a boat for the buoy run"]};
 // Opening a sleeping sound card stops a page on Windows for a third of a second, so a silent clip wakes it first.
 const rouse=async()=>{if(!/Windows/.test(navigator.userAgent))return false;try{const hush=new Audio(new URL("../_sound/hush.wav",import.meta.url).href);hush.muted=true;return await Promise.race([hush.play().then(()=>true),new Promise<boolean>(r=>setTimeout(r,1500,false))])}catch{return false}};
 export class Play {
   props:SessionProps;canvas:HTMLCanvasElement;glass:HTMLElement;off=new AbortController();store=new Store();save:Save=fresh();town!:Town;hud!:Hud;scene!:Scene;controls!:Controls;sound?:Sound;audio?:AudioContext;awake?:Promise<boolean>;
-  clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;next?:keyof typeof venues;ready=false;gone=false;lost=false;leaving=false;
+  clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;ready=false;gone=false;lost=false;leaving=false;
   saved=0;loud=false;roamed=0;tips=new Set<string>();coach?:Coach;pace=1;world=0;job="";drop=0;behind=0;better?:number;due=0;spoken="";told="";gaps:number[]=[];voices:NonNullable<Manifest["voices"]>={};chunks?:ReturnType<typeof shape>;fleet?:Awaited<ReturnType<typeof models>>;
   constructor(canvas:HTMLCanvasElement,glass:HTMLElement,props:SessionProps){this.canvas=canvas;this.glass=glass;this.props=props}
   get game(){return this.town.game}
@@ -125,19 +123,8 @@ export class Play {
     const {audio}=this;void audio?.resume().catch(()=>{});
     void Promise.all([import("./sound"),this.awake]).then(([m])=>{if(this.gone)return;this.sound=new m.Sound(this.small,audio);this.sound.set({sound:this.settings.sound,music:this.settings.music});this.sound.start()}).catch(()=>{setTimeout(()=>{this.loud=false},3000)});
   };
-  // What the trail is for once the story is over, and what to say while it leads to something to ride.
-  trail(){
-    const t=this.town,c=this.game.riding,to=this.goal,boat=c&&specs[c.model].kind==="boat",next=boat?"buoy":this.next;t.idea=!to||t.goal?undefined:t.hail??(next&&{x:to.x,z:to.z,y:to.y,text:boat?"Hit the buoys":ideas[next][+!c]});return to;
-  }
-  // With the city won, the way leads to the nearest game nobody has a record in yet, by way of something to ride if it takes one.
-  get goal():(Point&{y?:number})|undefined{
-    const t=this.town,s=this.story,g=this.game,h=g.hero,c=g.riding,{best,now,buoys}=this.games,to=t.goal;if(to||t.room||t.bowl||t.jobs.now||!s.done||s.film)return to;if(t.hail&&!now)return t.hail;
-    const far=(p:Point)=>Math.hypot(p.x-h.x,p.z-h.z),close=<P extends Point>(list:P[])=>list.sort((a,b)=>far(a)-far(b)).at(0),afloat=(v:Vehicle)=>specs[v.model].kind==="boat",at=(k:keyof typeof venues)=>g.plan.spots[venues[k]];
-    if(c&&afloat(c))return now==="buoy"||best.buoy===undefined?close(buoys.filter(p=>!g.gone.has(p))):undefined;
-    const left=(Object.keys(venues) as (keyof typeof venues)[]).filter(k=>best[k]===undefined);if(now||!left.length)return;
-    const near=left.reduce((a,b)=>far(at(b))<far(at(a))?b:a);if(!this.next||!left.includes(this.next)||far(at(near))<far(at(this.next))-60)this.next=near;
-    const {next}=this;return ((next==="buoy"?false:c)||next==="box"||next==="bowl"?undefined:close(g.cars.filter(v=>!v.driver&&!v.sunk&&(next==="buoy"?afloat(v):/car|bike/.test(specs[v.model].kind)&&specs[v.model].top>30&&v.y-g.world.land(v.x,v.z)<2))))??at(next);
-  }
+  // Where the trail leads. Once the story is over the coach knows something to do with the city.
+  get goal():(Point&{y?:number})|undefined{return this.town.goal??this.town.idea}
   rumble(strong:number,weak:number,ms:number){if(!this.calm)this.controls.rumble(strong,weak,ms)}
   // The first press on a pad only brings out the letters, so nobody is named before they have seen them.
   pick=(way:Go)=>{if(this.town.letter){this.turn?.(way);return}if(this.town.menu?.name&&this.controls.using==="pad"&&this.hud.hand!=="pad")return;this.hud.go(way,this.town)};
@@ -211,7 +198,7 @@ export class Play {
     this.between.blend(alpha);
     // A step in quality clears the glass, so it comes before the picture and never after.
     if(this.settings.graphics===0&&this.cost)this.settle(gap,this.cost);
-    this.sketch();c.chart.again=this.story.again;c.prepare(this.town,this.trail(),t,this.roamed>1.6);this.hud.update(this.town,this.controls.using,c.chart.open,this.settings.leftHand,!!this.settings.captions);
+    this.sketch();c.chart.again=this.story.again;this.town.idea=this.coach?.idea(this.town);c.prepare(this.town,this.goal,t,this.roamed>1.6);this.hud.update(this.town,this.controls.using,c.chart.open,this.settings.leftHand,!!this.settings.captions);
     this.sound?.update(this.town,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},c.hour%24,t);
     c.draw(this.town);this.between.restore();c.later(this.town,performance.now()-begin);
     const b=c.beat;if(b.strong+b.weak>0){this.rumble(b.strong,b.weak,b.ms);c.beat={strong:0,weak:0,ms:0}}

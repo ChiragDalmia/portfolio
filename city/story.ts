@@ -62,7 +62,7 @@ export class Story {
   town:Town;game:Game;pack:Hunt;missions:Mission[]=[];sets:Record<string,Set3>={};script:Record<string,Line>={};voices:Record<string,number>={};
   index:number;again=false;step=0;from=0;time=0;flag=0;takes=1;n:Record<string,number>={};film?:Film;air:Air={...dry};song="";heat=0;track?:number[][];
   done:boolean;started=false;cold=true;failed=false;waited=0;solid=new Map<string,Block[]>();won=0;chasers:Vehicle[]=[];extras=new Set<string>();fleet=new Set<string>();posters=new Set<number>();fans:Actor[]=[];to?:Point&{run?:boolean;v?:number};trail:Trail;serial=0;cuts=0;stale=new Set<string>();
-  queue:{id:string;at:number}[]=[];line?:{id:string;who:string;name:string;text:string;until:number};free=0;prompt=false;named=true;dawn=0;told:Record<string,number>={};
+  queue:{id:string;at:number}[]=[];line?:{id:string;who:string;name:string;text:string;until:number};free=0;prompt=false;came?:Vehicle;named=true;dawn=0;told:Record<string,number>={};
   constructor(town:Town,index=0,take=0,done=false){
     const game=this.game=(this.town=town).game;this.pack=new Hunt(game);game.flow.trail=()=>this.way();game.named=new Set(Object.keys(lead));this.index=clamp(index,0,count-1);this.done=done;this.from=take;this.prompt=!done&&(take>0||!index);if(done||index>7)for(let i=0;i<5;i++)this.posters.add(i);
     for(const [id,[name,kind,x,z,yaw]] of Object.entries(lead)){const a=game.person(id,name,kind,x,z,yaw);Object.assign(a,{fixed:true,state:"still",floor:undefined});game.actors.push(a)}
@@ -172,7 +172,7 @@ export class Story {
 
   // A mission, or the last safe place in one.
   start(step=0,cold=true){
-    const m=this.mission!;if(cold)this.cut();this.clean(cold);this.step=this.safe(step);this.started=true;this.failed=false;this.cold=cold;this.cuts++;this.n={};this.song=m.song??"";this.air={...dry,...m.air};m.dress?.(this,this.game);this.sweep(cold);this.named=!!this.step||this.takes>1;this.begin();
+    const m=this.mission!;this.came=this.game.riding;if(cold)this.cut();this.clean(cold);this.step=this.safe(step);this.started=true;this.failed=false;this.cold=cold;this.cuts++;this.n={};this.song=m.song??"";this.air={...dry,...m.air};m.dress?.(this,this.game);this.sweep(cold);this.named=!!this.step||this.takes>1;this.begin();
   }
   // Any scene can be shot again once they are all in the can. He comes back to the city as he left it, and nobody is paid twice.
   replay(index:number){this.again=true;this.done=false;this.index=index;this.from=0;this.takes=1;this.start()}
@@ -184,7 +184,10 @@ export class Story {
   begin(){
     const s=this.now!,{game}=this;this.flag=this.time=0;this.queue=[];this.to=undefined;this.act();this.film=s.film?new Film(s.film):undefined;s.begin?.(this,game);
     if(this.cold&&s.mark){this.place(...s.mark);game.emit("start",game.hero,1,"retry")}this.cold=false;
+    this.tidy();
   }
+  // What he came in, and whatever else is his, is not in the picture. The first shot gets him out of it, so it moves after that.
+  tidy(){const {came}=this,s=this.now!,at=s.indoors?undefined:s.mark??(this.step?undefined:this.mission!.at);if(came&&this.game.hero.ride===came.id)return;this.came=undefined;if(at)this.town.aside({x:at[0],z:at[1]},this.step?14:24,came)}
   update(dt:number){
     const g=this.game;this.lead();this.speak();if(this.stale.size&&g.tick%60===0)this.sweep();if(this.won)this.won+=dt;const m=this.mission;if(!m||this.failed)return;
     if(!this.started){
@@ -195,7 +198,7 @@ export class Story {
     this.time+=dt;const s=this.now!,f=this.film;
     // The title goes over the first picture that is clear of black and of other words.
     if(!this.named&&(!f||f.t>.35&&f.dark<.2&&!f.shot?.over&&!f.shot?.card)){this.named=true;this.town.title(m)}
-    if(this.film){this.film.step(this,dt);if(this.film.done)this.advance();return}
+    if(this.film){this.film.step(this,dt);if(this.came)this.tidy();if(this.film.done)this.advance();return}
     if(g.city&&!s.indoors)return;const r=s.tick?.(this,g,dt);if(r==="fail")this.lose();else if(r)this.advance();
   }
   // Nobody is told off for getting it wrong. The director simply wants it again.
@@ -213,7 +216,7 @@ export class Story {
     // Behind a black card everybody has had time to go home.
     if(black)for(const [id,[,,x,z,yaw]] of Object.entries(lead))if(this.who(id).state!=="drive")this.put(id,x,z,yaw);
     this.release();this.n={};this.act();g.cash+=this.again?0:m.pay;g.emit("win",g.hero,m.end==="quiet"?0:1,m.id);if(this.again){t.won(m,true);this.home();return}this.index++;this.step=this.from=0;this.takes=1;this.started=false;
-    if(this.index>=count){this.index=count-1;this.done=true;this.won=1;g.won=true;this.song=""}else this.song="";t.won(m,false);if(this.mission?.follow)this.start(0,false);
+    if(this.index>=count){this.index=count-1;this.done=true;this.won=1;g.won=true;t.jobs.done=0;this.song=""}else this.song="";t.won(m,false);if(this.mission?.follow)this.start(0,false);
   }
   // A new visit starts beside whatever the next job needs.
   resume(){const m=this.mission;if(m)this.place(...m.at.slice(0,3) as [number,number,number])}

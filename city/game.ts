@@ -204,12 +204,12 @@ export class Game {
   // One when it is right in the way of the bumper, nothing when it is alongside.
   ahead(c:Vehicle,p:Point){const s=specs[c.model],half=s.spots[s.spots.length-1],u=clamp((p.x-c.x)*Math.sin(c.yaw)+(p.z-c.z)*Math.cos(c.yaw),-half,half),dx=p.x-c.x-Math.sin(c.yaw)*u,dz=p.z-c.z-Math.cos(c.yaw)*u;return (dx*c.vx+dz*c.vz)/((Math.hypot(dx,dz)||1)*(speed(c)||1))}
   gap(c:Vehicle,p:Point){let d=Infinity;const s=specs[c.model];for(const k of s.spots)d=Math.min(d,Math.hypot(p.x-c.x-Math.sin(c.yaw)*k,p.z-c.z-Math.cos(c.yaw)*k)-s.r);return d}
-  // The nearest thing he could get into. The one he was sent to comes first, whatever is parked against it.
+  // The nearest thing he could get into. The one he was sent to comes first, whatever is parked against it, and he need not be so close.
   beside(first?:unknown):Vehicle|undefined{
     const h=this.hero;if(h.state!=="foot"&&h.state!=="swim")return;let best:Vehicle|undefined,near=h.state==="swim"?2.6:reach;
     for(const c of this.cars){
       if(Math.abs(c.x-h.x)>9||Math.abs(c.z-h.z)>9||Math.abs(c.y-h.y)>2.6||c.sunk||c.driver&&(c.keep||c.driver!=="npc")||speed(c)>7)continue;
-      const d=this.gap(c,h);if(c===first&&d<(h.state==="swim"?2.6:reach))return c;if(d<near){near=d;best=c}
+      const d=this.gap(c,h);if(c===first&&d<2.6)return c;if(d<near){near=d;best=c}
     }
     return best;
   }

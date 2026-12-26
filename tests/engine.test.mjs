@@ -97,3 +97,9 @@ test("the car he is sent to wins over any other that is closer",()=>{
 test("he wakes up at the start of the scene whose opening he closed, or in front of his garage",()=>{
   const {b,s}=open();b.wait(1);assert.ok(s.film);assert.deepEqual(s.bed,s.missions[0].at);b.tap("act");b.wait(.1);assert.equal(s.step,1);assert.equal(s.bed,undefined);s.done=true;s.replay(0);assert.deepEqual(s.bed.slice(0,2),[-27,-458]);
 });
+test("what he came in, and whatever else is his, waits down the street while a scene is shot",()=>{
+  for(const mine of [true,false]){
+    const {town,b,s}=open(),g=town.game,c=g.car("came","convertible",93,-352,0);c.mine=mine;s.mission.dress=s=>s.place(96,-352,0);g.enter(c);b.wait(.2);assert.ok(s.film);assert.equal(g.hero.ride,"");assert.ok(Math.hypot(c.x-93,c.z+352)>=32,"it is in the picture");
+    if(!mine)continue;g.put(c,97,-351,0);b.tap("act");b.tap("act");b.wait(.7);b.tap("act");b.wait(.1);assert.equal(s.step,1);assert.ok(Math.hypot(c.x-96,c.z+352)>=32,"nor on the mark of the next step");
+  }
+});

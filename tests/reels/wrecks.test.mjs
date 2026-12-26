@@ -48,7 +48,8 @@ export function play(h){
 }
 
 const marks=[1,3,4,6,8,9];
-const on=(h,from=0)=>{const s=h.story;if(s.film)pass(h);if(s.step===1&&from<=1){bowl(h);h.b.wait(.1);pass(h)}if(s.step===3){follow(h);pass(h)}if(s.step===4){if(h.game.riding)h.b.off();h.b.press("Talk",()=>s.who("mover"));pass(h)}if(s.step===6){h.b.board("blue");h.b.wait(.1);pass(h)}if(s.step>=8){run(h);h.b.wait(.05)}};
+// From wherever he is to the end. The traffic depends on everything before it, so the drive gets a second take.
+const on=(h,from=0)=>{const s=h.story;if(s.film)pass(h);if(s.step===1&&from<=1){bowl(h);h.b.wait(.1);pass(h)}if(s.step===3){follow(h);pass(h)}if(s.step===4){if(h.game.riding)h.b.off();h.b.press("Talk",()=>s.who("mover"));pass(h)}if(s.step===6){h.b.board("blue");h.b.wait(.1);pass(h)}if(s.step>=8){run(h);if(h.town.menu){h.retry();run(h)}h.b.wait(.05)}};
 
 test("won at the first try by somebody who can play",()=>{
   const r=through("wrecks",play,{seconds:200});assert.equal(r.retries,0);

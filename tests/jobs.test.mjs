@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { closed,tally } from "../city/bowl.ts";
+import { Coach } from "../city/coach.ts";
 import { works } from "../city/guide.ts";
 import { plan } from "../city/plan.ts";
 import { speed } from "../city/ride.ts";
@@ -68,15 +69,20 @@ const work=({town,b,g},kind)=>{
 };
 const all={cash:100,owned:["moto","taxi"],shops:{mango:shop}};
 test("a car just bought stands in sight of the door, and the arrow is on it until he gets in",()=>{
-  const {town,b,g}=start({done:true,cash:3000}),d=town.doors.find(o=>o.kind==="garage"),off=[...town.plan.tracks];town.enter(d);assert.ok(town.buy("hatch"));assert.equal(town.todo,"Get in your hatchback");town.exit();b.wait(.1);
+  const {town,b,g}=start({done:true,cash:3000}),d=town.doors.find(o=>o.kind==="garage");town.enter(d);assert.ok(town.buy("hatch"));assert.equal(town.todo,"Get in your hatchback");town.exit();b.wait(.1);
   const c=g.vehicle("own-hatch"),h=g.hero,to=Math.atan2(c.x-h.x,c.z-h.z),turn=a=>Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));
-  assert.ok(Math.hypot(c.x-h.x,c.z-h.z)<24,"it is "+Math.hypot(c.x-h.x,c.z-h.z)+" m away");assert.ok(turn(to-h.yaw)<.6,"in front of him");assert.ok(turn(to+Math.PI-c.yaw)<.5,"and facing him");assert.ok(town.doors.every(o=>Math.hypot(o.x-c.x,o.z-c.z)>4),"clear of every door");assert.ok(off.length);
+  assert.ok(Math.hypot(c.x-h.x,c.z-h.z)<24,"it is "+Math.hypot(c.x-h.x,c.z-h.z)+" m away");assert.ok(turn(to-h.yaw)<.6,"in front of him");assert.ok(turn(to+Math.PI-c.yaw)<.5,"and facing him");assert.ok(town.doors.every(o=>Math.hypot(o.x-c.x,o.z-c.z)>4),"clear of every door");
   assert.equal(town.goal,c);b.board("own-hatch",{seconds:30});b.wait(.1);assert.equal(town.gift,undefined);assert.notEqual(town.goal,c);
 });
 test("the taxi he is left with takes a fare first, and any other day a stranger's taxi takes none",()=>{
-  const t=start({done:true}),{town,b,g,far}=t;assert.equal(town.hail,undefined);const c=g.car("taxi","taxi",g.hero.x+3,g.hero.z,0,"#fc0");assert.equal(town.hail.text,"Take the taxi out");g.enter(c);b.wait(.1);assert.equal(town.hail.text,"Pick up a fare");
-  const d=town.doors.filter(o=>o.building.style==="deco").sort((p,q)=>far(p)-far(q))[0];assert.deepEqual([town.hail.x,town.hail.z],[d.x,d.z]);b.press("Pick up a fare",d,{near:7});assert.equal(town.jobs.now.kind,"taxi");town.jobs.settle();assert.equal(town.hail,undefined,"once is enough");
-  town.story.done=false;assert.equal(town.hires(c),false);
+  const t=start({done:true}),{town,b,g,far}=t,coach=new Coach(new Set()),idea=()=>coach.idea(town);assert.match(idea().text,/Bowl|Box|jump|flat|buoy/);const c=g.car("taxi","taxi",g.hero.x+3,g.hero.z,0,"#fc0");assert.equal(idea().text,"Take the taxi out");g.enter(c);b.wait(.1);assert.equal(idea().text,"Pick up a fare");
+  const d=town.doors.filter(o=>o.building.style==="deco").sort((p,q)=>far(p)-far(q))[0];assert.deepEqual([idea().x,idea().z],[d.x,d.z]);b.press("Pick up a fare",d,{near:7});assert.equal(town.jobs.now.kind,"taxi");assert.equal(idea(),undefined);town.jobs.settle();assert.notEqual(idea().text,"Pick up a fare","once is enough");
+  town.story.done=false;assert.equal(town.hires(c),false);assert.equal(idea(),undefined);
+});
+test("what is left to do leads somewhere he can do it from where he sits",()=>{
+  const {town,b,g}=start({done:true,best:{bowl:9,box:9,air:9,flat:9}}),coach=new Coach(new Set()),car=g.cars.find(c=>!c.driver&&c.model==="hatch");g.enter(car);b.wait(.1);let i=coach.idea(town);
+  assert.equal(i.text,"Get a boat for the buoy run");const boat=g.cars.find(c=>c.x===i.x&&c.z===i.z);assert.ok(boat,"the arrow is on a boat");g.leave();put(g,boat);g.enter(boat);b.wait(.1);i=coach.idea(town);assert.equal(i.text,"Hit the buoys");assert.ok(town.games.buoys.some(p=>p.x===i.x&&p.z===i.z));
+  town.games.best.buoy=9;assert.equal(coach.idea(town),undefined);
 });
 test("a taxi fare is picked up, dropped off and paid",()=>{
   const t=start(all),{town,b,g,far}=t;b.fetch("own-taxi","taxi");const d=town.doors.filter(o=>o.building.style==="deco").sort((p,q)=>far(p)-far(q))[0];b.press("Pick up a fare",d,{near:7});work(t,"taxi");assert.ok(g.cash>120,"paid "+(g.cash-100));
