@@ -10,9 +10,9 @@ import type { Line } from "../story.ts";
 //
 // WHO IS TALKING. Cover the names and you should still know.
 //   Max says little and means it. Khan speaks in whole, warm, furnished sentences and hardly ever shortens a word. When he changes
-//   the subject, that is the guilt. Invoice itemises. Vale says please, uses your name and never needs an exclamation mark. Nana is
+//   the subject, that is the guilt. Invoice itemizes. Vale says please, uses your name and never needs an exclamation mark. Nana is
 //   numbers and short verbs. Ferro plays down disasters. Moxie runs ahead of her own sentence. Skeet claims, then gives himself away.
-//   Every line Duke says is about Duke. Mrs. Gupta says "dear" and then the worst true thing. Pip apologises for the furniture.
+//   Every line Duke says is about Duke. Mrs. Gupta says "dear" and then the worst true thing. Pip apologizes for the furniture.
 //   Extras that come back: pip "Pip" (kind skater, clipboard), Vale's assistant: scenes 1, 5, 9, 10. landlady "Landlady" (retiree):
 //   scenes 1, 10. sandy "Officer Sandy" (cop): scenes 1, 9. heavy is the game's own suit in the nearest chasing car.
 //
@@ -56,21 +56,21 @@ import type { Line } from "../story.ts";
 //   Honest route: nobody has to be hit. Outrun the double, and with the patrol either lose it or stop and take a friendly warning.
 export const words:Record<string,Line>={
   // FILM open, silent 9. Under 40 seconds in all, and it moves like it. Five pictures, each one worse weather than the last.
-  // A. Flamingo Motel, (-66,-452), hour 17, first drops. From behind Max, low: he is about to knock. The door opens first, a couple
-  //    comes out laughing with his key, and the landlady is already turning the sign round.
+  // A. Flamingo Motel, (-66,-452), hour 18.45, the last of the sun. The sign says VACANCY. Then from his door, looking out: he is about
+  //    to knock, she stands there with her arms folded, and behind them a couple walks off laughing with his key.
   "drive-open-1":["landlady","It's gone. Four minutes ago."],
   "drive-open-2":["max","I've been standing here for five."],
-  // B. Market lane, hour 18. Max leans into a long train of carts from (-128,152) to (-196,152). The camera slides beside him, then
-  //    lets him go: the last cart has come loose. It waits until he is well ahead, turns, and rolls off down a side street.
+  // B. Market lane, hour 18.7. Max leans into a long train of carts from (-139,152) to (-196,152) with the shopkeeper trotting beside
+  //    him, counting. He looks back and shrugs at the tenth. It thinks about that, turns, and rolls out of the picture.
   "drive-open-3":["grocer","You took ten out. That's nine."],
   "drive-open-4":["max","One had somewhere to be."],
-  // C. No words. A wet notice on a post, half torn. over: "DRIVER WANTED. CASH. EXPERIENCE OPTIONAL." Film lights come on behind it.
+  // C. No words. He walks towards the rain at the end of the street. over: "DRIVER WANTED. CASH. EXPERIENCE OPTIONAL." Film lights come on.
   // D. The set, (-140,336), hour 20.2, the rain rig pouring on a street that was already wet. Pip hurries in under a clipboard and
   //    gives him one sheet of paper. Close on it: an empty page with one typed line in the middle, which Max reads out.
   "drive-open-5":["pip","You're the driver? Good. This is your page."],
   "drive-open-6":["max","Drive when Khan gets in."],
   // E. Good shoes walk into the headlights and the rest of Khan follows, face last. On his own side somebody is waiting with a pen, so
-  //    he folds his umbrella, takes the driver's door and climbs in across Max, seen through the windscreen. He is comfortable at once.
+  //    he arrives with his umbrella folded, takes the driver's door and climbs in across Max, seen through the windscreen. He is comfortable at once.
   "drive-open-7":["khan","Drive."],
   "drive-open-8":["max","They haven't called action."],
   "drive-open-9":["khan","{name}, I was supposed to enter from the other side. Does it look like I'm following the script?"],
@@ -84,7 +84,7 @@ export const words:Record<string,Line>={
   "drive-go-3":["khan","Away. It is an underrated direction."],
 
   // PLAY "double". mark: rolling on Harbour Road. todo: "Stay ahead of your double"
-  // An identical coupe swings out of the lights, same plate, same dent. It draws level and leans. Crowds line the pavement with their
+  // An identical coupe swings out of the lights, same plate, same dent. It draws level and leans. Crowds line the sidewalk with their
   // phones up: they think it is the new movie. About 45 seconds. He is through when the double has been behind him for long enough.
   // It can go wrong by stopping (boxed in) or by wrecking the car.
   // lost: ["Cut!","Both cars stopped. Only one of them was meant to."]
@@ -99,7 +99,7 @@ export const words:Record<string,Line>={
   "drive-duke-2":["duke","I do my own stunts! You're doing them wrong!"],
   "drive-duke-3":["duke","They want my left side! Move over!"],
   "drive-duke-4":["duke","I'm on the poster! Who are you on?"],
-  // The pavement, as he goes by. One of (extra fan "Bystander"):
+  // The sidewalk, as he goes by. One of (extra fan "Bystander"):
   "drive-fan-1":["fan","It's the new movie! Get the crash!"],
   "drive-fan-2":["fan","Who's the nobody driving?"],
   "drive-fan-3":["fan","The money they spend on rain!"],
@@ -134,6 +134,7 @@ export const words:Record<string,Line>={
   // Only for whoever stops up there to think about it:
   "drive-jump-5":["khan","I say this as a coward. The long pedal."],
   // In the air: slow, the engine note gone, rain hanging, the whole wet city below. Two lines and no more. This is the trailer.
+  // Leaving the roof is his. The flight is the film's: whatever the run up, the car flies one clean line between the towers.
   "drive-air-1":["max","This isn't a road."],
   "drive-air-2":["khan","Not yet."],
 

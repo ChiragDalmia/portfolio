@@ -170,7 +170,7 @@
   .p-docket[data-new]{font-size:1.25em}
   .p-way{flex:auto}
   .p-film p:nth-of-type(2){right:var(--gap)}
-  .p-film p[data-main]{font-size:41vw}
+  .p-film p[data-main]{font-size:34vw}
   .p-sheet{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;max-height:76dvh;border-radius:0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
   [data-cut=true] .p-sheet{bottom:0}
   .p-hud[data-hand=touch][data-only=true]:not([data-film=true]) .p-low{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 136px);padding:0 var(--gap)}

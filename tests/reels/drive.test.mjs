@@ -27,10 +27,10 @@ test("the opening is under 40 seconds, and hands over a car that is already wher
 });
 test("the star is seen arriving, takes the wrong door, and is in his seat before he says a word",()=>{
   const h=open("drive",{films:"watch"}),{story:s,game:g}=h,seen=[];
-  while(s.film){const c=g.vehicle("stunt"),k=g.actor("khan");if(s.film.i===6&&!seen.includes("walk")&&Math.hypot(k.vx,k.vz)>1)seen.push("walk");if(s.film.i===8&&k.z<336&&!c?.mate&&!seen.includes("door"))seen.push("door");if(s.film.i===9&&!c.mate&&Math.abs(k.z-c.z)<.2&&!seen.includes("lap"))seen.push("lap");if(c?.mate==="khan"&&!seen.includes("seat"))seen.push("seat");if(s.line?.id==="drive-open-7"&&!seen.includes("word"))seen.push("word");h.b.step()}
+  while(s.film){const c=g.vehicle("stunt"),k=g.actor("khan");if(s.film.i===7&&!seen.includes("walk")&&Math.hypot(k.vx,k.vz)>1)seen.push("walk");if(s.film.i===9&&k.z<336&&!c?.mate&&!seen.includes("door"))seen.push("door");if(s.film.i===10&&!c.mate&&Math.abs(k.z-c.z)<.2&&!seen.includes("lap"))seen.push("lap");if(c?.mate==="khan"&&!seen.includes("seat"))seen.push("seat");if(s.line?.id==="drive-open-7"&&!seen.includes("word"))seen.push("word");h.b.step()}
   assert.deepEqual(seen,["walk","door","lap","seat","word"]);
   // Whoever skips while he is halfway across finds him in his seat, and his own size again.
-  const r=open("drive",{films:"watch"});while(r.story.film.i<9||r.story.film.t<.6)r.b.step();r.skip();const k=r.game.actor("khan");assert.equal(r.game.vehicle("stunt").mate,"khan");assert.equal(k.size,undefined);assert.equal(k.clip,undefined);
+  const r=open("drive",{films:"watch"});while(r.story.film.i<10||r.story.film.t<.6)r.b.step();r.skip();const k=r.game.actor("khan");assert.equal(r.game.vehicle("stunt").mate,"khan");assert.equal(k.size,undefined);assert.equal(k.clip,undefined);
 });
 test("the lamps of the film crew go home with the film, and somebody is at the wheel in every shot of the roof",()=>{
   const h=open("drive",{films:"watch"});h.film();assert.ok(!h.game.vehicle("gaffer"),"left on the harbour road");
@@ -39,7 +39,28 @@ test("the lamps of the film crew go home with the film, and somebody is at the w
 });
 test("the song plays through the jump, stops on the wheels, and comes back on the title",()=>{
   const h=open("drive",{take:6,limit:120}),cues=[];h.b.watch.push(()=>{for(const e of h.game.events)if(e.kind==="cue"&&["hit","hush","back"].includes(e.what))cues.push(e.what+(h.story.film?.i??""));if(h.story.film&&!h.story.film.done)assert.equal(h.story.song,"take")});
-  run(h);while(h.story.film)h.b.step();assert.deepEqual(cues,["hit0","hush3","back8"]);
+  run(h);while(h.story.film)h.b.step();assert.deepEqual(cues,["hit0","hush2","back8"]);
+});
+test("nobody walks through anybody in the first film, and he keeps his umbrella until he is in the car",()=>{
+  const h=open("drive",{films:"watch"}),{story:s,game:g}=h;let least=9;
+  while(s.film){const {i}=s.film,k=g.actor("khan");for(const id of ["guest1","guest2","grocer"]){const a=g.actor(id);if(a&&i<4)for(const o of [g.hero,g.actor("landlady")])if(o&&o.y<5)least=Math.min(least,Math.hypot(a.x-o.x,a.z-o.z))}if(i>7&&i<10)assert.ok(["umbrella","folded"].includes(k.hold),"empty handed in shot "+i);h.b.step()}
+  assert.ok(least>1.2,"as close as "+least);
+});
+test("however he leaves the roof, once it counts the film flies him clear between the towers and down the middle of the street",()=>{
+  let flown=0;
+  for(const v of [20,31,60])for(const z of [283.6,287.4,291])for(const bend of [-.4,0,.4]){
+    const h=open("drive",{take:6,limit:60}),{game:g,story:s}=h,c=g.vehicle("stunt"),bumps=[];h.b.step();
+    const fast={x:-104.8,y:12.02,z,yaw:Math.PI/2+bend,vx:v,vy:0,vz:-v*Math.tan(bend)};Object.assign(c,fast);Object.assign(g.hero,fast);
+    h.b.watch.push(()=>{if(s.step===7&&s.film)for(const e of g.events)if(e.kind==="crash"&&Math.hypot(e.x-g.hero.x,e.z-g.hero.z)<4)bumps.push(e)});
+    for(let i=0;i<40&&s.step===6&&!h.town.menu;i++)h.b.step({y:1});if(s.step!==7)continue;
+    flown++;const how=`${v} m/s from ${z}, ${bend} off`;
+    while(s.film.i<4){if(s.film.i>=0&&s.film.i<3)assert.ok(Math.abs(g.hero.z-287.4)<.8,how+" is at "+g.hero.z);h.b.step()}
+    assert.equal(bumps.length,0,how+" hit something at "+bumps[0]?.x+", "+bumps[0]?.z);assert.ok(g.hero.x>-8&&g.hero.x<12,how+" stopped at "+g.hero.x);h.film();assert.ok(h.log.won);
+  }
+  assert.ok(flown>=12,"only "+flown+" counted");
+});
+test("whoever reloads during a film does not play what he has won again",()=>{
+  for(const [take,to_] of [[5,5],[7,7]]){const h=open("drive",{take,films:"watch",limit:200});assert.equal(h.story.step,to_);for(let i=0;i<60;i++)h.b.step();assert.equal(h.town.save().take,to_);const again=open("drive",{take:to_,save:JSON.parse(JSON.stringify(h.town.save())),films:"watch",limit:200});assert.ok(again.story.film,"no film at "+to_);if(take===7){again.film();assert.ok(again.log.won)}}
 });
 test("Khan finishes his sentence before the wheels leave the roof, and has another for whoever sits there",()=>{
   const h=open("drive",{take:4,limit:260});to(h,4);h.film();let end;while(h.story.step===6){if(h.story.line?.id==="drive-jump-4")end=h.story.line.until;run1(h)}assert.ok(end<=h.game.time+.05,"cut "+(end-h.game.time));
