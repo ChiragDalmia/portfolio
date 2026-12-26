@@ -119,7 +119,7 @@ export function head(p:Parts,o:Face){
   sides.forEach((s,i)=>{
     c.on(p.eyes[i],b.big).pen(p.eyes[i],gloss,white);const rows=[[0,0],[.25,0],[.265,1],[.4,2],[.56,3],[.59,4],[.66,5],[.95,5],[1.5,6],[2.1,6]],tint=[[8,7,8],tone(iris,.55),iris,tone(iris,1.35),tone(iris,.35),white,tone(white,.8)] as RGB[];
     c.sheet(b.lite?14:20,rows.length,(u,_v,_i,k)=>{const a=u*PI*2,[t,n]=rows[k];return [sin(a)*sin(t)*R,cos(a)*sin(t)*R*long,cos(t)*R+(t<.5?.0006:0),tint[n]]},true);
-    const lid=(lo:boolean,edge:(f:number)=>number,over:number,shut:number)=>c.sheet(b.lite?11:15,7,(u,_v,_i,k)=>{const f=(u-.5)*2.95,e0=edge(f*s),e=k===0?e0:k===1?e0+(lo?-.07:.09):mix(e0+(lo?-.07:.09),over,(k-1)/5),r=R*(lo?1.05:1.095),d=shut;return [sin(f)*cos(e)*r+d,sin(e)*r*(lo?long:1),cos(f)*cos(e)*r,k===0?rgb(lo?"#6d4136":"#1c1214"):k===1&&!lo?blend(base,rgb("#3a211c"),own?.6:.35):tone(base,lo?.93:.86),undefined,k<1||k===1&&!lo&&!own?0:D,k===0?rubber:flesh]});
+    const lid=(lo:boolean,edge:(f:number)=>number,over:number,shut:number)=>c.sheet(b.lite?11:15,7,(u,_v,_i,k)=>{const f=(u-.5)*2.95,e0=edge(f*s),e=k===0?e0:k===1?e0+(lo?-.07:.09):mix(e0+(lo?-.07:.09),over,(k-1)/5),r=R*(lo?1.05:1.095),d=shut;return [sin(f)*cos(e)*r+d,sin(e)*r*(lo?long:1),cos(f)*cos(e)*r,k===0?rgb(lo?"#6d4136":"#1c1214"):k===1&&!lo?blend(base,rgb("#3a211c"),own?.6:.35):tone(base,lo?.93:.86),undefined,k?D:0,k===0?rubber:flesh]});
     c.pen(p.head,flesh,base,D);lid(true,f=>-.43*open*cos(f)**.7+tilt*.1*f-.03,-1.5,0);
     c.on(p.lids,b.big).pen(p.lids,flesh,base,D);lid(false,f=>.34*open*cos(f*.96)**.8+tilt*.16*f+.02,2.3,s*.034);
     // Brows are hair on a ridge, thick at the nose and thin at the temple.

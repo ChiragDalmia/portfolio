@@ -504,7 +504,7 @@ function torch():Prop{
 // Under the sheet: a yellow bonnet, a dark windscreen and a fare that has been running for years.
 // `t` lifts it: a little and the back hem is up in somebody's hands, all the way and the camera is in there with it.
 function meter():Prop{
-  const under=kit(),k=kit(),flap=kit(),red="#ff3a28",roof:Paint="#26221c";k.k("cloth");k.quad([.95,.2,-.5],[-.95,.2,-.5],[-.95,1.32,-.42],[.95,1.32,-.42],roof);k.quad([.95,1.32,-.42],[-.95,1.32,-.42],[-.8,1.22,1],[.8,1.22,1],roof);for(const s of [-1,1])k.quad([s*.95,.2,s>0?-.5:1],[s*.95,.2,s>0?1:-.5],[s*.85,1.25,s>0?1:-.5],[s*.85,1.25,s>0?-.5:1],roof);
+  const under=kit(),k=kit(),flap=kit(),roof:Paint="#26221c";k.k("cloth");k.quad([.95,.2,-.5],[-.95,.2,-.5],[-.95,1.32,-.42],[.95,1.32,-.42],roof);k.quad([.95,1.32,-.42],[-.95,1.32,-.42],[-.8,1.22,1],[.8,1.22,1],roof);for(const s of [-1,1])k.quad([s*.95,.2,s>0?-.5:1],[s*.95,.2,s>0?1:-.5],[s*.85,1.25,s>0?1:-.5],[s*.85,1.25,s>0?-.5:1],roof);
   k.k("coat").box(0,.5,.1,1.8,.24,1.1,"#e0a72c");k.box(0,.63,-.05,1.7,.05,.5,"#c98f1e");k.k("plain");for(let i=0;i<9;i++)k.box(-.72+i*.18,.6,.655,.09,.09,.012,i%2?"#17181c":"#f1e8d2");
   k.box(0,.82,-.1,.44,.28,.2,"#17181c");k.box(0,.82,.002,.4,.24,.012,"#0c0d10");for(const s of [-1,1])k.cylinder(s*.26,.82,-.08,.018,.06,"#8b919c",8);k.put(.27,.93,-.06,0,()=>k.rod([0,-.02,0],[.02,.15,.02],.012,"#c9ced6",6));k.box(.29,1.09,-.04,.13,.07,.02,"#c8372d");
   k.print(0,.735,.012,.34,.045,sign(["FOR HIRE     WAITING     TARIFF 1"],{bg:"",ink:"#c9a86a",font:type}),{px:900,glow:.5});
