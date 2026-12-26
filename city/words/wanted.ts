@@ -1,6 +1,6 @@
 import type { Line } from "../story.ts";
 
-// 10. DRIVER WANTED. A sunny morning, three weeks on, and the evening of the same day. Song "home". over, on the first picture: "Three weeks later"
+// 10. DRIVER WANTED. One golden evening, three weeks on, from the first picture to the last. Song "home". over, on the first picture: "Three weeks later"
 //   No call: it follows by itself when he comes to the shut shop beside the motel, (-27,-466). call: "See the place Khan found"
 //   Hook: the shop is next door to the room he did not get. Surprise: the tenth cart. Laugh: Invoice's bill, read aloud.
 //   Trailer moment: the sign, and the man under it who now gets to say who is experienced.
@@ -26,7 +26,7 @@ export const words:Record<string,Line>={
   // A teal camper goes by, loaded to the roof, horn going:
   "wanted-queue-9":["della","Mountains!"],
 
-  // PLAY "taxi". Everybody hears it before they see it. The yellow taxi comes round the corner at a walking pace, takes two attempts at the kerb
+  // PLAY "taxi". Everybody hears it before they see it. The yellow taxi comes round the corner at a walking pace, takes two attempts at the curb
   // and stops with one wheel on it. The meter is dark. todo: "Go and meet the taxi"
   "wanted-taxi-1":["khan","I have parked."],
   "wanted-taxi-2":["max","That's the sidewalk."],
