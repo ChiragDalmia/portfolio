@@ -229,9 +229,13 @@ export const songs:Record<string,Song>={
       {on:"bass",t:"D2:6 -:2 A2:4 F2:4 | G1:6 -:2 D2:4 B1:4 | C2:6 -:2 G2:4 E2:4 | A1:6 -:2 E2:4 C2:4 | F1:6 -:2 C2:4 A1:4 | E1:6 -:2 B1:4 G#1:4 | A1:6 -:2 C2:4 E2:4 | B1:8 D2:4 G2:4",v:.6},
       {on:"bow",t:"F4:16 | F4:16 | E4:16 | E4:16 | A4:16 | G#4:16 | G4:16 | G4:16",v:.3,pan:-.24,cut:1900},
       {on:"keys",t:"-:4 F4:2 A4:2 C5:6 A4:2 | B4:10 G4:6 | -:4 E4:2 G4:2 B4:6 G4:2 | A4:10 -:6 | -:4 A4:2 C5:2 E5:6 D5:2 | B4:6 G#4:10 | C5:4 B4:2 C5:2 E5:8 | D5:10 -:6",v:.95,pan:.1,tape:.2}]},
-    chorus:{bars:8,chords:"Fmaj7 G6 Em7 Am7 Fmaj7 G6 Cmaj7 G/B",gain:1.12,tracks:[
+    chorus:{bars:8,chords:"Fmaj7 G6 Em7 Am7 Fmaj7 G6 Cmaj7 G/B",gain:.84,tracks:[
       {on:"tine",p:"1.2.3.4.5.4.3.2.",v:.34,wide:.5,tape:.3},{on:"pad",p:"P",v:1,cut:3400,wide:.7},{on:"bow",p:"P",v:.34,len:16,cut:2600,wide:.7},{on:"bow",p:"1...............",v:.56,len:16,up:-12,cut:1500},{on:"bass",p:"1.....1...5...7.",v:.72,len:3.4},
       {on:"kit:brush",p:"....x.......x...",v:.6,pan:-.1},{on:"kit:snare",p:"....x.......x...",v:.26},{on:"kit:kick",p:"X......x..x.....",v:.6},{on:"kit:hat",p:"x.x.x.x.x.x.x.x.",v:.9,pan:.24},{on:"kit:cymbal",p:"X...............|................|................|................",v:.22,pan:.24},{on:"sing",choir:"hum",t:hook,v:.7}]},
+    // The long way round, by a street he had forgotten. No drums, so that people can talk over it.
+    bridge:{bars:4,chords:"Dm7 E7 Am7 G7sus",tracks:[
+      {on:"steel",p:"1...3.5...3.5...",v:.44,len:3},{on:"pad",p:"P",v:.75,cut:2000},{on:"bass",p:"1.........5.....",v:.54,len:6},
+      {on:"bow",t:"-:8 F5:6 E5:2 | D5:6 B4:2 G#4:8 | -:8 A5:6 G5:2 | F5:4 D5:4 C5:8",v:.64,cut:2600}]},
     outro:{bars:4,chords:"Fmaj7 G6 Cadd9 Cadd9",gain:.9,tracks:[{on:"tine",p:"1...3...5...3...|1...3...5...3...|1...3...5...7...|................",v:.36,wide:.3,tape:.4},{on:"pad",p:"P",v:.9,cut:2200},{on:"bass",p:"1...............",v:.56,len:14},{on:"keys",t:"A4:3 A4:3 G4:2 E4:6 G4:2 | B4:3 B4:3 A4:2 G4:6 A4:2 | G4:4 E5:12 | -:16",v:.8,pan:.1,tape:.2}]},
   }},
 };
@@ -307,10 +311,14 @@ export function parts(key:string){
   }
   const top=songs[song].laps?Math.max(...songs[song].climb!):0;return {tune,under,seconds:32*tick,choir:top&&+up===top?"all" as Choir:t.choir!};
 }
+// What is played when a song has no such part.
+export const real=(song:string,part:Part):Part=>songs[song].parts[part]?part:part==="build"?"chorus":"verse";
 // Every sound a song can call for, part by part, so the first bars can be drawn first.
+// With `from` it is the two bars it opens on that come first, then the rest of that part.
 const lists=new Map<string,[string,number][]>();
-export function needs(name:string,lift=0){
-  const id=name+climb(name,lift),done=lists.get(id);if(done)return done;const seen=new Map<string,number>(),order:Part[]=["intro","verse","build","chorus","second","thin","bridge","hush","outro"];
-  order.forEach((part,k)=>{const s=sheet(name,part);if(s)for(let bar=0;bar<s.bars;bar++)for(let i=0;i<16;i++)for(const h of play(name,part,bar,i,1,songs[name].laps?Math.max(lift,1):3,climb(name,lift)))if(!seen.has(h.key))seen.set(h.key,k)});
+export function needs(name:string,lift=0,from?:Part){
+  const id=name+climb(name,lift)+(from??""),done=lists.get(id);if(done)return done;const seen=new Map<string,number>(),order:Part[]=["intro","verse","build","chorus","second","thin","bridge","hush","outro"];
+  const read=(part:Part,k:number,bars=99)=>{const s=sheet(name,part);if(s)for(let bar=0;bar<bars&&bar<s.bars;bar++)for(let i=0;i<16;i++)for(const h of play(name,part,bar,i,1,songs[name].laps?Math.max(lift,1):3,climb(name,lift)))if(!seen.has(h.key))seen.set(h.key,k)};
+  if(from){from=real(name,from);read(from,0,2);read(from,1)}order.forEach((part,k)=>read(part,from?k+2:k));
   const list=[...seen];lists.set(id,list);return list;
 }

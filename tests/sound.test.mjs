@@ -16,6 +16,7 @@ import {cast,chant,tune,voice} from "../app/explore/_sound/talk.ts";
 import {nearest,ring,round} from "../app/explore/_sound/tuning.ts";
 import {bands,centroid,likeness,loudness} from "../tools/sound/analyse.ts";
 import {Deaf,Hands} from "../tools/sound/deaf.ts";
+import {ahead} from "../app/explore/_city/sound.ts";
 import {arrange,mix as desk,rate as slow} from "../tools/sound/listen.ts";
 import {carAt,steps,water} from "../tools/sound/published.ts";
 import {idle} from "../city/game.ts";
@@ -194,7 +195,7 @@ test("the live engine stays inside its headroom",()=>{
 test("the two scripts are small and keep inside the site's rules",async()=>{
   for(const name of ["worker","live"]){
     const out=await build({entryPoints:["app/explore/_sound/"+name+".ts"],bundle:true,minify:true,write:false,format:"esm",target:"es2022"}),{text}=out.outputFiles[0];
-    assert.ok(text.length<(name==="worker"?108000:64000),name+" is "+text.length);
+    assert.ok(text.length<(name==="worker"?108100:64000),name+" is "+text.length);
     assert.doesNotMatch(text,/\beval\(|new Function|blob:|importScripts|https?:/);
   }
 });
@@ -349,6 +350,30 @@ test("a song that is hit before it is drawn opens on its refrain, not on its fir
 test("nobody fills the gap with the old song when the next one is late",()=>booth(false,async({sound,town,card,run,groove})=>{
   town.story.song="hush";await run(6);const {stock}=groove;groove.stock=function(name,...rest){return name==="home"?9:stock.call(this,name,...rest)};
   town.story.song="home";sound.ask("hush",1);await run(1.3);sound.ask("back",1);const at=card.currentTime;await run(2);assert.deepEqual(band(card,at).map(p=>p.buffer.key),[]);groove.stock=stock;await run(1);assert.equal(groove.song+":"+groove.part,"home:verse");
+}));
+test("the next song cuts the old one off on the next beat, and comes in as soon as its first two bars are drawn",()=>booth(false,async({sound,town,card,run,groove})=>{
+  const hot=()=>{town.story.heat=.9};town.story.song="take";await run(12,hot);const {bank}=groove,beat=60/songs.take.bpm;assert.equal(town.story.playing,"take");
+  // Nothing of it is there yet. The rest of the old one is never heard, and the silence is not filled.
+  let held=true;const ask=bank.ask;bank.ask=function(key,...rest){return held&&!this.shelves.get(key)?.takes.length?{takes:[],tries:0}:ask.call(this,key,...rest)};
+  town.story.song="strip";let at=card.currentTime;await run(3,hot);assert.deepEqual(band(card,at+beat+.05).map(p=>p.buffer.key),[]);assert.equal(town.story.playing,"");
+  held=false;at=card.currentTime;await run(1.5,hot);assert.equal(town.story.playing,"strip");assert.ok(groove.entered-at<1,"came "+(groove.entered-at));
+  // Known beforehand, there is no gap at all.
+  for(const key of needs("rain",0,"chorus").filter(([,k])=>!k))bank.ask(key[0],1,3);await run(1.5,hot);town.story.song="rain";sound.ask("music:chorus",1);at=card.currentTime;await run(1);assert.equal(groove.song+":"+groove.part,"rain:chorus");assert.ok(groove.entered-at<60/songs.strip.bpm+.1,"came "+(groove.entered-at));
+}));
+test("what is drawn ahead of time exists, and is what the song opens on",()=>{
+  const ids=new Set(new Town(plan([]),{name:"Zip"}).story.missions.map(m=>m.id));
+  for(const [id,list] of Object.entries(ahead))for(const next of Object.values(list).flat()){const [song,part="intro"]=next.split(":");assert.ok(songs[song]?.parts[part]||song==="hush",id+" waits for "+next);if(ids.size)assert.ok(ids.has(id),id);
+    const first=needs(song,0,part).filter(([,k])=>!k).length;assert.ok(first&&first<needs(song).length,next+" is all of it")}
+});
+test("while people are talking on the last evening the song keeps its refrain for the drive home",()=>booth(false,async({sound,town,run,groove})=>{
+  const {story}=town,heard=[],enter=groove.enter;groove.enter=function(...a){enter.apply(this,a);heard.push(this.part)};const on=()=>{story.song="home"};
+  await run(1);story.missions=[{id:"wanted",title:"wanted",hour:12,pay:0,call:"wanted",at:[0,0,0],steps:[{todo:"Wait"}]}];story.index=0;await run(100,on);assert.ok(heard.length>3&&!heard.includes("chorus")&&heard.includes("bridge"),heard.join());sound.ask("music:chorus",1);await run(4,on);assert.equal(groove.part,"chorus");
+}));
+test("a horn is heard across the bay, a runaway cart down the street, and nothing rolls in the sea",()=>booth(true,async({sound,g,run})=>{
+  const h=g.hero,spot=away=>({x:h.x+away,y:h.y,z:h.z}),horn=away=>{let level=0;const put=sound.put;sound.put=function(sort,...rest){const p=this.ear.place(rest[0],sort.size,sort.range);level=p.level;return put.call(this,sort,...rest)};sound.play({kind:"cue",...spot(away),force:1,what:"ferry"},g);sound.put=put;return level};
+  await run(1);const far=horn(700);await run(1);const near=horn(20);assert.ok(far>.1&&far<near*.4,far+" of "+near);
+  const {foley}=sound.mix,cart={...spot(118),yaw:0,t:0,on:true,born:0},roll=async v=>{foley.shake=0;await run(1.5,()=>{cart.z+=v/60});return foley.shake*(foley.wheel?.level??0)};
+  g.sets.set("cart",cart);assert.equal(await roll(0),0);assert.ok(await roll(4)>.1,"rolls in silence");cart.y=-.2;assert.equal(await roll(4),0);
 }));
 test("the last ten seconds can be heard",()=>booth(false,async({town,card,run,groove})=>{
   let time=30;Object.defineProperty(town,"left",{get:()=>time,configurable:true});town.story.song="strip";await run(6);

@@ -4,13 +4,13 @@ import {clamp} from "../../../city/spatial.ts";
 import type {Air} from "../../../city/story.ts";
 import type {Bank} from "./bank.ts";
 import {vary} from "./dsp.ts";
-import type {Ear,Spot} from "./ear.ts";
+import type {Ear,Placed,Spot} from "./ear.ts";
 import {drum} from "./tuning.ts";
 import {Bed,type Stage} from "./stage.ts";
 
 // What the film sets and the weather bring with them. Most of it starts by itself when the set or the prop is there.
 export class Foley {
-  stage:Stage;bank:Bank;rain:Bed;roof:Bed;stands:Bed;whirr:Bed;carts:Bed;flash=0;joy=0;shake=0;tick=0;meter=false;was?:Spot;held=new Map<string,Actor["hold"]>();lights=new Map<string,boolean>();
+  stage:Stage;bank:Bank;rain:Bed;roof:Bed;stands:Bed;whirr:Bed;carts:Bed;flash=0;joy=0;shake=0;tick=0;meter=false;was=new Map<string,Spot>();wheel?:Placed;held=new Map<string,Actor["hold"]>();lights=new Map<string,boolean>();
   constructor(stage:Stage,bank:Bank){
     this.stage=stage;this.bank=bank;this.rain=new Bed(stage,bank,"rain",.8);this.roof=new Bed(stage,bank,"roof",.5);this.stands=new Bed(stage,bank,"stands",.8);this.whirr=new Bed(stage,bank,"whirr");this.carts=new Bed(stage,bank,"rattle",.3);
   }
@@ -29,9 +29,12 @@ export class Foley {
     // The grandstand rises with the race.
     const grid=at(["grid"],38,420),noise=Math.max((grid?.level??0)*(.22+.4*pulse+.6*this.joy),.5*this.joy);this.stands.set(noise,grid?Math.max(1500,grid.cut):5000,.35,(grid?.pan??0)*.5);
     const reel=at(["drivein","dish"],5,60);this.whirr.set((reel?.level??0)*.4,reel?.cut??9000,.2,reel?.pan??0);
-    // Trolleys only rattle while somebody is pushing them.
-    const carts=sets.get("carts"),pose=carts&&{x:carts.x,y:carts.y,z:carts.z};if(pose&&this.was){const v=Math.hypot(pose.x-this.was.x,pose.z-this.was.z)/.045;if(v<25)this.shake=Math.max(this.shake,clamp(v/3.2))}this.was=pose;
-    const q=pose?ear.place({...pose,y:pose.y+.7},7,70):undefined;this.carts.set(this.shake*(q?.level??.5)*.9,q?.cut??9000,.07,q?.pan??0);
+    // Trolleys rattle while they roll. One that got away is heard all down an empty street, one on a string behind the car is mostly drowned by it, and one in the sea says nothing.
+    for(const name of ["carts","cart"]){
+      const p=sets.get(name),old=this.was.get(name);if(!p){this.was.delete(name);continue}this.was.set(name,{x:p.x,y:p.y,z:p.z});const v=old?Math.hypot(p.x-old.x,p.z-old.z)/.045:0;if(v<.3||v>70||p.y<.5)continue;
+      const one=name==="cart",tow=one&&c&&(p.x-c.x)*Math.sin(c.yaw)+(p.z-c.z)*Math.cos(c.yaw)<-2;this.wheel=ear.place({x:p.x,y:p.y+.7,z:p.z},one&&!tow?60:7,one?180:70);if(tow)this.wheel.level*=.5;this.shake=Math.max(this.shake,clamp(v/3.2));
+    }
+    const q=this.wheel;this.carts.set(this.shake*(q?.level??.5)*.9,q?.cut??9000,.07,q?.pan??0);if(this.shake<.01)this.wheel=undefined;
     for(let i=0;i<5;i++){const p=sets.get("light"+i),old=this.lights.get("light"+i);if(p){if(old!==undefined&&old!==p.on)put("switch",{x:p.x,y:p.y+3,z:p.z},1);this.lights.set("light"+i,p.on)}else if(old!==undefined)this.lights.delete("light"+i)}
     for(const a of game.actors){const old=this.held.get(a.id);if(old===a.hold)continue;if(old==="umbrella"&&a.hold==="folded")put("umbrella",{x:a.x,y:a.y+1.6,z:a.z},.8);if(a.hold)this.held.set(a.id,a.hold);else this.held.delete(a.id)}
     // The meter runs in his father's taxi. In the quiet song it is the drummer.

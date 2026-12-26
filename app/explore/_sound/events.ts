@@ -24,7 +24,7 @@ const frame=(model?:string)=>{const kind=specs[model??""]?.kind;return kind==="b
 type Cue=[layers:Layer[],size?:number,range?:number];
 export const cues:Record<string,(f:number)=>Cue>={
   slate:f=>[[{key:"slate",level:.9*f,echo:.3}],16],umbrella:f=>[[{key:"umbrella",level:.8*f},{key:"cloth",level:.4*f}],8,50],bolt:f=>[[{key:"bolt",level:.7*f,echo:.4}],10,80],
-  thunder:f=>[[{key:"thunder",level:.5*f,echo:.4}],400,4000],ferry:f=>[[{key:"honk:ferry",level:.8*f,echo:.6}],70,900],horn:f=>[[{key:"honk:truck",level:.6*f}],20,160],
+  thunder:f=>[[{key:"thunder",level:.5*f,echo:.4}],400,4000],ferry:f=>[[{key:"honk:ferry",level:.8*f,echo:.6}],240,1500],horn:f=>[[{key:"honk:truck",level:.6*f}],20,160],
   carts:f=>[[{key:"crash:wheels",level:.4*f},{key:"break:metal",level:.25*f,rate:1.3}],8,70],crowd:f=>[[{key:"cheer",level:1.1*f},{key:"cheer",level:.8*f,rate:.9,delay:.16}],34,260],
   switch:f=>[[{key:"clunk",level:.8*f,echo:.4}],12,110],whoosh:f=>[[{key:"whoosh",level:.9*f}],14,90],glass:f=>[[{key:"break:glass",level:.8*f}],12],crash:f=>[[{key:"crash:car",level:.7*f},{key:"break:metal",level:.5*f}],16,200],
   splash:f=>[[{key:"splash",level:f}],14],door:f=>[[{key:"latch",level:.5*f},{key:"door",level:.9*f,delay:.09}],8,60],paper:f=>[[{key:"paper:move",level:f}],5,30],stamp:f=>[[{key:"stamp",level:.8*f}],8,50],pen:f=>[[{key:"paper:over",level:.8*f}],4,20],
