@@ -33,7 +33,7 @@ export const stroll=1.4,walk=4.2,run=8.2,stroke=3,crawl=5;
 export class Game {
   zip:Actor;heavy:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
-  cash=0;parcels=new Set<number>();pinch:number[][]=[];view=0;pace=0;traffic:number;grid=new Map<number,Prop[]>();buffered=0;hush=false;coyote=0;leapt=false;acted=false;held=false;pressed=false;busy=false;prompt?:Prompt;spent=false;pep=0;shoes=1;fins=1;items:Loose[]=[];named=new Set<string>();small:boolean;city?:{world:World;actors:Actor[];cars:Vehicle[];loose:Loose[];drops:Drop[];items:Loose[];grid:Map<number,Prop[]>};
+  cash=0;parcels=new Set<number>();pinch:number[][]=[];view=0;pace=0;traffic:number;grid=new Map<number,Prop[]>();buffered=0;hush=false;coyote=0;leapt=false;acted=false;held=false;pressed=false;busy=false;prompt?:Prompt;spent=false;pep=0;swept=0;shoes=1;fins=1;items:Loose[]=[];named=new Set<string>();small:boolean;city?:{world:World;actors:Actor[];cars:Vehicle[];loose:Loose[];drops:Drop[];items:Loose[];grid:Map<number,Prop[]>};
   constructor(plan:Plan,small=false){
     this.plan=plan;this.small=small;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;
@@ -113,9 +113,12 @@ export class Game {
     const swim=h.state==="swim",free=h.state==="foot"||swim,chute=h.state==="chute",fast=input.sprint,push=m>.15,quick=(this.time<this.pep?1.25:1)*(swim?this.fins:this.shoes),
       // A thumb that is only half way over strolls.
       top=(swim?fast?crawl:stroke:fast?run:stroll+(walk-stroll)*clamp((m-.15)/.85))*quick/Math.max(m>1?1:m,.15);
+    // Out where the map ends a current sets back to land, stronger the farther he goes.
+    const off=(v:number,a:number,b:number)=>clamp((a+44-v)/34)-clamp((v-b+44)/34),pull=swim?crawl*1.3*quick:0,cx=off(h.x,west,easternmost)*pull,cz=off(h.z,north,southern)*pull;
+    if(cx||cz){if(this.time>this.swept)this.emit("cue",h,1,"current");this.swept=this.time+9}
     if(free){
       // Quick to start, quicker to stop, and still steerable in the air.
-      const k=1-Math.exp(-(swim?7:!h.ground?push?5.5:.6:push?13:18)*dt);h.vx+=(mx*top-h.vx)*k;h.vz+=(mz*top-h.vz)*k;
+      const k=1-Math.exp(-(swim?7:!h.ground?push?5.5:.6:push?13:18)*dt);h.vx+=(mx*top+cx-h.vx)*k;h.vz+=(mz*top+cz-h.vz)*k;
       if(push)h.yaw+=wrap(Math.atan2(mx,mz)-h.yaw)*(1-Math.exp(-15*dt));
     }else if(chute){
       // The canopy swings round to the stick and glides where it points. Sprint tucks into a dive.

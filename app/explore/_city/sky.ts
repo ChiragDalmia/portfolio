@@ -64,7 +64,12 @@ vec4 surf(vec2 p,float s){
   float q=s/15.+sin(p.y*.031+p.x*.02)*.16+sin(p.y*.083+1.)*.06-time*.07,id=floor(q),f=q-id,part=clamp(.62+.5*sin(p.y*.045+id*2.3)*sin(p.y*.017+id),0.,1.)*(.5+.5*fract(sin(id*91.7)*43.7));
   return vec4(pow(smoothstep(.1,.6,f),2.)*(1.-smoothstep(.6,.76,f))*part*smoothstep(-34.,-10.,s)*smoothstep(-.4,-6.,s)*.8,f,id,part*smoothstep(-15.,-7.,s));
 }
-float lace(vec2 p){return 1.-min(abs(texture2D(grain,p).g-.5)*7.,1.)*min(abs(texture2D(grain,p.yx*2.6+.3).r-.5)*6.,1.);}
+// Foam that is thick closes over, and foam that is thin tears into threads and specks. Two turned layers keep it from repeating.
+float lace(vec2 p,float much){
+  vec2 q=mat2(.8,.6,-.6,.8)*p,bend=(texture2D(grain,q*.17).rg-.5)*.7;
+  float big=texture2D(grain,p*.71+bend).g*.55+texture2D(grain,q*.47-bend).r*.45,fine=texture2D(grain,q*2.3+bend).b*.6+texture2D(grain,p*3.7).r*.4,wide=much*much*.2+much*.03;
+  return (1.-smoothstep(wide*.45,wide+.02,abs(big-.5)+(fine-.5)*.16))*smoothstep(.66-.7*much,.84-.7*much,fine)*step(.02,much);
+}
 `;
 const sea=`
 varying vec3 world;
@@ -95,7 +100,7 @@ void main(){
   #else
     float s=shore(p);vec4 w=surf(p,s);
     #ifdef COAST
-      if(rolled>.5&&s>-33.&&p.x>40.&&p.x<270.&&p.y>-558.&&p.y<328.)discard;
+      if(rolled>.5&&s>-27.&&p.x>40.&&p.x<270.&&p.y>-558.&&p.y<328.)discard;
     #endif
   #endif
   vec3 n=normalize(vec3(slope.x,1.,slope.y));
@@ -120,7 +125,7 @@ void main(){
     deep=mix(deep,vec3(.4,.36,.26)*light,smoothstep(-5.,.2,s)*.6);
   #endif
   // Crests carry a little light through the wave.
-  deep+=vec3(.01,.16,.14)*light*smoothstep(.02,.3,a.x+b.y)*(1.-shoal*.3)*smoothstep(160.,30.,d);
+  deep+=vec3(.01,.16,.14)*light*smoothstep(-.12,.5,a.x+b.y)*(1.-shoal*.3)*smoothstep(160.,30.,d);
   deep+=vec3(.03,.16,.13)*light*smoothstep(.12,.6,w.x);
   float shade=shadowAt(vec3(world.x,.05,world.z),vec3(0.,1.,0.));
   #ifdef COAST
@@ -140,8 +145,8 @@ void main(){
   vec2 q=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p*(.16+.3*fract(w.z*.37))+a*.25;
   float crest=smoothstep(.5,.62,w.y)*smoothstep(.86,.7,w.y)*w.w,trail=smoothstep(.04,.56,w.y)*step(w.y,.62)*w.w*smoothstep(.34,.66,torn)*(.25+.75*gaps);
   float wash=smoothstep(-5.5,-.4,s+(torn-.5)*4.)*(.3+.5*gaps),thick=max(crest*1.5,trail*.8);
-  float foam=max(smoothstep(1.-thick,1.45-thick,lace(q))*step(.02,thick),smoothstep(1.-wash,1.5-wash,lace(p*.41+b*.2))*step(.02,wash))*(.66+.5*texture2D(grain,p*2.3+b*.3).r);
-  float cap=smoothstep(.1,.42,a.x+b.x+c2.y*.7)*smoothstep(.5,.74,texture2D(grain,p*.62+vec2(t*.03,t*.02)).b);
+  float foam=max(lace(q,min(thick,1.)),lace(vec2(p.x*.24,p.y*.38)+b*.2,wash))*(.66+.5*texture2D(grain,p*2.3+b*.3).r);
+  float cap=smoothstep(.1,.42,a.x+b.x+c2.y*.7)*smoothstep(.48,.66,texture2D(grain,p*.62+vec2(t*.03,t*.02)).b*.5+texture2D(grain,mat2(.8,.6,-.6,.8)*p*.37-t*.02).r*.5);
   c=mix(c,(key*shade*.6+skyTop)*.74,clamp(foam,0.,.88));
   c+=(key*shade*.4+skyTop)*cap*.16*smoothstep(110.,12.,d);
   // Far water is a mirror for the sky just above it.

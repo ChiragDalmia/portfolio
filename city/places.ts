@@ -74,9 +74,9 @@ function stand(s:Site,dx:number,dz:number,turn:number,w:number,rows=4){
 function truck(site:Kit,x:number,z:number,yaw:number,name:string,color:string,trim:string){
   const s=site(x,z,yaw);
   s.box(0,.45,0,5.8,2.5,2.3,color);s.box(-3.5,.45,0,1.3,1.7,2.2,color);s.box(-3.62,1.25,0,1.2,.7,2.26,"#24506e",{soft:true});s.box(0,2.95,0,6,.16,2.5,trim,{soft:true});
-  for(const a of [-3,1.9])for(const b of [-1,1])s.bit("drum",a,0,b*1.02,.42,.84,.42,"#24304a");
+  s.box(-.6,.28,0,6.6,.24,2,"#2b2f38",{soft:true});for(const a of [-3,1.9])for(const b of [-1,1]){s.rod([a,.42,b*1.2],[a,.42,b*.86],.42,"#1d2026");s.rod([a,.42,b*1.22],[a,.42,b*1.1],.22,"#c9ced2");s.box(a,.45,b*1.06,1.04,.48,.19,"#2b2f38",{soft:true})}
   s.bit("shop",.5,1.1,1.17,3.4,1.2,0,"#ffffff",{sides:1});s.box(.5,.98,1.4,3.6,.08,.5,"#fff1ce",{soft:true});for(let i=0;i<6;i++)s.box(-1.05+i*.62,2.42,1.55,.62,.07,.95,i%2?"#fff7e8":trim,{soft:true});
-  s.sign(name,0,3.62,.1,0,.92,"#fff1ce",2,trim,{wide:5.4});s.sign(name,0,1.9,-1.2,Math.PI,.8,trim,.4,undefined,{wide:5});s.box(0,3.05,0,5.6,.1,.1,"#fff1ce",{soft:true});s.glow(.5,2.4,3,"#ffc070",9);
+  for(const e of [-1,1])s.rod([e*2.2,3.1,.1],[e*2.2,3.9,.1],.05,trim);s.sign(name,0,4,.1,0,.92,"#fff1ce",2,trim,{wide:5.4});s.box(0,1.15,-1.16,5.84,.26,.04,trim,{soft:true});s.box(0,1.47,-1.16,5.84,.09,.04,"#fff1ce",{soft:true});s.box(1.7,1.85,-1.17,1.1,.6,.06,"#c9ced2",{soft:true});s.box(0,3.05,0,5.6,.1,.1,"#fff1ce",{soft:true});s.glow(.5,2.4,3,"#ffc070",9);
   s.put("cafe",-1.8,4.4);s.put("bin",3.6,2.1);s.cast("foodie",1.2,2.7,0,Math.PI);
 }
 const hedges=(s:Site,x0:number,z0:number,x1:number,z1:number,gap=2)=>{const n=Math.max(1,Math.round(Math.hypot(x1-x0,z1-z0)/gap)),turn=Math.atan2(z0-z1,x1-x0);for(let i=0;i<=n;i++)s.put("hedge",x0+(x1-x0)*i/n,z0+(z1-z0)*i/n,turn)};
@@ -505,6 +505,8 @@ function kink(k:Tools,site:Kit){
   jump(1622,true);
   const w=side(1690,-23);mark(1690,18);w.rod([0,9.6,-13],[0,9.9,8],.5,"#fff4e0");w.rod([0,9.9,8],[0,1.2,17],.44,"#fff4e0");for(let i=0;i<7;i++){const z=-12+i*3.4,q=5.4-Math.abs(i-2)*.5;for(const e of [-1,1]){w.rod([0,9.6,z],[e*q,7,z],.34,"#fff4e0");w.rod([e*q,7,z],[e*q,0,z+.3],.3,"#f0e0c4");const p=w.at(e*q,z);k.block("wall",p.x,p.z,.5,.5,w.yaw,0,8).plain=true}}w.bit("ball",0,.2,-17.4,3.4,5.4,0,"#fff4e0",{sides:8});for(const e of [-1,1])w.bit("ball",e*2.3,2.6,-19.6,.8,1.4,0,"#24304a");w.hide(0,-4);
   bill(1748,"END OF ROAD. KIDDING.","#1f6f73","#ffe08a");
+  // Where the shore road stops being straight, a rail and arrows say so before the sand does.
+  for(let i=0;i<9;i++){const s=side(t.length-92+i*8,-13.4);s.box(0,.42,0,.09,.34,6.6,"#d9dde0",{turn:0});for(const z of [-2.6,0,2.6])s.box(-.1,0,z,.14,.72,.14,"#8f979c",{soft:true});if(i%2)continue;const b=side(t.length-92+i*8,-14.6);for(const z of [-.8,.8])b.box(0,0,z,.1,1.5,.1,"#8f979c",{soft:true});b.box(0,1.1,0,.08,1.15,2.3,"#24304a",{soft:true});for(const z of [-.55,.35])for(const e of [-1,1])b.rod([.06,1.68,z-.32],[.06,1.68+e*.46,z+.2],.075,"#ffd34a",90)}
   // Cactus and rubbish everywhere else, nothing a car running wide cannot knock over.
   for(let at=70,i=0;at<t.length-50;at+=13,i++)for(const e of [-1,1]){
     const near=taken.some(([a,b])=>at>a-3&&at<b+3);if(e<0&&near||e>0&&i%2)continue;

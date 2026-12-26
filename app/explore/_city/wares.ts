@@ -175,7 +175,7 @@ ${rain}
     base=pale*pow(c*2.,vec3(1.35))*(.86+.3*(g.b-.5)+.26*(m.r-.5)+.12);base*=mix(vec3(1.),vec3(.88,.93,1.02),smoothstep(.45,.75,m.b)*.4);
     base*=1.-.12*pressed*busy;base=mix(base,base*vec3(.42,.36,.27),line*.6*(1.-smoothstep(30.,80.,dist)));
     base*=mix(vec3(1.),vec3(.56,.52,.49),smoothstep(0.,1.,damp));k*=1.-max(damp*.6,film*.96);
-    float lip=reach-spot.y,patchy=smoothstep(.4,.66,texture2D(grain,p*.031+last.z*.37).b*.6+texture2D(grain,vec2(p.y*.11,p.x*.034)+last.z*.21).r*.5)*(1.-.55*smoothstep(.1,.34,lip)),edge=smoothstep(-.004,.006,lip)*smoothstep(.05,.008,lip),froth=clamp(max(edge*(.55+.6*f.r),smoothstep(.5+.4*since+.9*(1.-patchy),1.1,mix(lace(p*.27),lace(p.yx*.55),g.r))*smoothstep(0.,.06,lip)*(1.-since)*.8*patchy),0.,1.);
+    float lip=reach-spot.y,patchy=smoothstep(.4,.66,texture2D(grain,p*.031+last.z*.37).b*.6+texture2D(grain,vec2(p.y*.11,p.x*.034)+last.z*.21).r*.5)*(1.-.55*smoothstep(.1,.34,lip)),edge=smoothstep(-.004,.006,lip)*smoothstep(.05,.008,lip),froth=clamp(max(edge*(.55+.6*f.r),lace(vec2(p.x*.24,p.y*.38),(1.-since)*patchy)*smoothstep(0.,.06,lip)*.8),0.,1.);
     base=mix(base,vec3(.78,.75,.7),froth*(1.-smoothstep(120.,220.,dist)));
     n=normalize(mix(n,vec3(0.,1.,0.),soaked)+vec3(k.x,0.,k.y)*(1.-smoothstep(70.,190.,dist)));rough=mix(mix(.93,mix(.55,.13,soaked),damp),.7,froth);
   }else{

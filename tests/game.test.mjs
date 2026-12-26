@@ -192,3 +192,9 @@ test("a wet road is a slippery one, and it dries again",()=>{
   const t=new Town(city),{world}=t.game;t.sky.air={wet:1,rain:.6,fog:.1};t.sky.next=1e9;for(let i=0;i<60*30;i++)t.step(1/60,{...idle});assert.ok(world.wet>.9,""+world.wet);
   t.sky.air={wet:0,rain:0,fog:0};for(let i=0;i<60*60;i++)t.step(1/60,{...idle});assert.ok(world.wet<.1,""+world.wet);
 });
+test("a current turns a swimmer back before the edge of the map, and says so once",()=>{
+  const town=new Town(city),g=town.game;g.cars=[];Object.assign(g.hero,{x:30,z:592,y:-1.05,state:"swim"});let told=0,far=0,text="";
+  for(let i=0;i<60*30;i++){g.events.length=0;town.step(1/60,{...idle,y:1,sprint:true,view:0});told+=g.events.filter(e=>e.what==="current").length;far=Math.max(far,g.hero.z);text||=town.note?.text??""}
+  assert.ok(far<southern-10,"he got to "+far);assert.equal(told,1);assert.match(text,/current/);
+  const there=g.hero.z;for(let i=0;i<60*8;i++)town.step(1/60,idle);assert.ok(g.hero.z<there-4,"it did not carry him");
+});

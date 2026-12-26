@@ -3,7 +3,7 @@ import { Mesh,shade,stuff,type Geometry,type Paint,type XYZ } from "./mesh.ts";
 import { cellSize,isle,junctions,north,nx,nz,sample,shore,straight,street,west,type Track } from "./land.ts";
 import { planter,type Bit,type Block,type Building,type Plan } from "./plan.ts";
 import { type PropKind } from "./props.ts";
-import { clamp,offset,random } from "./spatial.ts";
+import { clamp,mix,offset,random,smooth } from "./spatial.ts";
 
 const ink="#2b313b",milk="#ece6da",cream="#ffd28e",glass="#24506e",lemon="#e0a63a",red="#c9463c",wood="#a0744f",plank="#b48a63",sand="#e6d2a8";
 const planks=["#b9906a",plank,"#a87f5a","#c19a74"],paving="#b3aca0",tarry="#5b605b",yard="#5d5d60",kerb="#c2beb5",line="#e6e3da",amber="#d9a13c";
@@ -53,6 +53,10 @@ export function ground(plan:Plan,sink:Sink){
   const beaches:number[]=new Array(nx*nz),beach=(i:number,j:number)=>{
     const x=west+i*cellSize,z=north+j*cellSize;return beaches[j*nx+i]??=Math.max(11-shore(x,z),Math.min(x-49,108-z,z+512),x>330?Math.hypot((x-isle.x)/isle.rx,(z-isle.z)/isle.rz)*90-65:-9)+noise(x,z);
   };
+  // How much bare earth is round a corner, more than grass. The line between the two is drawn through that, so it bends where the squares would step.
+  const bare=(i:number,j:number)=>{let n=0;for(let v=-3;v<3;v++)for(let u=-3;u<3;u++){const k=plan.zone[(j+v)*nx+i+u];n+=k===5?1:k?0:-1}return n/18+noise(west+i*cellSize,north+j*cellSize)*.12+.001};
+  // Earth pales into sand toward the sea.
+  const earth=(x:number,z:number):[string,number]=>{const t=Math.round(smooth((x-30)/28)*smooth((Math.abs(z)-600)/-80)*(1+noise(x*3,z*3)*.12)*10)/10;const a=shade(soils[5][0]),b=shade(sand);return ["#"+a.map((v,i)=>Math.round(mix(v,b[i],clamp(t))).toString(16).padStart(2,"0")).join(""),0]};
   const tone=(x:number,z:number,y:number,slope:number,sandy:boolean):[string,number]=>{
     const n=noise(x,z);
     if(y<-.6&&shore(x,z)<3)return ["#a9b59a",0];
@@ -77,14 +81,14 @@ export function ground(plan:Plan,sink:Sink){
     for(let i=0;i<nx-1;i++){
       const x=west+i*cellSize,a=Y(i,j),b=Y(i+1,j),c=Y(i,j+1),d=Y(i+1,j+1),lo=Math.min(a,b,c,d),hi=Math.max(a,b,c,d);
       if(hi<-5){flush(i);continue}
-      const zone=plan.zone[j*nx+i],yard=zone===5&&hi-lo<4.5,edge=yard?easy:beach,rim=zone&&!yard&&hi-lo<2.6||yard&&hi-lo<1.5?[]:[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)],soil=yard?!rim.length||rim[0]>0:zone&&hi-lo<2.6,mixed=rim.some(r=>r>0)&&rim.some(r=>r<=0)&&(a+d)/2>=-.6,[p,s]=soil?soils[zone]:tone(x+2,z+2,(a+d)/2,hi-lo,rim[0]>0);
+      const zone=plan.zone[j*nx+i],spill=(zone===5||!zone)&&hi-lo<2.6&&![beach(i,j),beach(i,j+1),beach(i+1,j),beach(i+1,j+1)].some(r=>r>0),yard=spill||zone===5&&hi-lo<4.5,edge=spill?bare:yard?easy:beach,rim=spill?[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)]:zone&&!yard&&hi-lo<2.6||yard&&hi-lo<1.5?[]:[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)],soil=yard?!rim.length||rim[0]>0:zone&&hi-lo<2.6,mixed=rim.some(r=>r>0)&&rim.some(r=>r<=0)&&(a+d)/2>=-.6,[p,s]=soil?yard||zone===5?earth(x+2,z+2):soils[zone]:tone(x+2,z+2,(a+d)/2,hi-lo,rim[0]>0);
       if(hi-lo<.004&&!mixed){if(from>=0&&(p!==paint||s!==skin||Math.abs(a-level)>.004))flush(i);if(from<0){from=i;paint=p;skin=s;level=a}continue}
       flush(i);
       const m=sink.at(x+2,z+2,"ground"),soft=hi-lo<3.4||s===7?[lean(i,j),lean(i,j+1),lean(i+1,j),lean(i+1,j+1)]:undefined;
       if(mixed){
         // Sand and grass, or a yard and the hill behind it, share this square: the line between them runs from edge to edge, so it is a curve and not a staircase.
         const at:XYZ[]=[[x,a,z],[x,c,z+cellSize],[x+cellSize,b,z],[x+cellSize,d,z+cellSize]],by=soft??at.map(():XYZ=>[0,1,0]),mid=(u:XYZ,v:XYZ,t:number):XYZ=>[u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t,u[2]+(v[2]-u[2])*t];
-        for(const [side,[paint,skin]] of [[1,yard?soils[5]:tone(x+2,z+2,(a+d)/2,hi-lo,true)],[-1,tone(x+2,z+2,(a+d)/2,yard?4:hi-lo,false)]] as const)for(const three of [[0,1,2],[2,1,3]]){
+        for(const [side,[paint,skin]] of [[1,yard?earth(x+2,z+2):tone(x+2,z+2,(a+d)/2,hi-lo,true)],[-1,tone(x+2,z+2,(a+d)/2,yard&&!spill?4:hi-lo,false)]] as const)for(const three of [[0,1,2],[2,1,3]]){
           const pts:XYZ[]=[],up:XYZ[]=[];three.forEach((k,n)=>{const o=three[(n+1)%3];if(rim[k]>0===side>0){pts.push(at[k]);up.push(by[k])}if(rim[k]>0!==rim[o]>0){const t=rim[k]/(rim[k]-rim[o]);pts.push(mid(at[k],at[o],t));up.push(mid(by[k],by[o],t))}});
           if(pts.length>2)m.face(pts,paint,1,skin,0,up);
         }
@@ -365,7 +369,11 @@ export function piece(m:Mesh,b:Bit){
   else if(b.kind==="wedge"){m.quad(at(w/2,0,-d/2),at(-w/2,0,-d/2),at(-w/2,h,d/2),at(w/2,h,d/2),color,1,glow);m.quad(at(-w/2,0,d/2),at(w/2,0,d/2),at(w/2,h,d/2),at(-w/2,h,d/2),color,1,glow);for(const s of [-1,1])m.face([at(s*w/2,0,-s*-d/2),at(s*w/2,0,s*-d/2),at(s*w/2,h,d/2)],color,1,glow)}
   else if(b.kind==="pane"){if(glow)window(0,h/2,0,w,h,Math.floor(Math.abs(b.x*7.3+b.y*31+b.z*3.1)),0);else plane(0,h/2,0,w,h,color)}
   else if(b.kind==="shop")shop(0,0,w,b.sides,0,h);
-  else if(b.kind==="rod")m.rod([b.x,b.y,b.z],[b.x+w,b.y+h,b.z+d],b.sides,color,6,glow);
+  else if(b.kind==="rod"){
+    // A rod that is wider than it is long is a wheel, and a wheel is closed at both ends.
+    const r=b.sides,ends:XYZ[]=[[b.x,b.y,b.z],[b.x+w,b.y+h,b.z+d]],l=Math.hypot(w,h,d);m.rod(ends[0],ends[1],r,color,r>.3?14:6,glow);
+    if(l<r){const u=[d/l,0,-w/l];for(const e of [0,1])m.face(Array.from({length:14},(_,i)=>{const a=(e?1:-1)*i/14*6.2832,c=Math.cos(a)*r,s=Math.sin(a)*r;return [ends[e][0]+u[0]*c,ends[e][1]+s,ends[e][2]+u[2]*c] as XYZ}),color,1,glow)}
+  }
   else if(b.kind==="wire"){
     const n=Math.max(3,Math.round(Math.hypot(w,d)/2.2)),p=(i:number):XYZ=>[b.x+w*i/n,b.y+h*i/n-Math.sin(i/n*Math.PI)*n*.12,b.z+d*i/n];
     for(let i=0;i<n;i++){m.rod(p(i),p(i+1),.025,ink,3);if(i){const q=p(i);m.box(q[0],q[1]-.14,q[2],.17,.22,.17,color,0,235,true)}}
