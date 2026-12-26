@@ -48,7 +48,7 @@ test("nobody walks through anybody in the first film, and he keeps his umbrella 
 });
 test("however he leaves the roof, once it counts the film flies him clear between the towers and down the middle of the street",()=>{
   let flown=0;
-  for(const v of [20,31,60])for(const z of [283.6,287.4,291])for(const bend of [-.4,0,.4]){
+  for(const v of [16,31,60])for(const z of [283.6,287.4,291])for(const bend of [-.4,0,.4]){
     const h=open("drive",{take:6,limit:60}),{game:g,story:s}=h,c=g.vehicle("stunt"),bumps=[];h.b.step();
     const fast={x:-104.8,y:12.02,z,yaw:Math.PI/2+bend,vx:v,vy:0,vz:-v*Math.tan(bend)};Object.assign(c,fast);Object.assign(g.hero,fast);
     h.b.watch.push(()=>{if(s.step===7&&s.film)for(const e of g.events)if(e.kind==="crash"&&Math.hypot(e.x-g.hero.x,e.z-g.hero.z)<4)bumps.push(e)});
