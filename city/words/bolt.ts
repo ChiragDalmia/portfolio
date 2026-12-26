@@ -110,6 +110,8 @@ export const words:Record<string,Line>={
   "bolt-vale-2":["mechanic1","A bolt, sir."],
   "bolt-vale-3":["vale","Then let's all look for it. Quietly."],
   "bolt-vale-4":["invoice","I now think it was mine. Good night."],
+  // Vale walks off along the front with his back to the door. This is the moment to go, and the reason not to wait for another.
+  "bolt-vale-5":["mechanic1","I'll look in the office, sir. From the back."],
   // Searching, one of:
   "bolt-search-1":["vale","Somebody is here. That's quite all right."],
   "bolt-search-2":["vale","You must be cold. There's a chair in the office."],
