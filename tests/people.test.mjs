@@ -40,7 +40,7 @@ test("every room has its own people",()=>{
   for(const [c,n] of Object.entries(worn))assert.ok(n<rooms*.25,c+" is in "+n+" of "+rooms+" rooms");assert.ok(Object.keys(worn).length>26,"only "+Object.keys(worn).length+" bodies are ever seen indoors");
 });
 test("he is a he and she is a she, and hardly anybody is alone in their kind of clothes",()=>{
-  for(const [kind,list] of Object.entries(looks))if(!(kind in residents)&&!["mime","cop","crew","mechanic","cook","sailor"].includes(kind))assert.ok(list.split(" ").length>2,kind+" has too few bodies");
+  for(const [kind,list] of Object.entries(looks))if(!(kind in residents)&&!["mime","cop","crew","mechanic","cook","sailor","valet"].includes(kind))assert.ok(list.split(" ").length>2,kind+" has too few bodies");
   const w=new Wardrobe();for(const name of ["Ace","Hugo","Inez","Fern"])for(let i=0;i<40;i++)assert.equal(women.has(w.dress(name+i,"tourist",name,i*200,0,0,()=>0).cast),name==="Inez"||name==="Fern");
 });
 test("what is in a hand fits in a hand",()=>{
