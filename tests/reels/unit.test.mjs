@@ -40,7 +40,7 @@ export function play(h,how={}){
 const rest=(h,how)=>{const {b,story:s}=h;lesson(h);if(!s.game.hero.ride)b.press("Get in with Khan",blue(s));b.until(()=>s.step!==10,()=>s.goal);drivein(h,how);while(s.film)b.step()};
 
 test("won at the first try by somebody who can play",()=>{
-  const r=through("unit",play,{seconds:420});assert.equal(r.retries,0);console.log("unit in "+r.time.toFixed(0)+" s with films skipped");
+  const r=through("unit",play,{seconds:420});assert.equal(r.retries,0);for(const id of ["unit-paste-1","unit-paste-2","unit-cart-2"])assert.equal(said(r.lines,id),1,id+", however fast he is");console.log("unit in "+r.time.toFixed(0)+" s with films skipped");
 });
 test("every film watched, driving gently and stopping for the patrol",()=>{
   let long=0,run=0;const r=through("unit",h=>{h.b.watch.push(()=>{const c=h.story.film&&h.story.step!==5;run=c?run+1/60:0;long=Math.max(long,run)});play(h,{watch:true,fast:false,stop:true})},{seconds:600,films:"watch"});
@@ -115,6 +115,16 @@ test("every place it can be picked up from leads to the end",()=>{
     const h=open("unit",{take:step,limit:900}),{b,story:s}=h;assert.equal(s.step,step);if(step<3){film(h);posters(h)}if(step<5){while(s.step===4)film(h)}if(step<6)class_(h);
     if(step<7){b.press("Hold the driver's door",()=>s.goal);while(s.step===6)b.step()}if(step<8)film(h);if(step<9){b.press("Pat the roof",()=>s.goal);while(s.step===8)b.step()}if(step<10)film(h);
     if(step<11){if(!s.game.hero.ride)b.press("Get in with Khan",blue(s));b.until(()=>s.step!==10,()=>s.goal);drivein(h)}while(s.film)b.step();assert.ok(h.log.won,"from "+step);
+  }
+});
+test("nobody talks over Khan while he waits for the pat on the roof, and nobody stands in his window",()=>{
+  const h=open("unit",{take:8,limit:100}),{b,game:g,story:s}=h;for(let i=0;i<60*20;i++){b.step();for(const id of ["ferro","skeet","moxie","gupta","rosa","nana"]){const a=s.who(id);assert.ok(!a.say&&gap(a,g.hero)>2,id+" "+a.say)}}
+});
+test("the back row is eight cars side by side with their lights on, watched or skipped",()=>{
+  for(const watch of [true,false]){
+    const h=open("unit",{take:12,limit:100}),{b,story:s,game:g}=h,row=()=>g.cars.filter(c=>c.id[0]==="v"&&c.x>-326&&c.x<-303&&c.z>78.9&&c.z<80.4).sort((p,q)=>p.x-q.x);
+    while(!s.film?.shot)b.step();const lit=g.sets.get("row");if(watch){while(s.film.i<1)b.step();assert.equal(lit.t,0);const seen=[];while(s.film?.i===1){if(seen.at(-1)!==lit.t)seen.push(lit.t);b.step()}assert.equal(seen.length,9,"one after another")}film(h,watch);
+    const l=row();assert.equal(l.length,8);l.forEach((c,i)=>{assert.ok(Math.abs(Math.abs(c.yaw)-Math.PI)<.01);if(i)assert.ok(Math.abs(c.x-l[i-1].x-3.1)<.02)});assert.equal(lit.t,1);assert.ok(gap(s.go("blue"),{x:-328.9,z:74})<.1,"and the blue one is where he left it");
   }
 });
 test("the song of the drive plays until the handbrake is up at the Starlite",()=>{
