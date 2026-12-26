@@ -2,11 +2,11 @@ import type { Line } from "../story.ts";
 
 // 6. SLOW BOAT. Thursday, half past four, low gold light. Song "hush" from Vale's first line, then drums from the first buoy.
 //   call: "Find Cap Ferro at the marina"
-//   Hook: Ferro would like the guests shown around, clumsily. Surprise: the third guest takes his hat off, and it is Vale.
+//   Hook: Ferro would like the guests shown around, clumsily. Surprise: the third guest wakes up, takes his hat off, and is Vale.
 //   Laugh: Invoice, sitting beside him, asking to be paid for seven deaths. Trailer moment: the bow of a whole ferry sliding to a stop
 //   over one small boat with one small light.
 //   Honest route: the buoys pop back up and harbour lights are made to be switched. Nobody is rammed. The ferry just waits its turn.
-// Extras: guest1 "Guest" (tourist). Vale sits at the back with his hat down.
+// Extras: guest1 "Guest" (tourist). Vale sits at the back in a holiday shirt over his suit, with his hat down.
 export const words:Record<string,Line>={
   // FILM dock, silent 2.5. (118,382). Ferro and Max side by side on the quay, looking at a very large, very tired ferry. A yellow taxi goes
   // up her ramp.
@@ -30,7 +30,7 @@ export const words:Record<string,Line>={
   // Anybody who unhooks one instead:
   "boat-tour-8":["ferro","Unhooked. That's cheating. That's lovely."],
 
-  // FILM reveal, at the second buoy. Nobody has been looking at the man in the back. On the cut the hat is gone, and it is Vale.
+  // FILM reveal, at the second buoy. Nobody has been looking at the man asleep in the back. He sits up, a hand comes up, and the hat comes off.
   "boat-guest-1":["vale","You steer beautifully, {name}. What a shame about the paperwork."],
   "boat-guest-2":["invoice","Mr. Vale. Seven deaths, still outstanding."],
   "boat-guest-3":["vale","It's in the post, Invoice."],
@@ -43,7 +43,7 @@ export const words:Record<string,Line>={
   // If a buoy goes with him on board, and if anything else does:
   "boat-vale-1":["vale","Was that one of ours?"],
   "boat-vale-2":["vale","Take your time, please. I have your name on file."],
-  // FILM yacht. He steps across without looking down.
+  // FILM yacht. The whole of it from the air, and a small boat behind it. Then the stern, and him, in the suit, still talking.
   "boat-guest-8":["vale","This is me. Oh, and we sail at five now. I do like to be early."],
 
   // PLAY "buoys". mark: beside the yacht, Vale gone. The last six, up the coast and under the pier. Countdown on screen. The guests are still
@@ -108,8 +108,8 @@ export const words:Record<string,Line>={
   // On the fifth:
   "boat-lights-4":["guest1","Five stars. When's the next one?"],
 
-  // FILM hold, silent 4. Water level. A lamp on hold, with the launch under it. The bow comes in from the top of the picture and does not
-  // stop, and does not stop, and stops. The anchor goes. Then a seaplane goes over from the yacht, low enough to part Max's hair.
+  // FILM hold, silent 5. On the water beside the launch, which has turned to face her. The bow comes on until it stands over them, and does
+  // not stop, and does not stop, and stops. Her wash lifts them first. The anchor goes. Then a seaplane goes over from the yacht, low enough to part Max's hair.
   "boat-hold-1":["captain","We're on hold."],
   "boat-hold-2":["ferro","Till Saturday. Buoys need a man and a kettle."],
   // Back on the dock, dripping:

@@ -47,6 +47,9 @@
 .p-film i{position:absolute;left:0;right:0;height:var(--bar);background:#080706;transform:scaleY(0);transition:transform .5s var(--quick)}
 .p-film i:first-child{top:0;transform-origin:50% 0}
 .p-film i:nth-child(2){bottom:0;transform-origin:50% 100%}
+/* Somebody else's tape: colour gone brown, scratches down it, and the day it was shot. */
+.p-film[data-tape]::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0000 11.9%,#fff3 12%,#0000 12.15%,#0000 38%,#0005 38.1%,#0000 38.25%,#0000 71%,#fff4 71.1%,#0000 71.2%,#0000 83.4%,#fff2 83.5%,#0000 83.9%) 0 0/133% 100%,repeating-linear-gradient(#0000 0 2px,#0002 2px 4px),radial-gradient(#0000 52%,#1a0b00b0);-webkit-backdrop-filter:sepia(.3) contrast(1.2) saturate(1.25);backdrop-filter:sepia(.3) contrast(1.2) saturate(1.25);animation:p-tape .9s steps(1) infinite}
+.p-film[data-tape]::after{content:attr(data-tape);position:absolute;left:max(var(--gap),5vw);top:calc(var(--bar) + 2.6vh);font:700 clamp(15px,2vw,30px)/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;white-space:pre;color:#ffd9a0;text-shadow:0 0 .5em #ff8a3c,.06em .06em #0008}
 /* A film begins with a cut, so the bars are simply there. They slide away when it ends. */
 [data-film=true] .p-film i{transform:none;transition:none}
 .p-film p{position:absolute;margin:0;color:var(--paper);text-wrap:balance;font:italic 800 clamp(40px,7vw,104px)/.95 var(--type);letter-spacing:-.02em}
@@ -157,6 +160,7 @@
 @keyframes p-rise{from{opacity:0;transform:translateY(12px)}}
 @keyframes p-wipe{from{opacity:0;clip-path:inset(0 100% 0 0)}to{clip-path:inset(-20% -20% -20% 0)}}
 @keyframes p-clap{0%,30%{transform:rotate(-16deg)}}
+@keyframes p-tape{0%{background-position:0 0}14%{background-position:31% 0}23%{background-position:74% 0;opacity:.86}31%{background-position:52% 0}48%{background-position:9% 0}60%{background-position:88% 0;opacity:.9}72%{background-position:40% 0}88%{background-position:66% 0}}
 @keyframes p-beat{50%{background:var(--paper)}}
 @keyframes p-push{0%,15%{translate:0 0;opacity:.35}50%,85%{translate:0 -34px;opacity:.95}to{translate:0 0;opacity:.35}}
 
@@ -206,4 +210,4 @@
 /* A very narrow window keeps the keys and drops their names. */
 @media (max-width:380px){.p-hud:not([data-hand=touch]) .p-tool{padding-right:5px}.p-hud:not([data-hand=touch]) .p-tool span{position:absolute;clip-path:inset(50%)}}
 [data-calm=true] *{animation:none!important;transition:none!important}
-@media (prefers-reduced-motion:reduce){.p-hud *{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.p-hud *,.p-hud ::before{animation:none!important;transition:none!important}}

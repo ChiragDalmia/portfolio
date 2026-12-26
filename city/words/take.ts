@@ -81,7 +81,7 @@ export const words:Record<string,Line>={
   "take-box-4":["nana","Slicks on. They're cold. So be nice."],
 
   // PLAY "ferry", under laps two to four, on the crew's own channel, one line at a time and never over Nana's. In this order. Between lines
-  // cut the camera to nothing: he is racing, and has to picture it. ferry-6 to ferry-9 belong to the last lap but one.
+  // cut the camera to nothing: he is racing, and has to picture it. ferry-6 to ferry-10 belong to the last lap but one.
   "take-ferry-1":["moxie","Gate's open! Everybody walk normal! Skeet, normal!"],
   "take-ferry-2":["ferro","Captain's watching the race. Bless him."],
   "take-ferry-3":["gupta","I'm in my car. Somebody has been eating in it."],
@@ -91,16 +91,20 @@ export const words:Record<string,Line>={
   "take-ferry-7":["khan","There is something in my way. It is a supermarket cart."],
   "take-ferry-8":["nana","Go round it."],
   "take-ferry-9":["khan","I am going round it. I am doing eleven. It feels like flying."],
-  "take-ferry-10":["moxie","Um. There's one more on here. It's gold."],
+  // He was the last one off. Tonight he goes first.
+  "take-ferry-10":["nana","Everybody wait. He leads. Then nobody has to pass him."],
+  "take-ferry-11":["moxie","Um. There's one more on here. It's gold."],
 
-  // PLAY "form". Duke comes out of the pits ahead of him with one lap to go, wide, low and shining. If he pits he wins it back on the line. If he does
+  // PLAY "form". Duke comes out of the pits ahead of him with one lap to go, flames and all. If he pits he wins it back on the line. If he does
   // not, the tires will tell him. Both can work.
   "take-form-1":["invoice","Your rival's got a new set of tires. I think this is his final form."],
   "take-form-2":["nana","His final form is eight tenths faster. Pit."],
   "take-form-3":["nana","One lap. He's ahead. Fix that."],
 
   // PLAY "last". On the final straight Vale comes on the radio, quite close.
-  "take-last-1":["vale","Fourth would be a lovely result, {name}. I own a building. There's a flat in it."],
+  "take-last-1":["vale","Fourth would be a lovely result, {name}. I own a building. There's an apartment in it."],
+  // The same offer to somebody in fifth or worse, for whom fourth would be a promotion.
+  "take-last-5":["vale","Stay back there, {name}. It suits you. I own a building. There's an apartment in it."],
   "take-last-2":["vale","It has a door."],
   "take-last-3":["nana","Who's that?"],
   "take-last-4":["max","Wrong number."],
@@ -114,7 +118,7 @@ export const words:Record<string,Line>={
   // PLAY "walk". mark: by the podium, on foot. todo: "Walk to the microphone". From here on nothing can be lost.
   // Rain easing, thousands of phones. Under everything, if you listen for it, a small patient click, somewhere up the road.
 
-  // THE ENDING. Five films in a row, about 100 seconds in all, the only long ones in the story. Skipping goes to the next film, not past them all.
+  // THE ENDING. Five films in a row, under three minutes in all, the only long ones in the story. Skipping goes to the next film, not past them all.
   // FILM live, silent 6. The host, delighted, holds out the microphone (extra host "Host"). Max takes the camera operator gently by the elbow and turns
   // him round. On every screen in the city: a dark road. Then, a long way off, two small yellow lights, and an indicator going.
   // They take their time. Behind them another pair. Then another.
@@ -132,7 +136,7 @@ export const words:Record<string,Line>={
   "take-read-2":["gupta","Here. They're strong."],
   "take-read-3":["khan","'I accept that all seven cars were destroyed.'"],
   "take-read-4":["khan","I can see them from here."],
-  "take-read-5":["khan","I signed this seven times. I did not read it once."],
+  "take-read-5":["khan","I signed seven like this. I did not read one."],
   "take-read-6":["invoice","Seven deaths, Mr. Vale. Payment was due in thirty days."],
 
   // FILM meter, silent 9. He gives the pen back. He walks past every camera to the taxi, and leans in. Now we know what the clicking was. Close on the
@@ -150,11 +154,11 @@ export const words:Record<string,Line>={
   "take-owners-6":["hank","We were going to see the mountains. Della's still packed."],
   "take-owners-7":["gupta","I'd like my photograph signed again, please. Properly."],
   // Skeet parks the gold car at the end of the line. Duke, still in his helmet, walks round it twice.
-  "take-owners-8":["duke","That's mine. Why is mine there? Somebody read me something!"],
+  "take-owners-8":["duke","That's mine. Then whose was I driving? Somebody read me something!"],
 
   // FILM home, silent 8. Officer Sandy, out of breath, with a notebook. Vale does up one button. Nobody moves. He sets off up the strip on foot, under
   // his umbrella, getting smaller. Then the taxi: Khan is behind the wheel, and reaches across to open the wrong door for Max.
-  // Last picture: from above, the taxi pulling off at eleven miles an hour with its indicator on, and six cars waiting politely behind it.
+  // Last picture: low down the wet strip, the taxi leading at eleven miles an hour, and all of them going home behind it until only the lights are left.
   "take-home-1":["sandy","A quick word, sir. Several, actually."],
   "take-home-2":["vale","Of course. Would somebody call me a car?"],
   "take-home-3":["gupta","It's a nice evening, dear. Walk."],

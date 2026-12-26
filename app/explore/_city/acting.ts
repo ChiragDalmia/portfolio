@@ -14,7 +14,7 @@ import { crowd,folk,street } from "./crowd";
 
 const {sin,cos,PI,abs,max,min,floor}=Math;
 // What an actor remembers from one frame to the next.
-export type Mind={clip?:Clip;hold?:Hold;since:number;held:number;open:number;gaze:[number,number];turn:number;mouth:number;blink:number;next:number;grip:[number,number];key:string;who?:string};
+export type Mind={clip?:Clip;hold?:Hold;since:number;held:number;open:number;gaze:[number,number];turn:number;mouth:number;blink:number;next:number;grip:[number,number];key:string;who?:string;doff?:T.Matrix4};
 const minds=new WeakMap<Puppet,Mind>();
 export const mind=(p:Puppet)=>{let m=minds.get(p);if(!m)minds.set(p,m={since:0,held:0,open:0,gaze:[0,0],turn:0,mouth:0,blink:0,next:1.5,grip:[.3,.3],key:""});return m};
 export type Cue={who:string;clip?:Clip;hold?:Hold;t:number;dt:number;calm:boolean;talks:boolean;size:number;go:number;up?:number};
@@ -92,6 +92,8 @@ const moves:Record<Clip,Move>={
   salute(p,c,_t,n,g){const k=beat(n,0,.32);stand(p,0,{wide:-.02,calm:true});p.arm(g,1.42*k,mix(.12,.95,k),mix(.2,2.28,k),mix(0,.36,k),-.12*k);p.arm(-g,0,.05,.08);p.add(1,-.06);p.set(2,0)},
   reach(p,c,t,n,g){const k=beat(n,0,.5);if(c.hold&&gives.has(c.hold))g=-g;stand(p,t*.5,{calm:c.calm});p.foot(g,.14*k,0,0,.03);p.foot(-g,-.1*k,0,0,.04);p.arm(g,1.15*k,.06,mix(.24,.32,k),.02,-.05);p.a[(g<0?8:14)*3+1]=-g*1.1*k;p.arm(-g,-.08,.14,.35);p.add(1,.12*k,-g*.12*k);p.look(0,.04*k)},
   // A hand goes to the brow for one look and comes down again. Two of them would never.
+  // Something high up is holding everybody's attention.
+  up(p,c,t){stand(p,t*.4,{calm:c.calm});p.add(1,-.15,.04*sin(t*.5));p.look(.05*sin(t*.7),-.52+.02*sin(t*1.1))},
   look(p,c,t,n){
     const proud=c.who==="khan"||c.who==="vale",k=smooth(.5+1.6*sin(t*.55)),w=mix(-.62,.62,k)*(proud?.3:1),up=proud||c.calm?0:beat(n,.1,.45)*(1-beat(n,1.7,2.3));stand(p,t*(proud?.5:1),{wide:proud?.04:0,calm:c.calm});
     p.arm(1,mix(.04,1.55,up),mix(.13,.62,up),mix(.34,2.2,up),mix(.06,.3,up),.1*up);p.arm(-1,-.05,.16,.3);p.add(1,-.02,w*.35);p.look(c.calm?0:w*.7,proud?.07:-.03);
@@ -103,7 +105,7 @@ type Carry={s:number;arm:(p:Pose,c:Cue,t:number)=>void;at:[number,number,number]
 const offer=(p:Pose)=>{p.arm(1,1.15,.06,.32,.02,-.05);p.arm(-1,-.08,.14,.35)};
 const talkTo=(c:Cue,p:Pose,s:number)=>{if(c.talks||c.clip==="argue"){p.arm(s,1.18,.24,2.12,.42);return true}return false};
 // Flat things are held by their lower edge, with the fingers behind and the picture outwards, and can be handed over.
-const gives=new Set<Hold>(["envelope","bill","sleeve","record","card","form","keys","photo","glasses","clipboard"]),wide=new Set(["sleeve","form","can","account","record"]),both=(p:Pose,c:Cue,up:number,bend:number,w:number)=>each(s=>{if(s>0&&c.clip==="write")return;p.arm(s,up,.04,bend,w);p.level(s,-1.75)});
+const gives=new Set<Hold>(["envelope","bill","sleeve","record","card","form","keys","photo","glasses","clipboard","statement"]),wide=new Set(["sleeve","form","statement","can","account","record"]),both=(p:Pose,c:Cue,up:number,bend:number,w:number)=>each(s=>{if(s>0&&c.clip==="write")return;p.arm(s,up,.04,bend,w);p.level(s,-1.75)});
 export const carries:Record<Hold,Carry>={
   umbrella:{s:1,at:[0,0,0],turn:[-.06,0,.05],level:true,grip:1.25,arm(p,c,t){p.arm(1,.5,.08,1.72+.02*sin(t*1.7),.2);p.level(1,-PI/2)}},
   folded:{s:1,at:[0,0,0],turn:[PI-.1,0,.04],level:true,grip:1.25,arm(p){p.arm(1,.18,.2,.34,0);p.level(1,-.5)}},
@@ -123,6 +125,7 @@ export const carries:Record<Hold,Carry>={
   sleeve:{s:1,both:true,at:[0,0,0],turn:[-.2,0,0],level:true,grip:.75,arm(p,c){if(c.clip!=="reach")both(p,c,.42,1.52,.06)}},
   card:{s:1,at:[0,0,0],turn:[-.3,.1,0],level:true,grip:.75,arm(p,c){if(c.clip==="reach")return;p.arm(1,.62,.08,1.6,.3);p.level(1,-1.75)}},
   form:{s:1,both:true,at:[0,0,0],turn:[-.42,0,0],level:true,grip:.75,arm(p,c){if(c.clip==="reach")return;both(p,c,.24,1.52,.24);p.look(0,.36)}},
+  statement:{s:1,both:true,at:[0,0,0],turn:[-.42,0,0],level:true,grip:.75,arm(p,c){if(c.clip==="reach")return;both(p,c,.24,1.52,.24);p.look(0,.36)}},
   can:{s:1,both:true,at:[0,0,0],turn:[-.3,0,0],level:true,grip:.6,arm(p,c){both(p,c,.42,1.45,.08);if(!c.talks)p.look(0,.34)}},
   account:{s:1,both:true,at:[0,0,0],turn:[-.05,0,0],level:true,grip:.8,arm(p,c){both(p,c,.5,1.5,.14);p.look(0,.3)}},
   // Her fists are inside them, whichever one is up. The pads hinge at the shoulder, as in props.ts, and so does this.
@@ -135,7 +138,10 @@ export const carries:Record<Hold,Carry>={
   pen:{s:1,at:[0,-.02,.03],turn:[.7,.3,0],level:true,grip:1,arm(p,c){if(c.clip==="reach")offer(p);else if(c.clip!=="write")p.arm(1,.5,.08,1.5,.3)}},
   keys:{s:1,at:[0,-.01,.0],turn:[0,0,0],level:true,grip:.9,arm(p,c,t){p.arm(1,.85,.08,1.18,.12);p.level(1,-PI/2+.05*sin(t*5))}},
   bill:{s:1,at:[0,-.02,0],turn:[-.45,0,0],level:true,grip:.8,arm(p,c){if(c.clip==="reach")return;p.arm(1,.38,.05,1.5,.3);p.level(1,-1.75);p.add(2,.24)}},
-  glasses:{s:1,at:[0,-.03,.02],turn:[-.2,0,0],level:true,grip:.85,arm(p,c){if(c.clip==="reach")offer(p);else p.arm(1,.98,.05,2.02,.34)}},
+  // By the end of one arm, open, so both lenses are clear of the fingers.
+  glasses:{s:1,at:[.02,-.03,.065],turn:[-.2,0,0],level:true,grip:.85,arm(p,c){if(c.clip==="reach")offer(p);else p.arm(1,.98,.05,2.02,.34)}},
+  // On his head while he pretends to sleep. The moment he sits up, the hand goes to the brim and brings it down into his lap.
+  hat:{s:1,at:[0,0,0],turn:[0,0,0],grip:.8,arm(p,c){if(c.clip==="slump"){p.look(0,.12);return}const n=c.up??9,k=beat(n,.1,.6),d=beat(n,.85,1.7);p.arm(1,mix(mix(.5,1.62,k),.62,d),mix(.1,.5,k)*(1-d*.8),mix(mix(.62,1.98,k),1.15,d),mix(.2,.3,k));p.add(2,.2*(1-d))}},
   wrench:{s:1,at:[0,0,0],turn:[.35,0,.1],level:true,grip:1.25,arm(p){p.arm(1,.22,.16,1.05,.1);p.level(1,-1.25)}},
   mic:{s:1,at:[0,0,0],turn:[-.55,0,.0],level:true,grip:1.2,arm(p,c){if(c.talks)p.arm(1,.95,.14,2.02,.5);else if(c.clip==="reach")offer(p);else p.arm(1,.62,.08,1.55,.4);p.level(1,-PI/2)}},
 };
@@ -162,6 +168,7 @@ export function play(p:Pose,b:Puppet,c:Cue){
   else key=rest(p,c);
   // Talking moves the arms, unless they already have a job.
   if(c.talks){if(c.go<.35&&!(c.clip&&jobs.has(c.clip)))say(p,c);key+="says"}
+  if(c.hold==="hat")c.up=m.since;
   // What is in both hands stays in both hands, whatever they would rather be doing.
   if(h&&(h.both||!c.clip||c.clip==="read"||!busy.has(c.clip)||["clipboard","bill","card","envelope"].includes(c.hold!))){
     h.arm(p,c,t);key+=c.hold;
@@ -254,7 +261,7 @@ const glyphs:Record<string,string>={T:"111010010010010",H:"101101111101101",E:"1
 // Things with something printed on them: how big, where the middle is from the grip, how far the print is from the middle, and how much the paper curls.
 // pages.ts prints on both sides of these.
 export type Sheet={w:number;h:number;x:number;y:number;d:number;bend?:number};
-export const sheets:Record<string,Sheet>={sleeve:{w:.3,h:.3,x:0,y:.12,d:.004},record:{w:.3,h:.3,x:0,y:.12,d:.004},card:{w:.16,h:.1,x:-.058,y:.062,d:.002},form:{w:.21,h:.297,x:0,y:.14,d:.0006,bend:.016},can:{w:.27,h:.27,x:0,y:.05,d:.02},envelope:{w:.2,h:.13,x:-.075,y:.078,d:.003},bill:{w:.105,h:.36,x:-.028,y:.1,d:.0006,bend:.03},account:{w:.36,h:1.16,x:0,y:-.54,d:.0006,bend:.02},torch:{w:.066,h:.066,x:0,y:0,d:.1545}};
+export const sheets:Record<string,Sheet>={sleeve:{w:.3,h:.3,x:0,y:.12,d:.004},record:{w:.3,h:.3,x:0,y:.12,d:.004},card:{w:.16,h:.1,x:-.058,y:.062,d:.002},form:{w:.21,h:.297,x:0,y:.14,d:.0006,bend:.016},statement:{w:.21,h:.297,x:0,y:.14,d:.0006,bend:.016},can:{w:.27,h:.27,x:0,y:.05,d:.02},envelope:{w:.2,h:.13,x:-.075,y:.078,d:.003},bill:{w:.105,h:.36,x:-.028,y:.1,d:.0006,bend:.03},account:{w:.36,h:1.16,x:0,y:-.54,d:.0006,bend:.02},torch:{w:.066,h:.066,x:0,y:0,d:.1545}};
 const page=(c:Clay,r:number,name:string)=>{const s=sheets[name];c.on(r).pen(r,enamel,paper).sheet(3,14,(u,v)=>[s.x+(u-.5)*s.w,s.y+(v-.5)*s.h,s.bend!*sin(v*3.2)])},leaf=(name:string)=>thing((c,r)=>page(c,r,name));
 const cardboard=(name:string,edge:string)=>thing((c,r)=>{const s=sheets[name];c.on(r).pen(r,enamel,edge).brick(s.x,s.y,0,s.w,s.h,s.d*1.7,.03);c.pen(r,gloss,ink).brick(s.x,s.y+.004,0,s.w-.012,s.h,s.d*.7,.03)});
 export const props:Record<string,()=>ModelData>={
@@ -284,7 +291,7 @@ export const props:Record<string,()=>ModelData>={
   card:thing((c,r)=>{const s=sheets.card;c.on(r).pen(r,gloss,"#e0a520").brick(s.x,s.y,0,s.w,s.h,s.d*1.7,.06)}),
   bill:leaf("bill"),account:leaf("account"),
   // Mrs. Gupta's reading glasses come with the page: they are on Khan's nose for as long as he has it. See `carried`.
-  form:thing((c,r)=>{frames(c,c.bone("Specs",r,[0,0,0]));page(c,r,"form")}),glasses:thing((c,r)=>frames(c,r)),
+  form:thing((c,r)=>{frames(c,c.bone("Specs",r,[0,0,0]));page(c,r,"form")}),statement:thing((c,r)=>{frames(c,c.bone("Specs",r,[0,0,0]));page(c,r,"form")}),glasses:thing((c,r)=>frames(c,r)),
   // Reel nine: a tin with a lid, as wide as two hands.
   can:thing((c,r)=>{const s=sheets.can,R=s.w/2;for(const [a,b,w,tint] of [[-s.d*.9,0,R-.003,"#9aa2aa"],[-.004,s.d*.9,R,"#c3cad0"]] as const){c.on(r).pen(r,metal,tint);const ring=(u:number,w:number,z:number):[number,number,number]=>[s.x+sin(u*PI*2)*w,s.y+cos(u*PI*2)*w,z];c.sheet(30,2,(u,v)=>ring(u,w,v?b:a),true);for(const z of [a,b])c.sheet(30,2,(u,v)=>ring(u,v?.001:w,z),true)}}),
   torch:thing((c,r)=>{c.on(r).pen(r,rubber,"#24262c").tube([[0,0,-.13,.017],[0,0,-.128,.02],[0,0,.06,.02],[0,0,.09,.034],[0,0,.15,.037]],14,[0,1,0],false);c.pen(r,chrome,"#8b919c").tube([[0,0,.143,.0385],[0,0,.156,.0385]],14,[0,1,0],false);c.pen(r,enamel,"#5a5040").sheet(14,2,(u,v)=>[sin(u*PI*2)*(v?.001:.037),cos(u*PI*2)*(v?.001:.037),.152],true);c.pen(r,rubber,"#a5622f").brick(0,.021,.035,.012,.008,.026,.4)}),
@@ -316,6 +323,9 @@ export const props:Record<string,()=>ModelData>={
   pen:thing((c,r)=>{c.on(r).pen(r,gloss,"#1c2434").tube([[0,.1,0,.0045],[0,.02,0,.0058],[0,-.045,0,.005]],8,[0,0,1]);c.pen(r,chrome,gold).tube([[0,-.045,0,.005],[0,-.062,0,.0012]],8,[0,0,1]);c.brick(.0055,.075,0,.002,.04,.003,0)}),
   keys:thing((c,r)=>{c.on(r).pen(r,chrome,steel).tube(Array.from({length:17},(_,i)=>{const a=i/16*PI*2;return [sin(a)*.017,-.03+cos(a)*.017,0,.0018] as Row}),5,[0,0,1],false);for(const [x,y,w] of [[-.008,-.075,.25],[.009,-.078,-.2]]){c.tube([[x,-.045,w*.02,.0032],[x+w*.03,y,w*.03,.003],[x+w*.05,y-.02,w*.03,.003]],6,[0,0,1]);c.ball(x,-.05,w*.02,.01,.011,.003,.8,10,6);c.brick(x+w*.05+.005,y-.012,w*.03,.007,.011,.0025,0)}c.pen(r,rubber,"#a5622f").brick(.0,-.085,-.008,.022,.05,.006,.5)}),
 
+  // Straw, with a ribbon to match the shirt, cut to one particular head.
+  hat:thing((c,r)=>{c.on(r,.98);const crown=(rows:[number,number,number?][],paint:RGB)=>c.pen(r,cloth,paint).sheet(30,rows.length,(u,_v,_i,n)=>{const a=u*PI*2,[y,g,s=1]=rows[n];return [sin(a)*(.083+g)*s,y+(g>.05?.012*cos(a*2):0),(cos(a)>0?cos(a)*(.103+g):cos(a)*(g+.1))*s,tone(paint,1+.09*sin(a*40+n*2.6))]},true);
+    crown([[.194,.108],[.199,.112],[.206,.06],[.206,.022],[.245,.0185],[.292,.009,.97],[.304,0,.84],[.309,0,0]],rgb("#d6b878"));crown([[.207,.0215],[.208,.0255],[.234,.0225],[.235,.018]],rgb("#d9502f"))}),
   wrench:thing((c,r)=>{c.on(r).pen(r,chrome,steel).tube([[0,-.12,0,.011,.006],[0,.14,0,.013,.0065]],8,[0,0,1]);c.tube(Array.from({length:11},(_,i)=>{const a=.75+i/10*(PI*2-1.5);return [sin(a)*.021,.168+cos(a)*.021,0,.0105,.008] as Row}),7,[0,0,1]);c.tube(Array.from({length:13},(_,i)=>{const a=i/12*PI*2;return [sin(a)*.016,-.135+cos(a)*.016,0,.007,.0075] as Row}),7,[0,0,1],false)}),
   mic:thing((c,r)=>{c.on(r).pen(r,rubber,"#1d1f24").tube([[0,-.085,0,.0115],[0,.05,0,.0165]],12,[0,0,1]);c.pen(r,chrome,steel).tube([[0,.05,0,.018],[0,.06,0,.018]],12,[0,0,1]);c.pen(r,metal,"#3a3d45").ball(0,.085,0,.027,.03,.027,1,16,10)}),
 };
@@ -340,7 +350,9 @@ export function carried(b:Puppet,hold:string,m:T.Matrix4,dt:number,prop:Puppet){
   }
   if(hold==="clapper"){const n=k.held,open=smooth((n-.1)/.4)*(1-smooth((n-.75)/.07));prop.byName.get("Stick")!.q.setFromEuler(e.set(0,0,.55*open));prop.update()}
   at.compose(w.copy(grab),q.setFromEuler(e.set(x,y,z,"YXZ")),v.set(1,1,1));
-  if(hold==="form")prop.byName.get("Specs")!.transform.makeTranslation(0,.157,.099).premultiply(b.byName.get("Head")!.transform).premultiply(turned.copy(at).invert()).scale(v.setScalar(k.who==="khan"?1:0));
+  if(hold==="form"||hold==="statement")prop.byName.get("Specs")!.transform.makeTranslation(0,.157,.099).premultiply(b.byName.get("Head")!.transform).premultiply(turned.copy(at).invert()).scale(v.setScalar(k.who==="khan"?1:0));
+  // From the head to the hand: whatever way it is lying when he takes hold of it, that is how it comes off.
+  if(hold==="hat"){const head=b.byName.get("Head")!.transform;if(k.clip==="slump"||k.since<.8||!k.doff){at.copy(head);k.doff=(k.doff??new T.Matrix4()).copy(hand.transform).invert().multiply(head)}else at.copy(hand.transform).multiply(k.doff)}
   return at.premultiply(m);
 }
 export const prop=(h:string)=>h==="folded"?"prop:umbrella":h==="film"||h==="suit"||h==="influencer"?"prop:phone":"prop:"+h;

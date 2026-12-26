@@ -4,8 +4,8 @@ import { clamp,mix } from "./spatial.ts";
 import type { Story } from "./story.ts";
 
 // What a body can be told to do, and what it can be given to hold. The moves are in poses.ts and the props in troupe.ts.
-export type Clip="sit"|"slump"|"lean"|"arms"|"shrug"|"point"|"wave"|"clap"|"bow"|"kneel"|"write"|"read"|"phone"|"push"|"carry"|"pat"|"listen"|"cheer"|"argue"|"salute"|"reach"|"look";
-export type Hold="umbrella"|"folded"|"clipboard"|"bolt"|"phone"|"camera"|"envelope"|"card"|"cup"|"megaphone"|"case"|"clapper"|"pen"|"keys"|"bill"|"wrench"|"mic"|"photo"|"film"|"sleeve"|"card"|"form"|"can"|"torch"|"account"|"pads"|"record"|"glasses";
+export type Clip="sit"|"slump"|"lean"|"arms"|"shrug"|"point"|"wave"|"clap"|"bow"|"kneel"|"write"|"read"|"phone"|"push"|"carry"|"pat"|"listen"|"cheer"|"argue"|"salute"|"reach"|"look"|"up";
+export type Hold="umbrella"|"folded"|"clipboard"|"bolt"|"phone"|"camera"|"envelope"|"card"|"cup"|"megaphone"|"case"|"clapper"|"pen"|"keys"|"bill"|"wrench"|"mic"|"photo"|"film"|"sleeve"|"card"|"form"|"can"|"torch"|"account"|"pads"|"record"|"glasses"|"statement"|"hat";
 // Where the camera stands, what it looks at and how wide the lens is.
 export type Look=[x:number,y:number,z:number,tx:number,ty:number,tz:number,fov?:number];
 // One shot. It lasts as long as it says, or as long as its lines take. `from` and `to` are asked again every tick, so a shot can follow somebody.
@@ -19,7 +19,9 @@ export type Shot={
   // The parked car whose headlights are on whoever stands in front of it.
   lamp?:string;
   // Words on the picture: a card over black, or a line of type over the shot.
-  card?:string;over?:string;fade?:"in"|"out"|"both"|"black";
+  card?:string;over?:string;
+  // Somebody else filmed this one: old tape, scratched, with this written across the top.
+  tape?:string;fade?:"in"|"out"|"both"|"black";
 };
 export class Film {
   shots:Shot[];hour?:number;i=-1;t=0;len=0;age=0;done=false;

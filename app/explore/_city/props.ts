@@ -459,7 +459,19 @@ function can():Prop{
     g.font=type.replace("@",String(h*.42));g.fillText((p.text??"").toUpperCase(),w/2,h*.4,w*.84);g.font=type.replace("@",String(h*.2));g.fillText("SATURDAY",w/2,h*.75)}}]};
 }
 // Nothing but smoke. It hangs where it was made and says which way he went.
-const smoke=():Prop=>({kit:kit(),moves:true,puffs:[{at:[0,1.3,-4.6],rate:40,as:{vx:0,vy:.25,vz:0,life:3.4,size:.36,grow:.95,color:"#e02a2e",alpha:.3,drag:.6}}]});
+const smoke=():Prop=>({kit:kit(),moves:true,puffs:[{at:[0,1.3,-4.6],rate:32,as:{vx:0,vy:1.5,vz:0,life:2,size:.24,grow:1.9,color:"#e2403f",alpha:.075,drag:.2}}]});
+// Fire. A flame is a puff that is brighter than the lamps, small and quick at the bottom and gone before it is a cloud. The last five are on whoever stands at `burning`.
+const burning:XYZ=[-2.5,.02,-2.9];
+function blaze():Prop{
+  const k=kit(),lit=(at:XYZ,rate:number,size:number,color="#ff7a24",life=.62)=>({at,rate,as:{life,size,grow:-.35,color,glow:.85,alpha:.62,gravity:-1.6,drag:.2,vx:.35,vz:.05}});
+  // What fell off it: a door, a hubcap and two tires.
+  k.put(2.9,.05,-2.1,.7,()=>k.k("plain").box(0,0,0,1.1,.07,.8,"#6b5420"));k.k("plain").cylinder(-3.6,.04,1.1,.24,.05,"#8b919c",14);k.tyres(3.6,.9,2);k.lamp(-.6,1.9,-1.6,3.4);
+  return {kit:k,moves:true,puffs:[
+    ...([[-1.5,.9,.2],[-.8,1.3,-.5],[0,1.5,.4],[.7,1.4,-.4],[1.5,1,.1],[-.2,.8,-1]] as XYZ[]).flatMap(p=>[lit(p,16,.62),lit([p[0]+.2,p[1]-.15,p[2]],9,.34,"#ffc04a")]),
+    ...([[0,.8,0],[-1,1.2,0]] as XYZ[]).map(at=>({at,rate:9,as:{life:2.6,size:.7,grow:1.1,color:"#3a3436",alpha:.3,vy:2.4,vx:.7}})),
+    ...([[0,1.5,.16],[-.26,1.36,.05],[.26,1.36,.05],[-.3,.95,.05],[.1,.7,.14],[-.42,1.7,0],[.42,1.7,0]] as XYZ[]).map(([x,y,z],i)=>lit([burning[0]+x,burning[1]+y,burning[2]+z],34,.2,i%2?"#ffb040":"#ff7a24",.3)),
+  ]};
+}
 const ease=(t:number)=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
 // The top of the stairs on Crown Tower. The walls are thick enough to look like a building and thin enough to have a person inside.
 function hatch():Prop{
@@ -468,6 +480,8 @@ function hatch():Prop{
   k.k("concrete").box(0,2.72,-1.3,3.3,.16,2.9,"#8d8a84");k.box(0,.03,-1.2,1.18,.06,2.4,"#6d6a66");k.k("ribbed").box(1.0,2.98,-1.7,.8,.4,.8,steel);
   // A lamp in a cage over the door, and a frame that has been painted once too often.
   k.k("plain");for(const s of [-1,1])k.box(s*.62,1.06,.03,.08,2.16,.08,"#5a5f6a");k.box(0,2.15,.03,1.32,.09,.08,"#5a5f6a");k.box(0,2.42,.06,.34,.1,.1,dark);k.box(0,2.36,.1,.24,.08,.12,"#ffe2a0",0,220);k.lamp(0,1.9,.9,.5);
+  // The light of the lift behind whoever is standing there, so that he is somebody and not a hole.
+  k.box(0,1.25,-2.38,.86,2.3,.03,"#c98a4a",0,90);for(const s of [-1,1])k.box(s*.5,1.25,-2.34,.07,2.3,.06,"#ffe2a0",0,235);k.box(0,2.06,-1.1,.5,.05,.5,"#ffe9bd",0,235);k.lamp(0,1.75,-.75,1.1);
   k.print(1.08,1.62,.012,.66,.44,sign(["ROOF DOOR","OPENS FROM","THIS SIDE ONLY"],{bg:"#f1e8d2",ink:"#8d2f27",sizes:[1.2,.8,.8]}));k.sandbag(1.32,.4,.3);
   const d=kit();d.k("ribbed").box(.55,1.04,-.03,1.1,2.06,.06,"#a8392f");d.k("plain").box(.55,1.02,.02,1.02,.12,.05,"#8d2f27");d.box(.95,1.02,.06,.1,.2,.08,steel);d.rod([.2,1.32,.05],[1.06,1.32,.05],.03,steel,6);d.print(.55,1.66,.006,.66,.2,sign(["NO WAY BACK"],{bg:"#f2b21b",ink:"#17181c"}));
   return {kit:k,parts:[{kit:d,at:[-.55,.02,0],pose:p=>({yaw:-ease(p.t)*1.9})}]};
@@ -476,7 +490,9 @@ function hatch():Prop{
 function vision():Prop{
   const k=kit(),big=[[0,9.4,13.4],[-12.4,7.8,7.6],[12.4,7.8,7.6]];k.k("plain");
   for(const [x,y,w] of big){const h=w*.5625;k.box(x,y,.22,w+.5,h+.5,.34,dark);k.box(x,y+h/2+.34,.26,w*.6,.14,.5,steel);for(const s of [-1,1])k.rod([x+s*w*.4,y-h/2-.2,.1],[x+s*w*.4,y-h/2-.9,-.1],.06,steel,6)}
-  return {kit:k,screens:big.map(([x,y,w],i)=>({at:[[x,y,.41]] as XYZ[],w,h:w*.5625,px:(i?[320,180]:[640,360]) as [number,number],glow:1.05,key:(p:Pose,t:number)=>(p.t*3.4<i?"off":Math.floor(t*10))+(p.text??""),draw:(g:CanvasRenderingContext2D,w:number,h:number,p:Pose,t:number)=>{if(p.t*3.4<i){g.fillStyle="#0d1018";g.fillRect(0,0,w,h);return}broadcast(g,w,h,t,Math.min(1,(p.t*3.4-i)*1.1),i?"":p.text)}}))};
+  // What they throw on the faces under them.
+  for(const x of [-5,1,7])k.lamp(x,3.8,6,3);
+  return {kit:k,screens:big.map(([x,y,w],i)=>({at:[[x,y,.41]] as XYZ[],w,h:w*.5625,px:(i?[320,180]:[640,360]) as [number,number],glow:1.6,key:(p:Pose,t:number)=>(p.t*3.4<i?"off":Math.floor(t*10))+(p.text??""),draw:(g:CanvasRenderingContext2D,w:number,h:number,p:Pose,t:number)=>{if(p.t*3.4<i){g.fillStyle="#0d1018";g.fillRect(0,0,w,h);return}broadcast(g,w,h,t,Math.min(1,(p.t*3.4-i)*1.1),i?"":p.text)}}))};
 }
 // The roller door at Nana Bolt's. Its foot is at y 0, and it goes up behind the wall over the mouth.
 function roller():Prop{
@@ -580,4 +596,4 @@ function list():Prop{
       if(n){g.fillStyle=paper;g.fillRect(w*.04,y-h*.135,w*.56*Math.min(1,n/big.length),h*.14);put(big.slice(0,n),w*.05,y,h*.17,"#17181c")}if(n>big.length){g.fillStyle=paper;g.fillRect(w*.04,y+h*.015,w*.66*Math.min(1,(n-big.length)/small.length),h*.05);put(small.slice(0,n-big.length),w*.05,y+h*.06,h*.056,"#a03a30",type)}});
   }}]};
 }
-export const props:Record<string,()=>Prop>={stock,list,roller,balloons,torch0:torch,torch1:torch,torch2:torch,torch3:torch,meter,form,can,smoke,pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,row,chart,garage,clapper,roof,dish,hatch,vision,...lesson,...corners(trolley,cover)};
+export const props:Record<string,()=>Prop>={stock,list,roller,balloons,torch0:torch,torch1:torch,torch2:torch,torch3:torch,meter,form,can,smoke,blaze,pads,clue,album,lot,carts,cart,yard,tarps,ferry,light0:()=>light(0),light1:()=>light(1),light2:()=>light(2),light3:()=>light(3),light4:()=>light(4),grid,box,drivein,row,chart,garage,clapper,roof,dish,hatch,vision,...lesson,...corners(trolley,cover)};
