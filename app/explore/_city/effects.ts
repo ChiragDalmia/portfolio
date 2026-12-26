@@ -88,8 +88,9 @@ export function trails(view:Scene,game:Game,dt:number){
     if(s.kind==="plane"){const [w]=axes(c);if(!c.ground)for(const k of [-1,1])if(often(28))air.add({x:c.x+w[0]*k*5-sin,y:c.y+1.5+w[1]*k*5,z:c.z+w[2]*k*5-cos,life:1.3,size:.09,grow:.5,color:"#ffffff",alpha:.32,drag:0});continue}
     // A radiator that was hit steams. A wrecked engine smokes black, and at the worst it burns.
     if(c.harm>.7&&s.kind==="car"&&!c.wet&&(own||x*x+z*z<3600)){
-      const nose=half+.35,px=c.x+sin*nose,pz=c.z+cos*nose,bad=clamp((c.harm-1.1)/1.2);
-      if(often(own?16+bad*16:9))air.add({x:px+r()*.6,y:c.y+.85,z:pz+r()*.6,vx:c.vx*.5+r()*.6,vy:1.3+bad*1.1,vz:c.vz*.5+r()*.6,life:1+bad*.9+Math.random()*.6,size:.16,grow:1+bad*.9,color:bad>.3?"#2c2b2e":"#d9d9dc",alpha:.24+bad*.24,drag:.9});
+      // Next to the lens it would be a white sheet over the picture, so there it is only a wisp.
+      const nose=half+.35,px=c.x+sin*nose,pz=c.z+cos*nose,bad=clamp((c.harm-1.1)/1.2),room=own?1:clamp((Math.hypot(px-view.eye.position.x,pz-view.eye.position.z)-3)/7);
+      if(often((own?16+bad*16:9)*(.15+.85*room)))air.add({x:px+r()*.6,y:c.y+.85,z:pz+r()*.6,vx:c.vx*.5+r()*.6,vy:1.3+bad*1.1,vz:c.vz*.5+r()*.6,life:1+bad*.9+Math.random()*.6,size:.16,grow:1+bad*.9,color:bad>.3?"#2c2b2e":"#d9d9dc",alpha:(.24+bad*.24)*(.3+.7*room),drag:.9});
       if(bad>.75&&often(22))air.add({x:px+r()*.5,y:c.y+.78,z:pz+r()*.5,vx:c.vx*.85+r()*.4,vy:1.8+Math.random(),vz:c.vz*.85+r()*.4,life:.25+Math.random()*.25,size:.16,grow:-.08,color:Math.random()<.5?"#ff8a2a":"#ffc04a",alpha:.8,shape:0,glow:1,drag:.4});
     }
     const sliding=!(own&&f<8||c.id===view.rode&&view.time-view.bump<.7)&&c.ground&&(s.kind==="bike"?slip>5:slip>4.5||c.drift>.55&&f>8);
