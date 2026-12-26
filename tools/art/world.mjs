@@ -70,11 +70,16 @@ async function layer(name){
   for(const [k,b] of Object.entries(files)){writeFileSync(out+name+"."+k+".avif",b);sum+=" "+k+" "+(b.length/1024).toFixed(0)}console.log(name.padEnd(9)+sum);return [files.color.length+files.relief.length,files["s.color"].length+files["s.relief"].length];
 }
 if(only!=="shapes"){let a=0,b=0;for(const name of layers){if(only&&only!=="layers"&&only!==name)continue;const [x,y]=await layer(name);a+=x;b+=y}console.log("surfaces",(a/1024).toFixed(0),"KB, phone",(b/1024).toFixed(0),"KB")}
+// Seams keep a shape from getting simpler. Where they stand in the way, they give.
+function simpler(I,P,att,size,weights,count,error){
+  let o;for(const flags of [[],["Permissive"],["Permissive","Prune"]]){[o]=MeshoptSimplifier.simplifyWithAttributes(I,P,3,att,size,weights,null,count,error,flags);if(o.length<=count*1.25)return o;error*=1.6}
+  return MeshoptSimplifier.simplifySloppy(I,P,3,null,count,.3)[0];
+}
 // Scans keep their own picture, and only as many corners as their outline needs.
 function scanned(k,parts,tris,cell,of,{move=[0,0,0],size=1,turn=0,color="#808080"}={}){
   k.of(of,color);k.put(move,[0,turn,0],size,()=>{for(const p of parts){
     const share=Math.max(60,Math.round(tris*p.I.length/parts.reduce((s,q)=>s+q.I.length,0))),m=p.at,P=new Float32Array(p.P.length),v=new T.Vector3(),q=new T.Matrix3().getNormalMatrix(m);for(let i=0;i<P.length;i+=3)v.fromArray(p.P,i).applyMatrix4(m).toArray(P,i);
-    const [index]=MeshoptSimplifier.simplifyWithAttributes(p.I,P,3,p.N,3,[.4,.4,.4],null,share*3,.05,[]),map=new Map(),base=i=>{if(!map.has(i)){v.fromArray(p.N,i*3).applyMatrix3(q);const s=.006,u=Math.min(1-s,Math.max(s,p.U[i*2])),w=Math.min(1-s,Math.max(s,p.U[i*2+1]));map.set(i,k.corner([P[i*3],P[i*3+1],P[i*3+2]],[v.x,v.y,v.z],[(cell[0]+u)/2,(cell[1]+w)/2]))}return map.get(i)};
+    const index=simpler(p.I,P,p.N,3,[.4,.4,.4],share*3,.05),map=new Map(),base=i=>{if(!map.has(i)){v.fromArray(p.N,i*3).applyMatrix3(q);const s=.006,u=Math.min(1-s,Math.max(s,p.U[i*2])),w=Math.min(1-s,Math.max(s,p.U[i*2+1]));map.set(i,k.corner([P[i*3],P[i*3+1],P[i*3+2]],[v.x,v.y,v.z],[(cell[0]+u)/2,(cell[1]+w)/2]))}return map.get(i)};
     for(let i=0;i<index.length;i+=3)k.tri(base(index[i]),base(index[i+1]),base(index[i+2]))}});
 }
 const centred=parts=>{const b=bounds(parts),c=b.getCenter(new T.Vector3());return parts.map(p=>({...p,at:new T.Matrix4().makeTranslation(-c.x,-b.min.y,-c.z).multiply(p.at)}))};
@@ -110,7 +115,7 @@ async function shapes(small){
     const kits=(own.has(name)?[0,1,2]:[0]).map(l=>{const k=new Kit();f(k,l);k.A=shade(k);return k}),all=new Kit();all.A=[];const lods=[];let from=0;
     for(const k of kits){for(const p of "PNUCWLFA")for(const v of k[p])all[p].push(v);lods.push(k.I.map(i=>i+from));from+=k.P.length/3}
     if(kits.length===1){const P=new Float32Array(all.P),I=new Uint32Array(all.I.length?all.I:lods[0]),att=new Float32Array(all.P.length/3*6);for(let i=0;i<att.length/6;i++){att.set(all.N.slice(i*3,i*3+3),i*6);att.set(all.C.slice(i*3,i*3+3).map(v=>v/255),i*6+3)}
-      const less=(share,error)=>{const [o]=MeshoptSimplifier.simplifyWithAttributes(I,P,3,att,6,[.25,.25,.25,.5,.5,.5],null,Math.max(24,Math.round(I.length*share/3))*3,error,[]);return Array.from(o)};if(small)lods[0]=less(.6,.012);lods.push(less(.3,.03),less(.08,.09))}
+      const less=(share,error)=>Array.from(simpler(I,P,att,6,[.25,.25,.25,.5,.5,.5],Math.max(24,Math.round(I.length*share/3))*3,error));if(small)lods[0]=less(.4,.02);lods.push(less(.3,.03),less(.08,.09))}
     if(small&&lods.length===3&&own.has(name))lods[0]=lods[1];
     // Only the corners somebody uses, in the order they are first asked for.
     const map=new Map(),order=[],same=new Map(),key=i=>[...all.P.slice(i*3,i*3+3).map(v=>v.toFixed(5)),...all.N.slice(i*3,i*3+3).map(v=>v.toFixed(2)),...all.U.slice(i*2,i*2+2).map(v=>v.toFixed(4)),...all.C.slice(i*3,i*3+3).map(Math.round),all.L[i],all.F[i]].join();
