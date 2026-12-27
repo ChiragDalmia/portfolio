@@ -234,7 +234,7 @@ test("a bus or a van that noses up to a stopped car stays on the road",()=>{
 });
 test("a car breaks the shop window it drives into, and a bare wall gives no glass",()=>{
   const drive=(b,u,v,side=0)=>{const g=new Game(city),yaw=b.yaw+side,s=Math.sin(yaw),c=Math.cos(yaw),d=(side?b.w:b.d)/2+7,x=b.x+c*u+s*d,z=b.z-s*u+c*d;g.cars=[];const car=g.car("ram","sedan",x,z,yaw+Math.PI,"#fff");car.y=g.world.floor(x,z,b.base+2);g.enter(car);g.hero.board=undefined;Object.assign(car,{vx:-s*v,vz:-c*v});const out=[];for(let i=0;i<90;i++){g.events.length=0;g.step(dt,{...idle});out.push(...g.events.filter(e=>e.kind==="glass"))}return out};
-  const b=city.buildings.find(b=>b.name==="Sunset 8"),[e,...rest]=drive(b,5.9,20);assert.ok(e&&!rest.length);assert.equal(city.buildings[+e.what],b);assert.ok(e.force>.1);assert.ok(Math.abs(Math.sin(e.yaw-b.yaw))<1e-6&&Math.cos(e.yaw-b.yaw)>0);
+  const b=city.buildings.find(b=>b.name==="The Sunset 8"),[e,...rest]=drive(b,5.9,20);assert.ok(e&&!rest.length);assert.equal(city.buildings[+e.what],b);assert.ok(e.force>.1);assert.ok(Math.abs(Math.sin(e.yaw-b.yaw))<1e-6&&Math.cos(e.yaw-b.yaw)>0);
   assert.ok(Math.abs((e.x-b.x)*Math.sin(b.yaw)+(e.z-b.z)*Math.cos(b.yaw)-b.d/2)<.1,"it is not in the wall");
   assert.equal(drive(b,5.9,5).length,0,"a gentle press broke it");assert.equal(drive(b,0,20,Math.PI).length,0,"the back has no window");
 });

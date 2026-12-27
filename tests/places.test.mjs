@@ -4,7 +4,8 @@ import {createRequire} from "node:module";
 import assert from "node:assert/strict";
 import { idle } from "../city/game.ts";
 import { works } from "../city/guide.ts";
-import { layout } from "../city/rooms.ts";
+import { doors,layout } from "../city/rooms.ts";
+import { firms } from "../city/trade.ts";
 import { plan } from "../city/plan.ts";
 import { Town } from "../city/town.ts";
 import { floors } from "../city/lift.ts";
@@ -34,6 +35,9 @@ test("outside the lamp he stands on a floor with a rail round it, and can go bac
 test("the villa offers nothing that is not there",()=>{
   const t=start(),r=inside(t,"villa");Object.assign(t.game.hero,r.mark("desk"));step(t,2);assert.equal(t.status.prompt,"Talk to the butler");
   assert.ok(!layout("villa").marks.piano,"the piano can be played");assert.ok(t.offers().every(o=>!/counter|piano/.test(o.text)));
+});
+test("every shop that is for sale stands somewhere",()=>{
+  const have=new Set(doors(made).map(d=>d.firm));for(const f of firms)assert.ok(have.has(f.id),f.name+" is nowhere");
 });
 test("no two hotels share a name, and a parcel or a fare goes to a place that is there once",()=>{
   const t=new Town(made),names=made.buildings.filter(b=>b.style==="deco").map(b=>b.name);assert.equal(new Set(names).size,names.length);assert.ok(names.length>40);

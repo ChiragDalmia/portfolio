@@ -26,7 +26,8 @@ const stucco=["#d3aa7e","#b9735c","#dfcaa0","#93a69d","#c79a8d","#a3aebd","#cfb5
 const glassy=["#4b6b7a","#cdbfa9","#6f8f92","#4c5f78","#c9a093"];
 const homes=["#ead9bd","#cbd6cb","#dfbfae","#d5d8df","#efe9dc","#dfc999"];
 const leaves=["#67833f","#748f4a","#5b7640","#7f9650","#8b9558","#6e8848"],shrubs=["#5f7c42","#6f8a4c","#84915a","#5a743f"];
-const hotels="The Conch,Starfish,La Brisa,Avalon Bay,Coral Court,The Tide,Hotel Papaya,Sunset 8,Casa Neón,The Lido,Saltwater,The Gull,Seagrape,Hotel Mambo,Palm Eleven,The Anchor,Blue Lobby,Casa Luna,Driftwood,The Heron,Hotel Sol,Sandbar Inn,Low Tide,The Mirage,Tidewater,Villa Lima,Lazy Crab,The Marlin,Hotel Verano,Seven Palms,Siesta,The Regatta,Sea Urchin,Casa Coco,Moonbeam,The Manatee,Hotel Rumba,Gold Coast,Flotilla,The Osprey,Bay Breeze,Casa Azul,Half Moon,The Snapper,Hotel Amor,Barnacle,Last Resort,The Flotsam,Tangerine,Casa Mar,Sea Legs,The Dolphin,Hotel Uno,Sleepy Eel,The Jetty,Casa Rosa,Night Swim,Pink Pelican,Hotel Hola,Sea Star".split(",");
+// Twelve names that stand once each, and then a first and a last name that never meet twice. The third one is for sale.
+const hotels=["The Conch","Starfish","The Sunset 8","The Avalon Bay","Coral Court","The Tide","Hotel Papaya","La Brisa","Casa Neón","The Lido","Saltwater","The Gull"],first=["Hotel","Casa","Villa","The"],last=["Mambo","Luna","Marlin","Heron","Verano","Coco","Osprey","Flotilla","Rumba","Mirage","Regatta","Sol","Palma","Snapper","Lima","Pelican","Manatee","Amor","Dolphin","Rosa","Tangerine"];
 const shops=["Mango Records","Hot Dang Dogs","Wax & Fin","Taco Volcano","Pawn of the Tide","Cup O' Sun","Lucky Laundry","Neon Nails","Big Fish Sushi","Bao Down","Needle Drop","Rent-a-Raft","Dr. Donut","Cash 4 Clams","Snorkel Shack","The Pickle Bar","Flip Flop Shop","Guava Grill","Tiki Tattoo","Paradise Pawn"];
 export type Work={id:string;title:string};
 
@@ -188,7 +189,7 @@ export function plan(works:Work[]=[]):Plan{
     if(hi-lo>.8)return;
     const turned=Math.abs(Math.sin(yaw))>.5,fw=turned?d:w,fd=turned?w:d,f=(k:number)=>offset({x,z},yaw,0,fd/2+k);
     if(style==="deco"){
-      const name=hotels[buildings.filter(b=>b.style==="deco").length%hotels.length],tall=13+Math.floor(rng()*4)*3.4,b=raise("deco",x,z,fw,fd,tall,yaw,pick(deco),name),neon=pick(["#ff5fa8","#4fe3ff","#ffd34a","#ff9a5c"]),q=f(1.1);
+      const n=buildings.filter(b=>b.style==="deco").length,name=hotels[n]??first[n%4]+" "+last[n%21],tall=13+Math.floor(rng()*4)*3.4,b=raise("deco",x,z,fw,fd,tall,yaw,pick(deco),name),neon=pick(["#ff5fa8","#4fe3ff","#ffd34a","#ff9a5c"]),q=f(1.1);
       sign(name.toUpperCase(),q.x,b.base+5.6,q.z,yaw,1.55,neon,2.4);glows.push({...f(5),y:3,color:neon,r:13});
     }else if(style==="shop"){
       const name=shops[buildings.length%shops.length],b=raise("shop",x,z,fw,fd,7.4+Math.floor(rng()*4)*3.3,yaw,pick(stucco),name),q=f(.78);
