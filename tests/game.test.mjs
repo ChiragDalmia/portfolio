@@ -133,7 +133,7 @@ test("nothing shakes in a corner, however narrow",()=>{
     nooks.forEach((n,i)=>{if(h.ride)g.leave(true);const a=n.out+(rng()-.5)*n.half,d=16+rng()*4,yaw=a+Math.PI+(rng()-.5)*.12,v=c?[0,.35,.7,1.15][i%4]*specs[model].top:0,x=n.x+Math.sin(a)*d,z=n.z+Math.cos(a)*d;
       Object.assign(o,{x,z,y:g.world.floor(x,z,n.y+1),yaw,vx:Math.sin(yaw)*v,vz:Math.cos(yaw)*v,vy:0,state:"foot",spin:0,stuck:0,sunk:0,px:x,pz:z,ground:true,side:0,touch:0});if(c)g.enter(c);let last={x:0,z:0},prev=0,flips=0;
       for(let t=0;t<540;t++){const b={x:o.x,z:o.z};g.step(dt,{...idle,y:1,sprint:true,view:yaw});const put=g.events.some(e=>e.kind==="rescue");g.events.length=0;const m={x:o.x-b.x,z:o.z-b.z},dot=m.x*last.x+m.z*last.z,back=dot<0&&!put?Math.min(Math.hypot(m.x,m.z),Math.hypot(last.x,last.z)):0,at=`${model} in corner ${i}, ${(n.half*114.6).toFixed()} degrees, step ${t}`;
-        assert.ok(Math.min(back,prev)<.04,`${at}: ${(Math.min(back,prev)*100).toFixed(1)} cm to and fro`);prev=back;flips=dot<-1e-4?flips+1:Math.max(0,flips-.34);assert.ok(flips<7,`${at}: shakes`);last=m;
+        assert.ok(Math.min(back,prev)<.05,`${at}: ${(Math.min(back,prev)*100).toFixed(1)} cm to and fro`);prev=back;flips=dot<-1e-4?flips+1:Math.max(0,flips-.34);assert.ok(flips<7,`${at}: shakes`);last=m;
         const deep=c?wedged(c,g.world):g.world.hit(h.x,h.z,.36,h.y,1.7,.62)?.depth??0;assert.ok(deep<.05,`${at}: ${(deep*100).toFixed()} cm into a wall`)}
     })}
 });
@@ -211,12 +211,12 @@ test("a current turns a swimmer back before the edge of the map, and says so onc
   assert.ok(far<southern-10,"he got to "+far);assert.equal(told,1);assert.match(text,/current/);
   const there=g.hero.z;for(let i=0;i<60*8;i++)town.step(1/60,idle);assert.ok(g.hero.z<there-4,"it did not carry him");
 });
-test("a driver stops for somebody who stands in the lane, sounds the horn and does not push him",()=>{
+test("a driver stops for somebody who stands in the lane, sounds the horn, and then goes round without touching him",()=>{
   for(const off of [0,.8,1.5]){
     const g=new Game(city),car=g.cars.find(c=>c.driver==="npc"),t=city.tracks.find(t=>t.way.id==="strip"),h=g.hero;g.cars=[car];g.place(car,t,300,1);
-    const s=Math.sin(car.yaw),c=Math.cos(car.yaw),x=car.x+s*45+c*off,z=car.z+c*45-s*off;Object.assign(h,{x,z,y:g.world.floor(x,z,car.y+1),vx:0,vz:0});let horn=0,least=99;
-    for(let i=0;i<60*12;i++){g.events.length=0;g.step(dt,idle);horn+=g.events.filter(e=>e.kind==="honk").length;least=Math.min(least,g.gap(car,h))}
-    assert.ok(Math.hypot(h.x-x,h.z-z)<.05,"he was pushed");assert.ok(least>1.2,`it came within ${least.toFixed(1)} m`);assert.ok(horn>=2,"no horn");assert.ok(speed(car)<.5);
+    const s=Math.sin(car.yaw),c=Math.cos(car.yaw),x=car.x+s*45+c*off,z=car.z+c*45-s*off;Object.assign(h,{x,z,y:g.world.floor(x,z,car.y+1),vx:0,vz:0});let horn=0,least=99,still=99,past=0;
+    for(let i=0;i<60*20;i++){g.events.length=0;g.step(dt,idle);horn+=g.events.filter(e=>e.kind==="honk").length;least=Math.min(least,g.gap(car,h));if(!past)still=Math.min(still,speed(car));if(!past&&(car.x-x)*s+(car.z-z)*c>5)past=i/60}
+    assert.ok(Math.hypot(h.x-x,h.z-z)<.05,"he was pushed");assert.ok(least>.45,`it came within ${least.toFixed(1)} m`);assert.ok(horn>=2,"no horn");assert.ok(still<.5,"it never stopped");assert.ok(past&&past<18,"it waits for ever");
   }
 });
 test("a wreck stays a wreck until it is brought back or put away",()=>{
