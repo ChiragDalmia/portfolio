@@ -1,3 +1,4 @@
+import type { Command } from "./game.ts";
 import { up } from "./rooms.ts";
 import { clamp } from "./spatial.ts";
 import { rides,type Spot,type Town } from "./town.ts";
@@ -13,8 +14,10 @@ export class Lift {
   get high(){const k=ease((this.time-1.6)/4.4);return this.up?k:1-k}
   get floor(){return Math.round(1+(floors-1)*this.high)}
   get moving(){return this.time>1.6&&this.time<6}
-  step(dt:number){
-    const g=this.town.game,was=this.time,at=(t:number)=>was<t&&this.time>=t;this.time+=dt;if(at(.5)||at(6.3))g.emit("start",g.hero,.4,"slide");if(at(6.1))g.emit("start",g.hero,.5,"lift");this.town.room!.hum=this.moving?1:.2;
+  step(dt:number,cmd:Command){
+    const g=this.town.game,was=this.time,at=(t:number)=>was<t&&this.time>=t;this.time+=dt;if(at(.5)||at(6.3))g.emit("start",g.hero,.4,"slide");if(at(6.1))g.emit("start",g.hero,.5,"lift");const r=this.town.room!,h=g.hero,p=r.local(h);r.hum=this.moving?1:.2;
+    // The doors stand open at the end of it, and walking through them is enough.
+    if(this.time>7&&p.z<.7&&Math.abs(p.x)<1&&Math.hypot(cmd.x,cmd.y)>.2&&Math.cos(h.yaw-r.yaw)<-.5)this.spots()[0].go();
   }
   spots():Spot[]{const {town:t}=this;return this.time<7?[]:[{...t.room!.at(0,1.5),r:4,text:this.up?"Step out onto the roof":"Step out into the lobby",go:()=>{
     if(this.up){const s=t.plan.spots.lift;t.exit({x:s.x,z:s.z,y:s.y,yaw:s.yaw});return}

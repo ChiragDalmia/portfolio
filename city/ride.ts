@@ -307,7 +307,7 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
     if(h){const hard=-(b.vx*h.nx+b.vz*h.nz);bounce(b,h.nx,h.nz,h.depth);if(plane&&hard>13)wreck(b);press.push([h.nx,h.nz,.05]);any=true;if(k*input.go>0&&!pass&&was&&!boat&&!plane)scrape(b,world,s,h.nx,h.nz,k,input,dt,hard)}
   }if(!any)break}
   // The corners of a body reach further than the circles inside it, so it settles clear of the wall it was driven into.
-  const end=s.spots[s.spots.length-1]+s.r;if(s.kind==="car"&&!input.go&&world.hit(b.x,b.z,end+.3,b.y,s.tall,.75))for(const k of [1,-1])for(const side of [1,-1]){
+  const end=s.spots[s.spots.length-1]+s.r;if(s.kind==="car"&&!input.go&&Math.hypot(b.vx,b.vz)<3&&world.hit(b.x,b.z,end+.3,b.y,s.tall,.75))for(const k of [1,-1])for(const side of [1,-1]){
     const o=.34,f=(end-o)*k,l=(s.r*.96-o)*side,rx=Math.sin(b.yaw)*f+Math.cos(b.yaw)*l,rz=Math.cos(b.yaw)*f-Math.sin(b.yaw)*l,h=world.hit(b.x+rx,b.z+rz,o,b.y,s.tall,.75);if(!h)continue;
     const {x,z,yaw}=b,deep=wedged(b,world,s)+.002,hard=-(b.vx*h.nx+b.vz*h.nz),step=Math.min(h.depth,.03);b.x+=h.nx*step;b.z+=h.nz*step;
     if(wedged(b,world,s)>deep)Object.assign(b,{x,z,yaw});else if(hard>3)bounce(b,h.nx,h.nz,0);

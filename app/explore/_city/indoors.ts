@@ -10,11 +10,12 @@ import { GLOW,PAINT,STEEL,Solid } from "./decor";
 import { Interior } from "./interior";
 import { font,picture,sheet,signage,wording } from "./lettering";
 import type { Scenery } from "./scenery";
+import type { Vehicles } from "./vehicles";
 import { cityMaterial,type CityLight } from "./facade";
 import { geometry } from "./rig";
 import { common } from "./shading";
 
-const cm=.01,bare=()=>{const k=new Mesh();k.box(0,0,0,.1,.1,.1,"#ffffff");return geometry(k.build())};
+const stand=new T.Matrix4(),cm=.01,bare=()=>{const k=new Mesh();k.box(0,0,0,.1,.1,.1,"#ffffff");return geometry(k.build())};
 const flat:XYZ[]=[[0,1,0],[0,1,0],[0,1,0],[0,1,0]];
 // A flat lot with nothing on it, from its middle front, and how low the tar lies over it.
 export const lot={x:-72,y:1.32,z:498,yaw:Math.PI};
@@ -29,11 +30,11 @@ class Cabin {
     const mesh=(k:Solid,z:number)=>{const m=new T.Mesh(k.build(),goods);m.frustumCulled=false;m.position.z=z;this.group.add(m);return m},leaf=(s:number)=>{const k=new Solid().of(PAINT,"#b08c55",.34).box(0,0,0,1.12,1.02,.05,.006).box(0,1.86,0,1.12,.66,.05,.006);for(const e of [-1,1])k.box(e*.34,1.02,0,.44,.84,.05,.006);return k.of(STEEL,"#8f8576",.3).box(-s*.545,0,.03,.03,2.52,.02,.004)};
     this.leaves=[-1,1].map(s=>mesh(leaf(s),-.05));this.shaft=mesh(new Solid().of(PAINT,"#17181c",.9).box(0,0,0,2.3,2.6,.02,.002),-.13);this.slab=mesh(new Solid().of(PAINT,"#5d564c",.9).box(0,0,0,2.3,.3,.02,.002).of(GLOW,"#ffd9a0",.4,5).box(0,-.12,0,2.3,.07,.02,.002),-.11);
     const sign=new T.Mesh(new T.PlaneGeometry(.72,.27),new T.ShaderMaterial({uniforms:{...light,map:{value:this.t}},vertexShader:"varying vec2 uv0;void main(){uv0=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:`varying vec2 uv0;uniform sampler2D map;${common} void main(){gl_FragColor=emit(pow(texture2D(map,uv0).rgb,vec3(2.2))*1.6,1.);}`}));
-    sign.position.set(0,2.77,.05);this.group.add(sign);
+    sign.position.set(0,3.4,.05);for(const m of [...this.leaves,this.shaft,this.slab])m.scale.y=1.27;this.group.add(sign);
   }
   update(l:Lift){
     const way=l.moving||l.time<1.6?l.up?"\u25b2 ":"\u25bc ":"",text=way+l.floor;for(const [i,m] of this.leaves.entries())m.position.x=(i?1:-1)*(1.66-l.shut*1.1);
-    this.shaft.visible=this.slab.visible=l.shut>.98;this.slab.position.y=2.5-l.high*27/3%1*2.6;if(this.text===text)return;
+    this.shaft.visible=this.slab.visible=l.shut>.98;this.slab.position.y=3.17-l.high*27/3%1*3.3;if(this.text===text)return;
     this.text=text;const g=this.c.getContext("2d")!;g.fillStyle="#141210";g.fillRect(0,0,256,96);g.fillStyle="#ffb04a";g.font=font(80);g.textAlign="center";g.textBaseline="middle";g.fillText(text,128,52);this.t.needsUpdate=true;
   }
   dispose(){for(const m of this.group.children as T.Mesh[])m.geometry.dispose();this.t.dispose()}
@@ -67,7 +68,7 @@ export class Indoors {
       for(const c of this.scenery.chunks as Caster[]){if(c.trim||Math.hypot(c.position.x-lot.x,c.position.z-lot.z)>(this.scenery.small?260:460))continue;const o=new T.Mesh(c.geometry,c.material);o.position.copy(c.position);o.scale.copy(c.scale);o.onBeforeRender=()=>o.geometry.setDrawRange(0,Infinity);this.town.add(o)}
       const k=new Mesh();this.grounds(k);this.yardage.geometry=geometry(k.build());paint([{text:"SAFE ENOUGH",x:-6,z:-2.92,y:3.46,yaw:0,h:.75,color:"#1f6f73",glow:0,wide:6,back:"#fff7e8"}],this.group);
       paint([{text:"SILENCE. SOMEBODY IS TRYING.",x:-2,z:49.68,y:5.5,yaw:Math.PI,h:.42,color:"#fff7e8",glow:0},...marking.map(([text,x,row])=>({text,x:x-.34,y:.6+row*.7+1.3,z:51+row*1.5-.4,yaw:Math.PI,h:.5,color:"#24304a",glow:0}))],this.dress);
-    }else if(kind!=="lift")paint([{text:kind==="school"?"SAFE ENOUGH":door.name.toUpperCase(),x:0,z:l.d-.14,y:b.y,yaw:Math.PI,h:b.h,color:bright(l.trim)?"#24304a":"#fff7e8",glow:.4,wide:b.wide,back:l.trim},...l.labels.map(o=>({...o,x:-o.x,yaw:0,glow:.3}))],this.group);
+    }else if(kind!=="lift")paint([{text:kind==="school"?"SAFE ENOUGH":door.name.toUpperCase(),x:0,z:l.round?l.d/2-1.16:l.d-.14,y:b.y,yaw:Math.PI,h:b.h,color:bright(l.trim)?"#24304a":"#fff7e8",glow:.4,wide:b.wide,back:l.trim},...l.labels.map(o=>({...o,x:-o.x,yaw:0,glow:.3}))],this.group);
     return true;
   }
   roof(room:Room){this.inner.take(this.renderer,this.scene,this.outside,room,World.of(room.plan),room.door.y)}
@@ -75,7 +76,7 @@ export class Indoors {
   lobby(){const {group,inner}=this,r=group.rotation.y,p=offset(group.position,r,0,18.3);inner.shoot(this.renderer,this.scene,[group],p.x,up+1.6,p.z,r);inner.lobby=true;inner.paint.uniforms.stand.value=-.9;inner.paint.uniforms.seen.value.w=16.6}
   // While the doors are shut the picture behind them is changed for wherever it is going. Called while the light still belongs to the street.
   ride(l:Lift){
-    this.cabin.update(l);const w=1.1*(1-l.shut);(this.inner.paint.uniforms.panes.value as T.Vector4[])[0].set(-w,w,0,2.5);if(l.time<2.5||this.cabin.seen===l||!this.room)return;this.cabin.seen=l;
+    this.cabin.update(l);const w=1.1*(1-l.shut);(this.inner.paint.uniforms.panes.value as T.Vector4[])[0].set(-w,w,0,3.2);if(l.time<2.5||this.cabin.seen===l||!this.room)return;this.cabin.seen=l;
     if(l.up){const was=this.outside.map(o=>o.visible);for(const o of this.outside)o.visible=true;this.roof(this.room);this.outside.forEach((o,i)=>{o.visible=was[i]});return}
     const own=this.room,r=new Room(own.plan,own.door,"crown");this.cabin.group.visible=false;this.inner.set(r,"CROWN TOWER");this.shine(r);this.lobby();this.inner.set(own,"CROWN TOWER");this.cabin.group.visible=true;
   }
@@ -125,6 +126,10 @@ export class Indoors {
     for(const [x,z,n] of [[29.9,16.5,4],[29.9,17.7,3],[29.9,18.9,4],[-29.9,14,3],[-29.9,15.2,4],[-29.9,22,2],[12,44.7,3],[13.2,44.7,2],[-20,44.7,4],[-21.2,44.7,3],[9,1.3,3],[10.2,1.3,2]])for(let i=0;i<n;i++){k.cylinder(x,i*.27+.13,z,.5,.26,i===n-1?"#fff7e8":"#24262c",14);k.disc(x,i*.27+.265,z,.5,.5,"#15161a",10)}
     // The town they are not allowed out into yet: palms, then roofs, then towers.
     for(let i=0;i<26;i++){const a=(i+.5)/26*Math.PI*2,r=52+i*37%23,x=Math.sin(a)*r*1.15,z=25+Math.cos(a)*r;if(Math.abs(x)<44&&z>-14&&z<62)continue;const h=6+i*5%4,bend=(i%3-1)*.7;k.rod([x,-.1,z],[x+bend,h*.6,z],.2,"#8a6340",6);k.rod([x+bend,h*.6,z],[x+bend*1.6,h,z],.16,"#8a6340",6);for(let j=0;j<8;j++){const b=j*.785+i,s=Math.sin(b),c=Math.cos(b),o=(d:number,y:number,w=0):XYZ=>[x+bend*1.6+s*d+c*w,h+y,z+c*d-s*w];for(const e of [1,-1])k.face(e>0?[o(0,0),o(1.3,.5,.34),o(2.9,-.7),o(1.3,.5,-.34)]:[o(1.3,.5,-.34),o(2.9,-.7),o(1.3,.5,.34),o(0,0)],j%2?leaf:"#3f7f58")}}
+  }
+  // The plane that is in for a check is a real one, with its nose to the door. The clock it gets steps by whole turns of the propeller, which stands still that way.
+  hangar(v:Vehicles,time:number){
+    const r=this.room,t=r?.layout.things.find(t=>t.as==="craft");if(!r||!t)return;const p=r.at(t.x,t.z-.7);v.extra("bay","plane",stand.makeRotationY(r.yaw+Math.PI).setPosition(p.x,up+.39,p.z),"#9a6be0",Math.floor(time*20/Math.PI)*Math.PI/20,2);
   }
   // The same good light at any hour: a high warm lamp over his shoulder, and a room dark enough for the door to be the brightest thing in it.
   shine(room=this.room){

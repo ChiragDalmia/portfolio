@@ -33,7 +33,7 @@ test("a room that does something else does not sell colours",()=>{
   for(const name of ["Tiki Tattoo","Disco Dentist"]){const {town,g,open}=inside(name);open();assert.ok(!town.menu.rows.some(r=>/colour/i.test(r.text)||/\$/.test(r.value??"")),name+" takes money for nothing");town.menu.rows[0].act();assert.ok(town.note);assert.equal(g.cash,500);assert.equal(town.look,0)}
 });
 test("what he buys to eat is in his hand, he walks off with it, and a car ends the meal",()=>{
-  for(const [name,what,clip] of [["Guava Grill","food","drink"],["Cup O' Sun","drink","drink"],["Lucky Laundry","parcel","carry"]]){
+  for(const [name,what,clip] of [["Guava Grill","food","drink"],["Dr. Donut","drink","drink"],["Lucky Laundry","parcel","carry"]]){
     const {town,b,g,open}=inside(name),h=g.hero;open();town.menu.rows[0].act();b.wait(.2);assert.equal(town.meal?.what,what,name);assert.equal(h.clip,clip);
     town.exit();b.wait(.5);const at={x:h.x,z:h.z};for(let i=0;i<60;i++)b.step({y:1,view:h.yaw});assert.ok(gap(h,at)>1.5,"he is held still");assert.equal(h.clip,clip);
     b.wait(12);assert.equal(town.meal,undefined);assert.equal(h.clip,undefined,name+" never leaves his hand");

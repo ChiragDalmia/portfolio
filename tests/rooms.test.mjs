@@ -9,12 +9,14 @@ import {Room,board,layout} from "../city/rooms.ts";
 import {Town,rides} from "../city/town.ts";
 const load=async file=>{const o=await build({entryPoints:[new URL("../app/explore/_city/"+file,import.meta.url).pathname.replace(/^\/(\w:)/,"$1")],bundle:true,write:false,format:"cjs",platform:"node",logLevel:"error",external:["three","./wing"]});const m={exports:{}};new Function("module","exports","require",o.outputFiles[0].text)(m,m.exports,createRequire(import.meta.url));return m.exports};
 const {Solid,pieces}=await load("decor.ts");
-const kinds=["records","food","cafe","pawn","salon","gear","laundry","hotel","project","crown","garage","villa","courier","light","hangar","park","school","mango","cup","taco","raft","sunset"];
-const shown=(kind,seed)=>{const l=layout(kind,seed);return l.things.map(t=>{const k=new Solid(),name=t.as??(t.round?"tub":"box");if(name!=="guitar"){assert.ok(pieces[name],kind+" has no piece called "+name);k.at(-t.x,t.y,t.z);pieces[name](k,t,{kind,r:()=>.4,h:l.h,seed})}return {t,name,k,l}})};
+const kinds=["records","food","cafe","pawn","salon","gear","laundry","hotel","project","crown","garage","villa","courier","light","hangar","park","school","mango","cup","taco","raft","sunset","dentist","tattoo"];
+const shown=(kind,seed,name="")=>{const l=layout(kind,seed,name);return l.things.map(t=>{const k=new Solid(),name=t.as??(t.round?"tub":"box");if(name!=="guitar"){assert.ok(pieces[name],kind+" has no piece called "+name);k.at(-t.x,t.y,t.z);pieces[name](k,t,{kind,r:()=>.4,h:l.h,seed})}return {t,name,k,l}})};
 const span=(p,i)=>{let lo=1e9,hi=-1e9;for(let j=i;j<p.length;j+=3){lo=Math.min(lo,p[j]);hi=Math.max(hi,p[j])}return [lo,hi]};
 test("whatever you bump into in a room is seen there",()=>{
   for(const kind of kinds)for(let seed=0;seed<7;seed++){const all=shown(kind,seed);for(const {t,name,k,l} of all){
     assert.ok(k.p.every(Number.isFinite)&&Math.max(-1,...k.i)<k.count,kind+" "+name);
+    // The wall of a round room is drawn by the room, and the plane in the hangar is a plane.
+    if(t.turn&&l.round||name==="craft")continue;
     if(name==="none"){if(t.solid)assert.ok(all.some(o=>o.k.count&&Math.abs(o.t.x-t.x)<1.6&&Math.abs(o.t.z-t.z)<1.6),kind+" has something nobody can see at "+t.x+", "+t.z);continue}
     if(!t.solid)continue;const [x0,x1]=span(k.p,0),[y0,y1]=span(k.p,1),[z0,z1]=span(k.p,2);
     assert.ok(x0<-t.x-t.w*.25+.12&&x1>-t.x+t.w*.25-.12&&z0<t.z-t.d*.25+.12&&z1>t.z+t.d*.25-.12,kind+" "+name+" is narrower than what stops him");
@@ -25,13 +27,13 @@ test("whatever you bump into in a room is seen there",()=>{
 test("no lamp floats and no room is without one",()=>{
   for(const kind of kinds){const all=shown(kind,1),lamps=all.filter(o=>["lamp","chandelier"].includes(o.name));assert.ok(lamps.length,kind+" is dark");for(const {k,l,t} of lamps)assert.ok(Math.abs(span(k.p,1)[1]-l.h)<.1,kind+" has a lamp that hangs on nothing at "+t.x+", "+t.z)}
 });
-test("from the door the name over the counter reads under every lamp",()=>{
+test("from the door the name over the counter reads under every lamp and past everything that stands or hangs in the room",()=>{
   for(const kind of kinds)for(let seed=0;seed<7;seed++){
     const all=shown(kind,seed),{l}=all[0],b=board(l),eye=[0,2.92,-2.45];
-    for(const {k,name} of all)if(name==="lamp"||name==="chandelier"){
-      // Where the lamp is seen against the wall the name hangs on.
+    for(const {k,name} of all)if(k.count&&name!=="column"&&!l.sign){
+      // Where it is seen against the wall the name hangs on.
       let x0=9,x1=-9,y0=9,y1=-9;for(let i=0;i<k.p.length;i+=3){const t=(l.d-eye[2])/(k.p[i+2]-eye[2]),x=k.p[i]*t,y=eye[1]+(k.p[i+1]-eye[1])*t;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
-      assert.ok(x0>b.wide/2||x1<-b.wide/2||y0>b.y+b.h*.5,kind+" has a lamp in front of its name");
+      assert.ok(x0>b.wide/2||x1<-b.wide/2||y0>b.y+b.h*.5||y1<b.y-b.h*.5,kind+" has a "+name+" in front of its name");
     }
   }
 });
@@ -75,4 +77,29 @@ test("in the lift the camera keeps a fair way off and never closer than the wall
   rides.take(town,true);const {game,room}=town,{hero:h}=game,l=new Lens(game);let near=9;
   for(const x of [-1.6,0,1.6])for(const z of [.5,2,3.5])for(let a=0;a<12;a++){Object.assign(h,room.at(x,z),{yaw:room.yaw+a*Math.PI/6,vx:0,vz:0});l.still=true;l.pitch=.24;l.yaw=h.yaw;l.hold=9;for(let i=0;i<40;i++)l.update(game,1/60,1.6,false,room);near=Math.min(near,Math.hypot(l.x-h.x,l.y-h.y-1.2,l.z-h.z));const q=room.local(l);assert.ok(Math.abs(q.x)<4.5&&q.z>-2&&q.z<6.4&&l.y<203.1,"it left the shaft")}
   assert.ok(near>1.5,"only "+near.toFixed(2)+" m");town.empty();
+});
+test("nothing he can see at the height of his legs and chest lets him walk through it",()=>{
+  for(const d of rooms.map(l=>l)){
+    const room=new Room(town.plan,d),l=room.layout;for(const t of l.things){
+      const name=t.as??(t.round?"tub":"box");if(["rug","none","craft","guitar","reach"].includes(name))continue;const k=new Solid();k.at(-t.x,t.y,t.z);pieces[name](k,t,{kind:room.kind,r:()=>.4,h:l.h,trim:l.trim,seed:1});
+      for(let i=0;i<k.p.length;i+=3){
+        const [x,y,z]=[k.p[i],k.p[i+1],k.p[i+2]];if(y<.35||y>1.6||z>l.d-.45||z<.45||Math.abs(x)>l.w/2-.45)continue;const p=room.at(-x,z);
+        assert.ok(room.world.hit(p.x,p.z,.34,room.y+.02,1.7,.2),d.name+" lets him through its "+name+" at "+(-x).toFixed(1)+", "+z.toFixed(1)+", "+y.toFixed(1)+" up");
+      }
+    }
+  }
+});
+test("whoever sits, sits on something and stays there, and nobody else stands in the furniture",()=>{
+  let sat=0;
+  for(const d of rooms){
+    town.enter(d);const r=town.room,g=town.game;for(let i=0;i<40;i++)town.step(1/30,idle);
+    for(const a of g.actors){const p=r.local(a);if(a.clip==="sit"){sat++;assert.equal(a.state,"still");assert.ok(r.layout.things.some(t=>["sofa","stool","barstool","bench"].includes(t.as)&&Math.abs(t.x-p.x)<t.w/2&&Math.abs(t.z-p.z)<t.d/2),d.name+" has somebody sitting on air");assert.ok(a.y-r.y<.5,d.name+" has somebody standing on a seat")}
+      else assert.ok(!r.world.hit(a.x,a.z,.2,a.y+.02,1.7,.2),d.name+" has "+a.name+" standing in the furniture")}
+    town.exit();
+  }
+  assert.ok(sat>20,"hardly anybody sits");
+});
+test("the lift lets him out when he walks through its open doors, and not before",()=>{
+  town.enter(town.doors.find(d=>d.kind==="crown"));rides.take(town,true);const walk={...idle,y:1,view:town.room.yaw+Math.PI};
+  for(let i=0;i<30*4;i++)town.step(1/30,walk);assert.ok(town.lift,"he walked out between two floors");for(let i=0;i<30*5&&town.room;i++)town.step(1/30,walk);assert.ok(!town.room&&town.game.hero.y>90);
 });

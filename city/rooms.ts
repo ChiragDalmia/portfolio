@@ -3,13 +3,15 @@ import { firms } from "./trade.ts";
 import { hash,offset,type Point } from "./spatial.ts";
 import { kinds,styles,type Kind } from "./trades.ts";
 import { World } from "./world.ts";
+import type { Actor } from "./game.ts";
+import type { Town } from "./town.ts";
 export type { Kind } from "./trades.ts";
 
 // Every named building has a door, and behind it a room of its own high above the city, out of everybody's way.
 export type Door=Point&{id:number;name:string;kind:Kind;firm:string;yaw:number;y:number;building:Building;only?:boolean};
 // One solid or painted box. x runs to the right of whoever walks in, z runs into the room, y is where it starts. "as" names what is really seen there.
-export type Thing={x:number;z:number;y:number;w:number;h:number;d:number;color:string;glow:number;solid:boolean;round:boolean;as?:string;top?:string;n?:number};
-export type Layout={w:number;d:number;h:number;floor:string;wall:string;trim:string;things:Thing[];desk:Point;clerk:[kind:string,x:number,z:number];marks:Record<string,Point>;labels:Label[]};
+export type Thing={turn?:number;x:number;z:number;y:number;w:number;h:number;d:number;color:string;glow:number;solid:boolean;round:boolean;as?:string;top?:string;n?:number};
+export type Layout={w:number;d:number;h:number;floor:string;wall:string;trim:string;things:Thing[];desk:Point;clerk:[kind:string,x:number,z:number];marks:Record<string,Point>;labels:Label[];round?:number;sign?:{y:number;h:number;wide:number}};
 // Words for whoever stands behind the counter.
 export type Label=Point&{text:string;y:number;h:number;color:string};
 export const up=200;
@@ -32,35 +34,29 @@ export function doors(plan:Plan):Door[]{
   const old=made.get(plan);if(old)return old;
   const w=World.of(plan),out:Door[]=[];
   for(const b of plan.buildings)if(b.name){const p=step(b);out.push({id:out.length,name:b.name,kind:styles[b.style]??kinds[b.name]??"gear",firm:"",yaw:b.yaw,...p,y:w.floor(p.x,p.z,b.base+1.2,.6),building:b})}
-  // A business is the nearest shop of its name that faces a street, not an alley.
-  const far=(d:Door)=>Math.hypot(d.x-82,d.z+279)+(open(w,d,d.yaw)<9?400:0);
-  for(const f of firms){const l=out.filter(d=>d.name===f.name).sort((p,q)=>far(p)-far(q))[0];if(l){l.firm=f.id;l.kind=f.id as Kind}}
+  for(const f of firms){const l=out.find(d=>d.name===f.name);if(l){l.firm=f.id;l.kind=f.id as Kind}}
   for(const d of out)d.only=out.filter(o=>o.name===d.name).length<2;made.set(plan,out);return out;
 }
 // The name over the counter: how high its middle hangs, how tall it is and how wide its board.
-export const board=({w,h}:Pick<Layout,"w"|"h">)=>h>4.5?{y:h-.75,h:.62,wide:w*.62}:{y:h-.46,h:.4,wide:w*.45};
+export const board=({w,h,sign}:Pick<Layout,"w"|"h"|"sign">)=>sign??(h>4.5?{y:h-.75,h:.62,wide:w*.62}:{y:h-.46,h:.4,wide:w*.45});
 // Who comes in to look round, by what there is to see. The same two are always in the same shop, so they can be ready before the door opens.
-const trades:Partial<Record<Kind,string>>={
-  records:"dancer skater surfer tourist influencer",food:"foodie tourist suit retiree kid",taco:"foodie skater surfer tourist",cafe:"influencer foodie suit yogi tourist",cup:"suit influencer retiree foodie",mango:"yogi influencer gym tourist",pawn:"tourist retiree skater suit detector",
-  salon:"influencer dancer suit tourist retiree",gear:"surfer tourist kid yogi skater gym",raft:"surfer tourist kid lifeguard",laundry:"retiree skater foodie gym",hotel:"tourist suit influencer retiree",crown:"suit influencer foodie",sunset:"dancer influencer suit foodie",courier:"suit retiree tourist",hangar:"tourist suit detector",
-};
 export function callers(d:Door,kind:Kind=d.kind):[id:string,kind:string][]{
-  const l=trades[kind]?.split(" ");if(!l)return [];const n=hash(d.id,d.name+"caller"),a=n%l.length,b=(a+1+(n>>>8)%(l.length-1))%l.length;return [a,b].map((k,i)=>["guest:"+d.id+":"+i,l[k]]);
+  const l=furniture.trades?.[kind]?.split(" ");if(!l)return [];const n=hash(d.id,d.name+"caller"),a=n%l.length,b=(a+1+(n>>>8)%(l.length-1))%l.length;return [a,b].map((k,i)=>["guest:"+d.id+":"+i,l[k]]);
 }
 export const leaf="#4f9a6c";
 // What stands in each kind of room is in furniture.ts and follows the first picture. No door opens before it.
-export const furniture:{plan?:(kind:Kind,seed:number,name:string)=>Layout}={};
+export const furniture:{plan?:(kind:Kind,seed:number,name:string)=>Layout;trades?:Partial<Record<Kind,string>>;guests?:(t:Town,r:Room)=>Actor[]}={};
 const store=new Map<string,Layout>();
 export function layout(kind:Kind,seed=0,name=""):Layout{
   const key=kind+seed%7+name;let l=store.get(key);if(!l){l=furniture.plan!(kind,seed%7,name);store.set(key,l)}return l;
 }
 export class Room {
-  plan:Plan;door:Door;kind:Kind;layout:Layout;world:World;yaw:number;y=up;hum=.12;
+  plan:Plan;door:Door;kind:Kind;layout:Layout;world:World;yaw:number;y=up;hum=.12;keep?:()=>void;
   constructor(plan:Plan,door:Door,kind:Kind=door.kind){
     this.plan=plan;this.door=door;this.kind=kind;this.yaw=door.yaw+Math.PI;const l=this.layout=layout(kind,hash(door.id,door.name),door.name);
-    const blocks:Block[]=[],put=(x:number,z:number,w:number,d:number,base:number,top:number,k:Block["kind"]="wall")=>{const p=this.at(x,z);blocks.push({kind:k,...p,w,d,yaw:this.yaw,base:up+base,top:up+top,rise:0})};
+    const blocks:Block[]=[],put=(x:number,z:number,w:number,d:number,base:number,top:number,k:Block["kind"]="wall",turn=0)=>{const p=this.at(x,z);blocks.push({kind:k,...p,w,d,yaw:this.yaw+turn,base:up+base,top:up+top,rise:0})};
     put(0,l.d/2,l.w+2,l.d+2,-2,0,"deck");for(const s of [-1,1])put(s*(l.w/2+1),l.d/2,2,l.d+4,-2,l.h+4);put(0,-1,l.w+4,2,-2,l.h+4);put(0,l.d+1,l.w+4,2,-2,l.h+4);
-    for(const t of l.things)if(t.solid)put(t.x,t.z,t.w,t.d,t.y,t.y+t.h);
+    for(const t of l.things)if(t.solid)put(t.x,t.z,t.w,t.d,t.y,t.y+t.h,"wall",t.turn);
     this.world=new World({heights:plan.heights,blocks});
   }
   at(x:number,z:number):Point{return offset(this.door,this.yaw,-x,z)}

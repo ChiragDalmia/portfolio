@@ -5,6 +5,7 @@ import { extras,places,shows,squares,tops,type Late,type Tools } from "./places.
 import { mooring,paints,props,type PropKind } from "./props.ts";
 import { nearestAlong,along,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,street,junctions,track,ways,west,type Track } from "./land.ts";
 import type { Stock } from "./stock.ts";
+import { stock } from "./trades.ts";
 import { specs } from "./ride.ts";
 
 // Everything that stands in the city, from one seed, so nothing about the map has to be downloaded.
@@ -28,7 +29,8 @@ const homes=["#ead9bd","#cbd6cb","#dfbfae","#d5d8df","#efe9dc","#dfc999"];
 const leaves=["#67833f","#748f4a","#5b7640","#7f9650","#8b9558","#6e8848"],shrubs=["#5f7c42","#6f8a4c","#84915a","#5a743f"];
 // Twelve names that stand once each, and then a first and a last name that never meet twice. The third one is for sale.
 const hotels=["The Conch","Starfish","The Sunset 8","The Avalon Bay","Coral Court","The Tide","Hotel Papaya","La Brisa","Casa Neón","The Lido","Saltwater","The Gull"],first=["Hotel","Casa","Villa","The"],last=["Mambo","Luna","Marlin","Heron","Verano","Coco","Osprey","Flotilla","Rumba","Mirage","Regatta","Sol","Palma","Snapper","Lima","Pelican","Manatee","Amor","Dolphin","Rosa","Tangerine"];
-const shops=["Mango Records","Hot Dang Dogs","Wax & Fin","Taco Volcano","Pawn of the Tide","Cup O' Sun","Lucky Laundry","Neon Nails","Big Fish Sushi","Bao Down","Needle Drop","Rent-a-Raft","Dr. Donut","Cash 4 Clams","Snorkel Shack","The Pickle Bar","Flip Flop Shop","Guava Grill","Tiki Tattoo","Paradise Pawn"];
+// What the shops in the grid sell, in the order they are built.
+const trade="01513264110523515173";
 export type Work={id:string;title:string};
 
 const slab:Record<string,number>={shop:.32,deco:.4,tower:.4,mansion:.45};
@@ -36,6 +38,7 @@ const slab:Record<string,number>={shop:.32,deco:.4,tower:.4,mansion:.45};
 export const box=(t:Track)=>{let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(let i=0;i<t.n;i++){a=Math.min(a,t.x[i]);b=Math.max(b,t.x[i]);c=Math.min(c,t.z[i]);d=Math.max(d,t.z[i])}return [a,b,c,d]};
 const only:Record<string,boolean>={influencer:false,yogi:false,detector:true,preacher:true,mime:true,goon:true,cop:true,mechanic:true,crew:true,sailor:true};
 export function plan(works:Work[]=[]):Plan{
+  const sold:number[]=[];
   const rng=random(5105),pick=<V,>(l:V[],r=rng())=>l[Math.floor(r*l.length)];
   const tracks=ways.map(w=>track(w)),h=heights(tracks);
   const ground=(x:number,z:number)=>sample(h,x,z);
@@ -193,7 +196,7 @@ export function plan(works:Work[]=[]):Plan{
       const n=buildings.filter(b=>b.style==="deco").length,name=hotels[n]??first[n%4]+" "+last[n%21],tall=13+Math.floor(rng()*4)*3.4,b=raise("deco",x,z,fw,fd,tall,yaw,pick(deco),name),neon=pick(["#ff5fa8","#4fe3ff","#ffd34a","#ff9a5c"]),q=f(1.1);
       sign(name.toUpperCase(),q.x,b.base+5.6,q.z,yaw,1.55,neon,2.4);glows.push({...f(5),y:3,color:neon,r:13});
     }else if(style==="shop"){
-      const name=shops[buildings.length%shops.length],b=raise("shop",x,z,fw,fd,7.4+Math.floor(rng()*4)*3.3,yaw,pick(stucco),name),q=f(.78);
+      const i=+trade[buildings.length%20],name=stock[i][1][sold[i]=(sold[i]??-1)+1],b=raise("shop",x,z,fw,fd,7.4+Math.floor(rng()*4)*3.3,yaw,pick(stucco),name),q=f(.78);
       if(rng()<.72)sign(name.toUpperCase(),q.x,b.base+4.35,q.z,yaw,1.05,pick(["#fff0c2","#ffe08a","#bff4ff"]),1.4,pick(["#24304a","#b3372f","#1f6f73","#6a3b7c"]),{wide:fw*.86});
       glows.push({...f(3),y:3,color:"#ffb35a",r:9});
     }else if(style==="tower"){
