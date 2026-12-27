@@ -6,6 +6,7 @@ import * as T from "./engine";
 import { ARM,FOOT,HAND,NECK,PELVIS,THIGH } from "./motion";
 import type { Scene } from "./scene";
 import { common } from "./shading";
+import { fountain,jets } from "./jets";
 import { froth,surf,tide } from "./ocean";
 
 // What moves on the water: churned foam behind a hull, the crest that runs off to each side, the ring of a splash, and the ripples round whatever floats.
@@ -73,6 +74,7 @@ export class Foam {
     // The posts of the pier and the jetties, where the city sets them.
     for(const b of game.plan.blocks)if(b.kind==="deck"&&!b.plain&&(b.base>1||b.base<-.3)){const n=Math.floor(b.d/9),s=Math.sin(b.yaw),c=Math.cos(b.yaw);for(let i=0;i<=n;i++)for(const e of [-1,1]){const u=e*(b.w/2-.4),w=-b.d/2+.5+i*(b.d-1)/Math.max(1,n),x=b.x+c*u+s*w,z=b.z-s*u+c*w;if(shore(x,z)<-1)this.floats.push({x,z,r:.32,much:1})}}
     void view.ready(this.mesh).then(()=>{if(!view.gone){view.scene.add(this.mesh);this.mesh.visible=true}});
+    const play=fountain(jets(game.plan),view.sky.uniforms);void view.ready(play).then(()=>{if(!view.gone)view.scene.add(play)});
   }
   private put(i:number,x:number,z:number,yaw:number,born:number,wide:number,long:number,kind:number,life:number,vx:number,vz:number,much:number){
     this.at.setXYZW(i,x,z,yaw,born);this.how.setXYZW(i,wide,long,kind,life);this.run.setXYZ(i,vx,vz,much);

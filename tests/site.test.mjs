@@ -5,7 +5,7 @@ import {dirname,join} from "node:path";
 import {plan} from "../city/plan.ts";
 import {clutter,shape} from "../city/shape.ts";
 import {props} from "../city/props.ts";
-import {easternmost,north,shore,southern,west} from "../city/land.ts";
+import {basin,easternmost,north,shore,southern,west} from "../city/land.ts";
 
 const works=[{id:"one",title:"One"}],posts=[];
 globalThis.self=globalThis;globalThis.postMessage=(m,transfer)=>posts.push(structuredClone(m,{transfer}));
@@ -14,7 +14,7 @@ test("the thread sends the same city the page would have made, nearest first",()
   self.onmessage({data:{works,x:0,z:0}});
   const [first,...rest]=posts,made=plan(works),{stock,...bare}=first.plan;assert.deepEqual(bare,made);
   assert.deepEqual(Object.keys(stock.things),Object.keys(props));for(const k of Object.keys(props))assert.ok(Buffer.from(stock.things[k].geometry).equals(Buffer.from(clutter(k).geometry)),k);
-  const n=Math.sqrt(stock.coast.length),w=easternmost-west+160,d=southern-north+160;for(let i=0;i<n;i+=7)for(let j=0;j<n;j+=7){const m=shore(west-80+(i+.5)/n*w,north-80+(j+.5)/n*d);if(Math.abs(m)<62)assert.ok(Math.abs(stock.coast[j*n+i]/255*128-64-m)<.6)}
+  const n=Math.sqrt(stock.coast.length),w=easternmost-west+160,d=southern-north+160;for(let i=0;i<n;i+=7)for(let j=0;j<n;j+=7){const m=shore(west-80+(i+.5)/n*w,north-80+(j+.5)/n*d);const z=north-80+(j+.5)/n*d,got=stock.coast[j*n+i]/255*128-64;if(z<basin.z0||z>basin.z1){if(Math.abs(m)<62)assert.ok(Math.abs(got-m)<.6)}else assert.ok(m>=0||got<=Math.max(m,-64)+.6)}
   const got=rest.flatMap(m=>m.chunks),want=shape(made);assert.equal(got.length,want.length);assert.equal(rest.at(-1).left,0);assert.ok(rest.slice(0,-1).every(m=>m.left>0));
   assert.ok(got.every((c,i)=>!i||Math.hypot(c.x,c.z)>=Math.hypot(got[i-1].x,got[i-1].z)));
   // A crowded block comes in two parts, in the same order. The bytes are compared as a whole: a list of every difference would not fit in memory.

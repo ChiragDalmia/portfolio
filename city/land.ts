@@ -33,7 +33,7 @@ export function rawHeight(x:number,z:number){
   const d=shore(x,z);
   if(d<0)return Math.max(-7,d*.17);
   const quay=d<22&&x>basin.x0-24&&x<basin.x1&&z>basin.z0-24&&z<basin.z1+24&&coast(z)>x;
-  let y=quay?street*smooth(d/3):d<22?street*Math.sin(d/22*Math.PI/2):street;
+  let y=quay?street*smooth((d-2)/2):d<22?street*Math.sin(d/22*Math.PI/2):street;
   const h=Math.sqrt((x-hill.x)**2+((z-hill.z)*1.04)**2)/hill.r;
   if(h<1)y+=(hill.top-street)*smooth((1-h)/.72);
   // Ridges close the city off to the north and the west.

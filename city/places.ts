@@ -26,7 +26,7 @@ function kit(k:Tools){
       ramp:(dx:number,dz:number,turn:number,w:number,d:number,rise:number,y=0)=>{const p=at(dx,dz);kicker(p.x,p.z,yaw+turn,w,d,rise,level+y)},
       deck:(dx:number,dz:number,w:number,d:number,top:number,base=top-.5,turn=0)=>{const p=at(dx,dz);block("deck",p.x,p.z,w,d,yaw+turn,level+base,level+top)},
       rail:(dx:number,dz:number,d:number,turn=0,y=0)=>{const p=at(dx,dz);block("rail",p.x,p.z,.2,d,yaw+turn,level+y,level+y+1)},
-      pool:(dx:number,dz:number,w:number,d:number,round=0,lift=2)=>{const p=at(dx,dz);s.pad(dx,dz,w+1.6,d+1.6,"#fff4e0",6,lift-1,0,round);s.pad(dx,dz,w,d,"#5cc9d6",8,lift,0,round);block("pool",p.x,p.z,w*(round?.8:1),d*(round?.8:1),yaw,level-.55,level)},
+      pool:(dx:number,dz:number,w:number,d:number,round=0,lift=2,rim=false)=>{const p=at(dx,dz);s.pad(dx,dz,w+1.6,d+1.6,"#fff4e0",6,lift-1,0,round);s.pad(dx,dz,w,d,"#5cc9d6",8,lift,0,round);block("pool",p.x,p.z,w*(round?.8:1),d*(round?.8:1),yaw,level-.55,level);if(rim)for(let i=0;i<round;i++){const a=(i+.5)*Math.PI*2/round;s.box(dx+Math.sin(a)*(w/2+.3),0,dz+Math.cos(a)*(d/2+.3),w*.19,.42,.5,"#e6d6bd",{turn:a})}},
       put:(kind:PropKind,dx:number,dz:number,turn=0,e:{size?:number;tint?:string;y?:number}={})=>{const p={kind,...at(dx,dz),y:level+(e.y??0),yaw:yaw+turn,size:e.size??1,tint:e.tint??tint(kind)};list.push(p);if(e.y!==undefined)k.placed.add(p);hold(p.x,p.z,props[kind][0]+.3)},
       sign:(text:string,dx:number,y:number,dz:number,turn:number,size:number,color:string,glow=1,back?:string,extra:Partial<Sign>={})=>{const p=at(dx,dz);k.sign(text,p.x,level+y,p.z,yaw+turn,size,color,glow,back,extra)},
       glow:(dx:number,y:number,dz:number,color:string,r:number)=>{glows.push({...at(dx,dz),y:level+y,color,r})},
@@ -241,7 +241,7 @@ function rooftop(k:Tools,site:Kit){
   for(const e of [-1,1])s.pad(e*2.2,0,1.3,8,red,6,8);s.pad(0,0,3.2,1.3,red,6,8);
   // The frame that holds the letters up.
   for(let x=-14;x<=14;x+=7){s.rod([x,0,-17.4],[x,10.8,-17.4],.12,ink);s.rod([x,0,-15],[x,4,-17.4],.09,ink)}for(const y of [4.1,10.8])s.rod([-14.6,y,-17.4],[14.6,y,-17.4],.1,ink);
-  for(const [x,z,w,d] of [[-13,-12.6,7.4,7],[13,-13.4,7,6],[-12.4,13.4,7.6,6.4],[3.3,15,6.4,4.6]])s.pad(x,z,w,d,"#d98f5c",6,8);
+  for(const [x,z,w,d] of [[-13,-12.6,7.4,7],[13,-13.4,7,6],[-12.4,13.4,7.6,6.4],[3.3,15,6.4,4.6]])s.deck(x,z,w,d,.17,0);
   // Duke, by Duke.
   s.box(0,0,-13.4,2.6,.9,2,ink);s.box(0,.9,-13.4,2.2,.12,1.6,gold,{soft:true,glow:60});s.sign("ME",0,.46,-12.37,0,.6,"#ffe08a",2);
   for(const e of [-1,1]){s.box(e*.3,1,-13.4,.42,1.05,.5,gold,{soft:true,glow:70});s.box(e*.34,1,-13.3,.46,.2,.76,gold,{soft:true,glow:70})}
@@ -250,7 +250,7 @@ function rooftop(k:Tools,site:Kit){
   // Where the lift comes up.
   s.box(15.6,0,0,2.6,2.9,3.8,"#7a6250");s.box(15.6,2.9,0,3,.2,4.2,gold,{soft:true,glow:60});for(const e of [-1,1]){s.box(14.28,.02,e*.56,.06,2.4,1.08,"#d8cfc0",{soft:true});s.box(14.26,0,e*1.24,.12,2.6,.2,gold,{soft:true,glow:60})}s.box(14.24,2.5,0,.14,.16,2.7,gold,{soft:true,glow:60});s.box(15,3.1,0,.2,.9,2.4,ink,{soft:true});s.sign("LIFT",14.88,3.56,0,-half,.8,"#ffe08a",2.4);s.glow(12.6,2.4,0,"#ffd08a",9);
   // A tub that glows, a bar that never closes, and somewhere to lie down.
-  s.drum(-13,0,-12.4,2.5,.95,"#b9794c",{sides:14});s.drum(-13,.95,-12.4,2.6,.12,milk,{sides:14,soft:true});s.drum(-13,1.04,-12.4,2.15,.07,"#5fe3ff",{sides:14,soft:true,glow:200});for(let i=0;i<7;i++)s.bit("ball",-13+Math.sin(i*2.4)*(.5+i*.2),1.06,-12.4+Math.cos(i*2.4)*(.5+i*.2),.16+i%3*.05,.26,0,"#e8fbff",{glow:200});s.put("duck",-12.4,-12,.6,{y:1.05,size:.6});s.glow(-13,2,-12.4,"#5fe3ff",11);
+  s.drum(-13,0,-12.4,2.5,.95,"#b9794c",{sides:14});s.drum(-13,.95,-12.4,2.6,.12,milk,{sides:14,soft:true});s.pad(-13,-12.4,4.5,4.5,"#a9ecf2",8,55,0,14);s.put("duck",-12.4,-12,.6,{y:1.05,size:.6});s.glow(-13,2,-12.4,"#5fe3ff",11);
   s.box(-12.4,0,12.6,4.6,1.1,.9,"#7b3f8c");s.box(-12.4,1.1,12.6,4.9,.14,1.2,gold,{soft:true,glow:60});s.box(-12.4,.12,12.1,4.4,.1,.06,"#ff7fc4",{soft:true,glow:230});s.box(-12.4,0,15.1,4.6,2.5,.5,ink);for(const [y,n] of [[1.2,7],[1.9,6]])for(let i=0;i<n;i++)s.box(-12.4+(i-(n-1)/2)*.6,y,14.78,.2,.46,.16,["#5fe3ff","#ff7fc4","#ffe08a","#8ccf5a"][(i+n)%4],{soft:true,glow:190});
   for(let i=-1;i<2;i++){s.drum(-12.4+i*1.4,0,11.2,.12,.7,ink,{sides:6,soft:true});s.drum(-12.4+i*1.4,.7,11.2,.36,.16,red,{sides:10,soft:true})}s.sign("DUKE'S. NOT YOURS.",-12.4,3.1,14.8,Math.PI,.62,"#ffd0e4",2.6,ink);s.glow(-12.4,2.2,12.4,"#ff7fc4",11);
   for(const [x,z,t] of [[12,-14,.1],[14.6,-13.4,-.1],[4.4,15,Math.PI],[2.2,15,Math.PI]] as const)s.put("lounger",x,z,t,{y:0,tint:x>5?teal:red});s.put("parasol",13.3,-15.2,0,{y:0,tint:"#ffb52e"});s.put("parasol",3.3,16.2,0,{y:0,tint:"#ff7fa5"});s.glow(13,2.4,-12,"#ffd08a",9);
@@ -300,7 +300,7 @@ export function extras(k:Tools){
 // Crown Tower's front garden, tiled like a chessboard and gold wherever it can be.
 function plaza(site:Kit){
   const s=site(71.5,175.5);s.pad(0,0,56,84,"#f4d9bd",4);s.pad(0,-30,30,18,"#fff1ce",6,1.6);s.pad(0,-30,28.6,16.6,"#f4d9bd",4,2.2);
-  for(const e of [-1,1]){s.pool(0,e*31.5,13,13,18,3);s.drum(0,0,e*31.5,2,1.1,"#fff1ce",{sides:14});s.drum(0,1.1,e*31.5,.5,1.8,"#fff1ce");s.drum(0,2.9,e*31.5,1.7,.3,"#ffd873",{sides:14});if(e>0){s.drum(0,3.2,e*31.5,.3,1.4,"#fff1ce");s.drum(0,4.6,e*31.5,.9,.24,"#ffd873");s.drum(0,4.8,e*31.5,.18,1.6,"#d8f4ff",{top:.5,soft:true,glow:120})}for(const x of [-20,20]){s.rod([x,0,e*38],[x,11,e*38],.12,"#fff1ce");s.box(x+1.4,8.8,e*38,2.7,1.8,.06,e>0?"#ff6f61":"#2fa6a0",{soft:true});s.box(x,10.9,e*38,.4,.4,.4,"#ffd873",{soft:true,glow:180})}s.glow(0,2,e*27,"#ffd28e",14)}
+  for(const e of [-1,1]){s.pool(0,e*31.5,13,13,18,3,true);s.drum(0,0,e*31.5,2,1.1,"#fff1ce",{sides:14});s.drum(0,1.1,e*31.5,.5,1.8,"#fff1ce");s.drum(0,2.9,e*31.5,1.7,.3,"#ffd873",{sides:14});if(e>0){s.drum(0,3.2,e*31.5,.3,1.4,"#fff1ce");s.drum(0,4.6,e*31.5,.9,.24,"#ffd873");}for(const x of [-20,20]){s.rod([x,0,e*38],[x,11,e*38],.12,"#fff1ce");s.box(x+1.4,8.8,e*38,2.7,1.8,.06,e>0?"#ff6f61":"#2fa6a0",{soft:true});s.box(x,10.9,e*38,.4,.4,.4,"#ffd873",{soft:true,glow:180})}s.glow(0,2,e*27,"#ffd28e",14)}
   // Duke, larger than life, which is how he asked for it.
   const d=site(71.5,144,Math.PI);d.drum(0,3.2,0,1.3,1,"#fff1ce",{soft:true});for(const e of [-1,1]){d.box(e*.42,4.2,0,.6,1.9,.7,"#e2a52e",{soft:true});d.rod([e*.9,7.5,0],[e*2.1,9.4,.1],.3,"#ffc22e")}d.box(0,6.1,0,1.7,2,.95,"#ffc22e",{soft:true});d.bit("ball",0,8.1,.05,.7,1.4,0,"#ffd873");d.box(0,9.1,-.05,1.1,.45,1.2,"#ffe9a8",{soft:true});d.box(0,8.8,.7,.95,.22,.12,"#24304a",{soft:true});d.sign("MODEST",0,2.35,.75,0,.62,"#24304a",.6,"#ffd873");
   for(const x of [-24,24])for(const e of [-1,1])hedges(s,x,e*24,x,e*36);for(const [x,z] of [[-12,-38],[12,-38],[-12,38],[12,38]])s.put("flower",x,z,0,{size:1.2});palms(s,[[-25,-39],[25,-39],[-25,39],[25,39],[25,0],[25,14],[25,-14]]);
@@ -538,7 +538,7 @@ export function squares(k:Tools,buildings:Building[]){
   // Chess with bowling pins, for whoever has the afternoon.
   const c=site(-177,171);c.pad(0,0,13,13,milk,4);for(const e of [-1,1])for(let i=0;i<4;i++)c.put("pin",i*3-4.5,e*(5-i%2*2.4),0,{size:i===2?.66:.48,tint:e>0?"#fff7e8":"#3c4058"});c.cast("retiree",-7.6,1,0,half);c.cast("retiree",7.6,-1,0,-half);lay(c,[["bench",0,7.6,Math.PI],["cafe",18,0],["cafe",24,2],["cafe",30,0],["flower",13,1],["flower",36,1],["palm",40,-2],["bench",24,-4]]);
   // The fountain: one ramp up, one down, and a gold hoop over the wet part.
-  const f=site(-114,184);f.pad(0,0,30,64,"#f4d9bd",4);f.pool(0,0,15,15,18,3);for(let i=0;i<7;i++){const a=i*Math.PI/3,r=i<6?4.6:0;f.drum(Math.sin(a)*r,.1,Math.cos(a)*r,.12,i<6?1.9:3.2,"#d8f4ff",{top:.42,sides:7,soft:true,glow:110})}
+  const f=site(-114,184);f.pad(0,0,30,64,"#f4d9bd",4);f.pool(0,0,15,15,18,3);
   for(const e of [-1,1])f.ramp(0,e*17,e>0?Math.PI:0,6.4,9,2.3);const ring=(s:Site,r:number,y:number,w:number,n:number,to:number,color:(i:number)=>string)=>{for(let i=0;i<n;i++){const a=i/n*to-to/2,b=(i+1)/n*to-to/2;s.rod([Math.sin(a)*r,y+Math.cos(a)*r,0],[Math.sin(b)*r,y+Math.cos(b)*r,0],w,color(i))}};
   ring(f,4,5.3,.2,14,Math.PI*2,()=>"#ffd873");for(const e of [-1,1])f.rod([e*7,0,0],[e*4,5.3,0],.12,milk);f.hide(0,0,4);f.glow(0,4,0,"#ffe0a0",14);
   for(const e of [-1,1]){lay(f,[["palm",e*12,-20],["palm",e*12,20],["bench",e*10,-6,-e*half],["bench",e*10,6,-e*half],["flower",e*11,0],["cafe",e*11,30]]);hedges(f,e*13.6,9,e*13.6,17)}lay(f,[["cafe",-10,-32],["flower",10,-34],["palm",-13,-45]]);f.cast("influencer",9.4,2.4,0,-half);f.cast("kid",-9,-1,3);

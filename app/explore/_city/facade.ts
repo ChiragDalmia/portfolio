@@ -44,7 +44,7 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
   if(mark>7.5){
     vec2 w=vec2(sin(time*.9+p.x*1.7+g.r*9.),cos(time*.8+p.y*1.9+g.g*9.));
     float net=abs(sin(p.x*2.3+w.y*1.1+time*.4)+sin(p.y*2.7+w.x*1.1-time*.5));
-    base*=.55+.6*smoothstep(.34,.0,net)*near;n=normalize(vec3(w.x*.04+f.r*.05-.025,1.,w.y*.04+f.g*.05-.025));rough=.05;return;
+    base*=.55+.2*smoothstep(.34,.0,net)*near;n=normalize(vec3(w.x*.04+f.r*.05-.025,1.,w.y*.04+f.g*.05-.025));rough=.05;return;
   }
   float layer=9.,scale=.42,bump=1.,stain=1.;
   vec3 rock=vec3(.3,.235,.18)*mix(vec3(1.),vec3(1.25,.95,.75),g.b),green=mix(turf(p),mix(vec3(.15,.145,.055),vec3(.075,.105,.036),f.g),away);rock=mix(rock,vec3(.23,.195,.125),.65*away);
