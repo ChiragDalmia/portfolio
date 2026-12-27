@@ -279,7 +279,9 @@ vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){
     float n=floor(ink*255.+.5);vec3 own=n<.5?paints[k]:clean(vec3(floor(n/32.)/7.,mod(floor(n/4.),8.)/7.,mod(n,4.)/3.)*.72+.28);
     space+=left*clean(c.rgb)*mix(vec3(1.),own+.06,c.a)*(.8+.2*smoothstep(0.,.4*hall.z,h.z));
   }
-  return space*mix(vec3(.4,.41,.43)*(.3+sun),vec3(1.22,1.,.74),.12+.88*awake)*(cells>1.5?.1+.9*smoothstep(.05,.07,cw*.5-abs(x)):1.);
+  // Seen along the street a pane is all mirror, and nobody can look in.
+  float flat_=1.-d.z/length(d);flat_*=flat_;
+  return space*(1.-flat_*flat_)*mix(vec3(.4,.41,.43)*(.3+sun),vec3(1.22,1.,.74),.12+.88*awake)*(cells>1.5?.1+.9*smoothstep(.05,.07,cw*.5-abs(x)):1.);
 }
 `;
 

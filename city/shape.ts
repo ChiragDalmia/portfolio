@@ -4,6 +4,8 @@ import { cellSize,isle,junctions,north,nx,nz,sample,shore,straight,street,west,t
 import { planter,type Bit,type Block,type Building,type Plan } from "./plan.ts";
 import { type PropKind } from "./props.ts";
 import { clamp,mix,offset,random,smooth } from "./spatial.ts";
+// Who rents the ground floor of a tower, and the quiet colours of their walls: red and green in eighths, blue in quarters.
+const lets=["hut","deco","school","crown"],calm=[[6,5,2],[4,5,2],[5,5,3],[6,4,2],[5,5,2],[3,4,2],[6,6,2]].map(([r,g,b])=>r<<5|g<<2|b);
 
 const ink="#2b313b",milk="#ece6da",cream="#ffd28e",glass="#24506e",lemon="#e0a63a",red="#c9463c",wood="#a0744f",plank="#b48a63",sand="#e6d2a8";
 const planks=["#b9906a",plank,"#a87f5a","#c19a74"],paving="#b3aca0",tarry="#5b605b",yard="#5d5d60",kerb="#c2beb5",line="#e6e3da",amber="#d9a13c";
@@ -230,7 +232,8 @@ export function building(m:Mesh,b:Building){
       wall(stone?stuff.plaster:stuff.metal,()=>{if(gold||stone||rib)for(let i=0;i<=n;i++)g.box((i/n-.5)*(width-.4),h/2,deep+.12,gold?.34:stone?.6:.16,h,stone?.5:.34,gold?"#d6b26a":stone?shade(color,1.05):"#8d949b")});
       if(!gold&&rib<2)for(let y=5.4;y<h;y+=rib?14.4:3.6)g.box(0,y,deep+.1,width+.2,rib?.7:.3,.36,stone?shade(color,.9):"#aab0b2");
       if(gold)for(let y=7.6;y<h-1;y+=4)for(let i=0;i<n;i++)g.window((i+.5)/n*(width-.4)-(width-.4)/2,y,deep+.06,width/n-1,2.9,seed(),1);
-      for(const p of panes(b,j))g.shop(p.x,deep+.3,p.w,view(gold?style:"hut"),.6,3);
+      // Behind every other pane somebody else has the ground floor, and no two of them painted alike.
+      for(const [i,p] of panes(b,j).entries()){const n=b.seed+j+(i>>1);g.shop(p.x,deep+.3,p.w,view(gold?style:lets[n%lets.length]),.6,3,gold?0:calm[(b.seed+j*3+i*2)%calm.length])}
     }
     if(gold){door(0,f+.36,"#d6a83f",2.6,3.4);box(0,4.5,f+1.5,6,.3,2.6,"#d6a83f",60,true)}
     if(gold){box(0,h+.03,0,w-1,.06,d-1,kerb);m.disc(b.x,base+h+.09,b.z,11,11,red,24);m.disc(b.x,base+h+.12,b.z,9.6,9.6,milk,24)}

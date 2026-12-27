@@ -85,7 +85,9 @@ export class Hud {
     if(this.show(this.badge,mine)){this.put(this.jobKey,m!.on?"":key("job"));const p=this.icon.firstElementChild!;if(p.getAttribute("d")!==icons[m!.icon])p.setAttribute("d",icons[m!.icon]);const say=m!.title+(m!.on?"":m!.led?", stop showing the way":", show the way");if(this.badge.ariaLabel!==say)this.badge.ariaLabel=say}
     this.put(this.todo,todo||(mine&&(m.led||now<this.met)?m.title:""));this.docket.toggleAttribute("data-new",!!todo&&now<this.fresh);this.docket.toggleAttribute("data-job",mine);this.dial(this.docket,"--full",mine&&m.on?Math.round(m.done*50)/50:0);
     const d=to?Math.hypot(to.x-h.x,to.z-h.z):0,near=d<7;this.show(this.docket,!!todo||mine);
-    if(this.show(this.lead,!!to&&(!!todo||mine&&m.led))){this.put(this.far,near?"Here":d>995?(d/1000).toFixed(1)+" km":Math.round(d/(d>100?10:5))*(d>100?10:5)+" m");this.lead.toggleAttribute("data-near",near);if(!near)this.dial(this.way,"rotate",Math.round(wrap(g.view-Math.atan2(to!.x-h.x,to!.z-h.z))*36/Math.PI)*5+"deg")}
+    if(this.show(this.lead,!!to&&(!!todo||mine&&m.led))){this.put(this.far,near?"Here":d>995?(d/1000).toFixed(1)+" km":Math.round(d/(d>100?10:5))*(d>100?10:5)+" m");this.lead.toggleAttribute("data-near",near);// The arrow follows the way on the ground, round a pier and not through it.
+      const {trail}=missions,by=!pin&&trail.goal&&trail.kind!=="plane"&&trail.live?trail.path.find(p=>Math.hypot(p.x-h.x,p.z-h.z)>16)??to!:to!;
+      if(!near)this.dial(this.way,"rotate",Math.round(wrap(g.view-Math.atan2(by.x-h.x,by.z-h.z))*36/Math.PI)*5+"deg")}
     // A clock that stands still says that nothing is at stake, so it leaves until it runs again.
     const t=town.left,read=t>=0?minutes(t):"";if(read!==this.read){this.read=read;this.wound=now}this.show(this.clock,!!read&&(now<this.wound+2.5||!!town.school.now));if(read)this.put(this.tick,read);this.put(this.why,town.school.left>=0?"":town.jobs.now?"Tip":"");this.clock.toggleAttribute("data-late",t>=0&&t<11);
     this.put(this.note,this.words(town.note?.text??""));this.show(this.slip,!!town.note);

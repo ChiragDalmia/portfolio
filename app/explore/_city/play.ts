@@ -53,7 +53,7 @@ const breath=()=>new Promise<void>(done=>{const next=(globalThis as {scheduler?:
 export class Play {
   props:SessionProps;canvas:HTMLCanvasElement;glass:HTMLElement;off=new AbortController();store=new Store();save:Save=fresh();town!:Town;hud!:Hud;scene!:Scene;controls!:Controls;sound?:Sound;audio?:AudioContext;awake?:Promise<boolean>;
   clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;ready=false;gone=false;lost=false;leaving=false;away=false;
-  saved=0;loud=false;roamed=0;tips=new Set<string>();coach?:Coach;pace=1;world=0;job="";drop=0;behind=0;better?:number;due=0;spoken="";told="";gaps:number[]=[];chunks?:Chunk[];
+  saved=0;loud=false;roamed=0;tips=new Set<string>();coach?:Coach;pace=1;world=0;job="";drop=0;behind=0;better?:number;due=0;spoken="";told="";veil=0;gaps:number[]=[];chunks?:Chunk[];
   constructor(canvas:HTMLCanvasElement,glass:HTMLElement,props:SessionProps){this.canvas=canvas;this.glass=glass;this.props=props}
   get game(){return this.town.game}
   get games(){return this.town.games}
@@ -91,7 +91,7 @@ export class Play {
     const c=this.scene,body=c.body(),warm=c.warm(t,t.goal,n=>progress.set("paint",n));if(!this.chunks){this.chunks=await own!.chunks;for(let i=0;i<this.chunks.length&&!this.gone;i+=6){c.lay(this.chunks.slice(i,i+6));await breath()}}
     if(this.settings.sound||this.settings.music)void this.awake?.then(up=>{if(!up||this.ready||this.gone||this.loud)return;this.audio=new AudioContext({latencyHint:"interactive"});return this.audio.suspend()}).catch(()=>{});
     await warm;await body;if(this.gone)return;await c.settle(t);if(this.gone)return;
-    nap=undefined;this.ready=true;performance.mark("port510");this.frame(performance.now());this.last=this.cost=0;this.props.ready();this.hud.send();void import("../../../city/coach").then(m=>{this.coach=new m.Coach(this.tips)},()=>{});this.canvas.focus({preventScroll:true});
+    nap=undefined;this.ready=true;performance.mark("port510");this.veil=1.8;this.canvas.closest(".p-stage")?.toggleAttribute("data-hold",true);this.frame(performance.now());this.last=this.cost=0;this.props.ready();this.hud.send();void import("../../../city/coach").then(m=>{this.coach=new m.Coach(this.tips)},()=>{});this.canvas.focus({preventScroll:true});
   }
   visit(at?:string){
     const t=this.town,g=t.game,hut=g.plan.works.find(w=>w.id===at),door=hut&&t.doors.find(d=>d.name===hut.title);
@@ -125,9 +125,11 @@ export class Play {
   }
   size=()=>{if(this.away)return;const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight),r=Math.min(devicePixelRatio||1,this.small?2:3,Math.sqrt(pixels[this.quality.level]*(this.small?.62:1)/(w*h)));this.scene.rank(this.quality.level);this.scene.size(w,h,r)};
   tune(){const s=this.settings,c=this.scene;this.glass.style.setProperty("--size",String([.88,1,1.25][s.text]));this.glass.dataset.bold=String(s.contrast);this.glass.dataset.calm=String(this.calm);c.calm=this.calm;c.talk.size=[.84,1,1.32][s.text];c.talk.bold=s.contrast;Object.assign(c.chart.stamps,marks(s));this.sound?.set({sound:s.sound,music:s.music})}
+  // The beach is his at once, but the picture of it stays up until everybody is there, or until he moves.
+  lift(){if(!this.veil)return;this.veil=0;this.canvas.closest(".p-stage")?.removeAttribute("data-hold")}
   // Sound waits for the first touch, as browsers insist.
   wake=()=>{
-    if(this.sound){this.sound.start();return}if(this.loud||!this.settings.sound&&!this.settings.music)return;this.loud=true;
+    this.lift();    if(this.sound){this.sound.start();return}if(this.loud||!this.settings.sound&&!this.settings.music)return;this.loud=true;
     const {audio}=this;void audio?.resume().catch(()=>{});
     void Promise.all([import("./sound"),this.awake]).then(([m])=>{if(this.gone)return;this.sound=new m.Sound(this.small,audio);this.sound.set({sound:this.settings.sound,music:this.settings.music});this.sound.start()}).catch(()=>{setTimeout(()=>{this.loud=false},3000)});
   };
@@ -186,7 +188,7 @@ export class Play {
     // What the glass says is said aloud too, once, and only when the buttons it speaks of have their names.
     const {note,menu,todo}=this.town,word=note?.text??(menu?"":todo.replace(/ \(.*/,""));if(word&&word!==this.told){this.told=word;this.aloud(this.hud.words(word))}
     this.sound?.update(this.town,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},c.hour,t);
-    c.draw(this.town);this.between.restore();c.later(performance.now()-begin);
+    c.draw(this.town);this.between.restore();if(this.veil&&((this.veil-=t)<=0||this.veil<1.7&&c.whole))this.lift();c.later(performance.now()-begin);
     const b=c.beat;if(b.strong+b.weak>0){this.rumble(b.strong,b.weak,b.ms);c.beat={strong:0,weak:0,ms:0}}
     this.cost=performance.now()-begin;
     if((this.saved-=t)<=0){this.saved=6;this.keep()}

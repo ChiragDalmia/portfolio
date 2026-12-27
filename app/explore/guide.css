@@ -22,6 +22,9 @@ html:has(.port) { scrollbar-gutter:auto; scroll-padding-top:88px; }
 .p-poster { --paper:oklch(.945 .014 88); --ink:oklch(.19 .01 70); --signal:oklch(.86 .172 90); position:absolute; inset:0; overflow:hidden; color:var(--paper); transition:opacity .5s var(--quick),visibility 0s .5s; }
 .p-poster[data-gone] { opacity:0; visibility:hidden; pointer-events:none; }
 .p-poster:not([data-gone]) { transition:none; }
+/* He can already move. The first step, or the last person to arrive, takes the picture away. */
+.p-stage[data-hold] .p-poster[data-gone] { opacity:1; visibility:visible; transition:none; }
+.p-stage[data-hold] .p-poster[data-gone] .p-wait { opacity:1; }
 .p-poster img { position:absolute; inset:0; width:100%; height:100%; max-width:none; object-fit:cover; }
 .p-stage[data-away] .p-poster img { filter:blur(32px); scale:1.15; transition:filter .3s linear,scale .3s linear; }
 .p-wait { position:absolute; inset:auto 0 0; display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:12px 40px; padding:0 max(24px,env(safe-area-inset-left),env(safe-area-inset-right)) calc(max(20px,env(safe-area-inset-bottom)) + 8px); transition:opacity .2s linear; }

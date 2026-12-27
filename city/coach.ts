@@ -33,7 +33,7 @@ export class Coach {
       // One key does one thing: while E has an offer up, it is not the one that gets him out.
       {id:"off",when:free&&!!c&&!g.prompt&&kind!=="plane"&&!m.chasers.length&&v<2,after:2.4,key:"hop",text:kind==="bike"?"Get off, moving or not":"Get out, moving or not",touch:kind==="bike"?"Get off works moving or not":"Get out works moving or not"},
       {id:"climb",when:kind==="plane"&&!c!.ground,after:1.5,key:hands.invert?"up":"down",text:"Pull back to climb. Bank, then pull, to turn",touch:"Pull "+(hands.invert?"up":"down")+" to climb. Bank, then pull, to turn"},
-      {id:"bail",when:kind==="plane"&&!c!.ground&&h.y>45,after:7,key:"hop",text:"Jump out. He has a parachute on",touch:"Jump out works up here. He has a parachute on"},
+      {id:"bail",when:kind==="plane"&&!c!.ground&&h.y>45,after:2,key:"hop",text:"Jump out. He has a parachute on",touch:"Jump out works up here. He has a parachute on"},
       {id:"lever",when:kind==="plane"&&!c!.ground&&!hands.touch,after:16,key:"run slow",text:"Throttle up and down"},
       {id:"drift",when:(kind==="car"||kind==="bike")&&Math.abs(cmd.x)>.6&&v>24&&known.has("boost"),after:.4,key:"act",text:"Hold for the handbrake"},
       {id:"unsaved",when:hands.unsaved,after:12,key:"",text:"This tab can't save your game. Another one may be open."},

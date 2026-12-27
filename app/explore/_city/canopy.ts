@@ -15,7 +15,9 @@ export class Canopy {
     const {mesh:o}=this,{hero:h,world}=game;
     if(h.state==="chute"){
       this.full=o.visible&&this.full>0?Math.min(1,this.full+dt*1.5):.01;const u=1-this.full,k=1-u*u*u*Math.cos(u*7),b=1+Math.sin(time*2.3)*.012;
-      o.visible=true;o.position.set(h.x,h.y+2.1,h.z);o.rotation.set(clamp(Math.hypot(h.vx,h.vz)*.018,0,.24),h.yaw,Math.sin(time*1.6)*.05,"YXZ");o.scale.set(.01*(.12+.88*k)*b,.01*(.75+.25*k),.01*(.3+.7*k));
+      o.visible=true;o.rotation.set(clamp(Math.hypot(h.vx,h.vz)*.018,0,.24),h.yaw,Math.sin(time*1.6)*.05,"YXZ");
+      // It swings about the shoulders it hangs from, or the straps would leave them.
+      o.position.set(0,.62,0).applyEuler(o.rotation);o.position.x+=h.x;o.position.y+=h.y+1.48;o.position.z+=h.z;o.scale.set(.01*(.12+.88*k)*b,.01*(.75+.25*k),.01*(.3+.7*k));
       // It comes down where there is room for it: ahead of him on one side or the other, else behind.
       this.side=[.95,-.95,2.2,-2.2].find(a=>{for(const d of [1.5,3,4.4])if(world.hit(h.x+Math.sin(h.yaw+a)*d,h.z+Math.cos(h.yaw+a)*d,1,h.y+.2,1.6))return false;return true})??2.2;return;
     }

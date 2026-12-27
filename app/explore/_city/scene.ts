@@ -96,6 +96,8 @@ export class Scene {
   }
   // The first picture is finished behind the loading screen, so the first step the player takes is as smooth as the last.
   async settle(town:Town){this.draw(town);await this.queue.drained(1500)}
+  // Everybody and everything near by is on the glass.
+  get whole(){return this.vehicles.open&&this.vehicles.short<this.vehicles.now&&!!this.crowd?.here}
   // The weather, the inside of every room and the dust come after the first picture.
   send(){if(!this.weather)this.staging??=van.turn(0,()=>Promise.all([import("./weather"),import("./indoors"),import("./effects"),import("./doll"),import("../../../city/later"),import("./wardrobe")])).then(([a,b,c,d,,w])=>{late.Doll=d.Doll;late.clothes=w;gear=[a.Weather,b.Indoors,c];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
   // Whatever could wait for the first picture, one piece a frame, and nothing at all in a frame that has cost more than most.
@@ -177,7 +179,9 @@ export class Scene {
       for(const [o,d] of near.slice(0,most)){
         // Lamps that were smashed light nothing. Further off a beam fades, so that none jumps on. You only ever see yours from behind, where it needs to be stronger to read.
         const nose=specs[o.model].spots.at(-1)!+.5,s=Math.sin(o.yaw),c=Math.cos(o.yaw),dim=o===own?1:clamp((60-d)/20),broke=(o.dents??[]).filter(q=>q[2]>nose*.7&&q[3]>.2).length;
-        const w=night*2.6*dim*Math.max(.12,1-broke*.32);if(w<.01)continue;light.beam.value[n].set(o.x+s*nose,o.y+.78,o.z+c*nose,w);light.beamDir.value[n].set(s,-Math.sin(o.pitch)*.9-.012,c).normalize();lit.add(o.id);n++;
+        // Somebody close behind shines on his boot, not through it onto the road ahead.
+        const ax=own&&o!==own?own.x-o.x:0,az=own&&o!==own?own.z-o.z:0,gap=Math.hypot(ax,az),hid=gap>0&&gap<26&&(ax*s+az*c)/gap>.94?.2:1;
+        const w=night*2.6*dim*hid*Math.max(.12,1-broke*.32);if(w<.01)continue;light.beam.value[n].set(o.x+s*nose,o.y+.78,o.z+c*nose,w);light.beamDir.value[n].set(s,-Math.sin(o.pitch)*.9-.012,c).normalize();lit.add(o.id);n++;
       }
     }
     for(;n<BEAMS;n++)light.beam.value[n].w=0;
@@ -186,7 +190,8 @@ export class Scene {
     const r=this.renderer,h=game.hero,l=this.look,{indoors}=this;r.info.reset();
     // Nobody sees a room before it has arrived.
     if(room&&!indoors){r.setRenderTarget(null);r.clear();return}focus.set(h.x,Math.max(0,h.y),h.z);ahead.copy(fwd);
-    this.shadows.draw(this.scene,focus,ahead,room?indoors!.casters:this.scenery.still,this.casters(),this.version,this.level,h.y,room?indoors!.open?30:13:0);
+    // From far up a real shadow has blurred away long before it lands.
+    this.shadows.draw(this.scene,focus,ahead,room?indoors!.casters:this.scenery.still,!room&&h.y-game.world.floor(h.x,h.z,h.y)>45?[]:this.casters(),this.version,this.level,h.y,room?indoors!.open?30:13:0);
     this.vehicles.reflect(r,this.scene,this.vehicles.stand(focus),[this.people.group,this.air.mesh,...this.guide?[this.guide.marks]:[]],!room&&this.level<3&&(!this.small||this.level<2),this.light.direct);
     if(room&&this.light.direct.value<.5)indoors!.glass.draw(r,this.scene,this.eye,this.w,this.h);
     const many=this.level>3?1:Math.min(this.level>1?2:4,this.samples);this.light.grit.value=this.light.direct.value>.5?1:1/Math.max(1,many);if(this.light.direct.value>.5){r.setRenderTarget(null);r.render(this.scene,this.eye)}

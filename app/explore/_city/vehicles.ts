@@ -28,7 +28,7 @@ class Kind {
 export class Vehicles {
   group=new T.Group();frames=new Map<string,Frame>();kinds=new Map<string,Kind>();states=new Map<string,State>();
   cells:Float32Array;fleet:T.DataTexture;rows:number;used=0;light:Light;small:boolean;blank:Level;wall=0;shown=0;cut=true;eyed=new T.Vector3();shades:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;
-  wishes:{kind:Kind;level:number;rank:number}[]=[];busy=0;open=false;now=0;low=false;
+  wishes:{kind:Kind;level:number;rank:number}[]=[];busy=0;open=false;now=0;low=false;short=0;
   round:T.WebGLCubeRenderTarget;eyes:T.CubeCamera;side=0;turns=0;shared:Record<string,T.IUniform>;solid:T.ShaderMaterial;glass:T.ShaderMaterial;cast:T.ShaderMaterial;
   constructor(scene:T.Scene,light:Light,game:Game,small:boolean,fine:boolean){
     this.light=light;this.small=small;this.rows=Math.max(48,game.cars.length+16);this.cells=new Float32Array(this.rows*width*4);this.fleet=this.table();
@@ -106,7 +106,7 @@ export class Vehicles {
     const kind=this.kind(model),l=this.pick(kind,level,time,500);if(!l||this.used>=this.rows)return;this.fill(l,s,at,this.used*width*4,{time,steer:0,spin:0,prop:time*40,heave:0,dive:0,lean:0,lay:0},[0,0,0,0,0,0],0,0,0);this.put(l,this.used++,1);
   }
   private kind(name:string){let k=this.kinds.get(name);if(!k)this.kinds.set(name,k=new Kind(name));return k}
-  private pick(k:Kind,level:number,time:number,d:number){for(let i=0;i<=level;i++)if(i===0||i===level)this.want(k,i,time,d);for(let i=level;i>=0;i--)if(k.levels[i])return k.levels[i];return k.best}
+  private pick(k:Kind,level:number,time:number,d:number){if(d<50&&!k.levels[level])this.short=this.now;for(let i=0;i<=level;i++)if(i===0||i===level)this.want(k,i,time,d);for(let i=level;i>=0;i--)if(k.levels[i])return k.levels[i];return k.best}
   private put(l:Batch,row:number,fade:number){const a=l.rows.array as Float32Array;a[l.n*2]=row;a[l.n*2+1]=fade;l.n++}
   private one(c:Vehicle,s:State,game:Game,dt:number,time:number,calm:boolean,night:number,wet:number,d:number,fine:number,own:boolean){
     const spec=specs[c.model],mount=mounts[c.model],f=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),boat=spec.kind==="boat",bike=spec.kind==="bike",wheels=spec.kind==="car",live=!calm&&spec.kind!=="plane"&&d<70,cut=!s.live;

@@ -66,6 +66,8 @@ export class Crowd {
   people:People;wanted=new Map<string,number>();loading=0;clothes?:typeof Wear;closet?:Wear.Wardrobe;held=new Map<string,number>();things:Record<string,Things>;group=new T.Group();paint:T.Material;seen=0;
   constructor(people:People,paint:T.Material){this.people=people;this.paint=paint;people.group.parent?.add(this.group);const cell=new Things(phone(),paint,this.group);this.things={phone:cell,text:cell,film:cell,drink:new Things(cup(),paint,this.group),pads:new Things(mitt(),paint,this.group),sweep:new Things(sweeper(),paint,this.group),parcel:new Things(parcel(),paint,this.group)};["#23262c","#7d2430","#2c5a6b"].forEach((c,i)=>{this.things["brolly"+i]=new Things(brolly(c)(),paint,this.group)})}
   get casters():Caster[]{return this.people.casters}
+  // Nobody nearby waits for a body any more.
+  short=0;get here(){return !!this.closet&&this.short<this.people.frame-2}
   // The clothes come after the first picture, like the bodies that wear them.
   open(clothes:typeof Wear){this.clothes=clothes;this.closet=new clothes.Wardrobe()}
   // A body that is here already is as good as another one, until two of the same would stand side by side.
@@ -84,7 +86,7 @@ export class Crowd {
   // Whoever is about to be looked at without a body of their own puts on one that is here, for good.
   private body(id:string,kind:string,d:number,time:number,name:string,x:number,z:number):Soul|undefined{
     // Whoever has no body yet while the lens is on them fades in as soon as there is one. Somebody unseen who talks and can be hit is worse.
-    const {people}=this,cloth=this.clothes!,edge=people.small?60:112,wait=this.held.get(id),held=wait!==undefined&&wait>people.frame-3,stay=()=>{this.held.set(id,people.frame)};let w=this.look(id,kind,name,x,z,time,d,true),body=cloth.bodyOf(w.cast);
+    const {people}=this,cloth=this.clothes!,edge=people.small?60:112,wait=this.held.get(id),held=wait!==undefined&&wait>people.frame-3,stay=()=>{this.held.set(id,people.frame);if(d<55)this.short=people.frame};let w=this.look(id,kind,name,x,z,time,d,true),body=cloth.bodyOf(w.cast);
     if(!people.casts.has(body)){if(w.own||people.casts.size<(people.small?5:7)){stay();return}w=this.closet!.dress(id,kind,name,x,z,time,this.have,this.bare(kind,x,z));body=cloth.bodyOf(w.cast);if(!people.casts.has(body)){stay();return}}
     this.held.delete(id);const old=people.souls.get(id);if(old?.wears===w){if(old.seen<people.frame-2&&d>edge)old.age=0;return old}
     const b=people.soul(id,body,hash(id)%997/97);b.wears=w;b.sex=cloth.women.has(w.cast)?"f":"m";b.size=w.size;b.wide=w.wide;b.dyes=cloth.mixed(w,people.figures.get(body)?.tone);b.age=held||d>edge?0:9;return b;

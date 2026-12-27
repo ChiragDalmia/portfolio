@@ -75,7 +75,7 @@ export class Games {
     if(this.now==="buoy"){
       if(!c||specs[c.model].kind!=="boat"){this.reset();this.end();return}
       if(hit>this.score){this.score=hit;g.emit("coin",c,.3)}
-      this.show(hit+"/"+this.buoys.length+" "+Math.max(0,120-this.time).toFixed(0),.4);
+      this.show(hit+"/"+this.buoys.length+" "+Math.max(0,120-this.time).toFixed(0)+" s",.4);
       if(hit===this.buoys.length||this.time>120){const all=hit===this.buoys.length,top=all&&this.record("buoy",Math.round(this.time*10)/10,true);this.show(all?this.time.toFixed(1)+(top?" !":""):"TIME",3);if(all)this.pay(300,!!top);else this.last={id:"late",score:hit,at:g.time};this.reset();this.end();this.calm=true}
     }else if(!this.now&&hit&&c&&specs[c.model].kind==="boat"){this.now="buoy";this.time=0;this.score=0;g.emit("start",c)}
   }

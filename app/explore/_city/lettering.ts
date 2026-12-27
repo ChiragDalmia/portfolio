@@ -42,7 +42,7 @@ export function signage(signs:Sign[],light:Light,{spots,H,map}:ReturnType<typeof
 }
 
 // Speech and comic knocks hang in the air above whoever made them.
-type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;t:T.CanvasTexture;born:number;until:number;w:number;who?:object;at:T.Vector3;big:number;tall:number;drift:number;hold:boolean;rank:number;dim:number;due:number;shut:boolean};
+type Balloon={mesh:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;c:HTMLCanvasElement;t:T.CanvasTexture;born:number;until:number;w:number;text?:string;who?:object;at:T.Vector3;big:number;tall:number;drift:number;hold:boolean;rank:number;dim:number;due:number;shut:boolean};
 const right=new T.Vector3(),toward=new T.Vector3();
 // Rank 2 is somebody he knows, 1 is anything the player caused, 0 is small talk.
 export class Talk {
@@ -59,6 +59,8 @@ export class Talk {
   }
   say(text:string,tint:string,at:{x:number;y:number;z:number},now:number,seconds:number,o:{who?:object;big?:number;drift?:number;hold?:boolean;rank?:number}={}){
     const rank=o.rank??1;if(this.mute&&o.who)return;
+    // The same word twice at once is one person too many.
+    if(rank<2&&!text.startsWith("+")&&this.pool.some(p=>p.text===text&&p.until>now&&p.who!==o.who))return;
     // Two of those at most: a new one hurries out the oldest.
     if(rank>1){const cast=this.pool.filter(p=>p.rank>1&&p.until>now&&p.who!==o.who).sort((p,q)=>p.born-q.born);if(cast.length>1)cast[0].until=Math.min(cast[0].until,now+.25)}
     // And two strangers: a crowd that all talks at once says nothing.

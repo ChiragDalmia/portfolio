@@ -26,7 +26,7 @@ export class Soul {
   px=0;py=0;pz=0;pt=new Float32Array([0,0,0,1]);gx=0;gy=0;gz=0;gt=new Float32Array([0,0,0,1]);glide=0;gease=.4;over=0;foot=0;spare?:Float32Array;
   constructor(cast:string,seed:number){this.cast=cast;this.seed=seed;this.phase=seed%1;this.next=1+seed%3}
 }
-export type Going={x:number;y:number;z:number;yaw:number;vx:number;vy:number;vz:number;ground:boolean;air:number;state:string;clip?:string;says:boolean;look?:Spot;swing:number;combo:number;calm:boolean;guard?:boolean;pads?:number;hold?:Hold;off?:number;sea?:boolean;stun?:number;jolt?:number;from?:number};
+export type Going={x:number;y:number;z:number;yaw:number;vx:number;vy:number;vz:number;ground:boolean;air:number;state:string;clip?:string;says:boolean;look?:Spot;swing:number;combo:number;calm:boolean;guard?:boolean;pads?:number;hold?:Hold;off?:number;sea?:boolean;deep?:boolean;stun?:number;jolt?:number;from?:number};
 // How long it takes to get up off the ground, and how long before they have to be on their feet they start on it. The last of it is straightening up, which goes on while they walk.
 const rising=1.4;export const wake=1.15;
 // Something one hand is on, and which hand.
@@ -145,7 +145,7 @@ export class People {
   }
   // Two legs that cross in the air, arms that keep the balance, and everything reaching for the ground at the end.
   private leap(p:Pose,b:Soul,g:Going,t:number){
-    const run=this.moves.get("run")!,far=clamp(b.v/6),fall=clamp(-g.vy/11),late=clamp((-g.vy-13)/11),s=b.phase<.5?1:-1;p.add(run,s>0?.3:.8,1);p.even();p.x=0;p.y=1;p.z=0;p.left=p.right=0;
+    const run=this.moves.get("run")!,far=clamp(b.v/6),fall=clamp(-g.vy/11),late=clamp((-g.vy-(g.deep?4:13))/(g.deep?8:11)),s=b.phase<.5?1:-1;p.add(run,s>0?.3:.8,1);p.even();p.x=0;p.y=1;p.z=0;p.left=p.right=0;
     const up=clamp(g.vy/6);for(const i of [0,1]){const lead=(i?-1:1)*s,f=lead>0?mix(-1.05,-.5,fall):mix(.35,-.1,fall)*far-.12;p.set(THIGH[i],mix(f,-.35-.15*lead,late),0,(i?-1:1)*(.04+.2*late));p.set(CALF[i],mix(lead>0?1.15:.95,.35,fall)*(1-up*.25)+late*.35);p.set(FOOT[i],.5*(1-fall)+.1);
       p.set(CLAV[i],0,0,(i?-1:1)*(.08+.1*fall));p.set(ARM[i],mix(-.2*lead,-.35,fall)-late*.3+.12*late*sin(t*13+i*2),0,(i?-1:1)*mix(-.42,-.1,fall)+(i?-1:1)*late*.6);p.set(FORE[i],-.35-.3*(1-fall),(i?1:-1)*.5,0);p.grip(i,.3)}
     p.set(SPINE,.1+.05*up);p.set(CHEST,.08+late*.1);
@@ -172,7 +172,7 @@ export class People {
   }
   private hang(p:Pose,g:Going,t:number){
     p.start();p.even();p.left=p.right=0;p.x=0;p.y=1;p.z=0;p.set(PELVIS,.06*sin(t*1.3),0,.05*sin(t*1.1));p.set(CHEST,-.08);p.set(NECK,.12);
-    for(const i of [0,1]){const m=i?-1:1;p.set(THIGH[i],-.32-.08*sin(t*1.6+i*2),0,m*.06);p.set(CALF[i],.4+.1*sin(t*1.7+i));p.set(FOOT[i],.55);p.set(CLAV[i],0,0,m*.3);p.set(ARM[i],-.2,0,m*2.02);p.set(FORE[i],-.25,0,m*.35);p.grip(i,.95)}
+    for(const i of [0,1]){const m=i?-1:1;p.set(THIGH[i],-.62-.1*sin(t*1.6+i*2)-(i?.16:0),0,m*.07);p.set(CALF[i],.95+.14*sin(t*1.7+i)-(i?.2:0));p.set(FOOT[i],.5);p.set(CLAV[i],0,0,m*.3);p.set(ARM[i],-.2,0,m*2.02);p.set(FORE[i],-.25,0,m*.35);p.grip(i,.95)}
     void g;
   }
   // A blow that does not floor anybody still goes through them: the head first, then the back, and the hands come up.
@@ -347,7 +347,7 @@ export class People {
     let look:Spot|undefined,best=9;for(const c of game.cars){const d=hypot(c.x-h.x,c.z-h.z),v=hypot(c.vx,c.vz);if(v>4&&d<best){best=d;look=c}}for(const a of game.actors)if(a.said>game.time){const d=hypot(a.x-h.x,a.z-h.z);if(d<4&&d<best){best=d;look={x:a.x,y:a.y+1.6,z:a.z}}}if(look&&h.state==="foot")eyed.set(look.x,look.y+(best<4?.2:.9),look.z);
     // After a crash or a bad fall it takes him a while to walk it off.
     if(game.lame>game.time&&!b.doll)b.ache=max(b.ache,min(.8,(game.lame-game.time)/5));
-    this.carry(b,{look:look&&h.state==="foot"?eyed:undefined,x:h.x,y:h.y,z:h.z,yaw:h.yaw,vx:h.vx*real,vy:h.vy,vz:h.vz*real,ground:h.ground,air:h.air,state:h.state,clip:h.clip??spare,says:game.zip.said>game.time,swing:h.swing,combo:h.combo,calm,hold,off,pads:bowl?.hand??(h.clip==="carry"?min(1,(jobs.now?.hand??0)*4):0),stun:h.stun,sea:shore(h.x,h.z)<0&&(h.state==="tumble"?h.y<.4:h.state==="foot"&&go>2&&h.peak>2.4&&h.peak<30&&floor(h.x+h.vx*.4,h.z+h.vz*.4,h.y)<-.6)},dt,time,floor);
+    this.carry(b,{look:look&&h.state==="foot"?eyed:undefined,x:h.x,y:h.y,z:h.z,yaw:h.yaw,vx:h.vx*real,vy:h.vy,vz:h.vz*real,ground:h.ground,air:h.air,state:h.state,clip:h.clip??spare,says:game.zip.said>game.time,swing:h.swing,combo:h.combo,calm,hold,off,pads:bowl?.hand??(h.clip==="carry"?min(1,(jobs.now?.hand??0)*4):0),stun:h.stun,deep:h.state==="foot"&&!h.ground&&h.y-floor(h.x,h.z,h.y)>40,sea:shore(h.x,h.z)<0&&(h.state==="tumble"?h.y<.4:h.state==="foot"&&go>2&&h.peak>2.4&&h.peak<30&&floor(h.x+h.vx*.4,h.z+h.vz*.4,h.y)<-.6)},dt,time,floor);
     if(seen)this.show(b,h.x,h.y,h.z);return true;
   }
   dispose(){this.gone=this.press.closed=this.plain.closed=true;for(const n of [...this.casts.keys()])this.drop(n);this.group.removeFromParent()}

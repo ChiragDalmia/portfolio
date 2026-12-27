@@ -134,7 +134,7 @@ export function trails(view:Scene,game:Game,dt:number){
     if(dirt&&view.mood.wet<.3&&stir>0)for(const k of s.kind==="bike"?[0]:[-1,1])if(often(stir*60))air.add({x:bx+cos*k*.7+r()*.3,y:c.y+.07,z:bz-sin*k*.7+r()*.3,vx:c.vx*.5+r()*2,vy:.35+stir*.5,vz:c.vz*.5+r()*2,life:.6+stir*.2,size:.14+stir*.06,grow:.7+stir*.3,color:"#f0dcb2",alpha:.22+stir*.12,gravity:.8,drag:1.6,floor:c.y});
     if(wade&&f>1.5)for(const k of [-1,1])for(let n=view.small?1:3;n--;)if(often(f*2.2))air.add({x:c.x+sin*half*k+cos*r()*1.4,y:.08,z:c.z+cos*half*k-sin*r()*1.4,vx:c.vx*.4+cos*r()*(2+f*.3),vy:.8+Math.random()*(1+f*.13),vz:c.vz*.4-sin*r()*(2+f*.3),life:.3+Math.random()*.4,size:.06+Math.random()*.08,grow:.15+Math.random()*.25,color:"#f4fcff",alpha:.8,shape:4,gravity:9,drag:.9,floor:.02});
   }
-  const h=game.hero,p=Math.hypot(h.vx,h.vz);soles(view);view.foam!.update(game,a=>a.y<-.9&&a.state!=="down");
+  const h=game.hero,p=Math.hypot(h.vx,h.vz);soles(view,h,!h.ground&&h.state!=="swim"&&h.y-Math.max(0,game.world.floor(h.x,h.z,h.y))>9);view.foam!.update(game,a=>a.y<-.9&&a.state!=="down");
   if(h.state==="foot"&&h.ground&&p>3){view.steps+=p*dt;if(view.steps>(p>7?2.1:1.5)){view.steps=0;const beach=shore(h.x,h.z)<32&&h.y<1,sea=awash(game,h.x,h.y,h.z);game.emit("step",h,clamp(p/11),beach?"sand":"stone");if(beach||p>7)air.burst(beach?3:1,()=>({x:h.x+r()*.3,y:h.y+.06,z:h.z+r()*.3,vx:-h.vx*.12+r(),vy:.7+Math.random(),vz:-h.vz*.12+r(),life:.42,size:.07,grow:.28,color:sea?"#f1fdff":beach?"#f6dfae":"#ddd3c4",alpha:.4,gravity:3,drag:2}))}}
   // Drops fly up only where a hand has just gone into the water or a foot has kicked it.
   const swimmer=h.state==="swim"&&view.people.souls.get("zip");if(swimmer)for(const i of [0,1,2,3]){
