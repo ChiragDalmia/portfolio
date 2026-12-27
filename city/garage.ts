@@ -24,9 +24,3 @@ export const mounts:Record<string,Mount>={
   launch:{seat:[0,1.13,-.06],hands:[.17,1.0,.28],feet:[0,0,0],lean:.06,rake:.59,turns:2.6,stand:true},
   plane:{seat:[0,1.42,.18],hands:[.14,1.66,.74],feet:[.12,1.2,.85],lean:-.2,rake:.05,turns:1.6},
 };
-// The speed plate on every ride: height, distance back, width, and tilt from upright.
-export const badges:Record<string,[number,number,number,number]>={
-  comet:[.49,-2.196,.5,0],gold:[.49,-2.196,.5,0],convertible:[.52,-2.144,.5,0],buggy:[.52,-1.712,.34,0],cart:[.44,-1.224,.34,0],racer:[.97,-2.46,.6,.3],
-  moto:[.69,-1.043,.22,.196],bmx:[.66,-.385,.24,.2],jetski:[.36,-1.5,.44,0],launch:[.86,-1.82,.7,.25],plane:[2.07,-4.64,.6,0],
-  coupe:[.557,-2.245,.5,0],sedan:[.842,-2.412,.5,0],hatch:[.747,-1.977,.48,0],taxi:[.73,-2.455,.5,0],wagon:[.73,-2.584,.5,0],pickup:[.565,-2.747,.44,0],camper:[.575,-3.156,.5,0],van:[.87,-2.89,.5,0],bus:[.535,-5.264,.5,0],tug:[.5,-3.752,.8,0],
-};

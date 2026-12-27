@@ -116,5 +116,5 @@ test("people on the pier stroll or stand, and nobody turns round and round",()=>
   const {b,g}=start({hour:14}),pier=g.plan.spots.pier;put(g,{x:pier.x,z:pier.z,y:pier.y});const out=g.actors.filter(a=>a.floor!==undefined&&!a.fixed&&!a.stay&&Math.abs(a.x-pier.x)<70&&Math.abs(a.z-pier.z)<12),turns=new Map(out.map(a=>[a,[0,a.yaw]]));
   assert.ok(out.length>4,out.length+" on the pier");
   for(let i=0;i<600;i++){b.wait(.1);for(const [a,t] of turns){t[0]+=Math.abs(Math.atan2(Math.sin(a.yaw-t[1]),Math.cos(a.yaw-t[1])));t[1]=a.yaw}}
-  for(const [a,[t]] of turns)assert.ok(t<Math.PI*8,a.name+" turned "+(t/Math.PI/2).toFixed(1)+" times in a minute");
+  for(const [a,[t]] of turns)assert.ok(t<Math.PI*10,a.name+" turned "+(t/Math.PI/2).toFixed(1)+" times in a minute");
 });

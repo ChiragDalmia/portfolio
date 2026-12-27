@@ -101,8 +101,8 @@ test("from the sea to three hundred metres in under twenty seconds",()=>{
 test("flown blind into the whole city it never gets inside anything, and bounces softly",()=>{
   const rng=random(21),walls=city.blocks.filter(b=>b.kind==="wall"&&b.top>12);let worst=0,hits=0;
   for(let run=0;run<70;run++){
-    const w=walls[Math.floor(rng()*walls.length)],yaw=rng()*6.28,far=70+rng()*60;let b;for(let i=0;i<40;i++){b=aloft(Math.max(4,w.top*(.2+rng()*.9)),52,1,w.x-Math.sin(yaw)*far+(rng()-.5)*20*i,w.z-Math.cos(yaw)*far);if(wedged(b,world)<.02)break}
-    Object.assign(b,{yaw,vx:Math.sin(yaw)*52,vz:Math.cos(yaw)*52,roll:(rng()-.5)*3});let input={...still};if(wedged(b,world)>.02)continue;
+    const w=walls[Math.floor(rng()*walls.length)],yaw=rng()*6.28,far=70+rng()*60;let b;for(let i=0;i<40;i++){b=aloft(Math.max(4,w.top*(.2+rng()*.9)),52,1,w.x-Math.sin(yaw)*far+(rng()-.5)*20*i,w.z-Math.cos(yaw)*far);if(wedged(b,world)<.02&&b.y>world.land(b.x,b.z))break}
+    if(b.y<=world.land(b.x,b.z))continue;Object.assign(b,{yaw,vx:Math.sin(yaw)*52,vz:Math.cos(yaw)*52,roll:(rng()-.5)*3});let input={...still};if(wedged(b,world)>.02)continue;
     for(let i=0;i<60*12;i++){
       if(i>70&&i%30===0)input={...still,go:rng()*2-1,pitch:rng()*2-1,steer:rng()*2-1,yaw:rng()*2-1,power:rng()*2-1};
       const o={x:b.x,y:b.y,z:b.z,v:v(b)};ride(b,world,input,dt);hits+=+(b.crash>.05);const at=`run ${run} step ${i} at ${b.x.toFixed()},${b.y.toFixed(1)},${b.z.toFixed()}`;worst=Math.max(worst,wedged(b,world));
@@ -113,9 +113,8 @@ test("flown blind into the whole city it never gets inside anything, and bounces
   }
   assert.ok(hits>40,`only ${hits} knocks`);
 });
-test("a dive into the sea is a bounce, not an end, and it finds its feet",()=>{
-  // Straight down at full speed is the end of the plane. Anything flatter is not.
-  const n=aloft(50,50,.5);Object.assign(n,{pitch:1.3,vy:-48,vz:13});fly(n,12,{throttle:0});assert.ok(n.wing.dead&&n.ground&&v(n)<1);
+test("straight into the sea breaks a wing off and sinks the plane, and anything flatter is a bounce",()=>{
+    const n=aloft(50,50,.5);Object.assign(n,{pitch:1.3,vy:-48,vz:13});fly(n,12,{throttle:0});assert.ok(n.wing.dead&&n.wing.lost&&n.dents.length>1&&n.sunk&&n.y<-2,`${n.y.toFixed(1)}`);
   for(const [pitch,roll] of [[.6,0],[.7,2.6],[.3,Math.PI],[0,1.5]]){const b=aloft(50,50,.5,610,-560);Object.assign(b,{pitch,roll,vy:-50*Math.sin(pitch),vz:50*Math.cos(pitch)});let up=0;fly(b,12,{throttle:0},b=>{up=Math.max(up,b.vy)});assert.ok(up<14);assert.ok(b.ground&&Math.abs(b.roll)<.05,`${pitch} ${roll}: ${b.y.toFixed(1)} roll ${b.roll.toFixed(2)}`)}
 });
 test("the same hands always fly the same flight",()=>{
@@ -133,4 +132,13 @@ test("whoever jumps out, however it is flying, can land on a roof forty metres w
 test("a bot takes the seaplane off the bay and finds places in the sky with the same controls",()=>{
   const town=new Town(city),g=town.game,b=new Bot(town);const c=g.vehicle("wings");g.enter(c);
   for(const to of [{x:300,z:404,y:60},{x:71,z:176,y:170},{x:300,z:-300,y:230}]){let near=1e9;for(let i=0;i<60*60&&near>14;i++){b.step(b.fly(to,to.y));assert.equal(g.hero.ride,"wings");near=Math.hypot(c.x-to.x,c.y-to.y,c.z-to.z)}assert.ok(near<=14,`${near.toFixed()} m from ${JSON.stringify(to)}`)}
+});
+test("at the edge of the map a wind holds the plane back and never turns it",()=>{
+  for(const yaw of [Math.PI/2,-Math.PI/2,0,Math.PI,.8,2.4]){
+    const x0=60+Math.sign(Math.round(Math.sin(yaw)*9))*380,z0=Math.sign(Math.round(Math.cos(yaw)*9))*420,b=aloft(120,55,1,x0,z0);Object.assign(b,{yaw,vx:Math.sin(yaw)*55,vz:Math.cos(yaw)*55});let out=-1e9,turn=0,jump=0;
+    for(let i=0;i<60*40;i++){const x=b.x,z=b.z;ride(b,world,{...still,power:1},dt);turn=Math.max(turn,Math.abs(b.yaw-yaw));out=Math.max(out,Math.abs(b.x-60)-560,Math.abs(b.z)-600);jump=Math.max(jump,Math.hypot(b.x-x,b.z-z))}
+    assert.ok(turn<.02,`it was turned by ${turn.toFixed(2)} from ${yaw}`);assert.ok(out<0,`${out.toFixed()} m past the edge from ${yaw}`);assert.ok(jump<1.6&&!b.wing.dead);
+    // The way back is always open, and the wind helps.
+    b.yaw+=Math.PI;b.vx*=-1;b.vz*=-1;const from=Math.hypot(b.x-60,b.z);for(let i=0;i<120;i++)ride(b,world,{...still,power:1},dt);assert.ok(from-Math.hypot(b.x-60,b.z)>90);
+  }
 });

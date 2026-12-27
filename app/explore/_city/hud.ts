@@ -90,7 +90,7 @@ export class Hud {
     const t=town.left,read=t>=0?minutes(t):"";if(read!==this.read){this.read=read;this.wound=now}this.show(this.clock,!!read&&(now<this.wound+2.5||!!town.school.now));if(read)this.put(this.tick,read);this.put(this.why,town.school.left>=0?"":town.jobs.now?"Tip":"");this.clock.toggleAttribute("data-late",t>=0&&t<11);
     this.put(this.note,this.words(town.note?.text??""));this.show(this.slip,!!town.note);
     // The dials come when something first needs one.
-    if(this.gauges)this.gauges.update(town);else if(!this.asked&&(n.place??n.seen??town.bowl??(chase.who||undefined)??(kind==="plane"?1:undefined))!==undefined){this.asked=true;void import("./gauges").then(m=>{this.gauges=new m.Gauges(this)},()=>{setTimeout(()=>{this.asked=false},2000)})}
+    if(this.gauges)this.gauges.update(town);else if(!this.asked&&(n.place??n.seen??town.bowl??(chase.who||undefined)??(c&&1))!==undefined){this.asked=true;void import("./gauges").then(m=>{this.gauges=new m.Gauges(this)},()=>{setTimeout(()=>{this.asked=false},2000)})}
     const p=town.menu?undefined:g.prompt;this.put(this.cap,this.key("act",false));this.put(this.offer,p?.text??"");this.show(this.act,!!p);
     const caps=[...new Set(tip?.key.split(" ").filter(k=>k).map(key))];if(this.was.get(this.tipKeys)!==caps.join()){this.was.set(this.tipKeys,caps.join());this.tipKeys.replaceChildren(...caps.map(k=>el("kbd","",k)))}
     this.put(this.tipText,tip?.text??"");this.show(this.tip,!!tip);flag("ring",ring&&!s);

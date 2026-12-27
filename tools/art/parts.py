@@ -204,6 +204,21 @@ def spread(m,P,N,A,T,at,rays=20):
             if seen.any():near=FELT**2*seen[:,None];near/=near.sum(0);a=felt@near
         for k,v in enumerate(t):out[v]+=a[k]*size;w[v]+=size
     return np.where(w>0,out/np.maximum(w,1e-12),A)
+def settle(P,N,T,middle):
+    """The rounded lip of a seam must not bend the light over the whole panel once the narrow ring beside it is thinned away: a corner far off its own faces takes the side the big ones have."""
+    key={};own=[key.setdefault(tuple(k),[]) for k in np.round(P*GRID).astype(int)]
+    for t in T:
+        p=P[t];n=np.cross(p[1]-p[0],p[2]-p[0])
+        for v in t:own[v].append(n)
+    out=N.copy()
+    for i,(n,faces) in enumerate(zip(N,own)):
+        if not faces:continue
+        f=np.array(faces);size=np.linalg.norm(f,axis=1);to=(f*((f@n)>size*.5)[:,None]).sum(0)
+        if middle is not None and abs(P[i,0]+middle)<.002:to[0]=0
+        l=np.linalg.norm(to)
+        if l<1e-9:continue
+        to/=l;k=min(1,max(0,(np.degrees(np.arccos(min(1,to@n)))-7)/9));out[i]=n*(1-k)+to*k
+    return unit(out)
 def thin(m,pieces,most):
     """Hands every piece to thin.mjs and takes back the triangles that stay."""
     with tempfile.TemporaryDirectory() as d:
@@ -232,6 +247,7 @@ def pack(m,most=0):
     for (P,N,A,*_,key,g),fit in zip(pieces,thin(m,[p[:6] for p in pieces],most) if most else [p[4] for p in pieces]):
         if not len(fit):continue
         T,keep=order(fit);key=key[keep]
+        if 2000<most<20000:N=N.copy();N[keep]=settle(P[keep],N[keep],T,m.joints[names.index(g[1][0])][2][0] if g[2] else None);key[:,3:5]=np.round(oct(N[keep])*2047)
         if not clear(g):key[:,5]=np.round(spread(m,P[keep],N[keep],A[keep],T,np.array(m.joints[names.index(g[1][0])][2]))*63)
         parts.append([used.index(g[0]),[names.index(j) for j in g[1]],int(g[2]),len(key),len(T)*3]+([1] if key[:,6:].any() else []));pos.append(key[:,:3]);nor.append(key[:,3:5]);ao.append(key[:,5]);uvs.append(key[:,6:] if key[:,6:].any() else key[:0,6:])
         top=0;code=[]

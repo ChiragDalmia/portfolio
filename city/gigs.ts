@@ -50,7 +50,7 @@ const sprint:Mission={id:"sprint",title:"Flat out",who:"skeet",icon:"flag",ask:"
       tick(m,g,dt){
         const c=wheels(g),s=m.go("skeet-car"),h=g.hero;if(!c&&(m.n.out=(m.n.out??0)+dt)>3)return "You got out. Skeet did not.";const top=specs["comet"].top,mine=h.z,k=clamp((s.z+478)/940);
         // He leads off the line, looks in the mirror once too often, and is there to be caught near the end.
-        drive(g,s,strip,clamp(speed(c??s)+(mix(16,-16,k)-(s.z-mine))*.8,top*.34,top*.62),dt,false,3.6);m.n.place=s.z>mine?2:1;m.n.of=2;
+        drive(g,s,strip,clamp(speed(c??s)+(mix(16,-16,k)-(s.z-mine))*.8,top*.3,top*.8),dt,false,3.6);m.n.place=s.z>mine?2:1;m.n.of=2;
         if(h.z>462)return true;if(s.z>462)return "Skeet got there first.";
         if(k>.45)m.bark("skeet",s.z>mine?"Nice car. Does it come in fast?":"I am letting you! I am LETTING you!",30);
       }},
@@ -158,7 +158,7 @@ const race:Mission={id:"race",title:"Once round the Kink",who:"duke",icon:"cup",
         const v=speed(c??m.go(rivals[0])),k=clamp(n.run/total);let place=1;
         rivals.forEach((id,i)=>{
           const r=m.go(id),was=r.s,top=specs[r.model].top,mine=n["r"+i]-n.run,want=[mix(34,-14,k),mix(20,-34,k),mix(12,-46,k)][i];
-          drive(g,r,line,clamp(v+(want-mine)*.7,top*[.34,.31,.29][i],top*.66),dt,true,[2.6,-3,0][i]);n["r"+i]+=step(r.s,was);
+          drive(g,r,line,clamp(v+(want-mine)*.7,top*[.3,.27,.25][i],top*.86),dt,true,[2.6,-3,0][i]);n["r"+i]+=step(r.s,was);
           // Out of sight behind you they do not give up.
           if(n["r"+i]-n.run<-90&&g.flow.hidden(r.x,r.z,60,14)){const s=(n.s-70+total)%total;lift(g,r,line,s,true,24);n["r"+i]=n.run-70}
           if(n["r"+i]>n.run)place++;if(n["r"+i]>=total)n.beat=1;

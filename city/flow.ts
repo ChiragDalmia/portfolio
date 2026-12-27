@@ -14,7 +14,7 @@ export const cell=60,key=(x:number,z:number)=>(Math.floor(x/cell)+99)*999+Math.f
 // Buggies have the run of the wet sand and carts the promenade.
 const rough=new Set(["buggy","moto","pickup","cart","convertible"]);
 const lane=(id:string,points:number[][])=>track({id,name:id,kind:"track",width:9,walk:0,marks:0,traffic:true,points});
-export const sands=[lane("sand",[[108,-440],[108,-275],[119,-262],[119,-238],[104.5,-224],[104.5,-75]]),lane("prom",[[178,118],[185,130],[189,142],[191,160],[192,200],[192,240],[193,285],[192,308],[184,320],[176,332],[168,342]])];
+export const sands=[lane("sand",[[108,-440],[108,-275],[114.7,-262],[114.7,-238],[104.5,-224],[104.5,-75]]),lane("prom",[[178,118],[185,130],[189,142],[191,160],[192,200],[192,240],[193,285],[192,308],[184,320],[176,332],[168,342]])];
 const off=(line:number[][],p:Point)=>{let d=Infinity;for(let i=1;i<line.length;i++){const [ax,az]=line[i-1],dx=line[i][0]-ax,dz=line[i][1]-az,k=clamp(((p.x-ax)*dx+(p.z-az)*dz)/(dx*dx+dz*dz||1));d=Math.min(d,Math.hypot(ax+dx*k-p.x,az+dz*k-p.z))}return d};
 // The city is always busy where you are. Everyone arrives from somewhere you cannot see.
 export class Flow {

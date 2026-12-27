@@ -40,17 +40,22 @@ def make(lod=0):
         if lod<2:m.add(moved(loft([[V(*p)*(1.03,1,1.10) for p in r] for r in bl[-2:]],True,True,50),P0,spin(z=s)),"yellow","Propeller")
     # Wing, struts, ailerons and flaps as cut lines, lamps at the tips.
     def foil(n):u=(1-np.cos(np.linspace(0,np.pi,n)))/2;up=lambda k:.30*(.2969*k**.5-.126*k-.3516*k*k+.2843*k**3-.1036*k**4)*2.0+.055*4*k*(1-k)*.5;dn=lambda k:-.30*(.2969*k**.5-.126*k-.3516*k*k+.2843*k**3-.1036*k**4)*.75+.055*4*k*(1-k)*.5;return [(k,up(k)) for k in u]+[(k,dn(k)) for k in u[::-1][1:-1]]
-    sec=foil(b(17,9,5));chord=1.50;X=[0,.5,2.4,3.8,4.35,4.62,4.74];C=[1,1,1,.93,.80,.58,.30];Y=lambda x:2.50+.028*x
+    WL="WingL";m.joint(WL,(.30,2.5,.30));m.joint("WingR",(-.30,2.5,.30));sec=foil(b(17,9,5));chord=1.50;X=[0,.5,2.4,3.8,4.35,4.62,4.74];C=[1,1,1,.93,.80,.58,.30];Y=lambda x:2.50+.028*x
     if lod==2:X=[0,3.8,4.62,4.74]
-    wing=[[(x,Y(x)+v*chord*c_*(.95 if x<4.3 else .8),1.05-(1-c_)*.35*chord-k*chord*c_) for k,v in sec] for x,c_ in zip(X,C if lod<2 else [1,.93,.58,.30])];g=sheet(wing,46,(2.2,2.53,.4),True);m.add(g,"paint",twin=True);m.add(sheet([[wing[-1][i] for i in range(len(sec))],[np.mean(wing[-1],0)]*len(sec)],60,(4,2.6,.3),True),"paint",twin=True)
+    wing=[[(x,Y(x)+v*chord*c_*(.95 if x<4.3 else .8),1.05-(1-c_)*.35*chord-k*chord*c_) for k,v in sec] for x,c_ in zip(X,C if lod<2 else [1,.93,.58,.30])];g=sheet(wing,46,(2.2,2.53,.4),True);m.add(g,"paint",WL,twin=True);m.add(sheet([[wing[-1][i] for i in range(len(sec))],[np.mean(wing[-1],0)]*len(sec)],60,(4,2.6,.3),True),"paint",WL,twin=True)
     if near:
         up=lambda x,k:V(x,Y(x)+np.interp(k,[p[0] for p in sec[:17]],[p[1] for p in sec[:17]])*chord*.95+.002,1.05-k*chord)
-        for x0,x1 in((.62,2.35),(2.42,3.95)):t_([up(x,.76) for x in np.linspace(x0,x1,9)],.004,"black");
-        for x in(.62,2.38,3.95):t_([up(x,k) for k in np.linspace(.76,.98,4)],.004,"black")
-        for x in np.linspace(.8,3.9,12):t_([up(x,k)-V(0,.0012,0) for k in np.linspace(.03,.74,12)],.0022,"paint",n=(5,3,3))
-    for zq,z0 in((.72,.62),(-.12,-.10)):t_([(.47,1.12,z0),(2.55,Y(2.55)-.02,zq)],.026,"white",flat=2.0)
-    if lod<2:t_([(1.50,1.80,.66),(1.50,1.82,-.11)],.012,"white");t_([(1.52,1.81,.66),(1.60,2.50,.62)],.012,"white")
-    m.add(soft((4.66,Y(4.6)+.035,.62),(.10,.05,.14),b(3,1,1),2.4),"head",twin=True)
+        for x0,x1 in((.62,2.35),(2.42,3.95)):t_([up(x,.76) for x in np.linspace(x0,x1,9)],.004,"black",WL);
+        for x in(.62,2.38,3.95):t_([up(x,k) for k in np.linspace(.76,.98,4)],.004,"black",WL)
+        for x in np.linspace(.8,3.9,12):t_([up(x,k)-V(0,.0012,0) for k in np.linspace(.03,.74,12)],.0022,"paint",WL,n=(5,3,3))
+    # Every strut begins inside the body and ends inside the wing.
+    def flank(y,q,deep=.03):p=ring(q,41);return V(np.interp(y,[k[1] for k in p],[k[0] for k in p])-deep,y,q)
+    under=lambda x,z:V(x,Y(x)+np.interp((1.05-z)/chord,[k for k,_ in foil(33)[33:]][::-1],[v for _,v in foil(33)[33:]][::-1])*chord*.95+.012,z)
+    for zq,z0 in((.72,.62),(-.12,-.10)):
+        a,e=flank(1.24,z0),under(2.55,zq);t_([a,e],.026,"white",WL,flat=2.0)
+        if lod<2:m.add(soft(e-V(.02,.008,0),(.09,.022,.075),b(5,3,1),2.4),"white",WL,twin=True);m.add(soft(a+V(.022,.01,0),(.035,.05,.075),b(5,3,1),2.4),"white",twin=True)
+    if lod<2:t_([(1.50,1.86,.66),(1.50,1.88,-.11)],.012,"white",WL);t_([(1.52,1.87,.66),(1.60,2.50,.62)],.012,"white",WL)
+    m.add(soft((4.66,Y(4.6)+.035,.62),(.10,.05,.14),b(3,1,1),2.4),"head",WL,twin=True)
     # Tail: a fin that grows out of the back, a rudder, and planes with rounded ends.
     def plate(o,t,place,stuff,twin=False):m.add(slab(Polygon(o).buffer(-.05).buffer(.05,quad_segs=b(3,2,1)),t,min(.012,t*.45),place),stuff,twin=twin)
     up_=lambda q:np.stack([q[:,2]-.03,q[:,1],q[:,0]],-1);plate([(-2.55,2.00),(-3.45,2.42),(-3.72,3.02),(-4.06,3.06),(-4.08,1.85),(-3.0,1.90)],.06,up_,"paint");plate([(-4.10,3.04),(-4.40,2.95),(-4.62,2.40),(-4.55,1.72),(-4.10,1.68)],.06,up_,"white")
@@ -61,12 +66,21 @@ def make(lod=0):
     FX=1.02;fz=along(2.35,-2.70,b(40,18,8),1.4);fb=curve((2.35,.04),(2.15,.17),(1.6,.30),(.8,.34),(-.4,.34),(-1.6,.24),(-2.70,.06));ft=curve((2.35,.34),(1.8,.36),(0,.34),(-2.70,.30));fk=lambda q:np.interp(q,[-2.70,-.52,-.50,.6,1.5,2.0,2.35],[.12,-.12,-.26,-.27,-.18,.02,.28]);R_=[]
     for q in np.unique(np.r_[fz,[-.50,-.52]])[::-1]:
         a,h,k=fb(q),ft(q),fk(q);c_=k+(h-k)*.42;R_.append([(FX+s*x,y,q) for s,x,y in((1,0,k),(1,a*.5,k+(c_-k)*.46),(1,a*.93,c_),(1,a,c_+.03),(1,a*.96,(c_+h)/2+.02),(1,a*.70,h-.03),(1,0,h),(-1,a*.70,h-.03),(-1,a*.96,(c_+h)/2+.02),(-1,a,c_+.03),(-1,a*.93,c_),(-1,a*.5,k+(c_-k)*.46))])
-    g=sheet(R_,34,np.array([(FX,.08,r[0][2]) for r in R_]),True);c=g[0][g[2]].mean(1);d=c[:,1]<.02;m.add((g[0],g[1],g[2][~d]),"white",twin=True);m.add((g[0],g[1],g[2][d]),"navy",twin=True)
-    for z0,z1 in((1.25,1.15),(-.62,-.45)):t_([(.44,1.10,z1),(FX,.33,z0)],.030,"white",flat=1.9);t_([(-FX,.35,z0),(FX,.35,z0)],.022,"white",twin=False,flat=1.7)
+    # The paint below the water line ends on the edge of the hull, not somewhere in the middle of a panel.
+    o=np.array([(FX,.08,r[0][2]) for r in R_])
+    for part,s in(([r[9:]+r[:4] for r in R_],"navy"),([r[3:10] for r in R_],"white")):m.add(sheet(part,34,o),s,twin=True)
+    m.add(sheet([R_[0],[np.mean(R_[0],0)]*12],60,(FX,.2,2.2),True),"white",twin=True);m.add(sheet([R_[-1],[np.mean(R_[-1],0)]*12],60,(FX,.2,-2.6),True),"white",twin=True)
+    for z0,z1 in((1.25,1.15),(-.62,-.45)):t_([flank(1.16,z1,.05),(FX,.31,z0)],.030,"white",flat=1.9);t_([(-FX,.31,z0),(FX,.31,z0)],.022,"white",twin=False,flat=1.7)
     if lod<2:
-        t_([(.44,1.10,1.15),(FX,.33,-.30)],.010,"satin")
+        t_([flank(1.18,1.13,.03),(FX,.31,-.30)],.010,"satin")
         for q in(1.9,-1.9):m.add(box((FX,ft(q)+.03,q),(.05,.05,.12),.012),"chrome",twin=True)
-        m.add(box((FX,.05,-2.78),(.02,.34,.16),.006),"satin",twin=True);m.add(box((FX,.355,.35),(.34,.012,1.5),.004),"grip",twin=True);t_([(.78,.62,.62),(.95,.62,.62)],.014,"satin");t_([(.50,1.14,.62),(.78,.62,.62)],.012,"satin")
+        m.add(box((FX,.20,-2.70),(.05,.13,.10),.010),"satin",twin=True);t_([(FX,.30,-2.735),(FX,-.02,-2.735)],.014,"satin");m.add(box((FX,.07,-2.80),(.022,.30,.15),.006),"white",twin=True);m.add(box((FX,.355,.35),(.34,.012,1.5),.004),"grip",twin=True);t_([(.78,.62,.62),(.95,.62,.62)],.014,"satin");t_([(.50,1.14,.62),(.78,.62,.62)],.012,"satin")
+    # Wheels for a runway: a small one under each bow, a bigger one behind each step, on legs that come out of the float.
+    for z,y,r,h in((1.72,-.265,.125,.02),(-.72,-.215,.175,-.02)):
+        wheel_=lathe([(-.055,r*.55),(-.06,r*.86),(-.035,r),(.035,r),(.06,r*.86),(.055,r*.55)],b(24,12,7),"x");m.add(moved(wheel_,(FX,y,z)),"tyre",twin=True);m.add(moved(lathe([(-.045,0),(-.045,r*.56),(.045,r*.56),(.045,0)],b(16,8,5),"x"),(FX,y,z)),"alloy",twin=True)
+        if lod<2:
+            for e in(-.085,.085):t_([(FX+e,y,z),(FX+e,y+r*.7,z+.05),(FX+e*.8,h+.03,z+.09)],.016,"satin")
+            t_([(FX-.095,y,z),(FX+.095,y,z)],.014,"satin")
     # Inside: two seats, one behind the other, a panel and the yoke.
     if lod<2:
         m.add(box((0,1.12,.15),(.80,.03,1.9),.004),"carpet");seat(m,(0,1.46,.20),lod,"tan",wide=.46,back=.58,twin=False,low=.06);seat(m,(0,1.46,-.52),lod,"tan",wide=.46,back=.58,twin=False,low=.06) if near else None

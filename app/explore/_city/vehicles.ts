@@ -1,7 +1,7 @@
 import * as T from "./engine";
 import type { CarMesh } from "../../../city/cars";
 import type { Game,Vehicle } from "../../../city/game";
-import { badges,mounts,type Mount } from "../../../city/garage";
+import { mounts,type Mount } from "../../../city/garage";
 import type { XYZ } from "../../../city/mesh";
 import { specs } from "../../../city/ride";
 import { clamp,wrap } from "../../../city/spatial";
@@ -10,7 +10,7 @@ import { body,dents,first,look,printed,shade,under,width } from "./coachwork";
 import { MIRROR,MOVING,type Light } from "./daylight";
 
 // Where a body is on the screen this frame, how far its wheels are turned, and where people sit in it. A wheel or a pair of bars turns about `pivot`.
-export type Frame={at:T.Matrix4;steer:number;mount?:Mount;pivot?:T.Vector3;turn?:T.Quaternion;near:number;door:number};
+export type Frame={at:T.Matrix4;steer:number;mount?:Mount;pivot?:T.Vector3;turn?:T.Quaternion;near:number;door:number;lost?:number};
 // Springs, doors and lamps of one vehicle, for as long as it is anywhere near.
 type State={drop:number[];nose:number;lay:number;rest:number;travel:number;x:number;z:number;y:number;yaw:number;speed:number;rise:number;heave:number;dive:number;lean:number;vh:number;vd:number;vl:number;live:boolean;door:number;other:number;ajar:number;rode?:boolean;brake:number;blink:number;seed:number;paint:T.Color;trim:T.Color;ink:string;detail:number;was:number;fade:number;seen:number;level:number;gone:number};
 type Batch={geometry:T.InstancedBufferGeometry;rows:T.InstancedBufferAttribute;n:number};
@@ -30,8 +30,6 @@ export class Vehicles {
   cells:Float32Array;fleet:T.DataTexture;rows:number;used=0;light:Light;small:boolean;blank:Level;wall=0;shown=0;cut=true;eyed=new T.Vector3();shades:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;
   wishes:{kind:Kind;level:number;rank:number}[]=[];busy=0;open=false;now=0;low=false;
   round:T.WebGLCubeRenderTarget;eyes:T.CubeCamera;side=0;turns=0;shared:Record<string,T.IUniform>;solid:T.ShaderMaterial;glass:T.ShaderMaterial;cast:T.ShaderMaterial;
-  // Where the speed plate is fixed, ready to hand to a mesh.
-  badge=new T.Matrix4();plated="";
   constructor(scene:T.Scene,light:Light,game:Game,small:boolean,fine:boolean){
     this.light=light;this.small=small;this.rows=Math.max(48,game.cars.length+16);this.cells=new Float32Array(this.rows*width*4);this.fleet=this.table();
     this.round=new T.WebGLCubeRenderTarget(small?64:128,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});this.eyes=new T.CubeCamera(.3,420,this.round);
@@ -86,7 +84,7 @@ export class Vehicles {
     s.brake=clamp(s.brake+(gain<-2.5&&speed>1?dt*12:-dt*5));
   }
   // Nothing is drawn until it has been counted.
-  begin(time:number){this.now=time;const t=performance.now()/1000;this.wall=Math.min(.1,t-this.shown);this.shown=t;this.frames.clear();this.used=0;this.plated="";for(const k of this.kinds.values())for(const l of k.levels)if(l)l.n=l.cast.n=0}
+  begin(time:number){this.now=time;const t=performance.now()/1000;this.wall=Math.min(.1,t-this.shown);this.shown=t;this.frames.clear();this.used=0;for(const k of this.kinds.values())for(const l of k.levels)if(l)l.n=l.cast.n=0}
   // Everything on wheels, on water and in the air that can be seen, placed and handed over in one table.
   update(game:Game,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,night:number,wet=0,rank=0){
     const lens=v.copy(eye.position).clone(),to=eye.getWorldDirection(ahead),zoom=Math.tan(eye.fov*Math.PI/360)*1.9,far=this.small?rank>2?140:170:280,h=game.hero,near:{c:Vehicle;d:number}[]=[];this.cut=lens.distanceTo(this.eyed)>6;this.eyed.copy(lens);
@@ -118,6 +116,8 @@ export class Vehicles {
     let nose=0,lay=0,rest=0;if(wheels&&live&&d<45&&c.ground&&!c.wet&&!c.wheel&&Math.abs(c.pitch)<.6&&Math.abs(c.roll)<.5){
       const a=Math.sin(c.yaw),b=Math.cos(c.yaw),far=spec.spots[spec.spots.length-1],half=spec.r*.85,at=(x:number,z:number)=>{const u=c.x+b*x+a*z,w=c.z-a*x+b*z,y=game.world.floor(u,w,c.y+.3,.35);return Math.abs(y-c.y)>.75?c.y:y},[p,q,r,o]=[at(half,far),at(-half,far),at(half,-far),at(-half,-far)];
       nose=clamp(Math.atan2((r+o-p-q)/2,far*2)-c.pitch,-.3,.3);lay=clamp(Math.atan2((p+r-q-o)/2,half*2),-.35,.35);rest=clamp((p+q+r+o)/4-c.y,-.18,.18)}
+    // On land a plane stands on its wheels, which are below its floats. A wreck has none left.
+    if(spec.kind==="plane"&&c.ground&&c.y>.15)rest=c.wing?.dead?.16:.39;
     const settle=cut?1:1-Math.exp(-dt*(c.ground?15:3));s.nose+=(nose-s.nose)*settle;s.lay+=(lay-s.lay)*settle;s.rest+=(rest-s.rest)*settle;
     let frame=this.frames.get(c.id);if(!frame)this.frames.set(c.id,frame={at:new T.Matrix4(),steer:0,near:d,door:0});
     const pivot=spec.kind==="plane"?1.5:0;
@@ -125,11 +125,10 @@ export class Vehicles {
     // A bus he leans against makes room for the lens that would be in it, with everybody on board.
     const px=this.eyed.x-c.x,pz=this.eyed.z-c.z,sa=Math.sin(c.yaw),ca=Math.cos(c.yaw),within=!own&&spec.tall>1.9&&spec.kind!=="plane"&&this.eyed.y>c.y-.5&&this.eyed.y<c.y+spec.tall+.3&&Math.abs(px*ca-pz*sa)<spec.r+.3&&Math.abs(px*sa+pz*ca)<spec.spots[spec.spots.length-1]+spec.r+.3;
     s.gone=cut?+within:clamp(s.gone+(within?1:-1)*this.wall/.16);
-    Object.assign(frame,{steer,mount:s.gone>.5?undefined:mount,near:d,pivot:undefined,turn:undefined});
+    Object.assign(frame,{steer,mount:s.gone>.5?undefined:mount,near:d,lost:c.wing?.dead?c.wing.lost:0,pivot:undefined,turn:undefined});
     // Only the door on his side swings, and it follows him in and out.
     const rode=!!c.driver||own;s.rode??=rode;if(rode!==s.rode){if(s.live&&d<40)s.ajar=.62;s.rode=rode}s.ajar=Math.max(0,s.ajar-dt);const board=game.hero.board,by=board?.car===c.id?board.out?clamp(Math.min(board.t/.25,(1-board.t)/.38)):clamp(Math.min((board.t-(mount?.door?.2:.12))/(mount?.door?.14:.23),(1-board.t)/.2)):undefined,wide=by??(s.ajar>.12?1:0),swing=Math.min(1,dt*(by!==undefined?30:s.ajar>.12?14:10));
     if(board?.car===c.id&&board.side<0){s.other+=(wide-s.other)*swing;s.door-=s.door*swing}else{s.door+=(wide-s.door)*swing;s.other-=s.other*Math.min(1,dt*10)}frame.door=(board?.car===c.id&&board.side<0?s.other:s.door)*1.05;
-    if(own){const [y,z,wide,tilt]=badges[c.model];this.plated=c.model;this.badge.multiplyMatrices(frame.at,n.compose(v.set(0,y,z),q.setFromEuler(e.set(tilt,Math.PI,0,"XYZ")),axis.setScalar(wide)))}
     if(this.used>=this.rows)return;const kind=this.kind(c.model),l=this.pick(kind,fine,time,own?0:d);if(!l)return;
     // One degree of detail melts into the next, by the clock on the wall: a slow phone must not stretch it. After a leap of the lens there is nothing to melt from.
     const at=l.mesh===kind.levels[2]?.mesh?2:l.mesh===kind.levels[1]?.mesh?1:0;if(s.detail!==at){s.was=time-s.seen<.2&&!this.cut?s.detail:-1;s.detail=at;s.fade=s.was<0?1:0}s.seen=time;s.fade=Math.min(1,s.fade+this.wall/.16);
@@ -155,6 +154,8 @@ export class Vehicles {
       else if(name==="Steer"||name==="Fork"){const rake=frame?.mount?.rake??.42;if(name==="Fork")axis.set(0,Math.cos(rake),-Math.sin(rake));else axis.set(0,Math.sin(rake),-Math.cos(rake));q.setFromAxisAngle(axis,r.steer*(frame?.mount?.turns??4.4));if(frame){frame.pivot=new T.Vector3(x,y,z);frame.turn=q.clone()}}
       else if(name.startsWith("Door"))q.setFromEuler(e.set(0,name==="DoorL"?s.door*-1.05:s.other*1.05,0));
       else if(name==="Crank")q.setFromEuler(e.set(r.spin*1.5,0,0));
+      // The wing that hit something trails back along the body, and the other one is bent up.
+      else if(name.startsWith("Wing")&&frame?.lost){const k=name==="WingL"?1:-1;q.setFromEuler(e.set(0,k*(k===frame.lost?1.15:.1),k*(k===frame.lost?-.3:.09),"YXZ"))}
       else if(name==="Propeller")q.setFromEuler(e.set(0,0,r.prop));
       if(up>0){const a=o+(first+up*2)*4;p.set(c[a],c[a+1],c[a+2],c[a+3]);const [ux,uy,uz]=joints[up][2];v.set(x-ux,y-uy,z-uz).applyQuaternion(p);x=v.x+c[a+4];y=v.y+c[a+5];z=v.z+c[a+6];q.premultiply(p)}
       c[k]=q.x;c[k+1]=q.y;c[k+2]=q.z;c[k+3]=q.w;c[k+4]=x;c[k+5]=y;c[k+6]=z;c[k+7]=Math.max(.1,place[1]);

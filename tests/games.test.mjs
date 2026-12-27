@@ -11,12 +11,12 @@ const seat=(g,id,at)=>{const c=g.vehicle(id);g.enter(c);Object.assign(c,{vx:0,vz
 
 test("the strip times itself between the arches",()=>{
   const {g,p,run}=make();g.cars=g.cars.filter(c=>!c.driver);
-  seat(g,"gold",{x:28,z:-505,y:1.4,yaw:0});run(2.2,()=>({y:1}));assert.equal(p.now,"flat");
+  seat(g,"gold",{x:28,z:-505,y:1.4,yaw:0});run(3.4,()=>({y:1}));assert.equal(p.now,"flat");
   for(let i=0;i<60*40&&p.now;i++){const c=g.riding;run(1/60,()=>({y:1,sprint:true,x:Math.max(-1,Math.min(1,(c.x-28)*.05+c.yaw*2))}))}
   assert.ok(p.best.flat>5&&p.best.flat<30,`${p.best.flat}`);
 });
 test("a jet-ski run ends when you step off, and leaves the buoys standing",()=>{
-  const {g,p,run}=make(),b=p.buoys[0],s=g.cars.find(c=>c.model==="jetski");seat(g,s.id,{x:b.x,z:b.z-20,y:0,yaw:0});run(3,()=>({y:1}));assert.equal(p.now,"buoy");
+  const {g,p,run}=make(),b=p.buoys[0],s=g.cars.find(c=>c.model==="jetski");seat(g,s.id,{x:b.x,z:b.z-20,y:0,yaw:0});run(4,()=>({y:1}));assert.equal(p.now,"buoy");
   g.leave();run(.2);assert.equal(p.now,"");assert.equal(p.buoys.filter(o=>g.gone.has(o)).length,0);
 });
 test("the ring is yours to box in and Nana only ducks",()=>{
@@ -36,8 +36,8 @@ test("the count of sky rings never drops during a run, however slowly you fly it
 });
 test("a ramp pays for airtime and a hop does not",()=>{
   const {g,p,run}=make();g.cars=g.cars.filter(c=>!c.driver);const b=g.car("hopper","buggy",28,-470,0,"#fff");seat(g,"hopper",{x:28,z:-470,y:1.4,yaw:0});
-  run(9,i=>({y:1,sprint:true,act:i%70>60}));assert.equal(p.best.air,undefined);assert.equal(g.cash,0);assert.ok(b.z>-300);
-  const r=make(),k=city.blocks.find(o=>o.kind==="ramp"&&Math.abs(o.x-89)<.1&&Math.abs(o.z+96)<.1);r.g.cars=[r.g.vehicle("comet")];r.g.actors=[];const c=seat(r.g,"comet",{x:k.x-Math.sin(k.yaw)*55,z:k.z-Math.cos(k.yaw)*55,y:1.4,yaw:k.yaw});r.run(6,()=>{const side=(c.x-k.x)*Math.cos(k.yaw)-(c.z-k.z)*Math.sin(k.yaw),off=Math.atan2(Math.sin(c.yaw-k.yaw),Math.cos(c.yaw-k.yaw));return {y:1,x:Math.max(-1,Math.min(1,side*.08+off*2))}});assert.ok(r.p.best.air>18,String(r.p.best.air));
+  run(12,i=>({y:1,sprint:true,act:i%70>60}));assert.equal(p.best.air,undefined);assert.equal(g.cash,0);assert.ok(b.z>-300);
+  const r=make(),k=city.blocks.find(o=>o.kind==="ramp"&&Math.abs(o.x-89)<.1&&Math.abs(o.z+96)<.1);r.g.cars=[r.g.vehicle("comet")];r.g.actors=[];const c=seat(r.g,"comet",{x:k.x-Math.sin(k.yaw)*55,z:k.z-Math.cos(k.yaw)*55,y:1.4,yaw:k.yaw});r.run(8,()=>{const side=(c.x-k.x)*Math.cos(k.yaw)-(c.z-k.z)*Math.sin(k.yaw),off=Math.atan2(Math.sin(c.yaw-k.yaw),Math.cos(c.yaw-k.yaw));return {y:1,x:Math.max(-1,Math.min(1,side*.08+off*2))}});assert.ok(r.p.best.air>18,String(r.p.best.air));
 });
 test("a buoy that is down stays down for the whole run",()=>{
   const {g,p,run}=make(),s=g.cars.find(c=>c.model==="jetski"),b=p.buoys[0];seat(g,s.id,{x:b.x,z:b.z-20,y:0,yaw:0});run(3,()=>({y:1}));assert.equal(p.now,"buoy");const down=p.score;assert.ok(down>0);

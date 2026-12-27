@@ -5,7 +5,7 @@ from shapely.ops import unary_union
 from shell import *
 from parts import *
 
-NEAR,MID,FAR=Lod(.0022,.2,.26,.02),Lod(.007,.36,.5,.07),Lod(.016,.6,.9,.14)
+NEAR,MID,FAR=Lod(.0022,.2,.26,.02),Lod(.004,.24,.34,.04),Lod(.016,.6,.9,.14)
 rounded=lambda a,b,c,d,r:rect(a,b,c,d).buffer(-r).buffer(r,quad_segs=2)
 
 class Car:
