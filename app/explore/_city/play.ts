@@ -148,7 +148,7 @@ export class Play {
       const {city,world}=this.game,w=city?.world??world,p=c.pin!,y=w.land(p.x,p.z),b=w.hit(p.x,p.z,.6,y+.3,1.6)?.block,r=b?.kind==="wall"&&b.top>y+3?w.street(p.x,p.z):undefined;if(!p.at&&r)c.pin={...r,name:p.name};
       if(this.town.todo)this.town.tell(p.name+" is on your map. The job is still on.",4);this.sound?.cue("pin");this.rumble(.2,.5,70);setTimeout(()=>{if(!this.gone)this.map(false)},380);return}
     this.sound?.cue(hit==="lift"?"move":"stamp");if(hit==="lift")return;if(hit==="exit"){this.leave();return}
-    this.stamp(hit,s);
+    this.stamp(hit,s);if(this.controls.using==="touch")setTimeout(()=>{c.over=undefined},260);
   };
   stamp(k:Exclude<Stamp,"exit">,s:Settings){
     const next=(n:number,of:number)=>(n+1)%of;
@@ -164,7 +164,7 @@ export class Play {
     this.between.mark(g);const cmd:Command=this.controls.sample();t.step(dt,cmd);
     // Two steps are enough to know how to walk, whether or not anybody was there to teach it yet.
     if(Math.abs(cmd.x)+Math.abs(cmd.y)>.2&&(this.roamed+=dt)>.3)this.tips.add("move");
-    for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="line"){this.aloud(t.missions.speaker(e.who!)+": "+e.what);for(const b of this.scene.talk.pool)if(b.who&&b.rank<2)b.until=0}if(e.kind==="parcel"||e.kind==="win"||e.kind==="start"||e.what==="spend")this.saved=0}
+    for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="line"){this.aloud([t.missions.speaker(e.who!),e.what].filter(Boolean).join(": "));for(const b of this.scene.talk.pool)if(b.who&&b.rank<2)b.until=0}if(e.kind==="parcel"||e.kind==="win"||e.kind==="start"||e.what==="spend")this.saved=0}
     g.events.length=0;if(!this.scene.chart.open)this.hint(cmd);
     // A pin comes out when you reach it, or when the job moves on.
     const c=this.scene.chart,job=(t.missions.now?.id??"")+t.missions.step;if(c.pin&&!t.room&&(job!==this.job||Math.hypot(c.pin.x-g.hero.x,c.pin.z-g.hero.z)<(g.riding?13:5))){c.pin=undefined;this.sound?.cue("pin")}this.job=job;
@@ -181,7 +181,7 @@ export class Play {
     if(!this.cadence.due(now,this.quality.fps,!this.last))return;const gap=this.last?now-this.last:16.7,t=clamp(gap/1000,.001,.05),begin=performance.now();this.last=now;
     const c=this.scene;this.controls.poll(t);let alpha=1;
     // While you read the map the world all but holds its breath.
-    this.pace+=((c.chart.open?.1:1)-this.pace)*(1-Math.exp(-t*14));this.world+=gap*this.pace;
+    this.pace+=((c.chart.open?this.game.riding?0:.1:1)-this.pace)*(1-Math.exp(-t*14));this.world+=gap*this.pace;
     if(c.stop>0){c.stop-=t;this.clock.clear();this.clock.previous=this.world}else{alpha=this.clock.run(this.world,this.step)}
     this.between.blend(alpha);
     // A step in quality clears the glass, so it comes before the picture and never after.

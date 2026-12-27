@@ -26,8 +26,10 @@
 .p-hud .p-row:focus-visible{outline:3px solid var(--signal);outline-offset:-3px}
 .p-hud .p-row:active:not(:disabled){background:var(--signal);color:var(--ink)}
 @media (max-aspect-ratio:4/5){
-  .p-sheet{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;max-height:80dvh;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}
-  .p-read{flex:none;max-height:calc(80dvh - 170px)}
+  .p-sheet{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;max-height:88dvh;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}
+  /* What there is to press comes first. The text gives way, unless the list is the longer of the two. */
+  .p-read{flex-shrink:30}
+  .p-sheet:has(.p-row:nth-child(7)) .p-read{flex-shrink:0;max-height:36dvh}
   .p-rows{flex:0 1 auto;min-height:0;max-height:none}
   /* Where a choice is tried on, he has to be in sight above it. */
   .p-sheet[data-see] .p-rows{grid-template-columns:1fr 1fr}
@@ -36,13 +38,14 @@
 }
 /* On its side a phone is wide and low: the panel takes the right half, and the room stays in sight on the left. */
 @media (max-height:480px) and (orientation:landscape){
-  .p-sheet{inset:0 0 0 auto;translate:none;width:min(56vw,460px);max-height:none;border-radius:0;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+  .p-sheet{inset:0 0 0 auto;translate:none;width:min(56vw,460px);max-height:none;border-radius:0}
   .p-sheet h2{font-size:1.875em}
-  .p-read{padding:14px 18px 12px;max-height:52dvh}
-  .p-rows{max-height:none;min-height:0;align-content:start;padding-right:env(safe-area-inset-right)}
+  .p-read{padding:14px 18px 12px;flex-shrink:30}
+  .p-sheet:has(.p-row:nth-child(6)) .p-read{flex-shrink:0;max-height:45dvh}
+  .p-rows{flex:0 1 auto;max-height:none;min-height:0;align-content:start;padding-right:env(safe-area-inset-right)}
   .p-sheet .p-row{padding:7px 16px;min-height:46px}
   .p-sheet .p-row:last-child{border-bottom:1px solid var(--rule)}
-  .p-sheet[data-see]{width:min(42vw,340px);grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+  .p-sheet[data-see]{width:min(42vw,340px)}
   .p-sheet[data-see] .p-read{padding:12px 16px 10px}
   .p-sheet[data-see] .p-rows{border-top:3px solid var(--ink);border-left:0}
   .p-sheet[data-see] .p-row{min-height:42px;padding-block:4px}

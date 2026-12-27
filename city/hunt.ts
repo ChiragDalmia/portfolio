@@ -20,7 +20,7 @@ export class Hunt {
       const s=specs[c.model],d=gap(c,h),boat=s.kind==="boat",top=s.top*pace;if(d<12&&Math.abs(c.y-h.y)<3)round++;
       if(d>34||Math.abs(c.y-h.y)>4||h.state!=="ride"){g.pursue(c,i,d>45?Math.max(top,v+12):Math.min(top,v+9));return}
       // Ahead of the nose for the one whose turn it is, a car's width off the shoulder for the rest.
-      const front=(i+this.lead)%cars.length===0,far=front?11+v*.18:2,side=front?0:(i%2?1:-1)*(boat?7:4.8),x=h.x+fx*far+fz*side,z=h.z+fz*far-fx*side,px=x-c.x,pz=z-c.z,l=Math.hypot(px,pz)||1,go=Math.min(l*2.2,16)/l,slow=front&&l<7?.72:1;
+      const front=(i+this.lead)%cars.length===0,far=front?11+v*.18:2,side=front?0:(i%2?1:-1)*(boat?7:4.8),x=h.x+fx*far+fz*side,z=h.z+fz*far-fx*side,px=x-c.x,pz=z-c.z,l=Math.hypot(px,pz)||1,go=Math.min(l*2.2,16)/l,slow=front&&l<7?Math.sin(g.time*1.7)>.2?.5:.86:1;
       if(g.world.hit(x,z,1.2,h.y+.2,1.5,.75)){g.pursue(c,i,v);return}
       const f=(c.x-h.x)*fx+(c.z-h.z)*fz,off=Math.abs((c.x-h.x)*fz-(c.z-h.z)*fx);
       c.goal={x:x+h.vx*.4,z:z+h.vz*.4,v:Math.min(top,v)};

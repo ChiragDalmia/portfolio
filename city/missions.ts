@@ -11,7 +11,8 @@ import type { Trail } from "./trail.ts";
 
 // Work he can take or leave. Somebody in the street asks for something, says so while he gets on with it, and pays when it is done.
 // Nothing here ever holds him still, moves the camera or stops the city. Getting it wrong costs him one press of the same button.
-export type Place=Point&{y?:number};
+// How far it still is, where the way there is longer than it looks.
+export type Place=Point&{y?:number;far?:number};
 export type Step={
   // What he has to do, in one line, and where. No goal means it is up to him.
   todo:string|((m:Missions)=>string);goal?:(m:Missions)=>Place|undefined;begin?:(m:Missions,g:Game)=>void;

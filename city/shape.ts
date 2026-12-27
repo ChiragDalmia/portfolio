@@ -35,6 +35,8 @@ export class Sink {
   close(m:Mesh,layer:Chunk["layer"]){if(!m.indices.length)return;const cut=layer==="solid"?sorted(m):{};this.done.push({...m.build(),x:m.origin.x,z:m.origin.z,layer,...cut})}
   finish(){for(const [k,m] of this.open)this.close(m,k&1?"ground":"solid");this.open.clear();return this.done}
 }
+// Every face is drawn from its front only while the lens stands inside a wall, so a mirrored one goes round the other way.
+const facing=(s:number,p:XYZ[])=>s>0?p:p.reverse();
 function local(m:Mesh,x:number,y:number,z:number,yaw:number){
   const at=(dx:number,dy:number,dz:number):XYZ=>{const p=offset({x,z},yaw,dx,dz);return [p.x,y+dy,p.z]};
   const box=(dx:number,dy:number,dz:number,w:number,h:number,d:number,c:Paint,glow=0,base=false)=>m.box(...at(dx,dy,dz),w,h,d,c,yaw,glow,base);
@@ -203,10 +205,10 @@ export function building(m:Mesh,b:Building){
   // Walls are one material from the pavement to the roof. Trim is guessed piece by piece.
   const wall=(of:number,make:()=>void)=>{m.of=of;make();m.of=-1};
   const side=(j:number)=>({g:local(m,b.x,base,b.z,yaw+j*Math.PI/2),width:j%2?d:w,deep:(j%2?w:d)/2});
-  const windows=(j:number,from:number,step:number,pitch:number,ww:number,wh:number,frame=0)=>{
+  const windows=(j:number,from:number,step:number,pitch:number,ww:number,wh:number,frame=0,skip=9e9)=>{
     const {g,width,deep}=side(j),n=Math.max(1,Math.floor((width-1.2)/pitch));
     for(let y=from;y<h-1.1;y+=step)for(let i=0;i<n;i++){
-      const x=(i-(n-1)/2)*(width-1)/n;if(style==="mansion"&&!j&&y<4&&x>0&&x<4)continue;g.window(x,y,deep+.03,ww+.2,wh+.2,seed(),frame);
+      const x=(i-(n-1)/2)*(width-1)/n;if(style==="mansion"&&!j&&y<4&&x>0&&x<4||y<4&&Math.abs(x-skip)<ww/2+.9)continue;g.window(x,y,deep+.03,ww+.2,wh+.2,seed(),frame);
       if(j<1||j%2)g.box(x,y-wh/2-.16,deep+.06,ww+.36,.1,.2,milk);
     }
   };
@@ -216,7 +218,12 @@ export function building(m:Mesh,b:Building){
     rim.forEach(([a,b],i)=>{const j=(i+1)%4,[e,g]=rim[j];m.quad(at(a,0,b),at(e,0,g),at(e,high,g),at(a,high,b),c);m.quad(at(a,high,b),at(e,high,g),at(own[j][0],high,own[j][1]),at(own[i][0],high,own[i][1]),c)});
   };
   // Every door that opens has a lamp over it and a mat in front. A building without one is shut.
-  const door=(x:number,z:number,c:Paint,wide=1.3,tall=2.5)=>{box(x,tall/2+.06,z,wide+.36,tall+.22,.2,c);window(x,tall/2+.02,z+.12,wide,tall,seed(),9);box(x,tall+.42,z+.2,.6,.22,.32,"#ffe2a0",240);box(x,.06,z+.8,wide+.5,.08,1.1,"#24304a")};
+  const door=(x:number,z:number,c:Paint,wide=1.3,tall=2.5)=>{
+    // A frame, a leaf with a pane let into it, a plate where feet kick it, and a long handle to pull.
+    const was=m.of,t=z+.1,low=.92,pane=tall-low-.18;m.of=-1;box(x,tall/2+.06,z,wide+.36,tall+.22,.2,c);box(x,tall/2+.01,t,wide,tall,.05,ink);
+    m.of=stuff.coat;for(const s of [-1,1])box(x+s*(wide/2-.1),tall/2+.01,t+.03,.17,tall-.05,.06,shade(c,.78));box(x,low/2+.01,t+.03,wide-.36,low-.03,.06,shade(c,.78));box(x,tall-.09,t+.03,wide-.36,.16,.06,shade(c,.78));
+    m.of=stuff.glass;box(x,low+pane/2,t+.025,wide-.36,pane,.03,glass);m.of=stuff.chrome;box(x,.17,t+.065,wide-.16,.24,.012,"#b9c0c6");for(const y of [.98,1.5])box(x+wide/2-.13,y,t+.09,.03,.03,.07,"#c9ced2");bar([x+wide/2-.13,.9,t+.13],[x+wide/2-.13,1.58,t+.13],.018,"#d6dadd",8);m.of=was;
+    box(x,tall+.42,z+.2,.6,.22,.32,"#ffe2a0",240);box(x,.06,z+.8,wide+.5,.08,1.1,"#24304a")};
   if(style==="deco"){
     wall(stuff.plaster,()=>{box(0,h/2-1.5,0,w,h+3,d,color);foot(.1,.7,shade(color,.7));box(0,h/2+1.4,f+.35,2.4,h+2.8,.9,shade(color,1.06))});
     const trim=["#c98a94","#5f9a96","#d3ac63","#e8e2d6"][b.seed%4],fin=2.2+b.seed%3;box(0,h+.2,0,w+.3,.4,d+.3,trim);
@@ -226,10 +233,10 @@ export function building(m:Mesh,b:Building){
     // The lobby is behind one half of the front, in the colours of this house, and somebody else rents the other. A side along a street has doors and glass as well.
     const own=calm[b.seed%calm.length],home=b.seed>>3&1;
     for(let j=1;j<4;j++){
-      const {g,width,deep}=side(j),l=panes(b,j);windows(j,l.length?5.9:2.5,3.4,3.3,1.5,1.6);
+      const {g,width,deep}=side(j),l=panes(b,j);windows(j,l.length?5.9:2.5,3.4,3.3,1.5,1.6,0,width>9?-width/4:undefined);
       for(const [i,p] of l.entries()){g.shop(p.x,deep+.06,p.w,tenant(false,b.seed+j*2+i+1),.5,2.6,calm[(b.seed+j+i*3)%calm.length]);g.box(p.x,3.5,deep+.7,p.w+.8,.2,1.5,i?milk:trim,0,true);for(const s of [-1,1])g.box(p.x+s*(p.w/2+.12),1.8,deep+.1,.2,2.7,.18,milk)}
       if(l.length){g.box(0,1.2,deep+.05,1.5,2.4,.12,trim);g.box(0,1.15,deep+.12,1.16,2.2,.06,"#3d4a4c");g.box(.42,1.1,deep+.17,.06,.3,.05,"#d6b26a");g.box(0,2.95,deep+.2,.5,.16,.3,"#fff1ce",200);g.bar([width/2-.4,.1,deep+.12],[width/2-.4,h,deep+.12],.09,shade(color,.8),6)}
-      else{for(const s of [-1,1])g.bar([s*(width/2-.4),.1,deep+.12],[s*(width/2-.4),h,deep+.12],.09,shade(color,.8),6);if(width>9){g.box(-width/4,1.15,deep+.06,1.15,2.3,.1,"#5a6668");g.box(-width/4,2.6,deep+.2,.4,.16,.26,"#fff1ce",160);for(let i=0;i<2;i++){g.box(width*(.12+i*.2),.75,deep+.2,1,.8,.36,"#c3c8c6");g.box(width*(.12+i*.2),.75,deep+.39,.7,.62,.04,"#4a5053")}}}
+      else{for(const s of [-1,1])g.bar([s*(width/2-.4),.1,deep+.12],[s*(width/2-.4),h,deep+.12],.09,shade(color,.8),6);if(width>9){g.box(-width/4,1.2,deep+.04,1.35,2.4,.1,milk);g.box(-width/4,1.13,deep+.08,1.11,2.24,.08,"#5a6668");for(const y of [.62,1.62])g.box(-width/4,y,deep+.13,.78,y<1?.66:.86,.02,"#4c575a");g.box(-width/4+.43,1.06,deep+.15,.05,.26,.05,"#c3c8c6");g.box(-width/4,2.6,deep+.2,.4,.16,.26,"#fff1ce",160);for(let i=0;i<2;i++){g.box(width*(.12+i*.2),.75,deep+.2,1,.8,.36,"#c3c8c6");g.box(width*(.12+i*.2),.75,deep+.39,.7,.62,.04,"#4a5053")}}}
     }
     for(const [i,p] of panes(b).entries()){const lobby=i===home;shop(p.x,f+.06,p.w,lobby?view(style,b.name):tenant(false,b.seed),.5,2.6,lobby?own:calm[(b.seed+4)%calm.length]);box(p.x,3.5,f+.8,p.w+.8,.22,1.8,trim,0,true)}
     door(0,f+.86,trim,1.9,2.7);box(0,3.3,f+1.4,4,.3,2.4,trim,60,true);
@@ -265,8 +272,8 @@ export function building(m:Mesh,b:Building){
     }
   }else if(style==="house"){
     const roof=["#a8573f","#8c5a48","#b57649","#6d6a68"][b.seed%4];
-    wall(stuff.plaster,()=>{box(0,h/2-1.5,0,w,h+3,d,color);for(const s of [-1,1])m.face([at(s*w/2,h,f),at(s*w/2,h,-f),at(s*w/2,h+2.15,0)],color)});m.of=stuff.tile;
-    for(const s of [-1,1])m.quad(at(-w/2-.6,h-.1,s*(f+.7)),at(w/2+.6,h-.1,s*(f+.7)),at(w/2+.6,h+2.3,0),at(-w/2-.6,h+2.3,0),roof);m.of=-1;
+    wall(stuff.plaster,()=>{box(0,h/2-1.5,0,w,h+3,d,color);for(const s of [-1,1])m.face(facing(s,[at(s*w/2,h,f),at(s*w/2,h,-f),at(s*w/2,h+2.15,0)]),color)});m.of=stuff.tile;
+    for(const s of [-1,1])m.face(facing(s,[at(-w/2-.6,h-.1,s*(f+.7)),at(w/2+.6,h-.1,s*(f+.7)),at(w/2+.6,h+2.3,0),at(-w/2-.6,h+2.3,0)]),roof);m.of=-1;
     for(let j=0;j<4;j++)windows(j,1.9,3.2,3.6,1.7,1.5);
     box(0,.24,f+1,w*.62,.48,1.5,"#7d5a40");wall(stuff.leaf,()=>box(0,.52,f+1,w*.6,.3,1.3,"#4c6b38"));for(const s of [-1,1])box(s*w*.27,1.6,f+2.1,.18,3,.18,milk);box(0,3.1,f+1.3,w*.64,.18,2.4,roof,0,true);
   }else if(style==="shed"||style==="hangar"||style==="garage"){
@@ -282,7 +289,7 @@ export function building(m:Mesh,b:Building){
       door(5,-9.2,lemon);for(const z of [-6,-1,4])box(0,6.9,z,14,.12,.4,milk,240,true);m.disc(b.x,base+.08,b.z,11,11,"#5f6166",18);m.disc(b.x,base+.1,b.z,9.8,9.8,"#d0a04c",18);m.disc(b.x,base+.12,b.z,9,9,"#5f6166",18);
     }else{
       wall(b.seed%2?stuff.ribbed:stuff.brick,()=>{
-        const c=b.seed%2?color:"#a06a52";box(0,h/2-1.5,0,w,h+3,d,c);for(const s of [-1,1])m.face([at(s*w/2,h,f),at(s*w/2,h+1.5,-f),at(s*w/2,h,-f)],c);m.quad(at(-w/2,h,-f),at(w/2,h,-f),at(w/2,h+1.5,-f),at(-w/2,h+1.5,-f),c);
+        const c=b.seed%2?color:"#a06a52";box(0,h/2-1.5,0,w,h+3,d,c);for(const s of [-1,1])m.face(facing(-s,[at(s*w/2,h,f),at(s*w/2,h+1.5,-f),at(s*w/2,h,-f)]),c);m.face(facing(-1,[at(-w/2,h,-f),at(w/2,h,-f),at(w/2,h+1.5,-f),at(-w/2,h+1.5,-f)]),c);
       });
       wall(stuff.ribbed,()=>{m.quad(at(-w/2-.2,h,f+.2),at(w/2+.2,h,f+.2),at(w/2+.2,h+1.52,-f-.2),at(-w/2-.2,h+1.52,-f-.2),"#a3a8a9");plane(0,2.3,f+.08,Math.min(w*.6,7)-.4,4.4,"#aeb4b6")});
       plane(0,2.3,f+.05,Math.min(w*.6,7),4.6,ink);for(let j=1;j<4;j++)windows(j,h-1.6,9,4.4,2.6,1,3);if(style==="hangar")door(0,f+.12,lemon);
@@ -300,11 +307,11 @@ export function building(m:Mesh,b:Building){
   }else if(style==="shack"||style==="hut"||style==="guard"){
     if(style==="guard"){
       for(const a of [-1,1])for(const c of [-1,1])bar([a*1.5,0,c*1.5],[a*1.1,1.6,c*1.1],.12,milk);box(0,1.6,0,3.8,.2,3.8,plank,0,true);box(0,2.7,0,2.5,2.1,2.5,color);
-      for(let j=0;j<4;j++)side(j).g.window(0,2.9,1.28,1.7,1.1,seed(),0);for(const s of [-1,1])m.quad(at(-1.9,3.7,s*1.9),at(1.9,3.7,s*1.9),at(1.9,4.7,0),at(-1.9,4.7,0),milk);
+      for(let j=0;j<4;j++)side(j).g.window(0,2.9,1.28,1.7,1.1,seed(),0);for(const s of [-1,1])m.face(facing(s,[at(-1.9,3.7,s*1.9),at(1.9,3.7,s*1.9),at(1.9,4.7,0),at(-1.9,4.7,0)]),milk);
       bar([0,4.6,0],[0,6.6,0],.05,ink);plane(.6,6.2,0,1.2,.7,red);m.quad(at(-.7,0,4),at(.7,0,4),at(.7,1.7,1.9),at(-.7,1.7,1.9),plank);
     }else{
-      wall(stuff.wood,()=>{box(0,h/2-1,0,w,h+2,d,color);const n=Math.round(w/.9);for(let i=0;i<n;i+=2)box((i-(n-1)/2)*w/n,h/2,f+.02,w/n,h,.05,milk);for(const s of [-1,1])m.face([at(s*w/2,h,f),at(s*w/2,h,-f),at(s*w/2,h+1.7,0)],color)});m.of=stuff.ribbed;
-      for(const s of [-1,1])m.quad(at(-w/2-.5,h-.1,s*(f+.8)),at(w/2+.5,h-.1,s*(f+.8)),at(w/2+.5,h+1.8,0),at(-w/2-.5,h+1.8,0),shade(color,.75));m.of=-1;
+      wall(stuff.wood,()=>{box(0,h/2-1,0,w,h+2,d,color);const n=Math.round(w/.9);for(let i=0;i<n;i+=2)box((i-(n-1)/2)*w/n,h/2,f+.02,w/n,h,.05,milk);for(const s of [-1,1])m.face(facing(s,[at(s*w/2,h,f),at(s*w/2,h,-f),at(s*w/2,h+1.7,0)]),color)});m.of=stuff.ribbed;
+      for(const s of [-1,1])m.face(facing(s,[at(-w/2-.5,h-.1,s*(f+.8)),at(w/2+.5,h-.1,s*(f+.8)),at(w/2+.5,h+1.8,0),at(-w/2-.5,h+1.8,0)]),shade(color,.75));m.of=-1;
       for(const u of [-1,1])for(const v of [-1,1])box(u*w/2,h/2,v*f,.16,h,.16,milk);bar([-w/2-.52,h+1.82,0],[w/2+.52,h+1.82,0],.07,shade(color,.6),6);
       for(const u of [-1,1])for(const v of [-1,1])bar([u*(w/2+.5),h-.16,v*(f+.82)],[u*(w/2+.5),h+1.76,0],.06,milk,4);box(0,h-.06,f+.8,w+1,.16,.06,milk);box(w*.17,.82,f+.2,w*.5+.2,.08,.34,milk);box(-w*.26,.09,f+.75,1.5,.18,.7,plank);
       door(-w*.26,f+.08,shade(color,.5),1.2,2.2);const [q,e,o]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));shop(w*.17,f+.08,w*.5,view(style),.9,1.7,style==="hut"?(q>>5)<<5|(e>>5)<<2|o>>6:0);

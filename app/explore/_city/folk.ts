@@ -79,12 +79,12 @@ export class Crowd {
   // A body that is here already is as good as another one, until two of the same would stand side by side.
   // A phone makes do with fewer of them, and with what they wear.
   private cost=(cast:string)=>{const {pool}=this.closet!;return this.people.casts.has(cast)?0:pool.has(cast)?.2:pool.size<this.most?1:this.people.small?40:9};
-  private hour=12;private wet=0;private bare(kind:string,x:number,z:number){return kind==="bather"||sunny(x,z,this.hour,this.wet)}
+  private hour=12;private wet=0;private bare(id:string,kind:string,x:number,z:number){return kind==="bather"||!id.startsWith("clerk")&&sunny(x,z,this.hour,this.wet)}
   private have=(cast:string)=>this.people.casts.has(cast)?0:1e3;
   get most(){return this.people.small?16:32}
   // How somebody looks. Their body is on its way long before anyone could see them.
   private look(id:string,kind:string,name:string,x:number,z:number,time:number,d:number,seen:boolean){
-    const w=this.closet!.keep(id,kind,name,x,z,time,this.cost,this.bare(kind,x,z),seen),body=this.clothes!.bodyOf(w.cast);
+    const w=this.closet!.keep(id,kind,name,x,z,time,this.cost,this.bare(id,kind,x,z),seen),body=this.clothes!.bodyOf(w.cast);
     if(d<(this.people.small?110:150)&&!this.people.casts.has(body)){const n=d+(seen?0:60);this.wanted.set(body,min(n,this.wanted.get(body)??1e9))}
     return w;
   }
@@ -93,7 +93,7 @@ export class Crowd {
   private body(id:string,kind:string,d:number,time:number,name:string,x:number,z:number):Soul|undefined{
     // Whoever has no body yet while the lens is on them fades in as soon as there is one. Somebody unseen who talks and can be hit is worse.
     const {people}=this,cloth=this.clothes!,edge=people.small?60:112,wait=this.held.get(id),held=wait!==undefined&&wait>people.frame-3,stay=()=>{this.held.set(id,people.frame);if(d<55)this.short=people.frame};let w=this.look(id,kind,name,x,z,time,d,true),body=cloth.bodyOf(w.cast);
-    if(!people.casts.has(body)){if(w.own||people.casts.size<(people.small?5:7)){stay();return}w=this.closet!.dress(id,kind,name,x,z,time,this.have,this.bare(kind,x,z));body=cloth.bodyOf(w.cast);if(!people.casts.has(body)){stay();return}}
+    if(!people.casts.has(body)){if(w.own||people.casts.size<(people.small?5:7)){stay();return}w=this.closet!.dress(id,kind,name,x,z,time,this.have,this.bare(id,kind,x,z));body=cloth.bodyOf(w.cast);if(!people.casts.has(body)){stay();return}}
     this.held.delete(id);const old=people.souls.get(id);if(old?.wears===w){if(old.seen<people.frame-2&&d>edge)old.age=0;return old}
     const b=people.soul(id,body,hash(id)%997/97);b.wears=w;b.sex=cloth.women.has(w.cast)?"f":"m";b.size=w.size;b.wide=w.wide;b.dyes=cloth.mixed(w,people.figures.get(body)?.tone);b.age=(held||d>edge)&&!this.curtain?0:9;return b;
   }

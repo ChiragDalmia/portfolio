@@ -3,7 +3,7 @@ import type { Panel } from "./panel";
 import type { Tip } from "../../../city/coach";
 import { deal,falling,piece } from "../../../city/glass";
 import { cash,type Menu } from "../../../city/menu";
-import type { Icon } from "../../../city/missions";
+import type { Icon,Place } from "../../../city/missions";
 import { specs } from "../../../city/ride";
 import { wrap } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
@@ -28,7 +28,7 @@ const icons:Record<Icon,string>={
 };
 const draw=()=>{const ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");p.setAttribute("fill-rule","evenodd");s.append(p);return s};
 // What the yellow button does, in the two words that fit on it.
-const verb=(text:string)=>{const [a,b=""]=text.split(" "),two=a+" "+b.replace("into","in").replace("outside","out");return /^(Get|Go) (in|out|on|off|up|down)$/.test(two)?two:/^(Take|Steal|Pick)$/.test(a)?a+" it":/^(Talk|Open|Leave|Play|Drive|Climb|Bowl|Buy|Sit|Race|Ride|Fly|Box|Read|Stop|Shout|Collect|Borrow)$/.test(a)?a:"Do it"};
+const verb=(text:string)=>{const [a,b=""]=text.split(" "),two=a+" "+b.replace("into","in").replace("outside","out");return /^(Get|Go) (in|out|on|off|up|down)$/.test(two)?two:/^(Take|Steal|Pick)$/.test(a)?a+" it":/^(Talk|Open|Leave|Play|Drive|Climb|Bowl|Buy|Sit|Race|Ride|Fly|Box|Read|Look|Ask|Order|Pay|Stop|Shout|Collect|Borrow)$/.test(a)?a:"Do it"};
 const minutes=(n:number)=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
 // The colour a name is written in, so an ear off the screen still knows who is talking.
 const hues:Record<string,number>={zip:95,khan:62,nana:145,ferro:205,moxie:25,skeet:120,duke:310,gupta:180};
@@ -87,7 +87,7 @@ export class Hud {
     const mine=!!m&&!town.room&&!pin&&(m.on||!todo&&!town.bowl);if(mine&&m.id!==this.offered){this.offered=m.id;this.met=now+(m.on?0:5)}
     if(this.show(this.badge,mine)){this.put(this.jobKey,m!.on?"":key("job"));const p=this.icon.firstElementChild!;if(p.getAttribute("d")!==icons[m!.icon])p.setAttribute("d",icons[m!.icon]);const say=m!.title+(m!.on?"":m!.led?", stop showing the way":", show the way");if(this.badge.ariaLabel!==say)this.badge.ariaLabel=say}
     this.put(this.todo,todo||(mine&&(m.led||now<this.met)?m.title:""));this.docket.toggleAttribute("data-new",!!todo&&now<this.fresh);this.docket.toggleAttribute("data-job",mine);this.dial(this.docket,"--full",mine&&m.on?Math.round(m.done*50)/50:0);
-    const d=to?Math.hypot(to.x-h.x,to.z-h.z):0,near=d<7;this.show(this.docket,!!todo||mine);
+    const d=to?(to as Place).far??Math.hypot(to.x-h.x,to.z-h.z):0,near=d<7;this.show(this.docket,!!todo||mine);
     if(this.show(this.lead,!!to&&(!!todo||mine&&m.led))){this.put(this.far,near?"Here":d>995?(d/1000).toFixed(1)+" km":Math.round(d/(d>100?10:5))*(d>100?10:5)+" m");this.lead.toggleAttribute("data-near",near);// The arrow follows the way on the ground, round a pier and not through it.
       const {trail}=missions,by=!pin&&trail.goal&&trail.kind!=="plane"&&trail.live?trail.path.find(p=>Math.hypot(p.x-h.x,p.z-h.z)>16)??to!:to!;
       if(!near)this.dial(this.way,"rotate",Math.round(wrap(g.view-Math.atan2(by.x-h.x,by.z-h.z))*36/Math.PI)*5+"deg")}

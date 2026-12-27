@@ -20,7 +20,7 @@ const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&!!t.closest('input,
 export class Controls {
   el:HTMLCanvasElement;host:Host;using:Hand=matchMedia("(pointer: coarse)").matches?"touch":"keys";
   down=new Set<string>();fingers=new Map<number,Finger>();pad=new Set<number>();buttons:number[]=[];stick:{x:number;y:number;run:boolean;push?:boolean}={x:0,y:0,run:false};axes=[0,0,0,0];controller?:number;
-  taps=new Set<string>();stale=true;rode?:string;turned=-1e4;latch=false;pressed=false;way:"act"|"jump"|"drift"="act";spent=new Set<number>();tilt=-1;took=false;lean=[0,0];wing:{yaw:number;throttle?:number}={yaw:0};paper?:{id:number;x:number;y:number};papers=new Map<number,readonly [number,number]>();buzzed=0;power=0;letters?:Map<string,string>;drag?:{x:number;y:number};asked=false;off=new AbortController();
+  taps=new Set<string>();stale=true;rode?:string;turned=-1e4;latch=false;pressed=false;way:"act"|"jump"|"drift"="act";spent=new Set<number>();tilt=-1;took=false;lean=[0,0];wing:{yaw:number;throttle?:number}={yaw:0};paper?:{id:number;x:number;y:number};papers=new Map<number,readonly [number,number]>();buzzed=0;pinched=-1e4;power=0;letters?:Map<string,string>;drag?:{x:number;y:number};asked=false;off=new AbortController();
   constructor(el:HTMLCanvasElement,host:Host){
     this.el=el;this.host=host;const o={signal:this.off.signal};
     addEventListener("keydown",this.key,o);addEventListener("keyup",this.up,o);addEventListener("blur",this.clear,o);
@@ -77,7 +77,7 @@ export class Controls {
     if(e.pointerType==="touch"){
       e.preventDefault();this.using="touch";
       // Paper answers when the finger lifts. A touch beside it puts the map away and walks on.
-      if(live&&this.host.reading()){this.host.aim(...this.at(e));if(!this.host.off()){this.paper=this.paper?{...this.paper,x:1e9}:{id:e.pointerId,x:e.clientX,y:e.clientY};this.papers.set(e.pointerId,this.at(e));return}this.host.map(false);this.rest(e);return}
+      if(live&&this.host.reading()){this.host.aim(...this.at(e));if(!this.host.off()){this.paper=this.paper?{...this.paper,x:1e9}:{id:e.pointerId,x:e.clientX,y:e.clientY};this.papers.set(e.pointerId,this.at(e));if(this.papers.size>1)this.pinched=e.timeStamp;return}this.host.map(false);this.rest(e);return}
       this.rest(e);return;
     }
     if(!live)return;this.using="keys";
@@ -115,7 +115,7 @@ export class Controls {
     if(this.host.live())this.host.wake();this.drag=undefined;const paper=this.paper;
     // Only a tap marks the paper. A drag or a pinch is somebody looking around.
     if(paper&&e.pointerType!=="touch"){this.paper=undefined;if(this.host.live()&&this.host.reading()&&Math.hypot(paper.x,paper.y)<7)this.host.press();return}
-    if(paper?.id===e.pointerId){this.paper=undefined;if(this.host.live()&&this.host.reading()&&Math.hypot(e.clientX-paper.x,e.clientY-paper.y)<14){this.host.aim(...this.at(e));this.host.press()}return}
+    if(this.papers.size)this.pinched=e.timeStamp;if(paper?.id===e.pointerId){this.paper=undefined;if(e.timeStamp-this.pinched>450&&this.host.live()&&this.host.reading()&&Math.hypot(e.clientX-paper.x,e.clientY-paper.y)<14){this.host.aim(...this.at(e));this.host.press()}return}
     const f=this.fingers.get(e.pointerId);if(!f)return;this.fingers.delete(e.pointerId);if(f.side==="move")this.stick={x:0,y:0,run:false};
   };
   get thumb(){const f=[...this.fingers.values()].find(f=>f.side==="move");if(!f)return;const {x,y,run}=this.stick;return {x:f.x0,y:f.y0,dx:x*52,dy:-y*52,run}}

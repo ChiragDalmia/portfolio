@@ -76,7 +76,7 @@
 :is(.p-thumbs,.p-wing) button:active{background:var(--paper);color:var(--ink)}
 [data-hand=touch] .p-tool{flex:none;min-height:44px;min-width:52px;justify-content:center;padding:4px 10px}
 /* What is being said stays readable over a thumb. */
-[data-hand=touch] .p-low{z-index:1;bottom:max(130px,env(safe-area-inset-bottom))}
+[data-hand=touch] .p-low{z-index:1;bottom:max(152px,env(safe-area-inset-bottom))}
 [data-hand=touch] .p-do{min-height:48px;padding:8px 18px;justify-self:end}
 [data-hand=touch] .p-tip{justify-self:start}
 [data-hand=touch][data-left=true] .p-do{justify-self:start}
@@ -96,6 +96,8 @@
   .p-glass{grid-template-columns:minmax(0,1fr) auto}
   .p-tools{grid-column:2;grid-row:1;display:grid;grid-template-columns:auto auto;justify-items:end;gap:6px 0}
   .p-map~.p-tool{margin-left:6px;grid-column:2}
+  /* Alone it stays in the corner, whatever comes under it. */
+  .p-map:not(:has(~.p-tool:not([hidden]))){grid-column:1/-1}
   :is(.p-cash,.p-radio){order:1;grid-column:1/-1}
   /* The speed hangs under the buttons, so nothing that comes and goes on the left moves it. */
   .p-dash{grid-column:2;grid-row:2;justify-self:end;justify-items:end}
@@ -105,7 +107,7 @@
   .p-left>:not(.p-docket){grid-column:1/-1;grid-row:auto;justify-self:start;max-width:100%}
   .p-docket{flex-wrap:wrap}
   .p-docket[data-new]{font-size:1.15em}
-  .p-way{flex:auto}
+  .p-way{flex:1 1 0;min-width:0}
   .p-hud[data-hand=touch][data-only=true] .p-low{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 136px);padding:0 var(--gap)}
 }
 @media (max-height:480px) and (orientation:landscape){

@@ -38,14 +38,14 @@ export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works
 export type Beat={strong:number;weak:number;ms:number};
 export class Scene {
   lit=new Set<string>();gone=false;town:Town;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;vehicles:Vehicles;people:People;crowd?:Crowd;guide?:Guide;talk:Talk;air:Particles;skids?:Skids;foam?:Foam;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors?:Indoors;
-  canopy?:Canopy;bit:T.BufferGeometry;look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;loss=0;dark=0;weather?:Weather;staging?:Promise<void>;effects?:typeof import("./effects");stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;unrest=3;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];
+  canopy?:Canopy;bit:T.BufferGeometry;look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;place?:number;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;loss=0;dark=0;weather?:Weather;staging?:Promise<void>;effects?:typeof import("./effects");stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;unrest=3;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];
   jobs:(()=>unknown)[]=[];weak:boolean;fine:boolean;bake?:Bake;baking?:Generator|null;sent?:Promise<void>;queue:Queue;busy=0;usual=8;fit?:boolean;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,town:Town,chunks:Chunk[]|undefined,o:Options){
     const {game}=this.town=town;this.small=o.small;this.calm=o.calm;this.level=o.level;this.fine=o.fine;this.weak=emulated(context);
     this.queue=new Queue(context);this.renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:false});this.renderer.info.autoReset=false;this.renderer.capabilities.getMaxAnisotropy();this.renderer.debug.checkShaderErrors=process.env.NODE_ENV!=="production"||location.search.includes("qa");
     const {light,scene}=this;light.haze.value=.34;light.wind.value=.42;
     this.sky=heavens(light,o.fine,coastMap(game.plan.stock!.coast));scene.add(this.sky.dome,this.sky.water);
-    this.cinema=new Cinema(this.renderer,o.small,light);this.shadows=new Shadows(this.renderer,light,o.small);light.direct.value=this.cinema.capable&&o.level<4?0:1;
+    this.cinema=new Cinema(this.renderer,o.small,light);this.shadows=new Shadows(this.renderer,light,o.small);light.direct.value=this.cinema.capable&&o.level<5?0:1;
     this.scenery=new Scenery(scene,light,game.plan,o.small,o.fine);this.vehicles=new Vehicles(scene,light,game,o.small,o.fine);this.people=new People(scene,light,this.renderer,o.small,o.fine);this.people.ready=o=>this.ready(o);
     this.air=new Particles(scene,light,o.small?260:620);this.talk=new Talk(9);
     this.chart=new Chart(light,game.plan,o.stamps,o.works,o.small);
@@ -60,9 +60,11 @@ export class Scene {
   async body(){const p=this.people;await p.open();if(this.gone)return;await this.ready(p.group);if(this.gone)return;await this.ready(new T.InstancedMesh(this.bit,this.scenery.plain,1));if(this.gone)return;this.crowd=new Crowd(p,this.scenery.plain);setTimeout(()=>{if(!this.gone)p.rest().catch(()=>{})},900)}
   // Every event in the simulation has a look.
   play(e:Event,game:Game){this.effects?.play(this,e,game)}
-  private crew(){const [W,I,E]=gear!,{scenery}=this,rooms=new I(this.scene,this.light,scenery,this.fine,this.renderer,[scenery.group,this.sky.dome,this.sky.water,this.vehicles.group]);void this.ready(rooms.group);this.indoors=rooms;this.effects=E;this.canopy=new E.Canopy(scenery);this.scene.add(this.canopy.mesh);this.guide=new E.Guide(this.light);this.skids=new E.Skids(this.light.time);for(const o of [this.guide.marks,this.guide.flare,this.skids.mesh])void this.ready(o).then(()=>{if(!this.gone)this.scene.add(o)});this.foam=new E.Foam(this,this.town.game);this.weather=new W(this,this.town)}
+  private crew(){const [W,I,E]=gear!,{scenery}=this,rooms=new I(this.scene,this.light,scenery,this.fine,this.renderer,[scenery.group,this.sky.dome,this.sky.water]);void this.ready(rooms.group);this.indoors=rooms;this.effects=E;this.canopy=new E.Canopy(scenery);this.scene.add(this.canopy.mesh);this.guide=new E.Guide(this.light);this.skids=new E.Skids(this.light.time);for(const o of [this.guide.marks,this.guide.flare,this.skids.mesh])void this.ready(o).then(()=>{if(!this.gone)this.scene.add(o)});this.foam=new E.Foam(this,this.town.game);this.weather=new W(this,this.town)}
   lay(chunks:Chunk[]){this.scenery.lay(chunks);this.lens.walls.add(chunks).add(this.scenery.sets.splice(0));this.lens.still=true}
-  rank(level:number){this.level=level;this.light.direct.value=this.cinema.capable&&level<4?0:1}
+  rank(level:number){this.level=level;this.plainly(false)}
+  // Without the film behind it the picture has no haze and no glow. It goes there at once when a machine needs it, and comes back only where the view changes anyway.
+  private plainly(cut:boolean){const to=this.cinema.capable&&this.level<5?0:1;if(to||cut)this.light.direct.value=to}
   // Where a point of the world falls on the glass, both axes from -1 to 1.
   where(x:number,y:number,z:number){v.set(x,y,z).project(this.eye);return [v.x,v.y] as const}
   // Something new for the picture: its shaders are compiled off the glass and drawn once out of sight, so it never arrives with a jolt.
@@ -195,9 +197,10 @@ export class Scene {
     // From far up a real shadow has blurred away long before it lands.
     this.shadows.draw(this.scene,focus,ahead,room?indoors!.casters:this.scenery.still,!room&&h.y-game.world.floor(h.x,h.z,h.y)>45?undefined:this.casters(),this.version,this.level,h.y,room?indoors!.open?30:13:0);
     this.vehicles.reflect(r,this.scene,this.vehicles.stand(focus),[this.people.group,this.air.mesh,...this.guide?[this.guide.marks]:[]],!room&&this.level<3&&(!this.small||this.level<2),this.light.direct);
-    if(room&&this.light.direct.value<.5)indoors!.glass.draw(r,this.scene,this.eye,this.w,this.h);
+    const place=room?.door.id;if(place!==this.place||this.chart.up>.9){this.place=place;this.plainly(true)}
+    if(room)indoors!.glass.draw(r,this.scene,this.eye,this.w,this.h);
     const many=this.level>(this.small?4:3)?1:Math.min(this.level>1?2:4,this.samples);this.light.grit.value=this.light.direct.value>.5?1:1/Math.max(1,many);if(this.light.direct.value>.5){r.setRenderTarget(null);r.render(this.scene,this.eye)}
-    else{this.light.blend.value=this.level>1?.5:.03;l.occlude=this.level<2?1:0;this.cinema.render(this.scene,this.eye,this.w,this.h,l,many>1?many:0,this.time)}
+    else{this.light.blend.value=this.level>1?.5:.03;l.occlude=this.level<2?.62:0;this.cinema.render(this.scene,this.eye,this.w,this.h,l,many>1?many:0,this.time)}
     // Words and the map go on last, where no glow or sun can wash them out.
     r.autoClear=false;r.setRenderTarget(null);r.render(this.chart.up<.01?this.talk.scene:this.chart.scene,this.eye);r.autoClear=true;
   }

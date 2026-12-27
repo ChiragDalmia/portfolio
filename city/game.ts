@@ -40,7 +40,7 @@ export const road:{halt?:(this:Game,c:Vehicle,v:number,foot:number)=>number;cros
 export class Game {
   zip:Actor;heavy:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
-  cash=0;eased?:Point&{t:number};parcels=new Set<number>();pinch:number[][]=[];view=0;pace=0;traffic:number;grid=new Map<number,Prop[]>();buffered=0;hush=false;coyote=0;lame=0;leapt=false;acted=false;held=false;pressed=false;busy=false;horn=0;prompt?:Prompt;spent=false;pep=0;swept=0;aim?:Point;shoes=1;fins=1;items:Loose[]=[];named=new Set<string>();small:boolean;city?:{world:World;actors:Actor[];cars:Vehicle[];loose:Loose[];drops:Drop[];items:Loose[];grid:Map<number,Prop[]>};
+  cash=0;eased?:Point&{t:number};parcels=new Set<number>();pinch:number[][]=[];view=0;pace=0;traffic:number;grid=new Map<number,Prop[]>();buffered=0;hush=false;coyote=0;lame=0;haul?:Point&{y:number;until:number};grip:Point={x:0,z:0};leapt=false;acted=false;held=false;pressed=false;busy=false;horn=0;prompt?:Prompt;spent=false;pep=0;swept=0;aim?:Point;shoes=1;fins=1;items:Loose[]=[];named=new Set<string>();small:boolean;city?:{world:World;actors:Actor[];cars:Vehicle[];loose:Loose[];drops:Drop[];items:Loose[];grid:Map<number,Prop[]>};
   constructor(plan:Plan,small=false){
     this.plan=plan;this.small=small;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;
@@ -124,7 +124,9 @@ export class Game {
   // On foot, in the water, tumbling or under a parachute.
   foot(dt:number,input:Command,jump:boolean){
     const h=this.hero,was={...h,vx:0,vy:0,vz:0},w=this.world,fx=Math.sin(input.view),fz=Math.cos(input.view),x0=h.x,z0=h.z;if(h.state==="swim"&&h.stun>0)input=idle;
-    let mx=fx*input.y-fz*input.x,mz=fz*input.y+fx*input.x;const m=Math.hypot(mx,mz);if(m>1){mx/=m;mz/=m}
+    let mx=fx*input.y-fz*input.x,mz=fz*input.y+fx*input.x;let m=Math.hypot(mx,mz);if(m>1){mx/=m;mz/=m}
+    // Whoever climbs is on his way over the edge, with no key held but that one.
+    const haul=this.haul;if(haul){if(this.time>haul.until||m>.15||h.state!=="foot"||h.ground&&h.y>haul.y-.2)this.haul=undefined;else{mx=haul.x;mz=haul.z;m=1}}
     const wet=shore(h.x,h.z)<-3&&w.floor(h.x,h.z,h.y+.3)<-.75&&h.y<.2&&h.vy<=0;
     if(h.state==="foot"&&wet)this.plunge();
     // Under water until it has carried him up again.
@@ -147,7 +149,7 @@ export class Game {
       const v=push?fast?25:low?7:16:3,k=1-Math.exp(-2*dt);h.vx+=(Math.sin(h.yaw)*v-h.vx)*k;h.vz+=(Math.cos(h.yaw)*v-h.vz)*k;
     }else{const k=Math.exp(-(h.ground?2.4:.2)*dt);h.vx*=k;h.vz*=k;h.roll+=Math.hypot(h.vx,h.vz)*dt*.9}
     this.coyote=h.ground?.12:Math.max(0,this.coyote-dt);
-    if(free&&this.buffered>0&&(this.coyote>0||swim)&&!deep){const edge=swim?this.ledge():undefined;h.vy=!swim?9.8:edge===undefined?4.6:Math.sqrt(2*gravity*(edge-h.y+.35));h.ground=false;this.leapt=!swim;this.coyote=this.buffered=0;h.y+=.02;if(swim)h.state="foot";this.emit("jump",h)}
+    if(free&&this.buffered>0&&(this.coyote>0||swim)&&!deep){const edge=swim?this.ledge():undefined;if(edge!==undefined)this.haul={...this.grip,y:edge,until:this.time+1.3};h.vy=!swim?9.8:edge===undefined?4.6:Math.sqrt(2*gravity*(edge-h.y+.35));h.ground=false;this.leapt=!swim;this.coyote=this.buffered=0;h.y+=.02;if(swim)h.state="foot";this.emit("jump",h)}
     // Close to the ground the canopy flares, unless he is diving. Whoever dives into the ground rolls.
     // Hold the button to carry the jump higher. Let go and it drops off early.
     if(deep)h.vy+=(7-h.vy*3)*dt;else if(chute){const sink=fast?-15:low?-4.5:-9.5;h.vy+=(sink-h.vy)*(1-Math.exp(-(h.vy<sink?5:2)*dt))}else h.vy=Math.max(-42,h.vy-gravity*(h.vy<=0?1.1:!this.leapt?1:input.jump?.7:1.9)*dt);if(h.vy<=0)this.leapt=false;
@@ -190,7 +192,7 @@ export class Game {
   }
   // The top of a dock or a quay near enough for a swimmer to pull himself up on. In open water a kick lifts him no more than half a metre.
   ledge(){
-    const h=this.hero;let top:number|undefined;for(let i=0;i<8;i++)for(const r of [.6,1.2]){const a=h.yaw+i*Math.PI/4,y=this.world.floor(h.x+Math.sin(a)*r,h.z+Math.cos(a)*r,1.65,0);if(y>-.6&&y>(top??-9))top=y}
+    const h=this.hero;let top:number|undefined;for(const i of [0,1,-1,2,-2,3,-3,4])for(const r of [.6,1.2]){const a=h.yaw+i*Math.PI/4,y=this.world.floor(h.x+Math.sin(a)*r,h.z+Math.cos(a)*r,1.65,0);if(y>-.6&&y>(top??-9)+.05){top=y;this.grip={x:Math.sin(a),z:Math.cos(a)}}}
     return top;
   }
   // Into the sea. The harder he comes down, the deeper he goes and the longer it takes him to come up. A splash of 1 is a good jump, 3 is a hundred metres.
@@ -282,7 +284,7 @@ export class Game {
     return best;
   }
   // Anybody else gets in the way he does: over to the door, and then into the seat.
-  usher(a:Actor,c:Vehicle,seat:"driver"|"guest",at:Point,pace=2,now=false){
+  usher(a:Actor,c:Vehicle,seat:"driver"|"mate"|"guest",at:Point,pace=2,now=false){
     const d=Math.hypot(at.x-a.x,at.z-a.z);
     if(d<.9||now){c[seat]=a.id;c.board={...this.door(c,a,false),who:a.id};this.emit("door",c,.6,c.model);return true}
     Object.assign(a,{state:"follow",clip:undefined,pace:d>4?pace*1.8:pace,goal:{x:a.x+(at.x-a.x)*(1+1.3/Math.max(d,.1)),z:a.z+(at.z-a.z)*(1+1.3/Math.max(d,.1))}});return false;

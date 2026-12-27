@@ -52,7 +52,7 @@ const party=["#ff6f61","#2fa6a0","#ffb52e","#ff9ec0","#fff1ce"];
 // The first thing anyone sees out on the water: a boat with the key in it.
 function opening(site:Kit){
   const d=site(126.5,-272,0,.78);for(let i=0;i<5;i++){const x=-11.4+i*5.7;for(const e of [-1,1]){d.drum(x,-2.4,e*2.45,.2,3.4,i%2?"#fff7e8":"#ff6f61",{soft:true,sides:10});d.bit("ball",x,1,e*2.45,.26,.44,0,"#ffe08a",{glow:200,sides:14})}}
-  for(const x of [.2,4.2])d.rod([x,.7,-2.4],[x+.2,.2,-3],.045,"#fff7e8");for(const e of [-1,1])d.rod([-9,-.9,e*2.2],[-9,3.6,e*2.2],.09,"#2fa6a0");d.box(-9,3.4,0,.24,1.1,5.4,"#24304a",{soft:true});for(const e of [-1,1])d.sign("BOATS",-9+e*.14,4,0,e*half,.85,"#ffe08a",2.2);
+  for(const e of [-1,1])d.rod([-9,-.9,e*2.2],[-9,3.6,e*2.2],.09,"#2fa6a0");d.box(-9,3.4,0,.24,1.1,5.4,"#24304a",{soft:true});for(const e of [-1,1])d.sign("BOATS",-9+e*.14,4,0,e*half,.85,"#ffe08a",2.2);
   for(const x of [-2.4,6.4])d.rod([x,-.8,2.1],[x,4.6,2.1],.13,"#ff6f61");d.box(2,2.5,2.1,9.6,2.3,.2,"#24304a",{soft:true});for(const e of [0,Math.PI])d.sign("FAST BOATS",2,3.65,e?1.96:2.24,e,1.75,"#ffe08a",2.8);d.put("crate",15.6,3.6);d.put("barrel",16.4,2.2);d.glow(0,2,0,"#ffc987",13);
 }
 const half=Math.PI/2;

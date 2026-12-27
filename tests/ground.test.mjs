@@ -9,6 +9,8 @@ import { body,ride } from "../city/ride.ts";
 import { shape } from "../city/shape.ts";
 import { random } from "../city/spatial.ts";
 import { route } from "../city/trail.ts";
+import { Town } from "../city/town.ts";
+import { Bot } from "./bot.mjs";
 import { World } from "../city/world.ts";
 
 const made=plan(Array.from({length:6},(_,i)=>({id:"w"+i,title:"Work "+i}))),chunks=shape(made),world=new World(made),cell=4,dt=1/60,grid=new Map();
@@ -237,4 +239,8 @@ test("no box of flowers hangs on a cliff, and the pier ends in a rail with room 
   const fall=o=>Math.max(...[[1,0],[0,1]].map(([a,b])=>Math.abs(world.land(o.x+a,o.z+b)-world.land(o.x-a,o.z-b))/2));
   for(const p of made.props)if(p.kind==="flower"&&Math.abs(world.land(p.x,p.z)-p.y)<.3)assert.ok(fall(p)<1.2,`${[p.x,p.z].map(Math.round)} falls ${fall(p).toFixed(1)}`);
   const end=made.spots.pierEnd,far=z=>!!world.hit(282.8,z,.3,end.y,1);for(const z of [-268,-262,-238,-232])assert.ok(far(z),"open at "+z);for(const z of [-254,-250,-246])assert.ok(!far(z),"shut at "+z);
+});
+test("one press of the climb button beside a jetty puts him on it, with no other key held",()=>{
+  for(const [x,z] of [[136,-274.7],[139,-274.7],[142,-274.7],[130,-269.3]]){const town=new Town(made),b=new Bot(town),h=town.game.hero;Object.assign(h,{x,z,y:-1,vx:0,vy:0,vz:0,state:"swim"});b.wait(1);if(h.state!=="swim")continue;
+    assert.ok(town.game.ledge()!==undefined,`nothing to climb at ${x},${z}`);b.step({jump:true});b.wait(2);assert.equal(h.state,"foot",`back in the sea at ${x},${z}`);assert.ok(h.y>.3)}
 });

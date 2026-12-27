@@ -19,7 +19,7 @@ html:has(.port) { scrollbar-gutter:auto; scroll-padding-top:88px; }
 .p-stage { position:fixed; inset:0; z-index:20; overflow:hidden; background:#8d9a94; }
 .port:has(:target) .p-stage { display:none; }
 /* The picture is the first frame of the game, so the city takes over from it without a cut. */
-.p-poster { --paper:oklch(.945 .014 88); --ink:oklch(.19 .01 70); --signal:oklch(.86 .172 90); position:absolute; inset:0; overflow:hidden; color:var(--paper); transition:opacity .5s var(--quick),visibility 0s .5s; }
+.p-poster { --paper:oklch(.945 .014 88); --ink:oklch(.19 .01 70); --signal:oklch(.86 .172 90); position:absolute; inset:0; overflow:hidden; touch-action:none; color:var(--paper); transition:opacity .5s var(--quick),visibility 0s .5s; }
 .p-poster[data-gone] { opacity:0; visibility:hidden; pointer-events:none; }
 .p-poster:not([data-gone]) { transition:none; }
 /* He can already move. The first step, or the last person to arrive, takes the picture away. */

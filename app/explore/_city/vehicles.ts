@@ -145,7 +145,7 @@ export class Vehicles {
     this.fill(l,s,frame.at,row*width*4,{time,steer,spin:s.travel,prop:c.driver||own?time*31:0,heave,dive,lean:wheels?sway:lean,lay:s.lay},[lamps*(1.2+dark*9),lamps*(c.held?1:s.brake),blink*(hazard||(side>0?1:0)),blink*(hazard||(side<0?1:0)),lamps&&f<-.5?5:0,lamps*dark*1.5],c.harm,clamp(Math.abs(f)/78),dark*lamps,frame);
     this.scars(c,row*width*4,l.mesh.box);const o=row*width*4;this.cells[o+59]=wet;this.cells[o+63]=(boat||spec.kind==="plane"?0:c.ground?1:clamp(1-c.air*3));
     // A shadow has no use for stitching: from the far body, or on a computer from the one after the nearest.
-    if(!this.low&&d<(this.small?45:80)){const from=kind.levels[!this.small&&fine===2?1:0]??kind.levels[0];if(from)this.put(from.cast,row,1)}
+    if(d<(this.low?16:this.small?45:80)){const from=kind.levels[!this.small&&fine===2?1:0]??kind.levels[0];if(from)this.put(from.cast,row,1)}
     if(s.gone>=1)return;this.put(l,row,s.fade*(1-s.gone));if(s.fade<1&&!s.gone){const old=kind.levels[s.was];if(old)this.put(old,row,s.fade-1.001)}
   }
   // A body shorter than the circles it bumps with is dented where its metal is, not in the air in front of it.

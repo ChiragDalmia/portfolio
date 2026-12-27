@@ -310,7 +310,7 @@ export class People {
   }
   // On a sunbed: back up against the rest, legs out, one knee up now and then.
   lounge(b:Soul,x:number,y:number,z:number,yaw:number,dt:number,time:number,near:boolean){
-    const fig=this.figures.get(b.cast)!,{pose:p,size}=b,t=time+b.seed*9,k=b.seed*10%1,breath=.012*sin(t*1.3);b.t+=dt;p.start();p.even();p.left=p.right=0;p.x=0;p.y=.515/size/fig.hip;p.z=-.09/size/fig.hip;
+    const fig=this.figures.get(b.cast)!,{pose:p,size}=b,t=time+b.seed*9,k=b.seed*10%1,breath=.012*sin(t*1.3);b.t+=dt;p.start();p.even();p.left=p.right=0;p.x=0;p.y=.49/size/fig.hip;p.z=-.09/size/fig.hip;
     p.set(PELVIS,-1.15);p.set(SPINE,.27+breath);p.set(WAIST,.12);p.set(CHEST,.05+breath);p.set(NECK,.2);p.set(HEAD,.1);
     const g={x,y,z,yaw,vx:0,vy:0,vz:0,ground:true,air:0,state:"bed",says:false,swing:0,combo:0,calm:false} as Going;this.look(b,g,dt,t*.3,near);
     for(const i of [0,1]){const m=i?-1:1,knee=k>.45&&i===(k>.7?1:0)?1:0;p.set(THIGH[i],-.4-.62*knee,0,m*.05);p.set(CALF[i],.06+1.25*knee);p.set(FOOT[i],.5-.45*knee);this.aimArm(p,i,-.1);p.grip(i,.25)}

@@ -33,13 +33,13 @@ const getaway:Mission={id:"getaway",title:"The getaway",who:"khan",icon:"chase",
   steps:[
     {todo:"Get a car and pick up Khan",goal:m=>four(m.game)?m.who("khan"):m.go("khan-car"),
       begin(m){m.lend("khan-car");m.say("khan","Duke wants a rematch. I want a sandwich on the pier.");m.say("khan","Take my car. I only sit in the front.")},
-      tick(m,g){const c=four(g),a=m.who("khan");if(c&&gap(c,a)<13&&speed(c)<6){c.mate="khan";g.emit("door",c,.6,c.model);m.n.car=0;return true}return gone(m,"Khan got tired of waiting.")}},
+      tick(m,g,dt){const c=four(g),a=m.who("khan");if(c?.mate==="khan")return !c.board;if(c&&gap(c,a)<13&&speed(c)<6){m.n.walk=(m.n.walk??0)+dt;if(g.usher(a,c,"mate",beside(c,-1,.3,.4),2.6,m.n.walk>9))m.n.car=0;return false}m.n.walk=0;if(a.state==="follow"){a.state="still";a.goal=undefined}return gone(m,"Khan got tired of waiting.")}},
     {todo:m=>gap(m.game.hero,pier)<45&&m.game.riding?"Stop here and let Khan out":"Drive Khan to the pier. Do not let them box you in",goal:()=>pier,
       begin(m){m.tail(3);m.say("khan","Ah. Those are his drivers. They will not hurt you. They only park around you.");m.say("khan","So do not stop!",1)},
       tick(m,g,dt){
         const c=g.riding,close=m.chasers.some(o=>gap(o,g.hero)<26);if(!c||c.mate!=="khan"){if(m.n.out===undefined)m.bark("khan","Are we walking now?");m.n.out=(m.n.out??0)+dt;if(m.n.out>14)return "Khan got a lift from somebody else."}else m.n.out=0;
         if(gap(g.hero,pier)<16&&c?.mate==="khan")return speed(c)<2;if(m.pack.boxed>1)m.bark("khan","They are parking! Go! GO!",6);if(m.pack.step(m.chasers,.8,dt))return "They boxed you in.";
-        if(close)m.bark("khan",["They are very polite. Drive faster.","Left! Or right! Not here!","He is waving a clipboard at me.","My sandwich is getting cold."][Math.floor(m.time/9)%4],8);
+        if(close)m.bark("khan",["They are very polite. Drive faster.","Left! Or right! Not here!","He is waving a clipboard at me.","My sandwich is getting cold."][(m.n.word??0)%4],1e3)&&(m.n.word=(m.n.word??0)+1);
       }},
   ],
   leave(m,g){let rides=false;for(const c of g.cars)if(c.mate==="khan"){rides=true;m.alight(c,"khan")}else if(c.id==="khan-car")c.loan=false;if(!rides&&m.who("khan").state==="drive")m.put("khan",-118,340,1.6)}};
@@ -61,7 +61,7 @@ const sprint:Mission={id:"sprint",title:"Flat out",who:"skeet",icon:"flag",ask:"
       tick(m,g,dt){
         const c=wheels(g),s=m.go("skeet-car"),h=g.hero,n=m.n;if(!c&&(n.out=(n.out??0)+dt)>3)return "You got out. Skeet did not.";const top=specs["comet"].top,mine=h.z,k=clamp((s.z-start.z)/long);n.out=c&&Math.abs(h.x-28)>60?(n.out??0)+dt:c?0:n.out;if(n.out>4)return "You left Flamingo Drive.";
         // He leads off the line, looks in the mirror once too often, and is there to be caught near the end.
-        drive(g,s,strip,clamp(speed(c??s)+(mix(16,-16,k)-(s.z-mine))*.8,top*.3,top*.8),dt,false,3.6);n.place=s.z>mine?2:1;n.of=2;
+        drive(g,s,strip,clamp(speed(c??s)*.55+top*.27+Math.sin(g.time*.9)*1.6+(mix(16,-16,k)-(s.z-mine))*.5,top*.42,top*.8),dt,false,3.6);n.place=s.z>mine?2:1;n.of=2;
         // Nobody else is at the far end, where he needs the road to stop.
         if(g.tick%20===0)for(const o of g.cars)if(o.driver==="npc"&&!o.keep&&Math.abs(o.x-28)<12&&o.z>finish.z-20&&g.flow.hidden(o.x,o.z,170))g.respawn(o);
         if(h.z>finish.z)return true;if(s.z>finish.z)return "Skeet got there first.";
@@ -194,7 +194,7 @@ const race:Mission={id:"race",title:"Once round the Kink",who:"duke",icon:"cup",
         const line=lap(g.plan),h=g.hero,q=abreast(line,h,true,m.n.flag),c=wheels(g),ready=form(m,g,dt);
         const behind=q.d<13&&q.s<m.n.flag-2&&q.s>m.n.flag-45;if(!c)return gone(m,"They started without you.");if(m.n.count!==undefined||behind&&speed(c)<3&&ready)return count(m,"duke",behind,dt);return quit(m,pole,"You drove off. Duke is already telling people.",dt);
       }},
-    {todo:m=>m.n.place===1?"First. Stay there":"Pass everybody. You are "+["","first","second","third","last"][m.n.place??4],goal:m=>ahead(lap(m.game.plan),m.n.s+70,true),part:m=>m.n.run/length(lap(m.game.plan),true),
+    {todo:m=>m.n.place===1?"First. Stay there":"Pass everybody. You are "+["","first","second","third","last"][m.n.place??4],goal:m=>{const line=lap(m.game.plan),far=length(line,true)-m.n.run;return {...ahead(line,far<70?m.n.flag:m.n.s+70,true),far:Math.max(8,far)}},part:m=>m.n.run/length(lap(m.game.plan),true),
       // Everybody counts from where he really stands, and is home the second time he crosses the line.
       begin(m,g){const n=m.n,line=lap(g.plan);n.s=abreast(line,g.hero,true,n.flag).s;n.run=n.s-n.flag;n.place=4;n.of=4;for(const [i,id] of rivals.entries())n["r"+i]=(m.go(id).s=abreast(line,m.go(id),true,n.flag).s)-n.flag},
       tick(m,g,dt){

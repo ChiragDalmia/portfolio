@@ -267,7 +267,7 @@ function steer(b:Body,s:Spec,world:World,input:Drive,dt:number){
   const fx=Math.sin(b.yaw),fz=Math.cos(b.yaw),boat=s.kind==="boat";
   let f=b.vx*fx+b.vz*fz,l=b.vx*fz-b.vz*fx;
   b.touch=Math.max(0,b.touch-dt);if(boat||b.wet)b.surface="water";else feel(b,world);
-  const grip=boat||b.wet?1:hold[b.surface][0]*(1-.25*world.wet),gain=engine(b,s,f,input.go,0,dt),tap=input.hop&&!b.held;b.held=input.hop;
+  const grip=boat||b.wet?1:hold[b.surface][0]*(1-.25*world.wet),gain=engine(b,s,f,input.go,0,dt),motor=s.kind==="bike"&&b.model!=="bmx",tap=input.hop&&!b.held&&!motor;b.held=input.hop;
   const best=b.wet?Math.min(s.top,paddle):s.top,top=best*(input.boost?s.boost:1),pace=clamp(Math.abs(f)/s.top);
   b.stop=input.go*f<-.5;
   if(b.ground&&b.down){
@@ -282,10 +282,13 @@ function steer(b:Body,s:Spec,world:World,input:Drive,dt:number){
     const drag=go===0?boat||b.wet?.55:rolling(f)/Math.max(Math.abs(f),.7):f>top?b.wet?1.5:.8:.02+.53*clamp((f/top-Math.abs(go)/.75)*4);f-=f*Math.min(1,drag*dt);
     if(go===0&&Math.abs(f)<.4)f=0;
     // Holding E through a bend slides.
-    const loose=input.hop&&!boat&&!b.wet&&f>9&&(Math.abs(input.steer)>.15||b.drift>.4),stunt=s.kind==="bike"&&input.hop&&!loose&&f>5;
+    const loose=input.hop&&!boat&&!b.wet&&f>9&&(Math.abs(input.steer)>.15||b.drift>.4);
+    // On a motorbike it is the back brake. Straight on it slows, and leaves a line.
+    if(motor&&input.hop&&!b.wet&&!loose&&f>0)f-=Math.min(f,s.brake*.62*grip*dt);
     b.drift+=((loose||Math.abs(l)>7?1:0)-b.drift)*Math.min(1,dt*(loose?9:4));
-    b.wheel+=((s.kind==="bike"&&!loose&&input.go>0?stunt?1:input.boost&&f>2&&f<9?.42:0:0)-b.wheel)*Math.min(1,dt*6);
-    const pull=Math.hypot(f,l);b.slip=boat?0:clamp((Math.abs(l)-2.2)/8);l*=Math.exp(-(b.wet?1.4:mix(s.grip,s.slide,b.drift)*grip)*dt);
+    // Full gas from a standstill lifts the front, and speed puts it down again.
+    b.wheel+=((s.kind==="bike"&&!loose&&!input.hop&&input.go>0&&input.boost&&f>2?.5*clamp((15-f)/8):0)-b.wheel)*Math.min(1,dt*6);
+    const pull=Math.hypot(f,l);b.slip=boat?0:clamp((Math.abs(l)-2.2)/8);if(motor&&input.hop&&f>4)b.slip=Math.max(b.slip,.55);l*=Math.exp(-(b.wet?1.4:mix(s.grip,s.slide,b.drift)*grip)*dt);
     // What the tyres win back from a slide goes into the new heading.
     if(b.drift>.3&&f>0&&!boat)f=mix(f,Math.sqrt(Math.max(0,pull*pull-l*l)),.9*b.drift);
     const bite=clamp(Math.abs(f)/7)*(f<0?-1:1)*(1-pace*.62),most=boat||b.wet?99:holds(s)*grip*1.05/Math.max(Math.abs(f),4)*(1+b.drift*.8),turn=clamp(input.steer*s.turn*bite*(1+b.drift*.42),-most,most);
@@ -378,6 +381,8 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
 // Whoever keeps his foot down against a wall scrapes round along it: the nose goes the way he steers, or else the way it already points. Dead square, it goes to one side. A hard knock throws the tail round by itself.
 function scrape(b:Body,world:World,s:Spec,nx:number,nz:number,k:number,{go,steer}:Drive,dt:number,hard:number){
   const slow=Math.max(0,1-Math.hypot(b.vx,b.vz)/7),side=nx*Math.cos(b.yaw)-nz*Math.sin(b.yaw),far=Math.abs(side);
+  // Nose against a wall and nothing but the gas: it stays there until somebody turns the wheel.
+  if(Math.abs(steer)<.12&&far<.5){b.round=0;return}
   // In a corner it keeps to the way it chose.
   if(Math.abs(steer)>.2&&far<.5)b.round=Math.sign(steer);else b.round||=Math.sign(far>.02?side:Math.sin(b.x*7.1+b.z*3.7))||1;
   // Not when the tail has a wall beside it too.
