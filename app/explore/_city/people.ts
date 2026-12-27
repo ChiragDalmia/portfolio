@@ -42,16 +42,18 @@ export class People {
   async open(){await Promise.all([this.learn("core"),this.bring("max",1,".s",true)])}
   async learn(name:string){for(const m of readMoves(await once(this.files[name+".moves"],fetched)))this.moves.set(m.name,m)}
   private async clothes(name:string,size:string,layers:number,tiny:boolean){const get=(key:string)=>tiny?take(key,picture):picture(key),[a,b]=await Promise.all([get(this.files[name+size+".color"]),get(this.files[name+size+".relief"])]);return (tiny?this.plain:this.press).press(a,b,layers)}
+  // The player is seen from closer than anybody, so each layer of his pictures is a file of its own, twice as sharp.
+  private async suit(name:string,layers:number){const {press}=this,coat=press.pile(2048,layers),relief=press.pile(2048,layers);await Promise.all(Array.from({length:layers},async(_,i)=>{const [a,b]=await Promise.all(["color","relief"].map(k=>picture(this.files[name+"."+i+"."+k])));await press.add(a,b,coat,relief,i)}));return {coat,relief}}
   // Size "s" is the small one. The very first body is not squeezed, because that takes a shader of its own.
-  async bring(name:string,copies:number,size:""|".s"="",tiny=false){
+  async bring(name:string,copies:number,size:""|".s"|".m"="",tiny=false){
     if(!this.files[name+size+".body"])this.files={...(await current()).people,...first};
-    const body=this.files[name+size+".body"],packed=await(tiny?once(body,fetched):fetched(body)),fig=readFigure(packed),wear=await this.clothes(name,this.small&&name!=="max"?".s":size,fig.layers,tiny);if(this.gone)return;
+    const body=this.files[name+size+".body"],packed=await(tiny?once(body,fetched):fetched(body)),fig=readFigure(packed),wear=await(!tiny&&!this.small&&this.files[name+".0.color"]?this.suit(name,fig.layers):this.clothes(name,name==="max"?tiny?size:"":this.small?".s":size,fig.layers,tiny));if(this.gone)return;
     this.seat(name,new Cast(fig,this.light,wear,copies,this.fine));
   }
   private seat(name:string,c:Cast){this.drop(name);this.casts.set(name,c);this.figures.set(name,c.fig);this.group.add(c.group);this.casters.push(...c.meshes as unknown as Caster[])}
   private drop(name:string){const c=this.casts.get(name);if(!c)return;const gone=new Set<unknown>(c.meshes);this.casters=this.casters.filter(o=>!gone.has(o));c.dispose();this.casts.delete(name)}
   // Everything that was left out of the first picture.
-  async rest(){this.files={...(await current()).people,...first};await Promise.all([this.bring("max",1),this.learn("fem"),this.learn("acts")])}
+  async rest(){this.files={...(await current()).people,...first};await Promise.all([this.bring("max",1,this.small?".m":""),this.learn("fem"),this.learn("acts")])}
   soul(id:string,cast:string,seed:number){let s=this.souls.get(id);if(!s||s.cast!==cast){const old=s;s=new Soul(cast,seed);if(old){s.phase=old.phase;s.feet.fresh=true}this.souls.set(id,s)}return s}
   // One body, one step on from where it was.
   carry(b:Soul,g:Going,dt:number,time:number,floor:(x:number,z:number,y:number)=>number,near=true){

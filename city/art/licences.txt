@@ -17,6 +17,10 @@ from the Microsoft Rocketbox avatar library, under the MIT licence:
 https://github.com/microsoft/Microsoft-Rocketbox
 Changed: fewer triangles, smaller pictures, new colours and packed movement.
 
+The shape of the player's head starts from the ICT Face Kit, under the same MIT
+licence, Copyright (c) 2020 USC Institute for Creative Technologies:
+https://github.com/ICT-VGL/ICT-FaceKit
+
   MIT License
   Copyright (c) 2020 Microsoft
 

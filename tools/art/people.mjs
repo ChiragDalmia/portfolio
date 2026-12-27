@@ -1,5 +1,6 @@
 // Turns Microsoft Rocketbox bodies (MIT) and their motion capture into what the game reads. Run by hand after new art comes in:
 // node tools/art/people.mjs bodies|shapes <source> <Avatar=name> ... (shapes leaves the pictures alone) | moves <source> <file> <clip[:name][:fps][:loop]> ...
+// The player, max, is modelled by hand and not made here: his files are the originals.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { gzipSync } from "node:zlib";

@@ -63,7 +63,7 @@ void main(){
   float skin=loose||!plain?0.:c.a,hair=loose?1.:head&&plain?1.-skin:0.;
   vec3 g=normalize(side);if(loose?dot(g,v)>0.:!gl_FrontFacing)g=-g;vec3 n=g;
   // The slopes of the relief are laid along the way the picture runs over the body.
-  if(dist<40.&&!eye){vec2 e=dFdx(u),f=dFdy(u);vec3 a=cross(dy,g),b=cross(g,dx),t=a*e.x+b*f.x,s=a*e.y+b*f.y;float k=inversesqrt(max(1e-12,max(dot(t,t),dot(s,s))));vec2 w=vec2(r.a,r.g)*2.-1.;w*=1.-smoothstep(18.,40.,dist);n=normalize(g+(t*w.x-s*w.y)*k*1.15);}
+  vec3 grain=vec3(0.);if(dist<40.&&!eye){vec2 e=dFdx(u),f=dFdy(u);vec3 a=cross(dy,g),b=cross(g,dx),t=a*e.x+b*f.x,s=a*e.y+b*f.y;grain=s;float k=inversesqrt(max(1e-12,max(dot(t,t),dot(s,s))));vec2 w=vec2(r.a,r.g)*2.-1.;w*=1.-smoothstep(18.,40.,dist);n=normalize(g+(t*w.x-s*w.y)*k*1.15);}
   vec3 paint=c.rgb;if(dye.a>0.){float l=dot(paint,vec3(.3,.59,.11)),part=head||loose?hair:1.-c.a;if(head){vec2 lip=(u-vec2(.5,.402))/vec2(.062,.034);part*=smoothstep(.8,1.3,dot(lip,lip));}
     // Under a dark suit is a white shirt, and that stays white.
     vec3 to=dye.a>20.?mix(vec3(.05),dye.rgb*.36,smoothstep(.52,.76,l)):l*dye.rgb;to*=min(1.,.93/max(to.r,max(to.g,max(to.b,.01))));paint=mix(paint,to,part*(1.-smoothstep(dye.a,dye.a*1.25,l)));}
@@ -81,18 +81,27 @@ void main(){
   if(skin>.01){
     // Red travels furthest under the skin, so the edge of the light is warm, and soft where blue is still sharp.
     vec3 wrap=vec3(.34,.13,.07),soft=mix(vec3(nl),vec3(gl),vec3(.55,.25,.1)),d=clamp((soft+wrap)/((1.+wrap)*(1.+wrap)),0.,1.);
-    vec3 shade=mix(vec3(cover),vec3(1.),vec3(.1,.02,.0)*smoothstep(.0,.35,gl));
+    vec3 shade=mix(vec3(cover),vec3(1.),vec3(.045,.012,.0)*smoothstep(.0,.35,gl));
     vec3 amb=mix(low,skyTop*open+walls*(1.-open),(n.y*.7+g.y*.3)*.5+.5);
     vec3 bounce=mix(vec3(1.),vec3(1.12,.97,.92),1.-shut);
     lit+=skin*base*(key*d*shade+amb*bounce);
     // Ears and fingertips glow with the sun behind them.
-    lit+=skin*base*vec3(.9,.22,.1)*key*pow(max(0.,dot(v,sunDir)),4.)*max(0.,-gl)*.35*cover;
+    lit+=skin*base*vec3(.9,.22,.1)*key*pow(max(0.,dot(v,sunDir)),4.)*max(0.,-gl)*.12*cover;
     vec3 h=normalize(sunDir-v);float nh=max(0.,dot(n,h)),fres=.028+.972*pow(1.-max(0.,dot(sunDir,h)),5.);
     lit+=skin*key*cover*max(0.,nl)*fres*(pow(nh,28.)*1.6+pow(nh,110.)*3.2*shine);
   }
   if(hair>.05){
-    vec3 along=normalize(cross(g,cross(vec3(0.,1.,0.)+g*.01,g))+n*.25),h=normalize(sunDir-v);float th=dot(along,h),s=sqrt(max(0.,1.-th*th)),ring=pow(s,38.)*.5,wide=pow(s,9.)*.16;
-    lit+=hair*key*cover*smoothstep(-.2,.4,gl)*(ring*(base*1.4+.035)+wide*(base*1.6+.004))+hair*base*key*pow(max(0.,dot(v,sunDir)),5.)*max(0.,.4-gl)*.9*cover;
+#ifdef CLOSE
+    // His hair is drawn strand by strand, so the light runs along each: a pale streak, and further down the strand a wider one in the colour of the hair.
+    if(loose){vec3 l=normalize(grain+g*.0001),h=normalize(sunDir-v);float off=(r.r-.5)*.34,a=dot(normalize(l-g*(.10+off)),h),b=dot(normalize(l+g*(.16-off)),h),one=pow(max(0.,1.-a*a),46.),two=pow(max(0.,1.-b*b),11.),side_=smoothstep(-.25,.5,gl);
+      lit+=key*cover*side_*shut*(one*vec3(.085,.078,.073)+two*(base*2.2+.013))+base*key*cover*pow(max(0.,dot(v,sunDir)),6.)*max(0.,.5-gl)*2.2*make.x;
+      float up=dot(l,vec3(0.,1.,0.)),sheen=pow(max(0.,1.-up*up),8.)*shut;lit+=skyTop*open*sheen*(.045+base*.8);}else
+#endif
+    {vec3 along=normalize(cross(g,cross(vec3(0.,1.,0.)+g*.01,g))+n*.25),h=normalize(sunDir-v);float th=dot(along,h),s=sqrt(max(0.,1.-th*th)),ring=pow(s,38.)*.5,wide=pow(s,9.)*.16;
+#ifdef CLOSE
+    ring*=.18;wide*=.4;
+#endif
+    lit+=hair*key*cover*smoothstep(-.2,.4,gl)*(ring*(base*1.4+.035)+wide*(base*1.6+.004))+hair*base*key*pow(max(0.,dot(v,sunDir)),5.)*max(0.,.4-gl)*.9*cover;}
   }
   float nv=max(0.,-dot(n,v)),rim=1.-nv;
   // Fine fibres catch the light round the edge of cloth.
@@ -115,7 +124,7 @@ export class Cast {
   constructor(fig:Figure,light:Light,clothes:Clothes,max:number,fine:boolean){
     this.fig=fig;this.max=max;this.cells=new Float32Array(wide*max*4);this.map=new T.DataTexture(this.cells,wide,max,T.RGBAFormat,T.FloatType);
     this.uniforms={...light,troupe:{value:this.map},coat:{value:clothes.coat},relief:{value:clothes.relief}};this.lists=fig.tris.map(()=>[]);
-    this.material=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:this.uniforms,defines:{BONES:1,CITY:1,...fine?{SOFT:1}:{}},side:T.DoubleSide});this.shade=new T.ShaderMaterial({vertexShader:shadowVertex,fragmentShader:shadowFragment,uniforms:this.uniforms,side:T.DoubleSide,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.2,polygonOffsetUnits:2});
+    this.material=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:this.uniforms,defines:{BONES:1,CITY:1,...fine?{SOFT:1}:{},...fig.name==="max"?{CLOSE:1}:{}},side:T.DoubleSide});this.shade=new T.ShaderMaterial({vertexShader:shadowVertex,fragmentShader:shadowFragment,uniforms:this.uniforms,side:T.DoubleSide,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.2,polygonOffsetUnits:2});
     // Shadows and water make do with the second level, which is also the whole crowd's from a few steps away.
     const cheap=fig.tris.length>2?1:0;
     fig.tris.forEach((n,i)=>{
