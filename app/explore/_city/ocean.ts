@@ -147,27 +147,37 @@ export function net(small:boolean){
     for(let i=0;i<n;i++){const j=(i+1)%n,a=1+row*n,b=a-n;if(row)index.push(b+i,a+i,a+j,b+i,a+j,b+j);else index.push(0,a+i,a+j)}row++}
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setIndex(index);return g;
 }
-type Swim={sky:{uniforms:{heave:{value:T.Vector4};dip:{value:T.Vector2}}};time:number;light:{murk:{value:T.Vector4}};eye:T.Object3D;scenery:{fields:{kind:string;list:{x:number;z:number}[];base:Float32Array}[]}};
+type Swim={sky:{uniforms:{rolled:{value:number};heave:{value:T.Vector4};dip:{value:T.Vector2}}};time:number;light:{murk:{value:T.Vector4}};eye:T.Object3D;scenery:{fields:{kind:string;list:{x:number;z:number}[];base:Float32Array}[]}};
+// The breakers near the sand, as the shader above draws them.
+const step=(a:number,b:number,v:number)=>smooth((v-a)/(b-a)),part=(v:number)=>v-Math.floor(v);
+export function breaker(x:number,z:number,s:number,time:number){
+  if(s<-34||s>0||x<40||x>270||z<-558||z>328)return 0;
+  const q=s/15+Math.sin(z*.031+x*.02)*.16+Math.sin(z*.083+1)*.06-time*.07,id=Math.floor(q),f=q-id,much=clamp(.62+.5*Math.sin(z*.045+id*2.3)*Math.sin(z*.017+id))*(.5+.5*part(Math.sin(id*91.7)*43.7));
+  return step(.1,.6,f)**2*(1-step(.6,.76,f))*much*step(-34,-10,s)*(1-step(-6,-.4,s))*.8;
+}
 export class Sea {
   high=0;ease=0;part:number;constructor(small:boolean){this.part=small?.08:.05}
   // How high the water that is drawn stands over the flat sea of the game.
   rise(view:Swim,x:number,z:number,near=true){
-    const {heave,dip}=view.sky.uniforms,h=heave.value,s=shore(x,z),k=h.x*smooth((-22-s)/36)*(.62+.38*smooth((x-200)/220));if(k<=0)return 0;
+    const {heave,dip,rolled}=view.sky.uniforms,h=heave.value,s=shore(x,z),k=h.x*smooth((-22-s)/36)*(.62+.38*smooth((x-200)/220)),roll=rolled.value>.5&&s>-27?breaker(x,z,s,view.time):0;if(k<=0)return roll;
     const wide=Math.max(.5,Math.hypot(x-view.eye.position.x,z-view.eye.position.z)*this.part),t=view.time;let y=0;
     trains.forEach(([a,b,l,high],i)=>{const w=Math.PI*2/l,keep=1-smooth((wide/l-.13)/.23);if(keep)y+=keep*high*(.66+.34*Math.sin((x*(a*.6-b)+z*(b*.6+a))*.026+i*1.9-t*.13))*(Math.exp(Math.sin(w*(a*x+b*z)-pace(w)*t+1.1*Math.sin((z*a-x*b)*(.021+.009*i)+i*2))-1)*2.3-1.072)});
-    if(!near)return y*k;const e=Math.hypot(x-h.y,z-h.z);return (y*k-dip.value.x*smooth((40-e)/37))*(1-dip.value.y*smooth((4.5-e)/3.3));
+    if(!near)return y*k;const e=Math.hypot(x-h.y,z-h.z);return roll+(y*k-dip.value.x*smooth((40-e)/37))*(1-dip.value.y*smooth((4.5-e)/3.3));
   }
+  private crest(view:Swim,x:number,z:number){return view.sky.uniforms.rolled.value>.5?breaker(x,z,shore(x,z),view.time):0}
   // The game knows a sea that stands still. For as long as a picture is made its boats are set on the waves instead, and put back after.
   lift(view:Swim,game:Game,dt:number,calm:boolean){
     const {heave,dip}=view.sky.uniforms,{hero}=game,swims=hero.state==="swim"&&!game.city;this.high+=((calm?.35:1+.35*view.light.murk.value.w)-this.high)*Math.min(1,dt*.5);this.ease=clamp(this.ease+(swims?dt:-dt)*1.4);
     heave.value.x=this.high;if(swims||!this.ease){heave.value.y=hero.x;heave.value.z=hero.z}const soft=smooth(this.ease);dip.value.set(soft?this.rise(view,heave.value.y,heave.value.z,false)*soft:0,soft);
-    const back:[Vehicle,number,number,number][]=[];
+    const back:[Vehicle,number,number,number][]=[],deep=hero.y;
+    // A breaker carries whoever swims in it up with it.
+    if(swims)hero.y+=this.crest(view,hero.x,hero.z);
     for(const c of game.cars){
-      const s=specs[c.model],boat=s.kind==="boat",{x,z}=c;if(c.y>4||shore(x,z)>-20||!boat&&s.kind!=="plane"&&!c.wet&&!c.sunk||Math.hypot(x-view.eye.position.x,z-view.eye.position.z)>420)continue;
+      const s=specs[c.model],boat=s.kind==="boat",{x,z}=c;if(c.y>4||shore(x,z)>-2||!boat&&s.kind!=="plane"&&!c.wet&&!c.sunk||Math.hypot(x-view.eye.position.x,z-view.eye.position.z)>420)continue;
       const long=(s.spots.at(-1)??1)+s.r*.5,half=s.kind==="plane"?1.6:s.r,sin=Math.sin(c.yaw),cos=Math.cos(c.yaw),[bow,stern,right,left]=[[sin*long,cos*long],[-sin*long,-cos*long],[cos*half,-sin*half],[-cos*half,sin*half]].map(([a,b])=>this.rise(view,x+a,z+b)),felt=boat&&!c.sunk?swell(x,z)*clamp((speed(c)-7)/15):0,on=clamp((4-c.y+felt)/3),lies=c.ground?.85:0;
       back.push([c,c.y,c.pitch,c.roll]);c.y+=((bow+stern+right+left)/4-felt)*on;c.pitch-=Math.atan2(bow-stern,long*2)*lies;c.roll+=Math.atan2(right-left,half*2)*lies*.7;
     }
     const floats=view.scenery.fields.find(f=>f.kind==="buoy");floats?.list.forEach((p,i)=>{floats.base[i*16+13]=this.rise(view,p.x,p.z)});
-    return ()=>{for(const [c,y,pitch,roll] of back)Object.assign(c,{y,pitch,roll})};
+    return ()=>{hero.y=deep;for(const [c,y,pitch,roll] of back)Object.assign(c,{y,pitch,roll})};
   }
 }
