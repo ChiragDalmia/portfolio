@@ -133,6 +133,6 @@ test("a save from before still opens, and nothing odd gets in with it",()=>{
   const odd=start(verify({version:7,doing:"nosuch",how:"sea"}));odd.b.wait(.3);assert.match(odd.town.note.text,/shore/);
 });
 test("the school's car is sent for on the way to its door, not when he is already at the wheel",()=>{
-  const {town,g,b}=start({}),d=town.doors.find(o=>o.kind==="school");put(g,{x:d.x+300,z:d.z});assert.ok(!town.school.soon);put(g,{x:d.x+40,z:d.z});assert.ok(town.school.soon);
+  const town=new Town(plan([{id:"wkt",title:"Safe Enough"}]),{}),g=town.game,b=new Bot(town),d=town.doors.find(o=>o.kind==="school");put(g,{x:d.x+300,z:d.z});assert.ok(!town.school.soon);put(g,{x:d.x+40,z:d.z});assert.ok(town.school.soon);
   town.enter(d);assert.ok(town.school.soon);town.school.drive();b.wait(.2);assert.ok(town.school.soon&&g.riding.model==="hatch");
 });

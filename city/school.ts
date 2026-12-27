@@ -19,7 +19,7 @@ export class School {
   get todo(){return this.now?"Gate "+Math.min(gates.length,this.gate+1)+" of "+gates.length+", cones hit "+this.hits+" of "+this.most:""}
   get goal():Point|undefined{return this.now?this.town.room?.at(...gates[Math.min(this.gate,gates.length-1)]):undefined}
   // The car he is about to sit in, from the moment he comes near the door, so that it is all there when he does.
-  get soon(){const t=this.town,h=t.game.hero,d=this.door??=t.doors.find(o=>o.kind==="school")!;return t.room?t.room.door===d:Math.hypot(d.x-h.x,d.z-h.z)<60}
+  get soon(){const t=this.town,h=t.game.hero,d=this.door??=t.doors.find(o=>o.kind==="school");return !!d&&(t.room?t.room.door===d:Math.hypot(d.x-h.x,d.z-h.z)<60)}
   item(p:Point,gate:number){const o={kind:"cone",x:p.x,z:p.z,y:up,yaw:0,size:1.3,tint:"#ff8a3c",vx:0,vy:0,vz:0,spin:0,tilt:0,gone:1e12,gate,down:false} as unknown as Cone;o.at=o;return o}
   menu():Menu{
     const t=this.town,mine=t.games.best.cones,[who,n]=house.cones;
