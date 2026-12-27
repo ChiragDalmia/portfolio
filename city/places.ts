@@ -291,7 +291,7 @@ export function extras(k:Tools){
   // The best seat for the jump over the pier.
   site(103,-252.4,Math.PI,b.level).cast("influencer",0,0,0,0,0);
   tally(k,site(88,-430,0,1.2),"bowl",0,0,0,red);tally(k,site(75.2,-178.6,0,1.2),"box",0,0,-half,sea);tally(k,site(43.6,-484),"flat",0,0,Math.PI,sun);tally(k,site(118.5,381.6),"buoy",0,0,Math.PI,"#3a6fd0");tally(k,site(468,-114),"sky",0,0,half,"#9a6be0");
-  k.spot("flat",28,-496,0,1.2);k.spot("buoys",108,392);
+  k.spot("flat",28,-496,0,1.2);k.spot("buoys",108,392,0);
 }
 // Crown Tower's front garden, tiled like a chessboard and gold wherever it can be.
 function plaza(site:Kit){

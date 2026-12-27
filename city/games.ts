@@ -9,9 +9,10 @@ import { roads,Search } from "./trail.ts";
 export type Board="bowl"|"box"|"air"|"flat"|"buoy"|"sky"|"cones";
 export type Records=Partial<Record<Board,number>>;
 // Who holds each record until you do.
-export const house:Record<Board,[string,number]>={bowl:["MOXIE",70],box:["GUPTA",25],air:["FERRO",40],flat:["DUKE",19],buoy:["MOXIE",55],sky:["FERRO",5],cones:["NANA",15]};
+export const house:Record<Board,[string,number]>={bowl:["MOXIE",70],box:["GUPTA",25],air:["FERRO",40],flat:["DUKE",15.5],buoy:["MOXIE",55],sky:["FERRO",5],cones:["NANA",15]};
 export type Ring=Point&{y:number;yaw:number;taken:number;size:number};
-const start={x:28,z:-478},finish={x:28,z:462},canvas={x:84,z:-182};
+// The far arch stands well short of the end of the road, so there is room to stop.
+const start={x:28,z:-478},finish={x:28,z:290},canvas={x:84,z:-182};
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),near=(a:Point,b:Point,r:number)=>gap(a,b)<r;
 export class Games {
   game:Game;now="";score=0;time=0;shown="";until=0;best:Records;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];foe?:Actor;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;chase=0;lost=0;caught=0;seen=false;warned=0;last={id:"",score:0,at:-1};

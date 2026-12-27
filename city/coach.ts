@@ -30,7 +30,8 @@ export class Coach {
       {id:"leap",when:h.state==="swim",after:2.5,key:"hop",text:"Leap out of the water",touch:"Tap Jump to leap out of the water",urgent:true},
       {id:"run",when:!c&&!town.room&&h.state==="foot"&&h.ground&&push>.5,after:4,key:"run",text:"Hold to run",touch:"Push further to run"},
       {id:"boost",when:!!c&&kind!=="plane"&&push>.5&&v>6&&v<specs[c.model].top*.6,after:2.6,key:"run",text:"Hold for full speed",touch:"Push further for full speed"},
-      {id:"off",when:free&&!!c&&kind!=="plane"&&!m.chasers.length&&v<2,after:2.4,key:"hop",text:"Get out, moving or not",touch:"Get out works moving or not"},
+      // One key does one thing: while E has an offer up, it is not the one that gets him out.
+      {id:"off",when:free&&!!c&&!g.prompt&&kind!=="plane"&&!m.chasers.length&&v<2,after:2.4,key:"hop",text:"Get out, moving or not",touch:"Get out works moving or not"},
       {id:"climb",when:kind==="plane"&&!c!.ground,after:1.5,key:hands.invert?"up":"down",text:"Pull back to climb. Bank, then pull, to turn",touch:"Pull "+(hands.invert?"up":"down")+" to climb. Bank, then pull, to turn"},
       {id:"lever",when:kind==="plane"&&!c!.ground&&!hands.touch,after:16,key:"run slow",text:"Throttle up and down"},
       {id:"drift",when:(kind==="car"||kind==="bike")&&Math.abs(cmd.x)>.6&&v>24&&known.has("boost"),after:.4,key:"act",text:"Hold to drift, let go for a boost"},

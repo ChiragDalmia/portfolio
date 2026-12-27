@@ -31,11 +31,22 @@ export function limit(line:Line,s:number,v:number,ring=false){
   return top;
 }
 // Somebody who knows this road by heart, at this speed or as fast as the next bend allows. His engine is a little better than yours, and no more than that. `side` keeps him off the middle.
+// Behind something that will not budge he backs off, and tries the other side of the road each time.
 export function drive(g:Game,c:Vehicle,line:Line,want:number,dt:number,ring=false,side=0){
-  const him=abreast(line,c,ring,c.s),w=speed(c),far=ahead(line,him.s+9+w*.42,ring),next=ahead(line,him.s+12+w*.42,ring),yaw=angle(far,next),pace=Math.min(want,limit(line,him.s,w,ring)),to={x:far.x+Math.cos(yaw)*side,z:far.z-Math.sin(yaw)*side};c.s=him.s;c.goal={...to,v:pace};c.daze=Math.min(c.daze,.3);
-  if(c.ground&&!c.daze&&him.d<16&&!c.sunk){const k=Math.min(1,dt*2.4),turn=wrap(angle(c,to)-c.yaw);c.yaw+=turn*Math.min(1,dt*5);if(Math.abs(turn)<1){const s=specs[c.model],sin=Math.sin(c.yaw),cos=Math.cos(c.yaw),f=c.vx*sin+c.vz*cos,l=(c.vx*cos-c.vz*sin)*(1-k),to=f+Math.min((pace-f)*k,thrust(s,f,s.top*1.2,true)*dt);c.vx=sin*to+cos*l;c.vz=cos*to-sin*l}}
+  // Whole numbers are how often he has backed off, and the rest is how long he has stood still since.
+  let jam=c.jam??0;const tries=Math.floor(jam);if(speed(c)<2&&want>5&&!c.fuse){jam+=dt;if(jam-tries>.6){jam=tries+1;c.fuse=1.6+tries*.6}}else if(speed(c)>6)jam=Math.max(0,jam-dt*.4);c.jam=jam;
+  const him=abreast(line,c,ring,c.s),w=speed(c),far=ahead(line,him.s+9+w*.42,ring),next=ahead(line,him.s+12+w*.42,ring),yaw=angle(far,next),pace=Math.min(want,limit(line,him.s,w,ring)),cos=Math.cos(yaw),sin=Math.sin(yaw);
+  if(jam>=1){
+    // How far to the side of the road the thing in front sits, and how much of the road it fills.
+    const over=(p:Point)=>(p.x-far.x)*cos-(p.z-far.z)*sin,own=over(c),o=g.cars.find(o=>{const f=(o.x-c.x)*sin+(o.z-c.z)*cos;return o!==c&&f>-3&&f<14&&Math.abs(over(o)-own)<7}),turn=o?wrap(o.yaw-yaw):0,s=o&&specs[o.model],at=o?over(o):0,room=s?Math.abs(Math.sin(turn))*(s.spots[s.spots.length-1]+s.r)+Math.abs(Math.cos(turn))*s.r+specs[c.model].r+.7:6.5;
+    side=at+room*((own<at?-1:1)*(tries%4>2?-1:1));if(Math.abs(side)>10)side=2*at-side;
+    // He is beside it before he looks further on.
+    if(o){const p=ahead(line,him.s+clamp((o.x-c.x)*sin+(o.z-c.z)*cos-2,2.5,9+w*.42),ring);far.x=p.x;far.z=p.z}
+  }
+  const to={x:far.x+cos*side,z:far.z-sin*side};c.s=him.s;c.goal={...to,v:pace};c.daze=Math.min(c.daze,.3);
+  if(c.ground&&!c.daze&&!c.fuse&&him.d<16&&!c.sunk){const k=Math.min(1,dt*2.4),turn=wrap(angle(c,to)-c.yaw);c.yaw+=turn*Math.min(1,dt*5);if(Math.abs(turn)<1){const s=specs[c.model],sin=Math.sin(c.yaw),cos=Math.cos(c.yaw),f=c.vx*sin+c.vz*cos,l=(c.vx*cos-c.vz*sin)*(1-k),to=f+Math.min((pace-f)*k,thrust(s,f,s.top*1.2,true)*dt);c.vx=sin*to+cos*l;c.vz=cos*to-sin*l}}
   // In the sea or stuck behind something, and nobody is looking: he is back on the road.
-  if((c.sunk||him.d>18)&&g.flow.hidden(c.x,c.z,70,14))lift(g,c,line,him.s,ring);
+  if(tries>2&&g.flow.hidden(c.x,c.z,70,14)){lift(g,c,line,him.s+16,ring);c.jam=0}else if((c.sunk||him.d>18)&&g.flow.hidden(c.x,c.z,70,14))lift(g,c,line,him.s,ring);
   return him;
 }
 // Puts a car on the line, already rolling, with whoever is in it.

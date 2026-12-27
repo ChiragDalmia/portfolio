@@ -1,4 +1,5 @@
 import type { Game } from "./game.ts";
+import { finish,start } from "./games.ts";
 import { gigs,type Mission,type Missions,type Place } from "./missions.ts";
 import { abreast,ahead,drive,lap,length,lift,type Line } from "./race.ts";
 import { specs,speed } from "./ride.ts";
@@ -14,12 +15,14 @@ const four=(g:Game)=>g.riding&&specs[g.riding.model].kind==="car"?g.riding:undef
 const way=(g:Game,from:Point,to:Point):Line=>[[from.x,from.z],...roads(g.plan,{...from,ride:"hatch"},to,true).map(p=>[p.x,p.z])];
 // Three, two, one, and only from behind the line. Answers true on the word go.
 const count=(m:Missions,who:string,ready:boolean,dt:number)=>{
-  const n=m.n;if(!ready){if(n.count!==undefined){n.count=undefined as never;delete n.count;m.queue=[];m.bark(who,"Too early! Back behind the line.",1)}return false}
-  const was=n.count??3.2,now=n.count=was-dt;for(const k of [3,2,1])if(was>k&&now<=k){m.queue=[];m.free=0;m.say(who,String(k),0)}if(now>0)return false;m.queue=[];m.free=0;m.say(who,"Go!",0);m.game.emit("start",m.game.hero,1,"go");return true;
+  const n=m.n;if(!ready){if(n.count!==undefined){delete n.count;n.early=m.game.time;m.queue=[];m.free=0;m.say(who,"Too early! Back behind the line.",0)}return false}
+  const was=n.count??3.2,now=n.count=was-dt;for(const k of [3,2,1])if(was>k&&now<=k){m.queue=[];m.free=0;m.say(who,String(k),0)}if(now>0)return false;n.go=m.game.time;m.queue=[];m.free=0;m.say(who,"Go!",0);m.game.emit("start",m.game.hero,1,"go");return true;
 };
 // Nobody is hurried to a car he can see. Only whoever has gone somewhere else altogether loses the job.
 const gone=(m:Missions,why:string)=>{const to=m.goal;return m.time>60&&to&&gap(to,m.game.hero)>260?why:undefined};
-const pier:Place={x:62,z:-250},strip:Line=[[28,-478],[28,470]],landing={x:92,z:-300};
+// Whoever has been at the line and drives away from it has changed his mind.
+const quit=(m:Missions,line:Point,why:string,dt:number)=>{const n=m.n,d=gap(m.game.hero,line);if(d<45)n.came=1;n.away=n.came&&d>120?(n.away??0)+dt:0;return n.away>3?why:gone(m,why)};
+const pier:Place={x:62,z:-250},strip:Line=[[28,start.z],[28,470]],long=finish.z-start.z,grid={x:24,z:start.z},pole={x:-404,z:-212},landing={x:92,z:-300};
 const rivals=["duke-car","rival-a","rival-b"];
 export const buoys=8,aim=6,clears=28;
 
@@ -42,16 +45,18 @@ const getaway:Mission={id:"getaway",title:"The getaway",who:"khan",icon:"chase",
 const sprint:Mission={id:"sprint",title:"Flat out",who:"skeet",icon:"flag",ask:"Race Skeet down the strip",won:"There was a pebble. A big one. Write that down.",timed:true,pay:250,at:[40.6,-471.4,-1.2],
   text:"Skeet says nobody beats him from one end of Flamingo Drive to the other. First over the line at the far end.",
   steps:[
-    {todo:m=>m.n.count!==undefined?"Wait for go. Then flat out":wheels(m.game)?"Line up behind Skeet, nose first":"Take the yellow car, or anything quick",goal:m=>wheels(m.game)?{x:24,z:-478}:m.go("sprint-loan"),
+    {todo:m=>m.n.count!==undefined?"Wait for go. Then flat out":wheels(m.game)?"Line up behind Skeet, nose first":"Take the yellow car, or anything quick",goal:m=>wheels(m.game)?grid:m.go("sprint-loan"),
       begin(m,g){m.lend("sprint-loan");const c=m.lend("skeet-car",0);if(g.hero.ride===c.id)g.leave();g.put(c,27.6,-464,0);c.driver="skeet";m.say("skeet","End to end. I start in front. I always start in front.")},
-      tick(m,g,dt){const h=g.hero,c=wheels(g),near=Math.abs(h.x-24)<3.4&&Math.abs(h.z+478)<7,behind=near&&Math.cos(h.yaw)>.8;const s=m.go("skeet-car");s.goal={x:s.x,z:s.z,v:0};if(!c)return gone(m,"Skeet went to lunch.");if(m.n.count!==undefined||behind&&speed(c)<3)return count(m,"skeet",behind,dt)}},
-    {todo:"Beat Skeet to the far end of Flamingo Drive",goal:()=>({x:28,z:462}),part:m=>(m.game.hero.z+478)/940,
+      tick(m,g,dt){const h=g.hero,c=wheels(g),near=Math.abs(h.x-grid.x)<3.4&&Math.abs(h.z-grid.z)<7,behind=near&&Math.cos(h.yaw)>.8;const s=m.go("skeet-car");s.goal={x:s.x,z:s.z,v:0};if(!c)return gone(m,"Skeet went to lunch.");if(m.n.count!==undefined||behind&&speed(c)<3)return count(m,"skeet",behind,dt);return quit(m,grid,"You drove off. Skeet says that counts as his win.",dt)}},
+    {todo:"Beat Skeet to the far end of Flamingo Drive",goal:()=>finish,part:m=>(m.game.hero.z-start.z)/long,
       begin(m){m.n.s=0},
       tick(m,g,dt){
-        const c=wheels(g),s=m.go("skeet-car"),h=g.hero;if(!c&&(m.n.out=(m.n.out??0)+dt)>3)return "You got out. Skeet did not.";const top=specs["comet"].top,mine=h.z,k=clamp((s.z+478)/940);
+        const c=wheels(g),s=m.go("skeet-car"),h=g.hero,n=m.n;if(!c&&(n.out=(n.out??0)+dt)>3)return "You got out. Skeet did not.";const top=specs["comet"].top,mine=h.z,k=clamp((s.z-start.z)/long);n.out=c&&Math.abs(h.x-28)>60?(n.out??0)+dt:c?0:n.out;if(n.out>4)return "You left Flamingo Drive.";
         // He leads off the line, looks in the mirror once too often, and is there to be caught near the end.
-        drive(g,s,strip,clamp(speed(c??s)+(mix(16,-16,k)-(s.z-mine))*.8,top*.3,top*.8),dt,false,3.6);m.n.place=s.z>mine?2:1;m.n.of=2;
-        if(h.z>462)return true;if(s.z>462)return "Skeet got there first.";
+        drive(g,s,strip,clamp(speed(c??s)+(mix(16,-16,k)-(s.z-mine))*.8,top*.3,top*.8),dt,false,3.6);n.place=s.z>mine?2:1;n.of=2;
+        // Nobody else is at the far end, where he needs the road to stop.
+        if(g.tick%20===0)for(const o of g.cars)if(o.driver==="npc"&&!o.keep&&Math.abs(o.x-28)<12&&o.z>finish.z-20&&g.flow.hidden(o.x,o.z,170))g.respawn(o);
+        if(h.z>finish.z)return true;if(s.z>finish.z)return "Skeet got there first.";
         if(k>.45)m.bark("skeet",s.z>mine?"Nice car. Does it come in fast?":"I am letting you! I am LETTING you!",30);
       }},
   ],
@@ -139,7 +144,7 @@ const rings:Mission={id:"rings",title:"Six rings and a beach",who:"ferro",icon:"
 const race:Mission={id:"race",title:"Once round the Kink",who:"duke",icon:"cup",ask:"Race Duke and his drivers",won:"I let you win. I let you win ALL of it.",timed:true,pay:450,at:[-389,-202.6,-1.4],hour:19,
   text:"One lap of the whole town against Duke Palomar and two of his drivers. The trophy already has his name on it.",
   steps:[
-    {todo:m=>wheels(m.game)?"Line up behind the others":"Take the blue racer, or bring your own",goal:m=>wheels(m.game)?{x:-404,z:-212}:m.go("race-loan"),
+    {todo:m=>wheels(m.game)?"Line up behind the others":"Take the blue racer, or bring your own",goal:m=>wheels(m.game)?pole:m.go("race-loan"),
       begin(m,g){
         m.lend("race-loan");const line=lap(g.plan),at=abreast(line,{x:-405,z:-200},true).s;m.n.flag=at;
         rivals.forEach((id,i)=>{const c=m.lend(id,0),k=at+4+(i>>1)*11,p=ahead(line,k,true),yaw=angle(p,ahead(line,k+5,true)),side=(i%2?-1:1)*3.4;if(g.hero.ride===id)g.leave();g.put(c,p.x+Math.cos(yaw)*side,p.z-Math.sin(yaw)*side,yaw);c.s=k;c.driver=i?"goon":"duke"});
@@ -147,10 +152,11 @@ const race:Mission={id:"race",title:"Once round the Kink",who:"duke",icon:"cup",
       },
       tick(m,g,dt){
         const line=lap(g.plan),h=g.hero,q=abreast(line,h,true,m.n.flag),c=wheels(g);for(const id of rivals){const r=m.go(id);r.goal={x:r.x,z:r.z,v:0}}
-        const behind=q.d<13&&q.s<m.n.flag-2&&q.s>m.n.flag-45;if(!c)return gone(m,"They started without you.");if(m.n.count!==undefined||behind&&speed(c)<3)return count(m,"duke",behind,dt);
+        const behind=q.d<13&&q.s<m.n.flag-2&&q.s>m.n.flag-45;if(!c)return gone(m,"They started without you.");if(m.n.count!==undefined||behind&&speed(c)<3)return count(m,"duke",behind,dt);return quit(m,pole,"You drove off. Duke is already telling people.",dt);
       }},
     {todo:m=>m.n.place===1?"First. Stay there":"Pass everybody. You are "+["","first","second","third","last"][m.n.place??4],goal:m=>ahead(lap(m.game.plan),m.n.s+70,true),part:m=>m.n.run/length(lap(m.game.plan),true),
-      begin(m){m.n.run=0;m.n.s=m.n.flag-12;m.n.place=4;m.n.of=4;for(const [i] of rivals.entries())m.n["r"+i]=0},
+      // Everybody counts from where he really stands, and is home the second time he crosses the line.
+      begin(m,g){const n=m.n,line=lap(g.plan);n.s=abreast(line,g.hero,true,n.flag).s;n.run=n.s-n.flag;n.place=4;n.of=4;for(const [i,id] of rivals.entries())n["r"+i]=(m.go(id).s=abreast(line,m.go(id),true,n.flag).s)-n.flag},
       tick(m,g,dt){
         const line=lap(g.plan),h=g.hero,n=m.n,total=length(line,true),q=abreast(line,h,true,n.s),c=wheels(g),step=(to:number,from:number)=>{let d=to-from;if(d>total/2)d-=total;if(d<-total/2)d+=total;return Math.abs(d)<60?d:0};
         // Only distance along the road counts, so there is no way round but round.
