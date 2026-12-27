@@ -82,7 +82,7 @@ export function play(view:Scene,e:Event,game:Game){
     case "fail":view.loss=1.7;dust(10,1.6,"#6d6a75");view.knock(.25,.7,420,.2);break;
     case "start":if(e.what==="retry"){view.loss=0;view.behind(h.yaw);dust(14,1.6);if(own)view.knock(.3,.5,120,.2)}
       else if(e.what==="go")view.knock(.35,.6,220,.2);
-      else if(e.what==="siren"){if(view.chart.stamps.captions)view.talk.say("WEE-OO!","#5fb8ff",{x:e.x,y:e.y+2.4,z:e.z},view.time,1.4,{big:.9,hold:true})}else if(e.what!=="job"&&e.what!=="test"&&e.what!=="piano"){sparks(16,.9);if(own)view.knock(.2,.6,120,.1)}break;
+      else if(e.what==="siren"){if(view.chart.stamps.captions)view.talk.say("WEE-OO!","#5fb8ff",{x:e.x,y:e.y+2.4,z:e.z},view.time,1.4,{big:.9,hold:true})}else if(e.what!=="job"&&e.what!=="test"&&e.what!=="lift"&&e.what!=="slide"){sparks(16,.9);if(own)view.knock(.2,.6,120,.1)}break;
   }
 }
 function speak(view:Scene,a:Actor,game:Game){

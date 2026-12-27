@@ -162,7 +162,7 @@ test("every road can be driven flat out in either lane without a surprise wall",
 });
 const strolling=()=>{const g=new Game(made);g.cars=[];g.actors=[];return g},put=(g,x,z,y)=>Object.assign(g.hero,{x,z,y,vx:0,vz:0,vy:0,state:"foot",stun:0,ground:true});
 test("the painted trail can be walked to every place in the city",()=>{
-  const g=strolling(),h=g.hero,rng=random(9),bad=[],goals=Object.entries(made.spots).filter(([k])=>!["roof","spawn","yacht","deck","safe","wheel"].includes(k));goals.push(["boat",{...mooring,x:109,y:.8}]);
+  const g=strolling(),h=g.hero,rng=random(9),bad=[],goals=Object.entries(made.spots).filter(([k])=>!["roof","lift","lamp","spawn","yacht","deck","safe","wheel"].includes(k));goals.push(["boat",{...mooring,x:109,y:.8}]);
   for(const [name,to] of goals)for(let i=0;i<4;i++){
     let x=0,z=0,y=0,k=0;do{const a=rng()*6.28,d=30+rng()*110;x=to.x+Math.sin(a)*d;z=to.z+Math.cos(a)*d;y=world.floor(x,z,world.land(x,z)+.3)}while(k++<200&&(shore(x,z)<3||world.hit(x,z,.5,y,1.7,.62)));
     if(shore(x,z)<3)continue;put(g,x,z,y);let path,still=0;

@@ -4,4 +4,5 @@ import "./furniture.ts";
 import "./gigs.ts";
 import "./jobs.ts";
 import "./school.ts";
+import "./lift.ts";
 import "./talk.ts";

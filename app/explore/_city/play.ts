@@ -185,7 +185,7 @@ export class Play {
   // The game went on in another tab, so this one catches up.
   back=()=>void this.store.back().then(stale=>{if(stale&&!this.gone)location.reload()});
   keep(now=false){
-    if(!this.ready)return;const t=this.town,s=this.save,h=t.game.hero,d=t.room?.door;Object.assign(s,t.save());
+    if(!this.ready)return;const t=this.town,s=this.save,h=t.game.hero,d=t.room&&t.doors[t.room.door.id];Object.assign(s,t.save());
     // Somebody indoors comes back to the doorstep, and somebody at the wheel to the side of the road.
     if(d||h.ground&&h.y<40&&(h.state==="foot"||h.state==="ride")){const {x,y,z,yaw}=d??h;s.at={x,y,z,yaw}}
     void this.store.save(s,now);

@@ -82,7 +82,8 @@ export function hear(e:Event,own:boolean,ground:string,seat="",r=Math.random):He
     case "start":
       if(e.what==="siren")return out([{key:"siren",level:.3}],{size:22,range:260});
       if(e.what==="firework")return out([{key:"firework",level:.55+.6*f,rate:vary(.12)},{key:"break:drum",level:.4*f,rate:.6}],{size:60,range:600});
-      if(e.what==="piano")return out([57,62,66,69,74,78].map((n,i)=>({...nearest(n),level:.4,delay:i*.11,bus:"ui" as Bus,echo:.3})),{size:30});
+      if(e.what==="lift")return out([81,77].map((n,i)=>({...nearest(n),level:.4,delay:i*.34,bus:"ui" as Bus,echo:.3})),{size:30});
+      if(e.what==="slide")return out([{key:"whoosh",level:.3,rate:.6,cut:1800},{key:"latch",level:.3,rate:.7,delay:.9}],{size:10,range:40});
       if(e.what)return out([{key:"stamp",level:.6,bus:"ui"},{key:"paper:move",level:.7,delay:.09,bus:"ui"}],{size:20});
       // A ring in the sky answers higher each time. The gym bell and a starter's whistle do the rest.
       if(specs[seat]?.kind==="plane"){const n=nearest(72+2*Math.round(f*9));return out([{...n,level:.45,bus:"ui",echo:.35},{...n,rate:n.rate*1.5,level:.35,delay:.09,bus:"ui",echo:.35}],{size:60,range:400})}

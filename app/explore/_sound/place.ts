@@ -28,7 +28,7 @@ export class Place {
     const shut=!!c&&["car","bus"].includes(specs[c.model].kind)&&!["buggy","convertible","racer","cart"].includes(c.model),plane=!!c&&specs[c.model].kind==="plane",chute=h.state==="chute",night=hour<5.6||hour>20.2;
     // A room has a roof, somebody at the counter and the street behind the door. Nothing else comes in.
     if(indoors){
-      const full=busy.includes(room.kind);for(const k in b)b[k].set(k==="cafe"?full?.5:.1:k==="dishes"?full?.4:0:k==="hum"?.12:k==="roof"?rain*.42:0,k==="roof"?1800:k==="hum"?500:9000,.4);
+      const full=busy.includes(room.kind);for(const k in b)b[k].set(k==="cafe"?full?.5:.1:k==="dishes"?full?.4:0:k==="hum"?room.hum:k==="roof"?rain*.42:0,k==="roof"?1800:k==="hum"?500:9000,.4);
       this.crowd(game,ear,now,true);return;
     }
     const d=shore(x,z),e=6,gx=shore(x+e,z)-shore(x-e,z),gz=shore(x,z+e)-shore(x,z-e),steep=Math.hypot(gx,gz)||1,afloat=d<0,high=clamp((y-4)/55),calm=clamp(1-Math.max(basin.x0-x,x-basin.x1,basin.z0-z,z-basin.z1,0)/45);

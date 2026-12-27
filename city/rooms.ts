@@ -6,7 +6,7 @@ import { World } from "./world.ts";
 export type { Kind } from "./trades.ts";
 
 // Every named building has a door, and behind it a room of its own high above the city, out of everybody's way.
-export type Door=Point&{id:number;name:string;kind:Kind;firm:string;yaw:number;y:number;building:Building};
+export type Door=Point&{id:number;name:string;kind:Kind;firm:string;yaw:number;y:number;building:Building;only?:boolean};
 // One solid or painted box. x runs to the right of whoever walks in, z runs into the room, y is where it starts. "as" names what is really seen there.
 export type Thing={x:number;z:number;y:number;w:number;h:number;d:number;color:string;glow:number;solid:boolean;round:boolean;as?:string;top?:string;n?:number};
 export type Layout={w:number;d:number;h:number;floor:string;wall:string;trim:string;things:Thing[];desk:Point;clerk:[kind:string,x:number,z:number];marks:Record<string,Point>;labels:Label[]};
@@ -35,7 +35,7 @@ export function doors(plan:Plan):Door[]{
   // A business is the nearest shop of its name that faces a street, not an alley.
   const far=(d:Door)=>Math.hypot(d.x-82,d.z+279)+(open(w,d,d.yaw)<9?400:0);
   for(const f of firms){const l=out.filter(d=>d.name===f.name).sort((p,q)=>far(p)-far(q))[0];if(l){l.firm=f.id;l.kind=f.id as Kind}}
-  made.set(plan,out);return out;
+  for(const d of out)d.only=out.filter(o=>o.name===d.name).length<2;made.set(plan,out);return out;
 }
 // The name over the counter: how high its middle hangs, how tall it is and how wide its board.
 export const board=({w,h}:Pick<Layout,"w"|"h">)=>h>4.5?{y:h-.75,h:.62,wide:w*.62}:{y:h-.46,h:.4,wide:w*.45};
@@ -55,7 +55,7 @@ export function layout(kind:Kind,seed=0,name=""):Layout{
   const key=kind+seed%7+name;let l=store.get(key);if(!l){l=furniture.plan!(kind,seed%7,name);store.set(key,l)}return l;
 }
 export class Room {
-  plan:Plan;door:Door;kind:Kind;layout:Layout;world:World;yaw:number;y=up;
+  plan:Plan;door:Door;kind:Kind;layout:Layout;world:World;yaw:number;y=up;hum=.12;
   constructor(plan:Plan,door:Door,kind:Kind=door.kind){
     this.plan=plan;this.door=door;this.kind=kind;this.yaw=door.yaw+Math.PI;const l=this.layout=layout(kind,hash(door.id,door.name),door.name);
     const blocks:Block[]=[],put=(x:number,z:number,w:number,d:number,base:number,top:number,k:Block["kind"]="wall")=>{const p=this.at(x,z);blocks.push({kind:k,...p,w,d,yaw:this.yaw,base:up+base,top:up+top,rise:0})};

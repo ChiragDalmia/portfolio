@@ -20,8 +20,8 @@ export class Jobs {
   given?:Actor;
   constructor(town:Town){this.town=town}
   get g(){return this.town.game}
-  // Doors a fair way off, never the same one twice running.
-  pick(at:Point,low:number,high:number,ok:(d:Door)=>boolean){const l=this.town.doors.filter(d=>ok(d)&&d.name!==this.last&&gap(d,at)>low&&gap(d,at)<high),d=l[Math.floor(this.g.rng()*l.length)]??this.town.doors.find(ok)!;this.last=d.name;return d}
+  // Doors a fair way off, never the same one twice running, and only a place whose name is over one door.
+  pick(at:Point,low:number,high:number,ok:(d:Door)=>boolean){const l=this.town.doors.filter(d=>ok(d)&&d.only&&d.name!==this.last&&gap(d,at)>low&&gap(d,at)<high),d=l[Math.floor(this.g.rng()*l.length)]??this.town.doors.find(ok)!;this.last=d.name;return d}
   // Nobody trusts a courier in somebody else's car.
   get honest(){const c=this.g.riding;return !c||!!c.mine||!!c.loan||c.keep}
   start(kind:Kind,at:Point=this.g.hero){

@@ -77,10 +77,10 @@ export class Lens {
     const far=Math.hypot(dx,dy,dz),n=Math.ceil(far/.3),o=this.walls;for(let i=Math.ceil(skip/.3);i<=n;i++){const t=i/n,b=game.world.hit(x+dx*t,z+dz*t,.22,y+dy*t-.2,.4,0)?.block;if(b&&b.kind!=="ramp")return Math.max(0,(i-1)/n)}
     if(!o)return 1;o.about(game,x,y,z);const k=skip/far;return Math.min(1,Math.max(0,k+o.ray(x+dx*k,y+dy*k,z+dz*k,dx*(1-k),dy*(1-k),dz*(1-k))*(1-k)-.25/far));
   }
-  // How far back it can stand in a room, looking that way, before a wall or a piece of furniture comes between them.
+  // How far back it can stand in a room, looking that way, before a wall or a piece of furniture comes between them. The lift is so small that it stands outside the wall, which is only drawn from within.
   room(r:Room,h:Game["hero"],yaw:number,side:number,flat:number,up:number,least=.1,soon=0){
-    const {w:wide,d,h:tall,things}=r.layout,mx=h.vx*soon,mz=h.vz*soon,ax=this.ax+mx,az=this.az+mz,a=r.local({x:ax,z:az}),e=r.local({x:ax-Math.cos(yaw)*side-Math.sin(yaw)*flat,z:az+Math.sin(yaw)*side-Math.cos(yaw)*flat}),y=this.ay-r.y,back=.35-2.8*Math.max(0,Math.cos(wrap(yaw-r.yaw)))**8;
-    const most=(from:number,to:number,lo:number,hi:number)=>to<lo?(lo-from)/(to-from):to>hi?(hi-from)/(to-from):1;let open=clamp(Math.min(most(a.x,e.x,.32-wide/2,wide/2-.32),most(a.z,e.z,back,d-.35),most(y,y+up,.3,tall-.4)),.02);
+    const {w:wide,d,h:tall,things}=r.layout,mx=h.vx*soon,mz=h.vz*soon,ax=this.ax+mx,az=this.az+mz,a=r.local({x:ax,z:az}),e=r.local({x:ax-Math.cos(yaw)*side-Math.sin(yaw)*flat,z:az+Math.sin(yaw)*side-Math.cos(yaw)*flat}),y=this.ay-r.y,pad=r.kind==="lift"?1.2:0,back=pad?-pad:.35-2.8*Math.max(0,Math.cos(wrap(yaw-r.yaw)))**8;
+    const most=(from:number,to:number,lo:number,hi:number)=>to<lo?(lo-from)/(to-from):to>hi?(hi-from)/(to-from):1;let open=clamp(Math.min(most(a.x,e.x,.32-wide/2-pad,wide/2-.32+pad),most(a.z,e.z,back,d-.35+pad),most(y,y+up,.3,tall-.4)),.02);
     const p=r.local({x:h.x+mx,z:h.z+mz}),long=Math.hypot(side,flat,up);
     for(const t of things)if(t.y+t.h>1.15&&t.y<tall-.6&&t.w*t.d<30)for(const from of [1.5,1.2]){
       let lo=0,hi=1;const x=[p.x,h.y-r.y+from,p.z],v=[e.x-p.x,y+up-x[1],e.z-p.z],c=[t.x,t.y+t.h/2,t.z],half=[t.w/2+.12,t.h/2+.04,t.d/2+.12];

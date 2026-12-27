@@ -289,7 +289,8 @@ export function building(m:Mesh,b:Building){
       if(style==="shack")for(let i=0;i<5;i++){const x=-w/2-.4+i*.05,p=at(x,1.3,-f+1+i*1.6);m.box(...p,.12,2.6,.6,[red,"#d19a3c","#3c8a86","#c98a94","#46659a"][i],yaw)}
     }
   }else if(style==="lighthouse"){
-    wall(stuff.plaster,()=>{for(let i=0;i<5;i++)drum(0,i*5+2.5,0,4.3-i*.42,5,i%2?red:milk,20,3.88-i*.42)});drum(0,25.3,0,3.2,.5,ink,14);drum(0,27,0,1.7,3,cream,10,1.7,240);drum(0,29.5,0,2.2,2.2,red,12,.1);box(0,1.6,f-.5,2.3,3.2,1.1,red);door(0,f+.1,milk);
+    wall(stuff.plaster,()=>{for(let i=0;i<5;i++)drum(0,i*5+2.5,0,4.3-i*.42,5,i%2?red:milk,20,3.88-i*.42)});box(0,25.35,0,7.4,.5,7.4,ink,0,true);drum(0,24.7,0,2.2,.8,milk,14,3.5);drum(0,26.05,0,1.75,.9,milk,12);drum(0,27.5,0,1.6,2,cream,10,1.6,240);drum(0,29.5,0,2.2,2.2,red,12,.1);box(0,26.55,1.7,.86,1.9,.16,red);bar([.3,26.5,1.8],[.3,26.7,1.8],.03,milk);
+    for(const [p,q] of [[0,1],[1,0],[0,-1],[-1,0]]){const o=(u:number,y:number):XYZ=>[p*3.6+q*u,y,q*3.6-p*u];for(const y of [26.1,26.65])bar(o(-3.6,y),o(3.6,y),.045,milk);for(let i=-2;i<3;i++)bar(o(i*1.8,25.6),o(i*1.8,26.65),.04,milk)}
   }else if(style==="school"){
     // Safe Enough: white walls, a teal band, daylight in every room and a checkered band over the door.
     const teal="#1f6f73";wall(stuff.plaster,()=>box(0,h/2-1.5,0,w,h+3,d,color));foot(.08,.7,teal);box(0,h+.2,0,w+1.4,.4,d+1.4,teal);box(0,h+.46,0,w+.4,.16,d+.4,milk);box(0,3.95,f+.05,w,.5,.2,teal);
