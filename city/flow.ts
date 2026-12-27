@@ -12,7 +12,7 @@ export const night:{fall?:(f:Flow,fresh:boolean)=>void}={};
 const sandy=new Set(["surfer","influencer","kid","gym","lifeguard","detector","yogi","dancer","retiree"]),acts={sand:["dancer","gym","yogi"],town:["dancer","mime","preacher"]};
 export const cell=60,key=(x:number,z:number)=>(Math.floor(x/cell)+99)*999+Math.floor(z/cell)+99,road=(x:number,z:number)=>Math.floor(x/3+400)*2000+Math.floor(z/3+400);
 // Buggies have the run of the wet sand and carts the promenade.
-const rough=new Set(["buggy","moto","pickup","cart"]);
+const rough=[new Set(["buggy"]),new Set(["cart"])];
 const lane=(id:string,points:number[][])=>track({id,name:id,kind:"track",width:9,walk:0,marks:0,traffic:true,points});
 export const sands=[lane("sand",[[108,-440],[108,-275],[114.7,-262],[114.7,-238],[104.5,-224],[104.5,-75]]),lane("prom",[[178,118],[185,130],[189,142],[191,160],[192,200],[192,240],[193,285],[191,304]])];
 const off=(line:number[][],p:Point)=>{let d=Infinity;for(let i=1;i<line.length;i++){const [ax,az]=line[i-1],dx=line[i][0]-ax,dz=line[i][1]-az,k=clamp(((p.x-ax)*dx+(p.z-az)*dz)/(dx*dx+dz*dz||1));d=Math.min(d,Math.hypot(ax+dx*k-p.x,az+dz*k-p.z))}return d};
@@ -118,14 +118,14 @@ export class Flow {
     if(!spare.length||close>=this.cars&&round>=this.cars*2)return;
     spare.sort((a,b)=>Math.hypot(b.x-h.x,b.z-h.z)-Math.hypot(a.x-h.x,a.z-h.z));
     const near=this.roads.filter(t=>{const [x0,x1,z0,z1]=this.reach.get(t)!;return at.x>x0&&at.x<x1&&at.z>z0&&at.z<z1}).map(t=>({t,...nearestAlong(t,at)})).filter(o=>o.d<54).sort((a,b)=>a.d-b.d);
-    // Two or three find their way up the hill, unless a job is on its way there, and no more than that drive on the beach.
-    let room=near.some(o=>o.t===this.hill)?3-g.cars.filter(c=>c.track===this.hill&&c.driver==="npc").length:0,dunes=2-g.cars.filter(c=>sands.includes(c.track!)&&c.driver==="npc"&&Math.hypot(c.x-h.x,c.z-h.z)<230).length;
+    // Two or three find their way up the hill, unless a job is on its way there. On the beach there is one, and never a road car.
+    let room=near.some(o=>o.t===this.hill)?3-g.cars.filter(c=>c.track===this.hill&&c.driver==="npc").length:0,dunes=1-g.cars.filter(c=>sands.includes(c.track!)&&c.driver==="npc"&&Math.hypot(c.x-h.x,c.z-h.z)<230).length;
     for(const o of near)for(const gap of close<this.cars?[26,40,52,70,100,186]:[100,140,186])for(const side of g.rng()<.5?[-1,1]:[1,-1]){
       const s=o.s+side*(gap+g.rng()*8);if(s<8||s>o.t.length-8||o.t===this.hill&&room<1||sands.includes(o.t)&&dunes<1)continue;const p=along(o.t,s),e=Math.hypot(p.x-h.x,p.z-h.z);
       if(e<(fresh?18:24)||!fresh&&!this.unseen(p.x,p.z,p.yaw)||g.cars.some(c=>Math.abs(c.x-p.x)<13&&Math.abs(c.z-p.z)<13))continue;
       if(o.t===this.hill&&this.trail?.().some(([x,z])=>nearestAlong(this.hill,{x,z}).d<9))break;
       // Always on the way past you.
-      const i=sands.includes(o.t)?spare.findIndex(q=>rough.has(q.model)):0;if(i<0)break;
+      const i=sands.includes(o.t)?spare.findIndex(q=>rough[sands.indexOf(o.t)].has(q.model)):0;if(i<0)break;
       const c=spare.splice(i,1)[0];g.place(c,o.t,s,-side);if(o.t===this.hill)room--;if(i||sands.includes(o.t))dunes--;if(gap<56)close++;if(!spare.length||!fresh||close>=this.cars)return;
     }
   }

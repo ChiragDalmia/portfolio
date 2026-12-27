@@ -194,9 +194,11 @@ void main(){
       local=instanceMatrix*local;
     #endif
     bend=mat3(instanceMatrix)*bend;
-  #endif
-  #if defined(USE_INSTANCING)&&(defined(SWAY)||defined(PROP))
-    gone=instanceMatrix[0].w;local.w=1.;
+    // How far a prop has faded is kept in a corner of its matrix. It must never reach the point itself, in the shadow pass least of all.
+    local.w=1.;
+    #if defined(SWAY)||defined(PROP)
+      gone=instanceMatrix[0].w;
+    #endif
   #endif
   vec4 world=modelMatrix*local;
   bend=mat3(modelMatrix)*bend;bend/=max(1e-6,length(bend));

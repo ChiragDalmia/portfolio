@@ -147,12 +147,12 @@ export class People {
   private leap(p:Pose,b:Soul,g:Going,t:number){
     const run=this.moves.get("run")!,far=clamp(b.v/6),fall=clamp(-g.vy/11),late=clamp((-g.vy-13)/11),s=b.phase<.5?1:-1;p.add(run,s>0?.3:.8,1);p.even();p.x=0;p.y=1;p.z=0;p.left=p.right=0;
     const up=clamp(g.vy/6);for(const i of [0,1]){const lead=(i?-1:1)*s,f=lead>0?mix(-1.05,-.5,fall):mix(.35,-.1,fall)*far-.12;p.set(THIGH[i],mix(f,-.35-.15*lead,late),0,(i?-1:1)*(.04+.2*late));p.set(CALF[i],mix(lead>0?1.15:.95,.35,fall)*(1-up*.25)+late*.35);p.set(FOOT[i],.5*(1-fall)+.1);
-      p.set(CLAV[i],0,0,(i?-1:1)*(.08+.1*fall));p.set(ARM[i],mix(-.2*lead,-.35,fall)-late*.3+.12*late*sin(t*13+i*2),0,(i?-1:1)*mix(-.35,.35,fall)+(i?-1:1)*late*.35);p.set(FORE[i],-.35-.3*(1-fall),(i?1:-1)*.5,0);p.grip(i,.3)}
+      p.set(CLAV[i],0,0,(i?-1:1)*(.08+.1*fall));p.set(ARM[i],mix(-.2*lead,-.35,fall)-late*.3+.12*late*sin(t*13+i*2),0,(i?-1:1)*mix(-.42,-.1,fall)+(i?-1:1)*late*.6);p.set(FORE[i],-.35-.3*(1-fall),(i?1:-1)*.5,0);p.grip(i,.3)}
     p.set(SPINE,.1+.05*up);p.set(CHEST,.08+late*.1);
     // From a stand both legs push off straight, come up at the top and reach down again, and the arms throw him up.
     const still=(1-far)*(1-late);if(still>0){const v=clamp(g.vy/7.5,-1,1),tuck=1-v*v,rise=max(0,v),sink=max(0,-v),to=(j:number,x:number,y:number,z:number)=>p.ease(j,x,y,z,still);
       for(const i of [0,1]){const m=i?-1:1,odd=i?1:.82;to(THIGH[i],.12*rise-.62*tuck*odd-.3*sink,0,m*.05);to(CALF[i],.1*rise+1.05*tuck*odd+.34*sink,0,0);to(FOOT[i],.75*rise+.35*tuck-.05*sink,0,0);
-        to(ARM[i],-.72*rise-.34*tuck-.12*sink,0,m*(.16+.5*sink+.2*tuck));to(FORE[i],-.5*rise-.8*tuck-.4*sink,-m*.3,0)}
+        to(ARM[i],-.95*rise-.4*tuck+.1*sink,0,m*(-.38+.3*sink+.08*tuck));to(FORE[i],-.9*rise-1.05*tuck-.55*sink,-m*.3,0)}
       to(SPINE,-.08*rise+.2*tuck+.12*sink,0,0);to(CHEST,-.05*rise+.12*tuck,0,0)}
     // A long way down nobody holds still: he tips forward, runs on nothing and reaches for whatever there is.
     if(late){p.bend(PELVIS,late*(.5+.12*sin(t*1.9)),late*.2*sin(t*1.3),late*.16*sin(t*2.3));p.bend(NECK,-late*.35);for(const i of [0,1]){const u=t*6.6+i*PI*.9;p.bend(THIGH[i],late*.5*sin(u));p.bend(CALF[i],late*.45*(1+sin(u-1.2)));p.bend(ARM[i],late*.55*sin(t*7.4+i*2.1),0,late*.4*cos(t*7.4+i*2.1));p.bend(FORE[i],-late*.35*(1+sin(t*7.4+i*2.1+1)))}}
