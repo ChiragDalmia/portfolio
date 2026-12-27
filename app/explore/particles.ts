@@ -3,7 +3,7 @@ import { finish } from "./cinema";
 
 // One pooled, instanced draw for every puff, spark, drop and leaf in a scene.
 export type Puff={x:number;y:number;z:number;vx?:number;vy?:number;vz?:number;life?:number;size?:number;grow?:number;
-  color?:string;alpha?:number;gravity?:number;drag?:number;shape?:0|1|2|3;glow?:number;spin?:number;floor?:number};
+  color?:string;alpha?:number;gravity?:number;drag?:number;shape?:0|1|2|3|4;glow?:number;spin?:number;floor?:number};
 const paint=new T.Color();
 const palette=new Map<string,[number,number,number]>();
 const rgb=(hex:string)=>{
@@ -36,7 +36,7 @@ export class Particles {
           vec4 eye=viewMatrix*vec4(spot.xyz,1.);
           float c=cos(look.z),s=sin(look.z);
           vec2 p=vec2(position.x*c-position.y*s,position.x*s+position.y*c);
-          if(look.x>1.5)p.x*=.55+.45*sin(look.z*2.3);
+          if(look.x>1.5&&look.x<3.5)p.x*=.55+.45*sin(look.z*2.3);
           eye.xy+=p*spot.w;top=p.y;
           gl_Position=projectionMatrix*eye;
           // A scrap or a spark up against the lens would be a coloured blot over the picture.
@@ -57,6 +57,8 @@ export class Particles {
           if(kind.x<.5){float n=cloud(uv0*1.9+seed)*.62+cloud(uv0*4.3-seed)*.38;a*=smoothstep(.0,.8,1.-d+(n-.5)*(.8+kind.x*2.4)-kind.x*.5)*(.35+n*.95);}
           else if(kind.x<1.5)a*=smoothstep(1.,.3,d);
           else if(kind.x<2.5)a*=step(abs(uv0.y),.6);
+          // A handful of drops thrown together, which come apart as it widens.
+          else if(kind.x>3.5){vec2 p=uv0*7.+seed,i=floor(p);float h=dot2(i);a*=smoothstep(1.,.1,d+(cloud(uv0*2.3+seed)-.5)*1.1)*(smoothstep(.04+.34*h*h*h,.01,length(fract(p)-.5-(vec2(h,dot2(i+7.))-.5)*.6))*1.3+.1);}
           // A splinter of glass or paint: a crooked triangle that catches the light as it turns.
           else a*=step(-.7,uv0.y)*step(uv0.y*.8+abs(uv0.x+uv0.y*.35)*1.7,.62);
           if(a<.004)discard;

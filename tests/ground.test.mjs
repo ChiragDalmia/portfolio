@@ -233,3 +233,8 @@ test("the sea floor off a beach is sand, so no green edge shows where the water 
   }
   assert.ok(seen>400,"only "+seen+" corners looked at");assert.equal(lawn.length,0,lawn.length+" of "+seen+" green, such as "+lawn.slice(0,5).join(" "));
 });
+test("no box of flowers hangs on a cliff, and the pier ends in a rail with room to fly out between",()=>{
+  const fall=o=>Math.max(...[[1,0],[0,1]].map(([a,b])=>Math.abs(world.land(o.x+a,o.z+b)-world.land(o.x-a,o.z-b))/2));
+  for(const p of made.props)if(p.kind==="flower"&&Math.abs(world.land(p.x,p.z)-p.y)<.3)assert.ok(fall(p)<1.2,`${[p.x,p.z].map(Math.round)} falls ${fall(p).toFixed(1)}`);
+  const end=made.spots.pierEnd,far=z=>!!world.hit(282.8,z,.3,end.y,1);for(const z of [-268,-262,-238,-232])assert.ok(far(z),"open at "+z);for(const z of [-254,-250,-246])assert.ok(!far(z),"shut at "+z);
+});

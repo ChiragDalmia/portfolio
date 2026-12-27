@@ -148,7 +148,7 @@ export class Scenery {
         if(l.kind!==f.kind||n>=most)continue;const i=f.list.indexOf(l.at);if(i<0)continue;const mid=f.tall*.4*Math.min(1,Math.abs(l.tilt)*2);
         at(l.x,l.y+mid*(1-Math.min(1,Math.abs(Math.cos(l.tilt))))*.3,l.z,l.tilt,l.yaw+(spin.get(l.at)??0),0,cm*l.size).toArray(to,n*16);tint?.set(f.ink.subarray(i*3,i*3+3),n*3);n++;
       }
-      f.ware?.sort(to,tint,n,x,z);if(f.ware&&f.ware.swap>=1)n=0;
+      f.ware?.sort(to,tint,n,x,z);const left=2-(f.ware?.swap??0);if(left<=0)n=0;else if(left<1)for(let i=0;i<n;i++)to[i*16+3]=1-left;
       f.seen.count=n;f.seen.visible=n>0;
       if(n){const a=f.seen.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(0,n*16);a.needsUpdate=true;const c=f.seen.instanceColor;if(c&&tint){c.clearUpdateRanges();c.addUpdateRange(0,n*3);c.needsUpdate=true}}
     }
@@ -163,7 +163,7 @@ export class Scenery {
     this.rings.instanceMatrix.needsUpdate=true;this.rings.instanceColor!.needsUpdate=true;
     // One with nothing under it hangs from a balloon.
     this.aloft??=this.plan.parcels.map(p=>p.y-game.world.floor(p.x,p.z,p.y+.6)>.9);
-    let near=0,up=0;const {x:ex,z:ez}=this.light.eye.value;this.plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i)&&Math.hypot(p.x-ex,p.z-ez)<(this.small?120:260)){const y=p.y+1+Math.sin(time*2.2+i)*.16;this.parcels.setMatrixAt(near++,at(p.x,y,p.z,0,time*1.4+i,0,cm*1.25));if(this.aloft![i])this.floats.setMatrixAt(up++,at(p.x,y+.35,p.z,Math.sin(time*.9+i)*.06,i,Math.cos(time*.7+i)*.06,cm))}});this.parcels.count=near;this.parcels.instanceMatrix.needsUpdate=true;this.floats.count=up;this.floats.instanceMatrix.needsUpdate=true;
+    let near=0,up=0;const {x:ex,z:ez}=this.light.eye.value;this.plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i)&&Math.hypot(p.x-ex,p.z-ez)<(this.small?120:260)){const y=p.y+.7+Math.sin(time*2.2+i)*.1;this.parcels.setMatrixAt(near++,at(p.x,y,p.z,0,time*1.4+i,0,cm*1.25));if(this.aloft![i])this.floats.setMatrixAt(up++,at(p.x,y+.35,p.z,Math.sin(time*.9+i)*.06,i,Math.cos(time*.7+i)*.06,cm))}});this.parcels.count=near;this.parcels.instanceMatrix.needsUpdate=true;this.floats.count=up;this.floats.instanceMatrix.needsUpdate=true;
     // Bolts, handles and thin edges are left out once they are smaller than a dot.
     for(const o of this.trims)o.visible=Math.hypot(Math.max(0,Math.abs(o.position.x-ex)-80),Math.max(0,Math.abs(o.position.z-ez)-80))<(this.small?45:150);
     this.tally.update(town);this.change(time,town.game.time);

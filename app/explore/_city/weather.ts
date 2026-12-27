@@ -14,7 +14,7 @@ import { common } from "./shading";
 // Rain, the clouds you can fly through, and every light that shines on a wet road or into the fog.
 // Three draws and three shaders, all of it loaded after the first picture.
 
-// Each drop finds its own place round the lens, falls past it and stays put in the world while the lens moves. One in five is a splash.
+// Each drop finds its own place round the lens, falls past it and stays put in the world while the lens moves. One in three is a splash.
 const drops={
   vertexShader:`
     uniform float time;uniform vec4 murk;uniform vec3 drift;uniform vec3 heading;uniform float wind;uniform vec3 skyTop;uniform vec3 key;uniform vec3 lamp;uniform float sun;
@@ -22,8 +22,8 @@ const drops={
     varying vec2 q;varying vec4 ink;varying float kind;
     float r(float n){return fract(sin(n*12.9898)*43758.5453);}
     void main(){
-      float i=float(gl_InstanceID),hit=step(mod(i,5.),.5),near=step(mod(i,2.),.5);q=position.xy;kind=hit;
-      vec3 e=cameraPosition,s=vec3(r(i+.1),r(i+31.7),r(i+77.2)),box=hit>.5?vec3(20.,1.,20.):near>.5?vec3(9.,8.,9.):vec3(34.,17.,34.);
+      float i=float(gl_InstanceID),hit=step(mod(i,3.),.5),near=step(mod(i,2.),.5);q=position.xy;kind=hit;
+      vec3 e=cameraPosition,s=vec3(r(i+.1),r(i+31.7),r(i+77.2)),box=hit>.5?vec3(17.,1.,17.):near>.5?vec3(9.,8.,9.):vec3(34.,17.,34.);
       vec3 fall=vec3(-.9-wind,-10.-3.*s.y,.8),mid=e+vec3(heading.x,0.,heading.z)*box.x*.38,p,w;
       float t=time*2.4+s.x*7.,life=fract(t);
       if(hit>.5)s=vec3(r(i+floor(t)*7.3),0.,r(i+floor(t)*3.1+5.));
@@ -32,14 +32,14 @@ const drops={
       float floor0=abs(g.a),d=distance(p,e),a;vec3 to=normalize(p-e);
       if(hit>.5){
         // Half of them throw up a jet, the other half leave a ring that widens.
-        p.y=floor0+.02;d=distance(p,e);if(mod(i,10.)<.5){kind=2.;w=p+vec3(q.x,0.,q.y)*(.02+.13*life);a=(1.-life)*(1.-life)*.5*step(0.,g.a);}
-        else{float k=.02+.05*sqrt(life);w=p+normalize(cross(to,vec3(0.,1.,0.)))*q.x*max(.006,d*.0011)+vec3(0.,1.,0.)*(q.y*.5+.5)*k*1.5;a=(1.-life)*.6;}
+        p.y=floor0+.02;d=distance(p,e);if(mod(i,6.)<.5){kind=2.;w=p+vec3(q.x,0.,q.y)*(.02+.11*life);a=(1.-life)*(1.-life)*.42*step(0.,g.a);}
+        else{kind=3.;float k=.03+.075*sqrt(life);w=p+normalize(cross(to,vec3(0.,1.,0.)))*q.x*k*.8+vec3(0.,1.,0.)*(q.y*.5+.5)*k*1.3;a=(1.-life)*.8;}
         a*=step(floor0,e.y)*smoothstep(13.,5.,d);
       }
       else{
         vec3 way=fall-drift*.85;float speed=length(way),run=clamp(speed*(near>.5?.02:.038),.18,1.7);way/=speed;
-        w=p+way*run*q.y*.5+normalize(cross(way,to))*q.x*max(near>.5?.0042:.007,d*.0013);
-        a=(near>.5?.62:.5)*step(field.w>0.?floor0:-9.,p.y);
+        w=p+way*run*q.y*.5+normalize(cross(way,to))*q.x*max(near>.5?.0032:.0055,d*.001);
+        a=(near>.5?.5:.42)*step(field.w>0.?floor0:-9.,p.y);
       }
       // A drop is only as bright as the light behind it.
       vec3 c=skyTop*.95+key*.1;
@@ -51,7 +51,9 @@ const drops={
   fragmentShader:`varying vec2 q;varying vec4 ink;varying float kind;uniform float direct;${finish}
     void main(){
       float a=(1.-q.x*q.x)*(1.-q.y*q.y),r=length(q);
-      if(kind>1.5)a=smoothstep(.55,.85,r)*smoothstep(1.,.85,r);
+      // A drop bursts into a little crown: a few beads that fly up and out.
+      if(kind>2.5){float s=q.x*.5+.5,n=floor(s*5.),h=fract(sin(n*37.7+7.)*437.5);vec2 c=vec2(fract(s*5.)-.5,(q.y-(-.9+1.5*h*(1.-pow(abs(q.x),2.)*.4)))*2.2);a=smoothstep(.34,.1,length(c))+.35*smoothstep(-.4,-1.,q.y)*(1.-abs(q.x));}
+      else if(kind>1.5)a=smoothstep(.55,.85,r)*smoothstep(1.,.85,r);
       a*=ink.a;gl_FragColor=vec4((direct>.5?finish(ink.rgb):ink.rgb)*a,a*.45);
     }`,
 };
@@ -203,7 +205,7 @@ export class Weather {
     const {scene}=this,{eye,mood,small,lens}=scene,{game}=town,{x,y,z}=eye.position,out=!town.room&&this.ready,{wet,rain,fog}=mood;
     // The lens may jump. Rain leans with how it moves, not with where it went.
     look.set(Math.sin(lens.yaw),0,Math.cos(lens.yaw));if(dt>0&&was.distanceTo(eye.position)<6)this.drift.lerp(was.sub(eye.position).multiplyScalar(-1/dt),1-Math.exp(-dt*9));else this.drift.set(0,0,0);was.copy(eye.position);
-    this.rain.visible=out&&rain>.02&&y<DECK;if(this.rain.visible){this.rain.geometry.instanceCount=Math.ceil((small?320:1000)*Math.min(1,rain*1.3));(this.rain.material.uniforms.heading.value as T.Vector3).copy(look)}
+    this.rain.visible=out&&rain>.02&&y<DECK;if(this.rain.visible){this.rain.geometry.instanceCount=Math.ceil((small?520:1700)*Math.min(1,rain*1.3));(this.rain.material.uniforms.heading.value as T.Vector3).copy(look)}
     // Lamps and signs, nearest first, then the eight nearest cars.
     this.n=0;const air=clamp(fog+rain*.4),dark=smooth(night/.35);
     if(out&&dark>.01){

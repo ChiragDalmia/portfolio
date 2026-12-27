@@ -11,7 +11,7 @@ import {shape} from "../city/shape.ts";
 import {World} from "../city/world.ts";
 
 const load=async file=>{const o=await build({entryPoints:[new URL("../app/explore/_city/"+file,import.meta.url).pathname.replace(/^\/(\w:)/,"$1")],bundle:true,write:false,format:"cjs",platform:"node",logLevel:"error",external:["three","./wing"]});const m={exports:{}};new Function("module","exports","require",o.outputFiles[0].text)(m,m.exports,createRequire(import.meta.url));return m.exports};
-const {Foam,bodies}=await load("foam.ts"),{Sea}=await load("ocean.ts"),{signage}=await load("lettering.ts"),{lot}=await load("indoors.ts"),city=plan(works);
+const {urgent}=await load("wares.ts"),{above}=await load("survey.ts"),{Foam,bodies}=await load("foam.ts"),{Sea}=await load("ocean.ts"),{signage}=await load("lettering.ts"),{lot}=await load("indoors.ts"),city=plan(works);
 
 const water=()=>{const game=new Game(city,false),drops=[],view={small:false,time:0,lens:{x:0,z:0},sky:{uniforms:{}},scenery:{},gone:false,ready:()=>new Promise(()=>{}),scene:{},air:{small:false,burst:(n,f)=>{for(let i=0;i<n;i++)drops.push(f())}}};return {game,view,drops,foam:new Foam(view,game)}};
 test("a boat that lies still leaves nothing on the water, and one that goes leaves a wake that spreads",()=>{
@@ -67,4 +67,12 @@ test("friends are not doubles of each other, and a street has one mime at most",
     for(const [i,a] of l.entries())for(const b of l.slice(i+1)){const d=Math.hypot(a.x-b.x,a.z-b.z);assert.ok(a.kind!=="mime"||b.kind!=="mime"||d>60,"two mimes at "+at);if(d<1.8&&a.role&&b.role){pairs++;twins+=+(a.kind===b.kind)}}
   }
   assert.ok(pairs>12,"pairs "+pairs);assert.ok(twins<=pairs*.12,`${twins} doubles in ${pairs}`);
+});
+test("the pictures that fill the view come first, on the sand and in the streets, and each comes once",()=>{
+  const sand=urgent(true),street=urgent(false);for(const l of [sand,street])assert.deepEqual([...l].sort((a,b)=>a-b),Array.from({length:25},(_,i)=>i));
+  assert.deepEqual(sand.slice(0,3),[0,1,2]);assert.equal(street[0],10);
+});
+test("solid ground goes on the map in strips, not square by square",()=>{
+  let pieces=0;const g={beginPath(){},fill(){},rect(){pieces++},moveTo(){pieces++},lineTo(){},closePath(){}},n=120;
+  above(g,Array.from({length:n},(_,j)=>Array.from({length:n},(_,i)=>Math.min(i,j,n-1-i,n-1-j)-3.5)),0,"#ffffff");assert.ok(pieces>n/2&&pieces<n*6,String(pieces));
 });

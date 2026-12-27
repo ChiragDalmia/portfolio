@@ -70,6 +70,8 @@ export function ground(plan:Plan,sink:Sink){
   };
   // How much flatter than rock a corner is, in the metres a square climbs.
   const easy=(i:number,j:number)=>{const [x,y,z]=lean(i,j);return 3.11-(Math.abs(x)+Math.abs(z))/y*cellSize};
+  // At the foot of a hill the earth ends where it gets steep, wherever the yard was marked out.
+  const toe=(i:number,j:number)=>Math.min(bare(i,j),easy(i,j)*.45+noise(west+i*cellSize,north+j*cellSize)*.12);
   for(let j=0;j<nz-1;j++){
     const z=north+j*cellSize;let from=-1,paint="",skin=0,level=0;
     const flush=(to:number)=>{
@@ -80,7 +82,7 @@ export function ground(plan:Plan,sink:Sink){
     for(let i=0;i<nx-1;i++){
       const x=west+i*cellSize,a=Y(i,j),b=Y(i+1,j),c=Y(i,j+1),d=Y(i+1,j+1),lo=Math.min(a,b,c,d),hi=Math.max(a,b,c,d);
       if(hi<-5){flush(i);continue}
-      const zone=plan.zone[j*nx+i],spill=(zone===5||!zone)&&hi-lo<2.6&&![beach(i,j),beach(i,j+1),beach(i+1,j),beach(i+1,j+1)].some(r=>r>0),yard=spill||zone===5&&hi-lo<4.5,edge=spill?bare:yard?easy:beach,rim=spill?[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)]:zone&&!yard&&hi-lo<2.6||yard&&hi-lo<1.5?[]:[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)],soil=yard?!rim.length||rim[0]>0:zone&&hi-lo<2.6,mixed=rim.some(r=>r>0)&&rim.some(r=>r<=0)&&(a+d)/2>=-.6,[p,s]=soil?yard||zone===5?earth(x+2,z+2):soils[zone]:tone(x+2,z+2,hi-lo,rim[0]>0);
+      const zone=plan.zone[j*nx+i],spill=(zone===5||!zone)&&![beach(i,j),beach(i,j+1),beach(i+1,j),beach(i+1,j+1)].some(r=>r>0),yard=spill||zone===5&&hi-lo<4.5,edge=spill?toe:yard?easy:beach,rim=spill?[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)]:zone&&!yard&&hi-lo<2.6||yard&&hi-lo<1.5?[]:[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)],soil=yard?!rim.length||rim[0]>0:zone&&hi-lo<2.6,mixed=rim.some(r=>r>0)&&rim.some(r=>r<=0)&&(a+d)/2>=-.6,[p,s]=soil?yard||zone===5?earth(x+2,z+2):soils[zone]:tone(x+2,z+2,hi-lo,rim[0]>0);
       if(hi-lo<.004&&!mixed){if(from>=0&&(p!==paint||s!==skin||Math.abs(a-level)>.004))flush(i);if(from<0){from=i;paint=p;skin=s;level=a}continue}
       flush(i);
       const m=sink.at(x+2,z+2,"ground"),soft=hi-lo<3.4||s===7?[lean(i,j),lean(i,j+1),lean(i+1,j),lean(i+1,j+1)]:undefined;
@@ -209,13 +211,13 @@ export function building(m:Mesh,b:Building){
     box(0,h+fin,f-.6,1.5,fin*2,1.5,trim);box(0,h/2+5.1,f+.86,.34,h-4.2,.12,"#ff9ad0",226);
     for(let y=4.4;y<h;y+=3.4){const e=Math.min(y+2.55,h-.12);box(0,e,0,w+.5,.16,d+.5,e<y+2.55?milk:trim);for(const s of [-1,1])box(s*(w/4+.6),e+.15,f+.45,w/2-2,.14,1.1,milk,0,true)}
     for(const s of [-1,1]){const n=Math.max(1,Math.floor((w/2-1.6)/2.7));for(let y=5.9;y<h-1;y+=3.4)for(let i=0;i<n;i++)window(s*(2+(i+.5)*(w/2-2.2)/n),y,f+.03,1.9,2,seed(),0)}
-    for(let j=1;j<4;j++)windows(j,5.9,3.4,3.3,1.5,1.6);
+    for(let j=1;j<4;j++)windows(j,2.5,3.4,3.3,1.5,1.6);
     for(const p of panes(b)){shop(p.x,f+.06,p.w,view(style,b.name));box(p.x,3.5,f+.8,p.w+.8,.22,1.8,trim,0,true)}
     door(0,f+.86,trim,1.9,2.7);box(0,3.3,f+1.4,4,.3,2.4,trim,60,true);
     for(const s of [-1,1]){const e=planter(b,s);m.box(...at(e.x,.45,e.z),e.w,1,.5,trim,yaw+e.turn);m.of=stuff.leaf;m.box(...at(e.x,1.22,e.z),e.w-.2,.56,.38,"#4c6b38",yaw+e.turn);m.of=-1}
   }else if(style==="shop"){
     wall(b.seed%3?stuff.plaster:stuff.brick,()=>box(0,h/2-1.5,0,w,h+3,d,b.seed%3?color:["#a5644c","#94664f","#b07a5a"][b.seed%9/3]));wall(stuff.concrete,()=>{box(0,h+.15,0,w+.3,.34,d+.3,milk);foot(.07,.6,shade(color,.6))});
-    for(let j=0;j<4;j++)windows(j,5.9,3.3,3.2,1.6,1.8,b.seed%4);
+    for(let j=0;j<4;j++)windows(j,j?2.6:5.9,3.3,3.2,1.6,1.8,b.seed%4);
     if(b.name){door(-w/4+.2,f+.06,shade(color,.55),1.2,2.3);for(const p of panes(b))shop(p.x,f+.06,p.w,view(style,b.name))}else wall(stuff.ribbed,()=>box(0,1.9,f+.04,w-1.2,2.7,.08,"#b4babd"));
     const n=Math.max(4,Math.round(w/1.1)),a=[red,"#3c8a86","#d19a3c","#46659a"][b.seed%4];m.of=stuff.cloth;
     for(let i=0;i<n;i++){const l=(i/n-.5)*(w-.3),r=((i+1)/n-.5)*(w-.3),c=i%2?milk:a;m.quad(at(l,3.05,f+1.7),at(r,3.05,f+1.7),at(r,3.75,f+.05),at(l,3.75,f+.05),c)}m.of=-1;
@@ -232,7 +234,7 @@ export function building(m:Mesh,b:Building){
     }
     if(gold){door(0,f+.36,"#d6a83f",2.6,3.4);box(0,4.5,f+1.5,6,.3,2.6,"#d6a83f",60,true)}
     if(gold){box(0,h+.03,0,w-1,.06,d-1,kerb);m.disc(b.x,base+h+.09,b.z,11,11,red,24);m.disc(b.x,base+h+.12,b.z,9.6,9.6,milk,24)}
-    else{wall(stuff.ribbed,()=>box(0,h+.9,0,w*.6,1.8,d*.5,"#7c8184"));if(b.seed%2)bar([0,h+1,0],[0,h+9,0],.14,red,5,220);box(0,h+.2,0,w+.5,.4,d+.5,milk)}
+    else{wall(stuff.ribbed,()=>box(0,h+.9,0,w*.6,1.8,d*.5,"#7c8184"));if(b.seed%2)bar([0,h+1,0],[0,h+9,0],.14,red,5,220);box(0,h+.2,0,w+.5,.4,d+.5,yard)}
   }else if(style==="house"){
     const roof=["#a8573f","#8c5a48","#b57649","#6d6a68"][b.seed%4];
     wall(stuff.plaster,()=>{box(0,h/2-1.5,0,w,h+3,d,color);for(const s of [-1,1])m.face([at(s*w/2,h,f),at(s*w/2,h,-f),at(s*w/2,h+2.15,0)],color)});m.of=stuff.tile;
@@ -470,7 +472,7 @@ export function clutter(kind:PropKind):Geometry{
   else if(kind==="signal"){drum(0,.2,0,.24,.4,ink,8,.18);bar([0,.3,0],[0,5.3,0],.1,ink,6);bar([0,5.15,0],[-5.2,5.4,0],.07,ink);for(const x of [-4.6,-.02]){const y=x<-1?5.35:3.4;box(x,y,.12,.46,1.3,.26,"#ffc64a",0,true);box(x,y,.2,.36,1.18,.24,"#232a3c",0,true)}box(.2,1.2,0,.22,.34,.2,lemon)}
   else if(kind==="hedge")wall(stuff.leaf,()=>{box(0,.55,0,1.92,1.1,.8,white);box(.1,1.12,0,1.5,.12,.6,"#e6eedc");box(-.3,.6,.05,.7,.9,.88,"#dfe8d4")});
   else if(kind==="pump"){box(0,.12,0,1,.24,.7,milk);box(0,1,0,.7,1.6,.5,red);box(0,1.95,0,.76,.34,.56,milk,120);for(const s of [-1,1])plane(0,1.3,s*.27,.5,.42,"#bff4ff",s>0?190:0);bar([.38,1.4,0],[.5,.6,.1],.04,ink);box(.42,1.35,0,.12,.3,.2,ink)}
-  else if(kind==="speaker"){bar([0,0,0],[0,1.05,0],.04,milk);box(0,1.18,0,.34,.3,.22,"#8fa3b0");plane(0,1.18,.12,.22,.18,ink);box(0,.06,0,.36,.12,.36,"#d3c6b2")}
+  else if(kind==="speaker"){bar([0,0,0],[0,1.05,0],.07,milk);box(0,1.18,0,.34,.3,.22,kerb);plane(0,1.18,.12,.22,.18,ink);box(0,.06,0,.36,.12,.36,"#d3c6b2")}
   else if(kind==="chair"){box(0,.45,0,.5,.06,.5,white);box(0,.74,-.24,.5,.5,.05,white);for(const s of [-1,1])for(const z of [-.2,.2])bar([s*.22,0,z],[s*.22,.45,z],.02,ink,3)}
   else if(kind==="duck"){drum(0,.3,0,.9,.6,"#ffd23f",10,1);drum(0,.68,.0,1,.18,"#ffdf6b",10,.7);drum(0,1.1,.4,.42,.7,"#ffd23f",10,.44);drum(0,1.5,.4,.44,.16,"#ffdf6b",10,.2);box(0,1.08,.86,.36,.12,.3,"#ff7a2e");for(const s of [-1,1])box(s*.24,1.28,.76,.1,.12,.06,ink);box(0,.8,-.85,.5,.3,.36,"#ffd23f")}
   else if(kind==="mast"){bar([0,0,0],[0,9,0],.16,"#ff7a4d",7);drum(0,9.1,0,.3,.4,lemon,8,.05,220)}

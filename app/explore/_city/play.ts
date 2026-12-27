@@ -52,7 +52,7 @@ const rouse=async()=>{if(!/Windows/.test(navigator.userAgent))return false;try{c
 const breath=()=>new Promise<void>(done=>{const next=(globalThis as {scheduler?:{yield?:()=>Promise<void>}}).scheduler;if(next?.yield)void next.yield().then(done);else setTimeout(done)});
 export class Play {
   props:SessionProps;canvas:HTMLCanvasElement;glass:HTMLElement;off=new AbortController();store=new Store();save:Save=fresh();town!:Town;hud!:Hud;scene!:Scene;controls!:Controls;sound?:Sound;audio?:AudioContext;awake?:Promise<boolean>;
-  clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;ready=false;gone=false;lost=false;leaving=false;
+  clock=new Clock();cadence=new Presentation();quality!:Quality;between=new Between();small=small();gl!:WebGL2RenderingContext;raf=0;last=0;cost=0;ready=false;gone=false;lost=false;leaving=false;away=false;
   saved=0;loud=false;roamed=0;tips=new Set<string>();coach?:Coach;pace=1;world=0;job="";drop=0;behind=0;better?:number;due=0;spoken="";told="";gaps:number[]=[];chunks?:Chunk[];
   constructor(canvas:HTMLCanvasElement,glass:HTMLElement,props:SessionProps){this.canvas=canvas;this.glass=glass;this.props=props}
   get game(){return this.town.game}
@@ -71,8 +71,7 @@ export class Play {
     if(rest)Object.assign(this,{chunks:rest.chunks,tips:rest.tips,roamed:rest.roamed});
     else if(s.at){for(const id of ["move","run","boost","off"])this.tips.add(id);Object.assign(g.hero,s.at,{y:g.world.floor(s.at.x,s.at.z,s.at.y??60)});t.arrive(s.ride)}
     // A link to one project puts you at its door.
-    const hut=p.works.find(w=>w.id===this.props.at),door=hut&&t.doors.find(d=>d.name===hut.title);
-    if(door){t.close();t.exit();if(g.riding)g.leave();const {x,y,z,yaw}=door;Object.assign(g.hero,{x,y,z,yaw:yaw+Math.PI,vx:0,vy:0,vz:0,state:"foot"})}
+    const door=this.visit(this.props.at);
     // The picture is of the beach. Anybody who wakes up somewhere else sees it out of focus, so nothing doubles as it clears.
     if(rest||s.at||door)this.canvas.closest(".p-stage")?.toggleAttribute("data-away",true);
     await breath();this.build(view.Scene);if(rest){wear(this.scene,rest.look);if(this.props.at)this.scene.lens.yaw=g.hero.yaw}
@@ -83,10 +82,10 @@ export class Play {
     this.hud=new Hud(this.glass,{key:k=>this.controls.label(k),hold:(k,on)=>{if(on)this.wake();this.controls.hold(k,on)},wing:()=>this.controls.wing,pin:()=>this.scene.chart.pin,thumb:()=>this.controls.thumb,map:()=>this.map(),job:this.work,tune:this.station,dial:()=>this.sound?.dial??"",turn:open=>{this.controls.free(open);if(!open)this.canvas.focus({preventScroll:true})},cue:name=>this.sound?.cue(name)});
     this.sketch();const o={signal:this.off.signal};this.back();
     // What the card forgot is let go of while it is still forgotten. Afterwards nothing would know whose it was.
-    addEventListener("resize",this.size,o);addEventListener("pagehide",()=>this.keep(true),o);addEventListener("pageshow",this.back,o);addEventListener("focus",this.back,o);document.addEventListener("visibilitychange",()=>{this.sound?.pause(document.hidden||this.lost);this.clock.clear();this.last=0;if(document.hidden)this.keep(true);else this.back();if(this.lost)this.patience()},o);
+    addEventListener("resize",this.size,o);addEventListener("pagehide",()=>this.keep(true),o);addEventListener("pageshow",this.back,o);addEventListener("focus",this.back,o);document.addEventListener("visibilitychange",()=>{this.sound?.pause(document.hidden||this.lost||this.away);this.clock.clear();this.last=0;if(document.hidden)this.keep(true);else this.back();if(this.lost)this.patience()},o);
     this.canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();this.scene.dispose();this.lost=true;this.canvas.style.visibility="hidden";this.sound?.pause(true);this.patience()},o);this.canvas.addEventListener("webglcontextrestored",()=>{
       clearTimeout(this.drop);const look=keepsake(this.scene);this.build(view.Scene);const c=this.scene;wear(c,look);this.sketch();
-      void c.warm(t,t.goal).then(()=>{if(c===this.scene&&!this.gl.isContextLost()){this.lost=false;this.canvas.style.visibility="";this.last=0;this.clock.clear();this.sound?.pause(document.hidden)}});
+      void c.warm(t,t.goal).then(()=>{if(c===this.scene&&!this.gl.isContextLost()){this.lost=false;this.canvas.style.visibility="";this.last=0;this.clock.clear();this.sound?.pause(document.hidden||this.away)}});
     },o);
     // The shaders compile elsewhere, which leaves time to lay the city a few blocks at a time.
     const c=this.scene,body=c.body(),warm=c.warm(t,t.goal,n=>progress.set("paint",n));if(!this.chunks){this.chunks=await own!.chunks;for(let i=0;i<this.chunks.length&&!this.gone;i+=6){c.lay(this.chunks.slice(i,i+6));await breath()}}
@@ -94,8 +93,19 @@ export class Play {
     await warm;await body;if(this.gone)return;await c.settle(t);if(this.gone)return;
     nap=undefined;this.ready=true;performance.mark("port510");this.frame(performance.now());this.last=this.cost=0;this.props.ready();this.hud.send();void import("../../../city/coach").then(m=>{this.coach=new m.Coach(this.tips)},()=>{});this.canvas.focus({preventScroll:true});
   }
+  visit(at?:string){
+    const t=this.town,g=t.game,hut=g.plan.works.find(w=>w.id===at),door=hut&&t.doors.find(d=>d.name===hut.title);
+    if(door){t.close();t.exit();if(g.riding)g.leave();const {x,y,z,yaw}=door;Object.assign(g.hero,{x,y,z,yaw:yaw+Math.PI,vx:0,vy:0,vz:0,state:"foot"})}return !!door;
+  }
+  // While the project list is open the city holds its breath, all of it in place. Coming back carries on from the same second.
+  rest(away:boolean,at?:string){
+    if(!this.ready||away===this.away)return;this.away=away;this.sound?.pause(away||document.hidden||this.lost);this.clock.clear();this.last=0;
+    if(away){this.keep(true);cancelAnimationFrame(this.raf);clearTimeout(this.drop);return}
+    this.leaving=false;this.canvas.style.opacity="";this.size();if(this.visit(at))this.scene.behind(this.game.hero.yaw);
+    if(this.lost)this.patience();this.frame(performance.now());this.last=this.cost=0;this.canvas.focus({preventScroll:true});
+  }
   // A lost picture gets eight seconds of somebody looking before the game gives up.
-  patience(){clearTimeout(this.drop);if(!document.hidden)this.drop=window.setTimeout(()=>{if(this.lost&&!this.gone)this.props.fail("graphics")},8000)}
+  patience(){clearTimeout(this.drop);if(!document.hidden&&!this.away)this.drop=window.setTimeout(()=>{if(this.lost&&!this.gone)this.props.fail("graphics")},8000)}
   sketch(){const c=this.controls;this.scene.sand.draw(c.using,["up","left","down","right"].map(k=>c.label(k)),this.settings.leftHand)}
   build(Make:typeof Scene){
     const g=this.settings.graphics;this.quality=new Quality(g===1?30:60);this.quality.level=this.rank(g);
@@ -113,7 +123,7 @@ export class Play {
     if(c.unrest){q.rest();return}if(q.observe(gap,cost)){if(q.level<was&&c.weather){this.better=q.level;q.level=was;this.due=0;return}this.better=undefined;this.size()}
     if(q.fps===60&&was===5&&q.level===5&&(this.behind+=gap>21?1:-.2)>90){q.limit(30);q.level=4;q.rest();this.size()}else this.behind=Math.max(0,this.behind);
   }
-  size=()=>{const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight),r=Math.min(devicePixelRatio||1,this.small?2:3,Math.sqrt(pixels[this.quality.level]*(this.small?.62:1)/(w*h)));this.scene.rank(this.quality.level);this.scene.size(w,h,r)};
+  size=()=>{if(this.away)return;const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight),r=Math.min(devicePixelRatio||1,this.small?2:3,Math.sqrt(pixels[this.quality.level]*(this.small?.62:1)/(w*h)));this.scene.rank(this.quality.level);this.scene.size(w,h,r)};
   tune(){const s=this.settings,c=this.scene;this.glass.style.setProperty("--size",String([.88,1,1.25][s.text]));this.glass.dataset.bold=String(s.contrast);this.glass.dataset.calm=String(this.calm);c.calm=this.calm;c.talk.size=[.84,1,1.32][s.text];c.talk.bold=s.contrast;Object.assign(c.chart.stamps,marks(s));this.sound?.set({sound:s.sound,music:s.music})}
   // Sound waits for the first touch, as browsers insist.
   wake=()=>{
@@ -163,7 +173,7 @@ export class Play {
   }
   tell(e:Event){const h=this.game.hero;if(e.what&&(Math.hypot(e.x-h.x,e.z-h.z)<16||Object.values(residents).some(([name])=>e.what!.startsWith(name))))this.aloud(e.what)}
   frame=(now:number)=>{
-    if(this.gone)return;this.raf=requestAnimationFrame(this.frame);if(this.lost||document.hidden)return;
+    if(this.gone||this.away)return;this.raf=requestAnimationFrame(this.frame);if(this.lost||document.hidden)return;
     if(!this.cadence.due(now,this.quality.fps,!this.last))return;const gap=this.last?now-this.last:16.7,t=clamp(gap/1000,.001,.05),begin=performance.now();this.last=now;
     const c=this.scene;this.controls.poll(t);let alpha=1;
     // While you read the map the world all but holds its breath.

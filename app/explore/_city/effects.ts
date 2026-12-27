@@ -4,8 +4,9 @@ import { cellSize,north,nx,shore,west } from "../../../city/land";
 import { axes,specs,speed } from "../../../city/ride";
 import { residents } from "../../../city/missions";
 import { clamp } from "../../../city/spatial";
-import { HAND } from "./motion";
+import { FOOT,HAND } from "./motion";
 import type { Scene } from "./scene";
+import { soles } from "./soles";
 export { Foam } from "./foam";
 export { Canopy } from "./canopy";
 export { Guide } from "./guide";
@@ -28,7 +29,7 @@ export class Skids {
 }
 // Dust, sparks and smoke. Nothing of it is in the first picture, so it comes with the crew's gear.
 const cast=new Set(["zip",...Object.keys(residents)]);
-const dipped=[0,0];
+const dipped=[0,0,0,0],aloft=new WeakMap<object,number>();
 const flame=["#ffb52e","#ff7a3c","#ffe08a"];
 // Sand, grass and earth throw up dust. Squares, yards, car parks and anything built are as hard as the road.
 const loose=new Set([0,3,5]),soft=({world,plan}:Game,x:number,y:number,z:number)=>!world.road(x,z)&&y-world.land(x,z)<.2&&loose.has(plan.zone[Math.floor((z-north)/cellSize)*nx+Math.floor((x-west)/cellSize)]);
@@ -44,9 +45,14 @@ export function play(view:Scene,e:Event,game:Game){
   // Sand and earth fly up. A road has only a little dirt on it.
   const sea=awash(game,e.x,e.y,e.z),boards=game.world.ground(e.x,e.z,e.y)==="wood",bare=!sand&&!soft(game,e.x,e.y,e.z),dust=(n:number,k:number,c=sand?"#e6cc98":bare?"#8f8a84":"#b9a98c",thick=bare?.13:.3)=>sea?spray(Math.ceil(n*.6),k*.7):boards?undefined:air.burst(Math.ceil(n*(view.small?.5:1)*(bare?.6:1)),()=>({x:e.x+r()*k,y:e.y+.08,z:e.z+r()*k,vx:r()*k*5,vy:.3+Math.random()*k*(bare?.7:1.5),vz:r()*k*5,life:.4+Math.random()*.5,size:.12*k+.06,grow:.5*k,color:c,alpha:thick,drag:3.4}));
   const sparks=(n:number,k:number)=>air.burst(view.small?Math.ceil(n*.5):n,()=>({x:e.x+r(),y:e.y+.7,z:e.z+r(),vx:r()*13*k,vy:2+Math.random()*6*k,vz:r()*13*k,life:.35+Math.random()*.5,size:.014+Math.random()*.022,color:flame[Math.floor(Math.random()*3)],alpha:1,gravity:14,drag:.7,shape:1,glow:1,floor:e.y}));
+<<<<<<< HEAD
   // What it was made of, in small pieces.
   const bits=(n:number,colors:string[],k=1,up=5)=>air.burst(n,i=>({x:e.x+r()*k,y:e.y+.5,z:e.z+r()*k,vx:r()*7*k,vy:up*(.4+Math.random()*.6),vz:r()*7*k,life:1.4+Math.random()*1.2,size:.014+Math.random()**2*.045,color:colors[i%colors.length],alpha:1,gravity:12,drag:.6,shape:3,spin:9,floor:e.y+.02}));
   const spray=(n:number,k:number)=>air.burst(view.small?Math.ceil(n*.5):n,()=>({x:e.x+r()*k,y:.1,z:e.z+r()*k,vx:r()*7*k,vy:2.5+Math.random()*5*k,vz:r()*7*k,life:.5+Math.random()*.5,size:.02+Math.random()**3*.09,grow:.05+Math.random()*.1,color:"#e9fbff",alpha:.55,gravity:15,drag:.6,floor:.02}));
+=======
+  const paper=(n:number,colors:string[],k=1,up=5)=>air.burst(n,i=>({x:e.x+r()*k,y:e.y+.9,z:e.z+r()*k,vx:r()*7*k,vy:up*(.6+Math.random()*.6),vz:r()*7*k,life:1.1+Math.random()*1.1,size:.12,color:colors[i%colors.length],alpha:1,gravity:7,drag:1.5,shape:2,spin:9,floor:e.y+.05}));
+  const spray=(n:number,k:number)=>air.burst(view.small?Math.ceil(n*.5):n,()=>({x:e.x+r()*k,y:.1,z:e.z+r()*k,vx:r()*7*k,vy:2.5+Math.random()*5*k,vz:r()*7*k,life:.5+Math.random()*.5,size:.08+Math.random()*.1,grow:.2+Math.random()*.2,color:"#f4fcff",alpha:.9,shape:4,gravity:15,drag:.6,floor:.02}));
+>>>>>>> fr2-shops
   switch(e.kind){
     case "jump":dust(5,.5);break;
     case "land":if(e.what){dust(16,1.4);view.knock(.35*e.force+.15,.3,110,e.force*.7)}else{dust(6+e.force*10,.6+e.force*.5);if(own&&h.stun>3){view.loss=1.2+h.stun*.4;view.knock(1,.7,300,.9)}else if(own&&e.force>.6)view.knock(.4,.2,90,.35)}break;
@@ -100,14 +106,18 @@ export function trails(view:Scene,game:Game,dt:number){
     if(c.sunk){
       const far=1.2+Math.min(1,c.sunk)*1.4;
       // Drops and small bubbles, never a cloud: a cloud over water looks like steam.
-      if(often(c.sunk<1?200:26)){const a=Math.random()*6.283;air.add({x:c.x+Math.cos(a)*far*Math.random(),y:.06,z:c.z+Math.sin(a)*far*Math.random(),vx:Math.cos(a)*.7,vy:.7+Math.random()*(c.sunk<1?3.4:.6),vz:Math.sin(a)*.7,life:.5+Math.random()*.3,size:.02+Math.random()*.05,grow:.08,color:"#f1fdff",alpha:.6,gravity:9,drag:1,floor:.02})}
+      if(often(c.sunk<1?200:26)){const a=Math.random()*6.283;air.add({x:c.x+Math.cos(a)*far*Math.random(),y:.06,z:c.z+Math.sin(a)*far*Math.random(),vx:Math.cos(a)*.7,vy:.7+Math.random()*(c.sunk<1?3.4:.6),vz:Math.sin(a)*.7,life:.5+Math.random()*.3,size:.06+Math.random()*.08,grow:.2,color:"#f4fcff",alpha:.85,shape:4,gravity:9,drag:1,floor:.02})}
       continue;
     }
     if(s.kind==="boat"){
-      view.foam!.wake(i,c,bx,bz);if(f>3&&c.ground)for(const k of [-1,1])for(let n=view.small?2:6;n--;)if(often(f*1.6)){
+      view.foam!.wake(i,c,bx,bz);
+      // A hop throws water off the stern, and comes down with a splash.
+      const rose=aloft.get(c);if(c.ground){if(rose!==undefined){aloft.delete(c);if(rose>.35)view.foam!.splash(c.x+sin*half*.4,c.z+cos*half*.4,clamp(rose*.5,.3,.9))}}
+      else{const y=c.y-(view.scenery.better?.sea?.rise(view,c.x,c.z)??0);aloft.set(c,Math.max(rose??0,y));if(f>4&&(rose??0)<.8)for(let n=view.small?2:5;n--;)if(often(60))air.add({x:bx+r()*.7,y:Math.max(.1,c.y*.5*Math.random()),z:bz+r()*.7,vx:c.vx*.35+r()*2,vy:.6+Math.random()*1.7,vz:c.vz*.35+r()*2,life:.35+Math.random()*.3,size:.1,grow:.35,color:"#f4fcff",alpha:.7,shape:4,gravity:9,drag:.7})}
+      if(f>3&&c.ground)for(const k of [-1,1])for(let n=view.small?2:6;n--;)if(often(f*1.6)){
         // Most of it is fine drops off the edge of the hull. Every sixth is a veil of mist that hangs behind.
         const t=Math.random()*dt*1.3,fore=Math.random()*half*1.3,w=k*(.5+Math.random()*.45),base=c.y+.08,mist=n%6===5,o={x:bx+sin*fore+cos*w-c.vx*t,y:base+Math.random()*.2,z:bz+cos*fore-sin*w-c.vz*t,color:"#f1fdff",floor:base-.1};
-        if(mist){if(f>9)air.add({...o,vx:cos*k*(1+f*.05)+c.vx*.2+r(),vy:.7+f*.03,vz:-sin*k*(1+f*.05)+c.vz*.2+r(),life:.5+Math.random()*.4,size:.14,grow:.55+f*.016,alpha:.16,gravity:2,drag:1.5})}
+        if(mist){if(f>9)air.add({...o,vx:cos*k*(1+f*.05)+c.vx*.2+r(),vy:.7+f*.03,vz:-sin*k*(1+f*.05)+c.vz*.2+r(),life:.4+Math.random()*.35,size:.12,grow:.5+f*.012,alpha:.6,shape:4,gravity:5,drag:1.2})}
         else air.add({...o,vx:cos*k*Math.random()*(1.4+f*.12)+c.vx*.12+r()*1.2,vy:.6+Math.random()*(1+f*.07),vz:-sin*k*Math.random()*(1.4+f*.12)+c.vz*.12+r()*1.2,life:.25+Math.random()*.4,size:.006+Math.random()**3*.02,grow:.006,alpha:.4+Math.random()*.45,shape:1,gravity:9,drag:.7})}
       continue;
     }
@@ -127,14 +137,23 @@ export function trails(view:Scene,game:Game,dt:number){
 // Dust stays thin and near the wheels: more with speed, most when they slide.
     const stir=clamp((f-5)/30)+clamp((slip-2)/9);
     if(dirt&&view.mood.wet<.3&&stir>0)for(const k of s.kind==="bike"?[0]:[-1,1])if(often(stir*60))air.add({x:bx+cos*k*.7+r()*.3,y:c.y+.07,z:bz-sin*k*.7+r()*.3,vx:c.vx*.5+r()*2,vy:.35+stir*.5,vz:c.vz*.5+r()*2,life:.6+stir*.2,size:.14+stir*.06,grow:.7+stir*.3,color:"#f0dcb2",alpha:.22+stir*.12,gravity:.8,drag:1.6,floor:c.y});
+<<<<<<< HEAD
     if(wade&&f>1.5)for(const k of [-1,1])for(let n=view.small?1:3;n--;)if(often(f*2.2))air.add({x:c.x+sin*half*k+cos*r()*1.4,y:.08,z:c.z+cos*half*k-sin*r()*1.4,vx:c.vx*.4+cos*r()*(2+f*.3),vy:.8+Math.random()*(1+f*.13),vz:c.vz*.4-sin*r()*(2+f*.3),life:.3+Math.random()*.4,size:.02+Math.random()*.06,grow:.08+Math.random()*.16,color:"#f1fdff",alpha:.3+Math.random()*.3,gravity:9,drag:.9,floor:.02});
+=======
+    if(wade&&f>1.5)for(const k of [-1,1])for(let n=view.small?1:3;n--;)if(often(f*2.2))air.add({x:c.x+sin*half*k+cos*r()*1.4,y:.08,z:c.z+cos*half*k-sin*r()*1.4,vx:c.vx*.4+cos*r()*(2+f*.3),vy:.8+Math.random()*(1+f*.13),vz:c.vz*.4-sin*r()*(2+f*.3),life:.3+Math.random()*.4,size:.06+Math.random()*.08,grow:.15+Math.random()*.25,color:"#f4fcff",alpha:.8,shape:4,gravity:9,drag:.9,floor:.02});
+    if(own&&charge>=.35&&hard>.04)for(const k of [-1,1])if(often(70))air.add({x:bx+cos*k*.72,y:c.y+.1,z:bz-sin*k*.72,vx:c.vx*.35+r()*5,vy:1.5+Math.random()*3.5,vz:c.vz*.35+r()*5,life:.28+Math.random()*.2,size:.05+charge*.03,color:charge>=1?"#ff5fd0":charge>=.7?"#ffb02e":"#5fd4ff",alpha:1,gravity:9,shape:1,glow:1,drag:.4,floor:c.y});
+    if(own&&(turbo>0||f>s.top*1.02)&&!calm)for(const k of s.kind==="bike"?[.4]:[-1,1])air.add({x:bx+cos*k*.62-sin*.25,y:c.y+.32+r()*.06,z:bz-sin*k*.62-cos*.25,vx:c.vx*.9-sin*3,vy:.2,vz:c.vz*.9-cos*3,life:.1+Math.random()*.09,size:.13,grow:-.1,color:Math.random()<.5?"#58c8ff":"#ffb55a",alpha:.95,shape:1,glow:1,drag:0});
+>>>>>>> fr2-shops
   }
-  const h=game.hero,p=Math.hypot(h.vx,h.vz);view.foam!.update(game,a=>a.y<-.9&&a.state!=="down");
+  const h=game.hero,p=Math.hypot(h.vx,h.vz);soles(view);view.foam!.update(game,a=>a.y<-.9&&a.state!=="down");
   if(h.state==="foot"&&h.ground&&p>3){view.steps+=p*dt;if(view.steps>(p>7?2.1:1.5)){view.steps=0;const beach=shore(h.x,h.z)<32&&h.y<1,sea=awash(game,h.x,h.y,h.z);game.emit("step",h,clamp(p/11),beach?"sand":"stone");if(beach||p>7)air.burst(beach?3:1,()=>({x:h.x+r()*.3,y:h.y+.06,z:h.z+r()*.3,vx:-h.vx*.12+r(),vy:.7+Math.random(),vz:-h.vz*.12+r(),life:.42,size:.07,grow:.28,color:sea?"#f1fdff":beach?"#f6dfae":"#ddd3c4",alpha:.4,gravity:3,drag:2}))}}
-  // Drops fly up only where a hand has just gone into the water.
-  const swimmer=h.state==="swim"&&view.people.souls.get("zip");if(swimmer)for(const i of [0,1]){
-    const q=HAND[i]*3,[a,y,b]=swimmer.out.p.slice(q,q+3).map(v=>v*swimmer.size),s=Math.sin(h.yaw),c=Math.cos(h.yaw),up=h.y+y-.05;
-    if(up<0&&dipped[i]>=0)air.burst(view.small?4:9,()=>({x:h.x+a*c+b*s+r()*.14,y:.04,z:h.z-a*s+b*c+r()*.14,vx:h.vx*.5+r()*1.5,vy:.6+Math.random()*(.7+p*.3),vz:h.vz*.5+r()*1.5,life:.3+Math.random()*.25,size:.012+Math.random()*.022,grow:.03,color:"#f1fdff",alpha:.7,gravity:8,drag:.8,floor:.02}));dipped[i]=up;
+  // Drops fly up only where a hand has just gone into the water or a foot has kicked it.
+  const swimmer=h.state==="swim"&&view.people.souls.get("zip");if(swimmer)for(const i of [0,1,2,3]){
+    const foot=i>1,q=(foot?FOOT[i-2]:HAND[i])*3,[a,y,b]=swimmer.out.p.slice(q,q+3).map(v=>v*swimmer.size),s=Math.sin(h.yaw),c=Math.cos(h.yaw),up=h.y+y-(foot?-.12:.05),px=h.x+a*c+b*s,pz=h.z-a*s+b*c;
+    if(up<0&&dipped[i]>=0&&(!foot||p>1)){
+      view.foam!.ring(px,pz,foot?.34:.42,foot?.5:.6,.8);
+      air.burst(view.small?6:14,n=>({x:px+r()*.12,y:.04,z:pz+r()*.12,vx:h.vx*.5+r()*1.7,vy:.6+Math.random()*(.8+p*.35),vz:h.vz*.5+r()*1.7,life:.3+Math.random()*.25,size:n%4?.005+Math.random()*.011:.06,grow:n%4?.004:.12,color:"#f4fcff",alpha:.9,shape:n%4?1:4,gravity:8,drag:.8,floor:.02}));
+    }dipped[i]=up;
   }
   for(const a of game.actors)if((a.wet??0)>game.time&&often(16))air.add({x:a.x+r()*.7,y:a.y+.5+Math.random()*1.1,z:a.z+r()*.7,life:.6,size:.035,color:"#c9f3ff",alpha:.85,gravity:9,drag:.2,floor:a.y+.02});
   for(let i=view.booms.length;i--;){

@@ -44,7 +44,7 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
   if(mark>7.5){
     vec2 w=vec2(sin(time*.9+p.x*1.7+g.r*9.),cos(time*.8+p.y*1.9+g.g*9.));
     float net=abs(sin(p.x*2.3+w.y*1.1+time*.4)+sin(p.y*2.7+w.x*1.1-time*.5));
-    base*=.55+.6*smoothstep(.34,.0,net)*near;n=normalize(vec3(w.x*.04+f.r*.05-.025,1.,w.y*.04+f.g*.05-.025));rough=.05;return;
+    base*=.55+.2*smoothstep(.34,.0,net)*near;n=normalize(vec3(w.x*.04+f.r*.05-.025,1.,w.y*.04+f.g*.05-.025));rough=.05;return;
   }
   float layer=9.,scale=.42,bump=1.,stain=1.;
   vec3 rock=vec3(.3,.235,.18)*mix(vec3(1.),vec3(1.25,.95,.75),g.b),green=mix(turf(p),mix(vec3(.15,.145,.055),vec3(.075,.105,.036),f.g),away);rock=mix(rock,vec3(.23,.195,.125),.65*away);
@@ -65,13 +65,13 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
   if(face.y<.5)return;
   if(lawn)base=green;
   else if(mark<.5)seen=0.;
-  else if(mark<1.5||mark>5.5){layer=7.;scale=.45;bump=.8;rough=.82;}
+  else if(mark<1.5||mark>5.5){layer=7.;scale=1.4;bump=.5;stain=.7;rough=.86;}
   else if(mark<2.5){layer=8.;scale=.4;rough=.8;}
   else{layer=3.;scale=.3;bump=.6;stain=.6;rough=.75;}
   // Two sizes of one texture, laid across each other, hide where it repeats.
   if(seen>0.){
     vec4 s=skin(p*scale,dx.xz*scale,dy.xz*scale,layer);
-    if(mark<1.5)s=mix(s,skin(p.yx*scale*.31,dx.zx*scale*.31,dy.zx*scale*.31,layer).grba,.4);
+    if(mark<1.5)s=mix(s,skin(p.yx*scale*.37,dx.zx*scale*.37,dy.zx*scale*.37,layer).grba,.5);
     n=normalize(n+vec3(s.r*2.-1.,0.,s.g*2.-1.)*bump*seen);rough=clamp(rough+(s.b-.5)*.4*seen,.1,1.);
     if(mark>5.5){
       // Line paint wears down to the tar under it.
@@ -84,15 +84,16 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
     base*=.86+.3*(g.b-.5)+.26*(m.r-.5)+.08+(here-.5)*.35;base*=vec3(1.,.96,.9);
     n=normalize(n+vec3(k.x,0.,k.y)*1.5*(1.-damp*.6));base*=mix(vec3(1.),vec3(.56,.52,.49),damp);rough=mix(.93,.55,damp);
   }else if(mark>.5&&mark<1.5){
-    // Old tar: patches, seams, oil down the middle of the lane and a shine where tyres run.
-    float patchy=smoothstep(.56,.6,texture2D(grain,floor(p*.35)*.137).r),seam=abs(fract(p.x*.05+g.r*.3)-.5)*20.;
-    base*=(.82+.4*g.r+.3*(m.g-.5))*(1.-.22*patchy)*(1.-.35*smoothstep(.05,.02,seam)*near);rough-=.16*smoothstep(.5,.75,f.b);
+    // Tar in the tone of the photographed one that is laid over it.
+    base=mix(vec3(dot(base,vec3(.333))),base,.35)*.7*(.78+.36*g.r+.34*(m.g-.5));
   }else if(mark>1.5&&mark<5.5){
     if(mark>2.5&&mark<4.5){
       float k=sin(p.y*.785)*.55+p.x*.5,q=fract(k),aa=max(fwidth(k),.01);vec2 cell=floor(p*.5);
       base=mark<3.5?mix(base,vec3(.05,.055,.06),smoothstep(0.,aa,q)*smoothstep(.5+aa,.5,q)):base*mix(1.,.6,mod(cell.x+cell.y,2.));rough=.55;
     }
     base*=(.84+.26*g.g+.12*(f.r-.5))*(1.-.22*smoothstep(.62,.8,f.g*.6+m.b*.4));
+    // Until the skins are baked the slabs are ruled, laid out as the skin has them.
+    if(mark<2.5&&detail<1.){vec2 q=p*1.6;q.x+=.5*mod(floor(q.y),2.);q=abs(fract(q)-.5);float w=max(length(dx),length(dy));base*=1.-.4*(1.-detail)*smoothstep(.47-w,.5,max(q.x,q.y))*smoothstep(.3,.05,w);}
   }
   if(wet>.01){
     // Rain darkens the ground, fills its low places and rings where it lands. What stands in them is found by mirrored().
@@ -117,10 +118,9 @@ vec3 room(vec2 p,vec2 size,vec3 d,float seed,float on){
   vec3 lampside=mix(vec3(1.,.62,.32),vec3(.95,.9,.8),step(.6,fract(seed*5.7)));
   return tone*(lampside*on*1.5+(key*.16+skyTop*.5)*exp(-h.z*.75))+lampside*on*2.*float(k==s.y&&d.y>0.)*step(abs(fract(h.x*.4)-.5),.16)*step(abs(h.z-1.5),.3);
 }
-// A shop from far off, or before its photographs are here: a dim room in its own colour with things on a shelf in the window.
+// A shop from far off, or before its photographs are here: a room in quiet colours behind the glass.
 vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){
-  vec3 hue=.5+.5*cos(theme*2.4+vec3(0.,2.1,4.2));float x=p.x*2.1,g=rnd(vec2(floor(x),theme)),high=.14+.36*g;x=abs(fract(x)-.5);
-  return mix(room(vec2(mod(p.x,3.),p.y+.3),vec2(3.,3.),d,.3+.02*theme,awake)*(.3+.36*hue),(.15+.6*fract(hue+g))*(key*.04+skyTop*.16+awake*.3),smoothstep(high+.02,high,p.y)*smoothstep(.42,.38,x+.2*p.y*step(.5,fract(g*7.))));}
+  return room(vec2(mod(p.x,3.),p.y+.3),vec2(3.,3.),d,.3+.02*theme,.3+.7*awake)*vec3(1.5,1.15,.75);}
 #endif
 void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,inout vec3 n,inout vec3 base,inout float rough,inout float metal,inout vec3 extra){
   vec3 q=rim.x>-1.?n:face,t=abs(q.y)>.985?vec3(1.,0.,0.):normalize(vec3(q.z,0.,-q.x)),b=cross(q,t);
@@ -226,7 +226,7 @@ export function sprig(){
 }
 export const cityRig=()=>({
   skins:{value:null as T.Texture|null},detail:{value:0},openMap:{value:null as T.Texture|null},groundMap:{value:null as T.Texture|null},lampMap:{value:null as T.Texture|null},
-  field:{value:new T.Vector4(0,0,0,0)},sprig:{value:null as T.Texture|null},blend:{value:.5},
+  field:{value:new T.Vector4(0,0,0,0)},sprig:{value:null as T.Texture|null},blend:{value:.5},grit:{value:1},
 });
 export type CityLight=Light&ReturnType<typeof cityRig>;
-export const cityMaterial=(light:Light,defines:Record<string,number|string>={},fine=true)=>{const m=paintMaterial(light,{CITY:1,DRESSED:1,...defines},fine,facade);m.alphaToCoverage="SWAY" in defines;return m};
+export const cityMaterial=(light:Light,defines:Record<string,number|string>={},fine=true)=>{const m=paintMaterial(light,{CITY:1,DRESSED:1,...defines},fine,facade);m.alphaToCoverage="SWAY" in defines||"PROP" in defines;return m};

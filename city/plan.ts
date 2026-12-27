@@ -102,11 +102,12 @@ export function plan(works:Work[]=[]):Plan{
     for(const [x0,x1] of s<0?[[100.4,105],[125,152.2],[153.2,163.5],[164.5,174.8],[175.8,244.3]]:[[100.4,105],[125,244.3]])bumper(x0,i,x1,i);
     bumper(244.3,i,244.3,pier.z+s*20.7);bumper(244.3,pier.z+s*20.7,280,pier.z+s*20.7);
   }
-  for(const s of [-1,1])block("rail",164+s*11.8,pier.z-17,.24,16,0,pier.y,pier.y+1);block("rail",164,pier.z-24.8,.24,24,Math.PI/2,pier.y,pier.y+1);
+  // The end stays open in the middle, for whoever would rather fly.
+  for(const s of [-1,1]){block("rail",164+s*11.8,pier.z-17,.24,16,0,pier.y,pier.y+1);block("rail",282.8,pier.z+s*15.6,.24,10,0,pier.y,pier.y+1)}block("rail",164,pier.z-24.8,.24,24,Math.PI/2,pier.y,pier.y+1);
   spot("pier",196,pier.z,-Math.PI/2,pier.y);spot("pierEnd",268,pier.z,-Math.PI/2,pier.y);spot("wheel",164,pier.z-17,0,pier.y);
   block("deck",164,pier.z-17,24,16,0,pier.y-.6,pier.y);
   block("deck",126.5,-272,4.6,25,Math.PI/2,-.6,.78);block("deck",141.4,-270.7,4.8,7.2,0,-.6,.78);
-  block("deck",290,-232,6,20,0,-.6,.72);block("ramp",286,-243,4,14,0,-.6,3,-4.55);
+  block("deck",290,-232,6,20,0,-.6,.72);block("ramp",285,-243,4,14,0,-1,3,-4.55).hang=1.2;
   hold(113,-272,5);hold(121,-277,5);
 
   // Buildings with a place of their own, put down before anything else can take the ground.

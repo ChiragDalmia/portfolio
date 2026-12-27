@@ -9,11 +9,13 @@ import { font,sheet } from "./lettering";
 const paper="#efeae0",ink="#191512",signal="#ffc51a",grey="#a49d92";
 const names:Record<Stamp,string>={sound:"SOUND",music:"MUSIC",captions:"CAPTIONS",motion:"MOTION",graphics:"PICTURE",text:"TEXT SIZE",look:"LOOK SPEED",invert:"FLIP LOOK",hand:"WALK LEFT",exit:"PROJECT LIST"};
 const label=(g:CanvasRenderingContext2D,t:string,x:number,y:number,px:number,align:CanvasTextAlign="center",color=ink)=>{g.font=font(px);g.textAlign=align;g.textBaseline="middle";g.lineJoin="round";g.lineWidth=px*.3;g.strokeStyle=paper;g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y)};
-// Everything of a kind that is higher out of the sea than this, as one shape with the bends of the real waterline.
-const above=(g:CanvasRenderingContext2D,ground:number[][],level:number,color:string,sand=false)=>{
+// Everything of a kind that is higher out of the sea than this, as one shape with the bends of the real waterline. Whole squares go in as one strip a row: a shape of ten thousand pieces holds the graphics card, and the game with it, for seconds.
+export const above=(g:CanvasRenderingContext2D,ground:number[][],level:number,color:string,sand=false)=>{
   g.fillStyle=color;g.beginPath();
-  ground.forEach((row,j)=>{const next=ground[j+1];if(next)row.forEach((_,i)=>{
-    if(i+1===row.length||sand&&west+i*cell<0)return;const c=[row[i],row[i+1],next[i+1],next[i]];if(c.every(d=>d<level))return;let first=true;
+  ground.forEach((row,j)=>{const next=ground[j+1];let from=-1;if(next)row.forEach((_,i)=>{
+    const last=i+1===row.length,c=[row[i],row[i+1],next[i+1],next[i]],full=!last&&!(sand&&west+i*cell<0)&&c.every(d=>d>=level);
+    if(full){if(from<0)from=i;return}if(from>=0){const [a,b]=onto({x:west+from*cell,z:north+j*cell}),[x,y]=onto({x:west+i*cell,z:north+(j+1)*cell});g.rect(a,b,x-a,y-b);from=-1}
+    if(last||sand&&west+i*cell<0||c.every(d=>d<level))return;let first=true;
     c.forEach((d,n)=>{const e=c[(n+1)%4],[x,z]=corners[n],[u,v]=corners[(n+1)%4],go=(f:number)=>{const [a,b]=onto({x:west+(i+x+(u-x)*f)*cell,z:north+(j+z+(v-z)*f)*cell});if(first)g.moveTo(a,b);else g.lineTo(a,b);first=false};if(d>=level)go(0);if(d>=level!==e>=level)go((level-d)/(e-d))});g.closePath();
   })});g.fill();
 };
