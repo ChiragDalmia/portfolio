@@ -217,7 +217,7 @@ export class People {
   }
   // Hips on the seat, hands on the wheel or the bars, feet on the pedals, and a back that feels the road.
   ride(b:Soul,o:Seat,dt:number,time:number,near:boolean){
-    const fig=this.figures.get(b.cast)!,{pose:p,size}=b,{mount:n,mate}=o,joints=fig.bones,hip=fig.hip,t=time+b.seed*3,back=mate&&!n.seat[0],alive=o.calm?0:1,x=mate?n.stand?.42:-n.seat[0]:n.seat[0],y=n.seat[1]+(back?.05:0),z=n.seat[2]-(back&&!n.stand?.42:0)-(o.rear??0);b.t+=dt;
+    const fig=this.figures.get(b.cast)!,{pose:p,size}=b,{mount:n,mate}=o,joints=fig.bones,hip=fig.hip,t=time+b.seed*3,back=mate&&!n.seat[0],alive=o.calm?0:1,x=mate?n.stand?.42:-n.seat[0]:n.seat[0],y=n.seat[1]+(back?.05:o.rear?.04:0),z=n.seat[2]-(back&&!n.stand?.42:0)-(o.rear??0);b.t+=dt;
     const gain=clamp((o.speed-b.pace)/max(dt,.004),-30,30);b.pace=o.speed;const push=b.lean.step(alive*clamp(-gain*.0062,-.16,.2),110,12,dt),fast=clamp(o.speed/o.top),tilt=b.roll.step(alive*clamp(o.steer*fast*1.6,-.3,.3),80,12,dt),lean=n.lean+(o.bike?fast*.34:0),free=o.bike&&!mate&&!o.ground&&o.air>.5&&!o.calm;
     p.start();const sit=this.moves.get(n.stand?b.sex==="f"&&this.moves.has("fidle")?"fidle":"idle":b.sex==="f"&&this.moves.has("fsit")?"fsit":"sit")??this.moves.get("idle")!;p.add(sit,t/sit.time,1);p.even();p.x=p.y=p.z=0;
     if(sit.name.endsWith("idle")&&!n.stand)for(const i of [0,1]){p.set(THIGH[i],-1.5);p.set(CALF[i],1.3)}

@@ -173,8 +173,11 @@ export class Crowd {
   private edge(c:Vehicle,f:Frame,side:number,far:number,city=true){
     const [z,long]=f.mount!.door!,l=(long-.05)*far;v.set(side*(specs[c.model].r-.07+Math.sin(f.door)*l),.92,z-Math.cos(f.door)*l);if(city)v.applyMatrix4(f.at);return {x:v.x,y:v.y,z:v.z,i:side>0?1:0};
   }
-  // A parcel rides behind a saddle or on the seat beside him.
-  private strap(c:Vehicle,f:Frame){const {seat:[x,y,z],stand}=f.mount!;v.set(stand?.55:-x,x?y+.13:y+.15,x||stand?z+.12:z-.5);this.things.parcel.add(m.makeTranslation(v.x,v.y,v.z).scale(small).premultiply(f.at))}
+  // A parcel is strapped on behind a saddle, across the bars of a BMX, or stands on the seat beside him, high enough to be seen.
+  private strap(c:Vehicle,f:Frame){
+    const {seat:[x,y,z],hands,stand}=f.mount!,bars=c.model==="bmx";q.identity();if(bars)v.set(0,hands[1]+.13,hands[2]+.06);else if(x){v.set(-x,y+.3,z+.04);q.setFromAxisAngle(low.set(0,0,1),Math.PI/2)}else v.set(stand?.55:0,y+.15,stand?z:z-.5);
+    if(bars&&f.pivot&&f.turn){v.sub(f.pivot).applyQuaternion(f.turn).add(f.pivot);q.copy(f.turn)}this.things.parcel.add(m.compose(v,q,small).premultiply(f.at));
+  }
   private rider(town:Town,c:Vehicle,f:Frame,who:string,mate:boolean,own:boolean,dt:number,time:number,calm:boolean){
     const {people}=this,{game}=town,actor=own?game.zip:game.actor(who),id=own?"zip":actor?who:"in:"+c.id+(mate?"2":""),b=own?people.soul("zip","max",.37):this.body(id,actor?.kind??(who in this.clothes!.looks?who:c.model==="taxi"?"tourist":["tourist","foodie","suit","retiree","skater"][hash(c.id)%5]),f.near,time,actor?.name??"",c.x,c.z+(mate?1:0));if(!b||!people.casts.has(b.cast))return;
     b.seen=people.frame;b.age+=dt;

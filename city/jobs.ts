@@ -61,7 +61,7 @@ export class Jobs {
     this.town.outside(()=>{
       const g=this.g,p=j.fare!,c=g.vehicle(j.car),d=j.to,q={x:d.x+Math.sin(j.door!.yaw)*1.3,z:d.z+Math.cos(j.door!.yaw)*1.3},there=gap(p,d)<45;
       if(c?.guest===p.id){
-        c.guest=undefined;let best=Infinity;for(const k of [1,-1])for(const far of [.5,1.1])for(const by of [-.7,-2,1.4]){const at=beside(c,k,by,far),y=g.world.floor(at.x,at.z,c.y+.5),cost=(Math.abs(y-c.y)>.6?50:0)+(g.world.hit(at.x,at.z,.34,y+.1,1.6)?90:0)+(g.cars.some(o=>o!==c&&gap(o,at)<2.4)?40:0)+gap(at,g.hero.ride?q:g.hero)*.1+far+Math.abs(by+.7)*.2;if(cost<best){best=cost;Object.assign(p,{x:at.x,z:at.z,y})}}
+        c.guest=undefined;let best=Infinity;for(const k of [1,-1])for(const far of [.5,1.1])for(const by of [-.7,-2,1.4]){const at=beside(c,k,by,far),y=g.world.floor(at.x,at.z,c.y+.5),cost=(Math.abs(y-c.y)>.6?50:0)+(g.world.hit(at.x,at.z,.34,y+.1,1.6)?90:0)+(g.cars.some(o=>o!==c&&gap(o,at)<specs[o.model].spots.at(-1)!+1.6)?40:0)+gap(at,g.hero.ride?q:g.hero)*.1+far+Math.abs(by+.7)*.2;if(cost<best){best=cost;Object.assign(p,{x:at.x,z:at.z,y})}}
         p.yaw=Math.atan2(p.x-c.x,p.z-c.z);
       }
       const home=there?q:{x:p.x,z:p.z};Object.assign(p,{state:"stroll",stay:false,vx:0,vy:0,vz:0,home,goal:there?q:undefined,until:g.time+30,rest:undefined,walk:there?5:14,hush:g.time+4});
