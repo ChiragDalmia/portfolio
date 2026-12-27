@@ -82,8 +82,8 @@ export class Flow {
   }
   // Fewer people are out after dark or in the rain, and next to nobody is on the sand.
   hour=17.6;turn=0;
-  get dark(){return this.hour>20.3||this.hour<5.4}
-  get dull(){return this.dark||this.game.world.wet>.4}
+  get dark(){return this.hour>19.6||this.hour<5.4}
+  get dull(){return this.dark||this.game.world.wet>.2}
   fill(at:Point,fresh:boolean,people:number){
     const g=this.game,h=g.hero,w=g.world,{dull}=this;people*=(this.onPier(at)&&this.hour>16.5&&this.hour<23?1.35:this.dark?.72:1)*(1-.4*Math.min(1,w.wet));let near=0,close=0;for(const a of g.actors)if(a.state!=="drive"){const d=Math.hypot(a.x-at.x,a.z-at.z);if(d<56)near++;if(d<28)close++}
     const fx=Math.sin(g.view),fz=Math.cos(g.view),need=people*.55;if(near>=people*(close<need?1.35:1))return;

@@ -31,7 +31,7 @@ export class Gauges {
   // One glance: how fast, and what the run he is on has come to. A plane adds how high and how much engine. The lever itself is only for glass.
   fly({game,games}:Town){
     const {hud}=this,c=game.riding,w=c?.model==="plane"?c:undefined,{text}=games;hud.show(this.strip,!!c);hud.show(this.wing,!!w&&hud.hand==="touch");if(!c)return;
-    hud.put(this.fast,Math.round(Math.hypot(c.vx,w?w.vy:0,c.vz)*3.6)+" km/h");if(hud.show(this.run,!!text)){hud.put(this.said,text);hud.put(this.tag,/ M/.test(text)?"Jump":/\.\d/.test(text)?"Time":/\d/.test(text)?"Score":text==="GONE"?"Patrol":"Run")}
+    hud.put(this.fast,Math.round(Math.hypot(c.vx,w?w.vy:0,c.vz)*3.6)+" km/h");if(hud.show(this.run,!!text)){hud.put(this.said,text);hud.put(this.tag,/ M/.test(text)?"Jump":/\.\d/.test(text)?games.now==="flat"||games.last.id==="flat"?"Flat out":"Time":/\d/.test(text)?"Score":text==="GONE"?"Patrol":"Run")}
     this.strip.toggleAttribute("data-wing",hud.show(this.tall,!!w));this.strip.toggleAttribute("data-hot",(w?.wing?.stall??0)>.35);if(!w)return;
     const full=Math.round((hud.host.wing().throttle??w.wing?.throttle??0)*50)/50;for(const n of [this.strip,this.lever])hud.dial(n,"--full",full);
     hud.put(this.high,Math.max(0,Math.round(w.y-Math.max(0,game.world.floor(w.x,w.z,w.y,.75))))+" m");

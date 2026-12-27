@@ -58,7 +58,7 @@ export class Hud {
   // The panel itself follows the first picture, and is asked for again if the line dropped.
   send(){if(!this.sent){this.sent=true;void import("./panel").then(m=>{this.panel=new m.Panel(this)},()=>{setTimeout(()=>{this.sent=false},2000)})}}
   // A button is called whatever is printed on the one in your hand. On glass that is the word it has right now.
-  words(text:string){return text.replace(/(^|[.?!] )?\{(act|hop)\}/g,(_,first:string|undefined,k:"act"|"hop")=>(first??"")+(this.hand==="touch"?(first===undefined?"the ":"The ")+(k==="hop"?this.hop:this.hit).textContent+" button":this.key(k)))}
+  words(text:string){return text.replace("{aim}",this.hand==="touch"?"Slide your "+(this.root.dataset.left==="true"?"right":"left")+" thumb":"Left and right").replace(/(^|[.?!] )?\{(act|hop)\}/g,(_,first:string|undefined,k:"act"|"hop")=>(first??"")+(this.hand==="touch"?(first===undefined?"the ":"The ")+(k==="hop"?this.hop:this.hit).textContent+" button":this.key(k)))}
   // On wheels or on the water the two swap: the one that got him in gets him out.
   key(k:string,swap=this.wheels){if(swap)k=k==="act"?"hop":k==="hop"?"act":k;return this.hand==="pad"?k==="run"&&this.air?"RT":pads[k]:this.host.key(k)}
   show(n:HTMLElement,on:boolean){if(n.hidden===on)n.hidden=!on;return on}
@@ -81,7 +81,7 @@ export class Hud {
     // What to do next arrives loud, then settles. A number counting inside it is not news.
     const pin=!task&&!town.room&&this.host.pin()||undefined,to=pin??goal,todo=pin?.name??this.words(task),job=todo.replace(/[\d(].*/,"");if(job!==this.job){this.job=job;this.fresh=now+4}
     // Work going nearby is one small badge at the side. It gives its name as it comes up, and again once he has asked the way.
-    const mine=!!m&&!town.room&&!pin&&(m.on||!todo);if(mine&&m.id!==this.offered){this.offered=m.id;this.met=now+(m.on?0:5)}
+    const mine=!!m&&!town.room&&!pin&&(m.on||!todo&&!town.bowl);if(mine&&m.id!==this.offered){this.offered=m.id;this.met=now+(m.on?0:5)}
     if(this.show(this.badge,mine)){this.put(this.jobKey,m!.on?"":key("job"));const p=this.icon.firstElementChild!;if(p.getAttribute("d")!==icons[m!.icon])p.setAttribute("d",icons[m!.icon]);const say=m!.title+(m!.on?"":m!.led?", stop showing the way":", show the way");if(this.badge.ariaLabel!==say)this.badge.ariaLabel=say}
     this.put(this.todo,todo||(mine&&(m.led||now<this.met)?m.title:""));this.docket.toggleAttribute("data-new",!!todo&&now<this.fresh);this.docket.toggleAttribute("data-job",mine);this.dial(this.docket,"--full",mine&&m.on?Math.round(m.done*50)/50:0);
     const d=to?Math.hypot(to.x-h.x,to.z-h.z):0,near=d<7;this.show(this.docket,!!todo||mine);

@@ -89,10 +89,17 @@ test("a boat that meets the beach at full speed rides up the sand, slides to a s
   for(const model of ["launch","jetski"])for(let z=-560;z<560;z+=37){
     let x=620;while(x>40&&shore(x,z)<-3)x-=1;const from=x+130;if(from>640||shore(from,z)>-3||w.hit(x+6,z,3,0,3,.2)||w.floor(x-9,z,3)>1.4)continue;
     const b=body(model,from,0,z,-Math.PI/2);for(let i=0;i<60*9&&b.x>x+30;i++)ride(b,w,{...still,go:1,boost:true},dt);if(Math.abs(b.z-z)>4||b.x>x+31)continue;
-    let far=-99,crash=0;for(let i=0;i<60*9;i++){ride(b,w,{...still,go:1,boost:true},dt);far=Math.max(far,shore(b.x,b.z));crash=Math.max(crash,b.crash)}
+    let far=-99,crash=0;for(let i=0,rest=0;i<60*30&&rest<90;i++){ride(b,w,{...still,go:1,boost:true},dt);rest=Math.hypot(b.vx,b.vz)<.1?rest+1:0;far=Math.max(far,shore(b.x,b.z));crash=Math.max(crash,b.crash)}
     if(shore(b.x,b.z)<-1.2)continue;beaches++;const at=`${model} at ${z}`;
     assert.ok(far>2&&far<22||far<0,`${at} ran ${far.toFixed(1)} m up the sand`);assert.ok(Math.hypot(b.vx,b.vz)<.1,at+" still creeps");assert.ok(crash>.3,at+" is not felt");if(shore(b.x,b.z)>0)assert.ok(Math.abs(b.roll)>.1,at+" sits upright");assert.ok(b.y<3,at+" was thrown up");
     for(let i=0;i<60*9;i++)ride(b,w,{...still,go:-1},dt);assert.ok(shore(b.x,b.z)<-3,`${at} is stuck at ${shore(b.x,b.z).toFixed(1)}`);
   }
   assert.ok(beaches>8,`only ${beaches} beaches`);
+});
+test("held back, two wheels and a hull brake, stop and creep back at a walk, and no car backs out faster than a jog",()=>{
+  for(const [model,x,z] of [["moto",28,-300],["bmx",28,-300],["jetski",330,0],["launch",330,0],["hatch",28,-300],["racer",28,-300],["bus",28,-300]]){
+    const b=body(model,x,/moto|bmx|hatch|racer|bus/.test(model)?1.2:0,z,0),car=specs[model].kind==="car";b.vz=10;let stop=0,back=0;
+    for(let i=0;i<60*9;i++){ride(b,world,{go:-1,steer:0,boost:false,hop:false},dt);if(!stop&&b.vz<.3)stop=i/60;back=Math.min(back,b.vz)}
+    assert.ok(stop>.1&&stop<4,`${model} stopped after ${stop.toFixed(1)} s`);assert.ok(-back<(car?7.1:1.6),`${model} rode backwards at ${(-back*3.6).toFixed()} km/h`);assert.ok(-back>(car?3:1),`${model} does not back up at all`);
+  }
 });

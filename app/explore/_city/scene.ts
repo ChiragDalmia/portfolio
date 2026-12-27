@@ -4,6 +4,7 @@ import type { Prop } from "../../../city/plan";
 import { specs,speed } from "../../../city/ride";
 import type { Chunk } from "../../../city/shape";
 import { clamp,mix,type Point } from "../../../city/spatial";
+import { van } from "../../../city/transport";
 import type { Town } from "../../../city/town";
 import { Mesh } from "../../../city/mesh";
 import { Cinema,emulated,look } from "./engine";
@@ -59,7 +60,7 @@ export class Scene {
   // Every event in the simulation has a look.
   play(e:Event,game:Game){this.effects?.play(this,e,game)}
   private crew(){const [W,I,E]=gear!,{scenery}=this,rooms=new I(this.scene,this.light,scenery,this.fine,this.renderer,[scenery.group,this.sky.dome,this.sky.water,this.vehicles.group]);void this.ready(rooms.group);this.indoors=rooms;this.effects=E;this.canopy=new E.Canopy(scenery);this.scene.add(this.canopy.mesh);this.guide=new E.Guide(this.light);this.skids=new E.Skids(this.light.time);for(const o of [this.guide.marks,this.guide.flare,this.skids.mesh])void this.ready(o).then(()=>{if(!this.gone)this.scene.add(o)});this.foam=new E.Foam(this,this.town.game);this.weather=new W(this,this.town)}
-  lay(chunks:Chunk[]){this.scenery.lay(chunks);this.lens.walls.add(chunks);this.lens.still=true}
+  lay(chunks:Chunk[]){this.scenery.lay(chunks);this.lens.walls.add(chunks).add(this.scenery.sets.splice(0));this.lens.still=true}
   rank(level:number){this.level=level;this.light.direct.value=this.cinema.capable&&level<4?0:1}
   // Where a point of the world falls on the glass, both axes from -1 to 1.
   where(x:number,y:number,z:number){v.set(x,y,z).project(this.eye);return [v.x,v.y] as const}
@@ -96,7 +97,7 @@ export class Scene {
   // The first picture is finished behind the loading screen, so the first step the player takes is as smooth as the last.
   async settle(town:Town){this.draw(town);await this.queue.drained(1500)}
   // The weather, the inside of every room and the dust come after the first picture.
-  send(){if(!this.weather)this.staging??=Promise.all([import("./weather"),import("./indoors"),import("./effects"),import("./doll"),import("../../../city/later"),import("./wardrobe")]).then(([a,b,c,d,,w])=>{late.Doll=d.Doll;late.clothes=w;gear=[a.Weather,b.Indoors,c];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
+  send(){if(!this.weather)this.staging??=van.turn(0,()=>Promise.all([import("./weather"),import("./indoors"),import("./effects"),import("./doll"),import("../../../city/later"),import("./wardrobe")])).then(([a,b,c,d,,w])=>{late.Doll=d.Doll;late.clothes=w;gear=[a.Weather,b.Indoors,c];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
   // Whatever could wait for the first picture, one piece a frame, and nothing at all in a frame that has cost more than most.
   later(spent:number){
     this.vehicles.release();
@@ -139,12 +140,13 @@ export class Scene {
     // Out of the door the city goes, and only what is in the room is left.
     if(indoors?.set(town.room)){this.version++;lens.still=true;const out=!town.room;scenery.group.visible=sky.water.visible=out;sky.dome.visible=out||indoors.open;this.scene.background=out||indoors.open?null:night;for(const b of this.talk.pool)b.until=0}
     this.hour=town.sky.hour;const mood=Object.assign(this.mood,town.sky.now);
-    const inside=!!town.room&&!indoors?.open,hour=this.hour,grey=town.room?0:mood.grey,day=daylight(light,hour,{cover:mix(.03,1,grey),sea:true}),u=this.sky.uniforms;
-    indoors?.shine();u.trueSun.value.copy(day.real);u.cover.value=mix(.17,1,grey);u.night.value=day.nightly*(1-grey);u.rush.value=this.look.speed;light.haze.value=inside?0:mix(.34,.7,grey);light.wet.value=town.room?0:mood.wet;light.murk.value.z=town.room?0:mood.fog;light.murk.value.w=town.room?0:mood.rain;
+    const inside=!!town.room&&!indoors?.open,hour=this.hour,peek=!!indoors&&!!town.lift?.up&&town.lift.time>2.5&&indoors.cabin.seen!==town.lift,shut=peek?undefined:town.room,grey=shut?0:mood.grey,day=daylight(light,hour,{cover:mix(.03,1,grey),sea:true}),u=this.sky.uniforms;
+    u.trueSun.value.copy(day.real);u.cover.value=mix(.17,1,grey);u.night.value=day.nightly*(1-grey);u.rush.value=this.look.speed;light.haze.value=shut&&inside?0:mix(.34,.7,grey);light.wet.value=shut?0:mood.wet;light.murk.value.z=shut?0:mood.fog;light.murk.value.w=shut?0:mood.rain;
     // At night low cloud and fog hold the glow of the city.
     if(grey)light.mist.value.lerp(m0.setRGB(.034+.075*mood.fog,.031+.082*mood.fog,.044+.1*mood.fog),grey*day.nightly*.9);
     // A low sun sets the edge of the sky alight and leaves the top of it deep.
     const gold=day.golden**2*(1-grey);if(gold&&!inside){light.mist.value.lerp(m0.setRGB(.82,.43,.41),gold*.7);light.zenith.value.lerp(m0.setRGB(.09,.17,.46),gold*.6);light.glow.value.multiplyScalar(1+gold*.75)}
+    if(town.lift)indoors?.ride(town.lift);indoors?.shine();
     if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else lens.update(game,dt,eye.aspect,this.calm,inside?town.room:undefined);
     // From inside a wall you see out of it.
     this.scenery.paint.side=lens.inside?T.FrontSide:T.DoubleSide;
@@ -173,9 +175,9 @@ export class Scene {
       const near:[Game["cars"][number],number][]=[];for(const o of game.cars){if(o!==own&&(!o.driver||o.harm>1.2)||o.sunk||specs[o.model].kind==="boat"||specs[o.model].kind==="plane"&&o!==own)continue;const x=o.x+Math.sin(o.yaw)*12-eye.position.x,z=o.z+Math.cos(o.yaw)*12-eye.position.z,d=Math.hypot(x,z);if(o===own||d<60&&x*fwd.x+z*fwd.z>-6)near.push([o,o===own?-1:d])}
       near.sort((a,b)=>a[1]-b[1]);
       for(const [o,d] of near.slice(0,most)){
-        // Lamps that were smashed light nothing. Further off a beam fades, so that none jumps on.
+        // Lamps that were smashed light nothing. Further off a beam fades, so that none jumps on. You only ever see yours from behind, where it needs to be stronger to read.
         const nose=specs[o.model].spots.at(-1)!+.5,s=Math.sin(o.yaw),c=Math.cos(o.yaw),dim=o===own?1:clamp((60-d)/20),broke=(o.dents??[]).filter(q=>q[2]>nose*.7&&q[3]>.2).length;
-        const w=night*1.5*dim*Math.max(.12,1-broke*.32);if(w<.01)continue;light.beam.value[n].set(o.x+s*nose,o.y+.78,o.z+c*nose,w);light.beamDir.value[n].set(s,-Math.sin(o.pitch)*.9-.012,c).normalize();lit.add(o.id);n++;
+        const w=night*(o===own?2.3:1.5)*dim*Math.max(.12,1-broke*.32);if(w<.01)continue;light.beam.value[n].set(o.x+s*nose,o.y+.78,o.z+c*nose,w);light.beamDir.value[n].set(s,-Math.sin(o.pitch)*.9-.012,c).normalize();lit.add(o.id);n++;
       }
     }
     for(;n<BEAMS;n++)light.beam.value[n].w=0;

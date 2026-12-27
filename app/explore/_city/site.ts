@@ -1,15 +1,19 @@
 import type { Load } from "../../../city/mason";
 import { mason } from "../../../city/pack";
 import type { Plan,Work } from "../../../city/plan";
+import { road } from "../../../city/road";
 import type { Chunk } from "../../../city/shape";
 import { address,bring,once,van } from "../../../city/transport";
 
-// How far along the city is, from 0 to 1. The game is one part script, one part parcels, one part building and one part paint.
-const share={script:.3,parcels:.3,city:.2,paint:.2};
+// How far along the city is, from 0 to 1. Most of the wait is for files, then the city is built and painted.
+const share={script:road,parcels:.05,city:.15,paint:.2};
 type Step=keyof typeof share;
 class Progress {
   done:Record<Step,number>={script:0,parcels:0,city:0,paint:0};best=0;moved=0;ears=new Set<()=>void>();
-  constructor(){van.heard=()=>this.set("parcels",van.part)}
+  constructor(){
+    van.heard=()=>this.set("parcels",van.part);
+    if(typeof window!=="undefined"){const far=()=>this.set("script",Math.max(this.done.script,(window as {road?:number}).road??0));far();addEventListener("road",far)}
+  }
   // It never runs backwards, also when a parcel has to be sent again.
   set(step:Step,part:number){this.done[step]=part;const n=(Object.keys(share) as Step[]).reduce((sum,k)=>sum+share[k]*this.done[k],0);if(n>this.best){this.best=n;this.moved=performance.now()}for(const ear of this.ears)ear()}
   dropped=false;

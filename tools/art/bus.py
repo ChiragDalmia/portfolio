@@ -55,7 +55,7 @@ def make(lod=0):
     # Mirrors on long arms.
     for s in(-1,1):
         if lod<2:m.add(tube([(s*1.12,2.46,5.02),(s*1.30,2.44,5.26),(s*1.34,2.30,5.30)],.018,[7,4][lod],bend=[9,4][lod]),"black")
-        m.add(soft((s*1.34,2.05,5.30),(.20,.44,.11),[5,3,1][lod],3.6),"black")
+        g=soft((s*1.34,2.05,5.30),(.20,.44,.11),[5,3,1][lod],3.6);m.add(g if lod<2 else reach(g,(s*1.34,2.05,5.30),(s*1.08,2.35,5.0)),"black")
         if lod<2:m.add(box((s*1.34,2.05,5.243),(.16,.38,.006),.002),"mirror")
         if near:m.add(tube([(s*.42,1.13,5.33),(s*.62,1.75,5.29)],.010,6),"black");m.add(tube([(s*.62,1.22,5.31),(s*.62,2.25,5.25)],.007,5),"rubber")
     c.liners(.72);c.floor(y=.36,top=.02,z0=-4.9,z1=4.9);c.wheels(("steel",0),1.04,wide=.30,rim=.29,face="satin",caliper="iron",disc=.21,dish=.03)

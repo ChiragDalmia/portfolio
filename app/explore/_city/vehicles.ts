@@ -70,7 +70,7 @@ export class Vehicles {
     return {...seen,mesh:d,solid,glass,shadow,cast};
   }
   state(c:Vehicle):State{
-    let s=this.states.get(c.id);if(s)return s;const h=hash(c.id);
+    let s=this.states.get(c.id);if(s)return s;const h=hash(c.plate??c.id);
     s={drop:[0,0,0,0],nose:0,lay:0,rest:0,travel:h%100,x:0,z:0,y:0,yaw:0,speed:0,rise:0,heave:0,dive:0,lean:0,vh:0,vd:0,vl:0,live:false,door:0,other:0,ajar:0,brake:0,blink:0,seed:h%997/997,paint:new T.Color(),trim:new T.Color("#1c1d20"),ink:"",detail:-1,was:-1,fade:1,seen:0,level:0,gone:0};
     this.states.set(c.id,s);return s;
   }
@@ -133,7 +133,7 @@ export class Vehicles {
     if(board?.car===c.id&&board.side<0){s.other+=(wide-s.other)*swing;s.door-=s.door*swing}else{s.door+=(wide-s.door)*swing;s.other-=s.other*Math.min(1,dt*10)}frame.door=(board?.car===c.id&&board.side<0?s.other:s.door)*1.05;
     if(this.used>=this.rows)return;const kind=this.kind(c.model),l=this.pick(kind,fine,time,own?0:d);if(!l)return;
     // One degree of detail melts into the next, by the clock on the wall: a slow phone must not stretch it. After a leap of the lens there is nothing to melt from.
-    const at=l.mesh===kind.levels[2]?.mesh?2:l.mesh===kind.levels[1]?.mesh?1:0;if(s.detail!==at){s.was=time-s.seen<.2&&!this.cut?s.detail:-1;s.detail=at;s.fade=s.was<0?1:0}s.seen=time;s.fade=Math.min(1,s.fade+this.wall/.16);
+    const at=l.mesh===kind.levels[2]?.mesh?2:l.mesh===kind.levels[1]?.mesh?1:0;if(s.detail!==at){const born=s.detail<0&&!this.cut;s.was=time-s.seen<.2&&!this.cut?s.detail:-1;s.detail=at;s.fade=s.was<0&&!born?1:0}s.seen=time;s.fade=Math.min(1,s.fade+this.wall/(s.was<0?.7:.16));
     // Close by, every wheel finds the road for itself: up on the kerb, down in the gutter, hanging in the air.
     const near=wheels&&live&&fine===2&&!c.wet,ease=near?1-Math.exp(-dt*26):1;for(const [name,,[x,,z]] of l.mesh.joints)if(name.startsWith("Wheel")){
       let to=0;if(near){v.set(x,0,z).applyMatrix4(frame.at);const flat=v.y-heave-z*dive-x*sway;to=c.ground?clamp(game.world.floor(v.x,v.z,flat+.1,.3)-flat,-.13,.17):-.09}

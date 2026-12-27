@@ -15,6 +15,10 @@ test("the strip times itself between the arches",()=>{
   for(let i=0;i<60*40&&p.now;i++){const c=g.riding;run(1/60,()=>({y:1,sprint:true,x:Math.max(-1,Math.min(1,(c.x-28)*.05+c.yaw*2))}))}
   assert.ok(p.best.flat>5&&p.best.flat<30,`${p.best.flat}`);
 });
+test("nobody who is only driving down the strip is timed, and a run ends when he slows down",()=>{
+  for(const top of [13,30]){const {g,p,run}=make();g.cars=g.cars.filter(c=>!c.driver);const c=seat(g,"gold",{x:28,z:-520,y:1.4,yaw:0}),go=(s,want)=>run(s,()=>({y:c.vz<want?1:0,x:Math.max(-1,Math.min(1,(c.x-28)*.05+c.yaw*2))}));
+    go(7,top);assert.ok(c.z>-470,`only at ${c.z}`);assert.equal(p.now,top>20?"flat":"");assert.equal(!!p.text,top>20);go(12,6);assert.equal(p.now,"");run(.5);assert.equal(p.text,"")}
+});
 test("a jet-ski run ends when you step off, and leaves the buoys standing",()=>{
   const {g,p,run}=make(),b=p.buoys[0],s=g.cars.find(c=>c.model==="jetski");seat(g,s.id,{x:b.x,z:b.z-20,y:0,yaw:0});run(4,()=>({y:1}));assert.equal(p.now,"buoy");
   g.leave();run(.2);assert.equal(p.now,"");assert.equal(p.buoys.filter(o=>g.gone.has(o)).length,0);

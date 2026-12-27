@@ -15,7 +15,7 @@ export type Ring=Point&{y:number;yaw:number;taken:number;size:number};
 const start={x:28,z:-478},finish={x:28,z:290},canvas={x:84,z:-182};
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),near=(a:Point,b:Point,r:number)=>gap(a,b)<r;
 export class Games {
-  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];foe?:Actor;leap?:Point&{t:number};rest=false;heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;chase=0;lost=0;caught=0;seen=false;warned=0;last={id:"",score:0,at:-1};
+  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];foe?:Actor;leap?:Point&{t:number};rest=false;heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;slow=0;chase=0;lost=0;caught=0;seen=false;warned=0;last={id:"",score:0,at:-1};
   // Which hand she shows (1 is his left), from when until when, and how much breath he has left.
   pad={side:1,up:0,off:0,n:0,wind:1,puff:0,show:0};
   constructor(game:Game,best:Records={}){
@@ -57,10 +57,11 @@ export class Games {
   flat(){
     const g=this.game,h=g.hero,c=g.riding;
     if(this.now==="flat"){
-      if(!c||Math.abs(h.x-28)>75){this.end();return}
+      // Whoever slows down is only driving to the shops, and a clock would tell him nothing.
+      this.slow=c&&h.vz>9?0:this.slow+1/60;if(!c||Math.abs(h.x-28)>75||this.slow>2){this.end();return}
       this.show(this.time.toFixed(1),.4);
       if(h.z>finish.z&&Math.abs(h.x-28)<16){const t=Math.round(this.time*10)/10,top=this.record("flat",t,true);this.show(t.toFixed(1)+(top?" !":""),4);this.pay(250,top);this.end()}
-    }else if(!this.now&&c&&h.vz>9&&Math.abs(h.x-28)<13&&h.z>start.z&&h.z<start.z+6){this.now="flat";this.time=0;g.emit("start",h)}
+    }else if(!this.now&&c&&h.vz>16&&Math.abs(h.x-28)<13&&h.z>start.z&&h.z<start.z+6){this.now="flat";this.time=this.slow=0;g.emit("start",h)}
   }
   buoy(){
     const g=this.game,c=g.riding;

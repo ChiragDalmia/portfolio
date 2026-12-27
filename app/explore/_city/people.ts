@@ -40,20 +40,20 @@ export class People {
   constructor(scene:T.Scene,light:Light,renderer:T.WebGLRenderer,small:boolean,fine:boolean){this.light=light;this.small=small;this.fine=fine;this.press=new Press(renderer);this.plain=new Press(renderer,"flat");scene.add(this.group)}
   // The player's own body, small, before anything else. The rest of the town follows once the city is open.
   async open(){await Promise.all([this.learn("core"),this.bring("max",1,".s",true)])}
-  async learn(name:string){for(const m of readMoves(await once(this.files[name+".moves"],fetched)))this.moves.set(m.name,m)}
-  private async clothes(name:string,size:string,layers:number,tiny:boolean){const get=(key:string)=>tiny?take(key,picture):picture(key),[a,b]=await Promise.all([get(this.files[name+size+".color"]),get(this.files[name+size+".relief"])]);return (tiny?this.plain:this.press).press(a,b,layers)}
+  async learn(name:string,lane=0){for(const m of readMoves(await once(this.files[name+".moves"],k=>fetched(k,lane))))this.moves.set(m.name,m)}
+  private async clothes(name:string,size:string,tiny:boolean,lane:number){const get=(key:string)=>tiny?take(key,k=>picture(k)):picture(key,lane),[a,b]=await Promise.all([get(this.files[name+size+".color"]),get(this.files[name+size+".relief"])]);return (layers:number)=> (tiny?this.plain:this.press).press(a,b,layers)}
   // The player is seen from closer than anybody, so each layer of his pictures is a file of its own, twice as sharp. In one file they would be too tall for a phone.
-  private async suit(name:string,layers:number){const {press}=this,side=this.small?1024:2048,size=this.small?".m.":".",coat=press.pile(side,layers),relief=press.pile(side,layers);await Promise.all(Array.from({length:layers},async(_,i)=>{const [a,b]=await Promise.all(["color","relief"].map(k=>picture(this.files[name+size+i+"."+k])));await press.add(a,b,coat,relief,i)}));return {coat,relief}}
+  private async suit(name:string,layers:number){const {press}=this,side=this.small?1024:2048,size=this.small?".m.":".",coat=press.pile(side,layers),relief=press.pile(side,layers);await Promise.all(Array.from({length:layers},async(_,i)=>{const [a,b]=await Promise.all(["color","relief"].map(k=>picture(this.files[name+size+i+"."+k],2)));await press.add(a,b,coat,relief,i)}));return {coat,relief}}
   // Size "s" is the small one. The very first body is not squeezed, because that takes a shader of its own.
   async bring(name:string,copies:number,size:""|".s"|".m"="",tiny=false){
     if(!this.files[name+size+".body"])this.files={...(await current()).people,...first};
-    const body=this.files[name+size+".body"],packed=await(tiny?once(body,fetched):fetched(body)),fig=readFigure(packed),wear=await(name==="max"&&!tiny?this.suit(name,fig.layers):this.clothes(name,this.small?".s":size,fig.layers,tiny));if(this.gone)return;
+    const body=this.files[name+size+".body"],own=name==="max"&&!tiny,lane=own||this.casts.size>6?2:tiny?0:1,cloth=own?undefined:this.clothes(name,this.small?".s":size,tiny,lane);cloth?.catch(()=>{});const fig=readFigure(await(tiny?once(body,k=>fetched(k)):fetched(body,lane))),wear=cloth?await (await cloth)(fig.layers):await this.suit(name,fig.layers);if(this.gone)return;
     this.seat(name,new Cast(fig,this.light,wear,copies,this.fine));
   }
   private seat(name:string,c:Cast){this.drop(name);this.casts.set(name,c);this.figures.set(name,c.fig);this.group.add(c.group);this.casters.push(...c.meshes as unknown as Caster[])}
   private drop(name:string){const c=this.casts.get(name);if(!c)return;const gone=new Set<unknown>(c.meshes);this.casters=this.casters.filter(o=>!gone.has(o));c.dispose();this.casts.delete(name)}
   // Everything that was left out of the first picture.
-  async rest(){this.files={...(await current()).people,...first};await Promise.all([this.bring("max",1,this.small?".m":""),this.learn("fem"),this.learn("acts")])}
+  async rest(){this.files={...(await current()).people,...first};await Promise.all([this.bring("max",1,this.small?".m":""),this.learn("fem",1),this.learn("acts",2)])}
   soul(id:string,cast:string,seed:number){let s=this.souls.get(id);if(!s||s.cast!==cast){const old=s;s=new Soul(cast,seed);if(old){s.phase=old.phase;s.feet.fresh=true}this.souls.set(id,s)}return s}
   // One body, one step on from where it was.
   carry(b:Soul,g:Going,dt:number,time:number,floor:(x:number,z:number,y:number)=>number,near=true){

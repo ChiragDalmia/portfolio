@@ -14,10 +14,10 @@ export const k=Math.min(span.x/(easternmost-west),span.z/(southern-north)),left=
 export const onto=(p:Point)=>[left+(p.x-west)*k,top+(p.z-north)*k] as const;
 // Name, spot, and the side of its dot with room for the name. Games are drawn hollow. An upright phone leaves out the ones marked small.
 type Named=[name:string,at:string|Point,side:"n"|"s"|"e"|"w",game?:boolean,small?:boolean];
-export const places:Named[]=[["PELICAN PIER","wheel","e"],["SUGAR HILL","mansion","n"],["CROWN TOWER","tower","w"],["NANA BOLT","garage","s"],["MARINA","ferro","e"],["AIRFIELD","hangar","n"],["SAFE ENOUGH","school","w"],["FILM SET",{x:-128,z:337},"n"],["FREIGHT YARD",{x:-143,z:470},"s"],["DRIVE-IN",{x:-338,z:60},"n"],["MANGO RECORDS",{x:-106,z:-119},"e",false,true],["YACHT","yacht","n"],["BOWLING","bowling","e",true],["BOXING","ring","e",true],["LONG JUMP","jump","s",true],["FLAT OUT","flat","n",true],["BUOY RUN","buoys","n",true]];
+export const places:Named[]=[["PELICAN PIER","wheel","e"],["SUGAR HILL","mansion","n"],["CROWN TOWER","tower","w"],["NANA BOLT","garage","n"],["MARINA","ferro","e"],["AIRFIELD","hangar","n"],["CONE COURSE","school","w",true],["FILM SET",{x:-128,z:337},"n"],["FREIGHT YARD",{x:-143,z:470},"n"],["DRIVE-IN",{x:-338,z:60},"n"],["MANGO RECORDS",{x:-106,z:-119},"e",false,true],["YACHT","yacht","n"],["BOWLING","bowling","e",true],["BOXING","ring","e",true],["LONG JUMP","jump","s",true],["FLAT OUT","flat","n",true],["BUOY RUN","buoys","n",true],["BEACH HUTS",{x:56,z:-394},"w"]];
 export const spot=(plan:Plan,at:string|Point):Point|undefined=>typeof at==="string"?plan.spots[at]:at;
 // Where each game you can hold a record in is played.
-export const venues={bowl:"bowling",box:"ring",air:"jump",flat:"flat",buoy:"buoys"} as const;
+export const venues={bowl:"bowling",box:"ring",air:"jump",flat:"flat",buoy:"buoys",cones:"school"} as const;
 // A pin, called after the place it is in, and a name as it was last put on the paper.
 export type Pin=Point&{name:string;at?:boolean};
 export type Name={text:string;x:number;y:number;w:number;h:number;px:number;at?:Point};

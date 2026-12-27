@@ -14,7 +14,7 @@ function land(t:Town,p:Point){
 }
 type Berth=Pick<Save,"at"|"how">;
 export function berth(t:Town,old?:Point):Berth|undefined{
-  const g=t.game,h=g.hero,d=t.room?.door,w=g.world,at=(p:Point&{y:number;yaw?:number},how?:Save["how"]):Berth=>({at:{x:p.x,y:p.y,z:p.z,yaw:p.yaw??h.yaw},how});
+  const g=t.game,h=g.hero,d=t.room&&t.doors[t.room.door.id],w=g.world,at=(p:Point&{y:number;yaw?:number},how?:Save["how"]):Berth=>({at:{x:p.x,y:p.y,z:p.z,yaw:p.yaw??h.yaw},how});
   if(d)return at(d);
   const c=g.riding,floor=w.floor(h.x,h.z,h.y+.5),sea=shore(h.x,h.z)<1&&floor<.3;
   if(!sea&&h.ground&&h.y<40&&(h.state==="foot"||h.state==="ride"))return at(h);

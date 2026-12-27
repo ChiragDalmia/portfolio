@@ -50,7 +50,7 @@ def make(lod=0):
     for back in(False,True):bumper(c,.42,.07,"white",back,1.6,.50)
     for s in(-1,1):
         if lod<2:m.add(tube([(s*.98,1.30,2.46),(s*1.16,1.36,2.62),(s*1.22,1.44,2.62)],.014,[6,4][lod],bend=[7,4][lod]),"black")
-        m.add(soft((s*1.24,1.55,2.62),(.17,.30,.09),[4,2,1][lod],3.4),"black")
+        g=soft((s*1.24,1.55,2.62),(.17,.30,.09),[4,2,1][lod],3.4);m.add(g if lod<2 else reach(g,(s*1.24,1.55,2.62),(s*.98,1.33,2.48)),"black")
         if lod<2:m.add(box((s*1.24,1.55,2.573),(.135,.25,.006),.002),"mirror")
     # On the roof: a cooler, a vent, a rolled awning on the kerb side and a ladder up the back.
     m.add(soft((0,2.83,-.9),(.80,.20,1.05),[6,3,1][lod],5),"white");m.add(soft((0,2.77,.55),(.56,.10,.56),[4,2,1][lod],6),"white")

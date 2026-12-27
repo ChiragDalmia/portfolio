@@ -5,6 +5,7 @@ import test from "node:test";
 import {build} from "esbuild";
 import {works} from "../city/guide.ts";
 import {plan} from "../city/plan.ts";
+import {props} from "../city/props.ts";
 import {specs} from "../city/ride.ts";
 import {shape} from "../city/shape.ts";
 import {Town} from "../city/town.ts";
@@ -145,4 +146,37 @@ test("whoever waits behind his bike does not push the camera into his back",()=>
     const l=camera(0,{aspect:.46,seconds:2});far[model]=Math.hypot(l.x-hero.x,l.z-hero.z);game.leave();if(e)game.cars.splice(game.cars.indexOf(e),1);
   }
   for(const [m,d] of Object.entries(far))assert.ok(d>far[""]*.9,m+" leaves "+d.toFixed(1)+" m of "+far[""].toFixed(1));
+});
+test("the lens stays out of the arches, the lamps, the trunks and the stalls, and nothing slim fills the screen",()=>{
+  let seen=0;const bad=[];
+  // The feet of the arch at the start of the strip are as solid as they look.
+  for(const x of [16.6,39.4])for(const z of [-478,462])assert.ok(world.hit(x,z,.3,1.2,1.7),`the foot of the arch at ${x}, ${z} is air`);
+  stand(40.6,-474);for(const yaw of [0,.1,.2,.3,.4,.5])for(const aspect of [1.6,.46]){const l=camera(yaw,{aspect});assert.ok(Math.abs(l.x-39.4)>.6||Math.abs(l.z+478)>.6,"inside the foot of the arch, looking "+yaw)}
+  for(const kind of ["lamp","palm","tree","stall","signal","board","pump"])for(const p of city.props.filter(p=>p.kind===kind).slice(0,14))for(let k=0;k<4;k++){
+    const [r,tall]=props[kind],R=r*p.size;for(const far of [2,2.6,3.2,3.8,4.4,5])for(const aspect of [1.6,.46]){
+      const a=k*Math.PI/2+.3,x=p.x+Math.sin(a)*(far+R),z=p.z+Math.cos(a)*(far+R);if(!stand(x,z)||Math.abs(hero.y-p.y)>.8||game.near(x,z).some(o=>Math.hypot(o.x-x,o.z-z)<props[o.kind][0]*o.size+.33))continue;
+      const l=camera(a,{aspect}),ex=p.x-l.x,ez=p.z-l.z,f=ex*Math.sin(l.yaw)+ez*Math.cos(l.yaw),side=Math.abs(ex*Math.cos(l.yaw)-ez*Math.sin(l.yaw));if(l.y>p.y+tall*p.size)continue;seen++;
+      if(Math.hypot(ex,ez)<R+.2||f>0&&f<.9&&side<R+.2)bad.push(`${kind} ${far} m behind him at ${p.x.toFixed()},${p.z.toFixed()} aspect ${aspect}`);
+    }}
+  assert.ok(seen>900,"seen "+seen);assert.ok(bad.length<=seen*.01,bad.length+" of "+seen+": "+bad.slice(0,10).join("; "));
+});
+test("a car that stops behind him never fills the picture: the lens comes in or goes up, without a jump",()=>{
+  const old=game.cars;for(const model of ["pickup","sedan","comet"])for(const gap of [.6,1.2,1.8,2.4,3.2])for(const aspect of [1.6,.46]){
+    stand(28,-330);game.cars=[];const s=specs[model],l=camera(0,{seconds:1.5,aspect}),c=game.car("lens tail",model,28,-330-gap-s.spots.at(-1)-s.r-9,0,"#fff",hero.y);let most=0;
+    for(let i=0;i<260;i++){const was=[l.x,l.y,l.z];c.vz=i<60?9:0;c.z+=c.vz/60;l.update(game,1/60,aspect,false);most=Math.max(most,Math.hypot(l.x-was[0],l.y-was[1],l.z-was[2]))}
+    // How much of the picture is that car.
+    let n=0,hit=0;const t=Math.tan(l.fov*Math.PI/360);for(let i=-4;i<=4;i++)for(let j=-8;j<=8;j++){
+      const u=i/4.5*t*aspect,v=j/8.5*t,cp=Math.cos(l.pitch),sp=Math.sin(l.pitch),dy=v*cp-sp,dz=cp+v*sp,dx=-u;n++;
+      let from=.2,to=40;for(const [p,d,m] of [[l.x-c.x,dx,s.r],[l.z-c.z,dz,s.spots.at(-1)+s.r],[l.y-c.y-s.tall/2,dy,s.tall/2]]){const a=(-m-p)/(d||1e-6),b=(m-p)/(d||1e-6);from=Math.max(from,Math.min(a,b));to=Math.min(to,Math.max(a,b))}if(from<to)hit++}
+    const what=`${model}, ${gap} m behind him, aspect ${aspect}`;assert.ok(hit/n<.36,`${what}: ${(hit/n*100).toFixed()}% of the picture is car`);assert.ok(most<.35,`${what}: jumped ${most.toFixed(2)} m`);
+    const look=Math.atan2(l.y-hero.y-1,Math.hypot(l.x-hero.x,l.z-hero.z))-l.pitch;assert.ok(Math.abs(look)<l.fov*Math.PI/360*.8,what+": he is out of the picture");
+    game.cars=old;
+  }
+});
+test("backing up at a crawl the camera stays behind, on two wheels, on the water and in a car",()=>{
+  for(const [model,v] of [["moto",1.4],["jetski",1.4],["launch",1.4],["hatch",3.9],["hatch",7]]){
+    const old=game.cars;game.cars=[];const at=/jet|lau/.test(model)?[330,0]:[28,-330],c=game.car("lens back",model,at[0],at[1],0,"#fff");c.driver="hero";Object.assign(hero,{ride:c.id,state:"ride",x:c.x,y:c.y,z:c.z,yaw:0});const l=camera(0,{seconds:1});
+    c.vz=hero.vz=-v;hero.vx=c.vx=.02;let most=0;for(let i=0;i<60;i++){c.z=hero.z-=v/60;l.update(game,1/60,1.6,false);most=Math.max(most,Math.abs(l.yaw))}
+    assert.ok(most<.2,`${model} at ${v} m/s: the camera went round by ${most.toFixed(2)}`);hero.ride="";hero.state="foot";hero.vz=hero.vx=0;game.cars=old;
+  }
 });

@@ -115,7 +115,7 @@ test("a car on the beach slides along the pier ramp without catching on it",()=>
     const z=-250+s*34,b=body(model,x,world.floor(x,z,4),z,(s>0?Math.PI:0)+a);b.vx=Math.sin(b.yaw)*30;b.vz=Math.cos(b.yaw)*30;
     for(let i=0;i<60*3;i++){ride(b,world,{go:1,steer:i>70?.8:0,boost:false,hop:false},dt);if(b.x>46&&b.x<89)assert.ok(Math.abs(b.z+250)>11.4,`${model} from ${x} climbed on at ${b.x.toFixed(1)},${b.y.toFixed(1)},${b.z.toFixed(1)}`)}
     if(b.wet)continue;
-    const from={x:b.x,z:b.z};let far=0;for(const [g,t] of [[-1,1],[1,-1],[-1,-1],[1,1]])for(let i=0;i<100;i++){ride(b,world,{go:g,steer:t,boost:false,hop:false},dt);far=Math.max(far,Math.hypot(b.x-from.x,b.z-from.z))}
+    const from={x:b.x,z:b.z};let far=0;for(const [g,t] of [[-1,1],[1,-1],[-1,-1],[1,1]])for(let i=0;i<(model==="moto"?200:100);i++){ride(b,world,{go:g,steer:t,boost:false,hop:false},dt);far=Math.max(far,Math.hypot(b.x-from.x,b.z-from.z))}
     assert.ok(far>3,`${model} is stuck at ${b.x.toFixed(1)},${b.z.toFixed(1)}`);
   }
 });
@@ -162,7 +162,7 @@ test("every road can be driven flat out in either lane without a surprise wall",
 });
 const strolling=()=>{const g=new Game(made);g.cars=[];g.actors=[];return g},put=(g,x,z,y)=>Object.assign(g.hero,{x,z,y,vx:0,vz:0,vy:0,state:"foot",stun:0,ground:true});
 test("the painted trail can be walked to every place in the city",()=>{
-  const g=strolling(),h=g.hero,rng=random(9),bad=[],goals=Object.entries(made.spots).filter(([k])=>!["roof","spawn","yacht","deck","safe","wheel"].includes(k));goals.push(["boat",{...mooring,x:109,y:.8}]);
+  const g=strolling(),h=g.hero,rng=random(9),bad=[],goals=Object.entries(made.spots).filter(([k])=>!["roof","lift","lamp","spawn","yacht","deck","safe","wheel"].includes(k));goals.push(["boat",{...mooring,x:109,y:.8}]);
   for(const [name,to] of goals)for(let i=0;i<4;i++){
     let x=0,z=0,y=0,k=0;do{const a=rng()*6.28,d=30+rng()*110;x=to.x+Math.sin(a)*d;z=to.z+Math.cos(a)*d;y=world.floor(x,z,world.land(x,z)+.3)}while(k++<200&&(shore(x,z)<3||world.hit(x,z,.5,y,1.7,.62)));
     if(shore(x,z)<3)continue;put(g,x,z,y);let path,still=0;

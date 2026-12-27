@@ -225,11 +225,14 @@ def pedals(m,x,y,z):
 
 def mirror(m,at,level,stuff="paint",joint="DoorL",wide=.19,high=.115,foot=(-.07,-.075,.0)):
     """A door mirror on its foot."""
-    x,y,z=at;u=spin(y=-8);m.add(moved(soft((0,0,.012),(wide,high,.13),[6,3,1][level],3.2,lambda p:np.c_[p[:,0],p[:,1]*(1-.18*(p[:,0]>0)*p[:,0]/(wide/2)),p[:,2]*np.where(p[:,2]<0,.55,1)]),at,u),stuff,joint,True)
+    x,y,z=at;fx,fy,fz=foot;u=spin(y=-8);g=moved(soft((0,0,.012),(wide,high,.13),[6,3,1][level],3.2,lambda p:np.c_[p[:,0],p[:,1]*(1-.18*(p[:,0]>0)*p[:,0]/(wide/2)),p[:,2]*np.where(p[:,2]<0,.55,1)]),at,u)
+    # From far off the mirror and its foot are one block that narrows towards the car.
+    if level==2:g=reach(g,at,(x+max(-.24,fx*2.9),y+fy*1.2,z+fz))
+    m.add(g,stuff,joint,True)
     if level==2:return
     m.add(moved(slab(rect(-wide*.36,-high*.30,wide*.36,high*.30).buffer(.014,quad_segs=2),.004,.001,lambda q:np.stack([-q[:,0],q[:,1],-.033-q[:,2]],-1)),at,u),"mirror",joint,True)
     if level==0:m.add(moved(slab(rect(-wide*.36,-high*.30,wide*.36,high*.30).buffer(.020,quad_segs=2),.004,.001,lambda q:np.stack([-q[:,0],q[:,1],-.029-q[:,2]],-1)),at,u),"black",joint,True)
-    fx,fy,fz=foot;m.add(loft([[(x+fx+a*.02-.03,y+fy+.01*b-.01,z+fz+.05*c+.02) for a,b,c in((-1,-1,-1),(-1,-1,1),(1,1,1),(1,1,-1))],[(x-wide*.28+a*.02,y-high*.32+.01*b,z+.03*c+.02) for a,b,c in((-1,-1,-1),(-1,-1,1),(1,1,1),(1,1,-1))]],True,True,40),"black",joint,True)
+    m.add(loft([[(x+fx+a*.02-.03,y+fy+.01*b-.01,z+fz+.05*c+.02) for a,b,c in((-1,-1,-1),(-1,-1,1),(1,1,1),(1,1,-1))],[(x-wide*.28+a*.02,y-high*.32+.01*b,z+.03*c+.02) for a,b,c in((-1,-1,-1),(-1,-1,1),(1,1,1),(1,1,-1))]],True,True,40),"black",joint,True)
 def wiper(car,a,b,pivot,level):
     """An arm and a blade that lie on the windscreen."""
     if level:return

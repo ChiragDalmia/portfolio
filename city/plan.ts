@@ -26,7 +26,8 @@ const stucco=["#d3aa7e","#b9735c","#dfcaa0","#93a69d","#c79a8d","#a3aebd","#cfb5
 const glassy=["#4b6b7a","#cdbfa9","#6f8f92","#4c5f78","#c9a093"];
 const homes=["#ead9bd","#cbd6cb","#dfbfae","#d5d8df","#efe9dc","#dfc999"];
 const leaves=["#67833f","#748f4a","#5b7640","#7f9650","#8b9558","#6e8848"],shrubs=["#5f7c42","#6f8a4c","#84915a","#5a743f"];
-const hotels=["The Conch","Starfish","La Brisa","The Avalon Bay","Coral Court","The Tide","Hotel Papaya","The Sunset 8","Casa Neón","The Lido","Saltwater","The Gull"];
+// Twelve names that stand once each, and then a first and a last name that never meet twice. The third one is for sale.
+const hotels=["The Conch","Starfish","The Sunset 8","The Avalon Bay","Coral Court","The Tide","Hotel Papaya","La Brisa","Casa Neón","The Lido","Saltwater","The Gull"],first=["Hotel","Casa","Villa","The"],last=["Mambo","Luna","Marlin","Heron","Verano","Coco","Osprey","Flotilla","Rumba","Mirage","Regatta","Sol","Palma","Snapper","Lima","Pelican","Manatee","Amor","Dolphin","Rosa","Tangerine"];
 const shops=["Mango Records","Hot Dang Dogs","Wax & Fin","Taco Volcano","Pawn of the Tide","Cup O' Sun","Lucky Laundry","Neon Nails","Big Fish Sushi","Bao Down","Needle Drop","Rent-a-Raft","Dr. Donut","Cash 4 Clams","Snorkel Shack","The Pickle Bar","Flip Flop Shop","Guava Grill","Tiki Tattoo","Paradise Pawn"];
 export type Work={id:string;title:string};
 
@@ -110,7 +111,7 @@ export function plan(works:Work[]=[]):Plan{
 
   // Buildings with a place of their own, put down before anything else can take the ground.
   const tower=raise("crown",71,176,36,36,112,-Math.PI/2,"#e0b04a","Crown Tower");
-  spot("roof",71,176,-Math.PI/2,tower.base+tower.h);spot("tower",38,176,Math.PI/2);
+  spot("roof",71,176,-Math.PI/2,tower.base+tower.h);spot("lift",83.4,176,-Math.PI/2,tower.base+tower.h);spot("tower",38,176,Math.PI/2);
   sign("CROWN",71-18.3,tower.base+92,176,-Math.PI/2,6,"#ffd873",2);sign("CROWN",71,tower.base+tower.h+7.4,176-16.9,Math.PI,6,"#ffd873",2);
   const garage={x:-262,z:402};
   raise("garage",garage.x,garage.z,26,20,8.6,Math.PI,"#e8694f","Nana Bolt's",false);
@@ -124,7 +125,9 @@ export function plan(works:Work[]=[]):Plan{
   kicker(hill.x+32,hill.z-9,Math.PI/2,13,26,8.5,top-.5);
   sign("CASA PALOMAR",hill.x-5.8,top+8.1,hill.z+2,Math.PI/2,1.9,"#24304a",0);hold(hill.x+8,hill.z,34);
   raise("shack",82,-279,12,9,4.6,-Math.PI/2,"#33a7a0","Moxie's",true);sign("MOXIE'S SURF",75.4,street+4.9,-279,-Math.PI/2,1.5,"#ffe08a",1.2,"#d5443c");
-  raise("lighthouse",430,66,9,9,30,0,"#f4efe2","Lantern Light");
+  // It narrows as it goes up, so that he can stand outside the lamp and lean over a rail.
+  const lamp=raise("lighthouse",430,66,9,9,30,0,"#f4efe2","Lantern Light",false),tall=(w:number,from:number,to:number,kind:Block["kind"]="wall")=>block(kind,430,66,w,w,0,lamp.base+from,lamp.base+to);
+  tall(9,-3,5);for(let i=1;i<5;i++)tall(7.4-i*.7,i*5,i*5+5);tall(7.4,25.1,25.6,"deck");tall(3,25.6,30);for(let i=0;i<4;i++)block("rail",430+Math.sin(i*Math.PI/2)*3.6,66+Math.cos(i*Math.PI/2)*3.6,.2,7.4,(i+1)*Math.PI/2,lamp.base+25.6,lamp.base+26.7);spot("lamp",428.1,68.7,-Math.PI/2,lamp.base+25.6);
   raise("hangar",447,-98,22,18,8,Math.PI/2,"#7a9fd6","Ferro Air");spot("hangar",464,-98,Math.PI/2);sign("FERRO AIR",458.3,ground(447,-98)+6.2,-98,Math.PI/2,2,"#fff0c2",1);
   spot("ferro",118,382,0);
   // The yacht: a low stern to board from, a stair as wide as the deck up to the safe, and another from the bow.
@@ -186,7 +189,7 @@ export function plan(works:Work[]=[]):Plan{
     if(hi-lo>.8)return;
     const turned=Math.abs(Math.sin(yaw))>.5,fw=turned?d:w,fd=turned?w:d,f=(k:number)=>offset({x,z},yaw,0,fd/2+k);
     if(style==="deco"){
-      const name=hotels[buildings.length%hotels.length],tall=13+Math.floor(rng()*4)*3.4,b=raise("deco",x,z,fw,fd,tall,yaw,pick(deco),name),neon=pick(["#ff5fa8","#4fe3ff","#ffd34a","#ff9a5c"]),q=f(1.1);
+      const n=buildings.filter(b=>b.style==="deco").length,name=hotels[n]??first[n%4]+" "+last[n%21],tall=13+Math.floor(rng()*4)*3.4,b=raise("deco",x,z,fw,fd,tall,yaw,pick(deco),name),neon=pick(["#ff5fa8","#4fe3ff","#ffd34a","#ff9a5c"]),q=f(1.1);
       sign(name.toUpperCase(),q.x,b.base+5.6,q.z,yaw,1.55,neon,2.4);glows.push({...f(5),y:3,color:neon,r:13});
     }else if(style==="shop"){
       const name=shops[buildings.length%shops.length],b=raise("shop",x,z,fw,fd,7.4+Math.floor(rng()*4)*3.3,yaw,pick(stucco),name),q=f(.78);
@@ -378,6 +381,8 @@ export function plan(works:Work[]=[]):Plan{
   for(let i=blocks.length;i--;){const b=blocks[i];if(b.kind==="wall"&&b.w<.1)blocks.splice(i,1)}
   // Nothing stands on a doorstep.
   for(const b of buildings)if(b.name){const p=step(b);for(let i=list.length;i--;)if(Math.hypot(list[i].x-p.x,list[i].z-p.z)<1.7&&!placed.has(list[i]))list.splice(i,1)}
+  // The feet of the two arches over the strip. The picture draws them, and nobody walks through them.
+  for(const z of [-478,462])for(const s of [-1,1])blocks.push({kind:"wall",x:28+s*11.4,z,w:.8,d:.8,yaw:0,base:ground(28+s*11.4,z)-.2,top:11.2,rise:0});
   blocks.push(...footings(blocks,ground));
   // Roads too narrow or too high for a lamp post have a lantern on a short post at the edge.
   for(const t of tracks)if(t.way.kind==="bridge"||t.way.kind==="hill"||t.way.kind==="track")for(let s=18,i=0;s<t.length-14;s+=17,i++){

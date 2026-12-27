@@ -104,7 +104,7 @@ test("a parcel is carried in his arms to somebody who waits at the door, and his
 });
 test("a reload puts him back behind the same wheel, at the same hour, in the same rain",()=>{
   const {town,b,g}=start({hour:21});put(g,{x:30,z:-150});const c=g.car("mine","coupe",30,-150,0,"#ff7fa5");g.enter(c);b.wait(1.5);Object.assign(town.sky,{wet:true,next:1e9,air:{wet:1,rain:.7,fog:.1}});b.wait(.1);
-  const left=structuredClone(town.save());assert.deepEqual(left.ride,{model:"coupe",color:"#ff7fa5"});assert.equal(left.rain,.7);
+  const left=structuredClone(town.save());assert.deepEqual(left.ride,{model:"coupe",color:"#ff7fa5",plate:"mine"});assert.equal(left.rain,.7);
   const next=new Town(city,left);put(next.game,g.hero);next.arrive(left.ride);const r=next.game.riding;assert.deepEqual([r?.model,r?.color,next.sky.wet],["coupe","#ff7fa5",true]);assert.equal(next.game.hero.board,undefined);assert.ok(!next.game.cars.some(o=>o!==r&&Math.hypot(o.x-r.x,o.z-r.z)<4),"something stands in it");
   g.leave(true);b.wait(1);assert.equal(town.save().ride,undefined);
 });

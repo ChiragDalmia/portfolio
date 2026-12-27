@@ -20,15 +20,15 @@ export async function current(signal?:AbortSignal):Promise<Manifest> {
 }
 // One van for everything, so it knows how much is still on the road.
 export const van=new Delivery();
-export const bring=<T>(key:string,open:(body:Response)=>Promise<T>)=>van.bring(address(key),weights[key]??0,open);
+export const bring=<T>(key:string,open:(body:Response)=>Promise<T>,lane=0)=>van.bring(address(key),weights[key]??0,open,lane);
 // What the first picture needs sets off together, before the game that asks for it has arrived.
 const sent=new Map<string,Promise<unknown>>();
 export function once<T>(key:string,open:(key:string)=>Promise<T>){let p=sent.get(key) as Promise<T>|undefined;if(!p){p=open(key);sent.set(key,p);p.catch(()=>sent.delete(key))}return p}
 // A picture is let go once the graphics card has it, so it is handed over only once. The next one to ask gets a fresh copy.
 export function take<T>(key:string,open:(key:string)=>Promise<T>){const p=once(key,open);sent.delete(key);return p}
-export const picture=(key:string)=>bring(key,async r=>createImageBitmap(await r.blob(),{premultiplyAlpha:"none",colorSpaceConversion:"none"}));
-export function send(){void traffic().catch(()=>{});for(const key of Object.values(first))void once<unknown>(key,key.endsWith(".avif")?picture:fetched).catch(()=>{})}
-export const fetched=(key:string)=>bring(key,r=>new Response(r.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+export const picture=(key:string,lane=0)=>bring(key,async r=>createImageBitmap(await r.blob(),{premultiplyAlpha:"none",colorSpaceConversion:"none"}),lane);
+export function send(){void traffic().catch(()=>{});for(const key of Object.values(first))void once<unknown>(key,key.endsWith(".avif")?k=>picture(k):k=>fetched(k)).catch(()=>{})}
+export const fetched=(key:string,lane=0)=>bring(key,r=>new Response(r.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),lane);
 // A vehicle is put together a part at a time between frames. The ones for the first picture are not kept waiting.
 async function assemble(file:Uint8Array,haste:boolean):Promise<CarMesh>{
   const job=readCar(file);for(let end=performance.now()+3;;){const r=job.next();if(r.done)return r.value;if(!haste&&performance.now()>end){await new Promise(done=>setTimeout(done));end=performance.now()+3}}
@@ -39,7 +39,7 @@ const list=(key:string)=>once(key,async()=>new Map([...carList(new Uint8Array(aw
 export const traffic=()=>list(cars.first);
 // One vehicle in one degree of detail. What fails to arrive is asked for again the next time.
 export const car=(name:string,how:Detail):Promise<CarMesh>=>once(name+"."+how,async()=>{
-  if(how!=="far")return assemble(new Uint8Array(await fetched(cars[how][name])),false);
+  if(how!=="far")return assemble(new Uint8Array(await fetched(cars[how][name],2)),false);
   const l=await traffic();return assemble(l.get(name)??(await list(cars.rest)).get(name)!,l.has(name));
 });
 // Whether a vehicle can be drawn from what came first, before anything else is sent for.

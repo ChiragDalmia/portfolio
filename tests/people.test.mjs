@@ -5,8 +5,10 @@ import {createRequire} from "node:module";
 import test from "node:test";
 import {build} from "esbuild";
 import {words} from "../city/cast.ts";
+import {idle} from "../city/game.ts";
 import {works} from "../city/guide.ts";
 import {mounts} from "../city/garage.ts";
+import {shore} from "../city/land.ts";
 import {residents} from "../city/missions.ts";
 import {plan} from "../city/plan.ts";
 import {Town} from "../city/town.ts";
@@ -107,6 +109,14 @@ test("on a sunbed the back lies on the rest, the head on the pillow, and nobody 
       // How far a bone is from the slats of the back, as tools/art/things.mjs builds them, and how far up them.
       const off=i=>{const [,y,z]=at(i);return (y-.33)*Math.cos(.86)+(z+.32)*Math.sin(.86)},along=i=>{const [,y,z]=at(i);return (y-.33)*Math.sin(.86)-(z+.32)*Math.cos(.86)};
       for(const [i,least,most] of [[3,.16,.24],[HEAD,.17,.27]])assert.ok(off(i)>least&&off(i)<most,c+": bone "+i+" is "+off(i).toFixed(2)+" m from the slats");assert.ok(along(HEAD)>.5&&along(HEAD)<.72,c+": the head is "+along(HEAD).toFixed(2)+" m up the back");for(const f of FOOT)assert.ok(at(f)[1]>.38&&at(f)[1]<.62)}
+  }
+});
+test("when the sun goes or rain falls the people on the sand get up and walk home, in front of him too",()=>{
+  const swim=new Set(["surfer","lifeguard","gym","yogi","bather"]);
+  for(const night of [true,false]){
+    const t=new Town(city),{game:g,sky}=t,h=g.hero;Object.assign(h,{x:84,z:-300,y:g.world.floor(84,-300,60)});sky.next=1e9;sky.hour=night?18.4:14;let jump=0;
+    const go=s=>{for(let i=0;i<s*60;i++){const was=new Map(g.actors.filter(a=>Math.hypot(a.x-h.x,a.z-h.z)<20&&a.state!=="drive").map(a=>[a,[a.x,a.z,a.kind]]));t.step(1/60,{...idle,view:0});g.events.length=0;for(const [a,[x,z,kind]] of was)if(Math.hypot(a.x-x,a.z-z)>1||a.kind!==kind)jump++}},on=()=>g.actors.filter(a=>Math.hypot(a.x-h.x,a.z-h.z)<60&&shore(a.x,a.z)<80&&a.y<3&&!a.fixed&&swim.has(a.kind)).length;
+    go(2);jump=0;const day=on();assert.ok(day>7,"only "+day);if(!night)sky.air={wet:1,rain:.8,fog:.1};go(150);assert.ok(on()<=day*.2,on()+" of "+day+" are still in swimwear on the sand "+(night?"at "+sky.hour.toFixed(1):"in the rain"));assert.equal(jump,0,"somebody changed or vanished beside him");
   }
 });
 test("nobody walks about in swimwear at night, in the rain or away from the sand",async()=>{

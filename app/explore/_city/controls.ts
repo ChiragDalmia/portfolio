@@ -10,7 +10,7 @@ type Host={
   // The next station on the car radio.
   tune:()=>void;
 };
-type Finger={side:"move"|"look";x:number;y:number;x0:number;y0:number;far:number};
+type Finger={side:"move"|"look";x:number;y:number;x0:number;y0:number;far:number;turned?:boolean};
 const arrows:Record<string,string>={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",ShiftRight:"run",KeyF:"door"},air=["veer","slow"];
 const steers=["up","down","left","right","run"];
 // What a key does while a panel is up.
@@ -24,8 +24,8 @@ export class Controls {
   constructor(el:HTMLCanvasElement,host:Host){
     this.el=el;this.host=host;const o={signal:this.off.signal};
     addEventListener("keydown",this.key,o);addEventListener("keyup",this.up,o);addEventListener("blur",this.clear,o);
-    // A thumb that was down when the phone turned is no longer where it was. It lets go, and the next move starts a new stick.
-    matchMedia("(orientation:portrait)").addEventListener("change",this.clear,o);
+    // The glass turned under a thumb that never let go, so only the numbers moved: its next move says how far.
+    matchMedia("(orientation:portrait)").addEventListener("change",()=>{for(const f of this.fingers.values())f.turned=true},o);
     el.addEventListener("pointerdown",this.press,o);addEventListener("pointermove",this.move,o);addEventListener("pointerup",this.lift,o);addEventListener("pointercancel",this.cancel,o);
     document.addEventListener("pointerlockchange",this.lock,o);document.addEventListener("visibilitychange",()=>{if(document.hidden)this.clear()},o);
     addEventListener("pointerup",e=>{if(e.pointerType!=="touch")this.down.delete("click")},o);addEventListener("gamepaddisconnected",()=>{this.pad.clear();this.axes=[0,0,0,0];this.buttons=[]},o);el.addEventListener("contextmenu",e=>e.preventDefault(),o);
@@ -88,10 +88,8 @@ export class Controls {
     const s=this.host.settings(),flip=s.invert?-1:1;
     if(e.pointerType==="touch"){
       if(this.paper?.id===e.pointerId){this.host.aim(...this.at(e));return}
-      const f=this.fingers.get(e.pointerId);if(!f){if(e.target===this.el&&!this.host.reading()&&!this.host.panel())this.rest(e);return}const dx=e.clientX-f.x,dy=e.clientY-f.y;f.far=Math.max(f.far,Math.hypot(e.clientX-f.x0,e.clientY-f.y0));
-      if(f.side==="look"){
-        f.x=e.clientX;f.y=e.clientY;if(f.far>9)this.host.look(-dx*.0062*s.look,dy*.0042*s.look*flip);return;
-      }
+      const f=this.fingers.get(e.pointerId);if(!f){if(e.target===this.el&&!this.host.reading()&&!this.host.panel())this.rest(e);return}if(f.turned){f.x0+=e.clientX-f.x;f.y0+=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;f.turned=false}const dx=e.clientX-f.x,dy=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;f.far=Math.max(f.far,Math.hypot(e.clientX-f.x0,e.clientY-f.y0));
+      if(f.side==="look"){if(f.far>9)this.host.look(-dx*.0062*s.look,dy*.0042*s.look*flip);return}
       // The stick floats under the thumb and follows it past the rim.
       const r=52,x=e.clientX-f.x0,y=e.clientY-f.y0,d=Math.hypot(x,y);this.stick={x:clamp(x/r,-1,1),y:clamp(-y/r,-1,1),run:d>r*1.35,push:-y>r*1.35};if(d>r*1.8){f.x0+=x*(1-r*1.8/d);f.y0+=y*(1-r*1.8/d)}return;
     }
@@ -107,7 +105,7 @@ export class Controls {
     if(paper?.id===e.pointerId){this.paper=undefined;if(this.host.live()&&this.host.reading()&&Math.hypot(e.clientX-paper.x,e.clientY-paper.y)<14){this.host.aim(...this.at(e));this.host.press()}return}
     const f=this.fingers.get(e.pointerId);if(!f)return;this.fingers.delete(e.pointerId);if(f.side==="move")this.stick={x:0,y:0,run:false};
   };
-  get thumb(){const f=[...this.fingers.values()].find(f=>f.side==="move");if(!f)return;const {x,y,run}=this.stick;return {x:f.x0,y:f.y0,dx:x*52,dy:-y*52,run}}
+  get thumb(){const f=[...this.fingers.values()].find(f=>f.side==="move");if(!f||f.turned)return;const {x,y,run}=this.stick;return {x:f.x0,y:f.y0,dx:x*52,dy:-y*52,run}}
   cancel=(e:PointerEvent)=>{if(this.paper?.id===e.pointerId)this.paper=undefined;const f=this.fingers.get(e.pointerId);this.fingers.delete(e.pointerId);if(f?.side==="move")this.stick={x:0,y:0,run:false}};
   poll(dt:number){
     if(this.host.reading()){const on=(k:string)=>+this.down.has("point:"+k),x=on("right")-on("left"),y=on("down")-on("up");if(x||y)this.host.nudge(x*660*dt,y*660*dt)}

@@ -6,7 +6,7 @@ import {build} from "esbuild";
 import {idle} from "../city/game.ts";
 import {plan} from "../city/plan.ts";
 import {Room,board,layout} from "../city/rooms.ts";
-import {Town} from "../city/town.ts";
+import {Town,rides} from "../city/town.ts";
 const load=async file=>{const o=await build({entryPoints:[new URL("../app/explore/_city/"+file,import.meta.url).pathname.replace(/^\/(\w:)/,"$1")],bundle:true,write:false,format:"cjs",platform:"node",logLevel:"error",external:["three","./wing"]});const m={exports:{}};new Function("module","exports","require",o.outputFiles[0].text)(m,m.exports,createRequire(import.meta.url));return m.exports};
 const {Solid,pieces}=await load("decor.ts");
 const kinds=["records","food","cafe","pawn","salon","gear","laundry","hotel","project","crown","garage","villa","courier","light","hangar","park","school","mango","cup","taco","raft","sunset"];
@@ -70,4 +70,9 @@ test("in every room the camera sees all of him from a fair way off, wherever he 
   }
   assert.ok(worst<40&&near>1.25,"on the move it came as near as "+near.toFixed(2)+" m in "+where+" and stayed too close for "+worst+" frames");
   assert.ok(n>8000,"only "+n);assert.equal(bad.length,0,bad.length+" of "+n+"\n"+bad.filter((_,i)=>i%Math.ceil(bad.length/40)===0).join("\n"));
+});
+test("in the lift the camera keeps a fair way off and never closer than the walls let it, wherever he stands and looks",()=>{
+  rides.take(town,true);const {game,room}=town,{hero:h}=game,l=new Lens(game);let near=9;
+  for(const x of [-1.6,0,1.6])for(const z of [.5,2,3.5])for(let a=0;a<12;a++){Object.assign(h,room.at(x,z),{yaw:room.yaw+a*Math.PI/6,vx:0,vz:0});l.still=true;l.pitch=.24;l.yaw=h.yaw;l.hold=9;for(let i=0;i<40;i++)l.update(game,1/60,1.6,false,room);near=Math.min(near,Math.hypot(l.x-h.x,l.y-h.y-1.2,l.z-h.z));const q=room.local(l);assert.ok(Math.abs(q.x)<4.5&&q.z>-2&&q.z<6.4&&l.y<203.1,"it left the shaft")}
+  assert.ok(near>1.5,"only "+near.toFixed(2)+" m");town.empty();
 });
