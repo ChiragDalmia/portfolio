@@ -132,7 +132,7 @@ void street(vec2 p,vec3 spot,vec3 given,vec3 worn,vec4 g,vec4 f,vec4 m,float dis
     base*=1.+.15*track-.3*oil;rough-=.16*track;s*=1.-.5*track;
     base=mix(base,dust,smoothstep(1.,.05,side+(f.r-.5)*.7)*.6*soft);
     if(run>14.&&soft>0.){
-      vec3 corner=spot-a*on.x-b*on.y;float r=rnd(floor(corner.xz+.5)),way=r>.5?1.:-1.;
+      vec3 corner=spot-a*on.x-b*on.y;float r=rnd(floor(corner.xz+.25)),way=r>.5?1.:-1.;
       vec2 o=vec2((on.x-.25-.5*r)*run,u-way*w*.5);float e=length(o),z=abs((on.x-fract(r*7.3))*run);
       if(z<.75&&u*way<0.){base*=z>.7?.45:.74;s*=.6;}
       if(e<.47){base=e>.38?vec3(.13,.125,.115)*worn:vec3(.075,.07,.066)*(.55+.75*step(.42,fract((o.x+o.y)*8.))*step(.42,fract((o.x-o.y)*8.)))*(e>.33?.45:1.);rough=e>.38?.85:.42;metal=e>.38?0.:.55;}
