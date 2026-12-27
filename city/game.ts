@@ -34,6 +34,8 @@ const none:readonly Prop[]=[];
 const heft=(p:Prop)=>p.kind==="ball"?.2:props[p.kind][2];
 // Metres a second: a push that only just counts, a full push, and running.
 export const stroll=1.4,walk=4.2,run=8.2,stroke=3,crawl=5;
+// What happens on the road when something goes wrong comes a moment after the city opens.
+export const road:{pursue?:(this:Game,c:Vehicle,i:number,v:number)=>number;free?:(this:Game,c:Vehicle,past:Point)=>boolean;fling?:(this:Game,vx:number,vz:number,hard:number)=>void}={};
 export class Game {
   zip:Actor;heavy:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
@@ -288,11 +290,6 @@ export class Game {
     // The furthest passer-by quietly becomes whoever was at the wheel.
     let best:Actor|undefined,far=90;for(const a of this.actors)if(!a.fixed&&a.floor===undefined&&a.kind!=="goon"&&ok(a)){const d=Math.hypot(a.x-this.hero.x,a.z-this.hero.z);if(d>far){far=d;best=a}}return best;
   }
-  // Off the saddle or over the bow, on the way he was going. The bike goes down on its side without him.
-  fling(vx:number,vz:number,hard:number){
-    const h=this.hero,c=this.riding!,s=specs[c.model],k=s.kind==="bike"?Math.min(.8,15/(Math.hypot(vx,vz)||1)):1.1;this.leave();if(s.kind==="bike")c.down??=this.rng()<.5?-1:1;
-    Object.assign(h,{x:c.x,y:c.y+s.tall*.85,z:c.z,state:"tumble",vx:vx*k,vz:vz*k,vy:s.kind==="bike"?3.6+hard*4:6.5,stun:1.6+hard*1.4,safe:4,ground:false,board:undefined});
-  }
   // Space always gets him out, moving or not.
   leave(){
     const h=this.hero,c=this.riding;if(!c)return;
@@ -323,7 +320,7 @@ export class Game {
       Object.assign(h,{vx:h.vx*k,vz:h.vz*k,safe:2},s.kind==="bike"?{state:"tumble",vy:3.2,stun:.4}:{state:"swim",y:-2.2,vy:0,stun:0,ground:true,board:undefined});return}
     if(c.crash>.02){c.harm+=c.crash;this.emit("crash",c,c.crash,c.model);const glass=c.crash>.08&&smashed(this.plan.buildings,c,s.spots,s.r);if(glass)this.events.push({kind:"glass",...glass,force:c.crash});if(c.crash>.45)this.crowd.witness("crash",c.x,c.z,18)}
     // A boat that stops dead throws him over the bow. Off a jet ski it takes less, and off a bike 35 km an hour is plenty.
-    if(c.crash>(s.kind==="bike"?.165:s.kind!=="boat"?9:c.model==="jetski"?.16:c.model==="tug"?.3:.2)){this.fling(vx,vz,c.crash);return}
+    if(c.crash>(s.kind==="bike"?.165:s.kind!=="boat"?9:c.model==="jetski"?.16:c.model==="tug"?.3:.2)){road.fling?.call(this,vx,vz,c.crash);return}
     // A plane that has hit something throws him clear, away from what it hit. He can still open his parachute, and he always gets up.
     if(c.wing?.dead&&!dead){this.emit("blast",c,.6);this.crowd.scare(c.x,c.z,24);const {nx,nz}=c;this.leave();Object.assign(h,{state:"tumble",vx:nx*6+c.vx*.5,vz:nz*6+c.vz*.5,vy:5,stun:2.4,safe:4,ground:false});return}
     if(!was&&c.ground&&air>.25){
@@ -428,7 +425,7 @@ export class Game {
         if(c.pass&&want<.5&&v<.5&&!c.fuse&&roomy())c.fuse=1;
         if(want<1&&full>1&&!c.pass){c.honk+=dt;c.wait=(c.wait??0)+dt;
           // The first in the queue goes round, once he has looked. The others wait for the ones before them.
-          if(front&&c.wait>1.9+temper(c)&&(this.tick+c.id.length*5)%12===0&&!((front as Vehicle).wait!>0&&c.wait<9)&&(front as Actor).state!=="down"&&(front as Hero).state!=="tumble"&&this.free(c,front)){
+          if(front&&c.wait>1.9+temper(c)&&(this.tick+c.id.length*5)%12===0&&!((front as Vehicle).wait!>0&&c.wait<9)&&(front as Actor).state!=="down"&&(front as Hero).state!=="tumble"&&road.free?.call(this,c,front)){
             c.pass=this.time+9;c.past=front;c.wait=c.honk=0;if(roomy())c.fuse=1;if(d<40)this.emit("honk",c,.6,c.model);
           }else if(!held&&c.wait>11||held&&c.wait>40){c.wait=0;c.honk=-1;c.fuse=1;c.dir*=-1;if(d<40){this.emit("honk",c,1,c.model);const a=this.actors.find(p=>p.state==="stroll"&&!p.fixed&&Math.hypot(p.x-c.x,p.z-c.z)<9);if(a)this.crowd.react(a,"honk",false)}else if(d>90&&this.flow.hidden(c.x,c.z,150))this.respawn(c)}}else{c.honk=Math.max(0,c.honk-dt);if(v>1.5)c.wait=0}
       }
@@ -446,24 +443,7 @@ export class Game {
       if(!back&&go>0&&v<1&&want>4){c.honk+=dt*2;if(c.honk>2){c.fuse=.8;c.honk=0}}
     }
   }
-  // Whether the lane beside a driver is empty for long enough to go round what is in his own.
-  free(c:Vehicle,past:Point){
-    const t=c.track!,wide=t.way.marks===4,own=t.way.width/(wide?8:4)*(wide&&!(c.id.length%2)?3:1),lane=beyond(t,own),p=along(t,c.s),yaw=p.yaw+(c.dir<0?Math.PI:0),fx=Math.sin(yaw),fz=Math.cos(yaw),end=c.s+c.dir*26;if((past as Vehicle).pass||end<6||end>t.length-6)return false;
-    const at=(o:Point)=>[(o.x-p.x)*fx+(o.z-p.z)*fz,-((o.x-p.x)*fz-(o.z-p.z)*fx)],far=Math.max(0,at(past)[0]);
-    for(const o of this.cars){if(o===c||o===past||Math.abs(o.x-c.x)>70||Math.abs(o.z-c.z)>70)continue;const [f,l]=at(o),v=o.vx*fx+o.vz*fz;if(o.pass&&Math.hypot(f,l)<20||Math.abs(l-lane)<2.3&&f>-9-Math.max(0,v)*2&&f<far+11+Math.max(0,-v)*3.4)return false}
-    for(const o of [this.hero,...this.flow.folk]){if(o===past||Math.abs(o.x-c.x)>40||Math.abs(o.z-c.z)>40)continue;const [f,l]=at(o);if(Math.abs(l-lane)<2.2&&f>0&&f<far+9)return false}
-    for(let d=2;d<far+10;d+=3){const q=along(t,c.s+c.dir*d),y=q.yaw+(c.dir<0?Math.PI:0);if(this.world.hit(q.x-Math.cos(y)*lane,q.z+Math.sin(y)*lane,1.2,c.y,1.5,.75))return false}
-    return true;
-  }
-  // Pursuers take the roads until they see you, then come alongside. They keep a car's length and never touch.
-  pursue(c:Vehicle,i:number,v:number){
-    const h=this.hero,d=Math.hypot(c.x-h.x,c.z-h.z),side=(i%2?1:-1)*4.6;let to:Point={x:h.x+Math.cos(h.yaw)*side+h.vx*.25,z:h.z-Math.sin(h.yaw)*side+h.vz*.25};
-    if(d>45){if(!c.hunt&&(!c.way||(this.tick+i*17)%45===0))c.hunt=new Search(this.plan,c,h);const way=c.hunt?.step(200);if(way){c.way=way;c.hunt=undefined}to=c.way?.find(p=>Math.hypot(p.x-c.x,p.z-c.z)>11)??to}else c.way=c.hunt=undefined;
-    // Slow enough for the next bends, and not up the back of the one in front.
-    let far=0,at:Point=c,way:number|undefined;for(const p of d>45?c.way?.slice(c.way.indexOf(to),c.way.indexOf(to)+6)??[]:[]){const l=Math.hypot(p.x-at.x,p.z-at.z),a=Math.atan2(p.x-at.x,p.z-at.z),turn=Math.abs(wrap(a-(way??a)));if(l>2&&turn>.2)v=Math.min(v,Math.sqrt(clamp(9/turn,7,40)**2+9*far));far+=l;at=p;way=a;if(far>90)break}
-    const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),s=specs[c.model];for(const o of this.cars){if(o===c||o.id===h.ride||Math.abs(o.x-c.x)>40||Math.abs(o.z-c.z)>40)continue;const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz;if(f>0&&Math.abs(dx*fz-dz*fx)<(o.track?1.3:1.8))v=Math.min(v,Math.max(5,Math.sqrt(Math.max(0,o.vx*fx+o.vz*fz)**2+10*Math.max(0,f-s.spots.at(-1)!-specs[o.model].spots.at(-1)!-s.r*2-2))))}
-    c.goal={...to,v:d<9?Math.min(v,Math.max(0,this.pace-1)):v};return d;
-  }
+  pursue(c:Vehicle,i:number,v:number){return road.pursue?.call(this,c,i,v)??99}
   respawn(c:Vehicle){
     const roads=this.plan.tracks.filter(t=>t.way.traffic),h=this.hero;
     for(let k=0;k<6;k++){
@@ -535,7 +515,7 @@ export class Game {
       }
       if(a.driver&&a.id!==h.ride&&h.state!=="ride"&&va>3.5&&Math.abs(h.y-a.y)<1.4&&this.gap(a,h)<.36&&this.ahead(a,h)>.45){if(this.knock(a.vx*.8,a.vz*.8,va))this.shaken(a,va)}
     }
-    if(off&&this.riding)this.fling(...off);
+    if(off&&this.riding)road.fling?.call(this,...off);
   }
   // Nothing comes to rest on somebody who lies there, or creeps over him: it stops, and he is nudged out from under it.
   clear(c:Vehicle,p:Hero|Actor){
@@ -588,7 +568,7 @@ export class Game {
   }
 }
 // The lane next to this one, to the left of it when there is one that way.
-const beyond=(t:Track,own:number)=>t.way.marks===4?t.way.width/8*(own>t.way.width/5?1:3):-own;
+export const beyond=(t:Track,own:number)=>t.way.marks===4?t.way.width/8*(own>t.way.width/5?1:3):-own;
 // Nobody drives like his neighbour. A bus takes its time, a motorbike does not, and every driver has a foot of his own.
 const temper=(c:Vehicle)=>clamp(.55+specs[c.model].top*.0095,.7,1.14)*(.88+.24*(hash(7,c.id)%97)/97);
 const press=(h:{x:number;z:number;vx:number;vz:number},nx:number,nz:number,by:number)=>{h.x+=nx*by;h.z+=nz*by;const into=h.vx*nx+h.vz*nz;if(into<0){h.vx-=nx*into;h.vz-=nz*into}};
