@@ -112,7 +112,7 @@ export class Crowd {
       else if(a.state==="cheer"){face=true;if(!a.vy&&(g.tick+i*7)%26===0)a.vy=3.2;if(g.time>a.until)a.state="stroll"}
       else if(a.state==="greet"||a.state==="chat"){
         face=true;if(g.time>a.until){
-          if(!a.goal&&foot&&d<2.8&&g.pace<1.5&&level){this.pose(a,"chat",3.6);this.speak(a,this.line(a.kind,"chat"),2.6)}else{a.state="stroll";a.goal=undefined}
+          if(!a.goal&&foot&&d<2.8&&g.pace<1.5&&level&&Math.hypot(a.home.x-a.x,a.home.z-a.z)<24){this.pose(a,"chat",3.6);this.speak(a,this.line(a.kind,"chat"),2.6)}else{a.state="stroll";a.goal=undefined}
         }
       }else if(a.state==="cower"){face=true;if(g.time>a.until)a.state="stroll"}
       else if(a.state==="help"){
@@ -132,7 +132,7 @@ export class Crowd {
           if(!(a.rest!>g.time)&&(!a.goal||Math.hypot(a.goal.x-a.x,a.goal.z-a.z)<.8||g.time>a.until)){let s=(g.rng()-.5)*a.walk*2;const q=a.axis===undefined?undefined:(g.rng()-.5)*1.4;
             // Along a street or a pier he goes on to the other end of his stretch before he turns.
             if(q!==undefined)s=(Math.abs(s)*.45+a.walk*.55)*Math.max(1,a.pace/2.4)*((a.x-a.home.x)*Math.sin(a.axis!)+(a.z-a.home.z)*Math.cos(a.axis!)>0?-1:1);a.goal=q===undefined?{x:a.home.x+s,z:a.home.z+(g.rng()-.5)*a.walk*2}:{x:a.home.x+Math.sin(a.axis!)*s+Math.cos(a.axis!)*q,z:a.home.z+Math.cos(a.axis!)*s-Math.sin(a.axis!)*q};a.until=g.time+(q===undefined?4:16)+g.rng()*7}
-          if(a.goal){tx=a.goal.x-a.x;tz=a.goal.z-a.z;pace=d<3&&foot?0:a.pace}
+          if(a.goal){tx=a.goal.x-a.x;tz=a.goal.z-a.z;pace=d<3&&foot&&Math.hypot(tx,tz)<20?0:a.pace}
         }else if(Math.hypot(a.home.x-a.x,a.home.z-a.z)>1.5){tx=a.home.x-a.x;tz=a.home.z-a.z;pace=a.pace}
         // Whoever stands with others joins in now and then.
         else if(a.role&&d<45&&a.look!==undefined&&(g.tick+i*53)%(a.role==="talk"?290:430)===0){if(a.role==="talk"){this.pose(a,"chat",2.6);a.goal={x:a.x+Math.sin(a.look),z:a.z+Math.cos(a.look)}}else if(a.role==="watch")this.pose(a,"cheer",1.1)}
