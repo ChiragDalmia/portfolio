@@ -110,7 +110,7 @@ export class Flow {
     }
   }
   drive(at:Point,fresh:boolean){
-    const g=this.game,h=g.hero;let close=0,round=0;const spare:Vehicle[]=[];
+    const g=this.game,h=g.hero;let close=0,round=0;const v=Math.hypot(h.vx,h.vz),spare:Vehicle[]=[];
     for(const c of g.cars){
       if(c.driver!=="npc"||!c.track||c.keep)continue;const d=Math.hypot(c.x+c.vx*1.4-at.x,c.z+c.vz*1.4-at.z),e=Math.hypot(c.x-h.x,c.z-h.z);
       if(d<54&&(speed(c)>1.5||c.red))close++;if(d<150)round++;else if(e>105&&(e>230||this.hidden(c.x,c.z,190)))spare.push(c);
@@ -122,11 +122,11 @@ export class Flow {
     let room=near.some(o=>o.t===this.hill)?3-g.cars.filter(c=>c.track===this.hill&&c.driver==="npc").length:0,dunes=1-g.cars.filter(c=>sands.includes(c.track!)&&c.driver==="npc"&&Math.hypot(c.x-h.x,c.z-h.z)<230).length;
     for(const o of near)for(const gap of close<this.cars?[26,40,52,70,100,186]:[100,140,186])for(const side of g.rng()<.5?[-1,1]:[1,-1]){
       const s=o.s+side*(gap+g.rng()*8);if(s<8||s>o.t.length-8||o.t===this.hill&&room<1||sands.includes(o.t)&&dunes<1)continue;const p=along(o.t,s),e=Math.hypot(p.x-h.x,p.z-h.z);
-      if(e<(fresh?18:24)||!fresh&&!this.unseen(p.x,p.z,p.yaw)||g.cars.some(c=>Math.abs(c.x-p.x)<13&&Math.abs(c.z-p.z)<13))continue;
+      const mine=v>8&&gap>90&&Math.cos(p.yaw-Math.atan2(h.vx,h.vz))*side>.6;if(e<(fresh?18:24)||!fresh&&!this.unseen(p.x,p.z,p.yaw)||g.cars.some(c=>Math.abs(c.x-p.x)<13&&Math.abs(c.z-p.z)<13))continue;
       if(o.t===this.hill&&this.trail?.().some(([x,z])=>nearestAlong(this.hill,{x,z}).d<9))break;
-      // Always on the way past you.
+      // On the way past you, but for some far up the road that are going his way, for him to catch up with.
       const i=sands.includes(o.t)?spare.findIndex(q=>rough[sands.indexOf(o.t)].has(q.model)):0;if(i<0)break;
-      const c=spare.splice(i,1)[0];g.place(c,o.t,s,-side);if(o.t===this.hill)room--;if(i||sands.includes(o.t))dunes--;if(gap<56)close++;if(!spare.length||!fresh||close>=this.cars)return;
+      const c=spare.splice(i,1)[0];g.place(c,o.t,s,mine&&g.rng()<.7?side:-side);if(o.t===this.hill)room--;if(i||sands.includes(o.t))dunes--;if(gap<56)close++;if(!spare.length||!fresh||close>=this.cars)return;
     }
   }
 }

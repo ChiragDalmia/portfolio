@@ -72,7 +72,7 @@ export class Hud {
     // Money is news when it moves. A map he has found needs no sign, and on a keyboard the coach says when to reset.
     this.show(this.money,!!change);if(change){this.put(this.gain,(change.by<0?"-":"+")+cash(Math.abs(change.by)));this.put(this.purse,cash(g.cash));this.money.toggleAttribute("data-less",change.by<0)}
     const dial=this.host.dial();if(dial!==this.dialled){this.dialled=dial;this.heardAt=now}
-    if(this.show(this.radio,!!dial&&!town.school.now&&(hand==="touch"||now<this.heardAt+5))){this.put(this.station,dial);this.put(this.radioKey,hand==="pad"?pads.tune:"T")}
+    if(this.show(this.radio,!!dial&&!town.school.now&&(hand==="touch"||now<this.heardAt+5))){this.put(this.station,hand==="touch"&&dial!=="Radio off"?"♪ "+dial:dial);this.put(this.radioKey,hand==="pad"?pads.tune:"T")}
     this.mapped||=map;this.show(this.map,hand==="touch"||!this.mapped);this.show(this.back,hand==="touch"&&(!!c||this.tipped?.text.startsWith("Reset")===true));
     // The stick is drawn under the thumb, wherever it came down, and turns yellow when it is pushed all the way.
     const s=town.menu||map?undefined:this.host.thumb();if(this.show(this.grip,!!s)&&s){const {grip}=this;this.dial(grip,"--x",Math.round(s.x)+"px");this.dial(grip,"--y",Math.round(s.y)+"px");this.dial(grip,"--dx",Math.round(s.dx)+"px");this.dial(grip,"--dy",Math.round(s.dy)+"px");grip.toggleAttribute("data-run",s.run)}
@@ -100,7 +100,7 @@ export class Hud {
     this.show(this.line,!!line&&captions&&!town.menu&&!((missions.count??-1)>=0));
     // When everything hangs on the one button, it is the big yellow one and has the corner to itself.
     const b=town.bowl,drop=falling(g),only=drop||this.air&&town.todo.includes("{hop}");flag("only",only);this.put(this.hop,b?"Leave":drop?"Parachute":h.state==="chute"?"Cut loose":c?this.air&&!c.ground?"Jump out":kind==="bike"||c.model==="jetski"?"Get off":"Get out":h.state==="swim"?g.ledge()===undefined?"":"Climb":"Jump");
-    this.put(this.hit,b?"Throw":only||h.state==="chute"||h.state==="swim"&&!p?"":p?"Do it":this.air?"":kind==="boat"?"Hop":c?"Drift":"Hit");
+    this.hit.toggleAttribute("data-rest",!!b&&b.phase!=="aim"&&b.phase!=="power");this.put(this.hit,b?"Throw":only||h.state==="chute"||h.state==="swim"&&!p?"":p?"Do it":this.air?"":kind==="boat"?"Hop":c?"Drift":"Hit");
   }
   dispose(){this.off.abort();this.root.replaceChildren()}
 }

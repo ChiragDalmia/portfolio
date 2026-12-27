@@ -31,7 +31,7 @@ export function shore(x:number,z:number){
 const wave=(x:number,z:number)=>Math.sin(x*.043+z*.021)*.5+Math.sin(z*.057-x*.018+2)*.5;
 export function rawHeight(x:number,z:number){
   const d=shore(x,z);
-  if(d<0)return Math.max(-7,d*.17);
+  if(d<0)return Math.max(-7,d*(z>basin.z0&&z<basin.z1&&x<coast(z)?.7:.17));
   const quay=d<22&&x>basin.x0-24&&x<basin.x1&&z>basin.z0-24&&z<basin.z1+24&&coast(z)>x;
   let y=quay?street*smooth((d-2)/2):d<22?street*Math.sin(d/22*Math.PI/2):street;
   const h=Math.sqrt((x-hill.x)**2+((z-hill.z)*1.04)**2)/hill.r;

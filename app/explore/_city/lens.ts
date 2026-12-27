@@ -65,7 +65,7 @@ export class Lens {
   walls=new Walls();
   constructor(game:Game){this.yaw=game.hero.yaw;this.snap(game)}
   snap(game:Game){this.still=true;this.update(game,1/60,16/9,false)}
-  look(x:number,y:number){this.yaw=wrap(this.yaw+x);this.pitch=clamp(this.pitch+y,this.air?-1.5:-.42,this.air?1.5:1.05);this.hold=2.2;this.turn=undefined}
+  look(x:number,y:number){this.yaw=wrap(this.yaw+x);this.pitch=clamp(this.pitch+y,this.air?-1.5:-.42,this.air?1.5:1.05);this.hold=2.2;this.turn=undefined;if(Math.abs(y)>Math.abs(x)*.5&&Math.abs(y)>.002)this.fell=false}
   hit(force:number){this.shake=Math.min(1,Math.max(this.shake,force))}
   // Bowling is watched from behind the line, and from further down the lane while the ball runs.
   watch(lane:Bowl,game:Game,dt:number,aspect:number,calm:boolean){
@@ -114,7 +114,7 @@ export class Lens {
       if(this.turn!==undefined){const k=cut?1:1-Math.exp(-dt*3.4);this.yaw=wrap(this.yaw+wrap(this.turn-this.yaw)*k);this.pitch+=(.13-this.pitch)*k}
     }else if(!c&&free&&v>1.5&&!down)this.yaw=wrap(this.yaw+Math.sin(wrap(h.yaw-this.yaw))*Math.min(1,v/7)*dt*(calm?.7:1.15));
     // What a long fall tipped down comes back up as soon as he has landed.
-    if(this.fell&&h.ground&&!c&&!down&&!this.low){if(free)this.pitch+=(.1-this.pitch)*(1-Math.exp(-dt*3));if(!free||this.pitch<.14)this.fell=false}
+    if(this.fell&&h.ground&&!c&&!down&&!this.low){if(free||v>1.5)this.pitch+=(.1-this.pitch)*(1-Math.exp(-dt*3));if(this.pitch<.14)this.fell=false}
     // Under a parachute it sinks below the canopy, so that what he is aiming at is in the picture.
     if(!c&&h.state==="chute"&&free)this.pitch+=(.32-this.pitch)*(1-Math.exp(-dt*1.4));
     // In a long fall it stands back and looks down past him, at what he is falling towards. Out of a plane it does so from the start.
@@ -180,10 +180,10 @@ export class Lens {
     // A pole may cross the view. Whatever hides both shoulders, or a shoulder and the head, brings the camera in.
     if(o){const x=sx-Math.sin(this.yaw)*flat,z=sz-Math.cos(this.yaw)*flat,ray=(a:number,b:number)=>o.ray(this.ax+rx*a,this.ay-b,this.az+rz*a,x-rx*a,up+b,z-rz*a);open=Math.min(open,[ray(0,0),ray(half,.45),ray(-half,.45)].sort((a,b)=>a-b)[1]-.35/this.far);if(walks)coming=Math.min(coming,o.ray(this.ax+h.vx*.2,this.ay,this.az+h.vz*.2,x,up,z)-.35/this.far)}
     // Another car, bus or boat is a wall as well, but one that comes and goes: the arm draws in softly, a little before it arrives.
-    // A low car that stands there is no wall for whoever is slow himself: the lens goes over it, further down. So whoever waits behind him at a light does not push it into his back. For somebody lying in the road none is.
+    // A low car is no wall for a driver, moving or not: the lens goes over it, further down. So whoever follows him does not push it onto his own roof. Only when he looks to the side himself does the one in the next lane count. For somebody lying in the road none is.
     // On foot it lets the low ones drive by beneath it, and comes in front of one that stands at his back. Where that would be right at his neck it climbs instead, and looks down over the roof.
     let clear=1;this.low=false;if(!indoors)for(const e of game.cars){
-      if(e===c)continue;const wall=c?v>3||specs[e.model].tall>2.6||Math.hypot(e.vx,e.vz)>2:specs[e.model].tall>1.9;if(!wall&&(c||down||Math.hypot(e.vx,e.vz)>2))continue;
+      if(e===c)continue;const wall=c?specs[e.model].tall>2.6||!free&&Math.abs(wrap(this.yaw-c.yaw))>.5&&Math.cos(this.yaw-c.yaw)>-.9:specs[e.model].tall>1.9;if(!wall&&(c||down||Math.hypot(e.vx,e.vz)>2))continue;
       const k=this.block(e,h.y,sx-Math.sin(this.yaw)*flat,up,sz-Math.cos(this.yaw)*flat),level=wall?k:this.block(e,h.y,sx-Math.sin(this.yaw)*this.far,this.far*.1+.35,sz-Math.cos(this.yaw)*this.far);
       if(wall||level*this.far>2)clear=Math.min(clear,k);else if(level<1)this.low=true;
     }

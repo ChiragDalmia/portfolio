@@ -17,6 +17,7 @@ export const looks:Record<string,string>={
 export const women=new Set("glam pink girl fit sun blair tee mint disco exec rose zipper moxie nana gupta plum chef".split(" "));
 // What nobody walks about town in.
 export const swimwear=new Set(["swim","sun"]);
+// Nobody lies in the sun in a suit if there is anything else to be had.
 const formal=new Set("black navy waistcoat tweed exec blair pink argyle cardigan".split(" "));
 const ink=(s:string)=>s.split(" ").map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255) as unknown as Ink);
 // Natural colours only. The first of every set is what the clothes were made in.
@@ -53,13 +54,11 @@ export class Wardrobe {
     const own=id in looks,h=hash(id+Math.round(x)+","+Math.round(z)),near:{o:Look;d:number}[]=[];let l=(looks[own?id:kind]??looks.tourist).split(" ");
     // Once the sun is down, or away from the sand, they have put something on.
     if(!beach){const on=l.filter(c=>!swimwear.has(c));if(on.length)l=on}
-    // And nobody lies in the sun in a suit.
-    else{const on=l.filter(c=>!formal.has(c));if(on.length&&!own)l=on}
     // "Guest" and "Clerk" are nobody's name, so they may be either.
     if(l.length>1&&name&&name!=="Guest"&&name!=="Clerk"){const he=hes.has(name),same=l.filter(c=>women.has(c)!==he);if(same.length)l=same}
     for(const [k,o] of this.worn)if(k!==id){const d=Math.hypot(o.x-x,o.z-z);if(d<95)near.push({o,d})}
     const from=h%l.length;let cast=l[from],least=Infinity;
-    for(let i=0;i<l.length;i++){const c=l[(from+i)%l.length],body=bodyOf(c);let n=cost(body)+i*.01;for(const {o,d} of near)if(bodyOf(o.cast)===body)n+=d<16?5:d<40?1.4:.35;if(n<least){least=n;cast=c}}
+    for(let i=0;i<l.length;i++){const c=l[(from+i)%l.length],body=bodyOf(c);let n=cost(body)+i*.01+(beach&&formal.has(c)?2.5:0);for(const {o,d} of near)if(bodyOf(o.cast)===body)n+=d<16?5:d<40?1.4:.35;if(n<least){least=n;cast=c}}
     const {top,bottom,hair}=pickings(cast),a=top.length,b=bottom?.length??1,c=hair.length,all=a*b*c,same=near.filter(({o})=>bodyOf(o.cast)===bodyOf(cast));let best=0,worst=Infinity;
     for(let i=0;i<all&&worst>0;i++){
       // Tops change fastest, because that is what is seen first.

@@ -30,7 +30,7 @@ const plays={
   getaway(h){h.b.board("khan-car");run(h,()=>h.m.who("khan"),()=>h.m.step===1,20);h.b.wait(.2);assert.equal(h.m.chasers.length,3);run(h,()=>({x:62,z:-250,stop:false}),()=>!h.m.now,140,to=>{const c=h.b.steer(to,{near:.5}),v=speed(h.g.riding);return gap(to,h.g.hero)<Math.max(13,v*v/14)?{...c,y:v>1.5?-1:0,sprint:false}:c});
     // He is let out, not thrown out: beside a car that stands still.
     h.b.wait(.3);const k=h.m.who("khan"),c=h.g.riding;assert.ok(c&&speed(c)<2&&c.mate===""&&k.state!=="drive"&&gap(k,c)<3.2&&h.g.gap(c,k)>.2,"Khan is not beside the car "+[speed(c),c.mate,k.state,gap(k,c),h.g.gap(c,k)]);},
-  sprint(h){h.b.board("sprint-loan");for(let i=0;i<4&&h.m.step===0;i++){h.b.go({x:24,z:-496},3,{fast:false});h.b.go({x:24,z:-480},2,{fast:false});for(const end=h.g.time+8;h.m.step===0&&h.g.time<end;)h.b.step(speed(h.g.riding)>.5?{y:-1}:{})}run(h,()=>({x:26,z:520,stop:false}),()=>!h.m.now,60)},
+  sprint(h){h.b.board("sprint-loan");for(let i=0;i<4&&h.m.step===0;i++){h.b.go({x:24,z:-470},3,{fast:false});h.b.go({x:24,z:-455},2,{fast:false});for(const end=h.g.time+8;h.m.step===0&&h.g.time<end;)h.b.step(speed(h.g.riding)>.5?{y:-1}:{})}run(h,()=>({x:26,z:520,stop:false}),()=>!h.m.now,60)},
   valet(h){
     h.b.board(h.g.cars.filter(c=>!c.driver&&!c.sunk&&specs[c.model].kind==="car"&&gap(c,h.g.hero)<140&&!c.keep).sort((a,b)=>gap(a,h.g.hero)-gap(b,h.g.hero))[0].id);const car=()=>h.m.go("purple");
     run(h,car,()=>h.m.step===1,200,to=>{const d=gap(to,h.g.hero),c=h.b.steer(to,{near:.5});return d<34?{...c,y:-1*(speed(h.g.riding)>1)}:c});

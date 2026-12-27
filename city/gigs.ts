@@ -24,7 +24,7 @@ const count=(m:Missions,who:string,ready:boolean,dt:number)=>{
 const gone=(m:Missions,why:string)=>{const to=m.goal;return m.time>60&&to&&gap(to,m.game.hero)>260?why:undefined};
 // Whoever has been at the line and drives away from it has changed his mind.
 const quit=(m:Missions,line:Point,why:string,dt:number)=>{const n=m.n,d=gap(m.game.hero,line);if(d<45)n.came=1;n.away=n.came&&d>120?(n.away??0)+dt:0;return n.away>3?why:gone(m,why)};
-const pier:Place={x:62,z:-250},strip:Line=[[28,start.z],[28,470]],long=finish.z-start.z,grid={x:24,z:start.z},pole={x:-404,z:-212},landing={x:92,z:-300};
+const pier:Place={x:62,z:-250},strip:Line=[[28,start.z],[28,470]],long=finish.z-start.z,grid={x:24,z:-453},pole={x:-404,z:-212},landing={x:92,z:-300};
 const rivals=["duke-car","rival-a","rival-b"];
 export const buoys=8,aim=6,clears=28;
 
@@ -44,11 +44,11 @@ const getaway:Mission={id:"getaway",title:"The getaway",who:"khan",icon:"chase",
   ],
   leave(m,g){let rides=false;for(const c of g.cars)if(c.mate==="khan"){rides=true;m.alight(c,"khan")}else if(c.id==="khan-car")c.loan=false;if(!rides&&m.who("khan").state==="drive")m.put("khan",-118,340,1.6)}};
 
-// Skeet walks to his car, gets in, pulls out from the kerb and stops in front of the line.
+// Skeet walks to his car, gets in, pulls out from the kerb and stops straight in the lane, a car's length in front of the grid and short of the crossing.
 const pull=(m:Missions,g:Game,dt:number)=>{
   const c=m.go("skeet-car"),a=m.who("skeet"),n=m.n;
   if(c.driver!=="skeet"){n.walk=(n.walk??0)+dt;if(a.state!=="down")g.usher(a,c,"driver",beside(c,1,.3,.4),2.4,n.walk>12);return false}
-  const to=n.pull?{x:27.6,z:-436}:{x:31.4,z:-448},d=gap(c,to),there=!!n.pull&&d<4;if(d<4)n.pull=1;n.roll=(n.roll??0)+dt;c.goal=c.board||there?{x:c.x+Math.sin(c.yaw)*4,z:c.z+Math.cos(c.yaw)*4,v:0}:{...to,v:6};return there&&speed(c)<.6||n.roll>16;
+  const way=[{x:33,z:-465},{x:25.2,z:-452},{x:24,z:-440}],i=n.pull??0,to=way[i],d=gap(c,to),there=i>1&&(d<2.6||c.z>to.z);if(i<2&&d<4)n.pull=i+1;n.roll=(n.roll??0)+dt;c.goal=c.board||there?{x:c.x+Math.sin(c.yaw)*4,z:c.z+Math.cos(c.yaw)*4,v:0}:{...to,v:6};return there&&speed(c)<.6||n.roll>16;
 };
 const sprint:Mission={id:"sprint",title:"Flat out",who:"skeet",icon:"flag",ask:"Race Skeet down the strip",won:"There was a pebble. A big one. Write that down.",timed:true,pay:250,at:[40.6,-471.4,-1.2],
   text:"Skeet says nobody beats him up Flamingo Drive. First under the far arch wins, and there is road left to stop on.",

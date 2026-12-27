@@ -34,8 +34,8 @@ test("the buoy run says what really ended it",()=>{
   const c=start();c.town.games.time=120.1;c.bot.wait(.05);assert.match(c.town.note.text,/Out of time\. \d of 8/);
 });
 // Behind the line of a race, engine on, until somebody says go.
-const line=(id,car,at,save)=>{const o=take(id,save);o.g.actors=o.g.actors.filter(a=>o.g.named.has(a.id));o.g.cars=o.g.cars.filter(c=>c.driver!=="npc");seat(o.g,car,at);if(id==="sprint"){const c=o.g.vehicle("skeet-car");o.g.put(c,27.6,-436,0);c.driver="skeet";o.m.n.pull=1}return o};
-const kink={x:-404,z:-214,yaw:0,y:1.3},drive={x:24,z:-480,yaw:0,y:1.3};
+const line=(id,car,at,save)=>{const o=take(id,save);o.g.actors=o.g.actors.filter(a=>o.g.named.has(a.id));o.g.cars=o.g.cars.filter(c=>c.driver!=="npc");seat(o.g,car,at);if(id==="sprint"){const c=o.g.vehicle("skeet-car");o.g.put(c,24,-440,0);c.driver="skeet";o.m.n.pull=2}return o};
+const kink={x:-404,z:-214,yaw:0,y:1.3},drive={x:24,z:-453,yaw:0,y:1.3};
 test("the place in a race is where he really is, from the first moment to the flag",()=>{
   const {m,bot,g}=line("race","race-loan",kink);for(let i=0;i<600&&m.step===0;i++)bot.step();assert.equal(m.step,1,"nobody said go");bot.step();
   const ids=["duke-car","rival-a","rival-b"],h=g.hero,rel=id=>{const c=g.vehicle(id);return (c.x-h.x)*Math.sin(h.yaw)+(c.z-h.z)*Math.cos(h.yaw)};

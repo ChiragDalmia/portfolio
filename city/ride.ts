@@ -361,6 +361,8 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
     if(!was&&!boat&&!plane&&floor>solid+.05&&b.vy<-3&&v>22){b.vx*=.82;b.vz*=.82;b.vy=Math.min(6,-b.vy*.4);b.y=floor+.01;b.wet=true;return tilt(b,s,world,v,dt)}
     // Hills cost speed on the way up and hand it back on the way down.
     if(was&&!boat&&!b.wet&&v>2){const k=clamp(1-(floor-y)*7/(v*v),.7,floor<y&&v>s.top*1.3?1:1.05);b.vx*=k;b.vz*=k}
+    // A long drop onto something hard folds it up. Water takes it better.
+    const hard=-b.vy;if(!was&&!boat&&!plane&&!b.wet&&hard>27){const k=clamp((hard-20)/24);b.crash=Math.max(b.crash,k);b.vx*=1-k*.8;b.vz*=1-k*.8;const a=b.yaw+(b.pitch>.1?0:Math.PI);dent(b,Math.sin(a),Math.cos(a),hard*1.4,0);dent(b,Math.sin(b.yaw+1.9),Math.cos(b.yaw+1.9),hard)}
     b.y=floor;b.vy=climb;b.ground=true;b.air=0;
   }else{
     // The lip of a steep one kicks harder than it looks.

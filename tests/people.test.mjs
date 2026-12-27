@@ -21,7 +21,7 @@ test("nobody else is given the hero's body, and every body there is a use for ex
 });
 const city=plan(works);
 // Everybody in one place, dressed as the game dresses them.
-const dress=(w,actors,time)=>actors.map(a=>({a,l:w.keep(a.id,a.kind,a.name,a.x,a.z,time)}));
+const dress=(w,actors,time,beach=true)=>actors.map(a=>({a,l:w.keep(a.id,a.kind,a.name,a.x,a.z,time,undefined,beach)}));
 test("no two people in town look the same, wherever he goes",()=>{
   const town=new Town(city),g=town.game,w=new Wardrobe();let time=0,beside=0,pairs=0,met=0;
   for(const [x,z] of [[82,-279],[88,-336],[14,-483],[65,-389],[40,-303],[74,-186],[-20,-420],[-118,340],[180,220],[100,420],[-268,390],[34,-150],[-389,-200],[420,0]]){
@@ -36,7 +36,7 @@ test("no two people in town look the same, wherever he goes",()=>{
 test("every room has its own people",()=>{
   const town=new Town(city),g=town.game,w=new Wardrobe(),worn={};let time=0,rooms=0;
   for(const d of town.doors){
-    town.enter(d);time+=200;const all=dress(w,g.actors,time);rooms++;assert.equal(new Set(all.map(({l})=>bodyOf(l.cast))).size,all.length,d.name+" has the same person in it twice");
+    town.enter(d);time+=200;const all=dress(w,g.actors,time,false);rooms++;assert.equal(new Set(all.map(({l})=>bodyOf(l.cast))).size,all.length,d.name+" has the same person in it twice");
     for(const {a,l} of all){worn[l.cast]=(worn[l.cast]??0)+1;assert.ok(looks[a.kind],d.name+" has a "+a.kind+" nobody has clothes for")}town.exit();
     // The same shop has the same customers the next time.
     town.enter(d);const ids=g.actors.map(a=>a.id+a.kind);town.exit();town.enter(d);assert.deepEqual(g.actors.map(a=>a.id+a.kind),ids);town.exit();

@@ -69,6 +69,7 @@
 .p-hud[data-left=true] .p-thumbs{right:auto;left:var(--gap);flex-direction:row-reverse}
 :is(.p-thumbs,.p-wing) button{pointer-events:auto;touch-action:none;display:grid;place-items:center;width:88px;height:88px;padding:8px;border:2px solid var(--paper);border-radius:50%;background:var(--plate);font:italic 800 21px/1 var(--type);text-align:center}
 .p-thumbs .p-hit{border-color:var(--ink);background:var(--signal);color:var(--ink)}
+.p-thumbs .p-hit[data-rest]{background:var(--paper,#cfc9bb);opacity:.55}
 .p-thumbs .p-hop{width:74px;height:74px;font-size:18px}
 .p-hud[data-only=true] .p-hop{width:124px;height:124px;border-color:var(--ink);background:var(--signal);color:var(--ink);font-size:24px}
 [data-only=true] .p-wing{visibility:hidden}

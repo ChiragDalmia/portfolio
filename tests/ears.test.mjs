@@ -66,7 +66,7 @@ test("a car brings its engine, its tyres and a radio under it, which one press c
   const c=g.cars.find(c=>c.model==="comet");g.put(c,strip.x,strip.z,0,1.2);assert.equal(sound.dial,"");g.enter(c);await run(6,undefined,{...idle,y:1,sprint:true});
   const own=Card.motors.filter(m=>m.live&&!m.options.lite);assert.equal(own.length,1);assert.ok(own[0].parameters.get("rpm").value>1200);assert.ok(own[0].layers.includes("v8"),"no recorded engine");assert.ok(live("roll"));
   assert.equal(sound.dial,stations[0][1]);assert.ok(mix.radio.car.level>1&&mix.radio.car.level<=1.5);assert.equal(mix.radio.car.el.paused,false);
-  for(let i=1;i<stations.length;i++){sound.tune();assert.equal(sound.dial,stations[i][1])}sound.tune();assert.equal(sound.dial,"");await run(2);assert.ok(mix.radio.car.el.paused,"off is not off");assert.equal(kept.get("port510:radio"),"-1");
+  for(let i=1;i<stations.length;i++){sound.tune();assert.equal(sound.dial,stations[i][1])}sound.tune();assert.equal(sound.dial,"Radio off");await run(2);assert.ok(mix.radio.car.el.paused,"off is not off");assert.equal(kept.get("port510:radio"),"-1");
   sound.tune();await run(1);assert.ok(sound.dial);g.leave(true);await run(3);assert.equal(sound.dial,"");assert.equal(mix.radio.car.level,0);
 }));
 test("rain, night, a wreck and a swim are all heard, and a shop keeps the city outside",()=>city(true,async({sound,mix,town,g,run,live,heard,state,air,card})=>{

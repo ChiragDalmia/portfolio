@@ -322,7 +322,7 @@ export function plan(works:Work[]=[]):Plan{
   car("comet",-140,279,Math.PI/2,"#3a6fd0",{y:deckY});car("camper",72,-398,.62,"#33a7a0");
 
   // What the people who give out work have ready for him.
-  for(const [id,model,x,z,yaw,color] of [["khan-car","convertible",-111,342.3,Math.PI/2,"#33a7a0"],["skeet-car","coupe",39.7,-460,0,"#ff7fa5"],["sprint-loan","comet",39.7,-487,0,"#ffc22e"],["leap-bike","moto",-190,272,Math.PI/2,"#ff7fa5"],
+  for(const [id,model,x,z,yaw,color] of [["khan-car","convertible",-111,342.3,Math.PI/2,"#33a7a0"],["skeet-car","coupe",39.7,-476.5,0,"#ff7fa5"],["sprint-loan","comet",39.7,-487,0,"#ffc22e"],["leap-bike","moto",-190,272,Math.PI/2,"#ff7fa5"],
     ["duke-car","comet",-391,-188,0,"#24304a"],["rival-a","coupe",-391,-179,0,"#b3382c"],["rival-b","convertible",-391,-170,0,"#f4efe2"],["race-loan","racer",-391,-213,0,"#3a6fd0"],["nana-truck","pickup",-259,384,-2.75,"#33a7a0"]] as const){car(model,x,z,yaw,color,{id});for(let i=list.length;i--;)if(Math.hypot(list[i].x-x,list[i].z-z)<3.4)list.splice(i,1)}
   // Billboards. Five of them stand in the way downtown.
   boards.forEach(([x,z,yaw],i)=>{spot("board"+i,x,z,yaw)});
@@ -336,7 +336,7 @@ export function plan(works:Work[]=[]):Plan{
   });
   const gate={x:47,z:-352};sign("SUNDIAL BEACH",51,street+6.6,gate.z,Math.PI/2,2.2,"#ff7a4d",1.6);
   for(const s of [-1,1])put("mast",51,gate.z+s*8,0,{force:true});
-  sign("LANTERN KEY  ▲  JUMP",42.4,street+6.5,-30,-Math.PI/2,1.4,"#fff0c2",1,"#1f6f73");
+  sign("LANTERN KEY  ▲  JUMP",42.4,street+6.5,-30,-Math.PI/2,1.4,"#fff0c2",1,"#1f6f73");for(const s of [-1,1])put("mast",42.4,-30+s*8.8,0,{force:true});
 
   // Lost parcels, one for every corner worth finding.
   const hide=(x:number,z:number,y=ground(x,z))=>parcels.push({x,z,y,yaw:0});

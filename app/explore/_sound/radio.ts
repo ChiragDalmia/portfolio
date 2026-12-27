@@ -41,7 +41,7 @@ export class Radio {
   }
   // One press: the next station, and after the last one, off. It stays that way in the next car.
   tune(){if(!this.riding)return;this.at=this.at+1>=stations.length?-1:this.at+1;try{localStorage.setItem(key,String(this.at))}catch{}}
-  get dial(){return this.riding&&this.at>=0?stations[this.at][1]:""}
+  get dial(){return this.riding?this.at<0?"Radio off":stations[this.at][1]:""}
   prime(){this.car.prime();this.shop.prime()}
   // A record picked in the shop is a station of its own, and louder than the usual one.
   update({ear,doors,room,riding,disc}:{ear:Ear;doors:Door[];room?:Room;riding:boolean;disc:number}){

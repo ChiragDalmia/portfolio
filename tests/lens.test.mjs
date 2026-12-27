@@ -109,7 +109,7 @@ test("a bus is a wall to the lens, a low car drives by beneath it, and it never 
       const was=[l.x,l.y,l.z];c.x+=c.vx/60;l.yaw=0;l.pitch=.1;l.hold=2;l.update(game,1/60,.46,false);most=Math.max(most,Math.hypot(l.x-was[0],l.y-was[1],l.z-was[2]));least=Math.min(least,Math.hypot(l.x-hero.x,l.z-hero.z));
       const u=l.x-c.x,w=l.z-c.z,a=Math.sin(c.yaw),b=Math.cos(c.yaw),in_=Math.abs(u*b-w*a)<s.r&&Math.abs(u*a+w*b)<s.spots.at(-1)+s.r&&l.y<c.y+s.tall;assert.ok(!in_,`${model} at ${(c.x-x).toFixed(1)}: the lens is inside it`);
     }
-        assert.ok(most<.6,`${model}: the lens jumped ${most.toFixed(2)} m`);if(riding||s.tall>1.9)assert.ok(least<far-.5,model+" did not matter");else assert.ok(most<.05&&least>far-.2,`${model} going by moved the lens`);assert.ok(Math.hypot(l.x-hero.x,l.z-hero.z)>far-.4,"it never came back");game.cars=old;hero.ride="";hero.state="foot";
+        assert.ok(most<.6,`${model}: the lens jumped ${most.toFixed(2)} m`);if(s.tall>(riding?2.6:1.9))assert.ok(least<far-.5,model+" did not matter");else if(riding)assert.ok(least>far*.8,model+" behind him pushed the lens onto his own roof");else assert.ok(most<.05&&least>far-.2,`${model} going by moved the lens`);assert.ok(Math.hypot(l.x-hero.x,l.z-hero.z)>far-.4,"it never came back");game.cars=old;hero.ride="";hero.state="foot";
   }
 });
 test("getting out of a car never brings the lens up to his head, and it stays out of the car",()=>{
