@@ -10,6 +10,7 @@ import { idle } from "../city/game.ts";
 import { finish } from "../city/games.ts";
 import { firms } from "../city/trade.ts";
 import { ball,pin } from "../city/bowl.ts";
+import { verify } from "../city/save.ts";
 import { sail } from "../city/trail.ts";
 import { along,nearestAlong,shore } from "../city/land.ts";
 
@@ -106,4 +107,32 @@ test("a bowling ball is the size of one, and stays in his hand until the arm com
   const {town,b,g}=start({cash:0});assert.ok(Math.abs(ball.r*2-.22)<.02);assert.ok(pin.h>.3&&pin.h<.45);town.lane();b.wait(.6);const o=town.bowl;assert.equal(g.hero.clip,"bowl");assert.ok(o.hand>1.8,"both hands");
   for(let i=0;i<30;i++)b.step({act:true});assert.ok(o.hand<-.2,"his arm is not back: "+o.hand);b.step({});assert.equal(o.phase,"roll");while(!o.z)b.step({});assert.ok(o.hand>-.6&&o.hand<1.1,"it leaves behind him: "+o.hand);assert.ok(o.time<.4);
   b.wait(1);assert.equal(g.hero.clip,undefined,"he still holds it");assert.ok(o.z>4);assert.ok(!g.items.some(p=>p.kind==="ball"));b.step({});b.tap("jump");assert.equal(town.bowl,undefined);assert.equal(g.hero.clip,undefined);
+});
+// What play.ts does when the page is closed and opened again.
+const reload=(t,old=t.saved??{})=>{const s=verify({...old,version:7,...t.town.save(),...t.town.jobs.berth(old.at)}),n=start(s);Object.assign(n.g.hero,s.at,{y:n.g.world.floor(s.at.x,s.at.z,s.at.y??60)});n.town.arrive(s.ride);n.b.wait(.2);return {...n,saved:s}};
+const dry=(n,p,far)=>{const h=n.g.hero;assert.ok(h.state==="foot"||h.state==="ride",h.state);assert.ok(shore(h.x,h.z)>2,"in the water");assert.ok(!n.g.world.hit(h.x,h.z,.3,h.y+.3,1.4),"in a wall");assert.ok(gap(h,p)<far,"it took him "+gap(h,p).toFixed()+" m away")};
+test("a reload at sea, in the air or on a roof puts him at the nearest place to stand and says so",()=>{
+  const home={at:{x:-300,y:3,z:100,yaw:0}},t=start({}),spots=city.spots;
+  for(const [x,z] of [[140,-60],[300,60],[260,420]]){put(t.g,{x,z,y:-.6});Object.assign(t.g.hero,{state:"swim"});const n=reload(t,home);dry(n,{x,z},-shore(x,z)*1.6+30);assert.match(n.town.note.text,/shore/)}
+  const boat=t.g.vehicle("boat");Object.assign(boat,{x:200,z:60,y:0});put(t.g,{x:200,z:60});t.g.enter(boat);t.b.wait(1.4);let n=reload(t,home);dry(n,{x:200,z:60},-shore(200,60)*1.6+30);assert.match(n.town.note.text,/shore/);t.g.leave();
+  for(const p of [{x:-200,z:0},{x:24,z:-300},{x:-100,z:-119}]){put(t.g,{...p,y:90});Object.assign(t.g.hero,{state:"chute",ground:false,vy:-2});n=reload(t,home);dry(n,p,60);assert.match(n.town.note.text,/air/)}
+  put(t.g,spots.roof);t.b.wait(.2);n=reload(t,home);dry(n,spots.roof,60);assert.match(n.town.note.text,/roof/);const d=n.town.doors.find(o=>o.kind==="crown");assert.ok(gap(d,n.g.hero)<4,"not at the tower's door");
+  // On the ground he is where he was, and nobody says a word.
+  put(t.g,{x:30,z:-150});t.b.wait(.1);n=reload(t,home);assert.ok(gap(n.g.hero,t.g.hero)<1);assert.equal(n.town.note,undefined);
+  // A hop off a kerb is no reason to be sent anywhere.
+  Object.assign(t.g.hero,{y:t.g.hero.y+1.4,ground:false});n=reload(t,{at:{x:32,y:2,z:-150,yaw:0}});assert.equal(n.town.note,undefined);assert.ok(gap(n.g.hero,{x:32,z:-150})<1);
+});
+test("a reload in the middle of something says what was dropped and where it starts again",()=>{
+  const a=take("sprint");a.bot.wait(.2);const n=reload({...a,saved:{at:{x:40,z:-470,yaw:0}}});assert.ok(!n.m.now);assert.match(n.town.note.text,/^"Flat out" was dropped/);assert.ok(n.m.led&&n.m.near.id==="sprint","no arrow to it");assert.ok(n.town.goal);
+  const again=reload(n);assert.equal(again.town.note,undefined,"it says so for ever");
+  const words=[];for(const kind of ["courier","taxi","boat","tow"]){const t=start({});put(t.g,{x:30,z:-150});t.b.wait(.1);if(kind==="taxi")cab();t.town.jobs.start(kind);if(!t.town.jobs.now)continue;const r=reload(t);assert.ok(!r.town.jobs.now);words.push(r.town.note?.text);assert.match(words.at(-1),/when you left/);assert.ok(words.at(-1).length<80)}
+  assert.ok(new Set(words).size>2);const l=start({});l.town.lane();l.b.wait(.1);assert.match(reload(l).town.note.text,/bowling/);
+});
+test("a save from before still opens, and nothing odd gets in with it",()=>{
+  const s=verify({version:7,cash:40,at:{x:30,y:2,z:-150,yaw:0},doing:"<b>",how:"moon"});assert.equal(s.cash,40);assert.ok(!("doing" in s)&&!("how" in s));const n=start(s);n.b.wait(.3);assert.equal(n.town.note,undefined);
+  const odd=start(verify({version:7,doing:"nosuch",how:"sea"}));odd.b.wait(.3);assert.match(odd.town.note.text,/shore/);
+});
+test("the school's car is sent for on the way to its door, not when he is already at the wheel",()=>{
+  const {town,g,b}=start({}),d=town.doors.find(o=>o.kind==="school");put(g,{x:d.x+300,z:d.z});assert.ok(!town.school.soon);put(g,{x:d.x+40,z:d.z});assert.ok(town.school.soon);
+  town.enter(d);assert.ok(town.school.soon);town.school.drive();b.wait(.2);assert.ok(town.school.soon&&g.riding.model==="hatch");
 });

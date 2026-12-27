@@ -46,6 +46,8 @@ export class Vehicles {
   private table(){const t=new T.DataTexture(this.cells,width,this.rows,T.RGBAFormat,T.FloatType);t.needsUpdate=true;return t}
   // What is not here yet goes on a list: every kind from far off first, then closer, the nearest before the rest. What did not arrive is asked for again a little later.
   private want(kind:Kind,level:number,now:number,d:number){if(!kind.levels[level]&&now-kind.asked[level]>5&&(this.open||level===0))this.wishes.push({kind,level,rank:level*1e4+d})}
+  // One that will be under his nose in a moment is fetched whole before he gets there.
+  expect(name:string,time:number){const k=this.kind(name);for(let i=0;i<(this.small&&this.low?2:3);i++)this.want(k,i,time,0)}
   // From here on the rest may travel: the game is running.
   release(){if(this.open)return;this.open=true;for(const k of this.kinds.values())k.asked.fill(-1e9)}
   private send(now:number){
