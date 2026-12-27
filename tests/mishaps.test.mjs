@@ -51,7 +51,7 @@ test("a rival behind something that will not move gets round it",()=>{
 });
 test("a race counts down in numbers, says so when he rolls early, and ends when he drives away",()=>{
   for(const [id,car,at] of [["race","race-loan",kink],["sprint","sprint-loan",drive]]){
-    const {m,bot,g,town}=line(id,car,at),seen=[];for(let i=0;i<600&&m.step===0;i++){bot.step();const n=m.marker.count;if(n!==seen.at(-1))seen.push(n)}
+    const {m,bot}=line(id,car,at),seen=[];for(let i=0;i<600&&m.step===0;i++){bot.step();const n=m.marker.count;if(n!==seen.at(-1))seen.push(n)}
     assert.deepEqual(seen.filter(n=>n!==undefined),[3,2,1,0],id);for(let i=0;i<80;i++)bot.step();assert.equal(m.marker?.count,undefined);
     const o=line(id,car,at);for(let i=0;i<60;i++)o.bot.step();assert.equal(o.m.marker.count,3);for(let i=0;i<200&&o.m.marker.count>0;i++)o.bot.step({y:1});assert.equal(o.m.marker.count,-1,id);assert.equal(o.m.step,0);o.bot.wait(.1);assert.match(o.m.line.text,/Too early/);
     const c=o.g.riding;Object.assign(c,{x:-200,z:-420,y:1.3,vx:0,vz:0});o.bot.wait(4);assert.equal(o.m.now,undefined,id+" is still waiting for him");assert.match(o.town.note.text,/You drove off/);
