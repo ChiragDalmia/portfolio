@@ -22,6 +22,7 @@ export class Canopy {
 // Sixteen gores, each blown out between its seams, with a vent at the top and a line from every other seam.
 function parachute(){
   const k=new Mesh(),n=16,m=4,r=3.1,p=(i:number,a:number):[number,number,number]=>{const t=i/n/m*Math.PI*2,out=Math.abs(Math.sin(i/m*Math.PI)),q=Math.sin(a)*r*(1+out*.07*Math.min(1,a*1.4));return [Math.sin(t)*q*1.18,1.6+Math.cos(a)*r*.78-out*.16*Math.max(0,a-1)*3,Math.cos(t)*q*.86]};
-  for(let i=0;i<n*m;i++){const c=(i/m|0)%2?"#f2543a":"#f6ead2";for(let j=0;j<8;j++)k.quad(p(i,.07+(j+1)*.158),p(i+1,.07+(j+1)*.158),p(i+1,.07+j*.158),p(i,.07+j*.158),c,1);if(i%(m*2)===0)k.rod(p(i,1.33),[i<n*m/2?.25:-.25,-.3,0],.012,"#fff7e8",3)}
+  for(let i=0;i<n*m;i++){const c=(i/m|0)%2?"#f2543a":"#f6ead2";for(let j=0;j<8;j++)k.quad(p(i,.07+(j+1)*.158),p(i+1,.07+(j+1)*.158),p(i+1,.07+j*.158),p(i,.07+j*.158),c,1);if(i%(m*2)===0)k.rod(p(i,1.33),[i<n*m/2?.25:-.25,-.3,0],.005,"#fff7e8",3)}
+  for(const m of [-1,1]){k.rod([m*.25,-.3,0],[m*.19,-.62,.02],.016,"#23262b",4);k.rod([m*.25,-.28,0],[m*.25,-.4,0],.022,"#f2543a",5)}
   return k.build();
 }

@@ -151,7 +151,7 @@ export class Vehicles {
       const [name,up,place]=joints[j],k=o+(first+j*2)*4;let [x,y,z]=place;q.identity();
       // The body heaves and rolls while every wheel stays on the road.
       if(name.startsWith("Wheel")||name.startsWith("Hub")){const front=name[name.length-2]==="F",turn=front?r.steer:0;q.setFromEuler(e.set(name[0]==="W"?r.spin/Math.max(.2,y):0,turn,0,"YXZ"));y+=-r.heave-z*r.dive-x*r.lean+s.drop[corner(name,x)]}
-      else if(name==="Steer"||name==="Fork"){const rake=frame?.mount?.rake??.42;if(name==="Fork")axis.set(0,Math.cos(rake),-Math.sin(rake));else axis.set(0,Math.sin(rake),-Math.cos(rake));q.setFromAxisAngle(axis,r.steer*(frame?.mount?.turns??4.4));if(frame){frame.pivot=new T.Vector3(x,y,z);frame.turn=q.clone()}}
+      else if(name==="Steer"||name==="Fork"){const rake=frame?.mount?.rake??.42;if(name==="Fork")axis.set(0,Math.cos(rake),-Math.sin(rake));else {axis.set(0,Math.sin(rake),-Math.cos(rake));const near=frame?.mount?.pull??0;y+=axis.y*near;z+=axis.z*near}q.setFromAxisAngle(axis,r.steer*(frame?.mount?.turns??4.4));if(frame){frame.pivot=new T.Vector3(x,y,z);frame.turn=q.clone()}}
       else if(name.startsWith("Door"))q.setFromEuler(e.set(0,name==="DoorL"?s.door*-1.05:s.other*1.05,0));
       else if(name==="Crank")q.setFromEuler(e.set(r.spin*1.5,0,0));
       // The wing that hit something trails back along the body, and the other one is bent up.

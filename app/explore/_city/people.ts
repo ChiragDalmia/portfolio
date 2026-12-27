@@ -36,7 +36,7 @@ const spare=new Pose(),knee=new Pose(),A=new Float32Array(4),B=new Float32Array(
 const {sin,cos,abs,exp,hypot,max,min,PI}=Math;
 export class People {
   group=new T.Group();casters:Caster[]=[];light:Light;small:boolean;fine:boolean;figures=new Map<string,Figure>();casts=new Map<string,Cast>();moves=new Map<string,Move>();press:Press;plain:Press;souls=new Map<string,Soul>();files:Record<string,string>={...first};
-  zoom=1;lens=new T.Vector3();asked=new Set<string>();gone=false;frame=0;
+  zoom=1;lens=new T.Vector3();asked=new Set<string>();gone=false;frame=0;damp=0;
   constructor(scene:T.Scene,light:Light,renderer:T.WebGLRenderer,small:boolean,fine:boolean){this.light=light;this.small=small;this.fine=fine;this.press=new Press(renderer);this.plain=new Press(renderer,"flat");scene.add(this.group)}
   // The player's own body, small, before anything else. The rest of the town follows once the city is open.
   async open(){await Promise.all([this.learn("core"),this.bring("max",1,".s",true)])}
@@ -114,6 +114,7 @@ export class People {
     if(left>0&&walks){let low=9;for(const j of low4)low=min(low,p.p[j*3+1]);low=min(low,p.p[1]-.05,p.p[HEAD*3+1]-.03);p.y-=(low-.075)*smooth(clamp(left*4))*smooth(clamp((1-left)*6))/hip;p.solve(joints,hip);if(near)this.prop(p,joints,1-left,b.spot&1)}
     b.firm+=((walks&&b.rise<.3?1:0)-b.firm)*(1-exp(-dt*(walks?18:30)));
     if(near&&b.firm>.02){b.feet.plant(p,joints,{x:g.x,y:g.y,z:g.z,yaw:g.yaw,size,go,dt,floor:(x,z)=>floor(x,z,g.y),firm:b.firm});b.feet.apply(p,joints,g.yaw,size,b.firm,0,bob,0)}else b.feet.fresh=true;
+    if(chute)for(const i of [0,1]){p.reach(ARM[i],FORE[i],HAND[i],(i?-.225:.225)/size,1.7/size,.0,[i?-1:1,-.4,-.2]);p.trail(HAND[i],joints)}
     b.fist+=(+(!!g.guard||g.swing>0)-b.fist)*(1-exp(-dt*(g.swing>0?26:11)));if(b.fist>.02&&near)this.fists(b,p,joints,g,t);
     if(near&&(act==="carry"||act==="pads"||act==="bow"||act==="brolly"||act==="sweep"))this.work(p,joints,act,g.pads??0);
     if(near&&wet)this.scull(p,joints,(.01-g.y)/size,1-smooth(clamp(go/1.7)),t);
@@ -145,10 +146,12 @@ export class People {
     const up=clamp(g.vy/6);for(const i of [0,1]){const lead=(i?-1:1)*s,f=lead>0?mix(-1.05,-.5,fall):mix(.35,-.1,fall)*far-.12;p.set(THIGH[i],mix(f,-.35-.15*lead,late),0,(i?-1:1)*(.04+.2*late));p.set(CALF[i],mix(lead>0?1.15:.95,.35,fall)*(1-up*.25)+late*.35);p.set(FOOT[i],.5*(1-fall)+.1);
       p.set(CLAV[i],0,0,(i?-1:1)*(.08+.1*fall));p.set(ARM[i],mix(-.2*lead,-.35,fall)-late*.3+.12*late*sin(t*13+i*2),0,(i?-1:1)*mix(-.35,.35,fall)+(i?-1:1)*late*.35);p.set(FORE[i],-.35-.3*(1-fall),(i?1:-1)*.5,0);p.grip(i,.3)}
     p.set(SPINE,.1+.05*up);p.set(CHEST,.08+late*.1);
+    // A long way down nobody holds still: he tips forward, runs on nothing and reaches for whatever there is.
+    if(late){p.bend(PELVIS,late*(.5+.12*sin(t*1.9)),late*.2*sin(t*1.3),late*.16*sin(t*2.3));p.bend(NECK,-late*.35);for(const i of [0,1]){const u=t*6.6+i*PI*.9;p.bend(THIGH[i],late*.5*sin(u));p.bend(CALF[i],late*.45*(1+sin(u-1.2)));p.bend(ARM[i],late*.55*sin(t*7.4+i*2.1),0,late*.4*cos(t*7.4+i*2.1));p.bend(FORE[i],-late*.35*(1+sin(t*7.4+i*2.1+1)))}}
   }
   // Front crawl when there is somewhere to go, treading water when there is not.
   private swim(p:Pose,b:Soul,go:number,t:number){
-    const k=smooth(clamp(go/1.7)),u=t*(3.6+go*.55);b.mood=0;p.start();p.even();p.left=p.right=0;p.x=0;p.y=mix(.755,1.06,k)+.03*sin(t*2.1);p.z=mix(0,-.1,k);p.set(PELVIS,mix(.12,1.42,k),mix(0,.18*sin(u),k),mix(0,.16*sin(u),k));p.set(SPINE,mix(.05,-.08,k));p.set(CHEST,mix(.05,-.1,k),k*.22*sin(u));p.set(NECK,mix(-.1,-.35,k));p.set(HEAD,mix(-.1,-.55,k),k*.35*max(0,sin(u-.4)));
+    const k=smooth(clamp(go/1.7)),u=t*(3.6+go*.55);b.mood=0;p.start();p.even();p.left=p.right=0;p.x=0;p.y=mix(.755,1.06,k)+.03*sin(t*2.1);p.z=mix(0,-.1,k);p.set(PELVIS,mix(.12,1.42,k),mix(0,.18*sin(u),k),mix(0,.16*sin(u),k));p.set(SPINE,mix(.05,.1,k));p.set(CHEST,mix(.05,.12,k),k*.22*sin(u));p.set(NECK,mix(-.1,-.5,k));p.set(HEAD,mix(-.1,-.55,k),k*.35*max(0,sin(u-.4)));
     for(const i of [0,1]){const m=i?-1:1,a=u+(i?PI:0),kick=sin(a*2.1);
       p.set(THIGH[i],mix(-.75+.3*sin(t*4.2+i*PI),-.08+.26*kick,k),0,m*mix(.35,.03,k));p.set(CALF[i],mix(1.05+.4*sin(t*4.2+i*PI+1),.22-.2*sin(a*2.1+.6),k));p.set(FOOT[i],mix(.5,.95,k));
       const turn=((a%(2*PI))+2*PI)%(2*PI),over=turn<PI?mix(-3.0,-.1,turn/PI):mix(-.1,3.28,(turn-PI)/PI);
@@ -204,8 +207,8 @@ export class People {
   // One hand on what hurts: the hip he landed on, the small of the back, or the ribs on the other side.
   private nurse(b:Soul,p:Pose,joints:Float32Array){
     const i=b.spot&1,m=i?-1:1,kind=b.spot>>1,k=smooth(clamp(b.nurse)),h=kind===2?1-i:i,n=h?-1:1,o=HAND[h]*3,T=THIGH[i]*3,S=SPINE*3,C=CHEST*3,rub=.02*sin(b.t*6.4),
-      [x,y,z]=kind===0?[p.p[T]+m*.115,p.p[T+1]+.075+rub,p.p[T+2]+.03]:kind===1?[p.p[S]+m*.085,p.p[S+1]+.05+rub,p.p[S+2]-.165]:[p.p[C]+m*.115,p.p[C+1]-.13+rub,p.p[C+2]+.135],q=HAND[h]*4;
-    p.reach(ARM[h],FORE[h],HAND[h],mix(p.p[o],x,k),mix(p.p[o+1],y,k),mix(p.p[o+2],z,k),kind===2?[n*.7,-1,-.2]:[n*.75,-.1,-1]);
+      [x,y,z]=kind===0?[p.p[T]+m*.115,p.p[T+1]+.075+rub,p.p[T+2]+.03]:kind===1?[p.p[S]+m*.085,p.p[S+1]+.05+rub,p.p[S+2]-.165]:[p.p[C]+m*.1,p.p[C+1]-.15+rub,p.p[C+2]+.2],q=HAND[h]*4;
+    p.reach(ARM[h],FORE[h],HAND[h],mix(p.p[o],x,k),mix(p.p[o+1],y,k),mix(p.p[o+2],z,k),kind===2?[n,-.7,.15]:[n*.75,-.1,-1]);
     for(let j=0;j<4;j++)B4[j]=p.w[q+j];this.lay(p,joints,h,kind===0?[-m*.1,-.85,.5]:kind===1?[-m*.75,-.6,.1]:[-n*.85,-.25,.3],kind===0?[-m,-.05,0]:kind===1?[0,.1,1]:[-n*.25,0,-1]);
     let dot=0,l=0;for(let j=0;j<4;j++)dot+=B4[j]*p.w[q+j];for(let j=0;j<4;j++){p.w[q+j]=B4[j]*(1-k)*(dot<0?-1:1)+p.w[q+j]*k;l+=p.w[q+j]**2}l=Math.sqrt(l)||1;for(let j=0;j<4;j++)p.w[q+j]/=l;for(let j=FINGER[h];j<FINGER[h]+15;j++)p.link(j,joints);
   }
@@ -218,11 +221,14 @@ export class People {
   // Hips on the seat, hands on the wheel or the bars, feet on the pedals, and a back that feels the road.
   ride(b:Soul,o:Seat,dt:number,time:number,near:boolean){
     const fig=this.figures.get(b.cast)!,{pose:p,size}=b,{mount:n,mate}=o,joints=fig.bones,hip=fig.hip,t=time+b.seed*3,back=mate&&!n.seat[0],alive=o.calm?0:1,x=mate?n.stand?.42:-n.seat[0]:n.seat[0],y=n.seat[1]+(back?.05:0),z=n.seat[2]-(back&&!n.stand?.42:0);b.t+=dt;
-    const gain=clamp((o.speed-b.pace)/max(dt,.004),-30,30);b.pace=o.speed;const push=b.lean.step(alive*clamp(-gain*.0062,-.16,.2),110,12,dt),fast=clamp(o.speed/o.top),tilt=b.roll.step(alive*clamp(o.steer*fast*1.6,-.3,.3),80,12,dt),lean=n.lean+(o.bike?fast*.34:0),free=o.bike&&!mate&&!o.ground&&o.air>.5&&!o.calm;
+    const gain=clamp((o.speed-b.pace)/max(dt,.004),-30,30);b.pace=o.speed;const push=b.lean.step(alive*clamp(-gain*.0062,-.16,.2),110,12,dt),fast=clamp(o.speed/o.top),tilt=b.roll.step(alive*clamp(o.steer*fast*1.6,-.3,.3),80,12,dt),lean=n.lean+(o.bike?fast*.34:0),free=o.bike&&!mate&&!o.ground&&o.air>.5&&o.speed>8&&!o.calm;
     p.start();const sit=this.moves.get(n.stand?b.sex==="f"&&this.moves.has("fidle")?"fidle":"idle":b.sex==="f"&&this.moves.has("fsit")?"fsit":"sit")??this.moves.get("idle")!;p.add(sit,t/sit.time,1);p.even();p.x=p.y=p.z=0;
     if(sit.name.endsWith("idle")&&!n.stand)for(const i of [0,1]){p.set(THIGH[i],-1.5);p.set(CALF[i],1.3)}
     if(n.stand){p.y=0;p.bend(SPINE,.06+push);p.bend(CHEST,.05+fast*.08,0,tilt*.3)}
     else{p.bend(PELVIS,lean*.55-push*.3,0,o.bike?-tilt*.25:0);p.bend(SPINE,lean*.25-push*.3,-tilt*.15,-tilt*.3);p.bend(CHEST,lean*.3-push*.5+.008*sin(t*1.6),-tilt*.15,-tilt*.35);p.bend(NECK,-lean*.45+push*.4,tilt*.4,tilt*.3);p.bend(HEAD,-lean*.35+push*.3,tilt*.5,tilt*.2)}
+    const pull=n.pull??0,wx=(o.bike?0:x),wy=n.hands[1]+sin(n.rake)*pull,wz=n.hands[2]-cos(n.rake)*pull;
+    // Whoever drives sits up as far as the wheel asks, and no higher than the roof lets them.
+    if(!mate&&!o.bike)for(let i=0;i<3;i++){p.solve(joints,hip);const far=max(...ARM.map((a,k)=>hypot(p.p[a*3]-(wx+(k?-1:1)*n.hands[0]-x)/size,p.p[a*3+1]-(wy-y)/size,p.p[a*3+2]-(wz-.08-z)/size)))-.475,over=n.roof?p.p[HEAD*3+1]*size+y+.262-n.roof:0;if(far>.004){const f=min(.3,far*1.6);p.bend(n.stand?SPINE:PELVIS,f*.45);p.bend(CHEST,f*.55);p.bend(NECK,-f*.6);p.bend(HEAD,-f*.4)}if(over>.002)p.y-=over/hip}
     if(o.low){p.y-=.42*o.low/hip;p.bend(CHEST,.5*o.low);p.bend(NECK,-.2*o.low)}if(free)p.y+=.12;
     const g={x:0,y:0,z:0,yaw:o.yaw,vx:0,vy:0,vz:0,ground:true,air:0,state:"ride",says:o.says,swing:0,combo:0,calm:o.calm} as Going;b.v=mate?0:2;this.look(b,g,dt,t,near);
     if(mate&&o.says){spare.start();const m=this.moves.get(b.sex==="f"?"ftalk":"talk");if(m){spare.add(m,(b.t+b.seed)/m.time,1);spare.even();p.toward(spare,.8,upper)}}
@@ -232,7 +238,7 @@ export class People {
       const m=i?-1:1;
       if(!mate||back){
         if(mate)spot.set(m*.15,n.seat[1]+.02,n.seat[2]+.02);else if(free&&!i)spot.set(m*.6+x,y+1.05+.06*sin(t*11),z+.05+.12*sin(t*9));
-        else{spot.set((o.bike?0:x)+m*n.hands[0],n.hands[1],n.hands[2]);if(o.pivot&&o.turn){spot.sub(o.pivot).applyQuaternion(o.turn).add(o.pivot)}}
+        else{spot.set(wx+m*n.hands[0],wy,wz);if(o.pivot&&o.turn){spot.sub(o.pivot).applyQuaternion(o.turn).add(o.pivot)}}
         // Which way the back of the hand and the fingers lie: over the top of a bar, round the side of a wheel.
         const dir=mate?[-m*.35,-.1,.9]:free&&!i?[m*.3,.95,0]:o.bike||n.stand?[-m*.12,-.3,.95]:[-m*.2,.3,.93],palm=mate?[-m,0,0]:o.bike||n.stand?[0,-.95,-.3]:free&&!i?[0,0,1]:[-m*.95,-.2,-.12];
         if(!mate&&!o.bike&&o.turn){grip.set(dir[0],dir[1],dir[2]).applyQuaternion(o.turn);dir[0]=grip.x;dir[1]=grip.y;dir[2]=grip.z;grip.set(palm[0],palm[1],palm[2]).applyQuaternion(o.turn);palm[0]=grip.x;palm[1]=grip.y;palm[2]=grip.z}
@@ -307,6 +313,8 @@ export class People {
   }
   begin(eye:T.PerspectiveCamera){this.lens.copy(eye.position);this.zoom=Math.tan(eye.fov*PI/360)*1.9;this.frame++}
   end(){for(const c of this.casts.values())c.end()}
+  // Rain soaks him slowly and the sea at once, and the sun takes a minute to dry him.
+  dress(k:number,wet:number,dt:number){const {uniforms:u}=this.casts.get("max")??{};if(!u)return;const d=this.damp+=(wet>this.damp?min(wet-this.damp,dt*(wet>.95?3:.09)):-min(this.damp,dt/60));u.damp.value=smooth(clamp(d));u.hue.value=k*PI/3}
   hero({game}:Town,dt:number,time:number,calm:boolean,seen:boolean,hold?:Hold,off=0){
     if(!this.casts.has("max"))return false;const h=game.hero,b=this.soul("zip","max",.37),floor=(x:number,z:number,y:number)=>game.world.floor(x,z,y);
     // Against a wall he goes nowhere, so his legs do not either.

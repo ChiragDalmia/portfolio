@@ -6,6 +6,7 @@ import test from "node:test";
 import {build} from "esbuild";
 import {words} from "../city/cast.ts";
 import {works} from "../city/guide.ts";
+import {mounts} from "../city/garage.ts";
 import {residents} from "../city/missions.ts";
 import {plan} from "../city/plan.ts";
 import {Town} from "../city/town.ts";
@@ -89,6 +90,15 @@ test("treading water keeps the shoulders out, the hands at the surface and the l
   const {p,b,at}=await stand("max"),g={x:0,y:-1.05,z:0,yaw:0,vx:0,vy:0,vz:0,ground:true,air:0,state:"swim",says:false,swing:0,combo:0,calm:false,stun:0};const seen=[];
   for(let i=0;i<400;i++){p.carry(b,g,1/60,i/60,()=>-6,true);if(i<120)continue;const up=q=>at(q)[1]*b.size-1.05;for(const a of ARM)assert.ok(up(a)>.02&&up(a)<.3,"a shoulder is "+up(a).toFixed(2)+" m above the water");for(const h of HAND)assert.ok(Math.abs(up(h))<.22,"a hand is at "+up(h).toFixed(2));for(const f of FOOT)assert.ok(up(f)<-.7);seen.push(at(HAND[0])[0])}
   assert.ok(Math.max(...seen)-Math.min(...seen)>.2,"his arms hold still");
+});
+test("whoever drives has both hands on the wheel, and a roof is above the hair",async()=>{
+  const {default:T}=await import("three").then(m=>({default:m}));
+  for(const [name,m] of Object.entries(mounts)){
+    const {p,b,at}=await stand("max"),bike=["moto","bmx","jetski"].includes(name),pull=m.pull??0,wheel=[m.seat[0],m.hands[1]+Math.sin(m.rake)*pull,m.hands[2]-Math.cos(m.rake)*pull];
+    for(let i=0;i<60;i++)p.ride(b,{at:new T.Matrix4(),mount:m,steer:0,mate:false,speed:0,top:30,bike,pedal:name==="bmx",yaw:0,ground:true,air:0,low:0,says:false,calm:false},1/60,i/60,true);
+    HAND.forEach((h,i)=>{const [x,y,z]=at(h).map((v,k)=>v*b.size+m.seat[k]),off=Math.hypot(x-((bike?0:wheel[0])+(i?-1:1)*m.hands[0]),y-wheel[1],z-wheel[2]);assert.ok(off<.17,`${name}: a wrist is ${off.toFixed(2)} m from the wheel`)});
+    if(m.roof){const top=at(HEAD)[1]*b.size+m.seat[1]+.25;assert.ok(top<m.roof+.01,`${name}: hair at ${top.toFixed(2)} under a roof at ${m.roof}`)}
+  }
 });
 test("on a sunbed the back lies on the rest, the head on the pillow, and nobody has shoes on",async()=>{
   const {swimwear}=await load("wardrobe.ts");for(const c of looks.bather.split(" ")){

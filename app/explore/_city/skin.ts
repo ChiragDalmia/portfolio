@@ -34,7 +34,13 @@ void bend(out vec3 spot,out vec3 way){
 const vertex=`${bent}
 attribute vec2 place;attribute vec4 more;
 varying vec3 away;varying vec3 side;varying vec3 where;varying vec3 make;varying vec4 dye;varying float veil;
+#ifdef CLOSE
+varying float above;
+#endif
 void main(){
+#ifdef CLOSE
+  above=more.z>.5&&more.z<1.5?1.:0.;
+#endif
   vec3 spot;bend(spot,side);away=spot-cameraPosition;where=vec3(place,more.x);make=vec3(more.y/255.,max(0.,more.z-2.),0.);vec4 last=texelFetch(troupe,ivec2(${count*3+2},int(row+.1)),0);
   dye=more.z>2.5?vec4(0.):more.z>.5?texelFetch(troupe,ivec2(${count*3}+int(more.z-.5),int(row+.1)),0):more.x>.5?vec4(last.yzw,min(9.,last.y*999.)):vec4(0.);veil=last.x;
   // Somebody who performs in stripes has a white face, long white gloves and black tights.
@@ -52,6 +58,10 @@ const fragment=`precision mediump sampler2DArray;
 ${common}
 uniform sampler2DArray coat;uniform sampler2DArray relief;uniform vec3 lamp;
 varying vec3 side;varying vec3 where;varying vec3 make;varying vec4 dye;varying float veil;
+#ifdef CLOSE
+// How wet the player is, and how far round the colour wheel the hoodie has been dyed.
+uniform float damp;uniform float hue;varying float above;
+#endif
 ${facade}
 float screen(vec2 p){p=floor(p);return fract(p.x*.5+p.y*p.y*.75);}
 void main(){
@@ -71,9 +81,15 @@ void main(){
   // The picture does not call the shadow in the crook of an elbow skin, but everything that moves with the forearm is glove.
   if(make.z>1.5)skin=max(skin,smoothstep(2.1,2.6,make.z)*smoothstep(.0,.05,c.r-c.b));
   if(make.z>.5&&skin>.01){float l=dot(paint,vec3(.3,.59,.11));if(make.z>1.5){paint=mix(paint,vec3(.55+.5*max(l,dot(c.rgb,vec3(.3,.59,.11)))),skin);skin=0.;}else{vec2 lip=(u-vec2(.5,.402))/vec2(.062,.034);paint=mix(paint,vec3(.93,.9,.87)*min(1.,.3+1.05*l),skin*.82*smoothstep(.7,1.2,dot(lip,lip)));}}
+#ifdef CLOSE
+  if(hue>0.&&above>.5&&layer<.5){vec3 k=vec3(.57735);float a=cos(hue),b=sin(hue),l=dot(paint,vec3(.3,.59,.11));vec3 to=max(vec3(0.),paint*a+cross(k,paint)*b+k*dot(k,paint)*(1.-a));to*=mix(1.,l/max(.02,dot(to,vec3(.3,.59,.11))),.7);paint=mix(paint,min(to,vec3(1.)),1.-c.a);}
+#endif
   vec3 base=pow(paint,vec3(2.2)),deep=base;float shine=r.r,rough=mix(mix(.86,.62,shine),mix(.56,.4,shine),skin);
   if(eye){rough=.1;base*=.8;}if(mouth){rough=.3;base*=.35;}if(hair>.5)rough=.62;
   if(wet>.01){float up=wet*(1.-night*.0);rough=mix(rough,.32,up*.6*(1.-hair));base*=1.-.35*up*(1.-skin);}
+#ifdef CLOSE
+  if(damp>.01&&plain){float cloth=(1.-skin)*(1.-hair);base*=1.-damp*(.55*cloth+.45*hair);rough=mix(rough,mix(.34,.24,skin),damp*(1.-.4*cloth)*(1.-hair));shine=mix(shine,1.6,damp*skin);}
+#endif
   around(spot,n,night,open,low,extra);extra*=base;
   float shut=mix(1.,make.x,.9);if(eye)shut=.75;open*=shut;walls*=shut;low*=mix(1.,shut,.8);
   float nl=dot(n,sunDir),gl=dot(g,sunDir),cover=max(nl,gl)>-.3?shadowAt(spot,g):0.;
@@ -123,7 +139,7 @@ export class Cast {
   group=new T.Group();meshes:Mesh[]=[];cells:Float32Array;map:T.DataTexture;max:number;fig:Figure;rows:T.InstancedBufferAttribute[]=[];drawn:number[]=[];lists:number[][];used=0;seen=0;uniforms:Record<string,T.IUniform>;material:T.ShaderMaterial;shade:T.ShaderMaterial;
   constructor(fig:Figure,light:Light,clothes:Clothes,max:number,fine:boolean){
     this.fig=fig;this.max=max;this.cells=new Float32Array(wide*max*4);this.map=new T.DataTexture(this.cells,wide,max,T.RGBAFormat,T.FloatType);
-    this.uniforms={...light,troupe:{value:this.map},coat:{value:clothes.coat},relief:{value:clothes.relief}};this.lists=fig.tris.map(()=>[]);
+    this.uniforms={...light,troupe:{value:this.map},coat:{value:clothes.coat},relief:{value:clothes.relief},damp:{value:0},hue:{value:0}};this.lists=fig.tris.map(()=>[]);
     this.material=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:this.uniforms,defines:{BONES:1,CITY:1,...fine?{SOFT:1}:{},...fig.name==="max"?{CLOSE:1}:{}},side:T.DoubleSide});this.shade=new T.ShaderMaterial({vertexShader:shadowVertex,fragmentShader:shadowFragment,uniforms:this.uniforms,side:T.DoubleSide,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.2,polygonOffsetUnits:2});
     // Shadows and water make do with the second level, which is also the whole crowd's from a few steps away.
     const cheap=fig.tris.length>2?1:0;
