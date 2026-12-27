@@ -145,8 +145,8 @@ export class Jobs {
       const c=g.vehicle(j.car);if(!c||c.sunk){this.stop("The car is in the sea. Nana is not amused.");return}
       if(j.stage===0){
         const d=gap(c,h);
-        // He runs along the streets, a bit faster than he should.
-        if(c.track&&!c.fuse){const t=c.track,s=nearestAlong(t,c).s,to=s+c.dir*22;if(to<4||to>t.length-4){c.goal=undefined;g.turn(c)}else{const p=along(t,to),l=t.way.width/4;const yaw=p.yaw+(c.dir<0?Math.PI:0);c.goal={x:p.x-Math.cos(yaw)*l,z:p.z+Math.sin(yaw)*l,v:d<60?19:12}}}
+        // He runs along the streets, a bit faster than he should. While nobody is after him yet he takes his time.
+        if(c.track&&!c.fuse){const t=c.track,s=nearestAlong(t,c).s,to=s+c.dir*22;if(to<4||to>t.length-4){c.goal=undefined;g.turn(c)}else{const p=along(t,to),l=t.way.width/4;const yaw=p.yaw+(c.dir<0?Math.PI:0);c.goal={x:p.x-Math.cos(yaw)*l,z:p.z+Math.sin(yaw)*l,v:d<60?19:d>150?4:12}}}
         j.near+=d<26?dt:0;j.far=d>240?j.far+dt:0;if(j.far>14){this.stop("He got away. Ask Nana for another.");return}
         if(j.near>(this.town.games.best.cones===undefined?10:6)){j.stage=1;const p=g.spare();c.goal=c.track=undefined;c.driver="";c.left=g.time;c.loan=true;c.vx*=.3;c.vz*=.3;if(p){Object.assign(p,{x:c.x+Math.cos(c.yaw)*2.2,z:c.z-Math.sin(c.yaw)*2.2,y:c.y,vx:0,vy:0,vz:0,state:"stroll"});g.speak(p,"Fine! Take it! It pulls left!",2.6)}}
       }else if(j.stage===1&&h.ride===j.car){j.stage=2;j.to=g.plan.spots.nana}
