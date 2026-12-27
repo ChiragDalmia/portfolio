@@ -40,12 +40,12 @@ export class Bowl {
   }
   // Too soft and it wanders. Too hard and it wanders further.
   throw(aim:number,power:number){
-    const v=3.4+power*8.1,off=(this.rng()-.5)*(.002+.075*Math.max(0,.5-power)+.16*Math.max(0,power-.86));
+    const v=3.4+power*8.1,off=(this.rng()-.5)*(.002+.15*Math.max(0,.45-power)+.16*Math.max(0,power-.86));
     this.phase="roll";this.power=power;this.x=0;this.z=0;this.vx=Math.sin(aim+off)*v;this.vz=Math.cos(aim+off)*v;this.gutter=false;this.still=0;this.time=0;
   }
   move(dt:number){
     if(this.z<back+2){
-      this.x+=this.vx*dt;this.z+=this.vz*dt;const k=Math.exp(-.06*dt);this.vx*=k;this.vz*=k;
+      this.x+=this.vx*dt;this.z+=this.vz*dt;const k=Math.exp(-.06*dt);this.vx*=k;this.vz*=k;if(this.vz<1)this.vz+=(1-this.vz)*Math.min(1,dt*4);
       if(!this.gutter&&Math.abs(this.x)>wide&&this.z<back+pocket*3){this.gutter=true;this.vx=0;this.x=Math.sign(this.x)*(wide+ball.r)}
     }else this.vx=this.vz=0;
     if(!this.gutter)for(const p of this.pins)if(!p.out)this.touch(p,this,ball.r+pin.r,ball.m,dt);
@@ -65,7 +65,7 @@ export class Bowl {
     const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz);if(d>=r||d<1e-6)return;
     const nx=dx/d,nz=dz/d,into=(o.vx-p.vx)*nx+(o.vz-p.vz)*nz;if(into<=.08)return;
     const j=into*1.7*m/(m+1);p.vx+=nx*j;p.vz+=nz*j;o.vx-=nx*j/m;o.vz-=nz*j/m;
-    if(!p.down&&j>.18){p.down=true;p.dir=Math.atan2(p.vx,p.vz);this.hits.push(clamp(j/7));this.still=Math.min(this.still,.7)}
+    if(!p.down&&j>.3){p.down=true;p.dir=Math.atan2(p.vx,p.vz);this.hits.push(clamp(j/7));this.still=Math.min(this.still,.7)}
     void dt;
   }
   count(){

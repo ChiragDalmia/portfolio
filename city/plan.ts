@@ -422,7 +422,7 @@ export function planter(b:Building,side:number){
   return {x:side*((from+to)/2-Math.sin(turn)*.25),z:b.d/2+.4-Math.cos(turn)*.25,w,turn:side*turn};
 }
 // Nobody fits under the low end of a deck, so a wall closes it off until there is headroom for a camera too.
-export function footings(blocks:Block[],ground:(x:number,z:number)=>number){
+function footings(blocks:Block[],ground:(x:number,z:number)=>number){
   const out:Block[]=[];
   for(const b of blocks){
     if(b.kind!=="deck"&&b.kind!=="ramp"||b.base<-.9)continue;

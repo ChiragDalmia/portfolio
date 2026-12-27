@@ -45,14 +45,14 @@ export const phone=()=>{const k=fine();k.box(0,.05,0,.072,.148,.009,"#17181c");k
 export const lid=(k:Mesh,y:number,r:number,ink:string)=>k.face(Array.from({length:10},(_,i)=>[Math.sin(i*.6283)*r,y,Math.cos(i*.6283)*Math.abs(r)]),ink);
 export const cup=()=>{const k=fine();lid(k,.108,.04,"#3a3a3e");lid(k,-.02,-.037,"#d8d3c6");k.rod([0,-.02,0],[0,.1,0],.037,"#f1ede4",10);k.rod([0,.098,0],[0,.108,0],.04,"#2b2b2e",10);return geometry(k.build())};
 // What a boxer hits: a fat round mitt with a pale middle.
-export const mitt=()=>{
+const mitt=()=>{
   const k=fine(),n=18,ring=(r:number,z:number,i:number):[number,number,number]=>{const a=-i/n*Math.PI*2;return [Math.sin(a)*r,-.09+Math.cos(a)*r*1.12,z]};
   for(const [r,z,R,Z,ink] of [[0,-.045,.1,-.036,"#6d191d"],[.1,-.036,.118,0,"#a3262a"],[.118,0,.104,.038,"#a3262a"],[.104,.038,.062,.05,"#a3262a"],[.062,.05,.058,.054,"#efe6d2"],[.058,.054,0,.057,"#efe6d2"]] as [number,number,number,number,string][])for(let i=0;i<n;i++){const a=ring(r,z,i),b=ring(r,z,i+1),c=ring(R,Z,i+1),d=ring(R,Z,i);k.face(r===0?[a,c,d]:R===0?[a,b,d]:[a,b,c,d],ink)}
   return geometry(k.build());
 };
 // Held up out of the hand, however the hand turns.
 export const brolly=(ink:string)=>()=>{const k=fine();k.rod([0,-.12,0],[0,.92,0],.009,"#2a2c30",6);k.rod([0,-.16,0],[0,-.03,0],.017,"#3a2a1e",8);const n=8,ring=(r:number,y:number,i:number):[number,number,number]=>{const a=i/n*Math.PI*2;return [Math.sin(a)*r,y,Math.cos(a)*r]};for(const [r,y,R,Y] of [[.02,.92,.3,.86],[.3,.86,.56,.7]])for(let i=0;i<n;i++){k.quad(ring(R,Y,i),ring(R,Y,i+1),ring(r,y,i+1),ring(r,y,i),ink);k.quad(ring(r,y-.004,i),ring(r,y-.004,i+1),ring(R,Y-.004,i+1),ring(R,Y-.004,i),"#1b1d22")}return geometry(k.build())};
-export const sweeper=()=>{const k=fine();k.rod([0,.06,-.34],[0,-.02,0],.016,"#2a2c30",8);k.rod([0,-.02,0],[0,-.84,.86],.012,"#b9bec4",8);k.rod([0,-.86,.9],[0,-.835,.9],.13,"#26282c",16);k.box(0,.075,-.02,.07,.05,.12,"#2f3238");return geometry(k.build())};
+const sweeper=()=>{const k=fine();k.rod([0,.06,-.34],[0,-.02,0],.016,"#2a2c30",8);k.rod([0,-.02,0],[0,-.84,.86],.012,"#b9bec4",8);k.rod([0,-.86,.9],[0,-.835,.9],.13,"#26282c",16);k.box(0,.075,-.02,.07,.05,.12,"#2f3238");return geometry(k.build())};
 // Cardboard is painted, or its brown would be taken for wood.
 export const parcel=()=>{const k=fine();k.of=stuff.paint;k.box(0,0,0,.44,.3,.34,"#b08a5e",0,0,true);k.box(0,0,0,.442,.302,.05,"#d9c7a2");k.box(0,.1506,0,.436,.001,.004,"#7d5f3d");k.box(.13,.1512,.1,.12,.002,.09,"#f4efe2");k.box(.13,.1524,.12,.1,.001,.008,"#3a3a3e");k.box(.13,.1524,.095,.08,.001,.006,"#3a3a3e");k.box(.12,.03,.171,.13,.1,.002,"#f4efe2");k.box(.12,.05,.1722,.1,.012,.001,"#3a3a3e");k.box(-.12,.06,.171,.06,.06,.002,"#c8372e");return geometry(k.build())};
 // Whether somebody stands in the picture between the lens and the one it follows: within arm's reach of the glass, or a little further off and right across the middle. What is just under it counts too, because their head sticks up into the view.

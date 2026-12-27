@@ -108,7 +108,7 @@ const only=(f:(b:number)=>number)=>Float32Array.from({length:count},(_,b)=>f(b))
 export const upper=only(b=>b>=CHEST&&b<14||b>=22?1:b===WAIST?.6:b===SPINE?.25:0),arms=only(b=>b>=6&&b<14||b>=22&&b<52?1:0),right=only(b=>b>=10&&b<14||b>=37&&b<52?1:0);
 // Walking, jogging and running share one clock, so any two of them can be mixed and both feet still land together.
 export type Gait={at:[speed:number,move:string][]};
-export const gaits:Record<string,Gait>={m:{at:[[1.35,"walk"],[1.9,"stride"],[2.7,"jog"],[3.9,"run"],[7,"sprint"]]},f:{at:[[1.3,"fwalk"],[1.8,"fstride"],[2.7,"fjog"],[3.9,"frun"],[7,"sprint"]]}};
+const gaits:Record<string,Gait>={m:{at:[[1.35,"walk"],[1.9,"stride"],[2.7,"jog"],[3.9,"run"],[7,"sprint"]]},f:{at:[[1.3,"fwalk"],[1.8,"fstride"],[2.7,"fjog"],[3.9,"frun"],[7,"sprint"]]}};
 // Which two clips a speed lies between, and how far one whole cycle of the mix carries a body this tall.
 export function gait(moves:Map<string,Move>,kind:string,v:number,hip:number):[Move,Move,number,number]|undefined{
   let l=gaits[kind].at;if(!l.every(([,m])=>moves.has(m)))l=gaits.m.at;let i=0;while(i<l.length-2&&v>l[i+1][0])i++;

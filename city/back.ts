@@ -6,7 +6,7 @@ import type { Town } from "./town.ts";
 
 // Where somebody finds himself after the page was closed under him, and what he is told about it.
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
-export const washed="The page was closed at sea, so you are on the nearest shore.",landed="The page was closed in the air, so you are on the ground below.",stepped="The page was closed on a roof, so you are down at the door.";
+const washed="The page was closed at sea, so you are on the nearest shore.",landed="The page was closed in the air, so you are on the ground below.",stepped="The page was closed on a roof, so you are down at the door.";
 // Dry ground with room for a person, looked for in rings around him.
 function land(t:Town,p:Point){
   const w=t.game.world;

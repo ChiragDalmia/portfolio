@@ -32,7 +32,7 @@ export function shore(x:number,z:number){
 }
 const back=(x:number,z:number)=>Math.min(z+613+4*Math.sin(x*.05),x+513+4*Math.sin(z*.045+1));
 const wave=(x:number,z:number)=>Math.sin(x*.043+z*.021)*.5+Math.sin(z*.057-x*.018+2)*.5;
-export function rawHeight(x:number,z:number){
+function rawHeight(x:number,z:number){
   const d=shore(x,z);
   if(d<0)return Math.max(-7,d*(z>basin.z0&&z<basin.z1&&x<coast(z)?.7:.17));
   const quay=d<22&&x>basin.x0-24&&x<basin.x1&&z>basin.z0-24&&z<basin.z1+24&&coast(z)>x;
