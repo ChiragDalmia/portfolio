@@ -21,7 +21,7 @@ void main(){
   vec2 side=vec2(aim.y,-aim.x),p=at.xy+(kind<2.5?run.xy*(1.-exp(-t*.55))/.55:vec2(0.))+side*q.x*how.x*grow+aim*q.y*how.y*(kind>1.5?grow:1.+age*.25);size=how.x*grow;
   vec2 uv=(p-coastBox.xy)/coastBox.zw,e=abs(uv-.5);off=max(e.x,e.y)>.499?-60.:texture2D(coast,uv).r*128.-64.;
   float up=rolled>.5&&p.x>40.&&p.x<270.&&p.y>-558.&&p.y<328.?surf(p,off).x:0.;up+=lifted(p,off,.5);
-  world=vec3(p.x,.04+up,p.y);gl_Position=age<0.||age>=1.||how.x<=0.?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(world,1.);
+  world=vec3(p.x,.04+up+(kind>1.5&&kind<2.5?size*.025:0.),p.y);gl_Position=age<0.||age>=1.||how.x<=0.?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(world,1.);
 }`,
   fragmentShader:`varying vec2 q;varying vec2 aim;varying vec3 world;varying float age;varying float kind;varying float much;varying float size;varying float part;varying float off;
 ${common}
@@ -41,7 +41,8 @@ void main(){
   }else{
     float r=length(q),gap=(r-part)*size,near=exp(-max(0.,gap)*1.35)*smoothstep(1.,.7,r);vec2 o=(side*q.x+aim*q.y)/max(.05,r);
     lean=o*cos(gap*9.-time*4.6+(n-.5)*2.)*near*(.62+much*.6)*step(-.12,gap);
-    foam=froth(p*1.7+time*.03,smoothstep(.34+much*.3,0.,abs(gap)+(n-.5)*.24)*(.55+much*.6));milk=smoothstep(.2,0.,abs(gap))*.22*max(0.,much);
+    // Foam gathers round a post or a hull. Whoever swims has none, and is seen through the water.
+    float hard=step(kind,3.5);foam=hard*froth(p*1.7+time*.03,smoothstep(.34+much*.3,0.,abs(gap)+(n-.5)*.24)*(.55+much*.6));milk=hard*smoothstep(.2,0.,abs(gap))*.22*max(0.,much);
   }
   // The same small ripples as on the sea round it.
   vec2 fine=(texture2D(grain,p*.73+vec2(-time*.09,time*.07)).rg+texture2D(grain,p.yx*1.61+vec2(time*.12,-time*.08)).gb-1.)*.21;
@@ -61,9 +62,9 @@ const cap=(v:number,a:number)=>Math.min(a,v);
 const limbs=[[NECK,PELVIS,.21,2],[THIGH[0],FOOT[0],.13,0],[THIGH[1],FOOT[1],.13,0],[ARM[0],HAND[0],.09,2],[ARM[1],HAND[1],.09,2]],V=new T.Vector3(),Q=new T.Quaternion();
 export type Trace=[x:number,z:number,time:number];
 export class Foam {
-  mesh:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;max:number;n=0;at:T.InstancedBufferAttribute;how:T.InstancedBufferAttribute;run:T.InstancedBufferAttribute;last:(Trace|undefined)[]=[];due:{t:number;go:()=>void}[]=[];floats:{x:number;z:number;r:number;much:number}[];
+  mesh:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;max:number;n=0;at:T.InstancedBufferAttribute;how:T.InstancedBufferAttribute;run:T.InstancedBufferAttribute;last:(Trace|undefined)[]=[];swam=new WeakMap<object,Trace>();due:{t:number;go:()=>void}[]=[];floats:{x:number;z:number;r:number;much:number}[];
   constructor(private view:Scene,game:Game){
-    const n=this.max=view.small?110:260,g=new T.InstancedBufferGeometry(),flat=new T.PlaneGeometry(2,2,4,4);flat.rotateX(-Math.PI/2);g.setIndex(flat.getIndex());g.setAttribute("position",flat.getAttribute("position"));
+    const n=this.max=view.small?110:260,g=new T.InstancedBufferGeometry(),flat=new T.PlaneGeometry(2,2,6,6);flat.rotateX(-Math.PI/2);g.setIndex(flat.getIndex());g.setAttribute("position",flat.getAttribute("position"));
     this.at=new T.InstancedBufferAttribute(new Float32Array((n+bodies)*4),4);this.how=new T.InstancedBufferAttribute(new Float32Array((n+bodies)*4),4);this.run=new T.InstancedBufferAttribute(new Float32Array((n+bodies)*3),3);
     g.setAttribute("at",this.at);g.setAttribute("how",this.how);g.setAttribute("run",this.run);g.instanceCount=n+bodies;
     this.mesh=new T.Mesh(g,new T.ShaderMaterial({...marks,uniforms:view.sky.uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}));
@@ -84,32 +85,40 @@ export class Foam {
     const {time}=this.view,f=speed(c),was=this.last[i],s=specs[c.model],big=(s.spots.at(-1)!+s.r)/2.2;if(f<1.5||this.over(c)>.6||shore(x,z)>-.4){this.last[i]=undefined;return 0}
     if(!was){this.last[i]=[x,z,time];return 0}
     const gone=Math.hypot(x-was[0],z-was[1]),gap=.7+Math.min(1.9,f*.055)*(this.view.small?1.5:1);if(gone<gap)return 0;this.last[i]=[x,z,time];if(gone>14)return 0;
-    const yaw=Math.atan2(x-was[0],z-was[1]),mx=(x+was[0])/2,mz=(z+was[1])/2,sin=Math.sin(yaw),cos=Math.cos(yaw),k=clamp((f-1.5)/13),wide=(.32+.2*k)*big;
-    this.lay(mx,mz,yaw,time,wide*1.7,gone*1.12,0,2.4+k*2.6,c.vx*.05,c.vz*.05,.35+k*.75);
-    for(const o of [-1,1]){const out=(1+f*.13)*o,turn=yaw-o*(.32+.12*k);this.lay(mx+cos*o*wide,mz-sin*o*wide,turn,time,.42*big+.25*k,gone*1.15,1,2+k*2.4,cos*out+c.vx*.04,-sin*out+c.vz*.04,.25+k*.85)}
+    const yaw=Math.atan2(x-was[0],z-was[1]),mx=(x+was[0])/2,mz=(z+was[1])/2,sin=Math.sin(yaw),cos=Math.cos(yaw),k=clamp(Math.max((f-1.5)/13,f/s.top*.85)),wide=(.32+.2*k)*big;
+    this.lay(mx,mz,yaw,time,wide*1.7,gone*1.12,0,(2.4+k*2.6)*Math.sqrt(big),c.vx*.05,c.vz*.05,.4+k*.9);
+    for(const o of [-1,1]){const out=(1+f*.13)*o,turn=yaw-o*(.32+.12*k);this.lay(mx+cos*o*wide,mz-sin*o*wide,turn,time,.42*big+.25*k,gone*1.15,1,2+k*2.4,cos*out+c.vx*.04,-sin*out+c.vz*.04,.25+k*.85);
+      // A heavy bow shoves a wave of its own aside.
+      if(big>2){const fore=(s.spots.at(-1)!+s.r)*1.55,at=o*s.r*.8;this.lay(mx+sin*fore+cos*at,mz+cos*fore-sin*at,yaw-o*.5,time,.75+k*.5,gone*1.5,1,2.6+k*2,cos*out*.8,-sin*out*.8,.7+k*.9)}}
     return 1;
+  }
+  // Whoever swims leaves a soft streak of turned water, and a small ring where a hand goes in or a foot kicks.
+  private stroke(a:Actor|Game["hero"],go:number){
+    const {time}=this.view,s=Math.sin(a.yaw),c=Math.cos(a.yaw),x=a.x-s*.9,z=a.z-c*.9,was=this.swam.get(a);if(go<.7){this.swam.delete(a);return}
+    const gone=was?Math.hypot(x-was[0],z-was[1]):0;if(was&&gone<.42)return;this.swam.set(a,[x,z,time]);if(!was||gone>3)return;
+    const yaw=Math.atan2(x-was[0],z-was[1]),k=clamp(go/3);this.lay((x+was[0])/2,(z+was[1])/2,yaw,time,.34,gone*1.15,0,1.9+k,0,0,.17+.12*k);
+    for(const o of [-1,1])this.lay(a.x+c*o*.3,a.z-s*o*.3,yaw-o*.42,time,.26,gone*1.1,1,1.6+k,c*o*.5,-s*o*.5,.16+.14*k);
   }
   ring(x:number,z:number,size:number,much:number,life:number,wait=0){this.lay(x,z,Math.random()*6.28,this.view.time+wait,size,size,2,life,0,0,much)}
   // A crown first, then the column that shoots up through it, and rings that run out. All of it by how hard the water was hit.
   splash(x:number,z:number,force:number,big=1){
-    const {view}=this,{air,small}=view,f=Math.max(.15,Math.min(2.4,force*big)),r=()=>Math.random()-.5,n=(v:number)=>Math.ceil(v*(small?.45:1)),near=Math.hypot(x-view.lens.x,z-view.lens.z)<3+f*2;
+    const {view}=this,{air,small}=view,f=Math.max(.15,Math.min(2.4,force*big)),r=()=>Math.random()-.5,n=(v:number)=>Math.ceil(v*(small?.45:1));
     this.ring(x,z,1.1+f*2.6,.45+f*.6,1.1+f*.9);this.ring(x,z,1.6+f*3.6,.25+f*.3,1.7+f*1.3,.22);if(f>.7)this.ring(x,z,2+f*4.6,.2+f*.2,2.4+f*1.4,.5);
     air.burst(n(24+f*90),()=>{const a=Math.random()*6.283,o=(.15+f*.3)*big**.5,v=(1.1+f*2.4)*(.6+Math.random()*.7);return {x:x+Math.cos(a)*o,y:.05,z:z+Math.sin(a)*o,vx:Math.cos(a)*v,vy:(1.8+f*3.4)*(.5+Math.random()*.7),vz:Math.sin(a)*v,life:.35+f*.28+Math.random()*.4,size:.006+Math.random()**3*(.022+f*.014),grow:.01,color:"#eefbff",alpha:.85,shape:1,gravity:12,drag:.5,floor:.01}});
     if(f>.3)this.due.push({t:view.time+.12,go:()=>{
       air.burst(n(10+f*58),()=>{const h=Math.random(),w=.1+f*.13;return {x:x+r()*w,y:.05,z:z+r()*w,vx:r()*(.5+f*.9),vy:(2.4+f*5.2)*(.25+h*.8),vz:r()*(.5+f*.9),life:.6+f*.4+Math.random()*.3,size:.007+Math.random()**3*(.024+f*.02),grow:.01,color:"#f3fcff",alpha:.75,shape:1,gravity:11,drag:.45,floor:.01}});
-      // The body of the column hangs together until it falls apart into drops.
-      air.burst(n(8+f*14),()=>{const h=Math.random(),w=.08+f*.1;return {x:x+r()*w,y:.1,z:z+r()*w,vx:r()*.5*f,vy:(1.6+f*4.6)*(.2+h*.8),vz:r()*.5*f,life:.45+f*.35,size:.07+f*.07*(1.2-h),grow:.12+f*.22,color:"#f0fafd",alpha:.34,gravity:10,drag:.5,floor:.02}});
-      if(!near)air.burst(n(f*5),()=>({x:x+r()*f,y:.3+Math.random()*f*.6,z:z+r()*f,vx:r()*f*1.6,vy:.8+f*1.3,vz:r()*f*1.6,life:.5+f*.25,size:.2+f*.16,grow:.7+f*.6,color:"#e9f7fb",alpha:.15,gravity:3.4,drag:1.4,floor:.05}));
+      // The body of the column is handfuls of drops that come apart as they fly.
+      air.burst(n(12+f*22),()=>{const h=Math.random(),w=.16+f*.2,o=(1.5-h)*f*1.5;return {x:x+r()*w,y:.1,z:z+r()*w,vx:r()*o,vy:(1.4+f*4)*(.15+h*h*.85),vz:r()*o,life:.5+f*.35,size:.1+f*.1*(1.2-h),grow:.25+f*.4,color:"#f4fcff",alpha:.8,shape:4,gravity:10,drag:.5,floor:.02}});
     }});
   }
   // Whoever is in the water stands in a ring of ripples and a little foam. So does every hull and buoy.
   update(game:Game,wades:(a:Actor)=>boolean){
-    const {view}=this,{lens,time}=view,h=game.hero,far=view.small?45:80;let n=0;const drowned=view.sky.uniforms as {swimmers?:{value:T.Vector4[]}},list=drowned.swimmers?.value;let under=0;const near=(x:number,z:number)=>Math.hypot(x-lens.x,z-lens.z)<far,body=(x:number,z:number,yaw:number,wide:number,long:number,part:number,much:number)=>{if(n<bodies)this.put(n++,x,z,yaw,time,wide,long,3,part,0,0,much)};
+    const {view}=this,{lens,time}=view,h=game.hero,far=view.small?45:80;let n=0;const drowned=view.sky.uniforms as {swimmers?:{value:T.Vector4[]}},list=drowned.swimmers?.value;let under=0;const near=(x:number,z:number)=>Math.hypot(x-lens.x,z-lens.z)<far,body=(x:number,z:number,yaw:number,wide:number,long:number,part:number,much:number,kind=3)=>{if(n<bodies)this.put(n++,x,z,yaw,time,wide,long,kind,part,0,0,much)};
     // The sea shows whoever swims from the chest down: upright when he waits, stretched out behind when he goes.
     const show=(x:number,z:number,yaw:number,go:number)=>{if(!list||under*2+1>=list.length)return;const k=clamp(go/2.2),s=Math.sin(yaw),c=Math.cos(yaw);list[under*2].set(x,.06,z,.27);list[under++*2+1].set(x-s*k*1.15,-.95+.62*k,z-c*k*1.15,1)};
     for(let i=this.due.length;i--;)if(time>=this.due[i].t)this.due.splice(i,1)[0].go();
-    if(h.state==="swim"){const go=Math.hypot(h.vx,h.vz);body(h.x,h.z,h.yaw,2.4,2.4,.11,cap(go*.22,.8));const o=view.people.souls.get("zip");if(list&&o){const at=(i:number)=>V.set(o.out.p[i*3],o.out.p[i*3+1],o.out.p[i*3+2]).multiplyScalar(o.size).applyQuaternion(Q.set(o.turn[0],o.turn[1],o.turn[2],o.turn[3]));for(const [from,to,r,tone] of limbs){let v=at(from);list[under*2].set(o.sx+v.x,o.sy+v.y,o.sz+v.z,r);v=at(to);list[under++*2+1].set(o.sx+v.x,o.sy+v.y,o.sz+v.z,tone)}}}
-    for(const a of game.actors)if(n<bodies&&wades(a)&&near(a.x,a.z)){const go=Math.hypot(a.vx,a.vz);body(a.x,a.z,a.yaw,2.2,2.2,.12,cap(go*.22,.7));show(a.x,a.z,a.yaw,go)}
+    if(h.state==="swim"){const go=Math.hypot(h.vx,h.vz);body(h.x,h.z,h.yaw,2.4,2.4,.11,cap(go*.22,.8),4);this.stroke(h,go);const o=view.people.souls.get("zip");if(list&&o){const at=(i:number)=>V.set(o.out.p[i*3],o.out.p[i*3+1],o.out.p[i*3+2]).multiplyScalar(o.size).applyQuaternion(Q.set(o.turn[0],o.turn[1],o.turn[2],o.turn[3]));for(const [from,to,r,tone] of limbs){let v=at(from);list[under*2].set(o.sx+v.x,o.sy+v.y,o.sz+v.z,r);v=at(to);list[under++*2+1].set(o.sx+v.x,o.sy+v.y,o.sz+v.z,tone)}}}
+    for(const a of game.actors)if(n<bodies&&wades(a)&&near(a.x,a.z)){const go=Math.hypot(a.vx,a.vz);body(a.x,a.z,a.yaw,2.2,2.2,.12,cap(go*.22,.7),4);this.stroke(a,go);show(a.x,a.z,a.yaw,go)}
     for(const c of game.cars){const s=specs[c.model];if(s.kind!=="boat"&&!(s.kind==="plane"&&this.over(c)<.4&&shore(c.x,c.z)<-2)||this.over(c)>.6||c.sunk||!near(c.x,c.z))continue;const l=s.spots.at(-1)!+s.r;body(c.x,c.z,c.yaw,s.r*1.3+.45,l*1.04+.45,.72,cap(speed(c)*.05-.22,.4))}
     for(const f of this.floats)if(n<bodies&&near(f.x,f.z))body(f.x,f.z,0,f.r+1.5,f.r+1.5,f.r/(f.r+1.5),f.much);
     if(list&&under*2<list.length)list[under*2].w=0;for(let i=n;i<bodies;i++)this.how.setX(i,0);
