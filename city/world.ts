@@ -98,7 +98,7 @@ export class World {
   // What is under a tyre.
   ground(x:number,z:number,y:number):"asphalt"|"pavement"|"wood"|"sand"|"grass"{
     if(!this.zone)return "asphalt";
-    const top=this.land(x,z);if(y-top>.35){for(const b of this.near(x,z))if(b.kind!=="rail"&&Math.abs(surface(b,x,z)-y)<.4&&(Math.abs(z+250)<28&&x>47||x>52&&x<68&&z>-487&&z<-47))return "wood";return "asphalt"}
+    const top=this.land(x,z);if(y-top>.18){for(const b of this.near(x,z))if(b.kind!=="rail"&&Math.abs(surface(b,x,z)-y)<.4&&(Math.abs(z+250)<28&&x>47||x>52&&x<68&&z>-487&&z<-47))return "wood";if(y-top>.35)return "asphalt"}
     for(const t of this.tracks){const half=t.way.width/2,n=nearestAlong(t,{x,z},half+t.way.walk);if(n.d<half+t.way.walk&&Math.abs(along(t,n.s).y-top)<2)return n.d<half?"asphalt":"pavement"}
     return laid[this.zone[Math.floor((z-north)/cellSize)*nx+Math.floor((x-west)/cellSize)]??0]||(x>49&&z<108&&z>-512||shore(x,z)<11?"sand":"grass");
   }

@@ -26,3 +26,8 @@ test("the first driver at a road he has blocked loses patience and goes round",(
     Object.assign(me,{x,z,vx:0,vz:0});for(const c of g.cars)if(c!==me&&c.driver==="npc"&&Math.hypot(c.x-x,c.z-z)<12){const s=Math.hypot(c.vx,c.vz)<.4?(still.get(c.id)??0)+dt:0;still.set(c.id,s);worst=Math.max(worst,s)}
   });assert.ok(still.size>4&&worst<30,"somebody stood there for "+worst.toFixed(0)+" s, of "+still.size);
 });
+test("nobody walks into the car he sits in",()=>{
+  const g=new Game(city),me=g.cars.find(c=>c.model==="coupe"),a=g.actors.find(a=>a.state==="stroll"&&!a.fixed);g.put(me,59.5,200.5,-1.57);Object.assign(g.hero,{x:59.5,z:197.5,y:g.world.floor(59.5,197.5,4)});g.step(1/60,idle);g.enter(me);for(let i=0;i<120;i++)g.step(1/60,idle);
+  let least=9;for(const [x,z] of [[59.5,206],[65,200.5],[53,200]])for(let i=0;i<240;i++){if(!i)Object.assign(a,{x,z,y:g.world.floor(x,z,4),vx:0,vz:0,state:"stroll",cross:undefined,daze:0,rest:0});a.goal={x:119-x,z:401-z};g.step(1/60,idle);least=Math.min(least,g.gap(me,a))}
+  assert.ok(g.riding===me&&least>.1,"somebody stands "+(-least).toFixed(2)+" m inside it");
+});

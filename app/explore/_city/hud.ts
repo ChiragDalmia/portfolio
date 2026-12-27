@@ -67,7 +67,8 @@ export class Hud {
     const {root}=this,{missions}=town,g=town.game,h=g.hero,c=g.riding,kind=c&&specs[c.model].kind,now=g.time,flag=(k:string,v:string|boolean)=>{const s=String(v);if(root.dataset[k]!==s)root.dataset[k]=s};
     this.air=kind==="plane";this.wheels=!!c&&!this.air;if(town.menu!==this.menu)if(this.panel)this.panel.swap(town);else this.send();
     // On glass both thumbs and the man himself are at the bottom, so a tip goes up beside the job. The one that shows where a thumb goes stays down there with it.
-    const tip=town.menu?undefined:this.tipped,ring=!!tip?.ring,home=hand==="touch"&&!ring?this.left:this.low;if(this.tip.parentNode!==home)if(home===this.left)home.append(this.tip);else this.act.before(this.tip);this.hand=hand;flag("hand",hand);flag("left",left);flag("map",map);flag("panel",!!town.menu);flag("lane",!!town.bowl);
+    // Where E starts something, another key lets him out.
+    const tip=town.menu?undefined:this.tipped??(hand==="keys"&&g.riding&&g.prompt&&!g.prompt.now?{key:"F",text:"Get out"}as Tip:undefined),ring=!!tip?.ring,home=hand==="touch"&&!ring?this.left:this.low;if(this.tip.parentNode!==home)if(home===this.left)home.append(this.tip);else this.act.before(this.tip);this.hand=hand;flag("hand",hand);flag("left",left);flag("map",map);flag("panel",!!town.menu);flag("lane",!!town.bowl);
     const key=(k:string)=>this.key(k),n=missions.n,{mission:m,todo:task,goal,change,chase}=town.status;this.put(this.mapKey,key("map"));
     // Money is news when it moves. A map he has found needs no sign, and on a keyboard the coach says when to reset.
     this.show(this.money,!!change);if(change){this.put(this.gain,(change.by<0?"-":"+")+cash(Math.abs(change.by)));this.put(this.purse,cash(g.cash));this.money.toggleAttribute("data-less",change.by<0)}

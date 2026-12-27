@@ -243,7 +243,7 @@ export class Game {
     }
     const p=along(t,s);return this.put(c,p.x,p.z,p.yaw,this.world.floor(p.x,p.z,p.y+1));
   }
-  // Cars and solid street furniture stop a walker. Caught between two cars he slips out, never passed to and fro.
+  // Cars and solid street furniture stop a walker, and so does the car he sits in while it stands. Caught between two cars he slips out, never passed to and fro.
   obstruct(h:{x:number;y:number;z:number;vx:number;vz:number},px=h.x,pz=h.z,pinch?:number[][]){
     const x=h.x-px,z=h.z-pz;let out:number[]|undefined;
     const push=(nx:number,nz:number,by:number)=>{
@@ -255,7 +255,7 @@ export class Game {
       const dx=h.x-p.x,dz=h.z-p.z,d=Math.hypot(dx,dz),need=r*.8+.34;if(d<need&&d>1e-4)press(h,dx/d,dz/d,need-d);
     }
     for(const c of this.cars){
-      if(Math.abs(c.x-h.x)>7||Math.abs(c.z-h.z)>7||c.id===this.hero.ride)continue;
+      if(Math.abs(c.x-h.x)>7||Math.abs(c.z-h.z)>7||c.id===this.hero.ride&&((h as Hero)===this.hero||speed(c)>1))continue;
       const s=specs[c.model];if(h.y>c.y+s.tall-.1||h.y+1.7<c.y)continue;
       const at=middle(c),fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),half=s.spots[s.spots.length-1],u=clamp((h.x-at.x)*fx+(h.z-at.z)*fz,-half,half),dx=h.x-at.x-fx*u,dz=h.z-at.z-fz*u,d=Math.hypot(dx,dz),need=s.r*.92+.3;
       if(d>=need)continue;

@@ -178,7 +178,7 @@ export class Scenery {
   }
   // Red, amber and green for every signal, on the arm and on the post.
   lights(){
-    const k=new Mesh();k.disc(0,0,0,.3,.3,"#ffffff",8,90);const mesh=new T.InstancedMesh(geometry(k.build()),this.plain,this.plan.signals.length*6) as T.InstancedMesh&{shade?:T.Material};mesh.shade=this.cast;mesh.frustumCulled=false;
+    const k=new Mesh();k.disc(0,0,0,.3,.3,"#ffffff",20,90);const mesh=new T.InstancedMesh(geometry(k.build()),this.plain,this.plan.signals.length*6) as T.InstancedMesh&{shade?:T.Material};mesh.shade=this.cast;mesh.frustumCulled=false;
     this.plan.signals.forEach((p,i)=>{for(let j=0;j<6;j++){const x=j<3?-4.6:-.02,y=(j<3?5.35:3.4)+(1-j%3)*.38;mesh.setMatrixAt(i*6+j,at(p.x+Math.cos(p.yaw)*x+Math.sin(p.yaw)*.34,p.y+y,p.z-Math.sin(p.yaw)*x+Math.cos(p.yaw)*.34,Math.PI/2,p.yaw,0,cm));mesh.setColorAt(i*6+j,ink.setRGB(0,0,0))}});
     this.group.add(mesh);return mesh;
   }

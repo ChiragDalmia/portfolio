@@ -120,7 +120,7 @@ vec3 room(vec2 p,vec2 size,vec3 d,float seed,float on){
 }
 // A shop from far off, or before its photographs are here: a room in quiet colours behind the glass.
 vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){
-  return room(vec2(mod(p.x,3.),p.y+.3),vec2(3.,3.),d,.3+.02*theme,.12+.6*awake)*vec3(.5,.46,.4);}
+  return room(vec2(mod(p.x,3.),p.y+.3),vec2(3.,3.),d,.3+.02*theme,.12+.6*awake)*mix(vec3(.2,.215,.23),vec3(.5,.46,.4),awake);}
 #endif
 void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,inout vec3 n,inout vec3 base,inout float rough,inout float metal,inout vec3 extra){
   vec3 q=rim.x>-1.?n:face,t=abs(q.y)>.985?vec3(1.,0.,0.):normalize(vec3(q.z,0.,-q.x)),b=cross(q,t);

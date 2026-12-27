@@ -213,7 +213,8 @@ const bite=(x:number)=>{const a=Math.abs(x);return Math.sign(x)*(a<1?1.5*a-.5*a*
 function roll(b:Body,s:Spec,world:World,input:Drive,dt:number){
   const [front,back,high,pull]=chassis[b.model]??usual,long=front+back,{go}=input;let f=b.vx*Math.sin(b.yaw)+b.vz*Math.cos(b.yaw),l=b.vx*Math.cos(b.yaw)-b.vz*Math.sin(b.yaw);
   b.touch=Math.max(0,b.touch-dt);b.held=input.hop;b.wheel=0;feel(b,world);
-  const top=s.top*(input.boost?s.boost:1),pace=clamp(Math.abs(f)/s.top);
+  // A wreck still goes, but not like it did.
+  const hurt=1-.42*clamp((((b as {harm?:number}).harm??0)-.5)/1.5),top=s.top*(input.boost?s.boost:1)*hurt,pace=clamp(Math.abs(f)/s.top);
   if(!b.ground){
     // In the air the wheel still nudges, and the engine races.
     engine(b,s,f,go,.6,dt);b.slip=0;b.push=0;b.spin+=(input.steer*1.7-b.spin)*Math.min(1,dt*4);if(b.air>.1){l+=input.steer*13*dt;if(go<0||f<top)f+=go*(go<0?9:3)*dt}
@@ -223,7 +224,7 @@ function roll(b:Body,s:Spec,world:World,input:Drive,dt:number){
   const [grip,eat]=hold[b.surface],mu=(b.model==="buggy"?Math.max(grip,.95):grip)*(b.surface==="sand"?1:1-.3*world.wet),dry=holds(s),most=dry*mu,brake=input.hop&&Math.abs(f)>1.5;
   // What the driver asks for, along the road.
   let drive=0,stop=0;const gain=engine(b,s,f,go,b.slip*(b.load>.5?1:0),dt);
-  if(go>0){if(f<-.3)stop=s.brake*go*mu;else if(f<top)drive=Math.min((top-f)/dt,thrust(s,f,top,input.boost)*(b.touch&&f<6?2:1)*go*gain)}
+  if(go>0){if(f<-.3)stop=s.brake*go*mu;else if(f<top)drive=Math.min((top-f)/dt,thrust(s,f,top,input.boost)*(b.touch&&f<6?2:1)*go*gain*hurt)}
   else if(go<0){if(f>.5)stop=-s.brake*go*mu;else drive=Math.max(go*s.accel*.8,(-reverse(s)-f)/dt)}
   // The weight it has on each axle, which lags a moment behind the push.
   const lead=clamp(back/long-b.push*high/(14*long),.28,.74),hands=clamp(1-Math.hypot(f,l)/9);let slid=0,worst=0;const h=dt/4,was=f,flow=Math.hypot(f,l);
