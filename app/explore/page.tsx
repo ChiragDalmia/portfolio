@@ -7,6 +7,7 @@ import { pageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/config";
 import { rows } from "../../city/guide";
 import { cars,first,mason } from "../../city/pack";
+import { early as ahead } from "../../city/road";
 import { address } from "../../city/transport";
 import Launch from "./_city/Launch";
 import tour from "./art/streetcar.webp";
@@ -32,7 +33,7 @@ const more=[
   {href:"/explore/pit-wall",title:"Pit Wall",text:"Call the strategy",image:pit},
 ];
 // The parcels are named in the page itself, so they travel beside the scripts instead of after them. Whoever only came to read is sent none.
-const early="if(/^(#place\\/|#?$)/.test(location.hash))for(const h of "+JSON.stringify([mason,cars.first,...Object.values(first)].map(address))+")document.head.append(Object.assign(document.createElement('link'),{rel:'preload',as:'fetch',crossOrigin:'anonymous',href:h}))";
+const early=ahead([mason,cars.first,...Object.values(first)].map(address));
 const works=rows.flatMap(r=>r.huts);
 const slug=(name:string)=>name.toLowerCase().replaceAll(" ","-");
 

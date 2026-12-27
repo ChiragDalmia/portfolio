@@ -357,7 +357,7 @@ export class Wares {
   }
   // Everything comes in one after another, and whatever is complete takes its place while the rest is still on the road.
   async open(press:Press,ready:(root:T.Object3D)=>Promise<void>,dirty:()=>void){
-    const {small,skins,light,scenery}=this,files=(await current()).world,size=small?".s":"",data=await fetched(files["things"+size]);if(this.gone)return;
+    const {small,skins,light,scenery}=this,files=(await current()).world,size=small?".s":"",data=await fetched(files["things"+size],2);if(this.gone)return;
     skins.coat.value=press.pile(small?512:1024,shelf.length);skins.relief.value=press.pile(small?256:512,shelf.length);
     const u={...light,...skins},def=soft(this.fine);
     this.paint=new T.ShaderMaterial({uniforms:u,defines:{...def,CITY:1},vertexShader:at,fragmentShader:surfaceOf,side:T.DoubleSide,alphaToCoverage:true});
@@ -376,7 +376,7 @@ export class Wares {
     for(const f of scenery.fields){const k=kinds.get(f.kind);if(!k)continue;const s=new Stock(k.shape,k.solids,f,this.paint,this.cast,small);this.stock.push(s);this.group.add(...s.meshes);for(const o of s.meshes)scenery.moving.push(o as unknown as Caster);waiting.push({f,s,k});if(waiting.length%6===5){await pause();if(this.gone)return}}
     let first=true;
     for(const l of urgent){
-      const [a,b]=await Promise.all([picture(files[shelf[l]+size+".color"]),picture(files[shelf[l]+size+".relief"])]);if(this.gone)return;await press.add(a,b,skins.coat.value,skins.relief.value,l);if(this.gone)return;have.add(l);
+      const [a,b]=await Promise.all([picture(files[shelf[l]+size+".color"],2),picture(files[shelf[l]+size+".relief"],2)]);if(this.gone)return;await press.add(a,b,skins.coat.value,skins.relief.value,l);if(this.gone)return;have.add(l);
       if(first){first=false;await ready(this.every(waiting[0].k.solids[0]));if(this.gone)return}
       for(const w of waiting)if(!w.f.ware&&[...w.k.of].every(i=>have.has(i))){w.f.ware=w.s;w.s.due=true;this.shadow(w.f,w.k);dirty()}
       if(have.has(0)&&have.has(1)&&have.has(2)&&have.has(3)&&have.has(4)&&have.has(5)&&have.has(7)&&have.has(10)&&have.has(14)&&have.has(23)&&!this.over)await this.ground(ready);

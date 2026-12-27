@@ -4,6 +4,7 @@ import type { Prop } from "../../../city/plan";
 import { specs,speed } from "../../../city/ride";
 import type { Chunk } from "../../../city/shape";
 import { clamp,mix,type Point } from "../../../city/spatial";
+import { van } from "../../../city/transport";
 import type { Town } from "../../../city/town";
 import { Mesh } from "../../../city/mesh";
 import { Cinema,emulated,look } from "./engine";
@@ -96,7 +97,7 @@ export class Scene {
   // The first picture is finished behind the loading screen, so the first step the player takes is as smooth as the last.
   async settle(town:Town){this.draw(town);await this.queue.drained(1500)}
   // The weather, the inside of every room and the dust come after the first picture.
-  send(){if(!this.weather)this.staging??=Promise.all([import("./weather"),import("./indoors"),import("./effects"),import("./doll"),import("../../../city/later"),import("./wardrobe")]).then(([a,b,c,d,,w])=>{late.Doll=d.Doll;late.clothes=w;gear=[a.Weather,b.Indoors,c];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
+  send(){if(!this.weather)this.staging??=van.turn(0,()=>Promise.all([import("./weather"),import("./indoors"),import("./effects"),import("./doll"),import("../../../city/later"),import("./wardrobe")])).then(([a,b,c,d,,w])=>{late.Doll=d.Doll;late.clothes=w;gear=[a.Weather,b.Indoors,c];if(!this.gone)this.crew()},()=>{setTimeout(()=>{this.staging=undefined},4000)})}
   // Whatever could wait for the first picture, one piece a frame, and nothing at all in a frame that has cost more than most.
   later(spent:number){
     this.vehicles.release();
