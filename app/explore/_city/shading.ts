@@ -11,8 +11,9 @@ uniform float direct;
 ${finish}
 float hit(sampler2DShadow map,vec3 s,float r){
   #ifdef SOFT
-    float d=r*.7;
-    return .3*texture(map,s)+.175*(texture(map,s+vec3(d,r,0.))+texture(map,s+vec3(-r,d,0.))+texture(map,s+vec3(-d,-r,0.))+texture(map,s+vec3(r,-d,0.)));
+    // Two rings of reads. One ring weaves a net out of the shadow of a palm, whose leaves are as fine as the map.
+    float d=r*.42,a=r*1.75,b=r*.95;
+    return .12*texture(map,s)+.125*(texture(map,s+vec3(d,r,0.))+texture(map,s+vec3(-r,d,0.))+texture(map,s+vec3(-d,-r,0.))+texture(map,s+vec3(r,-d,0.)))+.095*(texture(map,s+vec3(b,-a,0.))+texture(map,s+vec3(a,b,0.))+texture(map,s+vec3(-b,a,0.))+texture(map,s+vec3(-a,-b,0.)));
   #else
     // Three reads round the point are enough to take the steps off an edge.
     return .34*texture(map,s+vec3(0.,r*.62,0.))+.33*(texture(map,s+vec3(r*.56,-r*.36,0.))+texture(map,s+vec3(-r*.56,-r*.36,0.)));
@@ -144,6 +145,7 @@ vec3 surface(vec3 base,float rough,float metal,vec3 n,vec3 v,float cover,float o
 }
 `;
 export const vertex=`
+uniform vec4 wall;uniform vec4 plot;
 attribute vec4 paint;attribute vec4 facing;
 varying vec3 pigment;
 // From the lens to here. Slopes taken from it stay exact however far the city runs.
@@ -215,6 +217,10 @@ void main(){
   #endif
   if(kind>15.5&&kind<17.5)pigment=ink;
   else if(mark<49.5)pigment=mix(vec3(dot(pigment,vec3(.25,.65,.1))),pigment,.7)*.86;
+  #ifndef DARK
+    // Everything of a house that the lens is inside of goes behind the lens, up to the wall he has at his back.
+    if(wall.w>0.&&world.y>plot.w&&dot(world.xz,wall.xy)<wall.z&&abs(dot(world.xz-plot.xy,vec2(wall.y,-wall.x)))<plot.z)world.xz-=wall.xy*60.;
+  #endif
   gl_Position=projectionMatrix*viewMatrix*world;
   #ifdef DARK
     // A bulb is light, and light throws no shadow.

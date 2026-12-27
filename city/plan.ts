@@ -328,7 +328,7 @@ export function plan(works:Work[]=[]):Plan{
   car("comet",-140,279,Math.PI/2,"#3a6fd0",{y:deckY});car("camper",72,-398,.62,"#33a7a0");
 
   // What the people who give out work have ready for him.
-  for(const [id,model,x,z,yaw,color] of [["khan-car","convertible",-111,342.3,Math.PI/2,"#33a7a0"],["skeet-car","coupe",39.7,-476.5,0,"#ff7fa5"],["sprint-loan","comet",39.7,-487,0,"#ffc22e"],["leap-bike","moto",-190,272,Math.PI/2,"#ff7fa5"],
+  for(const [id,model,x,z,yaw,color] of [["khan-car","convertible",-111,342.3,Math.PI/2,"#33a7a0"],["skeet-car","coupe",39.7,-474.6,0,"#ff7fa5"],["sprint-loan","comet",39.7,-463.5,0,"#ffc22e"],["leap-bike","moto",-190,272,Math.PI/2,"#ff7fa5"],
     ["duke-car","comet",-391,-225,0,"#24304a"],["rival-a","coupe",-391,-234.5,0,"#b3382c"],["rival-b","convertible",-391,-246,0,"#f4efe2"],["race-loan","racer",-391,-213,0,"#3a6fd0"],["nana-truck","pickup",-259,384,-2.75,"#33a7a0"]] as const){car(model,x,z,yaw,color,{id});for(let i=list.length;i--;)if(Math.hypot(list[i].x-x,list[i].z-z)<3.4)list.splice(i,1)}
   // Billboards. Five of them stand in the way downtown.
   boards.forEach(([x,z,yaw],i)=>{spot("board"+i,x,z,yaw)});

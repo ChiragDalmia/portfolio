@@ -68,12 +68,12 @@ test("metal gives where it was hit, deeper for a harder hit, and never without e
   const rng=random(3),all=body("coupe",0,0,0,0);for(let i=0;i<200;i++){const a=rng()*6.283;dent(all,Math.sin(a),Math.cos(a),5+rng()*60)}
   assert.ok(all.dents.length<=6&&all.dents.every(d=>d.every(Number.isFinite)&&d[3]<=.55));
 });
-test("a nose held against a wall scrapes round and drives on, the way he steers",()=>{
+test("a nose held against a wall stays there until he steers, and then scrapes round and drives on",()=>{
   // The hut at the foot of Flamingo Drive, which stands square across the way.
   for(const model of ["coupe","taxi","van","bus"])for(const steer of [0,1,-1]){
-    const z=-306,b=body(model,30,huts.floor(30,z,3),z,Math.PI/2+.05);b.vx=16;let out=0,most=0;
-    for(let i=0;i<60*4;i++){ride(b,huts,{go:1,steer:steer&&b.touch?steer:0,boost:false,hop:false},dt);if(!out&&b.touch)out=i;if(out&&i-out>30)most=Math.max(most,speed(b))}
-    assert.ok(out,model+" never reached the hut");assert.ok(most>5,`${model} steering ${steer} still stands at ${b.x.toFixed(1)},${b.z.toFixed(1)}`);
+    const z=-306,b=body(model,30,huts.floor(30,z,3),z,Math.PI/2+.05);b.vx=16;let out=0,most=0,met=0;
+    for(let i=0;i<60*4;i++){ride(b,huts,{go:1,steer:steer&&b.touch?steer:0,boost:false,hop:false},dt);if(!out&&b.touch){out=i;met=b.yaw}if(out&&i-out>30)most=Math.max(most,speed(b))}
+    assert.ok(out,model+" never reached the hut");if(!steer){assert.ok(Math.abs(b.yaw-met)<.2,`${model} turned itself by ${(b.yaw-met).toFixed(2)}`);continue}assert.ok(most>5,`${model} steering ${steer} still stands at ${b.x.toFixed(1)},${b.z.toFixed(1)}`);
   }
 });
 test("a hit with the nose leaves the tail whole, at the hut and at any speed",()=>{

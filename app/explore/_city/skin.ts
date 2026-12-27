@@ -145,7 +145,7 @@ void main(){
   extra+=base*beams(spot,n);
 #ifdef WADE
   // What is under the surface is drawn over the water, bluer and fainter with every hand's breadth the light has to go.
-  float under=cameraPosition.y>level?max(0.,level-spot.y)/max(.3,-v.y):0.;lit=(lit+extra)*exp(-under*vec3(1.7,.5,.38));extra=vec3(0.);alpha*=exp(-under*.8)*mix(1.,.8,smoothstep(0.,.08,under));
+  float under=cameraPosition.y>level?max(0.,level-spot.y)/max(.3,-v.y):0.;lit=(lit+extra)*exp(-under*vec3(1.7,.5,.38));extra=vec3(0.);alpha*=exp(-under*1.9)*mix(1.,.8,smoothstep(0.,.08,under));
 #endif
   gl_FragColor=emit(fogged(lit+extra,spot),alpha);
 }`;

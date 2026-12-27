@@ -20,7 +20,7 @@ export const late:{Doll?:typeof Doll;clothes?:typeof Wear}={};
 type Sex="m"|"f";
 // Somebody in the world, and everything about how they have been moving that the next frame has to carry on from.
 export class Soul {
-  seed:number;cast:string;size=1;wide=1;sex:Sex="m";dyes?:readonly number[];wears?:Wear.Look;pose=new Pose();out=new Pose();off=new Float32Array(256);ox=0;oy=0;oz=0;fade=0;ease=.2;key="";
+  seed:number;cast:string;size=1;thrown=0;wide=1;sex:Sex="m";dyes?:readonly number[];wears?:Wear.Look;pose=new Pose();out=new Pose();off=new Float32Array(256);ox=0;oy=0;oz=0;fade=0;ease=.2;key="";
   feet=new Feet();phase=0;v=0;side=0;firm=1;lean=new Spring();roll=new Spring();bob=new Spring();twist=new Spring();was={v:0,yaw:0,x:0,y:0,z:0};turn=new Float32Array([0,0,0,1]);
   yaw=0;nod=0;eye=0;up=0;blink=1;next=1;dart=0;dartUp=0;until=0;talk=0;mood=0;act="";t=0;last=0;share=0;doll?:Doll;rise=0;calm=0;veil=0;hop=0;fresh=0;near=0;fog=0;fist=0;age=9;soak=0;open=0;scare=-9;roof=false;checked=-9;wait=0;seen=0;sx=0;sy=0;sz=0;pace=0;grasp=0;ache=0;hurt=0;spot=0;nurse=0;veer=0;held:Hold={x:0,y:0,z:0,i:0};
   // Where they were last drawn, and where they are still coming from when a seat and the ground change places.
@@ -241,11 +241,13 @@ export class People {
   // Hips on the seat, hands on the wheel or the bars, feet on the pedals, and a back that feels the road.
   ride(b:Soul,o:Seat,dt:number,time:number,near:boolean){
     const fig=this.figures.get(b.cast)!,{pose:p,size}=b,{mount:n,mate}=o,joints=fig.bones,hip=fig.hip,t=time+b.seed*3,back=mate&&!n.seat[0],alive=o.calm?0:1,x=mate?n.stand?.42:-n.seat[0]:n.seat[0],y=n.seat[1]+(back?.05:o.rear?.04:0),z=n.seat[2]-(back&&!n.stand?.42:0)-(o.rear??0);b.t+=dt;
-    const gain=clamp((o.speed-b.pace)/max(dt,.004),-30,30);b.pace=o.speed;const push=b.lean.step(alive*clamp(-gain*.0062,-.16,.2),110,12,dt),fast=clamp(o.speed/o.top),tilt=b.roll.step(alive*clamp(o.steer*fast*1.6,-.3,.3),80,12,dt),lean=n.lean+(o.bike?fast*.34:0),free=o.bike&&!mate&&!o.ground&&o.air>.5&&o.speed>8&&!o.calm;
+    // A crash throws everybody aboard at the windscreen and lets them drop back.
+    const lost=b.pace-o.speed,gain=clamp(-lost/max(dt,.004),-30,30);b.pace=o.speed;if(lost>2.5&&lost/max(dt,.004)>60)b.thrown=max(b.thrown,min(1,lost/13));b.thrown=max(0,b.thrown-dt/.4);
+    const push=b.lean.step(alive*(clamp(-gain*.0062,-.16,.2)+b.thrown*.62),110,12,dt),fast=clamp(o.speed/o.top),tilt=b.roll.step(alive*clamp(o.steer*fast*1.6,-.3,.3),80,12,dt),lean=n.lean+(o.bike?fast*.34:0),free=o.bike&&!mate&&!o.ground&&o.air>.5&&o.speed>8&&!o.calm;
     p.start();const sit=this.moves.get(n.stand?b.sex==="f"&&this.moves.has("fidle")?"fidle":"idle":b.sex==="f"&&this.moves.has("fsit")?"fsit":"sit")??this.moves.get("idle")!;p.add(sit,t/sit.time,1);p.even();p.x=p.y=p.z=0;
     if(sit.name.endsWith("idle")&&!n.stand)for(const i of [0,1]){p.set(THIGH[i],-1.5);p.set(CALF[i],1.3)}
     if(n.stand){p.y=0;p.bend(SPINE,.06+push);p.bend(CHEST,.05+fast*.08,0,tilt*.3)}
-    else{p.bend(PELVIS,lean*.55-push*.3,0,o.bike?-tilt*.25:0);p.bend(SPINE,lean*.25-push*.3,-tilt*.15,-tilt*.3);p.bend(CHEST,lean*.3-push*.5+.008*sin(t*1.6),-tilt*.15,-tilt*.35);p.bend(NECK,-lean*.45+push*.4,tilt*.4,tilt*.3);p.bend(HEAD,-lean*.35+push*.3,tilt*.5,tilt*.2)}
+    else{p.bend(PELVIS,lean*.55+push*.3,0,o.bike?-tilt*.25:0);p.bend(SPINE,lean*.25+push*.3,-tilt*.15,-tilt*.3);p.bend(CHEST,lean*.3+push*.5+.008*sin(t*1.6),-tilt*.15,-tilt*.35);p.bend(NECK,-lean*.45-push*.3,tilt*.4,tilt*.3);p.bend(HEAD,-lean*.35-push*.15,tilt*.5,tilt*.2)}
     const pull=n.pull??0,wx=(o.bike?0:x),wy=n.hands[1]+sin(n.rake)*pull,wz=n.hands[2]-cos(n.rake)*pull;
     // Whoever drives sits up as far as the wheel asks, and no higher than the roof lets them.
     if(!mate&&!o.bike)for(let i=0;i<3;i++){p.solve(joints,hip);const far=max(...ARM.map((a,k)=>hypot(p.p[a*3]-(wx+(k?-1:1)*n.hands[0]-x)/size,p.p[a*3+1]-(wy-y)/size,p.p[a*3+2]-(wz-.08-z)/size)))-.475,over=n.roof?p.p[HEAD*3+1]*size+y+.262-n.roof:0;if(far>.004){const f=min(.3,far*1.6);p.bend(n.stand?SPINE:PELVIS,f*.45);p.bend(CHEST,f*.55);p.bend(NECK,-f*.6);p.bend(HEAD,-f*.4)}if(over>.002)p.y-=over/hip}

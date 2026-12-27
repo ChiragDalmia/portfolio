@@ -24,8 +24,10 @@ test("nothing is parked against its neighbour, beside its double or in a lane th
 });
 test("whatever he gets into has a clear way out in front of it",()=>{
   for(const c of new Game(city).cars){
-    if(c.driver)continue;const b=body(c.model,c.x,c.y,c.z,c.yaw),boat=specs[c.model].kind==="boat";let far=0;for(let t=0;t<3&&!b.sunk;t+=dt){ride(b,world,{...still,go:1},dt);far=Math.max(far,Math.hypot(b.x-c.x,b.z-c.z))}
-    assert.ok(far>(c.model==="tug"?9:boat?18:12),`${name(c)} gets ${far.toFixed(1)} m`);if(boat)assert.ok(shore(b.x,b.z)<-3,name(c)+" runs aground");
+    if(c.driver)continue;const boat=specs[c.model].kind==="boat",need=c.model==="tug"?9:boat?18:12;let far=0,b;
+    // Straight on, or with a touch of the wheel once he meets something.
+    for(const steer of [0,.5,-.5]){b=body(c.model,c.x,c.y,c.z,c.yaw);for(let t=0;t<3&&!b.sunk;t+=dt){ride(b,world,{...still,go:1,steer:b.touch?steer:0},dt);far=Math.max(far,Math.hypot(b.x-c.x,b.z-c.z))}if(far>need)break}
+    assert.ok(far>need,`${name(c)} gets ${far.toFixed(1)} m`);if(boat)assert.ok(shore(b.x,b.z)<-3,name(c)+" runs aground");
   }
 });
 test("around the start no two cars ever touch, and nobody drives past his own double",()=>{

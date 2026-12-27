@@ -45,6 +45,8 @@ export const lightRig=()=>({
   lamps:{value:Array.from({length:LAMPS},()=>new T.Vector4(0,0,0,0))},lamp:{value:new T.Vector3(1,.62,.27)},
   beam:{value:Array.from({length:BEAMS},()=>new T.Vector4(0,0,0,0))},beamDir:{value:Array.from({length:BEAMS},()=>new T.Vector3(0,0,1))},
   eye:{value:new T.Vector3()},reach:{value:250},subject:{value:new T.Vector4(0,0,0,0)},
+  // The face of the house he has his back to, while the lens is in there: which way it looks and how far out it is, then the middle of the house, half its length and the ground.
+  wall:{value:new T.Vector4(0,0,0,0)},plot:{value:new T.Vector4(0,0,0,0)},
   direct:{value:1},...grade(),
 });
 export type Light=ReturnType<typeof lightRig>;

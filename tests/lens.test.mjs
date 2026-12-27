@@ -150,7 +150,7 @@ test("whoever waits behind his bike does not push the camera into his back",()=>
 test("the lens stays out of the arches, the lamps, the trunks and the stalls, and nothing slim fills the screen",()=>{
   let seen=0;const bad=[];
   // The feet of the arch at the start of the strip are as solid as they look.
-  for(const x of [16.6,39.4])for(const z of [-478,462])assert.ok(world.hit(x,z,.3,1.2,1.7),`the foot of the arch at ${x}, ${z} is air`);
+  for(const x of [16.6,39.4])for(const z of [-478,290])assert.ok(world.hit(x,z,.3,1.2,1.7),`the foot of the arch at ${x}, ${z} is air`);
   stand(40.6,-474);for(const yaw of [0,.1,.2,.3,.4,.5])for(const aspect of [1.6,.46]){const l=camera(yaw,{aspect});assert.ok(Math.abs(l.x-39.4)>.6||Math.abs(l.z+478)>.6,"inside the foot of the arch, looking "+yaw)}
   for(const kind of ["lamp","palm","tree","stall","signal","board","pump"])for(const p of city.props.filter(p=>p.kind===kind).slice(0,14))for(let k=0;k<4;k++){
     const [r,tall]=props[kind],R=r*p.size;for(const far of [2,2.6,3.2,3.8,4.4,5])for(const aspect of [1.6,.46]){
@@ -186,4 +186,14 @@ test("a parasol he has walked past never pulls the camera out to the side",()=>{
     for(let i=0;i<150;i++){hero.vx=Math.sin(yaw)*5;hero.vz=Math.cos(yaw)*5;hero.x+=hero.vx/60;hero.z+=hero.vz/60;hero.y=world.floor(hero.x,hero.z,hero.y+.5,.2);l.update(game,1/60,.46,false);most=Math.max(most,Math.abs((l.x-hero.x)*Math.cos(l.yaw)-(l.z-hero.z)*Math.sin(l.yaw)))}
     hero.vx=hero.vz=0;assert.ok(most<2,`from ${x.toFixed(1)}, ${z.toFixed(1)}, ${yaw.toFixed(2)}: ${most.toFixed(1)} m to the side`);
   }
+});
+
+test("with a wall at his back the house steps out of the shot up to that wall, and not past him",()=>{
+  for(const yaw of [1.2,1.57,2]){assert.ok(stand(50.7,-377));const l=camera(yaw,{seconds:1.5});assert.ok(l.inside,"the lens is in the hut");assert.ok(l.back&&l.back.nx>.99,"which way the wall looks");assert.ok(l.back.at<hero.x-.1&&l.back.at>hero.x-.6);assert.ok(Math.abs(hero.z-l.back.z)<l.back.half)}
+  assert.ok(stand(84,-334));assert.equal(camera(1.57).back,undefined);
+});
+
+test("at a counter the lens steps aside, so that he does not hide who he is talking to",()=>{
+  const who=game.actors.find(a=>a.id==="ferro");assert.ok(stand(who.x,who.z+1.6));const to=Math.PI,l=new Lens(game);l.walls=walls;l.yaw=to;l.pitch=.1;l.still=true;for(let i=0;i<90;i++){l.chat=true;l.update(game,1/60,1.6,false)}
+  assert.ok(Math.abs(Math.atan2(Math.sin(l.yaw-to),Math.cos(l.yaw-to)))>.4,"still right behind him");
 });

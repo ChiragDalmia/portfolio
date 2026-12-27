@@ -7,7 +7,10 @@ import { font,sheet } from "./lettering";
 
 // The map of the town, drawn on paper. It is only needed once somebody opens it.
 const paper="#efeae0",ink="#191512",signal="#ffc51a",grey="#a49d92";
-const names:Record<Stamp,string>={sound:"SOUND",music:"MUSIC",captions:"CAPTIONS",motion:"MOTION",graphics:"PICTURE",text:"TEXT SIZE",look:"LOOK SPEED",invert:"INVERT LOOK",hand:"SWAP THUMBS",exit:"PROJECT LIST"};
+// Under each button stands what it is set to now.
+const names:Record<Stamp,string[]>={sound:["SOUND OFF","SOUND LOW","SOUND MID","SOUND HIGH"],music:["MUSIC OFF","MUSIC LOW","MUSIC MID","MUSIC HIGH"],captions:["CAPTIONS OFF","CAPTIONS ON"],motion:["MOTION LOW","MOTION FULL"],graphics:["PICTURE AUTO","PICTURE LOW","PICTURE MID","PICTURE HIGH"],text:["TEXT SMALL","TEXT MID","TEXT LARGE"],look:["LOOK SLOW","LOOK SLOW","LOOK MID","LOOK FAST"],invert:["INVERT OFF","INVERT ON"],hand:["SWAP THUMBS"],exit:["PROJECT LIST"]};
+const typed=[["mouse","Look around"],["up left down right","Walk, drive"],["run","Run, full speed"],["hop","Jump, handbrake"],["act","Get in, open, talk"],["job","Start or drop a job"],["reset","Unstick the car"],["tune","Car radio"],["veer act","Turn a plane"],["run slow","Its throttle"]];
+const padded=[["R STICK","Look around"],["L STICK","Walk, steer"],["RB","Run"],["RT","Drive faster"],["LT","Brake, reverse"],["A","Jump, handbrake"],["X","Get in, open, talk"],["LB","Start or drop a job"],["D-PAD RIGHT","Car radio"],["VIEW","Unstick the car"]];
 const label=(g:CanvasRenderingContext2D,t:string,x:number,y:number,px:number,align:CanvasTextAlign="center",color=ink)=>{g.font=font(px);g.textAlign=align;g.textBaseline="middle";g.lineJoin="round";g.lineWidth=px*.3;g.strokeStyle=paper;g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y)};
 // Everything of a kind that is higher out of the sea than this, as one shape with the bends of the real waterline. Whole squares go in as one strip a row: a shape of ten thousand pieces holds the graphics card, and the game with it, for seconds.
 export const above=(g:CanvasRenderingContext2D,ground:number[][],level:number,color:string,sand=false)=>{
@@ -71,7 +74,7 @@ function icon(g:CanvasRenderingContext2D,id:Stamp,x:number,y:number,r:number,on:
   else if(id==="music"){if(on)for(let i=0;i<3;i++){g.globalAlpha=i<on?1:.22;g.fillRect(-15+i*11,27,8,6)}g.globalAlpha=1;g.beginPath();g.arc(-12,16,8,0,7);g.arc(16,11,8,0,7);g.fill();p(-5,16,-5,-18,23,-23,23,11);g.stroke()}
   else if(id==="captions"){g.beginPath();g.roundRect(-28,-21,56,34,8);g.stroke();p(-10,14,-16,26,2,14);g.fill();p(-16,-8,16,-8);g.stroke();p(-16,3,6,3);g.stroke()}
   else if(id==="motion"){g.beginPath();g.arc(13,-20,7,0,7);g.fill();p(6,-9,-6,6,6,14,0,30);g.stroke();p(-6,6,-20,18);g.stroke();p(6,-9,20,0);g.stroke();if(on){p(-30,-12,-14,-12);g.stroke();p(-32,0,-20,0);g.stroke()}}
-  else if(id==="graphics"){for(let i=0;i<4;i++){g.globalAlpha=on===0?.95:i<on?1:.3;const h=on?10+i*11:7+i*5;g.fillRect(-26+i*14,on?26-h:30-h,10,h)}g.globalAlpha=1;if(on===0){g.font=font(27);g.textAlign="center";g.textBaseline="middle";g.fillText("AUTO",0,-15)}}
+  else if(id==="graphics"){for(let i=0;i<3;i++){g.globalAlpha=on===0?.95:i<on?1:.3;const h=on?14+i*14:8+i*6;g.fillRect(-23+i*17,on?26-h:30-h,12,h)}g.globalAlpha=1;if(on===0){g.font=font(27);g.textAlign="center";g.textBaseline="middle";g.fillText("AUTO",0,-15)}}
   else if(id==="text"){g.textAlign="center";g.textBaseline="middle";g.font=font([30,40,52][on]??40);g.fillText("Aa",0,2)}
   else if(id==="look"){g.beginPath();g.ellipse(0,-9,27,15,0,0,7);g.stroke();g.beginPath();g.arc(0,-9,6,0,7);g.fill();for(let i=0;i<3;i++){g.globalAlpha=i<on?1:.35;p(-21+i*15,16,-13+i*15,23,-21+i*15,30);g.stroke()}g.globalAlpha=1}
   else if(id==="hand"){g.beginPath();g.roundRect(-31,-19,62,38,8);g.stroke();g.beginPath();g.arc(on>1?14:-14,0,9,0,7);g.fill()}
@@ -82,12 +85,12 @@ function icon(g:CanvasRenderingContext2D,id:Stamp,x:number,y:number,r:number,on:
 // Everything that moves is drawn over the printed sheet.
 export function paint(m:Chart,game:Game,goal:Point|undefined,time:number){
   const g=m.c!.getContext("2d")!,{s,plan,over,order}=m,{u}=s;g.drawImage(m.base!,0,0);
-  order.forEach((id,i)=>{const b=s.box(i),r=b.r*.86;icon(g,id,b.x,b.y,r,id==="exit"?1:m.stamps[id],over===id);label(g,names[id],b.x,b.y+r+s.word*.78,s.word*(s.u===1.72?[.94,1,1.14]:[.9,1,1.2])[m.stamps.text])});
+  order.forEach((id,i)=>{const b=s.box(i),r=b.r*.86;icon(g,id,b.x,b.y,r,id==="exit"?1:m.stamps[id],over===id);label(g,names[id][id==="exit"?0:m.stamps[id]]??names[id][0],b.x,b.y+r+s.word*.78,s.word*(s.u===1.72?[.94,1,1.14]:[.9,1,1.2])[m.stamps.text])});
   plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i))return;const [a,b]=onto(p);g.fillStyle="#5e574f";g.fillRect(a-5,b-5,10,10)});
   // What every key does, printed on the sea. A phone has no keys and no room for it.
-  if(!m.small&&m.keys)[["up left down right","Walk, drive"],["run","Run, full speed"],["hop","Jump, handbrake"],["act","Get in, open, talk"],["job","Start or drop a job"],["reset","Unstick the car"],["tune","Car radio"],["veer act","Turn a plane"],["run slow","Its throttle"]].forEach(([ks,does],i)=>{
-    const y=856+i*39;let x=1010;g.textBaseline="middle";g.textAlign="center";
-    for(const k of ks.split(" ").reverse()){const t=k==="tune"?"T":m.keys!(k);g.font=font(20);const w=Math.max(30,g.measureText(t).width+14);x-=w;g.fillStyle=ink;g.beginPath();g.roundRect(x,y-15,w,30,4);g.fill();g.fillStyle=paper;g.fillText(t,x+w/2,y+1);x-=5}
+  const pad=!!m.pad?.();if(!m.small&&m.keys)(pad?padded:typed).forEach(([ks,does],i)=>{
+    const y=838+i*39;let x=1010;g.textBaseline="middle";g.textAlign="center";
+    for(const k of pad?[ks]:ks.split(" ").reverse()){const t=pad?k:k==="tune"?"T":k==="mouse"?"MOUSE":m.keys!(k);g.font=font(20);const w=Math.max(30,g.measureText(t).width+14);x-=w;g.fillStyle=ink;g.beginPath();g.roundRect(x,y-15,w,30,4);g.fill();g.fillStyle=paper;g.fillText(t,x+w/2,y+1);x-=5}
     g.font=font(22);g.textAlign="left";g.fillStyle=ink;g.fillText(does,1022,y+1);
   });
   // A game you hold a record in turns gold.

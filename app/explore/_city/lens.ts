@@ -63,7 +63,7 @@ let chase:typeof import("./wing").wing|undefined,asked=false;
 export const later:{room?:(l:Lens,r:Room,h:Game["hero"],yaw:number,side:number,flat:number,up:number,least?:number,soon?:number)=>number;watch?:(l:Lens,lane:Bowl,game:Game,dt:number,aspect:number,calm:boolean)=>void}={};
 // One camera for every body. It leads fast things, frames slow ones and never enters a wall.
 export class Lens {
-  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;near=close;rear=0;rode="";turn?:number;round?:number;due=0;still=true;inside=false;lane=false;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;fell=false;over=0;low=false;dip=0;slip=0;clear=1;wide=0;lean=1;shift=1;
+  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;near=close;rear=0;rode="";turn?:number;round?:number;due=0;still=true;inside=false;lane=false;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;fell=false;over=0;low=false;dip=0;slip=0;clear=1;wide=0;chat=false;back?:{nx:number;nz:number;at:number;x:number;z:number;half:number;y:number};lean=1;shift=1;
   walls=new Walls();
   constructor(game:Game){this.yaw=game.hero.yaw;this.snap(game)}
   snap(game:Game){this.still=true;this.update(game,1/60,16/9,false)}
@@ -98,6 +98,8 @@ export class Lens {
       }
       if(this.turn!==undefined){const k=cut?1:1-Math.exp(-dt*3.4);this.yaw=wrap(this.yaw+wrap(this.turn-this.yaw)*k);this.pitch+=(.13-this.pitch)*k}
     }else if(!c&&free&&v>1.5&&!down)this.yaw=wrap(this.yaw+Math.sin(wrap(h.yaw-this.yaw))*Math.min(1,v/7)*dt*(calm?.7:1.15));
+    // At a counter or beside somebody with something to offer it steps aside, so that he does not hide who he is dealing with.
+    if(this.chat&&!c){let who:{x:number;z:number}|undefined,near=4;for(const a of game.actors){const d=Math.hypot(a.x-h.x,a.z-h.z);if(d<near&&a.state!=="down"){near=d;who=a}}if(who){const at=Math.atan2(who.x-h.x,who.z-h.z),d=wrap(this.yaw-at);if(d<.6&&d>-.75)this.yaw=wrap(this.yaw+wrap(at+(d>-.3?.62:-.78)-this.yaw)*(calm?1:1-Math.exp(-dt*4)))}}
     // What a long fall tipped down comes back up as soon as he has landed.
     if(this.fell&&h.ground&&!c&&!down&&!this.low){if(free||v>1.5)this.pitch+=(.1-this.pitch)*(1-Math.exp(-dt*3));if(this.pitch<.14)this.fell=false}
     // Under a parachute it sinks below the canopy, so that what he is aiming at is in the picture.
@@ -130,7 +132,7 @@ export class Lens {
     const flat=Math.cos(this.pitch)*this.far,up=Math.sin(this.pitch)*this.far+(kind==="foot"?.35:.75);
     // A foot of shoulder keeps the horizon and the road in view.
     // While somebody talks to him it moves out wider, so that they are not behind his back.
-    const face=kind==="foot"&&v<1.5&&game.actors.some(a=>a.said>game.time&&Math.abs(a.x-h.x)<3.2&&Math.abs(a.z-h.z)<3.2);this.wide+=((face?.42:0)-this.wide)*(cut?1:1-Math.exp(-dt*3));
+    const face=kind==="foot"&&v<1.5&&(this.chat||game.actors.some(a=>a.said>game.time&&Math.abs(a.x-h.x)<3.2&&Math.abs(a.z-h.z)<3.2));this.wide+=((face?.42:0)-this.wide)*(cut?1:1-Math.exp(-dt*3));
     // Close beside a wall it changes over to his other shoulder. Where even that would stand in the wall, it slides out along it.
     let side=kind==="foot"&&h.state!=="swim"?.52+this.wide:0;
     if(side&&!indoors){
@@ -205,7 +207,8 @@ export class Lens {
     let over=0;if(!indoors)for(const o of game.cars){if(o===c)continue;const u=this.x-o.x,k=this.z-o.z,q=specs[o.model],long=q.spots[q.spots.length-1]+q.r;if(u*u+k*k>(long+2)**2||o.y>h.y+3)continue;const a=Math.sin(o.yaw),b=Math.cos(o.yaw),out=Math.max(Math.abs(u*b-k*a)-q.r,Math.abs(u*a+k*b)-long);over=Math.max(over,(1-smooth(out/(c?.9:this.low&&q.tall<1.9?1.6:.35)))*(o.y+q.tall+.35-this.y))}
     this.over+=(over-this.over)*(cut?1:1-Math.exp(-dt*(over>this.over?c?9:16:4)));if(!indoors){const d=Math.max(.4,Math.hypot(this.x-h.x,this.z-h.z)),y=this.y-h.y-1.3;this.y+=this.over;this.dip=kind==="foot"?Math.max(0,Math.atan2(y+this.over,d)-Math.max(this.pitch,.2))*smooth(this.over/.6):0;this.pitch+=this.dip}
     const floor=Math.max(.35,w.land(this.x,this.z),w.floor(this.x,this.z,this.y+(c?.6:0),c?.6:0))+.38;if(!calm)this.jolt(game,v,dt);this.y+=this.bob;if(this.y<floor)this.y=floor;
-    this.inside=!indoors&&!!w.hit(this.x,this.z,.15,this.y-.1,.2,0);if(o)this.cut(o,h,c?s!.spots.at(-1)!*Math.abs(Math.cos(this.yaw-c.yaw))+s!.r*Math.abs(Math.sin(this.yaw-c.yaw)):.24,half,!c,Math.max(.1,w.land(this.x,this.z)));
+    this.inside=!indoors&&!!w.hit(this.x,this.z,.15,this.y-.1,.2,0);if(o)this.cut(o,h,c?s!.spots.at(-1)!*Math.abs(Math.cos(this.yaw-c.yaw))+s!.r*Math.abs(Math.sin(this.yaw-c.yaw)):.24,half,!c&&h.state!=="swim",Math.max(.1,w.land(this.x,this.z)));
+    this.back=this.inside&&kind==="foot"?this.leans(game):undefined;
     const boost=c&&v>s!.top*1.03?1:0;this.kick+=(boost-this.kick)*(1-Math.exp(-dt*4));
     const base=kind==="foot"?54:58,fast=calm?0:kind==="foot"?clamp((v-5)/6)*5:pace*pace*19+this.kick*7;
     this.fov+=(Math.min(98,(base+fast)*(1+narrow*.32))-this.fov)*(cut?1:1-Math.exp(-dt*5));
@@ -223,6 +226,14 @@ export class Lens {
       if(from<to&&to>.12)best=Math.min(best,Math.max(0,from));
     }
     return best;
+  }
+  // The wall at his back, when the lens is behind it: which way it looks, how far out it is, the middle of the house and half its length.
+  leans({hero:h,world:w}:Game){
+    for(let d=.3;d<this.far;d+=.25){
+      const b=w.hit(h.x-Math.sin(this.yaw)*d,h.z-Math.cos(this.yaw)*d,.1,h.y+.9,.5,0)?.block;if(!b)continue;
+      const x=h.x-b.x,z=h.z-b.z,s=Math.sin(b.yaw),c=Math.cos(b.yaw),u=x*c-z*s,v=x*s+z*c,a=Math.abs(u)-b.w/2,e=Math.abs(v)-b.d/2;if(Math.max(a,e)<=0)return;
+      const side=a>e,k=Math.sign(side?u:v),nx=side?c*k:s*k,nz=side?-s*k:c*k;return {nx,nz,at:nx*h.x+nz*h.z-.24,x:b.x,z:b.z,half:(side?b.d:b.w)/2+.9,y:h.y+.08};
+    }
   }
   // What still stands between them is cut away, as on a stage: the picture starts behind it. With his back to a wall there is nothing to cut, so he looks out of his own eyes.
   cut(o:Walls,h:Game["hero"],deep:number,half:number,foot:boolean,ground:number){

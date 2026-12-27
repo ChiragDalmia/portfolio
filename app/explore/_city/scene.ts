@@ -152,12 +152,12 @@ export class Scene {
     // A low sun sets the edge of the sky alight and leaves the top of it deep.
     const gold=day.golden**2*(1-grey);if(gold&&!inside){light.mist.value.lerp(m0.setRGB(.82,.43,.41),gold*.7);light.zenith.value.lerp(m0.setRGB(.09,.17,.46),gold*.6);light.glow.value.multiplyScalar(1+gold*.75)}
     if(town.lift)indoors?.ride(town.lift);indoors?.shine();
-    if(town.bowl&&later.watch)later.watch(lens,town.bowl,game,dt,eye.aspect,this.calm);else lens.update(game,dt,eye.aspect,this.calm,inside?town.room:undefined);
+    if(town.bowl&&later.watch)later.watch(lens,town.bowl,game,dt,eye.aspect,this.calm);else{lens.chat=!!town.menu;lens.update(game,dt,eye.aspect,this.calm,inside?town.room:undefined)}
     // From inside a wall you see out of it.
     this.scenery.paint.side=lens.inside?T.FrontSide:T.DoubleSide;
     const k=lens.shake*lens.shake,t=this.time*41;eye.position.set(lens.x+Math.sin(t)*k*.16,lens.y+Math.sin(t*1.3+2)*k*.18,lens.z+Math.cos(t*.9)*k*.16);
     eye.rotation.set(-lens.pitch+Math.sin(t*1.1)*k*.012,lens.yaw+Math.PI+Math.cos(t*.8)*k*.012,lens.roll,"YXZ");eye.fov=lens.fov;eye.near=lens.near;eye.updateProjectionMatrix();eye.updateMatrixWorld();
-    this.sky.dome.position.copy(eye.position);light.eye.value.copy(eye.position);light.subject.value.set(h.x,h.y+1,h.z,1);
+    this.sky.dome.position.copy(eye.position);light.eye.value.copy(eye.position);light.subject.value.set(h.x,h.y+1,h.z,1);const b=lens.back;light.wall.value.w=0;if(b){light.wall.value.set(b.nx,b.nz,b.at,1);light.plot.value.set(b.x,b.z,b.half,b.y)}
     fwd.set(Math.sin(lens.yaw),0,Math.cos(lens.yaw));
     this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
     const flat=town.room?undefined:this.scenery.better?.sea?.lift(this,game,dt,this.calm);

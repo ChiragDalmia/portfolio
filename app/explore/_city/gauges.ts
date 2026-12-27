@@ -42,7 +42,7 @@ export class Gauges {
     const key=JSON.stringify(b.rolls)+!!menu;if(this.hud.was.get(this.board)!==key){
       this.hud.was.set(this.board,key);const card=tally(b.rolls);
       this.board.replaceChildren(el("thead","","",[el("tr","","",Array.from({length:frames},(_,i)=>{const h=el("th","",String(i+1));h.scope="col";return h}))]),el("tbody","","",[
-        el("tr","","",Array.from({length:frames},(_,i)=>{const now=i===b.frame&&!closed(b.rolls[i],i===frames-1);const d=el("td","",marks(card[i].rolls).join(" ")||" ");d.toggleAttribute("data-now",now);return d})),
+        el("tr","","",Array.from({length:frames},(_,i)=>{const now=i===b.frame&&!closed(b.rolls[i],i===frames-1);const d=el("td","","",marks(card[i].rolls).map(m=>el("i","",m)));d.toggleAttribute("data-now",now);return d})),
         el("tr","p-sum","",card.map(f=>el("td","",f.total===undefined?" ":String(f.total))))]));
     }
     const on=b.phase==="power";this.power.toggleAttribute("data-on",on);this.fill.style.transform="scaleX("+(on?b.power:0).toFixed(3)+")";
