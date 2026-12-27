@@ -59,7 +59,7 @@ export class Scene {
   // Every event in the simulation has a look.
   play(e:Event,game:Game){this.effects?.play(this,e,game)}
   private crew(){const [W,I,E]=gear!,{scenery}=this,rooms=new I(this.scene,this.light,scenery,this.fine,this.renderer,[scenery.group,this.sky.dome,this.sky.water,this.vehicles.group]);void this.ready(rooms.group);this.indoors=rooms;this.effects=E;this.canopy=new E.Canopy(scenery);this.scene.add(this.canopy.mesh);this.guide=new E.Guide(this.light);this.skids=new E.Skids(this.light.time);for(const o of [this.guide.marks,this.guide.flare,this.skids.mesh])void this.ready(o).then(()=>{if(!this.gone)this.scene.add(o)});this.foam=new E.Foam(this,this.town.game);this.pool=E.bowl(this.sky);this.scene.add(this.pool);void this.ready(this.pool);this.weather=new W(this,this.town)}
-  lay(chunks:Chunk[]){this.scenery.lay(chunks);this.lens.walls.add(chunks);this.lens.still=true}
+  lay(chunks:Chunk[]){this.scenery.lay(chunks);this.lens.walls.add(chunks).add(this.scenery.sets.splice(0));this.lens.still=true}
   rank(level:number){this.level=level;this.light.direct.value=this.cinema.capable&&level<4?0:1}
   // Where a point of the world falls on the glass, both axes from -1 to 1.
   where(x:number,y:number,z:number){v.set(x,y,z).project(this.eye);return [v.x,v.y] as const}

@@ -377,6 +377,8 @@ export function plan(works:Work[]=[]):Plan{
   for(let i=blocks.length;i--;){const b=blocks[i];if(b.kind==="wall"&&b.w<.1)blocks.splice(i,1)}
   // Nothing stands on a doorstep.
   for(const b of buildings)if(b.name){const p=step(b);for(let i=list.length;i--;)if(Math.hypot(list[i].x-p.x,list[i].z-p.z)<1.7&&!placed.has(list[i]))list.splice(i,1)}
+  // The feet of the two arches over the strip. The picture draws them, and nobody walks through them.
+  for(const z of [-478,462])for(const s of [-1,1])blocks.push({kind:"wall",x:28+s*11.4,z,w:.8,d:.8,yaw:0,base:ground(28+s*11.4,z)-.2,top:11.2,rise:0});
   blocks.push(...footings(blocks,ground));
   // Roads too narrow or too high for a lamp post have a lantern on a short post at the edge.
   for(const t of tracks)if(t.way.kind==="bridge"||t.way.kind==="hill"||t.way.kind==="track")for(let s=18,i=0;s<t.length-14;s+=17,i++){

@@ -63,7 +63,7 @@ class Tally {
 export class Scenery {
   light:CityLight;plan:Plan;group=new T.Group();loose=new T.Group();chunks:T.Object3D[]=[];trims:Caster[]=[];still:Caster[]=[];moving:Caster[]=[];fields:Field[]=[];small:boolean;
   wheel=new T.Group();cabins:T.InstancedMesh;rings:T.InstancedMesh;parcels:T.InstancedMesh;gulls:T.InstancedMesh;
-  boards:T.Group[]=[];
+  boards:T.Group[]=[];sets:(Geometry&{x:number;y:number;z:number})[]=[];
   kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;bulbs:T.InstancedMesh;lampAt:{at:T.Vector4;of?:Prop}[]=[];hung:Float32Array;hid=new Set<Prop>();paint:T.ShaderMaterial;plain:T.ShaderMaterial;earth:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};beat=-1;tally:Tally;
   // Shapes and ground from photographs, once they are here.
   wares?:Promise<Wares|undefined>;better?:Wares;
@@ -100,7 +100,7 @@ export class Scenery {
     }
   }
   solid(g:Geometry,x:number,y:number,z:number,parent:T.Object3D=this.group){
-    const mesh=new T.Mesh(geometry(g),this.paint) as Caster;mesh.position.set(x,y,z);mesh.scale.setScalar(cm);mesh.shade=this.cast;mesh.layers.enable(STILL);this.still.push(mesh);parent.add(mesh);return mesh;
+    const mesh=new T.Mesh(geometry(g),this.paint) as Caster;mesh.position.set(x,y,z);mesh.scale.setScalar(cm);mesh.shade=this.cast;mesh.layers.enable(STILL);this.still.push(mesh);parent.add(mesh);if(parent===this.group)this.sets.push({...g,x,y,z});return mesh;
   }
   many(g:Geometry,n:number,tints:string[]){
     const mesh=new T.InstancedMesh(geometry(g),this.plain,n) as T.InstancedMesh&{shade?:T.Material};mesh.shade=this.cast;mesh.frustumCulled=false;mesh.layers.enable(MOVING);

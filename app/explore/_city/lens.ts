@@ -2,18 +2,19 @@ import { line,type Bowl } from "../../../city/bowl";
 import type { Game } from "../../../city/game";
 import { specs } from "../../../city/ride";
 import type { Block } from "../../../city/plan";
+import { props } from "../../../city/props";
 import type { Room } from "../../../city/rooms";
 import type { Chunk } from "../../../city/shape";
 import { clamp,mix,smooth,wrap } from "../../../city/spatial";
 
 // The walls as drawn, gathered a few metres around the hero, so trim, awnings and shop signs count too.
 export class Walls {
-  x=1e9;y=0;z=1e9;due=0;near:number[]=[];all:{p:Int16Array;ix:Uint16Array;x:number;z:number;box:number[]}[]=[];town?:Set<Block>;
-  add(chunks:Chunk[]){
-    this.all.push(...chunks.filter(c=>c.layer==="solid").map(c=>{
+  x=1e9;y=0;z=1e9;due=0;near:number[]=[];all:{p:Int16Array;ix:Uint16Array;x:number;y?:number;z:number;box:number[]}[]=[];town?:Set<Block>;
+  add(chunks:(Pick<Chunk,"geometry"|"vertices"|"indices"|"x"|"z">&{layer?:string;y?:number})[]){
+    this.all.push(...chunks.filter(c=>!c.layer||c.layer==="solid").map(c=>{
       const p=new Int16Array(c.geometry,0,c.vertices*3),box=[1e9,-1e9,1e9,-1e9];
       for(let i=0;i<p.length;i+=3){box[0]=Math.min(box[0],p[i]);box[1]=Math.max(box[1],p[i]);box[2]=Math.min(box[2],p[i+2]);box[3]=Math.max(box[3],p[i+2])}
-      return {p,ix:new Uint16Array(c.geometry,c.vertices*10,c.indices),x:c.x,z:c.z,box};
+      return {p,ix:new Uint16Array(c.geometry,c.vertices*10,c.indices),x:c.x,y:c.y,z:c.z,box};
     }));this.x=1e9;return this;
   }
   // What is near is gathered again now and then even if he stands still.
@@ -30,7 +31,7 @@ export class Walls {
   gather(x:number,y:number,z:number){
     this.x=x;this.y=y;this.z=z;this.near.length=0;const r=1300;
     for(const c of this.all){
-      const {p,ix,box}=c,u=(x-c.x)*100,v=(z-c.z)*100,h=y*100;if(u+r<box[0]||u-r>box[1]||v+r<box[2]||v-r>box[3])continue;
+      const {p,ix,box}=c,u=(x-c.x)*100,v=(z-c.z)*100,h=(y-(c.y??0))*100;if(u+r<box[0]||u-r>box[1]||v+r<box[2]||v-r>box[3])continue;
       for(let i=0;i<ix.length;i+=3){
         const a=ix[i]*3,b=ix[i+1]*3,d=ix[i+2]*3,ax=p[a]-u,bx=p[b]-u,dx=p[d]-u;if(ax>r&&bx>r&&dx>r||ax<-r&&bx<-r&&dx<-r)continue;
         const az=p[a+2]-v,bz=p[b+2]-v,dz=p[d+2]-v;if(az>r&&bz>r&&dz>r||az<-r&&bz<-r&&dz<-r)continue;
@@ -60,7 +61,7 @@ const rough={asphalt:.012,pavement:.05,wood:.11,grass:.17,sand:.13,water:0};
 let chase:typeof import("./wing").wing|undefined,asked=false;
 // One camera for every body. It leads fast things, frames slow ones and never enters a wall.
 export class Lens {
-  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;near=close;rear=0;rode="";turn?:number;round?:number;due=0;still=true;inside=false;lane=false;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;fell=false;over=0;clear=1;wide=0;lean=1;shift=1;
+  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;near=close;rear=0;rode="";turn?:number;round?:number;due=0;still=true;inside=false;lane=false;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;fell=false;over=0;low=false;slip=0;clear=1;wide=0;lean=1;shift=1;
   walls=new Walls();
   constructor(game:Game){this.yaw=game.hero.yaw;this.snap(game)}
   snap(game:Game){this.still=true;this.update(game,1/60,16/9,false)}
@@ -99,8 +100,8 @@ export class Lens {
     if(this.rode!==h.ride){this.rode=h.ride;this.hold=this.rear=0;this.turn=undefined;this.due=0}
     this.hold=Math.max(0,this.hold-dt);const free=this.hold<=0;
     if(c&&v>2.5&&free){
-      // Look where the car is going, not only where it points. Being knocked backwards is not reversing. That takes a moment longer.
-      this.turn=undefined;this.rear=clamp(this.rear+(c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw)<-1.5?dt:-dt*2),0,.5);const back=this.rear>.3,flow=Math.atan2(h.vx,h.vz),aim=back?flow:c.yaw+clamp(wrap(flow-c.yaw)*.5+(calm?0:c.spin*.16),-.55,.55);
+      // Look where the car is going, not only where it points. Backing out of a gap at a crawl it stays behind, and only a long way at speed turns it round.
+      const f=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw);this.turn=undefined;this.rear=clamp(this.rear+(f<-4.5?dt:-dt*2),0,1.4);const back=this.rear>1.2,flow=Math.atan2(h.vx,h.vz),aim=back?flow:f<0?c.yaw:c.yaw+clamp(wrap(flow-c.yaw)*.5+(calm?0:c.spin*.16),-.55,.55);
       this.yaw=wrap(this.yaw+wrap(aim-this.yaw)*(1-Math.exp(-dt*mix(2.2,5.2,clamp(v/26)))));
       this.pitch+=((calm?.115:mix(.13,.075,clamp(v/s!.top)))-this.pitch)*(1-Math.exp(-dt*1.6));
     }else if(c&&free&&!indoors&&!game.city){
@@ -113,7 +114,7 @@ export class Lens {
       if(this.turn!==undefined){const k=cut?1:1-Math.exp(-dt*3.4);this.yaw=wrap(this.yaw+wrap(this.turn-this.yaw)*k);this.pitch+=(.13-this.pitch)*k}
     }else if(!c&&free&&v>1.5&&!down)this.yaw=wrap(this.yaw+Math.sin(wrap(h.yaw-this.yaw))*Math.min(1,v/7)*dt*(calm?.7:1.15));
     // What a long fall tipped down comes back up as soon as he has landed.
-    if(this.fell&&h.ground&&!c&&!down){if(free)this.pitch+=(.1-this.pitch)*(1-Math.exp(-dt*3));if(!free||this.pitch<.14)this.fell=false}
+    if(this.fell&&h.ground&&!c&&!down&&!this.low){if(free)this.pitch+=(.1-this.pitch)*(1-Math.exp(-dt*3));if(!free||this.pitch<.14)this.fell=false}
     // Under a parachute it sinks below the canopy, so that what he is aiming at is in the picture.
     if(!c&&h.state==="chute"&&free)this.pitch+=(.32-this.pitch)*(1-Math.exp(-dt*1.4));
     // In a long fall it stands back and looks down past him, at what he is falling towards. Out of a plane it does so from the start.
@@ -138,6 +139,7 @@ export class Lens {
     const dx=h.x-this.ax,dz=h.z-this.az,off=Math.hypot(dx,dz),most=kind==="foot"?1:1.5;if(off>most){this.ax+=dx*(1-most/off);this.az+=dz*(1-most/off)}
     // With the hill or a ramp rising behind him, it looks down along the slope. Otherwise it would stand on the slope and look out over his head.
     const w=game.world;if(!indoors){let steep=-1,g=h.y;for(let i=1;i<5;i++){const d=this.far*i/4;g=w.floor(this.ax-Math.sin(this.yaw)*d,this.az-Math.cos(this.yaw)*d,g+this.far*.2,0);steep=Math.max(steep,Math.atan2(g+.6-this.ay-.35,d))}if(steep>this.pitch)this.pitch+=(Math.min(steep,.9)-this.pitch)*(cut?1:1-Math.exp(-dt*5))}
+    if(this.low){this.fell=true;const down=mix(.5,.66,narrow);if(this.pitch<down)this.pitch+=(down-this.pitch)*(cut?1:1-Math.exp(-dt*3.5))}
     const flat=Math.cos(this.pitch)*this.far,up=Math.sin(this.pitch)*this.far+(kind==="foot"?.35:.75);
     // A foot of shoulder keeps the horizon and the road in view.
     // While somebody talks to him it moves out wider, so that they are not behind his back.
@@ -172,15 +174,30 @@ export class Lens {
     if(o){const x=sx-Math.sin(this.yaw)*flat,z=sz-Math.cos(this.yaw)*flat,ray=(a:number,b:number)=>o.ray(this.ax+rx*a,this.ay-b,this.az+rz*a,x-rx*a,up+b,z-rz*a);open=Math.min(open,[ray(0,0),ray(half,.45),ray(-half,.45)].sort((a,b)=>a-b)[1]-.35/this.far)}
     // Another car, bus or boat is a wall as well, but one that comes and goes: the arm draws in softly, a little before it arrives.
     // A low car that stands there is no wall for whoever is slow himself: the lens goes over it, further down. So whoever waits behind him at a light does not push it into his back. For somebody lying in the road none is.
-    let clear=1;if(!indoors)for(const e of game.cars)if(e!==c&&(c&&v>3||specs[e.model].tall>(c?2.6:1.9)||!down&&Math.hypot(e.vx,e.vz)>2))clear=Math.min(clear,this.block(e,h.y,sx-Math.sin(this.yaw)*flat,up,sz-Math.cos(this.yaw)*flat));
+    // On foot it comes in front of one that stands at his back. Where that would be right at his neck it climbs instead, and looks down over the roof.
+    let clear=1;this.low=false;if(!indoors)for(const e of game.cars){
+      if(e===c)continue;const wall=c?v>3||specs[e.model].tall>2.6||Math.hypot(e.vx,e.vz)>2:specs[e.model].tall>1.9||!down&&Math.hypot(e.vx,e.vz)>2;if(c&&!wall||down&&!wall)continue;
+      const k=this.block(e,h.y,sx-Math.sin(this.yaw)*flat,up,sz-Math.cos(this.yaw)*flat),level=wall?k:this.block(e,h.y,sx-Math.sin(this.yaw)*this.far,this.far*.1+.35,sz-Math.cos(this.yaw)*this.far);
+      if(wall||level*this.far>2)clear=Math.min(clear,k);else if(level<1)this.low=true;
+    }
     this.clear+=(clear-this.clear)*(cut?1:1-Math.exp(-dt*(clear<this.clear?9:2.2)));open=Math.min(Math.max(near,open),Math.max(c?near:1.7/this.far,this.clear));
     // It stays between the walls and under the ceiling. Only the wall with the door lets it step back, straight behind whoever comes in. While it is still on its way round a shelf, that shelf thins out.
     if(indoors)open=this.room(indoors,h,this.yaw,side,flat,up,1.6);
+    // A stall or a rock is as good as a wall. Whatever is slimmer is stepped round, below.
+    const posts=indoors||v>10?[]:game.near(h.x,h.z,this.far+1).filter(p=>props[p.kind][1]*p.size>1.2&&!game.gone.has(p));
+    for(const p of posts){const r=props[p.kind][0]*p.size;if(r<.5)continue;const x=sx-Math.sin(this.yaw)*flat,z=sz-Math.cos(this.yaw)*flat,l=Math.hypot(x,z),s=((p.x-this.ax)*x+(p.z-this.az)*z)/l,q=Math.abs((p.x-this.ax)*z-(p.z-this.az)*x)/l;if(q<r+.25&&s>0&&this.ay+up*s/l<p.y+props[p.kind][1]*p.size+.2)open=Math.min(open,Math.max(1.2/this.far,(s-Math.sqrt((r+.25)**2-q*q))/l))}
     this.gap+=(open-this.gap)*(cut?1:open<this.gap?1-Math.exp(-dt*26):1-Math.exp(-dt*3.2));
     const g=Math.min(this.gap,open+.06);
     this.x=this.ax+sx*g-Math.sin(this.yaw)*flat*g;this.z=this.az+sz*g-Math.cos(this.yaw)*flat*g;this.y=this.ay+up*(indoors?Math.max(g,Math.min(.8,(indoors.layout.h-.4-this.ay+indoors.y)/up)):g);
+    // Round a trunk, a lamp post or a sign it steps aside, on the side it already is.
+    let step=0;for(const p of posts){
+      const r=props[p.kind][0]*p.size,ex=p.x-this.x,ez=p.z-this.z,l=ex*rx+ez*rz,f=ex*Math.sin(this.yaw)+ez*Math.cos(this.yaw),need=r+.42;if(r>=.5||this.y>p.y+props[p.kind][1]*p.size+.3||this.y<p.y)continue;
+      const left=l-need,right=l+need,go=Math.abs(this.slip)>.05?Math.sign(this.slip):l>0?-1:1;let d=go<0?left:right;if(d*go<0)continue;if(Math.abs(d)>need*1.4)d=go<0?right:left;
+      if(w.hit(this.x+rx*d,this.z+rz*d,.26,this.y-.3,.6,0))d=d===left?right:left;d*=(1-smooth((f-.8)/1.2))*(1-smooth((-f-r-.2)/.6));if(Math.abs(d)>Math.abs(step))step=d;
+    }
+    this.slip+=(step-this.slip)*(cut?1:1-Math.exp(-dt*(Math.abs(step)>Math.abs(this.slip)?12:5)));if(!indoors){this.x+=rx*this.slip;this.z+=rz*this.slip}
     // Where there is no room in front of a car it goes over it, never through it.
-    let over=0;if(!indoors)for(const o of game.cars){if(o===c||!c&&specs[o.model].tall>1.9)continue;const u=this.x-o.x,k=this.z-o.z,q=specs[o.model],long=q.spots[q.spots.length-1]+q.r;if(u*u+k*k>(long+2)**2||o.y>h.y+3)continue;const a=Math.sin(o.yaw),b=Math.cos(o.yaw),out=Math.max(Math.abs(u*b-k*a)-q.r,Math.abs(u*a+k*b)-long);over=Math.max(over,(1-smooth(out/(c?.9:1.6)))*(o.y+q.tall+.35-this.y))}
+    let over=0;if(!indoors)for(const o of game.cars){if(o===c||!c&&specs[o.model].tall>1.9)continue;const u=this.x-o.x,k=this.z-o.z,q=specs[o.model],long=q.spots[q.spots.length-1]+q.r;if(u*u+k*k>(long+2)**2||o.y>h.y+3)continue;const a=Math.sin(o.yaw),b=Math.cos(o.yaw),out=Math.max(Math.abs(u*b-k*a)-q.r,Math.abs(u*a+k*b)-long);over=Math.max(over,(1-smooth(out/(c?.9:this.low?1.6:.4)))*(o.y+q.tall+.35-this.y))}
     this.over+=(over-this.over)*(cut?1:1-Math.exp(-dt*(over>this.over?c?9:16:4)));if(!indoors)this.y+=this.over;
     const floor=Math.max(.35,w.land(this.x,this.z),w.floor(this.x,this.z,this.y+(c?.6:0),c?.6:0))+.38;if(!calm)this.jolt(game,v,dt);this.y+=this.bob;if(this.y<floor)this.y=floor;
     this.inside=!indoors&&!!w.hit(this.x,this.z,.15,this.y-.1,.2,0);if(o)this.cut(o,h,c?s!.spots.at(-1)!*Math.abs(Math.cos(this.yaw-c.yaw))+s!.r*Math.abs(Math.sin(this.yaw-c.yaw)):.24,half,!c);
