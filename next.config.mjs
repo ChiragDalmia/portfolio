@@ -30,6 +30,7 @@ const nextConfig = {
   experimental: {
     mdxRs: true,
   },
+  turbopack: { rules: { "*.ts": { condition: { path: /explore\/_city\// }, loaders: ["./tools/city/bare.cjs"] } } },
   images: {
     remotePatterns: [
       {

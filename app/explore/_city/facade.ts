@@ -191,8 +191,8 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
     n=normalize(n+(t*(s.r*2.-1.)+b*(s.g*2.-1.))*touch.x*seen);
     rough=clamp(rough+(s.b-.5)*.5*seen,.08,1.);base*=mix(1.,s.a*2.,touch.y*seen);dirt=s.a-.5;
   }
+  // Rain draws streaks down a wall, the street splashes the foot of it.
   #ifdef SOFT
-    // Rain draws streaks down a wall, the street splashes the foot of it.
     if(kind<.5||kind>3.5&&kind<6.5)base*=1.-(1.-up)*(.32*smoothstep(.52,.85,drip+dirt*.3)+.22*smoothstep(1.3,.0,spot.y+drip)*step(-.5,spot.y));
     float det=ex.x*ey.y-ey.x*ex.y;
     if(rim.x>-1.&&dist<30.&&abs(det)>1e-14){
