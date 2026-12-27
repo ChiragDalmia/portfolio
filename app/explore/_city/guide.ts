@@ -39,7 +39,7 @@ export class Guide {
   // Down the lane, the marks show where the ball is pointed.
   lane({phase,aim}:Bowl,y:number){
     const on=phase==="aim"||phase==="power";this.marks.visible=on;this.flare.visible=false;if(!on)return;this.tint.set("#35e0ff");
-    for(let i=0;i<6;i++){const d=2.6+i*2.2,k=.42-i*.03;this.marks.setMatrixAt(i,m.compose(v.set(line.x+Math.sin(aim)*d,y+.1,line.z-Math.cos(aim)*d),q.setFromEuler(e.set(0,Math.PI-aim,0,"YXZ")),s.set(k,1,k)));(this.marks.instanceMatrix.array as Float32Array)[i*16+5]=d}
+    for(let i=0;i<6;i++){const d=1.6+i*2.2,k=.15;this.marks.setMatrixAt(i,m.compose(v.set(line.x+Math.sin(aim)*d,y+.1,line.z-Math.cos(aim)*d),q.setFromEuler(e.set(0,Math.PI-aim,0,"YXZ")),s.set(k,1,k)));(this.marks.instanceMatrix.array as Float32Array)[i*16+5]=d}
     this.marks.count=6;this.marks.instanceMatrix.needsUpdate=true;
   }
   // `trail` leads to where a job wants him. His own pin has a trail of its own, which the city knows nothing about.

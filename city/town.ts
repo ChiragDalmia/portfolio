@@ -1,4 +1,4 @@
-import { back,Bowl,ball,how,line } from "./bowl.ts";
+import { back,Bowl,how,line,pin } from "./bowl.ts";
 import { Game,idle,type Command,type Loose,type Vehicle } from "./game.ts";
 import { Games } from "./games.ts";
 import type { Hut } from "./guide.ts";
@@ -178,20 +178,19 @@ export class Town {
   }
   label(c:Vehicle){const on=specs[c.model].kind==="bike"||c.model==="jetski"?"Get on ":"Get in ";return c.id==="first"?on+"Moxie's bike":c.id==="gold"?on+"Duke's gold car":c.id==="wings"?on+"Cap Ferro's plane":c.id==="boat"?on+"Cap Ferro's boat":c.mine?on+"your "+called(c.model):c.loan?on+"the "+called(c.model):"Take the "+called(c.model)}
   // Bowling. The pins stand there whether or not anybody is playing.
-  *pins():Generator<Loose>{for(const p of new Bowl().pins)yield this.piece("pin",p.x0,p.z0,.44)}
-  piece(kind:Loose["kind"],x:number,z:number,size:number):Loose{const px=line.x+x,pz=line.z-z,o={kind,x:px,z:pz,y:this.game.world.land(px,pz)+.06,yaw:0,size,tint:kind==="ball"?"#3a6fd0":"#fff7e8",vx:0,vy:0,vz:0,spin:0,tilt:0,gone:1e12} as Loose;o.at=o;return o}
-  lane(){const g=this.game;this.bowl=new Bowl(g.tick);Object.assign(g.hero,{x:line.x+.9,z:line.z+1.1,yaw:Math.PI,vx:0,vz:0});this.held=true;this.show();this.tell(how,9)}
-  // The ball stands on its lowest point, so turning it about its middle also moves that point.
+  *pins():Generator<Loose>{for(const p of new Bowl().pins)yield this.piece("pin",p.x0,p.z0,pin.h/3.54)}
+  piece(kind:Loose["kind"],x:number,z:number,size:number):Loose{const px=line.x+x,pz=line.z-z,o={kind,x:px,z:pz,y:this.game.world.land(px,pz)+.06,yaw:0,size,tint:"#fff7e8",vx:0,vy:0,vz:0,spin:0,tilt:0,gone:1e12} as Loose;o.at=o;return o}
+  lane(){const g=this.game;this.bowl=new Bowl(g.tick);Object.assign(g.hero,{x:line.x-.25,z:line.z+.4,yaw:Math.PI,vx:0,vz:0});this.held=true;this.show();this.tell(how,9)}
   show(){
     const g=this.game,b=this.bowl;g.items=g.items.filter(o=>!this.rail.includes(o));this.rail=[];
-    if(!b)this.rail=[...this.pins()];else{for(const p of b.pins)if(!p.out){const o=this.piece("pin",p.x,p.z,.44);o.tilt=p.tilt;o.yaw=Math.PI-p.dir;this.rail.push(o)}if(b.phase!=="over"){const o=this.piece("ball",b.x+(b.phase==="aim"||b.phase==="power"?Math.sin(b.aim)*.6:0),b.z+.1,ball.r/1.1);const t=-b.z/ball.r;o.tilt=t;o.y+=.02+ball.r*(1-Math.cos(t));o.z-=ball.r*Math.sin(t);this.rail.push(o)}}
+    if(!b)this.rail=[...this.pins()];else{for(const p of b.pins)if(!p.out){const o=this.piece("pin",p.x,p.z,pin.h/3.54);o.tilt=p.tilt;o.y+=Math.sin(p.tilt)*pin.r;o.yaw=Math.PI-p.dir;this.rail.push(o)}}
     g.items.push(...this.rail);
   }
   play(dt:number,cmd:Command){
     // Nobody strolls across the lane while somebody bowls on it.
     for(const a of this.game.actors)if(Math.abs(a.x-line.x)<3.4&&a.z<line.z+7&&a.z>line.z-back-9){a.goal=undefined;a.x+=(a.x<line.x?-1:1)*dt*5}
-    const b=this.bowl!,g=this.game,h=g.hero,was=b.phase,frame=b.frame,rolls=b.rolls[frame].length,out=cmd.jump&&!this.held;this.held=cmd.jump;if(out){this.bowl=undefined;this.show();this.note=undefined;return}
-    b.step(dt,cmd);if(was==="power"&&b.phase==="roll"){h.swing=.32;g.emit("swing",h,.8)}for(const f of b.hits)g.emit("break",{x:line.x+b.x,y:h.y+.5,z:line.z-b.z},f,"pin");
+    const b=this.bowl!,g=this.game,h=g.hero,was=b.phase,frame=b.frame,rolls=b.rolls[frame].length,out=cmd.jump&&!this.held;this.held=cmd.jump;if(out){this.bowl=h.clip=undefined;this.show();this.note=undefined;return}
+    b.step(dt,cmd);if(was==="power"&&b.phase==="roll")g.emit("swing",h,.8);h.clip=b.arm===undefined?undefined:"bowl";for(const f of b.hits)g.emit("break",{x:line.x+b.x,y:h.y+.5,z:line.z-b.z},f,"pin");
     if(b.rolls[frame].length>rolls){g.emit(b.note==="GUTTER"?"shut":"coin",h,.4);if(b.note==="STRIKE"||b.note==="SPARE"){g.emit("cheer",h,1);g.crowd.witness("cheer",h.x,h.z,40,3)}if(b.phase!=="over")this.tell(b.note==="STRIKE"?"Strike!":b.note==="SPARE"?"Spare!":b.note==="GUTTER"?"Gutter. It happens.":b.note==="0"?"Not one. Rude.":b.note+(b.note==="1"?" pin down.":" pins down."))}
     this.show();
     if(b.phase==="over"&&was!=="over"){

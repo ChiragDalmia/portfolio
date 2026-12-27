@@ -9,6 +9,7 @@ import { Coach } from "../city/coach.ts";
 import { idle } from "../city/game.ts";
 import { finish } from "../city/games.ts";
 import { firms } from "../city/trade.ts";
+import { ball,pin } from "../city/bowl.ts";
 import { sail } from "../city/trail.ts";
 import { along,nearestAlong,shore } from "../city/land.ts";
 
@@ -100,4 +101,9 @@ test("a round of pads shows its score and its clock in the job panel, and a resu
   p.time=29.9;b.wait(.3);assert.ok(town.menu,"no word at the end");assert.equal(town.menu.title,"6 hits");assert.match(town.menu.text,/best/);b.wait(6);assert.notEqual(p.now,"box","the next round began behind the panel");
   b.choose("Go again");b.wait(.2);assert.equal(p.now,"box");p.time=29.9;b.wait(.3);b.choose("Leave the ring");b.wait(6);assert.equal(p.now,"","she will not let him go");
   put(g,{x:84,z:-160});b.wait(.2);put(g,ring);b.wait(.2);assert.equal(p.now,"box");put(g,{x:84,z:-160});b.wait(.2);assert.match(town.note.text,/left the ring/i);assert.ok(!town.menu);
+});
+test("a bowling ball is the size of one, and stays in his hand until the arm comes forward",()=>{
+  const {town,b,g}=start({cash:0});assert.ok(Math.abs(ball.r*2-.22)<.02);assert.ok(pin.h>.3&&pin.h<.45);town.lane();b.wait(.6);const o=town.bowl;assert.equal(g.hero.clip,"bowl");assert.ok(o.hand>1.8,"both hands");
+  for(let i=0;i<30;i++)b.step({act:true});assert.ok(o.hand<-.2,"his arm is not back: "+o.hand);b.step({});assert.equal(o.phase,"roll");while(!o.z)b.step({});assert.ok(o.hand>-.6&&o.hand<1.1,"it leaves behind him: "+o.hand);assert.ok(o.time<.4);
+  b.wait(1);assert.equal(g.hero.clip,undefined,"he still holds it");assert.ok(o.z>4);assert.ok(!g.items.some(p=>p.kind==="ball"));b.step({});b.tap("jump");assert.equal(town.bowl,undefined);assert.equal(g.hero.clip,undefined);
 });

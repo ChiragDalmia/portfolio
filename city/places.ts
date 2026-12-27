@@ -172,6 +172,8 @@ function sundial(k:Tools,site:Kit){
 export function shows(k:Tools){
   const site=kit(k),b=site(96,-466,0,1.2);
   for(const e of [-1,1]){b.drum(e*8.6,0,0,.42,6.2,"#fff1ce",{sides:8});b.bit("ball",e*8.6,6.2,0,.6,1.1,0,"#ffe08a",{glow:215});b.box(e*5,0,30,.3,.34,46,e>0?"#ff6f61":"#2fa6a0")}
+  // A real lane: boards, and a gutter on either side.
+  b.box(0,0,21.2,1.02,.06,20.6,"#d9a566",{soft:true});for(const e of [-1,1])b.box(e*.63,0,21.2,.24,.057,20.6,"#3a3d46",{soft:true});
   b.box(0,3.1,0,16.4,3,.3,"#24304a",{soft:true});for(const y of [2.95,6.05])b.box(0,y,0,16.8,.2,.5,"#ffb52e",{soft:true});for(const e of [0,Math.PI])b.sign("BOWL",0,4.6,e?-.2:.2,e,2.5,"#ff5f57",2.2);b.glow(0,3,6,"#ffb08a",14);
   const s=site(84,-182,0,1.2),red="#ff6f61",sea="#2fa6a0",milk="#fff1ce";
   s.pad(0,0,24,24,"#f2a77e",6,1,0,24);s.pad(0,0,21,21,milk,6,1.6,0,24);s.pad(0,0,20,20,"#f2a77e",6,2.2,0,24);

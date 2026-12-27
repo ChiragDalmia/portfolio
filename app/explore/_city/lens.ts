@@ -1,4 +1,4 @@
-import { line,type Bowl } from "../../../city/bowl";
+import { back,line,type Bowl } from "../../../city/bowl";
 import type { Game } from "../../../city/game";
 import { specs } from "../../../city/ride";
 import type { Block } from "../../../city/plan";
@@ -68,8 +68,8 @@ export class Lens {
   hit(force:number){this.shake=Math.min(1,Math.max(this.shake,force))}
   // Bowling is watched from behind the line, and from further down the lane while the ball runs.
   watch(lane:Bowl,game:Game,dt:number,aspect:number,calm:boolean){
-    const h=game.hero,z=line.z+5-(calm?0:clamp(lane.z*.8,0,12.6)),fov=aspect<1?72:52,k=this.lane&&this.fov===fov?1-Math.exp(-dt*(lane.phase==="aim"?3:6)):1;this.lane=true;this.still=true;
-    this.x+=(line.x-this.x)*k;this.y+=(h.y+2.7-this.y)*k;this.z+=(z-this.z)*k;this.yaw=Math.PI;this.pitch=.14;this.roll=this.shake=0;this.fov=fov;this.inside=false;
+    const tall=aspect<1,on=calm?+(lane.z>1):clamp(lane.z/back),x=line.x+(tall?.42:.75)*(1-on*.6),z=line.z+3.6-on*16.4,fov=tall?46:36,k=this.lane&&this.fov===fov&&!calm?1-Math.exp(-dt*(lane.phase==="aim"?3:7)):1;this.lane=true;this.still=true;
+    this.x+=(x-this.x)*k;this.y+=(game.hero.y+1.75-on*.55-this.y)*k;this.z+=(z-this.z)*k;const far=this.z-line.z+back+.3;this.yaw=Math.PI+Math.atan2(this.x-line.x,far);this.pitch=Math.atan2(this.y-game.hero.y-.2,far);this.roll=this.shake=0;this.fov=fov;this.inside=false;
   }
   // How much of the way from one point to another is open.
   open(game:Game,x:number,y:number,z:number,dx:number,dy:number,dz:number,skip=0){

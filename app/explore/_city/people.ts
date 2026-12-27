@@ -85,7 +85,7 @@ export class People {
     else{p.add(idle,t/idle.time*(.92+.16*(b.seed%1)),1-share);if(walk&&share>0){p.add(walk[0],b.phase,share*(1-walk[2]));p.add(walk[1],b.phase,share*walk[2])}p.even()}
     // Whatever the hands are up to goes over the top of the walk.
     const act=wet||chute||air?undefined:g.clip;if(act!==b.act){b.act=act??"";b.last=b.t;key+=b.act}if(act)key=(go>.4?"go":"")+act;
-    if(act==="bow"){p.y-=.05;p.bend(PELVIS,.5+.03*sin(t*7));p.bend(SPINE,.3);p.bend(CHEST,.16+.05*sin(t*7));p.bend(NECK,-.3);for(const i of [0,1]){p.bend(THIGH[i],-.85);p.bend(CALF[i],.7);p.bend(FOOT[i],-.35)}}else if(act)this.gesture(p,b,act,go,t);
+    if(act==="bowl"){const k=1-smooth(clamp((g.pads??2)-1));p.y-=.2*k;p.bend(PELVIS,.22*k);p.bend(SPINE,.2*k);p.bend(CHEST,.12*k);p.bend(NECK,-.4*k);p.bend(THIGH[1],.4*k);p.bend(THIGH[0],-.35*k)}else if(act==="bow"){p.y-=.05;p.bend(PELVIS,.5+.03*sin(t*7));p.bend(SPINE,.3);p.bend(CHEST,.16+.05*sin(t*7));p.bend(NECK,-.3);for(const i of [0,1]){p.bend(THIGH[i],-.85);p.bend(CALF[i],.7);p.bend(FOOT[i],-.35)}}else if(act)this.gesture(p,b,act,go,t);
     if(g.guard&&!g.swing){this.guard(p,b,t,go);key="guard"}
     if(g.swing>0){this.punch(p,b,g);key="hit"+g.combo}
     // Weight. Pushing off tips a body forward and stopping rocks it back, and it leans into a bend.
@@ -115,7 +115,7 @@ export class People {
     b.firm+=((walks&&b.rise<.3?1:0)-b.firm)*(1-exp(-dt*(walks?18:30)));
     if(near&&b.firm>.02){b.feet.plant(p,joints,{x:g.x,y:g.y,z:g.z,yaw:g.yaw,size,go,dt,floor:(x,z)=>floor(x,z,g.y),firm:b.firm});b.feet.apply(p,joints,g.yaw,size,b.firm,0,bob,0)}else b.feet.fresh=true;
     b.fist+=(+(!!g.guard||g.swing>0)-b.fist)*(1-exp(-dt*(g.swing>0?26:11)));if(b.fist>.02&&near)this.fists(b,p,joints,g,t);
-    if(near&&(act==="carry"||act==="pads"||act==="bow"||act==="brolly"||act==="sweep"))this.work(p,joints,act,g.pads??0);
+    if(near&&(act==="bowl"||act==="carry"||act==="pads"||act==="bow"||act==="brolly"||act==="sweep"))this.work(p,joints,act,g.pads??0);
     if(near&&wet)this.scull(p,joints,(.01-g.y)/size,1-smooth(clamp(go/1.7)),t);
     if(near)this.hold(b,p,g,dt);
     b.nurse+=((b.ache>.02&&b.rise<.24&&walks&&!act&&!g.guard&&!g.swing&&!g.hold&&go<4.4?1:0)-b.nurse)*(1-exp(-dt*7));if(near&&b.nurse>.02)this.nurse(b,p,joints);
@@ -272,6 +272,8 @@ export class People {
     // The elbow stays by the ribs and the fist comes up before the chest.
     if(act==="brolly"){const S=ARM[1]*3,k=(p.p[HEAD*3+1]-p.p[1])/.62;p.reach(ARM[1],FORE[1],HAND[1],p.p[S]+.075*k,p.p[S+1]-.17*k,p.p[S+2]+.235*k,[-.5,-1,-.35]);this.lay(p,joints,1,[.55,.35,.75],[.8,-.1,-.6]);p.grip(1,.95);return}
     const H=HEAD*3,S=CHEST*3;
+    // Two hands under the ball, then one: it goes back beside the leg and forward again.
+    if(act==="bowl"){const two=smooth(clamp(show-1)),a=min(show,1.1),A=ARM[1]*3;for(const i of two>.5?[0,1]:[1]){const m=i?-1:1;p.reach(ARM[i],FORE[i],HAND[i],mix(p.p[A]-.06,p.p[S]+m*.12-.24,two),mix(p.p[A+1]-.54*cos(a),p.p[S+1]-.24,two),mix(p.p[A+2]+.54*sin(a),p.p[S+2]+.3,two),[m*.7*two,-two,-.4]);this.lay(p,joints,i,two>.5?[-m*.3,-.2,1]:[0,-cos(a),sin(a)],two>.5?[-m*.8,.6,0]:[0,sin(a),cos(a)])}return}
     for(const i of [0,1]){
       const m=i?-1:1,K=CALF[i]*3,up=act==="pads"?clamp(show*-m):0,[x,y,z]=act==="bow"?[p.p[K]+m*.03,p.p[K+1]+.09,p.p[K+2]+.07]:act==="carry"?[p.p[S]+m*.27,p.p[S+1]-.31+show*.1,p.p[S+2]+.47+show*.09]:[p.p[H]+m*mix(.27,.17,up),p.p[H+1]-mix(.52,.1,up),p.p[H+2]+mix(.2,.46,up)];
       p.reach(ARM[i],FORE[i],HAND[i],x,y,z,[m*.7,-1,-.4]);
@@ -307,11 +309,11 @@ export class People {
   }
   begin(eye:T.PerspectiveCamera){this.lens.copy(eye.position);this.zoom=Math.tan(eye.fov*PI/360)*1.9;this.frame++}
   end(){for(const c of this.casts.values())c.end()}
-  hero({game,jobs}:Town,dt:number,time:number,calm:boolean,seen:boolean,hold?:Hold,off=0){
+  hero({game,jobs,bowl}:Town,dt:number,time:number,calm:boolean,seen:boolean,hold?:Hold,off=0){
     if(!this.casts.has("max"))return false;const h=game.hero,b=this.soul("zip","max",.37),floor=(x:number,z:number,y:number)=>game.world.floor(x,z,y);
     // Against a wall he goes nowhere, so his legs do not either.
     const go=hypot(h.vx,h.vz),real=h.state==="foot"&&go>.4?clamp(game.pace/go):1;
-    this.carry(b,{x:h.x,y:h.y,z:h.z,yaw:h.yaw,vx:h.vx*real,vy:h.vy,vz:h.vz*real,ground:h.ground,air:h.air,state:h.state,clip:h.clip,says:game.zip.said>game.time,swing:h.swing,combo:h.combo,calm,hold,off,pads:h.clip==="carry"?min(1,(jobs.now?.hand??0)*4):0,stun:h.stun,sea:h.state==="tumble"&&h.y<.4&&shore(h.x,h.z)<0},dt,time,floor);
+    this.carry(b,{x:h.x,y:h.y,z:h.z,yaw:h.yaw,vx:h.vx*real,vy:h.vy,vz:h.vz*real,ground:h.ground,air:h.air,state:h.state,clip:h.clip,says:game.zip.said>game.time,swing:h.swing,combo:h.combo,calm,hold,off,pads:bowl?.hand??(h.clip==="carry"?min(1,(jobs.now?.hand??0)*4):0),stun:h.stun,sea:h.state==="tumble"&&h.y<.4&&shore(h.x,h.z)<0},dt,time,floor);
     if(seen)this.show(b,h.x,h.y,h.z);return true;
   }
   dispose(){this.gone=this.press.closed=this.plain.closed=true;for(const n of [...this.casts.keys()])this.drop(n);this.group.removeFromParent()}

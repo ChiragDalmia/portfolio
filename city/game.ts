@@ -19,7 +19,7 @@ export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy
 export type Vehicle=Body&{id:string;color:string;driver:string;guest?:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;jam?:number;burn?:number;goal?:Point&{v?:number};way?:Point[];hunt?:Search;fuse:number;daze:number;harm:number;keep:boolean;honk:number;mine?:boolean;loan?:boolean;mate?:string;low?:[wheel:number,mate:number]};
 export type Loose=Prop&{vx:number;vy:number;vz:number;spin:number;tilt:number;gone:number;at:Prop};
 export type Drop=Point&{y:number;vx:number;vy:number;vz:number;value:number;spin:number;born:number;until:number};
-export type Hero={x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;state:"foot"|"ride"|"swim"|"tumble"|"chute";ground:boolean;ride:string;swing:number;roll:number;stun:number;safe:number;air:number;peak:number;combo:number;clip?:"carry"|"bow";board?:Boarding};
+export type Hero={x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;state:"foot"|"ride"|"swim"|"tumble"|"chute";ground:boolean;ride:string;swing:number;roll:number;stun:number;safe:number;air:number;peak:number;combo:number;clip?:"carry"|"bow"|"bowl";board?:Boarding};
 // Getting in or out: which side of what, how far along from 0 to 1, and where he stood when he began.
 export type Boarding={car:string;side:1|-1;t:number;last:number;out:boolean;x:number;y:number;z:number;yaw:number};
 // Something E would do right now, and the words for it.
