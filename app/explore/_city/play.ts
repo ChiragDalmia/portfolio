@@ -152,8 +152,6 @@ export class Play {
     if(Math.abs(cmd.x)+Math.abs(cmd.y)>.2&&(this.roamed+=dt)>.3)this.tips.add("move");
     for(let i=0;i<g.events.length;i++){const e=g.events[i];this.scene.play(e,g);this.sound?.play(e,g);if(e.kind==="say")this.tell(e);if(e.kind==="line"){this.aloud(t.missions.speaker(e.who!)+": "+e.what);for(const b of this.scene.talk.pool)if(b.who&&b.rank<2)b.until=0}if(e.kind==="parcel"||e.kind==="win"||e.kind==="start"||e.what==="spend")this.saved=0}
     g.events.length=0;if(!this.scene.chart.open)this.hint(cmd);
-    // What the glass says is said aloud too, once.
-    const word=t.note?.text??(t.menu?"":t.todo.replace(/ \(.*/,""));if(word&&word!==this.told){this.told=word;this.aloud(this.hud.words(word))}
     // A pin comes out when you reach it, or when the job moves on.
     const c=this.scene.chart,job=(t.missions.now?.id??"")+t.missions.step;if(c.pin&&!t.room&&(job!==this.job||Math.hypot(c.pin.x-g.hero.x,c.pin.z-g.hero.z)<(g.riding?13:5))){c.pin=undefined;this.sound?.cue("pin")}this.job=job;
   };
@@ -175,6 +173,8 @@ export class Play {
     // A step in quality clears the glass, so it comes before the picture and never after.
     if(this.settings.graphics===0&&this.cost)this.settle(gap,this.cost);
     this.sketch();c.prepare(this.town,this.town.goal,t,this.roamed>1.6);c.talk.mute=!this.settings.captions;this.hud.update(this.town,this.controls.using,c.chart.open,this.settings.leftHand,!!this.settings.captions);
+    // What the glass says is said aloud too, once, and only when the buttons it speaks of have their names.
+    const {note,menu,todo}=this.town,word=note?.text??(menu?"":todo.replace(/ \(.*/,""));if(word&&word!==this.told){this.told=word;this.aloud(this.hud.words(word))}
     this.sound?.update(this.town,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},c.hour,t);
     c.draw(this.town);this.between.restore();c.later(performance.now()-begin);
     const b=c.beat;if(b.strong+b.weak>0){this.rumble(b.strong,b.weak,b.ms);c.beat={strong:0,weak:0,ms:0}}

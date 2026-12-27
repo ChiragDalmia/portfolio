@@ -14,7 +14,7 @@
 .p-air div{min-width:5.6em;padding:.35em .7em .3em}
 .p-air div:not([hidden])~div{border-left:1px solid oklch(.45 .012 75)}
 .p-air small{display:block;font-size:.8125em;line-height:1.2;color:var(--soft)}
-.p-air b{font:italic 800 1.5em/1 var(--type);font-variant-numeric:tabular-nums}
+.p-air b{font:italic 800 min(1.5em,26px)/1 var(--type);white-space:nowrap;font-variant-numeric:tabular-nums}
 .p-air i{display:none}
 .p-air[data-wing]{padding-bottom:6px}
 .p-air[data-wing] i{display:block;position:absolute;inset:auto 0 0;height:6px;background:oklch(.45 .012 75)}
@@ -44,25 +44,33 @@
 .p-hud[data-lane=true] :is(.p-way,.p-job){display:none}
 .p-hud[data-lane=true] .p-docket{font-size:1em}
 .p-hud[data-lane=true] .p-low{bottom:max(68px,env(safe-area-inset-bottom))}
-.p-hud[data-lane=true]:has(.p-line:not([hidden])) .p-note{bottom:150px}
+.p-hud[data-lane=true]:not([data-hand=touch]):has(.p-line:not([hidden])) .p-note{bottom:150px}
 @media (max-aspect-ratio:4/5){
   [data-hand=touch]:has(.p-wing:not([hidden])) .p-low{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 180px);padding-right:92px}
   [data-hand=touch][data-left=true]:has(.p-wing:not([hidden])) .p-low{padding:0 var(--gap) 0 92px}
   .p-lane{top:72px}
   /* The score has the whole line to itself. */
   .p-hud[data-lane=true] .p-tools{display:none}
-  /* Both thumbs are busy at the bottom of the lane, so everything there is to read goes above them. */
-  [data-hand=touch][data-lane=true] .p-power{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 100px)}
-  [data-hand=touch][data-lane=true] .p-note{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 130px)}
-  [data-hand=touch][data-lane=true] .p-low{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 226px)}
+  /* Both thumbs are busy at the bottom of the lane and he stands right over them, so what there is to read hangs under the card. */
+  [data-hand=touch][data-lane=true] .p-power{top:188px;bottom:auto}
+  [data-hand=touch][data-lane=true] .p-note{top:220px;bottom:auto;max-width:calc(100vw - 2*var(--gap))}
+  [data-hand=touch][data-lane=true] .p-low{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 108px)}
 }
 @media (max-height:480px) and (orientation:landscape){
   [data-hand=touch]:has(.p-wing:not([hidden])) .p-low{padding:0 236px}
   [data-hand=touch]:has(.p-wing:not([hidden])) .p-low .p-do{position:static;justify-self:center}
   /* The strip needs the width, so the job beside it is one quiet line. */
-  .p-hud:has(.p-race:not([hidden])) .p-docket{background:var(--plate);color:inherit;font-style:normal;font-weight:600;font-size:.9375em;line-height:1.35;font-family:inherit;animation:none}
-  .p-hud:has(.p-race:not([hidden])) .p-way:not([data-near]) b{display:none}
-  .p-hud[data-lane=true]:has(.p-line:not([hidden])) .p-note{bottom:104px}
+  .p-hud:has(:is(.p-race,.p-wing):not([hidden])) .p-docket{background:var(--plate);color:inherit;font-style:normal;font-weight:600;font-size:.9375em;line-height:1.35;font-family:inherit;animation:none}
+  .p-hud:has(:is(.p-race,.p-wing):not([hidden])) .p-way:not([data-near]) b{display:none}
+  .p-hud:has(.p-wing:not([hidden])) .p-left{grid-template-columns:minmax(0,max-content)}
+  .p-hud:has(.p-wing:not([hidden])) .p-air{font-size:.8125em}
+  /* Under the dials it is out of reach of both thumbs. */
+  [data-hand=touch]:has(.p-wing:not([hidden])) .p-left .p-tip{position:absolute;top:calc(3.1em + 8px);left:50%;translate:-50% 0;width:max-content;max-width:min(24em,36vw)}
+  .p-hud[data-lane=true]:not([data-hand=touch]):has(.p-line:not([hidden])) .p-note{bottom:104px}
+  /* The card stands beside the lane, so the pins are in the open. */
+  [data-hand=touch][data-lane=true] .p-lane{left:var(--gap);translate:none;width:min(320px,50vw - 60px)}
+  [data-hand=touch][data-lane=true] .p-power{top:calc(var(--top) + 116px);bottom:auto;left:var(--gap);translate:none;width:min(320px,50vw - 60px)}
+  [data-hand=touch][data-lane=true] .p-note{top:calc(var(--top) + 56px);bottom:auto;left:auto;right:var(--gap);translate:none;max-width:calc(50vw - 130px)}
   [data-panel=true] .p-lane{left:var(--gap);top:64px;translate:none}
 }
 .p-hud[data-bold=true] :is(.p-race,.p-seen,.p-air,.p-lever){outline:2px solid #fff}
