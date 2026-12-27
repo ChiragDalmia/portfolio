@@ -84,8 +84,8 @@ void main(){
 // Red is what shines on the top of whatever stands there, green what reaches the space beneath it. A wire or a flag is thinner than a dot of this map, so green asks for the highest thing anywhere near.
 // A lamp a shade weaker than the rest is a lantern, and lights a small round of its own.
 const pools={
-  vertexShader:`attribute vec4 at;uniform vec4 field;uniform sampler2D groundMap;varying vec2 q;varying float k;varying float high;varying float under;varying vec2 on;void main(){float r=at.w<.79?9.5:18.;q=position.xy;k=at.w;high=at.y;on=(at.xz+q*r-field.xy)*field.z;under=abs(textureLod(groundMap,(at.xz-field.xy)*field.z,0.).a);gl_Position=vec4(on*2.-1.,0.,1.);}`,
-  fragmentShader:`varying vec2 q;varying float k;varying float high;varying float under;varying vec2 on;uniform sampler2D groundMap;void main(){float f=max(0.,1.-dot(q,q)),h=abs(textureLod(groundMap,on,0.).a),top=h;for(int i=0;i<64;i++)top=max(top,abs(textureLod(groundMap,on+(vec2(i%8,i/8)-3.5)/1024.,0.).a));f*=f*k*.42;gl_FragColor=vec4(f*step(h,high),high<h||top>h+2.?f:h>under-1.&&h-1.<under&&h>2.5?0.:f*smoothstep(8.,3.,high-h),0.,1.);}`,
+  vertexShader:`attribute vec4 at;uniform vec4 field;uniform sampler2D groundMap;varying vec2 q;varying float k;varying float high;varying float under;varying vec2 on;void main(){float r=at.w<.79?8.5:14.;q=position.xy;k=at.w;high=at.y;on=(at.xz+q*r-field.xy)*field.z;under=abs(textureLod(groundMap,(at.xz-field.xy)*field.z,0.).a);gl_Position=vec4(on*2.-1.,0.,1.);}`,
+  fragmentShader:`varying vec2 q;varying float k;varying float high;varying float under;varying vec2 on;uniform sampler2D groundMap;void main(){float f=max(0.,1.-dot(q,q)),h=abs(textureLod(groundMap,on,0.).a),top=h;for(int i=0;i<64;i++)top=max(top,abs(textureLod(groundMap,on+(vec2(i%8,i/8)-3.5)/1024.,0.).a));f*=f*k*.56;gl_FragColor=vec4(f*step(h,high),high<h||top>h+2.?f:h>under-1.&&h-1.<under&&h>2.5?0.:f*smoothstep(8.,3.,high-h),0.,1.);}`,
 };
 // Blades of grass on whatever lawn is near. The graphics card plants them from the baked map as the lens moves.
 const ROW=84,GAP=.4;
