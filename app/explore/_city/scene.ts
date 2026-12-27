@@ -45,7 +45,7 @@ export class Scene {
     const {light,scene}=this;light.haze.value=.34;light.wind.value=.42;
     this.sky=heavens(light,o.fine,coastMap(game.plan.stock!.coast));scene.add(this.sky.dome,this.sky.water);
     this.cinema=new Cinema(this.renderer,o.small,light);this.shadows=new Shadows(this.renderer,light,o.small);light.direct.value=this.cinema.capable&&o.level<4?0:1;
-    this.scenery=new Scenery(scene,light,game.plan,o.small,o.fine);this.vehicles=new Vehicles(scene,light,game,o.small,o.fine);this.people=new People(scene,light,this.renderer,o.small,o.fine);
+    this.scenery=new Scenery(scene,light,game.plan,o.small,o.fine);this.vehicles=new Vehicles(scene,light,game,o.small,o.fine);this.people=new People(scene,light,this.renderer,o.small,o.fine);this.people.ready=o=>this.ready(o);
     this.air=new Particles(scene,light,o.small?260:620);this.talk=new Talk(9);
     this.chart=new Chart(light,game.plan,o.stamps,o.works,o.small);
     const bit=new Mesh();bit.quad([0,0,0],[1,0,0],[1,1,0],[0,1,0],"#fff",1);this.bit=geometry(bit.build());

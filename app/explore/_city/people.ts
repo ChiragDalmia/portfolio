@@ -36,7 +36,7 @@ const spare=new Pose(),knee=new Pose(),A=new Float32Array(4),B=new Float32Array(
 const {sin,cos,abs,exp,hypot,max,min,PI}=Math;
 export class People {
   group=new T.Group();casters:Caster[]=[];light:Light;small:boolean;fine:boolean;figures=new Map<string,Figure>();casts=new Map<string,Cast>();moves=new Map<string,Move>();press:Press;plain:Press;souls=new Map<string,Soul>();files:Record<string,string>={...first};
-  zoom=1;lens=new T.Vector3();asked=new Set<string>();gone=false;frame=0;damp=0;still=0;
+  ready?:(root:T.Object3D)=>Promise<void>;zoom=1;lens=new T.Vector3();asked=new Set<string>();gone=false;frame=0;damp=0;still=0;
   constructor(scene:T.Scene,light:Light,renderer:T.WebGLRenderer,small:boolean,fine:boolean){this.light=light;this.small=small;this.fine=fine;this.press=new Press(renderer);this.plain=new Press(renderer,"flat");scene.add(this.group)}
   // The player's own body, small, before anything else. The rest of the town follows once the city is open.
   async open(){await Promise.all([this.learn("core"),this.bring("max",1,".s",true)])}
@@ -48,7 +48,8 @@ export class People {
   async bring(name:string,copies:number,size:""|".s"|".m"="",tiny=false){
     if(!this.files[name+size+".body"])this.files={...(await current()).people,...first};
     const body=this.files[name+size+".body"],own=name==="max"&&!tiny,lane=own||this.casts.size>6?2:tiny?0:1,cloth=own?undefined:this.clothes(name,this.small?".s":size,tiny,lane);cloth?.catch(()=>{});const fig=readFigure(await(tiny?once(body,k=>fetched(k)):fetched(body,lane))),wear=cloth?await (await cloth)(fig.layers):await this.suit(name,fig.layers);if(this.gone)return;
-    this.seat(name,new Cast(fig,this.light,wear,copies,this.fine));
+    // Nobody steps into the picture before their shader is made, or the picture waits for it.
+    const c=new Cast(fig,this.light,wear,copies,this.fine);if(!tiny)await this.ready?.(c.group);if(this.gone){c.dispose();return}this.seat(name,c);
   }
   private seat(name:string,c:Cast){this.drop(name);this.casts.set(name,c);this.figures.set(name,c.fig);this.group.add(c.group);this.casters.push(...c.meshes as unknown as Caster[])}
   private drop(name:string){const c=this.casts.get(name);if(!c)return;const gone=new Set<unknown>(c.meshes);this.casters=this.casters.filter(o=>!gone.has(o));c.dispose();this.casts.delete(name)}
