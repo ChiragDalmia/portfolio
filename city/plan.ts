@@ -299,7 +299,8 @@ export function plan(works:Work[]=[]):Plan{
   }
   for(let i=0;i<70;i++){const a=rng()*6.283,r=.35+rng()*.52,x=isle.x+Math.sin(a)*isle.rx*r,z=isle.z+Math.cos(a)*isle.rz*r;if(Math.abs(x-478)>16&&Math.hypot(x-430,z-66)>14)put(rng()<.6?"palm":pick(["bush","rock","cactus"] as PropKind[]),x,z,rng()*6,{size:.8+rng()*.4})}
   for(let i=0;i<60;i++){const z=95+rng()*250,x=coast(z)-6-rng()*22;if(clear(x,z,4))put(pick(["palm","bench","cafe","flower","palm"] as PropKind[]),x,z,Math.PI/2)}
-  for(const [x,z] of [[178,-346],[186,-318],[182,-196],[166,-120],[170,-70],[250,140],[300,60],[210,420]])put("buoy",x,z,0,{force:true,y:0});
+  // All in the bay off the marina: no pier post, ramp or moored hull stands between any two of them.
+  for(const [x,z] of [[326,416],[318,284],[325,205],[300,138],[264,82],[329,52],[181,48],[242,212]])put("buoy",x,z,0,{force:true,y:0});
 
   // Things to ride. The first few are the opening picture.
   car("moto",96.2,-345.5,.35,"#ffb52e",{id:"first"});car("comet",88,-336,.058,"#f0332e",{id:"comet"});car("buggy",100.6,-347.4,.5,"#2fa6a0");

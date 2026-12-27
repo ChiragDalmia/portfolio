@@ -111,7 +111,7 @@ const buoy:Mission={id:"buoys",title:"Eight buoys",who:"ferro",icon:"boat",ask:"
       tick:m=>m.town.games.now==="buoy"||gone(m,"The tide has turned.")},
     {todo:m=>"Buoys "+m.town.games.score+" of "+buoys,goal:m=>floats(m),part:m=>m.town.games.score/buoys,uses:["buoy"],
       begin(m){m.say("ferro","That's one! Clock's running.")},
-      tick(m){const {games}=m.town;if(games.last.id==="buoy"&&games.last.at>m.n.from)return true;if(games.now!=="buoy")return "Out of time.";if(games.score===5)m.bark("ferro","Five! My kettle has not even boiled.",60)}},
+      tick(m,g){const {games}=m.town;for(const e of g.events)if(e.kind==="crash"&&e.force>.28)m.n.hit=g.time;if(games.last.id==="buoy"&&games.last.at>m.n.from)return true;if(games.now!=="buoy")return games.last.id==="late"&&games.last.at>m.n.from?"Out of time. "+games.last.score+" of "+buoys+" down.":g.time-m.n.hit<.2?"That threw you out of the boat. The buoys are back up.":"You left the boat, and the buoys popped back up.";if(games.score===5)m.bark("ferro","Five! My kettle has not even boiled.",60)}},
   ],leave(m){m.town.games.halt();m.go("boat").loan=false}};
 // The nearest buoy still standing.
 const floats=(m:Missions)=>{const g=m.game,h=g.hero;return m.town.games.buoys.filter(p=>!g.gone.has(p)).sort((a,b)=>gap(a,h)-gap(b,h))[0]};

@@ -290,8 +290,8 @@ export function extras(k:Tools){
   const b=site(190,-243.9,Math.PI,k.tracks.find(t=>t.way.id==="pier")!.y[40]);wipe(b.at(0,0).x,b.at(0,0).z,4);b.pad(0,0,6,3.4,red,6,2);b.put("speaker",-2.7,-.8,.3,{y:0});b.put("speaker",2.7,-.8,-.3,{y:0});b.put("drum",-.9,-.6,0,{tint:sun,y:0});b.put("drum",.1,-.8,0,{tint:milk,y:0});b.cast("dancer",1.4,-.2,0,0,0);b.cast("mime",-1.8,.3,0,0,0);b.hide(3.9,.6);b.glow(0,2.6,0,"#ff9ec0",10);
   // The best seat for the jump over the pier.
   site(103,-252.4,Math.PI,b.level).cast("influencer",0,0,0,0,0);
-  tally(k,site(88,-430,0,1.2),"bowl",0,0,0,red);tally(k,site(75.2,-178.6,0,1.2),"box",0,0,-half,sea);tally(k,site(43.6,-484),"flat",0,0,Math.PI,sun);tally(k,site(122,-264),"buoy",0,0,-half,"#3a6fd0");tally(k,site(468,-114),"sky",0,0,half,"#9a6be0");
-  k.spot("flat",28,-496,0,1.2);k.spot("buoys",128,-272,half);
+  tally(k,site(88,-430,0,1.2),"bowl",0,0,0,red);tally(k,site(75.2,-178.6,0,1.2),"box",0,0,-half,sea);tally(k,site(43.6,-484),"flat",0,0,Math.PI,sun);tally(k,site(118.5,381.6),"buoy",0,0,Math.PI,"#3a6fd0");tally(k,site(468,-114),"sky",0,0,half,"#9a6be0");
+  k.spot("flat",28,-496,0,1.2);k.spot("buoys",108,392);
 }
 // Crown Tower's front garden, tiled like a chessboard and gold wherever it can be.
 function plaza(site:Kit){
