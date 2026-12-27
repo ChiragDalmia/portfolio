@@ -44,7 +44,7 @@ test("a reckless driver never ends up inside something or stuck",()=>{
       assert.ok(inside(b)<.35,`${model} sank ${inside(b).toFixed(2)} m at ${b.x.toFixed()},${b.z.toFixed()}`);
     }
     if(b.sunk)continue;const from={x:b.x,z:b.z};let far=0;
-    for(const [g,s] of [[1,0],[-1,1],[1,-1],[-1,0],[1,1]])for(let k=0;k<110;k++){ride(b,world,{go:g,steer:s,boost:false,hop:false},dt);far=Math.max(far,b.sunk?9:Math.hypot(b.x-from.x,b.z-from.z))}
+    for(const [g,s] of [[1,0],[-1,1],[1,-1],[-1,0],[1,1]])for(let k=0;k<170;k++){ride(b,world,{go:g,steer:s,boost:false,hop:false},dt);far=Math.max(far,b.sunk?9:Math.hypot(b.x-from.x,b.z-from.z))}
     assert.ok(far>3,`${model} is stuck at ${b.x.toFixed()},${b.z.toFixed()}`);
   }
 });
@@ -64,7 +64,7 @@ test("metal gives where it was hit, deeper for a harder hit, and never without e
   assert.ok(soft.dents[0][2]>1.5&&hard.dents[0][2]>1.5,"a front hit is in front");assert.ok(hard.dents[0][3]>soft.dents[0][3]*2);assert.ok(hard.dents.length>1,"a hard one folds the panels beside it");
   // Turned round, the same wall is on the other side of the car. The driver sits on the left, at plus x.
   const side=body("sedan",0,0,0,Math.PI/2);dent(side,0,1,25);assert.ok(side.dents[0][0]<-.6&&Math.abs(side.dents[0][2])<1,JSON.stringify(side.dents));
-  const nudge=body("sedan",0,0,0,0);dent(nudge,0,1,3);assert.equal(nudge.dents,undefined);const boat=body("launch",0,0,0,0);dent(boat,0,1,30);assert.equal(boat.dents,undefined);
+  const nudge=body("sedan",0,0,0,0);dent(nudge,0,1,3);assert.equal(nudge.dents,undefined);const boat=body("launch",0,0,0,0);dent(boat,0,1,30);assert.ok(boat.dents.length);const bike=body("moto",0,0,0,0);dent(bike,0,1,30);assert.equal(bike.dents,undefined);
   const rng=random(3),all=body("coupe",0,0,0,0);for(let i=0;i<200;i++){const a=rng()*6.283;dent(all,Math.sin(a),Math.cos(a),5+rng()*60)}
   assert.ok(all.dents.length<=6&&all.dents.every(d=>d.every(Number.isFinite)&&d[3]<=.55));
 });

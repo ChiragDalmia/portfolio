@@ -25,7 +25,7 @@ export class Crowd {
   word(list:string[]){return pick(list,this.game.rng(),this.said,this.game.time)}
   line(kind:string,mood:Mood){return lineOf(kind,mood,this.game.rng(),this.said,this.game.time)}
   // Small talk waits its turn. A yelp never does.
-  react(a:Actor,mood:Mood,yelp=true){const g=this.game,own=words.leads[a.id]?.[mood];if(!yelp&&(this.talking>2||g.time<a.hush))return;this.speak(a,own?this.word(own):this.line(a.kind,mood))}
+  react(a:Actor,mood:Mood,yelp=true){const g=this.game,own=words.leads[a.id]?.[mood];if(a.id.startsWith("officer")||!yelp&&(this.talking>2||g.time<a.hush))return;this.speak(a,own?this.word(own):this.line(a.kind,mood))}
   pose(a:Actor,state:Actor["state"],seconds:number){a.state=state;a.until=this.game.time+seconds;a.goal=undefined}
   fell(a:Actor,seconds:number){a.state="down";a.until=this.game.time+seconds;a.spin=5+this.game.rng()*5}
   temper(a:Actor){
@@ -155,6 +155,11 @@ export class Crowd {
       // Sailing over somebody's head is worth a word.
       if(!h.ground&&!busy&&dy>1.1&&d<(c?4:1.1)&&dy<(c?14:5)){
         if(a.state==="stroll"||a.state==="greet"||a.state==="chat"){this.pose(a,"cheer",1.6);this.react(a,"jump")}
+      }
+      // Nobody walks into him: they stop short of him or go round, and one who stands too close makes room.
+      if(foot&&level&&!busy&&d<1.3&&a.state!=="follow"){
+        const l=Math.hypot(tx,tz),to=(tx*dx+tz*dz)/(d*d||1);if(pace&&to>0){tx-=dx*to;tz-=dz*to;if(Math.hypot(tx,tz)<l*.35)pace=0}
+        if(d<1.02&&g.pace<1){tx=-dx||.01;tz=-dz;pace=1.2;back=true}
       }
       if(a.state!=="down"){
         const l=Math.hypot(tx,tz),k=1-Math.exp(-9*step),wade=a.y<-.8?.45:1;

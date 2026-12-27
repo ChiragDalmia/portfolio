@@ -45,7 +45,7 @@ export class Radio {
   prime(){this.car.prime();this.shop.prime()}
   // A record picked in the shop is a station of its own, and louder than the usual one.
   update({ear,doors,room,riding,disc}:{ear:Ear;doors:Door[];room?:Room;riding:boolean;disc:number}){
-    this.riding=riding;this.car.set(riding&&this.at>=0?stations[this.at][0]:undefined,.3,9500);
+    this.riding=riding;this.car.set(riding&&this.at>=0?stations[this.at][0]:undefined,1.35,9500);
     if(room&&room.kind!=="yard"){const n=disc?disc-1:plays[room.kind];this.shop.set(n===undefined?undefined:stations[n][0],disc?.75:.34,6500);return}
     // From the street a shop is mostly its bass, and more of it the nearer you are to the open door.
     let best:Door|undefined,near=22;for(const d of doors)if(plays[d.kind]!==undefined){const g=Math.hypot(d.x-ear.x,d.z-ear.z);if(g<near&&Math.abs(d.y-ear.y)<6){near=g;best=d}}

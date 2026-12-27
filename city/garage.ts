@@ -22,5 +22,6 @@ export const mounts:Record<string,Mount>={
   bmx:{seat:[0,.76,-.24],hands:[.3,.98,.32],feet:[.13,.33,-.03],lean:.4,rake:.29,turns:1},
   jetski:{seat:[0,.73,-.34],hands:[.305,1.03,.185],feet:[.36,.30,-.1],lean:.3,rake:.5,turns:.8},
   launch:{seat:[0,1.13,-.06],hands:[.17,1.0,.28],feet:[0,0,0],lean:.06,rake:.59,turns:2.6,stand:true,pull:.1},
+  tug:{seat:[0,1.65,.2],hands:[.215,2.24,.53],feet:[0,.7,.2],lean:.06,rake:.31,turns:3,stand:true},
   plane:{seat:[0,1.42,.18],hands:[.14,1.66,.74],feet:[.12,1.2,.85],lean:-.2,rake:.05,turns:1.6},
 };

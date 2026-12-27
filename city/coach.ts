@@ -27,7 +27,7 @@ export class Coach {
     const last=this.lasting(town,hands,Math.max(push,cmd.power??0)>.3);if(last)return this.keep(last[0],last[1]);
     const free=!m.now&&!town.jobs.now;
     const lessons:Lesson[]=[
-      {id:"leap",when:h.state==="swim",after:2.5,key:"hop",text:"Leap out of the water",touch:"Tap Jump to leap out of the water",urgent:true},
+      {id:"leap",when:h.state==="swim"&&g.ledge()!==undefined,after:.4,key:"hop",text:"Climb out of the water",touch:"Tap Jump to climb out of the water",urgent:true},
       {id:"run",when:!c&&!town.room&&h.state==="foot"&&h.ground&&push>.5,after:4,key:"run",text:"Hold to run",touch:"Push further to run"},
       {id:"boost",when:!!c&&kind!=="plane"&&push>.5&&v>6&&v<specs[c.model].top*.6,after:2.6,key:"run",text:"Hold for full speed",touch:"Push further for full speed"},
       // One key does one thing: while E has an offer up, it is not the one that gets him out.
@@ -53,6 +53,7 @@ export class Coach {
     const c=g.riding,kind=c&&specs[c.model].kind,v=c?speed(c):0,thumb=left?"right":"left";
     // On glass the big button says it already.
     if(falling(g))return touch?undefined:["chute",{key:"hop",text:"Open the parachute"}];
+    if(kind==="plane"&&(c!.wing?.stall??0)>.35)return ["stall",{key:touch?"":"run",text:touch?"Too slow. Let the nose drop":"Too slow. Let the nose drop and give it throttle"}];
     // The job itself is to get out.
     if(c&&/\{hop\}/.test(m.todo)&&!(touch&&kind==="plane"))return ["jump",{key:touch?"":"hop",text:touch?"Tap Get out":kind==="plane"?"Jump out":"Get out"}];
     if(kind==="plane"){

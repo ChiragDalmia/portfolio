@@ -75,7 +75,7 @@ const valet:Mission={id:"valet",title:"Wrong keys",who:"gupta",icon:"eye",ask:"T
         m.say("gupta","That young man has my car! The purple one. He thinks it is a guest's.");m.say("gupta","Do not chase him, dear. He panics. See where he parks.");
       },
       tick(m,g,dt){
-        const c=m.go("purple"),h=g.hero,d=gap(c,h),n=m.n;n.s=drive(g,c,m.road,d>90?11:15,dt).s;
+        const c=m.go("purple"),h=g.hero,d=gap(c,h),n=m.n;n.s=drive(g,c,m.road,d>90?9:15,dt).s;
         // Somebody still looking for a car gets longer.
         // The bar fills as he comes near, and runs out of room while he stays there.
         n.eye=clamp(n.eye+(d<12?dt:-dt*.5),0,3);n.seen=Math.max(n.eye/3,clamp((28-d)/16)*.7);n.far=d>170?n.far+dt*(g.riding?1:.5):0;if(n.eye>=3)return "He saw you and drove off.";if(n.far>16)return "You lost him.";

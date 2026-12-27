@@ -64,9 +64,11 @@ vec3 beams(vec3 p,vec3 n){
   for(int i=0;i<${BEAMS};i++){
     float on=beam[i].w;if(on<.01)break;vec3 d=p-beam[i].xyz,w=beamDir[i];float l=dot(d,d);if(l>1764.||l<.3)continue;
     l=sqrt(l);d/=l;float along=dot(d.xz,w.xz);if(along<.3)continue;float side=(d.x*w.z-d.z*w.x)/along;
-    float wide=exp(-side*side*3.2)+.5*exp(-side*side*22.),cut=mix(.1,1.,smoothstep(.035,-.012,d.y-w.y)),reach=smoothstep(42.,9.,l)*smoothstep(.6,4.5,l);
+    // Two lamps make two patches on a wall close by, each brightest at the cut and paler below it. Further off they are one.
+    float flat1=smoothstep(.35,.9,n.y),low=w.y-d.y,q=abs(side)-min(.4,.62/l)*(1.-flat1);
+    float wide=exp(-side*side*3.2)*mix(.55,1.,flat1)+mix(.8,.5,flat1)*exp(-q*q*22.),cut=mix(.05,1.,smoothstep(-.1,.05,low))*mix(exp(-max(0.,low-.05)*4.5),1.,flat1),reach=smoothstep(42.,9.,l)*smoothstep(.6,4.5,l);
     // The road is lit at a graze and gets more than its share. What stands upright takes the beam full on, and only where it faces it, or whole cars glow. Water on the ground makes it darker, so it gets more again.
-    float hit=max(0.,-dot(d,n));c+=vec3(1.5,1.38,1.16)*on*wide*cut*reach*mix(.03+.33*hit,(.42+.58*hit)*(1.+.9*wet),smoothstep(.35,.9,n.y));
+    float hit=max(0.,-dot(d,n));c+=vec3(1.5,1.38,1.16)*on*wide*cut*reach*mix(.03+.33*hit,(.42+.58*hit)*(1.+.9*wet),flat1);
   }
   return c;
 }

@@ -39,7 +39,7 @@ const plays={
   leap(h){
     const {b,g}=h,to=(x,z,done,seconds,v=9)=>run(h,()=>({x,z}),done,seconds,p=>{b.path=[p];b.due=Infinity;b.for=p.x+","+p.z;const c=b.steer(p,{near:.5});return speed(g.riding)>v?{...c,y:-1,sprint:false}:{...c,sprint:false}});b.board("leap-bike");
     to(-123,268.6,()=>g.hero.x>-127,30,12);to(-121,292,()=>g.hero.z>286,20,6);to(-129,304,()=>gap(g.hero,{x:-129,z:304})<7,20,6);
-    let bang=0;const end=g.time+20,far={x:-218,z:254};while(h.m.now&&g.time<end){b.path=[far];b.due=Infinity;b.for="-218,254";const c=b.steer({...far,stop:false},{near:.5});b.step(g.riding.ground?{...c,y:1}:{y:1});if(!g.riding.ground)for(const e of g.events)if(e.kind==="crash")bang=Math.max(bang,e.force)}
+    let bang=0;const end=g.time+20,far={x:-218,z:254};while(h.m.now&&g.time<end){if(!g.riding){b.step();continue}b.path=[far];b.due=Infinity;b.for="-218,254";const c=b.steer({...far,stop:false},{near:.5});b.step(g.riding.ground?{...c,y:1}:{y:1});if(!g.riding.ground)for(const e of g.events)if(e.kind==="crash")bang=Math.max(bang,e.force)}
     assert.ok(bang<.1&&gap(g.hero,far)<34&&g.hero.y<4,"he hit something or came down elsewhere: "+[bang,g.hero.x,g.hero.y,g.hero.z].map(n=>n.toFixed(1)));
   },
   buoys(h){h.b.board("boat");

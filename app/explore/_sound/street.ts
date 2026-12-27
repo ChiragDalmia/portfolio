@@ -65,7 +65,7 @@ export class Street {
     drive.step(dt,o.speed,true,false,o.model==="plane"?.7:said.load);const rpm=said.rpm===undefined?drive.rpm:said.rpm<=1.3?m.idle+(m.top-m.idle)*said.rpm:said.rpm;
     if(lane.engine)this.stage.turn(lane.engine,{rpm,load:said.load??drive.load,speed:o.speed});
     if(lane.tyres){follow(lane.tyres.gain.gain,.06+1.1*v**1.1,now,.15);follow(lane.tyres.source.playbackRate,.62+.6*v,now,.15)}
-    const q=ear.behind(o.q,lane.thick);lane.move.move(q.d,q.pan,q.level*.9,q.cut,now,q.way);
+    const q=ear.behind(o.q,lane.thick);lane.move.move(q.d,q.pan,q.level*.72,q.cut,now,q.way);
   }
   empty(lane:Lane){this.stage.retire(lane.engine);if(lane.tyres){lane.tyres.source.stop();lane.tyres.gain.disconnect()}lane.engine=lane.tyres=undefined;lane.who="";lane.gone=0}
 }

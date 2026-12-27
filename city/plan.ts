@@ -3,12 +3,12 @@ import { clamp,hash,mix,offset,random,type Point } from "./spatial.ts";
 import { step } from "./rooms.ts";
 import { extras,places,shows,squares,tops,type Late,type Tools } from "./places.ts";
 import { mooring,paints,props,type PropKind } from "./props.ts";
-import { along,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,street,junctions,track,ways,west,type Track } from "./land.ts";
+import { nearestAlong,along,cellSize,coast,heights,hill,isle,north,nx,nz,sample,shore,street,junctions,track,ways,west,type Track } from "./land.ts";
 import type { Stock } from "./stock.ts";
 import { specs } from "./ride.ts";
 
 // Everything that stands in the city, from one seed, so nothing about the map has to be downloaded.
-export type Block=Point&{w:number;d:number;yaw:number;base:number;top:number;rise:number;kind:"wall"|"deck"|"ramp"|"rail"|"pool";plain?:boolean;hang?:number;fill?:string;wave?:boolean};
+export type Block=Point&{w:number;d:number;yaw:number;base:number;top:number;rise:number;kind:"wall"|"deck"|"ramp"|"rail"|"pool";plain?:boolean;thin?:boolean;hang?:number;fill?:string;wave?:boolean};
 export type Building=Point&{style:string;w:number;d:number;h:number;yaw:number;base:number;color:string;seed:number;name?:string};
 export type Prop=Point&{kind:PropKind;y:number;yaw:number;size:number;tint:string};
 export type Sign=Point&{text:string;y:number;yaw:number;h:number;color:string;back?:string;glow:number;wide?:number;face?:string};
@@ -387,7 +387,13 @@ export function plan(works:Work[]=[]):Plan{
   // Roads too narrow or too high for a lamp post have a lantern on a short post at the edge.
   for(const t of tracks)if(t.way.kind==="bridge"||t.way.kind==="hill"||t.way.kind==="track")for(let s=18,i=0;s<t.length-14;s+=17,i++){
     const p=along(t,s),q=offset(p,p.yaw,(i%2?1:-1)*(t.way.width/2-(t.way.kind==="bridge"?.05:-.7)),0),y=t.way.kind==="bridge"?p.y:ground(q.x,q.z);if(t.way.id==="pier"&&p.x>90)continue;
-    bits.push({kind:"drum",...q,y,yaw:0,w:.06,h:1.1,d:.05,color:"#3d4a50",glow:0,sides:6},{kind:"drum",...q,y:y+1.1,yaw:0,w:.13,h:.2,d:.11,color:"#ffd9a0",glow:200,sides:8},{kind:"drum",...q,y:y+1.3,yaw:0,w:.18,h:.07,d:.05,color:"#3d4a50",glow:0,sides:8});glows.push({...q,y:y+1.3,color:"#ffd9a0",r:7});
+    list.push({kind:"lantern",...q,y,yaw:0,size:1,tint:""});glows.push({...q,y:y+1.3,color:"#ffd9a0",r:7});
+  }
+  // A post stops whoever runs into it, however thin it is drawn. A jet of water does not.
+  for(const b of bits){
+    const rod=b.kind==="rod",r=rod?b.sides:b.kind==="drum"?b.w:Math.max(b.w,b.d)/2;if(!rod&&b.kind!=="box"&&b.kind!=="drum"||b.h<.7||b.color==="#d8f4ff"||r>.32||r<.045||rod&&Math.hypot(b.w,b.d)>.25)continue;
+    const near=cells.get(square(b.x,b.z))?.blocks??[],foot=near.reduce((y,o)=>o.top<=b.y+.3&&o.top>y&&within(o,b.x,b.z,.1)?o.top:y,ground(b.x,b.z));
+    if(foot>.3&&b.y-foot<.4&&!tracks.some(t=>nearestAlong(t,b,t.way.width/2+1).d<t.way.width/2+1)&&!near.some(o=>o.kind!=="ramp"&&o.top>b.y+.6&&o.base<b.y+.5&&within(o,b.x,b.z,.1)))block("wall",b.x,b.z,Math.max(.2,r*2),Math.max(.2,r*2),b.yaw,b.y-.4,b.y+b.h).thin=true;
   }
   // Nothing grows through a parked car.
   for(const c of parked)for(let i=list.length;i--;){

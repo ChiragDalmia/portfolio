@@ -25,13 +25,15 @@ export function aim(p:Side,pan:number,way:Way|undefined,now:number,ease=0){
 // Buses, rooms, limiter and a fixed set of reusable voices.
 export class Stage {
   audio:AudioContext;small:boolean;
-  buses:Record<Bus,GainNode>;main:GainNode;door:BiquadFilterNode;hush:GainNode;duck:GainNode;send:GainNode;
+  buses:Record<Bus,GainNode>;main:GainNode;seat:GainNode;door:BiquadFilterNode;hush:GainNode;duck:GainNode;send:GainNode;
   sends:Record<Bus,GainNode>;slots:Slot[];close:Slot[]=[];zone?:Hall;halls=new Map<Hall,GainNode>();ready=false;
   constructor(audio:AudioContext,small:boolean,ears=false){
     this.audio=audio;this.small=small;const a=audio,gain=(v=0)=>{const g=a.createGain();g.gain.value=v;return g};
     this.main=gain();this.duck=gain(1);this.send=gain(1);this.hush=gain(1);
     this.door=a.createBiquadFilter();this.door.type="lowpass";this.door.frequency.value=18000;this.door.Q.value=.5;
     this.buses={music:gain(),engine:gain(),ambience:gain(),ui:gain()};
+    // The machine he sits in, apart from what happens to it: a crash pushes the engine down for a moment.
+    this.seat=gain(1);this.seat.connect(this.buses.engine);
     this.buses.ambience.connect(this.door).connect(this.hush).connect(this.duck);this.buses.music.connect(this.duck);
     this.duck.connect(this.main);this.buses.engine.connect(this.main);this.buses.ui.connect(this.main);
     // Slow glue, then a fast ceiling, then a curve that cannot pass full scale. A browser turns up whatever it compresses, by about eight decibels here, and `adjust` takes that back off.
@@ -79,6 +81,7 @@ export class Stage {
   }
   // Lets something important through, then eases back.
   dip(depth:number,hold:number){const now=this.audio.currentTime,{gain}=this.duck;gain.cancelScheduledValues(now);follow(gain,depth,now,.05);follow(gain,1,now+hold,.35)}
+  brace(depth:number,hold:number){const now=this.audio.currentTime,{gain}=this.seat;gain.cancelScheduledValues(now);follow(gain,depth,now,.012);follow(gain,1,now+hold,.22)}
   // What a door, a roof or a mouthful of water leaves of the world outside.
   shut(cut:number,level:number,ease=.12){const now=this.audio.currentTime;follow(this.door.frequency,cut,now,ease);follow(this.hush.gain,level,now,ease)}
   // Loading an echo stalls the page for a moment, so each is loaded once.
@@ -96,10 +99,10 @@ export class Stage {
 // `wide` sets the two apart, so one channel of sound can still surround you. A `single` one can be sped up, like a tyre.
 export class Bed {
   stage:Stage;shelf:Shelf;key:string;shape:BiquadFilterNode;out:GainNode;pan:StereoPannerNode;loops:AudioBufferSourceNode[]=[];quiet=0;sides:AudioNode[]=[];single:boolean;level=0;
-  constructor(stage:Stage,shelf:Shelf,key:string,{wide=0,bus="ambience" as Bus,single=false,echo=0}={}){
+  constructor(stage:Stage,shelf:Shelf,key:string,{wide=0,bus="ambience" as Bus,single=false,echo=0,seat=false}={}){
     this.stage=stage;this.shelf=shelf;this.key=key;this.single=single;const a=stage.audio;
     this.shape=a.createBiquadFilter();this.shape.type="lowpass";this.shape.Q.value=.4;this.shape.frequency.value=18000;
-    this.out=a.createGain();this.out.gain.value=0;this.pan=a.createStereoPanner();this.shape.connect(this.out).connect(this.pan).connect(stage.buses[bus]);
+    this.out=a.createGain();this.out.gain.value=0;this.pan=a.createStereoPanner();this.shape.connect(this.out).connect(this.pan).connect(seat?stage.seat:stage.buses[bus]);
     if(echo){const e=a.createGain();e.gain.value=echo;this.out.connect(e).connect(stage.sends[bus])}
     if(wide)this.sides=[-wide,wide].map(v=>{const p=a.createStereoPanner();p.pan.value=v;p.connect(this.shape);return p});
   }
@@ -122,11 +125,11 @@ export class Bed {
 // passing by bends the pitch the way it does in the street.
 export class Mover {
   wire:DelayNode;shape:BiquadFilterNode;out:GainNode;pan:Side;echo:GainNode;far=0;settled=0;
-  constructor(stage:Stage,bus:Bus="engine",ears=false){
+  constructor(stage:Stage,bus?:Bus,ears=false){
     const a=stage.audio;
     this.wire=a.createDelay(1.1);this.shape=a.createBiquadFilter();this.shape.type="lowpass";this.shape.Q.value=.4;
     this.out=a.createGain();this.out.gain.value=0;this.pan=side(a,ears);this.echo=a.createGain();this.echo.gain.value=.1;
-    this.wire.connect(this.shape).connect(this.out).connect(this.pan).connect(stage.buses[bus]);this.out.connect(this.echo).connect(stage.sends[bus]);
+    this.wire.connect(this.shape).connect(this.out).connect(this.pan).connect(bus?stage.buses[bus]:stage.seat);this.out.connect(this.echo).connect(stage.sends[bus??"engine"]);
   }
   move(d:number,pan:number,level:number,cut:number,now:number,way?:Way){
     const lag=Math.min(1,d/343);

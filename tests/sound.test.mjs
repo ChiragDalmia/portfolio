@@ -104,6 +104,11 @@ test("a recorded engine sounds at the revs it is given, without a beat or a clic
     const parts=Array.from({length:10},(_,i)=>loudness(tail.subarray(i*4800,(i+1)*4800),rate));assert.ok(Math.max(...parts)-Math.min(...parts)<5,id+" wobbles by "+(Math.max(...parts)-Math.min(...parts)).toFixed(1));
   }
 });
+test("a plane is the loudest engine and a boat at rest is heard",()=>{
+  const level=(id,part,load)=>{const m=motors[id],e=new Engine(id,rate,()=>undefined,false,7),out=new Float32Array(rate*3);Object.assign(e,{rpm:m.idle+(m.top-m.idle)*part,load,speed:0});for(let i=0;i<out.length;i+=128)e.run(out.subarray(i,Math.min(out.length,i+128)));return loudness(out.subarray(rate*1.5),rate)};
+  const plane=level("plane",.9,1);for(const id of ["hatch","launch","moto","bus"])assert.ok(plane>level(id,.9,1)+1,id+" is louder than a plane");assert.ok(plane>level("plane",.12,0)+6,"it does not rise with the throttle");
+  for(const id of ["launch","jetski"])assert.ok(level(id,1,1)-level(id,.12,0)<18,id+" whispers at rest");
+});
 test("props of the race and the desk all exist",()=>{
   for(const key of [...props,"shift","pop","boost","crash:car","pass:racer","wind"])assert.ok(recipes[key],key);
   for(const id of Object.keys(specs))assert.ok(motors[id],id+" has no engine");

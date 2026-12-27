@@ -18,4 +18,4 @@ export function piece(parts:string[],t:number):number{
   const cost=(s:string)=>s.length+12;let k=t*parts.reduce((n,s)=>n+cost(s),0),i=0;while(i<parts.length-1&&k>cost(parts[i]))k-=cost(parts[i++]);return i;
 }
 // High enough, and on the way down: the one moment a parachute is any use.
-export function falling({hero:h,world:w}:Game):boolean{const up=h.y-Math.max(0,w.floor(h.x,h.z,h.y));return !h.ground&&(h.state==="foot"||h.state==="tumble")&&(up>14||h.vy<-4&&up>5)}
+export function falling({hero:h,world:w}:Game):boolean{const up=h.y-Math.max(0,w.floor(h.x,h.z,h.y));return !h.ground&&(h.state==="foot"||h.state==="tumble")&&(up>14||h.vy<-4&&up>5)&&up>-h.vy*.75}

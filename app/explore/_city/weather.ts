@@ -44,7 +44,7 @@ const drops={
       // A drop is only as bright as the light behind it.
       vec3 c=skyTop*.95+key*.1;
       if(field.w>0.)c+=texture2D(lampMap,(p.xz-field.xy)*field.z).r*lamp*(1.-sun)*smoothstep(11.,3.,p.y-floor0)*1.1;
-      vec3 b=p-beam[0].xyz;float len=length(b);if(beam[0].w>.01)c+=vec3(1.5,1.4,1.2)*beam[0].w*smoothstep(.8,.97,dot(b/len,beamDir[0]))*max(0.,1.-len/40.);
+      vec3 b=p-beam[0].xyz;float len=length(b);if(beam[0].w>.01)c+=vec3(.87,.81,.7)*beam[0].w*smoothstep(.8,.97,dot(b/len,beamDir[0]))*max(0.,1.-len/40.);
       ink=vec4(c,a*murk.w*smoothstep(.45,1.3,d));
       gl_Position=ink.a>.004?projectionMatrix*viewMatrix*vec4(w,1.):vec4(2.,2.,2.,1.);
     }`,
@@ -197,7 +197,7 @@ export class Weather {
     if(!own&&wet>.02&&low)this.put(STREAK,f.x,f.y,f.z,Math.max(.12,wide*.6),0,0,0,white,k*wet*seen*3.2,ground+.06);
     if(!c.ground||!low)return;
     if(!own&&!this.scene.lit.has(c.id))this.put(POOL,f.x+sin*.3,c.y+.07,f.z+cos*.3,2.6,sin*15,up*15,cos*15,white,k*.085*(1-.4*wet));
-    this.put(RED,b.x+sin*.35,c.y+.07,b.z+cos*.35,1.5,-sin*2.4,-up*2.4,-cos*2.4,red,k*(.05+.04*behind));
+    this.put(RED,b.x+sin*.35,c.y+.07,b.z+cos*.35,1.5,-sin*2.4,-up*2.4,-cos*2.4,red,k*(.016+.016*behind));
   }
   update(town:Town,night:number,dt:number){
     const {scene}=this,{eye,mood,small,lens}=scene,{game}=town,{x,y,z}=eye.position,out=!town.room&&this.ready,{wet,rain,fog}=mood;

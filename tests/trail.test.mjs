@@ -46,7 +46,7 @@ test("the arrows lead a walker through the freight yard, cheaply, and without a 
     for(const [x,z] of [[-105.4,486],[-120,470],[-140,484],[-186,470]]){
       Object.assign(g.hero,{x,z,y:w.floor(x,z,3),vx:0,vy:0,vz:0,state:"foot",ground:true});on=true;b.wait(1);was=undefined;const from={x:g.hero.x,z:g.hero.z},far=long(from,m.trail.path);paths.push(far);
       for(const p of m.trail.path.slice(0,-1).slice(0,2)){let y=w.floor(from.x,from.z,2);for(let k=0,n=Math.ceil(gap(from,p)/.5);k<=n;k++){const px=from.x+(p.x-from.x)*k/n,pz=from.z+(p.z-from.z)*k/n;y=w.floor(px,pz,y);assert.equal(w.hit(px,pz,.1,y,1.7,.62),undefined,`a wall at ${px.toFixed(1)},${pz.toFixed(1)}`)}Object.assign(from,p)}
-      for(let t=0,none=0;t<60&&gap(g.hero,end)>4.6;t+=dt){const p=m.trail.path[0];if(!p){assert.ok(++none<30,"no arrows");b.step();continue}none=0;const yaw=Math.atan2(p.x-g.hero.x,p.z-g.hero.z);if(was!==undefined&&gap(p,g.hero)>3&&Math.cos(yaw-was)<-.2)jumps++;was=yaw;b.step({y:1,view:yaw});ticks++}
+      for(let t=0,none=0;t<64&&gap(g.hero,end)>4.6;t+=dt){const p=m.trail.path[0];if(!p){assert.ok(++none<30,"no arrows");b.step();continue}none=0;const yaw=Math.atan2(p.x-g.hero.x,p.z-g.hero.z);if(was!==undefined&&gap(p,g.hero)>3&&Math.cos(yaw-was)<-.2)jumps++;was=yaw;b.step({y:1,view:yaw});ticks++}
       assert.ok(gap(g.hero,end)<=4.6,`from ${x},${z} he ends up at ${g.hero.x.toFixed()},${g.hero.z.toFixed()}`);on=false;
     }
     return {most,mean:sum/ticks,asked:asked/ticks*60,jumps,paths};

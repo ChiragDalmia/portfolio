@@ -5,15 +5,16 @@ import {motors} from "./motors.ts";
 // One steady stretch of a real engine: samples to a beat, engine cycles a second it was turning at, and whether the pedal was down (1), up (0) or either (-1).
 export type Layer={data:Float32Array;period:number;cycle:number;load:number};
 // Which recordings an engine is built from, each with what its cycles are worth in this one: an eight fires twice as often as a four at the same revs.
+// `idle` is how far a model that whispers at rest may be turned up.
 // `real` is how much of what you hear is recorded. The rest is worked out from its pipes and valves, which is all there is where no recording reaches.
-export type Voice={banks:[name:string,worth:number,only?:number][];real:number;level:number;gears?:number;pops?:boolean};
+export type Voice={banks:[name:string,worth:number,only?:number][];real:number;level:number;gears?:number;pops?:boolean;idle?:number};
 const four:Voice["banks"]=[["v8",2,0],["four",1]],six:Voice["banks"]=[["v8",1.333,0],["four",.667]],eight:Voice["banks"]=[["v8",1,0],["four",.5]];
 export const voices:Record<string,Voice>={
   hatch:{banks:four,real:.8,level:.85},sedan:{banks:six,real:.8,level:.8},taxi:{banks:eight,real:.72,level:.85},convertible:{banks:four,real:.82,level:.95,pops:true},
   coupe:{banks:six,real:.85,level:1,gears:.5,pops:true},comet:{banks:eight,real:.8,level:1.1,gears:.35,pops:true},gold:{banks:[["v8",.8,0],["four",.42]],real:.75,level:1.05,gears:.4,pops:true},
   buggy:{banks:four,real:.75,level:.95,pops:true},wagon:{banks:six,real:.75,level:.8},pickup:{banks:eight,real:.7,level:.95},camper:{banks:[["diesel",1.2]],real:.75,level:.85},van:{banks:[["diesel",1.5]],real:.75,level:.85},
-  bus:{banks:[["diesel",1]],real:.85,level:1.1,gears:.3},moto:{banks:[["bike",1]],real:.8,level:1,pops:true},launch:{banks:[["inboard",1]],real:.8,level:.95},jetski:{banks:[["outboard",1.6]],real:.75,level:.9},
-  tug:{banks:[["diesel",.5]],real:.8,level:1},plane:{banks:[["prop",1]],real:.8,level:1.05},
+  bus:{banks:[["diesel",1]],real:.85,level:1.1,gears:.3},moto:{banks:[["bike",1]],real:.8,level:1,pops:true},launch:{banks:[["inboard",1]],real:.8,level:.95,idle:40},jetski:{banks:[["outboard",1.6]],real:.75,level:.9,idle:40},
+  tug:{banks:[["diesel",.5]],real:.8,level:1},plane:{banks:[["prop",1]],real:.8,level:1.9,idle:20},
 };
 type Head={from:number;run:number;at:number};
 type Part=Layer&{heads:[Head,Head];len:number;gain:number;aim:number};
@@ -93,7 +94,7 @@ export class Engine {
     // Where there is a recording the treble comes from that, since the model's own edges are sharper than any pipe's.
     this.body.set("low",Math.min(rate*.42,1300+1400*high+2400*open+7000*(1-this.real)*open),.6,rate);
     if(v.pops&&this.late>0){this.late-=n/rate;if(r()<n/rate*17*high)this.spit=(.5+.5*r())*Math.min(1,this.late*2)}
-    const even=this.cylinders?Math.min(9,.15/(this.soft+.004)):1.6,push=.42+.5*open+.2*high,drive=1+1.6*open;
+    const even=this.cylinders?Math.min(v.idle??9,.15/(this.soft+(v.idle?.001:.004))):1.6,push=.42+.5*open+.2*high,drive=1+1.6*open;
     for(let i=0;i<n;i++){
       const k=was+(this.real-was)*i/n,white=r()*2-1;let y=this.dull.run(wet[i])*k*1.5*push+this.body.run(dry[i])*Math.min(1,1.35*(1-k))*even*push;
       // Each breath of the intake, once for every cylinder.

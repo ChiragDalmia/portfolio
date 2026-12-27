@@ -23,9 +23,9 @@ test("an attitude goes into angles and comes back out, straight up and straight 
   }
 });
 // Pulling with all his might climbs. Only somebody who dives for the speed first goes over the top, and only once.
-test("a full pull is a steady climb from the water, from level and at any throttle, and a loop has to be earned",()=>{
-  for(const [name,b,power] of [["the water",body("plane",350,0,-440,0),1],["level",aloft(25,46,1),0],["slow",aloft(25,34,.5),0],["no throttle",aloft(60,46,0),0]]){
-    let low=9,deep=0,down=0,high=b.y;fly(b,20,(b,t)=>({power,pitch:name==="the water"&&t<1.6?0:1}),(b,t)=>{low=Math.min(low,axes(b)[1][1]);deep=Math.max(deep,b.wing.stall);high=Math.max(high,b.y);if(name!=="no throttle"&&t>4)down=Math.max(down,high-b.y)});
+test("a full pull is a steady climb from the water, from level and at any throttle that carries it, and a loop has to be earned",()=>{
+  for(const [name,b,power] of [["the water",body("plane",350,0,-440,0),1],["level",aloft(25,46,1),0],["slow",aloft(25,34,.5),0]]){
+    let low=9,deep=0,down=0,high=b.y;fly(b,20,(b,t)=>({power,pitch:name==="the water"&&t<1.6?0:1}),(b,t)=>{low=Math.min(low,axes(b)[1][1]);deep=Math.max(deep,b.wing.stall);high=Math.max(high,b.y);if(t>4)down=Math.max(down,high-b.y)});
     assert.ok(low>.5,name+" went over");assert.ok(deep<.5,name+" stalled "+deep.toFixed(2));assert.ok(down<2,`${name} sank ${down.toFixed()} m`);if(power||name==="level")assert.ok(b.y>180,`${name} is only at ${b.y.toFixed()} m`);
   }
   const b=aloft(260,46,1);fly(b,9,{pitch:-.6},b=>b.pitch>.75&&v(b)>62);let round=0,up=true,slow=99;fly(b,16,{pitch:1},b=>{const u=axes(b)[1][1];if(u<-.9)up=false;if(!up&&u>.95){up=true;round++}slow=Math.min(slow,v(b))});
@@ -70,6 +70,15 @@ test("too slow and it mushes, drops its nose and flies again",()=>{
   const b=aloft(200,30,0);b.pitch=-1.1;b.vy=26;b.vz=14;let deep=0;fly(b,4,{},b=>{deep=Math.max(deep,b.wing.stall)});assert.ok(deep>.8,"never stalled");assert.ok(b.pitch>.5,"the nose should fall");
   fly(b,3,{});const y=b.y;fly(b,3,b=>({pitch:b.pitch>-.1?1:0,power:1}));assert.ok(b.wing.stall<.2&&b.vy>-3&&y-b.y<60,`${v(b).toFixed()} m/s, ${b.vy.toFixed()} down`);
 });
+test("a climb it cannot pay for shakes, lets go and drops the nose, and full power flies it out again",()=>{
+  const b=aloft(200,46,0);let shook=99,top=0;const t=fly(b,20,{pitch:1,throttle:0},(b,t)=>{if(b.wing.warn>.5)shook=Math.min(shook,t);top=Math.max(top,b.y);return b.wing.stall>.5});assert.ok(t<8&&shook<t-.4,`stalls after ${t.toFixed(1)} s, shakes after ${shook.toFixed(1)}`);
+  let low=9;fly(b,2,{pitch:1,throttle:0},b=>{low=Math.min(low,-b.pitch)});assert.ok(low<-.35,"the nose stays up");
+  fly(b,2.5,{throttle:1});fly(b,3,b=>({throttle:1,pitch:-b.pitch<.05?.6:0}));assert.ok(v(b)>40&&b.vy>-1&&b.y>130,`${v(b).toFixed()} m/s at ${b.y.toFixed()} m, ${b.vy.toFixed()} up`);
+});
+test("a plane that comes down on its back, or that nobody flies any more, is done for",()=>{
+  for(const [x,z] of [[610,-560],[352,-80],[60,-330]])for(const roll of [Math.PI,1.5]){const b=aloft(world.floor(x,z,40)+12,40,0,x,z);b.roll=roll;fly(b,12,{throttle:0},b=>b.wing.dead);assert.ok(b.wing.dead,`${x},${z} ${roll}`)}
+  for(const [x,z,y,yaw] of [[350,-440,60,0],[0,0,90,1],[350,-440,25,0]]){const g=new Game(city),h=g.hero;g.actors=[];const c=g.car("test","plane",x,z,yaw,"#fff",y);g.enter(c);h.board=undefined;Object.assign(c,{ground:false,vx:Math.sin(yaw)*45,vz:Math.cos(yaw)*45,wing:{throttle:.7,p:0,q:0,stall:0,low:0,right:0}});g.step(dt,{...idle,view:0});g.step(dt,{...idle,jump:true});let t=0;for(;t<20&&!c.wing?.dead;t+=dt)g.step(dt,idle);assert.ok(t<9,"it flies home without him");assert.ok(Math.hypot(c.x-h.x,c.z-h.z)>12)}
+});
 test("height and speed are traded, and thin air ends the climb gently",()=>{
   const b=aloft(200,40,.3);b.pitch=.6;b.vy=-22;b.vz=33;fly(b,3,{});assert.ok(v(b)>50);const c=aloft(480,60,1,200,0);let top=0,last=c.vy,jolt=0;
   fly(c,40,c=>({pitch:-c.pitch<.7?.6:0}),c=>{top=Math.max(top,c.y);jolt=Math.max(jolt,Math.abs(c.vy-last)/dt);last=c.vy});assert.ok(top>560&&top<680,`top ${top.toFixed()}`);assert.ok(jolt<90);
@@ -113,9 +122,9 @@ test("flown blind into the whole city it never gets inside anything, and bounces
   }
   assert.ok(hits>40,`only ${hits} knocks`);
 });
-test("straight into the sea breaks a wing off and sinks the plane, and anything flatter is a bounce",()=>{
+test("straight into the sea breaks a wing off and sinks the plane, and anything flat and the right way up is a bounce",()=>{
     const n=aloft(50,50,.5);Object.assign(n,{pitch:1.3,vy:-48,vz:13});fly(n,12,{throttle:0});assert.ok(n.wing.dead&&n.wing.lost&&n.dents.length>1&&n.sunk&&n.y<-2,`${n.y.toFixed(1)}`);
-  for(const [pitch,roll] of [[.6,0],[.7,2.6],[.3,Math.PI],[0,1.5]]){const b=aloft(50,50,.5,610,-560);Object.assign(b,{pitch,roll,vy:-50*Math.sin(pitch),vz:50*Math.cos(pitch)});let up=0;fly(b,12,{throttle:0},b=>{up=Math.max(up,b.vy)});assert.ok(up<14);assert.ok(b.ground&&Math.abs(b.roll)<.05,`${pitch} ${roll}: ${b.y.toFixed(1)} roll ${b.roll.toFixed(2)}`)}
+  for(const [pitch,roll] of [[.3,0],[.1,.5],[.35,-.3]]){const b=aloft(50,50,.5,610,-560);Object.assign(b,{pitch,roll,vy:-50*Math.sin(pitch),vz:50*Math.cos(pitch)});let up=0;fly(b,12,{throttle:0},b=>{up=Math.max(up,b.vy)});assert.ok(up<14);assert.ok(b.ground&&Math.abs(b.roll)<.05,`${pitch} ${roll}: ${b.y.toFixed(1)} roll ${b.roll.toFixed(2)}`)}
 });
 test("the same hands always fly the same flight",()=>{
   const run=()=>{const b=aloft(90),rng=random(8);let input=still;for(let i=0;i<60*40;i++){if(i%17===0)input={...still,pitch:rng()*2-1,steer:rng()*2-1,yaw:rng()*2-1,power:rng()*2-1};ride(b,world,input,dt)}return b};assert.deepEqual(run(),run());
