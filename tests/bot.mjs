@@ -1,4 +1,5 @@
 // Plays Port 510 through the same few buttons a visitor has. No teleports and no edits to the state.
+import "../city/later.ts";
 import { route } from "../city/trail.ts";
 import { specs,speed } from "../city/ride.ts";
 import { shore } from "../city/land.ts";
@@ -29,8 +30,9 @@ export class Bot {
       if(!this.spot||g.time>this.spot.t+4||g.time>this.spot.t+2&&gap(this.spot,h)>2)this.spot={x:h.x,z:h.z,t:g.time};else if(g.time>this.spot.t+2){this.aside=1;this.side=-(this.side??1);this.spot=undefined}
       if(this.aside>0){this.aside-=dt;return {y:-.7,x:this.side}}return {y:1,sprint:fast,jump:this.stuck>.7&&this.stuck<.9||h.state==="swim"&&this.stuck>.5&&this.stuck<.6,x:this.stuck>1?Math.sin(g.time*2)*1:0}}
     const off=wrap(want-h.yaw),next=this.path[1]??aim,bend=Math.abs(wrap(Math.atan2(next.x-aim.x,next.z-aim.z)-want));this.view=h.yaw;
-    const top=(fast?1:.55)*specs[c.model].top*clamp(1.15-Math.abs(off)*.9-bend*.45,.2,1),stop=to.stop===false?99:Math.sqrt(2*11*Math.max(0,d-near)+4),cap=Math.min(top,stop);
-    this.jam(v<1.5&&cap>4);if(this.stuck>1.1){this.back=.9;this.stuck=0;this.jams=(this.jams??0)+1}if(this.back>0){this.back-=dt;return {y:-1,x:off>0?1:-1}}
+    const top=(fast?1:.55)*specs[c.model].top*clamp(1.15-Math.abs(off)*.9-bend*.45,.2,1),stop=to.stop===false?99:Math.sqrt(1.3*specs[c.model].brake*Math.max(0,d-near)+4),cap=Math.min(top,stop);
+    this.jam(v<1.5&&cap>4&&!h.board);if(this.stuck>1.1){this.back=.9;this.stuck=0;this.jams=(this.jams??0)+1}// Too close to turn into: back off with the wheel over, as anybody would.
+    if(!(this.back>0)&&(kind==="car"||kind==="bike")&&to.stop!==false&&d<6&&Math.abs(off)>1&&v<9)this.back=1.1;if(this.back>0){this.back-=dt;return {y:-1,x:off>0?1:-1}}
     return {y:v<cap?1:v>cap+3?-1:0,x:clamp(-off*2.2,-1,1),sprint:fast&&v>10&&Math.abs(off)<.12&&bend<.2&&d>120};
   }
   // Round the furniture, half a step at a time.
@@ -58,8 +60,10 @@ export class Bot {
   }
   // Walks or rides until the test is met, or gives up.
   until(done,to,{seconds=240,...how}={}){
-    const end=this.g.time+seconds;let long=0;
-    while(!done()){if(this.g.time>end)throw new Error("Gave up at "+[this.g.hero.x,this.g.hero.y,this.g.hero.z].map(n=>n.toFixed(1))+" "+this.g.hero.state+" "+(this.g.riding?.model??"")+": "+this.town.todo+" goal "+JSON.stringify(typeof to==="function"?to():to));const p=typeof to==="function"?to():to??this.town.goal;if(this.town.menu){return}
+    const end=this.g.time+seconds,mine=this.g.hero.ride;let long=0,thrown=false;
+    while(!done()){thrown||=this.g.hero.state==="tumble";if(this.g.hero.ride)thrown=false;if(this.g.time>end)throw new Error("Gave up at "+[this.g.hero.x,this.g.hero.y,this.g.hero.z].map(n=>n.toFixed(1))+" "+this.g.hero.state+" "+(this.g.riding?.model??"")+": "+this.town.todo+" goal "+JSON.stringify(typeof to==="function"?to():to));const p=typeof to==="function"?to():to??this.town.goal;if(this.town.menu){return}
+      // Knocked off, he picks it up and goes on.
+      if(mine&&thrown&&!this.g.hero.ride&&this.g.hero.state==="foot"&&gap(this.g.vehicle(mine)??{x:1e9,z:0},this.g.hero)<40){this.board(mine,{seconds:30});continue}
       const cmd=p?this.steer(p,how):{};long=Math.hypot(this.g.hero.vx,this.g.hero.vz)<1?long+dt:0;if(long>9&&p&&!this.town.room){long=0;this.path=[];this.tap("reset");continue}this.step(cmd)}
   }
   go(to,near=1.6,how={}){this.until(()=>gap(this.g.hero,typeof to==="function"?to():to)<near+.1&&(!this.g.riding||speed(this.g.riding)<3.5),to,{near:near*.8,...how})}

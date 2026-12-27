@@ -30,6 +30,7 @@ const nextConfig = {
   experimental: {
     mdxRs: true,
   },
+  turbopack: { rules: { "*.ts": { condition: { path: /explore\/_city\// }, loaders: ["./tools/city/bare.cjs"] } } },
   images: {
     remotePatterns: [
       {
@@ -54,7 +55,7 @@ const nextConfig = {
   async headers() {
     return [
       {
-        source: "/port510/packs/:file([a-f0-9]{40}\\.(?:bin|js|txt|mp3))",
+        source: "/port510/packs/:file([a-f0-9]{40}\\.(?:bin|js|txt|mp3|avif))",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {

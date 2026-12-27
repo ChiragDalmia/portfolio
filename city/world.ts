@@ -1,4 +1,4 @@
-import { along,nearestAlong,sample,shore,type Track } from "./land.ts";
+import { along,cellSize,nearestAlong,north,nx,sample,shore,west,type Track } from "./land.ts";
 import type { Block,Plan } from "./plan.ts";
 
 // Everything solid, in a grid the whole city shares.
@@ -10,13 +10,17 @@ export const surface=(b:Block,x:number,z:number)=>{
   return b.top+b.rise*Math.max(-.5,Math.min(.5,along/b.d));
 };
 export class World {
-  grid=new Map<number,Block[]>();slopes=new Map<number,[Track,number][]>();heights:Float32Array;tracks:Track[];
+  // How wet the ground is, from 0 to 1: rain sets it.
+  wet=0;
+  // As high as he steps without a jump. Indoors he does not walk up onto the furniture.
+  step=.62;zone?:Uint8Array;grid=new Map<number,Block[]>();slopes=new Map<number,[Track,number][]>();heights:Float32Array;tracks:Track[];strip?:Track;
   static made=new WeakMap<object,World>();
   static of(plan:Pick<Plan,"heights"|"blocks">&{tracks?:Track[]}){return World.made.get(plan)??new World(plan)}
-  constructor(plan:Pick<Plan,"heights"|"blocks">&{tracks?:Track[]}){
+  constructor(plan:Pick<Plan,"heights"|"blocks">&{tracks?:Track[];zone?:Uint8Array}){
+    this.zone=plan.zone;
     // The newest city on a plan is the one routes are asked about, with whatever sets stand in it.
     World.made.set(plan,this);
-    this.heights=plan.heights;this.tracks=plan.tracks??[];
+    this.heights=plan.heights;this.tracks=plan.tracks??[];this.strip=this.tracks.find(t=>t.way.id==="runway");
     for(const t of this.tracks)if(t.way.kind==="hill"||t.way.kind==="track")for(let i=0;i<t.n-1;i++)for(const a of [-9,0,9])for(const b of [-9,0,9]){
       const k=key(t.x[i]+a,t.z[i]+b),list=this.slopes.get(k)??[];if(!list.some(o=>o[0]===t&&o[1]===i))list.push([t,i]);this.slopes.set(k,list);
     }
@@ -61,9 +65,10 @@ export class World {
     let best:Hit|undefined;
     for(const b of this.near(x,z)){
       const dx=x-b.x,dz=z-b.z,s=Math.sin(b.yaw),c=Math.cos(b.yaw),lx=dx*c-dz*s,lz=dx*s+dz*c,w=b.w/2,d=b.d/2;
-      if(Math.abs(lx)>w+r||Math.abs(lz)>d+r)continue;
+      // A lens has no body: it looks past a thin post.
+      if(Math.abs(lx)>w+r||Math.abs(lz)>d+r||b.thin&&!step)continue;
       const qx=Math.max(-w,Math.min(w,lx)),qz=Math.max(-d,Math.min(d,lz));
-      const top=b.top+(b.rise?b.rise*qz/b.d:0),up=b.wave?Math.max(step,.9):step;if(top<=y+up||(b.hang?top-b.hang:b.base)>y+tall)continue;
+      const top=b.top+(b.rise?b.rise*qz/b.d:0),up=b.wave?Math.max(step,.9):b.kind==="pool"?Math.max(step,.62):step;if(top<=y+up||(b.hang?top-b.hang:b.base)>y+tall)continue;
       let nx=lx-qx,nz=lz-qz,depth:number;
       const far=Math.hypot(nx,nz);
       if(far>1e-6){if(far>=r)continue;nx/=far;nz/=far;depth=r-far}
@@ -88,8 +93,17 @@ export class World {
     for(const t of this.tracks)if(t.way.kind!=="bridge"){const r=t.way.width/2+t.way.walk,n=nearestAlong(t,{x,z},r);if(n.d<r)return along(t,n.s)}
   }
   water(x:number,z:number){return shore(x,z)<0}
+  // The runway and the grass beside it.
+  airfield(x:number,z:number){const t=this.strip;return !!t&&nearestAlong(t,{x,z},22).d<t.way.width/2+7}
+  // What is under a tyre.
+  ground(x:number,z:number,y:number):"asphalt"|"pavement"|"wood"|"sand"|"grass"{
+    if(!this.zone)return "asphalt";
+    const top=this.land(x,z);if(y-top>.18){for(const b of this.near(x,z))if(b.kind!=="rail"&&Math.abs(surface(b,x,z)-y)<.4&&(Math.abs(z+250)<28&&x>47||x>52&&x<68&&z>-487&&z<-47))return "wood";if(y-top>.35)return "asphalt"}
+    for(const t of this.tracks){const half=t.way.width/2,n=nearestAlong(t,{x,z},half+t.way.walk);if(n.d<half+t.way.walk&&Math.abs(along(t,n.s).y-top)<2)return n.d<half?"asphalt":"pavement"}
+    return laid[this.zone[Math.floor((z-north)/cellSize)*nx+Math.floor((x-west)/cellSize)]??0]||(x>49&&z<108&&z>-512||shore(x,z)<11?"sand":"grass");
+  }
 }
-const none:Block[]=[];
+const none:Block[]=[],laid=["","pavement","pavement","grass","asphalt","sand","pavement","pavement"] as const;
 // How far a point lies up a triangle whose near side, or near corner, is at the bottom of a climb.
 function weights(x:number,z:number,ux:number,uz:number,vx:number,vz:number){
   const n=ux*vz-uz*vx,u=(x*vz-z*vx)/n,v=(ux*z-uz*x)/n;return u<-.002||v<-.002||u+v>1.002?undefined:[u,v];

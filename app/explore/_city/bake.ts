@@ -1,4 +1,4 @@
-import * as T from "three";
+import * as T from "./engine";
 import { cellSize,nx,north as top,west as edge } from "../../../city/land";
 import type { Plan } from "../../../city/plan";
 import { paintMaterial } from "./rig";
@@ -64,7 +64,7 @@ void main(){
 }`;
 // From straight above: what colour everything is and how high it stands, with lawns marked by a minus.
 const above={
-  vertexShader:`attribute vec4 paint;varying vec3 c;varying float y;void main(){vec4 w=modelMatrix*vec4(position,1.);c=pow(paint.rgb,vec3(1.1));y=clamp(w.y,0.,90.)*(paint.a<.002&&paint.g>paint.r*1.04&&w.y>.3?-1.:1.);gl_Position=projectionMatrix*viewMatrix*w;}`,
+  vertexShader:`attribute vec4 paint;varying vec3 c;varying float y;void main(){vec4 w=modelMatrix*vec4(position,1.);c=pow(paint.rgb,vec3(1.1));y=clamp(w.y,0.,90.)*(paint.a<.002&&paint.g>paint.r*1.04&&paint.b<paint.g*.78&&w.y>.3?-1.:1.);gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader:`varying vec3 c;varying float y;void main(){gl_FragColor=vec4(c*.92,y);}`,
 };
 // How much of the sky reaches four heights over every spot, past whatever stands around it.
@@ -81,9 +81,11 @@ void main(){
   }
   gl_FragColor=sum*.1;
 }`;
+// Red is what shines on the top of whatever stands there, green what reaches the space beneath it. A wire or a flag is thinner than a dot of this map, so green asks for the highest thing anywhere near.
+// A lamp a shade weaker than the rest is a lantern, and lights a small round of its own.
 const pools={
-  vertexShader:`attribute vec4 at;uniform vec4 field;varying vec2 q;varying float k;void main(){q=position.xy;k=at.w;gl_Position=vec4(((at.xz+q*18.-field.xy)*field.z)*2.-1.,0.,1.);}`,
-  fragmentShader:`varying vec2 q;varying float k;void main(){float f=max(0.,1.-dot(q,q));gl_FragColor=vec4(vec3(f*f*k*.42),1.);}`,
+  vertexShader:`attribute vec4 at;uniform vec4 field;uniform sampler2D groundMap;varying vec2 q;varying float k;varying float high;varying float under;varying vec2 on;void main(){float r=at.w<.79?8.5:14.;q=position.xy;k=at.w;high=at.y;on=(at.xz+q*r-field.xy)*field.z;under=abs(textureLod(groundMap,(at.xz-field.xy)*field.z,0.).a);gl_Position=vec4(on*2.-1.,0.,1.);}`,
+  fragmentShader:`varying vec2 q;varying float k;varying float high;varying float under;varying vec2 on;uniform sampler2D groundMap;void main(){float f=max(0.,1.-dot(q,q)),h=abs(textureLod(groundMap,on,0.).a),top=h;for(int i=0;i<64;i++)top=max(top,abs(textureLod(groundMap,on+(vec2(i%8,i/8)-3.5)/1024.,0.).a));f*=f*k*.56;gl_FragColor=vec4(f*step(h,high),high<h||top>h+2.?f:h>under-1.&&h-1.<under&&h>2.5?0.:f*smoothstep(8.,3.,high-h),0.,1.);}`,
 };
 // Blades of grass on whatever lawn is near. The graphics card plants them from the baked map as the lens moves.
 const ROW=84,GAP=.4;
@@ -97,7 +99,9 @@ void main(){
   vec2 cell=floor(eye.xz/${GAP})+vec2(gl_InstanceID%${ROW},gl_InstanceID/${ROW})-${ROW/2}.;
   float a=r1(cell),b=r1(cell+7.3);vec2 root=(cell+vec2(a,b))*${GAP};
   vec4 g=textureLod(groundMap,(root-field.xy)*field.z,0.);
-  float off=distance(root,eye.xz),tall=(.1+.17*b)*(1.-smoothstep(${ROW*GAP*.3},${ROW*GAP*.49},off))*smoothstep(.2,.9,-g.a)*step(g.r*1.05,g.g);
+  float off=distance(root,eye.xz),tall=(.1+.17*b)*(1.-smoothstep(${ROW*GAP*.3},${ROW*GAP*.49},off))*smoothstep(.2,.9,-g.a)*step(g.r*1.08,g.g);
+  // No lawn ends in a drop: a green awning or a planter does.
+  for(int i=0;i<4;i++){vec2 o=i<2?vec2(float(i)*4.-2.,0.):vec2(0.,float(i)*4.-10.);tall*=step(abs(textureLod(groundMap,(root+o-field.xy)*field.z,0.).a-g.a),1.1);}
   float t=position.y,turn=a*6.28;vec2 lean=vec2(sin(turn),cos(turn));
   vec3 p=vec3(position.x*lean.y+position.z*lean.x,0.,-position.x*lean.x+position.z*lean.y);
   p.xz+=(lean*(.3+.5*b)*tall+vec2(.05,.03)*wind*sin(time*1.7+root.x*.6+root.y*.4))*t*t;p.y=t*tall;
@@ -120,7 +124,7 @@ export class Bake {
     lawn.setIndex(order);lawn.setAttribute("position",new T.Float32BufferAttribute(at,3));lawn.instanceCount=ROW*ROW;
     const blade=paintMaterial(light,{CITY:1,BLADE:1},true,facade);blade.vertexShader=blades;this.grass=new T.Mesh(lawn,blade);this.grass.frustumCulled=false;this.grass.visible=false;
     const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
-    this.lit=new T.ShaderMaterial({...pools,uniforms:{field:light.field},blending:T.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide});
+    this.lit=new T.ShaderMaterial({...pools,uniforms:{field:light.field,groundMap:light.groundMap},blending:T.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
     this.quad=new T.Mesh(g,this.skin(0));this.quad.frustumCulled=false;this.stage.add(this.quad);this.stage.matrixWorldAutoUpdate=false;
   }
   private skin(i:number){return this.pass(skins,{},{SIDE:this.textures.width+".",LAYER:i+"."})}
@@ -131,6 +135,8 @@ export class Bake {
     const {light,quad,renderer,ground,sky}=this,paints=Array.from({length:LAYERS},(_,i)=>i?this.skin(i):quad.material),march=this.pass(open,{map:{value:ground.texture},size:{value:side}}),plain=new T.ShaderMaterial({...above,side:T.DoubleSide}),all=[...paints,march,plain,this.lit];
     const built=(m:T.Material)=>(renderer.properties.get(m) as {currentProgram?:{isReady():boolean}}).currentProgram?.isReady()??true;
     for(const m of all){quad.material=m as T.ShaderMaterial;renderer.compile(this.stage,camera);yield}
+    // Copies of a thing are drawn by another shader than the thing alone.
+    const met=new Set<string>();for(const o of still as T.InstancedMesh[]){const kind=!!o.isInstancedMesh+" "+!!o.instanceColor;if(!o.isMesh||met.has(kind))continue;met.add(kind);const one=o.clone(false),m=plain.clone();one.material=m;all.push(m);renderer.compile(one,camera);yield}
     if(!this.small){renderer.compile(this.grass,camera,scene);yield}
     while(!all.every(built))yield;
     for(const [i,p] of paints.entries()){quad.material=p;this.draw(this.stage,camera,this.textures,i);p.dispose();yield}
@@ -140,7 +146,7 @@ export class Bake {
     down.position.set(west+side/2,150,north+side/2);down.up.set(0,0,1);down.lookAt(down.position.x,0,down.position.z);down.updateMatrixWorld();down.layers.set(BAKED);
     for(const o of still)o.layers.enable(BAKED);
     scene.overrideMaterial=plain;const back=scene.background,alpha=renderer.getClearAlpha();scene.background=null;renderer.setClearAlpha(0);
-    try{this.draw(scene,down,ground)}finally{scene.overrideMaterial=null;scene.background=back;renderer.setClearAlpha(alpha);plain.dispose()}
+    try{this.draw(scene,down,ground)}finally{scene.overrideMaterial=null;scene.background=back;renderer.setClearAlpha(alpha);for(const m of all)if(m!==march&&m!==this.lit)m.dispose()}
     light.groundMap.value=ground.texture;yield;
     quad.material=march;const strips=16,h=sky.height/strips,clear=renderer.autoClear;
     for(let i=0;i<strips;i++){sky.scissorTest=true;sky.scissor.set(0,i*h,sky.width,h);renderer.autoClear=false;this.draw(this.stage,camera,sky);renderer.autoClear=clear;yield}
@@ -163,7 +169,7 @@ export class Bake {
     for(let b=j-4;b<=j+4;b++)for(let a=i-4;a<=i+4;a++)if(a>=0&&a<nx&&(plan.zone[b*nx+a]===3||plan.zone[b*nx+a]===0&&edge+a*cellSize<50))return true;
     return false;
   }
-  // Detail and baked light ease in, so nobody sees the city change. A film keeps the walls it opened with.
+  // Detail and baked light ease in, so nobody sees the city change.
   ease(dt:number){const {detail,field}=this.light;if(detail.value)detail.value=Math.min(1,detail.value+dt*.8);if(this.ready)field.value.w=Math.min(1,field.value.w+dt*.6)}
   dispose(){this.grass.removeFromParent();this.grass.geometry.dispose();this.grass.material.dispose();for(const t of [this.textures,this.ground,this.sky,this.glow])t.dispose();this.quad.geometry.dispose();this.quad.material.dispose();this.pools?.geometry.dispose();this.lit.dispose()}
 }

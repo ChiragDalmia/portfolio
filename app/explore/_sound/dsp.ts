@@ -2,7 +2,7 @@
 import {random} from "../../../city/spatial.ts";
 export {random};
 export type Rng=()=>number;
-export type Kind="low"|"high"|"band"|"peak"|"shelf";
+type Kind="low"|"high"|"band"|"peak"|"shelf";
 export const TAU=Math.PI*2;
 export const between=(r:Rng,a:number,b:number)=>a+(b-a)*r();
 // Even spacing in pitch rather than in hertz.

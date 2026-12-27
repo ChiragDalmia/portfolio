@@ -63,7 +63,8 @@ export class Quality {
     const old=this.level;
     if(down&&this.fps===60&&this.roof===60&&this.tried){this.fps=this.roof=30;this.slow=0}
     else if(down)this.level=Math.min(5,this.level+1);
-    else if(this.slow>=(this.level?15000*this.wait:8000)){
+    // The very first step up comes soon: a good phone starts modestly and should not look it for long.
+    else if(this.slow>=(this.level?this.risen>1e8&&this.wait===1?4000:15000*this.wait:8000)){
       if(this.level){this.level--;this.slow=this.risen=0}
       else if(this.fps<this.roof&&roomy){this.fps=this.roof;this.tried=true;this.slow=0}
     }

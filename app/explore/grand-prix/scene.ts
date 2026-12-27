@@ -204,7 +204,7 @@ export function createView(canvas: HTMLCanvasElement, track: Circuit, solo: bool
     if (!reduced && dt) kick(frame,dt);
     particles.step(reduced ? 1 : dt);
 
-    shadows.draw(scene,heart,ahead,scenery.still,moving(),1,level < 4,0);
+    shadows.draw(scene,heart,ahead,scenery.still,moving(),1,level < 4 ? 0 : 5,0);
     if (fine && level < 3) {
       plane.value = wet ? here.y : -1e3;
       mirror.draw(renderer,scene,camera,wet ? here.y : scenery.water,canvas.width,canvas.height);

@@ -24,21 +24,24 @@ const box=(x:number,z:number,b:typeof basin)=>{
 // Metres to the waterline. Positive is dry land.
 export function shore(x:number,z:number){
   let main=Math.min(coast(z)-x,box(x,z,basin));if(main>570-z)main=Math.min(main,578+8*Math.sin(x*.03)-z);
+  // The hills to the north and the west have a sea behind them too.
+  if(main>back(x,z))main=back(x,z);
   // Far from the key its own edge cannot matter, and most points are.
   const u=(x-isle.x)/isle.rx,v=(z-isle.z)/isle.rz;
   return (1-Math.max(Math.abs(u),Math.abs(v)))*isle.rx<=main?main:Math.max(main,(1-Math.hypot(u,v))*isle.rx);
 }
+const back=(x:number,z:number)=>Math.min(z+613+4*Math.sin(x*.05),x+513+4*Math.sin(z*.045+1));
 const wave=(x:number,z:number)=>Math.sin(x*.043+z*.021)*.5+Math.sin(z*.057-x*.018+2)*.5;
-export function rawHeight(x:number,z:number){
+function rawHeight(x:number,z:number){
   const d=shore(x,z);
-  if(d<0)return Math.max(-7,d*.17);
+  if(d<0)return Math.max(-7,d*(z>basin.z0&&z<basin.z1&&x<coast(z)?.7:.17));
   const quay=d<22&&x>basin.x0-24&&x<basin.x1&&z>basin.z0-24&&z<basin.z1+24&&coast(z)>x;
-  let y=quay?street*smooth(d/3):d<22?street*Math.sin(d/22*Math.PI/2):street;
+  let y=quay?street*smooth((d-2)/2):d<22?street*Math.sin(d/22*Math.PI/2):street;
   const h=Math.sqrt((x-hill.x)**2+((z-hill.z)*1.04)**2)/hill.r;
   if(h<1)y+=(hill.top-street)*smooth((1-h)/.72);
   // Ridges close the city off to the north and the west.
-  const edge=x>=84||x>-438&&z>-565?0:Math.max(-452-x-14*Math.sin(z*.013),(-574-z)*1.2-10*Math.sin(x*.017));
-  if(edge>0)y+=Math.min(74,edge*1.25*(1+.25*wave(x,z)))*(z>470?clamp((575-z)/90):1)*smooth((84-x)/150);
+  const edge=x>=84||x>-436&&z>-563?0:Math.max(-448-x-10*Math.sin(z*.013),-571-z-7*Math.sin(x*.017));
+  if(edge>0)y+=Math.min(74,edge*2*(1+.2*wave(x,z)),d*3)*(z>470?clamp((575-z)/90):1)*smooth((84-x)/150);
   if(x>300){
     y+=2.2*smooth(d/40);
     y+=5.5*smooth(1-Math.hypot(x-430,z-66)/34);
@@ -118,14 +121,14 @@ export const ways:Way[]=[
   {id:"spiral",name:"Sugar Hill Road",kind:"hill",width:13,walk:0,marks:2,traffic:false,points:spiral()},
   {id:"z30",name:"Causeway Street",kind:"street",width:16,walk:4,marks:2,traffic:true,points:[[28,-30],[-90,-30]]},
   {id:"z30w",name:"Causeway Street",kind:"street",width:14,walk:4,marks:2,traffic:false,points:[[-90,-30],[-134,-30]]},
-  {id:"causeway",name:"Lantern Causeway",kind:"bridge",width:16,walk:0,marks:2,traffic:false,points:[[28,-30],[40,-30,1.2],[90,-30,5.4],[210,-30,9.4],[236,-30,13.8],[262,-30,13.8],[288,-30,9.4],[366,-30,3.2]]},
+  {id:"causeway",name:"Lantern Causeway",kind:"bridge",width:16,walk:0,marks:2,traffic:false,points:[[28,-30],[40,-30,1.2],[90,-30,5.4],[210,-30,9.4],[242,-30,15],[256,-30,15],[288,-30,9.4],[366,-30,3.2]]},
   {id:"pier",name:"Pelican Pier",kind:"bridge",width:18,walk:0,marks:0,traffic:false,points:[[28,-250],[44,-250,1.24],[70,-250,4.1],[90,-250,5.3],[270,-250,5.3]]},
   {id:"z120",name:"Crown Avenue",kind:"street",width:15,walk:5,marks:2,traffic:true,points:[[112,120],[-388,120]]},
   {id:"z230",name:"Ledger Street",kind:"street",width:14,walk:5,marks:2,traffic:true,points:[[112,230],[-396,230]]},
   {id:"z350",name:"Harbour Road",kind:"street",width:14,walk:4,marks:2,traffic:true,points:[[112,350],[-388,350]]},
   {id:"runway",name:"Lantern Strip",kind:"track",width:20,walk:0,marks:1,traffic:false,points:[[478,-122,3.4],[478,64,3.4]]},
   {id:"key",name:"Lighthouse Lane",kind:"track",width:9,walk:0,marks:0,traffic:false,points:[[366,-30,3.2],[392,-28,3.4],[414,0,3.4],[420,34,4],[430,50,6.4]]},
-  {id:"key-n",name:"Hangar Lane",kind:"track",width:9,walk:0,marks:0,traffic:false,points:[[392,-28,3.4],[424,-60,3.4],[466,-70,3.4]]},
+  {id:"key-n",name:"Hangar Lane",kind:"track",width:9,walk:0,marks:0,traffic:false,points:[[392,-28,3.4],[424,-60,3.4],[456,-69,3.4],[475,-70,3.4]]},
 ];
 export function heights(tracks:Track[]){
   const h=new Float32Array(nx*nz);
@@ -152,6 +155,8 @@ export function heights(tracks:Track[]){
 }
 
 // Where two straight streets meet. An arm points away from the middle; cars come in along its positive side.
+// 0 red, 1 amber, 2 green. The two streets of a junction take turns, with a moment in between when nobody goes.
+export const phases=26,phase=(time:number,axis:0|1)=>{const t=(time+axis*phases/2)%phases;return t<10?2:t<12?1:0};
 export type Arm={yaw:number;half:number;gap:number;walk:number;t:Track};
 export type Junction=Point&{hv:number;hh:number;wv:number;wh:number;arms:Arm[]};
 export const straight=(t:Track)=>(t.way.kind==="street"||t.way.kind==="strip")&&t.y.every(y=>Math.abs(y-street)<.01);

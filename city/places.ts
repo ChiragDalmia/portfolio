@@ -1,5 +1,6 @@
 import { along,hill,nearestAlong,type Track } from "./land.ts";
-import { props,type Bit,type Block,type Building,type Glow,type Pad,type Parked,type Prop,type PropKind,type Sign,type Spot } from "./plan.ts";
+import { type Bit,type Block,type Building,type Glow,type Pad,type Parked,type Prop,type Sign,type Spot } from "./plan.ts";
+import { props,type PropKind } from "./props.ts";
 import { offset,type Rng } from "./spatial.ts";
 
 export type Late=[string,number,number,number,number,number?];
@@ -25,7 +26,7 @@ function kit(k:Tools){
       ramp:(dx:number,dz:number,turn:number,w:number,d:number,rise:number,y=0)=>{const p=at(dx,dz);kicker(p.x,p.z,yaw+turn,w,d,rise,level+y)},
       deck:(dx:number,dz:number,w:number,d:number,top:number,base=top-.5,turn=0)=>{const p=at(dx,dz);block("deck",p.x,p.z,w,d,yaw+turn,level+base,level+top)},
       rail:(dx:number,dz:number,d:number,turn=0,y=0)=>{const p=at(dx,dz);block("rail",p.x,p.z,.2,d,yaw+turn,level+y,level+y+1)},
-      pool:(dx:number,dz:number,w:number,d:number,round=0,lift=2)=>{const p=at(dx,dz);s.pad(dx,dz,w+1.6,d+1.6,"#fff4e0",6,lift-1,0,round);s.pad(dx,dz,w,d,"#5cc9d6",8,lift,0,round);block("pool",p.x,p.z,w*(round?.8:1),d*(round?.8:1),yaw,level-.55,level)},
+      pool:(dx:number,dz:number,w:number,d:number,round=0,lift=2,rim=false)=>{const p=at(dx,dz);s.pad(dx,dz,w+1.6,d+1.6,"#fff4e0",6,lift-1,0,round);s.pad(dx,dz,w,d,"#5cc9d6",8,lift,0,round);block("pool",p.x,p.z,w*(round?.8:1),d*(round?.8:1),yaw,level-.55,level);if(rim)for(let i=0;i<round;i++){const a=(i+.5)*Math.PI*2/round;s.box(dx+Math.sin(a)*(w/2+.3),0,dz+Math.cos(a)*(d/2+.3),w*.19,.3,.5,"#e6d6bd",{turn:a})}},
       put:(kind:PropKind,dx:number,dz:number,turn=0,e:{size?:number;tint?:string;y?:number}={})=>{const p={kind,...at(dx,dz),y:level+(e.y??0),yaw:yaw+turn,size:e.size??1,tint:e.tint??tint(kind)};list.push(p);if(e.y!==undefined)k.placed.add(p);hold(p.x,p.z,props[kind][0]+.3)},
       sign:(text:string,dx:number,y:number,dz:number,turn:number,size:number,color:string,glow=1,back?:string,extra:Partial<Sign>={})=>{const p=at(dx,dz);k.sign(text,p.x,level+y,p.z,yaw+turn,size,color,glow,back,extra)},
       glow:(dx:number,y:number,dz:number,color:string,r:number)=>{glows.push({...at(dx,dz),y:level+y,color,r})},
@@ -44,24 +45,14 @@ export type Site=ReturnType<Kit>;
 export function places(k:Tools){
   const site=kit(k);
   opening(site);pier(site);climb(k,site);sundial(k,site);plaza(site);island(site);kink(k,site);marina(k,site);yard(site);works(k,site);lots(k,site);skate(site);drivein(k,site);meadow(k,site);corner(k,site);
-  run(k,site,-144,-142,0,3,[["Mango Records","#e8694f"],["Hot Dang Dogs","#57b0a8"],["Tiki Tattoo","#f7d488"],["Pawn Stars Moon","#ef8f8f"],["Neon Nails","#7a9fd6"],["Guava Grill","#f2a65a"]]);
-  run(k,site,-143,-15,Math.PI,2,[["Bongo Bikes","#7a9fd6"],["Disco Dentist","#ef8f8f"],["Lime Lounge","#57b0a8"],["Taco Tuesday","#f2a65a"]]);
+  run(k,site,-144,-142,0,3,[["The Loud Room","#e8694f"],["Hot Dang Dogs","#57b0a8"],["Tiki Tattoo","#f7d488"],["Pawn of the Tide","#ef8f8f"],["Neon Nails","#7a9fd6"],["Guava Grill","#f2a65a"]]);
+  run(k,site,-143,-15,Math.PI,2,[["Bongo Boards","#7a9fd6"],["Disco Dentist","#ef8f8f"],["Lime Lounge","#57b0a8"],["Taco Tuesday","#f2a65a"]]);
 }
 const party=["#ff6f61","#2fa6a0","#ffb52e","#ff9ec0","#fff1ce"];
-// The first thing anyone sees: a morning's worth of clutter in the sand and a boat with the key in it.
+// The first thing anyone sees out on the water: a boat with the key in it.
 function opening(site:Kit){
-  const s=site(93,-352),dent="#d9b274",way=(a:number[],b:number[],c:number[],t:number)=>[(1-t)**2*a[0]+2*t*(1-t)*b[0]+t*t*c[0],(1-t)**2*a[1]+2*t*(1-t)*b[1]+t*t*c[1]];
-  for(let i=0;i<44;i++){const p=way([3.4,-7],[1.7,-.5],[3,5.6],i/44),q=way([3.4,-7],[1.7,-.5],[3,5.6],(i+1)/44),turn=Math.atan2(q[0]-p[0],q[1]-p[1]);for(const e of [-1,1])s.pad(p[0]+e*.09,p[1],.1,.2,dent,6,1,turn+e*.5)}
-  const steps=(a:number[],b:number[],c:number[],n:number)=>{for(let i=0;i<n;i++){const p=way(a,b,c,i/n),q=way(a,b,c,(i+1)/n),turn=Math.atan2(q[0]-p[0],q[1]-p[1]),e=i%2?.15:-.15;s.pad(p[0]+Math.cos(turn)*e,p[1]-Math.sin(turn)*e,.17,.36,dent,6,1,turn,7)}};
-  steps([9.4,-7],[5.6,-2],[7.6,3.4],16);steps([2.4,7.4],[-.6,8.6],[-3.6,8.2],11);steps([-7.6,-4],[-5.4,1],[-8.4,7],16);
-  for(const [x,z,turn,a,b] of [[7.2,3.6,.5,"#ff6f61","#fff7e8"],[9,5.4,.2,"#2fa6a0","#ffd873"]] as const){s.pad(x,z,1.15,2.3,a,6,1,turn);for(let i=0;i<3;i++){const f=(i-1)*.72;s.pad(x+Math.sin(turn)*f,z+Math.cos(turn)*f,1.15,.3,b,6,2,turn)}}
-  s.box(9.2,0,8.4,.9,.5,.56,"#3a6fd0",{turn:.4,soft:true});s.box(9.2,.5,8.4,.94,.12,.6,"#fff7e8",{turn:.4,soft:true});
-  for(let i=0;i<11;i++)s.box(10.3,i*.23,9,.64*Math.sqrt(Math.max(.05,1-((i-3.6)/6.9)**2)),.232,.09,i===3||i===5?"#2fa6a0":i===4?"#ffd873":"#fff7e8",{turn:Math.PI-.25,soft:true});s.pad(10.3,8.9,.9,.5,dent,6,1,0,8);
-  for(const [x,z,c] of [[2.1,-1.6,"#ff9ec0"],[5.2,.6,"#fff7e8"],[-1.9,5.2,"#ffb59b"],[-5.6,2.2,"#fff7e8"],[6.2,-3.4,"#ffb59b"],[-7.4,-.6,"#ff9ec0"]] as const)s.drum(x,.01,z,.13,.12,c,{top:.03,sides:6,soft:true});
-  for(const [x,z] of [[4.5,2.4],[-6.4,4.6]])for(let i=0;i<5;i++)s.pad(x+Math.sin(i*1.2566)*.12,z+Math.cos(i*1.2566)*.12,.1,.3,"#ff7a5c",6,1.5,i*1.2566,6);
-  for(const [x,z] of [[10.6,1],[11.2,8],[-8.8,3.4],[-6.9,8.8],[4.4,-5.4],[-9.6,-2.4]])for(let i=0;i<6;i++){const a=i*1.05+x;s.rod([x+Math.sin(a)*.08,0,z+Math.cos(a)*.08],[x+Math.sin(a)*.34,.34+(i%3)*.12,z+Math.cos(a)*.34],.03,i%2?"#7fa35a":"#a9b765")}
-  const d=site(126.5,-272,0,.78);for(let i=0;i<5;i++){const x=-11.4+i*5.7;for(const e of [-1,1]){d.drum(x,-2.4,e*2.45,.2,3.4,i%2?"#fff7e8":"#ff6f61",{soft:true,sides:7});d.bit("ball",x,1,e*2.45,.26,.44,0,"#ffe08a",{glow:200,sides:7})}}
-  for(const x of [.2,4.2])d.rod([x,.7,-2.4],[x+.2,.2,-3],.045,"#fff7e8");for(const e of [-1,1])d.rod([-9,-.9,e*2.2],[-9,3.6,e*2.2],.09,"#2fa6a0");d.box(-9,3.4,0,.24,1.1,5.4,"#24304a",{soft:true});for(const e of [-1,1])d.sign("BOATS",-9+e*.14,4,0,e*half,.85,"#ffe08a",2.2);
+  const d=site(126.5,-272,0,.78);for(let i=0;i<5;i++){const x=-11.4+i*5.7;for(const e of [-1,1]){d.drum(x,-2.4,e*2.45,.2,3.4,i%2?"#fff7e8":"#ff6f61",{soft:true,sides:10});d.bit("ball",x,1,e*2.45,.26,.44,0,"#ffe08a",{glow:200,sides:14})}}
+  for(const e of [-1,1])d.rod([-9,-.9,e*2.2],[-9,3.6,e*2.2],.09,"#2fa6a0");d.box(-9,3.4,0,.24,1.1,5.4,"#24304a",{soft:true});for(const e of [-1,1])d.sign("BOATS",-9+e*.14,4,0,e*half,.85,"#ffe08a",2.2);
   for(const x of [-2.4,6.4])d.rod([x,-.8,2.1],[x,4.6,2.1],.13,"#ff6f61");d.box(2,2.5,2.1,9.6,2.3,.2,"#24304a",{soft:true});for(const e of [0,Math.PI])d.sign("FAST BOATS",2,3.65,e?1.96:2.24,e,1.75,"#ffe08a",2.8);d.put("crate",15.6,3.6);d.put("barrel",16.4,2.2);d.glow(0,2,0,"#ffc987",13);
 }
 const half=Math.PI/2;
@@ -83,9 +74,9 @@ function stand(s:Site,dx:number,dz:number,turn:number,w:number,rows=4){
 function truck(site:Kit,x:number,z:number,yaw:number,name:string,color:string,trim:string){
   const s=site(x,z,yaw);
   s.box(0,.45,0,5.8,2.5,2.3,color);s.box(-3.5,.45,0,1.3,1.7,2.2,color);s.box(-3.62,1.25,0,1.2,.7,2.26,"#24506e",{soft:true});s.box(0,2.95,0,6,.16,2.5,trim,{soft:true});
-  for(const a of [-3,1.9])for(const b of [-1,1])s.bit("drum",a,0,b*1.02,.42,.84,.42,"#24304a");
-  s.bit("shop",.5,1.1,1.17,3.4,1.2,0,"#ffffff",{sides:3});s.box(.5,.98,1.4,3.6,.08,.5,"#fff1ce",{soft:true});for(let i=0;i<6;i++)s.box(-1.05+i*.62,2.42,1.55,.62,.07,.95,i%2?"#fff7e8":trim,{soft:true});
-  s.sign(name,0,3.62,.1,0,.92,"#fff1ce",2,trim,{wide:5.4});s.sign(name,0,1.9,-1.2,Math.PI,.8,trim,.4,undefined,{wide:5});s.box(0,3.05,0,5.6,.1,.1,"#fff1ce",{soft:true});s.glow(.5,2.4,3,"#ffc070",9);
+  s.box(-.6,.28,0,6.6,.24,2,"#2b2f38",{soft:true});for(const a of [-3,1.9])for(const b of [-1,1]){s.rod([a,.42,b*1.2],[a,.42,b*.86],.42,"#1d2026");s.rod([a,.42,b*1.22],[a,.42,b*1.1],.22,"#c9ced2");s.box(a,.45,b*1.06,1.04,.48,.19,"#2b2f38",{soft:true})}
+  s.bit("shop",.5,1.1,1.17,3.4,1.2,0,"#ffffff",{sides:1});s.box(.5,.98,1.4,3.6,.08,.5,"#fff1ce",{soft:true});for(let i=0;i<6;i++)s.box(-1.05+i*.62,2.42,1.55,.62,.07,.95,i%2?"#fff7e8":trim,{soft:true});
+  for(const e of [-1,1])s.rod([e*2.2,3.1,.1],[e*2.2,3.9,.1],.05,trim);s.sign(name,0,4,.1,0,.92,"#fff1ce",2,trim,{wide:5.4});s.box(0,1.15,-1.16,5.84,.26,.04,trim,{soft:true});s.box(0,1.47,-1.16,5.84,.09,.04,"#fff1ce",{soft:true});s.box(1.7,1.85,-1.17,1.1,.6,.06,"#c9ced2",{soft:true});s.box(0,3.05,0,5.6,.1,.1,"#fff1ce",{soft:true});s.glow(.5,2.4,3,"#ffc070",9);
   s.put("cafe",-1.8,4.4);s.put("bin",3.6,2.1);s.cast("foodie",1.2,2.7,0,Math.PI);
 }
 const hedges=(s:Site,x0:number,z0:number,x1:number,z1:number,gap=2)=>{const n=Math.max(1,Math.round(Math.hypot(x1-x0,z1-z0)/gap)),turn=Math.atan2(z0-z1,x1-x0);for(let i=0;i<=n;i++)s.put("hedge",x0+(x1-x0)*i/n,z0+(z1-z0)*i/n,turn)};
@@ -110,18 +101,16 @@ function pier(site:Kit){
     for(const s of [-1,1]){if(bay&&s<0)continue;d.rod([x,1.9,s*8.7],[x,6.4,s*8.7],.09,"#2fa6a0");d.box(x+.75,5.2,s*8.7,1.4,.95,.05,party[(i*2+(s>0?1:0))%5],{soft:true})}
     if(i<11)d.wire([x,6.2,i%2?8.7:-8.7],[x+12.6,6.2,i%2?-8.7:8.7],party[i%5==1?4:(i*2)%5]);if(!bay)d.wire([x,6.2,-8.7],[x,6.2,8.7]);
   }
-  // Pools that run into one another, so the deck never flashes under a car at full speed.
-  for(let x=-67;x<60;x+=9)d.glow(x,9,0,"#ffc987",15);
+  // Lanterns on one side and then the other: dark between them, and never a flash under a car at full speed.
+  for(let i=0;i<12;i++){const x=-67+i*12.6,z=i%2?-6.6:6.6;d.glow(x,6.7,z,"#ffc987",7);if(i%2<1||i<4||i>5)d.drum(x,6.2,z*1.32,.2,.5,"#ffe08a",{glow:240,sides:6,soft:true})}
   for(let i=0;i<9;i++){const x=-60+i*15.4,s=i%2?1:-1;if(s<0&&x>-22&&x<12)continue;d.put("stall",x,s*7.1,s>0?Math.PI:0,{tint:party[i%5]});d.put(i%3?"bin":"bench",x+3.4,s*7.8,s>0?Math.PI:0)}
-  for(let x=-64;x<70;x+=9)d.pad(x,0,4,.22,"#fff1ce",6,1);
-  for(const s of [-1,1])d.pad(4,s*5,146,.16,"#ffc64a",6,1);
   d.pad(72.5,0,2.6,16.8,"#fff1ce",4,1);
   // The end of the pier: a carousel on one side, a snack dome on the other.
   const c=site(260,-265.2,0,5.3);
   c.drum(0,0,0,4.6,.5,"#ff6f61",{sides:16});c.drum(0,.5,0,.8,3.6,"#fff1ce",{glow:60});for(let i=0;i<16;i++){const a=i*Math.PI/8,x=Math.sin(a),z=Math.cos(a);if(i%2){c.rod([x*3.5,.5,z*3.5],[x*3.5,4.1,z*3.5],.05,"#ffd873");c.box(x*3.5,1.1+(i%4)*.18,z*3.5,.5,.6,1.3,party[i%5],{turn:a+Math.PI/2});c.box(x*3.5+z*.7,1.6+(i%4)*.18,z*3.5-x*.7,.34,.7,.4,party[i%5],{turn:a+Math.PI/2,soft:true})}c.box(x*4.5,4.2,z*4.5,.3,.3,.3,"#ffe08a",{soft:true,glow:235})}
   c.drum(0,4.1,0,5,.7,"#2fa6a0",{sides:16,soft:true});c.drum(0,4.8,0,4.9,2.4,"#ffb52e",{sides:16,top:.3,soft:true,glow:24});c.bit("ball",0,7.1,0,.5,1,0,"#ffd873",{glow:220});
   const n=site(260,-234.8,Math.PI,5.3);
-  n.drum(0,0,0,4.2,3,"#bfeadf",{sides:14});n.bit("ball",0,1.4,0,4.3,6,0,"#ff9ec0",{sides:14});n.box(0,2.2,4,6,.3,1.8,"#fff1ce",{soft:true});n.bit("shop",0,.8,4.22,3.8,1.4,0,"#ffffff",{sides:3});n.sign("SHRIMP DOME",0,3.6,4.3,0,.95,"#ffe08a",2,"#24304a");n.glow(0,3,6,"#ffb35a",12);
+  n.drum(0,0,0,4.2,3,"#bfeadf",{sides:14});n.bit("ball",0,1.4,0,4.3,6,0,"#ff9ec0",{sides:14});n.box(0,2.2,4,6,.3,1.8,"#fff1ce",{soft:true});n.bit("shop",0,.8,4.22,3.8,1.4,0,"#ffffff",{sides:1});n.sign("SHRIMP DOME",0,3.6,4.3,0,.95,"#ffe08a",2,"#24304a");n.glow(0,3,6,"#ffb35a",12);
   for(const s of [-1,1]){n.put("cafe",s*6.5,2.5);n.cast(s>0?"foodie":"retiree",s*5,5.4,1,0,0)}
 }
 // Sugar Hill, one thing after another all the way up to the gate.
@@ -156,7 +145,7 @@ function climb(k:Tools,site:Kit){
 // The beach south of the causeway: muscles, hoops and the biggest clock in town.
 function sundial(k:Tools,site:Kit){
   k.claim(43,-13,136,106);for(const [x,z,r] of [[74,12,14],[66,56,15],[72,90,16],[104,10,9],[106,42,9],[90,27,6],[132,95,14],[108,84,10]])k.hold(x,z,r);const g=site(74,12);
-  g.pad(0,0,26,24,"#e2b9a0",5);for(const x of [-8.4,8.4]){g.box(x,0,-13,.5,6.6,.5,"#2fa6a0");g.bit("ball",x,6.5,-13,.45,.8,0,"#ffd873",{glow:200})}g.sign("MUSCLE BEACH",0,5.4,-13,0,1.9,"#ff5f57",2.4,"#fff1ce");g.sign("MUSCLE BEACH",0,5.4,-13.1,Math.PI,1.9,"#ff5f57",2.4,"#fff1ce");
+  g.pad(0,0,26,24,"#e2b9a0",5);for(const x of [-8.4,8.4]){g.box(x,0,-13,.5,6.6,.5,"#2fa6a0");g.bit("ball",x,6.5,-13,.45,.8,0,"#ffd873",{glow:200})}g.sign("FLEX BEACH",0,5.4,-13,0,1.9,"#ff5f57",2.4,"#fff1ce");g.sign("FLEX BEACH",0,5.4,-13.1,Math.PI,1.9,"#ff5f57",2.4,"#fff1ce");
   for(let i=0;i<4;i++){const x=-8+i*5.4;g.box(x,.4,-3,.7,.16,2,"#24304a",{soft:true});g.rod([x-1.2,1.3,-3.8],[x+1.2,1.3,-3.8],.05,"#c8d2d8");for(const e of [-1,1]){g.drum(x+e*1.2,.85,-3.8,.12,.9,"#f0483e",{soft:true});g.rod([x+e*.7,0,-3.8],[x+e*.7,1.3,-3.8],.05,"#24304a")}}
   for(const [x,h] of [[-9,2.4],[-6,3],[-3,2.4]]){for(const e of [-1,1])g.rod([x+e*1.2,0,6],[x+e*1.2,h,6],.07,"#ffb52e");g.rod([x-1.2,h,6],[x+1.2,h,6],.06,"#fff1ce")}g.cast("gym",-8,-1.4,0,0);g.cast("gym",2.8,-1.4,0,0);g.cast("gym",-6,7.4,1);g.cast("influencer",6,4,2);for(const [x,z] of [[8,6],[9,7],[8.4,8]])g.put("drum",x,z);
   const b=site(66,56);court(b,15,26,"#ffb52e","#e8694f");hoop(b,0,-14.4,0);hoop(b,0,14.4,Math.PI);b.put("ball",-3,2,0,{size:.32,tint:"#ff8a3c"});b.cast("skater",2,6,4);b.cast("gym",-3,-4,4);b.cast("kid",1,-8,4);stand(b,11.4,0,half,18,3);
@@ -165,7 +154,7 @@ function sundial(k:Tools,site:Kit){
   const d=site(72,90);d.pad(0,0,30,30,"#f7dcc0",4,1,0,28);d.pad(0,0,20,20,"#2fa6a0",6,2,0,28);d.pad(0,0,18.6,18.6,"#fff1ce",4,2.6,0,28);
   d.bit("wedge",0,.6,-1,1,9,11,"#ffb52e",{turn:Math.PI});k.block("ramp",72,89,1.4,11,Math.PI,0,d.level+5.1,9).plain=true;d.drum(0,0,0,3,.6,"#ff6f61",{sides:16});for(let i=0;i<12;i++){const a=i*Math.PI/6;d.box(Math.sin(a)*12,0,Math.cos(a)*12,.9,i%3?.5:1.1,i%3?1.4:2.4,i%3?"#ff9ec0":"#ff6f61",{turn:a})}
   d.sign("SUNDIAL",-16,1.7,0,-half,1.7,"#ff7a4d",1.6,"#fff1ce");for(const z of [-2.4,2.4])d.rod([-16,0,z],[-16,.8,z],.12,"#24304a");palms(d,[[-14,-14],[14,-13],[-14,14],[14,14]]);d.cast("yogi",7,6,0);d.cast("tourist",-7,8,3);d.glow(0,3,8,"#ffc987",16);
-  const t=site(102,84,-half);t.box(0,0,0,9,3,6,"#c07a4a");t.bit("gable",0,3,0,12,2.6,9.4,"#e3b266");t.bit("gable",0,4.6,0,8,2.2,6,"#d99a52");t.bit("shop",0,1,3.04,6.4,1.6,0,"#ffffff",{sides:3});t.box(0,.9,3.5,7,.12,1,"#fff1ce",{soft:true});t.sign("TIKI TOM'S",0,4.1,5,0,1.4,"#ffe08a",2.4,"#b3372f");t.glow(0,3,7,"#ffa850",13);
+  const t=site(102,84,-half);t.box(0,0,0,9,3,6,"#c07a4a");t.bit("gable",0,3,0,12,2.6,9.4,"#e3b266");t.bit("gable",0,4.6,0,8,2.2,6,"#d99a52");t.bit("shop",0,1,3.04,6.4,1.6,0,"#ffffff",{sides:1});t.box(0,.9,3.5,7,.12,1,"#fff1ce",{soft:true});t.sign("TIKI TOM'S",0,4.1,5,0,1.4,"#ffe08a",2.4,"#b3372f");t.glow(0,3,7,"#ffa850",13);
   for(let i=0;i<5;i++)t.put("chair",-3+i*1.5,4.6,Math.PI);for(const [x,z] of [[-7,8],[-1,10],[6,8]])t.put("cafe",x,z);for(const x of [-10,10]){t.rod([x,0,9],[x,2.6,9],.1,"#8a5a3c");t.drum(x,2.6,9,.24,.5,"#ff8a3c",{top:.04,soft:true,glow:240})}t.cast("foodie",-2,6,0,Math.PI);t.cast("surfer",3,5.8,0,Math.PI);t.cast("preacher",-8,12,3);
   k.block("deck",137,62,3.4,24,half,-.6,.75);k.car("jetski",145,58.4,half,"#ffb52e",{y:0});k.car("jetski",146,65.4,half,"#ff7fa5",{y:0});k.car("buggy",92,64,.6,"#2fa6a0");site(92,-1).ramp(0,0,0,8,12,3);
   // Two banks face to face, and nowhere to be until dark.
@@ -183,6 +172,11 @@ function sundial(k:Tools,site:Kit){
 export function shows(k:Tools){
   const site=kit(k),b=site(96,-466,0,1.2);
   for(const e of [-1,1]){b.drum(e*8.6,0,0,.42,6.2,"#fff1ce",{sides:8});b.bit("ball",e*8.6,6.2,0,.6,1.1,0,"#ffe08a",{glow:215});b.box(e*5,0,30,.3,.34,46,e>0?"#ff6f61":"#2fa6a0")}
+  // A real lane: boards, and a gutter on either side.
+  b.box(0,0,21.2,1.02,.06,20.6,"#d9a566",{soft:true});for(const e of [-1,1])b.box(e*.63,0,21.2,.24,.057,20.6,"#3a3d46",{soft:true});
+  // Behind the last row the boards end over a pit, with a hood on top, a padded curtain at the back and a wall on either side.
+  b.box(0,0,10.1,1.6,.035,1.7,"#14161c",{soft:true});b.box(0,0,9.2,2,1.6,.16,"#24304a");b.box(0,.05,9.31,1.6,.8,.1,"#5a1f24",{soft:true});for(const e of [-1,1])b.box(e*.92,0,10.7,.14,1,3.1,"#24304a");
+  b.box(0,.92,10.55,2.1,.7,2.6,"#24304a");for(const y of [.88,1.6])b.box(0,y,10.55,2.16,.07,2.66,"#ffb52e",{soft:true});b.sign("LANE ONE",0,1.26,11.9,0,.42,"#ffe08a",1.6);
   b.box(0,3.1,0,16.4,3,.3,"#24304a",{soft:true});for(const y of [2.95,6.05])b.box(0,y,0,16.8,.2,.5,"#ffb52e",{soft:true});for(const e of [0,Math.PI])b.sign("BOWL",0,4.6,e?-.2:.2,e,2.5,"#ff5f57",2.2);b.glow(0,3,6,"#ffb08a",14);
   const s=site(84,-182,0,1.2),red="#ff6f61",sea="#2fa6a0",milk="#fff1ce";
   s.pad(0,0,24,24,"#f2a77e",6,1,0,24);s.pad(0,0,21,21,milk,6,1.6,0,24);s.pad(0,0,20,20,"#f2a77e",6,2.2,0,24);
@@ -250,14 +244,16 @@ function rooftop(k:Tools,site:Kit){
   for(const e of [-1,1])s.pad(e*2.2,0,1.3,8,red,6,8);s.pad(0,0,3.2,1.3,red,6,8);
   // The frame that holds the letters up.
   for(let x=-14;x<=14;x+=7){s.rod([x,0,-17.4],[x,10.8,-17.4],.12,ink);s.rod([x,0,-15],[x,4,-17.4],.09,ink)}for(const y of [4.1,10.8])s.rod([-14.6,y,-17.4],[14.6,y,-17.4],.1,ink);
-  for(const [x,z,w,d] of [[-13,-12.6,7.4,7],[13,-13.4,7,6],[-12.4,13.4,7.6,6.4],[3.3,15,6.4,4.6]])s.pad(x,z,w,d,"#d98f5c",6,8);
+  for(const [x,z,w,d] of [[-13,-12.6,7.4,7],[13,-13.4,7,6],[-12.4,13.4,7.6,6.4],[3.3,15,6.4,4.6]])s.deck(x,z,w,d,.17,0);
   // Duke, by Duke.
   s.box(0,0,-13.4,2.6,.9,2,ink);s.box(0,.9,-13.4,2.2,.12,1.6,gold,{soft:true,glow:60});s.sign("ME",0,.46,-12.37,0,.6,"#ffe08a",2);
   for(const e of [-1,1]){s.box(e*.3,1,-13.4,.42,1.05,.5,gold,{soft:true,glow:70});s.box(e*.34,1,-13.3,.46,.2,.76,gold,{soft:true,glow:70})}
   s.box(0,2,-13.4,1.3,1.15,.76,gold,{glow:70});s.box(0,2.2,-13,.34,.8,.06,milk,{soft:true,glow:90});s.box(0,3.2,-13.4,.72,.74,.7,gold,{soft:true,glow:80});s.box(0,3.84,-13.44,.84,.26,.84,"#ffe08a",{soft:true,glow:110});s.box(.12,3.98,-13.2,.6,.2,.5,"#ffe08a",{soft:true,glow:110});
   s.rod([.72,3,-13.4],[1.5,4.2,-13],.2,gold,70);s.rod([-.72,3,-13.4],[-1.2,2.45,-13.3],.2,gold,70);s.rod([-1.2,2.45,-13.3],[-.64,2.2,-13],.18,gold,70);
+  // Where the lift comes up.
+  s.box(15.6,0,0,2.6,2.9,3.8,"#7a6250");s.box(15.6,2.9,0,3,.2,4.2,gold,{soft:true,glow:60});for(const e of [-1,1]){s.box(14.28,.02,e*.56,.06,2.4,1.08,"#d8cfc0",{soft:true});s.box(14.26,0,e*1.24,.12,2.6,.2,gold,{soft:true,glow:60})}s.box(14.24,2.5,0,.14,.16,2.7,gold,{soft:true,glow:60});s.box(15,3.1,0,.2,.9,2.4,ink,{soft:true});s.sign("LIFT",14.88,3.56,0,-half,.8,"#ffe08a",2.4);s.glow(12.6,2.4,0,"#ffd08a",9);
   // A tub that glows, a bar that never closes, and somewhere to lie down.
-  s.drum(-13,0,-12.4,2.5,.95,"#b9794c",{sides:14});s.drum(-13,.95,-12.4,2.6,.12,milk,{sides:14,soft:true});s.drum(-13,1.04,-12.4,2.15,.07,"#5fe3ff",{sides:14,soft:true,glow:200});for(let i=0;i<7;i++)s.bit("ball",-13+Math.sin(i*2.4)*(.5+i*.2),1.06,-12.4+Math.cos(i*2.4)*(.5+i*.2),.16+i%3*.05,.26,0,"#e8fbff",{glow:200});s.put("duck",-12.4,-12,.6,{y:1.05,size:.6});s.glow(-13,2,-12.4,"#5fe3ff",11);
+  s.drum(-13,0,-12.4,2.5,.95,"#b9794c",{sides:14});s.drum(-13,.95,-12.4,2.6,.12,milk,{sides:14,soft:true});s.pad(-13,-12.4,4.5,4.5,"#a9ecf2",8,55,0,14);s.put("duck",-12.4,-12,.6,{y:1.05,size:.6});s.glow(-13,2,-12.4,"#5fe3ff",11);
   s.box(-12.4,0,12.6,4.6,1.1,.9,"#7b3f8c");s.box(-12.4,1.1,12.6,4.9,.14,1.2,gold,{soft:true,glow:60});s.box(-12.4,.12,12.1,4.4,.1,.06,"#ff7fc4",{soft:true,glow:230});s.box(-12.4,0,15.1,4.6,2.5,.5,ink);for(const [y,n] of [[1.2,7],[1.9,6]])for(let i=0;i<n;i++)s.box(-12.4+(i-(n-1)/2)*.6,y,14.78,.2,.46,.16,["#5fe3ff","#ff7fc4","#ffe08a","#8ccf5a"][(i+n)%4],{soft:true,glow:190});
   for(let i=-1;i<2;i++){s.drum(-12.4+i*1.4,0,11.2,.12,.7,ink,{sides:6,soft:true});s.drum(-12.4+i*1.4,.7,11.2,.36,.16,red,{sides:10,soft:true})}s.sign("DUKE'S. NOT YOURS.",-12.4,3.1,14.8,Math.PI,.62,"#ffd0e4",2.6,ink);s.glow(-12.4,2.2,12.4,"#ff7fc4",11);
   for(const [x,z,t] of [[12,-14,.1],[14.6,-13.4,-.1],[4.4,15,Math.PI],[2.2,15,Math.PI]] as const)s.put("lounger",x,z,t,{y:0,tint:x>5?teal:red});s.put("parasol",13.3,-15.2,0,{y:0,tint:"#ffb52e"});s.put("parasol",3.3,16.2,0,{y:0,tint:"#ff7fa5"});s.glow(13,2.4,-12,"#ffd08a",9);
@@ -273,7 +269,7 @@ export function extras(k:Tools){
   const j=site(197,200,0,1.2);for(let z=-44;z<62;z+=4){const p=j.at(0,z);wipe(p.x,p.z,5.6)}
   j.pad(0,-24,7,36,"#e8c98f",6,1);j.ramp(0,0,0,8,11,2.6);for(const [i,d] of [20,30,40,50].entries()){j.pad(0,5.5+d,9,.6,i%2?milk:red,6,2);for(const e of [-1,1]){j.rod([e*5.2,0,5.5+d],[e*5.2,1.3,5.5+d],.06,ink);j.sign(String(d),e*5.2,1.5,5.5+d,Math.PI,.8,ink,.6,gold,{wide:1.2})}}
   for(const e of [-1,1]){j.rod([e*5.4,0,-9],[e*5.4,5.6,-9],.14,sea);j.bit("ball",e*5.4,5.6,-9,.3,.6,0,gold,{glow:200})}j.box(0,4.3,-9,11,1.3,.2,sea,{soft:true});for(const e of [0,Math.PI])j.sign("LONG JUMP",0,4.95,e?-9.14:-8.86,e,1.05,milk,1.6);
-  j.car("moto",-2.4,-39,0,sun);j.car("buggy",2.2,-40,0,red);tally(k,j,"air",8.6,-11,Math.PI,sea);k.spot("jump",197,163,0,1.2);j.hide(0,37,.6);j.cast("retiree",7.4,24,0,-half);j.cast("kid",-7.2,31,4);j.cast("influencer",7.8,-3,0,-half);j.glow(0,3,-9,"#ffd28e",11);
+  j.car("moto",-.6,-39,0,sun);j.car("buggy",2.8,-40,0,red);tally(k,j,"air",8.6,-11,Math.PI,sea);k.spot("jump",197,163,0,1.2);j.hide(0,37,.6);j.cast("retiree",7.4,24,0,-half);j.cast("kid",-7.2,31,4);j.cast("influencer",7.8,-3,0,-half);j.glow(0,3,-9,"#ffd28e",11);
   // Castle cup: the big one has a way up, the small ones have a short future.
   const c=site(195,287,-half,1.2);wipe(195,287,14);c.drum(0,0,0,3.4,2.2,"#e9c885",{sides:10,top:3.1});c.drum(0,2.2,0,1.9,1.1,"#f3dca6",{sides:10});c.drum(0,3.3,0,2.1,.24,"#e9c885",{sides:10,soft:true});
   for(const a of [-1,1])for(const b of [-1,1]){c.drum(a*3.1,0,b*3.1,.95,2.9,pale,{sides:8});c.drum(a*3.1,2.9,b*3.1,1.15,1.3,red,{sides:8,top:.05,soft:true});c.rod([a*3.1,4.1,b*3.1],[a*3.1,5.2,b*3.1],.04,milk);c.box(a*3.1+.4,4.8,b*3.1,.8,.4,.04,a*b>0?sun:sea,{soft:true})}
@@ -289,10 +285,10 @@ export function extras(k:Tools){
   const f=site(192,322,0,.9);f.car("jetski",7,4,half,sun,{y:0});f.hide(0,0);f.put("flamingo",1.4,.6,.4);f.put("flamingo",-1.2,.9,-.5);
   // Up on the kerb, over the ramp, box at the end of the flight.
   for(const [x,z,yaw] of [[16.1,-222,0],[16.1,284,0],[-98,416,0],[-207.6,-378,0],[-393.8,364,.27],[8.6,-526.5,-2.42],[-399.6,104,.1],[-70,543.8,1.54],[401.4,-32.8,2.44]]){const s=site(...aside(x,z,2.6),yaw);for(const d of [-6,0,6,12,17]){const p=s.at(0,d);wipe(p.x,p.z,2.4)}s.ramp(0,0,0,3.4,5.2,1.35);s.hide(0,13,2.2);for(const e of [-1,1])s.put("cone",e*2.1,-2.8)}
-  for(const [i,[x,z]] of [[16.4,-95.2],[16.4,-138],[16.4,462],[39.6,-430],[-98,-397],[-207.6,-474],[-397.4,-14],[-406.4,236],[-337,-530],[-17,-308],[-32,-39.6],[113.4,-412],[124,-231],[-300.5,-105],[-196.6,-38.8],[-289,-33.8],[-338,-173],[-215.4,-174.6],[-374.8,-98],[-290.6,-187.4],[-218.5,-41],[-170,-96.2],[-295.8,-137],[-246.4,-144.6],[-98,-147],[-82,214],[-357,-428],[-401.4,163],[16.4,80],[16.4,-340],[-201.5,3],[-271.4,24],[-237,-428],[-38,221.2]].entries()){
+  for(const [i,[x,z]] of [[16.4,-95.2],[16.4,-138],[16.4,462],[39.6,-430],[-98,-397],[-207.6,-474],[-397.4,-14],[-406.4,236],[-337,-530],[-17,-308],[-32,-39.6],[113.4,-412],[124,-231],[-300.5,-105],[-196.6,-38.8],[-289,-33.8],[-338,-173],[-215.4,-174.6],[-374.8,-98],[-290.6,-187.4],[-218.5,-41],[-170,-96.2],[-307,-143],[-246.4,-144.6],[-98,-147],[-82,214],[-357,-428],[-401.4,163],[16.4,80],[16.4,-340],[-201.5,3],[-271.4,24],[-237,-428],[-38,221.2]].entries()){
     const s=site(...aside(x,z,2),i);wipe(s.at(0,0).x,s.at(0,0).z,1.6);if(i%3===0){s.box(0,0,0,1.5,1,1.5,"#d99a62");s.box(0,.4,0,1.56,.16,1.56,"#c07a4a",{soft:true});s.hide(0,0,1);s.put("crate",1.6,.4,.3)}else{s.hide(0,0);if(i%3===1){s.put("flower",1.5,0);s.put("flower",-1.5,0)}else{s.put("cone",1.2,.5);s.put("cone",-1.1,.7);s.put("cone",0,-1.3)}}
   }
-  for(const [m,x,z,yaw,tint] of [["moto",16.4,-385,.2,red],["bmx",16.4,36,.3,sun],["bmx",16.4,400,-.2,sea],["moto",-98,123,.1,"#9a6be0"],["bmx",-98,468,.4,red],["moto",-416.6,-394,-.1,sun],["bmx",-320,1.4,1.2,"#4fe3ff"],["moto",-182.4,-563.1,-1.5,sea],["bmx",12,221.1,-1.5,red],["bmx",16.4,166,.2,sun]] as const){const p=aside(x,z,1.4);wipe(...p,1.8);k.car(m,...p,yaw,tint)}
+  for(const [m,x,z,yaw,tint] of [["moto",16.4,-385,.2,red],["bmx",16.4,36,.3,sun],["bmx",16.4,400,-.2,sea],["moto",-98,123,.1,"#2a9d8f"],["bmx",-98,468,.4,red],["moto",-416.6,-394,-.1,sun],["bmx",-320,1.4,1.2,"#4fe3ff"],["moto",-185.4,-563.1,-1.5,sea],["bmx",12,221.1,-1.5,red],["bmx",16.4,166,.2,sun]] as const){const p=aside(x,z,1.4);wipe(...p,1.8);k.car(m,...p,yaw,tint)}
   // Someone's whole holiday, one lay-by at a time.
   const h=site(-424.5,-267,half);wipe(-424.5,-267,7);h.car("camper",-3.4,0,0,"#33a7a0");h.put("cafe",1.6,.6);h.put("chair",.2,1.4,2);h.put("chair",3,1.2,-2);h.cast("retiree",.4,2.4,0,2);h.rod([2.6,.1,-2.4],[3.6,.3,-2],.12,"#8a5a3c");h.rod([3.4,.1,-2.6],[2.8,.3,-1.8],.12,"#8a5a3c");h.bit("ball",3.1,.2,-2.2,.3,.7,0,"#ff9a4a",{glow:250});h.glow(3.1,.8,-2.2,"#ff9a4a",9);h.hide(4.6,1);
   const v=site(-122,-564,0);wipe(-122,-564,6);v.car("pickup",-3,0,half,red);v.put("stall",2.6,0);for(let i=0;i<5;i++)v.put("melon",.6+i*.8,1.7+(i%2)*.4);v.sign("MELONS. MOSTLY.",2.6,3,.5,0,.7,ink,.6,"#9ad16a",{wide:4.4});for(const x of [1.1,4.1])v.rod([x,0,.4],[x,3.4,.4],.06,ink);v.cast("foodie",3,2.6,0,Math.PI);v.hide(6,.6);
@@ -301,13 +297,13 @@ export function extras(k:Tools){
   const b=site(190,-243.9,Math.PI,k.tracks.find(t=>t.way.id==="pier")!.y[40]);wipe(b.at(0,0).x,b.at(0,0).z,4);b.pad(0,0,6,3.4,red,6,2);b.put("speaker",-2.7,-.8,.3,{y:0});b.put("speaker",2.7,-.8,-.3,{y:0});b.put("drum",-.9,-.6,0,{tint:sun,y:0});b.put("drum",.1,-.8,0,{tint:milk,y:0});b.cast("dancer",1.4,-.2,0,0,0);b.cast("mime",-1.8,.3,0,0,0);b.hide(3.9,.6);b.glow(0,2.6,0,"#ff9ec0",10);
   // The best seat for the jump over the pier.
   site(103,-252.4,Math.PI,b.level).cast("influencer",0,0,0,0,0);
-  tally(k,site(88,-430,0,1.2),"bowl",0,0,0,red);tally(k,site(75.2,-178.6,0,1.2),"box",0,0,-half,sea);tally(k,site(43.6,-484),"flat",0,0,Math.PI,sun);tally(k,site(122,-264),"buoy",0,0,-half,"#3a6fd0");tally(k,site(468,-114),"sky",0,0,half,"#9a6be0");
-  k.spot("flat",28,-496,0,1.2);k.spot("buoys",128,-272,half);
+  tally(k,site(88,-430,0,1.2),"bowl",0,0,0,red);tally(k,site(75.2,-178.6,0,1.2),"box",0,0,-half,sea);tally(k,site(43.6,-484),"flat",0,0,Math.PI,sun);tally(k,site(124,381.6),"buoy",0,0,Math.PI,"#3a6fd0");tally(k,site(468,-114),"sky",0,0,half,"#9a6be0");
+  k.spot("flat",28,-496,0,1.2);k.spot("buoys",108,392,0);
 }
 // Crown Tower's front garden, tiled like a chessboard and gold wherever it can be.
 function plaza(site:Kit){
   const s=site(71.5,175.5);s.pad(0,0,56,84,"#f4d9bd",4);s.pad(0,-30,30,18,"#fff1ce",6,1.6);s.pad(0,-30,28.6,16.6,"#f4d9bd",4,2.2);
-  for(const e of [-1,1]){s.pool(0,e*31.5,13,13,18,3);s.drum(0,0,e*31.5,2,1.1,"#fff1ce",{sides:14});s.drum(0,1.1,e*31.5,.5,1.8,"#fff1ce");s.drum(0,2.9,e*31.5,1.7,.3,"#ffd873",{sides:14});if(e>0){s.drum(0,3.2,e*31.5,.3,1.4,"#fff1ce");s.drum(0,4.6,e*31.5,.9,.24,"#ffd873");s.drum(0,4.8,e*31.5,.18,1.6,"#d8f4ff",{top:.5,soft:true,glow:120})}for(const x of [-20,20]){s.rod([x,0,e*38],[x,11,e*38],.12,"#fff1ce");s.box(x+1.4,8.8,e*38,2.7,1.8,.06,e>0?"#ff6f61":"#2fa6a0",{soft:true});s.box(x,10.9,e*38,.4,.4,.4,"#ffd873",{soft:true,glow:180})}s.glow(0,2,e*27,"#ffd28e",14)}
+  for(const e of [-1,1]){s.pool(0,e*31.5,13,13,18,3,true);s.drum(0,0,e*31.5,2,1.1,"#fff1ce",{sides:14});s.drum(0,1.1,e*31.5,.5,1.8,"#fff1ce");s.drum(0,2.9,e*31.5,1.7,.3,"#ffd873",{sides:14});if(e>0){s.drum(0,3.2,e*31.5,.3,1.4,"#fff1ce");s.drum(0,4.6,e*31.5,.9,.24,"#ffd873");}for(const x of [-20,20]){s.rod([x,0,e*38],[x,11,e*38],.12,"#fff1ce");s.box(x+1.4,8.8,e*38,2.7,1.8,.06,e>0?"#ff6f61":"#2fa6a0",{soft:true});s.box(x,10.9,e*38,.4,.4,.4,"#ffd873",{soft:true,glow:180})}s.glow(0,2,e*27,"#ffd28e",14)}
   // Duke, larger than life, which is how he asked for it.
   const d=site(71.5,144,Math.PI);d.drum(0,3.2,0,1.3,1,"#fff1ce",{soft:true});for(const e of [-1,1]){d.box(e*.42,4.2,0,.6,1.9,.7,"#e2a52e",{soft:true});d.rod([e*.9,7.5,0],[e*2.1,9.4,.1],.3,"#ffc22e")}d.box(0,6.1,0,1.7,2,.95,"#ffc22e",{soft:true});d.bit("ball",0,8.1,.05,.7,1.4,0,"#ffd873");d.box(0,9.1,-.05,1.1,.45,1.2,"#ffe9a8",{soft:true});d.box(0,8.8,.7,.95,.22,.12,"#24304a",{soft:true});d.sign("MODEST",0,2.35,.75,0,.62,"#24304a",.6,"#ffd873");
   for(const x of [-24,24])for(const e of [-1,1])hedges(s,x,e*24,x,e*36);for(const [x,z] of [[-12,-38],[12,-38],[-12,38],[12,38]])s.put("flower",x,z,0,{size:1.2});palms(s,[[-25,-39],[25,-39],[-25,39],[25,39],[25,0],[25,14],[25,-14]]);
@@ -362,7 +358,7 @@ export function tops(k:Tools,list:Building[]){
     else if(kind===3){for(const z of [-.1,.12,.32])line(s,-w*.36,z*d,w*.2,z*d);s.put("chair",w*.3,d*.2,1)}
     else if(kind===4){for(let i=0;i<Math.min(4,Math.floor(d/3.4));i++)for(const a of [-.22,.12])s.bit("wedge",a*w,.05,d*.38-i*3,w*.28,1,1.7,"#2f5fb0");cooler(s,x,hz+.6)}
     else{cooler(s,x,-d*.2);cooler(s,x+q*3.4,-d*.2);s.box(x,.1,d*.12,.7,.7,d*.4,"#9fb0b8",{soft:true});s.rod([x,0,d*.38],[x,6.5,d*.38],.07,"#d5563f");s.box(x,6.4,d*.38,.3,.3,.3,"#ff3b2f",{soft:true,glow:240})}
-    for(const a of [.3,.42])s.drum(-q*w*a,0,d*.42,.28,.7,"#9fb0b8",{top:.36,sides:7,soft:true});
+    for(const a of [.3,.42]){s.drum(-q*w*a,0,d*.42,.34,.12,"#6d767c",{sides:8,soft:true});s.drum(-q*w*a,.1,d*.42,.2,.62,"#b9c0c2",{sides:8,soft:true});s.drum(-q*w*a,.72,d*.42,.42,.2,"#a9b1b4",{top:.12,sides:10,soft:true})}
   }
 }
 // Gull Gas and the Flamingo Motel, on the first corner off the beach.
@@ -413,7 +409,7 @@ function drivein(k:Tools,site:Kit){
   s.bit("mural",0,3.7,-30.42,29.6,13,0,"#ffffff",{sides:4,glow:150});s.sign("STARLITE",0,18.6,-31,0,2.6,"#ff5fa8",3);s.bit("mural",0,3.2,-31.56,30,14,0,"#ffffff",{sides:0,turn:Math.PI});s.glow(0,7,-22,"#9fc4ff",26);
   const models=["sedan","convertible","wagon","pickup","coupe","hatch","camper","van"];let n=0;
   for(let r=0;r<3;r++)for(let i=0;i<7;i++){const x=(i-3)*9.6+(r%2?4.8:0),z=-14+r*12;if(x>33)continue;s.pad(x,z+3.4,.16,6.4,"#fff4e0",6,2);s.put("speaker",x,z);if((i*3+r*5)%4<2&&Math.abs(x)>3)s.car(models[n++%8],x+4.3,z+3.4,Math.PI)}
-  s.ramp(0,30,Math.PI,8,13,3.6);s.box(-20,0,30,13,3.6,7,"#ffb52e");s.box(-20,3.6,30,14,.5,8,"#fff1ce");s.bit("shop",-20,1,26.44,9,2,0,"#ffffff",{sides:3,turn:Math.PI});s.sign("POPCORN",-20,5.1,26.6,Math.PI,1.5,"#fff0c2",2.4,"#b3372f");s.glow(-20,3,24,"#ffb35a",11);s.box(20,0,31,4,3.4,4,"#5d5f70");s.box(20,2.3,28.9,.5,.5,.3,"#fff1ce",{glow:250,soft:true});
+  s.ramp(0,30,Math.PI,8,13,3.6);s.box(-20,0,30,13,3.6,7,"#ffb52e");s.box(-20,3.6,30,14,.5,8,"#fff1ce");s.bit("shop",-20,1,26.44,9,2,0,"#ffffff",{sides:1,turn:Math.PI});s.sign("POPCORN",-20,5.1,26.6,Math.PI,1.5,"#fff0c2",2.4,"#b3372f");s.glow(-20,3,24,"#ffb35a",11);s.box(20,0,31,4,3.4,4,"#5d5f70");s.box(20,2.3,28.9,.5,.5,.3,"#fff1ce",{glow:250,soft:true});
   for(const x of [-9,9])s.box(x,0,38,.5,7,.5,"#2fa6a0");s.box(0,6.6,38,19,2.2,.6,"#24304a",{soft:true});for(const e of [0,Math.PI])s.sign("DRIVE-IN",0,7.7,38+(e?-.36:.36),e,1.6,"#4fe3ff",2.8);
   for(let i=0;i<5;i++)s.put(i%2?"cafe":"bin",-28+i*3.4,23.6);hedges(s,-37,-30,-37,30,2.6);palms(s,[[28,34],[-34,34],[35,-26],[35,10]]);s.cast("foodie",-17,24,1,0);s.cast("dancer",8,16,0,0);s.cast("mime",-4,-20,2);s.hide(9,-30.9,17.5);
   const p=site(-248,72);p.pool(0,-4,34,26,14);p.box(0,.02,-4,3,.5,30,"#d99a62");for(const e of [-1,1])p.rail(e*1.4,-4,26,0,.5);for(const [x,z] of [[-9,-7],[-6,0],[8,-9],[10,1],[-11,2]])p.put("duck",x,z,x,{size:.55+Math.abs(z)*.05});
@@ -436,7 +432,7 @@ function lots(k:Tools,site:Kit){
   truck(site,-172,331,Math.PI,"SOUP DREAMS","#ff6f61","#24304a");truck(site,-152,331,Math.PI,"WOK STAR","#2fa6a0","#ffb52e");truck(site,-120,331,Math.PI,"DR. DONUT","#ff9ec0","#6a3b7c");
   for(let i=0;i<8;i++)s.put(i%3===2?"flower":"cafe",-38+i*10.6,26+(i%2)*4);for(const x of [-42,-14,14,42])s.rod([x,0,24],[x,5,24],.1,"#24304a");for(let i=0;i<3;i++){s.wire([-42+i*28,5,24],[-14+i*28,5,24]);s.wire([-42+i*28,5,24],[-14+i*28,5,24.2],"#ff9ec0")}s.cast("foodie",-10,30,3);s.cast("suit",4,28,3);s.cast("tourist",24,31,3);s.cast("kid",-30,28,4);
   const b=site(-170,257);b.pad(0,0,17,22,"#2fa6a0",6,1.6);b.pad(0,0,15,20,"#5a86c9",6,2.4);hoop(b,0,-10.4,0);b.put("ball",2,2,0,{size:.32,tint:"#ff8a3c"});b.cast("gym",1,-3,3);b.cast("skater",-3,4,3);
-  const t=site(-120,257);for(let i=0;i<4;i++)t.pad(-10+i*6.6,0,.16,12,"#fff4e0",6,2);t.car("taxi",-6.6,0,0,"#ffb52e");t.car("taxi",0,1,0,"#ffb52e");t.car("van",6.6,-1,Math.PI,"#fff1ce");t.box(13.4,0,0,3,3,9,"#ffb52e");t.sign("TAXI!",11.8,3.9,0,-half,1.3,"#24304a",.6,"#ffd34a");t.ramp(-12,-2,Math.PI,5,9,2.6);t.put("tree",16,-10);for(const [x,z] of [[-14,-11],[-12.8,-11],[-13.4,-10]])t.put("crate",x,z);palms(s,[[-40,38],[40,40],[-40,-42],[42,-40]]);
+  const t=site(-120,257);for(let i=0;i<4;i++)t.pad(-10+i*6.6,0,.16,12,"#fff4e0",6,2);t.car("taxi",-6.6,0,Math.PI,"#ffb52e");t.car("taxi",0,1,Math.PI,"#f4efe2");t.car("van",6.6,-1,Math.PI,"#fff1ce");t.box(13.4,0,0,3,3,9,"#ffb52e");t.sign("TAXI!",11.8,3.9,0,-half,1.3,"#24304a",.6,"#ffd34a");t.ramp(-12,-2,Math.PI,5,9,2.6);t.put("tree",16,-10);for(const [x,z] of [[-14,-11],[-12.8,-11],[-13.4,-10]])t.put("crate",x,z);palms(s,[[-40,38],[40,40],[-40,-42],[42,-40]]);
 }
 // The working end of town: a crane, a maze of boxes and the water tower everyone steers by.
 function works(k:Tools,site:Kit){
@@ -462,9 +458,9 @@ function yard(site:Kit){
 }
 // The quay: mosaic underfoot, today's catch on ice and yesterday's boats in the racks.
 function marina(k:Tools,site:Kit){
-  k.soil(5,40,476,180,600);k.claim(43,358,168,392);k.claim(42,356,66,472);const s=site(105,373);s.pad(0,.5,124,20,"#f8e9cc",3);s.deck(52,1,20,21,0,-3);s.pad(-52,42,18,104,"#f8e9cc",3);
+  k.soil(5,40,464,180,600);k.claim(43,358,168,392);k.claim(42,356,66,472);const s=site(105,373);s.pad(0,.5,124,20,"#f8e9cc",3);s.deck(52,1,20,21,0,-3);s.pad(-52,42,18,104,"#f8e9cc",3);
   for(let i=0;i<5;i++){const x=-30+i*9;s.put("stall",x,-4,Math.PI,{tint:["#2fa6a0","#ff6f61","#ffb52e"][i%3]});s.put("crate",x+2.6,-4.4);s.put("melon",x+2.6,-4.4,0,{y:.9})}for(const x of [-34,-17.2,-6.8,10])s.rod([x,0,-5.95],[x,5.6,-5.95],.12,"#24304a");s.sign("FISH MARKET",-12,5,-6,Math.PI,1.7,"#4fe3ff",2.4,"#24304a");s.sign("FISH MARKET",-12,5,-5.9,0,1.7,"#4fe3ff",2.4,"#24304a");s.wire([-34,5.4,-5],[10,5.4,-5]);
-  const r=site(150,368,Math.PI);r.box(0,0,0,18,4.4,9,"#ff6f61");r.bit("gable",0,4.4,0,20,3,11,"#fff1ce");r.bit("shop",0,.6,4.54,13,2.6,0,"#ffffff",{sides:3});r.sign("THE SALTY PELICAN",0,5.2,5.7,0,1.3,"#ffe08a",2.4,"#24304a");r.glow(0,3,8,"#ffb35a",12);for(const x of [-6,0,6])r.put("cafe",x,-7.4);
+  const r=site(150,368,Math.PI);r.box(0,0,0,18,4.4,9,"#ff6f61");r.bit("gable",0,4.4,0,20,3,11,"#fff1ce");r.bit("shop",0,.6,4.54,13,2.6,0,"#ffffff",{sides:1});r.sign("THE SALTY PELICAN",0,5.2,5.7,0,1.3,"#ffe08a",2.4,"#24304a");r.glow(0,3,8,"#ffb35a",12);for(const x of [-6,0,6])r.put("cafe",x,-7.4);
   // Hulls stacked three high.
   const h=site(52,436);for(const z of [-9,9]){for(const x of [-3.4,3.4])h.box(x,0,z,.4,8.4,.4,"#3a6fd0");h.box(0,8.4,z,7.6,.4,.6,"#3a6fd0")}for(let i=0;i<3;i++){h.box(0,.6+i*2.7,0,2.8,1,14,["#fff7e8","#ff6f61","#2fa6a0"][i]);h.bit("wedge",0,.6+i*2.7,8.6,2.8,1,3.2,["#fff7e8","#ff6f61","#2fa6a0"][i]);h.box(0,1.6+i*2.7,-2,1.7,.8,4,"#24506e",{soft:true})}{const p=h.at(0,8.4);k.block("wall",p.x,p.z,2.8,2.8,0,0,h.level+7)}
   for(let z=0;z<9;z++)site(49,372+z*11).put(["palm","bench","lamp"][z%3] as PropKind,z===5||z===6?-4:0,0,half);palms(s,[[-46,5],[-20,6],[6,6],[32,6],[58,5]]);for(const x of [-34,-8,18])s.put("bench",x,7,0);s.put("flower",30,-5);s.put("flower",22,-5);
@@ -475,9 +471,9 @@ function marina(k:Tools,site:Kit){
 // Lantern Key: a control tower, a lounge under thatch and a balloon you can see from the pier.
 function island(site:Kit){
   const s=site(428,-92);s.drum(0,0,0,2.6,9,"#fff4e0",{top:2.1});for(const y of [2.4,5.4])s.drum(0,y,0,2.6-y*.05,.8,"#ff6f61",{soft:true});s.drum(0,9,0,3.7,.5,"#24304a");s.drum(0,9.5,0,3.2,2.3,"#24506e",{top:3.6,glow:20});s.drum(0,11.8,0,4,.5,"#ff6f61");s.rod([0,12.3,0],[0,15.5,0],.08,"#24304a");s.box(0,15.5,0,.4,.4,.4,"#ff3b2f",{soft:true,glow:250});s.glow(0,10,5,"#8fd8ff",14);
-  const l=site(440,6,half);l.pad(0,4,26,22,"#d99a62",2);l.box(0,0,-3,12,3,6,"#2fa6a0");l.bit("gable",0,3,-2,15,3.2,11,"#e3b266");l.bit("gable",0,5,-2,10,2.4,7,"#d99a52");l.bit("shop",0,.9,.04,9,1.7,0,"#ffffff",{sides:3});l.sign("LANTERN LOUNGE",0,4.6,4,0,1.4,"#ffe08a",2.4,"#24304a");l.glow(0,3,6,"#ffa850",14);for(const [x,z] of [[-8,6],[-2,8],[5,6],[9,10]])l.put("cafe",x,z);for(const x of [-12,12]){l.rod([x,0,13],[x,4,13],.1,"#8a5a3c");l.wire([x,4,13],[x/2,3.4,3])}l.wire([-12,4,13],[12,4,13]);l.cast("dancer",0,10,0);l.cast("tourist",-6,9,3);l.cast("influencer",7,8,2);l.cast("mime",3,12,2);
+  const l=site(440,6,half);l.pad(0,4,26,22,"#d99a62",2);l.box(0,0,-3,12,3,6,"#2fa6a0");l.bit("gable",0,3,-2,15,3.2,11,"#e3b266");l.bit("gable",0,5,-2,10,2.4,7,"#d99a52");l.bit("shop",0,.9,.04,9,1.7,0,"#ffffff",{sides:1});l.sign("LANTERN LOUNGE",0,4.6,4,0,1.4,"#ffe08a",2.4,"#24304a");l.glow(0,3,6,"#ffa850",14);for(const [x,z] of [[-8,6],[-2,8],[5,6],[9,10]])l.put("cafe",x,z);for(const x of [-12,12]){l.rod([x,0,13],[x,4,13],.1,"#8a5a3c");l.wire([x,4,13],[x/2,3.4,3])}l.wire([-12,4,13],[12,4,13]);l.cast("dancer",0,10,0);l.cast("tourist",-6,9,3);l.cast("influencer",7,8,2);l.cast("mime",3,12,2);
   // Tethered, for now.
-  const b=site(400,34);b.box(0,2.2,0,2,1.3,2,"#c07a4a");for(const x of [-1,1])for(const z of [-1,1])b.rod([x*.9,3.4,z*.9],[x*2,7.4,z*2],.04,"#24304a");b.drum(0,7.2,0,1.8,5,"#ff6f61",{top:6.2,soft:true,sides:14,glow:30});b.drum(0,12.2,0,6.2,3.4,"#fff1ce",{top:6.6,soft:true,sides:14,glow:30});b.drum(0,15.6,0,6.6,3,"#ffb52e",{top:5,soft:true,sides:14,glow:30});b.drum(0,18.6,0,5,2,"#2fa6a0",{top:1,soft:true,sides:14,glow:30});for(const [x,z] of [[-4,-4],[4,-4],[0,5]]){b.rod([0,2.4,0],[x,0,z],.04,"#24304a");b.box(x,0,z,.5,.5,.5,"#3c4058")}b.cast("tourist",3,4,2);b.hide(0,0,3.6);b.ramp(9,0,-half,5,9,2.8);
+  const b=site(400,34);b.box(0,2.2,0,2,1.3,2,"#c07a4a");for(const x of [-1,1])for(const z of [-1,1])b.rod([x*.9,3.4,z*.9],[x*1.2,7.3,z*1.2],.04,"#24304a");b.drum(0,7.2,0,1.8,5,"#ff6f61",{top:6.2,soft:true,sides:14,glow:30});b.drum(0,12.2,0,6.2,3.4,"#fff1ce",{top:6.6,soft:true,sides:14,glow:30});b.drum(0,15.6,0,6.6,3,"#ffb52e",{top:5,soft:true,sides:14,glow:30});b.drum(0,18.6,0,5,2,"#2fa6a0",{top:1,soft:true,sides:14,glow:30});for(const [x,z] of [[-4,-4],[4,-4],[0,5]]){b.rod([0,2.4,0],[x,0,z],.04,"#24304a");b.box(x,0,z,.5,.5,.5,"#3c4058")}b.cast("tourist",3,4,2);b.hide(0,0,3.6);b.ramp(9,0,-half,5,9,2.8);
   const w=site(496,-88);w.rod([0,0,0],[0,6,0],.1,"#fff1ce");for(let i=0;i<4;i++)w.drum(.5+i*.9,5.4-i*.12,0,.5-i*.07,.7,i%2?"#fff7e8":"#ff6f61",{soft:true});const c=site(462,82);c.drum(0,0,0,.9,.3,"#6d625c");c.drum(0,.3,0,.5,1.3,"#ff8a3c",{top:.05,soft:true,glow:245});c.glow(0,1.4,0,"#ff8a3c",14);for(let i=0;i<4;i++){const a=i*1.57+.5;c.box(Math.sin(a)*3.2,0,Math.cos(a)*3.2,2.6,.5,.6,"#8a5a3c",{turn:a})}for(const x of [-7,7])c.bit("gable",x,0,-4,3.6,2.6,4.4,x<0?"#ffb52e":"#ff9ec0");c.cast("surfer",2,4,1);c.cast("retiree",-3,3.6,0,2.4);
 }
 // The long way round: a desert highway with something daft on the shoulder every few seconds.
@@ -514,6 +510,8 @@ function kink(k:Tools,site:Kit){
   jump(1622,true);
   const w=side(1690,-23);mark(1690,18);w.rod([0,9.6,-13],[0,9.9,8],.5,"#fff4e0");w.rod([0,9.9,8],[0,1.2,17],.44,"#fff4e0");for(let i=0;i<7;i++){const z=-12+i*3.4,q=5.4-Math.abs(i-2)*.5;for(const e of [-1,1]){w.rod([0,9.6,z],[e*q,7,z],.34,"#fff4e0");w.rod([e*q,7,z],[e*q,0,z+.3],.3,"#f0e0c4");const p=w.at(e*q,z);k.block("wall",p.x,p.z,.5,.5,w.yaw,0,8).plain=true}}w.bit("ball",0,.2,-17.4,3.4,5.4,0,"#fff4e0",{sides:8});for(const e of [-1,1])w.bit("ball",e*2.3,2.6,-19.6,.8,1.4,0,"#24304a");w.hide(0,-4);
   bill(1748,"END OF ROAD. KIDDING.","#1f6f73","#ffe08a");
+  // Where the shore road stops being straight, a rail and arrows say so before the sand does.
+  for(let i=0;i<9;i++){const s=side(t.length-92+i*8,-13.4);s.box(0,.42,0,.09,.34,6.6,"#d9dde0",{soft:true});k.block("wall",s.at(0,0).x,s.at(0,0).z,.24,7.4,s.yaw,s.level-1,s.level+.9);for(const z of [-2.6,0,2.6])s.box(-.1,0,z,.14,.72,.14,"#8f979c",{soft:true});if(i%2)continue;const b=side(t.length-92+i*8,-14.6);for(const z of [-.8,.8])b.box(0,0,z,.1,1.5,.1,"#8f979c",{soft:true});b.box(0,1.1,0,.08,1.15,2.3,"#24304a",{soft:true});for(const z of [-.55,.35])for(const e of [-1,1])b.rod([.06,1.68,z-.32],[.06,1.68+e*.46,z+.2],.075,"#ffd34a",90)}
   // Cactus and rubbish everywhere else, nothing a car running wide cannot knock over.
   for(let at=70,i=0;at<t.length-50;at+=13,i++)for(const e of [-1,1]){
     const near=taken.some(([a,b])=>at>a-3&&at<b+3);if(e<0&&near||e>0&&i%2)continue;
@@ -543,7 +541,7 @@ export function squares(k:Tools,buildings:Building[]){
   // Chess with bowling pins, for whoever has the afternoon.
   const c=site(-177,171);c.pad(0,0,13,13,milk,4);for(const e of [-1,1])for(let i=0;i<4;i++)c.put("pin",i*3-4.5,e*(5-i%2*2.4),0,{size:i===2?.66:.48,tint:e>0?"#fff7e8":"#3c4058"});c.cast("retiree",-7.6,1,0,half);c.cast("retiree",7.6,-1,0,-half);lay(c,[["bench",0,7.6,Math.PI],["cafe",18,0],["cafe",24,2],["cafe",30,0],["flower",13,1],["flower",36,1],["palm",40,-2],["bench",24,-4]]);
   // The fountain: one ramp up, one down, and a gold hoop over the wet part.
-  const f=site(-114,184);f.pad(0,0,30,64,"#f4d9bd",4);f.pool(0,0,15,15,18,3);for(let i=0;i<7;i++){const a=i*Math.PI/3,r=i<6?4.6:0;f.drum(Math.sin(a)*r,.1,Math.cos(a)*r,.12,i<6?1.9:3.2,"#d8f4ff",{top:.42,sides:7,soft:true,glow:110})}
+  const f=site(-114,184);f.pad(0,0,30,64,"#f4d9bd",4);f.pool(0,0,15,15,18,3);
   for(const e of [-1,1])f.ramp(0,e*17,e>0?Math.PI:0,6.4,9,2.3);const ring=(s:Site,r:number,y:number,w:number,n:number,to:number,color:(i:number)=>string)=>{for(let i=0;i<n;i++){const a=i/n*to-to/2,b=(i+1)/n*to-to/2;s.rod([Math.sin(a)*r,y+Math.cos(a)*r,0],[Math.sin(b)*r,y+Math.cos(b)*r,0],w,color(i))}};
   ring(f,4,5.3,.2,14,Math.PI*2,()=>"#ffd873");for(const e of [-1,1])f.rod([e*7,0,0],[e*4,5.3,0],.12,milk);f.hide(0,0,4);f.glow(0,4,0,"#ffe0a0",14);
   for(const e of [-1,1]){lay(f,[["palm",e*12,-20],["palm",e*12,20],["bench",e*10,-6,-e*half],["bench",e*10,6,-e*half],["flower",e*11,0],["cafe",e*11,30]]);hedges(f,e*13.6,9,e*13.6,17)}lay(f,[["cafe",-10,-32],["flower",10,-34],["palm",-13,-45]]);f.cast("influencer",9.4,2.4,0,-half);f.cast("kid",-9,-1,3);
@@ -559,9 +557,9 @@ export function squares(k:Tools,buildings:Building[]){
   const p=site(-286,80);for(let i=0;i<5;i++){p.pad(i*4-8,-3,2.2,30,"#c08a62",0,1);row(p,"melon",7,i*4-8,-16,0,4.4,{size:1.6,tint:"#6bbf59"})}p.ramp(0,21,Math.PI,6,8,1.9);p.rod([10.6,0,-4],[10.6,3.2,-4],.12,"#8a5a3c");p.rod([9,2.2,-4],[12.2,2.2,-4],.1,"#8a5a3c");p.bit("ball",10.6,3.5,-4,.45,.9,0,sun);p.bit("drum",10.6,4,-4,.8,.16,.8,ink);p.box(10.6,1.4,-4,1.1,1.1,.3,red,{soft:true});
   p.car("pickup",-13,6,.2,sea);p.put("stall",-12.4,14,-half);p.sign("PICK YOUR OWN",-12.4,3,14,half,.8,ink,.6,"#9ad16a",{wide:5});lay(p,[["crate",-12.6,17],["barrel",-13,11.6],["tree",13,8],["flower",9,20]]);p.cast("retiree",-10.4,14,0,half);p.cast("kid",-6,-8,4);
   // Low and slow: a line of paintwork, and a gap exactly four cars wide.
-  const v=site(-15,262);v.pad(0,0,62,44,"#77727c",1);for(const z of [-21,21])v.pad(0,z,60,.5,sun,6,2);gate(v,"LOW AND SLOW",-20,-22.4,7,5.6,blue);
-  for(const [i,[model,x,z,coat]] of ([["comet",-24,-8,"#9a6be0"],["coupe",-11,-10,red],["convertible",2,-9,sea],["wagon",15,-10,sun]] as [string,number,number,string][]).entries()){v.pad(x,z,8,8,[milk,sun,pink][i%3],6,2,0,18);v.pad(x,z,6.8,6.8,ink,6,3,0,18);v.car(model,x,z,.5+i*.2,coat);v.put("cone",x+4.6,z+2.4)}
-  v.ramp(-13,12,half,6.4,9,2.2);v.ramp(12.4,12,-half,6.4,9,2.2);for(const [i,model] of ["hatch","sedan","taxi","hatch"].entries())v.car(model,-5+i*3.4,12,0,party[i]);strings(site(-15,262,half),-17,-26,26,.4,6);lay(v,[["speaker",-29,14],["speaker",-29,16],["cafe",-26,18],["cafe",26,18],["tyres",20,4],["tyres",21,5.2],["barrel",-29,2],["bin",28,8]]);v.cast("dancer",-26,13,0,half);v.cast("influencer",6,-5,0,Math.PI);v.cast("kid",18,-4,2);v.glow(0,5,-10,"#4fe3ff",16);
+  const v=site(-15,262);v.pad(0,0,62,44,"#8b857b",1);for(const z of [-20,20])v.pad(0,z,54,.5,sun,6,2);gate(v,"LOW AND SLOW",-20,-22.4,7,5.6,blue);
+  for(const [i,[model,x,z,coat]] of ([["comet",-24,-8,"#e8b43a"],["coupe",-11,-10,red],["convertible",2,-9,sea],["wagon",15,-10,sun]] as [string,number,number,string][]).entries()){v.pad(x,z,8,8,[milk,sun,pink][i%3],6,2,0,18);v.pad(x,z,6.8,6.8,ink,6,3,0,18);v.car(model,x,z,.5+i*.2,coat);v.put("cone",x+4.6,z+2.4)}
+  v.ramp(-11.8,12,half,6.4,9,2.2);v.ramp(11.6,12,-half,6.4,9,2.2);for(const [i,model] of ["hatch","sedan","taxi","hatch"].entries())v.car(model,-5+i*3.4,12,0,party[i]);strings(site(-15,262,half),-17,-26,26,.4,6);lay(v,[["speaker",-29,14],["speaker",-29,16],["cafe",-26,18],["cafe",26,18],["tyres",20,4],["tyres",21,5.2],["barrel",-29,2],["bin",28,8]]);v.cast("dancer",-26,13,0,half);v.cast("influencer",6,-5,0,Math.PI);v.cast("kid",18,-4,2);v.glow(0,5,-10,"#4fe3ff",16);
   // A yard full of boxes, and a ramp pointed at them.
   const boxes=(s:Site,nx:number,nz:number,gap=2.3)=>{for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const x=(i-(nx-1)/2)*gap,z=(j-(nz-1)/2)*gap;s.put("crate",x,z,(i*3+j)%4*.1);if((i+j)%2)s.put("crate",x,z,.4,{y:.92})}};
   const q=site(-228,257);q.pad(-6,0,20,18,"#ffcf8a",4);boxes(site(-234,257),6,5);q.ramp(9,0,-half,6,8,2);lay(q,[["palm",-17,-12],["barrel",-17,8],["barrel",-17,9.4],["cafe",6,12],["bench",14,12,Math.PI],["cone",4,-4],["cone",4,4],["flower",16,-10]]);q.sign("FREE BOXES",-6,3.4,-13.6,0,1.1,ink,.8,sun);for(const x of [-9.6,-2.4])q.rod([x,0,-13.7],[x,3.4,-13.7],.1,ink);q.cast("kid",2,8,3);
@@ -570,7 +568,7 @@ export function squares(k:Tools,buildings:Building[]){
   // Get lost.
   const z=site(-294,-263);for(const [i,[w,d]] of [[9.6,21],[6.2,14],[3,7]].entries()){const e=i%2?-1:1;for(const s of [-1,1])hedges(z,s*w,-d,s*w,d,2.6);hedges(z,-w,-d*e,w,-d*e,2.6);hedges(z,-w,d*e,-2.4,d*e,2.6)}z.hide(0,0);z.put("flower",0,-2.4,0,{size:1.3});z.cast("tourist",8,10,5);z.sign("EXIT?",3,1.9,21.6,0,.7,ink,.6,sun);z.rod([3,0,21.5],[3,2,21.5],.08,ink);
   // Karts: an oval of tyres and three things to drive round it.
-  const r=site(-23,424);r.pad(0,0,25,32,"#77727c",1,1,0,22);r.pad(0,0,9,16,"#8fd18a",6,2,0,18);for(let i=0;i<24;i++){const a=(i+.5)*Math.PI/12;if(i!==17&&i!==18&&i!==6&&i!==5)r.put("tyres",Math.sin(a)*12.8,Math.cos(a)*16.2);if(i%3===0)r.put("tyres",Math.sin(a)*4,Math.cos(a)*7.4,0,{tint:milk})}for(let i=0;i<2;i++)r.car("cart",8.4,-3+i*5,Math.PI,party[i]);r.sign("KARTS",0,3.6,0,0,1.6,"#ffe08a",2.4,red);r.sign("KARTS",0,3.6,-.1,Math.PI,1.6,"#ffe08a",2.4,red);r.rod([0,0,0],[0,3.2,0],.14,milk);r.cast("kid",-10,-14,2);
+  const r=site(-23,424);r.pad(0,0,25,32,"#8b857b",1,1,0,22);r.pad(0,0,9,16,"#8fd18a",6,2,0,18);for(let i=0;i<24;i++){const a=(i+.5)*Math.PI/12;if(i!==17&&i!==18&&i!==6&&i!==5)r.put("tyres",Math.sin(a)*12.8,Math.cos(a)*16.2);if(i%3===0)r.put("tyres",Math.sin(a)*4,Math.cos(a)*7.4,0,{tint:milk})}for(let i=0;i<2;i++)r.car("cart",8.4,-3+i*5,Math.PI,party[i]);r.sign("KARTS",0,3.6,0,0,1.6,"#ffe08a",2.4,red);r.sign("KARTS",0,3.6,-.1,Math.PI,1.6,"#ffe08a",2.4,red);r.rod([0,0,0],[0,3.2,0],.14,milk);r.cast("kid",-10,-14,2);
   // Loading bays, quay clutter and the odd dead car.
   boxes(site(-72,424),4,5,2.5);lay(site(-72,424),[["drum",-10,-8],["drum",-10,-6.8],["drum",-10,4],["barrel",9,10],["tyres",-9,12],["cone",8,-9]]);
   boxes(site(-168,429),7,2,3);lay(site(-168,429),[["drum",-16,0],["drum",-16,1.2],["barrel",13,3],["tyres",14,-3],["cone",-12,-6]]);

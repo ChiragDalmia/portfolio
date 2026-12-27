@@ -2,6 +2,7 @@ import { along,coast,isle,nearestAlong,shore,track,type Track } from "./land.ts"
 import type { Plan } from "./plan.ts";
 import { World } from "./world.ts";
 import { bank,specs } from "./ride.ts";
+import { maps } from "./missions.ts";
 import type { Point } from "./spatial.ts";
 
 // The shortest way along the roads. Junctions are found once and kept.
@@ -21,27 +22,28 @@ function ways(plan:Plan){
   const all=[...plan.tracks,sand([lane(-470),lane(245)]),...[-440,-350,-300,-215,-160,-108,-60,-12,18,71,132,225].map(z=>sand([[28,z],lane(z)]))];sands.set(plan,all);return all;
 }
 const nets=new WeakMap<Plan,Net>();
-function net(plan:Plan):Net{
+function net(plan:Plan):Net{for(const s=survey(plan);;){const n=s.next();if(n.done)return n.value}}
+function* survey(plan:Plan):Slow<Net>{
   const old=nets.get(plan);if(old)return old;
   const at:Point[]=[],stops=new Map<Track,{s:number;n:number}[]>(),node=(p:Point)=>{let i=at.findIndex(q=>Math.hypot(q.x-p.x,q.z-p.z)<14);if(i<0){i=at.length;at.push({x:p.x,z:p.z})}return i};
   const stop=(t:Track,s:number,n:number)=>{const l=stops.get(t)??[];if(!l.some(o=>o.n===n))l.push({s,n});stops.set(t,l)};
   for(const t of ways(plan))for(const s of [0,t.length])stop(t,s,node(along(t,s)));
   const box=(t:Track)=>[Math.min(...t.x)-14,Math.max(...t.x)+14,Math.min(...t.z)-14,Math.max(...t.z)+14],all=ways(plan).map(t=>({t,b:box(t)}));
-  for(const {t,b:c} of all)for(const {t:o,b} of all){
+  for(const {t,b:c} of all){yield;for(const {t:o,b} of all){
     if(t===o||c[0]>b[1]||c[1]<b[0]||c[2]>b[3]||c[3]<b[2])continue;let last=-99;const level=(p:{y:number},s:number)=>Math.abs(along(o,s).y-p.y)<2;
     // Nothing can be closer than the last gap allows, so the walk skips ahead by it.
     for(let s=0,on=3;s<=t.length;s+=on){on=3;const p=along(t,s);if(p.x<b[0]||p.x>b[1]||p.z<b[2]||p.z>b[3])continue;const q=nearestAlong(o,p);on=Math.max(1,Math.ceil((q.d-2.6)/3))*3;if(q.d<2.6&&s-last>30&&level(p,q.s)){last=s;const n=node(p);stop(t,s,n);stop(o,q.s,n)}}
     for(const s of [0,t.length]){const p=along(t,s),q=nearestAlong(o,p);if(q.d<14&&level(p,q.s)){const n=node(p);stop(o,q.s,n)}}
-  }
+  }}
   const links:Link[][]=at.map(()=>[]);
   for(const [t,l] of stops){l.sort((a,b)=>a.s-b.s);for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i],d=b.s-a.s;links[a.n].push({a:a.n,b:b.n,t,from:a.s,to:b.s,d});links[b.n].push({a:b.n,b:a.n,t,from:b.s,to:a.s,d})}}
   const made={at,links};nets.set(plan,made);return made;
 }
 // A road up the hill or underfoot is further than it looks, and nobody steps off the side of a bridge.
-const entry=(plan:Plan,p:Spot)=>{
+const entry=(plan:Plan,p:Spot,dry=false)=>{
   let best={t:plan.tracks[0],s:0,d:Infinity},least=Infinity;
   for(const t of ways(plan)){
-    const n=nearestAlong(t,p,least);if(n.d>=least)continue;const bridge=t.way.kind==="bridge",gap=(y:number)=>p.y===undefined?0:Math.max(0,Math.abs(y-p.y)-1.8);let s=n.s,k=n.d+gap(along(t,s).y)*4;
+    if(dry&&t.way.id==="sand")continue;const n=nearestAlong(t,p,least);if(n.d>=least)continue;const bridge=t.way.kind==="bridge",gap=(y:number)=>p.y===undefined?0:Math.max(0,Math.abs(y-p.y)-1.8);let s=n.s,k=n.d+gap(along(t,s).y)*4;
     if(bridge&&(gap(along(t,s).y)||n.d>(p.y===undefined?t.way.width/2+1:24)))k+=500;
     if(t.way.kind==="hill"&&p.y!==undefined)for(let i=0;i<t.n;i++){const c=Math.hypot(t.x[i]-p.x,t.z[i]-p.z)+gap(t.y[i])*4;if(c<k-2){k=c;s=t.s[i]}}
     if(k<least){least=k;const c=along(t,s);best={t,s,d:Math.hypot(c.x-p.x,c.z-p.z)}}
@@ -51,7 +53,9 @@ const entry=(plan:Plan,p:Spot)=>{
 // Boats leave the marina by its mouth before they turn for anywhere else.
 export function sail(from:Point,to:Point):Point[]{
   const out:Point[]=[],inside=(p:Point)=>p.x>62&&p.x<172&&p.z>385&&p.z<470;
-  if(inside(from)&&!inside(to)){if(from.z<440&&from.x<150)out.push({x:from.x,z:446});if(from.x<176)out.push({x:182,z:440})}
+  if(inside(from)&&!inside(to)){
+    // Past the yacht that is moored in this berth, on its open side.
+    const free=from.x>88&&from.x<106?100:from.x>110&&from.x<128?122:0;if(free&&from.z<434){if(Math.abs(from.x-free)>3)out.push({x:free,z:from.z+9});out.push({x:free,z:446})}else if(from.z<440&&from.x<150)out.push({x:from.x,z:446});if(from.x<176)out.push({x:182,z:440})}
   if(inside(to)&&!inside(from))out.push({x:182,z:440});
   return [...out,{x:to.x,z:to.z}];
 }
@@ -110,7 +114,7 @@ function ledge(w:World,from:Spot,to:Point,y:number){
 function lift(from:Spot,here:number,rides:Ride[]){
   let best:Ride|undefined,least=here?Infinity:(from.y??0)>.3?90:45;
   for(const r of rides){
-    const s=specs[r.model],wheels=s.kind==="car"||s.kind==="bike",at=side(r);if(r.driver||r.sunk||at!==here&&(at||wheels||shore(r.x,r.z)<-40)||wheels&&s.top<42)continue;
+    const s=specs[r.model],wheels=s.kind==="car"||s.kind==="bike",at=side(r);if(r.driver||r.sunk||at!==here&&(at||wheels||shore(r.x,r.z)<-40)||wheels&&s.top<36)continue;
     const d=Math.hypot(r.x-from.x,r.z-from.z)*(here&&!at?2:1);if(d<least){least=d;best=r}
   }
   return best;
@@ -131,8 +135,9 @@ function* seek(plan:Plan,from:Spot,to:Spot,rides:Ride[]):Slow<Point[]>{
   const on=streets(plan),far=Math.max(Math.abs(to.x-from.x),Math.abs(to.z-from.z)),there=(x:number,z:number,y:number)=>Math.hypot(x-to.x,z-to.z)<2.6&&(to.y===undefined||Math.abs(to.y-y)<1.4),road=(x:number,z:number,y:number)=>Math.abs((on.get(square(x,z))??99)-y)<1;
   const wet=w.land(to.x,to.z)<-.4&&(to.y===undefined||to.y<1.2),reach=(p:Point)=>Math.hypot(p.x-to.x,p.z-to.z);
   const find=function*(done:typeof there,fine:boolean):Slow<{end:Spot;way:Spot[]}|undefined>{
+    // On wheels it first looks for a way with room for a car.
     let near:Spot[]|undefined,wide=0;const goal=done===there;
-    for(const [pace,r,span] of fine?[[2,1.05,46],[1,.42,34],[.5,.42,60]]:[[2,1.05,46],[1,.42,34]]){
+    for(const [pace,r,span] of [...from.ride?[[2,2.3,46]]:[],[2,1.05,46],[1,.42,34],...fine?[[.5,.42,60]]:[]]){
       if(goal&&far>pace*span+3)continue;const way=yield* feel(w,from,done,pace,r,span,goal?to:undefined);if(!way)continue;const end=way[way.length-1];
       if(goal&&wet||done(end.x,end.z,end.y??0))return {end,way:yield* pull(w,from,way,r*.9)};if(!near||reach(end)<reach(near[near.length-1])){near=way;wide=r*.9}
     }
@@ -163,10 +168,11 @@ export class Search {
 // The way to one goal, kept up while he moves. The old way stands until the next one is found, and one that was dear to find is kept
 // for as long as he is on it.
 export class Trail {
-  path:Point[]=[];kind="";search?:Search;last?:Spot;goal?:Spot;here:Point={x:0,z:0};from:Spot={x:0,z:0};mark:Point={x:0,z:0};at=0;next=0;live=false;dear=false;
-  // Draws the maps now, while nothing is moving yet.
-  constructor(plan:Plan){net(plan);streets(plan)}
+  path:Point[]=[];kind="";search?:Search;last?:Spot;goal?:Spot;here:Point={x:0,z:0};from:Spot={x:0,z:0};mark:Point={x:0,z:0};at=0;next=0;live=false;dear=false;survey:Slow<Net>;
+  constructor(plan:Plan){this.survey=survey(plan)}
   step(plan:Plan,h:Spot&{y:number;vx:number;vz:number;ground:boolean},to:Spot|undefined,kind:string,time:number,rides:Ride[]){
+    // The maps are drawn first, one road a tick, so nobody feels it.
+    if(!this.survey.next().done)return;
     const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),{last}=this,foot=kind==="foot";this.last=to&&{x:to.x,z:to.z,y:to.y};
     if(!to){this.path=[];this.live=false;this.search=this.goal=undefined;return}
     // He or it is somewhere else altogether. The old arrows are worse than none.
@@ -194,7 +200,9 @@ export class Trail {
   past(w:World,h:Spot,a:Point,b:Point){return (Math.hypot(h.x-a.x,h.z-a.z)<1.2||Math.hypot(h.x-b.x,h.z-b.z)<Math.hypot(a.x-b.x,a.z-b.z))&&clear(w,h,b,.5)}
 }
 export function roads(plan:Plan,from:Spot,to:Spot,round=false):Spot[]{
-  work+=100;const straight=Math.hypot(from.x-to.x,from.z-to.z),a=entry(plan,from),b=entry(plan,to);
+  // On wheels the sand is a way only for whoever starts there or has to be there: people lie on it.
+  const dry=!!from.ride,sandy=(p:Spot)=>ways(plan).some(t=>t.way.id==="sand"&&t.length>300&&nearestAlong(t,p,14).d<14),there=dry&&sandy(to),beach=there&&sandy(from);
+  work+=100;const straight=Math.hypot(from.x-to.x,from.z-to.z),a=entry(plan,from,dry&&!there&&!sandy(from)),b=entry(plan,to,dry&&!there);
   if(!round&&(straight<45||a.d+b.d>straight))return [{x:to.x,z:to.z}];
   const {at,links}=net(plan),out:Spot[]=[],shut=(t:Track,s0:number,s1:number)=>from.ride===""&&cut(t,s0,s1);
   const lay=(t:Track,s0:number,s1:number)=>{const n=Math.max(1,Math.round(Math.abs(s1-s0)/6));for(let i=0;i<=n;i++){const p=along(t,s0+(s1-s0)*i/n);out.push({x:p.x,z:p.z,y:p.y})}};
@@ -204,7 +212,7 @@ export function roads(plan:Plan,from:Spot,to:Spot,round=false):Spot[]{
   for(;;){
     let u=-1;for(let i=0;i<cost.length;i++)if(!done.has(i)&&cost[i]<(u<0?Infinity:cost[u]))u=i;
     if(u<0)break;done.add(u);
-    for(const l of links[u])if(cost[u]+l.d<cost[l.b]&&!shut(l.t,l.from,l.to)){cost[l.b]=cost[u]+l.d;via[l.b]=l}
+    for(const l of links[u]){const d=cost[u]+l.d*(dry&&!beach&&l.t.way.id==="sand"?there?4:9:1);if(d<cost[l.b]&&!shut(l.t,l.from,l.to)){cost[l.b]=d;via[l.b]=l}}
   }
   const end=stop.filter(s=>cost[s.n]<Infinity).reduce<typeof stop[0]|undefined>((m,s)=>m&&cost[m.n]+m.d<=cost[s.n]+s.d?m:s,undefined);
   if(a.t===b.t&&!shut(a.t,a.s,b.s)&&Math.abs(a.s-b.s)<=(end?cost[end.n]+end.d:Infinity))lay(a.t,a.s,b.s);
@@ -215,3 +223,4 @@ export function roads(plan:Plan,from:Spot,to:Spot,round=false):Spot[]{
   let skip=0;for(let i=0;i<Math.min(9,out.length-1);i++)if(Math.hypot(out[i].x-from.x,out[i].z-from.z)<8)skip=i+1;
   return out.slice(skip);
 }
+maps.Trail=Trail;

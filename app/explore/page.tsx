@@ -6,21 +6,25 @@ import ThemeToggle from "@/components/ThemeToggle";
 import { pageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/config";
 import { rows } from "../../city/guide";
+import { cars,first,mason } from "../../city/pack";
+import { early as ahead } from "../../city/road";
+import { address } from "../../city/transport";
 import Launch from "./_city/Launch";
 import tour from "./art/streetcar.webp";
 import race from "./art/grand-prix.webp";
 import pit from "./art/pit-wall.webp";
-import tall from "./art/poster-tall.webp";
-import wide from "./art/poster-wide.webp";
+import tall from "./art/poster-tall.avif";
+import low from "./art/poster-low.avif";
+import wide from "./art/poster-wide.avif";
 import "./guide.css";
 
 const {author}=siteConfig;
 const link=(name:string)=>siteConfig.social.find(s=>s.name===name)?.url;
 export const metadata=pageMetadata({
   title:"Port 510, a beach city you can play | "+author.name,
-  description:"One More Take: a playable film about a broke driver, a guilty star and a lot of stolen cars. An open beach city by "+author.name+", with a real project in every beach hut.",
+  description:"An open beach city by "+author.name+": drive, sail, fly and take odd jobs, with a real project in every beach hut.",
   path:"/explore",
-  image:{url:"/explore/opengraph-image.jpg",width:1200,height:630,alt:"Two men in the front of a red car on a rainy film set at night. The young driver has started talking. The film star beside him has not been asked to get in."},
+  image:{url:"/explore/opengraph-image.jpg",width:1200,height:630,alt:"A man in a denim jacket stands on a wide beach at golden hour. Cars wait on the sand in front of him, with a big wheel on the pier behind and hotel towers on the right."},
 });
 export const viewport:Viewport={viewportFit:"cover",themeColor:"#9db9c9"};
 
@@ -29,17 +33,19 @@ const more=[
   {href:"/explore/grand-prix",title:"Grand Prix",text:"Race in 3D",image:race},
   {href:"/explore/pit-wall",title:"Pit Wall",text:"Call the strategy",image:pit},
 ];
+// The parcels are named in the page itself, so they travel beside the scripts instead of after them. Whoever only came to read is sent none.
+const early=ahead([mason,cars.first,...Object.values(first)].map(address));
 const works=rows.flatMap(r=>r.huts);
 const slug=(name:string)=>name.toLowerCase().replaceAll(" ","-");
 
 export default function Explore(){
-  return <Launch works={works}
+  return <><script dangerouslySetInnerHTML={{__html:early}}/><Launch works={works}
     poster={<>
       <picture>
         <source media="(max-aspect-ratio: 4/5)" srcSet={tall.src}/>
+        <source media="(pointer: coarse)" srcSet={low.src}/>
         <img src={wide.src} alt="" width={wide.width} height={wide.height} fetchPriority="high"/>
       </picture>
-      <i aria-hidden/>
     </>}
     bar={<><ExploreLink href="/" className="back">Portfolio</ExploreLink><ThemeToggle/></>}>
     <div className="p-top" data-github={link("github")} data-linkedin={link("linkedin")}>
@@ -76,5 +82,5 @@ export default function Explore(){
         <footer><Link href="/" prefetch={false}>Portfolio</Link><Link href="/projects" prefetch={false}>All projects</Link><Link href="/guestlog" prefetch={false}>Guestlog</Link></footer>
       </div>
     </div>
-  </Launch>;
+  </Launch></>;
 }

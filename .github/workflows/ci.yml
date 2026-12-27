@@ -13,7 +13,7 @@ concurrency:
 
 # The jobs run side by side, so the whole check takes as long as the slowest: under five minutes.
 jobs:
-  # The simulation needs no build. A new file in tests/ goes into one of the two lists.
+  # A new file in tests/ goes into one of the lists.
   unit:
     strategy:
       fail-fast: false
@@ -21,11 +21,14 @@ jobs:
         include:
           - shard: play
             files: tests/game.test.mjs tests/sound.test.mjs
+          # Every mission played through on the engine.
+          - shard: missions
+            files: tests/missions.test.mjs
           - shard: rest
             files: >-
-              tests/build.test.mjs tests/campaign.test.mjs tests/closed.test.mjs tests/coach.test.mjs tests/lens.test.mjs tests/contact.test.mjs tests/engine.test.mjs tests/flight.test.mjs tests/games.test.mjs tests/garage.test.mjs
-              tests/ground.test.mjs tests/jobs.test.mjs tests/portfolio.test.mjs tests/quality.test.mjs tests/racing.test.mjs
-              tests/ride.test.mjs tests/save.test.mjs tests/sets.test.mjs tests/story.test.mjs tests/strategy.test.mjs tests/tour.test.mjs tests/trail.test.mjs
+              tests/build.test.mjs tests/campaign.test.mjs tests/coach.test.mjs tests/delivery.test.mjs tests/people.test.mjs tests/site.test.mjs tests/ears.test.mjs tests/lens.test.mjs tests/flight.test.mjs tests/games.test.mjs tests/vehicles.test.mjs tests/crash.test.mjs
+              tests/weight.test.mjs tests/world.test.mjs tests/ground.test.mjs tests/jobs.test.mjs tests/mishaps.test.mjs tests/portfolio.test.mjs tests/quality.test.mjs tests/racing.test.mjs
+              tests/apart.test.mjs tests/hands.test.mjs tests/lights.test.mjs tests/parked.test.mjs tests/places.test.mjs tests/ride.test.mjs tests/rooms.test.mjs tests/shops.test.mjs tests/save.test.mjs tests/strategy.test.mjs tests/tour.test.mjs tests/trades.test.mjs tests/trail.test.mjs
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -39,6 +42,10 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies
+
+      # The simulation needs no build. What is drawn needs the engine, which the build trims to size.
+      - if: matrix.shard == 'rest'
+        run: node tools/city/build.ts
 
       - run: node --test ${{ matrix.files }}
 
@@ -49,24 +56,6 @@ jobs:
       - if: matrix.shard == 'rest'
         name: Every test file is in a list
         run: for f in tests/*.test.mjs; do grep -q "$f" .github/workflows/ci.yml || { echo "$f is in no list"; exit 1; }; done
-
-  # Every mission played through on the engine.
-  reels:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile --strict-peer-dependencies
-
-      - run: node --test tests/reels/*.test.mjs
 
   rules:
     runs-on: ubuntu-latest

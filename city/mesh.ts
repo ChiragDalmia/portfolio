@@ -20,7 +20,7 @@ export function shade(color:Paint,k=1):RGB{
 // Nobody says what a plank or a post is made of. Its colour and its size do.
 export function guess([r,g,b]:RGB,size=0){
   const hi=Math.max(r,g,b),span=hi-Math.min(r,g,b),warm=(g-b)/(span||1);
-  if(hi<92)return stuff.metal;
+  if(hi<92)return size>1.5?stuff.paint:stuff.metal;
   if(r===hi&&span>hi*.3&&hi<235&&warm>.26&&warm<.62)return stuff.wood;
   if(span<hi*.17&&hi<205)return size>1.5?stuff.concrete:stuff.metal;
   return size>1.5?stuff.plaster:stuff.paint;
@@ -35,18 +35,15 @@ export class Mesh {
   indices:number[]=[];
   origin:Point;
   scale:number;
-  // A jointed model is rounded off later, once it is whole.
-  sided:boolean;
   // Set while everything drawn is one material. Otherwise each piece is guessed.
   of=-1;
-  constructor(origin:Point={x:0,z:0},scale=100,sided=true){this.origin=origin;this.scale=scale;this.sided=sided}
+  constructor(origin:Point={x:0,z:0},scale=100){this.origin=origin;this.scale=scale}
   face(points:XYZ[],color:Paint,k=1,glow=0,size=0,normals?:XYZ[]) {
     const {positions,colors,facing,indices,origin,scale}=this,i=positions.length/3,c=shade(color,k),ink=four(c[0],c[1],c[2],glow),count=points.length;
     for(let n=0;n<count;n++){
       const p=points[n];positions.push((p[0]-origin.x)*scale,p[1]*scale,(p[2]-origin.z)*scale);colors.push(ink);
       if(n>1)indices.push(i,i+n-1,i+n);
     }
-    if(!this.sided)return;
     // Four corners get a number each, so the shader can round and wear the edges between them.
     const kind=(this.of<0?guess(c,size):this.of)*5,[a,b]=points;let u=0,v=127,w=0;
     if(!normals)for(let n=2;n<count;n++){

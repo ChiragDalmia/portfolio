@@ -1,0 +1,53 @@
+/* A panel. It comes with panel.ts. What there is to read scrolls, and the buttons under it stay in sight. */
+.p-sheet{pointer-events:auto;user-select:text;-webkit-user-select:text;position:absolute;right:max(var(--gap),5vw);top:50%;translate:0 -50%;width:min(440px,calc(100vw - 2*var(--gap)));max-height:calc(100dvh - 48px);display:flex;flex-direction:column;overflow:hidden;border-radius:4px;background:var(--paper);color:var(--ink);box-shadow:0 10px 50px oklch(.12 .01 70/.5);animation:p-rise .28s var(--quick)}
+/* A shade along the bottom edge says there is more, and the end of the text covers it. */
+.p-read{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:22px 22px 16px;background:linear-gradient(transparent,var(--paper) 60%) bottom/100% 3.5em no-repeat local,linear-gradient(transparent,var(--rule)) bottom/100% 1.75em no-repeat scroll}
+.p-rows{flex:none;max-height:min(66dvh,34em);overflow:auto;overscroll-behavior:contain;display:grid;grid-auto-rows:max-content;border-top:3px solid var(--ink)}
+.p-sheet h2{font:italic 800 2.5em/.94 var(--type);letter-spacing:-.015em;text-wrap:balance}
+.p-hud .p-read>p{margin-top:10px;line-height:1.5;text-wrap:pretty}
+.p-sheet dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px 18px;margin:14px 0 0;padding-top:10px;border-top:1px solid var(--rule)}
+.p-sheet dt{font-size:.875em;color:var(--grey)}
+.p-sheet dd{margin:0;font-weight:600}
+.p-hud .p-sheet ul{display:grid;gap:6px;margin:14px 0 0;padding:0;list-style:none;line-height:1.45}
+.p-row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;min-height:50px;align-content:center;padding:9px 22px;border:0;border-radius:0;border-bottom:1px solid var(--rule);background:var(--paper);text-align:left;text-decoration:none}
+/* The way out is on screen however long the list is. */
+.p-row:last-child{position:sticky;bottom:0;border-bottom:0;box-shadow:0 -1px var(--rule)}
+.p-row:has(kbd:not(:empty)){grid-template-columns:auto 1fr auto}
+.p-hud[data-hand=touch] .p-row{grid-template-columns:1fr auto}
+.p-row kbd{grid-row:span 2;align-self:start;background:var(--ink);color:var(--paper);font-size:1.0625em}
+.p-row :is(.p-word,.p-value){font:italic 800 1.4375em/1.05 var(--type)}
+.p-row .p-value{font-variant-numeric:tabular-nums}
+.p-row small{grid-column:-3/-1;font-size:.9375em;line-height:1.35;color:var(--grey)}
+.p-hud .p-row:disabled{cursor:default;color:var(--grey)}
+.p-row:disabled kbd{background:var(--grey)}
+.p-row:is([data-hand=keys] :focus,:focus-visible):not(:disabled){background:var(--ink);color:var(--paper)}
+.p-row:is([data-hand=keys] :focus,:focus-visible):not(:disabled) :is(.p-value,small){color:var(--signal)}
+.p-row:is([data-hand=keys] :focus,:focus-visible):not(:disabled) kbd{background:var(--signal);color:var(--ink)}
+.p-hud .p-row:focus-visible{outline:3px solid var(--signal);outline-offset:-3px}
+.p-hud .p-row:active:not(:disabled){background:var(--signal);color:var(--ink)}
+@media (max-aspect-ratio:4/5){
+  .p-sheet{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;max-height:88dvh;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}
+  /* What there is to press comes first. The text gives way, unless the list is the longer of the two. */
+  .p-read{flex-shrink:30}
+  .p-sheet:has(.p-row:nth-child(7)) .p-read{flex-shrink:0;max-height:36dvh}
+  .p-rows{flex:0 1 auto;min-height:0;max-height:none}
+  /* Where a choice is tried on, he has to be in sight above it. */
+  .p-sheet[data-see] .p-rows{grid-template-columns:1fr 1fr}
+  .p-sheet[data-see] .p-read{padding-block:14px 12px}
+  .p-sheet[data-see] .p-row{padding-inline:16px;border-right:1px solid var(--rule)}
+}
+/* On its side a phone is wide and low: the panel takes the right half, and the room stays in sight on the left. */
+@media (max-height:480px) and (orientation:landscape){
+  /* Too low for two lists: all of it moves under one thumb, and the way out stays put. */
+  .p-sheet{inset:0 0 0 auto;translate:none;width:min(56vw,460px);max-height:none;border-radius:0;display:block;overflow:auto;overscroll-behavior:contain}
+  .p-sheet h2{font-size:1.875em}
+  .p-read{padding:14px 18px 12px}
+  .p-sheet :is(.p-read,.p-rows){max-height:none;overflow:visible}
+  .p-sheet .p-rows{display:contents}
+  .p-row:first-child{border-top:3px solid var(--ink)}
+  .p-sheet .p-row{width:100%;padding:7px max(16px,env(safe-area-inset-right)) 7px 16px;min-height:46px}
+  .p-sheet .p-row:last-child{border-bottom:1px solid var(--rule)}
+  .p-sheet[data-see]{width:min(42vw,340px)}
+  .p-sheet[data-see] .p-read{padding:12px 16px 10px}
+  .p-sheet[data-see] .p-row{min-height:42px;padding-block:4px}
+}
