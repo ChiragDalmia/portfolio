@@ -38,7 +38,7 @@ export class Controls {
   name(code:string,key="",all=this.host.riding()==="plane"){const {keys}=this.host.settings();return Object.keys(keys).find(k=>keys[k]===code&&(all||!air.includes(k)))??arrows[code]??Object.keys(keys).find(k=>keys[k]==="Key"+key.toUpperCase())}
   // What is printed on the key.
   label(name:string){
-    const {keys}=this.host.settings(),code=keys[name]??"",plain=code.replace(/^Key|^Digit|^Arrow/,"").replace(/(Left|Right)$/,"").replace("Control","Ctrl"),own=this.letters?.get(code);
+    const {keys}=this.host.settings(),code=keys[name]??(name==="door"?"KeyF":""),plain=code.replace(/^Key|^Digit|^Arrow/,"").replace(/(Left|Right)$/,"").replace("Control","Ctrl"),own=this.letters?.get(code);
     if(!own||["map","act"].includes(name)&&![...this.letters!].some(([c,l])=>l.toUpperCase()===plain&&this.name(c)!==undefined&&this.name(c)!==name))return plain;return own.toUpperCase();
   }
   // Down until it is let go, and never missed however short the press.
