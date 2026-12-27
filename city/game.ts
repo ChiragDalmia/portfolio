@@ -368,7 +368,7 @@ export class Game {
       }
       if(!c.driver){
         // Nobody flies it any more: the engine runs down, the nose goes over and it comes down there.
-        if(!c.sunk&&(speed(c)>.05||!c.ground||c.vy||c.wing?.dead)){const w=c.wing,up=!!w&&!w.dead&&!c.ground;ride(c,this.world,up?{...still,throttle:Math.max(0,w.throttle-dt*.8),pitch:c.pitch<.75?-.45:0,steer:.07}:still,dt);if(up&&w.dead)this.emit("blast",c,.6);if(c.crash>.03){c.harm+=c.crash;if(d<70)this.emit("crash",c,c.crash,c.model)}
+        if(!c.sunk&&(speed(c)>.05||!c.ground||c.vy||c.wing?.dead||c.down&&Math.abs(c.roll)<1.3)){const w=c.wing,up=!!w&&!w.dead&&!c.ground;ride(c,this.world,up?{...still,throttle:Math.max(0,w.throttle-dt*.8),pitch:c.pitch<.75?-.45:0,steer:.07}:still,dt);if(up&&w.dead)this.emit("blast",c,.6);if(c.crash>.03){c.harm+=c.crash;if(d<70)this.emit("crash",c,c.crash,c.model)}
           // One he jumped out of rolls on in gear. One that was parked has its brake on, and only slides.
           if(c.ground&&wheels(specs[c.model])&&!c.down){const v=speed(c),k=Math.max(0,1-(c.loose?1.3:6.5)*dt/(v||1));c.vx*=k;c.vz*=k;if(v<.4)c.loose=false}else if(c.ground&&specs[c.model].kind==="plane"){const k=Math.exp(-1.6*dt);c.vx*=k;c.vz*=k}}
         // Borrowed cars find their own way home once nobody is looking.

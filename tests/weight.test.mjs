@@ -39,14 +39,14 @@ test("a body stays on its wheels however hard he drives",()=>{
 const ram=(model,v,other,yaw=Math.PI/2)=>{
   const g=new Game(quiet,true),h=g.hero,c=g.car("me",model,28,-420,0,"#fff"),t=g.car("it",other,28,-400,yaw,"#f00"),{y}=t,out={up:0,after:-1,gone:0};g.cars=[c,t];Object.assign(h,{x:28,z:-420,y:c.y});g.enter(c);h.board=undefined;c.vz=v;
   for(let i=0;i<360;i++)step(g,{y:h.ride&&out.after<0?1:0},events=>{if(out.after<0&&events.some(e=>e.kind==="crash"))out.after=speed(c);out.up=Math.max(out.up,t.y-y);if(!h.ride)out.thrown=true;out.gone=Math.max(out.gone,Math.hypot(h.x-28,h.z+400))});
-  return {...out,slid:Math.hypot(t.x-28,t.z+400),h};
+  return {...out,roll:c.roll,slid:Math.hypot(t.x-28,t.z+400),h};
 };
 test("a motorbike does not lift a car, and a car that rams another pays for it",()=>{
   const m=ram("moto",40,"sedan");assert.ok(m.up<.2&&m.slid<2,"up "+m.up+", slid "+m.slid);
   const c=ram("comet",43.3,"buggy");assert.ok(c.after<32&&c.up<.6,"leaves at "+c.after+", up "+c.up);
 });
 test("a hard hit throws the rider, a soft one does not, and he gets up again",()=>{
-  const hard=ram("moto",25,"sedan");assert.ok(hard.thrown&&hard.gone>2,"he stayed on");assert.equal(hard.h.state,"foot");
+  const hard=ram("moto",25,"sedan");assert.ok(hard.thrown&&hard.gone>2,"he stayed on");assert.equal(hard.h.state,"foot");for(const v of [12,25,40])assert.ok(Math.abs(ram("moto",v,"sedan").roll)>1.2,"the bike stands by itself after a hit at "+v);
   const g=new Game(quiet,true),h=g.hero,c=g.car("me","moto",28,-404,0,"#fff");g.cars=[c,g.car("it","sedan",28,-400,Math.PI/2,"#f00")];Object.assign(h,{x:28,z:-404,y:c.y});g.enter(c);h.board=undefined;c.vz=4;for(let i=0;i<120;i++)step(g);assert.equal(h.ride,"me","thrown off at a walk");
 });
 test("a boat into a leg of the pier throws him forward and is dented",()=>{
