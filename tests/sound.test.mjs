@@ -148,3 +148,10 @@ test("how a sound is drawn is known to the worker, and the page does not load it
   const {metafile}=await build({entryPoints:["app/explore/_city/sound.ts"],bundle:true,write:false,metafile:true,format:"esm",external:["*.wav"],logLevel:"error"});
   for(const f of ["hits","chime","horns","winds","car","loops"])assert.ok(!(`app/explore/_sound/${f}.ts` in metafile.inputs)||!Object.values(metafile.outputs).some(o=>o.inputs[`app/explore/_sound/${f}.ts`]?.bytesInOutput>200),f+" comes with the page");
 });
+test("an engine holds its note and does not throb",()=>{
+  // A steady recording in which no two beats are quite alike.
+  const period=600,data=new Float32Array(rate*3);let k=1;for(let i=0;i<data.length;i++){if(i%period===0)k=.8+.4*((i/period*37%11)/11);data[i]=.3*k*Math.exp(-(i%period)/120)*Math.sin((i%period)*.09)}
+  const e=new Engine("coupe",rate,()=>[{data,period,cycle:rate/period,load:-1}],true,3),out=new Float32Array(rate*4);Object.assign(e,{rpm:rate/period*60*motors.coupe.turns,load:.6});for(let i=0;i<out.length;i+=128)e.run(out.subarray(i,i+128));
+  const n=period*5,l=[];for(let i=rate;i+n<out.length;i+=n){let s=0;for(let j=0;j<n;j++)s+=out[i+j]**2;l.push(10*Math.log10(s/n))}
+  const swing=Math.max(...l)-Math.min(...l);assert.ok(swing<4,"it swings by "+swing.toFixed(1)+" dB");
+});
