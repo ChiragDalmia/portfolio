@@ -107,9 +107,9 @@ test("a phone held either way shows every button of a panel, and what there is t
     await page.setViewportSize(size);await frames(page,2);for(const b of await sheet.locator(".p-row").all()){const at=(await b.boundingBox())!;expect(at.y).toBeGreaterThanOrEqual(0);expect(at.y+at.height).toBeLessThanOrEqual(size.height+1)}
   }
 });
-test("turning the phone lets go of the throttle",async({page},info)=>{
+test("a thumb that stays down while the phone turns keeps its hold, and lets go when it is lifted",async({page},info)=>{
   test.skip(!thumbs(info.project.name));await enter(page);const {width:w,height:h}=page.viewportSize()!;await touch(page,"down",1,w*.2,h*.62);await touch(page,"move",1,w*.2,h*.62-90);await run(page,.3);
-  const pushed=()=>page.evaluate(()=>{const c=window.port510.controls;return Math.abs(c.sample().y)});expect(await pushed()).toBeGreaterThan(.5);await page.setViewportSize({width:h,height:w});await expect.poll(pushed).toBe(0);
+  const pushed=()=>page.evaluate(()=>{const c=window.port510.controls;return Math.abs(c.sample().y)});expect(await pushed()).toBeGreaterThan(.5);await page.setViewportSize({width:h,height:w});await run(page,.3);expect(await pushed()).toBeGreaterThan(.5);await touch(page,"up",1,w*.2,h*.62-90);await expect.poll(pushed).toBe(0);
 });
 test("the whole badge can be pressed, and tips keep clear of his legs and thumbs",async({page},info)=>{
   test.skip(!thumbs(info.project.name));await enter(page);await put(page,40,-440);await run(page,.3);const {height:h}=page.viewportSize()!,led=()=>page.evaluate(()=>!!window.port510.town.status.mission?.led);
