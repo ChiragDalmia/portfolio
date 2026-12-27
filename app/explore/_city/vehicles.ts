@@ -3,7 +3,7 @@ import type { CarMesh } from "../../../city/cars";
 import type { Game,Vehicle } from "../../../city/game";
 import { mounts,type Mount } from "../../../city/garage";
 import type { XYZ } from "../../../city/mesh";
-import { specs } from "../../../city/ride";
+import { poise,specs } from "../../../city/ride";
 import { clamp,wrap } from "../../../city/spatial";
 import { car,early,known,type Detail } from "../../../city/transport";
 import { body,dents,first,look,printed,shade,under,width } from "./coachwork";
@@ -81,7 +81,8 @@ export class Vehicles {
     s.vd+=(pull*(gain*.0041*weight-s.dive)-damp*s.vd)*h;s.dive=clamp(s.dive+s.vd*h,-.09,.09);
     s.vl+=(pull*(clamp(speed*turn,-17,17)*.0042*weight-s.lean)-damp*s.vl)*h;s.lean=clamp(s.lean+s.vl*h,-.12,.12);
     s.vh+=(-pull*1.5*s.heave-damp*1.1*s.vh)*h-(c.ground?clamp(rise-s.rise,-3,3)*.55:0);s.heave=clamp(s.heave+s.vh*h,-.11,.11);s.rise=rise;
-    s.brake=clamp(s.brake+(gain<-2.5&&speed>1?dt*12:-dt*5));
+    // Letting go of the throttle is no braking. Those in the traffic also hold their brakes where they wait.
+    s.brake=clamp(s.brake+(c.stop||c.driver==="npc"&&(gain<-2.5||speed<.4)?dt*12:-dt*6));
   }
   // Nothing is drawn until it has been counted.
   begin(time:number){this.now=time;const t=performance.now()/1000;this.wall=Math.min(.1,t-this.shown);this.shown=t;this.frames.clear();this.used=0;for(const k of this.kinds.values())for(const l of k.levels)if(l)l.n=l.cast.n=0}
@@ -110,12 +111,14 @@ export class Vehicles {
     if(s.ink!==c.color){s.ink=c.color;s.paint.set(c.color)}
     // Past a certain speed spokes seem to turn backwards on a screen, so the eye is given a slower wheel.
     s.travel+=9*Math.tanh(f/9)*dt;if(live)this.settle(s,c,dt,bike?1.1:boat?1.7:clamp(spec.mass,.6,2.4));
-    const heave=live?s.heave*(boat?1.6:1):0,dive=live?s.dive*(bike?.8:boat?.9:1.5):0,lean=live&&!bike?s.lean*(boat?-1.4:1.5):0,sway=wheels?.085*Math.tanh((c.roll+lean)/.085):c.roll+lean;
+    const lean=live&&!bike?s.lean*(boat?-1.4:1.5):0,[heave,dive,sway]=wheels?poise(c.model,s.heave*+live,s.dive*+live,c.roll+lean):[live?s.heave*(boat?1.6:1):0,live?s.dive*(bike?.8:.9):0,c.roll+lean];
     const steer=clamp(c.spin*(bike?.11:.24),-.55,.55),idle=boat?clamp(1-Math.abs(f)/12):0,bob=boat&&!calm?Math.sin(time*1.3+c.home.x)*.09*(.35+idle*.65):0,chop=boat&&!calm&&c.ground?clamp(Math.abs(f)/30)*Math.sin(time*9.5+c.home.z)*.022:0;
     // It stands on the ground under its four wheels, not only on the middle of itself.
     let nose=0,lay=0,rest=0;if(wheels&&live&&d<45&&c.ground&&!c.wet&&!c.wheel&&Math.abs(c.pitch)<.6&&Math.abs(c.roll)<.5){
       const a=Math.sin(c.yaw),b=Math.cos(c.yaw),far=spec.spots[spec.spots.length-1],half=spec.r*.85,at=(x:number,z:number)=>{const u=c.x+b*x+a*z,w=c.z-a*x+b*z,y=game.world.floor(u,w,c.y+.3,.35);return Math.abs(y-c.y)>.75?c.y:y},[p,q,r,o]=[at(half,far),at(-half,far),at(half,-far),at(-half,-far)];
       nose=clamp(Math.atan2((r+o-p-q)/2,far*2)-c.pitch,-.3,.3);lay=clamp(Math.atan2((p+r-q-o)/2,half*2),-.35,.35);rest=clamp((p+q+r+o)/4-c.y,-.18,.18)}
+    // Left alone, a bike leans on its stand.
+    if(bike&&!c.driver&&!own&&!c.down&&!c.wet&&c.ground&&Math.abs(f)<1)lay=-.16;
     // On land a plane stands on its wheels, which are below its floats. A wreck has none left.
     if(spec.kind==="plane"&&c.ground&&c.y>.15)rest=c.wing?.dead?.16:.39;
     const settle=cut?1:1-Math.exp(-dt*(c.ground?15:3));s.nose+=(nose-s.nose)*settle;s.lay+=(lay-s.lay)*settle;s.rest+=(rest-s.rest)*settle;
@@ -134,16 +137,17 @@ export class Vehicles {
     const at=l.mesh===kind.levels[2]?.mesh?2:l.mesh===kind.levels[1]?.mesh?1:0;if(s.detail!==at){s.was=time-s.seen<.2&&!this.cut?s.detail:-1;s.detail=at;s.fade=s.was<0?1:0}s.seen=time;s.fade=Math.min(1,s.fade+this.wall/.16);
     // Close by, every wheel finds the road for itself: up on the kerb, down in the gutter, hanging in the air.
     const near=wheels&&live&&fine===2&&!c.wet,ease=near?1-Math.exp(-dt*26):1;for(const [name,,[x,,z]] of l.mesh.joints)if(name.startsWith("Wheel")){
-      let to=0;if(near){v.set(x,0,z).applyMatrix4(frame.at);const flat=v.y-heave-z*dive-x*sway;to=c.ground?clamp(game.world.floor(v.x,v.z,flat+.1,.3)-flat,-.13,.17):-.09}
+      let to=0;if(near){v.set(x,0,z).applyMatrix4(frame.at);const flat=v.y-heave-z*dive-x*sway;to=c.ground?clamp(game.world.floor(v.x,v.z,flat+.1,.3)-flat,-.1,.09):-.09}
       const i=corner(name,x);s.drop[i]+=(to-s.drop[i])*ease}
     const row=this.used++,blink=Math.sin(time*8.4+s.seed*6)>0?6:0,dark=clamp((night-.22)*5),lamps=rode&&!c.sunk?1:0,hazard=c.harm>=1||c.daze>0&&!own?1:0,side=!own&&Math.abs(c.spin)>.3&&Math.abs(f)>1?Math.sign(c.spin):0;
     this.fill(l,s,frame.at,row*width*4,{time,steer,spin:s.travel,prop:c.driver||own?time*31:0,heave,dive,lean:wheels?sway:lean},[lamps*(1.2+dark*9),lamps*(c.held?1:s.brake),blink*(hazard||(side>0?1:0)),blink*(hazard||(side<0?1:0)),lamps&&f<-.5?5:0,lamps*dark*1.5],c.harm,clamp(Math.abs(f)/78),dark*lamps,frame);
-    this.scars(c,row*width*4);const o=row*width*4;this.cells[o+59]=wet;this.cells[o+63]=(boat||spec.kind==="plane"?0:c.ground?1:clamp(1-c.air*3));
+    this.scars(c,row*width*4,l.mesh.box);const o=row*width*4;this.cells[o+59]=wet;this.cells[o+63]=(boat||spec.kind==="plane"?0:c.ground?1:clamp(1-c.air*3));
     // A shadow has no use for stitching: from the far body, or on a computer from the one after the nearest.
     if(!this.low&&d<(this.small?45:80)){const from=kind.levels[!this.small&&fine===2?1:0]??kind.levels[0];if(from)this.put(from.cast,row,1)}
     if(s.gone>=1)return;this.put(l,row,s.fade*(1-s.gone));if(s.fade<1&&!s.gone){const old=kind.levels[s.was];if(old)this.put(old,row,s.fade-1.001)}
   }
-  private scars(c:Vehicle,o:number){const list=c.dents??[];for(let i=0;i<dents;i++){const d=list[i],k=o+(8+i)*4;for(let j=0;j<4;j++)this.cells[k+j]=d?d[j]:0}}
+  // A body shorter than the circles it bumps with is dented where its metal is, not in the air in front of it.
+  private scars(c:Vehicle,o:number,[low,high]:[XYZ,XYZ]){const list=c.dents??[];for(let i=0;i<dents;i++){const d=list[i],k=o+(8+i)*4;for(let j=0;j<4;j++)this.cells[k+j]=d?j===2?clamp(d[2],low[2]+.06,high[2]-.03):j?d[j]:clamp(d[0],low[0]+.1,high[0]-.1):0}}
   private fill(l:Level,s:State,at:T.Matrix4,o:number,r:{time:number;steer:number;spin:number;prop:number;heave:number;dive:number;lean:number},[head,brake,left,right,back,tail]:number[],harm:number,speed:number,glow:number,frame?:Frame){
     const c=this.cells,w=at.elements,{joints}=l.mesh;for(let i=0;i<3;i++){c[o+i*4]=w[i];c[o+i*4+1]=w[i+4];c[o+i*4+2]=w[i+8];c[o+i*4+3]=w[i+12]}
     const hide=hides[Math.floor(s.seed*hides.length)];c.set([s.paint.r*.86,s.paint.g*.86,s.paint.b*.86,.12+s.seed*.25,s.trim.r,s.trim.g,s.trim.b,harm,head,brake,left,right,back,tail,s.seed,0,hide.r,hide.g,hide.b,0],o+12);const [low,high]=l.mesh.box;c.set([speed,.12+speed*.6,glow,0,high[0],high[1]*.5,(high[2]-low[2])/2,0],o+56);

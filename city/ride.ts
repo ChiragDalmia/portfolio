@@ -24,6 +24,12 @@ export type Wing={throttle:number;p:number;q:number;stall:number;low:number;righ
 type Chassis=[front:number,back:number,high:number,pull:number,gears:number];
 const usual:Chassis=[1.44,1.42,.5,1,5],chassis:Record<string,Chassis>={comet:[1.4,1.36,.38,1,6],gold:[1.4,1.36,.38,.7,6],racer:[1.75,1.7,.3,1,6],coupe:[1.42,1.42,.46,1,6],convertible:[1.38,1.38,.48,1,4],taxi:[1.46,1.46,.56,1,4],hatch:[1.27,1.25,.52,0,5],wagon:[1.55,1.47,.58,1,4],
   pickup:[1.63,1.52,.72,1,5],van:[1.8,1.62,.82,0,5],camper:[1.88,1.88,.95,1,4],bus:[2.75,2.65,1,1,4],cart:[.82,.82,.45,1,1],buggy:[1.2,1.15,.5,1,4]};
+// How a body sits on its springs. The arches leave a wheel a hand's breadth, so the nose dips about six centimetres, the tail lifts four, and past that the springs only get harder.
+export function poise(model:string,heave:number,dive:number,sway:number):[heave:number,dive:number,sway:number]{
+  const [front,back,high]=chassis[model]??usual,half=specs[model].r*.8,most=.11/(front+back),roll=.045+.04*Math.min(1,high);
+  dive=most*Math.tanh(dive/most);sway=roll*Math.tanh(sway/roll);heave+=(back-front)*dive/2-Math.abs(dive)*(front+back)*.08;
+  const worst=Math.abs(heave)+Math.max(front,back)*Math.abs(dive)+half*Math.abs(sway),k=worst?.075*Math.tanh(worst/.075)/worst:1;return [heave*k,dive*k,sway*(k+1)/2];
+}
 export type Ground="asphalt"|"pavement"|"grass"|"sand"|"wood"|"water";
 // How hard rubber holds on to each kind of ground, and how much of the speed it eats.
 const hold:Record<Ground,[grip:number,drag:number]>={asphalt:[1,0],pavement:[.96,0],wood:[.86,0],grass:[.66,.06],sand:[.6,.12],water:[.4,0]};
