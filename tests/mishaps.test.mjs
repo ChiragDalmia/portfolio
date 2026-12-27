@@ -101,7 +101,7 @@ test("a shop says what is missing and what he has",()=>{
 });
 test("a round of pads shows its score and its clock in the job panel, and a result at the end",()=>{
   const {town,b,g}=start({cash:0}),p=town.games,ring={x:84,z:-180,y:1.7};
-  put(g,ring);p.time=9;b.wait(.1);assert.equal(p.now,"box");assert.match(town.todo,/pads.*\(0 so far\)/);assert.ok(town.left>28&&town.left<=30);p.score=6;b.wait(.1);assert.match(town.todo,/\(6 so far\)/);assert.ok(town.todo.length<80);
+  put(g,ring);p.time=9;b.wait(.1);assert.equal(p.now,"box");assert.match(town.todo,/raised pad with \{act\} \(0 so far\)/);assert.ok(town.left>28&&town.left<=30);p.score=6;b.wait(.1);assert.match(town.todo,/\(6 so far\)/);assert.ok(town.todo.length<80);
   p.time=29.9;b.wait(.3);assert.ok(town.menu,"no word at the end");assert.equal(town.menu.title,"6 hits");assert.match(town.menu.text,/best/);b.wait(6);assert.notEqual(p.now,"box","the next round began behind the panel");
   b.choose("Go again");b.wait(.2);assert.equal(p.now,"box");p.time=29.9;b.wait(.3);b.choose("Leave the ring");b.wait(6);assert.equal(p.now,"","she will not let him go");
   put(g,{x:84,z:-160});b.wait(.2);put(g,ring);b.wait(.2);assert.equal(p.now,"box");put(g,{x:84,z:-160});b.wait(.2);assert.match(town.note.text,/left the ring/i);assert.ok(!town.menu);

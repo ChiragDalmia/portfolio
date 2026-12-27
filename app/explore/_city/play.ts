@@ -90,7 +90,7 @@ export class Play {
     // The shaders compile elsewhere, which leaves time to lay the city a few blocks at a time.
     const c=this.scene,body=c.body(),warm=c.warm(t,t.goal,n=>progress.set("paint",n));if(!this.chunks){this.chunks=await own!.chunks;for(let i=0;i<this.chunks.length&&!this.gone;i+=6){c.lay(this.chunks.slice(i,i+6));await breath()}}
     if(this.settings.sound||this.settings.music)void this.awake?.then(up=>{if(!up||this.ready||this.gone||this.loud)return;this.audio=new AudioContext({latencyHint:"interactive"});return this.audio.suspend()}).catch(()=>{});
-    await warm;await body;if(this.gone)return;await c.settle(t);if(this.gone)return;
+    void body.then(()=>progress.set("body",.5));await warm;await body;if(this.gone)return;await c.settle(t);progress.set("body",1);if(this.gone)return;
     nap=undefined;this.ready=true;performance.mark("port510");this.veil=1.8;this.canvas.closest(".p-stage")?.toggleAttribute("data-hold",true);this.frame(performance.now());this.last=this.cost=0;this.props.ready();this.hud.send();void import("../../../city/coach").then(m=>{this.coach=new m.Coach(this.tips)},()=>{});this.canvas.focus({preventScroll:true});
   }
   visit(at?:string){
@@ -123,7 +123,7 @@ export class Play {
     if(c.unrest){q.rest();return}if(q.observe(gap,cost)){if(q.level<was&&c.weather){this.better=q.level;q.level=was;this.due=0;return}this.better=undefined;this.size()}
     if(q.fps===60&&was===5&&q.level===5&&(this.behind+=gap>21?1:-.2)>90){q.limit(30);q.level=4;q.rest();this.size()}else this.behind=Math.max(0,this.behind);
   }
-  size=()=>{if(this.away)return;const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight),r=Math.min(devicePixelRatio||1,this.small?2:3,Math.sqrt(pixels[this.quality.level]*(this.small?.62:1)/(w*h)));this.scene.rank(this.quality.level);this.scene.size(w,h,r)};
+  size=()=>{if(this.away)return;const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight),r=Math.min(devicePixelRatio||1,this.small?2:3,Math.sqrt(pixels[this.scene.chart.open?Math.min(2,this.quality.level):this.quality.level]*(this.small?.62:1)/(w*h)));this.scene.rank(this.quality.level);this.scene.size(w,h,r)};
   tune(){const s=this.settings,c=this.scene;this.glass.style.setProperty("--size",String([.88,1,1.25][s.text]));this.glass.dataset.bold=String(s.contrast);this.glass.dataset.calm=String(this.calm);c.calm=this.calm;c.talk.size=[.84,1,1.32][s.text];c.talk.bold=s.contrast;Object.assign(c.chart.stamps,marks(s));this.sound?.set({sound:s.sound,music:s.music})}
   // The beach is his at once, but the picture of it stays up until everybody is there, or until he moves.
   lift(){if(!this.veil)return;this.veil=0;this.canvas.closest(".p-stage")?.removeAttribute("data-hold")}
@@ -136,7 +136,8 @@ export class Play {
   rumble(strong:number,weak:number,ms:number){if(!this.calm)this.controls.rumble(strong,weak,ms)}
   pick=(way:Go)=>this.hud.panel?.go(way,this.town);
   aim(fn:()=>void){const c=this.scene.chart,was=c.over;fn();if(c.over&&c.over!==was)this.sound?.cue("over")}
-  map=(on=!this.scene.chart.open)=>{const c=this.scene.chart;if(on===c.open||on&&(this.town.menu||this.town.bowl?.phase==="power"))return;c.open=on;this.tips.add("map");if(on){c.over=undefined;c.away=false;c.show(this.controls.using==="touch");const [x,y]=onto(this.game.hero);c.cursor={x,y}}this.sound?.cue(on?"open":"close");this.rumble(0,.25,40)};
+  // The map is for reading, so it is drawn sharp whatever the street is drawn at.
+  map=(on=!this.scene.chart.open)=>{const c=this.scene.chart;if(on===c.open||on&&(this.town.menu||this.town.bowl?.phase==="power"))return;c.open=on;if(this.quality.level>2)this.size();this.tips.add("map");if(on){c.over=undefined;c.away=false;c.show(this.controls.using==="touch");const [x,y]=onto(this.game.hero);c.cursor={x,y}}this.sound?.cue(on?"open":"close");this.rumble(0,.25,40)};
   station=()=>{this.wake();this.sound?.tune()};
   work=()=>{this.wake();this.tips.add("job");this.town.missions.read();this.sound?.cue("stamp")};
   press=()=>{

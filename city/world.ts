@@ -11,7 +11,9 @@ export const surface=(b:Block,x:number,z:number)=>{
 };
 export class World {
   // How wet the ground is, from 0 to 1: rain sets it.
-  wet=0;zone?:Uint8Array;grid=new Map<number,Block[]>();slopes=new Map<number,[Track,number][]>();heights:Float32Array;tracks:Track[];strip?:Track;
+  wet=0;
+  // As high as he steps without a jump. Indoors he does not walk up onto the furniture.
+  step=.62;zone?:Uint8Array;grid=new Map<number,Block[]>();slopes=new Map<number,[Track,number][]>();heights:Float32Array;tracks:Track[];strip?:Track;
   static made=new WeakMap<object,World>();
   static of(plan:Pick<Plan,"heights"|"blocks">&{tracks?:Track[]}){return World.made.get(plan)??new World(plan)}
   constructor(plan:Pick<Plan,"heights"|"blocks">&{tracks?:Track[];zone?:Uint8Array}){

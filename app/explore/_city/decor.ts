@@ -196,7 +196,7 @@ export const pieces:Record<string,Piece>={
   trophy(k,t){const r=t.w/2;k.of(STONE,"#24201e",.25).turn(0,0,0,[[r,0],[r,.08],[r*.7,.14],[r*.7,.86],[r*.95,.92],[r*.95,1]],24).of(STEEL,"#e2b24a",.16).turn(0,1,0,[[.19,0],[.19,.06],[.05,.12],[.04,.24],[.13,.32],[.23,.5],[.25,.7],[.22,.7],[.16,.42]],24);for(const s of [-1,1])k.rod([s*.22,1.62,0],[s*.36,1.54,0],.018,6).rod([s*.36,1.54,0],[s*.3,1.4,0],.018,6).rod([s*.3,1.4,0],[s*.14,1.36,0],.018,6)},
   spot(k,t){k.of(STEEL,"#caa35a",.25).ring(0,0,0,t.w/2,.02,1,20).of(GLOW,t.color,.4,7).box(0,.01,0,t.w*.8,.02,t.d*.8,.004)},
   handrail(k,t){k.of(STEEL,"#d9ab4c",.18).rod([0,0,-t.d/2],[0,0,t.d/2],.025,10);for(const s of [-1,0,1])k.rod([0,0,s*t.d*.4],[t.x<0?.07:-.07,0,s*t.d*.4],.014,6)},
-  buttons(k,t){k.at(-t.x,t.y,t.z,Math.PI).of(STEEL,"#e8dcc2",.22).box(0,0,0,t.w,t.h,.03,.01);for(let i=0;i<14;i++)k.of(GLOW,i?"#fff1ce":"#ffb04a",.4,i?.5:3).box((i%2-.5)*.13,.09+(i>>1)*.105,-.02,.06,.06,.02,.01)},
+  buttons(k,t){k.at(-t.x,t.y,t.z,Math.PI).of(STEEL,"#e8dcc2",.22).box(0,0,0,t.w,t.h,.03,.01);for(let i=0;i<14;i++)k.of(GLOW,"#fff1ce",.4,.5).box((i%2-.5)*.13,.09+(i>>1)*.105,-.02,.06,.06,.02,.01)},
   low(k,t){const {w,d,h}=t;k.of(WOOD,walnut,.35);legs(k,w-.2,d-.2,h-.04,.03,.03);k.of(WOOD,oak,.32,0,0).box(0,h-.05,0,w,.05,d,.016);k.of(PRINT,"#ffffff",.4).flat(-.25,h+.012,-.1,.26,.34,prints.poster(2));cup(k,.2,h,.1);k.of(PAINT,"#2f7f7a",.2).turn(.35,h,-.25,[[0,0],[.06,0],[.1,.08],[.05,.2],[.06,.24]],14)},
   // A town bike seen from its side, against the wall or hung on it.
   bike(k,t){

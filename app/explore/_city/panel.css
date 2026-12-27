@@ -33,12 +33,12 @@
   .p-sheet[data-see] .p-read{padding-block:14px 12px}
   .p-sheet[data-see] .p-row{padding-inline:16px;border-right:1px solid var(--rule)}
 }
-/* On its side a phone is wide and low: what to read on the left, what to press on the right. */
+/* On its side a phone is wide and low: the panel takes the right half, and the room stays in sight on the left. */
 @media (max-height:480px) and (orientation:landscape){
-  .p-sheet{inset:0 0 0 auto;translate:none;width:min(100vw,760px);max-height:none;border-radius:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  .p-sheet{inset:0 0 0 auto;translate:none;width:min(56vw,460px);max-height:none;border-radius:0;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
   .p-sheet h2{font-size:1.875em}
-  .p-read{padding:16px 20px;max-height:100dvh}
-  .p-rows{max-height:100dvh;align-content:start;border-top:0;border-left:3px solid var(--ink);padding-right:env(safe-area-inset-right)}
+  .p-read{padding:14px 18px 12px;max-height:52dvh}
+  .p-rows{max-height:none;min-height:0;align-content:start;padding-right:env(safe-area-inset-right)}
   .p-sheet .p-row{padding:7px 16px;min-height:46px}
   .p-sheet .p-row:last-child{border-bottom:1px solid var(--rule)}
   .p-sheet[data-see]{width:min(42vw,340px);grid-template:auto minmax(0,1fr)/minmax(0,1fr)}

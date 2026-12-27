@@ -96,10 +96,12 @@
   .p-tools{grid-column:2;grid-row:1;display:grid;grid-template-columns:auto auto;justify-items:end;gap:6px 0}
   .p-map~.p-tool{margin-left:6px;grid-column:2}
   :is(.p-cash,.p-radio){order:1;grid-column:1/-1}
-  .p-dash{grid-column:1/-1;grid-row:2}
+  /* The speed hangs under the buttons, so nothing that comes and goes on the left moves it. */
+  .p-dash{grid-column:2;grid-row:2;justify-self:end;justify-items:end}
+  .p-docket{grid-row:1/span 2}
   /* The job stands beside the buttons. What there is to read about it has the whole width under them. */
   .p-left{display:contents}
-  .p-left>:not(.p-docket){grid-column:1/-1;justify-self:start;max-width:100%}
+  .p-left>:not(.p-docket){grid-column:1/-1;grid-row:auto;justify-self:start;max-width:100%}
   .p-docket{flex-wrap:wrap}
   .p-docket[data-new]{font-size:1.15em}
   .p-way{flex:auto}

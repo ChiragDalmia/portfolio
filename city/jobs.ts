@@ -21,7 +21,7 @@ const indoors=new Set(["suit","tourist","foodie","retiree","skater"]);
 export class Jobs {
   town:Town;now?:Job;rung=-1;boxing=false;done=0;last="";
   // Whoever took the last parcel keeps it in their arms until nobody is looking.
-  given?:Actor;
+  given?:Actor;home?:Door;woke=false;
   constructor(town:Town){this.town=town}
   get g(){return this.town.game}
   // Doors a fair way off, never the same one twice running, and only a place whose name is over one door.
@@ -85,7 +85,7 @@ export class Jobs {
     if(!p||p.state==="down"){j.hand=undefined;if(!p)this.settle();else this.town.tell("Wait until they are back on their feet.");return}
     const d=gap(p,h);if(d>7){j.hand=undefined;Object.assign(p,{state:"stroll",goal:undefined});return}
     if(j.hand<.35||d>near&&j.hand<.95){Object.assign(p,{state:"follow",pace:3.4,goal:{x:h.x+(p.x-h.x)/d*(near-.3),z:h.z+(p.z-h.z)/d*(near-.3)}});return}
-    if(this.given)this.given.clip=undefined;this.given=p;this.settle();Object.assign(p,{state:"greet",until:g.time+2.4,goal:{x:h.x,z:h.z},clip:"carry",yaw:Math.atan2(h.x-p.x,h.z-p.z)});
+    if(this.given)this.given.clip=undefined;this.given=p;this.home=j.door;this.settle();Object.assign(p,{state:"greet",until:g.time+2.4,goal:{x:h.x,z:h.z},clip:"carry",yaw:Math.atan2(h.x-p.x,h.z-p.z)});
   }
   // Fast and careful both pay.
   settle(line=""){
@@ -93,7 +93,7 @@ export class Jobs {
     g.cash+=all;g.emit("coin",g.hero,clamp(all/200,.4));this.town.tell(line||jobless[j.kind]+": "+cash(all)+(tip?", "+cash(tip)+" of it a tip.":"."));this.town.after=j.kind==="courier"||j.kind==="taxi"?{kind:j.kind,x:j.to.x,z:j.to.z,until:g.time+40}:undefined;return all;
   }
   // A round of pads: the score where every job has it, and at the end a word about it.
-  get bout(){const g=this.town.games;return g.now==="box"&&!this.now&&!this.town.missions.now?"Hit the pads while they are up ("+g.score+" so far)":""}
+  get bout(){const g=this.town.games;return g.now==="box"&&!this.now&&!this.town.missions.now?"Hit a raised pad with {act} ("+g.score+" so far)":""}
   bell(){
     const t=this.town,{games:g}=t,l=g.last,over=l.id==="box"&&l.at!==this.rung,on=g.now==="box",out=this.boxing&&!on&&!over;this.boxing=on;if(t.missions.now||t.menu)return;if(out)t.tell("You left the ring. That round does not count.");if(!over)return;this.rung=l.at;
     t.open({title:l.score+(l.score===1?" hit":" hits"),text:l.score?(g.best.box===l.score?"Your best round yet.":"Your best is "+g.best.box+".")+" Mrs. Gupta pays "+cash(l.paid??0)+" and says the pads never felt a thing.":"Wait for a pad to come up, then hit it. Mrs. Gupta has all day.",rows:[{text:"Go again",act:()=>{t.close();g.rest=false;g.time=9}},{text:"Leave the ring",act:()=>t.close()}]});
@@ -121,7 +121,16 @@ export class Jobs {
   get left(){const j=this.now;if(this.bout)return Math.max(0,Math.ceil(30-this.town.games.time));return j&&!(j.kind==="tow"&&j.stage)?Math.max(0,Math.ceil(j.par*1.5-j.time)):-1}
   step(dt:number){
     this.bell();if(this.town.past||this.words?.length)this.wake();
-    const j=this.now,g=this.g,h=g.hero,own=this.given;if(own&&(own.state==="down"||gap(own,h)>55||g.flow.hidden(own.x,own.z,30,2)&&gap(own,h)>12)){own.clip=undefined;this.given=undefined}
+    const j=this.now,g=this.g,h=g.hero,own=this.given;
+    // Then they take it in with them, and the door shuts.
+    if(own&&this.home&&own.state!=="down"&&g.time>own.until){
+      const d=this.home,x=d.x-Math.sin(d.yaw)*1.6,z=d.z-Math.cos(d.yaw)*1.6;Object.assign(own,{state:"follow",clip:"carry",pace:1.7,goal:{x,z},stay:true});own.wait=0;
+      if(gap(own,d)<.85||g.time>own.until+14&&g.flow.hidden(own.x,own.z,60,2)){g.emit("door",own,.5,"shop");Object.assign(own,{state:"stroll",goal:undefined,clip:undefined,stay:false,x:-440,z:400,y:0,vx:0,vz:0});this.given=this.home=undefined}
+    }
+    // Nobody gets up from a fall like that at once. A few hours go by, and somebody has looked after him.
+    if(h.state==="tumble"&&h.ground&&h.stun>4&&!this.town.missions.now&&!j&&g.time-g.out>20)g.out=g.time;
+    if(!this.woke&&g.time-g.out>2.6&&g.time-g.out<4){this.woke=true;const s=this.town.sky;s.hour=(s.hour+2)%24;g.flow.hour=s.hour;this.town.tell("You were out for two hours. Somebody put a jacket under your head.")}else if(g.time-g.out>8)this.woke=false;
+    if(own&&(own.state==="down"||gap(own,h)>55||g.flow.hidden(own.x,own.z,30,2)&&gap(own,h)>12)){own.clip=undefined;this.given=undefined}
     if(g.riding?.burn&&g.riding.burn<dt*1.5)this.town.tell("Engine fire! Half the pull until it burns out.");
     if(!j)return;if(!g.city&&!(j.kind==="taxi"&&!j.stage))j.time+=dt;
     if(j.kind==="courier"){

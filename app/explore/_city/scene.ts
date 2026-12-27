@@ -160,14 +160,14 @@ export class Scene {
     const flat=town.room?undefined:this.scenery.better?.sea?.lift(this,game,dt,this.calm);
     vehicles.begin(this.time);if(!town.room||indoors?.open){if(!town.room)this.tow(game,this.time,day.nightly>.6);vehicles.update(game,eye,dt,this.time,this.calm,day.nightly,mood.wet,this.level)}else indoors?.hangar(vehicles,this.time);if(town.school.soon)vehicles.expect("hatch",this.time);vehicles.end();this.crowd?.update(town,eye,dt,this.time,this.calm,vehicles.frames,Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);this.weather?.update(town,day.nightly,dt);
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
-    if(!town.room){this.scenery.update(town,this.time,dt,this.calm);if(this.scenery.fell(game)){if(!this.small)this.version++;if(this.bake?.ready)this.bake.lamps(this.scenery.lit())}}this.bake?.ease(dt);this.scenery.sift(game,eye,this.spin);if(this.bake)this.bake.grass.visible=this.level<3&&!town.room&&this.bake.lawn(game.plan,eye.position.x,eye.position.z);
+    if(!town.room){this.scenery.update(town,this.time,dt,this.calm);if(this.scenery.fell(game)){if(!this.small)this.version++;if(this.bake?.ready)this.bake.lamps(this.scenery.lit())}}else this.scenery.better?.ease(9,h);this.bake?.ease(dt);this.scenery.sift(game,eye,this.spin);if(this.bake)this.bake.grass.visible=this.level<3&&!town.room&&this.bake.lawn(game.plan,eye.position.x,eye.position.z);
     this.effects?.trails(this,game,dt);flat?.();this.air.step(dt);this.talk.update(this.time,eye,game.world);const pin=town.room?undefined:this.chart.pin;if(town.bowl)this.guide?.lane(town.bowl,h.y);else this.guide?.update(game,missions.trail,!!town.room,pin??goal,!!pin,eye);
     this.chart.know(games.best);this.chart.update(game,goal,eye,dt,this.time,this.calm);
     // Headlights once it is dark enough to want them.
     this.beams(game,day.nightly>.1&&!town.room?day.nightly:0);
     if(games.cops.length&&!this.calm){const o=games.cops[Math.floor(this.time*2)%games.cops.length],on=Math.floor(this.time*9)%2;this.air.add({x:o.x+(on?.3:-.3)*Math.cos(o.yaw),y:o.y+1.95,z:o.z-(on?.3:-.3)*Math.sin(o.yaw),vx:o.vx,vz:o.vz,life:.12,size:.75,color:on?"#ff3b3b":"#3b7bff",alpha:.6,glow:1,drag:0})}
     this.canopy?.update(game,dt,this.time,!!town.room);
-    const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.3)-l.speed)*Math.min(1,dt*4);this.loss=Math.max(0,this.loss-dt);l.mute=Math.min(1,this.loss*2.2);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly)+.3*light.murk.value.z*day.nightly;l.shaft.set(.13,.085,.045).multiplyScalar(day.golden*.8+.15);if(inside){l.sun=undefined;l.bloom=.5;l.shaft.set(0,0,0)}
+    const l=this.look,fast=c?clamp((speed(c)/specs[c.model].top-.62)/.5):0;l.speed+=((this.calm?0:fast*.3)-l.speed)*Math.min(1,dt*4);this.loss=Math.max(0,this.loss-dt);const out=game.time-game.out;l.mute=out<5.6?1+clamp((out-.7)/1.1)*clamp((5.4-out)/1.4):Math.min(1,this.loss*2.2);l.sun=day.up>.02?day.real:undefined;l.bloom=mix(.42,.78,day.nightly)+.3*light.murk.value.z*day.nightly;l.shaft.set(.13,.085,.045).multiplyScalar(day.golden*.8+.15);if(inside){l.sun=undefined;l.bloom=.5;l.shaft.set(0,0,0)}
     return day;
   }
   // Yours first, then the nearest cars that somebody drives and that shine on anything in sight.

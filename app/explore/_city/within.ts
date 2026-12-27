@@ -11,6 +11,8 @@ later.watch=(l,lane,game,dt,aspect,calm)=>{
 later.room=(l,r,h,yaw,side,flat,up,least=.1,soon=0)=>{
   const {w:wide,d,h:tall,things}=r.layout,mx=h.vx*soon,mz=h.vz*soon,ax=l.ax+mx,az=l.az+mz,a=r.local({x:ax,z:az}),e=r.local({x:ax-Math.cos(yaw)*side-Math.sin(yaw)*flat,z:az+Math.sin(yaw)*side-Math.cos(yaw)*flat}),y=l.ay-r.y,pad=r.kind==="lift"?1.2:0,back=pad?-pad:.35-2.8*Math.max(0,Math.cos(wrap(yaw-r.yaw)))**8;
   const most=(from:number,to:number,lo:number,hi:number)=>to<lo?(lo-from)/(to-from):to>hi?(hi-from)/(to-from):1;let open=clamp(Math.min(most(a.x,e.x,.32-wide/2-pad,wide/2-.32+pad),most(a.z,e.z,back,d-.35+pad),most(y,y+up,.3,tall-.4)),.02);
+  // A round room ends sooner than the square it is drawn in.
+  if(r.layout.round){const R=r.layout.round-.4,x=e.x-a.x,z=e.z-a.z,o=a.z-d/2,A=x*x+z*z,B=a.x*x+o*z,C=a.x*a.x+o*o-R*R;if(A>1e-4)open=clamp(Math.min(open,(-B+Math.sqrt(Math.max(0,B*B-A*C)))/A),.02)}
   const p=r.local({x:h.x+mx,z:h.z+mz}),long=Math.hypot(side,flat,up);
   for(const t of things)if(t.y+t.h>1.15&&t.y<tall-.6&&t.w*t.d<30)for(const from of [1.5,1.2]){
     let lo=0,hi=1;const x=[p.x,h.y-r.y+from,p.z],v=[e.x-p.x,y+up-x[1],e.z-p.z],c=[t.x,t.y+t.h/2,t.z],half=[t.w/2+.12,t.h/2+.04,t.d/2+.12];

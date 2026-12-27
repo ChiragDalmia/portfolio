@@ -103,3 +103,9 @@ test("the lift lets him out when he walks through its open doors, and not before
   town.enter(town.doors.find(d=>d.kind==="crown"));rides.take(town,true);const walk={...idle,y:1,view:town.room.yaw+Math.PI};
   for(let i=0;i<30*4;i++)town.step(1/30,walk);assert.ok(town.lift,"he walked out between two floors");for(let i=0;i<30*5&&town.room;i++)town.step(1/30,walk);assert.ok(!town.room&&town.game.hero.y>90);
 });
+test("nobody walks up onto a table",()=>{
+  for(const kind of ["cafe","records","taco","cup"]){
+    const town=new Town(plan([])),door=town.doors.find(d=>d.kind===kind);if(!door)continue;const h=town.game.hero;town.enter(door);const room=town.room,ground=h.y;
+    for(let k=0;k<12;k++){for(let i=0;i<120;i++){town.step(1/60,{...idle,x:Math.sin(k*.52),y:Math.cos(k*.52),run:true});if(town.room!==room)break;assert.ok(h.y-ground<.4,`${kind}: he stands ${(h.y-ground).toFixed(2)} m up`)}if(town.room!==room)break}
+  }
+});

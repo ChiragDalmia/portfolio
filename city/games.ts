@@ -17,7 +17,7 @@ export const beat:{box?:(this:Games)=>void;patrol?:(this:Games,dt:number)=>void;
 export class Games {
   game:Game;now="";score=0;time=0;shown="";until=0;best:Records;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];foe?:Actor;leap?:Point&{t:number};rest=false;calm=false;due?:number;heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;slow=0;chase=0;lost=0;caught=0;seen=false;warned=0;why=0;told=0;lines=0;last:{id:string;score:number;at:number;paid?:number}={id:"",score:0,at:-1};
   // Which hand she shows (1 is his left), from when until when, and how much breath he has left.
-  pad={side:1,up:0,off:0,n:0,wind:1,puff:0,show:0};
+  pad={side:1,up:0,off:0,n:0,wind:1,puff:0,show:0,land:-9};
   constructor(game:Game,best:Records={}){
     this.game=game;this.best=best;const {plan}=game;
     this.buoys=plan.props.filter(p=>p.kind==="buoy");

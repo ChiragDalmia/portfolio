@@ -24,8 +24,9 @@ export class Controls {
   constructor(el:HTMLCanvasElement,host:Host){
     this.el=el;this.host=host;const o={signal:this.off.signal};
     addEventListener("keydown",this.key,o);addEventListener("keyup",this.up,o);addEventListener("blur",this.clear,o);
-    // The glass turned under a thumb that never let go, so only the numbers moved: its next move says how far.
-    matchMedia("(orientation:portrait)").addEventListener("change",()=>{for(const f of this.fingers.values())f.turned=true},o);
+    // The glass turned under a thumb that never let go, so only the numbers moved: its next move says how far. Until then the ring stays where it can be seen.
+    const show=()=>{for(const f of this.fingers.values())if(f.turned){const x=clamp(f.x0,84,innerWidth-84)-f.x0,y=clamp(f.y0,84,innerHeight-84)-f.y0;f.x0+=x;f.x+=x;f.y0+=y;f.y+=y}};
+    matchMedia("(orientation:portrait)").addEventListener("change",()=>{for(const f of this.fingers.values())f.turned=true;show();setTimeout(show,250)},o);
     el.addEventListener("pointerdown",this.press,o);addEventListener("pointermove",this.move,o);addEventListener("pointerup",this.lift,o);addEventListener("pointercancel",this.cancel,o);
     document.addEventListener("pointerlockchange",this.lock,o);document.addEventListener("visibilitychange",()=>{if(document.hidden)this.clear()},o);
     addEventListener("pointerup",e=>{if(e.pointerType!=="touch")this.down.delete("click")},o);addEventListener("gamepaddisconnected",()=>{this.pad.clear();this.axes=[0,0,0,0];this.buttons=[]},o);el.addEventListener("contextmenu",e=>e.preventDefault(),o);

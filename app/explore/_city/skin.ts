@@ -93,7 +93,7 @@ void main(){
   if(eye){rough=.1;base*=.8;}if(mouth){rough=.3;base*=vec3(.74,.6,.54);}if(hair>.5)rough=loose||plain?1.:.62;
   if(wet>.01){rough=mix(rough,.32,wet*.6*(1.-hair));base*=1.-.35*wet*(1.-skin);}
 #ifdef CLOSE
-  if(damp>.01&&plain){float cloth=(1.-skin)*(1.-hair);base*=1.-damp*(.62*cloth+.55*hair);rough=mix(rough,mix(.5,.26,skin),damp*(1.-.4*cloth)*(1.-hair));shine=mix(shine,1.6,damp*skin);}
+  if(damp>.01&&plain){float cloth=(1.-skin)*(1.-hair);base*=1.-damp*(.8*cloth+.55*hair);rough=mix(rough,mix(.5,.26,skin),damp*(1.-.7*cloth)*(1.-hair));shine=mix(shine,1.6,damp*skin);}
 #endif
   around(spot,n,night,open,low,extra);extra*=base;
   float shut=mix(1.,make.x,.9);if(eye)shut=.75;open*=shut;walls*=shut;low*=mix(1.,shut,.8);
@@ -127,7 +127,7 @@ void main(){
   float nv=max(0.,-dot(n,v)),rim=1.-nv;
 #ifdef CLOSE
   // Water on a face shows whatever light there is, day or night.
-  if(damp>.01)lit+=damp*shut*(skin+.2*(1.-skin)*(1.-hair))*(.03+.1*rim*rim*rim)*(skyTop*open*1.3+low+extra/max(vec3(.05),base)*.9);
+  if(damp>.01)lit+=damp*shut*(skin+.06*(1.-skin)*(1.-hair))*(.03+.1*rim*rim*rim)*(skyTop*open*1.3+low+extra/max(vec3(.05),base)*.9);
 #endif
   // Fine fibres catch the light round the edge of cloth.
   float fuzz=1.;

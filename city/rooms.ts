@@ -57,7 +57,7 @@ export class Room {
     const blocks:Block[]=[],put=(x:number,z:number,w:number,d:number,base:number,top:number,k:Block["kind"]="wall",turn=0)=>{const p=this.at(x,z);blocks.push({kind:k,...p,w,d,yaw:this.yaw+turn,base:up+base,top:up+top,rise:0})};
     put(0,l.d/2,l.w+2,l.d+2,-2,0,"deck");for(const s of [-1,1])put(s*(l.w/2+1),l.d/2,2,l.d+4,-2,l.h+4);put(0,-1,l.w+4,2,-2,l.h+4);put(0,l.d+1,l.w+4,2,-2,l.h+4);
     for(const t of l.things)if(t.solid)put(t.x,t.z,t.w,t.d,t.y,t.y+t.h,"wall",t.turn);
-    this.world=new World({heights:plan.heights,blocks});
+    this.world=new World({heights:plan.heights,blocks});this.world.step=.3;
   }
   at(x:number,z:number):Point{return offset(this.door,this.yaw,-x,z)}
   // Into the room and to the right, from the door.

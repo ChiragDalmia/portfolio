@@ -8,9 +8,15 @@ import type { Stock } from "./stock.ts";
 import { stock } from "./trades.ts";
 import { specs } from "./ride.ts";
 
+// What stands on top of a tower: the hut its stairs come up in, a tank or two, machines that hum. Drawn and solid from the same list, and no two roofs near each other alike.
+export function rooftop({w,d,seed}:Pick<Building,"w"|"d"|"seed">):[kind:"hut"|"tank"|"fan"|"plant",x:number,z:number,w:number,d:number,h:number][]{
+  const e=seed%2?1:-1,o=seed>>1&1?1:-1,big=seed%3,out:ReturnType<typeof rooftop>=[["hut",e*w*.22,o*d*.2,w*(.2+.04*big),d*.24,3+big*.5]];
+  if(big<2)out.push(["tank",-e*w*.27,o*d*.24,3.4,3.4,4.6]);if(seed%5<2)out.push(["tank",-e*w*.27+e*4.4,o*d*.24,3,3,4]);if(big)out.push(["plant",-e*w*.14,-o*d*.24,w*.34,d*.16,1.9]);
+  for(let i=0;i<2+seed%4;i++)out.push(["fan",e*(w*.34-i*2.7),-o*d*(big?.36:.28),1.7,1.7,1.3]);return out;
+}
 // Everything that stands in the city, from one seed, so nothing about the map has to be downloaded.
 export type Block=Point&{w:number;d:number;yaw:number;base:number;top:number;rise:number;kind:"wall"|"deck"|"ramp"|"rail"|"pool";plain?:boolean;thin?:boolean;hang?:number;fill?:string;wave?:boolean};
-export type Building=Point&{style:string;w:number;d:number;h:number;yaw:number;base:number;color:string;seed:number;name?:string};
+export type Building=Point&{style:string;w:number;d:number;h:number;yaw:number;base:number;color:string;seed:number;name?:string;open?:number[]};
 export type Prop=Point&{kind:PropKind;y:number;yaw:number;size:number;tint:string};
 export type Sign=Point&{text:string;y:number;yaw:number;h:number;color:string;back?:string;glow:number;wide?:number;face?:string};
 export type Glow=Point&{color:string;r:number;y:number};
@@ -76,7 +82,7 @@ export function plan(works:Work[]=[]):Plan{
     const lip=style==="tower"||style==="crown"?.5:0,roof=base+height,up=(dx:number,dz:number,bw:number,bd:number,from:number,to:number)=>{const p=offset({x,z},yaw,dx,dz);block("wall",p.x,p.z,bw,bd,yaw,from,to)};
     buildings.push(b);if(solid)block("wall",x,z,w+lip,d+lip,yaw,base-3,roof+(slab[style]??0));
     // The parts that stand proud of the box: roof housings, fins, a porch.
-    if(style==="tower")up(0,0,w*.6,d*.5,roof,roof+1.8);if(style==="deco")up(0,d/2-.6,1.5,1.5,roof,roof+4.4+b.seed%3*2);
+    if(style==="tower")for(const [,px,pz,bw,bd,bh] of rooftop(b))up(px,pz,bw,bd,roof,roof+bh);if(style==="deco")up(0,d/2-.6,1.5,1.5,roof,roof+4.4+b.seed%3*2);
     if(style==="mansion")for(let i=-2;i<3;i++)up(i*5,d/2+2.6,1,1,base-1,roof);
     // Pitched roofs are solid too, so a good jump can end on one.
     if(style==="house")for(const s of [-1,1]){const p=offset({x,z},yaw,0,s*d/4),rise=2.4*d/(d+1.4);block("ramp",p.x,p.z,w,d/2,yaw+(s>0?Math.PI:0),base-3,base+height+2.3-rise/2,rise).plain=true}
@@ -195,8 +201,8 @@ export function plan(works:Work[]=[]):Plan{
     if(hi-lo>.8)return;
     const turned=Math.abs(Math.sin(yaw))>.5,fw=turned?d:w,fd=turned?w:d,f=(k:number)=>offset({x,z},yaw,0,fd/2+k);
     if(style==="deco"){
-      const n=buildings.filter(b=>b.style==="deco").length,name=hotels[n]??first[n%4]+" "+last[n%21],tall=13+Math.floor(rng()*4)*3.4,b=raise("deco",x,z,fw,fd,tall,yaw,pick(deco),name),neon=pick(["#ff5fa8","#4fe3ff","#ffd34a","#ff9a5c"]),q=f(1.1);
-      sign(name.toUpperCase(),q.x,b.base+5.6,q.z,yaw,1.55,neon,2.4);glows.push({...f(5),y:3,color:neon,r:13});
+      const n=buildings.filter(b=>b.style==="deco").length,name=hotels[n]??first[n%4]+" "+last[n%21],tall=13+Math.floor(rng()*4)*3.4,b=raise("deco",x,z,fw,fd,tall,yaw,pick(deco),name),faces=[1,2,3].filter(j=>{const p=offset({x,z},yaw+j*Math.PI/2,0,(j%2?fw:fd)/2+3);return tracks.some(t=>t.way.traffic&&nearestAlong(t,p,t.way.width/2+9).d<t.way.width/2+8)}),neon=pick(["#ff5fa8","#4fe3ff","#ffd34a","#ff9a5c"]),q=f(1.1);
+      b.open=faces;sign(name.toUpperCase(),q.x,b.base+5.6,q.z,yaw,1.55,neon,2.4);glows.push({...f(5),y:3,color:neon,r:13});
     }else if(style==="shop"){
       const i=+trade[buildings.length%20],name=stock[i][1][sold[i]=(sold[i]??-1)+1],b=raise("shop",x,z,fw,fd,7.4+Math.floor(rng()*4)*3.3,yaw,pick(stucco),name),q=f(.78);
       if(rng()<.72)sign(name.toUpperCase(),q.x,b.base+4.35,q.z,yaw,1.05,pick(["#fff0c2","#ffe08a","#bff4ff"]),1.4,pick(["#24304a","#b3372f","#1f6f73","#6a3b7c"]),{wide:fw*.86});
@@ -314,7 +320,7 @@ export function plan(works:Work[]=[]):Plan{
   // Things to ride. The first few are the opening picture.
   car("moto",96.2,-345.5,.35,"#ffb52e",{id:"first"});car("comet",88,-336,.058,"#f0332e",{id:"comet"});car("buggy",100.6,-347.4,.5,"#2fa6a0");
   car("launch",129,-275.6,Math.PI/2,"#ff3f7a",{y:0});car("jetski",135.6,-275.4,1.4,"#ffb52e",{y:0});car("jetski",134,-268.2,.5,"#4fe3ff",{y:0});
-  car("plane",303,-226,.15,"#f0483e",{y:0});car("launch",297,-240,.2,"#f4efe2",{y:0});
+  car("plane",303,-226,2.5,"#f0483e",{y:0});car("launch",297,-240,.2,"#f4efe2",{y:0});
   car("gold",hill.x+13,hill.z+4,.9,"#b98a2c",{id:"gold"});car("launch",mooring.x,mooring.z,mooring.yaw,"#24304a",{id:"boat",y:0});car("tug",125.4,434,Math.PI,"#2fa6a0",{y:0});car("jetski",98,440,1.5,"#ffb52e",{y:0});
   car("plane",330,173,-Math.PI/2,"#ffb52e",{id:"wings",y:0});car("launch",341,164,0,"#f4efe2",{y:0});
   car("plane",478,-104,0,"#9a6be0",{id:"trainer-plane"});car("racer",466,-86,0,"#3a6fd0");car("bmx",62,-300,.4);car("bmx",61,-298,.6);car("bmx",-98,-60,.3);car("moto",-250,416,.5,"#24304a");car("cart",120,300,.2);

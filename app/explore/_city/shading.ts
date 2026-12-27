@@ -102,7 +102,7 @@ vec3 mirrored(vec3 r,float rough){
       // On paint and glass the town is a soft shape, never a picture.
       float most=field.w*.55,left=most;vec3 seen=vec3(0.);
       #endif
-      for(int i=0;i<STEPS;i++){
+      bool met=false;for(int i=0;i<STEPS;i++){
         vec3 q=p+r*t;vec4 g=textureLod(groundMap,(q.xz-field.xy)*field.z,
           #ifdef BONES
           3.);
@@ -113,10 +113,14 @@ vec3 mirrored(vec3 r,float rough){
         float hit=left*smoothstep(0.,2.6,abs(g.a)-q.y);
         if(hit>0.){float lift=max(smoothstep(0.,8.,q.y),smoothstep(0.,.1,r.y));seen+=hit*mix(g.rgb*g.rgb*(key*max(0.,sunDir.y)*.8+skyTop),vec3(.36,.34,.32)*(key*.2+skyTop*.6)+wet*(1.-sun)*vec3(.07,.05,.03),lift);left-=hit;if(left<.03)break;}
         #else
-        if(q.y<abs(g.a)){float lift=smoothstep(0.,8.,q.y);c=mix(c,mix(g.rgb*g.rgb*(key*max(0.,sunDir.y)*.8+skyTop),vec3(.36,.34,.32)*(key*.2+skyTop*.6)+wet*(1.-sun)*vec3(.07,.05,.03),lift),field.w*(1.-.35*smoothstep(40.,160.,t)));break;}
+        if(q.y<abs(g.a)){float lift=smoothstep(0.,8.,q.y);c=mix(c,mix(g.rgb*g.rgb*(key*max(0.,sunDir.y)*.8+skyTop),vec3(.36,.34,.32)*(key*.2+skyTop*.6)+wet*(1.-sun)*vec3(.07,.05,.03),lift),field.w*(1.-.35*smoothstep(40.,160.,t)));met=true;break;}
         #endif
         t*=STRIDE;
       }
+      #ifndef BONES
+      // A ray that is still on its way down meets the ground further off, so that nothing in a window ends in a line.
+      if(!met&&r.y<-.02){vec3 q=p-r*(p.y/r.y);vec2 k=(q.xz-field.xy)*field.z,e=smoothstep(.5,.4,abs(k-.5));vec4 g=textureLod(groundMap,k,2.);c=mix(c,g.rgb*g.rgb*(key*max(0.,sunDir.y)*.8+skyTop),field.w*.65*e.x*e.y);}
+      #endif
       #ifdef BONES
       c=c*(1.-most+left)+seen;
       #endif

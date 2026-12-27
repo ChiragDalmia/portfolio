@@ -124,7 +124,7 @@ export class Lens {
     const dx=h.x-this.ax,dz=h.z-this.az,off=Math.hypot(dx,dz),most=kind==="foot"?1:1.5;if(off>most){this.ax+=dx*(1-most/off);this.az+=dz*(1-most/off)}
     // With the hill or a ramp rising behind him, it looks down along the slope. Otherwise it would stand on the slope and look out over his head.
     const w=game.world;if(!indoors){let steep=-1,g=h.y;for(let i=1;i<5;i++){const d=this.far*i/4;g=w.floor(this.ax-Math.sin(this.yaw)*d,this.az-Math.cos(this.yaw)*d,g+this.far*.2,0);steep=Math.max(steep,Math.atan2(g+.6-this.ay-.35,d))}if(steep>this.pitch)this.pitch+=(Math.min(steep,.9)-this.pitch)*(cut?1:1-Math.exp(-dt*5))}
-    if(this.low){this.fell=true;const down=mix(.5,.66,narrow);if(this.pitch<down)this.pitch+=(down-this.pitch)*(cut?1:1-Math.exp(-dt*3.5))}
+    if(this.low){this.fell=true;const down=mix(.32,.6,narrow);if(this.pitch<down)this.pitch+=(down-this.pitch)*(cut?1:1-Math.exp(-dt*3.5))}
     const flat=Math.cos(this.pitch)*this.far,up=Math.sin(this.pitch)*this.far+(kind==="foot"?.35:.75);
     // A foot of shoulder keeps the horizon and the road in view.
     // While somebody talks to him it moves out wider, so that they are not behind his back.
@@ -152,6 +152,9 @@ export class Lens {
       const tall=game.cars.filter(e=>specs[e.model].tall>1.9&&specs[e.model].kind!=="boat"&&Math.hypot(e.x-h.x,e.z-h.z)<9),sees=(yaw:number)=>Math.min(1,...tall.map(e=>this.block(e,h.y,-Math.cos(yaw)*side-Math.sin(yaw)*flat,up,Math.sin(yaw)*side-Math.cos(yaw)*flat)));
       if(tall.length&&sees(this.yaw)<.75){const best=ways.find(a=>sees(this.yaw+a*1.1)>.85);if(best)this.yaw=wrap(this.yaw+best*1.1*(cut?1:1-Math.exp(-dt*5)))}
     }
+    // In the ring it looks past his shoulder: never from her side, and never with him right in front of her.
+    const pads=kind==="foot"&&!indoors&&free&&game.actors.find(a=>a.clip==="pads"&&Math.hypot(a.x-h.x,a.z-h.z)<5);
+    if(pads){const to=Math.atan2(pads.x-h.x,pads.z-h.z),off=wrap(this.yaw-to);const hold=(off<0?-1:1)*clamp(Math.abs(off),.5,.8);if(hold!==off)this.yaw=wrap(this.yaw+(hold-off)*(cut?1:1-Math.exp(-dt*3)))}
     const sx=-Math.cos(this.yaw)*side,sz=Math.sin(this.yaw)*side;
     const n=Math.ceil(this.far/.45),first=(soon:number)=>{
       const ox=this.ax+h.vx*soon,oz=this.az+h.vz*soon;
@@ -185,12 +188,14 @@ export class Lens {
     // Round a trunk, a lamp post or a sign it steps aside, on the side it already is.
     let step=0;for(const p of posts){
       const r=props[p.kind][0]*p.size,ex=p.x-this.x,ez=p.z-this.z,l=ex*rx+ez*rz,f=ex*Math.sin(this.yaw)+ez*Math.cos(this.yaw),need=r+.42;if(r>=.5||this.y>p.y+props[p.kind][1]*p.size+.3||this.y<p.y)continue;
-      const left=l-need,right=l+need,go=Math.abs(this.slip)>.05?Math.sign(this.slip):l>0?-1:1;let d=go<0?left:right;if(d*go<0)continue;if(Math.abs(d)>need*1.4)d=go<0?right:left;
+      const left=l-need,right=l+need,go=Math.abs(this.slip)>.05?Math.sign(this.slip):l>0?-1:1;let d=go<0?left:right;
+      // One that is not in the way is let be, however the last one was passed.
+      if(d*go<0||Math.abs(l)>=need)continue;if(Math.abs(d)>need*1.4)d=go<0?right:left;
       if(w.hit(this.x+rx*d,this.z+rz*d,.26,this.y-.3,.6,0))d=d===left?right:left;d*=(1-smooth((f-.8)/1.2))*(1-smooth((-f-r-.2)/.6));if(Math.abs(d)>Math.abs(step))step=d;
     }
     this.slip+=(step-this.slip)*(cut?1:1-Math.exp(-dt*(Math.abs(step)>Math.abs(this.slip)?12:5)));if(!indoors){this.x+=rx*this.slip;this.z+=rz*this.slip}
     // Where there is no room in front of a car it goes over it, never through it. Over a van or a bus it looks down at him.
-    let over=0;if(!indoors)for(const o of game.cars){if(o===c)continue;const u=this.x-o.x,k=this.z-o.z,q=specs[o.model],long=q.spots[q.spots.length-1]+q.r;if(u*u+k*k>(long+2)**2||o.y>h.y+3)continue;const a=Math.sin(o.yaw),b=Math.cos(o.yaw),out=Math.max(Math.abs(u*b-k*a)-q.r,Math.abs(u*a+k*b)-long);over=Math.max(over,(1-smooth(out/(c?.9:this.low||q.tall>1.9?1.6:.4)))*(o.y+q.tall+.35-this.y))}
+    let over=0;if(!indoors)for(const o of game.cars){if(o===c)continue;const u=this.x-o.x,k=this.z-o.z,q=specs[o.model],long=q.spots[q.spots.length-1]+q.r;if(u*u+k*k>(long+2)**2||o.y>h.y+3)continue;const a=Math.sin(o.yaw),b=Math.cos(o.yaw),out=Math.max(Math.abs(u*b-k*a)-q.r,Math.abs(u*a+k*b)-long);over=Math.max(over,(1-smooth(out/(c?.9:this.low&&q.tall<1.9?1.6:.35)))*(o.y+q.tall+.35-this.y))}
     this.over+=(over-this.over)*(cut?1:1-Math.exp(-dt*(over>this.over?c?9:16:4)));if(!indoors){const d=Math.max(.4,Math.hypot(this.x-h.x,this.z-h.z)),y=this.y-h.y-1.3;this.y+=this.over;this.dip=kind==="foot"?Math.max(0,Math.atan2(y+this.over,d)-Math.max(this.pitch,.2))*smooth(this.over/.6):0;this.pitch+=this.dip}
     const floor=Math.max(.35,w.land(this.x,this.z),w.floor(this.x,this.z,this.y+(c?.6:0),c?.6:0))+.38;if(!calm)this.jolt(game,v,dt);this.y+=this.bob;if(this.y<floor)this.y=floor;
     this.inside=!indoors&&!!w.hit(this.x,this.z,.15,this.y-.1,.2,0);if(o)this.cut(o,h,c?s!.spots.at(-1)!*Math.abs(Math.cos(this.yaw-c.yaw))+s!.r*Math.abs(Math.sin(this.yaw-c.yaw)):.24,half,!c);

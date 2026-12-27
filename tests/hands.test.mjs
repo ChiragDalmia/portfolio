@@ -9,7 +9,7 @@ import {Town} from "../city/town.ts";
 
 const load=async file=>{const o=await build({entryPoints:[new URL("../app/explore/_city/"+file,import.meta.url).pathname.replace(/^\/(\w:)/,"$1")],bundle:true,write:false,format:"cjs",platform:"node",logLevel:"error",external:["three","./wing","./panel","./gauges"]});const m={exports:{}};new Function("module","exports","require",o.outputFiles[0].text)(m,m.exports,createRequire(import.meta.url));return m.exports};
 const heard={},listen=where=>(kind,f)=>{(heard[where+kind]??=[]).push(f)};
-Object.assign(globalThis,{matchMedia:q=>({matches:true,addEventListener:listen(q.includes("orientation")?"turn:":"")}),addEventListener:listen(""),document:{addEventListener:listen(""),hidden:false}});
+Object.assign(globalThis,{innerWidth:844,innerHeight:390,matchMedia:q=>({matches:true,addEventListener:listen(q.includes("orientation")?"turn:":"")}),addEventListener:listen(""),document:{addEventListener:listen(""),hidden:false}});
 const {Controls}=await load("controls.ts"),{Guide}=await load("guide.ts"),{Hud}=await load("hud.ts"),T=await import("three");
 const hands=()=>{
   for(const k in heard)delete heard[k];const seen=[],el={addEventListener:listen(""),focus(){},getBoundingClientRect:()=>({left:0,top:0,width:390,height:844})};
@@ -18,7 +18,7 @@ const hands=()=>{
 };
 test("a thumb that stays down while the phone turns goes on walking, and the view does not jump",()=>{
   const {c,say,seen}=hands();say("down",1,80,700);say("move",1,80,640);say("down",2,300,500);say("move",2,280,500);assert.equal(c.sample().y,1);
-  heard["turn:change"][0]();seen.length=0;say("move",1,200,300);say("move",2,700,250);assert.equal(c.sample().y,1);assert.equal(c.sample().x,0);assert.ok(seen.every(([x,y])=>!x&&!y),"looked away");
+  heard["turn:change"][0]();assert.ok(c.thumb.y<=390-84,"the ring is off the glass");seen.length=0;say("move",1,200,300);say("move",2,700,250);assert.equal(c.sample().y,1);assert.equal(c.sample().x,0);assert.ok(seen.every(([x,y])=>!x&&!y),"looked away");
   assert.ok(Math.hypot(c.thumb.x-200,c.thumb.y-300)<100,"the stick is somewhere else");say("move",1,252,360);assert.ok(c.sample().x>.9);say("up",1,252,360);assert.deepEqual([c.sample().x,c.sample().y,c.thumb],[0,0,undefined]);
 });
 test("a stick that was held as the page went away lets go",()=>{

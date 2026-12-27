@@ -6,10 +6,10 @@ import type { Chunk } from "../../../city/shape";
 import { address,bring,once,van } from "../../../city/transport";
 
 // How far along the city is, from 0 to 1. Most of the wait is for files, then the city is built and painted.
-const share={script:road,parcels:.05,city:.15,paint:.2};
+const share={script:road,parcels:.05,city:.15,paint:.12,body:.08};
 type Step=keyof typeof share;
 class Progress {
-  done:Record<Step,number>={script:0,parcels:0,city:0,paint:0};best=0;moved=0;ears=new Set<()=>void>();
+  done:Record<Step,number>={script:0,parcels:0,city:0,paint:0,body:0};best=0;moved=0;ears=new Set<()=>void>();
   constructor(){
     van.heard=()=>this.set("parcels",van.part);
     if(typeof window!=="undefined"){const far=()=>this.set("script",Math.max(this.done.script,(window as {road?:number}).road??0));far();addEventListener("road",far)}

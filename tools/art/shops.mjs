@@ -38,7 +38,7 @@ const shoot=(kind,parts,size,o={})=>p.evaluate(async({kind,parts,size:[w,h,half,
   const G=window.port510,S=G.scene,W=G.town,wait=n=>new Promise(d=>{const f=()=>n--?requestAnimationFrame(f):d();f()});
   if(o.enter){if(W.room)W.exit();await wait(3);W.enter(W.doors.find(d=>d.building.style==="shop"),kind);await wait(150)}
   // Nobody stands half on one card and half on the other.
-  if(o.card){const {room}=W,cut=o.card[0]<1?o.card[1]:o.card[0];for(const a of W.game.actors)if(a.state!=="still"&&!a.id.startsWith("clerk")){const q=room.local(a);const z=q.z<cut?Math.min(q.z,cut-.8,o.near+1.6):Math.max(q.z,cut+.8);Object.assign(a,room.at(q.x,z))}await wait(2)}
+  if(o.card){const {room}=W,cut=o.card[0]<1?o.card[1]:o.card[0];for(const a of W.game.actors)if((a.state!=="still"||kind==="crown")&&!a.id.startsWith("clerk")){const q=room.local(a);const deep=kind==="crown"&&q.z>12,z=deep?10.6:q.z<cut?Math.min(q.z,cut-.8,o.near+1.6):Math.max(q.z,cut+.8);Object.assign(a,room.at(deep?(q.x>4?1:-1)*(3.9+(a.id.length%3)*.5):q.x,z),deep?{yaw:a.yaw,clip:undefined}:{})}await wait(2)}
   const I=S.indoors,R=I.inner,r=S.renderer,cam=S.eye.clone(),keep=S.scene.children.filter(o=>o.visible),u=R.paint.uniforms,L=S.light;
   // Lamps, shadows and light belong to the whole room, whatever is left out of the picture.
   if(!parts){const room=W.room,{layout:l,door:{building:b}}=room,ink=b.color,all=l.things;b.color=o.wall;R.set(room,"OPEN TODAY");const plan=u.plan.value.clone();plan.needsUpdate=true;const lit=[u.bulbs,u.tints].map(v=>v.value.map(q=>q.clone()));l.things=all.filter((_,i)=>o.only.includes(i));R.set(room,"OPEN TODAY");l.things=all;b.color=ink;u.plan.value=plan;[u.bulbs.value,u.tints.value]=lit}

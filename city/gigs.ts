@@ -78,8 +78,9 @@ const valet:Mission={id:"valet",title:"Wrong keys",who:"gupta",icon:"eye",ask:"T
     {todo:m=>{const d=gap(m.go("purple"),m.game.hero);return !m.game.riding?"Take something and follow the purple car":d<20?"Hang back. He is nervous":d>110?"Do not lose him":"Follow the purple car"},goal:m=>m.go("purple"),part:m=>m.n.s/m.n.total,
       begin(m,g){
         const [,,x,z,yaw]=residents.gupta;m.put("gupta",x,z,yaw);
-        const line=m.road=way(g,{x:28,z:-150},parks),total=length(line);let s=20;for(let k=0;k<120;k+=8){const p=ahead(line,k+10);if(g.flow.hidden(p.x,p.z,150)){s=k+10;break}}
-        const c=m.car("purple","sedan",28,-150,0,"#9a6be0");c.driver="valet";lift(g,c,line,s);m.n.s=s;m.n.total=total;m.n.kerb=-Math.min(...g.plan.tracks.filter(t=>t.way.traffic).map(t=>({d:nearestAlong(t,parks).d,w:t.way.width})).sort((a,b)=>a.d-b.d).slice(0,1).map(t=>t.w/2-1.5));m.n.seen=m.n.eye=m.n.far=0;
+        // He comes round from the back of the hotel and drives past the door, so that both of them see him go.
+        const line=m.road=way(g,{x:28,z:-262},parks),total=length(line);let s=20;for(let k=0;k<230;k+=8){const p=ahead(line,k+10);if(g.flow.hidden(p.x,p.z,150)){s=k+10;break}}
+        const c=m.car("purple","sedan",28,-262,0,"#9a6be0");c.driver="valet";lift(g,c,line,s);m.n.s=s;m.n.total=total;m.n.kerb=-Math.min(...g.plan.tracks.filter(t=>t.way.traffic).map(t=>({d:nearestAlong(t,parks).d,w:t.way.width})).sort((a,b)=>a.d-b.d).slice(0,1).map(t=>t.w/2-1.5));m.n.seen=m.n.eye=m.n.far=0;
         m.say("gupta","That young man has my car! The purple one. He thinks it is a guest's.");m.say("gupta","Do not chase him, dear. He panics. See where he parks.");
       },
       tick(m,g,dt){

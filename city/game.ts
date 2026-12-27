@@ -40,7 +40,7 @@ export const road:{halt?:(this:Game,c:Vehicle,v:number,foot:number)=>number;cros
 export class Game {
   zip:Actor;heavy:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
-  cash=0;eased?:Point&{t:number};parcels=new Set<number>();pinch:number[][]=[];view=0;pace=0;traffic:number;grid=new Map<number,Prop[]>();buffered=0;hush=false;coyote=0;lame=0;leapt=false;acted=false;held=false;pressed=false;busy=false;horn=0;prompt?:Prompt;spent=false;pep=0;swept=0;aim?:Point;shoes=1;fins=1;items:Loose[]=[];named=new Set<string>();small:boolean;city?:{world:World;actors:Actor[];cars:Vehicle[];loose:Loose[];drops:Drop[];items:Loose[];grid:Map<number,Prop[]>};
+  cash=0;eased?:Point&{t:number};parcels=new Set<number>();pinch:number[][]=[];view=0;pace=0;traffic:number;grid=new Map<number,Prop[]>();buffered=0;hush=false;coyote=0;lame=0;out=-99;leapt=false;acted=false;held=false;pressed=false;busy=false;horn=0;prompt?:Prompt;spent=false;pep=0;swept=0;aim?:Point;shoes=1;fins=1;items:Loose[]=[];named=new Set<string>();small:boolean;city?:{world:World;actors:Actor[];cars:Vehicle[];loose:Loose[];drops:Drop[];items:Loose[];grid:Map<number,Prop[]>};
   constructor(plan:Plan,small=false){
     this.plan=plan;this.small=small;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;
@@ -105,7 +105,7 @@ export class Game {
     const h=this.hero,c=this.riding;if(this.city)return;
     if(c){if(specs[c.model].kind==="boat"||specs[c.model].kind==="plane"){const p=this.sea(h);this.put(c,p.x,p.z,c.yaw,0);c.driver="hero"}else{if(this.aim||!this.clearing(c))this.road(c);c.driver="hero"}Object.assign(h,{x:c.x,y:c.y,z:c.z,yaw:c.yaw})}
     // On his feet he has no need of it, unless he is caught in something.
-    else{if(h.state==="foot"&&h.ground&&!this.world.hit(h.x,h.z,.3,h.y,1.7,.62))return;const p=this.deck(h)??this.world.street(h.x,h.z);if(!p)return;Object.assign(h,{x:p.x,z:p.z,y:this.world.floor(p.x,p.z,p.y+1),vx:0,vy:0,vz:0,state:"foot",ground:true,stun:0,air:0})}
+    else{if(h.state==="foot"&&h.ground&&!this.world.hit(h.x,h.z,.3,h.y,1.7,this.world.step))return;const p=this.deck(h)??this.world.street(h.x,h.z);if(!p)return;Object.assign(h,{x:p.x,z:p.z,y:this.world.floor(p.x,p.z,p.y+1),vx:0,vy:0,vz:0,state:"foot",ground:true,stun:0,air:0})}
     this.emit("rescue",h);
   }
   // With nowhere to be he stays where he is: a few steps off, on his wheels and facing away from whatever he ran into. Asked again on the same spot, it is the road after all.
@@ -157,25 +157,25 @@ export class Game {
       // Your head slides round an overhang and stops at a ceiling.
       const head=h.vy>0?w.hit(h.x,h.z,.3,h.y,1.7,.3):undefined;if(head&&!w.hit(h.x,h.z,.3,h.y-h.vy*dt/n,1.7,.3)){const x=h.x+head.nx*(head.depth+.07),z=h.z+head.nz*(head.depth+.07);if(head.depth<.35&&!w.hit(x,z,.3,h.y,1.7,.3)){h.x=x;h.z=z}else{h.y-=h.vy*dt/n;h.vy=0}}
       const ex=clamp(h.x,west+8,easternmost-8),ez=clamp(h.z,north+8,southern-8);if(ex!==h.x){h.x=ex;h.vx=0}if(ez!==h.z){h.z=ez;h.vz=0}
-      for(let k=0,from:{nx:number;nz:number}|undefined;;k++){const c=w.hit(h.x,h.z,.36,h.y,1.7,h.ground?.62:.25);if(!c)break;
+      for(let k=0,from:{nx:number;nz:number}|undefined;;k++){const c=w.hit(h.x,h.z,.36,h.y,1.7,h.ground?w.step:.25);if(!c)break;
         // Two walls that close in on him are a corner. He stops where he was, or steps back out.
-        if(from&&from.nx*c.nx+from.nz*c.nz<-.25&&(w.hit(px,pz,.36,py,1.7,.62)?.depth??0)<=c.depth){
+        if(from&&from.nx*c.nx+from.nz*c.nz<-.25&&(w.hit(px,pz,.36,py,1.7,w.step)?.depth??0)<=c.depth){
           const ox=from.nx+c.nx,oz=from.nz+c.nz,l=Math.hypot(ox,oz);if(l>.12){const go=Math.max(0,(h.vx*ox+h.vz*oz)/l);h.x=px;h.z=pz;h.vx=ox/l*go;h.vz=oz/l*go;break}}
         from??=c;
         // Pinned between two things. The last clear spot wins.
-        if(k>3){if(c.depth>.12&&(w.hit(px,pz,.36,py,1.7,.62)?.depth??0)<c.depth){h.x=px;h.y=py;h.z=pz;h.vx=h.vz=0;h.vy=Math.min(h.vy,0)}break}
+        if(k>3){if(c.depth>.12&&(w.hit(px,pz,.36,py,1.7,w.step)?.depth??0)<c.depth){h.x=px;h.y=py;h.z=pz;h.vx=h.vz=0;h.vy=Math.min(h.vy,0)}break}
         h.x+=c.nx*c.depth;h.z+=c.nz*c.depth;const into=h.vx*c.nx+h.vz*c.nz;if(into<0){h.vx-=c.nx*into;h.vz-=c.nz*into}}
       // Feet scramble up a slope that wheels cannot. Only a real cliff sends you back down.
       const steep=free&&push&&!swim?bank(w,h.x,h.z,h.y,.8):undefined;if(steep){const up=Math.min(0,h.vx*steep.nx+h.vz*steep.nz)*.45;h.x-=steep.nx*up*dt/n;h.z-=steep.nz*up*dt/n}
       const cliff=h.state==="swim"?undefined:bank(w,h.x,h.z,h.y,steep?2.3:1.5);if(cliff){const into=Math.min(0,h.vx*cliff.nx+h.vz*cliff.nz);h.x-=cliff.nx*into*dt/n;h.z-=cliff.nz*into*dt/n;h.vx+=cliff.nx*(12*dt/n-into);h.vz+=cliff.nz*(12*dt/n-into)}
-      const floor=h.state==="swim"?deep?Math.min(-1.05,w.land(h.x,h.z)+.4):-1.05:w.floor(h.x,h.z,h.y,h.ground?.62:.3);
+      const floor=h.state==="swim"?deep?Math.min(-1.05,w.land(h.x,h.z)+.4):-1.05:w.floor(h.x,h.z,h.y,h.ground?w.step:.3);
       if(deep){if(h.y>=-1.05&&h.vy>=0){h.y=-1.05;h.vy=0}else if(h.y<floor){h.y=floor;h.vy=Math.max(0,h.vy)}h.ground=true}
       else if(h.y<=floor||h.ground&&h.vy<=0&&h.y-floor<.45){
         if(!h.ground&&(h.vy<-5||h.state==="chute")){this.emit(h.state==="swim"?"splash":"land",h,clamp(-h.vy/22));if(h.vy<-19&&(h.state==="foot"||h.state==="tumble")){h.state="tumble";h.stun=Math.max(h.stun,1.8+clamp((-h.vy-19)/23)*3.6);if(h.vy<-27)this.lame=this.time+h.stun+8;h.vx*=.5;h.vz*=.5}}
         if(h.state==="chute"){h.state="foot";if(h.vy<-11){h.state="tumble";h.stun=1.6;h.vx*=.5;h.vz*=.5}}
         h.y=floor;h.vy=0;h.ground=true;h.air=0;h.peak=floor;
         // Ground that rises into an overhang is a wall.
-        if(h.state!=="swim"&&h.y>py&&(w.hit(h.x,h.z,.34,h.y,1.7,.62)?.depth??0)>.4&&!w.hit(px,pz,.34,py,1.7,.62)){h.x=px;h.y=py;h.z=pz;h.vx=h.vz=0}
+        if(h.state!=="swim"&&h.y>py&&(w.hit(h.x,h.z,.34,h.y,1.7,w.step)?.depth??0)>.4&&!w.hit(px,pz,.34,py,1.7,w.step)){h.x=px;h.y=py;h.z=pz;h.vx=h.vz=0}
       }else h.ground=false;
     }
     if(!h.ground){h.air+=dt;h.peak=Math.max(h.peak,h.y)}

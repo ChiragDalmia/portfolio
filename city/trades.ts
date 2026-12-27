@@ -20,12 +20,15 @@ export const views:Kind[]=["records","food","cafe","pawn","salon","gear","laundr
 // Businesses that can be bought look like their own room, and not like any other shop of the kind.
 const own:Record<string,Kind>={"Mango Records":"mango","Cup O' Sun":"cup","Taco Volcano":"taco","Rent-a-Raft":"raft","The Sunset 8":"sunset"};
 export const view=(style:string,name="")=>Math.max(0,views.indexOf(own[name]??styles[style]??kinds[name]??"gear"));
-type House=Point&{style:string;w:number;d:number;yaw:number;base:number;name?:string};
+type House=Point&{open?:number[];seed?:number;style:string;w:number;d:number;yaw:number;base:number;name?:string};
+// Who has the ground floor of a building that is not one shop: next to each other they are never the same.
+const lets:Kind[]=["cafe","school","gear","dentist","courier","salon","records","hotel","laundry"],bars:Kind[]=["cafe","records","food","salon","gear","tattoo","laundry"];
+export const tenant=(tower:boolean,n:number)=>views.indexOf((tower?lets:bars)[n%(tower?lets:bars).length]);
 // The shop glass on one side of a building: how far along the wall each pane stands, and how wide it is.
-export function panes({style,w,d,name}:House,j=0):{x:number;w:number}[]{
+export function panes({style,w,d,name,open}:House,j=0):{x:number;w:number}[]{
   if(style==="tower"||style==="crown"){const wide=j%2?d:w,n=Math.floor(wide/(style==="crown"?6:5));return Array.from({length:n},(_,i)=>({x:(i+.5)/n*(wide-1)-(wide-1)/2,w:wide/n-1.2}))}
+  if(style==="deco"){const wide=j%2?d:w;return !j||open?.includes(j)&&wide>11?[-1,1].map(s=>({x:s*(wide/4+.7),w:wide/2-2.2})):[]}
   if(j)return [];
-  if(style==="deco")return [-1,1].map(s=>({x:s*(w/4+.7),w:w/2-2.2}));
   const sw=w/2+w/4-1.6;return style==="shop"&&name?[{x:w/2-sw/2-.4,w:sw}]:[];
 }
 // The pane a car has just been thrown back from, if the wall it met has one there.

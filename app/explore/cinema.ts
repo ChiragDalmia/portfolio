@@ -100,8 +100,9 @@ void main(){
   }
   c=finish(c);
   vec2 q=(uv-.5)*vec2(mix(1.,aspect,.35),1.);
-  c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(.86,.9,1.02),mute*smoothstep(-.1,.6,length(q)));
-  c*=1.-smoothstep(.38,1.1,length(q))*(.2+mute*.5);
+  c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(.86,.9,1.02),min(1.,mute)*smoothstep(-.1,.6,length(q)));
+  // Past one, his eyes are closing.
+  c*=(1.-smoothstep(.38,1.1,length(q))*(.2+min(1.,mute)*.5))*(1.-smoothstep(0.,.45,abs(q.y)*1.5-(2.-mute)*1.2+.45)*step(1.001,mute));
   c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+time*61.,vec2(.06711056,.00583715))))-.5)/170.;
   gl_FragColor=vec4(c,1.);
 }`;

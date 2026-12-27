@@ -303,7 +303,7 @@ export class People {
     for(const i of [0,1]){
       const m=i?-1:1,K=CALF[i]*3,up=act==="pads"?clamp(show*-m):0,[x,y,z]=act==="bow"?[p.p[K]+m*.03,p.p[K+1]+.09,p.p[K+2]+.07]:act==="carry"?[p.p[S]+m*.27,p.p[S+1]-.31+show*.1,p.p[S+2]+.47+show*.09]:[p.p[H]+m*mix(.27,.17,up),p.p[H+1]-mix(.52,.1,up),p.p[H+2]+mix(.2,.46,up)];
       p.reach(ARM[i],FORE[i],HAND[i],x,y,z,[m*.7,-1,-.4]);
-      if(act==="bow")this.lay(p,joints,i,[-m*.2,-.9,.35],[0,-.35,-1]);else if(act==="carry")this.lay(p,joints,i,[-m*.25,-.1,1],[-m,0,-.2]);else this.lay(p,joints,i,[0,mix(.35,1,up),mix(.9,.05,up)],[-m*(1-up)*.4,mix(-.9,0,up),mix(.3,1,up)]);
+      if(act==="bow")this.lay(p,joints,i,[-m*.2,-.9,.35],[0,-.35,-1]);else if(act==="carry"){this.lay(p,joints,i,[-m*.25,-.1,1],[-m,0,-.2]);p.grip(i,.12)}else this.lay(p,joints,i,[0,mix(.35,1,up),mix(.9,.05,up)],[-m*(1-up)*.4,mix(-.9,0,up),mix(.3,1,up)]);
     }
   }
   // On a sunbed: back up against the rest, legs out, one knee up now and then.

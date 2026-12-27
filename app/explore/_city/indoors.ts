@@ -26,14 +26,16 @@ const marking:[string,number,number][]=[["3",-9.6,1],["2",-6.6,0],["3",-3.8,1],[
 const drop=(s:ReturnType<typeof signage>)=>{s.removeFromParent();s.geometry.dispose();(s.material.uniforms.map.value as T.Texture).dispose();s.material.dispose()};
 // What moves in the lift: two leaves with a slim window each, the floors going by behind them, and the number over the door.
 class Cabin {
-  group=new T.Group();leaves:T.Mesh[];shaft:T.Mesh;slab:T.Mesh;c=sheet(256,96);t=picture(this.c);text="";seen?:Lift;
+  group=new T.Group();leaves:T.Mesh[];shaft:T.Mesh;lit:T.Mesh;slab:T.Mesh;c=sheet(256,96);t=picture(this.c);text="";seen?:Lift;
   constructor(light:CityLight,goods:T.Material){
     const mesh=(k:Solid,z:number)=>{const m=new T.Mesh(k.build(),goods);m.frustumCulled=false;m.position.z=z;this.group.add(m);return m},leaf=(s:number)=>{const k=new Solid().of(PAINT,"#b08c55",.34).box(0,0,0,1.12,1.02,.05,.006).box(0,1.86,0,1.12,.66,.05,.006);for(const e of [-1,1])k.box(e*.34,1.02,0,.44,.84,.05,.006);return k.of(STEEL,"#8f8576",.3).box(-s*.545,0,.03,.03,2.52,.02,.004)};
-    this.leaves=[-1,1].map(s=>mesh(leaf(s),-.05));this.shaft=mesh(new Solid().of(PAINT,"#17181c",.9).box(0,0,0,2.3,2.6,.02,.002),-.13);this.slab=mesh(new Solid().of(PAINT,"#5d564c",.9).box(0,0,0,2.3,.3,.02,.002).of(GLOW,"#ffd9a0",.4,5).box(0,-.12,0,2.3,.07,.02,.002),-.11);
+    this.lit=mesh(new Solid().of(GLOW,"#ffb04a",.4,3).box(0,0,0,.066,.066,.02,.01),.083);this.leaves=[-1,1].map(s=>mesh(leaf(s),-.05));this.shaft=mesh(new Solid().of(PAINT,"#17181c",.9).box(0,0,0,2.3,2.6,.02,.002),-.13);this.slab=mesh(new Solid().of(PAINT,"#5d564c",.9).box(0,0,0,2.3,.3,.02,.002).of(GLOW,"#ffd9a0",.4,5).box(0,-.12,0,2.3,.07,.02,.002),-.11);
     const sign=new T.Mesh(new T.PlaneGeometry(.72,.27),new T.ShaderMaterial({uniforms:{...light,map:{value:this.t}},vertexShader:"varying vec2 uv0;void main(){uv0=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:`varying vec2 uv0;uniform sampler2D map;${common} void main(){gl_FragColor=emit(pow(texture2D(map,uv0).rgb,vec3(2.2))*1.6,1.);}`}));
     sign.position.set(0,3.4,.05);for(const m of [...this.leaves,this.shaft,this.slab])m.scale.y=1.27;this.group.add(sign);
   }
   update(l:Lift){
+    // The button he pressed, on the panel by the doors.
+    this.lit.position.x=l.up?-1.685:-1.555;this.lit.position.y=l.up?1.72:1.09;
     const way=l.moving||l.time<1.6?l.up?"\u25b2 ":"\u25bc ":"",text=way+l.floor;for(const [i,m] of this.leaves.entries())m.position.x=(i?1:-1)*(1.66-l.shut*1.1);
     this.shaft.visible=this.slab.visible=l.shut>.98;this.slab.position.y=3.17-l.high*27/3%1*3.3;if(this.text===text)return;
     this.text=text;const g=this.c.getContext("2d")!;g.fillStyle="#141210";g.fillRect(0,0,256,96);g.fillStyle="#ffb04a";g.font=font(80);g.textAlign="center";g.textBaseline="middle";g.fillText(text,128,52);this.t.needsUpdate=true;
@@ -72,14 +74,15 @@ export class Indoors {
     }else if(kind!=="lift")paint([{text:kind==="school"?"SAFE ENOUGH":door.name.toUpperCase(),x:0,z:l.round?l.d/2-1.16:l.d-.14,y:b.y,yaw:Math.PI,h:b.h,color:bright(l.trim)?"#24304a":"#fff7e8",glow:.4,wide:b.wide,back:l.trim},...l.labels.map(o=>({...o,x:-o.x,yaw:0,glow:.3}))],this.group);
     return true;
   }
-  roof(room:Room){this.inner.take(this.renderer,this.scene,this.outside,room,World.of(room.plan),room.door.y)}
+  // The city is put away while he is indoors, so it is brought out for the picture.
+  roof(room:Room){const was=this.outside.map(o=>o.visible);for(const o of this.outside)o.visible=true;this.inner.take(this.renderer,this.scene,this.outside,room,World.of(room.plan),room.door.y);this.outside.forEach((o,i)=>{o.visible=was[i]})}
   // The lobby as it is seen from the lift.
   lobby(){const {group,inner}=this,r=group.rotation.y,p=offset(group.position,r,0,18.3);inner.shoot(this.renderer,this.scene,[group],p.x,up+1.6,p.z,r);inner.lobby=true;inner.paint.uniforms.stand.value=-.9;inner.paint.uniforms.seen.value.w=16.6}
   // While the doors are shut the picture behind them is changed for wherever it is going. Called while the light still belongs to the street.
   ride(l:Lift){
     this.cabin.update(l);const w=1.1*(1-l.shut);(this.inner.paint.uniforms.panes.value as T.Vector4[])[0].set(-w,w,0,3.2);if(l.time<2.5||this.cabin.seen===l||!this.room)return;this.cabin.seen=l;
-    if(l.up){const was=this.outside.map(o=>o.visible);for(const o of this.outside)o.visible=true;this.roof(this.room);this.outside.forEach((o,i)=>{o.visible=was[i]});return}
-    const own=this.room,r=new Room(own.plan,own.door,"crown");this.cabin.group.visible=false;this.inner.set(r,"CROWN TOWER");this.shine(r);this.lobby();this.inner.set(own,"CROWN TOWER");this.cabin.group.visible=true;
+    if(l.up){this.roof(this.room);return}
+    const own=this.room,r=new Room(own.plan,own.door,"crown");this.roof(new Room(own.plan,l.town.doors.find(d=>d.kind==="crown")!));this.cabin.group.visible=false;this.inner.set(r,"CROWN TOWER");this.shine(r);this.lobby();this.inner.set(own,"CROWN TOWER");this.cabin.group.visible=true;
   }
   // Tar with a kerb, open to the sky.
   yard(w:number,d:number){

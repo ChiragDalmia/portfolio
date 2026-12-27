@@ -35,7 +35,7 @@ export class Coach {
       {id:"climb",when:kind==="plane"&&!c!.ground,after:1.5,key:hands.invert?"up":"down",text:"Pull back to climb. Bank, then pull, to turn",touch:"Pull "+(hands.invert?"up":"down")+" to climb. Bank, then pull, to turn"},
       {id:"bail",when:kind==="plane"&&!c!.ground&&h.y>45,after:2,key:"hop",text:"Jump out. He has a parachute on",touch:"Jump out works up here. He has a parachute on"},
       {id:"lever",when:kind==="plane"&&!c!.ground&&!hands.touch,after:16,key:"run slow",text:"Throttle up and down"},
-      {id:"drift",when:(kind==="car"||kind==="bike")&&Math.abs(cmd.x)>.6&&v>24&&known.has("boost"),after:.4,key:"act",text:"Hold for the handbrake"},
+      {id:"drift",when:(kind==="car"||kind==="bike")&&Math.abs(cmd.x)>.6&&v>24&&known.has("boost"),after:.4,key:"act",text:"Hold for the handbrake",touch:"Hold Drift for the handbrake"},
       {id:"unsaved",when:hands.unsaved,after:12,key:"",text:"This tab can't save your game. Another one may be open."},
       {id:"job",when:free&&!town.room&&!c&&known.has("move"),after:20,key:"job",text:"See what somebody needs doing",touch:"Tap the badge to see what somebody needs doing"},
       {id:"map",when:free&&!town.room&&m.done.size>0,after:12,key:"map",text:"Open the map"},

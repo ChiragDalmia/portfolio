@@ -180,3 +180,10 @@ test("backing up at a crawl the camera stays behind, on two wheels, on the water
     assert.ok(most<.2,`${model} at ${v} m/s: the camera went round by ${most.toFixed(2)}`);hero.ride="";hero.state="foot";hero.vz=hero.vx=0;game.cars=old;
   }
 });
+test("a parasol he has walked past never pulls the camera out to the side",()=>{
+  for(let n=0;n<160;n++){
+    const x=68+n*7.3%20,z=-308+n*3.7%18,yaw=n*2.4%6.28;if(!stand(x,z))continue;const l=camera(yaw,{seconds:.5});let most=0;
+    for(let i=0;i<150;i++){hero.vx=Math.sin(yaw)*5;hero.vz=Math.cos(yaw)*5;hero.x+=hero.vx/60;hero.z+=hero.vz/60;hero.y=world.floor(hero.x,hero.z,hero.y+.5,.2);l.update(game,1/60,.46,false);most=Math.max(most,Math.abs((l.x-hero.x)*Math.cos(l.yaw)-(l.z-hero.z)*Math.sin(l.yaw)))}
+    hero.vx=hero.vz=0;assert.ok(most<2,`from ${x.toFixed(1)}, ${z.toFixed(1)}, ${yaw.toFixed(2)}: ${most.toFixed(1)} m to the side`);
+  }
+});
