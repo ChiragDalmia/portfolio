@@ -24,14 +24,6 @@
 .p-row:is([data-hand=keys] :hover,:focus-visible):not(:disabled) kbd{background:var(--signal);color:var(--ink)}
 .p-hud .p-row:focus-visible{outline:3px solid var(--signal);outline-offset:-3px}
 .p-hud .p-row:active:not(:disabled){background:var(--signal);color:var(--ink)}
-/* A certificate: a ruled edge, a line for the name of the test and a stamp in the corner. */
-.p-sheet[data-seal]{padding:10px}
-.p-sheet[data-seal] .p-read{border:2px solid var(--ink);border-bottom:0;padding-top:18px;text-align:center}
-.p-sheet[data-seal] .p-read::before{content:"Safe Enough certifies";display:block;margin-bottom:6px;font-weight:600;color:var(--grey)}
-.p-sheet[data-seal] .p-read::after{content:"PASSED";display:inline-block;margin:16px 0 4px;padding:.25em .6em .15em;border:3px solid oklch(.55 .19 28);border-radius:4px;color:oklch(.55 .19 28);font:italic 800 1.75em/1 var(--type);rotate:-6deg}
-.p-sheet[data-seal] .p-rows{border:2px solid var(--ink);border-top-width:3px}
-.p-sheet[data-seal] .p-row{justify-items:center;text-align:center;grid-template-columns:1fr}
-.p-sheet[data-seal] kbd{display:none}
 @media (max-aspect-ratio:4/5){
   .p-sheet{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;max-height:80dvh;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}
   .p-rows{max-height:62dvh}
@@ -44,8 +36,4 @@
   .p-rows{max-height:100dvh;align-content:start;border-top:0;border-left:3px solid var(--ink);padding-right:env(safe-area-inset-right)}
   .p-sheet .p-row{padding:7px 16px;min-height:46px}
   .p-sheet .p-row:last-child{border-bottom:1px solid var(--rule)}
-  .p-sheet[data-seal]{inset:0;margin:auto;width:min(94vw,560px);height:max-content;max-height:100dvh;display:flex}
-  .p-sheet[data-seal] .p-read{padding:10px 16px 6px;border:2px solid var(--ink);border-bottom:0}
-  .p-sheet[data-seal] .p-read::after{margin:8px 0 0;font-size:1.375em}
-  .p-sheet[data-seal] .p-rows{border:2px solid var(--ink);border-top-width:3px;padding:0}
 }

@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import {afterEach,beforeEach,test} from "node:test";
 import {fresh,keys,readable,verify,version} from "../city/save.ts";
 import {plan} from "../city/plan.ts";
+import "../city/later.ts";
+import {idle} from "../city/game.ts";
+import {Town} from "../city/town.ts";
 import {World} from "../city/world.ts";
 import {Store} from "../app/explore/_city/store.ts";
 
@@ -57,15 +60,25 @@ const fifth={version:5,mission:6,done:true,cash:4200,parcels:[2,5],best:{bowl:12
 // The film of version 6, stopped in the middle of its eighth scene, after a race it kept a place for.
 const sixth={...fifth,version:6,mission:7,take:3,done:false,best:{bowl:120,flat:14,final:2},at:{x:90,y:2,z:-340,yaw:1}};
 test("a save from the middle of either story keeps all he had, and he simply roams",()=>{
-  const {at,mission,done,name,...own}=fifth;assert.ok(at&&mission&&done&&name);assert.deepEqual(verify(fifth),{...own,version,missions:[]});
+  const {at,mission,done,name,certs,shops,...had}=fifth,own={...had,shops:{mango:{till:12}}};assert.ok(at&&mission&&done&&name&&certs&&shops);assert.deepEqual(verify(fifth),{...own,version,missions:[]});
   // The city of version 6 stood where this one stands, so he wakes up where he closed the page.
   assert.deepEqual(verify(sixth),{...own,version,missions:[],best:{bowl:120,flat:14},at:{x:90,y:2,z:-340,yaw:1}});
 });
 test("this version comes back exactly as it was written, with the hour he left at",()=>{
-  const good={...fresh({sound:1,keys:{...keys,act:"KeyF"}}),missions:["buoys","race"],hour:21.5,rain:.6,ride:{model:"coupe",color:"#ff7fa5"},cash:420,parcels:[2,5],best:{flat:14.2},certs:["labels"],owned:["moto"],kit:["shoes"],look:2,shops:{mango:{stock:4,price:1,staff:true,till:12,got:90}},at:{x:90,y:2,z:-340,yaw:1}};
+  const good={...fresh({sound:1,keys:{...keys,act:"KeyF"}}),missions:["buoys","race"],hour:21.5,rain:.6,ride:{model:"coupe",color:"#ff7fa5"},cash:420,parcels:[2,5],best:{flat:14.2,cones:18.5},owned:["moto"],kit:["shoes"],look:2,shops:{mango:{till:12}},at:{x:90,y:2,z:-340,yaw:1}};
   assert.equal(good.version,7);assert.deepEqual(verify(good),good);assert.deepEqual(verify(JSON.parse(JSON.stringify(good))),good);
   // A key he had already moved onto the new one stays where he put it.
   const {job,...before}=keys;assert.ok(job);const moved=verify({...good,settings:{...good.settings,keys:{...before,map:"KeyJ"}}}).settings.keys;assert.deepEqual([moved.map,moved.job],["KeyJ","KeyN"]);
+});
+// Written by this same version while the school still had its three tests, once from the middle of sorting its drums.
+test("a save with cards from the tests that are gone opens, and nothing else in it is lost",()=>{
+  const now={...fresh(),missions:["buoys","race"],hour:21.5,cash:420,parcels:[2,5],best:{flat:14.2},owned:["moto"],kit:["shoes"],look:2,at:{x:52.4,y:2,z:-196,yaw:1}},shops={mango:{stock:4,price:2,staff:true,till:12,got:90},cup:{stock:0,price:1,staff:false,till:0,got:0}},mine={mango:{till:12},cup:{till:0}};
+  for(const [certs,cones] of [[[]],[["labels"]],[["course"]],[["labels","cones","course"],41],[undefined]]){
+    const got=verify({...now,certs,shops,school:"labels",drums:[{is:3,on:true}]});assert.deepEqual(got,{...now,shops:mine,best:{...now.best,...cones?{cones}:{}}});
+    const town=new Town(plan([]),got);Object.assign(town.game.hero,got.at);for(let i=0;i<90;i++)town.step(1/60,idle);assert.equal(town.game.cash,420);assert.deepEqual([town.save().owned,town.save().missions,town.save().best],[got.owned,got.missions,got.best]);assert.deepEqual(verify({...got,...town.save()}).kit,["shoes"]);
+  }
+  // A time he has driven since is never swapped for the slow one.
+  assert.equal(verify({...now,certs:["cones"],best:{cones:17.4}}).best.cones,17.4);
 });
 test("he wakes up on the floor he closed the page on, and not on the roof over it",()=>{
   // Inside Nana Bolt's doorway.
@@ -80,8 +93,8 @@ test("any odd save reads as something playable",()=>{
   assert.equal(readable({version:8}),false);assert.deepEqual(verify({version:8,cash:50}),fresh());
   const wild=verify({version,missions:["race","race","<b>",7,"a".repeat(99)],hour:77,cash:-3,owned:["moto","tank"],certs:["cones",7],shops:{mango:{stock:1e9,price:8,staff:"yes",till:-4},bank:{stock:4}},parcels:[4,4,1.5,-2,"x",900,0],best:{air:88,box:NaN,flat:-1,extra:3,sky:"9"},at:{x:1e9,z:-1e9,yaw:7},
     settings:{sound:9,music:-1,text:1.4,graphics:NaN,look:50,deadzone:0,invert:1,keys:{up:"KeyS",act:"Escape",hop:"<img>"}}});
-  assert.deepEqual([wild.missions,wild.hour,wild.cash,wild.parcels,wild.best],[["race"],undefined,0,[0,4],{air:88}]);
-  assert.deepEqual([wild.owned,wild.certs,Object.keys(wild.shops),wild.shops.mango.till,wild.shops.mango.price],[["moto"],["cones"],["mango"],0,2]);
+  assert.deepEqual([wild.missions,wild.hour,wild.cash,wild.parcels,wild.best],[["race"],undefined,0,[0,4],{air:88,cones:41}]);
+  assert.deepEqual([wild.owned,wild.certs,wild.shops],[["moto"],undefined,{mango:{till:0}}]);
   assert.ok(wild.at.x<700&&wild.at.z>-700&&wild.at.yaw<Math.PI*2);
   assert.deepEqual(wild.settings,{...fresh().settings,sound:3,music:0,look:3,deadzone:.05});
   assert.equal(verify({version,at:{x:1,z:null,yaw:0}}).at,undefined);

@@ -49,7 +49,7 @@ Open `/explore` to play Port 510, an open beach city. `/explore#directory` lists
 
 ### Things to do in Port 510
 
-The whole city is open from the first minute. Courier runs, taxi fares, car recovery and boat trips pay cash, Safe Enough has three tests that open better jobs, and five businesses can be bought, stocked and run. A day lasts about 24 minutes and it rains now and then.
+The whole city is open from the first minute. Courier runs, taxi fares, car recovery and boat trips pay cash, the driving school has a course of twenty cones, and five businesses can be bought and earn while you play. A day lasts about 24 minutes and it rains now and then.
 
 Eight people have something to ask. Their missions are optional, and nobody ever takes the controls away: they talk while you play. A mission that goes wrong says why in a few words, and the action button starts it again on the spot. Nobody robs you, fines you or hits you, and every mission has an honest way through.
 

@@ -26,7 +26,7 @@ function look(t:City){
   return {game:t.game,room:t.room,doors:t.doors??[],disc:t.disc??0,rain:clamp(air?.rain??0),wet:clamp(Math.max(air?.wet??0,air?.rain??0)),cops,chasers:[...t.missions?.chasers??[],...cops].map(c=>c.id)};
 }
 const steps=[0,.45,.72,1],halls:Hall[]=["street","open","room","tunnel","hall"],boards=["records","raft","courier","sunset","mango","villa","taco"],concrete=["garage","hangar","park"];
-const open=["buggy","convertible","racer","cart"],small=["deal","deed","cert"];
+const open=["buggy","convertible","racer","cart"],small=["deal","deed"];
 type Mix={stage:Stage;store:Store;place:Place;street:Street;rider:Rider;radio:Radio};
 // The whole city by ear. Without a sound card or a worklet it says nothing.
 export class Sound {
