@@ -174,9 +174,9 @@ export class Interior {
       k.card([[a,0,d+2.4],[-a,0,d+2.4],[-a,h,d+2.4],[a,h,d+2.4]]).card([[-a,0,d+2.4],[-a,0,-4],[-a,h,-4],[-a,h,d+2.4]]).card([[a,0,-4],[a,0,d+2.4],[a,h,d+2.4],[a,h,-4]]);return k}
     if(round){k.at(0,0,0);return k}
     // Pictures wherever a side wall is bare, and what an inspector asks for by the door.
-    const busy=(z:number,s:number)=>things.some(t=>t.y+t.h>1.25&&Math.abs(-t.x-s*x)<t.w/2+.75&&Math.abs(t.z-z)<t.d/2+.55),big=h>4.5?1.35:1;let n=Math.floor(r()*4);
-    for(const s of [-1,1])for(let z=1.5+(s>0?.3:0);z<d-.7;z+=2.05*big)if(!busy(z,s))frame(k,s*(x-.02),1.42,z,s*Math.PI/2,n++,big);
-    if(kind!=="project"&&!things.some(t=>t.z>d-1.2&&t.y+t.h>1.6&&Math.abs(-t.x+x-.8)<t.w/2+.5))frame(k,-x+.75,1.5,d-.02,0,n++);
+    const busy=(z:number,s:number)=>things.some(t=>t.y+t.h>1.25&&Math.abs(-t.x-s*x)<t.w/2+.75&&Math.abs(t.z-z)<t.d/2+.55),big=h>4.5?1.35:1,first=Math.floor(r()*4);let n=0;
+    for(const s of [-1,1])for(let z=1.5+(s>0?.3:0);z<d-.7;z+=2.05*big)if(!busy(z,s)&&n<9)frame(k,s*(x-.02),1.42,z,s*Math.PI/2,first,n++,big);
+    if(kind!=="project"&&!things.some(t=>t.z>d-1.2&&t.y+t.h>1.6&&Math.abs(-t.x+x-.8)<t.w/2+.5))frame(k,-x+.75,1.5,d-.02,0,first,n);
     k.at(x-.02,1.5,.55,Math.PI/2).of(PAINT,"#c8372e",.25).turn(0,-.62,-.09,[[0,0],[.075,0],[.075,.38],[.03,.45],[.03,.5],[0,.5]],14).of(PAINT,"#fbf6ea",.5).box(0,.12,-.01,.16,.2,.012,.004).at(-1.36,1.15,.012,Math.PI).of(PAINT,"#f4f0e6",.35).box(0,0,0,.09,.13,.016,.006).box(0,.045,-.012,.022,.04,.02,.004);
     for(const [a,b,c] of [[-x+.012,d*.36,-Math.PI/2],[x-.012,d*.7,Math.PI/2]])k.at(a,.32,b,c).of(PAINT,"#f4f0e6",.35).box(0,0,0,.09,.09,.014,.005);
     k.at(0,0,0);return k;

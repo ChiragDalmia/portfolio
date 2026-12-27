@@ -260,5 +260,6 @@ export const pieces:Record<string,Piece>={
   oars(k,t){const {w}=t;for(let i=0;i<4;i++){const y=.1+i*.42;k.of(WOOD,oak,.38,0,0).rod([-w/2+.3,y,-.06],[w/2-.2,y,-.06],.02,8).of(PAINT,many[i],.35).box(-w/2+.28,y-.09,-.06,.56,.18,.025,.01);for(const s of [-.6,.7])k.of(STEEL,iron,.4).box(s,y-.03,-.02,.03,.05,.06,.004)}},
 };
 // What hangs on a bare stretch of wall.
-export function frame(k:Solid,x:number,y:number,z:number,yaw:number,i:number,size=1){const w=.62*size,h=.92*size;k.at(x,y,z,yaw).of(i%2?WOOD:PAINT,i%2?walnut:"#2a2d33",.4).box(0,-.04,.0,w+.08,h+.08,.035,.008).of(PRINT,"#ffffff",.3).sheet(0,0,-.02,w,h,prints.poster(i%4))}
+// Four posters, each once. After those come small square pictures.
+export function frame(k:Solid,x:number,y:number,z:number,yaw:number,first:number,n:number,size=1){const i=first+n,own=n<4,w=(own?.62:.5)*size,h=(own?.92:.5)*size;if(!own)y+=.24*size;k.at(x,y,z,yaw).of(i%2?WOOD:PAINT,i%2?walnut:"#2a2d33",.4).box(0,-.04,.0,w+.08,h+.08,.035,.008).of(PRINT,"#ffffff",.3).sheet(0,0,-.02,w,h,own?prints.poster(i%4):prints.small(n-4))}
 export {bottle,camera,clock,cup,folded,goods,guitar,jar,parcel,plantIn,plate,radio,shoes,sleeve,tin,trophy};

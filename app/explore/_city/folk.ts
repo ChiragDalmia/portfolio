@@ -104,6 +104,7 @@ export class Crowd {
     for(const c of game.cars){
       const f=frames.get(c.id),own=c.id===h.ride;if(!own&&!dressed||!f?.mount||!own&&f.near>(specs[c.model].kind==="car"?people.small?58:70:far))continue;
       if(own||c.driver)this.rider(town,c,f,own?"zip":c.driver,false,own,dt,time,calm);if(c.mate)this.rider(town,c,f,c.mate,true,false,dt,time,calm);if(c.guest)this.rider(town,c,f,c.guest,true,false,dt,time,calm);
+      if(c.model==="bus"&&dressed&&!c.sunk&&f.near<(people.small?24:55))this.fares(c,f,dt,time,calm);
       if(own&&town.jobs.now?.kind==="courier")extras.strap?.(this,c,f);
     }
     if(dressed&&people.frame%20===0)this.expect(town,time);
@@ -188,6 +189,16 @@ export class Crowd {
   // A place on an open door, a share of its length from the hinge: in the city, or as the car sees it.
   private edge(c:Vehicle,f:Frame,side:number,far:number,city=true){
     const [z,long]=f.mount!.door!,l=(long-.05)*far;v.set(side*(specs[c.model].r-.07+Math.sin(f.door)*l),.92,z-Math.cos(f.door)*l);if(city)v.applyMatrix4(f.at);return {x:v.x,y:v.y,z:v.z,i:side>0?1:0};
+  }
+  // Whoever rides the bus, each on a seat of their own, facing the way it goes.
+  private fares(c:Vehicle,f:Frame,dt:number,time:number,calm:boolean){
+    const {people}=this,n=people.small?3:6;
+    for(let i=0;i<n;i++){
+      const k=hash(c.id+i),row=i*1.2|0,side=k%3?1:-1,z=2.75-(row>2?row+2:row)*.82,b=this.body("fare:"+c.id+i,["tourist","foodie","suit","retiree","skater"][k%5],f.near,time,"",c.x,c.z+i);if(!b||!people.casts.has(b.cast))continue;
+      b.seen=people.frame;b.age+=dt;
+      people.ride(b,{at:f.at,mount:{seat:[side*(k%7>2?.93:.56),1.23,z-.04],hands:[.1,1.4,z+.3],feet:[.1,.8,z+.42],lean:-.04,rake:0,turns:0},steer:0,mate:true,speed:c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),top:26,bike:false,pedal:false,yaw:c.yaw,ground:c.ground,air:0,low:0,says:false,calm},dt,time,f.near<14);
+      b.veil=1-b.age/.5;people.show(b,b.sx,b.sy,b.sz);
+    }
   }
   private rider(town:Town,c:Vehicle,f:Frame,who:string,mate:boolean,own:boolean,dt:number,time:number,calm:boolean){
     const {people}=this,{game}=town,actor=own?game.zip:game.actor(who),id=own?"zip":actor?who:"in:"+c.id+(mate?"2":""),b=own?people.soul("zip","max",.37):this.body(id,actor?.kind??(who in this.clothes!.looks?who:c.model==="taxi"?"tourist":["tourist","foodie","suit","retiree","skater"][hash(c.id)%5]),f.near,time,actor?.name??"",c.x,c.z+(mate?1:0));if(!b||!people.casts.has(b.cast))return;
