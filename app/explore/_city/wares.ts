@@ -188,6 +188,8 @@ ${rain}
     float apart=length(hillside),knoll=smoothstep(190.,170.,apart),steep=1.-n.y;
     vec3 round=normalize(vec3(hillside/max(1.,apart)*.9,.55).xzy);if(cliff)n=normalize(mix(n,round,.35*knoll));
     vec3 w=pow(abs(n),vec3(5.));w/=w.x+w.y+w.z;
+    // From far off a small pattern shows as rows of scales, so it gives way to one laid at an angle and many times as wide.
+    float away=smoothstep(45.,140.,dist)*smoothstep(2.,5.,spot.y);if(away>0.){f=mix(f,texture2D(grain,mat2(.829,.559,-.559,.829)*p*.0171+.6),away);g=mix(g,texture2D(grain,mat2(.358,.934,-.934,.358)*p*.0093+.1),away*.6);}
     float wide=texture2D(grain,p*.0019+.17).r,mid=texture2D(grain,p*.0087).b;
     blended(5.,p,dx.xz,dy.xz,lawn&&spot.y<3.?.5:.36,g.r,c,s,shine);
     float moist=clamp(.5+(wide-.5)*1.5+(mid-.5)*.9+(g.g-.5)*.4,0.,1.);
@@ -200,8 +202,10 @@ ${rain}
       cleft=mix(1.,mix(here.y,here.x,wx),cutin);cleft2=smoothstep(0.,.55,cleft);folds=-vec3(fall.y*(1.-wx),0.,fall.x*wx);grass=mix(grass,lush*(.75+.5*f.g),(1.-smoothstep(.1,.5,cleft))*.75);
     }
     if(!lawn||spot.y>3.){
-      vec2 e=p*.085;vec4 soil=colorOf(4.,e,dx.xz*.085,dy.xz*.085);vec4 lump=shapeOf(4.,e,dx.xz*.085,dy.xz*.085);
-      float bald=smoothstep(.42,.78,(1.-soil.a)*.55+steep*1.7+(mid-.5)*.6+(f.b-.5)*.25);
+      // The same soil twice, turned and sized so that it never lines up with itself across a whole hillside.
+      mat2 t=mat2(.829,.559,-.559,.829)*.0523;vec2 e=p*.085,o=t*p+.31;float which=smoothstep(.4,.6,texture2D(grain,p.yx*.0113+.43).g);
+      vec4 soil=mix(colorOf(4.,e,dx.xz*.085,dy.xz*.085),colorOf(4.,o,t*dx.xz,t*dy.xz),which);vec4 lump=shapeOf(4.,e,dx.xz*.085,dy.xz*.085);
+      float bald=smoothstep(.42,.78,(1.-soil.a)*mix(.55,.3,smoothstep(80.,260.,dist))+steep*1.7+(mid-.5)*mix(.6,1.2,smoothstep(80.,260.,dist))+(m.b-.5)*.5+(f.b-.5)*.25);
       grass=mix(grass,vec3(.27,.19,.115)*pow(soil.rgb*2.,vec3(1.6))*(.8+.4*g.b),bald*.85);slope=mix(slope,lump.xy,.5);
     }
     if(!cliff&&!lawn&&spot.y<3.)grass=given*pow(c*2.,vec3(1.3))*(.85+.35*(g.b-.5)+.15);
@@ -219,10 +223,10 @@ ${rain}
       base=mix(base,rock*(.72+.5*smoothstep(.55,.75,layer)),stone);lumps=mix(lumps,k*1.9+folds*.7,stone);
     }
     // Scrub too small and too far to be a plant of its own.
-    bool side=steep>.28;vec2 lie=side?vec2(w.x>w.z?p.y:p.x,spot.y*1.15):p;
+    bool side=steep>.28;vec2 lie=side?vec2(w.x>w.z?p.y:p.x,spot.y*1.15):p;lie+=(texture2D(grain,lie*.0117+.2).rg-.5)*26.+(texture2D(grain,lie.yx*.047).gb-.5)*7.;
     float wild=high2*(1.-stone*.75)*smoothstep(34.,100.,dist)*smoothstep(0.,.05,abs(steep-.28))*(side?smoothstep(0.,.25,abs(w.x-w.z)):1.),leafy=texture2D(grain,lie*.61).g-.5;
     if(wild>0.){
-      for(int i=0;i<2;i++){float z=i==0?.34:.19;vec2 q=lie*z+float(i)*7.3,c=floor(q);float r=rnd(c);vec2 o=(fract(q)-.5-(vec2(fract(r*7.1),fract(r*13.7))-.5)*.5)/(.24+.2*fract(r*3.3));float d=dot(o,o),bush=step(r,.2+.62*moist)*smoothstep(1.,.72,d+leafy*1.5)*wild,under=step(r,.2+.62*moist)*smoothstep(1.9,.4,dot(o+sunDir.xz*.7,o+sunDir.xz*.7))*wild;
+      for(int i=0;i<2;i++){float z=i==0?.34:.19;vec2 q=lie*z+float(i)*7.3,c=floor(q);float r=rnd(c);vec2 o=(fract(q)-.5-(vec2(fract(r*7.1),fract(r*13.7))-.5)*.56)/(.12+.3*fract(r*3.3));float d=dot(o,o),bush=step(r,.2+.62*moist)*smoothstep(1.,.72,d+leafy*1.5)*wild,under=step(r,.2+.62*moist)*smoothstep(1.9,.4,dot(o+sunDir.xz*.7,o+sunDir.xz*.7))*wild;
         base*=1.-.45*under;base=mix(base,mix(vec3(.05,.075,.026),vec3(.12,.125,.045),fract(r*5.7))*(.85+1.3*leafy),bush*.92);lumps=mix(lumps,vec3(o.x,.2-leafy,side?0.:o.y)*1.1,bush);}
     }
     base*=.55+.45*cleft2;

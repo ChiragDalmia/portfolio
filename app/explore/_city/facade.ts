@@ -38,6 +38,8 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
   vec2 p=spot.xz,hill=p-vec2(-268.,-92.);
   vec4 g=texture2D(grain,p*.021),f=texture2D(grain,p.yx*.173),m=texture2D(grain,p*.0043);
   float seen=detail*(1.-smoothstep(90.,220.,dist)),near=1.-smoothstep(16.,85.,dist),apart=length(hill),knoll=smoothstep(190.,170.,apart);
+  // From far off a small pattern shows as rows of scales, so it gives way to one laid at an angle and many times as wide.
+  float away=smoothstep(45.,140.,dist)*smoothstep(2.,5.,spot.y);f=mix(f,texture2D(grain,mat2(.829,.559,-.559,.829)*p*.0171+.6),away);
   metal=0.;rough=.94;
   if(mark>7.5){
     vec2 w=vec2(sin(time*.9+p.x*1.7+g.r*9.),cos(time*.8+p.y*1.9+g.g*9.));
@@ -45,7 +47,7 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
     base*=.55+.6*smoothstep(.34,.0,net)*near;n=normalize(vec3(w.x*.04+f.r*.05-.025,1.,w.y*.04+f.g*.05-.025));rough=.05;return;
   }
   float layer=9.,scale=.42,bump=1.,stain=1.;
-  vec3 rock=vec3(.3,.235,.18)*mix(vec3(1.),vec3(1.25,.95,.75),g.b),green=turf(p);
+  vec3 rock=vec3(.3,.235,.18)*mix(vec3(1.),vec3(1.25,.95,.75),g.b),green=mix(turf(p),mix(vec3(.15,.145,.055),vec3(.075,.105,.036),f.g),away);rock=mix(rock,vec3(.23,.195,.125),.65*away);
   bool cliff=mark>6.5&&mark<7.5,lawn=mark<.5&&base.g>base.r*1.04;
   if(cliff){
     // Rock is projected from three sides, and grass takes the ledges.
