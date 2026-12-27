@@ -70,6 +70,8 @@ export function ground(plan:Plan,sink:Sink){
   };
   // How much flatter than rock a corner is, in the metres a square climbs.
   const easy=(i:number,j:number)=>{const [x,y,z]=lean(i,j);return 3.11-(Math.abs(x)+Math.abs(z))/y*cellSize};
+  // At the foot of a hill the earth ends where it gets steep, wherever the yard was marked out.
+  const toe=(i:number,j:number)=>Math.min(bare(i,j),easy(i,j)*.45+noise(west+i*cellSize,north+j*cellSize)*.12);
   for(let j=0;j<nz-1;j++){
     const z=north+j*cellSize;let from=-1,paint="",skin=0,level=0;
     const flush=(to:number)=>{
@@ -80,7 +82,7 @@ export function ground(plan:Plan,sink:Sink){
     for(let i=0;i<nx-1;i++){
       const x=west+i*cellSize,a=Y(i,j),b=Y(i+1,j),c=Y(i,j+1),d=Y(i+1,j+1),lo=Math.min(a,b,c,d),hi=Math.max(a,b,c,d);
       if(hi<-5){flush(i);continue}
-      const zone=plan.zone[j*nx+i],spill=(zone===5||!zone)&&hi-lo<2.6&&![beach(i,j),beach(i,j+1),beach(i+1,j),beach(i+1,j+1)].some(r=>r>0),yard=spill||zone===5&&hi-lo<4.5,edge=spill?bare:yard?easy:beach,rim=spill?[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)]:zone&&!yard&&hi-lo<2.6||yard&&hi-lo<1.5?[]:[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)],soil=yard?!rim.length||rim[0]>0:zone&&hi-lo<2.6,mixed=rim.some(r=>r>0)&&rim.some(r=>r<=0)&&(a+d)/2>=-.6,[p,s]=soil?yard||zone===5?earth(x+2,z+2):soils[zone]:tone(x+2,z+2,hi-lo,rim[0]>0);
+      const zone=plan.zone[j*nx+i],spill=(zone===5||!zone)&&![beach(i,j),beach(i,j+1),beach(i+1,j),beach(i+1,j+1)].some(r=>r>0),yard=spill||zone===5&&hi-lo<4.5,edge=spill?toe:yard?easy:beach,rim=spill?[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)]:zone&&!yard&&hi-lo<2.6||yard&&hi-lo<1.5?[]:[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)],soil=yard?!rim.length||rim[0]>0:zone&&hi-lo<2.6,mixed=rim.some(r=>r>0)&&rim.some(r=>r<=0)&&(a+d)/2>=-.6,[p,s]=soil?yard||zone===5?earth(x+2,z+2):soils[zone]:tone(x+2,z+2,hi-lo,rim[0]>0);
       if(hi-lo<.004&&!mixed){if(from>=0&&(p!==paint||s!==skin||Math.abs(a-level)>.004))flush(i);if(from<0){from=i;paint=p;skin=s;level=a}continue}
       flush(i);
       const m=sink.at(x+2,z+2,"ground"),soft=hi-lo<3.4||s===7?[lean(i,j),lean(i,j+1),lean(i+1,j),lean(i+1,j+1)]:undefined;
