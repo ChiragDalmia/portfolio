@@ -141,7 +141,7 @@ export class Town {
   // An offer that is up stays up while he creeps, so it cannot vanish under his finger.
   prompt(){
     const g=this.game,h=g.hero,had=g.prompt;g.prompt=undefined;this.spots=this.offers();if(this.menu||this.bowl)return;
-    const c=g.riding,any=g.prompt=this.spots.find(s=>s.now);
+    const c=g.riding;g.prompt=this.spots.find(s=>s.now);
     if(h.state==="tumble"||h.state==="chute"||c&&speed(c)>(had?6:4)||!c&&h.state!=="foot"&&h.state!=="swim")return;let best:Spot|undefined,cost=Infinity;
     this.spots.forEach((s,i)=>{const d=gap(s,h);if(s.now||c&&!s.ride||d>s.r||s.y!==undefined&&Math.abs(s.y-h.y)>3)return;const k=d+(s.ride?-3:0)+i*.01;if(k<cost){cost=k;best=s}});
     // The car he was sent to comes before a door or a chat. The one he has just got out of comes after both.
