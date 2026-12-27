@@ -54,6 +54,8 @@ export class Wardrobe {
   dress(id:string,kind:string,name:string,x:number,z:number,time:number,cost:(cast:string)=>number,beach=true):Look{
     // Whoever stands behind a counter is the same person every time.
     const clerk=id.startsWith("clerk"),own=id in looks,h=hash(clerk?id:id+Math.round(x)+","+Math.round(z)),near:{o:Look;d:number}[]=[];let l=(looks[own?id:kind]??looks.tourist).split(" ");
+    // Nobody drives with his hood up.
+    if(id.startsWith("in:"))l=l.filter(c=>c!=="cowl");
     // Once the sun is down, or away from the sand, they have put something on.
     if(!beach){const on=l.filter(c=>!swimwear.has(c));if(on.length)l=on}
     // And on the sand by day nobody but the old and the old-fashioned is dressed for town.
@@ -62,11 +64,11 @@ export class Wardrobe {
     if(l.length>1&&name&&name!=="Guest"&&name!=="Clerk"){const he=hes.has(name),same=l.filter(c=>women.has(c)!==he);if(same.length)l=same}
     if(!clerk)for(const [k,o] of this.worn)if(k!==id){const d=Math.hypot(o.x-x,o.z-z);if(d<95)near.push({o,d})}
     const from=h%l.length;let cast=l[from],least=Infinity;
-    for(let i=0;i<l.length;i++){const c=l[(from+i)%l.length],body=bodyOf(c);let n=(clerk?0:cost(body))+i*.01+(beach&&formal.has(c)?2.5:0);for(const {o,d} of near)if(bodyOf(o.cast)===body)n+=d<16?5:d<40?1.4:.35;if(n<least){least=n;cast=c}}
+    for(let i=0;i<l.length;i++){const c=l[(from+i)%l.length],body=bodyOf(c);let n=(clerk?0:cost(body))+i*.01+(beach&&formal.has(c)?2.5:0);for(const {o,d} of near)if(bodyOf(o.cast)===body)n+=d<16?6:d<40?3:.5;if(n<least){least=n;cast=c}}
     const {top,bottom,hair}=pickings(cast),a=top.length,b=bottom?.length??1,c=hair.length,all=a*b*c,same=near.filter(({o})=>bodyOf(o.cast)===bodyOf(cast));let best=0,worst=Infinity;
     for(let i=0;i<all&&worst>0;i++){
       // Tops change fastest, because that is what is seen first.
-      const n=i+(h>>>4)%a,t=n%a,q=(Math.floor(i/a)+(h>>>9))%b,r=(Math.floor(i/a/b)+q+(h>>>14))%c,tag=t+"."+q+"."+r;let bad=0;for(const {o,d} of same)bad+=o.tag===cast+"."+tag?100-d:o.top===t&&a>1?d<40?6:1:0;for(const {o,d} of near)if(d<7&&t&&o.top===t&&sets.c===top)bad+=2;
+      const n=i+(h>>>4)%a,t=n%a,q=(Math.floor(i/a)+(h>>>9))%b,r=(Math.floor(i/a/b)+q+(h>>>14))%c,tag=t+"."+q+"."+r;let bad=0;for(const {o,d} of same)bad+=o.tag===cast+"."+tag?100-d:o.top===t&&a>1?d<40?6:1:0;for(const {o,d} of near)if(d<7&&t&&o.top===t&&sets.c===top)bad+=2;for(const {o,d} of same)if(d<40&&c>1&&o.inks[2]===hair[r])bad+=4;
       if(bad<worst){worst=bad;best=t*b*c+q*c+r}
     }
     const t=Math.floor(best/b/c),q=Math.floor(best/c)%b,r=best%c,grey=kind==="retiree"&&hair.length>1&&hair!==sets.g,he=!women.has(cast);

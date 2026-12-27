@@ -303,3 +303,10 @@ test("no roof is drawn twice in one place, where the two would flicker",()=>{
 test("the bowling lane waits for its rules and then plays",()=>{
   const t=new Town(city);t.lane();assert.ok(t.bowl&&t.note?.text.includes("throw"));t.step(dt,{x:0,y:0,sprint:false,jump:false,act:false,view:0});assert.equal(t.bowl.phase,"aim");
 });
+
+test("the key that opens doors greets whoever stands there, and only a hit hits",()=>{
+  const g=new Game(plan()),a=g.actors.find(a=>!a.fixed&&a.state==="stroll"&&a.kind!=="goon");for(const o of g.actors)if(o!==a)o.x+=500;
+  const by=()=>{Object.assign(g.hero,{x:a.x-1.4,z:a.z,y:a.y,yaw:Math.PI/2,swing:0,state:"foot"});a.said=0;g.step(dt,idle)};
+  by();const hp=a.hp;g.step(dt,{...idle,act:true,talk:true});assert.equal(a.hp,hp);assert.equal(g.hero.swing,0);assert.ok(a.say&&a.said>g.time);assert.equal(a.state,"greet");
+  by();g.step(dt,{...idle,act:true});assert.ok(g.hero.swing>0);assert.ok(a.hp<hp||a.state==="down"||a.sore>g.time);
+});

@@ -35,7 +35,7 @@ export class Gauges {
     hud.put(this.fast,Math.round(Math.hypot(c.vx,w?w.vy:0,c.vz)*3.6)+" km/h");if(hud.show(this.run,!!text)){hud.put(this.said,text);hud.put(this.tag,/ M/.test(text)?"Jump":/\.\d/.test(text)?games.now==="flat"||games.last.id==="flat"?"Flat out":"Time":/\d/.test(text)?"Score":text==="GONE"?"Patrol":"Run")}
     this.strip.toggleAttribute("data-wing",hud.show(this.tall,!!w));this.strip.toggleAttribute("data-hot",(w?.wing?.stall??0)>.35);if(!w)return;
     const full=Math.round((hud.host.wing().throttle??w.wing?.throttle??0)*50)/50;for(const n of [this.strip,this.lever])hud.dial(n,"--full",full);
-    hud.put(this.high,Math.max(0,Math.round(w.y-Math.max(0,game.world.floor(w.x,w.z,w.y,.75))))+" m");
+    hud.put(this.high,Math.max(0,Math.round(w.y))+" m");
   }
   score({bowl:b,menu}:Town){
     this.hud.show(this.lane,!!b);const swing=!!b&&!menu&&b.phase!=="roll"&&b.phase!=="settle";this.hud.show(this.power,swing);if(!b)return;

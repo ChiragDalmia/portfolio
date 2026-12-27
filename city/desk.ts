@@ -36,7 +36,7 @@ panels.spots=t=>{
 };
 panels.open=(t,kind,door)=>{
   if(kind==="boat")return sail(t);if(kind==="courier")return dispatch(t);if(kind==="garage")return deal(t);
-  const d=door!,g=t.game,{leave}=t,row=(text:string,n:number,note:string,then:()=>void,said:string,off=false):Row=>({text,value:n?cash(n):"",note,off:off||g.cash<n,act:pay(t,n,then,said)}),f=firms.find(o=>o.id===d.firm);
+  const d=door!,g=t.game,{leave}=t,row=(text:string,n:number,note:string,then:()=>void,said:string,off=false):Row=>({text,value:n?cash(n):"",note:!off&&g.cash<n?"You have "+cash(g.cash)+".":note,off:off||g.cash<n,act:pay(t,n,then,said)}),f=firms.find(o=>o.id===d.firm);
   if(f)return t.trade.menu(f,()=>{t.menu=t.desk(d)},()=>t.close());
   const fed=(what:string)=>()=>{g.pep=g.time+75;take(t,what,"drink",11)},just=(text:string,does:string,said:string):Menu=>({title:d.name,text,rows:[{text:does,value:"Free",act(){t.close();t.tell(said)}},leave]});
   switch(kind){

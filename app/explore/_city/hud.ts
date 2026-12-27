@@ -28,7 +28,7 @@ const icons:Record<Icon,string>={
 };
 const draw=()=>{const ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");p.setAttribute("fill-rule","evenodd");s.append(p);return s};
 // What the yellow button does, in the two words that fit on it.
-const verb=(text:string)=>{const [a,b=""]=text.split(" "),two=a+" "+b.replace("into","in").replace("outside","out");return /^(Get|Go) (in|out|on|off|up|down)$/.test(two)?two:/^(Take|Steal|Pick)$/.test(a)?a+" it":/^(Talk|Open|Leave|Play|Drive|Climb|Bowl|Buy|Sit|Race|Ride|Fly|Box|Read|Look|Ask|Order|Pay|Stop|Shout|Collect|Borrow)$/.test(a)?a:"Do it"};
+const verb=(text:string)=>{const [a,b=""]=text.split(" "),two=a+" "+b.replace("into","in").replace("outside","out");return /^(Get|Go) (in|out|on|off|up|down)$/.test(two)?two:/^(Take|Steal)$/.test(a)?a+" it":a==="Pick"?"Pick up":a==="Let"?"Let out":a==="Try"?"Retry":/^(Talk|Open|Leave|Play|Drive|Climb|Bowl|Buy|Sit|Race|Ride|Fly|Box|Read|Look|Ask|Order|Pay|Stop|Shout|Collect|Borrow)$/.test(a)?a:"Do it"};
 const minutes=(n:number)=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
 // The colour a name is written in, so an ear off the screen still knows who is talking.
 const hues:Record<string,number>={zip:95,khan:62,nana:145,ferro:205,moxie:25,skeet:120,duke:310,gupta:180};

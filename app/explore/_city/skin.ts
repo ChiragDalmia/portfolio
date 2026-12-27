@@ -92,7 +92,12 @@ void main(){
 #ifdef CLOSE
   if(hue>0.&&above>.5&&layer<.5){vec3 k=vec3(.57735);float a=cos(hue),b=sin(hue),l=dot(paint,vec3(.3,.59,.11));vec3 to=max(vec3(0.),paint*a+cross(k,paint)*b+k*dot(k,paint)*(1.-a));to*=mix(1.,l/max(.02,dot(to,vec3(.3,.59,.11))),.7);paint=mix(paint,min(to,vec3(1.)),1.-c.a);}
 #endif
-  vec3 base=pow(paint,vec3(2.2)),deep=base;float shine=r.r,rough=mix(mix(.86,.62,shine),mix(.56,.4,shine),skin);
+  vec3 base=pow(paint,vec3(2.2)),deep;
+#ifdef CLOSE
+  // Dyed cotton gives back far less light than a screen does.
+  if(above>.5&&layer<.5)base*=mix(mix(.72,.42,night),1.,c.a);
+#endif
+  deep=base;float shine=r.r,rough=mix(mix(.86,.62,shine),mix(.56,.4,shine),skin);
   if(eye){rough=.1;base*=.8;}if(mouth){rough=.3;base*=vec3(.74,.6,.54);}if(hair>.5)rough=loose||plain?1.:.62;
   if(wet>.01){rough=mix(rough,.32,wet*.6*(1.-hair));base*=1.-.35*wet*(1.-skin);}
 #ifdef CLOSE
@@ -145,7 +150,7 @@ void main(){
   extra+=base*beams(spot,n);
 #ifdef WADE
   // What is under the surface is drawn over the water, bluer and fainter with every hand's breadth the light has to go.
-  float under=cameraPosition.y>level?max(0.,level-spot.y)/max(.3,-v.y):0.;lit=(lit+extra)*exp(-under*vec3(1.7,.5,.38));extra=vec3(0.);alpha*=exp(-under*1.9)*mix(1.,.8,smoothstep(0.,.08,under));
+  float under=cameraPosition.y>level?max(0.,level-spot.y)/max(.3,-v.y):0.;lit=(lit+extra)*exp(-under*vec3(1.7,.5,.38));extra=vec3(0.);if(alpha<.45)discard;alpha=exp(-under*1.9)*mix(1.,.8,smoothstep(0.,.08,under));
 #endif
   gl_FragColor=emit(fogged(lit+extra,spot),alpha);
 }`;
@@ -156,7 +161,7 @@ const R=new Float32Array(4);
 const stout=new Uint8Array(count);for(const b of [PELVIS,SPINE,WAIST,CHEST,...THIGH,...CALF])stout[b]=1;
 // Everybody who has the same body: one draw for each level of detail, with every pose in one texture.
 export class Cast {
-  group=new T.Group();meshes:Mesh[]=[];cells:Float32Array;map:T.DataTexture;max:number;fig:Figure;rows:T.InstancedBufferAttribute[]=[];drawn:number[]=[];lists:number[][];used=0;seen=0;uniforms:Record<string,T.IUniform>;material:T.ShaderMaterial;shade:T.ShaderMaterial;wade?:T.ShaderMaterial;
+  group=new T.Group();meshes:Mesh[]=[];cells:Float32Array;map:T.DataTexture;max:number;fig:Figure;rows:T.InstancedBufferAttribute[]=[];drawn:number[]=[];lists:number[][];used=0;seen=0;uniforms:Record<string,T.IUniform>;material:T.ShaderMaterial;shade:T.ShaderMaterial;wade?:T.ShaderMaterial[];
   constructor(fig:Figure,light:Light,clothes:Clothes,max:number,fine:boolean){
     this.fig=fig;this.max=max;this.cells=new Float32Array(wide*max*4);this.map=new T.DataTexture(this.cells,wide,max,T.RGBAFormat,T.FloatType);
     this.uniforms={...light,troupe:{value:this.map},coat:{value:clothes.coat},relief:{value:clothes.relief},damp:{value:0},hue:{value:0},level:{value:0}};this.lists=fig.tris.map(()=>[]);
@@ -186,9 +191,11 @@ export class Cast {
     for(const l of this.lists)l.length=0;if(this.used)this.map.needsUpdate=true;this.seen=this.used;this.used=0;
   }
   // The player in the water is drawn after it. His other paint is made ready while he is still dry.
-  async soak(ready:(root:T.Object3D)=>Promise<void>){const {vertexShader,fragmentShader,uniforms,defines,side}=this.material,m=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,defines:{...defines,WADE:1},side,transparent:true,forceSinglePass:true});await ready(new T.Mesh(this.meshes[0].geometry,m));this.wade=m}
-  into(level?:number){const m=level!==undefined&&this.wade||this.material;if(level!==undefined)this.uniforms.level.value=level;if(this.meshes[0].material!==m)for(const o of this.meshes){o.material=m;o.renderOrder=m===this.wade?2:0}}
+  async soak(ready:(root:T.Object3D)=>Promise<void>){const {vertexShader,fragmentShader,uniforms,defines,side}=this.material,m=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,defines:{...defines,WADE:1},side,transparent:true,forceSinglePass:true});await ready(new T.Mesh(this.meshes[0].geometry,m));
+    // First only how near he is, then his colours: so nobody sees through his sleeve to his arm.
+    const solid=m.clone();solid.uniforms=uniforms;solid.colorWrite=false;for(const {geometry:g} of this.meshes)for(const i of [0,1])g.addGroup(0,Infinity,i);this.wade=[solid,m]}
+  into(level?:number){const m=level!==undefined&&this.wade||this.material;if(level!==undefined)this.uniforms.level.value=level;if(this.meshes[0].material!==m)for(const o of this.meshes){(o as T.Mesh).material=m;o.renderOrder=m===this.wade?2:0}}
   // The same people in better clothes, once those have arrived.
   wear(c:Clothes){this.uniforms.coat.value.dispose();this.uniforms.relief.value.dispose();this.uniforms.coat.value=c.coat;this.uniforms.relief.value=c.relief}
-  dispose(){this.group.removeFromParent();for(const m of this.meshes)m.geometry.dispose();this.material.dispose();this.wade?.dispose();this.shade.dispose();this.map.dispose();this.uniforms.coat.value.dispose();this.uniforms.relief.value.dispose()}
+  dispose(){this.group.removeFromParent();for(const m of this.meshes)m.geometry.dispose();this.material.dispose();this.wade?.forEach(m=>m.dispose());this.shade.dispose();this.map.dispose();this.uniforms.coat.value.dispose();this.uniforms.relief.value.dispose()}
 }

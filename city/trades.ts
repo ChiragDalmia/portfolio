@@ -21,6 +21,8 @@ export const views:Kind[]=["records","food","cafe","pawn","salon","gear","laundr
 const own:Record<string,Kind>={"Mango Records":"mango","Cup O' Sun":"cup","Taco Volcano":"taco","Rent-a-Raft":"raft","The Sunset 8":"sunset"};
 export const view=(style:string,name="")=>Math.max(0,views.indexOf(own[name]??styles[style]??kinds[name]??"gear"));
 type House=Point&{open?:number[];seed?:number;style:string;w:number;d:number;yaw:number;base:number;name?:string};
+// The paint in a hotel's lobby, which the street sees through its glass.
+export const lobby=(name="")=>["#ffd9c7","#bfeadf","#ffc2cf","#c9dcff"][name.length%4];
 // Who has the ground floor of a building that is not one shop: next to each other they are never the same.
 const lets:Kind[]=["cafe","school","gear","dentist","courier","salon","records","hotel","laundry"],bars:Kind[]=["cafe","records","food","salon","gear","tattoo","laundry"];
 export const tenant=(tower:boolean,n:number)=>views.indexOf((tower?lets:bars)[n%(tower?lets:bars).length]);

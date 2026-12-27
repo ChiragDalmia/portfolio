@@ -12,7 +12,7 @@ import type { Search } from "./trail.ts";
 import { smashed } from "./trades.ts";
 import { World } from "./world.ts";
 
-export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;click?:boolean;drift?:boolean;view:number;reset?:boolean;pitch?:number;yaw?:number;power?:number;throttle?:number};
+export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;click?:boolean;talk?:boolean;drift?:boolean;view:number;reset?:boolean;pitch?:number;yaw?:number;power?:number;throttle?:number};
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
 export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"shut"|"line"|"cue"|"glass";x:number;y:number;z:number;force:number;yaw?:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower"|"help";
@@ -95,7 +95,7 @@ export class Game {
     else if(again)this.reset();
     // E takes what is in front of him, and hits when nothing is. A click only ever hits: it also turns the camera, and nobody means to go through a door by looking round.
     else if(press&&!input.click&&this.prompt&&(this.prompt.now||h.state!=="ride"||speed(this.riding!)<7)){this.spent=true;const {go}=this.prompt;this.prompt=undefined;go()}
-    else if(press&&(h.state==="foot"||h.state==="swim")&&h.swing<=.12)this.punch();
+    else if(press&&(h.state==="foot"||h.state==="swim")&&h.swing<=.12&&!(input.talk&&this.hello()))this.punch();
     if(h.state==="ride")this.drive(dt,input,jump&&!this.busy);else this.foot(dt,input,jump&&!this.busy);
     this.zip.x=h.x;this.zip.y=h.y;this.zip.z=h.z;
     if(!this.city){this.flow.step();if(this.tick%10===3)road.cross?.call(this)}this.crowd.step(dt);this.motor(dt);this.clash();this.fly(dt);this.collect();
@@ -346,6 +346,13 @@ export class Game {
       if(air>.95&&s.kind!=="plane")this.crowd.witness("cheer",c.x,c.z,48,3);
     }
     h.x=c.x;h.y=c.y;h.z=c.z;h.yaw=c.yaw;h.vx=c.vx;h.vy=c.vy;h.vz=c.vz;h.ground=c.ground;h.air=c.air;this.pace=speed(c);
+  }
+  // A key that opens doors does not hit whoever stands in front of him. He says hello.
+  hello(){
+    const h=this.hero,sin=Math.sin(h.yaw),cos=Math.cos(h.yaw);let best:Actor|undefined,near=3.4;
+    for(const a of this.actors){const dx=a.x-h.x,dz=a.z-h.z,d=Math.hypot(dx,dz);if(d<near&&(d<.8||dx*sin+dz*cos>d*.3)&&Math.abs(a.y-h.y)<1.4&&!/^(drive|down|fight|flee|help)$/.test(a.state)&&a.kind!=="goon"){near=d;best=a}}
+    if(!best)return false;if(best.said<this.time){h.yaw=angle(h,best);if(!best.fixed&&!/^(cower|follow)$/.test(best.state))this.crowd.pose(best,"greet",3);this.react(best,best.sore>this.time?"again":"near")}
+    return true;
   }
   punch(){
     const h=this.hero;h.swing=.32;h.combo=(h.combo+1)%2;let best:Actor|undefined,near=2.9,friend:Actor|undefined;

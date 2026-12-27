@@ -110,7 +110,7 @@ export class Crowd {
     for(const c of game.cars){
       const f=frames.get(c.id),own=c.id===h.ride;if(!own&&!dressed||!f?.mount||!own&&f.near>(specs[c.model].kind==="car"?people.small?58:70:far))continue;
       if(own||c.driver)this.rider(town,c,f,own?"zip":c.driver,false,own,dt,time,calm);if(c.mate)this.rider(town,c,f,c.mate,true,false,dt,time,calm);if(c.guest)this.rider(town,c,f,c.guest,true,false,dt,time,calm);
-      if(c.model==="bus"&&dressed&&!c.sunk&&f.near<(people.small?24:55))this.fares(c,f,dt,time,calm);
+      if(c.driver)f.busy=true;if(f.busy&&c.model==="bus"&&dressed&&!c.sunk&&f.near<(people.small?24:55))this.fares(c,f,dt,time,calm);
       if(own&&town.jobs.now?.kind==="courier")extras.strap?.(this,c,f);
     }
     if(dressed&&people.frame%20===0)this.expect(town,time);

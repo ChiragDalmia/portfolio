@@ -1,4 +1,4 @@
-import { panes,tenant,view } from "./trades.ts";
+import { lobby,panes,tenant,view } from "./trades.ts";
 import { Mesh,shade,stuff,type Geometry,type Paint,type XYZ } from "./mesh.ts";
 import { cellSize,isle,junctions,north,nx,nz,sample,shore,straight,street,west,type Track } from "./land.ts";
 import { planter,rooftop,type Bit,type Block,type Building,type Plan } from "./plan.ts";
@@ -230,15 +230,14 @@ export function building(m:Mesh,b:Building){
     box(0,h+fin,f-.6,1.5,fin*2,1.5,trim);box(0,h/2+5.1,f+.86,.34,h-4.2,.12,"#ff9ad0",226);
     for(let y=4.4;y<h;y+=3.4){const e=Math.min(y+2.55,h-.12);box(0,e,0,w+.5,.16,d+.5,e<y+2.55?milk:trim);for(const s of [-1,1])box(s*(w/4+.6),e+.15,f+.45,w/2-2,.14,1.1,milk,0,true)}
     for(const s of [-1,1]){const n=Math.max(1,Math.floor((w/2-1.6)/2.7));for(let y=5.9;y<h-1;y+=3.4)for(let i=0;i<n;i++)window(s*(2+(i+.5)*(w/2-2.2)/n),y,f+.03,1.9,2,seed(),0)}
-    // The lobby is behind one half of the front, in the colours of this house, and somebody else rents the other. A side along a street has doors and glass as well.
-    const own=calm[b.seed%calm.length],home=b.seed>>3&1;
+    // The lobby is behind the whole front, and somebody else rents a side along a street, which has doors and glass as well.
     for(let j=1;j<4;j++){
       const {g,width,deep}=side(j),l=panes(b,j);windows(j,l.length?5.9:2.5,3.4,3.3,1.5,1.6,0,width>9?-width/4:undefined);
       for(const [i,p] of l.entries()){g.shop(p.x,deep+.06,p.w,tenant(false,b.seed+j*2+i+1),.5,2.6,calm[(b.seed+j+i*3)%calm.length]);g.box(p.x,3.5,deep+.7,p.w+.8,.2,1.5,i?milk:trim,0,true);for(const s of [-1,1])g.box(p.x+s*(p.w/2+.12),1.8,deep+.1,.2,2.7,.18,milk)}
       if(l.length){g.box(0,1.2,deep+.05,1.5,2.4,.12,trim);g.box(0,1.15,deep+.12,1.16,2.2,.06,"#3d4a4c");g.box(.42,1.1,deep+.17,.06,.3,.05,"#d6b26a");g.box(0,2.95,deep+.2,.5,.16,.3,"#fff1ce",200);g.bar([width/2-.4,.1,deep+.12],[width/2-.4,h,deep+.12],.09,shade(color,.8),6)}
       else{for(const s of [-1,1])g.bar([s*(width/2-.4),.1,deep+.12],[s*(width/2-.4),h,deep+.12],.09,shade(color,.8),6);if(width>9){g.box(-width/4,1.2,deep+.04,1.35,2.4,.1,milk);g.box(-width/4,1.13,deep+.08,1.11,2.24,.08,"#5a6668");for(const y of [.62,1.62])g.box(-width/4,y,deep+.13,.78,y<1?.66:.86,.02,"#4c575a");g.box(-width/4+.43,1.06,deep+.15,.05,.26,.05,"#c3c8c6");g.box(-width/4,2.6,deep+.2,.4,.16,.26,"#fff1ce",160);for(let i=0;i<2;i++){g.box(width*(.12+i*.2),.75,deep+.2,1,.8,.36,"#c3c8c6");g.box(width*(.12+i*.2),.75,deep+.39,.7,.62,.04,"#4a5053")}}}
     }
-    for(const [i,p] of panes(b).entries()){const lobby=i===home;shop(p.x,f+.06,p.w,lobby?view(style,b.name):tenant(false,b.seed),.5,2.6,lobby?own:calm[(b.seed+4)%calm.length]);box(p.x,3.5,f+.8,p.w+.8,.22,1.8,trim,0,true)}
+    const seen=view(style,b.name),[q,e,o]=[1,3,5].map(i=>Math.max(0,parseInt(lobby(b.name).slice(i,i+2),16)-71)/184),paint=seen===view(style)?Math.round(q*7)<<5|Math.round(e*3)*2<<2|Math.round(o*3):0;for(const [i,p] of panes(b).entries()){shop(p.x,f+.06,p.w,seen,.5,2.6,paint&&paint|i<<2);box(p.x,3.5,f+.8,p.w+.8,.22,1.8,trim,0,true)}
     door(0,f+.86,trim,1.9,2.7);box(0,3.3,f+1.4,4,.3,2.4,trim,60,true);
     for(const s of [-1,1]){const e=planter(b,s);m.box(...at(e.x,.45,e.z),e.w,1,.5,trim,yaw+e.turn);m.of=stuff.leaf;m.box(...at(e.x,1.22,e.z),e.w-.2,.56,.38,"#4c6b38",yaw+e.turn);m.of=-1}
   }else if(style==="shop"){

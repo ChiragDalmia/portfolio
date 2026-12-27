@@ -7,7 +7,7 @@ export const halls:[number,number,number,number,number,string][]=[
   [5.25,3.8,9,1.3,5.35,"#e6cffa"], // salon
   [5.5,3.8,9,1.7,4.6,"#bfeadf"], // gear
   [5.5,3.8,9,1.95,6.3,"#eaf6ff"], // laundry
-  [7,4.6,11,1.3,8.35,"#c9dcff"], // hotel
+  [7,4.6,11,1.3,8.35,"#ffd9c7"], // hotel
   [4,4.7,6,1.1,2.4,"#fff0c2"], // project
   [9,7,18,3.5,11.3,"#7b4a22"], // crown
   [6.5,4.4,11.4,2.6,7.7,"#ffb52e"], // mango

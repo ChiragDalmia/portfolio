@@ -36,8 +36,6 @@ def make(lod=0):
                 if (i+r)%2:q=c.skin.cast(np.array([(1.1,.655+r*.05+a*.05,z-e*.0655) for a,e in((0,0),(0,1),(1,1),(1,0))]),V(1,0,0));n=c.skin.normal(q);m.add((q+n*.0012,n,np.array([(0,1,2),(0,2,3)]) if np.cross(q[1]-q[0],q[2]-q[0])@n[0]>0 else np.array([(0,2,1),(0,3,2)])),"black","DoorL" if z>-.1 else "Body",True)
     if lod<2:m.add(box((0,1.52,.02),(.54,.03,.16),.01),"black")
     s=soft((0,1.60,.02),(.50,.16,.15),[5,2,1][lod],5);m.add(s,"head" if lod else "white")
-    if near:
-        for f in(-1,1):m.add(slab(rect(-.20,-.045,.20,.045),.002,0,lambda q:np.stack([q[:,0]*f,1.60+q[:,1],.02+f*(.0755+q[:,2])],-1),back=False),"amber")
     pipe(m,(.55,.27,-2.40),.030,lod);mirror(m,(.985,1.055,.84),lod,"chrome")
     for z in(.06,-.88):handle(c,z,.90,lod,"DoorL" if z>0 else "Body",flush=False)
     wiper(c,(.04,1.035,1.10),(.64,1.035,1.0),(.02,.99,1.18),lod);wiper(c,(-.60,1.035,1.02),(-.03,1.035,1.10),(-.52,.99,1.12),lod)

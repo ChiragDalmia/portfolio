@@ -10,7 +10,7 @@ import { body,dents,first,look,printed,shade,under,width } from "./coachwork";
 import { MIRROR,MOVING,type Light } from "./daylight";
 
 // Where a body is on the screen this frame, how far its wheels are turned, and where people sit in it. A wheel or a pair of bars turns about `pivot`.
-export type Frame={at:T.Matrix4;steer:number;mount?:Mount;pivot?:T.Vector3;turn?:T.Quaternion;near:number;door:number;lost?:number};
+export type Frame={at:T.Matrix4;steer:number;mount?:Mount;pivot?:T.Vector3;turn?:T.Quaternion;near:number;door:number;lost?:number;busy?:boolean};
 // Springs, doors and lamps of one vehicle, for as long as it is anywhere near.
 type State={drop:number[];nose:number;lay:number;rest:number;travel:number;x:number;z:number;y:number;yaw:number;speed:number;rise:number;heave:number;dive:number;lean:number;vh:number;vd:number;vl:number;live:boolean;door:number;other:number;ajar:number;rode?:boolean;brake:number;blink:number;seed:number;paint:T.Color;trim:T.Color;ink:string;detail:number;was:number;fade:number;seen:number;level:number;gone:number};
 type Batch={geometry:T.InstancedBufferGeometry;rows:T.InstancedBufferAttribute;n:number};

@@ -24,6 +24,7 @@ export type Field={kind:PropKind;list:Prop[];far:number;tall:number;base:Float32
 // The better shape that takes the place of a plain one once it is here, and how far it has got.
 export type Ware={swap:number;sort:(to:Float32Array,tint:Float32Array|undefined,n:number,x:number,z:number)=>void};
 const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),s=new T.Vector3(),view=new T.Frustum(),ball=new T.Sphere(),ink=new T.Color();
+const quarter=new T.Matrix4().makeRotationY(Math.PI/2);
 const at=(x:number,y:number,z:number,rx=0,ry=0,rz=0,k=1)=>m.compose(v.set(x,y,z),q.setFromEuler(e.set(rx,ry,rz,"YXZ")),s.set(k,k,k));
 const cm=.01,bulb=["#ff3b2f","#ffb52e","#3fe08a"];
 // Room for the things a job or a game puts out: pins, the ball and cones.
@@ -148,8 +149,8 @@ export class Scenery {
       const most=f.seen.instanceMatrix.count;
       for(const o of game.items)if(o.kind===f.kind&&n<most){at(o.x,o.y,o.z,o.tilt,o.yaw,0,cm*o.size).toArray(to,n*16);const c=color(o.tint);if(tint)ink.setRGB(c.r**2.2,c.g**2.2,c.b**2.2).toArray(tint,n*3);n++}
       for(const l of game.loose){
-        if(l.kind!==f.kind||n>=most)continue;const i=f.list.indexOf(l.at);if(i<0)continue;const mid=f.tall*.4*Math.min(1,Math.abs(l.tilt)*2);
-        at(l.x,l.y+mid*(1-Math.min(1,Math.abs(Math.cos(l.tilt))))*.3,l.z,l.tilt,l.yaw+(spin.get(l.at)??0),0,cm*l.size).toArray(to,n*16);tint?.set(f.ink.subarray(i*3,i*3+3),n*3);n++;
+        if(l.kind!==f.kind||n>=most)continue;const i=f.list.indexOf(l.at);if(i<0)continue;// A lamp comes to lie on its side with its arm flat on the road, and nothing hangs higher than it is thick.
+        at(l.x,l.y+Math.min(f.tall*.12,props[l.kind][0])*Math.min(1,Math.abs(Math.sin(l.tilt))),l.z,l.tilt,l.yaw+(spin.get(l.at)??0),0,cm*l.size);if(l.kind==="lamp")m.multiply(quarter);m.toArray(to,n*16);tint?.set(f.ink.subarray(i*3,i*3+3),n*3);n++;
       }
       f.ware?.sort(to,tint,n,x,z);const left=2-(f.ware?.swap??0);if(left<=0)n=0;else if(left<1)for(let i=0;i<n;i++)to[i*16+3]=1-left;
       f.seen.count=n;f.seen.visible=n>0;
@@ -181,7 +182,7 @@ export class Scenery {
   }
   // Red, amber and green for every signal, on the arm and on the post.
   lights(){
-    const k=new Mesh();k.disc(0,0,0,.3,.3,"#ffffff",20,90);const mesh=new T.InstancedMesh(geometry(k.build()),this.plain,this.plan.signals.length*6) as T.InstancedMesh&{shade?:T.Material};mesh.shade=this.cast;mesh.frustumCulled=false;
+    const k=new Mesh();k.disc(0,0,0,.3,.3,"#ffffff",20,90);const mesh=new T.InstancedMesh(geometry(k.build()),cityMaterial(this.light,{PROP:1}),this.plan.signals.length*6) as T.InstancedMesh&{shade?:T.Material};mesh.shade=this.cast;mesh.frustumCulled=false;
     this.plan.signals.forEach((p,i)=>{for(let j=0;j<6;j++){const x=j<3?-4.6:-.02,y=(j<3?5.35:3.4)+(1-j%3)*.38;mesh.setMatrixAt(i*6+j,at(p.x+Math.cos(p.yaw)*x+Math.sin(p.yaw)*.34,p.y+y,p.z-Math.sin(p.yaw)*x+Math.cos(p.yaw)*.34,Math.PI/2,p.yaw,0,cm));mesh.setColorAt(i*6+j,ink.setRGB(0,0,0))}});
     this.group.add(mesh);return mesh;
   }

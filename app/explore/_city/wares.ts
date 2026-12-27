@@ -80,7 +80,7 @@ void main(){
   if(layer>5.5&&layer<8.5&&!leaf)rough=max(rough,.55);
   float grime=texture2D(grain,spot.xz*.31+spot.y*.23).g;
   if(!leaf&&!lit)base*=cloth?.94+.08*grime:.86+.22*grime;
-  base*=1.-.3*wet*step(.2,n.y);rough=mix(rough,.24,wet*max(0.,n.y)*.7);
+  base*=1.-.3*wet*smoothstep(-.3,.7,n.y);rough=mix(rough,.24,wet*max(0.,n.y)*.7);
   around(spot,n,night,open,low,extra);extra*=base;open*=shade;low*=.35+.65*shade;
   float nl=dot(n,sunDir),lightOn=nl>0.?shadowAt(spot,face):0.;
   // The sun comes through leaves and awnings from behind.
@@ -270,8 +270,8 @@ vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){
   vec2 m=vec2(x,p.y)+dip.xy*.4;vec3 space=vec3(0.);float left=1.,board=d.y<0.?(.05-p.y)/d.y*d.z:9.;
   if(!bare&&m.y>.05&&m.y<.85){vec4 c=sheet(vec2(fract(m.x/6.4+.5+floor(s*4.)*.25),1.-(m.y-.05)/.8),896.,128.,theme,log2(max(1.,px*160.)));float a=smoothstep(.35,.65,c.a)*step(.4,board);space=clean(c.rgb)*a;left-=a;}
   if(board<.75){space+=left*vec3(.34,.24,.16)*(.55+.45*smoothstep(.36,.1,board));left=0.;}
-  // The next length of glass belongs to the same shop, so nobody stands in it twice.
-  if(left>.01&&id<.5){vec2 q=e.xy+dip.xy*stand.x;vec4 c=stood(vec2(q.x*turned,q.y),half_,384.,theme,lod)*step(abs(q.x),hall.x);space+=left*c.a*c.rgb;left*=1.-c.a;}
+  // The next length of glass belongs to the same shop, so nobody stands in it twice. A hotel says which of its two windows it is in the last bit of green.
+  if(left>.01&&id<.5&&!(k==7&&mod(floor(ink*63.75+.01),2.)>.5)){vec2 q=e.xy+dip.xy*stand.x;vec4 c=stood(vec2(q.x*turned,q.y),half_,384.,theme,lod)*step(abs(q.x),hall.x);space+=left*c.a*c.rgb;left*=1.-c.a;}
   if(left>.01){vec2 q=e.xy+dip.xy*stand.y;vec4 c=stood(q,half_,640.,theme,lod)*step(abs(q.x),hall.x);space+=left*c.a*c.rgb;left*=1.-c.a;}
   if(left>.01){
     // The picture was taken from two and a half depths in front, of all that lies more than .8 m behind the glass.

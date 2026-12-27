@@ -21,7 +21,7 @@ export class Crowd {
   speak(a:Actor,text:string,seconds=2.1){
     const g=this.game;if(g.busy)return;text=text.replace(/\{name\}/g,g.zip.name);if(!text||g.time-this.said[text]<60){a.hush=Math.max(a.hush,g.time+3);return}a.say=text;a.said=g.time+seconds;a.hush=g.time+seconds+2.5+g.rng()*4;this.talking++;
     // While somebody with a job for him is talking, a stranger only moves his lips.
-    this.said[text]=g.time;if(!g.hush||a===g.zip||a.kind==="cop")g.emit("say",a,1,a.name+": "+text,a.id);
+    this.said[text]=g.time;if(!g.hush||a===g.zip||a.kind==="cop")g.emit("say",a,1,(a.name?a.name+": ":"")+text,a.id);
   }
   // Something nobody has said for a minute, or nothing at all.
   word(list:string[]){return pick(list,this.game.rng(),this.said,this.game.time)}

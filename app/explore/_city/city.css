@@ -107,7 +107,7 @@
   .p-left>:not(.p-docket){grid-column:1/-1;grid-row:auto;justify-self:start;max-width:100%}
   .p-docket:has(.p-way:not([hidden])){flex-wrap:wrap}
   .p-docket[data-new]{font-size:1.15em}
-  .p-way{flex:1 1 0;min-width:0}
+  .p-way{flex:1 0 auto}
   .p-hud[data-hand=touch][data-only=true] .p-low{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 136px);padding:0 var(--gap)}
 }
 @media (max-height:480px) and (orientation:landscape){

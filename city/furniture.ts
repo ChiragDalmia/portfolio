@@ -1,6 +1,7 @@
 import { board,callers,furniture,leaf,up,type Kind,type Label,type Layout,type Thing } from "./rooms.ts";
 import { hash,type Point } from "./spatial.ts";
 import type { Actor } from "./game.ts";
+import { lobby } from "./trades.ts";
 
 const wood="#b98a63",dark="#24304a",milk="#fff7e8",gold="#ffc23d",red="#e8584a",teal="#2fa6a0",blue="#3a6fd0",pink="#ff7fa5",sun="#ffb52e";
 const many=[red,teal,sun,blue,pink,"#9a6be0","#8ccf5a"];
@@ -52,7 +53,7 @@ const plans:Record<Kind,(k:Kit,seed:number,name:string)=>Shell>={
     if(sort==="board"&&/Bongo/.test(name))for(const i of all)k.tub(-.5+i*.46,3.1+i%2*.56,.2,i%2?.62:.76,many[(i*2+s)%7]).as("bongo");else k.box(.4,3.4,2.6,1.4,.5,wood).as("podium");
     k.tub(-4.4,2,.5,.9,teal).as("basket").lamp(-3.2,6).lamp(1.6,4);return shell(11,9,"#e3c48e","#bfeadf",blue,{x:-3.2,z:5.4},["skater",-3.2,7.8])},
   laundry(k){for(let i=0;i<6;i++)k.box(-4.2+i*1.68,8.4,1.4,1,1.5,milk).as("washer");k.box(0,4.4,5,1,.8,teal).as("folding").put("shelf",3.6,8.75,3.4,.3,.8,milk,1.9).counter(-3.8,2.2,2,blue).lamp(0,4.4,3,"#dff4ff").lamp(-3.8,2.2,3,"#dff4ff");return shell(11,9,"#c9dcff","#eaf6ff",blue,{x:-3.8,z:3.6},["retiree",-3.8,1.1])},
-  hotel(k,s){const c=many[s%7];k.counter(0,8.6,5,c,gold).box(0,10.7,6,.3,2.4,wood).as("keys").low(-3.7,5,.7,1.2);k.rug(0,4.9,3,6.6,c).sofa(-5,5,teal).sofa(5,5,teal).plant(-6.2,1.4).plant(6.2,1.4).plant(-6.2,9.6).plant(6.2,9.6);for(const x of [-3.2,3.2])k.tub(x,3,.35,4.4,milk).as("column");return k.lamp(0,8,3.4).lamp(-5,4,3.4).lamp(5,4,3.4),shell(14,11,"#e9d7b4",["#ffd9c7","#bfeadf","#ffc2cf","#c9dcff"][s%4],gold,{x:0,z:7.4},["suit",0,9.6],4.6)},
+  hotel(k,_,name){const c=red;k.counter(0,8.6,5,c,gold).box(0,10.7,6,.3,2.4,wood).as("keys").low(-3.7,5,.7,1.2);k.rug(0,4.9,3,6.6,c).sofa(-5,5,teal).sofa(5,5,teal).plant(-6.2,1.4).plant(6.2,1.4).plant(-6.2,9.6).plant(6.2,9.6);for(const x of [-3.2,3.2])k.tub(x,3,.35,4.4,milk).as("column");return k.lamp(0,8,3.4).lamp(-5,4,3.4).lamp(5,4,3.4),shell(14,11,"#e9d7b4",lobby(name),gold,{x:0,z:7.4},["suit",0,9.6],4.6)},
   project(k,s){const c=many[s%7];k.screen(0,5.93,5,2.2,1,c,110).box(0,4.4,2.2,.9,.9,wood).as("desk").put("monitor",0,4.5,1,.05,.6,dark,1.02).box(-3,3.4,.9,2.4,.5,teal).as("bench").plant(3,1.2).lamp(0,3.4,3).rug(0,2.6,3,2.6,c);return shell(8,6,"#caa27a","#fff0c2",c,{x:0,z:3.3},["skater",2.4,4],4.7)},
   crown(k){for(const x of [-6,6])for(const z of [4,9,14])k.tub(x,z,.7,7,gold,0,30).as("column");k.counter(0,12,6,dark,gold).box(0,17.7,4,.3,4,gold,0,40).as("lift").box(0,17.5,1.7,.12,3,"#fff1ce",0,120,false).as("none").rug(0,6.6,4,10,"#d5443c").sofa(-3.4,16,dark).sofa(3.6,16,dark).tub(0,6,1.6,.14,gold,5.2,235,false).as("chandelier").screen(-6.4,17.7,3.4,2,1.6,red,90).screen(6.4,17.7,3.4,2,1.6,red,90).mark("lift",0,16.4);return shell(18,18,"#e9d7b4","#7b4a22",gold,{x:0,z:10.8},["suit",0,13.2],7)},
   garage(k){k.box(0,6.8,3.4,1.2,.9,wood).as("workbench").box(-4.4,4,1.2,5,2,red).as("lockers");for(let i=0;i<4;i++)k.tub(4.4,3,.7,.32,dark,i*.34).as("tyre");k.box(0,8.8,5,.2,1.6,wood,1.2,0,false).as("pegboard");k.lamp(0,6).lamp(-2.6,2.6).rug(0,4,4,2.4,teal).mark("wheels",3.6,6);return shell(11,9,"#5a5f75","#e8694f",sun,{x:0,z:5.6},["retiree",0,7.95])},
