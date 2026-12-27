@@ -24,7 +24,7 @@ test("from far off a door mirror is part of the car, not a flake beside it",()=>
   for(const name of drawn){
     const m=make(file(name,"far")),n=m.place.length/4,at=i=>[0,1,2].map(k=>m.place[i*4+k]/grid+(m.place[i*4+3]%32?m.joints[m.place[i*4+3]%32][2][k]:0)),all=Array.from({length:n},(_,i)=>at(i)),up=[],one=new Map(),top=a=>{while(up[a]!==a)a=up[a]=up[up[a]];return a};
     const id=all.map(p=>{const k=p.map(v=>Math.round(v*400)).join();if(!one.has(k)){one.set(k,up.length);up.push(up.length)}return one.get(k)});for(let i=0;i<m.solid;i+=3)for(const k of [1,2])up[top(id[m.index[i+k]])]=top(id[m.index[i]]);
-    const parts=new Map();all.forEach((p,i)=>{const t=top(id[i]);parts.get(t)?.push(p)??parts.set(t,[p])});
+    const parts=new Map();all.forEach((p,i)=>{const t=top(id[i]);if(!parts.has(t))parts.set(t,[]);parts.get(t).push(p)});
     for(const [t,l] of parts){
       const low=[0,1,2].map(k=>Math.min(...l.map(p=>p[k]))),high=[0,1,2].map(k=>Math.max(...l.map(p=>p[k])));if(l.length!==24||high[0]<.95||low[0]<.6||low[1]<.8||high[0]-low[0]>.45||high[1]-low[1]>.5||high[2]-low[2]>.25)continue;
       let gap=9;for(let i=0;i<m.solid;i+=3){if(top(id[m.index[i]])===t)continue;const [a,b,c]=[0,1,2].map(k=>all[m.index[i+k]]);for(let u=0;u<=8;u++)for(let v=0;u+v<=8;v++)gap=Math.min(gap,Math.hypot(...[0,1,2].map(k=>{const q=(a[k]*u+b[k]*v+c[k]*(8-u-v))/8;return Math.max(low[k]-q,0,q-high[k])})))}

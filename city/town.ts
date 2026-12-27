@@ -14,7 +14,7 @@ import type { School } from "./school.ts";
 import type { Lift } from "./lift.ts";
 import { golden,Sky } from "./sky.ts";
 import { clamp,type Point } from "./spatial.ts";
-import { Trade,firms } from "./trade.ts";
+import { Trade } from "./trade.ts";
 
 // Somewhere E does something. With `ride` it also works from the driving seat, once the wheels have all but stopped. With `now` it always works.
 export type Spot=Point&{y?:number;r:number;text:string;go:()=>void;ride?:boolean;now?:boolean};
