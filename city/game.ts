@@ -138,7 +138,7 @@ export class Game {
       const v=push?fast?27:low?7:16:3,k=1-Math.exp(-2*dt);h.vx+=(Math.sin(h.yaw)*v-h.vx)*k;h.vz+=(Math.cos(h.yaw)*v-h.vz)*k;
     }else{const k=Math.exp(-(h.ground?2.4:.2)*dt);h.vx*=k;h.vz*=k;h.roll+=Math.hypot(h.vx,h.vz)*dt*.9}
     this.coyote=h.ground?.12:Math.max(0,this.coyote-dt);
-    if(free&&this.buffered>0&&(this.coyote>0||swim)&&!deep){h.vy=swim?12:9.8;h.ground=false;this.leapt=!swim;this.coyote=this.buffered=0;h.y+=.02;if(swim)h.state="foot";this.emit("jump",h)}
+    if(free&&this.buffered>0&&(this.coyote>0||swim)&&!deep){const edge=swim?this.ledge():undefined;h.vy=!swim?9.8:edge===undefined?4.6:Math.sqrt(2*gravity*(edge-h.y+.35));h.ground=false;this.leapt=!swim;this.coyote=this.buffered=0;h.y+=.02;if(swim)h.state="foot";this.emit("jump",h)}
     // Close to the ground the canopy flares, unless he is diving. Whoever dives into the ground rolls.
     // Hold the button to carry the jump higher. Let go and it drops off early.
     if(deep)h.vy+=(7-h.vy*3)*dt;else if(chute){const sink=fast?-22:low?-4.5:-9.5;h.vy+=(sink-h.vy)*(1-Math.exp(-(h.vy<sink?5:2)*dt))}else h.vy=Math.max(-42,h.vy-gravity*(h.vy<=0?1.1:!this.leapt?1:input.jump?.7:1.9)*dt);if(h.vy<=0)this.leapt=false;
@@ -178,6 +178,11 @@ export class Game {
     if(!Number.isFinite(h.x+h.y+h.z+h.vx+h.vy+h.vz+h.yaw))Object.assign(h,was);
     // Below everything there is only ever the ground above him.
     else if(h.y<-20)Object.assign(h,{y:Math.max(-1.05,w.floor(h.x,h.z,400,0)),vy:0});
+  }
+  // The top of a dock or a quay near enough for a swimmer to pull himself up on. In open water a kick lifts him no more than half a metre.
+  ledge(){
+    const h=this.hero;let top:number|undefined;for(let i=0;i<8;i++)for(const r of [.6,1.2]){const a=h.yaw+i*Math.PI/4,y=this.world.floor(h.x+Math.sin(a)*r,h.z+Math.cos(a)*r,1.65,0);if(y>-.6&&y>(top??-9))top=y}
+    return top;
   }
   // Into the sea. The harder he comes down, the deeper he goes and the longer it takes him to come up. A splash of 1 is a good jump, 3 is a hundred metres.
   plunge(){const h=this.hero,v=-h.vy;h.state="swim";h.stun=0;h.vy=v>8?v*-.5:0;h.vx*=.5;h.vz*=.5;if(v>4)this.emit("splash",h,clamp(v/14,.3,3))}
