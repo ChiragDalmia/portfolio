@@ -5,6 +5,7 @@ import { mooring } from "./props.ts";
 import { specs,speed } from "./ride.ts";
 import type { Door } from "./rooms.ts";
 import { clamp,type Point } from "./spatial.ts";
+import { berth,doing,news } from "./back.ts";
 import { labour,type Spot,type Town } from "./town.ts";
 
 // Honest work. Each kind of job has somebody who gives it out and somewhere to go.
@@ -93,6 +94,12 @@ export class Jobs {
     const t=this.town,{games:g}=t,l=g.last,over=l.id==="box"&&l.at!==this.rung,on=g.now==="box",out=this.boxing&&!on&&!over;this.boxing=on;if(t.missions.now||t.menu)return;if(out)t.tell("You left the ring. That round does not count.");if(!over)return;this.rung=l.at;
     t.open({title:l.score+(l.score===1?" hit":" hits"),text:(g.best.box===l.score?"Your best round yet.":"Your best is "+g.best.box+".")+" Mrs. Gupta says the pads never felt a thing.",rows:[{text:"Go again",act:()=>{t.close();g.rest=false;g.time=9}},{text:"Leave the ring",act:()=>t.close()}]});
   }
+  // For the save: what is under way, and where he would wake up.
+  get doing(){return doing(this.town)}
+  berth(old?:Point){return berth(this.town,old)}
+  words?:string[];
+  // After a reload, in a line or two: where he is and what was dropped.
+  wake(){const t=this.town;if(t.past){this.words=news(t,t.past);t.past=undefined}if(this.words?.length&&!t.note&&!this.g.hush)t.tell(this.words.shift()!)}
   get todo(){
     const j=this.now;if(!j)return "";
     if(j.kind==="courier")return (j.hot?"Fragile parcel for ":"Parcel for ")+j.name;
@@ -109,7 +116,7 @@ export class Jobs {
   // Seconds left before the tip is gone.
   get left(){const j=this.now;if(this.bout)return Math.max(0,Math.ceil(30-this.town.games.time));return j&&!(j.kind==="tow"&&j.stage)?Math.max(0,Math.ceil(j.par*1.5-j.time)):-1}
   step(dt:number){
-    this.bell();
+    this.bell();if(this.town.past||this.words?.length)this.wake();
     const j=this.now,g=this.g,h=g.hero,own=this.given;if(own&&(own.state==="down"||gap(own,h)>55||g.flow.hidden(own.x,own.z,30,2)&&gap(own,h)>12)){own.clip=undefined;this.given=undefined}
     if(g.riding?.burn&&g.riding.burn<dt*1.5)this.town.tell("Engine fire! Half the pull until it burns out.");
     if(!j)return;if(!g.city&&!(j.kind==="taxi"&&!j.stage))j.time+=dt;

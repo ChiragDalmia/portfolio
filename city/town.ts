@@ -36,12 +36,12 @@ const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const looks=["#69727e","#74725b","#86594d","#516489","#8d8c88"];
 // The driving school and the paid work come a moment after the first picture (school.ts and jobs.ts put themselves here). Until then nobody is taking any.
 export const lessons:{open?:(t:Town)=>School}={},labour:{open?:(t:Town)=>Jobs}={};
-const shut={now:false,todo:"",left:-1,clear(){},step(){},spots:()=>[]} as unknown as School,nobody={todo:"",left:-1,done:0,honest:true,step(){},stop(){},spots:()=>[]} as unknown as Jobs;
+const shut={now:false,todo:"",left:-1,clear(){},step(){},spots:()=>[]} as unknown as School,nobody={todo:"",left:-1,done:0,honest:true,step(){},stop(){},spots:()=>[],berth(){}} as unknown as Jobs;
 export class Town {
   plan:Plan;game:Game;missions:Missions;sky:Sky;games:Games;trade:Trade;hired?:Jobs;taught?:School;doors:Door[];huts:Map<string,Hut>;
-  room?:Room;menu?:Menu;bowl?:Bowl;owned:string[]=[];kit=new Set<string>();look=0;note?:{text:string;until:number};after?:Point&{kind:Job;until:number};disc=0;tip?:Point&{y:number;i:number};held=false;mute=false;rail:Loose[]=[];spots:Spot[]=[];gift?:{id:string;from:string};change?:Status["change"];had=0;
+  room?:Room;menu?:Menu;bowl?:Bowl;owned:string[]=[];kit=new Set<string>();look=0;note?:{text:string;until:number};after?:Point&{kind:Job;until:number};disc=0;tip?:Point&{y:number;i:number};held=false;mute=false;rail:Loose[]=[];spots:Spot[]=[];gift?:{id:string;from:string};change?:Status["change"];had=0;past?:Partial<Save>;
   constructor(plan:Plan,save?:Partial<Save>,small=false,huts:Hut[]=[]){
-    this.plan=plan;const g=this.game=new Game(plan,small);this.doors=doors(plan);this.huts=new Map(huts.map(h=>[h.title,h]));this.trade=new Trade(g);
+    this.past=save;this.plan=plan;const g=this.game=new Game(plan,small);this.doors=doors(plan);this.huts=new Map(huts.map(h=>[h.title,h]));this.trade=new Trade(g);
     this.owned=[...save?.owned??[]];this.kit=new Set(save?.kit??[]);this.look=save?.look??0;this.fit();g.cash=this.had=save?.cash??0;g.parcels=new Set(save?.parcels??[]);
     for(const [id,b] of Object.entries(save?.shops??{}))this.trade.books[id]={...b};
     this.games=new Games(g,{...save?.best});this.missions=new Missions(this,save?.missions);this.sky=new Sky(save?.hour??golden,save?.rain);g.flow.hour=this.sky.hour;g.world.wet=this.sky.air.wet;this.rail=[...this.pins()];g.items.push(...this.rail);
@@ -226,8 +226,8 @@ export class Town {
     if(!this.room)this.games.update(dt,missions.busy||!!this.jobs.now||!!this.bowl,missions.uses);
     if(g.cash!==this.had){const c=this.change;this.change={by:g.cash-this.had+(c&&g.time<c.until?c.by:0),until:g.time+3};this.had=g.cash}else if(this.change&&g.time>this.change.until)this.change=undefined;
   }
-  save():Pick<Save,"cash"|"parcels"|"best"|"missions"|"owned"|"kit"|"look"|"shops"|"hour"|"rain"|"ride">{
+  save():Pick<Save,"cash"|"parcels"|"best"|"missions"|"owned"|"kit"|"look"|"shops"|"hour"|"rain"|"ride"|"doing">{
     const c=this.game.riding,k=c&&specs[c.model].kind;
-    return {rain:this.sky.wet?this.sky.air.rain:undefined,ride:c&&(k==="car"||k==="bike")?{model:c.model,color:c.color}:undefined,cash:Math.round(this.game.cash),parcels:[...this.game.parcels],best:this.games.best,missions:[...this.missions.done],owned:[...this.owned],kit:[...this.kit],look:this.look,shops:this.trade.books,hour:Math.round(this.sky.hour*100)/100%24};
+    return {doing:this.jobs.doing,rain:this.sky.wet?this.sky.air.rain:undefined,ride:c&&(k==="car"||k==="bike")?{model:c.model,color:c.color}:undefined,cash:Math.round(this.game.cash),parcels:[...this.game.parcels],best:this.games.best,missions:[...this.missions.done],owned:[...this.owned],kit:[...this.kit],look:this.look,shops:this.trade.books,hour:Math.round(this.sky.hour*100)/100%24};
   }
 }
