@@ -16,7 +16,7 @@ export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;c
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
 export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"shut"|"line"|"cue"|"glass";x:number;y:number;z:number;force:number;yaw?:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower"|"help";
-export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;look?:number;role?:string;day?:string;pal?:Actor;stay?:boolean;wet?:number;size?:number;lift?:number;clip?:"talk"|"pads"|"wave"|"shrug"|"carry";struck?:[time:number,way:number];cross?:Cross;fear?:Point;rest?:number;daze?:number};
+export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;look?:number;role?:string;day?:string;pal?:Actor;stay?:boolean;wet?:number;size?:number;lift?:number;clip?:"talk"|"pads"|"wave"|"shrug"|"carry";struck?:[time:number,way:number];cross?:Cross;jam?:number;fear?:Point;rest?:number;daze?:number};
 export type Vehicle=Body&{id:string;color:string;driver:string;guest?:string;board?:Boarding&{who:string};track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;jam?:number;burn?:number;goal?:Point&{v?:number};way?:Point[];hunt?:Search;fuse:number;daze:number;harm:number;keep:boolean;honk:number;mine?:boolean;loan?:boolean;mate?:string;plate?:string;low?:[wheel:number,mate:number];loose?:boolean;wait?:number;pass?:number;past?:Point;red?:number};
 export type Loose=Prop&{vx:number;vy:number;vz:number;spin:number;tilt:number;gone:number;at:Prop};
 export type Drop=Point&{y:number;vx:number;vy:number;vz:number;value:number;spin:number;born:number;until:number};
@@ -144,13 +144,13 @@ export class Game {
     }else if(chute){
       // The canopy swings round to the stick and glides where it points. Sprint tucks into a dive.
       if(push)h.yaw+=clamp(wrap(Math.atan2(mx,mz)-h.yaw)*3,-2.4,2.4)*dt;
-      const v=push?fast?27:low?7:16:3,k=1-Math.exp(-2*dt);h.vx+=(Math.sin(h.yaw)*v-h.vx)*k;h.vz+=(Math.cos(h.yaw)*v-h.vz)*k;
+      const v=push?fast?25:low?7:16:3,k=1-Math.exp(-2*dt);h.vx+=(Math.sin(h.yaw)*v-h.vx)*k;h.vz+=(Math.cos(h.yaw)*v-h.vz)*k;
     }else{const k=Math.exp(-(h.ground?2.4:.2)*dt);h.vx*=k;h.vz*=k;h.roll+=Math.hypot(h.vx,h.vz)*dt*.9}
     this.coyote=h.ground?.12:Math.max(0,this.coyote-dt);
     if(free&&this.buffered>0&&(this.coyote>0||swim)&&!deep){const edge=swim?this.ledge():undefined;h.vy=!swim?9.8:edge===undefined?4.6:Math.sqrt(2*gravity*(edge-h.y+.35));h.ground=false;this.leapt=!swim;this.coyote=this.buffered=0;h.y+=.02;if(swim)h.state="foot";this.emit("jump",h)}
     // Close to the ground the canopy flares, unless he is diving. Whoever dives into the ground rolls.
     // Hold the button to carry the jump higher. Let go and it drops off early.
-    if(deep)h.vy+=(7-h.vy*3)*dt;else if(chute){const sink=fast?-22:low?-4.5:-9.5;h.vy+=(sink-h.vy)*(1-Math.exp(-(h.vy<sink?5:2)*dt))}else h.vy=Math.max(-42,h.vy-gravity*(h.vy<=0?1.1:!this.leapt?1:input.jump?.7:1.9)*dt);if(h.vy<=0)this.leapt=false;
+    if(deep)h.vy+=(7-h.vy*3)*dt;else if(chute){const sink=fast?-15:low?-4.5:-9.5;h.vy+=(sink-h.vy)*(1-Math.exp(-(h.vy<sink?5:2)*dt))}else h.vy=Math.max(-42,h.vy-gravity*(h.vy<=0?1.1:!this.leapt?1:input.jump?.7:1.9)*dt);if(h.vy<=0)this.leapt=false;
     const n=Math.max(1,Math.ceil(Math.hypot(h.vx,h.vy,h.vz)*dt/.28));
     for(let i=0;i<n;i++){
       const px=h.x,py=h.y,pz=h.z;h.x+=h.vx*dt/n;h.z+=h.vz*dt/n;h.y+=h.vy*dt/n;this.pinch=this.pinch.filter(j=>(j[2]-=dt/n)>0);this.obstruct(h,px,pz,this.pinch);
@@ -167,7 +167,7 @@ export class Game {
         h.x+=c.nx*c.depth;h.z+=c.nz*c.depth;const into=h.vx*c.nx+h.vz*c.nz;if(into<0){h.vx-=c.nx*into;h.vz-=c.nz*into}}
       // Feet scramble up a slope that wheels cannot. Only a real cliff sends you back down.
       const steep=free&&push&&!swim?bank(w,h.x,h.z,h.y,.8):undefined;if(steep){const up=Math.min(0,h.vx*steep.nx+h.vz*steep.nz)*.45;h.x-=steep.nx*up*dt/n;h.z-=steep.nz*up*dt/n}
-      const cliff=h.state==="swim"?undefined:bank(w,h.x,h.z,h.y,steep?4:1.5);if(cliff){const into=Math.min(0,h.vx*cliff.nx+h.vz*cliff.nz);h.x-=cliff.nx*into*dt/n;h.z-=cliff.nz*into*dt/n;h.vx+=cliff.nx*(12*dt/n-into);h.vz+=cliff.nz*(12*dt/n-into)}
+      const cliff=h.state==="swim"?undefined:bank(w,h.x,h.z,h.y,steep?2.3:1.5);if(cliff){const into=Math.min(0,h.vx*cliff.nx+h.vz*cliff.nz);h.x-=cliff.nx*into*dt/n;h.z-=cliff.nz*into*dt/n;h.vx+=cliff.nx*(12*dt/n-into);h.vz+=cliff.nz*(12*dt/n-into)}
       const floor=h.state==="swim"?deep?Math.min(-1.05,w.land(h.x,h.z)+.4):-1.05:w.floor(h.x,h.z,h.y,h.ground?.62:.3);
       if(deep){if(h.y>=-1.05&&h.vy>=0){h.y=-1.05;h.vy=0}else if(h.y<floor){h.y=floor;h.vy=Math.max(0,h.vy)}h.ground=true}
       else if(h.y<=floor||h.ground&&h.vy<=0&&h.y-floor<.45){
@@ -332,7 +332,7 @@ export class Game {
     // Cars do not float. Riders do.
     if(c.sunk){this.emit("splash",c,1,c.model);this.leave();const k=Math.min(1,11/(speed(c)||1));// Off a bike he goes over the bars and in, whichever way up. Out of a car he comes up beside it.
       Object.assign(h,{vx:h.vx*k,vz:h.vz*k,safe:2},s.kind==="bike"?{state:"tumble",vy:3.2,stun:.4}:{state:"swim",y:-2.2,vy:0,stun:0,ground:true,board:undefined});return}
-    if(c.crash>.02){c.harm+=c.crash;this.emit("crash",c,c.crash,c.model);const glass=c.crash>.08&&smashed(this.plan.buildings,c,s.spots,s.r);if(glass)this.events.push({kind:"glass",...glass,force:c.crash});if(c.crash>.45)this.crowd.witness("crash",c.x,c.z,18)}
+    if(c.crash>.02){c.harm+=c.crash;if(c.crash>.5)this.lame=Math.max(this.lame,this.time+5+c.crash*6);this.emit("crash",c,c.crash,c.model);const glass=c.crash>.08&&smashed(this.plan.buildings,c,s.spots,s.r);if(glass)this.events.push({kind:"glass",...glass,force:c.crash});if(c.crash>.45)this.crowd.witness("crash",c.x,c.z,18)}
     // A boat that stops dead throws him over the bow. Off a jet ski it takes less, and off a bike 35 km an hour is plenty.
     if(c.crash>(s.kind==="bike"?.165:s.kind!=="boat"?9:c.model==="jetski"?.16:c.model==="tug"?.3:.2)){road.fling?.call(this,vx,vz,c.crash);return}
     // A plane that has hit something throws him clear, away from what it hit. He can still open his parachute, and he always gets up.
@@ -501,7 +501,7 @@ export class Game {
         // Deep inside each other they part along the line between them, the same way every step.
         if(deep>.7){const x=a.x-b.x,z=a.z-b.z,d=Math.hypot(x,z);if(d>.05){nx=x/d;nz=z/d}}
         // Traffic bounces off anyone a mission needs on the road, and off whatever it has left at the curb. Nobody shoves the player: whoever drives into him takes the bump himself.
-        const own=a.id===h.ride?a:b.id===h.ride?b:undefined,lead=(c:Vehicle,o:Vehicle)=>(this.named.has(c.driver)||c.keep&&!c.driver)&&o.driver==="npc"?14:1,ma=sa.mass*lead(a,b),mb=sb.mass*lead(b,a);all=ma+mb;
+        const own=a.id===h.ride?a:b.id===h.ride?b:undefined,lead=(c:Vehicle,o:Vehicle)=>(this.named.has(c.driver)||c.keep&&!c.driver)&&o.driver==="npc"?14:1,wet=sa.kind==="boat"&&sb.kind==="boat"?.45:0,wa=sa.mass*lead(a,b),wb=sb.mass*lead(b,a),ma=Math.max(wa,wb*wet),mb=Math.max(wb,wa*wet);all=ma+mb;
         if(own){const o=own===a?b:a,k=own===a?1:-1,at=(o.vx*nx+o.vz*nz)*k;if(at>0){o.vx-=nx*at*k*1.2;o.vz-=nz*at*k*1.2}}
         const into=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;
         // Whoever has room gives way. A wall behind you means the other one moves. The last two centimetres stay, so that a press is one long touch and not a new one every other step.

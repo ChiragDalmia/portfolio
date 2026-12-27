@@ -105,6 +105,16 @@ export class Missions {
     g.emit("line",a&&gap(a,g.hero)<60?a:g.hero,1,q.text,q.who);
   }
 
+  // Whoever rides with him gets out by the door on the pavement side, and only once the car stands still.
+  out:{id:string;car:string}[]=[];
+  alight(c:Vehicle,id:string){this.out.push({id,car:c.id})}
+  private doors(){
+    const g=this.game;this.out=this.out.filter(({id,car})=>{
+      const c=g.vehicle(car);if(!c||c.mate!==id&&c.driver!==id)return false;if(Math.hypot(c.vx,c.vz)>2.2&&gap(c,g.hero)<90)return true;
+      const far=specs[c.model].r+.75,k=[-1,1].find(k=>!g.world.hit(c.x+Math.cos(c.yaw)*far*k,c.z-Math.sin(c.yaw)*far*k,.36,c.y+.1,1.6,.6))??1;if(c.mate===id)c.mate="";else c.driver="";
+      const a=this.put(id,c.x+Math.cos(c.yaw)*far*k,c.z-Math.sin(c.yaw)*far*k,c.yaw+k*1.2,undefined,c.y+.05);c.board={...g.door(c,a,true),who:""};g.emit("door",c,.6,c.model);return false;
+    });
+  }
   // People and cars. Whatever is made here goes away by itself, once nobody can see it go.
   put(id:string,x:number,z:number,yaw:number,clip?:Actor["clip"],y?:number){
     const g=this.game,a=this.who(id);return Object.assign(a,{x,z,yaw,look:yaw,y:y??g.world.floor(x,z,g.world.land(x,z)+1.4),vx:0,vy:0,vz:0,home:{x,z},goal:undefined,state:"still",clip});
@@ -159,7 +169,7 @@ export class Missions {
   }
   drop(){if(this.now){this.end();this.town.tell("Dropped. It is there whenever you want it.",3)}}
   update(dt:number){
-    const g=this.game;this.trail.step(g.plan,g.hero,g.city?undefined:this.town.goal,g.riding?specs[g.riding.model].kind:"foot",g.time,g.cars);this.speak();
+    const g=this.game;this.trail.step(g.plan,g.hero,g.city?undefined:this.town.goal,g.riding?specs[g.riding.model].kind:"foot",g.time,g.cars);this.speak();if(this.out.length)this.doors();
     if(this.lost&&g.time>this.lost.until)this.lost=undefined;if(g.tick%30===0){if(!this.now){this.tidy();this.find()}}
     const s=this.at;if(!s||g.city)return;this.time+=dt;const r=s.tick?.(this,g,dt);if(typeof r==="string")this.lose(r);else if(r){this.step++;if(this.step<this.now!.steps.length)this.begin();else this.win()}
   }

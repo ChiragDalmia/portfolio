@@ -27,14 +27,16 @@ const won=(h,seconds)=>{
   assert.ok(h.g.time<seconds,h.gig.id+" took "+h.g.time);assert.equal(h.m.now,undefined);
 };
 const plays={
-  getaway(h){h.b.board("khan-car");run(h,()=>h.m.who("khan"),()=>h.m.step===1,20);h.b.wait(.2);assert.equal(h.m.chasers.length,3);run(h,()=>({x:62,z:-250,stop:false}),()=>!h.m.now,140)},
+  getaway(h){h.b.board("khan-car");run(h,()=>h.m.who("khan"),()=>h.m.step===1,20);h.b.wait(.2);assert.equal(h.m.chasers.length,3);run(h,()=>({x:62,z:-250,stop:false}),()=>!h.m.now,140,to=>{const c=h.b.steer(to,{near:.5}),v=speed(h.g.riding);return gap(to,h.g.hero)<Math.max(13,v*v/14)?{...c,y:v>1.5?-1:0,sprint:false}:c});
+    // He is let out, not thrown out: beside a car that stands still.
+    h.b.wait(.3);const k=h.m.who("khan"),c=h.g.riding;assert.ok(c&&speed(c)<2&&c.mate===""&&k.state!=="drive"&&gap(k,c)<3.2&&h.g.gap(c,k)>.2,"Khan is not beside the car "+[speed(c),c.mate,k.state,gap(k,c),h.g.gap(c,k)]);},
   sprint(h){h.b.board("sprint-loan");for(let i=0;i<4&&h.m.step===0;i++){h.b.go({x:24,z:-496},3,{fast:false});h.b.go({x:24,z:-480},2,{fast:false});for(const end=h.g.time+8;h.m.step===0&&h.g.time<end;)h.b.step(speed(h.g.riding)>.5?{y:-1}:{})}run(h,()=>({x:26,z:520,stop:false}),()=>!h.m.now,60)},
   valet(h){
     h.b.board(h.g.cars.filter(c=>!c.driver&&!c.sunk&&specs[c.model].kind==="car"&&gap(c,h.g.hero)<140&&!c.keep).sort((a,b)=>gap(a,h.g.hero)-gap(b,h.g.hero))[0].id);const car=()=>h.m.go("purple");
     run(h,car,()=>h.m.step===1,200,to=>{const d=gap(to,h.g.hero),c=h.b.steer(to,{near:.5});return d<34?{...c,y:-1*(speed(h.g.riding)>1)}:c});
-    h.b.off();h.b.board("purple");run(h,()=>({x:35,z:-187}),()=>!h.m.now,170,{fast:false,near:5});
+    h.b.off();h.b.board("purple");run(h,()=>({x:35,z:-187}),()=>!h.m.now,170,to=>{const c=h.b.steer(to,{near:5}),v=speed(h.g.riding),d=gap(to,h.g.hero);return d<5?{y:v>.6?-1:0}:d<v*v/9?{...c,y:-1,sprint:false}:{...c,sprint:false}});
     // She stands where he stops, and the meter that said how nervous the valet was has gone with him.
-    assert.ok(gap(h.g.hero,h.m.who("gupta"))<14&&speed(h.g.riding)<2,"she was not there");
+    assert.ok(h.g.gap(h.g.riding,h.m.who("gupta"))<2&&speed(h.g.riding)<2,"she was not there");
   },
   leap(h){
     const {b,g}=h,to=(x,z,done,seconds,v=9)=>run(h,()=>({x,z}),done,seconds,p=>{b.path=[p];b.due=Infinity;b.for=p.x+","+p.z;const c=b.steer(p,{near:.5});return speed(g.riding)>v?{...c,y:-1,sprint:false}:{...c,sprint:false}});b.board("leap-bike");

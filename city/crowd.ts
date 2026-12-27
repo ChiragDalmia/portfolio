@@ -13,6 +13,8 @@ export const alone={look:undefined,role:undefined,pal:undefined};
 export const covered=(a:{id:string})=>{let h=0;for(const c of a.id)h=h*31+c.charCodeAt(0)|0;return Math.abs(h)%3<2};
 // Three in five sunbeds have somebody on them while the sun is out.
 export const bed=(p:Prop)=>{if(p.kind!=="lounger")return "";const id="bed"+Math.round(p.x*7)+","+Math.round(p.z*7);return hash(0,id)%5<2?"":id};
+// How hard somebody is to shift: a passer-by, somebody told to stay, somebody with a place of their own.
+const firm=(a:Actor)=>a.fixed?2:a.stay||a.state==="chat"||!a.walk&&!a.pal?1:0;
 export class Crowd {
   game:Game;said:Said={};later:{t:number;a:Actor;text:string}[]=[];talking=0;gossip=2;horn=0;flat=false;danger?:Point&{r:number;until:number};up=new Set<Prop>();beds?:Prop[];sunny=false;close:Actor[]=[];
   constructor(game:Game){this.game=game}
@@ -180,19 +182,22 @@ export class Crowd {
           const give=(.75-d)/push,k=a.fixed&&a.state==="still"&&foot?.03:1;a.x-=dx*give*k;a.z-=dz*give*k;h.x+=dx*give*(1-k);h.z+=dz*give*(1-k);if(g.pace>1.5&&g.time>a.hush-3&&a.state!=="fight")this.react(a,"bump")
         }
         // Two people cannot stand in the same place. Where he can see it, they make room for each other.
-        if(d<18){
+        if(d<50){
           for(const b of close){
-            let ex=a.x-b.x,ez=a.z-b.z,e=Math.hypot(ex,ez);if(e>=.62||Math.abs(a.y-b.y)>1)continue;if(e<.01){ex=.01;ez=0;e=.01}
-            const p=a.fixed||a.stay?0:b.fixed||b.stay?1:.5,q=b.fixed||b.stay?0:1-p,r=Math.min(.62-e,1.6*step)/e;a.x+=ex*r*p;a.z+=ez*r*p;b.x-=ex*r*q;b.z-=ez*r*q;
+            let ex=a.x-b.x,ez=a.z-b.z,e=Math.hypot(ex,ez);if(e>=.72||Math.abs(a.y-b.y)>1)continue;if(e<.01){ex=.01;ez=0;e=.01}
+            // Whoever is on the move goes round whoever stands. Face to face both step to their right.
+            const m=firm(a),n=firm(b),p=m>n?0:m<n?1:.5,q=1-p,r=Math.min(.72-e,(1.6+4*clamp(.5-e))*step)/e,x=ex*r-ez*r*.6,z=ez*r+ex*r*.6;a.x+=x*p;a.z+=z*p;b.x-=x*q;b.z-=z*q;
           }
           close.push(a);
         }
       }else if(a.y<=this.floor(a)+.02){const k=Math.exp(-3*step);a.vx*=k;a.vz*=k}
       // Whoever stands still needs no looking after.
       if(!pace&&Math.abs(a.vx)+Math.abs(a.vz)<.02)a.vx=a.vz=0;if(!a.vx&&!a.vz&&!a.vy&&(d>60||d>6&&(g.tick+i)%12))continue;
-      a.x+=a.vx*step;a.z+=a.vz*step;a.vy-=gravity*step;a.y+=a.vy*step;
+      const ox=a.x,oz=a.z;a.x+=a.vx*step;a.z+=a.vz*step;a.vy-=gravity*step;a.y+=a.vy*step;
       if(a.state!=="down"&&d<45&&!(a.stay&&a.state==="follow"))g.obstruct(a);
-      const hit=w.hit(a.x,a.z,.34,a.y,1.6);if(hit){a.x+=hit.nx*hit.depth;a.z+=hit.nz*hit.depth;if(a.state==="stroll")a.goal=undefined}
+      const hit=w.hit(a.x,a.z,.34,a.y,1.6);if(hit){a.x+=hit.nx*hit.depth;a.z+=hit.nz*hit.depth;const into=Math.min(0,a.vx*hit.nx+a.vz*hit.nz);a.vx-=hit.nx*into;a.vz-=hit.nz*into;if(a.state==="stroll")a.goal=undefined}
+      // Nobody marches on the spot. Whoever gets nowhere stops, looks about and goes somewhere else.
+      if(a.state==="stroll"&&!a.cross&&pace>.4){a.jam=Math.hypot(a.x-ox,a.z-oz)<pace*step*.3?(a.jam??0)+step:0;if(a.jam>.6){a.jam=0;a.goal=a.pal=undefined;a.vx=a.vz=0;if(a.walk)a.rest=g.time+2+a.roll*3;else if(Math.hypot(a.home.x-a.x,a.home.z-a.z)<5)a.home={x:a.x,z:a.z}}}
       const floor=this.floor(a);if(a.y<=floor){a.y=floor;a.vy=0}if(a.y<-.8)a.wet=g.time+25;
     }
   }

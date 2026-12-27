@@ -224,7 +224,7 @@ function roll(b:Body,s:Spec,world:World,input:Drive,dt:number){
   if(go>0){if(f<-.3)stop=s.brake*go*mu;else if(f<top)drive=Math.min((top-f)/dt,thrust(s,f,top,input.boost)*(b.turbo>0?1.6:b.touch&&f<6?2:1)*go*gain)}
   else if(go<0){if(f>.5)stop=-s.brake*go*mu;else drive=Math.max(go*s.accel*.8,(-reverse(s)-f)/dt)}
   // The weight it has on each axle, which lags a moment behind the push.
-  const lead=clamp(back/long-b.push*high/(14*long),.28,.74),hands=clamp(1-Math.abs(f)/9);let slid=0,worst=0;const h=dt/4,was=f,flow=Math.hypot(f,l);
+  const lead=clamp(back/long-b.push*high/(14*long),.28,.74),hands=clamp(1-Math.hypot(f,l)/9);let slid=0,worst=0;const h=dt/4,was=f,flow=Math.hypot(f,l);
   // How fast it would turn if it had all the grip in the world, and no more than a dry road gives.
   const full=Math.abs(f)<.01?0:input.steer*s.turn*clamp(Math.abs(f)/7)*Math.sign(f)*(1-pace*.62),limit=dry*Math.sqrt(mu)*.85/Math.max(flow,4),ask=clamp(full,-limit,limit)*(brake?1.35:1);
   // Rubber that is busy holding a bend has nothing left to pull with, and a wheel turned further than it can hold only scrubs.
@@ -243,7 +243,9 @@ function roll(b:Body,s:Spec,world:World,input:Drive,dt:number){
       // It never quite swaps ends unless it is made to, and what the tyres win back from a slide goes into the new heading.
       const round=Math.abs(drift)-(brake?.75:.3);if(round>0&&drift*b.spin<0)b.spin-=b.spin*Math.min(1,round*(brake?9:14)*h);
     }else{
-      const old=f;f+=(Xf+Xr)*h;if(go>=0&&old<0&&f>0&&stop||go<=0&&old>0&&f<0&&(stop||brake))f=0;l*=Math.exp(-(b.touch?s.grip:14)*mu*h);b.spin+=(ask-b.spin)*Math.min(1,h*16);
+      const old=f;f+=(Xf+Xr)*h;if(go>=0&&old<0&&f>0&&stop||go<=0&&old>0&&f<0&&(stop||brake))f=0;const stops=Math.abs(l)*(1-Math.exp(-(b.touch?s.grip:14)*mu*h)),scrub=Math.abs(l)>2&&!b.touch;
+      // Broadside or past it the tyres still only hold what they hold: it slides on and turns slowly, it does not stop dead.
+      l-=Math.sign(l)*(scrub?Math.min(stops,most*.85*h):stops);b.spin+=(ask-b.spin)*Math.min(1,h*(scrub?1.6:16));if(scrub)worst=Math.max(worst,2);
     }
     b.yaw+=b.spin*h;
   }
@@ -267,7 +269,7 @@ function steer(b:Body,s:Spec,world:World,input:Drive,dt:number){
   b.stop=input.go*f<-.5;
   if(b.ground&&b.down){
     // It slides along on its side, and its bars and pegs stop it.
-    const v=Math.hypot(f,l),k=Math.max(0,1-(6.5*grip*dt)/(v||1));f*=k;l*=k;b.spin*=1-Math.min(1,1.8*dt);b.slip=clamp(v/9);
+    const v=Math.hypot(f,l),k=Math.max(0,1-(6.5*grip*dt)/(v||1));f*=k;l*=k;b.spin*=1-Math.min(1,1.8*dt);b.slip=clamp(v/9);b.wheel=0;
   }else if(b.ground){
     // A screw out of the water turns in air.
     const go=input.go*(boat&&b.touch?clamp(-.4-shore(b.x,b.z)):1);
@@ -380,7 +382,7 @@ function tilt(b:Body,s:Spec,world:World,v:number,dt:number){
   let pitch:number;
   // A hull lifts its nose to climb onto the plane, then settles flat on top. On the sand it lies as the sand does.
   if(b.ground&&(boat||b.wet)&&!(boat&&b.touch&&shore(b.x,b.z)>-.6))pitch=-(boat?b.bow??0:trim(pace))-(boat?Math.atan2(b.vy,Math.max(v,9)):0);
-  else if(b.ground){const a=world.floor(b.x+sx,b.z+sz,b.y,1.1),c=world.floor(b.x-sx,b.z-sz,b.y,1.1);pitch=-Math.atan2(clamp(a-c,-reach*2,reach*2),reach*2)-b.wheel*.62}
+  else if(b.ground){const a=world.floor(b.x+sx,b.z+sz,b.y,1.1),c=world.floor(b.x-sx,b.z-sz,b.y,1.1);const most=reach*(b.down?.5:2);pitch=-Math.atan2(clamp(a-c,-most,most),reach*2)-b.wheel*.62}
   else pitch=-Math.atan2(b.vy,Math.max(v,12))*.8;
   b.pitch+=(pitch-b.pitch)*Math.min(1,dt*(b.ground?boat?9:16:4));
   // Out of the water a keel holds nothing up. It lies over, towards the sea.

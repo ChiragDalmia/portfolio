@@ -1,6 +1,7 @@
 import type { Game } from "./game.ts";
 import { finish,start } from "./games.ts";
 import { beside } from "./jobs.ts";
+import { along,nearestAlong } from "./land.ts";
 import { gigs,residents,type Mission,type Missions,type Place } from "./missions.ts";
 import { abreast,ahead,drive,lap,length,lift,type Line } from "./race.ts";
 import { specs,speed } from "./ride.ts";
@@ -33,15 +34,15 @@ const getaway:Mission={id:"getaway",title:"The getaway",who:"khan",icon:"chase",
     {todo:"Get a car and pick up Khan",goal:m=>four(m.game)?m.who("khan"):m.go("khan-car"),
       begin(m){m.lend("khan-car");m.say("khan","Duke wants a rematch. I want a sandwich on the pier.");m.say("khan","Take my car. I only sit in the front.")},
       tick(m,g){const c=four(g),a=m.who("khan");if(c&&gap(c,a)<13&&speed(c)<6){c.mate="khan";g.emit("door",c,.6,c.model);m.n.car=0;return true}return gone(m,"Khan got tired of waiting.")}},
-    {todo:"Drive Khan to the pier. Do not let them box you in",goal:()=>pier,
-      begin(m){m.tail(3);m.say("khan","Ah. Those are his drivers. They never touch you. They only park around you.");m.say("khan","So do not stop!",1)},
+    {todo:m=>gap(m.game.hero,pier)<45&&m.game.riding?"Stop here and let Khan out":"Drive Khan to the pier. Do not let them box you in",goal:()=>pier,
+      begin(m){m.tail(3);m.say("khan","Ah. Those are his drivers. They will not hurt you. They only park around you.");m.say("khan","So do not stop!",1)},
       tick(m,g,dt){
         const c=g.riding,close=m.chasers.some(o=>gap(o,g.hero)<26);if(!c||c.mate!=="khan"){if(m.n.out===undefined)m.bark("khan","Are we walking now?");m.n.out=(m.n.out??0)+dt;if(m.n.out>14)return "Khan got a lift from somebody else."}else m.n.out=0;
-        if(gap(g.hero,pier)<16&&c?.mate==="khan")return true;if(m.pack.step(m.chasers,.8,dt))return "They boxed you in.";
+        if(gap(g.hero,pier)<16&&c?.mate==="khan")return speed(c)<2;if(m.pack.boxed>1)m.bark("khan","They are parking! Go! GO!",6);if(m.pack.step(m.chasers,.8,dt))return "They boxed you in.";
         if(close)m.bark("khan",["They are very polite. Drive faster.","Left! Or right! Not here!","He is waving a clipboard at me.","My sandwich is getting cold."][Math.floor(m.time/9)%4],8);
       }},
   ],
-  leave(m,g){for(const c of g.cars)if(c.mate==="khan"){c.mate="";const s=Math.cos(c.yaw),p={x:c.x+s*2.1,z:c.z-Math.sin(c.yaw)*2.1};m.put("khan",p.x,p.z,angle(p,g.hero),"wave")}else if(c.id==="khan-car")c.loan=false;if(m.who("khan").state==="drive")m.put("khan",-118,340,1.6)}};
+  leave(m,g){let rides=false;for(const c of g.cars)if(c.mate==="khan"){rides=true;m.alight(c,"khan")}else if(c.id==="khan-car")c.loan=false;if(!rides&&m.who("khan").state==="drive")m.put("khan",-118,340,1.6)}};
 
 // Skeet walks to his car, gets in, pulls out from the kerb and stops in front of the line.
 const pull=(m:Missions,g:Game,dt:number)=>{
@@ -70,36 +71,42 @@ const sprint:Mission={id:"sprint",title:"Flat out",who:"skeet",icon:"flag",ask:"
   leave(m){const c=m.go("skeet-car");c.goal={x:c.x+Math.sin(c.yaw)*30,z:c.z+Math.cos(c.yaw)*30,v:0};m.go("sprint-loan").loan=false}};
 
 // Where Mrs. Gupta waits for her car: on the drive, outside the school.
-const kerb:Place={x:35,z:-187};
+const kerb:Place={x:35,z:-187},kerbside={x:41.4,z:-187},parks={x:-252,z:350};
 const valet:Mission={id:"valet",title:"Wrong keys",who:"gupta",icon:"eye",ask:"Talk to Mrs. Gupta",won:"Oh, you are a treasure. Nobody tell Gerald.",pay:280,at:[72,-187.6,1.2],
   text:"A valet has driven off in Mrs. Gupta's purple car by mistake. Follow him without scaring him, and bring it home in one piece.",
   steps:[
     {todo:m=>{const d=gap(m.go("purple"),m.game.hero);return !m.game.riding?"Take something and follow the purple car":d<20?"Hang back. He is nervous":d>110?"Do not lose him":"Follow the purple car"},goal:m=>m.go("purple"),part:m=>m.n.s/m.n.total,
       begin(m,g){
         const [,,x,z,yaw]=residents.gupta;m.put("gupta",x,z,yaw);
-        const line=m.road=way(g,{x:28,z:-150},{x:-252,z:350}),total=length(line);let s=20;for(let k=0;k<120;k+=8){const p=ahead(line,k+10);if(g.flow.hidden(p.x,p.z,150)){s=k+10;break}}
-        const c=m.car("purple","sedan",28,-150,0,"#9a6be0");c.driver="valet";lift(g,c,line,s);m.n.s=s;m.n.total=total;m.n.seen=m.n.eye=m.n.far=0;
+        const line=m.road=way(g,{x:28,z:-150},parks),total=length(line);let s=20;for(let k=0;k<120;k+=8){const p=ahead(line,k+10);if(g.flow.hidden(p.x,p.z,150)){s=k+10;break}}
+        const c=m.car("purple","sedan",28,-150,0,"#9a6be0");c.driver="valet";lift(g,c,line,s);m.n.s=s;m.n.total=total;m.n.kerb=-Math.min(...g.plan.tracks.filter(t=>t.way.traffic).map(t=>({d:nearestAlong(t,parks).d,w:t.way.width})).sort((a,b)=>a.d-b.d).slice(0,1).map(t=>t.w/2-1.5));m.n.seen=m.n.eye=m.n.far=0;
         m.say("gupta","That young man has my car! The purple one. He thinks it is a guest's.");m.say("gupta","Do not chase him, dear. He panics. See where he parks.");
       },
       tick(m,g,dt){
-        const c=m.go("purple"),h=g.hero,d=gap(c,h),n=m.n;n.s=drive(g,c,m.road,d>90?9:15,dt).s;
+        const c=m.go("purple"),h=g.hero,d=gap(c,h),n=m.n,left=n.total-n.s-3;// Near the end he pulls in to the kerb and stops there.
+        n.s=drive(g,c,m.road,Math.min(d>90?9:15,Math.sqrt(Math.max(0,left)*5)),dt,false,n.kerb*clamp((44-left)/24)).s;
         // Somebody still looking for a car gets longer.
         // The bar fills as he comes near, and runs out of room while he stays there.
         n.eye=clamp(n.eye+(d<12?dt:-dt*.5),0,3);n.seen=Math.max(n.eye/3,clamp((28-d)/16)*.7);n.far=d>170?n.far+dt*(g.riding?1:.5):0;if(n.eye>=3)return "He saw you and drove off.";if(n.far>16)return "You lost him.";
-        if(d<17)m.bark("gupta","Not so close, dear. He keeps looking in the mirror.",12);return n.total-n.s<12;
+        if(d<17)m.bark("gupta","Not so close, dear. He keeps looking in the mirror.",12);return left<9&&speed(c)<1.2;
       }},
     {todo:"Take the purple car",goal:m=>m.go("purple"),
-      begin(m,g){delete m.n.seen;const c=m.go("purple");c.driver="";c.goal=undefined;c.vx*=.2;c.vz*=.2;c.left=g.time;const s=Math.sin(c.yaw),o=Math.cos(c.yaw),p={x:c.x+s*3.1+o*1.9,z:c.z+o*3.1-s*1.9};m.extra("valet","The valet","suit",p.x,p.z,c.yaw+2.4,"shrug");m.say("valet","This is not the Hendersons' car, is it? The keys are in it. I am so sorry.")},
-      tick(m,g){if(g.hero.ride==="purple")return true;return m.go("purple").sunk?"The car is in the sea.":gone(m,"Somebody else drove it home.")}},
+      begin(m,g){delete m.n.seen;const c=m.go("purple");c.goal=undefined;c.vx=c.vz=0;c.left=g.time;const p=beside(c,1,-.1,.75),to=beside(c,-1,specs.sedan.spots.at(-1)!+2.2,1.4),a=m.extra("valet","The valet","suit",p.x,p.z,c.yaw);c.driver="";c.board={...g.door(c,a,true),who:""};g.emit("door",c,.6,c.model);m.walk("valet",to,1.7);m.say("valet","This is not the Hendersons' car, is it? The keys are in it. I am so sorry.")},
+      tick(m,g){
+        // Round the front of the car to the pavement, where he waits to say sorry.
+        const a=g.actor("valet"),c=m.go("purple");if(a?.state==="follow"&&a.goal&&(gap(a,a.goal)<1.5||m.time>7))Object.assign(a,{state:"still",goal:undefined,clip:"shrug",yaw:angle(a,g.hero),look:angle(a,g.hero)});
+        if(g.hero.ride==="purple")return true;return c.sunk?"The car is in the sea.":gone(m,"Somebody else drove it home.")}},
     {todo:m=>"Stop beside Mrs. Gupta on Flamingo Drive. Paint: "+Math.round((m.n.care??1)*100)+"%",goal:()=>kerb,
-      begin(m){m.n.care=1;m.put("gupta",41.4,-187,-Math.PI/2,"wave");m.say("gupta","Mind the paint. I will be counting.")},
+      begin(m){m.n.care=1;m.put("gupta",kerbside.x,kerbside.z,-Math.PI/2,"wave");m.say("gupta","Mind the paint. I will be counting.")},
       tick(m,g,dt){
         const c=m.go("purple");for(const e of g.events)if(e.kind==="crash"&&gap(e,c)<4&&e.force>.12){m.n.care=Math.max(0,m.n.care-e.force*.4);m.bark("gupta","I heard that, dear.",9)}
         if(c.sunk)return "The car is in the sea.";if(m.n.care<=.2)return "That was not one piece.";m.n.out=g.hero.ride==="purple"?0:(m.n.out??0)+dt;if(m.n.out>25)return "You left it in the street.";
-        return g.hero.ride==="purple"&&gap(c,kerb)<9&&speed(c)<1.5;
+        // She comes to the window for her keys. If he drives off again she goes back to waiting.
+        const a=m.who("gupta"),near=g.hero.ride==="purple"&&gap(c,kerb)<8&&speed(c)<1.5;if(!near){if(m.n.wait){m.n.wait=0;m.walk("gupta",kerbside,1.6)}else if(a.state==="follow"&&gap(a,kerbside)<1.4)m.put("gupta",a.x,a.z,-Math.PI/2,"wave",a.y);return}
+        const at=[1,-1].map(k=>beside(c,k,.3,.1)).sort((p,q)=>gap(p,a)-gap(q,a))[0];m.n.wait=(m.n.wait??0)+dt;if(gap(a,at)<1.5||m.n.wait>9){Object.assign(a,{state:"still",goal:undefined,look:angle(a,c),yaw:angle(a,c)});return true}m.walk("gupta",at,2);
       }},
   ],
-  leave(m,g){const c=g.vehicle("purple");if(c){c.loan=false;c.goal=undefined;if(c.driver==="valet")c.driver="npc"}}};
+  leave(m,g){const c=g.vehicle("purple");if(c){c.loan=false;c.goal=undefined;if(c.driver==="valet"){const t=g.plan.tracks.filter(t=>t.way.traffic).sort((a,b)=>nearestAlong(a,c).d-nearestAlong(b,c).d)[0],n=nearestAlong(t,c);c.driver="npc";c.track=t;c.s=n.s;c.dir=Math.cos(along(t,n.s).yaw-c.yaw)<0?-1:1}}}};
 
 // Up the long ramp and along the roof. From the street the way in is the foot of it.
 const back:Place={x:-129,z:304,y:12},lip:Place={x:-166,z:284,y:12};

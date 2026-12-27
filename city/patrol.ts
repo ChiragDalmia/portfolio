@@ -1,11 +1,17 @@
 import { beyond,road,type Vehicle } from "./game.ts";
 import { beat } from "./games.ts";
+import { mounts } from "./garage.ts";
 import { along,nearestAlong } from "./land.ts";
 import { specs } from "./ride.ts";
 import { clamp,wrap,type Point } from "./spatial.ts";
 import { roads,Search } from "./trail.ts";
 
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
+// To the driver's window, and from the other side round the nearer end of the car. People stop a step short of where they are sent.
+const window=(c:Vehicle,o:Point):Point=>{
+  const s=specs[c.model],sin=Math.sin(c.yaw),cos=Math.cos(c.yaw),dx=o.x-c.x,dz=o.z-c.z,l=dx*cos-dz*sin,f=dx*sin+dz*cos,half=s.spots.at(-1)!+s.r,at=(l:number,f:number)=>({x:c.x+cos*l+sin*f,z:c.z-sin*l+cos*f});
+  if(l>s.r)return at(s.r+.1,mounts[c.model]?.seat[2]??0);const end=f>0?1:-1;return Math.abs(f)<half+.3?at(-s.r-.8,end*(half+1.9)):at(s.r+2,end*(half+.9));
+};
 // Enough chaos in public and the beach patrol comes for a word. A word is all it ever is.
 beat.patrol=function(dt){
   const g=this.game,h=g.hero;
@@ -34,7 +40,8 @@ beat.patrol=function(dt){
     // A scrape on the way to him is not his doing, and they arrive in one piece.
     if(h.state!=="ride"||d>14){c.harm=0;c.dents=undefined}
     if(!this.officer&&slow&&d<13&&Math.hypot(c.vx,c.vz)<2.5&&Math.abs(c.y-h.y)<3){
-      const side=Math.sign((h.x-c.x)*Math.cos(c.yaw)-(h.z-c.z)*Math.sin(c.yaw))||1,o=g.person("officer"+this.calls,"Officer Sandy","cop",c.x+Math.cos(c.yaw)*side*1.8,c.z-Math.sin(c.yaw)*side*1.8,c.yaw,0,c.y+.5);
+      // She gets out where there is room: on his side if she can, never into another car or a wall.
+      const side=Math.sign((h.x-c.x)*Math.cos(c.yaw)-(h.z-c.z)*Math.sin(c.yaw))||1,at=[[side*1.8,0],[-side*1.8,0],[side*1.8,-2],[-side*1.8,-2],[0,-3.2]].map(([l,f])=>({x:c.x+Math.cos(c.yaw)*l+Math.sin(c.yaw)*f,z:c.z-Math.sin(c.yaw)*l+Math.cos(c.yaw)*f})).find(p=>!g.world.hit(p.x,p.z,.36,c.y+.1,1.6,.6)&&!g.cars.some(o=>o!==c&&gap(o,p)<9&&g.gap(o,p)<.5))??c,o=g.person("officer"+this.calls,"Officer Sandy","cop",at.x,at.z,c.yaw,0,c.y+.5);
       o.floor=undefined;o.hp=3;o.pace=3.4;o.cash=0;g.actors.push(o);this.officer=Object.assign(o,{car:c,due:Infinity});c.driver="";g.emit("door",c,1,c.model)}
   });
   // Nobody has shaken off a patrol that never came near him.
@@ -45,7 +52,7 @@ beat.patrol=function(dt){
     // She walks up to him, says what it is about, and only then lets him go.
     const o=this.officer&&gap(this.officer,h)<14&&this.officer.state!=="down"?this.officer:undefined;
     if(!o){if(this.caught>5){const p=g.actors.filter(o=>!o.fixed&&o.state!=="down").sort((p,q)=>gap(p,h)-gap(q,h))[0];if(p)g.speak(p,"Ooh, busted!");this.stand()}}
-    else if(gap(o,h)<3.6||this.caught>5||this.told){
+    else if(gap(o,h)<3.6&&(!g.riding||(o.x-h.x)*Math.cos(h.yaw)-(o.z-h.z)*Math.sin(h.yaw)>.5)||this.caught>8||this.told){
       this.told+=dt;o.hush=g.time+4;const n=Math.min(2,this.warned),at=[0,2.7,5.9,8.6][this.lines];
       if(this.told>=at&&this.lines===3){this.warned++;this.stand()}
       else if(this.told>=at)g.speak(o,[["Hi there. A word, please.","You again. Hello.","Oh good. My favourite."][n],["People say you have been swinging at them.","The pavement is for feet, not for wheels.","That car had somebody in it."][this.why],["That's a warning. Behave!","Last warning. Probably.","I'm writing this down!"][n]][this.lines++],3);
@@ -61,7 +68,7 @@ beat.depart=function(){
     // No patrol car runs into its own officer.
     for(const c of [...this.cops,...this.leaving]){const v=Math.hypot(c.vx,c.vz),top=Math.max(2,(gap(c,o)-4)*3);if(v>top&&h.ride!==c.id){c.vx*=top/v;c.vz*=top/v}}
     const c=o.car,home=this.leaving.includes(c)||gap(c,h)>20||h.ride===c.id;
-    if(o.state!=="down"&&o.state!=="fight"){o.state="follow";o.until=g.time+9;const to=home?c:h;o.goal={x:to.x,z:to.z}}
+    if(o.state!=="down"&&o.state!=="fight"){o.state="follow";o.until=g.time+9;o.goal=home||!g.riding?{x:(home?c:h).x,z:(home?c:h).z}:window(g.riding,o)}
     const gone=h.ride===c.id;if(home&&(gone?gap(o,h)>60||g.flow.hidden(o.x,o.z,60):gap(o,c)<2.3||g.flow.hidden(o.x,o.z,60))){g.actors=g.actors.filter(a=>a!==o);this.officer=undefined;if(!gone&&!c.driver){c.driver="cop";g.emit("door",c,.6,c.model)}}
   }
   this.leaving=this.leaving.filter((c,i)=>{
