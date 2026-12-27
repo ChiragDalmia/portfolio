@@ -14,6 +14,7 @@ import type { Vehicles } from "./vehicles";
 import { cityMaterial,type CityLight } from "./facade";
 import { geometry } from "./rig";
 import { common } from "./shading";
+import "./within";
 
 const stand=new T.Matrix4(),cm=.01,bare=()=>{const k=new Mesh();k.box(0,0,0,.1,.1,.1,"#ffffff");return geometry(k.build())};
 const flat:XYZ[]=[[0,1,0],[0,1,0],[0,1,0],[0,1,0]];

@@ -17,7 +17,7 @@ import { BEAMS,Shadows,daylight,lightRig,type Caster } from "./daylight";
 import { cityRig } from "./facade";
 import type { Guide } from "./guide";
 import type { Indoors } from "./indoors";
-import { Lens } from "./lens";
+import { later,Lens } from "./lens";
 import { Talk } from "./lettering";
 import { Crowd } from "./folk";
 import { late,People } from "./people";
@@ -149,7 +149,7 @@ export class Scene {
     // A low sun sets the edge of the sky alight and leaves the top of it deep.
     const gold=day.golden**2*(1-grey);if(gold&&!inside){light.mist.value.lerp(m0.setRGB(.82,.43,.41),gold*.7);light.zenith.value.lerp(m0.setRGB(.09,.17,.46),gold*.6);light.glow.value.multiplyScalar(1+gold*.75)}
     if(town.lift)indoors?.ride(town.lift);indoors?.shine();
-    if(town.bowl)lens.watch(town.bowl,game,dt,eye.aspect,this.calm);else lens.update(game,dt,eye.aspect,this.calm,inside?town.room:undefined);
+    if(town.bowl&&later.watch)later.watch(lens,town.bowl,game,dt,eye.aspect,this.calm);else lens.update(game,dt,eye.aspect,this.calm,inside?town.room:undefined);
     // From inside a wall you see out of it.
     this.scenery.paint.side=lens.inside?T.FrontSide:T.DoubleSide;
     const k=lens.shake*lens.shake,t=this.time*41;eye.position.set(lens.x+Math.sin(t)*k*.16,lens.y+Math.sin(t*1.3+2)*k*.18,lens.z+Math.cos(t*.9)*k*.16);

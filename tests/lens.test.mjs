@@ -10,7 +10,7 @@ import {specs} from "../city/ride.ts";
 import {shape} from "../city/shape.ts";
 import {Town} from "../city/town.ts";
 
-const load=async file=>{const o=await build({entryPoints:[new URL("../app/explore/_city/"+file,import.meta.url).pathname.replace(/^\/(\w:)/,"$1")],bundle:true,write:false,format:"cjs",platform:"node",logLevel:"error",external:["three","./wing"]});const m={exports:{}};new Function("module","exports","require",o.outputFiles[0].text)(m,m.exports,createRequire(import.meta.url));return m.exports};
+const load=async file=>{const at=new URL("../app/explore/_city/",import.meta.url).pathname.replace(/^\/(\w:)/,"$1"),o=await build({stdin:{contents:`import "./within";export * from "./${file}"`,resolveDir:at},bundle:true,write:false,format:"cjs",platform:"node",logLevel:"error",external:["three","./wing"]});const m={exports:{}};new Function("module","exports","require",o.outputFiles[0].text)(m,m.exports,createRequire(import.meta.url));return m.exports};
 const {Lens,Walls}=await load("lens.ts"),T=await import("three"),city=plan(works),chunks=shape(city),walls=new Walls().add(chunks),town=new Town(city),game=town.game,{hero,world}=game;
 
 // Everything that is drawn near a place, worked out here rather than by the camera.

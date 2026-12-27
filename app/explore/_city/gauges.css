@@ -12,7 +12,7 @@
 .p-seen[data-hot] i{background:oklch(.7 .14 88)}
 .p-seen[data-hot] i::before{background:var(--ink)}
 .p-air{position:relative;display:flex;border-radius:4px;overflow:hidden;background:var(--plate)}
-.p-air div{min-width:5.6em;padding:.35em .7em .3em}
+.p-air div{min-width:6.5em;padding:.35em .7em .3em}
 .p-air div:not([hidden])~div{border-left:1px solid oklch(.45 .012 75)}
 .p-air small{display:block;font-size:.8125em;line-height:1.2;color:var(--soft)}
 .p-air b{font:italic 800 min(1.5em,26px)/1 var(--type);white-space:nowrap;font-variant-numeric:tabular-nums}

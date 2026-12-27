@@ -122,8 +122,8 @@ export function plan(works:Work[]=[]):Plan{
   const garage={x:-262,z:402};
   raise("garage",garage.x,garage.z,26,20,8.6,Math.PI,"#e8694f","Nana Bolt's",false);
   for(const s of [-1,1])block("wall",garage.x+s*12.6,garage.z,.8,20,0,0,street+8.6);
-  block("wall",garage.x,garage.z+9.7,26,.8,0,0,street+8.6);block("deck",garage.x,garage.z,26,20.6,0,street+7.4,street+9);
-  block("wall",garage.x-9,garage.z+7,5,2.4,0,0,street+2.2);block("wall",garage.x+10,garage.z+6.4,1.2,1.2,0,0,street+2.6);spot("garage",garage.x,garage.z-1,0);spot("nana",garage.x-6.5,garage.z-12,Math.PI);hold(garage.x,garage.z-14,14);
+  block("wall",garage.x,garage.z+9.7,26,.8,0,0,street+8.6);block("deck",garage.x,garage.z,26,20.6,0,street+7.4,street+9).plain=true;
+  block("wall",garage.x-9,garage.z+7,5,2.4,0,0,street+2.2);block("wall",garage.x+10,garage.z+6.4,1.2,1.2,0,0,street+2.6);for(const s of [-1,1])block("wall",garage.x+s*2.1,garage.z+3.4,.34,.42,0,0,street+3.8);block("wall",garage.x+3.6,garage.z+8.8,6,.9,0,0,street+.96);spot("garage",garage.x,garage.z-1,0);spot("nana",garage.x-6.5,garage.z-12,Math.PI);hold(garage.x,garage.z-14,14);
   sign("NANA BOLT",garage.x,street+7.2,garage.z-10.4,Math.PI,2.1,"#fff0c2",1.6,"#24304a");
   const top=hill.top;
   raise("mansion",hill.x-17,hill.z+2,22,34,10,Math.PI/2,"#fff3e0","Casa Palomar");

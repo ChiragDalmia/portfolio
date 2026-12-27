@@ -30,7 +30,7 @@ void main(){
     for(int i=0;i<${dents};i++){
       vec4 d=cell(8+i);if(d.w<=0.)break;vec3 a=d.xyz/half0;bool end=abs(a.z)>=abs(a.x);
       // A hard knock from the front or the back buckles the lid, and tears one side of the bumper loose.
-      if(end&&d.w>.14){float q=abs(p.z-d.z),near=smoothstep(1.15,.2,abs(p.x-d.x));p.y+=step(.42,n.y)*smoothstep(.62,.72,p.y)*near*(d.w-.1)*.4*smoothstep(.22,.62,q)*smoothstep(1.35,.72,q);
+      if(end&&d.w>.14){float q=abs(p.z-d.z),near=smoothstep(1.15,.2,abs(p.x-d.x));p.y+=step(.42,n.y)*smoothstep(.62,.72,p.y)*smoothstep(1.7,1.3,p.y)*near*(d.w-.1)*.4*smoothstep(.22,.62,q)*smoothstep(1.35,.72,q);
         if(i==0&&d.w>.2){float side=clamp(.5+p.x*(more.z>.5?.55:-.55),0.,1.),low=1.-smoothstep(.5,.62,p.y);tail=low*side*side*smoothstep(.8,.15,q)*min(.2,d.w*.5);p.y-=tail;p.z+=sign(d.z)*tail*.55;}
       }
       float reach=.3+d.w*1.7,far=distance(p*vec3(1.,.8,1.),d.xyz*vec3(1.,.8,1.));if(far>reach)continue;

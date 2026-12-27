@@ -1,4 +1,5 @@
-import { closed,frames,tally } from "../../../city/bowl";
+import { frames } from "../../../city/bowl";
+import { closed,tally } from "../../../city/lane";
 import type { Town } from "../../../city/town";
 import "./gauges.css";
 import { button,el,type Hud } from "./hud";

@@ -247,10 +247,14 @@ export function building(m:Mesh,b:Building){
   }else if(style==="shed"||style==="hangar"||style==="garage"){
     const open=style==="garage";
     if(open){
-      m.of=stuff.concrete;for(const s of [-1,1])box(s*12.6,h/2,0,.8,h,d,color);box(0,h/2,-9.7,w,h,.8,color);box(0,h-.6,0,w,1.2,d,shade(color,.8),0,true);m.of=-1;box(0,h+.2,0,w+.6,.4,d+.6,lemon);
+      m.of=stuff.concrete;for(const s of [-1,1])box(s*12.6,h/2,0,.8,h,d,color);box(0,h/2,-9.7,w,h,.8,color);box(0,h-.6,0,w,1.2,d,"#a9a69c",0,true);
+      // A painted shop inside: a green skirt, a yellow line, pale walls, beams, a lift with two posts and a bench with a board of tools.
+      for(const [y,t,c] of [[.75,1.5,"#2f6f6a"],[1.58,.16,lemon],[4.5,5.7,"#e6dfcf"]] as const){for(const s of [-1,1])box(s*12.17,y,.3,.08,t,d-1,c);box(0,y,-9.27,w-1.6,t,.08,c)}m.of=-1;
+      for(let i=0;i<4;i++)box(0,h-1.35,i*5-7.6,w-1.8,.34,.3,"#d8573f",0,true);for(const s of [-1,1]){box(s*2.1,1.9,-3.4,.34,3.8,.42,"#3a6fd0");box(s*1.35,.34,-3.4,1.3,.1,.16,ink)}
+      box(-3.6,.9,-8.8,6,.12,.9,plank);for(const s of [-1,1])box(-3.6+s*2.7,.42,-8.8,.3,.84,.8,ink);box(-3.6,2.9,-9.2,5.6,1.7,.08,ink);for(let i=0;i<11;i++)box(-6+i*.48,2.95+i%3*.12,-9.13,.09,.55+i*7%4*.16,.06,i%4?"#c4c9cc":red);box(0,h+.2,0,w+.6,.4,d+.6,lemon);
       box(0,7.1,f+.2,w,2.4,.5,ink);for(let i=0;i<9;i++)box((i-4)*2.8,8.95,f+.3,.5,.4,.4,cream,226);
       for(let i=0;i<4;i++)drum(-10,.5+i*.62,-6.4,.7,.6,ink,10);box(9,1.1,-7,5,2.2,2.4,red);for(let i=0;i<3;i++)box(9,.6+i*.7,-5.76,4.4,.5,.06,milk);
-      door(5,-9.2,lemon);box(0,6.9,-2,14,.16,.5,milk,240,true);m.disc(b.x,base+.08,b.z,11,11,"#5f6166",18);m.disc(b.x,base+.1,b.z,9.8,9.8,"#d0a04c",18);m.disc(b.x,base+.12,b.z,9,9,"#5f6166",18);
+      door(5,-9.2,lemon);for(const z of [-6,-1,4])box(0,6.9,z,14,.12,.4,milk,240,true);m.disc(b.x,base+.08,b.z,11,11,"#5f6166",18);m.disc(b.x,base+.1,b.z,9.8,9.8,"#d0a04c",18);m.disc(b.x,base+.12,b.z,9,9,"#5f6166",18);
     }else{
       wall(b.seed%2?stuff.ribbed:stuff.brick,()=>{
         const c=b.seed%2?color:"#a06a52";box(0,h/2-1.5,0,w,h+3,d,c);for(const s of [-1,1])m.face([at(s*w/2,h,f),at(s*w/2,h+1.5,-f),at(s*w/2,h,-f)],c);m.quad(at(-w/2,h,-f),at(w/2,h,-f),at(w/2,h+1.5,-f),at(-w/2,h+1.5,-f),c);

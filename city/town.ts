@@ -1,9 +1,9 @@
-import { back,Bowl,how,line,pin } from "./bowl.ts";
+import { alley,line,pin,rack,type Bowl } from "./bowl.ts";
 import { Game,idle,type Command,type Loose,type Vehicle } from "./game.ts";
 import { Games } from "./games.ts";
 import type { Hut } from "./guide.ts";
 import type { Jobs,Kind as Job } from "./jobs.ts";
-import { cash,type Menu,type Row } from "./menu.ts";
+import type { Menu,Row } from "./menu.ts";
 import { nearestAlong } from "./land.ts";
 import { Missions,type Marker } from "./missions.ts";
 import type { Plan } from "./plan.ts";
@@ -145,25 +145,13 @@ export class Town {
   }
   label(c:Vehicle){const on=specs[c.model].kind==="bike"||c.model==="jetski"?"Get on ":"Get in ";return c.id==="first"?on+"Moxie's bike":c.id==="gold"?on+"Duke's gold car":c.id==="wings"?on+"Cap Ferro's plane":c.id==="boat"?on+"Cap Ferro's boat":c.mine?on+"your "+called(c.model):c.loan?on+"the "+called(c.model):"Take the "+called(c.model)}
   // Bowling. The pins stand there whether or not anybody is playing.
-  *pins():Generator<Loose>{for(const p of new Bowl().pins)yield this.piece("pin",p.x0,p.z0,pin.h/3.54)}
+  *pins():Generator<Loose>{for(const p of rack())yield this.piece("pin",p.x0,p.z0,pin.h/3.54)}
   piece(kind:Loose["kind"],x:number,z:number,size:number):Loose{const px=line.x+x,pz=line.z-z,o={kind,x:px,z:pz,y:this.game.world.land(px,pz)+.06,yaw:0,size,tint:"#fff7e8",vx:0,vy:0,vz:0,spin:0,tilt:0,gone:1e12} as Loose;o.at=o;return o}
-  lane(){const g=this.game;this.bowl=new Bowl(g.tick);Object.assign(g.hero,{x:line.x-.25,z:line.z+.4,yaw:Math.PI,vx:0,vz:0});this.held=true;this.show();this.tell(how,9)}
+  lane(){const g=this.game;alley.open?.(this);if(!this.bowl)return;Object.assign(g.hero,{x:line.x-.25,z:line.z+.4,yaw:Math.PI,vx:0,vz:0});this.held=true;this.show()}
   show(){
     const g=this.game,b=this.bowl;g.items=g.items.filter(o=>!this.rail.includes(o));this.rail=[];
     if(!b)this.rail=[...this.pins()];else{for(const p of b.pins)if(!p.out){const o=this.piece("pin",p.x,p.z,pin.h/3.54);o.tilt=p.tilt;o.y+=Math.sin(p.tilt)*pin.r;o.yaw=Math.PI-p.dir;this.rail.push(o)}}
     g.items.push(...this.rail);
-  }
-  play(dt:number,cmd:Command){
-    // Nobody strolls across the lane while somebody bowls on it.
-    for(const a of this.game.actors)if(Math.abs(a.x-line.x)<3.4&&a.z<line.z+7&&a.z>line.z-back-9){a.goal=undefined;a.x+=(a.x<line.x?-1:1)*dt*5}
-    const b=this.bowl!,g=this.game,h=g.hero,was=b.phase,frame=b.frame,rolls=b.rolls[frame].length,out=cmd.jump&&!this.held;this.held=cmd.jump;if(out){this.bowl=h.clip=undefined;this.show();this.note=undefined;return}
-    b.step(dt,cmd);if(was==="power"&&b.phase==="roll"){g.emit("swing",h,.8);this.note=undefined}h.clip=b.arm===undefined?undefined:"bowl";for(const f of b.hits)g.emit("break",{x:line.x+b.x,y:h.y+.5,z:line.z-b.z},f,"pin");
-    if(b.rolls[frame].length>rolls){g.emit(b.note==="GUTTER"?"shut":"coin",h,.4);if(b.note==="STRIKE"||b.note==="SPARE"){g.emit("cheer",h,1);g.crowd.witness("cheer",h.x,h.z,40,3)}if(b.phase!=="over")this.tell(b.note==="STRIKE"?"Strike!":b.note==="SPARE"?"Spare!":b.note==="GUTTER"?"Gutter. It happens.":b.note==="0"?"Not one. Rude.":b.note+(b.note==="1"?" pin down.":" pins down."))}
-    this.show();
-    if(b.phase==="over"&&was!=="over"){
-      const n=b.score,old=this.games.best.bowl??0,top=n>old;this.games.record("bowl",n);const won=Math.round(n*.6+(top?20+(n-old)*1.5:0));g.cash+=won;g.emit(top?"win":"coin",h,.8,"bowl");
-      this.open({title:n+" points",text:top?"A new best. The lane pays "+cash(won)+".":"Your best is "+Math.max(old,n)+". The lane pays "+cash(won)+".",rows:[{text:"Play again",act:()=>{this.close();this.lane()}},{text:"Leave the lane",act:()=>{this.close();this.bowl=undefined;this.show()}}]});
-    }
   }
   // The words and the arrow on the screen.
   get todo(){return this.bowl?"":this.jobs.bout||this.school.todo||this.jobs.todo||this.missions.todo||(this.news?this.label(this.news):"")}
@@ -188,7 +176,7 @@ export class Town {
     if(this.tip&&g.parcels.has(this.tip.i))this.tip=undefined;if(this.note&&g.time>this.note.until)this.note=undefined;
     this.prompt();if(this.meal?.step())this.meal=undefined;const free=!this.menu;
     // Wedged behind a sofa. Back to the mat.
-    if(cmd.reset&&this.room&&free&&!g.riding)Object.assign(g.hero,this.room.at(0,.9),{y:up,vx:0,vy:0,vz:0,state:"foot"});if(this.bowl&&free)this.play(dt,cmd);if(cmd.reset)g.aim=this.jobs.now||this.missions.now?this.goal:undefined;g.step(dt,this.bowl||!free?{...idle,view:cmd.view}:cmd);this.room?.keep?.();if(this.bowl)Object.assign(g.hero,{vx:0,vz:0});if(g.events.some(e=>e.what==="current"))this.tell("The current turns here. It is taking you back to the beach.");if(!g.riding&&this.note?.text.startsWith("Strong wind"))this.note=undefined;if(g.events.some(e=>e.what==="wind"))this.tell("Strong wind off the open sea. Nothing gets through it, so turn back.");
+    if(cmd.reset&&this.room&&free&&!g.riding)Object.assign(g.hero,this.room.at(0,.9),{y:up,vx:0,vy:0,vz:0,state:"foot"});if(this.bowl&&free)alley.play?.(this,dt,cmd);if(cmd.reset)g.aim=this.jobs.now||this.missions.now?this.goal:undefined;g.step(dt,this.bowl||!free?{...idle,view:cmd.view}:cmd);this.room?.keep?.();if(this.bowl)Object.assign(g.hero,{vx:0,vz:0});if(g.events.some(e=>e.what==="current"))this.tell("The current turns here. It is taking you back to the beach.");if(!g.riding&&this.note?.text.startsWith("Strong wind"))this.note=undefined;if(g.events.some(e=>e.what==="wind"))this.tell("Strong wind off the open sea. Nothing gets through it, so turn back.");
     const {missions}=this;missions.update(dt);this.sky.step(dt,missions.now);g.flow.hour=this.sky.hour;g.crowd.sunny=this.sky.hour>8.5&&this.sky.hour<19.4;const {world}=this.game;world.wet=this.sky.now.wet;if(free){this.lift?.step(dt,cmd);this.jobs.step(dt);this.school.step(dt);this.trade.step(dt)}
     if(!this.room)this.games.update(dt,missions.busy||!!this.jobs.now||!!this.bowl,missions.uses);
     if(g.cash!==this.had){const c=this.change;this.change={by:g.cash-this.had+(c&&g.time<c.until?c.by:0),until:g.time+3};this.had=g.cash}else if(this.change&&g.time>this.change.until)this.change=undefined;

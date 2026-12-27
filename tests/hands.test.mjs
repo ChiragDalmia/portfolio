@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import test from "node:test";
 import {build} from "esbuild";
-import {how} from "../city/bowl.ts";
+import {how} from "../city/lane.ts";
 import {plan} from "../city/plan.ts";
 import {Town} from "../city/town.ts";
 

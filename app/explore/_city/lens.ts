@@ -1,4 +1,4 @@
-import { back,line,type Bowl } from "../../../city/bowl";
+import type { Bowl } from "../../../city/bowl";
 import type { Game } from "../../../city/game";
 import { specs } from "../../../city/ride";
 import type { Block } from "../../../city/plan";
@@ -59,6 +59,8 @@ const close=.22;
 const ways=[0,.4,-.4,.8,-.8,1.2,-1.2,1.7,-1.7,2.3,-2.3,Math.PI];
 const rough={asphalt:.012,pavement:.05,wood:.11,grass:.17,sand:.13,water:0};
 let chase:typeof import("./wing").wing|undefined,asked=false;
+// How it stands in a room and behind the bowling lane. Neither is needed before the first door, so they come later.
+export const later:{room?:(l:Lens,r:Room,h:Game["hero"],yaw:number,side:number,flat:number,up:number,least?:number,soon?:number)=>number;watch?:(l:Lens,lane:Bowl,game:Game,dt:number,aspect:number,calm:boolean)=>void}={};
 // One camera for every body. It leads fast things, frames slow ones and never enters a wall.
 export class Lens {
   yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;near=close;rear=0;rode="";turn?:number;round?:number;due=0;still=true;inside=false;lane=false;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;fell=false;over=0;low=false;dip=0;slip=0;clear=1;wide=0;lean=1;shift=1;
@@ -67,27 +69,10 @@ export class Lens {
   snap(game:Game){this.still=true;this.update(game,1/60,16/9,false)}
   look(x:number,y:number){this.yaw=wrap(this.yaw+x);this.pitch=clamp(this.pitch+y,this.air?-1.5:-.42,this.air?1.5:1.05);this.hold=2.2;this.turn=undefined;if(Math.abs(y)>Math.abs(x)*.5&&Math.abs(y)>.002)this.fell=false}
   hit(force:number){this.shake=Math.min(1,Math.max(this.shake,force))}
-  // Bowling is watched from behind the line, and from further down the lane while the ball runs.
-  watch(lane:Bowl,game:Game,dt:number,aspect:number,calm:boolean){
-    const tall=aspect<1,on=calm?+(lane.z>1):clamp(lane.z/back),x=line.x+(tall?.3:.75)*(1-on*.6),far0=tall?5.8:4.1,z=line.z+far0-on*(far0+13.2),fov=tall?46:36,k=this.lane&&this.fov===fov&&!calm?1-Math.exp(-dt*(lane.phase==="aim"?3:7)):1;this.lane=true;this.still=true;
-    this.x+=(x-this.x)*k;this.y+=(game.hero.y+1.75-on*.55-this.y)*k;this.z+=(z-this.z)*k;const far=this.z-line.z+back+.3;this.yaw=Math.PI+Math.atan2(this.x-line.x,far);this.pitch=Math.atan2(this.y-game.hero.y-.2,far);this.roll=this.shake=0;this.fov=fov;this.inside=false;
-  }
   // How much of the way from one point to another is open.
   open(game:Game,x:number,y:number,z:number,dx:number,dy:number,dz:number,skip=0){
     const far=Math.hypot(dx,dy,dz),n=Math.ceil(far/.3),o=this.walls;for(let i=Math.ceil(skip/.3);i<=n;i++){const t=i/n,b=game.world.hit(x+dx*t,z+dz*t,.22,y+dy*t-.2,.4,0)?.block;if(b&&b.kind!=="ramp")return Math.max(0,(i-1)/n)}
     if(!o)return 1;o.about(game,x,y,z);const k=skip/far;return Math.min(1,Math.max(0,k+o.ray(x+dx*k,y+dy*k,z+dz*k,dx*(1-k),dy*(1-k),dz*(1-k))*(1-k)-.25/far));
-  }
-  // How far back it can stand in a room, looking that way, before a wall or a piece of furniture comes between them. The lift is so small that it stands outside the wall, which is only drawn from within.
-  room(r:Room,h:Game["hero"],yaw:number,side:number,flat:number,up:number,least=.1,soon=0){
-    const {w:wide,d,h:tall,things}=r.layout,mx=h.vx*soon,mz=h.vz*soon,ax=this.ax+mx,az=this.az+mz,a=r.local({x:ax,z:az}),e=r.local({x:ax-Math.cos(yaw)*side-Math.sin(yaw)*flat,z:az+Math.sin(yaw)*side-Math.cos(yaw)*flat}),y=this.ay-r.y,pad=r.kind==="lift"?1.2:0,back=pad?-pad:.35-2.8*Math.max(0,Math.cos(wrap(yaw-r.yaw)))**8;
-    const most=(from:number,to:number,lo:number,hi:number)=>to<lo?(lo-from)/(to-from):to>hi?(hi-from)/(to-from):1;let open=clamp(Math.min(most(a.x,e.x,.32-wide/2-pad,wide/2-.32+pad),most(a.z,e.z,back,d-.35+pad),most(y,y+up,.3,tall-.4)),.02);
-    const p=r.local({x:h.x+mx,z:h.z+mz}),long=Math.hypot(side,flat,up);
-    for(const t of things)if(t.y+t.h>1.15&&t.y<tall-.6&&t.w*t.d<30)for(const from of [1.5,1.2]){
-      let lo=0,hi=1;const x=[p.x,h.y-r.y+from,p.z],v=[e.x-p.x,y+up-x[1],e.z-p.z],c=[t.x,t.y+t.h/2,t.z],half=[t.w/2+.12,t.h/2+.04,t.d/2+.12];
-      for(let i=0;i<3;i++){const u=(c[i]-half[i]-x[i])/v[i],k=(c[i]+half[i]-x[i])/v[i];if(Math.abs(v[i])<1e-6){if(Math.abs(x[i]-c[i])>half[i])hi=-1}else{lo=Math.max(lo,Math.min(u,k));hi=Math.min(hi,Math.max(u,k))}}
-      if(lo<hi&&lo>0)open=Math.min(open,Math.max(least/long,lo-.2/long));
-    }
-    return open;
   }
   update(game:Game,dt:number,aspect:number,calm:boolean,indoors?:Room){
     if(this.lane){this.lane=false;this.still=true}this.near=close;this.pitch-=this.dip;this.dip=0;const was=this.yaw,tilt=this.pitch;
@@ -159,7 +144,7 @@ export class Lens {
     }else this.shift=this.lean=1;
     // With a wall or a shelf at its back it goes round him, the shorter way, until it has room again. It looks where he will be a moment from now, too.
     if(indoors){
-      const long=Math.hypot(side,flat,up),sees=(turn:number)=>Math.min(...[0,.35].map(soon=>this.room(indoors,h,this.yaw+turn,side,flat,up,.1,soon)))*long,now=sees(0);
+      const long=Math.hypot(side,flat,up),sees=(turn:number)=>Math.min(...[0,.35].map(soon=>later.room?.(this,indoors,h,this.yaw+turn,side,flat,up,.1,soon)??1))*long,now=sees(0);
       if(now>=2.5)this.round=undefined;else{let best=0,most=now;if(this.round!==undefined&&sees(wrap(this.round-this.yaw))>1.9)best=wrap(this.round-this.yaw);else for(let i=1;i<=30;i++){const a=(i+1>>1)*(i%2?.21:-.21),k=sees(a);if(k>most+.05){most=k;best=a}if(k>2.7)break}this.round=wrap(this.yaw+best);this.yaw=wrap(this.yaw+best*(cut?1:1-Math.exp(-dt*mix(26,4,clamp((now-1)/1.5)))))}
     }
     // Beside a van or a bus it goes round to where he can be seen, unless he is looking that way himself.
@@ -189,7 +174,7 @@ export class Lens {
     }
     this.clear+=(clear-this.clear)*(cut?1:1-Math.exp(-dt*(clear<this.clear?9:2.2)));open=Math.min(Math.max(near,open),Math.max(c?near:.7/this.far,this.clear));
     // It stays between the walls and under the ceiling. Only the wall with the door lets it step back, straight behind whoever comes in. While it is still on its way round a shelf, that shelf thins out.
-    if(indoors)open=this.room(indoors,h,this.yaw,side,flat,up,1.6);
+    if(indoors)open=later.room?.(this,indoors,h,this.yaw,side,flat,up,1.6)??1;
     // A stall or a rock is as good as a wall. Whatever is slimmer is stepped round, below.
     const posts=indoors||v>10?[]:game.near(h.x,h.z,this.far+1).filter(p=>props[p.kind][1]*p.size>1.2&&!game.gone.has(p));
     for(const soon of walks?[0,...ahead]:[0])for(const p of posts){const r=props[p.kind][0]*p.size;if(r<.5)continue;const x=sx-Math.sin(this.yaw)*flat,z=sz-Math.cos(this.yaw)*flat,l=Math.hypot(x,z),ex=p.x-this.ax-h.vx*soon,ez=p.z-this.az-h.vz*soon,s=(ex*x+ez*z)/l,q=Math.abs(ex*z-ez*x)/l;if(q<r+.25&&s>0&&this.ay+up*s/l<p.y+props[p.kind][1]*p.size+.2){const k=Math.max(1.2/this.far,(s-Math.sqrt((r+.25)**2-q*q))/l);if(soon)coming=Math.min(coming,k);else open=Math.min(open,k)}}

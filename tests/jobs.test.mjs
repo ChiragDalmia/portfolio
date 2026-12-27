@@ -1,7 +1,7 @@
 import "../city/later.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { closed,tally } from "../city/bowl.ts";
+import { closed,tally } from "../city/lane.ts";
 import { works } from "../city/guide.ts";
 import { plan } from "../city/plan.ts";
 import { speed } from "../city/ride.ts";

@@ -38,9 +38,9 @@ void main(){
     lean=side*q.x*h*3.4;foam=froth(p*1.1,h*(1.2-age*1.5)*torn);milk=h*.12*left;
   }else if(kind<2.5){
     float r=length(q)+(n-.5)*.16,d=(r-.8)*8.,band=exp(-d*d);vec2 o=(side*q.x+aim*q.y)/max(.05,length(q));
-    lean=o*(-d*band*1.5+cos(r*24.-age*9.)*.35*smoothstep(1.,.3,r))*left*min(1.,much);foam=froth(p*1.2,min(1.3,much)*(band*left+smoothstep(.85,.1,r)*max(0.,1.-age*1.25)*1.1));milk=smoothstep(.95,.2,r)*left*left*min(.6,much*.6);
+    lean=o*(-d*band*1.5+cos(r*24.-age*9.)*.35*smoothstep(1.,.3,r))*left*min(1.,much);foam=froth(p*1.2,min(1.3,much)*(band*left+smoothstep(.85,.1,r)*max(0.,1.-age*1.25)*1.1));milk=smoothstep(.95,.2,r)*left*left*min(.6,much*.6)*smoothstep(.55,1.3,size);
   }else{
-    float r=length(q),gap=(r-part)*size,near=exp(-max(0.,gap)*1.35)*smoothstep(1.,.7,r);vec2 o=(side*q.x+aim*q.y)/max(.05,r);
+    float r=length(q),gap=(r-part)*size,near=exp(-max(0.,gap)*(kind>3.5?2.6:1.35))*smoothstep(1.,.7,r);vec2 o=(side*q.x+aim*q.y)/max(.05,r);
     lean=o*cos(gap*9.-time*4.6+(n-.5)*2.)*near*(.62+much*.6)*step(-.12,gap);
     // Foam gathers round a post or a hull. Whoever swims has none, and is seen through the water.
     float hard=step(kind,3.5);foam=hard*froth(p*1.7+time*.03,smoothstep(.34+much*.3,0.,abs(gap)+(n-.5)*.24)*(.55+much*.6));milk=hard*smoothstep(.2,0.,abs(gap))*.22*max(0.,much);
@@ -52,7 +52,7 @@ void main(){
   if(dot(m,v)>-.02)m=normalize(m-v*(dot(m,v)+.02));
   vec3 r=reflect(v,m);r.y=abs(r.y);float f=.02+.75*pow(1.-clamp(-dot(v,m),0.,1.),4.6);
   vec3 c=mix(vec3(.006,.05,.075)*sunny,skyColor(normalize(r)),f);c+=key*pow(max(0.,dot(m,normalize(sunDir-v))),420.)*3.;
-  float a=min(.62,bend*.9);c=mix(c,vec3(.16,.42,.42)*sunny,milk/(milk+a+.001));a=max(a,milk*.8);
+  float a=min(.62,bend*.9)*(kind>3.5?.4:1.);c=mix(c,vec3(.16,.42,.42)*sunny,milk/(milk+a+.001));a=max(a,milk*.8);
   float shade=shadowAt(world,vec3(0.,1.,0.));foam=clamp(foam,0.,1.)*(.62+.5*texture2D(grain,p*2.3).r);
   c=mix(c,(key*shade*.6+skyTop)*.74,clamp(foam/(foam+a*.6+.001),0.,1.));a=max(a,foam*.92)*ends;
   if(a<.012)discard;gl_FragColor=emit(fogged(c,world),a);

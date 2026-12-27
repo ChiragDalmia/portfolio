@@ -7,6 +7,7 @@ import "./jobs.ts";
 import "./patrol.ts";
 import "./ring.ts";
 import "./school.ts";
+import "./lane.ts";
 import "./lift.ts";
 import "./lights.ts";
 import "./talk.ts";
