@@ -166,7 +166,7 @@ function soar(b:Body,s:Spec,world:World,input:Drive,dt:number){
     const reach=2.4,sx=Math.sin(b.yaw)*reach,sz=Math.cos(b.yaw)*reach,at=(k:number)=>Math.max(0,world.floor(b.x+sx*k,b.z+sz*k,b.y,1.1)),flat=-Math.atan2(clamp(at(1)-at(-1),-4,4),reach*2);
     b.pitch+=(clamp(b.pitch,flat-.24,flat)-b.pitch)*ease(14);if(pull<=0)b.pitch+=(flat+(w.dead?.1:0)-b.pitch)*ease(3);b.roll+=((w.dead?-.22*(w.lost??1):0)-b.roll)*ease(w.dead?4:9);
     // A float with a hole in it fills, and then it goes down by the nose.
-    if(w.dead&&b.y<.3&&world.water(b.x,b.z)){w.soak=(w.soak??0)+dt;const k=clamp(w.soak/4);b.pitch+=(.1+.3*k-b.pitch)*ease(6);b.roll-=.2*k*(w.lost??1)*ease(6);if(w.soak>4)b.sunk=dt}
+    if(w.dead&&b.y<.3&&world.water(b.x,b.z)){w.soak=(w.soak??0)+dt;const k=clamp(w.soak/2.4);b.pitch+=(.1+.3*k-b.pitch)*ease(6);b.roll-=.2*k*(w.lost??1)*ease(6);if(w.soak>2.4)b.sunk=dt}
   }else if(w.right){b.roll-=b.roll*ease(5);b.pitch-=(b.pitch+.05)*ease(5)}
   const [a,o,n]=axes(b);fore=dot(fly,n);const up=dot(fly,o),wide=dot(fly,a),flow=Math.atan2(-up,fore||.01),deep=on||v<1?0:Math.max(clamp((Math.abs(flow)-.34)/.2),clamp((19-v)/5)*clamp((clear-1)/4));
   // It lets go all at once and takes a moment of real speed to come back. Before that it shakes.

@@ -1,5 +1,6 @@
 import * as T from "./engine";
 import type { Event,Game } from "../../../city/game";
+import { shore } from "../../../city/land";
 import type { Prop } from "../../../city/plan";
 import { specs,speed } from "../../../city/ride";
 import type { Chunk } from "../../../city/shape";
@@ -158,6 +159,7 @@ export class Scene {
     fwd.set(Math.sin(lens.yaw),0,Math.cos(lens.yaw));
     this.sand.update(dt,moved);this.notes.update(game.drops,game.time,this.time);
     const flat=town.room?undefined:this.scenery.better?.sea?.lift(this,game,dt,this.calm);
+    this.people.casts.get("max")?.into(!town.room&&h.state!=="ride"&&h.y<.02&&shore(h.x,h.z)<2?this.scenery.better?.sea?.crest(this,h.x,h.z)??0:undefined);
     vehicles.begin(this.time);if(!town.room||indoors?.open){if(!town.room)this.tow(game,this.time,day.nightly>.6);vehicles.update(game,eye,dt,this.time,this.calm,day.nightly,mood.wet,this.level)}else indoors?.hangar(vehicles,this.time);if(town.school.soon)vehicles.expect("hatch",this.time);vehicles.end();this.crowd?.update(town,eye,dt,this.time,this.calm,vehicles.frames,Math.hypot(lens.x-h.x,lens.y-h.y-1,lens.z-h.z)>.85);this.weather?.update(town,day.nightly,dt);
     for(const l of game.loose)if(l.spin)this.spin.set(l.at,(this.spin.get(l.at)??0)+l.spin*dt*.4);
     if(!town.room){this.scenery.update(town,this.time,dt,this.calm);if(this.scenery.fell(game)){if(!this.small)this.version++;if(this.bake?.ready)this.bake.lamps(this.scenery.lit())}}else this.scenery.better?.ease(9,h);this.bake?.ease(dt);this.scenery.sift(game,eye,this.spin);if(this.bake)this.bake.grass.visible=this.level<3&&!town.room&&this.bake.lawn(game.plan,eye.position.x,eye.position.z);

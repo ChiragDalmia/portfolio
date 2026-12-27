@@ -166,7 +166,7 @@ export class Sea {
     trains.forEach(([a,b,l,high],i)=>{const w=Math.PI*2/l,keep=1-smooth((wide/l-.13)/.23);if(keep)y+=keep*high*(.66+.34*Math.sin((x*(a*.6-b)+z*(b*.6+a))*.026+i*1.9-t*.13))*(Math.exp(Math.sin(w*(a*x+b*z)-pace(w)*t+1.1*Math.sin((z*a-x*b)*(.021+.009*i)+i*2))-1)*2.3-1.072)});
     if(!near)return y*k;const e=Math.hypot(x-h.y,z-h.z);return roll+(y*k-dip.value.x*smooth((40-e)/37))*(1-dip.value.y*smooth((4.5-e)/3.3));
   }
-  private crest(view:Swim,x:number,z:number){return view.sky.uniforms.rolled.value>.5?breaker(x,z,shore(x,z),view.time):0}
+  crest(view:Swim,x:number,z:number){return view.sky.uniforms.rolled.value>.5?breaker(x,z,shore(x,z),view.time):0}
   // The game knows a sea that stands still. For as long as a picture is made its boats are set on the waves instead, and put back after.
   lift(view:Swim,game:Game,dt:number,calm:boolean){
     const {heave,dip}=view.sky.uniforms,{hero}=game,swims=hero.state==="swim"&&!game.city;this.high+=((calm?.35:1+.35*view.light.murk.value.w)-this.high)*Math.min(1,dt*.5);this.ease=clamp(this.ease+(swims?dt:-dt)*1.4);

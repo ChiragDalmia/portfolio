@@ -67,6 +67,12 @@ test("a body goes down the way it was pushed, whichever way it was facing",async
   for(const yaw of [0,Math.PI/2,Math.PI]){const p=new Pose();p.start();p.add(idle,.2,1);p.even();p.solve(bones,hip);const g={x:0,y:0,z:0,v:4},d=new Doll(p,0,0,0,yaw,1,0,.7,4,1.3,.3);
     for(let i=0;i<300;i++){g.v*=1-2.4/60;g.z+=g.v/60;d.step(1/60,()=>0,g)}d.dress(p,bones,g.x,g.y,g.z,yaw,1);const s=Math.sin(yaw),c=Math.cos(yaw),z=j=>p.p[j*3+2]*c-p.p[j*3]*s;assert.ok(z(HEAD)-(z(FOOT[0])+z(FOOT[1]))/2>.5,`facing ${yaw.toFixed(1)}: the head lies ${(z(HEAD)-z(FOOT[0])).toFixed(2)} m past the feet`)}
 });
+test("a body thrown at a wall lies in front of it",async()=>{
+  const {Doll}=await load("doll.ts"),{Pose,readMoves}=await load("motion.ts"),{readFigure}=await load("skin.ts"),{bones,hip}=readFigure(read("max.body")),idle=readMoves(read("core.moves")).find(m=>m.name==="idle"),wall=(x,z,r)=>z>1-r?{nx:0,nz:-1,depth:z-1+r}:undefined;
+  const p=new Pose();p.start();p.add(idle,.2,1);p.even();p.solve(bones,hip);const g={x:0,y:2,z:0,v:22},d=new Doll(p,0,2,0,0,1,0,3,22,2,.3);let far=0;
+  for(let i=0;i<200;i++){g.z=Math.min(.66,g.z+g.v/60);g.y=Math.max(0,2+3*i/60-14*(i/60)**2);d.step(1/60,()=>0,g,false,wall);if(i>5)for(let k=2;k<45;k+=3)far=Math.max(far,d.at[k])}
+  assert.ok(far<1.05,`a limb is ${(far-1).toFixed(2)} m inside the wall`);
+});
 test("a blow that floors nobody goes through whoever takes it, and is gone again soon after",async()=>{
   const {p,b,at}=await stand("max"),g={x:0,y:0,z:0,yaw:0,vx:0,vy:0,vz:0,ground:true,air:0,state:"foot",says:false,swing:0,combo:0,calm:false,stun:0,jolt:9,from:Math.PI};let before=0,back=9;
   for(let i=0;i<200;i++){const t=i-100;if(t>=0)g.jolt=t/60;p.carry(b,g,1/60,i/60,()=>0,true);const z=at(HEAD)[2]-at(0)[2];if(t===-1)before=z;if(t>=0&&t<20)back=Math.min(back,z);if(i===199)assert.ok(Math.abs(z-before)<.06,"he never comes back from it")}

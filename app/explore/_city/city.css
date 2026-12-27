@@ -75,7 +75,8 @@
 [data-only=true] .p-wing{visibility:hidden}
 :is(.p-thumbs,.p-wing) button:active{background:var(--paper);color:var(--ink)}
 [data-hand=touch] .p-tool{flex:none;min-height:44px;min-width:52px;justify-content:center;padding:4px 10px}
-[data-hand=touch] .p-low{bottom:max(130px,env(safe-area-inset-bottom))}
+/* What is being said stays readable over a thumb. */
+[data-hand=touch] .p-low{z-index:1;bottom:max(130px,env(safe-area-inset-bottom))}
 [data-hand=touch] .p-do{min-height:48px;padding:8px 18px;justify-self:end}
 [data-hand=touch] .p-tip{justify-self:start}
 [data-hand=touch][data-left=true] .p-do{justify-self:start}

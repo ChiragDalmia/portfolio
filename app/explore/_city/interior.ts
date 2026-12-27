@@ -32,10 +32,10 @@ float r1(vec2 p){return fract(sin(dot(p,vec2(41.7,289.3)))*43758.5453);}
 // What lies outside, thrown back onto the street and the houses it was taken from.
 vec3 street(vec3 o,vec3 d){
   float a=d.y<-.001?(-.12-o.y)/d.y:1e4,b=(-seen.w-o.z)/min(d.z,-.02);vec3 p=o+d*min(a,b)-vec3(0.,1.6,-stand);
-  // The paving at the very door is below the picture, so there the paving just beyond it is laid again, the other way round.
-  float k=max(abs(p.x)*seen.y,-p.y*seen.z)*1.01,z=-p.z;if(z<k)z=2.*k-z;vec2 c=p.xy/max(.05,z)*seen.yz;
+  // Three pictures lie side by side: up the street, across it and down it. The paving at the very door is below all of them, so there the paving just beyond it is laid again, the other way round.
+  bool ahead=-p.z>=abs(p.x);float m=max(.05,ahead?-p.z:abs(p.x));vec2 c=vec2(ahead?p.x:p.z*sign(p.x),p.y);if(m<-p.y)m=-2.*p.y-m;c=clamp(c/m*.5+.5,.003,.997);c.x=(c.x+(ahead?1.:p.x<0.?0.:2.))/3.;
   // Sun on white paint is bright, but not so bright that nothing is left to see.
-  vec3 l=textureLod(view,clamp(c*.5+.5,.004,.996),0.).rgb*seen.x;return l*1.12/(1.+.24*max(l.r,max(l.g,l.b)));
+  vec3 l=textureLod(view,c,0.).rgb*seen.x;return l*1.12/(1.+.24*max(l.r,max(l.g,l.b)));
 }
 // The room as a polished thing in it sees it.
 vec3 around(vec3 p,vec3 r,float rough){
@@ -107,13 +107,13 @@ void main(){
 const linear=(hex:string)=>{const v=parseInt(hex.slice(1),16);return new T.Vector3(((v>>16)/255)**2.2,((v>>8&255)/255)**2.2,((v&255)/255)**2.2)};
 // Inside, a shop is painted like the front of its house, only paler.
 export const tint=({door:{building:b},layout:l}:Room)=>b.style!=="shop"&&b.style!=="hut"||l.round?l.wall:"#"+[1,3,5].map(i=>Math.round(parseInt(b.color.slice(i,i+2),16)*.72+255*.28).toString(16).padStart(2,"0")).join("");
-const eye=new T.PerspectiveCamera(86,1.6,1.1,1900),tan=Math.tan(43*Math.PI/180);
+const eye=new T.PerspectiveCamera(90,1,.6,1900);
 // A room with its fittings, its lamps and the street in front of it.
 export class Interior {
   group=new T.Group();shell:Caster;stuff:Caster;paint:T.ShaderMaterial;goods:T.ShaderMaterial;light:CityLight;small:boolean;view:T.WebGLRenderTarget;spare?:T.WebGLRenderTarget;day=.6;outside=1;lobby=false;
   constructor(light:CityLight,cast:T.Material,small:boolean,detail:boolean){
-    this.light=light;this.small=small;this.view=new T.WebGLRenderTarget(small?768:1536,small?480:960,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
-    const own={size:{value:new T.Vector3(1,1,1)},bulbs:{value:Array.from({length:LIGHTS},()=>new T.Vector4())},tints:{value:Array.from({length:LIGHTS},()=>new T.Vector3(1,.8,.55))},panes:{value:Array.from({length:PANES},()=>new T.Vector4())},plan:{value:null as T.Texture|null},prints:{value:null as T.Texture|null},view:{value:this.view.texture},seen:{value:new T.Vector4(1,1/tan/1.6,1/tan,14)},stand:{value:.4},daylit:{value:new T.Vector4()},paper:{value:new T.Vector3(1,1,1)},boards:{value:new T.Vector3(1,1,1)}};
+    this.light=light;this.small=small;this.view=new T.WebGLRenderTarget(small?1440:2400,small?480:800,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
+    const own={size:{value:new T.Vector3(1,1,1)},bulbs:{value:Array.from({length:LIGHTS},()=>new T.Vector4())},tints:{value:Array.from({length:LIGHTS},()=>new T.Vector3(1,.8,.55))},panes:{value:Array.from({length:PANES},()=>new T.Vector4())},plan:{value:null as T.Texture|null},prints:{value:null as T.Texture|null},view:{value:this.view.texture},seen:{value:new T.Vector4(1,0,0,14)},stand:{value:.4},daylit:{value:new T.Vector4()},paper:{value:new T.Vector3(1,1,1)},boards:{value:new T.Vector3(1,1,1)}};
     const make=(loose:number,side:T.Side)=>new T.ShaderMaterial({uniforms:{...light,...own,loose:{value:loose}},defines:soft(detail),vertexShader,fragmentShader,side});this.paint=make(0,T.FrontSide);this.goods=make(1,T.DoubleSide);
     const blank=new Solid().of(PAINT,"#ffffff").box(0,0,0,.1,.1,.1).build();this.shell=new T.Mesh(blank,this.paint);this.stuff=new T.Mesh(blank.clone(),this.goods);this.stuff.shade=cast;this.stuff.layers.enable(1);for(const o of [this.shell,this.stuff]){o.frustumCulled=false;this.group.add(o)}
   }
@@ -125,8 +125,8 @@ export class Interior {
   }
   // The last picture may be in this one, so it is taken on a second sheet and the two change places.
   shoot(renderer:T.WebGLRenderer,scene:T.Scene,keep:T.Object3D[],x:number,y:number,z:number,yaw:number){
-    const {direct}=this.light,was=renderer.getRenderTarget(),old=direct.value,hide=scene.children.filter(o=>o.visible&&!keep.includes(o));for(const o of hide)o.visible=false;eye.position.set(x,y,z);eye.rotation.set(0,yaw,0);eye.updateMatrixWorld();
-    const at=this.light.eye.value.clone();this.light.eye.value.copy(eye.position);direct.value=0;const to=this.spare??=this.view.clone();renderer.setRenderTarget(to);renderer.clear();renderer.render(scene,eye);renderer.setRenderTarget(was);this.spare=this.view;this.view=to;this.paint.uniforms.view.value=to.texture;direct.value=old;for(const o of hide)o.visible=true;this.light.eye.value.copy(at);
+    const {direct}=this.light,was=renderer.getRenderTarget(),old=direct.value,hide=scene.children.filter(o=>o.visible&&!keep.includes(o));for(const o of hide)o.visible=false;eye.position.set(x,y,z);
+    const at=this.light.eye.value.clone();this.light.eye.value.copy(eye.position);direct.value=0;const to=this.spare??=this.view.clone();const side=to.height;to.scissorTest=true;for(let i=0;i<3;i++){eye.rotation.set(0,yaw+(1-i)*Math.PI/2,0);eye.updateMatrixWorld();to.viewport.set(i*side,0,side,side);to.scissor.copy(to.viewport);renderer.setRenderTarget(to);renderer.clear();renderer.render(scene,eye)}renderer.setRenderTarget(was);this.spare=this.view;this.view=to;this.paint.uniforms.view.value=to.texture;direct.value=old;for(const o of hide)o.visible=true;this.light.eye.value.copy(at);
   }
   set(room:Room,name:string){
     const {kind}=room,{w,d,h}=room.layout,l={...room.layout,wall:tint(room),things:room.layout.things.map(t=>t.as==="lamp"?{...t,y:Math.max(t.y,h-1.05)}:t)},u=this.paint.uniforms,seed=hash(room.door.id,name),r=random(seed%9973+1),tall=kind==="mango"?3.5:kind==="lift"?3.2:2.5;

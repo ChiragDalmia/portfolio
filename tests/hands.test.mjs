@@ -13,7 +13,7 @@ Object.assign(globalThis,{innerWidth:844,innerHeight:390,matchMedia:q=>({matches
 const {Controls}=await load("controls.ts"),{Guide}=await load("guide.ts"),{Hud}=await load("hud.ts"),T=await import("three");
 const hands=()=>{
   for(const k in heard)delete heard[k];const seen=[],el={addEventListener:listen(""),focus(){},getBoundingClientRect:()=>({left:0,top:0,width:390,height:844})};
-  const c=new Controls(el,{settings:()=>({look:1,invert:false,leftHand:false,keys:{},deadzone:.1}),live:()=>true,riding:()=>undefined,offered:()=>false,view:()=>0,reading:()=>false,panel:()=>false,wake(){},look:(x,y)=>seen.push([x,y])});
+  const c=new Controls(el,{settings:()=>({look:1,invert:false,leftHand:false,keys:{},deadzone:.1}),live:()=>true,riding:()=>undefined,room:()=>undefined,offered:()=>false,view:()=>0,reading:()=>false,panel:()=>false,wake(){},look:(x,y)=>seen.push([x,y])});
   const say=(kind,id,x,y)=>{for(const f of heard["pointer"+kind])f({pointerType:"touch",pointerId:id,clientX:x,clientY:y,target:el,preventDefault(){}})};return {c,say,seen};
 };
 test("a thumb that stays down while the phone turns goes on walking, and the view does not jump",()=>{

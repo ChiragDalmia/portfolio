@@ -319,7 +319,7 @@ export function plan(works:Work[]=[]):Plan{
 
   // Things to ride. The first few are the opening picture.
   car("moto",96.2,-345.5,.35,"#ffb52e",{id:"first"});car("comet",88,-336,.058,"#f0332e",{id:"comet"});car("buggy",100.6,-347.4,.5,"#2fa6a0");
-  car("launch",129,-275.6,Math.PI/2,"#ff3f7a",{y:0});car("jetski",135.6,-275.4,1.4,"#ffb52e",{y:0});car("jetski",134,-268.2,.5,"#4fe3ff",{y:0});
+  car("launch",131.6,-275.6,Math.PI/2,"#ff3f7a",{y:0});car("jetski",137.6,-275.4,1.4,"#ffb52e",{y:0});car("jetski",134,-268.2,.5,"#4fe3ff",{y:0});
   car("plane",303,-226,2.5,"#f0483e",{y:0});car("launch",297,-240,.2,"#f4efe2",{y:0});
   car("gold",hill.x+13,hill.z+4,.9,"#b98a2c",{id:"gold"});car("launch",mooring.x,mooring.z,mooring.yaw,"#24304a",{id:"boat",y:0});car("tug",125.4,434,Math.PI,"#2fa6a0",{y:0});car("jetski",98,440,1.5,"#ffb52e",{y:0});
   car("plane",330,173,-Math.PI/2,"#ffb52e",{id:"wings",y:0});car("launch",341,164,0,"#f4efe2",{y:0});

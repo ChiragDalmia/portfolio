@@ -81,6 +81,8 @@ const valet:Mission={id:"valet",title:"Wrong keys",who:"gupta",icon:"eye",ask:"T
         // He comes round from the back of the hotel and drives past the door, so that both of them see him go.
         const line=m.road=way(g,{x:28,z:-262},parks),total=length(line);let s=20;for(let k=0;k<230;k+=8){const p=ahead(line,k+10);if(g.flow.hidden(p.x,p.z,150)){s=k+10;break}}
         const c=m.car("purple","sedan",28,-262,0,"#9a6be0");c.driver="valet";lift(g,c,line,s);m.n.s=s;m.n.total=total;m.n.kerb=-Math.min(...g.plan.tracks.filter(t=>t.way.traffic).map(t=>({d:nearestAlong(t,parks).d,w:t.way.width})).sort((a,b)=>a.d-b.d).slice(0,1).map(t=>t.w/2-1.5));m.n.seen=m.n.eye=m.n.far=0;
+        // Nobody can follow a car on foot, so her grandson's bike stands by the door.
+        if(!g.riding&&!g.cars.some(o=>!o.driver&&!o.sunk&&/car|bike/.test(specs[o.model].kind)&&specs[o.model].top>20&&gap(o,g.hero)<18)){const p=[[-5,3],[-5,-4],[4,5],[4,-5],[-8,0]].map(([a,b])=>({x:x+a,z:z+b})).find(p=>!g.world.hit(p.x,p.z,1.3,g.world.floor(p.x,p.z,4)+.1,1.4,.3)&&!g.cars.some(o=>gap(o,p)<4));if(p)m.car("grandson","moto",p.x,p.z,-1.2,"#ffb52e")}
         m.say("gupta","That young man has my car! The purple one. He thinks it is a guest's.");m.say("gupta","Do not chase him, dear. He panics. See where he parks.");
       },
       tick(m,g,dt){
@@ -207,7 +209,7 @@ const rain:Mission={id:"rain",title:"Catch that van",who:"nana",icon:"rain",ask:
       tick(m,g,dt){
         const c=m.go("van"),h=g.hero,d=gap(c,h),v=h.state==="ride"?speed(g.riding!):0,n=m.n;
         // He thinks it is a race. He always thinks it is a race.
-        drive(g,c,block,d<60?clamp(v-2,17,30):19,dt,true,2.4);const beside=d<11&&h.state==="ride";n.by=clamp(n.by+(beside?dt:-dt*.6),0,4);n.far=d>330?n.far+dt:0;
+        drive(g,c,block,d<60?clamp(v-2,16,30):16.5,dt,true,2.4);const beside=d<11&&h.state==="ride";n.by=clamp(n.by+(beside?dt:-dt*.6),0,4);n.far=d>330?n.far+dt:0;
         if(d<46&&!beside)m.bark("courier","Ha! You want to race? In THIS weather?",16);if(beside)m.bark("courier","What? I can't hear you! What door?",12);
         if(m.time>210)return "The van has left town.";return n.by>=3.6;
       }},

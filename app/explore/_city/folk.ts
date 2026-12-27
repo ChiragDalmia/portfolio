@@ -72,7 +72,8 @@ export class Crowd {
   constructor(people:People,paint:T.Material){this.people=people;this.paint=paint;people.group.parent?.add(this.group);const cell=new Things(phone(),paint,this.group);this.things={phone:cell,text:cell,film:cell,drink:new Things(cup(),paint,this.group),pads:new Things(mitt(),paint,this.group),sweep:new Things(sweeper(),paint,this.group),parcel:new Things(parcel(),paint,this.group)};["#23262c","#7d2430","#2c5a6b"].forEach((c,i)=>{this.things["brolly"+i]=new Things(brolly(c)(),paint,this.group)})}
   get casters():Caster[]{return this.people.casters}
   // Nobody nearby waits for a body any more.
-  short=0;get here(){return !!this.closet&&this.short<this.people.frame-2}
+  // Behind the title nobody has to fade in.
+  curtain=true;short=0;get here(){return !!this.closet&&this.short<this.people.frame-2}
   // The clothes come after the first picture, like the bodies that wear them.
   open(clothes:typeof Wear){this.clothes=clothes;this.closet=new clothes.Wardrobe()}
   // A body that is here already is as good as another one, until two of the same would stand side by side.
@@ -94,7 +95,7 @@ export class Crowd {
     const {people}=this,cloth=this.clothes!,edge=people.small?60:112,wait=this.held.get(id),held=wait!==undefined&&wait>people.frame-3,stay=()=>{this.held.set(id,people.frame);if(d<55)this.short=people.frame};let w=this.look(id,kind,name,x,z,time,d,true),body=cloth.bodyOf(w.cast);
     if(!people.casts.has(body)){if(w.own||people.casts.size<(people.small?5:7)){stay();return}w=this.closet!.dress(id,kind,name,x,z,time,this.have,this.bare(kind,x,z));body=cloth.bodyOf(w.cast);if(!people.casts.has(body)){stay();return}}
     this.held.delete(id);const old=people.souls.get(id);if(old?.wears===w){if(old.seen<people.frame-2&&d>edge)old.age=0;return old}
-    const b=people.soul(id,body,hash(id)%997/97);b.wears=w;b.sex=cloth.women.has(w.cast)?"f":"m";b.size=w.size;b.wide=w.wide;b.dyes=cloth.mixed(w,people.figures.get(body)?.tone);b.age=held||d>edge?0:9;return b;
+    const b=people.soul(id,body,hash(id)%997/97);b.wears=w;b.sex=cloth.women.has(w.cast)?"f":"m";b.size=w.size;b.wide=w.wide;b.dyes=cloth.mixed(w,people.figures.get(body)?.tone);b.age=(held||d>edge)&&!this.curtain?0:9;return b;
   }
   // A few bodies at a time, the nearest first.
   private send(){
@@ -103,7 +104,7 @@ export class Crowd {
     people.asked.add(best);this.loading++;people.bring(best,24,".s").catch(()=>{setTimeout(()=>people.asked.delete(best),3000)}).finally(()=>{this.loading--});
   }
   update(town:Town,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,frames:Map<string,Frame>,seen:boolean){
-    this.hour=town.room?0:town.sky.hour;this.wet=town.game.world.wet;const {people}=this,{game}=town,h=game.hero,at=eye.position,look=eye.getWorldDirection(ahead),far=people.small?70:125;this.seen=0;people.begin(eye);if(!this.clothes&&late.clothes)this.open(late.clothes);const dressed=!!this.clothes;
+    this.hour=town.room?0:town.sky.hour;this.wet=town.game.world.wet;this.people.world=town.game.world;const {people}=this,{game}=town,h=game.hero,at=eye.position,look=eye.getWorldDirection(ahead),far=people.small?70:125;this.seen=0;people.begin(eye);if(!this.clothes&&late.clothes)this.open(late.clothes);const dressed=!!this.clothes;
     const shown=(x:number,y:number,z:number,d:number)=>d<9||(x-at.x)*look.x+(y-at.y)*look.y+(z-at.z)*look.z>d*(eye.aspect>1?.32:.5)-3;
     const seats=seated(game.cars);
     for(const c of game.cars){

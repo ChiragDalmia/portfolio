@@ -110,7 +110,7 @@ export class Game {
   }
   // With nowhere to be he stays where he is: a few steps off, on his wheels and facing away from whatever he ran into. Asked again on the same spot, it is the road after all.
   clearing(c:Vehicle){
-    const was=this.eased,stuck=c.touch>0;this.eased={x:c.x,z:c.z,t:this.time};if(was&&this.time-was.t<12&&Math.hypot(c.x-was.x,c.z-was.z)<14)return false;
+    if(this.world.near(c.x,c.z).some(b=>b.kind==="pool"&&Math.hypot(b.x-c.x,b.z-c.z)<b.w*.75))return false;const was=this.eased,stuck=c.touch>0;this.eased={x:c.x,z:c.z,t:this.time};if(was&&this.time-was.t<12&&Math.hypot(c.x-was.x,c.z-was.z)<14)return false;
     const yaw=stuck?Math.atan2(c.nx,c.nz):c.yaw;for(const r of stuck?[3.5,6,9]:[0,3,6,9])for(let i=0;i<(r?8:1);i++){const a=yaw+(i+1>>1)*(i%2?1:-1)*Math.PI/4,x=c.x+Math.sin(a)*r,z=c.z+Math.cos(a)*r,y=this.fits(c,x,z,yaw,c.y);if(y!==undefined&&!this.world.hit(x+Math.sin(yaw)*4,z+Math.cos(yaw)*4,1,y,1.4,.75)){this.put(c,x,z,yaw,y);return true}}
     return false;
   }
@@ -336,7 +336,8 @@ export class Game {
     // A boat that stops dead throws him over the bow. Off a jet ski it takes less, and off a bike 35 km an hour is plenty.
     if(c.crash>(s.kind==="bike"?.165:s.kind!=="boat"?9:c.model==="jetski"?.16:c.model==="tug"?.3:.2)){road.fling?.call(this,vx,vz,c.crash);return}
     // A plane that has hit something throws him clear, away from what it hit. He can still open his parachute, and he always gets up.
-    if(c.wing?.dead&&!dead){this.emit("blast",c,.6);this.crowd.scare(c.x,c.z,24);const {nx,nz}=c;this.leave();Object.assign(h,{state:"tumble",vx:nx*6+c.vx*.5,vz:nz*6+c.vz*.5,vy:5,stun:2.4,safe:4,ground:false});return}
+    if(c.wing?.dead&&!dead){this.emit("blast",c,.6);this.crowd.scare(c.x,c.z,24);// Off the ground or the sea the blast throws him back, so what is left of the plane lies in front of him.
+      const {nx,nz}=c,flat=Math.hypot(nx,nz)<.5,a=c.yaw;this.leave();Object.assign(h,{state:"tumble",vx:flat?-Math.sin(a)*8.5:nx*6+c.vx*.5,vz:flat?-Math.cos(a)*8.5:nz*6+c.vz*.5,vy:flat?6:5,stun:2.4,safe:4,ground:false});return}
     if(!was&&c.ground&&air>.25){
       this.emit(s.kind==="boat"||c.wet||s.kind==="plane"&&c.y<.1?"splash":"land",c,clamp(-vy/20),c.model);
       // The street loves real air.

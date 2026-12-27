@@ -19,6 +19,7 @@ export const women=new Set("glam pink girl fit sun blair tee mint disco exec ros
 export const swimwear=new Set(["swim","sun"]);
 // Nobody lies in the sun in a suit if there is anything else to be had.
 const formal=new Set("black navy waistcoat tweed exec blair pink argyle cardigan".split(" "));
+const stuffy=new Set("vest zipper hood track cowl shirt".split(" "));
 const ink=(s:string)=>s.split(" ").map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255) as unknown as Ink);
 // Natural colours only. The first of every set is what the clothes were made in.
 const sets:Record<string,(Ink|undefined)[]>={
@@ -54,6 +55,8 @@ export class Wardrobe {
     const own=id in looks,h=hash(id+Math.round(x)+","+Math.round(z)),near:{o:Look;d:number}[]=[];let l=(looks[own?id:kind]??looks.tourist).split(" ");
     // Once the sun is down, or away from the sand, they have put something on.
     if(!beach){const on=l.filter(c=>!swimwear.has(c));if(on.length)l=on}
+    // And on the sand by day nobody but the old and the old-fashioned is dressed for town.
+    else if(!own&&kind!=="bather"){const on=l.filter(c=>!formal.has(c)&&!stuffy.has(c));l=on.length>3?[...on,"swim","sun","swim","sun"]:kind==="suit"||kind==="goon"?["polo","wave","swim","tee","sun"]:on.length?on:l}
     // "Guest" and "Clerk" are nobody's name, so they may be either.
     if(l.length>1&&name&&name!=="Guest"&&name!=="Clerk"){const he=hes.has(name),same=l.filter(c=>women.has(c)!==he);if(same.length)l=same}
     for(const [k,o] of this.worn)if(k!==id){const d=Math.hypot(o.x-x,o.z-z);if(d<95)near.push({o,d})}

@@ -5,7 +5,7 @@ import type { Go } from "./hud";
 
 export type Hand="keys"|"pad"|"touch";
 type Host={
-  settings:()=>Settings;live:()=>boolean;riding:()=>string|undefined;offered:()=>boolean;view:()=>number;reading:()=>boolean;panel:()=>boolean;menu:(go:Go)=>void;
+  settings:()=>Settings;live:()=>boolean;riding:()=>string|undefined;room:()=>unknown;offered:()=>boolean;view:()=>number;reading:()=>boolean;panel:()=>boolean;menu:(go:Go)=>void;
   look:(x:number,y:number)=>void;map:(on?:boolean)=>void;job:()=>void;aim:(x:number,y:number)=>void;nudge:(x:number,y:number)=>void;spread:(dx:number,dy:number,by?:number,x?:number,y?:number)=>boolean;turn:(n:number)=>void;off:()=>boolean;press:()=>void;wake:()=>void;
   // The next station on the car radio.
   tune:()=>void;
@@ -20,7 +20,7 @@ const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&!!t.closest('input,
 export class Controls {
   el:HTMLCanvasElement;host:Host;using:Hand=matchMedia("(pointer: coarse)").matches?"touch":"keys";
   down=new Set<string>();fingers=new Map<number,Finger>();pad=new Set<number>();buttons:number[]=[];stick:{x:number;y:number;run:boolean;push?:boolean}={x:0,y:0,run:false};axes=[0,0,0,0];controller?:number;
-  taps=new Set<string>();stale=true;rode?:string;latch=false;pressed=false;way:"act"|"jump"|"drift"="act";spent=new Set<number>();tilt=-1;took=false;lean=[0,0];wing:{yaw:number;throttle?:number}={yaw:0};paper?:{id:number;x:number;y:number};papers=new Map<number,readonly [number,number]>();buzzed=0;power=0;letters?:Map<string,string>;drag?:{x:number;y:number};asked=false;off=new AbortController();
+  taps=new Set<string>();stale=true;rode?:string;turned=-1e4;latch=false;pressed=false;way:"act"|"jump"|"drift"="act";spent=new Set<number>();tilt=-1;took=false;lean=[0,0];wing:{yaw:number;throttle?:number}={yaw:0};paper?:{id:number;x:number;y:number};papers=new Map<number,readonly [number,number]>();buzzed=0;power=0;letters?:Map<string,string>;drag?:{x:number;y:number};asked=false;off=new AbortController();
   constructor(el:HTMLCanvasElement,host:Host){
     this.el=el;this.host=host;const o={signal:this.off.signal};
     addEventListener("keydown",this.key,o);addEventListener("keyup",this.up,o);addEventListener("blur",this.clear,o);
@@ -101,7 +101,7 @@ export class Controls {
       const f=this.fingers.get(e.pointerId);if(!f){if(e.target===this.el&&!this.host.reading()&&!this.host.panel())this.rest(e);return}if(f.turned){f.x0+=e.clientX-f.x;f.y0+=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;f.turned=false}const dx=e.clientX-f.x,dy=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;f.far=Math.max(f.far,Math.hypot(e.clientX-f.x0,e.clientY-f.y0));
       if(f.side==="look"){if(f.far>9)this.host.look(-dx*.0062*s.look,dy*.0042*s.look*flip);return}
       // The stick floats under the thumb and follows it past the rim.
-      const r=52,x=e.clientX-f.x0,y=e.clientY-f.y0,d=Math.hypot(x,y);this.stick={x:clamp(x/r,-1,1),y:clamp(-y/r,-1,1),run:d>r*1.35,push:-y>r*1.35};if(d>r*1.8){f.x0+=x*(1-r*1.8/d);f.y0+=y*(1-r*1.8/d)}return;
+      const r=52,x=e.clientX-f.x0,y=e.clientY-f.y0,d=Math.hypot(x,y);this.stick={x:clamp(x/r,-1,1),y:clamp(-y/r,-1,1),run:d>r*.97,push:-y>r*.97};if(d>r*1.8){f.x0+=x*(1-r*1.8/d);f.y0+=y*(1-r*1.8/d)}return;
     }
     if(!this.host.live())return;
     if(this.paper&&e.buttons&&this.host.reading()){const {paper}=this,{movementX:x,movementY:y}=e;paper.x+=x;paper.y+=y;if(this.host.spread(x/this.el.clientWidth*2,-y/this.el.clientHeight*2))return}
@@ -142,19 +142,22 @@ export class Controls {
     if(this.host.reading())this.host.nudge((lx+rx)*620*dt,(ly+ry)*620*dt);else if(rx||ry)this.host.look(-curve(rx)*3*dt*s.look,curve(ry)*1.7*dt*s.look*(s.invert?-1:1));
   }
   sample():Command{
-    const {taps}=this,on=(k:string)=>+(this.down.has(k)||taps.has(k)),b=(i:number)=>this.spent.has(i)?0:this.buttons[i]??0,riding=this.host.riding(),shut=this.host.reading()||this.host.panel();
+    const {taps}=this,on=(k:string)=>+(this.down.has(k)||taps.has(k)),b=(i:number)=>this.spent.has(i)?0:this.buttons[i]??0,riding=this.host.riding(),shut=this.host.reading()||this.host.panel(),place=riding+" "+this.host.room();
+    // Two quick taps on one button never undo what the first one did, because by then the button means something else.
+    if(this.rode!==place){if(this.rode)this.turned=performance.now();this.rode=place;this.latch=true}
     const [px,py]=shut?[0,0]:[this.axes[0],-this.axes[1]];
     const x=on("right")-on("left")+px+this.stick.x,y=on("up")-on("down")+(riding&&(b(7)||b(6))?b(7)-b(6):py)+this.stick.y;
-    if(riding==="plane"){const cmd=this.fly(on,b,shut);taps.clear();return cmd}
+    if(riding==="plane"){const cmd=this.fly(on,b,shut);if(this.held(!!cmd.act||!!cmd.jump))cmd.act=cmd.jump=false;taps.clear();return cmd}
     const click=!!on("click"),act=!shut&&(!!on("act")||click||!!on("door")||b(1)>0||b(2)>0),hop=!shut&&(!!on("hop")||b(0)>0),out={x:clamp(x,-1,1),y:clamp(y,-1,1),click:click&&!on("act"),sprint:!!on("run")||b(10)>0||b(5)>0||!!(riding?this.stick.push:this.stick.run),reset:!shut&&(!!on("reset")||b(8)>0),view:this.host.view(),...this.wheels(riding,act,hop,!!on("door"))};
     taps.clear();return out;
   }
+  held(any:boolean){if(!any&&performance.now()>this.turned+600)this.latch=false;return this.latch}
   // The key that got him in gets him out again, and the one that jumps slides the back round. On glass each button says what it does.
   // A press belongs to whatever it meant when it went down, so the one that opened the door does not also shut it.
   wheels(riding:string|undefined,act:boolean,hop:boolean,door:boolean){
-    if(this.rode!==riding){this.rode=riding;this.latch=true}if(!act&&!hop)this.latch=false;
+    const held=this.held(act||hop);
     if(act&&!this.pressed)this.way=door?"jump":this.host.offered()?"act":this.using==="touch"?"drift":"jump";this.pressed=act;
-    if(this.latch)return {act:false,jump:false,drift:false};if(!riding)return {act,jump:hop};
+    if(held)return {act:false,jump:false,drift:false};if(!riding)return {act,jump:hop};
     const on=(way:string)=>act&&this.way===way;return this.using==="touch"?{act:on("act"),jump:hop||on("jump"),drift:on("drift")}:{act:on("act"),jump:on("jump"),drift:hop};
   }
   // Stick, rudder and throttle. A key eases in, so a tap trims, and a hold banks it for a turn and no further. Pulling back climbs unless the camera is inverted too.

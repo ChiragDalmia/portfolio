@@ -7,7 +7,7 @@ export const props={
   signal:[.2,5.6,9],hedge:[.8,1.1,4],pump:[.5,1.9,6],speaker:[.16,1.3,2],chair:[.3,.9,1.5],duck:[.9,1.5,2],mast:[.18,9,99],rock:[1.1,1.4,99],cactus:[.34,2.2,3],ball:[1.1,2.2,99],drum:[.4,1,2],melon:[.4,.5,.5],
 } satisfies Record<string,[number,number,number]>;
 export type PropKind=keyof typeof props;
-export const paints=["#f0483e","#ffb52e","#2fa6a0","#3a6fd0","#f4efe2","#ff7fa5","#24304a","#8ccf5a","#ff8a3c","#9a6be0"];
+export const paints=["#f0483e","#ffb52e","#2fa6a0","#3a6fd0","#f4efe2","#ff7fa5","#24304a","#8ccf5a","#ff8a3c","#7c2437"];
 // Beside the long pontoon, close enough to step aboard, with the bow clear of the yacht ahead.
 export const mooring={x:111.9,z:402,yaw:.4};
 // Which of them come in the colour the plan gave them.

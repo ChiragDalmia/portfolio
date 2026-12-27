@@ -16,7 +16,7 @@ export class Doll {
     const d=(a:number,b:number)=>Math.hypot(at[a*3]-at[b*3],at[a*3+1]-at[b*3+1],at[a*3+2]-at[b*3+2]);this.long=links.map(([a,b])=>d(a,b));
     this.least=apart.map(([a,b,k])=>k*(d(a,b)>.2?Math.min(d(a,b),k*1.05/k):.3));
   }
-  step(dt:number,floor:(x:number,z:number,y:number)=>number,hold?:{x:number;y:number;z:number},sea=false){
+  step(dt:number,floor:(x:number,z:number,y:number)=>number,hold?:{x:number;y:number;z:number},sea=false,wall?:(x:number,z:number,r:number,y:number)=>{nx:number;nz:number;depth:number}|undefined){
     // On a long way down it may tumble about, but never stays behind.
     if(hold){const d=this.at[1]-hold.y,o=d>1.7?1.7-d:d<-1.2?-1.2-d:0;if(o)for(let i=1;i<45;i+=3){this.at[i]+=o;this.was[i]+=o}}
     const {at,was}=this,n=Math.max(1,Math.min(4,Math.round(dt*120))),h=dt/n,damp=1-.35*h;this.age+=dt;
@@ -28,6 +28,8 @@ export class Doll {
       // The game decides where somebody ends up. The body is drawn along with it.
       if(hold){const g=1-Math.exp(-h*14),ox=(hold.x-at[0])*g,oz=(hold.z-at[2])*g;for(let i=0;i<15;i++){at[i*3]+=ox;at[i*3+2]+=oz;was[i*3]+=ox*.9;was[i*3+2]+=oz*.9}}
       for(let r=6;r--;){
+        // A wall is as hard as the ground: whatever got into it comes out, and stops there.
+        if(wall&&r%3===0)for(let i=0;i<15;i++){const o=i*3,hit=wall(at[o],at[o+2],thick[i]+.14,at[o+1]);if(!hit)continue;const {nx,nz}=hit,out=Math.min(hit.depth,.35),into=Math.min(0,(at[o]-was[o])*nx+(at[o+2]-was[o+2])*nz);at[o]+=nx*out;at[o+2]+=nz*out;was[o]+=nx*(out+into*1.35);was[o+2]+=nz*(out+into*1.35)}
         links.forEach(([a,b],i)=>this.pull(a,b,this.long[i],1));apart.forEach(([a,b],i)=>{const x=a*3,y=b*3;if(Math.hypot(at[x]-at[y],at[x+1]-at[y+1],at[x+2]-at[y+2])<this.least[i])this.pull(a,b,this.least[i],.5)});
         for(let i=0;i<15;i++){const o=i*3,f=floor(at[o],at[o+2],at[o+1])+thick[i];if(at[o+1]<f){at[o+1]=f;const slip=.86;was[o]=at[o]-(at[o]-was[o])*slip;was[o+2]=at[o+2]-(at[o+2]-was[o+2])*slip;if(was[o+1]<f)was[o+1]=f+(f-was[o+1])*.12}}
       }

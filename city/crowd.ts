@@ -200,14 +200,14 @@ export class Crowd {
       if(a.kind!=="bather"&&a.state!=="down"&&shore(a.x,a.z)<0){const now=this.floor(a);if(now<-.35&&now<was-.01){a.x=ox;a.z=oz;a.vx=a.vz=0;a.goal=undefined}}
       a.vy-=gravity*step;a.y+=a.vy*step;
       if(a.state!=="down"&&d<45&&!(a.stay&&a.state==="follow"))g.obstruct(a);
-      const hit=w.hit(a.x,a.z,.34,a.y,1.6);if(hit){a.x+=hit.nx*hit.depth;a.z+=hit.nz*hit.depth;const into=Math.min(0,a.vx*hit.nx+a.vz*hit.nz);a.vx-=hit.nx*into;a.vz-=hit.nz*into;if(a.state==="stroll")a.goal=undefined}
+      const hit=w.hit(a.x,a.z,.34,a.y,1.6,.32);if(hit){a.x+=hit.nx*hit.depth;a.z+=hit.nz*hit.depth;const into=Math.min(0,a.vx*hit.nx+a.vz*hit.nz);a.vx-=hit.nx*into;a.vz-=hit.nz*into;if(a.state==="stroll")a.goal=undefined}
       // Nobody marches on the spot. Whoever gets nowhere stops, looks about and goes somewhere else.
       if(a.state==="stroll"&&pace>.4){// Counted from where he last got anywhere, for others may push him back every time.
         if(!a.last||Math.hypot(a.x-a.last[0],a.z-a.last[1])>.15){a.last=[a.x,a.z];a.jam=0}else a.jam=(a.jam??0)+step;if(a.jam>(a.cross?1.1:.6)){a.jam=0;a.goal=a.pal=a.cross=undefined;a.vx=a.vz=0;if(a.walk)a.rest=g.time+2+a.roll*3;else if(Math.hypot(a.home.x-a.x,a.home.z-a.z)<5)a.home={x:a.x,z:a.z}}}else a.last=undefined;
       const floor=this.floor(a);if(a.y<=floor){a.y=floor;a.vy=0}if(a.y<-.8)a.wet=g.time+25;
     }
   }
-  floor(a:Actor){const f=this.game.world.floor(a.x,a.z,a.y,.7);return shore(a.x,a.z)<0?Math.max(f,-1.05):f}
+  floor(a:Actor){const f=this.game.world.floor(a.x,a.z,a.y,.32);return shore(a.x,a.z)<0?Math.max(f,-1.05):f}
   strike(a:Actor,x:number,z:number,power:number){
     const g=this.game,yaw=Math.atan2(a.x-x,a.z-z),sin=Math.sin(yaw),cos=Math.cos(yaw),down=a.state==="down";
     // The man in the ring holds pads for a living.

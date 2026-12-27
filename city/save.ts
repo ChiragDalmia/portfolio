@@ -17,7 +17,7 @@ export type Save={
   // Seconds that are left of a good meal.
   pep?:number;
   // Whether it was raining, how hard, and what he was driving.
-  rain?:number;ride?:{model:string;color:string;plate?:string};
+  rain?:number;ride?:{model:string;color:string;plate?:string;id?:string};
   // What he was in the middle of, and from what kind of place he was brought back to where he is.
   doing?:string;how?:"sea"|"air"|"roof";settings:Settings;
 };
@@ -80,7 +80,7 @@ export function verify(raw:unknown):Save {
   return {
     version,cash:whole(s.cash,1e7,0),parcels:[...new Set<number>(parcels)].sort((a,b)=>a-b),best,
     ...!old&&[at.x,at.z,at.yaw].every(Number.isFinite)?{at:{x:number(at.x,west,easternmost,0),y:number(at.y,-9,60,60),z:number(at.z,north,southern,0),yaw:(at.yaw as number)%(Math.PI*2)}}:{},
-    ...typeof s.hour==="number"&&s.hour>=0&&s.hour<24?{hour:s.hour}:{},...typeof s.pep==="number"&&s.pep>0&&s.pep<=75?{pep:s.pep}:{},...typeof s.rain==="number"&&s.rain>0&&s.rain<=1?{rain:s.rain}:{},...!old&&/^[a-z]{2,16}$/.test(String(loose(s.ride).model))&&/^#[0-9a-f]{6}$/i.test(String(loose(s.ride).color))?{ride:{model:String(loose(s.ride).model),color:String(loose(s.ride).color),...typeof loose(s.ride).plate==="string"?{plate:String(loose(s.ride).plate).slice(0,40)}:{}}}:{},...!old&&typeof s.doing==="string"&&/^[a-z]{2,16}$/.test(s.doing)?{doing:s.doing}:{},...!old&&["sea","air","roof"].includes(String(s.how))?{how:s.how as Save["how"]}:{},missions:Array.isArray(s.missions)?[...new Set<string>(s.missions.filter(id=>typeof id==="string"&&/^[a-z]{2,16}$/.test(id)))].slice(0,40):[],owned:some(s.owned,rides),kit:some(s.kit,["shoes","fins"]),look:whole(s.look,4,0),shops:books(s.shops),
+    ...typeof s.hour==="number"&&s.hour>=0&&s.hour<24?{hour:s.hour}:{},...typeof s.pep==="number"&&s.pep>0&&s.pep<=75?{pep:s.pep}:{},...typeof s.rain==="number"&&s.rain>0&&s.rain<=1?{rain:s.rain}:{},...!old&&/^[a-z]{2,16}$/.test(String(loose(s.ride).model))&&/^#[0-9a-f]{6}$/i.test(String(loose(s.ride).color))?{ride:{model:String(loose(s.ride).model),color:String(loose(s.ride).color),...typeof loose(s.ride).plate==="string"?{plate:String(loose(s.ride).plate).slice(0,40)}:{},...typeof loose(s.ride).id==="string"?{id:String(loose(s.ride).id).slice(0,40)}:{}}}:{},...!old&&typeof s.doing==="string"&&/^[a-z]{2,16}$/.test(s.doing)?{doing:s.doing}:{},...!old&&["sea","air","roof"].includes(String(s.how))?{how:s.how as Save["how"]}:{},missions:Array.isArray(s.missions)?[...new Set<string>(s.missions.filter(id=>typeof id==="string"&&/^[a-z]{2,16}$/.test(id)))].slice(0,40):[],owned:some(s.owned,rides),kit:some(s.kit,["shoes","fins"]),look:whole(s.look,4,0),shops:books(s.shops),
     settings:settle(s.settings),
   };
 }

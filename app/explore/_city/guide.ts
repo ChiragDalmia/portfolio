@@ -1,9 +1,11 @@
 import * as T from "./engine";
 import { line,type Bowl } from "../../../city/bowl";
 import type { Game } from "../../../city/game";
+import { nearestAlong } from "../../../city/land";
 import { specs } from "../../../city/ride";
 import { clamp,type Point } from "../../../city/spatial";
 import { Trail } from "../../../city/trail";
+import type { World } from "../../../city/world";
 import type { Light } from "./rig";
 import { common } from "./shading";
 
@@ -21,9 +23,17 @@ function bend(line:Point[]):Bend|undefined{
   }
   return best;
 }
+// The trail runs down the middle of the road. Whoever drives it keeps to the right-hand lane, and whoever walks it to the pavement.
+export function keep(w:World,from:Point,path:Point[],walks:boolean):Point[]{
+  return path.map((p,i)=>{
+    const road=i<path.length-1?w.tracks.find(t=>t.way.kind!=="bridge"&&t.way.kind!=="hill"&&nearestAlong(t,p,2).d<1.5):undefined;if(!road)return p;const {width,walk}=road.way,off=walks?walk>1?width/2+walk/2:0:width>6?width/4:0;if(!off)return p;
+    const a=i?path[i-1]:from,b=path[i+1],turn=(q:Point,r:Point)=>{const x=r.x-q.x,z=r.z-q.z,l=Math.hypot(x,z)||1;return [-z/l,x/l]},[ax,az]=turn(a,p),[bx,bz]=turn(p,b),k=off/Math.max(.45,1+ax*bx+az*bz);
+    return {...p,x:p.x+(ax+bx)*k,z:p.z+(az+bz)*k};
+  });
+}
 // The way there is painted on the road itself, and a flare burns where it ends.
 export class Guide {
-  marks:T.InstancedMesh<T.BufferGeometry,T.ShaderMaterial>;flare:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;way?:Point[];corner?:Bend;pinned?:Trail;tint=new T.Color();
+  marks:T.InstancedMesh<T.BufferGeometry,T.ShaderMaterial>;flare:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;way?:Point[];kept:Point[]=[];corner?:Bend;pinned?:Trail;tint=new T.Color();
   constructor(light:Light){
     const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute([0,0,2,1.45,0,.1,1.45,0,-1.5, 0,0,.5,-1.45,0,-1.5,-1.45,0,.1],3));g.setIndex([0,1,2,0,2,3,0,3,4,0,4,5]);
     this.marks=new T.InstancedMesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8,uniforms:{...light,tint:{value:this.tint},time:light.time},
@@ -51,9 +61,9 @@ export class Guide {
     if(indoors){this.marks.visible=false;this.flare.position.set(to.x,to.y??game.hero.y,to.z);this.flare.scale.set(.7,2.6,.7);return}
     const h=game.hero;
     if(own){trail=this.pinned??=new Trail(game.plan);trail.step(game.plan,h,to,kind,game.time,game.cars)}
-    if(trail.path!==this.way){this.way=trail.path;this.corner=kind==="bike"||kind==="car"?bend([{x:h.x,z:h.z},...this.way]):undefined}
+    if(trail.path!==this.way){this.way=trail.path;this.kept=kind==="foot"||kind==="bike"||kind==="car"?keep(game.world,h,this.way,kind==="foot"):this.way;this.corner=kind==="bike"||kind==="car"?bend([{x:h.x,z:h.z},...this.way]):undefined}
     // Straight on where there is no road to follow.
-    const way:Point[]=kind==="plane"?[]:[{x:h.x,z:h.z},...trail.path];let n=0,carry=3,go=0;
+    const way:Point[]=kind==="plane"?[]:[{x:h.x,z:h.z},...this.kept];let n=0,carry=3,go=0;
     for(let i=1;i<way.length&&n<count-3;i++){
       const a=way[i-1],b=way[i],d=Math.hypot(b.x-a.x,b.z-a.z);if(d<.01)continue;const yaw=Math.atan2(b.x-a.x,b.z-a.z);
       let t=carry;for(;t<d&&n<count-3;t+=6){

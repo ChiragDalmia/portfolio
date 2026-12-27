@@ -76,7 +76,7 @@ export class Play {
     if(rest||s.at||door)this.canvas.closest(".p-stage")?.toggleAttribute("data-away",true);
     await breath();this.build(view.Scene);if(rest){wear(this.scene,rest.look);if(this.props.at)this.scene.lens.yaw=g.hero.yaw}
     this.controls=new Controls(this.canvas,{
-      tune:this.station,settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},offered:()=>!!this.game.prompt,panel:()=>!!this.town.menu,menu:this.pick,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
+      tune:this.station,settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},room:()=>this.town.room?.door.id,offered:()=>!!this.game.prompt,panel:()=>!!this.town.menu,menu:this.pick,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
       look:(x,y)=>this.scene.lens.look(x,y),map:this.map,job:this.work,aim:(x,y)=>this.aim(()=>this.scene.chart.aim(x,y)),nudge:(x,y)=>this.aim(()=>this.scene.chart.nudge(x,y)),spread:(dx,dy,by=1,x=this.scene.chart.spot.x,y=this.scene.chart.spot.y)=>{const c=this.scene.chart;if(by===1&&c.zoom===1)return false;c.spread(dx,dy,by,x,y);return true},turn:n=>this.aim(()=>this.scene.chart.turn(n)),off:()=>this.scene.chart.away,press:this.press,wake:this.wake,
     });
     this.hud=new Hud(this.glass,{key:k=>this.controls.label(k),hold:(k,on)=>{if(on)this.wake();this.controls.hold(k,on)},wing:()=>this.controls.wing,pin:()=>this.scene.chart.pin,thumb:()=>this.controls.thumb,map:()=>this.map(),job:this.work,tune:this.station,dial:()=>this.sound?.dial??"",turn:open=>{this.controls.free(open);if(!open)this.canvas.focus({preventScroll:true})},cue:name=>this.sound?.cue(name)});
@@ -91,7 +91,7 @@ export class Play {
     const c=this.scene,body=c.body(),warm=c.warm(t,t.goal,n=>progress.set("paint",n));if(!this.chunks){this.chunks=await own!.chunks;for(let i=0;i<this.chunks.length&&!this.gone;i+=6){c.lay(this.chunks.slice(i,i+6));await breath()}}
     if(this.settings.sound||this.settings.music)void this.awake?.then(up=>{if(!up||this.ready||this.gone||this.loud)return;this.audio=new AudioContext({latencyHint:"interactive"});return this.audio.suspend()}).catch(()=>{});
     void body.then(()=>progress.set("body",.5));await warm;await body;if(this.gone)return;await c.settle(t);progress.set("body",1);if(this.gone)return;
-    nap=undefined;this.ready=true;performance.mark("port510");this.veil=1.8;this.canvas.closest(".p-stage")?.toggleAttribute("data-hold",true);this.frame(performance.now());this.last=this.cost=0;this.props.ready();this.hud.send();void import("../../../city/coach").then(m=>{this.coach=new m.Coach(this.tips)},()=>{});this.canvas.focus({preventScroll:true});
+    nap=undefined;this.ready=true;performance.mark("port510");this.veil=3.2;this.canvas.closest(".p-stage")?.toggleAttribute("data-hold",true);this.frame(performance.now());this.last=this.cost=0;this.props.ready();this.hud.send();void import("../../../city/coach").then(m=>{this.coach=new m.Coach(this.tips)},()=>{});this.canvas.focus({preventScroll:true});
   }
   visit(at?:string){
     const t=this.town,g=t.game,hut=g.plan.works.find(w=>w.id===at),door=hut&&t.doors.find(d=>d.name===hut.title);
@@ -126,7 +126,7 @@ export class Play {
   size=()=>{if(this.away)return;const w=Math.max(1,this.canvas.clientWidth),h=Math.max(1,this.canvas.clientHeight),r=Math.min(devicePixelRatio||1,this.small?2:3,Math.sqrt(pixels[this.scene.chart.open?Math.min(2,this.quality.level):this.quality.level]*(this.small?.62:1)/(w*h)));this.scene.rank(this.quality.level);this.scene.size(w,h,r)};
   tune(){const s=this.settings,c=this.scene;this.glass.style.setProperty("--size",String([.88,1,1.25][s.text]));this.glass.dataset.bold=String(s.contrast);this.glass.dataset.calm=String(this.calm);c.calm=this.calm;c.talk.size=[.84,1,1.32][s.text];c.talk.bold=s.contrast;Object.assign(c.chart.stamps,marks(s));this.sound?.set({sound:s.sound,music:s.music})}
   // The beach is his at once, but the picture of it stays up until everybody is there, or until he moves.
-  lift(){if(!this.veil)return;this.veil=0;this.canvas.closest(".p-stage")?.removeAttribute("data-hold")}
+  lift(){if(!this.veil)return;this.veil=0;const {crowd}=this.scene;if(crowd)crowd.curtain=false;this.canvas.closest(".p-stage")?.removeAttribute("data-hold")}
   // Sound waits for the first touch, as browsers insist.
   wake=()=>{
     this.lift();    if(this.sound){this.sound.start();return}if(this.loud||!this.settings.sound&&!this.settings.music)return;this.loud=true;
@@ -189,7 +189,7 @@ export class Play {
     // What the glass says is said aloud too, once, and only when the buttons it speaks of have their names.
     const {note,menu,todo}=this.town,word=note?.text??(menu?"":todo.replace(/ \(.*/,""));if(word&&word!==this.told){this.told=word;this.aloud(this.hud.words(word))}
     this.sound?.update(this.town,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},c.hour,t);
-    c.draw(this.town);this.between.restore();if(this.veil&&((this.veil-=t)<=0||this.veil<1.7&&c.whole))this.lift();c.later(performance.now()-begin);
+    c.draw(this.town);this.between.restore();if(this.veil&&((this.veil-=t)<=0||this.veil<3.1&&c.whole))this.lift();c.later(performance.now()-begin);
     const b=c.beat;if(b.strong+b.weak>0){this.rumble(b.strong,b.weak,b.ms);c.beat={strong:0,weak:0,ms:0}}
     this.cost=performance.now()-begin;
     if((this.saved-=t)<=0){this.saved=6;this.keep()}

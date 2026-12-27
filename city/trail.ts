@@ -51,7 +51,9 @@ const entry=(plan:Plan,p:Spot,dry=false)=>{
 // Boats leave the marina by its mouth before they turn for anywhere else.
 export function sail(from:Point,to:Point):Point[]{
   const out:Point[]=[],inside=(p:Point)=>p.x>62&&p.x<172&&p.z>385&&p.z<470;
-  if(inside(from)&&!inside(to)){if(from.z<440&&from.x<150)out.push({x:from.x,z:446});if(from.x<176)out.push({x:182,z:440})}
+  if(inside(from)&&!inside(to)){
+    // Past the yacht that is moored in this berth, on its open side.
+    const free=from.x>88&&from.x<106?100:from.x>110&&from.x<128?122:0;if(free&&from.z<434){if(Math.abs(from.x-free)>3)out.push({x:free,z:from.z+9});out.push({x:free,z:446})}else if(from.z<440&&from.x<150)out.push({x:from.x,z:446});if(from.x<176)out.push({x:182,z:440})}
   if(inside(to)&&!inside(from))out.push({x:182,z:440});
   return [...out,{x:to.x,z:to.z}];
 }

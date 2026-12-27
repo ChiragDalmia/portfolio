@@ -61,6 +61,7 @@ varying vec3 side;varying vec3 where;varying vec3 make;varying vec4 dye;varying 
 #ifdef CLOSE
 // How wet the player is, and how far round the colour wheel the hoodie has been dyed.
 uniform float damp;uniform float hue;varying float above;
+uniform float level;
 #endif
 ${facade}
 float screen(vec2 p){p=floor(p);return fract(p.x*.5+p.y*p.y*.75);}
@@ -140,6 +141,10 @@ void main(){
   extra+=base*key*(1.-cover*smoothstep(0.,.4,gl))*max(0.,dot(v,sunDir))*nv*.12*shut;
   if(night>.02)extra+=night*(base*vec3(.2,.215,.27)*(.45+.55*nv)*(.75+.25*n.y)+(base*.5+.04)*vec3(.26,.36,.56)*rim*rim*rim*(.55+.45*n.y))*shut;
   extra+=base*beams(spot,n);
+#ifdef WADE
+  // What is under the surface is drawn over the water, bluer and fainter with every hand's breadth the light has to go.
+  float under=cameraPosition.y>level?max(0.,level-spot.y)/max(.3,-v.y):0.;lit=(lit+extra)*exp(-under*vec3(1.7,.5,.38));extra=vec3(0.);alpha*=exp(-under*.8)*mix(1.,.8,smoothstep(0.,.08,under));
+#endif
   gl_FragColor=emit(fogged(lit+extra,spot),alpha);
 }`;
 export type Clothes={coat:T.Texture;relief:T.Texture};
@@ -149,10 +154,10 @@ const R=new Float32Array(4);
 const stout=new Uint8Array(count);for(const b of [PELVIS,SPINE,WAIST,CHEST,...THIGH,...CALF])stout[b]=1;
 // Everybody who has the same body: one draw for each level of detail, with every pose in one texture.
 export class Cast {
-  group=new T.Group();meshes:Mesh[]=[];cells:Float32Array;map:T.DataTexture;max:number;fig:Figure;rows:T.InstancedBufferAttribute[]=[];drawn:number[]=[];lists:number[][];used=0;seen=0;uniforms:Record<string,T.IUniform>;material:T.ShaderMaterial;shade:T.ShaderMaterial;
+  group=new T.Group();meshes:Mesh[]=[];cells:Float32Array;map:T.DataTexture;max:number;fig:Figure;rows:T.InstancedBufferAttribute[]=[];drawn:number[]=[];lists:number[][];used=0;seen=0;uniforms:Record<string,T.IUniform>;material:T.ShaderMaterial;shade:T.ShaderMaterial;wade?:T.ShaderMaterial;
   constructor(fig:Figure,light:Light,clothes:Clothes,max:number,fine:boolean){
     this.fig=fig;this.max=max;this.cells=new Float32Array(wide*max*4);this.map=new T.DataTexture(this.cells,wide,max,T.RGBAFormat,T.FloatType);
-    this.uniforms={...light,troupe:{value:this.map},coat:{value:clothes.coat},relief:{value:clothes.relief},damp:{value:0},hue:{value:0}};this.lists=fig.tris.map(()=>[]);
+    this.uniforms={...light,troupe:{value:this.map},coat:{value:clothes.coat},relief:{value:clothes.relief},damp:{value:0},hue:{value:0},level:{value:0}};this.lists=fig.tris.map(()=>[]);
     this.material=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:this.uniforms,defines:{BONES:1,CITY:1,...fine?{SOFT:1}:{},...fig.name==="max"?{CLOSE:1}:{}},side:T.DoubleSide,alphaToCoverage:fig.name==="max"});this.shade=new T.ShaderMaterial({vertexShader:shadowVertex,fragmentShader:shadowFragment,uniforms:this.uniforms,side:T.DoubleSide,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.2,polygonOffsetUnits:2});
     // Shadows and water make do with the second level, which is also the whole crowd's from a few steps away.
     const cheap=fig.tris.length>2?1:0;
@@ -178,7 +183,10 @@ export class Cast {
     this.lists.forEach((l,i)=>{const near=i===(this.lists.length>2?1:0)&&i?this.lists[i-1]:[],a=this.rows[i];let k=0;for(const r of l)a.array[k++]=r;for(const r of near)a.array[k++]=r;if(k)a.needsUpdate=true;this.drawn[i]=l.length;this.meshes[i].geometry.instanceCount=l.length;this.meshes[i].visible=k>0});
     for(const l of this.lists)l.length=0;if(this.used)this.map.needsUpdate=true;this.seen=this.used;this.used=0;
   }
+  // The player in the water is drawn after it. His other paint is made ready while he is still dry.
+  async soak(ready:(root:T.Object3D)=>Promise<void>){const {vertexShader,fragmentShader,uniforms,defines,side}=this.material,m=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,defines:{...defines,WADE:1},side,transparent:true,forceSinglePass:true});await ready(new T.Mesh(this.meshes[0].geometry,m));this.wade=m}
+  into(level?:number){const m=level!==undefined&&this.wade||this.material;if(level!==undefined)this.uniforms.level.value=level;if(this.meshes[0].material!==m)for(const o of this.meshes){o.material=m;o.renderOrder=m===this.wade?2:0}}
   // The same people in better clothes, once those have arrived.
   wear(c:Clothes){this.uniforms.coat.value.dispose();this.uniforms.relief.value.dispose();this.uniforms.coat.value=c.coat;this.uniforms.relief.value=c.relief}
-  dispose(){this.group.removeFromParent();for(const m of this.meshes)m.geometry.dispose();this.material.dispose();this.shade.dispose();this.map.dispose();this.uniforms.coat.value.dispose();this.uniforms.relief.value.dispose()}
+  dispose(){this.group.removeFromParent();for(const m of this.meshes)m.geometry.dispose();this.material.dispose();this.wade?.dispose();this.shade.dispose();this.map.dispose();this.uniforms.coat.value.dispose();this.uniforms.relief.value.dispose()}
 }

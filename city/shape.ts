@@ -63,7 +63,7 @@ export function ground(plan:Plan,sink:Sink){
   const h=plan.heights,Y=(i:number,j:number)=>h[j*nx+i];
   // How far inside the sand a corner lies, in metres and a little uneven. Below nothing it is grass or rock.
   const beaches:number[]=new Array(nx*nz),beach=(i:number,j:number)=>{
-    const x=west+i*cellSize,z=north+j*cellSize;return beaches[j*nx+i]??=Math.max(11-shore(x,z),Math.min(x-49,108-z,z+512),x>330?Math.hypot((x-isle.x)/isle.rx,(z-isle.z)/isle.rz)*90-65:-9)+noise(x,z);
+    const x=west+i*cellSize,z=north+j*cellSize;return beaches[j*nx+i]??=Math.max(Math.min(11-shore(x,z),(5-Y(i,j))*2),Math.min(x-49,108-z,z+512),x>330?Math.hypot((x-isle.x)/isle.rx,(z-isle.z)/isle.rz)*90-65:-9)+noise(x,z);
   };
   // How much bare earth is round a corner, more than grass. The line between the two is drawn through that, so it bends where the squares would step.
   const bare=(i:number,j:number)=>{let n=0;for(let v=-3;v<3;v++)for(let u=-3;u<3;u++){const k=plan.zone[(j+v)*nx+i+u];n+=k===5?1:k?0:-1}return n/18+noise(west+i*cellSize,north+j*cellSize)*.12+.001};
@@ -82,8 +82,8 @@ export function ground(plan:Plan,sink:Sink){
   };
   // How much flatter than rock a corner is, in the metres a square climbs.
   const easy=(i:number,j:number)=>{const [x,y,z]=lean(i,j);return 3.11-(Math.abs(x)+Math.abs(z))/y*cellSize};
-  // At the foot of a hill the earth ends where it gets steep, wherever the yard was marked out.
-  const toe=(i:number,j:number)=>Math.min(bare(i,j),easy(i,j)*.45+noise(west+i*cellSize,north+j*cellSize)*.12);
+  // At the foot of a hill the earth ends where it gets steep, wherever the yard was marked out, and the top is green.
+  const toe=(i:number,j:number)=>Math.min(bare(i,j),(13-Y(i,j))*.1,easy(i,j)*.45+noise(west+i*cellSize,north+j*cellSize)*.12);
   for(let j=0;j<nz-1;j++){
     const z=north+j*cellSize;let from=-1,paint="",skin=0,level=0;
     const flush=(to:number)=>{

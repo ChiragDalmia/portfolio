@@ -4,6 +4,7 @@ import { shore } from "../../../city/land";
 import { first } from "../../../city/pack";
 import { clamp,mix,smooth,wrap } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
+import type { World } from "../../../city/world";
 import { current,fetched,once,picture,take } from "../../../city/transport";
 import type { Caster } from "./daylight";
 import type { Doll } from "./doll";
@@ -36,7 +37,7 @@ const spare=new Pose(),knee=new Pose(),A=new Float32Array(4),B=new Float32Array(
 const {sin,cos,abs,exp,hypot,max,min,PI}=Math;
 export class People {
   group=new T.Group();casters:Caster[]=[];light:Light;small:boolean;fine:boolean;figures=new Map<string,Figure>();casts=new Map<string,Cast>();moves=new Map<string,Move>();press:Press;plain:Press;souls=new Map<string,Soul>();files:Record<string,string>={...first};
-  ready?:(root:T.Object3D)=>Promise<void>;zoom=1;lens=new T.Vector3();asked=new Set<string>();gone=false;frame=0;damp=0;still=0;
+  ready?:(root:T.Object3D)=>Promise<void>;zoom=1;lens=new T.Vector3();asked=new Set<string>();gone=false;frame=0;damp=0;still=0;stood={x:0,z:0};world?:World;
   constructor(scene:T.Scene,light:Light,renderer:T.WebGLRenderer,small:boolean,fine:boolean){this.light=light;this.small=small;this.fine=fine;this.press=new Press(renderer);this.plain=new Press(renderer,"flat");scene.add(this.group)}
   // The player's own body, small, before anything else. The rest of the town follows once the city is open.
   async open(){await Promise.all([this.learn("core"),this.bring("max",1,".s",true)])}
@@ -49,7 +50,7 @@ export class People {
     if(!this.files[name+size+".body"])this.files={...(await current()).people,...first};
     const body=this.files[name+size+".body"],own=name==="max"&&!tiny,lane=own||this.casts.size>6?2:tiny?0:1,cloth=own?undefined:this.clothes(name,this.small?".s":size,tiny,lane);cloth?.catch(()=>{});const fig=readFigure(await(tiny?once(body,k=>fetched(k)):fetched(body,lane))),wear=cloth?await (await cloth)(fig.layers):await this.suit(name,fig.layers);if(this.gone)return;
     // Nobody steps into the picture before their shader is made, or the picture waits for it.
-    const c=new Cast(fig,this.light,wear,copies,this.fine);if(!tiny)await this.ready?.(c.group);if(this.gone){c.dispose();return}this.seat(name,c);
+    const c=new Cast(fig,this.light,wear,copies,this.fine);if(!tiny)await this.ready?.(c.group);if(this.gone){c.dispose();return}this.seat(name,c);if(own&&this.ready)void c.soak(this.ready);
   }
   private seat(name:string,c:Cast){this.drop(name);this.casts.set(name,c);this.figures.set(name,c.fig);this.group.add(c.group);this.casters.push(...c.meshes as unknown as Caster[])}
   private drop(name:string){const c=this.casts.get(name);if(!c)return;const gone=new Set<unknown>(c.meshes);this.casters=this.casters.filter(o=>!gone.has(o));c.dispose();this.casts.delete(name)}
@@ -64,7 +65,7 @@ export class People {
     b.soak=g.state==="swim"?b.soak+dt:0;const sunk=g.state==="swim"&&!!b.doll&&b.soak<(hypot(g.vx,g.vz)>2.4&&b.soak>.5?.8:1.4),low=g.state==="down"||g.state==="tumble",rest=low&&!sunk&&!g.sea&&g.ground&&(g.stun??9)<wake&&hypot(g.vx,g.vz)<1.8,down=low&&!rest||sunk;
     if(down&&late.Doll){
       if(!b.doll){const v=hypot(g.vx,g.vy,g.vz);b.hurt=max(clamp((v-2)/13),clamp(((g.stun??0)-1.8)/2));b.ache=b.veer=0;b.doll=new late.Doll(b.out,was.x,was.y,was.z,was.yaw,size,g.vx,g.vy,g.vz,clamp(go*.17,0,2)+.6,b.seed)}
-      b.doll.step(dt,(x,z,y)=>floor(x,z,y),g,sunk||g.sea);b.doll.dress(p,joints,g.x,g.y,g.z,g.yaw,size);this.face(b,g,dt,t,near,!sunk);for(let i=52;i<64;i++)p.link(i,joints);
+      b.doll.step(dt,(x,z,y)=>floor(x,z,y),g,sunk||g.sea,(x,z,r,y)=>this.world?.hit(x,z,r,y,.05,0));b.doll.dress(p,joints,g.x,g.y,g.z,g.yaw,size);this.face(b,g,dt,t,near,!sunk);for(let i=52;i<64;i++)p.link(i,joints);
       b.out.copy(p);b.out.w.set(p.w);b.out.p.set(p.p);b.rise=sunk?0:1;b.key="down";Object.assign(was,{x:g.x,y:g.y,z:g.z,yaw:g.yaw});this.stand(b,g.yaw);return;
     }
     if(b.doll){
@@ -343,7 +344,7 @@ export class People {
     // Against a wall he goes nowhere, so his legs do not either.
     const go=hypot(h.vx,h.vz),real=h.state==="foot"&&go>.4?clamp(game.pace/go):1;
     // Left standing, he looks about, stretches or scratches his head now and then. The first step ends it.
-    this.still=h.state==="foot"&&go<.1&&h.ground&&!h.clip&&!h.swing&&!h.stun&&!hold&&!calm&&game.zip.said<game.time?this.still+dt:0;const turn=(this.still-7)/11,spare=turn>0&&turn%1<.36&&!game.world.hit(h.x,h.z,.85,h.y+.4,1.2,0)?["look","stretch","scratch"][Math.floor(turn)%3]:undefined;
+    this.still=h.state==="foot"&&go<.1&&h.ground&&!h.clip&&!h.swing&&!h.stun&&!hold&&!calm&&game.zip.said<game.time&&hypot(h.x-this.stood.x,h.z-this.stood.z)<1?this.still+dt:0;this.stood={x:h.x,z:h.z};const turn=(this.still-7)/11,spare=turn>0&&turn%1<.36&&!game.world.hit(h.x,h.z,.85,h.y+.4,1.2,0)?["look","scratch","look","stretch"][Math.floor(turn)%4]:undefined;
     // Whatever goes past him close by and fast gets a look, and so does whoever speaks to him.
     let look:Spot|undefined,best=9;for(const c of game.cars){const d=hypot(c.x-h.x,c.z-h.z),v=hypot(c.vx,c.vz);if(v>4&&d<best){best=d;look=c}}for(const a of game.actors)if(a.said>game.time){const d=hypot(a.x-h.x,a.z-h.z);if(d<4&&d<best){best=d;look={x:a.x,y:a.y+1.6,z:a.z}}}if(look&&h.state==="foot")eyed.set(look.x,look.y+(best<4?.2:.9),look.z);
     // After a crash or a bad fall it takes him a while to walk it off.

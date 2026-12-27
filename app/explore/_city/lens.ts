@@ -122,6 +122,8 @@ export class Lens {
     if(this.still||Math.hypot(tx-this.ax,tz-this.az)>40){this.ax=tx;this.ay=ty;this.az=tz;this.still=false;this.gap=1}
     this.ax+=(tx-this.ax)*quick;this.ay+=(ty-this.ay)*soft;this.az+=(tz-this.az)*quick;
     const dx=h.x-this.ax,dz=h.z-this.az,off=Math.hypot(dx,dz),most=kind==="foot"?1:1.5;if(off>most){this.ax+=dx*(1-most/off);this.az+=dz*(1-most/off)}
+    // It never watches from inside a wall that he has just been thrown against.
+    if(kind==="foot"&&!indoors){const o=game.world.hit(this.ax,this.az,.3,this.ay-.2,.4,0);if(o&&o.depth<1.4){this.ax+=o.nx*o.depth;this.az+=o.nz*o.depth}}
     // With the hill or a ramp rising behind him, it looks down along the slope. Otherwise it would stand on the slope and look out over his head.
     const w=game.world;if(!indoors){let steep=-1,g=h.y;for(let i=1;i<5;i++){const d=this.far*i/4;g=w.floor(this.ax-Math.sin(this.yaw)*d,this.az-Math.cos(this.yaw)*d,g+this.far*.2,0);steep=Math.max(steep,Math.atan2(g+.6-this.ay-.35,d))}if(steep>this.pitch)this.pitch+=(Math.min(steep,.9)-this.pitch)*(cut?1:1-Math.exp(-dt*5))}
     if(this.low){this.fell=true;const down=mix(.32,.6,narrow);if(this.pitch<down)this.pitch+=(down-this.pitch)*(cut?1:1-Math.exp(-dt*3.5))}

@@ -24,10 +24,13 @@ const box=(x:number,z:number,b:typeof basin)=>{
 // Metres to the waterline. Positive is dry land.
 export function shore(x:number,z:number){
   let main=Math.min(coast(z)-x,box(x,z,basin));if(main>570-z)main=Math.min(main,578+8*Math.sin(x*.03)-z);
+  // The hills to the north and the west have a sea behind them too.
+  if(main>back(x,z))main=back(x,z);
   // Far from the key its own edge cannot matter, and most points are.
   const u=(x-isle.x)/isle.rx,v=(z-isle.z)/isle.rz;
   return (1-Math.max(Math.abs(u),Math.abs(v)))*isle.rx<=main?main:Math.max(main,(1-Math.hypot(u,v))*isle.rx);
 }
+const back=(x:number,z:number)=>Math.min(z+613+4*Math.sin(x*.05),x+513+4*Math.sin(z*.045+1));
 const wave=(x:number,z:number)=>Math.sin(x*.043+z*.021)*.5+Math.sin(z*.057-x*.018+2)*.5;
 export function rawHeight(x:number,z:number){
   const d=shore(x,z);
@@ -37,8 +40,8 @@ export function rawHeight(x:number,z:number){
   const h=Math.sqrt((x-hill.x)**2+((z-hill.z)*1.04)**2)/hill.r;
   if(h<1)y+=(hill.top-street)*smooth((1-h)/.72);
   // Ridges close the city off to the north and the west.
-  const edge=x>=84||x>-438&&z>-565?0:Math.max(-452-x-14*Math.sin(z*.013),(-574-z)*1.2-10*Math.sin(x*.017));
-  if(edge>0)y+=Math.min(74,edge*1.25*(1+.25*wave(x,z)))*(z>470?clamp((575-z)/90):1)*smooth((84-x)/150);
+  const edge=x>=84||x>-436&&z>-563?0:Math.max(-448-x-10*Math.sin(z*.013),-571-z-7*Math.sin(x*.017));
+  if(edge>0)y+=Math.min(74,edge*2*(1+.2*wave(x,z)),d*3)*(z>470?clamp((575-z)/90):1)*smooth((84-x)/150);
   if(x>300){
     y+=2.2*smooth(d/40);
     y+=5.5*smooth(1-Math.hypot(x-430,z-66)/34);

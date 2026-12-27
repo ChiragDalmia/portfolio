@@ -127,8 +127,8 @@ export class Vehicles {
     let frame=this.frames.get(c.id);if(!frame)this.frames.set(c.id,frame={at:new T.Matrix4(),steer:0,near:d,door:0});
     const pivot=spec.kind==="plane"?1.5:0;
     frame.at.compose(v.set(c.x,c.y+bob+heave+s.rest+(c.wheel?Math.max(0,Math.sin(-c.pitch))*.6:0)+pivot,c.z),q.setFromEuler(e.set(c.pitch-dive+chop+s.nose,c.yaw,sway+s.lay+(calm?0:idle*Math.sin(time*1.1+c.home.z)*.035),"YXZ")),one);if(pivot)frame.at.multiply(n.makeTranslation(0,-pivot,0));
-    // A bus he leans against makes room for the lens that would be in it, with everybody on board.
-    const px=this.eyed.x-c.x,pz=this.eyed.z-c.z,sa=Math.sin(c.yaw),ca=Math.cos(c.yaw),within=!own&&spec.tall>1.9&&spec.kind!=="plane"&&this.eyed.y>c.y-.5&&this.eyed.y<c.y+spec.tall+.3&&Math.abs(px*ca-pz*sa)<spec.r+.3&&Math.abs(px*sa+pz*ca)<spec.spots[spec.spots.length-1]+spec.r+.3;
+    // A bus he leans against makes room for the lens that would be in it, with everybody on board. So does a plane, and a wreck, whose wings hang any way they like, from further off.
+    const px=this.eyed.x-c.x,pz=this.eyed.z-c.z,sa=Math.sin(c.yaw),ca=Math.cos(c.yaw),wings=spec.kind==="plane",room=wings?c.wing?.dead?1.6:.5:.3,within=!own&&spec.tall>1.9&&this.eyed.y>c.y-.5&&this.eyed.y<c.y+spec.tall+Math.min(room,2)&&Math.abs(px*ca-pz*sa)<spec.r+room&&Math.abs(px*sa+pz*ca)<spec.spots[spec.spots.length-1]+spec.r+room+(wings?1:0);
     s.gone=cut?+within:clamp(s.gone+(within?1:-1)*this.wall/.16);
     Object.assign(frame,{steer,mount:s.gone>.5?undefined:mount,near:d,lost:c.wing?.dead?c.wing.lost:0,pivot:undefined,turn:undefined});
     // Only the door on his side swings, and it follows him in and out.
