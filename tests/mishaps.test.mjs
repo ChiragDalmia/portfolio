@@ -146,3 +146,11 @@ test("the school's car is sent for on the way to its door, not when he is alread
   const town=new Town(plan([{id:"wkt",title:"Safe Enough"}]),{}),g=town.game,b=new Bot(town),d=town.doors.find(o=>o.kind==="school");put(g,{x:d.x+300,z:d.z});assert.ok(!town.school.soon);put(g,{x:d.x+40,z:d.z});assert.ok(town.school.soon);
   town.enter(d);assert.ok(town.school.soon);town.school.drive();b.wait(.2);assert.equal(town.save().ride,undefined,"he drives the school's car out into the street");assert.ok(town.school.soon&&g.riding.model==="hatch");
 });
+test("a car that rolls into the sea goes under and is not seen floating",()=>{
+  const {g,bot}=open(),c=g.car("sinker","coupe",130,-420,Math.PI/2,"#d8433c");put(g,{x:92,z:-420});g.put(c,132,-420,Math.PI/2,0);c.vx=9;let low=9;for(let i=0;i<60*8;i++){bot.step();if(c.sunk)low=Math.min(low,c.y)}
+  assert.ok(low<-1.2,`only ${low.toFixed(2)}`);
+});
+test("whoever stands in a pool can walk out of it on every side",()=>{
+  const pools=city.blocks.filter(b=>b.kind==="pool");assert.ok(pools.length);
+  for(const p of pools.slice(0,6))for(let i=0;i<4;i++){const {g,bot}=open(),view=p.yaw+i*Math.PI/2;g.actors=g.actors.filter(a=>g.named.has(a.id));put(g,{x:p.x,z:p.z});const from=g.hero.y;let out=false;for(let k=0;k<60*14&&!out;k++){bot.step({y:1,view,jump:k%50>42});out=gap(g.hero,p)>Math.hypot(p.w,p.d)/2||g.hero.y>from+.5}assert.ok(out,`held in the pool at ${p.x.toFixed()},${p.z.toFixed()} facing ${i}`)}
+});

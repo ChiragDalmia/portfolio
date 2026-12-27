@@ -26,7 +26,9 @@ test("a jet-ski run ends when you step off, and leaves the buoys standing",()=>{
 test("the ring is yours to box in and Nana only ducks",()=>{
   const {g,p,run}=make(),h=g.hero;Object.assign(h,{x:canvas.x-9,z:canvas.z,y:1.2,state:"foot"});for(let i=0;i<60*4&&!p.now;i++)run(1/60,()=>({y:1,view:Math.PI/2,jump:i%50>30}));assert.equal(p.now,"box","no way in");
   let touched=0;for(let i=0;i<60*12;i++){const f=p.foe;g.step(dt,{...idle,view:Math.atan2(f.x-h.x,f.z-h.z),y:Math.hypot(f.x-h.x,f.z-h.z)>1.2?1:0,act:i%26<2});p.update(dt);touched+=g.events.filter(e=>(e.kind==="punch"||e.kind==="hit")&&e.who&&e.who!=="zip"&&Math.hypot(e.x-h.x,e.z-h.z)<.1).length;g.events.length=0;assert.equal(h.stun,0)}
-  assert.ok(p.score>2,"landed "+p.score);assert.equal(touched,0);assert.equal(p.cops.length,0);Object.assign(h,{x:100,z:-150,state:"foot"});run(.2);assert.equal(p.now,"");
+  assert.ok(p.score>2,"landed "+p.score);assert.equal(touched,0);
+  // One pad, one hit: it takes no second fist, and it stays up until the first has landed.
+  for(let i=0;i<600&&!p.open;i++)run(dt);assert.ok(p.open);const had=p.score,f=p.foe,pad=p.pad;h.yaw=Math.atan2(f.x-h.x,f.z-h.z);g.events.push({kind:"punch",what:"pads",x:h.x,z:h.z},{kind:"punch",what:"pads",x:h.x,z:h.z});p.update(dt);assert.equal(p.score,had+1);assert.ok(!p.open&&Math.abs(pad.show)>.2);assert.equal(p.cops.length,0);Object.assign(h,{x:100,z:-150,state:"foot"});run(.2);assert.equal(p.now,"");
 });
 test("between jobs a sky ring pays, and nothing with a clock starts",()=>{
   const {g,p}=make(),free=(s,f=()=>idle)=>{for(let i=0;i<s*60;i++){g.step(dt,{...idle,...f(i)});p.update(dt,true);assert.ok(p.now!=="flat"&&p.now!=="buoy"&&!p.cops.length);g.events.length=0}};
