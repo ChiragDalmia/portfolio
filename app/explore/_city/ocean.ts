@@ -125,6 +125,8 @@ void main(){
   vec2 q=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p*(.16+.3*fract(w.z*.37));
   float crest=smoothstep(.5,.62,w.y)*smoothstep(.86,.7,w.y)*w.w,trail=smoothstep(.04,.56,w.y)*step(w.y,.62)*w.w*smoothstep(.34,.66,torn)*(.25+.75*gaps),wash=smoothstep(-5.5,-.4,s+(torn-.5)*4.)*(.3+.5*gaps),thick=max(crest*1.5,trail*.8);
   float foam=max(lace(q,min(thick,1.)),lace(vec2(p.x*.24,p.y*.38)+b*.1,wash))*(.66+.5*texture2D(grain,p*2.3+b*.1).r);
+  // It thins to lace before the sand cuts the water off in a straight line.
+  foam*=smoothstep(.1,-1.9,s+(texture2D(grain,p*.31).r+texture2D(grain,p*.09).r-1.)*3.2);
   // Out at sea a crest that grows too steep tips over, and drags its foam down its back.
   float caps=0.;for(int i=1;i<4;i++){
     vec4 g=runs[i];float z=float(i),y=g.z*dot(g.xy,p)-sqrt(9.81*g.z)*.9*t+1.1*sin(dot(p,vec2(-g.y,g.x))*(.021+.009*z)+z*2.),age=fract((1.75-y)/6.2832),spot=texture2D(grain,p*(.0085+.004*z)+vec2(t*.0021,z*.37)).r+.25*(texture2D(grain,p*.05+z*.21).g-.5);

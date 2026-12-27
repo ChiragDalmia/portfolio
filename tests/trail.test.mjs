@@ -55,3 +55,7 @@ test("the arrows lead a walker through the freight yard, cheaply, and without a 
   assert.ok(r.most<2000&&r.mean<600,`${r.most} looks in one step, ${r.mean.toFixed()} on average`);assert.ok(r.asked<1.6&&!r.jumps,`${r.asked.toFixed(2)} searches a second, ${r.jumps} turns on the spot`);
   r.paths.forEach((d,i)=>assert.ok(d<before[i]+1.5,`${d.toFixed()} m instead of ${before[i]}`));
 });
+test("a taxi for the beach goes by road and leaves it only at the end, and a buggy already on the sand may stay there",()=>{
+  const p=plan(),sand=(from,to)=>{const w=route(p,{x:from[0],z:from[1],y:1.2,ride:"taxi"},{x:to[0],z:to[1]});return w.filter(q=>q.x>60).length/w.length};
+  assert.ok(sand([16,-250],[122,211])<.35,"the taxi is led along the beach");assert.ok(sand([84,-300],[100,-60])>.9,"the buggy is led off the beach and back");
+});

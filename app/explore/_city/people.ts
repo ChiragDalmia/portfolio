@@ -141,7 +141,7 @@ export class People {
     const shut=out?.9:max(b.rise>.15?.45:0,1-abs(b.blink*2-1)*1.15),wander=.012*sin(t*3.1+b.seed)+.008*sin(t*7.7),x=b.eye+wander,y=b.up;
     b.talk+=((g.says?1:0)-b.talk)*min(1,dt*9);const say=b.talk*(.5+.5*sin(t*11.3))*(.55+.45*sin(t*6.1+1))*(.6+.4*sin(t*2.3)),joy=g.clip==="laugh"||g.clip==="cheer"||g.clip==="wave"||g.clip==="dance"?1:g.state==="fight"||g.swing>0||b.ache>.2?-.9:.12;b.mood+=(joy-b.mood)*min(1,dt*5);
     for(const s of [0,1]){p.set(EYE[s],y,x,0);p.set(LIDT[s],-y*.45+shut*.62-.03*max(0,b.mood),-x*.8,0);p.set(LIDB[s],-y*.7-shut*.16-.1*max(0,b.mood),-x*.9,0);p.set(CORNER[s],0,0,0);p.set(BROW[s],-.05*b.mood-.05*b.talk*sin(t*1.9),0,0)}
-    p.set(JAW,(b.cast==="max"?.03+.09*say:.15*say)+.1*max(0,b.mood-.5)+(out?.08:0));p.set(LIP,-.03*say);
+    p.set(JAW,(b.cast==="max"?.03+.09*say:.11*say)+.1*max(0,b.mood-.5)+(out?.08:0));p.set(LIP,-.03*say);
   }
   // Two legs that cross in the air, arms that keep the balance, and everything reaching for the ground at the end.
   private leap(p:Pose,b:Soul,g:Going,t:number){

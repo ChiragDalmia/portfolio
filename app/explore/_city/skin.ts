@@ -90,7 +90,7 @@ void main(){
   if(hue>0.&&above>.5&&layer<.5){vec3 k=vec3(.57735);float a=cos(hue),b=sin(hue),l=dot(paint,vec3(.3,.59,.11));vec3 to=max(vec3(0.),paint*a+cross(k,paint)*b+k*dot(k,paint)*(1.-a));to*=mix(1.,l/max(.02,dot(to,vec3(.3,.59,.11))),.7);paint=mix(paint,min(to,vec3(1.)),1.-c.a);}
 #endif
   vec3 base=pow(paint,vec3(2.2)),deep=base;float shine=r.r,rough=mix(mix(.86,.62,shine),mix(.56,.4,shine),skin);
-  if(eye){rough=.1;base*=.8;}if(mouth){rough=.3;base*=.35;}if(hair>.5)rough=loose||plain?1.:.62;
+  if(eye){rough=.1;base*=.8;}if(mouth){rough=.3;base*=vec3(.74,.6,.54);}if(hair>.5)rough=loose||plain?1.:.62;
   if(wet>.01){rough=mix(rough,.32,wet*.6*(1.-hair));base*=1.-.35*wet*(1.-skin);}
 #ifdef CLOSE
   if(damp>.01&&plain){float cloth=(1.-skin)*(1.-hair);base*=1.-damp*(.62*cloth+.55*hair);rough=mix(rough,mix(.5,.26,skin),damp*(1.-.4*cloth)*(1.-hair));shine=mix(shine,1.6,damp*skin);}

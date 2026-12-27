@@ -96,7 +96,8 @@ export class Hud {
     this.put(this.tipText,tip?.text??"");this.show(this.tip,!!tip);flag("ring",ring&&!s);
     if(line!==this.heard){this.heard=line;this.since=now;if(line){const px=17*(parseFloat(root.style.getPropertyValue("--size"))||1);this.parts=deal(line.text,Math.floor((Math.min(35,(root.clientWidth-60)/px)/.52)*1.8-line.name.length));this.put(this.who,line.name);this.dial(this.line,"--hue",hues[line.who]??[...line.who].reduce((a,c)=>a*3+c.charCodeAt(0),0)%360)}}
     if(line)this.put(this.said,this.parts[piece(this.parts,(now-this.since)/Math.max(.1,line.until-this.since))]);
-    this.show(this.line,!!line&&captions&&!town.menu);
+    // The count is on the screen already, as big as it gets.
+    this.show(this.line,!!line&&captions&&!town.menu&&!((missions.count??-1)>=0));
     // When everything hangs on the one button, it is the big yellow one and has the corner to itself.
     const b=town.bowl,drop=falling(g),only=drop||this.air&&town.todo.includes("{hop}");flag("only",only);this.put(this.hop,b?"Leave":drop?"Parachute":h.state==="chute"?"Cut loose":c?this.air&&!c.ground?"Jump out":kind==="bike"||c.model==="jetski"?"Get off":"Get out":h.state==="swim"?g.ledge()===undefined?"":"Climb":"Jump");
     this.put(this.hit,b?"Throw":only||h.state==="chute"||h.state==="swim"&&!p?"":p?"Do it":this.air?"":kind==="boat"?"Hop":c?"Drift":"Hit");

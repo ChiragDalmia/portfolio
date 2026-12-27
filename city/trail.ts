@@ -196,7 +196,7 @@ export class Trail {
 }
 export function roads(plan:Plan,from:Spot,to:Spot,round=false):Spot[]{
   // On wheels the sand is a way only for whoever starts there or has to be there: people lie on it.
-  const dry=!!from.ride,sandy=(p:Spot)=>ways(plan).some(t=>t.way.id==="sand"&&t.length>300&&nearestAlong(t,p,14).d<14),there=dry&&sandy(to);
+  const dry=!!from.ride,sandy=(p:Spot)=>ways(plan).some(t=>t.way.id==="sand"&&t.length>300&&nearestAlong(t,p,14).d<14),there=dry&&sandy(to),beach=there&&sandy(from);
   work+=100;const straight=Math.hypot(from.x-to.x,from.z-to.z),a=entry(plan,from,dry&&!there&&!sandy(from)),b=entry(plan,to,dry&&!there);
   if(!round&&(straight<45||a.d+b.d>straight))return [{x:to.x,z:to.z}];
   const {at,links}=net(plan),out:Spot[]=[],shut=(t:Track,s0:number,s1:number)=>from.ride===""&&cut(t,s0,s1);
@@ -207,7 +207,7 @@ export function roads(plan:Plan,from:Spot,to:Spot,round=false):Spot[]{
   for(;;){
     let u=-1;for(let i=0;i<cost.length;i++)if(!done.has(i)&&cost[i]<(u<0?Infinity:cost[u]))u=i;
     if(u<0)break;done.add(u);
-    for(const l of links[u]){const d=cost[u]+l.d*(dry&&!there&&l.t.way.id==="sand"?9:1);if(d<cost[l.b]&&!shut(l.t,l.from,l.to)){cost[l.b]=d;via[l.b]=l}}
+    for(const l of links[u]){const d=cost[u]+l.d*(dry&&!beach&&l.t.way.id==="sand"?there?4:9:1);if(d<cost[l.b]&&!shut(l.t,l.from,l.to)){cost[l.b]=d;via[l.b]=l}}
   }
   const end=stop.filter(s=>cost[s.n]<Infinity).reduce<typeof stop[0]|undefined>((m,s)=>m&&cost[m.n]+m.d<=cost[s.n]+s.d?m:s,undefined);
   if(a.t===b.t&&!shut(a.t,a.s,b.s)&&Math.abs(a.s-b.s)<=(end?cost[end.n]+end.d:Infinity))lay(a.t,a.s,b.s);
