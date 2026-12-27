@@ -7,7 +7,7 @@ import { specs } from "./ride.ts";
 import type { Air } from "./sky.ts";
 import { clamp,type Point } from "./spatial.ts";
 import type { Spot,Town } from "./town.ts";
-import { Trail } from "./trail.ts";
+import type { Trail } from "./trail.ts";
 
 // Work he can take or leave. Somebody in the street asks for something, says so while he gets on with it, and pays when it is done.
 // Nothing here ever holds him still, moves the camera or stops the city. Getting it wrong costs him one press of the same button.
@@ -51,19 +51,22 @@ export const residents:Record<string,[name:string,kind:string,x:number,z:number,
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 // As long as it takes to read.
 export const length=(text:string)=>clamp(.9+text.length*.052,1.5,6);
+// The arrows on the road come a moment after the city opens.
+export const maps:{Trail?:typeof Trail}={};
 export class Missions {
   town:Town;game:Game;pack:Hunt;now?:Mission;step=0;n:Record<string,number>={};time=0;lost?:{mission:Mission;step:number;until:number};done:Set<string>;
   chasers:Vehicle[]=[];extras=new Set<string>();fleet=new Set<string>();heat=0;serial=0;
   // The one the marker points at, and whether the arrows on the road lead there.
-  near?:Mission;led=false;asked=0;trail:Trail;road:Line=[];
+  near?:Mission;led=false;asked=0;trail={path:[],kind:""} as unknown as Trail;ways=false;road:Line=[];
   queue:{who:string;text:string;at:number}[]=[];line?:{who:string;name:string;text:string;until:number};free=0;told:Record<string,number>={};
   constructor(town:Town,done:string[]=[]){
     const g=this.game=(this.town=town).game;this.pack=new Hunt(g);this.done=new Set(done);g.flow.trail=()=>this.way();g.named=new Set(Object.keys(residents));
     for(const [id,[name,kind,x,z,yaw]] of Object.entries(residents)){const a=g.person(id,name,kind,x,z,yaw);Object.assign(a,{fixed:true,state:"still",floor:undefined,look:yaw});g.actors.push(a)}
     // Duke's two drivers wait at the wheel, race or no race.
     for(const id of ["rival-a","rival-b"]){const c=g.vehicle(id);if(c)c.driver="goon"}
-    this.trail=new Trail(g.plan);this.find();
+    this.map();this.find();
   }
+  map(){if(!this.ways&&maps.Trail){this.ways=true;this.trail=new maps.Trail(this.game.plan)}}
   get at(){return this.now?.steps[this.step]}
   get goal():Place|undefined{return this.now?this.at?.goal?.(this):this.led&&this.near?this.spot(this.near):undefined}
   get todo(){const t=this.at?.todo;return typeof t==="function"?t(this):t??""}
@@ -171,7 +174,7 @@ export class Missions {
   }
   drop(){if(this.now){this.end();this.town.tell("Dropped. It is there whenever you want it.",3)}}
   update(dt:number){
-    const g=this.game;this.trail.step(g.plan,g.hero,g.city?undefined:this.town.goal,g.riding?specs[g.riding.model].kind:"foot",g.time,g.cars);this.speak();if(this.out.length)this.doors();
+    const g=this.game;this.map();this.trail.step?.(g.plan,g.hero,g.city?undefined:this.town.goal,g.riding?specs[g.riding.model].kind:"foot",g.time,g.cars);this.speak();if(this.out.length)this.doors();
     if(this.lost&&g.time>this.lost.until)this.lost=undefined;if(g.tick%30===0){if(!this.now){this.tidy();this.find()}}
     const s=this.at;if(!s||g.city)return;this.time+=dt;const r=s.tick?.(this,g,dt);if(typeof r==="string")this.lose(r);else if(r){this.step++;if(this.step<this.now!.steps.length)this.begin();else this.win()}
   }
@@ -183,7 +186,7 @@ export class Missions {
   }
   // The way he is going, so that nobody is put down on it.
   way():number[][]{
-    const {trail,game:g}=this;if(!trail.goal)trail.step(g.plan,g.hero,g.city?undefined:this.town.goal,g.riding?specs[g.riding.model].kind:"foot",g.time,g.cars);
+    const {trail,game:g}=this;if(!trail.goal)trail.step?.(g.plan,g.hero,g.city?undefined:this.town.goal,g.riding?specs[g.riding.model].kind:"foot",g.time,g.cars);
     return trail.kind==="plane"||!trail.path.length?[]:[g.hero,...trail.path].map(p=>[p.x,p.z]);
   }
 }

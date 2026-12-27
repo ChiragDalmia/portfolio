@@ -90,7 +90,7 @@ export class Games {
     }
   }
   // Pad work: thirty seconds with Mrs. Gupta. She plants her feet, shows him a pad and takes it away again. Nobody is ever hit.
-  get open(){const p=this.pad;return this.now==="box"&&this.time>=p.up&&this.time<p.off}
+  get open(){const p=this.pad;return this.now==="box"&&this.time>=p.up&&this.time<p.off&&p.land<p.up}
   box(){beat.box?.call(this)}
   // The round is over. She stays in the ring, where she lives.
   bow(){const f=this.foe,h=this.game.hero;if(!f)return;Object.assign(f,{role:undefined,state:"still",fixed:true,clip:undefined,goal:undefined,home:{x:f.x,z:f.z}});h.clip=undefined;this.foe=undefined}

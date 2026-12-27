@@ -14,7 +14,7 @@ beat.box=function(){
   this.show(this.score+"  "+Math.ceil(left),.4);
   // Only a pad that is up counts. Anything else is air, and air costs breath.
   const miss=()=>{p.wind-=.42;if(p.wind<0){p.wind=.5;p.puff=t+1.7}};
-  for(const e of g.events)if(e.kind==="punch"&&e.what==="pads"){if(this.open){this.score++;p.off=t;p.show*=.5;p.land=t}else{e.kind="swing";e.what=undefined;miss()}}else if(e.kind==="swing"&&e.x===h.x)miss();
+  for(const e of g.events)if(e.kind==="punch"&&e.what==="pads"){if(this.open){this.score++;p.off=t+.38;p.land=t}else{e.kind="swing";e.what=undefined;miss()}}else if(e.kind==="swing"&&e.x===h.x)miss();
   p.wind=Math.min(1,p.wind+.0028);h.clip=t<p.puff?"bow":undefined;if(t<p.puff)g.acted=true;
   if(t>=p.off){
     // Three where she stands, then somewhere else, and every second time it is a step too far to reach from here.
@@ -25,7 +25,9 @@ beat.box=function(){
   const l=gap(f,h)||1,ux=(f.x-h.x)/l,uz=(f.z-h.z)/l;if(h.swing>0&&t-p.land<.3&&l>1.15){h.x+=ux*(l-1.15)*.35;h.z+=uz*(l-1.15)*.35}
   if(l<1.05){f.x=clamp(f.x+ux*(1.05-l),w.x-3.6,w.x+3.6);f.z=clamp(f.z+uz*(1.05-l),w.z-3.6,w.z+3.6)}
   if(f.goal&&(t>=p.up||gap(f,f.goal)<1.25)){f.goal=undefined;f.state="still"}
-  f.clip="pads";if(!f.goal)f.yaw+=wrap(angle(f,h)-f.yaw)*.2;p.show+=((this.open?p.side:0)-p.show)*.3;
+  f.clip="pads";if(!f.goal)f.yaw+=wrap(angle(f,h)-f.yaw)*.2;
+  // The pad stays up until the fist has landed on it, and gives a little when it does.
+  const since=t-p.land;p.show+=((this.open||since<.3?p.side*(since>.1&&since<.2?.72:1):0)-p.show)*.3;
   // He squares up to her while his feet are still.
   if(Math.hypot(h.vx,h.vz)<1)h.yaw+=wrap(angle(h,f)-h.yaw)*.18;
 };

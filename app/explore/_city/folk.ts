@@ -170,7 +170,9 @@ export class Crowd {
       case "chat":return a.pal&&a.pal.said>a.said?"listen":"talk";
     }
     if(go>.4)return h%7===0?"phone":undefined;
-    const l=(habits[a.kind]??" look ").split(" "),turn=Math.floor((time+b.seed*7)/8.5);return l[hash(a.id+turn)%l.length]||undefined;
+    const l=(habits[a.kind]??" look ").split(" "),turn=Math.floor((time+b.seed*7)/8.5);const does=l[hash(a.id+turn)%l.length]||undefined;
+    // Whoever stands behind a counter has put the phone away.
+    return a.id.startsWith("clerk")&&(does==="phone"||does==="text")?"listen":does;
   }
   // Nobody holds an umbrella up under a roof or a parasol.
   private sheltered(a:{x:number;y:number;z:number},b:Soul,{game}:Town,time:number){

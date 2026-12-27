@@ -103,7 +103,7 @@ void main(){
   float clear=1.;
   #ifdef COAST
     float foam=smoothstep(.5,.75,texture2D(grain,p*.31+b*.2).g+.35*smoothstep(2.6,0.,abs(s+1.8+a.x*6.)));
-    foam*=smoothstep(-6.,-2.,s);c=mix(c,(key*shade*.6+skyTop)*.74,foam*.8);clear=max(foam,smoothstep(.2,-4.6,s));
+    foam*=smoothstep(-6.,-2.,s)*smoothstep(-.3,-2.2,s+a.x*7.);c=mix(c,(key*shade*.6+skyTop)*.74,foam*.8);clear=max(foam,smoothstep(.2,-4.6,s));
   #endif
   gl_FragColor=emit(fogged(c,world),clear);
 }

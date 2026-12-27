@@ -79,6 +79,7 @@ export class Play {
       tune:this.station,settings:()=>this.settings,live:()=>this.ready&&!this.gone&&!this.leaving,riding:()=>{const c=this.game.riding;return c&&specs[c.model].kind},room:()=>this.town.room?.door.id,offered:()=>!!this.game.prompt,panel:()=>!!this.town.menu,menu:this.pick,view:()=>this.scene.lens.yaw,reading:()=>this.scene.chart.open,
       look:(x,y)=>this.scene.lens.look(x,y),map:this.map,job:this.work,aim:(x,y)=>this.aim(()=>this.scene.chart.aim(x,y)),nudge:(x,y)=>this.aim(()=>this.scene.chart.nudge(x,y)),spread:(dx,dy,by=1,x=this.scene.chart.spot.x,y=this.scene.chart.spot.y)=>{const c=this.scene.chart;if(by===1&&c.zoom===1)return false;c.spread(dx,dy,by,x,y);return true},turn:n=>this.aim(()=>this.scene.chart.turn(n)),off:()=>this.scene.chart.away,press:this.press,wake:this.wake,
     });
+    this.scene.chart.keys=k=>this.controls.label(k);
     this.hud=new Hud(this.glass,{key:k=>this.controls.label(k),hold:(k,on)=>{if(on)this.wake();this.controls.hold(k,on)},wing:()=>this.controls.wing,pin:()=>this.scene.chart.pin,thumb:()=>this.controls.thumb,map:()=>this.map(),job:this.work,tune:this.station,dial:()=>this.sound?.dial??"",turn:open=>{this.controls.free(open);if(!open)this.canvas.focus({preventScroll:true})},cue:name=>this.sound?.cue(name)});
     this.sketch();const o={signal:this.off.signal};this.back();
     // What the card forgot is let go of while it is still forgotten. Afterwards nothing would know whose it was.

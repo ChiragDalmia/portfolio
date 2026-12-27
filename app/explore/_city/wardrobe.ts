@@ -77,5 +77,5 @@ export class Wardrobe {
 // The dyes for one look on one body: how much brighter or darker each colour has to be than what is under it, and how bright a shirt is left alone.
 export function mixed(w:Look,tone:readonly number[]=[.4,.3,.2]):number[]|undefined{
   if(!w.inks.some(Boolean))return;const out=Array<number>(11).fill(0);
-  w.inks.forEach((c,i)=>{if(!c)return;const l=Math.max(.05,tone[i]),k=Math.min(i===2?4.5:3.6,1/l);for(let j=0;j<3;j++)out[i*4+j]=c[j]*k;if(i<2)out[i*4+3]=w.cast==="mime"&&!i?50:suited.has(w.cast)?Math.min(.62,Math.max(.4,l*2.6)):9});return out;
+  w.inks.forEach((c,i)=>{if(!c)return;const l=Math.max(.05,tone[i]),k=Math.min(i===2?4.5:3.6,1/l);for(let j=0;j<3;j++)out[i*4+j]=c[j]*k;if(i<2)out[i*4+3]=w.cast==="mime"&&!i?50:suited.has(w.cast)?Math.min(.5,Math.max(.27,l*1.8)):9});return out;
 }

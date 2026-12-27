@@ -8,7 +8,7 @@ import { type Plan,type Prop } from "./plan.ts";
 import { props,paints } from "./props.ts";
 import { bank,body,bounce,dent,gale,middle,ride,shove,specs,speed,wedged,wheels,type Body,type Drive } from "./ride.ts";
 import { angle,clamp,hash,random,wrap,type Point } from "./spatial.ts";
-import { Search } from "./trail.ts";
+import type { Search } from "./trail.ts";
 import { smashed } from "./trades.ts";
 import { World } from "./world.ts";
 

@@ -1,7 +1,7 @@
 import * as T from "./engine";
 import { MIRROR,MOVING } from "./daylight";
 import { facade } from "./facade";
-import { CALF,CHEST,count,PELVIS,SPINE,spin,THIGH,times,V,WAIST,type Pose } from "./motion";
+import { CALF,CHEST,count,HEAD,PELVIS,SPINE,spin,THIGH,times,V,WAIST,type Pose } from "./motion";
 import type { Light } from "./rig";
 import { common } from "./shading";
 
@@ -20,6 +20,8 @@ export function readFigure(data:ArrayBuffer):Figure{
   g.setAttribute("position",new T.BufferAttribute(pos,4));g.setAttribute("facing",new T.BufferAttribute(new Int8Array(nor.buffer),4,true));g.setAttribute("place",new T.BufferAttribute(uv,2,true));g.setAttribute("bone",new T.BufferAttribute(bone,4));g.setAttribute("load",new T.BufferAttribute(load,4,true));g.setAttribute("more",new T.BufferAttribute(more,4));g.setIndex(new T.BufferAttribute(index,1));
   // Lids turn about the middle of the eye, so they slide over it.
   for(let i=0;i<4;i++)bones.copyWithin((54+i)*3,(52+i%2)*3,(53+i%2)*3);
+  // The cards their hair is made of are lit as one round head of hair, not each on its own.
+  if(head.name!=="max"){const h=HEAD*3,out=new Int8Array(nor.buffer),mid=bones[h+1]+.1;for(let i=0;i<n;i++)if(more[i*4]>1){const o=i*4,x=pos[o]/4096-bones[h],y=pos[o+1]/4096,z=pos[o+2]/4096-bones[h+2]-.01,u=y-Math.min(mid,y),l=Math.hypot(x,u,z)||1;[x,u,z].forEach((d,k)=>{out[o+k]=Math.round(d/l*105+out[o+k]*.17)})}}
   let from=0;const starts=head.tris.map(t=>(from+=t)-t);return {...head,geometry:g,bones,hip:bones[1],starts};
 }
 // Texels for the bones of one body, then the dyes for what it wears above and below the waist, how see-through it is and the dye for its hair.

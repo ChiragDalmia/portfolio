@@ -27,6 +27,8 @@ const icons:Record<Icon,string>={
   rain:"M13 2v1.600c5 .5 8.700 4.300 9 9.400-1.700-1.500-3.500-1.500-4.700 0-1.200-1.300-2.900-1.500-4.300-.5V19a3.200 3.200 0 0 1-6.400 0h2a1.200 1.200 0 0 0 2.400 0v-6.500c-1.400-1-3.100-.8-4.300.5-1.200-1.500-3-1.500-4.700 0 .3-5.100 4-8.900 9-9.400V2z",
 };
 const draw=()=>{const ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");p.setAttribute("fill-rule","evenodd");s.append(p);return s};
+// What the yellow button does, in the two words that fit on it.
+const verb=(text:string)=>{const [a,b=""]=text.split(" "),two=a+" "+b.replace("into","in").replace("outside","out");return /^(Get|Go) (in|out|on|off|up|down)$/.test(two)?two:/^(Take|Steal|Pick)$/.test(a)?a+" it":/^(Talk|Open|Leave|Play|Drive|Climb|Bowl|Buy|Sit|Race|Ride|Fly|Box|Read|Stop|Shout|Collect|Borrow)$/.test(a)?a:"Do it"};
 const minutes=(n:number)=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
 // The colour a name is written in, so an ear off the screen still knows who is talking.
 const hues:Record<string,number>={zip:95,khan:62,nana:145,ferro:205,moxie:25,skeet:120,duke:310,gupta:180};
@@ -103,7 +105,7 @@ export class Hud {
     this.show(this.line,!!line&&captions&&!town.menu&&!((missions.count??-1)>=0));
     // When everything hangs on the one button, it is the big yellow one and has the corner to itself.
     const b=town.bowl,drop=falling(g),only=drop||this.air&&town.todo.includes("{hop}");flag("only",only);this.put(this.hop,b?"Leave":drop?"Parachute":h.state==="chute"?"Cut loose":c?this.air&&!c.ground?"Jump out":kind==="bike"||c.model==="jetski"?"Get off":"Get out":h.state==="swim"?g.ledge()===undefined?"":"Climb":"Jump");
-    this.hit.toggleAttribute("data-rest",!!b&&b.phase!=="aim"&&b.phase!=="power");this.put(this.hit,b?"Throw":only||h.state==="chute"||h.state==="swim"&&!p?"":p?"Do it":this.air?"":kind==="boat"?"Hop":c?"Drift":"Hit");
+    this.hit.toggleAttribute("data-rest",!!b&&b.phase!=="aim"&&b.phase!=="power");this.put(this.hit,b?"Throw":only||h.state==="chute"||h.state==="swim"&&!p?"":p?verb(p.text):this.air?"":kind==="boat"?"Hop":c?"Drift":"Hit");
   }
   dispose(){this.off.abort();this.root.replaceChildren()}
 }

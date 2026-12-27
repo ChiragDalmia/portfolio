@@ -551,7 +551,7 @@ export function clutter(kind:PropKind):Geometry{
   else if(kind==="mast"){bar([0,0,0],[0,9,0],.16,"#ff7a4d",7);drum(0,9.1,0,.3,.4,lemon,8,.05,220)}
   else if(kind==="rock")wall(stuff.rock,()=>{drum(0,.4,0,1.2,.9,"#9c9184",7,.85);drum(.1,1,0,.85,.4,"#aaa092",7,.35);drum(1,.2,.5,.5,.5,"#8f857a",6,.3)});
   else if(kind==="cactus"){drum(0,1,0,.24,2,leaf,8,.2);for(const s of [-1,1]){bar([0,.9+s*.2,0],[s*.55,1+s*.2,0],.12,leaf,6);bar([s*.55,1+s*.2,0],[s*.55,1.7+s*.2,0],.12,leaf,6)}drum(0,2.05,0,.1,.12,"#ff7fa5",6)}
-  else if(kind==="ball"){for(let j=0;j<6;j++)for(let i=0;i<12;i++){const p=(a:number,b:number):XYZ=>[Math.sin(b)*Math.sin(a)*1.1,1.1-Math.cos(b)*1.1,Math.sin(b)*Math.cos(a)*1.1],a=i*Math.PI/6,b=j*Math.PI/6;m.quad(p(a,b),p(a+Math.PI/6,b),p(a+Math.PI/6,b+Math.PI/6),p(a,b+Math.PI/6),["#fbf6ec",white,"#fbf6ec","#f2c75a","#fbf6ec","#4fa7b5"][i>>1])}}
+  else if(kind==="ball"){for(let j=0;j<14;j++)for(let i=0;i<24;i++){const s=Math.PI/12,u=Math.PI/14,a=i*s,b=j*u,way=[[a,b],[a+s,b],[a+s,b+u],[a,b+u]].map(([a,b]):XYZ=>[Math.sin(b)*Math.sin(a),-Math.cos(b),Math.sin(b)*Math.cos(a)]);m.face(way.map(([x,y,z]):XYZ=>[x*1.1,1.1+y*1.1,z*1.1]),["#fbf6ec",white,"#fbf6ec","#f2c75a","#fbf6ec","#4fa7b5"][i>>2],1,0,0,way)}}
   else if(kind==="melon"){drum(0,.13,0,.2,.26,"#3f8a4c",8,.34);drum(0,.36,0,.34,.2,"#58ab57",8,.18)}
   return m.build();
 }

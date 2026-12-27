@@ -200,7 +200,7 @@ export class Lens {
     let over=0;if(!indoors)for(const o of game.cars){if(o===c)continue;const u=this.x-o.x,k=this.z-o.z,q=specs[o.model],long=q.spots[q.spots.length-1]+q.r;if(u*u+k*k>(long+2)**2||o.y>h.y+3)continue;const a=Math.sin(o.yaw),b=Math.cos(o.yaw),out=Math.max(Math.abs(u*b-k*a)-q.r,Math.abs(u*a+k*b)-long);over=Math.max(over,(1-smooth(out/(c?.9:this.low&&q.tall<1.9?1.6:.35)))*(o.y+q.tall+.35-this.y))}
     this.over+=(over-this.over)*(cut?1:1-Math.exp(-dt*(over>this.over?c?9:16:4)));if(!indoors){const d=Math.max(.4,Math.hypot(this.x-h.x,this.z-h.z)),y=this.y-h.y-1.3;this.y+=this.over;this.dip=kind==="foot"?Math.max(0,Math.atan2(y+this.over,d)-Math.max(this.pitch,.2))*smooth(this.over/.6):0;this.pitch+=this.dip}
     const floor=Math.max(.35,w.land(this.x,this.z),w.floor(this.x,this.z,this.y+(c?.6:0),c?.6:0))+.38;if(!calm)this.jolt(game,v,dt);this.y+=this.bob;if(this.y<floor)this.y=floor;
-    this.inside=!indoors&&!!w.hit(this.x,this.z,.15,this.y-.1,.2,0);if(o)this.cut(o,h,c?s!.spots.at(-1)!*Math.abs(Math.cos(this.yaw-c.yaw))+s!.r*Math.abs(Math.sin(this.yaw-c.yaw)):.24,half,!c);
+    this.inside=!indoors&&!!w.hit(this.x,this.z,.15,this.y-.1,.2,0);if(o)this.cut(o,h,c?s!.spots.at(-1)!*Math.abs(Math.cos(this.yaw-c.yaw))+s!.r*Math.abs(Math.sin(this.yaw-c.yaw)):.24,half,!c,Math.max(.1,w.land(this.x,this.z)));
     const boost=c&&v>s!.top*1.03?1:0;this.kick+=(boost-this.kick)*(1-Math.exp(-dt*4));
     const base=kind==="foot"?54:58,fast=calm?0:kind==="foot"?clamp((v-5)/6)*5:pace*pace*19+this.kick*7;
     this.fov+=(Math.min(98,(base+fast)*(1+narrow*.32))-this.fov)*(cut?1:1-Math.exp(-dt*5));
@@ -220,12 +220,13 @@ export class Lens {
     return best;
   }
   // What still stands between them is cut away, as on a stage: the picture starts behind it. With his back to a wall there is nothing to cut, so he looks out of his own eyes.
-  cut(o:Walls,h:Game["hero"],deep:number,half:number,foot:boolean){
+  cut(o:Walls,h:Game["hero"],deep:number,half:number,foot:boolean,ground:number){
     const s=Math.sin(this.yaw),c=Math.cos(this.yaw),f=Math.cos(this.pitch),{x,y,z}=this,far=(px:number,py:number,pz:number)=>((px-x)*s+(pz-z)*c)*f-(py-y)*Math.sin(this.pitch);
     const at=[[0,1.5],[half,1.05],[-half,1.05]].map(([a,b])=>{const p=[h.x-c*a,h.y+b,h.z+s*a],d=[x-p[0],y-p[1],z-p[2]],t=o.ray(p[0],p[1],p[2],d[0],d[1],d[2],this.inside);return t<1?far(p[0]+d[0]*t,p[1]+d[1]*t,p[2]+d[2]*t):0}).filter(d=>d>close).sort((a,b)=>b-a);
     // One shoulder may stay behind a corner.
     if(at.length<2)return;const most=far(h.x,h.y+1,h.z)-deep,want=at[+(at[0]+.04>most)]+.04;
-    if(want<most||!foot)this.near=Math.max(close,Math.min(want,most));else{this.x=h.x;this.y=h.y+1.6;this.z=h.z}
+    // It climbs until the ground, or the sea, comes into the picture behind the cut. Any lower and the cut would show what is under it.
+    if(want<most||!foot){this.near=Math.max(close,Math.min(want,most));const half2=this.fov*Math.PI/360;this.y=Math.max(this.y,Math.min(this.y+2,ground+(this.near+.1)*Math.sin(this.pitch+half2)/Math.cos(half2)))}else{this.x=h.x;this.y=h.y+1.6;this.z=h.z}
   }
   // A landing pushes the camera down on its springs, rough ground rattles it, and a near miss knocks it over for a blink.
   jolt(game:Game,v:number,dt:number){

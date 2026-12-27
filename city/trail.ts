@@ -2,6 +2,7 @@ import { along,coast,isle,nearestAlong,shore,track,type Track } from "./land.ts"
 import type { Plan } from "./plan.ts";
 import { World } from "./world.ts";
 import { bank,specs } from "./ride.ts";
+import { maps } from "./missions.ts";
 import type { Point } from "./spatial.ts";
 
 // The shortest way along the roads. Junctions are found once and kept.
@@ -21,18 +22,19 @@ function ways(plan:Plan){
   const all=[...plan.tracks,sand([lane(-470),lane(245)]),...[-440,-350,-300,-215,-160,-108,-60,-12,18,71,132,225].map(z=>sand([[28,z],lane(z)]))];sands.set(plan,all);return all;
 }
 const nets=new WeakMap<Plan,Net>();
-function net(plan:Plan):Net{
+function net(plan:Plan):Net{for(const s=survey(plan);;){const n=s.next();if(n.done)return n.value}}
+function* survey(plan:Plan):Slow<Net>{
   const old=nets.get(plan);if(old)return old;
   const at:Point[]=[],stops=new Map<Track,{s:number;n:number}[]>(),node=(p:Point)=>{let i=at.findIndex(q=>Math.hypot(q.x-p.x,q.z-p.z)<14);if(i<0){i=at.length;at.push({x:p.x,z:p.z})}return i};
   const stop=(t:Track,s:number,n:number)=>{const l=stops.get(t)??[];if(!l.some(o=>o.n===n))l.push({s,n});stops.set(t,l)};
   for(const t of ways(plan))for(const s of [0,t.length])stop(t,s,node(along(t,s)));
   const box=(t:Track)=>[Math.min(...t.x)-14,Math.max(...t.x)+14,Math.min(...t.z)-14,Math.max(...t.z)+14],all=ways(plan).map(t=>({t,b:box(t)}));
-  for(const {t,b:c} of all)for(const {t:o,b} of all){
+  for(const {t,b:c} of all){yield;for(const {t:o,b} of all){
     if(t===o||c[0]>b[1]||c[1]<b[0]||c[2]>b[3]||c[3]<b[2])continue;let last=-99;const level=(p:{y:number},s:number)=>Math.abs(along(o,s).y-p.y)<2;
     // Nothing can be closer than the last gap allows, so the walk skips ahead by it.
     for(let s=0,on=3;s<=t.length;s+=on){on=3;const p=along(t,s);if(p.x<b[0]||p.x>b[1]||p.z<b[2]||p.z>b[3])continue;const q=nearestAlong(o,p);on=Math.max(1,Math.ceil((q.d-2.6)/3))*3;if(q.d<2.6&&s-last>30&&level(p,q.s)){last=s;const n=node(p);stop(t,s,n);stop(o,q.s,n)}}
     for(const s of [0,t.length]){const p=along(t,s),q=nearestAlong(o,p);if(q.d<14&&level(p,q.s)){const n=node(p);stop(o,q.s,n)}}
-  }
+  }}
   const links:Link[][]=at.map(()=>[]);
   for(const [t,l] of stops){l.sort((a,b)=>a.s-b.s);for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i],d=b.s-a.s;links[a.n].push({a:a.n,b:b.n,t,from:a.s,to:b.s,d});links[b.n].push({a:b.n,b:a.n,t,from:b.s,to:a.s,d})}}
   const made={at,links};nets.set(plan,made);return made;
@@ -166,10 +168,11 @@ export class Search {
 // The way to one goal, kept up while he moves. The old way stands until the next one is found, and one that was dear to find is kept
 // for as long as he is on it.
 export class Trail {
-  path:Point[]=[];kind="";search?:Search;last?:Spot;goal?:Spot;here:Point={x:0,z:0};from:Spot={x:0,z:0};mark:Point={x:0,z:0};at=0;next=0;live=false;dear=false;
-  // Draws the maps now, while nothing is moving yet.
-  constructor(plan:Plan){net(plan);streets(plan)}
+  path:Point[]=[];kind="";search?:Search;last?:Spot;goal?:Spot;here:Point={x:0,z:0};from:Spot={x:0,z:0};mark:Point={x:0,z:0};at=0;next=0;live=false;dear=false;survey:Slow<Net>;
+  constructor(plan:Plan){this.survey=survey(plan)}
   step(plan:Plan,h:Spot&{y:number;vx:number;vz:number;ground:boolean},to:Spot|undefined,kind:string,time:number,rides:Ride[]){
+    // The maps are drawn first, one road a tick, so nobody feels it.
+    if(!this.survey.next().done)return;
     const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),{last}=this,foot=kind==="foot";this.last=to&&{x:to.x,z:to.z,y:to.y};
     if(!to){this.path=[];this.live=false;this.search=this.goal=undefined;return}
     // He or it is somewhere else altogether. The old arrows are worse than none.
@@ -220,3 +223,4 @@ export function roads(plan:Plan,from:Spot,to:Spot,round=false):Spot[]{
   let skip=0;for(let i=0;i<Math.min(9,out.length-1);i++)if(Math.hypot(out[i].x-from.x,out[i].z-from.z)<8)skip=i+1;
   return out.slice(skip);
 }
+maps.Trail=Trail;
