@@ -57,3 +57,10 @@ test("the car he left in is the same car after a reload, number plate and all",(
   let last=ride;for(let i=0;i<2;i++){const n=new Town(made);Object.assign(n.game.hero,{x:26,z:-440,y:h.y});n.arrive(last);assert.equal(n.game.riding.model,c.model);assert.equal(n.game.riding.plate,c.id);last=n.save().ride}
   assert.equal(last.plate,c.id);
 });
+test("a boat he gets out of sinks back into the sea, it never stands on top of it",()=>{
+  for(const [x,z] of [[321,-66],[330,-40],[230,-60],[345,-66]])for(const go of [-1,1]){
+    const t=start(),{game:g}=t,h=g.hero,c=g.car("bath","launch",x,z,3.6,"#ffffff",0);c.driver="hero";Object.assign(h,{ride:c.id,state:"ride"});let top=0,nose=0;
+    for(let i=0;i<150;i++)step(t,1,{view:h.yaw,y:go});g.leave();step(t,60);for(let i=0;i<90;i++){step(t,1);top=Math.max(top,c.y);nose=Math.max(nose,Math.abs(c.pitch))}
+    assert.ok(top<.16&&nose<.08,`from ${x},${z} its keel is ${top.toFixed(2)} m up and its nose ${nose.toFixed(2)}`);
+  }
+});

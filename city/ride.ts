@@ -30,7 +30,7 @@ const hold:Record<Ground,[grip:number,drag:number]>={asphalt:[1,0],pavement:[.96
 // Where metal has been pushed in: how far to the left, up and ahead of the middle, and how deep.
 export type Dent=[x:number,y:number,z:number,deep:number];
 // down: a bike that lies on its side, and on which.
-export type Body={dents?:Dent[];model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;charge:number;turbo:number;paid:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;sunk:number;rpm:number;gear:number;load:number;slip:number;surface:Ground;push:number;shift:number;seen?:number[];knock?:number;round?:number;ease?:{x:number;z:number};down?:number;walls?:number[][];wing?:Wing};
+export type Body={dents?:Dent[];model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;charge:number;turbo:number;paid:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;sunk:number;rpm:number;gear:number;load:number;slip:number;surface:Ground;push:number;shift:number;seen?:number[];knock?:number;round?:number;ease?:{x:number;z:number};down?:number;walls?:number[][];wing?:Wing;bow?:number};
 export const body=(model:string,x:number,y:number,z:number,yaw:number):Body=>({model,x,y,z,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,drift:0,charge:0,turbo:0,paid:0,wheel:0,air:0,crash:0,held:false,hopped:false,nx:0,nz:0,touch:0,sunk:0,rpm:0,gear:1,load:0,slip:0,surface:"asphalt",push:0,shift:0});
 export const speed=(b:Body)=>Math.hypot(b.vx,b.vz);
 export const wheels=(s:Spec)=>s.kind==="car"||s.kind==="bike";
@@ -305,7 +305,9 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
   const ex=clamp(b.x,west+edge,easternmost-edge),ez=clamp(b.z,north+edge,southern-edge);if(ex!==b.x){b.x=ex;b.vx=0}if(ez!==b.z){b.z=ez;b.vz=0}
   const cliff=boat?undefined:bank(world,b.x,b.z,b.y);
   if(cliff){const into=-(b.vx*cliff.nx+b.vz*cliff.nz);if(into>0)bounce(b,cliff.nx,cliff.nz,into*dt,.1);b.vx+=cliff.nx*16*dt;b.vz+=cliff.nz*16*dt}
-  const v=Math.hypot(b.vx,b.vz),solid=world.floor(b.x,b.z,b.y,.75),sea=boat?swell(b.x,b.z)*clamp((v-6)/12)+trim(v/s.top)*s.spots[2]*1.5:plane?0:afloat,floor=Math.max(sea,solid+(boat&&d>-.6?.1:0));
+  // Only an engine that pushes forward lifts a hull out of the water. Let go of it, or backwards, and the boat sinks back into the sea.
+  if(boat)b.bow=mix(b.bow??0,input.go>0?trim(clamp((b.vx*Math.sin(b.yaw)+b.vz*Math.cos(b.yaw))/s.top)):0,Math.min(1,dt*(input.go>0?9:3)));
+  const v=Math.hypot(b.vx,b.vz),solid=world.floor(b.x,b.z,b.y,.75),sea=boat?swell(b.x,b.z)*clamp((v-6)/12)+b.bow!*s.spots[2]*1.5:plane?0:afloat,floor=Math.max(sea,solid+(boat&&d>-.6?.1:0));
   if(!plane)b.vy-=gravity*(input.hop&&!was&&b.air>.12&&b.vy<9?.6:1)*dt;
   const y=b.y,w=b.wing;b.y+=b.vy*dt;
   // A wing tip, a nose or the whole belly slaps down. It bounces softly, and finds its feet if it came in badly.
@@ -356,7 +358,7 @@ function tilt(b:Body,s:Spec,world:World,v:number,dt:number){
   const boat=s.kind==="boat",reach=s.spots[s.spots.length-1]||1,sx=Math.sin(b.yaw)*reach,sz=Math.cos(b.yaw)*reach,pace=clamp(v/s.top);
   let pitch:number;
   // A hull lifts its nose to climb onto the plane, then settles flat on top. On the sand it lies as the sand does.
-  if(b.ground&&(boat||b.wet)&&!(boat&&b.touch&&shore(b.x,b.z)>-.6))pitch=-trim(pace)-(boat?Math.atan2(b.vy,Math.max(v,9)):0);
+  if(b.ground&&(boat||b.wet)&&!(boat&&b.touch&&shore(b.x,b.z)>-.6))pitch=-(boat?b.bow??0:trim(pace))-(boat?Math.atan2(b.vy,Math.max(v,9)):0);
   else if(b.ground){const a=world.floor(b.x+sx,b.z+sz,b.y,1.1),c=world.floor(b.x-sx,b.z-sz,b.y,1.1);pitch=-Math.atan2(clamp(a-c,-reach*2,reach*2),reach*2)-b.wheel*.62}
   else pitch=-Math.atan2(b.vy,Math.max(v,12))*.8;
   b.pitch+=(pitch-b.pitch)*Math.min(1,dt*(b.ground?boat?9:16:4));
