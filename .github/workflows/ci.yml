@@ -13,7 +13,7 @@ concurrency:
 
 # The jobs run side by side, so the whole check takes as long as the slowest: under five minutes.
 jobs:
-  # The simulation needs no build. A new file in tests/ goes into one of the lists.
+  # A new file in tests/ goes into one of the lists.
   unit:
     strategy:
       fail-fast: false
@@ -42,6 +42,10 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies
+
+      # The simulation needs no build. What is drawn needs the engine, which the build trims to size.
+      - if: matrix.shard == 'rest'
+        run: node tools/city/build.ts
 
       - run: node --test ${{ matrix.files }}
 
