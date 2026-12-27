@@ -20,7 +20,7 @@ test("behind the glass everything that stands on the floor of a room stands on a
   assert.equal(halls.length,views.length);
   for(const [i,kind] of views.entries()){
     assert.deepEqual(halls[i],hall(kind),kind+": halls.ts is out of date");const {l,wall,near,far,cut,at}=parts(kind);
-    for(const t of l.things)if((kind!=="crown"||t.as!=="sofa")&&["table","stool","barstool","counter","sofa","low","rack","podium","pool","column","desk","folding"].includes(t.as))assert.ok(near.includes(t)||far.includes(t),kind+" has a "+t.as+" smeared over its floor");
+    for(const t of l.things)if(["table","stool","barstool","counter","sofa","low","rack","podium","pool","column","desk","folding"].includes(t.as))assert.ok(kind==="crown"?!wall.includes(t):near.includes(t)||far.includes(t),kind+" has a "+t.as+" smeared over its floor");
     for(const t of wall)assert.ok(t.as==="rug"||t.as==="lamp"||t.as==="chandelier"||t.as==="none"||t.y>1.7||t.z+t.d/2>l.d*.8||Math.abs(t.x)+t.w/2>l.w/2-.4,kind+" has a "+t.as+" on a wall it does not touch");
     assert.ok(at[0]>.5&&at[0]<at[1]&&at[1]<l.d&&cut>at[0],kind);
   }
