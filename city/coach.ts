@@ -52,6 +52,7 @@ export class Coach {
     const c=g.riding,kind=c&&specs[c.model].kind,v=c?speed(c):0,thumb=left?"right":"left";
     // On glass the big button says it already.
     if(falling(g))return touch?undefined:["chute",{key:"hop",text:"Open the parachute"}];
+    if(kind==="plane"&&(c!.wing?.stall??0)>.35)return ["stall",{key:touch?"":"run",text:touch?"Too slow. Let the nose drop":"Too slow. Let the nose drop and give it throttle"}];
     // The job itself is to get out.
     if(c&&/\{hop\}/.test(m.todo)&&!(touch&&kind==="plane"))return ["jump",{key:touch?"":"hop",text:touch?"Tap Get out":kind==="plane"?"Jump out":"Get out"}];
     if(kind==="plane"){

@@ -29,5 +29,5 @@ export function wing(l:Lens,c:Vehicle,game:Game,dt:number,aspect:number,calm:boo
   l.inside=!!w.hit(l.x,l.z,.15,l.y-.1,.2,0);l.ax=c.x;l.ay=c.y+1.5;l.az=c.z;
   l.fov+=((60+(calm?0:pace*pace*15+low*pace*4))*(1+narrow*.32)-l.fov)*ease(3);
   // The air lets go of the wings a little before the plane does.
-  l.shake=calm?0:Math.max(0,l.shake-dt*2.6,c.ground?0:(c.wing?.stall??0)*.5,low*pace*.13);
+  l.shake=calm?0:Math.max(0,l.shake-dt*2.6,c.ground?0:Math.max((c.wing?.stall??0)*.5,(c.wing?.warn??0)*.26),low*pace*.13);
 }

@@ -12,14 +12,14 @@ export const specs:Record<string,Spec>={
   coupe:car(56,8.2,11.2,7,1.5,2.5,1.1,4),convertible:car(50,7.6,10.3,6.2,1.2,2.5,1,4),sedan:car(46,7,8.8,6.5,1.5,2.2,1.3,3.4),taxi:car(46,7.4,8.8,5.8,1.1,2.5,1.3,4.2),
   hatch:car(43,7,9.3,8,1.7,2.8,.9,4.6),wagon:car(43,6.6,8.4,5.6,1.2,2.1,1.5,3,1.6),pickup:car(45,7,8,4.4,.9,2.3,1.8,4.8,1.6,1.05,1.9),van:car(38,6.2,7.4,5,1.2,1.9,2.2,2.8,2,1.1,2.4),
   camper:car(34,5.4,6.7,4.4,1,1.8,2.6,2.4,2.2,1.2,2.8),bus:car(32,5,5.9,5.4,1.2,1.5,6,2,4,1.28,3),cart:car(17,6.5,7,8,1.7,3.2,.5,5,.7,.78),buggy:car(46,8.5,8.6,4.4,.8,2.9,.7,7,1,.95,1.6),
-  moto:bike(60,9.5,10.6,8,1.8,2.9,.3,6.4),bmx:bike(13,8,6,10,2.4,3.5,.15,8.2),
+  moto:bike(60,9.5,10.6,8,1.8,2.9,.22,6.4),bmx:bike(13,8,6,10,2.4,3.5,.1,8.2),
   launch:boat(21,8,1.9,1.8,1.2,3.6,1.6,1.1),jetski:boat(23,11,2.8,2.6,.4,6.4,.8,.62),tug:boat(10,3.5,1.6,1.1,5,1.4,2.3,1.6),
   plane:{kind:"plane",top:62,boost:1,accel:12,brake:16,grip:6,slide:1.6,turn:1.1,mass:1,hop:0,r:1.1,spots:[-2.4,0,2.4],tall:2.6},
 };
 // A plane also hears its rudder and its throttle: power moves it, throttle sets it. Pitch is nose up. With no pitch at all, go is only the throttle.
 export type Drive={go:number;steer:number;boost:boolean;hop:boolean;pitch?:number;yaw?:number;power?:number;throttle?:number};
 // What a plane remembers: its throttle, how fast it rolls and pitches, how far into a stall it is, how much of it hangs below the floats, a moment to find its feet, whether it is going over the top, whether it is a wreck, which wing that broke, 1 for the left one, and how long it has lain in the sea.
-export type Wing={throttle:number;p:number;q:number;stall:number;low:number;right:number;run?:boolean;loop?:number;dead?:boolean;lost?:number;soak?:number};
+export type Wing={throttle:number;p:number;q:number;stall:number;low:number;right:number;run?:boolean;loop?:number;dead?:boolean;lost?:number;soak?:number;warn?:number};
 // What a car stands on: how far before and behind its middle the axles are, how high its weight sits, how much of the drive goes to the back, and its gears.
 type Chassis=[front:number,back:number,high:number,pull:number,gears:number];
 const usual:Chassis=[1.44,1.42,.5,1,5],chassis:Record<string,Chassis>={comet:[1.4,1.36,.38,1,6],gold:[1.4,1.36,.38,.7,6],racer:[1.75,1.7,.3,1,6],coupe:[1.42,1.42,.46,1,6],convertible:[1.38,1.38,.48,1,4],taxi:[1.46,1.46,.56,1,4],hatch:[1.27,1.25,.52,0,5],wagon:[1.55,1.47,.58,1,4],
@@ -148,10 +148,10 @@ function soar(b:Body,s:Spec,world:World,input:Drive,dt:number){
   }else{w.p+=((-hand*4.6*tip-back)*bite-w.p)*ease(12);b.spin+=(-side*.8*bite-lean-slip*(2.2*bite+1.6*w.stall)-b.spin)*ease(8)}
   // A hand that pulls back wants up, not round: the nose stops at the climb this throttle can keep, or a little steeper with speed to spare. Only out of a real dive does a hard pull go over the top.
   const nose=-b.pitch;if(pull<.5||w.loop===2&&Math.cos(b.roll)>0&&nose>-.2)w.loop=0;else if(w.loop&&Math.cos(b.roll)<0)w.loop=2;if(!w.loop&&pull>.8&&nose<-.35&&v>s.top)w.loop=1;
-  const over=nose-Math.asin(clamp(w.throttle-.38+clamp((v-30)/30)*.5,.1,.62)),cap=pull>0&&!on&&!w.loop?Math.max(0,Math.cos(b.roll)):0;pull*=1-cap*clamp(over/.16+1);
+  const over=nose-Math.asin(clamp(w.throttle-.38+clamp((v-30)/30)*.5,.42,.62)),cap=pull>0&&!on&&!w.loop?Math.max(0,Math.cos(b.roll)):0;pull*=(1-cap*clamp(over/.16+1))*(1-w.stall*.92);
   // With power on and no hand on it, a turn keeps its height.
   const trim=!input.pitch&&!on&&w.throttle>.5&&v>28&&Math.abs(nose)<.3&&Math.abs(l[1])>.2&&u[1]>.4?clamp(-b.vy*.05,-.3,.3):0;
-  w.q+=(trim-cap*Math.max(0,over)*1.6*bite+pull*(pull>0?1.75:1.35)*bite*(on?.6:1)+lean*l[1]/Math.max(u[1],.5)+w.stall*(2.4*sink-.4)-w.q)*ease(10);
+  w.q+=(trim-cap*Math.max(0,over)*1.6*bite+pull*(pull>0?1.75:1.35)*bite*(on?.6:1)+lean*l[1]/Math.max(u[1],.5)+w.stall*(2.4*sink-.4-1.5*clamp(nose*2+1.1))-w.q)*ease(10);
   swing(l,u,w.p*dt);swing(f,u,w.q*dt);swing(l,f,-b.spin*dt);face(b,e);
   if(on){
     // Floats and wheels stand on what is under them, nose up at most a hand's width.
@@ -160,8 +160,9 @@ function soar(b:Body,s:Spec,world:World,input:Drive,dt:number){
     // A float with a hole in it fills, and then it goes down by the nose.
     if(w.dead&&b.y<.3&&world.water(b.x,b.z)){w.soak=(w.soak??0)+dt;const k=clamp(w.soak/4);b.pitch+=(.1+.3*k-b.pitch)*ease(6);b.roll-=.2*k*(w.lost??1)*ease(6);if(w.soak>4)b.sunk=dt}
   }else if(w.right){b.roll-=b.roll*ease(5);b.pitch-=(b.pitch+.05)*ease(5)}
-  const [a,o,n]=axes(b);fore=dot(fly,n);const up=dot(fly,o),wide=dot(fly,a),flow=Math.atan2(-up,fore||.01),deep=on||v<1?0:Math.max(clamp((Math.abs(flow)-.34)/.2),clamp((13-v)/6));
-  w.stall+=(deep-w.stall)*ease(8);
+  const [a,o,n]=axes(b);fore=dot(fly,n);const up=dot(fly,o),wide=dot(fly,a),flow=Math.atan2(-up,fore||.01),deep=on||v<1?0:Math.max(clamp((Math.abs(flow)-.34)/.2),clamp((19-v)/5)*clamp((clear-1)/4));
+  // It lets go all at once and takes a moment of real speed to come back. Before that it shakes.
+  w.stall+=(deep-w.stall)*ease(deep>w.stall||nose<-.4?8:1.4);w.warn=on||w.dead?0:clamp((25-v)/5)*clamp((clear-1)/4);
   // Lift stands across the airflow, and what it costs grows with how hard it works. Close to the water the air has nowhere to go and carries.
   const thick=.16*air*v*v,lift=clamp(thick*Math.sin(2*flow+.06)/2*(1-.55*w.stall)*(w.dead?.2:1),-60,80),drag=Math.min((.0031*v*v+.5*Math.abs(lift*Math.sin(flow))+.6*thick*Math.sin(flow)**2*w.stall)*to,1/dt),push=w.throttle*s.accel*air,c=Math.cos(flow),d=Math.sin(flow),skid=.055*air*v*wide,by=[0,1,2].map(i=>(lift*(o[i]*c+n[i]*d)+push*n[i]-skid*a[i]-drag*fly[i])*dt);
   const float=clear<5&&v>14?clamp((v-14)/24)*Math.max(0,o[1])*(1-clear/5)**2*9:0;
@@ -321,9 +322,10 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
   const y=b.y,w=b.wing;b.y+=b.vy*dt;
   // A wing tip, a nose or the whole belly slaps down. It bounces softly, and finds its feet if it came in badly.
   if(plane&&w&&!was){
-    const deep=floor+(w.low>.9?w.low:0)-b.y,hard=-b.vy;
-    if(deep>=0&&(w.low>.9||hard>7)){
-      if(hard>(floor>.05?15:36))wreck(b);b.y=Math.max(b.y,floor);b.vy=Math.max(b.vy,Math.min(8,hard*(w.dead?.1:.32)+deep*2.4+.8));if(hard>3||w.low>2.6)w.right=.8;
+    const deep=floor+(w.low>.9?w.low:0)-b.y,hard=-b.vy,up=Math.cos(b.pitch)*Math.cos(b.roll);
+    if(deep>=0&&(w.low>.9||hard>7||up<.35)){
+      // On its back or on a wing tip there is nothing under it that could take the blow.
+      if(hard>(floor>.05?12:24)||up<.35&&(hard>1||v>9))wreck(b);b.y=Math.max(b.y,floor);b.vy=Math.max(b.vy,Math.min(8,hard*(w.dead?.1:.32)+deep*2.4+.8));if(hard>3||w.low>2.6)w.right=.8;
       if(hard>7){b.crash=Math.max(b.crash,clamp((hard-6)/50));const k=1-Math.min(.35,hard*.01);b.vx*=k;b.vz*=k}
       b.air+=dt;return;
     }
@@ -394,7 +396,7 @@ export function bounce(b:Body,nx:number,nz:number,depth:number,give=.28){
 }
 // Metal gives where it was hit. A hard knock folds the panels beside it as well, one side always worse than the other. The same place only goes deeper.
 export function dent(b:Body,nx:number,nz:number,hard:number,along=0){
-  const s=specs[b.model];if(s.kind!=="car"||hard<7)return;
+  const s=specs[b.model];if(s.kind!=="car"&&s.kind!=="boat"||hard<7)return;
   const sin=Math.sin(b.yaw),cos=Math.cos(b.yaw),u=nx*cos-nz*sin,f=nx*sin+nz*cos,wide=s.r*.93,long=s.spots[s.spots.length-1]+s.r*.93,deep=(.05+clamp((hard-5)/30)*.42)*Math.min(1,s.r),list=b.dents??=[];
   const put=(x:number,y:number,z:number,d:number)=>{
     const old=list.find(o=>(o[0]-x)**2+(o[1]-y)**2+(o[2]-z)**2<.2);if(old){old[3]=Math.min(.55,Math.max(old[3],d)+Math.min(old[3],d)*.35);return}
