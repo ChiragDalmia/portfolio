@@ -60,6 +60,8 @@ export class Pose {
   // Turn a bone a little more, pitch then yaw then roll, in the frame of its parent.
   bend(b:number,x:number,y=0,z=0){euler(x,y,z);const q=this.q,o=b*4;times(q,o,Q,0,q,o)}
   set(b:number,x:number,y=0,z=0){euler(x,y,z);this.q.set(Q,b*4)}
+  // Part of the way from how a joint stands to how it should.
+  ease(b:number,x:number,y:number,z:number,k:number){euler(x,y,z);const q=this.q,o=b*4,s=(q[o]*Q[0]+q[o+1]*Q[1]+q[o+2]*Q[2]+q[o+3]*Q[3]<0?-1:1)*k;let l=0;for(let i=0;i<4;i++){q[o+i]+=Q[i]*s-q[o+i]*k;l+=q[o+i]**2}l=1/Math.sqrt(l||1);for(let i=0;i<4;i++)q[o+i]*=l}
   // Fingers from open to a fist.
   grip(side:number,k:number){for(let i=0;i<15;i++){const a=(i<3?(i?.35:.1):i%3?1.35:1.05)*k,s=side?-1:1;this.set(FINGER[side]+i,i<3?a*.5:0,i<3?-s*a*.6:0,i<3?-s*a*.4:-s*a)}}
   // Work every bone out from the hips up.

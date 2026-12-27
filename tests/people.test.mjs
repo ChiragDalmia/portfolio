@@ -84,7 +84,7 @@ const stand=async cast=>{
   const p=Object.create(People.prototype);p.figures=new Map([[cast,readFigure(read(cast+(cast==="max"?".body":".s.body")))]]);p.moves=new Map(["core","acts","fem"].flatMap(n=>readMoves(read(n+".moves"))).map(m=>[m.name,m]));
   const b=new Soul(cast,.37),at=i=>[b.out.p[i*3],b.out.p[i*3+1],b.out.p[i*3+2]];return {p,b,at,wake};
 };
-const HEAD=5,HAND=[9,13],ARM=[7,11],THIGH=[14,18],CALF=[15,19],FOOT=[16,20];
+const PELVIS=0,JAW=58,HEAD=5,HAND=[9,13],ARM=[7,11],THIGH=[14,18],CALF=[15,19],FOOT=[16,20];
 test("whoever is run over falls, lies there, gets up by way of hands and knees, and holds what hurts for a while",async()=>{
   for(const [v,stun] of [[5,2.1],[16,3]]){
     const {p,b,at,wake}=await stand("max"),g={x:0,y:0,z:0,yaw:0,vx:0,vy:0,vz:0,ground:true,air:0,state:"foot",says:false,swing:0,combo:0,calm:false,stun:0};let time=0,flat=0,crawl=0,knee=0,last=0,held=0,jump=0,when="";
@@ -105,6 +105,16 @@ test("treading water keeps the shoulders out, the hands at the surface and the l
   const {p,b,at}=await stand("max"),g={x:0,y:-1.05,z:0,yaw:0,vx:0,vy:0,vz:0,ground:true,air:0,state:"swim",says:false,swing:0,combo:0,calm:false,stun:0};const seen=[];
   for(let i=0;i<400;i++){p.carry(b,g,1/60,i/60,()=>-6,true);if(i<120)continue;const up=q=>at(q)[1]*b.size-1.05;for(const a of ARM)assert.ok(up(a)>-.1&&up(a)<.12,"a shoulder is "+up(a).toFixed(2)+" m above the water");for(const h of HAND)assert.ok(Math.abs(up(h))<.22,"a hand is at "+up(h).toFixed(2));for(const f of FOOT)assert.ok(up(f)<-.7);seen.push(at(HAND[0])[0])}
   assert.ok(Math.max(...seen)-Math.min(...seen)>.2,"his arms hold still");
+});
+test("a jump from a stand pushes off straight, comes up at the top and reaches down again",async()=>{
+  const {p,b,at}=await stand("max"),g={x:0,y:0,z:0,yaw:0,vx:0,vy:0,vz:0,ground:true,air:0,state:"foot",says:false,swing:0,combo:0,calm:false,stun:0},floor=()=>0;let t=0;const step=o=>{Object.assign(g,o);t+=1/60;p.carry(b,g,1/60,t,floor,true)},leg=i=>at(PELVIS)[1]-at(FOOT[i])[1];
+  for(let i=0;i<60;i++)step({});const legs=[],hands=[];for(let vy=9.8;vy>-9.8;vy-=.36){step({ground:false,vy,y:g.y+vy/60});legs.push([leg(0),leg(1)]);hands.push(at(HEAD)[1]-Math.max(...HAND.map(h=>at(h)[1])))}
+  const mean=l=>l.reduce((a,b)=>a+b[0]+b[1],0)/l.length/2,n=legs.length,up=mean(legs.slice(10,14)),top=mean(legs.slice(n/2-3,n/2+3)),down=mean(legs.slice(-6));
+  assert.ok(up>top+.07&&down>top+.05,`legs ${up.toFixed(2)}, ${top.toFixed(2)}, ${down.toFixed(2)}`);assert.ok(Math.min(...hands)>.02,"a hand is before the face");
+  for(const l of legs)assert.ok(Math.abs(l[0]-l[1])<.2,"one leg is left behind");
+});
+test("lips meet on whoever has nothing to say",async()=>{
+  const {p,b}=await stand("argyle"),g={x:0,y:0,z:0,yaw:0,vx:0,vy:0,vz:0,ground:true,air:0,state:"foot",says:false,swing:0,combo:0,calm:false,stun:0};for(let i=0;i<120;i++)p.carry(b,g,1/60,i/60,()=>0,true);assert.ok(Math.abs(b.out.q[JAW*4])<.01,"the mouth hangs open");
 });
 test("whoever drives has both hands on the wheel, and a roof is above the hair",async()=>{
   const {default:T}=await import("three").then(m=>({default:m}));

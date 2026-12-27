@@ -78,13 +78,14 @@ export class Crowd {
     if(d<(this.people.small?110:150)&&!this.people.casts.has(body)){const n=d+(seen?0:60);this.wanted.set(body,min(n,this.wanted.get(body)??1e9))}
     return w;
   }
+  // Only who comes in from far off fades in. Whoever the lens turns to was there all along.
   // Whoever is about to be looked at without a body of their own puts on one that is here, for good.
   private body(id:string,kind:string,d:number,time:number,name:string,x:number,z:number):Soul|undefined{
     // Whoever has no body yet while the lens is on them fades in as soon as there is one. Somebody unseen who talks and can be hit is worse.
-    const {people}=this,cloth=this.clothes!,wait=this.held.get(id),held=wait!==undefined&&wait>people.frame-3,stay=()=>{this.held.set(id,people.frame)};let w=this.look(id,kind,name,x,z,time,d,true),body=cloth.bodyOf(w.cast);
+    const {people}=this,cloth=this.clothes!,edge=people.small?60:112,wait=this.held.get(id),held=wait!==undefined&&wait>people.frame-3,stay=()=>{this.held.set(id,people.frame)};let w=this.look(id,kind,name,x,z,time,d,true),body=cloth.bodyOf(w.cast);
     if(!people.casts.has(body)){if(w.own||people.casts.size<(people.small?5:7)){stay();return}w=this.closet!.dress(id,kind,name,x,z,time,this.have,this.bare(kind,x,z));body=cloth.bodyOf(w.cast);if(!people.casts.has(body)){stay();return}}
-    this.held.delete(id);const old=people.souls.get(id);if(old?.wears===w){if(old.seen<people.frame-2&&d>55)old.age=0;return old}
-    const b=people.soul(id,body,hash(id)%997/97);b.wears=w;b.sex=cloth.women.has(w.cast)?"f":"m";b.size=w.size;b.wide=w.wide;b.dyes=cloth.mixed(w,people.figures.get(body)?.tone);b.age=held||d>55?0:9;return b;
+    this.held.delete(id);const old=people.souls.get(id);if(old?.wears===w){if(old.seen<people.frame-2&&d>edge)old.age=0;return old}
+    const b=people.soul(id,body,hash(id)%997/97);b.wears=w;b.sex=cloth.women.has(w.cast)?"f":"m";b.size=w.size;b.wide=w.wide;b.dyes=cloth.mixed(w,people.figures.get(body)?.tone);b.age=held||d>edge?0:9;return b;
   }
   // A few bodies at a time, the nearest first.
   private send(){
