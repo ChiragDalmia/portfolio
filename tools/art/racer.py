@@ -9,7 +9,7 @@ def make(lod=0):
     for k,s in(("L",1),("R",-1)):m.joint("HubF"+k,(s*.80,.315,F))
     if near:brakes(m,("WheelFL","WheelBL"),"HubFL",.14,"brake")
     # The tub: a nose like a beak, shoulders round the cockpit, an engine cover that falls to the gearbox.
-    zz=along(2.95,-2.05,b(64,26,12),1.25);w=curve((2.95,.075),(2.6,.12),(2.0,.17),(1.4,.24),(.8,.33),(.2,.38),(-.4,.38),(-.9,.28),(-1.5,.17),(-2.05,.10));top=curve((2.95,.24),(2.6,.34),(2.0,.46),(1.4,.555),(.85,.62),(.45,.66),(0,.70),(-.42,.74),(-.60,.94),(-.9,.86),(-1.4,.66),(-2.05,.46));low=curve((2.95,.16),(2.4,.14),(1.6,.115),(.8,.08),(-1.5,.08),(-2.05,.20))
+    zz=along(2.95,-2.05,b(64,26,12),1.25);w=curve((2.95,.075),(2.6,.12),(2.0,.17),(1.4,.24),(.8,.33),(.2,.38),(-.4,.38),(-.9,.28),(-1.5,.17),(-2.05,.10));top=curve((2.95,.24),(2.6,.34),(2.0,.46),(1.4,.555),(.85,.62),(.45,.66),(0,.70),(-.42,.73),(-.60,.71),(-.9,.66),(-1.4,.56),(-2.05,.44));low=curve((2.95,.16),(2.4,.14),(1.6,.115),(.8,.08),(-1.5,.08),(-2.05,.20))
     hole=lambda q:-.42<q<.60;rows=[]
     for q in np.unique(np.r_[zz,[.60,.599,-.42,-.419]])[::-1]:
         a,h,l=w(q),top(q),low(q);t=np.linspace(-np.pi/2,np.pi/2,b(26,13,7));e=[(a*np.abs(np.cos(u))**.55,(h+l)/2+(h-l)/2*np.sign(np.sin(u))*np.abs(np.sin(u))**.72,q) for u in t]
@@ -19,6 +19,9 @@ def make(lod=0):
     o=np.array([(0,.36,r[0][2]) for r in rows]);m.add(half(ends(rows),50,o),"paint",twin=True)
     q=[.58,*np.linspace(.42,-.41,b(9,5,3))];lip=lambda k:.245 if k<.42 else .08;m.add(sheet([[(lip(k),top(k)-.02,k),(lip(k)-.01,.35,k),(lip(k)-.05,.17,k),(0,.15,k)] for k in q],40,np.array([(2,.4,k) for k in q])),"soft",twin=True);m.add(half([[(0,top(-.42)+.02,-.415),(.245,top(-.42)-.03,-.415)],[(0,.15,-.415),(.20,.15,-.415)]],30,(0,.4,-2)),"soft",twin=True)
     t_([(.02,top(.6)+.004,.60),(.13,top(.55)-.008,.55),(.235,top(.42)-.024,.42),(.247,top(.2)-.02,.20),(.247,top(-.2)-.02,-.20),(.235,top(-.41)-.02,-.41)],.017,"rubber",bend=b(24,10,6))
+    # The air box behind his head: narrow, and falling away to the gearbox.
+    zb=along(-.40,-1.95,b(26,12,5));hb=curve((-.40,.955),(-.62,.96),(-1.0,.87),(-1.5,.69),(-1.95,.47));wb=curve((-.40,.105),(-.8,.10),(-1.4,.07),(-1.95,.03))
+    m.add(half(ends([[(wb(q)*np.abs(np.cos(u))**.7*(1+.5*(1-(np.sin(u)+1)/2)),(top(q)-.10+hb(q))/2+(hb(q)-top(q)+.10)/2*np.sin(u),q) for u in np.linspace(-np.pi/2,np.pi/2,b(16,9,5))] for q in zb]),50,np.array([(0,top(q),q) for q in zb])),"paint",twin=True)
     if lod<2:
         m.add(half([[(x,top(.62)+.012-.10*x*x,.62-x*x*1.6) for x in np.linspace(0,.21,b(8,4,2))],[(x*.88,top(.62)+.13-1.6*x*x,.52-x*x*1.6) for x in np.linspace(0,.21,b(8,4,2))]],60,(0,.7,-1)),"glass",twin=True)
         m.add(moved(lathe([(-.10,.075),(.0,.082),(.012,.076),(.0,.066),(-.10,.05),(-.10,0)],b(24,10,6),"z"),(0,.905,-.47),spin(x=4)),"black")
@@ -30,8 +33,8 @@ def make(lod=0):
     # Wings: each a stack of blades between end plates.
     def blade(xs,y,z,chord,lift,camber=.10,thick=.10,droop=lambda x:0,sweep=lambda x:0,stuff="black",twin=False):
         t=np.linspace(0,1,b(8,5,3));u=np.r_[t,t[::-1][1:-1]];s=np.r_[np.ones(len(t)),-np.ones(len(t)-2)];sec=[(.5-k,(-camber*4*k*(1-k)+e*thick*.5*np.sqrt(k+.001)*(1-k)*2.6)) for k,e in zip(u,s)];c,n=np.cos(np.radians(lift)),np.sin(np.radians(lift));m.add(loft([[(x,y+droop(x)+chord*(v*c-p*n),z+sweep(x)+chord*(p*c+v*n)) for p,v in sec] for x in xs],True,True,40),stuff,twin=twin)
-    xs=np.linspace(-.86,.86,b(15,7,3));sw=lambda x:-.22*abs(x);blade(xs,.12,2.86,.34,2,.06,sweep=sw);blade(np.linspace(.16,.86,b(8,4,2)),.18,2.66,.20,16,sweep=sw,twin=True,stuff="paint");blade(np.linspace(.22,.86,b(8,4,2)),.245,2.56,.15,30,sweep=sw,twin=True)
-    m.add(box((.875,.19,2.56),(.012,.24,.60),.005),"paint",twin=True);t_([(.07,.21,2.84),(.075,.13,2.84)],.016,"black",flat=2.4)
+    xs=np.linspace(-.86,.86,b(15,7,3));sw=lambda x:-.22*abs(x);blade(xs,.12,2.86,.34,2,.06,sweep=sw,stuff="paint");blade(np.linspace(.16,.86,b(8,4,2)),.18,2.66,.20,16,sweep=sw,twin=True);blade(np.linspace(.22,.86,b(8,4,2)),.245,2.56,.15,30,sweep=sw,twin=True)
+    m.add(slab(Polygon([(2.84,.09),(2.84,.15),(2.52,.29),(2.36,.29),(2.34,.09)]).buffer(.012),.012,.003,lambda q:np.stack([.866+q[:,2],q[:,1],q[:,0]],-1)),"black",twin=True);t_([(.07,.21,2.84),(.075,.13,2.84)],.016,"black",flat=2.4)
     xs=np.linspace(-.50,.50,b(9,5,2));blade(xs,.86,-2.18,.34,12);blade(xs,.945,-2.34,.18,40,stuff="paint");blade(xs,.44,-2.16,.22,10);m.add(slab(rounded(-2.47,.40,-1.98,1.02,.05),.014,.004,lambda q:np.stack([.505+q[:,2],q[:,1],q[:,0]],-1)),"paint",twin=True)
     t_([(.10,.36,-1.95),(.10,.60,-2.10),(.10,.82,-2.16)],.012,"black",flat=2.6)
     if near:

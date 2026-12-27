@@ -37,7 +37,7 @@ export type Options={small:boolean;fine:boolean;calm:boolean;stamps:Stamps;works
 export type Beat={strong:number;weak:number;ms:number};
 export class Scene {
   lit=new Set<string>();gone=false;town:Town;renderer:T.WebGLRenderer;scene=new T.Scene();eye=new T.PerspectiveCamera(58,1.6,.22,1900);light={...lightRig(),...mirrorRig(),...cityRig()};sky:ReturnType<typeof heavens>;cinema:Cinema;shadows:Shadows;scenery:Scenery;vehicles:Vehicles;people:People;crowd?:Crowd;guide?:Guide;talk:Talk;air:Particles;skids?:Skids;foam?:Foam;chart:Chart;lens:Lens;sand:Sand;notes:Notes;indoors?:Indoors;
-  canopy?:Canopy;bit:T.BufferGeometry;look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;loss=0;weather?:Weather;staging?:Promise<void>;effects?:typeof import("./effects");stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;unrest=3;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];
+  canopy?:Canopy;bit:T.BufferGeometry;look=look();hour=17.6;time=0;w=1;h=1;samples=4;version=1;small:boolean;calm:boolean;spin=new Map<Prop,number>();steps=0;loss=0;dark=0;weather?:Weather;staging?:Promise<void>;effects?:typeof import("./effects");stop=0;beat:Beat={strong:0,weak:0,ms:0};level=0;frame=0;unrest=3;rode?:string;bump=-9;booms:{t:number;x:number;y:number;z:number;n:number}[]=[];
   jobs:(()=>unknown)[]=[];weak:boolean;fine:boolean;bake?:Bake;baking?:Generator|null;sent?:Promise<void>;queue:Queue;busy=0;usual=8;fit?:boolean;
   constructor(canvas:HTMLCanvasElement,context:WebGL2RenderingContext,town:Town,chunks:Chunk[]|undefined,o:Options){
     const {game}=this.town=town;this.small=o.small;this.calm=o.calm;this.level=o.level;this.fine=o.fine;this.weak=emulated(context);
@@ -141,7 +141,7 @@ export class Scene {
     if(indoors?.set(town.room)){this.version++;lens.still=true;const out=!town.room;scenery.group.visible=sky.water.visible=out;sky.dome.visible=out||indoors.open;this.scene.background=out||indoors.open?null:night;for(const b of this.talk.pool)b.until=0}
     this.hour=town.sky.hour;const mood=Object.assign(this.mood,town.sky.now);
     const inside=!!town.room&&!indoors?.open,hour=this.hour,peek=!!indoors&&!!town.lift?.up&&town.lift.time>2.5&&indoors.cabin.seen!==town.lift,shut=peek?undefined:town.room,grey=shut?0:mood.grey,day=daylight(light,hour,{cover:mix(.03,1,grey),sea:true}),u=this.sky.uniforms;
-    u.trueSun.value.copy(day.real);u.cover.value=mix(.17,1,grey);u.night.value=day.nightly*(1-grey);u.rush.value=this.look.speed;light.haze.value=shut&&inside?0:mix(.34,.7,grey);light.wet.value=shut?0:mood.wet;light.murk.value.z=shut?0:mood.fog;light.murk.value.w=shut?0:mood.rain;
+    u.trueSun.value.copy(day.real);u.cover.value=mix(.17,1,grey);u.night.value=day.nightly*(1-grey);this.dark=day.nightly;u.rush.value=this.look.speed;light.haze.value=shut&&inside?0:mix(.34,.7,grey);light.wet.value=shut?0:mood.wet;light.murk.value.z=shut?0:mood.fog;light.murk.value.w=shut?0:mood.rain;
     // At night low cloud and fog hold the glow of the city.
     if(grey)light.mist.value.lerp(m0.setRGB(.034+.075*mood.fog,.031+.082*mood.fog,.044+.1*mood.fog),grey*day.nightly*.9);
     // A low sun sets the edge of the sky alight and leaves the top of it deep.

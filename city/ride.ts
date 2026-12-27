@@ -36,8 +36,8 @@ const hold:Record<Ground,[grip:number,drag:number]>={asphalt:[1,0],pavement:[.96
 // Where metal has been pushed in: how far to the left, up and ahead of the middle, and how deep.
 export type Dent=[x:number,y:number,z:number,deep:number];
 // down: a bike that lies on its side, and on which. stop: whether a foot is on the brake.
-export type Body={dents?:Dent[];stop?:boolean;model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;charge:number;turbo:number;paid:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;sunk:number;rpm:number;gear:number;load:number;slip:number;surface:Ground;push:number;shift:number;seen?:number[];knock?:number;round?:number;ease?:{x:number;z:number};down?:number;walls?:number[][];wing?:Wing;bow?:number};
-export const body=(model:string,x:number,y:number,z:number,yaw:number):Body=>({model,x,y,z,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,drift:0,charge:0,turbo:0,paid:0,wheel:0,air:0,crash:0,held:false,hopped:false,nx:0,nz:0,touch:0,sunk:0,rpm:0,gear:1,load:0,slip:0,surface:"asphalt",push:0,shift:0});
+export type Body={dents?:Dent[];stop?:boolean;model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;sunk:number;rpm:number;gear:number;load:number;slip:number;surface:Ground;push:number;shift:number;seen?:number[];knock?:number;round?:number;ease?:{x:number;z:number};down?:number;walls?:number[][];wing?:Wing;bow?:number};
+export const body=(model:string,x:number,y:number,z:number,yaw:number):Body=>({model,x,y,z,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,drift:0,wheel:0,air:0,crash:0,held:false,hopped:false,nx:0,nz:0,touch:0,sunk:0,rpm:0,gear:1,load:0,slip:0,surface:"asphalt",push:0,shift:0});
 export const speed=(b:Body)=>Math.hypot(b.vx,b.vz);
 export const wheels=(s:Spec)=>s.kind==="car"||s.kind==="bike";
 // What rolling takes off its speed in a second with no foot on anything.
@@ -76,7 +76,7 @@ function corner(b:Body,s:Spec,world:World,pose:{x:number;y:number;z:number;yaw:n
 }
 // One fixed step. Fast bodies split it so nothing moves further than it can feel.
 export function ride(b:Body,world:World,input:Drive,dt:number){
-  const s=specs[b.model];b.crash=b.paid=0;b.hopped=false;
+  const s=specs[b.model];b.crash=0;b.hopped=false;
   if(b.sunk){
     // Glug.
     const k=Math.exp(-2.6*dt);b.sunk+=dt;b.vx*=k;b.vz*=k;b.x+=b.vx*dt;b.z+=b.vz*dt;
@@ -210,8 +210,8 @@ const bite=(x:number)=>{const a=Math.abs(x);return Math.sign(x)*(a<1?1.5*a-.5*a*
 // A car on its tyres. Braking and power move its weight between the axles, and each axle holds only as much as the weight on it. The driver has quick hands: he steers into a slide by himself.
 function roll(b:Body,s:Spec,world:World,input:Drive,dt:number){
   const [front,back,high,pull]=chassis[b.model]??usual,long=front+back,{go}=input;let f=b.vx*Math.sin(b.yaw)+b.vz*Math.cos(b.yaw),l=b.vx*Math.cos(b.yaw)-b.vz*Math.sin(b.yaw);
-  b.turbo=Math.max(0,b.turbo-dt);b.touch=Math.max(0,b.touch-dt);b.held=input.hop;b.wheel=0;feel(b,world);
-  const top=s.top*(input.boost?s.boost:1)*(b.turbo>0?1.16:1),pace=clamp(Math.abs(f)/s.top);
+  b.touch=Math.max(0,b.touch-dt);b.held=input.hop;b.wheel=0;feel(b,world);
+  const top=s.top*(input.boost?s.boost:1),pace=clamp(Math.abs(f)/s.top);
   if(!b.ground){
     // In the air the wheel still nudges, and the engine races.
     engine(b,s,f,go,.6,dt);b.slip=0;b.push=0;b.spin+=(input.steer*1.7-b.spin)*Math.min(1,dt*4);if(b.air>.1){l+=input.steer*13*dt;if(go<0||f<top)f+=go*(go<0?9:3)*dt}
@@ -221,7 +221,7 @@ function roll(b:Body,s:Spec,world:World,input:Drive,dt:number){
   const [grip,eat]=hold[b.surface],mu=(b.model==="buggy"?Math.max(grip,.95):grip)*(b.surface==="sand"?1:1-.3*world.wet),dry=holds(s),most=dry*mu,brake=input.hop&&Math.abs(f)>1.5;
   // What the driver asks for, along the road.
   let drive=0,stop=0;const gain=engine(b,s,f,go,b.slip*(b.load>.5?1:0),dt);
-  if(go>0){if(f<-.3)stop=s.brake*go*mu;else if(f<top)drive=Math.min((top-f)/dt,thrust(s,f,top,input.boost)*(b.turbo>0?1.6:b.touch&&f<6?2:1)*go*gain)}
+  if(go>0){if(f<-.3)stop=s.brake*go*mu;else if(f<top)drive=Math.min((top-f)/dt,thrust(s,f,top,input.boost)*(b.touch&&f<6?2:1)*go*gain)}
   else if(go<0){if(f>.5)stop=-s.brake*go*mu;else drive=Math.max(go*s.accel*.8,(-reverse(s)-f)/dt)}
   // The weight it has on each axle, which lags a moment behind the push.
   const lead=clamp(back/long-b.push*high/(14*long),.28,.74),hands=clamp(1-Math.hypot(f,l)/9);let slid=0,worst=0;const h=dt/4,was=f,flow=Math.hypot(f,l);
@@ -254,18 +254,16 @@ function roll(b:Body,s:Spec,world:World,input:Drive,dt:number){
   if(hands>0&&f>0&&!brake){b.spin+=(ask-b.spin)*hands*Math.min(1,dt*9);l*=1-hands*Math.min(1,dt*7)}
   const drag=(go===0&&!brake?rolling(f)/Math.max(Math.abs(f),.7):f>top?.8:.02+(go<0?0:.53*clamp((f/top-go/.75)*4)))+eat*(1+pace);f-=f*Math.min(1,drag*dt);if(go===0&&Math.abs(f)<.4)f=0;b.stop=stop>0||brake;
   b.push+=(clamp((f-was)/dt,-50,50)-b.push)*Math.min(1,dt*9);b.slip=Math.max(clamp((worst-1)/1.7),slid,over*.55);
-  // A long slide is worth something to whoever is watching.
   const tail=clamp((worst-1)/1.2);b.drift+=((f>8?tail:0)-b.drift)*Math.min(1,dt*(tail>b.drift?10:5));
-  if(b.drift>.35&&f>9)b.charge=Math.min(1,b.charge+dt*(.3+.4*b.drift));else if(b.charge&&b.drift<.12){if(b.charge>.3)b.paid=b.charge;b.charge=0}
   b.vx=Math.sin(b.yaw)*f+Math.cos(b.yaw)*l;b.vz=Math.cos(b.yaw)*f-Math.sin(b.yaw)*l;
 }
 // Two wheels, a hull, or a car that is swimming.
 function steer(b:Body,s:Spec,world:World,input:Drive,dt:number){
   const fx=Math.sin(b.yaw),fz=Math.cos(b.yaw),boat=s.kind==="boat";
   let f=b.vx*fx+b.vz*fz,l=b.vx*fz-b.vz*fx;
-  b.turbo=Math.max(0,b.turbo-dt);b.touch=Math.max(0,b.touch-dt);if(boat||b.wet)b.surface="water";else feel(b,world);
+  b.touch=Math.max(0,b.touch-dt);if(boat||b.wet)b.surface="water";else feel(b,world);
   const grip=boat||b.wet?1:hold[b.surface][0]*(1-.25*world.wet),gain=engine(b,s,f,input.go,0,dt),tap=input.hop&&!b.held;b.held=input.hop;
-  const best=b.wet?Math.min(s.top,paddle):s.top,top=best*(input.boost?s.boost:1)*(b.turbo>0?1.16:1),pace=clamp(Math.abs(f)/s.top);
+  const best=b.wet?Math.min(s.top,paddle):s.top,top=best*(input.boost?s.boost:1),pace=clamp(Math.abs(f)/s.top);
   b.stop=input.go*f<-.5;
   if(b.ground&&b.down){
     // It slides along on its side, and its bars and pegs stop it.
@@ -273,17 +271,15 @@ function steer(b:Body,s:Spec,world:World,input:Drive,dt:number){
   }else if(b.ground){
     // A screw out of the water turns in air.
     const go=input.go*(boat&&b.touch?clamp(-.4-shore(b.x,b.z)):1);
-    if(go>0)f+=f<0?s.brake*grip*go*dt:f<top?Math.min(top-f,thrust(s,f,top,input.boost)*(b.turbo>0?1.6:1)*go*gain*dt):0;
+    if(go>0)f+=f<0?s.brake*grip*go*dt:f<top?Math.min(top-f,thrust(s,f,top,input.boost)*go*gain*dt):0;
     else if(go<0)f+=f>.5?Math.max(go*s.brake*grip*dt,-f):Math.max(go*(s.kind==="car"?s.accel*.8:2)*dt,Math.min(0,-reverse(s)-f));
     // Coasting and overspeed both bleed away.
     const drag=go===0?boat||b.wet?.55:rolling(f)/Math.max(Math.abs(f),.7):f>top?b.wet?1.5:.8:.02+.53*clamp((f/top-Math.abs(go)/.75)*4);f-=f*Math.min(1,drag*dt);
     if(go===0&&Math.abs(f)<.4)f=0;
-    // Holding E through a bend slides, and a long slide pays out as a boost.
+    // Holding E through a bend slides.
     const loose=input.hop&&!boat&&!b.wet&&f>9&&(Math.abs(input.steer)>.15||b.drift>.4),stunt=s.kind==="bike"&&input.hop&&!loose&&f>5;
-    if(loose||stunt)b.charge=Math.min(1,b.charge+dt*(stunt?.55:.35+.45*Math.abs(input.steer)));
-    else if(b.charge){if(b.charge>.3&&!b.wet){b.paid=b.charge;b.turbo=.45+b.charge*1.15;f+=s.top*.07*b.charge}b.charge=0}
     b.drift+=((loose||Math.abs(l)>7?1:0)-b.drift)*Math.min(1,dt*(loose?9:4));
-    b.wheel+=((s.kind==="bike"&&!loose&&input.go>0&&(stunt||b.turbo>0||input.boost&&f>2&&f<top*.42)?1:0)-b.wheel)*Math.min(1,dt*6);
+    b.wheel+=((s.kind==="bike"&&!loose&&input.go>0&&(stunt||input.boost&&f>2&&f<top*.42)?1:0)-b.wheel)*Math.min(1,dt*6);
     const pull=Math.hypot(f,l);b.slip=boat?0:clamp((Math.abs(l)-2.2)/8);l*=Math.exp(-(b.wet?1.4:mix(s.grip,s.slide,b.drift)*grip)*dt);
     // What the tyres win back from a slide goes into the new heading.
     if(b.drift>.3&&f>0&&!boat)f=mix(f,Math.sqrt(Math.max(0,pull*pull-l*l)),.9*b.drift);

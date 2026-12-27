@@ -199,7 +199,7 @@ export class Crowd {
       Object.assign(g,{x:step?sx+dx*step:on.x+dx*k,y:on.y+(c.y-on.y)*k,z:step?sz+dz*step:on.z+dz*k,yaw:door?face:go?Math.atan2(dx,dz):on.yaw,hold:door?this.edge(c,f,on.side,1):undefined,off:0,vx:go*dx/(far||1),vy:0,vz:go*dz/(far||1),ground:true,air:0,state:"foot",says:false,swing:0,combo:0,calm,pads:0,look:undefined,guard:false,clip:undefined,stun:0});
       people.carry(b,g,dt,time,(x,z,y)=>game.world.floor(x,z,y),true);people.show(b,g.x,g.y,g.z);return;
     }
-    people.ride(b,{at:f.at,mount:f.mount!,steer:f.steer,pivot:f.pivot,turn:f.turn,mate,speed:c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),top:specs[c.model].top,bike:specs[c.model].kind==="bike"||c.model==="jetski",pedal:c.model==="bmx",yaw:c.yaw,ground:c.ground,air:c.model==="jetski"?0:c.air,low:c.low?.[+mate]??0,says:!!actor&&actor.said>game.time,calm,rear:c.guest===who&&benches.has(c.model)?.86:0,door:on&&door&&on.side>0&&on.t>.6&&f.door>.02?this.edge(c,f,1,.5,false):undefined},dt,time,f.near<26);
+    people.ride(b,{at:f.at,mount:f.mount!,steer:f.steer,pivot:f.pivot,turn:f.turn,mate,speed:c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),top:specs[c.model].top,bike:specs[c.model].kind==="bike"||c.model==="jetski",pedal:c.model==="bmx",feet:specs[c.model].kind==="bike"&&!c.wheel&&!c.wet&&!c.down,yaw:c.yaw,ground:c.ground,air:c.model==="jetski"?0:c.air,low:c.low?.[+mate]??0,says:!!actor&&actor.said>game.time,calm,rear:c.guest===who&&benches.has(c.model)?.86:0,door:on&&door&&on.side>0&&on.t>.6&&f.door>.02?this.edge(c,f,1,.5,false):undefined},dt,time,f.near<26);
     b.veil=own||on?0:1-b.age/.5;people.show(b,b.sx,b.sy,b.sz);
   }
   dispose(){this.group.removeFromParent();for(const t of new Set(Object.values(this.things))){t.mesh.geometry.dispose();t.mesh.dispose()}}

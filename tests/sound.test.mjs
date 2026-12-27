@@ -74,7 +74,7 @@ test("a paved square sounds like paving underfoot",()=>{
   const {game}=new Town(plan([]),{name:"Zip"}),{zone}=game.plan,at={};for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)if(zone[j*nx+i]===1){const x=west+(i+.5)*cellSize,z=north+(j+.5)*cellSize,on=footing(game,x,game.world.land(x,z),z);at[on]=(at[on]??0)+1}
   assert.ok(at.pavement>20&&!at.sand&&!at.grass,JSON.stringify(at));
 });
-const kinds=[["step"],["jump"],["jump","hatch"],["land"],["land","hatch"],["land","moto"],["splash"],["splash","launch"],["punch"],["swing"],["hit"],["crash","hatch"],["crash","bmx"],["crash","jetski"],["crash","plane"],["coin"],["door","hatch"],["door","bmx"],["door","launch"],["bail"],["chute"],["boost","comet"],["boost","moto"],["jump","moto"],["cheer"],["parcel"],["fail"],["win","m1"],["start"],["start","siren"],["start","firework"],["blast","board0"],["blast","safe"],["blast","sign"],["blast","duke"],["rescue"],["chute"],["cheer"],["parcel"],["fail"],["win","job"],["shut","shop"],...Object.keys(specs).map(m=>["honk",m])];
+const kinds=[["step"],["jump"],["jump","hatch"],["land"],["land","hatch"],["land","moto"],["splash"],["splash","launch"],["punch"],["swing"],["hit"],["crash","hatch"],["crash","bmx"],["crash","jetski"],["crash","plane"],["coin"],["door","hatch"],["door","bmx"],["door","launch"],["bail"],["chute"],["jump","moto"],["cheer"],["parcel"],["fail"],["win","m1"],["start"],["start","siren"],["start","firework"],["blast","board0"],["blast","safe"],["blast","sign"],["blast","duke"],["rescue"],["chute"],["cheer"],["parcel"],["fail"],["win","job"],["shut","shop"],...Object.keys(specs).map(m=>["honk",m])];
 const marks=JSON.parse(readFileSync("city/audio/marks.json","utf8")),known=key=>{const [name,one]=key.split("#");return marks[name]?!one||Number(one)<marks[name].cuts.length:Object.hasOwn(recipes,key)};
 test("everything that can happen makes a sound, and harder is louder",()=>{
   for(const [kind,what] of kinds)for(const seat of kind==="start"&&!what?["","hatch","plane"]:[""]){
@@ -84,7 +84,7 @@ test("everything that can happen makes a sound, and harder is louder",()=>{
       for(const l of layers)assert.ok(known(l.key)&&l.level>0&&l.level<1.6&&(l.rate??1)>.4&&(l.rate??1)<2.2,kind+" "+what+" plays "+JSON.stringify(l));
       return Math.hypot(...layers.map(l=>l.level));
     });
-    if(["crash","break","splash","punch","land","boost"].includes(kind))assert.ok(hard>soft*1.25,kind+" "+what+" is as loud soft as hard");
+    if(["crash","break","splash","punch","land"].includes(kind))assert.ok(hard>soft*1.25,kind+" "+what+" is as loud soft as hard");
   }
   assert.deepEqual(Object.keys(stuff).sort(),Object.keys(things).sort());
   for(const what of Object.keys(things))for(const l of hear({kind:"break",x:0,y:0,z:0,force:.8,what},true,"asphalt").layers)assert.ok(known(l.key),what+" breaks into "+l.key);

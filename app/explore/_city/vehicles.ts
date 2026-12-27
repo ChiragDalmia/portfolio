@@ -119,8 +119,8 @@ export class Vehicles {
     let nose=0,lay=0,rest=0;if(wheels&&live&&d<45&&c.ground&&!c.wet&&!c.wheel&&Math.abs(c.pitch)<.6&&Math.abs(c.roll)<.5){
       const a=Math.sin(c.yaw),b=Math.cos(c.yaw),far=spec.spots[spec.spots.length-1],half=spec.r*.85,at=(x:number,z:number)=>{const u=c.x+b*x+a*z,w=c.z-a*x+b*z,y=game.world.floor(u,w,c.y+.3,.35);return Math.abs(y-c.y)>.75?c.y:y},[p,q,r,o]=[at(half,far),at(-half,far),at(half,-far),at(-half,-far)];
       nose=clamp(Math.atan2((r+o-p-q)/2,far*2)-c.pitch,-.3,.3);lay=clamp(Math.atan2((p+r-q-o)/2,half*2),-.35,.35);rest=clamp((p+q+r+o)/4-c.y,-.18,.18)}
-    // Left alone, a bike leans on its stand.
-    if(bike&&!c.driver&&!own&&!c.down&&!c.wet&&c.ground&&Math.abs(f)<1)lay=-.16;
+    // Left alone, a bike leans on its stand. With somebody on it, it leans on the foot they put down.
+    if(bike&&!c.driver&&!own&&!c.down&&!c.wet&&c.ground&&Math.abs(f)<1)lay=-.16;else if(bike&&c.ground&&!c.wet&&!c.down&&!c.wheel&&Math.abs(f)<1.1)lay=-.075;
     // On land a plane stands on its wheels, which are below its floats. A wreck has none left.
     if(spec.kind==="plane"&&c.ground&&c.y>.15)rest=c.wing?.dead?.16:.39;
     const settle=cut?1:1-Math.exp(-dt*(c.ground?15:3));s.nose+=(nose-s.nose)*settle;s.lay+=(lay-s.lay)*settle;s.rest+=(rest-s.rest)*settle;

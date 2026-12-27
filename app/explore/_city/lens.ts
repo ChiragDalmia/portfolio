@@ -179,9 +179,9 @@ export class Lens {
     if(o){const x=sx-Math.sin(this.yaw)*flat,z=sz-Math.cos(this.yaw)*flat,ray=(a:number,b:number)=>o.ray(this.ax+rx*a,this.ay-b,this.az+rz*a,x-rx*a,up+b,z-rz*a);open=Math.min(open,[ray(0,0),ray(half,.45),ray(-half,.45)].sort((a,b)=>a-b)[1]-.35/this.far)}
     // Another car, bus or boat is a wall as well, but one that comes and goes: the arm draws in softly, a little before it arrives.
     // A low car that stands there is no wall for whoever is slow himself: the lens goes over it, further down. So whoever waits behind him at a light does not push it into his back. For somebody lying in the road none is.
-    // On foot it comes in front of one that stands at his back. Where that would be right at his neck it climbs instead, and looks down over the roof.
+    // On foot it lets the low ones drive by beneath it, and comes in front of one that stands at his back. Where that would be right at his neck it climbs instead, and looks down over the roof.
     let clear=1;this.low=false;if(!indoors)for(const e of game.cars){
-      if(e===c)continue;const wall=c?v>3||specs[e.model].tall>2.6||Math.hypot(e.vx,e.vz)>2:specs[e.model].tall>1.9||!down&&Math.hypot(e.vx,e.vz)>2;if(c&&!wall||down&&!wall)continue;
+      if(e===c)continue;const wall=c?v>3||specs[e.model].tall>2.6||Math.hypot(e.vx,e.vz)>2:specs[e.model].tall>1.9;if(!wall&&(c||down||Math.hypot(e.vx,e.vz)>2))continue;
       const k=this.block(e,h.y,sx-Math.sin(this.yaw)*flat,up,sz-Math.cos(this.yaw)*flat),level=wall?k:this.block(e,h.y,sx-Math.sin(this.yaw)*this.far,this.far*.1+.35,sz-Math.cos(this.yaw)*this.far);
       if(wall||level*this.far>2)clear=Math.min(clear,k);else if(level<1)this.low=true;
     }

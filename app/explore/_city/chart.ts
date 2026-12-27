@@ -66,8 +66,10 @@ export class Chart {
   spread(dx:number,dy:number,by=1,nx=0,ny=0){
     const {shift:s,box:b,zoom}=this,z=this.zoom=clamp(zoom*by,1,3),k=z/zoom-1,cx=b.x+b.z/2,cy=b.y-b.w/2,far=1-1/z;s.x=clamp(s.x+dx+(cx-nx)*k,-b.z/zoom*z*far/2,b.z/zoom*z*far/2);s.y=clamp(s.y+dy+(cy-ny)*k,-b.w/zoom*z*far/2,b.w/zoom*z*far/2);this.over=undefined;
   }
+  // Where the cursor is on the screen.
+  get spot(){const {box:b,cursor:c,s}=this;return {x:b.x+c.x/s.W*b.z,y:b.y-c.y/s.H*b.w}}
   // The cursor stops at the last row of stamps, so running along the edge meets every one.
-  nudge(x:number,y:number){this.led=true;const {W,H,box}=this.s,end=box(this.order.length-1);this.away=false;this.cursor.x=clamp(this.cursor.x+x,20,Math.min(W-20,end.x));this.cursor.y=clamp(this.cursor.y+y,20,Math.max(end.y,Math.min(H-20,1224)));this.feel()}
+  nudge(x:number,y:number){this.led=true;const {W,H,box}=this.s,end=box(this.order.length-1);this.away=false;this.cursor.x=clamp(this.cursor.x+x,20,Math.min(W-20,end.x));this.cursor.y=clamp(this.cursor.y+y,20,Math.max(end.y,Math.min(H-20,1224)));if(this.zoom>1){const p=this.spot;this.spread(clamp(p.x,-.9,.9)-p.x,clamp(p.y,-.85,.85)-p.y)}this.feel()}
   turn(n:number){const {order}=this,at=this.over?order.indexOf(this.over)+n:n>0?0:-1,{x,y}=this.s.box((at+order.length)%order.length);this.away=false;this.cursor={x,y};this.feel()}
   feel(){
     let best=1.3;this.over=undefined;if(!this.away)this.order.forEach((id,i)=>{const b=this.s.box(i),d=Math.hypot(b.x-this.cursor.x,b.y-this.cursor.y)/b.r*(id==="exit"?1.3:1);if(d<best){best=d;this.over=id}});

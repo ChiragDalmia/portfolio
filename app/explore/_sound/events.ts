@@ -75,7 +75,6 @@ export function hear(e:Event,own:boolean,ground:string,seat="",r=Math.random):He
       return out([{key:"door",level:.6}],{size:8,range:50});
     case "bail":return out([{key:"car-door#1",level:.5},{key:"cloth",level:.6},{key:"body",level:.6*f,delay:.2},{key:"grunt",level:.25,delay:.24}]);
     case "chute":return out([{key:"chute",level:.9},{key:"cloth",level:.5,rate:.8}],{size:16});
-    case "boost":return out([{key:"boost",level:.7+.7*f,rate:1.1-.16*f},{key:"pop",level:.3+.3*f,rate:.9}],{size:12});
     case "cheer":return out([{key:"cheer",level:.6}],{size:24,range:180});
     case "parcel":return out([{key:"pin",level:.5,bus:"ui"},{key:"paper:move",level:.7,bus:"ui"}],{size:30});
     case "fail":return out([{key:"break:drum",level:.4,rate:.6,bus:"ui",cut:900}],{size:40});

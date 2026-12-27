@@ -31,7 +31,7 @@ const soft=["sand","grass","gravel","dirt"];
 const tyre:Record<string,[level:number,pitch:number]>={bus:[1.5,.62],camper:[1.2,.75],van:[1.1,.8],pickup:[1.15,.82],wagon:[1,.88],moto:[.5,1.2],bmx:[.16,1.6],cart:[.3,1.3],coupe:[1.05,1.05],comet:[1,1.02],gold:[1,1.04],buggy:[1.1,.9]};
 // Whatever you are sitting in: the engine, the four patches of rubber under it, the water it throws and the metal it drags.
 export class Rider {
-  stage:Stage;store:Store;engine?:{node:AudioWorkletNode;whole:boolean};motor:Mover;drive=new Drive(motors.hatch);id="";model="";shifts=0;gear=0;slap=0;steady=0;heat=0;gas=0;foot=0;over=0;under="";left?:Vehicle;
+  stage:Stage;store:Store;engine?:{node:AudioWorkletNode;whole:boolean};motor:Mover;drive=new Drive(motors.hatch);id="";model="";shifts=0;gear=0;slap=0;steady=0;gas=0;foot=0;over=0;under="";left?:Vehicle;
   lever=0;roll:Bed;dust:Bed;skid:Bed;cry:Bed;slide:Bed;spray:Bed;hull:Bed;belly:Bed;rub=0;
   constructor(stage:Stage,store:Store){
     this.stage=stage;this.store=store;this.motor=new Mover(stage);const bed=(key:string)=>new Bed(stage,store,key,{seat:true,bus:"engine",single:true,echo:.06});
@@ -43,15 +43,15 @@ export class Rider {
     // The last thing a driver does is pull the lever up.
     if(!c&&this.id&&specs[this.model].kind==="car"&&this.engine)this.one("brake",.22,{echo:.03});
     if(!c)this.id="";else this.left=c;if(!this.model)return;
-    const {stage,drive}=this,sunk=!c&&!!this.left?.sunk,m=motors[this.model]??motors.hatch,s=specs[this.model],speed=c?Math.hypot(c.vx,c.vz):0,seated=!!c,air=seated&&!c.ground,said=c?read(c):{},extra=clamp(c?.turbo??0)*.5;
+    const {stage,drive}=this,sunk=!c&&!!this.left?.sunk,m=motors[this.model]??motors.hatch,s=specs[this.model],speed=c?Math.hypot(c.vx,c.vz):0,seated=!!c,air=seated&&!c.ground,said=c?read(c):{};
     // A propeller is heard in how hard it pulls: climbing and gathering speed open it up, and a dive lets it breathe.
     if(c&&s.kind==="plane")this.gas+=(clamp(.22+.5*(c.wing?.throttle??speed/s.top)+.12*speed/s.top+.02*c.vy+.25*(c.wing?.stall??0)*Math.sin(now*31))-this.gas)*(1-Math.exp(-dt/.35));
     drive.step(dt,speed,seated,air&&s.kind!=="plane",s.kind==="plane"&&seated?this.gas:said.load);
     if(seated&&!this.engine?.whole){const next=start(stage,this.store,this.model,this.motor,false,!!this.engine);if(next){if(this.engine)stage.retire(this.engine.node);this.engine=next}}
     if(!this.engine){if(!seated)this.mute();return}
     // A car that knows its own revs gives them as revs, or as a share of all it has.
-    const own=said.rpm===undefined||drive.age<.9?undefined:said.rpm<=1.3?m.idle+(m.top-m.idle)*said.rpm:said.rpm,rpm=seated&&own!==undefined?own:drive.rpm,load=Math.max(seated&&said.load!==undefined&&drive.age>.7?said.load:drive.load,extra);
-    stage.turn(this.engine.node,{rpm:rpm*(1+.06*extra),load,speed:air?0:speed});
+    const own=said.rpm===undefined||drive.age<.9?undefined:said.rpm<=1.3?m.idle+(m.top-m.idle)*said.rpm:said.rpm,rpm=seated&&own!==undefined?own:drive.rpm,load=seated&&said.load!==undefined&&drive.age>.7?said.load:drive.load;
+    stage.turn(this.engine.node,{rpm,load,speed:air?0:speed});
     if(load<.12&&this.foot>.55)this.engine.node.port.postMessage("lift");this.foot+=(load-this.foot)*(1-Math.exp(-dt/.12));
     // A held note tires the ear, so cruising sinks back and any change of pace returns.
     this.steady+=((speed>8&&Math.abs(drive.push)<2.2?1:0)-this.steady)*(1-Math.exp(-dt/(Math.abs(drive.push)<2.2?1.6:.15)));
@@ -90,9 +90,7 @@ export class Rider {
     for(const k of ["skid","squeal","chirp","car-door","crash","metal","scrape","glass","horn","crash-big"])if(s.kind==="car"||s.kind==="bike")this.store.ask(k,1,k==="crash-big"?4:3);
   }
   effort(c:Vehicle,kind:string,speed:number,rpm:number,said:Said,now:number){
-    const {drive}=this,heat=[.3,.65,1].filter(v=>c.charge>=v).length;
-    // A slide spits sparks the moment it is worth letting go, then at each step up.
-    if(heat>this.heat)this.one("spark",.16+.08*heat,{rate:.8+.2*heat,echo:.1});this.heat=heat;
+    const {drive}=this;
     if(kind==="car"&&c.held&&c.drift>.3&&this.lever<=.3)this.one("brake",.2,{rate:1.15,echo:.03});this.lever=c.drift;
     const gear=said.gear??drive.shifts;
     if(gear!==(said.gear===undefined?this.shifts:this.gear)){

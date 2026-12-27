@@ -26,11 +26,9 @@ test("Space gets out of every vehicle, standing still or flat out",()=>{
   every((g,c,spec,model)=>{for(const fast of [false,true]){if(!g.riding){g.put(c,open[spec.kind][0],open[spec.kind][1],0,spec.kind==="plane"?70:undefined);g.enter(c);run(g,.1)}if(fast)run(g,2.5,{y:1});g.step(dt,{...idle,jump:true});assert.equal(g.hero.ride,"",model+(fast?" at speed":" at rest"));assert.notEqual(g.hero.state,"ride");run(g,.2)}});
   const g=new Game(city),c=g.vehicle("comet");g.put(c,28,-200,0,1.2);g.enter(c);run(g,2,{y:1});g.step(dt,{...idle,jump:true});assert.equal(g.hero.state,"tumble");run(g,4);assert.equal(g.hero.state,"foot");
 });
-test("a held slide pays out as a boost, and a tap of the button does not",()=>{
-  for(const [hold,pays] of [[1.4,true],[.08,false]]){
-    const g=new Game(city),c=g.vehicle("gold");g.cars=[c];g.actors=[];g.put(c,34,-330,0,1.2);c.vz=40;g.enter(c);let paid=0;
-    for(let t=0;t<2.4;t+=dt){g.step(dt,{...idle,view:0,y:1,x:t<hold?-.5:0,act:t>0&&t<hold});for(const e of g.events)if(e.kind==="boost")paid=Math.max(paid,e.force);g.events.length=0}assert.equal(paid>.3,pays,`held ${hold} s, paid ${paid.toFixed(2)}`);
-  }
+test("the handbrake slides a car, and a slide costs speed",()=>{
+  const go=act=>{const g=new Game(city),c=g.vehicle("gold");g.cars=[c];g.actors=[];g.put(c,34,-330,0,1.2);c.vz=30;g.enter(c);let drift=0;for(let t=0;t<2.2;t+=dt){g.step(dt,{...idle,view:0,y:1,x:t>1?-.6:0,act:act&&t>1});drift=Math.max(drift,c.drift)}return {drift,v:speed(c)}},held=go(true),not=go(false);
+  assert.ok(held.drift>.5&&not.drift<.5&&held.v<not.v,JSON.stringify({held,not}));
 });
 test("nobody can take a cent or a step from you, whatever you do to them",()=>{
   // Punch everybody in reach, drive at the rest, bring the patrol and stand in the traffic.

@@ -14,7 +14,7 @@ import { World } from "./world.ts";
 
 export type Command={x:number;y:number;sprint:boolean;jump:boolean;act:boolean;click?:boolean;drift?:boolean;view:number;reset?:boolean;pitch?:number;yaw?:number;power?:number;throttle?:number};
 export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
-export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"shut"|"line"|"cue"|"glass";x:number;y:number;z:number;force:number;yaw?:number;what?:string;who?:string};
+export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"shut"|"line"|"cue"|"glass";x:number;y:number;z:number;force:number;yaw?:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower"|"help";
 export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;look?:number;role?:string;day?:string;pal?:Actor;stay?:boolean;wet?:number;size?:number;lift?:number;clip?:"talk"|"pads"|"wave"|"shrug"|"carry";struck?:[time:number,way:number];cross?:Cross;jam?:number;fear?:Point;rest?:number;daze?:number};
 export type Vehicle=Body&{id:string;color:string;driver:string;guest?:string;board?:Boarding&{who:string};track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;jam?:number;burn?:number;goal?:Point&{v?:number};way?:Point[];hunt?:Search;fuse:number;daze:number;harm:number;keep:boolean;honk:number;mine?:boolean;loan?:boolean;mate?:string;plate?:string;low?:[wheel:number,mate:number];loose?:boolean;wait?:number;pass?:number;past?:Point;red?:number};
@@ -327,7 +327,7 @@ export class Game {
     if(c.burn&&s.kind==="car"){drive.go*=.5;drive.boost=false}
     ride(c,this.world,drive,dt);
     if(s.kind==="plane"&&gale(c.x,c.z)[2]>.15){if(this.time>this.swept)this.emit("cue",h,1,"wind");this.swept=this.time+9}
-    if(c.hopped)this.emit("jump",c,.6,c.model);if(c.paid)this.emit("boost",c,c.paid,c.model);
+    if(c.hopped)this.emit("jump",c,.6,c.model);
     if(c.wet&&!wet)this.emit("splash",c,clamp(speed(c)/30,.4),c.model);
     // Cars do not float. Riders do.
     if(c.sunk){this.emit("splash",c,1,c.model);this.leave();const k=Math.min(1,11/(speed(c)||1));// Off a bike he goes over the bars and in, whichever way up. Out of a car he comes up beside it.
@@ -339,8 +339,8 @@ export class Game {
     if(c.wing?.dead&&!dead){this.emit("blast",c,.6);this.crowd.scare(c.x,c.z,24);const {nx,nz}=c;this.leave();Object.assign(h,{state:"tumble",vx:nx*6+c.vx*.5,vz:nz*6+c.vz*.5,vy:5,stun:2.4,safe:4,ground:false});return}
     if(!was&&c.ground&&air>.25){
       this.emit(s.kind==="boat"||c.wet||s.kind==="plane"&&c.y<.1?"splash":"land",c,clamp(-vy/20),c.model);
-      // Real air pays out in speed, and the street loves it.
-      if(air>.95&&s.kind!=="plane"){if(!c.wet){c.turbo=Math.max(c.turbo,Math.min(1.5,.3+air*.4));this.emit("boost",c,.4,c.model)}this.crowd.witness("cheer",c.x,c.z,48,3)}
+      // The street loves real air.
+      if(air>.95&&s.kind!=="plane")this.crowd.witness("cheer",c.x,c.z,48,3);
     }
     h.x=c.x;h.y=c.y;h.z=c.z;h.yaw=c.yaw;h.vx=c.vx;h.vy=c.vy;h.vz=c.vz;h.ground=c.ground;h.air=c.air;this.pace=speed(c);
   }

@@ -29,6 +29,7 @@ export class Controls {
     el.addEventListener("pointerdown",this.press,o);addEventListener("pointermove",this.move,o);addEventListener("pointerup",this.lift,o);addEventListener("pointercancel",this.cancel,o);
     document.addEventListener("pointerlockchange",this.lock,o);document.addEventListener("visibilitychange",()=>{if(document.hidden)this.clear()},o);
     addEventListener("pointerup",e=>{if(e.pointerType!=="touch")this.down.delete("click")},o);addEventListener("gamepaddisconnected",()=>{this.pad.clear();this.axes=[0,0,0,0];this.buttons=[]},o);el.addEventListener("contextmenu",e=>e.preventDefault(),o);
+    el.addEventListener("wheel",this.wheel,{...o,passive:false});
     void (navigator as {keyboard?:{getLayoutMap?:()=>Promise<Map<string,string>>}}).keyboard?.getLayoutMap?.().then(m=>{this.letters=m}).catch(()=>{});
   }
   get locked(){return document.pointerLockElement===this.el}
@@ -64,7 +65,7 @@ export class Controls {
     else{for(const [i,b] of this.buttons.entries())if(b)this.spent.add(i);if(this.took){this.took=false;this.grab()}}
   }
   grab(){try{const p=this.el.requestPointerLock() as Promise<void>|undefined;p?.catch?.(()=>{})}catch{}}
-  at(e:PointerEvent){const b=this.el.getBoundingClientRect();return [(e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2] as const}
+  at(e:MouseEvent){const b=this.el.getBoundingClientRect();return [(e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2] as const}
   // One side of the glass walks and the other looks. The map has a stamp that swaps them.
   rest(e:PointerEvent){
     const b=this.el.getBoundingClientRect(),walking=[...this.fingers.values()].some(f=>f.side==="move"),side=!walking&&e.clientX-b.left<b.width*.46!==this.host.settings().leftHand?"move":"look";
@@ -79,11 +80,14 @@ export class Controls {
       this.rest(e);return;
     }
     if(!live)return;this.using="keys";
-    if(this.host.reading()){if(!this.locked)this.host.aim(...this.at(e));this.host.press();return}
+    // The mouse marks the map as it lets go, unless it has dragged the sheet about.
+    if(this.host.reading()){if(!this.locked)this.host.aim(...this.at(e));this.paper={id:e.pointerId,x:0,y:0};return}
     // The first click only takes the pointer. From then on a click is a punch, on foot.
     if(!this.locked){this.drag={x:e.clientX,y:e.clientY};this.grab();return}
     if(!this.host.riding())this.hold("click");
   };
+  // The wheel brings the map closer, right where the cursor is.
+  wheel=(e:WheelEvent)=>{if(!this.host.live()||!this.host.reading())return;e.preventDefault();this.using="keys";this.host.spread(0,0,Math.exp(-clamp(e.deltaY*(e.deltaMode?30:1),-240,240)*.0016),...(this.locked?[]:this.at(e)))};
   move=(e:PointerEvent)=>{
     const s=this.host.settings(),flip=s.invert?-1:1;
     if(e.pointerType==="touch"){
@@ -99,6 +103,7 @@ export class Controls {
       const r=52,x=e.clientX-f.x0,y=e.clientY-f.y0,d=Math.hypot(x,y);this.stick={x:clamp(x/r,-1,1),y:clamp(-y/r,-1,1),run:d>r*1.35,push:-y>r*1.35};if(d>r*1.8){f.x0+=x*(1-r*1.8/d);f.y0+=y*(1-r*1.8/d)}return;
     }
     if(!this.host.live())return;
+    if(this.paper&&e.buttons&&this.host.reading()){const {paper}=this,{movementX:x,movementY:y}=e;paper.x+=x;paper.y+=y;if(this.host.spread(x/this.el.clientWidth*2,-y/this.el.clientHeight*2))return}
     if(this.locked){if(Math.abs(e.movementX)+Math.abs(e.movementY)>400)return;if(this.host.reading())this.host.nudge(e.movementX*1.5,e.movementY*1.5);else this.host.look(-e.movementX*.0023*s.look,e.movementY*.0019*s.look*flip)}
     else if(this.host.reading())this.host.aim(...this.at(e));
     else if(this.drag&&e.buttons){this.host.look(-(e.clientX-this.drag.x)*.0046*s.look,(e.clientY-this.drag.y)*.0034*s.look*flip);this.drag={x:e.clientX,y:e.clientY}}
@@ -108,6 +113,7 @@ export class Controls {
     // On a phone sound may only start as a finger lifts.
     if(this.host.live())this.host.wake();this.drag=undefined;const paper=this.paper;
     // Only a tap marks the paper. A drag or a pinch is somebody looking around.
+    if(paper&&e.pointerType!=="touch"){this.paper=undefined;if(this.host.live()&&this.host.reading()&&Math.hypot(paper.x,paper.y)<7)this.host.press();return}
     if(paper?.id===e.pointerId){this.paper=undefined;if(this.host.live()&&this.host.reading()&&Math.hypot(e.clientX-paper.x,e.clientY-paper.y)<14){this.host.aim(...this.at(e));this.host.press()}return}
     const f=this.fingers.get(e.pointerId);if(!f)return;this.fingers.delete(e.pointerId);if(f.side==="move")this.stick={x:0,y:0,run:false};
   };
@@ -150,11 +156,11 @@ export class Controls {
     if(this.latch)return {act:false,jump:false,drift:false};if(!riding)return {act,jump:hop};
     const on=(way:string)=>act&&this.way===way;return this.using==="touch"?{act:on("act"),jump:hop||on("jump"),drift:on("drift")}:{act:on("act"),jump:on("jump"),drift:hop};
   }
-  // Stick, rudder and throttle. A key eases in, so a tap trims and a hold throws. Pulling back climbs unless the camera is inverted too.
+  // Stick, rudder and throttle. A key eases in, so a tap trims, and a hold banks it for a turn and no further. Pulling back climbs unless the camera is inverted too.
   fly(on:(k:string)=>number,b:(i:number)=>number,shut:boolean):Command{
     const soft=(n:number)=>n*(.45+.55*Math.abs(n)),key=(i:number,a:number)=>{const l=this.lean;return l[i]=a?a*Math.min(1,l[i]*a>0?Math.abs(l[i])+.06:.4):0},pad=shut?[0,0]:this.axes,{x:sx,y:sy}=this.stick;
     // Whoever still has the throttle key down as he pulls back means the pull. Such a pair is no throttle either way.
-    const {invert}=this.host.settings(),both=on("up")&&on("down"),nose=key(1,both?invert?1:-1:on("up")-on("down")),hand=soft(sy)-soft(pad[1]),y=clamp((both?0:nose)+hand,-1,1),tip=clamp(nose+hand,-1,1),x=clamp(key(0,on("right")-on("left"))+soft(pad[0])+soft(sx)*(this.stick.run?1:.6),-1,1);
+    const {invert}=this.host.settings(),both=on("up")&&on("down"),nose=key(1,both?invert?1:-1:on("up")-on("down")),hand=soft(sy)-soft(pad[1]),y=clamp((both?0:nose)+hand,-1,1),tip=clamp(nose+hand,-1,1),x=clamp(key(0,on("right")-on("left"))*.78+soft(pad[0])+soft(sx)*(this.stick.run?1:.6),-1,1);
     return {x,y,pitch:invert?tip:-tip,yaw:clamp(+this.down.has("act")-on("veer")+b(5)-b(4)+this.wing.yaw,-1,1),power:clamp(on("run")-on("slow")+b(7)-b(6),-1,1),throttle:this.wing.throttle,
       sprint:!!on("run")||b(7)>.5,jump:!shut&&(!!on("hop")||!!on("door")||b(0)>0),act:!shut&&(!!on("act")||b(1)>0||b(2)>0),reset:!shut&&(!!on("reset")||b(8)>0),view:this.host.view()};
   }

@@ -16,7 +16,7 @@ export class Coach {
   constructor(known:Set<string>){this.known=known}
   step(town:Town,cmd:Command,dt:number,hands:Hands):Tip|undefined{
     const {missions:m,game:g}=town,{known}=this,h=g.hero,c=g.riding,kind=c&&specs[c.model].kind,push=Math.hypot(cmd.x,cmd.y),v=c?speed(c):0;
-    if(cmd.sprint)known.add(c?"boost":"run");if(c&&c.charge>.2)known.add("drift");
+    if(cmd.sprint)known.add(c?"boost":"run");if(c&&c.drift>.6)known.add("drift");
     if(town.bowl&&!town.menu&&!hands.touch)return this.keep("lane",{key:"hop",text:"Leave the lane"});
     if(town.menu||town.bowl||town.school.now)return this.now=undefined;
     this.time+=dt;if(push>.2&&(this.pushed+=dt)>.3)known.add("move");this.idle=push>.2||v>3?0:this.idle+dt;
@@ -33,8 +33,9 @@ export class Coach {
       // One key does one thing: while E has an offer up, it is not the one that gets him out.
       {id:"off",when:free&&!!c&&!g.prompt&&kind!=="plane"&&!m.chasers.length&&v<2,after:2.4,key:"hop",text:kind==="bike"?"Get off, moving or not":"Get out, moving or not",touch:kind==="bike"?"Get off works moving or not":"Get out works moving or not"},
       {id:"climb",when:kind==="plane"&&!c!.ground,after:1.5,key:hands.invert?"up":"down",text:"Pull back to climb. Bank, then pull, to turn",touch:"Pull "+(hands.invert?"up":"down")+" to climb. Bank, then pull, to turn"},
+      {id:"bail",when:kind==="plane"&&!c!.ground&&h.y>45,after:7,key:"hop",text:"Jump out. He has a parachute on",touch:"Jump out works up here. He has a parachute on"},
       {id:"lever",when:kind==="plane"&&!c!.ground&&!hands.touch,after:16,key:"run slow",text:"Throttle up and down"},
-      {id:"drift",when:(kind==="car"||kind==="bike")&&Math.abs(cmd.x)>.6&&v>24&&known.has("boost"),after:.4,key:"act",text:"Hold to drift, let go for a boost"},
+      {id:"drift",when:(kind==="car"||kind==="bike")&&Math.abs(cmd.x)>.6&&v>24&&known.has("boost"),after:.4,key:"act",text:"Hold for the handbrake"},
       {id:"unsaved",when:hands.unsaved,after:12,key:"",text:"This tab can't save your game. Another one may be open."},
       {id:"job",when:free&&!town.room&&!c&&known.has("move"),after:20,key:"job",text:"See what somebody needs doing",touch:"Tap the badge to see what somebody needs doing"},
       {id:"map",when:free&&!town.room&&m.done.size>0,after:12,key:"map",text:"Open the map"},
