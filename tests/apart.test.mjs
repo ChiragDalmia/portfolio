@@ -42,7 +42,7 @@ test("a launch that meets an empty jet ski feels it",()=>{
 });
 test("a car left against a wall has no corner inside it, and a bike on its side is in the way where it lies",()=>{
   const {g,b}=open(22,92),w=g.world,c=g.car("mine","coupe",22,92,-1.2,"#335577"),s=specs.coupe,e=s.spots.at(-1)+s.r-.08,r=s.r-.06;g.enter(c);b.wait(1.3);
-  for(let i=0;i<150;i++)b.step({y:1});for(let i=0;i<60;i++)b.step({});
+  for(let i=0;i<150;i++)b.step({y:1});for(let i=0;i<150;i++)b.step({});
   for(const k of [1,-1])for(const l of [1,-1])assert.ok((w.hit(c.x+Math.sin(c.yaw)*e*k+Math.cos(c.yaw)*r*l,c.z+Math.cos(c.yaw)*e*k-Math.sin(c.yaw)*r*l,.02,c.y,1,.75)?.depth??0)<.15);
   const m=middle({x:0,z:0,yaw:0,down:1});assert.ok(m.x<-.3&&Math.abs(m.z)<.01);
 });

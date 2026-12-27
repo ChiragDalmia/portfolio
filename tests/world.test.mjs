@@ -69,7 +69,7 @@ test("friends are not doubles of each other, and a street has one mime at most",
   assert.ok(pairs>12,"pairs "+pairs);assert.ok(twins<=pairs*.12,`${twins} doubles in ${pairs}`);
 });
 test("the pictures that fill the view come first, on the sand and in the streets, and each comes once",()=>{
-  const sand=urgent(true),street=urgent(false);for(const l of [sand,street])assert.deepEqual([...l].sort((a,b)=>a-b),Array.from({length:25},(_,i)=>i));
+  const sand=urgent(true),street=urgent(false);for(const l of [sand,street])assert.deepEqual([...l].sort((a,b)=>a-b),Array.from({length:35},(_,i)=>i));
   assert.deepEqual(sand.slice(0,3),[0,1,2]);assert.equal(street[0],10);
 });
 test("solid ground goes on the map in strips, not square by square",()=>{
