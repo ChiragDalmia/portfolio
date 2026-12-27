@@ -3,21 +3,24 @@ import { clamp,hash,random,smooth } from "../../../city/spatial";
 import { coast,hill,north,sample,west } from "../../../city/land";
 import type { Prop } from "../../../city/plan";
 import { props,type PropKind } from "../../../city/props";
+import { views,type Kind as Trade } from "../../../city/trades";
 import { current,fetched,picture } from "../../../city/transport";
 import { FAR,MOVING,color,type Caster } from "./daylight";
 import { facade,type CityLight } from "./facade";
+import { halls } from "./halls";
 import { soft } from "./rig";
 import { Sea,deepsea,net,ripples,stand,surf,swimmers } from "./ocean";
 import type { Field,Scenery,Ware as Better } from "./scenery";
 import { common,holes,shader,vertex } from "./shading";
 import type { Press } from "./squeeze";
 
-// The surfaces everything shares, in the order they are fetched. What stands on the beach comes first.
+// The surfaces everything shares, in the order they are fetched. What stands on the beach comes first, and the shops in the order they stand from there.
 const PANES=4;
-const shelf=["sand","trod","prints","rock","scrub","turf","bark","wood","canvas","smooth","concrete","scans","more","leaves","plants","fronds",...Array.from({length:9},(_,i)=>"shop"+i)],urgent=[0,1,2,8,9,7,6,15,14,13,3,5,4,16,17,18,19,20,21,22,23,24,10,11,12];
+const shelf=["sand","trod","prints","rock","scrub","turf","bark","wood","canvas","smooth","concrete","scans","more","leaves","plants","fronds",...views.map((_,i)=>"shop"+i)],shops=["courier","hotel","sunset","project","laundry","records","food","tattoo","cafe","salon","pawn","raft","gear","mango","taco","cup","dentist","crown","school"].map(k=>16+views.indexOf(k as Trade)),urgent=[0,1,2,8,9,7,6,15,14,13,3,5,4,...shops,10,11,12];
 type Shape={n:number;low:number[];span:number;cuts:number[];near?:number[]};
 type Skins={coat:{value:T.Texture|null};relief:{value:T.Texture|null}};
 
+const f1=(v:number)=>v.toFixed(2);
 const at=/* glsl */`
 attribute vec4 facing;attribute vec4 paint;
 uniform vec3 eye;
@@ -236,23 +239,32 @@ ${rain}
     float full=lawn||cliff||bare&&p.x>-20.||spot.y>4.5?0.:soak(g,f,m)*wet*smoothstep(42.,20.,dist);base*=mix(vec3(1.),vec3(.45,.41,.37),wet*(lawn?.4:1.))*(1.-.4*full);rough=mix(mix(rough,.5,wet*.6),.07,full);n=normalize(mix(n,vec3(0.,1.,0.),full*.97));}
 }`;
 
-const shops=`uniform sampler2DArray coat;uniform sampler2DArray relief;uniform float arrive;
-// The room behind the door and the goods in its window, both photographed: two trades to a layer.
-vec3 behind(vec2 q,float theme,float top,float lod,out float solid){
-  vec4 c=textureLod(coat,vec3(q.x,(q.y*top+(top>.3?0.:.375)+mod(theme,2.)*.5),16.+floor(theme*.5)),lod);solid=c.a;return pow(c.rgb,vec3(2.2));
-}
-bool bare=false;
+const glass=`uniform sampler2DArray coat;uniform sampler2DArray relief;uniform float arrive;
+// The room behind the door, photographed. What hugs its walls is in the picture of the room; what stands free, and who stands by it, is on two upright cards at the places they have inside, so a stool stands on its foot from wherever it is seen. A layer for each trade: the room, the nearer card, the farther one, and the goods on the sill.
+// Half a width, a height, a depth and how far in the cards stand, in metres: see halls.ts.
+const vec3 halls[${halls.length}]=vec3[](${halls.map(([w,h,d])=>`vec3(${f1(w)},${f1(h)},${f1(d)})`)});
+const vec2 stands[${halls.length}]=vec2[](${halls.map(h=>`vec2(${f1(h[3])},${f1(h[4])})`)});
+const vec3 paints[${halls.length}]=vec3[](${halls.map(h=>{const v=parseInt((h[5] as string).slice(1),16);return `vec3(${[v>>16,v>>8&255,v&255].map(c=>((c/255)**2.2).toFixed(3))})`})});
+float ink=0.;bool bare=false;
+vec4 sheet(vec2 q,float top,float rows,float theme,float lod){return textureLod(coat,vec3(clamp(q.x,.002,.998),(top+clamp(q.y,1./rows,1.-1./rows)*rows)/1024.,16.+theme),lod);}
+vec3 clean(vec3 c){return pow(c,vec3(2.2));}
+vec4 stood(vec2 at,float half_,float top,float theme,float lod){if(at.y<0.||abs(at.x)>half_)return vec4(0.);vec4 c=sheet(vec2(.5+.5*at.x/half_,1.-at.y/3.),top,256.,theme,lod);return vec4(clean(c.rgb),smoothstep(.3,.7,c.a));}
 vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){
-  float cells=max(1.,floor(w/12.+.5)),cw=w/cells,id=min(floor(p.x/cw),cells-1.),s=rnd(vec2(id+1.3,floor(w*16.+.5))),x=p.x-(id+.5)*cw,lod=log2(max(1.,length(fwidth(p))*80.)),a;
-  // Measured in rooms: half a width, a height and a depth are one each. The pictures were taken the same way.
-  vec3 size=vec3(max(4.6,cw*.5),3.3,8.),e=vec3(x,p.y+.5,0.)/size,r=d/size;r.xy=max(abs(r.xy),.0001)*(step(0.,r.xy)*2.-1.);
-  vec3 h=e+r*min(min(((r.x>=0.?1.:-1.)-e.x)/r.x,((r.y>=0.?1.:0.)-e.y)/r.y),1./r.z);
-  vec2 q=vec2(.5+.5*h.x/(1.+h.z/1.75),.55-(h.y-.45)/(1.+h.z/1.75));
-  vec3 space=behind(clamp(q,vec2(.002,.006),vec2(.998,.994)),theme,.375,lod,a)*(.8+.2*smoothstep(0.,.4,h.z));
-  // Goods stand on a shelf just inside. From above its board is seen, in front of them and behind.
-  vec2 m=vec2(x,p.y)+d.xy*(.4/d.z),g=vec2(fract(m.x/6.4+.5+floor(s*4.)*.25),1.-(m.y-.05)/.8);float board=d.y<0.?(.05-p.y)/d.y*d.z:9.;
-  if(!bare&&g.y>0.&&g.y<1.){vec3 ware=behind(clamp(g,vec2(.002,.01),vec2(.998,.99)),theme,.125,lod,a);a=smoothstep(.35,.65,a);if(board<.75)space=vec3(.34,.24,.16);space=mix(space,ware,a);}
-  else if(board<.75)space=vec3(.34,.24,.16)*(.55+.45*smoothstep(.36,.1,board));
+  float cells=ceil(w/14.),cw=w/cells,id=min(floor(p.x/cw),cells-1.),s=rnd(vec2(id+1.3,floor(w*16.+.5))),x=p.x-(id+.5)*cw,px=length(fwidth(p));int k=int(theme+.5);
+  vec3 hall=halls[k],dip=d/d.z,e=vec3(x,p.y+.5,0.);hall.x=max(hall.x,cw*.5+.05);vec2 stand=stands[k];float half_=halls[k].x,lod=log2(max(1.,px*512./half_)),turned=mod(id,2.)>.5?-1.:1.;
+  // Nearest first: goods on a shelf just inside, whose board is seen from above, then the cards, then the walls.
+  vec2 m=vec2(x,p.y)+dip.xy*.4;vec3 space=vec3(0.);float left=1.,board=d.y<0.?(.05-p.y)/d.y*d.z:9.;
+  if(!bare&&m.y>.05&&m.y<.85){vec4 c=sheet(vec2(fract(m.x/6.4+.5+floor(s*4.)*.25),1.-(m.y-.05)/.8),896.,128.,theme,log2(max(1.,px*160.)));float a=smoothstep(.35,.65,c.a)*step(.4,board);space=clean(c.rgb)*a;left-=a;}
+  if(board<.75){space+=left*vec3(.34,.24,.16)*(.55+.45*smoothstep(.36,.1,board));left=0.;}
+  if(left>.01){vec2 q=e.xy+dip.xy*stand.x;vec4 c=stood(vec2(q.x*turned,q.y),half_,384.,theme,lod)*step(abs(q.x),hall.x);space+=left*c.a*c.rgb;left*=1.-c.a;}
+  if(left>.01){vec2 q=e.xy+dip.xy*stand.y;vec4 c=stood(q,half_,640.,theme,lod)*step(abs(q.x),hall.x);space+=left*c.a*c.rgb;left*=1.-c.a;}
+  if(left>.01){
+    // The picture was taken from two and a half depths in front, of all that lies more than .8 m behind the glass.
+    vec3 r=vec3(max(abs(d.xy),.0001)*(step(0.,d.xy)*2.-1.),d.z),h=e+r*min(min(((r.x>=0.?hall.x:-hall.x)-e.x)/r.x,((r.y>=0.?hall.y:0.)-e.y)/r.y),hall.z/r.z);
+    float far=(2.5*hall.z+.8)/(2.5*hall.z+max(.8,h.z));vec4 c=sheet(vec2(.5+.5*h.x/hall.x*far,.55-(h.y/hall.y-.45)*far),0.,384.,theme,lod);
+    float n=floor(ink*255.+.5);vec3 own=n<.5?paints[k]:clean(vec3(floor(n/32.)/7.,mod(floor(n/4.),8.)/7.,mod(n,4.)/3.)*.72+.28);
+    space+=left*clean(c.rgb)*mix(vec3(1.),own+.06,c.a)*(.8+.2*smoothstep(0.,.4*hall.z,h.z));
+  }
   return space*mix(vec3(.4,.41,.43)*(.3+sun),vec3(1.22,1.,.74),.12+.88*awake)*(cells>1.5?.1+.9*smoothstep(.05,.07,cw*.5-abs(x)):1.);
 }
 `;
@@ -368,7 +380,7 @@ export class Wares {
     this.cast=new T.ShaderMaterial({uniforms:u,vertexShader:at,fragmentShader:shadowOf,side:T.DoubleSide,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.4,polygonOffsetUnits:2});
     this.earth=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive,settle:this.settle},defines:{...def,CITY:1,DRESSED:1,EARTH:1},vertexShader:vertex,fragmentShader:shader(facade.replace("void dress(","void plainly(").replace(/#else\n#ifdef GLASS/,land+"\n#else\n#ifdef GLASS")),side:T.DoubleSide});
     this.front=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive,broken:this.broken},defines:{...def,CITY:1,DRESSED:1,GLASS:1},vertexShader:vertex,fragmentShader:shader(facade.replace(/\/\/ A shop from far off[\s\S]*?(?=#endif)/,()=>`uniform vec4 broken[${PANES}];
-`+shops).replace("base=vec3(0.);rough=.04;extra=shopfront(",()=>gap+"base=vec3(0.);extra=shopfront(").replace("  #ifdef SOFT\n    // Rain draws",()=>worn+"  #ifdef SOFT\n    // Rain draws").replace("vec3 q=rim.x>-1.?n:face,t=",()=>`if(arrive<${holes})discard;\n  vec3 q=rim.x>-1.?n:face,t=`)),side:T.DoubleSide});
+`+glass).replace("base=vec3(0.);rough=.04;extra=shopfront(",()=>"ink=pigment.b;"+gap+"base=vec3(0.);extra=shopfront(").replace("  #ifdef SOFT\n    // Rain draws",()=>worn+"  #ifdef SOFT\n    // Rain draws").replace("vec3 q=rim.x>-1.?n:face,t=",()=>`if(arrive<${holes})discard;\n  vec3 q=rim.x>-1.?n:face,t=`)),side:T.DoubleSide});
     const calm=this.water.material as T.ShaderMaterial;calm.uniforms.swimmers={value:Array.from({length:swimmers*2},()=>new T.Vector4())};
     const clear=new T.ShaderMaterial({uniforms:calm.uniforms,defines:calm.defines,vertexShader:stand,transparent:true,fragmentShader:deepsea});
     calm.uniforms.ripples={value:ripples()};const far=net(small);await ready(new T.Mesh(far,clear));if(this.gone)return;this.water.material=clear;calm.dispose();this.water.geometry.dispose();this.water.geometry=far;this.sea=new Sea(small);
@@ -383,7 +395,7 @@ export class Wares {
       const [a,b]=await Promise.all([picture(files[shelf[l]+size+".color"],2),picture(files[shelf[l]+size+".relief"],2)]);if(this.gone)return;await press.add(a,b,skins.coat.value,skins.relief.value,l);if(this.gone)return;have.add(l);
       if(first){first=false;await ready(this.every(waiting[0].k.solids[0]));if(this.gone)return}
       for(const w of waiting)if(!w.f.ware&&[...w.k.of].every(i=>have.has(i))){w.f.ware=w.s;w.s.due=true;this.shadow(w.f,w.k);dirty()}
-      if(have.has(0)&&have.has(1)&&have.has(2)&&have.has(3)&&have.has(4)&&have.has(5)&&have.has(7)&&have.has(10)&&have.has(14)&&have.has(23)&&!this.over)await this.ground(ready);
+      if(have.has(0)&&have.has(1)&&have.has(2)&&have.has(3)&&have.has(4)&&have.has(5)&&have.has(7)&&have.has(10)&&have.has(14)&&have.has(shops[7])&&!this.over)await this.ground(ready);
     }
   }
   // One of each way these paints are ever drawn, so no shader is made on the first step.

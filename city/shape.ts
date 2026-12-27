@@ -38,7 +38,7 @@ function local(m:Mesh,x:number,y:number,z:number,yaw:number){
   const box=(dx:number,dy:number,dz:number,w:number,h:number,d:number,c:Paint,glow=0,base=false)=>m.box(...at(dx,dy,dz),w,h,d,c,yaw,glow,base);
   const plane=(dx:number,dy:number,dz:number,w:number,h:number,c:Paint,glow=0)=>m.quad(at(dx-w/2,dy-h/2,dz),at(dx+w/2,dy-h/2,dz),at(dx+w/2,dy+h/2,dz),at(dx-w/2,dy+h/2,dz),c,1,glow,Math.min(w,h));
   const window=(dx:number,dy:number,dz:number,w:number,h:number,seed:number,style:number)=>m.window([at(dx-w/2,dy-h/2,dz),at(dx+w/2,dy-h/2,dz),at(dx+w/2,dy+h/2,dz),at(dx-w/2,dy+h/2,dz)],w,h,seed,style);
-  const shop=(dx:number,dz:number,w:number,theme=0,sill=.5,h=2.6)=>m.window([at(dx-w/2,sill,dz),at(dx+w/2,sill,dz),at(dx+w/2,sill+h,dz),at(dx-w/2,sill+h,dz)],w,h,0,36+theme,stuff.shop);
+  const shop=(dx:number,dz:number,w:number,theme=0,sill=.5,h=2.6,ink=0)=>m.window([at(dx-w/2,sill,dz),at(dx+w/2,sill,dz),at(dx+w/2,sill+h,dz),at(dx-w/2,sill+h,dz)],w,h,ink,36+theme,stuff.shop);
   const bar=(a:XYZ,b:XYZ,r:number,c:Paint,sides=5,glow=0)=>m.rod(at(...a),at(...b),r,c,sides,glow);
   const drum=(dx:number,dy:number,dz:number,r:number,h:number,c:Paint,sides=10,top=r,glow=0)=>m.cylinder(...at(dx,dy,dz),r,h,c,sides,top,glow);
   return {at,box,plane,window,shop,bar,drum};
@@ -216,7 +216,7 @@ export function building(m:Mesh,b:Building){
   }else if(style==="shop"){
     wall(b.seed%3?stuff.plaster:stuff.brick,()=>box(0,h/2-1.5,0,w,h+3,d,b.seed%3?color:["#a5644c","#94664f","#b07a5a"][b.seed%9/3]));wall(stuff.concrete,()=>{box(0,h+.15,0,w+.3,.34,d+.3,milk);foot(.07,.6,shade(color,.6))});
     for(let j=0;j<4;j++)windows(j,5.9,3.3,3.2,1.6,1.8,b.seed%4);
-    if(b.name){door(-w/4+.2,f+.06,shade(color,.55),1.2,2.3);for(const p of panes(b))shop(p.x,f+.06,p.w,view(style,b.name))}else wall(stuff.ribbed,()=>box(0,1.9,f+.04,w-1.2,2.7,.08,"#b4babd"));
+    if(b.name){door(-w/4+.2,f+.06,shade(color,.55),1.2,2.3);const [q,e,o]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));for(const p of panes(b))shop(p.x,f+.06,p.w,view(style,b.name),.5,2.6,(q>>5)<<5|(e>>5)<<2|o>>6)}else wall(stuff.ribbed,()=>box(0,1.9,f+.04,w-1.2,2.7,.08,"#b4babd"));
     const n=Math.max(4,Math.round(w/1.1)),a=[red,"#3c8a86","#d19a3c","#46659a"][b.seed%4];m.of=stuff.cloth;
     for(let i=0;i<n;i++){const l=(i/n-.5)*(w-.3),r=((i+1)/n-.5)*(w-.3),c=i%2?milk:a;m.quad(at(l,3.05,f+1.7),at(r,3.05,f+1.7),at(r,3.75,f+.05),at(l,3.75,f+.05),c)}m.of=-1;
   }else if(style==="tower"||style==="crown"){
