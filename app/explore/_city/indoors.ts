@@ -1,5 +1,6 @@
 import * as T from "./engine";
 import { Mesh,stuff,type XYZ } from "../../../city/mesh";
+import type { Game } from "../../../city/game";
 import { board,gates,lane,leaf,Room,up } from "../../../city/rooms";
 import { offset } from "../../../city/spatial";
 import { World } from "../../../city/world";
@@ -16,6 +17,8 @@ import { geometry } from "./rig";
 import { common } from "./shading";
 import "./within";
 
+// From high above, looking down on everything near a door.
+const wide=new T.OrthographicCamera(-190,190,190,-190,0,260);wide.rotation.x=-Math.PI/2;
 const stand=new T.Matrix4(),cm=.01,bare=()=>{const k=new Mesh();k.box(0,0,0,.1,.1,.1,"#ffffff");return geometry(k.build())};
 const flat:XYZ[]=[[0,1,0],[0,1,0],[0,1,0],[0,1,0]];
 // A flat lot with nothing on it, from its middle front, and how low the tar lies over it.
@@ -49,7 +52,7 @@ export class Indoors {
   dress=new T.Group();town=new T.Group();yardage:Caster;cabin:Cabin;
   // The light that gets through the door.
     // Every room behind a door. The yard has walls of its own.
-  scenery:Scenery;inner:Interior;scene:T.Scene;renderer:T.WebGLRenderer;closed:Caster[];outside:T.Object3D[];
+  game?:Game;scenery:Scenery;inner:Interior;scene:T.Scene;renderer:T.WebGLRenderer;closed:Caster[];outside:T.Object3D[];
   constructor(scene:T.Scene,light:CityLight,scenery:Scenery,fine:boolean,renderer:T.WebGLRenderer,outside:T.Object3D[]){
     const {paint,cast,small}=scenery;this.scenery=scenery;this.scene=scene;this.renderer=renderer;this.outside=outside;this.inner=new Interior(light,cast,small,fine);this.cabin=new Cabin(light,this.inner.goods);this.group.add(this.inner.group,this.glass.group,this.cabin.group);this.closed=[this.inner.stuff];
     this.light=light;this.shell=new T.Mesh(bare(),cityMaterial(light,{GLASS:1},fine));this.stuff=new T.Mesh(bare(),paint);this.yardage=new T.Mesh(bare(),paint);this.still=[this.stuff,this.yardage];for(const o of this.still){o.shade=cast;o.layers.enable(1)}
@@ -59,8 +62,8 @@ export class Indoors {
   get casters(){return this.open?this.still:this.closed}
   get open(){return this.room?.kind==="yard"}
   // True on the frame the room changes.
-  set(room?:Room){
-    if(room===this.room)return false;const lobby=room?.kind==="lift"&&this.room?.kind==="crown";if(lobby)this.lobby();this.room=room;this.cabin.group.visible=room?.kind==="lift";this.group.visible=!!room;this.wipe();this.glass.set(room);if(!room)return true;
+  set(room:Room|undefined,game:Game){
+    if(room===this.room)return false;this.game=game;const lobby=room?.kind==="lift"&&this.room?.kind==="crown";if(lobby)this.lobby();this.room=room;this.cabin.group.visible=room?.kind==="lift";this.group.visible=!!room;this.wipe();this.glass.set(room);if(!room)return true;
     // One sided from here on. Until now it matched the buildings, so both share a shader.
     this.shell.material.side=T.FrontSide;
     const {door,yaw,layout:l,kind}=room,b=board(l);if(!this.open){if(!lobby)this.roof(room);this.inner.set(room,door.name.toUpperCase())}this.inner.group.visible=!this.open;this.shell.visible=this.stuff.visible=this.open;this.group.position.set(door.x,up,door.z);this.group.rotation.y=yaw;this.dress.visible=this.open;if(this.open){this.shell.geometry=geometry(this.yard(l.w,l.d));this.stuff.geometry=geometry(this.things(room))}
@@ -75,7 +78,11 @@ export class Indoors {
     return true;
   }
   // The city is put away while he is indoors, so it is brought out for the picture.
-  roof(room:Room){const was=this.outside.map(o=>o.visible);for(const o of this.outside)o.visible=true;this.inner.take(this.renderer,this.scene,this.outside,room,World.of(room.plan),room.door.y);this.outside.forEach((o,i)=>{o.visible=was[i]})}
+  // It stands still, so it shows what stands still: every palm and lamp round the door, and no shadow of a car that has long gone.
+  roof(room:Room){
+    const was=this.outside.map(o=>o.visible),{casting}=this.scenery.light,cars=casting.value.x;for(const o of this.outside)o.visible=true;
+    wide.position.set(room.door.x,200,room.door.z);wide.updateMatrixWorld();this.scenery.sift(this.game!,wide,new Map(),false);casting.value.x=0;this.inner.take(this.renderer,this.scene,this.outside,room,World.of(room.plan),room.door.y);casting.value.x=cars;this.outside.forEach((o,i)=>{o.visible=was[i]});
+  }
   // The lobby as it is seen from the lift.
   lobby(){const {group,inner}=this,r=group.rotation.y,p=offset(group.position,r,0,18.3);inner.shoot(this.renderer,this.scene,[group],p.x,up+1.6,p.z,r);inner.lobby=true;inner.paint.uniforms.stand.value=-.9;inner.paint.uniforms.seen.value.w=16.6}
   // While the doors are shut the picture behind them is changed for wherever it is going. Called while the light still belongs to the street.

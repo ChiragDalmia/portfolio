@@ -38,12 +38,12 @@ export class Coach {
       {id:"lever",when:kind==="plane"&&!c!.ground&&!hands.touch,after:16,key:"run slow",text:"Throttle up and down"},
       {id:"drift",when:(kind==="car"||kind==="bike")&&Math.abs(cmd.x)>.6&&v>24&&known.has("boost"),after:.4,key:"act",text:"Hold for the handbrake",touch:"Hold Drift for the handbrake"},
       {id:"unsaved",when:hands.unsaved,after:12,key:"",text:"This tab can't save your game. Another one may be open."},
-      {id:"job",when:free&&!town.room&&!c&&known.has("move"),after:20,key:"job",text:"See what somebody needs doing",touch:"Tap the badge to see what somebody needs doing"},
+      {id:"job",when:free&&!town.room&&!c&&!m.led&&known.has("move"),after:20,key:"job",text:"See what somebody needs doing",touch:"Tap the badge to see what somebody needs doing"},
       {id:"map",when:free&&!town.room&&m.done.size>0,after:12,key:"map",text:"Open the map"},
     ];
     const quiet=!m.line&&m.quiet;
     // A tip on screen stays its few seconds, unless what it is about is over.
-    if(this.now&&this.time<this.until){const l=lessons.find(l=>l.id===this.id);if(l&&(l.when||l.id==="drift"))return this.now}this.now=undefined;
+    if(this.now&&this.time<this.until){const l=lessons.find(l=>l.id===this.id);if(l&&(l.when||l.id==="drift"&&!!c))return this.now}this.now=undefined;
     for(const l of lessons){
       const t=this.wait[l.id]=l.when?(this.wait[l.id]??0)+dt:Math.max(0,(this.wait[l.id]??0)-dt*2);if(this.now||known.has(l.id)||!l.when||t<(l.after??0)||!l.urgent&&!quiet&&t<(l.after??0)+patience)continue;
       known.add(l.id);this.until=this.time+stay;this.keep(l.id,{key:hands.touch?"":l.key,text:hands.touch?l.touch??l.text:l.text});

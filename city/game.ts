@@ -351,14 +351,19 @@ export class Game {
   hello(){
     const h=this.hero,sin=Math.sin(h.yaw),cos=Math.cos(h.yaw);let best:Actor|undefined,near=3.4;
     for(const a of this.actors){const dx=a.x-h.x,dz=a.z-h.z,d=Math.hypot(dx,dz);if(d<near&&(d<.8||dx*sin+dz*cos>d*.3)&&Math.abs(a.y-h.y)<1.4&&!/^(drive|down|fight|flee|help)$/.test(a.state)&&a.kind!=="goon"){near=d;best=a}}
-    if(!best)return false;if(best.said<this.time){h.yaw=angle(h,best);if(!best.fixed&&!/^(cower|follow)$/.test(best.state))this.crowd.pose(best,"greet",3);this.react(best,best.sore>this.time?"again":"near")}
+    // In the ring every key is a punch.
+    if(!best||best.role==="pads")return false;if(best.said<this.time){h.yaw=angle(h,best);if(!best.fixed&&!/^(cower|follow)$/.test(best.state))this.crowd.pose(best,"greet",3);this.react(best,best.sore>this.time?"again":"near")}
     return true;
   }
   punch(){
     const h=this.hero;h.swing=.32;h.combo=(h.combo+1)%2;let best:Actor|undefined,near=2.9,friend:Actor|undefined;
-    for(const a of this.actors){const dx=a.x-h.x,dz=a.z-h.z,d=Math.hypot(dx,dz);if(Math.abs(a.y-h.y)>1.4||a.state==="drive")continue;if(this.named.has(a.id)&&a.role!=="pads"){if(d<1.9&&(dx*Math.sin(h.yaw)+dz*Math.cos(h.yaw))/d>.5)friend=a;continue}if(d>.8&&(dx*Math.sin(h.yaw)+dz*Math.cos(h.yaw))/d<.3)continue;const k=d+(a.state==="down"?1.2:0)+(a.fixed?1.6:0);if(k<near){near=k;best=a}}
+    for(const a of this.actors){const dx=a.x-h.x,dz=a.z-h.z,d=Math.hypot(dx,dz);if(Math.abs(a.y-h.y)>1.4||a.state==="drive")continue;
+      // Nobody lifts a hand to a child. A wave gets an answer.
+      if(a.kind==="kid"){if(d<1.9)friend??=a;continue}
+      if(this.named.has(a.id)&&a.role!=="pads"){if(d<1.9&&(dx*Math.sin(h.yaw)+dz*Math.cos(h.yaw))/d>.5)friend=a;continue}if(d>.8&&(dx*Math.sin(h.yaw)+dz*Math.cos(h.yaw))/d<.3)continue;const k=d+(a.state==="down"?1.2:0)+(a.fixed?1.6:0);if(k<near){near=k;best=a}}
     if(best){const d=Math.hypot(best.x-h.x,best.z-h.z);h.yaw=angle(h,best);this.crowd.strike(best,h.x,h.z,6.5);const go=clamp((d-.9)*9,1.5,12);h.vx=Math.sin(h.yaw)*go;h.vz=Math.cos(h.yaw)*go;return}
     // Friends feel it and say what they think of it. More than that he does not do to them.
+    if(friend?.kind==="kid"){h.swing=0;this.hello();return}
     if(friend){friend.struck=[this.time,Math.atan2(friend.x-h.x,friend.z-h.z)];this.emit("punch",friend,.4);if(this.time>friend.said)this.crowd.react(friend,"punch");return}
     for(const p of this.near(h.x+Math.sin(h.yaw),h.z+Math.cos(h.yaw))){
       const f=props[p.kind];if(this.gone.has(p)||heft(p)>7||Math.hypot(p.x-h.x-Math.sin(h.yaw)*.8,p.z-h.z-Math.cos(h.yaw)*.8)>f[0]+.7)continue;

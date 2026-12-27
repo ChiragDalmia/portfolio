@@ -135,11 +135,11 @@ export class Scenery {
   // Every lamp that still stands.
   *lit(){for(const {at,of} of this.lampAt)if(!of||!this.hid.has(of))yield at}
   // Only what the lens can see, or could cast a shadow into it, is sent on.
-  sift(game:Game,eye:T.PerspectiveCamera,spin:Map<Prop,number>){
+  sift(game:Game,eye:T.Camera,spin:Map<Prop,number>,away=!!game.city){
     view.setFromProjectionMatrix(m.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse));const {x,z}=eye.position;
     for(const f of this.fields){
       const to=f.seen.instanceMatrix.array as Float32Array,tint=f.seen.instanceColor?.array as Float32Array|undefined,far=f.far*f.far;let n=0;
-      for(let i=0;i<f.list.length&&!game.city;i++){
+      for(let i=0;i<f.list.length&&!away;i++){
         const p=f.list[i],dx=p.x-x,dz=p.z-z,d=dx*dx+dz*dz;if(d>far)continue;
         if(d>1600){ball.center.set(p.x,p.y+f.tall*.5,p.z);ball.radius=f.tall*.6+1.2;if(!view.intersectsSphere(ball))continue}
         if(f.shy?.[i]){if(!f.ware?.swap)continue;ball.center.set(p.x,p.y+f.tall*.5,p.z);ball.radius=f.tall*.6+.6;if(d<2000&&view.intersectsSphere(ball))continue;f.shy[i]=0}

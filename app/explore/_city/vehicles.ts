@@ -122,7 +122,8 @@ export class Vehicles {
     // Left alone, a bike leans on its stand. With somebody on it, it leans on the foot they put down.
     if(bike&&!c.driver&&!own&&!c.down&&!c.wet&&c.ground&&Math.abs(f)<1)lay=-.16;else if(bike&&c.ground&&!c.wet&&!c.down&&!c.wheel&&Math.abs(f)<1.1)lay=-.075;
     // On land a plane stands on its wheels, which are below its floats. A wreck has none left.
-    if(spec.kind==="plane"&&c.ground&&c.y>.15)rest=c.wing?.dead?.16:.39;
+    // On the sea its floats lie a good third deep.
+    if(spec.kind==="plane"&&c.ground)rest=c.y>.15?c.wing?.dead?.16:.39:-.15;
     const settle=cut?1:1-Math.exp(-dt*(c.ground?15:3));s.nose+=(nose-s.nose)*settle;s.lay+=(lay-s.lay)*settle;s.rest+=(rest-s.rest)*settle;
     let frame=this.frames.get(c.id);if(!frame)this.frames.set(c.id,frame={at:new T.Matrix4(),steer:0,near:d,door:0});
     const pivot=spec.kind==="plane"?1.5:0;

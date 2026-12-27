@@ -90,7 +90,8 @@ export function play(view:Scene,e:Event,game:Game){
 function speak(view:Scene,a:Actor,game:Game){
   const own=cast.has(a.id),h=game.hero,d=Math.hypot(a.x-h.x,a.z-h.z);if(view.crowd?.held.has(a.id))return;const met=a.state!=="stroll"&&a.state!=="chat"&&d<9;
   // An upright phone has room for one of them at a time.
-  const {talk}=view;if(!own&&talk.slim&&talk.pool.some(b=>b.rank&&b.who&&b.who!==a&&b.until>view.time))return;talk.say(a.say,own?"#fff3c4":"#ffffff",a,view.time,Math.max(1.5,a.said-game.time),{who:a,hold:own,big:own?1.35:d<5?1.1:met?1:.8,rank:own?2:met?1:0});
+  // Whoever has the caption says nothing else over it.
+  const {talk}=view;if(view.town.missions.line?.who===a.id)return;if(!own&&talk.slim&&talk.pool.some(b=>b.rank&&b.who&&b.who!==a&&b.until>view.time))return;talk.say(a.say,own?"#fff3c4":"#ffffff",a,view.time,Math.max(1.5,a.said-game.time),{who:a,hold:own,big:own?1.35:d<5?1.1:met?1:.8,rank:own?2:met?1:0});
 }
 // Smoke, sand, foam, flame and wind that last as long as their cause.
 export function trails(view:Scene,game:Game,dt:number){
@@ -135,7 +136,7 @@ export function trails(view:Scene,game:Game,dt:number){
     if(wade&&f>1.5)for(const k of [-1,1])for(let n=view.small?1:3;n--;)if(often(f*2.2))air.add({x:c.x+sin*half*k+cos*r()*1.4,y:.08,z:c.z+cos*half*k-sin*r()*1.4,vx:c.vx*.4+cos*r()*(2+f*.3),vy:.8+Math.random()*(1+f*.13),vz:c.vz*.4-sin*r()*(2+f*.3),life:.3+Math.random()*.4,size:.06+Math.random()*.08,grow:.15+Math.random()*.25,color:"#f4fcff",alpha:.8,shape:4,gravity:9,drag:.9,floor:.02});
   }
   const h=game.hero,p=Math.hypot(h.vx,h.vz);soles(view,h,!h.ground&&h.state!=="swim"&&h.y-Math.max(0,game.world.floor(h.x,h.z,h.y))>9);view.foam!.update(game,a=>a.y<-.9&&a.state!=="down");
-  if(h.state==="foot"&&h.ground&&p>.7){view.steps+=p*dt;if(view.steps>(p>7?2.1:p>3?1.5:.8)){view.steps=0;const beach=shore(h.x,h.z)<32&&h.y<1,sea=awash(game,h.x,h.y,h.z);game.emit("step",h,clamp(p/11),beach?"sand":"stone");if(beach||p>7)air.burst(beach?3:1,()=>({x:h.x+r()*.3,y:h.y+.06,z:h.z+r()*.3,vx:-h.vx*.12+r(),vy:.7+Math.random(),vz:-h.vz*.12+r(),life:.42,size:.07,grow:.28,color:sea?"#f1fdff":beach?"#f6dfae":"#ddd3c4",alpha:.4,gravity:3,drag:2}))}}
+  if(h.state==="foot"&&h.ground&&p>.7){view.steps+=p*dt;if(view.steps>(p>7?2.1:p>3?1.5:.8)){view.steps=0;const beach=shore(h.x,h.z)<32&&h.y<1,sea=awash(game,h.x,h.y,h.z);game.emit("step",h,clamp(p/11),beach?"sand":"stone");if(beach)air.burst(3,()=>({x:h.x+r()*.3,y:h.y+.06,z:h.z+r()*.3,vx:-h.vx*.12+r(),vy:.7+Math.random(),vz:-h.vz*.12+r(),life:.42,size:.07,grow:.28,color:sea?"#f1fdff":"#f6dfae",alpha:.4,gravity:3,drag:2}))}}
   // Drops fly up only where a hand has just gone into the water or a foot has kicked it.
   const swimmer=h.state==="swim"&&view.people.souls.get("zip");if(swimmer)for(const i of [0,1,2,3]){
     const foot=i>1,q=(foot?FOOT[i-2]:HAND[i])*3,[a,y,b]=swimmer.out.p.slice(q,q+3).map(v=>v*swimmer.size),s=Math.sin(h.yaw),c=Math.cos(h.yaw),up=h.y+y-(foot?-.12:.05),px=h.x+a*c+b*s,pz=h.z-a*s+b*c;

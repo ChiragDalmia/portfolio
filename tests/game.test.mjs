@@ -3,6 +3,7 @@ import { Town } from "../city/town.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { plan } from "../city/plan.ts";
+import { Hunt } from "../city/hunt.ts";
 import { Game,idle } from "../city/game.ts";
 import { bed } from "../city/crowd.ts";
 import { tempers } from "../city/cast.ts";
@@ -309,4 +310,14 @@ test("the key that opens doors greets whoever stands there, and only a hit hits"
   const by=()=>{Object.assign(g.hero,{x:a.x-1.4,z:a.z,y:a.y,yaw:Math.PI/2,swing:0,state:"foot"});a.said=0;g.step(dt,idle)};
   by();const hp=a.hp;g.step(dt,{...idle,act:true,talk:true});assert.equal(a.hp,hp);assert.equal(g.hero.swing,0);assert.ok(a.say&&a.said>g.time);assert.equal(a.state,"greet");
   by();g.step(dt,{...idle,act:true});assert.ok(g.hero.swing>0);assert.ok(a.hp<hp||a.state==="down"||a.sore>g.time);
+});
+test("nobody can hit a child",()=>{
+  const g=new Game(plan()),a=g.actors.find(a=>a.kind==="kid");for(const o of g.actors)if(o!==a)o.x+=900;Object.assign(g.hero,{x:a.x-1.2,z:a.z,y:a.y,yaw:Math.PI/2,swing:0,state:"foot"});
+  const hp=a.hp;g.step(dt,{...idle,act:true});assert.equal(a.hp,hp);assert.equal(a.struck,undefined);assert.notEqual(a.state,"flee");
+});
+test("one car close by is not a box, two are",()=>{
+  const at=(cars)=>{const g=new Game(plan()),mine=g.cars.find(c=>c.model==="coupe")??g.cars.find(c=>specs[c.model].kind==="car"),by=g.cars.filter(c=>c!==mine&&specs[c.model].kind==="car").slice(0,cars+(cars<2?1:0)),h=g.hero;
+    Object.assign(h,{state:"ride",ride:mine.id,vx:0,vz:0});const hunt=new Hunt(g);let caught=false;
+    for(let i=0;i<8*60&&!caught;i++){by.forEach((c,k)=>Object.assign(c,{x:h.x+(k<cars?(k?-5:5):60),y:h.y,z:h.z,vx:0,vz:0}));caught=hunt.step(by,1,dt)}return caught};
+  assert.equal(at(1),false);assert.equal(at(2),true);
 });

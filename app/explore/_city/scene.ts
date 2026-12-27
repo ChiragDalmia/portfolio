@@ -60,7 +60,7 @@ export class Scene {
   async body(){const p=this.people;await p.open();if(this.gone)return;await this.ready(p.group);if(this.gone)return;await this.ready(new T.InstancedMesh(this.bit,this.scenery.plain,1));if(this.gone)return;this.crowd=new Crowd(p,this.scenery.plain);setTimeout(()=>{if(!this.gone)p.rest().catch(()=>{})},900)}
   // Every event in the simulation has a look.
   play(e:Event,game:Game){this.effects?.play(this,e,game)}
-  private crew(){const [W,I,E]=gear!,{scenery}=this,rooms=new I(this.scene,this.light,scenery,this.fine,this.renderer,[scenery.group,this.sky.dome,this.sky.water]);void this.ready(rooms.group);this.indoors=rooms;this.effects=E;this.canopy=new E.Canopy(scenery);this.scene.add(this.canopy.mesh);this.guide=new E.Guide(this.light);this.skids=new E.Skids(this.light.time);for(const o of [this.guide.marks,this.guide.flare,this.skids.mesh])void this.ready(o).then(()=>{if(!this.gone)this.scene.add(o)});this.foam=new E.Foam(this,this.town.game);this.weather=new W(this,this.town)}
+  private crew(){const [W,I,E]=gear!,{scenery}=this,rooms=new I(this.scene,this.light,scenery,this.fine,this.renderer,[scenery.group,scenery.loose,this.sky.dome,this.sky.water]);void this.ready(rooms.group);this.indoors=rooms;this.effects=E;this.canopy=new E.Canopy(scenery);this.scene.add(this.canopy.mesh);this.guide=new E.Guide(this.light);this.skids=new E.Skids(this.light.time);for(const o of [this.guide.marks,this.guide.flare,this.skids.mesh])void this.ready(o).then(()=>{if(!this.gone)this.scene.add(o)});this.foam=new E.Foam(this,this.town.game);this.weather=new W(this,this.town)}
   lay(chunks:Chunk[]){this.scenery.lay(chunks);this.lens.walls.add(chunks).add(this.scenery.sets.splice(0));this.lens.still=true}
   rank(level:number){this.level=level;this.plainly(false)}
   // Without the film behind it the picture has no haze and no glow. It goes there at once when a machine needs it, and comes back only where the view changes anyway.
@@ -143,7 +143,7 @@ export class Scene {
     // Loading, and the first seconds of anything new, say nothing about how fast this machine is.
     this.unrest=this.time<14&&(this.jobs.length>0||!!this.baking)?3:Math.max(0,this.unrest-dt);
     // Out of the door the city goes, and only what is in the room is left.
-    if(indoors?.set(town.room)){this.version++;lens.still=true;const out=!town.room;scenery.group.visible=sky.water.visible=out;sky.dome.visible=out||indoors.open;this.scene.background=out||indoors.open?null:night;for(const b of this.talk.pool)b.until=0}
+    if(indoors?.set(town.room,game)){this.version++;lens.still=true;const out=!town.room;scenery.group.visible=sky.water.visible=out;sky.dome.visible=out||indoors.open;this.scene.background=out||indoors.open?null:night;for(const b of this.talk.pool)b.until=0}
     this.hour=town.sky.hour;const mood=Object.assign(this.mood,town.sky.now);
     const inside=!!town.room&&!indoors?.open,hour=this.hour,peek=!!indoors&&!!town.lift?.up&&town.lift.time>2.5&&indoors.cabin.seen!==town.lift,shut=peek?undefined:town.room,grey=shut?0:mood.grey,day=daylight(light,hour,{cover:mix(.03,1,grey),sea:true}),u=this.sky.uniforms;
     u.trueSun.value.copy(day.real);u.cover.value=mix(.17,1,grey);u.night.value=day.nightly*(1-grey);this.dark=day.nightly;u.rush.value=this.look.speed;light.haze.value=shut&&inside?0:mix(.34,.7,grey);light.wet.value=shut?0:mood.wet;light.murk.value.z=shut?0:mood.fog;light.murk.value.w=shut?0:mood.rain;

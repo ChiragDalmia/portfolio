@@ -138,7 +138,8 @@ const clouds={
       for(int i=0;i<STEPS;i++){
         if(t>end||left<.03)break;vec3 p=e+v*t;float y=p.y-${DECK}.,blur=log2(1.+t*.0045),out0=smoothstep(120.,620.,t),low=mix(bank.x,bank.y,out0),tall=1.-.42*out0,h=swell(p.xz,blur)*tall-low,in0=h-y;
         if(in0<-9.){t+=max(2.5+t*.01,-in0*(.62+.2*dice));continue;}
-        in0+=(textureLod(grain,p.xz*.019+y*.011,0.).r-.5)*13.+(textureLod(grain,p.zx*.071-y*.03,0.).g-.5)*6.;
+        // The fine curls are only there close by. From high up they would show the tile they come from.
+        in0+=(textureLod(grain,p.xz*.019+y*.011,blur).r-.5)*13./(1.+t*.004)+(textureLod(grain,p.zx*.071-y*.03,blur).g-.5)*6./(1.+t*.012);
         float ds=2.2+t*.011,thick=smoothstep(-1.,9.,in0)*smoothstep(-1.,5.,y+(textureLod(grain,p.xz*.013,0.).b-.5)*9.),hide=1.-exp(-thick*ds*.17);
         if(hide>.004){
           float over=max(0.,in0),next=swell(p.xz+lit,blur+1.)*tall-low-y-rise,light=exp(-over*.1-max(0.,next)*.14);

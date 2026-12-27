@@ -108,7 +108,7 @@ void main(){
 const linear=(hex:string)=>{const v=parseInt(hex.slice(1),16);return new T.Vector3(((v>>16)/255)**2.2,((v>>8&255)/255)**2.2,((v&255)/255)**2.2)};
 // Inside, a shop is painted like the front of its house, only paler.
 export const tint=({door:{building:b},layout:l}:Room)=>b.style!=="shop"&&b.style!=="hut"||l.round?l.wall:"#"+[1,3,5].map(i=>Math.round(parseInt(b.color.slice(i,i+2),16)*.72+255*.28).toString(16).padStart(2,"0")).join("");
-const eye=new T.PerspectiveCamera(90,1,1.7,1900);
+const eye=new T.PerspectiveCamera(90,1,1.5,1900);
 // A room with its fittings, its lamps and the street in front of it.
 export class Interior {
   group=new T.Group();shell:Caster;stuff:Caster;paint:T.ShaderMaterial;goods:T.ShaderMaterial;light:CityLight;small:boolean;view:T.WebGLRenderTarget;spare?:T.WebGLRenderTarget;day=.6;outside=1;lobby=false;

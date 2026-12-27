@@ -63,13 +63,15 @@ export class Guide {
     if(own){trail=this.pinned??=new Trail(game.plan);trail.step(game.plan,h,to,kind,game.time,game.cars)}
     if(trail.path!==this.way){this.way=trail.path;this.kept=kind==="foot"||kind==="bike"||kind==="car"?keep(game.world,h,this.way,kind==="foot"):this.way;this.corner=kind==="bike"||kind==="car"?bend([{x:h.x,z:h.z},...this.way]):undefined}
     // Straight on where there is no road to follow.
-    const way:Point[]=kind==="plane"?[]:[{x:h.x,z:h.z},...this.kept];let n=0,carry=3,go=0;
+    const way:Point[]=kind==="plane"?[]:[{x:h.x,z:h.z},...this.kept];
+    // Counted back from where it ends, so the marks lie still on the road and he runs over them.
+    let all=0;for(let i=1;i<way.length;i++)all+=Math.hypot(way[i].x-way[i-1].x,way[i].z-way[i-1].z);let n=0,carry=all%6,go=0;
     for(let i=1;i<way.length&&n<count-3;i++){
       const a=way[i-1],b=way[i],d=Math.hypot(b.x-a.x,b.z-a.z);if(d<.01)continue;const yaw=Math.atan2(b.x-a.x,b.z-a.z);
       let t=carry;for(;t<d&&n<count-3;t+=6){
         const x=a.x+(b.x-a.x)*t/d,z=a.z+(b.z-a.z)*t/d,dist=Math.hypot(x-h.x,z-h.z),floor=Math.max(kind==="boat"?0:-.4,game.world.floor(x,z,h.y+1.5+dist*.24,.8));
         const y=Math.max(floor,.02)+(kind==="boat"?.3:.09),at=(dx:number,dz:number)=>Math.max(.02,game.world.floor(x+dx,z+dz,floor+1,.8)),fx=Math.sin(yaw)*1.4,fz=Math.cos(yaw)*1.4,flat=kind==="boat",slope=flat?0:Math.atan2(at(-fx,-fz)-at(fx,fz),2.8),bank=flat?0:Math.atan2(at(fz,-fx)-at(-fz,fx),2.8);
-        const size=(kind==="foot"?.62:kind==="boat"?1.5:1.12)*(.6+.4*clamp(dist/14));
+        const size=(kind==="foot"?.62:kind==="boat"?1.5:1.12)*(.6+.4*clamp(dist/14))*clamp((dist-1.2)/1.8,.01);
         this.marks.setMatrixAt(n,m.compose(v.set(x,y,z),q.setFromEuler(e.set(clamp(slope,-.7,.7),yaw,clamp(bank,-.5,.5),"YXZ")),s.set(size,1,size)));
         // The second column carries the distance so the pulse can run ahead.
         const el=this.marks.instanceMatrix.array as Float32Array;el[n*16+5]=go+t;n++;
