@@ -28,6 +28,10 @@
   .p-sheet{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;max-height:80dvh;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}
   .p-read{flex:none;max-height:calc(80dvh - 170px)}
   .p-rows{flex:0 1 auto;min-height:0;max-height:none}
+  /* Where a choice is tried on, he has to be in sight above it. */
+  .p-sheet[data-see] .p-rows{grid-template-columns:1fr 1fr}
+  .p-sheet[data-see] .p-read{padding-block:14px 12px}
+  .p-sheet[data-see] .p-row{padding-inline:16px;border-right:1px solid var(--rule)}
 }
 /* On its side a phone is wide and low: what to read on the left, what to press on the right. */
 @media (max-height:480px) and (orientation:landscape){
@@ -37,4 +41,8 @@
   .p-rows{max-height:100dvh;align-content:start;border-top:0;border-left:3px solid var(--ink);padding-right:env(safe-area-inset-right)}
   .p-sheet .p-row{padding:7px 16px;min-height:46px}
   .p-sheet .p-row:last-child{border-bottom:1px solid var(--rule)}
+  .p-sheet[data-see]{width:min(42vw,340px);grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+  .p-sheet[data-see] .p-read{padding:12px 16px 10px}
+  .p-sheet[data-see] .p-rows{border-top:3px solid var(--ink);border-left:0}
+  .p-sheet[data-see] .p-row{min-height:42px;padding-block:4px}
 }

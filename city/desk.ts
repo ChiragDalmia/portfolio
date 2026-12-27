@@ -22,7 +22,7 @@ function take(t:Town,what:string,clip:"drink"|"carry",seconds:number){
 export const colours=["Purple","Magenta","Rust","Olive","Green"];
 function salon(t:Town,name:string):Menu{
   const {trying,look}=t,leave:Row={...t.leave,see(){t.trying=undefined}},price=10;
-  return {title:name,text:"Nails are booked until spring. Hoodies we dye while you wait. Look at yourself first, pay after.",rows:[...colours.map((text,i):Row=>({text,value:i===look?"Yours":cash(price),note:i===trying&&i!==look?"Press again to keep it.":undefined,off:i===look,see(){t.trying=i},act(){
+  return {title:name,text:"No nails until spring. We dye hoodies while you wait. Look first, pay after.",rows:[...colours.map((text,i):Row=>({text,value:i===look?"Yours":cash(price),note:i===trying&&i!==look?"Press again to keep it.":undefined,off:i===look,see(){t.trying=i},act(){
     if(t.trying!==i||t.game.cash<price){if(t.trying===i)t.game.emit("shut",t.game.hero);t.trying=i;t.menu=salon(t,name)}else{t.trade.spend(price);t.look=i;t.close();t.tell(text+" it is. Looking sharp.")}}})),leave]};
 }
 function hint(t:Town,at:Point){const l=t.plan.parcels.map((p,i)=>({...p,i})).filter(p=>!t.game.parcels.has(p.i)).sort((a,b)=>gap(a,at)-gap(b,at))[0];if(l)t.tip=l}
