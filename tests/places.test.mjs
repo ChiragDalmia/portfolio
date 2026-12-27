@@ -52,8 +52,8 @@ test("no name on the map covers another, and a place that has a name has its dot
   }
 });
 test("the car he left in is the same car after a reload, number plate and all",()=>{
-  const t=new Town(city),g=t.game,h=g.hero,c=g.cars.find(o=>o.driver==="npc"&&o.model!=="bus"&&!o.plate);Object.assign(h,{x:26,z:-440,y:g.world.floor(26,-440,3)});g.put(c,26,-440,0,h.y);g.enter(c);const {ride}=t.save();assert.equal(ride.plate,c.id);
+  const t=new Town(made),g=t.game,h=g.hero,c=g.cars.find(o=>o.driver==="npc"&&o.model!=="bus"&&!o.plate);Object.assign(h,{x:26,z:-440,y:g.world.floor(26,-440,3)});g.put(c,26,-440,0,h.y);g.enter(c);const {ride}=t.save();assert.equal(ride.plate,c.id);
   // And once more: what counts is the car, not the name it was given at the last reload.
-  let last=ride;for(let i=0;i<2;i++){const n=new Town(city);Object.assign(n.game.hero,{x:26,z:-440,y:h.y});n.arrive(last);assert.equal(n.game.riding.model,c.model);assert.equal(n.game.riding.plate,c.id);last=n.save().ride}
+  let last=ride;for(let i=0;i<2;i++){const n=new Town(made);Object.assign(n.game.hero,{x:26,z:-440,y:h.y});n.arrive(last);assert.equal(n.game.riding.model,c.model);assert.equal(n.game.riding.plate,c.id);last=n.save().ride}
   assert.equal(last.plate,c.id);
 });
