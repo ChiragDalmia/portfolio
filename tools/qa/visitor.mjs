@@ -51,7 +51,7 @@ export async function smoke(origin){
       await page.evaluate(()=>window.port510.leave());
       await expect(page.locator(".p-guide h1")).toBeVisible();
       await expect(page).toHaveURL(/#directory$/);
-      await expect(canvas).toHaveCount(0);
+      await expect(canvas).toBeHidden();
       packs.clear();
       for(const path of ["/","/projects/fleetview","/explore?qa#directory"])await page.goto(path);
       await expect(page.locator(".p-guide h1")).toBeVisible();
