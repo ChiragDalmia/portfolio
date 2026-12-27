@@ -139,8 +139,9 @@ export class Shadows {
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
     matrix.multiplyMatrices(bias,look.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
   }
-  draw(scene:T.Scene,focus:T.Vector3,ahead:T.Vector3,still:Iterable<Caster>,moving:Iterable<Caster>,version:number,level:number,high:number,room=0){
-    const {light,renderer}=this,on=light.key.value.length()>.02,near=level<5,all=level<3||room>0;
+  // With nothing that moves to draw, high in the air, the map close by is left out. Whatever is drawn in it without its own shade would read the very map it draws.
+  draw(scene:T.Scene,focus:T.Vector3,ahead:T.Vector3,still:Iterable<Caster>,moving:Iterable<Caster>|undefined,version:number,level:number,high:number,room=0){
+    const {light,renderer}=this,on=light.key.value.length()>.02,near=!!moving&&level<5,all=level<3||room>0;
     light.casting.value.set(0,0,1/this.near.target.width,1/this.far.target.width);
     // The very first time it goes on in the dark as well, so the shadow shaders are built while the page loads.
     if(!on&&this.far.key)return;
@@ -155,7 +156,7 @@ export class Shadows {
     const swapped:[T.Mesh,T.Material|T.Material[]][]=[];
     const swap=(list:Iterable<Caster>)=>{for(const m of list)if(m.shade){swapped.push([m,m.material]);m.material=m.shade}};
     swap(still);
-    if(near)swap(moving);
+    if(moving&&near)swap(moving);
     const clear=renderer.autoClear;renderer.autoClear=true;
     try{
       if(drawFar){
