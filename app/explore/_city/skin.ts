@@ -68,13 +68,18 @@ void main(){
   if(veil>.01&&screen(gl_FragCoord.xy*.5)*.25+screen(gl_FragCoord.xy)<veil)discard;
   float dist=length(away),night=1.-sun,open=1.,layer=floor(where.z+.5);vec3 v=away/dist,spot=away+cameraPosition,dx=dFdx(away),dy=dFdy(away),low=skyLow,extra=vec3(0.),q=vec3(where.xy,layer);
   vec4 c=texture(coat,q),r=texture(relief,q);bool loose=layer>1.5,head=layer>.5&&!loose;
-  float alpha=1.;if(loose){alpha=clamp((c.a-.4)/max(fwidth(c.a),.35)+.5,0.,1.);if(alpha<.12)discard;}
+  float alpha=1.;
+#ifdef CLOSE
+  if(loose){alpha=clamp((c.a-.4)/max(fwidth(c.a),.35)+.5,0.,1.);if(alpha<.12)discard;}
+#else
+  if(loose&&c.a<.45)discard;
+#endif
   vec2 u=where.xy;bool eye=make.y>.5&&make.y<1.5,mouth=make.y>1.5&&make.y<2.5,plain=make.y<.5;
   float skin=loose||!plain?0.:c.a,hair=loose?1.:head&&plain?1.-skin:0.;
   vec3 g=normalize(side);if(loose?dot(g,v)>0.:!gl_FrontFacing)g=-g;vec3 n=g;
   // The slopes of the relief are laid along the way the picture runs over the body.
   vec3 grain=vec3(0.);if(dist<40.&&!eye){vec2 e=dFdx(u),f=dFdy(u);vec3 a=cross(dy,g),b=cross(g,dx),t=a*e.x+b*f.x,s=a*e.y+b*f.y;grain=s;float k=inversesqrt(max(1e-12,max(dot(t,t),dot(s,s))));vec2 w=vec2(r.a,r.g)*2.-1.;w*=1.-smoothstep(18.,40.,dist);n=normalize(g+(t*w.x-s*w.y)*k*1.15);}
-  vec3 paint=c.rgb;if(dye.a>0.){float l=dot(paint,vec3(.3,.59,.11)),part=head||loose?hair:1.-c.a;if(head){vec2 lip=(u-vec2(.5,.402))/vec2(.062,.034);part*=smoothstep(.8,1.3,dot(lip,lip));}
+  vec3 paint=c.rgb;if(dye.a>0.){float l=dot(paint,vec3(.3,.59,.11)),part=eye||mouth?0.:head||loose?hair:1.-c.a;if(head){vec2 lip=(u-vec2(.5,.402))/vec2(.062,.034);part*=smoothstep(.8,1.3,dot(lip,lip));}
     // Under a dark suit is a white shirt, and that stays white.
     vec3 to=dye.a>20.?mix(vec3(.05),dye.rgb*.36,smoothstep(.52,.76,l)):l*dye.rgb;to*=min(1.,.93/max(to.r,max(to.g,max(to.b,.01))));paint=mix(paint,to,part*(1.-smoothstep(dye.a,dye.a*1.25,l)));}
   if(make.z<-.5){paint=mix(paint,vec3(.05+.1*dot(paint,vec3(.33))),skin);skin=0.;}
