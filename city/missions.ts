@@ -34,7 +34,7 @@ export type Icon="chase"|"flag"|"eye"|"jump"|"boat"|"plane"|"cup"|"rain";
 export type Mission={id:string;title:string;who:string;icon:Icon;text:string;ask:string;pay:number;
   // Where it is given out, and where another go starts.
   at:[x:number,z:number,yaw:number,y?:number];
-  // The time of day and the weather it would like. The sky takes its time over both.
+  // The time of day and the weather it would like. The clock only leans towards the first.
   hour?:number;air?:Partial<Air>;steps:Step[];
   // What they have to say about it afterwards, and whether the last stretch was against the clock.
   won:string;timed?:boolean;
@@ -43,6 +43,7 @@ export type Mission={id:string;title:string;who:string;icon:Icon;text:string;ask
 // They are written in gigs.ts, which follows the first picture.
 export const gigs:Mission[]=[];
 // The people who live here and give out work: name, clothes, where they stand and which way they look.
+const drivers:Record<string,string>={courier:"Van driver"};
 export const residents:Record<string,[name:string,kind:string,x:number,z:number,yaw:number]>={
   khan:["Khan","khan",-118,340,1.6],moxie:["Moxie","surfer",77.4,-287.6,-1.57],skeet:["Skeet","goon",40.8,-469,-1.2],duke:["Duke","suit",-389,-200,-1.4],
   nana:["Nana Bolt","retiree",-268.5,390,3.1],ferro:["Cap Ferro","tourist",118,382,0],gupta:["Mrs. Gupta","gupta",74,-186,1.2],
@@ -91,7 +92,7 @@ export class Missions {
   }
 
   // Words, one line at a time, in the order they were asked for.
-  speaker(id:string){return id==="zip"?this.game.zip.name:residents[id]?.[0]??this.game.actor(id)?.name??""}
+  speaker(id:string){return id==="zip"?this.game.zip.name:residents[id]?.[0]??this.game.actor(id)?.name??drivers[id]??""}
   say(who:string,text:string,after=.2){this.queue.push({who,text,at:this.game.time+after})}
   // Only if nobody is talking, and not the same thing twice in a while.
   bark(who:string,text:string,every=14){const t=this.game.time;if(!this.quiet||t-(this.told[text]??-99)<every)return false;this.told[text]=t;this.say(who,text,0);return true}
@@ -143,18 +144,18 @@ export class Missions {
 
   // One begins, from the top or from the last place he can be put back to.
   start(m:Mission,from=0,again=false){
-    const t=this.town,g=this.game;this.queue=[];this.release();this.lost=undefined;this.now=m;this.near=m;this.led=false;this.n={};this.step=from;t.games.halt();
+    const t=this.town,g=this.game;this.queue=[];this.release();this.lost=undefined;this.now=m;this.near=m;this.led=false;this.n={};this.step=from;t.games.halt();t.games.calm=false;t.games.due=0;
     if(again){const back=m.steps[from].again;if(back)back(this,g);else{const [x,z,yaw,y]=m.at;if(g.riding)g.leave();Object.assign(g.hero,{x,z,yaw,y:y??g.world.floor(x,z,g.world.land(x,z)+1.4),vx:0,vy:0,vz:0,state:"foot",ground:true,stun:0,air:0})}}
     g.emit("start",g.hero,.7,again?"retry":"mission");this.begin();
   }
   private begin(){this.time=0;this.at!.begin?.(this,this.game)}
-  private end(){const m=this.now!,g=this.game;this.now=undefined;this.release();this.queue=[];m.leave?.(this,g);this.n={}}
+  private end(){const m=this.now!,g=this.game;this.now=this.town.games.due=undefined;this.release();this.queue=[];m.leave?.(this,g);this.n={}}
   // Nobody tells him off. A word about it, and the same button for another go.
   lose(why:string){
     const m=this.now!,g=this.game;let step=this.step;while(step&&!m.steps[step].again)step--;this.end();this.lost={mission:m,step,until:g.time+14};g.emit("fail",g.hero,1,m.id);this.town.tell(why,4);
   }
   win(){
-    const m=this.now!,g=this.game,pay=this.pay(m),s=Math.floor(this.time),took=m.timed?" in "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):"";this.end();this.done.add(m.id);g.cash+=pay;g.emit("win",g.hero,1,m.id);g.crowd.witness("cheer",g.hero.x,g.hero.z,40,2);this.town.tell(m.title+" done"+took+". "+cash(pay)+".",5);this.say(m.who,m.won,1.2);this.near=undefined;this.find();
+    const m=this.now!,g=this.game,more=this.town.games.due??0,pay=this.pay(m)+more,s=Math.floor(this.time),took=m.timed?" in "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):"";this.end();this.done.add(m.id);g.cash+=pay;g.emit("win",g.hero,1,m.id);g.crowd.witness("cheer",g.hero.x,g.hero.z,40,2);this.town.tell(m.title+" done"+took+". "+cash(pay)+(more?", "+cash(more)+" of it a bonus.":"."),5);this.say(m.who,m.won,1.2);this.near=undefined;this.find();
   }
   drop(){if(this.now){this.end();this.town.tell("Dropped. It is there whenever you want it.",3)}}
   update(dt:number){
@@ -164,9 +165,9 @@ export class Missions {
   }
   // Everything E could do about it from here.
   spots():Spot[]{
-    const g=this.game,h=g.hero,{lost}=this;if(lost)return [{x:h.x,z:h.z,r:1,now:true,text:"Try again",go:()=>this.start(lost.mission,lost.step,true)}];
-    if(this.now)return this.at!.spots?.(this,g)??[];if(this.town.jobs.now)return [];
-    return gigs.filter(m=>gap(this.spot(m),h)<12).sort((a,b)=>+this.done.has(a.id)-+this.done.has(b.id)).map(m=>({...this.spot(m),r:g.riding?9:3,ride:true,text:m.ask,go:()=>this.start(m)}));
+    const g=this.game,h=g.hero,{lost}=this;if(this.now)return this.at!.spots?.(this,g)??[];if(this.town.jobs.now)return [];
+    const again:Spot[]=lost?[{x:h.x,z:h.z,r:1,now:true,text:"Try again",go:()=>this.start(lost.mission,lost.step,true)}]:[];
+    return again.concat(gigs.filter(m=>gap(this.spot(m),h)<12).sort((a,b)=>+this.done.has(a.id)-+this.done.has(b.id)).map(m=>({...this.spot(m),r:g.riding?9:3,ride:true,text:m.ask,go:()=>this.start(m)})));
   }
   // The way he is going, so that nobody is put down on it.
   way():number[][]{

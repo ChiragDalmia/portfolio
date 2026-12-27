@@ -15,7 +15,7 @@ export type Ring=Point&{y:number;yaw:number;taken:number;size:number};
 const start={x:28,z:-478},finish={x:28,z:290},canvas={x:84,z:-182};
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),near=(a:Point,b:Point,r:number)=>gap(a,b)<r;
 export class Games {
-  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];foe?:Actor;leap?:Point&{t:number};rest=false;heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;slow=0;chase=0;lost=0;caught=0;seen=false;warned=0;last={id:"",score:0,at:-1};
+  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];foe?:Actor;leap?:Point&{t:number};rest=false;calm=false;due?:number;heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;slow=0;chase=0;lost=0;caught=0;seen=false;warned=0;last:{id:string;score:number;at:number;paid?:number}={id:"",score:0,at:-1};
   // Which hand she shows (1 is his left), from when until when, and how much breath he has left.
   pad={side:1,up:0,off:0,n:0,wind:1,puff:0,show:0};
   constructor(game:Game,best:Records={}){
@@ -30,8 +30,8 @@ export class Games {
   // What the plate or the board reads right now.
   get text(){return this.game.time<this.until?this.shown:""}
   record(id:Board,value:number,low=false){this.last={id,score:value,at:this.game.time};const old=this.best[id],beats=(n:number)=>low?value<n:value>n;if(old!==undefined&&!beats(old))return false;this.best[id]=value;return beats(house[id][1])}
-  // A new best pays properly. After that it is mostly for the fun of it.
-  pay(cash:number,big=false){cash=Math.round(big?cash:cash*.2);this.game.cash+=cash;this.game.emit("coin",this.game.hero,clamp(cash/300));if(big)this.game.emit("cheer",this.game.hero)}
+  // A new best pays properly. After that it is mostly for the fun of it. In a mission it waits, and comes with the pay for that.
+  pay(cash:number,big=false){cash=Math.round(big?cash:cash*.2);this.last.paid=cash;if(this.due===undefined)this.game.cash+=cash;else this.due+=cash;this.game.emit("coin",this.game.hero,clamp(cash/300));if(big)this.game.emit("cheer",this.game.hero)}
   end(){this.now="";this.score=0;this.time=0}
   // A mission may ask for some of these. Then those run and the rest stay shut.
   update(dt:number,busy=false,uses?:string[]){
@@ -65,6 +65,8 @@ export class Games {
   }
   buoy(){
     const g=this.game,c=g.riding;
+    // They pop up again around the boat, so nothing starts until it has left them all behind.
+    if(this.calm){if(c&&this.buoys.some(p=>gap(p,c)<45))return;this.calm=false;this.reset()}
     // The bow wave of a boat at speed is enough.
     if(c&&specs[c.model].kind==="boat"&&speed(c)>5)for(const p of this.buoys)if(gap(p,c)<4.5&&!g.gone.has(p))g.smash(p,c.vx,c.vz);
     for(const p of this.buoys)if(g.gone.has(p))this.struck.add(p);else if(this.now==="buoy"&&this.struck.has(p))g.gone.add(p);else this.struck.delete(p);
@@ -73,7 +75,7 @@ export class Games {
       if(!c||specs[c.model].kind!=="boat"){this.reset();this.end();return}
       if(hit>this.score){this.score=hit;g.emit("coin",c,.3)}
       this.show(hit+"/"+this.buoys.length+" "+Math.max(0,120-this.time).toFixed(0),.4);
-      if(hit===this.buoys.length||this.time>120){const all=hit===this.buoys.length,top=all&&this.record("buoy",Math.round(this.time*10)/10,true);this.show(all?this.time.toFixed(1)+(top?" !":""):"TIME",3);if(all)this.pay(300,!!top);else this.last={id:"late",score:hit,at:g.time};this.reset();this.end()}
+      if(hit===this.buoys.length||this.time>120){const all=hit===this.buoys.length,top=all&&this.record("buoy",Math.round(this.time*10)/10,true);this.show(all?this.time.toFixed(1)+(top?" !":""):"TIME",3);if(all)this.pay(300,!!top);else this.last={id:"late",score:hit,at:g.time};this.reset();this.end();this.calm=true}
     }else if(!this.now&&hit&&c&&specs[c.model].kind==="boat"){this.now="buoy";this.time=0;this.score=0;g.emit("start",c)}
   }
   reset(){const g=this.game;this.struck.clear();for(const p of this.buoys)g.gone.delete(p);g.loose=g.loose.filter(p=>p.kind!=="buoy")}
