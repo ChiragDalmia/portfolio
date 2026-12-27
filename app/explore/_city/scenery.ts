@@ -62,7 +62,7 @@ class Tally {
 }
 export class Scenery {
   light:CityLight;plan:Plan;group=new T.Group();loose=new T.Group();chunks:T.Object3D[]=[];trims:Caster[]=[];still:Caster[]=[];moving:Caster[]=[];fields:Field[]=[];small:boolean;
-  wheel=new T.Group();cabins:T.InstancedMesh;rings:T.InstancedMesh;parcels:T.InstancedMesh;gulls:T.InstancedMesh;
+  wheel=new T.Group();cabins:T.InstancedMesh;rings:T.InstancedMesh;parcels:T.InstancedMesh;floats:T.InstancedMesh;aloft?:boolean[];gulls:T.InstancedMesh;
   boards:T.Group[]=[];sets:(Geometry&{x:number;y:number;z:number})[]=[];
   kite=new T.Group();banner:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>;bulbs:T.InstancedMesh;lampAt:{at:T.Vector4;of?:Prop}[]=[];hung:Float32Array;hid=new Set<Prop>();paint:T.ShaderMaterial;plain:T.ShaderMaterial;earth:T.ShaderMaterial;cast:T.ShaderMaterial;reach={value:400};beat=-1;tally:Tally;
   // Shapes and ground from photographs, once they are here.
@@ -80,7 +80,7 @@ export class Scenery {
     const rim=this.solid(this.rim(),0,0,0,this.wheel);rim.layers.disable(STILL);rim.layers.enable(MOVING);this.still.pop();this.moving.push(rim);
     this.wheel.position.set(w.x,hub,w.z);this.group.add(this.wheel);
     this.cabins=this.many(this.cabin(),12,["#f0483e","#ffb52e","#2fa6a0","#ff7fa5","#3a6fd0","#f4efe2"]);
-    this.rings=this.many(this.hoop(),9,["#ffb52e"]);this.parcels=this.many(this.parcel(),plan.parcels.length,["#ffffff"]);
+    this.rings=this.many(this.hoop(),9,["#ffb52e"]);this.parcels=this.many(this.parcel(),plan.parcels.length,["#ffffff"]);this.floats=this.many(this.balloon(),plan.parcels.length,["#f0483e"]);
     this.bulbs=this.lights();this.hung=(this.bulbs.instanceMatrix.array as Float32Array).slice();this.gulls=this.gull();this.group.add(this.gulls);
     for(let i=0;i<5;i++)this.boards.push(this.board(plan.spots["board"+i]));
     this.tally=new Tally(plan,light);this.group.add(this.tally.mesh);
@@ -163,7 +163,9 @@ export class Scenery {
     this.rings.visible=(!missions.busy||!!missions.uses?.includes("sky"))&&(!!game.riding&&!game.riding.ground&&specs[game.riding.model].kind==="plane"||game.hero.state==="chute");
     games.rings.forEach((r,i)=>{const fresh=game.time-r.taken>20;this.rings.setMatrixAt(i,at(r.x,r.y,r.z,0,r.yaw,calm?0:time*.5,(fresh?cm:cm*.35)*r.size));this.rings.setColorAt(i,ink.set(fresh?"#ffb52e":"#4fe3ff").multiplyScalar(fresh?2.1+Math.sin(time*3+i)*.4:.8))});
     this.rings.instanceMatrix.needsUpdate=true;this.rings.instanceColor!.needsUpdate=true;
-    let near=0;const {x:ex,z:ez}=this.light.eye.value;this.plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i)&&Math.hypot(p.x-ex,p.z-ez)<(this.small?120:260))this.parcels.setMatrixAt(near++,at(p.x,p.y+1+Math.sin(time*2.2+i)*.16,p.z,0,time*1.4+i,0,cm*1.25))});this.parcels.count=near;this.parcels.instanceMatrix.needsUpdate=true;
+    // One with nothing under it hangs from a balloon.
+    this.aloft??=this.plan.parcels.map(p=>p.y-game.world.floor(p.x,p.z,p.y+.6)>.9);
+    let near=0,up=0;const {x:ex,z:ez}=this.light.eye.value;this.plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i)&&Math.hypot(p.x-ex,p.z-ez)<(this.small?120:260)){const y=p.y+1+Math.sin(time*2.2+i)*.16;this.parcels.setMatrixAt(near++,at(p.x,y,p.z,0,time*1.4+i,0,cm*1.25));if(this.aloft![i])this.floats.setMatrixAt(up++,at(p.x,y+.35,p.z,Math.sin(time*.9+i)*.06,i,Math.cos(time*.7+i)*.06,cm))}});this.parcels.count=near;this.parcels.instanceMatrix.needsUpdate=true;this.floats.count=up;this.floats.instanceMatrix.needsUpdate=true;
     // Bolts, handles and thin edges are left out once they are smaller than a dot.
     for(const o of this.trims)o.visible=Math.hypot(Math.max(0,Math.abs(o.position.x-ex)-80),Math.max(0,Math.abs(o.position.z-ez)-80))<(this.small?45:150);
     this.tally.update(town);this.change(time);
@@ -207,6 +209,10 @@ export class Scenery {
   hoop(){const k=new Mesh(),n=22,p=(i:number,r:number,z:number):[number,number,number]=>[Math.sin(i/n*6.2832)*r,Math.cos(i/n*6.2832)*r,z];for(let i=0;i<n;i++){k.quad(p(i,6.4,.4),p(i+1,6.4,.4),p(i+1,7.2,0),p(i,7.2,0),"#ffffff",1,30);k.quad(p(i,6.4,-.4),p(i+1,6.4,-.4),p(i+1,7.2,0),p(i,7.2,0),"#ffffff",.9,30);k.quad(p(i,6.4,-.4),p(i+1,6.4,-.4),p(i+1,6.4,.4),p(i,6.4,.4),"#ffffff",.8,30)}return k.build()}
   // A courier's box: brown card, tape, an address nobody can read, and one bright band to find it by.
   parcel(){const k=new Mesh();k.of=stuff.paint;k.box(0,0,0,.8,.56,.6,"#a87f52",0,0,true);k.box(0,.004,0,.12,.57,.61,"#d8c39a",0,0,true);k.box(-.24,0,0,.05,.575,.615,"#4fe3ff",0,170,true);k.box(.2,.283,.06,.26,.006,.3,"#f4efe2");for(let i=0;i<3;i++)k.box(.2,.288,-.02+i*.07,.18-i*.03,.004,.018,"#24304a");k.box(.2,.02,.302,.22,.16,.006,"#f4efe2");return k.build()}
+  balloon(){
+    const k=new Mesh(),n=14,m=9,p=(i:number,j:number):[number,number,number]=>{const a=j/m*Math.PI,r=.66*Math.sin(a)*(1-.16*(1-Math.cos(a))),b=i/n*Math.PI*2;return [Math.sin(b)*r,2.1+Math.cos(a)*.8,Math.cos(b)*r]},out=(i:number,j:number):[number,number,number]=>{const [x,y,z]=p(i,j),l=Math.hypot(x,(y-2.1)*.75,z)||1;return [x/l,(y-2.1)*.75/l,z/l]};
+    k.of=stuff.paint;for(let i=0;i<n;i++)for(let j=0;j<m;j++)k.face([p(i,j+1),p(i+1,j+1),p(i+1,j),p(i,j)],"#ffffff",1,0,0,[out(i,j+1),out(i+1,j+1),out(i+1,j),out(i,j)]);k.cylinder(0,1.22,0,.07,.1,"#ffffff",6,.02);k.rod([0,0,0],[0,1.24,0],.012,"#f4efe2",3);return k.build();
+  }
   gull(){
     const g=new T.InstancedBufferGeometry(),n=this.small?10:18;g.setAttribute("position",new T.Float32BufferAttribute([0,0,.5,-.16,0,-.1,.16,0,-.1, -.1,0,.12,-1.25,0,-.18,-.12,0,-.16, .1,0,.12,.12,0,-.16,1.25,0,-.18, 0,0,-.05,-.14,0,-.5,.14,0,-.5],3));
     const mat=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...this.light,flap:{value:0}},vertexShader:`uniform float flap;varying vec3 spot;varying float tip;void main(){float s=instanceMatrix[3].y,t=flap*(.1+fract(s*7.7)*.06)+s*3.;vec3 p=position;tip=abs(p.x);p.y+=abs(p.x)*(.16+.34*sin(flap*(5.+fract(s*3.3)*3.)+s*9.)*step(.15,fract(flap*.07+s)));

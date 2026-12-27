@@ -70,3 +70,7 @@ test("a boat he gets out of sinks back into the sea, it never stands on top of i
     assert.ok(top<.16&&nose<.08,`from ${x},${z} its keel is ${top.toFixed(2)} m up and its nose ${nose.toFixed(2)}`);
   }
 });
+test("under the wing of a plane he is offered the seat, from any side",()=>{
+  const t=start(),g=t.game,h=g.hero,c=g.cars.find(c=>c.id==="trainer-plane");
+  for(let a=0;a<8;a++){const r=a*Math.PI/4;Object.assign(h,{x:c.x+Math.sin(r)*4.4,z:c.z+Math.cos(r)*4.4,y:g.world.floor(c.x,c.z,30),vx:0,vz:0,state:"foot"});step(t,3);assert.match(t.status.prompt??"",/plane/,"nothing offered at "+a*45)}
+});

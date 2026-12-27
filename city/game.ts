@@ -270,7 +270,7 @@ export class Game {
     const h=this.hero;if(h.state!=="foot"&&h.state!=="swim")return;let best:Vehicle|undefined,near=h.state==="swim"?2.6:reach;
     for(const c of this.cars){
       if(Math.abs(c.x-h.x)>9||Math.abs(c.z-h.z)>9||Math.abs(c.y-h.y)>2.6||c.sunk||c.wing?.dead||c.driver&&(c.keep||c.driver!=="npc")||speed(c)>7)continue;
-      const d=this.gap(c,h);if(c===first&&d<2.6)return c;if(d<near){near=d;best=c}
+      const d=this.gap(c,h)-(specs[c.model].kind==="plane"?2:0);if(c===first&&d<2.6)return c;if(d<near){near=d;best=c}
     }
     return best;
   }
