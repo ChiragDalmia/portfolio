@@ -15,7 +15,7 @@ const start=(model,x,z,yaw,y)=>{const g=new Game(city),h=g.hero;g.actors=[];g.ca
 test("every engine answers at once, pulls less the faster it goes, and ends where that vehicle should",()=>{
   // From a standstill to 100 km/h in seconds, and the top speed in km/h, without sprinting.
   const want={comet:[3,4.5,190,235],gold:[3,4.5,210,255],racer:[2.8,4,235,275],coupe:[4,5.5,165,200],convertible:[4.5,6,150,180],sedan:[5,7,135,165],taxi:[5,7,135,165],hatch:[5,7.5,125,155],wagon:[5.5,7.6,125,155],pickup:[5,7.5,130,160],
-    van:[7,10,110,140],camper:[10,14,100,125],bus:[13,19,95,120],buggy:[4,6,140,165],moto:[3,4.3,180,215],cart:[0,0,45,70],bmx:[0,0,38,55],launch:[0,0,65,85],jetski:[0,0,70,90],tug:[0,0,28,45]};
+    van:[7,10,110,140],camper:[10,14,100,125],bus:[0,0,85,110],buggy:[4,6,140,165],moto:[3,4.3,180,215],cart:[0,0,30,45],bmx:[0,0,38,55],launch:[0,0,65,85],jetski:[0,0,70,90],tug:[0,0,28,45]};
   for(const [model,[quick,slow,low,high]] of Object.entries(want)){
     const boat=specs[model].kind==="boat",b=body(model,boat?200:0,boat?0:1,-200,0);let to=0,first=0,most=0,second=0;
     for(let i=0;i<60*60;i++){ride(b,boat?world:flat,{...still,go:1},dt);b.z=-200;const v=speed(b)*3.6;most=Math.max(most,v);if(i===5)first=v;if(i===59)second=v;if(!to&&v>=100)to=(i+1)/60}

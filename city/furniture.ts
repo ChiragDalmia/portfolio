@@ -129,6 +129,6 @@ furniture.guests=(t,r)=>{
     }
     p.cash=0;out.push(p);
   }
-  if(r.kind!=="lift"){const [who,x,z]=l.clerk,c=r.at(x,z),to=r.at(l.desk.x,l.desk.z),a=g.person("clerk:"+r.door.id,"Clerk",who,c.x,c.z,Math.atan2(to.x-c.x,to.z-c.z),0,up);Object.assign(a,{fixed:true,state:"still",floor:undefined,cash:0});out.push(a)}
+  if(r.kind!=="lift"){const [who,x,z]=l.clerk,c=r.at(x,z),to=r.at(l.desk.x,l.desk.z),a=g.person("clerk:"+r.door.id,"Clerk",who,c.x,c.z,Math.atan2(to.x-c.x,to.z-c.z),0,up);Object.assign(a,{fixed:true,state:"still",floor:undefined,cash:0});out.unshift(a)}
   return out;
 };

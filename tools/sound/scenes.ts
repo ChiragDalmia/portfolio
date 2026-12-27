@@ -49,7 +49,7 @@ export async function render(name:string,seconds:number){
     const a:At={t,cmd:{}};s.play(town,t,a);g.events.length=0;const v=g.riding??g.hero;a.cmd.view=cam.yaw=g.riding?g.riding.yaw:cam.yaw;g.step(1/60,{...idle,...a.cmd});
     const h=g.hero,speed=Math.hypot(h.vx,h.vz);if(h.state==="foot"&&h.ground&&speed>3){walked+=speed/60;if(walked>(speed>7?2.1:1.5)){walked=0;g.emit("step",h,clamp(speed/11))}}
     for(const e of g.events){sound.play(e,g);if(!["step","say"].includes(e.kind)&&Math.hypot(e.x-v.x,e.z-v.z)<40)log.push(t.toFixed(1)+" "+e.kind+(e.what?":"+e.what:"")+" "+e.force.toFixed(2))}
-    sound.update({game:g,room,doors:town.doors,sky:{air:{rain:s.rain??0,wet:s.rain??0}}},{x:v.x-Math.sin(cam.yaw)*6,y:v.y+3,z:v.z-Math.cos(cam.yaw)*6,yaw:cam.yaw},s.hour,1/60);
+    sound.update({game:g,room,doors:town.doors,sky:{now:{rain:s.rain??0,wet:s.rain??0}}},{x:v.x-Math.sin(cam.yaw)*6,y:v.y+3,z:v.z-Math.cos(cam.yaw)*6,yaw:cam.yaw},s.hour,1/60);
     if(Math.round(t*60)%12===0||g.events.length)await settle();
   };
   await frame(0);await settle();for(let i=1;i<seconds*60;i++)void card.suspend(i/60).then(()=>frame(i/60)).catch(e=>{log.push("BROKEN "+(e as Error).stack)}).then(()=>OfflineAudioContext.prototype.resume.call(card));

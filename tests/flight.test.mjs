@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { plan } from "../city/plan.ts";
 import { World } from "../city/world.ts";
 import { Game,idle } from "../city/game.ts";
-import { axes,body,face,ride,speed,wedged } from "../city/ride.ts";
+import { axes,body,face,ride,speed,specs,wedged } from "../city/ride.ts";
 import { along,easternmost,north,southern,west } from "../city/land.ts";
 import { random,wrap } from "../city/spatial.ts";
 import { Town } from "../city/town.ts";
@@ -150,4 +150,9 @@ test("at the edge of the map a wind holds the plane back and never turns it",()=
     // The way back is always open, and the wind helps.
     b.yaw+=Math.PI;b.vx*=-1;b.vz*=-1;const from=Math.hypot(b.x-60,b.z);for(let i=0;i<120;i++)ride(b,world,{...still,power:1},dt);assert.ok(from-Math.hypot(b.x-60,b.z)>90);
   }
+});
+test("a wing does not go through a bus",()=>{
+  const g=new Game(plan([]));g.cars=[];g.actors=[];const c=g.car("t1","plane",478,-90,0,"#fff"),bus=g.car("t2","bus",482.6,-60,0,"#fff");c.keep=bus.keep=true;g.enter(c);g.hero.board=undefined;let least=9;
+  for(let i=0;i<60*4;i++){g.step(1/60,{...idle,y:1});const f=(p,q)=>{const x=c.x+Math.cos(c.yaw)*p-bus.x-Math.sin(bus.yaw)*q,z=c.z-Math.sin(c.yaw)*p-bus.z-Math.cos(bus.yaw)*q;return Math.hypot(x,z)};if(c.y<4.4)for(const p of [-4.2,-2.6,2.6,4.2])for(const q of specs.bus.spots)least=Math.min(least,f(p,q))}
+  assert.ok(least<4,"it never got there");assert.ok(least>1,`the wing was ${least.toFixed(2)} m from the middle of the bus`);
 });

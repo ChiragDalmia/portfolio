@@ -52,16 +52,17 @@ export class Wardrobe {
     return this.dress(id,kind,name,x,z,time,cost,beach);
   }
   dress(id:string,kind:string,name:string,x:number,z:number,time:number,cost:(cast:string)=>number,beach=true):Look{
-    const own=id in looks,h=hash(id+Math.round(x)+","+Math.round(z)),near:{o:Look;d:number}[]=[];let l=(looks[own?id:kind]??looks.tourist).split(" ");
+    // Whoever stands behind a counter is the same person every time.
+    const clerk=id.startsWith("clerk"),own=id in looks,h=hash(clerk?id:id+Math.round(x)+","+Math.round(z)),near:{o:Look;d:number}[]=[];let l=(looks[own?id:kind]??looks.tourist).split(" ");
     // Once the sun is down, or away from the sand, they have put something on.
     if(!beach){const on=l.filter(c=>!swimwear.has(c));if(on.length)l=on}
     // And on the sand by day nobody but the old and the old-fashioned is dressed for town.
     else if(!own&&kind!=="bather"){const on=l.filter(c=>!formal.has(c)&&!stuffy.has(c));l=on.length>3?[...on,"swim","sun","swim","sun"]:kind==="suit"||kind==="goon"?["polo","wave","swim","tee","sun"]:on.length?on:l}
     // "Guest" and "Clerk" are nobody's name, so they may be either.
     if(l.length>1&&name&&name!=="Guest"&&name!=="Clerk"){const he=hes.has(name),same=l.filter(c=>women.has(c)!==he);if(same.length)l=same}
-    for(const [k,o] of this.worn)if(k!==id){const d=Math.hypot(o.x-x,o.z-z);if(d<95)near.push({o,d})}
+    if(!clerk)for(const [k,o] of this.worn)if(k!==id){const d=Math.hypot(o.x-x,o.z-z);if(d<95)near.push({o,d})}
     const from=h%l.length;let cast=l[from],least=Infinity;
-    for(let i=0;i<l.length;i++){const c=l[(from+i)%l.length],body=bodyOf(c);let n=cost(body)+i*.01+(beach&&formal.has(c)?2.5:0);for(const {o,d} of near)if(bodyOf(o.cast)===body)n+=d<16?5:d<40?1.4:.35;if(n<least){least=n;cast=c}}
+    for(let i=0;i<l.length;i++){const c=l[(from+i)%l.length],body=bodyOf(c);let n=(clerk?0:cost(body))+i*.01+(beach&&formal.has(c)?2.5:0);for(const {o,d} of near)if(bodyOf(o.cast)===body)n+=d<16?5:d<40?1.4:.35;if(n<least){least=n;cast=c}}
     const {top,bottom,hair}=pickings(cast),a=top.length,b=bottom?.length??1,c=hair.length,all=a*b*c,same=near.filter(({o})=>bodyOf(o.cast)===bodyOf(cast));let best=0,worst=Infinity;
     for(let i=0;i<all&&worst>0;i++){
       // Tops change fastest, because that is what is seen first.

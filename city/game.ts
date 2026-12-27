@@ -40,7 +40,7 @@ export const road:{halt?:(this:Game,c:Vehicle,v:number,foot:number)=>number;cros
 export class Game {
   zip:Actor;heavy:Actor;plan:Plan;world:World;rng=random(9127);time=0;tick=0;crowd:Crowd;flow:Flow;
   hero:Hero;actors:Actor[]=[];cars:Vehicle[]=[];loose:Loose[]=[];drops:Drop[]=[];gone=new Set<Prop>();events:Event[]=[];
-  cash=0;eased?:Point&{t:number};parcels=new Set<number>();pinch:number[][]=[];view=0;pace=0;traffic:number;grid=new Map<number,Prop[]>();buffered=0;hush=false;coyote=0;lame=0;out=-99;leapt=false;acted=false;held=false;pressed=false;busy=false;horn=0;prompt?:Prompt;spent=false;pep=0;swept=0;aim?:Point;shoes=1;fins=1;items:Loose[]=[];named=new Set<string>();small:boolean;city?:{world:World;actors:Actor[];cars:Vehicle[];loose:Loose[];drops:Drop[];items:Loose[];grid:Map<number,Prop[]>};
+  cash=0;eased?:Point&{t:number};parcels=new Set<number>();pinch:number[][]=[];view=0;pace=0;traffic:number;grid=new Map<number,Prop[]>();buffered=0;hush=false;coyote=0;lame=0;leapt=false;acted=false;held=false;pressed=false;busy=false;horn=0;prompt?:Prompt;spent=false;pep=0;swept=0;aim?:Point;shoes=1;fins=1;items:Loose[]=[];named=new Set<string>();small:boolean;city?:{world:World;actors:Actor[];cars:Vehicle[];loose:Loose[];drops:Drop[];items:Loose[];grid:Map<number,Prop[]>};
   constructor(plan:Plan,small=false){
     this.plan=plan;this.small=small;this.world=new World(plan);this.crowd=new Crowd(this);
     const s=plan.spots.spawn;
@@ -381,7 +381,7 @@ export class Game {
       if(d>160&&c.dents&&!c.left&&!c.mine&&!c.keep){c.dents=undefined;c.harm=0}
       if(c.sunk){
         ride(c,this.world,still,dt);
-        if(c.sunk>2.6){const {driver,goal}=c;if(driver==="npc")this.respawn(c);else if(specs[c.model].kind==="car"||specs[c.model].kind==="bike"){this.tow(c,c);c.driver=driver;c.goal=goal}}
+        if(c.sunk>2.6&&(d>70||c.y<-specs[c.model].tall-.9||c.sunk>9&&(c.sunk>20||this.flow.hidden(c.x,c.z,70,8)))){const {driver,goal}=c;if(driver==="npc")this.respawn(c);else if(specs[c.model].kind==="car"||specs[c.model].kind==="bike"){this.tow(c,c);c.driver=driver;c.goal=goal}}
         if(!c.wing||!c.left)continue;
       }
       if(!c.driver){
@@ -457,6 +457,9 @@ export class Game {
           // The first in the queue goes round, once he has looked. The others wait for the ones before them.
           if(front&&c.wait>1.9+temper(c)&&(this.tick+c.id.length*5)%12===0&&!((front as Vehicle).wait!>0&&c.wait<9)&&(front as Actor).state!=="down"&&(front as Hero).state!=="tumble"&&road.free?.call(this,c,front)){
             c.pass=this.time+9;c.past=front;c.wait=c.honk=0;if(roomy())c.fuse=1;if(d<40)this.emit("honk",c,.6,c.model);
+          }else if(!held&&c.wait>2.6&&this.time>this.horn&&d<45&&front&&specs[(front as Vehicle).model]&&(!(front as Vehicle).driver||(front as Vehicle).id===h.ride)){
+            // Something was left standing in the road, or he sits in it and waits.
+            this.horn=this.time+1.8+temper(c)*.8;this.emit("honk",c,.8,c.model);
           }else if(!held&&c.wait>11||held&&c.wait>40){c.wait=0;c.honk=-1;c.fuse=1;c.dir*=-1;if(d<40){this.emit("honk",c,1,c.model);const a=this.actors.find(p=>p.state==="stroll"&&!p.fixed&&Math.hypot(p.x-c.x,p.z-c.z)<9);if(a)this.crowd.react(a,"honk",false)}else if(d>90&&this.flow.hidden(c.x,c.z,150))this.respawn(c)}}else{c.honk=Math.max(0,c.honk-dt);if(v>1.5)c.wait=0}
       }
       else if(v>(c.driver==="cop"?.5:5))for(const o of this.cars){
@@ -495,10 +498,12 @@ export class Game {
       const a=this.cars[i];if(Math.abs(a.x-h.x)>130||Math.abs(a.z-h.z)>130)continue;
       const sa=specs[a.model],va=speed(a);
       for(let j=i+1;j<this.cars.length;j++){
-        const b=this.cars[j];if(Math.abs(a.x-b.x)>9||Math.abs(a.z-b.z)>9||Math.abs(a.y-b.y)>1.8)continue;
+        const b=this.cars[j];if(Math.abs(a.x-b.x)>11||Math.abs(a.z-b.z)>11||Math.abs(a.y-b.y)>1.8)continue;
         if(!va&&!speed(b))continue;
         const sb=specs[b.model],pa=middle(a),pb=middle(b);let deep=0,all=0,nx=0,nz=0,ka=0,kb=0;
         for(const p of sa.spots)for(const q of sb.spots){const dx=pa.x+Math.sin(a.yaw)*p-pb.x-Math.sin(b.yaw)*q,dz=pa.z+Math.cos(a.yaw)*p-pb.z-Math.cos(b.yaw)*q,d=Math.hypot(dx,dz)||.01,o=sa.r+sb.r-d;if(o<=0)continue;deep=Math.max(deep,o);all+=o;nx+=dx/d*o;nz+=dz/d*o;ka+=p*o;kb+=q*o}
+        // A wing passes over a car and not over a van, a bus or another wing.
+        for(const [o,s,po,e,t,pe,k] of [[a,sa,pa,b,sb,pb,1],[b,sb,pb,a,sa,pa,-1]] as const)if(s.kind==="plane"&&t.tall>1.8)for(const w of [-4.2,-2.6,2.6,4.2])for(const q of t.spots){const dx=po.x+Math.cos(o.yaw)*w-pe.x-Math.sin(e.yaw)*q,dz=po.z-Math.sin(o.yaw)*w-pe.z-Math.cos(e.yaw)*q,d=Math.hypot(dx,dz)||.01,m=.5+t.r-d;if(m<=0)continue;deep=Math.max(deep,m);all+=m;nx+=dx/d*m*k;nz+=dz/d*m*k}
         if(!deep)continue;
         // A nose that lies in the dip between two parts of a long side is pushed straight out, not from one part to the other and back.
         const flat=Math.hypot(nx,nz)||1;nx/=flat;nz/=flat;ka/=all;kb/=all;

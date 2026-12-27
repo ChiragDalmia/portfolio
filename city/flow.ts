@@ -30,7 +30,7 @@ export class Flow {
     for(const p of game.plan.props)if(p.kind==="stall"){const yaw=p.yaw??0,x=p.x+Math.sin(yaw)*1.5,z=p.z+Math.cos(yaw)*1.5,k=key(x,z),l=this.slots.get(k),s={x,z,y:p.y,yaw,sand:false,queue:true};if(nearestAlong(this.ring,s).d<this.ring.way.width/2+3)continue;if(l)l.push(s);else this.slots.set(k,[s])}
     // The marina quay, and the island well clear of the runway.
     const spread=(x0:number,x1:number,z0:number,z1:number,gap:number)=>{for(let z=z0,i=0;z<=z1;z+=gap,i++)for(let x=x0+i%2*gap/2;x<=x1;x+=gap){const y=w.floor(x,z,w.land(x,z),1.5);if(y>.7&&!this.paved.has(road(x,z)))add(x,z,y,false)}};
-    spread(64,122,392,470,9);spread(390,455,-126,86,11);spread(501,512,-110,60,11);
+    spread(64,122,392,470,9);spread(390,455,-126,86,24);spread(501,512,-110,60,30);
     for(let x=100,i=0;x<276;x+=5.5,i++)for(const k of i%3?[-1,1]:[-1,0,1]){const z=k*(x>246?13:i%2?6.2:4.4)-250;if(!w.hit(x,z,.9,5.3,1.7))add(x,z,5.3,false,Math.PI/2)}
     for(let z=-480,i=0;z<70;z+=11,i++)for(let x=63+i%2*5;x<coast(z)-7;x+=11)if(Math.abs(x-107)>4)add(x,z,w.land(x,z),true);
     for(let z=104,i=0;z<345;z+=11,i++)for(let x=128+i%2*5;x<coast(z)-5;x+=11)if(Math.abs(x-190)>4)add(x,z,w.land(x,z),true);
@@ -115,18 +115,18 @@ export class Flow {
       if(c.driver!=="npc"||!c.track||c.keep)continue;const d=Math.hypot(c.x+c.vx*1.4-at.x,c.z+c.vz*1.4-at.z),e=Math.hypot(c.x-h.x,c.z-h.z);
       if(d<54&&(speed(c)>1.5||c.red))close++;if(d<150)round++;else if(e>105&&(e>230||this.hidden(c.x,c.z,190)))spare.push(c);
     }
-    if(!spare.length||close>=this.cars&&round>=this.cars*2)return;
+    const most=this.cars*(this.hour>22||this.hour<5.4?.5:1);if(!spare.length||close>=most&&round>=most*2)return;
     spare.sort((a,b)=>Math.hypot(b.x-h.x,b.z-h.z)-Math.hypot(a.x-h.x,a.z-h.z));
     const near=this.roads.filter(t=>{const [x0,x1,z0,z1]=this.reach.get(t)!;return at.x>x0&&at.x<x1&&at.z>z0&&at.z<z1}).map(t=>({t,...nearestAlong(t,at)})).filter(o=>o.d<54).sort((a,b)=>a.d-b.d);
     // Two or three find their way up the hill, unless a job is on its way there. On the beach there is one, and never a road car.
     let room=near.some(o=>o.t===this.hill)?3-g.cars.filter(c=>c.track===this.hill&&c.driver==="npc").length:0,dunes=1-g.cars.filter(c=>sands.includes(c.track!)&&c.driver==="npc"&&Math.hypot(c.x-h.x,c.z-h.z)<230).length;
-    for(const o of near)for(const gap of close<this.cars?[26,40,52,70,100,186]:[100,140,186])for(const side of g.rng()<.5?[-1,1]:[1,-1]){
+    for(const o of near)for(const gap of close<most?[26,40,52,70,100,186]:[100,140,186])for(const side of g.rng()<.5?[-1,1]:[1,-1]){
       const s=o.s+side*(gap+g.rng()*8);if(s<8||s>o.t.length-8||o.t===this.hill&&room<1||sands.includes(o.t)&&dunes<1)continue;const p=along(o.t,s),e=Math.hypot(p.x-h.x,p.z-h.z);
       const mine=v>8&&gap>90&&Math.cos(p.yaw-Math.atan2(h.vx,h.vz))*side>.6;if(e<(fresh?18:24)||!fresh&&!this.unseen(p.x,p.z,p.yaw)||g.cars.some(c=>Math.abs(c.x-p.x)<13&&Math.abs(c.z-p.z)<13))continue;
       if(o.t===this.hill&&this.trail?.().some(([x,z])=>nearestAlong(this.hill,{x,z}).d<9))break;
       // On the way past you, but for some far up the road that are going his way, for him to catch up with.
       const i=sands.includes(o.t)?spare.findIndex(q=>rough[sands.indexOf(o.t)].has(q.model)):0;if(i<0)break;
-      const c=spare.splice(i,1)[0];g.place(c,o.t,s,mine&&g.rng()<.7?side:-side);if(o.t===this.hill)room--;if(i||sands.includes(o.t))dunes--;if(gap<56)close++;if(!spare.length||!fresh||close>=this.cars)return;
+      const c=spare.splice(i,1)[0];g.place(c,o.t,s,mine&&g.rng()<.7?side:-side);if(o.t===this.hill)room--;if(i||sands.includes(o.t))dunes--;if(gap<56)close++;if(!spare.length||!fresh||close>=most)return;
     }
   }
 }

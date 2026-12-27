@@ -149,7 +149,9 @@ const clouds={
       }
       // Far out there is nothing but cloud, all the way to the sky.
       float full=e.y>${DECK}.&&v.y<0.?smoothstep(500.,1100.,t):0.;c+=left*full*air;left*=1.-full;c=mix(c,air*(1.-left),smoothstep(1500.,2500.,t));
-      float open=(1.-left)*amount;c*=amount;vec3 mid=mix(mist,skyTop*.7+key*.34,.4+.5*texture2D(grain,gl_FragCoord.xy*.0004+time*vec2(.05,.21)).r);
+      // From below the sheet thins out into the haze before it reaches the horizon, so it has no edge.
+      float thin=mix(1.,smoothstep(.004,.11,v.y)*(1.-smoothstep(900.,2300.,t)),clamp((${DECK}.-e.y)*.25,0.,1.)*amount);
+      float open=(1.-left)*amount*thin;c*=amount*thin;vec3 mid=mix(mist,skyTop*.7+key*.34,.4+.5*texture2D(grain,gl_FragCoord.xy*.0004+time*vec2(.05,.21)).r);
       c=mix(c,mid,white);open=mix(open,1.,white);if(open<.005)discard;gl_FragColor=vec4(emit(c/open,1.).rgb,open);
     }`,
 };

@@ -21,7 +21,7 @@ const indoors=new Set(["suit","tourist","foodie","retiree","skater"]);
 export class Jobs {
   town:Town;now?:Job;rung=-1;boxing=false;done=0;last="";
   // Whoever took the last parcel keeps it in their arms until nobody is looking.
-  given?:Actor;home?:Door;woke=false;
+  given?:Actor;home?:Door;
   constructor(town:Town){this.town=town}
   get g(){return this.town.game}
   // Doors a fair way off, never the same one twice running, and only a place whose name is over one door.
@@ -127,9 +127,6 @@ export class Jobs {
       const d=this.home,x=d.x-Math.sin(d.yaw)*1.6,z=d.z-Math.cos(d.yaw)*1.6;Object.assign(own,{state:"follow",clip:"carry",pace:1.7,goal:{x,z},stay:true});own.wait=0;
       if(gap(own,d)<.85||g.time>own.until+14&&g.flow.hidden(own.x,own.z,60,2)){g.emit("door",own,.5,"shop");Object.assign(own,{state:"stroll",goal:undefined,clip:undefined,stay:false,x:-440,z:400,y:0,vx:0,vz:0});this.given=this.home=undefined}
     }
-    // Nobody gets up from a fall like that at once. A few hours go by, and somebody has looked after him.
-    if(h.state==="tumble"&&h.ground&&h.stun>4&&!this.town.missions.now&&!j&&g.time-g.out>20)g.out=g.time;
-    if(!this.woke&&g.time-g.out>2.6&&g.time-g.out<4){this.woke=true;const s=this.town.sky;s.hour=(s.hour+2)%24;g.flow.hour=s.hour;this.town.tell("You were out for two hours. Somebody put a jacket under your head.")}else if(g.time-g.out>8)this.woke=false;
     if(own&&(own.state==="down"||gap(own,h)>55||g.flow.hidden(own.x,own.z,30,2)&&gap(own,h)>12)){own.clip=undefined;this.given=undefined}
     if(g.riding?.burn&&g.riding.burn<dt*1.5)this.town.tell("Engine fire! Half the pull until it burns out.");
     if(!j)return;if(!g.city&&!(j.kind==="taxi"&&!j.stage))j.time+=dt;

@@ -5,7 +5,7 @@ import { along,nearestAlong } from "./land.ts";
 import { gigs,residents,type Mission,type Missions,type Place } from "./missions.ts";
 import { abreast,ahead,drive,lap,length,lift,type Line } from "./race.ts";
 import { specs,speed } from "./ride.ts";
-import { angle,clamp,mix,type Point } from "./spatial.ts";
+import { angle,clamp,mix,wrap,type Point } from "./spatial.ts";
 import type { Spot } from "./town.ts";
 import { roads } from "./trail.ts";
 
@@ -162,18 +162,37 @@ const rings:Mission={id:"rings",title:"Six rings and a beach",who:"ferro",icon:"
       }},
   ],leave(m){m.go("trainer-plane").loan=false}};
 
+// His two drivers pull out first, one after the other, and Duke once he has walked to his car. Each takes his own place, nose down the road, and stops for whoever is in front of him.
+const form=(m:Missions,g:Game,dt:number)=>{
+  const n=m.n,line=lap(g.plan);n.roll=(n.roll??0)+dt;let all=true;
+  rivals.forEach((id,i)=>{
+    const c=m.go(id),a=m.who("duke"),s=n.flag+[6,15,24][i],p=ahead(line,s,true),yaw=angle(p,ahead(line,s+5,true)),sin=Math.sin(yaw),cos=Math.cos(yaw),side=[.4,3.4,-3.4][i],x=p.x+cos*side,z=p.z-sin*side,slow={x:c.x+Math.sin(c.yaw)*4,z:c.z+Math.cos(c.yaw)*4,v:0};
+    if(!i&&c.driver!=="duke"){all=false;c.goal=undefined;if(a.state!=="down")g.usher(a,c,"driver",beside(c,1,.3,.4),2.6,n.roll>16);return}
+    const left=(x-c.x)*sin+(z-c.z)*cos,off=(c.x-x)*cos-(c.z-z)*sin;if(left<.6&&Math.abs(off)<2.2){c.goal=slow;c.s=s;if(speed(c)>.5)all=false;return}
+    if(n.roll>30){g.put(c,x,z,yaw).driver=i?"goon":"duke";return}all=false;
+    // Along the verge past the start, then across to his own place.
+    const key=`way${i}`,fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),near=(o:Point)=>{const f=(o.x-c.x)*fx+(o.z-c.z)*fz,l=(o.x-c.x)*fz-(o.z-c.z)*fx;return f>1&&f<7.5&&Math.abs(l)<1.9},car=g.cars.some(o=>o!==c&&!rivals.slice(0,i).includes(o.id)&&near(o)),late=`late${i}`;
+    // Behind a car that is going nowhere he waits a moment and then edges past it. He never does that to somebody on foot.
+    n[late]=clamp((n[late]??0)+(car?dt:-dt),0,3.5);const man=near(g.hero)&&!g.riding||car&&n[late]<2.5;
+    if(c.board||man||n.roll<[0,2.2,.4][i]){c.goal=slow;return}
+    if(!n[key]&&left<16)n[key]=1;if(left<7&&speed(c)>.4)c.yaw+=wrap(yaw-c.yaw)*Math.min(1,dt*1.8);c.goal=n[key]?{x:x+sin*Math.max(0,8-left),z:z+cos*Math.max(0,8-left),v:clamp(Math.sqrt(Math.max(0,left)*4),1.2,car?2.5:7)}:{x:-396.6,z:c.z+9,v:car?2.5:7};
+  });
+  // The road is closed for the start. Whoever is out of sight goes another way.
+  if(g.tick%20===0)for(const o of g.cars)if(o.driver==="npc"&&!o.keep&&gap(o,pole)<70&&g.flow.hidden(o.x,o.z,60))g.respawn(o);
+  return all;
+};
 const race:Mission={id:"race",title:"Once round the Kink",who:"duke",icon:"cup",ask:"Race Duke and his drivers",won:"I let you win. I let you win ALL of it.",timed:true,pay:450,at:[-389,-202.6,-1.4],hour:19,
   text:"One lap of the whole town against Duke Palomar and two of his drivers. The trophy already has his name on it.",
   steps:[
     {todo:m=>wheels(m.game)?"Line up behind the others":"Take the blue racer, or bring your own",goal:m=>wheels(m.game)?pole:m.go("race-loan"),
       begin(m,g){
         m.lend("race-loan");const line=lap(g.plan),at=abreast(line,{x:-405,z:-200},true).s;m.n.flag=at;
-        rivals.forEach((id,i)=>{const c=m.lend(id,0),k=at+4+(i>>1)*11,p=ahead(line,k,true),yaw=angle(p,ahead(line,k+5,true)),side=(i%2?-1:1)*3.4;if(g.hero.ride===id)g.leave();g.put(c,p.x+Math.cos(yaw)*side,p.z-Math.sin(yaw)*side,yaw);c.s=k;c.driver=i?"goon":"duke"});
+        rivals.forEach((id,i)=>{if(g.hero.ride===id)g.leave();m.lend(id,0).driver=i?"goon":""});
         m.say("duke","One lap. You will be seeing a lot of my tail lights. They are lovely.");
       },
       tick(m,g,dt){
-        const line=lap(g.plan),h=g.hero,q=abreast(line,h,true,m.n.flag),c=wheels(g);for(const id of rivals){const r=m.go(id);r.goal={x:r.x,z:r.z,v:0}}
-        const behind=q.d<13&&q.s<m.n.flag-2&&q.s>m.n.flag-45;if(!c)return gone(m,"They started without you.");if(m.n.count!==undefined||behind&&speed(c)<3)return count(m,"duke",behind,dt);return quit(m,pole,"You drove off. Duke is already telling people.",dt);
+        const line=lap(g.plan),h=g.hero,q=abreast(line,h,true,m.n.flag),c=wheels(g),ready=form(m,g,dt);
+        const behind=q.d<13&&q.s<m.n.flag-2&&q.s>m.n.flag-45;if(!c)return gone(m,"They started without you.");if(m.n.count!==undefined||behind&&speed(c)<3&&ready)return count(m,"duke",behind,dt);return quit(m,pole,"You drove off. Duke is already telling people.",dt);
       }},
     {todo:m=>m.n.place===1?"First. Stay there":"Pass everybody. You are "+["","first","second","third","last"][m.n.place??4],goal:m=>ahead(lap(m.game.plan),m.n.s+70,true),part:m=>m.n.run/length(lap(m.game.plan),true),
       // Everybody counts from where he really stands, and is home the second time he crosses the line.

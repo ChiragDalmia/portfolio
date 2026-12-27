@@ -12,11 +12,16 @@ import {Bed,type Cast,type Stage} from "./stage.ts";
 
 // The big wheel and the carousel on the pier, and the slow waltz its organ keeps coming back to.
 const rides=[{x:164,y:14,z:-267},{x:262,y:8,z:-250}],waltz=[69,73,76,74,78,81,76,73,69,71,74,78,73,76,69];
+// What a room has going besides its voices: beds that never stop, and now and then a sound from the back.
+const inside:Record<string,{beds?:Record<string,[level:number,cut:number]>;now?:string[]}>={
+  laundry:{beds:{hum:[.42,900],roll:[.5,900],lap:[.16,1500]}},dentist:{beds:{hum:[.2,1400]},now:["paper:open","stamp"]},tattoo:{beds:{hum:[.34,3200]}},garage:{beds:{hum:[.16,700]},now:["wheel-gun","tap:metal"]},
+  courier:{now:["stamp","paper:close"]},school:{now:["paper:open"]},salon:{beds:{hum:[.3,2400],rustle:[.1,5000]}},gear:{now:["tap:metal"]},
+};
 const busy=["food","cafe","hotel","sunset","cup","taco","mango"];
 export type Scene={game:Game;ear:Ear;hour:number;now:number;ground:string;rain:number;lid?:boolean;room?:Room;doors:Door[]};
 // What is there when nothing is happening: sea, air, people, streets, animals and weather, each where it is.
 export class Place {
-  stage:Stage;store:Store;beds:Record<string,Bed>;look=0;people=0;kids=0;pan=0;lap=0;wave=0;animal=0;laugh=0;flash=0;stroke=0;side=1;feet=new Map<string,number>();cafe?:Placed;scan=0;shock=0;joy=0;ride=0;organ=0;bar=0;
+  stage:Stage;store:Store;beds:Record<string,Bed>;look=0;people=0;kids=0;pan=0;lap=0;wave=0;animal=0;laugh=0;flash=0;stroke=0;side=1;feet=new Map<string,number>();cafe?:Placed;scan=0;shock=0;joy=0;ride=0;organ=0;bar=0;back=0;
   constructor(stage:Stage,store:Store){
     this.stage=stage;this.store=store;const beds:[string,number,number][]=[["surf",.7,.05],["swell",.8,0],["lap",.5,.05],["wind",.6,0],["rustle",.6,0],["flutter",0,0],["town",.8,.12],["hum",.8,0],["beach-crowd",.7,.05],["crowd",.6,.1],["kids",.4,.2],["cafe",.5,.15],["dishes",.5,.1],["crickets",.8,.05],["rain",.9,.05],["roof",.7,0],["roll",.4,.1]];
     this.beds=Object.fromEntries(beds.map(([k,wide,echo])=>[k,new Bed(stage,store,k,{wide,echo,...(k==="wind"||k==="flutter"||k==="roof"?{bus:"engine" as const}:{})})]));
@@ -31,7 +36,8 @@ export class Place {
     const shut=!!c&&["car","bus"].includes(specs[c.model].kind)&&!["buggy","convertible","racer","cart"].includes(c.model),plane=!!c&&specs[c.model].kind==="plane",chute=h.state==="chute",night=hour<5.6||hour>20.2;
     // A room has a roof, somebody at the counter and the street behind the door. Nothing else comes in.
     if(indoors){
-      const full=busy.includes(room.kind);for(const k in b)b[k].set(k==="cafe"?full?.5:.1:k==="dishes"?full?.4:0:k==="hum"?room.hum:k==="roof"?rain*.9:0,k==="roof"?1800:k==="hum"?500:9000,.4);
+      const full=busy.includes(room.kind),own=inside[room.kind];for(const k in b)b[k].set(k==="cafe"?full?.5:.1:k==="dishes"?full?.4:0:own?.beds?.[k]?.[0]??(k==="hum"?room.hum:k==="roof"?rain*.9:0),own?.beds?.[k]?.[1]??(k==="roof"?1800:k==="hum"?500:9000),.4);
+      if(own?.now&&now>this.back){if(this.back)this.store.soon(own.now[Math.random()*own.now.length|0],s=>this.stage.play(s,{level:.13,pan:1.4*Math.random()-.7,cut:2600,echo:.3}));this.back=now+7+Math.random()*9}
       this.crowd(game,ear,now,true);return;
     }
     const d=shore(x,z),e=6,gx=shore(x+e,z)-shore(x-e,z),gz=shore(x,z+e)-shore(x,z-e),steep=Math.hypot(gx,gz)||1,afloat=d<0,high=clamp((y-4)/55),calm=clamp(1-Math.max(basin.x0-x,x-basin.x1,basin.z0-z,z-basin.z1,0)/45);
@@ -43,7 +49,7 @@ export class Place {
     this.water(ear,d,gx/steep,gz/steep,calm,high,now);
     this.air(speed,at,near,high,y,rain,plane,chute,ground);
     // Streets run together into one wash the further you are from any one of them.
-    const inland=clamp((d-14)/90);b.town.set(inland*(night?.2:.29)*(1-.5*high)*(1-.4*rain)*(speed>12&&c?.5:1),5200,.8);b.hum.set((.03+.11*inland)*(night?.75:1),1600,1);
+    const inland=clamp((d-14)/90);b.town.set(inland*(night?.08+.12*Math.abs(clamp((hour+18)%24/9)-1):.29)*(1-.5*high)*(1-.4*rain)*(speed>12&&c?.5:1),5200,.8);b.hum.set(.09*inland*(night?.6:1),1600,1);
     // The beach is full by day, thins out in the evening and empties in the rain.
     const open=clamp((hour-7)/2.5)*clamp((20.5-hour)/2.5)*(1-rain),beach=clamp(1-Math.abs(d-26)/60)*(1-calm)*(1-high);
     this.crowd(game,ear,now,false);b["beach-crowd"].set(beach*open*(.2+.22*this.people),7000,.9,-pan*.4);

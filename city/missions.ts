@@ -60,6 +60,8 @@ export class Missions {
   constructor(town:Town,done:string[]=[]){
     const g=this.game=(this.town=town).game;this.pack=new Hunt(g);this.done=new Set(done);g.flow.trail=()=>this.way();g.named=new Set(Object.keys(residents));
     for(const [id,[name,kind,x,z,yaw]] of Object.entries(residents)){const a=g.person(id,name,kind,x,z,yaw);Object.assign(a,{fixed:true,state:"still",floor:undefined,look:yaw});g.actors.push(a)}
+    // Duke's two drivers wait at the wheel, race or no race.
+    for(const id of ["rival-a","rival-b"]){const c=g.vehicle(id);if(c)c.driver="goon"}
     this.trail=new Trail(g.plan);this.find();
   }
   get at(){return this.now?.steps[this.step]}

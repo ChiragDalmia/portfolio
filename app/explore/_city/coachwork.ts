@@ -133,7 +133,7 @@ void main(){
     vec3 c=seen(r,.0)*f*sky+key*cover*pow(max(dot(r,sunDir),0.),4000.)*9.*step(.0,dot(n,sunDir));
     alpha=kind==6?mix(.42,.7,fresnel):kind==7?.07+.2*fresnel:kind==8?.72:1.;alpha=max(alpha,f);
     vec3 own=kind==8?base*(key*nl*cover+amb)*.8+base*lit.x*1.6+vec3(lit.x*.35,0.,0.):base*(key*nl*cover*.25+amb*.5);
-    if(crush>.04||state.y>.55&&kind==6){vec2 q=m.x>.6?spot.zy-vec2(state.z*.9-.45,1.02):(spot.xy-vec2(state.z*.9-.45,1.02))*vec2(1.,1.8);float k=max(cracks(q),state.y>1.2?cracks(q.yx*1.1+vec2(-.1,.42)):0.)*smoothstep(.0,.25,crush+state.y-.5);own=mix(own,vec3(.6)*(amb+key*nl*cover*.6),k*.8);alpha=max(alpha,k*.8);}
+    if(crush>.04||state.y>.55&&kind==6&&spot.z>-.3){vec2 q=m.x>.6?spot.zy-vec2(state.z*.9-.45,1.02):(spot.xy-vec2(state.z*.9-.45,1.02))*vec2(1.,1.8);float k=max(cracks(q),state.y>1.2?cracks(q.yx*1.1+vec2(-.1,.42)):0.)*smoothstep(.0,.25,crush+state.y-.5);own=mix(own,vec3(.6)*(amb+key*nl*cover*.6),k*.8);alpha=max(alpha,k*.8);}
     c+=own*alpha;
     #ifndef GLASS
       gl_FragColor=emit(fogged(c,at),1.);return;

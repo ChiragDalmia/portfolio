@@ -34,8 +34,13 @@ test("the buoy run says what really ended it",()=>{
   const c=start();c.town.games.time=120.1;c.bot.wait(.05);assert.match(c.town.note.text,/Out of time\. \d of 8/);
 });
 // Behind the line of a race, engine on, until somebody says go.
-const line=(id,car,at,save)=>{const o=take(id,save);o.g.actors=o.g.actors.filter(a=>o.g.named.has(a.id));o.g.cars=o.g.cars.filter(c=>c.driver!=="npc");seat(o.g,car,at);if(id==="sprint"){const c=o.g.vehicle("skeet-car");o.g.put(c,24,-440,0);c.driver="skeet";o.m.n.pull=2}return o};
+const line=(id,car,at,save)=>{const o=take(id,save);o.g.actors=o.g.actors.filter(a=>o.g.named.has(a.id));o.g.cars=o.g.cars.filter(c=>c.driver!=="npc");seat(o.g,car,at);if(id==="sprint"){const c=o.g.vehicle("skeet-car");o.g.put(c,24,-440,0);c.driver="skeet";o.m.n.pull=2}else o.m.n.roll=31;return o};
 const kink={x:-404,z:-214,yaw:0,y:1.3},drive={x:24,z:-453,yaw:0,y:1.3};
+test("Duke and his drivers come to the line on their own wheels, and nobody is moved there",()=>{
+  const {m,bot,g}=take("race"),ids=["duke-car","rival-a","rival-b"],was={};seat(g,"race-loan",{...kink,z:-216});for(const id of ids)was[id]={...g.vehicle(id)};
+  let t=0;for(;t<34&&m.step===0;t+=1/60){bot.step();for(const id of [...ids,"duke"]){const c=g.vehicle(id)??g.actor(id),p=was[id]??c;assert.ok(gap(c,p)<(c.state?1.2:.5)||c.state==="drive",`${id} jumped ${gap(c,p).toFixed(1)} m after ${t.toFixed(1)} s`);was[id]={x:c.x,z:c.z}}}
+  assert.equal(m.step,1,"nobody said go in "+t.toFixed()+" s");assert.ok(t<30,"it took "+t.toFixed()+" s");for(const id of ids)assert.ok(g.vehicle(id).harm<.1,id+" hit something");
+});
 test("the place in a race is where he really is, from the first moment to the flag",()=>{
   const {m,bot,g}=line("race","race-loan",kink);for(let i=0;i<600&&m.step===0;i++)bot.step();assert.equal(m.step,1,"nobody said go");bot.step();
   const ids=["duke-car","rival-a","rival-b"],h=g.hero,rel=id=>{const c=g.vehicle(id);return (c.x-h.x)*Math.sin(h.yaw)+(c.z-h.z)*Math.cos(h.yaw)};

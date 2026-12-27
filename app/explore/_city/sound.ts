@@ -20,9 +20,9 @@ export type Paper="open"|"close"|"move"|"pin"|"stamp"|"over";
 type Air={rain:number;wet:number};
 type Chaser={id:string;x:number;y:number;z:number};
 // The only things the sound needs to know about the city. Whatever a build of it does not have is simply not heard.
-export type City={game:Game;room?:Room;doors?:Door[];disc?:number;games?:{cops?:Chaser[]};missions?:{chasers?:Chaser[];now?:{air?:Partial<Air>}};sky?:{air?:Partial<Air>;over?:(own?:Partial<Air>)=>Partial<Air>}};
+export type City={game:Game;room?:Room;doors?:Door[];disc?:number;games?:{cops?:Chaser[]};missions?:{chasers?:Chaser[]};sky?:{now?:Partial<Air>}};
 function look(t:City){
-  const air=t.sky?.over?.(t.missions?.now?.air)??t.sky?.air,cops=t.games?.cops??[];
+  const air=t.sky?.now,cops=t.games?.cops??[];
   return {game:t.game,room:t.room,doors:t.doors??[],disc:t.disc??0,rain:clamp(air?.rain??0),wet:clamp(Math.max(air?.wet??0,air?.rain??0)),cops,chasers:[...t.missions?.chasers??[],...cops].map(c=>c.id)};
 }
 const steps=[0,.45,.72,1],halls:Hall[]=["street","open","room","tunnel","hall"],boards=["records","raft","courier","sunset","mango","villa","taco"],concrete=["garage","hangar","park"];

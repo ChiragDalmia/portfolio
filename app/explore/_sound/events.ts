@@ -31,7 +31,7 @@ export const surfaces=Object.keys(underfoot);
 const frame=(model?:string)=>{const kind=specs[model??""]?.kind;return kind==="bike"?"wheels":kind==="boat"?"boat":kind?"car":"body"};
 // One foot down. The left never sounds quite like the right.
 export function foot(ground:string,force:number,left:boolean,r=Math.random):Layer[]{
-  const [key,rate,cut,level]=underfoot[ground]??underfoot.pavement,push=(.24+.62*force)*level*(1+.16*(r()*2-1));
+  const [key,rate,cut,level]=underfoot[ground]??underfoot.pavement,push=(.5+.4*force)*level*(1+.16*(r()*2-1));
   return [{key,level:push,rate:rate*(left?.982:1.018)*(1.05-.09*force)*(1+.035*(r()*2-1)),cut:cut*(.55+.45*force),bus:"engine",echo:.1},...(ground==="wet"?[{key:"step-water",level:push*.35,rate:1.15,cut:7000,bus:"engine" as Bus,echo:.05}]:[]),
     ...(r()<.3+.4*force?[{key:"cloth",level:.035+.06*force,rate:1.2+.2*r(),delay:.03,cut:7000,bus:"engine" as Bus,echo:.02}]:[])];
 }
