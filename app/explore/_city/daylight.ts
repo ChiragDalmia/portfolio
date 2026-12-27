@@ -55,11 +55,12 @@ const day=new T.Color(.82,1,1.2),dusk=new T.Color(1.06,.69,.4),dark=new T.Color(
 const noon=new T.Color(.15,.34,.78),even=new T.Color(.25,.4,.58),night=new T.Color(.005,.009,.026),cover=new T.Color(.26,.31,.38);
 const amber=new T.Color(1.5,.62,.16),pale=new T.Color(1,.92,.76),tmp=new T.Color();
 export const rise=5.9,set=18.9;
+// Over the sea it comes up left of the pier, and goes down to the right of where the day begins.
 export function sunAt(hour:number,out=new T.Vector3(),sea=false){
   const t=(hour-rise)/(set-rise),a=t*Math.PI;
   const high=t>=0&&t<=1?.94*Math.sin(a)**1.25:-.5*Math.min(1,(t<0?-t:t-1)*3.2);
   const flat=Math.cos(high);
-  return out.set((sea?Math.abs(Math.cos(a)):-Math.cos(a))*flat,Math.sin(high),Math.max(sea&&t<.5?.16:.34,Math.sin(a))*flat).normalize();
+  return out.set((sea?Math.abs(Math.cos(a)):-Math.cos(a))*flat,Math.sin(high),(sea&&t<.5?mix(-1,Math.sin(a),smooth(t*2)):Math.max(.34,Math.sin(a)))*flat).normalize();
 }
 const real=new T.Vector3(),moon=new T.Vector3(-.42,.68,.6).normalize();
 // Sets every light in the scene from the clock and the weather.

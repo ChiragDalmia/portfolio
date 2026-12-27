@@ -45,7 +45,7 @@ void main(){
     vec3 cloud=mist*.42+zenith*.3+skyTop*.16+key*light*.46+glow*rim*1.6;cloud*=mix(1.,.45+.8*d,shut);
     c=mix(c,mix(mist,cloud,.35+.65*horizon),veil);
     float wisp=smoothstep(.5,.85,texture2D(grain,v.xz/(v.y+.35)*vec2(.09,.32)+time*.0004).r);
-    c+=(mist*.3+key*.06)*wisp*(1.-veil)*horizon*.5;
+    c+=(mist*.3+key*.06)*wisp*(1.-veil)*horizon*.26;
   }
   float disc=dot(v,trueSun);
   c+=glow*(smoothstep(.99982,.99990,disc)*26.+pow(max(0.,disc),3200.)*3.4+pow(max(0.,disc),380.)*.75)*(1.-veil*.93)*step(-.02,v.y);

@@ -38,15 +38,16 @@
 }
 /* On its side a phone is wide and low: the panel takes the right half, and the room stays in sight on the left. */
 @media (max-height:480px) and (orientation:landscape){
-  .p-sheet{inset:0 0 0 auto;translate:none;width:min(56vw,460px);max-height:none;border-radius:0}
+  /* Too low for two lists: all of it moves under one thumb, and the way out stays put. */
+  .p-sheet{inset:0 0 0 auto;translate:none;width:min(56vw,460px);max-height:none;border-radius:0;display:block;overflow:auto;overscroll-behavior:contain}
   .p-sheet h2{font-size:1.875em}
-  .p-read{padding:14px 18px 12px;flex-shrink:30}
-  .p-sheet:has(.p-row:nth-child(6)) .p-read{flex-shrink:0;max-height:45dvh}
-  .p-rows{flex:0 1 auto;max-height:none;min-height:0;align-content:start;padding-right:env(safe-area-inset-right)}
-  .p-sheet .p-row{padding:7px 16px;min-height:46px}
+  .p-read{padding:14px 18px 12px}
+  .p-sheet :is(.p-read,.p-rows){max-height:none;overflow:visible}
+  .p-sheet .p-rows{display:contents}
+  .p-row:first-child{border-top:3px solid var(--ink)}
+  .p-sheet .p-row{width:100%;padding:7px max(16px,env(safe-area-inset-right)) 7px 16px;min-height:46px}
   .p-sheet .p-row:last-child{border-bottom:1px solid var(--rule)}
   .p-sheet[data-see]{width:min(42vw,340px)}
   .p-sheet[data-see] .p-read{padding:12px 16px 10px}
-  .p-sheet[data-see] .p-rows{border-top:3px solid var(--ink);border-left:0}
   .p-sheet[data-see] .p-row{min-height:42px;padding-block:4px}
 }

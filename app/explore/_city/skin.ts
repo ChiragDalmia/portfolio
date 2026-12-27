@@ -141,7 +141,7 @@ void main(){
   if(eye){vec3 m=reflect(v,g);lit+=mirrored(m,.06)*(.03+.5*pow(rim,4.))*open+key*cover*pow(max(0.,dot(m,sunDir)),260.)*5.;}
   // Pale ground gives a little back to a face with the sun behind it.
   extra+=base*key*(1.-cover*smoothstep(0.,.4,gl))*max(0.,dot(v,sunDir))*nv*.12*shut;
-  if(night>.02)extra+=night*(base*vec3(.2,.215,.27)*(.45+.55*nv)*(.75+.25*n.y)+(base*.5+.04)*vec3(.26,.36,.56)*rim*rim*rim*(.55+.45*n.y))*shut;
+  if(night>.02)extra+=night*(base*vec3(.12,.13,.165)*(.45+.55*nv)*(.75+.25*n.y)+(base*.5+.04)*vec3(.26,.36,.56)*rim*rim*rim*(.55+.45*n.y))*shut;
   extra+=base*beams(spot,n);
 #ifdef WADE
   // What is under the surface is drawn over the water, bluer and fainter with every hand's breadth the light has to go.

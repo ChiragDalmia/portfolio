@@ -12,6 +12,7 @@ import type { Chunk } from "../../../city/shape";
 import { FAR,MOVING,STILL,color,type Caster,pare } from "./daylight";
 import { font,picture,sheet,signage,wording } from "./lettering";
 import { specs } from "../../../city/ride";
+import { panes } from "../../../city/trades";
 import { cityMaterial,sprig,type CityLight } from "./facade";
 import { castMaterial,geometry } from "./rig";
 import { common } from "./shading";
@@ -84,6 +85,8 @@ export class Scenery {
     this.tally=new Tally(plan,light);this.group.add(this.tally.mesh);
     this.banner=this.ribbon();this.kite.add(this.banner);this.group.add(this.kite);
     for(const p of plan.props)if(p.kind==="lamp")this.lampAt.push({at:new T.Vector4(p.x+Math.sin(p.yaw)*2.1,p.y+5.7,p.z+Math.cos(p.yaw)*2.1,1),of:p});
+    // The shops at the foot of a tower light the pavement on every side.
+    for(const b of plan.buildings)if(b.style==="tower"||b.style==="crown")for(let j=0;j<4;j++)panes(b,j).forEach((p,i)=>{if(i%2)return;const yaw=b.yaw+j*Math.PI/2,s=Math.sin(yaw),c=Math.cos(yaw),out=(j%2?b.w:b.d)/2+1.6;this.lampAt.push({at:new T.Vector4(b.x+p.x*c+out*s,b.base+3,b.z-p.x*s+out*c,.76)})});
     for(const g of plan.glows)this.lampAt.push({at:new T.Vector4(g.x,g.y,g.z,g.r<8?.75:.8)});
     scene.add(this.group,this.loose);
   }

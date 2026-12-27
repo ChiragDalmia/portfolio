@@ -99,7 +99,8 @@ export class Lens {
       if(this.turn!==undefined){const k=cut?1:1-Math.exp(-dt*3.4);this.yaw=wrap(this.yaw+wrap(this.turn-this.yaw)*k);this.pitch+=(.13-this.pitch)*k}
     }else if(!c&&free&&v>1.5&&!down)this.yaw=wrap(this.yaw+Math.sin(wrap(h.yaw-this.yaw))*Math.min(1,v/7)*dt*(calm?.7:1.15));
     // At a counter or beside somebody with something to offer it steps aside, so that he does not hide who he is dealing with.
-    if(this.chat&&!c){let who:{x:number;z:number}|undefined,near=4;for(const a of game.actors){const d=Math.hypot(a.x-h.x,a.z-h.z);if(d<near&&a.state!=="down"){near=d;who=a}}if(who){const at=Math.atan2(who.x-h.x,who.z-h.z),d=wrap(this.yaw-at);if(d<.6&&d>-.75)this.yaw=wrap(this.yaw+wrap(at+(d>-.3?.62:-.78)-this.yaw)*(calm?1:1-Math.exp(-dt*4)))}}
+    if(h.state==="swim")this.pitch=Math.max(-.2,this.pitch);
+    if((this.chat||v<1.5&&game.actors.some(a=>a.fixed&&a.said>game.time&&Math.hypot(a.x-h.x,a.z-h.z)<3.2))&&!c){let who:{x:number;z:number}|undefined,near=4;for(const a of game.actors){const d=Math.hypot(a.x-h.x,a.z-h.z);if(d<near&&a.state!=="down"){near=d;who=a}}if(who){const at=Math.atan2(who.x-h.x,who.z-h.z),d=wrap(this.yaw-at);if(d<.6&&d>-.75)this.yaw=wrap(this.yaw+wrap(at+(d>-.3?.62:-.78)-this.yaw)*(calm?1:1-Math.exp(-dt*4)))}}
     // What a long fall tipped down comes back up as soon as he has landed.
     if(this.fell&&h.ground&&!c&&!down&&!this.low){if(free||v>1.5)this.pitch+=(.1-this.pitch)*(1-Math.exp(-dt*3));if(this.pitch<.14)this.fell=false}
     // Under a parachute it sinks below the canopy, so that what he is aiming at is in the picture.
@@ -158,7 +159,7 @@ export class Lens {
     }
     // In the ring it looks past his shoulder: never from her side, and never with him right in front of her.
     const pads=kind==="foot"&&!indoors&&free&&game.actors.find(a=>a.clip==="pads"&&Math.hypot(a.x-h.x,a.z-h.z)<5);
-    if(pads){const to=Math.atan2(pads.x-h.x,pads.z-h.z),off=wrap(this.yaw-to);const hold=(off<0?-1:1)*clamp(Math.abs(off),.5,.8);if(hold!==off)this.yaw=wrap(this.yaw+(hold-off)*(cut?1:1-Math.exp(-dt*3)))}
+    if(pads){const to=Math.atan2(pads.x-h.x,pads.z-h.z),off=wrap(this.yaw-to);const hold=(off<0?-1:1)*clamp(Math.abs(off),.85,1.15);if(hold!==off)this.yaw=wrap(this.yaw+(hold-off)*(cut?1:1-Math.exp(-dt*3)))}
     const sx=-Math.cos(this.yaw)*side,sz=Math.sin(this.yaw)*side;
     const n=Math.ceil(this.far/.45),first=(soon:number)=>{
       const ox=this.ax+h.vx*soon,oz=this.az+h.vz*soon;
@@ -207,8 +208,7 @@ export class Lens {
     let over=0;if(!indoors)for(const o of game.cars){if(o===c)continue;const u=this.x-o.x,k=this.z-o.z,q=specs[o.model],long=q.spots[q.spots.length-1]+q.r;if(u*u+k*k>(long+2)**2||o.y>h.y+3)continue;const a=Math.sin(o.yaw),b=Math.cos(o.yaw),out=Math.max(Math.abs(u*b-k*a)-q.r,Math.abs(u*a+k*b)-long);over=Math.max(over,(1-smooth(out/(c?.9:this.low&&q.tall<1.9?1.6:.35)))*(o.y+q.tall+.35-this.y))}
     this.over+=(over-this.over)*(cut?1:1-Math.exp(-dt*(over>this.over?c?9:16:4)));if(!indoors){const d=Math.max(.4,Math.hypot(this.x-h.x,this.z-h.z)),y=this.y-h.y-1.3;this.y+=this.over;this.dip=kind==="foot"?Math.max(0,Math.atan2(y+this.over,d)-Math.max(this.pitch,.2))*smooth(this.over/.6):0;this.pitch+=this.dip}
     const floor=Math.max(.35,w.land(this.x,this.z),w.floor(this.x,this.z,this.y+(c?.6:0),c?.6:0))+.38;if(!calm)this.jolt(game,v,dt);this.y+=this.bob;if(this.y<floor)this.y=floor;
-    this.inside=!indoors&&!!w.hit(this.x,this.z,.15,this.y-.1,.2,0);if(o)this.cut(o,h,c?s!.spots.at(-1)!*Math.abs(Math.cos(this.yaw-c.yaw))+s!.r*Math.abs(Math.sin(this.yaw-c.yaw)):.24,half,!c&&h.state!=="swim",Math.max(.1,w.land(this.x,this.z)));
-    this.back=this.inside&&kind==="foot"?this.leans(game):undefined;
+    this.inside=!indoors&&!!w.hit(this.x,this.z,.15,this.y-.1,.2,0);this.back=this.inside&&kind==="foot"?this.leans(game):undefined;if(o&&!this.back)this.cut(o,h,c?s!.spots.at(-1)!*Math.abs(Math.cos(this.yaw-c.yaw))+s!.r*Math.abs(Math.sin(this.yaw-c.yaw)):.24,half,!c&&h.state!=="swim",Math.max(.1,w.land(this.x,this.z)));
     const boost=c&&v>s!.top*1.03?1:0;this.kick+=(boost-this.kick)*(1-Math.exp(-dt*4));
     const base=kind==="foot"?54:58,fast=calm?0:kind==="foot"?clamp((v-5)/6)*5:pace*pace*19+this.kick*7;
     this.fov+=(Math.min(98,(base+fast)*(1+narrow*.32))-this.fov)*(cut?1:1-Math.exp(-dt*5));
@@ -232,7 +232,7 @@ export class Lens {
     for(let d=.3;d<this.far;d+=.25){
       const b=w.hit(h.x-Math.sin(this.yaw)*d,h.z-Math.cos(this.yaw)*d,.1,h.y+.9,.5,0)?.block;if(!b)continue;
       const x=h.x-b.x,z=h.z-b.z,s=Math.sin(b.yaw),c=Math.cos(b.yaw),u=x*c-z*s,v=x*s+z*c,a=Math.abs(u)-b.w/2,e=Math.abs(v)-b.d/2;if(Math.max(a,e)<=0)return;
-      const side=a>e,k=Math.sign(side?u:v),nx=side?c*k:s*k,nz=side?-s*k:c*k;return {nx,nz,at:nx*h.x+nz*h.z-.24,x:b.x,z:b.z,half:(side?b.d:b.w)/2+.9,y:h.y+.08};
+      const side=a>e,k=Math.sign(side?u:v),nx=side?c*k:s*k,nz=side?-s*k:c*k;return {nx,nz,at:nx*h.x+nz*h.z-.02,x:b.x,z:b.z,half:(side?b.d:b.w)/2+.9,y:h.y+.08};
     }
   }
   // What still stands between them is cut away, as on a stage: the picture starts behind it. With his back to a wall there is nothing to cut, so he looks out of his own eyes.

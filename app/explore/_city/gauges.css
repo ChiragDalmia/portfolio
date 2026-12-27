@@ -33,8 +33,8 @@
 .p-board{width:100%;margin:0;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
 .p-board :is(thead,tr,th){background:none}
 .p-board th{padding:2px 0 4px;border:0;font-size:14px;font-weight:600;text-align:center;color:var(--grey)}
-.p-board td{height:34px;border:1px solid var(--grey);text-align:center;font:italic 800 24px/1 var(--type)}
-.p-board td i{display:inline-block;min-width:1.15em;font-style:inherit}
+.p-board td{height:34px;padding:0;white-space:nowrap;border:1px solid var(--grey);text-align:center;font:italic 800 24px/1 var(--type)}
+.p-board td i{display:inline-block;min-width:1em;font-style:inherit}
 .p-board td i+i{border-left:1px solid var(--grey)}
 .p-board td[data-now]{background:var(--signal)}
 .p-board .p-sum td{font-size:20px}
@@ -51,6 +51,9 @@
 @media (max-aspect-ratio:4/5){
   [data-hand=touch]:has(.p-wing:not([hidden])) .p-low{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 180px);padding-right:92px}
   [data-hand=touch][data-left=true]:has(.p-wing:not([hidden])) .p-low{padding:0 var(--gap) 0 92px}
+  /* Who is after him takes the whole width, under the job. */
+  .p-glass:has(.p-seen:not([hidden])) .p-docket{grid-row:1}
+  .p-glass:has(.p-seen:not([hidden])) .p-dash{grid-column:1/-1}
   .p-lane{top:72px}
   /* The score has the whole line to itself. */
   .p-hud[data-lane=true] .p-tools{display:none}
@@ -64,7 +67,9 @@
   [data-hand=touch]:has(.p-wing:not([hidden])) .p-low .p-do{position:static;justify-self:center}
   /* The strip needs the width, so the job beside it is one quiet line. */
   .p-hud:has(:is(.p-race,.p-wing):not([hidden])) .p-docket{background:var(--plate);color:inherit;font-style:normal;font-weight:600;font-size:.9375em;line-height:1.35;font-family:inherit;animation:none}
-  .p-hud:has(:is(.p-race,.p-wing):not([hidden])) .p-way:not([data-near]) b{display:none}
+  .p-hud:has(.p-wing:not([hidden])) .p-way:not([data-near]) b{display:none}
+  /* Side by side, so the sign ahead stays in sight. */
+  .p-dash:has(.p-race:not([hidden])){grid-auto-flow:column;align-items:center}
   .p-hud:has(.p-wing:not([hidden])) .p-left{grid-template-columns:minmax(0,max-content)}
   .p-hud:has(.p-wing:not([hidden])) .p-air{font-size:.8125em}
   /* Under the job, so the sky ahead of him stays clear. */

@@ -136,7 +136,7 @@ export function plan(works:Work[]=[]):Plan{
   spot("mansion",hill.x+9,hill.z+12,Math.PI/2,top);spot("duke",hill.x-2,hill.z+4,Math.PI/2,top);
   kicker(hill.x+32,hill.z-9,Math.PI/2,13,26,8.5,top-.5);
   sign("CASA PALOMAR",hill.x-5.8,top+8.1,hill.z+2,Math.PI/2,1.9,"#24304a",0);hold(hill.x+8,hill.z,34);
-  raise("shack",82,-279,12,9,4.6,-Math.PI/2,"#33a7a0","Moxie's",true);sign("MOXIE'S SURF",75.4,street+4.9,-279,-Math.PI/2,1.5,"#ffe08a",1.2,"#d5443c");
+  raise("shack",82,-279,12,9,4.6,-Math.PI/2,"#33a7a0","Moxie's",true);{const p=offset({x:82,z:-279},-Math.PI/2,-6.75,-.3);block("wall",p.x,p.z,.44,7.6,-Math.PI/2,street-1,street+2.5).plain=true}sign("MOXIE'S SURF",75.4,street+4.9,-279,-Math.PI/2,1.5,"#ffe08a",1.2,"#d5443c");
   // It narrows as it goes up, so that he can stand outside the lamp and lean over a rail.
   const lamp=raise("lighthouse",430,66,9,9,30,0,"#f4efe2","Lantern Light",false),tall=(w:number,from:number,to:number,kind:Block["kind"]="wall")=>block(kind,430,66,w,w,0,lamp.base+from,lamp.base+to);
   tall(9,-3,5);for(let i=1;i<5;i++)tall(7.4-i*.7,i*5,i*5+5);tall(7.4,25.1,25.6,"deck");tall(3,25.6,30);for(let i=0;i<4;i++)block("rail",430+Math.sin(i*Math.PI/2)*3.6,66+Math.cos(i*Math.PI/2)*3.6,.2,7.4,(i+1)*Math.PI/2,lamp.base+25.6,lamp.base+26.7);spot("lamp",428.1,68.7,-Math.PI/2,lamp.base+25.6);

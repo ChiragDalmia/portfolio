@@ -83,7 +83,9 @@ export class Missions {
   pay(m:Mission){return this.done.has(m.id)?Math.round(m.pay*.4):m.pay}
   // A press on the marker. It says what the job is and shows the way there, or puts the way there out again. In the middle of one, a second press drops it.
   read(){
-    const m=this.now??this.near,t=this.game.time;if(!m)return;
+    const m=this.now??this.near,t=this.game.time,{jobs}=this.town;
+    if(jobs.now){if(t<this.asked)jobs.stop("Job dropped.");else{this.asked=t+4;this.town.tell("Same again to drop this job.",4)}return}
+    if(!m)return;
     if(this.now){if(t<this.asked)this.drop();else{this.asked=t+4;this.town.tell(m.title+". "+m.text+" Same again to drop it.",4)}return}
     this.led=!this.led;if(this.led)this.town.tell(m.title+". "+m.text+" "+cash(this.pay(m))+".",7);else this.town.note=undefined;
   }

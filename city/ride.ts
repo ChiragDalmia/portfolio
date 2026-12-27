@@ -151,8 +151,8 @@ function soar(b:Body,s:Spec,world:World,input:Drive,dt:number){
   const lean=on?0:l[1]*clamp(u[1]*3)*10/Math.max(v,20)*(1-w.stall);
   // The faster the air, the harder the tail bites. A stall takes most of that away and lets the nose fall towards the way it is going.
   const bite=clamp((fore-6)/28+w.throttle*.15)*(1-w.stall*.45)*(w.right?.4:1)*(w.dead?.1:1),to=v>1?1/v:0,slip=-dot(fly,l)*to,sink=dot(fly,u)*to;
-  // Half a stick banks it for a turn and holds it there. All of the stick rolls it right round.
-  const bank=Math.abs(b.roll),part=Math.abs(hand),held=part<.8&&-hand*b.roll>0&&bank<(part>.4?2:1.4),tip=held?1-clamp((bank-.7)/.25):1,back=held?Math.sign(b.roll)*Math.max(0,bank-(pull<.5?1.15:1.5))*2.4:0;
+  // Half a stick banks it for a turn and holds it there. All of the stick rolls it right round. With power on and let go of, it comes up out of anything steeper by itself.
+  const bank=Math.abs(b.roll),part=Math.abs(hand),held=part<.8&&-hand*b.roll>0&&bank<(part>.4?2:1.4),tip=held?1-clamp((bank-.7)/.25):1,back=held?Math.sign(b.roll)*Math.max(0,bank-(pull<.5?1.15:1.5))*2.4:!part&&pull<.5&&!w.loop&&w.throttle>.3?Math.sign(b.roll)*Math.max(0,bank-.8)*1.3:0;
   if(on){
     w.p=0;const turn=(clamp(side-hand,-1,1))*s.turn*clamp(fore/7,-1)*(1-.6*clamp(fore/50));b.spin+=(-turn-b.spin)*ease(9);
   }else{w.p+=((-hand*4.6*tip-back)*bite-w.p)*ease(12);b.spin+=(-side*.8*bite-lean-slip*(2.2*bite+1.6*w.stall)-b.spin)*ease(8)}

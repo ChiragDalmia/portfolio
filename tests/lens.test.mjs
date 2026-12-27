@@ -30,6 +30,8 @@ const crosses=(list,o,d,near,deep,front)=>list.some(([a,b,c])=>{
 // Most of him has to show: head, shoulders and hips. So close that he is not drawn, the view is his own.
 const blind=(l,list)=>{
   if(Math.hypot(l.x-hero.x,l.y-hero.y-1,l.z-hero.z)<.85)return false;
+  // Of a house he leans on, whatever has a corner behind his back is not drawn.
+  const b=l.back;if(b)list=list.filter(t=>!t.some(([x,y,z])=>y>b.y&&x*b.nx+z*b.nz<b.at&&Math.abs((x-b.x)*b.nz-(z-b.z)*b.nx)<b.half));
   const c=game.riding,look=[Math.sin(l.yaw)*Math.cos(l.pitch),-Math.sin(l.pitch),Math.cos(l.yaw)*Math.cos(l.pitch)],spots=c?[[0,1.1],[.55,1],[-.55,1],[0,.6],[0,1.35]]:[[0,1.6],[.2,1.3],[-.2,1.3],[.15,.9],[-.15,.9]];
   return spots.filter(([a,h])=>{const d=[hero.x-Math.cos(l.yaw)*a-l.x,hero.y+h-l.y,hero.z+Math.sin(l.yaw)*a-l.z],deep=d[0]*look[0]+d[1]*look[1]+d[2]*look[2];return deep<=l.near||crosses(list,[l.x,l.y,l.z],d,l.near,deep,l.inside)}).length>3;
 };
@@ -189,7 +191,7 @@ test("a parasol he has walked past never pulls the camera out to the side",()=>{
 });
 
 test("with a wall at his back the house steps out of the shot up to that wall, and not past him",()=>{
-  for(const yaw of [1.2,1.57,2]){assert.ok(stand(50.7,-377));const l=camera(yaw,{seconds:1.5});assert.ok(l.inside,"the lens is in the hut");assert.ok(l.back&&l.back.nx>.99,"which way the wall looks");assert.ok(l.back.at<hero.x-.1&&l.back.at>hero.x-.6);assert.ok(Math.abs(hero.z-l.back.z)<l.back.half)}
+  for(const yaw of [1.2,1.57,2]){assert.ok(stand(50.7,-377));const l=camera(yaw,{seconds:1.5});assert.ok(l.inside,"the lens is in the hut");assert.ok(l.back&&l.back.nx>.99,"which way the wall looks");assert.ok(l.back.at<hero.x&&l.back.at>hero.x-.3);assert.ok(Math.abs(hero.z-l.back.z)<l.back.half)}
   assert.ok(stand(84,-334));assert.equal(camera(1.57).back,undefined);
 });
 

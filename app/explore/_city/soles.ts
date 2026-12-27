@@ -19,7 +19,7 @@ void main(){
   p0.y-=ground+tall;p1.y-=ground+tall;p2.y-=ground+.15;p3.y-=ground+.15;p0.y=max(0.,p0.y);p1.y=max(0.,p1.y);
   vec2 foot=(p0.xz+p1.xz)*.5,way=-sunDir.xz/max(.3,sunDir.y);way*=min(1.,1.9/length(way))*max(.25,p3.y);
   vec3 seen=(nearMat*vec4(foot.x,ground,foot.y,1.)).xyz;vec2 off=abs(seen.xy-.5);
-  fall=vec4(foot+way,smoothstep(.44,.5,max(off.x,off.y))+step(casting.x,.1),0.);fall.z=min(1.,fall.z)*smoothstep(.1,.6,sun)*step(.02,key.x)*step(sunDir.y,.985);
+  fall=vec4(foot+way,smoothstep(.44,.5,max(off.x,off.y))+step(casting.x,.1),0.);fall.z=min(1.,fall.z)*smoothstep(.1,.6,sun)*smoothstep(.25,1.1,key.x)*step(sunDir.y,.985);
   vec2 a=min(min(min(p0.xz,p1.xz),min(p2.xz,p3.xz)),foot+way*step(.01,fall.z))-.75,b=max(max(max(p0.xz,p1.xz),max(p2.xz,p3.xz)),foot+way*step(.01,fall.z))+.75;
   q=position.xy;world=vec3(mix(a,b,q*.5+.5),ground+min(.03,.002*distance(vec3(foot.x,ground,foot.y),cameraPosition))).xzy;// The map of the ground knows no roofs, so whoever flies says so himself.
   gl_Position=low<-.35||flier.w>0.&&length(vec3(p2.x,low,p2.z)-flier.xyz)<3.?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(world,1.);

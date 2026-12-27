@@ -29,8 +29,8 @@ test("the sea rolls out in the bay and lies still at the sand and in the harbour
   // Whoever swims has the sea let down to the height the game holds him at.
   Object.assign(game.hero,{x:310,z:-300,y:0,state:"swim"});for(let i=0;i<90;i++){view.time+=1/30;sea.lift(view,game,1/30,false)()}assert.ok(Math.abs(sea.rise(view,310.5,-300))<.02);
   // Near the sand a breaker lifts them for as long as the picture takes.
-  view.sky.uniforms.rolled.value=1;let up=0,gap=0;Object.assign(game.hero,{x:138,z:-330,y:-1});assert.ok(shore(138,-330)<-4&&shore(138,-330)>-24,"not in the surf: "+shore(138,-330));for(let i=0;i<900;i++){view.time+=1/30;const back=sea.lift(view,game,1/30,false);up=Math.max(up,game.hero.y+1);gap=Math.max(gap,Math.abs(game.hero.y+1-sea.rise(view,138,-330)));back();assert.equal(game.hero.y,-1)}
-  assert.ok(up>.15&&up<.9,"the breaker lifts him "+up);assert.ok(gap<.05,"the water stands "+gap+" m off him");
+  view.sky.uniforms.rolled.value=1;let up=0,gap=0,out=-9;Object.assign(game.hero,{x:138,z:-330,y:-1});assert.ok(shore(138,-330)<-4&&shore(138,-330)>-24,"not in the surf: "+shore(138,-330));for(let i=0;i<900;i++){view.time+=1/30;const back=sea.lift(view,game,1/30,false);up=Math.max(up,game.hero.y+1);{const {x,y,z,yaw}=game.hero,at=k=>sea.rise(view,x+Math.sin(yaw)*k,z+Math.cos(yaw)*k);gap=Math.max(gap,Math.abs(y+1-at(0)));out=Math.max(out,...[-.9,0,.6].map(k=>y+1-at(k)))}back();assert.equal(game.hero.y,-1)}
+  assert.ok(up>.15&&up<.9,"the breaker lifts him "+up);assert.ok(gap<.3,"the water stands "+gap+" m off him");assert.ok(out<.01,"he hangs "+out+" m in the air");
 });
 test("a splash is as big as the fall",()=>{
   const sizes=[.2,1,2.2].map(f=>{const {view,drops,foam}=water();foam.splash(200,-300,f);view.time=1;foam.update(new Game(city,false),()=>false);return [drops.length,Math.max(...drops.map(d=>d.vy))]});

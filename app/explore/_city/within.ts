@@ -14,7 +14,7 @@ later.room=(l,r,h,yaw,side,flat,up,least=.1,soon=0)=>{
   // A round room ends sooner than the square it is drawn in.
   if(r.layout.round){const R=r.layout.round-.4,x=e.x-a.x,z=e.z-a.z,o=a.z-d/2,A=x*x+z*z,B=a.x*x+o*z,C=a.x*a.x+o*o-R*R;if(A>1e-4)open=clamp(Math.min(open,(-B+Math.sqrt(Math.max(0,B*B-A*C)))/A),.02)}
   const p=r.local({x:h.x+mx,z:h.z+mz}),long=Math.hypot(side,flat,up);
-  for(const t of things)if(t.y+t.h>1.15&&t.y<tall-.6&&t.w*t.d<30)for(const from of [1.5,1.2]){
+  for(const t of things.flatMap(t=>t.as==="craft"?[t,{...t,w:8.6,d:2.8,y:1.6,h:1.5,z:t.z-1.4}]:[t]))if(t.y+t.h>1.15&&t.y<tall-.6&&t.w*t.d<30)for(const from of [1.5,1.2]){
     let lo=0,hi=1;const x=[p.x,h.y-r.y+from,p.z],v=[e.x-p.x,y+up-x[1],e.z-p.z],c=[t.x,t.y+t.h/2,t.z],half=[t.w/2+.12,t.h/2+.04,t.d/2+.12];
     for(let i=0;i<3;i++){const u=(c[i]-half[i]-x[i])/v[i],k=(c[i]+half[i]-x[i])/v[i];if(Math.abs(v[i])<1e-6){if(Math.abs(x[i]-c[i])>half[i])hi=-1}else{lo=Math.max(lo,Math.min(u,k));hi=Math.min(hi,Math.max(u,k))}}
     if(lo<hi&&lo>0)open=Math.min(open,Math.max(least/long,lo-.2/long));

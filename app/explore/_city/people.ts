@@ -86,7 +86,7 @@ export class People {
     if(wet)this.swim(p,b,go,t);else if(chute)this.hang(p,g,t);else if(air&&g.sea)this.dive(p,g);else if(air)this.leap(p,b,g,t);
     else{p.add(idle,t/idle.time*(.92+.16*(b.seed%1)),1-share);if(walk&&share>0){p.add(walk[0],b.phase,share*(1-walk[2]));p.add(walk[1],b.phase,share*walk[2])}p.even()}
     // Whatever the hands are up to goes over the top of the walk.
-    const act=wet||chute||air?undefined:g.clip;if(act!==b.act){b.act=act??"";b.last=b.t;key+=b.act}if(act)key=(go>.4?"go":"")+act;
+    const act=wet||chute||air&&g.clip!=="carry"?undefined:g.clip;if(act!==b.act){b.act=act??"";b.last=b.t;key+=b.act}if(act)key=(go>.4?"go":"")+act;
     if(act==="bowl"){const k=1-smooth(clamp((g.pads??2)-1));p.y-=.2*k;p.bend(PELVIS,.22*k);p.bend(SPINE,.2*k);p.bend(CHEST,.12*k);p.bend(NECK,-.4*k);p.bend(THIGH[1],.4*k);p.bend(THIGH[0],-.35*k)}else if(act==="bow"){p.y-=.05;p.bend(PELVIS,.5+.03*sin(t*7));p.bend(SPINE,.3);p.bend(CHEST,.16+.05*sin(t*7));p.bend(NECK,-.3);for(const i of [0,1]){p.bend(THIGH[i],-.85);p.bend(CALF[i],.7);p.bend(FOOT[i],-.35)}}else if(act)this.gesture(p,b,act,go,t);
     if(g.guard&&!g.swing){this.guard(p,b,t,go);key="guard"}
     if(g.swing>0){this.punch(p,b,g);key="hit"+g.combo}
@@ -166,7 +166,7 @@ export class People {
   }
   // Front crawl when there is somewhere to go, treading water when there is not.
   private swim(p:Pose,b:Soul,go:number,t:number){
-    const k=smooth(clamp(go/1.7)),u=t*(3.6+go*.55);b.mood=0;p.start();p.even();p.left=p.right=0;p.x=0;p.y=mix(.67,1.15,k)+.016*sin(t*2.1);p.z=mix(0,-.1,k);p.set(PELVIS,mix(.12,1.42,k),mix(0,.18*sin(u),k),mix(0,.16*sin(u),k));p.set(SPINE,mix(.05,.1,k));p.set(CHEST,mix(.05,.12,k),k*.22*sin(u));p.set(NECK,mix(-.1,-.5,k));p.set(HEAD,mix(-.1,-.55,k),k*.35*max(0,sin(u-.4)));
+    const k=smooth(clamp(go/1.7)),u=t*(3.6+go*.55);b.mood=0;p.start();p.even();p.left=p.right=0;p.x=0;p.y=mix(.67,1.04,k)+.016*sin(t*2.1);p.z=mix(0,-.1,k);p.set(PELVIS,mix(.12,1.36,k),mix(0,.18*sin(u),k),mix(0,.16*sin(u),k));p.set(SPINE,mix(.05,.1,k));p.set(CHEST,mix(.05,.12,k),k*.22*sin(u));p.set(NECK,mix(-.1,-.5,k));p.set(HEAD,mix(-.1,-.55,k),k*.35*max(0,sin(u-.4)));
     for(const i of [0,1]){const m=i?-1:1,a=u+(i?PI:0),kick=sin(a*2.1);
       p.set(THIGH[i],mix(-.75+.3*sin(t*4.2+i*PI),-.08+.26*kick,k),0,m*mix(.35,.03,k));p.set(CALF[i],mix(1.05+.4*sin(t*4.2+i*PI+1),.22-.2*sin(a*2.1+.6),k));p.set(FOOT[i],mix(.5,.95,k));
       const turn=((a%(2*PI))+2*PI)%(2*PI),over=turn<PI?mix(-3.0,-.1,turn/PI):mix(-.1,3.28,(turn-PI)/PI);

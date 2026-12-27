@@ -297,7 +297,7 @@ export function extras(k:Tools){
   const b=site(190,-243.9,Math.PI,k.tracks.find(t=>t.way.id==="pier")!.y[40]);wipe(b.at(0,0).x,b.at(0,0).z,4);b.pad(0,0,6,3.4,red,6,2);b.put("speaker",-2.7,-.8,.3,{y:0});b.put("speaker",2.7,-.8,-.3,{y:0});b.put("drum",-.9,-.6,0,{tint:sun,y:0});b.put("drum",.1,-.8,0,{tint:milk,y:0});b.cast("dancer",1.4,-.2,0,0,0);b.cast("mime",-1.8,.3,0,0,0);b.hide(3.9,.6);b.glow(0,2.6,0,"#ff9ec0",10);
   // The best seat for the jump over the pier.
   site(103,-252.4,Math.PI,b.level).cast("influencer",0,0,0,0,0);
-  tally(k,site(88,-430,0,1.2),"bowl",0,0,0,red);tally(k,site(75.2,-178.6,0,1.2),"box",0,0,-half,sea);tally(k,site(43.6,-484),"flat",0,0,Math.PI,sun);tally(k,site(118.5,381.6),"buoy",0,0,Math.PI,"#3a6fd0");tally(k,site(468,-114),"sky",0,0,half,"#9a6be0");
+  tally(k,site(88,-430,0,1.2),"bowl",0,0,0,red);tally(k,site(75.2,-178.6,0,1.2),"box",0,0,-half,sea);tally(k,site(43.6,-484),"flat",0,0,Math.PI,sun);tally(k,site(124,381.6),"buoy",0,0,Math.PI,"#3a6fd0");tally(k,site(468,-114),"sky",0,0,half,"#9a6be0");
   k.spot("flat",28,-496,0,1.2);k.spot("buoys",108,392,0);
 }
 // Crown Tower's front garden, tiled like a chessboard and gold wherever it can be.
@@ -458,7 +458,7 @@ function yard(site:Kit){
 }
 // The quay: mosaic underfoot, today's catch on ice and yesterday's boats in the racks.
 function marina(k:Tools,site:Kit){
-  k.soil(5,40,476,180,600);k.claim(43,358,168,392);k.claim(42,356,66,472);const s=site(105,373);s.pad(0,.5,124,20,"#f8e9cc",3);s.deck(52,1,20,21,0,-3);s.pad(-52,42,18,104,"#f8e9cc",3);
+  k.soil(5,40,464,180,600);k.claim(43,358,168,392);k.claim(42,356,66,472);const s=site(105,373);s.pad(0,.5,124,20,"#f8e9cc",3);s.deck(52,1,20,21,0,-3);s.pad(-52,42,18,104,"#f8e9cc",3);
   for(let i=0;i<5;i++){const x=-30+i*9;s.put("stall",x,-4,Math.PI,{tint:["#2fa6a0","#ff6f61","#ffb52e"][i%3]});s.put("crate",x+2.6,-4.4);s.put("melon",x+2.6,-4.4,0,{y:.9})}for(const x of [-34,-17.2,-6.8,10])s.rod([x,0,-5.95],[x,5.6,-5.95],.12,"#24304a");s.sign("FISH MARKET",-12,5,-6,Math.PI,1.7,"#4fe3ff",2.4,"#24304a");s.sign("FISH MARKET",-12,5,-5.9,0,1.7,"#4fe3ff",2.4,"#24304a");s.wire([-34,5.4,-5],[10,5.4,-5]);
   const r=site(150,368,Math.PI);r.box(0,0,0,18,4.4,9,"#ff6f61");r.bit("gable",0,4.4,0,20,3,11,"#fff1ce");r.bit("shop",0,.6,4.54,13,2.6,0,"#ffffff",{sides:1});r.sign("THE SALTY PELICAN",0,5.2,5.7,0,1.3,"#ffe08a",2.4,"#24304a");r.glow(0,3,8,"#ffb35a",12);for(const x of [-6,0,6])r.put("cafe",x,-7.4);
   // Hulls stacked three high.

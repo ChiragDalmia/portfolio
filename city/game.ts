@@ -334,7 +334,7 @@ export class Game {
     // Cars do not float. Riders do.
     if(c.sunk){this.emit("splash",c,1,c.model);this.leave();const k=Math.min(1,11/(speed(c)||1));// Off a bike he goes over the bars and in, whichever way up. Out of a car he comes up beside it.
       Object.assign(h,{vx:h.vx*k,vz:h.vz*k,safe:2},s.kind==="bike"?{state:"tumble",vy:3.2,stun:.4}:{state:"swim",y:-2.2,vy:0,stun:0,ground:true,board:undefined});return}
-    if(c.crash>.02){c.harm+=c.crash;if(c.crash>.5)this.lame=Math.max(this.lame,this.time+5+c.crash*6);this.emit("crash",c,c.crash,c.model);const glass=c.crash>.08&&smashed(this.plan.buildings,c,s.spots,s.r);if(glass)this.events.push({kind:"glass",...glass,force:c.crash});if(c.crash>.45)this.crowd.witness("crash",c.x,c.z,18)}
+    if(c.crash>.02){c.harm+=c.crash;if(c.crash>.5)this.lame=Math.max(this.lame,this.time+5+c.crash*6);this.emit("crash",c,c.crash,c.model);const glass=c.crash>.08&&smashed(this.plan.buildings,c,s.spots,s.r);if(glass)this.events.push({kind:"glass",...glass,force:c.crash});if(c.crash>.45)this.crowd.witness("crash",c.x,c.z,18);else if(c.crash>.14)this.crowd.scare(c.x,c.z,5.5,1.6)}
     // A boat that stops dead throws him over the bow. Off a jet ski it takes less, and off a bike 35 km an hour is plenty.
     if(c.crash>(s.kind==="bike"?.165:s.kind!=="boat"?9:c.model==="jetski"?.16:c.model==="tug"?.3:.2)){road.fling?.call(this,vx,vz,c.crash);return}
     // A plane that has hit something throws him clear, away from what it hit. He can still open his parachute, and he always gets up.
@@ -348,9 +348,11 @@ export class Game {
     h.x=c.x;h.y=c.y;h.z=c.z;h.yaw=c.yaw;h.vx=c.vx;h.vy=c.vy;h.vz=c.vz;h.ground=c.ground;h.air=c.air;this.pace=speed(c);
   }
   punch(){
-    const h=this.hero;h.swing=.32;h.combo=(h.combo+1)%2;let best:Actor|undefined,near=2.9;
-    for(const a of this.actors){const dx=a.x-h.x,dz=a.z-h.z,d=Math.hypot(dx,dz);if(Math.abs(a.y-h.y)>1.4||a.state==="drive"||this.named.has(a.id)&&a.role!=="pads")continue;if(d>.8&&(dx*Math.sin(h.yaw)+dz*Math.cos(h.yaw))/d<.3)continue;const k=d+(a.state==="down"?1.2:0)+(a.fixed?1.6:0);if(k<near){near=k;best=a}}
+    const h=this.hero;h.swing=.32;h.combo=(h.combo+1)%2;let best:Actor|undefined,near=2.9,friend:Actor|undefined;
+    for(const a of this.actors){const dx=a.x-h.x,dz=a.z-h.z,d=Math.hypot(dx,dz);if(Math.abs(a.y-h.y)>1.4||a.state==="drive")continue;if(this.named.has(a.id)&&a.role!=="pads"){if(d<1.9&&(dx*Math.sin(h.yaw)+dz*Math.cos(h.yaw))/d>.5)friend=a;continue}if(d>.8&&(dx*Math.sin(h.yaw)+dz*Math.cos(h.yaw))/d<.3)continue;const k=d+(a.state==="down"?1.2:0)+(a.fixed?1.6:0);if(k<near){near=k;best=a}}
     if(best){const d=Math.hypot(best.x-h.x,best.z-h.z);h.yaw=angle(h,best);this.crowd.strike(best,h.x,h.z,6.5);const go=clamp((d-.9)*9,1.5,12);h.vx=Math.sin(h.yaw)*go;h.vz=Math.cos(h.yaw)*go;return}
+    // Friends feel it and say what they think of it. More than that he does not do to them.
+    if(friend){friend.struck=[this.time,Math.atan2(friend.x-h.x,friend.z-h.z)];this.emit("punch",friend,.4);if(this.time>friend.said)this.crowd.react(friend,"punch");return}
     for(const p of this.near(h.x+Math.sin(h.yaw),h.z+Math.cos(h.yaw))){
       const f=props[p.kind];if(this.gone.has(p)||heft(p)>7||Math.hypot(p.x-h.x-Math.sin(h.yaw)*.8,p.z-h.z-Math.cos(h.yaw)*.8)>f[0]+.7)continue;
       this.smash(p,Math.sin(h.yaw)*9,Math.cos(h.yaw)*9);return;

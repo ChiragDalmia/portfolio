@@ -39,6 +39,8 @@ const save=(name,data)=>{mkdirSync(out,{recursive:true});writeFileSync(out+name,
 
 const [job,source,...list]=process.argv.slice(2);
 // Things a body wears that have a picture of their own go in an empty corner of the head's or the body's: layer, left, top, width, height. Glasses stay at home, so everybody has eyes.
+// Two whose loose hair only stands off a head that is painted with all of it already.
+const combed=new Set(["tweed","wave"]);
 const kit={helmet:[1,.68,.7,.32,.3],tools:[1,.36,.84,.31,.16],equipment:[0,.36,.83,.28,.17],glasses:null};
 if(job==="bodies"||job==="shapes"){
   const { MeshoptSimplifier,MeshoptEncoder }=await import("meshoptimizer");await MeshoptSimplifier.ready;await MeshoptEncoder.ready;
@@ -61,7 +63,7 @@ if(job==="bodies"||job==="shapes"){
       let n=seen.get(key);if(n===undefined){seen.set(key,n=verts.length);verts.push(c)}order.push(n);
     }
     // A seam in the cut of the cloth is not an edge of the body, so the simplifier may look across it.
-    let index=Uint32Array.from(order.filter((_,i)=>{const t=i-i%3;return of[t]<9&&order[t]!==order[t+1]&&order[t+1]!==order[t+2]&&order[t]!==order[t+2]}));
+    let index=Uint32Array.from(order.filter((_,i)=>{const t=i-i%3;return of[t]<9&&(of[t]!==2||!combed.has(name))&&order[t]!==order[t+1]&&order[t+1]!==order[t+2]&&order[t]!==order[t+2]}));
     const extra=Float32Array.from(verts.flatMap(c=>[c[3]/127,c[4]/127,c[5]/127,c[6]/65535,c[7]/65535])),pos=loupe(verts,to);
     // A body right in front of the lens on a phone, one across the pavement, and one across the street.
     // Loose hair is thinned by itself, or it would eat what the face and the legs need.
@@ -73,7 +75,7 @@ if(job==="bodies"||job==="shapes"){
     const head={name,n:sorted.length,tris:lods.map(l=>l.length),joints:to.map(j=>j.toArray().map(x=>Math.round(x*100)/1e4)),layers:kind.includes(2)?3:2,low:new Set([close,...lods.slice(1)].flatMap(l=>[...l])).size,kinds:1};
     // What each corner is: 1 and 2 are clothes above and below the waist, 3 an eye, 4 the inside of the mouth, 5 something worn that is neither cloth, skin nor hair.
     const part=islands(sorted,Uint32Array.from(index,i=>at.get(i))),garment=sorted.map((c,i)=>c[17]?5:part[i]);
-    if(job==="bodies")await paint(name,dir,find,layers.slice(0,head.layers),name);head.tone=await tones(name,sorted,garment);console.log(name,head.tris.map(t=>t/3).join(),close.length/3,head.low,head.tone.join());
+    if(job==="bodies")await paint(name,dir,find,layers.slice(0,head.layers),name);await mend(name,sorted,garment);head.tone=await tones(name,sorted,garment);console.log(name,head.tris.map(t=>t/3).join(),close.length/3,head.low,head.tone.join());
     const file=(tag,n,lods)=>{const col=k=>sorted.slice(0,n).map(c=>c[k]);return save(name+tag+".body",pack({...head,n,tris:lods.map(l=>l.length)},[...[0,1,2].flatMap(k=>zig(col(k))),...[3,4,5].map(k=>col(k).map(x=>x&255)),...[6,7].flatMap(k=>zig(col(k))),...[8,9,10,11,12,13,14,15,16].map(col),shade.slice(0,n),garment.slice(0,n),...zig(lods.flatMap(l=>[...l].map(i=>at.get(i))))]))};file("",sorted.length,lods);file(".s",head.low,[close,...lods.slice(1)]);
   }
 }
@@ -93,6 +95,13 @@ function islands(verts,index){
   for(let t=0;t<index.length;t+=3){up[root(index[t])]=root(index[t+1]);up[root(index[t+1])]=root(index[t+2])}
   const box=new Map();verts.forEach((c,i)=>{const r=root(i),b=box.get(r)??box.set(r,[1,1,0,0,0,0,0,0]).get(r),u=c[6]/65535,v=c[7]/65535,j=c[8];b[0]=Math.min(b[0],u);b[1]=Math.min(b[1],v);b[2]=Math.max(b[2],u);b[3]=Math.max(b[3],v);b[4]++;b[5]+=j===52||j===53?1:0;b[6]+=j>=2&&j<=3||j>=6&&j<=8||j>=10&&j<=12?1:0;b[7]+=j===0||j===1||j===14||j===15||j===18||j===19?1:0});
   return verts.map((c,i)=>{const b=box.get(root(i));if(c[16]===0)return b[6]>b[4]*.1?1:b[7]>b[4]*.35?2:0;if(c[16]!==1)return 0;return b[5]>b[4]*.8&&b[2]-b[0]<.25?3:b[2]<.24&&b[1]>.55&&c[8]!==52&&c[8]!==53?4:0});
+}
+// The sides of one tunic lie on patches of their own and hang from the hips. Their colour tells them from the trousers.
+async function mend(name,verts,garment){
+  if(name!=="plum")return;const {data,info}=await sharp(out+name+".color.avif").raw().toBuffer({resolveWithObject:true}),W=info.width;
+  verts.forEach((c,i)=>{const o=(Math.floor(c[7]/65536*W)*W+Math.floor(c[6]/65536*W))*info.channels,g=data[o+1]*1.4;if(garment[i]===2&&!c[16]&&data[o]>g&&data[o+2]>g)garment[i]=1});
+  // It hangs loose, so the trousers under it are drawn in, or they would come through it in a stride.
+  verts.forEach((c,i)=>{const u=Math.min(1,Math.max(0,(c[1]/4096-.83)/.03)),s=garment[i]===2&&!c[16]?u*u*(3-2*u)*.025*4096:0;for(const k of [0,2])c[k]=Math.round(c[k]-c[k+3]/127*s)});
 }
 // How light the clothes above and below the waist and the hair are, so that a dye can be laid on at its own strength.
 async function tones(name,verts,garment){

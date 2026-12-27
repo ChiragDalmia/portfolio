@@ -39,7 +39,7 @@ const getaway:Mission={id:"getaway",title:"The getaway",who:"khan",icon:"chase",
       tick(m,g,dt){
         const c=g.riding,close=m.chasers.some(o=>gap(o,g.hero)<26);if(!c||c.mate!=="khan"){if(m.n.out===undefined)m.bark("khan","Are we walking now?");m.n.out=(m.n.out??0)+dt;if(m.n.out>14)return "Khan got a lift from somebody else."}else m.n.out=0;
         if(gap(g.hero,pier)<16&&c?.mate==="khan")return speed(c)<2;if(m.pack.boxed>1)m.bark("khan","They are parking! Go! GO!",6);if(m.pack.step(m.chasers,.8,dt))return "They boxed you in.";
-        if(close)m.bark("khan",["They are very polite. Drive faster.","Left! Or right! Not here!","He is waving a clipboard at me.","My sandwich is getting cold."][(m.n.word??0)%4],1e3)&&(m.n.word=(m.n.word??0)+1);
+        if(close&&m.bark("khan",["They are very polite. Drive faster.","Left! Or right! Not here!","He is waving a clipboard at me.","My sandwich is getting cold."][(m.n.word??0)%4],1e3))m.n.word=(m.n.word??0)+1;
       }},
   ],
   leave(m,g){let rides=false;for(const c of g.cars)if(c.mate==="khan"){rides=true;m.alight(c,"khan")}else if(c.id==="khan-car")c.loan=false;if(!rides&&m.who("khan").state==="drive")m.put("khan",-118,340,1.6)}};
@@ -55,7 +55,10 @@ const sprint:Mission={id:"sprint",title:"Flat out",who:"skeet",icon:"flag",ask:"
   steps:[
     {todo:m=>m.n.count!==undefined?"Wait for go. Then flat out":wheels(m.game)?"Line up behind Skeet, nose first":"Take the fast orange car, or anything quick",goal:m=>wheels(m.game)?grid:m.go("sprint-loan"),
       begin(m,g){const sits=m.who("skeet").state==="drive";m.lend("sprint-loan");const c=m.lend("skeet-car",sits?0:26);if(g.hero.ride===c.id)g.leave();if(sits)c.driver="skeet";m.say("skeet","End to end. I start in front. I always start in front.")},
-      tick(m,g,dt){const h=g.hero,c=wheels(g),near=Math.abs(h.x-grid.x)<3.4&&Math.abs(h.z-grid.z)<7,behind=near&&Math.cos(h.yaw)>.8;const ready=pull(m,g,dt);if(!c)return gone(m,"Skeet went to lunch.");if(m.n.count!==undefined||behind&&speed(c)<3&&ready)return count(m,"skeet",behind,dt);return quit(m,grid,"You drove off. Skeet says that counts as his win.",dt)}},
+      tick(m,g,dt){const h=g.hero,c=wheels(g),near=Math.abs(h.x-grid.x)<3.4&&Math.abs(h.z-grid.z)<7,behind=near&&Math.cos(h.yaw)>.8;const ready=pull(m,g,dt);
+        // While nobody looks, the road behind the line is cleared.
+        if(g.tick%20===0)for(const o of g.cars)if(o.driver==="npc"&&!o.keep&&Math.abs(o.x-28)<12&&o.z<grid.z+90&&g.flow.hidden(o.x,o.z,60))g.respawn(o);
+        if(!c)return gone(m,"Skeet went to lunch.");if(m.n.count!==undefined||behind&&speed(c)<3&&ready)return count(m,"skeet",behind,dt);return quit(m,grid,"You drove off. Skeet says that counts as his win.",dt)}},
     {todo:"Beat Skeet to the arch up Flamingo Drive",goal:()=>finish,part:m=>(m.game.hero.z-start.z)/long,
       begin(m){m.n.s=0},
       tick(m,g,dt){
@@ -218,22 +221,22 @@ const race:Mission={id:"race",title:"Once round the Kink",who:"duke",icon:"cup",
 // Round the middle of town, wide enough for a van in the wet.
 const block:Line=[[-84,350],[8,350],[23,343],[28,328],[28,-284],[22,-297],[10,-300],[-74,-300],[-86,-296],[-90,-284],[-90,334],[-89,345]];
 const rain:Mission={id:"rain",title:"Catch that van",who:"nana",icon:"rain",ask:"Catch Nana's van",won:"My engine! And half my van. Lovely.",pay:420,at:[-263,378.5,.6],hour:22.4,air:{wet:1,rain:.85,fog:.22},
-  text:"A van has left Nana's garage with her best engine in the back and the door open. The driver cannot hear a thing. Get beside him.",
+  text:"A van has left Nana's garage with her best engine in the back. The driver cannot hear a thing. Get beside him.",
   steps:[
     {todo:m=>!m.game.riding?"Take Nana's truck and catch the yellow van":m.n.by>0?"Stay beside him":"Catch the yellow van",goal:m=>m.game.riding?m.go("van"):m.go("nana-truck"),part:m=>m.n.by/3.6,
       begin(m,g){
         m.lend("nana-truck");const h=g.hero,total=length(block,true);let s=0;for(let k=0,far=Infinity;k<total;k+=20){const p=ahead(block,k,true),d=Math.abs(gap(p,h)-190);if(d<far&&g.flow.hidden(p.x,p.z,150)){far=d;s=k}}
-        const c=m.car("van","van",0,0,0,"#ffb52e");c.driver="courier";lift(g,c,block,s,true);m.n.by=m.n.far=0;m.say("nana","Yellow van. My engine's in it. The good one. He left before I shut the door.");m.say("nana","He's got his music on. Get beside him and wave.");
+        const c=m.car("van","van",0,0,0,"#ffdc1f");c.driver="courier";lift(g,c,block,s,true);m.n.by=m.n.far=0;m.say("nana","Yellow van. My engine's in it. The good one. He thinks it is laundry.");m.say("nana","He's got his music on. Get beside him and wave.");
       },
       tick(m,g,dt){
         const c=m.go("van"),h=g.hero,d=gap(c,h),v=h.state==="ride"?speed(g.riding!):0,n=m.n;
         // He thinks it is a race. He always thinks it is a race.
         drive(g,c,block,d<60?clamp(v-2,16,30):16.5,dt,true,2.4);const beside=d<11&&h.state==="ride";n.by=clamp(n.by+(beside?dt:-dt*.6),0,4);n.far=d>330?n.far+dt:0;
-        if(d<46&&!beside)m.bark("courier","Ha! You want to race? In THIS weather?",16);if(beside)m.bark("courier","What? I can't hear you! What door?",12);
+        if(d<46&&!beside)m.bark("courier","Ha! You want to race? In THIS weather?",16);if(beside)m.bark("courier","What? I can't hear you! What engine?",12);
         if(m.time>210)return "The van has left town.";return n.by>=3.6;
       }},
     {todo:"Tell him about the engine",goal:m=>m.go("van"),spots:(m):Spot[]=>{const c=m.go("van");return [{x:c.x,z:c.z,r:15,ride:true,text:"Shout about the engine",go:()=>{m.n.told=1}}]},
-      begin(m){m.say("courier","Oh! OH! The door! I thought that was the wind.",0)},
-      tick(m){const c=m.go("van");c.goal={x:c.x,z:c.z,v:0};if(m.n.told)return true;return gone(m,"He drove on with the door open.")}},
+      begin(m){m.say("courier","Oh! OH! An engine! I thought it was very heavy laundry.",0)},
+      tick(m){const c=m.go("van");c.goal={x:c.x,z:c.z,v:0};if(m.n.told)return true;return gone(m,"He drove on with the engine.")}},
   ],leave(m,g){const c=g.vehicle("van");if(c){c.goal=undefined;c.driver="npc"}m.go("nana-truck").loan=false}};
 gigs.push(getaway,sprint,valet,leap,buoy,rings,race,rain);

@@ -40,7 +40,7 @@ export class Panel {
     }
     const kept=was?.title===menu.title,far=[page.scrollTop,keys.scrollTop];sheet.replaceChildren(read,...menu.rows.length?[list]:[]);sheet.toggleAttribute("data-see",menu.rows.some(r=>r.see));
     if(!was||sheet.hidden){sheet.hidden=false;this.touched=false;host.turn(true);host.cue("open")}
-    if(kept)[read.scrollTop,list.scrollTop]=far;
+    if(kept)[read.scrollTop,list.scrollTop]=far;else sheet.scrollTop=0;
     const live=this.live(),same=kept&&at>=0?this.rows[at]:undefined;(same&&live.includes(same)?same:live[0])?.focus({preventScroll:!same});
   }
   // Arrow keys and pads step to whatever lies that way.

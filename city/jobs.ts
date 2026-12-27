@@ -21,7 +21,7 @@ const indoors=new Set(["suit","tourist","foodie","retiree","skater"]);
 export class Jobs {
   town:Town;now?:Job;rung=-1;boxing=false;done=0;last="";
   // Whoever took the last parcel keeps it in their arms until nobody is looking.
-  given?:Actor;home?:Door;
+  given?:Actor;
   constructor(town:Town){this.town=town}
   get g(){return this.town.game}
   // Doors a fair way off, never the same one twice running, and only a place whose name is over one door.
@@ -75,6 +75,7 @@ export class Jobs {
     const at=[1,-1].map(k=>beside(c,k,-.7,.45)).sort((a,b)=>gap(a,p)-gap(b,p))[0],slow=speed(c)<1.5,d=gap(at,p);
     if((slow||d>=.9)&&g.usher(p,c,"guest",at,2,slow&&j.near>7&&gap(p,c)<4.5)){j.stage=1;j.near=0;g.speak(p,j.name+", please!",2)}
   }
+  land(j:Job){const p=j.fare!;this.settle();p.said=0;this.g.speak(p,"Thanks! Keep the change.",2)}
   // One speaks after the other: the hero finishes his line, and whatever he had left to say is forgotten.
   answer(a:Actor,text:string){
     const g=this.g,{crowd,zip}=g,wait=zip.said-g.time;crowd.later=crowd.later.filter(l=>l.a!==zip&&l.a!==a);a.said=a.hush=0;if(wait>0)crowd.later.push({t:zip.said+.15,a,text});else g.speak(a,text,2.2);
@@ -85,7 +86,7 @@ export class Jobs {
     if(!p||p.state==="down"){j.hand=undefined;if(!p)this.settle();else this.town.tell("Wait until they are back on their feet.");return}
     const d=gap(p,h);if(d>7){j.hand=undefined;Object.assign(p,{state:"stroll",goal:undefined});return}
     if(j.hand<.35||d>near&&j.hand<.95){Object.assign(p,{state:"follow",pace:3.4,goal:{x:h.x+(p.x-h.x)/d*(near-.3),z:h.z+(p.z-h.z)/d*(near-.3)}});return}
-    if(this.given)this.given.clip=undefined;this.given=p;this.home=j.door;this.settle();Object.assign(p,{state:"greet",until:g.time+2.4,goal:{x:h.x,z:h.z},clip:"carry",yaw:Math.atan2(h.x-p.x,h.z-p.z)});
+    if(this.given)this.given.clip=undefined;this.given=p;this.settle();Object.assign(p,{state:"greet",until:g.time+2.4,goal:{x:h.x,z:h.z},clip:"carry",yaw:Math.atan2(h.x-p.x,h.z-p.z)});
   }
   // Fast and careful both pay.
   settle(line=""){
@@ -122,16 +123,13 @@ export class Jobs {
   step(dt:number){
     this.bell();if(this.town.past||this.words?.length)this.wake();
     const j=this.now,g=this.g,h=g.hero,own=this.given;
-    // Then they take it in with them, and the door shuts.
-    if(own&&this.home&&own.state!=="down"&&g.time>own.until){
-      const d=this.home,x=d.x-Math.sin(d.yaw)*1.6,z=d.z-Math.cos(d.yaw)*1.6;Object.assign(own,{state:"follow",clip:"carry",pace:1.7,goal:{x,z},stay:true});own.wait=0;
-      if(gap(own,d)<.85||g.time>own.until+14&&g.flow.hidden(own.x,own.z,60,2)){g.emit("door",own,.5,"shop");Object.assign(own,{state:"stroll",goal:undefined,clip:undefined,stay:false,x:-440,z:400,y:0,vx:0,vz:0});this.given=this.home=undefined}
-    }
+    // Then they go their way with it.
+    if(own?.stay&&g.time>own.until)Object.assign(own,{state:"stroll",stay:false,goal:undefined,walk:14});
     if(own&&(own.state==="down"||gap(own,h)>55||g.flow.hidden(own.x,own.z,30,2)&&gap(own,h)>12)){own.clip=undefined;this.given=undefined}
     if(g.riding?.burn&&g.riding.burn<dt*1.5)this.town.tell("Engine fire! Half the pull until it burns out.");
     if(!j)return;if(!g.city&&!(j.kind==="taxi"&&!j.stage))j.time+=dt;
     if(j.kind==="courier"){
-      h.clip=h.state==="foot"&&h.ground?"carry":undefined;this.pass(j,dt);if(this.now!==j)return;
+      h.clip=h.state==="foot"?"carry":undefined;this.pass(j,dt);if(this.now!==j)return;
       // Whoever it is for has come to the door by the time he gets there.
       const d=j.door;if(d&&!j.met&&!g.city&&gap(d,h)<75&&g.flow.hidden(d.x,d.z,75,2)||d&&!j.met&&gap(d,h)<16){j.met=true;const p=g.spare(a=>indoors.has(a.kind));if(p){Object.assign(p,{x:d.x+Math.sin(d.yaw+Math.PI)*-.2,z:d.z+Math.cos(d.yaw+Math.PI)*-.2,y:d.y+.07,yaw:d.yaw,look:d.yaw,home:{x:d.x,z:d.z},walk:0,role:undefined,pal:undefined,stay:true,state:"stroll",goal:undefined});j.taker=p}}
       if(j.taker&&!j.waved&&gap(j.taker,h)<17){j.waved=true;g.crowd.pose(j.taker,"greet",2.4);g.speak(j.taker,"Is that for me?",1.8)}
@@ -140,7 +138,9 @@ export class Jobs {
     if(j.kind==="taxi"&&!g.city){
       const c=g.vehicle(j.car);if(!c||c.sunk){this.stop("Your fare swam home. No pay for that one.");return}
       if(h.ride!==c.id&&gap(c,h)>110){this.stop("Your fare got tired of waiting and got out.");return}
-      if(!j.stage)this.hail(j,dt);return;
+      if(!j.stage){this.hail(j,dt);return}
+      // Pull up at the door and they get out by themselves.
+      j.near=h.ride===c.id&&gap(c,j.to)<13&&speed(c)<.5?j.near+dt:0;if(j.near>1)this.land(j);return;
     }
     if(j.kind==="boat"&&j.stage<3){
       const c=g.vehicle(j.car)!;if(c.sunk){this.stop("The boat went down. No pay today.");return}
@@ -161,7 +161,7 @@ export class Jobs {
     const g=this.g,j=this.now,h=g.hero,out:Spot[]=[];
     if(j){
       if(j.kind==="courier"&&j.hand===undefined)out.push({...j.to,r:3.4,ride:true,text:this.honest?"Hand over the parcel":"Not in a car that isn't yours",go:()=>{if(!this.honest)return;j.hand??=0;const p=j.taker;if(p&&p.state!=="down")this.answer(p,thanks[this.done%3])}});
-      if(j.kind==="taxi"&&j.stage&&h.ride===j.car)out.push({...j.to,r:17,ride:true,text:"Let the fare out",go:()=>{const p=j.fare!;this.settle();p.said=0;g.speak(p,"Thanks! Keep the change.",2)}});
+      if(j.kind==="taxi"&&j.stage&&h.ride===j.car)out.push({...j.to,r:17,ride:true,text:"Let the fare out",go:()=>this.land(j)});
       if(j.kind==="boat"&&j.stage===3)out.push({...mooring,y:0,r:22,ride:true,text:"Let your guests off",go:()=>this.settle()});
       if(j.kind==="tow"&&j.stage===2&&h.ride===j.car)out.push({...j.to,r:12,ride:true,text:"Hand Nana the keys",go:()=>{const c=g.riding!;g.leave();this.settle();c.keep=c.loan=false;c.left=g.time-60}});
     }

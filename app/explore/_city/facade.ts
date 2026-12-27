@@ -189,7 +189,8 @@ void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,ino
   if(seen>0.&&(kind<13.5||kind>17.5&&kind<18.5)){
     vec4 s=skin(uv*make.y,vec2(dot(dx,t),dot(dx,b))*make.y,vec2(dot(dy,t),dot(dy,b))*make.y,make.x);
     n=normalize(n+(t*(s.r*2.-1.)+b*(s.g*2.-1.))*touch.x*seen);
-    rough=clamp(rough+(s.b-.5)*.5*seen,.08,1.);base*=mix(1.,s.a*2.,touch.y*seen);dirt=s.a-.5;
+    // Paint dries to one gloss: a low sun would show every change in it as a stain.
+    bool painted=kind>.5&&kind<1.5;rough=clamp(rough+(s.b-.5)*(painted?.12:.5)*seen,painted?.55:.08,1.);base*=mix(1.,s.a*2.,touch.y*seen);dirt=s.a-.5;
   }
   // Rain draws streaks down a wall, the street splashes the foot of it.
   #ifdef SOFT

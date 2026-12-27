@@ -99,6 +99,10 @@ test("everything is open from the first minute: any taxi takes a fare, and nobod
 test("a taxi fare is picked up, dropped off and paid",()=>{
   const t=start(all),{town,b,g,far}=t;b.fetch("own-taxi","taxi");const d=town.doors.filter(o=>o.building.style==="deco").sort((p,q)=>far(p)-far(q))[0];b.press("Pick up a fare",d,{near:7});work(t,"taxi");assert.ok(g.cash>120,"paid "+(g.cash-100));
 });
+test("a fare gets out by himself once the taxi stands where he wanted to go",()=>{
+  const t=start(all),{town,b,g,far}=t;b.fetch("own-taxi","taxi");const d=town.doors.filter(o=>o.building.style==="deco").sort((p,q)=>far(p)-far(q))[0];b.press("Pick up a fare",d,{near:7});
+  const j=town.jobs.now;for(let i=0;i<900&&!j.stage;i++)b.wait(1/60);assert.ok(j.stage,"nobody got in");g.put(g.riding,j.to.x,j.to.z,0);const cash=g.cash;b.wait(3);assert.ok(!town.jobs.now&&g.cash>cash,"he is still in there");
+});
 test("a car with unpaid bills goes back to Nana",()=>{const t=start(all),{b,g}=t;b.fetch("own-moto","motorbike");b.go(()=>g.actor("nana"),6,{seconds:300,fast:false});b.off();b.press("Talk to Nana",()=>g.actor("nana"),{near:1.4});b.choose("Recover");b.board("own-moto",{seconds:60});work(t,"tow");assert.ok(g.cash>120,"paid "+(g.cash-100))});
 test("guests see the water and pay for it",()=>{const t=start(all),{b,g}=t;b.press("Talk to Cap",()=>g.actor("ferro"),{near:1.4,seconds:200});b.choose("Take guests");work(t,"boat");assert.ok(g.cash>120,"paid "+(g.cash-100))});
 test("a parcel is carried in his arms to somebody who waits at the door, and his hands are free afterwards",()=>{

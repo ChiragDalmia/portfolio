@@ -217,11 +217,11 @@ void main(){
   #endif
   if(kind>15.5&&kind<17.5)pigment=ink;
   else if(mark<49.5)pigment=mix(vec3(dot(pigment,vec3(.25,.65,.1))),pigment,.7)*.86;
-  #ifndef DARK
-    // Everything of a house that the lens is inside of goes behind the lens, up to the wall he has at his back.
-    if(wall.w>0.&&world.y>plot.w&&dot(world.xz,wall.xy)<wall.z&&abs(dot(world.xz-plot.xy,vec2(wall.y,-wall.x)))<plot.z)world.xz-=wall.xy*60.;
-  #endif
   gl_Position=projectionMatrix*viewMatrix*world;
+  #ifndef DARK
+    // Of a house that the lens is inside of nothing is drawn, up to the wall he has at his back. A triangle with one corner that is no number is dropped whole.
+    if(wall.w>0.&&world.y>plot.w&&dot(world.xz,wall.xy)<wall.z&&abs(dot(world.xz-plot.xy,vec2(wall.y,-wall.x)))<plot.z)gl_Position=vec4(uintBitsToFloat(0x7fc00000u));
+  #endif
   #ifdef DARK
     // A bulb is light, and light throws no shadow.
     if(mark>229.5)gl_Position=vec4(2.);

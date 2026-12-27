@@ -20,7 +20,7 @@ export function shade(color:Paint,k=1):RGB{
 // Nobody says what a plank or a post is made of. Its colour and its size do.
 export function guess([r,g,b]:RGB,size=0){
   const hi=Math.max(r,g,b),span=hi-Math.min(r,g,b),warm=(g-b)/(span||1);
-  if(hi<92)return stuff.metal;
+  if(hi<92)return size>1.5?stuff.paint:stuff.metal;
   if(r===hi&&span>hi*.3&&hi<235&&warm>.26&&warm<.62)return stuff.wood;
   if(span<hi*.17&&hi<205)return size>1.5?stuff.concrete:stuff.metal;
   return size>1.5?stuff.plaster:stuff.paint;

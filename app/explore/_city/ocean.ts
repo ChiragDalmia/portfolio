@@ -129,7 +129,7 @@ void main(){
   foam*=smoothstep(.1,-1.9,s+1.4+(texture2D(grain,p*.31).r+texture2D(grain,p*.09).r-1.)*3.2);
   // Out at sea a crest that grows too steep tips over, and drags its foam down its back.
   float caps=0.;for(int i=1;i<4;i++){
-    vec4 g=runs[i];float z=float(i),y=g.z*dot(g.xy,p)-sqrt(9.81*g.z)*.9*t+1.1*sin(dot(p,vec2(-g.y,g.x))*(.021+.009*z)+z*2.),age=fract((1.75-y)/6.2832),spot=texture2D(grain,p*(.0085+.004*z)+vec2(t*.0021,z*.37)).r+.25*(texture2D(grain,p*.05+z*.21).g-.5);
+    vec4 g=runs[i];float z=float(i),y=g.z*dot(g.xy,p)-sqrt(9.81*g.z)*.9*t+1.1*sin(dot(p,vec2(-g.y,g.x))*(.021+.009*z)+z*2.),age=fract((1.75-y+(texture2D(grain,p*.13+z*.4).r-.5)*2.4)/6.2832),spot=texture2D(grain,p*(.0085+.004*z)+vec2(t*.0021,z*.37)).r+.25*(texture2D(grain,p*.05+z*.21).g-.5);
     caps=max(caps,smoothstep(.66-.2*murk.w,.86-.12*murk.w,spot)*(exp(-age*7.5)+smoothstep(.965,1.,age)));
   }
   caps*=k*smoothstep(500.,120.,d);float froths=froth(p*.8+big.yz*2.,caps*.95);
@@ -172,8 +172,8 @@ export class Sea {
     const {heave,dip}=view.sky.uniforms,{hero}=game,swims=hero.state==="swim"&&!game.city;this.high+=((calm?.35:1+.35*view.light.murk.value.w)-this.high)*Math.min(1,dt*.5);this.ease=clamp(this.ease+(swims?dt:-dt)*1.4);
     heave.value.x=this.high;if(swims||!this.ease){heave.value.y=hero.x;heave.value.z=hero.z}const soft=smooth(this.ease);dip.value.set(soft?this.rise(view,heave.value.y,heave.value.z,false)*soft:0,soft);
     const back:[Vehicle,number,number,number][]=[],deep=hero.y;
-    // A breaker carries whoever swims in it up with it.
-    if(swims)hero.y+=this.crest(view,hero.x,hero.z);
+    // A breaker carries whoever swims in it up with it, though no higher than the water under his head and his feet.
+    if(swims)hero.y+=Math.min(...[-.9,0,.6].map(k=>this.crest(view,hero.x+Math.sin(hero.yaw)*k,hero.z+Math.cos(hero.yaw)*k)));
     for(const c of game.cars){
       const s=specs[c.model],boat=s.kind==="boat",{x,z}=c;if(c.y>4||shore(x,z)>-2||!boat&&s.kind!=="plane"&&!c.wet&&!c.sunk||Math.hypot(x-view.eye.position.x,z-view.eye.position.z)>420)continue;
       const long=(s.spots.at(-1)??1)+s.r*.5,half=s.kind==="plane"?1.6:s.r,sin=Math.sin(c.yaw),cos=Math.cos(c.yaw),[bow,stern,right,left]=[[sin*long,cos*long],[-sin*long,-cos*long],[cos*half,-sin*half],[-cos*half,sin*half]].map(([a,b])=>this.rise(view,x+a,z+b)),felt=boat&&!c.sunk?swell(x,z)*clamp((speed(c)-7)/15):0,on=clamp((4-c.y+felt)/3),lies=c.ground?.85:0;

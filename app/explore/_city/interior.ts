@@ -36,7 +36,7 @@ vec3 street(vec3 o,vec3 d){
   bool ahead=-p.z>=abs(p.x);float m=max(.05,ahead?-p.z:abs(p.x));vec2 c=vec2(ahead?p.x:p.z*sign(p.x),p.y);if(m<-p.y)m=-2.*p.y-m;c=clamp(c/m*.5+.5,.003,.997);c.x=(c.x+(ahead?1.:p.x<0.?0.:2.))/3.;
   // Sun on white paint is bright, but not so bright that nothing is left to see.
   // The lens is set for the room, so the street is a little soft.
-  vec3 l=textureLod(view,c,1.4).rgb*seen.x;return l*1.12/(1.+.24*max(l.r,max(l.g,l.b)));
+  vec3 l=textureLod(view,c,.5).rgb*seen.x;return l*1.12/(1.+.24*max(l.r,max(l.g,l.b)));
 }
 // The room as a polished thing in it sees it.
 vec3 around(vec3 p,vec3 r,float rough){

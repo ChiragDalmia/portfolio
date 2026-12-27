@@ -58,6 +58,9 @@ test("it rolls at once, right round, and stays where it is left",()=>{
   let round=false;const all=fly(b,4,{steer:-1},b=>{round||=b.roll<-1;return round&&b.roll>=0});assert.ok(round&&all<2);assert.ok(b.y>185);
   const c=aloft(200);c.roll=.6;fly(c,2,{});assert.ok(c.roll>.5&&c.roll<.7,"levelled by itself");assert.ok(c.yaw<-.2,"a banked wing should bring the nose round");
 });
+test("with nobody at the stick a steep bank settles into a wide turn and it stays up",()=>{
+  const b=aloft(70,46,.8);b.roll=1.3;fly(b,3,{});assert.ok(b.roll<.95&&b.roll>.6,`${b.roll} after three seconds`);fly(b,12,{});assert.ok(b.y>40&&!b.wing.dead,`${b.y} m`);
+});
 test("bank and pull turns tight, and the turn costs speed",()=>{
   const b=aloft(200,46,.5);b.roll=1.3;const x=[];const t=fly(b,6,{pitch:1},b=>{x.push(b.x);return Math.abs(b.yaw)>3});
   assert.ok(t<2.4,`half a turn in ${t.toFixed(2)} s`);assert.ok(Math.max(...x)-Math.min(...x)<70);assert.ok(v(b)<42);

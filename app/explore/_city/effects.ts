@@ -74,7 +74,7 @@ export function play(view:Scene,e:Event,game:Game){
     case "bail":dust(14,1);view.knock(.5,.5,150,.4);break;
     case "chute":view.knock(.3,.5,160,.3);break;
     case "cheer":case "win":if(!e.force)break;if(e.kind==="win"&&!calm&&view.dark>.4)show(view,5,e);view.knock(.3,.8,260,.12);break;
-    case "blast":sparks(60,1.8);dust(30,2.6,"#ffcaa0",.5);bits(30,["#ffb52e","#fff7e8","#24304a"],2.2,11);view.knock(1,1,320,.9);view.stop=.09;break;
+    case "blast":if(e.y<6&&awash(game,e.x,0,e.z)){view.foam!.splash(e.x,e.z,1,2.6);spray(90,3.4)}else dust(30,2.6,"#ffcaa0",.5);sparks(60,1.8);bits(30,["#ffb52e","#fff7e8","#24304a"],2.2,11);view.knock(1,1,320,.9);view.stop=.09;break;
     case "rescue":dust(12,1.4);if(own&&game.riding)view.behind(game.riding.yaw);break;
     case "honk":if(view.chart.stamps.captions&&d<45)view.talk.say(e.who??"HONK!","#ffe08a",{x:e.x,y:e.y+1.8,z:e.z},view.time,e.who?2:.8,{big:.8,drift:.6});break;
     // A name over a car, for as long as it takes to read, and the flash of a camera.
