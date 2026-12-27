@@ -289,9 +289,12 @@ vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){
 const gap=`rough=.04;
       {float cw=size.x/cells,off=(fract(p.x/size.x*cells)-.5)*cw;
       for(int i=0;i<${PANES};i++){vec4 b=broken[i];float along=dot(b.xyz,t),miss=abs(along-uv.x+off)-cw*.5;if(b.w==0.||miss>b.w+1.6||abs(dot(b.xyz-spot,q))>1.||abs(b.y-spot.y)>5.)continue;
-        vec2 h=vec2(uv.x-along,spot.y-b.y+.6);float a=atan(h.y,h.x)*4.3,c=floor(a),bite=.05+(.1+.62*rnd(vec2(c,floor(along)))*rnd(vec2(c,9.)))*(1.-abs(fract(a)-.5)*2.);
+        vec2 h=vec2(uv.x-along,spot.y-b.y+.6);float a=(off+spot.y)*4.3,c=floor(a),bite=.05+(.1+.62*rnd(vec2(c,floor(along)))*rnd(vec2(c,9.)))*(1.-abs(fract(a)-.5)*2.);
         if(miss<b.w){if(edge>bite+.012){base=vec3(0.);rough=1.;bare=true;extra=shopfront(p,size.x,d,smoothstep(.02,.3,night),dist,mark-36.)*.8;return;}base=edge>bite-.012?vec3(.85,.95,.93):vec3(.3,.42,.41)*(.7+.6*rnd(vec2(c,5.)));rough=.12;return;}
-        else if(abs(fract(a*.7+.08*sin(length(h)*5.))-.5)*length(h)<.01+.5*foot||abs(length(h)-1.7-.5*rnd(vec2(c,2.)))<.008+.5*foot){base=vec3(.8,.9,.88);rough=.4;return;}}}
+        else{
+          // The one beside it was struck at its edge: straight lines from there, and here and there a line across from one to the next.
+          h=vec2(off-sign(along-uv.x+off)*cw*.5,h.y-.5-.6*rnd(vec2(floor(along),4.)));float r=length(h),w=atan(h.y,h.x)*1.9,s=floor(w),ray=(s+.2+.6*rnd(vec2(s,3.)))/1.9;
+          if(abs(sin(w/1.9-ray))*r<.004+.4*foot&&r<.5+2.4*rnd(vec2(s,8.))||abs(r*cos(w/1.9-ray)-.35-.9*rnd(vec2(s,6.)))<.004+.4*foot&&rnd(vec2(s,1.))>.35){base=vec3(.8,.9,.88);rough=.4;return;}}}}
       `;
 
 // Walls and boards near the eye take their grain from photographs: plaster that has cracked and been patched, planks that have greyed.

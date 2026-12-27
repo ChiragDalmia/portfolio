@@ -73,7 +73,8 @@ vec3 beams(vec3 p,vec3 n){
   }
   return c;
 }
-vec4 emit(vec3 c,float a){return vec4(direct>.5?finish(c):c,a);}
+// In the small picture that cars mirror, one glint as bright as the sun would wash over a whole side of the car, so there it is held down.
+vec4 emit(vec3 c,float a){return vec4(direct>.5?finish(c):min(c,vec3(direct<-.5?6.:4000.)),a);}
 #ifdef CITY
   #ifdef SOFT
     #define STEPS 10

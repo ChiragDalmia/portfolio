@@ -61,6 +61,8 @@ export function hear(e:Event,own:boolean,ground:string,seat="",r=Math.random):He
       return out(hard([
         ...(f>.58?[{key:"crash-big",level:.55+.45*f,rate:1.12-.16*f}]:f>.2?[{key:"crash",level:.35+.6*k,rate:1.1-.14*f}]:[{key:"metal",level:.25+k,rate:.82,cut:9000}]),
         {key:"crash:car",level:.25+.45*k,rate:1.05-.2*f,cut:700+900*f},...(own&&f>.12?[{key:"body",level:.3+.6*k,rate:.62,cut:500}]:[]),...(f>.12&&f<=.58?[{key:"scrape",level:.55*k,delay:.02}]:[]),...(f>.34?[{key:"glass",level:.5*k,delay:.03+.05*r()}]:[]),...(f>.8?[{key:"crash",level:.5,rate:.8,delay:.22}]:[]),
+        // What came off lands one piece at a time.
+        ...(f>.58?[.45,.8,1.25].map((d,i)=>({key:i===1?"glass":"metal",level:(.34-.08*i)*k,rate:.85+.3*r(),delay:d+.2*r()})):[]),
       ]),{size:own?18:13,range:200,dip:f>.22&&own?[1-.7*k,.12+.7*f]:undefined});
     }
     case "glass":return out([{key:"glass",level:.45+.5*f,rate:.92},{key:"glass",level:.3+.3*f,rate:.74,delay:.14+.08*r()}],{size:18,range:140});

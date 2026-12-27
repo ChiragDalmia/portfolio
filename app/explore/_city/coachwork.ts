@@ -69,8 +69,8 @@ float mesh(vec2 p){p=floor(p);return fract(p.x*.5+p.y*p.y*.75);}
 float spread=0.;
 vec3 seen(vec3 r,float rough){return rounded>.5?textureLod(round,r,max(spread,sqrt(rough)*6.2)).rgb:mirrored(r,max(rough,.05));}
 float cell2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-// Glass that has been hit: lines out from a point and rings across them.
-float cracks(vec2 p){float a=atan(p.y,p.x),r=length(p),s=floor(a*3.2),o=0.;for(int i=0;i<3;i++){float k=float(i)-1.,c=(s+k+.5+.35*(cell2(vec2(s+k,3.))-.5))/3.2;o=max(o,smoothstep(.0045,.0015,abs(sin(a-c+.12*sin(r*19.+c*7.)))*r));}
+// Glass that has been hit: straight lines out from a point, each as long as it likes, and pieces of ring between them.
+float cracks(vec2 p){float a=atan(p.y,p.x),r=length(p),s=floor(a*3.2),o=0.;for(int i=0;i<3;i++){float k=float(i)-1.,c=(s+k+.5+.35*(cell2(vec2(s+k,3.))-.5))/3.2;o=max(o,smoothstep(.0045,.0015,abs(sin(a-c+.05*sin(floor(r*7.)*2.+c*7.)))*r)*step(r,.2+.9*cell2(vec2(s+k,5.)))*step(0.,cos(a-c)));}
   return max(o,smoothstep(.004,.001,abs(fract(r*7.+.3*cell2(vec2(s,7.)))-.5)/7.)*step(.35,cell2(vec2(s,floor(r*7.)))));}
 void main(){
   float dist=length(away),night=1.-sun;int kind=int(finishes.w+.5);
@@ -80,6 +80,8 @@ void main(){
   vec3 v=away/dist,at=away+cameraPosition,side=cross(dFdx(away),dFdy(away)),n=normalize(bend),face=dot(side,side)>0.?normalize(side):n; // A splinter thinner than a dot has no side, and one bad dot fills the whole picture.
   // Where the metal turns faster than the dots of the picture, what it mirrors is spread out instead of sparkling.
   vec3 tx=dFdx(n),ty=dFdy(n);float turn=min(.18,.5*(dot(tx,tx)+dot(ty,ty)));spread=clamp(6.8+.5*log2(turn+1e-9),0.,6.);
+  // Which way it faces on the car itself, however the car is turned.
+  vec3 m=cross(dFdx(spot),dFdy(spot));m=abs(m)/max(length(m),1e-9);
   if(dot(face,v)>0.)face=-face;if(dot(n,face)<0.)n=-n;
   float crush=state.x,rough=finishes.x,metal=makes[kind*2],coat=makes[kind*2+1],ao=tone.a*tone.a,alpha=1.;
   vec3 base=tone.rgb,extra=vec3(0.),low=skyLow;
@@ -92,9 +94,9 @@ void main(){
     if(state.y>.0){float s=texture2D(grain,vec2(spot.z*.35+spot.x*.4,spot.y*9.)).g*.45+texture2D(grain,vec2(spot.z+spot.x,spot.y)*3.1).b*.55,k=smoothstep(.62,.68,s+crush*.17-.1+min(state.y,2.)*.015)*clamp(crush*9.+max(0.,state.y-.8)*.5,0.,1.);base=mix(base,mix(base*.6+.14,vec3(.42,.43,.45),smoothstep(.7,.78,s+crush*.12)),k);coat*=1.-k*.8;rough=mix(rough,.5,k);}
     base=mix(base,vec3(.17,.145,.115),dust);coat*=1.-dust;metal*=1.-dust;rough=mix(rough,.9,dust);
     // Flakes of metal in the paint, each at its own angle.
-    if(kind==0&&close>0.){vec2 q=(abs(n.y)>.6?spot.xz:abs(n.x)>.6?spot.zy:spot.xy)*900.;vec3 f=vec3(cell2(floor(q)),cell2(floor(q)+7.),cell2(floor(q)+19.))-.5;n=n;extra+=base*key*close*(1.-dust)*pow(max(0.,dot(normalize(n+f*.55),normalize(sunDir-v))),240.)*6.*smoothstep(1.5,.2,length(fwidth(q))*.5);base*=1.+close*(f.x*.22)*smoothstep(2.,.3,length(fwidth(q))*.5);}
+    if(kind==0&&close>0.){vec2 q=(m.y>.6?spot.xz:m.x>.6?spot.zy:spot.xy)*900.;vec3 f=vec3(cell2(floor(q)),cell2(floor(q)+7.),cell2(floor(q)+19.))-.5;n=n;extra+=base*key*close*(1.-dust)*pow(max(0.,dot(normalize(n+f*.55),normalize(sunDir-v))),240.)*6.*smoothstep(1.5,.2,length(fwidth(q))*.5);base*=1.+close*(f.x*.22)*smoothstep(2.,.3,length(fwidth(q))*.5);}
   }else if(kind==13||kind==14||kind==15||kind==3){
-    vec2 q=abs(n.y)>.6?spot.xz:abs(n.x)>.6?spot.zy:spot.xy;float fine=(1.-smoothstep(1.2,4.5,dist))*(kind==15?1.4:kind==3?.3:.8);
+    vec2 q=m.y>.6?spot.xz:m.x>.6?spot.zy:spot.xy;float fine=(1.-smoothstep(1.2,4.5,dist))*(kind==15?1.4:kind==3?.3:.8);
     if(fine>0.){vec3 g=texture2D(grain,q*(kind==15?31.:23.)).rgb-.5,f=texture2D(grain,q.yx*3.1).rgb-.5;n=normalize(n+(g*.55+f*.12)*fine*.4);base*=1.+(g.x*.4+f.y*.12)*fine;}
   }else if(kind==18){
     // Grooves run round the tyre and cuts run across it.
@@ -125,13 +127,13 @@ void main(){
   float fresnel=pow(1.-nv,5.);
   if(kind>5&&kind<9||kind==26){
     // A window that took the blow is gone, but for the splinters that stick in the frame.
-    if(kind!=7&&kind!=8&&crush>.2){vec2 q=(abs(n.x)>.6?spot.zy:spot.xy)*7.;q=vec2(q.x+q.y*.6,q.y-q.x*.4);vec2 g=fract(q)-.5;if(crush>.24+.5*cell2(floor(q)+step(g.x,g.y)*31.))discard;}
+    if(kind!=7&&kind!=8&&crush>.2){vec2 q=(m.x>.6?spot.zy:spot.xy)*7.;q=vec2(q.x+q.y*.6,q.y-q.x*.4);vec2 g=fract(q)-.5;if(crush>.24+.5*cell2(floor(q)+step(g.x,g.y)*31.))discard;}
     // Glass. The tint is what it takes away, the rest is what it gives back.
     float f=.075+.92*fresnel;if(!gl_FrontFacing&&kind!=26)f*=.45;
     vec3 c=seen(r,.0)*f*sky+key*cover*pow(max(dot(r,sunDir),0.),4000.)*9.*step(.0,dot(n,sunDir));
     alpha=kind==6?mix(.42,.7,fresnel):kind==7?.07+.2*fresnel:kind==8?.72:1.;alpha=max(alpha,f);
     vec3 own=kind==8?base*(key*nl*cover+amb)*.8+base*lit.x*1.6+vec3(lit.x*.35,0.,0.):base*(key*nl*cover*.25+amb*.5);
-    if(crush>.04||state.y>.55&&kind==6){vec2 q=(abs(n.x)>.6?spot.zy:spot.xy)-vec2(state.z*.9-.45,1.02);float k=max(cracks(q),state.y>1.2?cracks(q.yx*1.1+vec2(-.1,.42)):0.)*smoothstep(.0,.25,crush+state.y-.5);own=mix(own,vec3(.6)*(amb+key*nl*cover*.6),k*.8);alpha=max(alpha,k*.8);}
+    if(crush>.04||state.y>.55&&kind==6){vec2 q=m.x>.6?spot.zy-vec2(state.z*.9-.45,1.02):(spot.xy-vec2(state.z*.9-.45,1.02))*vec2(1.,1.8);float k=max(cracks(q),state.y>1.2?cracks(q.yx*1.1+vec2(-.1,.42)):0.)*smoothstep(.0,.25,crush+state.y-.5);own=mix(own,vec3(.6)*(amb+key*nl*cover*.6),k*.8);alpha=max(alpha,k*.8);}
     c+=own*alpha;
     #ifndef GLASS
       gl_FragColor=emit(fogged(c,at),1.);return;

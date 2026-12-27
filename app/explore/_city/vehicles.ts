@@ -183,9 +183,9 @@ export class Vehicles {
     if(!on||direct.value>.5){this.shared.rounded.value=0;this.turns=0;return}
     const {eyes,round}=this,was=renderer.getRenderTarget(),clear=renderer.autoClear,left=hide.filter(o=>o.visible);if(eyes.coordinateSystem!==renderer.coordinateSystem){eyes.coordinateSystem=renderer.coordinateSystem;eyes.updateCoordinateSystem()}
     // The first time round, all of it at once.
-    eyes.position.copy(at);eyes.updateMatrixWorld();for(const o of left)o.visible=false;this.group.visible=false;renderer.autoClear=true;
+    eyes.position.copy(at);eyes.updateMatrixWorld();for(const o of left)o.visible=false;this.group.visible=false;renderer.autoClear=true;direct.value=-1;
     for(let i=this.turns<6?6:1;i>0;i--){round.texture.generateMipmaps=i===1;renderer.setRenderTarget(round,this.side);renderer.render(scene,eyes.children[this.side] as T.Camera);this.side=(this.side+1)%6;this.turns++}
-    renderer.setRenderTarget(was);renderer.autoClear=clear;for(const o of left)o.visible=true;this.group.visible=true;this.shared.rounded.value=1;
+    direct.value=0;renderer.setRenderTarget(was);renderer.autoClear=clear;for(const o of left)o.visible=true;this.group.visible=true;this.shared.rounded.value=1;
   }
   dispose(){this.group.removeFromParent();this.round.dispose();this.fleet.dispose();for(const k of this.kinds.values())for(const l of [this.blank,...k.levels]){l?.geometry.dispose();l?.cast.geometry.dispose()}for(const m of [this.solid,this.glass,this.cast])m.dispose()}
 }

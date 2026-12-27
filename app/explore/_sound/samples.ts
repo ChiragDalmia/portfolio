@@ -47,7 +47,7 @@ export class Store {
     const whole=await new OfflineAudioContext(1,1,this.rate).decodeAudioData(await answer.arrayBuffer());if(this.audio.state==="closed")return;
     const x=whole.getChannelData(0),from=start(x,this.rate),t:Tray={cuts:[],last:-1,used:this.audio.currentTime,bytes:0};
     const take=(c:number[])=>x.slice(from+Math.round(c[0]*this.rate),from+Math.round((c[0]+c[1])*this.rate));
-    if(kind==="bank")t.layers=cuts.map(c=>{const data=take(c);t.bytes+=data.length*4;return {data,period:this.rate/c[2],cycle:c[3],load:c[4]}});
+    if(kind==="bank")t.layers=cuts.map(c=>{const data=steady(take(c),this.rate);t.bytes+=data.length*4;return {data,period:this.rate/c[2],cycle:c[3],load:c[4]}});
     else for(const c of cuts){const data=take(c),b=this.audio.createBuffer(1,data.length,this.rate);b.copyToChannel(data,0);t.cuts.push(b);t.bytes+=data.length*4}
     this.trays.set(key,t);this.bytes+=t.bytes;this.trim();
     for(const [k,list] of this.waits)if(k.split("#")[0]===key){this.waits.delete(k);for(const w of list)if(performance.now()<w.until){const b=this.pick(k);if(b)w.run(b)}}
@@ -60,6 +60,12 @@ export class Store {
   drop(key:string){if(!this.real(key)){this.bank.drop(key);return}const t=this.trays.get(key);if(t){this.bytes-=t.bytes;this.trays.delete(key)}}
   hold(on:boolean){this.held=on;this.bank.hold(on);if(!on)this.next()}
   dispose(){this.held=true;this.trays.clear();this.queue.clear();this.waits.clear();this.bank.dispose()}
+}
+// A car that drove past the microphone grew louder and fainter on the way. Cut up and laid over itself that is a throb, so it is brought to one level first.
+export function steady(x:Float32Array,rate:number){
+  const n=Math.round(rate*.05),level:number[]=[];for(let i=0;i<x.length;i+=n){let s=0,k=0;for(let j=Math.max(0,i-n);j<Math.min(x.length,i+n);j+=2,k++)s+=x[j]*x[j];level.push(Math.sqrt(s/Math.max(1,k)))}
+  const middle=[...level].sort((a,b)=>a-b)[level.length>>1],up=level.map(v=>Math.min(3,Math.max(.33,middle/(v+1e-5))));
+  for(let i=0;i<x.length;i++){const p=i/n,k=p|0,t=p-k;x[i]*=up[k]*(1-t)+(up[k+1]??up[k])*t}return x;
 }
 // Decoders disagree about how much silence they put in front. Every file opens with one click at a twentieth of a second, and its sound begins .15 after that.
 export function start(x:Float32Array,rate:number){

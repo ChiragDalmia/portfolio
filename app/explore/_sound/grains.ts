@@ -24,7 +24,8 @@ export class Grains {
   constructor(layers:Layer[],rate:number,r:Rng){
     this.r=r;this.parts=layers.map(l=>{
       const beats=Math.max(3,Math.min(Math.floor(l.data.length*.45/l.period),Math.round(.24*rate/l.period))),p:Part={...l,len:beats*l.period,gain:0,aim:0,heads:[{from:0,run:0,at:0},{from:0,run:0,at:.5}]};
-      p.heads[1].run=p.len/2;this.jump(p,p.heads[0],0);this.jump(p,p.heads[1],p.len/2);return p;
+      this.jump(p,p.heads[0],0);this.jump(p,p.heads[1],p.len/2);// One is at its loudest while the other is silent.
+      p.heads[1].run=p.len/2;return p;
     });
   }
   // Somewhere new, on the same point of the beat as the one that is still playing. Of a few places the one that fits it best wins, or the two would beat against each other.

@@ -335,9 +335,31 @@ export function building(m:Mesh,b:Building){
     for(let j=1;j<4;j++)windows(j,2.1,9,3.4,2.4,2,2);door(0,f+.1,teal,2.2,2.8);box(0,3.75,f+1.2,4.6,.22,2.4,teal,0,true);for(const s of [-1,1])bar([s*2.1,0,f+2.2],[s*2.1,3.7,f+2.2],.08,milk);
     const n=Math.round(w/.4),z=f+.09;box(0,5.2,f+.04,w,.8,.08,ink);for(let i=0;i<n;i++){const x=-w/2+i*.4,y=4.8+i%2*.4;m.face([at(x,y,z),at(x+.4,y,z),at(x+.4,y+.4,z),at(x,y+.4,z)],milk)}
   }else if(style==="sail"){
-    for(const s of [-1,1]){m.quad(at(s*.2,-.4,-4.6),at(s*.2,-.4,3),at(s*1.5,1,2.6),at(s*1.5,1,-4.8),milk)}m.face([at(-1.5,1,2.6),at(0,1.1,5.4),at(1.5,1,2.6)],plank);
-    for(const s of [-1,1])m.face([at(s*.2,-.4,3),at(0,1.1,5.4),at(s*1.5,1,2.6)],milk);m.quad(at(-1.5,1,-4.8),at(1.5,1,-4.8),at(1.5,1,2.6),at(-1.5,1,2.6),plank);
-    box(0,1.4,-1,1.8,.8,3,color);bar([0,1,.6],[0,9,.6],.09,milk);m.of=stuff.cloth;m.face([at(0,1.9,.4),at(0,1.9,-4),at(0,8.6,.5)],color);m.face([at(0,1.4,5),at(0,1.9,.8),at(0,7.6,.7)],milk);m.of=-1;
+    // A sloop at her berth. The hull is one smooth skin, its sails are put away: one under a cover on the boom, the other rolled round its stay.
+    const o=at(0,0,0),way=(a:XYZ):XYZ=>{const p=at(...a),l=Math.hypot(...a)||1;return [(p[0]-o[0])/l,(p[1]-o[1])/l,(p[2]-o[2])/l]};
+    const skin=(rows:XYZ[][],paint:(i:number,j:number)=>Paint)=>{
+      const n=rows.map((r,i)=>r.map((_,j)=>{const a=rows[Math.max(0,i-1)][j],b=rows[Math.min(rows.length-1,i+1)][j],c=r[Math.max(0,j-1)],d=r[Math.min(r.length-1,j+1)],[x,y,z]=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],[u,v,w]=[d[0]-c[0],d[1]-c[1],d[2]-c[2]];return way([y*w-z*v,z*u-x*w,x*v-y*u])}));
+      for(let i=0;i<rows.length-1;i++)for(let j=0;j<rows[i].length-1;j++)m.face([at(...rows[i][j]),at(...rows[i+1][j]),at(...rows[i+1][j+1]),at(...rows[i][j+1])],paint(i,j),1,0,0,[n[i][j],n[i+1][j],n[i+1][j+1],n[i][j+1]]);
+    };
+    const beam=(t:number)=>1.55*(t<.42?.74+.26*Math.sin(t/.42*1.571):Math.cos((t-.42)/.58*1.57)**.72),sheer=(t:number)=>1.02+.5*(t-.35)**2+.22*t*t,long=(t:number)=>-5.1+10.5*t,steps=14;
+    m.of=stuff.coat;for(const s of [-1,1])skin(Array.from({length:steps+1},(_,i)=>{const t=i/steps,b=Math.max(.015,beam(t)),y=sheer(t);return Array.from({length:7},(_,j)=>{const u=j/6,k=s>0?u:1-u;return [s*b*Math.cos(k*1.45)**.55,y-(y+.55*Math.sin(Math.min(1,t*1.6+.35)*1.571))*k**1.15,long(t)+(1-k)*.35*t**5] as XYZ})}),(_,j)=>{const k=s>0?j:5-j;return k===0?color:k===3?"#23324a":milk});
+    // The stern is shut, with steps down to the water.
+    const back=beam(0);m.face([at(-back,sheer(0),-5.1),at(-back*.8,.1,-5.1),at(0,-.3,-5.1),at(back*.8,.1,-5.1),at(back,sheer(0),-5.1)].reverse(),milk);box(0,.42,-5.25,1.2,.08,.4,plank);m.of=-1;
+    for(let i=0;i<steps;i++){const a=i/steps,b=(i+1)/steps,p=(t:number,k:number):XYZ=>at(k*Math.max(.015,beam(t)),sheer(t)-.02,long(t)+.35*t**5);if(long(b)>-1.6||i===0)m.face([p(a,-1),p(b,-1),p(b,1),p(a,1)].reverse(),planks[i%2]);else for(const k of [-1,1]){const l=[p(a,k),p(b,k),p(b,k*.62),p(a,k*.62)];m.face(k>0?l.reverse():l,planks[i%2])}}
+    // The well you sit in, two benches and the wheel.
+    box(0,.5,-3,1.7,.06,2.9,plank);for(const s of [-1,1]){box(s*.86,.8,-3,.06,.62,2.9,milk);box(s*.66,.82,-3,.4,.08,2.7,color)}box(0,.8,-1.62,1.8,.62,.06,milk);box(0,1.05,-3.9,.22,1.05,.22,milk);for(let i=0;i<14;i++){const a=i*.4488,b=a+.4488;bar([Math.sin(a)*.42,1.5+Math.cos(a)*.42,-3.74],[Math.sin(b)*.42,1.5+Math.cos(b)*.42,-3.74],.022,"#c9ced2");if(i%3===0)bar([0,1.5,-3.74],[Math.sin(a)*.42,1.5+Math.cos(a)*.42,-3.74],.012,"#c9ced2")}
+    // The cabin has rounded shoulders, a dark strip of windows and a hatch.
+    m.of=stuff.coat;const roof=(t:number)=>.3+.18*Math.sin(Math.min(1,(1-t)*2.4)*1.571);
+    skin(Array.from({length:9},(_,i)=>{const t=i/8,w=1.02*(1-.45*t*t),q=roof(t)*(t===1?.2:1),y=sheer(.35+.33*t)-.05;return Array.from({length:11},(_,j)=>{const a=-1.57+3.14*j/10;return [-w*Math.sign(Math.sin(a))*Math.abs(Math.sin(a))**.5,y+q*1.15*Math.cos(a)**.42,-1.6+3.7*t] as XYZ})}),(i,j)=>(j===1||j===8)&&i>0&&i<6?"#1b2836":milk);
+    box(0,1.52,-1.6,.7,.62,.06,"#5b3a24");box(0,1.6,1,.7,.08,.6,"#31404c");m.of=-1;
+    // Mast, spreaders, stays, and the boom.
+    const steel="#b9c0c6",top=11.2;bar([0,1.3,.5],[0,top,.5],.075,"#dfe3e6",10);for(const y of [4.6,7.8])bar([-.75,y,.42],[.75,y,.42],.03,"#dfe3e6");
+    for(const s of [-1,1]){bar([s*1.42,1.1,.2],[s*.75,4.6,.42],.012,steel);bar([s*.75,4.6,.42],[s*.75,7.8,.42],.012,steel);bar([s*.75,7.8,.42],[0,top-.1,.5],.012,steel);bar([s*.5,1.1,-5],[0,top-.1,.5],.01,steel)}
+    m.of=stuff.cloth;skin(Array.from({length:13},(_,i)=>{const t=i/12,r=(.24-.1*t+.022*Math.sin(i*2.6))*(i===0||i===12?.35:1);return Array.from({length:9},(_,j)=>{const a=j*.7854;return [Math.sin(a)*r*.72,2.5+.06*t+Math.cos(a)*r*1.15-.03*Math.sin(i*1.7),.36-4*t] as XYZ})}),()=>color);
+    skin(Array.from({length:12},(_,i)=>{const t=i/11,r=(.1*(1-t)+.035)*(i===0?.5:1);return Array.from({length:7},(_,j)=>{const a=-j*1.0472;return [Math.sin(a)*r,1.75+(top-2.1)*t,5.4-4.75*t+Math.cos(a)*r] as XYZ})}),i=>i%3===2?color:milk);m.of=-1;bar([0,2.36,.4],[0,2.42,-3.9],.05,"#dfe3e6",8);
+    // Rails at the bow and round the stern, and fat fenders where she lies against the pontoon.
+    for(const s of [-1,1]){const p=(t:number,y:number):XYZ=>[s*Math.max(.05,beam(t)-.08),sheer(t)+y,long(t)+.35*t**5];for(const t of [.02,.2,.4,.6,.8,.95])bar(p(t,0),p(t,.62),.016,steel);for(let i=0;i<10;i++)for(const y of [.32,.62])bar(p(.02+.093*i,y),p(.113+.093*i,y),.01,steel);for(const t of [.25,.55]){const q=p(t,0);drum(q[0]+s*.2,.62,q[2],.12,.55,"#23324a",10);bar([q[0]+s*.14,.9,q[2]],[q[0],sheer(t)+.3,q[2]],.01,milk)}}
+    bar([0,sheer(1)+.6,5.72],[-.12,sheer(.95)+.62,long(.95)+.27],.016,steel);bar([0,sheer(1)+.6,5.72],[.12,sheer(.95)+.62,long(.95)+.27],.016,steel);bar([0,sheer(1),5.6],[0,sheer(1)+.6,5.72],.016,steel);
   }else if(style==="yacht"){
     m.of=stuff.coat;for(const s of [-1,1]){m.quad(at(s*5.6,-1,-30),at(s*5.6,-1,18),at(s*6,2.7,20),at(s*6,2.7,-18),milk);m.quad(at(s*5.6,-1,18),at(s*3.4,-1,26),at(s*4.9,2.95,25.4),at(s*6,2.7,20),milk);m.quad(at(s*3.4,-1,26),at(s*2,-1,30),at(s*3.6,3.2,30.8),at(s*4.9,2.95,25.4),milk);m.face([at(s*2,-1,30),at(0,3.3,33.4),at(s*3.6,3.2,30.8)],milk);m.quad(at(s*6,2.05,-19),at(s*6,2.05,20),at(s*6.05,2.4,20),at(s*6.05,2.4,-19),"#d8a63a")}
     m.face([at(-2,-1,30),at(2,-1,30),at(0,3.3,33.4)],milk);m.of=-1;m.face([at(-6,2.7,20),at(-4.9,2.95,25.4),at(-3.6,3.2,30.8),at(0,3.3,33.4),at(3.6,3.2,30.8),at(4.9,2.95,25.4),at(6,2.7,20)],plank);for(let i=0;i<10;i++)m.quad(at(-6,2.69,-18+i*1.6),at(-6,2.69,-16.4+i*1.6),at(6,2.69,-16.4+i*1.6),at(6,2.69,-18+i*1.6),planks[i%2]);box(0,.2,-26,10,.9,8,plank);
