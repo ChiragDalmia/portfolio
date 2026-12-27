@@ -7,7 +7,7 @@ import {idle} from "../city/game.ts";
 import {plan} from "../city/plan.ts";
 import {Room,board,layout} from "../city/rooms.ts";
 import {Town,rides} from "../city/town.ts";
-const load=async file=>{const o=await build({entryPoints:[new URL("../app/explore/_city/"+file,import.meta.url).pathname.replace(/^\/(\w:)/,"$1")],bundle:true,write:false,format:"cjs",platform:"node",logLevel:"error",external:["three","./wing"]});const m={exports:{}};new Function("module","exports","require",o.outputFiles[0].text)(m,m.exports,createRequire(import.meta.url));return m.exports};
+const load=async file=>{const o=await build({stdin:{contents:(file==="lens.ts"?'import "./within";':"")+`export * from "./${file}"`,resolveDir:new URL("../app/explore/_city/",import.meta.url).pathname.replace(/^\/(\w:)/,"$1")},bundle:true,write:false,format:"cjs",platform:"node",logLevel:"error",external:["three","./wing"]});const m={exports:{}};new Function("module","exports","require",o.outputFiles[0].text)(m,m.exports,createRequire(import.meta.url));return m.exports};
 const {Solid,pieces}=await load("decor.ts");
 const kinds=["records","food","cafe","pawn","salon","gear","laundry","hotel","project","crown","garage","villa","courier","light","hangar","park","school","mango","cup","taco","raft","sunset","dentist","tattoo"];
 const shown=(kind,seed,name="")=>{const l=layout(kind,seed,name);return l.things.map(t=>{const k=new Solid(),name=t.as??(t.round?"tub":"box");if(name!=="guitar"){assert.ok(pieces[name],kind+" has no piece called "+name);k.at(-t.x,t.y,t.z);pieces[name](k,t,{kind,r:()=>.4,h:l.h,seed})}return {t,name,k,l}})};
