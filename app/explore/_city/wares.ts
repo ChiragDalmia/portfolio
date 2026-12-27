@@ -96,7 +96,7 @@ varying vec2 lay;varying vec3 what;uniform sampler2DArray coat;
 void main(){if(mod(floor(what.y/2.+.25),2.)>.5&&what.x>12.5&&texture(coat,vec3(lay,floor(what.x+.5))).a<.42)discard;if(what.z<.5)discard;gl_FragColor=vec4(1.);}`;
 
 // Ground from photographs of sand, turf and rock. Everything the city laid itself, roads and squares, keeps the skin it has.
-const rain=/  if\(wet>\.01\)\{\n    \/\/ Rain darkens[\s\S]*?\n  \}/.exec(facade)![0];
+const rain=/  if\(wet>\.01\)\{\n[\s\S]*?\n  \}/.exec(facade)![0];
 const land=/* glsl */`
 uniform sampler2DArray coat;uniform sampler2DArray relief;uniform float arrive;
 ${surf}

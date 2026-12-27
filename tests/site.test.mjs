@@ -6,6 +6,7 @@ import {plan} from "../city/plan.ts";
 import {clutter,shape} from "../city/shape.ts";
 import {props} from "../city/props.ts";
 import {basin,easternmost,north,shore,southern,west} from "../city/land.ts";
+import bare from "../tools/city/bare.cjs";
 
 const works=[{id:"one",title:"One"}],posts=[];
 globalThis.self=globalThis;globalThis.postMessage=(m,transfer)=>posts.push(structuredClone(m,{transfer}));
@@ -33,6 +34,8 @@ test("nothing the page loads needs the plan, the places or the shapes, which onl
   assert.ok(met.size>40);assert.deepEqual([...met].filter(([f])=>heavy.test(f)),[]);
 });
 test("what the shop windows and the sea add to a shader still finds its place there",()=>{
-  const read=n=>readFileSync(`app/explore/_city/${n}.ts`,"utf8").replaceAll("\r",""),into=read("facade")+read("shading")+read("sky")+read("wares").split("}`.replace(")[0],from=read("wares");
+  // The build takes the notes out, so nothing may hang on one.
+  for(const f of readdirSync("app/explore/_city").filter(n=>n.endsWith(".ts")))assert.doesNotMatch(readFileSync("app/explore/_city/"+f,"utf8"),/\\\/\\\/ [A-Z]|\\n *\/\/ /,f);
+  const read=n=>bare(readFileSync(`app/explore/_city/${n}.ts`,"utf8").replaceAll("\r","")),into=read("facade")+read("shading")+read("sky")+read("wares").split("}`.replace(")[0],from=read("wares");
   for(const [,a] of from.slice(from.indexOf("this.earth=")).matchAll(/\.replace\("((?:[^"\\]|\\.)*)"/g))if(a!=="SWIMMERS")assert.ok(into.includes(JSON.parse(`"${a}"`)),a);
 });
