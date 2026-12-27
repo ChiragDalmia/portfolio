@@ -9,12 +9,13 @@ import { facade,type CityLight } from "./facade";
 import { soft } from "./rig";
 import { Sea,deepsea,net,ripples,stand,surf,swimmers } from "./ocean";
 import type { Field,Scenery,Ware as Better } from "./scenery";
-import { common,holes,shader,vertex } from "./shading";
+import { common,shader,thin,vertex } from "./shading";
 import type { Press } from "./squeeze";
 
-// The surfaces everything shares, in the order they are fetched. What stands on the beach comes first.
+// The surfaces everything shares, and the order they are fetched in: whatever is nearest and fills most of the view comes first, on the beach or in the streets.
 const PANES=4;
-const shelf=["sand","trod","prints","rock","scrub","turf","bark","wood","canvas","smooth","concrete","scans","more","leaves","plants","fronds",...Array.from({length:9},(_,i)=>"shop"+i)],urgent=[0,1,2,8,9,7,6,15,14,13,3,5,4,16,17,18,19,20,21,22,23,24,10,11,12];
+const shelf=["sand","trod","prints","rock","scrub","turf","bark","wood","canvas","smooth","concrete","scans","more","leaves","plants","fronds",...Array.from({length:9},(_,i)=>"shop"+i)],trades=[16,17,18,19,20,21,22,23,24],soils=[0,1,2,3,4,5,10],faces=[7,10,...trades];
+export const urgent=(sand:boolean)=>sand?[0,1,2,8,9,7,6,15,14,13,3,5,4,10,...trades,11,12]:[10,15,14,7,3,5,4,1,0,2,...trades,6,13,9,8,11,12];
 type Shape={n:number;low:number[];span:number;cuts:number[];near?:number[]};
 type Skins={coat:{value:T.Texture|null};relief:{value:T.Texture|null}};
 
@@ -50,21 +51,22 @@ uniform sampler2DArray coat;uniform sampler2DArray relief;uniform float blend;un
 ${common}
 ${facade.slice(0,facade.indexOf("#ifdef DRESSED"))}
 ${cover}
+${thin}
 void main(){
-  float dist=length(away),night=1.-sun,open=1.,alpha=1.,screen=${holes},fade=what.z;
-  // One kind thins out while the next comes in, each through the holes the other leaves.
-  if(fade>0.?screen>=fade:screen<-fade)discard;
-  vec3 v=away/dist,spot=away+cameraPosition,dx=dFdx(away),dy=dFdy(away),face=normalize(cross(dx,dy)),low=skyLow,extra=vec3(0.),sight=subject.xyz-cameraPosition;
-  float along=dot(away,sight)/dot(sight,sight),off=length(away-sight*along),flags=floor(what.y+.5);
+  float dist=length(away),night=1.-sun,open=1.,alpha=1.,screen,fade=what.z;
+  vec3 v=away/dist,spot=away+cameraPosition,dx=dFdx(away),dy=dFdy(away),face=normalize(cross(dx,dy)),low=skyLow,extra=vec3(0.);
+  float flags=floor(what.y+.5);
   bool leaf=mod(floor(flags/2.),2.)>.5,cloth=mod(floor(flags/4.),2.)>.5,lit=mod(floor(flags/8.),2.)>.5;float metal=mod(floor(flags/16.),2.);
-  // Nothing comes between the lens and the player.
-  if(max(1.-smoothstep(leaf?1.6:.9,leaf?3.2:1.7,dist),(1.-smoothstep(.4,leaf?1.6:.95,off))*.88*step(along,.9)*step(0.,along))*subject.w>screen)discard;
+  // Nothing comes between the lens and the player, and a post goes as a whole.
+  vec3 way=vec3(1.,leaf||cloth?1.:.1,1.),sight=(subject.xyz-cameraPosition)*way,lie=away*way;float along=dot(lie,sight)/dot(sight,sight),off=length(lie-sight*along);
+  screen=thin(fade*(1.-max(1.-smoothstep(leaf?1.5:.9,leaf?2.6:1.4,dist),(1.-smoothstep(.5,leaf?1.3:.85,off))*step(along,.9)*step(0.,along))*subject.w));
   if(dot(face,v)>0.)face=-face;
   float layer=floor(what.x+.5);vec4 skin=texture(coat,vec3(lay,layer)),r=texture(relief,vec3(lay,layer));
   if(leaf&&layer>12.5){
     float a=leafy(skin.a);if(layer<14.5)a*=smoothstep(.04,.24,abs(dot(face,v)));
     alpha=clamp((a-.5)/max(fwidth(a),.001)+.5,0.,1.);if(alpha<blend)discard;
   }
+  alpha=min(alpha,screen);
   vec3 n=normalize(bend);if(!leaf&&!gl_FrontFacing)n=-n;
   vec2 ux=dFdx(lay),uy=dFdy(lay);
   vec3 px=cross(dy,n),py=cross(n,dx),t=px*ux.x+py*uy.x,b=px*ux.y+py*uy.y;float size=inversesqrt(max(max(dot(t,t),dot(b,b)),1e-20));
@@ -88,7 +90,7 @@ void main(){
 }`;
 const shadowOf=/* glsl */`
 varying vec2 lay;varying vec3 what;uniform sampler2DArray coat;
-void main(){if(mod(floor(what.y/2.+.25),2.)>.5&&what.x>12.5&&texture(coat,vec3(lay,floor(what.x+.5))).a<.42)discard;if(abs(what.z)<.5)discard;gl_FragColor=vec4(1.);}`;
+void main(){if(mod(floor(what.y/2.+.25),2.)>.5&&what.x>12.5&&texture(coat,vec3(lay,floor(what.x+.5))).a<.42)discard;if(what.z<.5)discard;gl_FragColor=vec4(1.);}`;
 
 // Ground from photographs of sand, turf and rock. Everything the city laid itself, roads and squares, keeps the skin it has.
 const rain=/  if\(wet>\.01\)\{\n    \/\/ Rain darkens[\s\S]*?\n  \}/.exec(facade)![0];
@@ -140,7 +142,6 @@ void street(vec2 p,vec3 spot,vec3 given,vec3 worn,vec4 g,vec4 f,vec4 m,float dis
 }
 uniform float settle;
 void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,inout vec3 n,inout vec3 base,inout float rough,inout float metal,inout vec3 extra){
-  if(arrive<${holes})discard;
   bool cliff=mark>6.5&&mark<7.5,bare=mark<.5;
   vec2 p=spot.xz,hillside=p-vec2(${hill.x}.,${hill.z}.);
   vec4 g=texture2D(grain,p*.021),f=texture2D(grain,p.yx*.173),m=texture2D(grain,p*.0043);
@@ -303,8 +304,9 @@ class Stock implements Better {
       };
       const l=d<near?0:d<mid?1:2;
       if(s<1){put(l,s);continue}
+      // The next size comes in over the last one, which stays whole until it is covered.
       const edge=l?d<near*soft&&l===1?near:d<mid*soft&&l===2?mid:0:0;
-      if(edge){const k=clamp((d-edge)/(edge*(soft-1)));put(l,Math.max(.001,k));if(k<1)put(l-1,-Math.max(.001,k))}
+      if(edge){const k=clamp((d-edge)/(edge*(soft-1)));put(l,Math.max(.001,k));if(k<1)put(l-1,1)}
       else put(l,d>far*.86?Math.max(.001,1-(d-far*.86)/(far*.14)):1);
     }
     meshes.forEach((o,l)=>{const n=count[l];o.count=n;o.visible=n>0;if(!n)return;const a=o.instanceMatrix,c=o.instanceColor!;a.clearUpdateRanges();a.addUpdateRange(0,n*16);a.needsUpdate=true;if(tint){c.clearUpdateRanges();c.addUpdateRange(0,n*3);c.needsUpdate=true}});
@@ -341,7 +343,7 @@ async function dressing(scenery:Scenery,small:boolean){
 }
 const ranges:Record<string,number>={shell:26,star:26,flops:30,weed:42,bucket:45,tuft:75,bloom:75,stone:120,shrub:420,crag:420,tree:420};
 export class Wares {
-  skins:Skins={coat:{value:null},relief:{value:null}};paint!:T.ShaderMaterial;cast!:T.ShaderMaterial;earth!:T.ShaderMaterial;front!:T.ShaderMaterial;stock:Stock[]=[];arrive={value:0};settle={value:0};gone=false;scenery:Scenery;light:CityLight;small:boolean;fine:boolean;group=new T.Group();over?:T.Group;
+  skins:Skins={coat:{value:null},relief:{value:null}};paint!:T.ShaderMaterial;cast!:T.ShaderMaterial;earth!:T.ShaderMaterial;front!:T.ShaderMaterial;stock:Stock[]=[];arrive={value:0};glaze={value:0};settle={value:0};gone=false;scenery:Scenery;light:CityLight;small:boolean;fine:boolean;group=new T.Group();coats:{was:T.ShaderMaterial;now:T.ShaderMaterial;on:{value:number};over:T.Group}[]=[];
   water:T.Mesh;
   // The open sea, from the moment it stands up in waves.
   sea?:Sea;
@@ -366,25 +368,34 @@ export class Wares {
     const u={...light,...skins},def=soft(this.fine);
     this.paint=new T.ShaderMaterial({uniforms:u,defines:{...def,CITY:1},vertexShader:at,fragmentShader:surfaceOf,side:T.DoubleSide,alphaToCoverage:true});
     this.cast=new T.ShaderMaterial({uniforms:u,vertexShader:at,fragmentShader:shadowOf,side:T.DoubleSide,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1.4,polygonOffsetUnits:2});
-    this.earth=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive,settle:this.settle},defines:{...def,CITY:1,DRESSED:1,EARTH:1},vertexShader:vertex,fragmentShader:shader(facade.replace("void dress(","void plainly(").replace(/#else\n#ifdef GLASS/,land+"\n#else\n#ifdef GLASS")),side:T.DoubleSide});
-    this.front=new T.ShaderMaterial({uniforms:{...u,arrive:this.arrive,broken:this.broken},defines:{...def,CITY:1,DRESSED:1,GLASS:1},vertexShader:vertex,fragmentShader:shader(facade.replace(/\/\/ A shop from far off[\s\S]*?(?=#endif)/,()=>`uniform vec4 broken[${PANES}];
-`+shops).replace("base=vec3(0.);rough=.04;extra=shopfront(",()=>gap+"base=vec3(0.);extra=shopfront(").replace("  #ifdef SOFT\n    // Rain draws",()=>worn+"  #ifdef SOFT\n    // Rain draws").replace("vec3 q=rim.x>-1.?n:face,t=",()=>`if(arrive<${holes})discard;\n  vec3 q=rim.x>-1.?n:face,t=`)),side:T.DoubleSide});
-    const calm=this.water.material as T.ShaderMaterial;calm.uniforms.swimmers={value:Array.from({length:swimmers*2},()=>new T.Vector4())};
-    const clear=new T.ShaderMaterial({uniforms:calm.uniforms,defines:calm.defines,vertexShader:stand,transparent:true,fragmentShader:deepsea});
-    calm.uniforms.ripples={value:ripples()};const far=net(small);await ready(new T.Mesh(far,clear));if(this.gone)return;this.water.material=clear;calm.dispose();this.water.geometry.dispose();this.water.geometry=far;this.sea=new Sea(small);
-    const waves=this.roll();await ready(waves.children[0]);if(this.gone)return;this.water.add(waves);clear.uniforms.rolled.value=1;
+    this.earth=new T.ShaderMaterial({uniforms:{...u,settle:this.settle},defines:{...def,CITY:1,DRESSED:1,EARTH:1},vertexShader:vertex,fragmentShader:shader(facade.replace("void dress(","void plainly(").replace(/#else\n#ifdef GLASS/,land+"\n#else\n#ifdef GLASS")),side:T.DoubleSide});
+    this.front=new T.ShaderMaterial({uniforms:{...u,broken:this.broken},defines:{...def,CITY:1,DRESSED:1,GLASS:1},vertexShader:vertex,fragmentShader:shader(facade.replace(/\/\/ A shop from far off[\s\S]*?(?=#endif)/,()=>`uniform vec4 broken[${PANES}];
+`+shops).replace("base=vec3(0.);rough=.04;extra=shopfront(",()=>gap+"base=vec3(0.);extra=shopfront(").replace("  #ifdef SOFT\n    // Rain draws",()=>worn+"  #ifdef SOFT\n    // Rain draws")),side:T.DoubleSide});
+    // Laid over the plain city like a coat of paint that dries, so no dot of it shows. Once it is dry the plain one goes.
+    for(const [m,on] of [[this.earth,this.arrive],[this.front,this.glaze]] as const){m.uniforms.arrive=on;m.fragmentShader=m.fragmentShader.replace("spot),alpha);",()=>"spot),arrive);");Object.assign(m,{transparent:true,forceSinglePass:true,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor})}
+    // Seen from the beach the sea comes first. In the streets it can wait.
+    const beach=this.light.subject.value.x>66;if(beach)await this.tide(ready);if(this.gone)return;
     const kinds=await unpack(data),have=new Set<number>();await pause();
     const extra=await dressing(scenery,small);await pause();
     for(const kind of new Set(extra.map(b=>b.kind)))if(kinds.has(kind)){this.field(kind as PropKind,extra.filter(b=>b.kind===kind),kinds.get(kind)!.shape);await pause()}
     if(this.gone)return;const waiting:{f:Field;s:Stock;k:Kind}[]=[];
     for(const f of scenery.fields){const k=kinds.get(f.kind);if(!k)continue;const s=new Stock(k.shape,k.solids,f,this.paint,this.cast,small);this.stock.push(s);this.group.add(...s.meshes);for(const o of s.meshes)scenery.moving.push(o as unknown as Caster);waiting.push({f,s,k});if(waiting.length%6===5){await pause();if(this.gone)return}}
-    let first=true;
-    for(const l of urgent){
-      const [a,b]=await Promise.all([picture(files[shelf[l]+size+".color"],2),picture(files[shelf[l]+size+".relief"],2)]);if(this.gone)return;await press.add(a,b,skins.coat.value,skins.relief.value,l);if(this.gone)return;have.add(l);
-      if(first){first=false;await ready(this.every(waiting[0].k.solids[0]));if(this.gone)return}
+    // The shaders of the ground and the fronts take longest, so they are made while the pictures travel. The next few pictures are always on the road.
+    const coats=[this.coat(scenery.earth,this.earth,this.arrive,ready),this.coat(scenery.paint,this.front,this.glaze,ready)],order=urgent(beach),load=(l:number)=>{const p=Promise.all([picture(files[shelf[l]+size+".color"],2),picture(files[shelf[l]+size+".relief"],2)]);p.catch(()=>{});return p},road:ReturnType<typeof load>[]=[];
+    for(const [i,l] of order.entries()){
+      while(road.length<4&&i+road.length<order.length)road.push(load(order[i+road.length]));
+      const [a,b]=await road.shift()!;if(this.gone)return;await press.add(a,b,skins.coat.value,skins.relief.value,l);if(this.gone)return;have.add(l);
+      if(!i){await ready(this.every(waiting[0].k.solids[0]));if(this.gone)return}
       for(const w of waiting)if(!w.f.ware&&[...w.k.of].every(i=>have.has(i))){w.f.ware=w.s;w.s.due=true;this.shadow(w.f,w.k);dirty()}
-      if(have.has(0)&&have.has(1)&&have.has(2)&&have.has(3)&&have.has(4)&&have.has(5)&&have.has(7)&&have.has(10)&&have.has(14)&&have.has(23)&&!this.over)await this.ground(ready);
+      for(const [k,need] of [soils,faces].entries())if(need.includes(l)&&need.every(i=>have.has(i)))void coats[k].then(lay=>lay?.());
     }
+    if(!beach)await this.tide(ready);
+  }
+  private async tide(ready:(root:T.Object3D)=>Promise<void>){
+    const calm=this.water.material as T.ShaderMaterial;calm.uniforms.swimmers={value:Array.from({length:swimmers*2},()=>new T.Vector4())};
+    const clear=new T.ShaderMaterial({uniforms:calm.uniforms,defines:calm.defines,vertexShader:stand,transparent:true,fragmentShader:deepsea});
+    calm.uniforms.ripples={value:ripples()};const far=net(this.small);await ready(new T.Mesh(far,clear));if(this.gone)return;this.water.material=clear;calm.dispose();this.water.geometry.dispose();this.water.geometry=far;this.sea=new Sea(this.small);
+    const waves=this.roll();await ready(waves.children[0]);if(this.gone)return;this.water.add(waves);clear.uniforms.rolled.value=1;
   }
   // One of each way these paints are ever drawn, so no shader is made on the first step.
   private every(g:T.BufferGeometry){
@@ -397,13 +408,10 @@ export class Wares {
     f.cast.geometry=k.solids[2];(f.cast as T.InstancedMesh).material=this.cast;(f.cast as unknown as Caster).shade=this.cast;
     f.list.forEach((p,i)=>{if(!this.scenery.hid.has(p))f.cast.setMatrixAt(i,m.fromArray(deep,i*16))});f.cast.instanceMatrix.needsUpdate=true;
   }
-  private async ground(ready:(root:T.Object3D)=>Promise<void>){
-    const {scenery}=this,over=this.over=new T.Group();
-    for(const [was,now] of [[scenery.earth,this.earth],[scenery.paint,this.front]] as const){
-      const old=(scenery.chunks as T.Mesh[]).filter(o=>o.material===was);if(!old.length)continue;await ready(new T.Mesh(old[0].geometry,now));if(this.gone)return;
-      for(const o of old){const n=new T.Mesh(o.geometry,now);n.matrixAutoUpdate=false;n.matrix.copy(o.matrix);n.matrixWorldNeedsUpdate=true;n.renderOrder=1;over.add(n)}
-    }
-    scenery.group.add(over);
+  // One coat of the finer city, ready to be laid.
+  private async coat(was:T.ShaderMaterial,now:T.ShaderMaterial,on:{value:number},ready:(root:T.Object3D)=>Promise<void>){
+    const {scenery}=this,old=(scenery.chunks as T.Mesh[]).filter(o=>o.material===was);if(!old.length)return;await ready(new T.Mesh(old[0].geometry,now));if(this.gone)return;
+    return ()=>{const over=new T.Group();for(const o of old){const n=new T.Mesh(o.geometry,now);n.matrixAutoUpdate=false;n.matrix.copy(o.matrix);n.matrixWorldNeedsUpdate=true;n.renderOrder=-3;over.add(n)}scenery.group.add(over);this.coats.push({was,now,on,over})};
   }
   // The last few panes that were driven into stay out, and their glass lies on the pavement until nobody is near.
   shatter(e:{x:number;y:number;z:number;force:number;yaw?:number},floor:(x:number,z:number)=>number){
@@ -430,9 +438,12 @@ export class Wares {
   // A little further every frame, and the plain shapes go once nothing of them shows.
   ease(dt:number,near:{x:number;z:number}){
     if(this.shards?.visible){let left=false;for(const b of this.broken.value)if(b.w){if(Math.hypot(b.x-near.x,b.z-near.z)>150)b.w=0;else left=true}this.shards.visible=left}
-    for(const s of this.stock)if(s.due&&s.swap<1)s.swap=Math.min(1,s.swap+dt*1.4);
-    if(this.over?.parent&&this.arrive.value<1){this.arrive.value=Math.min(1,this.arrive.value+dt*.9);if(this.arrive.value>=1){const {scenery}=this;for(const o of scenery.chunks as T.Mesh[])o.material=o.material===scenery.earth?this.earth:this.front;scenery.earth=this.earth;scenery.paint=this.front;this.over.removeFromParent()}}
-    else if(this.arrive.value>=1&&this.settle.value<1)this.settle.value=Math.min(1,this.settle.value+dt/15);
+    for(const s of this.stock)if(s.due&&s.swap<2)s.swap=Math.min(2,s.swap+dt*2);
+    for(const c of this.coats){
+      if(c.on.value>=1)continue;if((c.on.value=Math.min(1,c.on.value+dt*.8))<1)continue;
+      const {scenery}=this;Object.assign(c.now,{transparent:false,blending:T.NoBlending});for(const o of scenery.chunks as T.Mesh[])if(o.material===c.was)o.material=c.now;if(scenery.earth===c.was)scenery.earth=c.now;if(scenery.paint===c.was)scenery.paint=c.now;c.over.removeFromParent();
+    }
+    if(this.arrive.value>=1&&this.settle.value<1)this.settle.value=Math.min(1,this.settle.value+dt/15);
   }
   dispose(){this.gone=true;this.skins.coat.value?.dispose();this.skins.relief.value?.dispose();this.earth?.dispose();this.front?.dispose()}
 }

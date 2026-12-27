@@ -148,7 +148,7 @@ export class Scenery {
         if(l.kind!==f.kind||n>=most)continue;const i=f.list.indexOf(l.at);if(i<0)continue;const mid=f.tall*.4*Math.min(1,Math.abs(l.tilt)*2);
         at(l.x,l.y+mid*(1-Math.min(1,Math.abs(Math.cos(l.tilt))))*.3,l.z,l.tilt,l.yaw+(spin.get(l.at)??0),0,cm*l.size).toArray(to,n*16);tint?.set(f.ink.subarray(i*3,i*3+3),n*3);n++;
       }
-      f.ware?.sort(to,tint,n,x,z);if(f.ware&&f.ware.swap>=1)n=0;
+      f.ware?.sort(to,tint,n,x,z);const left=2-(f.ware?.swap??0);if(left<=0)n=0;else if(left<1)for(let i=0;i<n;i++)to[i*16+3]=1-left;
       f.seen.count=n;f.seen.visible=n>0;
       if(n){const a=f.seen.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(0,n*16);a.needsUpdate=true;const c=f.seen.instanceColor;if(c&&tint){c.clearUpdateRanges();c.addUpdateRange(0,n*3);c.needsUpdate=true}}
     }

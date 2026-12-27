@@ -189,8 +189,8 @@ export class Scene {
     this.shadows.draw(this.scene,focus,ahead,room?indoors!.casters:this.scenery.still,this.casters(),this.version,this.level,h.y,room?indoors!.open?30:13:0);
     this.vehicles.reflect(r,this.scene,this.vehicles.stand(focus),[this.people.group,this.air.mesh,...this.guide?[this.guide.marks]:[]],!room&&this.level<3&&(!this.small||this.level<2),this.light.direct);
     if(room&&this.light.direct.value<.5)indoors!.glass.draw(r,this.scene,this.eye,this.w,this.h);
-    if(this.light.direct.value>.5){r.setRenderTarget(null);r.render(this.scene,this.eye)}
-    else{this.light.blend.value=this.level>1?.5:.03;l.occlude=this.level<2?1:0;this.cinema.render(this.scene,this.eye,this.w,this.h,l,this.level>3?0:this.level>1?Math.min(2,this.samples):this.samples,this.time)}
+    const many=this.level>3?1:Math.min(this.level>1?2:4,this.samples);this.light.grit.value=this.light.direct.value>.5?1:1/Math.max(1,many);if(this.light.direct.value>.5){r.setRenderTarget(null);r.render(this.scene,this.eye)}
+    else{this.light.blend.value=this.level>1?.5:.03;l.occlude=this.level<2?1:0;this.cinema.render(this.scene,this.eye,this.w,this.h,l,many>1?many:0,this.time)}
     // Words and the map go on last, where no glow or sun can wash them out.
     r.autoClear=false;r.setRenderTarget(null);r.render(this.chart.up<.01?this.talk.scene:this.chart.scene,this.eye);r.autoClear=true;
   }

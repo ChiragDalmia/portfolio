@@ -240,8 +240,10 @@ void main(){
   #endif
   gl_FragColor=vec4(1.);
 }`;
-// A screen of holes, for whatever thins out in front of the lens.
+// One grain for each dot, for whatever thins out in front of the lens.
 export const holes="fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))";
+// How much of a dot to cover so that this much of a thing is left. Where a dot is made of several samples most of the fade is in those, and the grain only fills the steps between them.
+export const thin=`uniform float grit;float thin(float keep){float a=keep+(${holes}-.5)*grit;if(keep<1.&&a<.5*grit)discard;return keep<1.?min(1.,a):1.;}`;
 export const shader=(city="")=>`
 varying vec3 pigment;
 #ifndef CITY
@@ -258,6 +260,7 @@ ${common}
 uniform vec4 lamps[${LAMPS}];uniform vec3 lamp;
 #if defined(SWAY)||defined(PROP)
   uniform vec4 subject;varying float gone;
+  ${thin}
 #endif
 #if defined(SWAY)&&defined(CITY)
   #define CARDS
@@ -269,21 +272,21 @@ void main(){
   float dist=length(away),night=1.-sun,open=1.,alpha=1.;
   vec3 v=away/dist,spot=away+cameraPosition,dx=dFdx(away),dy=dFdy(away),face=normalize(cross(dx,dy)),low=skyLow,extra=vec3(0.),pool=extra;
   #if defined(SWAY)||defined(PROP)
-    if(gone>${holes})discard;
-    vec3 sight=subject.xyz-cameraPosition;
-    float along=dot(away,sight)/dot(sight,sight),off=length(away-sight*along);
+    // Height hardly counts for whatever stands upright, so a post goes as a whole and leaves no top in the air.
+    vec3 way=vec3(1.,rim.x>-1.&&kind>7.5&&kind<8.5?1.:.1,1.),sight=(subject.xyz-cameraPosition)*way,lie=away*way;
+    float along=dot(lie,sight)/dot(sight,sight),off=length(lie-sight*along);
   #endif
   #ifdef PROP
     // A parasol never comes between the lens and the player.
-    if(max(1.-smoothstep(1.4,2.8,dist),(1.-smoothstep(.7,1.5,off))*.9*step(along,.88)*step(0.,along))*subject.w>${holes})discard;
+    alpha=thin(1.-max(gone,max(1.-smoothstep(1.1,1.7,dist),(1.-smoothstep(.75,1.15,off))*step(along,.88)*step(0.,along))*subject.w));
   #endif
   #if defined(SWAY)&&!defined(GRASS)
     // Leaves in front of the lens, or between it and the player, thin out.
-    if(max(1.-smoothstep(2.2,4.4,dist),(1.-smoothstep(.8,2.1,off))*.86*step(along,.93)*step(0.,along))*subject.w>${holes})discard;
+    alpha=thin(1.-max(gone,max(1.-smoothstep(1.8,3.,dist),(1.-smoothstep(.8,1.5,off))*step(along,.93)*step(0.,along))*subject.w));
     #ifdef CARDS
       if(rim.x>-1.){
         float a=cutout(rim,sprig,step(.7,leaf.x));
-        alpha=clamp((a-.5)/max(fwidth(a),.001)+.5,0.,1.);
+        alpha=min(alpha,clamp((a-.5)/max(fwidth(a),.001)+.5,0.,1.));
         if(alpha<blend)discard;
       }
     #endif
@@ -297,7 +300,7 @@ void main(){
   #endif
   vec3 base=pigment;
   #ifdef CARDS
-    if(rim.x>-1.)base*=leaf.x>.7?.75+.4*rim.y:.55+.9*texture2D(sprig,rim).g;
+    if(rim.x>-1.)base*=leaf.x>.7?vec3(.75+.4*rim.y):(.75+1.1*texture2D(sprig,rim).g)*vec3(1.15,1.05,.7);
   #endif
   float rough=make.z,metal=make.w;
   #ifdef COAT
