@@ -86,7 +86,7 @@ export class Talk {
       const age=now-b.born;toward.copy(b.at);toward.y+=b.drift*Math.sqrt(age);toward.project(eye);
       if(b.rank<2&&now>=b.due){b.due=now+.2;b.shut=this.walled(world,eye.position,b.at)}
       // Whoever has left the picture takes their words along.
-      if(!b.hold&&b.who&&(Math.abs(toward.x)>1.04||toward.y<-1||this.mute))b.shut=true;b.dim+=(((b.rank||b===chat)&&!b.shut?1:0)-b.dim)*(age<.05&&b.shut?1:ease);if(b.dim<.02){m.visible=false;continue}
+      if(b.who&&(this.mute||!b.hold&&(Math.abs(toward.x)>1.04||toward.y<-1)))b.shut=true;b.dim+=(((b.rank||b===chat)&&!b.shut?1:0)-b.dim)*(age<.05&&b.shut?1:ease);if(b.dim<.02){m.visible=false;continue}
       const ahead=toward.z<1,d=Math.max(1.5,b.at.distanceTo(eye.position));
       // What he could not make out from there is not written at all.
       if(!b.hold&&(!ahead||d>(b.who&&b.rank<2?24:60))){m.visible=false;continue}

@@ -32,12 +32,15 @@ const plays={
   valet(h){
     h.b.board(h.g.cars.filter(c=>!c.driver&&!c.sunk&&specs[c.model].kind==="car"&&gap(c,h.g.hero)<140&&!c.keep).sort((a,b)=>gap(a,h.g.hero)-gap(b,h.g.hero))[0].id);const car=()=>h.m.go("purple");
     run(h,car,()=>h.m.step===1,200,to=>{const d=gap(to,h.g.hero),c=h.b.steer(to,{near:.5});return d<34?{...c,y:-1*(speed(h.g.riding)>1)}:c});
-    h.b.off();h.b.board("purple");run(h,()=>({x:61,z:-196}),()=>!h.m.now,170,{fast:false,near:5});
+    h.b.off();h.b.board("purple");run(h,()=>({x:35,z:-187}),()=>!h.m.now,170,{fast:false,near:5});
+    // She stands where he stops, and the meter that said how nervous the valet was has gone with him.
+    assert.ok(gap(h.g.hero,h.m.who("gupta"))<14&&speed(h.g.riding)<2,"she was not there");
   },
   leap(h){
     const {b,g}=h,to=(x,z,done,seconds,v=9)=>run(h,()=>({x,z}),done,seconds,p=>{b.path=[p];b.due=Infinity;b.for=p.x+","+p.z;const c=b.steer(p,{near:.5});return speed(g.riding)>v?{...c,y:-1,sprint:false}:{...c,sprint:false}});b.board("leap-bike");
-    to(-123,268.6,()=>g.hero.x>-127,30,12);to(-123,284,()=>g.hero.z>281,20,6);to(-172,298,()=>g.hero.x<-168,30);to(-150,298,()=>g.hero.x>-160,30);
-    const end=g.time+20;while(h.m.now&&g.time<end){b.path=[{x:-60,z:298}];b.due=Infinity;b.for="-60,298";const c=b.steer({x:-60,z:298,stop:false},{near:.5});b.step(g.riding.ground?{...c,y:1}:{y:1})}
+    to(-123,268.6,()=>g.hero.x>-127,30,12);to(-121,292,()=>g.hero.z>286,20,6);to(-129,304,()=>gap(g.hero,{x:-129,z:304})<7,20,6);
+    let bang=0;const end=g.time+20,far={x:-218,z:254};while(h.m.now&&g.time<end){b.path=[far];b.due=Infinity;b.for="-218,254";const c=b.steer({...far,stop:false},{near:.5});b.step(g.riding.ground?{...c,y:1}:{y:1});if(!g.riding.ground)for(const e of g.events)if(e.kind==="crash")bang=Math.max(bang,e.force)}
+    assert.ok(bang<.1&&gap(g.hero,far)<34&&g.hero.y<4,"he hit something or came down elsewhere: "+[bang,g.hero.x,g.hero.y,g.hero.z].map(n=>n.toFixed(1)));
   },
   buoys(h){h.b.board("boat");
     // A hull slides on the way it was going, so the wheel looks at that as well. Too close and going past: straight on for a bit, and round again.
@@ -60,7 +63,9 @@ for(const gig of gigs)test(gig.title+" can be won with the buttons a visitor has
 const fail=h=>{for(let t=0;t<400&&h.m.now;t+=dt){if(t>70&&t-dt<=70){const p=h.g.hero,far=[[-240,440],[60,-440]].sort((a,b)=>gap(p,{x:b[0],z:b[1]})-gap(p,{x:a[0],z:a[1]}))[0];if(p.ride)h.g.leave();Object.assign(p,{x:far[0],z:far[1],y:h.g.world.floor(...far,9),vx:0,vz:0,state:"foot"})}h.b.step()}h.b.step()};
 for(const gig of gigs)test(gig.title+" lost to somebody who walks away gives him the same button for another go",()=>{
   const h=open(gig.id);h.take();fail(h);if(h.m.now){assert.fail(gig.id+" never ends for somebody who walked away: "+h.town.todo)}
-  assert.ok(h.log.kinds.includes("fail:"+gig.id));assert.equal(h.g.cash,0);assert.equal(h.g.hero.stun,0);assert.ok(h.town.note.text.length<70);assert.equal(h.town.status.retry,gig.title);assert.equal(h.g.prompt.text,"Try again");
+  assert.ok(h.log.kinds.includes("fail:"+gig.id));assert.equal(h.g.cash,0);assert.equal(h.g.hero.stun,0);assert.ok(h.town.note.text.length<70);assert.equal(h.town.status.retry,gig.title);
+  // Whoever still stands beside the one who hands it out can ask again. A few steps on it is the same button.
+  if(h.g.prompt.text!=="Try again"){assert.equal(h.g.prompt.text,gig.ask);h.g.hero.x-=14;h.b.step()}assert.equal(h.g.prompt.text,"Try again");
   h.b.tap("act");assert.equal(h.m.now,gig);assert.ok(h.log.kinds.includes("start:retry"));assert.ok(gap(h.g.hero,{x:gig.at[0],z:gig.at[1]})<2);
   // Dropping it leaves nothing behind but the offer.
   h.m.drop();h.b.wait(1);assert.deepEqual([h.m.now,h.m.chasers.length,h.town.menu],[undefined,0,undefined]);assert.match(h.g.prompt?.text??"",new RegExp("^"+gig.ask));const {x}=h.g.hero;h.b.view=0;for(let i=0;i<60;i++)h.b.step({x:1});assert.ok(Math.abs(h.g.hero.x-x)>1,"he cannot walk away");

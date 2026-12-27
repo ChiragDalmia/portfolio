@@ -1,6 +1,6 @@
 import type { Game } from "./game.ts";
 import { finish,start } from "./games.ts";
-import { gigs,type Mission,type Missions,type Place } from "./missions.ts";
+import { gigs,residents,type Mission,type Missions,type Place } from "./missions.ts";
 import { abreast,ahead,drive,lap,length,lift,type Line } from "./race.ts";
 import { specs,speed } from "./ride.ts";
 import { angle,clamp,mix,type Point } from "./spatial.ts";
@@ -62,11 +62,14 @@ const sprint:Mission={id:"sprint",title:"Flat out",who:"skeet",icon:"flag",ask:"
   ],
   leave(m){const c=m.go("skeet-car");c.goal={x:c.x+Math.sin(c.yaw)*30,z:c.z+Math.cos(c.yaw)*30,v:0};m.go("sprint-loan").loan=false}};
 
+// Where Mrs. Gupta waits for her car: on the drive, outside the school.
+const kerb:Place={x:35,z:-187};
 const valet:Mission={id:"valet",title:"Wrong keys",who:"gupta",icon:"eye",ask:"Talk to Mrs. Gupta",won:"Oh, you are a treasure. Nobody tell Gerald.",pay:280,at:[72,-187.6,1.2],
   text:"A valet has driven off in Mrs. Gupta's purple car by mistake. Follow him without scaring him, and bring it home in one piece.",
   steps:[
     {todo:m=>{const d=gap(m.go("purple"),m.game.hero);return !m.game.riding?"Take something and follow the purple car":d<20?"Hang back. He is nervous":d>110?"Do not lose him":"Follow the purple car"},goal:m=>m.go("purple"),part:m=>m.n.s/m.n.total,
       begin(m,g){
+        const [,,x,z,yaw]=residents.gupta;m.put("gupta",x,z,yaw);
         const line=m.road=way(g,{x:28,z:-150},{x:-252,z:350}),total=length(line);let s=20;for(let k=0;k<120;k+=8){const p=ahead(line,k+10);if(g.flow.hidden(p.x,p.z,150)){s=k+10;break}}
         const c=m.car("purple","sedan",28,-150,0,"#9a6be0");c.driver="valet";lift(g,c,line,s);m.n.s=s;m.n.total=total;m.n.seen=m.n.eye=m.n.far=0;
         m.say("gupta","That young man has my car! The purple one. He thinks it is a guest's.");m.say("gupta","Do not chase him, dear. He panics. See where he parks.");
@@ -79,30 +82,31 @@ const valet:Mission={id:"valet",title:"Wrong keys",who:"gupta",icon:"eye",ask:"T
         if(d<17)m.bark("gupta","Not so close, dear. He keeps looking in the mirror.",12);return n.total-n.s<12;
       }},
     {todo:"Take the purple car",goal:m=>m.go("purple"),
-      begin(m,g){const c=m.go("purple");c.driver="";c.goal=undefined;c.vx*=.2;c.vz*=.2;c.left=g.time;const s=Math.sin(c.yaw),o=Math.cos(c.yaw),p={x:c.x+s*3.1+o*1.9,z:c.z+o*3.1-s*1.9};m.extra("valet","The valet","suit",p.x,p.z,c.yaw+2.4,"shrug");m.say("valet","This is not the Hendersons' car, is it? The keys are in it. I am so sorry.")},
+      begin(m,g){delete m.n.seen;const c=m.go("purple");c.driver="";c.goal=undefined;c.vx*=.2;c.vz*=.2;c.left=g.time;const s=Math.sin(c.yaw),o=Math.cos(c.yaw),p={x:c.x+s*3.1+o*1.9,z:c.z+o*3.1-s*1.9};m.extra("valet","The valet","suit",p.x,p.z,c.yaw+2.4,"shrug");m.say("valet","This is not the Hendersons' car, is it? The keys are in it. I am so sorry.")},
       tick(m,g){if(g.hero.ride==="purple")return true;return m.go("purple").sunk?"The car is in the sea.":gone(m,"Somebody else drove it home.")}},
-    {todo:m=>"Bring it home in one piece. Paint: "+Math.round((m.n.care??1)*100)+"%",goal:()=>({x:61,z:-196}),
-      begin(m){m.n.care=1;m.say("gupta","Mind the paint. I will be counting.")},
+    {todo:m=>"Stop beside Mrs. Gupta on Flamingo Drive. Paint: "+Math.round((m.n.care??1)*100)+"%",goal:()=>kerb,
+      begin(m){m.n.care=1;m.put("gupta",41.4,-187,-Math.PI/2,"wave");m.say("gupta","Mind the paint. I will be counting.")},
       tick(m,g,dt){
         const c=m.go("purple");for(const e of g.events)if(e.kind==="crash"&&gap(e,c)<4&&e.force>.12){m.n.care=Math.max(0,m.n.care-e.force*.4);m.bark("gupta","I heard that, dear.",9)}
         if(c.sunk)return "The car is in the sea.";if(m.n.care<=.2)return "That was not one piece.";m.n.out=g.hero.ride==="purple"?0:(m.n.out??0)+dt;if(m.n.out>25)return "You left it in the street.";
-        return g.hero.ride==="purple"&&gap(c,{x:61,z:-196})<12&&speed(c)<7;
+        return g.hero.ride==="purple"&&gap(c,kerb)<9&&speed(c)<1.5;
       }},
   ],
   leave(m,g){const c=g.vehicle("purple");if(c){c.loan=false;c.goal=undefined;if(c.driver==="valet")c.driver="npc"}}};
 
 // Up the long ramp and along the roof. From the street the way in is the foot of it.
-const up=(g:Game):Place=>g.hero.y<2?{x:-188,z:268.6}:g.hero.z<276&&g.hero.x<-124?{x:-121,z:268.6,y:12}:{x:-160,z:297,y:12};
+const back:Place={x:-129,z:304,y:12},lip:Place={x:-166,z:284,y:12};
+const up=(g:Game):Place=>g.hero.y<2?{x:-188,z:268.6}:g.hero.z<276&&g.hero.x<-124?{x:-121,z:268.6,y:12}:back;
 const leap:Mission={id:"leap",title:"Off the roof",who:"moxie",icon:"jump",ask:"Try the roof jump",won:"DUDE. You flew. I am telling everyone it was me.",pay:260,at:[-191.4,262,0],
-  text:"Moxie has painted a ramp on the roof of the car park. Ride up, hit it flat out and clear "+clears+" metres.",
+  text:"Moxie has painted a ramp on the roof of the car park. Ride up, hit it flat out and clear "+clears+" metres to the empty lot.",
   steps:[
     {todo:m=>wheels(m.game)?"Ride up the long ramp to the roof":"Take the pink bike",goal:m=>wheels(m.game)?up(m.game):m.go("leap-bike"),
-      begin(m){m.lend("leap-bike");m.say("moxie","You found it! Bike's yours. Ramp's on the roof, far corner.")},
+      begin(m){m.lend("leap-bike");m.say("moxie","You found it! Bike's yours. Ramp's on the roof. It points at an empty lot.")},
       tick:(m,g)=>g.riding&&g.hero.y>11&&g.hero.z>278||gone(m,"The light has gone.")},
-    {todo:"Hit the ramp flat out. Clear "+clears+" metres",goal:m=>m.game.hero.y>10?{x:-127,z:298,y:12}:up(m.game),uses:["air"],
+    {todo:"Hit the ramp flat out. Clear "+clears+" metres",goal:m=>m.game.hero.y<10?up(m.game):m.n.back?lip:back,uses:["air"],
       begin(m,g){m.n.from=g.time;m.n.best=0;m.say("moxie","All the way back. Then all the way open. Do NOT look down.")},
       tick(m,g){
-        const {last}=m.town.games,h=g.hero;if(last.id==="air"&&last.at>m.n.from){m.n.from=last.at;if(last.score>=clears)return true;m.n.best=Math.max(m.n.best,last.score);m.bark("moxie",last.score+" metres. I have dropped sandwiches further. Again!",1)}
+        const {last}=m.town.games,h=g.hero;m.n.back=h.y>10&&(m.n.back||gap(h,back)<9)?1:0;if(last.id==="air"&&last.at>m.n.from){m.n.from=last.at;if(last.score>=clears)return true;m.n.best=Math.max(m.n.best,last.score);m.bark("moxie",last.score+" metres. I have dropped sandwiches further. Again!",1)}
         if(!g.riding&&m.time>40&&h.y<8&&(m.n.out=(m.n.out??0)+1/60)>30)return "Moxie went for a swim.";
       }},
   ],leave(m){m.go("leap-bike").loan=false}};

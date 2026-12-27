@@ -163,7 +163,7 @@ export function plan(works:Work[]=[]):Plan{
   // The car park downtown: one long ramp to the roof, and a way off it.
   const deckY=12;
   raise("parking",-146,290,60,34,deckY-street,0,"#c9b8a2","Park It");block("ramp",-156,268.6,9,61,Math.PI/2,0,(street+deckY)/2,deckY-street);block("deck",-119.8,268.6,12,9,0,deckY-1,deckY);
-  kicker(-125,298,Math.PI/2,8,10,3,deckY);hold(-146,284,36);spot("parking",-160,292,Math.PI/2,deckY);
+  kicker(-166,284,-2.1,8,10,3,deckY);hold(-146,284,36);spot("parking",-160,292,Math.PI/2,deckY);
   // Lights where the streets meet, each facing the lane it stops.
   for(const j of junctions(tracks))if(j.arms.length>2)for(const a of j.arms){
     if(a.t.way.kind==="bridge")continue;
@@ -313,7 +313,7 @@ export function plan(works:Work[]=[]):Plan{
   car("plane",330,173,-Math.PI/2,"#ffb52e",{id:"wings",y:0});car("launch",341,164,0,"#f4efe2",{y:0});
   car("plane",478,-104,0,"#9a6be0",{id:"trainer-plane"});car("racer",466,-86,0,"#3a6fd0");car("bmx",62,-300,.4);car("bmx",61,-298,.6);car("bmx",-98,-60,.3);car("moto",-250,416,.5,"#24304a");car("cart",120,300,.2);
   car("bus",-300,356.5+10,Math.PI/2,"#ff8a3c");car("moto",park.x+8,park.z+34,2,"#ff7fa5");car("bmx",park.x-6,park.z+35,3);car("buggy",96,-120,.2,"#ff8a3c");car("moto",-97.4,34,.2,"#9a6be0");car("buggy",416,24,2.2,"#f4efe2");
-  car("comet",-160,292,Math.PI/2,"#3a6fd0",{y:deckY});car("camper",72,-398,.62,"#33a7a0");
+  car("comet",-140,279,Math.PI/2,"#3a6fd0",{y:deckY});car("camper",72,-398,.62,"#33a7a0");
 
   // What the people who give out work have ready for him.
   for(const [id,model,x,z,yaw,color] of [["khan-car","convertible",-111,342.3,Math.PI/2,"#33a7a0"],["skeet-car","coupe",39.7,-460,0,"#ff7fa5"],["sprint-loan","comet",39.7,-487,0,"#ffc22e"],["leap-bike","moto",-190,272,Math.PI/2,"#ff7fa5"],

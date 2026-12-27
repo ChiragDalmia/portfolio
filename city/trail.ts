@@ -38,10 +38,10 @@ function net(plan:Plan):Net{
   const made={at,links};nets.set(plan,made);return made;
 }
 // A road up the hill or underfoot is further than it looks, and nobody steps off the side of a bridge.
-const entry=(plan:Plan,p:Spot)=>{
+const entry=(plan:Plan,p:Spot,dry=false)=>{
   let best={t:plan.tracks[0],s:0,d:Infinity},least=Infinity;
   for(const t of ways(plan)){
-    const n=nearestAlong(t,p,least);if(n.d>=least)continue;const bridge=t.way.kind==="bridge",gap=(y:number)=>p.y===undefined?0:Math.max(0,Math.abs(y-p.y)-1.8);let s=n.s,k=n.d+gap(along(t,s).y)*4;
+    if(dry&&t.way.id==="sand")continue;const n=nearestAlong(t,p,least);if(n.d>=least)continue;const bridge=t.way.kind==="bridge",gap=(y:number)=>p.y===undefined?0:Math.max(0,Math.abs(y-p.y)-1.8);let s=n.s,k=n.d+gap(along(t,s).y)*4;
     if(bridge&&(gap(along(t,s).y)||n.d>(p.y===undefined?t.way.width/2+1:24)))k+=500;
     if(t.way.kind==="hill"&&p.y!==undefined)for(let i=0;i<t.n;i++){const c=Math.hypot(t.x[i]-p.x,t.z[i]-p.z)+gap(t.y[i])*4;if(c<k-2){k=c;s=t.s[i]}}
     if(k<least){least=k;const c=along(t,s);best={t,s,d:Math.hypot(c.x-p.x,c.z-p.z)}}
@@ -195,7 +195,9 @@ export class Trail {
   past(w:World,h:Spot,a:Point,b:Point){return (Math.hypot(h.x-a.x,h.z-a.z)<1.2||Math.hypot(h.x-b.x,h.z-b.z)<Math.hypot(a.x-b.x,a.z-b.z))&&clear(w,h,b,.5)}
 }
 export function roads(plan:Plan,from:Spot,to:Spot,round=false):Spot[]{
-  work+=100;const straight=Math.hypot(from.x-to.x,from.z-to.z),a=entry(plan,from),b=entry(plan,to);
+  // On wheels the sand is a way only for whoever starts there or has to be there: people lie on it.
+  const dry=!!from.ride,sandy=(p:Spot)=>ways(plan).some(t=>t.way.id==="sand"&&t.length>300&&nearestAlong(t,p,14).d<14),there=dry&&sandy(to);
+  work+=100;const straight=Math.hypot(from.x-to.x,from.z-to.z),a=entry(plan,from,dry&&!there&&!sandy(from)),b=entry(plan,to,dry&&!there);
   if(!round&&(straight<45||a.d+b.d>straight))return [{x:to.x,z:to.z}];
   const {at,links}=net(plan),out:Spot[]=[],shut=(t:Track,s0:number,s1:number)=>from.ride===""&&cut(t,s0,s1);
   const lay=(t:Track,s0:number,s1:number)=>{const n=Math.max(1,Math.round(Math.abs(s1-s0)/6));for(let i=0;i<=n;i++){const p=along(t,s0+(s1-s0)*i/n);out.push({x:p.x,z:p.z,y:p.y})}};
@@ -205,7 +207,7 @@ export function roads(plan:Plan,from:Spot,to:Spot,round=false):Spot[]{
   for(;;){
     let u=-1;for(let i=0;i<cost.length;i++)if(!done.has(i)&&cost[i]<(u<0?Infinity:cost[u]))u=i;
     if(u<0)break;done.add(u);
-    for(const l of links[u])if(cost[u]+l.d<cost[l.b]&&!shut(l.t,l.from,l.to)){cost[l.b]=cost[u]+l.d;via[l.b]=l}
+    for(const l of links[u]){const d=cost[u]+l.d*(dry&&!there&&l.t.way.id==="sand"?9:1);if(d<cost[l.b]&&!shut(l.t,l.from,l.to)){cost[l.b]=d;via[l.b]=l}}
   }
   const end=stop.filter(s=>cost[s.n]<Infinity).reduce<typeof stop[0]|undefined>((m,s)=>m&&cost[m.n]+m.d<=cost[s.n]+s.d?m:s,undefined);
   if(a.t===b.t&&!shut(a.t,a.s,b.s)&&Math.abs(a.s-b.s)<=(end?cost[end.n]+end.d:Infinity))lay(a.t,a.s,b.s);

@@ -16,7 +16,7 @@ import { golden,Sky } from "./sky.ts";
 import { clamp,type Point } from "./spatial.ts";
 import { Trade } from "./trade.ts";
 
-// Somewhere E does something. With `ride` it also works from the driving seat, once the wheels have all but stopped. With `now` it always works.
+// Somewhere E does something. With `ride` it also works from the driving seat, once the wheels have all but stopped. With `now` it works anywhere, after everything that is really beside him.
 export type Spot=Point&{y?:number;r:number;text:string;go:()=>void;ride?:boolean;now?:boolean};
 // Everything the glass has to show, as plain values: nobody has to look inside the rules to draw them.
 export type Status={
@@ -34,16 +34,17 @@ export const deals:[model:string,name:string,price:number,note:string][]=[["moto
 const names:Record<string,string>={moto:"motorbike",bmx:"bike",hatch:"hatchback",jetski:"jet ski",launch:"boat",tug:"tug",comet:"sports car",racer:"race car",cart:"golf cart",gold:"gold car",plane:"plane"};
 export const called=(m:string)=>names[m]??m;
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
-export const looks=["#69727e","#74725b","#86594d","#516489","#8d8c88"];
 // The driving school, the paid work and whatever people say at a desk come a moment after the first picture (school.ts, jobs.ts and desk.ts put themselves here). Until then nobody is taking any or saying a word.
 export const lessons:{open?:(t:Town)=>School}={},labour:{open?:(t:Town)=>Jobs}={},rides:{take?:(t:Town,up:boolean)=>void}={},panels:{open?:(t:Town,kind:Kind|"boat",d?:Door)=>Menu}={};
 const shut={now:false,todo:"",left:-1,clear(){},step(){},spots:()=>[]} as unknown as School,nobody={todo:"",left:-1,done:0,honest:true,step(){},stop(){},spots:()=>[],berth(){}} as unknown as Jobs;
 export class Town {
   plan:Plan;game:Game;missions:Missions;sky:Sky;games:Games;trade:Trade;hired?:Jobs;taught?:School;doors:Door[];huts:Map<string,Hut>;
-  room?:Room;lift?:Lift;menu?:Menu;bowl?:Bowl;owned:string[]=[];kit=new Set<string>();look=0;note?:{text:string;until:number};after?:Point&{kind:Job;until:number};disc=0;tip?:Point&{y:number;i:number};held=false;mute=false;rail:Loose[]=[];spots:Spot[]=[];gift?:{id:string;from:string};change?:Status["change"];had=0;past?:Pick<Save,"doing"|"how">;
+  room?:Room;lift?:Lift;menu?:Menu;bowl?:Bowl;owned:string[]=[];kit=new Set<string>();look=0;note?:{text:string;until:number};after?:Point&{kind:Job;until:number};disc=0;tip?:Point&{y:number;i:number};
+  // A colour he only tries on, and what he has bought and is busy with. That answers true when it is finished.
+  trying?:number;meal?:{what:string;step:()=>boolean};held=false;mute=false;rail:Loose[]=[];spots:Spot[]=[];gift?:{id:string;from:string};change?:Status["change"];had=0;past?:Pick<Save,"doing"|"how">;
   constructor(plan:Plan,save?:Partial<Save>,small=false,huts:Hut[]=[]){
     this.past=save&&{doing:save.doing,how:save.how};this.plan=plan;const g=this.game=new Game(plan,small);this.doors=doors(plan);this.huts=new Map(huts.map(h=>[h.title,h]));this.trade=new Trade(g);
-    this.owned=[...save?.owned??[]];this.kit=new Set(save?.kit??[]);this.look=save?.look??0;this.fit();g.cash=this.had=save?.cash??0;g.parcels=new Set(save?.parcels??[]);
+    this.owned=[...save?.owned??[]];this.kit=new Set(save?.kit??[]);this.look=save?.look??0;this.fit();g.pep=g.time+(save?.pep??0);g.cash=this.had=save?.cash??0;g.parcels=new Set(save?.parcels??[]);
     for(const [id,b] of Object.entries(save?.shops??{}))this.trade.books[id]={...b};
     this.games=new Games(g,{...save?.best});this.missions=new Missions(this,save?.missions);this.sky=new Sky(save?.hour??golden,save?.rain);g.flow.hour=this.sky.hour;g.world.wet=this.sky.air.wet;this.rail=[...this.pins()];g.items.push(...this.rail);
   }
@@ -51,7 +52,7 @@ export class Town {
   site(id:string){return this.doors.find(d=>d.firm===id)}
   tell(text:string,seconds=5.5){this.note={text,until:this.game.time+seconds}}
   open(menu:Menu){this.menu=menu;this.game.busy=true}
-  close(){this.menu=undefined}
+  close(){this.menu=this.trying=undefined}
   // Whatever has to happen out in the city while you stand in a room.
   outside<T>(go:()=>T):T{
     const g=this.game,c=g.city;if(!c)return go();const {world,actors,cars,loose,drops,items,grid}=g;Object.assign(g,c);g.city=undefined;const r=go();
@@ -125,10 +126,10 @@ export class Town {
       for(const [id,words] of [["lift","Take the lift"],["wheels","Look at the keys"],["stairs","Climb to the lamp"],["plane","Borrow the trainer plane"]])if(r.layout.marks[id])out.push({...r.mark(id),r:1.5,text:words,go:()=>{const m=this.desk(d);if(id==="wheels")this.open(m);else m.rows[0].act?.()}});
       return out;
     }
-    const c=g.riding,own=this.missions.spots(),a=this.after;out.push(...own);if(this.missions.busy||this.missions.lost){if(!c)this.ways(out);return out}
+    const c=g.riding,own=this.missions.spots(),a=this.after;out.push(...own);if(this.missions.busy){if(!c)this.ways(out);return out}
     out.push(...this.jobs.spots());
     if(a&&g.time<a.until&&!this.jobs.now)if(a.kind==="courier"&&this.jobs.honest)out.push({x:a.x,z:a.z,r:7,ride:true,text:"Take another run",go:()=>this.jobs.start("courier")});
-    if(panels.open)for(const [id,text,menu] of [["moxie","Talk to Moxie",()=>this.panel("courier")],["nana","Talk to Nana Bolt",()=>this.panel("garage")],["ferro","Talk to Cap Ferro",()=>this.panel("boat")]] as const){const p=g.actor(id);if(p&&p.state==="still"&&!own.some(s=>gap(s,p)<4))out.push({x:p.x,z:p.z,y:p.y,r:2.6,text,go:()=>this.open(menu())})}
+    if(panels.open)for(const [id,text,menu] of [["moxie","Talk to Moxie",()=>this.panel("courier")],["nana","Talk to Nana Bolt",()=>this.panel("garage")],["ferro","Talk to Cap Ferro",()=>this.panel("boat")]] as const){const p=g.actor(id);if(p&&p.state==="still"&&!own.some(s=>!s.now&&gap(s,p)<4))out.push({x:p.x,z:p.z,y:p.y,r:2.6,text,go:()=>this.open(menu())})}
     if(c){if(this.hires(c)&&!this.jobs.now)for(const d of this.doors)if(d.building.style==="deco"&&Math.abs(d.x-h.x)<18&&Math.abs(d.z-h.z)<18)out.push({x:d.x,z:d.z,y:d.y,r:17,ride:true,text:"Pick up a fare",go:()=>this.jobs.start("taxi",d)});return out}
     out.push({x:line.x,z:line.z+2,r:3.2,text:"Bowl five frames",go:()=>this.lane()});
     if(rides.take)for(const [id,text,go] of [["lift","Take the lift down",()=>rides.take!(this,false)],["lamp","Go back down",()=>{this.enter(this.doors.find(d=>d.kind==="light")!);this.stand("stairs")}]] as const)out.push({...g.plan.spots[id],r:1.9,text,go});
@@ -140,9 +141,9 @@ export class Town {
   // An offer that is up stays up while he creeps, so it cannot vanish under his finger.
   prompt(){
     const g=this.game,h=g.hero,had=g.prompt;g.prompt=undefined;this.spots=this.offers();if(this.menu||this.bowl)return;
-    const c=g.riding,any=this.spots.find(s=>s.now);if(any){g.prompt=any;return}
+    const c=g.riding;g.prompt=this.spots.find(s=>s.now);
     if(h.state==="tumble"||h.state==="chute"||c&&speed(c)>(had?6:4)||!c&&h.state!=="foot"&&h.state!=="swim")return;let best:Spot|undefined,cost=Infinity;
-    this.spots.forEach((s,i)=>{const d=gap(s,h);if(c&&!s.ride||d>s.r||s.y!==undefined&&Math.abs(s.y-h.y)>3)return;const k=d+(s.ride?-3:0)+i*.01;if(k<cost){cost=k;best=s}});
+    this.spots.forEach((s,i)=>{const d=gap(s,h);if(s.now||c&&!s.ride||d>s.r||s.y!==undefined&&Math.abs(s.y-h.y)>3)return;const k=d+(s.ride?-3:0)+i*.01;if(k<cost){cost=k;best=s}});
     // The car he was sent to comes before a door or a chat. The one he has just got out of comes after both.
     if(!c){const {goal}=this,v=g.beside(goal);if(v&&(v===goal||g.gap(v,h)+(v.left&&g.time-v.left<8?2:0)<cost))best={x:v.x,z:v.z,r:0,text:this.label(v),go:()=>g.enter(v)}}
     if(best)g.prompt=best;
@@ -190,15 +191,15 @@ export class Town {
     // The press that answered a panel does nothing else.
     if(!press)this.mute=false;else if(this.mute)cmd={...cmd,act:false,jump:false};g.busy=!!this.menu||!!this.bowl;
     if(this.tip&&g.parcels.has(this.tip.i))this.tip=undefined;if(this.note&&g.time>this.note.until)this.note=undefined;
-    this.prompt();const free=!this.menu;
+    this.prompt();if(this.meal?.step())this.meal=undefined;const free=!this.menu;
     // Wedged behind a sofa. Back to the mat.
     if(cmd.reset&&this.room&&free&&!g.riding)Object.assign(g.hero,this.room.at(0,.9),{y:up,vx:0,vy:0,vz:0,state:"foot"});if(this.bowl&&free)this.play(dt,cmd);if(cmd.reset)g.aim=this.jobs.now||this.missions.now?this.goal:undefined;g.step(dt,this.bowl||!free?{...idle,view:cmd.view}:cmd);if(this.bowl)Object.assign(g.hero,{vx:0,vz:0});if(g.events.some(e=>e.what==="current"))this.tell("The current turns here. It is taking you back to the beach.");if(g.events.some(e=>e.what==="wind"))this.tell("Strong wind off the open sea. Nothing gets through it, so turn back.");
     const {missions}=this;missions.update(dt);this.sky.step(dt,missions.now);g.flow.hour=this.sky.hour;g.crowd.sunny=this.sky.hour>8.5&&this.sky.hour<19.4;const {world}=this.game;world.wet=this.sky.now.wet;if(free){this.lift?.step(dt);this.jobs.step(dt);this.school.step(dt);this.trade.step(dt)}
     if(!this.room)this.games.update(dt,missions.busy||!!this.jobs.now||!!this.bowl,missions.uses);
     if(g.cash!==this.had){const c=this.change;this.change={by:g.cash-this.had+(c&&g.time<c.until?c.by:0),until:g.time+3};this.had=g.cash}else if(this.change&&g.time>this.change.until)this.change=undefined;
   }
-  save():Pick<Save,"cash"|"parcels"|"best"|"missions"|"owned"|"kit"|"look"|"shops"|"hour"|"rain"|"ride"|"doing">{
+  save():Pick<Save,"cash"|"parcels"|"best"|"missions"|"owned"|"kit"|"look"|"shops"|"hour"|"rain"|"ride"|"doing"|"pep">{
     const c=this.game.riding,k=c&&specs[c.model].kind;
-    return {doing:this.past?this.past.doing:this.jobs.doing,rain:this.sky.wet?this.sky.air.rain:undefined,ride:c&&!this.room&&(k==="car"||k==="bike")?{model:c.model,color:c.color,plate:c.plate??c.id}:undefined,cash:Math.round(this.game.cash),parcels:[...this.game.parcels],best:this.games.best,missions:[...this.missions.done],owned:[...this.owned],kit:[...this.kit],look:this.look,shops:this.trade.books,hour:Math.round(this.sky.hour*100)/100%24};
+    return {doing:this.past?this.past.doing:this.jobs.doing,rain:this.sky.wet?this.sky.air.rain:undefined,pep:Math.ceil(this.game.pep-this.game.time)>0?Math.ceil(this.game.pep-this.game.time):undefined,ride:c&&!this.room&&(k==="car"||k==="bike")?{model:c.model,color:c.color,plate:c.plate??c.id}:undefined,cash:Math.round(this.game.cash),parcels:[...this.game.parcels],best:this.games.best,missions:[...this.missions.done],owned:[...this.owned],kit:[...this.kit],look:this.look,shops:this.trade.books,hour:Math.round(this.sky.hour*100)/100%24};
   }
 }

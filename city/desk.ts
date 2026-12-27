@@ -1,6 +1,6 @@
 import type { Kind as Job } from "./jobs.ts";
 import { cash,type Menu,type Row } from "./menu.ts";
-import { called,deals,looks,panels,rides,type Town } from "./town.ts";
+import { called,deals,panels,rides,type Town } from "./town.ts";
 import type { Point } from "./spatial.ts";
 import { firms } from "./trade.ts";
 
@@ -13,20 +13,33 @@ function deal(t:Town):Menu{const g=t.game;return {title:"Nana Bolt's garage",tex
 function sail(t:Town):Menu{return {title:"Cap Ferro",text:"Forty years at sea and I have only sunk twice.",rows:[job(t,"boat","Take guests out","Three sights and back. Slow down at each one."),job(t,"courier","Take a parcel for Ferro","Pays by distance."),...quit(t),t.leave]}}
 function valet(t:Town,title:string,text:string):Menu{return {title,text,rows:[...t.owned.map(m=>({text:"Bring the "+called(m),act:()=>{t.close();t.fetch(m,"Here comes the "+called(m)+".")}})),t.leave]}}
 function pay(t:Town,n:number,then:()=>void,text:string):()=>void{return ()=>{if(!t.trade.spend(n)){t.game.emit("shut",t.game.hero);return}then();t.close();t.tell(text)}}
+// What he has bought is in his hand for a while, wherever he takes it. Anything else he needs his hands for ends it.
+function take(t:Town,what:string,clip:"drink"|"carry",seconds:number){
+  const g=t.game,h=g.hero,end=g.time+seconds;
+  t.meal={what,step(){const over=g.time>end||h.state!=="foot"||!!t.bowl||!!t.jobs.now||t.games.now==="box";if(!over||h.clip===clip)h.clip=over?undefined:clip;return over}};
+}
+// The hoodie as it is, and the four a turn of the dye makes of it.
+export const colours=["Purple","Magenta","Rust","Olive","Green"];
+function salon(t:Town,name:string):Menu{
+  const {trying,look}=t,leave:Row={...t.leave,see(){t.trying=undefined}},price=10;
+  return {title:name,text:"No nails until spring. We dye hoodies while you wait. Look first, pay after.",rows:[...colours.map((text,i):Row=>({text,value:i===look?"Yours":cash(price),note:i===trying&&i!==look?"Press again to keep it.":undefined,off:i===look,see(){t.trying=i},act(){
+    if(t.trying!==i||t.game.cash<price){if(t.trying===i)t.game.emit("shut",t.game.hero);t.trying=i;t.menu=salon(t,name)}else{t.trade.spend(price);t.look=i;t.close();t.tell(text+" it is. Looking sharp.")}}})),leave]};
+}
 function hint(t:Town,at:Point){const l=t.plan.parcels.map((p,i)=>({...p,i})).filter(p=>!t.game.parcels.has(p.i)).sort((a,b)=>gap(a,at)-gap(b,at))[0];if(l)t.tip=l}
 panels.open=(t,kind,door)=>{
   if(kind==="boat")return sail(t);if(kind==="courier")return dispatch(t);if(kind==="garage")return deal(t);
   const d=door!,g=t.game,{leave}=t,row=(text:string,n:number,note:string,then:()=>void,said:string,off=false):Row=>({text,value:n?cash(n):"",note,off:off||g.cash<n,act:pay(t,n,then,said)}),f=firms.find(o=>o.id===d.firm);
   if(f)return t.trade.menu(f,()=>{t.menu=t.desk(d)},()=>t.close());
-  const fed=()=>{g.pep=g.time+75};
+  const fed=(what:string)=>()=>{g.pep=g.time+75;take(t,what,"drink",11)},just=(text:string,does:string,said:string):Menu=>({title:d.name,text,rows:[{text:does,value:"Free",act(){t.close();t.tell(said)}},leave]});
   switch(kind){
-    case "food":return {title:d.name,rows:[row("Eat something",4,"You run faster for a while.",fed,"That hit the spot. Run!"),leave]};
-    case "cafe":return {title:d.name,rows:[row("Order the usual",3,"You run faster for a while.",fed,"Everything is slightly louder now."),leave]};
+    case "food":return {title:d.name,rows:[row("Eat something",4,"You run faster for a while.",fed("food"),"Hot, and it drips. Take it with you: you run faster now."),leave]};
+    case "cafe":return {title:d.name,rows:[row("Order the usual",3,"You run faster for a while.",fed("drink"),"Take it with you. Everything is slightly faster now."),leave]};
     case "records":return {title:d.name,text:"Pick something for the shop.",rows:[["Something slow",3],["Something steady",1],["Something loud",4]].map(([text,n])=>({text:text as string,act:()=>{t.disc=n as number;t.close()}} as Row)).concat(leave)};
     case "pawn":return {title:d.name,text:"People bring in all sorts. Mostly other people's.",facts:[["Lost parcels found",g.parcels.size+" of "+t.plan.parcels.length]],rows:[row("Ask about lost parcels",5,"Marks the nearest one.",()=>hint(t,d),"It is on your map.",g.parcels.size>=t.plan.parcels.length),leave]};
-    case "salon":return {title:d.name,text:"Sit. We will make you someone else.",rows:[row("Change your colours",10,"Same hoodie, new colours.",()=>{t.look=(t.look+1)%looks.length},"Looking sharp."),leave]};
-    case "gear":return {title:d.name,rows:[row("Running shoes",40,"You run a little faster for good.",()=>{t.kit.add("shoes");t.fit()},"They squeak. They are quick.",t.kit.has("shoes")),row("Swim fins",30,"You swim faster for good.",()=>{t.kit.add("fins");t.fit()},"Half driver, half duck.",t.kit.has("fins")),leave]};
-    case "laundry":return {title:d.name,text:"Whatever that is, it will come out.",rows:[row("Wash your shirt",5,"The beach patrol stops looking for you.",()=>{t.games.heat=0;t.outside(()=>t.games.stand())},"Clean. The patrol walks right past."),leave]};
+    case "salon":return d.name==="Tiki Tattoo"?just("The needle has the day off. The drawings are free to look at.","Look through the book","Page one is a fish. Page two is a bigger fish."):
+      d.name==="Disco Dentist"?just("Open wide. Wider than that.","Let her take a look","All there. She counted them twice, to the beat."):salon(t,d.name);
+    case "gear":return {title:d.name,rows:[row("Running shoes",40,"You run a little faster for good.",()=>{t.kit.add("shoes");t.fit()},"Running shoes on. You run faster for good.",t.kit.has("shoes")),row("Swim fins",30,"You swim faster for good.",()=>{t.kit.add("fins");t.fit()},"Swim fins packed. You swim faster for good.",t.kit.has("fins")),leave]};
+    case "laundry":return {title:d.name,text:"Whatever that is, it will come out.",rows:[row("Wash your shirt",5,"The beach patrol stops looking for you.",()=>{t.games.heat=0;t.outside(()=>t.games.stand());take(t,"parcel","carry",6)},"Clean, dry and wrapped. The patrol walks right past."),leave]};
     case "hotel":return valet(t,d.name,"Guests outside always want a taxi. Pull up in your own car and offer.");
     case "park":return valet(t,"Park It","Everything you own is on level two.");
     case "crown":return {title:"Crown Tower",text:"A hundred and twelve metres, and the tallest thing for miles. The lift has its own weather.",rows:[{text:"Take the lift to the roof",note:"Mind the edge. Jump, then press again for the parachute.",act:()=>{t.close();rides.take?.(t,true)}},leave]};

@@ -172,7 +172,7 @@ export class Play {
     this.between.blend(alpha);
     // A step in quality clears the glass, so it comes before the picture and never after.
     if(this.settings.graphics===0&&this.cost)this.settle(gap,this.cost);
-    this.sketch();c.prepare(this.town,this.town.goal,t,this.roamed>1.6);c.talk.mute=!this.settings.captions;this.hud.update(this.town,this.controls.using,c.chart.open,this.settings.leftHand,!!this.settings.captions);
+    this.sketch();c.prepare(this.town,this.town.goal,t,this.roamed>1.6);c.talk.mute=!this.settings.captions||!!this.town.menu;this.hud.update(this.town,this.controls.using,c.chart.open,this.settings.leftHand,!!this.settings.captions);
     // What the glass says is said aloud too, once, and only when the buttons it speaks of have their names.
     const {note,menu,todo}=this.town,word=note?.text??(menu?"":todo.replace(/ \(.*/,""));if(word&&word!==this.told){this.told=word;this.aloud(this.hud.words(word))}
     this.sound?.update(this.town,{x:c.eye.position.x,y:c.eye.position.y,z:c.eye.position.z,yaw:c.lens.yaw},c.hour,t);

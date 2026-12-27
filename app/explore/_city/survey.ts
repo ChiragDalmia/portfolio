@@ -9,10 +9,21 @@ import { font,sheet } from "./lettering";
 const paper="#efeae0",ink="#191512",signal="#ffc51a",grey="#a49d92";
 const names:Record<Stamp,string>={sound:"SOUND",music:"MUSIC",captions:"CAPTIONS",motion:"MOTION",graphics:"PICTURE",text:"TEXT SIZE",look:"LOOK SPEED",invert:"FLIP LOOK",hand:"WALK LEFT",exit:"PROJECT LIST"};
 const label=(g:CanvasRenderingContext2D,t:string,x:number,y:number,px:number,align:CanvasTextAlign="center",color=ink)=>{g.font=font(px);g.textAlign=align;g.textBaseline="middle";g.lineJoin="round";g.lineWidth=px*.3;g.strokeStyle=paper;g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y)};
+// Everything of a kind that is higher out of the sea than this, as one shape with the bends of the real waterline.
+const above=(g:CanvasRenderingContext2D,ground:number[][],level:number,color:string,sand=false)=>{
+  g.fillStyle=color;g.beginPath();
+  ground.forEach((row,j)=>{const next=ground[j+1];if(next)row.forEach((_,i)=>{
+    if(i+1===row.length||sand&&west+i*cell<0)return;const c=[row[i],row[i+1],next[i+1],next[i]];if(c.every(d=>d<level))return;let first=true;
+    c.forEach((d,n)=>{const e=c[(n+1)%4],[x,z]=corners[n],[u,v]=corners[(n+1)%4],go=(f:number)=>{const [a,b]=onto({x:west+(i+x+(u-x)*f)*cell,z:north+(j+z+(v-z)*f)*cell});if(first)g.moveTo(a,b);else g.lineTo(a,b);first=false};if(d>=level)go(0);if(d>=level!==e>=level)go((level-d)/(e-d))});g.closePath();
+  })});g.fill();
+};
+const cell=6,corners=[[0,0],[1,0],[1,1],[0,1]];
 export function draw({W,H,u,title}:Sheet,plan:Plan){
   const c=sheet(W,H,true),g=c.getContext("2d")!;
   g.fillStyle=paper;g.fillRect(0,0,W,H);g.save();g.beginPath();g.rect(edge,edge,span.x,span.z);g.clip();g.fillStyle="#9fb4b6";g.fillRect(edge,edge,span.x,span.z);
-  const cell=6;for(let z=north;z<southern;z+=cell)for(let x=west;x<easternmost;x+=cell){const d=shore(x+cell/2,z+cell/2);if(d<-26)continue;const [a,b]=onto({x,z});g.fillStyle=d<-9?"#adc0c0":d<0?"#c2cfcc":d<20&&x>0?"#eee0bd":Math.hypot(x+268,z+92)<120?"#c9cfb0":"#e0d9ca";g.fillRect(a,b,cell*k+1,cell*k+1)}
+  const ground=Array.from({length:Math.ceil((southern-north)/cell)+1},(_,j)=>Array.from({length:Math.ceil((easternmost-west)/cell)+1},(_,i)=>shore(west+i*cell,north+j*cell)));
+  above(g,ground,-26,"#adc0c0");above(g,ground,-9,"#c2cfcc");above(g,ground,0,"#e0d9ca");above(g,ground,0,"#eee0bd",true);above(g,ground,20,"#e0d9ca");
+  const [hx,hz]=onto({x:-268,z:-92});g.fillStyle="#c9cfb0";g.beginPath();g.arc(hx,hz,120*k,0,7);g.fill();
   g.strokeStyle="#84999c";g.lineWidth=2;for(let i=0;i<46;i++){const x=coast(-500+i*22)+50+(i*97)%420,z=-560+(i*173)%1120;if(shore(x,z)>-40)continue;const [a,b]=onto({x,z});g.beginPath();g.moveTo(a,b);g.quadraticCurveTo(a+6,b-7,a+12,b);g.quadraticCurveTo(a+18,b+7,a+24,b);g.stroke()}
   for(const pass of [0,1])for(const t of plan.tracks){g.beginPath();for(let i=0;i<t.n;i++){const [a,b]=onto({x:t.x[i],z:t.z[i]});if(i)g.lineTo(a,b);else g.moveTo(a,b)}g.lineCap=g.lineJoin="round";g.lineWidth=t.way.width*k+(pass?0:5);g.strokeStyle=pass?(t.way.id==="runway"?"#8f8a82":t.way.id==="pier"?"#b99a72":"#fdfbf6"):"#7a7268";g.stroke()}
   for(const s of plan.buildings){const [a,b]=onto(s);g.save();g.translate(a,b);g.rotate(-s.yaw);g.fillStyle=s.h>45?"#5e574f":"#bdb3a2";g.fillRect(-s.w*k/2,-s.d*k/2,s.w*k,s.d*k);g.restore()}
@@ -22,7 +33,11 @@ export function draw({W,H,u,title}:Sheet,plan:Plan){
 }
 // Every name finds a side of its dot where it covers no other name, no dot, not him and not the job. The size he chose for text counts here too.
 function lay(g:CanvasRenderingContext2D,m:Chart,taken:number[][]):Name[]{
-  const {s:{u},plan,stamps}=m,big=[.92,1.08,1.36][stamps.text]??1,out:Name[]=[],dots=places.flatMap(([,at,,,small])=>{const p=spot(plan,at);if(!p||small&&u===1.72)return [];const [a,b]=onto(p);return [[a,b,6+u*2]]});
+  // Who chooses first gets the best room, so it is tried twice: in the usual order, and with what is beside him in front.
+  const him=([,at]:typeof places[number])=>{const p=spot(m.plan,at),[a,b]=p?onto(p):[0,0];return Math.hypot(a-taken[0][0],b-taken[0][1])<150*m.s.u?0:1},one=deal(g,m,taken,places),two=one.cost>2?deal(g,m,taken,[...places].sort((p,q)=>him(p)-him(q))):one;return (two.cost<one.cost?two:one).out;
+}
+function deal(g:CanvasRenderingContext2D,m:Chart,taken:number[][],list:typeof places):{out:Name[];cost:number}{
+  const {s:{u},plan,stamps}=m,big=[.92,1.08,1.36][stamps.text]??1,out:Name[]=[];let sum=0;const dots=places.flatMap(([,at,,,small])=>{const p=spot(plan,at);if(!p||small&&u===1.72)return [];const [a,b]=onto(p);return [[a,b,6+u*2]]});
   const roads=plan.tracks.filter(t=>t.way.traffic).flatMap(t=>Array.from({length:Math.floor(t.length/8)},(_,i)=>onto(along(t,i*8))));
   const put=(text:string,px:number,tries:number[][],at?:Point)=>{
     g.font=font(px);const w=g.measureText(text).width,h=px*.96;let best:Name|undefined,least=Infinity;
@@ -30,19 +45,19 @@ function lay(g:CanvasRenderingContext2D,m:Chart,taken:number[][]):Name[]{
       const q={text,x:clamp(x+to*w/2,edge+w/2+6*u,edge+span.x-w/2-6*u),y:clamp(y,edge+h*.7,edge+span.z-h*.7),w,h,px,at};let cost=i*.1+Math.abs(q.x-x-to*w/2)/20;
       // Two names on one line need a gap, or they read as one.
       for(const o of out)if(Math.abs(o.x-q.x)<(o.w+w)/2+px*(Math.abs(o.y-q.y)<h*.5?.6:.05)&&Math.abs(o.y-q.y)<(o.h+h)/2)cost+=20;
-      for(const [a,b,r] of [...dots,...taken]){const dx=Math.max(0,Math.abs(a-q.x)-w/2),dy=Math.max(0,Math.abs(b-q.y)-h/2);if(dx*dx+dy*dy<r*r)cost+=5}
+      for(const [a,b,r,weight=5] of [...dots,...taken]){const dx=Math.max(0,Math.abs(a-q.x)-w/2),dy=Math.max(0,Math.abs(b-q.y)-h/2);if(dx*dx+dy*dy<r*r)cost+=weight}
       // A name across a street is no loss. One that lies along it hides the way.
       for(const [a,b] of roads)if(Math.abs(a-q.x)<w/2&&Math.abs(b-q.y)<h/2)cost+=.028;
       if(cost<least){least=cost;best=q}
     // The beach is there to see. Its name stays off a sheet that has no room for it.
-    });if(best&&(at||least<20))out.push(best);
+    });if(best&&(at||least<20)){out.push(best);sum+=least}
   };
-  for(const [text,at,side,,small] of places){
+  for(const [text,at,side,,small] of list){
     const p=spot(plan,at);if(!p||small&&u===1.72)continue;const [a,b]=onto(p),px=25*u*big,e=13+u*3,n=px*.62+11*u,ways:Record<string,number[]>={e:[a+e,b,1],w:[a-e,b,-1],n:[a,b-n],s:[a,b+n]};
-    put(text,px,[ways[side],..."ewns".split("").filter(k=>k!==side).map(k=>ways[k]),[a+e*.6,b-n,1],[a+e*.6,b+n,1],[a-e*.6,b-n,-1],[a-e*.6,b+n,-1],[a+e*4,b,1],[a-e*4,b,-1],[a,b-n*1.8],[a,b+n*1.8],[a,b-n*3],[a,b+n*3]],p);
+    put(text,px,[ways[side],..."ewns".split("").filter(k=>k!==side).map(k=>ways[k]),[a+e*.6,b-n,1],[a+e*.6,b+n,1],[a-e*.6,b-n,-1],[a-e*.6,b+n,-1],[a+e*4,b,1],[a-e*4,b,-1],[a,b-n*1.8],[a,b+n*1.8],[a+e*2,b-n*1.8,1],[a+e*2,b+n*1.8,1],[a-e*2,b-n*1.8,-1],[a-e*2,b+n*1.8,-1],[a,b-n*3],[a,b+n*3]],p);
   }
   put("SUNDIAL BEACH",34*u*Math.min(big,1.1),[-352,-376,-400,-328,-424,-304,-448,-280,-472,-250,-534].flatMap(z=>[262,330,400,475,540].map(x=>[...onto({x,z})])));
-  return out;
+  return {out,cost:sum};
 }
 function icon(g:CanvasRenderingContext2D,id:Stamp,x:number,y:number,r:number,on:number,hot:boolean){
   g.save();g.translate(x,y);g.scale(r/54,r/54);r=54;
@@ -73,7 +88,7 @@ export function paint(m:Chart,game:Game,goal:Point|undefined,time:number){
   if(goal){const [a,b]=onto(goal),r=(19+Math.sin(time*5)*3)*u;for(const [w,c] of [[13,ink],[7,signal]] as const){g.strokeStyle=c;g.lineWidth=w*u;g.beginPath();g.arc(a,b,r,0,7);g.stroke()}g.fillStyle=ink;g.beginPath();g.arc(a,b,5*u,0,7);g.fill()}
   if(m.pin){const [a,b]=onto(m.pin);needle(g,u,a,b)}
   const h=game.hero,[a,b]=onto(h),pin=m.pin&&onto(m.pin),key=[s.W,m.stamps.text,...[h,goal,m.pin].map(p=>p&&onto(p).map(n=>Math.round(n/9)))].join();
-  if(m.laid!==key){m.laid=key;m.names=lay(g,m,[[a,b,21*u],...goal?[[...onto(goal),29*u]]:[],...pin?[[pin[0]+10*u,pin[1]-40*u,18*u]]:[]])}for(const n of m.names)label(g,n.text,n.x,n.y,n.px);
+  if(m.laid!==key){m.laid=key;m.names=lay(g,m,[[a,b,24*u,14],...goal?[[...onto(goal),29*u,9]]:[],...pin?[[pin[0]+10*u,pin[1]-40*u,18*u]]:[]])}for(const n of m.names)label(g,n.text,n.x,n.y,n.px);
   g.save();g.translate(a,b);g.scale(u,u);g.rotate(Math.PI-h.yaw);g.fillStyle=ink;g.strokeStyle="#fff";g.lineWidth=5;g.beginPath();g.moveTo(0,-19);g.lineTo(13,14);g.lineTo(0,7);g.lineTo(-13,14);g.closePath();g.stroke();g.fill();g.restore();
   // A finger needs no pointer, and one resting on the map would hide the names round him.
   if(!over&&(m.led||!m.small))needle(g,u,m.cursor.x,m.cursor.y,.62);

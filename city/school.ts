@@ -1,6 +1,6 @@
 import type { Loose,Vehicle } from "./game.ts";
 import { house } from "./games.ts";
-import type { Menu } from "./menu.ts";
+import { cash,type Menu } from "./menu.ts";
 import { gates,lane,up,type Door } from "./rooms.ts";
 import type { Point } from "./spatial.ts";
 import { lessons,type Spot,type Town } from "./town.ts";
@@ -38,7 +38,7 @@ export class School {
   pass(){
     const t=this.town,time=Math.round(this.time*10)/10,{hits}=this,old=t.games.best.cones,top=old===undefined||time<old;this.clear();t.swap("school");
     t.games.record("cones",time,true);t.games.pay(150,top);t.game.emit(top?"win":"coin",t.game.hero,.8,"cones");
-    t.open({title:seconds(time),text:old===undefined?"You are round. Taxi fares pay more from now on.":top?"A new best.":"Your best is "+seconds(old)+".",facts:[["Cones hit",String(hits)]],rows:[{text:"Go again",act:()=>this.drive()},{text:"Leave",act:()=>t.close()}]});
+    t.open({title:seconds(time),text:old===undefined?"You are round. Taxi fares pay more from now on.":top?"A new best.":"Your best is "+seconds(old)+".",facts:[["Cones hit",String(hits)],["Paid",cash(t.games.last.paid??0)]],rows:[{text:"Go again",act:()=>this.drive()},{text:"Leave",act:()=>t.close()}]});
   }
   // No panel and no question. A word about it, a moment to see what happened, and the same course again.
   fail(why:string){this.tries++;this.town.game.emit("fail",this.town.game.hero,.4,"test");this.town.tell("Again. "+why);this.over=1.5}
