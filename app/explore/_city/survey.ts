@@ -1,5 +1,5 @@
 import type { Game } from "../../../city/game";
-import { coast,easternmost,north,shore,southern,west } from "../../../city/land";
+import { along,coast,easternmost,north,shore,southern,west } from "../../../city/land";
 import type { Plan } from "../../../city/plan";
 import { clamp,type Point } from "../../../city/spatial";
 import { edge,k,onto,places,span,spot,venues,type Chart,type Name,type Sheet,type Stamp } from "./chart";
@@ -7,7 +7,7 @@ import { font,sheet } from "./lettering";
 
 // The map of the town, drawn on paper. It is only needed once somebody opens it.
 const paper="#efeae0",ink="#191512",signal="#ffc51a",grey="#a49d92";
-const names:Record<Stamp,string>={sound:"SOUND",music:"MUSIC",captions:"CAPTIONS",motion:"MOTION",graphics:"PICTURE",text:"TEXT SIZE",look:"LOOK SPEED",invert:"FLIP LOOK",hand:"WALK LEFT",exit:"LEAVE"};
+const names:Record<Stamp,string>={sound:"SOUND",music:"MUSIC",captions:"CAPTIONS",motion:"MOTION",graphics:"PICTURE",text:"TEXT SIZE",look:"LOOK SPEED",invert:"FLIP LOOK",hand:"WALK LEFT",exit:"PROJECT LIST"};
 const label=(g:CanvasRenderingContext2D,t:string,x:number,y:number,px:number,align:CanvasTextAlign="center",color=ink)=>{g.font=font(px);g.textAlign=align;g.textBaseline="middle";g.lineJoin="round";g.lineWidth=px*.3;g.strokeStyle=paper;g.strokeText(t,x,y);g.fillStyle=color;g.fillText(t,x,y)};
 export function draw({W,H,u,title}:Sheet,plan:Plan){
   const c=sheet(W,H,true),g=c.getContext("2d")!;
@@ -22,23 +22,26 @@ export function draw({W,H,u,title}:Sheet,plan:Plan){
 }
 // Every name finds a side of its dot where it covers no other name, no dot, not him and not the job. The size he chose for text counts here too.
 function lay(g:CanvasRenderingContext2D,m:Chart,taken:number[][]):Name[]{
-  const {s:{u},plan,works,stamps}=m,big=[.92,1.08,1.36][stamps.text]??1,out:Name[]=[],dots=places.flatMap(([,at,,,small])=>{const p=spot(plan,at);if(!p||small&&u===1.72)return [];const [a,b]=onto(p);return [[a,b,6+u*2]]});
+  const {s:{u},plan,stamps}=m,big=[.92,1.08,1.36][stamps.text]??1,out:Name[]=[],dots=places.flatMap(([,at,,,small])=>{const p=spot(plan,at);if(!p||small&&u===1.72)return [];const [a,b]=onto(p);return [[a,b,6+u*2]]});
+  const roads=plan.tracks.filter(t=>t.way.traffic).flatMap(t=>Array.from({length:Math.floor(t.length/8)},(_,i)=>onto(along(t,i*8))));
   const put=(text:string,px:number,tries:number[][],at?:Point)=>{
     g.font=font(px);const w=g.measureText(text).width,h=px*.96;let best:Name|undefined,least=Infinity;
     tries.forEach(([x,y,to=0],i)=>{
       const q={text,x:clamp(x+to*w/2,edge+w/2+6*u,edge+span.x-w/2-6*u),y:clamp(y,edge+h*.7,edge+span.z-h*.7),w,h,px,at};let cost=i*.1+Math.abs(q.x-x-to*w/2)/20;
       // Two names on one line need a gap, or they read as one.
-      for(const o of out)if(Math.abs(o.x-q.x)<(o.w+w)/2+px*(Math.abs(o.y-q.y)<h*.5?.6:.05)&&Math.abs(o.y-q.y)<(o.h+h)/2)cost+=9;
+      for(const o of out)if(Math.abs(o.x-q.x)<(o.w+w)/2+px*(Math.abs(o.y-q.y)<h*.5?.6:.05)&&Math.abs(o.y-q.y)<(o.h+h)/2)cost+=20;
       for(const [a,b,r] of [...dots,...taken]){const dx=Math.max(0,Math.abs(a-q.x)-w/2),dy=Math.max(0,Math.abs(b-q.y)-h/2);if(dx*dx+dy*dy<r*r)cost+=5}
+      // A name across a street is no loss. One that lies along it hides the way.
+      for(const [a,b] of roads)if(Math.abs(a-q.x)<w/2&&Math.abs(b-q.y)<h/2)cost+=.028;
       if(cost<least){least=cost;best=q}
-    });if(best)out.push(best);
+    // The beach is there to see. Its name stays off a sheet that has no room for it.
+    });if(best&&(at||least<20))out.push(best);
   };
   for(const [text,at,side,,small] of places){
-    const p=spot(plan,at);if(!p||small&&u===1.72)continue;const [a,b]=onto(p),px=25*u*big,e=13+u*3,n=px*.55+11*u,ways:Record<string,number[]>={e:[a+e,b,1],w:[a-e,b,-1],n:[a,b-n],s:[a,b+n]};
-    put(text,px,[ways[side],..."ewns".split("").filter(k=>k!==side).map(k=>ways[k]),[a+e*.6,b-n,1],[a+e*.6,b+n,1],[a-e*.6,b-n,-1],[a-e*.6,b+n,-1],[a+e*4,b,1],[a-e*4,b,-1]],p);
+    const p=spot(plan,at);if(!p||small&&u===1.72)continue;const [a,b]=onto(p),px=25*u*big,e=13+u*3,n=px*.62+11*u,ways:Record<string,number[]>={e:[a+e,b,1],w:[a-e,b,-1],n:[a,b-n],s:[a,b+n]};
+    put(text,px,[ways[side],..."ewns".split("").filter(k=>k!==side).map(k=>ways[k]),[a+e*.6,b-n,1],[a+e*.6,b+n,1],[a-e*.6,b-n,-1],[a-e*.6,b+n,-1],[a+e*4,b,1],[a-e*4,b,-1],[a,b-n*1.8],[a,b+n*1.8]],p);
   }
-  if(works.length){const [a,b]=onto({x:works[0].x,z:-476});put("BEACH HUTS",25*u*big,[24,90].flatMap(x=>[0,1,-1,2,-2].map(i=>[a+x*u,b+i*20*u,1])))}
-  put("SUNDIAL BEACH",34*u*Math.min(big,1.1),[-352,-376,-400,-328,-424,-304,-448,-280,-472,-250,-534].flatMap(z=>[262,330,400,475].map(x=>[...onto({x,z})])));
+  put("SUNDIAL BEACH",34*u*Math.min(big,1.1),[-352,-376,-400,-328,-424,-304,-448,-280,-472,-250,-534].flatMap(z=>[262,330,400,475,540].map(x=>[...onto({x,z})])));
   return out;
 }
 function icon(g:CanvasRenderingContext2D,id:Stamp,x:number,y:number,r:number,on:number,hot:boolean){

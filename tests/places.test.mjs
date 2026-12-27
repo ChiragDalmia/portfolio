@@ -1,5 +1,6 @@
 import "../city/later.ts";
 import test from "node:test";
+import {createRequire} from "node:module";
 import assert from "node:assert/strict";
 import { idle } from "../city/game.ts";
 import { works } from "../city/guide.ts";
@@ -38,4 +39,15 @@ test("no two hotels share a name, and a parcel or a fare goes to a place that is
   const t=new Town(made),names=made.buildings.filter(b=>b.style==="deco").map(b=>b.name);assert.equal(new Set(names).size,names.length);assert.ok(names.length>40);
   const seen=new Set();for(let i=0;i<60;i++){for(const kind of ["courier","taxi"]){t.jobs.start(kind,{x:Math.sin(i)*150-60,z:i*13-380});seen.add(t.jobs.now.name);t.jobs.now=undefined}}
   for(const n of seen)assert.equal(made.buildings.filter(b=>b.name===n).length,1,n+" is there more than once");assert.ok(seen.size>25,"only "+seen.size);
+});
+test("no name on the map covers another, and a place that has a name has its dot on land",async()=>{
+  const {build}=await import("esbuild"),load=async file=>{const o=await build({entryPoints:[new URL("../app/explore/_city/"+file,import.meta.url).pathname.replace(/^\/(\w:)/,"$1")],bundle:true,write:false,format:"cjs",platform:"node",logLevel:"error",external:["three"]});const m={exports:{}};new Function("module","exports","require",o.outputFiles[0].text)(m,m.exports,createRequire(import.meta.url));return m.exports};
+  // Paper that only knows how wide a word is.
+  const g=new Proxy({},{get:(o,k)=>k==="measureText"?t=>({width:t.length*parseFloat(/([\d.]+)px/.exec(o.font)[1])*.45}):k in o?o[k]:()=>({}),set:(o,k,v)=>{o[k]=v;return true}});Object.assign(globalThis,{getComputedStyle:()=>({getPropertyValue:()=>"sans"})});globalThis.document={querySelector:()=>({}),createElement:()=>({getContext:()=>g,width:0,height:0})};
+  const {Chart,places,spot}=await load("chart.ts"),{paint}=await load("survey.ts"),town=start(),{game}=town,mild={sound:1,music:1,captions:1,motion:1,graphics:0,look:1,invert:0,hand:1};
+  for(const [name,at] of places){const p=spot(made,at);assert.ok(p,name+" is nowhere");if(name!=="YACHT"&&name!=="BUOY RUN"&&name!=="PELICAN PIER")assert.ok(game.world.land(p.x,p.z)>0,name+" stands in the sea")}for(const n of ["BEACH HUTS","CONE COURSE"])assert.ok(places.some(p=>p[0]===n));
+  for(const [aspect,small] of [[1.7,false],[2.1,true],[.46,true]])for(const text of [0,1,2])for(const [x,z] of [[37,-300],[60,-380],[-150,300],[100,-270],[28,-470],[300,170]]){
+    const c=new Chart({time:{value:0}},made,{...mild,text},[],small);c.fit(aspect);c.t.needsUpdate=false;Object.assign(game.hero,{x,z});c.base={};c.c={getContext:()=>g};paint(c,game,undefined,0);
+    const l=c.names;assert.ok(l.length>14);for(const a of l)for(const b of l)if(a!==b)assert.ok(Math.abs(a.x-b.x)>=(a.w+b.w)/2||Math.abs(a.y-b.y)>=(a.h+b.h)*.42,`${a.text} covers ${b.text} (${aspect}, ${text}, ${x})`);
+  }
 });
