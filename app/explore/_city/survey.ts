@@ -39,7 +39,7 @@ function lay(g:CanvasRenderingContext2D,m:Chart,taken:number[][]):Name[]{
   };
   for(const [text,at,side,,small] of places){
     const p=spot(plan,at);if(!p||small&&u===1.72)continue;const [a,b]=onto(p),px=25*u*big,e=13+u*3,n=px*.62+11*u,ways:Record<string,number[]>={e:[a+e,b,1],w:[a-e,b,-1],n:[a,b-n],s:[a,b+n]};
-    put(text,px,[ways[side],..."ewns".split("").filter(k=>k!==side).map(k=>ways[k]),[a+e*.6,b-n,1],[a+e*.6,b+n,1],[a-e*.6,b-n,-1],[a-e*.6,b+n,-1],[a+e*4,b,1],[a-e*4,b,-1],[a,b-n*1.8],[a,b+n*1.8]],p);
+    put(text,px,[ways[side],..."ewns".split("").filter(k=>k!==side).map(k=>ways[k]),[a+e*.6,b-n,1],[a+e*.6,b+n,1],[a-e*.6,b-n,-1],[a-e*.6,b+n,-1],[a+e*4,b,1],[a-e*4,b,-1],[a,b-n*1.8],[a,b+n*1.8],[a,b-n*3],[a,b+n*3]],p);
   }
   put("SUNDIAL BEACH",34*u*Math.min(big,1.1),[-352,-376,-400,-328,-424,-304,-448,-280,-472,-250,-534].flatMap(z=>[262,330,400,475,540].map(x=>[...onto({x,z})])));
   return out;

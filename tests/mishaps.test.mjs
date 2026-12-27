@@ -73,9 +73,12 @@ test("a taxi fare walks to the car, sits in the back, gets out beside it and wal
   let last={x:p.x,z:p.z},t=0;while(!c.guest&&t<14){b.wait(.1);t+=.1;assert.ok(gap(p,last)<.8||c.guest,"they jumped "+gap(p,last));last={x:p.x,z:p.z}}
   assert.equal(c.guest,p.id,"still not in after "+t);assert.equal(town.todo,"Fare to "+j.name);assert.equal(town.goal,j.to);
   Object.assign(c,{x:c.x+3});b.wait(.1);assert.ok(gap(p,c)<.1&&p.state==="drive","they stayed behind");
-  const kerb=g.plan.tracks.map(o=>[o,nearestAlong(o,j.to)]).filter(o=>o[0].way.kind==="street").sort((x,y)=>x[1].d-y[1].d)[0],q=along(kerb[0],kerb[1].s);Object.assign(c,{x:q.x,z:q.z,yaw:q.yaw,vx:0,vz:0});Object.assign(g.hero,{x:q.x,z:q.z});b.wait(.2);
+  const kerb=g.plan.tracks.map(o=>[o,nearestAlong(o,j.to)]).sort((x,y)=>x[1].d-y[1].d)[0],q=along(kerb[0],kerb[1].s);Object.assign(c,{x:q.x,z:q.z,yaw:q.yaw,vx:0,vz:0});Object.assign(g.hero,{x:q.x,z:q.z});b.wait(.2);
   assert.match(g.prompt.text,/fare out/);b.tap("act");assert.ok(!c.guest&&g.actors.includes(p));const off=gap(p,c),far=gap(p,j.to);assert.ok(off>1&&off<4,"they got out "+off+" m away");assert.ok(!g.world.hit(p.x,p.z,.3,p.y+.1,1.5),"inside a wall");
   b.wait(4);assert.ok(gap(p,j.to)<far-2,"they do not walk to the door");assert.ok(g.cash>0);
+});
+test("a fare never asks for a door that no road goes past",()=>{
+  for(let i=0;i<40;i++){const {town,g,d}=cab();for(let n=0;n<i;n++)g.rng();town.jobs.start("taxi",d);const {to}=town.jobs.now;assert.ok(g.plan.tracks.some(k=>nearestAlong(k,to).d<17),town.jobs.now.name)}
 });
 test("a fare who is left standing or sunk ends the job in words",()=>{
   const {town,b,g,c,d}=cab();town.jobs.start("taxi",d);Object.assign(town.jobs.now.fare,{z:c.z-90});b.wait(.1);assert.ok(!town.jobs.now);assert.match(town.note.text,/without your fare/);

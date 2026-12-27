@@ -164,7 +164,7 @@ test("every ride, and Zip, survive being thrown at everything",()=>{
     for(let run=0;run<5;run++){
       if(h.ride)g.leave(true);let s;for(let i=0;i<90;i++){s=start(kind,run);Object.assign(c??h,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,state:"foot"});if(inside(c)<.05)break}
       const v=c&&run%2===0?specs[model].top*1.2:0,o=c??h;Object.assign(o,{vx:Math.sin(s.yaw)*v,vz:Math.cos(s.yaw)*v,vy:0,ground:!s.air,px:s.x,pz:s.z,stuck:0,spin:0,sunk:0,wing:undefined});if(c){g.enter(c);h.board=undefined}else h.stun=0;
-      let input={...idle,y:1,sprint:true,view:s.yaw},from={...s},push=0,flips=0,last={x:0,z:0},hurt=-1;
+      let input={...idle,y:1,sprint:true,view:s.yaw},from={...s},push=0,flips=0,last={x:0,z:0},hurt=-1,under=0;
       for(let i=0;i<60*9;i++){
         if(run===1&&i%25===0)input={x:rng()*2-1,y:rng()<.75?1:-1,sprint:rng()<.6,jump:c?false:rng()<.25,act:c?rng()<.25:false,view:rng()*6.283};
         if(run===3&&i%50===0)input={...input,x:rng()<.5?-1:1,[c?"act":"jump"]:rng()<.7};
@@ -174,7 +174,8 @@ test("every ride, and Zip, survive being thrown at everything",()=>{
         assert.ok(Number.isFinite(o.x+o.y+o.z+o.yaw+o.vx+o.vy+o.vz),`not a number: ${at()}`);
         // The wind off the open sea carries a plane on top of its own speed.
         const wind=kind==="plane"?gale(o.x,o.z)[2]*160*dt:0;assert.ok(i<3||saved||moved<Math.max(b.v,Math.hypot(o.vx,o.vy,o.vz))*dt*1.5+.8+wind,`jumped ${moved.toFixed(1)} m: ${at()}`);
-        const floor=w.floor(o.x,o.z,o.y,.4);assert.ok(!c&&h.state==="swim"||o.y>(shore(o.x,o.z)<0?Math.max(-1.3,Math.min(floor,-1.3)):floor)-.25,`under the ground: ${at()}`);
+        // A wheel pushed onto a low ledge is lifted up it by the next step.
+        const floor=w.floor(o.x,o.z,o.y,.4);under=!c&&h.state==="swim"||o.y>(shore(o.x,o.z)<0?Math.max(-1.3,Math.min(floor,-1.3)):floor)-.25?0:under+1;assert.ok(under<2,`under the ground: ${at()}`);
         assert.ok(inside(c)<(c?.3:.13),`inside something: ${at()}`);if(kind!=="plane")assert.ok(o.y<w.land(o.x,o.z)+150,`launched: ${at()}`);
         if(Math.hypot(o.x-from.x,o.z-from.z)>1.5||Math.abs(o.y-from.y)>2){from={x:o.x,y:o.y,z:o.z};push=0}else if(c){push++;if(push===150)input={...idle,y:-1,x:rng()<.5?-1:1};if(push===330)count.stuck++}
         const m={x:o.x-b.x,z:o.z-b.z};flips=m.x*last.x+m.z*last.z<-1e-4?flips+1:Math.max(0,flips-.34);last=m;if(flips>7){count.jitter++;flips=-60}

@@ -35,7 +35,7 @@ export class Jobs {
       job.to=job.door=d;job.name=d.name;job.par=Math.round(gap(d,at)/11+16);job.pay=Math.round((45+gap(d,at)*.12)*(job.hot?1.6:1));
       if(job.hot)t.tell("This one is fragile. Drive it gently.");
     }else if(kind==="taxi"){
-      const d=this.pick(at,300,760,o=>o.building.style==="deco"||o.building.style==="shop"),smart=t.games.best.cones!==undefined;job.to=job.door=d;job.name=d.name;job.hot=smart;job.par=Math.round(gap(d,at)/12+14);job.pay=Math.round((60+gap(d,at)*.13)*(smart?1.6:1));job.car=g.hero.ride;
+      const d=this.pick(at,300,760,o=>(o.building.style==="deco"||o.building.style==="shop")&&g.plan.tracks.some(k=>nearestAlong(k,o).d<15)),smart=t.games.best.cones!==undefined;job.to=job.door=d;job.name=d.name;job.hot=smart;job.par=Math.round(gap(d,at)/12+14);job.pay=Math.round((60+gap(d,at)*.13)*(smart?1.6:1));job.car=g.hero.ride;
       // The nearest passer-by wants a lift. With nobody about, a guest comes out of the door.
       const p=t.outside(()=>g.actors.filter(a=>!a.fixed&&!a.stay&&a.floor===undefined&&a.kind!=="goon"&&(a.state==="stroll"||a.state==="greet"||a.state==="chat")&&Math.abs(a.y-g.hero.y)<1.4&&gap(a,g.hero)<16).sort((a,b)=>gap(a,g.hero)-gap(b,g.hero))[0]??g.spare(a=>indoors.has(a.kind))??g.spare());if(!p){this.now=undefined;t.tell("Nobody wants a lift just now.");return}
       if(gap(p,g.hero)>16){const o=t.doors.reduce((a,b)=>gap(b,g.hero)<gap(a,g.hero)?b:a);Object.assign(p,{x:o.x,z:o.z,y:o.y+.07,vx:0,vy:0,vz:0,yaw:o.yaw})}

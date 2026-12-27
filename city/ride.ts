@@ -90,7 +90,7 @@ export function ride(b:Body,world:World,input:Drive,dt:number){
       const drop=b.y<y;b.y=Math.max(b.y,y);b.yaw=yaw;b.x=x+ux*dt/n;b.z=z+uz*dt/n;now=wedged(b,world,s);
       // Backing out of a tight gap is always allowed. So is sliding off whatever it landed across.
       if(now<=deep+1e-6){b.vx=ux;b.vz=uz}else{b.x=x;b.y=y;b.z=z;b.vx*=-.2;b.vz*=-.2;b.spin*=-.2;now=deep}
-      if(drop){const c=world.hit(b.x,b.z,s.r,y-.35,s.tall,.75);let mx=(c?.nx??b.nx)*7*dt,mz=(c?.nz??b.nz)*7*dt;if(b.ease&&b.ease.x*mx+b.ease.z*mz<0){mx*=-1;mz*=-1}if(!shove(b,world,mx,mz)&&shove(b,world,-mx,-mz)){mx*=-1;mz*=-1}b.ease={x:mx,z:mz};b.vy=Math.max(b.vy,-1);now=wedged(b,world,s)}
+      if(drop){const c=world.hit(b.x,b.z,s.r,y-.35,s.tall,.75);let mx=(c?.nx??b.nx)*7*dt,mz=(c?.nz??b.nz)*7*dt;if(b.ease&&b.ease.x*mx+b.ease.z*mz<0){mx*=-1;mz*=-1}if(!shove(b,world,mx,mz)&&shove(b,world,-mx,-mz)){mx*=-1;mz*=-1}b.ease={x:mx,z:mz};b.vy=Math.max(b.vy,-1);b.y=Math.max(b.y,world.floor(b.x,b.z,b.y,.75));now=wedged(b,world,s)}
       deep=now;break;
     }
     deep=now;({x,y,z,yaw}=b);
