@@ -264,8 +264,8 @@ vec4 sheet(vec2 q,float top,float rows,float theme,float lod){return textureLod(
 vec3 clean(vec3 c){return pow(c,vec3(2.2));}
 vec4 stood(vec2 at,float half_,float top,float theme,float lod){if(at.y<0.||abs(at.x)>half_)return vec4(0.);vec4 c=sheet(vec2(.5+.5*at.x/half_,1.-at.y/3.),top,256.,theme,lod);return vec4(clean(c.rgb),smoothstep(.3,.7,c.a));}
 vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){
-  float cells=ceil(w/14.),cw=w/cells,id=min(floor(p.x/cw),cells-1.),s=rnd(vec2(id+1.3,floor(w*16.+.5))),x=p.x-(id+.5)*cw,px=length(fwidth(p));int k=int(theme+.5);
-  vec3 hall=halls[k],dip=d/d.z,e=vec3(x,p.y+.5,0.);hall.x=max(hall.x,cw*.5+.05);vec2 stand=stands[k];float half_=halls[k].x,lod=log2(max(1.,px*512./half_)),turned=mod(id,2.)>.5?-1.:1.;
+  float cells=ceil(w/14.),cw=w/cells,id=min(floor(p.x/cw),cells-1.),s=rnd(vec2(id+1.3+ink*53.,floor(w*16.+.5))),x=p.x-(id+.5)*cw,px=length(fwidth(p));int k=int(theme+.5);
+  vec3 hall=halls[k],dip=d/d.z,e=vec3(x,p.y+.5,0.);hall.x=max(hall.x,cw*.5+.05);vec2 stand=stands[k];float half_=halls[k].x,lod=log2(max(1.,px*512./half_)),turned=mod(id,2.)>.5!=s>.5?-1.:1.;
   // Nearest first: goods on a shelf just inside, whose board is seen from above, then the cards, then the walls.
   vec2 m=vec2(x,p.y)+dip.xy*.4;vec3 space=vec3(0.);float left=1.,board=d.y<0.?(.05-p.y)/d.y*d.z:9.;
   if(!bare&&m.y>.05&&m.y<.85){vec4 c=sheet(vec2(fract(m.x/6.4+.5+floor(s*4.)*.25),1.-(m.y-.05)/.8),896.,128.,theme,log2(max(1.,px*160.)));float a=smoothstep(.35,.65,c.a)*step(.4,board);space=clean(c.rgb)*a;left-=a;}

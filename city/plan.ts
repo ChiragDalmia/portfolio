@@ -22,6 +22,8 @@ export type Bit=Point&{kind:"box"|"drum"|"ball"|"gable"|"wedge"|"pane"|"mural"|"
 export type Signal=Prop&{axis:0|1};
 export type Pad=Point&{w:number;d:number;yaw:number;y:number;color:string;skin:number;round?:number};
 export type Plan={stock?:Stock;tracks:Track[];heights:Float32Array;zone:Uint8Array;pads:Pad[];bits:Bit[];signals:Signal[];blocks:Block[];buildings:Building[];props:Prop[];signs:Sign[];glows:Glow[];parked:Parked[];people:Person[];spots:Record<string,Spot>;ramps:Spot[];parcels:Spot[];works:{id:string;title:string;x:number;z:number;yaw:number}[]};
+// Beach huts are painted, not whitewashed.
+const painted=["#d9695a","#3f9a94","#e3ad4a","#5583bd","#df8798","#6da573","#8a77b4"];
 const deco=["#ecd2c3","#cddcd3","#e6c3c0","#efe6cc","#d0d8e2","#dfb196","#dbe0c8","#ddd2dc"];
 const stucco=["#d3aa7e","#b9735c","#dfcaa0","#93a69d","#c79a8d","#a3aebd","#cfb57c","#a88484","#a5b094","#e8dcc6"];
 const glassy=["#4b6b7a","#cdbfa9","#6f8f92","#4c5f78","#c9a093"];
@@ -328,7 +330,7 @@ export function plan(works:Work[]=[]):Plan{
   const huts=works.map((w,i)=>{
     // The school has outgrown a hut.
     if(w.id==="wkt"){const b=raise("school",47.8,-196,16,6.6,8.6,Math.PI/2,"#f4f8f7",w.title);sign("SAFE ENOUGH",51.3,b.base+6.9,-196,Math.PI/2,1.5,"#fff7e8",1.4,"#1f6f73",{wide:14.6});spot("school",52.4,-196,Math.PI/2);return {id:w.id,title:w.title,x:52.4,z:-196,yaw:Math.PI/2}}
-    const z=-478+i*12+(i>=10?46:0)+(i>=4?6:0)+(i>=14?26:0),b=raise("hut",47.6,z,6.4,5.4,3.7,Math.PI/2,deco[(i*3+1)%deco.length],w.title);
+    const z=-478+i*12+(i>=10?46:0)+(i>=4?6:0)+(i>=14?26:0),b=raise("hut",47.6,z,6.4,5.4,3.7,Math.PI/2,painted[(i*3+1)%painted.length],w.title);
     sign(w.title.toUpperCase(),51.1,b.base+3.5,z,Math.PI/2,.62,"#24304a",0,"#fff7e8",{wide:5.2});
     return {id:w.id,title:w.title,x:51.6,z,yaw:Math.PI/2};
   });

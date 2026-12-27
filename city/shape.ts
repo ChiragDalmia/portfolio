@@ -275,7 +275,7 @@ export function building(m:Mesh,b:Building){
       for(const s of [-1,1])m.quad(at(-w/2-.5,h-.1,s*(f+.8)),at(w/2+.5,h-.1,s*(f+.8)),at(w/2+.5,h+1.8,0),at(-w/2-.5,h+1.8,0),shade(color,.75));m.of=-1;
       for(const u of [-1,1])for(const v of [-1,1])box(u*w/2,h/2,v*f,.16,h,.16,milk);bar([-w/2-.52,h+1.82,0],[w/2+.52,h+1.82,0],.07,shade(color,.6),6);
       for(const u of [-1,1])for(const v of [-1,1])bar([u*(w/2+.5),h-.16,v*(f+.82)],[u*(w/2+.5),h+1.76,0],.06,milk,4);box(0,h-.06,f+.8,w+1,.16,.06,milk);box(w*.17,.82,f+.2,w*.5+.2,.08,.34,milk);box(-w*.26,.09,f+.75,1.5,.18,.7,plank);
-      door(-w*.26,f+.08,shade(color,.5),1.2,2.2);shop(w*.17,f+.08,w*.5,view(style),.9,1.7);
+      door(-w*.26,f+.08,shade(color,.5),1.2,2.2);const [q,e,o]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));shop(w*.17,f+.08,w*.5,view(style),.9,1.7,style==="hut"?(q>>5)<<5|(e>>5)<<2|o>>6:0);
       if(style==="hut"){
         // The street sees the backs: each has its own paint, a way out, a meter, a vent and what nobody wants to look at from the beach.
         const g=local(m,b.x,base,b.z,yaw+Math.PI),k=Math.round((b.z+478)/12),c=["#2f9c96","#d95b4a","#e2a336","#4a6fa8","#dc86a2","#6f9e5a","#8a6fb0"][k*3%7],e=k%2?1:-1,grey="#8b9196",way=k%4;
