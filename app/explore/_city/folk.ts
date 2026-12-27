@@ -37,7 +37,9 @@ export class Things {
 // Drawn a hundred times finer than the street, because a phone is a centimetre thick.
 export const fine=()=>new Mesh({x:0,z:0},grain);
 export const phone=()=>{const k=fine();k.box(0,.05,0,.072,.148,.009,"#17181c");k.box(0,.05,.0052,.064,.136,.001,"#8fb6d8",4);return geometry(k.build())};
-export const cup=()=>{const k=fine();k.rod([0,-.02,0],[0,.1,0],.037,"#f1ede4",10);k.rod([0,.098,0],[0,.108,0],.04,"#2b2b2e",10);return geometry(k.build())};
+// A rod is open at both ends. This shuts the upper one, or the lower with a minus.
+export const lid=(k:Mesh,y:number,r:number,ink:string)=>k.face(Array.from({length:10},(_,i)=>[Math.sin(i*.6283)*r,y,Math.cos(i*.6283)*Math.abs(r)]),ink);
+export const cup=()=>{const k=fine();lid(k,.108,.04,"#3a3a3e");lid(k,-.02,-.037,"#d8d3c6");k.rod([0,-.02,0],[0,.1,0],.037,"#f1ede4",10);k.rod([0,.098,0],[0,.108,0],.04,"#2b2b2e",10);return geometry(k.build())};
 // What a boxer hits: a fat round mitt with a pale middle.
 export const mitt=()=>{const k=fine();k.rod([0,-.09,-.035],[0,-.09,.045],.115,"#a3262a",18);k.rod([0,-.09,.045],[0,-.09,.052],.055,"#efe6d2",14);return geometry(k.build())};
 // Held up out of the hand, however the hand turns.
@@ -170,7 +172,10 @@ export class Crowd {
   private hold(b:Soul,what:string,x:number,y:number,z:number,side=1){
     if(what==="pads"&&side)this.hold(b,what,x,y,z,0);const o=HAND[side],{w,p}=b.out,level=what==="sweep"||what==="parcel";hand.set(w[o*4],w[o*4+1],w[o*4+2],w[o*4+3]);q.set(b.turn[0],b.turn[1],b.turn[2],b.turn[3]);
     if(level){const l=HAND[0]*3,r=o*3;if(what==="parcel")v.set((p[l]+p[r])/2,(p[l+1]+p[r+1])/2+.02,(p[l+2]+p[r+2])/2+.12);else v.set(p[r],p[r+1],p[r+2]+.06);v.multiplyScalar(b.size).applyQuaternion(q);v.x+=x;v.y+=y;v.z+=z;this.things[what].add(m.compose(v,q,small));return}
-    v.set(what==="pads"?0:-.045,what==="pads"?0:-.085,what==="pads"?0:.03).applyQuaternion(hand);v.x+=p[o*3];v.y+=p[o*3+1];v.z+=p[o*3+2];v.multiplyScalar(b.size).applyQuaternion(q);v.x+=x;v.y+=y;v.z+=z;
+    v.set(what==="pads"?0:-.045,what==="pads"?0:-.085,what==="pads"?0:.03).applyQuaternion(hand);v.x+=p[o*3];v.y+=p[o*3+1];v.z+=p[o*3+2];
+    // What is in a cup stays in it: upright on the way, and tipped to his mouth once it is there.
+    if(what==="drink"||what==="food"){const n=HEAD*3;v.add(low.set(-.022,0,.012).applyQuaternion(hand));tip.set(p[n]-v.x,p[n+1]-v.y,p[n+2]+.1-v.z).multiplyScalar(clamp((v.y-1.25)*5)*7);tip.y=1;tip.normalize();hand.setFromUnitVectors(up,tip);v.addScaledVector(tip,-.05)}
+    v.multiplyScalar(b.size).applyQuaternion(q);v.x+=x;v.y+=y;v.z+=z;
     this.things[what].add(m.compose(v,q.multiply(hand),small));
   }
   // A place on an open door, a share of its length from the hinge: in the city, or as the car sees it.

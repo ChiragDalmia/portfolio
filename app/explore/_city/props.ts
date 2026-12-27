@@ -3,7 +3,7 @@ import { back,ball,line,type Bowl } from "../../../city/bowl";
 import type { Vehicle } from "../../../city/game";
 import { stuff } from "../../../city/mesh";
 import { clamp } from "../../../city/spatial";
-import { extras,fine,grain,Things,type Crowd } from "./folk";
+import { extras,fine,grain,lid,Things,type Crowd } from "./folk";
 import { FORE,HAND } from "./motion";
 import type { Soul } from "./people";
 import { geometry } from "./rig";
@@ -22,7 +22,7 @@ extras.roll=(on:Crowd,o:Bowl,b:Soul,h:{x:number;y:number;z:number})=>{
   (on.things.ball??=new Things(globe(),on.paint,on.group)).add(m.compose(v,q,small));
 };
 // Something hot in a paper wrap: bread, a leaf and whatever is under it.
-export const wrap=()=>{const k=fine();k.rod([0,-.055,0],[0,.03,0],.031,"#f3ead6",10);k.rod([0,.005,0],[0,.017,0],.0325,"#d8483a",10);k.rod([0,.03,0],[0,.042,0],.037,"#6fa04a",9);k.rod([0,.042,0],[0,.054,0],.034,"#a4502e",10);k.rod([0,.054,0],[0,.078,0],.033,"#d99a4e",10);k.rod([0,.078,0],[0,.088,0],.022,"#e3ab60",10);return geometry(k.build())};
+export const wrap=()=>{const k=fine();k.rod([0,-.055,0],[0,.03,0],.031,"#f3ead6",10);k.rod([0,.005,0],[0,.017,0],.0325,"#d8483a",10);k.rod([0,.03,0],[0,.042,0],.037,"#6fa04a",9);k.rod([0,.042,0],[0,.054,0],.034,"#a4502e",10);k.rod([0,.054,0],[0,.078,0],.033,"#d99a4e",10);k.rod([0,.078,0],[0,.088,0],.026,"#e3ab60",10);lid(k,-.055,-.031,"#d8d3c6");lid(k,.078,.033,"#d99a4e");lid(k,.088,.026,"#e3ab60");return geometry(k.build())};
 extras.food=on=>new Things(wrap(),on.paint,on.group);
 // A parcel is strapped on behind a saddle, across the bars of a BMX, or stands on the seat beside him, high enough to be seen.
 extras.strap=(on:Crowd,c:Vehicle,f:Frame)=>{

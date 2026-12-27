@@ -57,7 +57,7 @@ const sets:Record<string,Copy>={
 };
 const group:Record<Kind,string>={records:"music",mango:"music",food:"food",taco:"food",cafe:"cafe",cup:"cafe",pawn:"pawn",salon:"salon",gear:"beach",raft:"beach",laundry:"laundry",hotel:"hotel",sunset:"hotel",crown:"hotel",villa:"duke",lift:"hotel",project:"work",garage:"garage",park:"garage",courier:"courier",light:"sea",hangar:"sea",school:"school",yard:"school"};
 // Two of the salons do something else altogether.
-const own:Record<string,string>={"Tiki Tattoo":"ink","Disco Dentist":"teeth"};
+const own:Record<string,string>={"TIKI TATTOO":"ink","DISCO DENTIST":"teeth"};
 export function atlas(kind:Kind,name:string,seed:number,small:boolean){
   const k=small?1:2,c=sheet(S*k,S*k),g=c.getContext("2d",{willReadFrequently:true})!,set=sets[own[name]??group[kind]],r=random(seed*31+7),body=(px:number,bold=600)=>`${bold} ${px}px Inter, Arial, sans-serif`;g.scale(k,k);
   const fit=(t:string,x:number,y:number,px:number,most:number)=>{g.font=font(px);const w=g.measureText(t).width;if(w>most)g.font=font(px*most/w);g.fillText(t,x,y)};
