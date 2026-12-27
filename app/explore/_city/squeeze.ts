@@ -65,11 +65,13 @@ void main(){
   o=uvec4(swap(al.x),swap(al.y),swap(c.x),swap(c.y));
 }`;
 export class Press {
-  gl:WebGL2RenderingContext;kind:number;made=new Map<string,WebGLProgram>();line:Promise<unknown>=Promise.resolve();renderer:T.WebGLRenderer;way:"s3tc"|"etc"|"flat";
+  gl:WebGL2RenderingContext;kind:number;made=new Map<string,WebGLProgram>();line:Promise<unknown>=Promise.resolve();renderer:T.WebGLRenderer;way:"s3tc"|"etc"|"flat";closed=false;
   constructor(renderer:T.WebGLRenderer,way?:"flat"){
     this.renderer=renderer;const gl=this.gl=renderer.getContext() as WebGL2RenderingContext,a=way?null:gl.getExtension("WEBGL_compressed_texture_s3tc"),b=a||way?null:gl.getExtension("WEBGL_compressed_texture_etc");
     this.kind=a?a.COMPRESSED_RGBA_S3TC_DXT5_EXT:b?(b as {COMPRESSED_RGBA8_ETC2_EAC:number}).COMPRESSED_RGBA8_ETC2_EAC:gl.RGBA8;this.way=a?"s3tc":b?"etc":"flat";
   }
+  // Once the graphics card has dropped everything, whatever was still on its way stops here: it belongs to a picture that is gone.
+  private async turn(){await breath();if(this.closed)await new Promise<never>(()=>{})}
   private program(coat:boolean){
     const id=this.way+coat,old=this.made.get(id);if(old)return old;const {gl}=this,p=gl.createProgram()!;
     for(const [k,s] of [[gl.VERTEX_SHADER,cover],[gl.FRAGMENT_SHADER,{s3tc,etc,flat}[this.way].replace("300 es\n","300 es\n"+(coat?"#define COAT\n":""))]] as const){const o=gl.createShader(k)!;gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o)}
@@ -78,7 +80,7 @@ export class Press {
   // The packing programs are long. Where the card can build them on its own time, the page does not wait.
   private async built(){
     const {gl}=this,slow=gl.getExtension("KHR_parallel_shader_compile"),both=[this.program(true),this.program(false)];gl.flush();if(!slow)return;
-    for(const p of both)for(const end=performance.now()+8000;!gl.isContextLost()&&!gl.getProgramParameter(p,slow.COMPLETION_STATUS_KHR)&&performance.now()<end;)await new Promise(done=>setTimeout(done,16));
+    for(const p of both)for(const end=performance.now()+8000;!this.closed&&!gl.isContextLost()&&!gl.getProgramParameter(p,slow.COMPLETION_STATUS_KHR)&&performance.now()<end;)await new Promise(done=>setTimeout(done,16));
   }
   // Room for a stack that is filled one layer at a time, for surfaces that repeat.
   pile(side:number,layers:number){const t=this.shelf(side,layers),{gl}=this;for(const w of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D_ARRAY,w,gl.REPEAT);this.renderer.resetState();const out=this.wrap(t);out.userData.side=side;return out}
@@ -86,7 +88,7 @@ export class Press {
   // The two pictures of a set, both already unpacked, become two stacks of blocks. One stack a turn, so no frame has to wait for more.
   press(paint:ImageBitmap|undefined,plain:ImageBitmap,layers:number,into?:{coat:T.Texture;relief:T.Texture;layer:number}):Promise<{coat:T.Texture;relief:T.Texture}>{
     const next=this.line.then(async()=>{
-      await this.built();
+      await this.turn();await this.built();await this.turn();
       // A tall picture goes over in strips, one a turn.
       const {gl,renderer}=this,load=async(b:ImageBitmap,inner:number,format:number)=>{
         const t=gl.createTexture(),w=b.width,h=b.height,step=Math.max(4,Math.floor(1048576/w));
@@ -94,12 +96,12 @@ export class Press {
           gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);if(!y)gl.texStorage2D(gl.TEXTURE_2D,1+Math.floor(Math.log2(Math.max(w,h))),inner,w,h);
           gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,y);gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,w,Math.min(step,h-y),format,gl.UNSIGNED_BYTE,b);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);
           if(y+step>=h){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE)}
-          renderer.resetState();if(h>step)await breath();
+          renderer.resetState();if(h>step)await this.turn();
         }
         b.close();return t;
       };
-      const wide=paint?.width??0,small=plain.width,a=paint&&await load(paint,gl.RGBA8,gl.RGBA),b=await load(plain,gl.R8,gl.RED);await breath();
-      const coat=this.stack(a??b,b,into?.coat.userData.side??(wide||small),layers,true,into&&[into.coat,into.layer]);renderer.resetState();await breath();const relief=this.stack(a??b,b,into?.relief.userData.side??small,layers,false,into&&[into.relief,into.layer]);if(a)gl.deleteTexture(a);gl.deleteTexture(b);renderer.resetState();return {coat,relief};
+      const wide=paint?.width??0,small=plain.width,a=paint&&await load(paint,gl.RGBA8,gl.RGBA),b=await load(plain,gl.R8,gl.RED);await this.turn();
+      const coat=this.stack(a??b,b,into?.coat.userData.side??(wide||small),layers,true,into&&[into.coat,into.layer]);renderer.resetState();await this.turn();const relief=this.stack(a??b,b,into?.relief.userData.side??small,layers,false,into&&[into.relief,into.layer]);if(a)gl.deleteTexture(a);gl.deleteTexture(b);renderer.resetState();return {coat,relief};
     });
     this.line=next.catch(()=>{});return next;
   }

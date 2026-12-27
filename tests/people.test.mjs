@@ -127,3 +127,6 @@ test("when he is knocked down the street turns round, and somebody comes over to
   for(const a of near)for(const b of near)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>.5,a.kind+" and "+b.kind+" stand inside each other");
   for(let i=0;i<60*6;i++)g.step(1/60,quiet);assert.ok(!near.some(a=>a.state==="help"),"somebody is still standing over him");
 });
+test("no picture a phone wears is taller than the smallest graphics chip takes",()=>{
+  for(const f of readdirSync("city/art/people").filter(f=>/\.[sm]\..*avif$/.test(f))){const b=readFileSync("city/art/people/"+f),o=b.indexOf("ispe");assert.ok(o>0&&b.readUInt32BE(o+12)<=4096,f+" is "+b.readUInt32BE(o+12)+" high")}
+});
