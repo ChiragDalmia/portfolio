@@ -37,7 +37,7 @@ const plays={
   leap(h){
     const {b,g}=h,to=(x,z,done,seconds,v=9)=>run(h,()=>({x,z}),done,seconds,p=>{b.path=[p];b.due=Infinity;b.for=p.x+","+p.z;const c=b.steer(p,{near:.5});return speed(g.riding)>v?{...c,y:-1,sprint:false}:{...c,sprint:false}});b.board("leap-bike");
     to(-123,268.6,()=>g.hero.x>-127,30,12);to(-123,284,()=>g.hero.z>281,20,6);to(-172,298,()=>g.hero.x<-168,30);to(-150,298,()=>g.hero.x>-160,30);
-    const end=g.time+20;while(h.m.now&&g.time<end){b.path=[{x:-60,z:298}];b.due=Infinity;b.for="-60,298";const c=b.steer({x:-60,z:298,stop:false},{near:.5});b.step(g.riding.ground?{...c,y:1}:{y:1})}
+    const end=g.time+20;while(h.m.now&&g.time<end){if(!g.riding){b.step();continue}b.path=[{x:-60,z:298}];b.due=Infinity;b.for="-60,298";const c=b.steer({x:-60,z:298,stop:false},{near:.5});b.step(g.riding.ground?{...c,y:1}:{y:1})}
   },
   buoys(h){h.b.board("boat");
     // A hull slides on the way it was going, so the wheel looks at that as well. Too close and going past: straight on for a bit, and round again.

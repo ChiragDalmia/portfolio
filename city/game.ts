@@ -101,7 +101,8 @@ export class Game {
   reset(){
     const h=this.hero,c=this.riding;if(this.city)return;
     if(c){if(specs[c.model].kind==="boat"||specs[c.model].kind==="plane"){const p=this.sea(h);this.put(c,p.x,p.z,c.yaw,0);c.driver="hero"}else{this.road(c);c.driver="hero"}Object.assign(h,{x:c.x,y:c.y,z:c.z,yaw:c.yaw})}
-    else{const p=this.deck(h)??this.world.street(h.x,h.z);if(!p)return;Object.assign(h,{x:p.x,z:p.z,y:this.world.floor(p.x,p.z,p.y+1),vx:0,vy:0,vz:0,state:"foot",ground:true,stun:0,air:0})}
+    // On his feet he has no need of it, unless he is caught in something.
+    else{if(h.state==="foot"&&h.ground&&!this.world.hit(h.x,h.z,.3,h.y,1.7,.62))return;const p=this.deck(h)??this.world.street(h.x,h.z);if(!p)return;Object.assign(h,{x:p.x,z:p.z,y:this.world.floor(p.x,p.z,p.y+1),vx:0,vy:0,vz:0,state:"foot",ground:true,stun:0,air:0})}
     this.emit("rescue",h);
   }
   // Off the side of the pier, back up onto the pier. The nearest road is a long way off.
@@ -209,9 +210,10 @@ export class Game {
     }
     return best?this.put(c,...best):this.tow(c,at);
   }
-  // Thirty metres of road with nothing standing in them.
+  // Thirty metres of road with nothing standing in them, and nobody coming up from behind.
   open(c:Vehicle,t:Track,s:number,k:number,lane:number){
-    const w=this.world;let y=NaN;for(let d=0;d<=30;d+=3){
+    const w=this.world,me=along(t,s),sin=Math.sin(me.yaw)*k,cos=Math.cos(me.yaw)*k,mx=me.x-cos*lane,mz=me.z+sin*lane;let y=NaN;
+    if(this.cars.some(o=>{const dx=o.x-mx,dz=o.z-mz,f=dx*sin+dz*cos;return o!==c&&o.driver&&f>-34&&f<13&&Math.abs(dx*cos-dz*sin)<2.6&&(o.vx*sin+o.vz*cos>-2)}))return false;for(let d=0;d<=30;d+=3){
       const at=s+d*k;if(at<1||at>t.length-1)return d>17;const p=along(t,at),yaw=p.yaw+(k<0?Math.PI:0),x=p.x-Math.cos(yaw)*lane,z=p.z+Math.sin(yaw)*lane,f=w.floor(x,z,p.y+.6);
       if(Math.abs(f-(Number.isNaN(y)?f:y))>1.4||w.hit(x,z,1.05,f,1.5,.5)||this.cars.some(o=>o!==c&&Math.hypot(o.x-x,o.z-z)<3.4&&(!o.driver||d<13))||this.near(x,z,2).some(q=>!this.gone.has(q)&&Math.hypot(q.x-x,q.z-z)<props[q.kind][0]+1.2))return false;y=f;
     }
@@ -281,6 +283,11 @@ export class Game {
     // The furthest passer-by quietly becomes whoever was at the wheel.
     let best:Actor|undefined,far=90;for(const a of this.actors)if(!a.fixed&&a.floor===undefined&&a.kind!=="goon"&&ok(a)){const d=Math.hypot(a.x-this.hero.x,a.z-this.hero.z);if(d>far){far=d;best=a}}return best;
   }
+  // Off the saddle or over the bow, on the way he was going. The bike goes down on its side without him.
+  fling(vx:number,vz:number,hard:number){
+    const h=this.hero,c=this.riding!,s=specs[c.model],k=s.kind==="bike"?Math.min(.8,15/(Math.hypot(vx,vz)||1)):1.1;this.leave();if(s.kind==="bike")c.down??=this.rng()<.5?-1:1;
+    Object.assign(h,{x:c.x,y:c.y+s.tall*.85,z:c.z,state:"tumble",vx:vx*k,vz:vz*k,vy:s.kind==="bike"?3.6+hard*4:6.5,stun:1.6+hard*1.4,safe:4,ground:false,board:undefined});
+  }
   // Space always gets him out, moving or not.
   leave(){
     const h=this.hero,c=this.riding;if(!c)return;
@@ -310,8 +317,8 @@ export class Game {
     if(c.sunk){this.emit("splash",c,1,c.model);this.leave();const k=Math.min(1,11/(speed(c)||1));// Off a bike he goes over the bars and in, whichever way up. Out of a car he comes up beside it.
       Object.assign(h,{vx:h.vx*k,vz:h.vz*k,safe:2},s.kind==="bike"?{state:"tumble",vy:3.2,stun:.4}:{state:"swim",y:-2.2,vy:0,stun:0,ground:true,board:undefined});return}
     if(c.crash>.02){c.harm+=c.crash;this.emit("crash",c,c.crash,c.model);const glass=c.crash>.08&&smashed(this.plan.buildings,c,s.spots,s.r);if(glass)this.events.push({kind:"glass",...glass,force:c.crash});if(c.crash>.45)this.crowd.witness("crash",c.x,c.z,18)}
-    // A boat that stops dead throws him over the bow. Off a jet ski it takes less.
-    if(s.kind==="boat"&&c.crash>(c.model==="jetski"?.28:.36)){this.leave();Object.assign(h,{x:c.x,y:c.y+s.tall,z:c.z,state:"tumble",vx:vx*1.1,vz:vz*1.1,vy:6.5,stun:1.8+c.crash,safe:4,ground:false,board:undefined});return}
+    // A boat that stops dead throws him over the bow. Off a jet ski it takes less, and off a bike 35 km an hour is plenty.
+    if(c.crash>(s.kind==="bike"?.165:s.kind!=="boat"?9:c.model==="jetski"?.16:c.model==="tug"?.3:.2)){this.fling(vx,vz,c.crash);return}
     // A plane that has hit something throws him clear, away from what it hit. He can still open his parachute, and he always gets up.
     if(c.wing?.dead&&!dead){this.emit("blast",c,.6);this.crowd.scare(c.x,c.z,24);const {nx,nz}=c;this.leave();Object.assign(h,{state:"tumble",vx:nx*6+c.vx*.5,vz:nz*6+c.vz*.5,vy:5,stun:2.4,safe:4,ground:false});return}
     if(!was&&c.ground&&air>.25){
@@ -344,7 +351,7 @@ export class Game {
   }
   // Traffic, chasers and racers all steer for a point ahead of them.
   motor(dt:number){
-    const h=this.hero;
+    const h=this.hero,cops=this.cars.filter(c=>c.driver==="cop"&&c.goal);
     for(const c of this.cars){
       // Whoever is at the wheel or beside it goes where the car goes.
       for(const id of [c.driver,c.mate])if(id&&this.named.has(id)){const a=this.actor(id);if(a)Object.assign(a,{x:c.x,y:c.y+.4,z:c.z,yaw:c.yaw,vx:0,vy:0,vz:0,state:"drive"})}
@@ -358,7 +365,8 @@ export class Game {
         if(!c.wing||!c.left)continue;
       }
       if(!c.driver){
-        if(!c.sunk&&(speed(c)>.05||!c.ground||c.vy||c.wing?.dead)){ride(c,this.world,still,dt);if(c.crash>.03){c.harm+=c.crash;if(d<70)this.emit("crash",c,c.crash,c.model)}
+        // Nobody flies it any more: the engine runs down, the nose goes over and it comes down there.
+        if(!c.sunk&&(speed(c)>.05||!c.ground||c.vy||c.wing?.dead)){const w=c.wing,up=!!w&&!w.dead&&!c.ground;ride(c,this.world,up?{...still,throttle:Math.max(0,w.throttle-dt*.8),pitch:c.pitch<.75?-.45:0,steer:.07}:still,dt);if(up&&w.dead)this.emit("blast",c,.6);if(c.crash>.03){c.harm+=c.crash;if(d<70)this.emit("crash",c,c.crash,c.model)}
           // One he jumped out of rolls on in gear. One that was parked has its brake on, and only slides.
           if(c.ground&&wheels(specs[c.model])&&!c.down){const v=speed(c),k=Math.max(0,1-(c.loose?1.3:6.5)*dt/(v||1));c.vx*=k;c.vz*=k;if(v<.4)c.loose=false}else if(c.ground&&specs[c.model].kind==="plane"){const k=Math.exp(-1.6*dt);c.vx*=k;c.vz*=k}}
         // Borrowed cars find their own way home once nobody is looking.
@@ -390,6 +398,8 @@ export class Game {
           const px=own.x-c.x,pz=own.z-c.z,f=px*fx+pz*fz,l=px*fz-pz*fx,qx=own.vx-c.vx,qz=own.vz-c.vz,shut=-(qx*fx+qz*fz),meet=-(px*qx+pz*qz)/Math.max(1,qx*qx+qz*qz);
           if(f>0&&(f<9+shut*1.3&&Math.abs(l)<3.2||meet>0&&meet<.7+v*.13&&Math.hypot(px+qx*meet,pz+qz*meet)<4.2)){const on=own.vx*fx+own.vz*fz<-2;want=on&&meet>.5?Math.min(want,5):0;front=own;if(on)aim={x:aim.x-fz*4.4,z:aim.z+fx*4.4}}
         }
+        // A siren behind them, or on its way to meet them: over to the kerb, and slowly.
+        for(const o of cops){const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz,l=dx*fz-dz*fx;if(Math.hypot(dx,dz)<44&&Math.abs(l)<9){want=Math.min(want,f>0&&f<16?1:6);aim={x:aim.x-fz*3.2,z:aim.z+fx*3.2};break}}
         const full=want;for(const o of this.cars)if(o!==c&&Math.abs(o.x-c.x)<34&&Math.abs(o.z-c.z)<34)block(o);
         // People in the road get a wide berth. Stand in front of a car and it stops for you, leans on the horn, and waits. It only goes round when there is a whole lane of room.
         let side=0,wide=3.4;const mind=(p:Hero|Actor,firm=false)=>{const dx=p.x-c.x,dz=p.z-c.z,f=dx*fx+dz*fz;let l=dx*fz-dz*fx;if(f<0||f>(firm?look+4:8+v*1.2))return;
@@ -417,7 +427,7 @@ export class Game {
             c.pass=this.time+9;c.past=front;c.wait=c.honk=0;if(roomy())c.fuse=1;if(d<40)this.emit("honk",c,.6,c.model);
           }else if(!held&&c.wait>11||held&&c.wait>40){c.wait=0;c.honk=-1;c.fuse=1;c.dir*=-1;if(d<40){this.emit("honk",c,1,c.model);const a=this.actors.find(p=>p.state==="stroll"&&!p.fixed&&Math.hypot(p.x-c.x,p.z-c.z)<9);if(a)this.crowd.react(a,"honk",false)}else if(d>90&&this.flow.hidden(c.x,c.z,150))this.respawn(c)}}else{c.honk=Math.max(0,c.honk-dt);if(v>1.5)c.wait=0}
       }
-      else if(v>5)for(const o of this.cars){
+      else if(v>(c.driver==="cop"?.5:5))for(const o of this.cars){
         // Anyone in a hurry goes round whatever is in the way.
         if(o===c||o.id===h.ride&&!c.keep||Math.abs(o.x-c.x)>60||Math.abs(o.z-c.z)>60)continue;const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz,l=dx*fz-dz*fx;
         if(f<3||f>7+v*.8||Math.abs(l)>2.6||o.vx*fx+o.vz*fz>v-2)continue;const s=l>0?-1:1,k=Math.min(1,14/f)*4.2;aim={x:aim.x+fz*s*k,z:aim.z-fx*s*k};break;
@@ -444,6 +454,9 @@ export class Game {
   pursue(c:Vehicle,i:number,v:number){
     const h=this.hero,d=Math.hypot(c.x-h.x,c.z-h.z),side=(i%2?1:-1)*4.6;let to:Point={x:h.x+Math.cos(h.yaw)*side+h.vx*.25,z:h.z-Math.sin(h.yaw)*side+h.vz*.25};
     if(d>45){if(!c.hunt&&(!c.way||(this.tick+i*17)%45===0))c.hunt=new Search(this.plan,c,h);const way=c.hunt?.step(200);if(way){c.way=way;c.hunt=undefined}to=c.way?.find(p=>Math.hypot(p.x-c.x,p.z-c.z)>11)??to}else c.way=c.hunt=undefined;
+    // Slow enough for the next bends, and not up the back of the one in front.
+    let far=0,at:Point=c,way:number|undefined;for(const p of d>45?c.way?.slice(c.way.indexOf(to),c.way.indexOf(to)+6)??[]:[]){const l=Math.hypot(p.x-at.x,p.z-at.z),a=Math.atan2(p.x-at.x,p.z-at.z),turn=Math.abs(wrap(a-(way??a)));if(l>2&&turn>.2)v=Math.min(v,Math.sqrt(clamp(9/turn,7,40)**2+9*far));far+=l;at=p;way=a;if(far>90)break}
+    const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),s=specs[c.model];for(const o of this.cars){if(o===c||o.id===h.ride||Math.abs(o.x-c.x)>40||Math.abs(o.z-c.z)>40)continue;const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz;if(f>0&&Math.abs(dx*fz-dz*fx)<(o.track?1.3:1.8))v=Math.min(v,Math.max(5,Math.sqrt(Math.max(0,o.vx*fx+o.vz*fz)**2+10*Math.max(0,f-s.spots.at(-1)!-specs[o.model].spots.at(-1)!-s.r*2-2))))}
     c.goal={...to,v:d<9?Math.min(v,Math.max(0,this.pace-1)):v};return d;
   }
   respawn(c:Vehicle){
@@ -462,7 +475,7 @@ export class Game {
   }
   // Metal against metal, people and street furniture.
   clash(){
-    const h=this.hero;
+    const h=this.hero;let off:[number,number,number]|undefined;
     for(let i=0;i<this.cars.length;i++){
       const a=this.cars[i];if(Math.abs(a.x-h.x)>130||Math.abs(a.z-h.z)>130)continue;
       const sa=specs[a.model],va=speed(a);
@@ -490,10 +503,11 @@ export class Game {
         if(own&&!pinned&&speed(own)<16&&!own.wet){const o=own===a?b:a,px=Math.cos(own.yaw),pz=-Math.sin(own.yaw),s=(o.x-own.x)*px+(o.z-own.z)*pz<0?-1:1;if((o.vx*px+o.vz*pz)*s<8){const k=.9/Math.max(1,specs[o.model].mass*.5);o.vx+=px*s*k;o.vz+=pz*s*k;if(o.driver==="npc")o.daze=Math.max(o.daze,.3)}}
         if(into<0){
           // A press rests there. Only a real knock springs back.
-          const p=-into*(into<-3?1.35:1)/all,hard=clamp((-into-3)/38);
+          const p=-into*(into<-3?1.15:1)/all,hard=clamp((-into-3)/38);if(own&&into<-9.7&&specs[own.model].kind==="bike")off=[own.vx,own.vz,hard];
           a.vx+=nx*p*mb;a.vz+=nz*p*mb;b.vx-=nx*p*ma;b.vz-=nz*p*ma;
           if(a!==own)a.spin+=(Math.cos(a.yaw)*nx-Math.sin(a.yaw)*nz)*Math.sign(ka)*hard*4.8*mb/all;if(b!==own)b.spin-=(Math.cos(b.yaw)*nx-Math.sin(b.yaw)*nz)*Math.sign(kb)*hard*4.8*ma/all;
-          for(const o of [a,b])if(hard>.25&&o.id!==h.ride&&(o===a?mb:ma)>all*.15){o.vy+=hard*7;o.ground=false;o.daze=.5+hard}
+          // Only something as heavy as itself takes a car off its wheels.
+          for(const o of [a,b]){const by=(o===a?mb:ma)/all;if(hard>.25&&o.id!==h.ride&&by>.12){o.daze=.5+hard;if(by>.42){o.vy+=hard*8*(by-.3);o.ground=false}}}
           // Both of them carry it away, the lighter one the more. Two in a queue that touch have nothing to show for it.
           if(hard>.03){const k=1.3*-into;for(const [o,m,way,at] of [[a,mb,-1,ka],[b,ma,1,kb]] as const){const share=k*Math.min(1,1.25*m/all);o.harm+=hard*Math.min(1,1.4*m/all);if(own||hard>.22)dent(o,nx*way,nz*way,share,at)}}
           if(hard>.03)this.emit("crash",{x:(a.x+b.x)/2,y:a.y+.6,z:(a.z+b.z)/2},hard,a.model);
@@ -506,16 +520,17 @@ export class Game {
         for(const k of sa.spots){
           const dx=a.x+Math.sin(a.yaw)*k-p.x,dz=a.z+Math.cos(a.yaw)*k-p.z,d=Math.hypot(dx,dz)||.01,need=sa.r+f[0]*(heavy<7?.8:1);if(d>need)continue;
           if(va>heavy*Math.sqrt(1/Math.max(.35,sa.mass))){this.smash(p,a.vx,a.vz);const loss=clamp(heavy*.012/sa.mass,0,.3);a.vx*=1-loss;a.vz*=1-loss}
-          else{const x=a.x,z=a.z;a.crash=0;bounce(a,dx/d,dz/d,Math.min(need-d,.5));if(wedged(a,this.world)>.04){a.x=x;a.z=z}a.y=Math.max(a.y,this.world.floor(a.x,a.z,a.y,.75));if(a.crash>.05){a.harm+=a.crash;this.emit("crash",a,a.crash,a.model)}}
+          else{const x=a.x,z=a.z,{vx,vz}=a;a.crash=0;bounce(a,dx/d,dz/d,Math.min(need-d,.5));if(wedged(a,this.world)>.04){a.x=x;a.z=z}a.y=Math.max(a.y,this.world.floor(a.x,a.z,a.y,.75));if(a.crash>.05){a.harm+=a.crash;this.emit("crash",a,a.crash,a.model);if(a.id===h.ride&&sa.kind==="bike"&&a.crash>.165)off=[vx,vz,a.crash]}}
           break;
         }
       }
-      if(a.id===h.ride||a.driver&&Math.abs(a.x-h.x)<76&&Math.abs(a.z-h.z)<76)for(const p of this.flow.folk){
+      if(a.id===h.ride||(a.driver||va>3)&&Math.abs(a.x-h.x)<76&&Math.abs(a.z-h.z)<76)for(const p of this.flow.folk){
         if(p.state==="down"||p.fixed||Math.abs(p.x-a.x)>6||Math.abs(p.z-a.z)>6||Math.abs(p.y-a.y)>1.6||this.gap(a,p)>.3)continue;
         this.crowd.bowl(p,a.vx,a.vz,a.id===h.ride);
       }
       if(a.driver&&a.id!==h.ride&&h.state!=="ride"&&va>3.5&&Math.abs(h.y-a.y)<1.4&&this.gap(a,h)<.36&&this.ahead(a,h)>.45){if(this.knock(a.vx*.8,a.vz*.8,va))this.shaken(a,va)}
     }
+    if(off&&this.riding)this.fling(...off);
   }
   // Nothing comes to rest on somebody who lies there, or creeps over him: it stops, and he is nudged out from under it.
   clear(c:Vehicle,p:Hero|Actor){

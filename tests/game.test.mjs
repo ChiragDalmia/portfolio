@@ -18,7 +18,7 @@ const toward=(g,p,extra={})=>({...idle,view:Math.atan2(p.x-g.hero.x,p.z-g.hero.z
 const every=f=>{for(const [model,spec] of Object.entries(specs)){const g=new Game(city),[x,z]=open[spec.kind],y=spec.kind==="boat"?0:spec.kind==="plane"?70:g.world.floor(x,z,3);g.cars=[];g.actors=[];const c=g.car("test",model,x,z,0,"#fff",y);c.keep=true;g.enter(c);g.events.length=0;run(g,.1,{});f(g,c,spec,model)}};
 
 test("forward alone never turns, brakes for anything or gets into anything",()=>{
-  every((g,c,spec,model)=>{const yaw=c.yaw;let most=0,hit=false;for(let i=0;i<60*9&&!hit;i++){g.step(dt,{...idle,y:1});hit=g.events.some(e=>e.kind==="crash");g.events.length=0;most=Math.max(most,speed(c));if(!hit)assert.ok(Math.abs(c.yaw-yaw)<1e-9,model+" turned by itself after "+(i/60).toFixed(1)+" s")}assert.ok(most>specs[model].top*.6,model+" only reached "+most.toFixed(0))});
+  every((g,c,spec,model)=>{const yaw=c.yaw;let most=0,hit=false;for(let i=0;i<60*9&&!hit;i++){g.step(dt,{...idle,y:1});hit=g.events.some(e=>e.kind==="crash");g.events.length=0;most=Math.max(most,Math.hypot(c.vx,c.vy,c.vz));if(!hit)assert.ok(Math.abs(c.yaw-yaw)<1e-9,model+" turned by itself after "+(i/60).toFixed(1)+" s")}assert.ok(most>specs[model].top*.6,model+" only reached "+most.toFixed(0))});
   const g=new Game(city),h=g.hero;run(g,20,{y:1,view:0});assert.equal(h.ride,"","got in without a button");
   for(const id of ["first","comet"]){const g=new Game(city),h=g.hero,c=g.vehicle(id);g.actors=[];Object.assign(h,{x:c.x+3,z:c.z,y:c.y});run(g,3,()=>toward(g,c));assert.equal(h.ride,"",id);assert.equal(g.beside(),c)}
 });

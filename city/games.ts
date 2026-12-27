@@ -14,7 +14,7 @@ export type Ring=Point&{y:number;yaw:number;taken:number;size:number};
 const start={x:28,z:-478},finish={x:28,z:462},canvas={x:84,z:-182};
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),near=(a:Point,b:Point,r:number)=>gap(a,b)<r;
 export class Games {
-  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];foe?:Actor;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;chase=0;lost=0;caught=0;seen=false;warned=0;last={id:"",score:0,at:-1};
+  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];foe?:Actor;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;chase=0;lost=0;caught=0;seen=false;warned=0;why=0;told=0;lines=0;last={id:"",score:0,at:-1};
   // Which hand she shows (1 is his left), from when until when, and how much breath he has left.
   pad={side:1,up:0,off:0,n:0,wind:1,puff:0,show:0};
   constructor(game:Game,best:Records={}){
@@ -45,10 +45,11 @@ export class Games {
     if(this.now)this.end();this.until=0;this.leap=undefined;if(this.cops.length)this.stand();this.heat=0;
   }
   air(){
-    const g=this.game,c=g.riding;
-    if(!c||specs[c.model].kind==="plane"){this.leap=undefined;return}
+    // Thrown off on the way, he still lands somewhere.
+    const g=this.game,c=g.riding??(this.leap&&g.hero.state==="tumble"?g.hero:undefined);
+    if(!c||"model" in c&&specs[c.model].kind==="plane"){this.leap=undefined;return}
     // Ramps, roofs and hills pay. A hop is its own reward.
-    if(!c.ground){this.leap??={x:c.x,z:c.z,t:c.hopped?Infinity:g.time};return}
+    if(!c.ground){this.leap??={x:c.x,z:c.z,t:(c as Vehicle).hopped?Infinity:g.time};return}
     const l=this.leap;this.leap=undefined;if(!l||!(g.time-l.t>=.85))return;
     const m=Math.round(Math.hypot(c.x-l.x,c.z-l.z));if(m<18)return;
     const top=this.record("air",m);this.show(m+" M"+(top?" !":""),2.6);this.pay(m*3,top);
@@ -115,16 +116,18 @@ export class Games {
   // Enough chaos in public and the beach patrol comes for a word. A word is all it ever is.
   patrol(dt:number){
     const g=this.game,h=g.hero;
-    if(this.now==="box")this.heat=0;else for(const e of g.events)if(e.kind==="punch"&&e.force>.9||e.kind==="hit"&&g.riding&&e.force>.3)this.heat=Math.min(8,this.heat+1);else if(e.kind==="door"&&e.who==="theft")this.heat=Math.min(8,this.heat+2);
+    if(this.now==="box")this.heat=0;else for(const e of g.events){
+      const why=e.kind==="punch"&&e.force>.9?0:e.kind==="hit"&&g.riding&&e.force>.3?1:e.kind==="door"&&e.who==="theft"?2:-1;if(why>=0){this.why=why;this.heat=Math.min(8,this.heat+(why===2?2:1))}
+    }
     this.heat=Math.max(0,this.heat-dt*(this.cops.length?0:.07));
     if(this.heat>=4&&!this.cops.length){
-      this.lost=this.caught=this.chase=0;this.seen=false;if(this.leaving.length){this.cops=this.leaving;this.leaving=[]}
+      this.lost=this.caught=this.chase=this.told=this.lines=0;this.seen=false;if(this.leaving.length){this.cops=this.leaving;this.leaving=[]}
       else{
         // They come from out of sight, by whichever stretch of road is the shortest drive.
         const at={x:h.x-h.vx*2,z:h.z-h.vz*2},all=g.plan.tracks.filter(t=>t.way.kind!=="bridge").flatMap(t=>Array.from({length:Math.floor(t.length/14)},(_,i)=>{const q=along(t,7+i*14);return {...q,cost:gap(q,at)+Math.abs(q.y-h.y)*6}}));
         let p:typeof all[number]|undefined,least=Infinity;
         for(const q of all.filter(q=>gap(q,at)>42).sort((a,b)=>a.cost-b.cost).filter((_,i)=>i%2===0).slice(0,14)){
-          let l=g.flow.unseen(q.x,q.z,q.yaw)?0:80,o:Point=q;for(const n of roads(g.plan,q,h,true)){l+=gap(n,o);o=n}if(l<least){least=l;p=q}
+          let l=(g.flow.unseen(q.x,q.z,q.yaw)?0:80)+(g.cars.some(c=>gap(c,q)<16)?60:0),o:Point=q;for(const n of roads(g.plan,q,h,true)){l+=gap(n,o);o=n}if(l<least){least=l;p=q}
         }
         if(!p)return;const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);
         for(const k of [-3.5,3.5]){const c=g.car("cop"+this.calls++,"buggy",p.x+fx*k,p.z+fz*k,p.yaw,"#f4efe2",g.world.floor(p.x+fx*k,p.z+fz*k,p.y+1));c.driver="cop";this.cops.push(c)}
@@ -135,6 +138,8 @@ export class Games {
     let close=1e9;const slow=h.state==="foot"||h.state==="ride"&&Math.hypot(h.vx,h.vz)<2;
     this.cops.forEach((c,i)=>{
       const d=g.pursue(c,i,h.state==="ride"?clamp(Math.hypot(h.vx,h.vz)+(gap(c,h)>30?9:-1),12,Math.max(24,44-this.chase*1.3)):gap(c,h)>40?28:gap(c,h)>11?14:0);close=Math.min(close,d);
+      // A scrape on the way to him is not his doing, and they arrive in one piece.
+      if(h.state!=="ride"||d>14){c.harm=0;c.dents=undefined}
       if(!this.officer&&slow&&d<13&&Math.hypot(c.vx,c.vz)<2.5&&Math.abs(c.y-h.y)<3){
         const side=Math.sign((h.x-c.x)*Math.cos(c.yaw)-(h.z-c.z)*Math.sin(c.yaw))||1,o=g.person("officer"+this.calls,"Officer Sandy","cop",c.x+Math.cos(c.yaw)*side*1.8,c.z-Math.sin(c.yaw)*side*1.8,c.yaw,0,c.y+.5);
         o.floor=undefined;o.hp=3;o.pace=3.4;o.cash=0;g.actors.push(o);this.officer=Object.assign(o,{car:c,due:Infinity});c.driver="";g.emit("door",c,1,c.model)}
@@ -143,9 +148,15 @@ export class Games {
     this.seen||=close<75;this.lost=this.seen&&close>75?this.lost+dt:0;if(!slow||close>13)this.chase+=dt;
     this.caught=close<13&&slow?this.caught+dt:Math.max(0,this.caught-dt);
     if(this.lost>2.5||this.chase>25){if(this.seen||!slow)this.show("GONE",2);this.stand()}
-    else if(this.caught>3){
-      const o=this.officer&&gap(this.officer,h)<14&&this.officer.state!=="down"?this.officer:g.actors.filter(o=>!o.fixed&&o.state!=="down").sort((p,q)=>gap(p,h)-gap(q,h))[0],lines=["That's a warning. Behave!","Again? Last warning. Probably.","I'm writing this down!"];
-      if(o)g.speak(o,o!==this.officer?"Ooh, busted!":lines[Math.min(2,this.warned++)]);this.stand();
+    else if(this.caught>1){
+      // She walks up to him, says what it is about, and only then lets him go.
+      const o=this.officer&&gap(this.officer,h)<14&&this.officer.state!=="down"?this.officer:undefined;
+      if(!o){if(this.caught>5){const p=g.actors.filter(o=>!o.fixed&&o.state!=="down").sort((p,q)=>gap(p,h)-gap(q,h))[0];if(p)g.speak(p,"Ooh, busted!");this.stand()}}
+      else if(gap(o,h)<3.6||this.caught>5||this.told){
+        this.told+=dt;o.hush=g.time+4;const n=Math.min(2,this.warned),at=[0,2.7,5.9,8.6][this.lines];
+        if(this.told>=at&&this.lines===3){this.warned++;this.stand()}
+        else if(this.told>=at)g.speak(o,[["Hi there. A word, please.","You again. Hello.","Oh good. My favourite."][n],["People say you have been swinging at them.","The pavement is for feet, not for wheels.","That car had somebody in it."][this.why],["That's a warning. Behave!","Last warning. Probably.","I'm writing this down!"][n]][this.lines++],3);
+      }
     }
   }
   // A patrol car the hero takes is a car like any other.
@@ -176,6 +187,6 @@ export class Games {
       return true;
     });
   }
-  stand(){if(this.cops.length)this.last={id:"patrol",score:this.caught>3?0:1,at:this.game.time};for(const c of this.cops){c.goal=c.way=c.track=undefined;this.leaving.push(c)}this.cops=[];this.heat=0;this.lost=this.caught=this.chase=0;if(this.officer)this.officer.due=this.game.time+12}
+  stand(){if(this.cops.length)this.last={id:"patrol",score:this.lines>2?0:1,at:this.game.time};for(const c of this.cops){c.goal=c.way=c.track=undefined;this.leaving.push(c)}this.cops=[];this.heat=0;this.lost=this.caught=this.chase=0;if(this.officer)this.officer.due=this.game.time+12}
 }
 export { finish,start };

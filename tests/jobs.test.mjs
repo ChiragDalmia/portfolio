@@ -74,11 +74,13 @@ test("a shop earns while you play and at no other time, until its till is full",
 });
 const spot=p=>p&&p.x+","+p.z;
 // Does whatever the words on the screen ask until the job is over.
-const work=({town,b,g},kind)=>{
+const work=({town,b,g,far},kind)=>{
   const other=/Get |Take the|Talk|Go into|Pick up a fare/;let n=0;
   while(town.jobs.now&&n++<60){const j=town.jobs.now,q=town.goal;if(!q){b.wait(.5);continue}if(kind==="boat"&&g.hero.ride!=="boat"){b.board("boat",{seconds:60});continue}
     if(kind==="boat"&&j.stage<3&&Math.hypot(q.x-g.hero.x,q.z-g.hero.z)<26){b.step(speed(g.riding)>5?{y:-1}:{});n--;continue}
-    if(kind==="tow"&&j.stage===0&&g.riding){b.until(()=>town.jobs.now?.stage!==0,()=>({x:town.goal.x,z:town.goal.z,stop:false}),{near:7,seconds:200});if(town.jobs.now)b.off();b.board(town.jobs.now.car);continue}
+    // Thrown off on the way, he picks the bike up and goes on.
+    if(kind==="tow"&&j.stage===0&&!g.riding&&g.vehicle("own-moto")&&far(g.vehicle(j.car))>14){if(g.hero.state==="tumble"){b.wait(.5);n--;continue}b.board("own-moto",{seconds:60});continue}
+    if(kind==="tow"&&j.stage===0&&g.riding){b.until(()=>town.jobs.now?.stage!==0||!g.riding,()=>({x:town.goal.x,z:town.goal.z,stop:false}),{near:7,seconds:200});if(!g.riding)continue;if(town.jobs.now)b.off();b.board(town.jobs.now.car);continue}
     b.until(()=>!town.jobs.now||kind==="boat"&&j.stage<3&&Math.hypot(q.x-g.hero.x,q.z-g.hero.z)<24||spot(town.goal)!==spot(q)||g.prompt&&!other.test(g.prompt.text),()=>town.goal??g.hero,{near:2.4,seconds:160});if(town.menu)return;if(g.prompt&&town.jobs.now&&!other.test(g.prompt.text))b.tap("act");b.wait(.1)}
 };
 const all={cash:100,owned:["moto","taxi"],shops:{mango:shop}};

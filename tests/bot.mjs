@@ -31,7 +31,8 @@ export class Bot {
       if(this.aside>0){this.aside-=dt;return {y:-.7,x:this.side}}return {y:1,sprint:fast,jump:this.stuck>.7&&this.stuck<.9||h.state==="swim"&&this.stuck>.5&&this.stuck<.6,x:this.stuck>1?Math.sin(g.time*2)*1:0}}
     const off=wrap(want-h.yaw),next=this.path[1]??aim,bend=Math.abs(wrap(Math.atan2(next.x-aim.x,next.z-aim.z)-want));this.view=h.yaw;
     const top=(fast?1:.55)*specs[c.model].top*clamp(1.15-Math.abs(off)*.9-bend*.45,.2,1),stop=to.stop===false?99:Math.sqrt(1.3*specs[c.model].brake*Math.max(0,d-near)+4),cap=Math.min(top,stop);
-    this.jam(v<1.5&&cap>4&&!h.board);if(this.stuck>1.1){this.back=.9;this.stuck=0;this.jams=(this.jams??0)+1}if(this.back>0){this.back-=dt;return {y:-1,x:off>0?1:-1}}
+    this.jam(v<1.5&&cap>4&&!h.board);if(this.stuck>1.1){this.back=.9;this.stuck=0;this.jams=(this.jams??0)+1}// Too close to turn into: back off with the wheel over, as anybody would.
+    if(!(this.back>0)&&(kind==="car"||kind==="bike")&&to.stop!==false&&d<6&&Math.abs(off)>1&&v<9)this.back=1.1;if(this.back>0){this.back-=dt;return {y:-1,x:off>0?1:-1}}
     return {y:v<cap?1:v>cap+3?-1:0,x:clamp(-off*2.2,-1,1),sprint:fast&&v>10&&Math.abs(off)<.12&&bend<.2&&d>120};
   }
   // Round the furniture, half a step at a time.
