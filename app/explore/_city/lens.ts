@@ -60,7 +60,7 @@ const rough={asphalt:.012,pavement:.05,wood:.11,grass:.17,sand:.13,water:0};
 let chase:typeof import("./wing").wing|undefined,asked=false;
 // One camera for every body. It leads fast things, frames slow ones and never enters a wall.
 export class Lens {
-  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;near=close;rear=0;rode="";turn?:number;round?:number;due=0;still=true;inside=false;lane=false;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;fell=false;over=0;clear=1;wide=0;lean=1;shift=1;
+  yaw=0;pitch=.1;x=0;y=0;z=0;ax=0;ay=0;az=0;fov=58;far=5;shake=0;hold=0;kick=0;gap=1;roll=0;near=close;rear=0;rode="";turn?:number;round?:number;due=0;still=true;inside=false;lane=false;v=0;push=0;fall=0;bob=0;bobbing=0;tip=0;passed=0;air=false;fell=false;over=0;dip=0;clear=1;wide=0;lean=1;shift=1;
   walls=new Walls();
   constructor(game:Game){this.yaw=game.hero.yaw;this.snap(game)}
   snap(game:Game){this.still=true;this.update(game,1/60,16/9,false)}
@@ -89,7 +89,7 @@ export class Lens {
     return open;
   }
   update(game:Game,dt:number,aspect:number,calm:boolean,indoors?:Room){
-    if(this.lane){this.lane=false;this.still=true}this.near=close;const was=this.yaw,tilt=this.pitch;
+    if(this.lane){this.lane=false;this.still=true}this.near=close;this.pitch-=this.dip;this.dip=0;const was=this.yaw,tilt=this.pitch;
     // A plane has a camera of its own, which can point anywhere and is fetched when the first plane is boarded. Whoever jumps out of one gets the usual view back gently.
     if(game.riding?.model==="plane"){this.air=true;if(chase){chase(this,game.riding,game,dt,aspect,calm);return}if(!asked){asked=true;import("./wing").then(m=>{chase=m.wing},()=>{setTimeout(()=>{asked=false},9000)})}}
     if(this.air){const to=clamp(this.pitch,.1,.5);this.pitch+=(to-this.pitch)*Math.min(1,dt*4);this.roll=wrap(this.roll);this.air=Math.abs(to-this.pitch)>.02}
@@ -160,6 +160,11 @@ export class Lens {
       const long=Math.hypot(side,flat,up),sees=(turn:number)=>Math.min(...[0,.35].map(soon=>this.room(indoors,h,this.yaw+turn,side,flat,up,.1,soon)))*long,now=sees(0);
       if(now>=2.5)this.round=undefined;else{let best=0,most=now;if(this.round!==undefined&&sees(wrap(this.round-this.yaw))>1.9)best=wrap(this.round-this.yaw);else for(let i=1;i<=30;i++){const a=(i+1>>1)*(i%2?.21:-.21),k=sees(a);if(k>most+.05){most=k;best=a}if(k>2.7)break}this.round=wrap(this.yaw+best);this.yaw=wrap(this.yaw+best*(cut?1:1-Math.exp(-dt*mix(26,4,clamp((now-1)/1.5)))))}
     }
+    // Beside a van or a bus it goes round to where he can be seen, unless he is looking that way himself.
+    if(kind==="foot"&&!indoors&&free){
+      const tall=game.cars.filter(e=>specs[e.model].tall>1.9&&Math.hypot(e.x-h.x,e.z-h.z)<9),sees=(yaw:number)=>Math.min(1,...tall.map(e=>this.block(e,h.y,-Math.cos(yaw)*side-Math.sin(yaw)*flat,up,Math.sin(yaw)*side-Math.cos(yaw)*flat)));
+      if(tall.length&&sees(this.yaw)<.75){const best=ways.find(a=>sees(this.yaw+a*1.1)>.85);if(best)this.yaw=wrap(this.yaw+best*1.1*(cut?1:1-Math.exp(-dt*5)))}
+    }
     const sx=-Math.cos(this.yaw)*side,sz=Math.sin(this.yaw)*side;
     let open=1;const n=Math.ceil(this.far/.45);
     for(let i=1;i<=n&&!indoors;i++){
@@ -173,15 +178,15 @@ export class Lens {
     // Another car, bus or boat is a wall as well, but one that comes and goes: the arm draws in softly, a little before it arrives.
     // A low car that stands there is no wall for whoever is slow himself: the lens goes over it, further down. So whoever waits behind him at a light does not push it into his back. For somebody lying in the road none is.
     let clear=1;if(!indoors)for(const e of game.cars)if(e!==c&&(c&&v>3||specs[e.model].tall>(c?2.6:1.9)||!down&&Math.hypot(e.vx,e.vz)>2))clear=Math.min(clear,this.block(e,h.y,sx-Math.sin(this.yaw)*flat,up,sz-Math.cos(this.yaw)*flat));
-    this.clear+=(clear-this.clear)*(cut?1:1-Math.exp(-dt*(clear<this.clear?9:2.2)));open=Math.min(Math.max(near,open),Math.max(c?near:1.7/this.far,this.clear));
+    this.clear+=(clear-this.clear)*(cut?1:1-Math.exp(-dt*(clear<this.clear?9:2.2)));open=Math.min(Math.max(near,open),Math.max(c?near:.7/this.far,this.clear));
     // It stays between the walls and under the ceiling. Only the wall with the door lets it step back, straight behind whoever comes in. While it is still on its way round a shelf, that shelf thins out.
     if(indoors)open=this.room(indoors,h,this.yaw,side,flat,up,1.6);
     this.gap+=(open-this.gap)*(cut?1:open<this.gap?1-Math.exp(-dt*26):1-Math.exp(-dt*3.2));
     const g=Math.min(this.gap,open+.06);
     this.x=this.ax+sx*g-Math.sin(this.yaw)*flat*g;this.z=this.az+sz*g-Math.cos(this.yaw)*flat*g;this.y=this.ay+up*(indoors?Math.max(g,Math.min(.8,(indoors.layout.h-.4-this.ay+indoors.y)/up)):g);
-    // Where there is no room in front of a car it goes over it, never through it.
-    let over=0;if(!indoors)for(const o of game.cars){if(o===c||!c&&specs[o.model].tall>1.9)continue;const u=this.x-o.x,k=this.z-o.z,q=specs[o.model],long=q.spots[q.spots.length-1]+q.r;if(u*u+k*k>(long+2)**2||o.y>h.y+3)continue;const a=Math.sin(o.yaw),b=Math.cos(o.yaw),out=Math.max(Math.abs(u*b-k*a)-q.r,Math.abs(u*a+k*b)-long);over=Math.max(over,(1-smooth(out/(c?.9:1.6)))*(o.y+q.tall+.35-this.y))}
-    this.over+=(over-this.over)*(cut?1:1-Math.exp(-dt*(over>this.over?c?9:16:4)));if(!indoors)this.y+=this.over;
+    // Where there is no room in front of a car it goes over it, never through it. Over a van or a bus it looks down at him.
+    let over=0;if(!indoors)for(const o of game.cars){if(o===c)continue;const u=this.x-o.x,k=this.z-o.z,q=specs[o.model],long=q.spots[q.spots.length-1]+q.r;if(u*u+k*k>(long+2)**2||o.y>h.y+3)continue;const a=Math.sin(o.yaw),b=Math.cos(o.yaw),out=Math.max(Math.abs(u*b-k*a)-q.r,Math.abs(u*a+k*b)-long);over=Math.max(over,(1-smooth(out/(c?.9:1.6)))*(o.y+q.tall+.35-this.y))}
+    this.over+=(over-this.over)*(cut?1:1-Math.exp(-dt*(over>this.over?c?9:16:4)));if(!indoors){const d=Math.max(.4,Math.hypot(this.x-h.x,this.z-h.z)),y=this.y-h.y-1.3;this.y+=this.over;this.dip=kind==="foot"?Math.max(0,Math.atan2(y+this.over,d)-Math.max(this.pitch,.2))*smooth(this.over/.6):0;this.pitch+=this.dip}
     const floor=Math.max(.35,w.land(this.x,this.z),w.floor(this.x,this.z,this.y+(c?.6:0),c?.6:0))+.38;if(!calm)this.jolt(game,v,dt);this.y+=this.bob;if(this.y<floor)this.y=floor;
     this.inside=!indoors&&!!w.hit(this.x,this.z,.15,this.y-.1,.2,0);if(o)this.cut(o,h,c?s!.spots.at(-1)!*Math.abs(Math.cos(this.yaw-c.yaw))+s!.r*Math.abs(Math.sin(this.yaw-c.yaw)):.24,half,!c);
     const boost=c&&v>s!.top*1.03?1:0;this.kick+=(boost-this.kick)*(1-Math.exp(-dt*4));
