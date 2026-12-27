@@ -180,8 +180,9 @@ function feel(b:Body,world:World){
   const at=b.seen;if(at&&(at[0]-b.x)**2+(at[1]-b.z)**2<.4&&Math.abs(at[2]-b.y)<.5)return;
   b.seen=[b.x,b.z,b.y];b.surface=world.ground(b.x,b.z,b.y);
 }
+// A car backs out at a jog. Two wheels or a hull are pushed back at a walk, once they have stopped.
+const reverse=(s:Spec)=>s.kind==="car"?Math.min(7,s.top*.3):1.4;
 // Everything it has the moment he asks, and less and less of it the faster it goes already.
-const reverse=(s:Spec)=>Math.min(12,s.top*.3);
 export const thrust=(s:Spec,f:number,top:number,boost:boolean)=>{const v=Math.max(0,f);return s.accel*(boost?1.27:1)*(1-(v/top)**2)/(1+v/s.top*.9)};
 // Turns the engine over and finds a gear. Gives back how much of its pull reaches the wheels: little of it leaves the box while a gear goes in.
 function engine(b:Body,s:Spec,f:number,go:number,spun:number,dt:number){
@@ -254,7 +255,7 @@ function steer(b:Body,s:Spec,world:World,input:Drive,dt:number){
     // A screw out of the water turns in air.
     const go=input.go*(boat&&b.touch?clamp(-.4-shore(b.x,b.z)):1);
     if(go>0)f+=f<0?s.brake*go*dt:f<top?Math.min(top-f,thrust(s,f,top,input.boost)*(b.turbo>0?1.6:1)*go*gain*dt):0;
-    else if(go<0)f+=f>.5?Math.max(go*s.brake*dt,-f):Math.max(go*s.accel*.8*dt,-reverse(s)-f);
+    else if(go<0)f+=f>.5?Math.max(go*s.brake*dt,-f):Math.max(go*(s.kind==="car"?s.accel*.8:2)*dt,Math.min(0,-reverse(s)-f));
     // Coasting and overspeed both bleed away.
     const drag=go===0?boat||b.wet?.55:.3:f>top?b.wet?1.5:.8:.02+.53*clamp((f/top-Math.abs(go)/.75)*4);f-=f*Math.min(1,drag*dt);
     if(go===0&&Math.abs(f)<.4)f=0;
