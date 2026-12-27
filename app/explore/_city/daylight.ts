@@ -166,7 +166,7 @@ export class Shadows {
       }
       if(near){
         // Lower down only what moves is drawn again, close by: without a shadow of their own people hang in the air.
-        const half=room||(all?this.small?25:34:15);if(all)this.near.camera.layers.enable(STILL);else this.near.camera.layers.disable(STILL);
+        const half=room||(all?this.small?21:34:13);if(all)this.near.camera.layers.enable(STILL);else this.near.camera.layers.disable(STILL);
         this.aim(this.near,centre.copy(focus).addScaledVector(ahead,room?0:half*.62).clone(),half,460,light.nearMat.value);
         look.multiplyMatrices(this.near.camera.projectionMatrix,this.near.camera.matrixWorldInverse);
         for(const m of still)if(m.parts&&m.shade){m.geometry.groups=inside(m.parts,look.elements);m.material=[m.shade]}

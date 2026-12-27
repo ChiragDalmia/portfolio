@@ -14,7 +14,8 @@ float hit(sampler2DShadow map,vec3 s,float r){
     float d=r*.7;
     return .3*texture(map,s)+.175*(texture(map,s+vec3(d,r,0.))+texture(map,s+vec3(-r,d,0.))+texture(map,s+vec3(-d,-r,0.))+texture(map,s+vec3(r,-d,0.)));
   #else
-    return texture(map,s);
+    // Three reads round the point are enough to take the steps off an edge.
+    return .34*texture(map,s+vec3(0.,r*.62,0.))+.33*(texture(map,s+vec3(r*.56,-r*.36,0.))+texture(map,s+vec3(-r*.56,-r*.36,0.)));
   #endif
 }
 float shadowAt(vec3 p,vec3 n){
