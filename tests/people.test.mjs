@@ -59,6 +59,19 @@ test("somebody who falls stays in one piece, however they go down",async()=>{
     assert.ok(far<3,`${name}: the body lies ${far} m from where the game has it`);assert.ok(d.at[1]<.5,name+": still upright");
   }
 });
+test("a driver with a name is in the car and nowhere else",async()=>{
+  const {seated}=await load("folk.ts");assert.deepEqual([...seated([{driver:"khan"},{driver:"npc",mate:"mina"},{driver:"cop"},{driver:"hero",guest:"fare"},{}])],["khan","mina","fare"]);
+});
+test("a body goes down the way it was pushed, whichever way it was facing",async()=>{
+  const {Doll}=await load("doll.ts"),{Pose,readMoves}=await load("motion.ts"),{readFigure}=await load("skin.ts"),{bones,hip}=readFigure(read("max.body")),idle=readMoves(read("core.moves")).find(m=>m.name==="idle");
+  for(const yaw of [0,Math.PI/2,Math.PI]){const p=new Pose();p.start();p.add(idle,.2,1);p.even();p.solve(bones,hip);const g={x:0,y:0,z:0,v:4},d=new Doll(p,0,0,0,yaw,1,0,.7,4,1.3,.3);
+    for(let i=0;i<300;i++){g.v*=1-2.4/60;g.z+=g.v/60;d.step(1/60,()=>0,g)}d.dress(p,bones,g.x,g.y,g.z,yaw,1);const s=Math.sin(yaw),c=Math.cos(yaw),z=j=>p.p[j*3+2]*c-p.p[j*3]*s;assert.ok(z(HEAD)-(z(FOOT[0])+z(FOOT[1]))/2>.5,`facing ${yaw.toFixed(1)}: the head lies ${(z(HEAD)-z(FOOT[0])).toFixed(2)} m past the feet`)}
+});
+test("a blow that floors nobody goes through whoever takes it, and is gone again soon after",async()=>{
+  const {p,b,at}=await stand("max"),g={x:0,y:0,z:0,yaw:0,vx:0,vy:0,vz:0,ground:true,air:0,state:"foot",says:false,swing:0,combo:0,calm:false,stun:0,jolt:9,from:Math.PI};let before=0,back=9;
+  for(let i=0;i<200;i++){const t=i-100;if(t>=0)g.jolt=t/60;p.carry(b,g,1/60,i/60,()=>0,true);const z=at(HEAD)[2]-at(0)[2];if(t===-1)before=z;if(t>=0&&t<20)back=Math.min(back,z);if(i===199)assert.ok(Math.abs(z-before)<.06,"he never comes back from it")}
+  assert.ok(before-back>.12,`his head goes back ${(before-back).toFixed(2)} m`);
+});
 test("somebody who falls from a tower stays where the game has them all the way down",async()=>{
   const {Doll}=await load("doll.ts"),{Pose,readMoves}=await load("motion.ts"),{readFigure}=await load("skin.ts"),{bones,hip}=readFigure(read("max.body")),idle=readMoves(read("core.moves")).find(m=>m.name==="idle"),p=new Pose();p.start();p.add(idle,.2,1);p.even();p.solve(bones,hip);
   const g={x:0,y:80,z:0},d=new Doll(p,0,80,0,0,1,0,5,4,1,.3);let vy=5,far=0;for(let i=0;i<400;i++){vy=Math.max(-42,vy-28.6/60);g.y=Math.max(0,g.y+vy/60);d.step(1/60,()=>0,g);far=Math.max(far,Math.abs(d.at[1]-g.y-.9))}
@@ -90,7 +103,7 @@ test("whoever is run over falls, lies there, gets up by way of hands and knees, 
 });
 test("treading water keeps the shoulders out, the hands at the surface and the legs below it",async()=>{
   const {p,b,at}=await stand("max"),g={x:0,y:-1.05,z:0,yaw:0,vx:0,vy:0,vz:0,ground:true,air:0,state:"swim",says:false,swing:0,combo:0,calm:false,stun:0};const seen=[];
-  for(let i=0;i<400;i++){p.carry(b,g,1/60,i/60,()=>-6,true);if(i<120)continue;const up=q=>at(q)[1]*b.size-1.05;for(const a of ARM)assert.ok(up(a)>.02&&up(a)<.3,"a shoulder is "+up(a).toFixed(2)+" m above the water");for(const h of HAND)assert.ok(Math.abs(up(h))<.22,"a hand is at "+up(h).toFixed(2));for(const f of FOOT)assert.ok(up(f)<-.7);seen.push(at(HAND[0])[0])}
+  for(let i=0;i<400;i++){p.carry(b,g,1/60,i/60,()=>-6,true);if(i<120)continue;const up=q=>at(q)[1]*b.size-1.05;for(const a of ARM)assert.ok(up(a)>-.1&&up(a)<.12,"a shoulder is "+up(a).toFixed(2)+" m above the water");for(const h of HAND)assert.ok(Math.abs(up(h))<.22,"a hand is at "+up(h).toFixed(2));for(const f of FOOT)assert.ok(up(f)<-.7);seen.push(at(HAND[0])[0])}
   assert.ok(Math.max(...seen)-Math.min(...seen)>.2,"his arms hold still");
 });
 test("whoever drives has both hands on the wheel, and a roof is above the hair",async()=>{

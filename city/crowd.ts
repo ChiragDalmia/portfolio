@@ -30,7 +30,7 @@ export class Crowd {
   fell(a:Actor,seconds:number){a.state="down";a.until=this.game.time+seconds;a.spin=5+this.game.rng()*5}
   temper(a:Actor){
     if(a.state==="follow"||a.fixed)return;const r=tempers[a.kind]?.react??"flee";
-    this.pose(a,r==="fight"?"fight":r==="film"?"film":r==="freeze"?"cower":"flee",r==="fight"?9:6);
+    this.pose(a,r==="fight"?"fight":r==="film"&&!a.struck?"film":"flee",r==="fight"?9:6);
   }
   // The street reacts together: nearest first, a beat apart.
   witness(mood:"fight"|"crash"|"cheer",x:number,z:number,r:number,loud=2,victim?:Actor){
@@ -189,10 +189,10 @@ export class Crowd {
     // The man in the ring holds pads for a living.
     if(a.role==="pads"){g.emit("punch",{x:a.x,y:a.y+1.2,z:a.z},.5,"pads");a.vx=sin*3;a.vz=cos*3;return}
     if(a.fixed&&a.state!=="still"&&!down)return;if(a.fixed)power=2.5;
-    a.hp--;a.sore=g.time+75;a.swing=Math.min(a.swing,.6);const out=down||a.hp<=0;
+    a.hp--;a.sore=g.time+75;a.struck=[g.time,yaw];a.swing=Math.min(a.swing,.6);const out=down||a.hp<=0;
     g.emit("punch",{x:a.x,y:a.y+1.1,z:a.z},out?1:.6);
     if(out){
-      a.vx=sin*power*.8;a.vz=cos*power*.8;a.vy=1.9;this.fell(a,3);
+      a.vx=sin*power*.62;a.vz=cos*power*.62;a.vy=.7;this.fell(a,3);
       if(a.cash){g.spill(a,Math.ceil(a.cash/5),sin,cos);a.cash=0;this.react(a,"rob")}else if(!down)this.react(a,"punch");
     }else{a.vx=sin*power*.42;a.vz=cos*power*.42;this.react(a,"punch");this.temper(a)}
     this.witness("fight",a.x,a.z,15,2,a);

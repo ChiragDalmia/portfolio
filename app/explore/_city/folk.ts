@@ -22,6 +22,10 @@ const habits:Record<string,string>={
   preacher:"argue  argue ",mime:"shrug  wave ",detector:"look  crouch",skater:"text   ",lifeguard:"look  look ",goon:"listen   ",cop:"look  phone",
 };
 // Dressed for the beach. Behind a counter they wear a shirt.
+// Whoever drives by without a name of their own. Anybody else at a wheel or beside it is one of the people in the street, and is there only once.
+const nobody=new Set(["npc","cop","goon","hero"]);
+// Whoever sits in a car by name is not also standing in the street.
+export const seated=(cars:readonly Vehicle[])=>{const seats=new Set<string>();for(const c of cars)for(const id of [c.driver,c.mate,c.guest])if(id&&!nobody.has(id))seats.add(id);return seats};
 const barely=new Set(["surfer","lifeguard","gym","yogi"]);
 export const hash=(s:string)=>{let h=7;for(let i=0;i<s.length;i++)h=Math.imul(h,31)+s.charCodeAt(i)|0;h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>12,0x297a2d39);return (h^h>>>15)>>>0};
 export const grain=1e4;
@@ -91,7 +95,7 @@ export class Crowd {
   update(town:Town,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,frames:Map<string,Frame>,seen:boolean){
     this.hour=town.room?0:town.sky.hour;this.wet=town.game.world.wet;const {people}=this,{game}=town,h=game.hero,at=eye.position,look=eye.getWorldDirection(ahead),far=people.small?70:125;this.seen=0;people.begin(eye);if(!this.clothes&&late.clothes)this.open(late.clothes);const dressed=!!this.clothes;
     const shown=(x:number,y:number,z:number,d:number)=>d<9||(x-at.x)*look.x+(y-at.y)*look.y+(z-at.z)*look.z>d*(eye.aspect>1?.32:.5)-3;
-    const seats=new Set<string>();for(const c of game.cars)for(const id of [c.driver,c.mate,c.guest])if(id&&(id.length>4||id===c.guest))seats.add(id);
+    const seats=seated(game.cars);
     for(const c of game.cars){
       const f=frames.get(c.id),own=c.id===h.ride;if(!own&&!dressed||!f?.mount||!own&&f.near>(specs[c.model].kind==="car"?people.small?58:70:far))continue;
       if(own||c.driver)this.rider(town,c,f,own?"zip":c.driver,false,own,dt,time,calm);if(c.mate)this.rider(town,c,f,c.mate,true,false,dt,time,calm);if(c.guest)this.rider(town,c,f,c.guest,true,false,dt,time,calm);
@@ -132,7 +136,7 @@ export class Crowd {
     const {people}=this,{game}=town,h=game.hero,go=hypot(a.vx,a.vz),says=a.said>game.time,wet=a.y<-.9&&(a.state!=="down"||a.until-game.time<.8),down=a.state==="down"&&!wet,near=d<26;b.wait+=dt;b.seen=people.frame;
     const every=near||d<45&&go>.3?1:d<60?2:4;
     if((people.frame+i)%every===0||!b.fresh){
-      const g=going;Object.assign(g,{x:a.x,y:a.y,z:a.z,yaw:a.yaw,vx:a.vx,vy:a.vy,vz:a.vz,ground:abs(a.vy)<.6||a.state!=="down",air:0,state:down?"down":wet?"swim":"foot",says,swing:a.state==="fight"?a.swing:0,combo:hash(a.id)&1,calm,pads:a.clip==="pads"?town.games.pad.show:0,look:undefined,guard:a.state==="fight",clip:undefined,sea:false,hold:undefined,off:0,stun:a.until-game.time});
+      const g=going;Object.assign(g,{x:a.x,y:a.y,z:a.z,yaw:a.yaw,vx:a.vx,vy:a.vy,vz:a.vz,ground:abs(a.vy)<.6||a.state!=="down",air:0,state:down?"down":wet?"swim":"foot",says,swing:a.state==="fight"?a.swing:0,combo:hash(a.id)&1,calm,pads:a.clip==="pads"?town.games.pad.show:0,look:undefined,guard:a.state==="fight",clip:undefined,sea:false,hold:undefined,off:0,stun:a.until-game.time,jolt:a.struck?game.time-a.struck[0]:9,from:a.struck?a.struck[1]-a.yaw:0});
       // A car that comes too close empties their hands. They get out of its way, look after it, and only then go on with what they were at.
       if(down||wet||a.state==="flee"||a.state==="fight"||a.state==="cower"||go>(a.pal?max(2.7,a.pace*1.9+.4):max(2.3,a.pace+.6)))b.scare=time;const shaken=time-b.scare<3.2;
       if(!down&&!wet)g.clip=this.doing(a,b,go,says,time,game.world.wet>.35&&!town.room&&!this.sheltered(a,b,town,time),shaken);

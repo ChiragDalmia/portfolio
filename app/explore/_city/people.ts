@@ -26,7 +26,7 @@ export class Soul {
   px=0;py=0;pz=0;pt=new Float32Array([0,0,0,1]);gx=0;gy=0;gz=0;gt=new Float32Array([0,0,0,1]);glide=0;gease=.4;spare?:Float32Array;
   constructor(cast:string,seed:number){this.cast=cast;this.seed=seed;this.phase=seed%1;this.next=1+seed%3}
 }
-export type Going={x:number;y:number;z:number;yaw:number;vx:number;vy:number;vz:number;ground:boolean;air:number;state:string;clip?:string;says:boolean;look?:Spot;swing:number;combo:number;calm:boolean;guard?:boolean;pads?:number;hold?:Hold;off?:number;sea?:boolean;stun?:number};
+export type Going={x:number;y:number;z:number;yaw:number;vx:number;vy:number;vz:number;ground:boolean;air:number;state:string;clip?:string;says:boolean;look?:Spot;swing:number;combo:number;calm:boolean;guard?:boolean;pads?:number;hold?:Hold;off?:number;sea?:boolean;stun?:number;jolt?:number;from?:number};
 // How long it takes to get up off the ground, and how long before they have to be on their feet they start on it. The last of it is straightening up, which goes on while they walk.
 const rising=1.4;export const wake=1.15;
 // Something one hand is on, and which hand.
@@ -97,7 +97,7 @@ export class People {
       turnAll(p,lean*.55,0,roll);p.bend(SPINE,lean*.25+max(0,-bob)*.9,twist*.35,-roll*.25);p.bend(CHEST,lean*.2+max(0,-bob)*.8,twist*.45,-roll*.3);p.bend(NECK,-lean*.4-max(0,-bob)*1.1,0,-roll*.3);
       if(go<.3)p.bend(CHEST,.012*sin(t*1.45),0,0);
     }
-    this.look(b,g,dt,t,near);
+    this.look(b,g,dt,t,near);if((g.jolt??9)<.6&&!g.swing)this.flinch(p,g.jolt!,g.from!);
     // Getting up goes by way of hands and knees.
     const left=b.rise;if(left>0){b.rise=max(0,left-dt/rising*(go>3?1.8:1));this.kneel(p,1-left,b.spot&1)}
     // A change of what a body is doing starts from where it was and lets the difference die away.
@@ -111,7 +111,10 @@ export class People {
     this.face(b,g,dt,t,near,false);
     p.solve(joints,hip);
     // Whatever is lowest rests on the ground while they do.
-    if(left>0&&walks){let low=9;for(const j of low4)low=min(low,p.p[j*3+1]);low=min(low,p.p[1]-.05,p.p[HEAD*3+1]-.03);p.y-=(low-.075)*smooth(clamp(left*4))*smooth(clamp((1-left)*6))/hip;p.solve(joints,hip);if(near)this.prop(p,joints,1-left,b.spot&1)}
+    if(left>0&&walks){let low=9;for(const j of low4)low=min(low,p.p[j*3+1]);low=min(low,p.p[1]-.05,p.p[HEAD*3+1]-.03);p.y-=(low-.075)*smooth(clamp(left*4))*smooth(clamp((1-left)*6))/hip;p.solve(joints,hip);
+      // Until the knees are under him his hips stay down, and his feet drag along the ground.
+      const top=mix(.17,.53*hip,smooth(clamp((1-left)/.34)));if(1-left<.4&&p.p[1]>top){p.y-=(p.p[1]-top)/hip;p.solve(joints,hip);for(const i of [0,1]){const f=FOOT[i]*3;if(p.p[f+1]<.08){p.reach(THIGH[i],CALF[i],FOOT[i],p.p[f],.08,p.p[f+2],[(i?-1:1)*.35,-.35,1]);p.trail(FOOT[i],joints)}}}
+      if(near)this.prop(p,joints,1-left,b.spot&1)}
     b.firm+=((walks&&b.rise<.3?1:0)-b.firm)*(1-exp(-dt*(walks?18:30)));
     if(near&&b.firm>.02){b.feet.plant(p,joints,{x:g.x,y:g.y,z:g.z,yaw:g.yaw,size,go,dt,floor:(x,z)=>floor(x,z,g.y),firm:b.firm});b.feet.apply(p,joints,g.yaw,size,b.firm,0,bob,0)}else b.feet.fresh=true;
     if(chute)for(const i of [0,1]){p.reach(ARM[i],FORE[i],HAND[i],(i?-.225:.225)/size,1.7/size,.0,[i?-1:1,-.4,-.2]);p.trail(HAND[i],joints)}
@@ -151,7 +154,7 @@ export class People {
   }
   // Front crawl when there is somewhere to go, treading water when there is not.
   private swim(p:Pose,b:Soul,go:number,t:number){
-    const k=smooth(clamp(go/1.7)),u=t*(3.6+go*.55);b.mood=0;p.start();p.even();p.left=p.right=0;p.x=0;p.y=mix(.755,1.06,k)+.03*sin(t*2.1);p.z=mix(0,-.1,k);p.set(PELVIS,mix(.12,1.42,k),mix(0,.18*sin(u),k),mix(0,.16*sin(u),k));p.set(SPINE,mix(.05,.1,k));p.set(CHEST,mix(.05,.12,k),k*.22*sin(u));p.set(NECK,mix(-.1,-.5,k));p.set(HEAD,mix(-.1,-.55,k),k*.35*max(0,sin(u-.4)));
+    const k=smooth(clamp(go/1.7)),u=t*(3.6+go*.55);b.mood=0;p.start();p.even();p.left=p.right=0;p.x=0;p.y=mix(.67,1.06,k)+.016*sin(t*2.1);p.z=mix(0,-.1,k);p.set(PELVIS,mix(.12,1.42,k),mix(0,.18*sin(u),k),mix(0,.16*sin(u),k));p.set(SPINE,mix(.05,.1,k));p.set(CHEST,mix(.05,.12,k),k*.22*sin(u));p.set(NECK,mix(-.1,-.5,k));p.set(HEAD,mix(-.1,-.55,k),k*.35*max(0,sin(u-.4)));
     for(const i of [0,1]){const m=i?-1:1,a=u+(i?PI:0),kick=sin(a*2.1);
       p.set(THIGH[i],mix(-.75+.3*sin(t*4.2+i*PI),-.08+.26*kick,k),0,m*mix(.35,.03,k));p.set(CALF[i],mix(1.05+.4*sin(t*4.2+i*PI+1),.22-.2*sin(a*2.1+.6),k));p.set(FOOT[i],mix(.5,.95,k));
       const turn=((a%(2*PI))+2*PI)%(2*PI),over=turn<PI?mix(-3.0,-.1,turn/PI):mix(-.1,3.28,(turn-PI)/PI);
@@ -161,6 +164,11 @@ export class People {
     p.start();p.even();p.left=p.right=0;p.x=0;p.y=1;p.z=0;p.set(PELVIS,.06*sin(t*1.3),0,.05*sin(t*1.1));p.set(CHEST,-.08);p.set(NECK,.12);
     for(const i of [0,1]){const m=i?-1:1;p.set(THIGH[i],-.32-.08*sin(t*1.6+i*2),0,m*.06);p.set(CALF[i],.4+.1*sin(t*1.7+i));p.set(FOOT[i],.55);p.set(CLAV[i],0,0,m*.3);p.set(ARM[i],-.2,0,m*2.02);p.set(FORE[i],-.25,0,m*.35);p.grip(i,.95)}
     void g;
+  }
+  // A blow that does not floor anybody still goes through them: the head first, then the back, and the hands come up.
+  private flinch(p:Pose,time:number,from:number){
+    const k=time<.07?time/.07:(1-smooth((time-.07)/.53)),z=cos(from)*k,x=sin(from)*k;p.y-=.05*k;p.bend(SPINE,.22*z,.1*k,-.2*x);p.bend(CHEST,.3*z,.24*k,-.22*x);p.bend(NECK,.25*z,-.2*k,-.2*x);p.bend(HEAD,.35*z,-.35*k,-.25*x);
+    for(const i of [0,1]){const m=i?-1:1;p.bend(THIGH[i],-.3*k);p.bend(CALF[i],.45*k);p.bend(ARM[i],-.75*k,0,m*.25*k);p.bend(FORE[i],-1.25*k,m*.4*k)}
   }
   // Side on, knees soft, fists by the chin, never quite still.
   private guard(p:Pose,b:Soul,t:number,go=0){
