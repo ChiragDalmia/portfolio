@@ -9,3 +9,8 @@ test("What stands in a shop window is the room behind its door",()=>{
   for(let i=0;i<views.length/2;i++)for(const size of ["","s."])for(const part of ["color","relief"])assert.ok(existsSync(`city/art/world/shop${i}.${size}${part}.avif`));
   assert.equal(views[view("shop","Needle Drop")],"records");assert.equal(views[view("shop","Taco Volcano")],"taco");assert.equal(views[view("deco","The Tide")],"hotel");
 });
+test("no two shops have the same name, and whatever is for sale stands on a street of the city",()=>{
+  const shops=plan().buildings.filter(b=>b.style==="shop"&&b.name),names=shops.map(b=>b.name);
+  assert.equal(new Set(names).size,names.length);for(const n of names)assert.ok(kinds[n],n+" sells nothing");
+  for(const [name,x,z] of [["Mango Records",-110,-109],["Cup O' Sun",-47,-3],["Taco Volcano",-110,-58],["Rent-a-Raft",-69,-273]]){const b=shops.find(b=>b.name===name);assert.ok(Math.hypot(b.x-x,b.z-z)<4,name+" has moved")}
+});

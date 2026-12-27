@@ -1,14 +1,22 @@
 import type { Point } from "./spatial.ts";
 // What is sold behind each door, and so what stands in its window.
-export type Kind="records"|"food"|"cafe"|"pawn"|"salon"|"gear"|"laundry"|"hotel"|"project"|"crown"|"garage"|"villa"|"courier"|"light"|"hangar"|"park"|"school"|"yard"|"mango"|"cup"|"taco"|"raft"|"sunset"|"lift";
-export const kinds:Record<string,Kind>={
-  "Mango Records":"records","Needle Drop":"records","Hot Dang Dogs":"food","Taco Volcano":"food","Guava Grill":"food","Big Fish Sushi":"food","Bao Down":"food","The Pickle Bar":"food","Taco Tuesday":"food",
-  "Cup O' Sun":"cafe","Dr. Donut":"cafe","Lime Lounge":"cafe","Pawn of the Tide":"pawn","Paradise Pawn":"pawn","Cash 4 Clams":"pawn","Neon Nails":"salon","Tiki Tattoo":"salon","Disco Dentist":"salon",
-  "Wax & Fin":"gear","Rent-a-Raft":"gear","Snorkel Shack":"gear","Flip Flop Shop":"gear","Bongo Boards":"gear","Lucky Laundry":"laundry",
-};
+export type Kind="records"|"food"|"cafe"|"pawn"|"salon"|"gear"|"laundry"|"hotel"|"project"|"crown"|"garage"|"villa"|"courier"|"light"|"hangar"|"park"|"school"|"yard"|"mango"|"cup"|"taco"|"raft"|"sunset"|"lift"|"dentist"|"tattoo";
+// Every shop in town has a name of its own. They are handed out in this order, so whoever is for sale is on a street, and the last ones stand where places.ts says.
+export const stock:[Kind,string[]][]=([
+  ["records","Needle Drop|Low Tide Tapes|Second Groove|Mango Records|B-Side Bay|Warped & Warm|The Loud Room"],
+  ["food","Big Fish Sushi|Bao Down|The Pickle Bar|Mama Fig's|Grumpy Clam|Noodle Harbour|Taco Volcano|Burger Lagoon|Pizza Pelican|Soup Dolphin|The Hungry Heron|Curry Current|Waffle Wharf|Salt & Vinny's|Chili Tide|Churro Cabana|Wok the Plank|Hot Dang Dogs|Guava Grill|Taco Tuesday"],
+  ["cafe","Dr. Donut|Slow Drip|Frothy Coast|Cup O' Sun|The Daily Crumb|Juice Caboose|Lime Lounge"],
+  ["pawn","Paradise Pawn|Cash 4 Clams|Second Chances|Loan Shark Lou's|Finders Keepers|Gold Fish Loans|Last Dollar Dan's|Once Loved|The Ring Cycle|Pawn of the Tide"],
+  ["salon","Big Hair Day|Cuticle Cove|Flamingo Nails|Neon Nails"],
+  ["gear","Rent-a-Raft|Snorkel Shack|Wax & Fin|Flip Flop Shop|Board Meeting|Salty Soles|Dry Dock Dive|Sandal Scandal|Paddle Pals|Wet Suit Yourself|Pedal Pelican|Reef Encounter|The Loose Fin|Tide & Seek|Bongo Boards"],
+  ["laundry","Lucky Laundry|Suds Buddies"],
+  ["tattoo","Inky Dory|Sleeve It Out|Squid Ink|Tiki Tattoo"],
+  ["dentist","Disco Dentist"],
+] as [Kind,string][]).map(([k,l])=>[k,l.split("|")]);
+export const kinds:Record<string,Kind>=Object.fromEntries(stock.flatMap(([k,l])=>l.map(n=>[n,k])));
 export const styles:Record<string,Kind>={deco:"hotel",hut:"project",crown:"crown",garage:"garage",mansion:"villa",shack:"courier",lighthouse:"light",hangar:"hangar",parking:"park",school:"school"};
 // The views behind the glass, in the order they are drawn in: see tools/art/shops.mjs.
-export const views:Kind[]=["records","food","cafe","pawn","salon","gear","laundry","hotel","project","crown","mango","cup","taco","raft","sunset","courier","school"];
+export const views:Kind[]=["records","food","cafe","pawn","salon","gear","laundry","hotel","project","crown","mango","cup","taco","raft","sunset","courier","school","dentist","tattoo"];
 // Businesses that can be bought look like their own room, and not like any other shop of the kind.
 const own:Record<string,Kind>={"Mango Records":"mango","Cup O' Sun":"cup","Taco Volcano":"taco","Rent-a-Raft":"raft","The Sunset 8":"sunset"};
 export const view=(style:string,name="")=>Math.max(0,views.indexOf(own[name]??styles[style]??kinds[name]??"gear"));
