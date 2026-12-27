@@ -35,6 +35,8 @@ export function limit(line:Line,s:number,v:number,ring=false){
 export function drive(g:Game,c:Vehicle,line:Line,want:number,dt:number,ring=false,side=0){
   // Whole numbers are how often he has backed off, and the rest is how long he has stood still since.
   let jam=c.jam??0;const tries=Math.floor(jam);if(speed(c)<2&&want>5&&!c.fuse){jam+=dt;if(jam-tries>.6){jam=tries+1;c.fuse=1.6+tries*.6}}else if(speed(c)>6)jam=Math.max(0,jam-dt*.4);c.jam=jam;
+  // Rubbing doors in a race smokes a little. It never sets anybody on fire.
+  for(const o of [c,g.riding])if(o)o.harm=Math.min(o.harm,1);
   const him=abreast(line,c,ring,c.s),w=speed(c),far=ahead(line,him.s+9+w*.42,ring),next=ahead(line,him.s+12+w*.42,ring),yaw=angle(far,next),pace=Math.min(want,limit(line,him.s,w,ring)),cos=Math.cos(yaw),sin=Math.sin(yaw);
   if(jam>=1){
     // How far to the side of the road the thing in front sits, and how much of the road it fills.

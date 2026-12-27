@@ -104,6 +104,7 @@ export class Jobs {
   get left(){const j=this.now;return j&&!(j.kind==="tow"&&j.stage)?Math.max(0,Math.ceil(j.par*1.5-j.time)):-1}
   step(dt:number){
     const j=this.now,g=this.g,h=g.hero,own=this.given;if(own&&(own.state==="down"||gap(own,h)>55||g.flow.hidden(own.x,own.z,30,2)&&gap(own,h)>12)){own.clip=undefined;this.given=undefined}
+    if(g.riding?.burn&&g.riding.burn<dt*1.5)this.town.tell("Engine fire! Half the pull until it burns out.");
     if(!j)return;if(!g.city&&!(j.kind==="taxi"&&!j.stage))j.time+=dt;
     if(j.kind==="courier"){
       h.clip=h.state==="foot"&&h.ground?"carry":undefined;this.pass(j,dt);if(this.now!==j)return;

@@ -8,6 +8,7 @@ import { gigs } from "../city/missions.ts";
 import { Coach } from "../city/coach.ts";
 import { idle } from "../city/game.ts";
 import { finish } from "../city/games.ts";
+import { firms } from "../city/trade.ts";
 import { sail } from "../city/trail.ts";
 import { along,nearestAlong,shore } from "../city/land.ts";
 
@@ -82,4 +83,14 @@ test("a parcel changes hands at once",()=>{
   const {town,b,g}=start({cash:0});put(g,{x:30,z:-150});b.wait(.2);town.jobs.start("courier");const j=town.jobs.now,d=j.door,at=n=>({x:d.x+Math.sin(d.yaw)*n,z:d.z+Math.cos(d.yaw)*n,y:d.y});
   put(g,at(7));b.wait(3);put(g,at(3));b.wait(.2);assert.match(g.prompt.text,/parcel/i);const p=j.taker;b.tap("act");assert.ok(p.said>g.time&&/thank|quick|smaller/i.test(p.say),"nobody says a word");
   let t=0;while(town.jobs.now&&t<4){b.step();t+=1/60}assert.ok(t<=1.1,"the pay came after "+t.toFixed(1)+" s");assert.ok(t>.2,"nobody saw it change hands");assert.ok(g.cash>0);
+});
+test("knocks in a race never set a car on fire, and a fire anywhere else slows the car and burns out",()=>{
+  const {m,bot,g,town}=line("sprint","sprint-loan",drive);for(let i=0;i<600&&m.step===0;i++)bot.step();const own=g.riding,rival=g.vehicle("skeet-car");for(let i=0;i<60*6;i++){own.harm+=.01;rival.harm+=.01;bot.step({y:1})}
+  assert.ok(own.harm<=1.05&&rival.harm<=1.05,own.harm+" and "+rival.harm);assert.ok(!town.note||!/fire/.test(town.note.text));
+  const run=harm=>{const o=start({}),c=o.g.car("hot","sedan",24,-300,0,"#fff");put(o.g,{x:24,z:-300});o.g.cars=[c];o.g.enter(c);o.g.hero.board=undefined;o.b.wait(.3);c.harm=harm;o.b.step();const said=o.town.note?.text;for(let i=0;i<60*4;i++)o.b.step({y:1});return {...o,c,said,v:Math.hypot(c.vx,c.vz)}};
+  const cool=run(0),hot=run(2.4);assert.match(hot.said,/fire/i);assert.ok(hot.v<cool.v*.8,hot.v+" against "+cool.v);assert.ok(hot.c.harm>2,"it is out already");hot.b.wait(5);assert.ok(hot.c.harm<1.8&&!hot.c.burn,"it burns for ever");assert.equal(cool.said,undefined);
+});
+test("a shop says what is missing and what he has",()=>{
+  const {town,g}=start({cash:0}),f=firms[1];g.cash=640;const page=()=>town.trade.menu(f,()=>{},()=>{});let m=page();assert.ok(m.rows[0].off);assert.match(m.rows[0].note,/\$260 more/);assert.deepEqual(m.facts,[["You have","$640"]]);
+  g.cash=5000;m=page();assert.ok(!m.rows[0].off&&!m.rows[0].note);m.rows[0].act();assert.deepEqual(page().facts,[["You have","$4,100"]]);
 });

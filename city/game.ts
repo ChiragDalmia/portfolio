@@ -16,7 +16,7 @@ export const idle:Command={x:0,y:0,sprint:false,jump:false,act:false,view:0};
 export type Event={kind:"step"|"jump"|"land"|"splash"|"punch"|"swing"|"hit"|"crash"|"break"|"coin"|"door"|"bail"|"chute"|"boost"|"cheer"|"parcel"|"fail"|"win"|"start"|"blast"|"say"|"rescue"|"honk"|"shut"|"line"|"cue"|"glass";x:number;y:number;z:number;force:number;yaw?:number;what?:string;who?:string};
 export type State="stroll"|"greet"|"chat"|"flee"|"fight"|"down"|"film"|"cheer"|"drive"|"follow"|"still"|"cower"|"help";
 export type Actor=Point&{id:string;name:string;kind:string;y:number;vx:number;vy:number;vz:number;yaw:number;home:Point;walk:number;state:State;until:number;goal?:Point;say:string;said:number;hush:number;hp:number;cash:number;swing:number;wait:number;sore:number;spin:number;pace:number;roll:number;fixed:boolean;floor?:number;axis?:number;look?:number;role?:string;day?:string;pal?:Actor;stay?:boolean;wet?:number;size?:number;lift?:number;clip?:"talk"|"pads"|"wave"|"shrug"|"carry";fear?:Point;rest?:number;daze?:number};
-export type Vehicle=Body&{id:string;color:string;driver:string;guest?:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;jam?:number;goal?:Point&{v?:number};way?:Point[];hunt?:Search;fuse:number;daze:number;harm:number;keep:boolean;honk:number;mine?:boolean;loan?:boolean;mate?:string;low?:[wheel:number,mate:number]};
+export type Vehicle=Body&{id:string;color:string;driver:string;guest?:string;track?:Track;dir:number;s:number;home:{x:number;y:number;z:number;yaw:number};left:number;jam?:number;burn?:number;goal?:Point&{v?:number};way?:Point[];hunt?:Search;fuse:number;daze:number;harm:number;keep:boolean;honk:number;mine?:boolean;loan?:boolean;mate?:string;low?:[wheel:number,mate:number]};
 export type Loose=Prop&{vx:number;vy:number;vz:number;spin:number;tilt:number;gone:number;at:Prop};
 export type Drop=Point&{y:number;vx:number;vy:number;vz:number;value:number;spin:number;born:number;until:number};
 export type Hero={x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;state:"foot"|"ride"|"swim"|"tumble"|"chute";ground:boolean;ride:string;swing:number;roll:number;stun:number;safe:number;air:number;peak:number;combo:number;clip?:"carry"|"bow";board?:Boarding};
@@ -302,6 +302,7 @@ export class Game {
     // Nothing moves off before he is in the seat.
     if(h.board&&h.board.t<.7&&c.ground)input={...idle,view:input.view};
     const drive:Drive={...input,go:input.y,steer:-input.x,boost:input.sprint,hop:input.drift??(input.act&&!this.spent)};
+    if(c.burn&&s.kind==="car"){drive.go*=.5;drive.boost=false}
     ride(c,this.world,drive,dt);
     if(s.kind==="plane"&&gale(c.x,c.z)[2]>.15){if(this.time>this.swept)this.emit("cue",h,1,"wind");this.swept=this.time+9}
     if(c.hopped)this.emit("jump",c,.6,c.model);if(c.paid)this.emit("boost",c,c.paid,c.model);
@@ -346,6 +347,8 @@ export class Game {
   motor(dt:number){
     const h=this.hero;
     for(const c of this.cars){
+      // A fire takes half the pull and is out in eight seconds. What is left only smokes.
+      if(c.harm>2){c.burn=(c.burn??0)+dt;if(c.burn>8||c.wet){c.burn=0;c.harm=1.6}}else c.burn=0;
       // Whoever is at the wheel or beside it goes where the car goes.
       for(const id of [c.driver,c.mate,c.guest])if(id&&(id===c.guest||this.named.has(id))){const a=this.actor(id);if(a)Object.assign(a,{x:c.x,y:c.y+.4,z:c.z,yaw:c.yaw,vx:0,vy:0,vz:0,state:"drive"})}
       if(c.id===h.ride)continue;

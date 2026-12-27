@@ -26,8 +26,8 @@ export class Trade {
   collect(f:Firm){const b=this.books[f.id],n=Math.floor(b.till);if(!n)return false;b.till-=n;this.game.cash+=n;this.game.emit("coin",this.game.hero,clamp(n/200,.3));return true}
   // The counter, before and after it is yours.
   menu(f:Firm,redo:()=>void,close:()=>void):Menu{
-    const g=this.game,b=this.books[f.id],then=(ok:boolean)=>{if(!ok)g.emit("shut",g.hero);redo()},leave={text:"Leave",act:close},rate=cash(f.earns)+" a minute";
-    if(!b)return {title:f.name,text:"For sale. It earns "+rate+" while you play.",rows:[{text:"Buy "+f.name,value:cash(f.price),off:g.cash<f.price,act:()=>then(this.buy(f))},leave]};
-    return {title:f.name,text:b.till<f.earns*holds?"Yours. It earns "+rate+" while you play.":"Yours. The till is full, so nothing more goes in.",rows:[{text:"Collect the takings",value:cash(Math.floor(b.till)),off:b.till<1,act:()=>then(this.collect(f))},leave]};
+    const g=this.game,b=this.books[f.id],then=(ok:boolean)=>{if(!ok)g.emit("shut",g.hero);redo()},leave={text:"Leave",act:close},rate=cash(f.earns)+" a minute",facts:[string,string][]=[["You have",cash(g.cash)]],short=f.price-g.cash;
+    if(!b)return {title:f.name,text:"For sale. It earns "+rate+" while you play.",facts,rows:[{text:"Buy "+f.name,value:cash(f.price),note:short>0?"You need "+cash(Math.ceil(short))+" more.":undefined,off:g.cash<f.price,act:()=>then(this.buy(f))},leave]};
+    return {title:f.name,text:b.till<f.earns*holds?"Yours. It earns "+rate+" while you play.":"Yours. The till is full, so nothing more goes in.",facts,rows:[{text:"Collect the takings",note:b.till<1?"The till is empty. Come back in a while.":undefined,value:cash(Math.floor(b.till)),off:b.till<1,act:()=>then(this.collect(f))},leave]};
   }
 }
