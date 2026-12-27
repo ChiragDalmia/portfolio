@@ -45,5 +45,5 @@ def make(lod=0):
     m.add(soft((.10,.602,1.215),(.10,.030,.055),b(4,2,1),2.8,spin=spin(x=16,z=-10)),"head",twin=True);m.add(soft((.40,.262,-1.462),(.10,.04,.02),b(3,1,1),3),"tail",twin=True)
     # The jet, a step to climb back on, a ring for the rope and the number.
     m.add(moved(lathe([(-.20,.105),(.0,.10),(.02,.085),(-.02,.075),(-.16,.07),(-.16,0)],b(22,10,6),"z"),(0,-.10,-1.50),spin(y=180)),"dark")
-    if lod<2:t_([(.17,.02,-1.46),(.17,-.02,-1.56),(0,-.02,-1.57)],.012,"satin",bend=7);number(m,(0,.36,-1.485),True,lod,wide=.44,high=.10);t_([(0,.28,1.50),(0,.25,1.57),(0,.21,1.49)],.010,"chrome",twin=False)
+    if lod<2:t_([(.17,.02,-1.46),(.17,-.02,-1.56),(0,-.02,-1.57)],.012,"satin",bend=7);t_([(0,.28,1.50),(0,.25,1.57),(0,.21,1.49)],.010,"chrome",twin=False)
     return m

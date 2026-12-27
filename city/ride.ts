@@ -39,6 +39,8 @@ export type Dent=[x:number,y:number,z:number,deep:number];
 export type Body={dents?:Dent[];stop?:boolean;model:string;x:number;y:number;z:number;vx:number;vy:number;vz:number;yaw:number;spin:number;pitch:number;roll:number;ground:boolean;wet:boolean;drift:number;wheel:number;air:number;crash:number;held:boolean;hopped:boolean;nx:number;nz:number;touch:number;sunk:number;rpm:number;gear:number;load:number;slip:number;surface:Ground;push:number;shift:number;seen?:number[];knock?:number;round?:number;ease?:{x:number;z:number};down?:number;walls?:number[][];wing?:Wing;bow?:number};
 export const body=(model:string,x:number,y:number,z:number,yaw:number):Body=>({model,x,y,z,yaw,vx:0,vy:0,vz:0,spin:0,pitch:0,roll:0,ground:true,wet:false,drift:0,wheel:0,air:0,crash:0,held:false,hopped:false,nx:0,nz:0,touch:0,sunk:0,rpm:0,gear:1,load:0,slip:0,surface:"asphalt",push:0,shift:0});
 export const speed=(b:Body)=>Math.hypot(b.vx,b.vz);
+// The middle of what is in the way. A bike on its side takes up the ground beside its wheels.
+export const middle=(b:Body)=>b.down?{x:b.x-Math.cos(b.yaw)*b.down*.48,z:b.z+Math.sin(b.yaw)*b.down*.48}:b;
 export const wheels=(s:Spec)=>s.kind==="car"||s.kind==="bike";
 // What rolling takes off its speed in a second with no foot on anything.
 const rolling=(f:number)=>.7+.085*Math.abs(f);
@@ -304,6 +306,12 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
     const h=world.hit(b.x+Math.sin(b.yaw)*k,b.z+Math.cos(b.yaw)*k,s.r,b.y,s.tall,boat?.2:.75);
     if(h){const hard=-(b.vx*h.nx+b.vz*h.nz);bounce(b,h.nx,h.nz,h.depth);if(plane&&hard>13)wreck(b);press.push([h.nx,h.nz,.05]);any=true;if(k*input.go>0&&!pass&&was&&!boat&&!plane)scrape(b,world,s,h.nx,h.nz,k,input,dt,hard)}
   }if(!any)break}
+  // The corners of a body reach further than the circles inside it, so it settles clear of the wall it was driven into.
+  const end=s.spots[s.spots.length-1]+s.r;if(s.kind==="car"&&!input.go&&world.hit(b.x,b.z,end+.3,b.y,s.tall,.75))for(const k of [1,-1])for(const side of [1,-1]){
+    const o=.34,f=(end-o)*k,l=(s.r*.96-o)*side,rx=Math.sin(b.yaw)*f+Math.cos(b.yaw)*l,rz=Math.cos(b.yaw)*f-Math.sin(b.yaw)*l,h=world.hit(b.x+rx,b.z+rz,o,b.y,s.tall,.75);if(!h)continue;
+    const {x,z,yaw}=b,deep=wedged(b,world,s)+.002,hard=-(b.vx*h.nx+b.vz*h.nz),step=Math.min(h.depth,.03);b.x+=h.nx*step;b.z+=h.nz*step;
+    if(wedged(b,world,s)>deep)Object.assign(b,{x,z,yaw});else if(hard>3)bounce(b,h.nx,h.nz,0);
+  }
   // Wing tips feel a wall too.
   if(plane&&!was){const [l]=axes(b);for(const k of [-4.4,4.4]){const h=world.hit(b.x+l[0]*k,b.z+l[2]*k,.5,b.y+1.2+l[1]*k,.6,0);if(h){const hard=-(b.vx*h.nx+b.vz*h.nz);bounce(b,h.nx,h.nz,Math.min(h.depth,.2));if(hard>16)wreck(b,k)}}}
   // A quay pushes it off by less than the leap that counts as a jump into something solid, or it would be put back there for ever.

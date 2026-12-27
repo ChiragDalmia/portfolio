@@ -3,7 +3,7 @@ def make(lod=0):
     # A small bike for tricks: a frame of three thick tubes, high bars and fat tyres.
     m=Model("bmx");near=lod==0;R=.255;F,B=.50,-.44;b=lambda a,c,d:[a,c,d][lod];t_=lambda p,r,s,j="Body",twin=False,n=(12,6,4),**k:m.add(tube(p,r,n[lod],**k),s,j,twin)
     rake=.29;d=V(0,-np.cos(rake),np.sin(rake));ax=V(0,R,F);leg=lambda k:ax+V(0,0,-.03)-d*k;head=leg(.42);crank=V(0,.29,-.075)
-    m.joint("Fork",head);m.joint("WheelF",(0,R,F),1);m.joint("WheelB",(0,R,B));m.joint("Crank",crank)
+    m.joint("Fork",head);m.joint("WheelF",(0,R,F),1);m.joint("WheelB",(0,R,B));m.joint("Crank",crank);m.joint("Stand",(.062,.20,-.24))
     for n in("WheelF","WheelB"):
         bikewheel(m,n,R,.054,.205,("none",0),lod,"satin",.0,"tan");m.parts=[p for p in m.parts if not(p[4]==(n,) and p[3]=="iron")];wire(m,R,.200,n,lod,36,.024,.030);m.add(lathe([(-.045,.010),(-.034,.012),(-.034,.026),(-.026,.026),(-.020,.016),(.020,.016),(.026,.026),(.034,.026),(.034,.012),(.045,.010)],b(16,8,5)),"dark",(n,))
         z=F if n=="WheelF" else B;j="Fork" if n=="WheelF" else "Body";t_([(-.075,R,z),(.075,R,z)],.007,"chrome",j)
@@ -23,6 +23,8 @@ def make(lod=0):
     for s in(-1,1):
         t_([V(s*.03,.29,-.10),V(s*.052,R+.012,B+.13),V(s*.062,R,B)],.0105,"paint",bend=b(9,4,3));t_([seat_+V(s*.018,-.03,-.01),V(s*.050,.42,-.31),V(s*.062,R,B)],.0095,"paint",bend=b(9,4,3))
         if lod<2:m.add(box((s*.062,R,B-.004),(.007,.045,.05),.003),"paint")
+    # It leans on this when nobody holds it.
+    t_([(.062,.20,-.24),(.115,.10,-.235),(.172,.034,-.23),(.198,.030,-.228)],.0075,"satin","Stand",bend=b(9,4,3))
     # Post and saddle.
     sp=seat_+V(0,.135,-.040);t_([seat_,sp],.0125,"chrome");
     if near:t_([seat_+V(0,.035,-.010),seat_+V(0,.055,-.016)],.022,"dark")

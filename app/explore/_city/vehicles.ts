@@ -103,7 +103,7 @@ export class Vehicles {
   // The plane that tows a banner is nobody's.
   extra(id:string,model:string,at:T.Matrix4,paint:string,time:number,level=0){
     const s=this.state({id} as Vehicle);if(s.ink!==paint){s.ink=paint;s.paint.set(paint)}
-    const kind=this.kind(model),l=this.pick(kind,level,time,500);if(!l||this.used>=this.rows)return;this.fill(l,s,at,this.used*width*4,{time,steer:0,spin:0,prop:time*40,heave:0,dive:0,lean:0},[0,0,0,0,0,0],0,0,0);this.put(l,this.used++,1);
+    const kind=this.kind(model),l=this.pick(kind,level,time,500);if(!l||this.used>=this.rows)return;this.fill(l,s,at,this.used*width*4,{time,steer:0,spin:0,prop:time*40,heave:0,dive:0,lean:0,lay:0},[0,0,0,0,0,0],0,0,0);this.put(l,this.used++,1);
   }
   private kind(name:string){let k=this.kinds.get(name);if(!k)this.kinds.set(name,k=new Kind(name));return k}
   private pick(k:Kind,level:number,time:number,d:number){for(let i=0;i<=level;i++)if(i===0||i===level)this.want(k,i,time,d);for(let i=level;i>=0;i--)if(k.levels[i])return k.levels[i];return k.best}
@@ -142,7 +142,7 @@ export class Vehicles {
       let to=0;if(near){v.set(x,0,z).applyMatrix4(frame.at);const flat=v.y-heave-z*dive-x*sway;to=c.ground?clamp(game.world.floor(v.x,v.z,flat+.1,.3)-flat,-.1,.09):-.09}
       const i=corner(name,x);s.drop[i]+=(to-s.drop[i])*ease}
     const row=this.used++,blink=Math.sin(time*8.4+s.seed*6)>0?6:0,dark=clamp((night-.22)*5),lamps=rode&&!c.sunk?1:0,hazard=c.harm>=1||c.daze>0&&!own?1:0,side=!own&&Math.abs(c.spin)>.3&&Math.abs(f)>1?Math.sign(c.spin):0;
-    this.fill(l,s,frame.at,row*width*4,{time,steer,spin:s.travel,prop:c.driver||own?time*31:0,heave,dive,lean:wheels?sway:lean},[lamps*(1.2+dark*9),lamps*(c.held?1:s.brake),blink*(hazard||(side>0?1:0)),blink*(hazard||(side<0?1:0)),lamps&&f<-.5?5:0,lamps*dark*1.5],c.harm,clamp(Math.abs(f)/78),dark*lamps,frame);
+    this.fill(l,s,frame.at,row*width*4,{time,steer,spin:s.travel,prop:c.driver||own?time*31:0,heave,dive,lean:wheels?sway:lean,lay:s.lay},[lamps*(1.2+dark*9),lamps*(c.held?1:s.brake),blink*(hazard||(side>0?1:0)),blink*(hazard||(side<0?1:0)),lamps&&f<-.5?5:0,lamps*dark*1.5],c.harm,clamp(Math.abs(f)/78),dark*lamps,frame);
     this.scars(c,row*width*4,l.mesh.box);const o=row*width*4;this.cells[o+59]=wet;this.cells[o+63]=(boat||spec.kind==="plane"?0:c.ground?1:clamp(1-c.air*3));
     // A shadow has no use for stitching: from the far body, or on a computer from the one after the nearest.
     if(!this.low&&d<(this.small?45:80)){const from=kind.levels[!this.small&&fine===2?1:0]??kind.levels[0];if(from)this.put(from.cast,row,1)}
@@ -150,7 +150,7 @@ export class Vehicles {
   }
   // A body shorter than the circles it bumps with is dented where its metal is, not in the air in front of it.
   private scars(c:Vehicle,o:number,[low,high]:[XYZ,XYZ]){const list=c.dents??[];for(let i=0;i<dents;i++){const d=list[i],k=o+(8+i)*4;for(let j=0;j<4;j++)this.cells[k+j]=d?j===2?clamp(d[2],low[2]+.06,high[2]-.03):j?d[j]:clamp(d[0],low[0]+.1,high[0]-.1):0}}
-  private fill(l:Level,s:State,at:T.Matrix4,o:number,r:{time:number;steer:number;spin:number;prop:number;heave:number;dive:number;lean:number},[head,brake,left,right,back,tail]:number[],harm:number,speed:number,glow:number,frame?:Frame){
+  private fill(l:Level,s:State,at:T.Matrix4,o:number,r:{time:number;steer:number;spin:number;prop:number;heave:number;dive:number;lean:number;lay:number},[head,brake,left,right,back,tail]:number[],harm:number,speed:number,glow:number,frame?:Frame){
     const c=this.cells,w=at.elements,{joints}=l.mesh;for(let i=0;i<3;i++){c[o+i*4]=w[i];c[o+i*4+1]=w[i+4];c[o+i*4+2]=w[i+8];c[o+i*4+3]=w[i+12]}
     const hide=hides[Math.floor(s.seed*hides.length)];c.set([s.paint.r*.86,s.paint.g*.86,s.paint.b*.86,.12+s.seed*.25,s.trim.r,s.trim.g,s.trim.b,harm,head,brake,left,right,back,tail,s.seed,0,hide.r,hide.g,hide.b,0],o+12);const [low,high]=l.mesh.box;c.set([speed,.12+speed*.6,glow,0,high[0],high[1]*.5,(high[2]-low[2])/2,0],o+56);
     for(let j=1;j<joints.length;j++){
@@ -159,6 +159,7 @@ export class Vehicles {
       if(name.startsWith("Wheel")||name.startsWith("Hub")){const front=name[name.length-2]==="F",turn=front?r.steer:0;q.setFromEuler(e.set(name[0]==="W"?r.spin/Math.max(.2,y):0,turn,0,"YXZ"));y+=-r.heave-z*r.dive-x*r.lean+s.drop[corner(name,x)]}
       else if(name==="Steer"||name==="Fork"){const rake=frame?.mount?.rake??.42;if(name==="Fork")axis.set(0,Math.cos(rake),-Math.sin(rake));else {axis.set(0,Math.sin(rake),-Math.cos(rake));const near=frame?.mount?.pull??0;y+=axis.y*near;z+=axis.z*near}q.setFromAxisAngle(axis,r.steer*(frame?.mount?.turns??4.4));if(frame){frame.pivot=new T.Vector3(x,y,z);frame.turn=q.clone()}}
       else if(name.startsWith("Door"))q.setFromEuler(e.set(0,name==="DoorL"?s.door*-1.05:s.other*1.05,0));
+      else if(name==="Stand")q.setFromEuler(e.set(clamp(-r.lay*7)*1.45-1.45,0,0));
       else if(name==="Crank")q.setFromEuler(e.set(r.spin*1.5,0,0));
       // The wing that hit something trails back along the body, and the other one is bent up.
       else if(name.startsWith("Wing")&&frame?.lost){const k=name==="WingL"?1:-1;q.setFromEuler(e.set(0,k*(k===frame.lost?1.15:.1),k*(k===frame.lost?-.3:.09),"YXZ"))}

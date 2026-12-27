@@ -14,6 +14,7 @@ import tour from "./art/streetcar.webp";
 import race from "./art/grand-prix.webp";
 import pit from "./art/pit-wall.webp";
 import tall from "./art/poster-tall.avif";
+import low from "./art/poster-low.avif";
 import wide from "./art/poster-wide.avif";
 import "./guide.css";
 
@@ -42,6 +43,7 @@ export default function Explore(){
     poster={<>
       <picture>
         <source media="(max-aspect-ratio: 4/5)" srcSet={tall.src}/>
+        <source media="(pointer: coarse)" srcSet={low.src}/>
         <img src={wide.src} alt="" width={wide.width} height={wide.height} fetchPriority="high"/>
       </picture>
     </>}

@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { works } from "../city/guide.ts";
 import { plan } from "../city/plan.ts";
-import { specs,speed } from "../city/ride.ts";
+import { middle,specs,speed } from "../city/ride.ts";
 import { Town } from "../city/town.ts";
 import { Bot } from "./bot.mjs";
 
@@ -31,7 +31,7 @@ test("the officer gets out beside her own car, never inside his, and comes to th
 });
 test("a long slide goes on past broadside and scrubs off like rubber does, it does not stop dead",()=>{
   const {g,b}=open(-300,-420),c=g.car("mine","coupe",-300,-420,0,"#335577");g.enter(c);b.wait(1.3);Object.assign(c,{yaw:1.95,vx:0,vz:22,spin:1});let worst=0,v=speed(c);
-  for(let i=0;i<50;i++){b.step({});const n=speed(c);worst=Math.max(worst,(v-n)*60);v=n;if(c.crash>.02)break}
+  for(let i=0;i<50;i++){b.step({});if(c.touch)break;const n=speed(c);worst=Math.max(worst,(v-n)*60);v=n}
   assert.ok(worst<19,"lost "+worst.toFixed(1)+" m/s in a second");
 });
 test("a bike that has gone down lies flat",()=>{
@@ -39,4 +39,10 @@ test("a bike that has gone down lies flat",()=>{
 });
 test("a launch that meets an empty jet ski feels it",()=>{
   const {g,b}=open(28,-150);g.cars=g.cars.filter(c=>specs[c.model].kind!=="boat");const c=g.car("la","launch",330,-120,0,"#ffffff",0);g.car("je","jetski",330,-104,1.5,"#ffffff",0);g.enter(c);b.wait(1.2);c.vz=20;let v=20,lost=0;for(let i=0;i<90;i++){b.step({});const n=speed(c);lost=Math.max(lost,v-n);v=n}assert.ok(lost>2,"lost only "+lost.toFixed(2));
+});
+test("a car left against a wall has no corner inside it, and a bike on its side is in the way where it lies",()=>{
+  const {g,b}=open(22,92),w=g.world,c=g.car("mine","coupe",22,92,-1.2,"#335577"),s=specs.coupe,e=s.spots.at(-1)+s.r-.08,r=s.r-.06;g.enter(c);b.wait(1.3);
+  for(let i=0;i<150;i++)b.step({y:1});for(let i=0;i<60;i++)b.step({});
+  for(const k of [1,-1])for(const l of [1,-1])assert.ok((w.hit(c.x+Math.sin(c.yaw)*e*k+Math.cos(c.yaw)*r*l,c.z+Math.cos(c.yaw)*e*k-Math.sin(c.yaw)*r*l,.02,c.y,1,.75)?.depth??0)<.15);
+  const m=middle({x:0,z:0,yaw:0,down:1});assert.ok(m.x<-.3&&Math.abs(m.z)<.01);
 });

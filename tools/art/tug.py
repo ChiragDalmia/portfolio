@@ -56,7 +56,7 @@ def make(lod=0):
     for q,x in((2.75,.26),(-3.05,.55)) if lod<2 else ():
         Y=deck(q);m.add(moved(lathe([(0,.075),(.30,.075),(.31,.10),(.36,.10),(.37,0)],b(18,8,5),"y"),(x,Y,q)),"iron",twin=True)
     if lod<2:t_([(-.36,deck(2.75)+.20,2.75),(.36,deck(2.75)+.20,2.75)],.035,"iron",twin=False);m.add(soft((1.0,.86,3.02),(.16,.26,.32),b(4,2,1),3),"dark",twin=True)
-    m.add(soft((.45,.90,-3.62),(.18,.06,.05),b(3,1,1),3),"tail",twin=True);m.add(soft((.62,y1+.01,1.36),(.16,.07,.06),b(3,1,1),3),"head",twin=True);number(m,(0,.50,-3.74),True,lod,wide=.80,high=.22)
+    m.add(soft((.45,.90,-3.62),(.18,.06,.05),b(3,1,1),3),"tail",twin=True);m.add(soft((.62,y1+.01,1.36),(.16,.07,.06),b(3,1,1),3),"head",twin=True)
     # Inside the wheelhouse: a desk with dials and the wheel.
     if lod<2:m.add(box((0,y0+.02,.35),(1.55,.03,1.5),.004),"wood");m.add(box((0,y0+.50,.90),(1.5,.10,.36),.02),"wood");m.add(slab(rect(-.34,-.05,.34,.05),.004,0,lambda q:np.stack([q[:,0],y0+.60+q[:,1],.80-q[:,2]],-1)),"dial",uv=lambda p:np.stack([.5-p[:,0]/.70,.5+(p[:,1]-y0-.6)/.11],-1))
     helm(m,(0,y0+.58,.62),18,lod,.24,stuff="wood",flat=False,spokes=3);return m

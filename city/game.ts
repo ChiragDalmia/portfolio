@@ -6,7 +6,7 @@ import { Flow,sands } from "./flow.ts";
 import { mounts } from "./garage.ts";
 import { type Plan,type Prop } from "./plan.ts";
 import { props,paints } from "./props.ts";
-import { bank,body,bounce,dent,gale,ride,shove,specs,speed,wedged,wheels,type Body,type Drive } from "./ride.ts";
+import { bank,body,bounce,dent,gale,middle,ride,shove,specs,speed,wedged,wheels,type Body,type Drive } from "./ride.ts";
 import { angle,clamp,hash,random,wrap,type Point } from "./spatial.ts";
 import { Search } from "./trail.ts";
 import { smashed } from "./trades.ts";
@@ -257,7 +257,7 @@ export class Game {
     for(const c of this.cars){
       if(Math.abs(c.x-h.x)>7||Math.abs(c.z-h.z)>7||c.id===this.hero.ride)continue;
       const s=specs[c.model];if(h.y>c.y+s.tall-.1||h.y+1.7<c.y)continue;
-      const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),half=s.spots[s.spots.length-1],u=clamp((h.x-c.x)*fx+(h.z-c.z)*fz,-half,half),dx=h.x-c.x-fx*u,dz=h.z-c.z-fz*u,d=Math.hypot(dx,dz),need=s.r*.92+.3;
+      const at=middle(c),fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),half=s.spots[s.spots.length-1],u=clamp((h.x-at.x)*fx+(h.z-at.z)*fz,-half,half),dx=h.x-at.x-fx*u,dz=h.z-at.z-fz*u,d=Math.hypot(dx,dz),need=s.r*.92+.3;
       if(d>=need)continue;
       // A boat that lies on the sand gives to a shoulder.
       if(s.kind==="boat"&&!c.driver&&d>1e-4&&shore(c.x,c.z)>-2.4){const into=-(h.vx*dx+h.vz*dz)/d,has=-(c.vx*dx+c.vz*dz)/d;if(into>1&&has<1.5){c.vx-=dx/d*(1.5-has);c.vz-=dz/d*(1.5-has)}}
@@ -415,7 +415,7 @@ export class Game {
           block=(o:Vehicle)=>{
             if(c.pass&&o===c.past)return;
             // The nearest piece of it that is in his way. A bus across the road is as wide as it is long.
-            const dx=o.x-c.x,dz=o.z-c.z,s=specs[o.model],e=s.spots[s.spots.length-1],ox=Math.sin(o.yaw),oz=Math.cos(o.yaw),l=dx*fz-dz*fx,on=ox*fx+oz*fz,over=ox*fz-oz*fx;let a=-e,b=e;
+            const at=middle(o),dx=at.x-c.x,dz=at.z-c.z,s=specs[o.model],e=s.spots[s.spots.length-1],ox=Math.sin(o.yaw),oz=Math.cos(o.yaw),l=dx*fz-dz*fx,on=ox*fx+oz*fz,over=ox*fz-oz*fx;let a=-e,b=e;
             if(Math.abs(over)>.02){const p=(-1.9-l)/over,q=(1.9-l)/over;a=Math.max(a,Math.min(p,q));b=Math.min(b,Math.max(p,q))}else if(Math.abs(l)>=1.9)return;if(a>=b)return;
             const m=dx*fx+dz*fz,f=m+(on>0?a:b)*on;if(f<=0||f>look||on>.7&&m<half*.6)return;const most=stop(f-half-s.r-1.6,Math.max(0,o.vx*fx+o.vz*fz)*.9);if(most<want){want=most;front=o}};let front:Vehicle|Hero|Actor|undefined;
         // A driver sees you coming at a crossing or in his lane, and stands on the brake before you meet.
@@ -494,8 +494,8 @@ export class Game {
       for(let j=i+1;j<this.cars.length;j++){
         const b=this.cars[j];if(Math.abs(a.x-b.x)>9||Math.abs(a.z-b.z)>9||Math.abs(a.y-b.y)>1.8)continue;
         if(!va&&!speed(b))continue;
-        const sb=specs[b.model];let deep=0,all=0,nx=0,nz=0,ka=0,kb=0;
-        for(const p of sa.spots)for(const q of sb.spots){const dx=a.x+Math.sin(a.yaw)*p-b.x-Math.sin(b.yaw)*q,dz=a.z+Math.cos(a.yaw)*p-b.z-Math.cos(b.yaw)*q,d=Math.hypot(dx,dz)||.01,o=sa.r+sb.r-d;if(o<=0)continue;deep=Math.max(deep,o);all+=o;nx+=dx/d*o;nz+=dz/d*o;ka+=p*o;kb+=q*o}
+        const sb=specs[b.model],pa=middle(a),pb=middle(b);let deep=0,all=0,nx=0,nz=0,ka=0,kb=0;
+        for(const p of sa.spots)for(const q of sb.spots){const dx=pa.x+Math.sin(a.yaw)*p-pb.x-Math.sin(b.yaw)*q,dz=pa.z+Math.cos(a.yaw)*p-pb.z-Math.cos(b.yaw)*q,d=Math.hypot(dx,dz)||.01,o=sa.r+sb.r-d;if(o<=0)continue;deep=Math.max(deep,o);all+=o;nx+=dx/d*o;nz+=dz/d*o;ka+=p*o;kb+=q*o}
         if(!deep)continue;
         // A nose that lies in the dip between two parts of a long side is pushed straight out, not from one part to the other and back.
         const flat=Math.hypot(nx,nz)||1;nx/=flat;nz/=flat;ka/=all;kb/=all;
