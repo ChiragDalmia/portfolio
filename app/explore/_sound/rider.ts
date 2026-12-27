@@ -12,7 +12,8 @@ import {Bed,Mover,type Cast,type Stage} from "./stage.ts";
 export type Said={rpm?:number;gear?:number;load?:number;slip?:number;surface?:string};
 export function read(c:Vehicle):Said{
   const b=c as unknown as Record<string,unknown>,n=(k:string)=>typeof b[k]==="number"&&Number.isFinite(b[k])?b[k] as number:undefined;
-  return {rpm:n("rpm"),gear:n("gear"),load:n("load"),slip:n("slip"),surface:typeof b.surface==="string"?b.surface:undefined};
+  // A propeller and a hull have no gearbox that would know.
+  return {rpm:specs[c.model].kind==="plane"?undefined:n("rpm"),gear:n("gear"),load:n("load"),slip:n("slip"),surface:typeof b.surface==="string"?b.surface:undefined};
 }
 // Hands the recordings an engine is built from to the audio thread, once each.
 const sent=new WeakMap<Stage,Set<string>>();
@@ -33,7 +34,7 @@ export class Rider {
   stage:Stage;store:Store;engine?:{node:AudioWorkletNode;whole:boolean};motor:Mover;drive=new Drive(motors.hatch);id="";model="";shifts=0;gear=0;slap=0;steady=0;heat=0;gas=0;foot=0;over=0;under="";left?:Vehicle;
   lever=0;roll:Bed;dust:Bed;skid:Bed;cry:Bed;slide:Bed;spray:Bed;hull:Bed;belly:Bed;rub=0;
   constructor(stage:Stage,store:Store){
-    this.stage=stage;this.store=store;this.motor=new Mover(stage);const bed=(key:string)=>new Bed(stage,store,key,{bus:"engine",single:true,echo:.06});
+    this.stage=stage;this.store=store;this.motor=new Mover(stage);const bed=(key:string)=>new Bed(stage,store,key,{seat:true,bus:"engine",single:true,echo:.06});
     [this.roll,this.dust,this.skid,this.cry,this.slide,this.spray,this.hull,this.belly]=["roll","slide","skid","squeal","slide","spray","hull","belly"].map(bed);
   }
   one(key:string,level:number,cast:Cast={}){this.store.soon(key,b=>this.stage.play(b,{bus:"engine",...cast,level:level*vary(.14),rate:(cast.rate??1)*vary(.04)}),.3)}
@@ -54,7 +55,7 @@ export class Rider {
     if(load<.12&&this.foot>.55)this.engine.node.port.postMessage("lift");this.foot+=(load-this.foot)*(1-Math.exp(-dt/.12));
     // A held note tires the ear, so cruising sinks back and any change of pace returns.
     this.steady+=((speed>8&&Math.abs(drive.push)<2.2?1:0)-this.steady)*(1-Math.exp(-dt/(Math.abs(drive.push)<2.2?1.6:.15)));
-    this.motor.move(0,0,(c?.wet||sunk?.5:.95)*(1-.48*this.steady),sunk?420:c?.wet&&s.kind!=="boat"?2200:18000,now);
+    this.motor.move(0,0,(c?.wet||sunk?.5:.95)*(1-(s.kind==="plane"?.15:.48)*this.steady),sunk?420:c?.wet&&s.kind!=="boat"?2200:18000,now);
     this.rubber(c,speed,air,said,ground,rain,now);
     if(c)this.effort(c,s.kind,speed,rpm,said,now);
     // Nothing left to hear, so give the audio thread its time back.

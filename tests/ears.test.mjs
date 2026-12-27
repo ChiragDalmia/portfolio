@@ -62,10 +62,10 @@ test("the beach is sea, wind and people, with no music at all",()=>city(true,asy
   await run(12,i=>{if(i%18===0)sound.play({kind:"step",x:g.hero.x,y:g.hero.y,z:g.hero.z,force:.5},g)},{...idle,y:1});const steps=card.played.filter(p=>p.buffer.key==="step-sand");assert.ok(steps.length>12,steps.length+" steps");
   assert.ok(steps.every((s,i)=>!i||s.buffer!==steps[i-1].buffer),"the same step twice running");assert.ok(mix.stage.slots.length<=18);
 }));
-test("a car brings its engine, its tyres and one quiet radio, which one press changes and the last one turns off",()=>city(false,async({sound,mix,g,run,live,kept})=>{
+test("a car brings its engine, its tyres and a radio under it, which one press changes and the last one turns off",()=>city(false,async({sound,mix,g,run,live,kept})=>{
   const c=g.cars.find(c=>c.model==="comet");g.put(c,strip.x,strip.z,0,1.2);assert.equal(sound.dial,"");g.enter(c);await run(6,undefined,{...idle,y:1,sprint:true});
   const own=Card.motors.filter(m=>m.live&&!m.options.lite);assert.equal(own.length,1);assert.ok(own[0].parameters.get("rpm").value>1200);assert.ok(own[0].layers.includes("v8"),"no recorded engine");assert.ok(live("roll"));
-  assert.equal(sound.dial,stations[0][1]);assert.ok(mix.radio.car.level>0&&mix.radio.car.level<=.35);assert.equal(mix.radio.car.el.paused,false);
+  assert.equal(sound.dial,stations[0][1]);assert.ok(mix.radio.car.level>1&&mix.radio.car.level<=1.5);assert.equal(mix.radio.car.el.paused,false);
   for(let i=1;i<stations.length;i++){sound.tune();assert.equal(sound.dial,stations[i][1])}sound.tune();assert.equal(sound.dial,"");await run(2);assert.ok(mix.radio.car.el.paused,"off is not off");assert.equal(kept.get("port510:radio"),"-1");
   sound.tune();await run(1);assert.ok(sound.dial);g.leave(true);await run(3);assert.equal(sound.dial,"");assert.equal(mix.radio.car.level,0);
 }));

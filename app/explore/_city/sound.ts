@@ -60,12 +60,12 @@ export class Sound {
   get dial(){return this.levels.music&&this.mix?this.mix.radio.dial:""}
   tune(){const {mix}=this;if(!mix)return;mix.radio.tune();mix.store.soon("latch",b=>mix.stage.play(b,{bus:"ui",level:.3,rate:1.5,echo:.02}),.2)}
   // Plays a set of layers from one place, each a little different every time.
-  put({layers,size,range,dip}:Heard,p:{x:number;y:number;z:number},own:boolean){
+  put({layers,size,range,dip}:Heard,p:{x:number;y:number;z:number},own:boolean,loud=1){
     const {stage,store}=this.mix!;let q=own?undefined:this.ear.place(p,size,range);if(q){if(q.level<.012)return;q=this.ear.behind(q,this.ear.walls(p))}
     // Ten things breaking at once are one crash, not ten.
     const now=stage.audio.currentTime;this.full=Math.max(0,this.full-(now-this.last)*9);this.last=now;const share=range>999?1:1/(1+.16*this.full);this.full+=layers.length*.5;
     for(const l of layers){
-      const cast:Cast={bus:l.bus??(own?"engine":"ambience"),level:l.level*(q?.level??1)*share,pan:(q?.pan??0)*.85,way:q&&q.d<45?q.way:undefined,rate:l.rate,delay:(l.delay??0)+Math.min(1,(q?.d??0)/343),cut:Math.min(l.cut??18000,q?.cut??18000),echo:l.echo??.12+.14*clamp((q?.d??0)/40)};
+      const cast:Cast={bus:l.bus??(own?"engine":"ambience"),level:l.level*(q?.level??1)*share*loud,pan:(q?.pan??0)*.85,way:q&&q.d<45?q.way:undefined,rate:l.rate,delay:(l.delay??0)+Math.min(1,(q?.d??0)/343),cut:Math.min(l.cut??18000,q?.cut??18000),echo:l.echo??.12+.14*clamp((q?.d??0)/40)};
       store.soon(l.key,b=>stage.play(b,cast),own?.35:.3);
     }
     if(dip&&(q?.level??1)>.3)stage.dip(...dip);
@@ -75,10 +75,13 @@ export class Sound {
   play(e:Event,game:Game){
     const {mix}=this;if(!mix||this.paused||mix.stage.audio.state!=="running")return;
     try{
-      const h=game.hero,c=game.riding,at=c??h,own=Math.hypot(e.x-at.x,e.y-at.y,e.z-at.z)<(e.kind==="punch"||e.kind==="hit"?.1:c?3.2:1.4),now=mix.stage.audio.currentTime;
+      const h=game.hero,c=game.riding,at=c??h,own=Math.hypot(e.x-at.x,e.y-at.y,e.z-at.z)<(e.kind==="punch"||e.kind==="hit"?.1:c||e.kind==="crash"&&h.state==="tumble"?3.2:1.4),now=mix.stage.audio.currentTime;
       if(e.kind==="step"){this.left=!this.left;const layers=foot(this.ground,clamp(e.force),this.left);if(this.wet>.35&&!["sand","wet","water","tile"].includes(this.ground))layers.push({key:"step-water",level:.09*this.wet,rate:1.3,cut:6000,bus:"engine",echo:.03});this.put({layers,size:5,range:35},e,true);return}
       if(!own&&this.ear.place(e,40,600).level<.02)return;
-      const heard=hear(e,own,this.ground,c?.model);this.put(heard,e,own||heard.sting==="win");
+      // His own crash is the loudest thing there is: for a moment his engine steps back.
+      const jolt=own&&e.kind==="crash"&&e.force>.08?clamp(e.force*2.7):0;if(jolt)mix.stage.brace(.75-.65*jolt,.2+.4*jolt);
+      if(e.kind==="say"&&!own&&mix.radio.dial&&this.ear.place(e,6,16).level>.3)mix.stage.dip(.62,1.8);
+      const heard=hear(e,own,this.ground,c?.model);this.put(heard,e,own||heard.sting==="win",1+1.7*jolt);
       if(heard.sting==="win"&&!small.includes(e.what??""))this.sting("win");
       if((e.kind==="crash"&&e.force>.45||e.kind==="hit"&&e.force>.3||e.kind==="blast")&&!this.ear.walls(e))mix.place.react("gasp",e,this.ear,now,.18+.2*Math.random());
     }catch{}
@@ -93,11 +96,11 @@ export class Sound {
       // A long jump is long enough to see coming, and rare enough to deserve a chord.
       this.float=c&&!c.ground&&!c.wet&&(specs[c.model].kind==="car"||specs[c.model].kind==="bike")?this.float+dt:0;if(this.float>1&&Math.hypot(c!.vx,c!.vz)>16&&now-this.high>45){this.high=now;this.sting("jump")}
       if(now<this.slow)return;this.slow=now+.045;
-      place.update({game,ear:this.ear,hour:(hour%24+24)%24,now,ground:this.ground,rain:inside?rain:rain*clamp(1-(this.ear.y-90)/60),room,doors});
+      place.update({game,ear:this.ear,hour:(hour%24+24)%24,now,ground:this.ground,rain:inside?rain:rain*clamp(1-(this.ear.y-90)/60),lid:this.zone==="tunnel",room,doors});
       if(!inside){street.update(game,this.ear,now,chasers);street.siren(this.ear,now,cops)}else for(const l of street.lanes)if(l.who)street.empty(l);
       const kind=specs[c?.model??""]?.kind,shut=kind==="car"&&!open.includes(c!.model);radio.update({ear:this.ear,doors,room,riding:kind==="car"||c?.model==="launch",disc});
       // The world sinks behind the paper while the map is up, behind the glass of a car and under the water.
-      if(this.map)stage.shut(1400,.45);else if(h.state==="swim")stage.shut(5200,.8);else if(shut)stage.shut(5600,.8,.25);else stage.shut(18000,1,.2);
+      if(this.map)stage.shut(1400,.45);else if(h.state==="swim")stage.shut(5200,.8);else if(shut)stage.shut(2300,.4,.25);else stage.shut(18000,1,.2);
       this.echo(stage,store,room,inside);
     }catch{}
   }

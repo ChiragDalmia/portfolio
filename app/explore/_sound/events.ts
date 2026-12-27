@@ -31,7 +31,7 @@ export const surfaces=Object.keys(underfoot);
 const frame=(model?:string)=>{const kind=specs[model??""]?.kind;return kind==="bike"?"wheels":kind==="boat"?"boat":kind?"car":"body"};
 // One foot down. The left never sounds quite like the right.
 export function foot(ground:string,force:number,left:boolean,r=Math.random):Layer[]{
-  const [key,rate,cut,level]=underfoot[ground]??underfoot.pavement,push=(.13+.4*force)*level*(1+.16*(r()*2-1));
+  const [key,rate,cut,level]=underfoot[ground]??underfoot.pavement,push=(.24+.62*force)*level*(1+.16*(r()*2-1));
   return [{key,level:push,rate:rate*(left?.982:1.018)*(1.05-.09*force)*(1+.035*(r()*2-1)),cut:cut*(.55+.45*force),bus:"engine",echo:.1},...(ground==="wet"?[{key:"step-water",level:push*.35,rate:1.15,cut:7000,bus:"engine" as Bus,echo:.05}]:[]),
     ...(r()<.3+.4*force?[{key:"cloth",level:.035+.06*force,rate:1.2+.2*r(),delay:.03,cut:7000,bus:"engine" as Bus,echo:.02}]:[])];
 }
@@ -54,13 +54,14 @@ export function hear(e:Event,own:boolean,ground:string,seat="",r=Math.random):He
     case "swing":return out([{key:"swing",level:.6},{key:"cloth",level:.25}],{size:6,range:40});
     case "hit":return out([{key:"body",level:.45+.45*f,rate:.95},{key:"punch",level:.3+.3*f,rate:.8},...(f>.4&&own?[{key:"grunt",level:.34*f,delay:.05}]:[])],{dip:own?[.65,.18]:undefined});
     case "crash":{
-      const k=f**.75;if(of==="boat")return out([{key:"crash:boat",level:.3+.6*k},{key:"wood",level:.5*k,rate:.7},{key:"splash",level:.4*k,delay:.03}],{range:160,dip:own&&f>.3?[.7,.2]:undefined});
-      if(of==="wheels")return out([{key:"crash:wheels",level:.3+.4*k},{key:"metal",level:.3+.5*k,rate:1.1},...(f>.4?[{key:"scrape",level:.6*k,delay:.05},{key:"body",level:.5*k,delay:.09}]:[])],{range:150,dip:own&&f>.3?[.65,.2]:undefined});
+      // What happens to him stands well clear of his own engine.
+      const k=f**.75,near=own?1.65:1,hard=(l:Layer[])=>l.map(o=>({...o,level:Math.min(1.42,o.level*near)}));if(of==="boat")return out(hard([{key:"crash:boat",level:.35+.6*k},{key:"wood",level:.6*k,rate:.7},{key:"body",level:.5*k,rate:.7,cut:900},{key:"splash",level:.4*k,delay:.03}]),{range:160,dip:own&&f>.3?[.7,.2]:undefined});
+      if(of==="wheels")return out(hard([{key:"crash:wheels",level:.3+.5*k},{key:"metal",level:.35+.6*k,rate:1.1},{key:"body",level:.6*k,rate:.75,cut:1200},...(f>.2?[{key:"glass",level:.45*k,delay:.03}]:[]),...(f>.4?[{key:"scrape",level:.6*k,delay:.05},{key:"body",level:.5*k,delay:.09}]:[])]),{range:150,dip:own&&f>.3?[.65,.2]:undefined});
       // A touch is a panel, a knock is two of them, and past that it is a whole car. The weight under it is drawn, since a small speaker hears the rest.
-      return out([
+      return out(hard([
         ...(f>.58?[{key:"crash-big",level:.55+.45*f,rate:1.12-.16*f}]:f>.2?[{key:"crash",level:.35+.6*k,rate:1.1-.14*f}]:[{key:"metal",level:.25+k,rate:.82,cut:9000}]),
-        {key:"crash:car",level:.25+.45*k,rate:1.05-.2*f,cut:700+900*f},...(f>.12&&f<=.58?[{key:"scrape",level:.55*k,delay:.02}]:[]),...(f>.34?[{key:"glass",level:.5*k,delay:.03+.05*r()}]:[]),...(f>.8?[{key:"crash",level:.5,rate:.8,delay:.22}]:[]),
-      ],{size:own?18:13,range:200,dip:f>.22&&own?[1-.7*k,.12+.7*f]:undefined});
+        {key:"crash:car",level:.25+.45*k,rate:1.05-.2*f,cut:700+900*f},...(own&&f>.12?[{key:"body",level:.3+.6*k,rate:.62,cut:500}]:[]),...(f>.12&&f<=.58?[{key:"scrape",level:.55*k,delay:.02}]:[]),...(f>.34?[{key:"glass",level:.5*k,delay:.03+.05*r()}]:[]),...(f>.8?[{key:"crash",level:.5,rate:.8,delay:.22}]:[]),
+      ]),{size:own?18:13,range:200,dip:f>.22&&own?[1-.7*k,.12+.7*f]:undefined});
     }
     case "glass":return out([{key:"glass",level:.45+.5*f,rate:.92},{key:"glass",level:.3+.3*f,rate:.74,delay:.14+.08*r()}],{size:18,range:140});
     case "break":{
