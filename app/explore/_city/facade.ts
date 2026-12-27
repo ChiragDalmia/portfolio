@@ -112,8 +112,10 @@ vec3 room(vec2 p,vec2 size,vec3 d,float seed,float on){
   vec3 lampside=mix(vec3(1.,.62,.32),vec3(.95,.9,.8),step(.6,fract(seed*5.7)));
   return tone*(lampside*on*1.5+(key*.16+skyTop*.5)*exp(-h.z*.75))+lampside*on*2.*float(k==s.y&&d.y>0.)*step(abs(fract(h.x*.4)-.5),.16)*step(abs(h.z-1.5),.3);
 }
-// A shop from far off: dim glass with the street and the sky in it. What is really for sale comes with the photographs.
-vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){return room(vec2(mod(p.x,3.),p.y+.3),vec2(3.,3.),d,.3+.02*theme,awake)*1.6+(skyTop*.15+key*.024)*(.45+.3*p.y+.5*smoothstep(.1,.9,sin(p.x*1.1+p.y*.6+d.x*3.)));}
+// A shop from far off, or before its photographs are here: a dim room in its own colour with things on a shelf in the window.
+vec3 shopfront(vec2 p,float w,vec3 d,float awake,float dist,float theme){
+  vec3 hue=.5+.5*cos(theme*2.4+vec3(0.,2.1,4.2));float x=p.x*2.1,g=rnd(vec2(floor(x),theme)),high=.14+.36*g;x=abs(fract(x)-.5);
+  return mix(room(vec2(mod(p.x,3.),p.y+.3),vec2(3.,3.),d,.3+.02*theme,awake)*(.3+.36*hue),(.15+.6*fract(hue+g))*(key*.04+skyTop*.16+awake*.3),smoothstep(high+.02,high,p.y)*smoothstep(.42,.38,x+.2*p.y*step(.5,fract(g*7.))));}
 #endif
 void dress(vec3 spot,vec3 v,vec3 face,float dist,vec3 dx,vec3 dy,float night,inout vec3 n,inout vec3 base,inout float rough,inout float metal,inout vec3 extra){
   vec3 q=rim.x>-1.?n:face,t=abs(q.y)>.985?vec3(1.,0.,0.):normalize(vec3(q.z,0.,-q.x)),b=cross(q,t);
