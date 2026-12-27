@@ -91,7 +91,7 @@ void main(){
 #endif
   vec3 base=pow(paint,vec3(2.2)),deep=base;float shine=r.r,rough=mix(mix(.86,.62,shine),mix(.56,.4,shine),skin);
   if(eye){rough=.1;base*=.8;}if(mouth){rough=.3;base*=.35;}if(hair>.5)rough=loose||plain?1.:.62;
-  if(wet>.01){float up=wet*(1.-night*.0);rough=mix(rough,.32,up*.6*(1.-hair));base*=1.-.35*up*(1.-skin);}
+  if(wet>.01){rough=mix(rough,.32,wet*.6*(1.-hair));base*=1.-.35*wet*(1.-skin);}
 #ifdef CLOSE
   if(damp>.01&&plain){float cloth=(1.-skin)*(1.-hair);base*=1.-damp*(.62*cloth+.55*hair);rough=mix(rough,mix(.5,.26,skin),damp*(1.-.4*cloth)*(1.-hair));shine=mix(shine,1.6,damp*skin);}
 #endif

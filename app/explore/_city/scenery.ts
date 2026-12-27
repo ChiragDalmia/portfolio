@@ -163,7 +163,7 @@ export class Scenery {
     this.rings.instanceMatrix.needsUpdate=true;this.rings.instanceColor!.needsUpdate=true;
     // One with nothing under it hangs from a balloon.
     this.aloft??=this.plan.parcels.map(p=>p.y-game.world.floor(p.x,p.z,p.y+.6)>.9);
-    let near=0,up=0;const {x:ex,z:ez}=this.light.eye.value;this.plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i)&&Math.hypot(p.x-ex,p.z-ez)<(this.small?120:260)){const y=p.y+1+Math.sin(time*2.2+i)*.16;this.parcels.setMatrixAt(near++,at(p.x,y,p.z,0,time*1.4+i,0,cm*1.25));if(this.aloft![i])this.floats.setMatrixAt(up++,at(p.x,y+.35,p.z,Math.sin(time*.9+i)*.06,i,Math.cos(time*.7+i)*.06,cm))}});this.parcels.count=near;this.parcels.instanceMatrix.needsUpdate=true;this.floats.count=up;this.floats.instanceMatrix.needsUpdate=true;
+    let near=0,up=0;const {x:ex,z:ez}=this.light.eye.value;this.plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i)&&Math.hypot(p.x-ex,p.z-ez)<(this.small?120:260)){const y=p.y+.7+Math.sin(time*2.2+i)*.1;this.parcels.setMatrixAt(near++,at(p.x,y,p.z,0,time*1.4+i,0,cm*1.25));if(this.aloft![i])this.floats.setMatrixAt(up++,at(p.x,y+.35,p.z,Math.sin(time*.9+i)*.06,i,Math.cos(time*.7+i)*.06,cm))}});this.parcels.count=near;this.parcels.instanceMatrix.needsUpdate=true;this.floats.count=up;this.floats.instanceMatrix.needsUpdate=true;
     // Bolts, handles and thin edges are left out once they are smaller than a dot.
     for(const o of this.trims)o.visible=Math.hypot(Math.max(0,Math.abs(o.position.x-ex)-80),Math.max(0,Math.abs(o.position.z-ez)-80))<(this.small?45:150);
     this.tally.update(town);this.change(time,town.game.time);
