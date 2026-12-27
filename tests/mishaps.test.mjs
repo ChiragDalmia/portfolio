@@ -9,12 +9,14 @@ import { Coach } from "../city/coach.ts";
 import { idle } from "../city/game.ts";
 import { finish } from "../city/games.ts";
 import { sail } from "../city/trail.ts";
-import { shore } from "../city/land.ts";
+import { along,nearestAlong,shore } from "../city/land.ts";
 
 // Things a tester ran into. Each of these is played or measured the way it went wrong.
 const city=plan([]),dt=1/60,gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const open=(save={})=>{const town=new Town(city,save),bot=new Bot(town);town.sky.next=1e9;return {town,bot,g:town.game,m:town.missions}};
 const take=(id,save)=>{const o=open(save),mission=gigs.find(m=>m.id===id);o.m.start(mission);return {...o,mission}};
+const start=save=>{const o=open(save);return {...o,b:o.bot}};
+const put=(g,p,yaw=0)=>Object.assign(g.hero,{x:p.x,z:p.z,y:p.y??g.world.floor(p.x,p.z,3),yaw,vx:0,vy:0,vz:0,state:"foot",ground:true,ride:"",stun:0});
 const seat=(g,id,at={})=>{const c=g.vehicle(id);g.enter(c);g.hero.board=undefined;Object.assign(c,{vx:0,vz:0,vy:0,spin:0,...at});return c};
 
 test("nothing solid stands on the straight way between any two buoys, or out of the marina to the first",()=>{
@@ -61,4 +63,23 @@ test("while E offers something, no tip says that E also gets him out",()=>{
   const {m,bot,g,town}=line("sprint","sprint-loan",drive),coach=new Coach(new Set(["move","boost","run","drift"]));m.lose("Skeet got there first.");let tips=0;
   for(let i=0;i<60*30;i++){bot.step();const tip=coach.step(town,idle,dt,{touch:false,left:false,invert:false,unsaved:false});if(g.prompt)assert.ok(!tip?.key.includes("hop"),`"${tip?.text}" beside "${g.prompt.text}"`);if(tip?.text.startsWith("Get out"))tips++}
   assert.ok(tips,"the tip never comes at all");
+});
+const cab=()=>{const t=start({cash:0}),{town,b,g}=t,d=town.doors.find(o=>o.building.style==="deco"),track=g.plan.tracks.filter(o=>o.way.kind==="street").map(o=>[o,nearestAlong(o,d)]).sort((p,q)=>p[1].d-q[1].d)[0],at=along(track[0],track[1].s),c=g.car("cab","taxi",at.x,at.z,at.yaw,"#fc0");put(g,{x:at.x,z:at.z});g.enter(c);delete g.hero.board;b.wait(.2);return {...t,c,d}};
+test("a taxi fare walks to the car, sits in the back, gets out beside it and walks to the door",()=>{
+  const {town,b,g,c,d}=cab();town.jobs.start("taxi",d);const j=town.jobs.now,p=j.fare;assert.ok(g.actors.includes(p),"nobody is there");assert.match(town.todo,/wait/i);assert.ok(gap(p,c)>1);
+  let last={x:p.x,z:p.z},t=0;while(!c.guest&&t<14){b.wait(.1);t+=.1;assert.ok(gap(p,last)<.8||c.guest,"they jumped "+gap(p,last));last={x:p.x,z:p.z}}
+  assert.equal(c.guest,p.id,"still not in after "+t);assert.equal(town.todo,"Fare to "+j.name);assert.equal(town.goal,j.to);
+  Object.assign(c,{x:c.x+3});b.wait(.1);assert.ok(gap(p,c)<.1&&p.state==="drive","they stayed behind");
+  const kerb=g.plan.tracks.map(o=>[o,nearestAlong(o,j.to)]).filter(o=>o[0].way.kind==="street").sort((x,y)=>x[1].d-y[1].d)[0],q=along(kerb[0],kerb[1].s);Object.assign(c,{x:q.x,z:q.z,yaw:q.yaw,vx:0,vz:0});Object.assign(g.hero,{x:q.x,z:q.z});b.wait(.2);
+  assert.match(g.prompt.text,/fare out/);b.tap("act");assert.ok(!c.guest&&g.actors.includes(p));const off=gap(p,c),far=gap(p,j.to);assert.ok(off>1&&off<4,"they got out "+off+" m away");assert.ok(!g.world.hit(p.x,p.z,.3,p.y+.1,1.5),"inside a wall");
+  b.wait(4);assert.ok(gap(p,j.to)<far-2,"they do not walk to the door");assert.ok(g.cash>0);
+});
+test("a fare who is left standing or sunk ends the job in words",()=>{
+  const {town,b,g,c,d}=cab();town.jobs.start("taxi",d);Object.assign(town.jobs.now.fare,{z:c.z-90});b.wait(.1);assert.ok(!town.jobs.now);assert.match(town.note.text,/without your fare/);
+  town.jobs.start("taxi",d);const j=town.jobs.now;Object.assign(j,{stage:1});c.guest=j.fare.id;g.leave();delete g.hero.board;Object.assign(g.hero,{z:g.hero.z-150});b.wait(.2);assert.ok(!town.jobs.now&&!c.guest);assert.ok(gap(j.fare,c)<5);
+});
+test("a parcel changes hands at once",()=>{
+  const {town,b,g}=start({cash:0});put(g,{x:30,z:-150});b.wait(.2);town.jobs.start("courier");const j=town.jobs.now,d=j.door,at=n=>({x:d.x+Math.sin(d.yaw)*n,z:d.z+Math.cos(d.yaw)*n,y:d.y});
+  put(g,at(7));b.wait(3);put(g,at(3));b.wait(.2);assert.match(g.prompt.text,/parcel/i);const p=j.taker;b.tap("act");assert.ok(p.said>g.time&&/thank|quick|smaller/i.test(p.say),"nobody says a word");
+  let t=0;while(town.jobs.now&&t<4){b.step();t+=1/60}assert.ok(t<=1.1,"the pay came after "+t.toFixed(1)+" s");assert.ok(t>.2,"nobody saw it change hands");assert.ok(g.cash>0);
 });

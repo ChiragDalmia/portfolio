@@ -31,7 +31,7 @@ export type Going={x:number;y:number;z:number;yaw:number;vx:number;vy:number;vz:
 const rising=1.4;export const wake=1.15;
 // Something one hand is on, and which hand.
 export type Hold={x:number;y:number;z:number;i:number};
-export type Seat={at:T.Matrix4;mount:Mount;steer:number;pivot?:T.Vector3;turn?:T.Quaternion;mate:boolean;speed:number;top:number;bike:boolean;pedal:boolean;yaw:number;ground:boolean;air:number;low:number;says:boolean;calm:boolean;door?:Hold};
+export type Seat={at:T.Matrix4;mount:Mount;steer:number;pivot?:T.Vector3;turn?:T.Quaternion;mate:boolean;speed:number;top:number;bike:boolean;pedal:boolean;yaw:number;ground:boolean;air:number;low:number;says:boolean;calm:boolean;door?:Hold;rear?:number};
 const spare=new Pose(),knee=new Pose(),A=new Float32Array(4),B=new Float32Array(4),B4=new Float32Array(4),spot=new T.Vector3(),grip=new T.Vector3(),way=new T.Quaternion();
 const {sin,cos,abs,exp,hypot,max,min,PI}=Math;
 export class People {
@@ -217,7 +217,7 @@ export class People {
   }
   // Hips on the seat, hands on the wheel or the bars, feet on the pedals, and a back that feels the road.
   ride(b:Soul,o:Seat,dt:number,time:number,near:boolean){
-    const fig=this.figures.get(b.cast)!,{pose:p,size}=b,{mount:n,mate}=o,joints=fig.bones,hip=fig.hip,t=time+b.seed*3,back=mate&&!n.seat[0],alive=o.calm?0:1,x=mate?n.stand?.42:-n.seat[0]:n.seat[0],y=n.seat[1]+(back?.05:0),z=n.seat[2]-(back&&!n.stand?.42:0);b.t+=dt;
+    const fig=this.figures.get(b.cast)!,{pose:p,size}=b,{mount:n,mate}=o,joints=fig.bones,hip=fig.hip,t=time+b.seed*3,back=mate&&!n.seat[0],alive=o.calm?0:1,x=mate?n.stand?.42:-n.seat[0]:n.seat[0],y=n.seat[1]+(back?.05:0),z=n.seat[2]-(back&&!n.stand?.42:0)-(o.rear??0);b.t+=dt;
     const gain=clamp((o.speed-b.pace)/max(dt,.004),-30,30);b.pace=o.speed;const push=b.lean.step(alive*clamp(-gain*.0062,-.16,.2),110,12,dt),fast=clamp(o.speed/o.top),tilt=b.roll.step(alive*clamp(o.steer*fast*1.6,-.3,.3),80,12,dt),lean=n.lean+(o.bike?fast*.34:0),free=o.bike&&!mate&&!o.ground&&o.air>.5&&!o.calm;
     p.start();const sit=this.moves.get(n.stand?b.sex==="f"&&this.moves.has("fidle")?"fidle":"idle":b.sex==="f"&&this.moves.has("fsit")?"fsit":"sit")??this.moves.get("idle")!;p.add(sit,t/sit.time,1);p.even();p.x=p.y=p.z=0;
     if(sit.name.endsWith("idle")&&!n.stand)for(const i of [0,1]){p.set(THIGH[i],-1.5);p.set(CALF[i],1.3)}
@@ -242,7 +242,7 @@ export class People {
         this.lay(p,joints,i,dir,palm);
       }
       if(n.stand)continue;
-      const turn=b.phase*2*PI+(i?PI:0),lx=(o.bike?0:x)+m*n.feet[0],ly=n.feet[1]+.085+(o.pedal?cos(turn)*.15:0),lz=n.feet[2]-.06+(o.pedal?sin(turn)*.15:0)-(back?.12:0)-(free?.15:0);
+      const turn=b.phase*2*PI+(i?PI:0),lx=(o.bike?0:x)+m*n.feet[0],ly=n.feet[1]+.085+(o.pedal?cos(turn)*.15:0),lz=n.feet[2]-.06+(o.pedal?sin(turn)*.15:0)-(back?.12:0)-(o.rear??0)-(free?.15:0);
       p.reach(THIGH[i],CALF[i],FOOT[i],((mate&&!o.bike?-m*0+x+m*n.feet[0]:lx)-x)/size,(ly-y)/size,(lz-z)/size,[m*(o.bike?.42:.16),.4,1]);
       const pitch=o.bike?.1:-.55;p.w[FOOT[i]*4]=sin(pitch/2);p.w[FOOT[i]*4+1]=0;p.w[FOOT[i]*4+2]=0;p.w[FOOT[i]*4+3]=cos(pitch/2);
       const f=FOOT[i]*3,e=TOE[i]*3;spin(p.w,FOOT[i]*4,joints[e]-joints[f],joints[e+1]-joints[f+1],joints[e+2]-joints[f+2]);for(let k=0;k<3;k++)p.p[e+k]=p.p[f+k]+V[k];p.w.copyWithin(TOE[i]*4,FOOT[i]*4,FOOT[i]*4+4);
@@ -273,7 +273,7 @@ export class People {
     if(act==="brolly"){const S=ARM[1]*3,k=(p.p[HEAD*3+1]-p.p[1])/.62;p.reach(ARM[1],FORE[1],HAND[1],p.p[S]+.075*k,p.p[S+1]-.17*k,p.p[S+2]+.235*k,[-.5,-1,-.35]);this.lay(p,joints,1,[.55,.35,.75],[.8,-.1,-.6]);p.grip(1,.95);return}
     const H=HEAD*3,S=CHEST*3;
     for(const i of [0,1]){
-      const m=i?-1:1,K=CALF[i]*3,up=act==="pads"?clamp(show*-m):0,[x,y,z]=act==="bow"?[p.p[K]+m*.03,p.p[K+1]+.09,p.p[K+2]+.07]:act==="carry"?[p.p[S]+m*.27,p.p[S+1]-.31,p.p[S+2]+.47]:[p.p[H]+m*mix(.27,.17,up),p.p[H+1]-mix(.52,.1,up),p.p[H+2]+mix(.2,.46,up)];
+      const m=i?-1:1,K=CALF[i]*3,up=act==="pads"?clamp(show*-m):0,[x,y,z]=act==="bow"?[p.p[K]+m*.03,p.p[K+1]+.09,p.p[K+2]+.07]:act==="carry"?[p.p[S]+m*.27,p.p[S+1]-.31+show*.1,p.p[S+2]+.47+show*.09]:[p.p[H]+m*mix(.27,.17,up),p.p[H+1]-mix(.52,.1,up),p.p[H+2]+mix(.2,.46,up)];
       p.reach(ARM[i],FORE[i],HAND[i],x,y,z,[m*.7,-1,-.4]);
       if(act==="bow")this.lay(p,joints,i,[-m*.2,-.9,.35],[0,-.35,-1]);else if(act==="carry")this.lay(p,joints,i,[-m*.25,-.1,1],[-m,0,-.2]);else this.lay(p,joints,i,[0,mix(.35,1,up),mix(.9,.05,up)],[-m*(1-up)*.4,mix(-.9,0,up),mix(.3,1,up)]);
     }
@@ -307,11 +307,11 @@ export class People {
   }
   begin(eye:T.PerspectiveCamera){this.lens.copy(eye.position);this.zoom=Math.tan(eye.fov*PI/360)*1.9;this.frame++}
   end(){for(const c of this.casts.values())c.end()}
-  hero({game}:Town,dt:number,time:number,calm:boolean,seen:boolean,hold?:Hold,off=0){
+  hero({game,jobs}:Town,dt:number,time:number,calm:boolean,seen:boolean,hold?:Hold,off=0){
     if(!this.casts.has("max"))return false;const h=game.hero,b=this.soul("zip","max",.37),floor=(x:number,z:number,y:number)=>game.world.floor(x,z,y);
     // Against a wall he goes nowhere, so his legs do not either.
     const go=hypot(h.vx,h.vz),real=h.state==="foot"&&go>.4?clamp(game.pace/go):1;
-    this.carry(b,{x:h.x,y:h.y,z:h.z,yaw:h.yaw,vx:h.vx*real,vy:h.vy,vz:h.vz*real,ground:h.ground,air:h.air,state:h.state,clip:h.clip,says:game.zip.said>game.time,swing:h.swing,combo:h.combo,calm,hold,off,stun:h.stun,sea:h.state==="tumble"&&h.y<.4&&shore(h.x,h.z)<0},dt,time,floor);
+    this.carry(b,{x:h.x,y:h.y,z:h.z,yaw:h.yaw,vx:h.vx*real,vy:h.vy,vz:h.vz*real,ground:h.ground,air:h.air,state:h.state,clip:h.clip,says:game.zip.said>game.time,swing:h.swing,combo:h.combo,calm,hold,off,pads:h.clip==="carry"?min(1,(jobs.now?.hand??0)*4):0,stun:h.stun,sea:h.state==="tumble"&&h.y<.4&&shore(h.x,h.z)<0},dt,time,floor);
     if(seen)this.show(b,h.x,h.y,h.z);return true;
   }
   dispose(){this.gone=this.press.closed=this.plain.closed=true;for(const n of [...this.casts.keys()])this.drop(n);this.group.removeFromParent()}

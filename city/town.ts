@@ -159,12 +159,12 @@ export class Town {
     out.push(...this.jobs.spots());
     if(a&&g.time<a.until&&!this.jobs.now)if(a.kind==="courier"&&this.jobs.honest)out.push({x:a.x,z:a.z,r:7,ride:true,text:"Take another run",go:()=>this.jobs.start("courier")});
     for(const [id,text,menu] of [["moxie","Talk to Moxie",()=>this.dispatch()],["nana","Talk to Nana Bolt",()=>this.deal()],["ferro","Talk to Cap Ferro",()=>this.sail()]] as const){const p=g.actor(id);if(p&&p.state==="still"&&!own.some(s=>gap(s,p)<4))out.push({x:p.x,z:p.z,y:p.y,r:2.6,text,go:()=>this.open(menu())})}
-    if(c){if(this.hires(c)&&!this.jobs.now)for(const d of this.doors)if(d.building.style==="deco"&&Math.abs(d.x-h.x)<18&&Math.abs(d.z-h.z)<18)out.push({x:d.x,z:d.z,y:d.y,r:17,ride:true,text:"Pick up a fare",go:()=>this.jobs.start("taxi")});return out}
+    if(c){if(this.hires(c)&&!this.jobs.now)for(const d of this.doors)if(d.building.style==="deco"&&Math.abs(d.x-h.x)<18&&Math.abs(d.z-h.z)<18)out.push({x:d.x,z:d.z,y:d.y,r:17,ride:true,text:"Pick up a fare",go:()=>this.jobs.start("taxi",d)});return out}
     out.push({x:line.x,z:line.z+2,r:3.2,text:"Bowl five frames",go:()=>this.lane()});
     this.ways(out);return out;
   }
   // Guests get into his own car, or into any taxi.
-  hires(c:Vehicle){return specs[c.model].kind==="car"&&(!!c.mine||c.model==="taxi")}
+  hires(c:Vehicle){return specs[c.model].kind==="car"&&c.model!=="racer"&&(!!c.mine||c.model==="taxi")}
   ways(out:Spot[]){const h=this.game.hero;if(furniture.plan)for(const d of this.doors)if(Math.abs(d.x-h.x)<2&&Math.abs(d.z-h.z)<2)out.push({x:d.x,z:d.z,y:d.y,r:1.7,text:"Go into "+d.name,go:()=>this.enter(d)})}
   // An offer that is up stays up while he creeps, so it cannot vanish under his finger.
   prompt(){
