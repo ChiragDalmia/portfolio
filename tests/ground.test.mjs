@@ -225,3 +225,11 @@ test("nothing beside the ring road stops a car that runs wide",()=>{
   const ring=made.tracks.filter(t=>t.way.kind==="loop");assert.ok(ring.length);
   assert.deepEqual(made.props.filter(p=>props[p.kind][2]>=99&&ring.some(t=>nearestAlong(t,p).d<t.way.width/2+13)).map(p=>`${p.kind} at ${p.x.toFixed()},${p.z.toFixed()}`),[]);
 });
+test("the sea floor off a beach is sand, so no green edge shows where the water begins",()=>{
+  let seen=0;const lawn=[];
+  for(const c of chunks.filter(c=>c.layer==="ground")){
+    const p=new Int16Array(c.geometry,0,c.vertices*3),tint=new Uint8Array(c.geometry,c.vertices*6,c.vertices*4);
+    for(let i=0;i<c.vertices;i++){const x=p[i*3]/100+c.x,y=p[i*3+1]/100,z=p[i*3+2]/100+c.z;if(y>-.2||x<60||x>320||shore(x,z)>1)continue;seen++;if(tint[i*4+1]>tint[i*4])lawn.push([x,y,z].map(v=>v.toFixed()).join())}
+  }
+  assert.ok(seen>400,"only "+seen+" corners looked at");assert.equal(lawn.length,0,lawn.length+" of "+seen+" green, such as "+lawn.slice(0,5).join(" "));
+});

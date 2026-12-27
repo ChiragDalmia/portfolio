@@ -57,9 +57,8 @@ export function ground(plan:Plan,sink:Sink){
   const bare=(i:number,j:number)=>{let n=0;for(let v=-3;v<3;v++)for(let u=-3;u<3;u++){const k=plan.zone[(j+v)*nx+i+u];n+=k===5?1:k?0:-1}return n/18+noise(west+i*cellSize,north+j*cellSize)*.12+.001};
   // Earth pales into sand toward the sea.
   const earth=(x:number,z:number):[string,number]=>{const t=Math.round(smooth((x-30)/28)*smooth((Math.abs(z)-600)/-80)*(1+noise(x*3,z*3)*.12)*10)/10;const a=shade(soils[5][0]),b=shade(sand);return ["#"+a.map((v,i)=>Math.round(mix(v,b[i],clamp(t))).toString(16).padStart(2,"0")).join(""),0]};
-  const tone=(x:number,z:number,y:number,slope:number,sandy:boolean):[string,number]=>{
+  const tone=(x:number,z:number,slope:number,sandy:boolean):[string,number]=>{
     const n=noise(x,z);
-    if(y<-.6&&shore(x,z)<3)return ["#a9b59a",0];
     if(sandy)return [n>.9?"#ecdab3":sand,0];
     if(slope>3.1)return ["#a08468",7];
     return [["#7c9a5c","#88a266","#6f8f56"][n>.6?1:n<-.7?2:0],0];
@@ -81,14 +80,14 @@ export function ground(plan:Plan,sink:Sink){
     for(let i=0;i<nx-1;i++){
       const x=west+i*cellSize,a=Y(i,j),b=Y(i+1,j),c=Y(i,j+1),d=Y(i+1,j+1),lo=Math.min(a,b,c,d),hi=Math.max(a,b,c,d);
       if(hi<-5){flush(i);continue}
-      const zone=plan.zone[j*nx+i],spill=(zone===5||!zone)&&hi-lo<2.6&&![beach(i,j),beach(i,j+1),beach(i+1,j),beach(i+1,j+1)].some(r=>r>0),yard=spill||zone===5&&hi-lo<4.5,edge=spill?bare:yard?easy:beach,rim=spill?[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)]:zone&&!yard&&hi-lo<2.6||yard&&hi-lo<1.5?[]:[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)],soil=yard?!rim.length||rim[0]>0:zone&&hi-lo<2.6,mixed=rim.some(r=>r>0)&&rim.some(r=>r<=0)&&(a+d)/2>=-.6,[p,s]=soil?yard||zone===5?earth(x+2,z+2):soils[zone]:tone(x+2,z+2,(a+d)/2,hi-lo,rim[0]>0);
+      const zone=plan.zone[j*nx+i],spill=(zone===5||!zone)&&hi-lo<2.6&&![beach(i,j),beach(i,j+1),beach(i+1,j),beach(i+1,j+1)].some(r=>r>0),yard=spill||zone===5&&hi-lo<4.5,edge=spill?bare:yard?easy:beach,rim=spill?[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)]:zone&&!yard&&hi-lo<2.6||yard&&hi-lo<1.5?[]:[edge(i,j),edge(i,j+1),edge(i+1,j),edge(i+1,j+1)],soil=yard?!rim.length||rim[0]>0:zone&&hi-lo<2.6,mixed=rim.some(r=>r>0)&&rim.some(r=>r<=0)&&(a+d)/2>=-.6,[p,s]=soil?yard||zone===5?earth(x+2,z+2):soils[zone]:tone(x+2,z+2,hi-lo,rim[0]>0);
       if(hi-lo<.004&&!mixed){if(from>=0&&(p!==paint||s!==skin||Math.abs(a-level)>.004))flush(i);if(from<0){from=i;paint=p;skin=s;level=a}continue}
       flush(i);
       const m=sink.at(x+2,z+2,"ground"),soft=hi-lo<3.4||s===7?[lean(i,j),lean(i,j+1),lean(i+1,j),lean(i+1,j+1)]:undefined;
       if(mixed){
         // Sand and grass, or a yard and the hill behind it, share this square: the line between them runs from edge to edge, so it is a curve and not a staircase.
         const at:XYZ[]=[[x,a,z],[x,c,z+cellSize],[x+cellSize,b,z],[x+cellSize,d,z+cellSize]],by=soft??at.map(():XYZ=>[0,1,0]),mid=(u:XYZ,v:XYZ,t:number):XYZ=>[u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t,u[2]+(v[2]-u[2])*t];
-        for(const [side,[paint,skin]] of [[1,yard?earth(x+2,z+2):tone(x+2,z+2,(a+d)/2,hi-lo,true)],[-1,tone(x+2,z+2,(a+d)/2,yard&&!spill?4:hi-lo,false)]] as const)for(const three of [[0,1,2],[2,1,3]]){
+        for(const [side,[paint,skin]] of [[1,yard?earth(x+2,z+2):tone(x+2,z+2,hi-lo,true)],[-1,tone(x+2,z+2,yard&&!spill?4:hi-lo,false)]] as const)for(const three of [[0,1,2],[2,1,3]]){
           const pts:XYZ[]=[],up:XYZ[]=[];three.forEach((k,n)=>{const o=three[(n+1)%3];if(rim[k]>0===side>0){pts.push(at[k]);up.push(by[k])}if(rim[k]>0!==rim[o]>0){const t=rim[k]/(rim[k]-rim[o]);pts.push(mid(at[k],at[o],t));up.push(mid(by[k],by[o],t))}});
           if(pts.length>2)m.face(pts,paint,1,skin,0,up);
         }

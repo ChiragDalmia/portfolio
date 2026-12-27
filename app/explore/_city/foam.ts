@@ -3,10 +3,10 @@ import { shore } from "../../../city/land";
 import { specs,speed } from "../../../city/ride";
 import { clamp } from "../../../city/spatial";
 import * as T from "./engine";
+import { ARM,FOOT,HAND,NECK,PELVIS,THIGH } from "./motion";
 import type { Scene } from "./scene";
 import { common } from "./shading";
 import { froth,surf,tide } from "./ocean";
-import { v } from "./sky";
 
 // What moves on the water: churned foam behind a hull, the crest that runs off to each side, the ring of a splash, and the ripples round whatever floats.
 const marks={
@@ -57,11 +57,8 @@ void main(){
 }`};
 export const bodies=46;
 const cap=(v:number,a:number)=>Math.min(a,v);
-// What is behind the legs of whoever swims: a bowl of deep water that hangs under the surface and goes along.
-export function bowl({uniforms,water}:Scene["sky"]){
-  const o=new T.Mesh(new T.SphereGeometry(1.9,20,8,0,Math.PI*2,Math.PI/2,Math.PI/2),new T.ShaderMaterial({vertexShader:v,fragmentShader:`varying vec3 world;${common}
-void main(){gl_FragColor=emit(fogged(mix(vec3(.018,.1,.125),vec3(.004,.03,.05),clamp(-world.y/1.9,0.,1.))*(key*max(0.,sunDir.y)*.8+skyTop*.9),world),1.);}`,uniforms,defines:water.material.defines,side:T.BackSide}));o.visible=false;o.position.y=.005;return o;
-}
+// The player under the water, bone by bone: from, to, how thick, and 0 for jeans, 1 for skin, 2 for the hoodie.
+const limbs=[[NECK,PELVIS,.21,2],[THIGH[0],FOOT[0],.13,0],[THIGH[1],FOOT[1],.13,0],[ARM[0],HAND[0],.09,2],[ARM[1],HAND[1],.09,2]],V=new T.Vector3(),Q=new T.Quaternion();
 export type Trace=[x:number,z:number,time:number];
 export class Foam {
   mesh:T.Mesh<T.InstancedBufferGeometry,T.ShaderMaterial>;max:number;n=0;at:T.InstancedBufferAttribute;how:T.InstancedBufferAttribute;run:T.InstancedBufferAttribute;last:(Trace|undefined)[]=[];due:{t:number;go:()=>void}[]=[];floats:{x:number;z:number;r:number;much:number}[];
@@ -109,9 +106,9 @@ export class Foam {
   update(game:Game,wades:(a:Actor)=>boolean){
     const {view}=this,{lens,time}=view,h=game.hero,far=view.small?45:80;let n=0;const drowned=view.sky.uniforms as {swimmers?:{value:T.Vector4[]}},list=drowned.swimmers?.value;let under=0;const near=(x:number,z:number)=>Math.hypot(x-lens.x,z-lens.z)<far,body=(x:number,z:number,yaw:number,wide:number,long:number,part:number,much:number)=>{if(n<bodies)this.put(n++,x,z,yaw,time,wide,long,3,part,0,0,much)};
     // The sea shows whoever swims from the chest down: upright when he waits, stretched out behind when he goes.
-    const show=(x:number,z:number,yaw:number,go:number)=>{if(!list||under*2+1>=list.length)return;const k=clamp(go/2.2),s=Math.sin(yaw),c=Math.cos(yaw);list[under*2].set(x,.06,z,1);list[under++*2+1].set(x-s*k*1.15,-.95+.62*k,z-c*k*1.15,1)};
+    const show=(x:number,z:number,yaw:number,go:number)=>{if(!list||under*2+1>=list.length)return;const k=clamp(go/2.2),s=Math.sin(yaw),c=Math.cos(yaw);list[under*2].set(x,.06,z,.27);list[under++*2+1].set(x-s*k*1.15,-.95+.62*k,z-c*k*1.15,1)};
     for(let i=this.due.length;i--;)if(time>=this.due[i].t)this.due.splice(i,1)[0].go();
-    if(h.state==="swim"){const go=Math.hypot(h.vx,h.vz);body(h.x,h.z,h.yaw,2.4,2.4,.11,cap(go*.22,.8))}
+    if(h.state==="swim"){const go=Math.hypot(h.vx,h.vz);body(h.x,h.z,h.yaw,2.4,2.4,.11,cap(go*.22,.8));const o=view.people.souls.get("zip");if(list&&o){const at=(i:number)=>V.set(o.out.p[i*3],o.out.p[i*3+1],o.out.p[i*3+2]).multiplyScalar(o.size).applyQuaternion(Q.set(o.turn[0],o.turn[1],o.turn[2],o.turn[3]));for(const [from,to,r,tone] of limbs){let v=at(from);list[under*2].set(o.sx+v.x,o.sy+v.y,o.sz+v.z,r);v=at(to);list[under++*2+1].set(o.sx+v.x,o.sy+v.y,o.sz+v.z,tone)}}}
     for(const a of game.actors)if(n<bodies&&wades(a)&&near(a.x,a.z)){const go=Math.hypot(a.vx,a.vz);body(a.x,a.z,a.yaw,2.2,2.2,.12,cap(go*.22,.7));show(a.x,a.z,a.yaw,go)}
     for(const c of game.cars){const s=specs[c.model];if(s.kind!=="boat"&&!(s.kind==="plane"&&this.over(c)<.4&&shore(c.x,c.z)<-2)||this.over(c)>.6||c.sunk||!near(c.x,c.z))continue;const l=s.spots.at(-1)!+s.r;body(c.x,c.z,c.yaw,s.r*1.3+.45,l*1.04+.45,.72,cap(speed(c)*.05-.22,.4))}
     for(const f of this.floats)if(n<bodies&&near(f.x,f.z))body(f.x,f.z,0,f.r+1.5,f.r+1.5,f.r/(f.r+1.5),f.much);

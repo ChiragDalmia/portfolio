@@ -6,7 +6,7 @@ import { residents } from "../../../city/missions";
 import { clamp } from "../../../city/spatial";
 import { HAND } from "./motion";
 import type { Scene } from "./scene";
-export { Foam,bowl } from "./foam";
+export { Foam } from "./foam";
 export { Canopy } from "./canopy";
 export { Guide } from "./guide";
 

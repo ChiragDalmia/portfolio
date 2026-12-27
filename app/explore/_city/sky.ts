@@ -112,7 +112,7 @@ void main(){
 // The dome and the sea, for the city and for every circuit.
 export function heavens(light:Light&Mirrored,fine:boolean,coast?:{map:T.Texture;box:T.Vector4}){
   const uniforms={...light,cover:{value:0},night:{value:0},rush:{value:0},
-    moonDir:{value:new T.Vector3(-.42,.68,.6).normalize()},trueSun:{value:new T.Vector3(0,1,0)},coast:{value:coast?.map??null},rolled:{value:0},heave:{value:new T.Vector4()},dip:{value:new T.Vector2()},swimmer:{value:new T.Vector3()},coastBox:{value:coast?.box??new T.Vector4()}};
+    moonDir:{value:new T.Vector3(-.42,.68,.6).normalize()},trueSun:{value:new T.Vector3(0,1,0)},coast:{value:coast?.map??null},rolled:{value:0},heave:{value:new T.Vector4()},dip:{value:new T.Vector2()},coastBox:{value:coast?.box??new T.Vector4()}};
   const defines:Record<string,number>={LAMPS:8,...coast?{COAST:1}:{},...fine?{SOFT:1}:{}};
   const dome=new T.Mesh(new T.SphereGeometry(983,32,18),new T.ShaderMaterial({vertexShader:v,fragmentShader:sky,uniforms,defines,
     depthWrite:false,side:T.BackSide}));

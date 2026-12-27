@@ -66,10 +66,10 @@ void main(){
   vec2 p=cameraPosition.xz+position.xz,uv=(p-coastBox.xy)/coastBox.zw,e=abs(uv-.5);float s=max(e.x,e.y)>.499?-60.:texture2D(coast,uv).r*128.-64.;
   tall=lifted(p,s,position.y);world=vec3(p.x,.012+tall,p.y);gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`;
-export const swimmers=6;
+export const swimmers=10;
 export const deepsea=/* glsl */`
 varying vec3 world;
-uniform vec3 swimmer;uniform vec4 lamps[LAMPS];uniform vec3 lamp;uniform sampler2D coast;uniform vec4 coastBox;uniform float rolled;uniform vec4 swimmers[${swimmers*2}];uniform sampler2D ripples;
+uniform vec4 lamps[LAMPS];uniform vec3 lamp;uniform sampler2D coast;uniform vec4 coastBox;uniform float rolled;uniform vec4 swimmers[${swimmers*2}];uniform sampler2D ripples;
 ${common}
 float shore(vec2 p){vec2 uv=(p-coastBox.xy)/coastBox.zw;vec2 e=abs(uv-.5);return max(e.x,e.y)>.499?-60.:texture2D(coast,uv).r*128.-64.;}
 ${surf}
@@ -113,8 +113,8 @@ void main(){
   vec3 down=refract(v,normalize(vec3(-slope.x*1.6,1.,-slope.y*1.6)),.752);
   for(int i=0;i<${swimmers};i++){
     vec4 a4=swimmers[i*2],b4=swimmers[i*2+1];if(a4.w<=0.)break;vec3 o=world-a4.xyz,w3=b4.xyz-a4.xyz;if(dot(o,o)>12.)continue;
-    float e=dot(down,w3),l=dot(w3,w3),s1=clamp((dot(w3,o)-e*dot(down,o))/max(.001,l-e*e),0.,1.),deepness=max(0.,dot(w3*s1-o,down)),off3=length(o+down*deepness-w3*s1),thick=mix(.27,.13,s1);
-    deep=mix(deep,mix(vec3(.045,.06,.09),vec3(.42,.25,.17),b4.w)*light*(1.-.45*s1),smoothstep(thick+.07,thick-.07,off3)*exp(-deepness*1.15)*.9*(1.-.65*s1*s1)*a4.w);
+    float e=dot(down,w3),l=dot(w3,w3),s1=clamp((dot(w3,o)-e*dot(down,o))/max(.001,l-e*e),0.,1.),deepness=max(0.,dot(w3*s1-o,down)),off3=length(o+down*deepness-w3*s1),thick=a4.w*mix(1.,.5,s1);
+    deep=mix(deep,mix(mix(vec3(.03,.05,.085),vec3(.42,.25,.17),min(b4.w,1.)),vec3(.16,.06,.34),max(0.,b4.w-1.))*light*(1.-.45*s1),smoothstep(thick+.05,thick-.07,off3)*exp(-deepness*1.15)*.9*(1.-.5*s1*s1));
   }
   vec3 c=mix(deep*(.5+.5*cover),image,fres);
   // The sun breaks into sparks close by and lies in one broad path further off.
@@ -137,8 +137,6 @@ void main(){
   #ifdef ROLL
     clear*=smoothstep(-34.,-28.,s)*smoothstep(.05,-1.6,s);
   #endif
-  // Close to whoever swims, what is under the surface shows through.
-  clear*=1.-swimmer.z*smoothstep(1.6,.3,length(p-swimmer.xy));
   gl_FragColor=emit(fogged(c,world),clear);
 }
 `;
