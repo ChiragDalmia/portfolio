@@ -1,4 +1,5 @@
-import {bar,long,range} from "./bars.ts";
+import {long,range} from "./bars.ts";
+import {bar} from "./chime.ts";
 import {random,type Rng} from "./dsp.ts";
 import {hash} from "../../../city/spatial.ts";
 import {hall,halls,type Hall} from "./space.ts";

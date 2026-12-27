@@ -144,3 +144,7 @@ test("the two scripts are small and keep inside the site's rules",async()=>{
     assert.doesNotMatch(text,/\beval\(|new Function|blob:|importScripts|https?:/);
   }
 });
+test("how a sound is drawn is known to the worker, and the page does not load it",async()=>{
+  const {metafile}=await build({entryPoints:["app/explore/_city/sound.ts"],bundle:true,write:false,metafile:true,format:"esm",external:["*.wav"],logLevel:"error"});
+  for(const f of ["hits","chime","horns","winds","car","loops"])assert.ok(!(`app/explore/_sound/${f}.ts` in metafile.inputs)||!Object.values(metafile.outputs).some(o=>o.inputs[`app/explore/_sound/${f}.ts`]?.bytesInOutput>200),f+" comes with the page");
+});

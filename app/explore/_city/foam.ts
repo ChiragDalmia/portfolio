@@ -41,7 +41,7 @@ void main(){
   }else{
     float r=length(q),gap=(r-part)*size,near=exp(-max(0.,gap)*1.35)*smoothstep(1.,.7,r);vec2 o=(side*q.x+aim*q.y)/max(.05,r);
     lean=o*cos(gap*9.-time*4.6+(n-.5)*2.)*near*(.62+much*.6)*step(-.12,gap);
-    foam=froth(p*1.7+time*.03,smoothstep(.34+much*.3,0.,abs(gap)+(n-.5)*.24)*(.55+much*.6));milk=smoothstep(.2,0.,abs(gap))*.22*much;
+    foam=froth(p*1.7+time*.03,smoothstep(.34+much*.3,0.,abs(gap)+(n-.5)*.24)*(.55+much*.6));milk=smoothstep(.2,0.,abs(gap))*.22*max(0.,much);
   }
   // The same small ripples as on the sea round it.
   vec2 fine=(texture2D(grain,p*.73+vec2(-time*.09,time*.07)).rg+texture2D(grain,p.yx*1.61+vec2(time*.12,-time*.08)).gb-1.)*.21;

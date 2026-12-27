@@ -125,7 +125,7 @@ export const ways:Way[]=[
   {id:"z350",name:"Harbour Road",kind:"street",width:14,walk:4,marks:2,traffic:true,points:[[112,350],[-388,350]]},
   {id:"runway",name:"Lantern Strip",kind:"track",width:20,walk:0,marks:1,traffic:false,points:[[478,-122,3.4],[478,64,3.4]]},
   {id:"key",name:"Lighthouse Lane",kind:"track",width:9,walk:0,marks:0,traffic:false,points:[[366,-30,3.2],[392,-28,3.4],[414,0,3.4],[420,34,4],[430,50,6.4]]},
-  {id:"key-n",name:"Hangar Lane",kind:"track",width:9,walk:0,marks:0,traffic:false,points:[[392,-28,3.4],[424,-60,3.4],[466,-70,3.4]]},
+  {id:"key-n",name:"Hangar Lane",kind:"track",width:9,walk:0,marks:0,traffic:false,points:[[392,-28,3.4],[424,-60,3.4],[456,-69,3.4],[475,-70,3.4]]},
 ];
 export function heights(tracks:Track[]){
   const h=new Float32Array(nx*nz);
