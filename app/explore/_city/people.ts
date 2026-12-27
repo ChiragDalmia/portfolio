@@ -36,7 +36,7 @@ const spare=new Pose(),knee=new Pose(),A=new Float32Array(4),B=new Float32Array(
 const {sin,cos,abs,exp,hypot,max,min,PI}=Math;
 export class People {
   group=new T.Group();casters:Caster[]=[];light:Light;small:boolean;fine:boolean;figures=new Map<string,Figure>();casts=new Map<string,Cast>();moves=new Map<string,Move>();press:Press;plain:Press;souls=new Map<string,Soul>();files:Record<string,string>={...first};
-  zoom=1;lens=new T.Vector3();asked=new Set<string>();gone=false;frame=0;damp=0;
+  zoom=1;lens=new T.Vector3();asked=new Set<string>();gone=false;frame=0;damp=0;still=0;
   constructor(scene:T.Scene,light:Light,renderer:T.WebGLRenderer,small:boolean,fine:boolean){this.light=light;this.small=small;this.fine=fine;this.press=new Press(renderer);this.plain=new Press(renderer,"flat");scene.add(this.group)}
   // The player's own body, small, before anything else. The rest of the town follows once the city is open.
   async open(){await Promise.all([this.learn("core"),this.bring("max",1,".s",true)])}
@@ -319,7 +319,9 @@ export class People {
     if(!this.casts.has("max"))return false;const h=game.hero,b=this.soul("zip","max",.37),floor=(x:number,z:number,y:number)=>game.world.floor(x,z,y);
     // Against a wall he goes nowhere, so his legs do not either.
     const go=hypot(h.vx,h.vz),real=h.state==="foot"&&go>.4?clamp(game.pace/go):1;
-    this.carry(b,{x:h.x,y:h.y,z:h.z,yaw:h.yaw,vx:h.vx*real,vy:h.vy,vz:h.vz*real,ground:h.ground,air:h.air,state:h.state,clip:h.clip,says:game.zip.said>game.time,swing:h.swing,combo:h.combo,calm,hold,off,stun:h.stun,sea:h.state==="tumble"&&h.y<.4&&shore(h.x,h.z)<0},dt,time,floor);
+    // Left standing, he looks about, stretches or scratches his head now and then. The first step ends it.
+    this.still=h.state==="foot"&&go<.1&&h.ground&&!h.clip&&!h.swing&&!h.stun&&!hold&&!calm&&game.zip.said<game.time?this.still+dt:0;const turn=(this.still-7)/11,spare=turn>0&&turn%1<.36?["look","stretch","scratch"][Math.floor(turn)%3]:undefined;
+    this.carry(b,{x:h.x,y:h.y,z:h.z,yaw:h.yaw,vx:h.vx*real,vy:h.vy,vz:h.vz*real,ground:h.ground,air:h.air,state:h.state,clip:h.clip??spare,says:game.zip.said>game.time,swing:h.swing,combo:h.combo,calm,hold,off,stun:h.stun,sea:h.state==="tumble"&&h.y<.4&&shore(h.x,h.z)<0},dt,time,floor);
     if(seen)this.show(b,h.x,h.y,h.z);return true;
   }
   dispose(){this.gone=this.press.closed=this.plain.closed=true;for(const n of [...this.casts.keys()])this.drop(n);this.group.removeFromParent()}
