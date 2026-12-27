@@ -200,7 +200,7 @@ export class Town {
     }
   }
   // The words and the arrow on the screen.
-  get todo(){return this.bowl?"":this.school.todo||this.jobs.todo||this.missions.todo||(this.news?this.label(this.news):"")}
+  get todo(){return this.bowl?"":this.jobs.bout||this.school.todo||this.jobs.todo||this.missions.todo||(this.news?this.label(this.news):"")}
   // What was just brought round for him.
   get news(){return this.gift&&!this.missions.now&&!this.jobs.now?(this.game.city?.cars??this.game.cars).find(c=>c.id===this.gift!.id):undefined}
   get goal():(Point&{y?:number})|undefined{if(this.room)return this.school.goal;return this.jobs.now?this.jobs.goal:this.missions.now?this.missions.goal:this.news??this.missions.goal??(this.tip&&!this.game.parcels.has(this.tip.i)?this.tip:undefined)}

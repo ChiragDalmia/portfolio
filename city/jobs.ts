@@ -18,7 +18,7 @@ const thanks=["Finally! Thank you!","You are quick. Keep the change.","It is sma
 const beside=(c:Vehicle,k:number,by:number,far:number)=>{const l=(specs[c.model].r+far)*k;return {x:c.x+Math.cos(c.yaw)*l+Math.sin(c.yaw)*by,z:c.z-Math.sin(c.yaw)*l+Math.cos(c.yaw)*by}};
 const indoors=new Set(["suit","tourist","foodie","retiree","skater"]);
 export class Jobs {
-  town:Town;now?:Job;done=0;last="";
+  town:Town;now?:Job;rung=-1;boxing=false;done=0;last="";
   // Whoever took the last parcel keeps it in their arms until nobody is looking.
   given?:Actor;
   constructor(town:Town){this.town=town}
@@ -87,6 +87,12 @@ export class Jobs {
     const g=this.g,j=this.now!,quick=clamp((j.par*1.5-j.time)/(j.par*.5)),tip=Math.round(j.pay*.5*quick*j.care),all=Math.round(j.pay*(j.hot?j.care:1))+tip;this.stop();this.done++;
     g.cash+=all;g.emit("coin",g.hero,clamp(all/200,.4));this.town.tell(line||jobless[j.kind]+": "+cash(all)+(tip?", "+cash(tip)+" of it a tip.":"."));this.town.after=j.kind==="courier"||j.kind==="taxi"?{kind:j.kind,x:j.to.x,z:j.to.z,until:g.time+40}:undefined;return all;
   }
+  // A round of pads: the score where every job has it, and at the end a word about it.
+  get bout(){const g=this.town.games;return g.now==="box"&&!this.now&&!this.town.missions.now?"Hit the pads while they are up ("+g.score+" so far)":""}
+  bell(){
+    const t=this.town,{games:g}=t,l=g.last,over=l.id==="box"&&l.at!==this.rung,on=g.now==="box",out=this.boxing&&!on&&!over;this.boxing=on;if(t.missions.now||t.menu)return;if(out)t.tell("You left the ring. That round does not count.");if(!over)return;this.rung=l.at;
+    t.open({title:l.score+(l.score===1?" hit":" hits"),text:(g.best.box===l.score?"Your best round yet.":"Your best is "+g.best.box+".")+" Mrs. Gupta says the pads never felt a thing.",rows:[{text:"Go again",act:()=>{t.close();g.rest=false;g.time=9}},{text:"Leave the ring",act:()=>t.close()}]});
+  }
   get todo(){
     const j=this.now;if(!j)return "";
     if(j.kind==="courier")return (j.hot?"Fragile parcel for ":"Parcel for ")+j.name;
@@ -101,8 +107,9 @@ export class Jobs {
     return j.to;
   }
   // Seconds left before the tip is gone.
-  get left(){const j=this.now;return j&&!(j.kind==="tow"&&j.stage)?Math.max(0,Math.ceil(j.par*1.5-j.time)):-1}
+  get left(){const j=this.now;if(this.bout)return Math.max(0,Math.ceil(30-this.town.games.time));return j&&!(j.kind==="tow"&&j.stage)?Math.max(0,Math.ceil(j.par*1.5-j.time)):-1}
   step(dt:number){
+    this.bell();
     const j=this.now,g=this.g,h=g.hero,own=this.given;if(own&&(own.state==="down"||gap(own,h)>55||g.flow.hidden(own.x,own.z,30,2)&&gap(own,h)>12)){own.clip=undefined;this.given=undefined}
     if(g.riding?.burn&&g.riding.burn<dt*1.5)this.town.tell("Engine fire! Half the pull until it burns out.");
     if(!j)return;if(!g.city&&!(j.kind==="taxi"&&!j.stage))j.time+=dt;
