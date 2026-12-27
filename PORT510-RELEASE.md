@@ -22,4 +22,4 @@ A page opened before the release still runs the old game. Anything it has yet to
 
 ## Roll back
 
-If the game will not start, saves fail or an ordinary page breaks, restore the noted deployment in the hosting dashboard, then run the check from a checkout of its commit with its revision. Leave browser data alone. The first save on this version keeps a copy of an older city save. Version 7 has no story, so an older save keeps its settings, cash, garage, shops, certificates and records, and simply roams. After a rollback the older game plays without saving in a browser that already has a version 7 save, and never overwrites it.
+If the game will not start, saves fail or an ordinary page breaks, restore the noted deployment in the hosting dashboard, then run the check from a checkout of its commit with its revision. Leave browser data alone. The first save on this version keeps a copy of an older city save. Version 7 has no story, so an older save keeps its settings, cash, garage, shops and records, and simply roams. After a rollback the older game plays without saving in a browser that already has a version 7 save, and never overwrites it.
