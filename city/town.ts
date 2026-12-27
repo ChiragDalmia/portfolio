@@ -34,13 +34,14 @@ export const deals:[model:string,name:string,price:number,note:string][]=[["moto
 const names:Record<string,string>={moto:"motorbike",bmx:"bike",hatch:"hatchback",jetski:"jet ski",launch:"boat",tug:"tug",comet:"sports car",racer:"race car",cart:"golf cart",gold:"gold car",plane:"plane"};
 export const called=(m:string)=>names[m]??m;
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
-export const looks=["#69727e","#74725b","#86594d","#516489","#8d8c88"];
 // The driving school, the paid work and whatever people say at a desk come a moment after the first picture (school.ts, jobs.ts and desk.ts put themselves here). Until then nobody is taking any or saying a word.
 export const lessons:{open?:(t:Town)=>School}={},labour:{open?:(t:Town)=>Jobs}={},rides:{take?:(t:Town,up:boolean)=>void}={},panels:{open?:(t:Town,kind:Kind|"boat",d?:Door)=>Menu}={};
 const shut={now:false,todo:"",left:-1,clear(){},step(){},spots:()=>[]} as unknown as School,nobody={todo:"",left:-1,done:0,honest:true,step(){},stop(){},spots:()=>[],berth(){}} as unknown as Jobs;
 export class Town {
   plan:Plan;game:Game;missions:Missions;sky:Sky;games:Games;trade:Trade;hired?:Jobs;taught?:School;doors:Door[];huts:Map<string,Hut>;
-  room?:Room;lift?:Lift;menu?:Menu;bowl?:Bowl;owned:string[]=[];kit=new Set<string>();look=0;note?:{text:string;until:number};after?:Point&{kind:Job;until:number};disc=0;tip?:Point&{y:number;i:number};held=false;mute=false;rail:Loose[]=[];spots:Spot[]=[];gift?:{id:string;from:string};change?:Status["change"];had=0;past?:Pick<Save,"doing"|"how">;
+  room?:Room;lift?:Lift;menu?:Menu;bowl?:Bowl;owned:string[]=[];kit=new Set<string>();look=0;note?:{text:string;until:number};after?:Point&{kind:Job;until:number};disc=0;tip?:Point&{y:number;i:number};
+  // A colour he only tries on, and what he has bought and is busy with. That answers true when it is finished.
+  trying?:number;meal?:{what:string;step:()=>boolean};held=false;mute=false;rail:Loose[]=[];spots:Spot[]=[];gift?:{id:string;from:string};change?:Status["change"];had=0;past?:Pick<Save,"doing"|"how">;
   constructor(plan:Plan,save?:Partial<Save>,small=false,huts:Hut[]=[]){
     this.past=save&&{doing:save.doing,how:save.how};this.plan=plan;const g=this.game=new Game(plan,small);this.doors=doors(plan);this.huts=new Map(huts.map(h=>[h.title,h]));this.trade=new Trade(g);
     this.owned=[...save?.owned??[]];this.kit=new Set(save?.kit??[]);this.look=save?.look??0;this.fit();g.pep=g.time+(save?.pep??0);g.cash=this.had=save?.cash??0;g.parcels=new Set(save?.parcels??[]);
@@ -51,7 +52,7 @@ export class Town {
   site(id:string){return this.doors.find(d=>d.firm===id)}
   tell(text:string,seconds=5.5){this.note={text,until:this.game.time+seconds}}
   open(menu:Menu){this.menu=menu;this.game.busy=true}
-  close(){this.menu=undefined}
+  close(){this.menu=this.trying=undefined}
   // Whatever has to happen out in the city while you stand in a room.
   outside<T>(go:()=>T):T{
     const g=this.game,c=g.city;if(!c)return go();const {world,actors,cars,loose,drops,items,grid}=g;Object.assign(g,c);g.city=undefined;const r=go();
@@ -190,7 +191,7 @@ export class Town {
     // The press that answered a panel does nothing else.
     if(!press)this.mute=false;else if(this.mute)cmd={...cmd,act:false,jump:false};g.busy=!!this.menu||!!this.bowl;
     if(this.tip&&g.parcels.has(this.tip.i))this.tip=undefined;if(this.note&&g.time>this.note.until)this.note=undefined;
-    this.prompt();const free=!this.menu;
+    this.prompt();if(this.meal?.step())this.meal=undefined;const free=!this.menu;
     // Wedged behind a sofa. Back to the mat.
     if(cmd.reset&&this.room&&free&&!g.riding)Object.assign(g.hero,this.room.at(0,.9),{y:up,vx:0,vy:0,vz:0,state:"foot"});if(this.bowl&&free)this.play(dt,cmd);if(cmd.reset)g.aim=this.jobs.now||this.missions.now?this.goal:undefined;g.step(dt,this.bowl||!free?{...idle,view:cmd.view}:cmd);if(this.bowl)Object.assign(g.hero,{vx:0,vz:0});if(g.events.some(e=>e.what==="current"))this.tell("The current turns here. It is taking you back to the beach.");if(g.events.some(e=>e.what==="wind"))this.tell("Strong wind off the open sea. Nothing gets through it, so turn back.");
     const {missions}=this;missions.update(dt);this.sky.step(dt,missions.now);g.flow.hour=this.sky.hour;g.crowd.sunny=this.sky.hour>8.5&&this.sky.hour<19.4;const {world}=this.game;world.wet=this.sky.now.wet;if(free){this.lift?.step(dt);this.jobs.step(dt);this.school.step(dt);this.trade.step(dt)}

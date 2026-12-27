@@ -54,7 +54,7 @@ export const blocks=(a:At,h:At,p:At)=>{
 // Swimwear is for the sand while the sun is out.
 export const sunny=(x:number,z:number,hour:number,wet:number)=>hour>7.5&&hour<19.6&&wet<.4&&x>30&&shore(x,z)<84;
 // What he carries on wheels and down the lane. Neither is in the first picture, so both come with the crew's gear.
-export const extras:{strap?(on:Crowd,c:Vehicle,f:Frame):void;roll?(on:Crowd,o:Bowl,b:Soul,h:{x:number;y:number;z:number}):void}={};
+export const extras:{strap?(on:Crowd,c:Vehicle,f:Frame):void;roll?(on:Crowd,o:Bowl,b:Soul,h:{x:number;y:number;z:number}):void;food?(on:Crowd):Things}={};
 // Everybody in town but the one you play. Bodies are sent for as people come near, the nearest first.
 export class Crowd {
   people:People;wanted=new Map<string,number>();loading=0;clothes?:typeof Wear;closet?:Wear.Wardrobe;held=new Map<string,number>();things:Record<string,Things>;group=new T.Group();paint:T.Material;seen=0;
@@ -102,9 +102,9 @@ export class Crowd {
       if(!dressed)break;const a=game.actors[i];if(seats.has(a.id))continue;const d=hypot(a.x-at.x,a.y+1-at.y,a.z-at.z);if(d>far||!shown(a.x,a.y+1,a.z,d)){this.look(a.id,this.trade(a.id,a.kind,town.room?.kind),a.name,a.x,a.z,time,d,false);continue}
       const b=this.body(a.id,this.trade(a.id,a.kind,town.room?.kind),d,time,a.name,a.x,a.z);if(b)this.actor(a,b,i,town,dt,time,calm,d);
     }
-    const ride=game.riding,open=!ride||specs[ride.model].kind==="bike"||["convertible","cart","jetski","launch","buggy","racer"].includes(ride.model),me=people.souls.get("zip");people.dress(town.look,h.state==="swim"?1:me&&open&&!town.room&&game.world.wet>.3&&!this.sheltered(h,me,town,time)?game.world.wet*.85:0,dt);
+    const ride=game.riding,open=!ride||specs[ride.model].kind==="bike"||["convertible","cart","jetski","launch","buggy","racer"].includes(ride.model),me=people.souls.get("zip");people.dress(town.trying??town.look,h.state==="swim"?1:me&&open&&!town.room&&game.world.wet>.3&&!this.sheltered(h,me,town,time)?game.world.wet*.85:0,dt);
     if(h.state!=="ride"){
-      const b0=h.board,c=b0?.out?game.vehicle(b0.car):undefined,f=c&&frames.get(c.id),on=c&&f?.mount&&hypot(h.x-c.x,h.z-c.z)<3;people.hero(town,dt,time,calm,seen,on&&f.mount!.door&&b0!.t>.45&&f.door>.02?this.edge(c,f,b0!.side,1):undefined,on&&specs[c.model].kind==="bike"?b0!.side:0);const b=people.souls.get("zip");if(seen&&b&&h.clip==="carry"&&town.jobs.now)this.hold(b,"parcel",h.x,h.y,h.z);if(b&&town.bowl)extras.roll?.(this,town.bowl,b,h)}
+      const b0=h.board,c=b0?.out?game.vehicle(b0.car):undefined,f=c&&frames.get(c.id),on=c&&f?.mount&&hypot(h.x-c.x,h.z-c.z)<3;people.hero(town,dt,time,calm,seen,on&&f.mount!.door&&b0!.t>.45&&f.door>.02?this.edge(c,f,b0!.side,1):undefined,on&&specs[c.model].kind==="bike"?b0!.side:0);const b=people.souls.get("zip");if(seen&&b&&h.clip==="carry")this.hold(b,"parcel",h.x,h.y,h.z);else if(seen&&b&&h.clip==="drink"&&town.meal&&(this.things[town.meal.what]??=extras.food!(this)))this.hold(b,town.meal.what,h.x,h.y,h.z);if(b&&town.bowl)extras.roll?.(this,town.bowl,b,h)}
     if(game.world.wet<.2&&game.crowd.sunny&&!town.room&&dressed)this.beds(town,at,shown,dt,time);people.end();for(const t of new Set(Object.values(this.things)))t.end();this.send();
     if(people.souls.size>260)for(const [id,s] of people.souls)if(s.seen<people.frame-600)people.souls.delete(id);
   }

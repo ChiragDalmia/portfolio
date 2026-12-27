@@ -8,7 +8,8 @@ export type Look={cast:string;kind:string;size:number;wide:number;inks:(Ink|unde
 export const looks:Record<string,string>={
   valet:"waistcoat",khan:"khan",moxie:"moxie",skeet:"skeet",duke:"duke",nana:"nana",ferro:"ferro",gupta:"gupta",
   surfer:"swim wave sun blond gym fit tee red mint",influencer:"glam disco mint plum tee rose pink exec zipper red hood blond sky",kid:"boy lad girl",gym:"gym swim blond wave fit sun mint",
-  retiree:"tweed argyle vest waistcoat cardigan sky blair pink rose exec plum",lifeguard:"gym swim fit sun",tourist:"polo sky brown argyle red shirt blond wave vest cardigan rose tee pink plum mint zipper disco blair",
+  // Only faces that have lived a little: whoever says "in my day" has to have had one.
+  retiree:"tweed argyle waistcoat blair",lifeguard:"gym swim fit sun",tourist:"polo sky brown argyle red shirt blond wave vest cardigan rose tee pink plum mint zipper disco blair",
   detector:"vest argyle polo tweed sky",yogi:"fit mint sun tee plum gym wave",dancer:"disco glam zipper plum fit hood wave red track brown",suit:"navy black waistcoat shirt tweed exec pink blair",
   foodie:"cardigan sky red shirt brown argyle polo track rose plum exec disco tee mint pink",skater:"zipper fit tee glam hood track cowl brown wave",preacher:"waistcoat tweed black navy cardigan",mime:"mime",
   goon:"black waistcoat navy shirt",cop:"patrol",crew:"worker",mechanic:"worker",clerk:"shirt sky cardigan waistcoat exec tee pink rose plum",cook:"chef",sailor:"ferro",bather:"swim sun",

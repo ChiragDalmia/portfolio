@@ -17,6 +17,9 @@ export class Panel {
     // The finger that opened a panel is still down when it appears. Lifting it is not a choice: only a press that began on the panel is.
     sheet.addEventListener("pointerdown",()=>{this.touched=true},{...o,capture:true});
     sheet.addEventListener("click",e=>{if(e.detail&&!this.touched){e.preventDefault();e.stopPropagation()}this.touched=false},{...o,capture:true});
+    // The mouse moves the one highlight there is, and what is under it is shown as well as what the keys are on. A thumb has to press to see.
+    sheet.addEventListener("pointermove",e=>{const r=e.pointerType==="mouse"&&(e.target as HTMLElement).closest<HTMLElement>(".p-row");if(r&&r!==document.activeElement)r.focus({preventScroll:true})},o);
+    sheet.addEventListener("focusin",e=>{if(hud.hand!=="touch")hud.menu?.rows[this.rows.indexOf(e.target as HTMLElement)]?.see?.()},o);
     // The number beside a choice picks it.
     addEventListener("keydown",e=>{const n=/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];if(n&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&hud.menu)this.rows[+n-1]?.click()},o);
     sheet.addEventListener("keydown",e=>{if(e.key!=="Tab")return;const list=this.live(),i=list.indexOf(document.activeElement as HTMLElement);e.preventDefault();list.at((i+(e.shiftKey?-1:1)+list.length)%list.length)?.focus()},o);

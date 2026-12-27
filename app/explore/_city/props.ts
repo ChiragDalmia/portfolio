@@ -21,6 +21,9 @@ extras.roll=(on:Crowd,o:Bowl,b:Soul,h:{x:number;y:number;z:number})=>{
   else{const k=clamp(o.z/1.6),y=h.y+ball.r+.06;v.set(line.x+o.x+(fling.x-line.x)*(1-k),y+Math.max(0,fling.y-y)*(1-k*k),line.z-o.z+(fling.z-line.z)*(1-k));q.premultiply(hand.setFromAxisAngle(tip.set(-1,0,0),o.z/ball.r))}
   (on.things.ball??=new Things(globe(),on.paint,on.group)).add(m.compose(v,q,small));
 };
+// Something hot in a paper wrap: bread, a leaf and whatever is under it.
+export const wrap=()=>{const k=fine();k.rod([0,-.055,0],[0,.03,0],.031,"#f3ead6",10);k.rod([0,.005,0],[0,.017,0],.0325,"#d8483a",10);k.rod([0,.03,0],[0,.042,0],.037,"#6fa04a",9);k.rod([0,.042,0],[0,.054,0],.034,"#a4502e",10);k.rod([0,.054,0],[0,.078,0],.033,"#d99a4e",10);k.rod([0,.078,0],[0,.088,0],.022,"#e3ab60",10);return geometry(k.build())};
+extras.food=on=>new Things(wrap(),on.paint,on.group);
 // A parcel is strapped on behind a saddle, across the bars of a BMX, or stands on the seat beside him, high enough to be seen.
 extras.strap=(on:Crowd,c:Vehicle,f:Frame)=>{
   const {seat:[x,y,z],hands,stand}=f.mount!,bars=c.model==="bmx";q.identity();if(bars)v.set(0,hands[1]+.13,hands[2]+.06);else if(x){v.set(-x,y+.3,z+.04);q.setFromAxisAngle(fling.set(0,0,1),Math.PI/2)}else v.set(stand?.55:0,y+.15,stand?z:z-.5);

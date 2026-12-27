@@ -1,7 +1,7 @@
 /* A panel. It comes with panel.ts. What there is to read scrolls, and the buttons under it stay in sight. */
 .p-sheet{pointer-events:auto;user-select:text;-webkit-user-select:text;position:absolute;right:max(var(--gap),5vw);top:50%;translate:0 -50%;width:min(440px,calc(100vw - 2*var(--gap)));max-height:calc(100dvh - 48px);display:flex;flex-direction:column;overflow:hidden;border-radius:4px;background:var(--paper);color:var(--ink);box-shadow:0 10px 50px oklch(.12 .01 70/.5);animation:p-rise .28s var(--quick)}
 .p-read{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:22px 22px 16px}
-.p-rows{flex:none;max-height:min(66dvh,34em);overflow:auto;overscroll-behavior:contain;display:grid;border-top:3px solid var(--ink)}
+.p-rows{flex:none;max-height:min(66dvh,34em);overflow:auto;overscroll-behavior:contain;display:grid;grid-auto-rows:max-content;border-top:3px solid var(--ink)}
 .p-sheet h2{font:italic 800 2.5em/.94 var(--type);letter-spacing:-.015em;text-wrap:balance}
 .p-hud .p-read>p{margin-top:10px;line-height:1.5;text-wrap:pretty}
 .p-sheet dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px 18px;margin:14px 0 0;padding-top:10px;border-top:1px solid var(--rule)}
@@ -19,14 +19,15 @@
 .p-row small{grid-column:-3/-1;font-size:.9375em;line-height:1.35;color:var(--grey)}
 .p-hud .p-row:disabled{cursor:default;color:var(--grey)}
 .p-row:disabled kbd{background:var(--grey)}
-.p-row:is([data-hand=keys] :hover,:focus-visible):not(:disabled){background:var(--ink);color:var(--paper)}
-.p-row:is([data-hand=keys] :hover,:focus-visible):not(:disabled) :is(.p-value,small){color:var(--signal)}
-.p-row:is([data-hand=keys] :hover,:focus-visible):not(:disabled) kbd{background:var(--signal);color:var(--ink)}
+.p-row:is([data-hand=keys] :focus,:focus-visible):not(:disabled){background:var(--ink);color:var(--paper)}
+.p-row:is([data-hand=keys] :focus,:focus-visible):not(:disabled) :is(.p-value,small){color:var(--signal)}
+.p-row:is([data-hand=keys] :focus,:focus-visible):not(:disabled) kbd{background:var(--signal);color:var(--ink)}
 .p-hud .p-row:focus-visible{outline:3px solid var(--signal);outline-offset:-3px}
 .p-hud .p-row:active:not(:disabled){background:var(--signal);color:var(--ink)}
 @media (max-aspect-ratio:4/5){
   .p-sheet{left:0;right:0;top:auto;bottom:0;translate:none;width:auto;max-height:80dvh;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}
-  .p-rows{max-height:62dvh}
+  .p-read{flex:none;max-height:calc(80dvh - 170px)}
+  .p-rows{flex:0 1 auto;min-height:0;max-height:none}
 }
 /* On its side a phone is wide and low: what to read on the left, what to press on the right. */
 @media (max-height:480px) and (orientation:landscape){
