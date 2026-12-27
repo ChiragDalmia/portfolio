@@ -2,7 +2,7 @@ import type { Cross } from "./lights.ts";
 import { along,easternmost,nearestAlong,north,shore,southern,west,type Track } from "./land.ts";
 import { tempers,type Mood } from "./cast.ts";
 import { Crowd } from "./crowd.ts";
-import { Flow } from "./flow.ts";
+import { Flow,sands } from "./flow.ts";
 import { mounts } from "./garage.ts";
 import { type Plan,type Prop } from "./plan.ts";
 import { props,paints } from "./props.ts";
@@ -439,7 +439,8 @@ export class Game {
           if(firm&&(Math.abs(l)<1.9||v<3&&f<7)){const most=stop(f-half-3.4);if(most<want){want=most;front=p}if(f<half+9.8)held=true;
             // Too close to stop: he stands on the brake, on the horn, and pulls to the side.
             if(v>5&&v*v/1.9/brake>f-half-.8){late=true;side=l>0?-1:1}return}want=Math.min(want,f<5&&Math.abs(l)<1.6?0:Math.max(4.5,f*.7));if(!side)side=l>0?-1:1};
-        if(h.state!=="ride"&&Math.abs(h.y-c.y)<1.6)mind(h,Math.hypot(h.vx,h.vz)<9);
+        // On the open beach there is room all round him.
+        if(h.state!=="ride"&&Math.abs(h.y-c.y)<1.6)mind(h,Math.hypot(h.vx,h.vz)<9&&(!sands.includes(c.track!)||Math.hypot(h.x-c.x,h.z-c.z)<half+3.4));
         // Whoever stands there hears the horn, again and again.
         if(held||late){if((v<4||late)&&this.time>this.horn&&d<30){this.horn=this.time+1.6+this.rng()*2.2;this.emit("honk",c,1,c.model)}}
         // Round the people on the road, but never past one who is lying there.
