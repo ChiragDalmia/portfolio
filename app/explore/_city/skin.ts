@@ -115,8 +115,8 @@ void main(){
 #ifdef CLOSE
     // His hair is drawn strand by strand, so the light runs along each: a pale streak, and further down the strand a wider one in the colour of the hair.
     if(loose){vec3 l=normalize(grain+g*.0001),h=normalize(sunDir-v);float off=(r.r-.5)*.34,a=dot(normalize(l-g*(.10+off)),h),b=dot(normalize(l+g*(.16-off)),h),one=pow(max(0.,1.-a*a),46.),two=pow(max(0.,1.-b*b),11.),side_=smoothstep(-.25,.5,gl);
-      lit+=key*cover*side_*shut*(.15+1.9*r.r*r.r)*(one*(base*2.+vec3(.013,.011,.0095))+two*(base*2.4+.0015))+base*key*cover*pow(max(0.,dot(v,sunDir)),6.)*max(0.,.5-gl)*2.2*make.x;
-      float up=dot(l,vec3(0.,1.,0.)),sheen=pow(max(0.,1.-up*up),8.)*shut;lit+=skyTop*open*sheen*(.003+base*1.1);}else
+      lit+=key*cover*side_*shut*(.15+1.9*r.r*r.r)*(one*(base*2.+vec3(.03,.0265,.023))+two*(base*2.6+.004))+base*key*cover*pow(max(0.,dot(v,sunDir)),6.)*max(0.,.5-gl)*2.2*make.x;
+      float up=dot(l,vec3(0.,1.,0.)),sheen=pow(max(0.,1.-up*up),8.)*shut;lit+=skyTop*open*sheen*(.008+base*1.2);}else
 #endif
     {vec3 along=normalize(cross(g,cross(vec3(0.,1.,0.)+g*.01,g))+n*.25),h=normalize(sunDir-v);float th=dot(along,h),s=sqrt(max(0.,1.-th*th)),ring=pow(s,38.)*.5,wide=pow(s,9.)*.16;
 #ifdef CLOSE

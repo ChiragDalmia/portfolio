@@ -79,9 +79,9 @@ export class People {
     // Which way the legs go: turned toward the way of travel, or backward when that is nearer.
     let way=go>.4?Math.atan2(side,fwd):0,sign=1;if(abs(way)>1.9){way-=PI*Math.sign(way);sign=-1}b.side+=(clamp(way,-1.1,1.1)-b.side)*(1-exp(-dt*9));
     const share=smooth(clamp((b.v-.12)/.95)),idle=this.moves.get(b.sex==="f"&&this.moves.has("fidle")?"fidle":"idle")!,walk=gait(this.moves,b.sex,max(b.v,1),hip*size);
-    p.start();let key=walks?"go":g.state;
+    p.start();let key=walks?"go":air&&g.sea?"dive":g.state;
     if(walk)b.phase+=sign*b.v*dt/max(.3,walk[3]);b.phase-=Math.floor(b.phase);
-    if(wet)this.swim(p,b,go,t);else if(chute)this.hang(p,g,t);else if(air)this.leap(p,b,g,t);
+    if(wet)this.swim(p,b,go,t);else if(chute)this.hang(p,g,t);else if(air&&g.sea)this.dive(p,g);else if(air)this.leap(p,b,g,t);
     else{p.add(idle,t/idle.time*(.92+.16*(b.seed%1)),1-share);if(walk&&share>0){p.add(walk[0],b.phase,share*(1-walk[2]));p.add(walk[1],b.phase,share*walk[2])}p.even()}
     // Whatever the hands are up to goes over the top of the walk.
     const act=wet||chute||air?undefined:g.clip;if(act!==b.act){b.act=act??"";b.last=b.t;key+=b.act}if(act)key=(go>.4?"go":"")+act;
@@ -141,7 +141,7 @@ export class People {
     const shut=out?.9:max(b.rise>.15?.45:0,1-abs(b.blink*2-1)*1.15),wander=.012*sin(t*3.1+b.seed)+.008*sin(t*7.7),x=b.eye+wander,y=b.up;
     b.talk+=((g.says?1:0)-b.talk)*min(1,dt*9);const say=b.talk*(.5+.5*sin(t*11.3))*(.55+.45*sin(t*6.1+1))*(.6+.4*sin(t*2.3)),joy=g.clip==="laugh"||g.clip==="cheer"||g.clip==="wave"||g.clip==="dance"?1:g.state==="fight"||g.swing>0||b.ache>.2?-.9:.12;b.mood+=(joy-b.mood)*min(1,dt*5);
     for(const s of [0,1]){p.set(EYE[s],y,x,0);p.set(LIDT[s],-y*.45+shut*.62-.03*max(0,b.mood),-x*.8,0);p.set(LIDB[s],-y*.7-shut*.16-.1*max(0,b.mood),-x*.9,0);p.set(CORNER[s],0,0,0);p.set(BROW[s],-.05*b.mood-.05*b.talk*sin(t*1.9),0,0)}
-    p.set(JAW,(b.cast==="max"?.03:0)+.075*say+.1*max(0,b.mood-.5)+(out?.08:0));p.set(LIP,-.03*say);
+    p.set(JAW,(b.cast==="max"?.03+.09*say:.15*say)+.1*max(0,b.mood-.5)+(out?.08:0));p.set(LIP,-.03*say);
   }
   // Two legs that cross in the air, arms that keep the balance, and everything reaching for the ground at the end.
   private leap(p:Pose,b:Soul,g:Going,t:number){
@@ -156,6 +156,11 @@ export class People {
       to(SPINE,-.08*rise+.2*tuck+.12*sink,0,0);to(CHEST,-.05*rise+.12*tuck,0,0)}
     // A long way down nobody holds still: he tips forward, runs on nothing and reaches for whatever there is.
     if(late){p.bend(PELVIS,late*(.5+.12*sin(t*1.9)),late*.2*sin(t*1.3),late*.16*sin(t*2.3));p.bend(NECK,-late*.35);for(const i of [0,1]){const u=t*6.6+i*PI*.9;p.bend(THIGH[i],late*.5*sin(u));p.bend(CALF[i],late*.45*(1+sin(u-1.2)));p.bend(ARM[i],late*.55*sin(t*7.4+i*2.1),0,late*.4*cos(t*7.4+i*2.1));p.bend(FORE[i],-late*.35*(1+sin(t*7.4+i*2.1+1)))}}
+  }
+  // Off a pier he goes in hands first.
+  private dive(p:Pose,g:Going){
+    const k=smooth(clamp((3-g.vy)/12)),far=smooth(clamp((4.5-g.vy)/4));p.start();p.even();p.left=p.right=0;p.x=0;p.y=1;p.z=0;p.set(PELVIS,2.45*k);p.set(SPINE,.16*far*(1-k));p.set(CHEST,.1);p.set(NECK,-.25+.3*k);p.set(HEAD,-.2+.2*k);
+    for(const i of [0,1]){const m=i?-1:1;p.set(THIGH[i],-.5*far*(1-k),0,m*.03);p.set(CALF[i],.35*far*(1-k));p.set(FOOT[i],1);p.set(CLAV[i],0,0,m*.3*far);p.set(ARM[i],0);turnBone(p,ARM[i],-3*far,0,-m*.12*far);p.set(FORE[i],-.25*(1-k));p.grip(i,.02)}
   }
   // Front crawl when there is somewhere to go, treading water when there is not.
   private swim(p:Pose,b:Soul,go:number,t:number){
@@ -342,7 +347,7 @@ export class People {
     let look:Spot|undefined,best=9;for(const c of game.cars){const d=hypot(c.x-h.x,c.z-h.z),v=hypot(c.vx,c.vz);if(v>4&&d<best){best=d;look=c}}for(const a of game.actors)if(a.said>game.time){const d=hypot(a.x-h.x,a.z-h.z);if(d<4&&d<best){best=d;look={x:a.x,y:a.y+1.6,z:a.z}}}if(look&&h.state==="foot")eyed.set(look.x,look.y+(best<4?.2:.9),look.z);
     // After a crash or a bad fall it takes him a while to walk it off.
     if(game.lame>game.time&&!b.doll)b.ache=max(b.ache,min(.8,(game.lame-game.time)/5));
-    this.carry(b,{look:look&&h.state==="foot"?eyed:undefined,x:h.x,y:h.y,z:h.z,yaw:h.yaw,vx:h.vx*real,vy:h.vy,vz:h.vz*real,ground:h.ground,air:h.air,state:h.state,clip:h.clip??spare,says:game.zip.said>game.time,swing:h.swing,combo:h.combo,calm,hold,off,pads:bowl?.hand??(h.clip==="carry"?min(1,(jobs.now?.hand??0)*4):0),stun:h.stun,sea:h.state==="tumble"&&h.y<.4&&shore(h.x,h.z)<0},dt,time,floor);
+    this.carry(b,{look:look&&h.state==="foot"?eyed:undefined,x:h.x,y:h.y,z:h.z,yaw:h.yaw,vx:h.vx*real,vy:h.vy,vz:h.vz*real,ground:h.ground,air:h.air,state:h.state,clip:h.clip??spare,says:game.zip.said>game.time,swing:h.swing,combo:h.combo,calm,hold,off,pads:bowl?.hand??(h.clip==="carry"?min(1,(jobs.now?.hand??0)*4):0),stun:h.stun,sea:shore(h.x,h.z)<0&&(h.state==="tumble"?h.y<.4:h.state==="foot"&&go>2&&h.peak>2.4&&h.peak<30&&floor(h.x+h.vx*.4,h.z+h.vz*.4,h.y)<-.6)},dt,time,floor);
     if(seen)this.show(b,h.x,h.y,h.z);return true;
   }
   dispose(){this.gone=this.press.closed=this.plain.closed=true;for(const n of [...this.casts.keys()])this.drop(n);this.group.removeFromParent()}

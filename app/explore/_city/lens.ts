@@ -168,15 +168,17 @@ export class Lens {
       if(tall.length&&sees(this.yaw)<.75){const best=ways.find(a=>sees(this.yaw+a*1.1)>.85);if(best)this.yaw=wrap(this.yaw+best*1.1*(cut?1:1-Math.exp(-dt*5)))}
     }
     const sx=-Math.cos(this.yaw)*side,sz=Math.sin(this.yaw)*side;
-    let open=1;const n=Math.ceil(this.far/.45);
-    for(let i=1;i<=n&&!indoors;i++){
-      const t=i/n,x=this.ax+sx*t-Math.sin(this.yaw)*flat*t,z=this.az+sz*t-Math.cos(this.yaw)*flat*t,y=this.ay+up*t,k=w.hit(x,z,.26,y-.3,.6,.0);
-      if(k&&k.block.kind!=="ramp"){open=(i-1.2)/n;break}
-    }
+    const n=Math.ceil(this.far/.45),first=(soon:number)=>{
+      const ox=this.ax+h.vx*soon,oz=this.az+h.vz*soon;
+      for(let i=1;i<=n&&!indoors;i++){const t=i/n,k=w.hit(ox+sx*t-Math.sin(this.yaw)*flat*t,oz+sz*t-Math.cos(this.yaw)*flat*t,.26,this.ay+up*t-.3,.6,.0);if(k&&k.block.kind!=="ramp")return (i-1.2)/n}
+      return 1;
+    };
+    // On foot it also looks where the wall will be a moment from now, and is on its way in before it gets there.
+    const ahead=[.1,.2,.3],walks=kind==="foot"&&v>1&&!indoors;let open=first(0),coming=walks?Math.min(...ahead.map(first)):1;
     // Two metres is close enough. Nearer than that it backs into the wall, whose far side is not drawn.
     const near=Math.min(1,(c?2.8:2)/this.far),o=indoors?undefined:this.walls?.about(game,h.x,h.y,h.z),rx=-Math.cos(this.yaw),rz=Math.sin(this.yaw),half=kind==="foot"?.22:kind==="bike"?.3:.7;
     // A pole may cross the view. Whatever hides both shoulders, or a shoulder and the head, brings the camera in.
-    if(o){const x=sx-Math.sin(this.yaw)*flat,z=sz-Math.cos(this.yaw)*flat,ray=(a:number,b:number)=>o.ray(this.ax+rx*a,this.ay-b,this.az+rz*a,x-rx*a,up+b,z-rz*a);open=Math.min(open,[ray(0,0),ray(half,.45),ray(-half,.45)].sort((a,b)=>a-b)[1]-.35/this.far)}
+    if(o){const x=sx-Math.sin(this.yaw)*flat,z=sz-Math.cos(this.yaw)*flat,ray=(a:number,b:number)=>o.ray(this.ax+rx*a,this.ay-b,this.az+rz*a,x-rx*a,up+b,z-rz*a);open=Math.min(open,[ray(0,0),ray(half,.45),ray(-half,.45)].sort((a,b)=>a-b)[1]-.35/this.far);if(walks)coming=Math.min(coming,o.ray(this.ax+h.vx*.2,this.ay,this.az+h.vz*.2,x,up,z)-.35/this.far)}
     // Another car, bus or boat is a wall as well, but one that comes and goes: the arm draws in softly, a little before it arrives.
     // A low car that stands there is no wall for whoever is slow himself: the lens goes over it, further down. So whoever waits behind him at a light does not push it into his back. For somebody lying in the road none is.
     // On foot it lets the low ones drive by beneath it, and comes in front of one that stands at his back. Where that would be right at his neck it climbs instead, and looks down over the roof.
@@ -190,8 +192,9 @@ export class Lens {
     if(indoors)open=this.room(indoors,h,this.yaw,side,flat,up,1.6);
     // A stall or a rock is as good as a wall. Whatever is slimmer is stepped round, below.
     const posts=indoors||v>10?[]:game.near(h.x,h.z,this.far+1).filter(p=>props[p.kind][1]*p.size>1.2&&!game.gone.has(p));
-    for(const p of posts){const r=props[p.kind][0]*p.size;if(r<.5)continue;const x=sx-Math.sin(this.yaw)*flat,z=sz-Math.cos(this.yaw)*flat,l=Math.hypot(x,z),s=((p.x-this.ax)*x+(p.z-this.az)*z)/l,q=Math.abs((p.x-this.ax)*z-(p.z-this.az)*x)/l;if(q<r+.25&&s>0&&this.ay+up*s/l<p.y+props[p.kind][1]*p.size+.2)open=Math.min(open,Math.max(1.2/this.far,(s-Math.sqrt((r+.25)**2-q*q))/l))}
-    this.gap+=(open-this.gap)*(cut?1:open<this.gap?1-Math.exp(-dt*26):1-Math.exp(-dt*3.2));
+    for(const soon of walks?[0,...ahead]:[0])for(const p of posts){const r=props[p.kind][0]*p.size;if(r<.5)continue;const x=sx-Math.sin(this.yaw)*flat,z=sz-Math.cos(this.yaw)*flat,l=Math.hypot(x,z),ex=p.x-this.ax-h.vx*soon,ez=p.z-this.az-h.vz*soon,s=(ex*x+ez*z)/l,q=Math.abs(ex*z-ez*x)/l;if(q<r+.25&&s>0&&this.ay+up*s/l<p.y+props[p.kind][1]*p.size+.2){const k=Math.max(1.2/this.far,(s-Math.sqrt((r+.25)**2-q*q))/l);if(soon)coming=Math.min(coming,k);else open=Math.min(open,k)}}
+    coming=Math.min(open,Math.max(near,coming));
+    this.gap+=(coming-this.gap)*(cut?1:coming<this.gap?1-Math.exp(-dt*(open<this.gap?26:11)):1-Math.exp(-dt*3.2));
     const g=Math.min(this.gap,open+.06);
     this.x=this.ax+sx*g-Math.sin(this.yaw)*flat*g;this.z=this.az+sz*g-Math.cos(this.yaw)*flat*g;this.y=this.ay+up*(indoors?Math.max(g,Math.min(.8,(indoors.layout.h-.4-this.ay+indoors.y)/up)):g);
     // Round a trunk, a lamp post or a sign it steps aside, on the side it already is.
