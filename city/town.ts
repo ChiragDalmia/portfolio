@@ -103,7 +103,7 @@ export class Town {
     // What he was driving is under him again, just as he left it.
     if(s&&(s.kind==="car"||s.kind==="bike")&&h.y<40&&!g.world.hit(h.x,h.z,s.r+.2,h.y+.3,1.2)){
       for(const o of g.cars)if(Math.hypot(o.x-h.x,o.z-h.z)<9){if(o.driver==="npc")g.respawn(o);else g.put(o,o.x+Math.cos(h.yaw)*9,o.z-Math.sin(h.yaw)*9,o.yaw)}const mine=this.owned.includes(last.model),c=g.car((mine?"own-":"last-")+last.model,last.model,h.x,h.z,h.yaw,last.color);
-      g.put(c,h.x,h.z,h.yaw,h.y);c.mine=mine;c.loan=!mine;g.enter(c);h.board=undefined;g.events.length=0;return;
+      g.put(c,h.x,h.z,h.yaw,h.y);c.mine=mine;c.loan=!mine;c.plate=last.plate;g.enter(c);h.board=undefined;g.events.length=0;return;
     }
     const m=[...this.owned].reverse().find(o=>specs[o].kind==="car"||specs[o].kind==="bike");if(m)this.bring(m,15)
   }
@@ -233,6 +233,6 @@ export class Town {
   }
   save():Pick<Save,"cash"|"parcels"|"best"|"missions"|"owned"|"kit"|"look"|"shops"|"hour"|"rain"|"ride">{
     const c=this.game.riding,k=c&&specs[c.model].kind;
-    return {rain:this.sky.wet?this.sky.air.rain:undefined,ride:c&&(k==="car"||k==="bike")?{model:c.model,color:c.color}:undefined,cash:Math.round(this.game.cash),parcels:[...this.game.parcels],best:this.games.best,missions:[...this.missions.done],owned:[...this.owned],kit:[...this.kit],look:this.look,shops:this.trade.books,hour:Math.round(this.sky.hour*100)/100%24};
+    return {rain:this.sky.wet?this.sky.air.rain:undefined,ride:c&&(k==="car"||k==="bike")?{model:c.model,color:c.color,plate:c.plate??c.id}:undefined,cash:Math.round(this.game.cash),parcels:[...this.game.parcels],best:this.games.best,missions:[...this.missions.done],owned:[...this.owned],kit:[...this.kit],look:this.look,shops:this.trade.books,hour:Math.round(this.sky.hour*100)/100%24};
   }
 }

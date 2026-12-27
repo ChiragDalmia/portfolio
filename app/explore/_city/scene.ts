@@ -175,9 +175,9 @@ export class Scene {
       const near:[Game["cars"][number],number][]=[];for(const o of game.cars){if(o!==own&&(!o.driver||o.harm>1.2)||o.sunk||specs[o.model].kind==="boat"||specs[o.model].kind==="plane"&&o!==own)continue;const x=o.x+Math.sin(o.yaw)*12-eye.position.x,z=o.z+Math.cos(o.yaw)*12-eye.position.z,d=Math.hypot(x,z);if(o===own||d<60&&x*fwd.x+z*fwd.z>-6)near.push([o,o===own?-1:d])}
       near.sort((a,b)=>a[1]-b[1]);
       for(const [o,d] of near.slice(0,most)){
-        // Lamps that were smashed light nothing. Further off a beam fades, so that none jumps on.
+        // Lamps that were smashed light nothing. Further off a beam fades, so that none jumps on. You only ever see yours from behind, where it needs to be stronger to read.
         const nose=specs[o.model].spots.at(-1)!+.5,s=Math.sin(o.yaw),c=Math.cos(o.yaw),dim=o===own?1:clamp((60-d)/20),broke=(o.dents??[]).filter(q=>q[2]>nose*.7&&q[3]>.2).length;
-        const w=night*1.5*dim*Math.max(.12,1-broke*.32);if(w<.01)continue;light.beam.value[n].set(o.x+s*nose,o.y+.78,o.z+c*nose,w);light.beamDir.value[n].set(s,-Math.sin(o.pitch)*.9-.012,c).normalize();lit.add(o.id);n++;
+        const w=night*(o===own?2.3:1.5)*dim*Math.max(.12,1-broke*.32);if(w<.01)continue;light.beam.value[n].set(o.x+s*nose,o.y+.78,o.z+c*nose,w);light.beamDir.value[n].set(s,-Math.sin(o.pitch)*.9-.012,c).normalize();lit.add(o.id);n++;
       }
     }
     for(;n<BEAMS;n++)light.beam.value[n].w=0;

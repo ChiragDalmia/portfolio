@@ -65,8 +65,8 @@ vec3 beams(vec3 p,vec3 n){
     float on=beam[i].w;if(on<.01)break;vec3 d=p-beam[i].xyz,w=beamDir[i];float l=dot(d,d);if(l>1764.||l<.3)continue;
     l=sqrt(l);d/=l;float along=dot(d.xz,w.xz);if(along<.3)continue;float side=(d.x*w.z-d.z*w.x)/along;
     float wide=exp(-side*side*3.2)+.5*exp(-side*side*22.),cut=mix(.1,1.,smoothstep(.035,-.012,d.y-w.y)),reach=smoothstep(42.,9.,l)*smoothstep(.6,4.5,l);
-    // The road is lit at a graze and gets more than its share. What stands upright takes the beam full on, and only where it faces it, or whole cars glow.
-    float hit=max(0.,-dot(d,n));c+=vec3(1.5,1.38,1.16)*on*wide*cut*reach*mix(.03+.33*hit,.42+.58*hit,smoothstep(.35,.9,n.y));
+    // The road is lit at a graze and gets more than its share. What stands upright takes the beam full on, and only where it faces it, or whole cars glow. Water on the ground makes it darker, so it gets more again.
+    float hit=max(0.,-dot(d,n));c+=vec3(1.5,1.38,1.16)*on*wide*cut*reach*mix(.03+.33*hit,(.42+.58*hit)*(1.+.9*wet),smoothstep(.35,.9,n.y));
   }
   return c;
 }

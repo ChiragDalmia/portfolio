@@ -68,7 +68,7 @@ export class Vehicles {
     return {...seen,mesh:d,solid,glass,shadow,cast};
   }
   state(c:Vehicle):State{
-    let s=this.states.get(c.id);if(s)return s;const h=hash(c.id);
+    let s=this.states.get(c.id);if(s)return s;const h=hash(c.plate??c.id);
     s={drop:[0,0,0,0],nose:0,lay:0,rest:0,travel:h%100,x:0,z:0,y:0,yaw:0,speed:0,rise:0,heave:0,dive:0,lean:0,vh:0,vd:0,vl:0,live:false,door:0,other:0,ajar:0,brake:0,blink:0,seed:h%997/997,paint:new T.Color(),trim:new T.Color("#1c1d20"),ink:"",detail:-1,was:-1,fade:1,seen:0,level:0,gone:0};
     this.states.set(c.id,s);return s;
   }

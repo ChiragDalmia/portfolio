@@ -121,6 +121,9 @@ def slab(poly,depth,bevel=.002,place=None,back=True,crease=30):
 def Polygon_ccw(r):x,y=r.T;return (x*np.roll(y,-1)-np.roll(x,-1)*y).sum()>0
 def spin(x=0,y=0,z=0):
     a,b,c=np.radians([x,y,z]);X=np.array([[1,0,0],[0,np.cos(a),-np.sin(a)],[0,np.sin(a),np.cos(a)]]);Y=np.array([[np.cos(b),0,np.sin(b)],[0,1,0],[-np.sin(b),0,np.cos(b)]]);Z=np.array([[np.cos(c),-np.sin(c),0],[np.sin(c),np.cos(c),0],[0,0,1]]);return Y@X@Z
+def reach(g,at,to):
+    """The side of a far mirror that faces the car, drawn in to where its arm begins."""
+    P=g[0];s=np.sign(at[0]);k=P[:,0]*s<at[0]*s;P[k]=np.array(to)+(P[k]-np.array(at))*(0,.4,.5);return g
 def moved(g,at=(0,0,0),turn=None,size=1):
     P,N,T,*r=g;P=P*size
     if turn is not None:P=P@turn.T;N=N@turn.T

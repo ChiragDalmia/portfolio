@@ -13,7 +13,10 @@ float rnd(vec2 p){return fract(sin(dot(p,vec2(41.7,289.3)))*43758.5453);}
 // Baked once, true at every hour. How much sky each place can see is kept at four heights, then lit by whatever sky and sun there are now.
 void around(vec3 p,vec3 n,float night,inout float open,inout vec3 low,inout vec3 pool){
   // Rooms are built far above the city.
-  if(field.w<=0.||p.y>150.)return;
+  if(p.y>150.)return;
+  // Until it is known where each lamp shines, the streets share their light evenly, or the road would be blue.
+  float even=(1.-field.w)*night*smoothstep(60.,46.,p.x);open*=1.-.3*even;pool+=lamp*.36*even*smoothstep(12.,3.,p.y);
+  if(field.w<=0.)return;
   walls=vec3(.34,.31,.28)*(key*.34+skyTop*.5);
   vec2 uv=(p.xz+n.xz*1.6-field.xy)*field.z;
   vec4 o=texture2D(openMap,uv),g=textureLod(groundMap,uv,2.6);

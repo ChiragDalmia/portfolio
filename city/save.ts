@@ -15,7 +15,7 @@ export type Save={
   // The time of day he left it at.
   hour?:number;
   // Whether it was raining, how hard, and what he was driving.
-  rain?:number;ride?:{model:string;color:string};settings:Settings;
+  rain?:number;ride?:{model:string;color:string;plate?:string};settings:Settings;
 };
 export const version=7;
 export const keys={up:"KeyW",down:"KeyS",left:"KeyA",right:"KeyD",run:"ShiftLeft",hop:"Space",act:"KeyE",map:"KeyM",job:"KeyJ",reset:"KeyR",veer:"KeyQ",slow:"KeyZ"};
@@ -76,7 +76,7 @@ export function verify(raw:unknown):Save {
   return {
     version,cash:whole(s.cash,1e7,0),parcels:[...new Set<number>(parcels)].sort((a,b)=>a-b),best,
     ...!old&&[at.x,at.z,at.yaw].every(Number.isFinite)?{at:{x:number(at.x,west,easternmost,0),y:number(at.y,-9,60,60),z:number(at.z,north,southern,0),yaw:(at.yaw as number)%(Math.PI*2)}}:{},
-    ...typeof s.hour==="number"&&s.hour>=0&&s.hour<24?{hour:s.hour}:{},...typeof s.rain==="number"&&s.rain>0&&s.rain<=1?{rain:s.rain}:{},...!old&&/^[a-z]{2,16}$/.test(String(loose(s.ride).model))&&/^#[0-9a-f]{6}$/i.test(String(loose(s.ride).color))?{ride:{model:String(loose(s.ride).model),color:String(loose(s.ride).color)}}:{},missions:Array.isArray(s.missions)?[...new Set<string>(s.missions.filter(id=>typeof id==="string"&&/^[a-z]{2,16}$/.test(id)))].slice(0,40):[],owned:some(s.owned,rides),kit:some(s.kit,["shoes","fins"]),look:whole(s.look,4,0),shops:books(s.shops),
+    ...typeof s.hour==="number"&&s.hour>=0&&s.hour<24?{hour:s.hour}:{},...typeof s.rain==="number"&&s.rain>0&&s.rain<=1?{rain:s.rain}:{},...!old&&/^[a-z]{2,16}$/.test(String(loose(s.ride).model))&&/^#[0-9a-f]{6}$/i.test(String(loose(s.ride).color))?{ride:{model:String(loose(s.ride).model),color:String(loose(s.ride).color),...typeof loose(s.ride).plate==="string"?{plate:String(loose(s.ride).plate).slice(0,40)}:{}}}:{},missions:Array.isArray(s.missions)?[...new Set<string>(s.missions.filter(id=>typeof id==="string"&&/^[a-z]{2,16}$/.test(id)))].slice(0,40):[],owned:some(s.owned,rides),kit:some(s.kit,["shoes","fins"]),look:whole(s.look,4,0),shops:books(s.shops),
     settings:settle(s.settings),
   };
 }

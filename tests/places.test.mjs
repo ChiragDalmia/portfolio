@@ -51,3 +51,9 @@ test("no name on the map covers another, and a place that has a name has its dot
     const l=c.names;assert.ok(l.length>14);for(const a of l)for(const b of l)if(a!==b)assert.ok(Math.abs(a.x-b.x)>=(a.w+b.w)/2||Math.abs(a.y-b.y)>=(a.h+b.h)*.42,`${a.text} covers ${b.text} (${aspect}, ${text}, ${x})`);
   }
 });
+test("the car he left in is the same car after a reload, number plate and all",()=>{
+  const t=new Town(city),g=t.game,h=g.hero,c=g.cars.find(o=>o.driver==="npc"&&o.model!=="bus"&&!o.plate);Object.assign(h,{x:26,z:-440,y:g.world.floor(26,-440,3)});g.put(c,26,-440,0,h.y);g.enter(c);const {ride}=t.save();assert.equal(ride.plate,c.id);
+  // And once more: what counts is the car, not the name it was given at the last reload.
+  let last=ride;for(let i=0;i<2;i++){const n=new Town(city);Object.assign(n.game.hero,{x:26,z:-440,y:h.y});n.arrive(last);assert.equal(n.game.riding.model,c.model);assert.equal(n.game.riding.plate,c.id);last=n.save().ride}
+  assert.equal(last.plate,c.id);
+});
