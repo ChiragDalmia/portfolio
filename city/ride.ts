@@ -289,12 +289,13 @@ function move(b:Body,s:Spec,world:World,input:Drive,dt:number){
   }if(!any)break}
   // Wing tips feel a wall too.
   if(plane&&!was){const [l]=axes(b);for(const k of [-4.4,4.4]){const h=world.hit(b.x+l[0]*k,b.z+l[2]*k,.5,b.y+1.2+l[1]*k,.6,0);if(h){const hard=-(b.vx*h.nx+b.vz*h.nz);bounce(b,h.nx,h.nz,Math.min(h.depth,.2));if(hard>16)wreck(b,k)}}}
+  // A quay pushes it off by less than the leap that counts as a jump into something solid, or it would be put back there for ever.
   // A boat that meets sand rides up it, slides to a stop and lies on its keel. A quay or a bank of rock is a wall.
   const d=boat?shore(b.x,b.z):0;
   if(boat&&d>-1.6){
     const e=.5,nx=shore(b.x-e,b.z)-shore(b.x+e,b.z),nz=shore(b.x,b.z-e)-shore(b.x,b.z+e),n=Math.hypot(nx,nz)||1;
     const ox=nx/n,oz=nz/n;
-    if(world.floor(b.x-ox*3.5,b.z-oz*3.5,b.y+1)>Math.max(0,b.y)+.6){if(d>-1.5)bounce(b,ox,oz,Math.min(d+1.5,.4),.15)}
+    if(world.floor(b.x-ox*3.5,b.z-oz*3.5,b.y+1)>Math.max(0,b.y)+.6){if(d>-1.5)bounce(b,ox,oz,Math.min(d+1.5,.3),.15)}
     else{
       const deep=clamp((d+1.6)/1.2),v=Math.hypot(b.vx,b.vz),up=-(b.vx*ox+b.vz*oz),{go}=input;if(!b.touch&&up>5)b.crash=Math.max(b.crash,clamp((up-4)/34));b.touch=.25;b.nx=ox;b.nz=oz;
       // Sand holds a hull harder the faster it goes. Once it lies still nothing but the way back to the water moves it: the engine there, or somebody's shoulder.
