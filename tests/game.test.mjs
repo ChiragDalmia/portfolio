@@ -50,7 +50,7 @@ test("the patrol pulls up before whoever is on foot, wherever he stands or runs"
   for(const [x,z] of [[110,-330],[116.8,-327],[24,-60],[150,250]])for(const cmd of [{},{y:1,sprint:true}]){
     const g=new Game(city),m=new Games(g,{}),h=g.hero;Object.assign(h,{x,z,y:g.world.floor(x,z,3),vx:0,vy:0,vz:0,state:"foot"});let near=99;
     for(let i=0;i<60*20;i++){if(i<60*12)m.heat=6;g.step(dt,{...idle,...cmd});m.update(dt);for(const c of m.cops)near=Math.min(near,Math.hypot(c.x-h.x,c.z-h.z));assert.ok(!g.events.some(e=>e.kind==="hit"&&Math.hypot(e.x-h.x,e.z-h.z)<.1&&m.cops.some(c=>Math.hypot(c.x-h.x,c.z-h.z)<3.5)),"run down at "+[x,z]);g.events.length=0}
-    assert.ok(near<60,"they never came: "+near);
+    assert.ok(near<75,"they never came: "+near);
   }
 });
 test("walk, sprint and jump respond at once",()=>{

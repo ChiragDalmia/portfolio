@@ -77,6 +77,23 @@ test("rain, night, a wreck and a swim are all heard, and a shop keeps the city o
   const door=town.doors.find(d=>d.kind==="cafe"||d.kind==="cup");state.free=false;state.room=new Room(g.plan,door);await run(10);assert.ok(live("cafe")&&!live("surf")&&!live("town"));assert.equal(mix.stage.zone,"room");assert.ok(mix.radio.shop.level>0,"a silent café");const {level}=mix.radio.shop;state.disc=4;await run(1);assert.equal(mix.radio.shop.track,"radio-4","the record that was picked");assert.ok(mix.radio.shop.level>level);state.disc=0;
   state.room=undefined;state.free=true;Object.assign(g.hero,{x:200,z:-300,y:0});await run(6,undefined,{...idle,y:1});assert.ok(heard().has("stroke")&&live("lap"));
 }));
+test("a hard crash pushes his own engine down and stands on top of it",()=>city(false,async({sound,mix,g,run,card})=>{
+  const c=g.cars.find(c=>c.model==="hatch");g.put(c,strip.x,strip.z,0,1.2);g.enter(c);await run(3,undefined,{...idle,y:1});const gains=[],{gain}=mix.stage.seat,set=gain.setTargetAtTime.bind(gain);gain.setTargetAtTime=(...a)=>{gains.push(a);return set(...a)};
+  const from=card.played.length;sound.play({kind:"crash",x:c.x,y:c.y,z:c.z,force:.5,what:"hatch"},g);await run(.4);
+  assert.ok(Math.min(...gains.map(a=>a[0]))<.2&&gains.at(-1)[0]===1,"the engine never steps back");const keys=new Set(card.played.slice(from).map(p=>p.buffer.key));for(const k of ["crash","glass","body"])assert.ok(keys.has(k)||k==="crash"&&keys.has("crash-big"),k+" is missing");
+}));
+test("a closed car shuts the street out and an open one does not",()=>city(false,async({mix,g,run})=>{
+  const left={};for(const m of ["hatch","convertible","moto"]){const c=g.car("t"+m,m,strip.x,strip.z,0,"#fff");if(!g.cars.includes(c))g.cars.push(c);if(g.hero.ride)g.leave(true);await run(2);g.enter(c);await run(3);left[m]=[mix.stage.hush.gain.value,mix.stage.door.frequency.value]}
+  assert.ok(left.hatch[0]<.45&&left.hatch[1]<3000,"closed: "+left.hatch);assert.ok(left.convertible[0]>.9&&left.moto[0]>.9);
+}));
+test("wind grows with height, a fair is heard on the pier, and rain is another sound under a roof",()=>city(true,async({mix,g,run,live,heard,state,air})=>{
+  const h=g.hero,bed=k=>mix.place.beds[k].out.gain.value;state.free=false;
+  Object.assign(h,strip,{y:g.world.land(strip.x,strip.z)});await run(6);const low=bed("wind");h.y=113;await run(6);assert.ok(bed("wind")>low*2.5,"wind up there "+bed("wind")+", down here "+low);
+  Object.assign(h,{x:200,z:-250,y:5.4});state.hour=20;await run(14);assert.ok(bed("roll")>.2&&bed("crowd")>.35&&live("kids"));const notes=[...heard()].filter(k=>k.startsWith("bar:"));assert.ok(notes.length>2,"no organ");
+  state.hour=3;await run(8);assert.ok(bed("roll")<.02,"a fair at three in the morning");
+  Object.assign(h,strip,{y:g.world.land(strip.x,strip.z)});state.hour=13;Object.assign(air,{rain:.9,wet:.9});await run(6);const out=[bed("rain"),bed("roof")];const c=g.cars.find(c=>c.model==="hatch");g.put(c,strip.x,strip.z,0,1.2);g.enter(c);await run(6);const inside=[bed("rain"),bed("roof")];
+  assert.ok(out[0]>2&&out[0]>inside[0]*1.5&&inside[1]>.8&&out[1]<.1,JSON.stringify([out,inside]));
+}));
 test("missing music and missing sounds are only silent",()=>city(true,async({sound,g,run})=>{
   const c=g.cars.find(c=>c.model==="hatch");g.put(c,strip.x,strip.z,0,1.2);g.enter(c);await run(4,undefined,{...idle,y:1});sound.tune();await run(1);assert.ok(Card.players.every(p=>p.paused));
 },Object.fromEntries(Object.entries(list).filter(([k])=>!/^(radio|sting)/.test(k)))));
