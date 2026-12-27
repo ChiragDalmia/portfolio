@@ -44,7 +44,7 @@ export class Bowl {
   }
   // Too soft and it wanders. Too hard and it wanders further.
   throw(aim:number,power:number){
-    const v=4+power*7.5,off=(this.rng()-.5)*(power>.93?.012:power<.25?.007:.002);
+    const v=3.4+power*8.1,off=(this.rng()-.5)*(.002+.075*Math.max(0,.5-power)+.16*Math.max(0,power-.86));
     this.phase="roll";this.power=power;this.x=0;this.z=0;this.vx=Math.sin(aim+off)*v;this.vz=Math.cos(aim+off)*v;this.gutter=false;this.still=0;this.time=0;
   }
   move(dt:number){

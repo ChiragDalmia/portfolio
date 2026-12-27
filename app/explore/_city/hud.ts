@@ -98,8 +98,8 @@ export class Hud {
     if(line)this.put(this.said,this.parts[piece(this.parts,(now-this.since)/Math.max(.1,line.until-this.since))]);
     this.show(this.line,!!line&&captions&&!town.menu);
     // When everything hangs on the one button, it is the big yellow one and has the corner to itself.
-    const b=town.bowl,drop=falling(g),only=drop||this.air&&town.todo.includes("{hop}");flag("only",only);this.put(this.hop,b?"Leave":drop?"Parachute":h.state==="chute"?"Cut loose":c?this.air&&!c.ground?"Jump out":"Get out":"Jump");
-    this.put(this.hit,b?"Throw":only||h.state==="chute"?"":p?"Do it":this.air?"":kind==="boat"?"Hop":c?"Drift":"Hit");
+    const b=town.bowl,drop=falling(g),only=drop||this.air&&town.todo.includes("{hop}");flag("only",only);this.put(this.hop,b?"Leave":drop?"Parachute":h.state==="chute"?"Cut loose":c?this.air&&!c.ground?"Jump out":kind==="bike"||c.model==="jetski"?"Get off":"Get out":h.state==="swim"?g.ledge()===undefined?"":"Climb":"Jump");
+    this.put(this.hit,b?"Throw":only||h.state==="chute"||h.state==="swim"&&!p?"":p?"Do it":this.air?"":kind==="boat"?"Hop":c?"Drift":"Hit");
   }
   dispose(){this.off.abort();this.root.replaceChildren()}
 }

@@ -29,7 +29,7 @@ export function draw({W,H,u,title}:Sheet,plan:Plan){
   for(const s of plan.buildings){const [a,b]=onto(s);g.save();g.translate(a,b);g.rotate(-s.yaw);g.fillStyle=s.h>45?"#5e574f":"#bdb3a2";g.fillRect(-s.w*k/2,-s.d*k/2,s.w*k,s.d*k);g.restore()}
   for(const [,at,,game,small] of places){const s=spot(plan,at);if(!s||small&&u===1.72)continue;const [a,b]=onto(s);g.fillStyle=game?paper:ink;g.beginPath();g.arc(a,b,5+u*2,0,7);g.fill();g.strokeStyle=game?ink:paper;g.lineWidth=game?2.5*u:3;g.stroke()}
   g.restore();g.strokeStyle=ink;g.lineWidth=6;g.strokeRect(edge,edge,span.x,span.z);
-  if(title)label(g,"PORT 510",...title,56*(1+(u-1)*.75));return c;
+  if(title)label(g,"PORT 510",...title,56*(1+(u-1)*.2));return c;
 }
 // Every name finds a side of its dot where it covers no other name, no dot, not him and not the job. The size he chose for text counts here too.
 function lay(g:CanvasRenderingContext2D,m:Chart,taken:number[][]):Name[]{
@@ -63,7 +63,7 @@ function icon(g:CanvasRenderingContext2D,id:Stamp,x:number,y:number,r:number,on:
   g.save();g.translate(x,y);g.scale(r/54,r/54);r=54;
   if(hot){g.fillStyle=ink;g.beginPath();g.roundRect(-r-8,-r-8,r*2+16,r*2+16,16);g.fill()}
   // What is on is yellow. What is off is only an outline.
-  g.fillStyle=hot||on&&id!=="exit"?signal:id==="exit"?ink:paper;g.beginPath();g.roundRect(-r,-r,r*2,r*2,10);g.fill();if(!on){g.strokeStyle=grey;g.lineWidth=4;g.stroke()}
+  g.fillStyle=(id==="exit"?hot:on)?signal:id==="exit"?ink:paper;g.beginPath();g.roundRect(-r,-r,r*2,r*2,10);g.fill();if(!on){g.strokeStyle=grey;g.lineWidth=4;g.stroke()}
   g.strokeStyle=g.fillStyle=id==="exit"&&!hot?paper:on?ink:"#6d675f";g.lineWidth=6;g.lineCap=g.lineJoin="round";const p=(...a:number[])=>{g.beginPath();for(let i=0;i<a.length;i+=2)g.lineTo(a[i],a[i+1])};
   if(id==="sound"){p(-26,-9,-13,-9,2,-22,2,22,-13,9,-26,9);g.fill();if(on)for(let i=1;i<=on;i++){g.beginPath();g.arc(4,0,6+i*8,-.8,.8);g.stroke()}}
   else if(id==="music"){if(on)for(let i=0;i<3;i++){g.globalAlpha=i<on?1:.22;g.fillRect(-15+i*11,27,8,6)}g.globalAlpha=1;g.beginPath();g.arc(-12,16,8,0,7);g.arc(16,11,8,0,7);g.fill();p(-5,16,-5,-18,23,-23,23,11);g.stroke()}
@@ -80,7 +80,7 @@ function icon(g:CanvasRenderingContext2D,id:Stamp,x:number,y:number,r:number,on:
 // Everything that moves is drawn over the printed sheet.
 export function paint(m:Chart,game:Game,goal:Point|undefined,time:number){
   const g=m.c!.getContext("2d")!,{s,plan,over,order}=m,{u}=s;g.drawImage(m.base!,0,0);
-  order.forEach((id,i)=>{const b=s.box(i),r=b.r*.86;icon(g,id,b.x,b.y,r,id==="exit"?1:m.stamps[id],over===id);label(g,id==="hand"&&m.stamps.hand>1?"WALK RIGHT":names[id],b.x,b.y+r+s.word*.78,s.word*[.94,1,1.14][m.stamps.text])});
+  order.forEach((id,i)=>{const b=s.box(i),r=b.r*.86;icon(g,id,b.x,b.y,r,id==="exit"?1:m.stamps[id],over===id);label(g,id==="hand"&&m.stamps.hand>1?"WALK RIGHT":names[id],b.x,b.y+r+s.word*.78,s.word*(s.u===1.72?[.94,1,1.14]:[.9,1,1.2])[m.stamps.text])});
   plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i))return;const [a,b]=onto(p);g.fillStyle="#5e574f";g.fillRect(a-5,b-5,10,10)});
   // A game you hold a record in turns gold.
   for(const [id,at] of Object.entries(venues))if(m.best[id]!==undefined){const [a,b]=onto(plan.spots[at]),r=8+u*3;g.fillStyle=signal;g.strokeStyle=ink;g.lineWidth=2.5*u;g.beginPath();for(let i=0;i<10;i++){const q=r*(i%2?.72:1.55),w=i*Math.PI/5;g.lineTo(a+Math.sin(w)*q,b-Math.cos(w)*q)}g.closePath();g.stroke();g.fill()}

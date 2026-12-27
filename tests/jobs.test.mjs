@@ -80,8 +80,9 @@ const work=({town,b,g,far},kind)=>{
     if(kind==="boat"&&j.stage<3&&Math.hypot(q.x-g.hero.x,q.z-g.hero.z)<26){b.step(speed(g.riding)>5?{y:-1}:{});n--;continue}
     // Thrown off on the way, he picks the bike up and goes on.
     if(kind==="tow"&&j.stage===0&&!g.riding&&g.vehicle("own-moto")&&far(g.vehicle(j.car))>14){if(g.hero.state==="tumble"){b.wait(.5);n--;continue}b.board("own-moto",{seconds:60});continue}
+    if(kind==="tow"&&j.stage===1&&g.hero.ride!==j.car){if(g.hero.state==="tumble"){b.wait(.5);n--;continue}b.board(j.car,{seconds:90});continue}
     if(kind==="tow"&&j.stage===0&&g.riding){b.until(()=>town.jobs.now?.stage!==0||!g.riding,()=>({x:town.goal.x,z:town.goal.z,stop:false}),{near:7,seconds:200});if(!g.riding)continue;if(town.jobs.now)b.off();b.board(town.jobs.now.car);continue}
-    b.until(()=>!town.jobs.now||kind==="boat"&&j.stage<3&&Math.hypot(q.x-g.hero.x,q.z-g.hero.z)<24||spot(town.goal)!==spot(q)||g.prompt&&!other.test(g.prompt.text),()=>town.goal??g.hero,{near:2.4,seconds:160});if(town.menu)return;if(g.prompt&&town.jobs.now&&!other.test(g.prompt.text))b.tap("act");b.wait(.1)}
+    const was=j.stage;b.until(()=>!town.jobs.now||j.stage!==was||kind==="boat"&&j.stage<3&&Math.hypot(q.x-g.hero.x,q.z-g.hero.z)<24||spot(town.goal)!==spot(q)||g.prompt&&!other.test(g.prompt.text),()=>town.goal??g.hero,{near:2.4,seconds:160});if(town.menu)return;if(g.prompt&&town.jobs.now&&!other.test(g.prompt.text))b.tap("act");b.wait(.1)}
 };
 const all={cash:100,owned:["moto","taxi"],shops:{mango:shop}};
 test("a car just bought stands in sight of the door, and the arrow is on it until he gets in",()=>{

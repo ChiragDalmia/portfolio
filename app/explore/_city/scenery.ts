@@ -1,6 +1,6 @@
 import * as T from "./engine";
 import { offset } from "../../../city/spatial";
-import { coast,north,southern,west,easternmost } from "../../../city/land";
+import { coast,north,phase,southern,west,easternmost } from "../../../city/land";
 import { finish,house,start } from "../../../city/games";
 import type { Board } from "../../../city/games";
 import type { Game } from "../../../city/game";
@@ -27,8 +27,6 @@ const at=(x:number,y:number,z:number,rx=0,ry=0,rz=0,k=1)=>m.compose(v.set(x,y,z)
 const cm=.01,bulb=["#ff3b2f","#ffb52e","#3fe08a"];
 // Room for the things a job or a game puts out: pins, the ball and cones.
 const extra:Partial<Record<PropKind,number>>={pin:10,ball:1,cone:64};
-// 0 red, 1 amber, 2 green. The two streets of a junction take turns.
-export const phase=(time:number,axis:0|1)=>{const t=(time+axis*11)%22;return t<9?2:t<11?1:0};
 
 // How far the waterline is, for a shader to look up.
 export function coastMap(data:Uint8Array<ArrayBuffer>){
@@ -168,7 +166,7 @@ export class Scenery {
     let near=0,up=0;const {x:ex,z:ez}=this.light.eye.value;this.plan.parcels.forEach((p,i)=>{if(!game.parcels.has(i)&&Math.hypot(p.x-ex,p.z-ez)<(this.small?120:260)){const y=p.y+1+Math.sin(time*2.2+i)*.16;this.parcels.setMatrixAt(near++,at(p.x,y,p.z,0,time*1.4+i,0,cm*1.25));if(this.aloft![i])this.floats.setMatrixAt(up++,at(p.x,y+.35,p.z,Math.sin(time*.9+i)*.06,i,Math.cos(time*.7+i)*.06,cm))}});this.parcels.count=near;this.parcels.instanceMatrix.needsUpdate=true;this.floats.count=up;this.floats.instanceMatrix.needsUpdate=true;
     // Bolts, handles and thin edges are left out once they are smaller than a dot.
     for(const o of this.trims)o.visible=Math.hypot(Math.max(0,Math.abs(o.position.x-ex)-80),Math.max(0,Math.abs(o.position.z-ez)-80))<(this.small?45:150);
-    this.tally.update(town);this.change(time);
+    this.tally.update(town);this.change(time,town.game.time);
     const eye=this.light.eye.value,h=game.hero;
     this.boards.forEach(b=>{
       // A board steps aside while the camera stands in it, or behind it.
@@ -184,9 +182,9 @@ export class Scenery {
     this.plan.signals.forEach((p,i)=>{for(let j=0;j<6;j++){const x=j<3?-4.6:-.02,y=(j<3?5.35:3.4)+(1-j%3)*.38;mesh.setMatrixAt(i*6+j,at(p.x+Math.cos(p.yaw)*x+Math.sin(p.yaw)*.34,p.y+y,p.z-Math.sin(p.yaw)*x+Math.cos(p.yaw)*.34,Math.PI/2,p.yaw,0,cm));mesh.setColorAt(i*6+j,ink.setRGB(0,0,0))}});
     this.group.add(mesh);return mesh;
   }
-  change(time:number){
+  change(time:number,now:number){
     const beat=Math.floor(time*2);if(beat===this.beat)return;this.beat=beat;
-    this.plan.signals.forEach((p,i)=>{const on=phase(time,p.axis);for(let j=0;j<6;j++)this.bulbs.setColorAt(i*6+j,ink.set(bulb[j%3]).multiplyScalar(j%3===on?3.2:.1))});this.bulbs.instanceColor!.needsUpdate=true;
+    this.plan.signals.forEach((p,i)=>{const on=phase(now,p.axis);for(let j=0;j<6;j++)this.bulbs.setColorAt(i*6+j,ink.set(bulb[j%3]).multiplyScalar(j%3===on?3.2:.1))});this.bulbs.instanceColor!.needsUpdate=true;
   }
   // Two uprights and a beam over the longest straight in town.
   arch(p:{x:number;z:number},c:string){

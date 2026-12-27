@@ -62,7 +62,7 @@ test("whatever he jumps out of rolls on by itself",()=>{
 });
 test("a lane blocked by an empty car clears in under a quarter of a minute, and not everybody drives alike",()=>{
   for(const id of ["strip","market","z120"]){
-    const g=new Game(city),h=g.hero,t=city.tracks.find(t=>t.way.id===id),cars=g.cars.filter(c=>c.driver==="npc").slice(0,3);g.actors=[];g.cars=cars;cars.forEach((c,i)=>{c.id="qxx"+i;c.model=["sedan","van","pickup"][i];g.place(c,t,200-i*11,1)});
+    const g=new Game(city),h=g.hero,t=city.tracks.find(t=>t.way.id===id),cars=g.cars.filter(c=>c.driver==="npc").slice(0,3);g.actors=[];g.cars=cars;cars.forEach((c,i)=>{c.id="qxx"+i;c.model=["sedan","van","pickup"][i];g.place(c,t,125-i*11,1)});
     const a=cars[0],s=Math.sin(a.yaw),c=Math.cos(a.yaw),x=a.x+s*40,z=a.z+c*40;const b=g.car("block","sedan",x,z,a.yaw,"#fff");if(!g.cars.includes(b))g.cars.push(b);Object.assign(h,{x:x+c*12,z:z-s*12,y:a.y});let past=99;
     for(let i=0;i<20*60&&past>90;i++)step(g,{},()=>{if((a.x-x)*s+(a.z-z)*c>6)past=i/60});
     assert.ok(past<15,id+" stays blocked for "+past+" s");
@@ -87,7 +87,7 @@ test("the reset button does nothing on foot, and puts a car on its lane with nob
   const g=new Game(city),h=g.hero;for(let i=0;i<60;i++)step(g);const at=[h.x,h.z];step(g,{reset:true});assert.ok(Math.hypot(h.x-at[0],h.z-at[1])<.3,"he was moved on foot");
   const rng=random(5),c=g.car("me","sedan",28,-200,0,"#fff");if(!g.cars.includes(c))g.cars.push(c);for(let i=0;i<300;i++)step(g);g.enter(c);let near=0;
   for(let k=0;k<20;k++){
-    const x=-300+rng()*560,z=-450+rng()*900;Object.assign(c,{x,z,y:g.world.floor(x,z,30),vx:0,vz:0,vy:0,ground:true,yaw:rng()*6});Object.assign(h,{x,z,y:c.y});for(let i=0;i<120;i++)step(g);if(!g.riding)g.enter(c);g.reset();
+    const x=-300+rng()*560,z=-450+rng()*900;Object.assign(c,{x,z,y:g.world.floor(x,z,30),vx:0,vz:0,vy:0,ground:true,yaw:rng()*6});Object.assign(h,{x,z,y:c.y});for(let i=0;i<120;i++)step(g);if(!g.riding)g.enter(c);g.reset();g.reset();
     const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),road=city.tracks.filter(t=>t.way.kind!=="track").map(t=>({t,...nearestAlong(t,c)})).sort((a,b)=>a.d-b.d)[0];assert.ok(road.d<road.t.way.width/2,"beside the road");
     if(g.cars.some(o=>{const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz;return o!==c&&o.driver&&f>-25&&f<0&&Math.abs(dx*fz-dz*fx)<2.4&&o.vx*fx+o.vz*fz>2}))near++;
   }

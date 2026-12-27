@@ -152,6 +152,8 @@ export function heights(tracks:Track[]){
 }
 
 // Where two straight streets meet. An arm points away from the middle; cars come in along its positive side.
+// 0 red, 1 amber, 2 green. The two streets of a junction take turns, with a moment in between when nobody goes.
+export const phases=26,phase=(time:number,axis:0|1)=>{const t=(time+axis*phases/2)%phases;return t<10?2:t<12?1:0};
 export type Arm={yaw:number;half:number;gap:number;walk:number;t:Track};
 export type Junction=Point&{hv:number;hh:number;wv:number;wh:number;arms:Arm[]};
 export const straight=(t:Track)=>(t.way.kind==="street"||t.way.kind==="strip")&&t.y.every(y=>Math.abs(y-street)<.01);

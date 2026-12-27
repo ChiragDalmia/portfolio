@@ -26,11 +26,11 @@ export type Sheet={W:number;H:number;u:number;title?:[number,number];word:number
 const sheets:Record<"desk"|"tall"|"wide",Sheet>={
   desk:{W:1536,H:1280,u:1,title:[1410,96],word:21,box:i=>({x:1410,y:184+i*112,r:40})},
   tall:{W:1300,H:1812,u:1.72,word:44,box:i=>({x:156+i%5*247,y:i<5?1346:1612,r:92})},
-  wide:{W:1950,H:1280,u:1.8,title:[1596,76],word:40,box:i=>({x:i%2?1770:1422,y:216+Math.floor(i/2)*212,r:80})},
+  wide:{W:1950,H:1280,u:1.8,title:[1596,52],word:50,box:i=>({x:i%2?1770:1422,y:180+Math.floor(i/2)*232,r:94})},
 };
 // A folded paper map, held up in both hands. Tap it and the pin goes in.
 export class Chart {
-  scene=new T.Scene();node=new T.Group();mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;base?:HTMLCanvasElement;c?:HTMLCanvasElement;t!:T.CanvasTexture;s:Sheet=sheets.desk;small:boolean;works:{title:string;x:number;z:number}[];best:Partial<Record<string,number>>={};printer?:typeof import("./survey");asked=false;up=0;open=false;led=false;away=false;order=order;names:Name[]=[];laid="";pin?:Pin;cursor={x:645,y:640};drawn=-1;stamps:Stamps;box=new T.Vector4();over?:Stamp;plan:Plan;
+  scene=new T.Scene();node=new T.Group();mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>;base?:HTMLCanvasElement;c?:HTMLCanvasElement;t!:T.CanvasTexture;s:Sheet=sheets.desk;small:boolean;works:{title:string;x:number;z:number}[];best:Partial<Record<string,number>>={};printer?:typeof import("./survey");asked=false;up=0;open=false;led=false;away=false;zoom=1;shift={x:0,y:0};order=order;names:Name[]=[];laid="";pin?:Pin;cursor={x:645,y:640};drawn=-1;stamps:Stamps;box=new T.Vector4();over?:Stamp;plan:Plan;
   constructor(light:Light,plan:Plan,stamps:Stamps,works:{title:string;x:number;z:number}[],small:boolean){
     this.stamps=stamps;this.plan=plan;this.works=works;this.small=small;
     const g=new T.PlaneGeometry(1,1,24,16);
@@ -62,6 +62,10 @@ export class Chart {
   show(glass:boolean){this.order=glass?order:order.filter(id=>id!=="hand")}
   // Screen position, both axes from -1 to 1, to a point on the sheet.
   aim(nx:number,ny:number){this.led=false;const b=this.box,x=(nx-b.x)/b.z,y=(b.y-ny)/b.w;this.away=Math.abs(x-.5)>.53||Math.abs(y-.5)>.53;this.cursor={x:clamp(x)*this.s.W,y:clamp(y)*this.s.H};this.feel()}
+  // Two fingers spread the paper, and one then moves it about. The edges never come away from where they were.
+  spread(dx:number,dy:number,by=1,nx=0,ny=0){
+    const {shift:s,box:b,zoom}=this,z=this.zoom=clamp(zoom*by,1,3),k=z/zoom-1,cx=b.x+b.z/2,cy=b.y-b.w/2,far=1-1/z;s.x=clamp(s.x+dx+(cx-nx)*k,-b.z/zoom*z*far/2,b.z/zoom*z*far/2);s.y=clamp(s.y+dy+(cy-ny)*k,-b.w/zoom*z*far/2,b.w/zoom*z*far/2);this.over=undefined;
+  }
   // The cursor stops at the last row of stamps, so running along the edge meets every one.
   nudge(x:number,y:number){this.led=true;const {W,H,box}=this.s,end=box(this.order.length-1);this.away=false;this.cursor.x=clamp(this.cursor.x+x,20,Math.min(W-20,end.x));this.cursor.y=clamp(this.cursor.y+y,20,Math.max(end.y,Math.min(H-20,1224)));this.feel()}
   turn(n:number){const {order}=this,at=this.over?order.indexOf(this.over)+n:n>0?0:-1,{x,y}=this.s.box((at+order.length)%order.length);this.away=false;this.cursor={x,y};this.feel()}
@@ -75,10 +79,10 @@ export class Chart {
     this.pin=this.place(p,x,y)??{...p,name:"Your pin"};return "pin";
   }
   update(game:Game,goal:Point|undefined,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean){
-    this.up=calm?+this.open:clamp(this.up+(this.open?dt*5.2:-dt*6.5));this.node.visible=this.up>.002;if(!this.node.visible){this.drawn=-1;return}
+    this.up=calm?+this.open:clamp(this.up+(this.open?dt*5.2:-dt*6.5));this.node.visible=this.up>.002;if(!this.node.visible){this.drawn=-1;this.zoom=1;this.shift.x=this.shift.y=0;return}
     this.fit(eye.aspect);const {W,H}=this.s,u=1-(1-this.up)**3,z=1.5,tall=Math.tan(eye.fov*Math.PI/360)*z*2,wide=tall*eye.aspect,size=Math.min(tall*.93,wide*.96*H/W);
-    v.set(0,-(1-u)*tall*1.05,-z).applyMatrix4(eye.matrixWorld);this.node.position.copy(v);this.node.quaternion.copy(eye.quaternion).multiply(q.setFromAxisAngle(axis,-(1-u)*.9));this.node.scale.set(size*W/H,size,size);
-    this.mesh.material.uniforms.fold.value=1-u;const sy=size/tall,sx=size*W/H/wide;this.box.set(-sx,sy,sx*2,sy*2);
+    const Z=this.zoom,sy=size/tall*Z,sx=size*W/H/wide*Z,ox=this.shift.x-(this.s===sheets.wide?Math.max(0,1-sx/Z)*.55:0),oy=this.shift.y;v.set(ox*wide/2,oy*tall/2-(1-u)*tall*1.05,-z).applyMatrix4(eye.matrixWorld);this.node.position.copy(v);this.node.quaternion.copy(eye.quaternion).multiply(q.setFromAxisAngle(axis,-(1-u)*.9));this.node.scale.set(size*W/H*Z,size*Z,size*Z);
+    this.mesh.material.uniforms.fold.value=1-u;this.box.set(ox-sx,oy+sy,sx*2,sy*2);
     if(time-this.drawn>.033||this.drawn<0){this.drawn=time;this.printer?.paint(this,game,goal,time)}
   }
   dispose(){this.mesh.geometry.dispose();this.mesh.material.dispose();this.t?.dispose()}

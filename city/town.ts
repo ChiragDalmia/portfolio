@@ -162,7 +162,7 @@ export class Town {
     // Nobody strolls across the lane while somebody bowls on it.
     for(const a of this.game.actors)if(Math.abs(a.x-line.x)<3.4&&a.z<line.z+7&&a.z>line.z-back-9){a.goal=undefined;a.x+=(a.x<line.x?-1:1)*dt*5}
     const b=this.bowl!,g=this.game,h=g.hero,was=b.phase,frame=b.frame,rolls=b.rolls[frame].length,out=cmd.jump&&!this.held;this.held=cmd.jump;if(out){this.bowl=h.clip=undefined;this.show();this.note=undefined;return}
-    b.step(dt,cmd);if(was==="power"&&b.phase==="roll")g.emit("swing",h,.8);h.clip=b.arm===undefined?undefined:"bowl";for(const f of b.hits)g.emit("break",{x:line.x+b.x,y:h.y+.5,z:line.z-b.z},f,"pin");
+    b.step(dt,cmd);if(was==="power"&&b.phase==="roll"){g.emit("swing",h,.8);this.note=undefined}h.clip=b.arm===undefined?undefined:"bowl";for(const f of b.hits)g.emit("break",{x:line.x+b.x,y:h.y+.5,z:line.z-b.z},f,"pin");
     if(b.rolls[frame].length>rolls){g.emit(b.note==="GUTTER"?"shut":"coin",h,.4);if(b.note==="STRIKE"||b.note==="SPARE"){g.emit("cheer",h,1);g.crowd.witness("cheer",h.x,h.z,40,3)}if(b.phase!=="over")this.tell(b.note==="STRIKE"?"Strike!":b.note==="SPARE"?"Spare!":b.note==="GUTTER"?"Gutter. It happens.":b.note==="0"?"Not one. Rude.":b.note+(b.note==="1"?" pin down.":" pins down."))}
     this.show();
     if(b.phase==="over"&&was!=="over"){

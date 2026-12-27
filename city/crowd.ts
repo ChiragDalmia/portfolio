@@ -27,6 +27,8 @@ export class Crowd {
   // Small talk waits its turn. A yelp never does.
   react(a:Actor,mood:Mood,yelp=true){const g=this.game,own=words.leads[a.id]?.[mood];if(a.id.startsWith("officer")||!yelp&&(this.talking>2||g.time<a.hush))return;this.speak(a,own?this.word(own):this.line(a.kind,mood))}
   pose(a:Actor,state:Actor["state"],seconds:number){a.state=state;a.until=this.game.time+seconds;a.goal=undefined}
+  // He has his breath back.
+  winded(after:number){this.later.push({t:this.game.time+after,a:this.game.zip,text:this.word(words.fine)})}
   fell(a:Actor,seconds:number){a.state="down";a.until=this.game.time+seconds;a.spin=5+this.game.rng()*5}
   temper(a:Actor){
     if(a.state==="follow"||a.fixed)return;const r=tempers[a.kind]?.react??"flee";
@@ -57,6 +59,10 @@ export class Crowd {
       if(d<r){const again=a.state==="flee"&&a.fear;a.role=a.look=a.pal=undefined;this.pose(a,"flee",seconds+a.roll*2);a.fear={x,z};a.walk=a.walk||14;if(!again&&loud++<3)this.later.push({t:g.time+.1+loud*.3,a,text:this.word(words.help)})}
       else if(a.state!=="flee"&&a.state!=="film")this.pose(a,"film",5+a.roll*3);
     }
+  }
+  // Whoever was lying on a sunbed that is run over goes with it.
+  topple(p:Prop,vx:number,vz:number){
+    const g=this.game,id=bed(p);if(!id||!this.sunny||g.world.wet>=.2||this.up.has(p))return;this.up.add(p);const a=g.person(id,"","bather",p.x,p.z,p.yaw,14,p.y+.35);g.actors.push(a);this.bowl(a,vx,vz,!!g.riding);this.scare(p.x,p.z,9);
   }
   // Somebody goes flying. Every head turns, whoever is close steps back, and one or two come over to ask.
   gather(force:number){
@@ -121,6 +127,8 @@ export class Crowd {
         if(g.time>a.until||d>24||c)a.state="stroll";
       }
       else if(a.state==="follow"&&a.goal){tx=a.goal.x-a.x;tz=a.goal.z-a.z;pace=Math.hypot(tx,tz)>1.2?a.pace:0;face=!pace}
+      // At the kerb until the cars stand still, then straight over.
+      else if(a.state==="stroll"&&a.cross){tx=a.cross.x-a.x;tz=a.cross.z-a.z;pace=Math.hypot(tx,tz)>.4?Math.max(a.pace,a.cross.on?1.9:0):0;if(!pace)a.look=a.cross.look;face=false}
       else if(a.state==="stroll"&&!a.fixed){
         if(a.pal&&(a.stay||a.pal.stay||a.pal.state==="down"||a.pal.state==="flee"||Math.hypot(a.pal.x-a.x,a.pal.z-a.z)>14))a.pal=undefined;
         if(a.pal){

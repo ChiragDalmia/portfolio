@@ -27,11 +27,11 @@ export class Coach {
     const last=this.lasting(town,hands,Math.max(push,cmd.power??0)>.3);if(last)return this.keep(last[0],last[1]);
     const free=!m.now&&!town.jobs.now;
     const lessons:Lesson[]=[
-      {id:"leap",when:h.state==="swim"&&g.ledge()!==undefined,after:.4,key:"hop",text:"Climb out of the water",touch:"Tap Jump to climb out of the water",urgent:true},
+      {id:"leap",when:h.state==="swim"&&g.ledge()!==undefined,after:.4,key:"hop",text:"Climb out of the water",touch:"Tap Climb to get out of the water",urgent:true},
       {id:"run",when:!c&&!town.room&&h.state==="foot"&&h.ground&&push>.5,after:4,key:"run",text:"Hold to run",touch:"Push further to run"},
       {id:"boost",when:!!c&&kind!=="plane"&&push>.5&&v>6&&v<specs[c.model].top*.6,after:2.6,key:"run",text:"Hold for full speed",touch:"Push further for full speed"},
       // One key does one thing: while E has an offer up, it is not the one that gets him out.
-      {id:"off",when:free&&!!c&&!g.prompt&&kind!=="plane"&&!m.chasers.length&&v<2,after:2.4,key:"hop",text:"Get out, moving or not",touch:"Get out works moving or not"},
+      {id:"off",when:free&&!!c&&!g.prompt&&kind!=="plane"&&!m.chasers.length&&v<2,after:2.4,key:"hop",text:kind==="bike"?"Get off, moving or not":"Get out, moving or not",touch:kind==="bike"?"Get off works moving or not":"Get out works moving or not"},
       {id:"climb",when:kind==="plane"&&!c!.ground,after:1.5,key:hands.invert?"up":"down",text:"Pull back to climb. Bank, then pull, to turn",touch:"Pull "+(hands.invert?"up":"down")+" to climb. Bank, then pull, to turn"},
       {id:"lever",when:kind==="plane"&&!c!.ground&&!hands.touch,after:16,key:"run slow",text:"Throttle up and down"},
       {id:"drift",when:(kind==="car"||kind==="bike")&&Math.abs(cmd.x)>.6&&v>24&&known.has("boost"),after:.4,key:"act",text:"Hold to drift, let go for a boost"},

@@ -144,7 +144,7 @@ export class Missions {
 
   // One begins, from the top or from the last place he can be put back to.
   start(m:Mission,from=0,again=false){
-    const t=this.town,g=this.game;this.queue=[];this.release();this.lost=undefined;this.now=m;this.near=m;this.led=false;this.n={};this.step=from;t.games.halt();t.games.calm=false;t.games.due=0;
+    const t=this.town,g=this.game;this.queue=[];t.note=undefined;this.release();this.lost=undefined;this.now=m;this.near=m;this.led=false;this.n={};this.step=from;t.games.halt();t.games.calm=false;t.games.due=0;
     if(again){const back=m.steps[from].again;if(back)back(this,g);else{const [x,z,yaw,y]=m.at;if(g.riding)g.leave();Object.assign(g.hero,{x,z,yaw,y:y??g.world.floor(x,z,g.world.land(x,z)+1.4),vx:0,vy:0,vz:0,state:"foot",ground:true,stun:0,air:0})}}
     g.emit("start",g.hero,.7,again?"retry":"mission");this.begin();
   }

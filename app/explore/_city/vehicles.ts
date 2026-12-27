@@ -132,7 +132,7 @@ export class Vehicles {
     s.gone=cut?+within:clamp(s.gone+(within?1:-1)*this.wall/.16);
     Object.assign(frame,{steer,mount:s.gone>.5?undefined:mount,near:d,lost:c.wing?.dead?c.wing.lost:0,pivot:undefined,turn:undefined});
     // Only the door on his side swings, and it follows him in and out.
-    const rode=!!c.driver||own;s.rode??=rode;if(rode!==s.rode){if(s.live&&d<40)s.ajar=.62;s.rode=rode}s.ajar=Math.max(0,s.ajar-dt);const board=game.hero.board,by=board?.car===c.id?board.out?clamp(Math.min(board.t/.25,(1-board.t)/.38)):clamp(Math.min((board.t-(mount?.door?.2:.12))/(mount?.door?.14:.23),(1-board.t)/.2)):undefined,wide=by??(s.ajar>.12?1:0),swing=Math.min(1,dt*(by!==undefined?30:s.ajar>.12?14:10));
+    const rode=!!c.driver||own;s.rode??=rode;if(rode!==s.rode){if(s.live&&d<40)s.ajar=.62;s.rode=rode}s.ajar=Math.max(0,s.ajar-dt);const board=game.hero.board?.car===c.id?game.hero.board:c.board,by=board?.car===c.id?board.out?clamp(Math.min(board.t/.25,(1-board.t)/.38)):clamp(Math.min((board.t-(mount?.door?.2:.12))/(mount?.door?.14:.23),(1-board.t)/.2)):undefined,wide=by??(s.ajar>.12?1:0),swing=Math.min(1,dt*(by!==undefined?30:s.ajar>.12?14:10));
     if(board?.car===c.id&&board.side<0){s.other+=(wide-s.other)*swing;s.door-=s.door*swing}else{s.door+=(wide-s.door)*swing;s.other-=s.other*Math.min(1,dt*10)}frame.door=(board?.car===c.id&&board.side<0?s.other:s.door)*1.05;
     if(this.used>=this.rows)return;const kind=this.kind(c.model),l=this.pick(kind,fine,time,own?0:d);if(!l)return;
     // One degree of detail melts into the next, by the clock on the wall: a slow phone must not stretch it. After a leap of the lens there is nothing to melt from.

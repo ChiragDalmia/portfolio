@@ -106,7 +106,7 @@ test("a click looks or punches, and never goes through a door or takes a job",()
 test("Skeet waits where he can be seen, the words hold still, and the bar starts empty",()=>{
   const h=open("sprint");h.take();const {b,m,g}=h,said=[];h.b.watch.push(()=>{const t=h.town.todo;if(said.at(-1)!==t)said.push(t)});plays.sprint(h);
   const s=said.filter(Boolean);assert.deepEqual(s.map(t=>s.indexOf(t)).filter((n,i)=>n!==i&&i<3),[]);assert.equal(new Set(s).size,s.length,"the words went back and forth: "+s.join(" / "));assert.ok(s.some(t=>/go/i.test(t)&&!/Line up/.test(t)),"no word for the countdown");
-  const again=open("sprint");again.take();const c=again.g.vehicle("skeet-car"),to=again.m.go("sprint-loan");assert.ok(c.z>-478+5&&Math.abs(c.x-24)<6,"he is out of the picture at "+c.x+", "+c.z);void to;
+  const again=open("sprint"),her=again.m.who("skeet"),c=again.g.vehicle("skeet-car"),to=again.m.go("sprint-loan");let from={x:her.x,z:her.z},far=0,sat=0;again.b.watch.push(()=>{if(!sat)far=Math.max(far,gap(her,from));from={x:her.x,z:her.z};if(c.board)sat=1});again.take();const at={x:c.x,z:c.z};again.b.wait(12);assert.ok(sat&&far<.2,"Skeet got to his car in a jump of "+far);assert.equal(c.driver,"skeet");assert.ok(gap(c,at)>8,"he never pulled out");assert.ok(c.z>-478+5&&Math.abs(c.x-24)<6,"he is out of the picture at "+c.x+", "+c.z);void to;
   again.b.board("sprint-loan");again.b.wait(.1);again.m.step=1;again.m.n.s=0;const r=again.g.riding;Object.assign(r,{x:24,z:-478});Object.assign(again.g.hero,{x:24,z:-478});assert.ok(again.m.marker.done<.01,"the bar begins at "+again.m.marker.done);void b;void m;void g;
 });
 test("the eyes open as soon as somebody says hang back",()=>{

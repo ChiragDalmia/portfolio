@@ -6,7 +6,7 @@ import type { Go } from "./hud";
 export type Hand="keys"|"pad"|"touch";
 type Host={
   settings:()=>Settings;live:()=>boolean;riding:()=>string|undefined;offered:()=>boolean;view:()=>number;reading:()=>boolean;panel:()=>boolean;menu:(go:Go)=>void;
-  look:(x:number,y:number)=>void;map:(on?:boolean)=>void;job:()=>void;aim:(x:number,y:number)=>void;nudge:(x:number,y:number)=>void;turn:(n:number)=>void;off:()=>boolean;press:()=>void;wake:()=>void;
+  look:(x:number,y:number)=>void;map:(on?:boolean)=>void;job:()=>void;aim:(x:number,y:number)=>void;nudge:(x:number,y:number)=>void;spread:(dx:number,dy:number,by?:number,x?:number,y?:number)=>boolean;turn:(n:number)=>void;off:()=>boolean;press:()=>void;wake:()=>void;
   // The next station on the car radio.
   tune:()=>void;
 };
@@ -20,7 +20,7 @@ const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&!!t.closest('input,
 export class Controls {
   el:HTMLCanvasElement;host:Host;using:Hand=matchMedia("(pointer: coarse)").matches?"touch":"keys";
   down=new Set<string>();fingers=new Map<number,Finger>();pad=new Set<number>();buttons:number[]=[];stick:{x:number;y:number;run:boolean;push?:boolean}={x:0,y:0,run:false};axes=[0,0,0,0];controller?:number;
-  taps=new Set<string>();stale=true;rode?:string;latch=false;pressed=false;way:"act"|"jump"|"drift"="act";spent=new Set<number>();tilt=-1;took=false;lean=[0,0];wing:{yaw:number;throttle?:number}={yaw:0};paper?:{id:number;x:number;y:number};buzzed=0;power=0;letters?:Map<string,string>;drag?:{x:number;y:number};asked=false;off=new AbortController();
+  taps=new Set<string>();stale=true;rode?:string;latch=false;pressed=false;way:"act"|"jump"|"drift"="act";spent=new Set<number>();tilt=-1;took=false;lean=[0,0];wing:{yaw:number;throttle?:number}={yaw:0};paper?:{id:number;x:number;y:number};papers=new Map<number,readonly [number,number]>();buzzed=0;power=0;letters?:Map<string,string>;drag?:{x:number;y:number};asked=false;off=new AbortController();
   constructor(el:HTMLCanvasElement,host:Host){
     this.el=el;this.host=host;const o={signal:this.off.signal};
     addEventListener("keydown",this.key,o);addEventListener("keyup",this.up,o);addEventListener("blur",this.clear,o);
@@ -75,7 +75,7 @@ export class Controls {
     if(e.pointerType==="touch"){
       e.preventDefault();this.using="touch";
       // Paper answers when the finger lifts. A touch beside it puts the map away and walks on.
-      if(live&&this.host.reading()){this.host.aim(...this.at(e));if(!this.host.off()){this.paper=this.paper?{...this.paper,x:1e9}:{id:e.pointerId,x:e.clientX,y:e.clientY};return}this.host.map(false);this.rest(e);return}
+      if(live&&this.host.reading()){this.host.aim(...this.at(e));if(!this.host.off()){this.paper=this.paper?{...this.paper,x:1e9}:{id:e.pointerId,x:e.clientX,y:e.clientY};this.papers.set(e.pointerId,this.at(e));return}this.host.map(false);this.rest(e);return}
       this.rest(e);return;
     }
     if(!live)return;this.using="keys";
@@ -87,7 +87,12 @@ export class Controls {
   move=(e:PointerEvent)=>{
     const s=this.host.settings(),flip=s.invert?-1:1;
     if(e.pointerType==="touch"){
-      if(this.paper?.id===e.pointerId){this.host.aim(...this.at(e));return}
+      const from=this.papers.get(e.pointerId);
+      if(from){
+        // One finger moves a sheet that has been spread, or points. Two spread it.
+        const to=this.at(e),other=[...this.papers].find(([id])=>id!==e.pointerId)?.[1],w=this.el.clientWidth,h=this.el.clientHeight,far=(a:readonly number[],b:readonly number[])=>Math.max(24,Math.hypot((a[0]-b[0])*w,(a[1]-b[1])*h));this.papers.set(e.pointerId,to);
+        if(other)this.host.spread((to[0]-from[0])/2,(to[1]-from[1])/2,far(to,other)/far(from,other),(to[0]+other[0])/2,(to[1]+other[1])/2);else if(!this.host.spread(to[0]-from[0],to[1]-from[1]))this.host.aim(...to);return;
+      }
       const f=this.fingers.get(e.pointerId);if(!f){if(e.target===this.el&&!this.host.reading()&&!this.host.panel())this.rest(e);return}if(f.turned){f.x0+=e.clientX-f.x;f.y0+=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;f.turned=false}const dx=e.clientX-f.x,dy=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;f.far=Math.max(f.far,Math.hypot(e.clientX-f.x0,e.clientY-f.y0));
       if(f.side==="look"){if(f.far>9)this.host.look(-dx*.0062*s.look,dy*.0042*s.look*flip);return}
       // The stick floats under the thumb and follows it past the rim.
@@ -99,14 +104,15 @@ export class Controls {
     else if(this.drag&&e.buttons){this.host.look(-(e.clientX-this.drag.x)*.0046*s.look,(e.clientY-this.drag.y)*.0034*s.look*flip);this.drag={x:e.clientX,y:e.clientY}}
   };
   lift=(e:PointerEvent)=>{
+    this.papers.delete(e.pointerId);
     // On a phone sound may only start as a finger lifts.
     if(this.host.live())this.host.wake();this.drag=undefined;const paper=this.paper;
     // Only a tap marks the paper. A drag or a pinch is somebody looking around.
     if(paper?.id===e.pointerId){this.paper=undefined;if(this.host.live()&&this.host.reading()&&Math.hypot(e.clientX-paper.x,e.clientY-paper.y)<14){this.host.aim(...this.at(e));this.host.press()}return}
     const f=this.fingers.get(e.pointerId);if(!f)return;this.fingers.delete(e.pointerId);if(f.side==="move")this.stick={x:0,y:0,run:false};
   };
-  get thumb(){const f=[...this.fingers.values()].find(f=>f.side==="move");if(!f||f.turned)return;const {x,y,run}=this.stick;return {x:f.x0,y:f.y0,dx:x*52,dy:-y*52,run}}
-  cancel=(e:PointerEvent)=>{if(this.paper?.id===e.pointerId)this.paper=undefined;const f=this.fingers.get(e.pointerId);this.fingers.delete(e.pointerId);if(f?.side==="move")this.stick={x:0,y:0,run:false}};
+  get thumb(){const f=[...this.fingers.values()].find(f=>f.side==="move");if(!f)return;const {x,y,run}=this.stick;return {x:f.x0,y:f.y0,dx:x*52,dy:-y*52,run}}
+  cancel=(e:PointerEvent)=>{this.papers.delete(e.pointerId);if(this.paper?.id===e.pointerId)this.paper=undefined;const f=this.fingers.get(e.pointerId);this.fingers.delete(e.pointerId);if(f?.side==="move")this.stick={x:0,y:0,run:false}};
   poll(dt:number){
     if(this.host.reading()){const on=(k:string)=>+this.down.has("point:"+k),x=on("right")-on("left"),y=on("down")-on("up");if(x||y)this.host.nudge(x*660*dt,y*660*dt)}
     let list:(Gamepad|null)[]=[];try{list=navigator.getGamepads?[...navigator.getGamepads()]:[]}catch{}

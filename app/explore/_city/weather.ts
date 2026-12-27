@@ -6,7 +6,7 @@ import { clamp,mix,smooth } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
 import { finish } from "./engine";
 import { soak } from "./facade";
-import { phase } from "./scenery";
+import { phase } from "../../../city/land";
 import type { Scene } from "./scene";
 import { BEAMS } from "./daylight";
 import { common } from "./shading";
@@ -207,7 +207,7 @@ export class Weather {
     // Lamps and signs, nearest first, then the eight nearest cars.
     this.n=0;const air=clamp(fog+rain*.4),dark=smooth(night/.35);
     if(out&&dark>.01){
-      const reach=small?60:85,time=scene.time;this.watch(x,y,z,reach,dt);
+      const reach=small?60:85,time=game.time;this.watch(x,y,z,reach,dt);
       for(const [c,d] of game.cars.filter(c=>(c.driver||c.id===game.hero.ride)&&!c.sunk&&/car|bike/.test(specs[c.model].kind)).map(c=>[c,Math.hypot(c.x-x,c.z-z)] as const).filter(([c,d])=>d<100&&((c.x-x)*look.x+(c.z-z)*look.z>-14)).sort((a,b)=>a[1]-b[1]).slice(0,small?5:8))this.car(c,c.id===game.hero.ride,dark,d,game.world.floor(c.x,c.z,c.y+.5,0));
       // The shine lies on the road in front of the lens, also when the lamp stands on something higher.
       const road=wet>.02?game.world.floor(x,z,y,0):0;

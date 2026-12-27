@@ -3,8 +3,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Game,idle } from "../city/game.ts";
 import { along,nearestAlong,shore } from "../city/land.ts";
+import { bed } from "../city/crowd.ts";
 import { plan } from "../city/plan.ts";
-import { body,ride,specs,speed } from "../city/ride.ts";
+import { body,ride,specs,speed,wedged } from "../city/ride.ts";
 import { Town } from "../city/town.ts";
 import { World } from "../city/world.ts";
 
@@ -45,13 +46,14 @@ test("the legs of the pier stop a boat, and the way out between them is open",()
   assert.ok(city.blocks.filter(p=>p.w===.56&&p.d===.56&&p.base===-6).length>60);
 });
 test("Reset puts wheels on the road, in lane, along it, with clear road ahead and towards the job",()=>{
-  for(const [x,z] of [[17,-8],[40,60],[-60,-200],[-150,120],[20,300],[60,-420],[-300,40]])for(const to of [undefined,{x:28,z:-480},{x:28,z:470}])for(const model of ["moto","sedan"]){
-    const {g,h,c}=start(model,x,z,1);g.aim=to;const from=Math.hypot(x-(to?.x??x),z-(to?.z??z));g.reset();const at=`${model} from ${x},${z}${to?" for "+to.z:""}: ${c.x.toFixed()},${c.z.toFixed()}`;
+  let eased=0;for(const [x,z] of [[17,-8],[40,60],[-60,-200],[-150,120],[20,300],[60,-420],[-300,40]])for(const to of [undefined,{x:28,z:-480},{x:28,z:470}])for(const model of ["moto","sedan"]){
+    const {g,h,c}=start(model,x,z,1);g.aim=to;const from=Math.hypot(x-(to?.x??x),z-(to?.z??z));g.reset();if(!to){if(Math.hypot(c.x-x,c.z-z)<10&&!wedged(c,g.world)){eased++;g.reset()}}const at=`${model} from ${x},${z}${to?" for "+to.z:""}: ${c.x.toFixed()},${c.z.toFixed()}`;
     const p=city.tracks.filter(t=>t.way.traffic||t.way.kind==="hill").map(t=>({t,n:nearestAlong(t,c)})).filter(o=>o.n.d<o.t.way.width/2-.8).map(o=>along(o.t,o.n.s)).find(p=>Math.abs(Math.sin(p.yaw-c.yaw))<.2);assert.ok(p,at+" is on no road that goes its way");
     assert.ok(Math.hypot(c.x-x,c.z-z)<150,at+" is far away");
     if(to&&from>150){const lead=(to.x-c.x)*Math.sin(c.yaw)+(to.z-c.z)*Math.cos(c.yaw);assert.ok(Math.hypot(c.x-to.x,c.z-to.z)<from+25,at+" is farther from the job");if(Math.abs(Math.cos(p.yaw))>.7)assert.ok(lead>0,at+" looks away from it")}
     h.board=undefined;let hit=0;for(let i=0;i<100;i++){g.events.length=0;g.step(dt,{...idle,y:1,view:c.yaw});hit=Math.max(hit,...g.events.filter(e=>e.kind==="crash").map(e=>e.force),0)}assert.ok(hit<.05,`${at} runs into something`);
   }
+  assert.ok(eased>3,"a reset with nowhere to be took him across town");
 });
 test("no car comes to rest on somebody who lies in the road",()=>{
   for(const model of ["taxi","wagon","van"]){
@@ -79,4 +81,12 @@ test("the wind at the edge is said out loud before it holds the plane",()=>{
   const town=new Town(city),g=town.game,c=g.vehicle("trainer-plane"),said=[];g.enter(c);g.hero.board=undefined;Object.assign(c,{x:440,z:-200,y:120,yaw:Math.PI/2,ground:false,vx:55,vz:0,wing:{throttle:1,p:0,q:0,stall:0,low:0,right:0}});
   const tell=town.tell.bind(town);town.tell=(...a)=>{said.push([a.find(s=>typeof s==="string"),c.x]);return tell(...a)};for(let i=0;i<60*14;i++)town.step(dt,{...idle,power:1});
   const word=said.find(s=>/wind/i.test(s[0]));assert.ok(word,"nothing is said");assert.ok(word[1]<c.x&&Math.abs(c.yaw-Math.PI/2)<.02);
+});
+test("whoever lies on a sunbed that is run over goes flying with it, and nobody is gone from one moment to the next",()=>{
+  const {g,c}=start("buggy",90,-320,0),p=g.plan.props.filter(bed).sort((a,b)=>Math.hypot(a.x-95,a.z+318)-Math.hypot(b.x-95,b.z+318))[0];g.crowd.sunny=true;Object.assign(c,{x:p.x-6,z:p.z,yaw:Math.PI/2,vx:14,vz:0,y:p.y});
+  for(let i=0;i<60&&!g.gone.has(p);i++)g.step(dt,{...idle,y:1,view:c.yaw});assert.ok(g.gone.has(p),"the bed still stands");const a=g.actors.find(a=>a.id===bed(p));assert.ok(a&&Math.hypot(a.vx,a.vz)>4&&a.state==="down","nobody flew off it");
+});
+test("a fall from the sky into the sea knocks the breath out of him, and he comes up again",()=>{
+  const {g,h}=start("sedan",28,-300,0);g.leave();Object.assign(h,{x:330,z:-300,y:125,vx:0,vy:0,vz:0,state:"foot",ground:false,board:undefined});for(let i=0;i<600&&h.state!=="swim";i++)g.step(dt,{...idle});
+  assert.equal(h.state,"swim");assert.ok(h.stun>1.5,"it was nothing");const x=h.x;for(let i=0;i<60;i++)g.step(dt,{...idle,y:1,view:Math.PI/2});assert.ok(h.x-x<1.5,"he swam off as if nothing had happened");for(let i=0;i<360;i++)g.step(dt,{...idle,y:1,view:Math.PI/2});assert.ok(h.x-x>3&&h.y>-1.2,"he never came up");
 });

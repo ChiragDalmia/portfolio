@@ -65,12 +65,14 @@
   .p-hud:has(:is(.p-race,.p-wing):not([hidden])) .p-way:not([data-near]) b{display:none}
   .p-hud:has(.p-wing:not([hidden])) .p-left{grid-template-columns:minmax(0,max-content)}
   .p-hud:has(.p-wing:not([hidden])) .p-air{font-size:.8125em}
-  /* Under the dials it is out of reach of both thumbs. */
-  [data-hand=touch]:has(.p-wing:not([hidden])) .p-left .p-tip{position:absolute;top:calc(3.1em + 8px);left:50%;translate:-50% 0;width:max-content;max-width:min(24em,36vw)}
+  /* Under the job, so the sky ahead of him stays clear. */
+  [data-hand=touch]:has(.p-wing:not([hidden])) .p-left .p-tip{max-width:min(17em,28vw);font-size:.9375em}
   .p-hud[data-lane=true]:not([data-hand=touch]):has(.p-line:not([hidden])) .p-note{bottom:104px}
   /* The card stands beside the lane, so the pins are in the open. */
-  [data-hand=touch][data-lane=true] .p-lane{left:var(--gap);translate:none;width:min(320px,50vw - 60px)}
-  [data-hand=touch][data-lane=true] .p-power{top:calc(var(--top) + 116px);bottom:auto;left:var(--gap);translate:none;width:min(320px,50vw - 60px)}
+  [data-hand=touch][data-lane=true] .p-lane{left:var(--gap);translate:none;width:min(232px,30vw)}
+  [data-hand=touch][data-lane=true] .p-board td{height:26px;font-size:18px}
+  [data-hand=touch][data-lane=true] .p-board .p-sum td{font-size:16px}
+  [data-hand=touch][data-lane=true] .p-power{top:calc(var(--top) + 100px);bottom:auto;left:var(--gap);translate:none;width:min(232px,30vw)}
   [data-hand=touch][data-lane=true] .p-note{top:calc(var(--top) + 56px);bottom:auto;left:auto;right:var(--gap);translate:none;max-width:calc(50vw - 130px)}
   [data-panel=true] .p-lane{left:var(--gap);top:64px;translate:none}
 }

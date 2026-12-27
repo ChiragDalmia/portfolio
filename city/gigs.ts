@@ -1,5 +1,6 @@
 import type { Game } from "./game.ts";
 import { finish,start } from "./games.ts";
+import { beside } from "./jobs.ts";
 import { gigs,residents,type Mission,type Missions,type Place } from "./missions.ts";
 import { abreast,ahead,drive,lap,length,lift,type Line } from "./race.ts";
 import { specs,speed } from "./ride.ts";
@@ -42,12 +43,18 @@ const getaway:Mission={id:"getaway",title:"The getaway",who:"khan",icon:"chase",
   ],
   leave(m,g){for(const c of g.cars)if(c.mate==="khan"){c.mate="";const s=Math.cos(c.yaw),p={x:c.x+s*2.1,z:c.z-Math.sin(c.yaw)*2.1};m.put("khan",p.x,p.z,angle(p,g.hero),"wave")}else if(c.id==="khan-car")c.loan=false;if(m.who("khan").state==="drive")m.put("khan",-118,340,1.6)}};
 
+// Skeet walks to his car, gets in, pulls out from the kerb and stops in front of the line.
+const pull=(m:Missions,g:Game,dt:number)=>{
+  const c=m.go("skeet-car"),a=m.who("skeet"),n=m.n;
+  if(c.driver!=="skeet"){n.walk=(n.walk??0)+dt;if(a.state!=="down")g.usher(a,c,"driver",beside(c,1,.3,.4),2.4,n.walk>12);return false}
+  const to=n.pull?{x:27.6,z:-436}:{x:31.4,z:-448},d=gap(c,to),there=!!n.pull&&d<4;if(d<4)n.pull=1;n.roll=(n.roll??0)+dt;c.goal=c.board||there?{x:c.x+Math.sin(c.yaw)*4,z:c.z+Math.cos(c.yaw)*4,v:0}:{...to,v:6};return there&&speed(c)<.6||n.roll>16;
+};
 const sprint:Mission={id:"sprint",title:"Flat out",who:"skeet",icon:"flag",ask:"Race Skeet down the strip",won:"There was a pebble. A big one. Write that down.",timed:true,pay:250,at:[40.6,-471.4,-1.2],
   text:"Skeet says nobody beats him up Flamingo Drive. First under the far arch wins, and there is road left to stop on.",
   steps:[
-    {todo:m=>m.n.count!==undefined?"Wait for go. Then flat out":wheels(m.game)?"Line up behind Skeet, nose first":"Take the yellow car, or anything quick",goal:m=>wheels(m.game)?grid:m.go("sprint-loan"),
-      begin(m,g){m.lend("sprint-loan");const c=m.lend("skeet-car",0);if(g.hero.ride===c.id)g.leave();g.put(c,27.6,-464,0);c.driver="skeet";m.say("skeet","End to end. I start in front. I always start in front.")},
-      tick(m,g,dt){const h=g.hero,c=wheels(g),near=Math.abs(h.x-grid.x)<3.4&&Math.abs(h.z-grid.z)<7,behind=near&&Math.cos(h.yaw)>.8;const s=m.go("skeet-car");s.goal={x:s.x,z:s.z,v:0};if(!c)return gone(m,"Skeet went to lunch.");if(m.n.count!==undefined||behind&&speed(c)<3)return count(m,"skeet",behind,dt);return quit(m,grid,"You drove off. Skeet says that counts as his win.",dt)}},
+    {todo:m=>m.n.count!==undefined?"Wait for go. Then flat out":wheels(m.game)?"Line up behind Skeet, nose first":"Take the fast orange car, or anything quick",goal:m=>wheels(m.game)?grid:m.go("sprint-loan"),
+      begin(m,g){const sits=m.who("skeet").state==="drive";m.lend("sprint-loan");const c=m.lend("skeet-car",sits?0:26);if(g.hero.ride===c.id)g.leave();if(sits)c.driver="skeet";m.say("skeet","End to end. I start in front. I always start in front.")},
+      tick(m,g,dt){const h=g.hero,c=wheels(g),near=Math.abs(h.x-grid.x)<3.4&&Math.abs(h.z-grid.z)<7,behind=near&&Math.cos(h.yaw)>.8;const ready=pull(m,g,dt);if(!c)return gone(m,"Skeet went to lunch.");if(m.n.count!==undefined||behind&&speed(c)<3&&ready)return count(m,"skeet",behind,dt);return quit(m,grid,"You drove off. Skeet says that counts as his win.",dt)}},
     {todo:"Beat Skeet to the arch up Flamingo Drive",goal:()=>finish,part:m=>(m.game.hero.z-start.z)/long,
       begin(m){m.n.s=0},
       tick(m,g,dt){

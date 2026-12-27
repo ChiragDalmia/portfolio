@@ -191,7 +191,7 @@ export class Crowd {
     const {people}=this,{game}=town,actor=own?game.zip:game.actor(who),id=own?"zip":actor?who:"in:"+c.id+(mate?"2":""),b=own?people.soul("zip","max",.37):this.body(id,actor?.kind??(who in this.clothes!.looks?who:c.model==="taxi"?"tourist":["tourist","foodie","suit","retiree","skater"][hash(c.id)%5]),f.near,time,actor?.name??"",c.x,c.z+(mate?1:0));if(!b||!people.casts.has(b.cast))return;
     b.seen=people.frame;b.age+=dt;
     // He walks to the door before he is in the seat.
-    const on=own&&!game.hero.board?.out?game.hero.board:undefined;
+    const on=own?game.hero.board?.out?undefined:game.hero.board:c.board?.who===who?c.board:undefined;
     // Past the end of the door he waits for it to swing, one hand on its edge, and steps in behind it.
     const door=f.mount?.door,until=door?.44:walkup;if(on&&on.t<until){
       const s=specs[c.model],z=f.mount!.seat[2],stay=door?.24:until,k=clamp(on.t/stay),step=door?clamp((on.t-.34)/.1):0;v.set(on.side*(s.r+(door?.38:.32)),0,door?door[0]-door[1]-.12:z+.1).applyMatrix4(f.at);let dx=v.x-on.x,dz=v.z-on.z,far=hypot(dx,dz),go=far>.25&&k<1?far/(stay*on.last):0;const g=going,home=c.yaw-on.side*.6,face=go?Math.atan2(dx,dz)+wrap(home-Math.atan2(dx,dz))*clamp(k*4-3):home,sx=on.x+dx,sz=on.z+dz;
@@ -200,7 +200,7 @@ export class Crowd {
       people.carry(b,g,dt,time,(x,z,y)=>game.world.floor(x,z,y),true);people.show(b,g.x,g.y,g.z);return;
     }
     people.ride(b,{at:f.at,mount:f.mount!,steer:f.steer,pivot:f.pivot,turn:f.turn,mate,speed:c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),top:specs[c.model].top,bike:specs[c.model].kind==="bike"||c.model==="jetski",pedal:c.model==="bmx",yaw:c.yaw,ground:c.ground,air:c.model==="jetski"?0:c.air,low:c.low?.[+mate]??0,says:!!actor&&actor.said>game.time,calm,rear:c.guest===who&&benches.has(c.model)?.86:0,door:on&&door&&on.side>0&&on.t>.6&&f.door>.02?this.edge(c,f,1,.5,false):undefined},dt,time,f.near<26);
-    b.veil=own?0:1-b.age/.5;people.show(b,b.sx,b.sy,b.sz);
+    b.veil=own||on?0:1-b.age/.5;people.show(b,b.sx,b.sy,b.sz);
   }
   dispose(){this.group.removeFromParent();for(const t of new Set(Object.values(this.things))){t.mesh.geometry.dispose();t.mesh.dispose()}}
 }

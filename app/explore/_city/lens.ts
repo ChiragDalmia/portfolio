@@ -65,11 +65,11 @@ export class Lens {
   walls=new Walls();
   constructor(game:Game){this.yaw=game.hero.yaw;this.snap(game)}
   snap(game:Game){this.still=true;this.update(game,1/60,16/9,false)}
-  look(x:number,y:number){this.yaw=wrap(this.yaw+x);this.pitch=clamp(this.pitch+y,this.air?-1.5:-.42,this.air?1.5:1.05);this.hold=2.2}
+  look(x:number,y:number){this.yaw=wrap(this.yaw+x);this.pitch=clamp(this.pitch+y,this.air?-1.5:-.42,this.air?1.5:1.05);this.hold=2.2;this.turn=undefined}
   hit(force:number){this.shake=Math.min(1,Math.max(this.shake,force))}
   // Bowling is watched from behind the line, and from further down the lane while the ball runs.
   watch(lane:Bowl,game:Game,dt:number,aspect:number,calm:boolean){
-    const tall=aspect<1,on=calm?+(lane.z>1):clamp(lane.z/back),x=line.x+(tall?.42:.75)*(1-on*.6),z=line.z+3.6-on*16.4,fov=tall?46:36,k=this.lane&&this.fov===fov&&!calm?1-Math.exp(-dt*(lane.phase==="aim"?3:7)):1;this.lane=true;this.still=true;
+    const tall=aspect<1,on=calm?+(lane.z>1):clamp(lane.z/back),x=line.x+(tall?.3:.75)*(1-on*.6),far0=tall?5.8:4.1,z=line.z+far0-on*(far0+13.2),fov=tall?46:36,k=this.lane&&this.fov===fov&&!calm?1-Math.exp(-dt*(lane.phase==="aim"?3:7)):1;this.lane=true;this.still=true;
     this.x+=(x-this.x)*k;this.y+=(game.hero.y+1.75-on*.55-this.y)*k;this.z+=(z-this.z)*k;const far=this.z-line.z+back+.3;this.yaw=Math.PI+Math.atan2(this.x-line.x,far);this.pitch=Math.atan2(this.y-game.hero.y-.2,far);this.roll=this.shake=0;this.fov=fov;this.inside=false;
   }
   // How much of the way from one point to another is open.
@@ -97,7 +97,7 @@ export class Lens {
     const h=game.hero,c=game.riding,v=Math.hypot(h.vx,h.vz),kind=c?specs[c.model].kind:"foot",s=c?specs[c.model]:undefined,cut=this.still,pace=calm?.3:clamp(v/(s?.top??11)),down=h.state==="tumble";
     const rise=kind==="foot"?h.state==="swim"?1.7:down?.6:1.52:s!.tall>2.2?s!.tall*.85:kind==="bike"?mix(1.35,1.15,pace):mix(1.45,1.2,pace);
     // Whoever has just got in wants to see what he got into, wherever he was looking before.
-    if(this.rode!==h.ride){this.rode=h.ride;this.hold=this.rear=0;this.turn=undefined;this.due=0}
+    if(this.rode!==h.ride){this.rode=h.ride;this.hold=this.rear=0;this.turn=c?.yaw;this.due=0}
     this.hold=Math.max(0,this.hold-dt);const free=this.hold<=0;
     if(c&&v>2.5&&free){
       // Look where the car is going, not only where it points. Backing out of a gap at a crawl it stays behind, and only a long way at speed turns it round.
@@ -164,7 +164,7 @@ export class Lens {
     }
     // Beside a van or a bus it goes round to where he can be seen, unless he is looking that way himself.
     if(kind==="foot"&&!indoors&&free){
-      const tall=game.cars.filter(e=>specs[e.model].tall>1.9&&Math.hypot(e.x-h.x,e.z-h.z)<9),sees=(yaw:number)=>Math.min(1,...tall.map(e=>this.block(e,h.y,-Math.cos(yaw)*side-Math.sin(yaw)*flat,up,Math.sin(yaw)*side-Math.cos(yaw)*flat)));
+      const tall=game.cars.filter(e=>specs[e.model].tall>1.9&&specs[e.model].kind!=="boat"&&Math.hypot(e.x-h.x,e.z-h.z)<9),sees=(yaw:number)=>Math.min(1,...tall.map(e=>this.block(e,h.y,-Math.cos(yaw)*side-Math.sin(yaw)*flat,up,Math.sin(yaw)*side-Math.cos(yaw)*flat)));
       if(tall.length&&sees(this.yaw)<.75){const best=ways.find(a=>sees(this.yaw+a*1.1)>.85);if(best)this.yaw=wrap(this.yaw+best*1.1*(cut?1:1-Math.exp(-dt*5)))}
     }
     const sx=-Math.cos(this.yaw)*side,sz=Math.sin(this.yaw)*side;

@@ -94,7 +94,9 @@ test("cars knock over clutter, which comes back later",()=>{
 });
 test("traffic keeps moving",()=>{
   const g=new Game(city);run(g,20);const t=g.cars.filter(c=>c.driver==="npc"&&c.track&&Math.hypot(c.x-g.hero.x,c.z-g.hero.z)<240);
-  assert.ok(t.length>4);assert.ok(t.filter(c=>Math.hypot(c.vx,c.vz)>2).length>t.length*.5,`${t.filter(c=>Math.hypot(c.vx,c.vz)>2).length} of ${t.length} moving`);
+  assert.ok(t.length>4);const flow=t.filter(c=>Math.hypot(c.vx,c.vz)>2||c.red).length;assert.ok(flow>t.length*.6,`${flow} of ${t.length} moving, or at a light`);
+  // Nobody stands longer than two turns of the lights.
+  const long=new Map();run(g,150,()=>{for(const c of t){const n=Math.hypot(c.vx,c.vz)<.6&&c.driver==="npc"&&Math.hypot(c.x-g.hero.x,c.z-g.hero.z)<200?(long.get(c.id)??0)+1:0;long.set(c.id,n);assert.ok(n<60*58,`${c.id} is stuck at ${c.x.toFixed()},${c.z.toFixed()}`)}return idle});
 });
 // Dozens of places on the streets and the sand, six seconds in each. Nobody appears or vanishes in plain sight.
 for(const small of [false,true])test(`every street and beach is busy${small?" on a small machine":""}`,()=>{
@@ -107,7 +109,7 @@ for(const small of [false,true])test(`every street and beach is busy${small?" on
       g.step(dt,{...idle,view:Math.sin(i/60)*2});g.events.length=0;
       for(const o of [...g.actors,...g.cars]){const q=was.get(o);if(q&&i>60&&o.state!=="drive"&&Math.hypot(o.x-q[0],o.z-q[1])>5){const to=Math.atan2(o.x-h.x,o.z-h.z)-g.view;assert.ok(Math.cos(to)<.62||g.flow.hidden(o.x,o.z,100),`${o.id} popped up near ${at}`)}was.set(o,[o.x,o.z])}
       if(i<60||i%30)continue;
-      const people=g.actors.filter(a=>a.state!=="drive"&&Math.hypot(a.x-h.x,a.z-h.z)<60).length,moving=g.cars.filter(c=>c.driver&&Math.hypot(c.vx,c.vz)>1&&Math.hypot(c.x-h.x,c.z-h.z)<60).length;
+      const people=g.actors.filter(a=>a.state!=="drive"&&Math.hypot(a.x-h.x,a.z-h.z)<60).length,moving=g.cars.filter(c=>c.driver&&(Math.hypot(c.vx,c.vz)>1||c.red)&&Math.hypot(c.x-h.x,c.z-h.z)<60).length;
       assert.ok(people>=crowd,`${people} people at ${at}`);if(!street)continue;all++;if(moving<cars)quiet++;
     }
   }

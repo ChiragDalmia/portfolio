@@ -16,7 +16,7 @@ const views=[{x:300,z:-250,name:"the end of the pier"},{x:352,z:120,name:"Paloma
 const jobless={courier:"Courier run",taxi:"Taxi fare",boat:"Boat trip",tow:"Car recovery"};
 const thanks=["Finally! Thank you!","You are quick. Keep the change.","It is smaller than the picture."];
 // A place next to a car: which side, how far along it, how far off the paint.
-const beside=(c:Vehicle,k:number,by:number,far:number)=>{const l=(specs[c.model].r+far)*k;return {x:c.x+Math.cos(c.yaw)*l+Math.sin(c.yaw)*by,z:c.z-Math.sin(c.yaw)*l+Math.cos(c.yaw)*by}};
+export const beside=(c:Vehicle,k:number,by:number,far:number)=>{const l=(specs[c.model].r+far)*k;return {x:c.x+Math.cos(c.yaw)*l+Math.sin(c.yaw)*by,z:c.z-Math.sin(c.yaw)*l+Math.cos(c.yaw)*by}};
 const indoors=new Set(["suit","tourist","foodie","retiree","skater"]);
 export class Jobs {
   town:Town;now?:Job;rung=-1;boxing=false;done=0;last="";
@@ -73,8 +73,7 @@ export class Jobs {
   hail(j:Job,dt:number){
     const g=this.g,p=j.fare!,c=g.vehicle(j.car)!;j.near+=dt;if(gap(p,c)>70){this.stop("You drove off without your fare.");return}if(p.state==="down")return;
     const at=[1,-1].map(k=>beside(c,k,-.7,.45)).sort((a,b)=>gap(a,p)-gap(b,p))[0],slow=speed(c)<1.5,d=gap(at,p);
-    if(slow&&(d<.9||j.near>7&&gap(p,c)<4.5)){c.guest=p.id;j.stage=1;j.near=0;g.emit("door",c,.6,c.model);g.speak(p,j.name+", please!",2);return}
-    Object.assign(p,{state:"follow",pace:d>4?3.6:2,goal:{x:p.x+(at.x-p.x)*(1+1.3/Math.max(d,.1)),z:p.z+(at.z-p.z)*(1+1.3/Math.max(d,.1))}});
+    if((slow||d>=.9)&&g.usher(p,c,"guest",at,2,slow&&j.near>7&&gap(p,c)<4.5)){j.stage=1;j.near=0;g.speak(p,j.name+", please!",2)}
   }
   // One speaks after the other: the hero finishes his line, and whatever he had left to say is forgotten.
   answer(a:Actor,text:string){

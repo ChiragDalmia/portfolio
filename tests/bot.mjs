@@ -60,8 +60,10 @@ export class Bot {
   }
   // Walks or rides until the test is met, or gives up.
   until(done,to,{seconds=240,...how}={}){
-    const end=this.g.time+seconds;let long=0;
-    while(!done()){if(this.g.time>end)throw new Error("Gave up at "+[this.g.hero.x,this.g.hero.y,this.g.hero.z].map(n=>n.toFixed(1))+" "+this.g.hero.state+" "+(this.g.riding?.model??"")+": "+this.town.todo+" goal "+JSON.stringify(typeof to==="function"?to():to));const p=typeof to==="function"?to():to??this.town.goal;if(this.town.menu){return}
+    const end=this.g.time+seconds,mine=this.g.hero.ride;let long=0,thrown=false;
+    while(!done()){thrown||=this.g.hero.state==="tumble";if(this.g.hero.ride)thrown=false;if(this.g.time>end)throw new Error("Gave up at "+[this.g.hero.x,this.g.hero.y,this.g.hero.z].map(n=>n.toFixed(1))+" "+this.g.hero.state+" "+(this.g.riding?.model??"")+": "+this.town.todo+" goal "+JSON.stringify(typeof to==="function"?to():to));const p=typeof to==="function"?to():to??this.town.goal;if(this.town.menu){return}
+      // Knocked off, he picks it up and goes on.
+      if(mine&&thrown&&!this.g.hero.ride&&this.g.hero.state==="foot"&&gap(this.g.vehicle(mine)??{x:1e9,z:0},this.g.hero)<40){this.board(mine,{seconds:30});continue}
       const cmd=p?this.steer(p,how):{};long=Math.hypot(this.g.hero.vx,this.g.hero.vz)<1?long+dt:0;if(long>9&&p&&!this.town.room){long=0;this.path=[];this.tap("reset");continue}this.step(cmd)}
   }
   go(to,near=1.6,how={}){this.until(()=>gap(this.g.hero,typeof to==="function"?to():to)<near+.1&&(!this.g.riding||speed(this.g.riding)<3.5),to,{near:near*.8,...how})}
