@@ -21,3 +21,8 @@ test("nobody drives into a bus that stands across the road",()=>{
     const p=g.vehicle("block");for(const q of g.cars)if(q!==p&&q.driver==="npc"&&Math.hypot(q.x-p.x,q.z-p.z)<14)for(const u of specs.bus.spots)for(const v of specs[q.model].spots)least=Math.min(least,Math.hypot(p.x+Math.sin(p.yaw)*u-q.x-Math.sin(q.yaw)*v,p.z+Math.cos(p.yaw)*u-q.z-Math.cos(q.yaw)*v)-specs.bus.r-specs[q.model].r);
   });assert.ok(least>-.35,"a car is "+(-least).toFixed(2)+" m inside it");
 });
+test("the first driver at a road he has blocked loses patience and goes round",()=>{
+  const x=28,z=205,still=new Map();let me,worst=0;watch(x,z-2.5,90,g=>{me=g.cars.find(c=>c.model==="coupe");g.put(me,x,z,Math.PI/2);g.step(dt,idle);g.enter(me)},g=>{
+    Object.assign(me,{x,z,vx:0,vz:0});for(const c of g.cars)if(c!==me&&c.driver==="npc"&&Math.hypot(c.x-x,c.z-z)<12){const s=Math.hypot(c.vx,c.vz)<.4?(still.get(c.id)??0)+dt:0;still.set(c.id,s);worst=Math.max(worst,s)}
+  });assert.ok(still.size>4&&worst<30,"somebody stood there for "+worst.toFixed(0)+" s, of "+still.size);
+});

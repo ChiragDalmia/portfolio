@@ -418,15 +418,17 @@ export class Game {
             const at=middle(o),dx=at.x-c.x,dz=at.z-c.z,s=specs[o.model],e=s.spots[s.spots.length-1],ox=Math.sin(o.yaw),oz=Math.cos(o.yaw),l=dx*fz-dz*fx,on=ox*fx+oz*fz,over=ox*fz-oz*fx;let a=-e,b=e;
             if(Math.abs(over)>.02){const p=(-1.9-l)/over,q=(1.9-l)/over;a=Math.max(a,Math.min(p,q));b=Math.min(b,Math.max(p,q))}else if(Math.abs(l)>=1.9)return;if(a>=b)return;
             const m=dx*fx+dz*fz,f=m+(on>0?a:b)*on;if(f<=0||f>look||on>.7&&m<half*.6)return;const most=stop(f-half-s.r-1.6,Math.max(0,o.vx*fx+o.vz*fz)*.9);if(most<want){want=most;front=o}};let front:Vehicle|Hero|Actor|undefined;
+        // A siren or somebody racing behind them, or on the way to meet them: over to the kerb, and slowly.
+        for(const o of cops){const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz,l=dx*fz-dz*fx;if(Math.hypot(dx,dz)<44&&Math.abs(l)<9){want=Math.min(want,f>0&&f<16?1:6);aim={x:aim.x-fz*3.2,z:aim.z+fx*3.2};break}}
+        const line=road.halt?.call(this,c,v,foot)??Infinity;c.red=line<24?1:0;if(line<Infinity)want=Math.min(want,line<.9?0:stop(line-.7));
+        // What he would do on an empty road. Whatever holds him up beyond that tries his patience.
+        const full=want;
         // A driver sees you coming at a crossing or in his lane, and stands on the brake before you meet.
         const own=this.riding;if(own&&!(c.pass&&own===c.past)&&d<60&&Math.abs(own.y-c.y)<2){
           const px=own.x-c.x,pz=own.z-c.z,f=px*fx+pz*fz,l=px*fz-pz*fx,qx=own.vx-c.vx,qz=own.vz-c.vz,shut=-(qx*fx+qz*fz),meet=-(px*qx+pz*qz)/Math.max(1,qx*qx+qz*qz);
           if(f>0&&(f<9+shut*1.3&&Math.abs(l)<3.2||meet>0&&meet<.7+v*.13&&Math.hypot(px+qx*meet,pz+qz*meet)<4.2)){const on=own.vx*fx+own.vz*fz<-2;want=on&&meet>.5?Math.min(want,5):0;front=own;if(on)aim={x:aim.x-fz*4.4,z:aim.z+fx*4.4}}
         }
-        // A siren or somebody racing behind them, or on the way to meet them: over to the kerb, and slowly.
-        for(const o of cops){const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz,l=dx*fz-dz*fx;if(Math.hypot(dx,dz)<44&&Math.abs(l)<9){want=Math.min(want,f>0&&f<16?1:6);aim={x:aim.x-fz*3.2,z:aim.z+fx*3.2};break}}
-        const line=road.halt?.call(this,c,v,foot)??Infinity;c.red=line<24?1:0;if(line<Infinity)want=Math.min(want,line<.9?0:stop(line-.7));
-        const full=want;for(const o of this.cars)if(o!==c&&Math.abs(o.x-c.x)<34&&Math.abs(o.z-c.z)<34)block(o);
+        for(const o of this.cars)if(o!==c&&Math.abs(o.x-c.x)<34&&Math.abs(o.z-c.z)<34)block(o);
         // People in the road get a wide berth. Stand in front of a car and it stops for you, leans on the horn, and waits. It only goes round when there is a whole lane of room.
         let side=0,wide=3.4;const mind=(p:Hero|Actor,firm=false)=>{const dx=p.x-c.x,dz=p.z-c.z,f=dx*fx+dz*fz;let l=dx*fz-dz*fx;if(f<0||f>(firm?look+4:8+v*1.2))return;
           // On his way round somebody he creeps, and stops short of him all the same.
