@@ -46,7 +46,7 @@ test("arriving plays, Back leaves and an exit opens the guide",async({page})=>{
   await expect(page.locator(".p-canvas")).toBeVisible();await expect(page.locator(".p-guide")).not.toBeInViewport();
   await page.goBack();await expect(page).toHaveURL(/\/$/);await expect(page.locator(".p-canvas")).toHaveCount(0);
   await enter(page);await page.evaluate(()=>window.port510.leave());
-  await expect(page).toHaveURL(/#directory$/);await guide(page);await expect(page.locator(".p-canvas")).toHaveCount(0);
+  await expect(page).toHaveURL(/#directory$/);await guide(page);await expect(page.locator(".p-canvas")).toBeHidden();
   await enter(page,"/explore?qa#place/"+works[0].id);
   await page.evaluate(id=>window.port510.leave(id),works[1].id);
   await expect(page).toHaveURL(new RegExp("#"+works[1].id+"$"));await expect(page.locator("#"+works[1].id)).toBeInViewport();
@@ -65,11 +65,10 @@ for(const refused of [false,true])test("leaving in the middle of a job and comin
   // `kept` is nowhere in a save, so it is only still there if the town itself slept through the visit to the guide.
   await page.evaluate(()=>{const p=window.port510;Object.assign(p.town,{kept:3});p.game.cash=640;p.settings.text=2});
   const same=()=>page.evaluate(()=>{const p=window.port510;return [p.town.jobs.now?.kind,(p.town as {kept?:number}).kept,p.game.cash>=640,p.settings.text]}),play=page.locator(".p-play"),back=()=>ready(page);
-  await page.locator("a.p-skip").evaluate(a=>(a as HTMLElement).click());await guide(page);await expect(page.locator(".p-canvas")).toHaveCount(0);
-  // Left again while it still loads, once by the skip link and once by Back.
-  for(const how of ["skip","back"]){
-    expect(await page.evaluate(async how=>{let now=window.port510;const born=new Promise<void>(r=>Object.defineProperty(window,"port510",{configurable:true,get:()=>now,set(p){now=p;r()}}));document.querySelector<HTMLElement>(".p-play")!.click();await born;const early=!window.port510.ready;if(how==="back")history.back();else document.querySelector<HTMLElement>("a.p-skip")!.click();return early},how)).toBe(true);
-    await guide(page);await expect(page.locator(".p-canvas")).toHaveCount(0);
+  // The city sleeps behind the list, whichever way he left it, and is never loaded twice.
+  const skip=()=>page.locator("a.p-skip").evaluate(a=>(a as HTMLElement).click());
+  for(const go of [skip,skip,()=>page.goBack()]){
+    await go();await guide(page);await expect(page.locator(".p-canvas")).toBeHidden();if(go===skip){await play.click();await back()}
   }
   await play.click();await back();expect(await same()).toEqual(["courier",3,true,2]);
   // By Back in the middle of play, with money earned since the last save.

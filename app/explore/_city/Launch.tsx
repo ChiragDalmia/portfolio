@@ -89,7 +89,8 @@ export default function Launch({works,poster,bar,children}:{works:Hut[];poster:R
     flushSync(()=>{});const el=document.getElementById(location.hash.slice(1));
     if(el){el.scrollIntoView();el.focus({preventScroll:true})}
     // The router skips a history entry it did not make, so a plain anchor borrows the state of the one before.
-    if(history.state)mine=history.state;else if(mine)history.replaceState(mine,"");
+    // One without its mark, even an empty one, would make it load the whole page again.
+    if(history.state?.__NA)mine=history.state;else if(mine)history.replaceState(mine,"");
   })},[]);
   return <main className="port">
     <Net on={playing} fail={()=>fail("network")}>{/* Once somebody has played, the city stays as it is behind the list, and nothing is loaded or built twice. */}{(playing||played&&!fault)&&<Stage works={works} at={at} away={!playing} poster={poster} met={()=>{setPlayed(true);setFault(undefined)}} fail={fail}/>}</Net>

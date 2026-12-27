@@ -20,7 +20,7 @@ const typing=(t:EventTarget|null)=>t instanceof HTMLElement&&!!t.closest('input,
 export class Controls {
   el:HTMLCanvasElement;host:Host;using:Hand=matchMedia("(pointer: coarse)").matches?"touch":"keys";
   down=new Set<string>();fingers=new Map<number,Finger>();pad=new Set<number>();buttons:number[]=[];stick:{x:number;y:number;run:boolean;push?:boolean}={x:0,y:0,run:false};axes=[0,0,0,0];controller?:number;
-  taps=new Set<string>();stale=true;rode?:string;turned=-1e4;latch=false;pressed=false;way:"act"|"jump"|"drift"="act";spent=new Set<number>();tilt=-1;took=false;lean=[0,0];wing:{yaw:number;throttle?:number}={yaw:0};paper?:{id:number;x:number;y:number};papers=new Map<number,readonly [number,number]>();buzzed=0;pinched=-1e4;power=0;letters?:Map<string,string>;drag?:{x:number;y:number};asked=false;off=new AbortController();
+  taps=new Set<string>();stale=true;rode?:string;turned=0;latch=false;pressed=false;way:"act"|"jump"|"drift"="act";spent=new Set<number>();tilt=-1;took=false;lean=[0,0];wing:{yaw:number;throttle?:number}={yaw:0};paper?:{id:number;x:number;y:number};papers=new Map<number,readonly [number,number]>();buzzed=0;pinched=-1e4;power=0;letters?:Map<string,string>;drag?:{x:number;y:number};asked=false;off=new AbortController();
   constructor(el:HTMLCanvasElement,host:Host){
     this.el=el;this.host=host;const o={signal:this.off.signal};
     addEventListener("keydown",this.key,o);addEventListener("keyup",this.up,o);addEventListener("blur",this.clear,o);
@@ -144,14 +144,15 @@ export class Controls {
   sample():Command{
     const {taps}=this,on=(k:string)=>+(this.down.has(k)||taps.has(k)),b=(i:number)=>this.spent.has(i)?0:this.buttons[i]??0,riding=this.host.riding(),shut=this.host.reading()||this.host.panel(),place=riding+" "+this.host.room();
     // Two quick taps on one button never undo what the first one did, because by then the button means something else.
-    if(this.rode!==place){if(this.rode)this.turned=performance.now();this.rode=place;this.latch=true}
+    if(this.rode!==place){if(this.rode)this.turned=36;this.rode=place;this.latch=true}
     const [px,py]=shut?[0,0]:[this.axes[0],-this.axes[1]];
     const x=on("right")-on("left")+px+this.stick.x,y=on("up")-on("down")+(riding&&(b(7)||b(6))?b(7)-b(6):py)+this.stick.y;
     if(riding==="plane"){const cmd=this.fly(on,b,shut);if(this.held(!!cmd.act||!!cmd.jump))cmd.act=cmd.jump=false;taps.clear();return cmd}
     const click=!!on("click"),act=!shut&&(!!on("act")||click||!!on("door")||b(1)>0||b(2)>0),hop=!shut&&(!!on("hop")||b(0)>0),out={x:clamp(x,-1,1),y:clamp(y,-1,1),click:click&&!on("act"),talk:!!on("act")&&this.using==="keys"||b(2)>0,sprint:!!on("run")||b(10)>0||b(5)>0||!!(riding?this.stick.push:this.stick.run),reset:!shut&&(!!on("reset")||b(8)>0),view:this.host.view(),...this.wheels(riding,act,hop,!!on("door"))};
     taps.clear();return out;
   }
-  held(any:boolean){if(!any&&performance.now()>this.turned+600)this.latch=false;return this.latch}
+  // Counted in steps of the game, so a slow machine holds a press no longer than a fast one.
+  held(any:boolean){if(this.turned>0)this.turned--;if(!any&&!this.turned)this.latch=false;return this.latch}
   // The key that got him in gets him out again, and the one that jumps slides the back round. On glass each button says what it does.
   // A press belongs to whatever it meant when it went down, so the one that opened the door does not also shut it.
   wheels(riding:string|undefined,act:boolean,hop:boolean,door:boolean){

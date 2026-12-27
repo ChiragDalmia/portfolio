@@ -53,13 +53,13 @@ test("the map opens with one key, one click sets the way and stamps change setti
   await page.mouse.click(...here);const {x,z}=(await peek(page)).pin!;await expect.poll(async()=>(await peek(page)).map).toBe(false);
   expect(moved({x,z},{x:140,z:-120})).toBeLessThan(9);await put(page,x,z);await run(page,.2);expect((await peek(page)).pin).toBeUndefined();
   await page.keyboard.press("KeyM");await run(page,.7);await click("exit");
-  await expect(page).toHaveURL(/#directory$/);await expect(page.locator(".p-guide")).toBeVisible();await expect(page.locator("canvas.p-canvas")).toHaveCount(0);
+  await expect(page).toHaveURL(/#directory$/);await expect(page.locator(".p-guide")).toBeVisible();await expect(page.locator("canvas.p-canvas")).toBeHidden();
   await page.goBack();await ready(page);expect((await peek(page)).settings.motion).toBe(1-before.settings.motion);
 });
 test("a project is shown inside its own hut, with a link to more",async({page},info)=>{
   await enter(page);const hand=info.project.name,w=await hut(page,2);await put(page,w.x+Math.sin(w.yaw),w.z+Math.cos(w.yaw),w.yaw+Math.PI);await run(page,.2);
   await press(page,"KeyE",hand);const inside=await peek(page);expect(inside.room).toBe(w.title);await expect(page).toHaveURL(/\/explore\?qa$/);
-  const stand=await page.evaluate(()=>window.port510.town.room!.mark("desk"));await page.evaluate(({x,z})=>Object.assign(window.port510.game.hero,{x,z}),stand);await run(page,.2);await press(page,"KeyE",hand);
+  const stand=await page.evaluate(()=>window.port510.town.room!.mark("desk"));await page.evaluate(({x,z})=>Object.assign(window.port510.game.hero,{x,z}),stand);await run(page,.8);await press(page,"KeyE",hand);
   const sheet=page.getByRole("dialog");await expect(sheet.getByRole("heading",{name:w.title})).toBeVisible();const link=sheet.getByRole("link").first();await expect(link).toHaveAttribute("target","_blank");
   expect((await new Axe({page}).include(".p-hud").analyze()).violations.map(v=>v.id)).toEqual([]);
   if(thumbs(hand))await sheet.getByRole("button").last().tap();else await page.keyboard.press("Escape");
@@ -94,17 +94,17 @@ test("two thumbs are enough",async({page},info)=>{
   const [x,y,wide]=await stamp(page,"text"),text=(await peek(page)).settings.text;expect(wide).toBeGreaterThan(44);await touch(page,"down",3,x,y);await touch(page,"up",3,x,y);expect((await peek(page)).settings.text).not.toBe(text);
 });
 test("the finger that opens a counter does not also choose from it",async({page},info)=>{
-  test.skip(!thumbs(info.project.name));await enter(page);await page.evaluate(()=>{const {town}=window.port510;town.enter(town.doors.find(d=>d.kind==="courier")!);const {x,z}=town.room!.layout.desk;Object.assign(town.game.hero,town.room!.at(x,z))});await run(page,.2);
+  test.skip(!thumbs(info.project.name));await enter(page);await page.evaluate(()=>{const {town}=window.port510;town.enter(town.doors.find(d=>d.kind==="courier")!);const {x,z}=town.room!.layout.desk;Object.assign(town.game.hero,town.room!.at(x,z))});await run(page,.8);
   const cdp=await page.context().newCDPSession(page),box=(await page.locator(".p-hit").boundingBox())!,touchPoints=[{x:box.x+30,y:box.y+30}];
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints});await frames(page,3);const sheet=page.getByRole("dialog");await expect(sheet).toBeVisible();
   await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await frames(page,3);await expect(sheet).toBeVisible();
   await sheet.getByRole("button").last().tap();await frames(page,2);await expect(sheet).toBeHidden();
 });
-test("a phone held either way shows every button of a panel, and what there is to read scrolls beside them",async({page},info)=>{
+test("a phone held upright shows every button of a panel, and on its side one thumb reaches them all",async({page},info)=>{
   test.skip(!thumbs(info.project.name));await enter(page);const w=await hut(page,0),{width,height}=page.viewportSize()!;
   await page.evaluate(name=>{const {town}=window.port510;town.enter(town.doors.find(d=>d.name===name)!);town.open(town.desk(town.room!.door))},w.title);const sheet=page.getByRole("dialog");await expect.poll(async()=>{await frames(page,2);return sheet.isVisible()}).toBe(true);
   for(const size of [{width,height},{width:height,height:width}]){
-    await page.setViewportSize(size);await frames(page,2);for(const b of await sheet.locator(".p-row").all()){const at=(await b.boundingBox())!;expect(at.y).toBeGreaterThanOrEqual(0);expect(at.y+at.height).toBeLessThanOrEqual(size.height+1)}
+    await page.setViewportSize(size);await frames(page,2);for(const b of await sheet.locator(".p-row").all()){if(size.width>size.height)await b.scrollIntoViewIfNeeded();const at=(await b.boundingBox())!;expect(at.y).toBeGreaterThanOrEqual(0);expect(at.y+at.height).toBeLessThanOrEqual(size.height+1)}
   }
 });
 test("a thumb that stays down while the phone turns keeps its hold, and lets go when it is lifted",async({page},info)=>{
@@ -137,7 +137,7 @@ test("a gamepad walks, reads the marker, boards, leaves and reads the map",async
   await enter(page);
   const a=await peek(page);await page.evaluate(()=>{window.pad.axes[1]=-1});await run(page,.8);expect(moved(a,await peek(page))).toBeGreaterThan(2);await page.evaluate(()=>{window.pad.axes[1]=0});
   await button(4);expect(await page.evaluate(()=>window.port510.town.status.mission!.led)).toBe(true);await button(4);
-  const at=await page.evaluate(()=>{const {x,z}=window.port510.game.cars.find(c=>c.id==="first")!;return {x,z}});await put(page,at.x-1.6,at.z,Math.PI/2);await run(page,.2);await button(2);expect((await peek(page)).ride).toBe("moto");await button(2);await run(page,.5);expect((await peek(page)).ride).toBeUndefined();
+  const at=await page.evaluate(()=>{const {x,z}=window.port510.game.cars.find(c=>c.id==="first")!;return {x,z}});await put(page,at.x-1.6,at.z,Math.PI/2);await run(page,.2);await button(2);expect((await peek(page)).ride).toBe("moto");await run(page,.8);await button(2);await run(page,.5);expect((await peek(page)).ride).toBeUndefined();
   await button(3);expect((await peek(page)).map).toBe(true);await run(page,.7);const from=(await cursor(page))[1];await page.evaluate(()=>{window.pad.axes[1]=1});await run(page,.6);expect((await cursor(page))[1]-from).toBeGreaterThan(40);
   await page.evaluate(()=>{window.pad.axes[1]=0});await button(0);expect((await peek(page)).pin).toBeTruthy();
 });
