@@ -92,7 +92,7 @@ const valet:Mission={id:"valet",title:"Wrong keys",who:"gupta",icon:"eye",ask:"T
         if(d<17)m.bark("gupta","Not so close, dear. He keeps looking in the mirror.",12);return left<9&&speed(c)<1.2;
       }},
     {todo:"Take the purple car",goal:m=>m.go("purple"),
-      begin(m,g){delete m.n.seen;const c=m.go("purple");c.goal=undefined;c.vx=c.vz=0;c.left=g.time;const p=beside(c,1,-.1,.75),to=beside(c,-1,specs.sedan.spots.at(-1)!+2.2,1.4),a=m.extra("valet","The valet","suit",p.x,p.z,c.yaw);c.driver="";c.board={...g.door(c,a,true),who:""};g.emit("door",c,.6,c.model);m.walk("valet",to,1.7);m.say("valet","This is not the Hendersons' car, is it? The keys are in it. I am so sorry.")},
+      begin(m,g){delete m.n.seen;const c=m.go("purple");c.goal=undefined;c.vx=c.vz=0;c.left=g.time;const p=beside(c,1,-.1,.75),to=beside(c,-1,specs.sedan.spots.at(-1)!+2.2,1.4),a=m.extra("valet","The valet","valet",p.x,p.z,c.yaw);c.driver="";c.board={...g.door(c,a,true),who:""};g.emit("door",c,.6,c.model);m.walk("valet",to,1.7);m.say("valet","This is not the Hendersons' car, is it? The keys are in it. I am so sorry.")},
       tick(m,g){
         // Round the front of the car to the pavement, where he waits to say sorry.
         const a=g.actor("valet"),c=m.go("purple");if(a?.state==="follow"&&a.goal&&(gap(a,a.goal)<1.5||m.time>7))Object.assign(a,{state:"still",goal:undefined,clip:"shrug",yaw:angle(a,g.hero),look:angle(a,g.hero)});
