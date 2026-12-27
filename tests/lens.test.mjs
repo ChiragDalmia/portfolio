@@ -67,7 +67,7 @@ test("whoever gets into something parked under an awning sees it a moment later,
   assert.ok(seen>400,"seen "+seen);assert.ok(bad.length<=seen*.005,bad.join(", "));
 });
 test("a post that hides one side of a parked rider sends the camera round it",()=>{
-  const post=city.blocks.filter(b=>b.kind==="wall"&&b.w<1&&b.d<1&&b.top-b.base>4&&b.base<3);let seen=0;const bad=[];assert.ok(post.length>5,"posts "+post.length);
+  const post=city.blocks.filter(b=>b.kind==="wall"&&!b.thin&&b.w<1&&b.d<1&&b.top-b.base>4&&b.base<3);let seen=0;const bad=[];assert.ok(post.length>5,"posts "+post.length);
   for(const p of post)for(let n=0;n<8;n++){
     const a=n*Math.PI/4,x=p.x+Math.sin(a)*2.2,z=p.z+Math.cos(a)*2.2,y=world.floor(x,z,p.base+1.5);if(world.hit(x,z,.9,y,1.7,.7)||world.land(x,z)<-1)continue;
     const c=game.car("lens post","moto",x,z,a+1.6,"#fff",y);c.driver="hero";Object.assign(hero,{ride:c.id,state:"ride",x:c.x,y:c.y,z:c.z,yaw:c.yaw,vx:0,vy:0,vz:0});const list=around(x,y+1,z,9);

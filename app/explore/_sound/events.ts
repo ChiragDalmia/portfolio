@@ -13,7 +13,7 @@ type Stuff="wood"|"metal"|"glass"|"soft"|"plant"|"sand"|"pin"|"wet"|"hydrant"|"d
 // What each thing on the street breaks into, and how low it sounds.
 export const stuff:Record<PropKind,[Stuff,number,Stuff?]>={
   lamp:["metal",.7,"glass"],signal:["metal",.75,"glass"],palm:["plant",.7,"wood"],tree:["plant",.62,"wood"],parasol:["soft",.8,"wood"],lounger:["wood",1.2,"soft"],chair:["wood",1.35],bin:["metal",1.05,"soft"],bench:["wood",.85],
-  hydrant:["hydrant",1],meter:["metal",1.35],crate:["wood",1],cone:["soft",1.35],stall:["wood",.8,"glass"],cafe:["wood",1.05,"glass"],barrel:["drum",1.12],board:["wood",1.25],castle:["sand",1],bush:["plant",1.1],flower:["plant",1.2,"glass"],hedge:["plant",.95],
+  hydrant:["hydrant",1],meter:["metal",1.35],lantern:["metal",1.5,"glass"],crate:["wood",1],cone:["soft",1.35],stall:["wood",.8,"glass"],cafe:["wood",1.05,"glass"],barrel:["drum",1.12],board:["wood",1.25],castle:["sand",1],bush:["plant",1.1],flower:["plant",1.2,"glass"],hedge:["plant",.95],
   box:["metal",.95,"soft"],buoy:["drum",1.3,"wet"],pin:["pin",1],tyres:["soft",.62],flamingo:["soft",1.7],duck:["soft",1.5],fence:["wood",1.15],mast:["metal",.6],rock:["sand",.7],cactus:["plant",1.3],ball:["soft",.7],drum:["drum",1],melon:["wet",1.05],pump:["metal",.72,"wet"],speaker:["metal",1.2,"soft"],
 };
 // What was recorded breaking, and what is still drawn.

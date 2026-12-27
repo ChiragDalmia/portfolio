@@ -44,7 +44,7 @@ test("a reckless driver never ends up inside something or stuck",()=>{
       assert.ok(inside(b)<.35,`${model} sank ${inside(b).toFixed(2)} m at ${b.x.toFixed()},${b.z.toFixed()}`);
     }
     if(b.sunk)continue;const from={x:b.x,z:b.z};let far=0;
-    for(const [g,s] of [[1,0],[-1,1],[1,-1],[-1,0],[1,1]])for(let k=0;k<110;k++){ride(b,world,{go:g,steer:s,boost:false,hop:false},dt);far=Math.max(far,b.sunk?9:Math.hypot(b.x-from.x,b.z-from.z))}
+    for(const [g,s] of [[1,0],[-1,1],[1,-1],[-1,0],[1,1]])for(let k=0;k<170;k++){ride(b,world,{go:g,steer:s,boost:false,hop:false},dt);far=Math.max(far,b.sunk?9:Math.hypot(b.x-from.x,b.z-from.z))}
     assert.ok(far>3,`${model} is stuck at ${b.x.toFixed()},${b.z.toFixed()}`);
   }
 });

@@ -27,7 +27,7 @@ export function ahead(line:Line,s:number,ring=false):Point{
 // How fast you can be going now and still make every bend in the next few seconds.
 export function limit(line:Line,s:number,v:number,ring=false){
   let top=99,a=ahead(line,s,ring),b=ahead(line,s+8,ring);
-  for(let t=8;t<20+v*v/56;t+=8){const c=ahead(line,s+t+8,ring),bend=Math.abs(wrap(angle(b,c)-angle(a,b)));a=b;b=c;if(bend>.06)top=Math.min(top,Math.sqrt(480/bend+56*Math.max(0,t-8)))}
+  for(let t=8;t<20+v*v/20;t+=8){const c=ahead(line,s+t+8,ring),bend=Math.abs(wrap(angle(b,c)-angle(a,b)));a=b;b=c;if(bend>.06)top=Math.min(top,Math.sqrt(190/bend+20*Math.max(0,t-8)))}
   return top;
 }
 // Somebody who knows this road by heart, at this speed or as fast as the next bend allows. His engine is a little better than yours, and no more than that. `side` keeps him off the middle.

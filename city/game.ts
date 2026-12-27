@@ -351,7 +351,7 @@ export class Game {
   }
   // Traffic, chasers and racers all steer for a point ahead of them.
   motor(dt:number){
-    const h=this.hero,cops=this.cars.filter(c=>c.driver==="cop"&&c.goal);
+    const h=this.hero,cops=this.cars.filter(c=>c.goal&&(c.driver==="cop"||c.s!==undefined&&c.driver&&c.driver!=="npc"&&c.vx**2+c.vz**2>400));
     for(const c of this.cars){
       // Whoever is at the wheel or beside it goes where the car goes.
       for(const id of [c.driver,c.mate])if(id&&this.named.has(id)){const a=this.actor(id);if(a)Object.assign(a,{x:c.x,y:c.y+.4,z:c.z,yaw:c.yaw,vx:0,vy:0,vz:0,state:"drive"})}
@@ -398,7 +398,7 @@ export class Game {
           const px=own.x-c.x,pz=own.z-c.z,f=px*fx+pz*fz,l=px*fz-pz*fx,qx=own.vx-c.vx,qz=own.vz-c.vz,shut=-(qx*fx+qz*fz),meet=-(px*qx+pz*qz)/Math.max(1,qx*qx+qz*qz);
           if(f>0&&(f<9+shut*1.3&&Math.abs(l)<3.2||meet>0&&meet<.7+v*.13&&Math.hypot(px+qx*meet,pz+qz*meet)<4.2)){const on=own.vx*fx+own.vz*fz<-2;want=on&&meet>.5?Math.min(want,5):0;front=own;if(on)aim={x:aim.x-fz*4.4,z:aim.z+fx*4.4}}
         }
-        // A siren behind them, or on its way to meet them: over to the kerb, and slowly.
+        // A siren or somebody racing behind them, or on the way to meet them: over to the kerb, and slowly.
         for(const o of cops){const dx=o.x-c.x,dz=o.z-c.z,f=dx*fx+dz*fz,l=dx*fz-dz*fx;if(Math.hypot(dx,dz)<44&&Math.abs(l)<9){want=Math.min(want,f>0&&f<16?1:6);aim={x:aim.x-fz*3.2,z:aim.z+fx*3.2};break}}
         const full=want;for(const o of this.cars)if(o!==c&&Math.abs(o.x-c.x)<34&&Math.abs(o.z-c.z)<34)block(o);
         // People in the road get a wide berth. Stand in front of a car and it stops for you, leans on the horn, and waits. It only goes round when there is a whole lane of room.

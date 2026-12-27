@@ -450,6 +450,7 @@ export function clutter(kind:PropKind):Geometry{
   else if(kind==="bin"){drum(0,.48,0,.28,.92,"#3f6e64",12,.32);drum(0,.98,0,.34,.1,ink,8)}
   else if(kind==="bench"){box(0,.46,0,1.8,.1,.5,wood);box(0,.85,-.25,1.8,.44,.09,plank);for(const s of [-1,1])box(s*.7,.22,0,.1,.44,.46,ink)}
   else if(kind==="hydrant"){drum(0,.35,0,.17,.7,red,8);drum(0,.76,0,.2,.16,red,8,.06);bar([-.28,.5,0],[.28,.5,0],.08,lemon)}
+  else if(kind==="lantern"){drum(0,.55,0,.06,1.1,"#3d4a50",6,.05);drum(0,1.2,0,.13,.2,"#ffd9a0",8,.11,200);drum(0,1.33,0,.18,.07,"#3d4a50",8,.05)}
   else if(kind==="meter"){bar([0,0,0],[0,1.05,0],.045,ink);box(0,1.22,0,.24,.36,.18,"#8fa3b0");plane(0,1.27,.1,.15,.13,cream,170)}
   else if(kind==="crate"){box(0,.45,0,.9,.9,.9,plank);for(const s of [-1,1]){box(0,.45+s*.36,0,.96,.12,.96,wood)}}
   else if(kind==="cone"){box(0,.03,0,.44,.06,.44,ink);drum(0,.36,0,.17,.62,"#dd6a2a",10,.03);drum(0,.42,0,.13,.14,milk,8,.1)}

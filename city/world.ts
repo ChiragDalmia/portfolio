@@ -63,7 +63,8 @@ export class World {
     let best:Hit|undefined;
     for(const b of this.near(x,z)){
       const dx=x-b.x,dz=z-b.z,s=Math.sin(b.yaw),c=Math.cos(b.yaw),lx=dx*c-dz*s,lz=dx*s+dz*c,w=b.w/2,d=b.d/2;
-      if(Math.abs(lx)>w+r||Math.abs(lz)>d+r)continue;
+      // A lens has no body: it looks past a thin post.
+      if(Math.abs(lx)>w+r||Math.abs(lz)>d+r||b.thin&&!step)continue;
       const qx=Math.max(-w,Math.min(w,lx)),qz=Math.max(-d,Math.min(d,lz));
       const top=b.top+(b.rise?b.rise*qz/b.d:0),up=b.wave?Math.max(step,.9):b.kind==="pool"?Math.max(step,.62):step;if(top<=y+up||(b.hang?top-b.hang:b.base)>y+tall)continue;
       let nx=lx-qx,nz=lz-qz,depth:number;
