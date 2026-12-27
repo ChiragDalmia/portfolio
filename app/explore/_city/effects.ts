@@ -9,6 +9,7 @@ import type { Scene } from "./scene";
 export { Foam } from "./foam";
 export { Canopy } from "./canopy";
 export { Guide } from "./guide";
+import "./props";
 
 // Ribbons that remember where the tyres let go.
 export class Skids {

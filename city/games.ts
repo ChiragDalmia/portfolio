@@ -9,12 +9,13 @@ import { roads,Search } from "./trail.ts";
 export type Board="bowl"|"box"|"air"|"flat"|"buoy"|"sky"|"cones";
 export type Records=Partial<Record<Board,number>>;
 // Who holds each record until you do.
-export const house:Record<Board,[string,number]>={bowl:["MOXIE",70],box:["GUPTA",25],air:["FERRO",40],flat:["DUKE",19],buoy:["MOXIE",55],sky:["FERRO",5],cones:["NANA",15]};
+export const house:Record<Board,[string,number]>={bowl:["MOXIE",70],box:["GUPTA",25],air:["FERRO",40],flat:["DUKE",15.5],buoy:["MOXIE",55],sky:["FERRO",5],cones:["NANA",15]};
 export type Ring=Point&{y:number;yaw:number;taken:number;size:number};
-const start={x:28,z:-478},finish={x:28,z:462},canvas={x:84,z:-182};
+// The far arch stands well short of the end of the road, so there is room to stop.
+const start={x:28,z:-478},finish={x:28,z:290},canvas={x:84,z:-182};
 const gap=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z),near=(a:Point,b:Point,r:number)=>gap(a,b)<r;
 export class Games {
-  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];foe?:Actor;leap?:Point&{t:number};heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;chase=0;lost=0;caught=0;seen=false;warned=0;last={id:"",score:0,at:-1};
+  game:Game;now="";score=0;time=0;shown="";until=0;best:Records;struck=new Set<Prop>();rings:Ring[]=[];buoys:Prop[];foe?:Actor;leap?:Point&{t:number};rest=false;heat=0;cops:Vehicle[]=[];leaving:Vehicle[]=[];officer?:Actor&{car:Vehicle;due:number};calls=0;chase=0;lost=0;caught=0;seen=false;warned=0;last={id:"",score:0,at:-1};
   // Which hand she shows (1 is his left), from when until when, and how much breath he has left.
   pad={side:1,up:0,off:0,n:0,wind:1,puff:0,show:0};
   constructor(game:Game,best:Records={}){
@@ -71,7 +72,7 @@ export class Games {
       if(!c||specs[c.model].kind!=="boat"){this.reset();this.end();return}
       if(hit>this.score){this.score=hit;g.emit("coin",c,.3)}
       this.show(hit+"/"+this.buoys.length+" "+Math.max(0,120-this.time).toFixed(0),.4);
-      if(hit===this.buoys.length||this.time>120){const all=hit===this.buoys.length,top=all&&this.record("buoy",Math.round(this.time*10)/10,true);this.show(all?this.time.toFixed(1)+(top?" !":""):"TIME",3);if(all)this.pay(300,!!top);this.reset();this.end()}
+      if(hit===this.buoys.length||this.time>120){const all=hit===this.buoys.length,top=all&&this.record("buoy",Math.round(this.time*10)/10,true);this.show(all?this.time.toFixed(1)+(top?" !":""):"TIME",3);if(all)this.pay(300,!!top);else this.last={id:"late",score:hit,at:g.time};this.reset();this.end()}
     }else if(!this.now&&hit&&c&&specs[c.model].kind==="boat"){this.now="buoy";this.time=0;this.score=0;g.emit("start",c)}
   }
   reset(){const g=this.game;this.struck.clear();for(const p of this.buoys)g.gone.delete(p);g.loose=g.loose.filter(p=>p.kind!=="buoy")}
@@ -89,12 +90,12 @@ export class Games {
   box(){
     const g=this.game,h=g.hero,w=canvas,inside=(p:Point&{y:number})=>Math.max(Math.abs(p.x-w.x),Math.abs(p.z-w.z))<4.4&&p.y>1.55;
     if(this.now!=="box"){
-      if(this.now||h.state==="ride"||!inside(h)||this.time<4)return;this.now="box";this.score=this.time=0;this.pad={side:-1,up:9,off:.7,n:2,wind:1,puff:0,show:0};
+      if(!inside(h))this.rest=false;if(this.now||this.rest||h.state==="ride"||!inside(h)||this.time<4)return;this.now="box";this.score=this.time=0;this.pad={side:-1,up:9,off:.7,n:2,wind:1,puff:0,show:0};
       let a=g.actor("gupta");if(!a){a=g.person("gupta","Mrs. Gupta","gupta",w.x,w.z);g.actors.push(a)}this.foe=a;if(!inside(a))Object.assign(a,{x:w.x+(h.x>w.x?-2:2),z:w.z+(h.z>w.z?-2:2),y:1.7});Object.assign(a,{role:"pads",state:"still",fixed:false,floor:undefined,pace:4,goal:undefined,clip:undefined});
       if(g.time>a.hush)g.speak(a,"Hit the pads, dear. Not me.");g.emit("start",a);
     }
     const f=this.foe!,p=this.pad,t=this.time,left=30-t;
-    if(left<=0||gap(h,w)>6.6){if(left<=0){const top=this.record("box",this.score);this.show(this.score+(top?" !":" HITS"),4);this.pay(this.score*8,top)}this.bow();this.end();return}
+    if(left<=0||gap(h,w)>6.6){if(left<=0){const top=this.record("box",this.score);this.show(this.score+(top?" !":" HITS"),4);this.pay(this.score*8,top)}this.bow();this.end();this.rest=true;return}
     this.show(this.score+"  "+Math.ceil(left),.4);
     // Only a pad that is up counts. Anything else is air, and air costs breath.
     const miss=()=>{p.wind-=.42;if(p.wind<0){p.wind=.5;p.puff=t+1.7}};

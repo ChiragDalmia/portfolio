@@ -6,6 +6,7 @@ import type { Prop } from "../../../city/plan";
 import { specs } from "../../../city/ride";
 import { bed,covered } from "../../../city/crowd";
 import { callers,furniture,layout } from "../../../city/rooms";
+import type { Bowl } from "../../../city/bowl";
 import { clamp,hash as seed,smooth,wrap } from "../../../city/spatial";
 import type { Town } from "../../../city/town";
 import type { Caster } from "./daylight";
@@ -27,14 +28,14 @@ export const grain=1e4;
 const ahead=new T.Vector3(),m=new T.Matrix4(),v=new T.Vector3(),q=new T.Quaternion(),hand=new T.Quaternion(),small=new T.Vector3().setScalar(1/grain),clear=new T.Matrix4().makeScale(0,0,0),up=new T.Vector3(0,1,0),tip=new T.Vector3(),low=new T.Vector3(),wide=new T.Vector3();
 const {abs,hypot,max,min}=Math;
 // Small things that are only ever in somebody's hand.
-class Things {
+export class Things {
   mesh:T.InstancedMesh;n=0;
   constructor(shape:T.BufferGeometry,material:T.Material,group:T.Group){const o=this.mesh=new T.InstancedMesh(shape,material,16);o.frustumCulled=false;for(let i=0;i<16;i++)o.setMatrixAt(i,clear);group.add(o)}
   add(at:T.Matrix4){if(this.n<16)this.mesh.setMatrixAt(this.n++,at)}
   end(){this.mesh.count=this.n;this.mesh.visible=this.n>0;if(this.n)this.mesh.instanceMatrix.needsUpdate=true;this.n=0}
 }
 // Drawn a hundred times finer than the street, because a phone is a centimetre thick.
-const fine=()=>new Mesh({x:0,z:0},grain);
+export const fine=()=>new Mesh({x:0,z:0},grain);
 export const phone=()=>{const k=fine();k.box(0,.05,0,.072,.148,.009,"#17181c");k.box(0,.05,.0052,.064,.136,.001,"#8fb6d8",4);return geometry(k.build())};
 export const cup=()=>{const k=fine();k.rod([0,-.02,0],[0,.1,0],.037,"#f1ede4",10);k.rod([0,.098,0],[0,.108,0],.04,"#2b2b2e",10);return geometry(k.build())};
 // What a boxer hits: a fat round mitt with a pale middle.
@@ -52,10 +53,12 @@ export const blocks=(a:At,h:At,p:At)=>{
 };
 // Swimwear is for the sand while the sun is out.
 export const sunny=(x:number,z:number,hour:number,wet:number)=>hour>7.5&&hour<19.6&&wet<.4&&x>30&&shore(x,z)<84;
+// What he carries on wheels and down the lane. Neither is in the first picture, so both come with the crew's gear.
+export const extras:{strap?(on:Crowd,c:Vehicle,f:Frame):void;roll?(on:Crowd,o:Bowl,b:Soul,h:{x:number;y:number;z:number}):void}={};
 // Everybody in town but the one you play. Bodies are sent for as people come near, the nearest first.
 export class Crowd {
-  people:People;wanted=new Map<string,number>();loading=0;clothes?:typeof Wear;closet?:Wear.Wardrobe;held=new Map<string,number>();things:Record<string,Things>;group=new T.Group();seen=0;
-  constructor(people:People,paint:T.Material){this.people=people;people.group.parent?.add(this.group);const cell=new Things(phone(),paint,this.group);this.things={phone:cell,text:cell,film:cell,drink:new Things(cup(),paint,this.group),pads:new Things(mitt(),paint,this.group),sweep:new Things(sweeper(),paint,this.group),parcel:new Things(parcel(),paint,this.group)};["#23262c","#7d2430","#2c5a6b"].forEach((c,i)=>{this.things["brolly"+i]=new Things(brolly(c)(),paint,this.group)})}
+  people:People;wanted=new Map<string,number>();loading=0;clothes?:typeof Wear;closet?:Wear.Wardrobe;held=new Map<string,number>();things:Record<string,Things>;group=new T.Group();paint:T.Material;seen=0;
+  constructor(people:People,paint:T.Material){this.people=people;this.paint=paint;people.group.parent?.add(this.group);const cell=new Things(phone(),paint,this.group);this.things={phone:cell,text:cell,film:cell,drink:new Things(cup(),paint,this.group),pads:new Things(mitt(),paint,this.group),sweep:new Things(sweeper(),paint,this.group),parcel:new Things(parcel(),paint,this.group)};["#23262c","#7d2430","#2c5a6b"].forEach((c,i)=>{this.things["brolly"+i]=new Things(brolly(c)(),paint,this.group)})}
   get casters():Caster[]{return this.people.casters}
   // The clothes come after the first picture, like the bodies that wear them.
   open(clothes:typeof Wear){this.clothes=clothes;this.closet=new clothes.Wardrobe()}
@@ -88,10 +91,11 @@ export class Crowd {
   update(town:Town,eye:T.PerspectiveCamera,dt:number,time:number,calm:boolean,frames:Map<string,Frame>,seen:boolean){
     this.hour=town.room?0:town.sky.hour;this.wet=town.game.world.wet;const {people}=this,{game}=town,h=game.hero,at=eye.position,look=eye.getWorldDirection(ahead),far=people.small?70:125;this.seen=0;people.begin(eye);if(!this.clothes&&late.clothes)this.open(late.clothes);const dressed=!!this.clothes;
     const shown=(x:number,y:number,z:number,d:number)=>d<9||(x-at.x)*look.x+(y-at.y)*look.y+(z-at.z)*look.z>d*(eye.aspect>1?.32:.5)-3;
-    const seats=new Set<string>();for(const c of game.cars)for(const id of [c.driver,c.mate])if(id&&id.length>4)seats.add(id);
+    const seats=new Set<string>();for(const c of game.cars)for(const id of [c.driver,c.mate,c.guest])if(id&&(id.length>4||id===c.guest))seats.add(id);
     for(const c of game.cars){
       const f=frames.get(c.id),own=c.id===h.ride;if(!own&&!dressed||!f?.mount||!own&&f.near>(specs[c.model].kind==="car"?people.small?58:70:far))continue;
-      if(own||c.driver)this.rider(town,c,f,own?"zip":c.driver,false,own,dt,time,calm);if(c.mate)this.rider(town,c,f,c.mate,true,false,dt,time,calm);
+      if(own||c.driver)this.rider(town,c,f,own?"zip":c.driver,false,own,dt,time,calm);if(c.mate)this.rider(town,c,f,c.mate,true,false,dt,time,calm);if(c.guest)this.rider(town,c,f,c.guest,true,false,dt,time,calm);
+      if(own&&town.jobs.now?.kind==="courier")extras.strap?.(this,c,f);
     }
     if(dressed&&people.frame%20===0)this.expect(town,time);
     for(let i=0;i<game.actors.length;i++){
@@ -100,7 +104,7 @@ export class Crowd {
     }
     const ride=game.riding,open=!ride||specs[ride.model].kind==="bike"||["convertible","cart","jetski","launch","buggy","racer"].includes(ride.model),me=people.souls.get("zip");people.dress(town.look,h.state==="swim"?1:me&&open&&!town.room&&game.world.wet>.3&&!this.sheltered(h,me,town,time)?game.world.wet*.85:0,dt);
     if(h.state!=="ride"){
-      const b0=h.board,c=b0?.out?game.vehicle(b0.car):undefined,f=c&&frames.get(c.id),on=c&&f?.mount&&hypot(h.x-c.x,h.z-c.z)<3;people.hero(town,dt,time,calm,seen,on&&f.mount!.door&&b0!.t>.45&&f.door>.02?this.edge(c,f,b0!.side,1):undefined,on&&specs[c.model].kind==="bike"?b0!.side:0);const b=people.souls.get("zip");if(seen&&b&&h.clip==="carry"&&town.jobs.now)this.hold(b,"parcel",h.x,h.y,h.z)}
+      const b0=h.board,c=b0?.out?game.vehicle(b0.car):undefined,f=c&&frames.get(c.id),on=c&&f?.mount&&hypot(h.x-c.x,h.z-c.z)<3;people.hero(town,dt,time,calm,seen,on&&f.mount!.door&&b0!.t>.45&&f.door>.02?this.edge(c,f,b0!.side,1):undefined,on&&specs[c.model].kind==="bike"?b0!.side:0);const b=people.souls.get("zip");if(seen&&b&&h.clip==="carry"&&town.jobs.now)this.hold(b,"parcel",h.x,h.y,h.z);if(b&&town.bowl)extras.roll?.(this,town.bowl,b,h)}
     if(game.world.wet<.2&&game.crowd.sunny&&!town.room&&dressed)this.beds(town,at,shown,dt,time);people.end();for(const t of new Set(Object.values(this.things)))t.end();this.send();
     if(people.souls.size>260)for(const [id,s] of people.souls)if(s.seen<people.frame-600)people.souls.delete(id);
   }
@@ -185,11 +189,13 @@ export class Crowd {
       Object.assign(g,{x:step?sx+dx*step:on.x+dx*k,y:on.y+(c.y-on.y)*k,z:step?sz+dz*step:on.z+dz*k,yaw:door?face:go?Math.atan2(dx,dz):on.yaw,hold:door?this.edge(c,f,on.side,1):undefined,off:0,vx:go*dx/(far||1),vy:0,vz:go*dz/(far||1),ground:true,air:0,state:"foot",says:false,swing:0,combo:0,calm,pads:0,look:undefined,guard:false,clip:undefined,stun:0});
       people.carry(b,g,dt,time,(x,z,y)=>game.world.floor(x,z,y),true);people.show(b,g.x,g.y,g.z);return;
     }
-    people.ride(b,{at:f.at,mount:f.mount!,steer:f.steer,pivot:f.pivot,turn:f.turn,mate,speed:c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),top:specs[c.model].top,bike:specs[c.model].kind==="bike"||c.model==="jetski",pedal:c.model==="bmx",yaw:c.yaw,ground:c.ground,air:c.model==="jetski"?0:c.air,low:c.low?.[+mate]??0,says:!!actor&&actor.said>game.time,calm,door:on&&door&&on.side>0&&on.t>.6&&f.door>.02?this.edge(c,f,1,.5,false):undefined},dt,time,f.near<26);
+    people.ride(b,{at:f.at,mount:f.mount!,steer:f.steer,pivot:f.pivot,turn:f.turn,mate,speed:c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw),top:specs[c.model].top,bike:specs[c.model].kind==="bike"||c.model==="jetski",pedal:c.model==="bmx",yaw:c.yaw,ground:c.ground,air:c.model==="jetski"?0:c.air,low:c.low?.[+mate]??0,says:!!actor&&actor.said>game.time,calm,rear:c.guest===who&&benches.has(c.model)?.86:0,door:on&&door&&on.side>0&&on.t>.6&&f.door>.02?this.edge(c,f,1,.5,false):undefined},dt,time,f.near<26);
     b.veil=own?0:1-b.age/.5;people.show(b,b.sx,b.sy,b.sz);
   }
   dispose(){this.group.removeFromParent();for(const t of new Set(Object.values(this.things))){t.mesh.geometry.dispose();t.mesh.dispose()}}
 }
+// Cars with a second row, where a guest sits.
+const benches=new Set(["sedan","hatch","taxi","wagon","van","camper"]);
 // How much of getting in is walking to the door.
 const walkup=.35;
 const spot={x:0,y:0,z:0},going={} as Going,eyes={x:0,y:0,z:0};

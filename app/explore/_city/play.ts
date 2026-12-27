@@ -185,9 +185,9 @@ export class Play {
   // The game went on in another tab, so this one catches up.
   back=()=>void this.store.back().then(stale=>{if(stale&&!this.gone)location.reload()});
   keep(now=false){
-    if(!this.ready)return;const t=this.town,s=this.save,h=t.game.hero,d=t.room?.door;Object.assign(s,t.save());
-    // Somebody indoors comes back to the doorstep, and somebody at the wheel to the side of the road.
-    if(d||h.ground&&h.y<40&&(h.state==="foot"||h.state==="ride")){const {x,y,z,yaw}=d??h;s.at={x,y,z,yaw}}
+    if(!this.ready)return;const t=this.town,s=this.save;Object.assign(s,t.save());
+    // Somebody indoors comes back to the doorstep, and somebody at sea or in the air to the nearest place to stand.
+    Object.assign(s,t.jobs.berth(s.at));
     void this.store.save(s,now);
   }
   leave(place?:string){if(this.leaving)return;this.leaving=true;this.keep(true);if(document.pointerLockElement)document.exitPointerLock();this.canvas.style.transition=this.calm?"none":"opacity .32s ease";this.canvas.style.opacity="0";setTimeout(()=>{if(!this.gone)this.props.exit(place)},this.calm?0:330)}

@@ -28,7 +28,7 @@ test("a full round of bowling is thrown, scored and paid, then played again or l
   const spy=[];let throws=0,knock=0;
   while(town.bowl.phase!=="over"){
     const bowl=town.bowl;for(let i=0;i<20;i++)b.step({});const turn=[0,.4,-.5,.1][throws%4];for(let t=0;t<Math.abs(turn);t+=1/60)b.step({x:Math.sign(turn)});for(let i=0;i<36;i++)b.step({act:true});b.step({});assert.equal(bowl.phase,"roll");throws++;
-    const near=new Set(),frame=bowl.frame,had=bowl.rolls[frame].length,up=bowl.standing;for(let i=0;i<900&&bowl.rolls[frame].length===had;i++){for(const p of bowl.pins)if(Math.hypot(p.x-bowl.x,p.z-bowl.z)<.95)near.add(p);b.step({});if(bowl.phase==="settle"){spy[throws]=up-bowl.standing;if(bowl.pins.some(p=>p.down&&!p.out&&!near.has(p)))knock++}}
+    const near=new Set(),frame=bowl.frame,had=bowl.rolls[frame].length,up=bowl.standing;for(let i=0;i<900&&bowl.rolls[frame].length===had;i++){for(const p of bowl.pins)if(Math.hypot(p.x-bowl.x,p.z-bowl.z)<.23)near.add(p);b.step({});if(bowl.phase==="settle"){spy[throws]=up-bowl.standing;if(bowl.pins.some(p=>p.down&&!p.out&&!near.has(p)))knock++}}
     assert.equal(bowl.rolls[frame].at(-1),spy[throws],"the card and the lane disagree");assert.ok(throws<16);
   }
   const {rolls,score}=town.bowl;assert.equal(rolls.length,5);assert.ok(rolls.every((r,i)=>closed(r,i===4)));assert.equal(score,tally(rolls)[4].total);assert.ok(score>0&&knock>0,"no pin ever hit another");

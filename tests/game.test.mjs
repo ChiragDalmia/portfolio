@@ -8,7 +8,7 @@ import { bed } from "../city/crowd.ts";
 import { tempers } from "../city/cast.ts";
 import { Games } from "../city/games.ts";
 import { along,coast,north,shore,southern,west } from "../city/land.ts";
-import { specs,speed,wedged } from "../city/ride.ts";
+import { gale,specs,speed,wedged } from "../city/ride.ts";
 import { random } from "../city/spatial.ts";
 import { World } from "../city/world.ts";
 
@@ -172,7 +172,8 @@ test("every ride, and Zip, survive being thrown at everything",()=>{
         const b={x:o.x,y:o.y,z:o.z,v:Math.hypot(o.vx,o.vy,o.vz)};g.events.length=0;g.step(dt,input);steps++;if(h.ride!==(c?.id??""))break;
         const at=()=>`${model} run ${run} step ${i} at ${o.x.toFixed(1)},${o.y.toFixed(1)},${o.z.toFixed(1)}`,moved=Math.hypot(o.x-b.x,o.y-b.y,o.z-b.z),saved=g.events.some(e=>e.kind==="rescue");
         assert.ok(Number.isFinite(o.x+o.y+o.z+o.yaw+o.vx+o.vy+o.vz),`not a number: ${at()}`);
-        assert.ok(i<3||saved||moved<Math.max(b.v,Math.hypot(o.vx,o.vy,o.vz))*dt*1.5+.8,`jumped ${moved.toFixed(1)} m: ${at()}`);
+        // The wind off the open sea carries a plane on top of its own speed.
+        const wind=kind==="plane"?gale(o.x,o.z)[2]*160*dt:0;assert.ok(i<3||saved||moved<Math.max(b.v,Math.hypot(o.vx,o.vy,o.vz))*dt*1.5+.8+wind,`jumped ${moved.toFixed(1)} m: ${at()}`);
         const floor=w.floor(o.x,o.z,o.y,.4);assert.ok(!c&&h.state==="swim"||o.y>(shore(o.x,o.z)<0?Math.max(-1.3,Math.min(floor,-1.3)):floor)-.25,`under the ground: ${at()}`);
         assert.ok(inside(c)<(c?.3:.13),`inside something: ${at()}`);if(kind!=="plane")assert.ok(o.y<w.land(o.x,o.z)+150,`launched: ${at()}`);
         if(Math.hypot(o.x-from.x,o.z-from.z)>1.5||Math.abs(o.y-from.y)>2){from={x:o.x,y:o.y,z:o.z};push=0}else if(c){push++;if(push===150)input={...idle,y:-1,x:rng()<.5?-1:1};if(push===330)count.stuck++}

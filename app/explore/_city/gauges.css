@@ -4,6 +4,7 @@
 .p-seen i,.p-air i{position:relative}
 :is(.p-seen,.p-air) i::before{transform:scaleX(var(--full,0))}
 .p-race{padding:.2em .4em;border-radius:4px;background:var(--signal);color:var(--ink);font:italic 800 2.25em/1 var(--type);font-variant-numeric:tabular-nums}
+.p-count{position:absolute;top:28%;left:50%;translate:-50% 0;color:var(--signal);font:italic 800 min(clamp(96px,24vh,220px),20vw)/1 var(--type);white-space:nowrap;-webkit-text-stroke:.09em var(--ink);paint-order:stroke fill}
 .p-seen{display:flex;align-items:center;gap:.7em;padding:.4em .8em;border-radius:4px;background:var(--plate);font-weight:600}
 .p-seen i{width:9em;height:10px;border-radius:2px;overflow:hidden;background:oklch(.45 .012 75)}
 .p-seen i::before{background:var(--paper)}

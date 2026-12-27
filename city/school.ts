@@ -1,7 +1,7 @@
 import type { Loose,Vehicle } from "./game.ts";
 import { house } from "./games.ts";
 import type { Menu } from "./menu.ts";
-import { gates,lane,up } from "./rooms.ts";
+import { gates,lane,up,type Door } from "./rooms.ts";
 import type { Point } from "./spatial.ts";
 import { lessons,type Spot,type Town } from "./town.ts";
 
@@ -10,7 +10,7 @@ export const half=3,rule="Follow the white line through every gate. Two cones is
 const seconds=(n:number)=>n.toFixed(1)+" seconds";
 type Cone=Loose&{gate:number;down:boolean};
 export class School {
-  town:Town;now=false;time=0;gate=0;hits=0;cones:Cone[]=[];car?:Vehicle;tries=0;going=false;over=0;
+  town:Town;now=false;time=0;gate=0;hits=0;cones:Cone[]=[];car?:Vehicle;tries=0;going=false;over=0;door?:Door;
   constructor(town:Town){this.town=town}
   // Two cones. After three lost takes there is room for one more, and after six for plenty.
   get most(){return this.tries<3?2:this.tries<6?3:5}
@@ -18,6 +18,8 @@ export class School {
   get left(){return this.now?Math.max(0,Math.ceil(this.limit-this.time)):-1}
   get todo(){return this.now?"Gate "+Math.min(gates.length,this.gate+1)+" of "+gates.length+", cones hit "+this.hits+" of "+this.most:""}
   get goal():Point|undefined{return this.now?this.town.room?.at(...gates[Math.min(this.gate,gates.length-1)]):undefined}
+  // The car he is about to sit in, from the moment he comes near the door, so that it is all there when he does.
+  get soon(){const t=this.town,h=t.game.hero,d=this.door??=t.doors.find(o=>o.kind==="school");return !!d&&(t.room?t.room.door===d:Math.hypot(d.x-h.x,d.z-h.z)<60)}
   item(p:Point,gate:number){const o={kind:"cone",x:p.x,z:p.z,y:up,yaw:0,size:1.3,tint:"#ff8a3c",vx:0,vy:0,vz:0,spin:0,tilt:0,gone:1e12,gate,down:false} as unknown as Cone;o.at=o;return o}
   menu():Menu{
     const t=this.town,mine=t.games.best.cones,[who,n]=house.cones;
