@@ -29,7 +29,7 @@ export function berth(t:Town,old?:Point):Berth|undefined{
 const hands:Record<string,string>={courier:"Your parcel run was dropped when you left. Moxie has another.",taxi:"Your fare got out when you left. Any hotel has another.",boat:"The boat trip was dropped when you left. Ask Cap Ferro again.",tow:"The car recovery was dropped when you left. Ask Nana Bolt again.",cones:"The cone course was dropped when you left. Safe Enough has it.",bowl:"Your bowling was dropped when you left. The lane is still there."};
 export const doing=(t:Town)=>t.missions.now?.id??t.jobs.now?.kind??(t.school.now?"cones":t.bowl&&t.bowl.phase!=="over"?"bowl":undefined);
 // One line for each thing that is not as he left it. A mission also gets its arrows back, so he can walk straight to where it starts.
-export function news(t:Town,{doing:id,how}:Pick<Partial<Save>,"doing"|"how">){
+export function news(t:Town,{doing:id,how}:Pick<Save,"doing"|"how">){
   const out=how?[{sea:washed,air:landed,roof:stepped}[how]]:[],m=gigs.find(o=>o.id===id),s=t.missions;
   if(m){const again=s.done.has(m.id)&&gigs.some(o=>!s.done.has(o.id));if(!again){s.near=m;s.led=true}out.push('"'+m.title+'" was dropped when you left. '+(again?s.speaker(m.who)+" has it again.":"Follow the arrow to start again."))}
   else if(id&&hands[id])out.push(hands[id]);return out;

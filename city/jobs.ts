@@ -92,7 +92,7 @@ export class Jobs {
   get bout(){const g=this.town.games;return g.now==="box"&&!this.now&&!this.town.missions.now?"Hit the pads while they are up ("+g.score+" so far)":""}
   bell(){
     const t=this.town,{games:g}=t,l=g.last,over=l.id==="box"&&l.at!==this.rung,on=g.now==="box",out=this.boxing&&!on&&!over;this.boxing=on;if(t.missions.now||t.menu)return;if(out)t.tell("You left the ring. That round does not count.");if(!over)return;this.rung=l.at;
-    t.open({title:l.score+(l.score===1?" hit":" hits"),text:(g.best.box===l.score?"Your best round yet.":"Your best is "+g.best.box+".")+" Mrs. Gupta says the pads never felt a thing.",rows:[{text:"Go again",act:()=>{t.close();g.rest=false;g.time=9}},{text:"Leave the ring",act:()=>t.close()}]});
+    t.open({title:l.score+(l.score===1?" hit":" hits"),text:l.score?(g.best.box===l.score?"Your best round yet.":"Your best is "+g.best.box+".")+" Mrs. Gupta says the pads never felt a thing.":"Wait for a pad to come up, then hit it. Mrs. Gupta has all day.",rows:[{text:"Go again",act:()=>{t.close();g.rest=false;g.time=9}},{text:"Leave the ring",act:()=>t.close()}]});
   }
   // For the save: what is under way, and where he would wake up.
   get doing(){return doing(this.town)}

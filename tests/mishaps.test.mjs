@@ -124,6 +124,8 @@ test("a reload at sea, in the air or on a roof puts him at the nearest place to 
 });
 test("a reload in the middle of something says what was dropped and where it starts again",()=>{
   const a=take("sprint");a.bot.wait(.2);const n=reload({...a,saved:{at:{x:40,z:-470,yaw:0}}});assert.ok(!n.m.now);assert.match(n.town.note.text,/^"Flat out" was dropped/);assert.ok(n.m.led&&n.m.near.id==="sprint","no arrow to it");assert.ok(n.town.goal);
+  // The game writes over the very save it was opened with, and may do so before anybody has read what was in it.
+  const s=verify({version:7,at:{x:40,y:2,z:-470,yaw:0},doing:"sprint"}),e=new Town(city,s);Object.assign(s,e.save());assert.equal(s.doing,"sprint","forgotten before it was said");Object.assign(e.game.hero,s.at);new Bot(e).wait(.2);assert.match(e.note.text,/Flat out/);
   const again=reload(n);assert.equal(again.town.note,undefined,"it says so for ever");
   const words=[];for(const kind of ["courier","taxi","boat","tow"]){const t=start({});put(t.g,{x:30,z:-150});t.b.wait(.1);if(kind==="taxi")cab();t.town.jobs.start(kind);if(!t.town.jobs.now)continue;const r=reload(t);assert.ok(!r.town.jobs.now);words.push(r.town.note?.text);assert.match(words.at(-1),/when you left/);assert.ok(words.at(-1).length<80)}
   assert.ok(new Set(words).size>2);const l=start({});l.town.lane();l.b.wait(.1);assert.match(reload(l).town.note.text,/bowling/);
@@ -134,5 +136,5 @@ test("a save from before still opens, and nothing odd gets in with it",()=>{
 });
 test("the school's car is sent for on the way to its door, not when he is already at the wheel",()=>{
   const town=new Town(plan([{id:"wkt",title:"Safe Enough"}]),{}),g=town.game,b=new Bot(town),d=town.doors.find(o=>o.kind==="school");put(g,{x:d.x+300,z:d.z});assert.ok(!town.school.soon);put(g,{x:d.x+40,z:d.z});assert.ok(town.school.soon);
-  town.enter(d);assert.ok(town.school.soon);town.school.drive();b.wait(.2);assert.ok(town.school.soon&&g.riding.model==="hatch");
+  town.enter(d);assert.ok(town.school.soon);town.school.drive();b.wait(.2);assert.equal(town.save().ride,undefined,"he drives the school's car out into the street");assert.ok(town.school.soon&&g.riding.model==="hatch");
 });

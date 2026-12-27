@@ -43,12 +43,12 @@ const getaway:Mission={id:"getaway",title:"The getaway",who:"khan",icon:"chase",
   leave(m,g){for(const c of g.cars)if(c.mate==="khan"){c.mate="";const s=Math.cos(c.yaw),p={x:c.x+s*2.1,z:c.z-Math.sin(c.yaw)*2.1};m.put("khan",p.x,p.z,angle(p,g.hero),"wave")}else if(c.id==="khan-car")c.loan=false;if(m.who("khan").state==="drive")m.put("khan",-118,340,1.6)}};
 
 const sprint:Mission={id:"sprint",title:"Flat out",who:"skeet",icon:"flag",ask:"Race Skeet down the strip",won:"There was a pebble. A big one. Write that down.",timed:true,pay:250,at:[40.6,-471.4,-1.2],
-  text:"Skeet says nobody beats him from one end of Flamingo Drive to the other. First over the line at the far end.",
+  text:"Skeet says nobody beats him up Flamingo Drive. First under the far arch wins, and there is road left to stop on.",
   steps:[
     {todo:m=>m.n.count!==undefined?"Wait for go. Then flat out":wheels(m.game)?"Line up behind Skeet, nose first":"Take the yellow car, or anything quick",goal:m=>wheels(m.game)?grid:m.go("sprint-loan"),
       begin(m,g){m.lend("sprint-loan");const c=m.lend("skeet-car",0);if(g.hero.ride===c.id)g.leave();g.put(c,27.6,-464,0);c.driver="skeet";m.say("skeet","End to end. I start in front. I always start in front.")},
       tick(m,g,dt){const h=g.hero,c=wheels(g),near=Math.abs(h.x-grid.x)<3.4&&Math.abs(h.z-grid.z)<7,behind=near&&Math.cos(h.yaw)>.8;const s=m.go("skeet-car");s.goal={x:s.x,z:s.z,v:0};if(!c)return gone(m,"Skeet went to lunch.");if(m.n.count!==undefined||behind&&speed(c)<3)return count(m,"skeet",behind,dt);return quit(m,grid,"You drove off. Skeet says that counts as his win.",dt)}},
-    {todo:"Beat Skeet to the far end of Flamingo Drive",goal:()=>finish,part:m=>(m.game.hero.z-start.z)/long,
+    {todo:"Beat Skeet to the arch up Flamingo Drive",goal:()=>finish,part:m=>(m.game.hero.z-start.z)/long,
       begin(m){m.n.s=0},
       tick(m,g,dt){
         const c=wheels(g),s=m.go("skeet-car"),h=g.hero,n=m.n;if(!c&&(n.out=(n.out??0)+dt)>3)return "You got out. Skeet did not.";const top=specs["comet"].top,mine=h.z,k=clamp((s.z-start.z)/long);n.out=c&&Math.abs(h.x-28)>60?(n.out??0)+dt:c?0:n.out;if(n.out>4)return "You left Flamingo Drive.";

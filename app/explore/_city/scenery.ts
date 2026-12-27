@@ -71,7 +71,7 @@ export class Scenery {
     this.light=light;this.plan=plan;this.small=small;this.reach.value=small?230:400;
     light.sprig.value=sprig();this.paint=cityMaterial(light,{GLASS:1},fine);this.plain=cityMaterial(light,{},fine);this.earth=cityMaterial(light,{EARTH:1},fine);this.cast=castMaterial(light);
     this.clutter(fine);
-    const sets=[twice(plan.signs),[{text:"FLAT OUT",x:start.x,y:9.85,z:start.z-.45,yaw:Math.PI,h:1.9,color:"#ffe08a",glow:2},{text:"FLAT OUT",x:start.x,y:9.85,z:start.z+.45,yaw:0,h:1.9,color:"#ffe08a",glow:2}],[{text:"THE END (OF THE ROAD)",x:finish.x,y:9.85,z:finish.z-.45,yaw:Math.PI,h:1.5,color:"#ffe08a",glow:2}]],words=wording(sets.flat()),signs=sets.map(s=>signage(s,light,words));
+    const sets=[twice(plan.signs),[{text:"FLAT OUT",x:start.x,y:9.85,z:start.z-.45,yaw:Math.PI,h:1.9,color:"#ffe08a",glow:2},{text:"FLAT OUT",x:start.x,y:9.85,z:start.z+.45,yaw:0,h:1.9,color:"#ffe08a",glow:2}],[{text:"THE END (OF THE RACE)",x:finish.x,y:9.85,z:finish.z-.45,yaw:Math.PI,h:1.5,color:"#ffe08a",glow:2}]],words=wording(sets.flat()),signs=sets.map(s=>signage(s,light,words));
     this.group.add(...signs);
     this.arch(start,"#ff7a4d");this.arch(finish,"#2fa6a0");
     // The big wheel turns on its own axle at the end of the pier.
